@@ -872,6 +872,7 @@ void Cast::loadCast() {
 		loadFontMapV4(*r);
 		delete r;
 	}
+	addFixedFonts();
 
 	// Pattern Tiles
 	if ((r = _castArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'T', 'L'))) != nullptr) {

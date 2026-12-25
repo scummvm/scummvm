@@ -70,7 +70,7 @@ uint16 Cast::getMappedFont(uint16 id) const {
 	// Director for Windows knows a few numbers of Mac fonts, the others become Arial
 	if (_vm->getPlatform() == Common::kPlatformWindows && _vm->getVersion() >= 400) {
 		const char *name = "Arial";
-		// shortcut: the numbers are only measured in Director 4 and 5, check later versions when a movie needs them
+		// Later versions only know the numbers in the table, see addFixedFonts()
 		if (_vm->getVersion() < 600) {
 			switch (id) {
 			case 0:
@@ -158,6 +158,34 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		_fontMap[id] = entry;
 
 		debugC(3, kDebugLoading, "Cast::loadFontMapV4: Mapping %s font %d (%s) to %d", getPlatformAbbrev(platform), id, name.c_str(), _fontMap[id]->toFont);
+	}
+}
+
+// Director 6 for Windows knows these numbers of Mac fonts in every movie
+void Cast::addFixedFonts() {
+	if (_vm->getPlatform() != Common::kPlatformWindows || _vm->getVersion() < 600 || _vm->getVersion() >= 700)
+		return;
+
+	static const struct {
+		uint16 id;
+		const char *name;
+	} fixedFonts[] = { { 0, "Chicago" }, { 1, "Geneva" }, { 3, "Geneva" }, { 4, "Monaco" } };
+
+	for (const auto &font : fixedFonts) {
+		if (_fontMap.contains(font.id))
+			continue;
+
+		const FontXPlatformInfo *info = _macFontsToWin.getValOrDefault(font.name);
+		const char *unmapped = font.id == 4 ? "Courier" : font.name;
+		int windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : unmapped);
+		if (windowsFont == -1)
+			continue;
+
+		FontMapEntry *entry = new FontMapEntry;
+		entry->toFont = windowsFont;
+		if (info)
+			entry->sizeMap = info->sizeMap;
+		_fontMap[font.id] = entry;
 	}
 }
 
