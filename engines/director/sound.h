@@ -22,6 +22,7 @@
 #ifndef DIRECTOR_SOUND_H
 #define DIRECTOR_SOUND_H
 
+#include "audio/audiostream.h"
 #include "audio/mixer.h"
 
 #include "director/types.h"
@@ -208,6 +209,7 @@ private:
 	bool _enable;
 
 	Common::Array<SNDDecoder *> _sampleSounds[kNumSampledMenus];
+	Common::Array<byte> _synthSounds[kNumSampledMenus];
 
 public:
 	DirectorSound(Window *window);
@@ -277,6 +279,44 @@ private:
 	void setChannelVolumeInternal(int soundChannel, uint8 volume);
 	bool assertChannel(int soundChannel);
 	void cancelFade(int soundChannel);
+};
+
+// The synthesizer of VideoWorks, also in Director 1 and 2: one voice, controlled at each tick
+class SynthStream : public Audio::AudioStream {
+public:
+	SynthStream(const Common::Array<byte> &menu, uint16 item);
+
+	int readBuffer(int16 *buffer, const int numSamples) override;
+	bool isStereo() const override { return false; }
+	int getRate() const override { return 22255; }
+	bool endOfData() const override { return _isOver; }
+
+private:
+	uint16 readWord(uint32 pos) const;
+	byte readByte();
+	void readNote();
+	void readNoise();
+	void step();
+
+	static const int kSamplesPerTick = 370;
+
+	Common::Array<byte> _data;
+	uint32 _pos = 0;
+	bool _isNoise = false;
+	bool _isOver = false;
+	byte _ticks = 1;
+	byte _transpose = 0;
+	uint32 _phase = 0;		// 16.16, there are 256 samples in the wave
+	uint32 _increment = 0;
+	uint32 _slope = 0;		// Added to the increment at each tick
+	byte _mask = 0xff;		// The volume is reduced by leaving out bits
+	byte _maskSlope = 0;
+	uint32 _random = 0x80000000;
+	uint32 _randomMask = 0xffffff;
+
+	byte _samples[kSamplesPerTick];
+	int _used = kSamplesPerTick;
+	byte _wave[256];
 };
 
 class AudioDecoder {

@@ -385,7 +385,7 @@ void DirectorSound::loadSampleSounds(uint type) {
 		return;
 	}
 
-	if (!_sampleSounds[type - kMinSampledMenu].empty())
+	if (!_sampleSounds[type - kMinSampledMenu].empty() || !_synthSounds[type - kMinSampledMenu].empty())
 		return;
 
 	// trying to load external sample sounds
@@ -456,8 +456,16 @@ void DirectorSound::loadSampleSounds(uint type) {
 
 	Common::SeekableReadStreamEndian *csndData = archive->getResource(tag, id);
 
-	// Sampled sounds begin with 0 and a 68k branch, the others are tables for the synthesizer of VideoWorks
+	// Sampled sounds begin with 0 and a 68k branch, the others are for the synthesizer of VideoWorks
 	if ((csndData->readUint32() & 0xfffff000) != 0x6000) {
+		if (g_director->getVersion() < 300) {
+			Common::Array<byte> &menu = _synthSounds[type - kMinSampledMenu];
+			menu.resize(csndData->size());
+			csndData->seek(0);
+			csndData->read(menu.data(), menu.size());
+			delete csndData;
+			return;
+		}
 		warning("DirectorSound::loadSampleSounds: The sounds of menu %d are not sampled", type);
 		delete csndData;
 		return;
@@ -488,7 +496,154 @@ void DirectorSound::unloadSampleSounds() {
 			delete _sampleSounds[i][j];
 		}
 		_sampleSounds[i].clear();
+		_synthSounds[i].clear();
 	}
+}
+
+// The menu begins with the number of its sounds and their offsets. The noises of the second one bring their own
+// player for the original, then comes the same table.
+SynthStream::SynthStream(const Common::Array<byte> &menu, uint16 item) : _data(menu) {
+	const uint32 kNoiseTable = 0x13a;
+	_isNoise = !readWord(0);
+	const uint32 table = _isNoise ? kNoiseTable : 0;
+	const uint16 count = readWord(table);
+	item = MIN<uint16>(MAX<int16>(item, 1), count);
+	_pos = table + readWord(table + 2 * item);
+	_isOver = !count;
+	if (_isNoise) {
+		_increment = 0xf00000;
+		_mask = 0;
+	}
+
+	for (int i = 0; i < 256; i++)
+		_wave[i] = CLIP<int>((int)floor(128 + 128 * sin(2 * M_PI * i / 256)), 0, 255);
+}
+
+uint16 SynthStream::readWord(uint32 pos) const {
+	return pos + 2 <= _data.size() ? READ_BE_UINT16(&_data[pos]) : 0;
+}
+
+byte SynthStream::readByte() {
+	return _pos < _data.size() ? _data[_pos++] : 0xff;	// 0xff is the end
+}
+
+void SynthStream::readNote() {
+	// The limit is for loops without notes
+	for (int i = 0; i < 1000; i++) {
+		byte op = readByte();
+		switch (op) {
+		case 0x80:
+			_pos--;
+			_slope = readWord(_pos) << 16 | readWord(_pos + 2);
+			_pos += 4;
+			continue;
+		case 0x81:		// Without a note
+			_increment = readWord(_pos);
+			_pos += 2;
+			_ticks = readByte();
+			return;
+		case 0x82:		// Depends on the place of the mouse in VideoWorks
+			_transpose = 6;
+			_pos++;
+			continue;
+		case 0x90:
+			_slope = 0;
+			_pos++;
+			continue;
+		case 0x91:
+			_mask = readByte();
+			continue;
+		case 0x92:
+			_maskSlope = readByte();
+			continue;
+		case 0xa1:		// These two as well
+			_mask = 0;
+			// fall through
+		case 0xa0:
+			op = 0x71;
+			break;
+		case 0xc0: {
+			const uint32 back = 2 * readByte() + 2;
+			if (back > _pos)
+				break;
+			_pos -= back;
+			continue;
+		}
+		default:
+			break;
+		}
+		if (op & 0x80)
+			break;
+
+		// Octave and half tone, the first one is a C with 65.4 Hz in octave 0
+		const int tone = op & 0xf;
+		_increment = 0;
+		if (tone != 12)
+			_increment = (uint32)(6310776 * pow(2.0, (tone + _transpose) / 12.0) + 0.5) >> (7 - (op >> 4));
+		_ticks = readByte();
+		return;
+	}
+	_isOver = true;
+}
+
+void SynthStream::readNoise() {
+	const byte mask = readByte();
+	if (mask & 0x80) {
+		_isOver = true;
+		return;
+	}
+	_randomMask = mask << 16 | 0xffff;
+	_ticks = readByte();
+}
+
+void SynthStream::step() {
+	if (_ticks == 0xff) {
+		_isOver = true;
+	} else if (!--_ticks) {
+		if (_isNoise)
+			readNoise();
+		else
+			readNote();
+	}
+	if (_isOver)
+		return;
+
+	if (!_isNoise) {
+		_increment += _slope;
+		_mask += _maskSlope;
+	}
+
+	for (int i = 0; i < kSamplesPerTick; i++) {
+		_phase += _increment;
+		if (!_isNoise) {
+			_samples[i] = _wave[(_phase >> 16) & 0xff] & _mask;
+			continue;
+		}
+
+		// A saw tooth, each one with another length and upside down
+		if (_phase & 0x1000000) {
+			_phase &= 0xffffff;
+			_mask ^= 0xff;
+			for (int j = 0; j < 2; j++)
+				_random = (_random << 1) ^ (_random & 0x80000000 ? 0x1d872b41 : 0);
+			_increment = (_random & _randomMask) | 0x10000;
+		}
+		_samples[i] = (_phase >> 16) ^ _mask;
+	}
+	_used = 0;
+}
+
+int SynthStream::readBuffer(int16 *buffer, const int numSamples) {
+	int i = 0;
+	for (; i < numSamples; i++) {
+		if (_used == kSamplesPerTick) {
+			step();
+			if (_isOver)
+				break;
+		}
+		buffer[i] = (_samples[_used++] - 128) * 256;
+	}
+	return i;
 }
 
 void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChannel) {
@@ -508,6 +663,14 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 	Common::Array<SNDDecoder *> &menuSounds = _sampleSounds[menu - kMinSampledMenu];
 	if (menuSounds.empty())
 		loadSampleSounds(menu);
+
+	const Common::Array<byte> &synthMenu = _synthSounds[menu - kMinSampledMenu];
+	if (!synthMenu.empty()) {
+		debugC(5, kDebugSound, "DirectorSound::playExternalSound(): playing menu ID %d, submenu ID %d with the synthesizer, channel %d", menu, submenu, soundChannel);
+		playStream(*new SynthStream(synthMenu, submenu), soundChannel);
+		setLastPlayedSound(soundChannel, soundId);
+		return;
+	}
 
 	if (!submenu && menuSounds.size() == 1 && g_director->getVersion() < 100)
 		submenu = 1;	// Not a menu, but a single sound resource
