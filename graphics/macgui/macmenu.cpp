@@ -1413,6 +1413,9 @@ static void scrollCallback(void *data) {
 }
 
 bool MacMenu::mouseClick(int x, int y) {
+	if (_dimensionsDirty)		// Nothing was drawn yet
+		calcDimensions();
+
 	if (!_isModal && _bbox.contains(x, y)) {
 		for (uint i = 0; i < _items.size(); i++) {
 			if (_items[i]->bbox.contains(x, y)) {
