@@ -893,8 +893,13 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 				xOffset += _text[i].chunks[j].getFont()->getStringWidth(_text[i].chunks[j].text);
 			}
 
-			if (!bboxesOnly && (_text[i].chunks[j].textSlant & kMacFontUnderline) && _wm->_fontMan->isWindowsFont(_text[i].chunks[j].fontId))
-				surface->hLine(x1, _text[i].y + maxAscentForRow + 1, xOffset - 1, target ? fillColor : _text[i].chunks[j].fgcolor);
+			if (!bboxesOnly && (_text[i].chunks[j].textSlant & kMacFontUnderline) && _wm->_fontMan->isWindowsFont(_text[i].chunks[j].fontId)) {
+				int offset, thickness;
+				_text[i].chunks[j].getFont()->getUnderline(offset, thickness);
+
+				const int top = _text[i].y + maxAscentForRow + offset;
+				surface->fillRect(Common::Rect(x1, top, xOffset, top + thickness), target ? fillColor : _text[i].chunks[j].fgcolor);
+			}
 
 			if (bboxesOnly) {
 				Common::Rect bbox(x1, _text[i].y + yOffset, xOffset, _text[i].y + yOffset + _text[i].chunks[j].font->getFontHeight());
