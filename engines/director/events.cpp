@@ -514,7 +514,13 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		if (event.type == Common::EVENT_LBUTTONUP) {
 			reset();
 			render(true);
-			sendWindowEvent(kEventZoomWindow);
+			// Windows also reports the new place and size, and the way back only as those
+			if (_vm->getPlatform() == Common::kPlatformWindows) {
+				sendWindowEvent(kEventMoveWindow);
+				sendWindowEvent(kEventResizeWindow);
+			}
+			if (_vm->getPlatform() != Common::kPlatformWindows || _window->isZoomed())
+				sendWindowEvent(kEventZoomWindow);
 
 			flag = true;
 			break;

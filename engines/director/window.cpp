@@ -784,9 +784,9 @@ void Window::updateBorderType() {
 		_window->setBorderType(MAX(0, MIN(_windowType, 16)));
 	}
 
-	// shortcut: the frames of Windows can only be resized with the size box, and have no maximize button
+	// shortcut: the frames of Windows can only be resized with the size box
 	_window->setSizeBox(hasSizeBox() ? kSizeBoxSize : 0);
-	_window->setZoomable(!_isStage && g_director->getPlatform() == Common::kPlatformMacintosh && _window->isTitleVisible() && (_windowType == 8 || _windowType == 12));
+	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12));
 }
 
 void Window::loadNewSharedCast(Cast *previousSharedCast) {
