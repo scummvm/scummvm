@@ -424,6 +424,26 @@ void DirectorSound::loadSampleSounds(uint type) {
 			break;
 	}
 
+	if (!archive && g_director->getVersion() < 100) {
+		// Later players of VideoWorks: a sound resource for each number, instead of menus
+		for (auto &it : g_director->_allOpenResFiles) {
+			Archive *file = g_director->_allSeenResFiles.contains(it) ? g_director->_allSeenResFiles[it].get() : nullptr;
+			if (!file || !file->hasResource(MKTAG('s', 'n', 'd', ' '), 1000 + type))
+				continue;
+
+			Common::SeekableReadStreamEndian *sndData = file->getResource(MKTAG('s', 'n', 'd', ' '), 1000 + type);
+			SNDDecoder *decoder = new SNDDecoder();
+			if (decoder->loadStream(*sndData)) {
+				decoder->resetLoopBounds();	// Played once
+				_sampleSounds[type - kMinSampledMenu].push_back(decoder);
+			} else {
+				delete decoder;
+			}
+			delete sndData;
+			return;
+		}
+	}
+
 	if (!archive) {
 		warning("DirectorSound::loadSampleSounds(): could not find a valid archive");
 		return;
@@ -488,6 +508,9 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 	Common::Array<SNDDecoder *> &menuSounds = _sampleSounds[menu - kMinSampledMenu];
 	if (menuSounds.empty())
 		loadSampleSounds(menu);
+
+	if (!submenu && menuSounds.size() == 1 && g_director->getVersion() < 100)
+		submenu = 1;	// Not a menu, but a single sound resource
 
 	if (1 <= submenu && submenu <= menuSounds.size()) {
 		debugC(5, kDebugSound, "DirectorSound::playExternalSound(): playing menu ID %d, submenu ID %d, channel %d, volume %d", menu, submenu, soundChannel, _channels[soundChannel]->volume);
