@@ -2175,7 +2175,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		channel->setStretch(d.asInt() != 0);
 		break;
 	case kTheTrails:
-		sprite->_trails = (d.asInt() ? true : false);
+		if (sprite->_trails != (d.asInt() != 0)) {
+			sprite->_trails = !sprite->_trails;
+			channel->setDirty();
+		}
 		break;
 	case kTheType:
 		if (d.asInt() != sprite->_spriteType) {
@@ -2215,6 +2218,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		warning("Lingo::setTheSprite(): Unprocessed setting field \"%s\" of sprite", field2str(field));
 	}
 
+	// Changed looks show up with the next updateStage, not only in the next frame
+	if (channel->_widgetDirty)
+		channel->setNeedsDraw();
 }
 
 Datum Lingo::getTheCast(Datum &id1, int field) {
