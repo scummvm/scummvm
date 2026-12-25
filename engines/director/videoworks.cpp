@@ -933,7 +933,6 @@ void Score::loadActionsVW() {
 	_actions[3] = "quit";
 	_actions[4] = "play done";
 	_actions[5] = "shutDown";
-	_actions[8] = "moveableSprite";
 	_actions[12] = "go marker(0)";
 	_actions[13] = "go marker(1)";
 	_actions[kVWFramePause] = "pause";

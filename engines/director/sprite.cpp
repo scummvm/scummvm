@@ -876,6 +876,9 @@ void Sprite::setColor(bool isBack, const ColorObject &color) {
 bool Sprite::keepsPosition(const Sprite *nextSprite) {
 	if (!_moveable || !(nextSprite->_moveable || getAutoPuppet(kAPMoveable)))
 		return false;
+	// VideoWorks looks at the score only when the sprite becomes moveable
+	if (g_director->getVersion() < 100)
+		return true;
 	// Up to D6.5 only dragged sprites keep it, until the score has another position
 	// shortcut: D7+ also remembers it while the channel is empty
 	return g_director->getVersion() >= 700 || (_isDragged && nextSprite->_startPoint == _scorePoint);
