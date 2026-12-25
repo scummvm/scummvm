@@ -385,6 +385,7 @@ public:
 	int getMenuNum();
 	int getMenuItemsNum(Datum &d);
 	int getXtrasNum();
+	Datum getXtraList();
 	int getCastLibsNum();
 	int getMembersNum(uint16 castLibID);
 

@@ -213,6 +213,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheVideoForWindowsPresent,"videoForWindowsPresent",false, 400, true },//	D4 f
 	{ kTheWindow,			"window",			true,  400, false },//			D4
 	{ kTheWindowList,		"windowList",		false, 400, false },//			D4 p
+	{ kTheXtraList,			"xtraList",			false, 700, false },//						D7 p
 	{ kTheXtras,			"xtras",			false, 500, false },//				D5 p
 	{ kTheNOEntity, nullptr, false, 0, false }
 };
@@ -1286,6 +1287,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheWindowList:
 		d = g_lingo->_windowList;
 		break;
+	case kTheXtraList: // D7
+		d = getXtraList();
+		break;
 	case kTheXtras: // D5
 		d = getXtrasNum();
 		break;
@@ -1757,6 +1761,26 @@ int Lingo::getMembersNum(uint16 castLibID) {
 		return MAX(cast->getCastMaxID(), (movie->_sharedCast ? movie->_sharedCast->getCastMaxID() : 0));
 	}
 	return 0;
+}
+
+// The files of the xtras and their versions, for which the one of Director stands
+Datum Lingo::getXtraList() {
+	const int version = g_director->getVersion();
+	const Common::String versionString = Common::String::format("%d.%d", version / 100, version / 10 % 10);
+	Datum list;
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+	for (auto &it : _openXtras) {
+		Datum entry;
+		entry.type = PARRAY;
+		entry.u.parr = new PArray;
+		entry.u.parr->arr.push_back(PCell(Common::String("name"), g_director->getPlatform() == Common::kPlatformWindows ? it + ".x32" : it));
+		entry.u.parr->arr[0].p.type = SYMBOL;
+		entry.u.parr->arr.push_back(PCell(Common::String("version"), versionString));
+		entry.u.parr->arr[1].p.type = SYMBOL;
+		list.u.farr->arr.push_back(entry);
+	}
+	return list;
 }
 
 int Lingo::getXtrasNum() {
