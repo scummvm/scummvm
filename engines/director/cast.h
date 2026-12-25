@@ -112,6 +112,7 @@ public:
 	void loadCastDataVW();
 	void loadCastDataAccelerator();
 	void loadMacroVW(const Common::U32String &text, int id);
+	Common::String loadMenuLineVW(const Common::String &line, int &numCommands);
 	Common::SeekableReadStreamEndian *getScoreVW();
 
 	void loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Resource *res);

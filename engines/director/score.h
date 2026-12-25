@@ -207,6 +207,7 @@ public:
 	Common::Array<Channel *> _channels;
 	Common::SortedArray<Label *> *_labels;
 	Common::HashMap<uint16, Common::String> _actions;
+	Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _menusVW;		// Menus of VideoWorks in the format of Director 2
 	Common::HashMap<uint16, bool> _immediateActions;
 	Datum _scriptChannelScriptInstance;
 

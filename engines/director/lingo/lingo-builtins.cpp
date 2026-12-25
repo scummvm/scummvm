@@ -3259,9 +3259,22 @@ void menuCommandsCallback(int action, Common::String &text, void *data) {
 	g_director->getStage()->getCurrentMovie()->queueInputEvent(kEventMenuCallback, action);
 }
 
+static void installMenu(const Common::String &menuStxt);
+
 void LB::b_installMenu(int nargs) {
 	// installMenu castNum
 	Datum d = g_lingo->pop();
+
+	const Score *score = g_director->getStage()->getCurrentMovie()->getScore();
+	if (d.type == STRING && !score->_menusVW.empty()) {
+		// VideoWorks has a list of menus with names
+		const Common::String name = d.asString();
+		if (score->_menusVW.contains(name))
+			installMenu(score->_menusVW[name]);
+		else
+			g_director->_wm->removeMenu();
+		return;
+	}
 
 	CastMemberID memberID = d.asMemberID(kCastText);
 	if (memberID.member == 0) {
@@ -3282,9 +3295,11 @@ void LB::b_installMenu(int nargs) {
 		g_lingo->lingoError("installMenu: %s is not a field", memberID.asString().c_str());
 		return;
 	}
-	TextCastMember *field = static_cast<TextCastMember *>(member);
+	installMenu(static_cast<TextCastMember *>(member)->getRawText());
+}
 
-	Common::String menuStxt = field->getRawText();
+static void installMenu(const Common::String &menuStxt) {
+	Movie *movie = g_director->getStage()->getCurrentMovie();
 	// clang reports linenum variable is unused
 	// int linenum = -1; // We increment it before processing
 

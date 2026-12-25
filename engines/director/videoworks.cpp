@@ -724,6 +724,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	if (command == "sysbeep")
 		return "beep";
 
+	if (command == "installmenu") {
+		if (args.contains('"'))
+			return "";
+		return args.empty() ? "installMenu 0" : Common::String::format("installMenu \"%s\"", args.c_str());
+	}
+
 	if (command == "start")
 		return args.equalsIgnoreCase("timer") ? "startTimer" : "";
 	if (command == "call")
@@ -866,6 +872,40 @@ void Cast::loadMacroVW(const Common::U32String &text, int id) {
 	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
 }
 
+// Turns a line of a menu into the format of Director 2
+Common::String Cast::loadMenuLineVW(const Common::String &line, int &numCommands) {
+	const int kFirstCommandId = 1000;		// After all cast members
+	const char kSeparator = '\xC5';
+
+	if (line.hasPrefixIgnoreCase("USER MENU:"))
+		return line.substr(5) + '\r';
+
+	const size_t separator = line.findFirstOf(kSeparator);
+	Common::String item = line.substr(0, separator);
+	item.trim();
+	if (item.empty())
+		item = " ";
+	else if (item[0] == '-')
+		item = "(-";
+	if (separator == Common::String::npos)
+		return item + '\r';
+
+	const Common::String text = line.substr(separator + 1);
+	const Common::String script = VWTranslator().action(text);
+	debugC(3, kDebugLoading, "Cast::loadMenuLineVW(): '%s': '%s' -> '%s'", item.c_str(), text.c_str(), script.c_str());
+	if (script.empty()) {
+		if (!cutVWComment(text).empty())
+			warning("Cast::loadMenuLineVW(): Unhandled command '%s'", text.c_str());
+		return item + '\r';
+	}
+
+	const int id = kFirstCommandId + numCommands++;
+	const Common::String name = Common::String::format("vwMenu_%d", id);
+	_lingoArchive->addCode(decodeString("macro " + name + "\n" + script), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
+	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
+	return item + kSeparator + name + '\r';
+}
+
 bool Score::hasContinueButtonVW() {
 	for (auto &it : _channels)
 		if (it->_sprite->_scriptId.member == kVWContinue && !it->getBbox().isEmpty())
@@ -898,6 +938,9 @@ void Score::loadActionsVW() {
 	_actions[13] = "go marker(1)";
 	_actions[kVWFramePause] = "pause";
 
+	Common::String menuBar;
+	bool inMenus = false;
+	int numCommands = 0;
 	int block = 0;
 	int line = 0;
 	while (stream.pos() < stream.size()) {
@@ -910,8 +953,17 @@ void Score::loadActionsVW() {
 				text += c;
 		}
 
-		if (text.hasPrefixIgnoreCase("USER MENUBAR:"))
-			break;
+		if (text.hasPrefixIgnoreCase("USER MENUBAR:")) {
+			menuBar = cast->decodeString(text.substr(13)).encode(Common::kUtf8);
+			menuBar.trim();
+			_menusVW[menuBar].clear();
+			inMenus = true;
+			continue;
+		}
+		if (inMenus) {
+			_menusVW[menuBar] += cast->loadMenuLineVW(text, numCommands);
+			continue;
+		}
 		if (text.hasPrefixIgnoreCase("MENU:")) {
 			block++;
 			line = 0;
