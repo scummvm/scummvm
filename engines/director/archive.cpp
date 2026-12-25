@@ -339,7 +339,8 @@ bool MacArchive::openFile(const Common::Path &path) {
 
 	_resFork = new Common::MacResManager();
 
-	if (path.empty() || !_resFork->open(path) || (!_resFork->hasResFork() && !Overview::isOverview(path))) {
+	// VideoWorks keeps the score in the data fork, a movie with shapes only has no resources
+	if (path.empty() || !_resFork->open(path) || (!_resFork->hasResFork() && g_director->getVersion() >= 100 && !Overview::isOverview(path))) {
 		close();
 		return false;
 	}
@@ -439,7 +440,7 @@ Common::SeekableReadStreamEndian *MacArchive::getResource(uint32 tag, uint16 id)
 
 Common::SeekableReadStream *MacArchive::getDataFork() {
 	assert(_resFork);
-	if (!_resFork->hasResFork())	// An overview is loaded as an empty movie
+	if (Overview::isOverview(_resFork->getBaseFileName()))	// An overview is loaded as an empty movie
 		return nullptr;
 	return Common::MacResManager::openFileOrDataFork(_resFork->getBaseFileName());
 }
