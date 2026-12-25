@@ -270,7 +270,9 @@ public:
 	/**
 	 * Set whether the border has a zoom box, which switches between the size of the window and the whole screen.
 	 */
-	void setZoomable(bool zoomable) { _zoomable = zoomable; }
+	void setZoomable(bool zoomable) { _borderIsDirty |= zoomable != _zoomable; _zoomable = zoomable; }
+	bool isZoomable() const { return _zoomable; }
+	bool isZoomed() const { return !_unzoomedDims.isEmpty(); }
 
 	/**
 	 * Set a background pattern for the window.

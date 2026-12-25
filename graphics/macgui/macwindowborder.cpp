@@ -370,7 +370,6 @@ static const uint32 windowIcon[16 * 16] = {
 };
 
 // The colors are those of a new installation
-// shortcut: there are no buttons to minimize and maximize the window
 void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	const uint32 black = _wm->_colorBlack, white = _wm->_colorWhite;
 	const uint32 face = _wm->findBestColor(0xc0, 0xc0, 0xc0), shadow = _wm->findBestColor(0x80, 0x80, 0x80);
@@ -423,18 +422,51 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 			_wm->findBestColor(mix(color >> 24, backR), mix((color >> 16) & 0xff, backG), mix((color >> 8) & 0xff, backB)));
 	}
 
+	auto drawButton = [&](Common::Rect button) {
+		g.fillRect(button, face);
+		drawEdge(button, white, black);
+		button.grow(-1);
+		drawEdge(button, light, shadow);
+	};
+
 	int right = caption.right - 2;
 	if (_borderOffsets.closeButtonWidth) {
-		Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
+		const Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
 		right = button.left - 2;
-		g.fillRect(button, face);
+		drawButton(button);
 		for (int i = 0; i < 7; i++) {
 			g.hLine(button.left + 4 + i, button.top + 3 + i, button.left + 5 + i, black);
 			g.hLine(button.left + 10 - i, button.top + 3 + i, button.left + 11 - i, black);
 		}
-		drawEdge(button, white, black);
-		button.grow(-1);
-		drawEdge(button, light, shadow);
+	}
+
+	if (_window && _window->isZoomable()) {
+		Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
+		drawButton(button);
+
+		auto drawPane = [&](int x, int y, int w, int h) {
+			const Common::Rect pane(Common::Point(button.left + x, button.top + y), w, h);
+			g.fillRect(pane, face);
+			g.frameRect(pane, black);
+			g.hLine(pane.left, pane.top + 1, pane.right - 1, black);
+		};
+		if (_window->isZoomed()) {
+			drawPane(5, 2, 6, 6);
+			drawPane(3, 5, 6, 6);
+		} else {
+			drawPane(3, 2, 9, 9);
+		}
+
+		button.translate(-_borderOffsets.closeButtonWidth, 0);
+		right = button.left - 2;
+		drawButton(button);
+
+		// shortcut: the button to minimize does nothing, it is always the disabled one
+		const Common::Rect bar(Common::Point(button.left + 4, button.top + 9), 6, 2);
+		Common::Rect barLight(bar);
+		barLight.translate(1, 1);
+		g.fillRect(barLight, white);
+		g.fillRect(bar, shadow);
 	}
 
 	const int fontId = _wm->_fontMan->registerWindowsFont("MS Sans Serif");

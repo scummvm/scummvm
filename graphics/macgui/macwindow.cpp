@@ -479,9 +479,14 @@ bool MacWindow::isInCloseButton(int x, int y) const {
 	return (x >= _innerDims.left - bLeft && x < _innerDims.left && y >= _innerDims.top - bTop && y < _innerDims.top);
 }
 
-// The mirror image of the close button
+// The mirror image of the close button on the Mac, to the left of it on Windows
 bool MacWindow::isInZoomButton(int x, int y) const {
 	const BorderOffsets &offsets = _macBorder.getOffset();
+	if (_macBorder.isWindowsBorder()) {
+		const Common::Point start(_innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth - 2, _innerDims.top - offsets.closeButtonTop);
+		return Common::Rect(start, offsets.closeButtonWidth, offsets.closeButtonWidth - 2).contains(x, y);
+	}
+
 	const Common::Point pos(_innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth, _innerDims.top - offsets.closeButtonTop);
 	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth).contains(x, y);
 }
