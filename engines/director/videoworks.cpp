@@ -803,6 +803,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return "beep";
 	if (command == "da")
 		return args.empty() || args.contains('"') ? "" : Common::String::format("vwOpenDA \"%s\"", args.c_str());
+	// Transitions of a later player. shortcut: always 12 blinds, RATE and BANDS are ignored, use them if a title needs it
+	if (command == "blinds")
+		return Common::String::format("puppetTransition %d, 2, 1, 0", args.hasPrefixIgnoreCase("horizontal") ? kTransVenetianBlind : kTransVerticalBinds);
+	if (command == "dissolve")		// Of one sprite, the one which appears
+		return Common::String::format("puppetTransition %d, 2, 1, 1", args.hasPrefixIgnoreCase("random") ? kTransDissolvePixels : kTransDissolvePatterns);
+
 	if (command == "installmenu") {
 		if (args.contains('"'))
 			return "";
