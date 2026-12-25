@@ -40,17 +40,13 @@ TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId, Common::Se
 	if (debugChannelSet(5, kDebugLoading)) {
 		stream.hexdump(stream.size());
 	}
-	if (_cast->_version < kFileVer1100) {
-		_transTime = stream.readByte();
-		_chunkSize = stream.readByte();
-		_transType = static_cast<TransitionType>(stream.readByte());
-		_flags = stream.readByte();
-		_area = !(_flags & 1);
-		_durationMillis = stream.readUint16BE();
-		debugC(3, kDebugLoading, "  TransitionCastMember: transTime: %d, transType: %d, durationMillis: %d, flags: %d, chunkSize: %d, area: %d", _transTime, _transType, _durationMillis, _flags, _chunkSize, _area);
-	} else {
-		warning("STUB: TransitionCastMember::TransitionCastMember(): Transitions not yet supported for version v%d (%d)", humanVersion(_cast->_version), _cast->_version);
-	}
+	_transTime = stream.readByte();
+	_chunkSize = stream.readByte();
+	_transType = static_cast<TransitionType>(stream.readByte());
+	_flags = stream.readByte();
+	_area = !(_flags & 1);
+	_durationMillis = stream.readUint16BE();
+	debugC(3, kDebugLoading, "  TransitionCastMember: transTime: %d, transType: %d, durationMillis: %d, flags: %d, chunkSize: %d, area: %d", _transTime, _transType, _durationMillis, _flags, _chunkSize, _area);
 }
 
 TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId, TransitionCastMember &source)
@@ -128,11 +124,11 @@ Common::String TransitionCastMember::formatInfo() {
 }
 
 bool TransitionCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer500 && _cast->_version < kFileVer1100;
+	return _cast->_version >= kFileVer500;
 }
 
 uint32 TransitionCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer1100) {
+	if (_cast->_version >= kFileVer500) {
 		// Ignored 1 byte
 		// _chunkSize 1 byte
 		// _transType 1 byte
@@ -146,7 +142,7 @@ uint32 TransitionCastMember::getCastDataSize() {
 }
 
 void TransitionCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
-	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer1100) {
+	if (_cast->_version >= kFileVer400) {
 		writeStream->writeByte(_transTime);
 		writeStream->writeByte(_chunkSize);
 		writeStream->writeByte((uint8)_transType);

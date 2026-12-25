@@ -41,7 +41,7 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, Common::Seekab
 
 	_pf32 = Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
 
-	if (version >= kFileVer500 && version < kFileVer1100) {
+	if (version >= kFileVer500) {
 		if (debugChannelSet(5, kDebugLoading)) {
 			debugC(5, kDebugLoading, "RichTextCastMember():");
 			stream.hexdump(stream.size());
@@ -76,8 +76,6 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, Common::Seekab
 			_antialiasFontSize,
 			_displayHeight);
 		debugC(3, kDebugLoading, "  RichTextCastMember(): foreColor: 0x%08x, bgColor: 0x%08x", _foreColor, _bgColor);
-	} else {
-		warning("STUB: RichTextCastMember: RTE not yet supported for version v%d (%d)", humanVersion(_cast->_version), _cast->_version);
 	}
 
 	_type = kCastRichText;
@@ -274,7 +272,7 @@ Common::String RichTextCastMember::formatInfo() {
 }
 
 uint32 RichTextCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer1100) {
+	if (_cast->_version >= kFileVer500) {
 		// 8 bytes (_initialRect) + 8 bytes (_boundingRect)
 		// 1 antialiasFlag, 1 cropFlags, 2 scrollPos, 2 antialiasFontSize,
 		// 2 displayHeight, 1 skip byte
@@ -288,7 +286,7 @@ uint32 RichTextCastMember::getCastDataSize() {
 }
 
 void RichTextCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
-	if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer1100) {
+	if (_cast->_version >= kFileVer500) {
 		Movie::writeRect(writeStream, _initialRect);
 		Movie::writeRect(writeStream, _boundingRect);
 
@@ -315,7 +313,7 @@ void RichTextCastMember::writeCastData(Common::SeekableWriteStream *writeStream)
 }
 
 bool RichTextCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer500 && _cast->_version < kFileVer1100;
+	return _cast->_version >= kFileVer500;
 }
 
 }	// End of namespace Director

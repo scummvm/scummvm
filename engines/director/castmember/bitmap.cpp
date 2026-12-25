@@ -182,7 +182,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 				Common::hexdump(buf, tail);
 			}
 		}
-	} else if (version >= kFileVer600 && version < kFileVer1100) {
+	} else if (version >= kFileVer600) {
 		_flags1 = flags1;
 		_pitch = stream.readUint16();
 
@@ -241,8 +241,6 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 				Common::hexdump(buf, tail);
 			}
 		}
-	} else {
-		warning("STUB: BitmapCastMember::BitmapCastMember(): Bitmaps not yet supported for version v%d (%d)", humanVersion(version), version);
 	}
 
 	debugC(3, kDebugLoading, "  BitmapCastMember: %s", formatInfo().c_str());

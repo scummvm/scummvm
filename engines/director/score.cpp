@@ -2272,9 +2272,10 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 		}
 
 		// The index stores numEntries+1 offsets: the trailing one is an
-		// end-of-data sentinel, needed to size the last detail entry
+		// end-of-data sentinel, needed to size the last detail entry.
+		// Since Director 11 there is room for more
 		if (numEntries > 0) {
-			if (listSize == numEntries + 1) {
+			if (listSize > numEntries) {
 				uint32 endOff = _framesStream->readUint32();
 				_spriteDetailOffsets.push_back(_frameDataOffset + endOff);
 				_spriteDetailAccessed.push_back(true);

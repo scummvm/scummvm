@@ -410,13 +410,11 @@ void configLenSanityCheck(uint16 len, uint16 fileVersion) {
 		tlen = 80;							// D4, D5
 	} else if (fileVersion < kFileVer1000) {
 		tlen = 84;							// D6, D7, D8, D9
-	} else if (fileVersion < kFileVer1100) {
-		tlen = 100;							// D10
+	} else {
+		tlen = 100;							// D10 and later
 	}
 
-	if (tlen == -1) {
-		warning("BUILDBOT: Cast::loadConfig(): Unmapped config length for file version v%d (%d): %d", humanVersion(fileVersion), fileVersion, len);
-	} else if (len != tlen) {
+	if (len != tlen) {
 		warning("BUILDBOT: Cast::loadConfig(): Unexpected config length for file version v%d (%d): %d, expected %d", humanVersion(fileVersion), fileVersion, len, tlen);
 	}
 }
@@ -675,7 +673,7 @@ bool Cast::loadConfig() {
 
 		// 84 bytes
 
-		if (_version >= kFileVer1000 && _version < kFileVer1100) {
+		if (_version >= kFileVer1000) {
 			_windowFlags = stream->readUint32();
 			_windowIconId.castLib = stream->readSint16();
 			_windowIconId.member = stream->readSint16();
@@ -688,8 +686,6 @@ bool Cast::loadConfig() {
 				_windowFlags, _windowIconId.asString().c_str(), _windowMaskId.asString().c_str(), _windowDragRegionMaskId.asString().c_str());
 
 			// 100 bytes
-		} else if (_version >= kFileVer1100) {
-			warning("STUB: Cast::loadConfig(): Extended config not yet supported for version v%d (%d)", humanVersion(_version), _version);
 		}
 		debugC(1, kDebugLoading, "Cast::loadConfig(): platform: %s, defaultPalette: %s, frameRate: %d", getPlatformAbbrev(_platform), _defaultPalette.asString().c_str(), _frameRate);
 	}
@@ -793,7 +789,7 @@ void Cast::saveConfig(Common::SeekableWriteStream *writeStream, uint32 offset, u
 		writeStream->writeSint16BE(_netPreloadNumFrames);
 	}
 
-	if (_version >= kFileVer1000 && _version < kFileVer1100) {
+	if (_version >= kFileVer1000) {
 		writeStream->writeUint32BE(_windowFlags);
 		writeStream->writeSint16BE(_windowIconId.castLib);
 		writeStream->writeSint16BE(_windowIconId.member);
@@ -2312,10 +2308,8 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 	}
 
 	// Looping = play-once bit (flags & 16) cleared
-	if (_version >= kFileVer400 && _version < kFileVer1100 && member->_type == kCastSound) {
+	if (_version >= kFileVer400 && member->_type == kCastSound) {
 		((SoundCastMember *)member)->_looping = castInfo.flags & 16 ? 0 : 1;
-	} else if (_version >= kFileVer1100 && member->_type == kCastSound) {
-		warning("STUB: Cast::loadCastInfo(): Sound cast member info not yet supported for version v%d (%d)", humanVersion(_version), _version);
 	}
 
 	// For PaletteCastMember, run load() as we need it right now

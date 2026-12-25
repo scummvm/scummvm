@@ -1352,7 +1352,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 }
 
 bool DigitalVideoCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer1100;
+	return _cast->_version >= kFileVer400;
 }
 
 void DigitalVideoCastMember::reloadVideo() {
@@ -1381,7 +1381,7 @@ uint32 DigitalVideoCastMember::getCastDataSize() {
 	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
 		// It has been observed that the DigitalVideoCastMember has _flags set to 0x00
 		return (_flags1 == 0xFF) ? 13 : 14;
-	} else if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer1100) {
+	} else if (_cast->_version >= kFileVer500) {
 		return 8 + 4;
 	}
 

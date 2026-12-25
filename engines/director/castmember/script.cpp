@@ -39,7 +39,7 @@ ScriptCastMember::ScriptCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 
 	if (version < kFileVer400) {
 		error("Unhandled Script cast");
-	} else if (version >= kFileVer400 && version < kFileVer1100) {
+	} else if (version >= kFileVer400) {
 		uint16 type = stream.readUint16BE();
 
 		switch (type) {
@@ -63,8 +63,6 @@ ScriptCastMember::ScriptCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 		debugC(3, kDebugLoading, "  CASt: Script type: %s (%d)", scriptType2str(_scriptType), type);
 
 		assert(stream.pos() == stream.size()); // There should be no more data
-	} else {
-		warning("STUB: ScriptCastMember::ScriptCastMember(): Scripts not yet supported for version v%d (%d)", humanVersion(version), version);
 	}
 }
 
@@ -157,14 +155,14 @@ Common::String ScriptCastMember::formatInfo() {
 }
 
 bool ScriptCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer1200;
+	return _cast->_version >= kFileVer400;
 }
 
 uint32 ScriptCastMember::getCastDataSize() {
 	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
 		// 2 bytes for type and unk1 + 2 byte for castType and flags ma(see Cast::loadCastData() for Director 4 only
 		return 2 + 2;
-	} else if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer1200) {
+	} else if (_cast->_version >= kFileVer500) {
 		return 2;
 	} else {
 		warning("ScriptCastMember::getCastDataSize(): invalid or unhandled Script version: %d", _cast->_version);
@@ -173,7 +171,7 @@ uint32 ScriptCastMember::getCastDataSize() {
 }
 
 void ScriptCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
-	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer1200) {
+	if (_cast->_version >= kFileVer400) {
 		writeStream->writeByte(0);		// unknown
 
 		switch (_scriptType) {
