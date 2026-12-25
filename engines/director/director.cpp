@@ -391,8 +391,13 @@ Common::Error DirectorEngine::run() {
 	bool loop = true;
 
 	while (loop) {
-		if (_stage->getCurrentMovie())
+		if (_stage->getCurrentMovie()) {
 			processSysEvents();
+
+			// An alert or a video may have taken the event
+			if (shouldQuit() && _stage->getCurrentMovie()->getScore()->_playState != kPlayStopped)
+				processEventQUIT();
+		}
 
 		setCurrentWindow(_stage);
 		g_lingo->switchStateFromWindow();
