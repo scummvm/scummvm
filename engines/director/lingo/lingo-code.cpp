@@ -2089,7 +2089,7 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 				if (allowRetVal) {
 					// After a script error there is none
 					if (!g_lingo->_abort && !(g_lingo->_expectError && g_lingo->_caughtError))
-						error("Builtin '%s' did not return value", funcSym.name->c_str());
+						g_lingo->lingoError("Builtin '%s' did not return value", funcSym.name->c_str());
 					g_lingo->pushVoid();
 				}
 			} else if (stackSize > stackSizeBefore) {
