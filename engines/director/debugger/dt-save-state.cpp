@@ -51,6 +51,7 @@ Common::Array<WindowFlag> getWindowFlags() {
 		{ "Vars",				&_state->_w.vars			 },
 		{ "Watched Vars",		&_state->_w.watchedVars		 },
 		{ "Windows",			&_state->_w.windows			 },
+		{ "Overview",			&_state->_w.overview		 },
 	};
 }
 

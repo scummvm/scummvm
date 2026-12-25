@@ -103,6 +103,7 @@ typedef struct ImGuiWindows {
 	bool search = false;
 	bool imageViewer = false;
 	bool windows = false;
+	bool overview = false;
 	bool help = false;
 	bool profiler = false;
 } ImGuiWindows;
@@ -476,6 +477,7 @@ void showWatchedVars();
 void showBreakpointList();
 void showArchive();
 void showWindows();
+void showOverview();
 
 // dt-score.cpp
 void showScore();

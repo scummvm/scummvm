@@ -26,6 +26,7 @@
 #include "director/debugger.h"
 #include "director/debugger/dt-internal.h"
 #include "director/movie.h"
+#include "director/overview.h"
 #include "director/score.h"
 #include "director/window.h"
 #include "director/lingo/lingo-object.h"
@@ -563,6 +564,99 @@ void showWindows() {
 	ImGui::End();
 }
 
+static Common::String getOverviewKind(const OverviewIcon &icon) {
+	switch (icon.kind) {
+	case kOverviewMovie:		return "movie";
+	case kOverviewSound:		return Common::String::format("sound %d, %d", icon.values[0], icon.values[1]);
+	case kOverviewMacPaint:		return "MacPaint";
+	case kOverviewTimer:		return "timer";
+	case kOverviewPict:			return "PICT";
+	case kOverviewGlue:			return "Glue";
+	case kOverviewAccelerator:	return "accelerator";
+	case kOverviewNested:		return "overview";
+	case kOverviewBulletChart:	return "bullet chart";
+	default:
+		if (icon.kind > kOverviewTransition && icon.kind < kOverviewBulletChart)
+			return Common::String::format("transition %d", icon.kind - kOverviewTransition);
+		return Common::String::format("unknown %d", icon.kind);
+	}
+}
+
+static Common::String getOverviewFlags(uint16 flags) {
+	static const struct {
+		uint16 flag;
+		const char *name;
+	} names[] = {
+		{ kOverviewNoSound, "no sound" }, { kOverviewUseTimer, "timer" }, { kOverviewShowFirst, "show first" },
+		{ kOverviewKeepLast, "keep last" }, { kOverviewHasPosition, "position" }
+	};
+	Common::String res;
+	for (auto &it : names)
+		if (flags & it.flag)
+			res += (res.empty() ? "" : ", ") + Common::String(it.name);
+	return res;
+}
+
+// The slide lists of VideoWorks II and Director 1 and 2, the innermost one is playing
+void showOverview() {
+	if (!_state->_w.overview)
+		return;
+
+	ImGui::SetNextWindowPos(ImVec2(20, 20), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(640, 320), ImGuiCond_FirstUseEver);
+
+	if (ImGui::Begin("Overview", &_state->_w.overview)) {
+		const Common::Array<Overview *> &overviews = g_director->getStage()->getOverviews();
+		if (overviews.empty())
+			ImGui::TextDisabled("No overview is playing");
+
+		for (uint i = 0; i < overviews.size(); i++) {
+			const Common::Array<OverviewIcon> &icons = overviews[i]->getIcons();
+			// The column which plays ends before the next icon
+			uint playing = overviews[i]->getNextIcon();
+			while (playing > 1 && !(icons[playing - 1].flags & kOverviewNewColumn))
+				playing--;
+
+			ImGui::PushID(i);
+			ImGui::SeparatorText(overviews[i]->_path.baseName().c_str());
+			if (ImGui::BeginTable("##icons", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable)) {
+				ImGui::TableSetupColumn("Column");
+				ImGui::TableSetupColumn("Kind");
+				ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch);
+				ImGui::TableSetupColumn("Delay");
+				ImGui::TableSetupColumn("Repeats");
+				ImGui::TableSetupColumn("Flags");
+				ImGui::TableHeadersRow();
+
+				int column = 0;
+				for (uint k = 0; k < icons.size(); k++) {
+					const OverviewIcon &icon = icons[k];
+					const bool isNew = !k || (icon.flags & kOverviewNewColumn);
+					column += isNew;
+					ImGui::TableNextRow();
+					if (k + 1 >= playing && k < overviews[i]->getNextIcon())
+						ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, _state->theme->current_statement_bg);
+					ImGui::TableNextColumn();
+					if (isNew)
+						ImGui::Text("%d", column);
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(getOverviewKind(icon).c_str());
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(icon.name.c_str());
+					ImGui::TableNextColumn();
+					ImGui::Text("%d", icon.delay);
+					ImGui::TableNextColumn();
+					ImGui::Text("%d", icon.repeats);
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(getOverviewFlags(icon.flags).c_str());
+				}
+				ImGui::EndTable();
+			}
+			ImGui::PopID();
+		}
+	}
+	ImGui::End();
+}
 
 } // namespace DT
 } // namespace Director

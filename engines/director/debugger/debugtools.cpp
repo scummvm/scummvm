@@ -1211,6 +1211,7 @@ void onImGuiRender() {
 			ImGui::MenuItem("Logger", NULL, &_state->_w.logger);
 			ImGui::MenuItem("Archive", NULL, &_state->_w.archive);
 			ImGui::MenuItem("Windows", NULL, &_state->_w.windows);
+			ImGui::MenuItem("Overview", NULL, &_state->_w.overview);
 			ImGui::MenuItem("Execution Context", NULL, &_state->_w.executionContext);
 			ImGui::MenuItem("Profiler", NULL, &_state->_w.profiler);
 
@@ -1258,6 +1259,7 @@ void onImGuiRender() {
 	showSettings();
 	showArchive();
 	showWindows();
+	showOverview();
 	showWatchedVars();
 	showProfiler();
 	_state->_logger->draw("Logger", &_state->_w.logger);

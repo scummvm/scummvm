@@ -258,6 +258,7 @@ public:
 	bool loadOverviewChart(const OverviewIcon &icon, bool isFirst);
 	void stepOverviewCharts();
 	bool isPlayingOverview() const { return !_overviews.empty(); }
+	const Common::Array<Overview *> &getOverviews() const { return _overviews; }
 	bool isOverviewChartWaiting() const;
 	void drawOverviewLayers(Graphics::ManagedSurface *blitTo);
 	void drawFieldFramesVW(Graphics::ManagedSurface *blitTo);

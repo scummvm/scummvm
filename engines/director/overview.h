@@ -161,6 +161,9 @@ public:
 	Common::Array<OverviewIcon> readColumn();
 	void rewind() { _next = 0; }
 
+	const Common::Array<OverviewIcon> &getIcons() const { return _icons; }
+	uint getNextIcon() const { return _next; }
+
 	Common::Path _path;
 
 private:
