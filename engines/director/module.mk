@@ -52,6 +52,7 @@ MODULE_OBJS = \
 	deskacc/deskacc.o \
 	deskacc/eagle.o \
 	deskacc/eagle1.o \
+	deskacc/eagle2.o \
 	deskacc/gustavo.o \
 	deskacc/kerry.o \
 	deskacc/lesson.o \

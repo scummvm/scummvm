@@ -49,6 +49,7 @@ uint64 getDissolvePattern(int step);
 static const int kDissolveSteps = 20;
 
 void openEagle();
+void openEagle2();
 void openEagle3();
 void openEagle4();
 void openGustavo();
