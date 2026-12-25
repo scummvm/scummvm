@@ -45,6 +45,9 @@ public:
 	void pause() override { assert(0); } // overridden
 	void onTimer() override;
 
+protected:
+	void sendToChannel(byte channel, uint32 b) override;
+
 private:
 	bool _paused;
 };
@@ -93,6 +96,17 @@ void MidiPlayer::pause(bool p) {
 			_channelsTable[i]->volume(_paused ? 0 : _channelsVolume[i] * _masterVolume / 255);
 		}
 	}
+}
+
+void MidiPlayer::sendToChannel(byte channel, uint32 b) {
+	// the pieces never set the volume of their channels: the original
+	// driver uses the velocity of each note (MUSICA.EXE at 0x2000)
+	if (!_channelsTable[channel]) {
+		const uint32 volume = _channelsVolume[channel] * _masterVolume / 255;
+		Audio::MidiPlayer::sendToChannel(channel, MidiDriver::MIDI_COMMAND_CONTROL_CHANGE |
+			(MidiDriver::MIDI_CONTROLLER_VOLUME << 8) | (volume << 16));
+	}
+	Audio::MidiPlayer::sendToChannel(channel, b);
 }
 
 void MidiPlayer::onTimer() {
