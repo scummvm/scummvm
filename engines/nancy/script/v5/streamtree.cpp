@@ -100,16 +100,21 @@ bool isDrawnBefore(const DrawKey &a, const DrawKey &b) {
 
 } // End of anonymous namespace
 
+// The records made this frame are drawn as well, after the others with the
+// same place
 void SceneContext::updateDrawRanks() {
-	Common::Array<DrawKey> keys;
-	keys.resize(_records.size());
+	Common::Array<Record *> records = _records;
+	records.push_back(_newRecords);
 
-	for (uint i = 0; i < _records.size(); ++i) {
+	Common::Array<DrawKey> keys;
+	keys.resize(records.size());
+
+	for (uint i = 0; i < records.size(); ++i) {
 		DrawKey &key = keys[i];
-		key.record = _records[i];
+		key.record = records[i];
 		key.index = i;
-		key.path.push_back(_records[i]->getLocalZ());
-		for (const GraphNode *node = _records[i]->getParentNode(); node; node = node->getParent()) {
+		key.path.push_back(records[i]->getLocalZ());
+		for (const GraphNode *node = records[i]->getParentNode(); node; node = node->getParent()) {
 			key.path.insert_at(0, node->getLocalZ());
 		}
 	}

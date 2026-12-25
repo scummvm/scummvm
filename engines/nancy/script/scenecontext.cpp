@@ -499,13 +499,12 @@ void SceneContext::run(double elapsedTime) {
 	}
 
 	// From Dossier2 on, the records made this frame show as well. The fidgets of
-	// Nancy25 make the movie of a stage as it starts and hide the one before it,
-	// which would leave a frame without either. Earlier games only draw the
-	// records that have joined, so a Render can count on what Run set: the
-	// Dossier1 map (scene 6600) fades in its skip button that way. Nancy26
-	// orders what it draws by the records that have joined.
-	const GameType gameType = g_nancy->getGameType();
-	if (gameType >= kGameTypeNancyDossier2 && gameType < kGameTypeNancy26) {
+	// Nancy25 and Nancy26 make the movie of a stage as it starts and hide the
+	// one before it, which would leave a frame without either: Nancy26's
+	// Prof Bakhoum (scene 3213) flickered. Earlier games only draw the records
+	// that have joined, so a Render can count on what Run set: the Dossier1 map
+	// (scene 6600) fades in its skip button that way.
+	if (g_nancy->getGameType() >= kGameTypeNancyDossier2) {
 		for (Record *record : _newRecords) {
 			record->updateGraphics();
 		}
