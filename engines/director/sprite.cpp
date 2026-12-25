@@ -75,6 +75,7 @@ void Sprite::reset() {
 	_thickness = 0;
 	_width = 0;
 	_height = 0;
+	_setDims = Common::Rect();
 	_moveable = false;
 	_isDragged = false;
 	_editable = false;
@@ -132,6 +133,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_thickness = sprite._thickness;
 	_startPoint = sprite._startPoint;
 	_width = sprite._width;
+	_setDims = sprite._setDims;
 	_textDims = sprite._textDims;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
@@ -497,7 +499,18 @@ void Sprite::releaseAutoPuppet(uint32 copyBackMask) {
 			setAutoPuppet(release.property, false);
 }
 
+// Switching the stretch off does not forget the size that was set before
+void Sprite::restoreSetDims() {
+	if (_setDims.isEmpty())
+		return;
+
+	_width = _setDims.width();
+	_height = _setDims.height();
+	_setDims = Common::Rect();
+}
+
 void Sprite::setWidth(int w) {
+	restoreSetDims();
 	_width = MAX<int>(w, 0);
 	_stretch = true;
 
@@ -506,6 +519,7 @@ void Sprite::setWidth(int w) {
 }
 
 void Sprite::setHeight(int h) {
+	restoreSetDims();
 	_height = MAX<int>(h, 0);
 	_stretch = true;
 
@@ -536,6 +550,7 @@ Common::Rect Sprite::getBbox(bool unstretched) {
 }
 
 void Sprite::setBbox(int l, int t, int r, int b) {
+	_setDims = Common::Rect();
 	_width = r - l;
 	_height = b - t;
 	_stretch = true;
@@ -812,9 +827,11 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	// height and width seem to be copied back if the cast ID changes (e.g. intro of sabotenman)
 	if (!getAutoPuppet(kAPHeight) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBHeight))) {
 		_height = nextSprite->_height;
+		_setDims = Common::Rect();
 	}
 	if (!getAutoPuppet(kAPWidth) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBWidth))) {
 		_width = nextSprite->_width;
+		_setDims = Common::Rect();
 	}
 	if (!getAutoPuppet(kAPMoveable) && (nextSprite->_copyBackMask & kSCBMoveable)) {
 		// These belong to the colors, which may be puppets

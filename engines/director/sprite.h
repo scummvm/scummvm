@@ -157,6 +157,7 @@ public:
 	void setWidth(int w);
 	inline int getHeight() { return _height; }
 	void setHeight(int h);
+	void restoreSetDims();
 
 	Common::Rect getBbox(bool unstretched);
 	void setBbox(int l, int t, int r, int b);
@@ -199,6 +200,7 @@ public:
 	Common::Point _startPoint;
 	int16 _width;
 	int16 _height;
+	Common::Rect _setDims;	// The size set by Lingo while the stretch is off, _width and _height are those of the member then
 	Common::Rect _textDims;	// The drawn size of fields and buttons in D4+, _width and _height do not change it
 
 	bool _moveable;

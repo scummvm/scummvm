@@ -745,8 +745,10 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 
 void Channel::setStretch(bool enabled) {
 	// Until Director 6.5 the flag also changes the look, see getBitmapInk()
-	if (enabled && !_sprite->_stretch)
+	if (enabled && !_sprite->_stretch) {
+		_sprite->restoreSetDims();
 		setDirty();
+	}
 
 	if (!enabled) {
 		// when the stretch flag is manually disabled,
@@ -755,9 +757,11 @@ void Channel::setStretch(bool enabled) {
 		setDirty();
 
 		if (_sprite->_cast && _sprite->_textDims.isEmpty()) {
+			const Common::Rect setDims = _sprite->_stretch ? Common::Rect(_sprite->_width, _sprite->_height) : _sprite->_setDims;
 			Common::Rect bbox = _sprite->_cast->getBbox();
 			_sprite->setWidth(bbox.width());
 			_sprite->setHeight(bbox.height());
+			_sprite->_setDims = setDims;
 		}
 	}
 	_sprite->_stretch = enabled;

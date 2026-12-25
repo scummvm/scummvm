@@ -1860,6 +1860,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheHeight:
 		d = channel->getHeight();
+		// Until D7 the size that was set, even without the stretch
+		if (g_director->getVersion() < 800 && !sprite->_setDims.isEmpty())
+			d = sprite->_setDims.height();
 		// Fields and buttons whose size was not set: the text without its frame
 		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_textDims.isEmpty() && sprite->_cast)
 			d = sprite->_cast->getInitialRect().height();
@@ -2008,6 +2011,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheWidth:
 		d = channel->getWidth();
+		// Until D7 the size that was set, even without the stretch
+		if (g_director->getVersion() < 800 && !sprite->_setDims.isEmpty())
+			d = sprite->_setDims.width();
 		// Fields and buttons whose size was not set: the text without its frame
 		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_textDims.isEmpty() && sprite->_cast)
 			d = sprite->_cast->getInitialRect().width();
