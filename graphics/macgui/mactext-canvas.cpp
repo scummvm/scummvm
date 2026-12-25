@@ -783,6 +783,9 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 }
 
 
+// shortcut: lines below this height aren't drawn, as coordinates have 16 bits. For more, draw only the visible lines
+static const int kMaxTextHeight = 32000;
+
 void MacTextCanvas::reallocSurface() {
 	// round to closest 10
 	//TODO: work out why this rounding doesn't correctly fill the entire width
@@ -930,6 +933,11 @@ void MacTextCanvas::render(int from, int to) {
 
 	from = MAX<int>(0, from);
 	to = MIN<int>(to, _text.size() - 1);
+
+	while (to >= from && _text[to].y + getLineHeight(to) > kMaxTextHeight)
+		to--;
+	if (to < from)
+		return;
 
 	// Clear the screen
 	_surface->fillRect(Common::Rect(0, _text[from].y, _surface->w, _text[to].y + getLineHeight(to)), _tbgcolor);
@@ -1238,7 +1246,7 @@ void MacTextCanvas::recalcDims() {
 		y += getLineHeight(i);
 	}
 
-	_textMaxHeight = y;
+	_textMaxHeight = MIN<int>(y, kMaxTextHeight);
 }
 
 int MacTextCanvas::getAlignOffset(int row) {
