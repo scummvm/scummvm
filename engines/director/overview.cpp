@@ -49,12 +49,33 @@
  *  24  4 words: number of icons, first free one, first icon, last icon. They count from 1
  *  32  icons: kind, flags, 4 words place in the overview window, offset of the name in words (1003: a long),
  *      next icon, previous icon, two values, delay in ticks, number of times
- *   -  long: size of the names, the same in words (1003: a long), names with their length in a word
+ *   -  long: size of the names, the same in words (1003: a long), names with their length in a word.
+ *      The settings of a bullet chart follow its name, again with their length in a word
  */
 
 namespace Director {
 
 const uint kMaxNestedOverviews = 6;
+
+/*
+ * Settings of a bullet chart, words if nothing else is said:
+ *
+ *    4  speed in quarter pixels per step
+ *    6  delay before each line, 10 before the first and 12 after the last one
+ *    8  most space between two lines
+ *   16  byte: lines are centered
+ *   18  wait for a click after each line
+ *   20  byte: the title moves too
+ *   24  where lines come from: right, bottom, left, top, top right, bottom right, top left, bottom left. Above: other effects
+ *   26  sign in front of the lines, none if it is 1 or 2
+ *  128  title and six lines, 256 bytes each: length, text
+ * 1930  length of the styles, styles of the title and the lines: font, face, size, color, background, mode
+ */
+const uint kChartLines = 7;
+const uint kChartLineSize = 256;
+const uint kChartText = 128;
+const uint kChartStyles = 1932;
+const uint kChartStyleSize = 20;
 
 bool Overview::isOverview(const Common::Path &path) {
 	Common::MacFinderInfo info;
@@ -131,6 +152,12 @@ Overview *Overview::load(const Common::Path &path) {
 		stream->seek(namePos);
 		const uint16 length = stream->readUint16BE();
 		icon.name = stream->readString(0, MIN<int64>(length, stream->size() - stream->pos())).decode(Common::kMacRoman).encode();
+		if (icon.kind == kOverviewBulletChart) {
+			stream->skip((length & 1) + 2);
+			icon.settings.resize(kChartStyles + 2 * kChartStyleSize);
+			if (stream->read(icon.settings.data(), icon.settings.size()) != icon.settings.size())
+				icon.settings.clear();
+		}
 
 		debugC(2, kDebugLoading, "Overview::load(): kind: %d, flags: 0x%02x, values: %d %d, delay: %d, repeats: %d, '%s'",
 				icon.kind, icon.flags, icon.values[0], icon.values[1], icon.delay, icon.repeats, icon.name.c_str());
@@ -239,8 +266,12 @@ bool Window::playOverviewColumn() {
 					warning("Window::playOverviewColumn(): Overview '%s' not found", icon.name.c_str());
 				break;
 			}
+			case kOverviewBulletChart:
+				if (!loadOverviewChart(icon))
+					warning("Window::playOverviewColumn(): Cannot load bullet chart");
+				break;
 			default:
-				if (icon.kind > kOverviewTransition) {
+				if (icon.kind > kOverviewTransition && icon.kind < kOverviewBulletChart) {
 					delete _puppetTransition;
 					// Director has quarter seconds for the whole transition in place of the ticks
 					_puppetTransition = new TransParams(CLIP<int>(icon.values[0], 0, 120) * 250, 0, icon.values[1] ? icon.values[1] : 16, (TransitionType)(icon.kind - kOverviewTransition));
@@ -253,7 +284,7 @@ bool Window::playOverviewColumn() {
 			}
 		}
 
-		if (movie.empty() && _overviewClips.empty() && !_overviewDocument)
+		if (movie.empty() && _overviewClips.empty() && !_overviewDocument && !_overviewChart)
 			continue;
 
 		if (movie.empty()) {
@@ -278,6 +309,8 @@ void Window::clearOverviewClips() {
 	_overviewClips.clear();
 	delete _overviewDocument;
 	_overviewDocument = nullptr;
+	delete _overviewChart;
+	_overviewChart = nullptr;
 	_overviewHasSound = false;
 	_overviewSoundMovie = nullptr;
 	_overviewSound = Common::Point();
@@ -335,6 +368,121 @@ void Window::drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rec
 		source.clip(_overviewDocument->getBounds());
 		if (!source.isEmpty())
 			blitTo->simpleBlitFrom(*_overviewDocument, source, _overviewDocumentPos + Common::Point(source.left, source.top));
+	}
+}
+
+bool Window::loadOverviewChart(const OverviewIcon &icon) {
+	if (icon.settings.empty())
+		return false;
+
+	const byte *settings = icon.settings.data();
+	const int speed = READ_BE_INT16(settings + 4);
+	const int origin = READ_BE_INT16(settings + 24);
+	const int sign = READ_BE_INT16(settings + 26);
+	if (speed <= 0)
+		return false;
+	if (READ_BE_INT16(settings + 6) || READ_BE_INT16(settings + 10) || READ_BE_INT16(settings + 12) ||
+			settings[16] || origin < 1 || origin > 8 || sign < 1 || sign > 2)
+		warning("STUB: Window::loadOverviewChart(): Delays, centered lines, signs and effects");
+
+	delete _overviewChart;
+	_overviewChart = new OverviewChart();
+	_overviewChart->waitForClick = READ_BE_INT16(settings + 18) != 0;
+
+	Common::Array<OverviewChart::Line> &lines = _overviewChart->lines;
+	uint used = 0;		// Without the empty lines at the end
+	for (uint i = 0; i < kChartLines; i++) {
+		const byte *text = settings + kChartText + i * kChartLineSize;
+		const byte *style = settings + kChartStyles + (i ? kChartStyleSize : 0);
+		if (!i && !text[0])
+			continue;
+
+		OverviewChart::Line line;
+		line.text = Common::String((const char *)text + 1, text[0]);
+		line.font = _wm->_fontMan->getFont(Graphics::MacFont(READ_BE_UINT16(style), READ_BE_UINT16(style + 4), style[2]));
+		line.color = _wm->findBestColor(style[6], style[8], style[10]);
+		line.steps = i || settings[20] ? 0 : 1;
+		lines.push_back(line);
+		if (text[0])
+			used = lines.size();
+	}
+	lines.resize(used);
+
+	int width = 0, height = 0;
+	for (auto &line : lines) {
+		width = MAX(width, line.font->getStringWidth(line.text) + 2);
+		height += line.font->getFontHeight();
+	}
+
+	const Common::Rect stage = Overview::getStageRect(_overviews.back()->_path);
+	const int gaps = (int)used - 1;
+	const int spacing = gaps > 0 ? CLIP<int>((stage.height() - height) / gaps, 0, MAX<int>(READ_BE_INT16(settings + 8), 0)) : 0;
+	Common::Point pos(stage.width() / 2 - width / 2, stage.height() / 2 - (height + gaps * spacing) / 2);
+	if (icon.flags & kOverviewHasPosition)
+		pos = Common::Point(icon.values[1], icon.values[0]);
+
+	for (auto &line : lines) {
+		const int lineHeight = line.font->getFontHeight();
+		line.start = line.end = pos;
+		pos.y += lineHeight + spacing;
+		if (line.steps)
+			continue;
+
+		if (origin == 3 || origin == 7 || origin == 8)
+			line.start.x = -line.font->getStringWidth(line.text) - 2;
+		else if (origin == 1 || origin == 5 || origin == 6)
+			line.start.x = stage.width();
+		if (origin == 4 || origin == 5 || origin == 7)
+			line.start.y = -lineHeight;
+		else if (origin == 2 || origin == 6 || origin == 8)
+			line.start.y = stage.height();
+
+		// All steps are the same in the direction of the longer way, the first one starts further away for this
+		Common::Point way = line.end - line.start;
+		int16 &longer = ABS(way.x) > ABS(way.y) ? way.x : way.y;
+		line.steps = ABS(longer) * 4 / speed + 1;
+		longer = (longer < 0 ? -1 : 1) * speed * line.steps / 4;
+		line.start = line.end - way;
+	}
+	return true;
+}
+
+// shortcut: starts when the movie of the column has ended, play both together if an overview has them
+void Window::stepOverviewChart() {
+	Score *score = _currentMovie->getScore();
+	if (!_overviewChart || score->isWaitingForNextFrame())
+		return;
+
+	OverviewChart &chart = *_overviewChart;
+	if (chart.line < chart.lines.size() && chart.step == chart.lines[chart.line].steps) {
+		chart.line++;
+		chart.step = 0;
+	}
+	if (chart.line >= chart.lines.size())
+		return;
+
+	chart.step++;
+	render();
+	score->_nextFrameTime = g_system->getMillis() + 1000 / 30;
+	if (chart.waitForClick && chart.step == chart.lines[chart.line].steps) {
+		score->_waitForClick = true;
+		score->_waitForClickCursor = false;
+		score->renderCursor(getMousePos());
+	}
+}
+
+void Window::drawOverviewChart(Graphics::ManagedSurface *blitTo) {
+	if (!_overviewChart)
+		return;
+
+	for (uint i = 0; i < _overviewChart->lines.size() && i <= _overviewChart->line; i++) {
+		const OverviewChart::Line &line = _overviewChart->lines[i];
+		const int step = i == _overviewChart->line ? _overviewChart->step : line.steps;
+		if (step) {
+			const Common::Point way = line.end - line.start;
+			line.font->drawString(blitTo, line.text, line.start.x + way.x * step / line.steps + 1,
+					line.start.y + way.y * step / line.steps, blitTo->w, line.color);
+		}
 	}
 }
 
@@ -440,6 +588,8 @@ bool Window::isOverviewColumnOver() const {
 	bool usesTimer = _overviewUsesTimer;
 
 	if (!_overviewMovieIsOver && !usesTimer)
+		return false;
+	if (_overviewChart && _overviewChart->line < _overviewChart->lines.size())
 		return false;
 	for (auto &clip : _overviewClips) {
 		if (clip->icon.flags & kOverviewUseTimer)

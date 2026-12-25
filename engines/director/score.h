@@ -103,6 +103,7 @@ public:
 	void gotoPrevious();
 	void startPlay();
 	void step();
+	bool isWaitingForNextFrame();
 	void stopPlay();
 	void setDelay(uint32 ticks);
 
@@ -181,7 +182,6 @@ public:
 	int _updatesSprites = 0;
 
 private:
-	bool isWaitingForNextFrame();
 	void updateCurrentFrame();
 	void updateNextFrameTime();
 	void updateJumpTempo(uint32 prevFrameNumber);

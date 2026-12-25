@@ -27,6 +27,10 @@
 #include "common/rect.h"
 #include "common/str.h"
 
+namespace Graphics {
+class Font;
+}
+
 namespace Director {
 
 class Movie;
@@ -40,7 +44,8 @@ enum OverviewKind {
 	kOverviewGlue = 1007,
 	kOverviewAccelerator = 1008,
 	kOverviewNested = 2009,
-	kOverviewTransition = 3000		// and above, the number of the transition is added
+	kOverviewTransition = 3000,		// and above, the number of the transition is added
+	kOverviewBulletChart = 4000
 };
 
 enum OverviewFlag {
@@ -61,6 +66,23 @@ struct OverviewIcon {
 	int16 values[2];
 	int16 delay;
 	int16 repeats;
+	Common::Array<byte> settings;	// Bullet chart
+};
+
+// Lines of text which fly in one after the other
+struct OverviewChart {
+	struct Line {
+		Common::String text;
+		const Graphics::Font *font;
+		uint32 color;
+		Common::Point start, end;
+		int steps;
+	};
+
+	Common::Array<Line> lines;
+	uint line = 0;		// The last visible one
+	int step = 0;
+	bool waitForClick = false;
 };
 
 // A movie which is played on top of the stage
