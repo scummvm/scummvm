@@ -904,11 +904,10 @@ int getMacOvalStart(int width, int height, int y) {
 }
 
 // Draws an oval or round rectangle, or its border
-static void drawRound(Graphics::Primitives *primitives, ImageShapeType type, const Common::Rect &rect, int lineSize, bool hasPen, uint32 color, DirectorPlotData *data) {
-	const int kRadius = 12;
+static void drawRound(Graphics::Primitives *primitives, ImageShapeType type, const Common::Rect &rect, int lineSize, bool hasPen, uint32 color, DirectorPlotData *data, int radius = 12) {
 	data->ms->pd->thickness = Common::Point(1, 1);
-	const ShapeMask outer(type, rect.width(), rect.height(), kRadius, hasPen);
-	const ShapeMask inner(type, lineSize ? rect.width() - lineSize * 2 : 0, rect.height() - lineSize * 2, kRadius - lineSize);
+	const ShapeMask outer(type, rect.width(), rect.height(), radius, hasPen);
+	const ShapeMask inner(type, lineSize ? rect.width() - lineSize * 2 : 0, rect.height() - lineSize * 2, radius - lineSize);
 	for (int y = 0; y < rect.height(); y++) {
 		int start = -1;
 		for (int x = 0; x <= rect.width(); x++) {
@@ -999,9 +998,7 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		break;
 	case kRoundedRectangleSprite:
 	case kOutlinedRoundedRectangleSprite:
-		if (ms->lineSize > 0 && isMac)
-			primitives->drawRoundRect1(strokeRect, 12, ms->foreColor, false, this);
-		else if (ms->lineSize > 0)
+		if (ms->lineSize > 0)
 			drawRound(primitives, kImageShapeRoundRect, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kOvalSprite:
@@ -1026,10 +1023,16 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		primitives->drawFilledRect1(fillAreaRect, fillColor, this);
 		break;
 	case kRoundedRectangleSprite:
-		if (isMac)
-			primitives->drawRoundRect1(fillAreaRect, 12, ms->foreColor, true, this);
-		else
+		if (isMac) {
+			// The interior has smaller corners than the border
+			fillAreaRect.grow(-MAX(ms->lineSize, 0));
+			// and covers it in the corners from Director 4 to 6
+			if (g_director->getVersion() >= 400 && g_director->getVersion() < 700)
+				drawn.clear();
+			drawRound(primitives, kImageShapeRoundRect, fillAreaRect, 0, true, fillColor, this, 8);
+		} else {
 			drawRound(primitives, kImageShapeRoundRect, srcRect, 0, !isBrushOnly, fillColor, this);
+		}
 		break;
 	case kOvalSprite:
 		drawRound(primitives, kImageShapeOval, srcRect, 0, !isBrushOnly, fillColor, this);
