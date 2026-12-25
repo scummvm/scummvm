@@ -710,6 +710,7 @@ static const ADGameDescription gameDescriptions[] = {
 	NANCY_BONUS_ENTRY_TESTING("nancy24", "1a418226443084fc802f20a8465b6605", 78604194), // MD5 by bluegr
 	NANCY_BONUS_ENTRY_TESTING_L("nancy24", "1a418226443084fc802f20a8465b6605", 79276082, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17580
 	NANCY_BONUS_ENTRY_TESTING("nancy25", "1bd3132fb7ad8998d31e2b64c5978c25", 86918002), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING("nancy25", "1bd3132fb7ad8998d31e2b64c5978c25", 86918018), // MD5 by abogard from bug #17588
 	NANCY_BONUS_ENTRY_TESTING_L("nancy25", "0a34b9d7c5a662ea94885f9b3f043c0e", 87138355, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17581
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy26", "a3ee96dab1e23c0ed0279cbf17826aca", 187384114), // MD5 by bluegr
 	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy26", "4fd6cdd367f9ed535bdf8cf349173bdf", 195021965, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17582
