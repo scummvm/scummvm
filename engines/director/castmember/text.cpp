@@ -82,7 +82,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, Common::SeekableReadSt
 		_textType = static_cast<TextType>(stream.readByte());
 		if (version < kFileVer300) // Not used yet, there are font sizes in some movies
 			_textType = kTextTypeAdjustToFit;
-		_textAlign = static_cast<TextAlignType>(stream.readUint16());
+		_textAlign = static_cast<TextAlignType>(stream.readSint16());
 		_bgpalinfo1 = stream.readUint16();
 		_bgpalinfo2 = stream.readUint16();
 		_bgpalinfo3 = stream.readUint16();
