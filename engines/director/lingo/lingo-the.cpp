@@ -694,7 +694,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		}
 		break;
 	case kTheKey:
-		if (_vm->_key < 0x80) {
+		if (_vm->_key > 0 && _vm->_key < 0x80) {
 			d = Common::String::format("%c", (char)_vm->_key);
 		} else {
 			d = Common::String();
