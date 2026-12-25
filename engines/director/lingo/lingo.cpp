@@ -1513,6 +1513,20 @@ Common::Point Datum::asPoint() const {
 	return Common::Point(u.farr->arr[0].asInt(), u.farr->arr[1].asInt());
 }
 
+bool Datum::asQuad(double *quad) const {
+	if (type != ARRAY || u.farr->arr.size() != 4)
+		return false;
+
+	for (uint i = 0; i < 4; i++) {
+		const Datum &point = u.farr->arr[i];
+		if (point.type != POINT)
+			return false;
+		for (uint j = 0; j < 2; j++)
+			quad[i * 2 + j] = point.u.farr->arr[j].asFloat();
+	}
+	return true;
+}
+
 Datum Datum::clone() const {
 	Datum result;
 	switch (type) {

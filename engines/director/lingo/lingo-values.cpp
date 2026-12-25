@@ -1413,13 +1413,7 @@ static void m_imageCopyPixels(int nargs) {
 	}
 
 	double quad[8];
-	bool isQuad = target.type == ARRAY && target.u.farr->arr.size() == 4;
-	for (uint i = 0; i < 4 && isQuad; i++) {
-		const Datum &point = target.u.farr->arr[i];
-		isQuad = point.type == POINT;
-		for (uint j = 0; j < 2 && isQuad; j++)
-			quad[i * 2 + j] = point.u.farr->arr[j].asFloat();
-	}
+	const bool isQuad = target.asQuad(quad);
 	if (isQuad)
 		me->copyPixels(*source, quad, srcRect, options);
 	g_lingo->push(Datum((int)isQuad));

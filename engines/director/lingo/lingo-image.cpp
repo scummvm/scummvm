@@ -20,6 +20,7 @@
  */
 
 #include "director/director.h"
+#include "director/quad.h"
 #include "director/lingo/lingo-values.h"
 
 namespace Director {
@@ -32,7 +33,7 @@ struct ImageSpan {
 
 typedef Common::Array<ImageSpan> ImageSpans;
 
-class ImageCopier {
+class ImageCopier : public QuadPainter {
 public:
 	ImageCopier(ImageObject &dst, const ImageObject &src, const ImageCopyOptions &options);
 
@@ -53,8 +54,7 @@ private:
 	uint32 findIndex(uint32 color);
 	void store(int x, int y, uint32 color);
 	void drawPixel(int x, int y, const ImageSpan &column, const ImageSpan &row);
-	void drawAffineQuad(const double *quad, const int *srcRect);
-	void drawPerspectiveQuad(const double *quad, const int *srcRect);
+	void drawQuadPixel(int x, int y, int srcX, int srcY) override;
 
 	ImageObject &_dst;
 	const ImageObject &_src;
@@ -477,154 +477,11 @@ void ImageCopier::copyQuad(const double *quad, const int *srcRect) {
 	}
 	setup(false);
 
-	double corners[8], lengths[4];
-	for (int i = 0; i < 8; i++)
-		corners[i] = CLIP(quad[i], -32000.0, 32000.0);
-	for (int i = 0; i < 4; i++) {
-		const int next = (i + 1) % 4 * 2;
-		lengths[i] = (corners[next] - corners[i * 2]) * (corners[next] - corners[i * 2]) + (corners[next + 1] - corners[i * 2 + 1]) * (corners[next + 1] - corners[i * 2 + 1]);
-	}
-	// If the opposite sides have about the same length
-	if (_options.useFastQuads || (lengths[0] * 0.95 <= lengths[2] && lengths[0] * 1.05 >= lengths[2] && lengths[1] * 0.95 <= lengths[3] && lengths[1] * 1.05 >= lengths[3]))
-		drawAffineQuad(corners, src);
-	else
-		drawPerspectiveQuad(corners, src);
+	drawQuad(quad, src, _dst.getSurface().w, _dst.getSurface().h, _options.useFastQuads);
 }
 
-// One side of a quad in a row
-struct QuadEdge {
-	double x;
-	int64 srcX, srcY;		// 16.16 fixed point
-	int64 stepX, stepY;		// To the next row
-	bool isRight, isBottom;	// Where it begins in the source
-};
-
-// The positions in the source are for the top of the row, so they are moved by
-// half a step if they would be outside
-void ImageCopier::drawAffineQuad(const double *quad, const int *srcRect) {
-	int corners[8], top = INT_MAX, bottom = INT_MIN;
-	for (int i = 0; i < 8; i++)
-		corners[i] = (int)floor(quad[i] + 0.5);
-	for (int i = 1; i < 8; i += 2) {
-		top = MIN(top, corners[i]);
-		bottom = MAX(bottom, corners[i]);
-	}
-
-	for (int y = MAX(top, 0); y < MIN<int>(bottom, _dst.getSurface().h); y++) {
-		QuadEdge edges[2];
-		int count = 0;
-		for (int i = 0; i < 4 && count < 2; i++) {
-			// Edges begin at the top
-			int from = i, to = (i + 1) % 4;
-			if (corners[from * 2 + 1] > corners[to * 2 + 1])
-				SWAP(from, to);
-			const int y1 = corners[from * 2 + 1], y2 = corners[to * 2 + 1];
-			if (y < y1 || y >= y2)
-				continue;
-			QuadEdge &edge = edges[count++];
-			edge.x = ceil(corners[from * 2] + (double)(corners[to * 2] - corners[from * 2]) * (y - y1) / (y2 - y1));
-			edge.isRight = from == 1 || from == 2;
-			edge.isBottom = from >= 2;
-			const int64 srcX1 = srcRect[edge.isRight ? 2 : 0] * 65536, srcX2 = srcRect[to == 1 || to == 2 ? 2 : 0] * 65536;
-			const int64 srcY1 = srcRect[edge.isBottom ? 3 : 1] * 65536, srcY2 = srcRect[to >= 2 ? 3 : 1] * 65536;
-			edge.stepX = (srcX2 - srcX1) / (y2 - y1);
-			edge.stepY = (srcY2 - srcY1) / (y2 - y1);
-			edge.srcX = srcX1 + edge.stepX * (y - y1);
-			edge.srcY = srcY1 + edge.stepY * (y - y1);
-		}
-		if (count < 2)
-			continue;
-
-		const QuadEdge &left = edges[edges[0].x < edges[1].x ? 0 : 1], &right = edges[edges[0].x < edges[1].x ? 1 : 0];
-		const int x1 = (int)left.x, x2 = (int)right.x;
-		if (x1 == x2)
-			continue;
-		const int64 stepX = (right.srcX - left.srcX) / (x2 - x1), stepY = (right.srcY - left.srcY) / (x2 - x1);
-		int64 srcX = left.srcX + stepX / 2, srcY = left.srcY + stepY / 2;
-		if (left.isRight && !stepX)
-			srcX += left.stepX ? left.stepX / 2 : -0x8000;
-		if (left.isBottom && !stepY)
-			srcY += left.stepY ? left.stepY / 2 : -0x8000;
-
-		for (int x = MAX(x1, 0); x < MIN<int>(x2, _dst.getSurface().w); x++) {
-			const ImageSpan column = { CLIP<int>((srcX + stepX * (x - x1)) >> 16, srcRect[0], srcRect[2] - 1), 1 };
-			const ImageSpan row = { CLIP<int>((srcY + stepY * (x - x1)) >> 16, srcRect[1], srcRect[3] - 1), 1 };
-			drawPixel(x, y, column, row);
-		}
-	}
-}
-
-// The position in the unit square for a point of the quad, which is a bilinear mapping
-static void mapToSquare(const double *q, double x, double y, double &u, double &v) {
-	const double ax = q[0] - q[2] - q[6] + q[4], ay = q[1] - q[3] - q[7] + q[5];
-	const double bx = q[2] - q[0], by = q[3] - q[1], cx = q[6] - q[0], cy = q[7] - q[1];
-	const double dx = q[0] - x, dy = q[1] - y;
-
-	// (a * u + c) * v + b * u + d = 0
-	const double a = ax * by - bx * ay, b = ax * dy - dx * ay + cx * by - bx * cy, c = cx * dy - dx * cy;
-	if (fabs(a) > 0.000005) {
-		const double root = sqrt(MAX(b * b - 4 * a * c, 0.0));
-		const double u1 = (-b - root) / (2 * a), u2 = (-b + root) / (2 * a);
-		u = fabs(u1 - 0.5) <= fabs(u2 - 0.5) ? u1 : u2;
-	} else {
-		u = b != 0 ? -c / b : 0;
-	}
-	const double divX = ax * u + cx, divY = ay * u + cy;
-	if (fabs(divX) > fabs(divY))
-		v = -(bx * u + dx) / divX;
-	else
-		v = divY != 0 ? -(by * u + dy) / divY : 0;
-}
-
-void ImageCopier::drawPerspectiveQuad(const double *quad, const int *srcRect) {
-	static const int kStep = 16;	// The positions between are interpolated
-	double top = quad[1], bottom = quad[1];
-	for (int i = 3; i < 8; i += 2) {
-		top = MIN(top, quad[i]);
-		bottom = MAX(bottom, quad[i]);
-	}
-	const int width = srcRect[2] - srcRect[0], height = srcRect[3] - srcRect[1];
-
-	for (int y = MAX((int)top, 0); y < MIN<int>((int)ceil(bottom), _dst.getSurface().h); y++) {
-		double left = 32001, right = -32001;
-		for (int i = 0; i < 4; i++) {
-			int from = i * 2, to = (i + 1) % 4 * 2;
-			if (quad[from + 1] > quad[to + 1])
-				SWAP(from, to);
-			const double y1 = quad[from + 1], y2 = quad[to + 1];
-			if (y1 == y2 || y < (int)y1 || y >= (int)ceil(y2))
-				continue;
-			const double x = quad[from] + (quad[to] - quad[from]) * CLIP((y - y1) / (y2 - y1), 0.0, 1.0);
-			left = MIN(left, x);
-			right = MAX(right, x);
-		}
-		const int x1 = (int)left, x2 = (int)(right + 0.99);
-
-		double from[2], to[2];
-		int start = 0, count = 0;
-		for (int x = x1; x < MIN<int>(x2, _dst.getSurface().w); x++) {
-			if (x - x1 == start + count || x == x1) {
-				start = x - x1;
-				count = MIN(kStep, x2 - x);
-				// The last pixel is the one at the edge
-				const bool isLast = x + count == x2;
-				mapToSquare(quad, left + start, y, from[0], from[1]);
-				mapToSquare(quad, isLast ? right : left + start + count, y, to[0], to[1]);
-				from[0] = CLIP(from[0] * width, 0.0, width - 0.1);
-				from[1] = CLIP(from[1] * height, 0.0, height - 0.1);
-				to[0] = CLIP(to[0] * width, 0.1, width - 0.1);
-				to[1] = CLIP(to[1] * height, 0.1, height - 0.1);
-				if (isLast && count > 1)
-					count--;
-			}
-			if (x < 0)
-				continue;
-			const double t = count ? (double)(x - x1 - start) / count : 0;
-			const ImageSpan column = { srcRect[0] + (int)(from[0] + (to[0] - from[0]) * t), 1 };
-			const ImageSpan row = { srcRect[1] + (int)(from[1] + (to[1] - from[1]) * t), 1 };
-			drawPixel(x, y, column, row);
-		}
-	}
+void ImageCopier::drawQuadPixel(int x, int y, int srcX, int srcY) {
+	drawPixel(x, y, { srcX, 1 }, { srcY, 1 });
 }
 
 void ImageObject::copyPixels(const ImageObject &src, const int *dstRect, const int *srcRect, const ImageCopyOptions &options) {

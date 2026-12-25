@@ -172,6 +172,7 @@ struct Datum {	/* interpreter stack type */
 	Common::String asString(bool printonly = false) const;
 	CastMemberID asMemberID(CastType castType = kCastTypeAny, int castLib = 0) const;
 	Common::Point asPoint() const;
+	bool asQuad(double *quad) const;	// A list of 4 points
 	Datum clone() const;
 
 	bool isRef() const;
