@@ -425,7 +425,7 @@ void DosDemoDisk_br::init() {
 	// TODO: clarify whether the engine or OSystem should add the base game directory to the search manager.
 	// Right now, I am keeping an internal search set to do the job.
 	_baseDir = new Common::FSDirectory(ConfMan.getPath("path"), 2);
-	_sset.add("base", _baseDir, 5, false);
+	_sset.add("base", _baseDir, 5, true);
 }
 
 
@@ -442,7 +442,7 @@ AmigaDisk_br::AmigaDisk_br(Parallaction *vm) : DosDisk_br(vm) {
 
 void AmigaDisk_br::init() {
 	_baseDir = new Common::FSDirectory(ConfMan.getPath("path"));
-	_sset.add("base", _baseDir, 5, false);
+	_sset.add("base", _baseDir, 5, true);
 
 	const char *subDirNames[3] = { "fonts", "backs", "common" };
 	const char *subDirPrefixes[3] = { "fonts", "backs", "" };
@@ -494,6 +494,7 @@ void AmigaDisk_br::loadBackground(BackgroundInfo& info, const char *filename) {
 
 	stream = openFile("backs/" + Common::String(filename), ".bkg");
 	decoder.loadStream(*stream);
+	delete stream;
 
 	info.bg.copyFrom(*decoder.getSurface());
 	info.width = info.bg.w;
@@ -553,6 +554,7 @@ MaskBuffer *AmigaDisk_br::loadMask(const char *name, uint32 w, uint32 h) {
 	decoder.setNumRelevantPlanes(2); // use only 2 first bits from each pixels
 	decoder.setPixelPacking(true); // pack 4 2bit pixels into 1 byte
 	decoder.loadStream(*stream);
+	delete stream;
 
 	MaskBuffer *buffer = new MaskBuffer;
 	// surface width was shrunk to 1/4th of the bitmap width due to the pixel packing
@@ -596,6 +598,7 @@ GfxObj* AmigaDisk_br::loadStatic(const char* name) {
 
 	Image::IFFDecoder decoder;
 	decoder.loadStream(*stream);
+	delete stream;
 
 	Graphics::Surface *surf = new Graphics::Surface;
 	assert(surf);
@@ -733,6 +736,7 @@ GfxObj* AmigaDisk_br::loadObjects(const char *name, uint8 part) {
 	Common::SeekableReadStream *stream = openFile(name);
 	Image::IFFDecoder decoder;
 	decoder.loadStream(*stream);
+	delete stream;
 
 	uint16 max = objectsMax[part];
 	if (_vm->getFeatures() & GF_DEMO)
