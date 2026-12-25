@@ -393,6 +393,7 @@ struct DirectorPlotData {
 
 	SpriteType sprite = kInactiveSprite;
 	bool oneBitImage = false;
+	bool inkLimitations = false;	// of movies up to Director 6
 	InkType ink = kInkTypeCopy;
 	uint32 colorWhite;
 	uint32 colorBlack;

@@ -128,9 +128,67 @@ Channel::~Channel() {
 		delete _sprite;
 }
 
+// The rules for the inks of bitmaps. Movies up to Director 6 have the ink limitations,
+// later ones can switch them on.
+Channel::BitmapInk Channel::getBitmapInk() const {
+	const BitmapCastMember *bitmap = (const BitmapCastMember *)_sprite->_cast;
+	const bool isLimited = g_director->getCurrentMovie()->hasInkLimitations();
+	const bool isOneBit = bitmap->_bitsPerPixel == 1;
+	const Common::Rect bbox = _sprite->getBbox(false);
+	const bool isStretched = bbox.width() != bitmap->_initialRect.width() || bbox.height() != bitmap->_initialRect.height();
+	const bool hasBlend = _sprite->_thickness & kTHasBlend;
+
+	BitmapInk result = { _sprite->_ink, true, false };
+
+	switch (_sprite->_ink) {
+	case kInkTypeCopy:
+		// With the blend flag, but a blend of 100%
+		if (hasBlend && _sprite->_blendAmount == 0 && isLimited && !isOneBit && !isStretched) {
+			result.ink = kInkTypeBlend;
+			result.matte = true;
+		}
+		break;
+	case kInkTypeTransparent:
+	case kInkTypeReverse:
+	case kInkTypeGhost:
+	case kInkTypeBackgndTrans:
+	case kInkTypeMask:
+		break;
+	case kInkTypeMatte:
+		result.matte = true;
+		break;
+	default:
+		result.matte = !isLimited || (!isOneBit && !isStretched);
+		break;
+	}
+
+	if (!hasBlend || _sprite->_blendAmount == 0 || _sprite->_ink == kInkTypeBlend)
+		return result;
+
+	// A blend replaces the ink, but not everywhere
+	if (isOneBit && _sprite->_ink == kInkTypeBackgndTrans) {
+		result.blend = false;
+	} else if (isLimited && (_sprite->_ink == kInkTypeMask || (isOneBit && (!isStretched || g_director->getVersion() < 700)))) {
+		result.blend = false;
+	} else if (_sprite->_ink == kInkTypeMask || (_sprite->_ink == kInkTypeBackgndTrans && !(isLimited && isStretched))) {
+		result.matte = false;
+	} else {
+		result.matte = isLimited ? !isStretched : _sprite->_ink != kInkTypeCopy;
+		result.ink = kInkTypeBlend;
+	}
+	return result;
+}
+
 DirectorPlotData Channel::getPlotData() {
 	int blend = (_sprite->_thickness & kTHasBlend) || _sprite->_ink == kInkTypeBlend ? _sprite->_blendAmount : 0;
-	DirectorPlotData pd(g_director, _sprite->_spriteType, _sprite->_ink, blend, _sprite->getBackColor(), _sprite->getForeColor());
+	InkType ink = _sprite->_ink;
+	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
+		const BitmapInk bitmapInk = getBitmapInk();
+		ink = bitmapInk.ink;
+		if (!bitmapInk.blend)
+			blend = 0;
+	}
+	DirectorPlotData pd(g_director, _sprite->_spriteType, ink, blend, _sprite->getBackColor(), _sprite->getForeColor());
 	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend)
 		pd.alpha = 127;	// Always 50%
 	pd.colorWhite = g_director->getColorWhite();
@@ -144,6 +202,7 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
+	pd.inkLimitations = g_director->getCurrentMovie()->hasInkLimitations();
 	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
 	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra);
 	if (isOverlay) {
@@ -212,22 +271,8 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	if (!_sprite->_cast || _sprite->_spriteType == kTextSprite)
 		return nullptr;
 
-	bool needsMatte = _sprite->_ink == kInkTypeMatte ||
-		_sprite->_ink == kInkTypeNotCopy ||
-		_sprite->_ink == kInkTypeNotTrans ||
-		_sprite->_ink == kInkTypeNotReverse ||
-		_sprite->_ink == kInkTypeNotGhost ||
-		_sprite->_ink == kInkTypeBlend ||
-		_sprite->_ink == kInkTypeAddPin ||
-		_sprite->_ink == kInkTypeAdd ||
-		_sprite->_ink == kInkTypeSubPin ||
-		_sprite->_ink == kInkTypeLight ||
-		_sprite->_ink == kInkTypeSub ||
-		_sprite->_ink == kInkTypeDark ||
-		(((_sprite->_thickness & kTHasBlend) || _sprite->_ink == kInkTypeBlend) && _sprite->_blendAmount > 0);
-
-	if (!_sprite->isQDShape() && _sprite->_ink == kInkTypeCopy && _sprite->_thickness & kTHasBlend)
-		needsMatte = true;
+	const bool isBitmap = _sprite->_cast->_type == kCastBitmap;
+	const bool needsMatte = isBitmap && getBitmapInk().matte;
 
 	Common::Rect bbox(getBbox());
 
@@ -235,21 +280,17 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 		// Mattes are only supported in bitmaps for now. Shapes don't need mattes,
 		// as they already have all non-enclosed white pixels transparent.
 		// Matte on text has a trivial enough effect to not worry about implementing.
-		if (_sprite->_cast->_type == kCastBitmap) {
-			BitmapCastMember *bitmap = ((BitmapCastMember *)_sprite->_cast);
-			// 1-bit images only require a matte for the matte ink type
-			if (bitmap->_bitsPerPixel == 1 && _sprite->_ink != kInkTypeMatte) {
-				// 1-bit images will not blend with kInkTypeCopy, whereas 8-bit images will.
-				if (_sprite->_ink == kInkTypeCopy) {
-                    _sprite->_blendAmount = 0;
-                }
-				return nullptr;
-			}
-			return bitmap->getMatte(bbox);
-		} else {
+		if (!isBitmap)
 			return nullptr;
-		}
+		BitmapCastMember *bitmap = (BitmapCastMember *)_sprite->_cast;
+		// 1-bit images only have a matte when the ink asks for it
+		if (bitmap->_bitsPerPixel == 1 && !needsMatte)
+			return nullptr;
+		return bitmap->getMatte(bbox);
 	} else if (_sprite->_ink == kInkTypeMask) {
+		// Without a usable mask the ink is a matte since Director 7
+		const bool useMatte = isBitmap && g_director->getVersion() >= 700;
+		const Graphics::Surface *noMask = useMatte ? ((BitmapCastMember *)_sprite->_cast)->getMatte(bbox) : nullptr;
 		CastMemberID maskID(_sprite->_castId.member + 1, _sprite->_castId.castLib);
 		// Several movies may play on the stage at the same time
 		Movie *movie = _sprite->_movie ? _sprite->_movie : g_director->getCurrentMovie();
@@ -258,12 +299,12 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 		if (member) {
 			if (member->_type != kCastBitmap) {
 				warning("Channel::getMask(): Requested cast mask %s, but type is %s, not bitmap", maskID.asString().c_str(), castType2str(member->_type));
-				return nullptr;
+				return noMask;
 			}
 			BitmapCastMember *bitmap = (BitmapCastMember *)member;
 			if (bitmap->_bitsPerPixel != 1) {
 				warning("Channel::getMask(): Requested cast mask %s, but bitmap isn't 1bpp", maskID.asString().c_str());
-				return nullptr;
+				return noMask;
 			}
 
 			if (_mask) {
@@ -293,11 +334,11 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				return &_mask->rawSurface();
 			} else {
 				warning("Channel::getMask(): Requested cast mask %s, but no picture found", maskID.asString().c_str());
-				return nullptr;
+				return noMask;
 			}
 		} else {
 			warning("Channel::getMask(): Requested cast mask %s, but was not found", maskID.asString().c_str());
-			return nullptr;
+			return noMask;
 		}
 	}
 

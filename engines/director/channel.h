@@ -45,6 +45,12 @@ public:
 	Channel& operator=(const Channel &channel);
 	~Channel();
 
+	struct BitmapInk {
+		InkType ink;
+		bool blend;	// the blend percentage counts
+		bool matte;
+	};
+	BitmapInk getBitmapInk() const;
 	DirectorPlotData getPlotData();
 	const Graphics::Surface *getMask(bool forceMatte = false);
 

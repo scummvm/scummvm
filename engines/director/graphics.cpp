@@ -501,6 +501,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 	}
 
 	if (p->alpha) {
+		// Background transparent stays with a blend
+		if (p->ink == kInkTypeBackgndTrans && !p->srfMask && !p->ms && src == (p->inkLimitations ? p->colorWhite : p->backColor))
+			return;
+
 		// Sprite blend does not respect colourization; defaults to matte ink
 		byte rSrc, gSrc, bSrc;
 		byte rDst, gDst, bDst;
