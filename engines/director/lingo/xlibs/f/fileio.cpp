@@ -506,8 +506,10 @@ void FileIO::m_readToken(int nargs) {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Common::String skipString = d1.asString();
-	Common::String breakString = d2.asString();
+	// The file is in the encoding of the platform, strings are UTF-8
+	const Common::CodePage encoding = g_director->getPlatformEncoding();
+	Common::String skipString = d1.asString().decode(Common::kUtf8).encode(encoding);
+	Common::String breakString = d2.asString().decode(Common::kUtf8).encode(encoding);
 
 	if (!me->_inStream || me->_inStream->eos() || me->_inStream->err()) {
 		g_lingo->push(Datum(""));
@@ -519,7 +521,7 @@ void FileIO::m_readToken(int nargs) {
 	do {
 		ch = me->_inStream->readByte();
 		if (me->_inStream->eos() || me->_inStream->err()) {
-			g_lingo->push(Datum(tok));
+			g_lingo->push(Datum(tok.decode(encoding).encode(Common::kUtf8)));
 			return;
 		}
 	} while (charInMatchString(ch, skipString));
@@ -529,7 +531,7 @@ void FileIO::m_readToken(int nargs) {
 		ch = me->_inStream->readByte();
 
 		if (me->_inStream->eos() || me->_inStream->err()) {
-			g_lingo->push(Datum(tok));
+			g_lingo->push(Datum(tok.decode(encoding).encode(Common::kUtf8)));
 			return;
 		}
 	}
@@ -541,7 +543,7 @@ void FileIO::m_readToken(int nargs) {
 		me->_inStream->seek(-1, SEEK_CUR);
 	}
 
-	g_lingo->push(Datum(tok));
+	g_lingo->push(Datum(tok.decode(encoding).encode(Common::kUtf8)));
 }
 
 void FileIO::m_readFile(int nargs) {
@@ -559,7 +561,7 @@ void FileIO::m_readFile(int nargs) {
 		ch = me->_inStream->readByte();
 	}
 
-	g_lingo->push(res);
+	g_lingo->push(res.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8));
 }
 
 // Write
@@ -577,7 +579,7 @@ void FileIO::m_writeChar(int nargs) {
 	// while the Xtra API passes the character itself as a string (writeChar, theChar).
 	byte ch;
 	if (d.type == STRING) {
-		Common::String s = d.asString();
+		Common::String s = d.asString().decode(Common::kUtf8).encode(g_director->getPlatformEncoding());
 		ch = s.empty() ? 0 : (byte)s[0];
 	} else {
 		ch = (byte)d.asInt();
