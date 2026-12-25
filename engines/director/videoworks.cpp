@@ -1122,6 +1122,11 @@ void Score::updateButtonsVW() {
 	}
 }
 
+// INVERTSTYLE: 0 the sprite under the pressed pointer is inverted and gets the release, 1 only the one which was pressed first, 2 none
+int Movie::getInvertStyleVW() const {
+	return _vm->getVersion() < 100 && g_lingo->_globalvars.contains("vwInvertStyle") ? g_lingo->_globalvars["vwInvertStyle"].asInt() : 0;
+}
+
 void Score::clickButtonVW(uint16 spriteId) {
 	Sprite *sprite = _channels[spriteId]->_sprite;
 	const int access = _movie->_checkBoxAccess;

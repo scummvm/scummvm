@@ -111,6 +111,7 @@ public:
 
 	void loadCastLibMapping(Common::SeekableReadStreamEndian &stream);
 	bool loadArchive();
+	int getInvertStyleVW() const;
 	void setArchive(Common::SharedPtr<Archive> archive);
 	Common::SharedPtr<Archive> getArchive() const { return _movieArchive; };
 	Common::String getMacName() const { return _macName; }
@@ -183,6 +184,7 @@ public:
 	bool leaveField();
 	uint16 _currentHoveredSpriteId;
 	uint _currentSpriteNum;
+	uint16 _currentMouseDownChannelId;
 	CastMemberID _currentMouseDownCastID;
 	CastMemberID _currentMouseDownSpriteScriptID;
 	bool _currentMouseDownSpriteImmediate;

@@ -191,6 +191,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				// In the case of clicking the mouse, it is possible for a mouseDown action to
 				// change the cast member underneath. on mouseUp should always load the cast
 				// script for the original cast member, not the new one.
+				_currentMouseDownChannelId = event.channelId;
 				_currentMouseDownCastID = _score->_channels[event.channelId]->_sprite->_castId;
 				_currentMouseDownSpriteScriptID = _score->_channels[event.channelId]->_sprite->_scriptId;
 				_currentMouseDownSpriteImmediate = _score->_channels[event.channelId]->_sprite->_immediate;
@@ -199,6 +200,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_mouseDownWasInButton = false;
 				_draggingSpriteOffset = Common::Point(0, 0);
 				_currentDraggedChannel = nullptr;
+				_currentMouseDownChannelId = 0;
 				_currentMouseDownCastID = CastMemberID();
 				_currentMouseDownSpriteScriptID = CastMemberID();
 				_currentMouseDownSpriteImmediate = false;
@@ -237,6 +239,20 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
 				_score->clickButtonVW(event.channelId);
+			// Released on another sprite: that one gets the event, but only if a sprite was pressed
+			if (_vm->getVersion() < 400 && _currentMouseDownChannelId) {
+				const int invertStyle = getInvertStyleVW();
+				if (invertStyle == 2 || (invertStyle == 1 && event.channelId != _currentMouseDownChannelId)) {
+					_currentMouseDownCastID = CastMemberID();
+					_currentMouseDownSpriteScriptID = CastMemberID();
+				} else if (event.channelId != _currentMouseDownChannelId) {
+					const Sprite *released = _score->_channels[event.channelId]->_sprite;
+					_currentMouseDownCastID = released->_castId;
+					_currentMouseDownSpriteScriptID = released->_scriptId;
+					_currentMouseDownSpriteImmediate = released->_immediate;
+				}
+				_currentMouseDownChannelId = 0;
+			}
 			_currentHiliteChannelId = 0;
 			_mouseDownWasInButton = false;
 			// The script could wait, for example in an alert
