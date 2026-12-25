@@ -2114,6 +2114,9 @@ Datum Lingo::varFetch(const Datum &var, bool silent) {
 				return _globalvars[name];
 			}
 
+			if (g_director->getVersion() >= 1000 && CoreObject::isCoreObject(name))
+				return Datum(new CoreObject(name));
+
 			if (!silent)
 				debugC(1, kDebugLingoExec, "varFetch: variable %s not found", name.c_str());
 			return result;

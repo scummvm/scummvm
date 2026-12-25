@@ -217,6 +217,25 @@ protected:
 template<typename Derived>
 SymbolHash *Object<Derived>::_methods = nullptr;
 
+// The objects _movie, _player, _sound, _mouse, _key, _system and _global of
+// Director 10. They have no data of their own: a method is the ordinary Lingo
+// function without the object, a property is "the PROPERTY".
+class CoreObject : public Object<CoreObject> {
+public:
+	CoreObject(const Common::String &name);
+
+	static bool isCoreObject(const Common::String &name);
+	// Calls the method of the object which is the first of the arguments.
+	// Returns false for functions which get the object as an argument.
+	bool call(const Common::String &name, int nargs, bool allowRetVal);
+
+	Common::String asString() override { return Common::String::format("<%s>", _name.c_str()); }
+	bool equals(const AbstractObject *obj) const override { return _name == obj->getName(); }
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+};
+
 class ScriptContext : public Object<ScriptContext> {
 public:
 	ScriptType _scriptType;

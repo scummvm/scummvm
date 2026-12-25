@@ -153,6 +153,8 @@ static const struct FuncDescr {
 	{ LC::cb_objectcall,	"cb_objectcall",	"i" },
 	{ LC::cb_objectfieldassign, "cb_objectfieldassign", "s" },
 	{ LC::cb_objectfieldpush, "cb_objectfieldpush", "s" },
+	{ LC::cb_coreobjectpush,	"cb_coreobjectpush",	"N" },
+	{ LC::cb_newobject,			"cb_newobject",			"N" },
 	{ LC::cb_objectfieldrefpush, "cb_objectfieldrefpush", "s" },
 	{ LC::cb_varrefpush,	"cb_varrefpush",	"s" },
 	{ LC::cb_theassign,		"cb_theassign",		"s" },
@@ -1935,6 +1937,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		if (firstArg.type == OBJECT && !(firstArg.u.obj->getObjType() & (kFactoryObj | kXObj))) {
 			debugC(3, kDebugLingoExec, "Script/Xtra method called on object: <%s>", firstArg.asString(true).c_str());
 			AbstractObject *target = firstArg.u.obj;
+			CoreObject *core = dynamic_cast<CoreObject *>(target);
+			if (core && core->call(name, nargs, allowRetVal))
+				return;
 			if (name.equalsIgnoreCase("birth") || name.equalsIgnoreCase("new")) {
 				target = target->clone();
 			}

@@ -162,6 +162,8 @@ void cb_objectcall();
 void cb_objectfieldassign();
 void cb_objectfieldpush();
 void cb_objectfieldrefpush();
+void cb_coreobjectpush();
+void cb_newobject();
 void cb_varrefpush();
 void cb_theassign();
 void cb_theassign2();

@@ -819,6 +819,131 @@ Common::String ScriptContext::formatFunctionList(const char *prefix) {
 }
 
 
+
+// Core objects of Director 10
+
+// The movie passes everything else on to its movie scripts
+static const struct {
+	const char *object;
+	const char *methods;
+} coreObjects[] = {
+	{ "_movie", nullptr },
+	{ "_player", " windowPresent externalParamName externalParamValue flushInputEvents updateStage quit alert open setPref getPref appMinimize cursor installMenu " },
+	{ "_sound", " channel beep puppetSound soundBusy " },
+	{ "_mouse", "" },
+	{ "_key", " keyPressed " },
+	{ "_system", " date restart shutDown ticks time " },
+	{ "_global", " clearGlobals showGlobals " }
+};
+
+static bool isInList(const char *list, const Common::String &name) {
+	Common::String names(list), key = " " + name + " ";
+	names.toLowercase();
+	key.toLowercase();
+	return names.contains(key);
+}
+
+CoreObject::CoreObject(const Common::String &name) : Object<CoreObject>(name) {
+	_objType = kValueObj;
+	_name.toLowercase();
+}
+
+bool CoreObject::isCoreObject(const Common::String &name) {
+	for (const auto &it : coreObjects)
+		if (name.equalsIgnoreCase(it.object))
+			return true;
+	return false;
+}
+
+bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
+	const bool isMovie = _name == "_movie", isPlayer = _name == "_player";
+	Common::String method = name;
+	int dropped = 1;
+
+	if (name.equalsIgnoreCase("getPropRef") || name.equalsIgnoreCase("getProp") || name.equalsIgnoreCase("count")) {
+		// _movie.member[1], _movie.member.count
+		const Datum prop = nargs > 1 ? g_lingo->peek(nargs - 2) : Datum();
+		if (prop.type != SYMBOL || !isInList(isMovie ? " member castLib sprite channel script " : isPlayer ? " sound xtra window " : "", *prop.u.s))
+			return false;
+		if (name.equalsIgnoreCase("count")) {
+			Datum count(0), id;
+			Movie *movie = g_director->getCurrentMovie();
+			if (prop.u.s->equalsIgnoreCase("member"))
+				count = g_lingo->getMembersNum(DEFAULT_CAST_LIB);
+			else if (prop.u.s->equalsIgnoreCase("castLib"))
+				count = (int)movie->getCasts()->size();
+			else if (prop.u.s->equalsIgnoreCase("sprite") || prop.u.s->equalsIgnoreCase("channel"))
+				count = g_lingo->getTheEntity(kTheLastChannel, id, kTheNOField);
+			else if (!prop.u.s->equalsIgnoreCase("sound")) {
+				const Datum list = g_lingo->getTheEntity(prop.u.s->equalsIgnoreCase("xtra") ? kTheXtraList : kTheWindowList, id, kTheNOField);
+				count = list.type == ARRAY ? (int)list.u.farr->arr.size() : 0;
+			}
+			g_lingo->dropStack(nargs);
+			if (allowRetVal)
+				g_lingo->push(count);
+			return true;
+		}
+		if (nargs < 3)
+			return false;
+		method = *prop.u.s;
+		dropped = 2;
+	} else if (isMovie) {
+		if (isInList(" ilk return put trace list string integerP objectP floatP symbolP voidP pictureP vectorP listP ", name))
+			return false;
+		if (name.equalsIgnoreCase("newMember"))
+			method = "new";
+	} else {
+		for (const auto &it : coreObjects)
+			if (_name == it.object && !isInList(it.methods, name))
+				return false;
+		if (name.equalsIgnoreCase("channel"))
+			method = "sound";
+	}
+
+	for (int i = 0; i < dropped; i++)
+		g_lingo->_state->stack.remove_at(g_lingo->_state->stack.size() - nargs--);
+
+	// A handler of the same name does not replace the built-in one here
+	SymbolHash &builtins = allowRetVal ? g_lingo->_builtinFuncs : g_lingo->_builtinCmds;
+	if (builtins.contains(method))
+		LC::call(builtins[method], nargs, allowRetVal);
+	else
+		LC::call(method, nargs, allowRetVal);
+	return true;
+}
+
+// Some properties have another name than with "the"
+static Common::String getCoreEntity(const Common::String &object, const Common::String &propName) {
+	if (object == "_movie" && propName.equalsIgnoreCase("name"))
+		return "movieName";
+	if (object == "_movie" && propName.equalsIgnoreCase("path"))
+		return "moviePath";
+	return propName;
+}
+
+bool CoreObject::hasProp(const Common::String &propName) {
+	return _name == "_global" || g_lingo->_theEntities.contains(getCoreEntity(_name, propName));
+}
+
+Datum CoreObject::getProp(const Common::String &propName) {
+	if (_name == "_global")
+		return g_lingo->_globalvars.getValOrDefault(propName);
+	const Common::String entity = getCoreEntity(_name, propName);
+	Datum id;
+	return g_lingo->_theEntities.contains(entity) ? g_lingo->getTheEntity(g_lingo->_theEntities[entity]->entity, id, kTheNOField) : Datum();
+}
+
+void CoreObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (_name == "_global") {
+		g_lingo->_globalvars[propName] = value;
+		return;
+	}
+	const Common::String entity = getCoreEntity(_name, propName);
+	if (g_lingo->_theEntities.contains(entity)) {
+		Datum id, val = value;
+		g_lingo->setTheEntity(g_lingo->_theEntities[entity]->entity, id, kTheNOField, val);
+	}
+}
 // Object array
 
 void LM::m_get(int nargs) {
