@@ -463,13 +463,11 @@ void DigitalVideoCastMember::startVideo() {
 		return;
 	}
 
-	if (hasControlBar()) {
-		// The user starts it with the control bar
+	if (hasControlBar() || _pausedAtStart) {
+		// The user starts it with the control bar, or a script does it
 		_getFirstFrame = true;
 		if (_channel)
 			_channel->_movieRate = 0.0;
-	} else if (_pausedAtStart) {
-		_getFirstFrame = true;
 	} else {
 		// Still set when the video has been stopped before
 		_getFirstFrame = false;
