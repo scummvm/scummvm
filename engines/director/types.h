@@ -107,7 +107,7 @@ enum ScriptFlag {
 	kScriptFlagUnkB			= (1 << 0xb),
 	kScriptFlagUnkC			= (1 << 0xc),
 	kScriptFlagUnkD			= (1 << 0xd),
-	kScriptFlagUnkE			= (1 << 0xe),
+	kScriptFlagJavaScript	= (1 << 0xe),
 	kScriptFlagUnkF			= (1 << 0xf)
 };
 
