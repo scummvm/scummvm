@@ -712,8 +712,10 @@ int TextCastMember::getFullHeight() {
 
 // shortcut: not measured before Director 4
 void TextCastMember::updateHeight() {
-	if (_type == kCastText && _textType == kTextTypeAdjustToFit && g_director->getVersion() >= 400)
+	if (_type == kCastText && _textType == kTextTypeAdjustToFit && g_director->getVersion() >= 400) {
 		_initialRect.setHeight(getFullHeight());
+		_maxHeight = _initialRect.height();	// Stays when the type of the box changes
+	}
 }
 
 // Before Director 7 it is the last pixel row of the line and depends on the alignment, later the base line
@@ -1063,6 +1065,8 @@ void TextCastMember::setField(int field, const Datum &d) {
 		for (int i = 0; i < ARRAYSIZE(boxTypes); i++) {
 			if (d.asString().equalsIgnoreCase(boxTypes[i])) {
 				_textType = (TextType)i;
+				if (g_director->getVersion() >= 700)	// Before, only a new text changes the height
+					updateHeight();
 				setModified(true);
 				return;
 			}
