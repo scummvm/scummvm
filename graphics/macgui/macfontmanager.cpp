@@ -988,7 +988,7 @@ bool MacFontManager::isUnicodeFont(const Font *font) const {
 Common::CodePage MacFontManager::getFontEncoding(uint16 id) {
 	if (!_fontInfo.contains(id)) {
 		warning("MacFontManager::getFontEncoding: No _fontInfo entry for font ID %d", id);
-		return Common::kCodePageInvalid;
+		return Common::kMacRoman;	// getFontName() takes Geneva
 	}
 	if (_fontInfo[id]->aliasForId > -1) {
 		return getFontEncoding(_fontInfo[id]->aliasForId);
