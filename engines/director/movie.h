@@ -202,6 +202,7 @@ public:
 	uint32 _stageColor;
 	Cast *_sharedCast;
 	bool _allowOutdatedLingo;
+	bool _useFastQuads = false;	// D7+
 	bool _remapPalettesWhenNeeded;
 	bool _updateMovieEnabled;
 	bool _preLoadEventAbort; // no-op, everything is always preloaded

@@ -25,6 +25,7 @@
 #include "director/cast.h"
 #include "director/channel.h"
 #include "director/picture.h"
+#include "director/quad.h"
 #include "director/sprite.h"
 #include "director/types.h"
 #include "director/window.h"
@@ -124,6 +125,7 @@ Channel::~Channel() {
 
 	if (_mask)
 		delete _mask;
+	delete _quadMask;
 	if (_sprite)
 		delete _sprite;
 }
@@ -354,13 +356,30 @@ static Graphics::Surface *scaleMaskLevels(const Graphics::ManagedSurface &mask, 
 }
 
 const Graphics::Surface *Channel::getMask(bool forceMatte) {
+	if (!_sprite->isDistorted())
+		return getUndistortedMask(getBbox(), forceMatte);
+
+	// The size of the member, the quad stretches it
+	Common::Rect bbox = _sprite->_cast->getBbox();
+	bbox.translate(getPosition().x, getPosition().y);
+	double quad[8];
+	_sprite->getQuad(quad);
+	return getQuadMask(getUndistortedMask(bbox, forceMatte), quad, getBbox());
+}
+
+const Graphics::Surface *Channel::getQuadMask(const Graphics::Surface *mask, const double *quad, const Common::Rect &bbox) {
+	delete _quadMask;
+	_quadMask = new Graphics::ManagedSurface(bbox.width(), bbox.height(), mask ? mask->format : Graphics::PixelFormat::createFormatCLUT8());
+	drawSurfaceQuad(mask, *_quadMask->surfacePtr(), quad, Common::Point(bbox.left, bbox.top), g_director->getCurrentMovie()->_useFastQuads);
+	return &_quadMask->rawSurface();
+}
+
+const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool forceMatte) {
 	if (!_sprite->_cast || _sprite->_spriteType == kTextSprite)
 		return nullptr;
 
 	const bool isBitmap = _sprite->_cast->_type == kCastBitmap;
 	const bool needsMatte = isBitmap && getBitmapInk().matte;
-
-	Common::Rect bbox(getBbox());
 
 	if (needsMatte || forceMatte) {
 		// Mattes are only supported in bitmaps for now. Shapes don't need mattes,
@@ -473,7 +492,9 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			_sprite->_editable != nextSprite->_editable ||
 			_sprite->_moveable != nextSprite->_moveable ||
 			_sprite->_blendAmount != nextSprite->_blendAmount ||
-			(_sprite->_thickness & kTThickness) != (nextSprite->_thickness & kTThickness);
+			(_sprite->_thickness & (kTThickness | kTFlip)) != (nextSprite->_thickness & (kTThickness | kTFlip)) ||
+			_sprite->_angleRot != nextSprite->_angleRot || _sprite->_angleSkew != nextSprite->_angleSkew ||
+			_sprite->_hasQuad;
 		if (!_sprite->keepsPosition(nextSprite))
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
 		if ((isStretched() && !hasTextCastMember(_sprite)) || _sprite->isQDShape())
@@ -508,7 +529,11 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	// A sprite that was moved is still found at the old place until it is drawn
 	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
 
-	if (_sprite->_cast) {
+	if (!_drawnEmpty && _drawnDistorted && _sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
+		if (!bbox.contains(pos))
+			return kCollisionNo;
+		return getDrawnQuadMask(_sprite->_ink == kInkTypeMatte)->getPixel(pos.x - bbox.left, pos.y - bbox.top) ? kCollisionYes : kCollisionNo;
+	} else if (_sprite->_cast) {
 		return _sprite->_cast->isWithin(bbox, pos, _sprite->_ink);
 	} else if (!bbox.contains(pos)) {
 		return kCollisionNo;
@@ -519,11 +544,26 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 
 void Channel::updateDrawnBbox() {
 	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
-	if (!_drawnEmpty)
+	if (!_drawnEmpty) {
 		_drawnBbox = _rollOverBbox = getBbox();
-	else if (g_director->getVersion() < 500 && !isEmpty())
+		_drawnDistorted = _sprite->isDistorted();
+		_sprite->getQuad(_drawnQuad);
+	} else if (g_director->getVersion() < 500 && !isEmpty())
 		// Up to D4 rollOver keeps the place only if the type of the sprite is 0 too
 		_rollOverBbox = Common::Rect();
+}
+
+// Only for bitmaps
+const Graphics::Surface *Channel::getDrawnQuadMask(bool useMatte) {
+	BitmapCastMember *bitmap = (BitmapCastMember *)_sprite->_cast;
+	return getQuadMask(useMatte ? bitmap->getMatte(bitmap->getInitialRect()) : nullptr, _drawnQuad, _drawnBbox);
+}
+
+// Where the sprite was drawn last
+const Graphics::Surface *Channel::getDrawnMatte() {
+	if (!_sprite->_cast || _sprite->_cast->_type != kCastBitmap)
+		return nullptr;
+	return _drawnDistorted ? getDrawnQuadMask(true) : ((BitmapCastMember *)_sprite->_cast)->getMatte(_drawnBbox);
 }
 
 bool Channel::isMatteIntersect(Channel *channel) {
@@ -533,13 +573,9 @@ bool Channel::isMatteIntersect(Channel *channel) {
 
 	if (intersectRect.isEmpty())
 		return false;
-	Graphics::Surface *myMatte = nullptr;
-	Graphics::Surface *yourMatte = nullptr;
+	const Graphics::Surface *myMatte = getDrawnMatte();
+	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
 
-	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
-	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
-		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox);
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -562,10 +598,8 @@ bool Channel::isMatteBoxIntersect(Channel *channel) {
 
 	if (intersectRect.isEmpty())
 		return false;
-	Graphics::Surface *myMatte = nullptr;
+	const Graphics::Surface *myMatte = getDrawnMatte();
 
-	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
 
 	if (myMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -589,13 +623,9 @@ bool Channel::isMatteWithin(Channel *channel) {
 
 	if (!myBbox.contains(yourBbox))
 		return false;
-	Graphics::Surface *myMatte = nullptr;
-	Graphics::Surface *yourMatte = nullptr;
+	const Graphics::Surface *myMatte = getDrawnMatte();
+	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
 
-	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap)
-		myMatte = ((BitmapCastMember *)_sprite->_cast)->getMatte(myBbox);
-	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastBitmap)
-		yourMatte = ((BitmapCastMember *)channel->_sprite->_cast)->getMatte(yourBbox);
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -740,6 +770,7 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 
 	// if spriteType is changing, then we may need to re-create the widget since spriteType will guide when we creating widget
 	bool spriteTypeChanged = _sprite->_spriteType != nextSprite->_spriteType;
+	const bool wasDistorted = _sprite->isDistorted();
 
 	if (nextSprite) {
 		// for the non-puppet QDShape, since we won't use isDirty to check whether the QDShape is changed.
@@ -757,7 +788,7 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 	// for the dirty puppet sprites, we will always replaceWidget since previousCastId is 0, but we shouldn't replace the widget of there are only position changing
 	// e.g. we won't want a puppet editable text sprite changing because that will cause the loss of text.
 	if (replace) {
-		replaceWidget(previousCastId, dimsChanged || spriteTypeChanged);
+		replaceWidget(previousCastId, dimsChanged || spriteTypeChanged || wasDistorted || _sprite->isDistorted());
 	}
 
 	// The first widget of a video has the size of the score, the real one is known since the file was opened
@@ -947,6 +978,16 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		_startFrame = _sprite->_spriteInfo.startFrame;
 		_endFrame = _sprite->_spriteInfo.endFrame;
 	}
+}
+
+// The quad set by Lingo is only for puppets
+void Channel::clearQuad() {
+	if (!_sprite->_hasQuad)
+		return;
+
+	_sprite->_hasQuad = false;
+	replaceWidget();
+	setNeedsDraw();
 }
 
 void Channel::setDirty() {

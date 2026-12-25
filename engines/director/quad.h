@@ -44,6 +44,9 @@ private:
 	void drawPerspectiveRow(const QuadCorners &corners, const QuadEdge &left, const QuadEdge &right, double leftX, double rightX, int y, const int *srcRect, int w);
 };
 
+// Draws all of a picture, without one it fills the quad with 255. The origin is the place of the target.
+void drawSurfaceQuad(const Graphics::Surface *src, Graphics::Surface &dst, const double *quad, const Common::Point &origin, bool useFastQuads);
+
 } // End of namespace Director
 
 #endif

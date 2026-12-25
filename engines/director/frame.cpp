@@ -2002,15 +2002,15 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			break;
 		case 28:
 			sprite._angleRot = stream.readUint32();
-			sprite._flags |= kSCBAngle;
+			sprite._copyBackMask |= kSCBAngle;
 			break;
 		case 30:	// half of the field
 			sprite._angleRot = stream.readUint16();
-			sprite._flags |= kSCBAngle;
+			sprite._copyBackMask |= kSCBAngle;
 			break;
 		case 32:
 			sprite._angleSkew = stream.readUint32();
-			sprite._flags |= kSCBAngle;
+			sprite._copyBackMask |= kSCBAngle;
 			break;
 		case 36:
 			stream.read(unk, 12); // alignment bytes

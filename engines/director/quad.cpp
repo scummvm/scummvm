@@ -212,4 +212,28 @@ void QuadPainter::drawPerspectiveRow(const QuadCorners &corners, const QuadEdge 
 		}
 	}
 }
+
+class SurfaceQuadPainter : public QuadPainter {
+public:
+	SurfaceQuadPainter(const Graphics::Surface *src, Graphics::Surface &dst) : _src(src), _dst(dst) {}
+
+private:
+	void drawQuadPixel(int x, int y, int srcX, int srcY) override {
+		_dst.setPixel(x, y, _src ? _src->getPixel(srcX, srcY) : 255);
+	}
+
+	const Graphics::Surface *_src;
+	Graphics::Surface &_dst;
+};
+
+void drawSurfaceQuad(const Graphics::Surface *src, Graphics::Surface &dst, const double *quad, const Common::Point &origin, bool useFastQuads) {
+	const int srcRect[4] = { 0, 0, src ? src->w : 1, src ? src->h : 1 };
+	double corners[8];
+	for (int i = 0; i < 8; i += 2) {
+		corners[i] = quad[i] - origin.x;
+		corners[i + 1] = quad[i + 1] - origin.y;
+	}
+	SurfaceQuadPainter(src, dst).drawQuad(corners, srcRect, dst.w, dst.h, useFastQuads);
+}
+
 } // End of namespace Director

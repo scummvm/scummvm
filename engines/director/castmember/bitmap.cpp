@@ -37,6 +37,7 @@
 #include "director/channel.h"
 #include "director/movie.h"
 #include "director/picture.h"
+#include "director/quad.h"
 #include "director/score.h"
 #include "director/util.h"
 #include "director/sprite.h"
@@ -506,6 +507,15 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		// We're copying from a zero-sized surface; fill widget with white so transparent ink works
 		Common::Rect dims = widget->getDimensions();
 		widget->getSurface()->fillRect(Common::Rect(dims.width(), dims.height()), g_director->_wm->_colorWhite);
+	} else if (channel && channel->_sprite->isDistorted()) {
+		// The mask of the channel leaves out what is beside the quad
+		double quad[8];
+		channel->_sprite->getQuad(quad);
+		Graphics::Surface picture;
+		picture.create(_initialRect.width(), _initialRect.height(), dstFmt);
+		copyStretchBitmap(srcSurface, _picture->_surface, &picture, _initialRect, _initialRect, pal);
+		drawSurfaceQuad(&picture, *widget->getSurface()->surfacePtr(), quad, Common::Point(bbox.left, bbox.top), g_director->getCurrentMovie()->_useFastQuads);
+		picture.free();
 	} else if (g_director->getVersion() >= 700 && dstBpp > 1 && _bitsPerPixel >= 8 && channel && channel->_sprite->_ink == kInkTypeCopy &&
 			(bbox.width() < srcSurface->w || bbox.height() < srcSurface->h)) {
 		// The other inks take single pixels

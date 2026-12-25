@@ -55,6 +55,8 @@ enum AutoPuppetProperty {
 	kAPRect,
 	kAPWidth,
 	kAPThickness,
+	kAPRotation,
+	kAPSkew,
 };
 
 enum ThicknessFlags {
@@ -161,6 +163,14 @@ public:
 	void restoreSetDims();
 
 	Common::Rect getBbox(bool unstretched);
+
+	// The corners of bitmaps are moved by the rotation, the skew, flips and Lingo.
+	// They are in the order left top, right top, right bottom, left bottom.
+	bool isDistorted() const;
+	void getQuad(double *quad) const;
+	void setQuad(const double *quad);
+	Common::Rect getUndistortedBbox() const;
+	static Common::Rect getQuadBounds(const double *quad);
 	void setBbox(int l, int t, int r, int b);
 
 	Common::Point getPosition();
@@ -226,8 +236,16 @@ public:
 	// R is the palette index, unless _colorcode tells that it is an RGB color.
 	byte _fgColorR, _fgColorG, _fgColorB;
 	byte _bgColorR, _bgColorG, _bgColorB;
-	int32 _angleRot;
+	int32 _angleRot;	// In hundredths of a degree
 	int32 _angleSkew;
+	bool _hasQuad;		// Set by Lingo, the size and the angles have no effect then
+	double _quad[8];
+
+private:
+	void getAngles(int &rotation, int &skew) const;
+	void scaleToBbox(const Common::Rect &rect);
+
+public:
 
 	Common::Array<BehaviorElement> _behaviors; // D6+
 };

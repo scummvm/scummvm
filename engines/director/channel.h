@@ -53,6 +53,7 @@ public:
 	BitmapInk getBitmapInk() const;
 	DirectorPlotData getPlotData();
 	const Graphics::Surface *getMask(bool forceMatte = false);
+	const Graphics::Surface *getDrawnMatte();
 
 	inline int getWidth() { return _sprite->_width; };
 	inline int getHeight() { return _sprite->_height; };
@@ -78,6 +79,7 @@ public:
 	void setDirty();
 	DigitalVideoCastMember *getControlBar(Common::Rect &bar);
 	void setNeedsDraw() { _needsDraw = true; }
+	void clearQuad();
 	Common::Point constrainPosition(const Common::Point &pos) const;
 	void setPosition(int x, int y);
 	void setCast(CastMemberID memberID);
@@ -148,6 +150,8 @@ public:
 	Common::Rect _drawnBbox;
 	Common::Rect _rollOverBbox; // The same for rollOver
 	bool _drawnEmpty = true;
+	bool _drawnDistorted = false;
+	double _drawnQuad[8] = {};
 	bool _isTyped = false; // The widget needs an update because of a typed text
 	bool _lastTrail;
 
@@ -158,6 +162,10 @@ public:
 
 private:
 	Graphics::ManagedSurface *getSurface();
+	const Graphics::Surface *getUndistortedMask(Common::Rect bbox, bool forceMatte);
+	const Graphics::Surface *getQuadMask(const Graphics::Surface *mask, const double *quad, const Common::Rect &bbox);
+	const Graphics::Surface *getDrawnQuadMask(bool useMatte);
+	Graphics::ManagedSurface *_quadMask = nullptr;
 	Score *_score;
 };
 
