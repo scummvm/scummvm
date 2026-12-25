@@ -791,10 +791,12 @@ void MacTextCanvas::reallocSurface() {
 	//TODO: work out why this rounding doesn't correctly fill the entire width
 	//int requiredH = (_text.size() + (_text.size() * 10 + 9) / 10) * lineH
 
+	const int width = MAX<int>(_maxWidth, 0);	// Negative: the text isn't wrapped
+
 	if (!_surface) {
-		_surface = new ManagedSurface(_maxWidth, _textMaxHeight, _wm->_pixelformat);
-		_charBoxMask = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
-		_glyphMask = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+		_surface = new ManagedSurface(width, _textMaxHeight, _wm->_pixelformat);
+		_charBoxMask = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+		_glyphMask = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
 
 		_charBoxMask->clear(0);
 		_glyphMask->clear(0);
@@ -802,9 +804,9 @@ void MacTextCanvas::reallocSurface() {
 		return;
 	}
 
-	if (_surface->w < _maxWidth || _surface->h < _textMaxHeight) {
+	if (_surface->w < width || _surface->h < _textMaxHeight) {
 		// realloc surface and copy old content
-		ManagedSurface *n = new ManagedSurface(_maxWidth, _textMaxHeight, _wm->_pixelformat);
+		ManagedSurface *n = new ManagedSurface(width, _textMaxHeight, _wm->_pixelformat);
 		n->clear(_tbgcolor);
 		n->blitFrom(*_surface, Common::Point(0, 0));
 
@@ -812,7 +814,7 @@ void MacTextCanvas::reallocSurface() {
 		_surface = n;
 
 		for (ManagedSurface **mask : { &_charBoxMask, &_glyphMask }) {
-			n = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+			n = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
 			n->clear(0);
 			n->simpleBlitFrom(**mask);
 			delete *mask;
