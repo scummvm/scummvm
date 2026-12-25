@@ -703,8 +703,8 @@ void Score::update() {
 		}
 	}
 
-	// Check for delay
-	if (g_system->getMillis() < _nextFrameDelay) {
+	// Check for delay. In VideoWorks a jump ends it
+	if (g_system->getMillis() < _nextFrameDelay && !(hasJump && _version < kFileVer100)) {
 		if (_movie->_videoPlayback) {
 			updateWidgets(true);
 			_window->render();
