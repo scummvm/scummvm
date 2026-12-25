@@ -501,13 +501,14 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	data._lastChar = src->_data._lastChar;
 	data._maxWidth = (int)((float)src->_data._maxWidth * scale);
 	data._kernMax = (int)((float)src->_data._kernMax * scale);
-	data._nDescent = (int)((float)src->_data._nDescent * scale);
 	data._fRectWidth = (int)((float)src->_data._fRectWidth * scale + data._lastChar * 2);
-	data._fRectHeight = (int)((float)src->_data._fRectHeight * scale);
 	data._owTLoc = src->_data._owTLoc;
-	data._ascent = (int)((float)src->_data._ascent * scale);
-	data._descent = (int)((float)src->_data._descent * scale);
-	data._leading = (int)((float)src->_data._leading * scale);
+	// QuickDraw rounds each of these to the nearest number
+	data._ascent = (int)((float)src->_data._ascent * scale + 0.5f);
+	data._descent = (int)((float)src->_data._descent * scale + 0.5f);
+	data._leading = (int)((float)src->_data._leading * scale + 0.5f);
+	data._nDescent = -data._descent;
+	data._fRectHeight = MAX((int)((float)src->_data._fRectHeight * scale), data._ascent + data._descent);
 
 	data._family = src->_data._family;
 	data._size = src->_data._size;
