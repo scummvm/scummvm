@@ -192,6 +192,7 @@ bool Window::playOverviewColumn() {
 	bool isRewound = false;
 
 	_overviewMovieIsOver = false;
+	_overviewIsSkipped = false;
 	clearOverviewClips();
 	while (!_overviews.empty()) {
 		Overview *overview = _overviews.back();
@@ -610,6 +611,8 @@ void Window::stepOverviewClips() {
 bool Window::isOverviewColumnOver() const {
 	bool usesTimer = _overviewUsesTimer;
 
+	if (_overviewIsSkipped)
+		return true;
 	if (!_overviewMovieIsOver && !usesTimer)
 		return false;
 	if (_overviewChart && _overviewChart->line < _overviewChart->lines.size())

@@ -325,6 +325,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 			sc->renderCursor(pos, true);
 		} else {
 			pos = event.mouse;
+			if (!spriteId && !getMainLingoArch()->primaryEventHandlers.contains(kEventMouseDown))
+				_window->skipOverviewColumn();
 
 			if (g_director->getVersion() >= 600) {
 				if (_lastClickedSpriteId && _lastClickedSpriteId != spriteId) {

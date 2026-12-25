@@ -251,6 +251,7 @@ public:
 	bool endOverviewMovie(Movie *movie);
 	bool hasOverviewSound(Movie *movie) const;
 	bool isOverviewColumnOver() const;
+	void skipOverviewColumn() { _overviewIsSkipped = true; }
 	void startOverviewClips();
 	void stepOverviewClips();
 	void clearOverviewClips();
@@ -303,6 +304,7 @@ private:
 	bool _overviewMovieIsOver = false;
 	bool _overviewUsesTimer = false;		// The movie on the stage
 	bool _overviewIsStarting = false;
+	bool _overviewIsSkipped = false;		// By a click nothing else uses
 	Common::Array<OverviewClip *> _overviewClips;
 	Graphics::ManagedSurface *_overviewDocument = nullptr;	// Below all sprites
 	Common::Point _overviewDocumentPos;
