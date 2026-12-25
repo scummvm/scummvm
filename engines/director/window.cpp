@@ -327,6 +327,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	uint32 renderStartTime = g_system->getMillis();
 
 	const Common::Array<Channel *> channels = getStageChannels();
+	Common::Array<Channel *> trails;
 	for (size_t i = 0; i < channels.size(); i++) {
 		Channel *chan = channels[i];
 		if (onlyMember) {
@@ -343,6 +344,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			chan->setPosition(pos.x, pos.y);
 			chan->_lastRenderedBbox = drawn;
 			chan->_needsDraw = drawn != bbox;
+			chan->_isChanged &= chan->_needsDraw;
 			continue;
 		}
 		chan->updateDrawnBbox();
@@ -356,12 +358,34 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			// Also if it leaves trails from now on
 			renderChannel(chan, chan->_lastRenderedBbox, blitTo, chan == hiliteChannel, true);
 		}
-		renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
+		if (chan->isTrail() && chan->_needsDraw && chan->_isChanged)
+			trails.push_back(chan);
+		else
+			renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
 		chan->_needsDraw = false;
+		chan->_isChanged = false;
 		chan->_lastRenderedBbox = bbox;
 		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();
 	}
+
+	// Changed sprites with trails are painted last, also over the sprites above them
+	for (auto &chan : trails) {
+		Common::Rect r = chan->getBbox();
+		r.clip(blitTo->getBounds());
+		if (r.isEmpty() || !chan->_visible || chan->_hideFromStage)
+			continue;
+		if (chan->hasSubChannels()) {
+			for (auto &k : *chan->getSubChannels())
+				inkBlitFrom(&k, r, blitTo);
+		} else {
+			inkBlitFrom(chan, r, blitTo);
+			if (chan == hiliteChannel)
+				invertChannel(chan, r);
+		}
+		addDirtyRect(r);
+	}
+
 	if (!_overviewCharts.empty())
 		drawOverviewLayers(blitTo);
 	if (score->_version < kFileVer100)

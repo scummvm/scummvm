@@ -78,7 +78,7 @@ public:
 	inline void setBbox(int l, int t, int r, int b) { _sprite->setBbox(l, t, r, b); replaceWidget(); updateTextCast(); setNeedsDraw(); };
 	void setDirty();
 	DigitalVideoCastMember *getControlBar(Common::Rect &bar);
-	void setNeedsDraw() { _needsDraw = true; }
+	void setNeedsDraw(bool isChanged = true) { _needsDraw = true; _isChanged |= isChanged; }
 	void clearQuad();
 	Common::Point constrainPosition(const Common::Point &pos) const;
 	void setPosition(int x, int y);
@@ -126,6 +126,7 @@ public:
 
 	bool _widgetDirty;
 	bool _needsDraw;
+	bool _isChanged;	///< Not only drawn again with the whole stage
 	bool _visible;
 	bool _hideFromStage; // Used in DT for hiding the channel from rendering
 	uint _constraint;

@@ -65,6 +65,7 @@ Channel::Channel(Score *sc, Sprite *sp, int priority) {
 	_visible = true;
 	_widgetDirty = true;
 	_needsDraw = false;
+	_isChanged = false;
 	_hideFromStage = false;
 	_lastTrail = false;
 
