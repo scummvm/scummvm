@@ -376,6 +376,10 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	const uint32 face = _wm->findBestColor(0xc0, 0xc0, 0xc0), shadow = _wm->findBestColor(0x80, 0x80, 0x80);
 	const uint32 light = _wm->findBestColor(0xdf, 0xdf, 0xdf), blue = _wm->findBestColor(0, 0, 0x80);
 
+	// Nothing to frame, for example when the movie of a window was not found
+	if (g.w <= _borderOffsets.left + _borderOffsets.right || g.h <= _borderOffsets.top + _borderOffsets.bottom)
+		return;
+
 	// Light comes from the upper left
 	auto drawEdge = [&](const Common::Rect &r, uint32 upper, uint32 lower) {
 		g.hLine(r.left, r.top, r.right - 1, upper);
@@ -410,11 +414,12 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	for (int i = 0; i < ARRAYSIZE(windowIcon); i++) {
 		const uint32 color = windowIcon[i];
 		const int alpha = color & 0xff;
-		if (!alpha)
+		const int x = caption.left + 2 + i % 16;
+		if (!alpha || x >= caption.right)
 			continue;
 
 		auto mix = [alpha](int c, int back) { return (c * alpha + back * (255 - alpha)) / 255; };
-		g.setPixel(caption.left + 2 + i % 16, caption.top + 1 + i / 16,
+		g.setPixel(x, caption.top + 1 + i / 16,
 			_wm->findBestColor(mix(color >> 24, backR), mix((color >> 16) & 0xff, backG), mix((color >> 8) & 0xff, backB)));
 	}
 
@@ -436,7 +441,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	if (fontId == -1)
 		return;
 	const Font *font = _wm->_fontMan->getFont(MacFont(fontId, 11, kMacFontBold));
-	if (font)
+	if (font && right > caption.left + 20)
 		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop, right - caption.left - 20,
 			active ? white : face, kTextAlignLeft, 0, true);
 }
