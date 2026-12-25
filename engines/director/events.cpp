@@ -104,6 +104,8 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 			break;
 		case Common::EVENT_LBUTTONDOWN:
 		case Common::EVENT_RBUTTONDOWN:
+			// Let polling scripts observe the press before we consume the release.
+			return captureClick;
 		case Common::EVENT_KEYDOWN:
 			if (captureClick)
 				return true;

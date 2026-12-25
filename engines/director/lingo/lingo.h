@@ -266,6 +266,13 @@ struct CFrame {	/* proc/func call stack frame */
 	Window			*retWindow = nullptr;	/* window to restore on return */
 };
 
+struct LingoKeyState {
+	int keyCode = 0;
+	uint16 key = 0;
+	byte flags = 0;
+	bool active = false;
+};
+
 struct LingoEvent {
 	LEvent event;
 	int eventId;
@@ -277,6 +284,7 @@ struct LingoEvent {
 	Common::Point mousePos;
 	int behaviorIndex;
 	AbstractObject *scriptInstance;
+	LingoKeyState keyState;
 
 	LingoEvent(LEvent e, int ei, ScriptType st, bool pass, CastMemberID si = CastMemberID(), Common::Point mp = Common::Point(-1, -1), int bi = -1) {
 		event = e;
@@ -301,6 +309,12 @@ struct LingoEvent {
 		scriptType = kNoneScript;
 		passByDefault = pass;
 		channelId = ci;
+		if (e == kEventKeyDown || e == kEventKeyUp) {
+			keyState.key = g_director->_key;
+			keyState.keyCode = g_director->_keyCode;
+			keyState.flags = g_director->_keyFlags;
+			keyState.active = true;
+		}
 		scriptId = CastMemberID();
 		mousePos = mp;
 		behaviorIndex = bi;
@@ -353,6 +367,7 @@ struct LingoState {
 	DatumHash *localVars = nullptr;			// current local variables
 	Datum me;								// current me object
 	StackData stack;
+	LingoKeyState keyState;
 	int currentChannelId = 0;
 	ScriptType currentScriptType = kNoneScript;
 	MovieReference playReturn;				// where "play done" returned to, reused by further "play" calls
