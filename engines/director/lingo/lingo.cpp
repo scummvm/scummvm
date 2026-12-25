@@ -1905,6 +1905,9 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				warning("varAssign: Assigning to a reference to an empty movie");
 				return;
 			}
+			// D2 accepts `put x into cast n`, but the text stays as it is
+			if (var.type == CASTREF && g_director->getVersion() < 300)
+				return;
 			CastMember *member = movie->getCastMember(*var.u.cast);
 			if (!member && var.u.cast->member > 0) {
 				// An empty place gets a new field
