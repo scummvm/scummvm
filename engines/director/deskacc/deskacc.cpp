@@ -32,6 +32,7 @@ static const struct DeskAccessory {
 	void (*open)();
 	bool isIdle;		// Works when the player is idle, that is after it has shown the next frame
 } deskAccessories[] = {
+	{ "Eagle",		openEagle,	true },	// MacDraw II, lessons
 	{ "Eagle3",		openEagle3,	true },	// MacDraw II
 	{ "Eagle4",		openEagle4,	true },	// Scanner Tour
 	{ "Gustavo",	openGustavo,	false },	// Mac II Software Overview

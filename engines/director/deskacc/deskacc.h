@@ -24,6 +24,8 @@
 
 #include "director/types.h"
 
+#include "common/str.h"
+
 namespace Director {
 
 /*
@@ -42,6 +44,11 @@ Datum &savedVarVW(char letter);
 /** Shows the Stage for some time, returns true after a click or a key. */
 bool waitTicks(int ticks);
 
+/** The pixels which have changed after each of the 20 steps of a dissolve, 1 is the first. One row in each byte. */
+uint64 getDissolvePattern(int step);
+static const int kDissolveSteps = 20;
+
+void openEagle();
 void openEagle3();
 void openEagle4();
 void openGustavo();

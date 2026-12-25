@@ -29,12 +29,16 @@
 namespace Director {
 
 // Each pattern has the pixels of the one before
-static const uint64 kDissolvePatterns[] = {
+static const uint64 kDissolvePatterns[kDissolveSteps] = {
 	0x8000000000000000, 0x8000000008000000, 0x8800000088000000, 0x8800220088002200, 0xaa002200aa002200,
 	0xaa00aa00aa00aa00, 0xaa44aa00aa44aa00, 0xaa44aa11aa44aa11, 0xaa55aa11aa55aa11, 0xaa55aa55aa55aa55,
 	0xee55aa55ee55aa55, 0xee55bb55ee55bb55, 0xff55bb55ff55bb55, 0xff55ff55ff55ff55, 0xffddff55ffddff55,
 	0xffddff77ffddff77, 0xffffff77ffffff77, 0xfffffff7ffffff7f, 0xffffffffffffff7f, 0xffffffffffffffff
 };
+
+uint64 getDissolvePattern(int step) {
+	return kDissolvePatterns[step - 1];
+}
 
 // The Stage changes to a color or to a picture, but not inside of the rectangles. Returns true after a click
 static bool dissolveStage(uint32 color, const Graphics::ManagedSurface *picture, const Common::Array<Common::Rect> &keep, int ticks) {

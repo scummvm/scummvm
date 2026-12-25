@@ -51,8 +51,10 @@ MODULE_OBJS = \
 	castmember/xtra.o \
 	deskacc/deskacc.o \
 	deskacc/eagle.o \
+	deskacc/eagle1.o \
 	deskacc/gustavo.o \
 	deskacc/kerry.o \
+	deskacc/lesson.o \
 	lingo/lingo.o \
 	lingo/lingo-builtins.o \
 	lingo/lingo-bytecode.o \
