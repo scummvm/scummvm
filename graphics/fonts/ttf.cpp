@@ -172,6 +172,7 @@ public:
 	int getFontHeight() const override;
 	Common::String getFontName() const override;
 	int getFontAscent() const override;
+	void getUnderline(int &offset, int &thickness) const override;
 
 	int getMaxCharWidth() const override;
 
@@ -588,6 +589,18 @@ Common::String TTFFont::getFontName() const {
 
 int TTFFont::getFontAscent() const {
 	return _ascent;
+}
+
+void TTFFont::getUnderline(int &offset, int &thickness) const {
+	const TT_Postscript *post = (const TT_Postscript *)FT_Get_Sfnt_Table(_face, ft_sfnt_post);
+	if (!post) {
+		Font::getUnderline(offset, thickness);
+		return;
+	}
+
+	const FT_Fixed scale = _face->size->metrics.y_scale;
+	offset = (FT_MulFix(-post->underlinePosition, scale) + 32) >> 6;
+	thickness = MAX<int>(1, (FT_MulFix(post->underlineThickness, scale) + 32) >> 6);
 }
 
 int TTFFont::getMaxCharWidth() const {

@@ -39,6 +39,11 @@ int Font::getFontLeading() const {
 	return -1;
 }
 
+void Font::getUnderline(int &offset, int &thickness) const {
+	offset = 1;
+	thickness = 1;
+}
+
 int Font::getKerningOffset(uint32 left, uint32 right) const {
 	return 0;
 }

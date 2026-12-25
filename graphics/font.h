@@ -143,6 +143,14 @@ public:
 	virtual int getFontLeading() const;
 
 	/**
+	 * Return the place of the underline of the font.
+	 *
+	 * @param offset     Pixels between the first row below the baseline and the underline.
+	 * @param thickness  Height of the underline in pixels.
+	 */
+	virtual void getUnderline(int &offset, int &thickness) const;
+
+	/**
 	 * Return the maximum width of the font.
 	 *
 	 * @return Maximum font width in pixels.
