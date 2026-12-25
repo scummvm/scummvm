@@ -167,7 +167,7 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	t.type = transType;
 	t.duration = stepTicks >= 0 ? 32000 : MAX<uint16>(250, transDuration); // When duration is < 1/4s, make it 1/4
 	t.frame = frame;
-	t.chunkSize = MAX<uint>(1, transChunkSize);
+	t.chunkSize = stepTicks >= 0 && !transChunkSize ? 16 : MAX<uint>(1, transChunkSize);
 	t.area = MAX<uint>(0, transArea);
 
 	debugC(2, kDebugImages, "Window::playTransition(): Playing transition %d", t.type);
