@@ -24,6 +24,8 @@
 
 #include "backends/audiocd/audiocd.h"
 
+#include "graphics/managed_surface.h"
+#include "graphics/paletteman.h"
 #include "graphics/macgui/macbutton.h"
 
 #include "director/director.h"
@@ -35,6 +37,7 @@
 #include "director/overview.h"
 #include "director/score.h"
 #include "director/stxt.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-codegen.h"
@@ -800,7 +803,6 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return "beep";
 	if (command == "da")
 		return args.empty() || args.contains('"') ? "" : Common::String::format("vwOpenDA \"%s\"", args.c_str());
-
 	if (command == "installmenu") {
 		if (args.contains('"'))
 			return "";
@@ -1048,6 +1050,186 @@ void LB::b_vwLoadVars(int nargs) {
 	copyVarsVW("vwSavedStr_", "vwStr_");
 }
 
+static const int kGustavoSteps = 30;
+
+// A picture with 16 colors, 0 is white and 15 black. Each byte has an operation and a number of pixels
+static bool loadPictureGustavo(int num, Graphics::Surface &picture) {
+	Common::MacResManager player;
+	if (!player.open(findPath(Common::Path(g_director->getCurrentWindow()->getCurrentPath() + "Tour Engine", g_director->_dirSeparator))))
+		return false;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(player.getResource(MKTAG('g', 'c', 'm', 'p'), -16001 + num));
+	if (!stream)
+		return false;
+
+	const uint32 width = stream->readUint32BE(), height = stream->readUint32BE();
+	if (!width || !height || width > 1024 || height > 1024)
+		return false;
+
+	picture.create(width, height, Graphics::PixelFormat::createFormatCLUT8());
+	for (uint y = 0; y < height; y++) {
+		byte *row = (byte *)picture.getBasePtr(0, y);
+		for (uint x = 0; x < width && !stream->eos();) {
+			const byte op = stream->readByte();
+			uint count = (op & 0x3f) + 1;
+			byte data = stream->readByte(), color = data >> 4;
+			if ((op & 0xc0) == 0x40)
+				count += (data & 0xf) << 6;
+
+			int shift = (op & 0xc0) == 0xc0 ? 4 : (op & 0xc0) == 0x80 ? 4 : 8;
+			for (uint i = 0; i < count && x < width; i++, x++) {
+				byte pixel = color;
+				switch (op & 0xc0) {
+				case 0x00:		// The colors themselves
+					if (i && !(i & 1))
+						data = stream->readByte();
+					pixel = i & 1 ? data & 0xf : data >> 4;
+					break;
+				case 0x80:		// Differences to the pixel before, or the color of the row above
+					if (i) {
+						if (!shift) {
+							data = stream->readByte();
+							shift = 8;
+						}
+						shift -= 2;
+						const int diff = (data >> shift) & 3;
+						if (diff == 3)
+							color = y ? row[(int)x - picture.pitch] : 0;
+						else
+							color = (color + (diff == 1 ? 1 : diff == 2 ? -1 : 0)) & 0xf;
+					}
+					pixel = color;
+					break;
+				case 0xc0:		// This color or the next one
+					if (!shift) {
+						data = stream->readByte();
+						shift = 8;
+					}
+					shift--;
+					pixel = (color + ((data >> shift) & 1)) & 0xf;
+					break;
+				default:		// A run
+					break;
+				}
+				row[x] = pixel;
+			}
+		}
+	}
+	return true;
+}
+
+// The original animates the palette: black is there at once, the grays come and go
+static void drawPictureGustavo(const Graphics::Surface &picture, const Common::Rect &rect, int step) {
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	Window *window = g_director->getCurrentWindow();
+	uint32 colors[16];
+	for (int i = 0; i < 16; i++) {
+		const byte gray = i == 15 ? 0 : 255 - 255 * i * step / (14 * kGustavoSteps);
+		colors[i] = wm->findBestColor(gray, gray, gray);
+	}
+
+	Graphics::ManagedSurface *surface = window->getSurface();
+	Common::Rect clip(rect);
+	clip.clip(Common::Rect(surface->w, surface->h));
+	for (int y = clip.top; y < clip.bottom; y++)
+		for (int x = clip.left; x < clip.right; x++)
+			surface->setPixel(x, y, colors[*(const byte *)picture.getBasePtr(x - rect.left, y - rect.top)]);
+	window->setDirty(true);
+}
+
+static bool waitTicksVW(int ticks) {
+	g_director->draw();
+	for (int i = 0; i < ticks; i++) {
+		if (g_director->processSysEvents(true) || g_director->shouldQuit())
+			return true;
+		g_director->delayMillis(1000 / 60);
+		g_system->updateScreen();		// The mouse pointer moves
+	}
+	return false;
+}
+
+// Only for the screen, the next pictures are still matched with the real palette
+static void fadeScreenVW(bool in) {
+	if (g_director->_pixelformat.bytesPerPixel != 1)
+		return;
+
+	byte full[768], pal[768];
+	if (in)
+		g_director->syncPalette();
+	g_system->getPaletteManager()->grabPalette(full, 0, 256);
+	for (int step = 0; step <= kGustavoSteps; step++) {
+		for (int i = 0; i < 768; i++)
+			pal[i] = full[i] * (in ? step : kGustavoSteps - step) / kGustavoSteps;
+		g_system->getPaletteManager()->setPalette(pal, 0, 256);
+		waitTicksVW(1);
+	}
+}
+
+// Mac II Software Overview: the action is in w, the center of the picture in x and y
+static void openGustavo(DatumHash &vars) {
+	const int action = vars["vwSavedNum_w"].asInt();
+	int x = vars["vwSavedNum_x"].asInt(), y = vars["vwSavedNum_y"].asInt();
+
+	switch (action) {
+	case 1:		// Is this a Mac II? Then it changes to 16 colors
+		vars["vwSavedNum_w"] = 0;
+		return;
+	case 3:
+	case 5:
+		fadeScreenVW(false);
+		return;
+	case 4:
+	case 6:
+		fadeScreenVW(true);
+		return;
+	default:
+		break;
+	}
+
+	const int kind = action / 10, first = action == 2 ? 1 : action % 10, last = action == 2 ? 9 : first;
+	if ((action != 2 && (kind < 1 || kind > 5)) || !first) {
+		warning("LB::b_vwOpenDA(): Unhandled action %d of 'Gustavo'", action);
+		return;
+	}
+
+	Window *window = g_director->getCurrentWindow();
+	const bool fades = action == 2 || kind == 1 || kind == 2;
+	for (int num = first; num <= last; num++) {
+		Graphics::Surface picture;
+		if (!loadPictureGustavo(num, picture)) {
+			warning("LB::b_vwOpenDA(): Picture %d of 'Gustavo' not found", num);
+			picture.free();
+			return;
+		}
+
+		if (action == 2) {		// The introduction shows all of them, left and right
+			x = num & 1 ? 213 : 426;
+			y = 270;
+		}
+		Common::Rect rect(picture.w, picture.h);
+		rect.moveTo(x - picture.w / 2, y - picture.h / 2);
+
+		bool stop = false;
+		if (kind != 2 && kind != 4) {
+			window->render(true);		// The one before is gone
+			for (int step = fades ? 0 : kGustavoSteps; step <= kGustavoSteps && !stop; step++) {
+				drawPictureGustavo(picture, rect, step);
+				stop = waitTicksVW(1);
+			}
+		}
+		if (action == 2 && !stop)
+			stop = waitTicksVW(90);
+		if (action == 2 || kind == 2 || kind == 4) {
+			for (int step = fades ? kGustavoSteps : 0; step >= 0 && !stop; step--) {
+				drawPictureGustavo(picture, rect, step);
+				stop = waitTicksVW(1);
+			}
+			window->render(true);
+			g_director->draw();
+		}
+		picture.free();
+	}
+}
+
 // Players can contain desk accessories, which read and change the saved variables
 void LB::b_vwOpenDA(int nargs) {
 	const Common::String name = g_lingo->pop().asString();
@@ -1073,11 +1255,8 @@ void LB::b_vwOpenDA(int nargs) {
 			break;
 		}
 		vars["vwSavedNum_z"] = result;
-	} else if (name.equalsIgnoreCase("Gustavo")) {		// Mac II Software Overview: pictures with 16 colors
-		if (vars["vwSavedNum_w"].asInt() == 1)
-			vars["vwSavedNum_w"] = 0;		// This is a Mac II
-		else
-			warning("STUB: LB::b_vwOpenDA(): Action %d of 'Gustavo'", vars["vwSavedNum_w"].asInt());
+	} else if (name.equalsIgnoreCase("Gustavo")) {
+		openGustavo(vars);
 	} else if (!name.equalsIgnoreCase("SleepDA")) {		// Only keeps a portable awake
 		warning("LB::b_vwOpenDA(): Unhandled desk accessory '%s'", name.c_str());
 	}
