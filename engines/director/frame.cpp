@@ -324,6 +324,24 @@ void Frame::readSpriteD2(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 	}
 }
 
+// Up to Director 4 pattern and cast number are the same field: it stays when only the type changes
+static void setSpriteType(Sprite &sprite, SpriteType type) {
+	const bool wasShape = sprite.isQDShape();
+	sprite._spriteType = type;
+	if (wasShape && !sprite.isQDShape()) {
+		sprite._castId = CastMemberID(sprite._pattern, DEFAULT_CAST_LIB);
+		sprite._pattern = 0;
+		sprite._copyBackMask |= kSCBCastId;
+	} else if (!wasShape && sprite.isQDShape()) {
+		sprite._pattern = sprite._castId.member;
+		sprite._castId = CastMemberID(0, 0);
+		sprite._copyBackMask |= kSCBCastId;
+	}
+	sprite._enabled = type != kInactiveSprite;
+	sprite._copyBackMask |= kSCBSpriteType;
+	sprite._copyBackMask |= kSCBEnabled;
+}
+
 void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
 	while (stream.pos() < finishPosition) {
 		switch (stream.pos() - startPosition) {
@@ -331,24 +349,9 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._scriptId = CastMemberID(stream.readByte(), DEFAULT_CAST_LIB);
 			sprite._copyBackMask |= kSCBCastId;
 			break;
-		case 1: {
-			const bool wasShape = sprite.isQDShape();
-			sprite._spriteType = (SpriteType)stream.readByte();
-			// Pattern and cast number are the same field: it stays when only the type changes
-			if (wasShape && !sprite.isQDShape()) {
-				sprite._castId = CastMemberID(sprite._pattern, DEFAULT_CAST_LIB);
-				sprite._pattern = 0;
-				sprite._copyBackMask |= kSCBCastId;
-			} else if (!wasShape && sprite.isQDShape()) {
-				sprite._pattern = sprite._castId.member;
-				sprite._castId = CastMemberID(0, 0);
-				sprite._copyBackMask |= kSCBCastId;
-			}
-			sprite._enabled = sprite._spriteType != kInactiveSprite;
-			sprite._copyBackMask |= kSCBSpriteType;
-			sprite._copyBackMask |= kSCBEnabled;
+		case 1:
+			setSpriteType(sprite, (SpriteType)stream.readByte());
 			break;
-		}
 		case 2:
 			// Normalize D2 and D3 colors from -128 ... 127 to 0 ... 255.
 			sprite._foreColor = g_director->transformColor(stream.readByte() ^ 0x80);
@@ -671,10 +674,7 @@ void readSpriteDataD4(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			//sprite._scriptId = CastMemberID(stream.readByte(), DEFAULT_CAST_LIB);
 			break;
 		case 1:
-			sprite._spriteType = (SpriteType)stream.readByte();
-			sprite._enabled = sprite._spriteType != kInactiveSprite;
-			sprite._copyBackMask |= kSCBSpriteType;
-			sprite._copyBackMask |= kSCBEnabled;
+			setSpriteType(sprite, (SpriteType)stream.readByte());
 			break;
 		case 2:
 			sprite._foreColor = g_director->transformColor((uint8)stream.readByte());
