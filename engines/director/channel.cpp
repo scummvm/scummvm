@@ -315,7 +315,11 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				// reposition channel bounding box, so origin is at registration offset
 				Common::Point originPos = getPosition();
 				bbox.translate(-originPos.x, -originPos.y);
-				// create new mask surface, with the exact dimensions of the channel.
+				// the mask gets the size of the picture first, and is stretched together with it
+				const Common::Rect stretchedRect(bbox.width(), bbox.height());
+				if (isBitmap)
+					bbox = _sprite->_cast->getBbox();
+				// create new mask surface
 				_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height());
 				// get the bounding box of the mask image (origin at registration offset)
 				Common::Rect destRect = bitmap->getBbox();
@@ -331,6 +335,12 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				srcRect.translate(-destOrigin.x, -destOrigin.y);
 				debugC(8, kDebugImages, "Channel::getMask(): cast mask %s, orig %dx%d, dest %dx%d, crop %d,%d %dx%d",  maskID.asString().c_str(), bitmap->_picture->_surface.w, bitmap->_picture->_surface.h, bbox.width(), bbox.height(), destRect.left, destRect.top, destRect.width(), destRect.height());
 				_mask->copyRectToSurface(bitmap->_picture->_surface, destRect.left, destRect.top, srcRect);
+				if (!stretchedRect.isEmpty() && _mask->getBounds() != stretchedRect) {
+					Graphics::Surface *stretched = _mask->rawSurface().scale(stretchedRect.width(), stretchedRect.height());
+					_mask->copyFrom(*stretched);
+					stretched->free();
+					delete stretched;
+				}
 				return &_mask->rawSurface();
 			} else {
 				warning("Channel::getMask(): Requested cast mask %s, but no picture found", maskID.asString().c_str());
