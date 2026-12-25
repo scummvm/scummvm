@@ -361,6 +361,7 @@ static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surf
 	const int srcW = indexes.w, srcH = indexes.h;
 
 	if (g_director->getPlatform() != Common::kPlatformMacintosh || g_director->getVersion() >= 700 ||
+			(g_director->getVersion() < 500 && src == &indexes) ||	// copyStretchImg() does it
 			indexes.format.bytesPerPixel != 1 || src->w != srcW || src->h != srcH ||
 			w <= 0 || h <= 0 || srcW <= 0 || srcH <= 0 || (w >= srcW && h >= srcH)) {
 		copyStretchImg(src, target, srcRect, bbox, pal);

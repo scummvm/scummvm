@@ -340,6 +340,58 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 	return true;
 }
 
+// Which lines of the source, first and last, make up each line of the target
+static void getStretchedLines(int source, int target, int error, Common::Array<Common::Point> &lines) {
+	lines.resize(target);
+	int line = 0;
+	if (target > source) {
+		for (int i = 0; i < target; i++) {
+			lines[i] = Common::Point(line, line);
+			error += source;
+			if (error >= target) {
+				error -= target;
+				line = MIN(line + 1, source - 1);
+			}
+		}
+		return;
+	}
+	if (source % target == 0)
+		error = 0;
+	lines[0].x = 0;
+	for (int i = 0; i < source && line < target; i++) {
+		lines[line].y = i;
+		error += target;
+		if (error >= source) {
+			error -= source;
+			if (++line < target)
+				lines[line].x = i + 1;
+		}
+	}
+}
+
+// CopyBits() of the Mac: a reduced picture does not lose lines, the highest color number of the merged pixels stays
+static Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height) {
+	Common::Array<Common::Point> rows, columns;
+	getStretchedLines(source.h, height, height > source.h ? source.h / 2 - 1 : (source.h - 1) / 2, rows);
+	getStretchedLines(source.w, width, (MIN<int>(source.w, width) - 1) / 2, columns);
+
+	Graphics::Surface *target = new Graphics::Surface();
+	target->create(width, height, source.format);
+	for (int y = 0; y < height; y++) {
+		byte *dst = (byte *)target->getBasePtr(0, y);
+		for (int x = 0; x < width; x++) {
+			byte color = 0;
+			for (int row = rows[y].x; row <= rows[y].y; row++) {
+				const byte *src = (const byte *)source.getBasePtr(0, row);
+				for (int column = columns[x].x; column <= columns[x].y; column++)
+					color = MAX(color, src[column]);
+			}
+			dst[x] = color;
+		}
+	}
+	return target;
+}
+
 void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targetSurface, const Common::Rect &srcRect, const Common::Rect &targetRect, const byte *pal) {
 	if (!(srcSurface) || !(targetSurface))
 		return;
@@ -354,15 +406,20 @@ void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targ
 
 	Graphics::Surface *temp1 = nullptr;
 	Graphics::Surface *temp2 = nullptr;
+	bool needScale = targetRect.width() != srcRect.width() || targetRect.height() != srcRect.height();
+	if (needScale && srcSurface->format.bytesPerPixel == 1 && g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500) {
+		srcSurface = temp2 = scaleQuickDraw(*srcSurface, targetRect.width(), targetRect.height());
+		needScale = false;
+	}
 	// Convert source surface to target colourspace (if required)
 	if (srcSurface->format.bytesPerPixel != g_director->_wm->_pixelformat.bytesPerPixel) {
-		temp1 = srcSurface->convertTo(g_director->_wm->_pixelformat, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize(), g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
+		srcSurface = temp1 = srcSurface->convertTo(g_director->_wm->_pixelformat, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize(), g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
 	}
 	// Nearest-neighbour scale source surface to target dimensions (if required)
-	if (targetRect.width() != srcRect.width() || targetRect.height() != srcRect.height()) {
-		temp2 = (temp1 ? temp1 : srcSurface)->scale(targetRect.width(), targetRect.height(), false);
+	if (needScale) {
+		srcSurface = temp2 = srcSurface->scale(targetRect.width(), targetRect.height(), false);
 	}
-	targetSurface->copyFrom(*(temp2 ? temp2 : (temp1 ? temp1 : srcSurface)));
+	targetSurface->copyFrom(*srcSurface);
 	if (temp1) {
 		temp1->free();
 		delete temp1;
