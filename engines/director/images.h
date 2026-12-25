@@ -79,6 +79,8 @@ private:
 	uint16 _pitch;
 };
 
+// CopyBits() of the Mac: a reduced picture does not lose lines, the highest color number of the merged pixels stays
+Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height);
 void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targetSurface, const Common::Rect &srcRect, const Common::Rect &targetRect, const byte *pal = 0);
 
 } // End of namespace Director

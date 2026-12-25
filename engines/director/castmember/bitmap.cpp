@@ -503,6 +503,7 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 	Graphics::MacWidget *widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false);
 
 	Graphics::Surface *srcSurface = _ditheredImg ? _ditheredImg : &_picture->_surface;
+	Common::Rect place, maskedPart, mask;
 	if ((srcSurface->w <= 0) || (srcSurface->h <= 0)) {
 		// We're copying from a zero-sized surface; fill widget with white so transparent ink works
 		Common::Rect dims = widget->getDimensions();
@@ -520,6 +521,15 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 			(bbox.width() < srcSurface->w || bbox.height() < srcSurface->h)) {
 		// The other inks take single pixels
 		copyAveraged(srcSurface, widget->getSurface()->surfacePtr(), bbox);
+	} else if (channel && channel->_sprite->_cast == this && channel->_sprite->placeMask(place, maskedPart, mask)) {
+		// The picture only fills a part of the sprite
+		widget->getSurface()->clear(g_director->_wm->_colorWhite);
+		if (!maskedPart.isEmpty()) {
+			Graphics::Surface scaled;
+			copyStretchBitmap(srcSurface, _picture->_surface, &scaled, _initialRect, maskedPart, pal);
+			widget->getSurface()->copyRectToSurface(scaled, maskedPart.left, maskedPart.top, Common::Rect(maskedPart.width(), maskedPart.height()));
+			scaled.free();
+		}
 	} else {
 		// scale for drawing a different size sprite
 		copyStretchBitmap(

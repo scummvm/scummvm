@@ -24,6 +24,7 @@
 #include "director/score.h"
 #include "director/cast.h"
 #include "director/channel.h"
+#include "director/images.h"
 #include "director/picture.h"
 #include "director/quad.h"
 #include "director/sprite.h"
@@ -433,6 +434,17 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 				_mask = nullptr;
 			}
 			if (bitmap->_picture) {
+				Common::Rect place, picture, maskRect;
+				if (_sprite->placeMask(place, picture, maskRect)) {
+					_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height());
+					if (!maskRect.isEmpty()) {
+						Graphics::Surface *scaled = scaleQuickDraw(bitmap->_picture->_surface, maskRect.width(), maskRect.height());
+						_mask->copyRectToSurface(*scaled, maskRect.left, maskRect.top, Common::Rect(maskRect.width(), maskRect.height()));
+						scaled->free();
+						delete scaled;
+					}
+					return &_mask->rawSurface();
+				}
 				// reposition channel bounding box, so origin is at registration offset
 				Common::Point originPos = getPosition();
 				bbox.translate(-originPos.x, -originPos.y);

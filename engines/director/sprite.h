@@ -163,6 +163,9 @@ public:
 	void restoreSetDims();
 
 	Common::Rect getBbox(bool unstretched);
+	// Ink Mask on the Mac before Director 5: the sprite covers the picture and its mask.
+	// The places of both are relative to bbox. Returns false if nothing is to be placed.
+	bool placeMask(Common::Rect &bbox, Common::Rect &picture, Common::Rect &mask) const;
 
 	// The corners of bitmaps are moved by the rotation, the skew, flips and Lingo.
 	// They are in the order left top, right top, right bottom, left bottom.

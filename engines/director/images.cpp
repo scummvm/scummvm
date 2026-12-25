@@ -369,8 +369,7 @@ static void getStretchedLines(int source, int target, int error, Common::Array<C
 	}
 }
 
-// CopyBits() of the Mac: a reduced picture does not lose lines, the highest color number of the merged pixels stays
-static Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height) {
+Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height) {
 	Common::Array<Common::Point> rows, columns;
 	getStretchedLines(source.h, height, height > source.h ? source.h / 2 - 1 : (source.h - 1) / 2, rows);
 	getStretchedLines(source.w, width, (MIN<int>(source.w, width) - 1) / 2, columns);

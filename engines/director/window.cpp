@@ -683,7 +683,26 @@ void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::Mana
 	if (pd.ms) {
 		pd.inkBlitShape(srcRect);
 	} else if (pd.srf) {
-		pd.inkBlitSurface(srcRect, channel->getMask());
+		const Graphics::Surface *mask = channel->getMask();
+		pd.inkBlitSurface(srcRect, mask);
+
+		// Before Director 4 a mask only cuts off the picture if it has the same place, else it just clears the background
+		Common::Rect place, picture, maskRect;
+		if (mask && g_director->getVersion() < 400 && channel->_sprite->placeMask(place, picture, maskRect) &&
+				(channel->isStretched() || picture != maskRect)) {
+			Graphics::Surface outside;
+			outside.copyFrom(*mask);
+			for (int y = 0; y < outside.h; y++) {
+				byte *line = (byte *)outside.getBasePtr(0, y);
+				for (int x = 0; x < outside.w; x++)
+					line[x] = !line[x];
+			}
+			pd.ink = kInkTypeTransparent;
+			pd.setApplyColor();
+			pd.srcPoint = Common::Point();
+			pd.inkBlitSurface(srcRect, &outside);
+			outside.free();
+		}
 	} else {
 		if (debugChannelSet(4, kDebugImages)) {
 			warning("Window::inkBlitFrom(): No source surface: spriteType: %d (%s), castType: %d (%s), castId: %s",

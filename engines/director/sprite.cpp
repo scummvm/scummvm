@@ -26,6 +26,7 @@
 #include "director/movie.h"
 #include "director/score.h"
 #include "director/sprite.h"
+#include "director/castmember/bitmap.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/movie.h"
@@ -537,6 +538,41 @@ void Sprite::setHeight(int h) {
 	setAutoPuppet(kAPHeight, true);
 }
 
+bool Sprite::placeMask(Common::Rect &bbox, Common::Rect &picture, Common::Rect &mask) const {
+	const int version = g_director->getVersion();
+	if (_ink != kInkTypeMask || !_cast || _cast->_type != kCastBitmap ||
+			g_director->getPlatform() != Common::kPlatformMacintosh || version < 100 || version >= 500)
+		return false;
+
+	Movie *movie = _movie ? _movie : g_director->getCurrentMovie();
+	CastMember *member = movie ? movie->getCastMember(CastMemberID(_castId.member + 1, _castId.castLib)) : nullptr;
+	if (!member || member->_type != kCastBitmap || ((BitmapCastMember *)member)->_bitsPerPixel != 1)
+		return false;
+
+	// The registration points lie on each other
+	picture = _cast->getBbox();
+	mask = member->getBbox();
+	if (picture.isEmpty() || mask.isEmpty())
+		return false;
+	bbox = picture;
+	bbox.extend(mask);
+
+	const Common::Point origin(bbox.left, bbox.top);
+	picture.translate(-origin.x, -origin.y);
+	mask.translate(-origin.x, -origin.y);
+	if (_stretch) {
+		const int w = bbox.width(), h = bbox.height();
+		for (Common::Rect *r : { &picture, &mask }) {
+			r->left = (r->left * _width + w / 2) / w;
+			r->right = (r->right * _width + w / 2) / w;
+			r->top = (r->top * _height + h / 2) / h;
+			r->bottom = (r->bottom * _height + h / 2) / h;
+		}
+		bbox = _cast->getBbox(_width, _height);
+	}
+	return true;
+}
+
 Common::Rect Sprite::getBbox(bool unstretched) {
 	if (_cast && !_textDims.isEmpty() && (_cast->_type == kCastText || _cast->_type == kCastButton)) {
 		Common::Rect dims(_textDims);
@@ -558,6 +594,9 @@ Common::Rect Sprite::getUndistortedBbox() const {
 	// so we start with a rect containing the correct registration offset.
 	if (_cast)
 		result = _cast->getBbox(_width, _height);
+
+	Common::Rect picture, mask;
+	placeMask(result, picture, mask);
 
 	// The origin of the rect should be at the registration offset,
 	// e.g. for bitmap sprites this defaults to the centre.
