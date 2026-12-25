@@ -139,38 +139,12 @@ static const WindowsFontProto windowsFonts[] = {
 	{ nullptr,		nullptr,	nullptr }
 };
 
-static const char *const fontStyleSuffixes[] = {
-	"Regular",
-	"Bold",
-	"Italic",
-	"Underline",
-	"Outline",
-	"Shadow",
-	"Condense",
-	"Extend"
-};
-
-int parseSlant(const Common::String &fontname) {
-	int res = 0;
-
-	for (int i = 1; i < 7; i++)
-		if (fontname.contains(fontStyleSuffixes[i]))
-			res |= (1 << (i - 1));
-
-	return res;
-}
-
-Common::String cleanFontName(const Common::String &fontname) {
-	const char *pos;
+// A family like "Geneva Bold" is not the bold style of "Geneva", only "-Regular" means nothing
+static Common::String cleanFontName(const Common::String &fontname) {
 	Common::String f = fontname;
-	for (int i = 0; i < 7; i++) {
-		if ((pos = strstr(f.c_str(), fontStyleSuffixes[i]))) {
-			while (pos > f.c_str() && *(pos - 1) == '-')
-				pos--;
-
-			f = Common::String(f.c_str(), pos);
-		}
-	}
+	const size_t pos = f.find("-Regular");
+	if (pos != Common::String::npos)
+		f = f.substr(0, pos);
 	f.trim();
 
 	return f;
@@ -394,8 +368,6 @@ void MacFontManager::loadFonts(const Common::Path &fileName) {
 }
 
 void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::String &family, Common::SeekableReadStream *fond) {
-	int familySlant = parseSlant(family);
-
 	Common::String familyName = cleanFontName(family);
 
 	Graphics::MacFontFamily *fontFamily = new MacFontFamily(familyName);
@@ -406,7 +378,7 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 	bool fontFamilyUsed = false;
 
 	for (uint i = 0; i < assoc->size(); i++) {
-		debugC(5, kDebugLevelMacGUI, "size: %d style: %d id: %d", (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle | familySlant,
+		debugC(5, kDebugLevelMacGUI, "size: %d style: %d id: %d", (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle,
 								(*assoc)[i]._fontID);
 
 		Common::SeekableReadStream *fontstream;
@@ -422,7 +394,7 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 		if (!fontstream) {
 			// The sfnt resource should be just a copy of a TTF
 			fontstream = fontFile->getResource(MKTAG('s', 'f', 'n', 't'), (*assoc)[i]._fontID);
-			Common::String fontName = Common::String::format("%s-%d-0", familyName.c_str(), (*assoc)[i]._fontStyle | familySlant);
+			Common::String fontName = Common::String::format("%s-%d-0", familyName.c_str(), (*assoc)[i]._fontStyle);
 			_ttfData[fontName] = fontstream;
 			continue;
 		}
@@ -440,7 +412,7 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 		fontFamilyUsed = true;
 
 		font = new Graphics::MacFONTFont;
-		font->loadFont(*fontstream, fontFamily, (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle | familySlant);
+		font->loadFont(*fontstream, fontFamily, (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle);
 
 		delete fontstream;
 
@@ -462,9 +434,9 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 			_fontInfo[id] = info;
 		}
 
-		Common::String fontName = Common::String::format("%s-%d-%d", familyName.c_str(), (*assoc)[i]._fontStyle | familySlant, (*assoc)[i]._fontSize);
+		Common::String fontName = Common::String::format("%s-%d-%d", familyName.c_str(), (*assoc)[i]._fontStyle, (*assoc)[i]._fontSize);
 
-		macfont = new MacFont(_fontIds.getValOrDefault(familyName, kMacFontNonStandard), (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle | familySlant);
+		macfont = new MacFont(_fontIds.getValOrDefault(familyName, kMacFontNonStandard), (*assoc)[i]._fontSize, (*assoc)[i]._fontStyle);
 		macfont->setName(fontName);
 
 		FontMan.assignFontToName(fontName, font);
@@ -926,19 +898,14 @@ void MacFont::setName(const char *name) {
 }
 
 const Common::String MacFontManager::getFontName(uint16 id, int size, int slant, bool tryGen) {
-	Common::String rawName = getFontName(id);
-	Common::String n = cleanFontName(rawName);
-	int extraSlant = parseFontSlant(rawName);
-	// let's try parse slant from name
-	if (!extraSlant)
-		extraSlant = parseSlantFromName(rawName);
+	Common::String n = cleanFontName(getFontName(id));
 
 	if (n.empty()) {
 		warning("MacFontManager: Requested font ID %d not found. Falling back to Geneva", id);
 		n = "Geneva";
 	}
 
-	return Common::String::format("%s-%d-%d", n.c_str(), slant | extraSlant, size);
+	return Common::String::format("%s-%d-%d", n.c_str(), slant, size);
 }
 
 const Common::String MacFontManager::getFontName(const MacFont &font) {
