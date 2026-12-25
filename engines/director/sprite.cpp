@@ -199,58 +199,34 @@ bool Sprite::isQDShape() {
 }
 
 void Sprite::createQDMatte() {
-	Graphics::ManagedSurface tmp;
-	tmp.create(_width, _height, g_director->_pixelformat);
-	tmp.clear(g_director->_wm->_colorWhite);
+	const uint32 white = g_director->_wm->_colorWhite;
+	Graphics::ManagedSurface shape;
+	shape.create(_width, _height, g_director->_pixelformat);
+	shape.clear(white);
 
-	Common::Rect srcRect(_width, _height);
-
-	Common::Rect fillAreaRect((int)srcRect.width(), (int)srcRect.height());
-	Graphics::MacPlotData plotFill(&tmp, nullptr, &g_director->getPatterns(), getPattern(), 0, 0, {1, 1}, g_director->_wm->_colorBlack);
-
+	// It has the corners of the outline and no pattern
+	const Common::Rect area(_width, _height);
+	const uint32 black = g_director->_wm->_colorBlack;
+	Graphics::MacPlotData plotFill(&shape, nullptr, &g_director->getPatterns(), 1, 0, 0, {1, 1}, black);
 	Graphics::Primitives &primitives = g_director->_wm->getDrawPrimitives();
-
-	// it's the same for filled and outlined qd shape when we are using floodfill, so we use filled rect directly since it won't be affected by line size.
 	switch (_spriteType) {
-	case kOutlinedRectangleSprite:
-	case kRectangleSprite:
-		primitives.drawFilledRect1(fillAreaRect, g_director->_wm->_colorBlack, &plotFill);
-		break;
 	case kOutlinedRoundedRectangleSprite:
 	case kRoundedRectangleSprite:
-		primitives.drawRoundRect1(fillAreaRect, 12, g_director->_wm->_colorBlack, true, &plotFill);
+		primitives.drawRoundRect1(area, 12, black, true, &plotFill);
 		break;
 	case kOutlinedOvalSprite:
 	case kOvalSprite:
-		primitives.drawEllipse(fillAreaRect.left, fillAreaRect.top, fillAreaRect.right, fillAreaRect.bottom, g_director->_wm->_colorBlack, true, &plotFill);
-		break;
-	case kLineBottomTopSprite:
-	case kLineTopBottomSprite:
-		warning("Sprite::createQDMatte doesn't support creating matte for type %d (%s)", _spriteType, spriteType2str(_spriteType));
+		primitives.drawEllipse(0, 0, _width, _height, black, true, &plotFill);
 		break;
 	default:
-		warning("Sprite::createQDMatte Expected shape type but got type %d (%s)", _spriteType, spriteType2str(_spriteType));
+		primitives.drawFilledRect1(area, black, &plotFill);
 	}
 
-	Graphics::Surface surface;
-	surface.create(_width, _height, g_director->_pixelformat);
-	surface.copyFrom(tmp);
-
-	_matte = new Graphics::FloodFill(&surface, g_director->_wm->_colorWhite, 0, true);
-
-	for (int yy = 0; yy < surface.h; yy++) {
-		_matte->addSeed(0, yy);
-		_matte->addSeed(surface.w - 1, yy);
+	_matte = new Graphics::ManagedSurface(_width, _height, Graphics::PixelFormat::createFormatCLUT8());
+	for (int y = 0; y < _height; y++) {
+		for (int x = 0; x < _width; x++)
+			_matte->setPixel(x, y, shape.getPixel(x, y) == white ? 0 : 0xff);
 	}
-
-	for (int xx = 0; xx < surface.w; xx++) {
-		_matte->addSeed(xx, 0);
-		_matte->addSeed(xx, surface.h - 1);
-	}
-
-	_matte->fillMask();
-	tmp.free();
-	surface.free();
 }
 
 Graphics::Surface *Sprite::getQDMatte() {
@@ -258,7 +234,7 @@ Graphics::Surface *Sprite::getQDMatte() {
 		return nullptr;
 	if (!_matte)
 		createQDMatte();
-	return _matte ? _matte->getMask() : nullptr;
+	return _matte->surfacePtr();
 }
 
 MacShape *Sprite::getShape() {
@@ -420,8 +396,10 @@ bool Sprite::shouldHilite() {
 			// name, script, etc.
 		}
 	} else {
-		// QuickDraw shapes may also hilite on click.
+		// QuickDraw shapes may also hilite on click, but lines only in VideoWorks.
 		if (!isQDShape())
+			return false;
+		if (g_director->getVersion() >= 100 && (_spriteType == kLineTopBottomSprite || _spriteType == kLineBottomTopSprite || _spriteType == kThickLineSprite))
 			return false;
 	}
 

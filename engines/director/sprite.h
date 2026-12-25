@@ -150,7 +150,7 @@ public:
 	Score *_score;
 	Movie *_movie;
 
-	Graphics::FloodFill *_matte; // matte for quickdraw shape
+	Graphics::ManagedSurface *_matte; // The area of a QuickDraw shape, 0xff inside
 
 	uint32 _copyBackMask;
 
