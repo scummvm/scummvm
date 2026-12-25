@@ -410,7 +410,7 @@ const byte *InverseTable::update(const byte *palette, int size) {
 }
 
 const byte *DirectorEngine::getInverseTable() {
-	return _inverseTable.update(_wm->getPalette(), _wm->getPaletteSize());
+	return _inverseTable.update(_currentPalette, _currentPaletteLength);
 }
 
 uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
@@ -429,7 +429,11 @@ public:
 private:
 	inline void decomposeColor(Graphics::MacWindowManager *wm, uint32 color, byte &r, byte &g, byte &b) {
 		if (sizeof(T) == sizeof(byte)) {
-			wm->getPaletteEntry(color, r, g, b);
+			// Not the palette of the window manager, which can have the gamma correction for the screen
+			const byte *entry = g_director->getPalette() + color * 3;
+			r = entry[0];
+			g = entry[1];
+			b = entry[2];
 		} else {
 			wm->_pixelformat.colorToRGB(color, r, g, b);
 		}

@@ -243,7 +243,7 @@ public:
 	void draw();
 
 	Graphics::Primitives *getInkPrimitives();
-	const byte *getInverseTable();	// For the colors on the screen
+	const byte *getInverseTable();	// For the current palette
 	uint32 getColorBlack();
 	uint32 getColorWhite();
 
