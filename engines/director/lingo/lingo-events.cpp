@@ -831,6 +831,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		}
 
 		// fetch the sprite ID, script ID to call, etc if not present.
+		// Scripts without a handler change the event to kEventGeneric
+		const LEvent queuedEvent = el.event;
 		movie->resolveScriptEvent(el);
 
 		// if this is the first event in the handler chain,
@@ -846,7 +848,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			continue;
 		}
 
-		int lastEventId = movie->_lastEventId.getValOrDefault(el.event, 0);
+		int lastEventId = movie->_lastEventId.getValOrDefault(queuedEvent, 0);
 		if (lastEventId && lastEventId == el.eventId && !_passEvent) {
 			debugC(5, kDebugEvents, "Lingo::processEvents: swallowed event (%s, %s, %s, %d) because _passEvent was false",
 				_eventHandlerTypes[el.event], scriptType2str(el.scriptType), el.scriptId.asString().c_str(), el.channelId
@@ -866,7 +868,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			window->_skipFrameAdvance = false;
 
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance);
-		movie->_lastEventId[el.event] = el.eventId;
+		movie->_lastEventId[queuedEvent] = el.eventId;
 
 		if (spriteFrameEvent) {
 			// Jumping to another frame skips the remaining behaviors of this sprite
