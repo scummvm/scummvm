@@ -133,6 +133,8 @@ void b_unLoad(int nargs);
 void b_unLoadCast(int nargs);
 void b_unLoadMovie(int nargs);
 void b_updateStage(int nargs);
+void b_vwLoadVars(int nargs);
+void b_vwSaveVars(int nargs);
 void b_zoomBox(int nargs);
 void b_immediateSprite(int nargs);
 

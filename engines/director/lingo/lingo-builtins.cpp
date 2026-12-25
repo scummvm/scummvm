@@ -236,6 +236,8 @@ static const BuiltinProto builtins[] = {
 	{ "unLoadMember",	LB::b_unLoadCast,	0, 2, 500, CBLTIN },	//				D5 c
 	{ "unLoadMovie",	LB::b_unLoadMovie,	1, 1, 500, CBLTIN },	//				D5 c
 	{ "updateStage",	LB::b_updateStage,	0, 0, 200, CBLTIN },	// D2 c
+	{ "vwLoadVars",		LB::b_vwLoadVars,	0, 0, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
+	{ "vwSaveVars",		LB::b_vwSaveVars,	0, 0, 200, CBLTIN },
 	{ "zoomBox",		LB::b_zoomBox,		-1,0, 200, CBLTIN },	// D2 c
 	{"immediateSprite", LB::b_immediateSprite,-1,0,200,CBLTIN },	// D2 c
 	// Score recording

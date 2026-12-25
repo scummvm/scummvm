@@ -34,6 +34,7 @@
 #include "director/score.h"
 #include "director/stxt.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/castmember/bitmap.h"
 #include "director/castmember/text.h"
@@ -748,6 +749,8 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return jump("play", args);
 	if (command == "return" || command == "return+1")
 		return "play done";
+	if (command == "savevars" || command == "loadvars")
+		return command == "savevars" ? "vwSaveVars" : "vwLoadVars";
 	if (command == "sysbeep")
 		return "beep";
 
@@ -953,6 +956,33 @@ Common::String Cast::loadMenuLineVW(const Common::String &line, int &numCommands
 	_lingoArchive->addCode(decodeString("macro " + name + "\n" + script), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
 	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
 	return item + kSeparator + name + '\r';
+}
+
+// All variables, they also live on in the next movie
+static void copyVarsVW(const char *from, const char *to) {
+	DatumHash &vars = g_lingo->_globalvars;
+	DatumHash copies;
+	for (auto &it : vars)
+		if (it._key.hasPrefixIgnoreCase(from))
+			copies[to + it._key.substr(strlen(from))] = it._value;
+	if (copies.empty())
+		return;
+
+	for (auto &it : vars)
+		if (it._key.hasPrefixIgnoreCase(to))
+			it._value = Datum();
+	for (auto &it : copies)
+		vars[it._key] = it._value;
+}
+
+void LB::b_vwSaveVars(int nargs) {
+	copyVarsVW("vwNum_", "vwSavedNum_");
+	copyVarsVW("vwStr_", "vwSavedStr_");
+}
+
+void LB::b_vwLoadVars(int nargs) {
+	copyVarsVW("vwSavedNum_", "vwNum_");
+	copyVarsVW("vwSavedStr_", "vwStr_");
 }
 
 // The state of the buttons does not belong to a movie, a chapter could tick the menu of another one
