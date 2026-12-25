@@ -90,6 +90,7 @@ public:
 	void showWindowVW();
 	bool hasContinueButtonVW();
 	bool isCheckedVW(int member) const;
+	void updateButtonsVW();
 	void clickButtonVW(uint16 spriteId);
 	void compileActions();
 	void loadSampleSounds(uint type);

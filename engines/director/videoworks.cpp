@@ -357,6 +357,22 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 		if (type == kTextSprite || type == kButtonSprite)
 			sprite[5] &= ~0x3f;
 
+		if (isButtonSprite((SpriteType)type)) {
+			// With a bitmap it is drawn like one, but it has the position of the corner
+			const uint16 id = READ_BE_UINT16(sprite + 6);
+			const byte ink = sprite[5] & 0x3f;
+			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
+			if (member && member->_type == kCastBitmap && ink != kInkTypeMask && ink != 11) {
+				const Common::Point offset = member->getRegistrationOffset(READ_BE_INT16(sprite + 14), READ_BE_INT16(sprite + 12));
+				sprite[1] = kBitmapSprite;
+				sprite[2] = kVWBlack;
+				sprite[3] = kVWWhite;
+				sprite[5] = (sprite[5] & ~0x3f) | 0x80;		// copy, stretch
+				WRITE_BE_INT16(sprite + 8, READ_BE_INT16(sprite + 8) + offset.y);
+				WRITE_BE_INT16(sprite + 10, READ_BE_INT16(sprite + 10) + offset.x);
+			}
+		}
+
 		if (type == kButtonSprite) {
 			// Without text there is only the frame, what is below stays visible
 			const uint16 id = READ_BE_UINT16(sprite + 6);
@@ -371,21 +387,6 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
 			if (member && member->_type == kCastBitmap && ((BitmapCastMember *)member)->_bitsPerPixel > 1)
 				sprite[5] = (sprite[5] & ~0x3f) | kInkTypeBackgndTrans;
-		}
-
-		if (type == kCheckboxSprite) {
-			// With a bitmap this is drawn like one, but it has the position of the corner
-			const uint16 id = READ_BE_UINT16(sprite + 6);
-			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
-			if (member && member->_type == kCastBitmap) {
-				const Common::Point offset = member->getRegistrationOffset(READ_BE_INT16(sprite + 14), READ_BE_INT16(sprite + 12));
-				sprite[1] = kBitmapSprite;
-				sprite[2] = kVWBlack;
-				sprite[3] = kVWWhite;
-				sprite[5] |= 0x80;		// stretch
-				WRITE_BE_INT16(sprite + 8, READ_BE_INT16(sprite + 8) + offset.y);
-				WRITE_BE_INT16(sprite + 10, READ_BE_INT16(sprite + 10) + offset.x);
-			}
 		}
 
 		if (vwVersion == 1000) {
@@ -834,11 +835,17 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	}
 
 	if (command == "checkboxstyle") {
-		// Also for the next movies. The second number is not used
-		const Common::String access = expression(nextVWWord(args));
-		if (access.empty())
-			return "";
-		return Common::String::format("set the checkBoxAccess to %s\nset %s to the checkBoxAccess", access.c_str(), variable("vwCheckBoxStyle").c_str());
+		// What a click does, and how the ticks look. Both also count for the next movies
+		static const char *const names[] = { "checkBoxAccess", "checkBoxType" };
+		static const char *const globals[] = { "vwCheckBoxStyle", "vwCheckBoxType" };
+		Common::String res;
+		for (int i = 0; i < 2; i++) {
+			const Common::String value = args.empty() ? "0" : expression(nextVWWord(args));
+			if (value.empty())
+				return "";
+			res += Common::String::format("set the %s to %s\nset %s to the %s\n", names[i], value.c_str(), variable(globals[i]).c_str(), names[i]);
+		}
+		return res;
 	}
 
 	if (command == "dialogstyle") {
@@ -1091,6 +1098,18 @@ bool Score::isCheckedVW(int member) const {
 	return g_lingo->_globalvars.contains(name) && g_lingo->_globalvars[name].asInt();
 }
 
+// SET CHECK also changes the buttons on the screen
+void Score::updateButtonsVW() {
+	for (auto &it : _channels) {
+		const Sprite *sprite = it->_sprite;
+		// The widget is still a text if the type of the sprite has just changed
+		const Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(it->_widget);
+		if (button && sprite->_cast && sprite->_cast->_type == kCastText && isButtonSprite(sprite->_spriteType) &&
+				button->isHilited() != isCheckedVW(sprite->_castId.member))
+			sprite->_cast->setModified(true);
+	}
+}
+
 void Score::clickButtonVW(uint16 spriteId) {
 	Sprite *sprite = _channels[spriteId]->_sprite;
 	const int access = _movie->_checkBoxAccess;
@@ -1145,9 +1164,10 @@ void Score::loadActionsVW() {
 		return;
 	stream.seek(start + MAX<uint32>(size, 4));
 
-	_movie->_checkBoxType = Graphics::kCBInsetBlack;
 	if (g_lingo->_globalvars.contains("vwCheckBoxStyle"))
 		_movie->_checkBoxAccess = g_lingo->_globalvars["vwCheckBoxStyle"].asInt();
+	if (g_lingo->_globalvars.contains("vwCheckBoxType"))
+		_movie->_checkBoxType = g_lingo->_globalvars["vwCheckBoxType"].asInt();
 
 	// All text of a field is marked
 	_movie->_selStart = 0;

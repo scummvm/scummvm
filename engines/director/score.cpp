@@ -1188,6 +1188,9 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 	const uint16 editedId = wasEdited ? getSpriteIDOfActiveWidget() : 0;
 	const CastMemberID editedMember = editedId ? _channels[editedId]->_sprite->_castId : CastMemberID();
 
+	if (_version < kFileVer100)
+		updateButtonsVW();
+
 	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
