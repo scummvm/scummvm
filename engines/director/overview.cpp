@@ -194,6 +194,7 @@ bool Window::playOverviewColumn() {
 	_overviewMovieIsOver = false;
 	_overviewIsSkipped = false;
 	clearOverviewClips();
+	getSoundManager()->stopSound(1);	// The next column starts its sound again, also if it is the same
 	while (!_overviews.empty()) {
 		Overview *overview = _overviews.back();
 		const Common::String folder = overview->_path.getParent().toString(g_director->_dirSeparator);
@@ -232,6 +233,8 @@ bool Window::playOverviewColumn() {
 					OverviewClip *clip = new OverviewClip();
 					clip->icon = icon;
 					clip->icon.name = path.toString(g_director->_dirSeparator);
+					if (_overviewSound.x)	// The first icon with sound has the channel
+						clip->icon.flags |= kOverviewNoSound;
 					_overviewClips.push_back(clip);
 					if (movie.empty())
 						_overviewUsesTimer = false;
@@ -250,7 +253,8 @@ bool Window::playOverviewColumn() {
 				break;
 			}
 			case kOverviewSound:
-				_overviewSound = Common::Point(icon.values[0], icon.values[1]);
+				if (!_overviewSound.x)
+					_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
 			case kOverviewMacPaint:
 			case kOverviewPict:
@@ -287,11 +291,11 @@ bool Window::playOverviewColumn() {
 			}
 		}
 
-		if (movie.empty() && _overviewClips.empty() && !_overviewDocument && !_overviewChart)
+		if (movie.empty() && _overviewClips.empty() && !_overviewDocument && !_overviewChart && !_overviewSound.x)
 			continue;
 
 		if (movie.empty()) {
-			// Clips and documents are on an empty stage. The overview itself is loaded as a movie without anything
+			// Clips, documents and sounds are on an empty stage. The overview itself is loaded as a movie without anything
 			movie = overview->_path;
 			_overviewRepeats = 1;
 		}

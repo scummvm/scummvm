@@ -314,7 +314,7 @@ private:
 	OverviewChart *_overviewChart = nullptr;	// Above all sprites
 	bool _overviewHasSound = false;		// Only this movie has sound, or none if it is nullptr
 	Movie *_overviewSoundMovie = nullptr;
-	Common::Point _overviewSound;			// Menu and number in it, if no movie has sound
+	Common::Point _overviewSound;			// Menu and number in it, if no movie before it has sound
 	uint32 _overviewStartTime = 0;
 	uint _overviewSeconds = 0;		// Set by a timer for all columns after it
 	int16 _startFrame;
