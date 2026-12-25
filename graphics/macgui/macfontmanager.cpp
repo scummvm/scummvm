@@ -324,6 +324,9 @@ void MacFontManager::loadFonts() {
 		loadFonts(stream);
 	}
 
+	// Not in the archive, but the user can have a copy of it
+	loadFonts(Common::Path("Zapf Dingbats"));
+
 	_builtInFonts = false;
 
 	delete dat;
