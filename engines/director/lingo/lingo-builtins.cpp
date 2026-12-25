@@ -4962,9 +4962,9 @@ void LB::b_externalParamValue(int nargs) {
 }
 
 void LB::b_frameReady(int nargs) {
-	g_lingo->printSTUBWithArglist("b_frameReady", nargs);
+	// Movies are never streamed, so everything is there
 	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	g_lingo->push(Datum(1));
 }
 
 void LB::b_getPref(int nargs) {
