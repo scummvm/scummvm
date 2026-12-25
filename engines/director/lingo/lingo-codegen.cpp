@@ -94,7 +94,7 @@ namespace Director {
 class NodeStore {
 public:
 	explicit NodeStore(Node *node) : _node(node) {
-		_node->startOffset = g_lingo->_compiler->_currentAssembly->size() - 1;
+		_node->startOffset = g_lingo->_compiler->_currentAssembly->size();
 	}
 	~NodeStore() { _node->endOffset = g_lingo->_compiler->_currentAssembly->size() - 1; }
 
