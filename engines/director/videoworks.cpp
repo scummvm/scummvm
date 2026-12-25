@@ -22,6 +22,8 @@
 #include "common/macresman.h"
 #include "common/memstream.h"
 
+#include "backends/audiocd/audiocd.h"
+
 #include "graphics/macgui/macbutton.h"
 
 #include "director/director.h"
@@ -795,6 +797,8 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return command == "savevars" ? "vwSaveVars" : "vwLoadVars";
 	if (command == "sysbeep")
 		return "beep";
+	if (command == "da")
+		return args.empty() || args.contains('"') ? "" : Common::String::format("vwOpenDA \"%s\"", args.c_str());
 
 	if (command == "installmenu") {
 		if (args.contains('"'))
@@ -1041,6 +1045,41 @@ void LB::b_vwSaveVars(int nargs) {
 void LB::b_vwLoadVars(int nargs) {
 	copyVarsVW("vwSavedNum_", "vwNum_");
 	copyVarsVW("vwSavedStr_", "vwStr_");
+}
+
+// Players can contain desk accessories, which read and change the saved variables
+void LB::b_vwOpenDA(int nargs) {
+	const Common::String name = g_lingo->pop().asString();
+	DatumHash &vars = g_lingo->_globalvars;
+
+	if (name.equalsIgnoreCase("Kerry")) {		// StarDate: plays an audio CD
+		AudioCDManager *cd = g_system->getAudioCDManager();
+		int result = 0;
+		switch (vars["vwSavedNum_y"].asInt()) {
+		case 1:		// The movies always have the same number for the first (w) and the last track (x)
+			cd->open();
+			if (!cd->play(vars["vwSavedNum_w"].asInt(), 1, 0, 0))
+				result = -1;
+			break;
+		case 2:
+			cd->stop();
+			break;
+		case 11:	// Status of the drive: playing or completed
+			result = cd->isPlaying() ? 0 : 3;
+			break;
+		default:
+			warning("LB::b_vwOpenDA(): Unhandled action %d of 'Kerry'", vars["vwSavedNum_y"].asInt());
+			break;
+		}
+		vars["vwSavedNum_z"] = result;
+	} else if (name.equalsIgnoreCase("Gustavo")) {		// Mac II Software Overview: pictures with 16 colors
+		if (vars["vwSavedNum_w"].asInt() == 1)
+			vars["vwSavedNum_w"] = 0;		// This is a Mac II
+		else
+			warning("STUB: LB::b_vwOpenDA(): Action %d of 'Gustavo'", vars["vwSavedNum_w"].asInt());
+	} else if (!name.equalsIgnoreCase("SleepDA")) {		// Only keeps a portable awake
+		warning("LB::b_vwOpenDA(): Unhandled desk accessory '%s'", name.c_str());
+	}
 }
 
 // The state of the buttons does not belong to a movie, a chapter could tick the menu of another one
