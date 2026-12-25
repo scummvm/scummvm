@@ -679,6 +679,9 @@ void Score::updateNextFrameTime() {
 			if (tempo >= 256 - maxDelay) {
 				// Delay
 				_nextFrameTime = g_system->getMillis() + (256 - tempo) * 1000;
+				// After a jump, the length of a frame comes on top
+				if (_frameHeldByJump && g_director->getVersion() < 400)
+					_nextFrameTime += getFrameRateDelay();
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a delay of %d", _nextFrameTime, 256 - tempo);
 			} else {
 				if (tempo == 128) {
