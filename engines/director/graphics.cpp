@@ -1072,8 +1072,8 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 	// the job of BitmapCastMember::createWidget.
 
 	Graphics::Primitives *primitives = g_director->getInkPrimitives();
-	// Director 4 for Windows combines the pixels under a mask with the background color
-	isMaskColored = mask && ink == kInkTypeMask && d->getPlatform() == Common::kPlatformWindows && d->getVersion() < 500;
+	// Director 4 and 5 for Windows combine the pixels under a mask with the background color
+	isMaskColored = mask && ink == kInkTypeMask && d->getPlatform() == Common::kPlatformWindows && d->getVersion() < 600;
 
 	const bool hasLevels = mask && ink == kInkTypeMask;
 
