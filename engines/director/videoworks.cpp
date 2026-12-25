@@ -1065,12 +1065,33 @@ bool Score::hasContinueButtonVW() {
 	return false;
 }
 
+// The first player has "COMMAND:value", letters for the channels and "item=action"
+static Common::String convertFirstVWAction(const Common::String &text, bool isMenu) {
+	Common::String res(text);
+	const size_t mark = res.findFirstOf(isMenu ? '=' : ':');
+	if (mark != Common::String::npos)
+		res.setChar(isMenu ? '\xC5' : ' ', mark);
+
+	char channel1[2], channel2[2];
+	char test[11];
+	int len = 0;
+	Common::String upper(text);
+	upper.toUppercase();
+	if (sscanf(upper.c_str(), "IF SPRITE %1[A-X] %10s %1[A-X] THEN %n", channel1, test, channel2, &len) == 3 && len)
+		// Nothing is tested while the button is down
+		res = Common::String::format("IF SPRITE %d %s %d AND NOT BUTTON THEN %s", *channel1 - 'A' + 1, test, *channel2 - 'A' + 1, text.c_str() + len);
+	return res;
+}
+
 void Score::loadActionsVW() {
 	Cast *cast = _movie->getCast();
 	Common::ScopedPtr<Common::SeekableReadStream> data(cast->getArchive()->getDataFork());
 	if (!data)
 		return;
 	Common::SeekableReadStream &stream = *data;
+
+	stream.seek(14);
+	const bool isFirstPlayer = stream.readUint16BE() < 1000;
 
 	stream.seek(getVWTempoPos(cast) + 8);
 	const int64 start = stream.pos();
@@ -1111,6 +1132,9 @@ void Score::loadActionsVW() {
 			if (c)
 				text += c;
 		}
+
+		if (isFirstPlayer && !text.hasPrefixIgnoreCase("MENU:") && !text.hasPrefixIgnoreCase("USER MENU"))
+			text = convertFirstVWAction(text, inMenus);
 
 		if (text.hasPrefixIgnoreCase("USER MENUBAR:")) {
 			menuBar = cast->decodeString(text.substr(13)).encode(Common::kUtf8);
