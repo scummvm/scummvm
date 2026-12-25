@@ -96,11 +96,17 @@ static const PlainGameDescriptor nancyGames[] = {
 	NANCY_COMMON_ENTRY_TESTING_L(id, md5, size, Common::EN_ANY)
 
 // Games with a bonus edition (Nancy22 and later)
+#define NANCY_BONUS_ENTRY_TESTING_L(id, md5, size, lang) \
+	NANCY_ENTRY_LF(id, md5, size, lang, ADGF_TESTING, NANCY_BONUS_GUIOPTIONS)
+
 #define NANCY_BONUS_ENTRY_TESTING(id, md5, size) \
-	NANCY_ENTRY_LF(id, md5, size, Common::EN_ANY, ADGF_TESTING, NANCY_BONUS_GUIOPTIONS)
+	NANCY_BONUS_ENTRY_TESTING_L(id, md5, size, Common::EN_ANY)
+
+#define NANCY_BONUS_ENTRY_UNSTABLE_L(id, md5, size, lang) \
+	NANCY_ENTRY_LF(id, md5, size, lang, ADGF_UNSTABLE, NANCY_BONUS_GUIOPTIONS)
 
 #define NANCY_BONUS_ENTRY_UNSTABLE(id, md5, size) \
-	NANCY_ENTRY_LF(id, md5, size, Common::EN_ANY, ADGF_UNSTABLE, NANCY_BONUS_GUIOPTIONS)
+	NANCY_BONUS_ENTRY_UNSTABLE_L(id, md5, size, Common::EN_ANY)
 
 #define VAMPIRE_GUIOPTIONS GUIO4(GUIO_NOLANG, GAMEOPTION_PLAYER_SPEECH, GAMEOPTION_CHARACTER_SPEECH, GAMEOPTION_ORIGINAL_SAVELOAD)
 #define NANCY1_GUIOPTIONS GUIO3(GAMEOPTION_PLAYER_SPEECH, GAMEOPTION_CHARACTER_SPEECH, GAMEOPTION_ORIGINAL_SAVELOAD)
@@ -654,7 +660,24 @@ static const ADGameDescription gameDescriptions[] = {
 		NANCY_GUIOPTIONS
 	},
 	NANCY_COMMON_ENTRY_L("nancy15", "981b1d2c25be2de48cd09d42329acd1f", 90838797, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17318
+	{ // MD5 by fzg from bug #17477
+		"nancy15", nullptr,
+		{
+			{ "data1.hdr", 0, "45d45a98ce1c611b8574b6b3cad2384a", 453930 },
+			{ "data1.cab", 0, "925a8b67ed87eceb9c7f7821cc0fa6d6", 4294312 },
+			{ "data2.cab", 0, "0d015825db3876bbff31a47905283735", 608972800 },
+			{ "data3.cab", 0, "28901283e9c883de57a0122e4bc119d6", 378132844 },
+			{ "is:data1.cab:ciftree.dat", 0, "A:eae0cf0f6a3fd3fb6830abd2343751a2", 37686942 },
+			AD_LISTEND
+		},
+		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_DROPPLATFORM,
+		NANCY_GUIOPTIONS
+	},
+	NANCY_ENTRY_LF("nancy15", "68a88d2f43d2da0e883ba454f76e3b3d", 13598320, Common::EN_ANY, ADGF_DEMO | ADGF_TESTING, NANCY_GUIOPTIONS), // Steam demo, MD5 by tunnelsociety from bug #17348
 	NANCY_COMMON_ENTRY_TESTING("nancy16", "4014eba84276281456cdba1fa9c03389", 45713842), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy16", "20a2ae279d8e846d5ab11b82ff94a75f", 86862652, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17571
 	{ // MD5 by eientei95
 		"nancy16", nullptr,
 		AD_ENTRY1s("ciftree.dat", "dcc8ab339061dbd855ff158548543dcc", 1257169),
@@ -664,24 +687,42 @@ static const ADGameDescription gameDescriptions[] = {
 		NANCY_GUIOPTIONS
 	},
 	NANCY_COMMON_ENTRY_TESTING("nancy17", "039950bfb8d1d614727ace5359ba6e20", 55775218), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy17", "1567a6aa1bd0fb666420214d4e78b00e", 70391122, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17572
+	NANCY_ENTRY_LF("nancy17", "baeb290e3f8b5f373ddb085639cca5f6", 22062158, Common::EN_ANY, ADGF_DEMO | ADGF_TESTING, NANCY_GUIOPTIONS), // Steam demo, MD5 by tunnelsociety from bug #17382
 	NANCY_COMMON_ENTRY_TESTING("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 50123969), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 51415951, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17573
+	NANCY_COMMON_ENTRY_TESTING_L("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 50300855, Common::DE_DEU), // MD5 by f99q7djrst-collab from bug #17565
+	NANCY_ENTRY_LF("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 8393635, Common::EN_ANY, ADGF_DEMO | ADGF_TESTING, NANCY_GUIOPTIONS), // Steam demo, MD5 by tunnelsociety from bug #17383
 	NANCY_COMMON_ENTRY_TESTING("nancy19", "e1d50b6fc3b72335863a45fdaf6f3da7", 53613856), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy19", "e1d50b6fc3b72335863a45fdaf6f3da7", 52736088, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17574
 	NANCY_COMMON_ENTRY_TESTING("nancydossier1", "a5b3d086cbb73a7dbaefcff8a35461d5", 114106816), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING("nancy20", "02d56eb098f317a02ed9a675f40a4468", 91315479), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy20", "fe867586426f003ea8b9868eb61b2650", 92269667, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17575
 	NANCY_COMMON_ENTRY_TESTING("nancydossier2", "0f4131f8f21fcfd15d49211849c8f84d", 141854986), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING("nancy21", "25249fabe11f2b865203284e798b8c09", 58348182), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy21", "25249fabe11f2b865203284e798b8c09", 59433436, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17576
 	NANCY_BONUS_ENTRY_TESTING("nancy22", "2aa05fbc4f06f71ed98d092b60043c0e", 109670993), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING_L("nancy22", "c87649acf2d243d41418b17951c5b456", 112943445, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17577
 	NANCY_COMMON_ENTRY_TESTING("nancy1new", "27dc04f52f2022c7eae8028b0b0dd215", 15296357), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING_L("nancy1new", "2f0c77c84bb5533f5bc6ec824ddf4c31", 14936536, Common::ES_ESP), // MD5 by mmogas
 	NANCY_BONUS_ENTRY_TESTING("nancy23", "f4924338a66dd2cf65953c2d6856ca40", 65354322), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING_L("nancy23", "f4924338a66dd2cf65953c2d6856ca40", 65507949, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17578
 	NANCY_BONUS_ENTRY_TESTING("nancy24", "1a418226443084fc802f20a8465b6605", 78604194), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING_L("nancy24", "1a418226443084fc802f20a8465b6605", 79276082, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17580
 	NANCY_BONUS_ENTRY_TESTING("nancy25", "1bd3132fb7ad8998d31e2b64c5978c25", 86918002), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING_L("nancy25", "0a34b9d7c5a662ea94885f9b3f043c0e", 87138355, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17581
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy26", "a3ee96dab1e23c0ed0279cbf17826aca", 187384114), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy26", "4fd6cdd367f9ed535bdf8cf349173bdf", 195021965, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17582
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy27", "3fad2155442ea49861fe00d4050a8a8e", 202097045), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy27", "3fad2155442ea49861fe00d4050a8a8e", 194388816, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17583 - fan translation
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy28", "3fad2155442ea49861fe00d4050a8a8e", 182654641), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy28", "3fad2155442ea49861fe00d4050a8a8e", 182654657, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17584 - fan translation
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy29", "6b90e2634f4c162a21996a2e1c57bc36", 220400655), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy29", "6b90e2634f4c162a21996a2e1c57bc36", 220400749, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17585 - fan translation
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy30", "3bb107b4d494bcee2ec61066632757af", 198488111), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy30", "d915d8f2832ca6e477e8d3394213285a", 203322745, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17586 - fan translation
 	NANCY_BONUS_ENTRY_UNSTABLE("nancy31", "7bf7132f5a54bff1392759850202bf09", 276599945), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE_L("nancy31", "733dd8328c451547005adde8e488990d", 280662510, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17587 - fan translation
 	{ // MD5 by bluegr. The game has no ciftree, only loose .cif files
 		"nancy32", nullptr,
 		AD_ENTRY1s("InventoryInit_SC.cif", "387280ac49ad84d0db85440e7bd54353", 6096),
