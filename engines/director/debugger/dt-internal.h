@@ -421,6 +421,9 @@ ImGuiScript toImGuiScript(ScriptType scriptType, CastMemberID id, const Common::
 ScriptContext *getScriptContext(CastMemberID id, ScriptType type = kNoneScript);
 ScriptContext *getScriptContext(uint32 nameIndex, CastMemberID castId, Common::String handler);
 ScriptContext *resolveHandlerContext(int32 nameIndex, const CastMemberID &refId, const Common::String &handlerName);
+Common::String getSourceLabelVW(const ScriptContext *ctx);
+Common::String getActionLabel(const CastMemberID &id);
+Common::String getVariableLabelVW(const Common::String &name);
 int getCastLibIDForContext(const ScriptContext *ctx);
 ImGuiScript buildImGuiHandlerScript(ScriptContext *ctx, int castLibID, const Common::String &handlerName, const Common::String &moviePath);
 void maybeHighlightLastItem(const Common::String &text);

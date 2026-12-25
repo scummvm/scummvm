@@ -38,6 +38,7 @@
 #include "director/score.h"
 #include "director/channel.h"
 #include "director/picture.h"
+#include "director/util.h"
 
 #include "director/debugger/debugtools.h"
 #include "director/debugger/dt-internal.h"
@@ -192,6 +193,34 @@ ScriptContext *getScriptContext(uint32 nameIndex, CastMemberID id, Common::Strin
 	}
 
 	return nullptr;
+}
+
+// First line of the action of VideoWorks behind a script, empty if there is none
+Common::String getSourceLabelVW(const ScriptContext *ctx) {
+	if (!ctx || ctx->_sourceVW.empty())
+		return "";
+	const size_t end = ctx->_sourceVW.findFirstOf("\r\n");
+	return end == Common::String::npos ? ctx->_sourceVW : ctx->_sourceVW.substr(0, end) + " ...";
+}
+
+// The text of an action of the score before D4
+Common::String getActionLabel(const CastMemberID &id) {
+	const Movie *movie = g_director->getCurrentMovie();
+	if (!movie || g_director->getVersion() >= 400)
+		return "";
+	const Common::String source = getSourceLabelVW(getScriptContext(id, kScoreScript));
+	return source.empty() ? movie->getScore()->_actions.getValOrDefault(id.member) : source;
+}
+
+// How VideoWorks calls one of the globals its variables and check boxes are translated into
+Common::String getVariableLabelVW(const Common::String &name) {
+	if (name.hasPrefixIgnoreCase("vwNum_"))
+		return "&" + name.substr(6);
+	if (name.hasPrefixIgnoreCase("vwStr_"))
+		return "$" + name.substr(6);
+	if (name.hasPrefixIgnoreCase("vwCheck_"))
+		return Common::String::format("CHECK(%s)", numToCastNum(atoi(name.c_str() + 8)));
+	return "";
 }
 
 static bool archiveOwnsContext(LingoArchive *archive, const ScriptContext *ctx) {
@@ -649,7 +678,11 @@ void displayScriptRef(CastMemberID &scriptId) {
 	if (scriptId.member) {
 		ImGui::TextColored(_state->theme->script_ref, "%d", scriptId.member);
 
-		ImGui::SetItemTooltip(scriptId.asString().c_str());
+		const Common::String action = getActionLabel(scriptId);
+		if (action.empty())
+			ImGui::SetItemTooltip("%s", scriptId.asString().c_str());
+		else
+			ImGui::SetItemTooltip("%s", action.c_str());
 
 		if (ImGui::IsItemClicked(0)) {
 			ScriptContext *ctx = getScriptContext(scriptId);

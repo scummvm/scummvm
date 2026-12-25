@@ -1028,7 +1028,14 @@ static void drawMainChannelGrid(ImDrawList *dl, ImVec2 startPos, Score *score) {
 				case kChTransition: if (mc.transType) label = Common::String::format("%d", mc.transType); break;
 				case kChSound1: if (mc.sound1.member) label = Common::String::format("%d", mc.sound1.member); break;
 				case kChSound2: if (mc.sound2.member) label = Common::String::format("%d", mc.sound2.member); break;
-				case kChScript: if (mc.actionId.member) label = Common::String::format("%d", mc.actionId.member); break;
+				case kChScript:
+					if (mc.actionId.member) {
+						label = Common::String::format("%d", mc.actionId.member);
+						const Common::String action = getActionLabel(mc.actionId);
+						if (!action.empty())
+							label += "  " + action;
+					}
+					break;
 				}
 				if (!label.empty())
 					setTooltip("%s: %s", modes2[(ch) * 2 + 1], label.c_str());

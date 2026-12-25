@@ -78,6 +78,11 @@ void showVars() {
 				Datum &val = _state->_vars._globals.getVal(i);
 				bool changed = !_state->_vars._prevGlobals.contains(i) || !(_state->_vars._globals.getVal(i) == _state->_vars._prevGlobals.getVal(i));
 				displayVariable(i, changed);
+				const Common::String label = getVariableLabelVW(i);
+				if (!label.empty()) {
+					ImGui::SameLine();
+					ImGui::TextDisabled("%s", label.c_str());
+				}
 				ImGui::SameLine();
 				ImGui::Text(" - [%s] %s", val.type2str(), formatStringForDump(val.asString(true)).c_str());
 				if (ImGui::BeginPopupContextItem("v")) {

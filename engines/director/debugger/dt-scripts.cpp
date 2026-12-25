@@ -134,6 +134,9 @@ static Common::String getHandlerName(Symbol &sym) {
 	if (sym.ctx && sym.ctx->_id)
 		handlerName = Common::String::format("%d:", sym.ctx->_id);
 	handlerName += g_lingo->formatFunctionName(sym);
+	const Common::String source = getSourceLabelVW(sym.ctx);
+	if (!source.empty())
+		handlerName += "  " + source;
 	return handlerName;
 }
 
@@ -196,6 +199,16 @@ static void renderScriptContext(ScriptData &data, const Movie *movie) {
 	// per-store flag, so two script windows cannot steal each other's scroll
 	bool scrollTo = data._scrollToCurrent;
 	data._scrollToCurrent = false;
+
+	// VideoWorks: the original above its translation
+	if (context && !context->_sourceVW.empty()) {
+		Common::String source(context->_sourceVW);
+		Common::replace(source, "\r", "\n");
+		ImGui::PushStyleColor(ImGuiCol_Text, _state->theme->comment_color);
+		ImGui::TextUnformatted(source.c_str());
+		ImGui::PopStyleColor();
+		ImGui::Separator();
+	}
 
 	if (!context || context->_functionHandlers.size() == 1) {
 		renderScript(current, data._showByteCode, scrollTo);
@@ -410,6 +423,9 @@ static void showContextHandlers(Cast *cast, int castLibID, ScriptContext *contex
 	}
 
 	contextName += Common::String::format(": %s", scriptType2str(context->_scriptType));
+	const Common::String source = context->_scriptType == kScoreScript ? getActionLabel(CastMemberID(memberNum, castLibID)) : getSourceLabelVW(context);
+	if (!source.empty())
+		contextName += "  " + source;
 	if (!_state->_functions._nameFilter.PassFilter(contextName.c_str())) {
 		return;
 	}
@@ -538,6 +554,9 @@ void showFuncList() {
 									castMember ? castType2str(castMember->_type) : "any", g_lingo->formatFunctionName(functionHandler._value).c_str(),
 									scriptContext._key, cast._key
 								);
+								const Common::String source = getSourceLabelVW(scriptContext._value);
+								if (!source.empty())
+									function += "  " + source;
 								if (!_state->_functions._nameFilter.PassFilter(function.c_str()))
 									continue;
 
@@ -575,6 +594,9 @@ void showFuncList() {
 									castMember ? castType2str(castMember->_type) : "any", g_lingo->formatFunctionName(functionHandler._value).c_str(),
 									scriptContext._key, SHARED_CAST_LIB
 								);
+								const Common::String source = getSourceLabelVW(scriptContext._value);
+								if (!source.empty())
+									function += "  " + source;
 								if (!_state->_functions._nameFilter.PassFilter(function.c_str()))
 									continue;
 

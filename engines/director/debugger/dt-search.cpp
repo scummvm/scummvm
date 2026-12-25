@@ -100,6 +100,9 @@ static void searchCast(Cast *cast, int castLibID, const Common::String &query, D
 					}
 				}
 
+				if (!found && (mode == kSearchAll || mode == kSearchBody))
+					found = containsQuery(scriptContext._value->_sourceVW, query);
+
 				// acript body via decoded bytecode
 				if (!found && lingo && (mode == kSearchAll || mode == kSearchBody)) {
 					Symbol &sym = functionHandler._value;

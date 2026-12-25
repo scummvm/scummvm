@@ -1023,11 +1023,18 @@ Common::String VWTranslator::macro(const Common::String &text, int id) {
 	return Common::String::format("macro vwMacro_%d\n%sset vwLine to 0\n%s", id, globalsLine().c_str(), body.c_str());
 }
 
+void LingoArchive::setSourceVW(ScriptType type, uint16 id, const Common::String &source) {
+	ScriptContext *context = getScriptContext(type, id);
+	if (context)
+		context->_sourceVW = source;
+}
+
 void Cast::loadMacroVW(const Common::U32String &text, int id) {
 	const Common::String script = VWTranslator().macro(text.encode(Common::kUtf8), id);
 	debugC(3, kDebugLoading, "Cast::loadMacroVW(): %d: %s", id, script.c_str());
 	_lingoArchive->addCode(script.decode(Common::kUtf8), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
 	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
+	_lingoArchive->setSourceVW(kMovieScript, id, text.encode(Common::kUtf8));
 }
 
 // Turns a line of a menu into the format of Director 2
@@ -1061,6 +1068,7 @@ Common::String Cast::loadMenuLineVW(const Common::String &line, int &numCommands
 	const Common::String name = Common::String::format("vwMenu_%d", id);
 	_lingoArchive->addCode(decodeString("macro " + name + "\n" + script), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
 	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
+	_lingoArchive->setSourceVW(kMovieScript, id, decodeString(text).encode(Common::kUtf8));
 	return item + kSeparator + name + '\r';
 }
 
@@ -1188,6 +1196,7 @@ void Score::loadActionsVW() {
 	_actions[13] = "go marker(1)";
 	_actions[kVWFramePause] = "pause";
 
+	Common::HashMap<uint16, Common::String> sources;
 	Common::String menuBar;
 	bool inMenus = false;
 	int numCommands = 0;
@@ -1228,13 +1237,17 @@ void Score::loadActionsVW() {
 		const int code = block * 16 + line++;
 		const Common::String script = VWTranslator().action(text);
 		debugC(3, kDebugLoading, "Score::loadActionsVW(): %d: '%s' -> '%s'", code, text.c_str(), script.c_str());
-		if (!script.empty())
+		if (!script.empty()) {
 			_actions[code] = cast->decodeString(script).encode(Common::kUtf8);
-		else if (!cutVWComment(text).empty())
+			sources[code] = cast->decodeString(text).encode(Common::kUtf8);
+		} else if (!cutVWComment(text).empty()) {
 			warning("Score::loadActionsVW(): Unhandled action %d: '%s'", code, text.c_str());
+		}
 	}
 
 	compileActions();
+	for (auto &it : sources)
+		_movie->getMainLingoArch()->setSourceVW(kScoreScript, it._key, it._value);
 }
 
 // To the frame of GOSUB or the next one. Without a GOSUB it goes to the start of the first movie

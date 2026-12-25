@@ -232,6 +232,7 @@ public:
 	Common::Array<Datum> _constants;
 	Common::HashMap<uint32, Datum> _objArray;
 	MethodHash _methodNames;
+	Common::String _sourceVW;	// Action, menu command or macro of VideoWorks which was translated, for the debugger
 	Common::SharedPtr<Node> _assemblyAST;	// Optionally contains AST when we compile Lingo
 
 private:
