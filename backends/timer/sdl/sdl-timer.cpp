@@ -30,13 +30,11 @@
 
 #if SDL_VERSION_ATLEAST(3, 0, 0)
 static Uint32 timer_handler(void *userdata, SDL_TimerID timerID, Uint32 interval) {
-	((DefaultTimerManager *)userdata)->handler();
-	return interval;
+	return ((SdlTimerManager *)userdata)->tick() ? interval : 0;
 }
 #else
 static Uint32 timer_handler(Uint32 interval, void *param) {
-	((DefaultTimerManager *)param)->handler();
-	return interval;
+	return ((SdlTimerManager *)param)->tick() ? interval : 0;
 }
 
 #if !SDL_VERSION_ATLEAST(2, 0, 0)
@@ -49,7 +47,7 @@ static Uint32 single_timer_handler(Uint32 interval) {
 #endif
 #endif
 
-SdlTimerManager::SdlTimerManager() {
+SdlTimerManager::SdlTimerManager() : _isStopping(false), _hasStopped(false) {
 #if !SDL_VERSION_ATLEAST(3, 0, 0)
 	// Initializes the SDL timer subsystem
 	if (SDL_InitSubSystem(SDL_INIT_TIMER) == -1) {
@@ -71,6 +69,15 @@ SdlTimerManager::SdlTimerManager() {
 #endif
 }
 
+bool SdlTimerManager::tick() {
+	if (_isStopping) {
+		_hasStopped = true;	// The manager may be gone after this
+		return false;
+	}
+	handler();
+	return true;
+}
+
 SdlTimerManager::~SdlTimerManager() {
 	// Removes the timer callback
 #if !SDL_VERSION_ATLEAST(2, 0, 0)
@@ -79,7 +86,13 @@ SdlTimerManager::~SdlTimerManager() {
 		s_singleTimerManager = nullptr;
 	} else
 #endif
-	SDL_RemoveTimer(_timerID);
+	if (_timerID) {
+		// SDL_RemoveTimer() does not wait for a callback which is about to run. So the timer has to end by itself.
+		_isStopping = true;
+		for (int i = 0; i < 100 && !_hasStopped; i++)
+			SDL_Delay(1);
+		SDL_RemoveTimer(_timerID);
+	}
 
 #if !SDL_VERSION_ATLEAST(3, 0, 0)
 	SDL_QuitSubSystem(SDL_INIT_TIMER);

@@ -35,8 +35,13 @@ public:
 	SdlTimerManager();
 	virtual ~SdlTimerManager();
 
+	/** Called by the timer, returns false to end it. */
+	bool tick();
+
 protected:
 	SDL_TimerID _timerID;
+	volatile bool _isStopping;
+	volatile bool _hasStopped;
 };
 
 
