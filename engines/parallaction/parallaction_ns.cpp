@@ -343,8 +343,10 @@ void Parallaction_ns::changeBackground(const char* background, const char* mask,
 	Palette pal;
 
 	uint16 v2 = 0;
-	if (!scumm_stricmp(background, "final")) {
-		_gfx->clearScreen();
+	// the DOS version has no picture for the credits, and clears the background
+	if (getPlatform() == Common::kPlatformDOS && !scumm_stricmp(background, "final")) {
+		Graphics::Surface &bg = _gfx->_backgroundInfo->bg;
+		bg.fillRect(Common::Rect(bg.w, bg.h), 0);
 		for (uint16 _si = 0; _si < 32; _si++) {
 			pal.setEntry(_si, v2, v2, v2);
 			v2 += 4;
