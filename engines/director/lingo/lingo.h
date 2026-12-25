@@ -601,6 +601,7 @@ public:
 
 	uint _globalCounter;
 	bool _isFieldRedrawn = false; // But not on the screen yet
+	bool _isStageUpdated = false;	// By updateStage, since the last check for events
 
 	DirectorEngine *_vm;
 

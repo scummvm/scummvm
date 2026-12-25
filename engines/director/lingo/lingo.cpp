@@ -647,6 +647,7 @@ Common::String Lingo::formatFunctionBody(Symbol &sym) {
 bool Lingo::execute(int targetFrame) {
 	uint localCounter = 0;
 	uint lastUpdate = 0;
+	uint lastEvents = g_system->getMillis();
 	const bool isQuitting = Engine::shouldQuit();
 
 	while (!_abort && !_freezeState && !_playDone && _state->script && (*_state->script)[_state->pc] != STOP) {
@@ -672,9 +673,12 @@ bool Lingo::execute(int targetFrame) {
 			break;
 		}
 
-		// process events every so often
-		if (localCounter > 0 && localCounter % 100 == 0) {
+		// process events every so often. Updating the stage takes much longer than other
+		// instructions, and scripts which drag a sprite do it all the time
+		if ((localCounter > 0 && localCounter % 100 == 0) || (_isStageUpdated && g_system->getMillis() - lastEvents > 20)) {
+			_isStageUpdated = false;
 			_vm->processSysEvents();
+			lastEvents = g_system->getMillis();
 			// Leave endless loops. Scripts which are started later, like the ones of stopMovie, still run.
 			if (!isQuitting && Engine::shouldQuit()) {
 				_vm->getCurrentMovie()->getScore()->_playState = kPlayStopped;
