@@ -22,12 +22,17 @@
 #ifndef DIRECTOR_ALERT_H
 #define DIRECTOR_ALERT_H
 
+#include "common/rect.h"
+#include "common/str-array.h"
 #include "common/ustr.h"
 
 namespace Director {
 
 // Shows an alert like the one of the original and waits until it is closed
 void showAlert(const Common::U32String &text);
+
+// Shows a list of items in a dialog with this place of its content, and returns the selected one or -1
+int showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items);
 
 } // End of namespace Director
 

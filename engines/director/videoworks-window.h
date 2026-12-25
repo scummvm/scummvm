@@ -29,6 +29,14 @@ namespace Director {
 
 class BitmapCastMember;
 
+/**
+ * A scroll bar of System 7 with a width of 16.
+ * @param thumb			Its distance from the start of the bar
+ * @param pressedArrow	-1 for the first one, 1 for the last one
+ * @param pattern		The place of the bar in the pattern of its gray area
+ */
+void drawMacScrollBar(Graphics::ManagedSurface *surface, const Common::Rect &rect, bool vertical, int thumb, bool isEnabled, bool isActive, int pressedArrow = 0, const Common::Point &pattern = Common::Point());
+
 /*
  * The window of the Touring Engine (VideoWorks II) in which users practice how to move, resize, scroll and
  * close a window. It looks like one of the Finder and shows a cast member. WINDOWSTYLE makes a new one,

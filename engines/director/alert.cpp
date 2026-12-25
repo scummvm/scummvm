@@ -32,6 +32,7 @@
 #include "director/director.h"
 #include "director/alert.h"
 #include "director/shape-mask.h"
+#include "director/videoworks-window.h"
 
 namespace Director {
 
@@ -63,13 +64,17 @@ public:
 	void paint() override;
 	bool fitsScreen() const { return _bbox.left >= 0 && _bbox.top >= 0 && _bbox.right < _screen->w && _bbox.bottom < _screen->h; }
 
-private:
+protected:
+	/** Only an empty box like the one of old alerts for Mac, with its outer rect. */
+	AlertDialog(const Common::Rect &box, Graphics::MacDialogButtonArray *buttons);
+
 	uint32 color(uint32 rgb) const { return _wm->findBestColor(rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff); }
 	const Graphics::Font *windowsFont(const char *name, int size, int slant) const;
 	void drawEdges(const Common::Rect &r, uint32 topLeft, uint32 bottomRight);
 	void drawBevel(Common::Rect r);
 	void drawIcon(int x, int y);
-	void drawMacBox(const Common::Rect &button, bool pressed);
+	void drawMacBox();
+	void drawMacButton(const Common::Rect &button, bool isDefault, bool pressed);
 	void drawWindowsBox(const Common::Rect &button, bool pressed);
 
 	const AlertLayout *_layout;
@@ -100,6 +105,12 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	const int top = isMac2 ? (_screen->h + kAlertMenuBarHeight - height) / 2 : (_screen->h - height) / (_windows || _old ? 4 : 2);
 	_bbox = Common::Rect(Common::Point((_screen->w - _layout->width) / 2, top), _layout->width, height);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
+	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
+}
+
+AlertDialog::AlertDialog(const Common::Rect &box, Graphics::MacDialogButtonArray *buttons) :
+	MacDialog(g_director->_wm->_screen, g_director->_wm, 0, nullptr, 0, buttons, 0), _layout(nullptr), _textFont(_font), _windows(false), _old(true) {
+	_bbox = box;
 	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
 }
 
@@ -156,7 +167,7 @@ void AlertDialog::drawIcon(int x, int y) {
 	_screen->fillRect(Common::Rect(x + 14, y + 23, x + 18, y + 26), black);
 }
 
-void AlertDialog::drawMacBox(const Common::Rect &button, bool pressed) {
+void AlertDialog::drawMacBox() {
 	const uint32 frame[] = { 0xccccff, 0xbbbbbb, _old ? 0x666699u : 0x7a7a99u };	// The first one is what 256 colors have
 	const uint32 back = color(_old ? 0xffffff : 0xdddddd), black = color(0);
 	Common::Rect r(_bbox);
@@ -172,14 +183,19 @@ void AlertDialog::drawMacBox(const Common::Rect &button, bool pressed) {
 	_screen->frameRect(r, black);
 	r.grow(-1);
 	_screen->fillRect(r, back);
+}
 
-	// The ring of the default button, then the button
+// The rect of the default button is the one of its ring
+void AlertDialog::drawMacButton(const Common::Rect &button, bool isDefault, bool pressed) {
+	const uint32 back = color(_old ? 0xffffff : 0xdddddd), black = color(0);
 	const uint32 inside = pressed ? black : color(_old ? 0xffffff : 0xeeeeee);
 	const uint32 fills[] = { black, back, black, inside };
-	static const int insets[] = { 0, 3, 4, 5 }, radii[] = { 8, 5, 5, 4 };
-	for (uint i = 0; i < ARRAYSIZE(fills); i++) {
+	static const int insets[] = { 0, 3, 4, 5 };
+	const int radius = (button.height() - (isDefault ? 8 : 0)) / 4;
+	const int radii[] = { 8, 5, radius, radius - 1 };
+	for (uint i = isDefault ? 0 : 2; i < ARRAYSIZE(fills); i++) {
 		Common::Rect b(button);
-		b.grow(-insets[i]);
+		b.grow(-(insets[i] - (isDefault ? 0 : 4)));
 		const ShapeMask shape(kImageShapeRoundRect, b.width(), b.height(), radii[i]);
 		for (int y = 0; y < b.height(); y++)
 			for (int x = 0; x < b.width(); x++)
@@ -237,10 +253,12 @@ void AlertDialog::paint() {
 
 	const Common::Rect &button = (*_buttons)[0]->bounds;
 	const bool pressed = _pressedButton == 0 && _mouseOverPressedButton;
-	if (_windows)
+	if (_windows) {
 		drawWindowsBox(button, pressed);
-	else
-		drawMacBox(button, pressed);
+	} else {
+		drawMacBox();
+		drawMacButton(button, true, pressed);
+	}
 	if (_layout->iconX >= 0)
 		drawIcon(_bbox.left + _layout->iconX, _bbox.top + _layout->iconY);
 
@@ -263,6 +281,161 @@ void showAlert(const Common::U32String &text) {
 		GUI::MessageDialog dialog(text);
 		dialog.runModal();
 	}
+}
+
+enum {
+	kListBoxWidth = 300,
+	kListBoxHeight = 157,
+	kListBoxFrame = 8,
+	kListRows = 10,
+	kListRowHeight = 15,
+	kListScrollDelay = 200	// Before a pressed arrow repeats
+};
+
+class ListDialog : public AlertDialog {
+public:
+	ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items);
+
+	void paint() override;
+	bool processEvent(const Common::Event &event) override;
+
+	int _selected = -1;
+
+private:
+	int maxTop() const { return MAX<int>(0, _items.size() - kListRows); }
+	int thumbPos() const { return 16 + (maxTop() ? (_bar.height() - 48) * _top / maxTop() : 0); }
+	void scrollTo(int top);
+
+	const Common::StringArray &_items;
+	Common::Rect _list, _bar;
+	int _top = 0;
+	int _arrow = 0;			// Pressed
+	int _thumbOffset = -1;	// While it is dragged
+	bool _selecting = false;
+	uint32 _lastClick = 0;
+	uint32 _nextScroll = 0;
+};
+
+ListDialog::ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items) :
+	AlertDialog(Common::Rect(pos.x - kListBoxFrame, pos.y - kListBoxFrame, pos.x + kListBoxWidth + kListBoxFrame, pos.y + kListBoxHeight + kListBoxFrame), buttons), _items(items) {
+	_list = Common::Rect(Common::Point(pos.x + 4, pos.y + 4), 176, kListRows * kListRowHeight);
+	_bar = Common::Rect(_list.right, _list.top - 1, _list.right + 16, _list.bottom + 1);
+	(*_buttons)[0]->bounds = Common::Rect(Common::Point(pos.x + 201, pos.y + 33), 96, 36);
+	(*_buttons)[1]->bounds = Common::Rect(Common::Point(pos.x + 205, pos.y + 92), 88, 28);
+}
+
+void ListDialog::scrollTo(int top) {
+	top = CLIP(top, 0, maxTop());
+	_needsRedraw |= top != _top;
+	_top = top;
+}
+
+bool ListDialog::processEvent(const Common::Event &event) {
+	const Common::Point pos(event.mouse);
+	switch (event.type) {
+	case Common::EVENT_LBUTTONDOWN:
+		if (_list.contains(pos)) {
+			const int row = _top + (pos.y - _list.top) / kListRowHeight;
+			const uint32 now = g_system->getMillis();
+			_shouldClose = row == _selected && now - _lastClick < g_system->getDoubleClickTime();
+			if (_shouldClose)
+				_pressedButton = 0;
+			_lastClick = now;
+			_selected = row < (int)_items.size() ? row : -1;
+			_selecting = true;
+			_needsRedraw = true;
+			return true;
+		}
+		if (_bar.contains(pos)) {
+			const int y = pos.y - _bar.top;
+			if (!maxTop()) {
+				return true;
+			} else if (y < 16 || y >= _bar.height() - 16) {
+				_arrow = y < 16 ? -1 : 1;
+				_needsRedraw = true;
+				scrollTo(_top + _arrow);
+				_nextScroll = g_system->getMillis() + kListScrollDelay;
+			} else if (y < thumbPos()) {
+				scrollTo(_top - (kListRows - 1));
+			} else if (y >= thumbPos() + 16) {
+				scrollTo(_top + (kListRows - 1));
+			} else {
+				_thumbOffset = y - thumbPos();
+			}
+			return true;
+		}
+		break;
+	case Common::EVENT_MOUSEMOVE:
+		if (_selecting && pos.x >= _list.left && pos.x < _list.right) {
+			if (pos.y < _list.top || pos.y >= _list.bottom)
+				scrollTo(_top + (pos.y < _list.top ? -1 : 1));
+			const int row = _top + CLIP<int>(pos.y - _list.top, 0, _list.height() - 1) / kListRowHeight;
+			_needsRedraw |= row != _selected;
+			_selected = MIN<int>(row, _items.size() - 1);
+		}
+		if (_thumbOffset >= 0)
+			scrollTo(((pos.y - _bar.top - _thumbOffset - 16) * maxTop() + (_bar.height() - 48) / 2) / (_bar.height() - 48));
+		return _selecting || _arrow || _thumbOffset >= 0;
+	case Common::EVENT_LBUTTONUP: {
+		const bool wasPressed = _selecting || _arrow || _thumbOffset >= 0;
+		_needsRedraw |= _arrow != 0;
+		_selecting = false;
+		_arrow = 0;
+		_thumbOffset = -1;
+		return wasPressed;
+	}
+	default:
+		break;
+	}
+	return false;
+}
+
+void ListDialog::paint() {
+	if (!_needsRedraw)
+		return;
+	if (_arrow && g_system->getMillis() >= _nextScroll)
+		scrollTo(_top + _arrow);
+	_needsRedraw = _arrow != 0;
+
+	const uint32 black = color(0), white = color(0xffffff);
+	drawMacBox();
+	const int height = _textFont->getFontHeight();
+	for (uint i = 0; i < _buttons->size(); i++) {
+		const Graphics::MacDialogButton *button = (*_buttons)[i];
+		const Common::Rect &r = button->bounds;
+		const bool pressed = _pressedButton == (int)i && _mouseOverPressedButton;
+		drawMacButton(r, i == 0, pressed);
+		_textFont->drawString(_screen, button->text, r.left, r.top + (r.height() - height) / 2, r.width(), pressed ? white : black, Graphics::kTextAlignCenter);
+	}
+
+	Common::Rect frame(_list);
+	frame.grow(1);
+	_screen->frameRect(frame, black);
+	for (int row = 0; row < kListRows && _top + row < (int)_items.size(); row++) {
+		const Common::Rect r(_list.left, _list.top + row * kListRowHeight, _list.right, _list.top + (row + 1) * kListRowHeight);
+		const bool isSelected = _top + row == _selected;
+		if (isSelected)
+			_screen->fillRect(r, black);
+		_textFont->drawString(_screen, _items[_top + row], r.left + 4, r.top, r.width() - 4, isSelected ? white : black);
+	}
+	const Common::Point pattern(_bar.left - _bbox.left - kListBoxFrame, _bar.top - _bbox.top - kListBoxFrame);
+	drawMacScrollBar(_screen, _bar, true, thumbPos(), maxTop() > 0, true, _arrow, pattern);
+}
+
+int showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items) {
+	Graphics::MacDialogButtonArray buttons;	// The dialog places and deletes them
+	buttons.push_back(new Graphics::MacDialogButton(okTitle.c_str(), 0, 0, 2, 2));
+	buttons.push_back(new Graphics::MacDialogButton(cancelTitle.c_str(), 0, 0, 2, 2));
+	ListDialog dialog(pos, &buttons, items);
+	if (!dialog.fitsScreen()) {
+		warning("showListDialog: No space for the dialog");
+		return -1;
+	}
+	dialog._selected = items.empty() ? -1 : 0;
+	const int button = dialog.run();
+	if (button == Graphics::kMacDialogQuitRequested)
+		g_director->processEventQUIT();
+	return button == 0 ? dialog._selected : -1;
 }
 
 } // End of namespace Director

@@ -102,6 +102,7 @@ MODULE_OBJS = \
 	lingo/xlibs/d/developerStack.o \
 	lingo/xlibs/d/dialogsxobj.o \
 	lingo/xlibs/d/dirutil.o \
+	lingo/xlibs/d/dolist.o \
 	lingo/xlibs/d/dllglue.o \
 	lingo/xlibs/d/dpwavi.o \
 	lingo/xlibs/d/dpwqtw.o \

@@ -246,35 +246,40 @@ void WindowVW::drawInfo() {
 	_composeSurface->hLine(0, kInfoHeight - 1, w - 1, _wm->_colorBlack);
 }
 
-void WindowVW::drawScrollBar(bool vertical) {
+void drawMacScrollBar(Graphics::ManagedSurface *surface, const Common::Rect &rect, bool vertical, int thumb, bool isEnabled, bool isActive, int pressedArrow, const Common::Point &pattern) {
 	static const uint16 arrow[] = { 0x0100, 0x0280, 0x0440, 0x0820, 0x1010, 0x2008, 0x783c, 0x0820, 0x0820, 0x0820, 0x0fe0 };
-	const Common::Rect rect = getBarRect(vertical);
+	static const uint16 fullArrow[] = { 0x0100, 0x0380, 0x07c0, 0x0fe0, 0x1ff0, 0x3ff8, 0x7ffc, 0x0fe0, 0x0fe0, 0x0fe0, 0x0fe0 };
+	Graphics::MacWindowManager *wm = g_director->_wm;
 	const int length = vertical ? rect.height() : rect.width();
-	const bool active = _bars[vertical].active && isActive();
-	const int thumb = active ? getThumbPos(vertical) : length;
+	const bool active = isEnabled && isActive;
 
 	for (int along = 0; along < length; along++) {
 		for (int across = 0; across < kBarSize; across++) {
 			const bool atEdge = across == 0 || across == kBarSize - 1 || along == 0 || along == length - 1;
 			const int inThumb = along - thumb;
 			bool black = atEdge || along == kBarSize - 1 || along == length - kBarSize;
-			if (!isActive()) {
+			if (!isActive) {
 				black = atEdge;
 			} else if (along < kBarSize || along >= length - kBarSize) {
 				const int row = MIN(along, length - 1 - along) - 2;
+				const uint16 *rows = pressedArrow == (along < kBarSize ? -1 : 1) ? fullArrow : arrow;
 				if (row >= 0 && row < ARRAYSIZE(arrow))
-					black |= (arrow[row] & (0x8000 >> across)) != 0;
+					black |= (rows[row] & (0x8000 >> across)) != 0;
 			} else if (active && inThumb >= 0 && inThumb < kBarSize) {
 				black |= inThumb == 0 || inThumb == kBarSize - 1 || across == 1 || across == kBarSize - 2;
 			} else if (active) {
-				const int x = vertical ? across : along, y = vertical ? along : across;
+				const int x = pattern.x + (vertical ? across : along), y = pattern.y + (vertical ? along : across);
 				black |= (x & 3) == (y & 1 ? 2 : 0);
 			}
 			const int x = rect.left + (vertical ? across : along), y = rect.top + (vertical ? along : across);
-			if (x >= 0 && y >= 0 && x < _composeSurface->w && y < _composeSurface->h)
-				_composeSurface->setPixel(x, y, black ? _wm->_colorBlack : _wm->_colorWhite);
+			if (surface->getBounds().contains(x, y))
+				surface->setPixel(x, y, black ? wm->_colorBlack : wm->_colorWhite);
 		}
 	}
+}
+
+void WindowVW::drawScrollBar(bool vertical) {
+	drawMacScrollBar(_composeSurface, getBarRect(vertical), vertical, getThumbPos(vertical), _bars[vertical].active, isActive());
 }
 
 void WindowVW::drawSizeBox() {
