@@ -2106,8 +2106,8 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 		_spriteRecordSize = _framesStream->readUint16();
 		_numChannels = _framesStream->readUint16();
 
-		if (_framesVersion > 13) {
-			_numChannelsDisplayed = _framesStream->readUint16(); // Up to 500
+		if (_framesVersion >= 13) {	// Director 7
+			_numChannelsDisplayed = _framesStream->readUint16(); // Up to 1000
 		} else {
 			if (_framesVersion <= 7)    // Director5
 				_numChannelsDisplayed = 48;
@@ -2813,7 +2813,7 @@ void Score::writeVWSCResource(Common::SeekableWriteStream *writeStream, uint32 o
 	writeStream->writeUint16BE(_spriteRecordSize);
 	writeStream->writeUint16BE(_numChannels);
 
-	writeStream->writeUint16BE(_numChannelsDisplayed);		// In case _framesVersion > 13, we ignore this while loading
+	writeStream->writeUint16BE(_numChannelsDisplayed);		// Ignored while loading before version 13
 
 	// until there are no more frames
 		// size of the frame ->

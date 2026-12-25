@@ -1580,6 +1580,11 @@ void writeSpriteDataD6(Common::SeekableWriteStream *writeStream, Sprite &sprite)
  **************************/
 
 void Frame::readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size) {
+	// The score can have more channels than it displays, these are ignored
+	const int extra = MIN<int>(offset + size - (kMainChannelSizeD7 + _numChannels * kSprChannelSizeD7), size);
+	if (extra > 0)
+		size -= extra;
+
 	// 48 bytes header
 	if (offset < kMainChannelSizeD7) {
 		uint16 needSize = MIN(size, (uint16)(kMainChannelSizeD7 - offset));
@@ -1589,7 +1594,7 @@ void Frame::readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset,
 	}
 
 	if (offset >= kMainChannelSizeD7) {
-		byte spritePosition = (offset - kMainChannelSizeD7) / kSprChannelSizeD7;
+		uint16 spritePosition = (offset - kMainChannelSizeD7) / kSprChannelSizeD7;
 		uint16 nextStart = (spritePosition + 1) * kSprChannelSizeD7 + kMainChannelSizeD7;
 
 		while (size > 0) {
@@ -1600,6 +1605,9 @@ void Frame::readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset,
 			nextStart += kSprChannelSizeD7;
 		}
 	}
+
+	if (extra > 0)
+		stream.skip(extra);
 }
 
 void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size) {
