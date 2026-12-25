@@ -348,8 +348,9 @@ void FileObject::dispose() {
 
 FileIOError FileObject::saveFileError() {
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
-	if (saves->getError().getCode()) {
-		warning("SaveFileManager error %d: %s", saves->getError().getCode(), saves->getErrorDesc().c_str());
+	Common::ErrorCode code = saves->getError().getCode();
+	if (code != Common::kNoError && code != Common::kPathDoesNotExist) {
+		warning("SaveFileManager error %d: %s", code, saves->getErrorDesc().c_str());
 		return kErrorIO;
 	} else {
 		return kErrorFileNotFound;
@@ -411,6 +412,9 @@ void FileIO::m_openFile(int nargs) {
 	}
 	Common::String path = d2.asString();
 	me->_lastError = me->open(path, option);
+	// Since D7 the path is resolved first, a missing file ends up without a name
+	if (me->_lastError == kErrorFileNotFound && g_director->getVersion() >= 700)
+		me->_lastError = kErrorBadFileName;
 }
 
 void FileIO::m_closeFile(int nargs) {
