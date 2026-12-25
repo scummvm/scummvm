@@ -578,8 +578,8 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 					break;
 				}
 
-				// Skip entirety of image, scan only the corners
-				if (y > 0 && y < tmp.h - 1 && x == 0)
+				// Only skip interior pixels when the row has more than two columns.
+				if (tmp.w > 2 && y > 0 && y < tmp.h - 1 && x == 0)
 					x = tmp.w - 2;
 			}
 		}
