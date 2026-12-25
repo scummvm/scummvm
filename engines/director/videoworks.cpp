@@ -346,6 +346,11 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				sprite[j] = vw16Colors[MIN<byte>(sprite[j] ^ 0x80, kVWNumColors - 1)] ^ 0x80;
 		}
 
+		// Both copy the text with its white background
+		const byte ink = sprite[5] & 0x3f;
+		if (type == kTextSprite && (ink == 12 || ink == 14))
+			sprite[5] &= ~0x3f;
+
 		if (type == kButtonSprite) {
 			// Without text there is only the frame, what is below stays visible
 			const uint16 id = READ_BE_UINT16(sprite + 6);
