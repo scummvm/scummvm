@@ -548,6 +548,9 @@ private:
 	uint16	_freeSarcophagusSlotX;		 // sarcophagus stuff to be saved
 	AnimationPtr _rightHandAnim;
 	bool _intro;
+	bool _boogiePlayed;
+	uint16 _introSheetX;
+	uint16 _introSketchIndex;
 	static const Callable _dosCallables[25];
 	static const Callable _amigaCallables[25];
 

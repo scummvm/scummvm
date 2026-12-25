@@ -230,6 +230,9 @@ Common::Error Parallaction_ns::init() {
 	num_foglie = 0;
 
 	_intro = false;
+	_boogiePlayed = false;
+	_introSheetX = 319;
+	_introSketchIndex = 1;
 	_inTestResult = false;
 	_endCredits = false;
 
