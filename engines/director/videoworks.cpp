@@ -330,6 +330,9 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 		byte *sprite = dst + kMainChannelSizeD2 + i * kSprChannelSizeD2;
 		memcpy(sprite, src + (i + 1) * kSprChannelSizeD2, kSprChannelSizeD2);
 
+		if (sprite[1] > kRadioButtonSprite)		// Not drawn, for example cells of the sound channel
+			sprite[1] = kInactiveSprite;
+
 		const byte type = sprite[1];
 		if (vwVersion < 1008) {
 			// Flags in place of the colors
