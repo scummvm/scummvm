@@ -767,11 +767,13 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		case kInkTypeLighten:
 		case kInkTypeDarken: {
 			// The colors of the sprite change those of src, dst doesn't matter
-			byte rFore, gFore, bFore;
-			byte rBack, gBack, bBack;
-			decomposeColor(wm, p->foreColor, rFore, gFore, bFore);
-			decomposeColor(wm, p->backColor, rBack, gBack, bBack);
-			*dst = p->findColor(tintColor(p->ink, rSrc, rFore, rBack), tintColor(p->ink, gSrc, gFore, gBack), tintColor(p->ink, bSrc, bFore, bBack));
+			byte *fore = p->tintFore, *back = p->tintBack;
+			if (!p->hasTint) {
+				decomposeColor(wm, p->foreColor, fore[0], fore[1], fore[2]);
+				decomposeColor(wm, p->backColor, back[0], back[1], back[2]);
+				p->hasTint = true;
+			}
+			*dst = p->findColor(tintColor(p->ink, rSrc, fore[0], back[0]), tintColor(p->ink, gSrc, fore[1], back[1]), tintColor(p->ink, bSrc, fore[2], back[2]));
 			break;
 		}
 		default:

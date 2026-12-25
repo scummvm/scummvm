@@ -364,10 +364,22 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	bbox.translate(getPosition().x, getPosition().y);
 	double quad[8];
 	_sprite->getQuad(quad);
-	return getQuadMask(getUndistortedMask(bbox, forceMatte), quad, getBbox());
+	const Graphics::Surface *mask = getUndistortedMask(bbox, forceMatte);
+	const Common::Rect box = getBbox();
+	// Other sprites ask for it again when they are drawn over this one
+	const bool useFastQuads = g_director->getCurrentMovie()->_useFastQuads;
+	if (!mask && _plainQuadMask && _isPlainFast == useFastQuads && _quadMask->w == box.width() && _quadMask->h == box.height() && !memcmp(_plainQuad, quad, sizeof(quad)))
+		return &_quadMask->rawSurface();
+
+	getQuadMask(mask, quad, box);
+	_plainQuadMask = !mask;
+	_isPlainFast = useFastQuads;
+	memcpy(_plainQuad, quad, sizeof(quad));
+	return &_quadMask->rawSurface();
 }
 
 const Graphics::Surface *Channel::getQuadMask(const Graphics::Surface *mask, const double *quad, const Common::Rect &bbox) {
+	_plainQuadMask = false;
 	delete _quadMask;
 	_quadMask = new Graphics::ManagedSurface(bbox.width(), bbox.height(), mask ? mask->format : Graphics::PixelFormat::createFormatCLUT8());
 	drawSurfaceQuad(mask, *_quadMask->surfacePtr(), quad, Common::Point(bbox.left, bbox.top), g_director->getCurrentMovie()->_useFastQuads);

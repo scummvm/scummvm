@@ -166,6 +166,9 @@ private:
 	const Graphics::Surface *getQuadMask(const Graphics::Surface *mask, const double *quad, const Common::Rect &bbox);
 	const Graphics::Surface *getDrawnQuadMask(bool useMatte);
 	Graphics::ManagedSurface *_quadMask = nullptr;
+	bool _plainQuadMask = false; // It only depends on these two
+	bool _isPlainFast = false;
+	double _plainQuad[8];
 	Score *_score;
 };
 

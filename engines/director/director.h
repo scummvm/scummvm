@@ -410,6 +410,8 @@ struct DirectorPlotData {
 	bool applyColor = false;
 	bool isMaskColored = false;
 	const byte *inverseTable = nullptr;	// Set by findColor()
+	bool hasTint = false;	// The components below are set, by drawPoint()
+	byte tintFore[3], tintBack[3];
 	Common::BitArray *drawnPixels = nullptr;	// Of a shape, inside destRect
 
 	// graphics.cpp
