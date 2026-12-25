@@ -216,6 +216,12 @@ Common::String FilmLoopCastMember::formatInfo() {
 	);
 }
 
+void FilmLoopCastMember::resolveCastLib(CastMemberID &id) {
+	// -1 stands for the cast of the film loop itself, empty channels have -2
+	if (id.castLib < 0)
+		id.castLib = id.member ? _cast->_castLibID : 0;
+}
+
 void FilmLoopCastMember::load() {
 	if (_loaded)
 		return;
@@ -229,7 +235,7 @@ void FilmLoopCastMember::load() {
 		filmLoopId = _castId + _cast->_castIDoffset;
 		tag = MKTAG('S', 'C', 'V', 'W');
 		loop = _cast->getResource(tag, filmLoopId);
-	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer700) {
+	} else {
 		for (auto &it : _children) {
 			if (it.tag == MKTAG('S', 'C', 'V', 'W')) {
 				filmLoopId = it.index;
@@ -240,8 +246,6 @@ void FilmLoopCastMember::load() {
 				debugC(5, kDebugLoading, "FilmLoopCastMember::load(): Ignoring child with tag '%s' id: %d", tag2str(it.tag), it.index);
 			}
 		}
-	} else {
-		warning("STUB: FilmLoopCastMember::load(): Film loops not yet supported for version v%d (%d)", humanVersion(_cast->_version), _cast->_version);
 	}
 
 	if (_score) {
@@ -253,6 +257,12 @@ void FilmLoopCastMember::load() {
 		debugC(2, kDebugLoading, "****** FilmLoopCastMember::load(): Loading '%s' id: %d, %d bytes", tag2str(tag), filmLoopId, (int)loop->size());
 		_score = new Score(g_director->getCurrentMovie(), false);
 		_score->loadFrames(*loop, _cast->_version, true);
+		for (auto &frame : _score->_scoreCache) {
+			resolveCastLib(frame->_mainChannels.sound1);
+			resolveCastLib(frame->_mainChannels.sound2);
+			for (auto &sprite : frame->_sprites)
+				resolveCastLib(sprite->_castId);
+		}
 		delete loop;
 	} else {
 		warning("FilmLoopCastMember::load(): Film loop not found");

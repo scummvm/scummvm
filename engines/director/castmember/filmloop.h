@@ -78,6 +78,9 @@ public:
 	Common::Array<Channel> _subchannels;
 
 	Score *_score;
+
+private:
+	void resolveCastLib(CastMemberID &id);
 };
 
 } // End of namespace Director
