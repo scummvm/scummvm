@@ -497,7 +497,9 @@ static bool pushGameField(lua_State *L, const Common::String &key) {
 	} else if (key == "diags") {
 		lua_pushboolean(L, getGameState().showsDiagnostics);
 	} else if (key == "needsSave") {
-		lua_pushboolean(L, true);
+		// The original clears it when a game begins or is loaded, and never sets
+		// it, so the menus don't ask to save before leaving the game
+		lua_pushboolean(L, false);
 	} else if (key == "restarts") {
 		lua_pushinteger(L, getGameState().numRestarts);
 	} else if (key == "closestFilteredMatch") {
