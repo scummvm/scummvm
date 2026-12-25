@@ -40,6 +40,7 @@
 #include "director/stxt.h"
 #include "director/util.h"
 #include "director/window.h"
+#include "director/deskacc/deskacc.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/bitmap.h"
 #include "director/castmember/digitalvideo.h"
@@ -1878,7 +1879,7 @@ void LB::b_sort(int nargs) {
 // Files
 ///////////////////
 void LB::b_closeDA(int nargs) {
-	warning("BUILDBOT: closeDA is not supported in ScummVM");
+	// Ours end by themselves
 }
 
 void LB::b_closeResFile(int nargs) {
@@ -1954,9 +1955,7 @@ void LB::b_open(int nargs) {
 }
 
 void LB::b_openDA(int nargs) {
-	Datum d = g_lingo->pop();
-
-	warning("BUILDBOT: openDA is not supported in ScummVM");
+	openDeskAccessory(g_lingo->pop().asString());
 }
 
 void LB::b_openResFile(int nargs) {

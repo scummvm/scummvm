@@ -48,6 +48,10 @@ MODULE_OBJS = \
 	castmember/text.o \
 	castmember/transition.o \
 	castmember/xtra.o \
+	deskacc/deskacc.o \
+	deskacc/eagle.o \
+	deskacc/gustavo.o \
+	deskacc/kerry.o \
 	lingo/lingo.o \
 	lingo/lingo-builtins.o \
 	lingo/lingo-bytecode.o \
