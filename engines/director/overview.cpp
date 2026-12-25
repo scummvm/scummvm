@@ -225,8 +225,8 @@ bool Window::playOverviewColumn() {
 				const Common::Path path = findMoviePath(icon.name, true, true, folder);
 				if (path.empty()) {
 					warning("Window::playOverviewColumn(): Movie '%s' not found", icon.name.c_str());
-				} else if (!i && !(icon.flags & (kOverviewHasPosition | kOverviewNoSound))) {
-					// The first movie is the stage, the others are clips on it
+				} else if (!i && !(icon.flags & (kOverviewHasPosition | kOverviewNoSound)) && (!icon.delay || g_director->getVersion() < 100)) {
+					// The first movie is the stage, the others are clips on it. In Director one with a delay is a clip too
 					movie = path;
 					_overviewRepeats = icon.repeats;
 					_overviewUsesTimer = icon.flags & kOverviewUseTimer;
