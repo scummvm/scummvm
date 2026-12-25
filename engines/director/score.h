@@ -243,6 +243,7 @@ public:
 	Common::MemoryReadStreamEndian *_framesStream;
 
 	int16 _currentFrameRate; // set by the last rate in the tempo channel or puppetTempo
+	byte _frameTicks; // Ticks per frame of the movie up to Director 2, 0 if not known or after the first rate
 	int _currentDigitalVideoTimeScale;
 	int16 _puppetTempo;
 	bool _hasPuppetTempo; // until the next frame or updateStage

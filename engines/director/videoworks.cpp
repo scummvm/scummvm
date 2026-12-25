@@ -190,6 +190,7 @@ bool Cast::loadConfigVW() {
 	stream->seek(getVWTempoPos(this));
 	_readRate = stream->readUint16BE();
 	_frameRate = getFrameRateD2(_readRate & 0xf);
+	_frameTicks = 16 - (_readRate & 0xf);
 	_stageColor = stream->readByte() ? 255 : 0;
 
 	debugC(1, kDebugLoading, "Cast::loadConfigVW(): version: %d, members: %d-%d, frame rate: %d", vwVersion, _castArrayStart, _castArrayEnd, _frameRate);

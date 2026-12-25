@@ -80,6 +80,7 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_currentLabel = 0;
 	_nextFrameTime = 0;
 	_nextFrameDelay = 0;
+	_frameTicks = 0;
 	_waitForChannel = 0;
 	_waitForChannelCue = 0;
 	_waitForVideoChannel = 0;
@@ -161,6 +162,7 @@ void Score::updateStageTempo() {
 	_currentFrame->_mainChannels.tempo = 0;
 	if (rate) {
 		_currentFrameRate = rate;
+		_frameTicks = 0;
 		// Later versions keep the length of the frame
 		if (g_director->getVersion() < 400)
 			_nextFrameTime = _frameStartTime + getFrameRateDelay();
@@ -171,9 +173,13 @@ uint32 Score::getFrameRateDelay() const {
 	int rate = _currentFrameRate;
 	if (_vm->_fpsLimit)
 		rate = MIN<int>(_vm->_fpsLimit, rate);
-	// VideoWorks counts whole ticks: a tempo of 18 is as fast as 20
-	if (_version < kFileVer100 && rate > 0 && rate <= 60)
-		return (60 / rate) * 1000 / 60;
+	// VideoWorks, Director 1 and 2 count whole ticks: a tempo of 18 is as fast as 20
+	if (_vm->getVersion() < 300) {
+		if (_frameTicks)
+			return MAX<uint32>(_frameTicks * 1000 / 60, _vm->_fpsLimit ? 1000 / _vm->_fpsLimit : 0);
+		if (rate > 0 && rate <= 60)
+			return (60 / rate) * 1000 / 60;
+	}
 	return rate > 0 ? 1000 / rate : 0;
 }
 
@@ -640,6 +646,7 @@ void Score::updateJumpTempo(uint32 prevFrameNumber) {
 		const int16 frameRate = _scoreCache[i - 1]->_mainChannels.getFrameRate(_version);
 		if (frameRate) {
 			_currentFrameRate = frameRate;
+			_frameTicks = 0;
 			break;
 		}
 	}
@@ -662,8 +669,10 @@ void Score::updateNextFrameTime() {
 
 	_frameStartTime = g_system->getMillis();
 
-	if (frameRate)
+	if (frameRate) {
 		_currentFrameRate = frameRate;
+		_frameTicks = 0;
+	}
 
 	if (!tempo || frameRate) {
 		_nextFrameTime = _frameStartTime + getFrameRateDelay();

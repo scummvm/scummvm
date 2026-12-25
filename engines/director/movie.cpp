@@ -267,6 +267,7 @@ bool Movie::loadArchive() {
 	_platform = _cast->_platform;
 	_movieRect = _cast->_movieRect;
 	_score->_currentFrameRate = _cast->_frameRate;
+	_score->_frameTicks = _cast->_frameTicks;
 	_stageColor = _vm->transformColor(_cast->_stageColor);
 	// Wait to handle _stageColor until palette is loaded in loadCast...
 

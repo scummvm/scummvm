@@ -96,6 +96,7 @@ Cast::Cast(Movie *movie, uint16 castLibID, bool isShared, bool isExternal, uint3
 
 	_defaultPalette = CastMemberID(-1, -1);
 	_frameRate = 0;
+	_frameTicks = 0;
 }
 
 Cast::~Cast() {
@@ -502,6 +503,7 @@ bool Cast::loadConfig() {
 	_readRate = stream->readByte();
 	if (_readRate <= 0xF) {
 		_frameRate = getFrameRateD2(_readRate);
+		_frameTicks = 16 - _readRate;
 	} else {
 		switch (_readRate) {
 			// rate when set via the tempo channel

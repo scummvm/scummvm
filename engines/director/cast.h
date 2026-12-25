@@ -259,6 +259,7 @@ public:
 	/* 52 */ int8 _field25;
 	/* 53 */ uint8 _field26;
 	/* 54 */ int16 _frameRate;
+	byte _frameTicks; // Ticks per frame up to Director 2, 0 if not known
 	/* 56 */ int16 _platformID;
 	/* 58 */ int16 _protection;
 	/* 60 */ int32 _field29;
