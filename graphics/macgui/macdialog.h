@@ -103,6 +103,7 @@ protected:
 	uint _defaultButton;
 	bool _mouseOverPressedButton;
 	int _mouseOverButton;
+	bool _shouldClose = false;	// Set by processEvent() to end run()
 
 public:
 	int _pressedButton;

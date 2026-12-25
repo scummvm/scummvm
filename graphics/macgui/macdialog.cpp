@@ -187,7 +187,7 @@ int MacDialog::run() {
 	_tempSurface->copyRectToSurface(_screen->getBasePtr(_bbox.left, _bbox.top), _screen->pitch, 0, 0, _bbox.width() + 1, _bbox.height() + 1);
 	_wm->pushCursor(kMacCursorArrow, nullptr);
 
-	while (!shouldQuit) {
+	while (!shouldQuit && !_shouldClose) {
 		Common::Event event;
 
 		while (g_system->getEventManager()->pollEvent(event)) {
