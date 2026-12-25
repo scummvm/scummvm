@@ -260,8 +260,11 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	// An embedded movie is composited via getSubChannels(); it must never
 	// render the shared window itself (e.g. from its own updateStage), which
 	// would draw its channels at the embedded movie's native origin.
-	if (_currentMovie->_isEmbedded)
+	if (_currentMovie->_isEmbedded) {
+		for (auto &it : _currentMovie->getScore()->_channels)
+			it->updateDrawnBbox();
 		return false;
+	}
 
 	// shortcut: transitions still draw the movie at its natural place
 	const bool isMapped = !blitTo && !_drawRect.isEmpty();

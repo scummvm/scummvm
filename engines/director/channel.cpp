@@ -472,7 +472,8 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	if (!_visible)
 		return kCollisionNo;
 
-	const Common::Rect bbox = getBbox();
+	// A sprite that was moved is still found at the old place until it is drawn
+	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
 
 	if (_sprite->_cast) {
 		return _sprite->_cast->isWithin(bbox, pos, _sprite->_ink);
