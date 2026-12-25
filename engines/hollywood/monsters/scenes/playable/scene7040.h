@@ -50,6 +50,8 @@ private:
 	void runCustomEntrySequence() override;
 	void prepareCustomGameplayLoop() override;
 	void advanceCustomGameplayLoop(uint32 delta) override;
+	AmbientAudioProfile ambientAudioProfile() const override;
+	void handleAnimationFrameHook(byte hookId, uint frame) override;
 	void advancePrimarySpeechAnimation(uint32 delta) override;
 	bool customizeRouteSegment(byte currentRegion, byte nextRegion, const ActorPathBuildState &state,
 		const ScenePoint &boundary, int &requestedFacing, bool &restoredStepDeltas) override;
@@ -71,6 +73,7 @@ private:
 	void handleActionSlot00ReturnToG03();
 	void handleActionSlot01ProgressSpeech();
 	void handleActionSlot02MajorHotspotAction();
+	void setPartyVolume(bool doorOpen);
 	void handleActionSlot03TransitionToState7060();
 	void handleActionSlot05ExitProgressSpeech();
 	void handleActionSlot06TransitionToG05();
@@ -99,6 +102,7 @@ private:
 	void setChunk14AltFrame(byte frameIndex);
 	uint chunk14AltChunkIndex() const;
 
+	bool _partyDoorOpen;
 	byte _postItemIdleState;
 	byte _primarySpeechLeadInTicks;
 	byte _primarySpeechLastMouthFrameOffset;

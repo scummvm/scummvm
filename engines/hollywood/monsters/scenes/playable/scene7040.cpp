@@ -91,6 +91,7 @@ const uint kScene7040Chunk12Layer = 2;
 const uint kScene7040Chunk11Layer = 3;
 const uint kScene7040Chunk14ActionLayer = 4;
 const uint kScene7040Chunk14AltLayer = 5;
+const byte kScene7040PartyDoorHook = 1;
 const byte kScene7040JosephNormalSpeechBaseFrame = 7;
 const byte kScene7040JosephRevealSpeechBaseFrameA = 0x12;
 const byte kScene7040JosephRevealSpeechBaseFrameB = 0x1a;
@@ -157,6 +158,7 @@ PlayableSceneConfig scene7040Config() {
 
 Scene7040::Scene7040(HollywoodEngine *vm) :
 		PlayableScene(vm, scene7040Config()),
+		_partyDoorOpen(false),
 		_postItemIdleState(0),
 		_primarySpeechLeadInTicks(0),
 		_primarySpeechLastMouthFrameOffset(0) {
@@ -178,6 +180,7 @@ bool Scene7040::shouldConvertSavedFramebufferFF() const {
 }
 
 void Scene7040::initializeCustomPreviewState() {
+	setPartyVolume(false);
 	_primaryLeftSpeechLastFrame = 0;
 	_primaryDialogueSpeechLastFrame = 7;
 	_actionOverlayPlayer.reset();
@@ -590,6 +593,42 @@ void Scene7040::handleActionSlot01ProgressSpeech() {
 	beginSecondarySpeechLine(1, _vm->gameState().officeStatueActionProgress == 0 ? 0 : 1);
 }
 
+AmbientAudioProfile Scene7040::ambientAudioProfile() const {
+	// Opening the door halves the original music and crowd attenuation
+	// (15.4 and 13 dB at the default settings).
+	AmbientAudioProfile profile = createLoopingAmbientAudioProfile(_partyDoorOpen ? 72 : 40);
+	profile.soundVolumePercent = _partyDoorOpen ? 77 : 50;
+	return profile;
+}
+
+void Scene7040::setPartyVolume(bool doorOpen) {
+	_partyDoorOpen = doorOpen;
+	const AmbientAudioProfile profile = ambientAudioProfile();
+	_vm->gameplayMusic()->setVolume(profile.musicVolumePercent);
+	_ambientSoundBank0.setVolume(profile.soundVolumePercent);
+}
+
+void Scene7040::handleAnimationFrameHook(byte hookId, uint frame) {
+	if (hookId != kScene7040PartyDoorHook || frame == 0)
+		return;
+
+	// The door moves before Sue advances to her next pose.
+	const byte pose = kScene7040MajorHotspotFrameMap[frame - 1];
+	if (pose >= 6 && pose <= 12) {
+		if (!_partyDoorOpen) {
+			_soundBank0.playSample(3);
+			setPartyVolume(true);
+		}
+		setChunk12OverlayFrame(pose >= 9 && pose <= 11 ? 2 : 1);
+	} else if (pose == 13) {
+		_soundBank0.playSample(4);
+		setPartyVolume(false);
+		setChunk12OverlayFrame(0);
+	} else if (pose == 14) {
+		setChunk12OverlayVisible(false);
+	}
+}
+
 void Scene7040::handleActionSlot02MajorHotspotAction() {
 	GameplayState &state = _vm->gameState();
 	if (state.reviewedFrankensteinNote) {
@@ -597,25 +636,32 @@ void Scene7040::handleActionSlot02MajorHotspotAction() {
 		return;
 	}
 
-	setChunk12OverlayVisible(true);
-	if (state.officeStatueActionProgress == 2) {
-		runActorReplacement(ActionOverlaySpec(13, kScene7040Chunk13DescriptorCount,
-			kScene7040MajorHotspotFrameMap, ARRAYSIZE(kScene7040MajorHotspotFrameMap), kScene7040Chunk14FrameMillis)
-			.endAt(0x2d));
-		_soundBank0.playSample(0x15, 100);
-		runMajorHotspotFrankensteinBranch();
-		setChunk12OverlayVisible(true);
-		runActorReplacement(ActionOverlaySpec(13, kScene7040Chunk13DescriptorCount,
-			kScene7040MajorHotspotFrameMap, ARRAYSIZE(kScene7040MajorHotspotFrameMap), kScene7040Chunk14FrameMillis)
-			.frameRange(0x35, ARRAYSIZE(kScene7040MajorHotspotFrameMap)));
-	} else {
-		runActorReplacement(ActionOverlaySpec(13, kScene7040Chunk13DescriptorCount,
-			kScene7040MajorHotspotFrameMap, ARRAYSIZE(kScene7040MajorHotspotFrameMap), kScene7040Chunk14FrameMillis)
-			.soundAt(0x2c, 0x15));
-	}
-	setChunk12OverlayVisible(false);
+	const bool showFrankenstein = state.officeStatueActionProgress == 2;
+	ActionOverlaySpec action(13, kScene7040Chunk13DescriptorCount,
+		kScene7040MajorHotspotFrameMap, ARRAYSIZE(kScene7040MajorHotspotFrameMap), kScene7040Chunk14FrameMillis);
+	action.hookEveryFrame(kScene7040PartyDoorHook);
+	if (showFrankenstein)
+		action.endAt(0x2d);
+	else
+		action.soundAt(0x2d, 0x15);
 
-	runMajorHotspotReturnPath(state.officeStatueActionProgress == 2 ? 4 : 5);
+	_sceneLayers.showLayerAtFrame(kScene7040Chunk12Layer, 0);
+	runActorReplacement(action);
+	setChunk12OverlayVisible(false);
+	if (_partyDoorOpen) {
+		setChunk12OverlayFrame(0);
+		setPartyVolume(false);
+	}
+	if (animationPlaybackShouldStop())
+		return;
+
+	if (showFrankenstein) {
+		_soundBank0.playSample(0x15);
+		runMajorHotspotFrankensteinBranch();
+		runActorReplacement(action.frameRange(0x35, ARRAYSIZE(kScene7040MajorHotspotFrameMap)));
+	}
+
+	runMajorHotspotReturnPath(showFrankenstein ? 4 : 5);
 	switch (state.officeStatueActionProgress) {
 	case 0:
 		beginSecondarySpeechLine(2, 0);
