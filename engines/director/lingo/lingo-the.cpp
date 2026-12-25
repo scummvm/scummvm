@@ -208,6 +208,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheTraceLogFile,		"traceLogFile",		false, 400, false },//			D4 p
 	{ kTheUpdateMovieEnabled,"updateMovieEnabled",false,400, false },//			D4 p
 	{ kTheUpdateLock,			"updateLock",			false, 500, false },//				D5 p
+	{ kTheUseFastQuads,		"useFastQuads",			false, 700, false },//						D7 p
 	{ kTheUserName,			"userName",			false, 500, false },//				D5 p, documented in D7
 	{ kTheVideoForWindowsPresent,"videoForWindowsPresent",false, 400, true },//	D4 f
 	{ kTheWindow,			"window",			true,  400, false },//			D4
@@ -231,6 +232,9 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"editable",		kTheEditableText,700 },//						D7 p
 	{ kTheSprite,	"flipH",		kTheFlipH,		700 },// 							D7 p
 	{ kTheSprite,	"flipV",		kTheFlipV,		700 },// 							D7 p
+	{ kTheSprite,	"quad",			kTheQuad,		700 },// 							D7 p
+	{ kTheSprite,	"rotation",		kTheRotation,	700 },// 							D7 p
+	{ kTheSprite,	"skew",			kTheSkew,		700 },// 							D7 p
 	{ kTheSprite,	"foreColor",	kTheForeColor,	200 },// D2 p
 	{ kTheSprite,	"height",		kTheHeight,		200 },// D2 p
 	{ kTheSprite,	"immediate",	kTheImmediate,	200 },// D2 p
@@ -1260,6 +1264,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheUpdateMovieEnabled:
 		d = (int)movie->_updateMovieEnabled;
 		break;
+	case kTheUseFastQuads:
+		d = (int)movie->_useFastQuads;
+		break;
 	case kTheUpdateLock:
 		d = (int)movie->_updateLock;
 		break;
@@ -1704,6 +1711,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 	}
 		break;
+	case kTheUseFastQuads:
+		movie->_useFastQuads = d.asInt() != 0;
+		break;
 	case kTheUpdateMovieEnabled:
 		movie->_updateMovieEnabled = bool(d.asInt());
 		break;
@@ -1854,6 +1864,32 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheFlipV: // D7
 		d = (sprite->_thickness & kTFlipV) ? 1 : 0;
+		break;
+	case kTheQuad: // D7
+		{
+			// The one set by a script counts at once, otherwise it is the last drawn one
+			double quad[8];
+			if (sprite->_hasQuad || channel->_drawnEmpty)
+				sprite->getQuad(quad);
+			else
+				memcpy(quad, channel->_drawnQuad, sizeof(quad));
+			d.type = ARRAY;
+			d.u.farr = new FArray;
+			for (int i = 0; i < 8; i += 2) {
+				Datum point;
+				point.type = POINT;
+				point.u.farr = new FArray;
+				point.u.farr->arr.push_back(quad[i]);
+				point.u.farr->arr.push_back(quad[i + 1]);
+				d.u.farr->arr.push_back(point);
+			}
+		}
+		break;
+	case kTheRotation: // D7
+		d = sprite->_angleRot / 100.0;
+		break;
+	case kTheSkew: // D7
+		d = sprite->_angleSkew / 100.0;
 		break;
 	case kTheForeColor:
 		d = sprite->getColorIndex(false);
@@ -2193,19 +2229,44 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheFlipH: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipH) | ((d.asInt() ? kTFlipH : 0));
-		channel->setDirty();
+		channel->replaceWidget();
+		channel->setNeedsDraw();
 
 		sprite->setAutoPuppet(kAPThickness, true);
-
-		warning("STUB: Sprite flipH was set to %d", d.asInt());
 		break;
 	case kTheFlipV: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipV) | ((d.asInt() ? kTFlipV : 0));
-		channel->setDirty();
+		channel->replaceWidget();
+		channel->setNeedsDraw();
 
 		sprite->setAutoPuppet(kAPThickness, true);
-
-		warning("STUB: Sprite flipV was set to %d", d.asInt());
+		break;
+	case kTheQuad: // D7
+		{
+			double quad[8];
+			if (!sprite->_cast || sprite->_cast->_type != kCastBitmap || !d.asQuad(quad))
+				break;
+			sprite->setQuad(quad);
+			channel->replaceWidget();
+			channel->setNeedsDraw();
+			sprite->setAutoPuppet(kAPLoc, true);
+			sprite->setAutoPuppet(kAPWidth, true);
+			sprite->setAutoPuppet(kAPHeight, true);
+			sprite->setAutoPuppet(kAPRotation, true);
+			sprite->setAutoPuppet(kAPSkew, true);
+		}
+		break;
+	case kTheRotation: // D7
+		sprite->_angleRot = (int)(d.asFloat() * 100);
+		channel->replaceWidget();
+		channel->setNeedsDraw();
+		sprite->setAutoPuppet(kAPRotation, true);
+		break;
+	case kTheSkew: // D7
+		sprite->_angleSkew = (int)(d.asFloat() * 100);
+		channel->replaceWidget();
+		channel->setNeedsDraw();
+		sprite->setAutoPuppet(kAPSkew, true);
 		break;
 	case kTheForeColor:
 		{
@@ -2323,6 +2384,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		if (!d.asInt()) {
 			// TODO: Properly reset sprite properties after puppet disabled.
 			sprite->_moveable = false;
+			channel->clearQuad();
 		}
 		break;
 	case kTheLeft:
