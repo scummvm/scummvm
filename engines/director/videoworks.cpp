@@ -641,6 +641,27 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			pos = text.size() - (rest.size() - len);
 			continue;
 		}
+		if (word == "sprite") {
+			Common::String rest = text.substr(pos);
+			rest.trim();
+			const Common::String sprite1 = expression(nextVWWord(rest));
+			Common::String test = nextVWWord(rest);
+			test.toLowercase();
+			const Common::String sprite2 = expression(nextVWWord(rest));
+			if (sprite1.empty() || sprite2.empty() || (test != "intersects" && test != "within"))
+				return "";
+			// While puppets are dragged they do not touch each other
+			res += Common::String::format("(sprite %s %s %s and not (the puppet of sprite %s and the puppet of sprite %s and the mouseDown))",
+					sprite1.c_str(), test.c_str(), sprite2.c_str(), sprite1.c_str(), sprite2.c_str());
+			pos = text.size();
+			if (!rest.empty()) {
+				const Common::String more = expression(rest);
+				if (more.empty())
+					return "";
+				res += " " + more;
+			}
+			continue;
+		}
 		if (word == "check" || word == "cast") {
 			// Only with a fixed member
 			const size_t end = text.findFirstOf(')', pos);

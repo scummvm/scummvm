@@ -1089,6 +1089,13 @@ void LC::c_intersects() {
 		return;
 	}
 
+	if (g_director->getVersion() < 100) {
+		// VideoWorks only compares the rectangles
+		const Common::Rect box1 = sprite1->getBbox(), box2 = sprite2->getBbox();
+		g_lingo->push(Datum(!box1.isEmpty() && !box2.isEmpty() && box1.intersects(box2)));
+		return;
+	}
+
 	// tested in D6:
 	// both sprites matte: do a matte-on-matte intersection
 	// just S1 matte: do a box-on-box intersection
