@@ -1176,13 +1176,13 @@ uint TextXtraCastMember::splitStyle(uint position) {
 	return i + 1;
 }
 
-void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32String &text) {
+void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32String &text, bool useDefaultStyle) {
 	load();
 	start = MIN<uint>(start, _text.size());
 	end = CLIP<uint>(end, start, _text.size());
-	// shortcut: text after the whole member has the style of its last character,
-	// in Director it gets the first one of the document
 	TextXtra::StyleRun style = _styles[findStyle(end > start || !start ? start : start - 1)];
+	if (useDefaultStyle && start)
+		style = _defaultStyle;
 	style.start = start;
 
 	Common::Array<TextXtra::StyleRun> styles;
@@ -1378,6 +1378,11 @@ Datum TextXtraCastMember::getStyleProp(uint start, uint end, const Common::Strin
 	return Datum();
 }
 
+// Since Director 11 the size 0 is the default size
+static int getFontSizeToSet(int size) {
+	return !size && g_director->getVersion() >= 1100 ? 12 : size;
+}
+
 void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value) {
 	end = MIN<uint>(end, _text.size());
 	const bool isWhole = !start && end == _text.size();
@@ -1459,7 +1464,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 		if (isFont)
 			_styles[i].font = value.asString();
 		else if (isSize)
-			_styles[i].size = number;
+			_styles[i].size = getFontSizeToSet(number);
 		else if (isSpacing)
 			_styles[i].charSpacing = number;
 		else if (isStyle)
@@ -2161,6 +2166,7 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		// The first style is that of the new text
 		if (_styles.size() > 1)
 			_styles.resize(1);
+		_defaultStyle = _styles[0];
 		_links.clear();
 		_pressedLink = -1;
 		_paragraphs.resize(1);
@@ -2186,7 +2192,7 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 	case kTheTextSize:
 		load();
 		for (auto &style : _styles)
-			style.size = (int)floor(d.asFloat() + 0.5);
+			style.size = getFontSizeToSet((int)floor(d.asFloat() + 0.5));
 		break;
 	case kTheTextStyle: {
 		if (d.type != ARRAY) {

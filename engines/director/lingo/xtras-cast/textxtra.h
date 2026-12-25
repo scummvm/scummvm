@@ -254,7 +254,7 @@ public:
 #endif
 	// Parts of the text. The new text gets the style of what it replaces, or of
 	// the character before it.
-	void replaceText(uint start, uint end, const Common::U32String &text);
+	void replaceText(uint start, uint end, const Common::U32String &text, bool useDefaultStyle = false);
 	static bool isStyleProp(const Common::String &propName);
 	Datum getStyleProp(uint start, uint end, const Common::String &propName) const;
 	void setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value);

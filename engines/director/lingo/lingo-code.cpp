@@ -1021,7 +1021,8 @@ void LC::c_putafter() {
 	var = getPutTarget(var);
 	int start, end;
 	if (TextXtraCastMember *member = g_lingo->getTextXtraRange(var, start, end)) {
-		member->replaceText(end, end, a.asString().decode(Common::kUtf8));
+		// Before Director 11.5 text after the member itself does not continue the style of its last character
+		member->replaceText(end, end, a.asString().decode(Common::kUtf8), var.type != CHUNKREF && g_director->getVersion() < 1150);
 		return;
 	}
 	Datum b = g_lingo->varFetch(var);
