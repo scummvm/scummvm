@@ -87,6 +87,7 @@ public:
 	void loadFrameTimes(Common::SeekableReadStreamEndian &stream);
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
 	void loadActionsVW();
+	void showWindowVW();
 	bool hasContinueButtonVW();
 	bool isCheckedVW(int member) const;
 	void clickButtonVW(uint16 spriteId);

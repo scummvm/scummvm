@@ -819,6 +819,10 @@ void Score::update() {
 		}
 	}
 
+	// Again and again, so it can not be moved in such a frame
+	if (_version < kFileVer100 && _exitFrameCalled)
+		showWindowVW();
+
 	// Check for delay. In VideoWorks a jump ends it
 	if (g_system->getMillis() < _nextFrameDelay && !(hasJump && _version < kFileVer100)) {
 		if (_movie->_videoPlayback) {

@@ -855,6 +855,31 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return res.empty() ? "nothing" : res;
 	}
 
+	if (command == "windowstyle") {
+		Common::String res;
+		for (int i = 0; i < 6 && !args.empty(); i++) {
+			const Common::String value = expression(nextVWWord(args));
+			if (value.empty())
+				return "";
+			res += (i ? ", " : "vwWindowStyle ") + value;
+		}
+		return res;
+	}
+
+	if (command == "windowtitle") {
+		const Common::String title = expression(args);
+		return title.empty() ? "" : "vwWindowTitle " + title;
+	}
+
+	if (command == "display") {
+		if (!args.hasPrefixIgnoreCase("cast"))
+			return "";
+		args = args.substr(4);
+		args.trim();
+		const Common::String member = expression(args);
+		return member.empty() ? "" : "vwDisplayCast " + member;
+	}
+
 	if (command == "zoombox") {
 		const Common::String start = expression(nextVWWord(args));
 		const Common::String end = expression(args);
@@ -1135,6 +1160,7 @@ void Score::loadActionsVW() {
 	_actions[3] = "quit";
 	_actions[4] = "play done";
 	_actions[5] = "shutDown";
+	_actions[10] = "vwHideWindow";
 	_actions[12] = "go marker(0)";
 	_actions[13] = "go marker(1)";
 	_actions[kVWFramePause] = "pause";

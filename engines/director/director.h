@@ -62,6 +62,7 @@ class Lingo;
 class LingoProfiler;
 class Movie;
 class Window;
+class WindowVW;
 struct Picture;
 class Score;
 class Channel;
@@ -202,6 +203,7 @@ public:
 	Window *getStage() const { return _stage; }
 	Window *getCurrentWindow() const { return _currentWindow; }
 	Window *getFrontWindow() const;
+	WindowVW *getWindowVW();
 	Window *getOrCreateWindow(Common::String &name);
 	void forgetWindow(Window *window);
 	bool isWindowRegistered(Window *window) const;
@@ -355,6 +357,7 @@ private:
 
 	Window *_stage;
 	Common::Array<Window *> _windowList;
+	WindowVW *_windowVW = nullptr;
 	Common::Array<Window *> _windowsToForget;
 	Window *_currentWindow;
 	Window *_cursorWindow;

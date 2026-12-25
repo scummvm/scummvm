@@ -34,6 +34,7 @@ MODULE_OBJS = \
 	types.o \
 	util.o \
 	videoworks.o \
+	videoworks-window.o \
 	window.o \
 	castmember/bitmap.o \
 	castmember/castmember.o \
