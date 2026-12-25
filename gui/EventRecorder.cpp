@@ -60,6 +60,7 @@ const int kMaxRecordsNames = 0x64;
 const uint32 kIdleStallMillis = 200;
 const uint32 kIdleStallPolls = 1000;
 const int kDefaultScreenshotPeriod = 60000;
+const uint kMaxRepeatedMillis = 1000;
 
 EventRecorder::EventRecorder() {
 	_timerManager = nullptr;
@@ -90,6 +91,7 @@ EventRecorder::EventRecorder() {
 	_lastMixerTime = 0;
 	_lastScreenshotTime = 0;
 	_screenshotPeriod = 0;
+	_repeatedMillis = 0;
 	_playbackFile = nullptr;
 	_recordFile = nullptr;
 	_playbackQuitPosted = false;
@@ -228,6 +230,15 @@ void EventRecorder::processMillis(uint32 &millis, bool skipRecord) {
 		break;
 	case kRecorderUpdate: // fallthrough
 	case kRecorderPlayback:
+		// A loop of the game which only waits for the time would never get past a recorded poll or
+		// screen update. There is always a new time after the loop has asked often enough.
+		if (_recordMode == kRecorderPlayback && (_nextEvent.recordedtype == Common::kRecorderEventTypePoll ||
+				_nextEvent.recordedtype == Common::kRecorderEventTypeScreenUpdate)) {
+			if (++_repeatedMillis > kMaxRepeatedMillis)
+				_nextEvent = _playbackFile->getNextEvent();
+		} else {
+			_repeatedMillis = 0;
+		}
 		if (_nextEvent.recordedtype != Common::kRecorderEventTypeTimer) {
 			// just re-use any previous millis value
 			// this might happen if you have EventSource instances registered, that
@@ -319,6 +330,7 @@ void EventRecorder::processScreenUpdate() {
 		}
 		_processingMillis = true;
 		_fakeTimer = _nextEvent.time;
+		_repeatedMillis = 0;
 		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
 		if (_recordMode == kRecorderUpdate) {
@@ -740,6 +752,7 @@ void EventRecorder::notifyPoll() {
 	if ((_recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate) &&
 			_nextEvent.recordedtype == Common::kRecorderEventTypePoll) {
 		_fakeTimer = _nextEvent.time;
+		_repeatedMillis = 0;
 		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
 	}

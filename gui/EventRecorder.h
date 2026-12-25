@@ -241,6 +241,7 @@ private:
 	NullMixerManager *_fakeMixerManager;
 	GUI::OnScreenDialog *_controlPanel;
 	Common::RecorderEvent _nextEvent;
+	uint _repeatedMillis;	// Requests of the time since the last recorded event was used
 
 	void setFileHeader();
 	void setGameMd5(const ADGameDescription *gameDesc);
