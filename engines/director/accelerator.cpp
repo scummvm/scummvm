@@ -306,6 +306,7 @@ Common::SeekableReadStreamEndian *Accelerator::getScore() const {
 	out.writeUint32BE(0);
 
 	uint count = 0;
+	CastMemberID lastPalette = getPalette(1);
 	for (auto &script : scripts) {
 		for (int round = 0; round < MAX(script.repeats, 1); round++) {
 			// More rounds than this are left out, a counter in the score would be needed for them
@@ -328,12 +329,16 @@ Common::SeekableReadStreamEndian *Accelerator::getScore() const {
 
 				if (_transitions.contains(i)) {
 					const Transition &transition = _transitions[i];
-					frame[2] = transition.time;
-					frame[3] = transition.chunkSize;
+					// Director 1 ignores the time and is as fast as it can
+					frame[2] = g_director->getVersion() < 200 ? transition.time & 0x80 : transition.time;
+					frame[3] = transition.chunkSize ? transition.chunkSize : 16;
 					frame[5] = transition.type;
 				}
+				// The first one is the default palette of the movie
 				const CastMemberID palette = getPalette(picture);
-				WRITE_BE_INT16(frame + 16, palette.member);
+				if (palette != lastPalette)
+					WRITE_BE_INT16(frame + 16, palette.member);
+				lastPalette = palette;
 
 				frame[1] = _frames[picture - 1].sound[0];
 				WRITE_BE_UINT16(frame + 6, _frames[picture - 1].sound[1]);
