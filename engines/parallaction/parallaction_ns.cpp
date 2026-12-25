@@ -621,6 +621,7 @@ void Parallaction_ns::cleanupGame() {
 	_score = 0;
 	_freeSarcophagusSlotX = INITIAL_FREE_SARCOPHAGUS_SLOT_X;
 	_movingSarcophagus = false;
+	_moveSarcGetZones[0].reset();	// look for the sarcophagi again
 }
 
 void Parallaction_ns::updateWalkers() {
