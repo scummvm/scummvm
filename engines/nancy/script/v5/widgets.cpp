@@ -537,7 +537,14 @@ bool HotspotRecord::setField(const Common::String &key) {
 			sendTooltip(false);
 		}
 
-		(key == "tooltip" ? _tooltip : _tooltipManager) = luaL_checkstring(L, 3);
+		// Nancy26's inventory takes the tooltip of the item in the hand away
+		// with nil
+		if (key == "tooltip") {
+			_tooltip = lua_isnil(L, 3) ? "" : luaL_checkstring(L, 3);
+		} else {
+			_tooltipManager = luaL_checkstring(L, 3);
+		}
+
 		if (_isMouseOver) {
 			sendTooltip(true);
 		}
