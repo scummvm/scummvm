@@ -212,6 +212,10 @@ public:
 	Common::SortedArray<Label *> *_labels;
 	Common::HashMap<uint16, Common::String> _actions;
 	Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _menusVW;		// Menus of VideoWorks in the format of Director 2
+	bool _acceptsKeysVW = true;			// DIALOGSTYLE of VideoWorks: its text fields
+	bool _hasFieldFrameVW = true;
+	uint16 _activeFieldVW = 0;
+	Common::Rect _activeFieldRectVW;
 	Common::HashMap<uint16, bool> _immediateActions;
 	Datum _scriptChannelScriptInstance;
 

@@ -258,6 +258,7 @@ public:
 	bool loadOverviewChart(const OverviewIcon &icon);
 	void stepOverviewChart();
 	void drawOverviewChart(Graphics::ManagedSurface *blitTo);
+	void drawFieldFramesVW(Graphics::ManagedSurface *blitTo);
 	bool loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path);
 
 	// lingo/lingo-object.cpp

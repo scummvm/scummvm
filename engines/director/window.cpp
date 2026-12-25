@@ -364,6 +364,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	}
 
 	drawOverviewChart(blitTo);
+	if (score->_version < kFileVer100)
+		drawFieldFramesVW(blitTo);
 
 	// Above all sprites, like everything which is direct to stage
 	for (auto &chan : score->_channels) {

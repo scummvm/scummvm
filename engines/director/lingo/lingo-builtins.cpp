@@ -237,7 +237,8 @@ static const BuiltinProto builtins[] = {
 	{ "unLoadMember",	LB::b_unLoadCast,	0, 2, 500, CBLTIN },	//				D5 c
 	{ "unLoadMovie",	LB::b_unLoadMovie,	1, 1, 500, CBLTIN },	//				D5 c
 	{ "updateStage",	LB::b_updateStage,	0, 0, 200, CBLTIN },	// D2 c
-	{ "vwDisplayCast",	LB::b_vwDisplayCast,1, 1, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
+	{ "vwDialogStyle",	LB::b_vwDialogStyle,2, 2, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
+	{ "vwDisplayCast",	LB::b_vwDisplayCast,1, 1, 200, CBLTIN },
 	{ "vwHideWindow",	LB::b_vwHideWindow,	0, 0, 200, CBLTIN },
 	{ "vwLoadVars",		LB::b_vwLoadVars,	0, 0, 200, CBLTIN },
 	{ "vwOpenDA",		LB::b_vwOpenDA,		1, 1, 200, CBLTIN },

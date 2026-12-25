@@ -842,17 +842,16 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	}
 
 	if (command == "dialogstyle") {
-		// Typing, frame, selection
-		static const char *const names[] = { "", "", "selStart", "selEnd" };
+		// Typing, frame, selection. What is left out is 0
+		static const char *const names[] = { "vwDialogStyle 0,", "vwDialogStyle 1,", "set the selStart to", "set the selEnd to" };
 		Common::String res;
-		for (int i = 0; i < 4 && !args.empty(); i++) {
-			const Common::String value = expression(nextVWWord(args));
+		for (int i = 0; i < 4; i++) {
+			const Common::String value = args.empty() ? "0" : expression(nextVWWord(args));
 			if (value.empty())
 				return "";
-			if (*names[i])
-				res += Common::String::format("set the %s to %s\n", names[i], value.c_str());
+			res += Common::String::format("%s %s\n", names[i], value.c_str());
 		}
-		return res.empty() ? "nothing" : res;
+		return res;
 	}
 
 	if (command == "windowstyle") {
@@ -1212,6 +1211,44 @@ void Score::loadActionsVW() {
 	}
 
 	compileActions();
+}
+
+void LB::b_vwDialogStyle(int nargs) {
+	const bool value = g_lingo->pop().asInt();
+	Score *score = g_director->getCurrentMovie()->getScore();
+	(g_lingo->pop().asInt() ? score->_hasFieldFrameVW : score->_acceptsKeysVW) = value;
+}
+
+// A text field gets a frame above all sprites when it becomes the active one. It stays until the sprite is gone
+// or has another size or place, also if it is not a field any more
+void Window::drawFieldFramesVW(Graphics::ManagedSurface *blitTo) {
+	Score *score = _currentMovie->getScore();
+	uint16 active = score->getSpriteIDOfActiveWidget();
+	if (!score->_channels[active]->_sprite->_editable)
+		active = 0;
+	const Common::Rect field = active ? score->_channels[active]->getBbox() : Common::Rect();
+	const bool isNew = active != score->_activeFieldVW || field != score->_activeFieldRectVW;
+	score->_activeFieldVW = active;
+	score->_activeFieldRectVW = field;
+
+	for (uint i = 0; i < score->_channels.size(); i++) {
+		Channel *channel = score->_channels[i];
+		Common::Rect frame = channel->getBbox();
+		if (!frame.isEmpty())
+			frame = Common::Rect(frame.left - 4, frame.top - 2, frame.right + 4, frame.bottom + 2);
+		Common::Rect &shown = channel->_fieldFrameVW;
+		if (!shown.isEmpty() && shown != frame) {
+			renderChannel(channel, shown, blitTo, false, true);
+			shown = Common::Rect();
+		}
+		if (isNew && i == active && active && score->_hasFieldFrameVW) {
+			shown = frame;
+			addDirtyRect(frame);
+		}
+	}
+	for (auto &channel : score->_channels)
+		if (!channel->_fieldFrameVW.isEmpty())
+			blitTo->frameRect(channel->_fieldFrameVW, g_director->_wm->_colorBlack);
 }
 
 } // End of namespace Director

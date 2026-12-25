@@ -453,6 +453,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 		result = processInputEvent(kEventKeyDown, sc->getSpriteIDOfActiveWidget());
 		if (result && event.kbd.keycode == Common::KEYCODE_TAB && leaveField())
 			result = false;
+		if (!sc->_acceptsKeysVW)
+			result = false;
 		g_director->loadSlowdownCooloff();
 		return result;
 

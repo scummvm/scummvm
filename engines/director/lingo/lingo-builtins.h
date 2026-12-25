@@ -133,6 +133,7 @@ void b_unLoad(int nargs);
 void b_unLoadCast(int nargs);
 void b_unLoadMovie(int nargs);
 void b_updateStage(int nargs);
+void b_vwDialogStyle(int nargs);
 void b_vwDisplayCast(int nargs);
 void b_vwHideWindow(int nargs);
 void b_vwLoadVars(int nargs);
