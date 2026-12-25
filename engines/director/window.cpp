@@ -672,7 +672,17 @@ void Window::setModal(bool modal) {
 }
 
 void Window::setFileName(Common::String filename) {
-	setNextMovie(filename);
+	if (!setNextMovie(filename))
+		return;
+
+	// Since Director 7 the movie which the window has already just goes on.
+	// Before, it starts anew, but not from under its own script.
+	if (_currentMovie && _fileName == _currentMovie->getArchive()->getPathName() &&
+			(g_director->getVersion() >= 700 || g_director->getCurrentWindow() == this)) {
+		_nextMovie.movie.clear();
+		return;
+	}
+
 	ensureMovieIsLoaded();
 }
 
@@ -906,7 +916,8 @@ bool Window::loadNextMovie() {
 	Common::Path archivePath = Common::Path(_currentPath, g_director->_dirSeparator);
 	archivePath.appendInPlace(Common::lastPathComponent(_nextMovie.movie, g_director->_dirSeparator));
 
-	if (_currentMovie && archivePath == _currentMovie->getArchive()->getPathName()) {
+	// The next slide of an overview may have the same movie, it is not loaded again
+	if (_overviewIsStarting && _currentMovie && archivePath == _currentMovie->getArchive()->getPathName()) {
 		debug(0, "Window::loadNextMovie: next movie '%s' is the same as current movie, skipping load", archivePath.toString(Common::Path::kNativeSeparator).c_str());
 
 		// Jump to the correct frame
