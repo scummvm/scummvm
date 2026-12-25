@@ -339,8 +339,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					// D4-style event handler
 					event.scriptType = kScoreScript;
 					event.scriptId = scriptId;
-				} else if (script->_eventHandlers.contains(kEventGeneric)) {
+				} else if (script->_eventHandlers.contains(kEventGeneric) || (_vm->getVersion() < 400 && script->_eventHandlers.empty())) {
 					// D3-style sprite script, not contained in a handler
+					// Before D4, one with only a comment also keeps the script of the cast member from running
 					// If sprite is immediate, its script is run on mouseDown, otherwise on mouseUp
 					if ((event.event == kEventMouseDown && immediate) || (event.event == kEventMouseUp && !immediate)) {
 						event.event = kEventGeneric;
