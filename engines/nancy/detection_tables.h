@@ -66,6 +66,42 @@ static const PlainGameDescriptor nancyGames[] = {
 	{ nullptr, nullptr }
 };
 
+#define NANCY_ENTRY_LF(id, md5, size, lang, flags, guiOptions) \
+	{                                                          \
+		id, nullptr,                                           \
+		AD_ENTRY1s("ciftree.dat", md5, size),                  \
+		lang,                                                  \
+		Common::kPlatformWindows,                              \
+		(flags) | ADGF_DROPPLATFORM,                           \
+		guiOptions                                             \
+	}
+
+#define NANCY_ENTRY_L(id, md5, size, lang, guiOptions) \
+	NANCY_ENTRY_LF(id, md5, size, lang, ADGF_NO_FLAGS, guiOptions)
+
+#define NANCY_ENTRY(id, md5, size, guiOptions) \
+	NANCY_ENTRY_L(id, md5, size, Common::EN_ANY, guiOptions)
+
+// Games with the common GUI options (Nancy8 and later)
+#define NANCY_COMMON_ENTRY_L(id, md5, size, lang) \
+	NANCY_ENTRY_L(id, md5, size, lang, NANCY_GUIOPTIONS)
+
+#define NANCY_COMMON_ENTRY(id, md5, size) \
+	NANCY_COMMON_ENTRY_L(id, md5, size, Common::EN_ANY)
+
+#define NANCY_COMMON_ENTRY_TESTING_L(id, md5, size, lang) \
+	NANCY_ENTRY_LF(id, md5, size, lang, ADGF_TESTING, NANCY_GUIOPTIONS)
+
+#define NANCY_COMMON_ENTRY_TESTING(id, md5, size) \
+	NANCY_COMMON_ENTRY_TESTING_L(id, md5, size, Common::EN_ANY)
+
+// Games with a bonus edition (Nancy22 and later)
+#define NANCY_BONUS_ENTRY_TESTING(id, md5, size) \
+	NANCY_ENTRY_LF(id, md5, size, Common::EN_ANY, ADGF_TESTING, NANCY_BONUS_GUIOPTIONS)
+
+#define NANCY_BONUS_ENTRY_UNSTABLE(id, md5, size) \
+	NANCY_ENTRY_LF(id, md5, size, Common::EN_ANY, ADGF_UNSTABLE, NANCY_BONUS_GUIOPTIONS)
+
 #define VAMPIRE_GUIOPTIONS GUIO4(GUIO_NOLANG, GAMEOPTION_PLAYER_SPEECH, GAMEOPTION_CHARACTER_SPEECH, GAMEOPTION_ORIGINAL_SAVELOAD)
 #define NANCY1_GUIOPTIONS GUIO3(GAMEOPTION_PLAYER_SPEECH, GAMEOPTION_CHARACTER_SPEECH, GAMEOPTION_ORIGINAL_SAVELOAD)
 #define NANCY2_GUIOPTIONS GUIO5(GAMEOPTION_PLAYER_SPEECH, GAMEOPTION_CHARACTER_SPEECH, GAMEOPTION_FIX_SOFTLOCKS, GAMEOPTION_NANCY2_TIMER, GAMEOPTION_ORIGINAL_SAVELOAD)
@@ -83,22 +119,8 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPLANGUAGE | ADGF_DROPPLATFORM,
 		VAMPIRE_GUIOPTIONS
 	},
-	{ // MD5 by waltervn
-		"nancy1", nullptr,
-		AD_ENTRY1s("ciftree.dat", "9f89e0b53717515ae0eb82d14ffe0e88", 4317962),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
-	{ // MD5 by fracturehill
-		"nancy1", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e1cd21841ab1b83a0ea0755ce0254cbc", 4480956),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy1", "9f89e0b53717515ae0eb82d14ffe0e88", 4317962, NANCY1_GUIOPTIONS), // MD5 by waltervn
+	NANCY_ENTRY_L("nancy1", "e1cd21841ab1b83a0ea0755ce0254cbc", 4480956, Common::RU_RUS, NANCY1_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy1", nullptr,
 		{
@@ -114,22 +136,8 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY1_GUIOPTIONS
 	},
-	{ // MD5 by waltervn
-		"nancy2", nullptr,
-		AD_ENTRY1s("ciftree.dat", "fa4293d728a1b31407961cd82e86a015", 7784516),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY2_GUIOPTIONS
-	},
-	{ // MD5 by fracturehill
-		"nancy2", nullptr,
-		AD_ENTRY1s("ciftree.dat", "c19f4a1193b58939ab1a7e314e9a550e", 7756789),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY2_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy2", "fa4293d728a1b31407961cd82e86a015", 7784516, NANCY2_GUIOPTIONS), // MD5 by waltervn
+	NANCY_ENTRY_L("nancy2", "c19f4a1193b58939ab1a7e314e9a550e", 7756789, Common::RU_RUS, NANCY2_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy2", nullptr,
 		{
@@ -138,28 +146,15 @@ static const ADGameDescription gameDescriptions[] = {
 		{ "data2.cab", 0, "99926a30ced5af845220a96d3b657498", 459982848 },
 		{ "data3.cab", 0, "39d396865ab10f908d55eb2ec733cb45", 60604580 },
 		{ "is:data1.cab:ciftree.dat", 0, "A:c19f4a1193b58939ab1a7e314e9a550e", 7756789 },
+		AD_LISTEND
 		},
 		Common::RU_RUS,
 		Common::kPlatformWindows,
 		ADGF_DROPPLATFORM,
 		NANCY2_GUIOPTIONS
 	},
-	{ // MD5 by waltervn
-		"nancy3", nullptr,
-		AD_ENTRY1s("ciftree.dat", "ee5f8832226567c3610556497c451b09", 16256355),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
-	{ // Steam version
-		"nancy3", nullptr,
-		AD_ENTRY1s("ciftree.dat", "6b379f9d8edfb2d439062122e08f785c", 16161115),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy3", "ee5f8832226567c3610556497c451b09", 16256355, NANCY1_GUIOPTIONS), // MD5 by waltervn
+	NANCY_ENTRY("nancy3", "6b379f9d8edfb2d439062122e08f785c", 16161115, NANCY1_GUIOPTIONS), // Steam version
 	{ // MD5 by fracturehill
 		"nancy3", nullptr,
 		{
@@ -188,14 +183,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY1_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy3", nullptr,
-		AD_ENTRY1s("ciftree.dat", "6b379f9d8edfb2d439062122e08f785c", 16161148),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
+	NANCY_ENTRY_L("nancy3", "6b379f9d8edfb2d439062122e08f785c", 16161148, Common::RU_RUS, NANCY1_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy3", nullptr,
 		{
@@ -210,22 +198,8 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY1_GUIOPTIONS
 	},
-	{ // MD5 by waltervn
-		"nancy4", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e9d45f7db453b0d8f37d202fc979537c", 8742289),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
-	{ // Steam version
-		"nancy4", nullptr,
-		AD_ENTRY1s("ciftree.dat", "3ad55cd8f9a3b010a19de44ff4ce7edf", 8786300),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy4", "e9d45f7db453b0d8f37d202fc979537c", 8742289, NANCY1_GUIOPTIONS), // MD5 by waltervn
+	NANCY_ENTRY("nancy4", "3ad55cd8f9a3b010a19de44ff4ce7edf", 8786300, NANCY1_GUIOPTIONS), // Steam version
 	{ // MD5 by fracturehill
 		"nancy4", nullptr,
 		{
@@ -268,14 +242,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY1_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy4", nullptr,
-		AD_ENTRY1s("ciftree.dat", "a1090497f5fefce17494804bd1d624e1", 9991442),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY1_GUIOPTIONS
-	},
+	NANCY_ENTRY_L("nancy4", "a1090497f5fefce17494804bd1d624e1", 9991442, Common::RU_RUS, NANCY1_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy4", nullptr,
 		{
@@ -291,14 +258,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY1_GUIOPTIONS
 	},
-	{ // MD5 by waltervn
-		"nancy5", nullptr,
-		AD_ENTRY1s("ciftree.dat", "21fa81f322595c3100d8d58d100852d5", 8187692),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY5_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy5", "21fa81f322595c3100d8d58d100852d5", 8187692, NANCY5_GUIOPTIONS), // MD5 by waltervn
 	{ // MD5 by waltervn
 		"nancy5", nullptr,
 		{
@@ -341,14 +301,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY5_GUIOPTIONS
 	},*/
-	{ // MD5 by fracturehill
-		"nancy5", nullptr,
-		AD_ENTRY1s("ciftree.dat", "8645fad8c3fb8c0ee13e7a0a75902782", 9714463),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY5_GUIOPTIONS
-	},
+	NANCY_ENTRY_L("nancy5", "8645fad8c3fb8c0ee13e7a0a75902782", 9714463, Common::RU_RUS, NANCY5_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy5", nullptr,
 		{
@@ -418,14 +371,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY6_7_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy6", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e1a4db8cbac3de50d8e808f06d673b36", 29643931),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY6_7_GUIOPTIONS
-	},
+	NANCY_ENTRY_L("nancy6", "e1a4db8cbac3de50d8e808f06d673b36", 29643931, Common::RU_RUS, NANCY6_7_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy6", nullptr,
 		{
@@ -440,14 +386,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY6_7_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy7", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e49e6f56a47c363e2651bd19a70ff557", 55835579),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY6_7_GUIOPTIONS
-	},
+	NANCY_ENTRY("nancy7", "e49e6f56a47c363e2651bd19a70ff557", 55835579, NANCY6_7_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by eriktorbjorn
 		"nancy7", nullptr,
 		{
@@ -476,14 +415,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY6_7_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy7", nullptr,
-		AD_ENTRY1s("ciftree.dat", "a2001796b82a88d36693d087b15526e1", 56580014),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY6_7_GUIOPTIONS
-	},
+	NANCY_ENTRY_L("nancy7", "a2001796b82a88d36693d087b15526e1", 56580014, Common::RU_RUS, NANCY6_7_GUIOPTIONS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy7", nullptr,
 		{
@@ -498,14 +430,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY6_7_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy8", nullptr,
-		AD_ENTRY1s("ciftree.dat", "d85192a942a207017ebf0a19207ac698", 19498032),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
+	NANCY_COMMON_ENTRY("nancy8", "d85192a942a207017ebf0a19207ac698", 19498032), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy8", nullptr,
 		{
@@ -520,14 +445,7 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
-	{ // MD5 by fracturehill
-		"nancy8", nullptr,
-		AD_ENTRY1s("ciftree.dat", "9ed40f0bcc1d9e3e38e127bfbc6797d7", 20358011),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
+	NANCY_COMMON_ENTRY_L("nancy8", "9ed40f0bcc1d9e3e38e127bfbc6797d7", 20358011, Common::RU_RUS), // MD5 by fracturehill
 	{ // MD5 by fracturehill
 		"nancy8", nullptr,
 		{
@@ -709,94 +627,17 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
-	{ // MD5 by bluegr
-		"nancy12", nullptr,
-		AD_ENTRY1s("ciftree.dat", "b71cc174ce0481be835360395864eeb1", 43101199),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by tunnelsociety from bug #17000
-		"nancy12", nullptr,
-		AD_ENTRY1s("ciftree.dat", "816db22b5c4d5211336b742fee8ea080", 45822011),
-		Common::FR_FRA,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by BacchusEmperor
-		"nancy12", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e8c66d9f9569bf35bf77ca5bdfd8423f", 40988114),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy13", nullptr,
-		AD_ENTRY1s("ciftree.dat", "9d39bd2ff549c83a8300fae70e057593", 58580545),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by owow126 from bug #17262 - version from Big Fish Games
-		"nancy13", nullptr,
-		AD_ENTRY1s("ciftree.dat", "c8eb114bff0b700c3ab805f02a2f0d0f", 58578828),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by webangel3 from bug #17397
-		"nancy13", nullptr,
-		AD_ENTRY1s("ciftree.dat", "9d39bd2ff549c83a8300fae70e057593", 58580611),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by BacchusEmperor from bug #17316
-		"nancy13", nullptr,
-		AD_ENTRY1s("ciftree.dat", "7d79b72e58d942f2fce00e90fb9b5dc3", 72327850),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by fezsczaca from bug #17566
-		"nancy13", nullptr,
-		AD_ENTRY1s("ciftree.dat", "0e92ef4b2d1367fa5f9fd7b5675362bf", 68375805),
-		Common::FR_FRA,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy14", nullptr,
-		AD_ENTRY1s("ciftree.dat", "731ae1a9e194757c6d23fda799142bd7", 44679840),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by BacchusEmperor from bug #17317
-		"nancy14", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e0743aa7285852d10e95ca2480260e59", 48288815),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy15", nullptr,
-		AD_ENTRY1s("ciftree.dat", "9c5af8a00225a528fe03f52d3664740d", 38659635),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
+	NANCY_COMMON_ENTRY("nancy12", "b71cc174ce0481be835360395864eeb1", 43101199), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_L("nancy12", "816db22b5c4d5211336b742fee8ea080", 45822011, Common::FR_FRA), // MD5 by tunnelsociety from bug #17000
+	NANCY_COMMON_ENTRY_L("nancy12", "e8c66d9f9569bf35bf77ca5bdfd8423f", 40988114, Common::RU_RUS), // MD5 by BacchusEmperor
+	NANCY_COMMON_ENTRY("nancy13", "9d39bd2ff549c83a8300fae70e057593", 58580545), // MD5 by bluegr
+	NANCY_COMMON_ENTRY("nancy13", "c8eb114bff0b700c3ab805f02a2f0d0f", 58578828), // MD5 by owow126 from bug #17262 - version from Big Fish Games
+	NANCY_COMMON_ENTRY("nancy13", "9d39bd2ff549c83a8300fae70e057593", 58580611), // MD5 by webangel3 from bug #17397
+	NANCY_COMMON_ENTRY_L("nancy13", "7d79b72e58d942f2fce00e90fb9b5dc3", 72327850, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17316
+	NANCY_COMMON_ENTRY_L("nancy13", "0e92ef4b2d1367fa5f9fd7b5675362bf", 68375805, Common::FR_FRA), // MD5 by fezsczaca from bug #17566
+	NANCY_COMMON_ENTRY("nancy14", "731ae1a9e194757c6d23fda799142bd7", 44679840), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_L("nancy14", "e0743aa7285852d10e95ca2480260e59", 48288815, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17317
+	NANCY_COMMON_ENTRY("nancy15", "9c5af8a00225a528fe03f52d3664740d", 38659635), // MD5 by bluegr
 	{ // MD5 by bluegr
 		"nancy15", nullptr,
 		{
@@ -805,28 +646,15 @@ static const ADGameDescription gameDescriptions[] = {
 			{"data2.cab", 0, "5c6e80b06e9fb2387002cdc48585fad0", 669384704},
 			{"data3.cab", 0, "2a8515f92971875f847dbaf58cc3f7e5", 344245326},
 			{"is:data1.cab:ciftree.dat", 0, "A:9c5af8a00225a528fe03f52d3664740d", 38659635},
+			AD_LISTEND
 		},
 		Common::EN_ANY,
 		Common::kPlatformWindows,
 		ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
-	{ // MD5 by BacchusEmperor from bug #17318
-		"nancy15", nullptr,
-		AD_ENTRY1s("ciftree.dat", "981b1d2c25be2de48cd09d42329acd1f", 90838797),
-		Common::RU_RUS,
-		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy16", nullptr,
-		AD_ENTRY1s("ciftree.dat", "4014eba84276281456cdba1fa9c03389", 45713842),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
+	NANCY_COMMON_ENTRY_L("nancy15", "981b1d2c25be2de48cd09d42329acd1f", 90838797, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17318
+	NANCY_COMMON_ENTRY_TESTING("nancy16", "4014eba84276281456cdba1fa9c03389", 45713842), // MD5 by bluegr
 	{ // MD5 by eientei95
 		"nancy16", nullptr,
 		AD_ENTRY1s("ciftree.dat", "dcc8ab339061dbd855ff158548543dcc", 1257169),
@@ -835,158 +663,25 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
-	{ // MD5 by bluegr
-		"nancy17", nullptr,
-		AD_ENTRY1s("ciftree.dat", "039950bfb8d1d614727ace5359ba6e20", 55775218),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy18", nullptr,
-		AD_ENTRY1s("ciftree.dat", "f414a802b64d3a9e28ba8e69e953a2b8", 50123969),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy19", nullptr,
-		AD_ENTRY1s("ciftree.dat", "e1d50b6fc3b72335863a45fdaf6f3da7", 53613856),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancydossier1", nullptr,
-		AD_ENTRY1s("ciftree.dat", "a5b3d086cbb73a7dbaefcff8a35461d5", 114106816),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy20", nullptr,
-		AD_ENTRY1s("ciftree.dat", "02d56eb098f317a02ed9a675f40a4468", 91315479),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancydossier2", nullptr,
-		AD_ENTRY1s("ciftree.dat", "0f4131f8f21fcfd15d49211849c8f84d", 141854986),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy21", nullptr,
-		AD_ENTRY1s("ciftree.dat", "25249fabe11f2b865203284e798b8c09", 58348182),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy22", nullptr,
-		AD_ENTRY1s("ciftree.dat", "2aa05fbc4f06f71ed98d092b60043c0e", 109670993),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy1new", nullptr,
-		AD_ENTRY1s("ciftree.dat", "27dc04f52f2022c7eae8028b0b0dd215", 15296357),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by mmogas
-		"nancy1new", nullptr,
-		AD_ENTRY1s("ciftree.dat", "2f0c77c84bb5533f5bc6ec824ddf4c31", 14936536),
-		Common::ES_ESP,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy23", nullptr,
-		AD_ENTRY1s("ciftree.dat", "f4924338a66dd2cf65953c2d6856ca40", 65354322),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy24", nullptr,
-		AD_ENTRY1s("ciftree.dat", "1a418226443084fc802f20a8465b6605", 78604194),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy25", nullptr,
-		AD_ENTRY1s("ciftree.dat", "1bd3132fb7ad8998d31e2b64c5978c25", 86918002),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_TESTING | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy26", nullptr,
-		AD_ENTRY1s("ciftree.dat", "a3ee96dab1e23c0ed0279cbf17826aca", 187384114),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy27", nullptr,
-		AD_ENTRY1s("ciftree.dat", "3fad2155442ea49861fe00d4050a8a8e", 202097045),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy28", nullptr,
-		AD_ENTRY1s("ciftree.dat", "3fad2155442ea49861fe00d4050a8a8e", 182654641),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy29", nullptr,
-		AD_ENTRY1s("ciftree.dat", "6b90e2634f4c162a21996a2e1c57bc36", 220400655),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy30", nullptr,
-		AD_ENTRY1s("ciftree.dat", "3bb107b4d494bcee2ec61066632757af", 198488111),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
-	{ // MD5 by bluegr
-		"nancy31", nullptr,
-		AD_ENTRY1s("ciftree.dat", "7bf7132f5a54bff1392759850202bf09", 276599945),
-		Common::EN_ANY,
-		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
-		NANCY_BONUS_GUIOPTIONS
-	},
+	NANCY_COMMON_ENTRY_TESTING("nancy17", "039950bfb8d1d614727ace5359ba6e20", 55775218), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 50123969), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancy19", "e1d50b6fc3b72335863a45fdaf6f3da7", 53613856), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancydossier1", "a5b3d086cbb73a7dbaefcff8a35461d5", 114106816), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancy20", "02d56eb098f317a02ed9a675f40a4468", 91315479), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancydossier2", "0f4131f8f21fcfd15d49211849c8f84d", 141854986), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancy21", "25249fabe11f2b865203284e798b8c09", 58348182), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING("nancy22", "2aa05fbc4f06f71ed98d092b60043c0e", 109670993), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING("nancy1new", "27dc04f52f2022c7eae8028b0b0dd215", 15296357), // MD5 by bluegr
+	NANCY_COMMON_ENTRY_TESTING_L("nancy1new", "2f0c77c84bb5533f5bc6ec824ddf4c31", 14936536, Common::ES_ESP), // MD5 by mmogas
+	NANCY_BONUS_ENTRY_TESTING("nancy23", "f4924338a66dd2cf65953c2d6856ca40", 65354322), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING("nancy24", "1a418226443084fc802f20a8465b6605", 78604194), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_TESTING("nancy25", "1bd3132fb7ad8998d31e2b64c5978c25", 86918002), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy26", "a3ee96dab1e23c0ed0279cbf17826aca", 187384114), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy27", "3fad2155442ea49861fe00d4050a8a8e", 202097045), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy28", "3fad2155442ea49861fe00d4050a8a8e", 182654641), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy29", "6b90e2634f4c162a21996a2e1c57bc36", 220400655), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy30", "3bb107b4d494bcee2ec61066632757af", 198488111), // MD5 by bluegr
+	NANCY_BONUS_ENTRY_UNSTABLE("nancy31", "7bf7132f5a54bff1392759850202bf09", 276599945), // MD5 by bluegr
 	{ // MD5 by bluegr. The game has no ciftree, only loose .cif files
 		"nancy32", nullptr,
 		AD_ENTRY1s("InventoryInit_SC.cif", "387280ac49ad84d0db85440e7bd54353", 6096),
