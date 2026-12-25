@@ -114,7 +114,7 @@ static const AliasProto japaneseModeAliases[] = {
 struct WindowsFontProto {
 	const char *name;
 	const char *file;       // Name of the bitmap font or beginning of the TrueType fonts, from Windows
-	const char *substitute; // The same for the font in fonts.dat
+	const char *substitute; // The same for the font in fonts.dat, or nullptr if there is none like it
 };
 
 static const WindowsFontProto windowsFonts[] = {
@@ -125,9 +125,12 @@ static const WindowsFontProto windowsFonts[] = {
 	{ "MS Sans Serif",	"sserife.fon",	"ms_sans_serif.fon" },
 	{ "MS Serif",		"serife.fon",	"LiberationSerif" },
 	{ "Small Fonts",	"smalle.fon",	"small_fonts.fon" },
+	{ "Symbol",		"symbol",	nullptr },
 	{ "System",		"vgasys.fon",	"system.fon" },
 	{ "Terminal",		"dosapp.fon",	"fixedsys.fon" },
 	{ "Times New Roman",	"times",	"LiberationSerif" },
+	{ "Webdings",		"webdings",	nullptr },
+	{ "Wingdings",		"wingding",	nullptr },
 	// Other names in WIN.INI
 	{ "Helv",		"sserife.fon",	"ms_sans_serif.fon" },
 	{ "Helvetica",		"arial",	"LiberationSans" },
@@ -765,6 +768,9 @@ static const WindowsFontProto *findWindowsFont(const Common::String &name) {
 
 int MacFontManager::registerWindowsFont(const Common::String &name, const Common::String &unknownFont) {
 	const WindowsFontProto *proto = findWindowsFont(name);
+	// Without its file such a font is an unknown one
+	if (proto && !proto->substitute && !getWindowsFont(proto, 12, kMacFontRegular))
+		proto = nullptr;
 	const Common::String key = proto ? name : name + '\n' + unknownFont;
 	if (_windowsFontIds.contains(key))
 		return _windowsFontIds[key];
@@ -800,14 +806,17 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 	if (_uniFontRegistry.contains(key))
 		return _uniFontRegistry[key];
 
+	// These have one file for all styles
+	const bool oneFile = !proto->substitute;
+
 	Common::ScopedPtr<Common::Archive> dat;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < (oneFile ? 1 : 2); i++) {
 		Common::String file = i ? proto->substitute : proto->file;
 		const bool isBitmap = file.hasSuffix(".fon");
 		if (!isBitmap) {
 			if (i)
 				file += bold ? (italic ? "-BoldItalic" : "-Bold") : (italic ? "-Italic" : "-Regular");
-			else
+			else if (!oneFile)
 				file += bold ? (italic ? "bi" : "bd") : (italic ? "i" : "");
 			file += ".ttf";
 		}
@@ -840,7 +849,7 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 			delete font;
 		} else {
 #ifdef USE_FREETYPE2
-			const Font *font = loadTTFFont(stream, DisposeAfterUse::YES, size, kTTFSizeModeCharacterWindows, 0, 0, _ttfRenderMode);
+			const Font *font = loadTTFFont(stream, DisposeAfterUse::YES, size, kTTFSizeModeCharacterWindows, 0, 0, _ttfRenderMode, nullptr, false, oneFile && bold, oneFile && italic);
 			if (font) {
 				_uniFontRegistry[key] = font;
 				return font;
@@ -850,6 +859,10 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 		}
 	}
 	return nullptr;
+}
+
+bool MacFontManager::isWindowsSymbolFont(uint16 id) const {
+	return isWindowsFont(id) && !_fontInfo[id]->windowsFont->substitute;
 }
 
 int MacFontManager::registerTTFFont(const TTFMap ttfList[]) {

@@ -210,6 +210,7 @@ public:
 	 * @return the font's ID, or -1 if there is no font for it
 	 */
 	int registerWindowsFont(const Common::String &name, const Common::String &unknownFont = "Arial");
+	bool isWindowsSymbolFont(uint16 id) const;
 	bool isWindowsFont(uint16 id) const { return _fontInfo.contains(id) && _fontInfo[id]->windowsFont; }
 
 	void forceBuiltinFonts() { _builtInFonts = true; }
