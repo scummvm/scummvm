@@ -20,6 +20,7 @@
  */
 
 #include "common/macresman.h"
+#include "common/memstream.h"
 #include "common/ptr.h"
 
 #include "common/formats/iff_container.h"
@@ -251,7 +252,8 @@ bool Window::playOverviewColumn() {
 				_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
 			case kOverviewMacPaint:
-			case kOverviewPict: {
+			case kOverviewPict:
+			case kOverviewGlue: {
 				const Common::Path path = findPath(icon.name, true, true, false, nullptr, folder);
 				if (path.empty() || !loadOverviewDocument(icon, path))
 					warning("Window::playOverviewColumn(): Cannot load document '%s'", icon.name.c_str());
@@ -322,6 +324,27 @@ bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &
 	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(path));
 	if (!stream || stream->size() <= kHeaderSize)
 		return false;
+
+	if (icon.kind == kOverviewGlue) {
+		// Two rectangles, a picture for each page, the offsets of the pages, the offset of these offsets
+		stream->seek(-4, SEEK_END);
+		const uint32 pages = stream->readUint32BE();
+		const int count = ((int64)stream->size() - pages) / 4 - 1;
+		if (count < 1)
+			return false;
+		stream->seek(pages + (CLIP<int>(icon.delay, 1, count) - 1) * 4);
+		const uint32 start = stream->readUint32BE();
+		const uint32 end = stream->readUint32BE();
+		if (start >= end || end > stream->size())
+			return false;
+
+		// Like a PICT file
+		const uint32 size = kHeaderSize + end - start;
+		byte *data = (byte *)calloc(size, 1);
+		stream->seek(start);
+		stream->read(data + kHeaderSize, end - start);
+		stream.reset(new Common::MemoryReadStream(data, size, DisposeAfterUse::YES));
+	}
 
 	Graphics::ManagedSurface *document;
 	Common::Point origin;
