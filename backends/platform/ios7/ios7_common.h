@@ -33,6 +33,8 @@ enum InputEvent {
 	kInputMouseRightButtonDown,
 	kInputMouseRightButtonUp,
 	kInputMouseDelta,
+	kInputMouseEntered,
+	kInputMouseMoved,
 	kInputOrientationChanged,
 	kInputKeyPressed,
 	kInputApplicationSuspended,
@@ -101,6 +103,7 @@ extern char **iOS7_argv;
 
 bool iOS7_fetchEvent(InternalEvent *event);
 bool iOS7_isBigDevice();
+bool iOS7_lockMouse(bool lock);
 
 void iOS7_buildSharedOSystemInstance();
 void iOS7_main(int argc, char **argv);

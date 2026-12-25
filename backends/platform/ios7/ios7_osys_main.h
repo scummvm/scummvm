@@ -68,6 +68,8 @@ protected:
 	TouchMode _currentTouchMode;
 	int _lastPadX;
 	int _lastPadY;
+	Common::Point _lastPointerPosition;
+	bool _hasPointerPosition = false;
 
 	ScreenOrientation _screenOrientation;
 
