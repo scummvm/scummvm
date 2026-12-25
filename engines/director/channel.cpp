@@ -534,6 +534,16 @@ bool Channel::isActiveText() {
 	return false;
 }
 
+static bool isInQuad(const double *quad, const Common::Point &pos) {
+	bool result = false;
+	for (int i = 0; i < 4; i++) {
+		const double *from = quad + i * 2, *to = quad + (i + 1) % 4 * 2;
+		if ((from[1] > pos.y) != (to[1] > pos.y) && pos.x < from[0] + (to[0] - from[0]) * (pos.y - from[1]) / (to[1] - from[1]))
+			result = !result;
+	}
+	return result;
+}
+
 CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	if (!_visible)
 		return kCollisionNo;
@@ -542,9 +552,12 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
 
 	if (!_drawnEmpty && _drawnDistorted && _sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
-		if (!bbox.contains(pos))
+		// The outline counts, even where a folded quad is not drawn
+		if (!bbox.contains(pos) || !isInQuad(_drawnQuad, pos))
 			return kCollisionNo;
-		return getDrawnQuadMask(_sprite->_ink == kInkTypeMatte)->getPixel(pos.x - bbox.left, pos.y - bbox.top) ? kCollisionYes : kCollisionNo;
+		if (_sprite->_ink != kInkTypeMatte)
+			return kCollisionYes;
+		return getDrawnQuadMask(true)->getPixel(pos.x - bbox.left, pos.y - bbox.top) ? kCollisionYes : kCollisionNo;
 	} else if (_sprite->_cast) {
 		return _sprite->_cast->isWithin(bbox, pos, _sprite->_ink);
 	} else if (!bbox.contains(pos)) {
