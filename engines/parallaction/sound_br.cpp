@@ -78,12 +78,6 @@ static const uint32 kFadeOutBeats = 8;
 // full volume for ADLIBMSC.EXE
 static const int kMaxVolumeDos = 127;
 
-// full volume for destracker.library
-static const int kMaxVolumeAmiga = 64;
-// the original plays every sound at full volume (0x847e): this is the level
-// at which Audio::Paula, used for the music, plays a voice at full volume
-static const int kSfxVolumeAmiga = 96;
-
 class MidiParser_MSC : public MidiParser {
 protected:
 	void parseNextEvent(EventInfo &info) override;
@@ -552,7 +546,8 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 }
 
 int AmigaSoundMan_br::getSfxVolume(int /*volume*/) const {
-	return kSfxVolumeAmiga;
+	// the original plays every sound at full volume (0x847e)
+	return kPaulaVoiceVolume;
 }
 
 void AmigaSoundMan_br::playMusic() {

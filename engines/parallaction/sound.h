@@ -91,6 +91,11 @@ enum {
 	SC_SETMUSICVOLUME
 };
 
+// full volume of an Amiga voice
+static const int kMaxVolumeAmiga = 64;
+// mixer level at which Audio::Paula, used for the music, plays such a voice
+static const int kPaulaVoiceVolume = 96;
+
 struct Channel {
 	Audio::AudioStream *stream;
 	Audio::SoundHandle	handle;
@@ -113,7 +118,6 @@ protected:
 	char			_musicFile[PATH_LEN];
 
 	bool	_sfxLooping;
-	int		_sfxVolume;
 	int		_sfxRate;
 	uint	_sfxChannel;
 
@@ -123,7 +127,7 @@ public:
 	SoundMan_ns(Parallaction_ns *vm);
 	~SoundMan_ns() override {}
 
-	virtual void playSfx(const char *filename, uint channel, bool looping, int volume = -1) { }
+	virtual void playSfx(const char *filename, uint channel, bool looping) { }
 	virtual void stopSfx(uint channel) { }
 
 	void setMusicFile(const char *filename);
@@ -177,7 +181,7 @@ public:
 	void playMusic() override;
 	void stopMusic() override;
 
-	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
+	void playSfx(const char *filename, uint channel, bool looping) override;
 	void stopSfx(uint channel) override;
 
 	void playCharacterMusic(const char *character) override;

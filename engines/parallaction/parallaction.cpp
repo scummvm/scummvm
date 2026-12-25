@@ -1086,7 +1086,6 @@ bool CharacterName::dummy() const {
 void Parallaction::beep() {
 	if (_gameType == GType_Nippon) {
 		_soundMan->execute(SC_SETSFXCHANNEL, 3);
-		_soundMan->execute(SC_SETSFXVOLUME, 127);
 		_soundMan->execute(SC_SETSFXLOOPING, (int32)0);
 		_soundMan->execute(SC_PLAYSFX, "beep");
 	}
