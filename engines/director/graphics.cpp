@@ -338,11 +338,37 @@ void DirectorEngine::draw() {
 	g_system->updateScreen();
 }
 
-const byte *InverseTable::update(const byte *palette, int size) {
+// QuickDraw has only 4 bits per component and takes the color with the fewest steps to it,
+// first the black at the end of the palette and then in the order of the palette
+void InverseTable::fillQuickDraw() {
+	byte cells[1 << 12];
+	for (int i = 0; i < ARRAYSIZE(cells); i++) {
+		int best = INT_MAX;
+		for (int j = -1; j < _size - 1 && best; j++) {
+			const byte index = j < 0 ? _size - 1 : j;
+			const byte *color = _palette + index * 3;
+			const int steps = ABS((color[0] >> 4) - (i >> 8)) + ABS((color[1] >> 4) - (i >> 4 & 15)) + ABS((color[2] >> 4) - (i & 15));
+			if (steps < best) {
+				best = steps;
+				cells[i] = index;
+			}
+		}
+	}
+
+	for (int i = 0; i < ARRAYSIZE(_table); i++)
+		_table[i] = cells[(i >> 11 & 15) << 8 | (i >> 6 & 15) << 4 | (i >> 1 & 15)];
+}
+
+const byte *InverseTable::update(const byte *palette, int size, bool isQuickDraw) {
 	if (size == _size && !memcmp(palette, _palette, size * 3))
 		return _table;
 	memcpy(_palette, palette, size * 3);
 	_size = size;
+
+	if (isQuickDraw) {
+		fillQuickDraw();
+		return _table;
+	}
 
 	// The one which comes first has an advantage. Later versions for Windows have the
 	// palette the other way around.
@@ -410,7 +436,12 @@ const byte *InverseTable::update(const byte *palette, int size) {
 }
 
 const byte *DirectorEngine::getInverseTable() {
-	return _inverseTable.update(_currentPalette, _currentPaletteLength);
+	return _inverseTable.update(_currentPalette, _currentPaletteLength, hasQuickDrawInks());
+}
+
+// Later versions draw all inks themselves
+bool DirectorEngine::hasQuickDrawInks() const {
+	return getVersion() < 700 && (getPlatform() == Common::kPlatformMacintosh || getPlatform() == Common::kPlatformPippin);
 }
 
 uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
@@ -424,9 +455,15 @@ uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
 template <typename T>
 class InkPrimitives final : public Graphics::Primitives {
 public:
-	constexpr InkPrimitives() {}
+	InkPrimitives() {}
 	void drawPoint(int x, int y, uint32 src, void *data) override;
 private:
+	// At 8 bits QuickDraw calculates with 16 bits per component, so there is a carry
+	const bool _hasCarry = sizeof(T) == 1 && g_director->hasQuickDrawInks();
+
+	inline byte add(int a, int b) const { return a + b + (_hasCarry && a + b > 0xff); }
+	inline byte subtract(int a, int b) const { return a - b - (_hasCarry && a < b); }
+
 	inline void decomposeColor(Graphics::MacWindowManager *wm, uint32 color, byte &r, byte &g, byte &b) {
 		if (sizeof(T) == sizeof(byte)) {
 			// Not the palette of the window manager, which can have the gamma correction for the screen
@@ -704,7 +741,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			break;
 		case kInkTypeAdd:
 			// Add src to dst, allowing each channel to overflow and wrap around.
-			*dst = p->findColor(rDst + rSrc, gDst + gSrc, bDst + bSrc);
+			*dst = p->findColor(add(rDst, rSrc), add(gDst, gSrc), add(bDst, bSrc));
 			break;
 		case kInkTypeSubPin:
 			// Subtract src from dst, but pinning each channel so it can't go below 0x00.
@@ -716,7 +753,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			break;
 		case kInkTypeSub:
 			// Subtract src from dst, allowing each channel to underflow and wrap around.
-			*dst = p->findColor(rDst - rSrc, gDst - gSrc, bDst - bSrc);
+			*dst = p->findColor(subtract(rDst, rSrc), subtract(gDst, gSrc), subtract(bDst, bSrc));
 			break;
 		case kInkTypeDark:
 			// Pick the lower of src and dst for each channel, darkening the image.

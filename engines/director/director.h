@@ -162,9 +162,11 @@ const int SCALE_THRESHOLD = 0x100;
 // nearest color.
 class InverseTable {
 public:
-	const byte *update(const byte *palette, int size);	// Palettes have up to 256 colors
+	const byte *update(const byte *palette, int size, bool isQuickDraw = false);	// Palettes have up to 256 colors
 
 private:
+	void fillQuickDraw();
+
 	byte _table[1 << 15];
 	byte _palette[256 * 3];
 	int _size = 0;
@@ -244,6 +246,7 @@ public:
 
 	Graphics::Primitives *getInkPrimitives();
 	const byte *getInverseTable();	// For the current palette
+	bool hasQuickDrawInks() const;	// Do the inks calculate like QuickDraw?
 	uint32 getColorBlack();
 	uint32 getColorWhite();
 
