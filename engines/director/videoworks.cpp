@@ -784,6 +784,20 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return Common::String::format("set the checkBoxAccess to %s\nset %s to the checkBoxAccess", access.c_str(), variable("vwCheckBoxStyle").c_str());
 	}
 
+	if (command == "dialogstyle") {
+		// Typing, frame, selection
+		static const char *const names[] = { "", "", "selStart", "selEnd" };
+		Common::String res;
+		for (int i = 0; i < 4 && !args.empty(); i++) {
+			const Common::String value = expression(nextVWWord(args));
+			if (value.empty())
+				return "";
+			if (*names[i])
+				res += Common::String::format("set the %s to %s\n", names[i], value.c_str());
+		}
+		return res.empty() ? "nothing" : res;
+	}
+
 	if (command == "zoombox") {
 		const Common::String start = expression(nextVWWord(args));
 		const Common::String end = expression(args);
@@ -984,6 +998,10 @@ void Score::loadActionsVW() {
 	_movie->_checkBoxType = Graphics::kCBInsetBlack;
 	if (g_lingo->_globalvars.contains("vwCheckBoxStyle"))
 		_movie->_checkBoxAccess = g_lingo->_globalvars["vwCheckBoxStyle"].asInt();
+
+	// All text of a field is marked
+	_movie->_selStart = 0;
+	_movie->_selEnd = 0x7fff;
 
 	// Codes below 16 are commands, for the others the list has the text
 	_actions[kVWContinue] = "continue";

@@ -346,7 +346,8 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._scriptId = CastMemberID(stream.readByte(), DEFAULT_CAST_LIB);
 			sprite._copyBackMask |= kSCBCastId;
 			if (g_director->getVersion() < 100) {
-				// Code 8 of VideoWorks, not an entry of the action list
+				// Codes of VideoWorks, not entries of the action list
+				sprite._editable = sprite._scriptId.member == 7;
 				sprite._moveable = sprite._scriptId.member == 8;
 				sprite._copyBackMask |= kSCBMoveable;
 			}
