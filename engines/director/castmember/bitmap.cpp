@@ -358,7 +358,7 @@ BitmapCastMember::~BitmapCastMember() {
 }
 
 // Copies a bitmap, stretched to the size of the sprite. The indexes are those of the member before any conversion
-static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surface &indexes, Graphics::Surface *target, const Common::Rect &srcRect, const Common::Rect &bbox, const byte *pal = nullptr) {
+static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surface &indexes, Graphics::Surface *target, const Common::Rect &srcRect, const Common::Rect &bbox, const byte *pal = nullptr, bool is1Bit = false) {
 	const int w = bbox.width(), h = bbox.height();
 	const int srcW = indexes.w, srcH = indexes.h;
 
@@ -366,7 +366,7 @@ static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surf
 			(g_director->getVersion() < 500 && src == &indexes) ||	// copyStretchImg() does it
 			indexes.format.bytesPerPixel != 1 || src->w != srcW || src->h != srcH ||
 			w <= 0 || h <= 0 || srcW <= 0 || srcH <= 0 || (w >= srcW && h >= srcH)) {
-		copyStretchImg(src, target, srcRect, bbox, pal);
+		copyStretchImg(src, target, srcRect, bbox, pal, is1Bit);
 		return;
 	}
 
@@ -526,7 +526,7 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		widget->getSurface()->clear(g_director->_wm->_colorWhite);
 		if (!maskedPart.isEmpty()) {
 			Graphics::Surface scaled;
-			copyStretchBitmap(srcSurface, _picture->_surface, &scaled, _initialRect, maskedPart, pal);
+			copyStretchBitmap(srcSurface, _picture->_surface, &scaled, _initialRect, maskedPart, pal, _bitsPerPixel == 1);
 			widget->getSurface()->copyRectToSurface(scaled, maskedPart.left, maskedPart.top, Common::Rect(maskedPart.width(), maskedPart.height()));
 			scaled.free();
 		}
@@ -538,7 +538,8 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 			widget->getSurface()->surfacePtr(),
 			_initialRect,
 			bbox,
-			pal
+			pal,
+			_bitsPerPixel == 1
 		);
 	}
 
@@ -690,7 +691,7 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	Graphics::Surface tmp;
 	tmp.create(bbox.width(), bbox.height(), g_director->_pixelformat);
 
-	copyStretchBitmap(&_picture->_surface, _picture->_surface, &tmp, _initialRect, bbox);
+	copyStretchBitmap(&_picture->_surface, _picture->_surface, &tmp, _initialRect, bbox, nullptr, _bitsPerPixel == 1);
 
 	_noMatte = true;
 

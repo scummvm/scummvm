@@ -369,10 +369,12 @@ static void getStretchedLines(int source, int target, int error, Common::Array<C
 	}
 }
 
-Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height) {
+Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, int height, bool is1Bit) {
 	Common::Array<Common::Point> rows, columns;
 	getStretchedLines(source.h, height, height > source.h ? source.h / 2 - 1 : (source.h - 1) / 2, rows);
-	getStretchedLines(source.w, width, (MIN<int>(source.w, width) - 1) / 2, columns);
+	// The routine for exactly 1.5 times as wide begins with a single column
+	const bool isSpecial = is1Bit && width * 2 == source.w * 3;
+	getStretchedLines(source.w, width, isSpecial ? source.w / 2 : (MIN<int>(source.w, width) - 1) / 2, columns);
 
 	Graphics::Surface *target = new Graphics::Surface();
 	target->create(width, height, source.format);
@@ -391,7 +393,7 @@ Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, in
 	return target;
 }
 
-void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targetSurface, const Common::Rect &srcRect, const Common::Rect &targetRect, const byte *pal) {
+void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targetSurface, const Common::Rect &srcRect, const Common::Rect &targetRect, const byte *pal, bool is1Bit) {
 	if (!(srcSurface) || !(targetSurface))
 		return;
 	if ((srcSurface->h <= 0) || (srcSurface->w <= 0)) {
@@ -407,7 +409,7 @@ void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targ
 	Graphics::Surface *temp2 = nullptr;
 	bool needScale = targetRect.width() != srcRect.width() || targetRect.height() != srcRect.height();
 	if (needScale && srcSurface->format.bytesPerPixel == 1 && g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500) {
-		srcSurface = temp2 = scaleQuickDraw(*srcSurface, targetRect.width(), targetRect.height());
+		srcSurface = temp2 = scaleQuickDraw(*srcSurface, targetRect.width(), targetRect.height(), is1Bit);
 		needScale = false;
 	}
 	// Convert source surface to target colourspace (if required)

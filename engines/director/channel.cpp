@@ -438,7 +438,7 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 				if (_sprite->placeMask(place, picture, maskRect)) {
 					_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height());
 					if (!maskRect.isEmpty()) {
-						Graphics::Surface *scaled = scaleQuickDraw(bitmap->_picture->_surface, maskRect.width(), maskRect.height());
+						Graphics::Surface *scaled = scaleQuickDraw(bitmap->_picture->_surface, maskRect.width(), maskRect.height(), true);
 						_mask->copyRectToSurface(*scaled, maskRect.left, maskRect.top, Common::Rect(maskRect.width(), maskRect.height()));
 						scaled->free();
 						delete scaled;
