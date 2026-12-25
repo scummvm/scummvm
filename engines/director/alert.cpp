@@ -31,6 +31,7 @@
 
 #include "director/director.h"
 #include "director/alert.h"
+#include "director/shape-mask.h"
 
 namespace Director {
 
@@ -42,12 +43,14 @@ struct AlertLayout {
 	int16 buttonX, buttonY, buttonWidth, buttonHeight;
 };
 
-static const AlertLayout alertMac4 = { 396, 186, 31, 21, 84, 18, 291, 142, 88, 26 };
+static const AlertLayout alertMac2 = { 322, 152, -1, -1, 24, 14, 223, 113, 88, 28 };	// Without an icon, also Director 3
+static const AlertLayout alertMac4 = { 396, 186, 31, 21, 84, 18, 291, 141, 88, 28 };
 static const AlertLayout alertMac5 = { 405, 104, 28, 18, 84, 18, 303, 60, 87, 26 };
 static const AlertLayout alertWin4 = { 386, 195, 26, 35, 78, 32, 290, 159, 80, 20 };
 static const AlertLayout alertWin5 = { 345, 125, 14, 33, 54, 33, 135, 88, 75, 23 };
 
 enum {
+	kAlertMenuBarHeight = 20,
 	kAlertIconSize = 32,
 	kAlertMargin = 13,
 	kAlertTitleHeight = 18
@@ -79,20 +82,22 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	MacDialog(g_director->_wm->_screen, g_director->_wm, 0, nullptr, 0, buttons, 0) {
 	_windows = g_director->getPlatform() == Common::kPlatformWindows;
 	_old = g_director->getVersion() < 500;
-	_layout = _windows ? (_old ? &alertWin4 : &alertWin5) : (_old ? &alertMac4 : &alertMac5);
+	const bool isMac2 = !_windows && g_director->getVersion() < 400;
+	_layout = _windows ? (_old ? &alertWin4 : &alertWin5) : isMac2 ? &alertMac2 : (_old ? &alertMac4 : &alertMac5);
 
 	_textFont = _font;
 	if (_windows)
 		_textFont = _old ? windowsFont("System", 12, Graphics::kMacFontRegular) : windowsFont("MS Sans Serif", 9, Graphics::kMacFontRegular);
-	_textFont->wordWrapText(text, _layout->width - _layout->textX - kAlertMargin, _lines);
+	// The Mac fonts have their characters at the places of Mac Roman
+	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin, _lines);
 
 	// The box grows with the text, but Director 4 has a fixed one that we only enlarge when needed
 	const int space = _old ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
 	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - space);
 	const int height = _layout->height + extra;
 
-	// All but the later Mac ones are above the centre of the screen
-	const int top = (_screen->h - height) / (_windows || _old ? 4 : 2);
+	// Director 2 and 3 centre it below the menu bar, all others but the later Mac ones are above the centre of the screen
+	const int top = isMac2 ? (_screen->h + kAlertMenuBarHeight - height) / 2 : (_screen->h - height) / (_windows || _old ? 4 : 2);
 	_bbox = Common::Rect(Common::Point((_screen->w - _layout->width) / 2, top), _layout->width, height);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
 	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
@@ -152,7 +157,7 @@ void AlertDialog::drawIcon(int x, int y) {
 }
 
 void AlertDialog::drawMacBox(const Common::Rect &button, bool pressed) {
-	static const uint32 frame[] = { 0xccccff, 0xbbbbbb, 0x7a7a99 };
+	const uint32 frame[] = { 0xccccff, 0xbbbbbb, _old ? 0x666699u : 0x7a7a99u };	// The first one is what 256 colors have
 	const uint32 back = color(_old ? 0xffffff : 0xdddddd), black = color(0);
 	Common::Rect r(_bbox);
 	_screen->fillRect(r, black);
@@ -171,12 +176,15 @@ void AlertDialog::drawMacBox(const Common::Rect &button, bool pressed) {
 	// The ring of the default button, then the button
 	const uint32 inside = pressed ? black : color(_old ? 0xffffff : 0xeeeeee);
 	const uint32 fills[] = { black, back, black, inside };
-	static const int insets[] = { 0, 3, 4, 5 };
-	Graphics::Primitives &primitives = _wm->getDrawPrimitives();
+	static const int insets[] = { 0, 3, 4, 5 }, radii[] = { 8, 5, 5, 4 };
 	for (uint i = 0; i < ARRAYSIZE(fills); i++) {
-		Graphics::MacPlotData pd(_screen, nullptr, &_wm->getPatterns(), 1, 0, 0, {1, 1}, fills[i], false);
-		Common::Rect b(button.left + insets[i], button.top + insets[i], button.right - insets[i] - 1, button.bottom - insets[i] - 1);
-		primitives.drawRoundRect1(b, 9 - insets[i], fills[i], true, &pd);
+		Common::Rect b(button);
+		b.grow(-insets[i]);
+		const ShapeMask shape(kImageShapeRoundRect, b.width(), b.height(), radii[i]);
+		for (int y = 0; y < b.height(); y++)
+			for (int x = 0; x < b.width(); x++)
+				if (shape.contains(x, y))
+					_screen->setPixel(b.left + x, b.top + y, fills[i]);
 	}
 }
 
@@ -233,7 +241,8 @@ void AlertDialog::paint() {
 		drawWindowsBox(button, pressed);
 	else
 		drawMacBox(button, pressed);
-	drawIcon(_bbox.left + _layout->iconX, _bbox.top + _layout->iconY);
+	if (_layout->iconX >= 0)
+		drawIcon(_bbox.left + _layout->iconX, _bbox.top + _layout->iconY);
 
 	const int height = _textFont->getFontHeight();
 	for (uint i = 0; i < _lines.size(); i++)
