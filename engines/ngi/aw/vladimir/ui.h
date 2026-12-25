@@ -171,9 +171,9 @@ void CAwPicture_assign(Lostpilots::CAwPicture *dest, const Lostpilots::CAwPictur
 
 // Functions of the other classes that the dialogs call
 // project_enterScene (462A70): the scene id, flag 1 stacks it on the modal list
-void project_enterScene(int id, int flag);
+// void project_enterScene(int id, int flag);
 // CVladimirScene_getLayer (4A04B0): 0 to 2 by the object bottom and the ground, -1 none
-int CVladimirScene_getLayer(Lostpilots::CScene *scene, Lostpilots::CGameObject *obj);
+// int CVladimirScene_getLayer(Lostpilots::CScene *scene, Lostpilots::CGameObject *obj);
 // Repository_createAniObject (4A1DD0): noWrap is the third argument (repository.h)
 AniObject *repositoryCreateAniObject(Lostpilots::CRepository *repo, int id, int noWrap);
 

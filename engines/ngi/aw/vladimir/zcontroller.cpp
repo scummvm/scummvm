@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/vladimir/framework.h"
 #include "ngi/aw/vladimir/ui.h"
 
 namespace NGI {

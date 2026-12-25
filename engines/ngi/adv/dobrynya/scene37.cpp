@@ -1100,7 +1100,8 @@ public:
 	void update(int ms) override;
 
 	// scene37_cameraGetTargetX (414730, vtable +48): the middle between Dobrynya and the Zmey
-	int getTargetX() const;
+	// FIXME: Unused method
+	// int getTargetX() const;
 
 private:
 	// scene37_cameraScrollHome (414630)
@@ -1151,6 +1152,8 @@ void Scene37Camera::update(int ms) {
 }
 
 // scene37_cameraGetTargetX (414730)
+// FIXME: Unused method
+#if 0
 int Scene37Camera::getTargetX() const {
 	int x = (_dob->_ani->getPos().x + _zmey->getPosX()) / 2;
 
@@ -1159,6 +1162,7 @@ int Scene37Camera::getTargetX() const {
 
 	return x;
 }
+#endif
 
 // scene37_endFight (412C00): the win, the movie goes on with the scene 41
 void scene37_endFight(bool win) {
