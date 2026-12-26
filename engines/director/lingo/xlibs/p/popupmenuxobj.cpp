@@ -169,11 +169,20 @@ PopUpMenuXObject::PopUpMenuXObject(ObjectType ObjectType) : Object<PopUpMenuXObj
 	_objType = ObjectType;
 }
 
+// Lingo has Unicode, the menu the characters of its font
+static Common::String popMenuText() {
+	return g_lingo->pop().asString().decode(Common::kUtf8).encode(g_director->getPlatformEncoding());
+}
+
+static void pushItemText(const Graphics::MacMenuItem *item) {
+	g_lingo->push(Datum(item ? item->text.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8) : Common::String()));
+}
+
 void PopUpMenuXObj::m_new(int nargs) {
 	PopUpMenuXObject *me = static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj);
 
 	int menuId = g_lingo->pop().asInt();
-	Common::String menuList = g_lingo->pop().asString();
+	Common::String menuList = popMenuText();
 	if (menuId < 100 || menuId > 1000) {
 		warning("PopUpMenuXObj::m_new: Menu ID %d is not between 100 and 1000", menuId);
 		g_lingo->push(Datum(-50));
@@ -237,8 +246,7 @@ void PopUpMenuXObj::m_popNum(int nargs) {
 }
 
 void PopUpMenuXObj::m_popText(int nargs) {
-	const Graphics::MacMenuItem *item = getMenuItem(popUp());
-	g_lingo->push(Datum(item ? item->text : Common::String()));
+	pushItemText(getMenuItem(popUp()));
 }
 
 void PopUpMenuXObj::m_smart(int nargs) {
@@ -247,7 +255,7 @@ void PopUpMenuXObj::m_smart(int nargs) {
 }
 
 void PopUpMenuXObj::m_appendMenu(int nargs) {
-	Common::String items = g_lingo->pop().asString();
+	Common::String items = popMenuText();
 	PopUpMenuXObject *me = getMenu();
 	if (me)
 		me->_menu->appendItems(items);
@@ -266,8 +274,7 @@ void PopUpMenuXObj::m_enableItem(int nargs) {
 }
 
 void PopUpMenuXObj::m_getItem(int nargs) {
-	const Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
-	g_lingo->push(Datum(item ? item->text : Common::String()));
+	pushItemText(getMenuItem(g_lingo->pop().asInt()));
 }
 
 void PopUpMenuXObj::m_getMenuID(int nargs) {
@@ -275,7 +282,7 @@ void PopUpMenuXObj::m_getMenuID(int nargs) {
 }
 
 void PopUpMenuXObj::m_setItem(int nargs) {
-	Common::String text = g_lingo->pop().asString();
+	Common::String text = popMenuText();
 	Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
 	if (item)
 		item->text = text;
