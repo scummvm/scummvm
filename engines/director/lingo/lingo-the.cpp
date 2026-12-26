@@ -37,6 +37,7 @@
 #include "director/score.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/shape.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/text.h"
 #include "director/lingo/lingo-builtins.h"
@@ -1430,9 +1431,17 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		setTheEntityReadOnly(kTheFrameLabel);
 		break;
 	case kTheFramePalette:
-		if (score->isRecording())
-			score->_currentFrame->_mainChannels.palette.paletteId = d.asMemberID();
-		else
+		if (score->isRecording()) {
+			PaletteInfo palette;
+			palette.paletteId = d.asMemberID();
+			if (palette.paletteId.member) {
+				palette.speed = 30;
+				palette.frameCount = palette.cycleCount = movie->_version < kFileVer700 ? 1 : 0;
+				palette.normal = true;
+				palette.firstColor = palette.lastColor = g_director->transformColor(0x80);
+			}
+			score->_currentFrame->_mainChannels.palette = palette;
+		} else
 			setTheEntityReadOnly(kTheFramePalette);
 		break;
 	case kTheFrameScript:
@@ -1456,7 +1465,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 		break;
 	case kTheFrameTempo:
-		if (score->isRecording())
+		if (score->isRecording() && movie->_version >= kFileVer600) {
+			score->_currentFrame->_mainChannels.tempo = kTempoRate;
+			score->_currentFrame->_mainChannels.tempoCuePoint = CLIP(d.asInt(), 1, 999);
+		} else if (score->isRecording())
 			score->_currentFrame->_mainChannels.tempo = CLIP(d.asInt(), 0, 255);
 		else
 			setTheEntityReadOnly(kTheFrameTempo);
@@ -2160,6 +2172,12 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	return d;
 }
 
+// Before D7 the line of a new shape sprite is that of the cast member
+static void setRecordedLineSize(const Score *score, Sprite *sprite) {
+	if (score->isRecording() && g_director->getVersion() < 700 && sprite->_cast && sprite->_cast->_type == kCastShape)
+		sprite->_thickness = (sprite->_thickness & ~kTThickness) | (((ShapeCastMember *)sprite->_cast)->_lineThickness & kTThickness);
+}
+
 void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	Movie *movie = _vm->getCurrentMovie();
 	Score *score = movie->getScore();
@@ -2252,6 +2270,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			if (targetMember != sprite->_castId || channel->isCleared()) {
 				channel->setCast(targetMember);
 				// Ensure the new sprite, whether larger or smaller, appears correctly on the screen
+				setRecordedLineSize(score, sprite);
 			}
 		}
 		break;
@@ -2292,6 +2311,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			// we enforce them here
 			if (castId != sprite->_castId || channel->isCleared() || (castMember && castMember->_type == kCastDigitalVideo)) {
 				channel->setCast(castId);
+				setRecordedLineSize(score, sprite);
 			}
 		}
 		break;

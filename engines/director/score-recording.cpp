@@ -106,6 +106,9 @@ void Score::beginRecording() {
 
 void Score::recordFrame() {
 	Frame *frame = new Frame(*_currentFrame);
+	// See loadCachedFrame()
+	if (frame->_sourceFrame && !frame->_mainChannels.tempo && _curFrameNumber <= _scoreCache.size())
+		frame->_mainChannels.tempo = _scoreCache[_curFrameNumber - 1]->_mainChannels.tempo;
 
 	for (uint i = 0; i < _channels.size() && i < frame->_sprites.size(); i++) {
 		const CastMemberID oldScript = frame->_sprites[i]->_scriptId;
