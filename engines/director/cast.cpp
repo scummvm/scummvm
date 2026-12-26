@@ -278,6 +278,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		member = new TextCastMember(this, castId, stream, _version);
 	} else if (type.equalsIgnoreCase("bitmap")) {
 		member = new BitmapCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("script")) {
+		member = new ScriptCastMember(this, castId);
 	} else {
 		member = XtraCastMember::create(this, castId, type);
 	}

@@ -425,6 +425,14 @@ void LingoArchive::removeCode(ScriptType type, uint16 id) {
 	if (!ctx)
 		return;
 
+	Common::Array<Common::String> handlers;
+	for (auto &it : functionHandlers) {
+		if (it._value.ctx == ctx)
+			handlers.push_back(it._key);
+	}
+	for (auto &it : handlers)
+		functionHandlers.erase(it);
+
 	ctx->decRefCount();
 	scriptContexts[type].erase(id);
 }

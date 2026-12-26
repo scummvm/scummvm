@@ -30,6 +30,7 @@ class ScriptCastMember : public CastMember {
 public:
 	ScriptCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	ScriptCastMember(Cast *cast, uint16 castId, ScriptCastMember &source);
+	ScriptCastMember(Cast *cast, uint16 castId) : CastMember(cast, castId), _scriptType(kMovieScript) { _type = kCastLingoScript; }
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new ScriptCastMember(cast, castId, *this)); }
 

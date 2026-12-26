@@ -118,17 +118,31 @@ Datum ScriptCastMember::getField(int field) {
 void ScriptCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheScriptType:
-		warning("ScriptCastMember::setField(): setting scriptType! This probably isn't going to work as it doesn't recategorize the script.");
-		if (d.type == SYMBOL) {
-			if (d.u.s->equalsIgnoreCase("movie")) {
-				_scriptType = kMovieScript;
-			} else if (d.u.s->equalsIgnoreCase("score")) {
-				_scriptType = kScoreScript;
-			} else if (d.u.s->equalsIgnoreCase("parent")) {
-				_scriptType = kParentScript;
-			}
+	{
+		const ScriptType oldType = _scriptType;
+		const Common::String type = d.asString();
+		if (type.equalsIgnoreCase("movie"))
+			_scriptType = kMovieScript;
+		else if (type.equalsIgnoreCase("score"))
+			_scriptType = kScoreScript;
+		else if (type.equalsIgnoreCase("parent"))
+			_scriptType = kParentScript;
+		else
+			g_lingo->lingoError("Unknown script type: %s", type.c_str());
+
+		const CastMemberInfo *info = _cast->getCastMemberInfo(_castId);
+		if (_scriptType == oldType)
+			return;
+		if (!info || info->script.empty()) {
+			// shortcut: scripts without their text can't be compiled again
+			if (_cast->_lingoArchive->getScriptContext(oldType, _castId))
+				warning("ScriptCastMember::setField(): The script stays of the old type");
+			return;
 		}
+		_cast->_lingoArchive->removeCode(oldType, _castId);
+		_cast->_lingoArchive->addCode(info->script.decode(Common::kUtf8), _scriptType, _castId);
 		return;
+	}
 	default:
 		break;
 	}
