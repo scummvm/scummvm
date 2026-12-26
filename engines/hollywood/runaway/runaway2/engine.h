@@ -116,6 +116,7 @@ public:
 	void music(uint track, int fadeOut, int fadeIn) { _commands.push({kMusic, track, fadeOut, fadeIn}); }
 	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
+	void lockCamera(bool lock) { _commands.push({kLockCamera, lock}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
 	Common::Point position() const { return _position; }
 	Common::Point mousePosition() const { return _mouse; }
@@ -140,7 +141,7 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
-		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kInventoryEffect, kFinish };
+		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kInventoryEffect, kLockCamera, kFinish };
 	enum { kPortraitAnimation = 0xfe, kReachAnimation = 0xff, kIdeaBank = 7 };
 	enum { kDoubleClickDelay = 500 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
@@ -152,6 +153,7 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	void walkToChapterOneHotspot(byte id, uint action, int approach);
 	void chapterOneCues(uint first, uint last);
 	bool chapterTwo() const { return _room && _room->id >= kColonel && _room->id <= kKoala; }
 	void enterChapterTwo(uint entry);
@@ -447,6 +449,7 @@ private:
 	void enterCockpit(uint entry);
 	void enterQuicksand(uint entry);
 	void enterBridge();
+	void advanceBridge(bool entering);
 	void drawCockpit();
 	void updateCockpit(uint elapsed);
 	void cockpitCues(uint first, uint last);
@@ -571,6 +574,7 @@ private:
 	const Room *_room = nullptr;
 	uint16 _entry = 0;
 	Common::Point _position, _camera, _mouse;
+	bool _cameraLocked = false;
 	Common::Point _panStart, _panEnd;
 	uint _panDuration = 0;
 	byte _facing = 1, _selected = 0, _hovered = 0;
@@ -620,6 +624,7 @@ private:
 	RunawayIdleBody _idleBody;
 	bool _bodyIdle = false;
 	uint _coliseumActors[6] = {};
+	uint _bridgeFrames[4] = {};
 	uint _soldierPause = 0;
 	uint32 _tarantulaReply = 0;
 	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;

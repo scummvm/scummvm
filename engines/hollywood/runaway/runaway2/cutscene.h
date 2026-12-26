@@ -41,6 +41,7 @@ public:
 	bool intro(uint entry);
 	bool chat(uint scene);
 	bool colonelReply(uint line);
+	bool bridgeSign();
 	bool chapterTwoMovie(uint number);
 	bool chapterThreeMovie(uint number);
 	bool chapterFourMovie(uint number);

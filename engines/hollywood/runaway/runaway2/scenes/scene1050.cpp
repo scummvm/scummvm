@@ -30,7 +30,7 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"INSIDE OF THE HYDROPLANE", {699, 408}, {699, 408}, 304, 301, 0, 1, 4, 4, "GET INTO THE HYDROPLANE"},
 	{"JUNGLE", {30, 459}, {30, 459}, 305, 306, 0, 0, 4, 4, "GO TOWARDS THIS PART OF THE JUNGLE"},
-	{"JUNGLE", {1890, 450}, {1890, 450}, 307, 308, 0, 1, 4, 4, "GO TOWARDS THIS PART OF THE JUNGLE"},
+	{"JUNGLE", {1890, 450}, {1890, 450}, 307, 308, 0, 3, 4, 4, "GO TOWARDS THIS PART OF THE JUNGLE"},
 	{"TREETOP", {590, 435}, {590, 435}, 311, 312, 1, -1, 1, 4, "CLIMB TO THE TREETOP"},
 	{"HYDROPLANE WING", {}, {276, 290}, 313, 314, 0, 0, 1, 2, "PUSH #"},
 	{"HATCH", {954, 327}, {954, 330}, 315, 316, 0, 0, 1, 2, "OPEN #"},
@@ -54,7 +54,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{302, 1}, {304, 2}, {309, 6}, {312, 9}, {314, 11}, {318, 14}, {319, 15}
+	{302, 1}, {304, 2}, {309, 6}, {314, 11}, {318, 14}, {319, 15}
 };
 
 void closeHatch(RunawayEngine &vm) {
@@ -81,7 +81,7 @@ void searchHatch(RunawayEngine &vm) {
 	else
 		vm.say(12, vm.restoredContentEnabled() ? 3 + vm.randomVariant(3) : 3);
 	vm.approach(954, 327, 3);
-	vm.animate(14, 0, 28);
+	vm.animate(14, 0, 17);
 	if (!vm.has(kWater)) {
 		vm.say(12, 6);
 		vm.showItem(kWater);
@@ -97,9 +97,9 @@ void searchHatch(RunawayEngine &vm) {
 		vm.showItem(kSpray);
 		vm.say(12, 11);
 		vm.hideItem();
-	} else {
-		vm.say(12, 12);
 	}
+	vm.say(12, 12);
+	vm.animate(14, 18, 28);
 	vm.setFlag(kSearchedHatch);
 }
 
@@ -111,16 +111,9 @@ void shootBag(RunawayEngine &vm) {
 	vm.say(20, 1);
 	vm.approach(590, 435, 7);
 	vm.animate(16, 0, 26);
+	vm.animate(16, 27, 130, true);
 	vm.say(20, 2);
-	vm.effect(22);
-	vm.animate(16, 27, 91);
-	vm.effect(46);
-	vm.animate(16, 92, 97);
-	vm.effect(40);
-	vm.animate(16, 98, 114);
-	vm.effect(41);
-	vm.animate(16, 115, 129);
-	vm.animate(16, 130, 142, true);
+	vm.animate(16, 131, 142, true);
 	vm.say(20, 3);
 	vm.showItem(kBag);
 	vm.say(20, 4);
@@ -138,14 +131,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(3, vm.flag(kTriedLeftPath));
 		break;
 	case 306:
-		if (vm.flag(kTriedLeftPath) && vm.randomVariant(2)) {
+		if (vm.flag(kTriedLeftPath) && vm.randomVariant(100) >= 20) {
 			vm.say(4, 2);
 			break;
 		}
 		vm.say(4, vm.flag(kTriedLeftPath) ? 3 : 0);
 		vm.approach(30, 459, 6);
 		vm.effect(44);
-		vm.approach(250, 459, 3);
+		vm.approach(300, 459, 3);
 		vm.say(4, vm.flag(kTriedLeftPath) ? 4 : 1);
 		vm.setFlag(kTriedLeftPath);
 		break;
@@ -157,11 +150,27 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(1111);
 		break;
 	case 311:
-		vm.animate(30, 0, 23);
+		vm.animate(30, 0, 6);
+		vm.delay(480);
+		vm.animate(30, 7, 14);
+		vm.delay(600);
+		vm.animate(30, 15, 23);
 		vm.say(8, vm.flag(kSawBag));
 		break;
+	case 312:
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(9);
+		break;
 	case 313:
-		vm.say(10, vm.randomVariant(3));
+		if (vm.randomVariant(2)) {
+			vm.say(10, 2);
+		} else {
+			vm.say(10);
+			if (vm.randomVariant(2)) {
+				vm.delay(1000);
+				vm.say(10, 1);
+			}
+		}
 		break;
 	case 315:
 		searchHatch(vm);
@@ -178,13 +187,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 323:
 		vm.say(19, !vm.flag(kSawBag) ? 0 : vm.has(kBag) ? 6 : 4);
-		vm.approach(590, 435, 7);
-		vm.animate(24, 0, 31);
+		vm.animate(24, 0, 30);
 		if (vm.restoredContentEnabled() && !vm.flag(kSawBag))
 			vm.say(19, 1);
 		vm.movie(vm.has(kBag) ? 6 : 7);
-		vm.animate(24, 32, 50);
+		vm.animate(24, 31, 50);
 		if (!vm.flag(kSawBag)) {
+			vm.approach(590, 435, 4);
 			vm.say(19, 3);
 			vm.changeFlag(kSawBag);
 		}
@@ -198,13 +207,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 			break;
 		}
 		vm.say(21);
-		vm.approach(1428, 417, 5);
 		vm.animate(20, 0, 57);
 		vm.animate(20, 56, 41);
 		vm.animate(20, 58, 74);
 		vm.animate(20, 73, 58);
 		vm.animate(20, 41, 41);
 		vm.animate(20, 75, 91);
+		vm.queueTake(kKey);
 		vm.changeFlag(kWeldedKey);
 		vm.showItem(kKey);
 		vm.say(21, 1);
@@ -226,7 +235,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.effect(43);
 		vm.animate(18, 42, 85);
 		vm.changeFlag(kPlacedLens);
-		vm.take(kMagnifier);
+		vm.queueTake(kMagnifier);
 		vm.say(22, 3);
 		break;
 	case 328:
@@ -256,20 +265,23 @@ void RunawayEngine::enterJungle(uint entry) {
 	_position = Common::Point(699, 408);
 	_facing = 5;
 	animate(11, 0, 14);
+	Common::Point target = _position;
 	if (!flag(kEnteredJungle)) {
 		say(0);
-		approach(689, 438, 4);
+		target = Common::Point(689, 438);
+		approach(target.x, target.y, 4);
 		lookAround();
-		approach(689, 438, 0);
+		approach(target.x, target.y, 0);
 		lookAround();
-		approach(689, 438, 4);
+		approach(target.x, target.y, 4);
 		say(0, 1);
 		changeFlag(kEnteredJungle);
 	} else if (!has(kLicense)) {
 		animate(22, 0, 24);
 		changeFlag(kEnteredJungle, 2);
 		say(0, 2);
-		approach(600, 424, 5);
+		target = Common::Point(600, 424);
+		approach(target.x, target.y, 5);
 		reach(4, 0);
 		showItem(kLicense);
 		say(0, 3);
@@ -279,6 +291,7 @@ void RunawayEngine::enterJungle(uint entry) {
 	}
 	if (flag(kLeverOpen) && flag(kLeverSlips) == 1 && !flag(kLeverFixed)) {
 		closeHatch(*this);
+		approach(target.x, target.y, 1);
 		say(0, 5);
 	}
 }
@@ -292,14 +305,12 @@ void RunawayEngine::drawJungle() {
 		drawGraphic(22, 24);
 	if (flag(kPlacedLens) && animation != 20)
 		drawGraphic(18, 86);
+	if (animation == 16 && frame >= 107)
+		drawGraphic(26, MIN<uint>(21, frame - 106));
 	if (animation == 22 || animation == 28)
 		drawBrian();
 	else
 		drawActor();
-	if (animation == 16 && frame >= 93 && frame < 112)
-		drawGraphic(26, 21);
-	else if (animation == 16 && frame >= 126)
-		drawGraphic(26, frame - 126);
 	drawGraphic(_position.y < 390 && _position.x > 930 ? 13 : 4);
 	drawGraphic(28, animation == 28 ? frame : flag(kLeverOpen) ? 0 : 7);
 	drawGraphic(5, 0, 25 - _camera.x / 4);

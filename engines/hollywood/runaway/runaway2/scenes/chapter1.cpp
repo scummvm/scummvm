@@ -24,6 +24,53 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+void RunawayEngine::walkToChapterOneHotspot(byte id, uint action, int approach) {
+	const Hotspot &spot = *hotspot(id);
+	byte facing = 1;
+	switch (_room->id) {
+	case kPlane:
+		if (action == 301 && !flag(kSawDoor))
+			approach = -1;
+		else if (action == 307 && !flag(kSawBoxes))
+			approach = 1;
+		else if (action == 308 && flag(kSearchedBoxes))
+			approach = 0;
+		else if (action == 315)
+			approach = 1;
+		else if (action == 319)
+			approach = -1;
+		if (id == 2)
+			facing = 0;
+		break;
+	case kJungle:
+		if (action == 323 || (action == 325 && !flag(kWeldedKey)))
+			approach = 1;
+		else if (action == 322 || action == 324 || action == 327 || action == 328)
+			approach = -1;
+		if (id == 4 || id == 8)
+			facing = 7;
+		break;
+	case kQuicksand:
+		facing = id == 5 ? 5 : 7;
+		break;
+	case kBridge:
+		if (action == 314)
+			approach = -1;
+		if (id == 5)
+			facing = 3;
+		break;
+	default:
+		break;
+	}
+
+	if (approach == 3)
+		walk(spot.approach, 0xff, true, false);
+	else if (approach == 1)
+		walk(spot.approach, facing, true);
+	else
+		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt), true);
+}
+
 void RunawayEngine::enterChapterOne(uint entry) {
 	switch (_room->id) {
 	case kPlane: enterPlane(entry); break;
@@ -37,30 +84,54 @@ void RunawayEngine::enterChapterOne(uint entry) {
 
 void RunawayEngine::chapterOneCues(uint first, uint last) {
 	static const FootstepCue steps[] = {
-		{kPlane, 10, 2, 967, 364, {9}},
+		{kPlane, 10, 2, 967, 364, {8}},
 		{kPlane, 14, 2, 228, 240, {10, 21, 29, 40, 51}},
-		{kPlane, 16, 2, 228, 240, {9, 20, 29, 37}},
-		{kPlane, 22, 2, 546, 400, {10, 12, 19, 21, 23, 30, 62, 65, 69, 72, 79, 84, 91, 101}},
+		{kPlane, 16, 2, 228, 240, {8, 19, 28, 36}},
 		{kCockpit, 4, 2, -1, 0, {13, 15}},
 		{kCockpit, 32, 2, 512, 0, {6, 59, 65}},
-		{kJungle, 11, 1, -1, 0, {8}},
+		{kJungle, 11, 1, -1, 0, {7}},
 		{kJungle, 16, 1, -1, 0, {18, 96, 110, 113, 138}},
-		{kJungle, 18, 1, -1, 0, {42, 55}},
-		{kJungle, 20, 1, -1, 0, {26, 35}},
-		{kJungle, 24, 1, -1, 0, {21, 43}},
-		{kQuicksand, 8, 1, -1, 0, {46, 48, 63}},
-		{kQuicksand, 10, 1, -1, 0, {5, 11, 16, 18, 33, 41, 46}},
-		{kQuicksand, 12, 1, -1, 0, {1, 3}},
+		{kJungle, 18, 1, -1, 0, {41, 54}},
+		{kJungle, 20, 1, -1, 0, {25, 34, 118, 122}},
+		{kJungle, 24, 1, -1, 0, {20, 42}},
+		{kQuicksand, 8, 1, -1, 0, {45, 47, 62, 70}},
+		{kQuicksand, 10, 1, -1, 0, {4, 10, 15, 17, 32, 40, 45}},
+		{kQuicksand, 12, 1, -1, 0, {0}},
 		{kQuicksand, 18, 1, -1, 0, {38, 41, 50, 53, 120, 132}},
-		{kQuicksand, 20, 1, 670, 0, {7, 17}},
-		{kQuicksand, 22, 1, -1, 0, {7, 15}},
-		{kQuicksand, 24, 1, -1, 0, {14}},
-		{kQuicksand, 30, 1, -1, 0, {16, 29, 31, 40, 47}},
-		{kBridge, 16, 1, -1, 0, {5, 40}},
+		{kQuicksand, 20, 1, 670, 0, {6, 16}},
+		{kQuicksand, 22, 1, -1, 0, {6, 14}},
+		{kQuicksand, 24, 1, -1, 0, {13}},
+		{kQuicksand, 28, 1, -1, 0, {50}},
+		{kQuicksand, 30, 1, -1, 0, {25, 38, 40, 49}},
+		{kBridge, 16, 1, -1, 0, {4, 38}},
 		{kBridge, 18, 1, -1, 0, {147, 155}},
 		{kBridge, 18, 4, -1, 0, {167, 189, 213}}
 	};
 	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+	if (_room->id == kPlane && _animation == 22) {
+		// Brian moves down the aisle while the camera follows the opening sequence.
+		static const byte frames[] = {9, 11, 18, 20, 22, 29, 61, 64, 68, 71, 78, 83, 90, 100};
+		for (uint i = 0; i < ARRAYSIZE(frames); ++i) {
+			if (first <= frames[i] && frames[i] <= last)
+				_audio.playFootstep(2, 1482 - 45 * MIN<uint>(i, 12), 546);
+		}
+	}
+	static const AnimationCue shots[] = {
+		{kJungle, 16, 28, 22, 1}, {kJungle, 16, 93, 46, 1},
+		{kJungle, 16, 99, 40, 1}, {kJungle, 16, 116, 41, 1}
+	};
+	playAnimationCues(shots, ARRAYSIZE(shots), first, last);
+	if (_room->id == kQuicksand && _animation == 16) {
+		static const struct {
+			byte frame, sample, volume;
+		} calls[] = {
+			{6, 23, 77}, {32, 22, 77}, {53, 23, 77}, {58, 24, 77}, {74, 23, 51}, {82, 22, 26}
+		};
+		for (const auto &call : calls) {
+			if (first <= call.frame && call.frame <= last)
+				_audio.playAt(call.sample, 460, 912, 0, call.volume);
+		}
+	}
 }
 
 uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
@@ -74,7 +145,7 @@ uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
 		{1, 455, 1, 14}, {2, 308, 1, 6},
 		{3, 31, 20, 2}, {4, 31, 20, 2}, {5, 31, 20, 2},
 		{6, 180, 19, 7}, {8, 1214, 50, 0}, {8, 1872, 50, 1},
-		{8, 1944, 50, 2}, {8, 2200, 50, 3}, {9, 10, 1, 0}
+		{8, 1944, 50, 2}, {8, 2200, 50, 3}
 	};
 	const uint32 base = _room->id * 10000U;
 	if (index == 2 && frame == 395)
@@ -154,6 +225,10 @@ const char *RunawayEngine::chapterOneCaption(byte id, bool use) const {
 				return "REMOVE CLIP FROM LEVER";
 			return flag(kLeverOpen) ? "CLOSE FRONT HATCH OF THE HYDROPLANE" : "OPEN FRONT HATCH OF THE HYDROPLANE";
 		}
+		if (id == 11 && use && flag(kTookMagnifier))
+			return "GET THE MAPS";
+		if (id == 12 && use && flag(kSawGloveBox))
+			return "GET THE THERMOS";
 		break;
 	case kJungle:
 		if (id == 3 && use && flag(kTookRightPath))
@@ -162,8 +237,6 @@ const char *RunawayEngine::chapterOneCaption(byte id, bool use) const {
 			return use ? "CLOSE HATCH" : "LOOK INSIDE OF HATCH";
 		break;
 	case kQuicksand:
-		if (id == 1 && use && flag(kCrossed))
-			return "CLIMB TO THE LEDGE";
 		if (id == 5 && !use)
 			return "LOOK DOWN";
 		if (id == 6 && !flag(kSawGoggles))
@@ -210,19 +283,21 @@ void RunawayEngine::inspectChapterOne(Item item) {
 	switch (item) {
 	case kLicense:
 		sayGlobal(51);
+		_commands.push({kPortraitPose, 3});
 		variant = 1;
 		break;
 	case kBag:
+		sayGlobal(52, flag(kSearchedBag) ? 2 : 0);
+		beginInventoryAction(0, 0, 5);
 		if (!flag(kSearchedBag)) {
-			sayGlobal(52);
 			hideItem(false);
 			showItem(kKey);
-			setFlag(kSearchedBag);
+			changeFlag(kSearchedBag);
 			variant = 1;
 		} else {
-			sayGlobal(52, 2);
 			variant = 3;
 		}
+		endInventoryAction();
 		break;
 	case kKey:
 		if (flag(kFiledKey))
@@ -280,7 +355,7 @@ void RunawayEngine::inspectChapterOne(Item item) {
 }
 
 void RunawayEngine::combineChapterOne(Item first, Item second) {
-	if (first > second)
+	if ((first == kStrap && second == kBranch) || (first == kMagnifier && second == kTool))
 		SWAP(first, second);
 
 	if ((first == kWhiskey || first == kWater) && second == kPuppy) {
@@ -298,35 +373,43 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 		}
 		if (!flag(kSawValve)) {
 			sayGlobal(57, 1);
+			delay(200);
 			setFlag(kSawValve);
 		}
 		if (first == kWater) {
 			const uint variant = flag(kFilledWater) ? 2 : 0;
 			sayGlobal(71, variant);
-			effect(120);
-			setFlag(kFilledWater);
-			setFlag(kPuppyWater);
-			showItem(kPuppy, 1);
+			beginInventoryAction(120, 255, variant ? 5 : 11);
+			changeFlag(kFilledWater);
+			changeFlag(kPuppyWater);
+			showItem(kPuppy);
+			endInventoryAction();
 			sayGlobal(71, variant + 1);
 		} else {
 			sayGlobal(72, 1);
-			effect(121);
-			setFlag(kPuppyWhiskey);
-			setFlag(kUsedWhiskey);
-			showItem(kPuppy, 1);
+			beginInventoryAction(121, 255, 11);
+			changeFlag(kPuppyWhiskey);
+			changeFlag(kUsedWhiskey);
+			showItem(kPuppy);
+			endInventoryAction();
 			sayGlobal(72, 2);
 		}
 	} else if (first == kGlass && second == kGoggles && !flag(kCutStrap)) {
+		if (!flag(kCutBranch))
+			_commands.push({kPortraitPose, 2});
 		sayGlobal(flag(kCutBranch) ? 75 : 74);
-		effect(125);
+		beginInventoryAction(125, 255, 11);
 		changeFlag(kCutStrap);
 		showItem(kStrap);
+		endInventoryAction();
 		sayGlobal(75, 1);
 	} else if (first == kGlass && second == kBranch && !flag(kCutBranch)) {
+		_commands.push({kPortraitPose, 2});
 		sayGlobal(74, flag(kCutStrap));
-		effect(127);
+		beginInventoryAction(127, 255, 11);
 		changeFlag(kCutBranch);
 		showItem(kBranch);
+		endInventoryAction();
 		sayGlobal(74, 2);
 	} else if (first == kBranch && second == kStrap) {
 		if (!flag(kCutBranch)) {
@@ -334,10 +417,11 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			return;
 		}
 		sayGlobal(76, 1);
-		effect(122);
-		take(kBranch);
-		take(kStrap);
+		beginInventoryAction(122, 255, 11);
+		queueTake(kBranch);
+		queueTake(kStrap);
 		showItem(kSlingshot);
+		endInventoryAction();
 		sayGlobal(76, 2);
 	} else if (first == kTool && second == kMagnifier) {
 		if (!flag(kNeedHandle)) {
@@ -345,12 +429,13 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			return;
 		}
 		sayGlobal(77);
-		effect(123);
-		take(kTool);
+		beginInventoryAction(123, 179, 7);
+		queueTake(kTool);
 		changeFlag(kExtendedHandle);
 		showItem(kMagnifier);
+		endInventoryAction();
 		sayGlobal(77, 1);
-	} else if (first == kKey && second == kGlass) {
+	} else if (first == kGlass && second == kKey) {
 		if (flag(kFiledKey)) {
 			sayGlobal(73, 2);
 			return;
@@ -360,9 +445,10 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			return;
 		}
 		sayGlobal(73);
-		effect(126);
+		beginInventoryAction(126, 255, 7);
 		changeFlag(kFiledKey);
 		showItem(kKey);
+		endInventoryAction();
 		sayGlobal(73, 1);
 	} else {
 		if (first == kGlass && second == kBranch)
@@ -373,10 +459,10 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			sayGlobal(78);
 		else if (first == kWater && second == kMonkey)
 			sayGlobal(79);
-		else if ((first == kGlass && second == kMonkey) || (first == kMonkey && second == kTool))
+		else if ((first == kGlass || first == kTool) && second == kMonkey)
 			sayGlobal(82);
 		else if (_restoredContent && (first == kGlass || second == kGlass))
-			sayGlobal(second == kTool ? 81 : 80);
+			sayGlobal(first == kTool || second == kTool ? 81 : 80);
 		else if (_restoredContent && (first == kBinoculars || second == kBinoculars))
 			sayGlobal(83, randomVariant(2));
 		else

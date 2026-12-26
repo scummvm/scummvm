@@ -30,8 +30,8 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"ROCK", {317, 867}, {317, 867}, 304, 301, 0, -1, 1, 2, "CLIMB #"},
 	{"QUICKSAND", {670, 945}, {720, 870}, 305, 303, 0, 0, 1, 2, "TOUCH THE #"},
-	{"JUNGLE", {30, 925}, {0, 870}, 306, 307, 0, 1, 4, 4, "GO TO THE HYDROPLANE AREA"},
-	{"END OF THE JUNGLE", {1635, 437}, {1640, 395}, 308, 309, 0, 1, 4, 4, "LEAVE THE JUNGLE"},
+	{"JUNGLE", {30, 925}, {0, 870}, 306, 307, 0, 3, 4, 4, "GO TO THE HYDROPLANE AREA"},
+	{"END OF THE JUNGLE", {1635, 437}, {1640, 395}, 308, 309, 0, 3, 4, 4, "LEAVE THE JUNGLE"},
 	{"ROCK", {796, 451}, {550, 550}, 310, 302, 0, 1, 4, 4, "GO DOWN TO THE QUICKSAND AREA"},
 	{"GOGGLES", {887, 937}, {827, 893}, 311, 312, 0, 1, 1, 2, nullptr},
 	{"AREA WHERE THE LEMUR WAS", {348, 895}, {348, 895}, 313, 323, 0, -1, 1, 2, "INSPECT #"},
@@ -56,9 +56,9 @@ void climbRock(RunawayEngine &vm) {
 			vm.say(1);
 		vm.approach(317, 867, 0);
 		vm.say(1, vm.flag(kSlipped) ? 2 : 1);
-		vm.animate(8, 0, 37);
+		vm.animate(8, 0, 8);
 		vm.effect(96);
-		vm.animate(8, 38, 70);
+		vm.animate(8, 9, 70);
 		vm.setPosition(317, 867, 3);
 		vm.say(1, 3 + vm.randomVariant(2));
 		vm.setFlag(kSlipped);
@@ -69,9 +69,9 @@ void climbRock(RunawayEngine &vm) {
 		vm.say(1, !vm.flag(kAttacked) ? 5 : vm.flag(kAttackedAgain) ? 12 : 11);
 	else if (!vm.flag(kCrossed))
 		vm.say(1, 13);
-	vm.animate(8, 0, 9);
+	vm.animate(8, 0, 8);
 	vm.effect(97);
-	vm.animate(8, 10, 37);
+	vm.animate(8, 9, 36);
 	if (!vm.flag(kCaughtMonkey)) {
 		vm.movie(2);
 		vm.setPosition(396, 892, 5);
@@ -79,8 +79,8 @@ void climbRock(RunawayEngine &vm) {
 		vm.changeFlag(vm.flag(kAttacked) ? kAttackedAgain : kAttacked);
 	} else {
 		vm.movie(1);
-		vm.changeFlag(kUpperLevel);
 		vm.setPosition(805, 451, 3);
+		vm.changeFlag(kUpperLevel);
 		vm.animate(24, 0, 18);
 		if (!vm.flag(kCrossed))
 			vm.say(1, 15);
@@ -89,42 +89,46 @@ void climbRock(RunawayEngine &vm) {
 }
 
 void climbDown(RunawayEngine &vm) {
+	const byte jumps = vm.flag(kJumped);
 	vm.moveHead(RunawayHeadMovement::kDown, 1);
-	if (!vm.flag(kJumped))
+	if (!jumps)
 		vm.moveHead(RunawayHeadMovement::kDown, 1);
-	vm.say(8, vm.flag(kJumped));
-	vm.animate(10, 0, 47);
-	vm.animate(10, 48, 61, true);
+	vm.say(8, jumps);
+	vm.animate(10, 0, 48);
+	vm.animate(10, 49, 61, true);
 	vm.say(8, 3);
-	vm.changeFlag(kUpperLevel, 0);
-	vm.setPosition(348, 903, 5);
-	if (!vm.flag(kJumped)) {
-		vm.effect(98);
-		vm.animate(30, 0, 51);
+	vm.delay(120);
+	// The camera stays on the ledge until Brian jumps out of view.
+	vm.effect(jumps ? 99 : 98);
+	vm.animate(jumps ? 12 : 30, 0, 0, true);
+	vm.panTo(100, 400, 200);
+	if (!jumps) {
 		vm.say(8, 4);
-		vm.setFlag(kJumped);
+		vm.animate(30, 10, 51);
 	} else {
-		vm.effect(99);
-		vm.animate(12, 0, 15);
-		if (vm.flag(kJumped) == 1) {
-			vm.say(8, 5);
-			vm.setFlag(kJumped, 2);
-		}
+		vm.delay(340);
+		vm.animate(12, 1, 15);
 	}
+	vm.changeFlag(kUpperLevel, 0);
+	vm.changeFlag(kJumped, MIN<int>(jumps + 1, 2));
+	vm.setPosition(348, 903, 5);
+	if (jumps == 1)
+		vm.say(8, 5);
 }
 
 void getGoggles(RunawayEngine &vm) {
 	if (!vm.flag(kSawGoggles))
 		vm.say(9, 1);
 	vm.say(10);
-	vm.approach(160, 920, 5);
+	vm.lockCamera(true);
+	vm.approach(160, 928, 5);
 	vm.effect(93);
-	vm.reach(4, 0);
 	vm.showItem(kBranch);
 	vm.say(10, 1);
 	vm.hideItem();
 	vm.approach(887, 937, 7);
-	vm.animate(18, 0, 134);
+	vm.lockCamera(false);
+	vm.animate(18, 0, 133);
 	vm.changeFlag(kTookGoggles);
 	vm.showItem(kGoggles);
 	vm.say(10, 2);
@@ -158,22 +162,23 @@ void trapLemur(RunawayEngine &vm) {
 	vm.changeFlag(kPuppyWater, 0);
 	if (whiskey) {
 		vm.say(20, 9);
-		vm.approach(390, 925, 7);
+		vm.approach(390, 925, 0xff, false);
+		vm.approach(390, 910, 0);
 		vm.say(20, 10);
 		vm.reach(4, 0);
 		vm.changeFlag(kCaughtMonkey);
 		vm.showItem(kMonkey);
 		vm.say(20, 11);
 		vm.hideItem();
-		vm.approach(348, 895, 7);
+		vm.approach(390, 910, 7);
 		vm.say(20, 13);
 		vm.reach(4, 0);
 		vm.changeFlag(kPuppyWhiskey, 0);
-		vm.showItem(kPuppy);
+		vm.showItem(kPuppy, 2);
 		vm.say(20, 14);
 		vm.hideItem();
 	} else {
-		vm.approach(190, 925, 3);
+		vm.approach(190, 915, 3);
 		vm.say(20, !vm.flag(kUsedPuppy) ? 3 : water && !vm.flag(kTriedWater) ? 5 : 7);
 		if (water)
 			vm.setFlag(kTriedWater);
@@ -287,13 +292,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(348, 895, 0xff);
 		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(12);
-		if (vm.flag(kEnteredQuicksand))
+		if (vm.flag(kEnteredQuicksand)) {
+			vm.delay(1000);
 			vm.say(12, 1);
+		}
 		break;
 	case 327:
 	case 328:
-		vm.say(4);
-		vm.say(action == 327 ? 18 : 19);
+		if (vm.randomVariant(100) < (action == 327 ? 50 : 30))
+			vm.sayGlobal(4);
+		else
+			vm.say(action == 327 ? 18 : 19);
 		break;
 	case 329:
 		trapLemur(vm);
@@ -305,6 +314,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 }
 
 } // End of anonymous namespace
+
+const Hotspot kClimbedRock = {"ROCK", {317, 867}, {317, 867}, 304, 301, 0, -1, 4, 4, "CLIMB TO THE LEDGE"};
 
 const Room kScene1110 = {
 	kQuicksand, 1644, 1000, 34, {100, 0, 520, 400},
@@ -319,37 +330,40 @@ void RunawayEngine::setQuicksandLevel(bool upper) {
 		const byte zone = _quicksandZones[i];
 		_maps[i] = (zone >= 4) == upper ? zone : 0;
 	}
-	_camera.y = upper ? 0 : 400;
+	_camera = upper ? Common::Point(256, 0) : Common::Point(100, 400);
 }
 
 void RunawayEngine::enterQuicksand(uint entry) {
 	if (entry == 1112) {
 		_position = Common::Point(1635, 437);
 		_facing = 5;
-		approach(1480, 437, 5);
+		approach(1480, 438, 5);
 		return;
 	}
 	_position = Common::Point(30, 925);
 	_facing = 1;
-	approach(210, 925, 1);
 	if (!flag(kCaughtMonkey)) {
+		startWalk(210, 925, 1);
 		effect(90);
-		animate(16, 0, 30);
-		animate(16, 31, 90, true);
+		animate(16, 0, 31);
+		animate(16, 32, 90, true);
 		say(0, !flag(kEnteredQuicksand) ? 0 : flag(kAttacked) ? 6 : 4);
+		waitForWalk();
+	} else {
+		approach(210, 925, 1);
 	}
 	if (!flag(kEnteredQuicksand)) {
 		say(0, 1);
 		approach(400, 925, 1);
 		moveHead(RunawayHeadMovement::kUp, 1);
 		say(0, 2);
-		approach(670, 945, 1);
+		approach(670, 945, 0);
 		animate(20, 0, 38);
 		effect(94);
 		animate(20, 39, 69);
 		effect(95);
 		animate(20, 70, 93);
-		approach(348, 895, 4);
+		approach(670, 945, 4);
 		say(0, 3);
 	} else if (flag(kAttacked) && !flag(kCaughtMonkey)) {
 		say(0, 7);

@@ -60,6 +60,7 @@ public:
 	void stopSpeech() { _speech.channel.stop(); }
 	void playMusic(uint index, bool loop = false);
 	void crossfadeMusic(uint index, uint fadeOut, uint fadeIn);
+	void updateChapterOneMovie(uint movie, uint frame);
 	uint32 playEffect(uint index);
 	uint32 playAt(uint sample, int x, int y, int z, byte volume);
 	void updateTraffic(uint index, uint frame);

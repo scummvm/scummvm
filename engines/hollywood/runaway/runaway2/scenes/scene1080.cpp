@@ -33,17 +33,17 @@ const Hotspot kHotspots[] = {
 	{"CO-PILOT'S CONTROLS", {}, {}, 307, 325, -1, -1, 1, 2, "USE CONTROLS"},
 	{"PILOT'S CONTROLS", {}, {}, 305, 306, -1, -1, 1, 2, "USE CONTROLS"},
 	{"RADIO", {}, {}, 308, 309, -1, -1, 1, 2, "USE #"},
-	{"LEVER", {}, {}, 310, 311, -1, -1, 1, 2, "ACTIVATE #"},
+	{"LEVER", {}, {}, 310, 311, -1, -1, 1, 2, "ACTIVATE THE LEVER"},
 	{"CEILING LEVERS", {}, {}, 312, 313, -1, -1, 1, 2, "ACTIVATE #"},
 	{"BOTTLE OF WHISKEY", {}, {}, 314, 315, -1, -1, 1, 2, nullptr},
 	{"BINOCULARS", {}, {}, 316, 317, -1, -1, 1, 2, nullptr},
 	{"ELVIS TOY", {}, {}, 318, 319, -1, -1, 1, 2, nullptr},
-	{"GLOVE COMPARTMENT", {}, {}, 320, 321, -1, -1, 1, 2, "SEARCH INSIDE OF THE #"},
+	{"GLOVE COMPARTMENT", {}, {}, 320, 321, -1, -1, 1, 2, "SEARCH INSIDE OF THE GLOVE COMPARTMENT"},
 	{"CO-PILOT'S GLOVE COMPARTMENT", {}, {}, 322, 323, -1, -1, 1, 2, "SEARCH INSIDE OF THE #"}
 };
 
 const ItemAction kItems[] = {
-	{kHairClip, 6, 324, "BLOCK THE LEVER USING GINA'S #"}
+	{kHairClip, 6, 324, "PLACE GINA'S # ON THE LEVER"}
 };
 
 void moveLever(RunawayEngine &vm) {
@@ -54,11 +54,11 @@ void moveLever(RunawayEngine &vm) {
 	if (vm.flag(kLeverOpen)) {
 		vm.animate(22, 1, 7);
 		vm.effect(54);
+		vm.effect(51);
 		vm.animate(22, 8, 9);
 		vm.delay(240);
 		vm.animate(22, 10, 12);
 		vm.changeFlag(kLeverOpen, 0);
-		vm.effect(51);
 		vm.delay(240);
 		vm.animate(22, 16, 13);
 		vm.animate(22, 6, 1);
@@ -73,10 +73,10 @@ void moveLever(RunawayEngine &vm) {
 		vm.effect(55);
 		vm.delay(120);
 		vm.animate(22, 11, 9);
-		vm.changeFlag(kLeverOpen);
 		vm.effect(50);
 		vm.delay(240);
 		vm.animate(22, 8, 1);
+		vm.changeFlag(kLeverOpen);
 		// Each pull shortens the time the lever holds, down to five seconds.
 		const byte pulls = vm.flag(kLeverPulls);
 		vm.setRoomTimer((30 - 5 * pulls) * 1000);
@@ -135,9 +135,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (action == 325)
 			vm.say(5);
 		vm.lookInCockpit(10);
-		vm.animate(12, 0, 5);
+		vm.animate(12, 0, 4);
 		vm.effect(62);
-		vm.animate(12, 6, 45);
+		vm.animate(12, 5, 45);
 		vm.animate(12, 8, 0);
 		vm.say(5, 1 + vm.randomVariant(2));
 		vm.setFlag(kTriedControls);
@@ -250,7 +250,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.animate(28, 21, 27, true);
 			vm.say(21, 2);
 			vm.continueAnimation(6, 10, 7);
-			vm.take(kHairClip);
+			vm.queueTake(kHairClip);
 		}
 		break;
 	default:
@@ -344,16 +344,13 @@ void RunawayEngine::cockpitCues(uint first, uint last) {
 }
 
 void RunawayEngine::updateCockpit(uint elapsed) {
-	if (!canSaveGameStateCurrently())
-		return;
-
-	// Brian can also discover the loose lever by waiting in the cockpit.
+	// The lever timer runs during other actions, but the reaction waits for Brian.
 	if (flag(kLeverOpen) && !flag(kLeverFixed)) {
 		_roomTimer -= MIN<uint32>(_roomTimer, elapsed);
-		if (!_roomTimer) {
+		if (!_roomTimer && canSaveGameStateCurrently()) {
 			effect(54);
-			animate(20, 3, 0);
 			effect(51);
+			animate(20, 2, 0);
 			changeFlag(kLeverOpen, 0);
 			setFlag(kClosedLever);
 			lookInCockpit(7);
@@ -368,15 +365,19 @@ void RunawayEngine::updateCockpit(uint elapsed) {
 		}
 	}
 
-	if (_roomAnimTick + elapsed < 60)
+	if (!canSaveGameStateCurrently() || _roomAnimTick + elapsed < 60)
 		return;
 
 	// The overhead view uses seated gestures instead of Brian's walking sprites.
 	if (!_overlay) {
-		if (!randomVariant(80)) {
+		if (!randomVariant(160)) {
 			_overlay = 6;
-			_overlayFrame = 10;
-			_npcHold = randomVariant(5) + (randomVariant(2) ? 16 : 0);
+			_overlayFrame = 11;
+			_npcHold = 16 + randomVariant(5);
+		} else if (!randomVariant(160)) {
+			_overlay = 6;
+			_overlayFrame = 9;
+			_npcHold = 4 - randomVariant(5);
 		} else if (!randomVariant(240)) {
 			_overlay = 8;
 			_overlayFrame = 0;

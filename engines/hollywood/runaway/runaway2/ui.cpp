@@ -523,7 +523,7 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 	const bool hasTarget = (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0;
 	// At the gallery opening Brian can turn on the spot but can't walk freely.
 	const bool approachSpot = _room->id == kOpening || (canWalkInRoom() &&
-			(chapterThree() || (chapterFour() && !_demo) || hasTarget));
+			(_room->id < kSimonsHouse || chapterThree() || (chapterFour() && !_demo) || hasTarget));
 	_selected = 0;
 	_alternate = false;
 	if (skip) {
@@ -532,7 +532,9 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 		faceStatueHotspot(id);
 	} else if (approachSpot) {
 		_pendingAction = action;
-		if (chapterThree())
+		if (_room->id < kSimonsHouse)
+			walkToChapterOneHotspot(id, action, approach);
+		else if (chapterThree())
 			walkToChapterThreeHotspot(id, action, approach);
 		else if (chapterFour() && !_demo)
 			walkToChapterFourHotspot(id, action, approach);

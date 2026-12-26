@@ -211,6 +211,9 @@ msgstr "FOTÓGRAFO ABORIGEN"
 msgid "ACTIVATE #"
 msgstr "ACCIONAR #"
 
+msgid "ACTIVATE THE LEVER"
+msgstr "ACCIONAR PALANCA"
+
 msgid "ADELINA"
 msgstr "ADELINA"
 
@@ -1014,6 +1017,12 @@ msgstr "COGER ARANA"
 
 msgid "GET TANK"
 msgstr "COGER TANQUE"
+
+msgid "GET THE MAPS"
+msgstr "COGER MAPAS Y PLANOS"
+
+msgid "GET THE THERMOS"
+msgstr "COGER TERMO"
 
 msgid "GET UNIFORM"
 msgstr "COGER UNIFORME"
@@ -1846,6 +1855,9 @@ msgstr "MANDO DEL PILOTO"
 msgid "PIRATES"
 msgstr "PIRATAS"
 
+msgid "PLACE GINA'S # ON THE LEVER"
+msgstr "COLOCAR LA # DE GINA EN LA PALANCA"
+
 msgid "PLANT"
 msgstr "PLANTA"
 
@@ -2160,6 +2172,9 @@ msgstr "REGISTRAR #"
 
 msgid "SEARCH INSIDE OF THE #"
 msgstr "BUSCAR EN LA #"
+
+msgid "SEARCH INSIDE OF THE GLOVE COMPARTMENT"
+msgstr "BUSCAR EN LA GUANTERA"
 
 msgid "SEARCH THROUGH #"
 msgstr "BUSCAR EN #"
@@ -2679,6 +2694,9 @@ msgstr "USAR PUNTO B"
 
 msgid "USE TALCUM POWDER WITH THE CIGAR HOLDER"
 msgstr "USAR POLVOS DE TALCO CON FUNDA DE PURO"
+
+msgid "USE THE # TO SHOOT AT THE OTHER @"
+msgstr "DISPARAR CON EL # AL OTRO @"
 
 msgid "USE WINE JUGS WITH TANK"
 msgstr "USAR ÁNFORAS CON TANQUE"

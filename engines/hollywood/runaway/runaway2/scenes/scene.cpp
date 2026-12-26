@@ -491,6 +491,9 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	if (_room->id == kTank && !restore)
 		setFlag(kUpperWalkway, entry == 4140);
 	_footprints.clear();
+	_cameraLocked = false;
+	if (_room->id == kBridge)
+		advanceBridge(true);
 	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
 	_npcBlink = false;
@@ -616,6 +619,8 @@ void RunawayEngine::enter(uint entry) {
 }
 
 void RunawayEngine::updateCamera() {
+	if (_cameraLocked)
+		return;
 	if (_room->id == kCabin && !flag(kFree)) {
 		_camera = Common::Point(448, 0);
 		return;
@@ -884,7 +889,10 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 					zone = 0;
 			}
 		}
-		if (_room->id == kBeach)
+		// The thin strip behind the boxes is used for the scripted walk to the tail.
+		if (_room->id == kPlane && !walkZone(target))
+			target.x = CLIP<int>(target.x, 200, 1130);
+		else if (_room->id == kBeach)
 			target.x = CLIP<int>(target.x, 61, 1323);
 		else if (_room->id == kBeachBar)
 			target.x = CLIP<int>(target.x, 125, 1111);
@@ -925,6 +933,8 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 }
 
 const Hotspot *RunawayEngine::hotspot(byte id) const {
+	if (_room->id == kQuicksand && id == 1 && flag(kCrossed))
+		return &kClimbedRock;
 	if (_room->id == kRitualHut && id == 2 && flag(kKaiInHut))
 		return &kKaiAtHut;
 	if (_room->id == kBronco && id == 4 && flag(kJoshuaHelping))
@@ -1137,6 +1147,8 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 		return {323, "LEAVE # AS CLOSE AS POSSIBLE TO THE TIKI TEMPLE"};
 	if (_room->id == kStatueMouth && id == 3 && _selected == kStrongBag && flag(kLiftedHat) && !flag(kCaughtSpider))
 		return {317, "PUT THE SPIDER UNDER THE HAT INTO THE BAG"};
+	if (_room->id == kCockpit && id == 6 && _selected == kHairClip && flag(kLeverSlips))
+		return {324, "BLOCK THE LEVER USING GINA'S #"};
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
 		return {_selected == kMonkey ? 70u : 317u, "PUT # IN @"};
 
@@ -1371,6 +1383,8 @@ void RunawayEngine::drawActor() {
 	const bool speechPose = (_room->id == kRiver && ((animation == 12 && _heldFrame == 48) ||
 		(animation == 18 && _heldFrame == 93) || (animation == 22 && (_heldFrame == 257 || _heldFrame == 281)) ||
 		(animation == 35 && _heldFrame == 108))) ||
+		(_room->id == kBridge && animation == 16 && _heldFrame == 23) ||
+		(_room->id == kQuicksand && animation == 30 && !_heldFrame) ||
 		(_room->id == kCrypt && animation == 9 && _heldFrame == 15) ||
 		(_room->id == kTemple && animation == 38 && _heldFrame == 29) ||
 		(_room->id == kBallRoom && ((animation == 19 && _heldFrame == 11) ||
@@ -1405,7 +1419,8 @@ void RunawayEngine::drawBrian() {
 	const byte light = findRunawayLight(_position, _room->width, _mask, _maps);
 	static const byte planeLights[][3] = {{100,100,100}, {70,60,70}, {65,55,65}, {60,50,60}, {55,45,55}};
 	static const byte jungleLights[][3] = {{100,100,100}, {80,90,90}, {70,80,80}, {60,70,70}, {55,65,65}};
-	static const byte sandLights[][3] = {{100,100,100}, {60,65,65}, {70,75,75}, {72,76,76}, {74,77,77}};
+	static const byte sandLights[][3] = {{100,100,100}, {60,65,65}, {70,75,75}, {72,76,76}, {74,77,77},
+		{76,78,78}, {78,80,80}, {83,84,84}, {87,87,87}, {90,90,90}};
 	static const byte cabinLights[][3] = {{100,100,100}, {55,51,51}, {63,59,59}, {71,66,66}, {79,73,73},
 		{85,79,79}, {82,76,76}, {88,82,82}, {85,79,79}, {91,85,85}, {88,82,82}, {94,87,87},
 		{91,85,85}, {97,90,90}, {94,87,87}, {100,93,93}, {100,100,100}};

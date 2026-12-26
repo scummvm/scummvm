@@ -331,25 +331,6 @@ void RunawayEngine::tryChainsawItem(Flag tried, uint line, uint variant) {
 		sayGlobal(choice == 3 ? 2 : 4);
 }
 
-void RunawayEngine::beginInventoryAction(uint sample, byte volume, uint ticks) {
-	if (_demo) {
-		effect(sample);
-		return;
-	}
-	// Brian looks down at the items while the effect plays. The original
-	// measures this pause in quarter seconds, independently of the sample.
-	animate(kPortraitAnimation, 44, 49);
-	_commands.push({kInventoryEffect, sample, volume});
-	delay(ticks * 250);
-}
-
-void RunawayEngine::endInventoryAction() {
-	if (_demo)
-		return;
-	animate(kPortraitAnimation, 50, 54);
-	animate(kPortraitAnimation, 0, 0);
-}
-
 void RunawayEngine::combineChapterFour(Item first, Item second) {
 	// Only these combinations have the same action in both directions.
 	if ((first == kStick && second == kClaw) || (first == kBleach && second == kMooseHead) ||

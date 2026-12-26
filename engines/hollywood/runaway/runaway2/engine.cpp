@@ -325,6 +325,25 @@ void RunawayEngine::give(Item item) {
 		_items.push_back(item);
 }
 
+void RunawayEngine::beginInventoryAction(uint sample, byte volume, uint ticks) {
+	if (_demo) {
+		effect(sample);
+		return;
+	}
+	// Brian looks down at the items for a fixed number of quarter seconds.
+	animate(kPortraitAnimation, 44, 49);
+	if (sample)
+		_commands.push({kInventoryEffect, sample, volume});
+	delay(ticks * 250);
+}
+
+void RunawayEngine::endInventoryAction() {
+	if (_demo)
+		return;
+	animate(kPortraitAnimation, 50, 54);
+	animate(kPortraitAnimation, 0, 0);
+}
+
 void RunawayEngine::showItem(Item item, uint pose, byte closeup) {
 	_commands.push({kShowItem, (uint)item, (int)pose, closeup ? closeup : (int)item});
 }
@@ -541,7 +560,12 @@ void RunawayEngine::nextCommand() {
 			if (_commands.empty() || _commands.front().type != kPan)
 				updateCamera();
 			break;
+		case kLockCamera:
+			_cameraLocked = cmd.value;
+			break;
 		case kPan:
+			if (_room->id == kQuicksand)
+				_camera.x = 250;
 			_panStart = _camera;
 			_panEnd = Common::Point(cmd.x, cmd.y);
 			_panDuration = _commandDelay = cmd.value;
@@ -643,7 +667,7 @@ void RunawayEngine::nextCommand() {
 			_inMovie = false;
 			_lastTick = _system->getMillis();
 			// Apply the scene change or pose following a cutscene before drawing again.
-			if ((chapterTwo() || chapterThree()) && _error.getCode() == Common::kNoError)
+			if (chapterNumber() <= 3 && _error.getCode() == Common::kNoError)
 				break;
 			return;
 		case kDialogue:
@@ -755,8 +779,9 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		advanceLakeIdle();
 	_roomAnimTick += elapsed;
 	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
-	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar || _room->id == kSurferCove ||
-			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut ||
+	const bool slow = _room->id == kPlane || _room->id == kBridge || _room->id == kHighway ||
+			_room->id == kBeachBar || _room->id == kSurferCove || _room->id == kBeachHummer ||
+			_room->id == kBeach || _room->id == kRitualHut ||
 			_room->id == kMonkShack || _room->id == kKoala || _room->id == kBronco;
 	const uint interval = chapterThree() || chapterFour() || reading || slow ? 80 : 60;
 	while (_roomAnimTick >= interval) {
@@ -782,6 +807,7 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 			continue;
 		}
 		switch (_room->id) {
+		case kBridge: advanceBridge(false); break;
 		case kPlane:
 			if (_doorDirection && ++_overlayFrame == 38)
 				_doorDirection = 0;
@@ -816,7 +842,13 @@ void RunawayEngine::updateListener() {
 
 uint RunawayEngine::animationFrameTime() const {
 	switch (_room->id) {
+	case kJungle:
+		if (_animation == 28)
+			return 40;
+		break;
 	case kCockpit:
+		if (_animation == 20)
+			return 40;
 		// The switches move faster once Brian's hand reaches them.
 		if (_animation == 18 && (_animationLast == 11 || _animationLast == 16))
 			return 40;
@@ -1007,12 +1039,14 @@ void RunawayEngine::update(uint32 now) {
 	// Brian keeps checking on Otto until he finishes speaking.
 	if (_room->id == kCockpit && _animation == 32 && _speechIndex >= 0 && _animationFrame > 50)
 		_animationFrame = 10 + (_animationFrame - 51);
+	if (_room->id == kPlane && _animation == 22 && _animationFrame >= 10) {
+		const uint elapsedPan = (_animationFrame - 10) * frameTime + now - _animationTick;
+		_camera.x = 564 - MIN<uint>(29, elapsedPan / 10);
+	}
 	if (_room->id == kTower && _animation == 9)
 		_camera.y = 310 - MAX<int>(0, (int)_animationFrame - 20) * 3;
 	if (_room->id == kTower && _animation == 11)
 		_camera.y = 10 + CLIP<int>((int)_animationFrame - 73, 0, 10) * 30;
-	if (_room->id == kQuicksand && _animation == 10)
-		_camera.y = _animationFrame * 400 / 61;
 	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);
 	if (_panDuration) {
 		const int left = _commandDelay;

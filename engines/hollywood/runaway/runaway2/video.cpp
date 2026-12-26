@@ -29,9 +29,8 @@
 #include "graphics/cursorman.h"
 #include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway1/video.h"
-#include "hollywood/runaway/runaway2/engine.h"
+#include "hollywood/runaway/runaway2/cutscene.h"
 #include "hollywood/runaway/video.h"
-#include "video/bink_decoder.h"
 
 namespace Hollywood {
 namespace Runaway2 {
@@ -253,8 +252,13 @@ bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 
 bool RunawayEngine::playMovie(uint index) {
 #ifdef USE_BINK
+	if (index == 9 && !chapterFour()) {
+		Cutscene scene(*this);
+		return scene.bridgeSign() || scene.skipped();
+	}
 	CursorMan.showMouse(false);
 	if (!_demo && index == 10) {
+		_audio.updateChapterOneMovie(index, 0);
 		if (!playTitle(_graphics[28], false)) {
 			skipChapterOneIntro();
 			return true;
@@ -307,6 +311,7 @@ bool RunawayEngine::playMovie(uint index) {
 				_audio.playEffect(162);
 			uint32 line = 0;
 			if (!chapterFour()) {
+				_audio.updateChapterOneMovie(index, number);
 				line = chapterOneMovieLine(index, number);
 			} else if (_demo && index == 14) {
 				static const uint16 narration[] = {101, 531, 921};
@@ -323,6 +328,8 @@ bool RunawayEngine::playMovie(uint index) {
 				advanceSpeech();
 			if (frame && frame->w <= _screen.w && frame->h <= _screen.h) {
 				_screen.copyRectToSurface(*frame, (_screen.w - frame->w) / 2, (_screen.h - frame->h) / 2, Common::Rect(frame->w, frame->h));
+				if (!chapterFour() && index == 8 && number > 2260)
+					dimRunawayViewport(_screen, MAX(0, 2310 - number), 50);
 				if ((!_demo || index == 14) && ConfMan.getBool("subtitles")) {
 					_screen.fillRect(Common::Rect(0, kRunawayViewportTop + kRunawayViewportHeight, _screen.w, _screen.h), 0);
 					if (!_subtitle.empty())
