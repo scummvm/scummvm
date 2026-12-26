@@ -34,6 +34,8 @@ enum {
 	kConScrollStep = 12,
 	kDoubleClickTime = 500, // in ms
 	kConScrollBarWidth = 16,
+	kConMacOS9ThumbHeight = 17,
+	kConMacOS9ArrowHeight = 15,
 
 	kCursorMaxHeight = 100
 };
@@ -412,7 +414,17 @@ int MacText::getPosForChar(int pos, int index) {
 
 Common::Rect MacText::getThumb() const {
 	const Common::Rect bar = getScrollBar();
-	const int range = getScrollRange(), way = bar.height() - 3 * kConScrollBarWidth;
+	const int range = getScrollRange();
+	if (_wm->_mode & kWMModeMacOS9) {
+		// The lines of the thumb and of the arrows cover each other
+		const int way = bar.height() - 2 * kConMacOS9ArrowHeight - kConMacOS9ThumbHeight;
+		if (!range || way <= 0)
+			return Common::Rect();
+		const int top = bar.top + (way * CLIP(_scrollPos, 0, range) + range / 2) / range;
+		return Common::Rect(bar.left, top, bar.right, top + kConMacOS9ThumbHeight);
+	}
+
+	const int way = bar.height() - 3 * kConScrollBarWidth;
 	if (!range || way <= 0)
 		return Common::Rect();
 	const int top = bar.top + kConScrollBarWidth + (way * CLIP(_scrollPos, 0, range) + range / 2) / range;
@@ -451,6 +463,109 @@ void MacText::drawScrollBar(ManagedSurface *g, uint32 black, uint32 white) {
 	g->fillRect(Common::Rect(thumb.left + 2, thumb.top + 1, thumb.right - 2, thumb.bottom - 1), white);
 }
 
+// A thumb of Mac OS 9 with its ridges. The colors are the edge at the top left, the face, the edge at the
+// bottom right, the corner, the light and the dark ridges
+static void drawMacOS9Thumb(ManagedSurface *g, const Common::Rect &thumb, const uint32 *colors) {
+	const Common::Rect face(thumb.left + 1, thumb.top + 1, thumb.right - 1, thumb.bottom - 1);
+	g->fillRect(face, colors[1]);
+	g->hLine(face.left, face.bottom - 1, face.right - 1, colors[2]);
+	g->vLine(face.right - 1, face.top, face.bottom - 1, colors[2]);
+	g->hLine(face.left, face.top, face.right - 2, colors[0]);
+	g->vLine(face.left, face.top, face.bottom - 2, colors[0]);
+	g->setPixel(face.left, face.top, colors[3]);
+	g->setPixel(face.right - 1, face.top, colors[1]);
+	g->setPixel(face.left, face.bottom - 1, colors[1]);
+	for (int y = face.top + 3; y < face.top + 11; y += 2) {
+		g->hLine(face.left + 3, y, face.left + 9, colors[0]);
+		g->setPixel(face.left + 3, y, colors[3]);
+		g->hLine(face.left + 4, y + 1, face.left + 10, colors[4]);
+	}
+}
+
+// Both arrows are at the lower end
+void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
+	const Common::Rect bar = getScrollBar(), thumb = getThumb();
+	if (bar.height() < 2 * kConMacOS9ArrowHeight + 2)
+		return;
+
+	const bool active = !thumb.isEmpty();
+	const uint32 black = _wm->findBestColor(0, 0, 0);
+	auto gray = [this](byte level) { return _wm->findBestColor(level, level, level); };
+	const int arrows[2] = { bar.bottom - 1 - 2 * kConMacOS9ArrowHeight, bar.bottom - 1 - kConMacOS9ArrowHeight };
+
+	g->fillRect(bar, gray(active ? 0xaa : 0xee));
+
+	if (active) {
+		// Shadows where the shaft starts, behind the thumb once more
+		for (int i = 0; i < 2; i++) {
+			const int top = (i ? thumb.bottom : bar.top + 1), bottom = i ? arrows[0] : thumb.top;
+			if (top >= bottom)
+				continue;
+			g->vLine(bar.left + 2, top, bottom - 1, gray(0x88));
+			g->vLine(bar.right - 3, top, bottom - 1, gray(0xbb));
+			if (top + 1 < bottom)
+				g->hLine(bar.left + 2, top + 1, bar.right - 4, gray(0x88));
+			g->hLine(bar.left + 1, top, bar.right - 3, gray(0x77));
+			g->vLine(bar.left + 1, top, bottom - 1, gray(0x77));
+			g->vLine(bar.right - 2, top, bottom - 1, gray(0xcc));
+		}
+	}
+
+	for (int i = 0; i < 2; i++) {
+		const Common::Rect face(bar.left + 1, arrows[i] + 1, bar.right - 1, arrows[i] + kConMacOS9ArrowHeight);
+		if (active) {
+			const bool isPressed = _pressedArrow == (i ? 1 : -1);
+			g->fillRect(face, gray(isPressed ? 0x77 : 0xdd));
+			g->hLine(face.left, face.bottom - 1, face.right - 1, gray(isPressed ? 0x99 : 0xbb));
+			g->vLine(face.right - 1, face.top, face.bottom - 1, gray(isPressed ? 0x99 : 0xbb));
+			g->hLine(face.left, face.top, face.right - 2, gray(isPressed ? 0x55 : 0xff));
+			g->vLine(face.left, face.top, face.bottom - 2, gray(isPressed ? 0x55 : 0xff));
+			g->setPixel(face.right - 1, face.top, gray(isPressed ? 0x77 : 0xdd));
+			g->setPixel(face.left, face.bottom - 1, gray(isPressed ? 0x77 : 0xdd));
+		}
+		for (int y = 0; y < 4; y++)
+			g->hLine(face.left + 6 - y, face.top + (i ? 8 - y : 5 + y), face.left + 7 + y, active ? black : gray(0x88));
+	}
+
+	g->hLine(bar.left, bar.top, bar.right - 1, active ? black : gray(0x55));
+	g->hLine(bar.left, arrows[0], bar.right - 1, active ? black : gray(0x55));
+	g->hLine(bar.left, arrows[1], bar.right - 1, active ? black : gray(0x88));
+	g->hLine(bar.left, bar.bottom - 1, bar.right - 1, black);
+	g->vLine(bar.left, bar.top, bar.bottom - 1, black);
+	g->vLine(bar.right - 1, bar.top, bar.bottom - 1, black);
+	if (!active)
+		return;
+
+	const uint32 normal[] = { _wm->findBestColor(0xcc, 0xcc, 0xff), _wm->findBestColor(0x99, 0x99, 0xff), _wm->findBestColor(0x66, 0x66, 0xcc), gray(0xee), _wm->findBestColor(0x33, 0x33, 0x99) };
+	const uint32 pressed[] = { normal[1], normal[2], normal[4], normal[0], _wm->findBestColor(0, 0, 0x55) };
+	g->hLine(bar.left, thumb.top, bar.right - 1, black);
+	g->hLine(bar.left, thumb.bottom - 1, bar.right - 1, black);
+	drawMacOS9Thumb(g, thumb, _thumbOffset != -1 ? pressed : normal);
+
+	if (_dragPos == -1 || bar.top + _dragPos == thumb.top)
+		return;
+
+	// The place where it will go
+	const Common::Rect ghost(bar.left + 1, bar.top + _dragPos, bar.right - 1, bar.top + _dragPos + kConMacOS9ThumbHeight);
+	g->fillRect(ghost, gray(0xbb));
+	g->vLine(ghost.left, ghost.top, ghost.bottom - 1, gray(0x99));
+	g->vLine(ghost.left + 1, ghost.top, ghost.bottom - 1, gray(0xaa));
+	g->vLine(ghost.right - 2, ghost.top, ghost.bottom - 1, gray(0xcc));
+	g->vLine(ghost.right - 1, ghost.top, ghost.bottom - 1, gray(0xdd));
+	for (int y = ghost.top + 4; y < ghost.top + 12; y += 2) {
+		g->hLine(ghost.left + 3, y, ghost.left + 9, gray(0xdd));
+		g->hLine(ghost.left + 4, y + 1, ghost.left + 10, gray(0x99));
+	}
+	for (int i = 0; i < 2; i++) {
+		const int y = i ? ghost.bottom - 1 : ghost.top;
+		g->hLine(ghost.left + 2, y, ghost.right - 3, gray(0x77));
+		g->setPixel(ghost.left, y, gray(0x44));
+		g->setPixel(ghost.left + 1, y, gray(0x55));
+		g->setPixel(ghost.right - 2, y, gray(0x99));
+		g->setPixel(ghost.right - 1, y, gray(0xbb));
+	}
+}
+
 // shortcut: the arrows do not repeat while the mouse button is held, add a timer when a movie needs it
 bool MacText::clickScrollBar(int x, int y) {
 	if (!isInScrollBar(x, y))
@@ -459,10 +574,17 @@ bool MacText::clickScrollBar(int x, int y) {
 	const Common::Rect bar = getScrollBar(), thumb = getThumb();
 	y -= _dims.top;
 	int pos = _scrollPos;
-	if (y < bar.top + kConScrollBarWidth) {
+	const bool isMacOS9 = _wm->_mode & kWMModeMacOS9;
+	const int upTop = isMacOS9 ? bar.bottom - 1 - 2 * kConMacOS9ArrowHeight : bar.top;
+	const int downTop = bar.bottom - kConScrollBarWidth;
+	if (isMacOS9 && thumb.isEmpty())
+		return true;
+	if (y >= upTop && y < (isMacOS9 ? downTop : upTop + kConScrollBarWidth)) {
 		pos = getScrolledPos(pos, -1, false);
-	} else if (y >= bar.bottom - kConScrollBarWidth) {
+		_pressedArrow = isMacOS9 ? -1 : 0;
+	} else if (y >= downTop) {
 		pos = getScrolledPos(pos, 1, false);
+		_pressedArrow = isMacOS9 ? 1 : 0;
 	} else if (!thumb.isEmpty()) {
 		if (y < thumb.top)
 			pos = getScrolledPos(pos, -1, true);
@@ -472,6 +594,8 @@ bool MacText::clickScrollBar(int x, int y) {
 			_thumbOffset = y - thumb.top;
 	}
 	setScrollPos(pos);
+	if (isMacOS9)
+		_contentIsDirty = true;
 	return true;
 }
 
@@ -1226,7 +1350,10 @@ bool MacText::draw(bool forceRedraw) {
 	draw(_composeSurface, 0, CLIP<int>(_scrollPos, 0, _canvas._textMaxHeight), _canvas._surface->w, _canvas._surface->h, offset.x, offset.y);
 
 	if (_scrollBar) {
-		drawScrollBar(_composeSurface, _wm->_colorBlack, _wm->_colorWhite);
+		if (_wm->_mode & kWMModeMacOS9)
+			drawMacOS9ScrollBar(_composeSurface);
+		else
+			drawScrollBar(_composeSurface, _wm->_colorBlack, _wm->_colorWhite);
 		drawScrollBar(_glyphMaskSurface, 0xff, 0xff);
 		drawScrollBar(_charBoxMaskSurface, 0xff, 0xff);
 	}
@@ -1744,6 +1871,26 @@ bool MacText::processEvent(Common::Event &event) {
 
 	if (event.type == Common::EVENT_LBUTTONDOWN && clickScrollBar(event.mouse.x, event.mouse.y))
 		return true;
+
+	if (_pressedArrow && event.type == Common::EVENT_LBUTTONUP) {
+		_pressedArrow = 0;
+		_contentIsDirty = true;
+		return true;
+	}
+
+	if ((_wm->_mode & kWMModeMacOS9) && _thumbOffset != -1 && (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONUP)) {
+		// The text only moves when the thumb is let go
+		const Common::Rect bar = getScrollBar();
+		const int way = bar.height() - 2 * kConMacOS9ArrowHeight - kConMacOS9ThumbHeight;
+		_dragPos = CLIP(event.mouse.y - _dims.top - _thumbOffset - bar.top, 0, MAX(way, 0));
+		_contentIsDirty = true;
+		if (event.type == Common::EVENT_LBUTTONUP) {
+			if (way > 0 && !_canvas._text.empty())
+				setScrollPos(_canvas._text[getLineAt(_dragPos * getScrollRange() / way)].y);
+			_thumbOffset = _dragPos = -1;
+		}
+		return true;
+	}
 
 	if (_thumbOffset != -1 && (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONUP)) {
 		const Common::Rect bar = getScrollBar();

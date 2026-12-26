@@ -1656,6 +1656,9 @@ void MacWindowManager::printWMMode(int debuglevel) {
 	if (_mode & kWMModeWin95)
 		out += " kWMModeWin95";
 
+	if (_mode & kWMModeMacOS9)
+		out += " kWMModeMacOS9";
+
 	debug(debuglevel, "WM mode: %s", out.c_str());
 }
 

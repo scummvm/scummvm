@@ -64,7 +64,7 @@ public:
 
 	virtual void resize(int w, int h);
 	bool processEvent(Common::Event &event) override;
-	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1; }
+	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1 || _pressedArrow; }
 
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
 
@@ -236,6 +236,7 @@ public:
 	Common::Rect getScrollBar() const;
 	Common::Rect getThumb() const;
 	void drawScrollBar(ManagedSurface *g, uint32 black, uint32 white);
+	void drawMacOS9ScrollBar(ManagedSurface *g);
 	bool clickScrollBar(int x, int y);
 
 	// Markdown
@@ -283,6 +284,8 @@ protected:
 	bool _scrollToLastLine = false;
 	bool _cursorBehindBlank = false;
 	int _thumbOffset = -1; // Where the thumb is dragged at
+	int _dragPos = -1; // Mac OS 9: where a dragged thumb will go, in pixels from the top of the bar
+	int _pressedArrow = 0; // Mac OS 9: -1 up, 1 down
 
 	int _selEnd;
 	int _selStart;
