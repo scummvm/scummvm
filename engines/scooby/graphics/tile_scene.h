@@ -49,42 +49,24 @@ class TileScene {
 public:
 	TileScene();
 
-	// RAII replacement for the C# IDisposable beginTemporaryContentReplacement()
-	// result: restores captured logical content when it goes out of scope,
-	// exactly like the "using" block at its call site. Move-only.
-	class ContentReplacementGuard {
-	public:
-		ContentReplacementGuard(ContentReplacementGuard &&other) noexcept;
-		ContentReplacementGuard &operator=(ContentReplacementGuard &&other) noexcept;
-		ContentReplacementGuard(const ContentReplacementGuard &) = delete;
-		ContentReplacementGuard &operator=(const ContentReplacementGuard &) = delete;
-		~ContentReplacementGuard();
-
-	private:
-		friend class TileScene;
-		explicit ContentReplacementGuard(TileScene *scene);
-
-		TileScene *_scene;
-		Common::Array<TileCell> _backgroundLayer;
-		int _backgroundHorizontalOffset;
-		Common::Array<int16> _backgroundLineHorizontalOffsets;
-		int _backgroundVerticalOffset;
-		HorizontalDisplayMode _horizontalDisplayMode;
-		Common::Array<SpriteInstance> _dynamicSprites;
-		Common::Array<TileCell> _foregroundLayer;
-		int _foregroundHorizontalOffset;
-		Common::Array<int16> _foregroundLineHorizontalOffsets;
-		int _foregroundVerticalOffset;
-		Common::Array<TileCell> _interfaceLayer;
-		int _layerColumns;
-		int _layerRows;
-		bool _roomInterfaceVisible;
-		int _spriteVerticalOffset;
-		bool _spritesVisible;
-		Common::Array<uint8> _tilePixels;
-		Common::Array<TileCell> _windowLayer;
-		uint8 _windowVerticalPositionBits;
-		int16 _interfaceHorizontalScroll;
+	// The layer contents, layer size, and scroll offsets that a full-screen presentation replaces, captured
+	// so that the room's layers can be put back afterwards. Patterns, palette, sprites, and the horizontal
+	// display mode are not included.
+	struct LayerState {
+		Common::Array<TileCell> backgroundLayer;
+		int backgroundHorizontalOffset;
+		Common::Array<int16> backgroundLineHorizontalOffsets;
+		int backgroundVerticalOffset;
+		Common::Array<TileCell> foregroundLayer;
+		int foregroundHorizontalOffset;
+		Common::Array<int16> foregroundLineHorizontalOffsets;
+		int foregroundVerticalOffset;
+		Common::Array<TileCell> interfaceLayer;
+		Common::Array<TileCell> windowLayer;
+		int layerColumns;
+		int layerRows;
+		bool roomInterfaceVisible;
+		uint8 windowVerticalPositionBits;
 	};
 
 	void setInterfaceScroll(int16 newScroll) { _interfaceHorizontalScroll = newScroll; }
@@ -108,10 +90,17 @@ public:
 	void overwritePackedPatternBytes(Span<const uint8> packedTileBytes,
 									 int destinationByteOffset);
 
-	// Preserves logical patterns, layers, horizontal mode, scrolling, and
-	// sprite visibility across a temporary presentation. Palette state is
-	// deliberately excluded because the caller restores it separately.
-	ContentReplacementGuard beginTemporaryContentReplacement();
+	// Returns packed pattern bytes (two 4-bit pixels per byte) starting at a logical pattern-memory byte offset:
+	// the reverse of overwritePackedPatternBytes. Pixels past the decoded range read as zero.
+	Common::Array<uint8> readPackedPatternBytes(int sourceByteOffset, int byteCount) const;
+
+	// Captures or restores the background, foreground, interface and window layers with their size and scroll
+	// offsets.
+	LayerState captureLayers() const;
+	void restoreLayers(const LayerState &state);
+
+	bool areSpritesVisible() const { return _spritesVisible; }
+	void setSpritesVisible(bool visible) { _spritesVisible = visible; }
 
 	// Replaces the scene's linked sprites from one packed attribute table.
 	void loadSprites(Span<const uint8> packedEntries);

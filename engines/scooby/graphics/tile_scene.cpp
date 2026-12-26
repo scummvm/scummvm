@@ -122,104 +122,53 @@ void TileScene::overwritePackedPatternBytes(Span<const uint8> packedTileBytes,
 	}
 }
 
-TileScene::ContentReplacementGuard::ContentReplacementGuard(TileScene *scene)
-	: _scene(scene), _backgroundLayer(scene->_backgroundLayer),
-	  _backgroundHorizontalOffset(scene->_backgroundHorizontalOffset),
-	  _backgroundLineHorizontalOffsets(scene->_backgroundLineHorizontalOffsets),
-	  _backgroundVerticalOffset(scene->_backgroundVerticalOffset),
-	  _horizontalDisplayMode(scene->_horizontalDisplayMode),
-	  _dynamicSprites(scene->_dynamicSprites), _foregroundLayer(scene->_foregroundLayer),
-	  _foregroundHorizontalOffset(scene->_foregroundHorizontalOffset),
-	  _foregroundLineHorizontalOffsets(scene->_foregroundLineHorizontalOffsets),
-	  _foregroundVerticalOffset(scene->_foregroundVerticalOffset), _interfaceLayer(scene->_interfaceLayer),
-	  _layerColumns(scene->_layerColumns), _layerRows(scene->_layerRows),
-	  _roomInterfaceVisible(scene->_roomInterfaceVisible),
-	  _spriteVerticalOffset(scene->_spriteVerticalOffset), _spritesVisible(scene->_spritesVisible),
-	  _tilePixels(scene->_tilePixels), _windowLayer(scene->_windowLayer),
-	  _windowVerticalPositionBits(scene->_windowVerticalPositionBits),
-	  _interfaceHorizontalScroll(scene->_interfaceHorizontalScroll) {
-	scene->_spritesVisible = false;
-}
-
-TileScene::ContentReplacementGuard::ContentReplacementGuard(ContentReplacementGuard &&other) noexcept
-	: _scene(other._scene), _backgroundLayer(Common::move(other._backgroundLayer)),
-	  _backgroundHorizontalOffset(other._backgroundHorizontalOffset),
-	  _backgroundLineHorizontalOffsets(Common::move(other._backgroundLineHorizontalOffsets)),
-	  _backgroundVerticalOffset(other._backgroundVerticalOffset),
-	  _horizontalDisplayMode(other._horizontalDisplayMode),
-	  _dynamicSprites(Common::move(other._dynamicSprites)), _foregroundLayer(Common::move(other._foregroundLayer)),
-	  _foregroundHorizontalOffset(other._foregroundHorizontalOffset),
-	  _foregroundLineHorizontalOffsets(Common::move(other._foregroundLineHorizontalOffsets)),
-	  _foregroundVerticalOffset(other._foregroundVerticalOffset),
-	  _interfaceLayer(Common::move(other._interfaceLayer)),
-	  _layerColumns(other._layerColumns), _layerRows(other._layerRows),
-	  _roomInterfaceVisible(other._roomInterfaceVisible),
-	  _spriteVerticalOffset(other._spriteVerticalOffset), _spritesVisible(other._spritesVisible),
-	  _tilePixels(Common::move(other._tilePixels)), _windowLayer(Common::move(other._windowLayer)),
-	  _windowVerticalPositionBits(other._windowVerticalPositionBits),
-	  _interfaceHorizontalScroll(other._interfaceHorizontalScroll) {
-	other._scene = nullptr;
-}
-
-TileScene::ContentReplacementGuard &TileScene::ContentReplacementGuard::operator=(
-	ContentReplacementGuard &&other) noexcept {
-	if (this != &other) {
-		_scene = other._scene;
-		_backgroundLayer = Common::move(other._backgroundLayer);
-		_backgroundHorizontalOffset = other._backgroundHorizontalOffset;
-		_backgroundLineHorizontalOffsets = Common::move(other._backgroundLineHorizontalOffsets);
-		_backgroundVerticalOffset = other._backgroundVerticalOffset;
-		_horizontalDisplayMode = other._horizontalDisplayMode;
-		_dynamicSprites = Common::move(other._dynamicSprites);
-		_foregroundLayer = Common::move(other._foregroundLayer);
-		_foregroundHorizontalOffset = other._foregroundHorizontalOffset;
-		_foregroundLineHorizontalOffsets = Common::move(other._foregroundLineHorizontalOffsets);
-		_foregroundVerticalOffset = other._foregroundVerticalOffset;
-		_interfaceLayer = Common::move(other._interfaceLayer);
-		_layerColumns = other._layerColumns;
-		_layerRows = other._layerRows;
-		_roomInterfaceVisible = other._roomInterfaceVisible;
-		_spriteVerticalOffset = other._spriteVerticalOffset;
-		_spritesVisible = other._spritesVisible;
-		_tilePixels = Common::move(other._tilePixels);
-		_windowLayer = Common::move(other._windowLayer);
-		_windowVerticalPositionBits = other._windowVerticalPositionBits;
-		_interfaceHorizontalScroll = other._interfaceHorizontalScroll;
-		other._scene = nullptr;
-	}
-	return *this;
-}
-
-TileScene::ContentReplacementGuard::~ContentReplacementGuard() {
-	if (_scene == nullptr) {
-		return;
+Common::Array<uint8> TileScene::readPackedPatternBytes(int sourceByteOffset, int byteCount) const {
+	Common::Array<uint8> packedBytes(static_cast<size_t>(byteCount), 0);
+	size_t sourceOffset = static_cast<size_t>(sourceByteOffset) * 2;
+	for (size_t index = 0; index < packedBytes.size(); ++index) {
+		size_t pixelOffset = sourceOffset + index * 2;
+		if (pixelOffset + 1 < _tilePixels.size()) {
+			packedBytes[index] = static_cast<uint8>((_tilePixels[pixelOffset] << 4) | (_tilePixels[pixelOffset + 1] & 0x0F));
+		}
 	}
 
-	_scene->_backgroundLayer = _backgroundLayer;
-	_scene->_backgroundHorizontalOffset = _backgroundHorizontalOffset;
-	_scene->_backgroundLineHorizontalOffsets = _backgroundLineHorizontalOffsets;
-	_scene->_backgroundVerticalOffset = _backgroundVerticalOffset;
-	_scene->_horizontalDisplayMode = _horizontalDisplayMode;
-	_scene->_dynamicSprites = _dynamicSprites;
-	_scene->_foregroundLayer = _foregroundLayer;
-	_scene->_foregroundHorizontalOffset = _foregroundHorizontalOffset;
-	_scene->_foregroundLineHorizontalOffsets = _foregroundLineHorizontalOffsets;
-	_scene->_foregroundVerticalOffset = _foregroundVerticalOffset;
-	_scene->_interfaceLayer = _interfaceLayer;
-	_scene->_layerColumns = _layerColumns;
-	_scene->_layerRows = _layerRows;
-	_scene->_roomInterfaceVisible = _roomInterfaceVisible;
-	_scene->_spriteVerticalOffset = _spriteVerticalOffset;
-	_scene->_spritesVisible = _spritesVisible;
-	_scene->_tilePixels = _tilePixels;
-	_scene->_windowLayer = _windowLayer;
-	_scene->_windowVerticalPositionBits = _windowVerticalPositionBits;
-	_scene->_interfaceHorizontalScroll = _interfaceHorizontalScroll;
-	_scene = nullptr;
+	return packedBytes;
 }
 
-TileScene::ContentReplacementGuard TileScene::beginTemporaryContentReplacement() {
-	return ContentReplacementGuard(this);
+TileScene::LayerState TileScene::captureLayers() const {
+	LayerState state;
+	state.backgroundLayer = _backgroundLayer;
+	state.backgroundHorizontalOffset = _backgroundHorizontalOffset;
+	state.backgroundLineHorizontalOffsets = _backgroundLineHorizontalOffsets;
+	state.backgroundVerticalOffset = _backgroundVerticalOffset;
+	state.foregroundLayer = _foregroundLayer;
+	state.foregroundHorizontalOffset = _foregroundHorizontalOffset;
+	state.foregroundLineHorizontalOffsets = _foregroundLineHorizontalOffsets;
+	state.foregroundVerticalOffset = _foregroundVerticalOffset;
+	state.interfaceLayer = _interfaceLayer;
+	state.windowLayer = _windowLayer;
+	state.layerColumns = _layerColumns;
+	state.layerRows = _layerRows;
+	state.roomInterfaceVisible = _roomInterfaceVisible;
+	state.windowVerticalPositionBits = _windowVerticalPositionBits;
+	return state;
+}
+
+void TileScene::restoreLayers(const LayerState &state) {
+	_backgroundLayer = state.backgroundLayer;
+	_backgroundHorizontalOffset = state.backgroundHorizontalOffset;
+	_backgroundLineHorizontalOffsets = state.backgroundLineHorizontalOffsets;
+	_backgroundVerticalOffset = state.backgroundVerticalOffset;
+	_foregroundLayer = state.foregroundLayer;
+	_foregroundHorizontalOffset = state.foregroundHorizontalOffset;
+	_foregroundLineHorizontalOffsets = state.foregroundLineHorizontalOffsets;
+	_foregroundVerticalOffset = state.foregroundVerticalOffset;
+	_interfaceLayer = state.interfaceLayer;
+	_windowLayer = state.windowLayer;
+	_layerColumns = state.layerColumns;
+	_layerRows = state.layerRows;
+	_roomInterfaceVisible = state.roomInterfaceVisible;
+	_windowVerticalPositionBits = state.windowVerticalPositionBits;
 }
 
 void TileScene::loadSprites(const Span<const uint8> packedEntries) {

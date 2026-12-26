@@ -64,26 +64,16 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0C() {
 	_scene.replacePaletteRange(makeSpan(kBlankPalette), 0);
 	int16 savedCameraX = _state.cameraX;
 	int16 savedCameraY = _state.cameraY;
+
+	// Ghidra 0x000045E8-0x0000461D: the original reads back the pattern memory the close-up overwrites. The
+	// room's layers, scroll offsets and sprite visibility are also saved, because the close-up replaces the
+	// logical layers that the original drew straight into VRAM. Everything is put back after the loop below.
+	Common::Array<uint8> savedPatternBytes = _scene.readPackedPatternBytes(0, kPatternByteCount);
+	TileScene::LayerState savedLayers = _scene.captureLayers();
+	bool savedSpritesVisible = _scene.areSpritesVisible();
+	_scene.setSpritesVisible(false);
+	bool hostClosed = false;
 	{
-		// Ghidra 0x000045E8-0x0000461D: the scoped logical-content snapshot replaces the complete 0x2200-word
-		// VRAM readback and restore. Construction/destruction order below reproduces the C# "using (...) {
-		// try { } finally { } }" nesting exactly: the finally-equivalent camera restore below is constructed
-		// after this content guard, so it destructs first (matching finally running before Dispose) for the
-		// fall-through path and for every early "return" inside this scope.
-		TileScene::ContentReplacementGuard contentGuard = _scene.beginTemporaryContentReplacement();
-
-		struct CameraRestoreGuard {
-			RuntimeState &state;
-			int16 savedX;
-			int16 savedY;
-
-			~CameraRestoreGuard() {
-				// Ghidra 0x00004720-0x0000472F: restore camera Y then X while native interrupts are masked.
-				state.cameraY = savedY;
-				state.cameraX = savedX;
-			}
-		} cameraRestoreGuard{_state, savedCameraX, savedCameraY};
-
 		// Ghidra 0x0000461E-0x0000462D: overwrite exactly 15,422 packed bytes. The absent final two bytes of
 		// tile 0x1E1 retain their prior pixels even though the authored maps stop at tile 0x1E0.
 		_scene.overwritePackedPatternBytes(_rom.readBytes(kPatternBytesOffset, kPatternByteCount), 0);
@@ -123,8 +113,8 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0C() {
 		_scene.replaceCompleteLayers(makeSpan(backgroundPlane), makeSpan(foregroundPlane),
 									 kPlaneColumns, kPlaneRows);
 
-		// Ghidra 0x0000468E-0x000046B7: stage all 64 authored colors. The content scope suppresses sprites
-		// while replacing the original zeroed first sprite-table entry.
+		// Ghidra 0x0000468E-0x000046B7: stage all 64 authored colors. Sprites stay hidden for the whole
+		// close-up, which replaces the original zeroed first sprite-table entry.
 		Common::Array<PaletteColor> animatedPalette =
 			readPalette(_rom, kPaletteOffset, kPaletteColorCount);
 
@@ -147,7 +137,8 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0C() {
 			}
 
 			if (!_waitForRoomVerticalBlank()) {
-				return;
+				hostClosed = true;
+				break;
 			}
 
 			_scene.replacePaletteRange(makeSpan(animatedPalette), 0);
@@ -161,13 +152,25 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0C() {
 		}
 
 		// Ghidra 0x00004716-0x0000471F: blank the temporary palette before room restoration.
-		_scene.replacePaletteRange(makeSpan(kBlankPalette), 0);
-
-		// cameraRestoreGuard and contentGuard fall out of scope here, in that order
+		if (!hostClosed) {
+			_scene.replacePaletteRange(makeSpan(kBlankPalette), 0);
+		}
 	}
 
-	// Ghidra 0x00004730-0x0000475B: scope disposal replaces the pattern snapshot write, logical plane,
-	// scrolling, and sprite restoration; retain the explicit viewport redraw before native register return.
+	// Ghidra 0x00004720-0x0000472F: restore camera Y then X while native interrupts are masked.
+	_state.cameraY = savedCameraY;
+	_state.cameraX = savedCameraX;
+
+	// Ghidra 0x00004730-0x0000475B: write the saved patterns back, and put back the room's layers, scroll
+	// offsets and sprite visibility. This also happens when the host closes mid-animation.
+	_scene.overwritePackedPatternBytes(makeSpan(savedPatternBytes), 0);
+	_scene.restoreLayers(savedLayers);
+	_scene.setSpritesVisible(savedSpritesVisible);
+	if (hostClosed) {
+		return;
+	}
+
+	// Ghidra 0x00004730-0x0000475B: retain the explicit viewport redraw before native register return.
 	_tileStreamer.drawRoomViewport();
 
 	// Ghidra 0x0000475C-0x0000476B: preserve both consecutive writes that reopen room updates.
