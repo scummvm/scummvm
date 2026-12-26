@@ -3423,73 +3423,21 @@ void LB::b_installMenu(int nargs) {
 	installMenu(static_cast<TextCastMember *>(member)->getRawText());
 }
 
-// The marks count anywhere in the text: ( disables the item, /X is its key, <X a style, !X the character in front of it, ^X an icon
-static void addMenuItem(Graphics::MacMenu *menu, Graphics::MacMenuSubMenu *submenu, const Common::String &line, int action) {
-	Common::String text;
-	int style = 0;
-	char shortcut = 0;
-	byte mark = 0;
-	bool enabled = true;
+static void addMenuItems(Graphics::MacMenu *menu, Graphics::MacMenuSubMenu *submenu, const Common::String &line, int action) {
+	const uint first = submenu->items.size();
+	menu->appendMarkedItems(submenu, line.empty() ? " " : line);
 
-	for (uint i = 0; i < line.size(); i++) {
-		const char next = i + 1 < line.size() ? line[i + 1] : 0;
-		switch (line[i]) {
-		case '(':
-			enabled = false;
-			break;
-		case '/':
-			shortcut = next;
-			i++;
-			break;
-		case '!':
-			mark = next;
-			i++;
-			break;
-		case '^':	// shortcut: icons are not drawn, add them if a movie has some
-			i++;
-			break;
-		case '<':
-			switch (next) {
-			case 'B':
-				style |= Graphics::kMacFontBold;
-				break;
-			case 'I':
-				style |= Graphics::kMacFontItalic;
-				break;
-			case 'U':
-				style |= Graphics::kMacFontUnderline;
-				break;
-			case 'O':
-				style |= Graphics::kMacFontOutline;
-				break;
-			case 'S':
-				style |= Graphics::kMacFontShadow;
-				break;
-			default:
-				break;
-			}
-			i++;
-			break;
-		default:
-			text += line[i];
-		}
-	}
-
-	if (text.empty() && !line.empty())
-		return;
-	if (text.empty()) {
-		text = " ";
-	} else if (text[0] == '-') {	// A line
-		text.clear();
-		enabled = false;
-	}
-
-	const int id = menu->addMenuItem(submenu, text, action, style, shortcut, enabled, mark != 0);
 	// Director 2 only knows the check mark at the start of the text, elsewhere it is an ordinary character
 	const int version = g_director->getVersion();
-	const bool isCheckMark = mark == 0xc3 && (version < 200 || version >= 300 || line[0] == '!' || g_director->_wm->_fontMan->hasBuiltInFonts());
-	if (mark && !isCheckMark)
-		submenu->items[id]->checkSymbol = mark;
+	const bool isAnywhere = version < 200 || version >= 300 || g_director->_wm->_fontMan->hasBuiltInFonts();
+	for (uint i = first; i < submenu->items.size(); i++) {
+		if (submenu->items[i]->checkSymbol == 0xc3 && (isAnywhere || (i == first && line[0] == '!')))
+			submenu->items[i]->checkSymbol = 0;
+	}
+
+	// The script belongs to the last item
+	if (first < submenu->items.size())
+		submenu->items.back()->action = action;
 }
 
 static void installMenu(const Common::String &menuStxt) {
@@ -3600,13 +3548,7 @@ static void installMenu(const Common::String &menuStxt) {
 
 		if (!submenu)
 			submenu = menu->addSubMenu(nullptr);
-		// The Menu Manager makes several items of a text with semicolons, the script belongs to the last one
-		size_t semicolon;
-		while ((semicolon = text.find(';')) != Common::String::npos) {
-			addMenuItem(menu, submenu, text.substr(0, semicolon), 0);
-			text = text.substr(semicolon + 1);
-		}
-		addMenuItem(menu, submenu, text, action);
+		addMenuItems(menu, submenu, text, action);
 
 		if (it == menuStxt.end()) // if we reached end of string, do not increment it but break
 			break;
