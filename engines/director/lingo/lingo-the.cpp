@@ -244,6 +244,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"right",		kTheRight,		200 },// D2 p
 	{ kTheSprite,	"scoreColor",	kTheScoreColor,	400 },//				D4 p
 	{ kTheSprite,	"scriptInstanceList",kTheScriptInstanceList,600 },//			D6 p
+	{ kTheSprite,	"scriptList",	kTheScriptList,	700 },//						D7 p
 	{ kTheSprite,	"scriptNum",	kTheScriptNum,	400 },//				D4 p
 	{ kTheSprite,	"stretch",		kTheStretch,	200 },// D2 p
 	{ kTheSprite,	"top",			kTheTop,		200 },// D2 p
@@ -1881,6 +1882,19 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d.type = PARRAY;
 		d.u.parr = new PArray;
 		break;
+	case kTheScriptList:
+		// The behaviors of the score with their settings
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		for (auto &it : sprite->_behaviors) {
+			Datum behavior;
+			behavior.type = ARRAY;
+			behavior.u.farr = new FArray;
+			behavior.u.farr->arr.push_back(it.memberID);
+			behavior.u.farr->arr.push_back(it.initializerIndex ? Datum(it.initializerParams) : Datum(0));
+			d.u.farr->arr.push_back(behavior);
+		}
+		break;
 	case kTheScriptNum:
 		if (g_director->getVersion() >= 600) {
 			if (sprite->_behaviors.size() > 0)
@@ -1963,6 +1977,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->_enabled = true;
 
 	switch (field) {
+	case kTheScriptList:
+		lingoError("Cannot set this property");
+		break;
 	case kTheBackColor:
 		{
 			uint32 newColor = g_director->transformColor(d.asInt());

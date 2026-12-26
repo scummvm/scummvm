@@ -285,6 +285,7 @@ enum TheFieldType {
 	kTheScoreColor,
 	kTheScript,
 	kTheScriptInstanceList,
+	kTheScriptList,
 	kTheScriptNum,
 	kTheScriptText,
 	kTheScriptType,
