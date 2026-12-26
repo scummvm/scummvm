@@ -102,7 +102,7 @@ Datum ColorObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("paletteIndex")) {
 		if (_isPaletteIndex)
 			return Datum(_paletteIndex);
-		return Datum((int)g_director->_wm->findBestColor(_rgb[0], _rgb[1], _rgb[2]));
+		return Datum(g_director->findColorIndex(_rgb[0], _rgb[1], _rgb[2]));
 	}
 
 	int component = getColorComponent(propName);
