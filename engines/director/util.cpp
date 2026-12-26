@@ -1486,13 +1486,18 @@ int charToNum(Common::u32char_type_t ch) {
 }
 
 Common::u32char_type_t numToChar(int num) {
+	// Director uses only the lowest bits
 	if (g_director->getVersion() >= 1100)
-		return num;
+		return num & 0xFFFF;
+
+	uint32 code = num & (g_director->getLanguage() == Common::JA_JPN ? 0xFFFF : 0xFF);
+	if (!code)
+		return 0;
 
 	Common::String encodedCh;
-	while (num) {
-		encodedCh.insertChar((char)(num & 0xFF), 0);
-		num >>= 8;
+	while (code) {
+		encodedCh.insertChar((char)(code & 0xFF), 0);
+		code >>= 8;
 	}
 	Common::U32String str = encodedCh.decode(g_director->getPlatformEncoding());
 	return str.lastChar();
