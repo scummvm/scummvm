@@ -312,6 +312,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 		_styles.resize(1);
 		_styles[0].font = "Arial";
 		_defaultStyle = _styles[0];
+		_appendedStyle = _defaultStyle;
 		_paragraphs.resize(1);
 		_loaded = true;
 		return;
@@ -343,6 +344,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_paragraphs = source._paragraphs;
 	_links = source._links;
 	_defaultStyle = source._defaultStyle;
+	_appendedStyle = source._appendedStyle;
 	memcpy(_bgColor, source._bgColor, sizeof(_bgColor));
 	for (int i = 0; i < TextXtra::kSettingCount; i++)
 		_settings[i] = source._settings[i];
@@ -498,6 +500,7 @@ void TextXtraCastMember::setDocument(const TextXtra::Document &document) {
 	_links = document.links;
 	_pressedLink = -1;
 	_defaultStyle = document.defaultStyle;
+	_appendedStyle = _defaultStyle;
 	memcpy(_bgColor, document.bgColor, sizeof(_bgColor));
 	_selectionStart = _selectionEnd = _caret = _text.size();
 }
@@ -1182,7 +1185,7 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 	end = CLIP<uint>(end, start, _text.size());
 	TextXtra::StyleRun style = _styles[findStyle(end > start || !start ? start : start - 1)];
 	if (useDefaultStyle && start)
-		style = _defaultStyle;
+		style = _appendedStyle;
 	style.start = start;
 
 	Common::Array<TextXtra::StyleRun> styles;
@@ -2166,7 +2169,7 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		// The first style is that of the new text
 		if (_styles.size() > 1)
 			_styles.resize(1);
-		_defaultStyle = _styles[0];
+		_appendedStyle = _styles[0];
 		_links.clear();
 		_pressedLink = -1;
 		_paragraphs.resize(1);

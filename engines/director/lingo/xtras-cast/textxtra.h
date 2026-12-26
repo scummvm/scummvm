@@ -337,6 +337,7 @@ private:
 	Common::Array<TextXtra::StyleRun> _styles;
 	Common::Array<TextXtra::ParagraphStyle> _paragraphs;	// One for each
 	TextXtra::StyleRun _defaultStyle;
+	TextXtra::StyleRun _appendedStyle;	// Of text put after the member: the style of the last text which was set as a whole
 	byte _bgColor[3] = { 255, 255, 255 };
 	int32 _settings[TextXtra::kSettingCount] = { 0, 0, 0, 0, 0, 1, 14, 0, 0, 0, 0, 1, 14, 1, 0, 0, 0, 0, 0 };
 	bool _wordWrap = true;		// Not in the files
