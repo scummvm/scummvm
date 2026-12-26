@@ -2213,7 +2213,7 @@ CastMemberID Lingo::resolveCastMember(const Datum &memberID, const Datum &castLi
 		libID = castLib.asInt();
 		break;
 	default:
-		error("Lingo::resolveCastMember: unsupported castLib type %s", castLib.type2str());
+		lingoError("Lingo::resolveCastMember: unsupported castLib type %s", castLib.type2str());
 		break;
 	}
 
@@ -2237,7 +2237,7 @@ CastMemberID Lingo::resolveCastMember(const Datum &memberID, const Datum &castLi
 		warning("Lingo::resolveCastMember: reference to VOID member ID");
 		break;
 	default:
-		error("Lingo::resolveCastMember: unsupported member ID type %s", memberID.type2str());
+		lingoError("Lingo::resolveCastMember: unsupported member ID type %s", memberID.type2str());
 	}
 
 	return CastMemberID(-1, castLib.asInt());
