@@ -25,43 +25,53 @@
 #include "common/array.h"
 #include "common/rect.h"
 
-#include "director/castmember/castmember.h"
+#include "director/castmember/xtra.h"
 
 namespace Director {
 
-class XtraCastMember;
-
 namespace CursorXtra {
 
-struct Info {
-	Common::Point hotspot;
-	uint32 sizePx = 0;
-	uint32 intervalMs = 0;
-	uint32 member = 0;		// cursor bitmap cast member
-	uint32 mask = 0;		// mask bitmap cast member
-	uint32 frameCount = 0;
-};
-
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
-bool parseXtraData(const Common::Array<byte> &data, Info &info);
 
 } // End of namespace CursorXtra
 
 // "Cursor" Asset Xtra cast member (D6+): a custom (possibly animated)
 // cursor built from bitmap cast members.
-class CursorXtraCastMember : public CastMember {
+class CursorXtraCastMember : public XtraCastMember {
 public:
 	CursorXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source);
 	CursorXtraCastMember(Cast *cast, uint16 castId, CursorXtraCastMember &source);
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new CursorXtraCastMember(cast, castId, *this)); }
 
-	bool getCursorInfo(CastMemberID &image, CastMemberID &mask);
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+
+	Common::Point getRegistrationOffset() override { return Common::Point(16, 16); }
+	Common::Point getRegistrationOffset(int16 currentWidth, int16 currentHeight) override { return scaleRegistrationOffset(currentWidth, currentHeight); }
+	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	Common::String formatInfo() override;
 
-	CursorXtra::Info _info;
-	bool _valid = false;
+	// The bitmaps, one for each frame
+	const Common::Array<CastMemberID> &getMembers();
+
+	int _size = 16;
+	int _interval = 100;	// Of the frames in milliseconds, or -1
+	bool _autoMask = true;	// White is transparent
+	Common::Point _hotspot;
+
+protected:
+	void updateXtraData() override;
+
+private:
+	bool readData();
+
+	Common::Array<CastMemberID> _members;
+	// How the file names them. Empty as soon as they are found.
+	Common::Array<Common::Array<byte> > _memberGuids;
+	bool _isXtraDataOld = false;
 };
 
 } // End of namespace Director

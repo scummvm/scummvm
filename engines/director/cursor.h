@@ -36,6 +36,7 @@ class MacCursor;
 namespace Director {
 
 class Archive;
+class CursorXtraCastMember;
 struct CursorRef;
 
 class Cursor : public Graphics::MacCursor {
@@ -45,6 +46,7 @@ class Cursor : public Graphics::MacCursor {
 	CursorRef getRef();
 
 	void readFromCast(Datum casts);
+	void readFromXtra(CursorXtraCastMember *member);
 	void readFromResource(Datum resourceId);
 	void readBuiltinType(Datum resourceId);
 	bool readFromArchive(Archive *archive, uint16 resourceId);

@@ -52,7 +52,10 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
-private:
+protected:
+	// Called before the data is written
+	virtual void updateXtraData() {}
+
 	Common::String _xtraSymbol;
 	Common::Array<byte> _xtraData;
 };

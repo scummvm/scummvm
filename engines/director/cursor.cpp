@@ -62,19 +62,11 @@ bool Cursor::operator==(const CursorRef &c) {
 
 void Cursor::readFromCast(Datum cursorCasts) {
 	if (cursorCasts.type != ARRAY || cursorCasts.u.farr->arr.size() < 1) {
-		// D6+: a bare cast member reference is accepted when it names a
-		// Cursor Asset Xtra member, e.g. `sprite.cursor = member "myCursor"`.
+		// D6+: a cast member of the Cursor Asset Xtra, e.g. `sprite.cursor = member "myCursor"`
 		if (g_director->getVersion() >= 600 && cursorCasts.type != ARRAY) {
 			CursorXtraCastMember *cursorXtra = dynamic_cast<CursorXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(cursorCasts.asMemberID()));
-			CastMemberID imageId, maskId2;
-			if (cursorXtra && cursorXtra->getCursorInfo(imageId, maskId2)) {
-				Datum d;
-				d.type = ARRAY;
-				d.u.farr = new FArray;
-				d.u.farr->arr.push_back(Datum(imageId));
-				if (!maskId2.isNull())
-					d.u.farr->arr.push_back(Datum(maskId2));
-				readFromCast(d);
+			if (cursorXtra) {
+				readFromXtra(cursorXtra);
 				return;
 			}
 		}
@@ -173,6 +165,51 @@ void Cursor::readFromCast(Datum cursorCasts) {
 	_cursorResId.u.farr->arr.push_back(Datum(cursorId.toMultiplex()));
 	_cursorResId.u.farr->arr.push_back(Datum(maskId.toMultiplex()));
 
+}
+
+// The cursor has the colors of the first bitmap
+void Cursor::readFromXtra(CursorXtraCastMember *member) {
+	const Common::Array<CastMemberID> &frames = member->getMembers();
+	BitmapCastMember *bitmap = frames.empty() ? nullptr : dynamic_cast<BitmapCastMember *>(g_director->getCurrentMovie()->getCastMember(frames[0]));
+	Graphics::Surface *image = bitmap ? bitmap->getRGBImage() : nullptr;
+	if (!image) {
+		warning("Cursor::readFromXtra: No bitmap for the cursor");
+		return;
+	}
+	if (frames.size() > 1)
+		warning("STUB: Cursor::readFromXtra: Animated cursors, only the first of %d frames is shown", frames.size());
+	if (member->_size > getWidth())
+		warning("STUB: Cursor::readFromXtra: Cursors of %d pixels, only %d are shown", member->_size, getWidth());
+
+	Datum id;
+	id.type = ARRAY;
+	id.u.farr = new FArray();
+	id.u.farr->arr.push_back(Datum(CastMemberID(member->getID(), member->getCast()->_castLibID).toMultiplex()));
+	resetCursor(Graphics::kMacCursorCustom, true, id);
+
+	_usePalette = true;
+	_keyColor = 255;
+	_hotspotX = member->_hotspot.x;
+	_hotspotY = member->_hotspot.y;
+	_surface = new byte[getWidth() * getHeight()];
+	memset(_surface, _keyColor, getWidth() * getHeight());
+	uint colors = 0;
+	for (int y = 0; y < MIN<int>(image->h, getHeight()); y++) {
+		for (int x = 0; x < MIN<int>(image->w, getWidth()); x++) {
+			byte rgb[3], a;
+			image->format.colorToARGB(image->getPixel(x, y), a, rgb[0], rgb[1], rgb[2]);
+			if (member->_autoMask && (rgb[0] & rgb[1] & rgb[2]) == 0xff)
+				continue;
+			uint color = 0;
+			while (color < colors && memcmp(&_palette[color * 3], rgb, 3))
+				color++;
+			if (color == colors && colors < _keyColor)
+				memcpy(&_palette[colors++ * 3], rgb, 3);
+			_surface[y * getWidth() + x] = MIN<uint>(color, _keyColor - 1);
+		}
+	}
+	image->free();
+	delete image;
 }
 
 void Cursor::readBuiltinType(Datum resourceId) {

@@ -178,6 +178,7 @@ bool XtraCastMember::canWriteCastData() {
 uint32 XtraCastMember::getCastDataSize() {
 	// symbol length + symbol + payload length + payload, as read by the
 	// constructor
+	updateXtraData();
 	return 4 + _xtraSymbol.size() + 4 + _xtraData.size();
 }
 

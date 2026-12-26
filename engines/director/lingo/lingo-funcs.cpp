@@ -237,7 +237,7 @@ void Lingo::func_play(Datum &frame, Datum &movie) {
 void Lingo::func_cursor(Datum cursorDatum) {
 	Window *stage = _vm->getCurrentWindow();
 	Score *score = stage->getCurrentMovie()->getScore();
-	if (cursorDatum.type == ARRAY){
+	if (cursorDatum.type == ARRAY || cursorDatum.type == CASTREF) {
 		score->_defaultCursor.readFromCast(cursorDatum);
 	} else {
 		score->_defaultCursor.readFromResource(cursorDatum);
