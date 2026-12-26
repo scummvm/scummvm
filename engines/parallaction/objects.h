@@ -281,6 +281,7 @@ public:
 	Common::Point	_moveTo;
 
 	// BRA specific
+	int16			_moveToFrame;	// on arrival at _moveTo
 	uint			_index;
 	uint			_locationIndex;
 	Common::String	_linkedName;

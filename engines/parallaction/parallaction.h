@@ -86,6 +86,10 @@ enum {
 	kEvIngameMenu   = 8000
 };
 
+enum {
+	kNoMoveToFrame = -1	// the walk ends on the frame of its direction
+};
+
 enum LanguageIndex {
 	kItalian = 0,
 	kFrench = 1,
@@ -399,6 +403,7 @@ public:
 	char			_characterName1[50];	// only used in changeCharacter
 	int				_characterVoiceID;
 	ZonePtr			_zoneTrap;
+	int16			_moveToFrame;	// frame at the end of the walk
 	ZonePtr			_commentZone;
 	Common::String  _newLocationName;
 

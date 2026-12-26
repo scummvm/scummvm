@@ -194,6 +194,7 @@ Zone::Zone() {
 	_label = nullptr;
 
 	// BRA specific
+	_moveToFrame = 0;
 	_index = INVALID_ZONE_INDEX;
 	_locationIndex = INVALID_LOCATION_INDEX;
 }

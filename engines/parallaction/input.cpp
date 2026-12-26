@@ -321,6 +321,7 @@ bool Input::translateGameInput() {
 		// BRA walks to the MOVETO of a door
 		if (_gameType == GType_BRA && z && ACTIONTYPE(z) == kZoneDoor && z->_moveTo.y != 0) {
 			mousePos = z->_moveTo;
+			_vm->_moveToFrame = z->_moveToFrame;
 		}
 		walkTo(mousePos);
 		return true;
@@ -348,6 +349,7 @@ bool Input::translateGameInput() {
 			_hasDelayedAction = true;
 			if (z->_moveTo.y != 0) {
 				mousePos = z->_moveTo;
+				_vm->_moveToFrame = z->_moveToFrame;
 			}
 
 			walkTo(mousePos);

@@ -268,6 +268,7 @@ DECLARE_ANIM_PARSER(moveto)  {
 
 	ctxt.a->_moveTo.x = atoi(_tokens[1]);
 	ctxt.a->_moveTo.y = atoi(_tokens[2]);
+	ctxt.a->_moveToFrame = atoi(_tokens[3]);
 }
 
 
@@ -1221,6 +1222,7 @@ DECLARE_ZONE_PARSER(moveto)  {
 
 	ctxt.z->_moveTo.x = atoi(_tokens[1]);
 	ctxt.z->_moveTo.y = atoi(_tokens[2]);
+	ctxt.z->_moveToFrame = atoi(_tokens[3]);
 }
 
 uint32 LocationParser_ns::buildZoneType(const char *t0, const char* t1) {

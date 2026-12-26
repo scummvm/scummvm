@@ -79,6 +79,7 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 	_numLocations = 0;
 	_language = 0;
 	_characterVoiceID = 0;
+	_moveToFrame = kNoMoveToFrame;
 }
 
 Parallaction::~Parallaction() {

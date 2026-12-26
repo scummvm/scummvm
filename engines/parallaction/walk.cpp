@@ -513,18 +513,14 @@ void PathWalker_BR::finalizeWalk(State &s) {
 		_vm->_cmdExec->run(z->_commands, z);
 	}
 
-#if 0
-	// TODO: Input::walkTo must be extended to support destination frame in addition to coordinates
-	if (g_engineFlags & FINAL_WALK_FRAME) {	// this flag is set in readInput()
-		g_engineFlags &= ~FINAL_WALK_FRAME;
-		_ch._a->_frame = _moveToF;	// from readInput()...
+	// a clicked MOVETO sets the final frame, as JMoveExit_ (ADV.EXE at 0x14321,
+	// bigred at 0xf248)
+	if (_vm->_moveToFrame != kNoMoveToFrame) {
+		s._a->setF(_vm->_moveToFrame);
+		_vm->_moveToFrame = kNoMoveToFrame;
 	} else {
-		_ch._a->_frame = _dirFrame;	// from walk()
+		s._a->setF(s._dirFrame);
 	}
-	_ch._a->setFoot(foot);
-#endif
-
-	s._a->setF(s._dirFrame);	// temporary solution
 	// as JMoveExit_ (0x142e3), only the character keeps its foot
 	_character._a->setFoot(foot);
 }
