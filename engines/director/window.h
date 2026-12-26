@@ -42,6 +42,7 @@ class Channel;
 class MacArchive;
 class Overview;
 struct OverviewChart;
+struct AcceleratorOptions;
 struct OverviewClip;
 struct OverviewIcon;
 class Window;
@@ -273,6 +274,7 @@ public:
 	bool hasOverviewSound(Movie *movie) const;
 	bool isOverviewColumnOver() const;
 	void skipOverviewColumn() { _overviewIsSkipped = true; }
+	void playAccelerator(const Common::Path &path, const AcceleratorOptions &options);
 	void startOverviewClips();
 	void stepOverviewClips();
 	void clearOverviewClips();

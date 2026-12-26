@@ -25,9 +25,12 @@
 
 #include "common/formats/iff_container.h"
 
+#include "graphics/cursorman.h"
+
 #include "image/pict.h"
 
 #include "director/director.h"
+#include "director/accelerator.h"
 #include "director/archive.h"
 #include "director/cast.h"
 #include "director/channel.h"
@@ -689,6 +692,93 @@ static Common::Point getFirstPosition(const Score *score) {
 			if (sprite->_spriteType != kInactiveSprite)
 				return sprite->_startPoint;
 	return Common::Point();
+}
+
+// Plays it on the stage, the script waits until it is over
+void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions &options) {
+	Common::SharedPtr<Archive> archive = g_director->openArchive(path);
+	if (!archive)
+		return;
+
+	Movie *movie = new Movie(this);
+	movie->_isEmbedded = true;		// The stage stays as it is
+	movie->_acceleratorTempo = options.tempo;
+	movie->setArchive(archive);
+	if (!movie->loadArchive()) {
+		warning("Window::playAccelerator(): Cannot load '%s'", path.toString().c_str());
+		delete movie;
+		return;
+	}
+	movie->_isEmbedded = false;
+
+	Movie *stageMovie = _currentMovie;
+	const CastMemberID palette = g_director->_lastPalette;
+	const bool isNew = _newMovieStarted;
+	const bool isPaused = _playbackPaused;
+	Score *score = movie->getScore();
+	const int length = score->getFramesNum() - 1;
+	const bool hasSound = options.hasSound && hasSoundInScore(score);
+	int repeats = options.repeats;
+	bool isOver = false;
+
+	_currentMovie = movie;
+	_newMovieStarted = _playbackPaused = false;
+	score->_haveInteractivity = false;
+	score->setCurrentFrame(1);
+	score->startPlay();
+	const bool isCursorVisible = CursorMan.showMouse(false);
+
+	do {
+		for (int i = 1; i <= length && !isOver; i++) {
+			if (i == 1)
+				score->setCurrentFrame(1);
+			score->step();
+			if (!options.hasSound)
+				score->_currentFrame->_mainChannels.sound1 = score->_currentFrame->_mainChannels.sound2 = CastMemberID();
+			score->renderFrame(i);
+
+			do {
+				// Later the movie on the stage gets the events
+				if (!options.dropsEvents)
+					_currentMovie = stageMovie;
+				const bool isClicked = g_director->processSysEvents(true, options.dropsEvents);
+				_currentMovie = movie;
+
+				if (isClicked && score->_waitForClick)
+					score->_waitForClick = false;
+				else if (isClicked && options.stopsOnClick)
+					isOver = true;
+				if (g_director->shouldQuit() || (options.hasRect && !options.rect.contains(getMousePos())))
+					isOver = true;
+
+				g_director->draw();
+				if (!isOver)
+					g_director->delayMillis(getIdleTime());
+			} while (!isOver && score->isWaitingForNextFrame());
+		}
+	} while (!isOver && (--repeats > 0 || options.isEndless));
+
+	CursorMan.showMouse(isCursorVisible);
+	if (hasSound) {
+		getSoundManager()->stopSound(1);
+		getSoundManager()->stopSound(2);
+	}
+	_currentMovie = stageMovie;
+	if (options.dropsEvents) {		// The release of the click must not find an earlier press
+		stageMovie->_currentMouseDownChannelId = 0;
+		stageMovie->_currentMouseDownCastID = stageMovie->_currentMouseDownSpriteScriptID = CastMemberID();
+	}
+	_newMovieStarted = isNew;
+	_playbackPaused = isPaused;
+	delete movie;
+
+	if (g_director->_lastPalette != palette) {
+		g_director->_lastPalette = palette;
+		if (g_director->hasPalette(palette))
+			g_director->setPalette(palette);
+	}
+	if (options.updatesStage)
+		_resetScreen = true;
 }
 
 void Window::startOverviewClips() {

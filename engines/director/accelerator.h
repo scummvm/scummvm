@@ -38,6 +38,7 @@ public:
 	static bool isAccelerator(const Common::Path &path);
 
 	bool load(Archive *archive, Common::SeekableReadStream &stream);
+	void setTempo(int tempo);	// for all frames
 	uint getFrameCount() const { return _frames.size(); }
 	CastMemberID getPalette(uint frame) const;
 	// The surface is valid until the next call
@@ -86,6 +87,19 @@ private:
 	int _tempo = 0;				// 0 waits for a click, seconds if it is negative
 	bool _isLooped = false;		// The last frame leads back to the first one
 	bool _isPacked = false;
+};
+
+// Options of the Lingo command playAccel
+struct AcceleratorOptions {
+	int repeats = 1;
+	int tempo = 0;				// 0 keeps the one of the file
+	bool isEndless = false;
+	bool stopsOnClick = false;	// or key
+	bool dropsEvents = false;	// They are not for the movie which plays it
+	bool hasSound = true;
+	bool updatesStage = true;
+	bool hasRect = false;		// Stops when the mouse is outside
+	Common::Rect rect;
 };
 
 class AcceleratorCastMember : public BitmapCastMember {

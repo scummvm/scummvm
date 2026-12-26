@@ -28,6 +28,7 @@
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
+#include "director/accelerator.h"
 #include "director/alert.h"
 #include "director/cast.h"
 #include "director/channel.h"
@@ -2500,27 +2501,57 @@ void LB::b_play(int nargs) {
 }
 
 void LB::b_playAccel(int nargs) {
-	g_lingo->printSTUBWithArglist("b_playAccel", nargs);
+	Common::Array<Datum> args(nargs);
+	for (int i = nargs - 1; i >= 0; i--)
+		args[i] = g_lingo->pop();
+	if (args.empty())
+		return;
 
-/*
-	byFrame	Read one frame at a time from disk.
-	click		Stop and pass on mouse event.
-	clickStop	Stop and don't pass on mouse event.
-	loop		Play movie continuously.
-	noFlush		Prevents the current interactive movie from being
-				removed from memory when the Accelerator
-				document is loaded.
-	noSound		Don’t play sound.
-	noUpdate	Don’t update screen at end of movie.
-	playRect, l, t, r, b
-				Stop the movie when the pointer is moved outside the coordinates (left, top, right, bottom).
-	repeat, n 	Number of times to repeat.
-	sync		Attempt to play in sync with scan rate of monitor.
-	whatFits	Play only what fits into memory.
-	tempo, n	Set the tempo of the movie.
-*/
+	AcceleratorOptions options;
+	for (int i = 1; i < nargs; i++) {
+		const Common::String option = args[i].asString();
+		const int count = option.equalsIgnoreCase("repeat") || option.equalsIgnoreCase("tempo") ? 1 : option.equalsIgnoreCase("playRect") ? 4 : 0;
+		if (i + count >= nargs) {
+			warning("b_playAccel: '%s' needs %d numbers", option.c_str(), count);
+			return;
+		}
 
-	g_lingo->dropStack(nargs);
+		if (option.equalsIgnoreCase("repeat")) {
+			options.repeats = args[i + 1].asInt();
+		} else if (option.equalsIgnoreCase("tempo")) {
+			options.tempo = args[i + 1].asInt();
+		} else if (option.equalsIgnoreCase("playRect")) {
+			const int left = args[i + 1].asInt(), top = args[i + 2].asInt();
+			options.hasRect = true;
+			options.rect = Common::Rect(left, top, MAX(left, args[i + 3].asInt()), MAX(top, args[i + 4].asInt()));
+		} else if (option.equalsIgnoreCase("click")) {
+			options.stopsOnClick = true;
+			options.dropsEvents = false;
+		} else if (option.equalsIgnoreCase("clickStop")) {
+			options.stopsOnClick = options.dropsEvents = true;
+		} else if (option.equalsIgnoreCase("loop")) {
+			options.isEndless = true;
+		} else if (option.equalsIgnoreCase("noSound")) {
+			options.hasSound = false;
+		} else if (option.equalsIgnoreCase("noUpdate")) {
+			options.updatesStage = false;
+		} else if (option.equalsIgnoreCase("sync")) {
+			if (options.tempo <= 0)
+				options.tempo = 60;
+		} else if (!option.equalsIgnoreCase("byFrame") && !option.equalsIgnoreCase("whatFits") && !option.equalsIgnoreCase("noFlush")) {
+			// These three are about memory
+			warning("b_playAccel: Unknown option '%s'", option.c_str());
+			return;
+		}
+		i += count;
+	}
+
+	const Common::Path path = findPath(args[0].asString());
+	if (path.empty() || !Accelerator::isAccelerator(path)) {
+		warning("b_playAccel: No accelerator movie '%s'", args[0].asString().c_str());
+		return;
+	}
+	g_director->getCurrentWindow()->playAccelerator(path, options);
 }
 
 void LB::b_preLoad(int nargs) {

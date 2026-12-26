@@ -129,6 +129,11 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 	return true;
 }
 
+void Accelerator::setTempo(int tempo) {
+	_tempo = tempo;
+	_scripts.clear();
+}
+
 static Common::SeekableReadStreamEndian *getAcceleratorResource(Archive *archive, uint32 tag, uint16 id) {
 	return archive->hasResource(tag, id) ? archive->getResource(tag, id) : nullptr;
 }
@@ -398,6 +403,9 @@ bool Cast::loadConfigAccelerator() {
 		_accelerator = nullptr;
 		return false;
 	}
+
+	if (_movie->_acceleratorTempo > 0)
+		_accelerator->setTempo(_movie->_acceleratorTempo);
 
 	_version = kFileVer100;
 	_frameRate = 30;

@@ -246,6 +246,9 @@ public:
 	// An embedded movie whose channels are drawn above those of the stage, see overview.cpp
 	bool _isClip = false;
 
+	// In place of the one in the file, see accelerator.cpp
+	int _acceleratorTempo = 0;
+
 	// For an embedded movie, the movie that hosts it. Its scripts share the
 	// host's handler scope, so getHandler() falls back to the parent.
 	Movie *_parentMovie = nullptr;
