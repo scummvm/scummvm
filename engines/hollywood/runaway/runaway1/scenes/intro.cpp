@@ -350,8 +350,11 @@ void RunawayIntro::draw() {
 	} else if (_phase == kPublisherCard) {
 		applyRunawayPatch(_publisherCard, _screen, kRunawayViewportTop);
 	} else if (_phase == kPublisher || _phase == kPublisherFade) {
-		// The publisher movie is centered at its native size.
-		_publisher.draw(_screen, Common::Rect(256, 234, 768, 534));
+		// The Czech DVD plays its 640x480 logo full screen.
+		if (_publisher.width() == 640 && _publisher.height() == 480)
+			_publisher.draw(_screen, Common::Rect(_screen.w, _screen.h));
+		else
+			_publisher.draw(_screen, Common::Rect(256, 234, 768, 534));
 	} else if (_phase == kLogo) {
 		for (uint i = 0; i < ARRAYSIZE(_logo); ++i) {
 			if (_logoFrames[i] >= 0)

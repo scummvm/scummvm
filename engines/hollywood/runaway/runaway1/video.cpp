@@ -193,8 +193,12 @@ bool RunawayVideo::load(const char *name) {
 		close();
 		return false;
 	}
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	if (!_decoder->setOutputPixelFormat(format) || !decodeToFrame(0)) {
+	// The Czech DVD's MS Video 1 publisher logo only decodes to RGB555.
+	// ManagedSurface::blitFrom converts it to RGB565 while scaling.
+	const Graphics::PixelFormat rgb565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+	const Graphics::PixelFormat rgb555(2, 5, 5, 5, 0, 10, 5, 0, 0);
+	if ((!_decoder->setOutputPixelFormat(rgb565) && _decoder->getPixelFormat() != rgb555) ||
+			!decodeToFrame(0)) {
 		close();
 		return false;
 	}
