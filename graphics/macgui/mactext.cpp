@@ -60,14 +60,8 @@ const Font *MacFontRun::getFont() {
 }
 
 int MacFontRun::getLineHeight() {
-	// Windows separates the lines by a pixel. QuickDraw adds 3 pixels for shadow
-	// and 4 for shadow with outline, of which the font has 2.
-	int leading = 0;
-	if (wm->_fontMan->isWindowsFont(fontId))
-		leading = 1;
-	else if (textSlant & kMacFontShadow)
-		leading = (textSlant & kMacFontOutline) ? 2 : 1;
-	return getFont()->getFontHeight() + leading;
+	// Windows separates the lines by a pixel
+	return getFont()->getFontHeight() + (wm->_fontMan->isWindowsFont(fontId) ? 1 : 0);
 }
 
 // Keeps the values for toString() in step

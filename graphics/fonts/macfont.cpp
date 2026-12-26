@@ -499,9 +499,12 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	// when we are generating the slant fonts. e.g. italic font, underLine font. we set this. more detail is in drawChar
 	data._slant = slant;
 
-	// update the height, for shadow and outline font, we are drawing the outline, thus we may have 2 more pixel height
+	// update the height, the outline needs a row above and below, each shadow one more
 	// for the underLine, we are drawing the line at ascent + 1, so we shall extend the height when we need.
-	if ((slant & kMacFontShadow) || (slant & kMacFontOutline))
+	const int plainHeight = data._fRectHeight;
+	if (slant & kMacFontShadow)
+		data._fRectHeight += (slant & kMacFontOutline) ? 4 : 3;
+	else if (slant & kMacFontOutline)
 		data._fRectHeight += 2;
 	else if (slant & kMacFontUnderline) {
 		data._fRectHeight = MAX((int)data._fRectHeight, data._ascent + 2);
@@ -588,7 +591,7 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 
 		if (slant & kMacFontItalic) {
 			tmpSurf.fillRect(Common::Rect(tmpSurf.w, tmpSurf.h), 0);
-			makeItalic(&srcSurf, &tmpSurf, glyph, data._fRectHeight);
+			makeItalic(&srcSurf, &tmpSurf, glyph, plainHeight);
 			srcSurf.copyFrom(tmpSurf);
 		}
 
@@ -599,9 +602,6 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 			tmpSurf.fillRect(Common::Rect(tmpSurf.w, tmpSurf.h), 0);
 			makeOutline(&srcSurf, &tmpSurf, glyph, data._fRectHeight);
 			if (slant & kMacFontShadow) {
-				// An approximation of how QuickDraw renders outline | shadow text.
-				// FIXME: Real QuickDraw goes to greater lengths in filling the gaps
-				// (e.g. gap at the base of A, center of hollow letters like O)
 				makeShadow(&srcSurf, &tmpSurf, glyph, data._fRectHeight);
 				makeShadow(&srcSurf, &tmpSurf, glyph, data._fRectHeight);
 			}
@@ -710,7 +710,7 @@ static void makeOutline(Surface *src, Surface *dst, MacGlyph *glyph, int height)
 	int dx[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
 	int dy[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
 
-	for (uint16 y = 0; y < height + 2; y++) {
+	for (uint16 y = 0; y < height; y++) {
 		byte *srcPtr = (byte *)src->getBasePtr(0, y);
 		byte *dstPtr = (byte *)dst->getBasePtr(0, y);
 
@@ -765,38 +765,22 @@ static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent) {
 }
 
 static void makeShadow(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
-	// makeShadow looks like just the outLine font with one more shadow at right-most edge and lowest edge
 	glyph->bitmapWidth++;
 	glyph->width++;
 
-	// right to left
-	for (uint16 y = 0; y < height + 2; y++) {
-		for (int x = dst->w - 1; x >= 0; x--) {
-			byte *dstPtr = (byte *)dst->getBasePtr(x, y);
-			if (*dstPtr)
+	// The letter and its outline once more, one pixel to the lower right, only outside of the letter.
+	// The letter starts at the second column, see makeOutline(). Backwards, so nothing is read after it was changed.
+	for (int y = height - 1; y >= 0; y--) {
+		for (int x = glyph->bitmapWidth - 1; x >= 0; x--) {
+			if (x && *(byte *)src->getBasePtr(x - 1, y))
 				continue;
 
-			// check the left pixel. if it's black, then we black the current one and break.
-			byte *left = (byte *)dst->getBasePtr(MAX(x - 1, 0), y);
-			if (*left) {
-				*dstPtr = 1;
-				break;
-			}
-		}
-	}
-
-	// down to up
-	for (uint16 x = 0; x < glyph->bitmapWidth; x++) {
-		for (int y = dst->h - 1; y >= 0; y--) {
-			byte *dstPtr = (byte *) dst->getBasePtr(x, y);
-
-			if (*dstPtr)
-				continue;
-
-			byte *up = (byte *)dst->getBasePtr(x, MAX(y - 1, 0));
-			if (*up) {
-				*dstPtr = 1;
-				break;
+			for (int i = 1; i < 4; i++) {
+				int nx = x - (i & 1), ny = y - (i >> 1);
+				if (nx >= 0 && ny >= 0 && (*(byte *)dst->getBasePtr(nx, ny) || (nx && *(byte *)src->getBasePtr(nx - 1, ny)))) {
+					*(byte *)dst->getBasePtr(x, y) = 1;
+					break;
+				}
 			}
 		}
 	}
