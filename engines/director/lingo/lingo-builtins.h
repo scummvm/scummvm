@@ -241,6 +241,8 @@ void b_windowPresent(int nargs);
 void b_charPosToLoc(int nargs);
 void b_keyPressed(int nargs);
 void b_pointInHyperlink(int nargs);
+void b_mapMemberToStage(int nargs);
+void b_mapStageToMember(int nargs);
 void b_pointToChar(int nargs);
 void b_pointToItem(int nargs);
 void b_pointToLine(int nargs);

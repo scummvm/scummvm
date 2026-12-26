@@ -312,6 +312,8 @@ static const BuiltinProto builtins[] = {
 	{ "locVToLinePos",	LB::b_locVToLinePos,2, 2, 500, FBLTIN },	//				D5 f
 	{ "keyPressed",		LB::b_keyPressed,	1, 1, 700, FBLTIN },	//						D7 f
 	{ "pointInHyperlink", LB::b_pointInHyperlink, 2, 2, 700, FBLTIN },	//					D7 f
+	{ "mapMemberToStage", LB::b_mapMemberToStage, 2, 2, 700, FBLTIN },	//					D7 f
+	{ "mapStageToMember", LB::b_mapStageToMember, 2, 2, 700, FBLTIN },	//					D7 f
 	{ "pointToChar",	LB::b_pointToChar,	2, 2, 700, FBLTIN },	//						D7 f
 	{ "pointToItem",	LB::b_pointToItem,	2, 2, 700, FBLTIN },	//						D7 f
 	{ "pointToLine",	LB::b_pointToLine,	2, 2, 700, FBLTIN },	//						D7 f
@@ -5045,6 +5047,96 @@ static void pushPartAt(TextXtraCastMember::PointPart part) {
 	const int right = bbox.left + (member && member->hasScrollBar() ? MIN<int>(member->_initialRect.width(), bbox.width()) : bbox.width());
 	const bool isInside = location.x >= bbox.left && location.x <= right && location.y >= bbox.top && location.y <= bbox.bottom;
 	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop()), part) : nothing);
+}
+
+// The place of a point inside of a quad, from 0 to 1 in both directions. Its right and bottom edges are outside.
+static bool getPlaceInQuad(const double *quad, double x, double y, double &u, double &v) {
+	// point = first corner + u * across + v * down + u * v * rest
+	const double e = 1e-6;
+	const double acrossX = quad[2] - quad[0], acrossY = quad[3] - quad[1];
+	const double downX = quad[6] - quad[0], downY = quad[7] - quad[1];
+	const double restX = quad[4] - quad[2] - downX, restY = quad[5] - quad[3] - downY;
+	x += e - quad[0];
+	y += e - quad[1];
+
+	const double a = downX * restY - downY * restX;
+	const double b = downX * acrossY - downY * acrossX - (x * restY - y * restX);
+	const double c = acrossX * y - acrossY * x;
+	const double discriminant = b * b - 4 * a * c;
+	if (discriminant < 0)
+		return false;
+
+	for (int i = 0; i < 2; i++) {
+		if (fabs(a) < e) {
+			if (fabs(b) < e)
+				return false;
+			v = -c / b;
+		} else {
+			v = (-b + (i ? -1 : 1) * sqrt(discriminant)) / (2 * a);
+		}
+		const double divX = acrossX + v * restX, divY = acrossY + v * restY;
+		if (fabs(divX) < e && fabs(divY) < e)
+			continue;
+		u = fabs(divX) > fabs(divY) ? (x - v * downX) / divX : (y - v * downY) / divY;
+		if (u > 0 && u < 1 && v > 0 && v < 1)
+			return true;
+	}
+	return false;
+}
+
+// The functions "sprite.mapStageToMember(point)" and "sprite.mapMemberToStage(point)", VOID for points outside
+static void mapSpritePoint(bool isToStage) {
+	const Datum location = g_lingo->pop();
+	const Datum sprite = g_lingo->pop();
+	const int spriteId = sprite.type == SPRITEREF ? sprite.u.i : sprite.asInt();
+	if (location.type != POINT) {
+		g_lingo->lingoError("mapStageToMember(), mapMemberToStage(): Point expected");
+		g_lingo->push(Datum());
+		return;
+	}
+
+	Channel *channel = spriteId > 0 ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	if (!channel || !channel->_sprite->_cast) {
+		g_lingo->push(Datum());
+		return;
+	}
+
+	const Common::Rect rect = channel->_sprite->_cast->_initialRect;
+	const Common::Point point = location.asPoint();
+	Datum id(spriteId);
+	const Datum corners = g_lingo->getTheEntity(kTheSprite, id, kTheQuad);
+	double quad[8];
+	for (int i = 0; i < 8; i++)
+		quad[i] = corners.u.farr->arr[i / 2].u.farr->arr[i % 2].asFloat();
+
+	double u, v, x, y;
+	if (isToStage) {
+		if (!rect.contains(point)) {
+			g_lingo->push(Datum());
+			return;
+		}
+		u = (double)(point.x - rect.left) / rect.width();
+		v = (double)(point.y - rect.top) / rect.height();
+		x = (1 - v) * ((1 - u) * quad[0] + u * quad[2]) + v * ((1 - u) * quad[6] + u * quad[4]);
+		y = (1 - v) * ((1 - u) * quad[1] + u * quad[3]) + v * ((1 - u) * quad[7] + u * quad[5]);
+	} else {
+		if (!getPlaceInQuad(quad, point.x, point.y, u, v)) {
+			g_lingo->push(Datum());
+			return;
+		}
+		x = rect.left + u * rect.width();
+		y = rect.top + v * rect.height();
+	}
+	const double half = 0.5 + 1e-6;
+	g_lingo->push(Datum(Common::Point((int16)(x + half), (int16)(y + half))));
+}
+
+void LB::b_mapMemberToStage(int nargs) {
+	mapSpritePoint(true);
+}
+
+void LB::b_mapStageToMember(int nargs) {
+	mapSpritePoint(false);
 }
 
 // The key of a character on an American keyboard, with or without shift
