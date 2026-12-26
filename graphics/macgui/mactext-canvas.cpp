@@ -71,6 +71,11 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		return;
 	}
 
+	if (str.empty()) {
+		// Nothing to add
+		return;
+	}
+
 	// If maxWidth is not restricted (-1 means possibly invalid width), just append and return
 	if (maxWidth == -1) {
 		chunk->text += str;
@@ -292,9 +297,11 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			bool endOfLine = false;
 
 			// Scan till next font change or end of line
-			while (*s && *s != '\001') {
+			while (*s) {
 				if (*s == '\r') {
 					s++;
+
+					endOfLine = true;
 
 					if (*s == '\n') { // Skip whole '\r\n'
 						s++;
@@ -302,8 +309,6 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 						if (!*s)
 							lineBreakOnLineEnd = true;
 					}
-
-					endOfLine = true;
 
 					break;
 				}
@@ -320,39 +325,48 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 					break;
 				}
 
+				if (*s == '\001') {
+					if (*(s+1) != '\001') {
+						break;
+					}
+					// \001\001 -> \001
+					s++;
+				}
+
 				tmp += *s;
 
 				s++;
-			}
-
-			if (*s == '\001')	// If it was \001, skip it
-				s++;
-
-			if (*s == '\001') { // \001\001 -> \001
-				tmp += *s++;
-
-				if (*s)	// Check we reached end of line
-					continue;
 			}
 
 			D(9, "\n** splitString, chunk: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
 
 			// Okay, now we are either at the end of the line, or in the next
 			// chunk definition. That means, that we have to store the previous chunk
-			chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize : _maxWidth);
 
-			curTextLine = &_text[curLine];
+			// While inside table everything is surrounded by styling anchors, so there is nothing to chop
+			if (!inTable) {
+				chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize : _maxWidth);
 
-			firstLineIndent = curTextLine->firstLineIndent;
+				curTextLine = &_text[curLine];
+
+				firstLineIndent = curTextLine->firstLineIndent;
+			} else {
+				if (!tmp.empty()) {
+					warning("Ignoring unanchored text while in table mode: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
+				}
+			}
 
 			tmp.clear();
 
 			// If it is end of the line, we're done
-			if (!*s) {
+			if (!*s || endOfLine) {
 				D(9, "** splitString, end of line");
 
 				break;
 			}
+
+			assert(*s == '\001');
+			s++;
 
 			// get format (sync with stripFormat() )
 			if (*s == '\016') {	// human-readable format
@@ -376,8 +390,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 					s = readHex(&indent, s, 1);
 
-					if (s)
+					if (indent) {
 						indentSize += indent * chunk.fontSize * 2;
+						firstLineIndent = 0;
+					}
 
 					D(9, "** splitString+: fontId: %d, textSlant: %d, fontSize: %d, indent: %d",
 							chunk.fontId, chunk.textSlant, chunk.fontSize,
@@ -399,8 +415,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 					s = readHex(&indent, s, 1);
 
-					if (s)
+					if (indent) {
 						indentSize -= indent * chunk.fontSize * 2;
+						firstLineIndent = 0;
+					}
 
 					D(9, "** splitString-: fontId: %d, textSlant: %d, fontSize: %d, indent: %d",
 							chunk.fontId, chunk.textSlant, chunk.fontSize,
@@ -595,10 +613,6 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			// Push new formatting
 			curTextLine->chunks.push_back(chunk);
-
-			// If we reached end of paragraph, go to outer loop
-			if (endOfLine)
-				break;
 		}
 
 		// We avoid adding new lines while in table. Recursive cell rendering
