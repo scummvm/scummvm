@@ -251,6 +251,8 @@ struct CastMemberInfo {
 		modifiedTime = 0;
 		imageQuality = 0;
 	}
+
+	bool isUncompiled() const { return !scriptId && (flags & kCastInfoScriptChanged) && !script.empty(); }
 };
 
 } // End of namespace Director

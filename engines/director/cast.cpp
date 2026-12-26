@@ -929,6 +929,16 @@ void Cast::loadCast() {
 			loadLingoContext(*r);
 			delete r;
 		}
+
+		// Changed by Lingo before the movie was saved
+		for (const auto &it : _castsInfo) {
+			const CastMemberInfo *info = it._value;
+			if (!info->isUncompiled() || (!_isExternal && !_movie->_hasChangedScripts))
+				continue;
+			const CastMember *member = getCastMember(it._key, false);
+			const ScriptType type = member && member->_type == kCastLingoScript ? ((const ScriptCastMember *)member)->_scriptType : kCastScript;
+			_lingoArchive->replaceCode(info->script.decode(Common::kUtf8), type, it._key, info->name.c_str());
+		}
 	}
 
 	// PICT resources
@@ -949,6 +959,14 @@ bool Cast::isEdited() const {
 	for (const auto &it : *_loadedCast)
 		if (it._value->_index == -1 || it._value->isEdited())
 			return true;
+	return false;
+}
+
+bool Cast::hasUncompiledScripts() {
+	for (const auto &it : _castsInfo) {
+		if (it._value->isUncompiled())
+			return true;
+	}
 	return false;
 }
 

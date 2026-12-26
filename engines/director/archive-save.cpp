@@ -346,6 +346,17 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 		}
 	}
 
+	if (cast->hasUncompiledScripts())
+		warning("STUB: RIFXArchive::saveCast(): Changed scripts are saved without compiled ones: Director compiles them when it plays the movie, a projector cannot");
+
+	const uint32 fileInfo = file.findChild(kMovieChunkId, MKTAG('V', 'W', 'F', 'I'));
+	if (cast->_version < kFileVer700 && !cast->_isExternal && fileInfo && cast->hasUncompiledScripts()) {
+		Common::Array<byte> data = file.getData(fileInfo);
+		if (data.size() >= 16)
+			WRITE_BE_UINT32(&data[12], READ_BE_UINT32(&data[12]) | kMovieFlagScriptsChanged);
+		file.setData(fileInfo, data);
+	}
+
 	if (!cast->_newFonts.empty()) {
 		const uint32 fontMap = file.findChild(owner, MKTAG('F', 'm', 'a', 'p'));
 		Common::Array<byte> data;

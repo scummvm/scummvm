@@ -205,6 +205,7 @@ public:
 	uint32 _stageColor;
 	Cast *_sharedCast;
 	bool _allowOutdatedLingo;
+	bool _hasChangedScripts = false;	// Changed ones, which are not compiled
 	bool _useFastQuads = false;	// D7+
 	bool _remapPalettesWhenNeeded;
 	bool _updateMovieEnabled;

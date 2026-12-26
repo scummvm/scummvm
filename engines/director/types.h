@@ -50,6 +50,7 @@ enum MovieFlag {
 	kMovieFlagAllowOutdatedLingo	= (1 << 8),
 	kMovieFlagUpdateMovieEnabled	= (1 << 9),
 	kMovieFlagPreLoadEventAbort		= (1 << 10),
+	kMovieFlagScriptsChanged		= (1 << 11), // Up to D6, scripts are compiled when the movie is played
 	kMovieFlagExecutionStyle10		= (1 << 16)
 };
 

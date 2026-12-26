@@ -143,6 +143,7 @@ public:
 	void updateConfig(Common::Array<byte> &config, uint16 first, uint16 last);
 	bool isEdited() const;
 	bool hasUnsavableChanges();
+	bool hasUncompiledScripts();
 	void writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId);
 
 	int getCastSize();
