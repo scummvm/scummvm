@@ -565,7 +565,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		uint16 spriteId = _vm->getVersion() < 400 ? _score->getActiveSpriteIDFromPos(pos) : _score->getMouseSpriteIDFromPos(pos);
 		Sprite *sprite = _score->getSpriteById(spriteId);
 		_currentMouseDownSpriteImmediate = sprite && sprite->_immediate;
-		if (_currentMouseDownSpriteImmediate) {
+		if (_currentMouseDownSpriteImmediate && _vm->getVersion() < 600) {
 			queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos, spriteId));
 			queue.push(LingoEvent(kEventMouseDown, eventId, kCastHandler, false, pos, spriteId));
 			_nextEventId++;
@@ -715,6 +715,13 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		default:
 			warning("registerEvent: Unhandled event %s", _lingo->_eventHandlerTypes[event]);
 		}
+	}
+
+	// Since D6 a sprite can have several behaviors, all of them get the mouseDown first
+	if (event == kEventMouseDown && _currentMouseDownSpriteImmediate) {
+		_currentMouseDownSpriteImmediate = false;
+		queueEvent(queue, kEventMouseUp, targetId, pos);
+		_currentMouseDownSpriteImmediate = true;
 	}
 
 	if (oldQueueSize == queue.size()) {
