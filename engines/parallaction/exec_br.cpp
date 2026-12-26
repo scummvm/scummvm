@@ -611,6 +611,15 @@ DECLARE_INSTRUCTION_OPCODE(stop) {
 }
 
 
+DECLARE_INSTRUCTION_OPCODE(endscript) {
+	// Unlike Nippon Safes, a looping animation restarts from the first frame
+	if (ctxt._anim->_flags & kFlagsLooping)
+		ctxt._anim->setF(0);
+
+	ProgramExec::instOp_endscript(ctxt);
+}
+
+
 CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	CommandOpcodeSet *table = nullptr;
 
