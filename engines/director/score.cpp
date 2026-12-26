@@ -30,6 +30,7 @@
 
 #include "audio/audiostream.h"
 
+#include "graphics/cursorman.h"
 #include "graphics/macgui/mactext.h"
 
 #ifdef USE_PNG
@@ -1706,6 +1707,25 @@ void Score::renderPaletteCycle(RenderMode mode) {
 	}
 }
 
+// Director 2 and 3 for Mac hide the pointer while there is nothing to click and no menu
+bool Score::hidesCursor() const {
+	if (_window->_isPlayingAccelerator)
+		return true;
+
+	if (_vm->getPlatform() != Common::kPlatformMacintosh || _vm->getVersion() < 200 || _vm->getVersion() >= 400)
+		return false;
+
+	if (_playState == kPlayStopped || _waitForClick || _vm->_wm->getMenu() || Director::DT::isMouseInputIgnored())
+		return false;
+
+	for (const Channel *channel : _channels) {
+		// The script of an editable field is no code
+		if (channel->_sprite->_scriptId.member || channel->_sprite->isActive())
+			return false;
+	}
+	return true;
+}
+
 void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 	if (Director::DT::isMouseInputIgnored()) {
 		pos = _movie->_lastMousePos;
@@ -1714,6 +1734,11 @@ void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 	if (_window != _vm->getCursorWindow()) {
 		// The cursor is outside of this window.
 		return;
+	}
+
+	if (_vm->_isCursorHidden != hidesCursor()) {
+		_vm->_isCursorHidden = !_vm->_isCursorHidden;
+		CursorMan.showMouse(!_vm->_isCursorHidden);
 	}
 
 	if (_waitForClick) {

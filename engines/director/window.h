@@ -316,6 +316,7 @@ public:
 	bool _skipFrameAdvance;
 	bool _resetScreen;
 	bool _playbackPaused;
+	bool _isPlayingAccelerator = false;
 	Datum _timeoutList;		// Of all movies which play in the window
 
 private:
