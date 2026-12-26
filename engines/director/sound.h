@@ -166,6 +166,8 @@ struct CuePoint {
 
 Datum getCuePointNames(const Common::Array<CuePoint> &cuePoints);
 Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints);
+// As it is in a sound or video file
+Common::String decodeCuePointName(const Common::String &name);
 // The cue point is a number from 1 on or a name. Times in ms, the ones before the start are not passed
 int isPastCuePoint(const Common::Array<CuePoint> &cuePoints, const Datum &cuePoint, int start, int time, bool isSound);
 
@@ -417,6 +419,9 @@ public:
 	~AudioFileDecoder();
 
 	void setPath(Common::String &path);
+
+	// Returns false for files which Director does not play because of a damaged list
+	bool readCuePoints(Common::Array<CuePoint> &cuePoints);
 
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
 

@@ -84,7 +84,10 @@ void DirectorSound::playFile(Common::String filename, int soundChannel) {
 		return;
 
 	AudioFileDecoder af(filename);
-	Audio::AudioStream *sound = af.getAudioStream(false, false, DisposeAfterUse::YES);
+	Common::Array<CuePoint> cuePoints;
+	Audio::AudioStream *sound = nullptr;
+	if (g_director->getVersion() < 600 || af.readCuePoints(cuePoints))
+		sound = af.getAudioStream(false, false, DisposeAfterUse::YES);
 
 	cancelFade(soundChannel);
 	stopSound(soundChannel);
@@ -99,6 +102,8 @@ void DirectorSound::playFile(Common::String filename, int soundChannel) {
 	// Set the last played sound so that cast member 0 in the sound channel doesn't stop this file.
 	setLastPlayedSound(soundChannel, SoundID(), false);
 	_channels[soundChannel]->fromLastMovie = false;
+	if (!cuePoints.empty())
+		setPlayedPart(soundChannel, cuePoints, 0, af.getDuration(), 1);
 }
 
 void DirectorSound::playMCI(Audio::AudioStream &stream, uint32 from, uint32 to) {
@@ -1612,6 +1617,146 @@ AudioFileDecoder::AudioFileDecoder(Common::String &path)
 }
 
 AudioFileDecoder::~AudioFileDecoder() {
+}
+
+Common::String decodeCuePointName(const Common::String &name) {
+	Common::String result = name.substr(0, 31);
+	if (g_director->getVersion() < 1100)
+		result.replace('\xca', ' ');	// The hard space of the Macintosh
+	return Common::U32String(result, g_director->getPlatformEncoding()).encode(Common::kUtf8);
+}
+
+bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
+	struct Marker {
+		uint32 id;
+		uint32 frame;
+		bool hasName;
+		Common::String name;
+	};
+
+	cuePoints.clear();
+	if (_path.empty())
+		return true;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(findAudioPath(_path)));
+	if (!stream)
+		return true;
+
+	const uint32 magic1 = stream->readUint32BE();
+	stream->readUint32BE();
+	const uint32 magic2 = stream->readUint32BE();
+	const bool isWave = magic1 == MKTAG('R', 'I', 'F', 'F') && magic2 == MKTAG('W', 'A', 'V', 'E');
+	const bool isAiff = magic1 == MKTAG('F', 'O', 'R', 'M') && (magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'));
+	if (magic1 == 0x140)
+		warning("STUB: AudioFileDecoder::readCuePoints(): The cue points of Shockwave Audio files are not read");
+	if (!isWave && !isAiff)
+		return true;
+
+	Common::Array<Marker> markers;
+	uint32 rate = 0;
+	int loopMarkers[2] = { -1, -1 };	// These are no cue points
+	while (stream->pos() + 8 <= stream->size()) {
+		const uint32 tag = stream->readUint32BE();
+		const uint32 size = isWave ? stream->readUint32LE() : stream->readUint32BE();
+		const int64 start = stream->pos();
+		if (size > stream->size() - start && tag != MKTAG('L', 'I', 'S', 'T'))
+			break;
+
+		switch (tag) {
+		case MKTAG('L', 'I', 'S', 'T'):		// Its chunks follow like the others
+			stream->skip(4);
+			continue;
+		case MKTAG('f', 'm', 't', ' '):
+			stream->skip(4);
+			rate = stream->readUint32LE();
+			break;
+		case MKTAG('c', 'u', 'e', ' '):
+			for (uint32 i = stream->readUint32LE(); i > 0 && stream->pos() + 24 <= start + size; i--) {
+				Marker marker;
+				marker.id = stream->readUint32LE();
+				marker.frame = stream->readUint32LE();
+				marker.hasName = false;
+				stream->skip(16);
+				markers.push_back(marker);
+			}
+			break;
+		case MKTAG('l', 'a', 'b', 'l'): {
+			const uint32 id = stream->readUint32LE();
+			for (auto &it : markers) {
+				if (it.id == id && size >= 4) {
+					it.name = stream->readString(0, size - 4);
+					it.hasName = true;
+					break;
+				}
+			}
+			break;
+		}
+		case MKTAG('s', 'm', 'p', 'l'):
+			stream->skip(28);
+			if (stream->readUint32LE()) {
+				stream->skip(4);
+				loopMarkers[0] = stream->readUint32LE();
+			}
+			break;
+		case MKTAG('C', 'O', 'M', 'M'): {
+			// The rate is a floating point number with 80 bits
+			stream->skip(8);
+			const int shift = 0x401e - (stream->readUint16BE() & 0x7fff);
+			rate = stream->readUint32BE();
+			rate = shift >= 0 && shift < 32 ? rate >> shift : 0;
+			break;
+		}
+		case MKTAG('M', 'A', 'R', 'K'):
+			for (uint16 i = stream->readUint16BE(); i > 0 && stream->pos() + 7 <= start + size; i--) {
+				Marker marker;
+				marker.id = stream->readUint16BE();
+				marker.frame = stream->readUint32BE();
+				marker.name = stream->readPascalString(false);
+				marker.hasName = true;
+				if (!(marker.name.size() & 1))
+					stream->skip(1);
+				markers.push_back(marker);
+			}
+			break;
+		case MKTAG('I', 'N', 'S', 'T'):
+			stream->skip(8);
+			if (stream->readUint16BE()) {
+				loopMarkers[0] = stream->readUint16BE();
+				loopMarkers[1] = stream->readUint16BE();
+			}
+			break;
+		default:
+			break;
+		}
+		stream->seek(start + size + (size & 1));
+	}
+	if (!rate)
+		return true;
+
+	const uint16 version = g_director->getVersion();
+	for (const auto &it : markers) {
+		if ((int)it.id == loopMarkers[0] || (int)it.id == loopMarkers[1])
+			continue;
+		if (!it.hasName && version >= 850) {
+			warning("AudioFileDecoder::readCuePoints(): Cue point %d of %s has no name, so the file is not played", it.id, _path.c_str());
+			cuePoints.clear();
+			return false;
+		}
+
+		CuePoint cuePoint;
+		cuePoint.time = (uint64)it.frame * 1000 / rate;
+		// In 8.5 and 10 a rounded factor is a bit too small for these rates
+		if (((version >= 850 && version < 900) || (version >= 1000 && version < 1100)) && rate % 11025 == 0 && it.frame && (uint64)it.frame * 1000 % rate == 0)
+			cuePoint.time--;
+
+		cuePoint.name = decodeCuePointName(it.name);
+
+		// Sorted by time, equal ones stay in their order
+		uint pos = cuePoints.size();
+		while (pos > 0 && cuePoints[pos - 1].time > cuePoint.time)
+			pos--;
+		cuePoints.insert_at(pos, cuePoint);
+	}
+	return true;
 }
 
 Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {

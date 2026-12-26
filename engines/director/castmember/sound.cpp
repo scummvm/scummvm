@@ -173,6 +173,10 @@ void SoundCastMember::load() {
 			debugC(2, kDebugLoading, "****** Loading file '%s', cast id: %d", res.c_str(), sndId);
 			AudioFileDecoder *audio = new AudioFileDecoder(res);
 			_audio = audio;
+			if (g_director->getVersion() >= 600 && !audio->readCuePoints(_cuePoints)) {
+				delete _audio;
+				_audio = nullptr;
+			}
 
 			// Linked sound files always have the loop flag disabled
 			_looping = 0;
