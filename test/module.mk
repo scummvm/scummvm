@@ -9,6 +9,7 @@ TESTS        := $(srcdir)/test/common/*.h \
 	$(srcdir)/test/common/compression/*.h \
 	$(srcdir)/test/common/formats/*.h \
 	$(srcdir)/test/audio/*.h \
+	$(srcdir)/test/graphics/pfr.h \
 	$(srcdir)/test/math/*.h \
 	$(srcdir)/test/image/*.h
 TEST_LIBS    :=
