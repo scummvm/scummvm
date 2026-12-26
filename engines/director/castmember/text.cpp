@@ -663,18 +663,27 @@ Common::String TextCastMember::getTextFont(int start, int end) {
 	return g_director->_wm->_fontMan->getFontName(target->getTextFont(start, end));
 }
 
-static uint16 getFontId(const Common::String &fontName) {
+static uint16 getFontId(const Cast *cast, const Common::String &fontName) {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
-	int id = -1;
-	if (g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 400)
-		id = fontMan->registerWindowsFont(fontName, "System");	// Unlike in the font map
-	return id != -1 ? id : fontMan->getFontIdByName(fontName);
+	if (g_director->getVersion() < 400)
+		return fontMan->getFontIdByName(fontName);
+
+	// Only the name is mapped, not the size and the letters
+	FontMapEntry entry;
+	const Common::String name = g_director->getVersion() >= 700 ? cast->mapFontName(Common::kPlatformUnknown, fontName, entry) : fontName;
+	if (g_director->getPlatform() == Common::kPlatformWindows) {
+		int id = fontMan->registerWindowsFont(name, "System");	// Unlike in the font map
+		return id != -1 ? id : fontMan->getFontIdByName(name);
+	}
+	if (fontMan->hasEmbeddedFont(name))
+		return fontMan->registerFontName(name);
+	return fontMan->hasFont(name, false) ? fontMan->getFontIdByName(name) : Graphics::kMacFontChicago;
 }
 
 void TextCastMember::setTextFont(const Common::String &fontName) {
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	_fontId = getFontId(fontName);
+	_fontId = getFontId(_cast, fontName);
 	_emptyFontId = 0;
 	target->enforceTextFont(_fontId);
 	storeStyles(target);
@@ -683,7 +692,7 @@ void TextCastMember::setTextFont(const Common::String &fontName) {
 void TextCastMember::setTextFont(const Common::String &fontName, int start, int end) {
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	target->setTextFont(getFontId(fontName), start, end);
+	target->setTextFont(getFontId(_cast, fontName), start, end);
 	storeStyles(target);
 }
 
