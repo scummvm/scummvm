@@ -417,17 +417,17 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			bool fullFormat = false;
 
 			// Scan till next font change or end of line
-			while (*s && *s != '\001') {
+			while (*s) {
 				if (*s == '\r') {
 					s++;
+
+					endOfLine = true;
 
 					if (*s == '\n') // Skip whole '\r\n'
 						s++;
 
 					if (!*s)
 						lineBreakOnLineEnd = true;
-
-					endOfLine = true;
 
 					break;
 				}
@@ -444,19 +444,17 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 					break;
 				}
 
+				if (*s == '\001') {
+					if (*(s+1) != '\001') {
+						break;
+					}
+					// \001\001 -> \001
+					s++;
+				}
+
 				tmp += *s;
 
 				s++;
-			}
-
-			if (*s == '\001')	// If it was \001, skip it
-				s++;
-
-			if (*s == '\001') { // \001\001 -> \001
-				tmp += *s++;
-
-				if (*s)	// Check we reached end of line
-					continue;
 			}
 
 			D(9, "\n** splitString, chunk: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
@@ -477,11 +475,14 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			tmp.clear();
 
 			// If it is end of the line, we're done
-			if (!*s) {
+			if (!*s || endOfLine) {
 				D(9, "** splitString, end of line");
 
 				break;
 			}
+
+			assert(*s == '\001');
+			s++;
 
 			// get format (sync with stripFormat() )
 			if (*s == '\016') {	// human-readable format
@@ -733,10 +734,6 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			// Push new formatting
 			curTextLine->chunks.push_back(chunk);
-
-			// If we reached end of paragraph, go to outer loop
-			if (endOfLine)
-				break;
 		}
 
 		// We avoid adding new lines while in table. Recursive cell rendering
