@@ -22,6 +22,10 @@
 #include "common/formats/ini-file.h"
 #include "common/system.h"
 
+#include "gui/message.h"
+
+#include "graphics/macgui/macwindowmanager.h"
+
 #include "director/director.h"
 #include "director/util.h"
 #include "director/lingo/lingo.h"
@@ -195,6 +199,7 @@ namespace Director {
 const char *BudAPIXtra::xlibName = "BudAPI";
 const XlibFileDesc BudAPIXtra::fileNames[] = {
 	{ "budapi",   nullptr },
+	{ "Buddy API Xtra", nullptr },
 	{ "budapi32", nullptr },
 	{ nullptr,        nullptr },
 };
@@ -242,6 +247,7 @@ static BuiltinProto xlibBuiltins[] = {
 	{ "baRunProgram", BudAPIXtra::m_baRunProgram, 3, 3, 500, HBLTIN },
 	{ "baWinHelp", BudAPIXtra::m_baWinHelp, 3, 3, 500, HBLTIN },
 	{ "baMsgBox", BudAPIXtra::m_baMsgBox, 5, 5, 500, HBLTIN },
+	{ "baMsgBoxEx", BudAPIXtra::m_baMsgBoxEx, 13, 13, 500, HBLTIN },
 	{ "baHideTaskBar", BudAPIXtra::m_baHideTaskBar, 1, 1, 500, HBLTIN },
 	{ "baSetCurrentDir", BudAPIXtra::m_baSetCurrentDir, 1, 1, 500, HBLTIN },
 	{ "baCopyText", BudAPIXtra::m_baCopyText, 1, 1, 500, HBLTIN },
@@ -377,8 +383,53 @@ void BudAPIXtra::m_new(int nargs) {
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUB(BudAPIXtra::m_baVersion, 0)
-XOBJSTUB(BudAPIXtra::m_baSysFolder, 0)
+// The versions of Windows 98
+void BudAPIXtra::m_baVersion(int nargs) {
+	Common::String type = g_lingo->pop().asString();
+	Common::String version;
+
+	if (type.equalsIgnoreCase("os"))
+		version = g_director->getPlatform() == Common::kPlatformWindows ? "Win98" : "Mac8";
+	else if (type.equalsIgnoreCase("windows"))
+		version = "4.10";
+	else if (type.equalsIgnoreCase("mac"))
+		version = g_director->getPlatform() == Common::kPlatformWindows ? "" : "8.1";
+	else if (type.equalsIgnoreCase("nt") || type.equalsIgnoreCase("dos") || type.equalsIgnoreCase("qt"))
+		version = "0";
+	else if (type.equalsIgnoreCase("vfw"))
+		version = "1.1";
+	else if (type.equalsIgnoreCase("qt3"))
+		version = "6.0";
+	g_lingo->push(Datum(version));
+}
+
+void BudAPIXtra::m_baSysFolder(int nargs) {
+	static const struct {
+		const char *type;
+		const char *folder;
+	} folders[] = {
+		{ "windows",		"C:\\WINDOWS\\" },
+		{ "system",			"C:\\WINDOWS\\SYSTEM\\" },
+		{ "system32",		"C:\\WINDOWS\\SYSTEM\\" },
+		{ "temp",			"C:\\WINDOWS\\TEMP\\" },
+		{ "current",		"C:\\" },
+		{ "desktop",		"C:\\WINDOWS\\Desktop\\" },
+		{ "personal",		"C:\\My Documents\\" },
+		{ "fonts",			"C:\\WINDOWS\\Fonts\\" },
+		{ "program files",	"C:\\Program Files\\" }
+	};
+	Common::String type = g_lingo->pop().asString();
+
+	for (auto &it : folders) {
+		if (type.equalsIgnoreCase(it.type)) {
+			g_lingo->push(Datum(Common::String(it.folder)));
+			return;
+		}
+	}
+	warning("BudAPIXtra::m_baSysFolder: unknown folder '%s'", type.c_str());
+	g_lingo->push(Datum(""));
+}
+
 XOBJSTUB(BudAPIXtra::m_baCpuInfo, 0)
 void BudAPIXtra::m_baDiskInfo(int nargs) {
 	Common::String infoType = g_lingo->pop().asString();
@@ -464,7 +515,21 @@ XOBJSTUB(BudAPIXtra::m_baFontList, 0)
 XOBJSTUB(BudAPIXtra::m_baFontStyleList, 0)
 XOBJSTUB(BudAPIXtra::m_baCommandArgs, 0)
 XOBJSTUB(BudAPIXtra::m_baPrevious, 0)
-XOBJSTUB(BudAPIXtra::m_baScreenInfo, 0)
+void BudAPIXtra::m_baScreenInfo(int nargs) {
+	Common::String type = g_lingo->pop().asString();
+	Common::Rect screen = g_director->_wm->getScreenBounds();
+	int info = 0;
+
+	if (type.equalsIgnoreCase("height"))
+		info = screen.height();
+	else if (type.equalsIgnoreCase("width"))
+		info = screen.width();
+	else if (type.equalsIgnoreCase("depth"))
+		info = g_director->_colorDepth;
+	else if (type.equalsIgnoreCase("fontheight"))
+		info = 13;
+	g_lingo->push(Datum(info));
+}
 XOBJSTUB(BudAPIXtra::m_baDisableDiskErrors, 0)
 XOBJSTUB(BudAPIXtra::m_baDisableKeys, 0)
 XOBJSTUB(BudAPIXtra::m_baDisableMouse, 0)
@@ -478,7 +543,57 @@ XOBJSTUB(BudAPIXtra::m_baSetDisplay, 0)
 XOBJSTUB(BudAPIXtra::m_baExitWindows, 0)
 XOBJSTUB(BudAPIXtra::m_baRunProgram, 0)
 XOBJSTUB(BudAPIXtra::m_baWinHelp, 0)
-XOBJSTUB(BudAPIXtra::m_baMsgBox, 0)
+
+// Returns the name of the clicked button
+static void showMessageBox(const Common::String &message, const Common::U32StringArray &buttons) {
+	Common::U32StringArray others(buttons);
+	others.remove_at(0);
+
+	g_director->_wm->clearHandlingWidgets();
+	GUI::MessageDialog dialog(message.decode(), buttons[0], others);
+	uint clicked = dialog.runModal() - GUI::kMessageAlt + 1;
+	g_lingo->push(Datum(buttons[clicked < buttons.size() ? clicked : 0].encode()));
+}
+
+void BudAPIXtra::m_baMsgBox(int nargs) {
+	g_lingo->dropStack(2);	// The icon and the default button
+	Common::String type = g_lingo->pop().asString();
+	g_lingo->pop();			// The caption
+	Common::String message = g_lingo->pop().asString();
+
+	Common::U32StringArray buttons;
+	if (type.equalsIgnoreCase("AbortRetryIgnore")) {
+		buttons.push_back(Common::U32String("Abort"));
+		buttons.push_back(Common::U32String("Retry"));
+		buttons.push_back(Common::U32String("Ignore"));
+	} else if (type.equalsIgnoreCase("RetryCancel")) {
+		buttons.push_back(Common::U32String("Retry"));
+	} else if (type.hasPrefixIgnoreCase("YesNo")) {
+		buttons.push_back(Common::U32String("Yes"));
+		buttons.push_back(Common::U32String("No"));
+	} else {
+		buttons.push_back(Common::U32String("OK"));
+	}
+	if (type.hasSuffixIgnoreCase("Cancel"))
+		buttons.push_back(Common::U32String("Cancel"));
+	showMessageBox(message, buttons);
+}
+
+// Message, caption, three names of buttons, and how it looks
+void BudAPIXtra::m_baMsgBoxEx(int nargs) {
+	g_lingo->dropStack(8);
+	Common::U32StringArray buttons;
+	for (int i = 0; i < 3; i++) {
+		Common::U32String name = g_lingo->pop().asString().decode();
+		if (!name.empty())
+			buttons.insert_at(0, name);
+	}
+	if (buttons.empty())
+		buttons.push_back(Common::U32String("OK"));
+	g_lingo->pop();			// The caption
+	showMessageBox(g_lingo->pop().asString(), buttons);
+}
+
 XOBJSTUB(BudAPIXtra::m_baHideTaskBar, 0)
 XOBJSTUB(BudAPIXtra::m_baSetCurrentDir, 0)
 XOBJSTUB(BudAPIXtra::m_baCopyText, 0)
@@ -501,7 +616,86 @@ XOBJSTUB(BudAPIXtra::m_baDeletePMIcon, 0)
 XOBJSTUB(BudAPIXtra::m_baPMGroupList, 0)
 XOBJSTUB(BudAPIXtra::m_baPMIconList, 0)
 XOBJSTUB(BudAPIXtra::m_baPMSubGroupList, 0)
-XOBJSTUB(BudAPIXtra::m_baSystemTime, 0)
+
+// Replaces the names and numbers of a date, "%0" gives leading zeros
+void BudAPIXtra::m_baSystemTime(int nargs) {
+	static const char *const days[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+	static const char *const months[] = { "January", "February", "March", "April", "May", "June",
+		"July", "August", "September", "October", "November", "December" };
+	static const int daysBefore[] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
+
+	Common::String format = g_lingo->pop().asString();
+	if (format.equalsIgnoreCase("time"))
+		format = "%0H%0M%0S";
+	else if (format.equalsIgnoreCase("date"))
+		format = "%Y%0m%0d";
+
+	TimeDate td;
+	g_system->getTimeAndDate(td);
+	const int year = td.tm_year + 1900;
+	const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+
+	Common::String res;
+	for (uint i = 0; i < format.size(); i++) {
+		const bool zero = format[i] == '%' && i + 2 < format.size() && format[i + 1] == '0';
+		const uint pos = i + (zero ? 2 : 1);
+		int number, digits = 2;
+
+		switch (format[i] == '%' && pos < format.size() ? format[pos] : 0) {
+		case 'a':
+			res += Common::String(days[td.tm_wday], 3);
+			i = pos;
+			continue;
+		case 'A':
+			res += days[td.tm_wday];
+			i = pos;
+			continue;
+		case 'b':
+			res += Common::String(months[td.tm_mon], 3);
+			i = pos;
+			continue;
+		case 'B':
+			res += months[td.tm_mon];
+			i = pos;
+			continue;
+		case 'd':
+			number = td.tm_mday;
+			break;
+		case 'H':
+			number = td.tm_hour;
+			break;
+		case 'j':
+			number = daysBefore[td.tm_mon] + td.tm_mday + (leap && td.tm_mon > 1 ? 1 : 0);
+			digits = 3;
+			break;
+		case 'm':
+			number = td.tm_mon + 1;
+			break;
+		case 'M':
+			number = td.tm_min;
+			break;
+		case 'S':
+			number = td.tm_sec;
+			break;
+		case 'w':
+			number = td.tm_wday;
+			break;
+		case 'y':
+			res += Common::String::format("%02d", year % 100);
+			i = pos;
+			continue;
+		case 'Y':
+			number = year;
+			break;
+		default:
+			res += format[i];
+			continue;
+		}
+		res += zero ? Common::String::format("%0*d", digits, number) : Common::String::format("%d", number);
+		i = pos;
+	}
+	g_lingo->push(Datum(res));
+}
 XOBJSTUB(BudAPIXtra::m_baSetSystemTime, 0)
 XOBJSTUB(BudAPIXtra::m_baPrinterInfo, 0)
 XOBJSTUB(BudAPIXtra::m_baSetPrinter, 0)
@@ -511,8 +705,12 @@ void BudAPIXtra::m_baFileExists(int nargs) {
 	Common::String name = g_lingo->pop().asString();
 	g_lingo->push(Datum(findPath(name, true, true, false).empty() ? 0 : 1));
 }
-XOBJSTUB(BudAPIXtra::m_baFolderExists, 0)
-XOBJSTUB(BudAPIXtra::m_baCreateFolder, 0)
+void BudAPIXtra::m_baFolderExists(int nargs) {
+	Common::String name = g_lingo->pop().asString();
+	g_lingo->push(Datum(findPath(name, true, true, true).empty() ? 0 : 1));
+}
+// Saved files have no folders, so it can always be used
+XOBJSTUB(BudAPIXtra::m_baCreateFolder, 1)
 XOBJSTUB(BudAPIXtra::m_baDeleteFolder, 0)
 XOBJSTUB(BudAPIXtra::m_baRenameFile, 0)
 XOBJSTUB(BudAPIXtra::m_baDeleteFile, 0)
@@ -572,7 +770,8 @@ XOBJSTUB(BudAPIXtra::m_baRemoveSysItems, 0)
 XOBJSTUB(BudAPIXtra::m_baWinHandle, 0)
 XOBJSTUB(BudAPIXtra::m_baStageHandle, 0)
 XOBJSTUB(BudAPIXtra::m_baAbout, 0)
-XOBJSTUB(BudAPIXtra::m_baRegister, 0)
+// Whether the registration was accepted
+XOBJSTUB(BudAPIXtra::m_baRegister, 1)
 XOBJSTUB(BudAPIXtra::m_baSaveRegistration, 0)
 XOBJSTUB(BudAPIXtra::m_baGetRegistration, 0)
 XOBJSTUB(BudAPIXtra::m_baFunctions, 0)

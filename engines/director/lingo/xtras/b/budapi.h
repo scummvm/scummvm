@@ -78,6 +78,7 @@ void m_baExitWindows(int nargs);
 void m_baRunProgram(int nargs);
 void m_baWinHelp(int nargs);
 void m_baMsgBox(int nargs);
+void m_baMsgBoxEx(int nargs);
 void m_baHideTaskBar(int nargs);
 void m_baSetCurrentDir(int nargs);
 void m_baCopyText(int nargs);
