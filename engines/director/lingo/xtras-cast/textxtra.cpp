@@ -546,6 +546,12 @@ static int getFontFamily(const Common::String &name) {
 }
 
 static Common::String getFontFile(const Common::String &name, bool isBold, bool isItalic) {
+	// The fonts of Windows, if the user has them
+	static const char *const windowsFiles[] = { "arial", "times", "cour" };
+	const Common::String file = Common::String::format("%s%s.ttf", windowsFiles[getFontFamily(name)], isBold ? isItalic ? "bi" : "bd" : isItalic ? "i" : "");
+	if (SearchMan.hasFile(Common::Path(file)))
+		return file;
+
 	static const char *const files[] = { "LiberationSans", "LiberationSerif", "LiberationMono" };
 	return Common::String::format("%s-%s.ttf", files[getFontFamily(name)], isBold ? isItalic ? "BoldItalic" : "Bold" : isItalic ? "Italic" : "Regular");
 }
