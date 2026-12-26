@@ -139,7 +139,11 @@ public:
 	void loadSord(Common::SeekableReadStreamEndian &stream);
 	bool importFileInto(int castId, const Common::Path &path);
 
-
+	// Saving
+	void updateConfig(Common::Array<byte> &config, uint16 first, uint16 last);
+	bool isEdited() const;
+	bool hasUnsavableChanges();
+	void writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId);
 
 	int getCastSize();
 	int getCastMaxID();
@@ -157,6 +161,7 @@ public:
 	CastMember *getCastMemberByScriptId(int scriptId);
 	int getCastIdByScriptId(uint32 scriptId) const;
 	CastMemberInfo *getCastMemberInfo(int castId);
+	CastMemberInfo *addCastMemberInfo(int castId);
 	const Stxt *getStxt(int castId);
 	Common::String getLinkedPath(int castId);
 	Common::String getVideoPath(int castId);
@@ -171,14 +176,15 @@ public:
 
 	Common::CodePage getFileEncoding();
 	Common::U32String decodeString(const Common::String &str);
+	Common::String encodeString(const Common::String &str);	// From UTF-8
 
 	// The name of a font on the platform of the player. The entry gets how to convert its sizes and letters
 	Common::String mapFontName(Common::Platform platform, const Common::String &name, FontMapEntry &entry) const;
 	// Text in a font of the file, toFont is what getMappedFont() returns for the font
 	Common::U32String decodeFontText(const Common::String &text, uint16 id, uint16 toFont);
 	Common::String encodeFontText(const Common::U32String &text, uint16 id, uint16 toFont);
-	// The number and the size which a font has in the file
-	uint16 getFileFont(uint16 toFont, uint16 &fontSize) const;
+	// The number and the size which a font has in the file, oldId is the number it had there
+	uint16 getFileFont(uint16 toFont, uint16 &fontSize, int oldId = -1);
 
 	// Script contexts keep a back-pointer to their owning cast.
 	void registerScriptContext(ScriptContext *ctx) { _liveScriptContexts.setVal(ctx, true); }
@@ -199,6 +205,7 @@ private:
 	void loadVWTL(Common::SeekableReadStreamEndian &stream);
 
 	uint32 computeChecksum();
+	void setInfoString(Common::Array<Common::Array<byte> > &items, uint index, const Common::String &value, bool pascal = true);
 
 public:
 	Common::SharedPtr<Archive> _castArchive;
@@ -208,6 +215,7 @@ public:
 	int _preLoadMode; // no-op, everything is always preloaded
 	bool _isExternal;
 
+	Common::HashMap<uint16, Common::String> _newFonts;	// To be added to the font table of the file
 	FontXPlatformMap _fontXPlatformMap;
 	FontXPlatformMap _defaultFontMap; // Of the player
 	FontMap _fontMap;
@@ -215,6 +223,7 @@ public:
 	bool _isProtected;
 
 	Common::HashMap<int, CastMember *> *_loadedCast;
+	Common::HashMap<int, bool> _erasedMembers;	// Also if replaced
 	Accelerator *_accelerator = nullptr;	// Has the pictures and the score, if the movie is compiled
 	Common::HashMap<int, const Stxt *> _loadedStxts;
 	Common::HashMap<uint, const RTE0 *> _loadedRTE0s;

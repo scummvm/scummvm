@@ -79,6 +79,7 @@ struct InfoEntries {
 	uint32 unk2;
 	uint32 flags;
 	uint32 scriptId;
+	Common::Array<byte> unknown;	// The rest of the header
 	Common::Array<InfoEntry> strings;
 
 	InfoEntries() : unk1(0), unk2(0), flags(0), scriptId(0) {}

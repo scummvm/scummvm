@@ -70,7 +70,6 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
-
 	// raw CASt flag word; MovieCastMember reads its enableScripts bit (0x10)
 	uint32 _flags;
 	bool _enableSound;

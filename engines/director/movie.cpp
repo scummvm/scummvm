@@ -418,6 +418,8 @@ InfoEntries Movie::loadInfoEntries(Common::SeekableReadStreamEndian &stream, uin
 
 	if (version >= kFileVer400)
 		res.scriptId = stream.readUint32();
+	while (version >= kFileVer400 && stream.pos() < offset && !stream.eos())
+		res.unknown.push_back(stream.readByte());
 
 	stream.seek(offset);
 	uint16 count = stream.readUint16();

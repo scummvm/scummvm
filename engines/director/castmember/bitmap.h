@@ -87,6 +87,8 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 
 	bool canWriteCastData() override;
+	bool isMediaChanged() override { return _isPictureChanged; }
+	void writeMedia(Common::Array<SavedChunk> &media) override;
 
 	Picture *_picture = nullptr;
 	Graphics::Surface *_ditheredImg;
@@ -102,6 +104,9 @@ public:
 	uint32 _tag;
 	bool _noMatte;
 	bool _external;
+	bool _isPictureChanged = false;	// Since it was loaded
+	int getSavedDepth() const;
+	int getSavedPitch() const;
 
 	// D4 stucture:
 	// uint16 _pitch;

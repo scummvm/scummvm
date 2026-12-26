@@ -209,6 +209,7 @@ bool XtraCastMember::canWriteCastData() {
 }
 
 void XtraCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	updateXtraData();
 	writeStream->writeUint32BE(_xtraSymbol.size());
 	writeStream->write(_xtraSymbol.c_str(), _xtraSymbol.size());
 	writeStream->writeUint32BE(_xtraData.size());

@@ -282,6 +282,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Image::ImageDecode
 	if (img != nullptr) {
 		_picture = new Picture(*img);
 	}
+	_isPictureChanged = true;
 	_ditheredImg = nullptr;
 	_clut = CastMemberID(0, 0);
 	_ditheredTargetClut = CastMemberID(0, 0);
@@ -334,6 +335,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &
 	_matte = nullptr;
 	_noMatte = false;
 	_external = source._external;
+	_isPictureChanged = source._isPictureChanged;
 
 	_version = source._version;
 
@@ -872,7 +874,10 @@ void BitmapCastMember::load() {
 				delete file;
 
 				if (res) {
+					const bool wasChanged = _isChanged, wasPictureChanged = _isPictureChanged;
 					setPicture(*decoder, decoder->hasPalette());
+					_isChanged = wasChanged;
+					_isPictureChanged = wasPictureChanged;
 					_external = true;
 
 					// The size of the member may be without the white border
@@ -975,13 +980,12 @@ void BitmapCastMember::load() {
 		return;
 	}
 
-	// dumpFile("LoadedBitmap", _castId, MKTAG('B', 'I', 'T', 'D'), (byte *)img->getSurface()->getPixels(), img->getSurface()->h * img->getSurface()->w);
-
 	// setPicture() marks us dirty so the renderer refreshes, but loading
 	// itself is not a runtime change: restore the change-tracking state
-	bool wasChanged = _isChanged;
+	const bool wasChanged = _isChanged, wasPictureChanged = _isPictureChanged;
 	setPicture(*img, true);
 	_isChanged = wasChanged;
+	_isPictureChanged = wasPictureChanged;
 
 	if (ConfMan.getBool("dump_scripts")) {
 
@@ -1120,6 +1124,7 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 		_ditheredImg = nullptr;
 	}
 
+	_isPictureChanged = true;
 	// Make sure we get redrawn
 	setModified(true);
 }
@@ -1131,6 +1136,7 @@ void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
 		auto surf = image.getSurface();
 		_size = surf->pitch * surf->h + _picture->getPaletteSize();
 	}
+	_isPictureChanged = true;
 	// Make sure we get redrawn
 	setModified(true);
 }
@@ -1224,6 +1230,7 @@ void BitmapCastMember::setImageModified() {
 		_matte = nullptr;
 	}
 	_noMatte = false;
+	_isPictureChanged = true;
 
 	// The first sprite which is drawn resets the modified flag
 	setModified(true);
@@ -1473,47 +1480,96 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 }
 
 bool BitmapCastMember::canWriteCastData() {
-	// writeCastData() only knows the D4/D5 layout
-	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer600;
+	// The pictures of the others are not bitmaps
+	return _cast->_version >= kFileVer400 && (_sourceType == kCastTypeNull || _sourceType == kCastBitmap || !_isPictureChanged);
+}
+
+// Of the changed picture as it will be in the file
+int BitmapCastMember::getSavedDepth() const {
+	if (_picture->_surface.format.bytesPerPixel > 1)
+		return _bitsPerPixel == 16 ? 16 : 32;
+	return _bitsPerPixel >= 1 && _bitsPerPixel <= 8 ? _bitsPerPixel : 8;
+}
+
+int BitmapCastMember::getSavedPitch() const {
+	return (_picture->_surface.w * getSavedDepth() + 15) / 16 * 2;
 }
 
 void BitmapCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
-	writeStream->writeUint16BE(_pitch);
+	int depth = _bitsPerPixel, pitch = _pitch;
+	Common::Rect rect = _initialRect;
+	if (_isPictureChanged) {
+		load();
+		depth = getSavedDepth();
+		pitch = getSavedPitch();
+		rect.setWidth(_picture->_surface.w);
+		rect.setHeight(_picture->_surface.h);
+	}
 
-	Movie::writeRect(writeStream, _initialRect);
-	Movie::writeRect(writeStream, _boundingRect);
+	const bool isColor = depth != 1;
+	writeStream->writeUint16BE(pitch | (isColor ? 0x8000 : 0));
+	Movie::writeRect(writeStream, rect);
 
-	writeStream->writeUint16BE(_regY);
-	writeStream->writeUint16BE(_regX);
+	if (_cast->_version < kFileVer600) {
+		Movie::writeRect(writeStream, _boundingRect);
+		writeStream->writeUint16BE(_regY);
+		writeStream->writeUint16BE(_regX);
+		if (!isColor)
+			return;
+		writeStream->writeByte(0);
+	} else {
+		if (_cast->_version >= kFileVer700) {
+			writeStream->writeByte(_alphaThreshold);
+			writeStream->writeByte(0);
+		} else {
+			writeStream->writeUint16BE(0);
+		}
+		writeStream->writeUint16BE(_editVersion);
+		writeStream->writeSint16BE(_scrollPoint.y);
+		writeStream->writeSint16BE(_scrollPoint.x);
+		writeStream->writeUint16BE(_regY);
+		writeStream->writeUint16BE(_regX);
+		writeStream->writeByte(_updateFlags);
+		if (!isColor)
+			return;
+	}
 
-	if (_bitsPerPixel != 0) {
-		writeStream->writeByte(0);		// Skip one byte (not stored)
-		writeStream->writeByte(_bitsPerPixel);
+	writeStream->writeByte(depth);
+	if (_cast->_version >= kFileVer500)
+		writeStream->writeSint16BE(_clut.castLib == _cast->_castLibID ? -1 : _clut.castLib);
+	writeStream->writeSint16BE(_clut.member > 0 ? _clut.member : _clut.member + 1);	// Built-in ones
+}
 
-		if (_cast->_version >= kFileVer500) {
-			if (_clut.castLib == _cast->_castLibID) {
-				writeStream->writeSint16BE(-1);
+// Without compression, Director knows it by the size
+void BitmapCastMember::writeMedia(Common::Array<SavedChunk> &media) {
+	if (!_isPictureChanged)
+		return;
+	load();
+
+	const Graphics::Surface &surface = _picture->_surface;
+	const int depth = getSavedDepth(), pitch = getSavedPitch();
+	SavedChunk chunk;
+	chunk.tag = MKTAG('B', 'I', 'T', 'D');
+	chunk.data.resize(pitch * surface.h);
+
+	for (int y = 0; y < surface.h; y++) {
+		byte *row = &chunk.data[y * pitch];
+		for (int x = 0; x < surface.w; x++) {
+			const uint32 color = surface.getPixel(x, y);
+			if (depth <= 8) {
+				row[x * depth / 8] |= (color & ((1 << depth) - 1)) << (8 - depth - x * depth % 8);
+				continue;
+			}
+			byte a, r, g, b;
+			surface.format.colorToARGB(color, a, r, g, b);
+			if (depth == 16) {
+				WRITE_BE_UINT16(&row[x * 2], (r >> 3) << 10 | (g >> 3) << 5 | b >> 3);
 			} else {
-				writeStream->writeSint16BE(_clut.castLib);
+				WRITE_BE_UINT32(&row[x * 4], (uint32)a << 24 | r << 16 | g << 8 | b);
 			}
 		}
-
-		if (_clut.member > 0) {
-			writeStream->writeSint16BE(_clut.member);
-		} else {	// builtin palette
-			writeStream->writeSint16BE(_clut.member + 1);
-		}
-
-		if (_flags2 != 0) {
-			// Skipping 14 bytes because they are not stored in ScummVM Director
-			// May need to save in the future, see BitCastMember::BitCastMember constructor
-			writeStream->writeUint64BE(0);
-			writeStream->writeUint32BE(0);
-			writeStream->writeUint16BE(0);
-			writeStream->writeUint16BE(_flags2);
-		}
 	}
-	// Ignoring the tail during loading as well as saving
+	media.push_back(chunk);
 }
 
 } // End of namespace Director

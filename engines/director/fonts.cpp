@@ -619,11 +619,14 @@ bool Cast::mapsFontLetters(uint16 id, uint16 toFont) const {
 	return entry->remapChars && (id < 0x4000 || _vm->getPlatform() != Common::kPlatformWindows);
 }
 
-uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize) const {
-	uint16 id = toFont, fileSize = fontSize;
-	int best = 3;
+uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
+	const bool isOld = oldId != -1 && getMappedFont(oldId) == toFont;
+	uint16 id = isOld ? oldId : toFont, fileSize = fontSize;
+	int best = isOld ? 3 : 4, last = 4;	// Texts before D7 know the numbers up to 4 without a table
 	for (auto &it : _fontMap) {
 		const FontMapEntry *entry = it._value;
+		if (it._key < 0x4000)
+			last = MAX<int>(last, it._key);
 		if (entry->toFont != toFont)
 			continue;
 
@@ -636,17 +639,28 @@ uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize) const {
 			}
 		}
 		const bool sameSize = entry->sizeMap.getValOrDefault(size, size) == fontSize;
-		const int rank = !sameSize ? 2 : isForeignFont(it._key) ? 1 : 0;
-		if (rank < best || (rank == best && it._key < id)) {
+		const int rank = !sameSize ? 3 : it._key == oldId ? 0 : isForeignFont(it._key) ? 2 : 1;
+		if (rank < best || (rank == best && !isOld && it._key < id)) {
 			best = rank;
 			id = it._key;
 			fileSize = size;
 		}
 	}
-	if (best == 3 && _vm->getVersion() >= 400)
-		warning("STUB: Cast::getFileFont(): '%s' is not in the font table of the file and cannot be added", _vm->_wm->_fontMan->getFontName(toFont).c_str());
 	fontSize = fileSize;
-	return id;
+	if (best != 4)
+		return id;
+
+	const Common::String name = _vm->_wm->_fontMan->getFontName(toFont);
+	if (name.empty()) {
+		warning("Cast::getFileFont(): Font %d has no name", toFont);
+		return id;
+	}
+	FontMapEntry *entry = new FontMapEntry;
+	entry->toFont = toFont;
+	entry->platform = _vm->getPlatform();
+	_fontMap[last + 1] = entry;
+	_newFonts[last + 1] = name;
+	return last + 1;
 }
 
 Common::CodePage Cast::getFileEncoding() {
@@ -675,6 +689,25 @@ Common::U32String Cast::decodeString(const Common::String &str) {
 			res += (char)_fontXPlatformMap.charMap.getValOrDefault(c, c);
 	}
 	return res.decode(Common::kWindows1252);
+}
+
+Common::String Cast::encodeString(const Common::String &str) {
+	const Common::U32String text = str.decode(Common::kUtf8);
+	const Common::CodePage encoding = getFileEncoding();
+	if (encoding != Common::kMacRoman && encoding != Common::kWindows1252)
+		return text.encode(encoding);
+	if (_vm->getPlatform() != Common::kPlatformWindows)
+		return text.encode(Common::kMacRoman);
+
+	CharMap toFile;
+	for (int i = 0; i < 128 && _fontXPlatformMap.charMap.empty(); i++)
+		toFile[defaultMacCharsToWin[i]] = i + 128;
+	for (auto &it : _fontXPlatformMap.charMap)
+		toFile[it._value] = it._key;
+	Common::String res = text.encode(Common::kWindows1252);
+	for (uint i = 0; i < res.size(); i++)
+		res.setChar(toFile.getValOrDefault(res[i], res[i]), i);
+	return res;
 }
 
 } // End of namespace Director

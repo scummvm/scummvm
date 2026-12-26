@@ -24,6 +24,7 @@
 
 #include "common/hash-str.h"
 #include "common/file.h"
+#include "common/memstream.h"
 
 namespace Common {
 class MacResManager;
@@ -40,6 +41,17 @@ class Movie;
 
 // Completely ripped off of Mohawk's Archive code
 
+// A chunk of a movie which is being saved
+struct SavedChunk {
+	uint32 tag = MKTAG('f', 'r', 'e', 'e');
+	Archive *source = nullptr;	///< Where to copy it from
+	uint16 sourceIndex = 0;
+	Common::Array<byte> data;	///< Without a source
+
+	SavedChunk() {}
+	SavedChunk(uint32 tag1, Archive *source1, uint16 index) : tag(tag1), source(source1), sourceIndex(index) {}
+	SavedChunk(uint32 tag1, Common::MemoryWriteStreamDynamic &stream) : tag(tag1), data(stream.getData(), stream.size()) {}
+};
 struct Resource {
 	uint32 index;
 	int32 offset;

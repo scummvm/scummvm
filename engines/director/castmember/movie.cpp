@@ -61,6 +61,11 @@ MovieCastMember::MovieCastMember(Cast *cast, uint16 castId, MovieCastMember &sou
 	_loaded = false;
 }
 
+void MovieCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	_flags = _enableScripts ? _flags | 0x10 : _flags & ~0x10;
+	FilmLoopCastMember::writeCastData(writeStream);
+}
+
 MovieCastMember::~MovieCastMember() {
 	delete _linkedMovie;
 	delete _embeddedLingoState;

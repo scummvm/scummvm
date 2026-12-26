@@ -282,6 +282,8 @@ Datum CastMember::getField(int field) {
 
 void CastMember::setField(int field, const Datum &d) {
 	CastMemberInfo *castInfo = _cast->getCastMemberInfo(_castId);
+	if (!castInfo)
+		castInfo = _cast->addCastMemberInfo(_castId);
 
 	switch (field) {
 	case kTheBackColor:
@@ -292,10 +294,7 @@ void CastMember::setField(int field, const Datum &d) {
 		warning("BUILDBOT: CastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
 		return;
 	case kTheFileName:
-		if (!castInfo) {
-			warning("CastMember::setField(): CastMember info for %d not found", _castId);
-			return;
-		} else {
+		{
 			Common::String rawPath = d.asString();
 			Common::String filename = getFileName(rawPath);
 			castInfo->fileName = filename;
@@ -315,10 +314,6 @@ void CastMember::setField(int field, const Datum &d) {
 		setModified(true);
 		return;
 	case kTheName:
-		if (!castInfo) {
-			warning("CastMember::setField(): CastMember info for %d not found", _castId);
-			return;
-		}
 		castInfo->name = d.asString();
 		setModified(true);
 		_cast->rebuildCastNameCache();
@@ -335,10 +330,6 @@ void CastMember::setField(int field, const Datum &d) {
 		_purgePriority = CLIP<int>(d.asInt(), 0, 3);
 		return;
 	case kTheScriptText:
-		if (!castInfo) {
-			warning("CastMember::setField(): CastMember info for %d not found", _castId);
-			return;
-		}
 		{
 			ScriptType scriptType = kCastScript;
 			if (_type == kCastLingoScript)
@@ -346,6 +337,9 @@ void CastMember::setField(int field, const Datum &d) {
 			_cast->_lingoArchive->replaceCode(*d.u.s, scriptType, _castId);
 		}
 		castInfo->script = d.asString();
+		// The compiled one in the file is of the old text
+		castInfo->flags |= kCastInfoScriptChanged;
+		castInfo->scriptId = 0;
 		setModified(true);
 		return;
 	case kTheWidth:
@@ -372,6 +366,81 @@ void CastMember::unload() {
 		return;
 
 	_loaded = false;
+}
+
+// Cast members have two types of "information", one is _data_ and the other is _info_
+// _data_ is the actual "data" (e.g. the pixel image data of a bitmap, sound data of a sound cast member)
+// Whereas _info_ is metadata (size, name, flags, etc.)
+// Some cast members have their _data_ as well as _info_ in this very 'CASt' resource, e.g. TextCastMember
+// Whereas some other have their _info_ in a 'CASt' resource and _data_ in a dedicated resource (e.g. PaletteCastMember has 'CLUT' resource)
+void CastMember::keepCastData(const byte *data, uint32 size) {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	writeCastData(&stream);
+	_fileCastData = Common::Array<byte>(data, size);
+	_parsedCastData = Common::Array<byte>(stream.getData(), stream.size());
+}
+
+// For duplicates. Those in other files need the file for as long as they are not saved
+void CastMember::copyMediaSource(const CastMember &source) {
+	if (_cast && source._cast && _cast->_version == source._cast->_version) {
+		_fileCastData = source._fileCastData;
+		_parsedCastData = source._parsedCastData;
+	}
+	_isEdited |= source.isEdited();
+	_mediaArchive = source._mediaArchive;
+	_mediaChildren = source._mediaChildren;
+	if (!_mediaArchive && source._cast) {
+		_mediaArchive = source._cast->getArchive();
+		_mediaChildren = source._children;
+	}
+}
+
+// The copy belongs to no cast library
+CastMember *CastMember::copyMedia() {
+	load();
+	CastMember *copy = duplicate(nullptr, 0);
+	if (copy)
+		copy->copyMediaSource(*this);
+	return copy;
+}
+
+void CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES), info(DisposeAfterUse::YES);
+	writeCastData(&stream);
+	Common::Array<byte> data(stream.getData(), stream.size());
+	if (data == _parsedCastData && !_fileCastData.empty()) {
+		data = _fileCastData;
+	} else if (data.size() == _parsedCastData.size()) {
+		// Only change what is different
+		for (uint i = 0; i < data.size() && i < _fileCastData.size(); i++) {
+			if (data[i] == _parsedCastData[i])
+				data[i] = _fileCastData[i];
+		}
+		for (uint i = data.size(); i < _fileCastData.size(); i++)
+			data.push_back(_fileCastData[i]);
+	}
+	_cast->writeCastInfo(&info, _castId);
+
+	const uint32 type = _sourceType != kCastTypeNull ? _sourceType : _type;
+	if (_cast->_version < kFileVer500) {
+		// The type and the flags belong to the data
+		const bool hasFlags = _flags1 != 0xFF || data.size();
+		writeStream->writeUint16BE(data.size() + 1 + hasFlags);
+		writeStream->writeUint32BE(info.size());
+		writeStream->writeByte(type);
+		if (hasFlags)
+			writeStream->writeByte(_flags1);
+		if (!data.empty())
+			writeStream->write(data.data(), data.size());
+		writeStream->write(info.getData(), info.size());
+	} else {
+		writeStream->writeUint32BE(type);
+		writeStream->writeUint32BE(info.size());
+		writeStream->writeUint32BE(data.size());
+		writeStream->write(info.getData(), info.size());
+		if (!data.empty())
+			writeStream->write(data.data(), data.size());
+	}
 }
 
 void CastMember::writeCastData(Common::SeekableWriteStream *writeStream) {

@@ -224,10 +224,8 @@ void ShapeCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	Movie::writeRect(writeStream, _initialRect);
 	writeStream->writeUint16BE(_pattern);
 
-	// The foreground and background colors are transformed
-	// Need to retrieve the original colors for saving
-	writeStream->writeByte(_fgCol);
-	writeStream->writeByte(_bgCol);
+	writeStream->writeByte(g_director->getColorIndex(_fgCol));
+	writeStream->writeByte(g_director->getColorIndex(_bgCol));
 
 	writeStream->writeByte(_fillType);
 	writeStream->writeByte(_lineThickness);

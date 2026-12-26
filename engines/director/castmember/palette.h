@@ -48,7 +48,7 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
-	uint32 getPaletteDataSize();
+	void writeMedia(Common::Array<SavedChunk> &media) override;
 
 	PaletteV4 *_palette;
 

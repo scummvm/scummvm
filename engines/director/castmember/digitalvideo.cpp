@@ -1466,8 +1466,23 @@ void DigitalVideoCastMember::reloadVideo() {
 }
 
 void DigitalVideoCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	uint32 flags = _vflags & 0x00ff0080;
+	flags |= (uint32)_frameRate << 24;
+	flags |= _vflags & 0x0800 || _frameRateType != kFrameRateDefault ? 0x0800 | _frameRateType << 12 : 0;
+	flags |= _qtmovie ? 0x8000 : 0;
+	flags |= _avimovie ? 0x4000 : 0;
+	flags |= _preload ? 0x0400 : 0;
+	flags |= _enableVideo ? 0 : 0x0200;
+	flags |= _pausedAtStart ? 0x0100 : 0;
+	flags |= _showControls ? 0x40 : 0;
+	flags |= _directToStage ? 0x20 : 0;
+	flags |= _looping ? 0x10 : 0;
+	flags |= _enableSound ? 0x08 : 0;
+	flags |= _crop ? 0 : 0x02;
+	flags |= _center ? 0x01 : 0;
+
 	Movie::writeRect(writeStream, _initialRect);
-	writeStream->writeUint32BE(_vflags);
+	writeStream->writeUint32BE(flags);
 }
 
 } // End of namespace Director

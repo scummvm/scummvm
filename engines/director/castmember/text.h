@@ -106,7 +106,8 @@ public:
 
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
-
+	bool isMediaChanged() override;
+	void writeMedia(Common::Array<SavedChunk> &media) override;
 
 	uint8 _borderSize;
 	uint8 _gutterSize;
@@ -142,6 +143,7 @@ public:
 	void setRawText(const Common::String &text);
 
 private:
+	void setSavedFont(FontStyle &style, const Common::Array<FontStyle> &fileStyles);
 	Common::U32String getFormatting() const;
 	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align);
 	Graphics::MacWidget *createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont);

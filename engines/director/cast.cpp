@@ -210,6 +210,13 @@ CastMemberInfo *Cast::getCastMemberInfo(int castId) {
 	return result;
 }
 
+CastMemberInfo *Cast::addCastMemberInfo(int castId) {
+	CastMemberInfo *&info = _castsInfo[castId];
+	if (!info)
+		info = new CastMemberInfo();
+	return info;
+}
+
 const Stxt *Cast::getStxt(int castId) {
 	const Stxt *result = nullptr;
 
@@ -360,6 +367,7 @@ bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int tar
 	// references; they only make sense within the same archive
 	if (target->_children.empty() && source->getCast() == this)
 		target->_children = source->_children;
+	target->copyMediaSource(*source);
 
 	if (info) {
 		CastMemberInfo *newInfo = new CastMemberInfo(*info);
@@ -385,6 +393,7 @@ bool Cast::eraseCastMember(int castId) {
 		CastMember *member = _loadedCast->getVal(castId);
 		member->decRefCount();
 		_loadedCast->erase(castId);
+		_erasedMembers[castId] = true;
 
 		if (_castsInfo.contains(castId)) {
 			CastMemberInfo *info = _castsInfo.getVal(castId);
@@ -720,6 +729,18 @@ bool Cast::loadConfig() {
 	return true;
 }
 
+// Sets the numbers of the first and the last member
+void Cast::updateConfig(Common::Array<byte> &config, uint16 first, uint16 last) {
+	if (config.size() < 68)
+		return;
+
+	WRITE_BE_UINT16(&config[12], first);
+	WRITE_BE_UINT16(&config[14], last);
+	_castArrayStartForChecksum = first;
+	_castArrayEndForChecksum = last;
+	WRITE_BE_UINT32(&config[64], computeChecksum());
+}
+
 uint32 Cast::getFileLibResourceId() const {
 	if (!_isExternal)
 		return _libResourceId;
@@ -920,6 +941,129 @@ void Cast::loadCast() {
 	if (_castArchive->hasResource(MKTAG('S', 'C', 'R', 'F'), -1)) {
 		debugC(4, kDebugLoading, "'SCRF' resource skipped");
 	}
+}
+
+bool Cast::isEdited() const {
+	if (!_erasedMembers.empty())
+		return true;
+	for (const auto &it : *_loadedCast)
+		if (it._value->_index == -1 || it._value->isEdited())
+			return true;
+	return false;
+}
+
+bool Cast::hasUnsavableChanges() {
+	if (!_loadedCast)
+		return false;
+	for (auto &it : *_loadedCast) {
+		CastMember *member = it._value;
+		if ((member->_index == -1 || member->isEdited()) && !member->canWriteCastData()) {
+			warning("STUB: Cast::hasUnsavableChanges(): %s cast member %d was %s but has no writer for version v%d",
+					castType2str(member->_type), it._key,
+					member->_index == -1 ? "created at runtime" : "modified", humanVersion(_version));
+			return true;
+		}
+	}
+	return false;
+}
+
+// The reverse of getMappedFont(). Fonts which are not in the file get a new number
+typedef Common::Array<byte> InfoItem;
+
+static void setInfoItem(Common::Array<InfoItem> &items, uint index, const InfoItem &item) {
+	if (index >= items.size()) {
+		if (item.empty())
+			return;
+		items.resize(index + 1);
+	}
+	items[index] = item;
+}
+
+void Cast::setInfoString(Common::Array<InfoItem> &items, uint index, const Common::String &value, bool pascal) {
+	// The original may have characters which are not kept
+	if (index < items.size()) {
+		InfoEntry entry;
+		entry.len = items[index].size();
+		if (entry.len) {
+			entry.data = (byte *)malloc(entry.len);
+			memcpy(entry.data, items[index].data(), entry.len);
+		}
+		if (entry.readString(pascal) == value)
+			return;
+	}
+
+	Common::String text = encodeString(value);
+	InfoItem item;
+	if (!text.empty()) {
+		if (pascal) {
+			if (text.size() > 255) {
+				warning("Cast::setInfoString(): Shortened '%s'", text.c_str());
+				text = text.substr(0, 255);
+			}
+			item.push_back(text.size());
+		}
+		for (uint i = 0; i < text.size(); i++)
+			item.push_back(text[i]);
+		if (pascal && _version < kFileVer700)
+			item.push_back(0);
+	}
+	setInfoItem(items, index, item);
+}
+
+static bool isEmptyGuid(const byte *guid) {
+	for (int i = 0; i < 16; i++)
+		if (guid[i])
+			return false;
+	return true;
+}
+
+void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId) {
+	// A header, the ends of the items, which contain the properties, then the items
+	CastMemberInfo *ci = getCastMemberInfo(castId);
+	if (!ci)
+		return;
+
+	uint32 flags = ci->flags;
+	const CastMember *member = getCastMember(castId, false);
+	if (member && member->_purgePriority != 3) {	// Normal
+		static const byte purgeFlags[] = { kCastInfoPurgeNever, kCastInfoPurgeLast, kCastInfoPurgeNext };
+		flags = (flags & ~kCastInfoPurgeNext) | purgeFlags[member->_purgePriority];
+	}
+	if (member && member->_type == kCastSound)
+		flags = (flags & ~kCastInfoNotLooped) | (((const SoundCastMember *)member)->_looping ? 0 : kCastInfoNotLooped);
+
+	Common::Array<InfoItem> items = ci->entries;
+	setInfoString(items, 0, ci->script, false);
+	setInfoString(items, 1, ci->name);
+	setInfoString(items, 2, ci->directory);
+	setInfoString(items, 3, ci->fileName);
+	setInfoString(items, 4, _version < kFileVer500 ? ci->fileType : ci->propInit);
+	if (!isEmptyGuid(ci->xtraGuid))
+		setInfoItem(items, 9, InfoItem(ci->xtraGuid, 16));
+	setInfoString(items, 10, ci->xtraDisplayName, false);
+	if (!isEmptyGuid(ci->guid))
+		setInfoItem(items, 15, InfoItem(ci->guid, 16));
+	setInfoString(items, 16, ci->mediaFormatName, _version < kFileVer700);
+	setInfoString(items, 20, ci->comments);
+
+	writeStream->writeUint32BE(20 + ci->header.size());		// Size of the header
+	writeStream->writeUint32BE(ci->unk1);
+	writeStream->writeUint32BE(ci->unk2);
+	writeStream->writeUint32BE(flags);
+	writeStream->writeUint32BE(ci->scriptId);
+	if (!ci->header.empty())
+		writeStream->write(ci->header.data(), ci->header.size());
+	writeStream->writeUint16BE(items.size());
+
+	uint32 end = 0;
+	writeStream->writeUint32BE(end);
+	for (const auto &item : items) {
+		end += item.size();
+		writeStream->writeUint32BE(end);
+	}
+	for (const auto &item : items)
+		if (!item.empty())
+			writeStream->write(item.data(), item.size());
 }
 
 uint32 Cast::computeChecksum() {
@@ -1310,6 +1454,8 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 		target->_flags1 = flags1;
 		target->_index = res->index;
 		target->_sourceType = (CastType)castType;
+		if (castType != kCastXtra && target->canWriteCastData())
+			target->keepCastData(data, castDataSizeToRead);
 		setCastMember(id, target);
 	}
 	if (castStream.eos()) {
@@ -1603,8 +1749,10 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 	ci->unk2 = castInfo.unk2;
 	ci->count = castInfo.strings.size();
 
-	// If possible, we won't store flags
 	ci->flags = castInfo.flags;
+	ci->header = castInfo.unknown;
+	for (const auto &it : castInfo.strings)
+		ci->entries.push_back(Common::Array<byte>(it.data, it.len));
 
 	Common::String dumpS;
 
@@ -1933,6 +2081,10 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 		setCastMember(castId, member);
 		CastMemberInfo *info = new CastMemberInfo();
 		info->fileName = path.toString(g_director->_dirSeparator);
+		info->count = _version >= kFileVer600 ? 16 : 5;
+		// shortcut: in Director it is a copy of the file, sounds and videos are saved as linked instead
+		if (member->_type == kCastSound || member->_type == kCastDigitalVideo)
+			info->flags |= kCastInfoLinked;
 		_castsInfo[castId] = info;
 		return true;
 	}

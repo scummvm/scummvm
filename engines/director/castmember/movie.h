@@ -35,6 +35,7 @@ public:
 	MovieCastMember(Cast *cast, uint16 castId, MovieCastMember &source);
 
 	~MovieCastMember();
+	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new MovieCastMember(cast, castId, *this)); }
 

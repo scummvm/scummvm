@@ -301,13 +301,11 @@ void SoundCastMember::setField(int field, const Datum &d) {
 }
 
 bool SoundCastMember::canWriteCastData() {
-	// D5-D6 legitimately have no 'CASt' data (it lives in 'snd '/'sndH')
-	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer700;
+	return _cast->_version >= kFileVer400;
 }
 
 void SoundCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
-	// This should never get triggered
-	// since there is no data to write
+	// It is all in other chunks, and the loop is in the info
 }
 
 } // End of namespace Director
