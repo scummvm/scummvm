@@ -304,11 +304,15 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	} else if (type.equalsIgnoreCase("script")) {
 		member = new ScriptCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("sound")) {
-		member = new SoundCastMember(this, castId);
+		SoundCastMember *sound = new SoundCastMember(this, castId);
+		sound->_looping = _version < kFileVer700;
+		member = sound;
 	} else if (type.equalsIgnoreCase("digitalVideo")) {
 		DigitalVideoCastMember *video = new DigitalVideoCastMember(this, castId);
 		video->_initialRect = Common::Rect(160, 120);
-		video->_crop = true;
+		video->_crop = _version >= kFileVer700;
+		video->_enableSound = _version < kFileVer700;
+		video->_directToStage = _version < kFileVer700;
 		member = video;
 	} else if (type.equalsIgnoreCase("shape")) {
 		// A rectangle without size and lines
@@ -322,8 +326,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		if (_version >= kFileVer700) {
 			WRITE_BE_UINT16(&data[4], 480);
 			WRITE_BE_UINT16(&data[6], 640);
+			data[11] = 8 | 2;	// Sound, no crop
 		}
-		data[11] = 8 | 2;	// Sound, no crop
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		member = new MovieCastMember(this, castId, stream, _version);
 	} else {
@@ -335,6 +339,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	setCastMember(castId, member);
 	CastMemberInfo *info = new CastMemberInfo();
 	info->count = _version >= kFileVer600 ? 16 : 5;	// Saved with its name and GUID
+	if (member->_type == kCastLingoScript)
+		info->script = " ";
 	_castsInfo[castId] = info;
 	return member;
 }
