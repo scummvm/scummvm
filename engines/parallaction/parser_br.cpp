@@ -372,51 +372,6 @@ DECLARE_LOCATION_PARSER(animation)  {
 }
 
 
-DECLARE_LOCATION_PARSER(localflags)  {
-	debugC(7, kDebugParser, "LOCATION_PARSER(localflags) ");
-
-	int _si = 1;
-	while (_tokens[_si][0] != '\0') {
-		_vm->_localFlagNames->addData(_tokens[_si]);
-		_si++;
-	}
-}
-
-
-DECLARE_LOCATION_PARSER(flags)  {
-	debugC(7, kDebugParser, "LOCATION_PARSER(flags) ");
-
-	if ((_vm->getLocationFlags() & kFlagsVisited) == 0) {
-		// only for 1st visit
-		_vm->clearLocationFlags((uint32)kFlagsAll);
-		int _si = 1;
-
-		do {
-			byte _al = _vm->_localFlagNames->lookup(_tokens[_si]);
-			_vm->setLocationFlags(1 << (_al - 1));
-
-			_si++;
-			if (scumm_stricmp(_tokens[_si], "|")) break;
-			_si++;
-		} while (true);
-	}
-}
-
-
-DECLARE_LOCATION_PARSER(comment)  {
-	debugC(7, kDebugParser, "LOCATION_PARSER(comment) ");
-
-	_vm->_location._comment = parseComment();
-}
-
-
-DECLARE_LOCATION_PARSER(endcomment)  {
-	debugC(7, kDebugParser, "LOCATION_PARSER(endcomment) ");
-
-	_vm->_location._endComment = parseComment();
-}
-
-
 DECLARE_LOCATION_PARSER(sound)  {
 	warning("SOUND command unexpected when parsing location");
 }
@@ -726,31 +681,6 @@ DECLARE_ZONE_PARSER(limits)  {
 	}
 }
 
-
-DECLARE_ZONE_PARSER(moveto)  {
-	debugC(7, kDebugParser, "ZONE_PARSER(moveto) ");
-
-	ctxt.z->_moveTo.x = atoi(_tokens[1]);
-	ctxt.z->_moveTo.y = atoi(_tokens[2]);
-//	ctxt.z->_moveTo.z = atoi(_tokens[3]);
-}
-
-
-DECLARE_ZONE_PARSER(type)  {
-	debugC(7, kDebugParser, "ZONE_PARSER(type) ");
-
-	ctxt.z->_type = buildZoneType(_tokens[1], _tokens[2]);
-	if (ACTIONTYPE(ctxt.z) != 0) {
-		parseZoneTypeBlock(ctxt.z);
-
-//		if (ACTIONTYPE(ctxt.z) == kZoneHear) {
-//			_soundMan->sfxCommand(START...);
-//		}
-	}
-
-	_parser->popTables();
-}
-
 void LocationParser_br::parsePathData(ZonePtr z) {
 	TypeData *data = &z->u;
 	if (!scumm_stricmp("zone", _tokens[0])) {
@@ -888,31 +818,6 @@ DECLARE_ANIM_PARSER(position)  {
 	ctxt.a->setY(atoi(_tokens[2]));
 	ctxt.a->setZ(atoi(_tokens[3]));
 	ctxt.a->setF(atoi(_tokens[4]));
-}
-
-
-DECLARE_ANIM_PARSER(moveto)  {
-	debugC(7, kDebugParser, "ANIM_PARSER(moveto) ");
-
-	ctxt.a->_moveTo.x = atoi(_tokens[1]);
-	ctxt.a->_moveTo.y = atoi(_tokens[2]);
-//	ctxt.a->_moveTo.z = atoi(_tokens[3]);
-}
-
-DECLARE_ANIM_PARSER(endanimation)  {
-	debugC(7, kDebugParser, "ANIM_PARSER(endanimation) ");
-
-#if 0
-	// I have disabled the following code since it seems useless.
-	// I will remove it after mask processing is done.
-	if (ctxt.a->gfxobj) {
-		ctxt.a->_right = ctxt.a->width();
-		ctxt.a->_bottom = ctxt.a->height();
-	}
-#endif
-	ctxt.a->_flags |= 0x1000000;
-
-	_parser->popTables();
 }
 
 
