@@ -121,11 +121,6 @@ Cast::~Cast() {
 	for (auto &it : _castsInfo)
 		delete it._value;
 
-	for (auto &it : _fontXPlatformMap)
-		delete it._value;
-	for (auto &it : _macFontsToWin)
-		delete it._value;
-
 	for (auto &it : _fontMap)
 		delete it._value;
 
@@ -888,10 +883,7 @@ void Cast::loadCast() {
 	}
 
 	// Cross-Platform Font Mapping
-	if ((r = _castArchive->getMovieResourceIfPresent(MKTAG('F', 'X', 'm', 'p'))) != nullptr) {
-		loadFXmp(*r);
-		delete r;
-	}
+	loadFXmp();
 
 	// Font Mapping D4
 	// Every cast library in a file has a table of its own
@@ -2355,43 +2347,6 @@ void Cast::loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id) 
 		stream.hexdump(stream.size());
 	}
 	debugC(5, kDebugLoading, "Cast::loadCastLibInfo(): %d", id);
-}
-
-Common::CodePage Cast::getFileEncoding() {
-	// Returns the default encoding for the file this cast is contained in.
-	// This depends on which platform the file was made on.
-	if (_version >= kFileVer1100)
-		return Common::kUtf8;
-	return getEncoding(_platform, _vm->getLanguage());
-}
-
-Common::U32String Cast::decodeString(const Common::String &str) {
-	Common::CodePage encoding = getFileEncoding();
-
-	Common::String fixedStr;
-	if (encoding == Common::kWindows1252) {
-		/**
-		 * Director for Windows stores strings in a screwed up version of Mac Roman
-		 * where characters map directly to Windows-1252 characters.
-		 * We need to map this screwed up Mac Roman back to Windows-1252 before using it.
-		 * Comment from FXmp:
-		 *   Note: Some characters are not available in both character sets.
-		 *   However, the bi-directional mapping table below preserves these
-		 *   characters even if they are mapped to a different platform and
-		 *   later re-mapped back to the original platform.
-		 */
-
-		for (uint i = 0; i < str.size(); i++) {
-			if (_macCharsToWin.contains(str[i]))
-				fixedStr += _macCharsToWin[str[i]];
-			else
-				fixedStr += str[i];
-		}
-	} else {
-		fixedStr = str;
-	}
-
-	return fixedStr.decode(encoding);
 }
 
 // Score order, 'Sord' resource

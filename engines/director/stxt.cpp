@@ -120,17 +120,17 @@ FontStyle::FontStyle() {
 	textSlant = 0;
 
 	fontSize = 12;
-	remapChars = false;
+	fileFontId = 0;
 
 	r = g = b = 0;
 }
 
 void FontStyle::read(Common::ReadStreamEndian &stream, Cast *cast) {
 	formatStartOffset = stream.readUint32();
-	uint16 originalHeight = height = stream.readUint16();
+	height = stream.readUint16();
 	ascent = stream.readUint16();
 
-	uint16 originalFontId = fontId = stream.readUint16();
+	fileFontId = stream.readUint16();
 	textSlant = stream.readByte();
 	stream.readByte(); // padding
 	fontSize = stream.readUint16();
@@ -139,34 +139,20 @@ void FontStyle::read(Common::ReadStreamEndian &stream, Cast *cast) {
 	g = stream.readUint16();
 	b = stream.readUint16();
 
-	if (cast->_fontMap.contains(originalFontId)) {
-		FontMapEntry *info = cast->_fontMap[originalFontId];
-		fontId = info->toFont;
-		if (info->sizeMap.contains(originalHeight)) {
-			height = info->sizeMap[height];
-		}
-		if (g_director->_wm->_fontMan->isWindowsFont(fontId) && info->sizeMap.contains(fontSize))
-			fontSize = info->sizeMap[fontSize];
-	} else {
-		fontId = cast->getMappedFont(originalFontId);
-	}
-	remapChars = cast->_fontMap.contains(originalFontId) && cast->_fontMap[originalFontId]->remapChars;
+	// Later versions replace the size before they look it up
+	if (!fontSize && g_director->getVersion() >= 700)
+		fontSize = 12;
+	fontId = cast->getMappedFont(fileFontId);
+	const FontMapEntry *entry = cast->_fontMap.getValOrDefault(fileFontId);
+	if (entry)
+		fontSize = entry->sizeMap.getValOrDefault(fontSize, fontSize);
 
-	debugC(3, kDebugLoading, "FontStyle::read(): formatStartOffset: %d, height: %d -> %d ascent: %d, fontId: %d -> %d, textSlant: %d, fontSize: %d, r: %x g: %x b: %x",
-			formatStartOffset, originalHeight, height, ascent, originalFontId, fontId, textSlant, fontSize, r, g, b);
+	debugC(3, kDebugLoading, "FontStyle::read(): formatStartOffset: %d, height: %d ascent: %d, fontId: %d -> %d, textSlant: %d, fontSize: %d, r: %x g: %x b: %x",
+			formatStartOffset, height, ascent, fileFontId, fontId, textSlant, fontSize, r, g, b);
 }
 
 Common::U32String FontStyle::decode(const Common::String &text, Cast *cast) const {
-	if (cast->getFileEncoding() == Common::kUtf8)
-		return Common::U32String(text, Common::kUtf8);
-	if (!g_director->_wm->_fontMan->isWindowsSymbolFont(fontId))
-		return Common::U32String(text, detectFontEncoding(cast->_platform, fontId));
-
-	// The bytes are the numbers of the symbols
-	Common::String res;
-	for (uint i = 0; i < text.size(); i++)
-		res += remapChars ? (char)cast->_macCharsToWin.getValOrDefault(text[i], text[i]) : text[i];
-	return Common::U32String(res, Common::kWindows1252);
+	return cast->decodeFontText(text, fileFontId, fontId);
 }
 
 void FontStyle::write(Common::SeekableWriteStream *writeStream) {

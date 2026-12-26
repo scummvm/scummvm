@@ -40,7 +40,7 @@ struct FontStyle {
 	byte textSlant;
 
 	uint16 fontSize;
-	bool remapChars; // Convert the letters of a symbol font from Mac to Windows
+	uint16 fileFontId; // Number of the font in the file
 
 	uint16 r, g, b;
 

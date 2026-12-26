@@ -63,20 +63,34 @@ struct ConfigChunk;
 typedef Common::HashMap<byte, byte> CharMap;
 typedef Common::HashMap<uint16, uint16> FontSizeMap;
 struct FontXPlatformInfo {
+	Common::Platform fromPlatform; // kPlatformUnknown is for the font names which Lingo sets
+	Common::String fromFont;
 	Common::String toFont;
 	bool remapChars;
 	FontSizeMap sizeMap;
 
-	FontXPlatformInfo() : remapChars(false) {}
+	FontXPlatformInfo() : fromPlatform(Common::kPlatformUnknown), remapChars(true) {}
 };
-typedef Common::HashMap<Common::String, FontXPlatformInfo *> FontXPlatformMap;
+
+// Cross-platform font map, only the lines for the platform of the player
+struct FontXPlatformMap {
+	Common::Array<FontXPlatformInfo> fonts;
+	CharMap charMap; // Letters of the other platform
+
+	// Director 4 to 6 are stricter
+	void load(const Common::String &text, bool isOld);
+
+private:
+	bool readLine(const Common::String &text, bool isOld);
+};
 
 struct FontMapEntry {
 	uint16 toFont;
+	Common::Platform platform; // Of the font in the file
 	bool remapChars;
 	FontSizeMap sizeMap;
 
-	FontMapEntry() : toFont(0), remapChars(false) {}
+	FontMapEntry() : toFont(0), platform(Common::kPlatformUnknown), remapChars(true) {}
 };
 typedef Common::HashMap<uint16, FontMapEntry *> FontMap;
 
@@ -165,6 +179,11 @@ public:
 	Common::CodePage getFileEncoding();
 	Common::U32String decodeString(const Common::String &str);
 
+	// The name of a font on the platform of the player. The entry gets how to convert its sizes and letters
+	Common::String mapFontName(Common::Platform platform, const Common::String &name, FontMapEntry &entry) const;
+	// Text in a font of the file, toFont is what getMappedFont() returns for the font
+	Common::U32String decodeFontText(const Common::String &text, uint16 id, uint16 toFont);
+
 	// Script contexts keep a back-pointer to their owning cast.
 	void registerScriptContext(ScriptContext *ctx) { _liveScriptContexts.setVal(ctx, true); }
 	void unregisterScriptContext(ScriptContext *ctx) { _liveScriptContexts.erase(ctx); }
@@ -177,9 +196,10 @@ private:
 	void loadFontMap(Common::SeekableReadStreamEndian &stream);
 	void loadFontMapV4(Common::SeekableReadStreamEndian &stream);
 	void addFixedFonts();
-	void loadFXmp(Common::SeekableReadStreamEndian &stream);
-	bool readFXmpLine(Common::SeekableReadStreamEndian &stream);
+	void loadFXmp();
 	uint32 getFileLibResourceId() const;
+	bool isForeignFont(uint16 id) const;
+	bool mapsFontLetters(uint16 id, uint16 toFont) const;
 	void loadVWTL(Common::SeekableReadStreamEndian &stream);
 
 	uint32 computeChecksum();
@@ -192,10 +212,8 @@ public:
 	int _preLoadMode; // no-op, everything is always preloaded
 	bool _isExternal;
 
-	CharMap _macCharsToWin;
-	CharMap _winCharsToMac;
-	FontXPlatformMap _fontXPlatformMap; // Windows fonts to Mac fonts
-	FontXPlatformMap _macFontsToWin;
+	FontXPlatformMap _fontXPlatformMap;
+	FontXPlatformMap _defaultFontMap; // Of the player
 	FontMap _fontMap;
 
 	bool _isProtected;
