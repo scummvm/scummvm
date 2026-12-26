@@ -1024,10 +1024,24 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		_sprite->_height = height;
 	}
 
-	if (g_director->getVersion() >= 600) {
+	// A list which Lingo gave to a sprite without a span stays
+	if (g_director->getVersion() >= 600 && (_scriptInstanceList.isVoid() || _sprite->_spriteInfo.startFrame > 0)) {
 		_startFrame = _sprite->_spriteInfo.startFrame;
 		_endFrame = _sprite->_spriteInfo.endFrame;
 	}
+}
+
+const Common::Array<Datum> &Channel::getScriptInstances() const {
+	static const Common::Array<Datum> none;
+	return _scriptInstanceList.type == ARRAY ? _scriptInstanceList.u.farr->arr : none;
+}
+
+void Channel::setScriptInstances(const Datum &list) {
+	_scriptInstanceList = list;
+	if (_startFrame <= 0)
+		_startFrame = 1;
+	if (_endFrame < _startFrame)
+		_endFrame = 0x7fff;
 }
 
 // The quad set by Lingo is only for puppets

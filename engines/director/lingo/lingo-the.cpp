@@ -2060,9 +2060,15 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (int)(sprite->_colorcode & 0x7);
 		break;
 	case kTheScriptInstanceList:
-		warning("STUB: Getting the scriptInstanceList");
-		d.type = PARRAY;
-		d.u.parr = new PArray;
+		if (channel->_scriptInstanceList.isVoid() && !sprite->_behaviors.empty())
+			score->createScriptInstances(score->getCurrentFrameNum());
+		if (channel->_scriptInstanceList.isVoid()) {
+			Datum list;
+			list.type = ARRAY;
+			list.u.farr = new FArray;
+			channel->setScriptInstances(list);
+		}
+		d = channel->_scriptInstanceList;
 		break;
 	case kTheScriptList:
 		// The behaviors of the score with their settings
@@ -2502,7 +2508,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheScriptInstanceList:
-		warning("STUB: Setting the scriptInstanceList");
+		if (d.type == ARRAY)
+			channel->setScriptInstances(d);
+		else
+			g_lingo->lingoError("List expected");
 		break;
 	case kTheScriptNum:
 		if (score->isRecording())

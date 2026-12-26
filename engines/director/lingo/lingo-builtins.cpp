@@ -4100,7 +4100,7 @@ void LB::b_sendSprite(int nargs) {
 		sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	} else if (score) {
 		Channel *channel = score->_channels[spriteNum];
-		if (channel->_scriptInstanceList.empty() && channel->_sprite && !channel->_sprite->_behaviors.empty())
+		if (channel->_scriptInstanceList.isVoid() && channel->_sprite && !channel->_sprite->_behaviors.empty())
 			score->createScriptInstances(score->getCurrentFrameNum());
 
 		if (!sendToBehaviors(movie, channel, spriteNum, msgName, extraArgs, result) && !sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result))

@@ -1975,7 +1975,7 @@ uint16 Score::getSpriteIDFromPos(Common::Point pos) {
 uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
 	for (uint16 i : getChannelsInFront()) {
 		CollisionTest test = _channels[i]->isMouseIn(pos);
-		if (test == kCollisionYes && _channels[i]->_sprite->respondsToMouse())
+		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || !_channels[i]->getScriptInstances().empty()))
 			return i;
 		else if (test == kCollisionHole)
 			break;

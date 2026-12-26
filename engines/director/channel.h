@@ -160,8 +160,9 @@ public:
 
 	int _startFrame;
 	int _endFrame;
-	Common::Array<Datum> _scriptInstanceList;
-	const Common::Array<Datum> &getScriptInstances() const { return _scriptInstanceList; }
+	Datum _scriptInstanceList;	// VOID or a list, which scripts can change and share
+	const Common::Array<Datum> &getScriptInstances() const;
+	void setScriptInstances(const Datum &list);
 	Datum _xtraData; // Used by Asset Xtras, until another sprite starts here
 
 private:
