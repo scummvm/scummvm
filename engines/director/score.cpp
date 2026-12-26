@@ -2751,6 +2751,7 @@ bool Score::loadFrame(int frameNum, bool loadCast) {
 
 	// We have read the frame, now update current frame number
 	_curFrameNumber = targetFrame;
+	_currentFrame->_sourceFrame = targetFrame;
 
 	if (loadCast) {
 		// Load frame cast

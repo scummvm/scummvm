@@ -86,6 +86,10 @@ public:
 	void updateFrame(Frame *frame);
 	Frame *getFrameData(int frameNum);
 
+	/* score-saving.cpp */
+	bool isRecorded() const { return _playFromCache; }
+	bool writeFrames(Common::MemoryWriteStreamDynamic &out);
+	void writeLabels(Common::MemoryWriteStreamDynamic &out);
 
 	void loadLabels(Common::SeekableReadStreamEndian &stream);
 	void loadChannelNames(Common::SeekableReadStreamEndian &stream);
@@ -209,7 +213,6 @@ private:
 	bool checkShotSimilarity(const Graphics::Surface *surface1, const Graphics::Surface *surface2);
 
 	bool processFrozenScripts(bool recursion = false, int count = 0);
-
 
 	void findKeyFrames(const Common::Array<uint32> &frameEnds);
 	void seekToMemberInList(int frame);

@@ -219,7 +219,6 @@ private:
 	void readSpriteD4(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
 	void readMainChannelsD4(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
 
-	void writeMainChannelsD4(Common::SeekableWriteStream *writeStream);
 
 	void readChannelD5(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
 	void readSpriteD5(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size);
@@ -245,6 +244,7 @@ private:
 
 public:
 	int _numChannels;
+	uint32 _sourceFrame = 0;	// In the file, 0 if new
 	MainChannels _mainChannels;
 	Common::Array<Sprite *> _sprites;
 	Score *_score;
@@ -257,7 +257,6 @@ void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition);
 void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition);
 
-void writeSpriteDataD4(Common::SeekableWriteStream *writeStream, Sprite &sprite);
 void writeSpriteDataD5(Common::SeekableWriteStream *writeStream, Sprite &sprite);
 void writeSpriteDataD6(Common::SeekableWriteStream *writeStream, Sprite &sprite);
 void writeSpriteDataD7(Common::SeekableWriteStream *writeStream, Sprite &sprite);
