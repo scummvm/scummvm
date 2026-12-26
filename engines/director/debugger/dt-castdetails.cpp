@@ -1280,12 +1280,9 @@ void drawSoundCMprops(SoundCastMember *member) {
 					for (uint i = 0; i < member->_cuePoints.size(); i++) {
 						ImGui::TableNextRow();
 						ImGui::TableSetColumnIndex(0);
-						ImGui::Text("%d", member->_cuePoints[i]);
+						ImGui::Text("%d", member->_cuePoints[i].time);
 						ImGui::TableSetColumnIndex(1);
-						if (i < member->_cuePointNames.size())
-							ImGui::Text("%s", member->_cuePointNames[i].c_str());
-						else
-							ImGui::TextDisabled("—");
+						ImGui::Text("%s", member->_cuePoints[i].name.c_str());
 					}
 					ImGui::EndTable();
 				}

@@ -22,11 +22,10 @@
 #ifndef DIRECTOR_CASTMEMBER_SOUND_H
 #define DIRECTOR_CASTMEMBER_SOUND_H
 
+#include "director/sound.h"
 #include "director/castmember/castmember.h"
 
 namespace Director {
-
-class AudioDecoder;
 
 class SoundCastMember : public CastMember {
 public:
@@ -53,8 +52,7 @@ public:
 	bool _goesOn = false;	// Below Director 3: not cut off by an empty cell in the score
 	AudioDecoder *_audio;
 
-	Common::Array<int32> _cuePoints;
-	Common::StringArray _cuePointNames;
+	Common::Array<CuePoint> _cuePoints;
 };
 
 } // End of namespace Director

@@ -1103,6 +1103,24 @@ void DirectorSound::processPlayLists() {
 	}
 }
 
+Datum getCuePointNames(const Common::Array<CuePoint> &cuePoints) {
+	Datum result;
+	result.type = ARRAY;
+	result.u.farr = new FArray;
+	for (const auto &it : cuePoints)
+		result.u.farr->arr.push_back(Datum(it.name));
+	return result;
+}
+
+Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints) {
+	Datum result;
+	result.type = ARRAY;
+	result.u.farr = new FArray;
+	for (const auto &it : cuePoints)
+		result.u.farr->arr.push_back(Datum(it.time));
+	return result;
+}
+
 void DirectorSound::processCuePoints() {
 	for (auto &it : _channels) {
 		SoundChannel *channel = it._value;
@@ -1124,7 +1142,7 @@ void DirectorSound::processCuePoints() {
 				continue;
 
 			for (uint i = channel->lastCuePointIndex + 1; i < soundCast->_cuePoints.size(); i++) {
-				int32 cuePoint = soundCast->_cuePoints[i];
+				int32 cuePoint = soundCast->_cuePoints[i].time;
 
 				if (cuePoint > (int32)elapsedTime)
 					break;

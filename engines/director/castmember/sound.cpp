@@ -70,6 +70,7 @@ void SoundCastMember::load() {
 	_needsReload = false;
 	delete _audio;
 	_audio = nullptr;
+	_cuePoints.clear();
 
 	uint32 tag = 0;
 	uint16 sndId = 0;
@@ -127,19 +128,17 @@ void SoundCastMember::load() {
 			} else if (it.tag == MKTAG('c', 'u', 'p', 't')) {
 				Common::SeekableReadStreamEndian *sndData = _cast->getResource(it.tag, it.index);
 
-				int32 numCuePoints = sndData->readSint32BE();
-				char cuePointName[32];
-
-				for (int i = 0; i < numCuePoints; i++) {
-					int32 cuePoint = sndData->readSint32BE();
+				const int32 numCuePoints = sndData->readSint32BE();
+				for (int i = 0; i < numCuePoints && sndData->pos() + 36 <= sndData->size(); i++) {
+					CuePoint cuePoint;
+					cuePoint.time = sndData->readSint32BE();
+					cuePoint.name = _cast->decodeString(sndData->readPascalString(false)).encode(Common::kUtf8);
+					sndData->seek(8 + 36 * i + 32);
 					_cuePoints.push_back(cuePoint);
 
-					sndData->read(cuePointName, 32);
-					cuePointName[31] = '\0';
-					_cuePointNames.push_back(cuePointName);
-
-					debugC(2, kDebugLoading, "    Cue point %d: %d (%s) in sound cast member %d", i, cuePoint, cuePointName, _castId);
+					debugC(2, kDebugLoading, "    Cue point %d: %d (%s) in sound cast member %d", i, cuePoint.time, cuePoint.name.c_str(), _castId);
 				}
+				delete sndData;
 			} else {
 				debugC(2, kDebugLoading, "SoundCastMember::load(): Ignoring unknown tag '%s' in sound cast member %d", tag2str(it.tag), _castId);
 			}
@@ -223,6 +222,7 @@ void SoundCastMember::unload() {
 
 	delete _audio;
 	_audio = nullptr;
+	_cuePoints.clear();
 	_size = 0;
 	_looping = false;
 
@@ -255,24 +255,10 @@ Datum SoundCastMember::getField(int field) {
 		d = _audio ? _audio->getChannelCount() : 0;
 		break;
 	case kTheCuePointNames:
-		{
-			FArray *arr = new FArray();
-			for (size_t i = 0; i < _cuePointNames.size(); i++) {
-				arr->arr.push_back(Datum(_cuePointNames[i]));
-			}
-			d.type = ARRAY;
-			d.u.farr = arr;
-		}
+		d = getCuePointNames(_cuePoints);
 		break;
 	case kTheCuePointTimes:
-		{
-			FArray *arr = new FArray();
-			for (size_t i = 0; i < _cuePoints.size(); i++) {
-				arr->arr.push_back(Datum((int)_cuePoints[i]));
-			}
-			d.type = ARRAY;
-			d.u.farr = arr;
-		}
+		d = getCuePointTimes(_cuePoints);
 		break;
 	case kTheDuration:
 		d = _audio ? _audio->getDuration() : 0;

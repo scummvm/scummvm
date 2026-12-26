@@ -157,6 +157,15 @@ enum SoundStatus {
 	kSoundPaused = 4
 };
 
+// A marker in a sound or a video, D6+
+struct CuePoint {
+	int time;	// in ms
+	Common::String name;
+};
+
+Datum getCuePointNames(const Common::Array<CuePoint> &cuePoints);
+Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints);
+
 struct SoundChannel {
 	Audio::SoundHandle handle;
 	SoundID lastPlayedSound;
