@@ -619,6 +619,7 @@ public:
 
 	// events
 	bool _passEvent;
+	bool _passCalled = false;
 	Datum _perFrameHook;
 
 	Datum _windowList;

@@ -295,7 +295,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				return;
 
 			CastMemberID scriptId;
-			Common::String initializerParams;
 			// Before D4, mouseUp goes to the mouseDown sprite; from D4 on it goes
 			// to the sprite under the mouse at release (see T_EVNT21 in D4-unit).
 			if (((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) && _vm->getVersion() < 400) {
@@ -315,16 +314,14 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					return;
 
 				if (_vm->getVersion() >= 600) {
-					if (event.behaviorIndex >= 0) {
-						if (event.behaviorIndex >= (int)sprite->_behaviors.size()) {
-							warning("Movie::resolveScriptEvent: invalid behavior index %d, ignoring", event.behaviorIndex);
-						} else {
-							scriptId = sprite->_behaviors[event.behaviorIndex].memberID;
-							initializerParams = sprite->_behaviors[event.behaviorIndex].initializerParams;
-						}
-					} else {
+					const Common::Array<Datum> &behaviors = _score->_channels[event.channelId]->getScriptInstances();
+					if (event.behaviorIndex < 0 || event.behaviorIndex >= (int)behaviors.size() || behaviors[event.behaviorIndex].type != OBJECT)
 						return;
-					}
+					event.scriptType = kScoreScript;
+					if (event.behaviorIndex < (int)sprite->_behaviors.size())
+						event.scriptId = sprite->_behaviors[event.behaviorIndex].memberID;
+					event.scriptInstance = behaviors[event.behaviorIndex].u.obj;
+					return;
 				} else {
 					if (!sprite->_scriptId.member) {
 						return;
@@ -332,16 +329,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 
 					scriptId = sprite->_scriptId;
 				}
-			}
-
-			if (_vm->getVersion() >= 600) {
-				event.scriptType = kScoreScript;
-				event.scriptId = scriptId;
-				if (event.behaviorIndex >= 0 && event.behaviorIndex < (int)_score->_channels[event.channelId]->_scriptInstanceList.size())
-					event.scriptInstance = _score->_channels[event.channelId]->_scriptInstanceList[event.behaviorIndex].u.obj;
-				else
-					warning("resolveScriptEvent: behaviorIndex %d out of range", event.behaviorIndex);
-				return;
 			}
 
 			// Sprite (score) script
@@ -642,13 +629,9 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				if (pointedSpriteId != 0) {
 					Channel *channel = _score->getChannelById(pointedSpriteId);
 
-					// Generate event for each behavior, and pass through for all but the last one.
-					// This is to allow multiple behaviors on a single sprite to each have a
-					// chance to handle the event.
-					for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
-						bool passThrough = (i != channel->_scriptInstanceList.size() - 1);
-						queue.push(LingoEvent(event, eventId, kSpriteHandler, passThrough, pos, pointedSpriteId, i));
-					}
+					// All behaviors get the event. It goes on if none of them handles it without "pass"
+					for (uint i = 0; i < channel->getScriptInstances().size(); i++)
+						queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId, i));
 
 					if (event == kEventBeginSprite || event == kEventEndSprite || event == kEventMouseUpOutSide
 							|| event == kEventPrepareFrame) {
@@ -677,14 +660,10 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				if (_allowOutdatedLingo)
 					break;
 				Channel *channel = _score->getChannelById(targetId);
-				Common::Array<uint> handlers;
-				for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
-					Datum &instance = channel->_scriptInstanceList[i];
-					if (instance.type == OBJECT && instance.u.obj->getMethod(_lingo->_eventHandlerTypes[event]).type != VOIDSYM)
-						handlers.push_back(i);
-				}
-				for (uint i = 0; i < handlers.size(); i++)
-					queue.push(LingoEvent(event, eventId, kSpriteHandler, i != handlers.size() - 1, pos, targetId, handlers[i]));
+				// shortcut: since D7 channels above the last one with a cell in the score get none,
+				// add this if a movie gives such a channel a list
+				for (uint i = 0; i < channel->getScriptInstances().size(); i++)
+					queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, targetId, i));
 				queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, targetId));
 				break;
 			}
@@ -819,6 +798,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 	bool behavioursCompleted = false;
 
+	// Other events can be sent while a handler runs, for example endSprite by "go"
+	const bool prevPassEvent = _passEvent;
+	const bool prevPassCalled = _passCalled;
+	const int prevConsumedEventId = movie->_consumedEventId;
+
 	while (!queue.empty()) {
 		LingoEvent el = queue.pop();
 
@@ -856,7 +840,18 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			continue;
 		}
 
+		const bool isBehavior = _vm->getVersion() >= 600 && el.eventHandlerSourceType == kSpriteHandler;
+		if (isBehavior && el.scriptInstance->getMethod(_eventHandlerTypes[el.event]).type == VOIDSYM)
+			continue;
+		if (!isBehavior && movie->_consumedEventId == el.eventId) {
+			debugC(5, kDebugEvents, "Lingo::processEvents: swallowed event (%s, %s, %s, %d) because a behavior handled it",
+				_eventHandlerTypes[el.event], scriptType2str(el.scriptType), el.scriptId.asString().c_str(), el.channelId
+			);
+			continue;
+		}
+
 		_passEvent = el.passByDefault;
+		_passCalled = false;
 
 		debugC(5, kDebugEvents, "Lingo::processEvents: starting event script (%s, %s, %s, %d)",
 			_eventHandlerTypes[el.event], scriptType2str(el.scriptType), el.scriptId.asString().c_str(), el.channelId
@@ -869,6 +864,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance);
 		movie->_lastEventId[queuedEvent] = el.eventId;
+		if (isBehavior && !_passCalled)
+			movie->_consumedEventId = el.eventId;
 
 		if (spriteFrameEvent) {
 			// Jumping to another frame skips the remaining behaviors of this sprite
@@ -883,7 +880,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 			// We need to execute all behaviours before deciding if we pass
 			// through or not
-			if (el.scriptType == kScoreScript && el.passByDefault == true) {
+			if (isBehavior && !queue.empty() && queue.front().eventId == el.eventId && queue.front().eventHandlerSourceType == kSpriteHandler) {
 				behavioursCompleted |= completed;
 				completed = true;
 			} else {
@@ -900,6 +897,12 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			break;
 		}
 
+	}
+
+	if (!isInputEvent) {
+		_passEvent = prevPassEvent;
+		_passCalled = prevPassCalled;
+		movie->_consumedEventId = prevConsumedEventId;
 	}
 }
 

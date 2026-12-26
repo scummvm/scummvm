@@ -2185,6 +2185,47 @@ static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName,
 	return callMessageHandler(sym, instance, extraArgs);
 }
 
+// Helper: call a handler for a message to sprites. Returns false if it passed the message on.
+static bool sendMessage(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs, Datum &result, bool *stopped = nullptr) {
+	// The event which is being processed has its own flags
+	const bool passEvent = g_lingo->_passEvent;
+	const bool passCalled = g_lingo->_passCalled;
+	g_lingo->_passEvent = true;
+	g_lingo->_passCalled = false;
+
+	Datum res = callMessageHandler(sym, me, extraArgs);
+	if (!res.isVoid())
+		result = res;
+	const bool consumed = !g_lingo->_passCalled;
+	if (stopped)
+		*stopped = !g_lingo->_passEvent;
+
+	g_lingo->_passEvent = passEvent;
+	g_lingo->_passCalled = passCalled;
+	return consumed;
+}
+
+// Helper: send a message to all behaviors of a sprite. Returns true if any of them handled it without "pass".
+static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
+	bool consumed = false;
+	bool stopped = false;
+	const uint savedSpriteNum = movie->_currentSpriteNum;
+	const uint count = channel->getScriptInstances().size();
+	// The handlers can change the list
+	for (uint i = 0; i < count && i < channel->getScriptInstances().size() && !stopped; i++) {
+		Datum instance = channel->getScriptInstances()[i];
+		if (instance.type != OBJECT)
+			continue;
+		Symbol sym = instance.u.obj->getMethod(msgName);
+		if (sym.type == VOIDSYM)
+			continue;
+		movie->_currentSpriteNum = spriteNum;
+		consumed |= sendMessage(sym, instance, extraArgs, result, &stopped);
+		movie->_currentSpriteNum = savedSpriteNum;
+	}
+	return consumed;
+}
+
 // Helper: send a message to the script of the sprite's cast member.
 static bool sendToCastScript(Movie *movie, Sprite *sprite, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
 	if (!sprite || sprite->_castId.isNull())
@@ -2192,8 +2233,7 @@ static bool sendToCastScript(Movie *movie, Sprite *sprite, const Common::String 
 	ScriptContext *script = movie->getScriptContext(kCastScript, sprite->_castId);
 	if (!script || !script->_functionHandlers.contains(msgName))
 		return false;
-	result = callMessageHandler(script->_functionHandlers[msgName], Datum(), extraArgs);
-	return true;
+	return sendMessage(script->_functionHandlers[msgName], Datum(), extraArgs, result);
 }
 
 // Helper: send a message, which no sprite has handled, to the frame script, and then
@@ -2398,6 +2438,7 @@ void LB::b_idleLoadDone(int nargs) {
 
 void LB::b_pass(int nargs) {
 	g_lingo->_passEvent = true;
+	g_lingo->_passCalled = true;
 
 	// Director's `pass` stops the current handler
 	g_lingo->_abort = true;
@@ -2804,7 +2845,6 @@ void LB::b_startTimer(int nargs) {
 }
 
 void LB::b_stopEvent(int nargs) {
-	warning("STUB: b_stopEvent");
 	// TEquivalent to the dontPassEvent command used in earlier
 	//versions of Director, this command also applies to sprite scripts.
 	g_lingo->_passEvent = false;
@@ -4014,24 +4054,11 @@ void LB::b_sendAllSprites(int nargs) {
 		score->createScriptInstances(score->getCurrentFrameNum());
 
 		bool anyHandled = false;
-		uint savedSpriteNum = movie->_currentSpriteNum;
 		for (uint ch = 1; ch < score->_channels.size(); ch++) {
 			Channel *channel = score->_channels[ch];
 			if (!channel)
 				continue;
-			bool handled = false;
-			for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
-				Datum instance = channel->_scriptInstanceList[i];
-				if (instance.type != OBJECT)
-					continue;
-				Symbol sym = instance.u.obj->getMethod(msgName);
-				if (sym.type == VOIDSYM)
-					continue;
-				movie->_currentSpriteNum = ch;
-				result = callBehaviorHandler(instance, msgName, extraArgs);
-				movie->_currentSpriteNum = savedSpriteNum;
-				handled = true;
-			}
+			bool handled = sendToBehaviors(movie, channel, ch, msgName, extraArgs, result);
 			if (!handled)
 				handled = sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result);
 			anyHandled |= handled;
@@ -4076,22 +4103,7 @@ void LB::b_sendSprite(int nargs) {
 		if (channel->_scriptInstanceList.empty() && channel->_sprite && !channel->_sprite->_behaviors.empty())
 			score->createScriptInstances(score->getCurrentFrameNum());
 
-		bool handled = false;
-		uint savedSpriteNum = movie->_currentSpriteNum;
-		for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
-			Datum instance = channel->_scriptInstanceList[i];
-			if (instance.type != OBJECT)
-				continue;
-			Symbol sym = instance.u.obj->getMethod(msgName);
-			if (sym.type == VOIDSYM)
-				continue;
-			movie->_currentSpriteNum = (uint)spriteNum;
-			result = callBehaviorHandler(instance, msgName, extraArgs);
-			movie->_currentSpriteNum = savedSpriteNum;
-			handled = true;
-		}
-
-		if (!handled && !sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result))
+		if (!sendToBehaviors(movie, channel, spriteNum, msgName, extraArgs, result) && !sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result))
 			sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	}
 

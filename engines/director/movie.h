@@ -217,6 +217,7 @@ public:
 	bool _updateLock = false;	// score recording does not show the frames
 
 	int _nextEventId;
+	int _consumedEventId = 0;	// The last one which a behavior did not pass on
 	Common::Queue<LingoEvent> _inputEventQueue;
 
 	int _selStart;
