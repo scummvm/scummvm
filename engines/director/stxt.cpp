@@ -162,7 +162,7 @@ void FontStyle::write(Common::SeekableWriteStream *writeStream) {
 	writeStream->writeUint32BE(formatStartOffset);
 	writeStream->writeUint16BE(height);
 	writeStream->writeUint16BE(ascent);
-	writeStream->writeUint16BE(fontId);
+	writeStream->writeUint16BE(fileFontId);
 
 	writeStream->writeByte(textSlant);
 	writeStream->writeByte(0);	// padding

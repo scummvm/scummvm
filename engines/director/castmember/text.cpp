@@ -1367,6 +1367,10 @@ uint32 TextCastMember::getCastDataSize() {
 	return size;
 }
 
+static bool isStyleHeader(const Common::U32String &text, uint32 pos) {
+	return pos + 1 < text.size() && text[pos] == '\001' && text[pos + 1] == '\016';
+}
+
 uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStream, uint32 offset) {
 	// Load it before writing
 	if (!_loaded) {
@@ -1409,8 +1413,7 @@ uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStrea
 				debugC(3, kDebugSaving, "Format start offset: %d, text: %s", style.formatStartOffset,
 					Common::toPrintable(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset)).encode().c_str());
 
-				Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : detectFontEncoding(_cast->_platform, style.fontId);
-				rawText += _ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
+				rawText += _cast->encodeFontText(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset), style.fileFontId, style.fontId);
 
 				debugC(3, kDebugSaving, "Formatting: %s", Common::toPrintable(_ftext.substr(it, 22)).encode().c_str());
 				it += 2;
@@ -1433,11 +1436,14 @@ uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStrea
 				s = Graphics::readHex(&style.g, s, 4);
 				s = Graphics::readHex(&style.b, s, 4);
 				style.textSlant = temp;
+				style.fileFontId = _cast->getFileFont(style.fontId, style.fontSize);
 				style.height = _height;
 				style.ascent = _ascent;
 
-				style.write(writeStream);
 				it += 22;
+				// Director 8.5 does not load texts with two styles at the same place
+				if (!isStyleHeader(_ftext, it))
+					style.write(writeStream);
 				continue;
 			}
 
@@ -1453,9 +1459,7 @@ uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStrea
 	debugC(3, kDebugSaving, "format start offset: %d, text: %s", style.formatStartOffset,
 		Common::toPrintable(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset)).encode().c_str());
 
-	Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : detectFontEncoding(_cast->_platform, style.fontId);
-	_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
-	rawText += _ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
+	rawText += _cast->encodeFontText(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset), style.fileFontId, style.fontId);
 
 	uint64 currentPos = writeStream->pos();
 	writeStream->seek(textPos);
@@ -1498,7 +1502,7 @@ uint8 TextCastMember::getFormattingCount() {
 
 	uint8 count = 0;
 	for (uint32 i = 0; i < _ftext.size() - 1; i++) {
-		if (_ftext[i] == '\001' && _ftext[i + 1] == '\016') {
+		if (isStyleHeader(_ftext, i) && !isStyleHeader(_ftext, i + 24)) {	// Not one which is replaced at once
 			count++;
 		}
 	}

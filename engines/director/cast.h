@@ -183,6 +183,9 @@ public:
 	Common::String mapFontName(Common::Platform platform, const Common::String &name, FontMapEntry &entry) const;
 	// Text in a font of the file, toFont is what getMappedFont() returns for the font
 	Common::U32String decodeFontText(const Common::String &text, uint16 id, uint16 toFont);
+	Common::String encodeFontText(const Common::U32String &text, uint16 id, uint16 toFont);
+	// The number and the size which a font has in the file
+	uint16 getFileFont(uint16 toFont, uint16 &fontSize) const;
 
 	// Script contexts keep a back-pointer to their owning cast.
 	void registerScriptContext(ScriptContext *ctx) { _liveScriptContexts.setVal(ctx, true); }

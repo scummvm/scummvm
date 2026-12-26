@@ -555,11 +555,64 @@ Common::U32String Cast::decodeFontText(const Common::String &text, uint16 id, ui
 	return Common::U32String(res, native);
 }
 
+Common::String Cast::encodeFontText(const Common::U32String &text, uint16 id, uint16 toFont) {
+	const Common::CodePage fileEncoding = getFileEncoding();
+	if (fileEncoding == Common::kUtf8)
+		return text.encode(fileEncoding);
+	const Common::CodePage encoding = detectFontEncoding(_platform, toFont);
+	if (_vm->getVersion() < 400 || (encoding != Common::kMacRoman && encoding != Common::kWindows1252))
+		return text.encode(encoding);
+
+	const Common::CodePage native = getEncoding(_vm->getPlatform(), Common::UNK_LANG);
+	if (!isForeignFont(id) || !mapsFontLetters(id, toFont))
+		return text.encode(native);
+	if (_fontXPlatformMap.charMap.empty())
+		return text.encode(native == Common::kMacRoman ? Common::kWindows1252 : Common::kMacRoman);
+
+	CharMap toFile;
+	for (auto &it : _fontXPlatformMap.charMap)
+		toFile[it._value] = it._key;
+	Common::String res = text.encode(native);
+	for (uint i = 0; i < res.size(); i++)
+		res.setChar(toFile.getValOrDefault(res[i], res[i]), i);
+	return res;
+}
+
 bool Cast::mapsFontLetters(uint16 id, uint16 toFont) const {
 	const FontMapEntry *entry = _fontMap.getValOrDefault(id);
 	if (!entry)
 		return !_vm->_wm->_fontMan->isWindowsSymbolFont(toFont);
 	return entry->remapChars && (id < 0x4000 || _vm->getPlatform() != Common::kPlatformWindows);
+}
+
+uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize) const {
+	uint16 id = toFont, fileSize = fontSize;
+	int best = 3;
+	for (auto &it : _fontMap) {
+		const FontMapEntry *entry = it._value;
+		if (entry->toFont != toFont)
+			continue;
+
+		// The font itself is better than one which is replaced by it, and the size must survive
+		uint16 size = fontSize;
+		for (auto &sizes : entry->sizeMap) {
+			if (sizes._value == fontSize) {
+				size = sizes._key;
+				break;
+			}
+		}
+		const bool sameSize = entry->sizeMap.getValOrDefault(size, size) == fontSize;
+		const int rank = !sameSize ? 2 : isForeignFont(it._key) ? 1 : 0;
+		if (rank < best || (rank == best && it._key < id)) {
+			best = rank;
+			id = it._key;
+			fileSize = size;
+		}
+	}
+	if (best == 3 && _vm->getVersion() >= 400)
+		warning("STUB: Cast::getFileFont(): '%s' is not in the font table of the file and cannot be added", _vm->_wm->_fontMan->getFontName(toFont).c_str());
+	fontSize = fileSize;
+	return id;
 }
 
 Common::CodePage Cast::getFileEncoding() {
