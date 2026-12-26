@@ -628,8 +628,10 @@ static const byte fontDescents[3][69] = {
 	}
 };
 
-// The ascents of the outlines, in 2048ths of the size
+// The metrics of the outlines, in 2048ths of the size
 static const int fontAscents[3] = { 1854, 1825, 1705 };
+static const int outlineDescents[3] = { 434, 443, 615 };
+static const int outlineLineGaps[3] = { 67, 87, 0 };
 
 // How far the characters are moved down
 static int getBaselineShift(const TextXtra::StyleRun &style) {
@@ -643,6 +645,23 @@ static Common::u32char_type_t getDrawnChar(Common::u32char_type_t c, const TextX
 }
 
 static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &descent, int &descent3D) {
+	// The text engine of Director 11
+	if (g_director->getVersion() >= 1100) {
+		const int family = getFontFamily(style.font), size = MAX(style.size, 1);
+		int unitsPerEm = 2048, up = fontAscents[family], down = outlineDescents[family], lineGap = outlineLineGaps[family];
+		g_director->_wm->_fontMan->getEmbeddedFontMetrics(getUsedFont(style.font), Graphics::kMacFontRegular, unitsPerEm, up, down, lineGap);
+		if (g_director->getVersion() < 1150) {
+			// Without the gap, but the characters can make a line higher
+			descent = down * size / unitsPerEm;
+			ascent = up * size / unitsPerEm;
+		} else {
+			descent = (down + lineGap) * size / unitsPerEm;
+			ascent = ((up + down + lineGap) * size + unitsPerEm / 2) / unitsPerEm + 1 - descent;
+		}
+		descent3D = descent - ascent - 1 + (size * up + unitsPerEm / 2) / unitsPerEm;
+		return;
+	}
+
 	if (const Graphics::Font *font = getEmbeddedFont(style, false)) {
 		ascent = font->getFontAscent();
 		descent = font->getFontHeight() - ascent;
@@ -984,15 +1003,27 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 
 		int ascent = 0, descent = 0;
 		int descent3D = -1;
+		int minHeight = 0;
 		for (uint j = i; j < MAX(next, i + 1); j++) {
 			int a, d, d3D;
 			const uint run = j < _text.size() ? runs[j] : _styles.size() - 1;
 			getFontMetrics(_styles[run], a, d, d3D);
+			if (isDirector110 && j < next) {
+				const Common::Rect box = runFonts[run]->getBoundingBox(getDrawnChar(_text[j], _styles[run]));
+				if (!box.isEmpty()) {
+					a = MAX(a, runFonts[run]->getFontAscent() - box.top);
+					d = MAX(d, box.bottom - runFonts[run]->getFontAscent());
+				}
+			}
+			minHeight = MAX(minHeight, _styles[run].size + 1);
 			const int shift = getBaselineShift(_styles[run]);
 			ascent = MAX(ascent, a - MIN(shift, 0));
 			descent = MAX(descent, d + MAX(shift, 0));
 			descent3D = MAX(descent3D, d3D + MAX(shift, 0));
 		}
+		// shortcut: the caret of wrapped lines is not moved down, visible only for some small sizes
+		if (isDirector110 && isLast)
+			descent = MAX(descent, minHeight - ascent);
 		line.top = bottom;
 		if (isFirst)
 			bottom += format.topSpacing;
