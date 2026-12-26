@@ -142,7 +142,7 @@ static const BuiltinProto builtins[] = {
 	{ "openDA",	 		LB::b_openDA, 		1, 1, 200, CBLTIN },	// D2 c
 	{ "openResFile",	LB::b_openResFile,	1, 1, 200, CBLTIN },	// D2 c
 	{ "openXlib",		LB::b_openXlib,		1, 1, 200, CBLTIN },	// D2 c
-	{ "save",			LB::b_save,			1, 1, 500, CBLTIN },	//				D5 c
+	{ "save",			LB::b_save,			1, 2, 500, CBLTIN },	//				D5 c
 	{ "saveMovie",		LB::b_saveMovie,	0, 1, 400, CBLTIN },	//			D4 c
 	{ "setCallBack",	LB::b_setCallBack,	2, 2, 200, CBLTIN },	// D2 c
 	{ "showResFile",	LB::b_showResFile,	0, 1, 200, CBLTIN },	// D2 c
@@ -2066,9 +2066,18 @@ void LB::b_openXlib(int nargs) {
 }
 
 void LB::b_save(int nargs) {
-	g_lingo->printSTUBWithArglist("b_save", nargs);
+	Common::String filename;
+	if (nargs > 1)
+		filename = g_lingo->pop().asString();
+	const Datum castLib = g_lingo->pop();
 
-	g_lingo->dropStack(nargs);
+	Movie *movie = g_director->getCurrentMovie();
+	Cast *cast = movie->getCasts()->getValOrDefault(castLib.type == CASTLIBREF ? castLib.u.i : castLib.asInt(), nullptr);
+	if (!cast || !cast->_isExternal || !cast->getArchive()) {
+		g_lingo->lingoError("save: %s is not an external cast library", castLib.asString(true).c_str());
+		return;
+	}
+	cast->getArchive()->writeToFile(filename, movie, cast);
 }
 
 void LB::b_saveMovie(int nargs) {
@@ -2076,7 +2085,16 @@ void LB::b_saveMovie(int nargs) {
 	if (nargs) {
 		filename = g_lingo->pop().asString();
 	}
-	g_director->getCurrentMovie()->getArchive()->writeToFile(filename, g_director->getCurrentMovie());
+
+	Movie *movie = g_director->getCurrentMovie();
+	bool result = movie->getArchive()->writeToFile(filename, movie);
+	// The external casts are saved, too
+	for (const auto &it : *movie->getCasts()) {
+		Cast *cast = it._value;
+		if (cast->_isExternal && cast->_loadedCast && cast->getArchive() && cast->isEdited())
+			result &= cast->getArchive()->writeToFile("", movie, cast);
+	}
+	g_lingo->_theResult = Datum(result ? 0 : -1);
 }
 
 void LB::b_setCallBack(int nargs) {
