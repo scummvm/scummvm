@@ -65,7 +65,20 @@ bool BCBEngine::playNumberedMovie(int movieId, bool blankScreenMovie) {
 	_activeMovieVideo->start();
 	_activeMoviePaused = false;
 
-	if (blankScreenMovie || _currentDisplayState == kDisplayTitle) {
+	if (_cinematicLayout && _activeMovieVideo->getWidth() && _activeMovieVideo->getHeight()) {
+		const int w = _activeMovieVideo->getWidth();
+		const int h = _activeMovieVideo->getHeight();
+		const int width = MIN(640, 360 * w / h);
+		const int height = MIN(360, 640 * h / w);
+		_cinematicFrame = Common::Rect(width, height);
+		_cinematicFrame.moveTo((640 - width) / 2, (480 - height) / 2);
+		if (_currentDisplayState != kDisplayScene)
+			_movieBacking.copyFrom(*_screen->surfacePtr());
+		_screen->fillRect(Common::Rect(640, 480), g_system->getScreenFormat().RGBToColor(0, 0, 0));
+		_screen->update();
+		_activeMovieOnBlankScreen = true;
+	}
+	if (blankScreenMovie || _currentDisplayState == kDisplayTitle || !_cinematicFrame.isEmpty()) {
 		_activeMovieCursorWasVisible = CursorMan.showMouse(false);
 		_activeMovieCursorHidden = true;
 	}
@@ -169,6 +182,13 @@ void BCBEngine::stopActiveMovie() {
 	clearControlFocus(false);
 	if (!_activeCaptionBackingRect.isEmpty())
 		restoreActiveCaptionBackingRect();
+	if (!_cinematicFrame.isEmpty()) {
+		if (_movieBacking.getPixels()) {
+			_screen->copyRectToSurface(_movieBacking.getPixels(), _movieBacking.pitch, 0, 0, _movieBacking.w, _movieBacking.h);
+			_movieBacking.free();
+		}
+		_cinematicFrame = Common::Rect();
+	}
 	_activeMovieVideo->stop();
 	delete _activeMovieVideo;
 	_activeMovieVideo = nullptr;

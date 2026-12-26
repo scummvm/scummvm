@@ -22,6 +22,7 @@
 #include "harold/bcb/options.h"
 #include "common/config-manager.h"
 #include "common/fs.h"
+#include "common/language.h"
 #include "common/str-array.h"
 #include "common/translation.h"
 #include "gui/ThemeEval.h"
@@ -46,38 +47,48 @@ private:
 
 	Common::StringArray _languageCodes;
 	GUI::PopUpWidget *_textLanguagePopUp;
+	GUI::CheckboxWidget *_cinematicMode;
 };
 
 BCBOptionsWidget::BCBOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain)
 	: OptionsContainerWidget(boss, name, "BCBGameOptionsDialog", domain),
 	  _textLanguagePopUp(nullptr) {
 
-	GUI::StaticTextWidget *languageLabel = new GUI::StaticTextWidget(
-		widgetsBoss(),
-		_dialogLayout + ".text_language_desc",
-		_("Translation:"),
-		_("Select a text translation package. Original language is used when no package is selected."));
-	languageLabel->setAlign(Graphics::kTextAlignRight);
-
-	_textLanguagePopUp = new GUI::PopUpWidget(
-		widgetsBoss(),
-		_dialogLayout + ".text_language",
-		_("Select a text translation package. Original language is used when no package is selected."));
-
-	_languageCodes.push_back("");
-	_textLanguagePopUp->appendEntry(_("Original"), 0);
-
-	const Common::FSNode gameDataDir(ConfMan.getPath("path", domain));
 	Common::Array<TranslationPackageDefinition> packages;
-	listAvailableTranslationPackages(gameDataDir, packages, domain);
-	for (uint i = 0; i < packages.size(); ++i) {
-		const TranslationPackageDefinition &package = packages[i];
-		_languageCodes.push_back(package.code);
-		_textLanguagePopUp->appendEntry(package.displayName.c_str(), _languageCodes.size() - 1);
+	if (Common::parseLanguage(ConfMan.get("language", domain)) != Common::KO_KOR)
+		listAvailableTranslationPackages(Common::FSNode(ConfMan.getPath("path", domain)), packages, domain);
+	if (!packages.empty()) {
+		GUI::StaticTextWidget *languageLabel = new GUI::StaticTextWidget(
+			widgetsBoss(),
+			_dialogLayout + ".text_language_desc",
+			_("Translation:"),
+			_("Choose a translation package or use the original language"));
+		languageLabel->setAlign(Graphics::kTextAlignRight);
+
+		_textLanguagePopUp = new GUI::PopUpWidget(
+			widgetsBoss(),
+			_dialogLayout + ".text_language",
+			_("Choose a translation package or use the original language"));
+
+		_languageCodes.push_back("");
+		_textLanguagePopUp->appendEntry(_("Original"), 0);
+
+		for (uint i = 0; i < packages.size(); ++i) {
+			const TranslationPackageDefinition &package = packages[i];
+			_languageCodes.push_back(package.code);
+			_textLanguagePopUp->appendEntry(package.displayName.c_str(), _languageCodes.size() - 1);
+		}
 	}
+
+	_cinematicMode = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".cinematic_mode",
+		_("Cinematic mode"), _("Show full-width videos and overlay choices on scene images"));
 }
 
 void BCBOptionsWidget::load() {
+	_cinematicMode->setState(ConfMan.hasKey("bcb_cinematic_layout", _domain) && ConfMan.getBool("bcb_cinematic_layout", _domain));
+	if (!_textLanguagePopUp)
+		return;
+
 	uint32 selectedTag = 0;
 	Common::ConfigManager::Domain *gameConfig = ConfMan.getDomain(_domain);
 	if (gameConfig) {
@@ -95,6 +106,10 @@ void BCBOptionsWidget::load() {
 }
 
 bool BCBOptionsWidget::save() {
+	ConfMan.setBool("bcb_cinematic_layout", _cinematicMode->getState(), _domain);
+	if (!_textLanguagePopUp)
+		return true;
+
 	const uint32 selectedTag = _textLanguagePopUp->getSelectedTag();
 	if (selectedTag > 0 && selectedTag < _languageCodes.size())
 		ConfMan.set(kTextLanguageConfigKey, _languageCodes[selectedTag], _domain);
@@ -106,14 +121,17 @@ bool BCBOptionsWidget::save() {
 
 void BCBOptionsWidget::defineLayout(GUI::ThemeEval &layouts, const Common::String &layoutName, const Common::String &overlayedLayout) const {
 	layouts.addDialog(layoutName, overlayedLayout);
-	const bool lowResGui = g_gui.useLowResGUI();
-	const int labelWidth = layouts.getVar("Globals.GameOptionsLabel.Width", layouts.getVar("Globals.OptionsLabel.Width"));
-	const int rowSpacing = layouts.getVar("Globals.GameOptions.Spacing", (lowResGui ? 6 : 10) * g_gui.getScaleFactor());
-	const int lineHeight = layouts.getVar("Globals.Line.Height");
 	layouts.addLayout(GUI::ThemeLayout::kLayoutVertical).addPadding(0, 0, 0, 0);
-	layouts.addLayout(GUI::ThemeLayout::kLayoutHorizontal, rowSpacing, GUI::ThemeLayout::kItemAlignCenter).addPadding(0, 0, 0, 0);
-	layouts.addWidget("text_language_desc", "", labelWidth, lineHeight, Graphics::kTextAlignEnd);
-	layouts.addWidget("text_language", "PopUp").closeLayout();
+	if (_textLanguagePopUp) {
+		const int spacing = layouts.getVar("Globals.GameOptions.Spacing", (g_gui.useLowResGUI() ? 6 : 10) * g_gui.getScaleFactor());
+		layouts.addLayout(GUI::ThemeLayout::kLayoutHorizontal, spacing, GUI::ThemeLayout::kItemAlignCenter)
+			.addPadding(0, 0, 0, 0)
+			.addWidget("text_language_desc", "GameOptionsLabel")
+			.addWidget("text_language", "PopUp")
+		.closeLayout()
+		.addSpace((g_gui.useLowResGUI() ? 2 : 5) * g_gui.getScaleFactor());
+	}
+	layouts.addWidget("cinematic_mode", "Checkbox");
 	layouts.closeLayout().closeDialog();
 }
 

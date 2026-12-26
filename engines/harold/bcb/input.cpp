@@ -58,7 +58,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 		}
 	}
 
-	const bool activeMovieHit =
+	const bool activeMovieHit = !_cinematicFrame.isEmpty() ? _cinematicFrame.contains(mousePosition) :
 		(_currentDisplayState == kDisplayTitle && kTitleMciControlHitRect.contains(mousePosition)) ||
 		((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) && kMainSceneMciControlHitRect.contains(mousePosition)) ||
 		(_currentDisplayState == kDisplayMapReplay && kMapSubmodeMciControlHitRect.contains(mousePosition));
@@ -67,7 +67,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 		return;
 	}
 
-	if ((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap) && !_activeMovieVideo) {
+	if (((_currentDisplayState == kDisplayScene && !_cinematicLayout) || _currentDisplayState == kDisplayMap) && !_activeMovieVideo) {
 		if (kSystemMenuControlHitRect.contains(mousePosition)) {
 			createThumbnailFromScreen(&_gameplayThumbnail);
 			drawSceneChoiceControlStrip(kMovieControlStripPausePressedSourceX);
@@ -87,7 +87,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 				_currentDisplayState = kDisplaySceneReplay;
 			} else {
 				stopMapMoveMovie();
-				drawMapSubmodeMovieBackdrop();
+				drawMapSubmodeMovieBackdrop(!_cinematicLayout);
 				_currentDisplayState = kDisplayMapReplay;
 			}
 			_queuedMoviePlaybackIndex = 0;
@@ -322,7 +322,7 @@ void BCBEngine::focusControl(Common::Rect rect) {
 	const int tint = mapMarker ? 4 : 2;
 	if (_currentDisplayState == kDisplayScene) {
 		for (uint i = 1; i < ARRAYSIZE(kSceneChoiceButtonTable); ++i)
-			if (rect == kSceneChoiceButtonTable[i].rect())
+			if (rect == sceneChoiceButton(i).rect())
 				drawSceneChoiceButtons(stateDword(kStateSceneChoiceUiSetToShowId), false, i);
 	}
 	for (int y = rect.top; y < rect.bottom; ++y) {
@@ -366,13 +366,13 @@ void BCBEngine::getNavigationControls(Common::Array<Common::Rect> &controls) con
 	} else if (_currentDisplayState == kDisplayScene && _sceneChoiceActive) {
 		for (int i = 1; i <= _sceneChoiceEnabledButtonLimit && i < (int)ARRAYSIZE(kSceneChoiceButtonTable); ++i)
 			if (isSceneChoiceButtonVisible(i))
-				controls.push_back(kSceneChoiceButtonTable[i].rect());
+				controls.push_back(sceneChoiceButton(i).rect());
 	} else if (_currentDisplayState == kDisplayMap && _mapControlsActive) {
 		for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i)
 			if (isMapButtonEnabled(i))
 				controls.push_back(kMapButtonTable[i].rect());
 	}
-	if ((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap) && !controls.empty()) {
+	if (((_currentDisplayState == kDisplayScene && !_cinematicLayout) || _currentDisplayState == kDisplayMap) && !controls.empty()) {
 		controls.push_back(kSystemMenuControlHitRect);
 		controls.push_back(kMovieQueueControlHitRect);
 	}
@@ -397,7 +397,7 @@ void BCBEngine::restoreNavigationFocus() {
 	else if (_currentDisplayState == kDisplayMap)
 		preferred = _lastMapLocation;
 	else if (_currentDisplayState == kDisplayScene && _lastConversationButton)
-		preferred = kSceneChoiceButtonTable[_lastConversationButton].rect();
+		preferred = sceneChoiceButton(_lastConversationButton).rect();
 	else if (_currentDisplayState == kDisplayComputer) {
 		preferred = controls[_computerChoiceGroupIndex];
 		for (uint i = 0; i < _computerActiveChoiceIds.size(); ++i) {
@@ -502,6 +502,10 @@ void BCBEngine::handleNavigation(Common::CustomEventType action) {
 void BCBEngine::handleEscapeAction() {
 	if (_activeMovieVideo) {
 		handleSkipAction();
+	} else if (_cinematicLayout && _currentDisplayState == kDisplayScene && _sceneChoiceActive) {
+		clearControlFocus(false);
+		createThumbnailFromScreen(&_gameplayThumbnail);
+		enterSystemMenu();
 	} else if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap) {
 		handleLeftButtonDown(Common::Rect(kSystemMenuControlHitRect).center());
 	} else if (_currentDisplayState == kDisplayTitle && _titleLoadSlotsActive) {

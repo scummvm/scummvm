@@ -24,6 +24,7 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "engines/util.h"
+#include "graphics/blit.h"
 #include "graphics/cursorman.h"
 #include "graphics/font.h"
 #include "graphics/fonts/ttf.h"
@@ -77,6 +78,8 @@ void BCBEngine::loadFonts() {
 #ifdef USE_FREETYPE2
 	_captionTextFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight, Graphics::kTTFSizeModeCharacter);
 	_captionHighResFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight * 4, Graphics::kTTFSizeModeCharacter);
+	if (_cinematicLayout)
+		_clockFont = Graphics::loadTTFFontFromArchive("LiberationSans-Bold.ttf", 24, Graphics::kTTFSizeModeCharacter, 96);
 	_subtitleFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14, Graphics::kTTFSizeModeCharacter, 96);
 	_subtitleHighResFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14 * 4, Graphics::kTTFSizeModeCharacter, 96);
 	const bool cjk = _subtitleLanguage == "ja" || _subtitleLanguage == "ko" || _subtitleLanguage.hasPrefix("zh");
@@ -121,6 +124,7 @@ BCBEngine::~BCBEngine() {
 	delete _sjisFont;
 	delete _captionTextFont;
 	delete _captionHighResFont;
+	delete _clockFont;
 	delete _subtitleFont;
 	delete _subtitleHighResFont;
 	delete _gameOverTextFont;
@@ -140,6 +144,7 @@ Common::Error BCBEngine::run() {
 	if (!initializeSearchPaths())
 		return Common::kPathDoesNotExist;
 
+	_cinematicLayout = ConfMan.hasKey("bcb_cinematic_layout") && ConfMan.getBool("bcb_cinematic_layout");
 	const Common::String languageCode = ConfMan.get("bcb_text_language");
 	if (!languageCode.empty() && !loadTranslationPackage(Common::FSNode(ConfMan.getPath("path")), languageCode, _textTranslation))
 		warning("BCB: Translation package '%s' is unavailable; using original text", languageCode.c_str());
@@ -245,6 +250,13 @@ bool BCBEngine::dispatchGameStateControlCode(uint32 dispatcherControlCode) {
 	}
 }
 
+void BCBEngine::drawCinematicFrame(const Graphics::Surface &frame, const Common::Rect &rect) {
+	Graphics::Surface &screen = *_screen->surfacePtr();
+	Graphics::scaleBlitBilinear((byte *)screen.getBasePtr(rect.left, rect.top), (const byte *)frame.getPixels(),
+		screen.pitch, frame.pitch, rect.width(), rect.height(), frame.w, frame.h, screen.format);
+	_screen->addDirtyRect(rect);
+}
+
 void BCBEngine::mainLoop() {
 	while (!shouldQuit()) {
 		restoreNavigationFocus();
@@ -302,7 +314,7 @@ void BCBEngine::mainLoop() {
 
 			if (_sceneIdleVideo->needsUpdate()) {
 				const Graphics::Surface *frame = _sceneIdleVideo->decodeNextFrame();
-				if (frame) {
+				if (frame && !_cinematicLayout) {
 					_screen->copyRectToSurface(frame->getPixels(), frame->pitch, 0x10, 0x30, frame->w, frame->h);
 					_screen->update();
 					screenUpdated = true;
@@ -334,8 +346,12 @@ void BCBEngine::mainLoop() {
 			if (_activeMovieVideo->needsUpdate()) {
 				const Graphics::Surface *frame = _activeMovieVideo->decodeNextFrame();
 				if (frame) {
-					const Common::Point moviePosition = getActiveMoviePosition();
-					_screen->copyRectToSurface(frame->getPixels(), frame->pitch, moviePosition.x, moviePosition.y, frame->w, frame->h);
+					if (!_cinematicFrame.isEmpty()) {
+						drawCinematicFrame(*frame, _cinematicFrame);
+					} else {
+						const Common::Point moviePosition = getActiveMoviePosition();
+						_screen->copyRectToSurface(frame->getPixels(), frame->pitch, moviePosition.x, moviePosition.y, frame->w, frame->h);
+					}
 					movieUpdated = true;
 				}
 			}

@@ -37,10 +37,9 @@
 
 namespace BCB {
 
-static const StaticRect kTitleCaptionTextRect = {120, 312, 520, 352};
-static const StaticRect kTitleCaptionBackingRect = {120, 312, 520, 362};
-static const StaticRect kMainSceneCaptionTextRect = {48, 260, 384, 300};
-static const StaticRect kMapSubmodeCaptionTextRect = {152, 268, 488, 308};
+static const StaticRect kTitleCaptionTextRect = {120, 308, 520, 384};
+static const StaticRect kMainSceneCaptionTextRect = {16, 256, 416, 332};
+static const StaticRect kMapSubmodeCaptionTextRect = {120, 256, 520, 320};
 
 
 void BCBEngine::initializeSubtitleSearchPaths() {
@@ -400,14 +399,9 @@ Common::Rect BCBEngine::drawCaption(Graphics::ManagedSurface &target, const Comm
 	if (!font && !_sjisFont)
 		return Common::Rect();
 
-	const int kMinSrtWidth = 352;
-	if (srt && rect.width() < kMinSrtWidth) {
-		rect.left -= (kMinSrtWidth - rect.width()) / 2;
-		rect.right = rect.left + kMinSrtWidth;
-	}
 	Graphics::Surface screen = target.surfacePtr()->getSubArea(rect);
 	if (font && large) {
-		_captionRenderer.draw(screen, text, *font, *large, shadow);
+		_captionRenderer.draw(screen, text, *font, *large, shadow, !_cinematicFrame.isEmpty());
 	} else {
 		const uint32 white = screen.format.RGBToColor(255, 255, 255);
 		const uint32 black = screen.format.RGBToColor(0, 0, 0);
@@ -450,7 +444,9 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 	if (!_timedCaptionText.empty()) {
 		Common::Rect rect;
 		const bool shadow = _currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay;
-		if (_currentDisplayState == kDisplayTitle)
+		if (!_cinematicFrame.isEmpty())
+			rect = Common::Rect(12, _cinematicFrame.bottom + 2, 628, 478);
+		else if (_currentDisplayState == kDisplayTitle)
 			rect = kTitleCaptionTextRect;
 		else if (shadow)
 			rect = kMainSceneCaptionTextRect;
@@ -458,8 +454,6 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 			rect = kMapSubmodeCaptionTextRect;
 		if (!rect.isEmpty()) {
 			_activeCaptionBackingRect = drawCaption(*_screen, _timedCaptionTextSjis, _timedCaptionText, rect, _movieSrtLoaded, shadow);
-			if (_currentDisplayState == kDisplayTitle)
-				_activeCaptionBackingRect.extend(kTitleCaptionBackingRect);
 		}
 	}
 
@@ -469,6 +463,8 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 }
 
 void BCBEngine::restoreActiveCaptionBackingRect() {
+	if (!_cinematicFrame.isEmpty() && _activeCaptionBackingRect.isEmpty())
+		return;
 	if (!_activeCaptionBackingRect.isEmpty()) {
 		restoreCaptionBackingRect(_activeCaptionBackingRect);
 		_activeCaptionBackingRect = Common::Rect();
@@ -476,7 +472,7 @@ void BCBEngine::restoreActiveCaptionBackingRect() {
 	}
 
 	if (_currentDisplayState == kDisplayTitle) {
-		restoreCaptionBackingRect(kTitleCaptionBackingRect);
+		restoreCaptionBackingRect(kTitleCaptionTextRect);
 	} else if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) {
 		restoreCaptionBackingRect(kMainSceneCaptionTextRect);
 	} else if (_currentDisplayState == kDisplayMapReplay) {

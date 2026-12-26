@@ -65,7 +65,7 @@ struct ResampleAxis {
 
 class CaptionRenderer {
 public:
-	void draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow);
+	void draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow, bool cinematic);
 
 private:
 	Graphics::ManagedSurface _layer;

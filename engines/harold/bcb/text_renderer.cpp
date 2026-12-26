@@ -681,27 +681,45 @@ void alphaCompositeRgbaLayer(Graphics::Surface &target, const Graphics::Surface 
 	alphaCompositeRgbaLayerInternal(target, layer, false);
 }
 
-void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow) {
+void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow, bool cinematic) {
 	const int scale = 4;
-	if (_scaled.w != target.w || _scaled.h != target.h) {
+	const int margin = 3;
+	const int availableWidth = target.w - 2 * margin;
+	const int availableHeight = target.h - 2 * margin;
+	const int step = MAX(large.getFontHeight(), font.getFontHeight() * scale);
+	Common::Array<Common::U32String> lines;
+	int textWidth = 0;
+	for (uint start = 0; start < text.size();) {
+		uint end = start;
+		while (end < text.size() && text[end] != '\n')
+			++end;
+		lines.push_back(text.substr(start, end - start));
+		textWidth = MAX(textWidth, large.getStringWidth(lines.back()));
+		start = end + 1;
+	}
+	if (lines.empty())
+		return;
+	const int textHeight = large.getFontHeight() + (lines.size() - 1) * step;
+	const float captionScale = cinematic ? 1.4f : 1.0f;
+	const int normalHeight = (int)(target.h * scale / captionScale + 0.5f);
+	const int fitWidth = (textWidth * target.h + availableWidth - 1) / availableWidth;
+	const int fitHeight = (textHeight * target.h + availableHeight - 1) / availableHeight;
+	const int height = MIN<int>(target.h * scale * 2, MAX(normalHeight, MAX(fitWidth, fitHeight)));
+	const int width = (target.w * height + target.h - 1) / target.h;
+	int y = MAX(0, (height - textHeight) / 2);
+	if (_scaled.w != target.w || _scaled.h != target.h || _layer.w != width || _layer.h != height) {
 		const Graphics::PixelFormat rgba = Graphics::PixelFormat::createFormatRGBA32();
-		_layer.create(target.w * scale, target.h * scale, rgba);
-		_temp.create(target.w, target.h * scale, rgba);
+		_layer.create(width, height, rgba);
+		_temp.create(target.w, height, rgba);
 		_scaled.create(target.w, target.h, rgba);
 		_horizontal.init(_layer.w, target.w, false);
 		_vertical.init(_layer.h, target.h, false);
 	}
 
 	_layer.clear(0);
-	const int step = MAX<int>(font.getFontHeight() - 2, 1) * scale;
-	int y = 0;
-	for (uint start = 0; start <= text.size() && y < _layer.h; y += step) {
-		uint end = start;
-		while (end < text.size() && text[end] != '\n')
-			++end;
-		const Common::U32String line(text.c_str() + start, end - start);
+	for (const auto &line : lines) {
 		large.drawAlphaString(_layer.surfacePtr(), line, 0, y, _layer.w, 0xffffffff, Graphics::kTextAlignCenter);
-		start = end + 1;
+		y += step;
 	}
 
 	resampleLayer(_layer.rawSurface(), *_scaled.surfacePtr(), *_temp.surfacePtr(), _horizontal, _vertical);

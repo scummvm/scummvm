@@ -219,6 +219,9 @@ private:
 	bool drawMainSceneScreen(bool lineReveal);
 	bool showMapScreen();
 	bool showActiveSceneChoiceControls();
+	ButtonControlRecord sceneChoiceButton(int index) const;
+	void drawCinematicClock();
+	void drawCinematicFrame(const Graphics::Surface &frame, const Common::Rect &rect);
 	void captureSceneChoiceBacking();
 	void restoreSceneChoiceBacking(bool present = true);
 	void freeSceneChoiceBacking();
@@ -274,8 +277,12 @@ private:
 
 	const HaroldGameDescription *_gameDescription;
 	Graphics::Screen *_screen = nullptr;
+	bool _cinematicLayout = false;
+	Common::Rect _cinematicFrame;
+	Graphics::ManagedSurface _movieBacking;
 	Common::SearchSet _programFiles;
 	Common::SearchSet _discFiles[5];
+	Common::SearchSet _sharedImages;
 	Common::Array<byte> _scriptData;
 	Common::Array<byte> _locationTableData;
 	Common::Array<byte> _locationTimingData;
@@ -297,6 +304,7 @@ private:
 	Graphics::FontSJIS *_sjisFont = nullptr;
 	const Graphics::Font *_captionTextFont = nullptr;
 	const Graphics::Font *_captionHighResFont = nullptr;
+	const Graphics::Font *_clockFont = nullptr;
 	const Graphics::Font *_subtitleFont = nullptr;
 	const Graphics::Font *_subtitleHighResFont = nullptr;
 	bool _useLiberationSansForSrt = false;
