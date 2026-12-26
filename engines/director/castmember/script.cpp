@@ -70,6 +70,9 @@ ScriptCastMember::ScriptCastMember(Cast *cast, uint16 castId, ScriptCastMember &
 	: CastMember(cast, castId) {
 	_type = kCastLingoScript;
 	_scriptType = source._scriptType;
+	const CastMemberInfo *info = cast ? nullptr : source.getInfo();
+	if (info)
+		_mediaText = info->script;
 	warning("ScriptCastMember(): Duplicating source %d to target %d! This is unlikely to work properly, as the actual scripts aren't yet copied", source._castId, castId);
 }
 

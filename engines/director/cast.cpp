@@ -63,6 +63,7 @@
 #include "director/lingo/lingodec/names.h"
 #include "director/lingo/lingodec/resolver.h"
 #include "director/lingo/lingodec/script.h"
+#include "director/lingo/lingo-the.h"
 
 namespace Director {
 
@@ -386,6 +387,28 @@ bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int tar
 		rebuildCastNameCache();
 	}
 	return true;
+}
+
+// The name, the comments, the script and the loop of the member stay, but it is no longer linked
+void Cast::setCastMemberMedia(CastMember *media, int castId) {
+	const CastMemberInfo *oldInfo = getCastMemberInfo(castId);
+	CastMemberInfo info;
+	if (oldInfo)
+		info = *oldInfo;
+	info.flags &= ~kCastInfoLinked;
+
+	CastMember *member = getCastMember(castId);
+	const bool isSound = member && member->_type == kCastSound;
+	const bool isLooping = isSound && ((SoundCastMember *)member)->_looping;
+	if (!duplicateCastMember(media, &info, castId))
+		return;
+
+	member = getCastMember(castId);
+	if (isSound && member->_type == kCastSound)
+		((SoundCastMember *)member)->_looping = isLooping;
+	// The text of a script is its media
+	if (member->_type == kCastLingoScript)
+		member->setField(kTheScriptText, Datum(((ScriptCastMember *)media)->_mediaText));
 }
 
 bool Cast::eraseCastMember(int castId) {

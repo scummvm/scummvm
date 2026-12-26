@@ -35,6 +35,7 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new ScriptCastMember(cast, castId, *this)); }
 
 	ScriptType _scriptType;
+	Common::String _mediaText;	// Only of the media, which has no info
 
 	bool hasField(int field) override;
 	Datum getField(int field) override;
