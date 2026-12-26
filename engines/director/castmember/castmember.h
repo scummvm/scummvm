@@ -73,7 +73,7 @@ public:
 	void setModified(bool modified);
 	// Whether it has to be written anew when the movie is saved
 	bool isEdited() const { return _isChanged || _isEdited; }
-	void setEdited() { _isEdited = true; }
+	void setEdited();
 	virtual Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) { return nullptr; }
 	virtual void updateWidget(Graphics::MacWidget *widget, Channel *channel) {}
 	virtual void updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {}

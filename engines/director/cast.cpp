@@ -64,6 +64,7 @@
 #include "director/lingo/lingodec/resolver.h"
 #include "director/lingo/lingodec/script.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -344,6 +345,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	info->count = _version >= kFileVer600 ? 16 : 5;	// Saved with its name and GUID
 	if (member->_type == kCastLingoScript)
 		info->script = " ";
+	if (g_director->getVersion() >= 800)
+		info->creationTime = info->modifiedTime = LingoValues::getSystemTime();
 	_castsInfo[castId] = info;
 	return member;
 }
@@ -1020,6 +1023,13 @@ static void setInfoItem(Common::Array<InfoItem> &items, uint index, const InfoIt
 	items[index] = item;
 }
 
+static void setInfoTime(Common::Array<InfoItem> &items, uint index, uint32 time) {
+	byte data[4];
+	WRITE_BE_UINT32(data, time);
+	if (time)
+		setInfoItem(items, index, InfoItem(data, 4));
+}
+
 void Cast::setInfoString(Common::Array<InfoItem> &items, uint index, const Common::String &value, bool pascal) {
 	// The original may have characters which are not kept
 	if (index < items.size()) {
@@ -1085,7 +1095,13 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 	if (!isEmptyGuid(ci->guid))
 		setInfoItem(items, 15, InfoItem(ci->guid, 16));
 	setInfoString(items, 16, ci->mediaFormatName, _version < kFileVer700);
-	setInfoString(items, 20, ci->comments);
+	if (_version >= kFileVer800) {
+		setInfoTime(items, 17, ci->creationTime);
+		setInfoTime(items, 18, ci->modifiedTime);
+	}
+	setInfoString(items, 20, ci->comments, false);
+	if (items.size() > 20 && !items[20].empty() && items[20].back())
+		items[20].push_back(0);
 
 	writeStream->writeUint32BE(20 + ci->header.size());		// Size of the header
 	writeStream->writeUint32BE(ci->unk1);
@@ -1814,11 +1830,11 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		}
 		// fallthrough
 	case 20:
-		ci->comments = castInfo.strings[20].readString();
+		ci->comments = castInfo.strings[20].readString(false);
 		dumpS = Common::String::format("comments: '%s', ", ci->comments.c_str()) + dumpS;
 		// fallthrough
 	case 19:
-		ci->modifiedBy = castInfo.strings[19].readString();
+		ci->modifiedBy = castInfo.strings[19].readString(false);
 		dumpS = Common::String::format("modifiedBy: '%s', ", ci->modifiedBy.c_str()) + dumpS;
 		// fallthrough
 	case 18:

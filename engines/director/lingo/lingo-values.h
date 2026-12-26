@@ -274,7 +274,9 @@ ColorObject *toColor(const Datum &d);
 VectorObject *toVector(const Datum &d);
 TransformObject *toTransform(const Datum &d);
 DateObject *toDate(const Datum &d);
-Datum getSystemDate();
+// Seconds since 1970, in local time
+uint32 getSystemTime();
+Datum getDate(uint32 time);
 ImageObject *toImage(const Datum &d);
 
 Common::Array<Datum> popArgs(int nargs);

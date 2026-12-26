@@ -1747,10 +1747,15 @@ void b_date(int nargs) {
 	g_lingo->push(Datum(new DateObject(day)));
 }
 
-Datum getSystemDate() {
+uint32 getSystemTime() {
 	TimeDate now;
 	g_system->getTimeAndDate(now);
-	return Datum(new DateObject(makeDay(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday), now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec));
+	const uint32 day = makeDay(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday) - makeDay(1970, 1, 1);
+	return day * 86400 + now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec;
+}
+
+Datum getDate(uint32 time) {
+	return Datum(new DateObject(makeDay(1970, 1, 1) + time / 86400, time % 86400));
 }
 
 // getPixel(member, x, y), which is always a number, also with #integer

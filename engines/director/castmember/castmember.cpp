@@ -28,6 +28,7 @@
 #include "director/castmember/castmember.h"
 #include "director/castmember/script.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 #include "director/util.h"
 
 namespace Director {
@@ -87,6 +88,13 @@ CastMember::CastMember(Cast *cast, uint16 castId) : Object<CastMember>("CastMemb
 CastMember *CastMember::duplicate(Cast *cast, uint16 castId) {
 	warning("CastMember::duplicate(): unsupported cast type %s", castType2str(_type));
 	return nullptr;
+}
+
+void CastMember::setEdited() {
+	_isEdited = true;
+	CastMemberInfo *info = g_director->getVersion() >= 800 && _cast ? getInfo() : nullptr;
+	if (info)
+		info->modifiedTime = LingoValues::getSystemTime();
 }
 
 void CastMember::setModified(bool modified) {
@@ -164,12 +172,16 @@ bool CastMember::hasField(int field) {
 	case kTheCastLibNum:
 	case kTheCastType:
 	case kTheFileName:
+	case kTheComments:
+	case kTheCreationDate:
 	case kTheForeColor:
 	case kTheHeight:
 	case kTheHilite:
 	case kTheLoaded:
 	case kTheMediaReady:
 	case kTheModified:
+	case kTheModifiedBy:
+	case kTheModifiedDate:
 	case kTheMemberNum:
 	case kTheName:
 	case kTheNumber:
@@ -231,6 +243,20 @@ Datum CastMember::getField(int field) {
 		break;
 	case kTheModified:
 		d = (int)_isChanged;
+		break;
+	case kTheModifiedBy:
+		d = castInfo ? castInfo->modifiedBy : Common::String();
+		break;
+	case kTheComments:
+		d = castInfo ? castInfo->comments : Common::String();
+		break;
+	case kTheCreationDate:
+	case kTheModifiedDate:
+		if (castInfo) {
+			const uint32 time = field == kTheCreationDate ? castInfo->creationTime : castInfo->modifiedTime;
+			if (time)
+				d = LingoValues::getDate(time);
+		}
 		break;
 	case kTheName:
 		if (castInfo)
@@ -341,6 +367,17 @@ void CastMember::setField(int field, const Datum &d) {
 		castInfo->flags |= kCastInfoScriptChanged;
 		castInfo->scriptId = 0;
 		setModified(true);
+		return;
+	case kTheComments:
+		if (d.type != STRING)
+			g_lingo->lingoError("CastMember::setField(): String expected");
+		else if (castInfo)
+			castInfo->comments = d.asString();
+		return;
+	case kTheCreationDate:
+	case kTheModifiedBy:
+	case kTheModifiedDate:
+		g_lingo->lingoError("CastMember::setField(): Cannot set the %s", g_lingo->field2str(field));
 		return;
 	case kTheWidth:
 		warning("BUILDBOT: CastMember::setField(): Attempt to set read-only field \"%s\" of cast %d", g_lingo->field2str(field), _castId);

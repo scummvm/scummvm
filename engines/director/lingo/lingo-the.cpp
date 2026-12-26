@@ -291,6 +291,8 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"filename",		kTheFileName,	400 },//				D4 p
 	{ kTheCast,		"bgColor",		kTheBgColor,	700 },//						D7 p
 	{ kTheCast,		"color",		kTheColor,		700 },//						D7 p
+	{ kTheCast,		"comments",		kTheComments,	800 },//							D8 p
+	{ kTheCast,		"creationDate",	kTheCreationDate, 800 },//							D8 p, read-only
 	{ kTheCast,		"foreColor",	kTheForeColor,	400 },//				D4 p
 	{ kTheCast,		"height",		kTheHeight,		400 },//				D4 p
 	{ kTheCast,		"loaded",		kTheLoaded,		400 },//				D4 p
@@ -298,6 +300,8 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"mediaReady",	kTheMediaReady,	600 },//						D6 p
 	{ kTheCast,		"memberNum",	kTheMemberNum,	500 },//					D5 p
 	{ kTheCast,		"modified",		kTheModified,	400 },//				D4 p
+	{ kTheCast,		"modifiedBy",	kTheModifiedBy,	800 },//							D8 p, read-only
+	{ kTheCast,		"modifiedDate",	kTheModifiedDate, 800 },//							D8 p, read-only
 	{ kTheCast,		"name",			kTheName,		300 },//		D3 p
 	{ kTheCast,		"number",		kTheNumber,		300 },//		D3 p
 	{ kTheCast,		"rect",			kTheRect,		400 },//				D4 p
@@ -1242,7 +1246,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = _switchColorDepth;
 		break;
 	case kTheSystemDate:
-		d = LingoValues::getSystemDate();
+		d = LingoValues::getDate(LingoValues::getSystemTime());
 		break;
 	case kTheTicks:
 		d = (int)_vm->getMacTicks();
