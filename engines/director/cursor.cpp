@@ -240,6 +240,11 @@ void Cursor::readFromResource(Datum resourceId) {
 
 		for (auto &it : g_director->_allOpenResFiles) {
 			readSuccessful = readFromArchive(g_director->_allSeenResFiles[it].get(), resourceId.asInt());
+			// Since Director 4 the movie is in the data fork, the file can still have resources
+			if (!readSuccessful && g_director->getVersion() >= 400 && g_director->getPlatform() == Common::kPlatformMacintosh) {
+				MacArchive resFork;
+				readSuccessful = resFork.openFile(it) && readFromArchive(&resFork, resourceId.asInt());
+			}
 			if (readSuccessful)
 				break;
 		}
