@@ -2113,6 +2113,18 @@ static int overlayDefaultRects(lua_State *L) {
 }
 
 #ifdef ENABLE_NANCY_V5
+// ar:Draw(table), Nancy26's Draw:OVL, e.g. for the contacts of the phone
+static int overlayDraw(lua_State *L) {
+	OverlayRecord *overlay = dynamic_cast<OverlayRecord *>(checkRecord(L, 1));
+	if (!overlay) {
+		return luaL_typerror(L, 1, "ND.Overlay");
+	}
+
+	luaL_checktype(L, 2, LUA_TTABLE);
+	overlay->drawCopy(2);
+	return 0;
+}
+
 // Returns the index of the copy, counting from 0
 int OverlayRecord::addCopy() {
 	Copy copy;
@@ -2289,6 +2301,8 @@ bool OverlayRecord::getField(const Common::String &key) {
 	} else if (key == "DefaultRects") {
 		lua_pushcfunction(L, overlayDefaultRects);
 #ifdef ENABLE_NANCY_V5
+	} else if (key == "Draw") {
+		lua_pushcfunction(L, overlayDraw);
 	} else if (key == "Copy") {
 		lua_pushcfunction(L, overlayCopy);
 	} else if (key == "DeleteCopy") {
