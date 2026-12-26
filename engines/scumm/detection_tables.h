@@ -715,6 +715,7 @@ static const GameFilenamePattern gameFilenamesTable[] = {
 	{ "freddi2", "FRITZI2", kGenHEPC, Common::DE_DEU, UNK, 0 },
 	{ "freddi2", "Fritzi Fisch 2", kGenHEMac, Common::DE_DEU, Common::kPlatformMacintosh, 0 },
 	{ "freddi2", "MALICE2", kGenHEMac, Common::FR_FRA, Common::kPlatformMacintosh, 0 },
+	{ "freddi2", "MALICE2", kGenHEPC, Common::FR_FRA, UNK, 0 },
 
 	{ "freddi3", "freddi3", kGenHEPC, UNK_LANG, Common::kPlatformWindows, 0 },
 	{ "freddi3", "F3-Mdemo", kGenHEMac, UNK_LANG, Common::kPlatformMacintosh, 0 },
