@@ -51,3 +51,10 @@ set the scummvmVersion to save
 
 set n = getNthFileNameInFolder("@", 1)
 scummvmAssertEqual(n, "0testfile")
+
+preLoadCast
+scummvmAssertEqual(the result, 1)
+preLoadCast 70
+scummvmAssertEqual(the result, 70)
+preLoadCast 10, 70
+scummvmAssertEqual(the result, 70)
