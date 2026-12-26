@@ -58,6 +58,7 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -1588,6 +1589,13 @@ void LC::c_neq() {
 	g_lingo->push(LC::neqData(d1, d2));
 }
 
+// Objects are neither less nor greater than anything, only two vectors or two dates have an order
+static bool haveOrder(const Datum &d1, const Datum &d2) {
+	if ((d1.type != OBJECT && d2.type != OBJECT) || g_director->getVersion() < 400)
+		return true;
+	return (LingoValues::toVector(d1) && LingoValues::toVector(d2)) || (LingoValues::toDate(d1) && LingoValues::toDate(d2));
+}
+
 Datum LC::gtData(Datum d1, Datum d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		if (g_director->getVersion() >= 700)
@@ -1595,7 +1603,7 @@ Datum LC::gtData(Datum d1, Datum d2) {
 		return LC::compareArrays(LC::gtData, d1, d2, false, true);
 	}
 	Datum check;
-	check = (d1 > d2 ? 1 : 0);
+	check = haveOrder(d1, d2) && d1 > d2 ? 1 : 0;
 	return check;
 }
 
@@ -1612,7 +1620,7 @@ Datum LC::ltData(Datum d1, Datum d2) {
 		return LC::compareArrays(LC::ltData, d1, d2, false, true);
 	}
 	Datum check;
-	check = d1 < d2 ? 1 : 0;
+	check = haveOrder(d1, d2) && d1 < d2 ? 1 : 0;
 	return check;
 }
 
@@ -1629,7 +1637,7 @@ Datum LC::geData(Datum d1, Datum d2) {
 		return LC::compareArrays(LC::geData, d1, d2, false, true);
 	}
 	Datum check;
-	check = d1 >= d2 ? 1 : 0;
+	check = haveOrder(d1, d2) && d1 >= d2 ? 1 : 0;
 	return check;
 }
 
@@ -1646,7 +1654,7 @@ Datum LC::leData(Datum d1, Datum d2) {
 		return LC::compareArrays(LC::leData, d1, d2, false, true);
 	}
 	Datum check;
-	check =  d1 <= d2 ? 1 : 0;
+	check = haveOrder(d1, d2) && d1 <= d2 ? 1 : 0;
 	return check;
 }
 
