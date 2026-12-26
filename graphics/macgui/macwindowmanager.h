@@ -94,7 +94,7 @@ enum {
 	kWMModeForceMacBorder       = (1 << 12),
 	kWMModeForceMacFonts        = (1 << 13), // Enforce Mac fonts even when there are viable TTF substitutions
 	kWMModeNoSystemRedraw       = (1 << 14), // Skip g_system->copyRectToScreen (for 3D game backends)
-	kWMModeMacOS9               = (1 << 15), // Scroll bars of Mac OS 9
+	kWMModeMacOS9               = (1 << 15), // Scroll bars and window borders of Mac OS 9
 };
 
 }
@@ -500,6 +500,7 @@ private:
 	Common::HashMap<uint, uint> _invertColorHash;
 
 	Common::Archive *_dataBundle;
+	int _dataVersion;
 
 	Common::U32String _clipboard;
 

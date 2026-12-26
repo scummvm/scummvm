@@ -211,7 +211,7 @@ void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth
 	int width = g->w;
 	uint32 titleColor = getOffset().dark ? _wm->_colorWhite: _wm->_colorBlack;
 	if (!active && _useInternalBorder && !getOffset().dark)
-		titleColor = _wm->findBestColor(0x88, 0x88, 0x88);
+		titleColor = (_wm->_mode & kWMModeMacOS9) ? _wm->findBestColor(0x77, 0x77, 0x77) : _wm->findBestColor(0x88, 0x88, 0x88);
 	int titleY = getOffset().titleTop;
 	int titleWidth = font->getStringWidth(_title) + 8;
 	int yOff = _wm->_fontMan->hasBuiltInFonts() ? 3 : _useInternalBorder ? 0 : 1;

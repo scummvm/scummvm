@@ -489,7 +489,10 @@ bool MacWindow::isInZoomButton(int x, int y) const {
 		return Common::Rect(start, offsets.closeButtonWidth, offsets.closeButtonWidth - 2).contains(x, y);
 	}
 
-	const Common::Point pos(_innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth, _innerDims.top - offsets.closeButtonTop);
+	Common::Point pos(_innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth, _innerDims.top - offsets.closeButtonTop);
+	// Mac OS 9 has another box to the right of it, which leaves only the title bar
+	if (_wm->_mode & kWMModeMacOS9)
+		pos.x -= 16;
 	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth).contains(x, y);
 }
 
