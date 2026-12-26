@@ -1,0 +1,116 @@
+uniform int uMode;
+uniform vec2 uViewport;
+uniform vec4 uParams;
+uniform vec4 uSphere;
+uniform vec4 uTexParams;
+uniform mediump sampler2D uTex;
+uniform mediump sampler2D uClut;
+uniform mediump sampler2D uBackground;
+
+in vec2 vScreenPos;
+in float vValue;
+in vec2 vTexCoord;
+in vec4 vMaterial;
+in vec4 vParams;
+
+OUTPUT
+
+void main() {
+	// GLES2 has no flat varyings. All three vertices carry the same integers.
+	bool batched = uMode == 15;
+	int mode = batched ? int(vMaterial.x + 0.5) : uMode;
+	vec4 params = batched ? floor(vParams + 0.5) : uParams;
+	vec4 sphere = batched ? vec4(params.xyz, vMaterial.w) : uSphere;
+	vec2 fragPos = floor(vScreenPos);
+	float val = vValue;
+	float coverage = 1.0;
+	float sphereT = 0.5;
+	if (sphere.w > 0.5) {
+		// Scale before squaring to stay within the GLES2 mediump range.
+		vec2 d = (fragPos - sphere.xy) / 16.0;
+		float radius = sphere.z / 16.0;
+		float radiusSquared = radius * radius;
+		coverage = step(dot(d, d), radiusSquared + 0.25 / 256.0);
+		float hw = max(0.5 / 16.0, sqrt(max(0.0, radiusSquared - d.y * d.y)));
+		sphereT = clamp(0.5 + d.x / (2.0 * hw), 0.0, 1.0);
+		val = batched ? mix(val, params.w, sphereT) : mix(params.x, params.y, sphereT);
+	}
+	float idx = 0.0;
+	if (mode == 0) {
+		idx = floor(val + 0.001);
+	} else if (mode == 1) {
+		float x0 = mod(fragPos.x, 2.0);
+		float y0 = mod(fragPos.y, 2.0);
+		float x1 = floor(mod(fragPos.x, 4.0) * 0.5);
+		float y1 = floor(mod(fragPos.y, 4.0) * 0.5);
+		float bayer = 8.0 * abs(x0 - y0) + 4.0 * y0 + 2.0 * abs(x1 - y1) + x1;
+		float threshold = (bayer + 0.5) / 16.0;
+		float baseIdx = floor(val + 0.001);
+		float fracVal = val - baseIdx;
+		float shade = mod(baseIdx, 16.0);
+		float stepUp = (1.0 - step(fracVal, threshold)) * (1.0 - step(14.5, shade));
+		idx = baseIdx + stepUp;
+	} else if (mode == 2) {
+		vec2 teleUV = (fragPos + 0.5) / 256.0;
+		float offset = floor(texture(uTex, teleUV).r * 255.0 + 0.5);
+		idx = params.x + offset;
+	} else if (mode == 3) {
+		float dy = max(0.0, fragPos.y - params.z);
+		float stepVal = floor(dy * params.w);
+		float pos = mod(params.y + stepVal, 31.0);
+		float shade = (pos < 16.0) ? pos : (31.0 - pos);
+		idx = params.x + shade;
+	} else if (mode == 4) {
+		float t = (sphere.w > 0.5) ? sphereT : clamp((vScreenPos.x - vTexCoord.x) / max(1.0, vTexCoord.y - vTexCoord.x), 0.0, 1.0);
+		idx = floor(mix(params.x, params.y, t) + 0.001);
+	} else if (mode == 5) {
+		coverage *= mod(mod(fragPos.x, 2.0) + mod(fragPos.y, 2.0) - mod(params.z, 2.0), 2.0);
+		idx = params.x;
+	} else if (mode == 6 || mode == 7) {
+		vec2 bgUV = (fragPos + 0.5) / uViewport;
+		// Copied FBO indices live in red, top-down CLUT8 uploads in alpha.
+		if (uTexParams.w > 0.5)
+			bgUV.y = 1.0 - bgUV.y;
+		vec4 bg = texture(uTex, bgUV);
+		float dstIdx = floor((uTexParams.w > 0.5 ? bg.r : bg.a) * 255.0 + 0.5);
+		float low = mod(dstIdx, 16.0);
+		if (mode == 6)
+			idx = params.x + low;
+		else
+			idx = dstIdx - low + max(0.0, low - params.x);
+	} else if (mode == 9) {
+		float tu = floor(mod(vTexCoord.x, params.z + 1.0));
+		float tv = floor(mod(vTexCoord.y, params.w + 1.0));
+		float column = params.x + tu;
+		float row = params.y + tv + floor(column / 256.0);
+		vec2 atlasUV = (mod(vec2(column, row), 256.0) + 0.5) / 256.0;
+		float texel = floor(texture(uTex, atlasUV).r * 255.0 + 0.5);
+		coverage *= 1.0 - vMaterial.y * (1.0 - step(0.5, texel));
+		if (vMaterial.z > 0.5) {
+			float lightRow = clamp(floor(val + 0.5), 0.0, 15.0);
+			idx = floor(texture(uClut, vec2((texel + 0.5) / 256.0, (lightRow + 0.5) / 16.0)).r * 255.0 + 0.5);
+		} else {
+			idx = texel;
+		}
+	} else if (mode == 14) {
+		vec4 sprite = texture(uTex, vTexCoord);
+		vec2 bgUV = (fragPos + 0.5) / uViewport;
+		float bg = texture(uBackground, vec2(bgUV.x, 1.0 - bgUV.y)).r;
+		vec2 lookup = (floor(vec2(bg, sprite.r) * 255.0 + 0.5) + 0.5) / 256.0;
+		outColor = vec4(texture(uClut, lookup).a, 0.0, 0.0, sprite.a);
+		return;
+	} else if (mode == 10) {
+		outColor = texture(uTex, vTexCoord);
+		return;
+	} else if (mode == 12) {
+		idx = floor(texture(uTex, vTexCoord).a * 255.0 + 0.5);
+	} else if (mode == 11 || mode == 13) {
+		vec4 pixel = texture(uTex, vTexCoord);
+		float index = floor((mode == 11 ? pixel.r : pixel.a) * 255.0 + 0.5);
+		outColor = texture(uClut, vec2((index + 0.5) / 256.0, 0.5));
+		return;
+	} else {
+		idx = floor(texture(uTex, vTexCoord).r * 255.0 + 0.5);
+	}
+	outColor = vec4(clamp(idx, 0.0, 255.0) / 255.0, 0.0, 0.0, coverage);
+}

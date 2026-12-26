@@ -67,9 +67,6 @@ public:
 
 	virtual void holoTraj(int32 trajectoryIndex) = 0;
 
-	/** Load Holomap content */
-	virtual void initHoloDatas() = 0;
-
 	/** Main holomap process loop */
 	virtual void holoMap() = 0;
 };
