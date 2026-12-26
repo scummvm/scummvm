@@ -74,6 +74,7 @@ public:
 	void playFootstep(byte surface, int x, int y);
 	void playFootstepSample(uint index, int x, int y);
 	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _interface, 160); }
+	void playInventoryEffect(uint index, byte volume);
 	uint32 playMenuSample(uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	void roomSound();
 	void updateRadio(uint frame);

@@ -158,6 +158,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kUsedComputer: case kTookCamera: case kTriedGlove: case kUsedCard: case kVisitedBallRoom:
 		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
 		case kPlayedGuitar: maximum = 4; break;
+		case kTriedLamp: case kSawBottles:
 		case kEnteredJungle: case kJumped: case kMetArchibald: case kTriedHeater: case kCheckedBarrel:
 		case kSawPignon: case kTrapInspection: case kChalkMould: case kTookDetector: case kGavePhoto:
 		case kAskedHut: case kOrderedSearch: case kLeavingKoala: case kTriedLeg: case kTriedGraves: case kSawDressingTable:

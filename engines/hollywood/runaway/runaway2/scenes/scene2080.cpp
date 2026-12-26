@@ -33,23 +33,21 @@ namespace {
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"DOWNHILL", {0, 540}, {130, 540}, 301, 302, 0, -1, 4, 4, "GO DOWNHILL"},
-	{"PROFESSOR SIMON'S HOUSE", {288, 545}, {124, 58}, 303, 304, 0, -1, 4, 4, nullptr},
+	{"PROFESSOR SIMON'S HOUSE", {288, 545}, {140, 40}, 303, 304, 0, 3, 4, 4, nullptr},
 	{"SHELTER", {1465, 749}, {1580, 310}, 305, 306, 0, -1, 4, 4, nullptr},
-	{"PLANT", {596, 538}, {552, 441}, 307, 308, 0, 0, 1, 2, nullptr},
+	{"PLANT", {596, 538}, {550, 495}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"BACKPACK", {433, 493}, {390, 475}, 309, 310, 0, 0, 1, 2, nullptr},
 	{"SURVEILLANCE KIT", {418, 531}, {230, 535}, 311, 312, 0, 0, 1, 2, nullptr},
 	{"WAZOWSKI", {418, 531}, {295, 505}, 313, 314, 0, 1, 1, 3, nullptr},
 	{"BEAR CLAWS", {433, 493}, {390, 475}, 315, 316, 0, 0, 1, 2, nullptr},
 	{"BOTTLE", {451, 499}, {390, 475}, 317, 318, 0, 0, 1, 2, nullptr},
 	{"MOOSE HEAD", {0, 0}, {390, 475}, 319, 320, 0, 0, 1, 2, nullptr},
-	{"JOSHUA", {}, {1266, 336}, 321, 322, 0, 0, 1, 3, nullptr},
+	{"JOSHUA", {}, {1265, 340}, 321, 322, 0, 0, 1, 3, nullptr},
 };
 
 const ItemAction kItems[] = {
-	{kStick, 7, 330, "GIVE # TO WAZOWSKI"},
 	{kMooseHead, 5, 323, "PUT THE MOOSE HEAD IN THE BACKPACK"},
 	{kMooseHead, 7, 326, "GIVE # TO WAZOWSKI"},
-	{kBottle, 5, 329, "PUT # IN THE BACKPACK"},
 	{kBottle, 7, 327, "GIVE # TO WAZOWSKI"},
 	{kBottle, 9, 324, "TRADE BOTTLES"},
 	{kNoItem, 5, 325, "PUT # IN THE BACKPACK"},
@@ -139,7 +137,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		if (!vm.flag(kVisitedRiver))
 			vm.say(2);
-		vm.approach(0, 540, 0xff);
+		vm.approach(0, 540, 0xff, false);
 		vm.goTo(vm.isDemo() ? 2031 : 2033);
 		break;
 	case 303:
@@ -150,7 +148,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 304:
 		if (!vm.isDemo()) {
-			vm.approach(288, 545, 0xff);
 			vm.goTo(2013);
 			break;
 		}
@@ -178,7 +175,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(6);
 			vm.setFlag(kLeftLookout);
 		}
-		vm.approach(1465, 749, 0xff);
+		vm.approach(1465, 749, 0xff, false);
 		vm.goTo(2071);
 		break;
 	case 307:
@@ -295,6 +292,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(23, 3);
 			vm.animate(45, 206, 220);
 			vm.reply(23, 4);
+			vm.animate(45, 221, 228);
 			vm.reply(23, 5);
 			vm.say(23, 6);
 			vm.reply(23, 7);
@@ -428,18 +426,18 @@ void RunawayEngine::wazowskiCues(uint first, uint last) {
 	}
 	if (first <= 28 && last >= 28)
 		_audio.playEffect(117);
-	// The separate equipment animations continue after Wazowski leaves the screen.
-	if ((first <= 1 && last >= 1) || (first <= 216 && last >= 216)) {
-		_overlay = first <= 1 ? 49 : 50;
-		_overlayFrame = 0;
-	}
+	if (first <= 1 && last >= 1)
+		startFootprints(49, 80);
+	if (first <= 216 && last >= 216)
+		startFootprints(50, 80);
 }
 
 void RunawayEngine::advanceWazowski() {
 	const uint frame = _npcFrame;
-	if (!_overlay && (frame == 61 || frame == 127 || frame == 142 || frame == 157 || frame == 230)) {
-		_overlay = frame == 61 ? 40 : frame == 127 ? 41 : frame == 142 ? 42 : frame == 157 ? 43 : 44;
-		_overlayFrame = 0;
+	static const byte footprintFrames[] = { 61, 127, 142, 157, 230 };
+	for (uint i = 0; i < ARRAYSIZE(footprintFrames); ++i) {
+		if (frame == footprintFrames[i])
+			startFootprints(40 + i, 80);
 	}
 	if (frame == 30 || frame == 38 || frame == 66 || frame == 125 || frame == 163 || frame == 168 || frame == 235 || frame == 240)
 		animationFootstep(3, 45, frame);
@@ -447,9 +445,13 @@ void RunawayEngine::advanceWazowski() {
 		_audio.playEffect(108 + randomVariant(3));
 	switch (frame) {
 	case 0: {
+		_npcDirection = 1;
+		if (_npcTalking) {
+			_npcFrame = 151;
+			break;
+		}
 		const uint choice = randomVariant(100);
 		_npcFrame = choice < 50 ? 1 : choice < 70 ? 20 : choice < 80 ? 39 : choice < 90 ? 58 : choice < 95 ? 127 : 141;
-		_npcDirection = 1;
 		if (_npcFrame >= 127)
 			_npcHold = 5 + randomVariant(_npcFrame == 127 ? 50 : 60);
 		break;
@@ -468,20 +470,22 @@ void RunawayEngine::advanceWazowski() {
 			--_npcFrame;
 		}
 		break;
+	case 169: case 205:
+		_npcFrame = 170;
+		_npcHold = (frame == 169 ? 5 : 10) + randomVariant(5);
+		break;
 	case 170:
+		_npcBlink = !_npcBlink && !randomVariant(25);
 		if (!_npcTalking) {
 			_npcFrame = 229;
-		} else if (_speechIndex < 0 || !_npcSpeaking) {
+		} else if (_roomTime % 1000 < 80) {
 			if (_npcHold)
 				--_npcHold;
-			else if (!randomVariant(25))
-				_npcHold = 1;
-			else if (!randomVariant(160))
-				_npcFrame = randomVariant(2) ? 190 : 206;
+			else if (_speechIndex >= 0 && _npcSpeaking)
+				_npcHold = 5 + randomVariant(5);
+			else
+				_npcFrame = 190;
 		}
-		break;
-	case 205: case 228:
-		_npcFrame = 170;
 		break;
 	default:
 		_npcFrame += _npcDirection;
@@ -503,6 +507,7 @@ void RunawayEngine::drawLookout() {
 	drawGraphic(36, tick);
 	if (!_demo && flag(kAteSushi))
 		drawGraphic(8, tick);
+	drawFootprints();
 	if (behindPack) {
 		drawActor();
 		if (zone == 13)
@@ -524,17 +529,15 @@ void RunawayEngine::drawLookout() {
 		drawGraphic(flag(kTookLeaf) ? 14 : 13);
 
 	// The camera masks Wazowski even when Brian is in front of both of them.
-	if (anim == 47 || _animation == 45)
+	if (anim == 47 || _animation == 45 || (anim == 45 && frame == 220))
 		drawGraphic(anim, frame);
 	else if (!flag(kWazowskiAway)) {
 		const bool speaking = _npcFrame == 170 && _speechIndex >= 0 && _npcSpeaking;
 		drawGraphic(45, speaking ? 248 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
-		if (_npcFrame == 170 && _npcHold == 1 && !speaking)
+		if (_npcFrame == 170 && _npcBlink && !speaking)
 			drawGraphic(45, 257);
 	}
 	drawGraphic(22, _npcFrame >= 58 && _npcFrame <= 126 ? 0 : 1);
-	if (_overlay)
-		drawGraphic(_overlay, _overlayFrame);
 	drawGraphic(11);
 	if (!behindCamera)
 		drawActor();

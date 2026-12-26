@@ -123,10 +123,11 @@ bool RunawayEngine::loadGraphics() {
 		{12, anim}, {14, patch}, {15, mask}, {18, anim}, {26, anim}, {32, patch}, {33, patch}};
 	const RoomGraphic::Format packed = RoomGraphic::kPackedAnimation;
 	static const Bank house[] = {{4, patch}, {5, mask}, {6, anim}, {8, anim}, {10, anim}, {12, anim}, {18, anim}};
-	static const Bank arrival[] = {{20, anim}, {22, anim}, {24, anim}, {28, anim}};
+	static const Bank arrival[] = {{20, anim}, {22, anim}, {24, anim}, {26, anim}, {28, anim}};
 	static const Bank departure[] = {{16, anim}, {30, anim}, {32, anim}, {34, anim}};
 	static const Bank tower[] = {{4, patch}, {5, mask}, {7, mask}, {8, mask}, {15, anim},
-		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}, {27, packed}, {28, packed}, {30, packed}};
+		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}, {27, packed}, {28, packed},
+		{29, packed}, {30, packed}, {31, packed}};
 	static const Bank roof[] = {{4, mask}, {5, mask}, {6, anim}, {12, mask}, {13, patch}, {16, patch},
 		{17, patch}, {18, patch}, {19, mask}, {20, patch}, {21, patch}};
 	static const Bank towerCabin[] = {{6, anim}, {15, mask}, {16, patch}, {17, patch},
@@ -489,7 +490,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	}
 	if (_room->id == kTank && !restore)
 		setFlag(kUpperWalkway, entry == 4140);
-	_footprints = 0;
+	_footprints.clear();
 	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
 	_npcBlink = false;
@@ -646,7 +647,7 @@ void RunawayEngine::updateCamera() {
 		_camera.y = 272;
 	else if (_room->id == kQuicksand)
 		_camera.y = flag(kUpperLevel) ? 0 : 400;
-	else if (_room->id == kBalcony)
+	else if (_room->id == kBalcony || _room->id == kTower)
 		_camera.y = limits.bottom;
 	else
 		_camera.y = CLIP<int>(_position.y - (_room->id == kBronco && flag(kKnifeRiding) ? 580 : 400), limits.top, limits.bottom);
@@ -941,6 +942,10 @@ const Hotspot *RunawayEngine::hotspot(byte id) const {
 		if (_room->id == kOutside && id == 9) return &kDemoSaw;
 		if (_room->id == kLookout && id == 2) return &kDemoBottle;
 	}
+	if (_room->id == kTower && id == 1 && !flag(kEnteredTower))
+		return &kTowerLadder;
+	if (_room->id == kTowerCabin && id == 2 && !flag(kVisitedRoof))
+		return &kRoofDoor;
 	if (_room->id == kHallway && id == 1 && flag(kUsedLift))
 		return &kHallwayElevator;
 	if (_room->id == kHallway && id == 3 && flag(kOpenedHallDoor))
@@ -1118,6 +1123,12 @@ bool RunawayEngine::canSkipExit(byte id) const {
 }
 
 RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
+	if (_demo && _room->id == kLookout) {
+		if (_selected == kStick && id == 7)
+			return {330, "GIVE # TO WAZOWSKI"};
+		if (_selected == kBottle && id == 5)
+			return {329, "PUT # IN THE BACKPACK"};
+	}
 	if (_room->id == kBeachBar && id == 9 && _selected == kCigarHolder && flag(kChalkMould) != 1)
 		return {1, nullptr};
 	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase))
@@ -1248,11 +1259,8 @@ void RunawayEngine::drawRoom() {
 	}
 	const Common::Rect view(_camera.x, _camera.y, _camera.x + kRunawayScreenWidth, _camera.y + kRunawayViewportHeight);
 	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, view);
-	if (_footprints) {
-		const uint frame = (_roomTime - _footprintTime) / 60;
-		if (frame < _graphics[_footprints].frameCount())
-			drawGraphic(_footprints, frame);
-	}
+	if (!_footprints.empty() && _room->id != kLookout)
+		drawFootprints();
 	const uint tick = _roomTime / 80;
 	switch (_room->id) {
 	case kColonel: case kHighway: case kBeachBar: case kMonkShack: case kSurferCove:
@@ -1376,7 +1384,7 @@ void RunawayEngine::drawActor() {
 		drawGraphic(animation, _heldFrame + _audio.mouth(_system->getMillis() - _speechStart));
 		return;
 	}
-	if (animation && animation != kReachAnimation && !(_room->id == kLookout && (animation == 45 || animation == 47))) {
+	if (animation && animation < kPortraitAnimation && !(_room->id == kLookout && (animation == 45 || animation == 47))) {
 		drawGraphic(animation, _animation ? _animationFrame : _heldFrame);
 		return;
 	}

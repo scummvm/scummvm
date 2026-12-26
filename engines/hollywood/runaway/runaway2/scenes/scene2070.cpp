@@ -32,14 +32,14 @@ namespace {
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"SHELTER DOOR", {640, 524}, {678, 510}, 301, 302, 0, 1, 4, 4, "GO INTO THE SHELTER"},
-	{"HOOD", {1217, 522}, {1255, 402}, 303, 304, 0, 1, 1, 2, "OPEN #"},
+	{"HOOD", {1217, 522}, {1300, 440}, 303, 304, 0, 1, 1, 2, "OPEN #"},
 	{"DOOR", {1495, 523}, {1455, 490}, 305, 306, 0, 0, 1, 2, "TURN ON PICK-UP TRUCK"},
 	{"PATH", {585, 609}, {585, 609}, 307, 308, 0, -1, 4, 4, "GO TO THE #"},
-	{"SHORE OF LAKE", {221, 494}, {116, 467}, 309, 310, 0, -1, 4, 4, nullptr},
+	{"SHORE OF LAKE", {221, 494}, {40, 494}, 309, 310, 0, -1, 4, 4, nullptr},
 	{"MOOSE", {1588, 503}, {1425, 480}, 311, 312, 0, 0, 1, 3, nullptr},
 	{"ROLLED WIRE", {1217, 522}, {1235, 505}, 313, 314, 0, 0, 1, 2, nullptr},
 	{"GAS TANK", {579, 533}, {580, 500}, 315, 316, 0, 0, 1, 2, nullptr},
-	{"ENGINE", {1217, 522}, {1300, 423}, 317, 318, 0, 0, 1, 2, "CHECK #"},
+	{"ENGINE", {1217, 522}, {1300, 440}, 317, 318, 0, 0, 1, 2, "CHECK #"},
 	{"PICK-UP TRUCK", {0, 0}, {1440, 480}, 319, 306, 0, 0, 1, 2, nullptr},
 	{"FIREWOOD", {693, 561}, {730, 535}, 321, 322, 0, -1, 1, 2, nullptr},
 	{"BENCH", {0, 0}, {1035, 530}, 323, 324, 0, 0, 1, 2, "SIT ON THE #"},
@@ -211,7 +211,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 308:
 		if (!vm.flag(kMetWazowski))
 			vm.say(8);
-		vm.approach(585, 609, 0xff);
+		vm.approach(585, 609, 5, false);
 		vm.goTo(vm.isDemo() ? 2082 : 2083);
 		break;
 	case 309:
@@ -221,7 +221,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 310:
 		if (!vm.flag(kSeenLake))
 			vm.say(10);
-		vm.approach(221, 494, 7);
+		vm.approach(221, 494, 3);
 		vm.animate(35, 0, 30);
 		vm.goTo(2090);
 		break;
@@ -415,9 +415,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.changeFlag(kCutHead);
 		vm.showItem(kMooseHead);
 		vm.say(31, 3);
+		vm.beginInventoryAction(130, 204, 11);
 		vm.hideItem(false);
-		vm.effect(130);
 		vm.showItem(kAntlers, 0, kMooseHead);
+		vm.endInventoryAction();
 		vm.say(31, 4);
 		vm.hideItem();
 		vm.setPosition(1600, 506, 5);

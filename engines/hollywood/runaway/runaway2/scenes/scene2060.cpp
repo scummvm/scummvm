@@ -31,7 +31,7 @@ const Hotspot kHotspots[] = {
 	{"FIREPLACE", {0, 0}, {550, 430}, 303, 304, 0, 0, 1, 2, "STOKE THE FIRE"},
 	{"OIL CAN", {551, 448}, {565, 430}, 305, 306, 0, 0, 1, 2, nullptr},
 	{"HOCKEY STICK", {424, 452}, {424, 380}, 350, 351, 1, 1, 1, 2, nullptr},
-	{"FIREWOOD", {863, 504}, {980, 500}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"FIREWOOD", {863, 504}, {980, 500}, 309, 310, 0, 1, 1, 2, nullptr},
 	{"KNIFE", {324, 474}, {325, 430}, 311, 312, 0, 1, 1, 2, nullptr},
 	{"JOSHUA", {560, 463}, {635, 450}, 313, 314, 0, 0, 1, 3, nullptr},
 	{"FRYING PAN", {0, 0}, {290, 430}, 315, 316, 0, 0, 1, 2, nullptr},
@@ -46,7 +46,7 @@ const Hotspot kHotspots[] = {
 	{"KITCHEN CABINET", {242, 480}, {240, 430}, 333, 334, 0, -1, 1, 2, "TAKE BOTTLES FROM THE KITCHEN CABINET"},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"TUNIC", {0, 0}, {895, 480}, 337, 338, 0, 0, 1, 2, nullptr},
-	{"LEFTOVER SUSHI", {}, {414, 336}, 339, 340, 0, 0, 1, 2, nullptr},
+	{"LEFTOVER SUSHI", {}, {415, 500}, 339, 340, 0, 0, 1, 2, nullptr},
 };
 
 const ItemAction kItems[] = {
@@ -130,7 +130,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kLeftShelter))
 			vm.say(2);
 		vm.setFlag(kLeftShelter);
-		vm.approach(-200, 590, 0xff);
+		vm.approach(-200, 590, 0xff, false);
 		vm.effect(94);
 		vm.goTo(vm.isDemo() ? 2072 : 2073);
 		break;
@@ -139,7 +139,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 306:
 		vm.say(6);
-		vm.approach(551, 448, 1);
+		vm.approach(551, 448, 0);
 		vm.reach(6, 4);
 		vm.changeFlag(kTookOil);
 		vm.showItem(kOilCan);
@@ -243,7 +243,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 327:
 		if (vm.position() != Common::Point(520, 450)) {
 			vm.say(28);
-			vm.approach(520, 450, 1);
+			vm.approach(520, 450, 0);
 		}
 		vm.say(28, 1);
 		break;
@@ -252,7 +252,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			return false;
 		if (!vm.flag(kSawCupboardBottle)) {
 			vm.say(30);
-			vm.approach(485, 452, 1);
+			vm.approach(485, 452, 0);
 			vm.setFlag(kSawCupboardBottle);
 			vm.say(30, 1);
 		} else if (action == 329) {
@@ -343,25 +343,44 @@ void RunawayEngine::askJoshuaHowHeFeels() {
 
 void RunawayEngine::advanceJoshua() {
 	if (_entry == 2062) {
-		// Brian keeps moving while Archibald leaves the shelter.
-		if (_animation == 20 || _heldAnimation == 20) {
-			if (_overlayFrame < 24)
-				_overlayFrame = 24;
-			else if (++_overlayFrame > 72)
+		if (_endingCloseup)
+			return;
+		// Brian keeps eating through Archibald's lines. Archibald starts
+		// walking away the next time Brian reaches frame 24.
+		const uint bank = _animation ? _animation : _heldAnimation;
+		const uint frame = _animation ? _animationFrame : _heldFrame;
+		if (!_animation && bank == 16 && _heldFrame <= 36) {
+			if (++_heldFrame > 36)
+				_heldFrame = 17;
+		} else if (bank == 20) {
+			if (++_overlayFrame > 72)
 				_overlayFrame = 48;
+		} else if (!_animation && bank == 16 && _heldFrame <= 72 && _npcSpeaking) {
+			if (++_heldFrame > 72)
+				_heldFrame = 48;
 		}
-		// Joshua eats the fish on the floor, then runs out of the shelter.
+		const bool leaving = bank == 18 || (bank == 16 && !_animation && _heldFrame == 193);
+		if (leaving && ++_overlayFrame > 212)
+			_overlayFrame = 194;
+		// Joshua finishes eating the fish before he runs out of the shelter.
+		if (bank == 18 || (leaving && !_npcFrame))
+			return;
 		if (_npcFrame == 0) {
-			if (randomVariant(100) < 80)
+			const uint choice = randomVariant(100);
+			if (choice < 30 && !_demo && ((bank == 16 && frame <= 36) || (bank == 20 && frame < 64)))
+				_npcFrame = 35;
+			else if (choice < 80)
 				_npcFrame = 1;
 		} else if (_npcFrame == 17) {
 			const uint choice = randomVariant(100);
-			if (choice < 40)
+			if (leaving)
+				_npcFrame = 26;
+			else if (choice < 40)
 				_npcFrame = 76;
 			else if (choice < 90)
 				_npcFrame = 26;
-		} else if (_npcFrame == 93 || _npcFrame == 30) {
-			_npcFrame = _npcFrame == 93 ? 17 : 0;
+		} else if (_npcFrame == 59 || _npcFrame == 93 || _npcFrame == 30) {
+			_npcFrame = _npcFrame == 30 ? 0 : 17;
 		} else {
 			++_npcFrame;
 		}
@@ -379,6 +398,10 @@ void RunawayEngine::advanceJoshua() {
 	}
 	switch (_npcFrame) {
 	case 0: {
+		if (_npcTalking) {
+			_npcFrame = 55;
+			break;
+		}
 		const uint choice = randomVariant(100);
 		_npcFrame = choice < 35 ? 1 : choice < 40 ? 21 : choice < 50 ? 35 : 0;
 		break;
@@ -409,20 +432,20 @@ void RunawayEngine::drawShelterEnding() {
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (!_endingCloseup) {
 		drawGraphic(18, bank == 18 ? frame : _npcFrame);
-		if (!_demo && bank == 16 && frame <= 24)
+		if (!_demo && bank == 16 && frame <= 36)
 			drawGraphic(20);
 		if (bank == 16) {
 			if (!_animation && frame == 72 && !_npcSpeaking && _speechIndex >= 0)
-				drawGraphic(16, 72 + _audio.mouth(_system->getMillis() - _speechStart));
+				drawGraphic(16, 73 + _audio.mouth(_system->getMillis() - _speechStart));
 			else if (!_animation && frame == 193)
-				drawGraphic(16, 194 + _roomTime / 60 % 19);
+				drawGraphic(16, _overlayFrame);
 			else
 				drawGraphic(16, frame);
 		} else if (bank == 20) {
 			drawGraphic(16, MAX<uint>(24, _overlayFrame));
 			drawGraphic(20, frame);
 		} else {
-			drawGraphic(16, 194 + _roomTime / 60 % 19);
+			drawGraphic(16, _overlayFrame);
 		}
 	} else {
 		const byte mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;

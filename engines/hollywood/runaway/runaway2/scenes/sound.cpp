@@ -521,6 +521,10 @@ uint32 RunawayAudio::playSpeech(uint index) {
 	return play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _speech.channel, Audio::Mixer::kMaxChannelVolume);
 }
 
+void RunawayAudio::playInventoryEffect(uint index, byte volume) {
+	play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), index, Audio::Mixer::kSFXSoundType, _interface, volume);
+}
+
 uint32 RunawayAudio::playEffect(uint index) {
 	// Positions are in room coordinates. Several consecutive samples often
 	// belong to the same object, with different volume levels per action.
@@ -654,9 +658,6 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
-	// The GPS uses the chapter's effect bank on the inventory channel.
-	if (_chapter == 2 && index == 20)
-		return play("RESOURCE.S02", index, Audio::Mixer::kSFXSoundType, _interface, 204);
 	if (_room->id == kTank && index == 61)
 		return playAt(index, _listener.x, _listener.y, 0, 230);
 	if (_room->id == kBeachBar && index == 213)

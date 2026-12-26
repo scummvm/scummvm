@@ -28,23 +28,23 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"LADDER", {360, 563}, {495, 546}, 301, 302, 0, -1, 4, 4, "CLIMB DOWN #"},
-	{"DOOR", {648, 469}, {722, 307}, 303, 304, 0, -1, 4, 4, "GO OUTSIDE"},
-	{"GUITAR", {594, 452}, {584, 372}, 305, 306, 0, 0, 1, 2, "PLAY #"},
-	{"SIGN HANGING ON DOOR", {648, 469}, {734, 233}, 307, 308, 0, 0, 1, 2, nullptr},
+	{"LADDER", {360, 563}, {495, 600}, 301, 302, 0, -1, 4, 4, "CLIMB DOWN #"},
+	{"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 4, 4, "GO OUTSIDE"},
+	{"GUITAR", {594, 452}, {560, 440}, 305, 306, 0, 0, 1, 2, "PLAY #"},
+	{"SIGN HANGING ON DOOR", {648, 469}, {720, 450}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"FIREWOOD", {465, 464}, {465, 435}, 309, 310, 0, 0, 1, 2, nullptr},
-	{"HOCKEY STICK", {540, 457}, {553, 246}, 311, 312, 0, 1, 1, 2, nullptr},
-	{"CHAINSAW", {385, 471}, {284, 445}, 313, 314, 0, 0, 1, 2, nullptr},
+	{"HOCKEY STICK", {540, 457}, {540, 420}, 311, 312, 0, 1, 1, 2, nullptr},
+	{"CHAINSAW", {385, 471}, {345, 440}, 313, 314, 0, 0, 1, 2, nullptr},
 	{"BOTTLES", {675, 560}, {780, 590}, 315, 316, 0, 1, 1, 2, nullptr},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"BOOTS", {}, {529, 183}, 319, 320, 0, 0, 1, 2, nullptr},
-	{"BED", {}, {122, 434}, 321, 322, 0, 0, 1, 2, "USE #"},
-	{"BOOK", {289, 565}, {209, 528}, 323, 324, 0, 0, 1, 2, nullptr},
-	{"TRUNK", {646, 580}, {776, 534}, 325, 326, 0, 0, 1, 2, "OPEN #"},
-	{"TEA KETTLE", {}, {346, 215}, 327, 328, 0, 0, 1, 2, nullptr},
-	{"HEATER", {}, {350, 314}, 329, 330, 0, 0, 1, 2, "TURN ON #"},
-	{"COOKING UTENSILS", {}, {336, 156}, 331, 332, 0, 0, 1, 2, nullptr},
-	{"FIREWOOD SHOVEL", {}, {455, 406}, 333, 334, 0, 0, 1, 2, nullptr},
+	{"BOOTS", {}, {530, 420}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"BED", {}, {160, 485}, 321, 322, 0, 0, 1, 2, "USE #"},
+	{"BOOK", {289, 565}, {239, 540}, 323, 324, 0, 0, 1, 2, nullptr},
+	{"TRUNK", {646, 580}, {765, 590}, 325, 326, 0, 0, 1, 2, "OPEN #"},
+	{"TEA KETTLE", {}, {350, 465}, 327, 328, 0, 0, 1, 2, nullptr},
+	{"HEATER", {}, {350, 465}, 329, 330, 0, 0, 1, 2, "TURN ON #"},
+	{"COOKING UTENSILS", {}, {350, 465}, 331, 332, 0, 0, 1, 2, nullptr},
+	{"FIREWOOD SHOVEL", {}, {465, 440}, 333, 334, 0, 0, 1, 2, nullptr},
 };
 
 const ItemAction kItems[] = {
@@ -175,12 +175,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(2042);
 		break;
 	case 303:
-		vm.say(3, vm.randomVariant(2));
+		vm.say(3, vm.flag(kVisitedRoof));
 		break;
 	case 304:
 		if (!vm.flag(kVisitedRoof))
 			vm.say(4);
-		vm.approach(648, 469, 3);
+		vm.approach(648, 469, 1);
 		vm.animate(12, 0, 28);
 		vm.goTo(2049);
 		break;
@@ -201,7 +201,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 308:
 		vm.say(8, vm.flag(kAskedSushiRecipe));
-		vm.approach(648, 469, 3);
+		vm.approach(648, 469, 1);
 		vm.reach(5, 2);
 		vm.receive(kBambooMat, 8, 2);
 		break;
@@ -247,29 +247,33 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reach(4, 0);
 		vm.changeFlag(kTookSaw);
 		vm.showItem(kChainsaw);
-		vm.effect(138);
+		vm.beginInventoryAction(138, 204, 13);
+		vm.endInventoryAction();
 		vm.say(14, 4);
 		vm.hideItem();
 		break;
 	case 315: case 316:
-		if (!vm.flag(kSawBottles)) {
+		if (action == 316 && vm.flag(kTookBottle)) {
+			vm.say(16, 3);
+			break;
+		}
+		if (!vm.flag(kSawBottles) || (action == 315 && vm.flag(kSawClaw) && vm.flag(kSawBottles) == 1)) {
 			vm.say(15);
 			vm.approach(675, 560, 3);
 			vm.say(15, 1);
+			vm.approach(675, 560, 4);
 			vm.say(15, vm.flag(kSawClaw) ? 5 : 2);
-			vm.setFlag(kSawBottles);
+			vm.setFlag(kSawBottles, vm.flag(kSawClaw) ? 2 : 1);
+			if (action == 316)
+				vm.approach(675, 560, 3);
 		} else if (action == 315) {
-			vm.say(15, 3 + vm.randomVariant(2));
+			vm.say(15, vm.randomVariant(10) < 8 ? 3 : 4);
 		}
 		if (action == 316) {
-			if (vm.flag(kTookBottle)) {
-				vm.say(16, 3);
-			} else {
-				vm.say(16, !vm.flag(kKnowsBearScent));
-				vm.reach(5, 5);
-				vm.changeFlag(kTookBottle);
-				vm.receive(kBottle, 16, 2, 3);
-			}
+			vm.say(16, !vm.flag(kKnowsBearScent));
+			vm.reach(5, 5);
+			vm.changeFlag(kTookBottle);
+			vm.receive(kBottle, 16, 2, 3);
 		}
 		break;
 	case 319:
@@ -353,6 +357,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 }
 
 } // End of anonymous namespace
+
+const Hotspot kRoofDoor = {"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 1, 4, "GO OUTSIDE"};
 
 const Room kScene2050 = {
 	kTowerCabin, 1024, 600, 32, {0, 0, 0, 0},

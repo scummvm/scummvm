@@ -271,6 +271,7 @@ extern const Hotspot kUnlockedControls, kLowerPlatform, kEnterStatueMouth;
 extern const Room kScene3150, kScene3160, kScene3170, kScene3180, kScene3190, kScene3200, kScene3210;
 extern const Room kDemoShelter, kDemoOutside;
 extern const Hotspot kDemoBleach, kDemoSaw, kDemoBottle;
+extern const Hotspot kTowerLadder, kRoofDoor;
 extern const Hotspot kHallwayElevator, kOpenHallDoor, kOpenHatches, kBlockedTankDoor, kOpenCabinDoor;
 extern const Hotspot kDoorToTank, kDoorToHall;
 extern const Room kScene4060, kScene4080, kScene4090, kScene4100, kScene4110, kScene4120;

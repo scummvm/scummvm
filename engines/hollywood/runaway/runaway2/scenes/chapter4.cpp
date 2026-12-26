@@ -24,6 +24,52 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+void RunawayEngine::walkToChapterFourHotspot(byte id, uint action, int approach) {
+	const Hotspot &spot = *hotspot(id);
+	switch (_room->id) {
+	case kRiver:
+		if (action == 302 && !flag(kVisitedTower))
+			approach = 0;
+		break;
+	case kTower:
+		if (id == 4 && action != 307 && action != 308)
+			approach = -1;
+		break;
+	case kTowerCabin:
+		if (action == 339)
+			approach = 1;
+		break;
+	case kShelter:
+		if (action == 302 && !flag(kLeftShelter))
+			approach = 0;
+		if (id == 5 && action == 200)
+			approach = -1;
+		break;
+	case kOutside:
+		if ((action == 308 && !flag(kMetWazowski)) || (action == 310 && !flag(kSeenLake)))
+			approach = 0;
+		break;
+	case kLookout:
+		if ((action == 302 && (!flag(kVisitedRiver) || (flag(kWazowskiAway) && !flag(kBearGone)))) ||
+				(action == 306 && !flag(kLeftLookout)))
+			approach = 0;
+		break;
+	default:
+		break;
+	}
+
+	if (approach == 3) {
+		walk(spot.approach, 0xff, true, false);
+	} else if (approach == 1) {
+		byte facing = runawayFacingTo(spot.approach, spot.lookAt);
+		if (_room->id == kTowerRoof)
+			facing = id == 6 ? 3 : 1;
+		walk(spot.approach, facing, true);
+	} else {
+		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt), true);
+	}
+}
+
 void RunawayEngine::enterChapterFour(uint entry) {
 	switch (entry) {
 	case 2010: case 2011: case 2012: case 2013: case 2014:
@@ -259,7 +305,12 @@ void RunawayEngine::inspectChapterFour(Item item) {
 		variant = randomVariant(2);
 		break;
 	}
-	showItem(item);
+	uint pose = 0;
+	if ((item == kWhistle || item == kChopsticks) && !variant)
+		pose = 3;
+	else if (item == kWallet && variant == 2)
+		pose = 1;
+	showItem(item, pose);
 	if (item == kGasTank && !flag(kFuelMix) && randomVariant(2))
 		sayGlobal(19);
 	else
@@ -280,6 +331,25 @@ void RunawayEngine::tryChainsawItem(Flag tried, uint line, uint variant) {
 		sayGlobal(choice == 3 ? 2 : 4);
 }
 
+void RunawayEngine::beginInventoryAction(uint sample, byte volume, uint ticks) {
+	if (_demo) {
+		effect(sample);
+		return;
+	}
+	// Brian looks down at the items while the effect plays. The original
+	// measures this pause in quarter seconds, independently of the sample.
+	animate(kPortraitAnimation, 44, 49);
+	_commands.push({kInventoryEffect, sample, volume});
+	delay(ticks * 250);
+}
+
+void RunawayEngine::endInventoryAction() {
+	if (_demo)
+		return;
+	animate(kPortraitAnimation, 50, 54);
+	animate(kPortraitAnimation, 0, 0);
+}
+
 void RunawayEngine::combineChapterFour(Item first, Item second) {
 	// Only these combinations have the same action in both directions.
 	if ((first == kStick && second == kClaw) || (first == kBleach && second == kMooseHead) ||
@@ -295,10 +365,11 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 			return;
 		}
 		sayGlobal(120);
-		effect(54);
-		take(kClaw);
+		beginInventoryAction(54, 153, 3);
+		queueTake(kClaw);
 		changeFlag(kClawOnStick);
 		showItem(kStick);
+		endInventoryAction();
 		sayGlobal(120, 1);
 		hideItem(false);
 	} else if (first == kKnife && second == kMooseHead) {
@@ -306,9 +377,10 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 			sayGlobal(134, 2);
 		} else {
 			sayGlobal(134);
-			effect(139);
+			beginInventoryAction(139, 153, 13);
 			changeFlag(kHeadCut);
 			showItem(kMooseHead);
+			endInventoryAction();
 			sayGlobal(134, 1);
 			hideItem(false);
 		}
@@ -317,19 +389,24 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 			sayGlobal(127, 2);
 		} else {
 			sayGlobal(127);
-			effect(137);
+			beginInventoryAction(137, 204, 15);
 			changeFlag(kHeadBleached);
 			showItem(kMooseHead);
+			endInventoryAction();
 			sayGlobal(127, 1);
 			hideItem(false);
 		}
 	} else if (_demo) {
 		sayGlobal(1, randomVariant(3));
 	} else if (first == kOilCan && second == kGasTank) {
+		if (flag(kCheckedSaw))
+			_commands.push({kPortraitPose, 3});
 		if (flag(kFuelMix) == 1 && flag(kCheckedSaw)) {
 			sayGlobal(133, 2);
-			effect(135);
+			beginInventoryAction(135, 255, 19);
 			changeFlag(kFuelMix, 2);
+			endInventoryAction();
+			_commands.push({kPortraitPose, 2});
 			sayGlobal(133, 3);
 		} else {
 			static const byte variants[] = {1, 0, 4, 5};
@@ -338,11 +415,14 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 	} else if (first == kGasTank && second == kChainsaw) {
 		if (flag(kFuelMix) == 2) {
 			sayGlobal(122, 2);
-			effect(136);
+			beginInventoryAction(136, 255, 21);
+			sayGlobal(122, 3);
 			changeFlag(kFueledSaw);
 			changeFlag(kFuelMix, 3);
-			sayGlobal(122, 3);
+			endInventoryAction();
 		} else {
+			if (!flag(kFuelMix))
+				_commands.push({kPortraitPose, 3});
 			if (flag(kFuelMix) == 1)
 				setFlag(kCheckedSaw);
 			sayGlobal(122, flag(kFueledSaw) ? 4 : flag(kFuelMix));
@@ -356,13 +436,17 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 		if (flag(kTookPlug)) {
 			sayGlobal(125, 3);
 		} else if (flag(kSawEngine)) {
+			_commands.push({kPortraitPose, 3});
 			sayGlobal(125, 1);
-			effect(134);
+			beginInventoryAction(134, 204, 19);
 			changeFlag(kTookPlug);
-			showItem(kSparkPlug);
+			showItem(kSparkPlug, 2);
+			endInventoryAction();
 			sayGlobal(125, 2);
 			hideItem(false);
 		} else {
+			if (!flag(kTriedKnifeOnSaw))
+				_commands.push({kPortraitPose, 1});
 			tryChainsawItem(kTriedKnifeOnSaw, 125);
 		}
 	} else if (first == kOilCan) {
@@ -537,52 +621,98 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 		finishDoorbell();
 }
 
+bool RunawayEngine::readyForChapterFourAnimation() const {
+	const Command &cmd = _commands.front();
+	if (_entry == 2062) {
+		if (cmd.value == 20 && cmd.x == 0)
+			return _heldFrame == 24;
+		if (cmd.value == 18)
+			return !_npcFrame;
+	}
+	if (_room->id == kLookout && cmd.value == 45 && cmd.x == 206)
+		return _npcFrame == 170;
+	return true;
+}
+
+void RunawayEngine::startFootprints(uint bank, uint interval, uint first, uint last) {
+	if (_graphics[bank].frameCount())
+		_footprints.push_back({bank, interval, first, last ? last : _graphics[bank].frameCount() - 1, _roomTime});
+}
+
+void RunawayEngine::drawFootprints() {
+	// Each character's footprints continue to fade while the others move or speak.
+	for (uint i = 0; i < _footprints.size();) {
+		const Footprints &track = _footprints[i];
+		const uint frame = track.first + (_roomTime - track.start) / track.interval;
+		if (frame > track.last) {
+			_footprints.remove_at(i);
+		} else {
+			drawGraphic(track.bank, frame);
+			++i;
+		}
+	}
+}
+
 void RunawayEngine::startChapterFourAnimation() {
-	// Footprints fade independently, including while a character stops to speak.
-	uint footprints = 0;
 	switch (_room->id) {
 	case kSimonsHouse:
 		if (_animation == 16 && _animationFrame < 15)
-			footprints = 18;
+			startFootprints(18, 60);
+		else if (_animation == 24 && _animationFrame == 13)
+			startFootprints(26, 80, 0, 199);
 		break;
 	case kRiver:
 		if (_animation == 12)
-			footprints = 16;
+			startFootprints(16, 60);
 		else if (_animation == 10)
-			footprints = 14;
+			startFootprints(14, 60);
 		else if (_animation == 35 && _animationFrame == 50)
 			_overlayFrame = 1;
 		break;
 	case kTower:
-		if (_animation == 21 && _animationFrame == 0) {
-			footprints = 27;
+		if (_animation == 11) {
+			_camera.y = 10;
+			if (_entry == 2044) {
+				_npcTalking = true;
+				_npcFrame = 313;
+			}
+		} else if (_animation == 21 && _animationFrame == 0) {
+			startFootprints(27, 80);
 			if (flag(kMetArchibald))
 				_audio.playMusic(5, true);
 		} else if (_animation == 21 && _animationFrame == 182) {
 			_npcTalking = false;
-			footprints = flag(kMetArchibald) ? 30 : 28;
+			startFootprints(flag(kMetArchibald) ? 30 : 28, 80);
+		} else if (_animation == 23 && _animationFrame == 51) {
+			startFootprints(29, 80, 1);
 		} else if (_animation == 23 && _animationFrame == 94) {
 			_npcFrame = 255;
 		}
 		break;
 	case kShelter:
-		if (_entry == 2062 && _animation == 22)
-			_endingCloseup = true;
+		if (_entry == 2062) {
+			if (_animation == 22)
+				_endingCloseup = true;
+			else if (_animation == 20 && !_animationFrame)
+				_overlayFrame = 24;
+			else if (_animation == 16 && _animationFrame == 157)
+				_overlayFrame = 193;
+		}
+		break;
+	case kLookout:
+		if (_animation == 45 && _animationFrame == 221)
+			_npcHold = 10 + randomVariant(5);
 		break;
 	case kOutside:
 		if (!_demo && _animation == 18 && _animationFrame == 0)
-			footprints = 29;
+			startFootprints(29, 60);
 		else if (!_demo && _animation == 16)
-			footprints = 31;
+			startFootprints(31, 60);
 		else if (_animation == 18 && flag(kFixedTruck) && _animationFrame == 67)
 			_overlayFrame = 1;
 		break;
 	default:
 		break;
-	}
-	if (footprints) {
-		_footprints = footprints;
-		_footprintTime = _roomTime;
 	}
 }
 
@@ -602,6 +732,14 @@ void RunawayEngine::chapterFourCues(uint first, uint last) {
 	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
 	if (_demo)
 		return;
+	if (_room->id == kSimonsHouse && _animation == 24) {
+		if (first <= 195 && last >= 195)
+			startFootprints(26, 80, 311, 411);
+		if (first <= 201 && last >= 201)
+			startFootprints(22, 60);
+	} else if (_room->id == kTower && _animation == 23 && first <= 56 && last >= 56) {
+		startFootprints(31, 60);
+	}
 
 	static const AnimationCue cues[] = {
 		{kSimonsHouse, 14, 17, 30, 1}, {kSimonsHouse, 16, 15, 30, 1},

@@ -27,8 +27,8 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"TOWER-TOP CABIN", {1206, 210}, {1206, 210}, 301, 302, 0, -1, 4, 4, nullptr},
-	{"PROFESSOR SIMON'S HOUSE", {1328, 208}, {1328, 208}, 303, 304, 0, -1, 4, 4, nullptr},
+	{"TOWER-TOP CABIN", {1206, 210}, {1160, 140}, 301, 302, 0, -1, 4, 4, nullptr},
+	{"PROFESSOR SIMON'S HOUSE", {1328, 208}, {1665, 65}, 303, 304, 0, 3, 4, 4, nullptr},
 	{"MOUNTAINSIDE", {1726, 579}, {1726, 579}, 305, 306, 0, 3, 4, 4, nullptr},
 	{"TREE TRUNK", {627, 365}, {470, 380}, 307, 308, 0, 0, 1, 2, "CLIMB ONTO TREE TRUNK"},
 	{"BEAR", {0, 0}, {470, 360}, 309, 310, 0, 0, 1, 2, "SCARE AWAY THE BEAR"},
@@ -107,21 +107,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 			}
 			vm.say(1);
 		}
-		vm.approach(1206, 210, 0xff);
+		vm.approach(1206, 210, 0xff, false);
 		vm.goTo(2043);
 		break;
 	case 303:
 		vm.say(3, vm.randomVariant(2));
 		break;
 	case 304:
-		vm.approach(1328, 208, 0xff);
 		vm.goTo(2012);
 		break;
 	case 305:
 		vm.say(5, vm.flag(kWazowskiAway));
 		break;
 	case 306:
-		vm.approach(1726, 579, 0xff);
 		vm.goTo(2081);
 		break;
 	case 307:
@@ -133,7 +131,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(7, 2 + vm.randomVariant(3));
 			break;
 		}
-		vm.approach(627, 365, 7);
+		vm.approach(627, 365, 5);
 		if (!vm.flag(kMadeHole)) {
 			vm.say(7, vm.flag(kTriedLog) ? 7 : 0);
 			if (!vm.flag(kTriedLog))
@@ -194,7 +192,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else if (!vm.isDemo() && !vm.flag(kFueledSaw)) {
 			if (!vm.flag(kTriedSaw)) {
 				vm.say(17);
-				vm.approach(627, 365, 7);
+				vm.approach(627, 365, 5);
 				vm.say(17, 1);
 				vm.animate(12, 0, 48);
 				vm.say(17, 2);
@@ -207,7 +205,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else {
 			if (!vm.flag(kTriedSaw))
 				vm.say(17);
-			vm.approach(627, 365, 7);
+			vm.approach(627, 365, 5);
 			vm.say(17, vm.flag(kTriedSaw) ? 4 : 1);
 			vm.animate(12, 0, 48);
 			vm.effect(50);
@@ -242,7 +240,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.approach(vm.position().x, vm.position().y, 4);
 				vm.say(21);
 			}
-			vm.approach(627, 365, 7);
+			vm.approach(627, 365, 5);
 			vm.say(21, vm.flag(kTriedFishing) ? 3 : 1);
 			vm.animate(12, 0, 48);
 			vm.animate(18, 0, 47);
@@ -253,7 +251,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			leaveLog(vm);
 			vm.setFlag(kTriedFishing);
 		} else {
-			vm.approach(627, 365, 7);
+			vm.approach(627, 365, 5);
 			vm.say(19, 1);
 			vm.animate(12, 0, 48);
 			vm.animate(35, 0, 49);

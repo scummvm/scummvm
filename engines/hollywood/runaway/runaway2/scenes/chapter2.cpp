@@ -136,7 +136,7 @@ void RunawayEngine::combineChapterTwo(Item first, Item second) {
 			_commands.push({kPortraitPose, 2});
 			sayGlobal(172);
 			animate(kPortraitAnimation, 1, 9);
-			effect(20);
+			_commands.push({kInventoryEffect, 20, 204});
 			animate(kPortraitAnimation, 10, 29);
 			animate(kPortraitAnimation, 28, 11);
 			animate(kPortraitAnimation, 10, 43);

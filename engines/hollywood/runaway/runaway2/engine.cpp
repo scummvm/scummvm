@@ -446,6 +446,8 @@ void RunawayEngine::nextCommand() {
 			return;
 		if (_commands.front().type == kAnimate && chapterTwo() && !readyForChapterTwoAnimation())
 			return;
+		if (_commands.front().type == kAnimate && chapterFour() && !readyForChapterFourAnimation())
+			return;
 		const Command cmd = _commands.pop();
 		switch (cmd.type) {
 		case kSay:
@@ -549,6 +551,9 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kPortraitPose:
 			_portraitPose = cmd.value;
+			break;
+		case kInventoryEffect:
+			_audio.playInventoryEffect(cmd.value, cmd.x);
 			break;
 		case kShowItem: {
 			Common::File file;
@@ -680,17 +685,18 @@ bool RunawayEngine::turnToSpeak() {
 		_npcTalking = true;
 		return _npcFrame == 421;
 	}
+	if (_room->id == kTower)
+		return _npcFrame < 322;
 	if (_entry == 2062 || (_room->id == kShelter && flag(kAteSushi)) || (_room->id != kShelter && _room->id != kLookout) ||
 			(_room->id == kLookout && (flag(kWazowskiAway) || _animation == 47 || _heldAnimation == 47)))
 		return true;
-	const bool shelter = _room->id == kShelter;
-	const uint pose = shelter ? 63 : 170;
-	if (!_npcTalking) {
-		_npcTalking = true;
-		_npcDirection = 1;
-		_npcFrame = shelter ? 55 : 151;
-	}
-	return _npcFrame == pose;
+	// Joshua and Wazowski finish their current activity before turning to Brian.
+	_npcTalking = true;
+	if (_room->id == kShelter)
+		return _npcFrame == 63;
+	if (_npcFrame < 151)
+		_npcHold = 0;
+	return _npcFrame == 170;
 }
 
 void RunawayEngine::startBackgroundDialogue(uint32 id, byte color, uint count, byte replyColor) {
@@ -745,12 +751,14 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		advanceHighway(elapsed);
 	else if (_room->id == kOffice && _roomTime % 60 < elapsed)
 		advanceOfficeCabinet();
+	else if (_room->id == kLake && _roomTime % 60 < elapsed)
+		advanceLakeIdle();
 	_roomAnimTick += elapsed;
 	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
 	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar || _room->id == kSurferCove ||
 			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut ||
 			_room->id == kMonkShack || _room->id == kKoala || _room->id == kBronco;
-	const uint interval = chapterThree() || reading || slow ? 80 : 60;
+	const uint interval = chapterThree() || chapterFour() || reading || slow ? 80 : 60;
 	while (_roomAnimTick >= interval) {
 		_roomAnimTick -= interval;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
@@ -792,10 +800,9 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 			break;
 		case kPassage: advancePassage(); break;
 		case kLookout:
-			if (!flag(kWazowskiAway) && _animation != 45 && _animation != 47 && _heldAnimation != 47)
+			if (!flag(kWazowskiAway) && _animation != 45 && _animation != 47 && _heldAnimation != 47 &&
+					!(_heldAnimation == 45 && _heldFrame == 220))
 				advanceWazowski();
-			if (_overlay && ++_overlayFrame >= _graphics[_overlay].frameCount())
-				_overlay = 0;
 			break;
 		default: break;
 		}
@@ -868,10 +875,27 @@ uint RunawayEngine::animationFrameTime() const {
 		if (_animation == 3)
 			return 80;
 		break;
+	case kSimonsHouse:
+		if (_animation == 24)
+			return 80;
+		break;
+	case kTower:
+		if (_animation == 21 || _animation == 25 || (_animation == 23 && (_animationFrame < 51 || _animationFrame >= 94)))
+			return 80;
+		break;
 	case kTowerCabin:
-		// The guitar tracks run at about 12 fps, including picking up and putting down the guitar.
+		if (_animation == 6 || _animation == 20)
+			return 40;
 		if (_animation == 27)
-			return 84;
+			return 80;
+		break;
+	case kShelter:
+		if (_entry == 2062 && _animation >= 16 && _animation <= 24)
+			return 80;
+		break;
+	case kLookout:
+		if (_animation == 45 || _animation == 47)
+			return 80;
 		break;
 	default:
 		break;
@@ -957,11 +981,15 @@ void RunawayEngine::update(uint32 now) {
 				_animationFrame -= frames;
 			else
 				_animationFrame += frames;
+		} else if (_entry == 2010 && _animation == 24 && _animationLast == 166 && _speechIndex >= 0) {
+			_animationFrame = 130 + (frames - remaining - 1) % 37;
 		} else if (_room->id == kBallRoom && _animation == 25 && _animationLast == 170 && _speechIndex >= 0) {
 			// Brian keeps reaching into point A until the end of the spoken line.
 			_animationFrame = 134 + (frames - remaining - 1) % 37;
 		} else {
-			_heldAnimation = _animation < kPortraitAnimation ? _animation : 0;
+			_heldAnimation = _animation;
+			if (_animation == kReachAnimation || (_animation == kPortraitAnimation && !_animationLast))
+				_heldAnimation = 0;
 			_heldFrame = _animationLast;
 			if (chapterTwo())
 				finishChapterTwoAnimation();
@@ -980,9 +1008,9 @@ void RunawayEngine::update(uint32 now) {
 	if (_room->id == kCockpit && _animation == 32 && _speechIndex >= 0 && _animationFrame > 50)
 		_animationFrame = 10 + (_animationFrame - 51);
 	if (_room->id == kTower && _animation == 9)
-		_camera.y = 310 - _animationFrame * 300 / 119;
+		_camera.y = 310 - MAX<int>(0, (int)_animationFrame - 20) * 3;
 	if (_room->id == kTower && _animation == 11)
-		_camera.y = 10 + _animationFrame * 300 / 105;
+		_camera.y = 10 + CLIP<int>((int)_animationFrame - 73, 0, 10) * 30;
 	if (_room->id == kQuicksand && _animation == 10)
 		_camera.y = _animationFrame * 400 / 61;
 	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);

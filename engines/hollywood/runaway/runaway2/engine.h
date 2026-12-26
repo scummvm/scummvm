@@ -67,6 +67,8 @@ public:
 	bool restoredContentEnabled() const { return _restoredContent; }
 	bool skippingExit() const { return _skippingExit; }
 	void summonArchibald();
+	void beginInventoryAction(uint sample, byte volume, uint ticks);
+	void endInventoryAction();
 	void panColiseum(bool up);
 	void tryYachtDoor(uint chunk, uint last);
 	void checkDive(Item acquired = kNoItem);
@@ -138,7 +140,7 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
-		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kFinish };
+		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kInventoryEffect, kFinish };
 	enum { kPortraitAnimation = 0xfe, kReachAnimation = 0xff, kIdeaBank = 7 };
 	enum { kDoubleClickDelay = 500 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
@@ -313,6 +315,7 @@ private:
 	bool chapterFour() const { return _demo || (_room && _room->id >= kSimonsHouse && _room->id <= kGhostTown); }
 	uint speechRoom() const;
 	void enterChapterFour(uint entry);
+	void walkToChapterFourHotspot(byte id, uint action, int approach);
 	void enterSimonsHouse(uint entry);
 	void drawSimonsHouse();
 	void advanceHouseCamera();
@@ -324,6 +327,7 @@ private:
 	void enterLake(uint entry);
 	void drawLake();
 	void advanceLake();
+	void advanceLakeIdle();
 	void drawGhostTown();
 	void drawTruck(uint animation);
 	void beginChapterFourDialogue(uint variant);
@@ -341,7 +345,10 @@ private:
 	void inspectChapterFour(Item item);
 	void tryChainsawItem(Flag tried, uint line, uint variant = 0);
 	void combineChapterFour(Item first, Item second);
+	bool readyForChapterFourAnimation() const;
 	void startChapterFourAnimation();
+	void startFootprints(uint bank, uint interval, uint first = 0, uint last = 0);
+	void drawFootprints();
 	void chapterFourCues(uint first, uint last);
 	bool playChapterFourMovie(uint number);
 	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
@@ -491,6 +498,10 @@ private:
 	void updateInventory();
 	void advanceJoshua();
 	void advanceWazowski();
+	struct Footprints {
+		uint bank, interval, first, last;
+		uint32 start;
+	};
 	struct FootstepCue {
 		SceneId room;
 		byte bank, surface;
@@ -612,8 +623,7 @@ private:
 	uint _soldierPause = 0;
 	uint32 _tarantulaReply = 0;
 	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;
-	uint _footprints = 0;
-	uint32 _footprintTime = 0;
+	Common::Array<Footprints> _footprints;
 	uint _overlay = 0, _overlayFrame = 0, _riverFrame = 0, _splashFrame = 0;
 	int _doorDirection = 0;
 	int _npcDirection = 1;

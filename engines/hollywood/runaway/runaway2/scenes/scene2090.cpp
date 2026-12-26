@@ -157,7 +157,7 @@ void RunawayEngine::drawGhostTown() {
 	}
 }
 
-void RunawayEngine::advanceLake() {
+void RunawayEngine::advanceLakeIdle() {
 	if (_entry == 2090 && !_animation && _speechIndex < 0 && _commands.empty()) {
 		if (_overlayFrame == 122 || _overlayFrame == 163) {
 			_overlayFrame = 0;
@@ -171,9 +171,12 @@ void RunawayEngine::advanceLake() {
 	} else {
 		_overlayFrame = 0;
 	}
+}
 
+void RunawayEngine::advanceLake() {
 	// Joshua finishes his current motion before turning to answer Brian.
-	const bool called = _npcTalking || (_heldAnimation == 6 && _heldFrame == 178);
+	const bool called = _npcTalking || (_heldAnimation == 6 && _heldFrame == 178) ||
+			(_animation == 6 && _animationFrame >= 200 && _animationFrame <= 209);
 	switch (_npcFrame) {
 	case 34:
 		_npcFrame = called ? 75 : 35;
@@ -214,7 +217,7 @@ void RunawayEngine::drawLake() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	drawGraphic(4, _roomTime / 60);
+	drawGraphic(4, _roomTime / 80);
 	drawGraphic(8, _npcFrame == 421 && _npcSpeaking && _speechIndex >= 0 ? 422 + mouth : _npcFrame);
 	if (_entry == 2091)
 		drawGraphic(10, frame);

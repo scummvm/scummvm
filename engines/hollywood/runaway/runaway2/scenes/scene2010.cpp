@@ -28,14 +28,14 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"DOORBELL", {1108, 519}, {985, 268}, 301, 302, 0, -1, 1, 2, "RING #"},
-	{"SHRUBBERY", {}, {222, 333}, 303, 304, 0, 0, 1, 2, nullptr},
-	{"ENVIRONMENTALISTS' CABIN", {30, 560}, {30, 560}, 305, 306, 0, -1, 4, 4, nullptr},
-	{"PATH TO THE SHELTER", {1900, 560}, {1900, 560}, 307, 308, 0, -1, 4, 4, nullptr},
-	{"FROZEN RIVER", {580, 680}, {580, 680}, 309, 310, 0, -1, 4, 4, nullptr},
-	{"GATE", {}, {1201, 303}, 311, 312, 0, 0, 1, 2, "OPEN #"},
-	{"PATHWAY", {}, {1215, 632}, 313, 314, 0, 0, 1, 4, nullptr},
-	{"CAMERA", {}, {1419, 116}, 315, 316, 0, 0, 1, 2, nullptr},
+	{"DOORBELL", {1108, 519}, {990, 480}, 301, 302, 0, -1, 1, 2, "RING #"},
+	{"SHRUBBERY", {}, {235, 480}, 303, 304, 0, 0, 1, 2, nullptr},
+	{"ENVIRONMENTALISTS' CABIN", {30, 560}, {0, 610}, 305, 306, 0, 3, 4, 4, nullptr},
+	{"PATH TO THE SHELTER", {1900, 560}, {1900, 610}, 307, 308, 0, 3, 4, 4, nullptr},
+	{"FROZEN RIVER", {580, 680}, {600, 1000}, 309, 310, 0, 3, 4, 4, nullptr},
+	{"GATE", {}, {1211, 480}, 311, 312, 0, 0, 1, 2, "OPEN #"},
+	{"PATHWAY", {}, {1193, 900}, 313, 314, 0, 0, 1, 4, nullptr},
+	{"CAMERA", {}, {1410, 480}, 315, 316, 0, 0, 1, 2, nullptr},
 };
 
 const ItemAction kItems[] = {
@@ -105,18 +105,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.sayGlobal(4);
 		break;
 	case 306:
-		vm.approach(30, 560, 0xff);
 		vm.goTo(2041);
 		break;
 	case 307:
 		vm.say(15, vm.flag(kAteSushi));
 		break;
 	case 308:
-		vm.approach(1900, 560, 0xff);
 		vm.goTo(2082);
 		break;
 	case 310:
-		vm.approach(580, 680, 0xff);
 		vm.goTo(2032);
 		break;
 	case 311: {
@@ -163,8 +160,9 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		reply(3, 1);
 		say(2, 1);
 		reply(90, 1);
-		setPosition(1108, 519, 5);
+		startWalk(1108, 519, 5);
 		reply(0, 2, 29);
+		waitForWalk();
 		say(2, 2);
 		approach(370, 484, 5);
 		say(2, 5);
@@ -177,11 +175,12 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		say(2, 3);
 		animate(24, 167, 167);
 		reply(0, 5, 29);
-		animate(24, 94, 129, true);
+		animate(24, 94, 94);
+		animate(24, 167, 167);
 		reply(0, 6, 29);
-		animate(24, 178, 265);
+		animate(24, 178, 264);
 		say(2, 4);
-		animate(24, 266, 273);
+		animate(24, 265, 273);
 		goTo(2061);
 		break;
 	case 2011:
@@ -285,7 +284,7 @@ void RunawayEngine::drawSimonsHouse() {
 	else if (anim == 16)
 		bell = frame <= 18 ? (int)frame - 15 : 30 - (int)frame;
 	drawGraphic(6, MAX(0, bell));
-	drawGraphic(_roomTime / 60 % 10 < 3 ? 10 : 12, _npcFrame);
+	drawGraphic(_roomTime / 80 % 10 < 3 ? 10 : 12, _npcFrame);
 	if (departure) {
 		if (time < 53)
 			drawGraphic(16, time > 21 ? time - 21 : 0);
@@ -301,22 +300,18 @@ void RunawayEngine::drawSimonsHouse() {
 	} else {
 		if (_entry == 2010 && anim == 24 && frame >= 178) {
 			// Both actors walk away in sync. Brian pauses for his last line.
-			const uint step = frame - 178;
-			uint brian = step <= 11 ? 0 : step - 11;
-			if (step >= 88)
-				brian = step + 16;
-			else if (step == 87)
-				brian = 67 + (_speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
-			else if (step >= 77)
-				brian = step == 86 ? 66 : 68;
-			drawGraphic(22, step);
+			uint brian = frame <= 189 ? 0 : MIN<uint>(68, frame - 189);
+			if (frame >= 265)
+				brian = frame - 161;
+			else if (frame == 264 && _speechIndex >= 0)
+				brian += _audio.mouth(_system->getMillis() - _speechStart);
 			drawGraphic(20, brian);
 			drawGraphic(24, frame);
 		} else {
 			if (_entry == 2010) {
 				uint joshua = anim == 24 ? frame : (_roomTime / 80) % 13;
-				if (_speechIndex >= 0 && _npcSpeaking && (joshua == 26 || joshua == 167))
-					joshua += _audio.mouth(_system->getMillis() - _speechStart);
+				if (_speechIndex >= 0 && _npcSpeaking && _speechColor == 29)
+					joshua = (joshua == 167 ? 167 : 26) + _audio.mouth(_system->getMillis() - _speechStart);
 				drawGraphic(24, joshua);
 			} else if (_entry == 2014) {
 				drawGraphic(32, 35);
