@@ -208,6 +208,15 @@ void CodeWriterVisitor::visit(const WhenStmtNode &node) {
 	write(StandardNames::whenEventNames[node.event]);
 	write(" then");
 
+	if (_sum) {
+		// Keep a summary on one line, escaped like other strings in it.
+		Common::String text = node.script;
+		if (text.lastChar() == '\r')
+			text.deleteLastChar();
+		write(Common::toPrintable(text));
+		return;
+	}
+
 	for (size_t i = 0; i < node.script.size(); i++) {
 		char ch = node.script[i];
 		if (ch == '\r') {
