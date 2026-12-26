@@ -1,0 +1,483 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "graphics/blit.h"
+#include "graphics/paletteman.h"
+#include "graphics/surface.h"
+
+#include "comet/comet.h"
+#include "comet/input.h"
+#include "comet/screen.h"
+
+namespace Comet {
+
+Screen::Screen(CometEngine *vm) : _vm(vm) {
+	_palFlag = false;
+	_fadeType = kFadeNone;
+	_transitionEffect = false;
+	_fadeStep = 0;
+	_currFontColor = 0;
+	_zoomFactor = 0;
+	_zoomX = 160;
+	_zoomY = 100;
+
+	_currFontResource = new FontResource();
+	_zoomedSurface.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
+
+}
+
+Screen::~Screen() {
+	_zoomedSurface.free();
+	delete _currFontResource;
+}
+
+void Screen::update() {
+	if (_transitionEffect && _zoomFactor == 0 && _fadeType == kFadeNone) {
+		screenTransitionEffect();
+		_transitionEffect = false;
+	} else if (_fadeType == kFadeIn) {
+		paletteFadeIn();
+	} else if (_fadeType == kFadeOut) {
+		paletteFadeOut();
+	} else if (_zoomFactor == 0) {
+		_vm->_system->copyRectToScreen(getPixels(), 320, 0, 0, 320, 200);
+		_vm->_system->updateScreen();
+		_vm->syncUpdate(false);
+	} else {
+		updateZoomEffect(_zoomFactor, _zoomX, _zoomY);
+		_vm->syncUpdate(false);
+	}
+}
+
+void Screen::copyFromScreenResource(ScreenResource *screenResource) {
+	memcpy(getPixels(), screenResource->getScreen(), 64000);
+}
+
+// The system's screen may have padding at the end of each row, so it is copied row by row
+static void copyDisplayedScreenTo(OSystem *system, byte *dest, int destPitch) {
+	Graphics::Surface *screen = system->lockScreen();
+	Graphics::copyBlit(dest, (const byte *)screen->getPixels(), destPitch, screen->pitch, 320, 200, 1);
+	system->unlockScreen();
+}
+
+void Screen::copyFromDisplayedScreen() {
+	copyDisplayedScreenTo(_vm->_system, (byte *)getPixels(), pitch);
+}
+
+void Screen::copyFromScreen(byte *source) {
+	memcpy(getPixels(), source, 64000);
+}
+
+void Screen::copyToScreen(byte *dest) {
+	memcpy(dest, getPixels(), 64000);
+}
+
+void Screen::enableTransitionEffect() {
+	_transitionEffect = true;
+}
+
+void Screen::setZoom(int zoomFactor, int x, int y) {
+	_zoomFactor = zoomFactor;
+	_zoomX = x;
+	_zoomY = y;
+}
+
+void Screen::setFadeType(PaletteFadeType fadeType) {
+	_fadeType = fadeType;
+}
+
+void Screen::setFadeStep(int fadeStep) {
+	_fadeStep = fadeStep;
+}
+
+// The window starts at the centre minus half of it, kept on the screen; the arithmetic is 16-bit
+static int zoomStart(int centre, int half, int maxStart) {
+	int start = (int16)(centre - half);
+	if (start < 0)
+		start = 0;
+	return start > maxStart ? maxStart : start;
+}
+
+void Screen::screenZoomEffect2x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
+	x = zoomStart(x, 80, 159);
+	y = zoomStart(y, 80, 99);
+	for (int yc = 0; yc < 100; ++yc) {
+		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 2 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 2 * yc + 1);
+		for (int xc = 0; xc < 160; ++xc) {
+			const byte pixel = *sourceRow++;
+			for (int p = 0; p < 2; ++p) {
+				*destRow1++ = pixel;
+				*destRow2++ = pixel;
+			}
+		}
+	}
+}
+
+void Screen::screenZoomEffect3x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
+	x = zoomStart(x, 53, 213);
+	y = zoomStart(y, 50, 133);
+	for (int yc = 0; yc < 66; ++yc) {
+		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 3 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 3 * yc + 1);
+		byte *destRow3 = (byte*)destSurface->getBasePtr(0, 3 * yc + 2);
+		byte pixel = 0;
+		for (int xc = 0; xc < 106; ++xc) {
+			pixel = *sourceRow++;
+			for (int p = 0; p < 3; ++p) {
+				*destRow1++ = pixel;
+				*destRow2++ = pixel;
+				*destRow3++ = pixel;
+			}
+		}
+		for (int p = 0; p < 2; ++p) {
+			*destRow1++ = pixel;
+			*destRow2++ = pixel;
+			*destRow3++ = pixel;
+		}
+	}
+	// The remaining rows are not scaled at all
+	for (int p = 0; p < 2; ++p) {
+		byte *destRow = (byte*)destSurface->getBasePtr(0, 198 + p);
+		memset(destRow, 0, 320);
+	}
+}
+
+void Screen::screenZoomEffect4x(Graphics::Surface *destSurface, Graphics::Surface *sourceSurface, int x, int y) {
+	x = zoomStart(x, 40, 239);
+	y = zoomStart(y, 44, 149);
+	for (int yc = 0; yc < 50; ++yc) {
+		byte *sourceRow = (byte*)sourceSurface->getBasePtr(x, y + yc);
+		byte *destRow1 = (byte*)destSurface->getBasePtr(0, 4 * yc + 0);
+		byte *destRow2 = (byte*)destSurface->getBasePtr(0, 4 * yc + 1);
+		byte *destRow3 = (byte*)destSurface->getBasePtr(0, 4 * yc + 2);
+		byte *destRow4 = (byte*)destSurface->getBasePtr(0, 4 * yc + 3);
+		for (int xc = 0; xc < 80; ++xc) {
+			const byte pixel = *sourceRow++;
+			for (int p = 0; p < 4; ++p) {
+				*destRow1++ = pixel;
+				*destRow2++ = pixel;
+				*destRow3++ = pixel;
+				*destRow4++ = pixel;
+			}
+		}
+	}
+}
+
+void Screen::updateZoomEffect(int zoomFactor, int zoomX, int zoomY) {
+	switch (zoomFactor) {
+	case 1:
+		screenZoomEffect2x(&_zoomedSurface, this, zoomX, zoomY);
+		break;
+	case 2:
+		screenZoomEffect3x(&_zoomedSurface, this, zoomX, zoomY);
+		break;
+	case 3:
+		screenZoomEffect4x(&_zoomedSurface, this, zoomX, zoomY);
+		break;
+	default:
+		_zoomedSurface.fillRect(Common::Rect(0, 0, 320, 200), 0);
+		break;
+	}
+	_vm->_system->copyRectToScreen(_zoomedSurface.getPixels(), 320, 0, 0, 320, 200);
+	_vm->_system->updateScreen();
+}
+
+void Screen::syncZoom(Common::Serializer &s) {
+	s.syncAsSint16LE(_zoomX);
+	s.syncAsSint16LE(_zoomY);
+}
+
+void Screen::dissolvePhase(byte *display, const byte *work, int phase) {
+	for (int i = 0; i < 9142; i++)
+		display[phase + 7 * i] = work[phase + 7 * i];
+}
+
+void Screen::screenTransitionEffect() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
+
+	byte *vgaScreen = new byte[64000];
+
+	copyDisplayedScreenTo(_vm->_system, vgaScreen, 320);
+
+	for (int i = 0; i < 7; i++) {
+		// Two retraces before each phase
+		_vm->syncUpdate(false);
+		_vm->syncUpdate(false);
+		dissolvePhase(vgaScreen, (const byte *)getPixels(), i);
+		_vm->_system->copyRectToScreen(vgaScreen, 320, 0, 0, 320, 200);
+		_vm->_system->updateScreen();
+	}
+
+	delete[] vgaScreen;
+
+	_vm->_saveBlocked = wasBlocked;
+}
+
+void Screen::screenScrollEffect(byte *newScreen, int scrollDirection) {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
+
+	const int kScrollStripWidth = 40;
+
+	copyDisplayedScreenTo(_vm->_system, (byte *)getPixels(), pitch);
+
+	int copyOfs = 0;
+
+	while (copyOfs < 320) {
+		if (scrollDirection < 0) {
+			for (int y = 0; y < 200; y++) {
+				memmove(getBasePtr(0, y), getBasePtr(kScrollStripWidth, y), 320 - kScrollStripWidth);
+				memcpy(getBasePtr(320 - kScrollStripWidth, y), &newScreen[y * 320 + copyOfs], kScrollStripWidth);
+			}
+		} else {
+			for (int y = 0; y < 200; y++) {
+				memmove(getBasePtr(kScrollStripWidth, y), getBasePtr(0, y), 320 - kScrollStripWidth);
+				memcpy(getBasePtr(0, y), &newScreen[y * 320 + (320 - kScrollStripWidth - copyOfs)], kScrollStripWidth);
+			}
+		}
+		_vm->_system->copyRectToScreen(getPixels(), 320, 0, 0, 320, 200);
+		_vm->_system->updateScreen();
+		_vm->syncUpdate(false);
+		copyOfs += kScrollStripWidth;
+	}
+
+	_vm->_saveBlocked = wasBlocked;
+}
+
+void Screen::buildPalette(byte *sourcePal, byte *destPal, int value) {
+	for (int i = 0; i < 768; i++)
+		destPal[i] = (sourcePal[i] * value) >> 8;
+}
+
+void Screen::buildRedPalette(byte *sourcePal, byte *destPal, int value) {
+	byte *src = sourcePal;
+	for (int i = 0; i < 256; i++) {
+		byte r = *src++;
+		byte g = *src++;
+		byte b = *src++;
+		// Shifts, not divisions: the original rounds towards minus infinity when the red channel moves down
+		*destPal++ = ((((r + g + b + 100) >> 2) - r) * value >> 4) + r;
+		*destPal++ = g * (16 - value) >> 4;
+		*destPal++ = b * (16 - value) >> 4;
+	}
+}
+
+void Screen::paletteFadeIn() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
+	setFadePalette(0);
+	_vm->_system->copyRectToScreen(getPixels(), 320, 0, 0, 320, 200);
+	paletteFadeCore(_fadeStep);
+	setFadePalette(255);
+	_fadeType = kFadeNone;
+	_palFlag = false;
+	_vm->_saveBlocked = wasBlocked;
+}
+
+void Screen::paletteFadeOut() {
+	const bool wasBlocked = _vm->_saveBlocked;
+	_vm->_saveBlocked = true;
+	setFadePalette(255);
+	paletteFadeCore(-_fadeStep);
+	setFadePalette(0);
+	_fadeType = kFadeNone;
+	_palFlag = true;
+	_vm->_saveBlocked = wasBlocked;
+}
+
+void Screen::paletteFadeCore(int fadeStep) {
+	const uint32 kFadeUpdateDuration = 10;
+	int value = fadeStep < 0 ? 255 : 0;
+	uint32 nextTick = _vm->_system->getMillis();
+	while (((fadeStep < 0 && value > 0) || (fadeStep >= 0 && value < 255)) && !_vm->shouldQuit()) {
+		_vm->_input->handleEvents();
+		uint32 currTick = _vm->_system->getMillis();
+		if (currTick >= nextTick) {
+			if (currTick < nextTick + kFadeUpdateDuration)
+				setFadePalette(value);
+			nextTick = currTick + kFadeUpdateDuration;
+			value += fadeStep;
+		}
+		_vm->_system->delayMillis(1);
+	}
+}
+
+void Screen::setFadePalette(int value) {
+	buildPalette(_vm->_gamePalette, _vm->_screenPalette, value);
+	setFullPalette(_vm->_screenPalette);
+	_vm->_system->updateScreen();
+}
+
+void Screen::setWhitePalette(int value) {
+	for (int i = 0; i < 768; i++)
+		_vm->_screenPalette[i] = _vm->_gamePalette[i] + (256 - _vm->_gamePalette[i]) / 16 * value;
+	setFullPalette(_vm->_screenPalette);
+	_vm->_system->updateScreen();
+}
+
+void Screen::vgaPalette(const byte *source, byte *dest, int count) {
+	for (int i = 0; i < count * 3; i++) {
+		const byte value = source[i] >> 2;
+		dest[i] = (value << 2) | (value >> 4);
+	}
+}
+
+void Screen::setPartialPalette(byte *palette, int start, int count) {
+	byte vgaColors[768];
+	vgaPalette(palette + start * 3, vgaColors, count);
+	_vm->_system->getPaletteManager()->setPalette(vgaColors, start, count);
+}
+
+void Screen::setFullPalette(byte *palette) {
+	setPartialPalette(palette, 0, 256);
+}
+
+void Screen::loadFont(const char *pakName, int index) {
+	_vm->_res->loadFromPak(_currFontResource, pakName, index);
+}
+
+void Screen::loadFontFromRaw(const byte *rawData, uint32 rawDataSize, int maxCount, int index) {
+	_vm->_res->loadFromRaw(_currFontResource, rawData, rawDataSize, maxCount, index);
+}
+
+void Screen::setFontColor(byte color) {
+	_currFontColor = color;
+}
+
+void Screen::drawText(int x, int y, const byte *text) {
+	_currFontResource->drawText(x, y, (byte*)getPixels(), text, _currFontColor);
+}
+
+void Screen::drawTextOutlined(int x, int y, const byte *text, byte color1, byte color2) {
+	byte *destBuffer = (byte*)getPixels();
+	_currFontResource->drawText(x + 1, y + 1, destBuffer, text, color2);
+	_currFontResource->drawText(x + 1, y - 1, destBuffer, text, color2);
+	_currFontResource->drawText(x + 1, y, destBuffer, text, color2);
+	_currFontResource->drawText(x - 1, y, destBuffer, text, color2);
+	_currFontResource->drawText(x, y + 1, destBuffer, text, color2);
+	_currFontResource->drawText(x, y - 1, destBuffer, text, color2);
+	_currFontResource->drawText(x - 1, y + 1, destBuffer, text, color2);
+	_currFontResource->drawText(x - 1, y - 1, destBuffer, text, color2);
+	_currFontResource->drawText(x, y, destBuffer, text, color1);
+}
+
+int Screen::drawText3(int x, int y, const byte *text, byte color, int flag) {
+	int tw = 0, linesDrawn = 0, textX = x, textY = y;
+	if (textY < 3)
+		textY = 3;
+	setFontColor(color);
+	while (*text != '*' && ++linesDrawn <= 3) {
+		int textWidth, textWidth2;
+		if (flag == 0) {
+			textWidth = getTextWidth(text);
+			textWidth2 = textWidth / 2;
+			textX = x - textWidth2;
+			tw = x + textWidth2;
+			if (textX < 3)
+				textX = 3;
+			if (tw > 316)
+				textX -= tw - 316;
+		} else {
+			// not centred: always draw the line
+			textWidth2 = 1;
+		}
+		if (textWidth2 != 0) {
+			drawText(textX, textY, text);
+			textY += 8;
+		}
+		text += strlen((const char*)text) + 1;
+	}
+	return textY;
+}
+
+int Screen::getTextWidth(const byte *text) {
+	return _currFontResource->getTextWidth(text);
+}
+
+int Screen::getTextHeight(const byte *text) {
+	int textHeight = 0, linesDrawn = 0;
+	while (*text != '*' && ++linesDrawn <= 3) {
+		textHeight += 8;
+		text += strlen((const char*)text) + 1;
+	}
+	return textHeight;
+}
+
+void Screen::drawAnimationElement(AnimationResource *animation, int16 elementIndex, int16 x, int16 y, byte parentFlags) {
+	animation->drawElement(this, elementIndex, x, y, parentFlags);
+}
+
+int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *frameList, int frameIndex, int interpolationStep, int x, int y, int frameCount) {
+
+	AnimationFrame *frame = frameList->getFrame(frameIndex);
+
+	int drawX = x, drawY = y;
+	int elementIndex = frame->getElementIndex();
+	int maxInterpolationStep = frame->getMaxInterpolationStep();
+	int drawMode = frame->getDrawMode();
+	int result = 0;
+
+	frameList->accumulateDrawOffset(drawX, drawY, frameIndex);
+
+	switch (drawMode) {
+	case 0:
+		// Normal drawing
+		drawAnimationElement(animation, elementIndex, drawX, drawY);
+		break;
+	case 1:
+	{
+		// Interpolated vector drawing
+		int nextFrameIndex = frameIndex + 1;
+		if (nextFrameIndex >= frameCount)
+			nextFrameIndex = frameIndex;
+		AnimationFrame *nextFrame = frameList->getFrame(nextFrameIndex);
+		AnimationElement *elem1 = animation->getElementByFrame(frame);
+		AnimationElement *elem2 = animation->getElementByFrame(nextFrame);
+
+		InterpolatedAnimationElement interElem;
+		interElem.build(elem1, elem2);
+		// The blend is the share of the morph done so far, in 256ths
+		interElem.draw(this, drawX, drawY, ((interpolationStep << 8) & 0xFFFF) / MAX<int>(maxInterpolationStep, 1));
+
+		++interpolationStep;
+		if (interpolationStep >= maxInterpolationStep)
+			interpolationStep = 0;
+
+		result = interpolationStep;
+
+		break;
+	}
+	case 2:
+		// Scaled drawing: the record's parameter is the signed 8.8 factor
+		animation->getElement(elementIndex)->draw(this, animation, drawX, drawY, 0, true, (int16)maxInterpolationStep);
+		break;
+	default:
+		warning("Screen::drawAnimation() drawMode == %d not yet implemented", drawMode);
+	}
+
+	return result;
+}
+
+} // End of namespace Comet
