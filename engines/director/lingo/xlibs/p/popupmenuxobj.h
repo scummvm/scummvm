@@ -22,12 +22,21 @@
 #ifndef DIRECTOR_LINGO_XLIBS_POPUPMENUXOBJ_H
 #define DIRECTOR_LINGO_XLIBS_POPUPMENUXOBJ_H
 
+namespace Graphics {
+class MacPopUp;
+}
+
 namespace Director {
 
 class PopUpMenuXObject : public Object<PopUpMenuXObject> {
 public:
-	int _menuId;
 	PopUpMenuXObject(ObjectType objType);
+
+	Common::SharedPtr<Graphics::MacPopUp> _menu;
+	int _menuId = 0;
+	int _mark = 18;		// The check mark of Chicago
+	bool _isSmart = false;
+	int _lastItem = 0;
 };
 
 namespace PopUpMenuXObj {

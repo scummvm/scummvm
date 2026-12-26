@@ -129,8 +129,6 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 	_scrollTimerActive = false;
 	_scrollDirection = 0;
 
-	_isModal = false;
-
 	_tempSurface.create(_composeSurface->w, _font->getFontHeight(), _wm->_pixelformat);
 }
 
@@ -1416,7 +1414,7 @@ bool MacMenu::mouseClick(int x, int y) {
 	if (_dimensionsDirty)		// Nothing was drawn yet
 		calcDimensions();
 
-	if (!_isModal && _bbox.contains(x, y)) {
+	if (_bbox.contains(x, y)) {
 		for (uint i = 0; i < _items.size(); i++) {
 			if (_items[i]->bbox.contains(x, y)) {
 				if ((uint)_activeItem == i)

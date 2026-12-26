@@ -101,7 +101,12 @@
  * ------------------------------------------------
  */
 
+#include "common/events.h"
+#include "common/system.h"
+
 #include "director/director.h"
+#include "director/cast.h"
+#include "director/archive.h"
 #include "director/window.h"
 
 #include "director/lingo/lingo.h"
@@ -141,6 +146,15 @@ void PopUpMenuXObj::open(ObjectType type, const Common::Path &path) {
 		PopUpMenuXObject::initMethods(xlibMethods);
 		PopUpMenuXObject *xobj = new PopUpMenuXObject(kXObj);
 		g_lingo->exposeXObject(xlibName, xobj);
+
+		// The icons of the items can be in the file of the XObject
+		if (!path.empty() && !g_director->_allSeenResFiles.contains(path)) {
+			Common::SharedPtr<Archive> archive(new MacArchive());
+			if (archive->openFile(path)) {
+				g_director->_allSeenResFiles.setVal(path, archive);
+				g_director->addArchiveToOpenList(path);
+			}
+		}
 	}
 }
 
@@ -151,7 +165,6 @@ void PopUpMenuXObj::close(ObjectType type) {
 	}
 }
 
-
 PopUpMenuXObject::PopUpMenuXObject(ObjectType ObjectType) : Object<PopUpMenuXObject>("PopMenu") {
 	_objType = ObjectType;
 }
@@ -161,64 +174,142 @@ void PopUpMenuXObj::m_new(int nargs) {
 
 	int menuId = g_lingo->pop().asInt();
 	Common::String menuList = g_lingo->pop().asString();
+	if (menuId < 100 || menuId > 1000) {
+		warning("PopUpMenuXObj::m_new: Menu ID %d is not between 100 and 1000", menuId);
+		g_lingo->push(Datum(-50));
+		return;
+	}
 
-	new Graphics::MacPopUp(menuId, g_director->_wm->getScreenBounds(), g_director->_wm, menuList.c_str());
+	me->_menu = Common::SharedPtr<Graphics::MacPopUp>(new Graphics::MacPopUp(g_director->_wm, menuList));
 	me->_menuId = menuId;
 
 	g_lingo->push(g_lingo->_state->me);
 }
 
-void PopUpMenuXObj::m_popNum(int nargs) {
+static PopUpMenuXObject *getMenu() {
 	PopUpMenuXObject *me = static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj);
+	if (!me->_menu)
+		warning("PopUpMenuXObj: The object has no menu");
+	return me->_menu ? me : nullptr;
+}
 
+static Graphics::MacMenuItem *getMenuItem(int item) {
+	PopUpMenuXObject *me = getMenu();
+	return me ? me->_menu->getItem(item) : nullptr;
+}
+
+static int popUp() {
 	int itemNum = g_lingo->pop().asInt();
 	int top = g_lingo->pop().asInt();
 	int left = g_lingo->pop().asInt();
+	PopUpMenuXObject *me = getMenu();
+	if (!me)
+		return 0;
+	if (itemNum < 0) {
+		warning("PopUpMenuXObj: Item %d is less than zero", itemNum);
+		return 0;
+	}
 
-	// Convert window coordinates to screen coordinates
-	Common::Rect windowRect = g_director->getCurrentWindow()->getMacWindow()->getInnerDimensions();
-	int screenTop = top + windowRect.top - 1;
-	int screenLeft = left + windowRect.left - 1;
+	const bool isRemembered = me->_isSmart && !itemNum;
+	if (isRemembered)
+		itemNum = me->_lastItem;
 
-	Graphics::MacPopUp *menu = static_cast<Graphics::MacPopUp *>(g_director->_wm->getMenu(me->_menuId));
-	int selected = menu->drawAndSelectMenu(screenLeft, screenTop, itemNum);
-	g_lingo->push(Datum(selected));
+	// It is only marked while the menu is open
+	Graphics::MacMenuItem *item = me->_menu->getItem(itemNum);
+	if (item) {
+		item->checked = me->_mark != 0;
+		item->checkSymbol = me->_mark;
+	}
+	const Common::Rect windowRect = g_director->getCurrentWindow()->getMacWindow()->getInnerDimensions();
+	const int selected = me->_menu->run(left + windowRect.left, top + windowRect.top, itemNum);
+	if (item)
+		item->checked = false;
+
+	if (isRemembered)
+		me->_lastItem = selected;
+	if (g_system->getEventManager()->shouldQuit())
+		g_director->processEventQUIT();
+	return selected;
+}
+
+void PopUpMenuXObj::m_popNum(int nargs) {
+	g_lingo->push(Datum(popUp()));
 }
 
 void PopUpMenuXObj::m_popText(int nargs) {
-	PopUpMenuXObject *me = static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj);
-
-	int itemNum = g_lingo->pop().asInt();
-	int top = g_lingo->pop().asInt();
-	int left = g_lingo->pop().asInt();
-
-	// Convert window coordinates to screen coordinates
-	Common::Rect windowRect = g_director->getCurrentWindow()->getMacWindow()->getInnerDimensions();
-	int screenTop = top + windowRect.top - 1;
-	int screenLeft = left + windowRect.left - 1;
-
-	Graphics::MacPopUp *menu = static_cast<Graphics::MacPopUp *>(g_director->_wm->getMenu(me->_menuId));
-	int selected = menu->drawAndSelectMenu(screenLeft, screenTop, itemNum);
-	Common::String selectedText = menu->getItemText(selected);
-
-	g_lingo->push(Datum(selectedText));
+	const Graphics::MacMenuItem *item = getMenuItem(popUp());
+	g_lingo->push(Datum(item ? item->text : Common::String()));
 }
 
 void PopUpMenuXObj::m_smart(int nargs) {
 	PopUpMenuXObject *me = static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj);
-	bool isSmart = g_lingo->pop().asInt() != 0;
-
-	Graphics::MacPopUp *menu = static_cast<Graphics::MacPopUp *>(g_director->_wm->getMenu(me->_menuId));
-	menu->setSmart(isSmart);
+	me->_isSmart = g_lingo->pop().asInt() != 0;
 }
 
-XOBJSTUBNR(PopUpMenuXObj::m_appendMenu)
-XOBJSTUBNR(PopUpMenuXObj::m_disableItem)
-XOBJSTUBNR(PopUpMenuXObj::m_enableItem)
-XOBJSTUB(PopUpMenuXObj::m_getItem, "")
-XOBJSTUB(PopUpMenuXObj::m_getMenuID, 0)
-XOBJSTUBNR(PopUpMenuXObj::m_setItem)
-XOBJSTUBNR(PopUpMenuXObj::m_setItemMark)
-XOBJSTUBNR(PopUpMenuXObj::m_setItemIcon)
+void PopUpMenuXObj::m_appendMenu(int nargs) {
+	Common::String items = g_lingo->pop().asString();
+	PopUpMenuXObject *me = getMenu();
+	if (me)
+		me->_menu->appendItems(items);
+}
+
+void PopUpMenuXObj::m_disableItem(int nargs) {
+	Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
+	if (item)
+		item->enabled = false;
+}
+
+void PopUpMenuXObj::m_enableItem(int nargs) {
+	Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
+	if (item)
+		item->enabled = true;
+}
+
+void PopUpMenuXObj::m_getItem(int nargs) {
+	const Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
+	g_lingo->push(Datum(item ? item->text : Common::String()));
+}
+
+void PopUpMenuXObj::m_getMenuID(int nargs) {
+	g_lingo->push(Datum(static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj)->_menuId));
+}
+
+void PopUpMenuXObj::m_setItem(int nargs) {
+	Common::String text = g_lingo->pop().asString();
+	Graphics::MacMenuItem *item = getMenuItem(g_lingo->pop().asInt());
+	if (item)
+		item->text = text;
+}
+
+void PopUpMenuXObj::m_setItemMark(int nargs) {
+	PopUpMenuXObject *me = static_cast<PopUpMenuXObject *>(g_lingo->_state->me.u.obj);
+	me->_mark = g_lingo->pop().asInt() & 0xff;
+}
+
+void PopUpMenuXObj::m_setItemIcon(int nargs) {
+	int iconId = g_lingo->pop().asInt();
+	int itemNum = g_lingo->pop().asInt();
+	PopUpMenuXObject *me = getMenu();
+	if (!me)
+		return;
+	if (iconId < 256 || iconId > 512) {
+		warning("PopUpMenuXObj::m_setItemIcon: Icon %d is not between 256 and 512", iconId);
+		return;
+	}
+
+	Common::Array<uint32> icon;
+	for (auto &it : g_director->_allOpenResFiles) {
+		Common::SharedPtr<Archive> archive = g_director->_allSeenResFiles.getValOrDefault(it);
+		if (!archive || !archive->hasResource(MKTAG('I', 'C', 'O', 'N'), iconId))
+			continue;
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(archive->getResource(MKTAG('I', 'C', 'O', 'N'), iconId));
+		for (int i = 0; i < 32; i++)
+			icon.push_back(stream->readUint32BE());
+		break;
+	}
+	if (icon.empty())
+		warning("PopUpMenuXObj::m_setItemIcon: There is no icon %d", iconId);
+	me->_menu->setIcon(itemNum, icon);
+}
 
 } // End of namespace Director

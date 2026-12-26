@@ -19,150 +19,225 @@
  *
  */
 
+#include "common/events.h"
+#include "common/system.h"
+
+#include "graphics/macgui/macfontmanager.h"
 #include "graphics/macgui/macpopupmenu.h"
 #include "graphics/macgui/macwindowmanager.h"
 
 namespace Graphics {
 
-MacPopUp::MacPopUp(int id, const Common::Rect &bounds, MacWindowManager *wm, const char *string) : MacMenu(id, bounds, wm) {
-	_menuItemId = addMenuItem(nullptr, "");
-	createSubMenuFromString(0, string, 0);
-	wm->addMenu(id, this);
-	_menuId = id;
+enum {
+	kTextLeft = 14,			// From the inner side of the frame
+	kTextRight = 10,
+	kMarkLeft = 2,
+	kPlainHeight = 16,
+	kIconSize = 32,
+	kIconText = 36,			// From the icon to the text
+	kIconHeight = 34,
+	kScrollDelay = 100,
+	kBlinks = 3,
+	kBlinkDelay = 15
+};
+
+MacPopUp::MacPopUp(MacWindowManager *wm, const Common::String &items) : MacMenu(-1, wm->getScreenBounds(), wm) {
+	addMenuItem(nullptr, "");
+	createSubMenuFromString(0, items.c_str(), 0);
 }
 
-bool MacPopUp::draw(ManagedSurface *g, bool forceRedraw) {
-
-	if (!_isVisible)
-		return false;
-
-	if (_dimensionsDirty)
-		calcSubMenuBounds(_items[0]->submenu, _mouseX, _mouseY + _offsetY);
-
-	if (!_contentIsDirty && !forceRedraw)
-		return false;
-	_contentIsDirty = false;
-
-	_composeSurface->clear(_wm->_colorGreen);
-	renderSubmenu(_items[0]->submenu, false);
-
-	if (g)
-		g->transBlitFrom(*_composeSurface, _wm->_colorGreen);
-
-	if (!(_wm->_mode & kWMModeNoSystemRedraw) && !(_wm->_mode & kWMModalMenuMode) && g)
-		g_system->copyRectToScreen(g->getPixels(), g->pitch, 0, 0, g->w, g->h);
-
-	return true;
+void MacPopUp::appendItems(const Common::String &items) {
+	appendMenu(_items[0]->submenu, items, 0);
 }
 
-void MacPopUp::closeMenu() {
-	// Special handling of popup closing (for example when displaying closing animation)
-	int activeSubItem = getLastSelectedSubmenuItem(); // Find selected item
+MacMenuItem *MacPopUp::getItem(int item) const {
+	const ItemArray &items = _items[0]->submenu->items;
+	return item > 0 && item <= (int)items.size() ? items[item - 1] : nullptr;
+}
 
-	if (activeSubItem != -1) {
-		// Do the blinking animation
-		for (int i = 0; i < kNumBlinks; i++) {
-			_items[0]->submenu->highlight = -1; // No selection
-			draw(_wm->_screen, true);
-			g_system->updateScreen();
-			g_system->delayMillis(kBlinkDelay);
+int MacPopUp::getItemHeight(int item) const {
+	// Shadows and outlines make a font higher
+	const int style = getItem(item)->style;
+	const int height = kPlainHeight + (style & kMacFontShadow ? 3 : style & kMacFontOutline ? 2 : 0);
+	return hasIcon(item) ? MAX<int>(kIconHeight, height) : height;
+}
 
-			_items[0]->submenu->highlight = activeSubItem; // Selection
-			draw(_wm->_screen, true);
-			g_system->updateScreen();
-			g_system->delayMillis(kBlinkDelay);
+Common::Rect MacPopUp::getItemRect(int item) const {
+	int top = _rect.top;
+	for (int i = 1; i < item; i++)
+		top += getItemHeight(i);
+	const Common::Rect r(_rect.left, top, _rect.right, top + getItemHeight(item));
+
+	// The arrows are in the place of items
+	const int first = _visible.top + (_rect.top < _visible.top ? kPlainHeight : 0);
+	const int last = _visible.bottom - (_rect.bottom > _visible.bottom ? kPlainHeight : 0);
+	return r.top >= first && r.bottom <= last ? r : Common::Rect();
+}
+
+int MacPopUp::getItemAt(const Common::Point &pos) const {
+	for (int i = 1; getItem(i); i++) {
+		if (getItemRect(i).contains(pos))
+			return getItem(i)->enabled && !getItem(i)->text.empty() ? i : 0;
+	}
+	return 0;
+}
+
+void MacPopUp::scroll(const Common::Point &pos) {
+	if (!_visible.contains(pos))
+		return;
+	if (_rect.top < _visible.top && pos.y < _visible.top + kPlainHeight)
+		_rect.translate(0, MIN<int>(kPlainHeight, _visible.top - _rect.top));
+	else if (_rect.bottom > _visible.bottom && pos.y >= _visible.bottom - kPlainHeight)
+		_rect.translate(0, -MIN<int>(kPlainHeight, _rect.bottom - _visible.bottom));
+}
+
+int MacPopUp::run(int x, int y, int item) {
+	int width = 0, height = 0, top = y;
+	for (int i = 1; getItem(i); i++) {
+		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (hasIcon(i) ? kIconSize : 0));
+		if (i < item)
+			top -= getItemHeight(i);
+		height += getItemHeight(i);
+	}
+	if (!height)
+		return 0;
+
+	_wm->draw();	// Without the menu bar's open menu
+	_background.copyFrom(*_wm->_screen);
+
+	width += kTextLeft + kTextRight;
+	x = CLIP(x, 1, MAX(1, _background.w - width - 2));
+	_rect = Common::Rect(x, top, x + width, top + height);
+	_visible = Common::Rect(x, MAX(top, 1), x + width, MIN<int>(top + height, _background.h));
+	if (_visible.height() < 2 * kPlainHeight)
+		return 0;
+
+	_wm->pushCursor(kMacCursorArrow, nullptr);
+	_selected = getItemAt(g_system->getEventManager()->getMousePos());
+	drawPopUp();
+
+	uint32 nextScroll = 0;
+	for (bool isOpen = true; isOpen;) {
+		Common::Event event;
+		while (isOpen && g_system->getEventManager()->pollEvent(event)) {
+			switch (event.type) {
+			case Common::EVENT_QUIT:
+			case Common::EVENT_RETURN_TO_LAUNCHER:
+				_selected = 0;
+				isOpen = false;
+				break;
+			case Common::EVENT_LBUTTONUP:
+				isOpen = false;
+				// fall through
+			case Common::EVENT_MOUSEMOVE:
+				if (_selected != getItemAt(event.mouse)) {
+					_selected = getItemAt(event.mouse);
+					drawPopUp();
+				}
+				break;
+			default:
+				break;
+			}
+		}
+
+		const int oldTop = _rect.top;
+		if (isOpen && g_system->getMillis() >= nextScroll) {
+			scroll(g_system->getEventManager()->getMousePos());
+			nextScroll = g_system->getMillis() + kScrollDelay;
+		}
+		if (oldTop != _rect.top)
+			drawPopUp();
+
+		g_system->updateScreen();
+		g_system->delayMillis(10);
+	}
+
+	const int result = _selected;
+	for (int i = 0; result && i < 2 * kBlinks; i++) {
+		_selected = i & 1 ? result : 0;
+		drawPopUp();
+		g_system->updateScreen();
+		g_system->delayMillis(kBlinkDelay);
+	}
+
+	_wm->_screen->blitFrom(_background);
+	g_system->copyRectToScreen(_background.getPixels(), _background.pitch, 0, 0, _background.w, _background.h);
+	_wm->popCursor();
+	return result;
+}
+
+void MacPopUp::drawPopUp() {
+	ManagedSurface *screen = _wm->_screen;
+	const uint32 black = _wm->_colorBlack;
+	Common::Rect frame(_visible);
+	frame.grow(1);
+
+	screen->fillRect(_visible, _wm->_colorWhite);
+	screen->frameRect(frame, black);
+	screen->vLine(frame.right, frame.top + 3, frame.bottom, black);
+	screen->hLine(frame.left + 3, frame.bottom, frame.right, black);
+
+	for (int i = 1; getItem(i); i++) {
+		const Common::Rect r = getItemRect(i);
+		if (!r.isEmpty())
+			drawItem(i, r);
+	}
+	if (_rect.top < _visible.top)
+		drawArrow(Common::Rect(_visible.left, _visible.top, _visible.right, _visible.top + kPlainHeight), true);
+	if (_rect.bottom > _visible.bottom)
+		drawArrow(Common::Rect(_visible.left, _visible.bottom - kPlainHeight, _visible.right, _visible.bottom), false);
+
+	g_system->copyRectToScreen(screen->getPixels(), screen->pitch, 0, 0, screen->w, screen->h);
+}
+
+void MacPopUp::drawItem(int item, const Common::Rect &r) {
+	ManagedSurface *screen = _wm->_screen;
+	const MacMenuItem *info = getItem(item);
+	const uint32 white = _wm->_colorWhite;
+	const uint32 color = item == _selected ? white : _wm->_colorBlack;
+
+	if (info->text.empty()) {
+		for (int x = r.left; x < r.right; x += 2)
+			screen->setPixel(x, r.top + r.height() / 2, color);
+		return;
+	}
+
+	if (item == _selected)
+		screen->fillRect(r, _wm->_colorBlack);
+
+	int x = r.left + kTextLeft;
+	int y = r.top;
+	if (hasIcon(item)) {
+		const Common::Array<uint32> &icon = _icons[item];
+		for (int row = 0; row < kIconSize; row++) {
+			for (int column = 0; column < kIconSize; column++) {
+				if (icon[row] & (0x80000000 >> column))
+					screen->setPixel(x + column, r.top + 1 + row, color);
+			}
+		}
+		x += kIconText;
+		y += (r.height() - kPlainHeight) / 2;
+	}
+	getMenuFont(info->style)->drawString(screen, info->text, x, y, r.right - x, color);
+
+	if (info->checked && info->checkSymbol) {
+		const bool isCheckMark = info->checkSymbol == 18 && _wm->_fontMan->hasBuiltInFonts();
+		getMenuFont()->drawChar(screen, isCheckMark ? 0xD7 : info->checkSymbol, r.left + kMarkLeft, y, color);
+	}
+
+	if (!info->enabled) {
+		for (int py = r.top; py < r.bottom; py++) {
+			for (int px = r.left + ((r.left + py) & 1); px < r.right; px += 2)
+				screen->setPixel(px, py, white);
 		}
 	}
-
-	if (_isSmart && activeSubItem != -1) {
-		// Smart menu, open menu at offset position (so selected item under cursor)
-		int yDisplace = -activeSubItem * _menuDropdownItemHeight;
-		_offsetY = _mouseY + yDisplace > 0 ? yDisplace : -_mouseY; // If offset sum gets out of window, then position menu to 0 (ie below top of window)
-
-		// Checkmark handling
-		setCheckMark(_items[0]->submenu->items[activeSubItem], true);
-
-		// // Uncheck previous item if checked
-		if (_prevCheckedItem != -1 && _prevCheckedItem != activeSubItem) {
-			setCheckMark(_items[0]->submenu->items[_prevCheckedItem], false);
-		}
-
-		_prevCheckedItem = activeSubItem;
-	}
-
-	_isModal = false;
-
-	// Close now
-	MacMenu::closeMenu();
 }
 
-uint32 MacPopUp::drawAndSelectMenu(int x, int y, int item) {
-	_mouseX = x;
-	_mouseY = y;
-
-	// If menu is not active, then activate it!
-	if (!_active)
-		_wm->activateMenu();
-	setActive(true);
-
-	_contentIsDirty = true; // Set true to force refresh menu open changes
-
-	_isModal = true;
-
-	// Push our submenu to stack
-	_menustack.clear();
-	_menustack.push_back(_items[0]->submenu);
-
-	_items[0]->submenu->visStart = 0;
-	_items[0]->submenu->visEnd = 0;
-	_items[0]->submenu->scroll = 0;
-	_offsetY = 0;
-
-	if (_isSmart) {
-		int activeSubItem = getLastSelectedSubmenuItem();
-
-		if (activeSubItem != -1)
-			_offsetY = -activeSubItem * _menuDropdownItemHeight;
-		else if (_prevCheckedItem != -1)
-			_offsetY = -_prevCheckedItem * _menuDropdownItemHeight;
-
-		while (_offsetY + _mouseY < 0) {
-			_offsetY += _menuDropdownItemHeight;
-
-			_items[0]->submenu->visStart++;
-		}
-
-		int itemsLeft = _items[0]->submenu->items.size() - _items[0]->submenu->visStart;
-		int spaceLeft = _composeSurface->h - MIN(_mouseY + _offsetY, _mouseY);
-		_items[0]->submenu->visEnd = MAX(0, itemsLeft - spaceLeft / _menuDropdownItemHeight);
+void MacPopUp::drawArrow(const Common::Rect &r, bool up) {
+	for (int i = 0; i < 6; i++) {
+		const int y = up ? r.top + 5 + i : r.bottom - 6 - i;
+		_wm->_screen->hLine(r.left + kTextLeft + 5 - i, y, r.left + kTextLeft + 5 + i, _wm->_colorBlack);
 	}
-
-
-	// Highlight previous item if smart menu
-	if (_isSmart && getLastSelectedSubmenuItem() != -1) {
-		_activeItem = 0;
-		_activeSubItem = getLastSelectedSubmenuItem();
-		// Also select the item
-		_items[0]->submenu->highlight = getLastSelectedSubmenuItem();
-	}
-
-	// Display menu and update according to events
-	this->draw(_wm->_screen);
-	eventLoop();
-
-	int activeSubItem = getLastSelectedSubmenuItem();
-	if (activeSubItem == -1)
-		return item;
-
-	// Return one indexed item!
-	return activeSubItem + 1;
 }
 
-Common::String MacPopUp::getItemText(int item) {
-	// Convert 1-indexed item to 0 indexed
-	item = item - 1;
-	MacMenuItem *menu = getMenuItem(_menuItemId);
-	MacMenuItem *submenu = getSubMenuItem(menu, item);
-	return getName(submenu);
-}
-} // end of namespace Graphics
+} // End of namespace Graphics

@@ -198,8 +198,7 @@ protected:
 	int _activeItem;
 	int _activeSubItem;
 
-	bool _isModal;
-
+	const Font *getMenuFont(int slant = kMacFontRegular);
 	void calcSubMenuBounds(MacMenuSubMenu *menu, int x, int y);
 
 private:
@@ -210,7 +209,6 @@ private:
 
 private:
 	bool checkCallback(bool unicode = false);
-	const Font *getMenuFont(int slant = kMacFontRegular);
 	Common::CodePage getMenuEncoding() const;
 	const Common::String getAcceleratorString(MacMenuItem *item, const char *prefix);
 	void processTabs();
