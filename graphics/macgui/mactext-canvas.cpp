@@ -665,6 +665,23 @@ void MacTextCanvas::reallocSurface() {
 		delete _surface;
 		_surface = n;
 
+		// realloc charBoxMask and copy old content
+		ManagedSurface *newCharBoxMask = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+		newCharBoxMask->clear(0);
+		newCharBoxMask->blitFrom(*_charBoxMask, Common::Point(0, 0));
+
+		delete _charBoxMask;
+		_charBoxMask = newCharBoxMask;
+
+		// realloc glyphMask and copy old content
+		ManagedSurface *newGlyphMask = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+		newGlyphMask->clear(0);
+		newGlyphMask->blitFrom(*_glyphMask, Common::Point(0, 0));
+
+		delete _glyphMask;
+		_glyphMask = newGlyphMask;
+
+
 		// same as shadow surface
 		if (_textShadow) {
 			ManagedSurface *newShadowSurface = new ManagedSurface(_maxWidth, _textMaxHeight, _wm->_pixelformat);
