@@ -29,13 +29,7 @@
 
 #include "scooby/common/span_utils.h"
 
-// Preserves the overlapping recovered lifetimes that consume the shared
-// graphics workspace prefix.
-//
-// Ghidra g_abSharedGraphicsWorkspace spans 0xFF2C00-0xFF37FF. The currently
-// recovered inventory-pattern lifetime extends through 0xFF37FF; interface
-// transitions and the interaction-action menu alias its first 0x180 bytes.
-// Process reset clears this complete prefix before any owner can consume it.
+// Shared working memory used by the original game engine to unpack tiles or backup the tile attribute data
 
 namespace Scooby {
 
@@ -45,15 +39,10 @@ public:
 		Common::fill(_bytes.begin(), _bytes.end(), 0);
 	}
 
-	// Gets the aliased 0xFF2C00-0xFF2D7F prefix transferred by room/interface
-	// transitions and preserved around the interaction-action menu.
 	Span<uint8> interfaceTileBlock() {
 		return Span<uint8>(_bytes.data(), kInterfaceTileBlockByteCount);
 	}
 
-	// Gets the complete 0xFF2C00-0xFF37FF inventory-pattern staging range
-	// without breaking its alias with interface-transition and
-	// interaction-action menu lifetimes.
 	Span<uint8> inventoryPatterns() {
 		return Span<uint8>(_bytes.data(), _bytes.size());
 	}

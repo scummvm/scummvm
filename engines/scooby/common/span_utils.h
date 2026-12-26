@@ -29,10 +29,6 @@
 #include "common/span.h"
 #include "common/type_traits.h"
 
-// The engine uses ScummVM's bounds-checked Common::Span. These helpers cover what Common::Span does not
-// provide itself: making a span over a Common::Array, filling a span, and copying
-// a span into a new Common::Array.
-
 namespace Scooby {
 
 using Common::Span;

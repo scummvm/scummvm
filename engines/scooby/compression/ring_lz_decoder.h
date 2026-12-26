@@ -29,9 +29,7 @@
 #include "scooby/assets/rom.h"
 
 namespace Scooby {
-// Reimplements Ghidra DecompressRingLz at 0x000097AA through its reserved
-// zero back-reference terminator.
-//
+
 // One-bit tags are consumed MSB first. Literals carry eight bits; matches
 // carry a 12-bit absolute offset and a four-bit length encoding 2-17 bytes.
 // The zero-filled 4 KiB ring starts writing at index one, and match offset

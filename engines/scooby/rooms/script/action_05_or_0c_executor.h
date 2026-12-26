@@ -36,21 +36,15 @@
 #include "scooby/runtime/runtime_state.h"
 #include "scooby/types.h"
 
-// Owns the shared Action05/0C progress gate and Action05's temporary room-presentation lifecycle.
+// Owns the shared Action05/0C progress gate and Action05's scared close-up: a full-screen shot of Shaggy and
+// Scooby looking scared, shown on temporary planes and palette before the room is restored. In Blake's Hotel the
+// hallway doors use Action05 the first time a door is opened and Action0C, which skips the close-up, afterwards.
 
 namespace Scooby {
 
 class RoomScriptAction05Or0CExecutor {
 public:
-	// Binds the shared handler to its temporary graphics, input, interaction, and transition owners.
-	// rom: verified cartridge containing the command record and temporary presentation assets.
-	// scene: logical scene that replaces the original VRAM, CRAM, and sprite-table operations.
-	// state: shared progress, camera, input, display, actor, and interaction state.
-	// actorAnimator: owner of the recovered actor-animation update called after room restoration.
-	// waitForRoomVerticalBlank: callback-aware clocked frame used by every room wait.
-	// interactions: owner of the canonical interaction-display refresh called after restoration.
-	// roomInterfaceTransitions: owner of the separate Action1D transition reached by both action branches.
-	// tileStreamer: owner of the explicit room viewport redraw after content restoration.
+
 	RoomScriptAction05Or0CExecutor(const ScoobyDooRom &rom, TileScene &scene,
 								   RuntimeState &state,
 								   RoomActorAnimator &actorAnimator,
@@ -64,7 +58,7 @@ public:
 		  _tileStreamer(tileStreamer) {
 	}
 
-	// Runs the shared progress gate, the complete Action05 presentation, or Action0C's direct transition.
+	// Runs the shared progress gate, then either Action05's scared close-up or Action0C's direct transition.
 	//
 	// Ghidra: executeRoomScriptAction05Or0C (0x000045A4). The current command record remains the source of the
 	// original (2,A5) action-word comparison. Restoring the temporary content retains the separate
