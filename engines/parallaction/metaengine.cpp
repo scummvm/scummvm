@@ -99,6 +99,7 @@ bool ParallactionMetaEngine::hasFeature(MetaEngineFeature f) const {
 		(f == kSupportsListSaves) ||
 		(f == kSimpleSavesNames) ||
 		(f == kSupportsDeleteSave) ||
+		(f == kSupportsLoadingDuringStartup) ||
 		(f == kSavesUseExtendedFormat);
 }
 

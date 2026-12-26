@@ -135,7 +135,7 @@ static const PARALLACTIONGameDescription gameDescriptions[] = {
 			Common::EN_ANY,
 			Common::kPlatformAmiga,
 			ADGF_DEMO,
-			GUIO2(GUIO_NOSPEECH, GAMEOPTION_TTS)
+			GUIO3(GUIO_NOSPEECH, GUIO_NOLAUNCHLOAD, GAMEOPTION_TTS)
 		},
 		GType_Nippon,
 		GF_LANG_EN | GF_DEMO,
@@ -187,7 +187,7 @@ static const PARALLACTIONGameDescription gameDescriptions[] = {
 			Common::UNK_LANG,
 			Common::kPlatformDOS,
 			ADGF_DEMO | ADGF_UNSTABLE,
-			GUIO2(GUIO_NOSPEECH, GAMEOPTION_TTS)
+			GUIO3(GUIO_NOSPEECH, GUIO_NOLAUNCHLOAD, GAMEOPTION_TTS)
 		},
 		GType_BRA,
 		GF_LANG_EN | GF_DEMO,
@@ -215,7 +215,7 @@ static const PARALLACTIONGameDescription gameDescriptions[] = {
 			Common::UNK_LANG,
 			Common::kPlatformAmiga,
 			ADGF_DEMO | ADGF_UNSTABLE,
-			GUIO2(GUIO_NOSPEECH, GAMEOPTION_TTS)
+			GUIO3(GUIO_NOSPEECH, GUIO_NOLAUNCHLOAD, GAMEOPTION_TTS)
 		},
 		GType_BRA,
 		GF_LANG_EN | GF_DEMO,
@@ -229,7 +229,6 @@ static const PARALLACTIONGameDescription gameDescriptions[] = {
 class ParallactionMetaEngineDetection : public AdvancedMetaEngineDetection<Parallaction::PARALLACTIONGameDescription> {
 public:
 	ParallactionMetaEngineDetection() : AdvancedMetaEngineDetection(Parallaction::gameDescriptions, parallactionGames) {
-		_guiOptions = GUIO1(GUIO_NOLAUNCHLOAD);
 	}
 
 	const char *getName() const override {
