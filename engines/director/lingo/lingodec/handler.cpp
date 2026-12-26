@@ -420,6 +420,17 @@ bool Handler::isRepeatWithIn(uint32 startIndex, uint32 endIndex) {
 	return true;
 }
 
+bool Handler::isExitRepeatTarget(uint32 targetIndex, const LoopNode *loop) {
+	return targetIndex >= 1
+		&& bytecodeArray[targetIndex - 1].opcode == kOpEndRepeat
+		&& bytecodeArray[targetIndex - 1].ownerLoop == loop->startIndex;
+}
+
+bool Handler::isNextRepeatTarget(uint32 targetIndex, const LoopNode *loop) {
+	return bytecodeArray[targetIndex].tag == kTagNextRepeatTarget
+		&& bytecodeArray[targetIndex].ownerLoop == loop->startIndex;
+}
+
 BytecodeTag Handler::identifyLoop(uint32 startIndex, uint32 endIndex) {
 	if (isRepeatWithIn(startIndex, endIndex))
 		return kTagRepeatWithIn;
@@ -782,10 +793,10 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 			auto &targetBytecode = bytecodeArray[targetIndex];
 			auto ancestorLoop = ast.currentBlock->ancestorLoop();
 			if (ancestorLoop) {
-				if (bytecodeArray[targetIndex - 1].opcode == kOpEndRepeat && bytecodeArray[targetIndex - 1].ownerLoop == ancestorLoop->startIndex) {
+				if (isExitRepeatTarget(targetIndex, ancestorLoop)) {
 					translation = Common::SharedPtr<Node>(new ExitRepeatStmtNode(bytecode.pos));
 					break;
-				} else if (bytecodeArray[targetIndex].tag == kTagNextRepeatTarget && bytecodeArray[targetIndex].ownerLoop == ancestorLoop->startIndex) {
+				} else if (isNextRepeatTarget(targetIndex, ancestorLoop)) {
 					translation = Common::SharedPtr<Node>(new NextRepeatStmtNode(bytecode.pos));
 					break;
 				}
@@ -1061,6 +1072,14 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 			size_t targetIndex = bytecodePosMap[jmpPos];
 			auto &targetBytecode = bytecodeArray[targetIndex];
 			auto &prevFromTarget = bytecodeArray[targetIndex - 1];
+			bool prevLeavesCase = false;
+			auto ancestorLoop = ast.currentBlock->ancestorLoop();
+			if (prevFromTarget.opcode == kOpJmp && ancestorLoop) {
+				auto prevJumpTarget = bytecodePosMap.find(prevFromTarget.pos + prevFromTarget.obj);
+				if (prevJumpTarget != bytecodePosMap.end()) {
+					prevLeavesCase = isExitRepeatTarget(prevJumpTarget->second, ancestorLoop) || isNextRepeatTarget(prevJumpTarget->second, ancestorLoop);
+				}
+			}
 			CaseExpect expect;
 			if (notEq) {
 				expect = kCaseExpectOr; // Expect an equivalent case after this one.
@@ -1068,7 +1087,7 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 				expect = kCaseExpectNext; // Expect a different case after this one.
 			} else if (targetBytecode.opcode == kOpPop
 					&& targetBytecode.obj == 1
-					&& (prevFromTarget.opcode != kOpJmp || prevFromTarget.pos + prevFromTarget.obj == targetBytecode.pos)) {
+					&& (prevFromTarget.opcode != kOpJmp || prevFromTarget.pos + prevFromTarget.obj == targetBytecode.pos || prevLeavesCase)) {
 				expect = kCaseExpectEnd; // Expect the end of the switch statement.
 			} else {
 				expect = kCaseExpectOtherwise; // Expect an 'otherwise' block.

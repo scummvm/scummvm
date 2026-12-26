@@ -82,6 +82,8 @@ struct Handler {
 	Common::SharedPtr<Node> readChunkRef(uint32 offset, Common::SharedPtr<Node> string);
 	void tagLoops();
 	bool isRepeatWithIn(uint32 startIndex, uint32 endIndex);
+	bool isExitRepeatTarget(uint32 targetIndex, const LoopNode *loop);
+	bool isNextRepeatTarget(uint32 targetIndex, const LoopNode *loop);
 	BytecodeTag identifyLoop(uint32 startIndex, uint32 endIndex);
 	void parse();
 	uint32 translateBytecode(Bytecode &bytecode, uint32 index);
