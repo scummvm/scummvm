@@ -342,11 +342,19 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			// Okay, now we are either at the end of the line, or in the next
 			// chunk definition. That means, that we have to store the previous chunk
-			chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize : _maxWidth);
 
-			curTextLine = &_text[curLine];
+			// While inside table everything is surrounded by styling anchors, so there is nothing to chop
+			if (!inTable) {
+				chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize : _maxWidth);
 
-			firstLineIndent = curTextLine->firstLineIndent;
+				curTextLine = &_text[curLine];
+
+				firstLineIndent = curTextLine->firstLineIndent;
+			} else {
+				if (!tmp.empty()) {
+					warning("Ignoring unanchored text while in table mode: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
+				}
+			}
 
 			tmp.clear();
 
