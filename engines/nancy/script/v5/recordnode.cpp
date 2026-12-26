@@ -189,6 +189,31 @@ Common::Rect Record::getScreenClip() const {
 	return clip;
 }
 
+// In the exe, a Transformer with a clip tests the mouse against it before the
+// records attached to it. A clip without a size lets everything through.
+bool Record::isInClip(const Common::Point32 &point) const {
+	if (!_nodeState) {
+		return true;
+	}
+
+	for (const GraphNode *node = _parentNode; node; node = node->getParent()) {
+		const ClipTransformerRecord *transformer = toClipTransformer(node->getOwner());
+		const ScriptRect *clip = transformer ? transformer->getClip() : nullptr;
+		if (!clip || (clip->left == clip->right && clip->top == clip->bottom)) {
+			continue;
+		}
+
+		double x = point.x;
+		double y = point.y;
+		node->getTransform().inverse().transformPoint(x, y);
+		if (!clip->contains((int32)floor(x), (int32)floor(y))) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
 uint32 Record::applyAlpha(uint32 modColor) const {
 	if (!_nodeState) {
 		return modColor;

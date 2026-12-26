@@ -84,6 +84,10 @@ Common::Rect Record::getScreenClip() const {
 	return Common::Rect();
 }
 
+bool Record::isInClip(const Common::Point32 &) const {
+	return true;
+}
+
 uint32 Record::applyAlpha(uint32 modColor) const {
 	return modColor;
 }

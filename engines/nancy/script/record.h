@@ -230,6 +230,10 @@ public:
 	// draw in; empty for all of it
 	Common::Rect getScreenClip() const;
 
+	// Nancy26: whether a point of the screen is in the clip rects of those
+	// Transformers, which keep the mouse away from what they cut off
+	bool isInClip(const Common::Point32 &point) const;
+
 	// A color what the record draws gets multiplied with, made as see-through
 	// as the record is
 	uint32 applyAlpha(uint32 modColor) const;

@@ -204,13 +204,19 @@ static void updateDrag(Record *pressed, Record *under) {
 	}
 }
 
+// What a Transformer cuts off can't be under the mouse: Nancy26's inventory
+// items scroll under the phone button
+static bool isUnderMouse(const Record *record, const Common::Point32 &point) {
+	return record->hitTest(point) && record->isInClip(point);
+}
+
 static void updateHover(const Common::Array<Record *> &records) {
 	InputState &state = getState();
 
 	Record *under = nullptr;
 	if (state.hasMouse) {
 		for (Record *record : records) {
-			if (record->isMouseRegion() && record->hitTest(state.mouse)) {
+			if (record->isMouseRegion() && isUnderMouse(record, state.mouse)) {
 				under = record;
 				break;
 			}
@@ -223,7 +229,7 @@ static void updateHover(const Common::Array<Record *> &records) {
 	// A hotspot that is held down is the only one the mouse can be over
 	Record *hovered = under;
 	if (pressed) {
-		hovered = state.hasMouse && pressed->hitTest(state.mouse) ? pressed : nullptr;
+		hovered = state.hasMouse && isUnderMouse(pressed, state.mouse) ? pressed : nullptr;
 	}
 
 	if (hovered == state.hovered) {
