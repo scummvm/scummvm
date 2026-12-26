@@ -196,6 +196,7 @@ namespace Director {
 const char *PrintOMaticXObj::xlibName = "PrintOMatic";
 const XlibFileDesc PrintOMaticXObj::fileNames[] = {
 	{ "PrintOMatic",   nullptr },
+	{ "PrintOMatic MX",   nullptr },
 	{ "PMATIC",   nullptr },
 	{ "POMLITE",   nullptr },
 	{ nullptr,        nullptr },
@@ -270,6 +271,7 @@ static MethodProto xlibMethods[] = {
 	{ "getPageSetup",				PrintOMaticXObj::m_getPageSetup,		 2, 2,	400 },
 	{ "hideMessages",				PrintOMaticXObj::m_hideMessages,		 1, 1,	400 },
 	{ "setPageNumSymbol",				PrintOMaticXObj::m_setPageNumSymbol,		 1, 1,	400 },
+	{ "getVersion",				PrintOMaticXObj::m_getVersion,		 0, 0,	500 },
 	{ "register",				PrintOMaticXObj::m_register,		 1, 1,	400 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
@@ -381,6 +383,7 @@ XOBJSTUB(PrintOMaticXObj::m_savePageSetup, 0)
 XOBJSTUB(PrintOMaticXObj::m_getPageSetup, 0)
 XOBJSTUBNR(PrintOMaticXObj::m_hideMessages)
 XOBJSTUB(PrintOMaticXObj::m_setPageNumSymbol, 0)
+XOBJSTUB(PrintOMaticXObj::m_getVersion, "1.8")
 
 void PrintOMaticXObj::m_register(int nargs) {
 	Common::String serialNumber = g_lingo->pop().asString();

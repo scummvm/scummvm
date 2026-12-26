@@ -105,6 +105,7 @@ void m_savePageSetup(int nargs);
 void m_getPageSetup(int nargs);
 void m_hideMessages(int nargs);
 void m_setPageNumSymbol(int nargs);
+void m_getVersion(int nargs);
 void m_register(int nargs);
 
 } // End of namespace PrintOMaticXObj
