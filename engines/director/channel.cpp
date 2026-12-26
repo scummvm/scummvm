@@ -468,7 +468,10 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 				Common::Rect srcRect = destRect;
 				srcRect.translate(-destOrigin.x, -destOrigin.y);
 				debugC(8, kDebugImages, "Channel::getMask(): cast mask %s, orig %dx%d, dest %dx%d, crop %d,%d %dx%d",  maskID.asString().c_str(), bitmap->_picture->_surface.w, bitmap->_picture->_surface.h, bbox.width(), bbox.height(), destRect.left, destRect.top, destRect.width(), destRect.height());
-				_mask->copyRectToSurface(maskSurface, destRect.left, destRect.top, srcRect);
+				if (maskSurface.getPixels() && !srcRect.isEmpty())
+					_mask->copyRectToSurface(maskSurface, destRect.left, destRect.top, srcRect);
+				else
+					warning("Channel::getUndistortedMask(): The mask %s is empty", maskID.asString().c_str());
 				convertMaskToLevels(_mask, destRect, depth);
 				if (!stretchedRect.isEmpty() && _mask->getBounds() != stretchedRect) {
 					Graphics::Surface *stretched = depth == 1 ? _mask->rawSurface().scale(stretchedRect.width(), stretchedRect.height()) : scaleMaskLevels(*_mask, stretchedRect.width(), stretchedRect.height(), depth);
