@@ -1113,7 +1113,6 @@ void TextXtra::setKeyboardFocus(int spriteId, bool isAllSelected) {
 	if (channel) {
 		movie->_currentKeyDownCastID = channel->_sprite->_castId;
 		movie->_currentKeyDownSpriteScriptID = channel->_sprite->_scriptId;
-		movie->_currentKeyDownSpriteImmediate = channel->_sprite->_immediate;
 	}
 }
 

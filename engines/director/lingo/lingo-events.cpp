@@ -194,7 +194,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_currentMouseDownChannelId = event.channelId;
 				_currentMouseDownCastID = _score->_channels[event.channelId]->_sprite->_castId;
 				_currentMouseDownSpriteScriptID = _score->_channels[event.channelId]->_sprite->_scriptId;
-				_currentMouseDownSpriteImmediate = _score->_channels[event.channelId]->_sprite->_immediate;
 			} else {
 				_currentHiliteChannelId = 0;
 				_mouseDownWasInButton = false;
@@ -203,7 +202,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_currentMouseDownChannelId = 0;
 				_currentMouseDownCastID = CastMemberID();
 				_currentMouseDownSpriteScriptID = CastMemberID();
-				_currentMouseDownSpriteImmediate = false;
 			}
 
 		} else if ((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) {
@@ -249,7 +247,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					const Sprite *released = _score->_channels[event.channelId]->_sprite;
 					_currentMouseDownCastID = released->_castId;
 					_currentMouseDownSpriteScriptID = released->_scriptId;
-					_currentMouseDownSpriteImmediate = released->_immediate;
 				}
 				_currentMouseDownChannelId = 0;
 			}
@@ -300,16 +297,13 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				return;
 
 			CastMemberID scriptId;
-			bool immediate = false;
 			Common::String initializerParams;
 			// Before D4, mouseUp goes to the mouseDown sprite; from D4 on it goes
 			// to the sprite under the mouse at release (see T_EVNT21 in D4-unit).
 			if (((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) && _vm->getVersion() < 400) {
 				scriptId = _currentMouseDownSpriteScriptID;
-				immediate = _currentMouseDownSpriteImmediate;
 			} else if (((event.event == kEventKeyDown) || (event.event == kEventKeyUp)) && _vm->getVersion() < 400) {
 				scriptId = _currentKeyDownSpriteScriptID;
-				immediate = _currentKeyDownSpriteImmediate;
 			} else {
 				// clickOn must reflect the release sprite so drop-target scripts
 				// can identify the channel
@@ -340,8 +334,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 
 					scriptId = sprite->_scriptId;
 				}
-
-				immediate = sprite->_immediate;
 			}
 
 			if (_vm->getVersion() >= 600) {
@@ -364,8 +356,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				} else if (script->_eventHandlers.contains(kEventGeneric) || (_vm->getVersion() < 400 && script->_eventHandlers.empty())) {
 					// D3-style sprite script, not contained in a handler
 					// Before D4, one with only a comment also keeps the script of the cast member from running
-					// If sprite is immediate, its script is run on mouseDown, otherwise on mouseUp
-					if ((event.event == kEventMouseDown && immediate) || (event.event == kEventMouseUp && !immediate)) {
+					if (event.event == kEventMouseUp) {
 						event.event = kEventGeneric;
 						event.scriptType = kScoreScript;
 						event.scriptId = scriptId;
@@ -571,31 +562,29 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		break;
 	}
 
+	// Pressing an immediate sprite sends mouseUp at once, and nothing when the button is released
+	if (event == kEventMouseDown) {
+		uint16 spriteId = _vm->getVersion() < 400 ? _score->getActiveSpriteIDFromPos(pos) : _score->getMouseSpriteIDFromPos(pos);
+		Sprite *sprite = _score->getSpriteById(spriteId);
+		_currentMouseDownSpriteImmediate = sprite && sprite->_immediate;
+		if (_currentMouseDownSpriteImmediate) {
+			queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos, spriteId));
+			queue.push(LingoEvent(kEventMouseDown, eventId, kCastHandler, false, pos, spriteId));
+			_nextEventId++;
+			queue.push(LingoEvent(kEventMouseUp, _nextEventId, kSpriteHandler, false, pos, spriteId));
+			queue.push(LingoEvent(kEventMouseUp, _nextEventId, kCastHandler, false, pos, spriteId));
+			return;
+		}
+	} else if (event == kEventMouseUp && _currentMouseDownSpriteImmediate) {
+		_currentMouseDownSpriteImmediate = false;
+		return;
+	}
+
 	if (_vm->getVersion() < 400) {
 		// In D2-3, specific objects handle each event, with no passing
 		switch(event) {
 		case kEventMouseUp:
-			if (_vm->getVersion() >= 300) {
-				uint16 spriteId = _score->getMouseSpriteIDFromPos(pos);
-				Sprite *sprite = _score->getSpriteById(spriteId);
-				if (sprite && sprite->_immediate)
-					break;
-			}
-			// fall through
 		case kEventMouseDown:
-			if (_vm->getVersion() >= 300) {
-				uint16 spriteId = _score->getMouseSpriteIDFromPos(pos);
-				Sprite *sprite = _score->getSpriteById(spriteId);
-				if (sprite && sprite->_immediate) {
-					queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos));
-					queue.push(LingoEvent(kEventMouseDown, eventId, kCastHandler, false, pos));
-					_nextEventId++;
-					int mouseUpEventId = _nextEventId;
-					queue.push(LingoEvent(kEventMouseUp, mouseUpEventId, kSpriteHandler, false, pos));
-					queue.push(LingoEvent(kEventMouseUp, mouseUpEventId, kCastHandler, false, pos));
-					break;
-				}
-			}
 			queue.push(LingoEvent(event, eventId, kSpriteHandler, false, pos));
 			queue.push(LingoEvent(event, eventId, kCastHandler, false, pos));
 			break;
@@ -631,28 +620,11 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		 * for the same event will be ignored unless the pass command was called.
 		 */
 
-		uint16 spriteId = _score->getMouseSpriteIDFromPos(pos);
-		Sprite *sprite = _score->getSpriteById(spriteId);
-
 		switch (event) {
 		case kEventKeyUp:
 		case kEventKeyDown:
 		case kEventMouseUp:
-			if (sprite && sprite->_immediate) {
-				break;
-			}
-			// fall through
 		case kEventMouseDown:
-			if (sprite && sprite->_immediate) {
-				queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos, spriteId));
-				queue.push(LingoEvent(kEventMouseDown, eventId, kCastHandler, false, pos, spriteId));
-				_nextEventId++;
-				int mouseUpEventId = _nextEventId;
-				queue.push(LingoEvent(kEventMouseUp, mouseUpEventId, kSpriteHandler, false, pos, spriteId));
-				queue.push(LingoEvent(kEventMouseUp, mouseUpEventId, kCastHandler, false, pos, spriteId));
-				break;
-			}
-			// fall through
 		case kEventRightMouseUp:
 		case kEventRightMouseDown:
 		case kEventBeginSprite:

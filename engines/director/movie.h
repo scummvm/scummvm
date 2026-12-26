@@ -187,10 +187,9 @@ public:
 	uint16 _currentMouseDownChannelId;
 	CastMemberID _currentMouseDownCastID;
 	CastMemberID _currentMouseDownSpriteScriptID;
-	bool _currentMouseDownSpriteImmediate;
+	bool _currentMouseDownSpriteImmediate = false;
 	CastMemberID _currentKeyDownCastID;
 	CastMemberID _currentKeyDownSpriteScriptID;
-	bool _currentKeyDownSpriteImmediate;
 	uint16 _currentEditableTextChannel;
 	int _keyboardFocusSprite = -1;	// See TextXtra::getKeyboardFocus()
 	uint32 _lastEventTime;

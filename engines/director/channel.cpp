@@ -1158,7 +1158,6 @@ bool Channel::updateWidget() {
 			Movie *movie = g_director->getCurrentMovie();
 			movie->_currentKeyDownCastID = _sprite->_castId;
 			movie->_currentKeyDownSpriteScriptID = _sprite->_scriptId;
-			movie->_currentKeyDownSpriteImmediate = _sprite->_immediate;
 		}
 	}
 
