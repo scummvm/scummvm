@@ -747,7 +747,16 @@ void Channel::setCast(CastMemberID memberID) {
 	// dimensions of the sprite, -then- change the cast ID, and expect
 	// those custom dimensions to stick around.
 	const bool wasEmpty = !_sprite->_castId.member;
+	const bool keepsSetDims = !_sprite->_stretch && !(_score && _score->isRecording());
+	if (keepsSetDims)
+		_sprite->restoreSetDims();
+	const Common::Rect setDims(_sprite->_width, _sprite->_height);
 	_sprite->setCast(memberID, !_sprite->_stretch);
+	// The size in the score stays, it returns with the stretch
+	if (keepsSetDims && _sprite->_cast && _sprite->_cast->_type != kCastShape && _sprite->_cast->_type != kCastText) {
+		_sprite->_setDims = setDims;
+		_sprite->_hasSetDims = true;
+	}
 
 	// Until D6 a sprite recorded into an empty channel is black on white and at the place of the last one
 	if (wasEmpty && _sprite->_castId.member && _score && _score->isRecording() && g_director->getVersion() < 700) {
@@ -904,11 +913,13 @@ void Channel::setStretch(bool enabled) {
 		setDirty();
 
 		if (_sprite->_cast && _sprite->_textDims.isEmpty()) {
+			const bool hasSetDims = _sprite->_stretch || _sprite->_hasSetDims;
 			const Common::Rect setDims = _sprite->_stretch ? Common::Rect(_sprite->_width, _sprite->_height) : _sprite->_setDims;
 			Common::Rect bbox = _sprite->_cast->getBbox();
 			_sprite->setWidth(bbox.width());
 			_sprite->setHeight(bbox.height());
 			_sprite->_setDims = setDims;
+			_sprite->_hasSetDims = hasSetDims;
 		}
 	}
 	_sprite->_stretch = enabled;

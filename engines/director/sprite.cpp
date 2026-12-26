@@ -76,7 +76,7 @@ void Sprite::reset() {
 	_thickness = 0;
 	_width = 0;
 	_height = 0;
-	_setDims = Common::Rect();
+	_hasSetDims = false;
 	_moveable = false;
 	_isDragged = false;
 	_editable = false;
@@ -137,6 +137,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_startPoint = sprite._startPoint;
 	_width = sprite._width;
 	_setDims = sprite._setDims;
+	_hasSetDims = sprite._hasSetDims;
 	_textDims = sprite._textDims;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
@@ -522,12 +523,12 @@ bool Sprite::getAutoPuppet(AutoPuppetProperty property) {
 
 // Switching the stretch off does not forget the size that was set before
 void Sprite::restoreSetDims() {
-	if (_setDims.isEmpty())
+	if (!_hasSetDims)
 		return;
 
 	_width = _setDims.width();
 	_height = _setDims.height();
-	_setDims = Common::Rect();
+	_hasSetDims = false;
 }
 
 void Sprite::setWidth(int w) {
@@ -724,7 +725,7 @@ void Sprite::setBbox(int l, int t, int r, int b) {
 	setAutoPuppet(kAPHeight, true);
 	setAutoPuppet(kAPStretch, true);
 
-	_setDims = Common::Rect();
+	_hasSetDims = false;
 	_stretch = true;
 	if (_width && _height && isDistorted() && (_angleRot || _angleSkew || _thickness & kTFlip)) {
 		scaleToBbox(Common::Rect(l, t, MAX(l, r), MAX(t, b)));
@@ -1015,14 +1016,16 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		_startPoint = _scorePoint = nextSprite->_startPoint;
 		_isDragged = false;
 	}
+	// Without the stretch, a member set by Lingo has its own size
+	const bool hasOwnSize = getAutoPuppet(kAPCast) && !_stretch && _cast && _cast->_type != kCastShape && _cast->_type != kCastText;
 	// height and width seem to be copied back if the cast ID changes (e.g. intro of sabotenman)
-	if (!getAutoPuppet(kAPHeight) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBHeight))) {
+	if (!getAutoPuppet(kAPHeight) && !hasOwnSize && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBHeight))) {
 		_height = nextSprite->_height;
-		_setDims = Common::Rect();
+		_hasSetDims = false;
 	}
-	if (!getAutoPuppet(kAPWidth) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBWidth))) {
+	if (!getAutoPuppet(kAPWidth) && !hasOwnSize && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBWidth))) {
 		_width = nextSprite->_width;
-		_setDims = Common::Rect();
+		_hasSetDims = false;
 	}
 	if (!getAutoPuppet(kAPMoveable) && (nextSprite->_copyBackMask & kSCBMoveable)) {
 		// These belong to the colors, which may be puppets
