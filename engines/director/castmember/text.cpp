@@ -34,7 +34,9 @@
 #include "director/sprite.h"
 #include "director/window.h"
 #include "director/castmember/text.h"
+#include "director/lingo/lingo.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -206,15 +208,56 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, TextCastMember &source
 	_bgcolor = source._bgcolor;
 	_bgColorSet = source._bgColorSet;
 	_fgcolor = source._fgcolor;
+	for (int i = 0; i < 2; i++)
+		_exactColors[i] = source._exactColors[i];
+}
+
+static Datum decomposeColor(uint32 color) {
+	if (g_director->_wm->_pixelformat.bytesPerPixel == 1) {
+		const byte *rgb = g_director->getPalette() + 3 * color;
+		return Datum(new ColorObject(rgb[0], rgb[1], rgb[2]));
+	}
+	byte r, g, b;
+	g_director->_wm->_pixelformat.colorToRGB(color, r, g, b);
+	return Datum(new ColorObject(r, g, b));
+}
+
+Datum TextCastMember::getColor(bool isBack) {
+	const ExactColor &exact = _exactColors[isBack];
+	if (exact.isSet)
+		return Datum(new ColorObject(exact.r, exact.g, exact.b));
+	return decomposeColor(isBack ? getBackColor() : getForeColor(0, 1));
+}
+
+void TextCastMember::setColor(bool isBack, const Datum &value) {
+	const ColorObject *color = LingoValues::toColor(value);
+	if (!color) {
+		g_lingo->lingoError("Color expected");
+		return;
+	}
+
+	if (color->getPaletteIndex() >= 0) {
+		setField(isBack ? kTheBackColor : kTheForeColor, color->getPaletteIndex());
+		return;
+	}
+	ExactColor exact;
+	exact.isSet = true;
+	color->getRGB(exact.r, exact.g, exact.b);
+	uint32 nearest = g_director->_wm->findBestColor(exact.r, exact.g, exact.b);
+	setColors(isBack ? nullptr : &nearest, isBack ? &nearest : nullptr);
+	_exactColors[isBack] = exact;
 }
 
 void TextCastMember::setColors(uint32 *fgcolor, uint32 *bgcolor) {
-	if (fgcolor)
+	if (fgcolor) {
 		_fgcolor = *fgcolor;
+		_exactColors[0].isSet = false;
+	}
 
 	if (bgcolor) {
 		_bgcolor = *bgcolor;
 		_bgColorSet = true;
+		_exactColors[1].isSet = false;
 	}
 
 	Common::SharedPtr<Graphics::MacText> layout;
@@ -240,6 +283,7 @@ Graphics::TextAlign TextCastMember::getAlignment() {
 }
 
 void TextCastMember::setBackColor(uint32 bgCol) {
+	_exactColors[1].isSet = false;
 	_bgcolor = bgCol;
 	_bgColorSet = true;
 	_modified = true;
@@ -258,11 +302,13 @@ uint32 TextCastMember::getForeColor(int start, int end) {
 }
 
 void TextCastMember::setForeColor(uint32 fgCol) {
+	_exactColors[0].isSet = false;
 	_fgcolor = fgCol;
 	_modified = true;
 }
 
 void TextCastMember::setForeColor(uint32 fgCol, int start, int end) {
+	_exactColors[0].isSet = false;
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
 	if (target->_wm->_pixelformat.isCLUT8()) {
@@ -889,6 +935,9 @@ void TextCastMember::unload() {
 
 bool TextCastMember::hasField(int field) {
 	switch (field) {
+	case kTheBgColor:
+	case kTheColor:
+		return g_director->getVersion() >= 700;
 	case kTheText:
 	case kTheTextAlign:
 	case kTheTextFont:
@@ -920,7 +969,15 @@ Datum TextCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheBgColor:
+	case kTheColor:
+		d = getColor(field == kTheBgColor);
+		break;
 	case kTheForeColor:
+		if (_exactColors[0].isSet) {
+			d = g_director->findColorIndex(_exactColors[0].r, _exactColors[0].g, _exactColors[0].b);
+			break;
+		}
 		// D6+ tells the color of the first character
 		d = g_director->getColorIndex(g_director->getVersion() >= 600 ? getForeColor(0, 1) : getForeColor());
 		break;
@@ -1033,6 +1090,10 @@ Datum TextCastMember::getField(int field) {
 
 void TextCastMember::setField(int field, const Datum &d) {
 	switch (field) {
+	case kTheBgColor:
+	case kTheColor:
+		setColor(field == kTheBgColor, d);
+		return;
 	case kTheBackColor:
 		{
 			uint32 color = g_director->transformColor(d.asInt());
@@ -1183,6 +1244,7 @@ void TextCastMember::setField(int field, const Datum &d) {
 
 bool TextCastMember::hasChunkField(int field) {
 	switch (field) {
+	case kTheColor:
 	case kTheForeColor:
 	case kTheTextFont:
 	case kTheTextHeight:
@@ -1199,6 +1261,9 @@ Datum TextCastMember::getChunkField(int field, int start, int end) {
 	Datum d;
 
 	switch (field) {
+	case kTheColor:
+		d = decomposeColor(getForeColor(start, end));
+		break;
 	case kTheForeColor:
 		d = g_director->getColorIndex(getForeColor(start, end));
 		break;
@@ -1224,6 +1289,16 @@ Datum TextCastMember::getChunkField(int field, int start, int end) {
 bool TextCastMember::setChunkField(int field, int start, int end, const Datum &d) {
 
 	switch (field) {
+	case kTheColor:
+		if (const ColorObject *color = LingoValues::toColor(d)) {
+			// shortcut: an rgb() is only kept as the nearest color of the palette
+			byte r, g, b;
+			color->getRGB(r, g, b);
+			setForeColor(g_director->_wm->findBestColor(r, g, b), start, end);
+		} else {
+			g_lingo->lingoError("Color expected");
+		}
+		return true;
 	case kTheForeColor:
 		setForeColor(g_director->transformColor(d.asInt()), start, end);
 		return true;

@@ -2160,6 +2160,15 @@ Datum TextXtraCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheBackColor:
+	case kTheForeColor: {
+		const Datum color = getProp(field == kTheBackColor ? "bgColor" : "color");
+		byte r = 0, g = 0, b = 0;
+		if (const ColorObject *rgb = LingoValues::toColor(color))
+			rgb->getRGB(r, g, b);
+		d = g_director->findColorIndex(r, g, b);
+		break;
+	}
 	case kTheCastType:
 	case kTheType:
 		d = Common::String("text");
@@ -2208,6 +2217,10 @@ Datum TextXtraCastMember::getField(int field) {
 
 void TextXtraCastMember::setField(int field, const Datum &d) {
 	switch (field) {
+	case kTheBackColor:
+	case kTheForeColor:
+		setProp(field == kTheBackColor ? "bgColor" : "color", Datum(new ColorObject((byte)d.asInt())));
+		break;
 	case kTheText:
 		load();
 		_text = Common::U32String(d.asString(), Common::kUtf8);

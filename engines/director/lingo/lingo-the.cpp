@@ -288,6 +288,8 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"cuePointNames",kTheCuePointNames,600 },//						D6 p
 	{ kTheCast,		"cuePointTimes",kTheCuePointTimes,600 },//						D6 p
 	{ kTheCast,		"filename",		kTheFileName,	400 },//				D4 p
+	{ kTheCast,		"bgColor",		kTheBgColor,	700 },//						D7 p
+	{ kTheCast,		"color",		kTheColor,		700 },//						D7 p
 	{ kTheCast,		"foreColor",	kTheForeColor,	400 },//				D4 p
 	{ kTheCast,		"height",		kTheHeight,		400 },//				D4 p
 	{ kTheCast,		"loaded",		kTheLoaded,		400 },//				D4 p
@@ -416,6 +418,7 @@ const TheEntityField fields[] = {
 	{ kTheChunk,	"font",			kTheTextFont,	500 },//					D5 p
 	{ kTheChunk,	"fontSize",		kTheTextSize,	500 },//					D5 p
 	{ kTheChunk,	"fontStyle",	kTheTextStyle,	500 },//					D5 p
+	{ kTheChunk,	"color",		kTheColor,		1000 },//									D10 p
 	{ kTheChunk,	"foreColor",	kTheForeColor,	400 },//				D4 p
 	{ kTheChunk,	"lineHeight",	kTheTextHeight,	500 },//					D5 p
 	{ kTheChunk,	"textFont",		kTheTextFont,	300 },//		D3 p

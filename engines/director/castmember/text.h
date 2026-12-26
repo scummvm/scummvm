@@ -153,6 +153,15 @@ private:
 	uint32 _bgcolor;
 	uint32 _fgcolor;
 	bool _bgColorSet;
+
+	// The colors which Lingo set as rgb(), the palette may not have them
+	struct ExactColor {
+		bool isSet = false;
+		byte r = 0, g = 0, b = 0;
+	};
+	ExactColor _exactColors[2];	// Foreground, background
+	Datum getColor(bool isBack);
+	void setColor(bool isBack, const Datum &value);
 };
 
 } // End of namespace Director
