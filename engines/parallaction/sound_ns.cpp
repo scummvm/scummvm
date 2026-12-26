@@ -47,6 +47,8 @@ static const byte kAdLibInstrument[] = {
 	0								// no duration limit
 };
 
+static const uint32 kMaxVelocity = 127;
+
 class MidiPlayer : public Audio::MidiPlayer {
 public:
 
@@ -63,12 +65,15 @@ protected:
 
 private:
 	bool _paused;
+	bool _isAdLib;
+	byte _heldNotes[kNumChannels];	// 0 if the channel holds no note
 };
 
 MidiPlayer::MidiPlayer()
-	: _paused(false) {
+	: _paused(false), _heldNotes() {
 
 	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
+	_isAdLib = MidiDriver::getMusicType(dev) == MT_ADLIB;
 	_driver = MidiDriver::createMidi(dev);
 	assert(_driver);
 
@@ -102,6 +107,8 @@ void MidiPlayer::play(Common::SeekableReadStream *stream) {
 }
 
 void MidiPlayer::pause(bool p) {
+	Common::StackLock lock(_mutex);
+
 	_paused = p;
 
 	for (int i = 0; i < kNumChannels; ++i) {
@@ -130,6 +137,29 @@ void MidiPlayer::sendToChannel(byte channel, uint32 b) {
 		if (_channelsTable[channel])
 			_channelsTable[channel]->sysEx_customInstrument(MKTAG('A', 'D', 'L', ' '),
 				kAdLibInstrument, sizeof(kAdLibInstrument));
+	}
+
+	// the original driver has one voice for each channel: a new note changes the pitch
+	// and the level of the held one, any note off stops it (MUSICA.EXE at 0x1fd4)
+	if (_isAdLib && _channelsTable[channel]) {
+		const byte command = b & 0xF0;
+		if (command == MidiDriver::MIDI_COMMAND_NOTE_OFF) {
+			_channelsTable[channel]->allNotesOff();
+			_heldNotes[channel] = 0;
+			return;
+		} else if (command == MidiDriver::MIDI_COMMAND_NOTE_ON) {
+			const byte note = (b >> 8) & 0x7F;
+			// the velocity goes in the channel volume, which also acts on the held note
+			_channelsVolume[channel] = (b >> 16) & 0x7F;
+			_channelsTable[channel]->volume(_channelsVolume[channel] * _masterVolume / 255);
+			if (_heldNotes[channel]) {
+				_channelsTable[channel]->transpose(note - _heldNotes[channel]);
+				return;
+			}
+			_channelsTable[channel]->transpose(0);
+			_heldNotes[channel] = note;
+			b |= kMaxVelocity << 16;
+		}
 	}
 	Audio::MidiPlayer::sendToChannel(channel, b);
 }
