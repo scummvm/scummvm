@@ -382,7 +382,7 @@ bool Handler::isRepeatWithIn(uint32 startIndex, uint32 endIndex) {
 		return false;
 	if (!(bytecodeArray[startIndex - 6].opcode == kOpPushArgList && bytecodeArray[startIndex - 6].obj == 1))
 		return false;
-	if (!(bytecodeArray[startIndex - 5].opcode == kOpExtCall && getName(bytecodeArray[startIndex - 5].obj) == "count"))
+	if (!((bytecodeArray[startIndex - 5].opcode == kOpExtCall || bytecodeArray[startIndex - 5].opcode == kOpTellCall) && getName(bytecodeArray[startIndex - 5].obj) == "count"))
 		return false;
 	if (!(bytecodeArray[startIndex - 4].opcode == kOpPushInt8 && bytecodeArray[startIndex - 4].obj == 1))
 		return false;
@@ -400,7 +400,7 @@ bool Handler::isRepeatWithIn(uint32 startIndex, uint32 endIndex) {
 		return false;
 	if (!(bytecodeArray[startIndex + 3].opcode == kOpPushArgList && bytecodeArray[startIndex + 3].obj == 2))
 		return false;
-	if (!(bytecodeArray[startIndex + 4].opcode == kOpExtCall && getName(bytecodeArray[startIndex + 4].obj) == "getAt"))
+	if (!((bytecodeArray[startIndex + 4].opcode == kOpExtCall || bytecodeArray[startIndex + 4].opcode == kOpTellCall) && getName(bytecodeArray[startIndex + 4].obj) == "getAt"))
 		return false;
 	if (!(bytecodeArray[startIndex + 5].opcode == kOpSetGlobal || bytecodeArray[startIndex + 5].opcode == kOpSetProp
 			|| bytecodeArray[startIndex + 5].opcode == kOpSetParam || bytecodeArray[startIndex + 5].opcode == kOpSetLocal))
@@ -1043,10 +1043,11 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 			do {
 				translateBytecode(*currBytecode, currIndex);
 				currIndex += 1;
+				if (currIndex >= bytecodeArray.size())
+					break;
 				currBytecode = &bytecodeArray[currIndex];
 			} while (
-				currIndex < bytecodeArray.size()
-				&& !(stack.size() == originalStackSize + 1 && (currBytecode->opcode == kOpEq || currBytecode->opcode == kOpNtEq))
+				!(stack.size() == originalStackSize + 1 && (currBytecode->opcode == kOpEq || currBytecode->opcode == kOpNtEq))
 			);
 			if (currIndex >= bytecodeArray.size()) {
 				bytecode.translation = Common::SharedPtr<Node>(new CommentNode(bytecode.pos, "ERROR: Expected eq or nteq!"));
@@ -1060,7 +1061,8 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 			Common::SharedPtr<Node> caseValue = pop(); // This is the value the switch expression is compared against.
 
 			currIndex += 1;
-			currBytecode = &bytecodeArray[currIndex];
+			if (currIndex < bytecodeArray.size())
+				currBytecode = &bytecodeArray[currIndex];
 			if (currIndex >= bytecodeArray.size() || currBytecode->opcode != kOpJmpIfZ) {
 				bytecode.translation = Common::SharedPtr<Node>(new CommentNode(bytecode.pos, "ERROR: Expected jmpifz!"));
 				ast.addStatement(bytecode.translation);
