@@ -120,6 +120,15 @@ void Movie::setPrimaryEventHandler(LEvent event, const Common::String &code) {
 	mainArchive->replaceCode(code, kEventScript, event);
 }
 
+void Movie::flipButton(uint16 channelId) {
+	Sprite *sprite = _score->_channels[channelId]->_sprite;
+	// Since D7 push buttons are left out
+	const bool isPush = g_director->getVersion() >= 700 && sprite->_cast && sprite->_cast->_type == kCastButton &&
+		((TextCastMember *)sprite->_cast)->_buttonType == kTypeButton;
+	if (sprite->isButton() && !isPush && _checkBoxAccess != 2)
+		sprite->_cast->_hilite = _checkBoxAccess == 1 || !sprite->_cast->_hilite;
+}
+
 void Movie::resolveScriptEvent(LingoEvent &event) {
 	// Resolve the script details of an event.
 	// This must be done at execution time, as it relies on
@@ -172,7 +181,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 
 			if (event.channelId > 0) {
-				if (_score->_channels[event.channelId]->_sprite->shouldHilite()) {
+				Sprite *pressed = _score->_channels[event.channelId]->_sprite;
+				if (pressed->shouldHilite() && !(pressed->_immediate && _vm->getVersion() < 600)) {
 					_currentHiliteChannelId = event.channelId;
 					g_director->_wm->_hilitingWidget = true;
 					g_director->getCurrentWindow()->setDirty(true);
@@ -228,14 +238,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// Now you might think, "Wait, we don't flip this flag in the mouseDown event.
 			// And why any button??? This doesn't make any sense."
 			// No, it doesn't make sense, but it's what Director does.
-			if (_mouseDownWasInButton && event.channelId) {
-				Sprite *sprite = _score->_channels[event.channelId]->_sprite;
-				// Since D7 push buttons are left out
-				const bool isPush = g_director->getVersion() >= 700 && sprite->_cast && sprite->_cast->_type == kCastButton &&
-					((TextCastMember *)sprite->_cast)->_buttonType == kTypeButton;
-				if (sprite->isButton() && !isPush && _checkBoxAccess != 2)
-					sprite->_cast->_hilite = _checkBoxAccess == 1 || !sprite->_cast->_hilite;
-			}
+			if (_mouseDownWasInButton && event.channelId)
+				flipButton(event.channelId);
 			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
 				_score->clickButtonVW(event.channelId);
 			// Released on another sprite: that one gets the event, but only if a sprite was pressed
@@ -261,6 +265,14 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 			g_director->loadSlowdownCooloff();
 		}
+	}
+
+	// The mouseUp of an immediate button before Director 4 comes without the primary event
+	if (_vm->getVersion() < 400 && event.event == kEventMouseUp && event.eventHandlerSourceType == kSpriteHandler && _mouseDownWasInButton && event.channelId) {
+		_mouseDownWasInButton = false;
+		flipButton(event.channelId);
+		_score->_channels[event.channelId]->replaceWidget(CastMemberID(), true);
+		_score->_channels[event.channelId]->setDirty();
 	}
 
 	// With outdated Lingo mouseUp goes no further than the sprite, since the
@@ -511,6 +523,13 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	 * /03_03_Event_Hierarchy.pdf]
 	 */
 	const bool isImmediateUp = event == kEventMouseUp && _currentMouseDownSpriteImmediate;
+	if (isImmediateUp) {	// A button has changed its look already
+		Channel *channel = _score->getChannelById(_vm->getVersion() < 400 ? _score->getActiveSpriteIDFromPos(pos) : _score->getMouseSpriteIDFromPos(pos));
+		if (channel && channel->_sprite->isButton()) {
+			channel->replaceWidget(CastMemberID(), true);
+			channel->setDirty();
+		}
+	}
 	if (isImmediateUp && _vm->getVersion() >= 400) {	// It was sent when the button was pressed
 		_currentMouseDownSpriteImmediate = false;
 		return;

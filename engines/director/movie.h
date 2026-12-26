@@ -159,6 +159,7 @@ public:
 
 	// lingo/lingo-events.cpp
 	void setPrimaryEventHandler(LEvent event, const Common::String &code);
+	void flipButton(uint16 channelId);
 	void resolveScriptEvent(LingoEvent &event);
 	void processEvent(LEvent event, int targetId = 0, const DatumArray *args = nullptr);
 	void sendCuePassed(const Datum &channel, int number, const Common::String &name);
