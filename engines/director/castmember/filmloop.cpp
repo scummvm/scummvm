@@ -36,6 +36,7 @@
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
 #include "director/castmember/filmloop.h"
+#include "director/lingo/lingo-the.h"
 
 
 namespace Director {
@@ -87,6 +88,21 @@ FilmLoopCastMember::FilmLoopCastMember(Cast *cast, uint16 castId, FilmLoopCastMe
 	_looping = source._looping;
 }
 
+FilmLoopCastMember::FilmLoopCastMember(Cast *cast, uint16 castId)
+		: CastMember(cast, castId) {
+	_type = kCastFilmLoop;
+	_loaded = true;
+	const bool isD7 = cast->_version >= kFileVer700;
+	if (isD7)
+		_initialRect = g_director->getCurrentMovie()->_movieRect;
+	_flags = 0;
+	_looping = true;
+	_enableSound = isD7;
+	_crop = !isD7;
+	_center = false;
+	_score = new Score(g_director->getCurrentMovie(), false);
+}
+
 FilmLoopCastMember::~FilmLoopCastMember() {
 	if (_score) {
 		delete _score;
@@ -113,6 +129,9 @@ static int scaleEdge(int pos, int to, int from) {
 Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
 
 	_subchannels.clear();
+
+	if (_score && _score->_scoreCache.empty())	// A new one
+		return &_subchannels;
 
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannels(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
@@ -195,6 +214,9 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 }
 
 CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {
+	if (_score && _score->_scoreCache.empty())
+		return CastMemberID();
+
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannelSound1(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
 		return CastMemberID();
@@ -204,12 +226,68 @@ CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {
 }
 
 CastMemberID FilmLoopCastMember::getSubChannelSound2(uint frame) {
+	if (_score && _score->_scoreCache.empty())
+		return CastMemberID();
+
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannelSound2(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
 		return CastMemberID();
 	}
 
 	return _score->_scoreCache[frame]->_mainChannels.sound2;
+}
+
+bool FilmLoopCastMember::hasField(int field) {
+	switch (field) {
+	case kTheCenter:
+	case kTheCrop:
+	case kTheLoop:
+	case kTheRegPoint:
+	case kTheSound:
+		return true;
+	default:
+		break;
+	}
+	return CastMember::hasField(field);
+}
+
+Datum FilmLoopCastMember::getField(int field) {
+	switch (field) {
+	case kTheCenter:
+		return Datum((int)_center);
+	case kTheCrop:
+		return Datum((int)_crop);
+	case kTheLoop:
+		return Datum((int)_looping);
+	case kTheRegPoint:
+		return Datum(getRegistrationOffset());
+	case kTheSound:
+		return Datum((int)_enableSound);
+	default:
+		break;
+	}
+	return CastMember::getField(field);
+}
+
+void FilmLoopCastMember::setField(int field, const Datum &d) {
+	switch (field) {
+	case kTheCenter:
+		_center = d.asInt() != 0;
+		break;
+	case kTheCrop:
+		_crop = d.asInt() != 0;
+		break;
+	case kTheLoop:
+		_looping = d.asInt() != 0;
+		break;
+	case kTheSound:
+		_enableSound = d.asInt() != 0;
+		break;
+	default:
+		CastMember::setField(field, d);
+		return;
+	}
+	setModified(true);
 }
 
 Common::String FilmLoopCastMember::formatInfo() {

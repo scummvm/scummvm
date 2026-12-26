@@ -81,6 +81,21 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, Common::Seekab
 	_type = kCastRichText;
 }
 
+RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId)
+		: CastMember(cast, castId) {
+	_type = kCastRichText;
+	_loaded = true;
+	_initialRect = _boundingRect = Common::Rect(360, 20);
+	_pf32 = Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
+	_foreColor = _pf32.RGBToColor(0, 0, 0);
+	_bgColor = _pf32.RGBToColor(255, 255, 255);
+	_antialiasFlag = 0;
+	_cropFlags = 0;
+	_scrollPos = 0;
+	_antialiasFontSize = 0;
+	_displayHeight = 20;
+}
+
 RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, RichTextCastMember &source)
 		: CastMember(cast, castId) {
 

@@ -26,10 +26,16 @@
 
 namespace Director {
 
+enum TransitionFlags {
+	kTransitionEntireStage = 1 << 0,
+	kTransitionBuiltIn = 1 << 1
+};
+
 class TransitionCastMember : public CastMember {
 public:
 	TransitionCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	TransitionCastMember(Cast *cast, uint16 castId, TransitionCastMember &source);
+	TransitionCastMember(Cast *cast, uint16 castId);
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new TransitionCastMember(cast, castId, *this)); }
 

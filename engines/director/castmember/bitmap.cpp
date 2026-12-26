@@ -309,6 +309,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &
 
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
+	_sourceType = source._sourceType;
 	if (cast == source._cast)
 		_children = source._children;
 
@@ -923,6 +924,13 @@ void BitmapCastMember::load() {
 		pic = _cast->getResource(tag, realId);
 	}
 
+	if (pic == nullptr && _sourceType == kCastOLE) {
+		// Only the object itself is in the file, its presentation is a metafile
+		warning("STUB: BitmapCastMember::load(): The object of the OLE cast member %d is not drawn", _castId);
+		_loaded = true;
+		return;
+	}
+
 	if (pic == nullptr) {
 		warning("BitmapCastMember::load(): Bitmap image %d not found", imgId);
 		return;
@@ -1102,7 +1110,8 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 	_picture = new Picture(*picture._picture);
 	convertToStage();
 
-	trimPicture();
+	if (_sourceType != kCastPicture)
+		trimPicture();
 
 	// Force redither
 	if (_ditheredImg) {
@@ -1313,6 +1322,9 @@ void BitmapCastMember::setProp(const Common::String &propName, const Datum &valu
 }
 
 bool BitmapCastMember::hasField(int field) {
+	if (_sourceType == kCastPicture && (field == kTheDepth || field == kThePalette || field == kThePaletteRef))
+		return false;
+
 	switch (field) {
 	case kTheDepth:
 	case kTheRegPoint:
@@ -1361,7 +1373,17 @@ Datum BitmapCastMember::getField(int field) {
 	case kThePaletteRef:
 		d = getPaletteRef(_clut);
 		break;
+	case kTheCastType:
+	case kTheType:
+		// Pictures and OLE objects are shown like bitmaps
+		d = Common::String(castType2str(_sourceType == kCastPicture || _sourceType == kCastOLE ? _sourceType : _type));
+		d.type = SYMBOL;
+		break;
 	case kThePicture:
+		if (g_director->getVersion() >= 850 && _picture && _picture->_surface.w == 0) {
+			d = Datum(0);
+			break;
+		}
 		d.type = PICTUREREF;
 		d.u.picture = getPicture();
 		break;
@@ -1429,10 +1451,16 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kThePicture:
+		if (_sourceType == kCastOLE) {
+			warning("STUB: BitmapCastMember::setField(): The picture of the OLE cast member %d cannot be set", _castId);
+			return;
+		}
 		if (d.type == PICTUREREF && d.u.picture != nullptr) {
 			setPicture(*d.u.picture);
 			_pitch = _picture->_surface.pitch;
 			fitToPicture();
+			if (_sourceType == kCastPicture)
+				_regX = _regY = 0;
 		} else {
 			warning("BitmapCastMember::setField(): Wrong Datum type %d for kThePicture (or nullptr)", d.type);
 		}

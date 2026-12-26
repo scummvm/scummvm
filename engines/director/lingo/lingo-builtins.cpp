@@ -3975,7 +3975,7 @@ void LB::b_puppetTransition(int nargs) {
 			if (d.type == CASTREF) {
 				CastMemberID castId = d.asMemberID();
 				CastMember *cast = stage->getCurrentMovie()->getCastMember(castId);
-				if (cast->_type == kCastTransition) {
+				if (cast && cast->_type == kCastTransition) {
 					tcast = (TransitionCastMember *)cast;
 				} else {
 					warning("b_puppetTransition: expected transition cast member");

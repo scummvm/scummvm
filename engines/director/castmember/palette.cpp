@@ -46,6 +46,7 @@ PaletteCastMember::PaletteCastMember(Cast *cast, uint16 castId, PaletteCastMembe
 		byte *colors = new byte[source._palette->length * 3];
 		memcpy(colors, source._palette->palette, source._palette->length * 3);
 		_palette = new PaletteV4(source._palette->id, colors, source._palette->length);
+		registerPalette();
 	} else {
 		_palette = nullptr;
 	}
@@ -56,6 +57,30 @@ PaletteCastMember::PaletteCastMember(Cast *cast, uint16 castId, byte *paletteDat
 	_type = kCastPalette;
 	_palette = new PaletteV4(pal->id, paletteData, pal->length);
 	_loaded = true;
+}
+
+PaletteCastMember::PaletteCastMember(Cast *cast, uint16 castId)
+	: CastMember(cast, castId) {
+	_type = kCastPalette;
+	_palette = nullptr;
+	_loaded = true;
+
+	int systemPalette = kClutSystemMac;
+	if (g_director->getPlatform() == Common::kPlatformWindows)
+		systemPalette = kClutSystemWinD5;
+	const PaletteV4 *source = g_director->getPalette(CastMemberID(systemPalette, -1));
+	byte *colors = new byte[source->length * 3];
+	memcpy(colors, source->palette, source->length * 3);
+	_palette = new PaletteV4(source->id, colors, source->length);
+	registerPalette();
+}
+
+// Makes it available for bitmaps and the stage. Not for a copy outside of a cast (the media).
+void PaletteCastMember::registerPalette() {
+	if (!_cast)
+		return;
+	_palette->id = CastMemberID(_castId, _cast->_castLibID);
+	g_director->addPalette(_palette->id, _palette->palette, _palette->length);
 }
 
 CastMember *PaletteCastMember::duplicate(Cast *cast, uint16 castId) {

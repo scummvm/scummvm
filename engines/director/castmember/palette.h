@@ -31,6 +31,8 @@ public:
 	PaletteCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	PaletteCastMember(Cast *cast, uint16 castId, PaletteCastMember &source);
 	PaletteCastMember(Cast *cast, uint16 castId, byte *paletteData, PaletteV4 *palette);
+	// A new one with the colors of the system
+	PaletteCastMember(Cast *cast, uint16 castId);
 	~PaletteCastMember();
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override;
@@ -51,6 +53,9 @@ public:
 	uint32 getPaletteDataSize();
 
 	PaletteV4 *_palette;
+
+private:
+	void registerPalette();
 };
 
 } // End of namespace Director

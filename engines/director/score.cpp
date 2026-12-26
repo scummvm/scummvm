@@ -1235,7 +1235,7 @@ void Score::incrementFilmLoops() {
 				} else if (it->_filmLoopFrame < (fl->_score->_scoreCache.size() - 1)) {
 					it->_filmLoopFrame += 1;
 				}
-			} else {
+			} else if (!fl->_score) {	// New ones are empty
 				warning("Score::incrementFilmLoops(): invalid film loop in castId %s", it->_sprite->_castId.asString().c_str());
 			}
 		}

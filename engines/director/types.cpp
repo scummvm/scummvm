@@ -62,7 +62,7 @@ const char *const castTypes[] = {
 	"digitalVideo",
 	"script",
 	"richText",
-	"OLE",
+	"ole",
 	"transition",
 	"Xtra",
 };

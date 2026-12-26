@@ -33,6 +33,7 @@ class RichTextCastMember : public CastMember {
 public:
 	RichTextCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	RichTextCastMember(Cast *cast, uint16 castId, RichTextCastMember &source);
+	RichTextCastMember(Cast *cast, uint16 castId);	// An empty one, as made by new()
 	~RichTextCastMember();
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new RichTextCastMember(cast, castId, *this)); }

@@ -290,6 +290,17 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		member = text;
 	} else if (type.equalsIgnoreCase("bitmap")) {
 		member = new BitmapCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("picture") || type.equalsIgnoreCase("ole")) {
+		member = new BitmapCastMember(this, castId);
+		member->_sourceType = type.equalsIgnoreCase("ole") ? kCastOLE : kCastPicture;
+	} else if (type.equalsIgnoreCase("richText")) {
+		member = new RichTextCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("palette")) {
+		member = new PaletteCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("filmLoop")) {
+		member = new FilmLoopCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("transition")) {
+		member = new TransitionCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("script")) {
 		member = new ScriptCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("sound")) {
@@ -1739,6 +1750,7 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 	CastMember *target = nullptr;
 	switch (castType) {
 	case kCastBitmap:
+	case kCastOLE:	// Has a picture like a bitmap
 		debugC(3, kDebugLoading, "Cast::loadCastData(): loading kCastBitmap (%d children)", res->children.size());
 		target = new BitmapCastMember(this, id, castStream, res->tag, _version, flags1);
 		break;

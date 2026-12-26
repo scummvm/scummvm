@@ -44,13 +44,27 @@ TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId, Common::Se
 	_chunkSize = stream.readByte();
 	_transType = static_cast<TransitionType>(stream.readByte());
 	_flags = stream.readByte();
-	_area = !(_flags & 1);
+	_area = !(_flags & kTransitionEntireStage);
 	_durationMillis = stream.readUint16BE();
 	debugC(3, kDebugLoading, "  TransitionCastMember: transTime: %d, transType: %d, durationMillis: %d, flags: %d, chunkSize: %d, area: %d", _transTime, _transType, _durationMillis, _flags, _chunkSize, _area);
 }
 
+TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId)
+		: CastMember(cast, castId) {
+	_type = kCastTransition;
+	_loaded = true;
+
+	_transType = kTransWipeRight;
+	_transTime = 0;
+	_durationMillis = 0;
+	_chunkSize = 0;
+	_flags = kTransitionEntireStage | kTransitionBuiltIn;
+	_area = false;
+}
+
 TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId, TransitionCastMember &source)
 		: CastMember(cast, castId) {
+	_type = kCastTransition;
 	_transType = source._transType;
 	_loaded = source._loaded;
 
@@ -99,18 +113,33 @@ Datum TransitionCastMember::getField(int field) {
 }
 
 void TransitionCastMember::setField(int field, const Datum &d) {
+	const bool isOwnField = field == kTheChangeArea || field == kTheChunkSize || field == kTheDuration || field == kTheTransitionType;
+	if (isOwnField && !d.isNumeric()) {
+		g_lingo->lingoError("Integer expected");
+		return;
+	}
+	// Larger numbers lose their high bits before the check since Director 7
+	const bool isCut = g_director->getVersion() >= 700;
 	switch (field) {
 	case kTheChangeArea:
 		_area = (bool)d.asInt();
+		if (_area)
+			_flags &= ~kTransitionEntireStage;
+		else
+			_flags |= kTransitionEntireStage;
+		setModified(true);
 		return;
 	case kTheChunkSize:
-		_chunkSize = d.asInt();
+		_chunkSize = CLIP<int>(isCut ? (byte)d.asInt() : d.asInt(), 1, 128);
+		setModified(true);
 		return;
 	case kTheDuration:
-		_durationMillis = d.asInt();
+		_durationMillis = CLIP<int>(isCut ? (int16)d.asInt() : d.asInt(), 0, 32000);
+		setModified(true);
 		return;
 	case kTheTransitionType:
-		_transType = (TransitionType)d.asInt();
+		_transType = (TransitionType)(int8)d.asInt();
+		setModified(true);
 		return;
 	default:
 		break;
