@@ -1253,6 +1253,13 @@ int DirectorSound::getMostRecentCuePoint(int soundChannel) {
 	if (!isChannelActive(soundChannel))
 		return 0;
 	const PlayedPart &part = _channels[soundChannel]->part;
+	if (g_director->getVersion() < 700 || g_director->getPlatform() != Common::kPlatformMacintosh) {
+		// It also changes in a handler which takes long, shortly after the cue point.
+		// On the Macintosh D7 to D8.5 only change it between the handlers
+		const int number = getNextCuePoint(soundChannel, 50) - 1;
+		if (number > (int)part.nextCuePoint)
+			return number;
+	}
 	// From D8 on one at the start is known before its event
 	if (!part.mostRecentCuePoint && g_director->getVersion() >= 800 && !part.cuePoints.empty() && !part.start && !part.cuePoints[0].time)
 		return 1;
@@ -1260,15 +1267,22 @@ int DirectorSound::getMostRecentCuePoint(int soundChannel) {
 }
 
 // The first one which is not passed yet, even if its event was not sent. After the last one it is a number too high
-int DirectorSound::getNextCuePoint(int soundChannel) {
+int DirectorSound::getNextCuePoint(int soundChannel, int delay) {
 	if (!isChannelActive(soundChannel))
 		return 1;
 	const PlayedPart &part = _channels[soundChannel]->part;
 	int loop, number = 1;
-	const int time = getPlayedTime(soundChannel, loop);
+	const int time = getPlayedTime(soundChannel, loop) - delay;
 	while (number <= (int)part.cuePoints.size() && part.cuePoints[number - 1].time <= time)
 		number++;
 	return number;
+}
+
+// Without sending the events
+void DirectorSound::updateMostRecentCuePoint(int soundChannel) {
+	const int number = getNextCuePoint(soundChannel) - 1;
+	if (isChannelActive(soundChannel) && number > (int)_channels[soundChannel]->part.nextCuePoint)
+		_channels[soundChannel]->part.mostRecentCuePoint = number;
 }
 
 // Returns false for sounds which were started by Lingo

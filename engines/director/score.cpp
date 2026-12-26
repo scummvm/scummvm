@@ -411,6 +411,8 @@ void Score::step() {
 				// From D8 on the frame goes on before the event of its cue point is sent
 				if (g_director->getVersion() < 800 || !isWaitedCuePassed())
 					_soundManager->processCuePoints();
+				else if (g_director->getVersion() < 850)
+					_soundManager->updateMostRecentCuePoint(_waitForChannel);
 				processVideoCuePoints();
 				_soundManager->processPlayLists();
 			} else 	if (_version >= kFileVer500) {
