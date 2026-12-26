@@ -137,6 +137,25 @@ static const byte macCursorCrossHair[] = {
 	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
 	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
 };
+
+static const byte macCursorCrossHairMask[] = {
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
 static const byte macCursorWatch[] = {
 	3, 3, 0, 0, 0, 0, 0, 0, 3, 3, 3,
 	3, 3, 0, 0, 0, 0, 0, 0, 3, 3, 3,
@@ -1337,33 +1356,19 @@ MacCursorType MacWindowManager::getCursorType() const {
 }
 
 void MacWindowManager::pushCursor(MacCursorType type, Cursor *cursor) {
+	const byte *data, *colors, *mask;
+	int w, h, hotspotX, hotspotY, transColor;
+
 	switch (type) {
 	case kMacCursorOff:
 		CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
 		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
 		break;
-	case kMacCursorArrow:
-		CursorMan.pushCursor(macCursorArrow, 11, 16, 1, 1, 3);
-		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorBeam:
-		if (g_system->getFeatureState(OSystem::kFeatureCursorMaskInvert))
-			CursorMan.replaceCursor(macCursorBeam, 11, 16, 3, 8, 3, NULL, macCursorBeamMask);
-		else
-			CursorMan.replaceCursor(macCursorBeam, 11, 16, 3, 8, 3);
-		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorCrossHair:
-		CursorMan.pushCursor(macCursorCrossHair, 11, 16, 5, 5, 3);
-		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorCrossBar:
-		CursorMan.pushCursor(macCursorCrossBar, 11, 16, 4, 4, 3);
-		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorWatch:
-		CursorMan.pushCursor(macCursorWatch, 11, 16, 5, 8, 3);
-		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
+	default:
+		if (getBuiltInCursorData(type, data, colors, mask, w, h, hotspotX, hotspotY, transColor)) {
+			CursorMan.pushCursor(data, w, h, hotspotX, hotspotY, transColor, nullptr, mask);
+			CursorMan.pushCursorPalette(colors, 0, 2);
+		}
 		break;
 	case kMacCursorCustom:
 		if (!cursor) {
@@ -1378,33 +1383,19 @@ void MacWindowManager::pushCursor(MacCursorType type, Cursor *cursor) {
 }
 
 void MacWindowManager::replaceCursor(MacCursorType type, Cursor *cursor) {
+	const byte *data, *colors, *mask;
+	int w, h, hotspotX, hotspotY, transColor;
+
 	switch (type) {
 	case kMacCursorOff:
 		CursorMan.replaceCursor(nullptr, 0, 0, 0, 0, 0);
 		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
 		break;
-	case kMacCursorArrow:
-		CursorMan.replaceCursor(macCursorArrow, 11, 16, 1, 1, 3);
-		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorBeam:
-		if (g_system->getFeatureState(OSystem::kFeatureCursorMaskInvert))
-			CursorMan.replaceCursor(macCursorBeam, 11, 16, 3, 8, 3, NULL, macCursorBeamMask);
-		else
-			CursorMan.replaceCursor(macCursorBeam, 11, 16, 3, 8, 3);
-		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorCrossHair:
-		CursorMan.replaceCursor(macCursorCrossHair, 11, 16, 5, 5, 3);
-		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorCrossBar:
-		CursorMan.replaceCursor(macCursorCrossBar, 11, 16, 4, 4, 3);
-		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
-		break;
-	case kMacCursorWatch:
-		CursorMan.replaceCursor(macCursorWatch, 11, 16, 5, 8, 3);
-		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
+	default:
+		if (getBuiltInCursorData(type, data, colors, mask, w, h, hotspotX, hotspotY, transColor)) {
+			CursorMan.replaceCursor(data, w, h, hotspotX, hotspotY, transColor, nullptr, mask);
+			CursorMan.replaceCursorPalette(colors, 0, 2);
+		}
 		break;
 	case kMacCursorCustom:
 		if (!cursor) {
@@ -1440,10 +1431,11 @@ bool MacWindowManager::getBuiltInCursorData(MacCursorType type, const byte *&dat
 		data = macCursorBeam;
 		mask = macCursorBeamMask;
 		hotspotX = 3;
-		hotspotY = 8;
+		hotspotY = 4;
 		return true;
 	case kMacCursorCrossHair:
 		data = macCursorCrossHair;
+		mask = macCursorCrossHairMask;
 		hotspotX = 5;
 		hotspotY = 5;
 		return true;
@@ -1454,7 +1446,7 @@ bool MacWindowManager::getBuiltInCursorData(MacCursorType type, const byte *&dat
 		return true;
 	case kMacCursorWatch:
 		data = macCursorWatch;
-		hotspotX = 5;
+		hotspotX = 8;
 		hotspotY = 8;
 		return true;
 	case kMacCursorCustom:
