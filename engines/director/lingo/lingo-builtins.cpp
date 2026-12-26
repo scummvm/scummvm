@@ -1603,7 +1603,7 @@ void LB::b_list(int nargs) {
 void LB::b_listP(int nargs) {
 	Datum list = g_lingo->pop();
 	Datum d(0);
-	if (list.type == ARRAY || list.type == PARRAY) {
+	if (list.type == ARRAY || list.type == PARRAY || list.type == POINT || list.type == RECT) {
 		d.u.i = 1;
 	}
 	g_lingo->push(d);
@@ -2916,7 +2916,8 @@ void LB::b_objectp(int nargs) {
 	Datum res;
 	if (d.type == OBJECT) {
 		res = !d.u.obj->isDisposed();
-	} else if (d.type == ARRAY || d.type == PARRAY) {
+	} else if (d.type == ARRAY || d.type == PARRAY || d.type == POINT || d.type == RECT ||
+			d.type == CASTREF || d.type == CASTLIBREF || d.type == SPRITEREF) {
 		res = 1;
 	} else {
 		res = 0;
@@ -4794,13 +4795,13 @@ void LB::b_sprite(int nargs) {
 }
 
 void LB::b_window(int nargs) {
-	Datum d = g_lingo->pop();
 	if (!nargs && g_director->getVersion() >= 1000) {
 		g_lingo->push(Datum(new ConstructorObject("window")));
 		return;
 	}
 	ARGNUMCHECK(1);
 
+	Datum d = g_lingo->pop();
 	FArray *windowList = g_lingo->_windowList.u.farr;
 
 	// Refer window by-indexing, lingo can request using "window #index" where #index is the index of window that is previously
