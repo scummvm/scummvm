@@ -270,11 +270,11 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	CastMember *member;
 	const bool isButton = type.equalsIgnoreCase("button");
 	if (isButton || type.equalsIgnoreCase("field")) {
-		// White, left aligned, 200 x 16
+		// White, left aligned. Before D7 without a height until there is some text
 		byte data[30] = {};
 		memset(&data[6], 0xff, 6);
-		WRITE_BE_UINT16(&data[18], 16);
-		WRITE_BE_UINT16(&data[20], 200);
+		WRITE_BE_UINT16(&data[18], _version < kFileVer700 ? 0 : 16);
+		WRITE_BE_UINT16(&data[20], _version < kFileVer700 ? 328 : 200);
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		data[29] = 1;	// Only read for buttons, a push button
 		TextCastMember *text = new TextCastMember(this, castId, stream, _version, 0, isButton);
@@ -285,6 +285,29 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		member = new BitmapCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("script")) {
 		member = new ScriptCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("sound")) {
+		member = new SoundCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("digitalVideo")) {
+		DigitalVideoCastMember *video = new DigitalVideoCastMember(this, castId);
+		video->_initialRect = Common::Rect(160, 120);
+		video->_crop = true;
+		member = video;
+	} else if (type.equalsIgnoreCase("shape")) {
+		// A rectangle without size and lines
+		byte data[17] = {};
+		data[1] = kShapeRectangle;
+		data[12] = 0xff;	// Black
+		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
+		member = new ShapeCastMember(this, castId, stream, _version);
+	} else if (type.equalsIgnoreCase("movie")) {
+		byte data[14] = {};
+		if (_version >= kFileVer700) {
+			WRITE_BE_UINT16(&data[4], 480);
+			WRITE_BE_UINT16(&data[6], 640);
+		}
+		data[11] = 8 | 2;	// Sound, no crop
+		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
+		member = new MovieCastMember(this, castId, stream, _version);
 	} else {
 		member = XtraCastMember::create(this, castId, type);
 	}
