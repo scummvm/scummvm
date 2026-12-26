@@ -1096,8 +1096,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			Channel *channel = score->_channels[movie->_currentEditableTextChannel];
 
 			if (channel->_widget) {
-				d.type = STRING;
-				d.u.s = new Common::String(Common::convertFromU32String(((Graphics::MacText *)channel->_widget)->getSelection(false, false)));
+				Common::String selection = Common::convertFromU32String(((Graphics::MacText *)channel->_widget)->getSelection());
+				selection.replace('\n', '\r');
+				d = selection;
 			}
 		}
 		break;
