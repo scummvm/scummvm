@@ -253,7 +253,8 @@ FXmpToken readFXmpToken(Common::SeekableReadStreamEndian &stream) {
 	while (!stream.eos() && (ch == ' ' || ch == '\t' || ch == '\v' || ch == '\f')) {
 		ch = stream.readByte();
 	}
-	if (stream.eos()) {
+	// the text may be padded with zeros
+	if (stream.eos() || ch == '\0') {
 		res.type = FXMP_TOKEN_EOF;
 		return res;
 	}
@@ -352,9 +353,27 @@ FXmpToken readFXmpToken(Common::SeekableReadStreamEndian &stream) {
 	return res;
 }
 
+// Goes to the end of a line which could not be read, returns false at the end of the text
+static bool skipFXmpLine(Common::SeekableReadStreamEndian &stream) {
+	if (stream.eos())
+		return false;
+
+	// The line break may be what was wrong
+	stream.seek(-1, SEEK_CUR);
+	char ch = stream.readByte();
+	while (!stream.eos() && ch != '\r' && ch != '\n' && ch != '\0')
+		ch = stream.readByte();
+	if (stream.eos() || ch == '\0')
+		return false;
+
+	if (ch == '\r')
+		stream.seek(-1, SEEK_CUR);
+	return true;
+}
+
 void Cast::loadFXmp(Common::SeekableReadStreamEndian &stream) {
 	debugC(2, kDebugLoading, "****** Loading cross-platform font map FXmp");
-	while (readFXmpLine(stream)) {}
+	while (readFXmpLine(stream) || skipFXmpLine(stream)) {}
 }
 
 bool Cast::readFXmpLine(Common::SeekableReadStreamEndian &stream) {
