@@ -710,7 +710,10 @@ bool Window::loadNextMovie() {
 		}
 	}
 
+	MovieSettings settings;
+	settings._lastTimerReset = g_director->getMacTicks();
 	if (_currentMovie) {
+		settings = *_currentMovie;
 		debug(0, "@@@@   Unloading movie '%s' in '%s'", utf8ToPrintable(_currentMovie->getMacName()).c_str(), _currentPath.c_str());
 
 		delete _currentMovie;
@@ -752,6 +755,7 @@ bool Window::loadNextMovie() {
 	}
 
 	_currentMovie = new Movie(this);
+	static_cast<MovieSettings &>(*_currentMovie) = settings;
 	_currentMovie->setArchive(mov);
 
 	debug(0, "\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@");
