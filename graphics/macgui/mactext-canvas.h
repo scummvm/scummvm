@@ -83,6 +83,8 @@ struct MacFontRun {
 		font      = nullptr;
 	}
 
+	void setColor(uint32 color);
+
 	const Font *getFont();
 
 	const Common::String toString();

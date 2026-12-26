@@ -59,6 +59,20 @@ const Font *MacFontRun::getFont() {
 	return font;
 }
 
+// Keeps the values for toString() in step
+void MacFontRun::setColor(uint32 color) {
+	fgcolor = color;
+
+	byte r, g, b;
+	if (wm->_pixelformat.isCLUT8())
+		wm->getPaletteEntry(color, r, g, b);
+	else
+		wm->_pixelformat.colorToRGB(color, r, g, b);
+	palinfo1 = r * 0x101;
+	palinfo2 = g * 0x101;
+	palinfo3 = b * 0x101;
+}
+
 const Common::String MacFontRun::toString() {
 	return Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", fontId, textSlant, fontSize, palinfo1, palinfo2, palinfo3);
 }
@@ -589,7 +603,7 @@ void MacText::setTextColor(uint32 color, uint32 line) {
 	}
 
 	for (uint j = 0; j < _canvas._text[line].chunks.size(); j++) {
-		_canvas._text[line].chunks[j].fgcolor = color;
+		_canvas._text[line].chunks[j].setColor(color);
 	}
 
 	// if we are calling this func separately, then here need a refresh
@@ -628,7 +642,7 @@ Common::Point MacText::getCharPos(int index) {
 }
 
 void setTextColorCallback(MacFontRun &macFontRun, int color) {
-	macFontRun.fgcolor = color;
+	macFontRun.setColor(color);
 }
 
 void MacText::setTextColor(uint32 color, uint32 start, uint32 end) {
