@@ -328,12 +328,7 @@ void Gfx::copyRectToScreen(const byte *buf, int pitch, int x, int y, int w, int 
 			y += _scrollPosY;
 		}
 
-		byte *dst = (byte *)_backBuffer.getBasePtr(x, y);
-		for (int i = 0; i < h; i++) {
-			memcpy(dst, buf, w);
-			buf += pitch;
-			dst += _backBuffer.pitch;
-		}
+		_backBuffer.copyRectToSurface(buf, pitch, x, y, w, h);
 	} else {
 		_vm->_system->copyRectToScreen(buf, pitch, x, y, w, h);
 	}
