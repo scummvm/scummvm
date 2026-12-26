@@ -349,6 +349,19 @@ static void releaseButton(const Common::Array<Record *> &records, int button) {
 
 	Record *pressed = state.pressed[button];
 	if (pressed) {
+		// The Overrides in front of the held record handle the button first, as
+		// the exe goes by z for that too: the contacts of Nancy26's phone are
+		// picked by one, which is in front of a Sink as large as the screen
+		for (Record *record : records) {
+			if (record == pressed) {
+				break;
+			}
+
+			if (isOverride(record) && callInputFunction(record, button == 0 ? "OnLeftUp" : "OnRightUp")) {
+				break;
+			}
+		}
+
 		// The hotspot a drag ends on hears of it before the held one lets go
 		if (state.isDragging && state.dragOver) {
 			sendDragEvent(state.dragOver, "OnDragDrop", pressed);
