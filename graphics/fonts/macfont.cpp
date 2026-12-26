@@ -595,7 +595,8 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 			srcSurf.copyFrom(tmpSurf);
 		}
 
-		if (slant & kMacFontUnderline)
+		// QuickDraw needs two rows below the baseline for it
+		if ((slant & kMacFontUnderline) && data._descent >= 2)
 			makeUnderLine(&srcSurf, glyph, data._ascent);
 
 		if (slant & kMacFontOutline) {
