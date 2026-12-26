@@ -940,11 +940,22 @@ void LB::b_value(int nargs) {
 			error("Uncaught Lingo error");
 		}
 
+		// Only the first value is taken
+		uint length = expr[0] == '-' ? 1 : 0;
+		while (length < expr.size() && (Common::isDigit(expr[length]) || expr[length] == '.'))
+			length++;
+		if (length + 1 < expr.size() && Common::isDigit(expr[length - 1]) && Common::isSpace(expr[length]) && Common::isAlnum(expr[length + 1])) {
+			Datum number(expr.substr(0, length));
+			g_lingo->push(expr.contains('.') && expr.findFirstOf('.') < length ? Datum(number.asFloat()) : Datum(number.asInt()));
+			return;
+		}
 		g_lingo->pushVoid();
 		return;
 	}
 	Symbol sym = sc->_eventHandlers[kEventGeneric];
 	LC::call(sym, 0, true);
+	if (g_director->getVersion() >= 600)
+		g_lingo->_state->callstack.back()->ignoreErrors = true;
 }
 
 ///////////////////

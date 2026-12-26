@@ -747,6 +747,18 @@ bool Lingo::execute(int targetFrame) {
 		}
 	}
 
+	if (_abortToFrame) {
+		// The frame may belong to the script which started this one
+		const int ignoring = getFrameIgnoringErrors();
+		while ((int)_state->callstack.size() > MAX(ignoring, MAX(targetFrame, 0)))
+			popContext(true);
+		if (ignoring >= 0 && ignoring < targetFrame)
+			return true;
+		_abortToFrame = false;
+		_abort = false;
+		return execute(targetFrame);
+	}
+
 	bool result = !_freezeState;
 	if (_freezePlay) {
 		debugC(5, kDebugLingoExec, "Lingo::execute(): Called play, pausing execution to the play buffer");
@@ -819,6 +831,14 @@ void Lingo::executeHandler(const Common::String &name, int numargs) {
 	execute(frame);
 }
 
+int Lingo::getFrameIgnoringErrors() const {
+	for (int i = (int)_state->callstack.size() - 1; i >= 0; i--) {
+		if (_state->callstack[i]->ignoreErrors)
+			return i;
+	}
+	return -1;
+}
+
 void Lingo::lingoError(const char *s, ...) {
 	char buf[1024];
 	va_list va;
@@ -830,6 +850,10 @@ void Lingo::lingoError(const char *s, ...) {
 	if (_expectError) {
 		warning("Caught Lingo error: %s", buf);
 		_caughtError = true;
+	} else if (getFrameIgnoringErrors() >= 0) {
+		debugC(1, kDebugLingoExec, "Ignored Lingo error: %s", buf);
+		_abort = true;
+		_abortToFrame = true;
 	} else {
 		warning("BUILDBOT: Uncaught Lingo error: %s", buf);
 		debug("Movie: %s", _vm->getCurrentMovie()->getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str());

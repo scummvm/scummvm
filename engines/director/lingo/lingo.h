@@ -264,6 +264,7 @@ struct CFrame {	/* proc/func call stack frame */
 	int				paramCount;			/* original number of arguments submitted */
 	Common::Array<Datum> paramList;		/* original argument list */
 	Window			*retWindow = nullptr;	/* window to restore on return */
+	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
 };
 
 struct LingoEvent {
@@ -472,6 +473,7 @@ public:
 	void drop(uint num);
 
 	void lingoError(const char *s, ...);
+	int getFrameIgnoringErrors() const;
 	// Returns the answer of the handler, zero if there is none
 	int callAlertHook(const char *title, const Common::String &text, const char *source);
 
@@ -546,6 +548,7 @@ public:
 	bool _freezePlay;
 	bool _playDone;
 	bool _abort;
+	bool _abortToFrame = false;	// Only up to the frame which ignores errors
 	bool _abortAll = false;	// Also the scripts which called this one, after an error
 	bool _expectError;
 	bool _caughtError;
