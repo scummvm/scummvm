@@ -256,7 +256,13 @@ void BitmapText::layout(const Common::String &text, int width, int height, int o
 		}
 
 		if (isNewLine || isEnd) {
-			lines.push_back(line);
+			// A line break at the end starts no line of its own, as the lines are
+			// as high as their words: the tasks of Nancy26 end with one, and the
+			// list of them left a gap after each
+			if (!isEnd || !line.letters.empty() || lines.empty()) {
+				lines.push_back(line);
+			}
+
 			if (isEnd) {
 				break;
 			}
