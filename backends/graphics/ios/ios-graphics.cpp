@@ -129,3 +129,7 @@ bool iOSGraphicsManager::notifyMousePosition(Common::Point &mouse) {
 
 	return true;
 }
+
+bool iOSGraphicsManager::lockMouse(bool lock) {
+	return iOS7_lockMouse(lock);
+}

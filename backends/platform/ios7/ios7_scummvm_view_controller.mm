@@ -42,11 +42,22 @@
 }
 
 - (BOOL)prefersPointerLocked {
+#if TARGET_OS_IOS
+	return _pointerLocked;
+#else
 	/* This hides the OS cursor so ScummVM has to draw one */
 	return YES;
+#endif
 }
 
 #if TARGET_OS_IOS
+
+#ifdef __IPHONE_14_0
+- (void)setPointerLocked:(BOOL)locked API_AVAILABLE(ios(14.0)) {
+	_pointerLocked = locked;
+	[self setNeedsUpdateOfPrefersPointerLocked];
+}
+#endif
 
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
 	return UIRectEdgeAll;

@@ -28,10 +28,15 @@
 @interface iOS7ScummVMViewController : UIViewController {
 #if TARGET_OS_IOS
 	UIInterfaceOrientation currentOrientation;
+	BOOL _pointerLocked;
 #endif
 }
 
 #if TARGET_OS_IOS
+#ifdef __IPHONE_14_0
+- (void)setPointerLocked:(BOOL)locked API_AVAILABLE(ios(14.0));
+#endif
+
 - (UIInterfaceOrientation)interfaceOrientation;
 
 - (UIInterfaceOrientation)currentOrientation;

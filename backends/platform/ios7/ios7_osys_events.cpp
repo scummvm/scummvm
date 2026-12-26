@@ -72,7 +72,22 @@ bool OSystem_iOS7::pollEvent(Common::Event &event) {
 			break;
 
 		case kInputMouseDelta:
+			_hasPointerPosition = false;
 			handleEvent_mouseDelta(event, internalEvent.value1, internalEvent.value2);
+			break;
+
+		case kInputMouseEntered:
+		case kInputMouseMoved:
+			event.type = Common::EVENT_MOUSEMOVE;
+			event.mouse = Common::Point((int16)internalEvent.value1, (int16)internalEvent.value2);
+			event.relMouse = Common::Point();
+			if (internalEvent.type == kInputMouseMoved && _hasPointerPosition)
+				event.relMouse = _lastPointerPosition - event.mouse;
+
+			// Keep UIKit coordinates before notifyMousePosition clamps them.
+			_lastPointerPosition = event.mouse;
+			_hasPointerPosition = true;
+			dynamic_cast<iOSGraphicsManager *>(_graphicsManager)->notifyMousePosition(event.mouse);
 			break;
 
 		case kInputOrientationChanged:
