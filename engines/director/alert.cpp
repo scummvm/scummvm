@@ -118,24 +118,33 @@ void AlertDialog::drawBevel(Common::Rect r) {
 	}
 }
 
-// A triangle with an exclamation mark
+// The caution icon of the Mac, a triangle with an exclamation mark
+static const uint32 macCautionIcon[kAlertIconSize] = {
+	0x00018000, 0x0003c000, 0x0003c000, 0x00066000, 0x00066000, 0x000c3000, 0x000c3000, 0x00181800,
+	0x00199800, 0x0033cc00, 0x0033cc00, 0x0063c600, 0x0063c600, 0x00c3c300, 0x00c3c300, 0x0183c180,
+	0x0183c180, 0x0303c0c0, 0x0303c0c0, 0x0603c060, 0x06018060, 0x0c018030, 0x0c000030, 0x18000018,
+	0x18018018, 0x3003c00c, 0x3003c00c, 0x60018006, 0x60000006, 0xc0000003, 0xffffffff, 0x7ffffffe,
+};
+
+// Windows has a similar one with a shadow
 void AlertDialog::drawIcon(int x, int y) {
 	const uint32 black = color(0), yellow = color(0xffff00), shadow = color(0x808080);
+	if (!_windows) {
+		for (int i = 0; i < kAlertIconSize; i++)
+			for (int j = 0; j < kAlertIconSize; j++)
+				if (macCautionIcon[i] & (0x80000000u >> j))
+					_screen->setPixel(x + j, y + i, black);
+		return;
+	}
+
 	const int last = kAlertIconSize - 1;
-	for (int pass = _windows ? 0 : 1; pass < 2; pass++) {
-		for (int i = 0; i <= last - (_windows ? 2 : 0); i++) {
-			const int left = x + last / 2 - i / 2, right = x + last / 2 + 1 + i / 2;
-			if (!pass) {
-				_screen->hLine(left + 2, y + i + 2, right + 1, shadow);
-			} else if (i >= last - (_windows ? 2 : 1)) {
-				_screen->hLine(left, y + i, right, black);
-			} else {
-				if (_windows)
-					_screen->hLine(left, y + i, right, yellow);
-				_screen->hLine(left, y + i, left + (_windows ? 0 : 1), black);
-				_screen->hLine(right - (_windows ? 0 : 1), y + i, right, black);
-			}
-		}
+	for (int i = 0; i <= last - 2; i++)
+		_screen->hLine(x + last / 2 - i / 2 + 2, y + i + 2, x + last / 2 + 2 + i / 2, shadow);
+	for (int i = 0; i <= last - 2; i++) {
+		const int left = x + last / 2 - i / 2, right = x + last / 2 + 1 + i / 2;
+		_screen->hLine(left, y + i, right, i == last - 2 ? black : yellow);
+		_screen->hLine(left, y + i, left, black);
+		_screen->hLine(right, y + i, right, black);
 	}
 	_screen->fillRect(Common::Rect(x + 14, y + 10, x + 18, y + 18), black);
 	_screen->fillRect(Common::Rect(x + 15, y + 18, x + 17, y + 21), black);
