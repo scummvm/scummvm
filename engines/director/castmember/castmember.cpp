@@ -205,7 +205,7 @@ Datum CastMember::getField(int field) {
 		break;
 	case kTheFileName:
 		if (castInfo)
-			d = Datum(castInfo->directory + g_director->_dirSeparator + castInfo->fileName);
+			d = castInfo->fileName.empty() ? Common::String() : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
 		break;
 	case kTheForeColor:
 		d = (int)getForeColor();

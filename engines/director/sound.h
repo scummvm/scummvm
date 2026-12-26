@@ -325,9 +325,11 @@ public:
 	virtual ~AudioDecoder() {};
 public:
 	virtual Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) { return nullptr; }
-	virtual int getChannelCount() { return 0; }
-	virtual int getSampleRate() { return 0; }
-	virtual int getSampleSize() { return 0; }
+	virtual int getChannelCount();
+	virtual int getSampleRate();
+	// shortcut: files with 8 bits tell 16 too, the audio streams do not know it
+	virtual int getSampleSize() { return 16; }
+	int getDuration();	// In milliseconds
 };
 
 class SNDDecoder : public AudioDecoder {
@@ -419,6 +421,7 @@ public:
 	MoaSoundFormatDecoder();
 	~MoaSoundFormatDecoder();
 
+	int getSampleSize() override { return _format.bitsPerSample; }
 	bool loadHeaderStream(Common::SeekableReadStreamEndian &stream);
 	bool loadSampleStream(Common::SeekableReadStreamEndian &stream);
 

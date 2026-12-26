@@ -1140,6 +1140,22 @@ void DirectorSound::processCuePoints() {
 }
 
 
+int AudioDecoder::getChannelCount() {
+	Common::ScopedPtr<Audio::AudioStream> stream(getAudioStream());
+	return !stream ? 0 : stream->isStereo() ? 2 : 1;
+}
+
+int AudioDecoder::getSampleRate() {
+	Common::ScopedPtr<Audio::AudioStream> stream(getAudioStream());
+	return stream ? stream->getRate() : 0;
+}
+
+int AudioDecoder::getDuration() {
+	Common::ScopedPtr<Audio::AudioStream> stream(getAudioStream());
+	const Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream.get());
+	return seekable ? seekable->getLength().msecs() : 0;
+}
+
 SNDDecoder::SNDDecoder()
 		: AudioDecoder() {
 	_data = nullptr;

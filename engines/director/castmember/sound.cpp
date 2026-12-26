@@ -65,8 +65,11 @@ Common::String SoundCastMember::formatInfo() {
 }
 
 void SoundCastMember::load() {
-	if (_loaded)
+	if (_loaded && !_needsReload)
 		return;
+	_needsReload = false;
+	delete _audio;
+	_audio = nullptr;
 
 	uint32 tag = 0;
 	uint16 sndId = 0;
@@ -228,6 +231,8 @@ void SoundCastMember::unload() {
 
 bool SoundCastMember::hasField(int field) {
 	switch (field) {
+	case kTheDuration:
+		return g_director->getVersion() >= 800;
 	case kTheChannelCount:
 	case kTheCuePointNames:		// D6
 	case kTheCuePointTimes:		// D6
@@ -245,14 +250,9 @@ bool SoundCastMember::hasField(int field) {
 Datum SoundCastMember::getField(int field) {
 	Datum d;
 	load();
-	if (!_audio) {
-		warning("SoundCastMember::getField(): Audio not found");
-		return d;
-	}
-
 	switch (field) {
 	case kTheChannelCount:
-		d = _audio->getChannelCount();
+		d = _audio ? _audio->getChannelCount() : 0;
 		break;
 	case kTheCuePointNames:
 		{
@@ -274,14 +274,17 @@ Datum SoundCastMember::getField(int field) {
 			d.u.farr = arr;
 		}
 		break;
+	case kTheDuration:
+		d = _audio ? _audio->getDuration() : 0;
+		break;
 	case kTheLoop:
 		d = _looping ? 1 : 0;
 		break;
 	case kTheSampleRate:
-		d = _audio->getSampleRate();
+		d = _audio ? _audio->getSampleRate() : 0;
 		break;
 	case kTheSampleSize:
-		d = _audio->getSampleSize();
+		d = _audio ? _audio->getSampleSize() : 0;
 		break;
 	default:
 		d = CastMember::getField(field);
@@ -293,6 +296,7 @@ Datum SoundCastMember::getField(int field) {
 void SoundCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheChannelCount:
+	case kTheDuration:
 	case kTheSampleRate:
 	case kTheSampleSize:
 		warning("SoundCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->field2str(field), _castId);
