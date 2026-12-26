@@ -1847,8 +1847,19 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 			g_lingo->pop();
 		return true;
 	}
-	if (prop.type != SYMBOL || (source.type != PARRAY && source.type != POINT && source.type != RECT && source.type != OBJECT))
+	if (prop.type != SYMBOL)
 		return false;
+	if (source.type == CASTREF) {
+		// Only for lists, the rest are chunks and methods
+		CastMember *member = g_director->getCurrentMovie()->getCastMember(*source.u.cast);
+		if (!member || member->_erase || !member->hasProp(*prop.u.s))
+			return false;
+		const DatumType type = member->getProp(*prop.u.s).type;
+		if (type != ARRAY && type != PARRAY && type != POINT && type != RECT)
+			return false;
+	} else if (source.type != PARRAY && source.type != POINT && source.type != RECT && source.type != OBJECT) {
+		return false;
+	}
 
 	Common::Array<Datum> args;
 	for (int i = 2; i < nargs; i++)
