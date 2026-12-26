@@ -1191,8 +1191,9 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 				auto var = rawArgList[0];
 				auto val = rawArgList[1];
 				translation = Common::SharedPtr<Node>(new PutStmtNode(bytecode.pos, putType, Common::move(var), Common::move(val)));
-			} else if (method == "hilite" && nargs == 1) {
-				// chunk.hilite() => hilite chunk
+			} else if (method == "hilite" && nargs == 1 && argList->getValue()->type == kDatumArgList) {
+				// The command hilite member("f").word[1] compiles to a hilite call whose argument list is kDatumArgList.
+				// The statement member("f").word[1].hilite() compiles to one whose argument list is kDatumArgListNoRet.
 				auto chunk = rawArgList[0];
 				translation = Common::SharedPtr<Node>(new ChunkHiliteStmtNode(bytecode.pos, chunk));
 			} else if (method == "delete" && nargs == 1) {
