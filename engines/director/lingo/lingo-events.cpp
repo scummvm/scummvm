@@ -1019,7 +1019,7 @@ void Score::killScriptInstances(int frameNum) {
 	}
 }
 
-Datum Score::createScriptInstance(BehaviorElement *behavior) {
+Datum Score::createScriptInstance(BehaviorElement *behavior, int channelId) {
 	// Instantiate the behavior
 	ScriptContext *scr = _movie->getScriptContext(kScoreScript, behavior->memberID);
 
@@ -1029,11 +1029,14 @@ Datum Score::createScriptInstance(BehaviorElement *behavior) {
 		return Datum();
 	}
 
+	// The script channel has the number -5
+	const Datum spriteNum(channelId ? channelId : -5);
 	Datum instance;
 	if (scr->getMethod("new").type == HANDLER) {
 		// The handler has to finish before the behavior gets its parameters.
 		// What it returns does not matter.
 		instance = scr->clone();
+		instance.u.obj->setProp("spriteNum", spriteNum);
 		int frame = g_lingo->_state->callstack.size();
 		g_lingo->push(instance);
 		LC::call(instance.u.obj->getMethod("new"), 1, false);
@@ -1042,6 +1045,8 @@ Datum Score::createScriptInstance(BehaviorElement *behavior) {
 		g_lingo->push(scr);
 		LC::call("new", 1, true);
 		instance = g_lingo->pop();
+		if (instance.type == OBJECT)
+			instance.u.obj->setProp("spriteNum", spriteNum);
 	}
 
 	if (instance.type != OBJECT) {
@@ -1104,7 +1109,7 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 				debugC(1, kDebugLingoExec, "Score::createScriptInstances(): Creating script instances for script channel, frames [%d-%d]",
 					_currentFrame->_mainChannels.scriptSpriteInfo.startFrame,
 					_currentFrame->_mainChannels.scriptSpriteInfo.endFrame);
-				_scriptChannelScriptInstance = createScriptInstance(&_currentFrame->_mainChannels.behaviors[0]);
+				_scriptChannelScriptInstance = createScriptInstance(&_currentFrame->_mainChannels.behaviors[0], 0);
 				if (_scriptChannelScriptInstance.type == OBJECT)
 					sendScriptChannelEvent(kEventBeginSprite);
 			}
@@ -1137,7 +1142,7 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 			i + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
 
 		for (uint j = 0; j < sprite->_behaviors.size(); j++) {
-			Datum instance = createScriptInstance(&sprite->_behaviors[j]);
+			Datum instance = createScriptInstance(&sprite->_behaviors[j], i);
 
 			if (instance.type != OBJECT) {
 				if (!instance.isVoid())
