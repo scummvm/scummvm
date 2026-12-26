@@ -35,6 +35,7 @@
 #include "director/castmember/movie.h"
 #include "director/types.h"
 #include "director/window.h"
+#include "director/castmember/text.h"
 
 namespace Director {
 
@@ -229,7 +230,10 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// No, it doesn't make sense, but it's what Director does.
 			if (_mouseDownWasInButton && event.channelId) {
 				Sprite *sprite = _score->_channels[event.channelId]->_sprite;
-				if (sprite->isButton() && _checkBoxAccess != 2)
+				// Since D7 push buttons are left out
+				const bool isPush = g_director->getVersion() >= 700 && sprite->_cast && sprite->_cast->_type == kCastButton &&
+					((TextCastMember *)sprite->_cast)->_buttonType == kTypeButton;
+				if (sprite->isButton() && !isPush && _checkBoxAccess != 2)
 					sprite->_cast->_hilite = _checkBoxAccess == 1 || !sprite->_cast->_hilite;
 			}
 			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
