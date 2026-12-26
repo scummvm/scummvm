@@ -3433,6 +3433,8 @@ static void addMenuItems(Graphics::MacMenu *menu, Graphics::MacMenuSubMenu *subm
 	for (uint i = first; i < submenu->items.size(); i++) {
 		if (submenu->items[i]->checkSymbol == 0xc3 && (isAnywhere || (i == first && line[0] == '!')))
 			submenu->items[i]->checkSymbol = 0;
+		if (submenu->items[i]->iconId)
+			loadMenuIcon(submenu->items[i]);
 	}
 
 	// The script belongs to the last item
