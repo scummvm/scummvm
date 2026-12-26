@@ -114,6 +114,7 @@ public:
 	uint8 _boxShadow;
 	uint16 _maxHeight;
 	uint16 _textHeight;
+	uint16 _loadedTextHeight = 0;	// Director 2: from the first text set by Lingo on
 
 	uint32 _fontId;
 	uint16 _emptyFontId = 0;	// Font for text set by Lingo, if the field was empty in the file
@@ -143,6 +144,7 @@ public:
 	void setRawText(const Common::String &text);
 
 private:
+	bool hasFixedHeight() const;
 	void setSavedFont(FontStyle &style, const Common::Array<FontStyle> &fileStyles);
 	Common::U32String getFormatting() const;
 	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align);

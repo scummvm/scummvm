@@ -180,6 +180,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, TextCastMember &source
 	_gutterSize = source._gutterSize;
 	_boxShadow = source._boxShadow;
 	_maxHeight = source._maxHeight;
+	_loadedTextHeight = source._loadedTextHeight;
 	_textHeight = source._textHeight;
 
 	_fontId = source._fontId;
@@ -403,7 +404,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 		lineSpacing = g_director->_wm->_fontMan->getFont(Graphics::MacFont(_fontId, _fontSize))->getFontHeight();
 	}
 	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
-	const bool fixedDims = isVideoWorks || _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
+	const bool fixedDims = isVideoWorks || (hasFixedHeight() && _type == kCastText) || _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
 	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, width, height, g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	// Director 2 does not make a field higher while something is typed
@@ -442,7 +443,7 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 			if (_ptext.empty())
 				break;
 		} else if (_textType == kTextTypeAdjustToFit) {
-			if (g_director->getVersion() >= 400) {	// The place in the score does not count
+			if (hasFixedHeight() || g_director->getVersion() >= 400) {	// The place in the score does not count
 				dims.setWidth(_initialRect.width());
 				dims.setHeight(_initialRect.height());
 			} else {
@@ -574,6 +575,12 @@ void TextCastMember::setRawText(const Common::String &text) {
 	// Do nothing if text did not change
 	if (_ptext.equals(Common::U32String(text)))
 		return;
+
+	// Director 2 makes the field as high as the text it had at first, not as the new one
+	if (hasFixedHeight() && _type == kCastText && !_loadedTextHeight) {
+		_loadedTextHeight = getFullHeight();
+		_initialRect.setHeight(_loadedTextHeight);
+	}
 
 	const Common::U32String oldText = _ptext;
 	_rtext = text;
@@ -794,6 +801,11 @@ Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAl
 
 int TextCastMember::getFullHeight() {
 	return layoutText(getAlignment())->getTextHeight();
+}
+
+// Director 2 never makes a field higher to show its text, the rest of it is cut off
+bool TextCastMember::hasFixedHeight() const {
+	return _textType == kTextTypeAdjustToFit && g_director->getVersion() >= 200 && g_director->getVersion() < 300;
 }
 
 // shortcut: not measured before Director 4
