@@ -341,6 +341,7 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/chapter3.o \
 	runaway/runaway3/scenes/chapter4.o \
 	runaway/runaway3/scenes/chapter5.o \
+	runaway/runaway3/scenes/chapter6.o \
 	runaway/runaway3/scenes/scene1010.o \
 	runaway/runaway3/scenes/scene1020.o \
 	runaway/runaway3/scenes/scene1030.o \
@@ -384,8 +385,12 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene5010.o \
 	runaway/runaway3/scenes/scene5030.o \
 	runaway/runaway3/scenes/scene5040.o \
+	runaway/runaway3/scenes/scene6010.o \
 	runaway/runaway3/scenes/scene6020.o \
 	runaway/runaway3/scenes/scene6030.o \
+	runaway/runaway3/scenes/scene6040.o \
+	runaway/runaway3/scenes/scene6050.o \
+	runaway/runaway3/scenes/scene6060.o \
 	runaway/runaway3/scenes/scene7010.o
 
 # This module can be built as a plugin

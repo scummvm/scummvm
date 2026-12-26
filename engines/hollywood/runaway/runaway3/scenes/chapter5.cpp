@@ -110,8 +110,6 @@ uint32 RunawayEngine::chapter5Hint(int &image) {
 }
 
 uint RunawayEngine::chapter5ItemFrame(byte item) const {
-	if (_bank == 6)
-		return item == kSpray ? 30 : 0;
 	if (_bank == 7) {
 		static const byte frames[] = {0, 0, 1, 3, 5, 6, 7, 8, 10, 11, 12};
 		if (item == kBucket && _state.flags[kFullBucket])

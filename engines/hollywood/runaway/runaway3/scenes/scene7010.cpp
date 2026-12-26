@@ -19,8 +19,6 @@
  *
  */
 
-#include "common/translation.h"
-#include "gui/message.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -294,11 +292,8 @@ void RunawayEngine::finishChapter5() {
 	_music.stop();
 	_ambience[0].stop();
 	playMovie("DATAVD05.000");
-	if (running()) {
-		GUI::MessageDialog dialog(_("Chapter 5 completed. Chapter 6 is not yet supported."));
-		dialog.runModal();
-		_done = true;
-	}
+	if (running())
+		startChapter6(6);
 }
 
 } // End of namespace Runaway3

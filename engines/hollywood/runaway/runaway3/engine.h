@@ -52,7 +52,7 @@ public:
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 
 private:
-	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 2 };
+	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 3 };
 	static const byte kCemeteryVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton, kSheriffButton };
 
@@ -375,6 +375,36 @@ private:
 	bool showChapterTitle(uint chapter);
 	void showAlmanac();
 	uint almanacEntries(uint page) const;
+	void startChapter6(int boot);
+	void drawScaffold();
+	void scaffoldAction(byte spot, Verb verb, byte item);
+	void ringDoorbell();
+	void talkToJonah();
+	void callFinnegan();
+	void visitFinnegan();
+	void drawFinnegan();
+	void talkToFinnegan();
+	void pitchSequel();
+	void enterLaundry(bool intro);
+	void turnInLaundry();
+	void rideFreightLift(bool up);
+	void drawLaundry();
+	void laundryAction(byte spot, Verb verb, byte item);
+	void showLaundryChute(bool show);
+	void talkThroughChute();
+	void enterBar();
+	void drawBar();
+	void barAction(byte spot, Verb verb, byte item);
+	void swapTrophy();
+	void chapter6AlleyAction(byte spot, Verb verb, byte item);
+	void chapter6LadderAction(byte spot, Verb verb, byte item);
+	uint chapter6ItemFrame(byte item) const;
+	void examineChapter6(byte item);
+	void combineChapter6(byte item);
+	void showPlan(bool intro);
+	uint32 chapter6Hint(int &image);
+	uint32 choosePlanHint(int &image);
+
 	void startChapter5();
 	void showHelp();
 	uint32 chapter5Hint(int &image);

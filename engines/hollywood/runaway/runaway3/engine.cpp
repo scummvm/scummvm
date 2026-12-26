@@ -71,6 +71,8 @@ Common::Error RunawayEngine::run() {
 			playEnding();
 		else if (boot == 4)
 			startChapter4();
+		else if (boot == 6 || (boot >= 6010 && boot <= 6060 && findRoom(boot)))
+			startChapter6(boot);
 		else if (boot == 5)
 			startChapter5();
 		else if (boot == 3 || (boot >= 3010 && boot <= 3014) || (boot >= 3020 && boot <= 3025) ||
@@ -231,7 +233,13 @@ void RunawayEngine::tick() {
 				advanceSheriff();
 			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
-			if (_state.room == kGrave && !_busy)
+			if (_state.room == kGoldenChicken) {
+				_npcFrame = (_npcFrame + 1) % 55;
+				if (_state.flags[kTestedRubble] != 2 && (_animation != 4 || _frame < 55 || _frame > 172)) {
+					if (_npcFrame == 0 || _npcFrame == 27)
+						playEffect((_npcFrame ? 107 : 105) + _random.getRandomBit());
+				}
+			} else if (_state.room == kGrave && !_busy)
 				advanceRaven();
 			else if (!_busy && (_state.room == kCrypt || _state.room == kCryptExterior))
 				advanceAgatha();

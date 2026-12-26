@@ -38,7 +38,8 @@ enum SceneId {
 	kCabinExterior = 3010, kCabinBedroom = 3020, kPhoneCall = 3030, kUnderCabinet = 3060, kCabinBathroom = 3070,
 	kBennett = 3080, kCabinHallway = 3090, kBackPorch = 3100, kShed = 3110, kSheriff = 3120, kCabinInterior = 3150,
 	kSession = 5010, kTent = 5030, kCamp = 5040,
-	kAlley = 6020, kLadder = 6030, kIroningRoom = 7010, kHelpRoom = 8010
+	kScaffold = 6010, kAlley = 6020, kLadder = 6030, kFinnegan = 6040, kLaundry = 6050, kGoldenChicken = 6060,
+	kIroningRoom = 7010, kHelpRoom = 8010
 };
 
 // Scene numbers, speech banks and caption banks have different orders.
@@ -108,7 +109,10 @@ enum CabinItem {
 	kBow, kBoot, kDivingMask, kWireCutters, kBoxingGloves, kPendant, kPaddle, kNote
 };
 
-enum AlleyItem { kAlleyFunnel = 1, kSpray = 5 };
+enum AlleyItem {
+	kAlleyFunnel = 1, kBlowtorch, kSilkScarf, kBriefcase, kSpray, kTrophy, kScript, kFlyers, kSuit,
+	kGasMask, kRubble, kPlan, kBills, kIronHook, kHammer, kTenMillion, kTray
+};
 
 enum CampItem {
 	kTrantonite = 1, kCoconut, kArmyMachete, kGlue, kGrenade, kKnife, kBeltGun, kBootGun, kCigar
@@ -221,6 +225,15 @@ enum Flag {
 	kCanGiveChips, kAskedAboutErnie, kAskedElvis, kAskedPayment, kMetGuard, kSeenBasketInBedroom,
 	kTriedMeltingWax, kOfferedVacuum, kTriedBedroomRadiator, kBennettPhoto, kPalmerPhoto, kPalmerPhotoAfterQuiz,
 	kFanAction, kTriedChecklist, kTableAction, kPaintingAction, kTriedPainting, kBennettAction, kTriedBennett,
+	kChapter6Phase, kCalledFinnegan, kPitchedStory, kAskedAppointment, kAskedSign, kAskedRoof, kAskedIdeas, kMetFinnegan,
+	kStoryProgress, kAskedAboutJob, kAskedAboutTrophy, kAskedAboutTheft, kKnowsWinner, kAskedCans, kGotScript,
+	kSeenUpperAlley, kSeenShutter, kSeenScaffold, kSeenAlleyEnd, kTriedAlleyEnd, kTakenIronHook,
+	kMetJonah, kAskedActing, kImitatedBrian, kNeedsScript, kAskedChicken, kAskedHunger,
+	kVisitedBar, kSeenBarExit, kSeenTrophy, kTriedTrophy, kTriedSwap, kTestedRubble, kTakenBills,
+	kFoundScarf, kTakenFlyers, kTakenSuit, kSeenBuckets, kSeenLaundryIron, kTriedLaundryIron,
+	kOpenedLaundryDoor, kSeenLaundryDoor, kTriedLaundryDoor, kSeenLaundryChute, kCheckedLaundryTank,
+	kTalkedToGina, kIronedSuit, kAskedGinaSuit, kTriedLaundryExit, kEnteredLaundry, kAskedGinaMovie, kUsingLaundryWindow, kLaundryUnlocked, kFreightLiftUp,
+	kPaintedCase, kCaseContents, kLightRubble, kSeenCans, kOpenedCans,
 	kFlagCount
 };
 
@@ -239,7 +252,8 @@ extern const Room kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
 
 extern const Room kScene3010, kScene3020, kScene3030, kScene3060, kScene3070;
 extern const Room kScene3080, kScene3090, kScene3100, kScene3110, kScene3120, kScene3150;
-extern const Room kScene5010, kScene5030, kScene5040, kScene6020, kScene6030, kScene7010;
+extern const Room kScene5010, kScene5030, kScene5040;
+extern const Room kScene6010, kScene6020, kScene6030, kScene6040, kScene6050, kScene6060, kScene7010;
 
 const Room *findRoom(uint id);
 

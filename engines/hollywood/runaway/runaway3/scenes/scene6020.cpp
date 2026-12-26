@@ -46,9 +46,12 @@ void RunawayEngine::drawAlley() {
 		_screen.clear(0);
 		return;
 	}
-	drawAnimation(7, 0);
+	drawAnimation(7, _state.flags[kLaundryUnlocked] ? 46 : 0);
 	drawAnimation(6, (_time / kFrameTime) % 48);
-	if (_animation == 18) {
+	if (_animation == 15) {
+		drawAnimation(14, MIN<uint>(_frame, 20));
+		drawAnimation(15, _frame, false, -340);
+	} else if (_animation == 18) {
 		drawAnimation(18, _frame + (_npc && _speaking ? mouthFrame() : 0));
 		drawPlayer();
 	} else {
@@ -63,6 +66,11 @@ void RunawayEngine::drawAlley() {
 void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
+	if (flags[kChapter6Phase] && (spot == 1 || spot == 3 || (spot == 5 && (item || flags[kLaundryUnlocked])) ||
+			(spot == 6 && (item || hasItem(kGasMask))))) {
+		chapter6AlleyAction(spot, verb, item);
+		return;
+	}
 	if (item) {
 		if (item == kAlleyFunnel)
 			inventoryLine(51, _random.getRandomBit());
@@ -159,7 +167,9 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 9:
-		if (look) {
+		if (look && flags[kTestedRubble] == 2) {
+			say(41, 4);
+		} else if (look) {
 			say(41, 0);
 			if (!flags[kAlleyWindow])
 				say(41, 1);
@@ -170,6 +180,80 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		} else {
 			say(42, flags[kTriedAlleyWindow]);
 			flags[kTriedAlleyWindow] = 1;
+		}
+		break;
+	}
+}
+
+void RunawayEngine::chapter6AlleyAction(byte spot, Verb verb, byte item) {
+	byte *flags = _state.flags;
+	const bool look = verb == kLook;
+	if (item && spot != 5 && spot != 6) {
+		refuse();
+		return;
+	}
+
+	switch (spot) {
+	case 1:
+		if (look || !flags[kSeenUpperAlley]) {
+			say(2, flags[kSeenUpperAlley] ? 2 + _random.getRandomBit() : 1);
+			flags[kSeenUpperAlley] = 1;
+		}
+		if (!look) {
+			walkTo(0, 453, 7);
+			enter(kScaffold, Common::Point(1033, 719), 7);
+			walkTo(907, 629, 7);
+		}
+		break;
+	case 3:
+		if (!flags[kMetJonah] || !flags[kKnowsWinner]) {
+			say(look ? 8 : 7, flags[kMetJonah] ? 1 : 0);
+		} else if (look) {
+			say(8, flags[kVisitedBar] ? 3 : 2);
+			if (flags[kTakenBills])
+				say(8, 4);
+		} else if (flags[kTakenBills]) {
+			say(7, 3 + _random.getRandomBit());
+		} else {
+			if (!flags[kVisitedBar])
+				say(7, 2);
+			walkTo(265, 476, 1);
+			animate(15, flags[kVisitedBar] ? 31 : 1, 40);
+			enterBar();
+		}
+		break;
+	case 5:
+		if (item && flags[kLaundryUnlocked]) {
+			say(16, 2);
+		} else if (item == kIronHook) {
+			say(16, 0);
+			walkTo(1481, 492, 7);
+			animate(9, 24, 64);
+			say(16, 1);
+		} else if (item) {
+			say(item == kBlowtorch ? 17 : 18, 0);
+		} else if (look) {
+			say(15, 2);
+			say(15, 3);
+		} else {
+			walkTo(1481, 492, 7);
+			say(14, 0);
+			animate(9, 65, 99);
+			enterLaundry(false);
+		}
+		break;
+	case 6:
+		if (hasItem(kGasMask)) {
+			say(look ? 20 : 21, look ? 3 : 2);
+		} else if (item == kIronHook) {
+			walkTo(1725, 579, 3);
+			animate(11, 39, 117, 10);
+			say(22, 0);
+			animate(11, 118, 125, 10);
+			take(kGasMask, lineId(22, 1));
+			animate(11, 130, 147, 10);
+		} else {
+			say(item == kHammer ? 24 : 25, 0);
 		}
 		break;
 	}
