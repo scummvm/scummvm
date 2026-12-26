@@ -167,6 +167,21 @@ struct CuePoint {
 Datum getCuePointNames(const Common::Array<CuePoint> &cuePoints);
 Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints);
 
+// The place of a playing sound in its file, for its cue points. All times are in ms
+struct PlayedPart {
+	Common::Array<CuePoint> cuePoints;
+	int start = 0;
+	int end = 0;
+	int loopStart = 0;
+	int loopEnd = 0;
+	int loopCount = 1;	// 0 is forever
+	int seekTime = 0;	// Where the stream of the mixer has begun
+
+	int loop = 0;		// How often it has started over, at the last look
+	uint nextCuePoint = 0;
+	int mostRecentCuePoint = 0;	// From 1 on
+};
+
 struct SoundChannel {
 	Audio::SoundHandle handle;
 	SoundID lastPlayedSound;
@@ -177,7 +192,8 @@ struct SoundChannel {
 	int pitchShiftPercent;
 	int originalRate;
 	FadeParams *fade;
-	int lastCuePointIndex;
+	PlayedPart part;
+	uint playCount = 0;	// Changes with each start and stop
 
 	// a non-zero sound ID if the channel is a puppet. i.e. it's controlled by lingo
 	SoundID puppet;
@@ -200,8 +216,7 @@ struct SoundChannel {
 	int preloadTime = 1500;	// in ms, not used
 
 	SoundChannel(): handle(), lastPlayedSound(SoundID()), stopOnZero(true), fromLastMovie(false), volume(255), originalRate(-1),
-		pitchShiftPercent(100), fade(nullptr), puppet(SoundID()), newPuppet(false), movieChanged(false), loopPtr(nullptr),
-		lastCuePointIndex(-1) {}
+		pitchShiftPercent(100), fade(nullptr), puppet(SoundID()), newPuppet(false), movieChanged(false), loopPtr(nullptr) {}
 };
 
 class DirectorSound {
@@ -274,6 +289,9 @@ public:
 	void setChannelPitchShift(int soundChannel, int pitchShiftPercent);
 
 	void processCuePoints();
+	// Of the file, in ms
+	int getCurrentTime(int soundChannel);
+	void setCurrentTime(int soundChannel, int time);
 
 	void playNextInList(int soundChannel);
 	void playList(int soundChannel);
@@ -287,6 +305,10 @@ public:
 	Audio::SeekableAudioStream *getMemberStream(CastMemberID memberID);
 
 private:
+	void playQueued(int soundChannel, const QueuedSound &next, int time);
+	void setPlayedPart(int soundChannel, const Common::Array<CuePoint> &cuePoints, int start, int end, int loopCount);
+	int getPlayedTime(int soundChannel, int &loop);
+	void endLoop(int soundChannel);
 	void setLastPlayedSound(int soundChannel, SoundID soundId, bool stopOnZero = true);
 	bool isLastPlayedSound(int soundChannel, const SoundID &soundId);
 	bool shouldStopOnZero(int soundChannel);
@@ -348,6 +370,8 @@ public:
 	// shortcut: files with 8 bits tell 16 too, the audio streams do not know it
 	virtual int getSampleSize() { return 16; }
 	int getDuration();	// In milliseconds
+	// Of looping streams, in milliseconds. Returns false if all of it is repeated
+	virtual bool getLoopTimes(int &start, int &end) { return false; }
 };
 
 class SNDDecoder : public AudioDecoder {
@@ -367,6 +391,7 @@ public:
 	int getChannelCount() override { return _channels; }
 	int getSampleRate() override { return _rate; }
 	int getSampleSize() override { return _bits; }
+	bool getLoopTimes(int &start, int &end) override;
 
 private:
 	byte *_data;
@@ -440,6 +465,7 @@ public:
 	~MoaSoundFormatDecoder();
 
 	int getSampleSize() override { return _format.bitsPerSample; }
+	bool getLoopTimes(int &start, int &end) override;
 	bool loadHeaderStream(Common::SeekableReadStreamEndian &stream);
 	bool loadSampleStream(Common::SeekableReadStreamEndian &stream);
 

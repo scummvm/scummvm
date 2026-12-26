@@ -98,7 +98,9 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 		result = Datum(stream ? stream->getRate() : 0);
 	} else if (propName.equalsIgnoreCase("channelCount")) {
 		result = Datum(stream ? (stream->isStereo() ? 2 : 1) : 0);
-	} else if (propName.equalsIgnoreCase("currentTime") || propName.equalsIgnoreCase("elapsedTime")) {
+	} else if (propName.equalsIgnoreCase("currentTime")) {
+		result = Datum((double)(isPlaying ? sound->getCurrentTime(_channel) : 0));
+	} else if (propName.equalsIgnoreCase("elapsedTime")) {
 		result = Datum((double)(isPlaying ? g_system->getMixer()->getSoundElapsedTime(channel->handle) : 0));
 	} else if (propName.equalsIgnoreCase("startTime") || propName.equalsIgnoreCase("loopStartTime")) {
 		// The original does not show the start time which was given to queue()
@@ -123,6 +125,8 @@ void SoundChannelObject::setProp(const Common::String &propName, const Datum &va
 		getSoundManager()->setPan(_channel, value.asInt());
 	} else if (propName.equalsIgnoreCase("preloadTime")) {
 		getSoundManager()->getChannel(_channel)->preloadTime = value.asInt();
+	} else if (propName.equalsIgnoreCase("currentTime")) {
+		getSoundManager()->setCurrentTime(_channel, value.asInt());
 	} else {
 		g_lingo->lingoError("sound: Cannot set property '%s'", propName.c_str());
 	}
@@ -161,6 +165,8 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 				sound.startTime = MAX(it.v.asInt(), 0);
 			} else if (name.equalsIgnoreCase("endTime")) {
 				sound.endTime = MAX(it.v.asInt(), 0);
+			} else if (name.equalsIgnoreCase("loopStartTime") || name.equalsIgnoreCase("loopEndTime")) {
+				warning("STUB: The %s of a queued sound", name.c_str());
 			}
 		}
 	}
