@@ -882,6 +882,11 @@ void Channel::setStretch(bool enabled) {
 	_sprite->_stretch = enabled;
 }
 
+// The sprite gets the size of its text. In Director 1 and 2 the size of the widget is fixed, but it still comes from the text
+static bool isSizedByText(CastMember *member, Graphics::MacText *text) {
+	return !text->getFixDims() || (g_director->getVersion() < 300 && member->getCast()->_version >= kFileVer100);
+}
+
 // this is used to for setting and updating text castmember
 // e.g. set editable, update dims for auto expanding
 void Channel::updateTextCast() {
@@ -900,7 +905,7 @@ void Channel::updateTextCast() {
 				_sprite->_textDims = dims;
 				setDirty();
 			}
-		} else if (!textWidget->getFixDims() && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
+		} else if (isSizedByText(_sprite->_cast, textWidget) && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
 			_sprite->_width = _widget->_dims.width();
 			_sprite->_height = _widget->_dims.height();
 			setDirty();
@@ -1157,17 +1162,22 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 				((Graphics::MacText *)_widget)->setCursorIndex(cursor);
 			_widget->draw();
 
-			const bool isText = _sprite->_cast->_type == kCastText;
-			if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
-				_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
-			} else if (_sprite->_cast->_type == kCastButton || (g_director->getVersion() >= 100 && isButtonSprite(_sprite->_spriteType)) ||
-					(isText && !((Graphics::MacText *)_widget)->getFixDims())) {
-				// Below Director 4 text members become buttons by the type of the sprite
-				// Fixed text would re-add its shadow chrome each rebuild and creep larger.
-				_sprite->_width = _widget->_dims.width();
-				_sprite->_height = _widget->_dims.height();
-			}
+			updateWidgetDims();
 		}
+	}
+}
+
+// The sprite gets the size of its text or button
+void Channel::updateWidgetDims() {
+	const bool isText = _sprite->_cast->_type == kCastText;
+	if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
+		_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
+	} else if (_sprite->_cast->_type == kCastButton || (g_director->getVersion() >= 100 && isButtonSprite(_sprite->_spriteType)) ||
+			(isText && isSizedByText(_sprite->_cast, (Graphics::MacText *)_widget))) {
+		// Below Director 4 text members become buttons by the type of the sprite
+		// Fixed text would re-add its shadow chrome each rebuild and creep larger.
+		_sprite->_width = _widget->_dims.width();
+		_sprite->_height = _widget->_dims.height();
 	}
 }
 
@@ -1197,6 +1207,9 @@ bool Channel::updateWidget() {
 				_isTyped = true;
 		}
 		_widget->draw();
+		// A field grows with the typed text
+		if (_sprite->_cast && _sprite->_cast->_type == kCastText)
+			updateWidgetDims();
 		return true;
 	}
 	return false;
