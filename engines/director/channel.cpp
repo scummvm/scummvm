@@ -513,22 +513,26 @@ bool Channel::isDirty(Sprite *nextSprite) {
 	bool isDirtyFlag = _widgetDirty ||
 		(_sprite->_cast && _sprite->_cast->isModified());
 
-	if (_sprite && !_sprite->_puppet && !_sprite->_autoPuppet) {
+	if (_sprite && !_sprite->_puppet) {
 		// When puppet is set, the overall dirty flag should be set when sprite is
-		// modified.
-		isDirtyFlag |= _sprite->_castId != nextSprite->_castId ||
-			_sprite->_ink != nextSprite->_ink || _sprite->_backColor != nextSprite->_backColor ||
-			_sprite->_foreColor != nextSprite->_foreColor ||
-			_sprite->_editable != nextSprite->_editable ||
-			_sprite->_moveable != nextSprite->_moveable ||
-			_sprite->_blendAmount != nextSprite->_blendAmount ||
-			(_sprite->_thickness & (kTThickness | kTFlip)) != (nextSprite->_thickness & (kTThickness | kTFlip)) ||
-			_sprite->_angleRot != nextSprite->_angleRot || _sprite->_angleSkew != nextSprite->_angleSkew ||
-			_sprite->_hasQuad;
-		if (!_sprite->keepsPosition(nextSprite))
+		// modified. The same goes for each property which Lingo has set in D6+.
+		auto isFree = [this](AutoPuppetProperty property) { return !_sprite->getAutoPuppet(property); };
+
+		isDirtyFlag |= (isFree(kAPCast) && _sprite->_castId != nextSprite->_castId) ||
+			(isFree(kAPInk) && _sprite->_ink != nextSprite->_ink) ||
+			(isFree(kAPBackColor) && _sprite->_backColor != nextSprite->_backColor) ||
+			(isFree(kAPForeColor) && _sprite->_foreColor != nextSprite->_foreColor) ||
+			(isFree(kAPMoveable) && (_sprite->_editable != nextSprite->_editable || _sprite->_moveable != nextSprite->_moveable)) ||
+			(isFree(kAPBlend) && _sprite->_blendAmount != nextSprite->_blendAmount) ||
+			(isFree(kAPThickness) && (_sprite->_thickness & (kTThickness | kTFlip)) != (nextSprite->_thickness & (kTThickness | kTFlip))) ||
+			(isFree(kAPRotation) && _sprite->_angleRot != nextSprite->_angleRot) ||
+			(isFree(kAPSkew) && _sprite->_angleSkew != nextSprite->_angleSkew) ||
+			(_sprite->_hasQuad && isFree(kAPRotation));
+		if (isFree(kAPLoc) && !_sprite->keepsPosition(nextSprite))
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
 		if ((isStretched() && !hasTextCastMember(_sprite)) || _sprite->isQDShape())
-			isDirtyFlag |= _sprite->_width != nextSprite->_width || _sprite->_height != nextSprite->_height;
+			isDirtyFlag |= (isFree(kAPWidth) && _sprite->_width != nextSprite->_width) ||
+				(isFree(kAPHeight) && _sprite->_height != nextSprite->_height);
 	}
 
 	return isDirtyFlag;
@@ -805,6 +809,32 @@ void Channel::clearAutoPuppet(Sprite *nextSprite) {
 	setDirty();
 }
 
+// What Lingo has set lasts until the span of the sprite in the score ends or,
+// in an empty channel, until one begins or the score starts over. The score
+// does not change it before.
+void Channel::endAutoPuppet(const Sprite *nextSprite, int frameNum, bool startsOver) {
+	if (!_sprite->_autoPuppet)
+		return;
+
+	const SpriteInfo &span = _sprite->_spriteInfo;
+	if (span.startFrame > 0 ? frameNum < span.startFrame || frameNum > span.endFrame :
+			!_sprite->_puppet && (startsOver || nextSprite->_spriteInfo.startFrame > 0)) {
+		// Director 6 keeps the place as long as the sprite is moveable
+		const bool keepsLoc = g_director->getVersion() < 700 && _sprite->_moveable && nextSprite->_moveable && _sprite->getAutoPuppet(kAPLoc);
+		_sprite->_autoPuppet = 0;
+		_sprite->setAutoPuppet(kAPLoc, keepsLoc);
+		setDirty();
+	}
+}
+
+void Channel::replaceSpan(Sprite *nextSprite) {
+	// A list which Lingo gave to a sprite without a span stays
+	if (g_director->getVersion() >= 600 && (_scriptInstanceList.isVoid() || nextSprite->_spriteInfo.startFrame > 0)) {
+		_startFrame = nextSprite->_spriteInfo.startFrame;
+		_endFrame = nextSprite->_spriteInfo.endFrame;
+	}
+}
+
 void Channel::setClean(Sprite *nextSprite, bool partial) {
 	if (!nextSprite)
 		return;
@@ -825,9 +855,11 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 	if (nextSprite) {
 		// for the non-puppet QDShape, since we won't use isDirty to check whether the QDShape is changed.
 		// so we may always keep the sprite info because we need it to draw QDShape.
-		if (_sprite->_puppet || _sprite->_autoPuppet || (!nextSprite->isQDShape() && partial)) {
+		if (_sprite->_puppet || (!nextSprite->isQDShape() && partial)) {
 			// Updating scripts, etc. does not require a full re-render
 			_sprite->_scriptId = nextSprite->_scriptId;
+			_sprite->replaceSpan(nextSprite);
+			replaceSpan(nextSprite);
 		} else {
 			previousCastId = _sprite->_castId;
 			replaceSprite(nextSprite);
@@ -1029,11 +1061,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		_sprite->_height = height;
 	}
 
-	// A list which Lingo gave to a sprite without a span stays
-	if (g_director->getVersion() >= 600 && (_scriptInstanceList.isVoid() || _sprite->_spriteInfo.startFrame > 0)) {
-		_startFrame = _sprite->_spriteInfo.startFrame;
-		_endFrame = _sprite->_spriteInfo.endFrame;
-	}
+	replaceSpan(nextSprite);
 }
 
 const Common::Array<Datum> &Channel::getScriptInstances() const {

@@ -57,6 +57,9 @@ enum AutoPuppetProperty {
 	kAPThickness,
 	kAPRotation,
 	kAPSkew,
+	kAPPattern,
+	kAPStretch,
+	kAPTrails,
 };
 
 enum ThicknessFlags {
@@ -156,7 +159,7 @@ public:
 	uint32 getBackColor();
 	void setAutoPuppet(AutoPuppetProperty property, bool value);
 	bool getAutoPuppet(AutoPuppetProperty property);
-	void releaseAutoPuppet(uint32 copyBackMask);
+	void replaceSpan(Sprite *nextSprite);
 	bool keepsPosition(const Sprite *nextSprite);
 
 	inline int getWidth() { return _width; }

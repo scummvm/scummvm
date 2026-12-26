@@ -520,24 +520,6 @@ bool Sprite::getAutoPuppet(AutoPuppetProperty property) {
 	return (_autoPuppet & (1 << property)) != 0;
 }
 
-// Predicates mirror the auto-puppet checks in replaceFrom().
-void Sprite::releaseAutoPuppet(uint32 copyBackMask) {
-	static const struct { AutoPuppetProperty property; uint32 mask; } releases[] = {
-		{ kAPInk,       kSCBInk },
-		{ kAPForeColor, kSCBForeColor },
-		{ kAPBackColor, kSCBBackColor },
-		{ kAPCast,      kSCBCastId },
-		{ kAPLoc,       kSCBStartPoint },
-		{ kAPHeight,    kSCBCastId | kSCBHeight },
-		{ kAPWidth,     kSCBCastId | kSCBWidth },
-		{ kAPMoveable,  kSCBMoveable }
-	};
-
-	for (auto &release : releases)
-		if (copyBackMask & release.mask)
-			setAutoPuppet(release.property, false);
-}
-
 // Switching the stretch off does not forget the size that was set before
 void Sprite::restoreSetDims() {
 	if (_setDims.isEmpty())
@@ -555,6 +537,7 @@ void Sprite::setWidth(int w) {
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPWidth, true);
+	setAutoPuppet(kAPStretch, true);
 }
 
 void Sprite::setHeight(int h) {
@@ -564,6 +547,7 @@ void Sprite::setHeight(int h) {
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPHeight, true);
+	setAutoPuppet(kAPStretch, true);
 }
 
 bool Sprite::placeMask(Common::Rect &bbox, Common::Rect &picture, Common::Rect &mask) const {
@@ -734,11 +718,16 @@ void Sprite::scaleToBbox(const Common::Rect &rect) {
 }
 
 void Sprite::setBbox(int l, int t, int r, int b) {
+	// Based on Director in a Nutshell, page 15
+	setAutoPuppet(kAPLoc, true);
+	setAutoPuppet(kAPWidth, true);
+	setAutoPuppet(kAPHeight, true);
+	setAutoPuppet(kAPStretch, true);
+
 	_setDims = Common::Rect();
 	_stretch = true;
 	if (_width && _height && isDistorted() && (_angleRot || _angleSkew || _thickness & kTFlip)) {
 		scaleToBbox(Common::Rect(l, t, MAX(l, r), MAX(t, b)));
-		setAutoPuppet(kAPBbox, true);
 		return;
 	}
 
@@ -754,9 +743,6 @@ void Sprite::setBbox(int l, int t, int r, int b) {
 
 	if (_width <= 0 || _height <= 0)
 		_width = _height = 0;
-
-	// Based on Director in a Nutshell, page 15
-	setAutoPuppet(kAPBbox, true);
 }
 
 Common::Point Sprite::getPosition() {
@@ -955,20 +941,24 @@ bool Sprite::keepsPosition(const Sprite *nextSprite) {
 	return g_director->getVersion() >= 700 || (_isDragged && nextSprite->_startPoint == _scorePoint);
 }
 
+// The span and its behaviors belong to the score, also for puppets
+void Sprite::replaceSpan(Sprite *nextSprite) {
+	// The quad set by Lingo ends with the sprite
+	if (nextSprite->_spriteListIdx != _spriteListIdx && (nextSprite->_copyBackMask & kSCBSpriteListIdx))
+		_hasQuad = false;
+	_behaviors = nextSprite->_behaviors;
+	_spriteInfo = nextSprite->_spriteInfo;
+	if (nextSprite->_copyBackMask & kSCBSpriteListIdx)
+		_spriteListIdx = nextSprite->_spriteListIdx;
+}
+
 void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (!nextSprite)
 		return;
 
 	if (nextSprite->_copyBackMask & kSCBScriptId)
 		_scriptId = nextSprite->_scriptId;
-	// The quad set by Lingo ends with the sprite
-	if (nextSprite->_spriteListIdx != _spriteListIdx && (nextSprite->_copyBackMask & kSCBSpriteListIdx))
-		_hasQuad = false;
-	// Copy all the behavior scripts
-	_behaviors = nextSprite->_behaviors;
-	_spriteInfo = nextSprite->_spriteInfo;
-	if (nextSprite->_copyBackMask & kSCBSpriteListIdx)
-		_spriteListIdx = nextSprite->_spriteListIdx;
+	replaceSpan(nextSprite);
 
 	if (_puppet) {
 		// Whole sprite is in puppet mode.
@@ -991,9 +981,11 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (!getAutoPuppet(kAPInk) && (nextSprite->_copyBackMask & kSCBInk)) {
 		_inkData = nextSprite->_inkData;
 		_ink = nextSprite->_ink;
-		_trails = nextSprite->_trails;
-		_stretch = nextSprite->_stretch;
 	}
+	if (!getAutoPuppet(kAPTrails) && (nextSprite->_copyBackMask & kSCBInk))
+		_trails = nextSprite->_trails;
+	if (!getAutoPuppet(kAPStretch) && (nextSprite->_copyBackMask & kSCBInk))
+		_stretch = nextSprite->_stretch;
 	if (!getAutoPuppet(kAPForeColor) && (nextSprite->_copyBackMask & kSCBForeColor)) {
 		_foreColor = nextSprite->_foreColor;
 		_fgColorR = nextSprite->_fgColorR;
@@ -1017,9 +1009,8 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 			if (_cast)
 				_cast->incRefCount();
 		}
-		if (nextSprite->_copyBackMask & kSCBSpriteListIdx)
-			_spriteListIdx = nextSprite->_spriteListIdx;
 	}
+	// shortcut: locH and locV set by Lingo belong together here, the original keeps them apart
 	if (!getAutoPuppet(kAPLoc) && !keepsPosition(nextSprite) && (nextSprite->_copyBackMask & kSCBStartPoint)) {
 		_startPoint = _scorePoint = nextSprite->_startPoint;
 		_isDragged = false;
@@ -1040,18 +1031,15 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		_editable = nextSprite->_editable;
 		_moveable = nextSprite->_moveable;
 	}
-	if (nextSprite->_copyBackMask & kSCBBlendAmount)
+	if (!getAutoPuppet(kAPBlend) && (nextSprite->_copyBackMask & kSCBBlendAmount))
 		_blendAmount = nextSprite->_blendAmount;
-	if (nextSprite->_copyBackMask & kSCBThickness) {
-		// The flips are in here, but belong to Lingo once it has set them
-		const byte kept = getAutoPuppet(kAPThickness) ? _thickness & kTFlip : nextSprite->_thickness & kTFlip;
-		_thickness = (nextSprite->_thickness & ~kTFlip) | kept;
-	}
+	if (!getAutoPuppet(kAPThickness) && (nextSprite->_copyBackMask & kSCBThickness))
+		_thickness = nextSprite->_thickness;
 	if (!getAutoPuppet(kAPRotation) && (nextSprite->_copyBackMask & kSCBAngle))
 		_angleRot = nextSprite->_angleRot;
 	if (!getAutoPuppet(kAPSkew) && (nextSprite->_copyBackMask & kSCBAngle))
 		_angleSkew = nextSprite->_angleSkew;
-	if (nextSprite->_copyBackMask & kSCBPattern)
+	if (!getAutoPuppet(kAPPattern) && (nextSprite->_copyBackMask & kSCBPattern))
 		_pattern = nextSprite->_pattern;
 
 	// Persist the immediate flag

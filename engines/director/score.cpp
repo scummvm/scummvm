@@ -590,7 +590,7 @@ void Score::updateCurrentFrame() {
 			loadFrame(nextFrameNumberToLoad, true);
 
 		for (uint ch = 0; ch < _channels.size(); ch++)
-			_channels[ch]->_sprite->releaseAutoPuppet(_currentFrame->_sprites[ch]->_copyBackMask);
+			_channels[ch]->endAutoPuppet(_currentFrame->_sprites[ch], _curFrameNumber, startsOver);
 
 		if (startsOver)
 			clearAutoPuppets();
@@ -2469,6 +2469,7 @@ void Score::loadFrameSpriteDetails(bool skipLog) {
 	for (uint i = 0; i < _currentFrame->_sprites.size(); i++) {
 		Sprite *sprite = _currentFrame->_sprites[i];
 		sprite->_behaviors.clear();
+		sprite->_spriteInfo = SpriteInfo();
 		if (sprite->_spriteListIdx) {
 			if (!skipLog)
 				debugC(2, kDebugLoading, "Sprite %d", i);

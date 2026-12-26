@@ -2474,6 +2474,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			sprite->setPattern(d.asInt());
 			channel->setDirty();
 		}
+		sprite->setAutoPuppet(kAPPattern, true);
 		break;
 	case kThePuppet:
 		sprite->_puppet = (bool)d.asInt();
@@ -2540,12 +2541,14 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheStretch:
 		channel->setStretch(d.asInt() != 0);
+		sprite->setAutoPuppet(kAPStretch, true);
 		break;
 	case kTheTrails:
 		if (sprite->_trails != (d.asInt() != 0)) {
 			sprite->_trails = !sprite->_trails;
 			channel->setDirty();
 		}
+		sprite->setAutoPuppet(kAPTrails, true);
 		break;
 	case kTheType:
 		if (d.asInt() != sprite->_spriteType) {
