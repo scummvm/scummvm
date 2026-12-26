@@ -64,14 +64,29 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		static const byte portraits[] = {0, 0, 1, 6, 2, 7, 10, 9, 11, 12, 5, 4, 3, 8, 13};
 		_animation = 5;
 		_frame = portraits[spot];
+		if (_state.flags[kHospitalPhase] && (spot == 4 || spot == 12))
+			_frame = spot == 4 ? 15 : 17;
 		uint row = 2 * spot;
 		uint variant = 0;
 		switch (spot) {
 		case 1:
-			variant = _random.getRandomBit() * (_demo ? 2 : 1);
+			if (_state.flags[kSeenOffice]) {
+				const uint roll = _random.getRandomNumber(99);
+				variant = !_state.flags[kBennettPhoto] || roll >= 60 ? 2 : roll < 35 ? 0 : 1;
+				_state.flags[kBennettPhoto] = 1;
+			} else {
+				variant = _random.getRandomBit() * (_demo ? 2 : 1);
+			}
 			break;
 		case 2:
-			variant = _demo ? _random.getRandomBit() * 2 : _random.getRandomNumber(2);
+			if (_state.flags[kHospitalPhase] == kMedicated) {
+				const bool asked = _state.flags[kAskedMickey];
+				byte &seen = _state.flags[asked ? kPalmerPhotoAfterQuiz : kPalmerPhoto];
+				variant = !seen || _random.getRandomNumber(99) < 70 ? (asked ? 4 : 3) : 2;
+				seen = 1;
+			} else {
+				variant = _demo ? _random.getRandomBit() * 2 : _random.getRandomNumber(2);
+			}
 			break;
 		case 6:
 			if (_state.flags[kBrianPortrait] < 3)
@@ -97,7 +112,10 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 			}
 			break;
 		case 12:
-			variant = (_demo ? 10 : 0) + _random.getRandomBit();
+			if (_state.flags[kHospitalPhase])
+				variant = _state.flags[kHospitalPhase] == kMedicated ? 4 : 2 + _random.getRandomBit();
+			else
+				variant = (_demo ? 10 : 0) + _random.getRandomBit();
 			break;
 		case 14:
 			variant = _demo ? (_random.getRandomBit() ? 2 : 10) : _random.getRandomNumber(2);

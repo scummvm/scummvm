@@ -26,10 +26,20 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+static bool isHospitalReturnRoom(SceneId id) {
+	return id == kTreatment || id == kKurgan || id == kIncinerator || id == kOffice ||
+		id == kDucts || id == kBars || id == kGrille;
+}
+
+static bool isChapter2Item(byte item) {
+	return (item >= kFlower && item <= kFlashlight) || item == kCandles || item == kTube ||
+		item == kChips || item == kPill || item == kFunnel || item == kKey;
+}
+
 static bool isSaveRoom(SceneId id, bool demo) {
 	if (id == kCorridor || id == kBedroom || id == kPhotos)
 		return true;
-	return !demo && (isChapter1(id) || id == kCasino || id == kRecreation || id == kTelevision ||
+	return !demo && (isChapter1(id) || isHospitalReturnRoom(id) || id == kCasino || id == kRecreation || id == kTelevision ||
 		(isChapter3(id) && id != kPhoneCall && id != kBennett && id != kSheriff) || (isChapter5(id) && id != kSession));
 }
 
@@ -61,11 +71,17 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	stream->writeByte(_state.items.size());
 	for (byte item : _state.items)
 		stream->writeByte(item);
+	if (isChapter3(_state.room)) {
+		stream->writeByte(_state.hospitalItems.size());
+		for (byte item : _state.hospitalItems)
+			stream->writeByte(item);
+	}
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
 Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
-	if (stream->readByte() != kSaveVersion)
+	const byte version = stream->readByte();
+	if (version < 1 || version > kSaveVersion)
 		return Common::kReadingFailed;
 	State state;
 	const Room *room = findRoom(stream->readUint16LE());
@@ -76,14 +92,20 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	state.position.y = stream->readSint16LE();
 	state.facing = stream->readByte();
 	const int camera = stream->readSint16LE();
-	if (stream->read(state.flags, kFlagCount) != kFlagCount || state.facing > 7)
+	const uint flagCount = version == 1 ? kHospitalPhase : kFlagCount;
+	if (stream->read(state.flags, flagCount) != flagCount || state.facing > 7)
 		return Common::kReadingFailed;
 	for (uint i = 0; i < kFlagCount; ++i) {
 		byte limit = 1;
 		switch (i) {
+		case kMime:
+			limit = 10;
+			break;
 		case kRaincoatVisits:
 			limit = 5;
 			break;
+		case kAskedElvis:
+		case kSeenOfficeBennett:
 		case kSeenHallway:
 		case kSheriffTopic:
 		case kShedCrate:
@@ -98,6 +120,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLastHint:
 			limit = 37;
 			break;
+		case kFanAction:
 		case kTVChannel:
 			limit = 8;
 			break;
@@ -124,6 +147,13 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenPictures:
 			limit = 4;
 			break;
+		case kBennettAction:
+		case kAskedShow:
+		case kDuctEntrance:
+		case kSeenBrokenLadder:
+		case kTriedKurganDoor:
+		case kSeenOfficePainting:
+		case kSeenBust:
 		case kGloveState:
 		case kSeenChapel:
 		case kSeenFountain:
@@ -184,6 +214,29 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kCallsMade:
 			limit = 3;
 			break;
+		case kHospitalPhase:
+		case kFoundTreatment:
+		case kPoolState:
+		case kPoolDrawer:
+		case kTriedPoolDrawer:
+		case kSeenPool:
+		case kSeenTreatmentVent:
+		case kSeenCart:
+		case kTriedControls:
+		case kAskedFuture:
+		case kSeenTubs:
+		case kTriedTubs:
+		case kTriedClimb:
+		case kSeenPoolExit:
+		case kBowlState:
+		case kVacuumState:
+		case kSeenLadder:
+		case kTriedMovingKurgan:
+		case kSeenIncinerator:
+		case kSeenFreightLift:
+		case kSeenCoffee:
+		case kTriedCoffeeCup:
+		case kSeenDiplomas:
 		case kSeenGallery:
 		case kSeenGalleryStairs:
 		case kSearchedStorage:
@@ -315,8 +368,11 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		if (state.flags[i] > limit)
 			return Common::kReadingFailed;
 	}
+	if ((isHospitalReturnRoom(state.room) && state.flags[kHospitalPhase] != kPlanningEscape) ||
+			(state.flags[kHospitalPhase] && (_demo || state.room / 1000 != 2)))
+		return Common::kReadingFailed;
 	const uint count = stream->readByte();
-	if (count > (_demo ? 6 : isChapter1(state.room) ? 19 : isChapter5(state.room) ? 10 : 17))
+	if (count > (_demo ? 6 : isChapter1(state.room) ? 19 : isChapter5(state.room) ? 10 : isChapter3(state.room) ? 17 : 26))
 		return Common::kReadingFailed;
 	bool seen[kKey + 1] = {};
 	for (uint i = 0; i < count; ++i) {
@@ -330,8 +386,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			return Common::kReadingFailed;
 		if (isChapter3(state.room) && item > kNote)
 			return Common::kReadingFailed;
-		if (state.room / 1000 == 2 && item > kFlashlight && item != kCandles && item != kTube &&
-				item != kChips && item != kPill && item != kFunnel && item != kKey)
+		if (state.room / 1000 == 2 && !state.flags[kHospitalPhase] && !isChapter2Item(item))
 			return Common::kReadingFailed;
 		if ((state.room == kAlley || state.room == kLadder) && item != kAlleyFunnel && item != kSpray)
 			return Common::kReadingFailed;
@@ -341,8 +396,21 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		seen[item] = true;
 		state.items.push_back(item);
 	}
+	if (version >= 2 && isChapter3(state.room)) {
+		const uint hospitalCount = stream->readByte();
+		if (hospitalCount > kKey)
+			return Common::kReadingFailed;
+		bool hospitalSeen[kKey + 1] = {};
+		for (uint i = 0; i < hospitalCount; ++i) {
+			const byte item = stream->readByte();
+			if (!isChapter2Item(item) || hospitalSeen[item])
+				return Common::kReadingFailed;
+			hospitalSeen[item] = true;
+			state.hospitalItems.push_back(item);
+		}
+	}
 	if (stream->err() || stream->eos() || state.position.x < 0 || state.position.y < 0 ||
-			(uint)state.position.x >= room->width || (uint)state.position.y >= room->height ||
+			(uint)state.position.x >= room->width || (uint)state.position.y >= (state.room == kIncinerator ? 820 : room->height) ||
 			(state.room == kIroningRoom && state.position.y >= kHeight) || (state.room == kLadder && state.position.y < 632))
 		return Common::kReadingFailed;
 	stopRoomAudio();

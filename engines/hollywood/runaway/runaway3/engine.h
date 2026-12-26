@@ -52,7 +52,7 @@ public:
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 
 private:
-	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
+	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 2 };
 	static const byte kCemeteryVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton, kSheriffButton };
 
@@ -62,6 +62,7 @@ private:
 		byte facing = 3;
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
+		Common::Array<byte> hospitalItems;
 	};
 	struct HotspotView {
 		SceneId room = kEnd;
@@ -225,6 +226,7 @@ private:
 	void drawCasino();
 	void casinoAction(byte spot, Verb verb, byte item);
 	void tryCasinoHatch();
+	void copyTattoo();
 	void drawKurgan();
 	void drawIncinerator();
 	void findKurgan();
@@ -256,6 +258,8 @@ private:
 	void writeBoard();
 
 	void advanceMarcelo();
+	void nextMime();
+	void guessMovie();
 	void drawBedroom();
 	void switchView(Common::Point target = Common::Point());
 	void bedroomAction(byte spot, Verb verb, byte item);
@@ -273,6 +277,40 @@ private:
 	void photoAction(byte spot, Verb verb, byte item);
 	void drawEnd();
 	void endAction(byte spot);
+
+	void startChapter4();
+	void updateHospitalCommands();
+	void fanAction(Verb verb);
+	uint32 chapter4Hint(int &image);
+	void gabboReturnDialogue();
+	void enterDucts(byte entrance);
+	void drawDucts();
+	void ductsAction(byte spot, Verb verb, byte item);
+	void enterTreatment(bool first);
+	void drawTreatment();
+	void treatmentAction(byte spot, Verb verb, byte item);
+	void poolAction(byte spot, Verb verb, byte item);
+	void enterKurgan(bool ladder);
+	void kurganAction(byte spot, Verb verb, byte item);
+	void incineratorAction(byte spot, Verb verb, byte item);
+	void drawBars();
+	void barsAction(byte spot, Verb verb, byte item);
+	void enterGrille();
+	void drawGrille();
+	void grilleAction(byte spot, Verb verb, byte item);
+	void lookAtCable();
+	void enterOffice();
+	void advanceOffice();
+	void drawOffice();
+	void officeAction(byte spot, Verb verb, byte item);
+	void takeCoffee();
+	void showKurgan(int step);
+	void checkKurgan();
+	void palmerReturnDialogue();
+	void talkToMickey();
+	bool mickeyQuestions(uint identity);
+	bool mickeyQuiz(uint topic);
+	void giveChips();
 
 	void startChapter3(int boot);
 	void enterChapter3(uint entrance);
@@ -399,7 +437,7 @@ private:
 	void setCursorTile(int tile);
 	void updatePointer();
 	void click(bool right);
-	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true);
+	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true, uint timeout = 0);
 	void drawInventory();
 	void drawSubtitle();
 	void draw();
@@ -429,7 +467,7 @@ private:
 	Runaway2::RunawayAudio _audio;
 	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
 	SoundChannel _ambience[2];
-	Graphics::ManagedSurface _screen, _background, _actor, _laptopScreen, _bag, _cursors, _itemCursors;
+	Graphics::ManagedSurface _screen, _background, _actor, _closeup, _bag, _cursors, _itemCursors;
 	RunawayFont _font;
 	RunawayDialogueChoices _choices;
 	FateStrings _strings;
@@ -453,6 +491,8 @@ private:
 	int _quickleLine = -1;
 	uint32 _quickleTime = 0;
 	Common::U32String _quickleText;
+	uint32 _commandTime = 0;
+	uint _officeDelay = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;

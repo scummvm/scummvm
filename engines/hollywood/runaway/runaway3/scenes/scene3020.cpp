@@ -98,7 +98,7 @@ void RunawayEngine::useCabinLaptop(bool connect) {
 	}
 
 	playMovieRange("DATAVC06.000", 1267, 1267);
-	_laptopScreen.copyFrom(_screen);
+	_closeup.copyFrom(_screen);
 	if (!flags[kReadPasswordPrompt]) {
 		say(17, 52);
 		say(17, 53);
@@ -138,7 +138,7 @@ void RunawayEngine::useCabinLaptop(bool connect) {
 		playMovieRange("DATAVC06.000", 1292, 1321);
 		playMovie("DATAVC06.000", 1322, lineId(82, errors[entry]), 66, 67);
 	}
-	_laptopScreen.free();
+	_closeup.free();
 	if (unlocked) {
 		playMovie("DATAVC07.000");
 		finishChapter3();

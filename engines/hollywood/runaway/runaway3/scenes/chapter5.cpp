@@ -25,6 +25,7 @@ namespace Hollywood {
 namespace Runaway3 {
 
 void RunawayEngine::startChapter5() {
+	_state = State();
 	showChapterTitle(5);
 	_state.items.push_back(kAlleyFunnel);
 	enter(kAlley, Common::Point(989, 442), 4);

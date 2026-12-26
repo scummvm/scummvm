@@ -86,17 +86,117 @@ void RunawayEngine::gabboIntroduction() {
 	gabboDialogue();
 }
 
+void RunawayEngine::gabboReturnDialogue() {
+	byte *flags = _state.flags;
+	Common::Array<Choice> topics;
+	if (flags[kHospitalPhase] == kPlanningEscape) {
+		topics = {{20, 15}, {20, 16}, {20, 17}, {20, 21}};
+	} else {
+		if (!flags[kGabboReturn]) {
+			say(30, 0);
+			say(31, 0, true);
+			say(30, 1);
+			flags[kGabboReturn] = 1;
+		}
+		topics.push_back({30, 10});
+		topics.push_back({30, flags[kKnowsPill] ? 14u : flags[kAskedAboutPill] ? 13u : 12u});
+	}
+	topics.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
+	topics.push_back({10, _random.getRandomBit() ? 60u : 65u});
+	while (running() && !topics.empty()) {
+		const int choice = choose(topics);
+		if (choice < 0)
+			break;
+		const Choice topic = topics.remove_at(choice);
+		const uint variant = topic.variant;
+		if (topic.row == 10) {
+			say(11, variant, true);
+			if (variant == 60)
+				say(11, 61, true);
+			if (variant >= 60)
+				break;
+		} else if (topic.row == 30) {
+			if (variant == 10) {
+				const uint answer = _random.getRandomBit();
+				say(31, 10 + answer, true);
+				choose({{30, 20 + answer}, {30, 22 + answer}});
+			} else {
+				say(31, variant, true);
+				flags[kAskedAboutPill] = 1;
+			}
+		} else if (variant == 15) {
+			Common::Array<Choice> tattoo = {{20, flags[kAskedPen] ? 32u : 30u},
+				{20, hasItem(kPen) ? 40u : 33u}, {20, 41}};
+			while (running() && !tattoo.empty()) {
+				const int next = choose(tattoo);
+				if (next < 0)
+					break;
+				const uint offer = tattoo.remove_at(next).variant;
+				say(21, offer == 32 ? 31 : offer, true);
+				if (offer == 41)
+					break;
+				if (offer == 33) {
+					say(20, 34);
+					say(21, 34, true);
+					take(kPen, lineId(20, 35));
+					tattoo.insert_at(0, {20, 40});
+				} else if (offer == 30 || offer == 32) {
+					flags[kAskedPen] = 1;
+					if (offer == 30) {
+						say(20, 31);
+						say(21, 31, true);
+					}
+					const int bribe = choose({{20, 50}, {20, 52}, {20, 54}, {20, 55}, {20, 56}, {20, 57}, {20, 60}});
+					if (bribe < 0)
+						continue;
+					static const byte replies[] = {50, 52, 54, 55, 56, 57, 60};
+					say(21, replies[bribe], true);
+					if (bribe == 5) {
+						say(20, 58);
+						say(21, 58, true);
+						say(20, 59);
+					} else if (bribe == 0 || bribe == 4) {
+						say(20, 51);
+					} else if (bribe == 1 || bribe == 3) {
+						say(20, 53);
+					}
+				}
+			}
+		} else if (variant == 17) {
+			say(21, 17, true);
+			if (!flags[kAskedAboutKurgan]) {
+				say(21, 18, true);
+				say(21, 19, true);
+			} else {
+				say(21, 20, true);
+			}
+			flags[kAskedAboutKurgan] = 1;
+		} else if (variant == 21) {
+			say(21, flags[kAskedAboutEscape] ? 23 : 21, true);
+			if (!flags[kAskedAboutEscape])
+				say(21, 22, true);
+			flags[kAskedAboutEscape] = 1;
+		} else {
+			say(21, variant, true);
+		}
+	}
+}
+
 void RunawayEngine::gabboDialogue() {
-	const bool first = !_state.flags[kMetGabbo];
+	const bool first = !_state.flags[kHospitalPhase] && !_state.flags[kMetGabbo];
 	Common::Array<Choice> options;
-	options.push_back({10, _state.flags[kCasinoUnlocked] ? 1u : 0u});
-	if (!_state.flags[kCasinoUnlocked])
-		options.push_back({10, 10});
-	if (_state.flags[kCasinoHatch])
-		options.push_back({10, 20});
-	options.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
-	options.push_back({10, _random.getRandomBit() ? 60u : 65u});
-	while (running()) {
+	if (_state.flags[kHospitalPhase]) {
+		gabboReturnDialogue();
+	} else {
+		options.push_back({10, _state.flags[kCasinoUnlocked] ? 1u : 0u});
+		if (!_state.flags[kCasinoUnlocked])
+			options.push_back({10, 10});
+		if (_state.flags[kCasinoHatch])
+			options.push_back({10, 20});
+		options.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
+		options.push_back({10, _random.getRandomBit() ? 60u : 65u});
+	}
+	while (running() && !options.empty()) {
 		int choice = choose(options);
 		if (choice < 0)
 			break;

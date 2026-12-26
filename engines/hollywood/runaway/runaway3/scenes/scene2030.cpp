@@ -27,7 +27,7 @@ namespace Runaway3 {
 const Room kScene2030 = {kCasino, 1280, 720, 20, "RESOURCE.B03", 0, 1, 3};
 
 void RunawayEngine::drawCasino() {
-	if (hasItem(kTube))
+	if (hasItem(kTube) || _state.flags[kVacuumState])
 		drawAnimation(6, 0);
 	if (hasItem(kWeight))
 		drawAnimation(7, 0);
@@ -45,7 +45,17 @@ void RunawayEngine::drawCasino() {
 	else if (_animation == 14 && _frame < 5)
 		hatch = 5 - _frame;
 	drawAnimation(9, hatch);
-	if (_animation == 15 && _frame == 42 && _speaking && !_npc)
+	if (_animation == 16 || _animation == 18 || _animation == 19)
+		drawAnimation(10, _animation == 16 ? MIN<uint>(_frame, 21) : 21);
+	if (_animation == 18 || _animation == 19) {
+		// Brian imagines a curtain in front of the copier.
+		drawAnimation(16, 46);
+		drawAnimation(18, _animation == 18 ? _frame : 24);
+		if (_animation == 19)
+			drawAnimation(19, _frame);
+	} else if (_animation == 16 && _frame == 46 && _speaking)
+		drawAnimation(16, 46 + mouthFrame());
+	else if (_animation == 15 && _frame == 42 && _speaking && !_npc)
 		drawAnimation(15, 42 + mouthFrame());
 	else
 		drawActor();
@@ -111,6 +121,17 @@ void RunawayEngine::watchRepairs() {
 }
 
 void RunawayEngine::tryCasinoHatch() {
+	if (_state.flags[kHospitalPhase] == kPlanningEscape) {
+		walkTo(363, 544, 0);
+		animate(13);
+		enterDucts(1);
+		return;
+	}
+	if (_state.flags[kHospitalPhase] == kMedicated) {
+		say(3, 7);
+		say(3, _state.flags[kAskedMickey] ? 9 : 8);
+		return;
+	}
 	byte &hatch = _state.flags[kCasinoHatch];
 	if (hatch) {
 		say(3, hatch == 1 ? 5 : hatch == 2 ? 6 : 5 + _random.getRandomBit());
@@ -128,6 +149,34 @@ void RunawayEngine::tryCasinoHatch() {
 	_state.facing = 4;
 	hatch = 1;
 	say(3, 20);
+}
+
+void RunawayEngine::copyTattoo() {
+	say(6, 1);
+	walkTo(363, 544, 0);
+	animate(16, 0, 46);
+	_animation = 16;
+	_frame = 46;
+	say(6, 10);
+	say(6, 11);
+	animate(18, 0, 11);
+	animate(18, 12, 24, -1, lineId(6, 12));
+	_animation = 18;
+	_frame = 24;
+	say(6, 13);
+	animate(19);
+	playEffect(106);
+	_animation = 18;
+	_frame = 24;
+	say(6, 14);
+	take(kPhotocopy, lineId(6, 15));
+	playEffect(103);
+	say(6, 16);
+	say(6, 17);
+	say(6, 18);
+	animate(17);
+	_state.facing = 4;
+	say(6, 19);
 }
 
 void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
@@ -157,7 +206,23 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 		else
 			tryCasinoHatch();
 		break;
-	case 3: say(look ? 5 : 6, look ? _random.getRandomNumber(2) : 0); break;
+	case 3:
+		if (look) {
+			if (!hasItem(kPhotocopy)) {
+				say(5, _random.getRandomNumber(2));
+			} else if (!flags[kLookedAtCopy]) {
+				say(5, 3);
+				flags[kLookedAtCopy] = 1;
+			} else {
+				say(5, 0);
+				say(5, 4);
+			}
+		} else if (!flags[kHospitalPhase] || hasItem(kPhotocopy)) {
+			say(6, hasItem(kPhotocopy) ? 2 : 0);
+		} else {
+			copyTattoo();
+		}
+		break;
 	case 4:
 		if (!flags[kSeenScales]) {
 			say(7, 0);

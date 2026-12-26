@@ -29,7 +29,55 @@ namespace Runaway3 {
 const Room kScene2100 = {kBedroom, 1280, 1440, 31, "RESOURCE.B10", 0, 1, 3};
 const Room kDemoBedroom = {kBedroom, 1280, 1440, 20, "RESOURCE.B90", 0, 1, 3};
 
+static const byte kMimeFrames[] = {26, 26, 21, 21, 38, 15, 24, 21, 18, 25, 30};
+static const byte kMimePoses[] = {14, 15, 8, 12, 12, 7, 10, 11, 9, 13, 13};
+
+void RunawayEngine::nextMime() {
+	byte &mime = _state.flags[kMime];
+	animate(18 + mime, _npcFrame);
+	if (mime == 10)
+		_state.flags[kPlayedMimes] = 1;
+	mime = _state.flags[kPlayedMimes] ? _random.getRandomNumber(10) : mime + 1;
+	_npcFrame = 0;
+}
+
+void RunawayEngine::guessMovie() {
+	static const byte answers[] = {3, 0, 1, 4, 6, 0, 3, 1, 2, 2, 0};
+	while (running()) {
+		const uint mime = _state.flags[kMime];
+		const byte answer = answers[mime];
+		const uint row = 80 + mime / 10;
+		const uint first = 10 * (mime % 10);
+		Common::Array<Choice> guesses;
+		for (uint i = 0; i < 8; ++i) {
+			if (i != answer)
+				guesses.push_back({row, first + i});
+		}
+		while (guesses.size() > 4)
+			guesses.remove_at(_random.getRandomNumber(guesses.size() - 1));
+		uint index = 0;
+		while (index < guesses.size() && guesses[index].variant < first + answer)
+			++index;
+		guesses.insert_at(index, {row, first + answer});
+		guesses.push_back({row, first + 8});
+		bool correct = false;
+		while (running() && !correct) {
+			const int guess = chooseTopic(guesses);
+			if (guess < 0 || (uint)guess == first + 8)
+				return;
+			correct = (uint)guess == first + answer;
+		}
+		nextMime();
+	}
+}
+
 void RunawayEngine::advanceMarcelo() {
+	if (_state.flags[kHospitalPhase]) {
+		const byte mime = _state.flags[kMime];
+		if (_npcFrame < kMimePoses[mime] || mime == 2 || mime == 3 || mime == 4 || mime == 7 || mime == 9)
+			_npcFrame = (_npcFrame + 1) % kMimeFrames[mime];
+		return;
+	}
 	if (!_demo && _state.flags[kCasinoUnlocked]) {
 		if (_npcFrame == 0 && _random.getRandomNumber(24))
 			return;
@@ -171,8 +219,12 @@ void RunawayEngine::drawBedroom() {
 		const uint mouth = mouthFrame();
 		frame = mouth == 0 ? 0 : mouth == 1 ? 286 : 136 + mouth;
 	}
-	const bool asleep = !_demo && _state.flags[kCasinoUnlocked];
-	if (asleep) {
+	const bool miming = _state.flags[kHospitalPhase] != kFirstVisit;
+	const bool asleep = !miming && !_demo && _state.flags[kCasinoUnlocked];
+	if (miming) {
+		if (_camera.y)
+			drawAnimation(18 + _state.flags[kMime], _animation >= 18 ? _frame : _npcFrame);
+	} else if (asleep) {
 		if (!_camera.y)
 			drawAnimation(29, frame);
 	} else {
@@ -180,7 +232,10 @@ void RunawayEngine::drawBedroom() {
 	}
 	if (_demo && !_camera.y && hasItem(kClips))
 		drawAnimation(17, 0);
-	drawActor();
+	if (miming && _animation >= 18)
+		drawPlayer();
+	else
+		drawActor();
 	drawAnimation(_camera.y ? 4 : 5, 0, true);
 	if (asleep && _camera.y)
 		drawAnimation(30, 0);
@@ -212,6 +267,12 @@ void RunawayEngine::switchView(Common::Point target) {
 
 void RunawayEngine::useInBedroom(byte spot, byte item) {
 	switch (spot) {
+	case 17:
+		if (item == kChips)
+			inventoryLine(8, _random.getRandomBit());
+		else
+			refuse();
+		break;
 	case 1:
 		useOnMarcelo(item);
 		break;
@@ -242,10 +303,14 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 		speak(277020);
 		break;
 	case 11:
-		if (item == kMachete)
+		if (item == kMachete) {
 			say(49, 0);
-		else
+		} else if (item == kPen) {
+			say(53, 0);
+			say(53, _state.flags[kCopiedTattoo] ? 2 : 1);
+		} else {
 			refuse();
+		}
 		break;
 	case 12:
 		speak(277050);
@@ -262,6 +327,19 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 			say(44, 0);
 		else
 			speak(277040);
+		break;
+	case 20:
+		if (item != kWeight && item != kForceps && item != kIronBar && item != kVacuum && item != kShackles) {
+			refuse();
+		} else if (_state.flags[kChuckState]) {
+			inventoryLine(72, 1);
+		} else if (!_state.flags[kTriedBedroomRadiator] || _random.getRandomNumber(3) == 0) {
+			inventoryLine(72, 0);
+			say(40, 0);
+			_state.flags[kTriedBedroomRadiator] = 1;
+		} else {
+			say(40, 1);
+		}
 		break;
 	case 27:
 		if (item == kMachete)
@@ -296,6 +374,27 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const uint roll = _random.getRandomNumber(99);
 	switch (spot) {
+	case 17:
+		if (look && flags[kSeenBasketInBedroom]) {
+			say(37, _random.getRandomBit());
+		} else {
+			walkTo(570, 1356, 7);
+			animate(17);
+			say(38, 0);
+			nextMime();
+			flags[kSeenBasketInBedroom] = 1;
+		}
+		break;
+	case 26:
+		if (look) {
+			say(8, !flags[kSeenMime] || roll < 35 ? 0 : roll < 65 ? 1 : 3);
+			flags[kSeenMime] = 1;
+		} else {
+			say(79, !flags[kGuessedMovie] || roll < 35 ? 0 : roll < 65 ? 1 : 2);
+			flags[kGuessedMovie] = 1;
+			guessMovie();
+		}
+		break;
 	case 27: {
 		byte &count = flags[look ? kSeenSleepingMarcelo : kTalkedToSleepingMarcelo];
 		say(look ? 58 : 59, count < 2 ? count : _random.getRandomBit());

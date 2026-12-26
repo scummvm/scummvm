@@ -19,15 +19,17 @@
  *
  */
 
-#include "common/translation.h"
-#include "gui/message.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
 namespace Runaway3 {
 
 void RunawayEngine::startChapter3(int boot) {
-	_state = State();
+	// Chapter 3 uses its own flags. Keep the hospital flags and set aside
+	// Brian's inventory until the end of the cabin investigation.
+	_state.hospitalItems = Common::move(_state.items);
+	_state.items.clear();
+	_state.flags[kLastHint] = _state.flags[kHintImage] = 0;
 	_state.items.push_back(kShades);
 	_state.items.push_back(kMobile);
 	_state.items.push_back(kNote);
@@ -237,11 +239,8 @@ void RunawayEngine::enterChapter3(uint entrance) {
 }
 
 void RunawayEngine::finishChapter3() {
-	if (running()) {
-		GUI::MessageDialog dialog(_("Chapter 3 completed. Chapter 4 is not yet supported."));
-		dialog.runModal();
-		_done = true;
-	}
+	if (running())
+		startChapter4();
 }
 
 bool RunawayEngine::sheriffAvailable() const {

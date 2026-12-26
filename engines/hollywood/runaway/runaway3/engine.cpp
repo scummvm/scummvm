@@ -69,6 +69,8 @@ Common::Error RunawayEngine::run() {
 			startDemo();
 		else if (boot == 9990)
 			playEnding();
+		else if (boot == 4)
+			startChapter4();
 		else if (boot == 5)
 			startChapter5();
 		else if (boot == 3 || (boot >= 3010 && boot <= 3014) || (boot >= 3020 && boot <= 3025) ||
@@ -215,6 +217,8 @@ void RunawayEngine::tick() {
 		_toolbarTime -= MIN(_toolbarTime, elapsed);
 	}
 	if (!_inventory) {
+		if (_state.flags[kHospitalPhase])
+			updateHospitalCommands();
 		if (_busy && _choices.empty()) {
 			_idleFrame = _idleWait = 0;
 			_idleReverse = false;
@@ -247,6 +251,8 @@ void RunawayEngine::tick() {
 				advanceRepairs();
 			else if (_state.room == kBedroom)
 				advanceMarcelo();
+			else if (_state.room == kOffice)
+				advanceOffice();
 			else if (_state.room == kGabbo)
 				advanceGabbo();
 			else if (_state.room == kRecreation) {

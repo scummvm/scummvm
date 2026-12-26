@@ -31,7 +31,7 @@ void RunawayEngine::drawTelevision() {
 	uint frame = 11;
 	if (_animation == 5) {
 		frame = _frame;
-	} else if (_speaking) {
+	} else if (_speaking && !_npc) {
 		frame += mouthFrame();
 	} else if (!_busy) {
 		const uint idle = (_time / kChapter2FrameTime) % 310;
@@ -44,8 +44,12 @@ void RunawayEngine::drawTelevision() {
 	const uint cushion = frame < 5 ? 0 : frame < 8 ? frame - 4 : frame < 128 ? 3 : 4;
 	drawAnimation(6, cushion);
 	drawAnimation(5, frame);
-	if (frame < 71 || frame > 121)
+	if (_state.flags[kHospitalPhase]) {
+		drawAnimation(8, 0);
+		drawAnimation(7, _speaking && _npc ? 25 + mouthFrame() : 25);
+	} else if (frame < 71 || frame > 121) {
 		drawAnimation(9, 0);
+	}
 }
 
 void RunawayEngine::televisionAction(byte spot, Verb verb, byte item) {
@@ -68,6 +72,237 @@ void RunawayEngine::televisionAction(byte spot, Verb verb, byte item) {
 	} else {
 		changeChannels();
 	}
+}
+
+// Mickey forgets the entire conversation on a wrong or late answer.
+// Each missing word has its own prompt, including the follow-up questions.
+bool RunawayEngine::mickeyQuiz(uint topic) {
+	struct Question {
+		uint topic, row, prompt, answer;
+		uint choices[5];
+	};
+	static const Question questions[] = {
+		{6, 96, 10, 14, {11, 12, 13, 14, 15}},
+		{6, 96, 20, 23, {21, 22, 23, 24, 25}},
+		{6, 96, 30, 31, {31, 33, 34, 35, 36}},
+		{50, 96, 70, 73, {71, 72, 73, 74}},
+		{50, 96, 80, 84, {81, 82, 83, 84}},
+		{51, 96, 90, 92, {91, 92, 98, 99}},
+		{51, 98, 0, 3, {1, 2, 3, 5}},
+		{55, 98, 10, 14, {11, 12, 13, 14}},
+		{56, 98, 20, 22, {20, 21, 22, 24}},
+		{57, 98, 30, 31, {31, 32, 33, 34}},
+		{63, 98, 40, 43, {41, 42, 43, 44}}
+	};
+	for (const Question &q : questions) {
+		if (q.topic != topic)
+			continue;
+
+		Common::Array<Choice> options;
+		for (uint v : q.choices) {
+			if (v)
+				options.push_back({q.row, v});
+		}
+		if (q.answer != 31 || q.row != 96)
+			options.push_back({96, 16});
+		say(q.row + 1, q.prompt, true);
+		const int choice = choose(options, false, true, 10000);
+		if (choice < 0)
+			return false;
+		if (options[choice].variant == 16) {
+			say(97, 16, true);
+			return true;
+		}
+		if (options[choice].variant != q.answer)
+			return false;
+		say(q.row + 1, q.row == 96 && q.answer == 31 ? 32 : q.answer, true);
+		if (topic == 51 && q.row == 96) {
+			playMovie("DATAVB17.000");
+			say(97, 97, true);
+			_state.flags[kAskedMickey] = 1;
+		}
+	}
+	if (topic == 51) {
+		say(98, 4);
+		say(99, 4, true);
+		_state.flags[kKnowsPill] = 1;
+	} else if (topic != 6) {
+		say(97, 85, true);
+	}
+	return true;
+}
+
+bool RunawayEngine::mickeyQuestions(uint identity) {
+	static const byte future[] = {30, 30, 34, 33, 30, 30, 32, 30, 31, 30, 35};
+	static const byte location[] = {0, 21, 22, 23, 24, 25, 0, 26, 0, 0, 0};
+	byte *flags = _state.flags;
+	Common::Array<Choice> topics;
+	auto addExam = [&]() {
+		topics.push_back({94, 10});
+		topics.push_back({94, !flags[kAskedExam] ? 15u : flags[kHospitalPhase] == kPlanningEscape ? 16u : 17u});
+	};
+	topics.push_back({94, flags[kAskedShow] == 1 ? 5u : 0u});
+	if (flags[kAskedShow])
+		addExam();
+	topics.push_back({94, flags[kAskedFuture] == 2 ? 30u : 20u + flags[kAskedFuture]});
+	if (identity >= 2 && identity <= 4)
+		topics.push_back({94, 38 + identity});
+	topics.push_back({94, 50 + 10 * _random.getRandomBit()});
+	while (running() && !topics.empty()) {
+		int topic = chooseTopic(topics);
+		if (topic < 0) {
+			say(94, 50);
+			return true;
+		}
+		if (topic == 0 || topic == 5) {
+			say(95, flags[kAskedShow] == 2 ? 4 : topic, true);
+			if (topic == 0 && (identity == 1 || identity == 4 || identity == 5))
+				say(95, identity == 1 ? 1 : identity - 2, true);
+			if (topic == 5 && identity == 4)
+				say(95, 6, true);
+			if (!flags[kAskedShow])
+				addExam();
+			if (flags[kAskedShow] < 3)
+				++flags[kAskedShow];
+		} else if (topic == 10) {
+			say(95, identity == 4 ? 11 : 10, true);
+			Common::Array<Choice> show = {{96, 0}, {96, 1}, {96, 2}, {96, 6}, {96, 7}, {96, 8}};
+			while (running() && !show.empty()) {
+				int question = chooseTopic(show);
+				if (question < 0)
+					return true;
+				say(97, question, true);
+				if (question == 8)
+					break;
+				if (question == 2)
+					say(97, 3 + _random.getRandomNumber(2), true);
+				if (question == 6 && !mickeyQuiz(6))
+					return false;
+			}
+		} else if (topic >= 15 && topic <= 17) {
+			say(95, 15, true);
+			if (topic == 15) {
+				Common::Array<Choice> intro = {{96, 40}, {96, 42}, {96, 43}};
+				const int choice = chooseTopic(intro);
+				if (choice < 0)
+					return true;
+				if (choice == 43) {
+					say(97, 43, true);
+					continue;
+				}
+				if (choice == 40)
+					say(97, 40, true);
+				say(97, 41, true);
+			}
+			const bool medicated = flags[kHospitalPhase] == kMedicated;
+			Common::Array<Choice> drugs = {{96, medicated ? 51u : 50u}, {96, 55 + _random.getRandomNumber(2)}};
+			if (flags[kAskedExam])
+				drugs.push_back({96, _random.getRandomBit() ? 60u : 62u});
+			else
+				drugs.push_back({96, 63});
+			flags[kAskedExam] = 1;
+			drugs.push_back({96, 43});
+			while (running() && !drugs.empty()) {
+				const int drug = chooseTopic(drugs);
+				if (drug < 0)
+					return true;
+				say(97, drug == 60 ? 61 : drug, true);
+				if (drug == 43)
+					break;
+				if (drug == 60 || drug == 62)
+					continue;
+				if (!mickeyQuiz(drug))
+					return false;
+				if (drug == 51 && flags[kKnowsPill])
+					return true;
+			}
+		} else if (topic == 20 || topic == 21) {
+			if (topic == 20 || location[identity])
+				say(95, topic == 20 ? 20 : location[identity], true);
+			if (topic == 21)
+				say(95, 27, true);
+			flags[kAskedFuture] = topic == 20 ? 1 : 2;
+		} else if (topic == 30) {
+			say(95, future[identity], true);
+			flags[kAskedFuture] = _random.getRandomBit();
+			Common::Array<Choice> predictions = {{98, 50}, {98, 56}, {96, 58}, {98, 60}};
+			while (running() && !predictions.empty()) {
+				const int choice = chooseTopic(predictions);
+				if (choice < 0)
+					return true;
+				if (choice == 60)
+					break;
+				say(99, choice == 57 ? 56 : choice, true);
+				if (choice == 55)
+					return false;
+				if (choice == 56 || choice == 57)
+					break;
+				if (choice < 55) {
+					if (choice == 50)
+						predictions[0].variant = 57;
+					predictions.insert_at(0, {98, (uint)choice + 1});
+				}
+			}
+		} else if (topic < 50) {
+			say(95, topic, true);
+			if (topic == 46)
+				return false;
+			if (topic >= 42)
+				topics.insert_at(0, {94, (uint)topic + 1});
+		} else {
+			say(95, !identity ? 59 : identity == 10 ? 58 : 49 + identity, true);
+			return true;
+		}
+	}
+	return true;
+}
+
+void RunawayEngine::talkToMickey() {
+	byte &met = _state.flags[kMetMickey];
+	animate(5, 0, 10);
+	if (met)
+		say(91, 0, true);
+	else
+		playMovieRange("DATAVB11.000", 140, 196);
+
+	while (running()) {
+		// Two of the possible introductions change each time Mickey resets.
+		static const byte names[] = {0, 5, 10, 13, 16, 20, 22, 25, 27, 30, 33};
+		const uint first = _random.getRandomNumber(8);
+		uint second = _random.getRandomNumber(7);
+		if (second >= first)
+			++second;
+		Common::Array<Choice> identities = {{92, 5}};
+		identities.push_back({92, names[first ? first + 1 : 0]});
+		identities.push_back({92, names[second ? second + 1 : 0]});
+		identities.push_back({92, 40});
+		identities.push_back({92, 41});
+		int name = chooseTopic(identities);
+		if (name < 0 || name == 41) {
+			if (name == 41)
+				say(93, !met || !_random.getRandomNumber(3) ? 41 : 42, true);
+			break;
+		}
+		uint identity = 0;
+		if (!name) {
+			say(93, 0, true);
+			say(93, 1, true);
+			say(93, 2, true);
+		} else if (name != 40) {
+			while (identity + 1 < ARRAYSIZE(names) && names[identity] != (uint)name)
+				++identity;
+			say(93, name, true);
+			if (name == 22)
+				say(93, 23, true);
+			if (identity <= 3 || name == 22)
+				say(93, 6, true);
+		}
+		if (mickeyQuestions(identity))
+			break;
+		playMovie("DATAVB11.000");
+	}
+	met = 1;
+	animate(5, 123, 131);
 }
 
 void RunawayEngine::changeChannels() {

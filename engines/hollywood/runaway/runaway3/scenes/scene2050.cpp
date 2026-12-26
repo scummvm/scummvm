@@ -36,6 +36,84 @@ void RunawayEngine::drawIncinerator() {
 	drawAnimation(4, 0, true);
 }
 
+void RunawayEngine::incineratorAction(byte spot, Verb verb, byte item) {
+	byte *flags = _state.flags;
+	const bool look = verb == kLook;
+	if (item) {
+		if (spot == 4 && item == kBowl && flags[kBowlState] == 1) {
+			say(9, 0);
+			walkTo(907, 570, 7);
+			say(9, 1);
+			animate(18, 0, 24, 19);
+			animate(18, 59, 164, 19);
+			enter(kKurgan, Common::Point(573, 745), 0);
+			animate(13, 45, 54);
+			flags[kBowlState] = 2;
+			showKurgan(3);
+			animate(13, 55, 75);
+			_state.facing = 4;
+			say(0, 0);
+			checkKurgan();
+		} else if (spot == 4 && item == kForceps) {
+			say(21, 0);
+		} else if (spot == 4) {
+			say(15, 0);
+		} else if (spot == 6) {
+			say(17, 0);
+		} else {
+			refuse();
+		}
+		return;
+	}
+	switch (spot) {
+	case 1:
+		if (look) {
+			say(2, 0);
+		} else {
+			walkTo(1260, 760, 3);
+			animate(13);
+			enterDucts(2);
+		}
+		break;
+	case 2:
+		if (look) {
+			say(3, flags[kSeenMorgueDoor]);
+			flags[kSeenMorgueDoor] ^= 1;
+		} else {
+			walkTo(451, 629, 7);
+			enterKurgan(false);
+		}
+		break;
+	case 4:
+		if (!look) {
+			walkTo(907, 570, 7);
+			animate(18, 0, 24, 19);
+			animate(18, 25, 56, 19, lineId(6, 0));
+		} else if (flags[kBowlState] == 2) {
+			say(5, 2);
+		} else {
+			repeatLine(kSeenIncinerator, 5, 2);
+		}
+		break;
+	case 5:
+		say(look ? 10 : 11, _random.getRandomNumber(2));
+		break;
+	case 6:
+		if (look) {
+			const uint first = flags[kSeenFreightLift] ? 2 : 0;
+			say(12, first);
+			say(12, first + 1);
+			flags[kSeenFreightLift] ^= 1;
+		} else {
+			say(13, _random.getRandomBit());
+		}
+		break;
+	default:
+		refuse();
+		break;
+	}
+}
+
 void RunawayEngine::finishChapter2() {
 	enter(kCasino, Common::Point(363, 544), 0);
 	animate(13);

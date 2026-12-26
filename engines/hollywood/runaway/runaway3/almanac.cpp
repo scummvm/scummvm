@@ -43,6 +43,16 @@ uint RunawayEngine::almanacEntries(uint page) const {
 	if (_bank == 2) {
 		if (page == 0)
 			return 0xf87;
+		if (flags[kHospitalPhase]) {
+			if (page < 5)
+				return 0xfff;
+			if (page != 5)
+				return 0;
+			return 1 | ((flags[kFoundTreatment] != 0) << 1) | ((flags[kPoolState] == 2) << 2) |
+				(flags[kCutNail] << 3) | ((flags[kBowlState] == 2) << 4) | (flags[kCopiedTattoo] << 5) |
+				(flags[kOpenedHatch] << 6) | ((flags[kVacuumState] == 2) << 7) | (flags[kBentBars] << 8) |
+				(flags[kRiggedCable] << 9) | (flags[kKnowsPill] << 10);
+		}
 		if (page < 3)
 			return 0xfff;
 		if (page != 3)
@@ -122,6 +132,8 @@ void RunawayEngine::showAlmanac() {
 	CursorMan.showMouse(true);
 	Graphics::ManagedSurface background;
 	uint page = _bank == 1 ? 1 : _bank == 2 ? 3 : _bank == 3 ? 4 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
+	if (_state.flags[kHospitalPhase])
+		page = 5;
 	uint loaded = ARRAYSIZE(pages);
 	uint panel = 0;
 	int voice = -1;

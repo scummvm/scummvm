@@ -86,7 +86,7 @@ void RunawayEngine::initRecreation() {
 	_palmerDelay = 35000 / kChapter2FrameTime;
 	_palmerLookDelay = _niceDelay = _hollisterDelay = 40000 / kChapter2FrameTime;
 	_palmerFrame = 0;
-	_palmerWindow = 7;
+	_palmerWindow = _state.flags[kHospitalPhase] == kMedicated ? 48 : 7;
 	_palmerTalking = _palmerReverse = false;
 	_hollisterFrame = _state.flags[kGaveMint] ? 235 : 0;
 	_hollisterWait = _steeringStep = 0;
@@ -108,6 +108,10 @@ void RunawayEngine::waitForPalmer() {
 }
 
 void RunawayEngine::advancePalmer() {
+	if (_state.flags[kHospitalPhase] == kMedicated) {
+		_palmerFrame = (_palmerFrame + 1) % 97;
+		return;
+	}
 	// The glass and Palmer's arm move together on two separate tracks.
 	if (_palmerFrame == 25)
 		return;
@@ -409,7 +413,10 @@ void RunawayEngine::drawRecreation() {
 		drawAnimation(7, hasItem(kClips) ? 1 : 0);
 		if (flags[kBoardState])
 			drawAnimation(9, 0);
-		drawAnimation(18, _speaking && _npc ? 26 + mouthFrame() : _palmerFrame);
+		if (flags[kHospitalPhase] == kMedicated)
+			drawAnimation(27, _palmerFrame);
+		else
+			drawAnimation(18, _speaking && _npc ? 26 + mouthFrame() : _palmerFrame);
 		drawAnimation(19, _palmerWindow);
 		drawActor();
 		drawAnimation(8, 0, true);
@@ -483,7 +490,29 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	byte *flags = _state.flags;
 	if (item) {
-		if (spot == 18 && item == kMints) {
+		const bool person = spot == 3 || spot == 4 || (spot >= 16 && spot <= 18);
+		if (person && item == kVacuum) {
+			inventoryLine(76, 0);
+			if (!flags[kOfferedVacuum] || _random.getRandomNumber(3) == 0) {
+				walkInView(_state.position, 4);
+				inventoryLine(76, 1);
+			}
+			flags[kOfferedVacuum] = 1;
+		} else if (person && item == kPhotocopy) {
+			inventoryLine(82, _random.getRandomBit());
+		} else if (person && spot != 3 && item == kFunnel) {
+			inventoryLine(80, _random.getRandomBit());
+		} else if ((spot == 19 || spot == 20) && item == kVacuum) {
+			inventoryLine(83, 0);
+		} else if (spot == 4 && item == kChips) {
+			if (!flags[kCanGiveChips]) {
+				inventoryLine(78, _random.getRandomBit());
+			} else {
+				say(75, 0);
+				walkTo(922, 505, 1);
+				giveChips();
+			}
+		} else if (spot == 18 && item == kMints) {
 			if (flags[kGaveMint]) {
 				say(31, _random.getRandomBit());
 				return;
@@ -543,8 +572,8 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			say(spot == 16 ? 69 : 70, 0);
 		} else if (item == kCandles && spot == 18) {
 			say(76, 0);
-		} else if (item == kMarker && (spot == 32 || spot == 14 || spot == 23)) {
-			say(spot == 32 ? 77 : 79, 0);
+		} else if ((item == kMarker || item == kPen) && (spot == 32 || spot == 14 || spot == 23)) {
+			say(spot != 32 ? 79 : item == kMarker ? 77 : 78, 0);
 		} else {
 			refuse();
 		}
@@ -561,7 +590,19 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 2:
-		if (look) {
+		if (flags[kHospitalPhase]) {
+			if (look) {
+				say(3, flags[kHospitalPhase] == kMedicated ? 5 + flags[kKnowsPill] : !flags[kMetMickey] ? 2 : 3 + _random.getRandomBit());
+			} else {
+				walkTo(645, 480, 5);
+				if (!flags[kMetMickey])
+					say(4, 1);
+				enter(kTelevision, Common::Point(), 0);
+				talkToMickey();
+				enter(kRecreation, Common::Point(675, 480), 2);
+				walkTo(735, 501, 4);
+			}
+		} else if (look) {
 			say(3, _random.getRandomBit());
 		} else {
 			walkTo(645, 480, 5);
@@ -582,10 +623,18 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			talkToPalmer();
 		}
 		break;
+	case 4:
+		if (look)
+			say(8, flags[kCanGiveChips]);
+		else {
+			walkTo(922, 505, 1);
+			talkToPalmer();
+		}
+		break;
 	case 5:
 		if (look) {
-			say(10, hasItem(kCandles) ? 3 : _random.getRandomNumber(2));
-		} else if (!hasItem(kCandles)) {
+			say(10, (hasItem(kCandles) || flags[kBowlState]) ? 3 : _random.getRandomNumber(2));
+		} else if (!hasItem(kCandles) && !flags[kBowlState]) {
 			walkTo(890, 504, 0);
 			say(11, 0);
 			reachForItem(false);
@@ -628,6 +677,8 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 	case 10:
 		if (look) {
 			say(35, _random.getRandomNumber(2));
+		} else if (flags[kHospitalPhase] == kMedicated) {
+			say(34, 8);
 		} else {
 			walkTo(680, 480, 0);
 			animate(25, 0, 59, 26);
@@ -724,7 +775,12 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 	case 26: say(look ? 46 : 48, _random.getRandomBit()); break;
 	case 27: say(look ? 49 : 50, _random.getRandomNumber(look ? 4 : 2)); break;
 	case 28: say(look ? 51 : 52, _random.getRandomNumber(look ? 6 : 3)); break;
-	case 31: say(look ? 33 : 32, _random.getRandomNumber(2)); break;
+	case 31:
+		if (!look && flags[kHospitalPhase] == kMedicated)
+			say(32, 3 + (flags[kKnowsPill] && _random.getRandomBit()));
+		else
+			say(look ? 33 : 32, _random.getRandomNumber(2));
+		break;
 	case 32:
 		if (look) {
 			say(53, flags[kSeenMarker] ? _random.getRandomNumber(2) : 0);

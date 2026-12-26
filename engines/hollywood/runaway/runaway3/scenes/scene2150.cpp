@@ -27,13 +27,20 @@ namespace Runaway3 {
 const Room kScene2150 = {kPalmer, 1280, 720, 9, "RESOURCE.B15", 0, 0, 0};
 
 void RunawayEngine::drawPalmer() {
-	drawAnimation(5, _speaking && _npc ? mouthFrame() : 0);
+	if (_state.flags[kHospitalPhase] == kMedicated)
+		drawAnimation(7, _speaking && _npc ? mouthFrame() : 0);
+	else
+		drawAnimation(5, _speaking && _npc ? mouthFrame() : 0);
 	drawAnimation(4, _speaking && !_npc ? mouthFrame() : 0);
 }
 
 void RunawayEngine::talkToPalmer() {
 	enter(kPalmer, Common::Point(), 0);
 	byte *flags = _state.flags;
+	if (flags[kHospitalPhase] == kMedicated) {
+		palmerReturnDialogue();
+		return;
+	}
 	say(90, flags[kMetPalmer]);
 	say(91, flags[kMetPalmer], true);
 	flags[kMetPalmer] = 1;
@@ -96,6 +103,58 @@ void RunawayEngine::talkToPalmer() {
 	enter(kRecreation, Common::Point(922, 505), 1);
 	_palmerWindow = 48;
 	_palmerFrame = 45;
+}
+
+void RunawayEngine::giveChips() {
+	enter(kPalmer, Common::Point(), 0);
+	for (uint i = 0; i <= 5; ++i)
+		say(1, i, i % 2);
+	playMovie("DATAVB27.000");
+	if (running())
+		startChapter5();
+}
+
+void RunawayEngine::palmerReturnDialogue() {
+	byte *flags = _state.flags;
+	if (!flags[kMetGuard])
+		playMovie("DATAVB25.000");
+
+	Common::Array<Choice> topics = {{82, 0}, {82, !flags[kKnowsPill] ? 10u : flags[kCanGiveChips] ? 30u : 20u},
+		{82, flags[kAskedAboutErnie] ? 50u : 40u}, {82, 90}};
+	while (running() && !topics.empty()) {
+		int variant = chooseTopic(topics);
+		if (variant < 0) {
+			say(82, 90);
+			variant = 90;
+		}
+		if (variant == 50) {
+			byte &story = flags[kAskedElvis];
+			say(83, 50 + (story < 4 ? story++ : _random.getRandomNumber(3)), true);
+		} else {
+			say(83, variant, true);
+			if (variant == 20) {
+				say(82, 21);
+				say(83, 31, true);
+				flags[kCanGiveChips] = 1;
+			} else if (variant == 30) {
+				if (flags[kAskedPayment])
+					say(83, 31, true);
+				flags[kAskedPayment] = 1;
+			} else if (variant == 40) {
+				say(82, 41);
+				say(83, 41, true);
+				flags[kAskedAboutErnie] = 1;
+			} else if (variant == 90) {
+				break;
+			}
+		}
+	}
+	enter(kRecreation, Common::Point(922, 505), 1);
+	if (!flags[kMetGuard]) {
+		flags[kMetGuard] = 1;
+		say(0, 31);
+		say(0, 32);
+	}
 }
 
 } // End of namespace Runaway3

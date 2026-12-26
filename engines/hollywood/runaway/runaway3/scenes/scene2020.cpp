@@ -29,7 +29,9 @@ const Room kScene2020 = {kCorridor, 2048, 720, 50, "RESOURCE.B02", 0, 1, 3};
 void RunawayEngine::advanceCorridor() {
 	if (_steamFrame && ++_steamFrame > 48)
 		_steamFrame = 25;
-	if (_state.flags[kChuckState] == 2) {
+	if (_state.flags[kHospitalPhase] == kMedicated)
+		return;
+	if (!_state.flags[kHospitalPhase] && _state.flags[kChuckState] == 2) {
 		advanceFight();
 	} else {
 		advanceErnie();
@@ -249,9 +251,10 @@ void RunawayEngine::drawCorridor() {
 
 	if (_steamFrame)
 		drawAnimation(27, _steamFrame);
-	const byte chuck = _state.flags[kChuckState];
-	drawAnimation(25, chuck && !hasItem(kMarker) ? 1 : 0);
-	if (chuck == 2) {
+	const byte phase = _state.flags[kHospitalPhase];
+	const byte chuck = phase ? 0 : _state.flags[kChuckState];
+	drawAnimation(25, phase ? 2 : chuck && !hasItem(kMarker) ? 1 : 0);
+	if (chuck == 2 || phase == kMedicated) {
 		drawAnimation(42, 0);
 	} else {
 		uint frame = _npcFrame;
@@ -307,7 +310,16 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	byte *flags = _state.flags;
 	if (item) {
-		if (item == kWeight && spot == 8) {
+		if (spot == 10 && (item == kPhotocopy || item == kPen)) {
+			faceCorridorSpot(spot);
+			say(item == kPen ? 52 : 55, 0);
+		} else if (spot == 12 && item == kIronBar) {
+			faceCorridorSpot(spot);
+			say(54, 0);
+		} else if ((spot == 8 || spot == 11) && (item == kBowl || item == kCandles) && flags[kHospitalPhase]) {
+			inventoryLine(73, flags[kTriedMeltingWax]);
+			flags[kTriedMeltingWax] = 1;
+		} else if (item == kWeight && spot == 8) {
 			damageRadiator();
 		} else if (item == kWeight && spot == 11) {
 			faceCorridorSpot(spot);
@@ -756,10 +768,21 @@ void RunawayEngine::talkToErnie() {
 	}
 	if (!ernie)
 		ernie = 1;
-	Common::Array<Choice> options = {
-		{82, 0}, {82, ernie == 2 ? 12u : 10u},
-		{82, _random.getRandomBit() ? 32u : 30u}, {82, 40 + _random.getRandomBit()}
-	};
+	byte *flags = _state.flags;
+	Common::Array<Choice> options = {{82, 0}};
+	if (flags[kHospitalPhase]) {
+		if (!flags[kAskedErnieChuck] || !flags[kSeenOffice])
+			options.push_back({82, 20});
+		if (flags[kSeenOffice] && flags[kVacuumState] != 2)
+			options.push_back({82, 22});
+		if (flags[kVacuumState] == 2)
+			options.push_back({82, flags[kAskedOfficeColor] ? 25u : 24u});
+		options.push_back({82, 34 + _random.getRandomBit()});
+	} else {
+		options.push_back({82, ernie == 2 ? 12u : 10u});
+		options.push_back({82, _random.getRandomBit() ? 32u : 30u});
+	}
+	options.push_back({82, 40 + _random.getRandomBit()});
 	while (running()) {
 		const int choice = choose(options);
 		if (choice < 0) {
@@ -769,7 +792,7 @@ void RunawayEngine::talkToErnie() {
 		}
 		const uint variant = options[choice].variant;
 		options.remove_at(choice);
-		if (variant != 12)
+		if (variant != 12 && variant != 20 && variant != 22)
 			say(83, variant, true);
 		if (variant >= 40)
 			break;
@@ -787,6 +810,25 @@ void RunawayEngine::talkToErnie() {
 			say(83, roll < 6 ? 12 + roll / 2 : 11, true);
 			break;
 		}
+		case 20:
+			if (!flags[kAskedErnieChuck]) {
+				say(83, 20, true);
+				say(82, 21);
+				flags[kAskedErnieChuck] = 1;
+			}
+			say(83, 21, true);
+			break;
+		case 22:
+			if (!flags[kAskedErnieBennett] || _random.getRandomNumber(9) < 3)
+				say(83, 22, true);
+			flags[kAskedErnieBennett] = 1;
+			say(83, 23, true);
+			break;
+		case 24:
+			flags[kAskedOfficeColor] = 1;
+			if (choose({{84, 10}, {84, 11}, {84, 12}, {84, 13}}) >= 0)
+				say(85, 13, true);
+			break;
 		case 30:
 		case 32:
 			say(83, variant + 1, true);
