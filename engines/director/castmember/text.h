@@ -143,6 +143,7 @@ public:
 	void setRawText(const Common::String &text);
 
 private:
+	Common::U32String getFormatting() const;
 	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align);
 	Graphics::MacWidget *createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont);
 

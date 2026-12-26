@@ -525,8 +525,7 @@ void TextCastMember::setRawText(const Common::String &text) {
 	}
 
 	// If text has changed, use the cached formatting from first STXT in this castmember.
-	Common::U32String formatting = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
-	_ftext = formatting + _ptext;
+	_ftext = getFormatting() + _ptext;
 	updateHeight();
 	_modified = true;
 
@@ -727,10 +726,15 @@ void TextCastMember::scrollByPage(int count) {
 
 // The height of the text itself, which can be higher than its box
 // The text without its frame and not scrolled
+Common::U32String TextCastMember::getFormatting() const {
+	return Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
+}
+
 Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAlign align) {
 	load();
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
-	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, _lineSpacing));
+	// A new field has no formatting yet, but also one line
+	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext.empty() ? getFormatting() : _ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, _lineSpacing));
 	text->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	return text;
 }
