@@ -775,6 +775,8 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 			destRect.height()
 		);
 		offsetRect.clip(srfClip);
+		if (offsetRect.isEmpty())	// The blitter cannot stretch nothing
+			return;
 		switch (ink) {
 		case kInkTypeCopy:
 			if (!mask && !srfMask) {
