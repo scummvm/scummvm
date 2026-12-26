@@ -296,7 +296,7 @@ static const BuiltinProto builtins[] = {
 	{ "script",			LB::b_script,		1, 2, 400, FBLTIN },	//			D4 f
 	{ "timeout",		LingoTimeout::b_timeout, -1, 0, 800, FBLTIN },	//						D8 f
 	{ "sprite",			LB::b_sprite,		1, 1, 500, FBLTIN },	//				D5 f
-	{ "window",			LB::b_window,		1, 1, 400, FBLTIN },	//			D4 f
+	{ "window",			LB::b_window,		-1, 0, 400, FBLTIN },	//			D4 f
 	{ "windowPresent",	LB::b_windowPresent,1, 1, 500, FBLTIN },	//				D5 f
 	// Field operations
 	{ "charPosToLoc",	LB::b_charPosToLoc, 2, 2, 500, FBLTIN },	//				D5 f
@@ -4795,6 +4795,12 @@ void LB::b_sprite(int nargs) {
 
 void LB::b_window(int nargs) {
 	Datum d = g_lingo->pop();
+	if (!nargs && g_director->getVersion() >= 1000) {
+		g_lingo->push(Datum(new ConstructorObject("window")));
+		return;
+	}
+	ARGNUMCHECK(1);
+
 	FArray *windowList = g_lingo->_windowList.u.farr;
 
 	// Refer window by-indexing, lingo can request using "window #index" where #index is the index of window that is previously
