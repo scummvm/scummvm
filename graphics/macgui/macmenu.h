@@ -91,6 +91,10 @@ struct MacMenuData {
 	bool enabled;
 };
 
+enum {
+	kMenuAcceleratorWidth = 24	// The same for all letters
+};
+
 class MacMenu : public BaseMacWindow {
 public:
 	MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm);
@@ -128,6 +132,11 @@ public:
 	void removeMenuItem(MacMenuSubMenu *submenu, uint pos);
 	void loadMenuResource(Common::MacResManager *resFork, uint16 id);
 	void loadMenuBarResource(Common::MacResManager *resFork, uint16 id);
+	/**
+	 * Adds items separated by semicolons or returns like the Menu Manager. Their marks count anywhere in the text:
+	 * ( disables the item, /X is its key, <X a style, !X the character in front of it, ^X an icon.
+	 */
+	void appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items);
 	void createSubMenuFromString(int id, const char *string, int commandId);
 	void appendMenu(MacMenuSubMenu *submenu, const Common::String &string, int commandId);
 	void clearSubMenu(int id);
@@ -202,6 +211,7 @@ protected:
 	int _activeSubItem;
 
 	const Font *getMenuFont(int slant = kMacFontRegular);
+	const Common::String getAcceleratorString(MacMenuItem *item, const char *prefix);
 	int getItemHeight(const MacMenuItem *item) const;
 	void calcSubMenuBounds(MacMenuSubMenu *menu, int x, int y);
 
@@ -216,7 +226,6 @@ private:
 private:
 	bool checkCallback(bool unicode = false);
 	Common::CodePage getMenuEncoding() const;
-	const Common::String getAcceleratorString(MacMenuItem *item, const char *prefix);
 	void processTabs();
 	void processSubmenuTabs(MacMenuSubMenu *submenu);
 

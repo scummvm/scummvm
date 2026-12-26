@@ -48,7 +48,6 @@ enum {
 	kMenuRightDropdownPadding = 15,
 	kMenuDropdownItemHeight = 16,
 	kMenuItemHeight = 20,
-	kMenuAcceleratorWidth = 24,	// The same for all letters
 	kMenuWin95LeftDropdownPadding = 34,
 	kMenuWin95RightDropdownPadding = 57,
 	kMenuWin95DropdownItemHeight = 20
@@ -701,6 +700,74 @@ void MacMenu::clearSubMenu(int id) {
 
 	menu->submenu->items.clear();
 	menu->submenu->highlight = -1;
+}
+
+void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items) {
+	Common::String text;
+	int style = 0;
+	char shortcut = 0;
+	byte mark = 0;
+	bool enabled = true;
+
+	for (uint i = 0; i <= items.size(); i++) {
+		const char next = i + 1 < items.size() ? items[i + 1] : 0;
+		switch (i < items.size() ? items[i] : ';') {
+		case ';':
+		case '\r': {
+			// Without a text there is no item, its marks belong to the next one
+			if (text.empty())
+				break;
+			if (text[0] == '-') {	// A line
+				text.clear();
+				enabled = false;
+			}
+			const int id = addMenuItem(submenu, text, 0, style, shortcut, enabled, mark != 0);
+			submenu->items[id]->checkSymbol = mark;
+			text.clear();
+			style = shortcut = mark = 0;
+			enabled = true;
+			break;
+		}
+		case '(':
+			enabled = false;
+			break;
+		case '/':
+			shortcut = next;
+			i += next != 0;
+			break;
+		case '!':
+			mark = next;
+			i += next != 0;
+			break;
+		case '^':	// shortcut: icons are not drawn, add them if a movie has some
+			i += next != 0;
+			break;
+		case '<':
+			switch (next) {
+			case 'B':
+				style |= kMacFontBold;
+				break;
+			case 'I':
+				style |= kMacFontItalic;
+				break;
+			case 'U':
+				style |= kMacFontUnderline;
+				break;
+			case 'O':
+				style |= kMacFontOutline;
+				break;
+			case 'S':
+				style |= kMacFontShadow;
+				break;
+			default:
+				break;
+			}
+			i += next != 0;
+			break;
+		default:
+			text += items[i];
+		}
+	}
 }
 
 void MacMenu::createSubMenuFromString(int id, const char *str, int commandId) {

@@ -43,11 +43,12 @@ enum {
 
 MacPopUp::MacPopUp(MacWindowManager *wm, const Common::String &items) : MacMenu(-1, wm->getScreenBounds(), wm) {
 	addMenuItem(nullptr, "");
-	createSubMenuFromString(0, items.c_str(), 0);
+	addSubMenu(nullptr, 0);
+	appendItems(items);
 }
 
 void MacPopUp::appendItems(const Common::String &items) {
-	appendMenu(_items[0]->submenu, items, 0);
+	appendMarkedItems(_items[0]->submenu, items);
 }
 
 MacMenuItem *MacPopUp::getItem(int item) const {
@@ -92,7 +93,7 @@ void MacPopUp::scroll(const Common::Point &pos) {
 int MacPopUp::run(int x, int y, int item) {
 	int width = 0, height = 0, top = y;
 	for (int i = 1; getItem(i); i++) {
-		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (hasIcon(i) ? kIconSize : 0));
+		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (hasIcon(i) ? kIconSize : 0) + (getItem(i)->shortcut ? kMenuAcceleratorWidth : 0));
 		if (i < item)
 			top -= getHeight(i);
 		height += getHeight(i);
@@ -215,9 +216,11 @@ void MacPopUp::drawItem(int item, const Common::Rect &r) {
 		y += (r.height() - kPlainHeight) / 2;
 	}
 	getMenuFont(info->style)->drawString(screen, info->text, x, y, r.right - x, color);
+	if (info->shortcut)
+		getMenuFont()->drawString(screen, getAcceleratorString(getItem(item), ""), r.right - kMenuAcceleratorWidth, y, kMenuAcceleratorWidth, color);
 
 	if (info->checked && info->checkSymbol) {
-		const bool isCheckMark = info->checkSymbol == 18 && _wm->_fontMan->hasBuiltInFonts();
+		const bool isCheckMark = (info->checkSymbol == 18 || info->checkSymbol == 0xc3) && _wm->_fontMan->hasBuiltInFonts();
 		getMenuFont()->drawChar(screen, isCheckMark ? 0xD7 : info->checkSymbol, r.left + kMarkLeft, y, color);
 	}
 }
