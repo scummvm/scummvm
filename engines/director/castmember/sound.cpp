@@ -305,19 +305,6 @@ bool SoundCastMember::canWriteCastData() {
 	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer700;
 }
 
-// Similar to PaletteCastMember, SoundCastMember has no data in the 'CASt' resource or is ignored
-// This is the data in 'CASt' resource
-uint32 SoundCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500 && _cast->_version < kFileVer700) {
-		// D5+  sound lives in snd/sndH children
-		return 0;
-	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
-		// (castType (see Cast::loadCastData() for Director 4 only) 1 byte
-		return 1;		// Since SoundCastMember doesn't have any flags
-	}
-	return 0;
-}
-
 void SoundCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	// This should never get triggered
 	// since there is no data to write

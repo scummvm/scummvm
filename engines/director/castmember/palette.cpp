@@ -166,18 +166,6 @@ bool PaletteCastMember::canWriteCastData() {
 	return _cast->_version >= kFileVer400;
 }
 
-// This is the data in 'CASt' resource
-uint32 PaletteCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500) {
-		// D5 onward palette lives in the CLUT resources
-		return 0;
-	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
-		// (castType (see Cast::loadCastData() for Director 4 only) 1 byte
-		return 1;			// Since SoundCastMember doesn't have any flags
-	}
-	return 0;
-}
-
 void PaletteCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	// This should never get triggered
 	// Since there is no data to write
@@ -189,45 +177,6 @@ uint32 PaletteCastMember::getPaletteDataSize() {
 	// Hence their original size can be written
 	// This is the length of the 'CLUT' resource without the header and size
 	return _palette->length * 6;
-}
-
-void PaletteCastMember::writePaletteData(Common::SeekableWriteStream *writeStream, uint32 offset) {
-	// Load it before writing
-	if (!_loaded) {
-		load();
-	}
-
-	uint32 castSize = getPaletteDataSize();
-
-	writeStream->seek(offset);
-	writeStream->writeUint32LE(MKTAG('C', 'L', 'U', 'T'));
-	writeStream->writeUint32LE(castSize);
-
-	const byte *pal = _palette->palette;
-
-	for (int i = 0; i < _palette->length; i++) {
-		// Duplicating the data to convert to 16-bit
-		// The palette data is converted to 8-bit at the time of loading
-		writeStream->writeUint16BE(pal[3 * i] << 8);
-		writeStream->writeUint16BE(pal[3 * i + 1] << 8);
-		writeStream->writeUint16BE(pal[3 * i + 2] << 8);
-	}
-
-	// FIXME: can't dereference SeekableWriteStream
-	/* if (debugChannelSet(7, kDebugSaving)) {
-		byte *dumpData = nullptr;
-		dumpData = (byte *)calloc(castSize, sizeof(byte));
-		auto dumpStream = new Common::SeekableMemoryWriteStream(dumpData, castSize + 8);
-
-		uint32 currentPos = writeStream->pos();
-		writeStream->seek(offset);
-		dumpStream->write(writeStream, castSize);
-		writeStream->seek(currentPos);
-
-		dumpFile("PaletteData", _castId, MKTAG('C', 'L', 'U', 'T'), dumpData, castSize);
-		free(dumpData);
-		delete dumpStream;
-	}*/
 }
 
 }	// End of namespace Director

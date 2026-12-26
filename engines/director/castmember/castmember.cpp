@@ -43,14 +43,6 @@ void EditInfo::read(Common::ReadStreamEndian *stream) {
 	debugC(3, kDebugLoading, "  EditInfo: rect: [%s],  selStart: %d,  selEnd: %d,  version: %d,  rulerFlag: %d", rect.toString().c_str(), selStart, selEnd, version, rulerFlag);
 }
 
-void EditInfo::write(Common::WriteStream *stream) {
-	Movie::writeRect(stream, rect);
-	stream->writeUint32BE(selStart);
-	stream->writeUint32BE(selEnd);
-	stream->writeByte(version);
-	stream->writeByte(rulerFlag);
-}
-
 CastMember::CastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream) : Object<CastMember>("CastMember") {
 	_type = kCastTypeNull;
 	_cast = cast;
@@ -382,84 +374,8 @@ void CastMember::unload() {
 	_loaded = false;
 }
 
-// Cast members have two types of "information", one is _data_ and the other is _info_
-// _data_ is the actual "data" (e.g. the pixel image data of a bitmap, sound data of a sound cast member)
-// Whereas _info_ is metadata (size, name, flags, etc.)
-// Some cast members have their _data_ as well as _info_ in this very 'CASt' resource, e.g. TextCastMember
-// Whereas some other have their _info_ in a 'CASt' resource and _data_ in a dedicated resource (e.g. PaletteCastMember has 'CLUT' resource)
-uint32 CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
-	uint32 castResourceSize = getCastResourceSize();
-
-	writeStream->writeUint32LE(MKTAG('C', 'A', 'S', 't'));
-	writeStream->writeUint32LE(castResourceSize);		// this is excluding the 'CASt' header and the size itself (- 8 bytes)
-
-	uint32 castDataToWrite = getCastDataSize();
-	uint32 castInfoToWrite = getCastInfoSize();
-
-	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
-		writeStream->writeUint16BE(castDataToWrite);
-		writeStream->writeUint32BE(castInfoToWrite);
-		writeStream->writeByte((uint8)_type);
-		castDataToWrite -= 1;
-
-		if (_flags1 != 0xFF) {					// In case of TextCastMember, this should be true
-			writeStream->writeByte(_flags1);
-			castDataToWrite -= 1;
-		}
-
-		// For cast members with dedicated resources for data, the castDataToWrite is zero
-		if (castDataToWrite) {
-			writeCastData(writeStream);
-		}
-
-		if (castInfoToWrite) {
-			_cast->writeCastInfo(writeStream, _castId);
-		}
-	} else if (_cast->_version >= kFileVer500) {
-		writeStream->writeUint32BE((uint32)_type);
-		writeStream->writeUint32BE(castInfoToWrite);
-		writeStream->writeUint32BE(castDataToWrite);
-
-		if (castInfoToWrite) {
-			_cast->writeCastInfo(writeStream, _castId);
-		}
-
-		// For cast members with dedicated resources for data, the castDataToWrite is zero
-		if (castDataToWrite) {
-			writeCastData(writeStream);
-		}
-	}
-	return 0;
-}
-
-uint32 CastMember::getCastDataSize() {
-	return 0;
-}
-
 void CastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	warning("CastMember::writeCastData(): no writer for %s cast member %d", castType2str(_type), _castId);
-}
-
-// This is the info that is inside the 'CASt' resource
-uint32 CastMember::getCastInfoSize() {
-	return _cast->getCastInfoSize(_castId);
-}
-
-// getCastResourceSize only returns the size of the resource without the header
-uint32 CastMember::getCastResourceSize() {
-	uint32 headerSize = 0;
-
-	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
-		// Header size for director version 4
-		headerSize = 7;			// see Cast::loadCastData() for director version 4
-		if (_flags1 != 0xFF) {
-			headerSize += 1;
-		}
-	} else if (_cast->_version >= kFileVer500) {
-		headerSize = 12;		// See Cast::loadCastData() for director version 5
-	}
-
-	return headerSize + getCastInfoSize() + getCastDataSize();
 }
 
 } // End of namespace Director

@@ -86,9 +86,6 @@ public:
 	void updateFrame(Frame *frame);
 	Frame *getFrameData(int frameNum);
 
-	void writeVWSCResource(Common::SeekableWriteStream *writeStream, uint32 offset);
-	uint32 getVWSCResourceSize();
-	bool buildD6Score(Common::MemoryWriteStreamDynamic &out);
 
 	void loadLabels(Common::SeekableReadStreamEndian &stream);
 	void loadChannelNames(Common::SeekableReadStreamEndian &stream);
@@ -213,7 +210,6 @@ private:
 
 	bool processFrozenScripts(bool recursion = false, int count = 0);
 
-	void writeFrame(Common::SeekableWriteStream *writeStream, Frame frame, uint32 channelSize, uint32 mainChannelSize);
 
 	void findKeyFrames(const Common::Array<uint32> &frameEnds);
 	void seekToMemberInList(int frame);

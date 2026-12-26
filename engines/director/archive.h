@@ -185,17 +185,7 @@ public:
 private:
 	/* archive-save.cpp */
 	/* These functions are for writing movies */
-	bool writeMemoryMap(Common::SeekableWriteStream *writeStream, Common::Array<Resource *> resource); 	// Parallel to readMemoryMap
-	bool writeAfterBurnerMap(Common::SeekableWriteStream *writeStreaa);	// Parallel to readAfterBurnerMap
-	bool writeKeyTable(Common::SeekableWriteStream *writeStream, uint32 offset);	// Parallel to readKeyTable
-	bool writeCast(Common::SeekableWriteStream *writeStream, uint32 offset, uint32 castLib);	// Parallel to readCast
 
-	uint32 getArchiveSize(Common::Array<Resource *> resources);
-	uint32 getMmapSize();
-	uint32 getImapSize();
-	uint32 getCASResourceSize(uint32 castLib);
-	uint32 getKeyTableResourceSize();
-	Common::Array<Resource *> rebuildResources(Movie *movie);
 
 	bool readMemoryMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset, Common::SeekableMemoryWriteStream *dumpStream, uint32 movieStartOffset);
 	bool readAfterburnerMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset);
@@ -203,8 +193,6 @@ private:
 	void readKeyTable(Common::SeekableReadStreamEndian &keyStream);
 
 	static const uint32 kNoParent = 0xFFFFFFFF;
-	uint32 findParentIndex(uint32 tag, uint16 index);	// kNoParent when absent
-	CastMember *findResourceOwner(Movie *movie, uint32 tag, uint16 index);	// nullptr when unresolvable
 
 	/* Memory Map data to save the file */
 	uint32 _metaTag;
@@ -281,7 +269,6 @@ private:
 	bool _isLoaded;
 };
 
-void dumpFile(Common::String filename, uint32 id, uint32 tag, byte *dumpData, uint32 dumpSize);
 
 class SavedArchive : public Common::Archive {
 public:

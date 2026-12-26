@@ -40,7 +40,6 @@ public:
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
 
-	uint32 getCastDataSize() override;
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 

@@ -122,12 +122,7 @@ public:
 	// Three parts to a 'CASt' resource (header + _info_, _data_)
 	// The headers, are common, the _info_ writing is handled by the Cast class, so no worries there
 	// So, the only thing that differs is the _data_, for which we'll have separate implementations for each CastMember
-	uint32 writeCAStResource(Common::SeekableWriteStream *writeStream);
-	uint32 getCastInfoSize();
-	uint32 getCastResourceSize();
 	virtual void writeCastData(Common::SeekableWriteStream *writeStream);
-	virtual uint32 getCastDataSize();
-	// Whether writeCastData()/getCastDataSize() understand this member for
 	// the movie's version; members without a capable writer keep their
 	// original 'CASt' bytes when saving. New member types must opt in
 	// once their writer is implemented.
@@ -176,7 +171,6 @@ struct EditInfo {
 
 	EditInfo(): valid(false) {}
 	void read(Common::ReadStreamEndian *stream);
-	void write(Common::WriteStream *stream);
 
 	Common::String toString() {
 		return Common::String::format("rect: [%s] selStart: %d selEnd: %d version: %d rulerFlag: %d valid: %d",

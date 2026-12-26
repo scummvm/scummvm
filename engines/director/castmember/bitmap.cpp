@@ -1472,30 +1472,6 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 	CastMember::setField(field, d);
 }
 
-uint32 BitmapCastMember::getCastDataSize() {
-	// _pitch : 2 bytes
-	// _initialRect : 8 bytes
-	// _boundingRect : 8 bytes
-	// _regY : 2 bytes
-	// _regX : 2 bytes
-	// Total: 22 bytes
-	// For Director 4 : 2 byte extra for casttype and flags (See Cast::loadCastData())
-	uint32 dataSize = 22 + 2;
-
-	if (_bitsPerPixel != 0) {
-		dataSize += 4;
-		// if (_cast->_version >= kFileVer500) {
-		// 	dataSize += 2;		// Added two bytes for _clut.member
-		// 	dataSize -= 2;		// Removed two bytes for _castType and _flags (See Cast::loadCastData())
-		// }
-
-		if (_flags2 != 0) {
-			dataSize += 16;
-		}
-	}
-	return dataSize;
-}
-
 bool BitmapCastMember::canWriteCastData() {
 	// writeCastData() only knows the D4/D5 layout
 	return _cast->_version >= kFileVer400 && _cast->_version < kFileVer600;
@@ -1538,103 +1514,6 @@ void BitmapCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 		}
 	}
 	// Ignoring the tail during loading as well as saving
-}
-
-uint32 BitmapCastMember::writeBITDResource(Common::SeekableWriteStream *writeStream, uint32 offset) {
-	// Load it before writing
-	if (!_loaded) {
-		load();
-	}
-
-	writeStream->seek(offset);
-
-	writeStream->writeUint32LE(MKTAG('B', 'I', 'T', 'D'));
-	writeStream->writeUint32LE(getBITDResourceSize());
-
-	if (_external) {
-		warning("BitmapCastMember::writeBITDResource: the bitmap is external, ignoring for now");
-		return 8;		// 8 for the tag and size
-	}
-
-	// No compression for now
-	Graphics::Surface pixels;
-	Graphics::PixelFormat format;
-	format.bytesPerPixel = 1;
-	pixels.create(_pitch, _picture->_surface.h, format);
-
-	debugC(5, kDebugSaving, "BitmapCastMember::writeBITDResource: Saving 'BITD' Resource: bitsPerPixel: %d, castId: %d", _bitsPerPixel, _castId);
-	for (int y = 0; y < _picture->_surface.h; y++) {
-		byte *ptr = (byte *)pixels.getBasePtr(0, y);
-
-		for (int x = 0; x < _picture->_surface.w;) {
-			uint32 color = 0;
-
-			switch (_bitsPerPixel) {
-			case 1:
-				for (int c = 0; c < 8 && x < _picture->_surface.w; c++, x++) {
-					color += (*((byte *)_picture->_surface.getBasePtr(x, y))) & (1 << (7 - c));
-				}
-				*ptr = color; ptr++;
-				break;
-
-			case 2:
-				for (int c = 0; c < 4 && x < _picture->_surface.w; c++, x++) {
-					color += (*((byte *)_picture->_surface.getBasePtr(x, y)) & 0x3) << (2 * (3 - c));
-				}
-				*ptr = color; ptr++;
-				break;
-
-			case 4:
-				for (int c = 0; c < 2 && x < _picture->_surface.w; c++, x++) {
-					color += (*((byte *)_picture->_surface.getBasePtr(x, y)) & 0xF) << (4 * (1 - c));
-				}
-				*ptr = color; ptr++;
-				break;
-
-			case 8:
-				*ptr = *((byte *)_picture->_surface.getBasePtr(x, y));
-				ptr++; x++;
-				break;
-
-			case 16:
-				color = *((uint16 *)_picture->_surface.getBasePtr(x, y));
-				*ptr = color >> 8; ptr++;
-				*ptr = color & 0xFF; ptr++;
-				x++;
-				break;
-
-			case 32:
-				color = *((uint32 *)_picture->_surface.getBasePtr(x, y));
-				ptr++;		// Ignore the Alpha value
-				*ptr = (color >> 16) & 0xFF; ptr++;
-				*ptr = (color >> 8) & 0xFF; ptr++;
-				*ptr = color & 0xFF; ptr++;
-				x++;
-				break;
-
-			default:
-				x++;
-				break;
-			}
-		}
-	}
-
-	writeStream->write(pixels.getPixels(), _picture->_surface.h * _pitch);
-
-	if (debugChannelSet(7, kDebugSaving)) {
-		dumpFile("BitmapData", _castId, MKTAG('B', 'I', 'T', 'D'), (byte *)pixels.getPixels(), _picture->_surface.h * _pitch);
-	}
-	pixels.free();
-	return 0;
-}
-
-uint32 BitmapCastMember::getBITDResourceSize() {
-	if (_external) {
-		return 0;
-	}
-
-	// No compression for now
-	return _pitch * _picture->_surface.h;
 }
 
 } // End of namespace Director

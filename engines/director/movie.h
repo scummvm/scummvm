@@ -72,7 +72,6 @@ struct InfoEntry {
 	}
 
 	Common::String readString(bool pascal = true);
-	void writeString(Common::String string, bool pascal = true);
 };
 
 struct InfoEntries {
@@ -105,7 +104,6 @@ public:
 
 	static Common::Rect readRect(Common::ReadStreamEndian &stream);
 	static InfoEntries loadInfoEntries(Common::SeekableReadStreamEndian &stream, uint16 version);
-	static void saveInfoEntries(Common::SeekableWriteStream *writeStream, InfoEntries info);
 
 	static void writeRect(Common::WriteStream *writeStream, Common::Rect rect);
 

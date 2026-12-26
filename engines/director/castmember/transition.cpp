@@ -156,20 +156,6 @@ bool TransitionCastMember::canWriteCastData() {
 	return _cast->_version >= kFileVer500;
 }
 
-uint32 TransitionCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500) {
-		// Ignored 1 byte
-		// _chunkSize 1 byte
-		// _transType 1 byte
-		// _flags 1 byte
-		// _durationMillis 2 bytes
-		return 6;
-	} else {
-		warning("TransitionCastMember()::getCastDataSize(): CastMember version invalid or not handled");
-		return 0;
-	}
-}
-
 void TransitionCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	if (_cast->_version >= kFileVer400) {
 		writeStream->writeByte(_transTime);

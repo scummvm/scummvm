@@ -286,20 +286,6 @@ Common::String RichTextCastMember::formatInfo() {
 	);
 }
 
-uint32 RichTextCastMember::getCastDataSize() {
-	if (_cast->_version >= kFileVer500) {
-		// 8 bytes (_initialRect) + 8 bytes (_boundingRect)
-		// 1 antialiasFlag, 1 cropFlags, 2 scrollPos, 2 antialiasFontSize,
-		// 2 displayHeight, 1 skip byte
-		// 3 bytes r, g, b (foreground, each a byte)
-		// 6 bytes r, g, b (background, each 2 bytes)
-		return 34;
-	} else {
-		warning("RichTextCastMember()::getCastDataSize(): version v%d isn't handled", humanVersion(_cast->_version));
-		return 0;
-	}
-}
-
 void RichTextCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	if (_cast->_version >= kFileVer500) {
 		Movie::writeRect(writeStream, _initialRect);

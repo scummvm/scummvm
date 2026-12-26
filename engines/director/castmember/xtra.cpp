@@ -208,13 +208,6 @@ bool XtraCastMember::canWriteCastData() {
 	return _cast->_version >= kFileVer500 && !_xtraSymbol.empty();
 }
 
-uint32 XtraCastMember::getCastDataSize() {
-	// symbol length + symbol + payload length + payload, as read by the
-	// constructor
-	updateXtraData();
-	return 4 + _xtraSymbol.size() + 4 + _xtraData.size();
-}
-
 void XtraCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	writeStream->writeUint32BE(_xtraSymbol.size());
 	writeStream->write(_xtraSymbol.c_str(), _xtraSymbol.size());

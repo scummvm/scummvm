@@ -214,30 +214,6 @@ Common::String ShapeCastMember::formatInfo() {
 	);
 }
 
-uint32 ShapeCastMember::getCastDataSize() {
-	// unk1 : 1 byte
-	// _shapeType : 1 byte
-	// _initalRect : 8 bytes
-	// _pattern : 2 bytes
-	// _fgCol : 1 byte
-	// _bgCol : 1 byte
-	// _fillType : 1 byte
-	// _lineThickness : 1 byte
-	// _lineDirection : 1 byte
-	// Total : 17 bytes
-	// For Director 4 : 1 byte extra for casttype (See Cast::loadCastData())
-	if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer500) {
-		// writeCAStResource() writes 1 byte for the cast type plus 1 for
-		// _flags1 when it isn't 0xFF
-		return 17 + 1 + (_flags1 != 0xFF ? 1 : 0);
-	} else if (_cast->_version >= kFileVer500) {
-		return 17;
-	} else {
-		warning("ShapeCastMember::getCastDataSize(): invalid or unhandled cast version: %d", _cast->_version);
-		return 0;
-	}
-}
-
 bool ShapeCastMember::canWriteCastData() {
 	return _cast->_version >= kFileVer400;
 }

@@ -447,27 +447,6 @@ InfoEntries Movie::loadInfoEntries(Common::SeekableReadStreamEndian &stream, uin
 	return res;
 }
 
-void Movie::saveInfoEntries(Common::SeekableWriteStream *writeStream, InfoEntries info) {
-	// The writing functionality was intrioduced in Director 4
-	writeStream->writeUint32BE(20);				// offset: d4 and up movies is always 20
-	writeStream->writeUint32BE(info.unk1);
-	writeStream->writeUint32BE(info.unk2);
-	writeStream->writeUint32BE(info.flags);
-	writeStream->writeUint32BE(info.scriptId);
-	writeStream->writeUint16BE(info.strings.size());		// count of strings in the info
-
-	uint32 length = 0;
-	writeStream->writeUint32BE(length);
-	for (uint16 i = 0; i < info.strings.size(); i++) {
-		length += info.strings[i].len;
-		writeStream->writeUint32BE(length);
-	}
-
-	for (uint16 i = 0; i < info.strings.size(); i++) {
-		writeStream->write(info.strings[i].data, info.strings[i].len);
-	}
-}
-
 void Movie::loadFileInfo(Common::SeekableReadStreamEndian &stream) {
 	debugC(2, kDebugLoading, "****** Loading FileInfo VWFI");
 
@@ -964,19 +943,6 @@ Common::String InfoEntry::readString(bool pascal) {
 	if (!movie || !movie->getCast())
 		return encodedStr; // no cast to decode against yet
 	return movie->getCast()->decodeString(encodedStr).encode(Common::kUtf8);
-}
-
-void InfoEntry::writeString(Common::String string, bool pascal) {
-	if (string.size() == 0) {
-		return;
-	}
-
-	data = (byte *)malloc(len);
-
-	uint16 start = pascal ? 1 : 0;
-	if (pascal)
-		data[0] = string.size();
-	memcpy(data + start, string.c_str(), string.size());
 }
 
 } // End of namespace Director
