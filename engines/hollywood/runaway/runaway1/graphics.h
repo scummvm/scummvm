@@ -99,6 +99,7 @@ public:
 		// A depth layer hides the actor until his feet pass its Y threshold.
 		int16 depthY[10] = {0, 32767, 32767, 32767, 32767, 32767, 32767, 32767, 32767, 32767};
 		byte light[3] = {100, 100, 100};
+		byte shadowStrength = 100;
 		bool antialias = true;
 	};
 	bool load(Model model = kCabin);

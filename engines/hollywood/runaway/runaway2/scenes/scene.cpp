@@ -453,10 +453,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		maskChunk = 12;
 	if (!loadWalkMap(*source, maskChunk))
 		return false;
-	if (_room->id == kTemple) {
-		memcpy(_templeZones, _maps.data(), sizeof(_templeZones));
+	if (_room->id == kTemple)
 		setTempleLevel(restore ? flag(kUpperPlatform) != 0 : entry == 7023);
-	}
 	if (entry == 2062) {
 		if (!_demo && !_graphics[20].load(_archive, 20, RoomGraphic::kAnimation))
 			return false;
@@ -582,11 +580,11 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 }
 
 void RunawayEngine::enter(uint entry) {
-	// Most beach entrances begin partway through a stride.
+	// Some entrances start partway through Brian's stride.
 	byte frame = 0;
 	if (entry == 3031)
 		frame = 2;
-	else if (entry == 3030 || (_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
+	else if (entry == 3030 || entry == 7021 || (_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
 		frame = 4;
 	if (chapterTwo())
 		enterChapterTwo(entry);
@@ -622,8 +620,8 @@ void RunawayEngine::updateCamera() {
 	}
 	_camera.x = CLIP<int>(_position.x - 512, limits.left, limits.right);
 	if (_room->id == kTemple) {
-		_camera.x = CLIP<int>(_position.x - (flag(kUpperPlatform) ? 548 : 530), limits.left, limits.right);
-		_camera.y = flag(kUpperPlatform) ? CLIP<int>(_position.y - 552, 0, 115) : 344;
+		_camera.x = CLIP<int>(_position.x - 380, 0, 630) * limits.right / 630;
+		_camera.y = flag(kUpperPlatform) ? CLIP<int>(_position.y - 542, 0, 128) * 115 / 128 : limits.bottom;
 	} else if (_room->id == kColiseum)
 		_camera.y = 272;
 	else if (_room->id == kQuicksand)
@@ -709,8 +707,8 @@ int RunawayEngine::actorHeight(Common::Point p) const {
 	case kBridge: return 270;
 	case kTemple:
 		if (flag(kUpperPlatform))
-			return 62 + (678 - p.y) * 143 / 200;
-		return 80 + (p.y - 810) * 175 / 130 - MAX(0, 460 - p.x) / 10;
+			return (int)(546.77f - 0.715f * p.y);
+		return (int)(1.34615386f * p.y - 1010.38464f) - MAX(0, 460 - p.x) / 10;
 	case kHummers:
 		return p.y < 430 ? 95 + (p.y - 335) * 31 / 95 : 126 + (p.y - 430) * 279 / 270;
 	case kOConnor: return 270 + (p.y - 440) * 75 / 110;
@@ -820,6 +818,9 @@ bool RunawayEngine::canWalkToZone(byte zone) const {
 	case kBeach:
 		// The road behind the buildings is reserved for arrivals and departures.
 		return zone < 25 || zone > 29;
+	case kTemple:
+		// Zones 13 and 14 are the scripted approach to the exit.
+		return flag(kUpperPlatform) ? zone >= 15 : zone >= 1 && zone <= 12;
 	case kLookout:
 		return zone <= 11 && (flag(kWazowskiAway) || (zone != 5 && zone != 6));
 	case kTank:
@@ -833,12 +834,29 @@ bool RunawayEngine::canWalkToZone(byte zone) const {
 	}
 }
 
+static byte templeWalkFacing(byte zone, int fromY, int targetY) {
+	// On the far side of the catwalk Brian walks towards us as screen Y
+	// decreases. The turns at the ends use their own directions.
+	switch (zone) {
+	case 21:
+		return targetY <= fromY ? 5 : 1;
+	case 22: case 23:
+		return targetY <= fromY ? 3 : 7;
+	case 26: case 27:
+		return targetY >= fromY ? 1 : 5;
+	case 28:
+		return targetY >= fromY ? 0 : 4;
+	default:
+		return 0xff;
+	}
+}
+
 void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool stop) {
 	// Restrict clicks to the accessible floor. Scripted entrances and exits also
 	// use the zones behind the scenery, which determine the actor's draw order.
 	if (!scripted) {
 		Common::Array<byte> floor;
-		if (_room->id == kBeach || _room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
+		if (_room->id == kBeach || _room->id == kTemple || _room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
 			floor.assign(_maps.begin(), _maps.begin() + 256);
 			for (byte &zone : floor) {
 				if (!canWalkToZone(zone))
@@ -849,16 +867,28 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 			target.x = CLIP<int>(target.x, 61, 1323);
 		else if (_room->id == kBeachBar)
 			target.x = CLIP<int>(target.x, 125, 1111);
+		else if (_room->id == kTemple && !canWalkToZone(walkZone(target))) {
+			// Project clicks onto the current level, then route on the full map.
+			if (flag(kUpperPlatform)) {
+				target.x = CLIP<int>(target.x, 137, 1334);
+				target.y = MIN<int>(target.y + 1, 690);
+			} else {
+				target.x = target.x >= 1198 ? 1170 : MAX<int>(target.x, 202);
+				++target.y;
+			}
+		}
 		RunawayWalkMap map(_room->width, _room->height, _mask, floor.empty() ? _maps : floor);
 		if (!map.projectToFloor(target))
 			return;
-		if (atBeach() && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
+		if ((atBeach() || _room->id == kTemple) && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
 			return;
 	}
 	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51, _walk.zone());
 	_walk.findPath(map, target);
 	Common::Point from = _position;
 	for (auto &point : _walk.waypoints()) {
+		if (_room->id == kTemple)
+			point.facing = templeWalkFacing(point.fromZone, from.y, target.y);
 		if (_room->id == kBeach && point.fromZone) {
 			// The road and the sand use different perspective at the same boundary.
 			point.fromScale = beachHeight(from.y, point.fromZone) / 455.0f;
@@ -1372,9 +1402,13 @@ void RunawayEngine::drawBrian() {
 			memset(params.light, 80, 3);
 		}
 	} else if (_room->id == kTemple && light) {
-		static const byte lights[][3] = {{100,100,100}, {70,60,70}, {80,69,80}};
-		if (light < ARRAYSIZE(lights))
+		static const byte lights[][3] = {{100,100,100}, {70,60,70}, {80,69,80}, {90,77,90}, {100,88,100},
+			{70,60,70}, {80,69,70}, {90,77,90}, {100,88,100}};
+		if (light < ARRAYSIZE(lights)) {
 			memcpy(params.light, lights[light], 3);
+			// Only the ground floor receives Brian's shadow.
+			params.shadowStrength = light <= 4 ? lights[light][0] : 0;
+		}
 	} else if ((_room->id == kStatueMouth || _room->id == kOpening) && light) {
 		const int level = MAX(20, 31 - light);
 		params.light[0] = params.light[2] = level;

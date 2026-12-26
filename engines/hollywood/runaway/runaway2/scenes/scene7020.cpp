@@ -31,8 +31,8 @@ const uint kRecordingFadeTime = 500;
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"EXIT", {1175, 831}, {1100, 825}, 301, 302, 0, -1, 1, 4, "GO THROUGH #"},
-	{"ADJACENT ROOM", {343, 828}, {260, 820}, 303, 304, 0, -1, 1, 4, "GO TO THE #"},
-	{"LADDER", {909, 832}, {923, 820}, 305, 306, 0, 0, 1, 4, "CLIMB #"},
+	{"ADJACENT ROOM", {343, 828}, {260, 820}, 303, 304, 0, 0, 1, 4, "GO TO THE #"},
+	{"LADDER", {909, 832}, {923, 820}, 305, 306, 1, 1, 1, 4, "CLIMB #"},
 	{"SURVEILLANCE CAMERA", {677, 478}, {690, 870}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"BRIEFCASE", {674, 863}, {674, 845}, 309, 310, 0, 0, 1, 2, "OPEN #"},
 	{"CHAIR", {617, 830}, {580, 845}, 311, 312, 0, 0, 1, 2, "SIT ON #"},
@@ -70,7 +70,6 @@ const ItemAction kItems[] = {
 };
 
 void climbLadder(RunawayEngine &vm) {
-	vm.approach(909, 832, 1);
 	vm.animate(16, 0, 98);
 	vm.animate(20, 0, 16);
 	vm.changeFlag(kUpperPlatform);
@@ -80,7 +79,7 @@ void climbLadder(RunawayEngine &vm) {
 void descendLadder(RunawayEngine &vm) {
 	vm.animate(18, 0, 55);
 	vm.changeFlag(kUpperPlatform, 0);
-	vm.setPosition(909, 832, 5);
+	vm.setPosition(909, 832, vm.skippingExit() ? 5 : 1);
 	if (!vm.skippingExit())
 		vm.panTo(379, 344, 1440);
 }
@@ -91,7 +90,7 @@ void usePlatform(RunawayEngine &vm) {
 }
 
 void useChair(RunawayEngine &vm) {
-	vm.approach(617, 830, 7);
+	vm.approach(617, 830, 5);
 	vm.animate(38, 0, 29);
 }
 
@@ -148,8 +147,10 @@ void installCamera(RunawayEngine &vm, bool tape) {
 		vm.receive(kDuctTape, 41, 4);
 	}
 	vm.say(41, 5);
-	if (!vm.flag(kUpperPlatform))
+	if (!vm.flag(kUpperPlatform)) {
+		vm.approach(909, 832, 1);
 		climbLadder(vm);
+	}
 	vm.approach(677, 478, 4);
 	vm.say(41, 7);
 	vm.animate(32, 0, 143);
@@ -179,14 +180,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 302:
 		if (!vm.flag(kCameraLoop)) {
-			vm.approach(1175, 831, 3);
+			vm.approach(1175, 831, 0xff, false);
 			const uint warning = vm.randomVariant(4);
 			vm.reply(warning ? 2 : 0, warning ? warning : 24, 36);
 			vm.approach(1055, 890, 5);
 		} else {
 			if (!vm.flag(kVisitedCrypt))
 				vm.say(2, 4);
-			vm.approach(1175, 831, 3);
+			vm.approach(1175, 831, 0xff, false);
 			vm.goTo(7052);
 		}
 		break;
@@ -198,11 +199,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(4, 7 + vm.randomVariant(2));
 			break;
 		}
-		if (!vm.flag(kCameraLoop))
+		if (!vm.flag(kCameraLoop)) {
 			vm.say(4);
-		else if (!vm.flag(kVisitedBallRoom) && !vm.flag(kVisitedCrypt))
+			vm.approach(343, 828, 7);
+		} else if (!vm.flag(kVisitedBallRoom) && !vm.flag(kVisitedCrypt)) {
 			vm.say(2, 4);
-		vm.approach(343, 828, 7);
+		}
 		vm.animate(12, 0, 62);
 		if (vm.flag(kCameraLoop)) {
 			vm.goTo(7061);
@@ -218,7 +220,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.animate(36, 22, 40);
 			vm.reply(4, 5, 36);
 			vm.animate(36, 22, 40);
-			vm.setPosition(423, 836, 4);
+			vm.approach(423, 836, 4);
 			vm.say(4, 6);
 			vm.delay(500);
 			vm.say(4, 7);
@@ -236,12 +238,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(6);
 			vm.setFlag(kClimbedLadder);
 		}
-		if (vm.flag(kUpperPlatform)) {
-			vm.approach(973, 639, 5);
+		if (vm.flag(kUpperPlatform))
 			descendLadder(vm);
-		} else {
+		else
 			climbLadder(vm);
-		}
 		break;
 	case 307:
 		if (vm.flag(kCameraLoop)) {
@@ -428,7 +428,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 			break;
 		}
 		vm.say(44);
-		vm.approach(674, 863, 0);
 		vm.animate(46, 0, 17);
 		vm.movie(41);
 		vm.changeFlag(kOpenedBriefcase);
@@ -485,10 +484,27 @@ const Room kScene7020 = {
 void RunawayEngine::setTempleLevel(bool upper) {
 	setFlag(kUpperPlatform, upper);
 	_roomTimer = upper && !flag(kCameraLoop) ? (30 + randomVariant(30)) * 1000 : 0;
-	// The ladder connects two overlapping floors in a single walk map.
-	for (uint i = 0; i < ARRAYSIZE(_templeZones); ++i) {
-		const byte zone = _templeZones[i];
-		_maps[i] = (zone >= 15) == upper ? zone : 0;
+}
+
+void RunawayEngine::walkToTempleHotspot(byte id, uint action, int approach) {
+	const Hotspot &spot = kHotspots[id];
+	// Some actions switch between turning in place and walking up to the
+	// object as the puzzle progresses.
+	if (action == 302 && flag(kCameraLoop) && !flag(kVisitedCrypt))
+		approach = 0;
+	else if ((action == 304 && flag(kCameraLoop)) || (action == 309 && flag(kOpenedBriefcase)) ||
+			(action == 344 && !flag(kOpenedBriefcase)))
+		approach = 1;
+	else if (action == 305 && flag(kSawTempleLadder))
+		approach = 0;
+
+	if (approach == 1) {
+		if (id == 3 && flag(kUpperPlatform))
+			walk(Common::Point(973, 639), 5, true);
+		else
+			walk(spot.approach, runawayFacingTo(spot.approach, spot.lookAt), true);
+	} else {
+		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt));
 	}
 }
 
@@ -518,7 +534,8 @@ void RunawayEngine::enterTemple(uint entry) {
 		goTo(7110);
 		break;
 	case 7021:
-		setPosition(1175, 831, 5);
+		_position = Common::Point(1175, 831);
+		_facing = 5;
 		approach(965, 860, 5);
 		break;
 	case 7022:
@@ -539,7 +556,7 @@ void RunawayEngine::enterTemple(uint entry) {
 		setPosition(763, 689, 1);
 		break;
 	case 7024:
-		setPosition(617, 830, 7);
+		setPosition(617, 830, 5);
 		animate(38, 29, 29);
 		say(0, 40);
 		animate(38, 40, 73);
@@ -571,7 +588,8 @@ void RunawayEngine::updateTempleCamera() {
 		const int frame = _animation == 16 ? _animationFrame : 98;
 		_camera.x = MIN(425, 379 + frame);
 		_camera.y = MAX(87, 344 - frame * 6);
-	}
+	} else if (_panDuration && _camera.y > 150 && !_walk.active() && _facing == 1)
+		walk(_position, 5, true);
 }
 
 void RunawayEngine::advanceTemple() {
@@ -630,7 +648,9 @@ void RunawayEngine::drawTemple() {
 		drawGraphic(6);
 	if (!scripted && _position.y < 870)
 		drawGraphic(22);
-	const byte zone = anim == 32 ? 14 : _templeZones[_mask[_position.y * _room->width + _position.x]];
+	// The one-pixel catwalk paths have gaps between steps. Keep the
+	// current route's railings in front of Brian throughout each leg.
+	const byte zone = anim == 32 ? 14 : anim == 18 ? 15 : walkZone(_position);
 	if (zone == 14)
 		drawGraphic(7);
 	if (zone > 14)
@@ -639,9 +659,9 @@ void RunawayEngine::drawTemple() {
 		drawGraphic(9);
 	if (zone > 27)
 		drawGraphic(10);
+	drawGraphic(4, 0, -_camera.x / 4);
 	if (!scripted)
 		drawGraphic(camera, _npcFrame);
-	drawGraphic(4, 0, -_camera.x / 4);
 	if (_overlay == 1 && _commandDelay) {
 		const uint time = MIN<uint>(_commandDelay, kRecordingFadeTime);
 		dimRunawayViewport(_screen, _position.x == 973 ? time : kRecordingFadeTime - time, kRecordingFadeTime);

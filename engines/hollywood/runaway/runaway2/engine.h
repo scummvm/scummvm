@@ -88,7 +88,7 @@ public:
 	void background(uint chunk) { _commands.push({kBackground, chunk}); }
 	void sayGlobal(uint row, uint variant = 0);
 	void replyGlobal(uint row, uint variant, byte color) { _commands.push({kReply, row * 100 + variant * 10, color}); }
-	void approach(int x, int y, byte facing);
+	void approach(int x, int y, byte facing, bool stop = true);
 	// Allow the other actors to continue a scripted sequence while Brian walks.
 	void startWalk(int x, int y, byte facing) { _commands.push({kStartWalk, facing, x, y}); }
 	void waitForWalk() { _commands.push({kWaitForWalk, 0}); }
@@ -129,7 +129,7 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kStartWalk, kWaitForWalk,
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
 		kMusic, kMoveDoor, kWaitForDoor, kFinish };
@@ -264,6 +264,7 @@ private:
 	void advanceColiseum();
 	uint coliseumFrame() const { return (_camera.y * 48 + 135) / 271; }
 	void enterTemple(uint entry);
+	void walkToTempleHotspot(byte id, uint action, int approach);
 	void drawTemple();
 	void advanceTemple();
 	void checkTempleTimer(uint elapsed);
@@ -296,7 +297,6 @@ private:
 	void advanceCove();
 	void enterEscape();
 	void drawEscape();
-	byte _templeZones[256] = {};
 	bool chapterFour() const { return _demo || (_room && _room->id >= kSimonsHouse && _room->id <= kGhostTown); }
 	uint speechRoom() const;
 	void enterChapterFour(uint entry);

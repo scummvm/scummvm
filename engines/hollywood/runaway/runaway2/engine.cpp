@@ -256,9 +256,9 @@ void RunawayEngine::reply(uint row, uint variant, byte color) {
 	_commands.push({kReply, speechRoom() * 10000U + row * 1000 + variant * 10, color});
 }
 
-void RunawayEngine::approach(int x, int y, byte facing) {
+void RunawayEngine::approach(int x, int y, byte facing, bool stop) {
 	if (!_skippingExit)
-		_commands.push({kWalk, facing, x, y});
+		_commands.push({stop ? kWalk : kWalkThrough, facing, x, y});
 }
 
 void RunawayEngine::animate(uint chunk, uint first, uint last, bool withSpeech) {
@@ -492,9 +492,10 @@ void RunawayEngine::nextCommand() {
 			}
 			break;
 		case kWalk:
+		case kWalkThrough:
 		case kStartWalk:
 			_heldAnimation = 0;
-			walk(Common::Point(cmd.x, cmd.y), cmd.value, true);
+			walk(Common::Point(cmd.x, cmd.y), cmd.value, true, cmd.type != kWalkThrough);
 			_walkInBackground = cmd.type == kStartWalk;
 			if (!_walkInBackground && _walk.active())
 				return;

@@ -374,7 +374,8 @@ bool RunawayActor::setFrame(uint facing, uint frame, int headFrame) {
 		const byte headFacings[kFacings] = {0, 1, 2, 2, 3, 4, 4, 5};
 		const uint headFacing = headFacings[facing];
 		const Common::Array<byte> &headBank = _headBanks[headFacing];
-		const byte *head = _headDescriptors.data() + (headFacing * _headFrames + headFrame) * 32;
+		const byte *heads = _headDescriptors.data() + headFacing * _headFrames * 32;
+		const byte *head = heads + headFrame * 32;
 		const uint headEnd = headFrame + 1 < (int)_headFrames ? READ_LE_UINT32(head + 32) : headBank.size();
 		const uint clearHeight = _museum ? _headHeight - head[8] : _headHeight;
 		if (clearHeight > _headHeight)
@@ -383,6 +384,11 @@ bool RunawayActor::setFrame(uint facing, uint frame, int headFrame) {
 		if (_wideIndices)
 			memset(_shadow.data(), 0, _shadow.size());
 		memset(_opacity.data(), 0, _width * clearHeight);
+		// In SP3-SP5 the centred blink only supplies the eyes. Facing away,
+		// it has no colour spans at all. Draw it over the neutral head.
+		if (_wideIndices && _turtleSet >= 3 && headFrame == 9 &&
+				!decodeFrame(headBank, heads, READ_LE_UINT32(heads + 32), true))
+			return false;
 		if (!decodeFrame(headBank, head, headEnd, true))
 			return false;
 	}
@@ -630,8 +636,8 @@ void RunawayActor::draw(Graphics::ManagedSurface &surface, const RenderParams &p
 				opacity /= count;
 				shadow /= count;
 			}
-			if (shadow)
-				*out = blendRunaway565(0, *out, shadow / 2);
+			if (shadow && params.shadowStrength)
+				*out = blendRunaway565(0, *out, shadow * params.shadowStrength / 200);
 			if (opacity)
 				*out = blendRunaway565(color, *out, opacity);
 		}

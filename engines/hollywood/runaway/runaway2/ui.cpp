@@ -526,9 +526,13 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 		_walk.reset(_position);
 	} else if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
 		faceStatueHotspot(id);
-	} else if (canWalkInRoom() && (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0) {
+	} else if (_room->id == kTemple ||
+			(canWalkInRoom() && (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0)) {
 		_pendingAction = action;
-		walk(spot->approach, walkThrough ? 0xff : runawayFacingTo(spot->approach, spot->lookAt), true, !walkThrough);
+		if (_room->id == kTemple)
+			walkToTempleHotspot(id, action, approach);
+		else
+			walk(spot->approach, walkThrough ? 0xff : runawayFacingTo(spot->approach, spot->lookAt), true, !walkThrough);
 		if (_walk.active())
 			return;
 		_pendingAction = 0;
