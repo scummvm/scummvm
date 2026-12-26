@@ -59,7 +59,18 @@ enum {
 	kXMEDParagraphRuns = 5,
 	kXMEDStyles = 6,
 	kXMEDParagraphs = 7,
-	kXMEDFonts = 8
+	kXMEDFonts = 8,
+	kXMEDSelections = 12,
+	kXMEDLinks = 0x128,
+	kXMEDLinkTargets = 0x129,
+	kXMEDEnd = 0xffff
+};
+
+// The count of the numbers of a font, a style and a paragraph without tabs
+enum {
+	kXMEDFontSize = 17,
+	kXMEDStyleSize = 77,
+	kXMEDParagraphSize = 54
 };
 
 class XMEDReader {
@@ -137,6 +148,42 @@ static StyleRun readStyle(XMEDReader &reader, const Common::Array<Common::String
 	return style;
 }
 
+static Common::Array<Common::String> readFonts(XMEDReader reader, uint count) {
+	Common::Array<Common::String> fonts;
+	for (uint i = 0; i < count; i++) {
+		// 64 bytes with the length and the name, and another name
+		const Common::String name = reader.readString();
+		reader.readString();
+		reader.skipNumbers(kXMEDFontSize);
+		fonts.push_back(name.empty() ? name : Common::String(name.c_str() + 1, MIN<uint>((byte)name[0], strlen(name.c_str() + 1))));
+	}
+	return fonts;
+}
+
+static ParagraphStyle readParagraphStyle(XMEDReader &r) {
+	ParagraphStyle format;
+	format.alignment = CLIP<int>(r.readNumber(), 0, 3);
+	r.skipNumbers(2);
+	format.leftIndent = r.readNumber();
+	format.rightIndent = r.readNumber();
+	format.firstIndent = r.readNumber();
+	r.skipNumbers(2);
+	format.lineHeight = CLIP<int32>(r.readNumber(), 0, 1000);
+	r.skipNumbers(1);
+	format.topSpacing = r.readNumber();
+	format.bottomSpacing = r.readNumber();
+	r.skipNumbers(9 + 8);
+	for (int tabs = MIN<int>(r.readNumber(), r._end - r._data); tabs > 0; tabs--) {
+		Tab tab;
+		tab.type = r.readNumber() & 7;
+		tab.position = r.readNumber();
+		r.skipNumbers(2);
+		format.tabs.push_back(tab);
+	}
+	r.skipNumbers(1 + 6 + 9 + 1 + 7);
+	return format;
+}
+
 bool StyleRun::isSame(const StyleRun &other) const {
 	return font == other.font && size == other.size && slant == other.slant && color[0] == other.color[0] && color[1] == other.color[1] && color[2] == other.color[2] && charSpacing == other.charSpacing;
 }
@@ -173,14 +220,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	for (auto &it : document.bgColor)
 		it = records[kXMEDDocument].readNumber() >> 8;
 
-	Common::Array<Common::String> fonts;
-	for (uint i = 0; i < counts[kXMEDFonts]; i++) {
-		// 64 bytes with the length and the name, and another name
-		const Common::String name = records[kXMEDFonts].readString();
-		records[kXMEDFonts].readString();
-		records[kXMEDFonts].skipNumbers(7 + 8 + 2);
-		fonts.push_back(name.empty() ? name : Common::String(name.c_str() + 1, MIN<uint>((byte)name[0], strlen(name.c_str() + 1))));
-	}
+	const Common::Array<Common::String> fonts = readFonts(records[kXMEDFonts], counts[kXMEDFonts]);
 
 	Common::Array<StyleRun> styles;
 	records[kXMEDStyles].readNumber();
@@ -203,28 +243,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 
 	Common::Array<ParagraphStyle> formats;
 	for (uint i = 0; i < counts[kXMEDParagraphs]; i++) {
-		XMEDReader &r = records[kXMEDParagraphs];
-		ParagraphStyle format;
-		format.alignment = CLIP<int>(r.readNumber(), 0, 3);
-		r.skipNumbers(2);
-		format.leftIndent = r.readNumber();
-		format.rightIndent = r.readNumber();
-		format.firstIndent = r.readNumber();
-		r.skipNumbers(2);
-		format.lineHeight = CLIP<int32>(r.readNumber(), 0, 1000);
-		r.skipNumbers(1);
-		format.topSpacing = r.readNumber();
-		format.bottomSpacing = r.readNumber();
-		r.skipNumbers(9 + 8);
-		for (int tabs = MIN<int>(r.readNumber(), r._end - r._data); tabs > 0; tabs--) {
-			Tab tab;
-			tab.type = r.readNumber() & 7;
-			tab.position = r.readNumber();
-			r.skipNumbers(2);
-			format.tabs.push_back(tab);
-		}
-		r.skipNumbers(1 + 6 + 9 + 1 + 7);
-		formats.push_back(format);
+		formats.push_back(readParagraphStyle(records[kXMEDParagraphs]));
 	}
 
 	// The format of a paragraph is that of its first character
@@ -246,6 +265,267 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 			document.paragraphs[j] = formats[index];
 	}
 	return true;
+}
+
+class XMEDWriter {
+public:
+	void writeNumber(int32 value) {
+		_data.push_back(2);
+		const Common::String text = value < 0 ? Common::String::format("-%X", (uint32)-value) : Common::String::format("%X", value);
+		_data.push_back(Common::Array<byte>((const byte *)text.c_str(), text.size()));
+	}
+
+	void writeNumbers(const Common::Array<int32> &values) {
+		for (const auto &it : values)
+			writeNumber(it);
+	}
+
+	void writeString(const Common::String &text) {
+		if (text.empty())
+			return;
+		const Common::String size = Common::String::format("%X,", text.size());
+		_data.push_back(0);
+		_data.push_back(Common::Array<byte>((const byte *)size.c_str(), size.size()));
+		_data.push_back(Common::Array<byte>((const byte *)text.c_str(), text.size()));
+	}
+
+	void addRecord(Common::Array<byte> &data, uint key, uint count) {
+		_data.push_back(3);
+		const Common::String header = Common::String::format("%04X%08X%08X", key, _data.size(), count);
+		data.push_back(Common::Array<byte>((const byte *)header.c_str(), header.size()));
+		data.push_back(_data);
+	}
+
+private:
+	Common::Array<byte> _data;
+};
+
+static Common::Array<int32> readNumbers(XMEDReader &reader, uint count) {
+	Common::Array<int32> values;
+	while (count--)
+		values.push_back(reader.readNumber());
+	return values;
+}
+
+static void addRun(XMEDWriter &writer, uint &count, uint start, uint index) {
+	writer.writeNumber(start);
+	writer.writeNumber(index);
+	count++;
+}
+
+// What is not known stays as it is in the original document, which is empty for new ones
+Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Document &document, Common::CodePage encoding, bool isMac, int32 version) {
+	struct Record {
+		uint key, count;
+		XMEDReader reader;
+		Common::Array<byte> data;
+	};
+	Common::Array<Record> records;
+	Record none = { 0, 0, XMEDReader(nullptr, 0), Common::Array<byte>() };
+	Record oldFonts = none, oldStyles = none, oldParagraphs = none, oldDocument = none;
+	XMEDReader reader(original.data(), original.size());
+	while (reader._end - reader._data >= 20) {
+		Record record = none;
+		const byte *start = reader._data;
+		record.key = reader.readHex(4);
+		const uint size = reader.readHex();
+		record.count = reader.readHex();
+		if (size > (uint)(reader._end - reader._data)) {
+			// Known ones are made anew
+			if (record.key != kXMEDLinks && record.key != kXMEDLinkTargets)
+				warning("TextXtra::encodeXMED(): Record %d is not complete", record.key);
+			break;
+		}
+		record.reader = XMEDReader(reader._data, size);
+		reader._data += size;
+		record.data = Common::Array<byte>(start, reader._data - start);
+		if (record.key == kXMEDFonts)
+			oldFonts = record;
+		else if (record.key == kXMEDStyles)
+			oldStyles = record;
+		else if (record.key == kXMEDParagraphs)
+			oldParagraphs = record;
+		else if (record.key == kXMEDDocument)
+			oldDocument = record;
+		else if (record.key > kXMEDFonts && record.key != kXMEDSelections && record.key != kXMEDLinks && record.key != kXMEDLinkTargets && record.key != kXMEDEnd)
+			records.push_back(record);
+	}
+
+	const Common::String text = document.text.encode(encoding);
+	const auto getOffset = [&](uint position) {
+		return encoding == Common::kUtf8 ? document.text.substr(0, position).encode(encoding).size() : position;
+	};
+	const uint end = text.size() + 2;
+
+	Common::Array<Common::String> fonts;
+	Common::Array<Common::Array<int32> > fontNumbers;
+	{
+		const Common::Array<Common::String> names = readFonts(oldFonts.reader, oldFonts.count);
+		for (const auto &it : names) {
+			oldFonts.reader.readString();
+			oldFonts.reader.readString();
+			fonts.push_back(it);
+			fontNumbers.push_back(readNumbers(oldFonts.reader, kXMEDFontSize));
+		}
+	}
+
+	Common::Array<StyleRun> styles;
+	Common::Array<Common::Array<int32> > styleNumbers;
+	oldStyles.reader.readNumber();
+	for (uint i = 0; i < oldStyles.count; i++) {
+		XMEDReader copy = oldStyles.reader;
+		styles.push_back(readStyle(oldStyles.reader, fonts));
+		styleNumbers.push_back(readNumbers(copy, kXMEDStyleSize));
+	}
+	const auto getStyle = [&](const StyleRun &style) {
+		for (uint i = 0; i < styles.size(); i++)
+			if (styles[i].isSame(style))
+				return i;
+
+		uint font = 0;
+		while (font < fonts.size() && !fonts[font].equalsIgnoreCase(style.font))
+			font++;
+		if (font == fonts.size()) {
+			fonts.push_back(style.font);
+			Common::Array<int32> numbers(kXMEDFontSize);
+			numbers[15] = isMac ? 1 : 2;	// Platform
+			fontNumbers.push_back(numbers);
+		}
+
+		Common::Array<int32> numbers(kXMEDStyleSize);
+		numbers[0] = font;
+		numbers[3] = style.size;			// Ascent
+		numbers[4] = (style.size + 3) / 4;	// Descent
+		for (int i = 0; i < 3; i++) {
+			numbers[9 + i] = style.color[i];
+			numbers[13 + i] = 0xffff;	// Background
+		}
+		numbers[18] = style.size << 16;
+		numbers[21] = 1;
+		numbers[24] = style.charSpacing << 16;
+		for (int i = 0; i < kStyleCount; i++)
+			numbers[39 + i] = style.slant >> i & 1;
+		styles.push_back(style);
+		styleNumbers.push_back(numbers);
+		return styles.size() - 1;
+	};
+
+	Common::Array<ParagraphStyle> formats;
+	Common::Array<Common::Array<int32> > formatNumbers;
+	for (uint i = 0; i < oldParagraphs.count; i++) {
+		XMEDReader copy = oldParagraphs.reader;
+		formats.push_back(readParagraphStyle(oldParagraphs.reader));
+		formatNumbers.push_back(readNumbers(copy, kXMEDParagraphSize + 4 * formats.back().tabs.size()));
+	}
+	const auto getFormat = [&](const ParagraphStyle &format) {
+		for (uint i = 0; i < formats.size(); i++)
+			if (formats[i].isSame(format))
+				return i;
+
+		Common::Array<int32> numbers(kXMEDParagraphSize);
+		numbers[0] = format.alignment;
+		numbers[3] = format.leftIndent;
+		numbers[4] = format.rightIndent;
+		numbers[5] = format.firstIndent;
+		numbers[8] = format.lineHeight;
+		numbers[10] = format.topSpacing;
+		numbers[11] = format.bottomSpacing;
+		numbers[20] = 1;
+		numbers[29] = format.tabs.size();
+		numbers[30] = 36;	// Default distance of tabs
+		for (uint i = 0; i < format.tabs.size(); i++) {
+			const int32 tab[] = { format.tabs[i].type, format.tabs[i].position, 0, 0 };
+			numbers.insert_at(30 + i * 4, Common::Array<int32>(tab, 4));
+		}
+		formats.push_back(format);
+		formatNumbers.push_back(numbers);
+		return formats.size() - 1;
+	};
+
+	getStyle(document.defaultStyle);
+	getFormat(ParagraphStyle());
+
+	XMEDWriter styleRuns, paragraphRuns;
+	uint styleRunCount = 0, paragraphRunCount = 0, last = 0;
+	for (uint i = 0; i < document.styles.size(); i++) {
+		last = getStyle(document.styles[i]);
+		addRun(styleRuns, styleRunCount, i ? getOffset(document.styles[i].start) : 0, last);
+	}
+	addRun(styleRuns, styleRunCount, end, last);
+
+	uint format = 0;
+	for (uint i = 0, start = 0; i < document.paragraphs.size() && start <= document.text.size(); i++) {
+		const uint next = getFormat(document.paragraphs[i]);
+		if (!i || next != format)
+			addRun(paragraphRuns, paragraphRunCount, getOffset(start), next);
+		format = next;
+		while (start < document.text.size() && !isLineBreak(document.text[start]))
+			start++;
+		start++;
+	}
+	addRun(paragraphRuns, paragraphRunCount, end, 0);
+
+	Common::Array<int32> numbers(44);
+	if (oldDocument.count || !oldDocument.data.empty()) {
+		numbers = readNumbers(oldDocument.reader, 44);
+	} else {
+		numbers[0] = version;
+		numbers[1] = isMac ? 1 : 2;
+		numbers[2] = -0x7fff6fe0;
+		numbers[7] = 0x480048;	// Resolution
+		numbers[8] = -1;
+		numbers[36] = 1;
+	}
+
+	Common::Array<byte> data;
+	XMEDWriter signature;
+	signature.writeNumber(0x77aa);
+	signature.addRecord(data, kXMEDEnd, numbers[0]);
+
+	for (int i = 0; i < 3; i++)
+		numbers[30 + i] = document.bgColor[i] * 0x101;
+	XMEDWriter header;
+	header.writeNumbers(numbers);
+	header.addRecord(data, kXMEDDocument, 0);
+
+	// One block without lines, which are made again
+	Common::Array<int32> block(22);
+	block[1] = text.size();
+	block[2] = 0x4081;
+	XMEDWriter blocks;
+	blocks.writeNumbers(block);
+	blocks.addRecord(data, 1, 1);
+	XMEDWriter textWriter;
+	textWriter.writeString(text);
+	textWriter.addRecord(data, kXMEDText, 0);
+	styleRuns.addRecord(data, kXMEDStyleRuns, styleRunCount);
+	paragraphRuns.addRecord(data, kXMEDParagraphRuns, paragraphRunCount);
+
+	XMEDWriter styleWriter;
+	styleWriter.writeNumber(last);	// Of new text
+	for (const auto &it : styleNumbers)
+		styleWriter.writeNumbers(it);
+	styleWriter.addRecord(data, kXMEDStyles, styles.size());
+	XMEDWriter formatWriter;
+	for (const auto &it : formatNumbers)
+		formatWriter.writeNumbers(it);
+	formatWriter.addRecord(data, kXMEDParagraphs, formats.size());
+
+	XMEDWriter fontWriter;
+	for (uint i = 0; i < fonts.size(); i++) {
+		byte name[64] = {};
+		name[0] = MIN<uint>(fonts[i].size(), 62);
+		memcpy(name + 1, fonts[i].c_str(), name[0]);
+		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
+		memset(name, 0, sizeof(name));
+		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
+		fontWriter.writeNumbers(fontNumbers[i]);
+	}
+	fontWriter.addRecord(data, kXMEDFonts, fonts.size());
+
+	for (const auto &it : records)
+		data.push_back(it.data);
+	return data;
 }
 
 // 19 numbers of 32 bits, older versions may have written fewer
@@ -327,8 +607,8 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 	const Common::Array<byte> &data = source.getXtraData();
 	const bool is3D = data.size() >= TextXtra::k3DDataSize && READ_BE_UINT32(&data[TextXtra::k3DDataStart]) == MKTAG('3', 'T', 'E', 'X') &&
 		READ_BE_UINT32(&data[TextXtra::k3DDisplayMode]) == 1;
-#ifdef USE_DIRECTOR_3D
 	_data3D = data;
+#ifdef USE_DIRECTOR_3D
 	_is3D = is3D;
 #else
 	if (is3D)
@@ -357,6 +637,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 		_settings[i] = source._settings[i];
 	_wordWrap = source._wordWrap;
 	_loaded = source._loaded;
+	_isUndecoded = source._isUndecoded;
 	if (cast == source._cast)
 		_children = source._children;
 
@@ -377,6 +658,58 @@ TextXtraCastMember::~TextXtraCastMember() {
 	if (_member3D)
 		_member3D->decRefCount();
 #endif
+}
+
+bool TextXtraCastMember::canWriteCastData() {
+	return !_isUndecoded;
+}
+
+void TextXtraCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	int32 settings[TextXtra::kSettingCount] = {};
+	TextXtra::parseXtraData(_data3D, settings);
+	if (_initialRect.width() != settings[TextXtra::kTextRight] - settings[TextXtra::kTextLeft])
+		_settings[TextXtra::kTextRight] = _settings[TextXtra::kTextLeft] + _initialRect.width();
+	if (_initialRect.height() != settings[TextXtra::kTextBottom] - settings[TextXtra::kTextTop])
+		_settings[TextXtra::kTextBottom] = _settings[TextXtra::kTextTop] + _initialRect.height();
+
+	Common::Array<byte> data = _data3D;
+	if (data.size() < TextXtra::kSettingCount * 4)
+		data.resize(TextXtra::kSettingCount * 4);
+	for (int i = 0; i < TextXtra::kSettingCount; i++) {
+		if (_settings[i] != settings[i] || _data3D.empty())
+			WRITE_BE_UINT32(&data[i * 4], _settings[i]);
+	}
+#ifdef USE_DIRECTOR_3D
+	if (_member3D && isEdited())
+		warning("STUB: TextXtraCastMember::writeCastData(): Changes of the 3D mode of cast member %d are not saved", _castId);
+#endif
+
+	writeStream->writeUint32BE(4);
+	writeStream->writeUint32BE(MKTAG('t', 'e', 'x', 't'));
+	writeStream->writeUint32BE(data.size());
+	writeStream->write(data.data(), data.size());
+}
+
+void TextXtraCastMember::writeMedia(Common::Array<SavedChunk> &media) {
+	Common::Array<byte> original;
+	for (const auto &it : _mediaArchive ? _mediaChildren : _children) {
+		Archive *archive = _mediaArchive ? _mediaArchive.get() : _cast->getArchive().get();
+		if (it.tag != MKTAG('X', 'M', 'E', 'D') || !archive->hasResource(it.tag, it.index))
+			continue;
+		Common::SeekableReadStreamEndian *stream = archive->getResource(it.tag, it.index);
+		original.resize(stream->size());
+		stream->read(original.data(), original.size());
+		delete stream;
+	}
+	if (!_links.empty())
+		warning("STUB: TextXtraCastMember::writeMedia(): The hyperlinks of cast member %d are not saved", _castId);
+
+	SavedChunk chunk;
+	chunk.tag = MKTAG('X', 'M', 'E', 'D');
+	const Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : g_director->getPlatformEncoding();
+	chunk.data = TextXtra::encodeXMED(original, getDocument(), encoding, _cast->_platform == Common::kPlatformMacintosh,
+		_cast->_version >= kFileVer1100 ? 0x40003 : 0x40001);
+	media.push_back(chunk);
 }
 
 #ifdef USE_DIRECTOR_3D
@@ -488,6 +821,7 @@ void TextXtraCastMember::load() {
 			debugC(3, kDebugText, "TextXtraCastMember::load(): XMED %d: '%s', %s %d", it.index, document.text.encode().c_str(), _styles[0].font.c_str(), _styles[0].size);
 		} else {
 			warning("TextXtraCastMember::load(): XMED %d not decoded", it.index);
+			_isUndecoded = true;
 		}
 		break;
 	}

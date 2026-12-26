@@ -2015,10 +2015,12 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				redrawField(member);
 				break;
 			case kCastXtra:
-				if (member->hasField(kTheText))
+				if (member->hasField(kTheText)) {
 					member->setField(kTheText, value.asString());
-				else
+					member->setEdited();
+				} else {
 					lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
+				}
 				break;
 			default:
 				lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
