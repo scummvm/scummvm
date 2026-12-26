@@ -1049,6 +1049,15 @@ Common::Point Channel::constrainPosition(const Common::Point &pos) const {
 	return Common::Point(CLIP(pos.x, bbox.left, bbox.right), CLIP(pos.y, bbox.top, bbox.bottom));
 }
 
+void Channel::setLocZ(int locZ) {
+	if (locZ == _priority)
+		return;
+	_priority = locZ;
+	if (_widget)
+		_widget->_priority = locZ;
+	setNeedsDraw();
+}
+
 void Channel::setPosition(int x, int y) {
 	_sprite->setPosition(x, y);
 	// Update the dimensons on the widget

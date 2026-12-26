@@ -246,6 +246,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"loc",			kTheLoc,		400 },//				D4 p ???
 	{ kTheSprite,	"locH",			kTheLocH,		200 },// D2 p
 	{ kTheSprite,	"locV",			kTheLocV,		200 },// D2 p
+	{ kTheSprite,	"locZ",			kTheLocZ,		700 },//							D7 p
 	{ kTheSprite,	"member",		kTheMember,		500 },//					D5 p
 	{ kTheSprite,	"memberNum",	kTheMemberNum,	500 },//					D5 p
 	{ kTheSprite,	"moveableSprite",kTheMoveableSprite,400 },//			D4 p
@@ -1968,6 +1969,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheLocV:
 		d = channel->getPosition().y;
 		break;
+	case kTheLocZ:
+		d = channel->_priority;
+		break;
 	case kTheMostRecentCuePoint:
 		warning("STUB: the mostRecentCuePoint");
 		d = 0;
@@ -2384,6 +2388,13 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->setAutoPuppet(kAPLocV, true);
 
 		break;
+	case kTheLocZ:
+		if (d.type != INT && d.type != FLOAT) {
+			g_lingo->lingoError("Integer expected");
+			return;
+		}
+		channel->setLocZ(d.asInt());
+		break;
 	case kTheMoveableSprite:
 		sprite->_moveable = (bool)d.asInt();
 
@@ -2419,6 +2430,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			// TODO: Properly reset sprite properties after puppet disabled.
 			sprite->_moveable = false;
 			channel->clearQuad();
+			channel->setLocZ(id);
 		}
 		break;
 	case kTheLeft:

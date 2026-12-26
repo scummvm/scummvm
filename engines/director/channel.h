@@ -82,6 +82,7 @@ public:
 	void clearQuad();
 	Common::Point constrainPosition(const Common::Point &pos) const;
 	void setPosition(int x, int y);
+	void setLocZ(int locZ);
 	void setCast(CastMemberID memberID);
 	void setClean(Sprite *nextSprite, bool partial = false);
 	void clearAutoPuppet(Sprite *nextSprite);
@@ -132,7 +133,7 @@ public:
 	uint _constraint;
 	Graphics::ManagedSurface *_mask;
 
-	int _priority;
+	int _priority;		// The locZ: what is drawn in front, the number of the channel at first
 
 	// Used in digital movie sprites
 	double _movieRate;
