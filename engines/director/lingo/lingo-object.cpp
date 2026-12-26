@@ -28,6 +28,7 @@
 #include "director/movie.h"
 #include "director/picture.h"
 #include "director/window.h"
+#include "director/castmember/castmember.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
@@ -1070,7 +1071,117 @@ Common::String Window::asString() {
 	return "(window \"" + getName() + "\")";
 }
 
+static const char *const titlebarOptions[] = { "icon", "visible", "closebox", "minimizebox", "maximizebox", "sideTitlebar", nullptr };
+static const char *const appearanceOptions[] = { "mask", "border", "metal", "dragRegionMask", "shadow", "liveresize", nullptr };
+static const char *const otherOptions[] = { "dockingEnabled", "resizable", "type", nullptr };
+
+static bool isOption(const char *const *names, const Common::String &name) {
+	for (; *names; names++) {
+		if (name.equalsIgnoreCase(*names))
+			return true;
+	}
+	return false;
+}
+
+// The titlebarOptions or appearanceOptions, changes go to the window
+// shortcut: only the properties and the text, not the other functions of lists
+class WindowOptions : public Object<WindowOptions> {
+public:
+	WindowOptions(Window *window, const char *const *names) : Object<WindowOptions>("propList"), _window(window), _ref(window), _names(names) {
+		_objType = kValueObj;
+	}
+
+	Common::String asString() override {
+		Common::String result = "[";
+		for (const char *const *name = _names; *name; name++) {
+			if (name != _names)
+				result += ", ";
+			result += Common::String::format("#%s: %s", *name, _window->_options[*name].asString(true).c_str());
+		}
+		return result + "]";
+	}
+	bool hasProp(const Common::String &propName) override { return isOption(_names, propName); }
+	Datum getProp(const Common::String &propName) override { return _window->_options.getValOrDefault(propName); }
+	uint32 getPropCount() override { return 6; }
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override {
+		if (hasProp(propName))
+			_window->setOption(propName, value);
+		else
+			g_lingo->lingoError("Property not found: %s", propName.c_str());
+	}
+
+	Window *_window;
+	Datum _ref;	// Keeps the window
+	const char *const *_names;
+};
+
+void Window::initOptions() {
+	const Datum noMember(CastMemberID(0, 0));
+	for (auto &it : { "icon", "mask", "dragRegionMask" })
+		_options[it] = noMember;
+	for (auto &it : { "visible", "closebox", "maximizebox", "resizable", "minimizebox", "sideTitlebar", "metal", "shadow", "liveresize", "dockingEnabled" })
+		_options[it] = 0;
+	_options["border"] = makeSymbol("none");
+	_options["type"] = makeSymbol("document");
+	if (_isStage)
+		setDefaultOptions();
+}
+
+// The first movie sets the options which no script has set before
+// shortcut: movies made with D10 and later may have others in the file
+void Window::setDefaultOptions() {
+	if (_options.empty() || _hasDefaultOptions)
+		return;
+	_hasDefaultOptions = true;
+	for (auto &it : { "visible", "closebox", "maximizebox", "resizable" }) {
+		if (!_changedOptions.contains(it))
+			_options[it] = 1;
+	}
+	updateBorderType();
+}
+
+void Window::setOption(const Common::String &name, const Datum &value) {
+	Datum &option = _options[name];
+	switch (option.type) {
+	case INT:
+		if (value.type != INT && value.type != FLOAT) {
+			g_lingo->lingoError("Integer expected");
+			return;
+		}
+		_changedOptions[name] = true;
+		if (getOption(name.c_str()) == (value.asInt() != 0))
+			return;
+		option = value.asInt() != 0;
+		break;
+	case SYMBOL: {
+		const bool isType = name.equalsIgnoreCase("type");
+		const Common::String symbol = value.type == SYMBOL || value.type == STRING ? value.asString() : "";
+		if (isType ? !symbol.equalsIgnoreCase("document") && !symbol.equalsIgnoreCase("tool") && !symbol.equalsIgnoreCase("dialog")
+				: !symbol.equalsIgnoreCase("none") && !symbol.equalsIgnoreCase("line")) {
+			g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
+			return;
+		}
+		if (symbol.equalsIgnoreCase(option.asString()))
+			return;
+		if (isType)
+			setModal(symbol.equalsIgnoreCase("dialog"));
+		option = makeSymbol(symbol.c_str());
+		break;
+	}
+	default: {
+		// shortcut: masks and icons are only kept, not used
+		const CastMember *member = value.type == CASTREF ? _currentMovie ? _currentMovie->getCastMember(*value.u.cast) : nullptr : nullptr;
+		if (member && member->_type == kCastBitmap)
+			option = value;
+		return;
+	}
+	}
+	reopenWithNewBorder();
+}
+
 bool Window::hasProp(const Common::String &propName) {
+	if (!_options.empty() && (propName.equalsIgnoreCase("titlebarOptions") || propName.equalsIgnoreCase("appearanceOptions") || isOption(otherOptions, propName)))
+		return true;
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
 		return true;
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
@@ -1078,6 +1189,14 @@ bool Window::hasProp(const Common::String &propName) {
 }
 
 Datum Window::getProp(const Common::String &propName) {
+	if (!_options.empty()) {
+		if (propName.equalsIgnoreCase("titlebarOptions"))
+			return Datum(new WindowOptions(this, titlebarOptions));
+		if (propName.equalsIgnoreCase("appearanceOptions"))
+			return Datum(new WindowOptions(this, appearanceOptions));
+		if (isOption(otherOptions, propName))
+			return _options[propName];
+	}
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) {
 		ensureMovieIsLoaded();
 		return Datum(new ImageObject(this));
@@ -1092,6 +1211,25 @@ Datum Window::getProp(const Common::String &propName) {
 }
 
 void Window::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (!_options.empty()) {
+		const bool isTitlebar = propName.equalsIgnoreCase("titlebarOptions");
+		if (isTitlebar || propName.equalsIgnoreCase("appearanceOptions")) {
+			const char *const *names = isTitlebar ? titlebarOptions : appearanceOptions;
+			WindowOptions *options = value.type == OBJECT ? dynamic_cast<WindowOptions *>(value.u.obj) : nullptr;
+			if (!options || options->_names != names) {
+				g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
+				return;
+			}
+			// shortcut: the values are copied, in the original both windows share them
+			for (; *names; names++)
+				setOption(*names, options->getProp(*names));
+			return;
+		}
+		if (isOption(otherOptions, propName)) {
+			setOption(propName, value);
+			return;
+		}
+	}
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		setField(g_lingo->_theEntityFields[fieldName]->field, value);

@@ -1410,7 +1410,7 @@ void LB::b_getaProp(int nargs) {
 
 // Since D7 a property list also takes a property, list[#a] is compiled to it
 static bool isPropIndex(const Datum &list, const Datum &index) {
-	return g_director->getVersion() >= 700 && list.type == PARRAY && !index.isNumeric();
+	return g_director->getVersion() >= 700 && (list.type == PARRAY || (list.type == OBJECT && index.type == SYMBOL)) && !index.isNumeric();
 }
 
 void LB::b_getAt(int nargs) {

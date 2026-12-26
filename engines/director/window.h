@@ -207,6 +207,13 @@ public:
 	void updateBorderType();
 	void reopenWithNewBorder();
 	int getWindowsBorderType() const;
+	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _changedOptions;
+	bool _hasDefaultOptions = false;
+	DatumHash _options;	// D10+, the titlebarOptions, appearanceOptions and others by name
+	void initOptions();
+	void setDefaultOptions();
+	void setOption(const Common::String &name, const Datum &value);
+	bool getOption(const char *name) const { return _options.getValOrDefault(name).asInt() != 0; }
 
 	bool step();
 	uint32 getIdleTime() const;

@@ -87,6 +87,8 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 
 	_window->setCallback(commandsWindowCallback, this);
 
+	if (g_director->getVersion() >= 1000)
+		initOptions();
 	updateBorderType();
 }
 
@@ -465,7 +467,8 @@ static const int kSizeBoxSize = 15;
 bool Window::hasSizeBox() const {
 	const Common::Platform platform = g_director->getPlatform();
 	return !_isStage && (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 &&
-			_window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8);
+			_window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
+			(_options.empty() || getOption("resizable"));
 }
 
 void Window::drawSizeBox() {
@@ -853,12 +856,25 @@ bool Window::setNextMovie(Common::String &movieFilenameRaw) {
 	}
 
 	_nextMovie.movie = _fileName.toString(g_director->_dirSeparator);
+	setDefaultOptions();
 
 	return true;
 }
 
 // shortcut: only the types -1 and 5 were compared, in D4 and D5
 int Window::getWindowsBorderType() const {
+	if (!_options.empty()) {
+		if (getOption("visible")) {
+			// shortcut: a resizable window without buttons has the thinner frame too
+			if (!getOption("closebox"))
+				return Graphics::kWindowBorderWindowsFixedNoClose;
+			return getOption("resizable") ? Graphics::kWindowBorderWindowsSizeable : Graphics::kWindowBorderWindowsFixed;
+		}
+		if (getOption("resizable"))
+			return Graphics::kWindowBorderWindowsNoTitle;
+		return _options.getValOrDefault("border").asString() == "line" ? (int)Graphics::kWindowBorderWindowsLine : 3;
+	}
+
 	const bool isOld = g_director->getVersion() < 600;
 	if (_windowType == -1 && !_window->isTitleVisible())
 		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsNoTitle;
@@ -881,6 +897,9 @@ int Window::getWindowsBorderType() const {
 }
 
 void Window::updateBorderType() {
+	if (!_options.empty())
+		_window->setTitleVisible(getOption("visible"));
+
 	if (_isStage) {
 		_window->setBorderType(3);
 	} else if (g_director->getPlatform() == Common::kPlatformWindows) {
@@ -893,7 +912,7 @@ void Window::updateBorderType() {
 
 	// shortcut: the frames of Windows can only be resized with the size box
 	_window->setSizeBox(hasSizeBox() ? kSizeBoxSize : 0);
-	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12));
+	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
 }
 
 void Window::loadNewSharedCast(Cast *previousSharedCast) {
