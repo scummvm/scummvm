@@ -179,6 +179,7 @@ public:
 	int getCharWidth(uint32 chr) const override;
 
 	int getKerningOffset(uint32 left, uint32 right) const override;
+	int getExactKerningOffset(uint32 left, uint32 right) const override;
 
 	Common::Rect getBoundingBox(uint32 chr) const override;
 	bool getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) const override;
@@ -215,6 +216,7 @@ private:
 
 	Common::SeekableReadStream *readTTFTable(FT_ULong tag) const;
 
+	int getKerning(uint32 left, uint32 right, FT_UInt mode) const;
 	int computePointSize(int size, TTFSizeMode sizeMode) const;
 	bool readVDMXTable(int height, int &pointSize, int &ascent, int &descent) const;
 	int computePointSizeFromHeaders(int height) const;
@@ -634,7 +636,7 @@ int TTFFont::getCharWidth(uint32 chr) const {
 		return glyphEntry->_value.advance;
 }
 
-int TTFFont::getKerningOffset(uint32 left, uint32 right) const {
+int TTFFont::getKerning(uint32 left, uint32 right, FT_UInt mode) const {
 	if (!_hasKerning)
 		return 0;
 
@@ -662,8 +664,16 @@ int TTFFont::getKerningOffset(uint32 left, uint32 right) const {
 		return 0;
 
 	FT_Vector kerningVector;
-	FT_Get_Kerning(_face, leftGlyph, rightGlyph, FT_KERNING_DEFAULT, &kerningVector);
-	return (kerningVector.x / 64);
+	FT_Get_Kerning(_face, leftGlyph, rightGlyph, mode, &kerningVector);
+	return kerningVector.x;
+}
+
+int TTFFont::getKerningOffset(uint32 left, uint32 right) const {
+	return getKerning(left, right, FT_KERNING_DEFAULT) / 64;
+}
+
+int TTFFont::getExactKerningOffset(uint32 left, uint32 right) const {
+	return (int)((int64)getKerning(left, right, FT_KERNING_UNSCALED) * _face->size->metrics.x_scale / 64);
 }
 
 Common::Rect TTFFont::getBoundingBox(uint32 chr) const {

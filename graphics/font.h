@@ -177,6 +177,13 @@ public:
 	virtual int getKerningOffset(uint32 left, uint32 right) const;
 
 	/**
+	 * Query the kerning offset between two characters without rounding.
+	 *
+	 * @return The horizontal displacement in 1/65536 pixels.
+	 */
+	virtual int getExactKerningOffset(uint32 left, uint32 right) const { return getKerningOffset(left, right) * 65536; }
+
+	/**
 	 * Calculate the bounding box of a character.
 	 *
 	 * It is assumed that the character shall be drawn at position (0, 0).
