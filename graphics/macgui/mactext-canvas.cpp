@@ -1176,14 +1176,7 @@ int MacTextCanvas::getLineWidth(int lineNum, bool enforce, int col) {
 			charwidth += line->chunks[i].text.size();
 		}
 
-		// Windows separates the lines by a pixel. QuickDraw adds 3 pixels for shadow
-		// and 4 for shadow with outline, of which the font has 2.
-		int leading = 0;
-		if (_wm->_fontMan->isWindowsFont(line->chunks[i].fontId))
-			leading = 1;
-		else if (line->chunks[i].textSlant & kMacFontShadow)
-			leading = (line->chunks[i].textSlant & kMacFontOutline) ? 2 : 1;
-		height = MAX(height, line->chunks[i].getFont()->getFontHeight() + leading);
+		height = MAX(height, line->chunks[i].getLineHeight());
 	}
 
 	line->width = width;

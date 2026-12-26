@@ -59,6 +59,17 @@ const Font *MacFontRun::getFont() {
 	return font;
 }
 
+int MacFontRun::getLineHeight() {
+	// Windows separates the lines by a pixel. QuickDraw adds 3 pixels for shadow
+	// and 4 for shadow with outline, of which the font has 2.
+	int leading = 0;
+	if (wm->_fontMan->isWindowsFont(fontId))
+		leading = 1;
+	else if (textSlant & kMacFontShadow)
+		leading = (textSlant & kMacFontOutline) ? 2 : 1;
+	return getFont()->getFontHeight() + leading;
+}
+
 // Keeps the values for toString() in step
 void MacFontRun::setColor(uint32 color) {
 	fgcolor = color;
@@ -760,6 +771,10 @@ int MacText::getTextSize(int start, int end) {
 
 uint32 MacText::getTextColor(int start, int end) {
 	return getTextChunks(start, end).fgcolor;
+}
+
+int MacText::getTextLineHeight(int start, int end) {
+	return getTextChunks(start, end).getLineHeight();
 }
 
 int MacText::getTextFont(int start, int end) {

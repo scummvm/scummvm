@@ -139,6 +139,7 @@ public:
 	void setTextSize(int textSize);
 
 	int getTextSize(int start, int end);
+	int getTextLineHeight(int start, int end);
 	void setTextSize(int textSize, int start, int end);
 
 	uint32 getTextColor() { return _defaultFormatting.fgcolor; }
