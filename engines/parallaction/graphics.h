@@ -554,7 +554,6 @@ protected:
 
 	void drawList(Graphics::Surface &surface, GfxObjArray &list);
 	void updateFloatingLabel();
-	void copyRect(const Common::Rect &r, Graphics::Surface &src, Graphics::Surface &dst);
 	void drawText(Font *font, Graphics::Surface* surf, uint16 x, uint16 y, const char *text, byte color);
 	void drawGfxObject(GfxObj *obj, Graphics::Surface &surf);
 	void bltMaskScale(const Common::Rect& r, byte *data, Graphics::Surface *surf, uint16 z, uint scale, byte transparentColor);

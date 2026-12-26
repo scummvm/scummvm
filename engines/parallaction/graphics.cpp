@@ -730,23 +730,8 @@ void Gfx::unregisterLabel(GfxObj *label) {
 }
 
 
-void Gfx::copyRect(const Common::Rect &r, Graphics::Surface &src, Graphics::Surface &dst) {
-
-	byte *s = (byte *)src.getBasePtr(r.left, r.top);
-	byte *d = (byte *)dst.getPixels();
-
-	for (uint16 i = 0; i < r.height(); i++) {
-		memcpy(d, s, r.width());
-
-		s += src.pitch;
-		d += dst.pitch;
-	}
-
-	return;
-}
-
 void Gfx::grabBackground(const Common::Rect& r, Graphics::Surface &dst) {
-	copyRect(r, _backgroundInfo->bg, dst);
+	dst.copyRectToSurface(_backgroundInfo->bg, 0, 0, r);
 }
 
 
