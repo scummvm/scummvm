@@ -724,8 +724,28 @@ XOBJSTUB(BudAPIXtra::m_baRecycleFile, 0)
 XOBJSTUB(BudAPIXtra::m_baCopyFile, 0)
 XOBJSTUB(BudAPIXtra::m_baCopyXFiles, 0)
 XOBJSTUB(BudAPIXtra::m_baXCopy, 0)
-XOBJSTUB(BudAPIXtra::m_baFileList, 0)
-XOBJSTUB(BudAPIXtra::m_baFolderList, 0)
+
+static Datum makeFileList(const Common::String &folder, const Common::String &pattern, Common::FSNode::ListMode mode) {
+	Datum list;
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+	for (auto &it : listFolder(folder, mode)) {
+		if (pattern == "*.*" || it.matchString(pattern, true))
+			list.u.farr->arr.push_back(it);
+	}
+	return list;
+}
+
+void BudAPIXtra::m_baFileList(int nargs) {
+	const Common::String pattern = g_lingo->pop().asString();
+	const Common::String folder = g_lingo->pop().asString();
+	g_lingo->push(makeFileList(folder, pattern, Common::FSNode::kListFilesOnly));
+}
+
+void BudAPIXtra::m_baFolderList(int nargs) {
+	g_lingo->push(makeFileList(g_lingo->pop().asString(), "*", Common::FSNode::kListDirectoriesOnly));
+}
+
 XOBJSTUB(BudAPIXtra::m_baFindFirstFile, 0)
 XOBJSTUB(BudAPIXtra::m_baFindNextFile, 0)
 XOBJSTUB(BudAPIXtra::m_baFindClose, 0)

@@ -867,6 +867,72 @@ Common::Path findAbsolutePath(const Common::String &path, bool directory, const 
 	return result;
 }
 
+Common::StringArray listFolder(const Common::String &folder, Common::FSNode::ListMode mode) {
+	Common::Path path = findAbsolutePath(folder, true);
+	// for directory, we either return the correct path, which we can access recursively.
+	// or we get a wrong path, which will lead us to a non-exist file node
+
+	Common::StringArray directory_list = path.splitComponents();
+	Common::FSNode d = Common::FSNode(*g_director->getGameDataDir());
+	for (auto &it : directory_list) {
+		d = d.getChild(it);
+		if (!d.exists())
+			break;
+	}
+
+	Common::StringArray fileNameList;
+
+	// Update the game quirks archive in case our save state has changed.
+	// This is necessary because we may save a game and then try to open a game in the same session.
+	g_director->gameQuirks(g_director->getGameId(), g_director->getPlatform());
+
+	// First, mix in any files injected from the quirks
+	Common::Archive *cache = SearchMan.getArchive(kQuirksCacheArchive);
+	if (cache && mode != Common::FSNode::kListDirectoriesOnly) {
+		Common::ArchiveMemberList files;
+
+		cache->listMatchingMembers(files, path.append(path.empty() ? "*" : "/*", '/'), true);
+
+		for (auto &fi : files) {
+			fileNameList.push_back(Common::lastPathComponent(fi->getName(), '/'));
+		}
+	}
+
+	Common::Archive *saved = SearchMan.getArchive(kSavedFilesArchive);
+	if (saved && mode != Common::FSNode::kListDirectoriesOnly) {
+		Common::ArchiveMemberList files;
+
+		saved->listMatchingMembers(files, path.append(path.empty() ? "*" : "/*", '/'), true);
+
+		for (auto &fi : files) {
+			fileNameList.push_back(Common::lastPathComponent(fi->getName(), '/'));
+		}
+	}
+
+	// Next, mix in files from the game filesystem (if they exist)
+	if (d.exists()) {
+		Common::FSList f;
+		if (!d.getChildren(f, mode)) {
+			warning("Cannot access directory %s", path.toString(Common::Path::kNativeSeparator).c_str());
+		} else {
+			for (uint i = 0; i < f.size(); i++)
+				fileNameList.push_back(f[i].getName());
+		}
+	}
+
+	// Sort files alphabetically
+	Common::sort(fileNameList.begin(), fileNameList.end());
+
+	for (uint i = 1; i < fileNameList.size();) {
+		if (fileNameList[i].equalsIgnoreCase(fileNameList[i - 1]))
+			fileNameList.remove_at(i);
+		else
+			i++;
+	}
+
+	return fileNameList;
+}
+
 Common::Path findPath(const Common::Path &path, bool currentFolder, bool searchPaths, bool directory, const char **exts) {
 	return findPath(path.toString(g_director->_dirSeparator), currentFolder, searchPaths, directory, exts);
 }

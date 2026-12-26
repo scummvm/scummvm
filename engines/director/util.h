@@ -22,11 +22,7 @@
 #ifndef DIRECTOR_UTIL_H
 #define DIRECTOR_UTIL_H
 
-namespace Common {
-class String;
-class FSNode;
-class Path;
-}
+#include "common/fs.h"
 
 namespace Director {
 
@@ -49,6 +45,8 @@ Common::Path resolvePartialPath(const Common::String &path, const Common::Path &
 Common::Path resolvePathWithFuzz(const Common::String &path, const Common::Path &base, bool directory, const char **exts);
 Common::Path resolvePartialPathWithFuzz(const Common::String &path, const Common::Path &base, bool directory, const char **exts);
 Common::Path findAbsolutePath(const Common::String &path, bool directory = false, const char **exts = nullptr);
+// The sorted names in a folder with an absolute path, including saved files
+Common::StringArray listFolder(const Common::String &folder, Common::FSNode::ListMode mode);
 Common::Path findPath(const Common::Path &path, bool currentFolder = true, bool searchPaths = true, bool directory = false, const char **exts = nullptr);
 Common::Path findPath(const Common::String &path, bool currentFolder = true, bool searchPaths = true, bool directory = false, const char **exts = nullptr, Common::String currentPath_ = "");
 Common::Path findMoviePath(const Common::String &path, bool currentFolder = true, bool searchPaths = true, Common::String currentPath = "");
