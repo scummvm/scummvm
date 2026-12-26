@@ -500,8 +500,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 					s = readHex(&indent, s, 1);
 
-					if (s)
+					if (indent) {
 						indentSize += indent * chunk.fontSize * 2;
+						firstLineIndent = 0;
+					}
 
 					D(9, "** splitString+: fontId: %d, textSlant: %d, fontSize: %d, indent: %d",
 							chunk.fontId, chunk.textSlant, chunk.fontSize,
@@ -523,8 +525,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 					s = readHex(&indent, s, 1);
 
-					if (s)
+					if (indent) {
 						indentSize -= indent * chunk.fontSize * 2;
+						firstLineIndent = 0;
+					}
 
 					D(9, "** splitString-: fontId: %d, textSlant: %d, fontSize: %d, indent: %d",
 							chunk.fontId, chunk.textSlant, chunk.fontSize,
