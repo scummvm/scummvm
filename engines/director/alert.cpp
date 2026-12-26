@@ -291,6 +291,8 @@ enum {
 	kListBoxFrame = 8,
 	kListRows = 10,
 	kListRowHeight = 15,
+	kListThumbSlopX = 24,	// The mouse can leave the scroll bar this far while it drags the thumb
+	kListThumbSlopY = 112,
 	kListScrollDelay = 200	// Before a pressed arrow repeats
 };
 
@@ -314,6 +316,9 @@ private:
 	int maxTop() const { return MAX<int>(0, _items.size() - kListRows); }
 	int thumbPos() const { return 16 + (maxTop() ? (_bar.height() - 48) * _top / maxTop() : 0); }
 	void scrollTo(int top);
+	void drawShadedBar(const Common::Point &pattern);
+	void drawThumbOutline(const Common::Point &pattern, bool isShaded);
+	void dragThumb(const Common::Point &pos);
 	void select(int from, int to, bool isSelected);
 	void selectAll(bool isSelected) { select(0, _items.size() - 1, isSelected); }
 	void press(int row);
@@ -325,6 +330,7 @@ private:
 	int _top = 0;
 	int _arrow = 0;			// Pressed
 	int _thumbOffset = -1;	// While it is dragged
+	int _outline = -1;		// Place of the dragged outline, -1 if the mouse is too far away
 	Drag _drag = kDragNone;
 	int _anchor = 0;
 	int _lastRow = -1;
@@ -427,6 +433,7 @@ bool ListDialog::processEvent(const Common::Event &event) {
 				scrollTo(_top + (kListRows - 1));
 			} else {
 				_thumbOffset = y - thumbPos();
+				dragThumb(pos);
 			}
 			return true;
 		}
@@ -438,20 +445,97 @@ bool ListDialog::processEvent(const Common::Event &event) {
 			drag(_top + CLIP<int>(pos.y - _list.top, 0, _list.height() - 1) / kListRowHeight);
 		}
 		if (_thumbOffset >= 0)
-			scrollTo(((pos.y - _bar.top - _thumbOffset - 16) * maxTop() + (_bar.height() - 48) / 2) / (_bar.height() - 48));
+			dragThumb(pos);
 		return _drag || _arrow || _thumbOffset >= 0;
 	case Common::EVENT_LBUTTONUP: {
 		const bool wasPressed = _drag || _arrow || _thumbOffset >= 0;
 		_needsRedraw |= _arrow != 0;
 		_drag = kDragNone;
 		_arrow = 0;
+		if (_thumbOffset >= 0) {
+			dragThumb(pos);
+			if (_outline >= 0)
+				scrollTo(((_outline - 16) * maxTop() + (_bar.height() - 48) / 2) / (_bar.height() - 48));
+		}
 		_thumbOffset = -1;
+		_outline = -1;
 		return wasPressed;
 	}
 	default:
 		break;
 	}
 	return false;
+}
+
+// The scroll bar of System 7 on a screen with at least 256 colors
+void ListDialog::drawShadedBar(const Common::Point &pattern) {
+	static const uint16 outline[] = { 0x0100, 0x0280, 0x0440, 0x0820, 0x1010, 0x3c78, 0x0440, 0x0440, 0x0440, 0x07c0 };
+	static const uint16 inside[] = { 0, 0x0100, 0x0380, 0x07c0, 0x0fe0, 0x0380, 0x0380, 0x0380, 0x0380, 0 };
+	static const uint16 disabled[] = { 0x0180, 0x0240, 0x0420, 0x0810, 0x1008, 0x3c3c, 0x0420, 0x0420, 0x0420, 0x07e0 };
+	const uint32 black = color(0), light = color(0xffffff), face = color(0xdddddd), dark = color(0x777777);
+	const uint32 thumbLight = color(0xccccff), thumbDark = color(0x333366), purple = color(0xa3a3d7);
+	const bool isEnabled = maxTop() > 0;
+	const int length = _bar.height(), size = _bar.width();
+
+	_screen->fillRect(_bar, isEnabled ? face : color(0xeeeeee));
+	_screen->frameRect(_bar, black);
+	for (int end = 0; end < 2; end++) {
+		const Common::Rect button(_bar.left + 1, end ? _bar.bottom - size + 1 : _bar.top + 1, _bar.right - 1, end ? _bar.bottom - 1 : _bar.top + size - 1);
+		_screen->hLine(button.left, end ? button.top - 1 : button.bottom, button.right - 1, isEnabled ? black : dark);
+		if (isEnabled)
+			drawEdges(button, light, dark);
+		const bool isPressed = _arrow == (end ? 1 : -1);
+		for (int row = 0; row < ARRAYSIZE(outline); row++) {
+			const int y = end ? _bar.bottom - 4 - row : _bar.top + 3 + row;
+			for (int x = 0; x < size; x++) {
+				const uint16 bit = 0x8000 >> x;
+				if (!isEnabled) {
+					if (disabled[row] & bit)
+						_screen->setPixel(_bar.left + x, y, dark);
+				} else if ((outline[row] | inside[row]) & bit) {
+					_screen->setPixel(_bar.left + x, y, isPressed ? black : outline[row] & bit ? thumbDark : purple);
+				}
+			}
+		}
+	}
+	if (!isEnabled)
+		return;
+
+	for (int y = size; y < length - size; y++) {
+		for (int x = 1; x < size - 1; x++) {
+			if (((pattern.x + x) & 3) == ((pattern.y + y) & 1 ? 2 : 0))
+				_screen->setPixel(_bar.left + x, _bar.top + y, dark);
+		}
+	}
+
+	const Common::Rect thumb(Common::Point(_bar.left + 1, _bar.top + thumbPos()), size - 2, size);
+	_screen->fillRect(thumb, color(0xaaaaaa));
+	drawEdges(Common::Rect(thumb.left, thumb.top + 1, thumb.right, thumb.bottom), thumbLight, thumbDark);
+	_screen->hLine(thumb.left, thumb.top, thumb.right - 1, color(0x555555));
+	for (int row = 0; row < 10; row++)
+		_screen->hLine(thumb.left + 4, thumb.top + 3 + row, thumb.left + 9, row == 0 ? purple : row & 1 ? thumbLight : color(0x666699));
+}
+
+// Everything but the dots of the pattern is inverted. A shaded thumb covers the outline.
+void ListDialog::drawThumbOutline(const Common::Point &pattern, bool isShaded) {
+	const uint32 black = color(0), white = color(0xffffff);
+	const int thumb = thumbPos(), size = _bar.width();
+	for (int y = _outline; y < _outline + size; y++) {
+		for (int x = 1; x < size - 1; x++) {
+			const bool atEdge = y == _outline || y == _outline + size - 1 || x == 1 || x == size - 2;
+			const bool isDot = ((pattern.x + x) & 3) == ((pattern.y + y) & 1 ? 2 : 0);
+			if (!atEdge || isDot || (isShaded && y >= thumb && y < thumb + size))
+				continue;
+			const bool isBlack = _screen->getPixel(_bar.left + x, _bar.top + y) == black;
+			_screen->setPixel(_bar.left + x, _bar.top + y, isBlack ? white : black);
+		}
+	}
+}
+
+void ListDialog::dragThumb(const Common::Point &pos) {
+	const Common::Rect slop(_bar.left - kListThumbSlopX, _bar.top - kListThumbSlopY, _bar.right + kListThumbSlopX, _bar.bottom + kListThumbSlopY);
+	_outline = slop.contains(pos) ? CLIP<int>(pos.y - _bar.top - _thumbOffset, 16, _bar.height() - 32) : -1;
+	_needsRedraw = true;
 }
 
 void ListDialog::paint() {
@@ -483,7 +567,13 @@ void ListDialog::paint() {
 		_textFont->drawString(_screen, _items[_top + row], r.left + 4, r.top, r.width() - 4, isSelected ? white : black);
 	}
 	const Common::Point pattern(_bar.left - _bbox.left - kListBoxFrame, _bar.top - _bbox.top - kListBoxFrame);
-	drawMacScrollBar(_screen, _bar, true, thumbPos(), maxTop() > 0, true, _arrow, pattern);
+	const bool isShaded = g_director->getVersion() >= 300 && g_director->_colorDepth >= 8;
+	if (isShaded)
+		drawShadedBar(pattern);
+	else
+		drawMacScrollBar(_screen, _bar, true, thumbPos(), maxTop() > 0, true, _arrow, pattern);
+	if (_outline >= 0)
+		drawThumbOutline(pattern, isShaded);
 }
 
 Common::Array<int> showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items, ListMode mode) {
