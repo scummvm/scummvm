@@ -390,9 +390,37 @@ Common::Array<Resource *> RIFXArchive::rebuildResources(Movie *movie) {
 				uint16 targetCastId = jt._value->getID() - cast->_castArrayStart;
 
 				// Checking if the castId already exists in the CASt resources
-				for (auto castRes : castResMap) {
-					if (castRes._value.castId == targetCastId) {
+				for (auto &castRes : castResMap) {
+					if (castRes._value.castId == targetCastId && castRes._value.libResourceId == (uint32)cast->_libResourceId) {
 						res = &castRes._value;
+					}
+				}
+
+				// A member made by new() has no resource for its data yet
+				Common::Array<Resource> children = jt._value->_children;
+				uint32 dataTag = 0;
+				if (jt._value->_type == kCastPalette)
+					dataTag = MKTAG('C', 'L', 'U', 'T');
+				else if (jt._value->_type == kCastText || jt._value->_type == kCastButton)
+					dataTag = MKTAG('S', 'T', 'X', 'T');
+				if (dataTag && children.empty()) {
+					// Keep the one of an earlier save
+					if (res)
+						for (const auto &child : res->children)
+							if (child.tag == dataTag && children.empty())
+								children.push_back(child);
+					if (children.empty()) {
+						Resource child = {};
+						child.tag = dataTag;
+						child.libResourceId = cast->_libResourceId;
+						child.accessed = true;
+						if (res) {
+							child.index = _resources.size();
+							Resource &newChild = _types[dataTag][child.index];
+							newChild = child;
+							_resources.push_back(&newChild);
+						}
+						children.push_back(child);
 					}
 				}
 
@@ -413,7 +441,7 @@ Common::Array<Resource *> RIFXArchive::rebuildResources(Movie *movie) {
 					// their owning member's state: the duplicate must not
 					// share them with its source
 					res->children.clear();
-					for (auto child : jt._value->_children) {
+					for (auto child : children) {
 						if (child.tag == MKTAG('S', 'T', 'X', 'T') || child.tag == MKTAG('B', 'I', 'T', 'D') ||
 								child.tag == MKTAG('C', 'L', 'U', 'T') || child.tag == MKTAG('S', 'C', 'V', 'W')) {
 							uint16 childIndex = _resources.size();
@@ -443,7 +471,7 @@ Common::Array<Resource *> RIFXArchive::rebuildResources(Movie *movie) {
 						_keyTableEntryCount -= count;
 					}
 
-					res->children = jt._value->_children;
+					res->children = children;
 
 					for (const auto &child : res->children) {
 						_keyData[child.tag][res->index].push_back(child.index);

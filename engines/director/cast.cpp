@@ -322,7 +322,9 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		return nullptr;
 
 	setCastMember(castId, member);
-	_castsInfo[castId] = new CastMemberInfo();
+	CastMemberInfo *info = new CastMemberInfo();
+	info->count = _version >= kFileVer600 ? 16 : 5;	// Saved with its name and GUID
+	_castsInfo[castId] = info;
 	return member;
 }
 
