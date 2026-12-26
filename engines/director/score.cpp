@@ -923,10 +923,9 @@ void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, boo
 
 	playQueuedSound(); // this is currently only used in FPlayXObj
 
-	if (_cursorDirty) {
-		renderCursor(_movie->getWindow()->getMousePos(), true);
-		_cursorDirty = false;
-	}
+	// The sprites may have moved below the mouse
+	renderCursor(_movie->getWindow()->getMousePos(), _cursorDirty);
+	_cursorDirty = false;
 	uint32 end = g_system->getMillis(false);
 	debugC(5, kDebugEvents, "Score::renderFrame() finished in %d millis", end - start);
 }
