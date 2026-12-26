@@ -89,6 +89,17 @@ enum TTFSizeMode {
 	kTTFSizeModeCharacterMac,
 
 	/**
+	 * The same size, with exact outlines, and without bitmaps and kerning. Ascent, descent,
+	 * leading and widths are rounded.
+	 */
+	kTTFSizeModeCharacterUnhinted,
+
+	/**
+	 * As before, but with kerning.
+	 */
+	kTTFSizeModeCharacterUnhintedKerned,
+
+	/**
 	 * Full cell height.
 	 *
 	 * This matches rendering obtained when calling

@@ -307,8 +307,10 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 #endif
 	}
 
+	const bool isExact = sizeMode == kTTFSizeModeCharacterUnhinted || sizeMode == kTTFSizeModeCharacterUnhintedKerned;
+
 	// Check whether we have kerning support. The text output of Windows and QuickDraw does not use it
-	_hasKerning = FT_HAS_KERNING(_face) && sizeMode != kTTFSizeModeCharacterWindows && sizeMode != kTTFSizeModeCharacterMac;
+	_hasKerning = FT_HAS_KERNING(_face) && sizeMode != kTTFSizeModeCharacterWindows && sizeMode != kTTFSizeModeCharacterMac && sizeMode != kTTFSizeModeCharacterUnhinted;
 
 	if (FT_Set_Char_Size(_face, 0, computePointSize(size, sizeMode) * 64, xdpi, ydpi)) {
 		g_ttf.closeFont(_face);
@@ -374,6 +376,13 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 		_height = _ascent - _descent + ((FT_MulFix(leading, scale) + 32) >> 6);
 	}
 
+	if (isExact) {
+		_ascent = FT_MulDiv(_face->ascender, size, _face->units_per_EM);
+		_descent = FT_MulDiv(_face->descender, size, _face->units_per_EM);
+		_height = _ascent - _descent + FT_MulDiv(MAX(_face->height - _face->ascender + _face->descender, 0), size, _face->units_per_EM);
+		_loadFlags |= FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP;
+	}
+
 	if (sizeMode == kTTFSizeModeCharacterWindows) {
 		if (readVDMXTable(0, size, _ascent, _descent))
 			_height = _ascent - _descent;
@@ -402,7 +411,7 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 		// 16.16 fixed-point
 		FT_Matrix slantMat;
 		slantMat.xx = (1 << 16);      // 1.
-		slantMat.xy = sizeMode == kTTFSizeModeCharacterWindows ? 0x5700 : (1 << 16) >> 2; // Windows: .34, .25
+		slantMat.xy = sizeMode == kTTFSizeModeCharacterWindows || isExact ? 0x5700 : (1 << 16) >> 2; // Windows: .34, .25
 		slantMat.yx = 0;              // 0.
 		slantMat.yy = (1 << 16);      // 1.
 		FT_Set_Transform(_face, &slantMat, nullptr);
@@ -477,6 +486,8 @@ int TTFFont::computePointSize(int size, TTFSizeMode sizeMode) const {
 	case kTTFSizeModeCharacter:
 	case kTTFSizeModeCharacterWindows:
 	case kTTFSizeModeCharacterMac:
+	case kTTFSizeModeCharacterUnhinted:
+	case kTTFSizeModeCharacterUnhintedKerned:
 		ptSize = size;
 		break;
 	default:
@@ -902,7 +913,8 @@ bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
 	if (FT_Load_Glyph(_face, slot, _loadFlags))
 		return false;
 
-	glyph.advance = ftCeil26_6(_face->glyph->advance.x);
+	// Outlines without hinting have exact widths
+	glyph.advance = _loadFlags & FT_LOAD_NO_HINTING ? (_face->glyph->advance.x + 32) >> 6 : ftCeil26_6(_face->glyph->advance.x);
 
 	if (_isUnhinted && FT_Load_Glyph(_face, slot, _loadFlags | FT_LOAD_NO_HINTING))
 		return false;

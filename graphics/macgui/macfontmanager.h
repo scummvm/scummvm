@@ -213,6 +213,34 @@ public:
 	bool isWindowsSymbolFont(uint16 id) const;
 	bool isWindowsFont(uint16 id) const { return _fontInfo.contains(id) && _fontInfo[id]->windowsFont; }
 
+	/**
+	 * Add a font which comes with a movie. Text finds it by its name.
+	 * @param name name of the font
+	 * @param originalName name of the font which it was made from, or empty
+	 * @param slant the style of the font, bold and italic
+	 * @param bitmapSizes the sizes which it also has bitmaps for
+	 * @param ttf the TrueType font, which the font manager disposes of
+	 * @return a number for removeEmbeddedFont()
+	 */
+	int addEmbeddedFont(const Common::String &name, const Common::String &originalName, int slant, const Common::Array<uint16> &bitmapSizes, Common::SeekableReadStream *ttf);
+	void removeEmbeddedFont(int number);
+	enum EmbeddedFontFlags {
+		kEmbeddedFontBitmaps = 1,	// Use its bitmaps, where it has some of this size and style
+		kEmbeddedFontKerning = 2,
+		kEmbeddedFontMatchCase = 4
+	};
+#ifdef USE_FREETYPE2
+	/**
+	 * Bold characters are only made when the edges are not smooth.
+	 * @param flags EmbeddedFontFlags, none for text which is drawn by the system
+	 * @return nullptr if there is no such font
+	 */
+	const Font *getEmbeddedFont(const Common::String &name, int size, int slant, TTFRenderMode renderMode, int flags = 0);
+#endif
+	bool hasEmbeddedFont(const Common::String &name) const;
+	// Of the font which was made from this one, or empty
+	Common::String getEmbeddedFontName(const Common::String &originalName) const;
+
 	void forceBuiltinFonts() { _builtInFonts = true; }
 	int parseSlantFromName(const Common::String &name);
 	Common::String getNameFromSlant(int slantVal);
@@ -269,6 +297,16 @@ private:
 	Common::HashMap<Common::String, const Graphics::Font *> _uniFontRegistry;
 
 	Common::HashMap<Common::String, Common::SeekableReadStream *> _ttfData;
+
+	struct EmbeddedFont {
+		Common::String name, originalName;
+		int slant;
+		Common::Array<uint16> bitmapSizes;
+		Common::Array<byte> ttf;
+		int users;	// Of the same font. Without any it stays, as text can still be drawn with it
+	};
+	Common::Array<EmbeddedFont> _embeddedFonts;
+	int findEmbeddedFont(const Common::String &name, int slant) const;
 };
 
 } // End of namespace Graphics

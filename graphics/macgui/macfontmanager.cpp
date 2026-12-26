@@ -19,6 +19,7 @@
  */
 
 #include "common/archive.h"
+#include "common/memstream.h"
 #include "common/ptr.h"
 #include "common/stream.h"
 #include "common/compression/unzip.h"
@@ -504,6 +505,14 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 
 	printFontRegistry(3, kDebugLevelMacGUI);
 
+#ifdef USE_FREETYPE2
+	if (!_embeddedFonts.empty() && _fontInfo.contains(macFont->getId())) {
+		font = getEmbeddedFont(_fontInfo[macFont->getId()]->name, macFont->getSize(), macFont->getSlant(), _ttfRenderMode);
+		if (font)
+			return font;
+	}
+#endif
+
 	if (isWindowsFont(macFont->getId())) {
 		font = getWindowsFont(_fontInfo[macFont->getId()]->windowsFont, macFont->getSize(), macFont->getSlant());
 		if (font)
@@ -835,6 +844,79 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 	}
 	return nullptr;
 }
+
+int MacFontManager::addEmbeddedFont(const Common::String &name, const Common::String &originalName, int slant, const Common::Array<uint16> &bitmapSizes, Common::SeekableReadStream *ttf) {
+	EmbeddedFont font = { name, originalName, slant, bitmapSizes, Common::Array<byte>(ttf->size()), 1 };
+	ttf->read(font.ttf.data(), font.ttf.size());
+	delete ttf;
+
+	// Most movies of a game have the same fonts
+	for (uint i = 0; i < _embeddedFonts.size(); i++) {
+		EmbeddedFont &other = _embeddedFonts[i];
+		if (other.name == name && other.originalName == originalName && other.slant == slant && other.ttf == font.ttf) {
+			other.users++;
+			return i;
+		}
+	}
+	_embeddedFonts.push_back(font);
+	return _embeddedFonts.size() - 1;
+}
+
+void MacFontManager::removeEmbeddedFont(int number) {
+	_embeddedFonts[number].users--;
+}
+
+// The style is only a preference. -1 if there is none
+int MacFontManager::findEmbeddedFont(const Common::String &name, int slant) const {
+	int result = -1, best = 0;
+	for (uint i = 0; i < _embeddedFonts.size(); i++) {
+		const EmbeddedFont &font = _embeddedFonts[i];
+		const int rating = font.slant == slant ? 3 : font.slant == kMacFontRegular ? 2 : 1;
+		if (font.users && rating > best && font.name.equalsIgnoreCase(name)) {
+			result = i;
+			best = rating;
+		}
+	}
+	return result;
+}
+
+bool MacFontManager::hasEmbeddedFont(const Common::String &name) const {
+	return findEmbeddedFont(name, kMacFontRegular) != -1;
+}
+
+Common::String MacFontManager::getEmbeddedFontName(const Common::String &originalName) const {
+	for (auto &font : _embeddedFonts)
+		if (font.users && font.originalName.equalsIgnoreCase(originalName))
+			return font.name;
+	return Common::String();
+}
+
+#ifdef USE_FREETYPE2
+const Font *MacFontManager::getEmbeddedFont(const Common::String &name, int size, int slant, TTFRenderMode renderMode, int flags) {
+	slant &= kMacFontBold | kMacFontItalic;
+	const int number = findEmbeddedFont(name, slant);
+	if (number == -1 || ((flags & kEmbeddedFontMatchCase) && _embeddedFonts[number].name != name))
+		return nullptr;
+
+	const EmbeddedFont &font = _embeddedFonts[number];
+	const bool isBold = (slant & ~font.slant & kMacFontBold) && renderMode == kTTFRenderModeMonochrome;
+	const bool isItalic = (slant & ~font.slant) & kMacFontItalic;
+	const bool useBitmaps = (flags & kEmbeddedFontBitmaps) && slant == font.slant && Common::find(font.bitmapSizes.begin(), font.bitmapSizes.end(), size) != font.bitmapSizes.end();
+	const TTFSizeMode sizeMode = useBitmaps ? kTTFSizeModeCharacterMac : flags & kEmbeddedFontKerning ? kTTFSizeModeCharacterUnhintedKerned : kTTFSizeModeCharacterUnhinted;
+	const Common::String key = Common::String::format("%d-Embedded-%d-%d-%d-%d-%d", number, isBold, isItalic, size, sizeMode, renderMode);
+	if (!_uniFontRegistry.contains(key)) {
+		// The font needs its data as long as it exists
+		byte *data = (byte *)malloc(font.ttf.size());
+		memcpy(data, font.ttf.data(), font.ttf.size());
+		Common::SeekableReadStream *stream = new Common::MemoryReadStream(data, font.ttf.size(), DisposeAfterUse::YES);
+		Font *loaded = loadTTFFont(stream, DisposeAfterUse::YES, size, sizeMode, 0, 0, renderMode, nullptr, false, isBold, isItalic);
+		if (!loaded)
+			delete stream;
+		_uniFontRegistry[key] = loaded;
+	}
+	return _uniFontRegistry[key];
+}
+#endif
 
 bool MacFontManager::isWindowsSymbolFont(uint16 id) const {
 	return isWindowsFont(id) && !_fontInfo[id]->windowsFont->substitute;
