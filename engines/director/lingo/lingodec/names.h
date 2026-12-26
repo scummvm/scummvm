@@ -22,21 +22,26 @@ namespace LingoDec {
 namespace StandardNames {
 extern const char *const opcodeNamesS[];
 extern const char *const opcodeNamesM[];
-extern const char *const binaryOpNames[];
-extern const char *const chunkTypeNames[];
-extern const char *const putTypeNames[];
+extern const char *const binaryOpNames[23];
+extern const char *const chunkTypeNames[5];
+extern const char *const putTypeNames[4];
 
-extern const char *const moviePropertyNames[];
-extern const char *const whenEventNames[];
-extern const char *const menuPropertyNames[];
-extern const char *const menuItemPropertyNames[];
-extern const char *const soundPropertyNames[];
-extern const char *const spritePropertyNames[];
-extern const char *const animationPropertyNames[];
-extern const char *const animation2PropertyNames[];
-extern const char *const memberPropertyNames[];
+extern const char *const moviePropertyNames[12];
+extern const char *const whenEventNames[6];
+extern const char *const menuPropertyNames[3];
+extern const char *const menuItemPropertyNames[5];
+extern const char *const soundPropertyNames[2];
+extern const char *const spritePropertyNames[43];
+extern const char *const animationPropertyNames[41];
+extern const char *const animation2PropertyNames[6];
+extern const char *const memberPropertyNames[20];
 
 Common::String getOpcodeName(byte id);
+
+template<uint N>
+const char *getName(const char *const (&names)[N], uint id) {
+	return id < N ? names[id] : "ERROR";
+}
 }
 
 /* ScriptNames */

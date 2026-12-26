@@ -126,7 +126,7 @@ void CodeWriterVisitor::visit(const PutStmtNode &node) {
 	write("put ");
 	node.value->accept(*this);
 	write(" ");
-	write(StandardNames::putTypeNames[node.type]);
+	write(StandardNames::getName(StandardNames::putTypeNames, node.type));
 	write(" ");
 	node.variable->accept(*this); // TODO: we want the variable to always be verbose
 }
@@ -155,7 +155,7 @@ void CodeWriterVisitor::visit(const BinaryOpNode &node) {
 	}
 
 	write(" ");
-	write(StandardNames::binaryOpNames[node.opcode]);
+	write(StandardNames::getName(StandardNames::binaryOpNames, node.opcode));
 	write(" ");
 
 	if (parenRight) {
@@ -205,7 +205,7 @@ void CodeWriterVisitor::visit(const TellStmtNode &node) {
 }
 void CodeWriterVisitor::visit(const WhenStmtNode &node) {
 	write("when ");
-	write(StandardNames::whenEventNames[node.event]);
+	write(StandardNames::getName(StandardNames::whenEventNames, node.event));
 	write(" then");
 
 	if (_sum) {
@@ -276,7 +276,7 @@ void CodeWriterVisitor::visit(const CaseLabelNode &node) {
 	}
 }
 void CodeWriterVisitor::visit(const ChunkExprNode &node) {
-	write(StandardNames::chunkTypeNames[node.type]);
+	write(StandardNames::getName(StandardNames::chunkTypeNames, node.type));
 	write(" ");
 	bool parenFirst = node.first->hasSpaces(_dot);
 	if (parenFirst) {
@@ -443,7 +443,7 @@ void CodeWriterVisitor::visit(const ThePropExprNode &node) {
 }
 void CodeWriterVisitor::visit(const MenuPropExprNode &node) {
 	write("the ");
-	write(StandardNames::menuPropertyNames[node.prop]);
+	write(StandardNames::getName(StandardNames::menuPropertyNames, node.prop));
 	write(" of menu ");
 
 	bool parenMenuID = (node.menuID->type == kBinaryOpNode);
@@ -465,7 +465,7 @@ void CodeWriterVisitor::visit(const SoundCmdStmtNode &node) {
 }
 void CodeWriterVisitor::visit(const SoundPropExprNode &node) {
 	write("the ");
-	write(StandardNames::soundPropertyNames[node.prop]);
+	write(StandardNames::getName(StandardNames::soundPropertyNames, node.prop));
 	write(" of sound ");
 
 	bool parenSoundID = (node.soundID->type == kBinaryOpNode);
@@ -511,7 +511,7 @@ void CodeWriterVisitor::visit(const ObjBracketExprNode &node) {
 }
 void CodeWriterVisitor::visit(const SpritePropExprNode &node) {
 	write("the ");
-	write(StandardNames::spritePropertyNames[node.prop]);
+	write(StandardNames::getName(StandardNames::spritePropertyNames, node.prop));
 	write(" of sprite ");
 
 	bool parenSpriteID = (node.spriteID->type == kBinaryOpNode);
@@ -542,7 +542,7 @@ void CodeWriterVisitor::visit(const RepeatWhileStmtNode &node) {
 }
 void CodeWriterVisitor::visit(const MenuItemPropExprNode &node) {
 	write("the ");
-	write(StandardNames::menuItemPropertyNames[node.prop]);
+	write(StandardNames::getName(StandardNames::menuItemPropertyNames, node.prop));
 	write(" of menuItem ");
 
 	bool parenItemID = (node.itemID->type == kBinaryOpNode);
@@ -638,7 +638,7 @@ void CodeWriterVisitor::visit(const SpriteWithinExprNode &node) {
 }
 void CodeWriterVisitor::visit(const LastStringChunkExprNode &node) {
 	write("the last ");
-	write(StandardNames::chunkTypeNames[node.type]);
+	write(StandardNames::getName(StandardNames::chunkTypeNames, node.type));
 	write(" in ");
 
 	bool parenObj = (node.obj->type == kBinaryOpNode);
@@ -675,7 +675,7 @@ void CodeWriterVisitor::visit(const SpriteIntersectsExprNode &node) {
 }
 void CodeWriterVisitor::visit(const StringChunkCountExprNode &node) {
 	write("the number of ");
-	write(StandardNames::chunkTypeNames[node.type]); // we want the object to always be verbose
+	write(StandardNames::getName(StandardNames::chunkTypeNames, node.type)); // we want the object to always be verbose
 	write("s in ");
 
 	bool parenObj = (node.obj->type == kBinaryOpNode);

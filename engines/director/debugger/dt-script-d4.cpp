@@ -176,7 +176,7 @@ public:
 		node.value->accept(*this);
 		ImGui::Text(" ");
 		ImGui::SameLine();
-		ImGui::TextColored(ImColor(_state->theme->keyword_color), LingoDec::StandardNames::putTypeNames[node.type]);
+		ImGui::TextColored(ImColor(_state->theme->keyword_color), LingoDec::StandardNames::getName(LingoDec::StandardNames::putTypeNames, node.type));
 		ImGui::SameLine();
 		ImGui::Text(" ");
 		ImGui::SameLine();
@@ -196,7 +196,7 @@ public:
 	virtual void visit(const LingoDec::WhenStmtNode &node) override {
 		write(node._startOffset, "when ", _state->theme->keyword_color);
 		ImGui::SameLine();
-		ImGui::TextColored(ImColor(_state->theme->keyword_color), LingoDec::StandardNames::whenEventNames[node.event]);
+		ImGui::TextColored(ImColor(_state->theme->keyword_color), LingoDec::StandardNames::getName(LingoDec::StandardNames::whenEventNames, node.event));
 		ImGui::SameLine();
 		ImGui::TextColored(ImColor(_state->theme->keyword_color), " then ");
 		ImGui::SameLine();
@@ -300,7 +300,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::ChunkExprNode &node) override {
-		ImGui::Text(LingoDec::StandardNames::chunkTypeNames[node.type]);
+		ImGui::Text(LingoDec::StandardNames::getName(LingoDec::StandardNames::chunkTypeNames, node.type));
 		ImGui::SameLine();
 		ImGui::Text(" ");
 		ImGui::SameLine();
@@ -439,7 +439,7 @@ public:
 
 		ImGui::Text(" ");
 		ImGui::SameLine();
-		ImGui::Text(LingoDec::StandardNames::binaryOpNames[node.opcode]);
+		ImGui::Text(LingoDec::StandardNames::getName(LingoDec::StandardNames::binaryOpNames, node.opcode));
 		ImGui::SameLine();
 		ImGui::Text(" ");
 		ImGui::SameLine();
@@ -561,7 +561,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::MenuPropExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of menu ", LingoDec::StandardNames::menuPropertyNames[node.prop]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of menu ", LingoDec::StandardNames::getName(LingoDec::StandardNames::menuPropertyNames, node.prop));
 		ImGui::SameLine();
 
 		bool parenMenuID = (node.menuID->type == LingoDec::kBinaryOpNode);
@@ -590,7 +590,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::SoundPropExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of sound ", LingoDec::StandardNames::soundPropertyNames[node.prop]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of sound ", LingoDec::StandardNames::getName(LingoDec::StandardNames::soundPropertyNames, node.prop));
 		ImGui::SameLine();
 
 		bool parenSoundID = (node.soundID->type == LingoDec::kBinaryOpNode);
@@ -650,7 +650,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::SpritePropExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of sprite ", LingoDec::StandardNames::spritePropertyNames[node.prop]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of sprite ", LingoDec::StandardNames::getName(LingoDec::StandardNames::spritePropertyNames, node.prop));
 		ImGui::SameLine();
 
 		bool parenSpriteID = (node.spriteID->type == LingoDec::kBinaryOpNode);
@@ -678,7 +678,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::MenuItemPropExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of menuItem ", LingoDec::StandardNames::menuItemPropertyNames[node.prop]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the %s of menuItem ", LingoDec::StandardNames::getName(LingoDec::StandardNames::menuItemPropertyNames, node.prop));
 		ImGui::SameLine();
 
 		bool parenItemID = (node.itemID->type == LingoDec::kBinaryOpNode);
@@ -766,7 +766,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::LastStringChunkExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the last %s in ", LingoDec::StandardNames::chunkTypeNames[node.type]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the last %s in ", LingoDec::StandardNames::getName(LingoDec::StandardNames::chunkTypeNames, node.type));
 		ImGui::SameLine();
 
 		bool parenObj = (node.obj->type == LingoDec::kBinaryOpNode);
@@ -812,7 +812,7 @@ public:
 	}
 
 	virtual void visit(const LingoDec::StringChunkCountExprNode &node) override {
-		ImGui::TextColored(ImColor(_state->theme->the_color), "the number of %ss in ", LingoDec::StandardNames::chunkTypeNames[node.type]);
+		ImGui::TextColored(ImColor(_state->theme->the_color), "the number of %ss in ", LingoDec::StandardNames::getName(LingoDec::StandardNames::chunkTypeNames, node.type));
 		ImGui::SameLine();
 
 		bool parenObj = (node.obj->type == LingoDec::kBinaryOpNode);
