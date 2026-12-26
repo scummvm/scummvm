@@ -657,7 +657,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		case kEventExitFrame:
 			// D6+ sends these to each sprite. The cast member script gets the
 			// event only if no behavior handles it.
-			if (_vm->getVersion() >= 600 && targetId != 0) {
+			if (_vm->getVersion() >= 600 && targetId != 0 && (event == kEventEnterFrame || event == kEventExitFrame)) {
 				Channel *channel = _score->getChannelById(targetId);
 				Common::Array<uint> handlers;
 				for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
