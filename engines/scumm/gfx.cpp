@@ -2405,6 +2405,7 @@ void Gdi::drawBitmap(const byte *ptr, VirtScreen *vs, int x, const int y, const 
 
 #if 0
 		// HACK: blit mask(s) onto normal screen. Useful to debug masking
+		// Note: this only shows the strips being drawn, not later mask changes
 		int bytesPerStrip = (_vm->_game.features & GF_16BIT_COLOR) ? 16 : 8;
 
 		for (int i = 0; i < numzbuf; i++) {
@@ -2675,6 +2676,10 @@ void GdiNES::decodeMask(int x, int y, const int width, const int height,
 void GdiPCEngine::decodeMask(int x, int y, const int width, const int height,
 	                int stripnr, int numzbuf, const byte *zplane_list[9],
 	                bool transpStrip, byte flag) {
+	// Required for accurate masking behavior in some scenes (see bug #13388)
+	if (numzbuf == 0)
+		return;
+
 	byte *mask_ptr = getMaskBuffer(x, y, 1);
 	drawStripPCEngineMask(mask_ptr, stripnr, y, height);
 }
