@@ -1512,15 +1512,6 @@ void MacWindowManager::passPalette(const byte *pal, uint size) {
 	LOOKUPCOLOR(Green);
 	LOOKUPCOLOR(Green2);
 
-	// Mac palettes start with white and end with black. If there are more of them,
-	// use these, since the others can have another color in the next palette
-	if (size == 256) {
-		if (pal[0] == 0xff && pal[1] == 0xff && pal[2] == 0xff)
-			_colorWhite = 0;
-		if (!pal[255 * 3] && !pal[255 * 3 + 1] && !pal[255 * 3 + 2])
-			_colorBlack = 255;
-	}
-
 	drawDesktop();
 	setFullRefresh(true);
 }
@@ -1528,6 +1519,15 @@ void MacWindowManager::passPalette(const byte *pal, uint size) {
 uint32 MacWindowManager::findBestColor(byte cr, byte cg, byte cb) {
 	if (!_pixelformat.isCLUT8())
 		return _pixelformat.RGBToColor(cr, cg, cb);
+
+	// Mac palettes start with white and end with black. If there are more of them,
+	// use these, since the others can have another color in the next palette
+	if (_paletteSize == 256) {
+		for (int i = 0; i < 256; i += 255) {
+			if (_palette[i * 3] == cr && _palette[i * 3 + 1] == cg && _palette[i * 3 + 2] == cb)
+				return i;
+		}
+	}
 
 	return _paletteLookup.findBestColor(cr, cg, cb);
 }
