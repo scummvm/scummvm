@@ -265,7 +265,6 @@ public:
 
 	void init() override;
 
-	Common::String selectArchive(const Common::String& name) override;
 	GfxObj* loadTalk(const char *name) override;
 	Font* loadFont(const char* name) override;
 	GfxObj* loadStatic(const char* name) override;
@@ -274,7 +273,6 @@ public:
 	void loadScenery(BackgroundInfo& info, const char* name, const char* mask, const char* path) override;
 	GfxObj* loadObjects(const char *name, uint8 part = 0) override;
 	Common::SeekableReadStream* loadMusic(const char* name) override;
-	Common::SeekableReadStream* loadSound(const char* name) override;
 	MaskBuffer *loadMask(const char *name, uint32 w, uint32 h) override;
 };
 

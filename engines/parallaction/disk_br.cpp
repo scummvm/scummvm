@@ -720,12 +720,6 @@ Common::SeekableReadStream* AmigaDisk_br::loadMusic(const char* name) {
 	return tryOpenFile("msc/" + Common::String(name), ".msc");
 }
 
-
-Common::SeekableReadStream* AmigaDisk_br::loadSound(const char* name) {
-	debugC(5, kDebugDisk, "AmigaDisk_br::loadSound");
-	return openFile("sfx/" + Common::String(name), ".sfx");
-}
-
 static const uint16 objectsMax[5] = {
 	5, 73, 71, 19, 48
 };
@@ -761,19 +755,6 @@ GfxObj* AmigaDisk_br::loadObjects(const char *name, uint8 part) {
 	}
 
 	return new GfxObj(0, new Cnv(max, 51, 51, data, true));
-}
-
-Common::String AmigaDisk_br::selectArchive(const Common::String& name) {
-	debugC(5, kDebugDisk, "AmigaDisk_br::selectArchive");
-
-	Common::String oldPath = _currentPart;
-	_currentPart = name;
-
-	debugC(5, kDebugDisk, "AmigaDisk_br::selectArchive: adding part directory to search set");
-	_sset.remove("part");
-	_sset.add("part", _baseDir->getSubDirectory(Common::Path(name), 3), 10);
-
-	return oldPath;
 }
 
 
