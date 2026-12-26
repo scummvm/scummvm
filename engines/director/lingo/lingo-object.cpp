@@ -1013,16 +1013,78 @@ static Common::String getCoreEntity(const Common::String &object, const Common::
 		return "movieName";
 	if (object == "_movie" && propName.equalsIgnoreCase("path"))
 		return "moviePath";
+	if (object == "_movie" && propName.equalsIgnoreCase("fileSize"))
+		return "movieFileSize";
+	if (object == "_movie" && propName.equalsIgnoreCase("fileFreeSize"))
+		return "movieFileFreeSize";
+	if (object == "_player" && propName.equalsIgnoreCase("searchPathList"))
+		return "searchPaths";
+	if (propName.equalsIgnoreCase("traceScript"))
+		return "trace";
 	return propName;
 }
 
+// Settings which only the core objects have. They keep their values, but have no effect here
+static const struct {
+	const char *object;
+	const char *name;
+	int value;
+} coreSettings[] = {
+	{ "_player", "debugPlaybackEnabled", 0 },
+	{ "_player", "disableImagingTransformation", 0 },
+	{ "_movie", "allowCustomCaching", 1 },
+	{ "_movie", "editShortCutsEnabled", 1 },
+	{ "_movie", "enableFlashLingo", 1 }
+};
+
+static int findCoreSetting(const Common::String &object, const Common::String &propName) {
+	for (int i = 0; i < ARRAYSIZE(coreSettings); i++)
+		if (object == coreSettings[i].object && propName.equalsIgnoreCase(coreSettings[i].name))
+			return i;
+	return -1;
+}
+
+// Properties which no "the" has, and which cannot be set
+static const char *getCoreReadOnly(const Common::String &object) {
+	if (object == "_movie")
+		return " fileVersion markerList ";
+	if (object == "_player")
+		return " scriptingXtraList mediaXtraList toolXtraList transitionXtraList ";
+	return "";
+}
+
 bool CoreObject::hasProp(const Common::String &propName) {
-	return _name == "_global" || g_lingo->_theEntities.contains(getCoreEntity(_name, propName));
+	return _name == "_global" || findCoreSetting(_name, propName) != -1 || isInList(getCoreReadOnly(_name), propName) ||
+		g_lingo->_theEntities.contains(getCoreEntity(_name, propName));
 }
 
 Datum CoreObject::getProp(const Common::String &propName) {
 	if (_name == "_global")
 		return g_lingo->_globalvars.getValOrDefault(propName);
+	const int setting = findCoreSetting(_name, propName);
+	if (setting != -1)
+		return g_lingo->_coreSettings.getValOrDefault(coreSettings[setting].name, coreSettings[setting].value);
+	if (isInList(getCoreReadOnly(_name), propName)) {
+		Movie *movie = g_director->getCurrentMovie();
+		if (propName.equalsIgnoreCase("fileVersion"))
+			return Common::String::format("%d", humanVersion(movie->getCast()->_version));
+
+		Datum list;
+		if (propName.equalsIgnoreCase("markerList")) {
+			list.type = PARRAY;
+			list.u.parr = new PArray;
+			if (movie->getScore()->_labels)
+				for (auto &label : *movie->getScore()->_labels)
+					list.u.parr->arr.push_back(PCell((int)label->number, label->name));
+		} else if (propName.equalsIgnoreCase("scriptingXtraList")) {
+			list = g_lingo->getXtraList();
+		} else {
+			// shortcut: we don't tell the xtras for members and transitions from the others
+			list.type = ARRAY;
+			list.u.farr = new FArray;
+		}
+		return list;
+	}
 	const Common::String entity = getCoreEntity(_name, propName);
 	Datum id;
 	return g_lingo->_theEntities.contains(entity) ? g_lingo->getTheEntity(g_lingo->_theEntities[entity]->entity, id, kTheNOField) : Datum();
@@ -1031,6 +1093,15 @@ Datum CoreObject::getProp(const Common::String &propName) {
 void CoreObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (_name == "_global") {
 		g_lingo->_globalvars[propName] = value;
+		return;
+	}
+	const int setting = findCoreSetting(_name, propName);
+	if (setting != -1) {
+		g_lingo->_coreSettings[coreSettings[setting].name] = value.asInt() != 0;
+		return;
+	}
+	if (isInList(getCoreReadOnly(_name), propName)) {
+		g_lingo->lingoError("Cannot set property: %s", propName.c_str());
 		return;
 	}
 	const Common::String entity = getCoreEntity(_name, propName);

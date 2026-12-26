@@ -159,6 +159,9 @@ static const BuiltinProto builtins[] = {
 	{ "do",		 		LB::b_do,			1, 1, 200, CBLTIN },	// D2 c
 	{ "finishIdleLoad",	LB::b_finishIdleLoad,0,1, 500, CBLTIN },	//				D5 c
 	{ "go",		 		LB::b_go,			1, 2, 200, CBLTIN },	// D2 c
+	{ "goLoop",			LB::b_goLoop,		0, 0, 1000, CBLTIN },	//						D10 c
+	{ "goNext",			LB::b_goNext,		0, 0, 1000, CBLTIN },	//						D10 c
+	{ "goPrevious",		LB::b_goPrevious,	0, 0, 1000, CBLTIN },	//						D10 c
 	{ "halt",	 		LB::b_halt,			0, 0, 400, CBLTIN },	//			D4 c
 	{ "idleLoadDone",	LB::b_idleLoadDone,	1, 1, 500, FBLTIN },	//				D5 f
 	{ "nothing",		LB::b_nothing,		0, 0, 200, CBLTIN },	// D2 c
@@ -2422,6 +2425,18 @@ void LB::b_go(int nargs) {
 		warning("b_go: expected 1 or 2 args, not %d", nargs);
 		g_lingo->dropStack(nargs);
 	}
+}
+
+void LB::b_goLoop(int nargs) {
+	g_lingo->func_gotoloop();
+}
+
+void LB::b_goNext(int nargs) {
+	g_lingo->func_gotonext();
+}
+
+void LB::b_goPrevious(int nargs) {
+	g_lingo->func_gotoprevious();
 }
 
 void LB::b_halt(int nargs) {
