@@ -22,14 +22,67 @@
 #ifndef DIRECTOR_LINGO_XLIBS_CDROMXOBJ_H
 #define DIRECTOR_LINGO_XLIBS_CDROMXOBJ_H
 
-#include "backends/audiocd/audiocd.h"
+#include "common/events.h"
+#include "common/ptr.h"
 
 namespace Director {
+
+// An audio disc in a drive which plays on from track to track. Its tracks are files such as track01.mp3.
+// Times are in frames, 75 a second, and include the two seconds before the first track.
+class AudioDisc : public Common::EventObserver {
+public:
+	enum State {	// The values of the drive
+		kPlaying = 0,
+		kPaused = 1,
+		kCompleted = 3,
+		kIdle = 5
+	};
+
+	struct Track {
+		int start = 0;
+		bool isData = false;
+	};
+
+	AudioDisc();
+	~AudioDisc() override;
+
+	bool notifyEvent(const Common::Event &event) override { return false; }
+	void notifyPoll() override { update(); }
+
+	void update();
+	void play(int frame);
+	void playTrack(int track);
+	void pause();
+	void resume();
+	void stop();
+	void eject();
+
+	bool isPresent() const { return !_tracks.empty(); }
+	int numTracks() const { return _tracks.size(); }
+	int trackAt(int frame) const;
+	int trackEnd(int track) const { return track < numTracks() ? _tracks[track].start : _end; }
+	bool isData(int track) const { return isPresent() && _tracks[track - 1].isData; }
+
+	State _state = kIdle;
+	int _position = 0;
+	int _end = 0;
+	int _stop = 0;		// Where the play stops, normally the end of the disc
+	Common::String _lastTime;
+
+private:
+	void start();
+
+	Common::Array<Track> _tracks;	// The first one has the number 1
+	int _playingTrack = 0;
+	int _startPosition = 0;
+	uint32 _startTime = 0;
+};
 
 class CDROMXObject : public Object<CDROMXObject> {
 public:
 	CDROMXObject(ObjectType objType);
-    AudioCDManager::Status _cdda_status;
+
+	Common::SharedPtr<AudioDisc> _disc;	// Shared by all objects, it plays on without them
 };
 
 namespace CDROMXObj {

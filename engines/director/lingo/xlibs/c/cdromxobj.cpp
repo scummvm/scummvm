@@ -162,7 +162,10 @@
  * ------------------------------------------------------
  */
 
+#include "audio/audiostream.h"
 #include "backends/audiocd/audiocd.h"
+#include "common/file.h"
+#include "common/formats/cue.h"
 #include "director/director.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -222,273 +225,417 @@ void CDROMXObj::close(ObjectType type) {
 	if (type == kXObj) {
 		CDROMXObject::cleanupMethods();
 		g_lingo->_globalvars[xlibName] = Datum();
-		g_director->_system->getAudioCDManager()->close();
 	}
 }
 
+enum {
+	kFramesPerSecond = 75,
+	kLeadIn = 2 * kFramesPerSecond,
+	kMaxTracks = 99
+};
+
+AudioDisc::AudioDisc() {
+	AudioCDManager *cd = g_system->getAudioCDManager();
+	cd->open();
+
+	// Only a cue sheet knows how long a data track is
+	Common::File cueFile;
+	Common::ScopedPtr<Common::CueSheet> cue;
+	if (cueFile.open("disc.cue"))
+		cue.reset(new Common::CueSheet(cueFile.readString(0, cueFile.size()).c_str()));
+
+	_end = kLeadIn;
+	for (int i = 1; i <= kMaxTracks; i++) {
+		const bool isAudio = cd->existExtractedCDAudioFiles(i);
+		Common::CueSheet::CueTrack *cueTrack = cue ? cue->getTrack(i) : nullptr;
+		if (!isAudio && !cueTrack && i > 1)
+			break;
+
+		Track track;
+		track.start = _end;
+		if (cueTrack && !cueTrack->indices.empty()) {
+			const int index = cueTrack->indices.size() > 1 && cueTrack->indices[1] >= 0 ? cueTrack->indices[1] : cueTrack->indices[0];
+			track.start = kLeadIn + MAX(0, index);
+		}
+		track.isData = !isAudio;
+		_end = track.start;
+		if (isAudio) {
+			const Common::String names[] = { Common::String::format("track%d", i), Common::String::format("track%02d", i), Common::String::format("track_%d", i), Common::String::format("track_%02d", i) };
+			Common::ScopedPtr<Audio::SeekableAudioStream> stream;
+			for (uint k = 0; k < ARRAYSIZE(names) && !stream; k++)
+				stream.reset(Audio::SeekableAudioStream::openStreamFile(Common::Path(names[k])));
+			if (stream)
+				_end += stream->getLength().convertToFramerate(kFramesPerSecond).totalNumberOfFrames();
+		}
+		_tracks.push_back(track);
+	}
+	if (_tracks.size() == 1 && _tracks[0].isData)
+		_tracks.clear();
+
+	_stop = _end;
+	_position = kLeadIn;
+	g_system->getEventManager()->getEventDispatcher()->registerObserver(this, 1, false, true);
+}
+
+AudioDisc::~AudioDisc() {
+	g_system->getEventManager()->getEventDispatcher()->unregisterObserver(this);
+	g_system->getAudioCDManager()->stop();
+	g_system->getAudioCDManager()->close();
+}
+
+int AudioDisc::trackAt(int frame) const {
+	int track = numTracks();
+	while (track > 1 && frame < _tracks[track - 1].start)
+		track--;
+	return track;
+}
+
+// Plays from the position to the end of its track, update() goes on with the next one
+void AudioDisc::start() {
+	_playingTrack = trackAt(_position);
+	_startPosition = _position;
+	_startTime = g_system->getMillis();
+	_state = kPlaying;
+	if (isData(_playingTrack))
+		return;		// Silent
+	const int offset = _position - _tracks[_playingTrack - 1].start;
+	g_system->getAudioCDManager()->play(_playingTrack, 1, offset, trackEnd(_playingTrack) - _position);
+}
+
+void AudioDisc::update() {
+	if (_state != kPlaying)
+		return;
+	_position = _startPosition + (int)((uint64)(g_system->getMillis() - _startTime) * kFramesPerSecond / 1000);
+	if (_position >= _stop) {
+		_position = _stop;
+		_state = kCompleted;
+		g_system->getAudioCDManager()->stop();
+	} else if (trackAt(_position) != _playingTrack) {
+		start();
+	}
+}
+
+void AudioDisc::play(int frame) {
+	_position = CLIP(frame, (int)kLeadIn, _end);
+	if (_position >= _stop)
+		_stop = _end;
+	start();
+}
+
+void AudioDisc::playTrack(int track) {
+	int first = 1;
+	while (first < numTracks() && _tracks[first - 1].isData)
+		first++;
+	_stop = _end;
+	play(_tracks[CLIP(track, first, numTracks()) - 1].start);
+}
+
+void AudioDisc::pause() {
+	update();
+	if (_state == kPlaying) {
+		g_system->getAudioCDManager()->stop();
+		_state = kPaused;
+	}
+}
+
+void AudioDisc::resume() {
+	if (_state == kPaused)
+		start();
+}
+
+// The drive is sent to the third second and stops there
+void AudioDisc::stop() {
+	g_system->getAudioCDManager()->stop();
+	_position = kLeadIn + kFramesPerSecond;
+	_stop = _end;
+	_state = kCompleted;
+}
+
+void AudioDisc::eject() {
+	g_system->getAudioCDManager()->stop();
+	_tracks.clear();
+	_state = kIdle;
+}
 
 CDROMXObject::CDROMXObject(ObjectType ObjectType) :Object<CDROMXObject>("AppleAudioCD") {
 	_objType = ObjectType;
-	// Initialize _cdda_status
-	_cdda_status.playing = false;
-	_cdda_status.track = 0;
-	_cdda_status.start = 0;
-	_cdda_status.duration = 0;
-	_cdda_status.numLoops = 0;
-	_cdda_status.volume = Audio::Mixer::kMaxChannelVolume;
-	_cdda_status.balance = 0;
+	_disc = Common::SharedPtr<AudioDisc>(new AudioDisc());
 }
 
+static AudioDisc *getDisc() {
+	AudioDisc *disc = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj)->_disc.get();
+	disc->update();
+	return disc;
+}
+
+// Most methods return "OK" or an error
+static void pushResult(const char *error = nullptr) {
+	g_lingo->push(Datum(Common::String(error ? error : "OK")));
+}
+
+// For methods which need a disc
+static bool checkDisc(AudioDisc *disc) {
+	if (!disc->isPresent())
+		pushResult("Specified volume does not exist");
+	return disc->isPresent();
+}
+
+// Without a disc it is the time returned last, by any method
+static void pushTime(AudioDisc *disc, int frame) {
+	const int seconds = frame / kFramesPerSecond;
+	if (disc->isPresent()) {
+		if (seconds >= 60 * 60)		// The original does not show more
+			disc->_lastTime = "00:00:00";
+		else
+			disc->_lastTime = Common::String::format("%02d:%02d:%02d", seconds / 60, seconds % 60, frame % kFramesPerSecond);
+	}
+	g_lingo->push(Datum(disc->_lastTime));
+}
+
+struct DiscTime {
+	int minute, second, frame;
+
+	void pop() {
+		frame = g_lingo->pop().asInt();
+		second = g_lingo->pop().asInt();
+		minute = g_lingo->pop().asInt();
+	}
+	int toFrames() const { return (minute * 60 + second) * kFramesPerSecond + frame; }
+	bool isTooEarly() const { return minute == 0 && second <= 2; }
+	const char *getError() const {
+		if (minute < 0 || minute > 99)
+			return "Minutes is out of range: 0 to 99";
+		if (second < 0 || second > 59)
+			return "Seconds is out of range: 0 to 59";
+		if (frame < 0 || frame >= kFramesPerSecond)
+			return "Frames is out of range: 0 to 74";
+		return isTooEarly() ? "Setting cannot be less than 2 seconds" : nullptr;
+	}
+};
+
 void CDROMXObj::m_new(int nargs) {
-	g_director->_system->getAudioCDManager()->open();
-	g_lingo->printSTUBWithArglist("CDROMXObj::m_new", nargs);
 	g_lingo->dropStack(nargs);
 	g_lingo->push(g_lingo->_state->me);
 }
 
 // Returns the name of the XObj
 void CDROMXObj::m_name(int nargs) {
-	g_lingo->push(Datum("AppleAudioCD"));
+	g_lingo->push(Datum("Apple Audio CD"));
 }
 
+// The current track from its start
 void CDROMXObj::m_play(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	// This is a request to play the current track from the start,
-	// which we can't do if there's no track information.
-	if (me->_cdda_status.track == 0)
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
 		return;
-
-	g_director->_system->getAudioCDManager()->play(me->_cdda_status.track, -1, 0, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	disc->playTrack(disc->trackAt(disc->_position));
+	pushResult();
 }
 
 void CDROMXObj::m_playTrack(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	int track = g_lingo->pop().asInt();
-	g_director->_system->getAudioCDManager()->play(track - 1, -1, 0, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	AudioDisc *disc = getDisc();
+	const int track = g_lingo->pop().asInt();
+	if (!checkDisc(disc))
+		return;
+	disc->playTrack(track);
+	pushResult();
 }
 
 // Name format is "TRACK NN", with one-digit tracks padded with a leading space
 void CDROMXObj::m_playName(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	Common::String track = g_lingo->pop().asString();
-	if (track.size() < 8) {
-		warning("CDROMXObj::m_playName: specified name has an invalid format (provided string was %s)", track.c_str());
+	AudioDisc *disc = getDisc();
+	const Common::String name = g_lingo->pop().asString();
+	if (!checkDisc(disc))
+		return;
+	const int track = name.size() > 6 && name.hasPrefixIgnoreCase("TRACK ") ? atoi(name.c_str() + 6) : 0;
+	if (track < 1 || track > disc->numTracks()) {
+		pushResult("File not found");
 		return;
 	}
-	Common::String trackNum = track.substr(6, 2);
-	// Remove the leading string as needed
-	if (trackNum.substr(0, 1) == " ")
-		trackNum = trackNum.substr(1, 1);
-
-	int trackNumI = atoi(trackNum.c_str());
-	if (trackNumI < 1) {
-		warning("CDROMXObj::m_playName: track number failed to parse (provided string was %s)", track.c_str());
-	}
-
-	g_director->_system->getAudioCDManager()->play(trackNumI - 1, -1, 0, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	disc->playTrack(track);
+	pushResult();
 }
 
 void CDROMXObj::m_playAbsTime(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	Datum min = g_lingo->pop();
-	Datum sec = g_lingo->pop();
-	Datum frac = g_lingo->pop();
-
-	int startFrame = (min.asInt() * 60 * 75) + (sec.asInt() * 75) + frac.asInt();
-	debug(5, "CDROMXObj::m_playAbsTime: playing at frame %i", startFrame);
-	g_director->_system->getAudioCDManager()->playAbsolute(startFrame, -1, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
-
-	g_lingo->push(Datum());
+	AudioDisc *disc = getDisc();
+	DiscTime time;
+	time.pop();
+	if (!checkDisc(disc))
+		return;
+	if (!time.getError())
+		disc->play(time.toFrames());
+	pushResult(time.getError());
 }
 
 void CDROMXObj::m_playSegment(int nargs) {
-	Datum startMin = g_lingo->pop();
-	Datum startSec = g_lingo->pop();
-	Datum startFrac = g_lingo->pop();
-	Datum endMin = g_lingo->pop();
-	Datum endSec = g_lingo->pop();
-	Datum endFrac = g_lingo->pop();
-	// Can't implement this without implementing a full CD TOC, since
-	// it doesn't interact with songs at the "track" level.
-	debug(5, "STUB: CDROMXObj::m_playSegment Request to play starting at %i:%i.%i and ending at %i:%i.%i", startMin.asInt(), startSec.asInt(), startFrac.asInt(), endMin.asInt(), endSec.asInt(), endFrac.asInt());
-	g_lingo->push(Datum());
+	AudioDisc *disc = getDisc();
+	DiscTime from, to;
+	to.pop();
+	from.pop();
+	if (!checkDisc(disc))
+		return;
+
+	const char *error = nullptr;
+	if (from.minute < 0 || from.minute > 99)
+		error = "Start minute is out of range: 0 to 99";
+	else if (to.minute < 0 || to.minute > 99)
+		error = "Stop minute is out of range: 0 to 99";
+	else if (from.second < 0 || from.second > 59)
+		error = "Start second is out of range: 0 to 59";
+	else if (to.second < 0 || to.second > 59)
+		error = "Stop second is out of range: 0 to 59";
+	else if (from.frame < 0 || from.frame >= kFramesPerSecond)
+		error = "Start frame is out of range: 0 to 74";
+	else if (to.frame < 0 || to.frame >= kFramesPerSecond)
+		error = "Stop frame is out of range: 0 to 74";
+	else if (from.isTooEarly())
+		error = "Setting cannot be less than 2 seconds";
+	if (!error) {
+		disc->play(from.toFrames());
+		disc->_stop = MIN(to.toFrames(), disc->_end);
+	}
+	pushResult(error);
 }
 
-XOBJSTUBV(CDROMXObj::m_askPlay)
+XOBJSTUB(CDROMXObj::m_askPlay, "")
 
+// After the last track comes the first one
 void CDROMXObj::m_stepFwd(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	g_director->_system->getAudioCDManager()->play(me->_cdda_status.track + 1, -1, 0, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	const int track = disc->trackAt(disc->_position);
+	disc->playTrack(track < disc->numTracks() ? track + 1 : 1);
+	pushResult();
 }
 
 void CDROMXObj::m_stepBwd(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	int track = me->_cdda_status.track - 1;
-	if (track < 1)
-		track = 1;
-
-	g_director->_system->getAudioCDManager()->play(track, -1, 0, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	const int track = disc->trackAt(disc->_position);
+	disc->playTrack(track > 1 ? track - 1 : disc->numTracks());
+	pushResult();
 }
 
+// The second time it plays on
 void CDROMXObj::m_pause(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	// Leaves a trace of the current position so we can resume from it
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
-	me->_cdda_status.playing = false;
-	g_director->_system->getAudioCDManager()->stop();
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	if (disc->_state == AudioDisc::kPaused)
+		disc->resume();
+	else
+		disc->pause();
+	pushResult();
 }
 
 void CDROMXObj::m_continue(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	// Can only resume if there's data to resume from
-	if (me->_cdda_status.track == 0)
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
 		return;
-
-	g_director->_system->getAudioCDManager()->play(me->_cdda_status.track, -1, me->_cdda_status.start, 0);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	disc->resume();
+	pushResult();
 }
 
 void CDROMXObj::m_stop(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	g_director->_system->getAudioCDManager()->stop();
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	disc->stop();
+	pushResult();
 }
 
+// Stops at the end of the track
 void CDROMXObj::m_stopTrack(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	Datum track = g_lingo->pop();
-	AudioCDManager::Status status = g_director->_system->getAudioCDManager()->getStatus();
-
-	if (!status.playing)
+	AudioDisc *disc = getDisc();
+	const int track = g_lingo->pop().asInt();
+	if (!checkDisc(disc))
 		return;
-
-	// stopTrack isn't "stop now", but "stop after this track".
-	// This play command ensures we continue from here and end with this
-	// track, regardless of previous commands.
-	g_director->_system->getAudioCDManager()->play(status.track, 1, status.start, status.start + status.duration);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	disc->_stop = disc->trackEnd(CLIP(track, 1, disc->numTracks()));
+	pushResult();
 }
 
 void CDROMXObj::m_stopAbsTime(int nargs) {
-	Datum min = g_lingo->pop();
-	Datum sec = g_lingo->pop();
-	Datum frac = g_lingo->pop();
-	// Can't implement this without implementing a full CD TOC, since
-	// it doesn't interact with songs at the "track" level.
-	debug(5, "STUB: CDROMXObj::m_stopAbsTime Request to play starting at %i:%i.%i", min.asInt(), sec.asInt(), frac.asInt());
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	AudioDisc *disc = getDisc();
+	DiscTime time;
+	time.pop();
+	if (!checkDisc(disc))
+		return;
+	if (!time.getError())
+		disc->_stop = MIN(time.toFrames(), disc->_end);
+	pushResult(time.getError());
 }
 
 void CDROMXObj::m_removeStop(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	Datum track = g_lingo->pop();
-	AudioCDManager::Status status = g_director->_system->getAudioCDManager()->getStatus();
-
-	if (!status.playing)
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
 		return;
-
-	g_director->_system->getAudioCDManager()->play(status.track, -1, status.start, status.start + status.duration);
-	me->_cdda_status = g_director->_system->getAudioCDManager()->getStatus();
+	disc->_stop = disc->_end;
+	pushResult();
 }
 
 void CDROMXObj::m_eject(int nargs) {
-	warning("If you had had a CD drive, it would have ejected just now.");
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	disc->eject();
+	pushResult();
 }
 
-// Valid strings are:
-// "Audio play in progress"
-// "Audio pause in operation"
-// "Audio muting on"
-// "Audio play operation completed"
-// "Error occurred during audio play"
-// "Not currently playing"
 void CDROMXObj::m_status(int nargs) {
-	// A fuller implementation could also track data to return the
-	// "pause" and "completed" states.
-	if (g_director->_system->getAudioCDManager()->isPlaying())
-		g_lingo->push(Datum("Audio play in progress"));
-	else if (!g_director->existExtractedCDAudioFiles())
+	AudioDisc *disc = getDisc();
+	const char *status = "Not currently playing";
+	if (!disc->isPresent())
 		// shortcut: a real disc without extracted tracks counts as none, ask the drive if a title needs it
-		g_lingo->push(Datum("No Audio CD Status"));
-	else
-		g_lingo->push(Datum("Not currently playing"));
+		status = "No Audio CD Status";
+	else if (disc->_state == AudioDisc::kPlaying)
+		status = "Audio play in progress";
+	else if (disc->_state == AudioDisc::kPaused)
+		status = "Audio pause in operation";
+	else if (disc->_state == AudioDisc::kCompleted)
+		status = "Audio play operation completed";
+	g_lingo->push(Datum(status));
 }
 
-// Valid strings are:
-// "Muting on (no audio)"
-// "Right channel through right channel only"
-// "Left channel through right channel only"
-// "Left and right channels through right channel only"
-// "Right channel through left channel only"
-// "Right channel through left and right channel"
-// "Right channel through left channel"
-// "Left channel through right channel"
-// "Right channel through left channel"
-// "Left and right channels through right channel"
-// "Left channel through left channel only"
-// "Left channel through left channel"
-// "Right channel through right channel (Stereo)"
-// "Left channel through left and right channel"
-// "Left channel through left channel"
-// "Left and right channels through right channel"
-// "Left and right channels through left channel only"
-// "Left and right channels through left channel"
-// "Left and right channels through left channel"
-// "Right channel through right channel"
-// "Left and right channels through left channel"
-// "Left channel through right channel"
-// "Left and right channels through"
-// "both left channel and right channel (Mono)"
+// The channels are never changed
 void CDROMXObj::m_playMode(int nargs) {
-	// For now, nothing to change modes is implemented, so just return
-	// a default
-	g_lingo->push(Datum("Right channel through right channel (Stereo)"));
+	g_lingo->push(Datum(getDisc()->isPresent() ? "Left channel through left channel, Right channel through right channel (Stereo)" : "No Play Mode Information"));
 }
 
-// Valid strings are:
-// "audio channels without preemphasis"
-// "audio channels with preemphasis"
 void CDROMXObj::m_currentFormat(int nargs) {
-	// Preemphasis not implemented, so just return this
-	g_lingo->push(Datum("audio channels without preemphasis"));
+	AudioDisc *disc = getDisc();
+	if (!disc->isPresent())
+		g_lingo->push(Datum("No Current Format Information"));
+	else
+		g_lingo->push(Datum(disc->isData(disc->trackAt(disc->_position)) ? "Data track" : "2 audio channels without preemphasis"));
 }
 
 void CDROMXObj::m_currentTrack(int nargs) {
-	CDROMXObject *me = static_cast<CDROMXObject *>(g_lingo->_state->me.u.obj);
-
-	g_lingo->push(Datum(me->_cdda_status.track));
+	AudioDisc *disc = getDisc();
+	g_lingo->push(Datum(disc->isPresent() ? disc->trackAt(disc->_position) : 0));
 }
 
-XOBJSTUBV(CDROMXObj::m_currentTime)
+void CDROMXObj::m_currentTime(int nargs) {
+	AudioDisc *disc = getDisc();
+	pushTime(disc, disc->_position);
+}
 
-// The next few methods depend on full TOC implementation, so they
-// can't be implemented right now.
-XOBJSTUBV(CDROMXObj::m_firstTrack)
-XOBJSTUBV(CDROMXObj::m_lastTrack)
-XOBJSTUBV(CDROMXObj::m_totalTime)
+void CDROMXObj::m_firstTrack(int nargs) {
+	g_lingo->push(Datum(getDisc()->isPresent() ? 1 : 0));
+}
 
-// The scan methods depend on absolute timing, so they also require
-// a full TOC.
-XOBJSTUBV(CDROMXObj::m_scanFwd)
-XOBJSTUBV(CDROMXObj::m_scanBwd)
-XOBJSTUBV(CDROMXObj::m_stopScan)
+void CDROMXObj::m_lastTrack(int nargs) {
+	g_lingo->push(Datum(getDisc()->numTracks()));
+}
+
+void CDROMXObj::m_totalTime(int nargs) {
+	AudioDisc *disc = getDisc();
+	pushTime(disc, disc->_end);
+}
+
+XOBJSTUB(CDROMXObj::m_scanFwd, "")
+XOBJSTUB(CDROMXObj::m_scanBwd, "")
+XOBJSTUB(CDROMXObj::m_stopScan, "")
 
 } // End of namespace Director
