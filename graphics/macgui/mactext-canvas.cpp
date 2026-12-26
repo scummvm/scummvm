@@ -414,20 +414,19 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 		while (*s) {
 			bool endOfLine = false;
-			bool fullFormat = false;
 
 			// Scan till next font change or end of line
-			while (*s && *s != '\001') {
+			while (*s) {
 				if (*s == '\r') {
 					s++;
+
+					endOfLine = true;
 
 					if (*s == '\n') // Skip whole '\r\n'
 						s++;
 
 					if (!*s)
 						lineBreakOnLineEnd = true;
-
-					endOfLine = true;
 
 					break;
 				}
@@ -444,19 +443,17 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 					break;
 				}
 
+				if (*s == '\001') {
+					if (*(s+1) != '\001') {
+						break;
+					}
+					// \001\001 -> \001
+					s++;
+				}
+
 				tmp += *s;
 
 				s++;
-			}
-
-			if (*s == '\001')	// If it was \001, skip it
-				s++;
-
-			if (*s == '\001') { // \001\001 -> \001
-				tmp += *s++;
-
-				if (*s)	// Check we reached end of line
-					continue;
 			}
 
 			D(9, "\n** splitString, chunk: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
@@ -477,11 +474,14 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			tmp.clear();
 
 			// If it is end of the line, we're done
-			if (!*s) {
+			if (!*s || endOfLine) {
 				D(9, "** splitString, end of line");
 
 				break;
 			}
+
+			assert(*s == '\001');
+			s++;
 
 			// get format (sync with stripFormat() )
 			if (*s == '\016') {	// human-readable format
@@ -710,7 +710,6 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 					s = readHex(&palinfo3, s, 4);
 
 					chunk.setValues(_wm, fontId, textSlant, fontSize, palinfo1, palinfo2, palinfo3);
-					fullFormat = true;
 
 					D(9, "** splitString: fontId: %d, textSlant: %d, fontSize: %d, fg: %04x (from %04x %04x %04x)",
 							fontId, textSlant, fontSize, chunk.fgcolor, palinfo1, palinfo2, palinfo3);
@@ -727,16 +726,8 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			curTextLine->indent = indentSize;
 			curTextLine->firstLineIndent = firstLineIndent;
 
-			// The next line starts with this format, it must not change the height of this one
-			if (endOfLine && fullFormat)
-				break;
-
 			// Push new formatting
 			curTextLine->chunks.push_back(chunk);
-
-			// If we reached end of paragraph, go to outer loop
-			if (endOfLine)
-				break;
 		}
 
 		// We avoid adding new lines while in table. Recursive cell rendering
