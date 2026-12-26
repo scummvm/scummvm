@@ -2383,6 +2383,9 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		_appendedStyle = _styles[0];
 		_links.clear();
 		_pressedLink = -1;
+		// but the paragraphs are like the last one
+		if (_paragraphs.size() > 1)
+			_paragraphs[0] = _paragraphs.back();
 		_paragraphs.resize(1);
 		_paragraphs.resize(getParagraph(_text.size()) + 1, _paragraphs[0]);
 		_selectionStart = _selectionEnd = _caret = _text.size();
