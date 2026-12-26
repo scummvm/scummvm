@@ -461,16 +461,24 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			// Okay, now we are either at the end of the line, or in the next
 			// chunk definition. That means, that we have to store the previous chunk
-			// Windows text can fill the whole width
-			const int extraWidth = _wm->_fontMan->isWindowsFont(_text[curLine].lastChunk().fontId) ? 1 : 0;
-			int wrapWidth = _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth;
-			if (!_wordWrap)
-				wrapWidth = -1;
-			chopChunk(tmp, &curLine, indentSize, wrapWidth);
 
-			curTextLine = &_text[curLine];
+			// While inside table everything is surrounded by styling anchors, so there is nothing to chop
+			if (!inTable) {
+				// Windows text can fill the whole width
+				const int extraWidth = _wm->_fontMan->isWindowsFont(_text[curLine].lastChunk().fontId) ? 1 : 0;
+				int wrapWidth = _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth;
+				if (!_wordWrap)
+					wrapWidth = -1;
+				chopChunk(tmp, &curLine, indentSize, wrapWidth);
 
-			firstLineIndent = curTextLine->firstLineIndent;
+				curTextLine = &_text[curLine];
+
+				firstLineIndent = curTextLine->firstLineIndent;
+			} else {
+				if (!tmp.empty()) {
+					warning("Ignoring unanchored text while in table mode: \"%s\"", Common::toPrintable(tmp.encode()).c_str());
+				}
+			}
 
 			tmp.clear();
 
