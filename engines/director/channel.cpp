@@ -818,7 +818,7 @@ void Channel::endAutoPuppet(const Sprite *nextSprite, int frameNum, bool startsO
 
 	const SpriteInfo &span = _sprite->_spriteInfo;
 	if (span.startFrame > 0 ? frameNum < span.startFrame || frameNum > span.endFrame :
-			!_sprite->_puppet && (startsOver || nextSprite->_spriteInfo.startFrame > 0)) {
+			!_sprite->_puppet && ((startsOver && g_director->getVersion() < 700) || nextSprite->_spriteInfo.startFrame > 0)) {
 		// Director 6 keeps the place as long as the sprite is moveable
 		const bool keepsLoc = g_director->getVersion() < 700 && _sprite->_moveable && nextSprite->_moveable && _sprite->getAutoPuppet(kAPLoc);
 		_sprite->_autoPuppet = 0;
