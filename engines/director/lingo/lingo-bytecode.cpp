@@ -639,8 +639,12 @@ void LC::cb_coreobjectpush() {
 void LC::cb_newobject() {
 	const Common::String type = g_lingo->readString();
 	const Datum nargs = g_lingo->pop();
-	const int count = nargs.u.i;
-	if ((type.equalsIgnoreCase("script") || type.equalsIgnoreCase("xtra")) && count > 0) {
+	cb_construct(type, nargs.u.i);
+}
+
+// new TYPE(arguments): the first argument is the one of TYPE, all others go to new()
+void LC::cb_construct(const Common::String &type, int count) {
+	if ((type.equalsIgnoreCase("script") || type.equalsIgnoreCase("xtra") || type.equalsIgnoreCase("timeout")) && count > 0) {
 		g_lingo->push(g_lingo->peek(count - 1));
 		LC::call(g_lingo->_builtinFuncs[type], 1, true);
 		const Datum source = g_lingo->pop();

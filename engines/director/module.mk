@@ -75,6 +75,7 @@ MODULE_OBJS = \
 	lingo/lingo-profiler.o \
 	lingo/lingo-the.o \
 	lingo/lingo-sound.o \
+	lingo/lingo-timeout.o \
 	lingo/lingo-values.o \
 	lingo/lingodec/ast.o \
 	lingo/lingodec/context.o \

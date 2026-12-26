@@ -52,6 +52,7 @@
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/lingo-sound.h"
+#include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
@@ -293,6 +294,7 @@ static const BuiltinProto builtins[] = {
 	{ "castLib",		LB::b_castLib,		1, 1, 500, FBLTIN },	//				D5 f
 	{ "member",			LB::b_member,		1, 2, 500, FBLTIN },	//				D5 f
 	{ "script",			LB::b_script,		1, 2, 400, FBLTIN },	//			D4 f
+	{ "timeout",		LingoTimeout::b_timeout, -1, 0, 800, FBLTIN },	//						D8 f
 	{ "sprite",			LB::b_sprite,		1, 1, 500, FBLTIN },	//				D5 f
 	{ "window",			LB::b_window,		1, 1, 400, FBLTIN },	//			D4 f
 	{ "windowPresent",	LB::b_windowPresent,1, 1, 500, FBLTIN },	//				D5 f

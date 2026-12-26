@@ -46,6 +46,7 @@
 #include "director/channel.h"
 #include "director/sprite.h"
 #include "director/window.h"
+#include "director/lingo/lingo-timeout.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
@@ -398,6 +399,9 @@ void Score::step() {
 	bool hasJump = (_nextFrame != 0) || !_window->_nextMovie.movie.empty();
 
 	if (_haveInteractivity && !hasJump) {
+		// Not while the delay command is in effect
+		if (_version >= kFileVer800 && !_window->_newMovieStarted && !_nextFrameDelay && !_window->frozenLingoStateCount())
+			LingoTimeout::checkTimeouts();
 		if (!_movie->_inputEventQueue.empty() && !_window->frozenLingoStateCount()) {
 			_lingo->processEvents(_movie->_inputEventQueue, true);
 		}
@@ -448,6 +452,10 @@ void Score::stopPlay() {
 	_stopPlayCalled = true;
 
 	if (_haveInteractivity) {
+		if (_version >= kFileVer800) {
+			LingoTimeout::sendEvent("stopMovie");
+			LingoTimeout::clearTimeouts();
+		}
 		if (_version >= kFileVer300)
 			_movie->processEvent(kEventStopMovie);
 
@@ -820,6 +828,8 @@ void Score::update() {
 		// exitFrame is not called in this case.
 		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
+			if (_version >= kFileVer800)
+				LingoTimeout::sendEvent("exitFrame");
 			if (_version >= kFileVer600)
 				_movie->broadcastEvent(kEventExitFrame);
 			else
@@ -912,6 +922,9 @@ void Score::update() {
 			return;
 		}
 
+		if (_version >= kFileVer800 && !_window->_playbackPaused)
+			LingoTimeout::sendEvent("prepareFrame");
+
 		// Director 5 and above actually check for recursion for the perFrameHook.
 		if (_version >= kFileVer500) {
 			// new frame, first call the perFrameHook (if one exists)
@@ -976,6 +989,8 @@ void Score::update() {
 	if (_needsStartMovie) {
 		_needsStartMovie = false;
 		count = _window->frozenLingoStateCount();
+		if (_version >= kFileVer800)
+			LingoTimeout::sendEvent("startMovie");
 		_movie->processEvent(kEventStartMovie);
 		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped)
 			return;

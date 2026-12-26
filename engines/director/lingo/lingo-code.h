@@ -164,6 +164,7 @@ void cb_objectfieldpush();
 void cb_objectfieldrefpush();
 void cb_coreobjectpush();
 void cb_newobject();
+void cb_construct(const Common::String &type, int count);
 void cb_varrefpush();
 void cb_theassign();
 void cb_theassign2();

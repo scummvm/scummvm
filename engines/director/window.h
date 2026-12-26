@@ -303,6 +303,7 @@ public:
 	bool _skipFrameAdvance;
 	bool _resetScreen;
 	bool _playbackPaused;
+	Datum _timeoutList;		// Of all movies which play in the window
 
 private:
 	uint32 _stageColor;

@@ -201,6 +201,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheTimeoutLength,	"timeoutLength",	false, 200, false },// D2 p
 	{ kTheTimeoutMouse,		"timeoutMouse",		false, 200, false },// D2 p
 	{ kTheTimeoutPlay,		"timeoutPlay",		false, 200, false },// D2 p
+	{ kTheTimeoutList,		"timeoutList",		false, 800, false },//						D8 p
 	{ kTheTimeoutScript,	"timeoutScript",	false, 200, false },// D2 p
 	{ kTheTimer,			"timer",			false, 200, false },// D2 p
 	{ kTheTrace,			"trace",			false, 400, false },//			D4 p
@@ -1245,6 +1246,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = movie->_timeOutPlay;
 		break;
 	case kTheTimeoutScript:
+	case kTheTimeoutList:
+		d = g_director->getCurrentWindow()->_timeoutList;
+		break;
 		d.type = STRING;
 		if (mainArchive->primaryEventHandlers.contains(kEventTimeout))
 			d.u.s = new Common::String(mainArchive->primaryEventHandlers[kEventTimeout]);
@@ -1689,6 +1693,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		movie->_timeOutPlay = d.asInt();
 		break;
 	case kTheTimeoutScript:
+	case kTheTimeoutList:
+		setTheEntityReadOnly(kTheTimeoutList);
+		break;
 		movie->setPrimaryEventHandler(kEventTimeout, d.asString());
 		break;
 	case kTheTimer:

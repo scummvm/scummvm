@@ -1940,7 +1940,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			CoreObject *core = dynamic_cast<CoreObject *>(target);
 			if (core && core->call(name, nargs, allowRetVal))
 				return;
-			if (name.equalsIgnoreCase("birth") || name.equalsIgnoreCase("new")) {
+			// new() of a timeout object sets up that object
+			if ((name.equalsIgnoreCase("birth") || name.equalsIgnoreCase("new")) && target->getObjType() != kValueObj) {
 				target = target->clone();
 			}
 			funcSym = target->getMethod(name);

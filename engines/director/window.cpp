@@ -33,6 +33,7 @@
 #include "director/debugger.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-profiler.h"
+#include "director/lingo/lingo-timeout.h"
 #include "director/movie.h"
 #include "director/overview.h"
 #include "director/window.h"
@@ -57,6 +58,8 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 	_vm = vm;
 	_wm = wm;
 	_isStage = isStage;
+	_timeoutList.type = ARRAY;
+	_timeoutList.u.farr = new FArray;
 	_stageColor = _wm->_colorBlack;
 	_puppetTransition = nullptr;
 	_soundManager = new DirectorSound(this);
@@ -1151,6 +1154,8 @@ bool Window::step() {
 				_overviewStartTime = g_system->getMillis();
 			}
 			stepOverviewClips();
+					if (_vm->getVersion() >= 800)
+						LingoTimeout::sendEvent("prepareMovie");
 			stepOverviewCharts();
 			return true;
 		case kPlayPausedAfterLoading:

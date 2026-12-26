@@ -178,6 +178,7 @@ enum TheEntityType {
 	kTheTimeoutLength,
 	kTheTimeoutMouse,
 	kTheTimeoutPlay,
+	kTheTimeoutList,
 	kTheTimeoutScript,
 	kTheTimer,
 	kTheTrace,

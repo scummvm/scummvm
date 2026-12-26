@@ -32,6 +32,7 @@
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-sound.h"
+#include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3devents.h"
@@ -270,6 +271,7 @@ void Lingo::initMethods() {
 	Shockwave3DObject::initMethods();
 	W3DEvents::initMethods();
 #endif
+	LingoTimeout::initMethods();
 }
 
 void Lingo::cleanupMethods() {
@@ -282,6 +284,7 @@ void Lingo::cleanupMethods() {
 	Shockwave3DObject::cleanupMethods();
 	W3DEvents::cleanupMethods();
 #endif
+	LingoTimeout::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
