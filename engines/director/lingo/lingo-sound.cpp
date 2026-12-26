@@ -60,7 +60,9 @@ static const char *const soundProps[] = {
 };
 
 bool SoundChannelObject::hasProp(const Common::String &propName) {
-	// Channels above the last one are objects too, but do not have properties
+	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
+		return true;
+	// Channels above the last one are objects too, but do not have other properties
 	if (_channel > kNumSoundChannels)
 		return false;
 	for (const char *const *prop = soundProps; *prop; prop++) {
@@ -75,6 +77,8 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 	SoundChannel *channel = sound->getChannel(_channel);
 	bool isPlaying = channel->status >= kSoundPlaying;
 
+	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
+		return Datum(sound->getMostRecentCuePoint(_channel));
 	if (propName.equalsIgnoreCase("volume"))
 		return Datum(channel->volume);
 	if (propName.equalsIgnoreCase("pan"))
@@ -283,6 +287,11 @@ static void m_breakLoop(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_isPastCuePoint(int nargs) {
+	const Datum cuePoint = g_lingo->pop();
+	g_lingo->push(Datum(getSoundManager()->isPastCuePoint(getChannel(), cuePoint)));
+}
+
 static void m_isBusy(int nargs) {
 	g_lingo->push(Datum(getSoundChannel()->status >= kSoundPlaying ? 1 : 0));
 }
@@ -317,6 +326,7 @@ static const MethodProto soundMethods[] = {
 	{ "fadeTo",			m_fadeTo,			1, 2, 700 },
 	{ "getPlayList",	m_getPlayList,		0, 0, 700 },
 	{ "isBusy",			m_isBusy,			0, 0, 700 },
+	{ "isPastCuePoint",	m_isPastCuePoint,	1, 1, 600 },
 	{ "pause",			m_pause,			0, 0, 700 },
 	{ "play",			m_play,				0, 1, 700 },
 	{ "playNext",		m_playNext,			0, 0, 700 },

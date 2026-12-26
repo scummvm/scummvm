@@ -283,7 +283,7 @@ static const BuiltinProto builtins[] = {
 	{ "mci",	 		LB::b_mci,			1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "mciwait",		LB::b_mciwait,		1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "sound",			LB::b_sound,		2, 3, 300, CBLTIN },	//		D3 c
-	{ "sound",			LingoSound::b_sound,	1, 1, 700, FBLTIN },	//					D7 f
+	{ "sound",			LingoSound::b_sound,	1, 1, 600, FBLTIN },	//					D6 f
 	{ "soundBusy",		LB::b_soundBusy,	1, 1, 300, FBLTIN },	//		D3 f
 	// Constants
 	{ "backspace",		LB::b_backspace,	0, 0, 200, KBLTIN },	// D2 konstant
@@ -4616,9 +4616,16 @@ void LB::b_beep(int nargs) {
 }
 
 void LB::b_isPastCuePoint(int nargs) {
-	g_lingo->printSTUBWithArglist("b_isPastCuePoint", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	const Datum cuePoint = g_lingo->pop();
+	const Datum source = g_lingo->pop();
+	const SoundChannelObject *sound = source.type == OBJECT ? dynamic_cast<const SoundChannelObject *>(source.u.obj) : nullptr;
+	if (sound) {
+		g_lingo->push(Datum(g_director->getCurrentWindow()->getSoundManager()->isPastCuePoint(sound->_channel, cuePoint)));
+		return;
+	}
+
+	g_lingo->lingoError("isPastCuePoint: Handler not defined");
+	g_lingo->pushVoid();
 }
 
 void LB::b_mci(int nargs) {

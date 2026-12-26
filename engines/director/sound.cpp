@@ -1210,6 +1210,50 @@ Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints) {
 	return result;
 }
 
+int isPastCuePoint(const Common::Array<CuePoint> &cuePoints, const Datum &cuePoint, int start, int time, bool isSound) {
+	if (cuePoint.type == INT) {
+		const int index = cuePoint.u.i - 1;
+		return index >= 0 && index < (int)cuePoints.size() && cuePoints[index].time >= start && cuePoints[index].time <= time;
+	}
+	if (cuePoint.type != STRING)
+		return 0;
+
+	// Several cue points can have the same name. Sprites count the ones which are passed, and so do
+	// sounds in D6. Sounds in D7 also count names which are only the beginning of the string.
+	// From D8 on only the first cue point of a sound with this name matters.
+	const uint16 version = g_director->getVersion();
+	int count = 0;
+	for (const auto &it : cuePoints) {
+		const bool isPassed = it.time >= start && it.time <= time;
+		if (isSound && version >= 700 && version < 800) {
+			count += isPassed && cuePoint.u.s->hasPrefix(it.name);
+		} else if (*cuePoint.u.s == it.name) {
+			if (isSound && version >= 800)
+				return isPassed;
+			count += isPassed;
+		}
+	}
+	return count;
+}
+
+int DirectorSound::isPastCuePoint(int soundChannel, const Datum &cuePoint) {
+	if (!isChannelActive(soundChannel))
+		return 0;
+	const PlayedPart &part = _channels[soundChannel]->part;
+	int loop;
+	return Director::isPastCuePoint(part.cuePoints, cuePoint, part.start, getPlayedTime(soundChannel, loop), true);
+}
+
+int DirectorSound::getMostRecentCuePoint(int soundChannel) {
+	if (!isChannelActive(soundChannel))
+		return 0;
+	const PlayedPart &part = _channels[soundChannel]->part;
+	// From D8 on one at the start is known before its event
+	if (!part.mostRecentCuePoint && g_director->getVersion() >= 800 && !part.cuePoints.empty() && !part.start && !part.cuePoints[0].time)
+		return 1;
+	return part.mostRecentCuePoint;
+}
+
 void DirectorSound::setPlayedPart(int soundChannel, const Common::Array<CuePoint> &cuePoints, int start, int end, int loopCount) {
 	PlayedPart &part = _channels[soundChannel]->part;
 	part = PlayedPart();

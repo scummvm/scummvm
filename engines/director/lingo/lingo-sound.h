@@ -27,7 +27,7 @@
 
 namespace Director {
 
-// A sound channel as returned by sound(n), D7+. The state is in DirectorSound.
+// A sound channel as returned by sound(n), D6+. The state is in DirectorSound.
 class SoundChannelObject : public Object<SoundChannelObject> {
 public:
 	SoundChannelObject(int channel);

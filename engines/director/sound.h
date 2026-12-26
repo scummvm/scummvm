@@ -166,6 +166,8 @@ struct CuePoint {
 
 Datum getCuePointNames(const Common::Array<CuePoint> &cuePoints);
 Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints);
+// The cue point is a number from 1 on or a name. Times in ms, the ones before the start are not passed
+int isPastCuePoint(const Common::Array<CuePoint> &cuePoints, const Datum &cuePoint, int start, int time, bool isSound);
 
 // The place of a playing sound in its file, for its cue points. All times are in ms
 struct PlayedPart {
@@ -289,6 +291,8 @@ public:
 	void setChannelPitchShift(int soundChannel, int pitchShiftPercent);
 
 	void processCuePoints();
+	int isPastCuePoint(int soundChannel, const Datum &cuePoint);
+	int getMostRecentCuePoint(int soundChannel);
 	// Of the file, in ms
 	int getCurrentTime(int soundChannel);
 	void setCurrentTime(int soundChannel, int time);

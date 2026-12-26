@@ -462,6 +462,7 @@ const TheEntityField fields[] = {
 	{ kTheTime,		"abbrev",		kTheAbbr,		300 },//		D3 f
 	{ kTheTime,		"abbr",			kTheAbbr,		300 },//		D3 f
 
+	{ kTheSoundEntity,"mostRecentCuePoint",kTheMostRecentCuePoint,600 },//		D6 p
 	{ kTheSoundEntity,"volume",		kTheVolume,		300 },//		D3 p
 
 	{ kTheNOEntity, nullptr, kTheNOField, 0 }
@@ -1166,6 +1167,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheSoundEntity:
 		{
 			switch (field) {
+			case kTheMostRecentCuePoint:
+				d = _vm->getCurrentWindow()->getSoundManager()->getMostRecentCuePoint(id.asInt());
+				break;
 			case kTheVolume:
 				d = _vm->getCurrentWindow()->getSoundManager()->getChannelVolume(id.asInt());
 				break;
