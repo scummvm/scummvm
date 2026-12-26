@@ -268,14 +268,19 @@ CastMember *Cast::setCastMember(int castId, CastMember *cast) {
 
 CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	CastMember *member;
-	if (type.equalsIgnoreCase("field")) {
+	const bool isButton = type.equalsIgnoreCase("button");
+	if (isButton || type.equalsIgnoreCase("field")) {
 		// White, left aligned, 200 x 16
-		byte data[28] = {};
+		byte data[30] = {};
 		memset(&data[6], 0xff, 6);
 		WRITE_BE_UINT16(&data[18], 16);
 		WRITE_BE_UINT16(&data[20], 200);
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
-		member = new TextCastMember(this, castId, stream, _version);
+		data[29] = 1;	// Only read for buttons, a push button
+		TextCastMember *text = new TextCastMember(this, castId, stream, _version, 0, isButton);
+		if (g_director->getPlatform() == Common::kPlatformWindows)
+			text->setTextFont("Arial");
+		member = text;
 	} else if (type.equalsIgnoreCase("bitmap")) {
 		member = new BitmapCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("script")) {
