@@ -522,6 +522,9 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		}
 		return true;	// Not for the movie
 
+	case Graphics::kBorderCollapseButton:
+		return true;	// Not for the movie
+
 	case Graphics::kBorderResized:
 		sendWindowEvent(kEventResizeWindow);
 		flag = true;

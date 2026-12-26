@@ -361,6 +361,7 @@ private:
 	static void drawChannelBox(Director::Movie *currentMovie, Graphics::ManagedSurface *blitTo, int selectedChannel);
 	void drawFrameCounter(Graphics::ManagedSurface *blitTo);
 	bool hasSizeBox() const;
+	bool isResizable() const;
 	void drawSizeBox();
 
 

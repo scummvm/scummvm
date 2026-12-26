@@ -466,14 +466,17 @@ static const int kSizeBoxSize = 15;
 
 bool Window::hasSizeBox() const {
 	const Common::Platform platform = g_director->getPlatform();
-	return !_isStage && (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 &&
-			_window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
+	return (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 && isResizable();
+}
+
+bool Window::isResizable() const {
+	return !_isStage && _window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
 			(_options.empty() || getOption("resizable"));
 }
 
 void Window::drawSizeBox() {
 	// It is a part of the border in Mac OS 9
-	if ((g_director->_wmMode & Graphics::kWMModeMacOS9) || !hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
+	if (_window->isMacOS9Border() || !hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
 		return;
 
 	const Common::Platform platform = g_director->getPlatform();
@@ -916,7 +919,9 @@ void Window::updateBorderType() {
 	}
 
 	// shortcut: the frames of Windows can only be resized with the size box
-	_window->setSizeBox(hasSizeBox() ? kSizeBoxSize : 0);
+	// Director 4 for Mac does not draw the size box, but its place works
+	const bool isMac4 = g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500;
+	_window->setSizeBox(hasSizeBox() || (isMac4 && isResizable()) ? kSizeBoxSize : 0);
 	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
 }
 
