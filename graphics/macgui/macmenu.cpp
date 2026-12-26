@@ -48,6 +48,7 @@ enum {
 	kMenuRightDropdownPadding = 15,
 	kMenuDropdownItemHeight = 16,
 	kMenuItemHeight = 20,
+	kMenuAcceleratorWidth = 28,	// The same for all letters
 	kMenuWin95LeftDropdownPadding = 34,
 	kMenuWin95RightDropdownPadding = 57,
 	kMenuWin95DropdownItemHeight = 20
@@ -969,7 +970,7 @@ int MacMenu::calcSubMenuWidth(MacMenuSubMenu *submenu) {
 			int width = font->getStringWidth(text);
 
 			if (!acceleratorText.empty()) {
-				width += _font->getStringWidth(acceleratorText) + (_isWin95Look ? 0 : 1);
+				width += _isWin95Look ? _font->getStringWidth(acceleratorText) : kMenuAcceleratorWidth;
 			}
 
 			if (item->submenu != nullptr) { // If we're drawing triangle
