@@ -56,7 +56,11 @@ void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 
 		// Map cast font ID to window manager font ID
 		FontMapEntry *entry = new FontMapEntry;
-		entry->toFont = _vm->_wm->_fontMan->registerFontName(font, id);
+		Graphics::MacFontManager *fontMan = _vm->_wm->_fontMan;
+		if (_vm->getPlatform() == Common::kPlatformMacintosh && id < 0x4000 && !font.empty() && !fontMan->hasFont(font, false))
+			entry->toFont = fontMan->registerMissingFont(font, Graphics::kMacFontGeneva);
+		else
+			entry->toFont = fontMan->registerFontName(font, id);
 		entry->platform = _platform;
 		_fontMap[id] = entry;
 
@@ -115,6 +119,11 @@ uint16 Cast::getMappedFont(uint16 id) const {
 	if (_vm->getPlatform() != Common::kPlatformWindows && _vm->getVersion() >= 700 && !_fontMap.empty()
 			&& (_version >= kFileVer700 || !(id <= 1 || id == 3 || id == 4)))
 		return Graphics::kMacFontChicago;
+
+	// Earlier ones draw a font which does not exist with Geneva, but it has no name
+	if (_vm->getPlatform() == Common::kPlatformMacintosh && _vm->getVersion() < 700 && id > 1 && id < 0x4000
+			&& !_vm->_wm->_fontMan->hasFont(_vm->_wm->_fontMan->getFontName(id), false))
+		return _vm->_wm->_fontMan->registerMissingFont("", Graphics::kMacFontGeneva);
 	return id;
 }
 
