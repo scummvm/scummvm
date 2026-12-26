@@ -31,6 +31,29 @@
 
 namespace Director {
 
+// The number of a font on the Mac, -1 if it does not exist
+int getMacFont(const Common::String &name) {
+	// Fonts which came with many Macs or programs. We only have similar ones
+	static const struct {
+		const char *name;
+		int replacement;
+	} similarFonts[] = {
+		{ "Arial", Graphics::kMacFontHelvetica },
+		{ "Courier New", Graphics::kMacFontCourier },
+		{ "Palatino", Graphics::kMacFontTimes },
+		{ "Times New Roman", Graphics::kMacFontTimes },
+		{ "Verdana", Graphics::kMacFontGeneva }
+	};
+
+	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
+	if (fontMan->hasFont(name, false))
+		return fontMan->getFontIdByName(name);
+	for (const auto &font : similarFonts)
+		if (name.equalsIgnoreCase(font.name))
+			return fontMan->registerMissingFont(font.name, font.replacement, true);
+	return -1;
+}
+
 void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 	if (stream.size() == 0)
 		return;
@@ -57,10 +80,12 @@ void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 		// Map cast font ID to window manager font ID
 		FontMapEntry *entry = new FontMapEntry;
 		Graphics::MacFontManager *fontMan = _vm->_wm->_fontMan;
-		if (_vm->getPlatform() == Common::kPlatformMacintosh && id < 0x4000 && !font.empty() && !fontMan->hasFont(font, false))
-			entry->toFont = fontMan->registerMissingFont(font, Graphics::kMacFontGeneva);
-		else
+		if (_vm->getPlatform() == Common::kPlatformMacintosh && id < 0x4000 && !font.empty()) {
+			const int macFont = getMacFont(font);
+			entry->toFont = macFont != -1 ? macFont : fontMan->registerMissingFont(font, Graphics::kMacFontGeneva);
+		} else {
 			entry->toFont = fontMan->registerFontName(font, id);
+		}
 		entry->platform = _platform;
 		_fontMap[id] = entry;
 
@@ -122,7 +147,7 @@ uint16 Cast::getMappedFont(uint16 id) const {
 
 	// Earlier ones draw a font which does not exist with Geneva, but it has no name
 	if (_vm->getPlatform() == Common::kPlatformMacintosh && _vm->getVersion() < 700 && id > 1 && id < 0x4000
-			&& !_vm->_wm->_fontMan->hasFont(_vm->_wm->_fontMan->getFontName(id), false))
+			&& getMacFont(_vm->_wm->_fontMan->getFontName(id)) == -1)
 		return _vm->_wm->_fontMan->registerMissingFont("", Graphics::kMacFontGeneva);
 	return id;
 }
@@ -179,8 +204,8 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 				// Windows replaces unknown fonts with Arial, but Monaco has a fixed width
 				font = fontMan->registerWindowsFont(mapped.equalsIgnoreCase("Monaco") ? "Courier" : mapped);
 			}
-		} else if (fontMan->hasFont(mapped, false)) {
-			font = fontMan->getFontIdByName(mapped);
+		} else if (getMacFont(mapped) != -1) {
+			font = getMacFont(mapped);
 		} else if (id < 0x4000) {
 			font = fontMan->registerMissingFont(mapped, _vm->getVersion() < 700 ? Graphics::kMacFontGeneva : Graphics::kMacFontChicago);
 		}
@@ -519,7 +544,7 @@ Common::String Cast::mapFontName(Common::Platform platform, const Common::String
 			const bool isSame = version >= 500 && version < 700 ? info.fromFont == name : info.fromFont.equalsIgnoreCase(name);
 			if (!isDefault && !isSame)
 				continue;
-			if (!fontMan->hasFont(info.toFont, isWindows)) {
+			if (isWindows ? !fontMan->hasFont(info.toFont, true) : getMacFont(info.toFont) == -1) {
 				if (!isDefault && !missing)
 					missing = &info;
 			} else if (isDefault) {
@@ -536,7 +561,7 @@ Common::String Cast::mapFontName(Common::Platform platform, const Common::String
 	if (info) {
 		entry.remapChars = info->remapChars;
 		entry.sizeMap = info->sizeMap;
-		return !found && fontMan->hasFont(name, isWindows) ? name : info->toFont;
+		return !found && (isWindows ? fontMan->hasFont(name, true) : getMacFont(name) != -1) ? name : info->toFont;
 	}
 	if (missing && version >= 700)
 		return missing->toFont;

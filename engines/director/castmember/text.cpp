@@ -677,7 +677,8 @@ static uint16 getFontId(const Cast *cast, const Common::String &fontName) {
 	}
 	if (fontMan->hasEmbeddedFont(name))
 		return fontMan->registerFontName(name);
-	return fontMan->hasFont(name, false) ? fontMan->getFontIdByName(name) : Graphics::kMacFontChicago;
+	const int macFont = getMacFont(name);
+	return macFont != -1 ? macFont : Graphics::kMacFontChicago;
 }
 
 void TextCastMember::setTextFont(const Common::String &fontName) {

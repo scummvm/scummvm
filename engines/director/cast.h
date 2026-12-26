@@ -102,6 +102,8 @@ struct TilePatternEntry {
 
 int getFrameRateD2(byte rate);
 
+int getMacFont(const Common::String &name);
+
 class Cast {
 public:
 	Cast(Movie *movie, uint16 castLibID, bool isShared = false, bool isExternal = false, uint32 libResourceId = 1024);
