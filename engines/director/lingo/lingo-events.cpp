@@ -503,6 +503,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	 * [see: www.columbia.edu/itc/visualarts/r4110/s2001/handouts
 	 * /03_03_Event_Hierarchy.pdf]
 	 */
+	const bool isImmediateUp = event == kEventMouseUp && _currentMouseDownSpriteImmediate;
+	if (isImmediateUp && _vm->getVersion() >= 400) {	// It was sent when the button was pressed
+		_currentMouseDownSpriteImmediate = false;
+		return;
+	}
+
 	switch (event) {
 	case kEventMouseDown:
 	case kEventMouseUp:
@@ -556,11 +562,13 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 			queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos, spriteId));
 			queue.push(LingoEvent(kEventMouseDown, eventId, kCastHandler, false, pos, spriteId));
 			_nextEventId++;
+			if (_vm->getVersion() >= 400)
+				queue.push(LingoEvent(kEventMouseUp, _nextEventId, kPrimaryHandler, true, pos));
 			queue.push(LingoEvent(kEventMouseUp, _nextEventId, kSpriteHandler, false, pos, spriteId));
 			queue.push(LingoEvent(kEventMouseUp, _nextEventId, kCastHandler, false, pos, spriteId));
 			return;
 		}
-	} else if (event == kEventMouseUp && _currentMouseDownSpriteImmediate) {
+	} else if (isImmediateUp) {	// Before Director 4 only the primary handler gets it
 		_currentMouseDownSpriteImmediate = false;
 		return;
 	}
