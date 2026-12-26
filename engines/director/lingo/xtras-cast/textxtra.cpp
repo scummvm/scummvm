@@ -960,6 +960,12 @@ static int getTabPosition(const TextXtra::ParagraphStyle &paragraph, int x, int 
 	}
 }
 
+// Only the size and the color can be different
+static bool isKernedWith(const TextXtra::StyleRun &style, const TextXtra::StyleRun &next) {
+	const int mask = 0x7f;	// Bold to extended
+	return style.font == next.font && (style.slant & mask) == (next.slant & mask);
+}
+
 Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
 	Common::Array<const Graphics::Font *> runFonts, widthFonts;
@@ -991,7 +997,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 				// Only the sum is rounded. Director 11.5 kerns large characters twice
 				const int passes = (_styles[run].size > threshold) + (g_director->getVersion() >= 1150 && _styles[run].size >= threshold);
 				exactKerning = passes * widthFonts[run]->getExactKerningOffset(_text[i], _text[i + 1]);
-			} else if (_styles[run].size >= threshold && (run + 1 == _styles.size() || _styles[run + 1].start > i + 1)) {
+			} else if (_styles[run].size >= threshold && (run + 1 == _styles.size() || _styles[run + 1].start > i + 1 || isKernedWith(_styles[run], _styles[run + 1]))) {
 				width += (widthFonts[run]->getExactKerningOffset(_text[i], _text[i + 1]) + 0x8000) >> 16;
 			}
 		}
