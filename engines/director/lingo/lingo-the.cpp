@@ -2780,6 +2780,8 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		Common::String key = Common::String::format("%d%s", kTheCastLib, propName.c_str());
 		if (_theEntityFields.contains(key)) {
 			d = getTheCastLib(obj, _theEntityFields[key]->field);
+		} else if (_vm->getVersion() >= 1000 && propName.equalsIgnoreCase("member")) {
+			d = CastMemberID(-1, obj.u.i);	// Only useful with an index or count
 		}
 		g_lingo->push(d);
 		return;

@@ -1742,6 +1742,16 @@ static bool callChunk(const Common::String &name, int nargs, bool allowRetVal) {
 		type = kChunkItem;
 	else if (prop.u.s->equalsIgnoreCase("line") || prop.u.s->equalsIgnoreCase("paragraph"))
 		type = kChunkLine;
+	else if (!name.equalsIgnoreCase("count"))
+		return false;
+	else if (prop.u.s->equalsIgnoreCase("chars"))	// These can only be counted
+		type = kChunkChar;
+	else if (prop.u.s->equalsIgnoreCase("words"))
+		type = kChunkWord;
+	else if (prop.u.s->equalsIgnoreCase("items"))
+		type = kChunkItem;
+	else if (prop.u.s->equalsIgnoreCase("lines") || prop.u.s->equalsIgnoreCase("paragraphs"))
+		type = kChunkLine;
 	else
 		return false;
 
@@ -1823,6 +1833,20 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 
 	Datum source = g_lingo->peek(nargs - 1);
 	const Datum prop = g_lingo->peek(nargs - 2);
+	if (source.type == CASTLIBREF && prop.type == SYMBOL && prop.u.s->equalsIgnoreCase("member") && nargs < 4 && g_director->getVersion() >= 1000) {
+		const Datum index = nargs == 3 ? g_lingo->pop() : Datum();
+		g_lingo->dropStack(2);
+		if (nargs == 2) {
+			g_lingo->push(Datum(g_lingo->getMembersNum(source.u.i)));
+		} else {
+			g_lingo->push(index);
+			g_lingo->push(source);
+			LB::b_member(2);
+		}
+		if (!allowRetVal)
+			g_lingo->pop();
+		return true;
+	}
 	if (prop.type != SYMBOL || (source.type != PARRAY && source.type != POINT && source.type != RECT && source.type != OBJECT))
 		return false;
 
