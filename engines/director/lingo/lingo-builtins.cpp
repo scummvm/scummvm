@@ -64,6 +64,10 @@ static const BuiltinProto builtins[] = {
 	// Math
 	{ "abs",			LB::b_abs,			1, 1, 200, FBLTIN },	// D2 function
 	{ "atan",			LB::b_atan,			1, 1, 400, FBLTIN },	//			D4 f
+	{ "bitAnd",			LB::b_bitAnd,		2, 2, 700, FBLTIN },	//					D7 f
+	{ "bitNot",			LB::b_bitNot,		1, 1, 700, FBLTIN },	//					D7 f
+	{ "bitOr",			LB::b_bitOr,		2, 2, 700, FBLTIN },	//					D7 f
+	{ "bitXor",			LB::b_bitXor,		2, 2, 700, FBLTIN },	//					D7 f
 	{ "cos",			LB::b_cos,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "exp",			LB::b_exp,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "float",			LB::b_float,		1, 1, 400, FBLTIN },	//			D4 f
@@ -615,6 +619,49 @@ static double popNumber() {
 	if (d.type != INT && d.type != FLOAT)
 		g_lingo->lingoError("Number expected, not %s", d.type2str());
 	return d.asFloat();
+}
+
+// Fractions are cut. False if an argument is not a number
+static bool popBits(int nargs, uint32 *bits) {
+	bool ok = true;
+	for (int i = nargs - 1; i >= 0; i--) {
+		Datum d = g_lingo->pop();
+		if (d.type == FLOAT)
+			bits[i] = (uint32)(int64)d.u.f;
+		else if (d.type == INT)
+			bits[i] = d.u.i;
+		else
+			ok = false;
+	}
+	if (!ok) {
+		g_lingo->lingoError("Integer expected");
+		g_lingo->push(Datum());
+	}
+	return ok;
+}
+
+void LB::b_bitAnd(int nargs) {
+	uint32 bits[2];
+	if (popBits(2, bits))
+		g_lingo->push(Datum((int)(bits[0] & bits[1])));
+}
+
+void LB::b_bitNot(int nargs) {
+	uint32 bits[1];
+	if (popBits(1, bits))
+		g_lingo->push(Datum((int)~bits[0]));
+}
+
+void LB::b_bitOr(int nargs) {
+	uint32 bits[2];
+	if (popBits(2, bits))
+		g_lingo->push(Datum((int)(bits[0] | bits[1])));
+}
+
+void LB::b_bitXor(int nargs) {
+	uint32 bits[2];
+	if (popBits(2, bits))
+		g_lingo->push(Datum((int)(bits[0] ^ bits[1])));
 }
 
 void LB::b_atan(int nargs) {

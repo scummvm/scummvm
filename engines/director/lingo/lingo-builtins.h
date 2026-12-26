@@ -28,6 +28,10 @@ namespace LB {
 
 // builtin functions
 void b_abs(int nargs);
+void b_bitAnd(int nargs);
+void b_bitNot(int nargs);
+void b_bitOr(int nargs);
+void b_bitXor(int nargs);
 void b_atan(int nargs);
 void b_cos(int nargs);
 void b_exp(int nargs);
