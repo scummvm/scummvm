@@ -48,7 +48,7 @@ enum {
 	kMenuRightDropdownPadding = 15,
 	kMenuDropdownItemHeight = 16,
 	kMenuItemHeight = 20,
-	kMenuAcceleratorWidth = 28,	// The same for all letters
+	kMenuAcceleratorWidth = 24,	// The same for all letters
 	kMenuWin95LeftDropdownPadding = 34,
 	kMenuWin95RightDropdownPadding = 57,
 	kMenuWin95DropdownItemHeight = 20
