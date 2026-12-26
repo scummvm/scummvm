@@ -176,6 +176,7 @@ public:
 	int getLastSelectedSubmenuItem() { return _lastActiveSubItem; };
 	void getMenuShortCut(uint16 key, int &menuItem, int &submenuItem);
 
+	bool drawColorApple(int x, int y);
 	void renderSubmenu(MacMenuSubMenu *menu, bool recursive = true);
 
 	int getScrollDirection() { return _scrollDirection; }

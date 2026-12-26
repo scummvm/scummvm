@@ -1076,6 +1076,37 @@ static void underlineAccelerator(ManagedSurface *dst, const Font *font, const Co
 	dst->hLine(x + pos1, y + font->getFontHeight(), x + pos2 - 1, color);
 }
 
+// System 7 has a colored apple, black and white screens do not
+bool MacMenu::drawColorApple(int x, int y) {
+	static const struct { uint16 pixels; uint32 color; } rows[] = {
+		{ 0x0180, 0x00bb00 },
+		{ 0x0300, 0x00bb00 },
+		{ 0x0200, 0x00bb00 },
+		{ 0x39c0, 0x00bb00 },
+		{ 0x7fe0, 0x00bb00 },
+		{ 0xff80, 0xffff00 },
+		{ 0xff80, 0xffff00 },
+		{ 0xff80, 0xff6600 },
+		{ 0xffc0, 0xff6600 },
+		{ 0xffe0, 0xdd0000 },
+		{ 0x7fe0, 0xff0099 },
+		{ 0x7fe0, 0xff0099 },
+		{ 0x3fc0, 0x0000dd },
+		{ 0x1980, 0x0000dd },
+	};
+	const uint32 yellow = _wm->findBestColor(0xff, 0xff, 0);
+	if (yellow == _wm->_colorWhite || yellow == _wm->_colorBlack)
+		return false;
+
+	for (uint i = 0; i < ARRAYSIZE(rows); i++) {
+		const uint32 color = rows[i].color, best = _wm->findBestColor(color >> 16, (color >> 8) & 0xff, color & 0xff);
+		for (int j = 0; j < 16; j++)
+			if (rows[i].pixels & (0x8000 >> j))
+				_composeSurface->setPixel(x + j, y + i, best);
+	}
+	return true;
+}
+
 bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 	Common::Rect r(_bbox);
 
@@ -1165,7 +1196,9 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 					font = getMenuFont(it->style);
 				}
 
-				font->drawString(s, text, tx, ty, it->bbox.width(), color, Graphics::kTextAlignLeft, 0, true);
+				const bool isColorApple = _hasGrayItems && it->enabled && it->text == "\xf0" && drawColorApple(x - 1, it->bbox.top + 1);
+				if (!isColorApple)
+					font->drawString(s, text, tx, ty, it->bbox.width(), color, Graphics::kTextAlignLeft, 0, true);
 			}
 
 			if (!it->enabled) {
