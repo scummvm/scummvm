@@ -23,6 +23,7 @@
 #include "common/system.h"
 
 #include "director/director.h"
+#include "director/movie.h"
 #include "director/window.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
@@ -247,6 +248,10 @@ void b_timeout(int nargs) {
 		index = d.asInt() - 1;
 	} else if (d.type == STRING) {
 		index = findTimeout(d.asString());
+		if (index < 0 && g_director->getCurrentMovie()->_executionStyle10) {
+			g_lingo->pushVoid();
+			return;
+		}
 		if (index < 0) {
 			g_lingo->push(Datum(new TimeoutObject(d.asString())));
 			return;

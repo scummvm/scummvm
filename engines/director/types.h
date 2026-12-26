@@ -49,7 +49,8 @@ enum MovieFlag {
 	kMovieFlagRemapPalettesWhenNeeded =  (1 << 6),
 	kMovieFlagAllowOutdatedLingo	= (1 << 8),
 	kMovieFlagUpdateMovieEnabled	= (1 << 9),
-	kMovieFlagPreLoadEventAbort		= (1 << 10)
+	kMovieFlagPreLoadEventAbort		= (1 << 10),
+	kMovieFlagExecutionStyle10		= (1 << 16)
 };
 
 enum CastType {

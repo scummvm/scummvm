@@ -206,6 +206,7 @@ public:
 	bool _useFastQuads = false;	// D7+
 	bool _remapPalettesWhenNeeded;
 	bool _updateMovieEnabled;
+	bool _executionStyle10; // D10+: missing members, windows etc. are VOID
 	bool _preLoadEventAbort; // no-op, everything is always preloaded
 	Common::String _createdBy;
 	Common::String _changedBy;

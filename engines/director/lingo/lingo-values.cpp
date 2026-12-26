@@ -73,9 +73,11 @@ void ColorObject::getRGB(byte &r, byte &g, byte &b) const {
 }
 
 Common::String ColorObject::asString() {
+	const Movie *movie = g_director->getCurrentMovie();
+	const bool newStyle = movie && movie->_executionStyle10;
 	if (_isPaletteIndex)
-		return Common::String::format("paletteIndex( %d )", _paletteIndex);
-	return Common::String::format("rgb( %d, %d, %d )", _rgb[0], _rgb[1], _rgb[2]);
+		return Common::String::format(newStyle ? "color( %d )" : "paletteIndex( %d )", _paletteIndex);
+	return Common::String::format("%s( %d, %d, %d )", newStyle ? "color" : "rgb", _rgb[0], _rgb[1], _rgb[2]);
 }
 
 static int getColorComponent(const Common::String &propName) {

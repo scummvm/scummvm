@@ -203,6 +203,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheTimeoutPlay,		"timeoutPlay",		false, 200, false },// D2 p
 	{ kTheTimeoutList,		"timeoutList",		false, 800, false },//						D8 p
 	{ kTheTimeoutScript,	"timeoutScript",	false, 200, false },// D2 p
+	{ kTheScriptExecutionStyle,"scriptExecutionStyle",false,1000, false },//								D10 p
 	{ kTheTimer,			"timer",			false, 200, false },// D2 p
 	{ kTheTrace,			"trace",			false, 400, false },//			D4 p
 	{ kTheTraceLoad,		"traceLoad",		false, 400, false },//			D4 p
@@ -1270,6 +1271,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.type = STRING;
 		d.u.s = new Common::String(g_director->_traceLogFile.toString(Common::Path::kNativeSeparator));
 		break;
+	case kTheScriptExecutionStyle:
+		d = movie->_executionStyle10 ? 10 : 9;
+		break;
 	case kTheUpdateMovieEnabled:
 		d = (int)movie->_updateMovieEnabled;
 		break;
@@ -1288,10 +1292,24 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheWindow:
 		g_lingo->push(id);
 		LB::b_window(1);
-		d = g_lingo->pop().u.obj->getField(field);
+		{
+			const Datum window = g_lingo->pop();
+			if (window.type == OBJECT)
+				d = window.u.obj->getField(field);
+			else
+				g_lingo->lingoError("Window not found: %s", id.asString(true).c_str());
+		}
 		break;
 	case kTheWindowList:
 		d = g_lingo->_windowList;
+		if (movie->_executionStyle10) {
+			Window *stage = g_director->getStage();
+			bool found = false;
+			for (auto &it : d.u.farr->arr)
+				found |= it.type == OBJECT && it.u.obj == stage;
+			if (!found)
+				d.u.farr->arr.push_back(Datum(stage));
+		}
 		break;
 	case kTheXtraList: // D7
 		d = getXtraList();
@@ -1729,13 +1747,25 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	case kTheUseFastQuads:
 		movie->_useFastQuads = d.asInt() != 0;
 		break;
+	case kTheScriptExecutionStyle:
+		if (d.type == INT || d.type == FLOAT)
+			movie->_executionStyle10 = d.asInt() >= 10;
+		else
+			g_lingo->lingoError("Integer expected");
+		break;
 	case kTheUpdateMovieEnabled:
 		movie->_updateMovieEnabled = bool(d.asInt());
 		break;
 	case kTheWindow:
 		g_lingo->push(id);
 		LB::b_window(1);
-		g_lingo->pop().u.obj->setField(field, d);
+		{
+			Datum window = g_lingo->pop();
+			if (window.type == OBJECT)
+				window.u.obj->setField(field, d);
+			else
+				g_lingo->lingoError("Window not found: %s", id.asString(true).c_str());
+		}
 		break;
 	case kTheWindowList:
 		if (d.type == ARRAY) {
@@ -2211,6 +2241,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 					castId.castLib = oldLib;
 			} else if (field == kTheCastLibNum) {
 				castId = CastMemberID(sprite->_castId.member, d.asInt());
+				// An unknown one empties the sprite
+				if (g_director->getVersion() >= 700 && castId.castLib > 0 && !movie->getCasts()->contains(castId.castLib))
+					castId = CastMemberID(0, 0);
 			}
 			CastMember *castMember = movie->getCastMember(castId);
 

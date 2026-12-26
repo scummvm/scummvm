@@ -644,15 +644,21 @@ void LC::cb_newobject() {
 
 // new TYPE(arguments): the first argument is the one of TYPE, all others go to new()
 void LC::cb_construct(const Common::String &type, int count) {
+	// Constructors create what is missing in every execution style
+	Movie *movie = g_director->getCurrentMovie();
+	const bool style10 = movie->_executionStyle10;
+	movie->_executionStyle10 = false;
 	if ((type.equalsIgnoreCase("script") || type.equalsIgnoreCase("xtra") || type.equalsIgnoreCase("timeout")) && count > 0) {
 		g_lingo->push(g_lingo->peek(count - 1));
 		LC::call(g_lingo->_builtinFuncs[type], 1, true);
+		movie->_executionStyle10 = style10;
 		const Datum source = g_lingo->pop();
 		g_lingo->_state->stack[g_lingo->_state->stack.size() - count] = source;
 		LC::call("new", count, true);
 		return;
 	}
 	LC::call(type, count, true);
+	movie->_executionStyle10 = style10;
 }
 
 void LC::cb_objectfieldpush() {

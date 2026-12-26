@@ -52,6 +52,7 @@
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/lingo-sound.h"
+#include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
@@ -4709,13 +4710,19 @@ void LB::b_version(int nargs) {
 ///////////////////
 void LB::b_castLib(int nargs) {
 	Datum d = g_lingo->pop();
-	Datum res(0);
-	if (d.type == STRING) {
-		Movie *movie = g_director->getCurrentMovie();
-		res.u.i = movie->getCastLibIDByName(*d.u.s);
-	} else {
-		res.u.i = d.asInt();
+	Movie *movie = g_director->getCurrentMovie();
+	int id = -1;
+	if (d.type == STRING)
+		id = movie->getCastLibIDByName(*d.u.s);
+	else if (d.isNumeric())
+		id = d.asInt();
+	if (!movie->getCasts()->contains(id)) {
+		if (!movie->_executionStyle10)
+			g_lingo->lingoError("Movie cast not found: %s", d.asString(true).c_str());
+		g_lingo->push(Datum());
+		return;
 	}
+	Datum res(id);
 	res.type = CASTLIBREF;
 	g_lingo->push(res);
 }
@@ -4732,6 +4739,11 @@ void LB::b_member(int nargs) {
 		Datum library = g_lingo->pop();
 		Datum member = g_lingo->pop();
 		res = g_lingo->toCastMemberID(member, library);
+	}
+
+	if (res.member < 0 && g_director->getCurrentMovie()->_executionStyle10) {
+		g_lingo->pushVoid();
+		return;
 	}
 
 	if (res.member > g_lingo->getMembersNum(res.castLib)) {
@@ -4791,7 +4803,8 @@ void LB::b_script(int nargs) {
 
 void LB::b_sprite(int nargs) {
 	Datum d = g_lingo->pop();
-	Datum res(d.asInt());
+	// shortcut: names of sprites (D10+) are not loaded, an unknown one gives sprite 1
+	Datum res(d.type == STRING ? 1 : d.asInt());
 	res.type = SPRITEREF;
 	g_lingo->push(res);
 }
@@ -4827,6 +4840,19 @@ void LB::b_window(int nargs) {
 	}
 
 	Common::String windowName = d.asString();
+	if (g_director->getCurrentMovie()->_executionStyle10) {
+		// Only window().new() creates one
+		Datum none;
+		const Datum windows = g_lingo->getTheEntity(kTheWindowList, none, kTheNOField);
+		for (auto &it : windows.u.farr->arr) {
+			if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj && static_cast<Window *>(it.u.obj)->getName().equalsIgnoreCase(windowName)) {
+				g_lingo->push(it);
+				return;
+			}
+		}
+		g_lingo->pushVoid();
+		return;
+	}
 	Window *window = g_director->getOrCreateWindow(windowName);
 	bool isNewWindow = true;
 	for (auto &it : windowList->arr) {

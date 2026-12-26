@@ -1065,7 +1065,9 @@ void LM::m_handlers(int nargs) {
 // Window
 
 Common::String Window::asString() {
-	return g_director->getStage() == this ? Common::String("(the stage)") : "(window \"" + getName() + "\")";
+	if (g_director->getStage() == this)
+		return g_director->getVersion() >= 1000 ? "(window \"stage\")" : "(the stage)";
+	return "(window \"" + getName() + "\")";
 }
 
 bool Window::hasProp(const Common::String &propName) {
@@ -1123,6 +1125,8 @@ bool Window::hasField(int field) {
 Datum Window::getField(int field) {
 	switch (field) {
 	case kTheName:
+		if (g_director->getStage() == this)
+			return g_director->getVersion() >= 1000 ? Datum(Common::String("stage")) : Datum(0);
 		return getName();
 	case kTheTitle:
 		return _window->getTitle();

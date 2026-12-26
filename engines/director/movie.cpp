@@ -78,6 +78,7 @@ Movie::Movie(Window *window) {
 	_allowOutdatedLingo = false;
 	_remapPalettesWhenNeeded = false;
 	_updateMovieEnabled = false;
+	_executionStyle10 = false;
 	_preLoadEventAbort = false;
 
 	_movieArchive = nullptr;
@@ -470,6 +471,7 @@ void Movie::loadFileInfo(Common::SeekableReadStreamEndian &stream) {
 
 	_allowOutdatedLingo = (fileInfo.flags & kMovieFlagAllowOutdatedLingo) != 0;
 	_remapPalettesWhenNeeded = (fileInfo.flags & kMovieFlagRemapPalettesWhenNeeded) != 0;
+	_executionStyle10 = _version >= kFileVer1000 && (fileInfo.flags & kMovieFlagExecutionStyle10) != 0;
 	// Later versions always begin with both of them off
 	if (_version < kFileVer700) {
 		_updateMovieEnabled = (fileInfo.flags & kMovieFlagUpdateMovieEnabled) != 0;
