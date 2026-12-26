@@ -171,7 +171,7 @@ void LocationName::bind(const char *s) {
 }
 
 Parallaction_ns::Parallaction_ns(OSystem* syst, const PARALLACTIONGameDescription *gameDesc) : Parallaction(syst, gameDesc),
-	_locationParser(nullptr), _programParser(nullptr), _walker(nullptr) {
+	_locationParser(nullptr), _walker(nullptr) {
 	_soundManI = nullptr;
 	_score = 0;
 	_inTestResult = 0;
@@ -262,7 +262,6 @@ Parallaction_ns::~Parallaction_ns() {
 	destroyInventory();
 
 	delete _locationParser;
-	delete _programParser;
 	freeLocation(true);
 
 	_location._animations.remove(_char._ani);

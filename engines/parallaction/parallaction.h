@@ -387,6 +387,7 @@ public:
 	Table				*_localFlagNames;
 	CommandExec			*_cmdExec;
 	ProgramExec			*_programExec;
+	ProgramParser_ns	*_programParser;
 	BalloonManager		*_balloonMan;
 	DialogueManager		*_dialogueMan;
 	InventoryRenderer	*_inventoryRenderer;
@@ -427,6 +428,7 @@ protected:
 	void	finalizeLocationParsing();
 	void	showLocationComment(const Common::String &text, bool end);
 	void	destroyDialogueManager();
+	void	loadProgram(AnimationPtr a, const char *filename);
 
 public:
 	void	beep();
@@ -515,7 +517,6 @@ public:
 private:
 	bool				_inTestResult;
 	LocationParser_ns	*_locationParser;
-	ProgramParser_ns	*_programParser;
 
 private:
 	void	initFonts();
@@ -527,7 +528,6 @@ private:
 	void	startGui();
 	void	startCreditSequence();
 	void	startEndPartSequence();
-	void	loadProgram(AnimationPtr a, const char *filename);
 	void	freeLocation(bool removeAll);
 	void	freeCharacter();
 	void	destroyTestResultLabels();
@@ -666,7 +666,6 @@ public:
 
 private:
 	LocationParser_br		*_locationParser;
-	ProgramParser_br		*_programParser;
 	SoundMan_br				*_soundManI;
 	Inventory				*_dinoInventory;
 	Inventory				*_donnaInventory;
@@ -686,7 +685,6 @@ private:
 	void	freeFonts();
 	void	freeLocation(bool removeAll);
 	void	loadPart(int part);
-	void	loadProgram(AnimationPtr a, const char *filename);
 	void	startGui(bool showSplash);
 	void	startIngameMenu();
 	void	freeCharacter();

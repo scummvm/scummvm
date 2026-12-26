@@ -346,24 +346,6 @@ void ProgramParser_ns::parse(Script *script, ProgramPtr program) {
 	program->_ip = 0;
 }
 
-void Parallaction_ns::loadProgram(AnimationPtr a, const char *filename) {
-	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
-
-	Script *script = _disk->loadScript(filename);
-	ProgramPtr program(new Program);
-	program->_anim = a;
-
-	_programParser->parse(script, program);
-
-	delete script;
-
-	_location._programs.push_back(program);
-
-	debugC(1, kDebugParser, "loadProgram() done");
-
-	return;
-}
-
 DECLARE_INSTRUCTION_PARSER(animation)  {
 	debugC(7, kDebugParser, "INSTRUCTION_PARSER(animation) ");
 

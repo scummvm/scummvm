@@ -29,6 +29,7 @@
 #include "parallaction/input.h"
 #include "parallaction/parallaction.h"
 #include "parallaction/debug.h"
+#include "parallaction/parser.h"
 #include "parallaction/saveload.h"
 #include "parallaction/sound.h"
 #include "parallaction/walk.h"
@@ -71,6 +72,7 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 	_localFlagNames = nullptr;
 	_cmdExec = nullptr;
 	_programExec = nullptr;
+	_programParser = nullptr;
 	_balloonMan = nullptr;
 	_inventoryRenderer = nullptr;
 	_inventory = nullptr;
@@ -85,6 +87,7 @@ Parallaction::~Parallaction() {
 	delete _callableNames;
 	delete _cmdExec;
 	delete _programExec;
+	delete _programParser;
 	destroyDialogueManager();
 	delete _saveLoad;
 
@@ -288,6 +291,22 @@ int Location::getScale(int z) const {
 		}
 	}
 	return scale;
+}
+
+void Parallaction::loadProgram(AnimationPtr a, const char *filename) {
+	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
+
+	Script *script = _disk->loadScript(filename);
+	ProgramPtr program(new Program);
+	program->_anim = a;
+
+	_programParser->parse(script, program);
+
+	delete script;
+
+	_location._programs.push_back(program);
+
+	debugC(1, kDebugParser, "loadProgram() done");
 }
 
 void Parallaction::showSlide(const char *name, int x, int y) {

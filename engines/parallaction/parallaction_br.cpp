@@ -49,7 +49,7 @@ const char *Parallaction_br::_partNames[] = {
 };
 
 Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescription *gameDesc) : Parallaction(syst, gameDesc),
-	_locationParser(nullptr), _programParser(nullptr), _soundManI(nullptr) {
+	_locationParser(nullptr), _soundManI(nullptr) {
 	_audioCommandsNamesRes = nullptr;
 	_part = 0;
 	_nextPart = 0;
@@ -183,7 +183,6 @@ Parallaction_br::~Parallaction_br() {
 	delete _objects;
 
 	delete _locationParser;
-	delete _programParser;
 
 	_location._animations.remove(_char._ani);
 
@@ -598,24 +597,6 @@ void Parallaction_br::parseLocation(const char *filename) {
 	}
 
 	debugC(1, kDebugParser, "parseLocation('%s') done", filename);
-	return;
-}
-
-void Parallaction_br::loadProgram(AnimationPtr a, const char *filename) {
-	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
-
-	Script *script = _disk->loadScript(filename);
-	ProgramPtr program(new Program);
-	program->_anim = a;
-
-	_programParser->parse(script, program);
-
-	delete script;
-
-	_location._programs.push_back(program);
-
-	debugC(1, kDebugParser, "loadProgram() done");
-
 	return;
 }
 
