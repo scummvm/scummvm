@@ -236,6 +236,20 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 };
 
+// channel(1) of Director 10 and later
+class ChannelObject : public Object<ChannelObject> {
+public:
+	ChannelObject(int channelId);
+
+	Common::String asString() override { return Common::String::format("(channel %d)", _channelId); }
+	bool equals(const AbstractObject *obj) const override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+
+	int _channelId;
+};
+
 class ScriptContext : public Object<ScriptContext> {
 public:
 	ScriptType _scriptType;

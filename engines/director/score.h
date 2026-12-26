@@ -91,6 +91,9 @@ public:
 	bool buildD6Score(Common::MemoryWriteStreamDynamic &out);
 
 	void loadLabels(Common::SeekableReadStreamEndian &stream);
+	void loadChannelNames(Common::SeekableReadStreamEndian &stream);
+	int getChannelByName(const Common::String &name) const;
+	int getSpriteByName(const Common::String &name) const;
 	void loadActions(Common::SeekableReadStreamEndian &stream);
 	void loadFrameTimes(Common::SeekableReadStreamEndian &stream);
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
@@ -221,6 +224,7 @@ private:
 public:
 	Common::Array<Channel *> _channels;
 	Common::SortedArray<Label *> *_labels;
+	Common::HashMap<int, Common::String> _channelNames; // D10+
 	Common::HashMap<uint16, Common::String> _actions;
 	Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _menusVW;		// Menus of VideoWorks in the format of Director 2
 	FadeVW _fadeVW;

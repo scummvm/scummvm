@@ -26,6 +26,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/score.h"
 #include "director/picture.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
@@ -253,6 +254,48 @@ static const MethodProto windowMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
+static void m_makeScriptedSprite(int nargs) {
+	Datum sprite(static_cast<ChannelObject *>(g_lingo->_state->me.u.obj)->_channelId), puppet(1);
+	sprite.type = SPRITEREF;
+	Datum location = nargs > 1 ? g_lingo->pop() : Datum();
+	Datum member = nargs > 0 ? g_lingo->pop() : Datum();
+	if ((nargs > 0 && member.type != CASTREF) || (nargs > 1 && location.type != POINT)) {
+		g_lingo->lingoError("%s expected", member.type != CASTREF ? "Cast member" : "Point");
+		return;
+	}
+
+	g_lingo->setTheSprite(sprite, kThePuppet, puppet);
+	if (nargs > 0) {
+		CastMember *cast = g_director->getCurrentMovie()->getCastMember(*member.u.cast);
+		const Common::Rect &stage = g_director->getStage()->getMacWindow()->getInnerDimensions();
+		g_lingo->setTheSprite(sprite, kTheMember, member);
+		if (cast && (nargs < 2 || cast->_type == kCastShape)) {
+			// In the middle of the stage
+			Common::Rect bbox = cast->getInitialRect();
+			bbox.moveTo((stage.width() - bbox.width()) / 2, (stage.height() - bbox.height()) / 2);
+			Datum rect(bbox);
+			g_lingo->setTheSprite(sprite, kTheRect, rect);
+		} else if (nargs < 2) {
+			location = Datum(Common::Point(stage.width() / 2, stage.height() / 2));
+		}
+		if (location.type == POINT)
+			g_lingo->setTheSprite(sprite, kTheLoc, location);
+	}
+	g_lingo->push(sprite);
+}
+
+static void m_removeScriptedSprite(int nargs) {
+	Datum sprite(static_cast<ChannelObject *>(g_lingo->_state->me.u.obj)->_channelId), puppet(0);
+	g_lingo->setTheSprite(sprite, kThePuppet, puppet);
+	g_lingo->push(Datum(0));
+}
+
+static const MethodProto channelMethods[] = {
+	{ "makeScriptedSprite",		m_makeScriptedSprite,	0, 2, 1000 },
+	{ "removeScriptedSprite",	m_removeScriptedSprite,	0, 0, 1000 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
 void Lingo::initMethods() {
 	for (const PredefinedProto *mtd = predefinedMethods; mtd->name; mtd++) {
 		if (mtd->version > _vm->getVersion())
@@ -271,6 +314,7 @@ void Lingo::initMethods() {
 	LingoValues::initMethods();
 	LingoSound::initMethods();
 	LingoTimeout::initMethods();
+	ChannelObject::initMethods(channelMethods);
 	RendererServicesObject::initMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::initMethods();
@@ -284,6 +328,7 @@ void Lingo::cleanupMethods() {
 	LingoValues::cleanupMethods();
 	LingoSound::cleanupMethods();
 	LingoTimeout::cleanupMethods();
+	ChannelObject::cleanupMethods();
 	RendererServicesObject::cleanupMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::cleanupMethods();
@@ -919,6 +964,47 @@ bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
 	else
 		LC::call(method, nargs, allowRetVal);
 	return true;
+}
+
+ChannelObject::ChannelObject(int channelId) : Object<ChannelObject>("channel"), _channelId(channelId) {
+	_objType = kValueObj;
+}
+
+bool ChannelObject::equals(const AbstractObject *obj) const {
+	const ChannelObject *other = dynamic_cast<const ChannelObject *>(obj);
+	return other && other->_channelId == _channelId;
+}
+
+bool ChannelObject::hasProp(const Common::String &propName) {
+	return isInList(" name number sprite scripted visible ", propName);
+}
+
+Datum ChannelObject::getProp(const Common::String &propName) {
+	Datum sprite(_channelId);
+	if (propName.equalsIgnoreCase("name"))
+		return g_director->getCurrentMovie()->getScore()->_channelNames.getValOrDefault(_channelId);
+	if (propName.equalsIgnoreCase("number"))
+		return _channelId;
+	if (propName.equalsIgnoreCase("scripted"))
+		return g_lingo->getTheSprite(sprite, kThePuppet).asInt();
+	if (propName.equalsIgnoreCase("visible"))
+		return g_lingo->getTheSprite(sprite, kTheVisible);
+	if (propName.equalsIgnoreCase("sprite")) {
+		sprite.type = SPRITEREF;
+		return sprite;
+	}
+	g_lingo->lingoError("Property not found: %s", propName.c_str());
+	return Datum();
+}
+
+void ChannelObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (propName.equalsIgnoreCase("visible")) {
+		Datum sprite(_channelId), visible(value);
+		g_lingo->setTheSprite(sprite, kTheVisible, visible);
+	} else {
+		// shortcut: the name can be set while the score is recorded
+		g_lingo->lingoError("%s: %s", hasProp(propName) ? "Cannot set property" : "Property not found", propName.c_str());
+	}
 }
 
 // Some properties have another name than with "the"

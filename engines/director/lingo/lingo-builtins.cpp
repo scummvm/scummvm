@@ -298,6 +298,7 @@ static const BuiltinProto builtins[] = {
 	{ "script",			LB::b_script,		1, 2, 400, FBLTIN },	//			D4 f
 	{ "timeout",		LingoTimeout::b_timeout, -1, 0, 800, FBLTIN },	//						D8 f
 	{ "sprite",			LB::b_sprite,		1, 1, 500, FBLTIN },	//				D5 f
+	{ "channel",		LB::b_channel,		1, 1, 1000, FBLTIN },	//						D10 f
 	{ "window",			LB::b_window,		-1, 0, 400, FBLTIN },	//			D4 f
 	{ "windowPresent",	LB::b_windowPresent,1, 1, 500, FBLTIN },	//				D5 f
 	// Field operations
@@ -752,7 +753,10 @@ void LB::b_integer(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res;
 
-	if (d.type == FLOAT) {
+	const ChannelObject *channel = d.type == OBJECT ? dynamic_cast<ChannelObject *>(d.u.obj) : nullptr;
+	if (channel) {
+		res = channel->_channelId;
+	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
 			if (g_director->getPlatform() == Common::kPlatformWindows)
 				res = (int)(d.u.f + 0.5);	// Yes, +0.5 even for negative numbers
@@ -4804,10 +4808,24 @@ void LB::b_script(int nargs) {
 
 void LB::b_sprite(int nargs) {
 	Datum d = g_lingo->pop();
-	// shortcut: names of sprites (D10+) are not loaded, an unknown one gives sprite 1
-	Datum res(d.type == STRING ? 1 : d.asInt());
+	Datum res(d.asInt());
+	if (d.type == STRING) {
+		res = Datum(g_director->getCurrentMovie()->getScore()->getSpriteByName(d.asString()));
+		if (!res.u.i && g_director->getVersion() >= 1000) {
+			g_lingo->pushVoid();
+			return;
+		}
+		if (!res.u.i)
+			res.u.i = 1;	// Movies before D10 have no names of sprites
+	}
 	res.type = SPRITEREF;
 	g_lingo->push(res);
+}
+
+void LB::b_channel(int nargs) {
+	const Datum d = g_lingo->pop();
+	const int channelId = d.type == STRING ? g_director->getCurrentMovie()->getScore()->getChannelByName(d.asString()) : d.asInt();
+	g_lingo->push(d.type == STRING && !channelId ? Datum() : Datum(new ChannelObject(channelId)));
 }
 
 void LB::b_window(int nargs) {

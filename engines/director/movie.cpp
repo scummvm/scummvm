@@ -145,6 +145,10 @@ void Movie::setArchive(Common::SharedPtr<Archive> archive) {
 		_score->loadLabels(*r);
 		delete r;
 	}
+	if ((r = archive->getMovieResourceIfPresent(MKTAG('C', 'h', 'a', 'n')))) {
+		_score->loadChannelNames(*r);
+		delete r;
+	}
 }
 
 void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {

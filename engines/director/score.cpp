@@ -2748,13 +2748,8 @@ void Score::applyActionKinds() {
 	}
 }
 
-void Score::loadLabels(Common::SeekableReadStreamEndian &stream) {
-	if (debugChannelSet(5, kDebugLoading)) {
-		debug("Score::loadLabels()");
-		stream.hexdump(stream.size());
-	}
-
-	_labels = new Common::SortedArray<Label *>(compareLabels);
+static Common::Array<Label> readLabels(Common::SeekableReadStreamEndian &stream, Cast *cast) {
+	Common::Array<Label> result;
 	uint16 count = stream.readUint16() + 1;
 	uint32 offset = count * 4 + 2;
 
@@ -2789,14 +2784,26 @@ void Score::loadLabels(Common::SeekableReadStreamEndian &stream) {
 			comment += ch;
 		}
 
-		label = _movie->getCast()->decodeString(label).encode(Common::kUtf8);
+		label = cast->decodeString(label).encode(Common::kUtf8);
 
-		_labels->insert(new Label(label, frame, comment));
+		result.push_back(Label(label, frame, comment));
 		stream.seek(streamPos);
 
 		frame = nextFrame;
 		stringPos = nextStringPos;
 	}
+	return result;
+}
+
+void Score::loadLabels(Common::SeekableReadStreamEndian &stream) {
+	if (debugChannelSet(5, kDebugLoading)) {
+		debug("Score::loadLabels()");
+		stream.hexdump(stream.size());
+	}
+
+	_labels = new Common::SortedArray<Label *>(compareLabels);
+	for (auto &it : readLabels(stream, _movie->getCast()))
+		_labels->insert(new Label(it));
 
 	debugC(2, kDebugLoading, "****** Loading labels");
 	for (auto &j : *_labels) {
@@ -2814,6 +2821,31 @@ void Score::loadFrameTimes(Common::SeekableReadStreamEndian &stream) {
 	_frameTimes.clear();
 	while (_frameTimes.size() < count && stream.pos() + 2 <= stream.size())
 		_frameTimes.push_back(stream.readUint16());
+}
+
+// They have the same format as the labels, with channels in place of frames
+void Score::loadChannelNames(Common::SeekableReadStreamEndian &stream) {
+	for (auto &it : readLabels(stream, _movie->getCast())) {
+		debugC(2, kDebugLoading, "Channel %d, Name '%s'", it.number, utf8ToPrintable(it.name).c_str());
+		_channelNames[it.number] = it.name;
+	}
+}
+
+int Score::getChannelByName(const Common::String &name) const {
+	int result = 0;
+	for (auto &it : _channelNames) {
+		if (it._value.equalsIgnoreCase(name) && (!result || it._key < result))
+			result = it._key;
+	}
+	return result;
+}
+
+int Score::getSpriteByName(const Common::String &name) const {
+	for (uint i = 1; _currentFrame && i < _currentFrame->_sprites.size(); i++) {
+		if (_currentFrame->_sprites[i]->_spriteInfo.name.equalsIgnoreCase(name))
+			return i;
+	}
+	return 0;
 }
 
 void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
