@@ -127,7 +127,7 @@ Datum ShapeCastMember::getField(int field) {
 		d = Datum((bool)_fillType);
 		break;
 	case kTheLineSize:
-		d = Datum(_lineThickness);
+		d = _lineThickness - 1;
 		break;
 	case kThePattern:
 		d = Datum(_pattern);
@@ -169,7 +169,7 @@ void ShapeCastMember::setField(int field, const Datum &d) {
 		_modified = true;
 		return;
 	case kTheLineSize:
-		_lineThickness = d.asInt();
+		_lineThickness = d.asInt() + 1;
 		_modified = true;
 		return;
 	case kThePattern:
@@ -191,6 +191,16 @@ void ShapeCastMember::setField(int field, const Datum &d) {
 			_modified = true;
 		}
 		break;
+	case kTheRect:
+		if (d.type != RECT || g_director->getVersion() < 700)
+			break;
+		// Assigned one by one, a reversed rect is allowed
+		_initialRect.left = d.u.farr->arr[0].asInt();
+		_initialRect.top = d.u.farr->arr[1].asInt();
+		_initialRect.right = d.u.farr->arr[2].asInt();
+		_initialRect.bottom = d.u.farr->arr[3].asInt();
+		_modified = true;
+		return;
 	default:
 		break;
 	}
