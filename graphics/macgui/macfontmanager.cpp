@@ -884,6 +884,36 @@ bool MacFontManager::hasEmbeddedFont(const Common::String &name) const {
 	return findEmbeddedFont(name, kMacFontRegular) != -1;
 }
 
+bool MacFontManager::getEmbeddedFontMetrics(const Common::String &name, int slant, int &unitsPerEm, int &ascent, int &descent, int &lineGap) const {
+	const int number = findEmbeddedFont(name, slant);
+	if (number == -1)
+		return false;
+
+	const Common::Array<byte> &ttf = _embeddedFonts[number].ttf;
+	Common::MemoryReadStream stream(ttf.data(), ttf.size());
+	stream.seek(4);
+	const uint tables = stream.readUint16BE();
+	bool hasHead = false, hasHhea = false;
+	for (uint i = 0; i < tables; i++) {
+		stream.seek(12 + i * 16);
+		const uint32 tag = stream.readUint32BE();
+		stream.skip(4);
+		const uint32 offset = stream.readUint32BE();
+		if (tag == MKTAG('h', 'e', 'a', 'd')) {
+			stream.seek(offset + 18);
+			unitsPerEm = stream.readUint16BE();
+			hasHead = unitsPerEm > 0;
+		} else if (tag == MKTAG('h', 'h', 'e', 'a')) {
+			stream.seek(offset + 4);
+			ascent = stream.readSint16BE();
+			descent = -stream.readSint16BE();
+			lineGap = stream.readSint16BE();
+			hasHhea = true;
+		}
+	}
+	return hasHead && hasHhea && !stream.err();
+}
+
 Common::String MacFontManager::getEmbeddedFontName(const Common::String &originalName) const {
 	for (auto &font : _embeddedFonts)
 		if (font.users && font.originalName.equalsIgnoreCase(originalName))

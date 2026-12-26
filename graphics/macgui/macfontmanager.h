@@ -238,6 +238,11 @@ public:
 	const Font *getEmbeddedFont(const Common::String &name, int size, int slant, TTFRenderMode renderMode, int flags = 0);
 #endif
 	bool hasEmbeddedFont(const Common::String &name) const;
+	/**
+	 * Get the metrics of the outlines, in units of which the size of the font has unitsPerEm
+	 * @return false if there is no such font
+	 */
+	bool getEmbeddedFontMetrics(const Common::String &name, int slant, int &unitsPerEm, int &ascent, int &descent, int &lineGap) const;
 	// Of the font which was made from this one, or empty
 	Common::String getEmbeddedFontName(const Common::String &originalName) const;
 
