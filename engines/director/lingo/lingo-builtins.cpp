@@ -2060,6 +2060,12 @@ void LB::b_xtra(int nargs) {
 		}
 	} else {
 		Common::String name = d.asString();
+		// A movie can use every installed xtra, not only the ones it lists
+		const Common::String libName = g_lingo->normalizeXLibName(name);
+		if (g_lingo->_openXLibs.getValOrDefault(libName, kNoneObj) != kXtraObj && (g_lingo->_xlibTypes.getValOrDefault(libName, 0) & kXtraObj)) {
+			g_lingo->_openXLibs.erase(libName);	// An XObject can have the same name
+			g_lingo->openXLib(libName, kXtraObj, Common::Path());
+		}
 		for (uint i = 0; i < g_lingo->_openXtras.size(); i++) {
 			if (name.equalsIgnoreCase(g_lingo->_openXtras[i])) {
 				Datum var = g_lingo->_openXtraObjects[i];
