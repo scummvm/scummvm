@@ -191,17 +191,6 @@ CastMemberID Score::getCurrentPalette() {
 	return _puppetPalette ? _vm->_lastPuppetPalette : _vm->_lastPalette;
 }
 
-bool Score::processImmediateFrameScript(Common::String s, int id) {
-	s.trim();
-
-	// In D2/D3 this specifies immediately the sprite/field properties
-	if (!s.compareToIgnoreCase("moveableSprite") || !s.compareToIgnoreCase("editableText") || !s.compareToIgnoreCase("editableSprite")) {
-		_immediateActions[id] = true;
-	}
-
-	return false;
-}
-
 bool Score::processFrozenScripts(bool recursion, int count) {
 	if (!_haveInteractivity)
 		return true;
@@ -1024,12 +1013,6 @@ void Score::update() {
 			_movie->processEvent(kEventEnterFrame);
 		}
 	}
-	if (_window->frozenLingoStateCount() > count)
-		return;
-
-	// then execute any immediate scripts, i.e. handlers attached to sprites
-	count = _window->frozenLingoStateCount();
-	_lingo->executeImmediateScripts(_currentFrame);
 	if (_window->frozenLingoStateCount() > count)
 		return;
 
@@ -2743,6 +2726,26 @@ void Score::setSpriteCasts() {
 			_channels.push_back(new Channel(this, _currentFrame->_sprites[i], i));
 		}
 	}
+
+	applyActionKinds();
+}
+
+void Score::applyActionKinds() {
+	if (_actionKinds.empty())
+		return;
+
+	// Before D4 the script of a sprite makes it editable or moveable, also if it is a puppet
+	for (uint i = 0; i < _currentFrame->_sprites.size(); i++) {
+		Sprite *sprite = _currentFrame->_sprites[i];
+		const byte kind = _actionKinds.getValOrDefault(sprite->_scriptId.member);
+		sprite->_editable = kind == 2;
+		sprite->_moveable = kind == 5;
+		sprite->_copyBackMask |= kSCBMoveable;
+		if (i < _channels.size() && _channels[i]->_sprite->_puppet) {
+			_channels[i]->_sprite->_editable = sprite->_editable;
+			_channels[i]->_sprite->_moveable = sprite->_moveable;
+		}
+	}
 }
 
 void Score::loadLabels(Common::SeekableReadStreamEndian &stream) {
@@ -2821,7 +2824,7 @@ void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
 
 	byte id = stream.readByte();
 
-	byte subId = stream.readByte(); // I couldn't find how it used in continuity (except print). Frame actionId = 1 byte.
+	byte subId = stream.readByte();	// The kind of the script: 1 runs on a click, 2 editableText, 3 pause, 5 moveableSprite
 	uint32 stringPos = stream.readUint16() + offset;
 
 	for (uint16 i = 1; i <= count; i++) {
@@ -2834,6 +2837,7 @@ void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
 
 		Common::String script = stream.readString(0, nextStringPos - stringPos);
 		_actions[i] = _movie->getCast()->decodeString(script).encode(Common::kUtf8);
+		_actionKinds[i] = subId;
 
 		debugC(3, kDebugLoading, "Action index: %d id: %d nextId: %d subId: %d, code: %s", i, id, nextId, subId, _actions[i].c_str());
 
@@ -2848,6 +2852,7 @@ void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
 	}
 
 	compileActions();
+	applyActionKinds();	// The first frame is loaded already
 }
 
 void Score::compileActions() {
@@ -2857,8 +2862,6 @@ void Score::compileActions() {
 				_movie->getCast()->dumpScript(j._value.c_str(), kScoreScript, j._key);
 
 			_movie->getMainLingoArch()->addCode(j._value, kScoreScript, j._key, nullptr, kLPPTrimGarbage);
-
-			processImmediateFrameScript(j._value, j._key);
 		}
 	}
 }

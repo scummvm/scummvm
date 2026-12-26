@@ -144,6 +144,7 @@ public:
 	Sprite *getOriginalSpriteById(uint16 id);
 
 	void setSpriteCasts();
+	void applyActionKinds();
 
 	int getPreviousLabelNumber(int referenceFrame);
 	int getCurrentLabelNumber();
@@ -205,7 +206,6 @@ private:
 	void screenShot();
 	bool checkShotSimilarity(const Graphics::Surface *surface1, const Graphics::Surface *surface2);
 
-	bool processImmediateFrameScript(Common::String s, int id);
 	bool processFrozenScripts(bool recursion = false, int count = 0);
 
 	void writeFrame(Common::SeekableWriteStream *writeStream, Frame frame, uint32 channelSize, uint32 mainChannelSize);
@@ -228,7 +228,7 @@ public:
 	bool _hasFieldFrameVW = true;
 	uint16 _activeFieldVW = 0;
 	Common::Rect _activeFieldRectVW;
-	Common::HashMap<uint16, bool> _immediateActions;
+	Common::HashMap<uint16, byte> _actionKinds;
 	Datum _scriptChannelScriptInstance;
 
 	Common::Array<Frame *> _scoreCache;

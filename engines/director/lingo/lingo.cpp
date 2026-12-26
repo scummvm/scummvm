@@ -1822,19 +1822,6 @@ void Lingo::runTests() {
 	}
 }
 
-void Lingo::executeImmediateScripts(Frame *frame) {
-	for (uint16 i = 0; i <= _vm->getCurrentMovie()->getScore()->_numChannelsDisplayed; i++) {
-		if (_vm->getCurrentMovie()->getScore()->_immediateActions.contains(frame->_sprites[i]->_scriptId.member)) {
-			// From D5 only explicit event handlers are processed
-			// Before that you could specify commands which will be executed on mouse up
-			if (_vm->getVersion() < 500)
-				processEvent(kEventGeneric, kScoreScript, frame->_sprites[i]->_scriptId, i);
-			else
-				processEvent(kEventMouseUp, kScoreScript, frame->_sprites[i]->_scriptId, i);
-		}
-	}
-}
-
 void Lingo::executePerFrameHook(int frame, int subframe, bool stepFrame) {
 	// Execute perFrameHook and actorList stepFrame, if any is available
 	// Starting D4, stepFrame of each objects in actorList is executed
