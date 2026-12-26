@@ -111,10 +111,9 @@ void SoundCastMember::load() {
 				Common::String format =  _cast->getCastMemberInfo(_castId)->mediaFormatName.c_str();
 
 				if (!_audio) {
-					if (format.equalsIgnoreCase("kMoaCfFormat_AIFF")) {
+					if (MoaStreamDecoder::isSupported(format)) {
 						_audio = new MoaStreamDecoder(format, sndData);
-						_loaded = true;
-						return;
+						continue;
 					} else {
 						warning("SoundCastMember::load(): Unsupported ediM format '%s' in sound cast member %d", format.c_str(), _castId);
 					}
@@ -147,6 +146,12 @@ void SoundCastMember::load() {
 		warning("STUB: SoundCastMember::load(): Sounds not yet supported for version v%d (%d)", humanVersion(_cast->_version), _cast->_version);
 	}
 
+
+	if (_audio) {
+		delete sndFormat;
+		_loaded = true;
+		return;
+	}
 
 	if (sndFormat) {
 		_audio = sndFormat;

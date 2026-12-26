@@ -378,9 +378,13 @@ public:
 	MoaStreamDecoder(Common::String &format, Common::SeekableReadStreamEndian *stream);
 	~MoaStreamDecoder();
 
+	static bool isSupported(const Common::String &format);
+
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
 
 private:
+	Audio::RewindableAudioStream *createStream();
+
 	Common::String _format;
 	Common::SeekableReadStreamEndian *_stream;
 };

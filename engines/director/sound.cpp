@@ -32,6 +32,7 @@
 #include "audio/decoders/raw.h"
 #include "audio/softsynth/pcspk.h"
 #include "audio/decoders/aiff.h"
+#include "audio/decoders/mp3.h"
 
 #include "director/director.h"
 #include "director/archive.h"
@@ -1335,6 +1336,17 @@ void SNDDecoder::resetLoopBounds() {
 	_loopStart = _loopEnd = 0;
 }
 
+#ifdef USE_MAD
+// MP3 or Shockwave Audio, which is MP3 behind a header of 320 bytes that begins with its length
+static Audio::RewindableAudioStream *makeMPEGStream(Common::SeekableReadStream *stream) {
+	const uint32 start = stream->readUint32BE();
+	stream->seek(0);
+	if (start == 0x140)
+		stream = new Common::SeekableSubReadStream(stream, start, stream->size(), DisposeAfterUse::YES);
+	return Audio::makeMP3Stream(stream, DisposeAfterUse::YES);
+}
+#endif
+
 AudioFileDecoder::AudioFileDecoder(Common::String &path)
 		: AudioDecoder() {
 	_path = path;
@@ -1366,6 +1378,10 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 	} else if (magic1 == MKTAG('F', 'O', 'R', 'M') &&
 				(magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'))) {
 		stream = Audio::makeAIFFStream(copiedStream, disposeAfterUse);
+#ifdef USE_MAD
+	} else if ((magic1 >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic1 >> 21) == 0x7ff || magic1 == 0x140) {
+		stream = makeMPEGStream(copiedStream);
+#endif
 	} else {
 		warning("Unknown file type for %s", _path.c_str());
 		delete copiedStream;
@@ -1394,29 +1410,37 @@ MoaStreamDecoder::~MoaStreamDecoder() {
 	}
 }
 
-Audio::AudioStream *MoaStreamDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
+bool MoaStreamDecoder::isSupported(const Common::String &format) {
+	return format.equalsIgnoreCase("kMoaCfFormat_AIFF") || format.equalsIgnoreCase("kMoaCfFormat_WAVE")
+#ifdef USE_MAD
+		|| format.equalsIgnoreCase("kMoaCfFormat_MPEG3") || format.equalsIgnoreCase("kMoaCfFormat_SWA")
+#endif
+		;
+}
+
+// Each player gets a stream of its own
+Audio::RewindableAudioStream *MoaStreamDecoder::createStream() {
 	if (!_stream)
 		return nullptr;
 
-	// Make sure we're at the start of the stream
 	_stream->seek(0, SEEK_SET);
 
-	Audio::RewindableAudioStream *stream = nullptr;
-	if (_format.equalsIgnoreCase("kMoaCfFormat_AIFF")) {
-		stream = Audio::makeAIFFStream(_stream, DisposeAfterUse::NO);
-	} else {
-		warning("Unsupported Moa stream type '%s'", _format.c_str());
-		delete _stream;
-	}
-
-	if (stream) {
-		if (looping) {
-			return new Audio::LoopingAudioStream(stream, 0);
-		}
-		return stream;
-	}
-
+	if (_format.equalsIgnoreCase("kMoaCfFormat_AIFF"))
+		return Audio::makeAIFFStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
+	if (_format.equalsIgnoreCase("kMoaCfFormat_WAVE"))
+		return Audio::makeWAVStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
+#ifdef USE_MAD
+	return makeMPEGStream(_stream->readStream(_stream->size()));
+#else
 	return nullptr;
+#endif
+}
+
+Audio::AudioStream *MoaStreamDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
+	Audio::RewindableAudioStream *stream = createStream();
+	if (stream && looping)
+		return new Audio::LoopingAudioStream(stream, 0);
+	return stream;
 }
 
 MoaSoundFormatDecoder::MoaSoundFormatDecoder() {
