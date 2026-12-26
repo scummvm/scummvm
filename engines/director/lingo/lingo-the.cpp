@@ -2022,8 +2022,10 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = channel->_priority;
 		break;
 	case kTheMostRecentCuePoint:
-		warning("STUB: the mostRecentCuePoint");
-		d = 0;
+		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
+			d = ((DigitalVideoCastMember *)sprite->_cast)->getMostRecentCuePoint();
+		else
+			d = 0;
 		break;
 	case kTheMoveableSprite:
 		d = sprite->_moveable;

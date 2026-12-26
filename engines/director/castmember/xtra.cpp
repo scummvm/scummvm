@@ -150,6 +150,13 @@ Datum XtraCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheCuePointNames:
+	case kTheCuePointTimes:
+		// Shockwave Audio streams have them
+		warning("STUB: XtraCastMember::getField(): The cue points of cast member %d", _castId);
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		break;
 	default:
 		d = CastMember::getField(field);
 		break;

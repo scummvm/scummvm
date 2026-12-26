@@ -411,6 +411,7 @@ void Score::step() {
 				// From D8 on the frame goes on before the event of its cue point is sent
 				if (g_director->getVersion() < 800 || !isWaitedCuePassed())
 					_soundManager->processCuePoints();
+				processVideoCuePoints();
 				_soundManager->processPlayLists();
 			} else 	if (_version >= kFileVer500) {
 				// In D5, these events are only generated if a mouse button is pressed
@@ -491,6 +492,52 @@ bool Score::isWaitedCuePassed() {
 	return _soundManager->isPastCuePoint(_waitForChannel, Datum(cuePoint));
 }
 
+// The same for a video
+bool Score::isWaitedVideoCuePassed() {
+	if (_waitForChannelCue == 0 || _waitForChannelCue == kWaitForEnd)
+		return false;
+	CastMember *cast = _channels[_waitForVideoChannel]->_sprite->_cast;
+	if (!cast || cast->_type != kCastDigitalVideo)
+		return false;
+
+	DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(cast);
+	const int time = video->getMovieCurrentTimeMillis();
+	const uint16 version = g_director->getVersion();
+	int cuePoint = _waitForChannelCue;
+	if (cuePoint == kWaitForNextCuePoint) {
+		// D7 and D8.0 wait for the end of the video instead, and from D8.5 on it is always the first one
+		if (version >= 700 && version < 850)
+			return false;
+		if (!_nextCuePoint) {
+			_nextCuePoint = 1;
+			const Common::Array<CuePoint> &cuePoints = video->getCuePoints();
+			while (version < 700 && _nextCuePoint <= (int)cuePoints.size() && cuePoints[_nextCuePoint - 1].time <= time)
+				_nextCuePoint++;
+		}
+		cuePoint = _nextCuePoint;
+	}
+	return isPastCuePoint(video->getCuePoints(), Datum(cuePoint), 0, time, false);
+}
+
+void Score::processVideoCuePoints() {
+	for (uint i = 1; i < _channels.size(); i++) {
+		CastMember *cast = _channels[i]->_sprite->_cast;
+		if (!cast || cast->_type != kCastDigitalVideo)
+			continue;
+		DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(cast);
+		if (video->_channel != _channels[i])
+			continue;
+
+		const Common::Array<int> passed = video->processCuePoints();
+		if (passed.empty())
+			continue;
+		// The handlers can remove the video
+		const Common::Array<CuePoint> cuePoints = video->getCuePoints();
+		for (int number : passed)
+			_movie->sendCuePassed(Datum((int)i), number, cuePoints[number - 1].name);
+	}
+}
+
 bool Score::isWaitingForNextFrame() {
 	bool keepWaiting = false;
 	debugC(8, kDebugEvents, "Score::isWaitingForNextFrame(): nextFrameTime: %d, time: %d, sound: %d, click: %d, video: %d", _nextFrameTime, g_system->getMillis(false), _waitForChannel, _waitForClick, _waitForVideoChannel);
@@ -517,7 +564,7 @@ bool Score::isWaitingForNextFrame() {
 		}
 	} else if (_waitForVideoChannel) {
 		Channel *movieChannel = _channels[_waitForVideoChannel];
-		if (movieChannel->isActiveVideo() && movieChannel->_movieRate != 0.0 && !goingTo) {
+		if (movieChannel->isActiveVideo() && movieChannel->_movieRate != 0.0 && !goingTo && !isWaitedVideoCuePassed()) {
 			keepWaiting = true;
 		} else {
 			_waitForVideoChannel = 0;
@@ -781,6 +828,8 @@ void Score::updateNextFrameTime() {
 			} else {
 				// Wait for a digital video in a channel to finish playing
 				_waitForVideoChannel = tempo;
+				_waitForChannelCue = tempoCuePoint;
+				_nextCuePoint = 0;
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): waiting for video in channel %d before next frame", _waitForVideoChannel);
 				_nextFrameTime = g_system->getMillis();
 			}

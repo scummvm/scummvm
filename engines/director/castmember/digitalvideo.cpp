@@ -194,6 +194,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	_showControls = source._showControls;
 	_directToStage = source._directToStage;
 	_isXtra = source._isXtra;
+	_isStreamed = source._isStreamed;
 	_avimovie = source._avimovie;
 	_qtmovie = source._qtmovie;
 	_dirty = source._dirty;
@@ -259,6 +260,7 @@ CastMember *DigitalVideoCastMember::createFromXtra(Cast *cast, uint16 castId, Xt
 		dv->_preload = (flags & kQTflag_Preload) != 0;
 		dv->_pausedAtStart = (flags & kQTflag_PAS) != 0;
 		dv->_enableSound = (flags & kQTflag_Sound) != 0;
+		dv->_isStreamed = (flags & kQTflag_Stream) != 0;
 	}
 	return dv;
 }
@@ -295,6 +297,8 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	}
 
 	_filename = path;
+	_cuePoints.clear();
+	_cuePointsRead = false;
 
 	Common::Path location = findPath(path);
 	if (location.empty()) {
@@ -485,6 +489,8 @@ void DigitalVideoCastMember::startVideo() {
 		rewindVideo();
 	else
 		_video->start();
+	syncCuePoints();
+	_mostRecentCuePoint = 0;
 
 	debugC(2, kDebugImages, "STARTING VIDEO %s %d/%d", _filename.c_str(), getMovieCurrentTime(), getMovieTotalTime());
 
@@ -920,6 +926,7 @@ void DigitalVideoCastMember::seekMovie(int stamp) {
 	Audio::Timestamp dur = _video->getDuration();
 
 	_video->seek(Audio::Timestamp(_channel->_startTime * 1000 / getTimeScale(), dur.framerate()));
+	syncCuePoints();
 
 	if (_channel->_movieRate == 0.0) {
 		_getFirstFrame = true;
@@ -961,6 +968,7 @@ void DigitalVideoCastMember::setMovieTime(int units) {
 
 	Audio::Timestamp dur = _video->getDuration();
 	_video->seek(Audio::Timestamp(units * 1000 / getTimeScale(), dur.framerate()));
+	syncCuePoints();
 
 	if (_channel->_movieRate == 0.0) {
 		_getFirstFrame = true;
@@ -1091,6 +1099,77 @@ Common::String DigitalVideoCastMember::getTrackText(int track) {
 	return quickTime && g_director->getPlatform() != Common::kPlatformWindows ? quickTime->getTrackText(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600)) : Common::String();
 }
 
+// They are the samples of a text track, D6+
+void DigitalVideoCastMember::readCuePoints() {
+	Video::QuickTimeDecoder *quickTime = g_director->getVersion() >= 600 ? getQuickTime() : nullptr;
+	_cuePointsRead = true;	// Loading the file has cleared it
+	if (!quickTime)
+		return;
+
+	int cueTrack = -1;
+	for (uint i = 0; cueTrack < 0 && i < quickTime->getMediaTrackCount(); i++) {
+		if (quickTime->getMediaTrack(i)->title.contains("SoundEdit Cue Point Data"))
+			cueTrack = i;
+	}
+	// The QuickTime xtra also takes chapters
+	for (uint i = 0; cueTrack < 0 && _isXtra && i < quickTime->getMediaTrackCount(); i++) {
+		for (uint32 id : quickTime->getMediaTrack(i)->chapterTracks) {
+			for (uint j = 0; cueTrack < 0 && j < quickTime->getMediaTrackCount(); j++) {
+				if (quickTime->getMediaTrack(j)->id == id && quickTime->getMediaTrack(j)->mediaType == MKTAG('t', 'e', 'x', 't'))
+					cueTrack = j;
+			}
+		}
+	}
+	if (cueTrack < 0)
+		return;
+
+	if (_isXtra && _isStreamed && !quickTime->getMediaTrack(cueTrack)->isPreloaded) {
+		debugC(2, kDebugLoading, "DigitalVideoCastMember::readCuePoints(): the cue points of %s are not preloaded, so Director does not use them", _filename.c_str());
+		return;
+	}
+	if (!quickTime->getTextTrackDesc(cueTrack))
+		warning("STUB: DigitalVideoCastMember::readCuePoints(): Unknown format of the cue points in %s", _filename.c_str());
+
+	Audio::Timestamp start;
+	Common::String name;
+	for (uint i = 0; quickTime->getTextSample(cueTrack, i, start, name); i++) {
+		CuePoint cuePoint;
+		cuePoint.time = start.msecs();
+		cuePoint.name = decodeCuePointName(name);
+		_cuePoints.push_back(cuePoint);
+	}
+}
+
+const Common::Array<CuePoint> &DigitalVideoCastMember::getCuePoints() {
+	if (!_cuePointsRead)
+		readCuePoints();
+	return _cuePoints;
+}
+
+// After a jump the ones before the new time are not sent. The most recent one stays until the next is passed
+void DigitalVideoCastMember::syncCuePoints() {
+	_lastCueTime = getMovieCurrentTimeMillis();
+	_nextCuePoint = 0;
+	while (_nextCuePoint < getCuePoints().size() && _cuePoints[_nextCuePoint].time < (int)_lastCueTime)
+		_nextCuePoint++;
+}
+
+Common::Array<int> DigitalVideoCastMember::processCuePoints() {
+	Common::Array<int> passed;
+	if (!_video || getCuePoints().empty())
+		return passed;
+
+	const uint time = getMovieCurrentTimeMillis();
+	if (time < _lastCueTime)
+		syncCuePoints();
+	_lastCueTime = time;
+	while (_nextCuePoint < _cuePoints.size() && _cuePoints[_nextCuePoint].time <= (int)time)
+		passed.push_back(++_nextCuePoint);
+	if (!passed.empty())
+		_mostRecentCuePoint = passed.back();
+	return passed;
+}
+
 bool DigitalVideoCastMember::getTrackEnabled(int track) {
 	if (track < 1 || track > getTrackCount())
 		return false;
@@ -1172,6 +1251,12 @@ Datum DigitalVideoCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheCuePointNames:
+		d = getCuePointNames(getCuePoints());
+		break;
+	case kTheCuePointTimes:
+		d = getCuePointTimes(getCuePoints());
+		break;
 	case kTheCenter:
 		d = _center;
 		break;

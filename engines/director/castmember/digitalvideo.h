@@ -22,6 +22,7 @@
 #ifndef DIRECTOR_CASTMEMBER_DIGITALVIDEO_H
 #define DIRECTOR_CASTMEMBER_DIGITALVIDEO_H
 
+#include "director/sound.h"
 #include "director/castmember/castmember.h"
 
 namespace Video {
@@ -93,6 +94,10 @@ public:
 	int getTrackTime(int track, bool isEnd);
 	int findTrackSample(int track, bool isForward, bool onlyKeyFrames);
 	Common::String getTrackText(int track);
+	const Common::Array<CuePoint> &getCuePoints();
+	// Returns the numbers of the ones which are passed since the last call
+	Common::Array<int> processCuePoints();
+	int getMostRecentCuePoint() const { return _mostRecentCuePoint; }
 	bool getTrackEnabled(int track);
 	void setTrackEnabled(int track, bool value);
 
@@ -143,6 +148,15 @@ public:
 	void updateControlBar(bool hadControlBar);
 
 private:
+	void readCuePoints();
+	void syncCuePoints();
+
+	Common::Array<CuePoint> _cuePoints;
+	bool _cuePointsRead = false;
+	uint _nextCuePoint = 0;
+	int _mostRecentCuePoint = 0;	// From 1 on
+	uint _lastCueTime = 0;
+	bool _isStreamed = false;	// The file is played before all of it is loaded
 	Video::QuickTimeDecoder *getQuickTime();
 	int getTrackIndex(int track);
 	void updateMovieRect();

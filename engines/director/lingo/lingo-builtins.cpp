@@ -4624,6 +4624,15 @@ void LB::b_isPastCuePoint(int nargs) {
 		return;
 	}
 
+	if (source.type == SPRITEREF) {
+		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(source.u.i);
+		if (sprite && sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
+			DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(sprite->_cast);
+			g_lingo->push(Datum(isPastCuePoint(video->getCuePoints(), cuePoint, 0, video->getMovieCurrentTimeMillis(), false)));
+			return;
+		}
+	}
+
 	g_lingo->lingoError("isPastCuePoint: Handler not defined");
 	g_lingo->pushVoid();
 }

@@ -287,6 +287,8 @@ public:
 	int _waitForChannelCue;
 	int _nextCuePoint;	// Set when the wait for the next one begins
 	bool isWaitedCuePassed();
+	bool isWaitedVideoCuePassed();
+	void processVideoCuePoints();
 	int _waitForVideoChannel;
 	bool _waitForClick;
 	bool _waitForClickCursor;
