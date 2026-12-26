@@ -426,6 +426,7 @@ const TheEntityField fields[] = {
 	{ kTheWindow,	"rect",			kTheRect,		400 },//				D4 p
 	{ kTheWindow,	"title",		kTheTitle,		400 },//				D4 p
 	{ kTheWindow,	"titleVisible",	kTheTitleVisible,400 },//				D4 p
+	{ kTheWindow,	"sizeState",	kTheSizeState,	1000 },//								D10 p
 	{ kTheWindow,	"sourceRect",	kTheSourceRect,	400 },//				D4 p
 	{ kTheWindow,	"visible",		kTheVisible,	400 },//				D4 p
 	{ kTheWindow,	"windowType",	kTheWindowType,	400 },//				D4 p

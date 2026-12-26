@@ -196,6 +196,10 @@ public:
 	Common::Rect getDrawRect() const;
 	void setDrawRect(const Common::Rect &rect);
 	void setModal(bool modal);
+	void setMinimized(bool minimized);
+	bool isMinimized() const { return _minimized; }
+	void setMaximized(bool maximized);
+	bool isShown() const;	// Also when it is minimized
 	bool getModal() { return _isModal; };
 	void setFileName(Common::String filename);
 	Common::String getFileName() { return _fileName.toString(g_director->_dirSeparator); }
@@ -314,6 +318,7 @@ private:
 	Common::Array<LingoState *> _frozenLingoStates;
 	LingoState *_lingoPlayState;
 	bool _isStage;
+	bool _minimized = false;
 	Movie *_currentMovie;
 	Common::String _currentPath;
 	Common::StringArray _movieQueue;

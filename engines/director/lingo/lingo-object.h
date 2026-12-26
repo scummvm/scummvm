@@ -312,6 +312,9 @@ void m_handlers(int nargs);
 void m_close(int nargs);
 void m_forget(int nargs);
 void m_moveToBack(int nargs);
+void m_minimize(int nargs);
+void m_maximize(int nargs);
+void m_restore(int nargs);
 void m_moveToFront(int nargs);
 void m_open(int nargs);
 

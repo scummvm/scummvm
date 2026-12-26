@@ -282,6 +282,7 @@ public:
 	void setZoomable(bool zoomable) { _borderIsDirty |= zoomable != _zoomable; _zoomable = zoomable; }
 	bool isZoomable() const { return _zoomable; }
 	bool isZoomed() const { return !_unzoomedDims.isEmpty(); }
+	void toggleZoom();
 
 	/**
 	 * Set a background pattern for the window.
@@ -442,7 +443,6 @@ private:
 	Common::Rect getTitleBox(WindowClick part) const;
 	void toggleCollapse();
 	bool isInResizeButton(int x, int y) const;
-	void toggleZoom();
 	WindowClick isInScroll(int x, int y) const;
 
 protected:

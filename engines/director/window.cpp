@@ -777,10 +777,34 @@ void Window::setVisible(bool visible, bool silent) {
 	if (!visible && _isModal)
 		setModal(false);
 
+	_minimized = false;
 	_window->setVisible(visible);
 
 	if (visible)
 		_wm->setActiveWindow(getId());
+}
+
+bool Window::isShown() const {
+	return _minimized || _window->isVisible();
+}
+
+// shortcut: there is no taskbar, only a script can bring the window back
+void Window::setMinimized(bool minimized) {
+	if (_isStage)
+		return;
+	if (minimized)
+		setVisible(false);
+	else if (_minimized)
+		setVisible(true);
+	_minimized = minimized;
+}
+
+void Window::setMaximized(bool maximized) {
+	if (_isStage)
+		return;
+	setVisible(true);
+	if (_window->isZoomed() != maximized)
+		_window->toggleZoom();
 }
 
 void Window::ensureMovieIsLoaded() {
@@ -1130,6 +1154,8 @@ bool Window::step() {
 					_currentMovie->getScore()->_disableGoPlayUpdateStage = true;
 					for (auto &it : _currentMovie->getScore()->_channels)
 						it->updateDrawnBbox();
+					if (_vm->getVersion() >= 800)
+						LingoTimeout::sendEvent("prepareMovie");
 					_currentMovie->processEvent(kEventPrepareMovie);
 					_currentMovie->getScore()->_disableGoPlayUpdateStage = false;
 				}
@@ -1154,8 +1180,6 @@ bool Window::step() {
 				_overviewStartTime = g_system->getMillis();
 			}
 			stepOverviewClips();
-					if (_vm->getVersion() >= 800)
-						LingoTimeout::sendEvent("prepareMovie");
 			stepOverviewCharts();
 			return true;
 		case kPlayPausedAfterLoading:
