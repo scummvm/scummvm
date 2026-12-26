@@ -420,7 +420,7 @@ void MacFONTFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color)
 
 	// for the underLine font, we need to draw the line at the whole area, which includes the kerning space.
 	if ((_data._slant & kMacFontUnderline) && glyph->kerningOffset) {
-		int underlineY = y + _data._ascent + 2;
+		int underlineY = y + _data._ascent + 1;
 
 		if (underlineY >= 0 && underlineY < dst->h) {
 			int underlineXStart = x - glyph->kerningOffset;
@@ -524,7 +524,7 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	data._slant = slant;
 
 	// update the height, for shadow and outline font, we are drawing the outline, thus we may have 2 more pixel height
-	// for the underLine, we are drawing the line at ascent + 2, so we shall extend the height when we need.
+	// for the underLine, we are drawing the line at ascent + 1, so we shall extend the height when we need.
 	if ((slant & kMacFontShadow) || (slant & kMacFontOutline))
 		data._fRectHeight += 2;
 	else if (slant & kMacFontUnderline) {
@@ -780,7 +780,7 @@ static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent) {
 		glyph->kerningOffset = 0;
 
 	for (int x = 0; x < glyph->width; x++)
-		*((byte *) src->getBasePtr(x, ascent + 2)) = 1;
+		*((byte *) src->getBasePtr(x, ascent + 1)) = 1;
 }
 
 static void makeShadow(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
