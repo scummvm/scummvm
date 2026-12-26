@@ -1034,6 +1034,12 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 				// Director 11.0 forgets the fraction of the kerning here
 				const int start = isDirector110 ? x : unkerned + (exactKerning >> 16);
 				const int stop = getTabPosition(format, start, left, right, width, decimalWidth < 0 ? width : decimalWidth);
+				// and moves the tab to the next line if there is no room
+				if (isDirector110 && stop >= right && next > i) {
+					line.positions.pop_back();
+					lastSpace = next;
+					break;
+				}
 				unkerned = isDirector110 ? stop : unkerned + stop - start;
 				if (isDirector110)
 					exactKerning = 0;
@@ -1104,17 +1110,21 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		if (isDirector110 && isLast)
 			descent = MAX(descent, minHeight - ascent);
 		line.top = bottom;
-		if (isFirst)
+		// An empty last line has only its own height. The one of an empty text is
+		// like others in Director 11.0, before that it has the space above
+		const bool isEnd = next == _text.size() && isLast;
+		const bool isEmptyEnd = isEnd && i == next && (i || !isDirector110);
+		if (isFirst && (!isEmptyEnd || (!i && g_director->getVersion() < 1100)))
 			bottom += format.topSpacing;
-		bottom += format.lineHeight ? format.lineHeight : ascent + descent;
+		bottom += format.lineHeight && !isEmptyEnd ? format.lineHeight : ascent + descent;
 		line.baseline = bottom - descent;
 		line.baseline3D = bottom - descent3D;
-		if (isLast)
+		if (isEnd ? isDirector110 && !isEmptyEnd : isLast)
 			bottom += format.bottomSpacing;
 		line.bottom = bottom;
 		lines.push_back(line);
 
-		if (next == _text.size() && isLast)
+		if (isEnd)
 			break;
 		i = next + isLast;
 		paragraph += isLast;
@@ -1142,20 +1152,30 @@ Common::Point TextXtraCastMember::getCharLocation(int position) {
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	const uint i = CLIP<int>(position - 1, 0, _text.size());
 	const uint line = findLine(lines, i);
-	return Common::Point(lines[line].positions[i - lines[line].start], lines[line].bottom - 1);
+	int bottom = lines[line].bottom;
+	// Director 11.5 does not count the space below the paragraph
+	if (g_director->getVersion() >= 1150 && lines[line].end < _text.size() && TextXtra::isLineBreak(_text[lines[line].end]))
+		bottom -= _paragraphs[MIN<uint>(getParagraph(lines[line].start), _paragraphs.size() - 1)].bottomSpacing;
+	return Common::Point(lines[line].positions[i - lines[line].start], bottom - 1);
 }
 
 int TextXtraCastMember::getCharAt(const Common::Point &location) {
 	load();
 	Common::Array<const Graphics::Font *> fonts;
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+	const int version = g_director->getVersion();
 	uint line = 0;
-	while (line < lines.size() && lines[line].bottom <= location.y)
+	while (line < lines.size() && lines[line].bottom + (version >= 1100 && version < 1150) <= location.y)
 		line++;
-	if (line == lines.size())
-		return _text.size() + 1;
+	if (line == lines.size()) {
+		if (version < 1100)
+			return _text.size() + 1;
+		line--;
+	}
 	if (location.y < 0)
 		return 1;
+	if (version >= 1150 && lines[line].start == lines[line].end)
+		return lines[line].start + 2;
 	uint i = 0;
 	while (i + 1 < lines[line].positions.size() && lines[line].positions[i + 1] <= location.x)
 		i++;
