@@ -534,15 +534,22 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	if (_room->id == kHummers) {
 		_radioLine = 0;
 		_npcFrame = 17;
+		_templeActions.crates = randomVariant(3);
 	}
+	if (_room->id == kCrypt)
+		_templeActions.symbols = flag(kReadSymbols) ? randomVariant(3) : 0;
+	if (_room->id == kBallRoom && !flag(kTriedSlot))
+		_templeActions.slot = 0;
 	if (_room->id == kColiseum) {
 		memset(_coliseumActors, 0, sizeof(_coliseumActors));
+		_soldierPause = _tarantulaReply = 0;
 		_npcFrame = 191;
-		_npcHold = 60;
 	}
 	if (_room->id == kBallRoom && (restore || entry != 7062))
 		_overlayFrame = 39;
 	if (_room->id == kTemple) {
+		_templeActions.table = 2 + randomVariant(2);
+		_templeActions.boxes = 1 + randomVariant(2);
 		_npcFrame = 48;
 		_npcHold = 5;
 	}
@@ -582,9 +589,14 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 void RunawayEngine::enter(uint entry) {
 	// Some entrances start partway through Brian's stride.
 	byte frame = 0;
-	if (entry == 3031)
+	if (entry == 7071)
+		frame = 1;
+	else if (entry == 3031)
 		frame = 2;
-	else if (entry == 3030 || entry == 7021 || (_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
+	else if (entry == 7031)
+		frame = 6;
+	else if (entry == 3030 || entry == 7021 || entry == 7051 || entry == 7052 || entry == 7061 ||
+			(_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
 		frame = 4;
 	if (chapterTwo())
 		enterChapterTwo(entry);
@@ -616,6 +628,14 @@ void RunawayEngine::updateCamera() {
 	}
 	if (_room->id == kRitualHut) {
 		_camera = Common::Point(0, CLIP<int>(_position.y - 464, 0, 176) * limits.bottom / 176);
+		return;
+	}
+	if (_room->id == kHummers) {
+		_camera = Common::Point(CLIP<int>(_position.x - 440, 0, 480) * limits.right / 480, 0);
+		return;
+	}
+	if (_room->id == kStatueMouth) {
+		_camera = Common::Point(CLIP<int>(_position.x - 200, 0, 1164) * limits.right / 1164, 0);
 		return;
 	}
 	_camera.x = CLIP<int>(_position.x - 512, limits.left, limits.right);
@@ -867,6 +887,8 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 			target.x = CLIP<int>(target.x, 61, 1323);
 		else if (_room->id == kBeachBar)
 			target.x = CLIP<int>(target.x, 125, 1111);
+		else if (_room->id == kHummers && !walkZone(target))
+			target.x = CLIP<int>(target.x, 450, 1050);
 		else if (_room->id == kTemple && !canWalkToZone(walkZone(target))) {
 			// Project clicks onto the current level, then route on the full map.
 			if (flag(kUpperPlatform)) {
@@ -880,7 +902,7 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 		RunawayWalkMap map(_room->width, _room->height, _mask, floor.empty() ? _maps : floor);
 		if (!map.projectToFloor(target))
 			return;
-		if ((atBeach() || _room->id == kTemple) && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
+		if ((atBeach() || chapterThree()) && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
 			return;
 	}
 	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51, _walk.zone());
@@ -906,6 +928,14 @@ const Hotspot *RunawayEngine::hotspot(byte id) const {
 		return &kKaiAtHut;
 	if (_room->id == kBronco && id == 4 && flag(kJoshuaHelping))
 		return &kJoshuaAtBronco;
+	if (_room->id == kTemple && id == 14 && flag(kUnlockedPlatform))
+		return &kUnlockedControls;
+	if (_room->id == kStatueHead) {
+		if (id == 1 && flag(kReturnedFromHead) && !flag(kRaisedCatwalk))
+			return &kLowerPlatform;
+		if (id == 2 && flag(kEnteredMouth))
+			return &kEnterStatueMouth;
+	}
 	if (_demo) {
 		if (_room->id == kOutside && id == 8) return &kDemoBleach;
 		if (_room->id == kOutside && id == 9) return &kDemoSaw;
@@ -1090,8 +1120,12 @@ bool RunawayEngine::canSkipExit(byte id) const {
 RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 	if (_room->id == kBeachBar && id == 9 && _selected == kCigarHolder && flag(kChalkMould) != 1)
 		return {1, nullptr};
-	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase) && _selected != kRing)
-		return {343, nullptr};
+	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase))
+		return {_selected == kRing ? 344u : 343u, "PUT # IN @"};
+	if (_room->id == kCrypt && id == 2 && _selected == kStenchazol && flag(kNeedDistraction))
+		return {323, "LEAVE # AS CLOSE AS POSSIBLE TO THE TIKI TEMPLE"};
+	if (_room->id == kStatueMouth && id == 3 && _selected == kStrongBag && flag(kLiftedHat) && !flag(kCaughtSpider))
+		return {317, "PUT THE SPIDER UNDER THE HAT INTO THE BAG"};
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
 		return {_selected == kMonkey ? 70u : 317u, "PUT # IN @"};
 
@@ -1334,7 +1368,8 @@ void RunawayEngine::drawActor() {
 		(_room->id == kBallRoom && ((animation == 19 && _heldFrame == 11) ||
 		(animation == 27 && _heldFrame == 4))) ||
 		(_room->id == kStatueMouth && animation == 28 && _heldFrame == 52) ||
-		(_room->id == kOpening && animation == 12 && (_heldFrame == 88 || _heldFrame == 104)) ||
+		(_room->id == kOpening && ((animation == 12 && (_heldFrame == 15 || _heldFrame == 88 || _heldFrame == 104)) ||
+		(animation == 14 && _heldFrame == 49))) ||
 		(_room->id == kOConnor && animation == 5 && _heldFrame == 72) ||
 		(_room->id == kOutside && animation == 48 && _heldFrame == 64);
 	if (!_animation && _speechIndex >= 0 && speechPose) {
@@ -1409,20 +1444,31 @@ void RunawayEngine::drawBrian() {
 			// Only the ground floor receives Brian's shadow.
 			params.shadowStrength = light <= 4 ? lights[light][0] : 0;
 		}
-	} else if ((_room->id == kStatueMouth || _room->id == kOpening) && light) {
-		const int level = MAX(20, 31 - light);
-		params.light[0] = params.light[2] = level;
-		params.light[1] = level * 2 / 3;
-	} else if (_room->id == kCrypt && light) {
-		static const byte levels[] = {100, 80, 75, 65, 55};
-		if (light < ARRAYSIZE(levels))
-			memset(params.light, levels[light], 3);
+	} else if (_room->id == kStatueMouth && light) {
+		static const byte lights[][3] = {{100,100,100}, {30,26,30}, {29,25,29}, {28,24,28}, {27,23,27},
+			{26,22,26}, {25,21,25}, {24,21,24}, {23,20,23}, {22,19,22}, {21,18,21}, {20,17,20},
+			{19,16,19}, {18,15,18}, {17,15,17}, {16,14,16}, {15,13,15}};
+		if (light < ARRAYSIZE(lights))
+			memcpy(params.light, lights[light], 3);
+	} else if (_room->id == kOpening && light) {
+		params.light[0] = params.light[2] = 30;
+		params.light[1] = 20;
+	} else if ((_room->id == kCrypt || _room->id == kBallRoom) && light) {
+		static const byte crypt[][4] = {{100,100,100,100}, {80,75,75,100}, {75,70,70,80}, {65,61,61,55}, {55,51,51,50}};
+		static const byte cube[][4] = {{100,100,100,100}, {80,75,75,100}, {70,66,66,100}, {60,56,56,100}, {50,47,47,100}};
+		const auto &lights = _room->id == kCrypt ? crypt : cube;
+		if (light < ARRAYSIZE(lights)) {
+			memcpy(params.light, lights[light], 3);
+			params.shadowStrength = lights[light][3];
+		}
 	} else if ((_room->id == kHummers || _room->id == kOConnor) && light) {
 		memset(params.light, 75, 3);
 		params.shadowStrength = 70;
-	} else if ((_room->id == kBallRoom || _room->id == kStatueHead) && light)
-		memset(params.light, 70, 3);
-	else if (_room->id == kShelter && light < ARRAYSIZE(shelterLights))
+	} else if (_room->id == kStatueHead && light) {
+		params.light[0] = params.light[2] = 70;
+		params.light[1] = 60;
+		params.shadowStrength = 0;
+	} else if (_room->id == kShelter && light < ARRAYSIZE(shelterLights))
 		memcpy(params.light, shelterLights[light], 3);
 	else if (_room->id == kTower && light < ARRAYSIZE(towerLights))
 		memcpy(params.light, towerLights[light], 3);

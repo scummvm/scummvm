@@ -357,7 +357,7 @@ void RunawayEngine::advanceSpeech() {
 	if (_audio.lineId(_speechIndex) / 10 != group || !startLine()) {
 		_speechIndex = -1;
 		_subtitle.clear();
-		if (_room && _room->id == kHummers && _npcSpeaking)
+		if (_room && _room->id == kHummers && !_inventory && _npcSpeaking)
 			_npcFrame = 11;
 	}
 }
@@ -430,7 +430,8 @@ void RunawayEngine::nextCommand() {
 			return;
 		if (_doorDirection && (_commands.front().type == kWaitForDoor || _commands.front().type == kMoveDoor))
 			return;
-		if (_commands.front().type == kReply && !turnToSpeak())
+		// Inventory dialogue (the envelope) runs with the room actors paused.
+		if (_commands.front().type == kReply && !_inventory && !turnToSpeak())
 			return;
 		if (_commands.front().type == kAnimate && chapterTwo() && !readyForChapterTwoAnimation())
 			return;
@@ -825,6 +826,20 @@ uint RunawayEngine::animationFrameTime() const {
 		if (_animation == 15 || _animation == 17)
 			return 80;
 		break;
+	case kArrival: case kMonitor:
+		return 80;
+	case kEscape:
+		if (_animation == 4)
+			return 40;
+		break;
+	case kColiseum:
+		if (_animation == 35 || _animation == 37)
+			return 80;
+		break;
+	case kTemple:
+		if (_animation == 36)
+			return 80;
+		break;
 	case kOConnor:
 		if (_animation == 3)
 			return 80;
@@ -865,7 +880,7 @@ void RunawayEngine::update(uint32 now) {
 	}
 	_roomTime += elapsed;
 	if (chapterThree())
-		updateTempleDialogue(elapsed);
+		updateChapterThree(elapsed);
 	else if (_room->id == kBalcony)
 		updateBalconyDialogue(elapsed);
 	else if (_entry == 4080)
@@ -918,6 +933,9 @@ void RunawayEngine::update(uint32 now) {
 				_animationFrame -= frames;
 			else
 				_animationFrame += frames;
+		} else if (_room->id == kBallRoom && _animation == 25 && _animationLast == 170 && _speechIndex >= 0) {
+			// Brian keeps reaching into point A until the end of the spoken line.
+			_animationFrame = 134 + (frames - remaining - 1) % 37;
 		} else {
 			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
 			_heldFrame = _animationLast;
@@ -946,14 +964,26 @@ void RunawayEngine::update(uint32 now) {
 	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);
 	if (_panDuration) {
 		const int left = _commandDelay;
+		const int oldX = _camera.x;
 		_camera.x = _panEnd.x + (_panStart.x - _panEnd.x) * left / (int)_panDuration;
 		_camera.y = _panEnd.y + (_panStart.y - _panEnd.y) * left / (int)_panDuration;
+		if (_room->id == kStatueMouth && left) {
+			// Brian continues walking in the dark while the camera pans.
+			static const int steps[] = {570, 610, 660, 750, 800, 850};
+			for (int x : steps) {
+				if (oldX < x && x <= _camera.x)
+					_audio.playFootstep(1, 1250, 200);
+			}
+		}
 		if (!left)
 			_panDuration = 0;
 	}
 	if (_headMovement.active())
 		_headMovement.update(_roomTime, _random, RunawayIdleHead::kTurtle);
-	if ((!_walk.active() || _walkInBackground) && !_animation && !_headMovement.blocking() &&
+	// Kordsmeier answers Chapman during the walk, once Chapman has finished.
+	const bool arrivalReply = _room->id == kArrival && _animation == 12 && _animationFrame >= 76 &&
+			!_commands.empty() && _commands.front().type == kReply;
+	if ((!_walk.active() || _walkInBackground) && (!_animation || arrivalReply) && !_headMovement.blocking() &&
 			!_zoomDirection && !_dialogue && !_commandDelay)
 		nextCommand();
 	if (_commands.empty() && _speechIndex < 0 && !_animation)

@@ -33,23 +33,23 @@ const Hotspot kHotspots[] = {
 	{"EXIT", {1175, 831}, {1100, 825}, 301, 302, 0, -1, 1, 4, "GO THROUGH #"},
 	{"ADJACENT ROOM", {343, 828}, {260, 820}, 303, 304, 0, 0, 1, 4, "GO TO THE #"},
 	{"LADDER", {909, 832}, {923, 820}, 305, 306, 1, 1, 1, 4, "CLIMB #"},
-	{"SURVEILLANCE CAMERA", {677, 478}, {690, 870}, 307, 308, 0, 0, 1, 2, nullptr},
+	{"SURVEILLANCE CAMERA", {677, 478}, {690, 870}, 307, 308, 0, 0, 1, 2, "TEAR APART #"},
 	{"BRIEFCASE", {674, 863}, {674, 845}, 309, 310, 0, 0, 1, 2, "OPEN #"},
 	{"CHAIR", {617, 830}, {580, 845}, 311, 312, 0, 0, 1, 2, "SIT ON #"},
-	{"COMPUTER", {617, 830}, {590, 845}, 313, 314, 0, 0, 1, 2, "USE #"},
-	{"TABLE", {1197, 859}, {1215, 844}, 315, 316, 1, 1, 1, 2, nullptr},
-	{"BOXES", {217, 849}, {195, 830}, 317, 318, 1, 1, 1, 2, nullptr},
+	{"COMPUTER", {617, 830}, {590, 845}, 313, 314, 0, 0, 1, 2, "FOOL AROUND WITH THE COMPUTER"},
+	{"TABLE", {1197, 859}, {1215, 844}, 315, 316, 1, 1, 1, 2, "RUMMAGE THROUGH ITEMS ON THE TABLE"},
+	{"BOXES", {217, 849}, {195, 830}, 317, 318, 1, 1, 1, 2, "OPEN #"},
 	{"DOORMAT", {136, 532}, {100, 550}, 319, 320, 0, 1, 1, 2, nullptr},
 	{"BUCKET", {304, 505}, {304, 550}, 321, 322, 1, 1, 1, 2, "LOOK INSIDE #"},
-	{"STATUE", {}, {615, 270}, 323, 324, 0, 0, 1, 2, nullptr},
-	{"ADJACENT PLATFORM", {}, {645, 655}, 325, 326, 0, 0, 1, 2, nullptr},
+	{"STATUE", {}, {615, 270}, 323, 324, 0, 0, 1, 2, "CLIMB TO THE TOP OF THE STATUE"},
+	{"ADJACENT PLATFORM", {}, {645, 655}, 325, 326, 0, 0, 1, 2, "LIFT #"},
 	{"CONTROLS", {763, 689}, {775, 675}, 327, 328, 1, 1, 1, 2, "USE #"},
 };
 
 const ItemAction kItems[] = {
 	{kCard, 7, 346, nullptr},
 	{kSunglasses, 4, 340, nullptr},
-	{kRing, 5, 344, nullptr},
+	{kRing, 5, 344, "OPEN @ WITH #"},
 	{kRing, 7, 345, nullptr},
 	{kSocketCam, 4, 341, nullptr},
 	{kSocketCam, 9, 349, nullptr},
@@ -111,7 +111,7 @@ void useComputer(RunawayEngine &vm) {
 		vm.say(14, 8);
 		vm.setFlag(kUsedComputer, 2);
 	} else if (vm.flag(kUsedComputer)) {
-		vm.say(14, 2);
+		vm.say(14, 2 + vm.randomVariant(2));
 	} else {
 		vm.say(14);
 		useChair(vm);
@@ -285,7 +285,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kTriedBriefcase);
 		break;
 	case 311:
-		vm.say(11, vm.flag(kSawChair));
+		vm.say(11, (vm.flag(kSawChair) || vm.flag(kUsedComputer)) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawChair);
 		break;
 	case 312:
@@ -301,14 +301,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 313:
-		vm.say(13, vm.has(kAmoebaChart) ? 2 : vm.flag(kSawComputer));
-		vm.setFlag(kSawComputer);
+		vm.say(13, vm.has(kAmoebaChart) ? 2 : 0);
+		if (!vm.has(kAmoebaChart) && !vm.flag(kSawComputer)) {
+			vm.delay(1000);
+			vm.say(13, 1);
+			vm.setFlag(kSawComputer);
+		}
 		break;
 	case 314:
 		useComputer(vm);
 		break;
 	case 315:
-		vm.say(15, vm.flag(kSawTable));
+		vm.say(15, vm.flag(kSawTable) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawTable);
 		break;
 	case 316:
@@ -321,7 +325,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kSawTable);
 			vm.setFlag(kTookBag);
 		} else {
-			vm.say(16, 2 + vm.randomVariant(2));
+			vm.say(16, vm.templeActions().table);
+			vm.templeActions().table = 2 + vm.randomVariant(2);
 		}
 		break;
 	case 317: case 318:
@@ -336,7 +341,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.receive(kSocketCam, 17, 1, 2);
 			vm.setFlag(kTookCamera);
 		} else if (action == 318) {
-			vm.say(18, 1 + vm.randomVariant(2));
+			vm.say(18, vm.templeActions().boxes);
+			vm.templeActions().boxes = 1 + vm.randomVariant(2);
 		} else if (vm.flag(kTookCamera) == 1) {
 			vm.say(17, 2);
 			vm.setFlag(kTookCamera, 2);
@@ -481,6 +487,8 @@ const Room kScene7020 = {
 	nullptr, 0, performAction
 };
 
+const Hotspot kUnlockedControls = {"CONTROLS", {763, 689}, {775, 675}, 327, 328, 1, 1, 4, 4, "CLIMB UP TO THE STATUE'S MOUTH"};
+
 void RunawayEngine::setTempleLevel(bool upper) {
 	setFlag(kUpperPlatform, upper);
 	_roomTimer = upper && !flag(kCameraLoop) ? (30 + randomVariant(30)) * 1000 : 0;
@@ -495,16 +503,20 @@ void RunawayEngine::walkToTempleHotspot(byte id, uint action, int approach) {
 	else if ((action == 304 && flag(kCameraLoop)) || (action == 309 && flag(kOpenedBriefcase)) ||
 			(action == 344 && !flag(kOpenedBriefcase)))
 		approach = 1;
-	else if (action == 305 && flag(kSawTempleLadder))
+	else if ((action == 305 && flag(kSawTempleLadder)) || (action == 315 && flag(kSawTable)) ||
+			(action == 316 && flag(kTookBag)) || (id == 9 && flag(kTookCamera)) ||
+			(action == 320 && flag(kTookTape)) || (id == 11 && flag(kSawBucket)) ||
+			(action == 328 && flag(kTriedPlatform) && !flag(kUnlockedPlatform)))
 		approach = 0;
 
 	if (approach == 1) {
+		static const byte facing[] = {0, 0, 7, 1, 4, 0, 5, 5, 1, 7, 5, 4, 0, 0, 1};
 		if (id == 3 && flag(kUpperPlatform))
 			walk(Common::Point(973, 639), 5, true);
 		else
-			walk(spot.approach, runawayFacingTo(spot.approach, spot.lookAt), true);
+			walk(spot.approach, facing[id], true);
 	} else {
-		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt));
+		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt), true);
 	}
 }
 
@@ -593,9 +605,6 @@ void RunawayEngine::updateTempleCamera() {
 }
 
 void RunawayEngine::advanceTemple() {
-	if (_overlayFrame && ++_overlayFrame > 45)
-		_overlayFrame = 0;
-
 	// The surveillance camera pauses in the middle and at both ends of its arc.
 	if (_animation == 32 && _overlay != 2 && (_animationFrame < 130 || _animationFrame >= 222)) {
 		// Bring it to the centre before Brian reaches it, then hold it still.

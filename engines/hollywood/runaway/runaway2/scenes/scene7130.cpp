@@ -47,7 +47,7 @@ void RunawayEngine::enterEscape() {
 		animate(4, 48, 57);
 		animate(6, 120, 117);
 	}
-	animate(6, 122, 172);
+	animate(6, 121, 172);
 	movie(55);
 	goTo(2000);
 }
@@ -57,7 +57,8 @@ void RunawayEngine::drawEscape() {
 	uint oConnor = _animation == 4 ? _animationFrame : _npcFrame;
 	if (_animation == 6 && _animationLast == 172) {
 		// The radio close-up recedes as Brian starts moving again.
-		oConnor = brian < 137 ? 33 + (brian - 122) : 0;
+		const uint elapsed = (brian - 121) * 60 + MAX<int32>(0, _lastTick - _animationTick);
+		oConnor = elapsed < 15 * 40 ? 33 + elapsed / 40 : 0;
 	} else if (_speechIndex >= 0) {
 		const uint mouth = _audio.mouth(_system->getMillis() - _speechStart);
 		if (_npcSpeaking)

@@ -30,25 +30,25 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"ROOM", {1115, 650}, {1115, 650}, 301, 302, 0, -1, 4, 4, "GO TO THE #"},
+	{"ROOM", {1115, 650}, {1115, 650}, 301, 302, 0, 3, 4, 4, "GO TO THE #"},
 	{"BALL", {643, 415}, {657, 480}, 303, 304, 0, 0, 1, 2, "MOVE #"},
-	{"SLOT", {739, 482}, {713, 470}, 305, 306, 0, 0, 1, 2, nullptr},
-	{"BLACK HOLE", {643, 415}, {660, 370}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"BLACK HOLE", {643, 415}, {570, 380}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"SLOT", {739, 482}, {713, 470}, 305, 306, 0, 0, 1, 2, "PUT HAND IN SLOT"},
+	{"BLACK HOLE", {643, 415}, {660, 370}, 307, 308, 0, 1, 1, 2, "PUT HAND IN BLACK HOLE"},
+	{"BLACK HOLE", {643, 415}, {570, 380}, 309, 310, 0, 1, 1, 2, "PUT HAND IN BLACK HOLE"},
 	{"BALL", {}, {622, 480}, 303, 304, 0, 0, 1, 2, "MOVE #"},
 };
 
 const ItemAction kItems[] = {
 	{kCatalyzingGlove, 2, 317, nullptr},
 	{kCatalyzingGlove, 6, 317, nullptr},
-	{kCard, 3, 313, nullptr},
-	{kMarbles, 2, 311, nullptr},
-	{kMarbles, 6, 311, nullptr},
-	{kDuctTape, 3, 315, nullptr},
+	{kCard, 3, 313, "PUT # IN @"},
+	{kMarbles, 2, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"},
+	{kMarbles, 6, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"},
+	{kDuctTape, 3, 315, "TAPE UP THE SLOT"},
 	{kWorkGlove, 2, 317, nullptr},
 	{kWorkGlove, 6, 317, nullptr},
-	{kStrongBag, 2, 312, nullptr},
-	{kStrongBag, 6, 312, nullptr},
+	{kStrongBag, 2, 312, "PUT @ IN #"},
+	{kStrongBag, 6, 312, "PUT @ IN #"},
 	{kSocketCam, 3, 1, nullptr},
 	{kNoItem, 3, 314, nullptr},
 };
@@ -68,12 +68,13 @@ const Topic kTopics[] = {
 
 void useCard(RunawayEngine &vm) {
 	const byte times = vm.flag(kUsedCard);
-	vm.approach(739, 482, 7);
 	if (times < 2)
 		vm.say(13, times ? 3 : 0);
+	vm.approach(739, 482, 7);
 	vm.movie(!times ? 481 : vm.flag(kPlacedMarbles) ? 483 : 482);
 	vm.changeFlag(kCubeOpen);
 	if (!times) {
+		vm.approach(739, 482, 4);
 		vm.say(13, 1);
 		vm.approach(660, 415, 4);
 		vm.say(13, 2);
@@ -92,9 +93,9 @@ void useGlove(RunawayEngine &vm) {
 		vm.say(17, 8);
 		return;
 	}
-	vm.approach(643, 415, 7);
 	if (!vm.flag(kTriedGlove))
 		vm.say(17, 2);
+	vm.approach(643, 415, 7);
 	vm.animate(23, 1, 26);
 	vm.movie(50);
 	vm.changeFlag(kUsedBall);
@@ -108,7 +109,7 @@ void useGlove(RunawayEngine &vm) {
 		vm.animate(25, 0, 68);
 		vm.animate(25, 69, 113, true);
 		vm.say(17, 4);
-		vm.setPosition(643, 415, 4);
+		vm.approach(643, 415, 4);
 		vm.say(17, 5);
 		vm.setFlag(kTriedGlove);
 	} else {
@@ -122,18 +123,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(1);
 		break;
 	case 302:
-		vm.approach(1115, 650, 3);
 		vm.goTo(7022);
 		break;
 	case 303:
-		vm.say(3, !vm.flag(kPlacedMarbles) ? vm.flag(kCubeOpen) : 2 + vm.flag(kTriedGlove));
+		vm.say(3, vm.flag(kPlacedMarbles) ? 2 + vm.flag(kTriedGlove) : vm.randomVariant(2));
 		break;
 	case 304:
 		if (!vm.flag(kCubeOpen)) {
-			if (vm.flag(kTriedBall) && vm.randomVariant(3))
-				vm.sayGlobal(vm.randomVariant(2) ? 2 : 4);
-			else
-				vm.say(4);
+			switch (vm.flag(kTriedBall) ? vm.randomVariant(3) : 0) {
+			case 0: vm.say(4); break;
+			case 1: vm.sayGlobal(5); break;
+			case 2: vm.sayGlobal(6, vm.randomVariant(2)); break;
+			}
 			vm.setFlag(kTriedBall);
 		} else if (!vm.flag(kPlacedMarbles)) {
 			vm.say(4, vm.flag(kTriedBareBall) ? 9 : 1);
@@ -161,7 +162,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(5, (vm.flag(kUsedCard) ? 2 : 0) + vm.randomVariant(2));
 		break;
 	case 306:
-		vm.say(6, vm.flag(kTriedSlot) ? 1 + vm.randomVariant(2) : 0);
+		vm.say(6, vm.templeActions().slot);
 		vm.setFlag(kTriedSlot);
 		break;
 	case 307:
@@ -170,13 +171,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 308: {
 		const bool first = !vm.flag(kTriedPointA);
 		const bool joke = !first && vm.randomVariant(2);
-		vm.approach(643, 415, 7);
 		if (!joke)
 			vm.say(8, first ? 0 : 3);
 		vm.animate(25, 115, 133);
 		vm.animate(25, 134, 170, true);
 		vm.say(8, first ? 1 : joke ? 7 : 4 + vm.randomVariant(3));
-		vm.animate(25, 133, 115);
+		vm.animate(25, 132, 131);
+		vm.effect(67);
+		vm.animate(25, 130, 115);
 		vm.setPosition(643, 415, 7);
 		if (first || joke)
 			vm.say(8, first ? 2 : 8);
@@ -196,11 +198,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 310:
-		vm.approach(643, 415, 7);
 		vm.animate(29, 1, 25);
 		vm.animate(29, 9, 1);
 		vm.setPosition(643, 415, 7);
-		vm.say(10, vm.has(kAmoebaChart) ? 2 : vm.flag(kTriedPointB));
+		vm.say(10, vm.has(kAmoebaChart) ? 2 : vm.flag(kTriedPointB) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedPointB);
 		break;
 	case 311:
@@ -219,8 +220,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 312:
 		vm.say(12);
-		if (!vm.flag(kCubeOpen))
+		if (!vm.flag(kCubeOpen)) {
+			vm.delay(1000);
 			vm.say(12, 1);
+		}
 		break;
 	case 313:
 		useCard(vm);
@@ -255,16 +258,22 @@ const Room kScene7060 = {
 };
 
 void RunawayEngine::enterBallRoom(uint entry) {
+	if (entry == 7060) {
+		setPosition(739, 482, 7);
+		return;
+	}
 	if (entry == 7062) {
 		if (flag(kGotProbes) && !has(kProbes)) {
 			setPosition(643, 415, 7);
-			animate(25, 125, 125);
 			say(0, 7);
 			queueTake(kCatalyzingGlove);
-			animate(25, 125, 115);
+			animate(25, 125, 125);
+			effect(67);
+			animate(25, 124, 115);
 			setPosition(643, 415, 7);
 			say(0, 8);
 			receive(kProbes, 0, 9);
+			approach(643, 415, 4);
 			say(0, 10);
 		} else {
 			setPosition(685, 391, 7);
@@ -272,15 +281,21 @@ void RunawayEngine::enterBallRoom(uint entry) {
 			setPosition(685, 391, 7);
 			if (flag(kCoveVisits) == 1)
 				say(0, 4);
-			if (flag(kCoveQuestion))
+			if (flag(kCoveQuestion)) {
+				if (flag(kCoveVisits) == 1)
+					delay(600);
 				say(0, flag(kCoveVisits) == 1 ? 5 : 6);
+			}
 		}
 		return;
 	}
-	setPosition(1115, 650, 7);
+	_position = Common::Point(1115, 650);
+	_facing = 7;
 	if (!flag(kVisitedBallRoom)) {
-		if (!flag(kVisitedCrypt))
+		if (!flag(kVisitedCrypt)) {
 			sayGlobal(_restoredContent && randomVariant(2) ? 220 : 234);
+			delay(1000);
+		}
 		say(0);
 		approach(739, 482, 7);
 		say(0, 1);
@@ -342,6 +357,11 @@ void RunawayEngine::chooseDestination(const Topic &topic) {
 }
 
 void RunawayEngine::drawBallRoom() {
+	// Brian's first line on returning with the probes plays in darkness.
+	if (_entry == 7062 && flag(kGotProbes) && !has(kProbes) && has(kCatalyzingGlove)) {
+		_screen.fillRect(Common::Rect(0, kRunawayViewportTop, _screen.w, kRunawayViewportTop + kRunawayViewportHeight), 0);
+		return;
+	}
 #ifdef USE_BINK
 	// The centre section of the glove close-up loops while the player picks a destination.
 	if (_gloveMovie) {

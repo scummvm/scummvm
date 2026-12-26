@@ -520,17 +520,19 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 	// Mode 3 continues through the exit without turning or stopping.
 	const bool walkThrough = (approach == 3 && atBeach()) ||
 			(_room->id == kBeach && action == 321 && flag(kLeftBeachByHighway));
+	// At the gallery opening Brian can turn on the spot but can't walk freely.
+	const bool approachSpot = chapterThree() ? (_room->id == kOpening || canWalkInRoom()) :
+			(canWalkInRoom() && (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0);
 	_selected = 0;
 	_alternate = false;
 	if (skip) {
 		_walk.reset(_position);
 	} else if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
 		faceStatueHotspot(id);
-	} else if (_room->id == kTemple ||
-			(canWalkInRoom() && (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0)) {
+	} else if (approachSpot) {
 		_pendingAction = action;
-		if (_room->id == kTemple)
-			walkToTempleHotspot(id, action, approach);
+		if (chapterThree())
+			walkToChapterThreeHotspot(id, action, approach);
 		else
 			walk(spot->approach, walkThrough ? 0xff : runawayFacingTo(spot->approach, spot->lookAt), true, !walkThrough);
 		if (_walk.active())
@@ -701,7 +703,7 @@ void RunawayEngine::drawInterface() {
 		} else {
 			static const byte eyes[] = {65, 76, 87, 98, 106, 114};
 			const uint frame = _portraitPose >= 4 ? _portraitFrame : 55 + _portraitPose * 11 +
-				(_speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+				(_speechIndex >= 0 && !_npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
 			_portrait.draw(_screen, origin, frame);
 			if (!_portraitDirection)
 				_portrait.draw(_screen, origin, eyes[_portraitPose] - (_portraitBlink != 0));

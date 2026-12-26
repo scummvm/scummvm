@@ -27,26 +27,33 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "GO TO THE #"},
-	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "GO TO THE #"},
+	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "RETURN TO THE STATUE'S MOUTH"},
+	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "RETURN TO THE STATUE'S MOUTH"},
 	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH #"},
 	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH #"},
 };
 
 const ItemAction kItems[] = {
-	{kAdelina, 3, 306, nullptr},
-	{kAdelina, 4, 306, nullptr},
-	{kNoItem, 3, 305, nullptr},
+	{kAdelina, 3, 306, "THROW ADELINA THROUGH THE SLOT"},
+	{kAdelina, 4, 306, "THROW ADELINA THROUGH THE SLOT"},
+	{kNoItem, 3, 305, "THROW # THROUGH THE OPENING"},
 	{kCatalyzingGlove, 4, 1, nullptr},
 	{kMarbles, 4, 1, nullptr},
 	{kSocketCam, 4, 1, nullptr},
 	{kWorkGlove, 4, 1, nullptr},
-	{kNoItem, 4, 305, nullptr},
+	{kNoItem, 4, 305, "THROW # THROUGH THE OPENING"},
 };
+
+void lookThroughOpening(RunawayEngine &vm) {
+	if (!vm.skippingExit()) {
+		vm.animate(16, 1, 17);
+		vm.delay(180);
+	}
+}
 
 void swapSpider(RunawayEngine &vm) {
 	vm.sayGlobal(230, 3);
-	vm.animate(14, 0, 49);
+	vm.animate(14, 1, 49);
 	vm.sayGlobal(231);
 	vm.delay(4000);
 	vm.replyGlobal(231, 1, 34);
@@ -60,7 +67,7 @@ void swapSpider(RunawayEngine &vm) {
 	vm.animate(14, 112, 137);
 	vm.animate(8, 15, 30);
 	vm.movie(51);
-	vm.animate(10, 0, 28);
+	vm.animate(10, 0, 27);
 	vm.setPosition(470, 485, 4);
 	vm.give(kStrongBag);
 	vm.changeFlag(kSwappedSpider);
@@ -69,9 +76,9 @@ void swapSpider(RunawayEngine &vm) {
 	vm.sayGlobal(231, 8);
 	vm.hideItem();
 	vm.sayGlobal(230, 4);
-	vm.setPosition(470, 485, 0);
+	vm.approach(470, 485, 0);
 	vm.sayGlobal(230, 5);
-	vm.animate(16, 0, 16);
+	lookThroughOpening(vm);
 	vm.goTo(7012);
 }
 
@@ -81,15 +88,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(1);
 		break;
 	case 302:
-		vm.animate(6, 0, 51);
+		vm.animate(6, 1, 51);
 		vm.goTo(7071);
 		break;
 	case 303:
-		vm.say(3, vm.flag(kSawOpening) ? 1 + vm.randomVariant(2) : 0);
+		if (vm.flag(kVisitedColiseum))
+			vm.say(3, 1 + vm.randomVariant(2));
+		else
+			vm.say(3, vm.flag(kSawOpening) ? 2 * vm.randomVariant(2) : 0);
 		vm.setFlag(kSawOpening);
 		break;
 	case 304:
-		vm.animate(16, 0, 16);
+		lookThroughOpening(vm);
 		vm.goTo(7010);
 		break;
 	case 306:
@@ -118,6 +128,11 @@ const Room kScene7080 = {
 
 void RunawayEngine::enterOpening(uint entry) {
 	setPosition(470, 485, 0);
+	if (entry >= 7081 && entry <= 7084) {
+		animate(16, 17, 31);
+		if (entry != 7083)
+			approach(470, 485, 4);
+	}
 	switch (entry) {
 	case 7080:
 		if (!flag(kVisitedOpening)) {
@@ -129,42 +144,36 @@ void RunawayEngine::enterOpening(uint entry) {
 		if (!flag(kVisitedOpening)) {
 			reply(0, 1, 36);
 			say(0, 2);
-			animate(16, 0, 16);
+			lookThroughOpening(*this);
 			setFlag(kVisitedOpening);
 			goTo(7011);
 		}
 		break;
-	case 7081:
-		animate(16, 17, 32);
-		break;
 	case 7082:
-		animate(16, 17, 32);
-		animate(12, 2, 1);
-		animate(12, 3, 15);
+		animate(12, 1, 1);
+		animate(12, 1, 15);
 		say(4, 25);
-		animate(12, 16, 54);
+		animate(12, 15, 53);
 		for (uint i = 0; i < 4; ++i)
-			animate(12, 55, 74);
-		animate(12, 75, 88);
+			animate(12, 54, 74);
+		animate(12, 54, 88);
 		say(4, 26);
 		animate(12, 99, 104);
 		say(4, 27);
-		animate(12, 115, 131);
+		animate(12, 115, 130);
 		setPosition(470, 485, 4);
 		say(4, 28);
 		reply(4, 29, 36);
-		setPosition(470, 485, 0);
+		startWalk(470, 485, 0);
 		reply(4, 30, 28);
-		animate(16, 0, 16);
+		waitForWalk();
+		lookThroughOpening(*this);
 		goTo(7010);
 		break;
 	case 7083:
-		animate(16, 17, 32);
 		swapSpider(*this);
 		break;
 	case 7084:
-		animate(16, 17, 32);
-		setPosition(470, 485, 4);
 		sayGlobal(232, 9);
 		break;
 	case 7085:
@@ -172,7 +181,7 @@ void RunawayEngine::enterOpening(uint entry) {
 		say(8);
 		animate(8, 10, 30);
 		movie(52);
-		animate(10, 0, 28);
+		animate(10, 0, 27);
 		setPosition(470, 485, 4);
 		receive(kWalkieTalkie, 8, 1);
 		setFlag(kTookRadio);

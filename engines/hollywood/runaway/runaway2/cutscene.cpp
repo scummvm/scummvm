@@ -314,6 +314,8 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 		case 438: ambient(245, 153, false); break;
 		default: break;
 		}
+	} else if (_clip == "C37.001" && _scene == kArrival && (frame == 88 || frame == 97)) {
+		_audio.playFootstep(7, 480, 0);
 	} else if (_clip == "C37.001" && frame == 110) {
 		// The two interviews share the movie but use different chapter sound banks.
 		effect(_scene == kColonel ? 128 : 25);

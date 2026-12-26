@@ -267,6 +267,7 @@ extern const Room kScene2060, kScene2070, kScene2080, kScene2090, kScene2200;
 extern const Room kScene3010, kScene3020, kScene3030, kScene3040, kScene3050, kScene3060, kScene3065;
 extern const Room kScene3090, kScene3100, kScene3110, kScene3120, kScene3130, kScene3140;
 extern const Hotspot kJoshuaAtBronco, kKaiAtHut;
+extern const Hotspot kUnlockedControls, kLowerPlatform, kEnterStatueMouth;
 extern const Room kScene3150, kScene3160, kScene3170, kScene3180, kScene3190, kScene3200, kScene3210;
 extern const Room kDemoShelter, kDemoOutside;
 extern const Hotspot kDemoBleach, kDemoSaw, kDemoBottle;

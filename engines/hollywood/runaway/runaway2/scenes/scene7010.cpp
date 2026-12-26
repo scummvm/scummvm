@@ -34,8 +34,8 @@ const Hotspot kHotspots[] = {
 	{"WALKIE-TALKIE", {}, {}, 307, 308, -1, -1, 1, 2, nullptr},
 	{"TERRARIUM", {}, {}, 309, 310, -1, -1, 1, 2, "GET SPIDER"},
 	{"CRATE", {}, {}, 311, 312, -1, -1, 1, 2, nullptr},
-	{"FAT-HEADED STATUE", {}, {}, 313, 314, -1, -1, 1, 2, nullptr},
-	{"STATUE", {}, {}, 315, 316, -1, -1, 1, 2, nullptr},
+	{"FAT-HEADED STATUE", {}, {}, 313, 314, -1, -1, 1, 2, "PUSH #"},
+	{"STATUE", {}, {}, 315, 316, -1, -1, 1, 2, "PUSH #"},
 	{"OPENING", {}, {}, 318, 320, -1, -1, 1, 2, nullptr},
 	{"OPENING", {}, {}, 319, 320, -1, -1, 1, 2, nullptr},
 	{"GALLERY", {}, {}, 322, 321, -1, -1, 4, 4, "GO BACK"},
@@ -230,6 +230,10 @@ void RunawayEngine::enterColiseum(uint entry) {
 		animate(31, 0, 0);
 		reply(0, 15, 28);
 		animate(31, 10, 49);
+		for (uint i = 0; i < 5; ++i) {
+			footstep(1, 1000, -10);
+			delay(360);
+		}
 		animate(19, 25, 25);
 		static const byte colors[] = {34, 28, 43, 34, 17, 43, 28};
 		for (uint i = 0; i < ARRAYSIZE(colors); ++i)
@@ -237,6 +241,10 @@ void RunawayEngine::enterColiseum(uint entry) {
 		effect(90);
 		delay(800);
 		effect(91);
+		for (uint i = 0; i < 4; ++i) {
+			footstep(1, 1000, -10);
+			delay(600);
+		}
 		animate(19, 26, 75, true);
 		reply(0, 7, 34);
 		animate(19, 76, 143, true);
@@ -244,12 +252,15 @@ void RunawayEngine::enterColiseum(uint entry) {
 		effect(144);
 		reply(0, 9, 28);
 		effect(143);
+		animate(19, 182, 191);
+		animate(19, 221, 264);
+		animate(19, 296, 304);
 		effect(144);
 		reply(0, 10, 28);
 		effect(143);
-		animate(19, 182, 191);
-		animate(19, 221, 264, true);
+		animate(19, 303, 296, true);
 		reply(0, 11, 34);
+		continueAnimation(19, 264, 264);
 		reply(0, 12, 17);
 		animate(19, 327, 332);
 		reply(0, 13, 28);
@@ -258,8 +269,11 @@ void RunawayEngine::enterColiseum(uint entry) {
 		say(0, 14);
 		setFlag(kVisitedColiseum);
 	} else if (!flag(kSwappedSpider) && flag(kVisitedColiseum) == 1) {
+		animate(19, 327, 327);
 		effect(92);
-		animate(19, 327, 332);
+		delay(4000);
+		animate(19, 328, 332);
+		delay(3200);
 		reply(0, 20, 28);
 		reply(0, 21, 44);
 		reply(0, 22, 28);
@@ -291,12 +305,22 @@ void RunawayEngine::panColiseum(bool up) {
 		sayGlobal(5);
 }
 
+void RunawayEngine::tarantulaFootsteps(uint first, uint last) {
+	static const uint steps[] = {26, 36, 46, 56, 66, 76, 86, 96, 106, 116, 124, 198, 217, 236, 250, 263, 365, 378, 388};
+	for (uint step : steps) {
+		if (first <= step && step <= last)
+			_audio.playFootstep(1, 470, 0);
+	}
+}
+
 void RunawayEngine::advanceColiseum() {
 	// The first two soldiers can leave together and reappear on opposite sides.
 	static const uint starts[] = {1, 52, 134, 227, 292};
 	for (uint i = 0; i < ARRAYSIZE(_coliseumActors); ++i) {
 		uint &frame = _coliseumActors[i];
 		if (!frame) {
+			if (randomVariant(2))
+				continue;
 			const uint choice = randomVariant(i < 2 ? 30 : 9);
 			if (choice < 9) {
 				frame = starts[choice / 2];
@@ -321,64 +345,106 @@ void RunawayEngine::advanceColiseum() {
 			++frame;
 		}
 	}
+}
 
-	if (flag(kSwappedSpider) || _animation || _heldAnimation || _entry != 7010)
+void RunawayEngine::advanceTarantula() {
+	if (flag(kSwappedSpider) || _animation || _heldAnimation || _entry != 7010 ||
+			(_backgroundLine >= 0 && _backgroundColor == 28))
 		return;
 	if (_npcHold) {
 		--_npcHold;
 		return;
 	}
-	if (_backgroundLine < 0 && _speechIndex < 0 && _commands.empty()) {
-		if ((_npcFrame == 143 || _npcFrame == 264) && !randomVariant(5)) {
-			startBackgroundDialogue(70128000 + 20 * randomVariant(3), 28, 2);
-		} else if ((_npcFrame == 191 || _npcFrame == 203) && !randomVariant(7)) {
-			// Two remarks about the smell are only possible after using the Stenchazol.
-			uint line = randomVariant(flag(kDroveOffSoldiers) == 2 ? 8 : 6);
-			if (line == 5 && flag(kDroveOffSoldiers) != 2)
-				line = 7;
-			startBackgroundDialogue(70128100 + 10 * line, 28);
-		} else if (_npcFrame == 304 && !randomVariant(2)) {
-			startBackgroundDialogue(randomVariant(2) ? 70128200 : 70100130, 28);
-		}
-	}
-	// Tarantula can stop and look around at either end of her walk.
+	const bool quiet = _backgroundLine < 0 && _speechIndex < 0 && _commands.empty();
+	// Tarantula makes the same gesture from either end of the room, between
+	// the two halves of her remark. The intervening frames are empty.
 	switch (_npcFrame) {
-	case 143:
-		_npcDirection = 1;
-		_npcFrame = 182;
+	case 143: case 304:
+		if (_tarantulaReply) {
+			_npcDirection = 1;
+			_npcFrame = _npcFrame == 143 ? 172 : 305;
+		} else if (_npcFrame == 304 && _npcDirection < 0) {
+			--_npcFrame;
+		} else if (!randomVariant(_npcFrame == 143 ? 20 : 5)) {
+			if (_npcFrame == 143 && randomVariant(4)) {
+				_npcDirection = 1;
+				_npcFrame = 182;
+			} else if (quiet) {
+				const uint32 line = 70128000 + 20 * randomVariant(3);
+				startBackgroundDialogue(line, 28);
+				_tarantulaReply = line + 10;
+			}
+		}
 		break;
-	case 191: {
-		static const uint left[] = {190, 192, 221};
-		_npcFrame = left[randomVariant(ARRAYSIZE(left))];
-		_npcDirection = _npcFrame == 190 ? -1 : 1;
-		break;
-	}
-	case 219: case 390:
-		_npcFrame = 191;
-		break;
-	case 264: {
-		static const uint right[] = {265, 296, 351};
-		_npcFrame = right[randomVariant(ARRAYSIZE(right))];
-		_npcDirection = 1;
-		break;
-	}
-	case 295:
-		_npcFrame = 264;
-		break;
-	case 304:
+	case 176: case 311:
 		_npcDirection = -1;
 		--_npcFrame;
 		break;
+	case 172: case 305:
+		if (_npcDirection > 0) {
+			++_npcFrame;
+		} else if (quiet) {
+			_npcFrame = _npcFrame == 172 ? 143 : 304;
+			startBackgroundDialogue(_tarantulaReply, 28);
+			_tarantulaReply = 0;
+		}
+		break;
+	case 191: case 202: {
+		const uint choice = _npcFrame == 191 ? randomVariant(7) : 0;
+		if (!choice && quiet) {
+			if (_npcFrame == 202)
+				_npcFrame = 203;
+			// Two remarks about the smell require the Stenchazol.
+			const bool smell = flag(kDroveOffSoldiers) == 2;
+			const uint line = randomVariant(smell ? 8 : 6);
+			startBackgroundDialogue(70128100 + 10 * (!smell && line == 5 ? 7 : line), 28);
+		} else if (choice == 1 || choice == 6) {
+			_npcFrame = 190;
+			_npcDirection = -1;
+		} else if (choice == 2 || choice == 3) {
+			_npcFrame = 221;
+			_npcDirection = 1;
+		} else if (choice && quiet) {
+			_npcFrame = 192;
+			_npcDirection = 1;
+		}
+		break;
+	}
+	case 219:
+		_npcFrame = 190;
+		_npcDirection = -1;
+		break;
+	case 264:
+		_npcDirection = 1;
+		if (!randomVariant(20)) {
+			static const uint right[] = {265, 296, 351, 327};
+			const uint next = right[randomVariant(ARRAYSIZE(right))];
+			if (next != 327 || (quiet && _guardTopics))
+				_npcFrame = next;
+		}
+		break;
+	case 295: case 349:
+		_npcFrame = 264;
+		break;
+	case 332:
+		_npcFrame = 343;
+		break;
+	case 390:
+		_npcFrame = 191;
+		break;
 	default:
 		_npcFrame += _npcDirection;
+		tarantulaFootsteps(_npcFrame, _npcFrame);
 		if (_npcFrame == 181)
 			_npcFrame = 143;
 		else if (_npcFrame == 295 && _npcDirection < 0)
 			_npcFrame = 264;
+		else if (_npcFrame == 176 || _npcFrame == 311)
+			_npcHold = 23;
+		else if (_npcFrame == 332 && quiet)
+			startBackgroundDialogue(randomVariant(2) ? 70128200 : 70100130, 28);
 		break;
 	}
-	if (_npcFrame == 143 || _npcFrame == 191 || _npcFrame == 203 || _npcFrame == 264 || _npcFrame == 304)
-		_npcHold = 25 + randomVariant(60);
 }
 
 void RunawayEngine::drawColiseum() {
@@ -422,6 +488,8 @@ void RunawayEngine::drawColiseum() {
 		drawGraphic(31, frame ? frame : mouth);
 	} else if (anim == 19) {
 		drawGraphic(19, frame == 332 && _speechColor == 28 ? frame + mouth : frame);
+	} else if (_npcFrame == 332 && _backgroundLine >= 0 && _backgroundColor == 28) {
+		drawGraphic(19, 332 + _audio.mouth(_roomTime - _backgroundStart, true));
 	} else {
 		drawGraphic(19, _npcFrame);
 	}

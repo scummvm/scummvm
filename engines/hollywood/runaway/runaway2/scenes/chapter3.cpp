@@ -61,8 +61,23 @@ void RunawayEngine::drawChapterThree() {
 	}
 }
 
-// These exchanges use the second voice channel and leave the room interactive.
-void RunawayEngine::updateTempleDialogue(uint elapsed) {
+void RunawayEngine::updateChapterThree(uint elapsed) {
+	if (_inventory)
+		return;
+
+	if (_room->id == kColiseum) {
+		// Tarantula walks at 60 ms per frame, the soldiers at 80 ms.
+		for (uint tick = _roomTime % 60; tick < elapsed; tick += 60)
+			advanceTarantula();
+	} else if (_room->id == kTemple && _overlayFrame) {
+		for (uint tick = _roomTime % 40; tick < elapsed; tick += 40) {
+			if (++_overlayFrame > 45) {
+				_overlayFrame = 0;
+				break;
+			}
+		}
+	}
+
 	const bool second = _roomTime % 1000 < elapsed;
 	if (second && _room->id == kColiseum) {
 		if (!randomVariant(5))
@@ -72,16 +87,20 @@ void RunawayEngine::updateTempleDialogue(uint elapsed) {
 	}
 	if (second && _room->id == kStatueHead && !randomVariant(5))
 		setFlag(kClimbEarring, !flag(kClimbEarring));
+	if (second && _room->id == kBallRoom && flag(kTriedSlot) && !randomVariant(3))
+		_templeActions.slot = randomVariant(3);
+	if (second && _room->id == kStatueMouth && !randomVariant(5))
+		setFlag(kSawArm, !flag(kSawArm));
 
 	if (_backgroundLine < 0 && second && _room->id == kStatueHead && flag(kRaisedCatwalk) &&
-			!_inventory && !_animation && _commands.empty() && _speechIndex < 0 && !randomVariant(5)) {
+			!_animation && _commands.empty() && _speechIndex < 0 && !randomVariant(5)) {
 		static const uint32 lines[] = {70400030, 70400070, 70400090, 70421000, 70421010, 70421020, 70421030, 70421040};
 		startBackgroundDialogue(lines[randomVariant(ARRAYSIZE(lines))], 36);
 	}
 }
 
 void RunawayEngine::advanceChapterThree() {
-	const bool guards = _room->id == kCrypt || (_entry == 7010 && !flag(kSwappedSpider));
+	const bool guards = _room->id == kCrypt || (_entry == 7010 && !flag(kSwappedSpider) && !_tarantulaReply);
 	if (guards && _speechIndex < 0 && _backgroundLine < 0 && _commands.empty() && !_animation && !_dialogue && !randomVariant(100))
 		talkBehindExit();
 	switch (_room->id) {
@@ -114,8 +133,11 @@ void RunawayEngine::advanceChapterThree() {
 	case kCove:
 		advanceCove();
 		break;
+	case kArrival:
+		_npcBlink = !_npcBlink && _animation != 10 && _animation != 12 && _overlayFrame != 152 && !randomVariant(25);
+		break;
 	case kMonitor:
-		_npcFrame = (_npcFrame + 1) % 166;
+		advanceMonitor();
 		break;
 	default: break;
 	}
@@ -131,7 +153,7 @@ byte RunawayEngine::chapterThreeHotspot(byte id) const {
 				return id == 5 && !flag(kTookRadio) ? 5 : 0;
 			if (_npcFrame < 221)
 				return id == 14 ? 0 : 2;
-			return _npcFrame >= 264 && _npcFrame <= 311 && id == 14 ? 2 : 0;
+			return _npcFrame >= 264 && _npcFrame < 351 && id == 14 ? 2 : 0;
 		}
 		break;
 	case kTemple:
@@ -154,17 +176,75 @@ byte RunawayEngine::chapterThreeHotspot(byte id) const {
 		break;
 	case kStatueMouth:
 		if (id == 4 && flag(kTookWhip))
-			return 8;
+			return 0;
 		break;
 	default: break;
 	}
 	return hotspot(id) ? id : 0;
 }
 
+void RunawayEngine::walkToChapterThreeHotspot(byte id, uint action, int approach) {
+	const Hotspot &spot = *hotspot(id);
+	Common::Point lookAt = spot.lookAt;
+	byte facing = runawayFacingTo(spot.approach, spot.lookAt);
+	switch (_room->id) {
+	case kTemple:
+		walkToTempleHotspot(id, action, approach);
+		return;
+	case kHummers:
+		if (action == 301) {
+			// Brian refuses to go any farther along the path.
+			if (_position.x < 1085)
+				walk(Common::Point(1085, MAX<int>(421, _mouse.y - kRunawayViewportTop)), 0xff, true);
+			else
+				walk(_position, 4, true);
+			return;
+		}
+		if (action == 303 && flag(kChallenged) && !flag(kErasedMemory))
+			approach = 0;
+		if (id == 4 || id == 5) {
+			facing = 0;
+			if (flag(kSearchedCrates))
+				approach = 0;
+		}
+		break;
+	case kCrypt:
+		if ((action == 306 && !flag(kMetOConnor)) || (action == 307 && flag(kSawGod)) ||
+				(action == 308 && flag(kSawGod) && flag(kTriedGod) < 3))
+			approach = 0;
+		break;
+	case kBallRoom:
+		if (id == 2 && flag(kCubeOpen))
+			lookAt = Common::Point(615, 395);
+		facing = 7;
+		break;
+	case kStatueMouth:
+		if (action == 304 && flag(kVisitedGallery)) {
+			approach = 1;
+			facing = 1;
+		}
+		if ((action == 306 && (flag(kLiftedHat) || flag(kCaughtSpider))) ||
+				(action == 307 && flag(kSawWhip)) || (action == 309 && flag(kSawLeatherBag)))
+			approach = 0;
+		if (id == 1 || id == 3 || id == 4)
+			facing = 7;
+		break;
+	default:
+		break;
+	}
+
+	if (approach == 3)
+		walk(spot.approach, 0xff, true, false);
+	else if (approach == 1)
+		walk(spot.approach, facing, true);
+	else
+		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, lookAt), true);
+}
+
 const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
 	switch (_room->id) {
 	case kColiseum:
-		if (id == 4 && use)
+		if ((id == 3 || id == 4) && use)
 			return flag(kCallSoldier) ? "CALL THE SOLDIER" : "SPEAK WITH THE SOLDIER";
 		if (id == 6 && !use && flag(kLookAtSpiders))
 			return "LOOK AT SPIDERS";
@@ -179,26 +259,64 @@ const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
 			return use ? "RETURN TO THE GALLERY" : "LOOK TOWARDS THE GALLERY";
 		break;
 	case kTemple:
-		if (id == 3 && use && flag(kUpperPlatform))
+		if (!use)
+			break;
+		if (id == 3 && flag(kUpperPlatform))
 			return "CLIMB DOWN #";
-		if (id == 5 && use && flag(kOpenedBriefcase))
+		if (id == 4 && flag(kCameraLoop))
+			return "SEPARATE CAMERAS";
+		if (id == 5 && flag(kOpenedBriefcase))
 			return "CLOSE #";
+		if (id == 7 && (flag(kUsedComputer) || flag(kTriedGlove)))
+			return "READ SIMON'S FILES";
+		if (id == 8 && flag(kTookBag))
+			return _templeActions.table == 2 ? "GET BOTTLES OF PAINT" : "GET ANOTHER BAG";
+		if (id == 9 && flag(kTookCamera))
+			return _templeActions.boxes == 1 ? "GRAB PACKAGING MATERIAL" : "GET INSIDE OF A BOX";
+		if (id == 10 && !flag(kTookTape))
+			return "GET DUCT TAPE";
+		break;
+	case kHummers:
+		if ((id == 4 || id == 5) && use && flag(kSearchedCrates))
+			return _templeActions.crates ? "STACK BOXES" : "HIDE INSIDE OF A BOX";
 		break;
 	case kStatueHead:
-		if (id == 10 && use)
+		if (id == 3 && !use)
+			return "LOOK DOWN";
+		if ((id == 10 || id == 11) && use)
 			return flag(kClimbEarring) ? "CLIMB TO THE EARRING" : "SWING ON THE EARRING";
-		if (id == 7 && !use && flag(kSawCrown))
-			return "LOOK AT CROWN";
-		if ((id == 8 || id == 9) && !use && flag(kSawEar))
-			return "LOOK AT EAR-HORN";
+		if (id == 7 && flag(kSawCrown))
+			return use ? "CLIMB TO THE CROWN" : "LOOK AT CROWN";
+		if ((id == 8 || id == 9) && flag(kSawEar))
+			return use ? "CLIMB TO THE EAR-HORN" : "LOOK AT EAR-HORN";
 		break;
 	case kCrypt:
-		if (id == 4 && !use && flag(kSawGod))
-			return "LOOK AT POULTRY GOD";
+		if (id == 2 && use && flag(kMetSoldiers) && flag(kVisitedColiseum))
+			return "GO TO THE TIKI TEMPLE";
+		if (id == 4 && flag(kSawGod))
+			return use ? "WORSHIP THE POULTRY GOD" : "LOOK AT POULTRY GOD";
+		if ((id == 6 || id == 7) && use && _templeActions.symbols == 2)
+			return "CALL THE ELEVATOR";
 		break;
 	case kBallRoom:
+		if (id == 2 && use && flag(kCubeOpen) && flag(kPlacedMarbles))
+			return "PUT HAND IN #";
+		if (id == 3 && use && _templeActions.slot == 2)
+			return "TOUCH SLOT";
 		if ((id == 4 || id == 5) && has(kAmoebaChart))
-			return id == 4 ? (use ? "USE POINT A" : "LOOK AT POINT A") : (use ? "USE POINT B" : "LOOK AT POINT B");
+			return id == 4 ? (use ? "PUT HAND IN POINT A" : "LOOK AT POINT A") : (use ? "PUT HAND IN POINT B" : "LOOK AT POINT B");
+		break;
+	case kStatueMouth:
+		if (!use)
+			break;
+		if (id == 2 && flag(kVisitedGallery) && flag(kVisitedColiseum))
+			return "GO TO THE TIKI TEMPLE";
+		if (id == 3 && flag(kLiftedHat) && !flag(kCaughtSpider))
+			return "TAKE THE TARANTULA OUT OF THE HAT";
+		if (id == 5 && flag(kTookStenchazol))
+			return "LOOK AROUND IN THE LEATHER BAG";
+		if (id == 8 && flag(kSawArm))
+			return "ARM WRESTLE WITH THE GUY HOLDING THE LARGE BALL";
 		break;
 	default: break;
 	}
@@ -230,10 +348,13 @@ void RunawayEngine::inspectChapterThree(Item item) {
 	showItem(item);
 	switch (item) {
 	case kCatalyzingGlove:
-		sayGlobal(200, flag(kTriedGlove) ? 1 + randomVariant(2) : 0);
+		if (!flag(kTriedGlove))
+			sayGlobal(200, randomVariant(2));
+		else
+			sayGlobal(200, randomVariant(5) ? 1 + randomVariant(2) : 0);
 		break;
 	case kCard:
-		sayGlobal(201, flag(kUsedCard) != 0);
+		sayGlobal(201, flag(kUsedCard) ? randomVariant(2) : 0);
 		break;
 	case kNeuralizer:
 		if (!flag(kErasedMemory))
@@ -255,15 +376,17 @@ void RunawayEngine::inspectChapterThree(Item item) {
 			sayGlobal(205);
 			hideItem(false);
 			effect(145);
+			delay(2000);
 			changeFlag(kOpenedEnvelope);
-			showItem(kRing);
+			showItem(kRing, 3);
 			sayGlobal(205, 1);
 			hideItem(false);
-			showItem(kEnvelope);
-			sayGlobal(205, 3);
+			replyGlobal(205, 3, 12);
+			delay(2000);
 			replyGlobal(205, 4, 24);
+			showItem(kEnvelope, 2);
 			sayGlobal(205, 6);
-			hideItem();
+			hideItem(false);
 			movie(47);
 			sayGlobal(205, 8);
 			return;
@@ -272,18 +395,22 @@ void RunawayEngine::inspectChapterThree(Item item) {
 		break;
 	case kRing: sayGlobal(206, flag(kOpenedBriefcase)); break;
 	case kSocketCam: sayGlobal(207, randomVariant(2)); break;
-	case kDuctTape: sayGlobal(208, flag(kCameraLoop)); break;
-	case kAmoebaChart: sayGlobal(209, flag(kCoveVisits) != 0); break;
+	case kDuctTape: sayGlobal(208, flag(kCameraLoop) ? randomVariant(2) : 0); break;
+	case kAmoebaChart: sayGlobal(209, !flag(kCoveVisits) && randomVariant(10) >= 7); break;
 	case kWhip: sayGlobal(211, randomVariant(2)); break;
 	case kStenchazol:
 		sayGlobal(212, flag(kOpenedStenchazol) ? 1 + randomVariant(2) : flag(kDroveOffSoldiers) ? 3 : 0);
 		break;
 	case kWorkGlove: sayGlobal(213, randomVariant(2)); break;
 	case kAdelina: sayGlobal(214, randomVariant(3)); break;
-	case kStrongBag: sayGlobal(215, flag(kSwappedSpider) ? 2 : randomVariant(2)); break;
+	case kStrongBag: sayGlobal(215, flag(kSwappedSpider) + randomVariant(2)); break;
 	case kProbes:
-		sayGlobal(218, flag(kUnlockedPlatform) || !flag(kExaminedProbes) ? randomVariant(3) : 2);
-		setFlag(kExaminedProbes);
+		if (!flag(kUnlockedPlatform)) {
+			sayGlobal(218, randomVariant(2));
+		} else {
+			sayGlobal(218, flag(kExaminedProbes) ? randomVariant(3) : 2);
+			setFlag(kExaminedProbes);
+		}
 		break;
 	default:
 		sayGlobal(199 + item);
@@ -300,11 +427,17 @@ void RunawayEngine::combineChapterThree(Item first, Item second) {
 		}
 		showItem(kStenchazol);
 		sayGlobal(216);
-		if (!flag(kDroveOffSoldiers))
+		if (!flag(kDroveOffSoldiers)) {
+			delay(1000);
 			sayGlobal(216, 1);
+		}
+		hideItem(false);
 		effect(146);
+		delay(1000);
 		sayGlobal(216, 2);
 		effect(147);
+		delay(500);
+		showItem(kStenchazol, 1);
 		sayGlobal(216, 3);
 		hideItem(false);
 		setFlag(kOpenedStenchazol);
@@ -351,8 +484,6 @@ void RunawayEngine::chapterThreeCues(uint first, uint last) {
 		{kArrival, 12, 7, 428, 0, {6, 16, 26, 36, 46, 56}},
 		{kArrival, 12, 7, 480, 1000, {69, 77}},
 		{kColiseum, 31, 1, 470, 0, {19, 26, 32, 38, 44}},
-		{kColiseum, 19, 1, 470, 0, {26, 36, 46, 56, 66, 76, 86, 96, 106, 116, 124}},
-		{kColiseum, 19, 1, 470, 0, {198, 217, 236, 250, 263, 365, 378, 388}},
 		{kColiseum, 35, 1, 470, 0, {9, 16, 23, 28, 34, 40, 46, 52, 58, 65}},
 		{kTemple, 12, 1, 340, 0, {5, 11, 16, 21, 26, 31, 36, 42, 47, 53, 60}},
 		{kTemple, 14, 1, 340, 0, {4, 9, 14, 19, 24, 29, 34, 39, 44, 50, 53}},
@@ -402,8 +533,11 @@ void RunawayEngine::chapterThreeCues(uint first, uint last) {
 	if (_room->id == kColiseum) {
 		if (_animation == 31 && last >= 20)
 			_camera.y = 271 - (last - 20) * 170 / 29;
-		if (_animation == 19 && last >= 46 && last <= 143)
-			_camera.y = 101 + MIN<uint>(last - 46, 65) * 148 / 65;
+		if (_animation == 19) {
+			tarantulaFootsteps(first, last);
+			if (last >= 46 && last <= 143)
+				_camera.y = 101 + MIN<uint>(last - 46, 65) * 148 / 65;
+		}
 	}
 	if (_room->id == kBallRoom && _animation == 27 && !first)
 		_overlayFrame = 39;
@@ -429,7 +563,7 @@ void RunawayEngine::finishChapterThreeAnimation() {
 	case kColiseum:
 		if (_animation == 19 && (_animationLast == 264 || _animationLast == 219)) {
 			_npcFrame = _animationLast == 264 ? 264 : 191;
-			_npcHold = 60;
+			_npcDirection = _animationLast == 219 ? -1 : 1;
 		} else if (_animation == 35) {
 			if (_animationLast == 66 && !_reverseAnimation) {
 				_overlayFrame = 116;
@@ -500,10 +634,18 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 		if (!openColonelMovie())
 			return false;
 		switch (number) {
-		case 370: return closeUp(39, 1, 1) && play(1, 39);
+		case 370: return closeUp(78, 1, 0) && play(1, _vm._npcHold);
 		case 371: return closeUp(39, 12, 1);
-		case 372: return closeUp(39, 33, 1) && play(40, 78) && closeUp(78, 34, 0);
-		case 373: return closeUp(78, 42, 0) && closeUp(78, 43, 0);
+		case 372:
+			if (!play(39, 39))
+				return false;
+			say(32, 12);
+			return closeUp(39, 33, 1) && play(40, 78) && closeUp(78, 34, 0);
+		case 373:
+			if (!closeUp(78, 42, 0))
+				return false;
+			wait(725);
+			return closeUp(78, 43, 0);
 		case 374: return closeUp(78, 50, 0);
 		default: return play(79, 151) && closeUp(151, 53, 2);
 		}

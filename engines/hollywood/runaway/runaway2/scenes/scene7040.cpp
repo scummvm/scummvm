@@ -27,18 +27,18 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"CONTROL PANEL", {690, 517}, {708, 506}, 301, 302, 0, 0, 1, 2, "USE #"},
-	{"MOUTH", {463, 517}, {463, 429}, 303, 304, 0, 0, 1, 2, "ENTER #"},
-	{"ROOM", {}, {512, 599}, 306, 307, 0, 0, 1, 4, "GO DOWN"},
-	{"EYE", {}, {455, 429}, 308, 309, 0, 0, 1, 2, nullptr},
-	{"EYE", {}, {570, 429}, 308, 309, 0, 0, 1, 2, nullptr},
-	{"NOSE", {}, {507, 429}, 310, 311, 0, 0, 1, 2, nullptr},
-	{"UPPER HEAD", {}, {507, 429}, 312, 313, 0, 0, 1, 2, nullptr},
-	{"EAR", {}, {230, 429}, 314, 315, 0, 0, 1, 2, nullptr},
-	{"EAR", {}, {788, 429}, 314, 315, 0, 0, 1, 2, nullptr},
+	{"CONTROL PANEL", {690, 517}, {708, 506}, 301, 302, 0, 1, 1, 2, "LOWER PLATFORM"},
+	{"MOUTH", {463, 517}, {463, 429}, 303, 304, 0, 1, 1, 2, "CLIMB UP TO THE MOUTH"},
+	{"ROOM", {}, {512, 599}, 306, 307, 0, 0, 1, 4, "JUMP TO THE GROUND"},
+	{"EYE", {}, {455, 429}, 308, 309, 0, 0, 1, 2, "CLIMB TO THE EYE"},
+	{"EYE", {}, {570, 429}, 308, 309, 0, 0, 1, 2, "CLIMB TO THE EYE"},
+	{"NOSE", {}, {507, 429}, 310, 311, 0, 0, 1, 2, "CLIMB TO THE NOSE"},
+	{"UPPER HEAD", {}, {507, 429}, 312, 313, 0, 0, 1, 2, "CLIMB TO THE TOP OF THE HEAD"},
+	{"EAR", {}, {230, 429}, 314, 315, 0, 0, 1, 2, "CLIMB TO THE EAR"},
+	{"EAR", {}, {788, 429}, 314, 315, 0, 0, 1, 2, "CLIMB TO THE EAR"},
 	{"EARRING", {}, {100, 429}, 316, 317, 0, 0, 1, 2, nullptr},
 	{"EARRING", {}, {880, 429}, 321, 322, 0, 0, 1, 2, nullptr},
-	{"MOTORIZED CATWALK", {}, {512, 535}, 318, 319, 0, 0, 4, 4, "GO TO THE #"},
+	{"MOTORIZED CATWALK", {}, {512, 535}, 318, 319, 0, 0, 4, 4, "GO DOWN TO THE #"},
 };
 
 const ItemAction kItems[] = {
@@ -60,7 +60,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 			else
 				vm.sayGlobal(5);
 		} else {
-			vm.approach(690, 517, 1);
 			if (!vm.flag(kReturnedFromHead))
 				vm.say(2);
 			vm.setFlag(kReturnedFromHead);
@@ -76,7 +75,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!raised) {
 			if (!vm.flag(kEnteredMouth))
 				vm.say(4);
-			vm.approach(463, 517, 1);
 			vm.animate(5, 0, 48);
 		}
 		vm.goTo(7070);
@@ -153,10 +151,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!raised) {
 			vm.say(20);
 		} else if (!vm.has(kWalkieTalkie)) {
-			if (!vm.flag(kNeedRadio))
+			if (!vm.flag(kNeedRadio)) {
 				vm.say(20, 1);
-			vm.say(20, 2);
-			vm.setFlag(kNeedRadio);
+				vm.say(20, 2);
+				vm.setFlag(kNeedRadio);
+			} else {
+				vm.say(20, 2 + vm.randomVariant(2));
+			}
 		} else {
 			vm.say(20, vm.flag(kNeedRadio) ? 3 : 1);
 			vm.say(20, 4);
@@ -180,10 +181,14 @@ const Room kScene7040 = {
 	nullptr, 0, performAction
 };
 
+const Hotspot kLowerPlatform = {"CONTROL PANEL", {690, 517}, {708, 506}, 301, 302, 0, 1, 1, 4, "LOWER PLATFORM"};
+const Hotspot kEnterStatueMouth = {"MOUTH", {463, 517}, {463, 429}, 303, 305, 0, 1, 4, 4, "GO INTO THE MOUTH"};
+
 void RunawayEngine::enterStatueHead(uint entry) {
 	if (entry == 7043) {
 		setPosition(505, 402, 5);
-		switch (flag(kOverheardTarantula)) {
+		const byte visits = flag(kOverheardTarantula);
+		switch (visits == 3 && randomVariant(2) ? 1 + randomVariant(2) : visits) {
 		case 0:
 			reply(0, 1, 28);
 			reply(0, 2, 36);
@@ -204,7 +209,8 @@ void RunawayEngine::enterStatueHead(uint entry) {
 			say(0, 11);
 			return;
 		}
-		setFlag(kOverheardTarantula, flag(kOverheardTarantula) + 1);
+		if (visits < 3)
+			setFlag(kOverheardTarantula, visits + 1);
 	} else if (entry == 7042) {
 		setPosition(463, 517, 5);
 		animate(7, 0, 39);
@@ -220,7 +226,7 @@ void RunawayEngine::enterStatueHead(uint entry) {
 
 void RunawayEngine::faceStatueHotspot(byte id) {
 	// Only Brian's head is visible when the catwalk is raised.
-	const uint target = id == 8 || id == 10 ? 16 : id == 9 || id == 11 ? 35 : 0;
+	const uint target = id == 8 || id == 10 ? 16 : id == 1 || id == 9 || id == 11 ? 35 : 0;
 	if (target == _npcFrame)
 		return;
 	if (!_npcFrame || !target) {

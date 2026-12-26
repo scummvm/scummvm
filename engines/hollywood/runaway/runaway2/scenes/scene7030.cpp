@@ -28,12 +28,12 @@ namespace {
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"PATH", {}, {}, 301, 301, 0, 0, 4, 4, "GO TO THE #"},
-	{"DOOR", {467, 329}, {465, 295}, 302, 303, 0, -1, 4, 4, "GO THROUGH #"},
+	{"DOOR", {467, 329}, {465, 295}, 302, 303, 0, 3, 4, 4, "ENTER THE TEMPLE"},
 	{"O'CONNOR", {648, 405}, {725, 335}, 304, 305, 0, 1, 3, 3, "TALK TO #"},
-	{"BOXES", {392, 340}, {290, 305}, 306, 307, 1, 1, 1, 2, "SEARCH #"},
-	{"BOXES", {595, 340}, {620, 305}, 306, 307, 1, 1, 1, 2, "SEARCH #"},
-	{"HUMMER", {}, {795, 335}, 308, 309, 0, 0, 1, 2, nullptr},
-	{"HUMMER", {}, {75, 550}, 308, 309, 0, 0, 1, 2, nullptr},
+	{"BOXES", {392, 340}, {290, 305}, 306, 307, 1, 1, 1, 2, "OPEN #"},
+	{"BOXES", {595, 340}, {620, 305}, 306, 307, 1, 1, 1, 2, "OPEN #"},
+	{"HUMMER", {}, {795, 335}, 308, 309, 0, 0, 1, 2, "STEAL #"},
+	{"HUMMER", {}, {75, 550}, 308, 309, 0, 0, 1, 2, "STEAL #"},
 };
 
 const ItemAction kItems[] = {
@@ -43,7 +43,7 @@ const ItemAction kItems[] = {
 	{kWhip, 3, 323, nullptr},
 	{kWorkGlove, 3, 324, nullptr},
 	{kSocketCam, 3, 1, nullptr},
-	{kNoItem, 3, 321, nullptr},
+	{kNoItem, 3, 321, "GIVE # TO @"},
 };
 
 const Topic kTopics[] = {
@@ -85,12 +85,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(3, vm.flag(kWarnedOnce) ? 1 + vm.randomVariant(2) : 0);
 			vm.setFlag(kWarnedOnce);
 		} else {
-			vm.approach(467, 329, 1);
 			vm.goTo(7051);
 		}
 		break;
 	case 304:
-		vm.say(4, !vm.flag(kChallenged) ? 0 : vm.flag(kErasedMemory) ? 2 : 1);
+		vm.say(4, vm.flag(kChallenged) + vm.randomVariant(2));
 		break;
 	case 305:
 		vm.say(80, 10);
@@ -113,12 +112,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else if (action == 306) {
 			vm.say(6, 2 + vm.randomVariant(3));
 		} else {
-			vm.say(7, vm.randomVariant(3));
+			vm.say(7, vm.templeActions().crates);
+			vm.templeActions().crates = vm.randomVariant(3);
 		}
 		break;
 	case 308: case 309:
-		vm.say(action - 300, vm.flag(kSawHummers));
-		vm.setFlag(kSawHummers);
+		vm.say(action - 300, vm.mousePosition().x > kRunawayScreenWidth / 2 ? vm.randomVariant(2) : 0);
 		break;
 	case 320:
 		if (!vm.flag(kChallenged)) {
@@ -221,7 +220,10 @@ void RunawayEngine::enterHummers(uint entry) {
 	}
 
 	if (entry <= 7031) {
-		setPosition(467, 329, 3);
+		_position = Common::Point(467, 329);
+		_facing = 3;
+		if (entry == 7030)
+			return;
 		if (!flag(kMetOConnor)) {
 			approach(500, 345, 3);
 			say(80);

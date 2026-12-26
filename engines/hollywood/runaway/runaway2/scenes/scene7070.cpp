@@ -27,12 +27,12 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"STATUE'S MOUTH", {525, 467}, {329, 271}, 301, 302, 0, 0, 4, 4, "GO THROUGH #"},
-	{"GALLERY", {1446, 336}, {1461, 326}, 303, 304, 0, 0, 4, 4, "GO TO THE #"},
+	{"STATUE'S MOUTH", {525, 467}, {329, 271}, 301, 302, 0, 1, 4, 4, "LEAVE THE STATUE"},
+	{"GALLERY", {1446, 336}, {1461, 326}, 303, 304, 0, 0, 4, 4, "CROSS THE GALLERY"},
 	{"HAT", {416, 497}, {342, 438}, 305, 306, 0, 1, 1, 2, nullptr},
 	{"WHIP", {282, 555}, {248, 528}, 307, 308, 1, 1, 1, 2, nullptr},
 	{"LEATHER BAG", {316, 549}, {316, 516}, 309, 310, 1, 1, 1, 2, "OPEN #"},
-	{"LARGE BALL OF STONE", {}, {318, 496}, 311, 312, 0, 0, 1, 2, nullptr},
+	{"LARGE BALL OF STONE", {}, {318, 496}, 311, 312, 0, 0, 1, 2, "MOVE #"},
 	{"LEGS", {}, {415, 496}, 313, 314, 0, 0, 1, 2, nullptr},
 	{"ARM", {}, {248, 528}, 315, 316, 0, 0, 1, 2, nullptr},
 };
@@ -41,19 +41,20 @@ const ItemAction kItems[] = {
 	{kWhip, 7, 318, nullptr},
 	{kWhip, 8, 318, nullptr},
 	{kStenchazol, 8, 319, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"},
-	{kAdelina, 3, 320, nullptr},
-	{kStrongBag, 3, 317, nullptr},
+	{kAdelina, 3, 320, "LEAVE SPIDER UNDER THE HAT"},
+	{kStrongBag, 3, 317, "PUT THE HAT IN THE BAG"},
 };
 
 void liftHat(RunawayEngine &vm) {
 	if (vm.flag(kCaughtSpider)) {
-		vm.say(6, 8 + vm.randomVariant(2));
+		vm.say(6, vm.flag(kTriedHat) ? 8 + vm.randomVariant(2) : 8);
+		vm.setFlag(kTriedHat);
 		return;
 	}
 	if (!vm.flag(kLiftedHat)) {
 		vm.say(6);
 		vm.animate(19, 1, 18);
-		vm.animate(19, 19, 46, true);
+		vm.animate(19, 19, 45, true);
 		vm.say(6, 1);
 		vm.setPosition(416, 497, 7);
 		vm.say(6, 2);
@@ -90,8 +91,9 @@ void catchSpider(RunawayEngine &vm) {
 	vm.animate(21, 1, 30);
 	vm.queueTake(kStrongBag);
 	vm.receive(kAdelina, 17, 4);
-	vm.animate(21, 31, 37);
+	vm.animate(21, 31, 36);
 	vm.changeFlag(kCaughtSpider);
+	vm.changeFlag(kTriedHat, 0);
 }
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -101,7 +103,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(1, vm.flag(kRaisedCatwalk));
 		break;
 	case 302:
-		vm.approach(525, 467, 1);
 		vm.animate(15, 0, 68);
 		vm.goTo(vm.flag(kRaisedCatwalk) ? 7043 : 7042);
 		break;
@@ -109,9 +110,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(3, vm.flag(kVisitedGallery));
 		break;
 	case 304:
-		if (!vm.flag(kVisitedGallery))
+		if (!vm.flag(kVisitedGallery)) {
 			vm.say(4);
-		vm.approach(1446, 336, 1);
+			vm.approach(1446, 336, 1);
+		}
 		if (!vm.skippingExit()) {
 			vm.say(4, vm.flag(kVisitedGallery) ? 3 + vm.randomVariant(2) : 1);
 			vm.animate(25, 1, 49);
@@ -129,27 +131,31 @@ bool performAction(RunawayEngine &vm, uint action) {
 		liftHat(vm);
 		break;
 	case 307:
-		vm.say(7, vm.flag(kSawWhip));
+		vm.say(7, vm.flag(kSawWhip) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawWhip);
 		break;
 	case 308:
 		vm.say(8);
 		vm.reach(4, 0);
 		vm.changeFlag(kTookWhip);
-		vm.say(8, 1);
+		if (vm.restoredContentEnabled())
+			vm.say(8, 1);
 		vm.receive(kWhip, 8, 2);
 		break;
 	case 309:
-		vm.say(vm.flag(kTookStenchazol) ? 10 : 9, vm.flag(kTookStenchazol) ? 3 : 0);
+		if (vm.flag(kTookStenchazol) && vm.randomVariant(2))
+			vm.sayGlobal(19);
+		else
+			vm.say(9);
 		vm.setFlag(kSawLeatherBag);
 		break;
 	case 310:
 		if (vm.flag(kTookStenchazol)) {
 			if (vm.randomVariant(10) < 3) {
 				vm.say(10, 3);
-				vm.animate(13, 1, 23);
+				vm.animate(13, 1, 24);
 				vm.sayGlobal(19);
-				vm.animate(13, 45, 64);
+				vm.animate(13, 45, 62);
 			} else {
 				vm.sayGlobal(19);
 			}
@@ -157,11 +163,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (!vm.flag(kSawLeatherBag))
 				vm.say(9);
 			vm.say(10);
-			vm.animate(13, 1, 23);
+			vm.animate(13, 1, 24);
 			vm.say(10, 1);
 			vm.delay(1000);
 			vm.receive(kStenchazol, 10, 2);
-			vm.animate(13, 45, 64);
+			vm.animate(13, 45, 62);
 			vm.setFlag(kTookStenchazol);
 		}
 		break;
@@ -179,7 +185,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 316:
 		vm.say(16, vm.flag(kSawArm));
-		vm.setFlag(kSawArm);
 		break;
 	case 317:
 		catchSpider(vm);
@@ -206,21 +211,22 @@ const Room kScene7070 = {
 
 void RunawayEngine::enterStatueMouth(uint entry) {
 	if (entry == 7071) {
-		setPosition(1471, 326, 5);
+		_position = Common::Point(1471, 326);
+		_facing = 5;
 		approach(1446, 336, 5);
 		return;
 	}
-	setPosition(525, 467, 5);
+	setPosition(525, 467, 3);
 	if (!flag(kEnteredMouth)) {
 		animate(28, 0, 52);
 		say(0);
 		animate(28, 63, 68);
 		animate(23, 3, 49);
-		setPosition(525, 467, 5);
+		approach(525, 467, 5);
 		say(0, 1);
 		approach(457, 512, 7);
 		say(0, 2);
-		setPosition(457, 512, 4);
+		approach(457, 512, 4);
 		say(0, 3);
 		setFlag(kEnteredMouth);
 	} else {
@@ -237,7 +243,7 @@ void RunawayEngine::drawStatueMouth() {
 			(anim == 21 && frame >= 19 && frame <= 30);
 	drawGraphic(17, lifted);
 	drawActor();
-	const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
+	const byte zone = walkZone(_position);
 	if (zone == 2)
 		drawGraphic(9);
 	if (zone == 4)
@@ -249,7 +255,7 @@ void RunawayEngine::drawStatueMouth() {
 	drawGraphic(4, 0, (57 - _camera.x) * 2);
 	drawGraphic(5, 0, 300 - _camera.x);
 	drawGraphic(6, 0, (300 - _camera.x) * 2);
-	drawGraphic(anim == 25 ? 8 : 7, 0, (544 - _camera.x) * 2);
+	drawGraphic(_heldAnimation == 25 ? 8 : 7, 0, (544 - _camera.x) * 2);
 }
 
 } // End of namespace Runaway2

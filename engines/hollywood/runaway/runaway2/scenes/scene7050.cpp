@@ -27,18 +27,18 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"ROOM", {160, 346}, {210, 335}, 301, 302, 0, -1, 4, 4, "GO TO THE #"},
-	{"BACK EXIT", {405, 289}, {370, 280}, 303, 304, 0, -1, 4, 4, "GO THROUGH #"},
-	{"STAIRS", {811, 351}, {795, 345}, 305, 306, 0, -1, 4, 4, "GO UP #"},
-	{"STATUE", {622, 500}, {500, 435}, 307, 308, 1, 0, 1, 2, nullptr},
-	{"SYMBOL", {}, {375, 330}, 309, 310, 0, 0, 1, 2, nullptr},
-	{"SYMBOLS", {}, {295, 330}, 311, 312, 0, 0, 1, 2, nullptr},
-	{"SYMBOLS", {}, {900, 405}, 311, 312, 0, 0, 1, 2, nullptr},
+	{"ROOM", {160, 346}, {210, 335}, 301, 302, 0, 3, 4, 4, "GO TO THE #"},
+	{"BACK EXIT", {405, 289}, {370, 280}, 303, 304, 0, 0, 4, 4, "GO THROUGH #"},
+	{"STAIRS", {811, 351}, {795, 345}, 305, 306, 0, 3, 4, 4, "GO OUTSIDE"},
+	{"STATUE", {622, 500}, {500, 435}, 307, 308, 1, -1, 1, 2, "MOVE #"},
+	{"SYMBOL", {}, {375, 330}, 309, 310, 0, 0, 1, 2, "TOUCH #"},
+	{"SYMBOLS", {}, {295, 330}, 311, 312, 0, 0, 1, 2, "TOUCH #"},
+	{"SYMBOLS", {}, {900, 405}, 311, 312, 0, 0, 1, 2, "TOUCH #"},
 };
 
 const ItemAction kItems[] = {
 	{kSunglasses, 4, 322, nullptr},
-	{kDuctTape, 4, 320, nullptr},
+	{kDuctTape, 4, 320, "TIE @ WITH #"},
 	{kWhip, 4, 321, nullptr},
 	{kStenchazol, 2, 323, nullptr},
 };
@@ -50,7 +50,7 @@ void backExit(RunawayEngine &vm) {
 	}
 	const bool met = vm.flag(kMetSoldiers);
 	vm.say(4, met ? 18 + vm.randomVariant(2) : 0);
-	vm.approach(405, 289, 1);
+	vm.approach(405, 289, 0xff, false);
 	if (!met) {
 		vm.say(4, 11);
 		vm.effect(45);
@@ -80,7 +80,7 @@ void backExit(RunawayEngine &vm) {
 			vm.reply(4, 23, 34);
 			vm.say(4, 24);
 		}
-		vm.effect(46);
+		vm.effect(46, true);
 	}
 	vm.approach(377, 350, 4);
 	if (!met)
@@ -94,7 +94,7 @@ void distractSoldiers(RunawayEngine &vm) {
 	}
 	const bool tried = vm.flag(kDroveOffSoldiers);
 	vm.say(23, tried && vm.flag(kOpenedStenchazol) ? 8 : 0);
-	vm.approach(405, 289, 1);
+	vm.approach(405, 289, 0xff, false);
 	if (!vm.flag(kOpenedStenchazol)) {
 		vm.say(23, 1);
 		vm.say(23, 2);
@@ -103,14 +103,13 @@ void distractSoldiers(RunawayEngine &vm) {
 		vm.setFlag(kDroveOffSoldiers);
 		return;
 	}
-	vm.effect(45);
+	vm.effect(45, true);
 	if (!tried)
 		vm.say(23, 1);
-	vm.reach(4, 0);
-	vm.effect(49);
+	vm.effect(49, true);
 	vm.queueTake(kStenchazol);
-	vm.effect(48);
-	vm.effect(46);
+	vm.effect(48, true);
+	vm.effect(46, true);
 	vm.approach(377, 350, 4);
 	vm.say(23, 4);
 	vm.reply(23, 5, 34);
@@ -125,19 +124,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300);
 		break;
 	case 302:
-		vm.approach(160, 346, 7);
 		vm.goTo(7021);
 		break;
 	case 303:
-		vm.say(3, !vm.flag(kMetSoldiers) ? 0 : vm.flag(kVisitedColiseum) ? 2 : 1);
+		vm.say(3, !vm.flag(kMetSoldiers) ? 0 : vm.flag(kVisitedColiseum) ? 1 + vm.randomVariant(2) : 1);
 		break;
 	case 304:
 		backExit(vm);
 		break;
 	case 306:
-		if (!vm.flag(kMetOConnor))
+		if (!vm.flag(kMetOConnor)) {
 			vm.say(6);
-		vm.approach(811, 351, 3);
+			vm.approach(811, 351, 0xff, false);
+		}
 		vm.goTo(7031);
 		break;
 	case 307:
@@ -154,11 +153,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(8, 1 + vm.randomVariant(3));
 			vm.setFlag(kTriedGod, vm.flag(kTriedGod) + 1);
 		} else {
+			vm.approach(vm.position().x, vm.position().y, 4);
 			vm.say(8, 4);
 			vm.approach(622, 500, 7);
 			vm.animate(9, 0, 15);
 			vm.say(8, 5 + vm.randomVariant(3));
-			vm.animate(9, 26, 40);
+			vm.animate(9, 25, 40);
 			vm.approach(622, 500, 4);
 			if (vm.randomVariant(100) < 66)
 				vm.say(8, 8 + vm.randomVariant(2));
@@ -175,12 +175,24 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.sayGlobal(6, vm.randomVariant(2));
 		break;
 	}
-	case 309: case 311: case 320:
+	case 309: case 311:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 312:
-		vm.say(12, vm.flag(kReadSymbols) ? 1 + vm.randomVariant(3) : 0);
+	case 312: {
+		const uint variant = vm.templeActions().symbols;
+		vm.say(12, variant);
+		if (variant == 2) {
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(12, 3);
+		}
 		vm.setFlag(kReadSymbols);
+		vm.templeActions().symbols = vm.randomVariant(3);
+		break;
+	}
+	case 320:
+		vm.say(20);
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(20, 1);
 		break;
 	case 323:
 		distractSoldiers(vm);
@@ -205,10 +217,12 @@ void RunawayEngine::enterCrypt(uint entry) {
 		return;
 	}
 	if (entry == 7051) {
-		setPosition(811, 351, 5);
+		_position = Common::Point(811, 351);
+		_facing = 5;
 		approach(735, 415, 5);
 	} else {
-		setPosition(160, 346, 3);
+		_position = Common::Point(160, 346);
+		_facing = 3;
 		if (!flag(kVisitedCrypt)) {
 			approach(290, 375, 3);
 			reply(0, 0, 34);
@@ -259,7 +273,7 @@ void RunawayEngine::talkBehindExit() {
 
 void RunawayEngine::drawCrypt() {
 	drawActor();
-	const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
+	const byte zone = walkZone(_position);
 	if (zone == 10)
 		drawGraphic(7);
 	else if (zone == 7)

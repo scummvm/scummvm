@@ -37,8 +37,10 @@ const Room kScene7110 = {
 };
 
 void RunawayEngine::enterArrival() {
+	// Match the colonel's turn to the last frame of the opening close-up.
+	_npcHold = 15 + randomVariant(10);
 	movie(370);
-	animate(5, 1, 20);
+	animate(5, _npcHold / 2, 20);
 	reply(0, 2, 36);
 	say(0, 3);
 	reply(0, 4, 36);
@@ -67,23 +69,24 @@ void RunawayEngine::enterArrival() {
 	delay(3000);
 	reply(0, 30, 36);
 	say(0, 31);
-	say(0, 32);
 	movie(372);
+	animate(5, 0, 0);
 	say(0, 35);
-	animate(5, 19, 0);
+	delay(4000);
 	animate(5, 1, 20);
 	reply(0, 40, 36);
 	say(0, 41);
 	movie(373);
 	animate(12, 0, 65);
-	animate(12, 66, 75, true);
+	animate(12, 66, 152, true);
 	reply(0, 44, 41);
-	animate(12, 76, 152, true);
 	reply(0, 45, 36);
 	movie(374);
-	animate(5, 30, 67, true);
-	say(0, 51);
-	reply(0, 52, 41);
+	if (_restoredContent) {
+		animate(5, 30, 67, true);
+		say(0, 51);
+		reply(0, 52, 41);
+	}
 	movie(375);
 	goTo(7020);
 }
@@ -97,8 +100,11 @@ void RunawayEngine::drawArrival() {
 		drawGraphic(12, _animation == 12 ? _animationFrame : 152);
 	else if (_animation == 10)
 		drawGraphic(10, _animationFrame);
-	else
+	else {
 		drawGraphic(10, _overlayFrame + (_npcSpeaking ? 0 : mouth));
+		if (_npcBlink)
+			drawGraphic(10, _overlayFrame + 9);
+	}
 	drawGraphic(4);
 	if (_animation == 5)
 		drawGraphic(5, _animationFrame);
@@ -108,7 +114,7 @@ void RunawayEngine::drawArrival() {
 
 void RunawayEngine::enterMonitor() {
 	setPosition(612, 400, 1);
-	animate(10, 0, 73);
+	animate(10, 46, 73);
 	reply(0, 0, 42);
 	reply(0, 1, 24);
 	reply(0, 2, 42);
@@ -125,13 +131,36 @@ void RunawayEngine::enterMonitor() {
 	goTo(7024);
 }
 
+void RunawayEngine::advanceMonitor() {
+	// The monitor shows one of four sequences, each returning to frame 1.
+	if (!_npcFrame) {
+		static const byte starts[] = {1, 64, 89, 141, 141, 141};
+		_npcFrame = starts[randomVariant(ARRAYSIZE(starts))];
+	} else if (_npcFrame == 62 || _npcFrame == 88 || _npcFrame == 140 || _npcFrame == 165) {
+		_npcFrame = 0;
+	} else {
+		++_npcFrame;
+	}
+	if ((_npcFrame == 6 || _npcFrame == 19 || _npcFrame == 58 || _npcFrame == 110) &&
+			_backgroundLine < 0 && _speechIndex < 0 && !randomVariant(2)) {
+		// The monitor shows Aolani. The script requests her remarks in this
+		// room, but the French release only has them in the beach bar.
+		const uint line = 9120 + 10 * randomVariant(7);
+		const bool useBar = _restoredContent && _audio.findLine(71100000 + line) < 0;
+		startBackgroundDialogue((useBar ? 30300000 : 71100000) + line, 1);
+	}
+	_npcBlink = !_animation && _heldFrame == 73 && !_npcBlink && !randomVariant(15);
+}
+
 void RunawayEngine::drawMonitor() {
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 && !_animation ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	drawGraphic(6, _roomTime / 80);
-	drawGraphic(8, _npcFrame);
-	drawGraphic(4, _roomTime / 80);
+	drawGraphic(6, _roomTime / 60);
+	drawGraphic(8, _npcFrame ? _npcFrame : 1);
+	drawGraphic(4, _roomTime / 40);
 	drawGraphic(10, frame + (_speechColor == 24 && frame != 184 ? mouth : 0));
+	if (_npcBlink && frame == 73)
+		drawGraphic(10, 82);
 	drawGraphic(12, frame + (_speechColor == 42 ? mouth : 0));
 }
 

@@ -81,6 +81,11 @@ public:
 		byte heads[2] = {4, 4};
 	};
 	const GraveActions &graveActions() const { return _graveActions; }
+	// Keep the displayed verb and Brian's reply on the same variant.
+	struct TempleActions {
+		byte table = 2, boxes = 1, crates = 0, symbols = 0, slot = 0;
+	};
+	TempleActions &templeActions() { return _templeActions; }
 	struct CabinActions {
 		byte chess, camille, shackles;
 	};
@@ -111,6 +116,7 @@ public:
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
 	Common::Point position() const { return _position; }
+	Common::Point mousePosition() const { return _mouse; }
 	void changeFlag(Flag id, byte value = 1);
 	void askJoshuaHowHeFeels();
 	void sendWazowskiFishing();
@@ -225,7 +231,7 @@ private:
 	void enterChapterThree(uint entry);
 	void drawChapterThree();
 	void advanceChapterThree();
-	void updateTempleDialogue(uint elapsed);
+	void updateChapterThree(uint elapsed);
 	void startBackgroundDialogue(uint32 id, byte color, uint count = 1, byte replyColor = 0);
 	void playBackgroundLine();
 	void updateBackgroundDialogue();
@@ -254,6 +260,7 @@ private:
 	void inspectChapterThree(Item item);
 	void combineChapterThree(Item first, Item second);
 	byte chapterThreeHotspot(byte id) const;
+	void walkToChapterThreeHotspot(byte id, uint action, int approach);
 	const char *chapterThreeCaption(byte id, bool use) const;
 	const char *chapterThreeItem(byte id) const;
 	uint chapterThreeFrame(byte id) const;
@@ -262,6 +269,8 @@ private:
 	void enterColiseum(uint entry);
 	void drawColiseum();
 	void advanceColiseum();
+	void advanceTarantula();
+	void tarantulaFootsteps(uint first, uint last);
 	uint coliseumFrame() const { return (_camera.y * 48 + 135) / 271; }
 	void enterTemple(uint entry);
 	void walkToTempleHotspot(byte id, uint action, int approach);
@@ -294,6 +303,7 @@ private:
 	void enterArrival();
 	void drawArrival();
 	void enterMonitor();
+	void advanceMonitor();
 	void drawMonitor();
 	void enterCove();
 	void drawCove();
@@ -599,6 +609,7 @@ private:
 	bool _bodyIdle = false;
 	uint _coliseumActors[6] = {};
 	uint _soldierPause = 0;
+	uint32 _tarantulaReply = 0;
 	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;
 	uint _footprints = 0;
 	uint32 _footprintTime = 0;
@@ -609,6 +620,7 @@ private:
 	bool _npcBlink = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;
 	GraveActions _graveActions;
+	TempleActions _templeActions;
 	uint _trafficFrame[2] = {};
 	byte _flagFrames[3] = {}, _gunFrames[2] = {};
 	byte _feltonFrame = 0;
