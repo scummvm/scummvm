@@ -418,30 +418,6 @@ void MacFONTFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color)
 	if (x + glyph->bitmapWidth >= dst->w)
 		xStop = dst->w - x;
 
-	// for the underLine font, we need to draw the line at the whole area, which includes the kerning space.
-	if ((_data._slant & kMacFontUnderline) && glyph->kerningOffset) {
-		int underlineY = y + _data._ascent + 1;
-
-		if (underlineY >= 0 && underlineY < dst->h) {
-			int underlineXStart = x - glyph->kerningOffset;
-			int underlineXEnd = x - 1;
-
-			if (underlineXStart < 0)
-				underlineXStart = 0;
-			if (underlineXEnd >= dst->w)
-				underlineXEnd = dst->w - 1;
-
-			for (int ulx = underlineXStart; ulx <= underlineXEnd; ulx++) {
-				if (dst->format.bytesPerPixel == 1)
-					*((byte *)dst->getBasePtr(ulx, underlineY)) = color;
-				else if (dst->format.bytesPerPixel == 2)
-					*((uint16 *)dst->getBasePtr(ulx, underlineY)) = color;
-				else if (dst->format.bytesPerPixel == 4)
-					*((uint32 *)dst->getBasePtr(ulx, underlineY)) = color;
-			}
-		}
-	}
-
 	for (uint16 i = yStart; i < yStop; i++) {
 		byte *srcRow = _data._bitImage + i * _data._rowWords;
 
@@ -774,13 +750,18 @@ static void makeItalic(Surface *src, Surface *dst, MacGlyph *glyph, int height) 
 }
 
 static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent) {
-	// this case is for space, which has the same number of kerning offset and width.
-	// inorder to draw the underLine for space, we need to disable the kerning offset of it.
-	if (glyph->width == glyph->kerningOffset)
-		glyph->kerningOffset = 0;
+	// Not where the letter is, and one pixel around it
+	const Surface letter = src->getSubArea(Common::Rect(0, ascent, src->w, MIN<int>(ascent + 3, src->h)));
+	Common::Array<bool> isFree(glyph->width, true);
+	for (int x = 0; x < glyph->width; x++)
+		for (int nx = MAX(x - 1, 0); nx <= MIN<int>(x + 1, letter.w - 1); nx++)
+			for (int y = 0; y < letter.h; y++)
+				if (*(const byte *)letter.getBasePtr(nx, y))
+					isFree[x] = false;
 
 	for (int x = 0; x < glyph->width; x++)
-		*((byte *) src->getBasePtr(x, ascent + 1)) = 1;
+		if (isFree[x])
+			*(byte *)src->getBasePtr(x, ascent + 1) = 1;
 }
 
 static void makeShadow(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
