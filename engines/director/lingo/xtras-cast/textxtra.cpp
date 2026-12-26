@@ -150,9 +150,11 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document) {
 	uint counts[kXMEDFonts + 1] = {};
 	XMEDReader reader(data.data(), data.size());
 	while (reader._end - reader._data >= 20) {
-		const uint key = reader.readHex(4), size = reader.readHex(), count = reader.readHex();
-		if (size > (uint)(reader._end - reader._data))
-			return false;
+		const uint key = reader.readHex(4);
+		uint size = reader.readHex();
+		const uint count = reader.readHex();
+		// Director often writes the last record without its end, and ignores that
+		size = MIN<uint>(size, reader._end - reader._data);
 		if (key <= kXMEDFonts && !records[key]._data) {
 			records[key] = XMEDReader(reader._data, size);
 			counts[key] = MIN(count, size);
