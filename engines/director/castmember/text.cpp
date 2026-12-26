@@ -590,11 +590,16 @@ int TextCastMember::getLineHeight(int line) {
 
 // D4 dictionary book said this is line spacing
 int TextCastMember::getTextHeight() {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		return target->getLineSpacing();
-	}
-	return _lineSpacing;
+	// D5 and D6 tell a 0 which was set, later versions the height of the letters
+	const int version = g_director->getVersion();
+	if (_lineSpacing > 1 || (_lineSpacing == 0 && version >= 500 && version < 700))
+		return _lineSpacing;
+	return getTextHeight(0);
+}
+
+int TextCastMember::getTextHeight(int start) {
+	Common::SharedPtr<Graphics::MacText> layout;
+	return getStyledText(layout)->getTextLineHeight(start, start + 1);
 }
 
 Common::String TextCastMember::getTextFont() {
@@ -1201,8 +1206,7 @@ Datum TextCastMember::getChunkField(int field, int start, int end) {
 		d = getTextFont(start, end);
 		break;
 	case kTheTextHeight:
-		warning("TextCastMember::getChunkField(): getting text height(line spacing) is not implemented yet, returning the default one");
-		d = (int)_lineSpacing;
+		d = getTextHeight(start);
 		break;
 	case kTheTextSize:
 		d = getTextSize(start, end);

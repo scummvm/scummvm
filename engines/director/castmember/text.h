@@ -72,6 +72,7 @@ public:
 	int getLineHeight(int line);
 
 	int getTextHeight();
+	int getTextHeight(int start);
 
 	Common::String getTextFont();
 	Common::String getTextFont(int start, int end);
