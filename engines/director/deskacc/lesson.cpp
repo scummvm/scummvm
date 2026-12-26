@@ -170,27 +170,11 @@ int Lesson::getLinePos(const Common::Point &a, const Common::Point &b, int row) 
 
 Lesson::Shape Lesson::makeLine(const Common::Point &from, const Common::Point &to, int penWidth, int penHeight) {
 	Shape shape(Common::Rect(MIN(from.x, to.x), MIN(from.y, to.y), MAX(from.x, to.x) + penWidth, MAX(from.y, to.y) + penHeight));
-	Common::Point a(from), b(to);
-	if (a.y > b.y)
-		SWAP(a, b);
-	const int dx = b.x - a.x, dy = b.y - a.y;
-	for (int row = 0; row <= dy; row++) {
-		// The first and the last pixel of the row
-		int left = a.x, right = b.x;
-		if (dx < dy && -dx <= dy) {
-			left = right = row == 0 ? a.x : row == dy ? b.x : getLinePos(a, b, row + 1);
-		} else if (dy) {
-			if (row)
-				left = getLinePos(a, b, row);
-			if (row < dy)
-				right = getLinePos(a, b, row + 1) - (dx > 0 ? 1 : -1);
-		}
-		if (left > right)
-			SWAP(left, right);
-		for (int x = left; x < right + penWidth; x++)
-			for (int y = 0; y < penHeight; y++)
-				shape.set(x, a.y + row + y);
-	}
+	int left, right;
+	for (int y = shape.bounds.top; y < shape.bounds.bottom; y++)
+		if (getMacLineSpan(from, to, penWidth, penHeight, y, left, right))
+			for (int x = left; x < right; x++)
+				shape.set(x, y);
 	return shape;
 }
 

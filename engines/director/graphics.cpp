@@ -907,6 +907,42 @@ int getMacOvalStart(int width, int height, int y) {
 	return width;
 }
 
+// The pixels from left to right - 1 which a line of QuickDraw has in row y
+bool getMacLineSpan(Common::Point from, Common::Point to, int penWidth, int penHeight, int y, int &left, int &right) {
+	if (from.y > to.y)
+		SWAP(from, to);
+	if (penWidth <= 0 || penHeight <= 0 || y < from.y || y >= to.y + penHeight)
+		return false;
+
+	const int minX = MIN(from.x, to.x), maxX = MAX(from.x, to.x) + penWidth;
+	left = minX;
+	right = maxX;
+	if (from.x == to.x || from.y == to.y)
+		return true;
+
+	// Both edges start in the middle of the pixel and move by the slope, with 16 bits after the point
+	const int64 one = 65536;
+	const int64 slope = (to.x - from.x) * one / (to.y - from.y);
+	int64 start = from.x * one + one / 2 + (slope >> 1) + slope * (y - from.y);
+	int64 end = start + penWidth * one;
+	if (slope >= 0) {
+		start -= slope * penHeight;
+		if (slope < one)
+			start += slope;
+		else
+			end -= one;
+	} else {
+		end -= slope * penHeight;
+		if (slope >= -one)
+			end += slope;
+		else
+			start += one;
+	}
+	left = MAX<int>(start >> 16, minX);
+	right = MIN<int>(end >> 16, maxX);
+	return left < right;
+}
+
 // Draws an oval or round rectangle, or its border
 static void drawRound(Graphics::Primitives *primitives, ImageShapeType type, const Common::Rect &rect, int lineSize, bool hasPen, uint32 color, DirectorPlotData *data, int radius = 12) {
 	data->ms->pd->thickness = Common::Point(1, 1);
@@ -1011,11 +1047,21 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 			drawRound(primitives, kImageShapeOval, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kLineTopBottomSprite:
-		primitives->drawLine(strokeRect.left, strokeRect.top, strokeRect.right, strokeRect.bottom, ms->foreColor, this);
+	case kLineBottomTopSprite: {
+		Common::Point from(strokeRect.left, strokeRect.top), to(strokeRect.right, strokeRect.bottom);
+		if (ms->spriteType == kLineBottomTopSprite)
+			SWAP(from.y, to.y);
+		if (isMac && ms->lineSize > 0) {
+			plotStroke.thickness = Common::Point(1, 1);
+			int left, right;
+			for (int y = strokeRect.top; y < strokeRect.bottom + ms->lineSize; y++)
+				if (getMacLineSpan(from, to, ms->lineSize, ms->lineSize, y, left, right))
+					primitives->drawHLine(left, right - 1, y, ms->foreColor, this);
+		} else {
+			primitives->drawLine(from.x, from.y, to.x, to.y, ms->foreColor, this);
+		}
 		break;
-	case kLineBottomTopSprite:
-		primitives->drawLine(strokeRect.left, strokeRect.bottom, strokeRect.right, strokeRect.top, ms->foreColor, this);
-		break;
+	}
 	default:
 		warning("DirectorPlotData::inkBlitShape: Expected shape type but got type %d", ms->spriteType);
 	}

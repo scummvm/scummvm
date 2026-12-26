@@ -458,6 +458,7 @@ struct DirectorPlotData {
 
 // The first pixel of a row of an oval drawn by QuickDraw, or the width if the row is empty
 int getMacOvalStart(int width, int height, int y);
+bool getMacLineSpan(Common::Point from, Common::Point to, int penWidth, int penHeight, int y, int &left, int &right);
 
 extern DirectorEngine *g_director;
 extern Debugger *g_debugger;
