@@ -55,18 +55,16 @@ MacMenuItem *MacPopUp::getItem(int item) const {
 	return item > 0 && item <= (int)items.size() ? items[item - 1] : nullptr;
 }
 
-int MacPopUp::getItemHeight(int item) const {
-	// Shadows and outlines make a font higher
-	const int style = getItem(item)->style;
-	const int height = kPlainHeight + (style & kMacFontShadow ? 3 : style & kMacFontOutline ? 2 : 0);
+int MacPopUp::getHeight(int item) const {
+	const int height = getItemHeight(getItem(item));
 	return hasIcon(item) ? MAX<int>(kIconHeight, height) : height;
 }
 
 Common::Rect MacPopUp::getItemRect(int item) const {
 	int top = _rect.top;
 	for (int i = 1; i < item; i++)
-		top += getItemHeight(i);
-	const Common::Rect r(_rect.left, top, _rect.right, top + getItemHeight(item));
+		top += getHeight(i);
+	const Common::Rect r(_rect.left, top, _rect.right, top + getHeight(item));
 
 	// The arrows are in the place of items
 	const int first = _visible.top + (_rect.top < _visible.top ? kPlainHeight : 0);
@@ -96,8 +94,8 @@ int MacPopUp::run(int x, int y, int item) {
 	for (int i = 1; getItem(i); i++) {
 		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (hasIcon(i) ? kIconSize : 0));
 		if (i < item)
-			top -= getItemHeight(i);
-		height += getItemHeight(i);
+			top -= getHeight(i);
+		height += getHeight(i);
 	}
 	if (!height)
 		return 0;
@@ -193,12 +191,10 @@ void MacPopUp::drawPopUp() {
 void MacPopUp::drawItem(int item, const Common::Rect &r) {
 	ManagedSurface *screen = _wm->_screen;
 	const MacMenuItem *info = getItem(item);
-	const uint32 white = _wm->_colorWhite;
-	const uint32 color = item == _selected ? white : _wm->_colorBlack;
+	const uint32 color = item == _selected ? _wm->_colorWhite : info->enabled ? _wm->_colorBlack : _wm->_colorGray80;
 
 	if (info->text.empty()) {
-		for (int x = r.left; x < r.right; x += 2)
-			screen->setPixel(x, r.top + r.height() / 2, color);
+		screen->hLine(r.left, r.top + r.height() / 2, r.right - 1, _wm->_colorGray80);
 		return;
 	}
 
@@ -223,13 +219,6 @@ void MacPopUp::drawItem(int item, const Common::Rect &r) {
 	if (info->checked && info->checkSymbol) {
 		const bool isCheckMark = info->checkSymbol == 18 && _wm->_fontMan->hasBuiltInFonts();
 		getMenuFont()->drawChar(screen, isCheckMark ? 0xD7 : info->checkSymbol, r.left + kMarkLeft, y, color);
-	}
-
-	if (!info->enabled) {
-		for (int py = r.top; py < r.bottom; py++) {
-			for (int px = r.left + ((r.left + py) & 1); px < r.right; px += 2)
-				screen->setPixel(px, py, white);
-		}
 	}
 }
 

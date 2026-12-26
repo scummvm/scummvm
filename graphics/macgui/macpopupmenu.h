@@ -49,7 +49,7 @@ public:
 
 private:
 	bool hasIcon(int item) const { return _icons.contains(item) && _icons[item].size() == 32; }
-	int getItemHeight(int item) const;
+	int getHeight(int item) const;
 	Common::Rect getItemRect(int item) const;	// Empty if it is not visible
 	int getItemAt(const Common::Point &pos) const;
 	void scroll(const Common::Point &pos);

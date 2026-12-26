@@ -44,8 +44,8 @@ enum {
 	kMenuLeftMargin = 7,
 	kMenuSpacing = 13,
 	kMenuPadding = 16,
-	kMenuLeftDropdownPadding = 17,
-	kMenuRightDropdownPadding = 11,
+	kMenuLeftDropdownPadding = 15,
+	kMenuRightDropdownPadding = 15,
 	kMenuDropdownItemHeight = 16,
 	kMenuItemHeight = 20,
 	kMenuWin95LeftDropdownPadding = 34,
@@ -101,7 +101,8 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 	_dimensionsDirty = true;
 	_overlayDirty = false;
 
-	if (_wm->_mode & kWMModeWin95 && !(_wm->_mode & kWMModeForceMacFontsInWin95)) {
+	_isWin95Look = (_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95);
+	if (_isWin95Look) {
 		_menuDropdownItemHeight = kMenuWin95DropdownItemHeight;
 		_menuLeftDropdownPadding = kMenuWin95LeftDropdownPadding;
 		_menuRightDropdownPadding = kMenuWin95RightDropdownPadding;
@@ -572,7 +573,7 @@ void MacMenu::calcDimensions() {
 			_items[i]->bbox.bottom = y + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
 		}
 
-		calcSubMenuBounds(_items[i]->submenu, _items[i]->bbox.left - 1, _items[i]->bbox.bottom + 1);
+		calcSubMenuBounds(_items[i]->submenu, _items[i]->bbox.left - (_isWin95Look ? 1 : 2), _items[i]->bbox.bottom + (_isWin95Look ? 1 : 0));
 
 		if (_align == kTextAlignRight) {
 			int right = _items[i]->bbox.right;
@@ -927,6 +928,32 @@ void MacMenu::processSubmenuTabs(MacMenuSubMenu *submenu) {
 	}
 }
 
+int MacMenu::getItemHeight(const MacMenuItem *item) const {
+	if (_isWin95Look)
+		return _menuDropdownItemHeight;
+	// Shadows and outlines make a Mac font higher
+	const bool isShadow = item->style & kMacFontShadow, isOutline = item->style & kMacFontOutline;
+	return _menuDropdownItemHeight + (isShadow && isOutline ? 4 : isShadow ? 3 : isOutline ? 2 : 0);
+}
+
+int MacMenu::getItemsHeight(const MacMenuSubMenu *menu, uint count) const {
+	int height = 0;
+	for (uint i = 0; i < count && i < menu->items.size(); i++)
+		height += getItemHeight(menu->items[i]);
+	return height;
+}
+
+int MacMenu::ytoItem(const MacMenuSubMenu *menu, int y) const {
+	const int first = menu->visStart + menu->scroll;
+	int bottom = menu->bbox.top + 1, item = 0;
+	for (; first + item < (int)menu->items.size() - 1; item++) {
+		bottom += getItemHeight(menu->items[first + item]);
+		if (y < bottom)
+			break;
+	}
+	return item;
+}
+
 int MacMenu::calcSubMenuWidth(MacMenuSubMenu *submenu) {
 	int maxWidth = 0;
 	if (submenu == nullptr)
@@ -942,7 +969,7 @@ int MacMenu::calcSubMenuWidth(MacMenuSubMenu *submenu) {
 			int width = font->getStringWidth(text);
 
 			if (!acceleratorText.empty()) {
-				width += _font->getStringWidth(acceleratorText);
+				width += _font->getStringWidth(acceleratorText) + (_isWin95Look ? 0 : 1);
 			}
 
 			if (item->submenu != nullptr) { // If we're drawing triangle
@@ -976,7 +1003,7 @@ void MacMenu::calcSubMenuBounds(MacMenuSubMenu *submenu, int x, int y) {
 	int x1 = x;
 	int y1 = y;
 	int x2 = x1 + maxWidth + _menuLeftDropdownPadding + _menuRightDropdownPadding - 4;
-	int y2 = y1 + submenu->items.size() * _menuDropdownItemHeight + 2;
+	int y2 = y1 + getItemsHeight(submenu, submenu->items.size()) + 2;
 	y2 = MIN(y2, y1 + ((_composeSurface->h - y1) / _menuDropdownItemHeight) * _menuDropdownItemHeight + 2);
 
 	if (x2 > (_bbox.width()-_menuRightDropdownPadding)) {
@@ -999,7 +1026,7 @@ void MacMenu::calcSubMenuBounds(MacMenuSubMenu *submenu, int x, int y) {
 		MacMenuSubMenu *menu = submenu->items[i]->submenu;
 
 		if (menu != nullptr)
-			calcSubMenuBounds(menu, x2 - 4, y1 + i * _menuDropdownItemHeight + 1);
+			calcSubMenuBounds(menu, x2 - 4, y1 + getItemsHeight(submenu, i) + 1);
 	}
 }
 
@@ -1090,7 +1117,7 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 			if ((uint)_activeItem == i) {
 				Common::Rect hbox = it->bbox;
 
-				hbox.left -= 1;
+				hbox.left -= _isWin95Look ? 1 : 2;
 				hbox.right += 3;
 				hbox.bottom += 1;
 
@@ -1180,10 +1207,12 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 
 	_composeSurface->fillRect(*r, _wm->_colorWhite);
 	_composeSurface->frameRect(*r, _wm->_colorBlack);
-	_composeSurface->vLine(r->right, r->top + 3, r->bottom + 1, _wm->_colorBlack);
-	_composeSurface->vLine(r->right + 1, r->top + 3, r->bottom + 1, _wm->_colorBlack);
-	_composeSurface->hLine(r->left + 3, r->bottom, r->right + 1, _wm->_colorBlack);
-	_composeSurface->hLine(r->left + 3, r->bottom + 1, r->right + 1, _wm->_colorBlack);
+	_composeSurface->vLine(r->right, r->top + 3, r->bottom + (_isWin95Look ? 1 : 0), _wm->_colorBlack);
+	_composeSurface->hLine(r->left + 3, r->bottom, r->right + (_isWin95Look ? 1 : 0), _wm->_colorBlack);
+	if (_isWin95Look) {
+		_composeSurface->vLine(r->right + 1, r->top + 3, r->bottom + 1, _wm->_colorBlack);
+		_composeSurface->hLine(r->left + 3, r->bottom + 1, r->right + 1, _wm->_colorBlack);
+	}
 
 	int y = r->top + 1;
 	int x = _align == kTextAlignRight ? -_menuRightDropdownPadding: _menuLeftDropdownPadding;
@@ -1232,6 +1261,9 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 			color = _wm->_colorWhite;
 			Common::Rect trect(r->left, y - (_wm->_fontMan->hasBuiltInFonts() ? 1 : 0), r->right, y + _font->getFontHeight());
 
+			if (!_isWin95Look)
+				trect = Common::Rect(r->left, y, r->right, y + getItemHeight(menu->items[i]));
+
 			_composeSurface->fillRect(trect, _wm->_colorBlack);
 
 			if (_selectedItem != i) {
@@ -1247,7 +1279,10 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 			ManagedSurface *s = _composeSurface;
 			int tx = x, ty = y;
 
-			if (!topMenuEnabled || !menu->items[i]->enabled) {
+			const bool isDisabled = !topMenuEnabled || !menu->items[i]->enabled;
+			if (isDisabled && _hasGrayItems) {
+				color = _wm->_colorGray80;
+			} else if (isDisabled) {
 				s = &_tempSurface;
 				tx = 0;
 				ty = 0;
@@ -1286,7 +1321,7 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 			if (menu->items[i]->submenu != nullptr)
 				drawSubMenuArrow(s, arrowX, ty, color);
 
-			if (!topMenuEnabled || !menu->items[i]->enabled) {
+			if (isDisabled && !_hasGrayItems) {
 				if (_wm->_pixelformat.bytesPerPixel == 1) {
 					drawMenuPattern<byte>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, r->width(), _wm->_colorGreen);
 				} else if (_wm->_pixelformat.bytesPerPixel == 2) {
@@ -1296,6 +1331,8 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 				}
 			}
 
+		} else if (_hasGrayItems) {
+			_composeSurface->hLine(r->left + 1, y + _menuDropdownItemHeight / 2, r->right - 2, _wm->_colorGray80);
 		} else { // Delimiter
 			if (_wm->_pixelformat.bytesPerPixel == 1) {
 				drawMenuDelimiter<byte>(*_composeSurface, r, y + _menuDropdownItemHeight / 2, _wm->_colorBlack, _wm->_colorWhite);
@@ -1306,7 +1343,7 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 			}
 		}
 
-		y += _menuDropdownItemHeight;
+		y += getItemHeight(menu->items[i]);
 	}
 
 	_selectedItem = menu->highlight;
@@ -1456,7 +1493,7 @@ bool MacMenu::mouseClick(int x, int y) {
 
 	if (_menustack.size() > 0 && _menustack.back()->bbox.contains(x, y)) {
 		MacMenuSubMenu *menu = _menustack.back();
-		int numSubItem = menu->ytoItem(y, _menuDropdownItemHeight);
+		int numSubItem = ytoItem(menu, y);
 		int selectedOption = numSubItem;
 		numSubItem += menu->visStart + menu->scroll;
 		numSubItem = MIN((uint)numSubItem, menu->items.size() - 1);
@@ -1475,7 +1512,7 @@ bool MacMenu::mouseClick(int x, int y) {
 			int ovBot = menu->items.size() - ovTop - numItemsVisible;
 
 			// If the user clicks on the "Scroll Up Arrow" or the "Scroll Down Arrow" then ignore the selection
-			if (!(ovTop && selectedOption == 0) && !(ovBot && numItemsVisible == maxVis && menu->ytoItem(y, _menuDropdownItemHeight) == numItemsVisible - 1)) {
+			if (!(ovTop && selectedOption == 0) && !(ovBot && numItemsVisible == maxVis && ytoItem(menu, y) == numItemsVisible - 1)) {
 				_activeSubItem = numSubItem;
 				menu->highlight = _activeSubItem;
 			}
@@ -1553,7 +1590,7 @@ bool MacMenu::mouseClick(int x, int y) {
 
 			MacMenuSubMenu *menu = _menustack.back();
 
-			_activeSubItem = menu->highlight = menu->ytoItem(y, _menuDropdownItemHeight);
+			_activeSubItem = menu->highlight = ytoItem(menu, y);
 
 			_contentIsDirty = true;
 			_wm->setFullRefresh(true);
