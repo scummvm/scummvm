@@ -298,6 +298,10 @@ Common::Error DirectorEngine::run() {
 	//        we run mac-style menus     |   and we will redraw all widgets
 	_wmMode = Graphics::kWMModalMenuMode | Graphics::kWMModeManualDrawWidgets;
 
+	// Movies of Director 7 and later get the look of Mac OS 9
+	if (getPlatform() == Common::kPlatformMacintosh && getVersion() >= 700)
+		_wmMode |= Graphics::kWMModeMacOS9;
+
 	if (!debugChannelSet(-1, kDebugDesktop))
 		_wmMode |= Graphics::kWMModeFullscreen | Graphics::kWMModeNoDesktop;
 

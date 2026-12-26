@@ -472,7 +472,8 @@ bool Window::hasSizeBox() const {
 }
 
 void Window::drawSizeBox() {
-	if (!hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
+	// It is a part of the border in Mac OS 9
+	if ((g_director->_wmMode & Graphics::kWMModeMacOS9) || !hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
 		return;
 
 	const Common::Platform platform = g_director->getPlatform();
@@ -907,7 +908,11 @@ void Window::updateBorderType() {
 	} else if (!_window->isTitleVisible()) {
 		_window->setBorderType(2);
 	} else {
-		_window->setBorderType(MAX(0, MIN(_windowType, 16)));
+		int type = MAX(0, MIN(_windowType, 16));
+		// The types 4 and 12 look the same but have no size box
+		if ((type == 0 || type == 8) && (g_director->_wmMode & Graphics::kWMModeMacOS9) && !hasSizeBox())
+			type += 4;
+		_window->setBorderType(type);
 	}
 
 	// shortcut: the frames of Windows can only be resized with the size box
