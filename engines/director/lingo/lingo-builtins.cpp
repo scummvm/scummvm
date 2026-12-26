@@ -2195,6 +2195,10 @@ void LB::b_do(int nargs) {
 
 	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, flags);
 	if (!sc) {
+		if (g_lingo->_alertHook.type == OBJECT) {
+			g_lingo->lingoError("Syntax error: %s", code.c_str());
+			return;
+		}
 		warning("b_do(): compilation failed, ignoring");
 
 		if (debugChannelSet(-1, kDebugLingoStrict)) {
@@ -2876,6 +2880,9 @@ void LB::b_alert(int nargs) {
 
 		return;
 	}
+
+	if (g_lingo->callAlertHook("Script runtime error", alert, "alert"))
+		return;
 
 	g_lingo->func_beep(1);
 

@@ -186,6 +186,7 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 	_freezePlay = false;
 	_playDone = false;
 	_abort = false;
+	_alertHook = 0;
 	_expectError = false;
 	_caughtError = false;
 
@@ -772,6 +773,13 @@ bool Lingo::execute(int targetFrame) {
 	_freezePlay = false;
 	_playDone = false;
 
+	// Errors always end the scripts, the answer does not matter
+	if (!_errorForHook.empty() && _state->callstack.empty()) {
+		const Common::String text = _errorForHook;
+		_errorForHook.clear();
+		callAlertHook("Script runtime error", text, "script");
+	}
+
 	g_debugger->stepHook();
 	// return true if execution finished, false if the context froze for later
 	return result;
@@ -832,7 +840,34 @@ void Lingo::lingoError(const char *s, ...) {
 		}
 		_abort = true;
 		_abortAll = true;
+		if (_alertHook.type == OBJECT && !_inAlertHook && _errorForHook.empty())
+			_errorForHook = buf;
 	}
+}
+
+int Lingo::callAlertHook(const char *title, const Common::String &text, const char *source) {
+	if (_alertHook.type != OBJECT || _inAlertHook)
+		return 0;
+	const Datum hook = _alertHook; // The handler may set another one
+	Symbol handler = hook.u.obj->getMethod("alertHook");
+	if (handler.type == VOIDSYM)
+		return 0;
+
+	_inAlertHook = true;
+	Datum sourceType = Common::String(source);
+	sourceType.type = SYMBOL;
+	const uint frame = _state->callstack.size();
+	const uint stackSize = _state->stack.size();
+	push(hook);
+	push(Datum(Common::String(title)));
+	push(Datum(text));
+	push(sourceType);
+	LC::call(handler, 4, true);
+	execute(frame);
+	_inAlertHook = false;
+
+	const Datum result = _state->stack.size() > stackSize ? pop() : Datum();
+	return result.type == INT ? result.u.i : 0;
 }
 
 void Lingo::resetLingoGo() {

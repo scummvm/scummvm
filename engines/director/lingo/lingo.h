@@ -472,6 +472,8 @@ public:
 	void drop(uint num);
 
 	void lingoError(const char *s, ...);
+	// Returns the answer of the handler, zero if there is none
+	int callAlertHook(const char *title, const Common::String &text, const char *source);
 
 	void func_mci(const Common::String &name);
 	void func_mciwait(const Common::String &name);
@@ -495,6 +497,7 @@ public:
 
 	// global kTheEntity
 	Datum _actorList;
+	Datum _alertHook;	// The object with the handler for errors, or 0
 	Datum _rendererServices;	// A RendererServicesObject, once it is used
 	Common::u32char_type_t _itemDelimiter;
 	bool _exitLock;
@@ -546,6 +549,8 @@ public:
 	bool _abortAll = false;	// Also the scripts which called this one, after an error
 	bool _expectError;
 	bool _caughtError;
+	bool _inAlertHook = false;
+	Common::String _errorForHook;	// Until the scripts have ended
 
 	TheEntityHash _theEntities;
 	TheEntityFieldHash _theEntityFields;

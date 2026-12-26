@@ -533,7 +533,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = g_lingo->_actorList;
 		break;
 	case kTheAlertHook:
-		warning("STUB: the alertHook");
+		d = g_lingo->_alertHook;
 		break;
 	case kTheApplicationPath:
 		warning("STUB: the applicationPath");
@@ -1266,7 +1266,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		g_lingo->_actorList = d;
 		break;
 	case kTheAlertHook:
-		warning("STUB: the alertHook");
+		if (d.type == OBJECT || (d.type == INT && !d.u.i) || d.type == VOID)
+			g_lingo->_alertHook = d.type == OBJECT ? d : Datum(0);
+		else
+			g_lingo->lingoError("Object expected");
 		break;
 	case kTheBeepOn:
 		movie->_isBeepOn = (bool)d.u.i;

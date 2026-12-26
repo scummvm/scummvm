@@ -68,8 +68,10 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 	if (movie.type != VOID) {
 		Common::String movieFilenameRaw = movie.asString();
 
-		if (!stage->setNextMovie(movieFilenameRaw))
+		if (!stage->setNextMovie(movieFilenameRaw)) {
+			callAlertHook("File error", movieFilenameRaw, "movie");
 			return;
+		}
 
 		// If we reached here from b_go, and the movie is getting swapped out,
 		// reset all of the custom event handlers.
