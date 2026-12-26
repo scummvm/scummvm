@@ -1013,7 +1013,7 @@ void ProgramParser_br::parseRValue(ScriptVar &v, const char *str) {
 		v.setField(a.get(), &Animation::getF);
 	}	else
 	if (str[0] == 'N') {
-		v.setImmediate(a->getFrameNum());
+		v.setImmediate(a->getFrameNum() - 1);	// the last frame
 	} else
 	if (str[0] == 'R') {
 		v.setRandom(atoi(&str[1]));
