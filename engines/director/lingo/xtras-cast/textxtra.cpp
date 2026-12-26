@@ -312,9 +312,10 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 	_type = kCastXtra;
 
 	if (source.getXtraData().empty()) {
-		_initialRect = Common::Rect(500, 15);
+		const bool isMac = g_director->getPlatform() == Common::kPlatformMacintosh;
+		_initialRect = Common::Rect(500, isMac ? 16 : 15);
 		_styles.resize(1);
-		_styles[0].font = "Arial";
+		_styles[0].font = isMac ? "Geneva" : "Arial";
 		_defaultStyle = _styles[0];
 		_appendedStyle = _defaultStyle;
 		_paragraphs.resize(1);
