@@ -541,6 +541,7 @@ public:
 	void getObjectProp(Datum &obj, Common::String &propName, bool asRef = false);
 	void setObjectProp(Datum &obj, Common::String &propName, Datum &d);
 	Datum getTheDate(int field);
+	Datum getTheEnvironment();
 	Datum getTheTime(int field);
 	Datum getTheDeskTopRectList();
 

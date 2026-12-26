@@ -80,6 +80,8 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheDoubleClick,		"doubleClick",		false, 200, true },	// D2 f
 	{ kTheEmulateMultiButtonMouse,"emulateMultiButtonMouse",false, 500, false },//	D5 p
 	{ kTheEnableInkmodeLimitations,"enableInkmodeLimitations",false, 800, false },//		D8 p
+	{ kTheEnvironment,		"environment",		false, 700, true },	//						D7 f
+	{ kTheEnvironment,		"environmentPropList",false,1000, true },//								D10 f
 	{ kTheExitLock,			"exitLock",			false, 200, false },// D2 p
 	{ kTheField,			"field",			true,  300, false },//		D3
 	{ kTheFixStageSize,		"fixStageSize",		false, 200, false },// D2 p
@@ -656,6 +658,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheEnableInkmodeLimitations:
 		d = movie->hasInkLimitations() ? 1 : 0;
+		break;
+	case kTheEnvironment:
+		d = getTheEnvironment();
 		break;
 	case kTheExitLock:
 		d = g_lingo->_exitLock;
@@ -3380,6 +3385,39 @@ Datum Lingo::getTheDate(int field) {
 	d.u.s = new Common::String(s);
 
 	return d;
+}
+
+Datum Lingo::getTheEnvironment() {
+	const int version = g_director->getVersion();
+	const bool isWindows = g_director->getPlatform() == Common::kPlatformWindows;
+	Datum none, list;
+	list.type = PARRAY;
+	list.u.parr = new PArray;
+	auto add = [&list](const char *name, const Datum &value) {
+		Datum prop = Common::String(name);
+		prop.type = SYMBOL;
+		list.u.parr->arr.push_back(PCell(prop, value));
+	};
+
+	Datum offline = Common::String("offline");
+	offline.type = SYMBOL;
+	add("shockMachine", 0);
+	add("shockMachineVersion", Common::String());
+	add("platform", getTheEntity(kThePlatform, none, kTheNOField));
+	add("runMode", getTheEntity(kTheRunMode, none, kTheNOField));
+	add("colorDepth", getTheEntity(kTheColorDepth, none, kTheNOField));
+	add("internetConnected", offline);
+	add("uiLanguage", Common::String("English"));
+	if (version >= 800)
+		add("osLanguage", Common::String("English"));
+	add("productBuildVersion", Common::String(version >= 1100 ? "466" : version >= 850 ? "102" : version >= 800 ? "178" : "85"));
+	if (version >= 850) {
+		add("productVersion", getTheEntity(kTheProductVersion, none, kTheNOField));
+		add("osVersion", Common::String(isWindows ? "Windows 98,4,10,2222,1," : "Macintosh OS,9,2,2"));
+	}
+	if (version >= 1000 && isWindows)
+		add("directXVersion", Common::String("9.0"));
+	return list;
 }
 
 Datum Lingo::getTheTime(int field) {

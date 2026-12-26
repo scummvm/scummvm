@@ -55,6 +55,7 @@ enum TheEntityType {
 	kTheDigitalVideoTimeScale,
 	kTheDoubleClick,
 	kTheEmulateMultiButtonMouse,
+	kTheEnvironment,
 	kTheExitLock,
 	kTheField,
 	kTheFixStageSize,
