@@ -3117,6 +3117,49 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 
 		CastMemberID id = *obj.u.cast;
 		CastMember *member = movie->getCastMember(id);
+		if (!member && g_director->getVersion() >= 800) {
+			// A gap in the cast is an empty member. Behind the last one only the name, type and numbers are known, everything else is VOID
+			const bool isGap = id.member > 0 && id.member <= getMembersNum(id.castLib);
+			if (propName.equalsIgnoreCase("name")) {
+				d = Datum("");
+			} else if (propName.equalsIgnoreCase("type") || propName.equalsIgnoreCase("castType")) {
+				d = Datum("empty");
+				d.type = SYMBOL;
+			} else if (propName.equalsIgnoreCase("number")) {
+				d = Datum(id.toMultiplex());
+			} else if (propName.equalsIgnoreCase("memberNum")) {
+				d = Datum(id.member);
+			} else if (propName.equalsIgnoreCase("castLibNum")) {
+				if (isGap || g_director->getVersion() >= 1000)
+					d = Datum(id.castLib);
+			} else if (!isGap) {
+				// VOID
+			} else if (propName.equalsIgnoreCase("fileName") || propName.equalsIgnoreCase("scriptText")) {
+				d = Datum("");
+			} else if (propName.equalsIgnoreCase("loaded")) {
+				d = Datum(1);
+			} else if (propName.equalsIgnoreCase("purgePriority")) {
+				d = Datum(3);
+			} else if (propName.equalsIgnoreCase("color") && g_director->getVersion() >= 1100) {
+				d = Datum(new ColorObject((byte)255));
+			} else if (propName.equalsIgnoreCase("thumbnail") && g_director->getVersion() >= 1100) {
+				d.type = PICTUREREF;
+				d.u.picture = new PictureReference;
+			} else if (propName.equalsIgnoreCase("modified") || propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") ||
+					propName.equalsIgnoreCase("size") || propName.equalsIgnoreCase("mediaReady") || propName.equalsIgnoreCase("hilite") ||
+					propName.equalsIgnoreCase("thumbnail")) {
+				d = Datum(0);
+			} else if (propName.equalsIgnoreCase("rect")) {
+				d = Datum(Common::Rect(0, 0, 0, 0));
+			} else if (propName.equalsIgnoreCase("regPoint")) {
+				d = Datum(Common::Point(0, 0));
+			} else if (!propName.equalsIgnoreCase("creationDate") && !propName.equalsIgnoreCase("modifiedDate")) {
+				g_lingo->lingoError("Lingo::getObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
+			}
+			g_lingo->push(d);
+			return;
+		}
+
 		if (!member) {
 			// No matching cast member. Many of the fields are accessible
 			// to indicate the cast member is empty, however the
@@ -3176,8 +3219,8 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 				// In real Director, accessing -any- of the properties will
 				// be allowed, but return garbage.
 				warning("Lingo::getObjectProp(): %s not found, but within cast ID range", id.asString().c_str());
-			} else if (!emptyAllowed && g_director->getVersion() < 800) {
-				// Cast member ID is out of range, throw a Lingo error. Later versions return VOID
+			} else if (!emptyAllowed) {
+				// Cast member ID is out of range, throw a Lingo error
 				g_lingo->lingoError("Lingo::getObjectProp(): %s not found and out of cast ID range", id.asString().c_str());
 			}
 
