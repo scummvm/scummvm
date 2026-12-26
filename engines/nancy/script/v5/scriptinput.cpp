@@ -180,7 +180,7 @@ static void sendDragEvent(Record *record, const char *name, Record *source) {
 }
 
 // While a hotspot is held down, the hotspot the mouse goes over and the one it
-// leaves hear of it, the held one included. Going from one to another makes
+// leaves handle it, the held one included. Going from one to another makes
 // it a drag, which ends on the one the button comes up over.
 static void updateDrag(Record *pressed, Record *under) {
 	InputState &state = getState();
@@ -362,7 +362,7 @@ static void releaseButton(const Common::Array<Record *> &records, int button) {
 			}
 		}
 
-		// The hotspot a drag ends on hears of it before the held one lets go
+		// The hotspot a drag ends on handles it before the held one lets go
 		if (state.isDragging && state.dragOver) {
 			sendDragEvent(state.dragOver, "OnDragDrop", pressed);
 		}
