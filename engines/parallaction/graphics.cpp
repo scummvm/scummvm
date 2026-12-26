@@ -615,11 +615,11 @@ void Gfx::updateFloatingLabel() {
 		0, 0, _vm->_screenWidth - r.width(), 190
 	};
 
-	// FIXME: _maxY for BRA is not constant (390), but depends on _vm->_subtitleY
+	// the whole label is kept inside the screen (ADV.EXE at 0x13b5a, bigred at 0xeccc)
 	FloatingLabelTraits traits_BR = {
 		Common::Point(34 - r.width()/2, 70),
 		Common::Point(16 - r.width()/2, 37),
-		0, 0, _vm->_screenWidth - r.width(), 390
+		0, 0, _vm->_screenWidth - r.width(), _vm->_screenHeight - r.height()
 	};
 
 	if (_gameType == GType_Nippon) {
