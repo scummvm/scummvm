@@ -1417,8 +1417,11 @@ void RunawayEngine::drawBrian() {
 		static const byte levels[] = {100, 80, 75, 65, 55};
 		if (light < ARRAYSIZE(levels))
 			memset(params.light, levels[light], 3);
-	} else if ((_room->id == kHummers || _room->id == kBallRoom || _room->id == kStatueHead) && light)
-		memset(params.light, _room->id == kHummers ? 75 : 70, 3);
+	} else if ((_room->id == kHummers || _room->id == kOConnor) && light) {
+		memset(params.light, 75, 3);
+		params.shadowStrength = 70;
+	} else if ((_room->id == kBallRoom || _room->id == kStatueHead) && light)
+		memset(params.light, 70, 3);
 	else if (_room->id == kShelter && light < ARRAYSIZE(shelterLights))
 		memcpy(params.light, shelterLights[light], 3);
 	else if (_room->id == kTower && light < ARRAYSIZE(towerLights))

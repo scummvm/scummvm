@@ -89,6 +89,8 @@ void RunawayEngine::advanceChapterThree() {
 		advanceColiseum();
 		break;
 	case kHummers:
+		advanceHummers();
+		break;
 	case kOConnor:
 		advanceOConnor();
 		break;
@@ -381,7 +383,6 @@ void RunawayEngine::chapterThreeCues(uint first, uint last) {
 		{kTemple, 38, 10, 33, 1}, {kTemple, 38, 18, 31, 1}, {kTemple, 38, 41, 32, 1},
 		{kTemple, 38, 65, 33, 1}, {kTemple, 38, 79, 34, 1}, {kTemple, 38, 103, 38, 1},
 		{kTemple, 46, 14, 58, 1},
-		{kOConnor, 3, 92, 80, 3}, {kOConnor, 3, 101, 80, 3},
 		{kOConnor, 5, 38, 93, 1}, {kOConnor, 5, 87, 86, 1}, {kOConnor, 5, 100, 87, 1},
 		{kBallRoom, 15, 156, 61, 1}, {kBallRoom, 15, 166, 61, 1}, {kBallRoom, 15, 182, 60, 1},
 		{kBallRoom, 15, 186, 60, 1}, {kBallRoom, 15, 191, 60, 1},
@@ -404,6 +405,8 @@ void RunawayEngine::chapterThreeCues(uint first, uint last) {
 	}
 	if (_room->id == kBallRoom && _animation == 27 && !first)
 		_overlayFrame = 39;
+	if (_room->id == kOConnor && _animation == 3)
+		oConnorCues(first, last);
 	if (_room->id == kTemple) {
 		if (_animation == 14 && flag(kCubeOpen) && first <= 24 && last >= 24) {
 			_overlayFrame = 1;

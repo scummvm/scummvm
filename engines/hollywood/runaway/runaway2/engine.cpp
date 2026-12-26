@@ -357,6 +357,8 @@ void RunawayEngine::advanceSpeech() {
 	if (_audio.lineId(_speechIndex) / 10 != group || !startLine()) {
 		_speechIndex = -1;
 		_subtitle.clear();
+		if (_room && _room->id == kHummers && _npcSpeaking)
+			_npcFrame = 11;
 	}
 }
 
@@ -637,8 +639,18 @@ bool RunawayEngine::turnToSpeak() {
 		return turnToSpeakInChapterTwo();
 	if (chapterFive())
 		return turnToSpeakOnYacht();
-	if (_room->id == kOConnor)
+	if (_room->id == kHummers) {
+		if (_npcFrame > 10)
+			return false;
+		if (_backgroundLine >= 0)
+			stopBackgroundDialogue();
+		_radioLine = _npcHold = _npcFrame = 0;
+		return true;
+	}
+	if (_room->id == kOConnor) {
+		_npcHold = 0;
 		return _npcFrame == 22;
+	}
 	if (_room->id == kCabin && _entry != 5014 && _commands.front().x == kCamilleColor) {
 		_npcTalking = true;
 		return _npcFrame == (flag(kFree) ? 113U : 129U);
@@ -694,7 +706,7 @@ void RunawayEngine::updateBackgroundDialogue() {
 			return;
 		const uint32 group = _audio.lineId(_backgroundLine) / 10;
 		_backgroundText.clear();
-		if (_speechIndex >= 0)
+		if (_speechIndex >= 0 && _room->id != kHummers)
 			return;
 		if (_audio.lineId(_backgroundLine + 1) / 10 == group) {
 			++_backgroundLine;
@@ -703,8 +715,6 @@ void RunawayEngine::updateBackgroundDialogue() {
 			SWAP(_backgroundColor, _backgroundReplyColor);
 		} else {
 			_backgroundLine = -1;
-			if (_room && _room->id == kHummers)
-				_npcFrame = 11;
 			return;
 		}
 		playBackgroundLine();
@@ -813,6 +823,10 @@ uint RunawayEngine::animationFrameTime() const {
 		break;
 	case kRitualHut:
 		if (_animation == 15 || _animation == 17)
+			return 80;
+		break;
+	case kOConnor:
+		if (_animation == 3)
 			return 80;
 		break;
 	case kTowerCabin:

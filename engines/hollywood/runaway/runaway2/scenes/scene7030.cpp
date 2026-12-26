@@ -29,7 +29,7 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"PATH", {}, {}, 301, 301, 0, 0, 4, 4, "GO TO THE #"},
 	{"DOOR", {467, 329}, {465, 295}, 302, 303, 0, -1, 4, 4, "GO THROUGH #"},
-	{"O'CONNOR", {648, 405}, {725, 335}, 304, 305, 0, 0, 3, 3, "TALK TO #"},
+	{"O'CONNOR", {648, 405}, {725, 335}, 304, 305, 0, 1, 3, 3, "TALK TO #"},
 	{"BOXES", {392, 340}, {290, 305}, 306, 307, 1, 1, 1, 2, "SEARCH #"},
 	{"BOXES", {595, 340}, {620, 305}, 306, 307, 1, 1, 1, 2, "SEARCH #"},
 	{"HUMMER", {}, {795, 335}, 308, 309, 0, 0, 1, 2, nullptr},
@@ -67,6 +67,11 @@ const Topic kTopics[] = {
 	{12, 1, 12, 71, 71, true, true},
 };
 
+void callOConnor(RunawayEngine &vm, uint entry) {
+	vm.reply(90, vm.randomVariant(2) ? 5 : 10);
+	vm.goTo(entry);
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301:
@@ -88,10 +93,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(4, !vm.flag(kChallenged) ? 0 : vm.flag(kErasedMemory) ? 2 : 1);
 		break;
 	case 305:
-		vm.approach(648, 405, 3);
 		vm.say(80, 10);
-		vm.reply(90, vm.randomVariant(2) ? 5 : 10);
-		vm.goTo(7039);
+		callOConnor(vm, 7039);
 		break;
 	case 306: case 307:
 		if (!vm.flag(kSearchedCrates)) {
@@ -124,10 +127,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(21, vm.randomVariant(2));
 		} else {
 			vm.say(20, 1);
+			vm.approach(648, 405, 1);
+			vm.approach(648, 405, 4);
 			vm.say(20, 2);
-			vm.approach(648, 405, 3);
+			vm.approach(648, 405, 1);
 			vm.say(20, 3);
-			vm.goTo(7038);
+			callOConnor(vm, 7038);
 		}
 		break;
 	case 321:
@@ -143,10 +148,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (vm.flag(kTriedWhip)) {
 			vm.say(23, 3);
 		} else {
-			vm.approach(648, 405, 3);
+			vm.approach(648, 405, 1);
 			vm.say(23);
 			vm.setFlag(kTriedWhip);
-			vm.goTo(7037);
+			callOConnor(vm, 7037);
 		}
 		break;
 	case 324:
@@ -195,7 +200,6 @@ void RunawayEngine::enterHummers(uint entry) {
 				say(20, i);
 				reply(20, i + 1);
 			}
-			animate(3, 75, 124);
 			approach(335, 550, 4);
 			setFlag(kErasedMemory);
 			goTo(7034);
@@ -204,6 +208,8 @@ void RunawayEngine::enterHummers(uint entry) {
 				reply(90, 6);
 				for (uint i = 7; i <= 9; ++i) {
 					say(80, i);
+					if (i == 7)
+						delay(4000);
 					reply(90, i);
 				}
 			} else {
@@ -219,12 +225,13 @@ void RunawayEngine::enterHummers(uint entry) {
 		if (!flag(kMetOConnor)) {
 			approach(500, 345, 3);
 			say(80);
-			approach(648, 405, 3);
+			startWalk(648, 405, 1);
 			for (uint i = 0; i < 5; ++i) {
 				if (i)
 					delay(1000 + randomVariant(2000));
 				reply(90, i);
 			}
+			waitForWalk();
 			say(80, 5);
 			reply(90, 5);
 			goTo(7039);
@@ -233,7 +240,7 @@ void RunawayEngine::enterHummers(uint entry) {
 		}
 	} else {
 		if (entry == 7032)
-			setPosition(648, 405, 3);
+			setPosition(648, 405, 1);
 		else
 			setPosition(646, 453, 4);
 		if (entry == 7033)
@@ -252,10 +259,9 @@ void RunawayEngine::talkToOConnor(const Topic &topic) {
 		reply(90, 28);
 		say(80, 21);
 		reply(90, 21);
-		animate(3, 149, 154);
-		animate(7, 1, 11);
+		animate(3, 149, 153);
+		animate(7, 0, 11);
 		receive(kEnvelope, 80, 22);
-		animate(7, 12, 32);
 		setPosition(345, 440, 1);
 		for (uint i = 23; i <= 27; ++i) {
 			say(80, i);
@@ -280,6 +286,7 @@ void RunawayEngine::talkToOConnor(const Topic &topic) {
 		setFlag(kAskedCIA);
 		break;
 	case 71:
+		delay(3000);
 		reply(90, 72);
 		break;
 	default:
@@ -300,114 +307,156 @@ void RunawayEngine::talkToOConnor(const Topic &topic) {
 		reply(90, 34);
 		say(80, 34);
 		reply(90, 35);
-		animate(3, 75, 124);
 		approach(335, 550, 4);
 		setFlag(kChallenged);
 		goTo(7033);
 	} else {
+		animate(3, 75, 124);
 		goTo(7032);
 	}
 }
 
-void RunawayEngine::advanceOConnor() {
-	if (_room->id == kHummers) {
-		if (_overlayFrame || !randomVariant(10))
-			_overlayFrame = (_overlayFrame + 1) % 19;
-		if (_speechIndex >= 0 || _backgroundLine >= 0) {
-			_npcFrame = 0;
-		} else if (_npcFrame == 43 || _npcFrame == 73) {
-			_npcFrame = 0;
-		} else if (_npcFrame == 121 || _npcFrame == 170) {
-			_npcFrame = randomVariant(2) ? 171 : 195;
-		} else if (_npcFrame == 204) {
-			_radioLine = 70331000 + randomVariant(3) * 10;
-			_npcFrame = 205;
-		} else if (_npcFrame == 213) {
-			// O'Connor lowers the receiver to answer, then listens between
-			// successive lines of the two longer radio conversations.
-			if (!_radioLine) {
-				const uint choice = randomVariant(100);
-				if (choice < 16) {
-					_radioLine = choice < 8 ? 70332000 : 70332200;
-				} else {
-					static const byte replies[] = {0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8};
-					_radioLine = 70330000 + 10 * replies[randomVariant(ARRAYSIZE(replies))];
-				}
-			}
-			startBackgroundDialogue(_radioLine, 18);
-			_npcHold = (_radioLine < 70331000 ? 1 : 2) + randomVariant(3);
-			_radioLine = _radioLine >= 70332000 && _radioLine % 100 != 90 ? _radioLine + 10 : 0;
-			_npcFrame = 0;
-		} else if (_npcFrame) {
-			++_npcFrame;
+void RunawayEngine::startRadioReply() {
+	if (!_radioLine) {
+		const uint choice = randomVariant(100);
+		if (choice < 16) {
+			_radioLine = choice < 8 ? 70332000 : 70332200;
+		} else {
+			static const byte replies[] = {0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8};
+			_radioLine = 70330000 + 10 * replies[randomVariant(ARRAYSIZE(replies))];
+		}
+	}
+	startBackgroundDialogue(_radioLine, 18);
+	// Listen between successive lines of the two longer radio conversations.
+	_npcHold = (_radioLine < 70331000 ? 1 : 2) + randomVariant(3);
+	_radioLine = _radioLine >= 70332000 && _radioLine % 100 != 90 ? _radioLine + 10 : 0;
+}
+
+void RunawayEngine::advanceHummers() {
+	if (_overlayFrame || !randomVariant(10))
+		_overlayFrame = (_overlayFrame + 1) % 19;
+
+	// O'Connor listens at frame 17. He moves the radio to his mouth
+	// at 205-214 and back to his ear at 11-16.
+	const bool called = !_commands.empty() && _commands.front().type == kReply;
+	if (_npcFrame <= 10) {
+		if (_speechIndex >= 0 && _npcSpeaking)
+			_npcFrame = _audio.mouth(_lastTick - _speechStart);
+		else if (_backgroundLine >= 0)
+			_npcFrame = _audio.mouth(_roomTime - _backgroundStart, true);
+		else if (!called)
+			_npcFrame = 11;
+	} else if (_npcFrame == 16 || _npcFrame == 43 || _npcFrame == 73) {
+		_npcFrame = 17;
+	} else if (_npcFrame == 17) {
+		if (called) {
+			if (_commandDelay <= 800)
+				_npcFrame = 205;
 		} else if (_npcHold) {
 			--_npcHold;
-			_npcFrame = 17;
+			_npcFrame = 18;
 		} else if (_radioLine) {
 			_npcFrame = 205;
-		} else if (_commands.empty()) {
+		} else if (!_commands.empty() || _speechIndex >= 0) {
+			if (!randomVariant(5))
+				_npcFrame = 18;
+		} else {
 			const uint choice = randomVariant(100);
 			if (choice < 5)
 				_npcFrame = 205;
 			else if (choice < 15)
 				_npcFrame = 44;
 			else if (choice < 40)
-				_npcFrame = 17;
+				_npcFrame = 18;
 			else if (choice < 43)
 				_npcFrame = 74;
 			else if (choice < 46)
 				_npcFrame = 122;
 		}
-		_audio.updateRadio(_npcFrame);
-		if (_npcFrame == 50)
-			_audio.playEffect(85);
-		if (_npcFrame == 99)
-			_audio.playEffect(83 + randomVariant(2));
-		return;
+	} else if (_npcFrame == 121 || _npcFrame == 170) {
+		_npcFrame = !called && randomVariant(2) ? 171 : 195;
+	} else if (_npcFrame == 204) {
+		if (!called)
+			_radioLine = 70331000 + randomVariant(3) * 10;
+		_npcFrame = 17;
+	} else if (_npcFrame == 214) {
+		_npcFrame = 0;
+		if (!called)
+			startRadioReply();
+	} else {
+		++_npcFrame;
 	}
+	_audio.updateRadio(_npcFrame);
+	if (_npcFrame == 50)
+		_audio.playEffect(85);
+	if (_npcFrame == 99)
+		_audio.playEffect(83 + randomVariant(2));
+}
 
-	if (_animation || _heldAnimation || _npcFrame == 124)
+void RunawayEngine::oConnorCues(uint first, uint last) {
+	static const byte steps[] = {3, 4, 13, 82, 129, 130, 139};
+	for (byte frame : steps) {
+		if (first <= frame && frame <= last)
+			_audio.playFootstepSample(randomVariant(4), 345, 440);
+	}
+	if ((first <= 92 && last >= 92) || (first <= 101 && last >= 101))
+		_audio.playEffect(80 + randomVariant(2));
+}
+
+void RunawayEngine::advanceOConnor() {
+	const uint anim = _animation ? _animation : _heldAnimation;
+	if (anim == 3 || anim == 7 || _npcFrame == 124)
 		return;
+
+	const bool waiting = _speechIndex < 0 && !_commandDelay && !_commands.empty() && _commands.front().type == kReply;
 	if (_npcFrame == 22) {
-		if (_dialogue && !randomVariant(8))
-			_npcFrame = randomVariant(2) ? 33 : 57;
+		// During the challenge and the neuralizer exchange both actors
+		// leave together. Otherwise O'Connor can react to Brian's lines.
+		if (_walk.active())
+			_npcFrame = 75;
+		else if (waiting || (_speechIndex >= 0 && _npcSpeaking))
+			return;
+		else if (!randomVariant(5))
+			_npcFrame = 33;
+		else if (_dialogue && !randomVariant(10))
+			_npcFrame = 57;
 	} else if (_npcFrame == 56 || _npcFrame == 74 || _npcFrame == 147) {
 		_npcFrame = 22;
-	} else if (_npcFrame == 64 && _npcHold) {
+	} else if (_npcFrame == 64 && _npcHold && !waiting) {
 		--_npcHold;
 	} else {
 		++_npcFrame;
-		if (_npcFrame == 64)
+		if (_npcFrame == 64 && !waiting)
 			_npcHold = 5 + randomVariant(20);
+		oConnorCues(_npcFrame, _npcFrame);
 	}
 }
 
 void RunawayEngine::drawHummers() {
-	const bool speaking = _speechIndex >= 0;
-	const uint mouth = speaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_room->id == kOConnor) {
 		const uint anim = _animation ? _animation : _heldAnimation;
 		const uint frame = _animation ? _animationFrame : _heldFrame;
 		if (anim == 3) {
 			drawGraphic(3, frame);
-			drawBrian();
+			if (frame >= 149)
+				drawGraphic(7, 0);
+			else
+				drawBrian();
 			return;
 		}
 		if (anim == 7) {
-			const uint hand = frame < 12 ? MIN<uint>(158, 154 + frame) : MIN<uint>(166, 158 + frame - 12);
-			drawGraphic(3, hand);
+			// Brian takes the envelope at 60 ms per frame, O'Connor at 80 ms.
+			drawGraphic(3, MIN<uint>(158, 154 + frame * 60 / 80));
 		} else {
-			drawGraphic(3, _npcFrame == 22 && _npcSpeaking ? 22 + mouth : _npcFrame);
+			const uint mouth = _speechIndex >= 0 && _npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+			drawGraphic(3, _npcFrame == 22 ? 22 + mouth : _npcFrame);
 		}
 		drawActor();
 		return;
 	}
 	drawGraphic(11, _roomTime / 80);
 	drawGraphic(9, _overlayFrame);
-	if (!speaking && _backgroundLine >= 0)
-		drawGraphic(7, _audio.mouth(_roomTime - _backgroundStart));
-	else
-		drawGraphic(7, speaking && _npcSpeaking ? mouth : _npcFrame);
+	drawGraphic(7, _npcFrame);
 	drawActor();
 	drawGraphic(4, 0, _camera.x / 4);
 	drawGraphic(5, 0, 50 - _camera.x / 8);

@@ -577,7 +577,7 @@ void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
 	const bool filming = _backgroundLine >= 0 && _speechIndex < 0 && !_npcTalking && !anim;
 	const byte speaker = filming ? _backgroundColor : _npcSpeaking ? _speechColor : 0;
 	if (filming) {
-		mouth = _audio.mouth(_roomTime - _backgroundStart);
+		mouth = _audio.mouth(_roomTime - _backgroundStart, true);
 		const uint line = (_audio.lineId(_backgroundLine) / 10) % 100;
 		if (line < 70) {
 			anim = 21;

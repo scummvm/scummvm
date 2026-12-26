@@ -271,7 +271,10 @@ private:
 	void updateTempleCamera();
 	void enterHummers(uint entry);
 	void drawHummers();
+	void advanceHummers();
+	void startRadioReply();
 	void advanceOConnor();
+	void oConnorCues(uint first, uint last);
 	void enterStatueHead(uint entry);
 	void drawStatueHead();
 	void faceStatueHotspot(byte id);

@@ -86,40 +86,44 @@ bool RunawayAudio::readLine(uint index, Common::U32String &subtitle) {
 bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 	if (!readLine(index, subtitle))
 		return false;
-	loadLipSync(index);
+	loadLipSync(index, _mouth, &_eyes);
 	_lineDuration = playSpeech(index);
 	return true;
 }
 
-void RunawayAudio::loadLipSync(uint index) {
-	_mouth.clear();
-	_eyes.clear();
+void RunawayAudio::loadLipSync(uint index, Common::Array<byte> &mouth, Common::Array<byte> *eyes) {
+	mouth.clear();
+	if (eyes)
+		eyes->clear();
 	if (_lipSync.seek(_lipRecordSize * index)) {
 		const uint32 offset = _lipSync.readUint32LE();
 		const uint16 count = _lipSync.readUint16LE();
-		const bool eyes = _lipSync.readByte() != 0;
+		const bool hasEyes = _lipSync.readByte() != 0;
 		if (count && offset && (uint64)offset + count <= (uint64)_lipSync.size() && _lipSync.seek(offset)) {
-			_mouth.resize(count);
-			if (_lipSync.read(_mouth.data(), count) != count)
-				_mouth.clear();
-			if (eyes && (uint64)offset + 2 * count <= (uint64)_lipSync.size()) {
-				_eyes.resize(count);
-				if (_lipSync.read(_eyes.data(), count) != count)
-					_eyes.clear();
+			mouth.resize(count);
+			if (_lipSync.read(mouth.data(), count) != count)
+				mouth.clear();
+			if (eyes && hasEyes && (uint64)offset + 2 * count <= (uint64)_lipSync.size()) {
+				eyes->resize(count);
+				if (_lipSync.read(eyes->data(), count) != count)
+					eyes->clear();
 			}
 		}
 	}
 }
 
-byte RunawayAudio::mouth(uint32 elapsed) const {
-	const byte frame = faceFrame(elapsed, false);
+static byte lipSyncFrame(const Common::Array<byte> &track, uint32 elapsed) {
+	const uint i = elapsed / 50;
+	return i < track.size() ? track[i] : 0;
+}
+
+byte RunawayAudio::mouth(uint32 elapsed, bool background) const {
+	const byte frame = lipSyncFrame(background ? _backgroundMouth : _mouth, elapsed);
 	return frame <= 8 ? frame : 0;
 }
 
 byte RunawayAudio::faceFrame(uint32 elapsed, bool eyes) const {
-	const Common::Array<byte> &track = eyes ? _eyes : _mouth;
-	const uint i = elapsed / 50;
-	return i < track.size() ? track[i] : 0;
+	return lipSyncFrame(eyes ? _eyes : _mouth, elapsed);
 }
 
 uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop, uint startMs,

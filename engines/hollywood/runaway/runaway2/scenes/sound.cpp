@@ -304,7 +304,7 @@ void RunawayAudio::playBackgroundSpeech(uint index) {
 		return;
 	}
 	if (_room->id == kHummers || _room->id == kSeaLock)
-		loadLipSync(index);
+		loadLipSync(index, _backgroundMouth);
 	_backgroundSpeech.volume = 0;
 	const bool quiet = _room->id == kCrypt || _room->id == kBalcony || _room->id == kSeaLock;
 	play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _backgroundSpeech.channel, quiet ? 153 : 255);
