@@ -3155,9 +3155,9 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 				d = Datum(1);
 			} else if (propName.equalsIgnoreCase("purgePriority")) {
 				d = Datum(3);
-			} else if (propName.equalsIgnoreCase("color") && g_director->getVersion() >= 1100) {
+			} else if (propName.equalsIgnoreCase("color") && g_director->getVersion() >= 1000) {
 				d = Datum(new ColorObject((byte)255));
-			} else if (propName.equalsIgnoreCase("thumbnail") && g_director->getVersion() >= 1100) {
+			} else if (propName.equalsIgnoreCase("thumbnail") && g_director->getVersion() >= 1000) {
 				d.type = PICTUREREF;
 				d.u.picture = new PictureReference;
 			} else if (propName.equalsIgnoreCase("modified") || propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") ||
