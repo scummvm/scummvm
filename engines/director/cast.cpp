@@ -2335,6 +2335,8 @@ void Cast::loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id) 
 Common::CodePage Cast::getFileEncoding() {
 	// Returns the default encoding for the file this cast is contained in.
 	// This depends on which platform the file was made on.
+	if (_version >= kFileVer1100)
+		return Common::kUtf8;
 	return getEncoding(_platform, _vm->getLanguage());
 }
 

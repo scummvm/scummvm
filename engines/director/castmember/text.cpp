@@ -1322,7 +1322,7 @@ uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStrea
 				debugC(3, kDebugSaving, "Format start offset: %d, text: %s", style.formatStartOffset,
 					Common::toPrintable(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset)).encode().c_str());
 
-				Common::CodePage encoding = detectFontEncoding(_cast->_platform, style.fontId);
+				Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : detectFontEncoding(_cast->_platform, style.fontId);
 				rawText += _ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
 
 				debugC(3, kDebugSaving, "Formatting: %s", Common::toPrintable(_ftext.substr(it, 22)).encode().c_str());
@@ -1366,7 +1366,7 @@ uint32 TextCastMember::writeSTXTResource(Common::SeekableWriteStream *writeStrea
 	debugC(3, kDebugSaving, "format start offset: %d, text: %s", style.formatStartOffset,
 		Common::toPrintable(_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset)).encode().c_str());
 
-	Common::CodePage encoding = detectFontEncoding(_cast->_platform, style.fontId);
+	Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : detectFontEncoding(_cast->_platform, style.fontId);
 	_ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
 	rawText += _ptext.substr(style.formatStartOffset, pIndex - style.formatStartOffset).encode(encoding);
 

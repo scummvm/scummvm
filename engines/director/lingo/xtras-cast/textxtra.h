@@ -189,7 +189,7 @@ Common::String writeHTML(const Document &document);
 Common::String writeRTF(const Document &document);
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
-bool decodeXMED(const Common::Array<byte> &data, Document &document);
+bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::CodePage encoding);
 void parseXtraData(const Common::Array<byte> &data, int32 (&settings)[kSettingCount]);
 
 } // End of namespace TextXtra

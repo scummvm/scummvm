@@ -141,7 +141,7 @@ bool StyleRun::isSame(const StyleRun &other) const {
 	return font == other.font && size == other.size && slant == other.slant && color[0] == other.color[0] && color[1] == other.color[1] && color[2] == other.color[2] && charSpacing == other.charSpacing;
 }
 
-bool decodeXMED(const Common::Array<byte> &data, Document &document) {
+bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::CodePage encoding) {
 	if (data.size() < 4 || memcmp(data.data(), "FFFF", 4) != 0)
 		return false;
 
@@ -164,7 +164,11 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document) {
 		reader._data += size;
 	}
 	const Common::String text = records[kXMEDText].readString();
-	document.text = Common::U32String(text, g_director->getPlatformEncoding());
+	document.text = Common::U32String(text, encoding);
+	// The runs count bytes
+	const auto getPosition = [&](uint offset) {
+		return encoding == Common::kUtf8 ? Common::U32String(text.c_str(), MIN(offset, text.size()), encoding).size() : offset;
+	};
 	records[kXMEDDocument].skipNumbers(30);
 	for (auto &it : document.bgColor)
 		it = records[kXMEDDocument].readNumber() >> 8;
@@ -189,7 +193,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document) {
 		// The last one is only the end of the text
 		if (index >= styles.size() || (i && start >= text.size()))
 			continue;
-		styles[index].start = start;
+		styles[index].start = getPosition(start);
 		document.styles.push_back(styles[index]);
 	}
 	if (document.styles.empty())
@@ -476,7 +480,7 @@ void TextXtraCastMember::load() {
 		delete r;
 
 		TextXtra::Document document;
-		if (TextXtra::decodeXMED(data, document)) {
+		if (TextXtra::decodeXMED(data, document, _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : g_director->getPlatformEncoding())) {
 			setDocument(document);
 			debugC(3, kDebugText, "TextXtraCastMember::load(): XMED %d: '%s', %s %d", it.index, document.text.encode().c_str(), _styles[0].font.c_str(), _styles[0].size);
 		} else {

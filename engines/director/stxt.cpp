@@ -157,6 +157,8 @@ void FontStyle::read(Common::ReadStreamEndian &stream, Cast *cast) {
 }
 
 Common::U32String FontStyle::decode(const Common::String &text, Cast *cast) const {
+	if (cast->getFileEncoding() == Common::kUtf8)
+		return Common::U32String(text, Common::kUtf8);
 	if (!g_director->_wm->_fontMan->isWindowsSymbolFont(fontId))
 		return Common::U32String(text, detectFontEncoding(cast->_platform, fontId));
 
