@@ -138,8 +138,8 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
-		kMusic, kMoveDoor, kWaitForDoor, kFinish };
-	enum { kReachAnimation = 0xff, kIdeaBank = 7 };
+		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kFinish };
+	enum { kPortraitAnimation = 0xfe, kReachAnimation = 0xff, kIdeaBank = 7 };
 	enum { kDoubleClickDelay = 500 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -517,6 +517,7 @@ private:
 	void drawShelterEnding();
 	void nextCommand();
 	bool startLine();
+	void skipSpeech();
 	void advanceSpeech();
 	class Cutscene;
 	bool enterScene(uint entry);

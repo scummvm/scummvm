@@ -131,9 +131,19 @@ void RunawayEngine::combineChapterTwo(Item first, Item second) {
 		if (flag(kVisitedGraves)) {
 			sayGlobal(32, 1);
 		} else {
+			// Brian enters the coordinates in the inventory. The middle part
+			// plays twice, reversing between passes without repeating the ends.
+			_commands.push({kPortraitPose, 2});
 			sayGlobal(172);
-			_inventory = false;
+			animate(kPortraitAnimation, 1, 9);
+			effect(20);
+			animate(kPortraitAnimation, 10, 29);
+			animate(kPortraitAnimation, 28, 11);
+			animate(kPortraitAnimation, 10, 43);
+			animate(kPortraitAnimation, 0, 0);
+			_commands.push({kPortraitPose, 0});
 			sayGlobal(172, 1);
+			_commands.push({kPortraitPose, 2});
 			sayGlobal(172, 2);
 			goTo(3161);
 		}
@@ -317,7 +327,8 @@ void RunawayEngine::beginChapterTwoDialogue(uint page) {
 			enableQuestion(5 + randomVariant(2));
 		break;
 	case kMilitaryCamp:
-		enableQuestion(0, !flag(kWroteOrders));
+		// Once Brian knows about the hut its search replaces the order to free Gina.
+		enableQuestion(0, !flag(kWroteOrders) && !flag(kAskedHut));
 		enableQuestion(2, flag(kAskedHut) && !flag(kOrderedSearch));
 		enableQuestion(4, flag(kMetColonel));
 		enableQuestion(7, flag(kMetLokelani));
@@ -408,9 +419,14 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 		say(80, topic.answer);
 		if (topic.question == 0 || topic.question == 2) {
 			approach(831, 535, 1);
-			animate(10, 0, 27);
-			say(80, topic.answer + 1);
-			animate(10, 28, 77);
+			// The original writes silently. The recorded dictation is unused.
+			if (_restoredContent) {
+				animate(10, 0, 26);
+				animate(10, 27, 77, true);
+				say(80, topic.answer + 1);
+			} else {
+				animate(10, 0, 77);
+			}
 			setPosition(831, 535, 1);
 			changeFlag(topic.question == 2 ? kOrderedSearch : kWroteOrders);
 		}
@@ -456,6 +472,11 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 }
 
 const char *RunawayEngine::chapterTwoCaption(byte id, bool use) const {
+	if (_room->id == kKoala && (id == 7 || id == 8)) {
+		if (!use)
+			return "LOOK AT THE ENTRANCE CURTAIN";
+		return flag(kConsole) > 1 ? "RUN FROM THE HUT" : "LEAVE THE HUT";
+	}
 	if (_room->id == kBeach && id == 11) {
 		if (flag(kSawBeachCar))
 			return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
@@ -511,6 +532,9 @@ bool RunawayEngine::turnToSpeakInChapterTwo() {
 				return !_npcFrame;
 			}
 		}
+	} else if (_room->id == kKaiTalk && color == 33) {
+		// Kai finishes turning to Brian even if the opening line was skipped.
+		return _roomTime >= 14 * 80;
 	} else if (_room->id == kBeachBar && color == 24) {
 		if (_npcFrame >= 201 && _npcFrame <= 296) {
 			_npcTalking = true;
@@ -547,6 +571,10 @@ bool RunawayEngine::readyForChapterTwoAnimation() const {
 // Keep the actor's resting pose independently of Brian's next walk or gesture.
 void RunawayEngine::finishChapterTwoAnimation() {
 	switch (_room->id) {
+	case kSurferCove:
+		if (_animation == 13 && _animationLast == 74)
+			_overlayFrame = 156;
+		break;
 	case kHighway:
 		if (_animation == 4)
 			_npcFrame = _animationLast;
@@ -631,9 +659,11 @@ void RunawayEngine::advanceChapterTwo() {
 			_npcFrame = _animationLast;
 		break;
 	case kMilitaryCamp:
-		if (!_inventory && canSaveGameStateCurrently()) {
+		// Time passes during ordinary remarks. The notebook choices and
+		// writing sequence suspend the countdown until Brian is done.
+		if (flag(kVisitedCamp) && !_dialogue && !_animation && _commands.empty()) {
 			_roomTimer -= MIN<uint32>(60, _roomTimer);
-			if (!_roomTimer)
+			if (!_roomTimer && canSaveGameStateCurrently())
 				leaveMilitaryCamp();
 		}
 		break;
@@ -652,6 +682,8 @@ void RunawayEngine::advanceChapterTwo() {
 	case kSurferCove:
 		if (!flag(kKnifeRiding) && ++_npcFrame == 412)
 			_npcFrame = 1;
+		if (_overlayFrame && ++_overlayFrame > 181)
+			_overlayFrame = 0;
 		break;
 	case kGraves:
 		// The verbs on the three carvings change independently every four seconds.
@@ -876,6 +908,10 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kHighway, 4, 1, 1188, 432, {70, 76, 82, 83, 89, 95, 100, 106, 114, 121, 128, 134, 137, 157}},
 		{kMilitaryCamp, 6, 11, 650, 542, {156, 166, 172, 177, 184, 191}},
 		{kKaiTalk, 5, 8, 890, 469, {93, 143, 148, 166}},
+		{kSurferCove, 11, 8, 578, 427, {6}},
+		{kSurferCove, 11, 4, 600, 427, {12, 20, 30, 38}},
+		{kSurferCove, 13, 4, 600, 427, {28, 35, 41, 45}},
+		{kSurferCove, 13, 8, 578, 427, {52, 58, 62}},
 		{kMonkShack, 5, 8, 895, 523, {7, 12}},
 		{kMonkShack, 5, 4, 814, 443, {18, 26, 33, 42, 53, 57}},
 		{kMonkShack, 7, 4, 795, 424, {6, 13, 20}},
@@ -913,6 +949,7 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 	static const AnimationCue cues[] = {
 		{kMilitaryCamp, 6, 42, 171, 2}, {kMilitaryCamp, 6, 60, 171, 2},
 		{kMilitaryCamp, 6, 81, 170, 1}, {kMilitaryCamp, 6, 149, 173, 1},
+		{kMilitaryCamp, 10, 27, 171, 2},
 		{kMilitaryCamp, 12, 18, 179, 2}, {kMilitaryCamp, 12, 33, 180, 2}, {kMilitaryCamp, 12, 47, 171, 1},
 		{kMilitaryCamp, 12, 85, 181, 2}, {kMilitaryCamp, 12, 111, 179, 2},
 		{kBeachBar, 18, 108, 208, 2}, {kBeachBar, 18, 153, 185, 1}, {kBeachBar, 18, 158, 186, 1},

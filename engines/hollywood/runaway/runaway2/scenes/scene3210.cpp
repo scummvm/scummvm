@@ -41,9 +41,9 @@ const Hotspot kHotspots[] = {
 
 const ItemAction kItems[] = {
 	{kLittleDemon, 1, 315, nullptr},
-	{kAolani, 1, 320, nullptr},
+	{kAolani, 1, 320, "GIVE THE SICK PARROT TO KOALA AS A GIFT"},
 	{kTalc, 1, 322, nullptr},
-	{kLittleDemon, 2, 323, nullptr}
+	{kLittleDemon, 2, 323, "RELEASE LITTLE DEMON AMONG THE TOYS"}
 };
 
 const Response kResponses[] = {
@@ -97,7 +97,9 @@ void useLittleDemon(RunawayEngine &vm) {
 		vm.animate(6, 132, 160);
 		vm.setPosition(555, 469, 1);
 		vm.say(12, 2);
+		vm.delay(160);
 		vm.say(15, 6);
+		vm.delay(160);
 		vm.say(15, 7);
 	} else {
 		vm.say(15, 1);
@@ -161,13 +163,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 313: vm.say(13, vm.randomVariant(2)); break;
 	case 314:
 		if (!vm.flag(kConsole) && !vm.flag(kLeavingKoala)) {
+			vm.approach(vm.position().x, vm.position().y, 4);
 			vm.say(14);
 			vm.setFlag(kLeavingKoala);
 		} else if (vm.flag(kConsole) > 1 && vm.flag(kLeavingKoala) < 2) {
+			vm.approach(vm.position().x, vm.position().y, 4);
 			vm.say(14, 1);
 			vm.setFlag(kLeavingKoala, 2);
 		}
-		vm.approach(543, 567, 4);
+		vm.approach(543, 567, 4, false);
 		vm.goTo(3053);
 		break;
 	case 315: useLittleDemon(vm); break;

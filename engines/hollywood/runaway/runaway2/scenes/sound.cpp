@@ -654,6 +654,9 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
+	// The GPS uses the chapter's effect bank on the inventory channel.
+	if (_chapter == 2 && index == 20)
+		return play("RESOURCE.S02", index, Audio::Mixer::kSFXSoundType, _interface, 204);
 	if (_room->id == kTank && index == 61)
 		return playAt(index, _listener.x, _listener.y, 0, 230);
 	if (_room->id == kBeachBar && index == 213)

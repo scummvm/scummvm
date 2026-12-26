@@ -55,8 +55,8 @@ const ItemAction kItems[] = {
 	{kMetalDetector, 2, 327, nullptr},
 	{kButter, 4, 329, nullptr},
 	{kTalc, 4, 330, nullptr},
-	{kCoordinates, 6, 332, nullptr},
-	{kAolani, 7, 333, nullptr},
+	{kCoordinates, 6, 332, "RETURN # TO @"},
+	{kAolani, 7, 333, "REVIVE # USING COFFEE"},
 	{kLittleDemon, 10, 325, nullptr}
 };
 
@@ -138,8 +138,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(28);
 		vm.say(28, 1);
 		break;
-	case 332: vm.say(31); break;
-	case 333: vm.say(2); break;
+	case 332:
+		if (vm.randomVariant(2))
+			vm.sayGlobal(11, 3);
+		else
+			vm.sayGlobal(31);
+		break;
+	case 333:
+		if (vm.flag(kAskedHut))
+			vm.say(31);
+		else
+			vm.sayGlobal(2);
+		break;
 	default: return false;
 	}
 	return true;
@@ -154,6 +164,9 @@ const Room kScene3190 = {
 };
 
 void RunawayEngine::enterMilitaryCamp(uint entry) {
+	// Leslie reports each order on the visit after Brian writes it.
+	if (flag(kWroteOrders) == 1)
+		setFlag(kWroteOrders, 2);
 	if (flag(kOrderedSearch) == 1)
 		setFlag(kOrderedSearch, 2);
 	_roomTimer = (25 + randomVariant(10)) * 1000;
@@ -258,7 +271,7 @@ void RunawayEngine::leaveMilitaryCamp() {
 		reply(0, 20, 37);
 		reply(0, 21, 36);
 	} else {
-		if (flag(kWroteOrders) && !(flag(kCampEvents) & kReturnedWithOrders)) {
+		if (flag(kWroteOrders) == 2 && !(flag(kCampEvents) & kReturnedWithOrders)) {
 			reply(0, 38, 37);
 			reply(0, 39, 36);
 			changeFlag(kCampEvents, flag(kCampEvents) | kReturnedWithOrders);
@@ -267,8 +280,9 @@ void RunawayEngine::leaveMilitaryCamp() {
 			reply(0, 40, 37);
 			approach(_position.x, _position.y, 4);
 			say(0, 41);
+			startWalk(831, 535, 1);
 			reply(0, 42, 36);
-			approach(831, 535, 1);
+			waitForWalk();
 			animate(12, 0, 101);
 			receive(kCoordinates, 0, 45);
 			animate(12, 102, 127);
@@ -278,7 +292,7 @@ void RunawayEngine::leaveMilitaryCamp() {
 	reply(0, 43, 36);
 	reply(0, 44, 37);
 	say(0, 46);
-	approach(375, 312, 7);
+	approach(375, 312, 0xff, false);
 	goTo(3010);
 }
 

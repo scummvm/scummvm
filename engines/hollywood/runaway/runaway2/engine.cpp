@@ -148,7 +148,7 @@ Common::Error RunawayEngine::run() {
 				switch (event.customType) {
 				case kSkip:
 					if (_speechIndex >= 0)
-						advanceSpeech();
+						skipSpeech();
 					else
 						skipWalk();
 					break;
@@ -176,10 +176,12 @@ Common::Error RunawayEngine::run() {
 						break;
 					}
 					if (_speechIndex >= 0)
-						advanceSpeech();
+						skipSpeech();
 					else if (_commandDelay)
 						_commandDelay = 0;
 					else if (skipWalk())
+						break;
+					else if (_inventory && !_commands.empty())
 						break;
 					else if ((_inventory || _selected) && !_shownItem) {
 						_inventory = false;
@@ -350,6 +352,13 @@ bool RunawayEngine::startLine() {
 	return true;
 }
 
+void RunawayEngine::skipSpeech() {
+	// Advance in update() so multiple inputs in one frame skip only the
+	// current fragment, even when the next one is part of the same line.
+	_audio.stopSpeech();
+	_speechEnd = _lastTick;
+}
+
 void RunawayEngine::advanceSpeech() {
 	_audio.stopSpeech();
 	const uint32 group = _audio.lineId(_speechIndex) / 10;
@@ -363,6 +372,8 @@ void RunawayEngine::advanceSpeech() {
 }
 
 void RunawayEngine::animationCues(uint first, uint last) {
+	if (_animation == kPortraitAnimation)
+		return;
 	if (_animation == kReachAnimation) {
 		if (_reachAction == kIdeaBank && first <= 9 && last >= 9)
 			_audio.playInventorySound(2);
@@ -536,6 +547,9 @@ void RunawayEngine::nextCommand() {
 		case kRemoveItem:
 			take((Item)cmd.value);
 			break;
+		case kPortraitPose:
+			_portraitPose = cmd.value;
+			break;
 		case kShowItem: {
 			Common::File file;
 			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, chapterData().closeUp))) {
@@ -561,16 +575,17 @@ void RunawayEngine::nextCommand() {
 			return;
 		case kContinueAnimation:
 		case kAnimateWithSpeech:
-		case kAnimate:
+		case kAnimate: {
 			_heldAnimation = 0;
-			if (!_graphics[cmd.value].frameCount() && !_graphics[cmd.value].load(_archive, cmd.value, RoomGraphic::kAnimation)) {
+			RoomGraphic &graphic = cmd.value == kPortraitAnimation ? _portrait : _graphics[cmd.value];
+			if (!graphic.frameCount() && !graphic.load(_archive, cmd.value, RoomGraphic::kAnimation)) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 room animation");
 				return;
 			}
 			_animation = cmd.value;
 			_reverseAnimation = cmd.x > cmd.y;
-			_animationFrame = MIN<uint>(cmd.x, _graphics[_animation].frameCount() - 1);
-			_animationLast = MIN<uint>(cmd.y, _graphics[_animation].frameCount() - 1);
+			_animationFrame = MIN<uint>(cmd.x, graphic.frameCount() - 1);
+			_animationLast = MIN<uint>(cmd.y, graphic.frameCount() - 1);
 			if (chapterFour())
 				startChapterFourAnimation();
 			animationCues(_animationFrame, _animationFrame);
@@ -578,6 +593,7 @@ void RunawayEngine::nextCommand() {
 			if (cmd.type == kAnimateWithSpeech)
 				break;
 			return;
+		}
 		case kMoveHead:
 			_headMovement.start((RunawayHeadMovement::Direction)cmd.value, cmd.x, _roomTime);
 			if (cmd.y)
@@ -731,7 +747,7 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		advanceOfficeCabinet();
 	_roomAnimTick += elapsed;
 	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
-	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar ||
+	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar || _room->id == kSurferCove ||
 			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut ||
 			_room->id == kMonkShack || _room->id == kKoala || _room->id == kBronco;
 	const uint interval = chapterThree() || reading || slow ? 80 : 60;
@@ -804,6 +820,14 @@ uint RunawayEngine::animationFrameTime() const {
 		break;
 	case kMilitaryCamp:
 		if (_animation == 6)
+			return 80;
+		break;
+	case kKaiTalk:
+		if (_animation == 7)
+			return 80;
+		break;
+	case kSurferCove:
+		if (_animation == 11 || _animation == 13)
 			return 80;
 		break;
 	case kBeachBar:
@@ -937,7 +961,7 @@ void RunawayEngine::update(uint32 now) {
 			// Brian keeps reaching into point A until the end of the spoken line.
 			_animationFrame = 134 + (frames - remaining - 1) % 37;
 		} else {
-			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
+			_heldAnimation = _animation < kPortraitAnimation ? _animation : 0;
 			_heldFrame = _animationLast;
 			if (chapterTwo())
 				finishChapterTwoAnimation();

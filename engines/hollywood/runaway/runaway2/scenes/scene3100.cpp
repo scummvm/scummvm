@@ -49,7 +49,7 @@ const ItemAction kItems[] = {
 	{kToolBox, 4, 314, nullptr},
 	{kButter, 4, 313, nullptr},
 	{kLittleDemon, 5, 323, nullptr},
-	{kCoordinates, 5, 328, nullptr}
+	{kCoordinates, 5, 328, "GIVE PAPER WITH COORDINATES TO KNIFE"}
 };
 
 const Response kResponses[] = {

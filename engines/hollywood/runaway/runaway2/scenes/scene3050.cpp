@@ -339,9 +339,6 @@ void RunawayEngine::enterSurferCove(uint entry) {
 		_facing = 3;
 		approach(260, 480, 3);
 		break;
-	case 3053:
-		_position = Common::Point(578, 427);
-		break;
 	case 3054:
 		_position = Common::Point(272, 441);
 		_facing = 1;
@@ -359,19 +356,23 @@ void RunawayEngine::enterSurferCove(uint entry) {
 			changeFlag(kAskedHut, 2);
 		}
 		break;
-	case 3056:
+	case 3053: case 3056:
 		_position = Common::Point(578, 427);
 		_facing = 7;
-		animate(13, 13, 13);
-		say(0, 4);
+		if (entry == 3056) {
+			animate(13, 13, 13);
+			say(0, 4);
+		}
 		animate(13, 14, 74);
 		setPosition(578, 427, 5);
+		if (entry == 3053)
+			break;
 		say(0, 5);
 		approach(787, 422, 1);
 		say(0, 2);
 		reach(4, 0);
 		receive(kGPS, 0, 3);
-		setPosition(787, 422, 4);
+		approach(787, 422, 4);
 		say(0, 1);
 		break;
 	case 3060:
@@ -393,14 +394,19 @@ void RunawayEngine::enterSurferCove(uint entry) {
 	case 3065: case 3066: case 3067:
 		_position = Common::Point(890, 469);
 		_facing = 7;
+		animate(7, 1, 6);
 		if (entry == 3066) {
 			returnLegToKai();
 		} else if (entry == 3065) {
-			for (uint i = 1; i <= 7; i += 2) {
+			say(30, 1);
+			reply(30, 2, 33);
+			animate(7, 181, 201);
+			for (uint i = 3; i <= 7; i += 2) {
 				say(30, i);
 				reply(30, i + 1, 33);
 			}
 			reply(30, 9, 33);
+			animate(7, 213, 234);
 			if (!flag(kAskedHut))
 				changeFlag(kAskedHut);
 			goTo(3055);
@@ -551,8 +557,13 @@ void RunawayEngine::drawSurferCove() {
 			drawGraphic(5, 170 + (_npcSpeaking ? mouth : 0));
 			drawGraphic(7, 170 + (!_npcSpeaking ? mouth : 0));
 		} else {
-			drawGraphic(5, 48 + (_npcSpeaking && _speechColor == 33 ? mouth : 0));
-			drawGraphic(7, 6 + (!_npcSpeaking ? mouth : 0));
+			// Brian holds Aolani up while Kai explains where to find the hut.
+			const bool showingParrot = _heldAnimation == 7 && _heldFrame == 201;
+			uint kai = MIN<uint>(48, 34 + _roomTime / 80);
+			if (_animation == 7 && _animationFrame >= 213)
+				kai = 48 - MIN<uint>(14, _animationFrame - 213);
+			drawGraphic(5, kai + (_npcSpeaking && _speechColor == 33 ? mouth : 0));
+			drawGraphic(7, _animation == 7 ? _animationFrame : (showingParrot ? 202 : 6) + (!_npcSpeaking ? mouth : 0));
 		}
 		return;
 	}
@@ -573,7 +584,13 @@ void RunawayEngine::drawSurferCove() {
 		drawGraphic(7, _npcFrame);
 	}
 	drawGraphic(5, flag(kKaiInHut) ? 0 : 1 + tick % 33);
-	drawGraphic(21, bank == 11 && frame >= 18 ? frame : bank == 13 ? 81 + frame : 0);
+	// The curtain keeps swinging after Brian steps out of the hut.
+	uint curtain = _overlayFrame;
+	if (bank == 11 && frame >= 18)
+		curtain = frame;
+	else if (bank == 13 && frame >= 14)
+		curtain = 81 + frame;
+	drawGraphic(21, curtain);
 	drawGraphic(23);
 	if (bank == 11 || bank == 13 || bank == 24)
 		drawGraphic(bank, frame);

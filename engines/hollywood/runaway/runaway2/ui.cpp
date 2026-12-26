@@ -418,7 +418,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		return;
 	}
 	if (_speechIndex >= 0) {
-		advanceSpeech();
+		skipSpeech();
 		return;
 	}
 	if (_commandDelay) {
@@ -698,7 +698,9 @@ void RunawayEngine::drawInterface() {
 	_buttons.draw(_screen, _mouse, _system->getMillis(), _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue, _room->id != kIslandMap);
 	if (_inventory) {
 		const Common::Point origin(0, kRunawayViewportTop);
-		if (_portraitIdleStart) {
+		if (_animation == kPortraitAnimation) {
+			_portrait.draw(_screen, origin, _animationFrame);
+		} else if (_portraitIdleStart) {
 			_portraitIdle.draw(_screen, origin, MIN<uint>(_portraitIdle.frameCount() - 1, (_roomTime - _portraitIdleStart) / 60));
 		} else {
 			static const byte eyes[] = {65, 76, 87, 98, 106, 114};
