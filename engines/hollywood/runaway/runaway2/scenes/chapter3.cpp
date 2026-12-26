@@ -181,6 +181,8 @@ const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
 	case kTemple:
 		if (id == 3 && use && flag(kUpperPlatform))
 			return "CLIMB DOWN #";
+		if (id == 5 && use && flag(kOpenedBriefcase))
+			return "CLOSE #";
 		break;
 	case kStatueHead:
 		if (id == 10 && use)
