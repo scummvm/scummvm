@@ -131,6 +131,7 @@ Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disp
 
 /**
  * Loads a TTF font file from the common fonts archive.
+ * A font which is not in there can also be a file of the game or the user.
  *
  * @param filename   The name of the font to load.
  * @param size       The point size to load.

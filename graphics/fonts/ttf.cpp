@@ -1064,7 +1064,8 @@ Font *loadTTFFontFromArchive(const Common::String &filename, int size, TTFSizeMo
 
 	Common::File *f = new Common::File();
 
-	if (!f->open(Common::Path(filename, Common::Path::kNoSeparator), *archive)) {
+	// The user or the game can have fonts of their own
+	if (!f->open(Common::Path(filename, Common::Path::kNoSeparator), *archive) && !f->open(Common::Path(filename, Common::Path::kNoSeparator))) {
 		delete archive;
 		archiveStream = nullptr;
 
