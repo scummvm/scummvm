@@ -207,7 +207,6 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			const uint releasedId = _currentHiliteChannelId ? _currentHiliteChannelId : (_mouseDownWasInButton ? event.channelId : 0);
 			if (releasedId) {
 				g_director->getCurrentWindow()->setDirty(true);
-				_score->_channels[releasedId]->setDirty();
 				_score->_channels[releasedId]->setNeedsDraw();
 				// The widget gets the event only after the script
 				Graphics::MacWidget *widget = _score->_channels[releasedId]->_widget;
@@ -251,8 +250,11 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			_currentHiliteChannelId = 0;
 			_mouseDownWasInButton = false;
 			// The script could wait, for example in an alert
-			if (releasedId)
+			if (releasedId) {
+				if (_score->_channels[releasedId]->_sprite->isButton())	// It may look different now
+					_score->_channels[releasedId]->replaceWidget(CastMemberID(), true);
 				_window->render();
+			}
 			g_director->loadSlowdownCooloff();
 		}
 	}
