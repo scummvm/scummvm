@@ -79,7 +79,8 @@ Common::String Parallaction_br::getSaveStateName(int slot) const {
 bool Parallaction_br::canSaveGameStateCurrently(Common::U32String *msg) {
 	return !(getFeatures() & GF_DEMO) && _char._ani->gfxobj &&
 		_input->_inputMode == Input::kInputModeGame && _input->isMouseEnabled() &&
-		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation));
+		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation |
+			kEngineSaveDisabled));
 }
 
 bool Parallaction_br::canLoadGameStateCurrently(Common::U32String *msg) {
@@ -199,6 +200,9 @@ bool Parallaction_br::processGameEvent(int event) {
 	if (event == kEvNone) {
 		return true;
 	}
+	if (event == kEvIngameMenu && (g_engineFlags & kEngineSaveDisabled)) {
+		return true;
+	}
 
 	bool c = true;
 	_input->stopHovering();
@@ -224,6 +228,8 @@ Common::Error Parallaction_br::go() {
 	// the original loads only from its menus: characters without a pointer keep that one
 	if (saveSlot >= 0)
 		_input->setMenuPointer();
+	// as mainloop_ (0x10504), for the starts that skip the menu
+	_input->setMouseState(MOUSE_ENABLED_SHOW);
 
 	while (!shouldQuit()) {
 
@@ -250,7 +256,7 @@ Common::Error Parallaction_br::go() {
 		while (((g_engineFlags & kEngineReturn) == 0) && (!shouldQuit())) {
 			runGame();
 		}
-		g_engineFlags &= ~kEngineReturn;
+		g_engineFlags &= ~(kEngineReturn | kEngineSaveDisabled);
 
 		cleanupGame();
 	}
@@ -271,6 +277,20 @@ void Parallaction_br::freeFonts() {
 }
 
 
+static const int kFramesBeforeZone = 2;	// ADV.EXE 0x1065f and 0x10669, bigred 0xab8 and 0xacc
+
+// Scripts started along with a dialogue or a comment run before it, as they stop while it is shown
+void Parallaction_br::runJobsBeforeZone(ZonePtr z) {
+	if (z->_type != kZoneSpeak && z->_type != kZoneExamine)
+		return;
+
+	for (int i = 0; i < kFramesBeforeZone; i++) {
+		runJobs();
+		updateView();
+		_gfx->beginFrame();
+	}
+}
+
 void Parallaction_br::runPendingZones() {
 	ZonePtr z;
 
@@ -283,12 +303,15 @@ void Parallaction_br::runPendingZones() {
 	}
 
 	if (_activeZone) {
+		runJobsBeforeZone(_activeZone);
 		z = _activeZone;	// speak Zone or sound
 		_activeZone.reset();
 		runZone(z);
 	}
 
-	if (_activeZone2) {
+	// wait for the end of the dialogue or comment just started
+	if (_activeZone2 && _input->_inputMode == Input::kInputModeGame) {
+		runJobsBeforeZone(_activeZone2);
 		z = _activeZone2;	// speak Zone or sound
 		_activeZone2.reset();
 		runZone(z);
@@ -415,6 +438,10 @@ void Parallaction_br::loadPart(int part) {
 	parseLocation("common.slf");
 }
 
+// past this column a character entering a location scrolls the view
+// (ADV.EXE at 0x1b2e9, bigred at 0x1cec)
+static const int kMaxUnscrolledX = 550;
+
 static const int kEndCommentFadeSteps = 64;
 static const uint32 kEndCommentFadeDelay = 20;
 
@@ -453,6 +480,7 @@ void Parallaction_br::changeLocation() {
 
 	freeLocation(false);
 	_zoneTrap.reset();
+	_input->clearDelayedAction();
 	// load new location
 	Common::strlcpy(_location._name, _newLocationName.c_str(), 100);
 	parseLocation(_location._name);
@@ -485,8 +513,13 @@ void Parallaction_br::changeLocation() {
 		Common::Point foot;
 		_char._ani->getFoot(foot);
 
-		if (foot.x > 550)
-			_gfx->setScrollPosX(320);
+		// center the view on the left edge of the character on DOS (ADV.EXE
+		// at 0x1b2df), on the right one on Amiga (bigred at 0x1cda)
+		Common::Rect frame;
+		_char._ani->getFrameRect(frame);
+		int edge = (getPlatform() == Common::kPlatformAmiga) ? frame.right : frame.left;
+		if (edge > kMaxUnscrolledX)
+			_gfx->setScrollPosX(edge - _screenWidth / 2);
 
 		if (foot.y > 350)
 			_gfx->setScrollPosY(foot.y - 350);
@@ -693,12 +726,10 @@ void Parallaction_br::scheduleWalk(int16 x, int16 y, bool fromUser) {
 
 	_walker->setCharacterPath(a, x, y);
 
-	if (!fromUser) {
-		_walker->stopFollower();
+	if (fromUser && _follower) {
+		_walker->setFollowerPath(_follower, x, y);
 	} else {
-		if (_follower) {
-			_walker->setFollowerPath(_follower, x, y);
-		}
+		_walker->stopFollower();
 	}
 
 	g_engineFlags |= kEngineWalking;

@@ -118,6 +118,7 @@ public:
 	bool	getLastKeyDown(uint16 &ascii);
 
 	void stopHovering();
+	void clearDelayedAction();
 
 	MouseTriState _mouseState;
 

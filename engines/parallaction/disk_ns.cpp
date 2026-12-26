@@ -758,6 +758,7 @@ void AmigaDisk_ns::loadBackground(BackgroundInfo& info, const char *name) {
 	Common::SeekableReadStream *s = openFile(name);
 	Image::IFFDecoder decoder;
 	decoder.loadStream(*s);
+	delete s;
 
 	info.bg.copyFrom(*decoder.getSurface());
 	info.width = info.bg.w;
@@ -798,6 +799,7 @@ void AmigaDisk_ns::loadMask_internal(BackgroundInfo& info, const char *name) {
 	decoder.setNumRelevantPlanes(2); // use only 2 first bits from each pixel
 	decoder.setPixelPacking(true); // pack 4 2bit pixels into 1 byte
 	decoder.loadStream(*s);
+	delete s;
 
 	const Graphics::Palette &p = decoder.getPalette();
 	for (uint i = 0; i < 4; i++) {
@@ -827,6 +829,7 @@ void AmigaDisk_ns::loadPath_internal(BackgroundInfo& info, const char *name) {
 	decoder.setNumRelevantPlanes(1); // use only first bit from each pixel
 	decoder.setPixelPacking(true); // pack 8 1bit pixels into 1 byte
 	decoder.loadStream(*s);
+	delete s;
 
 	info._path = new PathBuffer;
 	// surface width was shrunk to 1/8th of the bitmap width due to the pixel packing

@@ -219,21 +219,9 @@ DECLARE_COMMAND_OPCODE(dec) {
 	_vm->setCounterValue(ctxt._cmd->_counterName, v - ctxt._cmd->_counterValue);
 }
 
-// these definitions must match those in parser_br.cpp
-#define CMD_TEST		25
-#define CMD_TEST_GT		26
-#define CMD_TEST_LT		27
-
-DECLARE_COMMAND_OPCODE(ifeq) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(iflt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_LT, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(ifgt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_GT, ctxt._cmd->_counterValue);
+DECLARE_COMMAND_OPCODE(test) {
+	// the command id tells the comparison
+	_vm->testCounterCondition(ctxt._cmd->_counterName, ctxt._cmd->_id, ctxt._cmd->_counterValue);
 }
 
 
@@ -384,6 +372,8 @@ DECLARE_COMMAND_OPCODE(swap) {
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
 	_vm->_char.setName(newCharacterName);
 
+	// the type marks the character being played, hitZone looks for it
+	SWAP(oldCharaterAnimation->_type, newCharacterAnimation->_type);
 	_vm->_char._ani = newCharacterAnimation;
 	_vm->_char._talk = _vm->_disk->loadTalk(newCharacterName);
 	Common::strlcpy(_vm->_char._ani->_name, "yourself", ZONENAME_LENGTH);
@@ -460,12 +450,14 @@ DECLARE_COMMAND_OPCODE(ret) {
 
 
 DECLARE_COMMAND_OPCODE(onsave) {
-	warning("Parallaction_br::cmdOp_onsave not yet implemented");
+	g_engineFlags &= ~kEngineSaveDisabled;
 }
 
 
 DECLARE_COMMAND_OPCODE(offsave) {
-	warning("Parallaction_br::cmdOp_offsave not yet implemented");
+	// the Amiga version sets this flag too, but never checks it
+	if (_vm->getPlatform() == Common::kPlatformDOS)
+		g_engineFlags |= kEngineSaveDisabled;
 }
 
 DECLARE_INSTRUCTION_OPCODE(invalid) {
@@ -765,9 +757,9 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(leave);
 	COMMAND_OPCODE(inc);
 	COMMAND_OPCODE(dec);
-	COMMAND_OPCODE(ifeq);
-	COMMAND_OPCODE(iflt);
-	COMMAND_OPCODE(ifgt);
+	COMMAND_OPCODE(test);	// =
+	COMMAND_OPCODE(test);	// >
+	COMMAND_OPCODE(test);	// <
 	COMMAND_OPCODE(let);
 	COMMAND_OPCODE(music);
 	COMMAND_OPCODE(fix);

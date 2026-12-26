@@ -75,7 +75,8 @@ enum EngineFlags {
 	kEngineTransformedDonna	= (1 << 7),
 
 	// BRA specific
-	kEngineReturn		= (1 << 10)
+	kEngineReturn		= (1 << 10),
+	kEngineSaveDisabled	= (1 << 12)
 };
 
 enum {
@@ -355,6 +356,7 @@ public:
 
 	bool hasFeature(EngineFeature f) const override;
 	void pauseEngineIntern(bool pause) override;
+	void syncSoundSettings() override;
 
 	// info
 	int32			_screenWidth;
@@ -407,6 +409,7 @@ public:
 protected:
 	void	runGame();
 	void	runGameFrame(int event);
+	void	runJobs();
 	void	runGuiFrame();
 	void	cleanupGui();
 	void	runDialogueFrame();
@@ -546,6 +549,9 @@ private:
 	uint16	_freeSarcophagusSlotX;		 // sarcophagus stuff to be saved
 	AnimationPtr _rightHandAnim;
 	bool _intro;
+	bool _boogiePlayed;
+	uint16 _introSheetX;
+	uint16 _introSketchIndex;
 	static const Callable _dosCallables[25];
 	static const Callable _amigaCallables[25];
 
@@ -613,6 +619,7 @@ public:
 	void changeCharacter(const char *name) override;
 		void callFunction(uint index, void* parm) override;
 	void runPendingZones() override;
+	void runJobsBeforeZone(ZonePtr z);
 	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;

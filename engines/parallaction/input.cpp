@@ -105,8 +105,6 @@ Input::~Input() {
 // caller code, i.e. adding condition checks.
 //
 void Input::readInput() {
-	bool updateMousePos = false;
-
 	Common::Event e;
 
 	_mouseButtons = kMouseNone;
@@ -114,14 +112,14 @@ void Input::readInput() {
 
 	Common::EventManager *eventMan = _vm->_system->getEventManager();
 	while (eventMan->pollEvent(e)) {
-		updateMousePos = true;
+		if (Common::isMouseEvent(e)) {
+			setCursorPos(e.mouse);
+		}
 
 		switch (e.type) {
 		case Common::EVENT_KEYDOWN:
 			_hasKeyPressEvent = true;
 			_keyPressed = e.kbd;
-
-			updateMousePos = false;
 			break;
 
 		case Common::EVENT_LBUTTONDOWN:
@@ -149,10 +147,6 @@ void Input::readInput() {
 
 		}
 
-	}
-
-	if (updateMousePos) {
-		setCursorPos(e.mouse);
 	}
 }
 
@@ -293,6 +287,11 @@ void Input::walkTo(const Common::Point &dest) {
 	_vm->scheduleWalk(dest.x, dest.y, true);
 }
 
+void Input::clearDelayedAction() {
+	_hasDelayedAction = false;
+	_delayedActionZone.reset();
+}
+
 bool Input::translateGameInput() {
 
 	if (g_engineFlags & kEnginePauseJobs) {
@@ -302,13 +301,13 @@ bool Input::translateGameInput() {
 	if (_hasDelayedAction) {
 		// if walking is over, then take programmed action
 		takeAction(_delayedActionZone);
-		_hasDelayedAction = false;
-		_delayedActionZone.reset();
+		clearDelayedAction();
 		return true;
 	}
 
-	if (_mouseButtons == kMouseRightDown) {
-		// right button down shows inventory
+	// right button down shows inventory; touchscreens can't hold it, so a click does
+	const bool touchscreen = _vm->_system->hasFeature(OSystem::kFeatureTouchscreen);
+	if (_mouseButtons == (touchscreen ? kMouseRightUp : kMouseRightDown)) {
 		enterInventoryMode();
 		return true;
 	}
@@ -429,7 +428,9 @@ void Input::exitInventoryMode() {
 }
 
 bool Input::updateInventoryInput() {
-	if (_mouseButtons == kMouseRightUp) {
+	// right button up picks the item, on touchscreens a tap too
+	const bool touchscreen = _vm->_system->hasFeature(OSystem::kFeatureTouchscreen);
+	if (_mouseButtons == kMouseRightUp || (touchscreen && _mouseButtons == kMouseLeftUp)) {
 		exitInventoryMode();
 		return true;
 	}

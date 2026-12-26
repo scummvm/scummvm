@@ -46,6 +46,7 @@ MidiDriver *createAdLibDriver();
 class SoundManImpl {
 public:
 	virtual void execute(int command, const char *parm = 0) = 0;
+	virtual void syncVolume() { }
 	virtual ~SoundManImpl() { }
 };
 
@@ -62,6 +63,11 @@ public:
 	void execute(int command, const char *parm = 0) {
 		if (_impl) {
 			_impl->execute(command, parm);
+		}
+	}
+	void syncVolume() {
+		if (_impl) {
+			_impl->syncVolume();
 		}
 	}
 };
@@ -85,6 +91,11 @@ enum {
 	SC_SETMUSICVOLUME
 };
 
+// full volume of an Amiga voice
+static const int kMaxVolumeAmiga = 64;
+// mixer level at which Audio::Paula, used for the music, plays such a voice
+static const int kPaulaVoiceVolume = 96;
+
 struct Channel {
 	Audio::AudioStream *stream;
 	Audio::SoundHandle	handle;
@@ -107,7 +118,6 @@ protected:
 	char			_musicFile[PATH_LEN];
 
 	bool	_sfxLooping;
-	int		_sfxVolume;
 	int		_sfxRate;
 	uint	_sfxChannel;
 
@@ -117,7 +127,7 @@ public:
 	SoundMan_ns(Parallaction_ns *vm);
 	~SoundMan_ns() override {}
 
-	virtual void playSfx(const char *filename, uint channel, bool looping, int volume = -1) { }
+	virtual void playSfx(const char *filename, uint channel, bool looping) { }
 	virtual void stopSfx(uint channel) { }
 
 	void setMusicFile(const char *filename);
@@ -127,8 +137,6 @@ public:
 	virtual void playLocationMusic(const char *location) = 0;
 	virtual void pause(bool p) { }
 	void execute(int command, const char *parm) override;
-
-	void setMusicVolume(int value);
 };
 
 class DosSoundMan_ns : public SoundMan_ns {
@@ -150,6 +158,7 @@ public:
 	void playLocationMusic(const char *location) override;
 
 	void pause(bool p) override;
+	void syncVolume() override;
 };
 
 #define NUM_SFX_CHANNELS 4
@@ -172,7 +181,7 @@ public:
 	void playMusic() override;
 	void stopMusic() override;
 
-	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
+	void playSfx(const char *filename, uint channel, bool looping) override;
 	void stopSfx(uint channel) override;
 
 	void playCharacterMusic(const char *character) override;
@@ -216,6 +225,7 @@ protected:
 	virtual void setMusicVolume(int volume) = 0;
 	virtual Audio::AudioStream *loadChannelData(const char *filename, Channel *ch,
 		bool looping) = 0;
+	virtual int getSfxVolume(int volume) const { return volume; }
 
 public:
 	SoundMan_br(Parallaction_br *vm);
@@ -254,6 +264,7 @@ public:
 	void fadeOutMusic() override;
 	void setMusicFadeOut(bool fadeOut) override;
 	void setMusicVolume(int volume) override;
+	void syncVolume() override;
 };
 
 class AmigaSoundMan_br : public SoundMan_br {
@@ -264,6 +275,7 @@ class AmigaSoundMan_br : public SoundMan_br {
 
 	int getSfxRate() const;
 	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping) override;
+	int getSfxVolume(int volume) const override;
 
 public:
 	AmigaSoundMan_br(Parallaction_br *vm);
