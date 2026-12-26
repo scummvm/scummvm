@@ -277,6 +277,7 @@ bool BCBEngine::showSystemScreen() {
 	if (!system)
 		return false;
 
+	_screen->setWide(false);
 	applyPendingClockTickDelta();
 	syncSystemWaveVolumeFromMixer();
 	renderClockAndChipToSurface(*system, 0, stateDword(kStateGameClockTicks));

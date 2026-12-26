@@ -97,9 +97,10 @@ bool BCBEngine::showActiveSceneChoiceControls() {
 	const Common::String overlayPath = Common::String::format("bmp/select/16m/sel%03d.bmp", sceneChoiceUiSetToShowId);
 	Graphics::Surface *overlay = loadDiscBitmap(overlayPath.c_str());
 	if (_cinematicLayout) {
-		_screen->fillRect(Common::Rect(640, 480), _screen->format.RGBToColor(0, 0, 0));
+		_screen->setWide(true);
+		_screen->clear(_screen->format.RGBToColor(0, 0, 0));
 		if (overlay)
-			drawCinematicFrame(*overlay, Common::Rect(0, 80, 640, 400));
+			drawCinematicFrame(*overlay, cinematicBounds(2, 1));
 		drawCinematicClock();
 	} else {
 		if (overlay)
@@ -123,11 +124,13 @@ ButtonControlRecord BCBEngine::sceneChoiceButton(int index) const {
 	ButtonControlRecord button = kSceneChoiceButtonTable[index];
 	if (_cinematicLayout) {
 		const int count = 8;
-		const int imageHeight = 320;
+		const Common::Rect image = cinematicBounds(2, 1);
+		button.x += image.width() - 640;
+		const int imageHeight = image.height();
 		const int minGap = 4;
 		button.height = MIN(button.height, (imageHeight - minGap * (count + 1)) / count);
 		const int space = imageHeight - count * button.height;
-		button.y = 80 + (index - 1) * button.height + (index * space + (count + 1) / 2) / (count + 1);
+		button.y = image.top + (index - 1) * button.height + (index * space + (count + 1) / 2) / (count + 1);
 	}
 	return button;
 }
@@ -139,10 +142,11 @@ void BCBEngine::drawCinematicClock() {
 	const int hour = ticks / 60;
 	const Common::String dateTime = Common::String::format("November %d %d:%02d %s", day,
 		hour % 12 ? hour % 12 : 12, ticks % 60, hour < 12 ? "AM" : "PM");
-	const int y = (80 - font->getFontHeight()) / 2;
+	const int barHeight = cinematicBounds(2, 1).top;
+	const int y = (barHeight - font->getFontHeight()) / 2;
 	const uint32 white = _screen->format.RGBToColor(255, 255, 255);
-	_screen->fillRect(Common::Rect(640, 80), _screen->format.RGBToColor(0, 0, 0));
-	font->drawString(_screen->surfacePtr(), dateTime, 0, y, 624, white, Graphics::kTextAlignRight);
+	_screen->fillRect(Common::Rect(_screen->w, barHeight), _screen->format.RGBToColor(0, 0, 0));
+	font->drawString(_screen->surfacePtr(), dateTime, 0, y, _screen->w - 16, white, Graphics::kTextAlignRight);
 }
 
 void BCBEngine::captureSceneChoiceBacking() {

@@ -213,16 +213,16 @@ void CinemaViewer::Canvas::addDirtyRect(const Common::Rect &rect) {
 		_dirtyRects.push_back(clipped);
 }
 
-void CinemaViewer::Canvas::presentTo(Graphics::Screen &screen) {
+void CinemaViewer::Canvas::presentTo(Graphics::ManagedSurface &screen) {
 	_dirtyRects.merge();
 	for (const Common::Rect &rect : _dirtyRects)
 		screen.copyRectToSurface(getBasePtr(rect.left, rect.top), pitch, rect.left, rect.top, rect.width(), rect.height());
 	_dirtyRects.clear();
-	screen.update();
 }
 
 void CinemaViewer::present() {
 	_canvas.presentTo(*_engine._screen);
+	_engine._screen->update();
 }
 
 void CinemaViewer::back() {

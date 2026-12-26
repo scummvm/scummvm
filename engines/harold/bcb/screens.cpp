@@ -274,7 +274,6 @@ void BCBEngine::drawTitleButton(uint buttonIndex, bool pressed) {
 }
 
 void BCBEngine::blitScreenWithLineReveal(const Graphics::Surface &surface, bool presentFinalFrame) {
-	const int width = MIN<int>(surface.w, 640);
 	const int height = MIN<int>(surface.h, 480);
 	const int revealSteps = (height + 1) / 2;
 
@@ -294,9 +293,9 @@ void BCBEngine::blitScreenWithLineReveal(const Graphics::Surface &surface, bool 
 			const int topY = revealedSteps * 2;
 			const int bottomY = height - 1 - revealedSteps * 2;
 			if (topY < height)
-				_screen->copyRectToSurface(surface.getBasePtr(0, topY), surface.pitch, 0, topY, width, 1);
+				_screen->copyRevealLine(surface, topY);
 			if (bottomY != topY && bottomY >= 0)
-				_screen->copyRectToSurface(surface.getBasePtr(0, bottomY), surface.pitch, 0, bottomY, width, 1);
+				_screen->copyRevealLine(surface, bottomY);
 		}
 
 		if (presentFinalFrame || revealedSteps < revealSteps)

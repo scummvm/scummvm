@@ -700,26 +700,32 @@ void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &t
 	if (lines.empty())
 		return;
 	const int textHeight = large.getFontHeight() + (lines.size() - 1) * step;
-	const float captionScale = cinematic ? 1.4f : 1.0f;
-	const int normalHeight = (int)(target.h * scale / captionScale + 0.5f);
 	const int fitWidth = (textWidth * target.h + availableWidth - 1) / availableWidth;
 	const int fitHeight = (textHeight * target.h + availableHeight - 1) / availableHeight;
-	const int height = MIN<int>(target.h * scale * 2, MAX(normalHeight, MAX(fitWidth, fitHeight)));
+	int height = MAX<int>(target.h * scale, fitHeight);
+	if (cinematic) {
+		// Share the two-line caption's padding equally between rows.
+		const int rowHeight = target.h / lines.size();
+		const int typeHeight = MAX(1, rowHeight - margin);
+		height = ((step * rowHeight + typeHeight / 2) / typeHeight) * lines.size();
+	}
+	height = MIN<int>(target.h * scale * 2, MAX(height, fitWidth));
 	const int width = (target.w * height + target.h - 1) / target.h;
-	int y = MAX(0, (height - textHeight) / 2);
+	const int lineStep = cinematic ? height / lines.size() : step;
+	int y = MAX(0, (height - large.getFontHeight() - ((int)lines.size() - 1) * lineStep) / 2);
 	if (_scaled.w != target.w || _scaled.h != target.h || _layer.w != width || _layer.h != height) {
 		const Graphics::PixelFormat rgba = Graphics::PixelFormat::createFormatRGBA32();
 		_layer.create(width, height, rgba);
 		_temp.create(target.w, height, rgba);
 		_scaled.create(target.w, target.h, rgba);
-		_horizontal.init(_layer.w, target.w, false);
-		_vertical.init(_layer.h, target.h, false);
+		_horizontal.init(_layer.w, target.w, cinematic);
+		_vertical.init(_layer.h, target.h, cinematic);
 	}
 
 	_layer.clear(0);
 	for (const auto &line : lines) {
 		large.drawAlphaString(_layer.surfacePtr(), line, 0, y, _layer.w, 0xffffffff, Graphics::kTextAlignCenter);
-		y += step;
+		y += lineStep;
 	}
 
 	resampleLayer(_layer.rawSurface(), *_scaled.surfacePtr(), *_temp.surfacePtr(), _horizontal, _vertical);

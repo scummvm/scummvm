@@ -429,6 +429,22 @@ Common::Rect BCBEngine::drawCaption(Graphics::ManagedSurface &target, const Comm
 	return rect;
 }
 
+void BCBEngine::updateMovieScreen() {
+	if (_cinematicFrame.isEmpty() || _activeCaptionBackingRect.isEmpty()) {
+		_screen->update();
+		return;
+	}
+
+	Graphics::Surface strip = _screen->surfacePtr()->getSubArea(_activeCaptionBackingRect);
+	if (_captionBacking.w != strip.w || _captionBacking.h != strip.h)
+		_captionBacking.create(strip.w, strip.h, strip.format);
+	_captionBacking.copyRectToSurface(strip, 0, 0, Common::Rect(strip.w, strip.h));
+	alphaCompositeRgbaLayer(strip, _cinematicCaption.rawSurface());
+	_screen->addDirtyRect(_activeCaptionBackingRect);
+	_screen->update();
+	strip.copyRectToSurface(_captionBacking.rawSurface(), 0, 0, Common::Rect(strip.w, strip.h));
+}
+
 bool BCBEngine::drawTimedVideoTextOverlay() {
 	if (!_activeMovieVideo)
 		return false;
@@ -444,9 +460,19 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 	if (!_timedCaptionText.empty()) {
 		Common::Rect rect;
 		const bool shadow = _currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay;
-		if (!_cinematicFrame.isEmpty())
-			rect = Common::Rect(12, _cinematicFrame.bottom + 2, 628, 478);
-		else if (_currentDisplayState == kDisplayTitle)
+		if (!_cinematicFrame.isEmpty()) {
+			int lines = 1;
+			for (uint i = 0; i < _timedCaptionText.size(); ++i)
+				if (_timedCaptionText[i] == U'\n')
+					++lines;
+			_activeCaptionBackingRect = Common::Rect(12, 478 - MIN(lines, 3) * 28, _screen->w - 12, 478);
+			const int width = _activeCaptionBackingRect.width();
+			const int height = _activeCaptionBackingRect.height();
+			if (_cinematicCaption.w != width || _cinematicCaption.h != height)
+				_cinematicCaption.create(width, height, Graphics::PixelFormat::createFormatRGBA32());
+			_cinematicCaption.clear(0);
+			drawCaption(_cinematicCaption, _timedCaptionTextSjis, _timedCaptionText, _cinematicCaption.getBounds(), _movieSrtLoaded, true);
+		} else if (_currentDisplayState == kDisplayTitle)
 			rect = kTitleCaptionTextRect;
 		else if (shadow)
 			rect = kMainSceneCaptionTextRect;
@@ -463,8 +489,12 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 }
 
 void BCBEngine::restoreActiveCaptionBackingRect() {
-	if (!_cinematicFrame.isEmpty() && _activeCaptionBackingRect.isEmpty())
+	if (!_cinematicFrame.isEmpty()) {
+		if (!_activeCaptionBackingRect.isEmpty())
+			_screen->addDirtyRect(_activeCaptionBackingRect);
+		_activeCaptionBackingRect = Common::Rect();
 		return;
+	}
 	if (!_activeCaptionBackingRect.isEmpty()) {
 		restoreCaptionBackingRect(_activeCaptionBackingRect);
 		_activeCaptionBackingRect = Common::Rect();

@@ -196,15 +196,17 @@ Graphics::Surface *BCBEngine::loadProgramBitmap(const char *fileName) {
 
 const Graphics::Surface *BCBEngine::getUiBitmap(const char *fileName) {
 	const bool isChip = !strcmp(fileName, "16mchip.bmp");
-	Graphics::Surface *&bitmap = isChip ? _chipBitmap : _uiBitmap;
-	if (bitmap && ((!isChip && _uiBitmapName != fileName) || bitmap->format != g_system->getScreenFormat())) {
+	const bool isMap = _cinematicLayout && !strcmp(fileName, "16mmap.bmp");
+	const bool shared = !isChip && !isMap;
+	Graphics::Surface *&bitmap = isChip ? _chipBitmap : (isMap ? _mapBitmap : _uiBitmap);
+	if (bitmap && ((shared && _uiBitmapName != fileName) || bitmap->format != g_system->getScreenFormat())) {
 		bitmap->free();
 		delete bitmap;
 		bitmap = nullptr;
 	}
 	if (!bitmap) {
 		bitmap = loadProgramBitmap(fileName);
-		if (!isChip)
+		if (shared)
 			_uiBitmapName = fileName;
 	}
 	return bitmap;

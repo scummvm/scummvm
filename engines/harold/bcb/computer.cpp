@@ -351,7 +351,7 @@ bool BCBEngine::showComputerDetailScreen(int compositeIndex) {
 		}
 		_computerDetailBacking = new Graphics::Surface();
 		_computerDetailBacking->copyFrom(*screen);
-		_screen->makeAllDirty();
+		_screen->markAllDirty();
 	}
 
 	composite->free();

@@ -39,6 +39,46 @@
 
 namespace BCB {
 
+GameScreen::GameScreen() {
+	_display.clear(_display.format.RGBToColor(0, 0, 0));
+	setWide(false);
+}
+
+void GameScreen::setWide(bool wide) {
+	const int margin = wide ? 0 : (_display.w - 640) / 2;
+	const Common::Rect view(margin, 0, _display.w - margin, _display.h);
+	if (w == view.width())
+		return;
+
+	create(_display, view);
+	_clearMargins = margin != 0;
+}
+
+void GameScreen::copyRevealLine(const Graphics::Surface &source, int y) {
+	const int margin = getOffsetFromOwner().x;
+	const int width = MIN<int>(source.w, w);
+	Graphics::Surface &dst = *_display.surfacePtr();
+	if (margin) {
+		const uint32 black = format.RGBToColor(0, 0, 0);
+		dst.hLine(0, y, margin - 1, black);
+		dst.hLine(margin + w, y, dst.w - 1, black);
+		_clearMargins = false;
+	}
+	dst.copyRectToSurface(source.getBasePtr(0, y), source.pitch, margin, y, width, 1);
+	_display.addDirtyRect(Common::Rect(0, y, dst.w, y + 1));
+}
+
+void GameScreen::update() {
+	if (_clearMargins) {
+		const int margin = getOffsetFromOwner().x;
+		const uint32 black = format.RGBToColor(0, 0, 0);
+		_display.fillRect(Common::Rect(0, 0, margin, h), black);
+		_display.fillRect(Common::Rect(margin + w, 0, _display.w, h), black);
+		_clearMargins = false;
+	}
+	_display.update();
+}
+
 #ifdef USE_FREETYPE2
 static const int kCaptionTextNativeCharacterHeight = 18;
 static const int kOwnerDrawUiTextNativeCharacterHeight = 16;
@@ -79,7 +119,7 @@ void BCBEngine::loadFonts() {
 	_captionTextFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight, Graphics::kTTFSizeModeCharacter);
 	_captionHighResFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight * 4, Graphics::kTTFSizeModeCharacter);
 	if (_cinematicLayout)
-		_clockFont = Graphics::loadTTFFontFromArchive("LiberationSans-Bold.ttf", 24, Graphics::kTTFSizeModeCharacter, 96);
+		_clockFont = Graphics::loadTTFFontFromArchive("LiberationSans-Bold.ttf", 18, Graphics::kTTFSizeModeCharacter, 96);
 	_subtitleFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14, Graphics::kTTFSizeModeCharacter, 96);
 	_subtitleHighResFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14 * 4, Graphics::kTTFSizeModeCharacter, 96);
 	const bool cjk = _subtitleLanguage == "ja" || _subtitleLanguage == "ko" || _subtitleLanguage.hasPrefix("zh");
@@ -104,6 +144,10 @@ BCBEngine::~BCBEngine() {
 	if (_uiBitmap) {
 		_uiBitmap->free();
 		delete _uiBitmap;
+	}
+	if (_mapBitmap) {
+		_mapBitmap->free();
+		delete _mapBitmap;
 	}
 	if (_chipBitmap) {
 		_chipBitmap->free();
@@ -150,8 +194,8 @@ Common::Error BCBEngine::run() {
 		warning("BCB: Translation package '%s' is unavailable; using original text", languageCode.c_str());
 	initializeSubtitleSearchPaths();
 
-	initGraphics(640, 480, &screenFormat);
-	_screen = new Graphics::Screen(640, 480, g_system->getScreenFormat());
+	initGraphics(_cinematicLayout ? 854 : 640, 480, &screenFormat);
+	_screen = new GameScreen();
 	CursorMan.lock(false);
 	CursorMan.setDefaultArrowCursor();
 	CursorMan.showMouse(true);
@@ -175,6 +219,11 @@ Common::Error BCBEngine::run() {
 	if (!showInitialLogoScreen())
 		return Common::kReadingFailed;
 
+	if (_cinematicLayout) {
+		getUiBitmap("16mmap.bmp");
+		getUiBitmap("16mchip.bmp");
+	}
+
 	mainLoop();
 	return Common::kNoError;
 }
@@ -193,12 +242,13 @@ void BCBEngine::clearDisplayAndResetState() {
 	if (screen) {
 		const uint32 black = screen->format.RGBToColor(0, 0, 0);
 		screen->fillRect(Common::Rect(0, 0, 640, 480), black);
-		_screen->makeAllDirty();
+		_screen->markAllDirty();
 	}
 	_screen->update();
 }
 
 void BCBEngine::processGameStateDispatcher(bool runScriptBeforeDispatch) {
+	_screen->setWide(false);
 	_scriptStopFlag = false;
 
 	while (!shouldQuit() && !_scriptStopFlag) {
@@ -248,6 +298,14 @@ bool BCBEngine::dispatchGameStateControlCode(uint32 dispatcherControlCode) {
 		_scriptStopFlag = true;
 		return true;
 	}
+}
+
+Common::Rect BCBEngine::cinematicBounds(int width, int height) const {
+	const int w = MIN<int>(_screen->w, _screen->h * width / height);
+	const int h = MIN<int>(_screen->h, _screen->w * height / width);
+	Common::Rect rect(w, h);
+	rect.moveTo((_screen->w - w) / 2, (_screen->h - h) / 2);
+	return rect;
 }
 
 void BCBEngine::drawCinematicFrame(const Graphics::Surface &frame, const Common::Rect &rect) {
@@ -358,7 +416,7 @@ void BCBEngine::mainLoop() {
 			if (drawTimedVideoTextOverlay())
 				movieUpdated = true;
 			if (movieUpdated) {
-				_screen->update();
+				updateMovieScreen();
 				screenUpdated = true;
 			}
 

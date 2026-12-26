@@ -197,7 +197,7 @@ void BCBEngine::drawMapControls(bool present) {
 	Graphics::Surface *screen = _screen->surfacePtr();
 	if (screen) {
 		composeMapControlsToSurface(*screen, *map);
-		_screen->makeAllDirty();
+		_screen->markAllDirty();
 	}
 
 	if (present)

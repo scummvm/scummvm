@@ -166,6 +166,8 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 
 bool BCBEngine::pollInputEvent(Common::Event &event) {
 	const bool received = g_system->getEventManager()->pollEvent(event);
+	if (received && Common::isMouseEvent(event))
+		event.mouse.x -= _screen->getOffsetFromOwner().x;
 	const uint32 now = g_system->getMillis();
 	const bool action = received && event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
 	const bool navigation = action && event.customType >= kBCBActionSkip && event.customType <= kBCBActionChoice9;

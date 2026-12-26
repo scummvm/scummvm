@@ -32,7 +32,7 @@
 #include "common/str-enc.h"
 #include "common/ustr.h"
 #include "engines/engine.h"
-#include "graphics/managed_surface.h"
+#include "graphics/screen.h"
 #include "graphics/surface.h"
 #include "harold/bcb/captions.h"
 #include "harold/bcb/text_renderer.h"
@@ -43,7 +43,6 @@
 namespace Graphics {
 class Font;
 class FontSJIS;
-class Screen;
 } // namespace Graphics
 
 namespace Video {
@@ -93,6 +92,18 @@ enum BCBAction {
 
 class Debugger;
 class CinemaViewer;
+
+class GameScreen : public Graphics::ManagedSurface {
+public:
+	GameScreen();
+	void setWide(bool wide);
+	void copyRevealLine(const Graphics::Surface &source, int y);
+	void update();
+
+private:
+	Graphics::Screen _display;
+	bool _clearMargins = false;
+};
 
 class BCBEngine : public Engine {
 	friend class Debugger;
@@ -197,6 +208,7 @@ private:
 	bool readTimedCaptionLine(Common::String &line);
 	const byte *findAllBinRecordData(const Common::String &recordName, uint32 &recordSize) const;
 	bool drawTimedVideoTextOverlay();
+	void updateMovieScreen();
 	void restoreActiveCaptionBackingRect();
 	Common::Rect drawCaption(Graphics::ManagedSurface &target, const Common::String &sjis, const Common::U32String &text, Common::Rect rect, bool srt, bool shadow);
 	void drawSjisCaption(Graphics::Surface &surface, const Common::String &sjisText, const Common::Rect &rect, uint32 color);
@@ -221,6 +233,7 @@ private:
 	bool showActiveSceneChoiceControls();
 	ButtonControlRecord sceneChoiceButton(int index) const;
 	void drawCinematicClock();
+	Common::Rect cinematicBounds(int width, int height) const;
 	void drawCinematicFrame(const Graphics::Surface &frame, const Common::Rect &rect);
 	void captureSceneChoiceBacking();
 	void restoreSceneChoiceBacking(bool present = true);
@@ -276,7 +289,9 @@ private:
 	void mainLoop();
 
 	const HaroldGameDescription *_gameDescription;
-	Graphics::Screen *_screen = nullptr;
+	GameScreen *_screen = nullptr;
+	Graphics::ManagedSurface _cinematicCaption;
+	Graphics::ManagedSurface _captionBacking;
 	bool _cinematicLayout = false;
 	Common::Rect _cinematicFrame;
 	Graphics::ManagedSurface _movieBacking;
@@ -323,6 +338,7 @@ private:
 	Graphics::Surface *_uiBitmap = nullptr;
 	Common::String _uiBitmapName;
 	Graphics::Surface *_chipBitmap = nullptr;
+	Graphics::Surface *_mapBitmap = nullptr;
 	Graphics::Surface *_sceneChoiceBacking = nullptr;
 	Common::Rect _sceneChoiceBackingRect;
 	Graphics::Surface *_computerBitmap = nullptr;

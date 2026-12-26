@@ -66,15 +66,11 @@ bool BCBEngine::playNumberedMovie(int movieId, bool blankScreenMovie) {
 	_activeMoviePaused = false;
 
 	if (_cinematicLayout && _activeMovieVideo->getWidth() && _activeMovieVideo->getHeight()) {
-		const int w = _activeMovieVideo->getWidth();
-		const int h = _activeMovieVideo->getHeight();
-		const int width = MIN(640, 360 * w / h);
-		const int height = MIN(360, 640 * h / w);
-		_cinematicFrame = Common::Rect(width, height);
-		_cinematicFrame.moveTo((640 - width) / 2, (480 - height) / 2);
+		_screen->setWide(true);
+		_cinematicFrame = cinematicBounds(_activeMovieVideo->getWidth(), _activeMovieVideo->getHeight());
 		if (_currentDisplayState != kDisplayScene)
 			_movieBacking.copyFrom(*_screen->surfacePtr());
-		_screen->fillRect(Common::Rect(640, 480), g_system->getScreenFormat().RGBToColor(0, 0, 0));
+		_screen->fillRect(_screen->getBounds(), g_system->getScreenFormat().RGBToColor(0, 0, 0));
 		_screen->update();
 		_activeMovieOnBlankScreen = true;
 	}
@@ -188,6 +184,7 @@ void BCBEngine::stopActiveMovie() {
 			_movieBacking.free();
 		}
 		_cinematicFrame = Common::Rect();
+		_screen->setWide(false);
 	}
 	_activeMovieVideo->stop();
 	delete _activeMovieVideo;

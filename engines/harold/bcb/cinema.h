@@ -35,7 +35,6 @@
 
 namespace Graphics {
 class Font;
-class Screen;
 }
 namespace Video {
 class AVIDecoder;
@@ -63,7 +62,7 @@ private:
 	public:
 		void addDirtyRect(const Common::Rect &rect) override;
 		void clearDirtyRects() override { _dirtyRects.clear(); }
-		void presentTo(Graphics::Screen &screen);
+		void presentTo(Graphics::ManagedSurface &screen);
 	private:
 		Graphics::DirtyRectList _dirtyRects;
 	};
