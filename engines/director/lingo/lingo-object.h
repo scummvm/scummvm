@@ -225,6 +225,7 @@ public:
 	uint16 _parentNumber;
 	uint16 _castLibHint;
 	Common::Array<Common::String> _functionNames; // used by cb_localcall
+	Common::Array<Common::String> _definedNames; // in the order of the script
 	Common::HashMap<Common::String, Common::Array<uint32>> _functionByteOffsets;
 	SymbolHash _functionHandlers;
 	Common::HashMap<uint32, Symbol> _eventHandlers;
@@ -284,6 +285,8 @@ void m_new(int nargs);
 void m_perform(int nargs);
 void m_put(int nargs);
 void m_respondsTo(int nargs);
+void m_handler(int nargs);
+void m_handlers(int nargs);
 
 // window
 void m_close(int nargs);

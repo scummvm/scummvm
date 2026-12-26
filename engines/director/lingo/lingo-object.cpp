@@ -226,6 +226,10 @@ static const struct PredefinedProto {
 	{ "put",					LM::m_put,					 2, 2,	kFactoryObj,			200 },	// D2
 	{ "respondsTo",				LM::m_respondsTo,			 1, 1,	kXObj,					200 },	// D2
 
+	// script object
+	{ "handler",				LM::m_handler,				 1, 1,	kScriptObj,				700 },	// D7
+	{ "handlers",				LM::m_handlers,				 0, 0,	kScriptObj,				700 },	// D7
+
 	// script object and Xtra
 	{ "birth",					LM::m_new,					-1, 0,	kScriptObj | kXtraObj,	400 },	// D4
 
@@ -612,6 +616,7 @@ ScriptContext::ScriptContext(Common::String name, ScriptType type, int id, uint1
 ScriptContext::ScriptContext(const ScriptContext &sc) : Object<ScriptContext>(sc) {
 	_scriptType = sc._scriptType;
 	_functionNames = sc._functionNames;
+	_definedNames = sc._definedNames;
 	for (auto &it : sc._functionHandlers) {
 		_functionHandlers[it._key] = it._value;
 		_functionHandlers[it._key].ctx = this;
@@ -670,6 +675,8 @@ Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Commo
 		debugC(1, kDebugCompile, "<end define code>");
 	}
 
+	if (!_functionHandlers.contains(name))
+		_definedNames.push_back(name);
 	_functionHandlers[name] = sym;
 	if (g_lingo->_eventHandlerTypeIds.contains(name)) {
 		_eventHandlers[g_lingo->_eventHandlerTypeIds[name]] = sym;
@@ -892,6 +899,33 @@ void LM::m_respondsTo(int nargs) {
 	} else {
 		g_lingo->push(Datum(0));
 	}
+}
+
+static Datum makeSymbol(const char *name) {
+	Datum d = Common::String(name);
+	d.type = SYMBOL;
+	return d;
+}
+
+// Both without the ancestor
+void LM::m_handler(int nargs) {
+	const ScriptContext *me = static_cast<ScriptContext *>(g_lingo->_state->me.u.obj);
+	const Datum name = g_lingo->pop();
+	if (name.type != SYMBOL && name.type != STRING) {
+		g_lingo->lingoError("Symbol expected");
+		return;
+	}
+	g_lingo->push(Datum(me->_functionHandlers.contains(name.asString()) ? 1 : 0));
+}
+
+void LM::m_handlers(int nargs) {
+	const ScriptContext *me = static_cast<ScriptContext *>(g_lingo->_state->me.u.obj);
+	Datum list;
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+	for (auto &it : me->_definedNames)
+		list.u.farr->arr.push_back(makeSymbol(it.c_str()));
+	g_lingo->push(list);
 }
 
 // Window
