@@ -209,6 +209,10 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		clipRect = score->getChannelDirtyRectBounds();
 
+		// Without any change the transition covers the entire stage
+		if (clipRect.isEmpty())
+			clipRect = Common::Rect(innerDims.width(), innerDims.height());
+
 		// Some transitions depend upon an even clipRect size
 		if (clipRect.width() % 2 == 1)
 			clipRect.right += 1;
