@@ -238,7 +238,7 @@ int Cast::getCastMaxID() {
 
 int Cast::getNextUnusedID() {
 	int result = 1;
-	while (_loadedCast->contains(result)) {
+	while (_loadedCast->contains(result) && !_loadedCast->getVal(result)->_erase) {
 		result += 1;
 	}
 	return result;

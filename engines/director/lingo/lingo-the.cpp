@@ -2623,9 +2623,12 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 	CastMemberID id = id1.asMemberID();
 
 	CastMember *member = movie->getCastMember(id);
-	if (!member) {
+	if (!member || member->_erase) {
 		if (field == kTheLoaded) {
 			d = 0;
+		} else if (g_director->getVersion() >= 500 && field == kTheType) {
+			d = Datum("empty");
+			d.type = SYMBOL;
 		} else if (field == kTheNumber) {
 			d = -1;
 		} else if (id.member <= getMembersNum(id.castLib)) {
@@ -3129,7 +3132,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 
 		CastMemberID id = *obj.u.cast;
 		CastMember *member = movie->getCastMember(id);
-		if (!member && g_director->getVersion() >= 800) {
+		if ((!member || member->_erase) && g_director->getVersion() >= 800) {
 			// A gap in the cast is an empty member. Behind the last one only the name, type and numbers are known, everything else is VOID
 			const bool isGap = id.member > 0 && id.member <= getMembersNum(id.castLib);
 			if (propName.equalsIgnoreCase("name")) {
@@ -3172,7 +3175,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 			return;
 		}
 
-		if (!member) {
+		if (!member || member->_erase) {
 			// No matching cast member. Many of the fields are accessible
 			// to indicate the cast member is empty, however the
 			// rest will throw a Lingo error.

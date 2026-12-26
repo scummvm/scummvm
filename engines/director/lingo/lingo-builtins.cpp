@@ -3339,7 +3339,7 @@ void LB::b_findEmpty(int nargs) {
 	}
 
 	for (uint16 i = c_start; i <= c_end; i++) {
-		if (!(cast->getCastMember(i) && cast->getCastMember(i)->_type != kCastTypeNull)) {
+		if (!(cast->getCastMember(i) && cast->getCastMember(i)->_type != kCastTypeNull && !cast->getCastMember(i)->_erase)) {
 			res = i;
 			g_lingo->push(res);
 			return;
