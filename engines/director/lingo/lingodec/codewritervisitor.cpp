@@ -15,7 +15,11 @@ namespace LingoDec {
 
 void CodeWriterVisitor::visit(const HandlerNode &node) {
 	if (node.handler->isGenericEvent) {
-		node.block->accept(*this);
+		// Its statements stand alone, without a handler around them
+		for (const auto &child : node.block->children) {
+			child->accept(*this);
+			writeLine();
+		}
 	} else {
 		Script *script = node.handler->script;
 		bool isMethod = script->isFactory();
