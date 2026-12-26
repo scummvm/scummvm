@@ -257,6 +257,10 @@ MacShape *Sprite::getShape() {
 		shape->tileRect = &g_director->getTileRect(shape->pattern - 57);
 	}
 
+	// Without a pattern of this number the pen stays black
+	if (shape->pattern > 64 && g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 700)
+		shape->pattern = 1;
+
 	if (g_director->getVersion() >= 300 && shape->spriteType == kCastMemberSprite) {
 		if (!_cast) {
 			warning("Sprite::getShape(): kCastMemberSprite has no cast defined");
