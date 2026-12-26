@@ -130,7 +130,6 @@ private:
 	bool _loaded;
 	bool _confirmQuit;
 	bool _loadedGame;
-	bool _sceneMusicWasPlaying;
 	bool _hasSpeechPreviewSample;
 	HitAction _heldVolumeAction;
 	uint32 _heldVolumeAccumulator;

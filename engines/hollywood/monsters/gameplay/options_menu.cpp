@@ -107,7 +107,6 @@ GameplayOptionsMenu::GameplayOptionsMenu(HollywoodEngine *vm) :
 		_loaded(false),
 		_confirmQuit(false),
 		_loadedGame(false),
-		_sceneMusicWasPlaying(false),
 		_hasSpeechPreviewSample(false),
 		_heldVolumeAction(kHitNone),
 		_heldVolumeAccumulator(0),
@@ -608,13 +607,10 @@ void GameplayOptionsMenu::setSpeechMode(byte mode) {
 
 void GameplayOptionsMenu::beginAudioSession() {
 	MusicPlayer *gameplayMusic = _vm->gameplayMusic();
-	_sceneMusicWasPlaying = gameplayMusic->isPlaying();
+	gameplayMusic->pause(true);
 	_testMusic.setArchive(gameplayMusic->archiveName());
 	if (!_soundBank0ArchiveName.empty())
 		_testSound.setArchive(_soundBank0ArchiveName);
-
-	if (_sceneMusicWasPlaying)
-		gameplayMusic->stop();
 
 	updateTestAudio();
 }
@@ -622,10 +618,10 @@ void GameplayOptionsMenu::beginAudioSession() {
 void GameplayOptionsMenu::endAudioSession() {
 	disableTestAudio();
 
-	if (_sceneMusicWasPlaying && !_loadedGame && !Engine::shouldQuit() &&
-			!_vm->isSceneRestartRequested())
-		_vm->gameplayMusic()->resumeLastCue();
-	_sceneMusicWasPlaying = false;
+	if (_loadedGame || Engine::shouldQuit() || _vm->isSceneRestartRequested())
+		_vm->gameplayMusic()->stop();
+	else
+		_vm->gameplayMusic()->pause(false);
 }
 
 void GameplayOptionsMenu::disableTestAudio() {

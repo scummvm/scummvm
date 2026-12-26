@@ -37,7 +37,7 @@ public:
 	const Common::Path &archiveName() const { return _archiveName; }
 	bool playIntroMusic();
 	bool playMusicCue(uint16 cueId, byte volumePercent = 100, bool loop = false);
-	bool resumeLastCue();
+	void pause(bool paused);
 	void setVolume(byte volumePercent, int attenuation = 0);
 	void stop();
 	bool isPlaying() const;
@@ -47,10 +47,6 @@ private:
 
 	SoundChannel _musicChannel;
 	Common::Path _archiveName;
-	uint16 _currentCueId;
-	byte _currentVolumePercent;
-	bool _currentLoop;
-	bool _hasCurrentCue;
 };
 
 // RESOURCE.004 keeps one cue-table layout but changes PCM encoding by release.

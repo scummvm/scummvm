@@ -66,11 +66,7 @@ byte percentToMixerVolume(byte volumePercent) {
 }
 
 MusicPlayer::MusicPlayer() :
-		_archiveName(kIntroMusicArchiveName),
-		_currentCueId(0),
-		_currentVolumePercent(100),
-		_currentLoop(false),
-		_hasCurrentCue(false) {
+		_archiveName(kIntroMusicArchiveName) {
 }
 
 MusicPlayer::~MusicPlayer() {
@@ -83,10 +79,6 @@ void MusicPlayer::setArchive(const Common::Path &archiveName) {
 
 	stop();
 	_archiveName = archiveName;
-	_currentCueId = 0;
-	_currentVolumePercent = 100;
-	_currentLoop = false;
-	_hasCurrentCue = false;
 }
 
 bool MusicPlayer::playIntroMusic() {
@@ -122,25 +114,16 @@ bool MusicPlayer::playMusicCue(uint16 cueId, byte volumePercent, bool loop) {
 	_musicChannel.play(g_system->getMixer(), Audio::Mixer::kMusicSoundType, playbackStream,
 		percentToMixerVolume(volumePercent));
 
-	_currentCueId = cueId;
-	_currentVolumePercent = volumePercent;
-	_currentLoop = loop;
-	_hasCurrentCue = true;
-
 	debugC(1, kDebugResources, "Started music %s cue %u: offset=%u size=%u loop=%u",
 		_archiveName.toString().c_str(), cueId, start, size, loop ? 1 : 0);
 	return true;
 }
 
-bool MusicPlayer::resumeLastCue() {
-	if (!_hasCurrentCue)
-		return false;
-
-	return playMusicCue(_currentCueId, _currentVolumePercent, _currentLoop);
+void MusicPlayer::pause(bool paused) {
+	_musicChannel.pause(paused);
 }
 
 void MusicPlayer::setVolume(byte volumePercent, int attenuation) {
-	_currentVolumePercent = volumePercent;
 	_musicChannel.setVolume(decibelsToMixerVolume(24 * MIN<int>(volumePercent, 100) - 2500 + attenuation));
 }
 
