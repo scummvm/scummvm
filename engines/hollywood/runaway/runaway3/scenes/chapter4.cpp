@@ -195,7 +195,7 @@ void RunawayEngine::checkKurgan() {
 
 uint32 RunawayEngine::chapter4Hint(int &image) {
 	byte *flags = _state.flags;
-	auto hint = [&](byte variant, int frame, bool immediate = false) {
+	auto hint = [&](byte variant, int frame, bool immediate) {
 		const byte id = variant < 40 ? variant - 37 : variant - 72;
 		if (immediate || flags[kLastHint] == id)
 			image = frame;
@@ -238,46 +238,46 @@ uint32 RunawayEngine::chapter4Hint(int &image) {
 		if (!flags[kPoolState])
 			return hint(77, 2, true);
 		if (flags[kPoolState] == 1)
-			return hint(78, -1);
+			return hint(78, -1, false);
 		if (topic == 67)
-			return hint(83, 5);
+			return hint(83, 5, false);
 		if (!flags[kTakenShackles])
 			return hint(79, 3, true);
 		if (!flags[kAttachedShackles])
-			return hint(80, 4);
-		return flags[kBentBars] ? hint(82, 6) : hint(81, 4);
+			return hint(80, 4, false);
+		return flags[kBentBars] ? hint(82, 6, false) : hint(81, 4, false);
 	}
 	switch (topic) {
 	case 68:
-		return hint(84, 8);
+		return hint(84, 8, false);
 	case 69:
 		if (!hasItem(kCandles) && !flags[kBowlState])
-			return hint(85, -1);
+			return hint(85, -1, false);
 		if (!flags[kFoundTreatment])
 			return hint(76, 1, true);
 		if (!hasItem(kBowl))
-			return hint(86, 3);
-		return flags[kBowlState] ? hint(89, 9) : hint(87, -1);
+			return hint(86, 3, false);
+		return flags[kBowlState] ? hint(89, 9, false) : hint(87, -1, false);
 	case 70:
 		if (!hasItem(kPen))
-			return hint(90, -1);
+			return hint(90, -1, false);
 		return hasItem(kPhotocopy) ? hint(92, 10, true) : hint(91, 15, true);
 	case 71:
 		if (!flags[kSeenOffice] || !flags[kFoundTreatment])
 			return hint(76, 1, true);
 		if (!hasItem(kVacuum))
-			return hint(93, 3);
+			return hint(93, 3, false);
 		if (!hasItem(kTube) && !flags[kVacuumState])
-			return hint(94, 15);
-		return flags[kVacuumState] ? hint(96, 12 + _random.getRandomBit()) : hint(95, 11, true);
+			return hint(94, 15, false);
+		return flags[kVacuumState] ? hint(96, 12 + _random.getRandomBit(), false) : hint(95, 11, true);
 	case 72:
 		if (!hasItem(kForceps))
-			return hint(97, -1);
+			return hint(97, -1, false);
 		if (!hasItem(kIronBar))
-			return hint(98, 7);
+			return hint(98, 7, false);
 		if (!flags[kPoolDrawer])
-			return hint(99, 5);
-		return hasItem(kHose) ? hint(39, 14, true) : hint(38, -1);
+			return hint(99, 5, false);
+		return hasItem(kHose) ? hint(39, 14, true) : hint(38, -1, false);
 	default:
 		return 0;
 	}
