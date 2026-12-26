@@ -469,7 +469,7 @@ bool Window::hasSizeBox() const {
 }
 
 void Window::drawSizeBox() {
-	if (!hasSizeBox())
+	if (!hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
 		return;
 
 	const Common::Platform platform = g_director->getPlatform();
