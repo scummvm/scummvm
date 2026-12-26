@@ -1312,6 +1312,11 @@ Datum DigitalVideoCastMember::getField(int field) {
 	case kTheSound:
 		d = _enableSound;
 		break;
+	case kTheCastType:
+	case kTheType:
+		d = Datum(_isXtra ? "quickTimeMedia" : castType2str(_type));
+		d.type = SYMBOL;
+		break;
 	case kTheTimeScale:
 		// quicktime defaults to 600
 		// happens irrespective of what the digitalVideoTimeScale is set to

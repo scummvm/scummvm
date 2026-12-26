@@ -28,6 +28,7 @@
 #include "director/castmember/xtra.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/xtras-cast/assetxtra.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
 #ifdef USE_DIRECTOR_3D
@@ -39,18 +40,28 @@ namespace Director {
 
 struct XtraCastMemberProto {
 	const char *symbol;
+	int version;	// Of the first Director in which new() knows it
 	CastMember *(*promote)(Cast *cast, uint16 castId, XtraCastMember *xtra);
 };
 
 static const XtraCastMemberProto xtraCastMemberProtos[] = {
-	{ "cursor", CursorXtra::createCastMember },
-	{ "quickTimeMedia", DigitalVideoCastMember::createFromXtra },
+	{ "animGif", 700, AssetXtra::createCastMember },
+	{ "cursor", 700, CursorXtra::createCastMember },
+	{ "DVD", 1000, AssetXtra::createCastMember },
+	{ "flash", 700, AssetXtra::createCastMember },
+	{ "flashComponent", 900, AssetXtra::createCastMember },
+	{ "havok", 850, nullptr },
+	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
+	{ "realMedia", 850, AssetXtra::createCastMember },
 #ifdef USE_DIRECTOR_3D
-	{ "shockwave3d", Shockwave3DXtra::createCastMember },
+	{ "shockwave3d", 850, Shockwave3DXtra::createCastMember },
 #endif
-	{ "text", TextXtra::createCastMember },
-	{ "font", FontXtra::createCastMember },
-	{ nullptr, nullptr },
+	{ "swa", 600, AssetXtra::createCastMember },
+	{ "text", 700, TextXtra::createCastMember },
+	{ "vectorShape", 700, AssetXtra::createCastMember },
+	{ "font", 700, FontXtra::createCastMember },
+	{ "windowsMedia", 1000, AssetXtra::createCastMember },
+	{ nullptr, 0, nullptr },
 };
 
 static const XtraCastMemberProto *findXtraCastMemberProto(const Common::String &symbol) {
@@ -102,13 +113,17 @@ XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, Common::SeekableReadSt
 	}
 #endif
 
-	if (!findXtraCastMemberProto(_xtraSymbol))
+	const XtraCastMemberProto *p = findXtraCastMemberProto(_xtraSymbol);
+	if (!p || !p->promote)
 		warning("STUB: XtraCastMember::XtraCastMember(): Xtra '%s' cast member %d not yet supported for version v%d (%d)",
 				_xtraSymbol.c_str(), castId, humanVersion(_cast->_version), _cast->_version);
 }
 
 XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
-		: CastMember(cast, castId) {
+		: CastMember(cast, castId), _xtraSymbol(source._xtraSymbol), _xtraData(source._xtraData) {
+	_type = kCastXtra;
+	if (cast == source._cast)
+		_children = source._children;
 }
 
 XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, const Common::String &symbol)
@@ -118,9 +133,14 @@ XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, const Common::String &
 
 CastMember *XtraCastMember::create(Cast *cast, uint16 castId, const Common::String &symbol) {
 	const XtraCastMemberProto *p = findXtraCastMemberProto(symbol);
-	if (!p || !p->promote)
+	if (!p || g_director->getVersion() < p->version)
 		return nullptr;
-	return promote(cast, castId, new XtraCastMember(cast, castId, symbol));
+	// Director 10 does not have it anymore
+	if (g_director->getVersion() >= 1000 && symbol.equalsIgnoreCase("havok"))
+		return nullptr;
+	if (!p->promote)
+		warning("STUB: XtraCastMember::create(): A %s member has no properties of its own yet", p->symbol);
+	return promote(cast, castId, new XtraCastMember(cast, castId, p->symbol));
 }
 
 CastMember *XtraCastMember::promote(Cast *cast, uint16 castId, XtraCastMember *xtra) {
@@ -156,6 +176,11 @@ Datum XtraCastMember::getField(int field) {
 		warning("STUB: XtraCastMember::getField(): The cue points of cast member %d", _castId);
 		d.type = ARRAY;
 		d.u.farr = new FArray;
+		break;
+	case kTheCastType:
+	case kTheType:
+		d = _xtraSymbol.empty() ? Common::String(castType2str(_type)) : _xtraSymbol;
+		d.type = SYMBOL;
 		break;
 	default:
 		d = CastMember::getField(field);
