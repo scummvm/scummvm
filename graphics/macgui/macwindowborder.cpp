@@ -478,6 +478,40 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 			active ? white : face, kTextAlignLeft, 0, true);
 }
 
+bool MacWindowBorder::isMacOS9Border() const {
+	return _useInternalBorder && _wm->isMacOS9Border(_borderType);
+}
+
+void MacWindowBorder::drawPressedBox(ManagedSurface *g, const Common::Point &pos, int box) const {
+	const int size = 11, last = size - 1, middle = size / 2;
+
+	for (int y = 0; y < size; y++) {
+		for (int x = 0; x < size; x++) {
+			const bool isFrame = x == 0 || y == 0 || x == last || y == last;
+			uint32 color;
+
+			if (isMacOS9Border()) {
+				// The same symbols as before on a darker gradient
+				const bool isZoom = box == kBorderMaximizeButton && ((x == 6 && y <= 6) || (y == 6 && x <= 6));
+				const bool isCollapse = box == kBorderCollapseButton && (y == 4 || y == 6);
+				int step = (x + y) / 2 - 1;
+				if (x == last - 1 || y == last - 1)
+					step = MIN(step, 5);
+				const byte grey = isFrame || isZoom || isCollapse ? 0x22 : 0x44 + 0x11 * step;
+				color = _wm->findBestColor(grey, grey, grey);
+			} else {
+				// A star with a gap in the middle
+				const int dx = ABS(x - middle), dy = ABS(y - middle);
+				const bool isStar = MAX(dx, dy) >= 2 && (dx == 0 || dy == 0 || (dx == dy && dx < 4));
+				color = isFrame || isStar ? _wm->_colorBlack : _wm->findBestColor(0x92, 0x92, 0xb6);
+			}
+
+			if (pos.x + x < g->w && pos.y + y < g->h)
+				g->setPixel(pos.x + x, pos.y + y, color);
+		}
+	}
+}
+
 void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, bool maskOnly, uint32 maskColor) {
 	if (flags >= kWindowBorderMaxFlag) {
 		warning("Accessing non-existed border type");

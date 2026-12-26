@@ -65,6 +65,7 @@ enum WindowClick {
 	kBorderDragged,
 	kBorderResized,
 	kBorderMaximizeButton,
+	kBorderCollapseButton,
 };
 
 enum {
@@ -79,6 +80,8 @@ using namespace MacWindowConstants;
  */
 class BaseMacWindow : public MacWidget {
 public:
+	bool _wasActive = true;	// Before the last click
+
 	/**
 	 * Base constructor.
 	 * @param id ID of the window.
@@ -350,7 +353,8 @@ public:
 	 * See BaseMacWindow.
 	 */
 	bool processEvent(Common::Event &event) override;
-	bool hasAllFocus() override { return _beingDragged || _beingResized; }
+	bool hasAllFocus() override { return _beingDragged || _beingResized || isTitleBox(_highlightedPart); }
+	bool isMacOS9Border() const { return _macBorder.isMacOS9Border(); }
 
 	/**
 	 * Set arbitrary border from a BMP data stream, with custom border offsets.
@@ -428,6 +432,9 @@ private:
 
 	bool isInCloseButton(int x, int y) const;
 	bool isInZoomButton(int x, int y) const;
+	static bool isTitleBox(WindowClick part) { return part == kBorderCloseButton || part == kBorderMaximizeButton || part == kBorderCollapseButton; }
+	Common::Rect getTitleBox(WindowClick part) const;
+	void toggleCollapse();
 	bool isInResizeButton(int x, int y) const;
 	void toggleZoom();
 	WindowClick isInScroll(int x, int y) const;
@@ -467,6 +474,8 @@ private:
 	int _draggedX, _draggedY;
 
 	WindowClick _highlightedPart;
+	bool _isBoxPressed = false;	// The mouse is above the box which it holds down
+	bool _isCollapsed = false;	// Only the title bar is visible
 
 	Common::String _title;
 	Common::String _shadowedTitle;

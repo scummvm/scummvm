@@ -160,12 +160,18 @@ public:
 
 	void drawScrollBar(ManagedSurface *g);
 
+	/** Draw a box of the title bar while the mouse holds it down. The box is a WindowClick. */
+	void drawPressedBox(ManagedSurface *g, const Common::Point &pos, int box) const;
+
 	// we should call this method as soon as the macwindowborder is constructed
 	void setWindow(MacWindow *window) { _window = window; }
 	void setWindowManager(MacWindowManager *wm) { _wm = wm; }
 
 	void setBorderType(int type);
 	bool isWindowsBorder() const { return _useInternalBorder && _borderType >= kWindowBorderWindowsSizeable; }
+
+	bool isInternalBorder() const { return _useInternalBorder; }
+	bool isMacOS9Border() const;
 
 	void disableBorder();
 

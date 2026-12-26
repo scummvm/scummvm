@@ -381,6 +381,8 @@ public:
 	void cleanupDesktopBmp();
 
 	const BorderOffsets &getBorderOffsets(uint32 windowType);
+	/** Whether windows of this type have a border of Mac OS 9, see kWMModeMacOS9. */
+	bool isMacOS9Border(uint32 windowType) const;
 	Common::SeekableReadStream *getBorderFile(uint32 windowType, uint32 flags);
 	Common::SeekableReadStream *getFile(const Common::Path &filename);
 

@@ -77,12 +77,12 @@ static const BorderName borders[] = {
 
 // The size box belongs to the frame in Mac OS 9. Types which are not listed look like before
 static const BorderName macOS9Borders[] = {
-	{0x00,					"MacOS9Size",				{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, 0, 11, -1, 0, 0, 0, 7}},
+	{0x00,					"MacOS9Size",				{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
 	{0x01,					"MacOS9Dialog",				{ 6,  7,  6,  7,		-1, -1,		false,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
-	{0x04,					"MacOS9Close",				{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, 0, 11, -1, 0, 0, 0, 7}},
+	{0x04,					"MacOS9Close",				{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
 	{0x05,					"MacOS9NoClose",			{ 6,  7, 22,  7,		 3,  2,		false,	12,  -1, -1, 0, -1, 0, 0, 0, 7}},
-	{0x08,					"MacOS9SizeZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, 0, 11, -1, 0, 0, 0, 7}},
-	{0x0C,					"MacOS9CloseZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, 0, 11, -1, 0, 0, 0, 7}}
+	{0x08,					"MacOS9SizeZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
+	{0x0C,					"MacOS9CloseZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}}
 };
 
 static const BorderName *findBorder(uint32 windowType, uint32 mode, int dataVersion) {
@@ -111,11 +111,15 @@ void MacWindowManager::loadDataBundle() {
 	if (version)
 		_dataVersion = atoi(version->readLine().c_str());
 	if (_dataVersion < MACGUI_DATA_VERSION)
-		warning("MACGUI: '%s' is outdated, it has version %d instead of %d. Is there an old copy in the extra path?", MACGUI_DATA_BUNDLE, _dataVersion, MACGUI_DATA_VERSION);
+		warning("MACGUI: '%s' is outdated, it has version %d instead of %d. An old copy may be in the extra path", MACGUI_DATA_BUNDLE, _dataVersion, MACGUI_DATA_VERSION);
 }
 
 void MacWindowManager::cleanupDataBundle() {
 	delete _dataBundle;
+}
+
+bool MacWindowManager::isMacOS9Border(uint32 windowType) const {
+	return findBorder(windowType, _mode, _dataVersion) != findBorder(windowType, 0, _dataVersion);
 }
 
 const BorderOffsets &MacWindowManager::getBorderOffsets(uint32 windowType) {
