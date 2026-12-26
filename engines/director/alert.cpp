@@ -97,12 +97,13 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin, _lines);
 
 	// The box grows with the text, but Director 4 has a fixed one that we only enlarge when needed
-	const int space = _old ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
-	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - space);
+	const int textSpace = _old ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
+	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - textSpace);
 	const int height = _layout->height + extra;
 
-	// Director 2 and 3 centre it below the menu bar, all others but the later Mac ones are above the centre of the screen
-	const int top = isMac2 ? (_screen->h + kAlertMenuBarHeight - height) / 2 : (_screen->h - height) / (_windows || _old ? 4 : 2);
+	// Director 2 and 3 for Mac centre it below the menu bar, later ones in the screen. The others are above the centre
+	const int space = _screen->h - height;
+	const int top = isMac2 ? (space + kAlertMenuBarHeight) / 2 : _windows ? space / 4 : _old ? CLIP(_screen->h / 4 - 35, 0, MAX(space - 1, 0)) : space / 2;
 	_bbox = Common::Rect(Common::Point((_screen->w - _layout->width) / 2, top), _layout->width, height);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
 	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
