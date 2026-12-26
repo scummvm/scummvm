@@ -382,12 +382,6 @@ DECLARE_LOCATION_PARSER(music)  {
 	_vm->_soundMan->execute(SC_SETMUSICFILE, _tokens[1]);
 }
 
-DECLARE_LOCATION_PARSER(redundant)  {
-	debugC(7, kDebugParser, "LOCATION_PARSER(redundant) ");
-
-	warning("redundant '%s' line found in script '%s'", _tokens[0], ctxt.filename);
-}
-
 
 DECLARE_LOCATION_PARSER(character)  {
 	debugC(7, kDebugParser, "LOCATION_PARSER(character) ");

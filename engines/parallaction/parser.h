@@ -87,8 +87,6 @@ public:
 #define DECLARE_UNQUALIFIED_LOCATION_PARSER(sig) void locParse_##sig()
 #define DECLARE_UNQUALIFIED_INSTRUCTION_PARSER(sig) void instParse_##sig()
 
-#define MAX_FORWARDS	50
-
 class Parallaction_ns;
 class Parallaction_br;
 
@@ -117,7 +115,6 @@ protected:
 	struct ParserContext {
 		bool		end;
 
-		const char	*filename;
 		ZonePtr		z;
 		AnimationPtr	a;
 		int			nextToken;
@@ -149,7 +146,6 @@ protected:
 	DECLARE_UNQUALIFIED_ZONE_PARSER(label);
 	DECLARE_UNQUALIFIED_ZONE_PARSER(flags);
 	DECLARE_UNQUALIFIED_ZONE_PARSER(endzone);
-	DECLARE_UNQUALIFIED_ZONE_PARSER(null);
 	DECLARE_UNQUALIFIED_ANIM_PARSER(script);
 	DECLARE_UNQUALIFIED_ANIM_PARSER(commands);
 	DECLARE_UNQUALIFIED_ANIM_PARSER(type);
@@ -257,7 +253,6 @@ protected:
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(animation);
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(sound);
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(music);
-	DECLARE_UNQUALIFIED_LOCATION_PARSER(redundant);
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(ifchar);
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(character);
 	DECLARE_UNQUALIFIED_LOCATION_PARSER(mask);

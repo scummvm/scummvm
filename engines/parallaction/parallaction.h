@@ -204,7 +204,6 @@ private:
 	void dummify();
 public:
 	CharacterName();
-	CharacterName(const char *name);
 	void bind(const char *name);
 	const char *getName() const;
 	const char *getBaseName() const;
@@ -331,9 +330,6 @@ public:
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
 
-protected:		// members
-	bool detectGame();
-
 private:
 	const PARALLACTIONGameDescription *_gameDescription;
 	uint16	_language;
@@ -361,7 +357,6 @@ public:
 	// info
 	int32			_screenWidth;
 	int32			_screenHeight;
-	int32			_screenSize;
 	int				_gameType;
 
 	// subsystems
@@ -425,7 +420,6 @@ protected:
 	void	playHearSound(ZonePtr z);
 	void	doLocationEnterTransition();
 	void	allocateLocationSlot(const char *name);
-	void	finalizeLocationParsing();
 	void	showLocationComment(const Common::String &text, bool end);
 	void	destroyDialogueManager();
 	void	loadProgram(AnimationPtr a, const char *filename);
@@ -459,7 +453,6 @@ public:
 	int		addInventoryItem(ItemName item);
 	int		addInventoryItem(ItemName item, uint32 value);
 	void		dropItem(uint16 v);
-	bool		isItemInInventory(int32 v);
 	const		InventoryItem* getInventoryItem(int16 pos);
 	int16		getInventoryItemIndex(int16 pos);
 	void		openInventory();
@@ -649,7 +642,6 @@ public:
 	void	enableSfx(bool enable);
 	void	enableMusic(bool enable);
 
-	const char **_audioCommandsNamesRes;
 	static const char *_partNames[];
 	int			_part;
 	int			_nextPart;

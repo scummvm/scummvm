@@ -157,7 +157,6 @@ protected:
 	void loadMask_internal(BackgroundInfo& info, const char *name);
 	void loadPath_internal(BackgroundInfo& info, const char *name);
 	void loadBackground(BackgroundInfo& info, const char *name);
-	void buildMask(byte* buf);
 
 	void decodeCnv(byte *data, uint16 numFrames, uint16 width, uint16 height, Common::SeekableReadStream *stream) override;
 

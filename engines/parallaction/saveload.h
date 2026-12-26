@@ -35,7 +35,6 @@ protected:
 	Common::InSaveFile *getInSaveFile(uint slot);
 	Common::OutSaveFile *getOutSaveFile(uint slot);
 	int selectSaveFile(Common::String &selectedName, bool saveMode);
-	int buildSaveFileList(Common::StringArray& l);
 	virtual void doLoadGame(uint16 slot) = 0;
 	virtual void doSaveGame(uint16 slot, const char* name) = 0;
 

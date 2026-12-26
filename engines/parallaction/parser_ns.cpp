@@ -1020,7 +1020,6 @@ void LocationParser_ns::parse(Script *script) {
 
 	ctxt.end = false;
 	_script = script;
-	ctxt.filename = nullptr;//filename;
 
 	_parser->reset();
 	_parser->pushTables(&_locationParsers, _locationStmt);
@@ -1205,10 +1204,6 @@ Common::String LocationParser_ns::parseComment() {
 	}
 
 	return comment;
-}
-
-DECLARE_ZONE_PARSER(null) {
-	debugC(7, kDebugParser, "ZONE_PARSER(null) ");
 }
 
 

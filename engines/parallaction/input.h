@@ -54,7 +54,6 @@ class Input {
 
 	int16		_transCurrentHoverItem;
 
-	void		translateInput();
 	bool		translateGameInput();
 	bool		updateInventoryInput();
 	void		takeAction(ZonePtr z);

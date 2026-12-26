@@ -255,7 +255,6 @@ public:
 	void clone(const Palette &pal);
 
 	void makeBlack();
-	void setEntries(byte* data, uint first, uint num);
 	void getEntry(uint index, int &red, int &green, int &blue);
 	void setEntry(uint index, int red, int green, int blue);
 	void makeGrayscale();
@@ -282,9 +281,6 @@ extern const byte braAmigaPointerPalette[];
 
 class Parallaction;
 
-struct DoorData;
-struct GetData;
-struct Label;
 class Disk;
 
 enum {
@@ -544,14 +540,6 @@ protected:
 	int32				_requestedHScrollDir;
 	int32				_requestedVScrollDir;
 	void				scroll();
-	#define NO_FLOATING_LABEL	1000
-
-	struct Label {
-		Common::String _text;
-		int  _x, _y;
-		int color;
-		bool _floating;
-	};
 
 	GfxObjArray	_labels;
 	GfxObjArray _balloons;

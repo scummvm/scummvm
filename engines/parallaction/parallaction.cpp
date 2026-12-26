@@ -54,7 +54,6 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 
 	_screenWidth = 0;
 	_screenHeight = 0;
-	_screenSize = 0;
 	_gameType = 0;
 	_gfx = nullptr;
 	_disk = nullptr;
@@ -133,8 +132,6 @@ Common::Error Parallaction::init() {
 			ttsMan->setLanguage("en");
 		}
 	}
-
-	_screenSize = _screenWidth * _screenHeight;
 
 	Common::strcpy_s(_characterName1, "null");
 
@@ -1043,10 +1040,6 @@ CharacterName::CharacterName() {
 
 	_suffix = nullptr;
 	_prefix = nullptr;
-}
-
-CharacterName::CharacterName(const char *name) {
-	bind(name);
 }
 
 void CharacterName::bind(const char *name) {

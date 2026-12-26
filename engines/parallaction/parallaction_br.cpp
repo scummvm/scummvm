@@ -50,7 +50,6 @@ const char *Parallaction_br::_partNames[] = {
 
 Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescription *gameDesc) : Parallaction(syst, gameDesc),
 	_locationParser(nullptr), _soundManI(nullptr) {
-	_audioCommandsNamesRes = nullptr;
 	_part = 0;
 	_nextPart = 0;
 	_subtitleY = 0;
