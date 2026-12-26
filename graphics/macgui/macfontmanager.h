@@ -105,8 +105,9 @@ struct FontInfo {
 	int aliasForId;
 	Common::String name;
 	const WindowsFontProto *windowsFont; // Draw with this font of Windows
+	bool isMissing; // Unless a font with this name is embedded
 
-	FontInfo() : lang(Common::UNK_LANG), encoding(Common::kCodePageInvalid), aliasForId(-1), windowsFont(nullptr) {}
+	FontInfo() : lang(Common::UNK_LANG), encoding(Common::kCodePageInvalid), aliasForId(-1), windowsFont(nullptr), isMissing(false) {}
 };
 
 class MacFont {
@@ -200,6 +201,17 @@ public:
 	 * @return the font's ID
 	 */
 	int registerFontName(Common::String name, int preferredId = -1);
+
+	/**
+	 * Whether a font can be shown without a replacement
+	 * @param windows	Look for a font of Windows
+	 */
+	bool hasFont(const Common::String &name, bool windows);
+
+	/**
+	 * Registers a Mac font which does not exist. It is another one, except when a font with this name gets embedded.
+	 */
+	int registerMissingFont(const Common::String &name, int replacementId);
 
 	/**
 	 * Register a font of Windows. The files of Windows are used when they are present,

@@ -780,6 +780,57 @@ int MacFontManager::registerWindowsFont(const Common::String &name, const Common
 	return id;
 }
 
+bool MacFontManager::hasFont(const Common::String &name, bool windows) {
+	if (hasEmbeddedFont(name))
+		return true;
+	if (windows) {
+		const WindowsFontProto *proto = findWindowsFont(name);
+		return _winFontRegistry.contains(name) || (proto && (proto->substitute || getWindowsFont(proto, 12, kMacFontRegular)));
+	}
+	if (_builtInFonts)
+		return true;
+
+	for (auto &it : _fontIds) {
+		if (!it._key.equalsIgnoreCase(name))
+			continue;
+		int id = it._value;
+		if (id == kMacFontSystem || id == kMacFontApplication)	// Not names of fonts
+			continue;
+		while (_fontInfo.contains(id) && _fontInfo[id]->aliasForId > -1 && _fontInfo[id]->aliasForId != id)
+			id = _fontInfo[id]->aliasForId;
+		if (!_fontInfo.contains(id))
+			continue;
+		if (_fontInfo[id]->lang == Common::JA_JPN)	// Only loaded when they are used
+			return true;
+		const Common::String prefix = cleanFontName(_fontInfo[id]->name) + "-";
+		for (auto &font : _fontRegistry)
+			if (font._key.hasPrefix(prefix) && !font._value->isGenerated())
+				return true;
+		for (auto &font : _ttfData)
+			if (font._key.hasPrefix(prefix))
+				return true;
+	}
+	return false;
+}
+
+int MacFontManager::registerMissingFont(const Common::String &name, int replacementId) {
+	const Common::String key = Common::String::format("%s\n%d", name.c_str(), replacementId);
+	if (_fontIds.contains(key))
+		return _fontIds[key];
+
+	int id = 100;
+	while (_fontInfo.contains(id))
+		id++;
+	FontInfo *info = new FontInfo;
+	info->name = name;
+	info->encoding = Common::kMacRoman;
+	info->aliasForId = replacementId;
+	info->isMissing = true;
+	_fontInfo[id] = info;
+	_fontIds[key] = id;
+	return id;
+}
+
 const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int size, int slant) {
 	// The other styles do not exist in Windows, and underlines are a part of the text
 	const bool bold = slant & kMacFontBold, italic = slant & kMacFontItalic;
@@ -1080,6 +1131,8 @@ int MacFontManager::getFontAliasForId(uint16 id) {
 		warning("MacFontManager::getFontAliasForId: No _fontInfo entry for font ID %d", id);
 		return -1;
 	}
+	if (_fontInfo[id]->isMissing && hasEmbeddedFont(_fontInfo[id]->name))
+		return -1;
 	return _fontInfo[id]->aliasForId;
 }
 
@@ -1088,10 +1141,15 @@ Common::String MacFontManager::getFontName(uint16 id) {
 		warning("MacFontManager::getFontName: No _fontInfo entry for font ID %d", id);
 		return "";
 	}
-	if (_fontInfo[id]->aliasForId > -1) {
-		return getFontName(_fontInfo[id]->aliasForId);
+	const int aliasForId = getFontAliasForId(id);
+	if (aliasForId > -1) {
+		return getFontName(aliasForId);
 	}
-	return _fontInfo[id]->name;
+	// An unknown font has the name of its replacement
+	const FontInfo *info = _fontInfo[id];
+	if (info->windowsFont && !info->name.equalsIgnoreCase(info->windowsFont->name) && !hasEmbeddedFont(info->name))
+		return info->windowsFont->name;
+	return info->name;
 }
 
 void MacFontManager::generateFontSubstitute(MacFont &macFont) {
