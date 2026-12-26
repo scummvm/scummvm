@@ -110,6 +110,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	position.y = stream->readSint16LE();
 	camera.x = stream->readSint16LE();
 	camera.y = stream->readSint16LE();
+	// Older saves centered the viewport in the padded cube room background.
+	if (room->id == kBallRoom && camera == Common::Point(50, 50))
+		camera = Common::Point();
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
 	if (position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||

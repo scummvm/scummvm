@@ -248,7 +248,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 } // End of anonymous namespace
 
 const Room kScene7060 = {
-	kBallRoom, 1124, 700, 33, {50, 50, 50, 50},
+	// The extra 100 pixels on the right and bottom are for Brian's offscreen walk.
+	kBallRoom, 1124, 700, 33, {0, 0, 0, 0},
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
