@@ -37,8 +37,6 @@ public:
 	void appendItems(const Common::String &items);
 	/** The items are counted from 1. Returns nullptr if there is none. */
 	MacMenuItem *getItem(int item) const;
-	/** @param icon The 32 rows of an ICON resource, empty for none */
-	void setIcon(int item, const Common::Array<uint32> &icon) { _icons[item] = icon; }
 
 	/**
 	 * Show the menu until the button is released.
@@ -48,8 +46,6 @@ public:
 	int run(int x, int y, int item);
 
 private:
-	bool hasIcon(int item) const { return _icons.contains(item) && _icons[item].size() == 32; }
-	int getHeight(int item) const;
 	Common::Rect getItemRect(int item) const;	// Empty if it is not visible
 	int getItemAt(const Common::Point &pos) const;
 	void scroll(const Common::Point &pos);
@@ -57,7 +53,6 @@ private:
 	void drawItem(int item, const Common::Rect &r);
 	void drawArrow(const Common::Rect &r, bool up);
 
-	Common::HashMap<int, Common::Array<uint32> > _icons;
 	ManagedSurface _background;
 	Common::Rect _rect;		// Of the items, also of those which are not on the screen
 	Common::Rect _visible;

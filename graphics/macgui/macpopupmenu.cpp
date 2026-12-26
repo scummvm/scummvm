@@ -33,9 +33,6 @@ enum {
 	kTextRight = 10,
 	kMarkLeft = 2,
 	kPlainHeight = 16,
-	kIconSize = 32,
-	kIconText = 36,			// From the icon to the text
-	kIconHeight = 34,
 	kScrollDelay = 100,
 	kBlinks = 3,
 	kBlinkDelay = 15
@@ -56,16 +53,11 @@ MacMenuItem *MacPopUp::getItem(int item) const {
 	return item > 0 && item <= (int)items.size() ? items[item - 1] : nullptr;
 }
 
-int MacPopUp::getHeight(int item) const {
-	const int height = getItemHeight(getItem(item));
-	return hasIcon(item) ? MAX<int>(kIconHeight, height) : height;
-}
-
 Common::Rect MacPopUp::getItemRect(int item) const {
 	int top = _rect.top;
 	for (int i = 1; i < item; i++)
-		top += getHeight(i);
-	const Common::Rect r(_rect.left, top, _rect.right, top + getHeight(item));
+		top += getItemHeight(getItem(i));
+	const Common::Rect r(_rect.left, top, _rect.right, top + getItemHeight(getItem(item)));
 
 	// The arrows are in the place of items
 	const int first = _visible.top + (_rect.top < _visible.top ? kPlainHeight : 0);
@@ -93,10 +85,10 @@ void MacPopUp::scroll(const Common::Point &pos) {
 int MacPopUp::run(int x, int y, int item) {
 	int width = 0, height = 0, top = y;
 	for (int i = 1; getItem(i); i++) {
-		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (hasIcon(i) ? kIconSize : 0) + (getItem(i)->shortcut ? kMenuAcceleratorWidth : 0));
+		width = MAX(width, getMenuFont(getItem(i)->style)->getStringWidth(getItem(i)->text) + (getItem(i)->iconId ? kMenuIconSize : 0) + (getItem(i)->shortcut ? kMenuAcceleratorWidth : 0));
 		if (i < item)
-			top -= getHeight(i);
-		height += getHeight(i);
+			top -= getItemHeight(getItem(i));
+		height += getItemHeight(getItem(i));
 	}
 	if (!height)
 		return 0;
@@ -204,15 +196,9 @@ void MacPopUp::drawItem(int item, const Common::Rect &r) {
 
 	int x = r.left + kTextLeft;
 	int y = r.top;
-	if (hasIcon(item)) {
-		const Common::Array<uint32> &icon = _icons[item];
-		for (int row = 0; row < kIconSize; row++) {
-			for (int column = 0; column < kIconSize; column++) {
-				if (icon[row] & (0x80000000 >> column))
-					screen->setPixel(x + column, r.top + 1 + row, color);
-			}
-		}
-		x += kIconText;
+	if (info->iconId) {
+		drawIcon(screen, info, x, y + 1, color);
+		x += kMenuIconText;
 		y += (r.height() - kPlainHeight) / 2;
 	}
 	getMenuFont(info->style)->drawString(screen, info->text, x, y, r.right - x, color);

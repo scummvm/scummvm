@@ -24,6 +24,10 @@
 
 #include "common/fs.h"
 
+namespace Graphics {
+struct MacMenuItem;
+}
+
 namespace Director {
 
 int castNumToNum(const char *str);
@@ -68,6 +72,9 @@ Common::Path dumpScriptName(const char *prefix, int type, int id, const char *ex
 Common::Path dumpFactoryName(const char *prefix, const char *name, const char *ext);
 
 bool isButtonSprite(SpriteType spriteType);
+
+/** Takes the icon of the item from the open resource files */
+void loadMenuIcon(Graphics::MacMenuItem *item);
 
 uint32 macTimeSeed();
 

@@ -107,6 +107,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/archive.h"
+#include "director/util.h"
 #include "director/window.h"
 
 #include "director/lingo/lingo.h"
@@ -174,6 +175,13 @@ static Common::String popMenuText() {
 	return g_lingo->pop().asString().decode(Common::kUtf8).encode(g_director->getPlatformEncoding());
 }
 
+static void loadIcons(Graphics::MacPopUp &menu) {
+	for (int i = 1; menu.getItem(i); i++) {
+		if (menu.getItem(i)->iconId && menu.getItem(i)->icon.empty())
+			loadMenuIcon(menu.getItem(i));
+	}
+}
+
 static void pushItemText(const Graphics::MacMenuItem *item) {
 	g_lingo->push(Datum(item ? item->text.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8) : Common::String()));
 }
@@ -190,6 +198,7 @@ void PopUpMenuXObj::m_new(int nargs) {
 	}
 
 	me->_menu = Common::SharedPtr<Graphics::MacPopUp>(new Graphics::MacPopUp(g_director->_wm, menuList));
+	loadIcons(*me->_menu);
 	me->_menuId = menuId;
 
 	g_lingo->push(g_lingo->_state->me);
@@ -257,8 +266,10 @@ void PopUpMenuXObj::m_smart(int nargs) {
 void PopUpMenuXObj::m_appendMenu(int nargs) {
 	Common::String items = popMenuText();
 	PopUpMenuXObject *me = getMenu();
-	if (me)
+	if (me) {
 		me->_menu->appendItems(items);
+		loadIcons(*me->_menu);
+	}
 }
 
 void PopUpMenuXObj::m_disableItem(int nargs) {
@@ -304,19 +315,11 @@ void PopUpMenuXObj::m_setItemIcon(int nargs) {
 		return;
 	}
 
-	Common::Array<uint32> icon;
-	for (auto &it : g_director->_allOpenResFiles) {
-		Common::SharedPtr<Archive> archive = g_director->_allSeenResFiles.getValOrDefault(it);
-		if (!archive || !archive->hasResource(MKTAG('I', 'C', 'O', 'N'), iconId))
-			continue;
-		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(archive->getResource(MKTAG('I', 'C', 'O', 'N'), iconId));
-		for (int i = 0; i < 32; i++)
-			icon.push_back(stream->readUint32BE());
-		break;
+	Graphics::MacMenuItem *item = me->_menu->getItem(itemNum);
+	if (item) {
+		item->iconId = iconId;
+		loadMenuIcon(item);
 	}
-	if (icon.empty())
-		warning("PopUpMenuXObj::m_setItemIcon: There is no icon %d", iconId);
-	me->_menu->setIcon(itemNum, icon);
 }
 
 } // End of namespace Director

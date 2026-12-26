@@ -32,10 +32,12 @@
 #include "common/compression/deflate.h"
 
 #include "director/types.h"
+#include "graphics/macgui/macmenu.h"
 #include "graphics/macgui/macwindowmanager.h"
 #include "gui/filebrowser-dialog.h"
 
 #include "director/director.h"
+#include "director/archive.h"
 #include "director/movie.h"
 #include "director/lingo/lingo.h"
 
@@ -1444,6 +1446,20 @@ Common::Platform platformFromID(uint16 id) {
 		break;
 	}
 	return Common::kPlatformUnknown;
+}
+
+void loadMenuIcon(Graphics::MacMenuItem *item) {
+	item->icon.clear();
+	for (auto &it : g_director->_allOpenResFiles) {
+		Common::SharedPtr<Archive> archive = g_director->_allSeenResFiles.getValOrDefault(it);
+		if (!archive || !archive->hasResource(MKTAG('I', 'C', 'O', 'N'), item->iconId))
+			continue;
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(archive->getResource(MKTAG('I', 'C', 'O', 'N'), item->iconId));
+		for (int i = 0; i < 32; i++)
+			item->icon.push_back(stream->readUint32BE());
+		return;
+	}
+	warning("loadMenuIcon(): There is no icon %d", item->iconId);
 }
 
 bool isButtonSprite(SpriteType spriteType) {

@@ -707,6 +707,7 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 	int style = 0;
 	char shortcut = 0;
 	byte mark = 0;
+	byte icon = 0;
 	bool enabled = true;
 
 	for (uint i = 0; i <= items.size(); i++) {
@@ -723,8 +724,9 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 			}
 			const int id = addMenuItem(submenu, text, 0, style, shortcut, enabled, mark != 0);
 			submenu->items[id]->checkSymbol = mark;
+			submenu->items[id]->iconId = icon ? 256 + icon : 0;
 			text.clear();
-			style = shortcut = mark = 0;
+			style = shortcut = mark = icon = 0;
 			enabled = true;
 			break;
 		}
@@ -739,7 +741,8 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 			mark = next;
 			i += next != 0;
 			break;
-		case '^':	// shortcut: icons are not drawn, add them if a movie has some
+		case '^':
+			icon = next ? next - '0' : 0;
 			i += next != 0;
 			break;
 		case '<':
@@ -1001,7 +1004,32 @@ int MacMenu::getItemHeight(const MacMenuItem *item) const {
 		return _menuDropdownItemHeight;
 	// Shadows and outlines make a Mac font higher
 	const bool isShadow = item->style & kMacFontShadow, isOutline = item->style & kMacFontOutline;
-	return _menuDropdownItemHeight + (isShadow && isOutline ? 4 : isShadow ? 3 : isOutline ? 2 : 0);
+	const int height = _menuDropdownItemHeight + (isShadow && isOutline ? 4 : isShadow ? 3 : isOutline ? 2 : 0);
+	return item->iconId ? MAX<int>(kMenuIconHeight, height) : height;
+}
+
+void MacMenu::drawIcon(ManagedSurface *g, const MacMenuItem *item, int x, int y, uint32 color) {
+	// Only the part which is drawn counts, it is in the middle of the place
+	Common::Rect part;
+	for (int pass = 0; pass < 2; pass++) {
+		for (uint row = 0; row < item->icon.size(); row++) {
+			for (int column = 0; column < kMenuIconSize; column++) {
+				if (!(item->icon[row] & (0x80000000 >> column)))
+					continue;
+				const Common::Rect pixel(column, row, column + 1, row + 1);
+				if (pass)
+					g->setPixel(x + column, y + row, color);
+				else if (part.isEmpty())
+					part = pixel;
+				else
+					part.extend(pixel);
+			}
+		}
+		if (!pass) {
+			x += (kMenuIconSize - part.width()) / 2 - part.left;
+			y += (kMenuIconSize - part.height()) / 2 - part.top;
+		}
+	}
 }
 
 int MacMenu::getItemsHeight(const MacMenuSubMenu *menu, uint count) const {
@@ -1039,6 +1067,9 @@ int MacMenu::calcSubMenuWidth(MacMenuSubMenu *submenu) {
 			if (!acceleratorText.empty()) {
 				width += _isWin95Look ? _font->getStringWidth(acceleratorText) : kMenuAcceleratorWidth;
 			}
+
+			if (item->iconId && !_isWin95Look)
+				width += kMenuIconSize;
 
 			if (item->submenu != nullptr) { // If we're drawing triangle
 				width += _font->getStringWidth("  ");
@@ -1399,8 +1430,14 @@ void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
 				underlineAccelerator(s, _font, utxt, tx + accOff, ty, shortcutPos, color);
 			} else {
 				const Font *font = getMenuFont(menu->items[i]->style);
+				int textX = tx;
+				if (menu->items[i]->iconId && !_isWin95Look) {
+					drawIcon(s, menu->items[i], tx, ty + 1, color);
+					textX += kMenuIconText;
+					ty += (getItemHeight(menu->items[i]) - _menuDropdownItemHeight) / 2;
+				}
 
-				font->drawString(s, text, tx, ty, r->width(), color, Graphics::kTextAlignLeft, 0, true);
+				font->drawString(s, text, textX, ty, r->width(), color, Graphics::kTextAlignLeft, 0, true);
 			}
 
 			if (menu->items[i]->checked) {
