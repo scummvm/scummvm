@@ -1246,10 +1246,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheTimeoutPlay:
 		d = movie->_timeOutPlay;
 		break;
-	case kTheTimeoutScript:
 	case kTheTimeoutList:
 		d = g_director->getCurrentWindow()->_timeoutList;
 		break;
+	case kTheTimeoutScript:
 		d.type = STRING;
 		if (mainArchive->primaryEventHandlers.contains(kEventTimeout))
 			d.u.s = new Common::String(mainArchive->primaryEventHandlers[kEventTimeout]);
@@ -1693,10 +1693,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	case kTheTimeoutPlay:
 		movie->_timeOutPlay = d.asInt();
 		break;
-	case kTheTimeoutScript:
 	case kTheTimeoutList:
 		setTheEntityReadOnly(kTheTimeoutList);
 		break;
+	case kTheTimeoutScript:
 		movie->setPrimaryEventHandler(kEventTimeout, d.asString());
 		break;
 	case kTheTimer:
@@ -2941,22 +2941,54 @@ static bool isMemberChunk(const Datum &obj) {
 	return obj.type == CHUNKREF && getChunkMember(obj).isCastRef();
 }
 
+// Whether the value has the property itself
+static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
+	Movie *movie = g_director->getCurrentMovie();
+	TheEntityFieldHash &entityFields = g_lingo->_theEntityFields;
+
+	switch (obj.type) {
+	case OBJECT:
+		return obj.u.obj->hasProp(propName);
+	case PARRAY:
+		return propName.equalsIgnoreCase("count") || LC::compareArrays(LC::eqData, obj, propName, true).u.i > 0;
+	case POINT:
+		return propName.equalsIgnoreCase("locH") || propName.equalsIgnoreCase("locV");
+	case RECT:
+		return propName.equalsIgnoreCase("left") || propName.equalsIgnoreCase("top") || propName.equalsIgnoreCase("right") ||
+			propName.equalsIgnoreCase("bottom") || propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height");
+	case CASTREF: {
+		CastMember *member = movie ? movie->getCastMember(*obj.u.cast) : nullptr;
+		return propName.equalsIgnoreCase("media") || entityFields.contains(Common::String::format("%d%s", kTheCast, propName.c_str())) ||
+			(member && member->hasProp(propName));
+	}
+	case CASTLIBREF:
+		return entityFields.contains(Common::String::format("%d%s", kTheCastLib, propName.c_str()));
+	case SPRITEREF: {
+		Sprite *sprite = movie ? movie->getScore()->getSpriteById(obj.u.i) : nullptr;
+		return entityFields.contains(Common::String::format("%d%s", kTheSprite, propName.c_str())) ||
+			(sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName));
+	}
+	default:
+		return false;
+	}
+}
+
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	Datum d;
-	// Every value has it, but it may also be a property of the object or list
-	if (propName.equalsIgnoreCase("ilk") && _builtinFuncs.contains(propName) && !isMemberChunk(obj) &&
-			!(obj.type == OBJECT && obj.u.obj->hasProp(propName)) &&
-			!(obj.type == PARRAY && LC::compareArrays(LC::eqData, obj, propName, true).u.i > 0)) {
-		push(obj);
-		LC::call(_builtinFuncs[propName], 1, true);
-		return;
-	}
 	if (isMemberChunk(obj)) {
 		push(getChunkProp(obj, propName));
 		return;
 	} else if (obj.type == CHUNKREF) {
 		obj = Common::String(evalChunkRef(obj), Common::kUtf8);
 	}
+
+	// A function can be written like a property of its only argument
+	if (_builtinFuncs.contains(propName) && _builtinFuncs[propName].nargs == 1 && !hasOwnProp(obj, propName)) {
+		push(obj);
+		LC::call(_builtinFuncs[propName], 1, true);
+		return;
+	}
+
 	if (obj.type == OBJECT) {
 		if (obj.u.obj->hasProp(propName)) {
 			d = asRef ? obj.u.obj->getPropRef(propName) : obj.u.obj->getProp(propName);
@@ -3122,11 +3154,6 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		return;
 	}
 
-	if (_builtinFuncs.contains(propName) && _builtinFuncs[propName].nargs == 1) {
-		push(obj);
-		LC::call(_builtinFuncs[propName], 1, true);
-		return;
-	}
 	g_lingo->lingoError("Lingo::getObjectProp: Invalid object: %s", obj.asString(true).c_str());
 	g_lingo->push(d);
 }
