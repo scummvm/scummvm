@@ -57,6 +57,7 @@
 #include "director/castmember/transition.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-codegen.h"
+#include "director/lingo/xtras-cast/fontxtra.h"
 
 #include "director/lingo/lingodec/context.h"
 #include "director/lingo/lingodec/names.h"
@@ -1821,6 +1822,10 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 			target->_children.push_back(res->children[child]);
 		}
 		debugCN(3, kDebugLoading, "\n");
+
+		// The texts of the movie need its fonts, but do not know the members
+		if (dynamic_cast<FontXtraCastMember *>(target))
+			target->load();
 	}
 
 	free(data);

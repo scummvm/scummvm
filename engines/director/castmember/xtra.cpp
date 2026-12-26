@@ -29,6 +29,7 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
+#include "director/lingo/xtras-cast/fontxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #endif
@@ -48,7 +49,7 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "shockwave3d", Shockwave3DXtra::createCastMember },
 #endif
 	{ "text", TextXtra::createCastMember },
-	{ "font", nullptr },
+	{ "font", FontXtra::createCastMember },
 	{ nullptr, nullptr },
 };
 
