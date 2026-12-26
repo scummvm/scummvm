@@ -3423,6 +3423,75 @@ void LB::b_installMenu(int nargs) {
 	installMenu(static_cast<TextCastMember *>(member)->getRawText());
 }
 
+// The marks count anywhere in the text: ( disables the item, /X is its key, <X a style, !X the character in front of it, ^X an icon
+static void addMenuItem(Graphics::MacMenu *menu, Graphics::MacMenuSubMenu *submenu, const Common::String &line, int action) {
+	Common::String text;
+	int style = 0;
+	char shortcut = 0;
+	byte mark = 0;
+	bool enabled = true;
+
+	for (uint i = 0; i < line.size(); i++) {
+		const char next = i + 1 < line.size() ? line[i + 1] : 0;
+		switch (line[i]) {
+		case '(':
+			enabled = false;
+			break;
+		case '/':
+			shortcut = next;
+			i++;
+			break;
+		case '!':
+			mark = next;
+			i++;
+			break;
+		case '^':	// shortcut: icons are not drawn, add them if a movie has some
+			i++;
+			break;
+		case '<':
+			switch (next) {
+			case 'B':
+				style |= Graphics::kMacFontBold;
+				break;
+			case 'I':
+				style |= Graphics::kMacFontItalic;
+				break;
+			case 'U':
+				style |= Graphics::kMacFontUnderline;
+				break;
+			case 'O':
+				style |= Graphics::kMacFontOutline;
+				break;
+			case 'S':
+				style |= Graphics::kMacFontShadow;
+				break;
+			default:
+				break;
+			}
+			i++;
+			break;
+		default:
+			text += line[i];
+		}
+	}
+
+	if (text.empty() && !line.empty())
+		return;
+	if (text.empty()) {
+		text = " ";
+	} else if (text[0] == '-') {	// A line
+		text.clear();
+		enabled = false;
+	}
+
+	const int id = menu->addMenuItem(submenu, text, action, style, shortcut, enabled, mark != 0);
+	// Director 2 only knows the check mark at the start of the text, elsewhere it is an ordinary character
+	const int version = g_director->getVersion();
+	const bool isCheckMark = mark == 0xc3 && (version < 200 || version >= 300 || line[0] == '!' || g_director->_wm->_fontMan->hasBuiltInFonts());
+	if (mark && !isCheckMark)
+		submenu->items[id]->checkSymbol = mark;
+}
+
 static void installMenu(const Common::String &menuStxt) {
 	Movie *movie = g_director->getStage()->getCurrentMovie();
 	// clang reports linenum variable is unused
@@ -3430,8 +3499,8 @@ static void installMenu(const Common::String &menuStxt) {
 
 	Graphics::MacMenu *menu = g_director->_wm->addMenu();
 	menu->setGrayItems(true);
-	int submenu = -1;
-	Common::String submenuText;
+	Graphics::MacMenuSubMenu *submenu = nullptr;
+	bool isInMenu = false;
 	Common::String command;
 	int commandId = 100;
 
@@ -3455,23 +3524,13 @@ static void installMenu(const Common::String &menuStxt) {
 	const char CONTINUATION_CHAR = '\xAC';
 	// Menu definitions use the character 0xc3 to denote a checkmark.
 	// For Mac, this is √. For Windows, this is Ã.
-	// This is used by MacMenu::createSubMenuFromString.
 
 	Common::String line;
 
 	for (auto it = menuStxt.begin(); it != menuStxt.end(); ++it) {
 		line.clear();
 		while (it != menuStxt.end() && *it != LINE_BREAK_CHAR) {
-			if (*it == '-') {
-				it++;
-				if (it != menuStxt.end() && *it == '-') { // rest of the line is a comment
-					while (it != menuStxt.end() && *it != LINE_BREAK_CHAR) {
-						it++;
-					}
-					break;
-				}
-				line += '-';
-			} else if (*it == CONTINUATION_CHAR) { // fast forward to the next line
+			if (*it == CONTINUATION_CHAR) { // fast forward to the next line
 				it++;
 				if (*it == LINE_BREAK_CHAR) {
 					line += ' ';
@@ -3486,26 +3545,28 @@ static void installMenu(const Common::String &menuStxt) {
 		// clang reports linenum variable is unused
 		// linenum++;
 
-		if (line.empty())
-			continue;
-
 		if (line.hasPrefixIgnoreCase("menu:")) {
 			const char *p = &line.c_str()[5];
 
 			while (*p && (*p == ' ' || *p == '\t'))
 				p++;
 
-			if (!submenuText.empty()) { // Adding submenu for previous menu
-				menu->createSubMenuFromString(submenu, submenuText.c_str(), 0);
-			}
-
 			if (!strcmp(p, "@"))
 				p = "\xf0";	// Apple symbol
 
-			submenu = menu->addMenuItem(nullptr, Common::String(p));
+			menu->addMenuItem(nullptr, Common::String(p));
+			submenu = nullptr;
+			isInMenu = true;
 
-			submenuText.clear();
+			if (it == menuStxt.end())
+				break;
+			continue;
+		}
 
+		// Text before the first menu is ignored, since Director 7 comments too
+		if (!isInMenu || (g_director->getVersion() >= 700 && line.hasPrefix("--"))) {
+			if (it == menuStxt.end())
+				break;
 			continue;
 		}
 
@@ -3526,30 +3587,29 @@ static void installMenu(const Common::String &menuStxt) {
 			command = "";
 		}
 
-		text.trim();
 		command.trim();
 
-		submenuText += text;
-
-		if (!submenuText.empty()) {
-			if (!command.empty()) {
-				while (mainArchive->getScriptContext(kEventScript, commandId)) {
-					commandId++;
-				}
-				mainArchive->replaceCode(command.decode(Common::kMacRoman), kEventScript, commandId);
-				debugC(3, kDebugLoading, "LB::b_installMenu(): %s -> %s (EventScript %d)", text.c_str(), command.c_str(), commandId);
-				submenuText += Common::String::format("[%d];", commandId);
-			} else {
-				submenuText += ';';
-			}
+		int action = 0;
+		if (!command.empty()) {
+			while (mainArchive->getScriptContext(kEventScript, commandId))
+				commandId++;
+			mainArchive->replaceCode(command.decode(Common::kMacRoman), kEventScript, commandId);
+			debugC(3, kDebugLoading, "LB::b_installMenu(): %s -> %s (EventScript %d)", text.c_str(), command.c_str(), commandId);
+			action = commandId;
 		}
+
+		if (!submenu)
+			submenu = menu->addSubMenu(nullptr);
+		// The Menu Manager makes several items of a text with semicolons, the script belongs to the last one
+		size_t semicolon;
+		while ((semicolon = text.find(';')) != Common::String::npos) {
+			addMenuItem(menu, submenu, text.substr(0, semicolon), 0);
+			text = text.substr(semicolon + 1);
+		}
+		addMenuItem(menu, submenu, text, action);
 
 		if (it == menuStxt.end()) // if we reached end of string, do not increment it but break
 			break;
-	}
-
-	if (!submenuText.empty()) {
-		menu->createSubMenuFromString(submenu, submenuText.c_str(), 0);
 	}
 }
 
