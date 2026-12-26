@@ -703,6 +703,16 @@ void LB::b_float(int nargs) {
 	g_lingo->push(res);
 }
 
+// Also letters with accents and those of other scripts
+static bool isSymbolChar(Common::u32char_type_t c) {
+	if (c < 0x80)
+		return Common::isAlnum(c) || c == '_' || (c == '.' && g_director->getVersion() < 700);
+	if (c == 0x131 || c == 0x17d || c == 0x17e)	// The dotless i of the Mac, and Z with a caron, which are newer than the lists
+		return g_director->getVersion() >= 1100;
+	// shortcut: all characters of other scripts count as letters, the accents without a letter and 0x2000 to 0x3040 are symbols
+	return c >= 0xc0 && c != 0xd7 && c != 0xf7 && c != 0x192 && (c < 0x2b0 || c > 0x36f) && (c < 0x2000 || c > 0x3040);
+}
+
 void LB::b_integer(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res;
@@ -720,18 +730,14 @@ void LB::b_integer(int nargs) {
 		Common::String src = d.asString();
 		char *endPtr = nullptr;
 		int result = (int)strtol(src.c_str(), &endPtr, 10);
-		// Stop conditions found by probing D4 for windows:
-		// repeat with i = 0 to 255
-		//   put i & " = " & integer("12345" & numToChar(i))
-		// end repeat
-		if (endPtr && endPtr != src.c_str() && (
-			(*endPtr < 45) ||
-			(*endPtr == 47) ||
-			(*endPtr >= 58 && *endPtr < 65) ||
-			(*endPtr >= 91 && *endPtr < 95) ||
-			(*endPtr == 96) ||
-			(*endPtr >= 123))
-		) {
+		// The number can end before every character which is not a letter, a digit, an underscore or a full stop.
+		// D4 does not know the letters with accents, and D4 for Windows does not take a hyphen
+		const Common::U32String rest(endPtr, Common::kUtf8);
+		const Common::u32char_type_t next = rest.empty() ? 0 : rest[0];
+		const int version = g_director->getVersion();
+		const bool isLetter = next < 0x80 || version >= 500 ? isSymbolChar(next) : false;
+		const bool isHyphen = next == '-' && version < 500 && g_director->getPlatform() == Common::kPlatformWindows;
+		if (endPtr != src.c_str() && !isLetter && !isHyphen && next != '.') {
 			res = result;
 		}
 	} else {
@@ -2860,23 +2866,18 @@ void LB::b_symbol(int nargs) {
 		break;
 	case STRING:
 		{
-			Common::String payload = d.asString();
-			if ((payload.size() == 0) || ((payload.size() == 1) && (payload[0] == ' '))) {
-				payload = "";
-			} else if (payload.size() == 1) {
-				// if the string is one character, allow it
-				// unless it's space, in which case return a zero-length symbol
-			} else {
-				// if the string is more than one character, cut it at the first non [a-zA-Z0-9_] character
-				for (unsigned int i = 0; i < payload.size(); i++) {
-					if (!Common::isAlnum(payload[i]) && (payload[i] != '_')) {
-						payload = payload.substr(0, i);
-						break;
-					}
-				}
+			Common::U32String payload(d.asString(), Common::kUtf8);
+			if (payload.size() == 1 && payload[0] == ' ') {
+				payload.clear();
+			} else if (payload.size() > 1) {
+				// Cut at the first character which is not a letter, a digit or an underscore. One character alone is always allowed
+				uint end = 0;
+				while (end < payload.size() && isSymbolChar(payload[end]))
+					end++;
+				payload = payload.substr(0, end);
 			}
 
-			Datum result(payload);
+			Datum result(payload.encode(Common::kUtf8));
 			result.type = SYMBOL;
 			g_lingo->push(result);
 		}
