@@ -1906,7 +1906,7 @@ bool GuiProtection::run() {
 			const int promptWidth = screen->getTextWidth(prompt);
 			const int promptX = (320 - promptWidth - 20) / 2;
 			char letterText[2] = {(char)('A' + grid.letter), 0};
-			char numberText[8];
+			char numberText[12];
 			snprintf(numberText, sizeof(numberText), "%d", grid.number + 1);
 			screen->drawTextOutlined(promptX, 180, prompt, 0xC1, 0x5D);
 			screen->drawTextOutlined(promptX + promptWidth + 10, 180, (const byte *)letterText, 0xC1, 0x5D);
