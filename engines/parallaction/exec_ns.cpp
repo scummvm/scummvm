@@ -277,14 +277,6 @@ DECLARE_INSTRUCTION_OPCODE(off) {
 }
 
 
-DECLARE_INSTRUCTION_OPCODE(loop) {
-	InstructionPtr inst = ctxt._inst;
-
-	ctxt._program->_loopCounter = inst->_opB.getValue();
-	ctxt._program->_loopStart = ctxt._ip;
-}
-
-
 DECLARE_INSTRUCTION_OPCODE(endloop) {
 	if (ctxt._program->_loopStart == 11 && scumm_stricmp(_vm->_location._name, "test") == 0) {
 		// Delay moving on from test results until TTS is done or the player clicks, 
@@ -301,9 +293,7 @@ DECLARE_INSTRUCTION_OPCODE(endloop) {
 		}
 	}
 
-	if (--ctxt._program->_loopCounter > 0) {
-		ctxt._ip = ctxt._program->_loopStart;
-	}
+	ProgramExec::instOp_endloop(ctxt);
 }
 
 DECLARE_INSTRUCTION_OPCODE(inc) {
@@ -377,18 +367,6 @@ DECLARE_INSTRUCTION_OPCODE(put) {
 	_vm->_gfx->patchBackground(v18, x, y, mask);
 }
 
-DECLARE_INSTRUCTION_OPCODE(show) {
-	ctxt._suspend = true;
-}
-
-DECLARE_INSTRUCTION_OPCODE(invalid) {
-	error("Can't execute invalid opcode %i", ctxt._inst->_index);
-}
-
-DECLARE_INSTRUCTION_OPCODE(call) {
-	_vm->callFunction(ctxt._inst->_immediate, nullptr);
-}
-
 
 DECLARE_INSTRUCTION_OPCODE(wait) {
 	if (g_engineFlags & kEngineWalking) {
@@ -415,17 +393,6 @@ DECLARE_INSTRUCTION_OPCODE(move) {
 	int16 y = inst->_opB.getValue();
 
 	_vm->scheduleWalk(x, y, false);
-}
-
-DECLARE_INSTRUCTION_OPCODE(endscript) {
-	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
-		ctxt._anim->_flags &= ~kFlagsActing;
-		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
-		ctxt._program->_status = kProgramDone;
-	}
-
-	ctxt._ip = 0;
-	ctxt._suspend = true;
 }
 
 
@@ -470,7 +437,7 @@ CommandExec_ns::CommandExec_ns(Parallaction_ns* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(stop);
 }
 
-ProgramExec_ns::ProgramExec_ns(Parallaction_ns *vm) : _vm(vm) {
+ProgramExec_ns::ProgramExec_ns(Parallaction_ns *vm) : ProgramExec(vm), _vm(vm) {
 	_currentCredit = 0;
 
 	_instructionNames = _instructionNamesRes_ns;

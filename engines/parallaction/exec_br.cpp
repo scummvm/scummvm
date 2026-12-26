@@ -422,10 +422,6 @@ DECLARE_COMMAND_OPCODE(offsave) {
 		g_engineFlags |= kEngineSaveDisabled;
 }
 
-DECLARE_INSTRUCTION_OPCODE(invalid) {
-	error("Can't execute invalid opcode %i", ctxt._inst->_index);
-}
-
 DECLARE_COMMAND_OPCODE(speak) {
 	// WORKAROUND: this avoids crashing when the zone is not parsed, like in the case
 	// of script bug in ticket #4251.
@@ -614,40 +610,6 @@ DECLARE_INSTRUCTION_OPCODE(stop) {
 	}
 }
 
-DECLARE_INSTRUCTION_OPCODE(loop) {
-	InstructionPtr inst = ctxt._inst;
-
-	ctxt._program->_loopCounter = inst->_opB.getValue();
-	ctxt._program->_loopStart = ctxt._ip;
-}
-
-
-DECLARE_INSTRUCTION_OPCODE(endloop) {
-	if (--ctxt._program->_loopCounter > 0) {
-		ctxt._ip = ctxt._program->_loopStart;
-	}
-}
-
-DECLARE_INSTRUCTION_OPCODE(show) {
-	ctxt._suspend = true;
-}
-
-DECLARE_INSTRUCTION_OPCODE(call) {
-	_vm->callFunction(ctxt._inst->_immediate, nullptr);
-}
-
-
-DECLARE_INSTRUCTION_OPCODE(endscript) {
-	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
-		ctxt._anim->_flags &= ~kFlagsActing;
-		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
-		ctxt._program->_status = kProgramDone;
-	}
-
-	ctxt._ip = 0;
-	ctxt._suspend = true;
-}
-
 
 CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	CommandOpcodeSet *table = nullptr;
@@ -698,7 +660,7 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 }
 
 
-ProgramExec_br::ProgramExec_br(Parallaction_br *vm) : _vm(vm) {
+ProgramExec_br::ProgramExec_br(Parallaction_br *vm) : ProgramExec(vm), _vm(vm) {
 	_instructionNames = _instructionNamesRes_br;
 
 	ProgramOpcodeSet *table = nullptr;

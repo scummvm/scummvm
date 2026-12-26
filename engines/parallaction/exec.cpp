@@ -25,6 +25,7 @@
 namespace Parallaction {
 
 #define DECLARE_COMMAND_OPCODE(op) void CommandExec::cmdOp_##op(CommandContext &ctxt)
+#define DECLARE_INSTRUCTION_OPCODE(op) void ProgramExec::instOp_##op(ProgramContext &ctxt)
 
 void ProgramExec::runScript(ProgramPtr script, AnimationPtr a) {
 	debugC(9, kDebugExec, "runScript(Animation = %s)", a->_name);
@@ -82,7 +83,41 @@ void ProgramExec::runScripts(ProgramList::iterator first, ProgramList::iterator 
 	return;
 }
 
-ProgramExec::ProgramExec() : _modCounter(0), _instructionNames(nullptr) {
+DECLARE_INSTRUCTION_OPCODE(invalid) {
+	error("Can't execute invalid opcode %i", ctxt._inst->_index);
+}
+
+DECLARE_INSTRUCTION_OPCODE(loop) {
+	ctxt._program->_loopCounter = ctxt._inst->_opB.getValue();
+	ctxt._program->_loopStart = ctxt._ip;
+}
+
+DECLARE_INSTRUCTION_OPCODE(endloop) {
+	if (--ctxt._program->_loopCounter > 0) {
+		ctxt._ip = ctxt._program->_loopStart;
+	}
+}
+
+DECLARE_INSTRUCTION_OPCODE(show) {
+	ctxt._suspend = true;
+}
+
+DECLARE_INSTRUCTION_OPCODE(call) {
+	_vm->callFunction(ctxt._inst->_immediate, nullptr);
+}
+
+DECLARE_INSTRUCTION_OPCODE(endscript) {
+	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
+		ctxt._anim->_flags &= ~kFlagsActing;
+		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
+		ctxt._program->_status = kProgramDone;
+	}
+
+	ctxt._ip = 0;
+	ctxt._suspend = true;
+}
+
+ProgramExec::ProgramExec(Parallaction *vm) : _vm(vm), _modCounter(0), _instructionNames(nullptr) {
 }
 
 
