@@ -389,7 +389,7 @@ Frames* DosDisk_ns::loadFrames(const char* name) {
 }
 
 /*
-	Background images are compressed using a RLE algorithm that resembles PackBits.
+	Background images are compressed with PackBits.
 
 	The uncompressed data is then unpacked as following:
 	- color data [bits 0-5]
@@ -397,40 +397,16 @@ Frames* DosDisk_ns::loadFrames(const char* name) {
 	- path data [bit 8] (walkable areas)
 */
 void DosDisk_ns::unpackBackground(Common::ReadStream *stream, byte *screen, byte *mask, byte *path) {
-	byte storage[128];
-	uint32 storageLen = 0, len = 0;
-	uint32 j = 0;
+	// read everything at once: read() drops what is left of a run when it returns
+	Common::PackBitsReadStream decoder(*stream);
+	uint32 size = decoder.read(screen, _vm->_screenWidth * _vm->_screenHeight);
 
-	while (1) {
-		// first extracts packbits variant data
-		do {
-			len = stream->readByte();
-			if (stream->eos())
-				return;
-
-			if (len == 128) {
-				storageLen = 0;
-			} else if (len <= 127) {
-				len++;
-				for (uint32 i = 0; i < len; i++) {
-					storage[i] = stream->readByte();
-				}
-				storageLen = len;
-			} else {
-				len = (256 - len) + 1;
-				byte v = stream->readByte();
-				memset(storage, v, len);
-				storageLen = len;
-			}
-		} while (storageLen == 0);
-
-		// then unpacks the bits to the destination buffers
-		for (uint32 i = 0; i < storageLen; i++, j++) {
-			byte b = storage[i];
-			path[j/8] |= ((b & 0x80) >> 7) << (j & 7);
-			mask[j/4] |= ((b & 0x60) >> 5) << ((j & 3) << 1);
-			screen[j] = b & 0x1F;
-		}
+	// separate the bits of the three buffers
+	for (uint32 i = 0; i < size; i++) {
+		byte b = screen[i];
+		path[i / 8] |= ((b & 0x80) >> 7) << (i & 7);
+		mask[i / 4] |= ((b & 0x60) >> 5) << ((i & 3) << 1);
+		screen[i] = b & 0x1F;
 	}
 }
 
