@@ -138,6 +138,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMovieName,		"movieName",		false, 400, true },	//			D4 f
 	{ kTheMoviePath,		"moviePath",		false, 400, true },	//			D4 f
 	{ kTheMultiSound,		"multiSound",		false, 300, true },	//		D3.1 f
+	{ kTheNetPresent,		"netPresent",		false, 600, false },//					D6 p
 	{ kTheNetThrottleTicks,	"netThrottleTicks",	false, 600, true }, //					D6 f, documented in D7
 	{ kTheOptionDown,		"optionDown",		false, 200, true },	// D2 f
 	{ kTheOrganizationName,	"organizationName",	false, 500, false },//				D5 p, documented in D7
@@ -178,6 +179,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheSoundDevice,		"soundDevice",		false, 700, false },//					D7 p
 	{ kTheSoundEntity,		"sound",			true,  300, false },// 		D3 p
 	{ kTheSoundKeepDevice,	"soundKeepDevice",	false, 600, false },//					D6 p, documented in D7
+	{ kTheSoundMixMedia,	"soundMixMedia",	false, 700, false },//						D7 p
 	{ kTheSoundLevel,		"soundLevel",		false, 200, false },// D2 p
 	{ kTheSprite,			"sprite",			true,  200, false },// 			D4 p
 	{ kTheStage,			"stage",			false, 400, false },//			D4 p
@@ -646,8 +648,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = (int)score->getCurrentFrameNum();
 		break;
 	case kTheFrameLabel:
-		d.type = STRING;
-		d.u.s = new Common::String(score->getFrameLabel(score->getCurrentFrameNum()));
+		d = score->getFrameLabel(score->getCurrentFrameNum());
+		if (d.u.s->empty() && _vm->getVersion() >= 500)
+			d = 0;
 		break;
 	case kTheFramePalette:
 		d = score->getCurrentPalette().toMultiplex();
@@ -1136,10 +1139,28 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheSoundDevice:
 		d = _soundDevice;
 		break;
+	case kTheNetPresent:
+		// The network functions do not load anything, so movies had better not use them
+		d = 0;
+		break;
+	case kThePaletteMapping:
+		d = _paletteMapping;
+		break;
+	case kTheSafePlayer:
+		d = _safePlayer;
+		break;
+	case kTheScoreSelection:
+		// Only in the score window
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		break;
 	case kTheSoundKeepDevice:
 		// System property; for Windows only, prevents the sound driver from unloading
 		// and reloading each time a sound needs to play. The default value is TRUE.
-		d = 1;
+		d = _soundKeepDevice;
+		break;
+	case kTheSoundMixMedia:
+		d = _soundMixMedia;
 		break;
 	case kTheSoundLevel:
 		// getting sound level of channel 1, maybe need to be amended in higher version
@@ -1175,7 +1196,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		}
 		break;
 	case kTheSwitchColorDepth:
-		getTheEntitySTUB(kTheSwitchColorDepth);
+		d = _switchColorDepth;
 		break;
 	case kTheTicks:
 		d = (int)_vm->getMacTicks();
@@ -1539,8 +1560,23 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		// Ignored: ScummVM has one fixed output with no switchable backend,
 		// as in Director when the requested device is unavailable.
 		break;
+	case kThePaletteMapping:
+		// shortcut: colors are not mapped, add this if a movie looks wrong without it
+		_paletteMapping = d.asInt() != 0;
+		break;
+	case kTheSafePlayer:
+		// Nothing is forbidden here. It cannot be switched off again
+		_safePlayer |= d.asInt() != 0;
+		break;
+	case kTheScoreSelection:
+		break;
 	case kTheSoundKeepDevice:
-		// We do not need to unload the sound driver, so just ignore this.
+		// We do not need to unload the sound driver
+		_soundKeepDevice = d.asInt() != 0;
+		break;
+	case kTheSoundMixMedia:
+		// Flash and other media are always mixed with the sounds
+		_soundMixMedia = d.asInt() != 0;
 		break;
 	case kTheSoundLevel:
 		// setting all of the channel for now
@@ -1560,7 +1596,8 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		g_director->getCurrentWindow()->render();
 		break;
 	case kTheSwitchColorDepth:
-		setTheEntitySTUB(kTheSwitchColorDepth);
+		// The color depth of the screen does not change here
+		_switchColorDepth = d.asInt() != 0;
 		break;
 	case kTheTimeoutKeyDown:
 		movie->_timeOutKeyDown = d.asInt();

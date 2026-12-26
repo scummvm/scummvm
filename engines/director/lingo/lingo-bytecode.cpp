@@ -266,10 +266,10 @@ static const LingoV4TheEntity lingoV4TheEntity[] = {
 	{ 0x07, 0x22, kTheTimer,			kTheNOField,		true, kTEANOArgs },
 	{ 0x07, 0x23, kThePreLoadRAM,		kTheNOField,		true, kTEANOArgs },
 	{ 0x07, 0x24, kTheVideoForWindowsPresent, kTheNOField,	true, kTEANOArgs }, // D5
-	// netPresent
-	// safePlayer
-	// soundKeepDevice
-	// soundMixMedia
+	{ 0x07, 0x25, kTheNetPresent,		kTheNOField,		false, kTEANOArgs }, // D6
+	{ 0x07, 0x26, kTheSafePlayer,		kTheNOField,		true, kTEANOArgs }, // D6
+	{ 0x07, 0x27, kTheSoundKeepDevice,	kTheNOField,		true, kTEANOArgs }, // D6
+	{ 0x07, 0x28, kTheSoundMixMedia,	kTheNOField,		true, kTEANOArgs }, // D7
 
 	{ 0x08, 0x01, kThePerFrameHook,		kTheNOField,		true, kTEANOArgs },
 	{ 0x08, 0x02, kTheCastMembers,		kTheNumber,			false, kTEANOArgs },

@@ -556,6 +556,11 @@ public:
 	Common::String _errorForHook;	// Until the scripts have ended
 
 	TheEntityHash _theEntities;
+	bool _switchColorDepth = false;
+	bool _paletteMapping = false;
+	bool _safePlayer = false;
+	bool _soundKeepDevice = true;
+	bool _soundMixMedia = true;
 	TheEntityFieldHash _theEntityFields;
 
 	int _objectEntityId;
