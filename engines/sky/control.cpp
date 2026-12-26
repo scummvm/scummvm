@@ -244,10 +244,13 @@ void Control::removePanel() {
 	// However, via ScummVM UI, the volume range can be set within [0, 256]
 	// so we "translate" between them
 	uint8 volume = _skyMusic->giveVolume();
-	if (volume == 127) { // ensure mapping of max values
-		ConfMan.setInt("music_volume", 256);
-	} else {
-		ConfMan.setInt("music_volume", CLIP(volume << 1, 0, 256));
+	// Do not overwrite ConfMan music_volume with 0 when ScummVM's mute is active
+	if (!(ConfMan.hasKey("mute") && ConfMan.getBool("mute") && volume == 0)) {
+		if (volume == 127) { // ensure mapping of max values
+			ConfMan.setInt("music_volume", 256);
+		} else {
+			ConfMan.setInt("music_volume", CLIP(volume << 1, 0, 256));
+		}
 	}
 	_vm->syncSoundSettings();
 
