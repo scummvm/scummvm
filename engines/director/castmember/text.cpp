@@ -217,13 +217,14 @@ void TextCastMember::setColors(uint32 *fgcolor, uint32 *bgcolor) {
 		_bgColorSet = true;
 	}
 
-	// if we want to keep the format unchanged, then we need to modify _ftext as well
-	Graphics::MacText *target = getWidget();
-	if (target) {
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	if (!layout || fgcolor)
 		target->setColors(_fgcolor, _bgcolor);
-	} else {
+	if (fgcolor)
+		storeStyles(target);
+	else if (layout)
 		_modified = true;
-	}
 }
 
 Graphics::TextAlign TextCastMember::getAlignment() {
@@ -251,11 +252,9 @@ uint32 TextCastMember::getBackColor() {
 }
 
 uint32 TextCastMember::getForeColor(int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		return target->getTextColor(start, end);
-	}
-	return _fgcolor;
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	return target->getTextColor(start, end);
 }
 
 void TextCastMember::setForeColor(uint32 fgCol) {
@@ -264,17 +263,15 @@ void TextCastMember::setForeColor(uint32 fgCol) {
 }
 
 void TextCastMember::setForeColor(uint32 fgCol, int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		if (target->_wm->_pixelformat.isCLUT8()) {
-			byte r, g, b;
-			target->_wm->getPaletteEntry(fgCol, r, g, b);
-			fgCol = target->_wm->findBestColor(r, g, b);
-		}
-
-		return target->setTextColor(fgCol, start, end);
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	if (target->_wm->_pixelformat.isCLUT8()) {
+		byte r, g, b;
+		target->_wm->getPaletteEntry(fgCol, r, g, b);
+		fgCol = target->_wm->findBestColor(r, g, b);
 	}
-	_modified = true;
+	target->setTextColor(fgCol, start, end);
+	storeStyles(target);
 }
 
 
@@ -488,6 +485,22 @@ Graphics::MacText *TextCastMember::getWidget() {
 	return (Graphics::MacText *)_widget;
 }
 
+// The text in the sprite, or one laid out for this if no sprite shows the member
+Graphics::MacText *TextCastMember::getStyledText(Common::SharedPtr<Graphics::MacText> &layout) {
+	Graphics::MacText *text = getWidget();
+	if (!text) {
+		layout = layoutText(getAlignment());
+		text = layout.get();
+	}
+	return text;
+}
+
+void TextCastMember::storeStyles(Graphics::MacText *text) {
+	_ftext = text->getTextChunk(0, 0, -1, -1, true);
+	updateHeight();
+	_modified = true;
+}
+
 CollisionTest TextCastMember::isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) {
 	if (!bbox.contains(pos))
 		return kCollisionNo;
@@ -594,12 +607,9 @@ Common::String TextCastMember::getTextFont() {
 }
 
 Common::String TextCastMember::getTextFont(int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		int fontId = target->getTextFont(start, end);
-		return g_director->_wm->_fontMan->getFontName(fontId);
-	}
-	return g_director->_wm->_fontMan->getFontName(_fontId);
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	return g_director->_wm->_fontMan->getFontName(target->getTextFont(start, end));
 }
 
 static uint16 getFontId(const Common::String &fontName) {
@@ -611,25 +621,19 @@ static uint16 getFontId(const Common::String &fontName) {
 }
 
 void TextCastMember::setTextFont(const Common::String &fontName) {
-	Graphics::MacText *target = getWidget();
-	if (!target)
-		return;
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
 	_fontId = getFontId(fontName);
 	_emptyFontId = 0;
 	target->enforceTextFont(_fontId);
-	_ftext = target->getTextChunk(0, 0, -1, -1, true);
-	updateHeight();
-	_modified = true;
+	storeStyles(target);
 }
 
 void TextCastMember::setTextFont(const Common::String &fontName, int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (!target)
-		return;
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
 	target->setTextFont(getFontId(fontName), start, end);
-	_ftext = target->getTextChunk(0, 0, -1, -1, true);
-	updateHeight();
-	_modified = true;
+	storeStyles(target);
 }
 
 Common::U32String TextCastMember::getText() {
@@ -650,35 +654,28 @@ int TextCastMember::getTextSize() {
 }
 
 int TextCastMember::getTextSize(int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		return target->getTextSize(start, end);
-	}
-
-	return _fontSize;
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	return target->getTextSize(start, end);
 }
 
 void TextCastMember::setTextSize(int textSize) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		target->setTextSize(textSize);
-		_ftext = target->getTextChunk(0, 0, -1, -1, true);
-		updateHeight();
-		target->draw();
-	}
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	target->setTextSize(textSize);
 	_fontSize = textSize;
-	_modified = true;
+	storeStyles(target);
+	if (!layout)
+		target->draw();
 }
 
 void TextCastMember::setTextSize(int textSize, int start, int end) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		target->setTextSize(textSize, start, end);
-		_ftext = target->getTextChunk(0, 0, -1, -1, true);
-		updateHeight();
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	target->setTextSize(textSize, start, end);
+	storeStyles(target);
+	if (!layout)
 		target->draw();
-	}
-	_modified = true;
 }
 
 Common::String TextCastMember::getTextStyle() {
@@ -691,25 +688,19 @@ Common::String TextCastMember::getTextStyle() {
 }
 
 Common::String TextCastMember::getTextStyle(int start, int end) {
-	int slantVal = _textSlant;
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		slantVal = target->getTextSlant(start, end);
-	}
-	return g_director->_wm->_fontMan->getNameFromSlant(slantVal);
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	return g_director->_wm->_fontMan->getNameFromSlant(target->getTextSlant(start, end));
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle) {
-	Graphics::MacText *target = getWidget();
-	int slant = g_director->_wm->_fontMan->parseSlantFromName(textStyle);
-	if (target) {
-		target->enforceTextSlant(slant);
-		_textSlant = target->getTextSlant(0, 0);
-		_ftext = target->getTextChunk(0, 0, -1, -1, true);
-		updateHeight();
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	target->enforceTextSlant(g_director->_wm->_fontMan->parseSlantFromName(textStyle));
+	_textSlant = target->getTextSlant(0, 0);
+	storeStyles(target);
+	if (!layout)
 		target->draw();
-	}
-	_modified = true;
 }
 
 void TextCastMember::scrollByLine(int count) {
@@ -809,15 +800,12 @@ int TextCastMember::getLineAt(int y) {
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {
-	Graphics::MacText *target = getWidget();
-	int slant = g_director->_wm->_fontMan->parseSlantFromName(textStyle);
-	if (target) {
-		target->setTextSlant(slant, start, end);
-		_ftext = target->getTextChunk(0, 0, -1, -1, true);
-		updateHeight();
+	Common::SharedPtr<Graphics::MacText> layout;
+	Graphics::MacText *target = getStyledText(layout);
+	target->setTextSlant(g_director->_wm->_fontMan->parseSlantFromName(textStyle), start, end);
+	storeStyles(target);
+	if (!layout)
 		target->draw();
-	}
-	_modified = true;
 }
 
 void TextCastMember::updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {
@@ -927,6 +915,10 @@ Datum TextCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheForeColor:
+		// D6+ tells the color of the first character
+		d = g_director->getColorIndex(g_director->getVersion() >= 600 ? getForeColor(0, 1) : getForeColor());
+		break;
 	case kTheText:
 		d = getText().encode(Common::kUtf8);
 		break;

@@ -42,6 +42,8 @@ public:
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	Graphics::MacText *getWidget();
+	Graphics::MacText *getStyledText(Common::SharedPtr<Graphics::MacText> &layout);
+	void storeStyles(Graphics::MacText *text);
 
 	CollisionTest isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) override;
 
