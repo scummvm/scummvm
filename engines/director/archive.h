@@ -41,17 +41,6 @@ class Movie;
 
 // Completely ripped off of Mohawk's Archive code
 
-// A chunk of a movie which is being saved
-struct SavedChunk {
-	uint32 tag = MKTAG('f', 'r', 'e', 'e');
-	Archive *source = nullptr;	///< Where to copy it from
-	uint16 sourceIndex = 0;
-	Common::Array<byte> data;	///< Without a source
-
-	SavedChunk() {}
-	SavedChunk(uint32 tag1, Archive *source1, uint16 index) : tag(tag1), source(source1), sourceIndex(index) {}
-	SavedChunk(uint32 tag1, Common::MemoryWriteStreamDynamic &stream) : tag(tag1), data(stream.getData(), stream.size()) {}
-};
 struct Resource {
 	uint32 index;
 	int32 offset;
@@ -87,6 +76,19 @@ struct Resource {
 	}
 };
 
+// A chunk of a movie which is being saved
+struct SavedChunk {
+	uint32 tag = MKTAG('f', 'r', 'e', 'e');
+	Archive *source = nullptr;	///< Where to copy it from
+	uint16 sourceIndex = 0;
+	Common::Array<byte> data;	///< Without a source
+
+	SavedChunk() {}
+	SavedChunk(uint32 tag1, Archive *source1, uint16 index) : tag(tag1), source(source1), sourceIndex(index) {}
+	SavedChunk(uint32 tag1, Common::MemoryWriteStreamDynamic &stream) : tag(tag1), data(stream.getData(), stream.size()) {}
+};
+struct SavedFile;
+
 class Archive {
 public:
 	Archive();
@@ -94,12 +96,8 @@ public:
 
 	virtual bool openFile(const Common::Path &path);
 	virtual bool openStream(Common::SeekableReadStream *stream, uint32 offset = 0) = 0;
-	virtual bool writeToFile(Common::String filename, Movie *movie) {
-		// Saving Director movies was introduced in Director 4
-		// However, from DirectorEngine::createArchive, it is evident that after Director 4 only RIFX Archives were written
-		error("Archive::writeToFile was called on a non-RIFX Archive, which is not allowed");
-		return false;
-	}
+	// With a cast, this is its own file
+	virtual bool writeToFile(Common::String filename, Movie *movie, Cast *cast = nullptr);
 	virtual void close();
 
 	/* Loading Functions for Cast */
@@ -184,7 +182,7 @@ public:
 	~RIFXArchive() override;
 
 	bool openStream(Common::SeekableReadStream *stream, uint32 startOffset = 0) override;
-	bool writeToFile(Common::String filename, Movie *movie) override;
+	bool writeToFile(Common::String filename, Movie *movie, Cast *cast = nullptr) override;
 
 	Common::SeekableReadStreamEndian *getFirstResource(uint32 tag) override;
 	virtual Common::SeekableReadStreamEndian *getFirstResource(uint32 tag, bool fileEndianness);
@@ -196,15 +194,16 @@ public:
 
 private:
 	/* archive-save.cpp */
-	/* These functions are for writing movies */
-
+	void collectChunks(SavedFile &file);
+	void saveCast(SavedFile &file, Cast *cast);
+	void saveMember(SavedFile &file, CastMember *member, uint32 &index);
+	bool saveScore(SavedFile &file, Score *score);
+	bool writeChunks(SavedFile &file, Common::SeekableWriteStream *stream);
 
 	bool readMemoryMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset, Common::SeekableMemoryWriteStream *dumpStream, uint32 movieStartOffset);
 	bool readAfterburnerMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset);
 	void readCast(Common::SeekableReadStreamEndian &casStream, uint32 libResourceId);
 	void readKeyTable(Common::SeekableReadStreamEndian &keyStream);
-
-	static const uint32 kNoParent = 0xFFFFFFFF;
 
 	/* Memory Map data to save the file */
 	uint32 _metaTag;
@@ -280,7 +279,6 @@ private:
 
 	bool _isLoaded;
 };
-
 
 class SavedArchive : public Common::Archive {
 public:
