@@ -45,6 +45,7 @@ public:
 
 	virtual bool loadGame();
 	virtual bool saveGame();
+	void loadSlot(uint16 slot) { doLoadGame(slot); }
 
 	virtual void getGamePartProgress(bool *complete, int size) = 0;
 	virtual void setPartComplete(const char *part) = 0;
