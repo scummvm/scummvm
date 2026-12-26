@@ -2963,7 +2963,7 @@ Datum Lingo::getTheDate(int field) {
 		break;
 
 	default:		// "9/7/91"
-		s = Common::String::format("%d/%d/%02d", t.tm_mday, t.tm_mon, t.tm_year % 100);
+		s = Common::String::format("%d/%d/%02d", t.tm_mon + 1, t.tm_mday, t.tm_year % 100);
 		break;
 	}
 
@@ -2976,6 +2976,7 @@ Datum Lingo::getTheTime(int field) {
 	TimeDate t;
 	g_system->getTimeAndDate(t);
 
+	const int hour = t.tm_hour % 12 ? t.tm_hour % 12 : 12;
 	Common::String s;
 
 	Datum d;
@@ -2983,11 +2984,11 @@ Datum Lingo::getTheTime(int field) {
 
 	switch (field) {
 	case kTheLong:
-		s = Common::String::format("%d:%02d:%02d %s", t.tm_hour % 12, t.tm_min, t.tm_sec, t.tm_hour < 12 ? "AM" : "PM");
+		s = Common::String::format("%d:%02d:%02d %s", hour, t.tm_min, t.tm_sec, t.tm_hour < 12 ? "AM" : "PM");
 		break;
 
 	default:
-		s = Common::String::format("%d:%02d %s", t.tm_hour % 12, t.tm_min, t.tm_hour < 12 ? "AM" : "PM");
+		s = Common::String::format("%d:%02d %s", hour, t.tm_min, t.tm_hour < 12 ? "AM" : "PM");
 		break;
 	}
 
