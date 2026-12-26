@@ -293,6 +293,9 @@ public:
 	void processCuePoints();
 	int isPastCuePoint(int soundChannel, const Datum &cuePoint);
 	int getMostRecentCuePoint(int soundChannel);
+	int getNextCuePoint(int soundChannel);
+	bool isScoreSound(int soundChannel);
+	void endLoopOf(int soundChannel);
 	// Of the file, in ms
 	int getCurrentTime(int soundChannel);
 	void setCurrentTime(int soundChannel, int time);

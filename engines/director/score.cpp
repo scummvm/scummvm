@@ -88,6 +88,7 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_lastTimedFrame = 0;
 	_waitForChannel = 0;
 	_waitForChannelCue = 0;
+	_nextCuePoint = 0;
 	_waitForVideoChannel = 0;
 	_cursorDirty = false;
 	_waitForClick = false;
@@ -407,7 +408,9 @@ void Score::step() {
 					_movie->processEvent(kEventMouseWithin, _movie->_currentHoveredSpriteId);
 				}
 
-				_soundManager->processCuePoints();
+				// From D8 on the frame goes on before the event of its cue point is sent
+				if (g_director->getVersion() < 800 || !isWaitedCuePassed())
+					_soundManager->processCuePoints();
 				_soundManager->processPlayLists();
 			} else 	if (_version >= kFileVer500) {
 				// In D5, these events are only generated if a mouse button is pressed
@@ -467,6 +470,27 @@ void Score::setCurrentFrame(uint16 frameId) {
 	_nextFrame = frameId;
 }
 
+// Whether the cue point of a sound is reached for which the tempo channel waits
+bool Score::isWaitedCuePassed() {
+	if (!_waitForChannel || _waitForChannelCue == 0 || _waitForChannelCue == kWaitForEnd)
+		return false;
+
+	const uint16 version = g_director->getVersion();
+	int cuePoint = _waitForChannelCue;
+	if (cuePoint == kWaitForNextCuePoint) {
+		// D8.0 waits for the end of the sound instead
+		if (version >= 800 && version < 850)
+			return false;
+		if (!_nextCuePoint)
+			_nextCuePoint = version >= 850 ? _soundManager->getMostRecentCuePoint(_waitForChannel) + 1 : _soundManager->getNextCuePoint(_waitForChannel);
+		cuePoint = _nextCuePoint;
+	} else if (version < 700 && !_soundManager->isScoreSound(_waitForChannel)) {
+		// D6 only knows the numbers in sounds of the score
+		return true;
+	}
+	return _soundManager->isPastCuePoint(_waitForChannel, Datum(cuePoint));
+}
+
 bool Score::isWaitingForNextFrame() {
 	bool keepWaiting = false;
 	debugC(8, kDebugEvents, "Score::isWaitingForNextFrame(): nextFrameTime: %d, time: %d, sound: %d, click: %d, video: %d", _nextFrameTime, g_system->getMillis(false), _waitForChannel, _waitForClick, _waitForVideoChannel);
@@ -474,12 +498,10 @@ bool Score::isWaitingForNextFrame() {
 	bool goingTo = _nextFrame && _nextFrame != _curFrameNumber;
 
 	if (_waitForChannel) {
-		if (_waitForChannelCue != 0 && _waitForChannelCue != -2) {
-			 // -1: next, -2: end, else specific cue point
-			 warning("STUB: Implement waiting for sound channel %d cue point %d", _waitForChannel, _waitForChannelCue);
-		}
+		if (_waitForChannelCue == kWaitForEnd && g_director->getVersion() >= 850)
+			_soundManager->endLoopOf(_waitForChannel);
 
-		if (_soundManager->isChannelActive(_waitForChannel) && !goingTo) {
+		if (_soundManager->isChannelActive(_waitForChannel) && !goingTo && !isWaitedCuePassed()) {
 			keepWaiting = true;
 		} else {
 			_waitForChannel = 0;
@@ -735,13 +757,15 @@ void Score::updateNextFrameTime() {
 			if (tempo == 255) {
 				// Wait for sound channel 1
 				_waitForChannel = 1;
-				_waitForChannelCue = tempoCuePoint; // -1: next, -2: end, else specific cue point
+				_waitForChannelCue = tempoCuePoint;
+				_nextCuePoint = 0;
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): waiting for sound channel 1, cue point %d before next frame", _waitForChannelCue);
 				_nextFrameTime = g_system->getMillis();
 			} else if (tempo == 254) {
 				// Wait for sound channel 2
 				_waitForChannel = 2;
 				_waitForChannelCue = tempoCuePoint;
+				_nextCuePoint = 0;
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): waiting for sound channel 2, cue point %d before next frame", _waitForChannelCue);
 				_nextFrameTime = g_system->getMillis();
 			} else if (tempo == 248) {

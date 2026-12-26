@@ -1254,6 +1254,28 @@ int DirectorSound::getMostRecentCuePoint(int soundChannel) {
 	return part.mostRecentCuePoint;
 }
 
+// The first one which is not passed yet, even if its event was not sent. After the last one it is a number too high
+int DirectorSound::getNextCuePoint(int soundChannel) {
+	if (!isChannelActive(soundChannel))
+		return 1;
+	const PlayedPart &part = _channels[soundChannel]->part;
+	int loop, number = 1;
+	const int time = getPlayedTime(soundChannel, loop);
+	while (number <= (int)part.cuePoints.size() && part.cuePoints[number - 1].time <= time)
+		number++;
+	return number;
+}
+
+// Returns false for sounds which were started by Lingo
+bool DirectorSound::isScoreSound(int soundChannel) {
+	return !isChannelPuppet(soundChannel) && !_channels[soundChannel]->lastPlayedSound.isZero();
+}
+
+void DirectorSound::endLoopOf(int soundChannel) {
+	if (isChannelActive(soundChannel) && _channels[soundChannel]->loopPtr)
+		endLoop(soundChannel);
+}
+
 void DirectorSound::setPlayedPart(int soundChannel, const Common::Array<CuePoint> &cuePoints, int start, int end, int loopCount) {
 	PlayedPart &part = _channels[soundChannel]->part;
 	part = PlayedPart();

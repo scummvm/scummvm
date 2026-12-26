@@ -285,6 +285,8 @@ public:
 	uint _lastTimedFrame;
 	int _waitForChannel;
 	int _waitForChannelCue;
+	int _nextCuePoint;	// Set when the wait for the next one begins
+	bool isWaitedCuePassed();
 	int _waitForVideoChannel;
 	bool _waitForClick;
 	bool _waitForClickCursor;

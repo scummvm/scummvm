@@ -102,6 +102,12 @@ enum {
 	kTempoRate = 246 // D6+, the rate is in tempoCuePoint
 };
 
+enum {
+	// D6+, in tempoCuePoint when the frame waits for a sound or a sprite. Others are numbers of cue points
+	kWaitForNextCuePoint = -1,
+	kWaitForEnd = -2
+};
+
 struct MainChannels {
 	CastMemberID actionId;
 	uint32 scriptSpriteListIdx; // D6+
