@@ -441,27 +441,41 @@ Common::String QuickTimeDecoder::getTrackText(uint index, const Audio::Timestamp
 		uint32 start;
 		uint sample = getSampleAt(track, track->editList[i].mediaTime + (uint32)((movieTime - editStart) * rate), start);
 
-		// Look for its chunk
-		uint first = 0;
-		for (uint chunk = 0, entry = 0; chunk < track->chunkCount; chunk++) {
-			while (entry + 1 < track->sampleToChunkCount && track->sampleToChunk[entry + 1].first <= chunk)
-				entry++;
-			const uint count = entry < track->sampleToChunkCount ? track->sampleToChunk[entry].count : 1;
-			if (sample >= first + count) {
-				first += count;
-				continue;
-			}
-
-			uint32 offset = track->chunkOffsets[chunk];
-			for (uint j = first; j < sample && j < track->sampleCount; j++)
-				offset += track->sampleSize ? track->sampleSize : track->sampleSizes[j];
-			_fd->seek(offset);
-			const uint16 length = _fd->readUint16BE();
-			return _fd->readString(0, length);
-		}
-		break;
+		return readTextSample(track, sample);
 	}
 	return Common::String();
+}
+
+Common::String QuickTimeDecoder::readTextSample(const Common::QuickTimeParser::Track *track, uint sample) {
+	// Look for its chunk
+	uint first = 0;
+	for (uint chunk = 0, entry = 0; chunk < track->chunkCount; chunk++) {
+		while (entry + 1 < track->sampleToChunkCount && track->sampleToChunk[entry + 1].first <= chunk)
+			entry++;
+		const uint count = entry < track->sampleToChunkCount ? track->sampleToChunk[entry].count : 1;
+		if (sample >= first + count) {
+			first += count;
+			continue;
+		}
+
+		uint32 offset = track->chunkOffsets[chunk];
+		for (uint j = first; j < sample && j < track->sampleCount; j++)
+			offset += track->sampleSize ? track->sampleSize : track->sampleSizes[j];
+		_fd->seek(offset);
+		const uint16 length = _fd->readUint16BE();
+		return _fd->readString(0, length);
+	}
+	return Common::String();
+}
+
+bool QuickTimeDecoder::getTextSample(uint index, uint sample, Audio::Timestamp &start, Common::String &text) {
+	if (!getTextTrackDesc(index) || sample >= _allTracks[index]->frameCount || _allTracks[index]->timeScale <= 0)
+		return false;
+
+	const Common::QuickTimeParser::Track *track = _allTracks[index];
+	start = Audio::Timestamp(getMediaTrackTime(index, false).msecs() + (uint64)getSampleStart(track, sample) * 1000 / track->timeScale, 1000);
+	text = readTextSample(track, sample);
+	return true;
 }
 
 void QuickTimeDecoder::updateAudioBuffer() {

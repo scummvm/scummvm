@@ -146,6 +146,8 @@ public:
 	const TextTrackDesc *getTextTrackDesc(uint index) const;
 	// In the encoding of the file, usually the one of the Macintosh
 	Common::String getTrackText(uint index, const Audio::Timestamp &time);
+	// The samples of a text track in their order, whether they are shown or not
+	bool getTextSample(uint index, uint sample, Audio::Timestamp &start, Common::String &text);
 
 	bool isVR() const { return _isVR; }
 	QTVRType getQTVRType() const { return _qtvrType; }
@@ -187,6 +189,8 @@ protected:
 	Common::QuickTimeParser::SampleDesc *readPanoSampleDesc(Common::QuickTimeParser::Track *track, uint32 format, uint32 descSize);
 
 private:
+	Common::String readTextSample(const Common::QuickTimeParser::Track *track, uint sample);
+
 	void init();
 
 	void updateAudioBuffer();

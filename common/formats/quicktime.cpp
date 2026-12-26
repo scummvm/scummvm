@@ -208,6 +208,10 @@ void QuickTimeParser::initParseTable() {
 		{ &QuickTimeParser::readTKHD,    MKTAG('t', 'k', 'h', 'd') },
 		{ &QuickTimeParser::readTRAK,    MKTAG('t', 'r', 'a', 'k') },
 		{ &QuickTimeParser::readDefault, MKTAG('u', 'd', 't', 'a') },
+		{ &QuickTimeParser::readSEP,     MKTAG(0xa9U, 'S', 'E', 'P') },
+		{ &QuickTimeParser::readLOAD,    MKTAG('l', 'o', 'a', 'd') },
+		{ &QuickTimeParser::readDefault, MKTAG('t', 'r', 'e', 'f') },
+		{ &QuickTimeParser::readCHAP,    MKTAG('c', 'h', 'a', 'p') },
 		{ &QuickTimeParser::readCTYP,    MKTAG('c', 't', 'y', 'p') },
 		{ &QuickTimeParser::readWLOC,    MKTAG('W', 'L', 'O', 'C') },
 		{ &QuickTimeParser::readNAVG,    MKTAG('N', 'A', 'V', 'G') },
@@ -470,7 +474,7 @@ int QuickTimeParser::readTKHD(Atom atom) {
 		_fd->readUint32BE(); // modification time
 	}
 
-	/* track->id = */_fd->readUint32BE(); // track id (NOT 0 !)
+	track->id = _fd->readUint32BE(); // track id (NOT 0 !)
 	_fd->readUint32BE(); // reserved
 	track->duration = (version == 1) ? (_fd->readUint32BE(), _fd->readUint32BE()) : _fd->readUint32BE(); // highlevel (considering edits) duration in movie timebase
 	_fd->readUint32BE(); // reserved
@@ -503,6 +507,39 @@ int QuickTimeParser::readTKHD(Atom atom) {
 	if (left + width <= 0x7fff && top + height <= 0x7fff)
 		track->box = Rect(Point(left, top), width, height);
 
+	return 0;
+}
+
+int QuickTimeParser::readLOAD(Atom atom) {
+	if (_tracks.empty() || atom.size < 12)
+		return 0;
+
+	const int32 start = _fd->readSint32BE();
+	_fd->readUint32BE(); // duration
+	const uint32 flags = _fd->readUint32BE();
+	_tracks.back()->isPreloaded = start == -1 && (flags & 1);
+	return 0;
+}
+
+// A title of the track
+int QuickTimeParser::readSEP(Atom atom) {
+	if (_tracks.empty() || atom.size < 5)
+		return 0;
+
+	// Either a Pascal string, or a text behind its length and the language
+	if (_fd->readByte()) {
+		_fd->seek(-1, SEEK_CUR);
+		_tracks.back()->title = _fd->readPascalString();
+	} else {
+		_fd->seek(3, SEEK_CUR);
+		_tracks.back()->title = _fd->readString(0, atom.size - 4);
+	}
+	return 0;
+}
+
+int QuickTimeParser::readCHAP(Atom atom) {
+	for (uint32 i = 0; !_tracks.empty() && i < atom.size / 4; i++)
+		_tracks.back()->chapterTracks.push_back(_fd->readUint32BE());
 	return 0;
 }
 
@@ -1337,6 +1374,8 @@ QuickTimeParser::Track::Track() {
 	codecType = CODEC_TYPE_MOV_OTHER;
 	mediaType = 0;
 	isEnabled = true;
+	id = 0;
+	isPreloaded = false;
 	frameCount = 0;
 	duration = 0;
 	mediaDuration = 0;

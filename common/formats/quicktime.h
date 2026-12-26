@@ -320,6 +320,10 @@ public:
 		uint32 mediaType; // 'vide', 'soun', 'text' etc.
 		bool isEnabled;
 		Rect box;         // The place of the track in the movie
+		uint32 id;
+		bool isPreloaded; // Always loaded as a whole before it is played
+		String title;     // As set by SoundEdit
+		Array<uint32> chapterTracks; // IDs of the text tracks with the chapters of this one
 
 		Array<SampleDesc *> sampleDescs;
 
@@ -437,6 +441,7 @@ private:
 	int readWAVE(Atom atom);
 	int readESDS(Atom atom);
 	int readSMI(Atom atom);
+	int readCHAP(Atom atom);
 	int readCTYP(Atom atom);
 	int readWLOC(Atom atom);
 	int readNAVG(Atom atom);
@@ -448,6 +453,8 @@ private:
 	int readSTRT(Atom atom);
 	int readPLNK(Atom atom);
 	int readPNAV(Atom atom);
+	int readLOAD(Atom atom);
+	int readSEP(Atom atom);
 };
 
 /** @} */
