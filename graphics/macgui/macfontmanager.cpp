@@ -500,6 +500,12 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 
 	int aliasForId = getFontAliasForId(macFont->getId());
 	if (aliasForId > -1) {
+		const FontInfo *info = _fontInfo[macFont->getId()];
+		if (info->keepsName) {
+			// The text keeps its font
+			MacFont replacement(aliasForId, macFont->getSize(), macFont->getSlant());
+			return getFont(&replacement);
+		}
 		macFont->setId(aliasForId);
 	}
 
@@ -813,7 +819,7 @@ bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 	return false;
 }
 
-int MacFontManager::registerMissingFont(const Common::String &name, int replacementId) {
+int MacFontManager::registerMissingFont(const Common::String &name, int replacementId, bool keepName) {
 	const Common::String key = Common::String::format("%s\n%d", name.c_str(), replacementId);
 	if (_fontIds.contains(key))
 		return _fontIds[key];
@@ -826,6 +832,7 @@ int MacFontManager::registerMissingFont(const Common::String &name, int replacem
 	info->encoding = Common::kMacRoman;
 	info->aliasForId = replacementId;
 	info->isMissing = true;
+	info->keepsName = keepName || name.empty();
 	_fontInfo[id] = info;
 	_fontIds[key] = id;
 	return id;
@@ -1141,6 +1148,8 @@ Common::String MacFontManager::getFontName(uint16 id) {
 		warning("MacFontManager::getFontName: No _fontInfo entry for font ID %d", id);
 		return "";
 	}
+	if (_fontInfo[id]->keepsName)
+		return _fontInfo[id]->name;
 	const int aliasForId = getFontAliasForId(id);
 	if (aliasForId > -1) {
 		return getFontName(aliasForId);
