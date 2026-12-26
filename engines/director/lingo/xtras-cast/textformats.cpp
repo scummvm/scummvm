@@ -164,7 +164,7 @@ static bool isKnownFont(const Common::String &name) {
 	for (const char *known : names)
 		if (name.equalsIgnoreCase(known))
 			return true;
-	return name.contains('*');
+	return name.contains('*') || g_director->_wm->_fontMan->hasEmbeddedFont(name);
 }
 
 class HTMLReader {

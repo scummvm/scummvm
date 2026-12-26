@@ -550,6 +550,30 @@ static Common::String getFontFile(const Common::String &name, bool isBold, bool 
 	return Common::String::format("%s-%s.ttf", files[getFontFamily(name)], isBold ? isItalic ? "BoldItalic" : "Bold" : isItalic ? "Italic" : "Regular");
 }
 
+// Also a font which an embedded one was made from is replaced by it, if the system does not have it
+static Common::String getUsedFont(const Common::String &name) {
+	for (const char *font : systemFonts)
+		if (name.equalsIgnoreCase(font))
+			return name;
+	const Common::String embedded = g_director->_wm->_fontMan->getEmbeddedFontName(name);
+	return embedded.empty() ? name : embedded;
+}
+
+// nullptr if no font member of the movie has it
+static const Graphics::Font *getEmbeddedFont(const TextXtra::StyleRun &style, bool isSmooth) {
+#ifdef USE_FREETYPE2
+	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
+	// The text engine of Director 11 does not use the bitmaps and does not make bold and italic ones, that of 11.5 does not use the kerning either
+	const int version = g_director->getVersion();
+	const int flags = version < 1100 ? Graphics::MacFontManager::kEmbeddedFontBitmaps | Graphics::MacFontManager::kEmbeddedFontKerning | Graphics::MacFontManager::kEmbeddedFontMatchCase
+		: version < 1150 ? Graphics::MacFontManager::kEmbeddedFontKerning : 0;
+	return fontMan->getEmbeddedFont(getUsedFont(style.font), MAX(style.size, 1), version < 1100 ? style.slant : (int)Graphics::kMacFontRegular,
+		isSmooth ? Graphics::kTTFRenderModeNormal : fontMan->getTTFRenderMode(), flags);
+#else
+	return nullptr;
+#endif
+}
+
 static int getFontId(const Common::String &name) {
 	const Common::String regular = getFontFile(name, false, false), bold = getFontFile(name, true, false), italic = getFontFile(name, false, true), boldItalic = getFontFile(name, true, true);
 	const Graphics::TTFMap fonts[] = {
@@ -611,6 +635,13 @@ static Common::u32char_type_t getDrawnChar(Common::u32char_type_t c, const TextX
 }
 
 static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &descent, int &descent3D) {
+	if (const Graphics::Font *font = getEmbeddedFont(style, false)) {
+		ascent = font->getFontAscent();
+		descent = font->getFontHeight() - ascent;
+		descent3D = descent - 1;
+		return;
+	}
+
 	const int family = getFontFamily(style.font), size = MAX(style.size, 1), entry = CLIP(size, 4, 72);
 	descent = (fontDescents[family][entry - 4] * size + entry / 2) / entry;
 	ascent = (fontHeights[family][entry - 4] * size + entry / 2) / entry - descent;
@@ -684,6 +715,8 @@ const Graphics::Font *TextXtraCastMember::getSmoothFont(const TextXtra::StyleRun
 #ifdef USE_FREETYPE2
 	if (!_settings[TextXtra::kAntiAlias] || style.size < _settings[TextXtra::kAntiAliasThreshold] || style.size < 1)
 		return nullptr;
+	if (const Graphics::Font *embedded = getEmbeddedFont(style, true))
+		return style.size > _settings[TextXtra::kAntiAliasThreshold] ? embedded : nullptr;
 	const Common::String file = getFontFile(style.font, style.slant & Graphics::kMacFontBold, style.slant & Graphics::kMacFontItalic);
 	Common::SharedPtr<Graphics::Font> &font = _smoothFonts[Common::String::format("%s %d", file.c_str(), style.size)];
 	if (!font)
@@ -701,6 +734,7 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 		smoothFonts.push_back(isSmooth ? getSmoothFont(style) : nullptr);
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	for (auto &line : lines) {
+		int left = 0;	// How far the characters are away from their places
 		for (uint i = line.start; i < line.end; i++) {
 			const uint run = findStyle(i);
 			const TextXtra::StyleRun style = getDrawnStyle(i);
@@ -708,8 +742,13 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 			const uint32 color = isBlack ? wm->findBestColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 			const int baseline = line.baseline + getBaselineShift(style);
 			const int x = line.positions[i - line.start], right = MAX(x, line.positions[i - line.start + 1]);	// The spacing can be negative
+			if (i == line.start || run != findStyle(i - 1))
+				left = 0;
 			if (_text[i] >= ' ')
-				font->drawChar(&surface, getDrawnChar(_text[i], style), x, baseline - font->getFontAscent(), color);
+				font->drawChar(&surface, getDrawnChar(_text[i], style), x - left, baseline - font->getFontAscent(), color);
+			// Bold characters of embedded fonts get wider places, but smooth ones are not bold
+			if ((style.slant & Graphics::kMacFontBold) && smoothFonts[run] && getEmbeddedFont(style, true))
+				left += fonts[i]->getCharWidth(getDrawnChar(_text[i], style)) - font->getCharWidth(getDrawnChar(_text[i], style));
 			if (style.slant & Graphics::kMacFontUnderline) {
 				const int thickness = MAX(style.size / 14, 1), y = baseline + MAX(style.size / 10, 1);
 				surface.fillRect(Common::Rect(x, y, right, y + thickness), color);
@@ -743,7 +782,7 @@ Datum TextXtraCastMember::getMissingFonts() const {
 	fonts.type = ARRAY;
 	fonts.u.farr = new FArray;
 	for (auto &style : _styles) {
-		bool isKnown = false;
+		bool isKnown = g_director->_wm->_fontMan->hasEmbeddedFont(style.font);
 		for (const char *name : systemFonts)
 			isKnown |= style.font.equalsIgnoreCase(name);
 		for (auto &font : fonts.u.farr->arr)
@@ -815,14 +854,16 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 	Common::Array<const Graphics::Font *> runFonts, widthFonts;
 	for (auto &style : _styles) {
 		const int slant = style.slant & (Graphics::kMacFontBold | Graphics::kMacFontItalic);
-		const Graphics::Font *font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), slant));
+		const Graphics::Font *font = getEmbeddedFont(style, false), *embeddedFont = font;
+		if (!font)
+			font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), slant));
 		Common::Array<Graphics::GlyphContour> outline;
 		if (hasOutlines && !font->getGlyphOutline('A', outline))
 			font = fontMan->getFont(Graphics::MacFont(getFontId("Arial"), MAX(style.size, 1), slant));
 		runFonts.push_back(font);
 		// Characters with smooth edges have other widths, also if they are drawn without
 		const Graphics::Font *smoothFont = getSmoothFont(style);
-		widthFonts.push_back(smoothFont ? smoothFont : font);
+		widthFonts.push_back(embeddedFont ? embeddedFont : smoothFont ? smoothFont : font);
 	}
 
 	Common::Array<int> widths, runs;
@@ -1469,7 +1510,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 	const uint first = splitStyle(start), last = end < _text.size() ? splitStyle(end) : _styles.size();
 	for (uint i = first; i < last; i++) {
 		if (isFont)
-			_styles[i].font = value.asString();
+			_styles[i].font = getUsedFont(value.asString());
 		else if (isSize)
 			_styles[i].size = getFontSizeToSet(number);
 		else if (isSpacing)
@@ -2194,7 +2235,7 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 	case kTheTextFont:
 		load();
 		for (auto &style : _styles)
-			style.font = d.asString();
+			style.font = getUsedFont(d.asString());
 		break;
 	case kTheTextSize:
 		load();
