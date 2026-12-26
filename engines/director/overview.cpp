@@ -728,6 +728,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	score->startPlay();
 	const bool isCursorVisible = CursorMan.showMouse(false);
 	_isPlayingAccelerator = true;
+	_acceleratorTakesKeys = !options.stopsOnClick;
 
 	do {
 		for (int i = 1; i <= length && !isOver; i++) {
@@ -749,7 +750,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 					score->_waitForClick = false;
 				else if (isClicked && options.stopsOnClick)
 					isOver = true;
-				if (g_director->shouldQuit() || (options.hasRect && !options.rect.contains(getMousePos())))
+				if (g_director->shouldQuit() || (!options.stopsOnClick && !_acceleratorTakesKeys) || (options.hasRect && !options.rect.contains(getMousePos())))
 					isOver = true;
 
 				g_director->draw();
@@ -759,7 +760,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 		}
 	} while (!isOver && (--repeats > 0 || options.isEndless));
 
-	_isPlayingAccelerator = false;
+	_isPlayingAccelerator = _acceleratorTakesKeys = false;
 	CursorMan.showMouse(isCursorVisible);
 	if (hasSound) {
 		getSoundManager()->stopSound(1);

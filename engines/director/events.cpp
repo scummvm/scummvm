@@ -450,6 +450,12 @@ bool Movie::processSysEvent(Common::Event &event) {
 		}
 		_vm->_heldKey = event.kbd.keycode;
 
+		if (_window->_acceleratorTakesKeys) {
+			if (event.kbd.keycode == Common::KEYCODE_PERIOD && (event.kbd.flags & (Common::KBD_CTRL | Common::KBD_META)))
+				_window->_acceleratorTakesKeys = false;
+			return true;
+		}
+
 		debugC(1, kDebugEvents, "Movie::processEvent(): movie '%s', keycode: %d", _macName.c_str(), _vm->_keyCode);
 
 		_lastEventTime = g_director->getMacTicks();

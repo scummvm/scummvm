@@ -317,6 +317,7 @@ public:
 	bool _resetScreen;
 	bool _playbackPaused;
 	bool _isPlayingAccelerator = false;
+	bool _acceleratorTakesKeys = false;		// Until Command-period
 	Datum _timeoutList;		// Of all movies which play in the window
 
 private:
