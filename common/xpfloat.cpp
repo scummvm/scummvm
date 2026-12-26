@@ -141,6 +141,11 @@ void XPFloat::toDoubleBitsSafe(uint64 &result, bool &outOverflowed, Semantics se
 			}
 
 			doubleBits = (static_cast<uint64>(signBit) << 63) | (static_cast<uint64>(adjustedExponent) << 52) | ((workMantissa >> 11) & 0xfffffffffffffu);
+
+			// Round to the nearest value, ties to even. A carry out of the mantissa raises the exponent.
+			const uint64 droppedBits = workMantissa & 0x7ff;
+			if (droppedBits > 0x400 || (droppedBits == 0x400 && (doubleBits & 1)))
+				doubleBits++;
 		}
 	}
 
