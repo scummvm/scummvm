@@ -1994,8 +1994,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheBlend:
 		{
-			// Convert from (0, 100) range to (0xff, 0x00)
-			int blend = (100 - CLIP(d.asInt(), 0, 100)) * 255 / 100;
+			// Convert from (0, 100) range to (0xff, 0x00). Other values wrap around: 150 is almost the same as 50
+			int blend = ((100 - d.asInt()) * 255 / 100) & 0xff;
 			if (blend != sprite->_blendAmount) {
 				sprite->_blendAmount = blend;
 				channel->setDirty();
