@@ -2088,6 +2088,23 @@ static Datum callAndWait(const Symbol &sym, int nargs) {
 	return g_lingo->_state->stack.size() > stackSize ? g_lingo->pop() : Datum();
 }
 
+// Remembers where a builtin starts to call handlers. If one of them changes the frame, this script
+// is frozen together with the handler. It goes on without the builtin, which then cannot take
+// the return value of the handler from the stack.
+class MessageCall {
+public:
+	MessageCall(bool allowRetVal) : _state(g_lingo->_state), _frame(_state->callstack.size()), _allowRetVal(allowRetVal) {}
+	~MessageCall() {
+		if (_state != g_lingo->_state && _frame < _state->callstack.size())
+			_state->callstack[_frame]->allowRetVal = _allowRetVal;
+	}
+
+private:
+	LingoState *_state;
+	uint _frame;
+	bool _allowRetVal;
+};
+
 // Helper: call a handler with "me" as its first argument, and extra args.
 static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs) {
 	g_lingo->push(me);
@@ -2150,6 +2167,7 @@ void LB::b_call(int nargs) {
 	Datum message = g_lingo->pop();
 	Common::String msgName = message.asString();
 
+	MessageCall messageCall(allowRetVal);
 	Datum result;
 	if (script.type == OBJECT) {
 		result = callBehaviorHandler(script, msgName, extraArgs);
@@ -3855,6 +3873,7 @@ void LB::b_sendAllSprites(int nargs) {
 	Datum message = g_lingo->pop();
 	Common::String msgName = message.asString();
 
+	MessageCall messageCall(allowRetVal);
 	Datum result;
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie ? movie->getScore() : nullptr;
@@ -3912,6 +3931,7 @@ void LB::b_sendSprite(int nargs) {
 	int spriteNum = g_lingo->pop().asInt();
 	Common::String msgName = message.asString();
 
+	MessageCall messageCall(allowRetVal);
 	Datum result;
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie ? movie->getScore() : nullptr;
