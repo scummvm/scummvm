@@ -1223,7 +1223,9 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 		} else {
 			// here, we use _inEditableArea is distinguish whether the current Beam cursor is set by director or ourself
 			// if we are not in the editable area but we are drawing the Beam cursor, then the cursor is set by director, thus we don't replace it
-			if (getCursorType() == kMacCursorBeam && _inEditableArea) {
+			// The Beam also stays outside while the user is selecting text
+			const bool isSelecting = _activeWidget && _activeWidget->isTrackingMouse() && event.type != Common::EVENT_LBUTTONUP;
+			if (getCursorType() == kMacCursorBeam && _inEditableArea && !isSelecting) {
 				replaceCursor(_tempType, _cursor);
 				_inEditableArea = false;
 			}
