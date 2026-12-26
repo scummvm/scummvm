@@ -530,6 +530,9 @@ void setupLabelSurface(Graphics::Surface &surf, uint w, uint h) {
 	surf.fillRect(Common::Rect(w,h), LABEL_TRANSPARENT_COLOR);
 }
 
+// outline of the labels in the Amiga version of BRA (bigred at 0x5f6c)
+static const byte kAmigaLabelOutlineColor = 1;
+
 GfxObj *Gfx::renderFloatingLabel(Font *font, char *text) {
 
 	Graphics::Surface *cnv = new Graphics::Surface;
@@ -541,7 +544,7 @@ GfxObj *Gfx::renderFloatingLabel(Font *font, char *text) {
 
 		setupLabelSurface(*cnv, w, h);
 
-		font->setColor((_gameType == GType_BRA) ? 0 : 7);
+		font->setColor((_gameType == GType_BRA) ? kAmigaLabelOutlineColor : 7);
 		font->drawString(cnv, 1, 0, text);
 		font->drawString(cnv, 1, 2, text);
 		font->drawString(cnv, 0, 1, text);
