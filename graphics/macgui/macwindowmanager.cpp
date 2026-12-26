@@ -1318,7 +1318,7 @@ void MacWindowManager::removeFromWindowList(BaseMacWindow *target) {
 }
 
 
-void MacWindowManager::invertOutline(const Common::Rect &rect) {
+void MacWindowManager::invertOutline(const Common::Rect &rect, bool isGray, const Common::Point &origin) {
 	Common::StackLock lock(_mutex);
 
 	if (!_screen || rect.isEmpty())
@@ -1330,7 +1330,8 @@ void MacWindowManager::invertOutline(const Common::Rect &rect) {
 	for (int y = rect.top; y < rect.bottom; y++) {
 		const bool isEdge = y == rect.top || y == rect.bottom - 1;
 		for (int x = rect.left; x < rect.right; x += isEdge ? 1 : MAX(rect.width() - 1, 1)) {
-			if (screen.contains(x, y))
+			const bool isDrawn = !isGray || (x - origin.x + y - origin.y) % 2 == 0;
+			if (isDrawn && screen.contains(x, y))
 				_screen->setPixel(x, y, _screen->getPixel(x, y) ^ mask);
 		}
 	}

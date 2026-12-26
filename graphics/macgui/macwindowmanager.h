@@ -369,8 +369,9 @@ public:
 
 	/**
 	 * Invert the outline of a rectangle directly on the screen, a second call restores it.
+	 * A gray outline is dotted, its dots are aligned to origin.
 	 */
-	void invertOutline(const Common::Rect &rect);
+	void invertOutline(const Common::Rect &rect, bool isGray = false, const Common::Point &origin = Common::Point());
 
 	void removeMarked();
 
