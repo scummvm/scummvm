@@ -321,8 +321,7 @@ def punyencode_filename(orig: str) -> str:
     - ensure filenames can't end in a space or dot
     """
     out = ""
-    for p in os.path.split(orig):
-        p = os.path.basename(p)
+    for p in orig.split("/"):
         if len(p) == 0:
             continue
         out += "/" + punyencode(p)
