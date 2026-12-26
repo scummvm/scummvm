@@ -30,8 +30,6 @@
  *
  *************************************/
 
-#include "common/tokenizer.h"
-
 #include "director/alert.h"
 #include "director/director.h"
 #include "director/lingo/lingo.h"
@@ -48,7 +46,8 @@
 
 /*
  * HyperCard XCMD
- * DoList okTitle, cancelTitle, items [, mode [, left, top]]
+ * DoList okTitle, cancelTitle, items, mode [, left, top]
+ * DoList dialogID, items, mode
  *   items: separated by commas
  *   mode: "DIS" and "CON" select several items, all others one
  * The result is the number of selected items and the items, separated by commas, or 0 after Cancel
@@ -76,23 +75,36 @@ void DoListXCMD::close(ObjectType type) {
 }
 
 void DoListXCMD::m_doList(int nargs) {
+	// Lingo has Unicode, the dialog the characters of its font
 	Common::StringArray args;
 	for (int i = 0; i < nargs; i++)
-		args.insert_at(0, g_lingo->pop().asString());
+		args.insert_at(0, g_lingo->pop().asString().decode(Common::kUtf8).encode(g_director->getPlatformEncoding()));
 
-	// shortcut: only one item can be selected, extend the dialog when a movie uses the other modes
-	if (args.size() != 4 && args.size() != 6) {
-		warning("DoListXCMD::m_doList: Unsupported number of arguments: %d", args.size());
-		g_lingo->_theResult = Datum(Common::String("0"));
+	g_lingo->_theResult = Datum(Common::String("0"));
+	if (args.size() == 3) {
+		warning("STUB: DoListXCMD::m_doList: The dialog '%s' of a resource file", args[0].c_str());
 		return;
 	}
-	if (args[3].hasPrefixIgnoreCase("DIS") || args[3].hasPrefixIgnoreCase("CON"))
-		warning("STUB: DoListXCMD::m_doList: Selecting several items");
+	if (args.size() != 4 && args.size() != 6) {
+		warning("DoListXCMD::m_doList: Unsupported number of arguments: %d", args.size());
+		return;
+	}
 
-	Common::StringArray items = Common::StringTokenizer(args[2], ",").split();
+	Common::StringArray items(1);
+	for (uint i = 0; i < args[2].size(); i++) {
+		if (args[2][i] == ',')
+			items.push_back(Common::String());
+		else
+			items.back() += args[2][i];
+	}
+	const ListMode mode = args[3].equalsIgnoreCase("DIS") ? kListDisjoint : args[3].equalsIgnoreCase("CON") ? kListContiguous : kListSingle;
 	const Common::Point pos = args.size() == 6 ? Common::Point(atoi(args[4].c_str()), atoi(args[5].c_str())) : Common::Point(100, 100);
-	const int selected = showListDialog(pos, args[0], args[1], items);
-	g_lingo->_theResult = Datum(selected < 0 ? Common::String("0") : "1," + items[selected]);
+
+	const Common::Array<int> selected = showListDialog(pos, args[0], args[1], items, mode);
+	Common::String result = Common::String::format("%d", selected.size());
+	for (int i : selected)
+		result += "," + items[i];
+	g_lingo->_theResult = Datum(result.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8));
 }
 
 }

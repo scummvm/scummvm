@@ -296,30 +296,48 @@ enum {
 
 class ListDialog : public AlertDialog {
 public:
-	ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items);
+	ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items, ListMode mode);
 
 	void paint() override;
 	bool processEvent(const Common::Event &event) override;
 
-	int _selected = -1;
+	Common::Array<bool> _isSelected;
 
 private:
+	enum Drag {
+		kDragNone,
+		kDragOne,		// Only the item below the mouse is selected
+		kDragRange,		// All from _anchor to the mouse
+		kDragSet		// All below the mouse become _setsSelected
+	};
+
 	int maxTop() const { return MAX<int>(0, _items.size() - kListRows); }
 	int thumbPos() const { return 16 + (maxTop() ? (_bar.height() - 48) * _top / maxTop() : 0); }
 	void scrollTo(int top);
+	void select(int from, int to, bool isSelected);
+	void selectAll(bool isSelected) { select(0, _items.size() - 1, isSelected); }
+	void press(int row);
+	void drag(int row);
 
 	const Common::StringArray &_items;
+	const ListMode _mode;
 	Common::Rect _list, _bar;
 	int _top = 0;
 	int _arrow = 0;			// Pressed
 	int _thumbOffset = -1;	// While it is dragged
-	bool _selecting = false;
+	Drag _drag = kDragNone;
+	int _anchor = 0;
+	int _lastRow = -1;
+	bool _setsSelected = true;
 	uint32 _lastClick = 0;
 	uint32 _nextScroll = 0;
 };
 
-ListDialog::ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items) :
-	AlertDialog(Common::Rect(pos.x - kListBoxFrame, pos.y - kListBoxFrame, pos.x + kListBoxWidth + kListBoxFrame, pos.y + kListBoxHeight + kListBoxFrame), buttons), _items(items) {
+ListDialog::ListDialog(const Common::Point &pos, Graphics::MacDialogButtonArray *buttons, const Common::StringArray &items, ListMode mode) :
+	AlertDialog(Common::Rect(pos.x - kListBoxFrame, pos.y - kListBoxFrame, pos.x + kListBoxWidth + kListBoxFrame, pos.y + kListBoxHeight + kListBoxFrame), buttons), _items(items), _mode(mode) {
+	_isSelected.resize(_items.size());
+	if (!_items.empty())
+		_isSelected[0] = true;
 	_list = Common::Rect(Common::Point(pos.x + 4, pos.y + 4), 176, kListRows * kListRowHeight);
 	_bar = Common::Rect(_list.right, _list.top - 1, _list.right + 16, _list.bottom + 1);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(pos.x + 201, pos.y + 33), 96, 36);
@@ -332,6 +350,54 @@ void ListDialog::scrollTo(int top) {
 	_top = top;
 }
 
+void ListDialog::select(int from, int to, bool isSelected) {
+	for (int i = MIN(from, to); i <= MAX(from, to); i++)
+		_isSelected[i] = isSelected;
+	_needsRedraw = true;
+}
+
+void ListDialog::press(int row) {
+	const int flags = _mode == kListSingle ? 0 : g_system->getEventManager()->getModifierState();
+	const bool isShift = flags & Common::KBD_SHIFT;
+	const bool isCommand = flags & (Common::KBD_CTRL | Common::KBD_META);
+	const bool isItem = row < (int)_items.size();
+	_drag = kDragSet;
+	_setsSelected = isShift || !isItem || !_isSelected[row];
+
+	if (isShift && _mode == kListContiguous) {
+		// From the first selected item, or from the last one if this is above them
+		int first = 0, last = _items.size() - 1;
+		while (first < last && !_isSelected[first])
+			first++;
+		while (last > first && !_isSelected[last])
+			last--;
+		_drag = kDragRange;
+		_anchor = !isItem || !_isSelected[first] ? row : row < first ? last : first;
+	} else if (!isShift && !isCommand) {
+		_drag = kDragOne;
+	}
+
+	if (_drag != kDragSet || (isCommand && _mode == kListContiguous))
+		selectAll(false);
+	if (!isItem)
+		_drag = kDragNone;
+	else if (_drag == kDragRange)
+		select(_anchor, row, true);
+	else
+		select(row, row, _drag == kDragOne || _setsSelected);
+	_lastRow = row;
+}
+
+void ListDialog::drag(int row) {
+	row = MIN<int>(row, _items.size() - 1);
+	if (row == _lastRow)
+		return;
+	if (_drag != kDragSet)
+		selectAll(false);
+	select(_drag == kDragRange ? _anchor : _drag == kDragSet ? _lastRow : row, row, _drag != kDragSet || _setsSelected);
+	_lastRow = row;
+}
+
 bool ListDialog::processEvent(const Common::Event &event) {
 	const Common::Point pos(event.mouse);
 	switch (event.type) {
@@ -339,13 +405,11 @@ bool ListDialog::processEvent(const Common::Event &event) {
 		if (_list.contains(pos)) {
 			const int row = _top + (pos.y - _list.top) / kListRowHeight;
 			const uint32 now = g_system->getMillis();
-			_shouldClose = row == _selected && now - _lastClick < g_system->getDoubleClickTime();
+			_shouldClose = row == _lastRow && now - _lastClick < g_system->getDoubleClickTime();
 			if (_shouldClose)
 				_pressedButton = 0;
 			_lastClick = now;
-			_selected = row < (int)_items.size() ? row : -1;
-			_selecting = true;
-			_needsRedraw = true;
+			press(row);
 			return true;
 		}
 		if (_bar.contains(pos)) {
@@ -368,20 +432,18 @@ bool ListDialog::processEvent(const Common::Event &event) {
 		}
 		break;
 	case Common::EVENT_MOUSEMOVE:
-		if (_selecting && pos.x >= _list.left && pos.x < _list.right) {
+		if (_drag && pos.x >= _list.left && pos.x < _list.right) {
 			if (pos.y < _list.top || pos.y >= _list.bottom)
 				scrollTo(_top + (pos.y < _list.top ? -1 : 1));
-			const int row = _top + CLIP<int>(pos.y - _list.top, 0, _list.height() - 1) / kListRowHeight;
-			_needsRedraw |= row != _selected;
-			_selected = MIN<int>(row, _items.size() - 1);
+			drag(_top + CLIP<int>(pos.y - _list.top, 0, _list.height() - 1) / kListRowHeight);
 		}
 		if (_thumbOffset >= 0)
 			scrollTo(((pos.y - _bar.top - _thumbOffset - 16) * maxTop() + (_bar.height() - 48) / 2) / (_bar.height() - 48));
-		return _selecting || _arrow || _thumbOffset >= 0;
+		return _drag || _arrow || _thumbOffset >= 0;
 	case Common::EVENT_LBUTTONUP: {
-		const bool wasPressed = _selecting || _arrow || _thumbOffset >= 0;
+		const bool wasPressed = _drag || _arrow || _thumbOffset >= 0;
 		_needsRedraw |= _arrow != 0;
-		_selecting = false;
+		_drag = kDragNone;
 		_arrow = 0;
 		_thumbOffset = -1;
 		return wasPressed;
@@ -415,7 +477,7 @@ void ListDialog::paint() {
 	_screen->frameRect(frame, black);
 	for (int row = 0; row < kListRows && _top + row < (int)_items.size(); row++) {
 		const Common::Rect r(_list.left, _list.top + row * kListRowHeight, _list.right, _list.top + (row + 1) * kListRowHeight);
-		const bool isSelected = _top + row == _selected;
+		const bool isSelected = _isSelected[_top + row];
 		if (isSelected)
 			_screen->fillRect(r, black);
 		_textFont->drawString(_screen, _items[_top + row], r.left + 4, r.top, r.width() - 4, isSelected ? white : black);
@@ -424,20 +486,24 @@ void ListDialog::paint() {
 	drawMacScrollBar(_screen, _bar, true, thumbPos(), maxTop() > 0, true, _arrow, pattern);
 }
 
-int showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items) {
+Common::Array<int> showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items, ListMode mode) {
+	Common::Array<int> selected;
 	Graphics::MacDialogButtonArray buttons;	// The dialog places and deletes them
 	buttons.push_back(new Graphics::MacDialogButton(okTitle.c_str(), 0, 0, 2, 2));
 	buttons.push_back(new Graphics::MacDialogButton(cancelTitle.c_str(), 0, 0, 2, 2));
-	ListDialog dialog(pos, &buttons, items);
+	ListDialog dialog(pos, &buttons, items, mode);
 	if (!dialog.fitsScreen()) {
 		warning("showListDialog: No space for the dialog");
-		return -1;
+		return selected;
 	}
-	dialog._selected = items.empty() ? -1 : 0;
 	const int button = dialog.run();
 	if (button == Graphics::kMacDialogQuitRequested)
 		g_director->processEventQUIT();
-	return button == 0 ? dialog._selected : -1;
+	for (uint i = 0; i < items.size() && button == 0; i++) {
+		if (dialog._isSelected[i])
+			selected.push_back(i);
+	}
+	return selected;
 }
 
 } // End of namespace Director

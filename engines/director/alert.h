@@ -31,8 +31,14 @@ namespace Director {
 // Shows an alert like the one of the original and waits until it is closed
 void showAlert(const Common::U32String &text);
 
-// Shows a list of items in a dialog with this place of its content, and returns the selected one or -1
-int showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items);
+enum ListMode {
+	kListSingle,
+	kListDisjoint,		// Shift and Command select further items
+	kListContiguous		// Shift selects all between two items
+};
+
+// Shows a list of items in a dialog with this place of its content, and returns the selected ones, none after Cancel
+Common::Array<int> showListDialog(const Common::Point &pos, const Common::String &okTitle, const Common::String &cancelTitle, const Common::StringArray &items, ListMode mode);
 
 } // End of namespace Director
 
