@@ -160,8 +160,8 @@ static void openAnimationFile(File *file, String name, AnimationFolder folder) {
 	// for real file paths we have to apply the folder and do a couple fallback
 	const char *extension = g_engine->isV3() ? ".AN0" : ".ANI";
 	String fullPath;
-	const auto getFullPath = [&] (AnimationFolder folder) {
-		switch (folder) {
+	const auto getFullPath = [&] (AnimationFolder _folder) {
+		switch (_folder) {
 		case AnimationFolder::Animations:
 			fullPath = "Animaciones/";
 			break;
