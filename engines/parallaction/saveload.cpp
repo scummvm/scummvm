@@ -245,6 +245,10 @@ void SaveLoad_ns::setPartComplete(const char *part) {
 
 	if (!alreadyPresent) {
 		Common::OutSaveFile *outFile = getOutSaveFile(SPECIAL_SAVESLOT);
+		if (!outFile) {
+			warning("Can't save the completed parts of the game");
+			return;
+		}
 		outFile->writeString(s);
 		outFile->writeString(part);
 		outFile->finalize();
@@ -256,7 +260,9 @@ void SaveLoad_ns::getGamePartProgress(bool *complete, int size) {
 	assert(complete && size >= 3);
 
 	Common::InSaveFile *inFile = getInSaveFile(SPECIAL_SAVESLOT);
-	Common::String s = inFile->readLine();
+	Common::String s;
+	if (inFile)
+		s = inFile->readLine();
 	delete inFile;
 
 	complete[0] = s.contains("dino");
