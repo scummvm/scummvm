@@ -1012,6 +1012,7 @@ void Score::killScriptInstances(int frameNum) {
 			_disableGoPlayUpdateStage = prevDis;
 
 			channel->_scriptInstanceList = Datum();
+			channel->_isImpliedActive = false;
 			channel->_sprite->_behaviors.clear();
 			debugC(1, kDebugLingoExec, "Score::killScriptInstances(): Killed script instances for channel %d. frame %d [%d-%d]",
 					i + 1, frameNum, channel->_startFrame, channel->_endFrame);

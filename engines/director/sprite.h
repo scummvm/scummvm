@@ -127,6 +127,8 @@ public:
 	bool isAutoTab() const;
 
 	bool respondsToMouse();
+	bool respondsToRollover();	// D6+
+	static bool hasMouseHandler(const ScriptContext *script, bool isRollover);	// D6+
 	bool isActive();
 	bool shouldHilite();
 	bool isButton();	// Also text members which are buttons by the type of the sprite, not for VideoWorks

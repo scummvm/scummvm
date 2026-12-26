@@ -1041,8 +1041,24 @@ const Common::Array<Datum> &Channel::getScriptInstances() const {
 	return _scriptInstanceList.type == ARRAY ? _scriptInstanceList.u.farr->arr : none;
 }
 
+bool Channel::hasMouseBehavior(bool isRollover) const {
+	if (_isImpliedActive && _visible)
+		return true;
+
+	if (_scriptInstanceList.isVoid()) {
+		for (auto &it : _sprite->_behaviors)
+			if (Sprite::hasMouseHandler(_sprite->_movie->getScriptContext(kScoreScript, it.memberID), isRollover))
+				return true;
+	}
+	for (auto &it : getScriptInstances())
+		if (it.type == OBJECT && it.u.obj->getObjType() == kScriptObj && Sprite::hasMouseHandler(static_cast<ScriptContext *>(it.u.obj), isRollover))
+			return true;
+	return false;
+}
+
 void Channel::setScriptInstances(const Datum &list) {
 	_scriptInstanceList = list;
+	_isImpliedActive = g_director->getVersion() >= 700 && !getScriptInstances().empty();
 	if (_startFrame <= 0)
 		_startFrame = 1;
 	if (_endFrame < _startFrame)

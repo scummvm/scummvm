@@ -164,6 +164,8 @@ public:
 	Datum _scriptInstanceList;	// VOID or a list, which scripts can change and share
 	const Common::Array<Datum> &getScriptInstances() const;
 	void setScriptInstances(const Datum &list);
+	bool hasMouseBehavior(bool isRollover) const;
+	bool _isImpliedActive = false;	// A list from Lingo gets all mouse events
 	Datum _xtraData; // Used by Asset Xtras, until another sprite starts here
 
 private:

@@ -1973,9 +1973,29 @@ uint16 Score::getSpriteIDFromPos(Common::Point pos) {
 }
 
 uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
+	const bool isD6 = g_director->getVersion() >= 600;
 	for (uint16 i : getChannelsInFront()) {
+		if (isD6 && !_channels[i]->_sprite->_cast)
+			continue;
 		CollisionTest test = _channels[i]->isMouseIn(pos);
-		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || !_channels[i]->getScriptInstances().empty()))
+		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || (isD6 && _channels[i]->hasMouseBehavior(false))))
+			return i;
+		else if (test == kCollisionHole)
+			break;
+	}
+
+	return 0;
+}
+
+uint16 Score::getRolloverSpriteIDFromPos(Common::Point pos) {
+	if (g_director->getVersion() < 600)
+		return getMouseSpriteIDFromPos(pos);
+
+	for (uint16 i : getChannelsInFront()) {
+		if (!_channels[i]->_sprite->_cast)
+			continue;
+		CollisionTest test = _channels[i]->isMouseIn(pos);
+		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToRollover() || _channels[i]->hasMouseBehavior(true)))
 			return i;
 		else if (test == kCollisionHole)
 			break;

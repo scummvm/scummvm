@@ -357,6 +357,28 @@ bool Sprite::isAutoTab() const {
 	return _editable || (_cast && _cast->_type == kCastText && static_cast<TextCastMember *>(_cast)->isAutoTab());
 }
 
+// Clicks and the pointer go through sprites without handlers for them
+bool Sprite::hasMouseHandler(const ScriptContext *script, bool isRollover) {
+	if (!script)
+		return false;
+	// Before Director 7 empty scripts keep the clicks away from the sprites below
+	if (!isRollover && g_director->getVersion() < 700 && script->_eventHandlers.empty() && script->_functionHandlers.empty())
+		return true;
+
+	static const LEvent clicks[] = { kEventMouseDown, kEventMouseUp, kEventRightMouseDown, kEventRightMouseUp };
+	static const LEvent rollovers[] = { kEventMouseEnter, kEventMouseLeave, kEventMouseWithin };
+	for (int i = 0; i < (isRollover ? ARRAYSIZE(rollovers) : ARRAYSIZE(clicks)); i++)
+		if (script->_eventHandlers.contains(isRollover ? rollovers[i] : clicks[i]))
+			return true;
+	return false;
+}
+
+bool Sprite::respondsToRollover() {
+	if (_cast && _cast->_type == kCastMovie && ((MovieCastMember *)_cast)->_enableScripts)
+		return true;
+	return hasMouseHandler(_movie->getScriptContext(kCastScript, _castId), true);
+}
+
 bool Sprite::respondsToMouse() {
 	if (_moveable)
 		return true;
@@ -366,18 +388,15 @@ bool Sprite::respondsToMouse() {
 
 	// A movie cast member is interactive only when its scripts are enabled:
 	// its embedded movie may then have mouse handlers to route clicks into.
-	if (_cast && _cast->_type == kCastMovie)
+	if (_cast && _cast->_type == kCastMovie && (((MovieCastMember *)_cast)->_enableScripts || g_director->getVersion() < 600))
 		return ((MovieCastMember *)_cast)->_enableScripts;
 
 	const TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(_cast);
 	if (text && (!text->_links.empty() || getEditable() || text->hasScrollBar()))
 		return true;
 
-	// TODO: Check if we need to check against individual events like below
-	if (g_director->getVersion() >= 600) {
-		if (_behaviors.size() > 0)
-			return true;
-	}
+	if (g_director->getVersion() >= 600)
+		return hasMouseHandler(_movie->getScriptContext(kCastScript, _castId), false);
 
 	ScriptContext *spriteScript = _movie->getScriptContext(kScoreScript, _scriptId);
 	if (spriteScript && (spriteScript->_eventHandlers.contains(kEventGeneric)

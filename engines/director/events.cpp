@@ -240,7 +240,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		else
 			spriteId = _score->getMouseSpriteIDFromPos(event.mouse);
 
-		_currentHoveredSpriteId = spriteId;
+		_currentHoveredSpriteId = g_director->getVersion() < 600 ? spriteId : _score->getRolloverSpriteIDFromPos(event.mouse);
 		_lastMousePos = event.mouse;
 	}
 
@@ -300,14 +300,14 @@ bool Movie::processSysEvent(Common::Event &event) {
 				if (g_system->getEventManager()->getButtonState() == 0)
 					return true;
 
-			if (spriteId > 0) {
-				if (spriteId != _lastEnteredChannelId) {
+			if (_currentHoveredSpriteId > 0) {
+				if (_currentHoveredSpriteId != _lastEnteredChannelId) {
 					if (_lastEnteredChannelId) {
 						processEvent(kEventMouseLeave, _lastEnteredChannelId);
 					}
 
-					_lastEnteredChannelId = spriteId;
-					processEvent(kEventMouseEnter, spriteId);
+					_lastEnteredChannelId = _currentHoveredSpriteId;
+					processEvent(kEventMouseEnter, _currentHoveredSpriteId);
 				}
 			} else {
 				if (_lastEnteredChannelId) {
