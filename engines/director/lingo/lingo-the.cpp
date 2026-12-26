@@ -3025,7 +3025,7 @@ static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	case CASTREF: {
 		CastMember *member = movie ? movie->getCastMember(*obj.u.cast) : nullptr;
 		return propName.equalsIgnoreCase("media") || entityFields.contains(Common::String::format("%d%s", kTheCast, propName.c_str())) ||
-			(member && member->hasProp(propName));
+			!member || member->hasProp(propName);
 	}
 	case CASTLIBREF:
 		return entityFields.contains(Common::String::format("%d%s", kTheCastLib, propName.c_str()));
@@ -3173,8 +3173,8 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 				// In real Director, accessing -any- of the properties will
 				// be allowed, but return garbage.
 				warning("Lingo::getObjectProp(): %s not found, but within cast ID range", id.asString().c_str());
-			} else if (!emptyAllowed) {
-				// Cast member ID is out of range, throw a Lingo error
+			} else if (!emptyAllowed && g_director->getVersion() < 800) {
+				// Cast member ID is out of range, throw a Lingo error. Later versions return VOID
 				g_lingo->lingoError("Lingo::getObjectProp(): %s not found and out of cast ID range", id.asString().c_str());
 			}
 
