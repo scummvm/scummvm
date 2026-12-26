@@ -702,7 +702,7 @@ void MacMenu::clearSubMenu(int id) {
 	menu->submenu->highlight = -1;
 }
 
-void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items) {
+void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items, int commandId) {
 	Common::String text;
 	int style = 0;
 	char shortcut = 0;
@@ -722,7 +722,7 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 				text.clear();
 				enabled = false;
 			}
-			const int id = addMenuItem(submenu, text, 0, style, shortcut, enabled, mark != 0);
+			const int id = addMenuItem(submenu, text, commandId, style, shortcut, enabled, mark != 0);
 			submenu->items[id]->checkSymbol = mark;
 			submenu->items[id]->iconId = icon ? 256 + icon : 0;
 			text.clear();
@@ -776,100 +776,11 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 void MacMenu::createSubMenuFromString(int id, const char *str, int commandId) {
 	clearSubMenu(id);
 
-	Common::String string(str);
 	MacMenuSubMenu *submenu = getSubmenu(nullptr, id);
 
 	if (submenu == nullptr)
 		submenu = addSubMenu(nullptr, id);
-	appendMenu(submenu, string, commandId);
-}
-
-void MacMenu::appendMenu(MacMenuSubMenu *submenu, const Common::String &string, int commandId) {
-	Common::String item;
-
-	for (uint i = 0; i < string.size(); i++) {
-		while (i < string.size() && (string[i] != ';' && string[i] != '\r')) // Read token, consume \r for popup menu (MacPopUp)
-			item += string[i++];
-
-		if (item.lastChar() == ']') { // we have command id
-			item.deleteLastChar();
-
-			const char *p = strrchr(item.c_str(), '[');
-
-			p++;
-
-			if (p == NULL) {
-				error("MacMenu::createSubMenuFromString(): Malformed menu item: '%s', bad format for actionId", item.c_str());
-			}
-
-			commandId = atoi(p);
-
-			item = Common::String(item.c_str(), p - 1);
-		}
-
-		if ((item == "(-") || (item.hasPrefix("-"))) {
-			addMenuItem(submenu, NULL, 0);
-		} else {
-			bool enabled = true;
-			bool checked = false;
-			int style = 0;
-			char shortcut = 0;
-			const char *shortPtr = strrchr(item.c_str(), '/');
-			if (shortPtr != NULL) {
-				if (strlen(shortPtr) >= 2) {
-					shortcut = shortPtr[1];
-					item.deleteChar(shortPtr - item.c_str());
-					item.deleteChar(shortPtr - item.c_str());
-				} else {
-					// if we only have one / without shortcut key, we skip it.
-					item.deleteChar(shortPtr - item.c_str());
-					// error("MacMenu::createSubMenuFromString(): Unexpected shortcut: '%s', item '%s' in menu '%s'", shortPtr, item.c_str(), string.c_str());
-				}
-			}
-
-			while (item.size() >= 2 && item[item.size() - 2] == '<') {
-				char c = item.lastChar();
-				if (c == 'B') {
-					style |= kMacFontBold;
-				} else if (c == 'I') {
-					style |= kMacFontItalic;
-				} else if (c == 'U') {
-					style |= kMacFontUnderline;
-				} else if (c == 'O') {
-					style |= kMacFontOutline;
-				} else if (c == 'S') {
-					style |= kMacFontShadow;
-				} else if (c == 'C') {
-					style |= kMacFontCondense;
-				} else if (c == 'E') {
-					style |= kMacFontExtend;
-				}
-				item.deleteLastChar();
-				item.deleteLastChar();
-			}
-
-			Common::String tmpitem(item);
-			tmpitem.trim();
-			// is that any places locate a parenthese will disable the item, or only the first char and last char counts.
-			if (tmpitem.size() > 0 && (tmpitem[0] == '(' || tmpitem.lastChar() == '(')) {
-				enabled = false;
-
-				for (uint j = 0; j < item.size(); j++)
-					if (item[j] == '(') {
-						item.deleteChar(j);
-						break;
-					}
-			} else if (tmpitem.size() >= 2 && tmpitem[0] == '!' && (uint8)tmpitem[1] == 195) {
-				// this is the !√ situation, we need to set item checked, 195 represent √ in director
-				checked = true;
-				item = item.substr(2, Common::String::npos);
-			}
-
-			addMenuItem(submenu, item, commandId, style, shortcut, enabled, checked);
-		}
-
-		item.clear();
-	}
+	appendMarkedItems(submenu, str, commandId);
 }
 
 const Font *MacMenu::getMenuFont(int slant) {

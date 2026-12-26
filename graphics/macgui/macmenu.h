@@ -141,9 +141,8 @@ public:
 	 * Adds items separated by semicolons or returns like the Menu Manager. Their marks count anywhere in the text:
 	 * ( disables the item, /X is its key, <X a style, !X the character in front of it, ^X the number of its icon.
 	 */
-	void appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items);
+	void appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &items, int commandId = 0);
 	void createSubMenuFromString(int id, const char *string, int commandId);
-	void appendMenu(MacMenuSubMenu *submenu, const Common::String &string, int commandId);
 	void clearSubMenu(int id);
 
 	MacMenuSubMenu *getSubmenu(MacMenuSubMenu *submenu, int index);

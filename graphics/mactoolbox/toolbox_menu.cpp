@@ -41,7 +41,7 @@ void Toolbox::AppendMenu(MenuHandle &theMenu, const Common::U32String &data) {
 			debugC(0, kDebugLevelMacToolbox, "Toolbox::AppendMenu: menu ID %d not found, skipping", theMenu->menuID);
 			return;
 		}
-		_defaultMenu->appendMenu(sub, data.encode(Common::kMacRoman), 0);
+		_defaultMenu->appendMarkedItems(sub, data.encode(Common::kMacRoman));
 		Common::U32StringTokenizer tok(data, "\r;");
 		while (!tok.empty()) {
 			Common::U32String token = tok.nextToken();
