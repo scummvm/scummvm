@@ -229,8 +229,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// No, it doesn't make sense, but it's what Director does.
 			if (_mouseDownWasInButton && event.channelId) {
 				Sprite *sprite = _score->_channels[event.channelId]->_sprite;
-				if (sprite->isButton())
-					sprite->_cast->_hilite = !sprite->_cast->_hilite;
+				if (sprite->isButton() && _checkBoxAccess != 2)
+					sprite->_cast->_hilite = _checkBoxAccess == 1 || !sprite->_cast->_hilite;
 			}
 			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
 				_score->clickButtonVW(event.channelId);
