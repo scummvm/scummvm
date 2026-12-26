@@ -318,6 +318,8 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 		_defaultStyle = _styles[0];
 		_appendedStyle = _defaultStyle;
 		_paragraphs.resize(1);
+		if (g_director->getVersion() >= 1100)
+			_settings[TextXtra::kAntiAliasThreshold] = 0;
 		_loaded = true;
 		return;
 	}
@@ -836,13 +838,24 @@ uint TextXtraCastMember::getParagraph(uint position) const {
 }
 
 // Where the text after a tab starts
-static int getTabPosition(const TextXtra::ParagraphStyle &paragraph, int x, int width, int decimalWidth) {
+// The next stop is more than a pixel away, a left one set in Director 11 can be at the same place
+// shortcut: Director 11 has other positions if the text before a right or centered stop does not fit, needs a movie which has that
+static int getTabPosition(const TextXtra::ParagraphStyle &paragraph, int x, int lineStart, int right, int width, int decimalWidth) {
+	const uint16 version = g_director->getVersion();
+	const bool isDirector110 = version >= 1100 && version < 1150;
+	const int first = version >= 1100 ? x : x + 2;
 	const TextXtra::Tab *next = nullptr;
 	for (auto &tab : paragraph.tabs)
-		if (tab.position > x && (!next || tab.position < next->position))
+		if (tab.position >= first + (version >= 1100 && tab.type != TextXtra::kTabLeft) && (tab.position < right || isDirector110) && (!next || tab.position < next->position))
 			next = &tab;
-	if (!next)
-		return (x / TextXtra::kDefaultTabWidth + 1) * TextXtra::kDefaultTabWidth;
+	// A hanging indent is a stop too
+	const int indent = paragraph.leftIndent + MAX(paragraph.firstIndent, 0);
+	if (!isDirector110 && indent > 0 && indent >= first && (!next || next->position > indent))
+		return indent;
+	if (!next) {
+		const int base = isDirector110 ? lineStart : 0;
+		return ((version >= 1100 ? x : x + 1) - base) / TextXtra::kDefaultTabWidth * TextXtra::kDefaultTabWidth + TextXtra::kDefaultTabWidth + base;
+	}
 	switch (next->type) {
 	case TextXtra::kTabCenter:
 		return MAX(next->position - width / 2, x);
@@ -867,25 +880,35 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		if (hasOutlines && !font->getGlyphOutline('A', outline))
 			font = fontMan->getFont(Graphics::MacFont(getFontId("Arial"), MAX(style.size, 1), slant));
 		runFonts.push_back(font);
-		// Characters with smooth edges have other widths, also if they are drawn without
-		const Graphics::Font *smoothFont = getSmoothFont(style);
+		// Characters with smooth edges have other widths, also if they are drawn without, but not in Director 11
+		const Graphics::Font *smoothFont = g_director->getVersion() < 1100 ? getSmoothFont(style) : nullptr;
 		widthFonts.push_back(embeddedFont ? embeddedFont : smoothFont ? smoothFont : font);
 	}
 
-	Common::Array<int> widths, runs;
+	Common::Array<int> widths, kerning, runs;
 	for (uint i = 0, run = 0; i < _text.size(); i++) {
 		while (run + 1 < _styles.size() && _styles[run + 1].start <= i)
 			run++;
 		runs.push_back(run);
 		fonts.push_back(runFonts[run]);
 		int width = TextXtra::isLineBreak(_text[i]) ? 0 : widthFonts[run]->getCharWidth(getDrawnChar(_text[i], _styles[run])) + _styles[run].charSpacing;
-		const bool isKerned = _settings[TextXtra::kKerning] && _styles[run].size >= _settings[TextXtra::kKerningThreshold];
-		if (isKerned && i + 1 < _text.size() && (run + 1 == _styles.size() || _styles[run + 1].start > i + 1))
-			width += widthFonts[run]->getKerningOffset(_text[i], _text[i + 1]);
+		int exactKerning = 0;
+		if (_settings[TextXtra::kKerning] && i + 1 < _text.size()) {
+			const int threshold = _settings[TextXtra::kKerningThreshold];
+			if (g_director->getVersion() >= 1100) {
+				// Only the sum is rounded. Director 11.5 kerns large characters twice
+				const int passes = (_styles[run].size > threshold) + (g_director->getVersion() >= 1150 && _styles[run].size >= threshold);
+				exactKerning = passes * widthFonts[run]->getExactKerningOffset(_text[i], _text[i + 1]);
+			} else if (_styles[run].size >= threshold && (run + 1 == _styles.size() || _styles[run + 1].start > i + 1)) {
+				width += (widthFonts[run]->getExactKerningOffset(_text[i], _text[i + 1]) + 0x8000) >> 16;
+			}
+		}
 		widths.push_back(width);
+		kerning.push_back(exactKerning);
 	}
 
 	Common::Array<TextXtra::Line> lines;
+	const bool isDirector110 = g_director->getVersion() >= 1100 && g_director->getVersion() < 1150;
 	int bottom = 0;
 	uint paragraph = 0;
 	bool isFirst = true;	// In its paragraph
@@ -895,9 +918,12 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		TextXtra::Line line;
 		line.start = i;
 
-		// The lines are broken after the last space which fits, spaces may be outside
+		// The lines are broken after the last space which fits, spaces may be outside.
+		// Before Director 11 a tab stays with the word behind it
+		const bool keepsTabs = g_director->getVersion() < 1100;
+		bool isBehindTab = false;
 		uint next = i, lastSpace = i;
-		int x = left;
+		int unkerned = left, exactKerning = 0, x = left;
 		for (; next < _text.size() && !TextXtra::isLineBreak(_text[next]); next++) {
 			line.positions.push_back(x);
 			if (_text[next] == '\t') {
@@ -907,16 +933,27 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 						decimalWidth = width;
 					width += widths[j];
 				}
-				x = getTabPosition(format, x, width, decimalWidth < 0 ? width : decimalWidth);
-				lastSpace = next + 1;
+				// Director 11.0 forgets the fraction of the kerning here
+				const int start = isDirector110 ? x : unkerned + (exactKerning >> 16);
+				const int stop = getTabPosition(format, start, left, right, width, decimalWidth < 0 ? width : decimalWidth);
+				unkerned = isDirector110 ? stop : unkerned + stop - start;
+				if (isDirector110)
+					exactKerning = 0;
+				x = unkerned + ((exactKerning + 0x8000) >> 16);
+				isBehindTab = keepsTabs && next > i;
+				lastSpace = isBehindTab ? next : next + 1;
 				continue;
 			}
 			if (_wordWrap && _text[next] != ' ' && x + widths[next] >= right && next > i) {
 				line.positions.pop_back();
 				break;
 			}
-			x += widths[next];
-			if (_text[next] == ' ')
+			unkerned += widths[next];
+			exactKerning += kerning[next];
+			x = unkerned + ((exactKerning + 0x8000) >> 16);
+			if (_text[next] != ' ')
+				isBehindTab = false;
+			else if (!isBehindTab)
 				lastSpace = next + 1;
 		}
 		const bool isLast = next == _text.size() || TextXtra::isLineBreak(_text[next]);
