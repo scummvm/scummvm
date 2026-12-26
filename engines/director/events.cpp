@@ -213,6 +213,12 @@ bool Movie::leaveField() {
 	return true;
 }
 
+// Before Director 7 a held sprite goes to the mouse in every frame, also if that rests
+void Movie::dragHeldSprite() {
+	if (_vm->getVersion() >= 200 && _vm->getVersion() < 700 && _currentDraggedChannel && _currentDraggedChannel->_sprite->_moveable)
+		dragSprite(_window->getMousePos());
+}
+
 void Movie::dragSprite(const Common::Point &mousePos) {
 	const Common::Point pos = _currentDraggedChannel->constrainPosition(_draggingSpriteOffset + mousePos);
 	_currentDraggedChannel->setPosition(pos.x, pos.y);

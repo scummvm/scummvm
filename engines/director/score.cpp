@@ -811,6 +811,9 @@ void Score::update() {
 		}
 	}
 
+	// The scripts of the frame can place the sprite elsewhere afterwards
+	_movie->dragHeldSprite();
+
 	// For previous frame
 	if (!_window->_newMovieStarted && !_window->_playbackPaused) {
 		// When Lingo::func_goto* is called, _nextFrame is set
