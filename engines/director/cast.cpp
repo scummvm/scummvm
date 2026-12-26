@@ -823,6 +823,19 @@ uint32 Cast::getConfigSize() {
 	return 0;
 }
 
+uint32 Cast::getFileLibResourceId() const {
+	if (!_isExternal)
+		return _libResourceId;
+
+	// External casts have a single library. Its resource id lives in the
+	// cast file's own KEY* table (1024 in D5/D6, e.g. 0x00010400 in D7+),
+	// so resolve it from the archive's CAS* resource instead of assuming 1024.
+	Common::Array<uint16> casStar = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', '*'));
+	if (casStar.empty())
+		return 1024;
+	return _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
+}
+
 void Cast::loadCast() {
 	Common::SeekableReadStreamEndian *r = nullptr;
 
@@ -851,7 +864,9 @@ void Cast::loadCast() {
 	}
 
 	// Font Mapping D4
-	if ((r = _castArchive->getMovieResourceIfPresent(MKTAG('F', 'm', 'a', 'p'))) != nullptr) {
+	// Every cast library in a file has a table of its own
+	if (_vm->getVersion() >= 400 && _castArchive->hasResource(MKTAG('F', 'm', 'a', 'p'), -1)
+			&& (r = _castArchive->getFirstResource(MKTAG('F', 'm', 'a', 'p'), getFileLibResourceId())) != nullptr) {
 		loadFontMapV4(*r);
 		delete r;
 	}
@@ -902,16 +917,7 @@ void Cast::loadCast() {
 	if (!_loadedCast)
 		_loadedCast = new Common::HashMap<int, CastMember *>();
 
-	// External casts have a single library. Its resource id lives in the
-	// cast file's own KEY* table (1024 in D5/D6, e.g. 0x00010400 in D7+),
-	// so resolve it from the archive's CAS* resource instead of assuming 1024.
-	uint32 libResourceId = _libResourceId;
-	if (_isExternal) {
-		libResourceId = 1024;
-		Common::Array<uint16> casStar = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', '*'));
-		if (!casStar.empty())
-			libResourceId = _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
-	}
+	const uint32 libResourceId = getFileLibResourceId();
 
 	if (cast.size() > 0) {
 		debugC(2, kDebugLoading, "****** Loading CASt resources for libId %d (%s), resourceId %d", _castLibID, _castName.c_str(), libResourceId);
