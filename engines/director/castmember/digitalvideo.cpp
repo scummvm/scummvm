@@ -811,7 +811,14 @@ Datum DigitalVideoCastMember::getField(int field) {
 	case kTheCrop:
 		d = _crop;
 		break;
+	case kTheLoaded:
+		d = isWithoutFile() ? Datum(0) : CastMember::getField(field);
+		break;
 	case kTheDigitalVideoType:
+		if (isWithoutFile()) {
+			d = Datum(0);
+			break;
+		}
 		if (_videoType == kDVVideoForWindows) {
 			d = Datum("videoForWindows");
 		} else {
@@ -853,7 +860,7 @@ Datum DigitalVideoCastMember::getField(int field) {
 	case kTheTimeScale:
 		// quicktime defaults to 600
 		// happens irrespective of what the digitalVideoTimeScale is set to
-		d = Datum(600);
+		d = Datum(isWithoutFile() ? 0 : 600);
 		break;
 	case kTheVideo:
 		d = _enableVideo;

@@ -247,6 +247,11 @@ Datum MovieCastMember::getField(int field) {
 	Datum d;
 
 	switch (field) {
+	case kTheLoaded:
+	case kTheMediaReady:
+		// A new one without a file
+		d = isWithoutFile() ? Datum(0) : FilmLoopCastMember::getField(field);
+		break;
 	case kTheCenter:
 		d = Datum((int)_center);
 		break;

@@ -56,6 +56,7 @@ public:
 	Cast *getCast() { return _cast; }
 	uint16 getID() { return _castId; }
 	CastMemberInfo *getInfo();
+	bool isWithoutFile();	// Made by new() in Director 7 and later, and still without a linked file
 
 	virtual void load();
 	virtual void unload();
