@@ -32,6 +32,9 @@
 #include "backends/platform/ios7/ios7_osys_main.h"
 
 #include <TargetConditionals.h>
+#if TARGET_OS_IOS
+#include <AVFoundation/AVAudioSession.h>
+#endif
 
 enum {
 	kGamepadControllerOpacityChanged = 'gcoc',
@@ -87,6 +90,7 @@ private:
 	GUI::PopUpWidget *_orientationGamesPopUp;
 
 	GUI::CheckboxWidget *_onscreenCheckbox;
+	GUI::CheckboxWidget *_respectSilentModeCheckbox = nullptr;
 #endif
 	bool _enabled;
 };
@@ -109,9 +113,12 @@ IOS7OptionsWidget::IOS7OptionsWidget(GuiObject *boss, const Common::String &name
 	_keyboardFnBarCheckbox = new GUI::CheckboxWidget(widgetsBoss(), "IOS7OptionsDialog.KeyboardFunctionBar", _("Show keyboard function bar"));
 
 #if TARGET_OS_IOS
-	_preferredTouchModeDesc = new GUI::StaticTextWidget(widgetsBoss(), "IOS7OptionsDialog.PreferredTouchModeText", _("Choose the preferred touch mode:"));
-
 	const bool inAppDomain = domain.equalsIgnoreCase(Common::ConfigManager::kApplicationDomain);
+
+	if (inAppDomain)
+		_respectSilentModeCheckbox = new GUI::CheckboxWidget(widgetsBoss(), "IOS7OptionsDialog.RespectSilentMode", _("Respect Silent Mode"));
+
+	_preferredTouchModeDesc = new GUI::StaticTextWidget(widgetsBoss(), "IOS7OptionsDialog.PreferredTouchModeText", _("Choose the preferred touch mode:"));
 
 	if (inAppDomain) {
 		_preferredTouchModeMenusDesc = new GUI::StaticTextWidget(widgetsBoss(), "IOS7OptionsDialog.TouchModeMenusText", _("In menus"));
@@ -195,9 +202,12 @@ void IOS7OptionsWidget::defineLayout(GUI::ThemeEval &layouts, const Common::Stri
 	            .addWidget("GamepadControllerMinimalLayout", "Checkbox")
                 .addWidget("KeyboardFunctionBar", "Checkbox");
 #if TARGET_OS_IOS
-	layouts.addWidget("PreferredTouchModeText", "", -1, layouts.getVar("Globals.Line.Height"));
-
 	const bool inAppDomain = _domain.equalsIgnoreCase(Common::ConfigManager::kApplicationDomain);
+
+	if (inAppDomain)
+		layouts.addWidget("RespectSilentMode", "Checkbox");
+
+	layouts.addWidget("PreferredTouchModeText", "", -1, layouts.getVar("Globals.Line.Height"));
 
 	if (inAppDomain) {
 		layouts.addLayout(GUI::ThemeLayout::kLayoutHorizontal)
@@ -359,6 +369,7 @@ void IOS7OptionsWidget::load() {
 
 #if TARGET_OS_IOS
 	if (inAppDomain) {
+		_respectSilentModeCheckbox->setState(ConfMan.getBool("respect_silent_mode", _domain));
 		_preferredTouchModeMenusPopUp->setSelectedTag(loadTouchMode("touch_mode_menus", !inAppDomain, kTouchModeDirect));
 	}
 	_preferredTouchMode2DGamesPopUp->setSelectedTag(loadTouchMode("touch_mode_2d_games", !inAppDomain, kTouchModeTouchpad));
@@ -388,6 +399,7 @@ bool IOS7OptionsWidget::save() {
 
 #if TARGET_OS_IOS
 		if (inAppDomain) {
+			ConfMan.setBool("respect_silent_mode", _respectSilentModeCheckbox->getState(), _domain);
 			saveTouchMode("touch_mode_menus", _preferredTouchModeMenusPopUp->getSelectedTag());
 		}
 		saveTouchMode("touch_mode_2d_games", _preferredTouchMode2DGamesPopUp->getSelectedTag());
@@ -408,6 +420,7 @@ bool IOS7OptionsWidget::save() {
 
 #if TARGET_OS_IOS
 		if (inAppDomain) {
+			ConfMan.removeKey("respect_silent_mode", _domain);
 			ConfMan.removeKey("touch_mode_menus", _domain);
 		}
 		ConfMan.removeKey("touch_mode_2d_games", _domain);
@@ -485,6 +498,7 @@ void IOS7OptionsWidget::setEnabled(bool e) {
 	const bool inAppDomain = _domain.equalsIgnoreCase(Common::ConfigManager::kApplicationDomain);
 
 	if (inAppDomain) {
+		_respectSilentModeCheckbox->setEnabled(e);
 		_preferredTouchModeMenusDesc->setEnabled(e);
 		_preferredTouchModeMenusPopUp->setEnabled(e);
 	}
@@ -527,6 +541,7 @@ void OSystem_iOS7::registerDefaultSettings(const Common::String &target) const {
 	ConfMan.registerDefault("orientation_games", "auto");
 
 	ConfMan.registerDefault("onscreen_control", isiOSAppOnMac() ? false : true);
+	ConfMan.registerDefault("respect_silent_mode", true);
 #endif
 }
 
@@ -535,6 +550,7 @@ void OSystem_iOS7::applyBackendSettings() {
 	// _currentTouchMode is applied by the graphic manager
 
 #if TARGET_OS_IOS
+	applyAudioSessionSettings();
 	applyOrientationSettings();
 	updateTouchMode();
 	if (isKeyboardShown()) {
@@ -545,6 +561,18 @@ void OSystem_iOS7::applyBackendSettings() {
 }
 
 #if TARGET_OS_IOS
+void OSystem_iOS7::applyAudioSessionSettings() {
+	const bool respectSilentMode = ConfMan.getBool("respect_silent_mode", Common::ConfigManager::kApplicationDomain);
+	AVAudioSessionCategory category = respectSilentMode ? AVAudioSessionCategorySoloAmbient : AVAudioSessionCategoryPlayback;
+	AVAudioSession *session = [AVAudioSession sharedInstance];
+	if ([[session category] isEqualToString:category])
+		return;
+
+	NSError *error = nil;
+	if (![session setCategory:category error:&error])
+		warning("Could not set the iOS audio session category: %s", [[error localizedDescription] UTF8String]);
+}
+
 void OSystem_iOS7::applyOrientationSettings() {
 	const Common::String activeDomain = ConfMan.getActiveDomainName();
 	const bool inAppDomain = activeDomain.empty() ||
