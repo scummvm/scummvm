@@ -4076,13 +4076,15 @@ void LB::b_zoomBox(int nargs) {
 			return;
 	}
 
+	Common::Point stageOffset;
 	if (Director::g_director->desktopEnabled()) {
 		Director::Datum stageRect = Director::g_director->getStage()->getStageRect();
-		Common::Point stageOffset(stageRect.u.farr->arr[0].asInt(), stageRect.u.farr->arr[1].asInt());
+		stageOffset = Common::Point(stageRect.u.farr->arr[0].asInt(), stageRect.u.farr->arr[1].asInt());
 		startRect.translate(stageOffset.x, stageOffset.y);
 		endRect.translate(stageOffset.x, stageOffset.y);
 	}
 
+	const bool isGray = g_director->getVersion() < 700;
 	// Up to four boxes are visible, drawing one a second time removes it. The script waits for the end.
 	static const byte steps[] = { 1, 2, 3, 4, 1, 5, 2, 6, 3, 7, 4, 8, 5, 6, 7, 8 };
 	for (uint i = 0; i < ARRAYSIZE(steps); i++) {
@@ -4093,7 +4095,7 @@ void LB::b_zoomBox(int nargs) {
 			box.top    = startRect.top    + (endRect.top    - startRect.top)    / 8 * steps[i];
 			box.right  = startRect.right  + (endRect.right  - startRect.right)  / 8 * steps[i];
 			box.bottom = startRect.bottom + (endRect.bottom - startRect.bottom) / 8 * steps[i];
-			g_director->_wm->invertOutline(box);
+			g_director->_wm->invertOutline(box, isGray, stageOffset);
 			g_system->updateScreen();
 		}
 		g_director->delayMillis(delayTicks * 1000 / 60);
