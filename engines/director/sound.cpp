@@ -1187,7 +1187,9 @@ void DirectorSound::processCuePoints() {
 
 				debugC(5, kDebugSound, "DirectorSound::processCuePoints(): cue point %d reached on channel %d", cuePoint, it._key);
 
-				getMovie(it._key)->processEvent(kEventCuePassed, i);
+				Datum name(Common::String::format(g_director->getVersion() < 800 ? "Sound%d" : "sound%d", it._key));
+				name.type = SYMBOL;
+				getMovie(it._key)->sendCuePassed(name, i + 1, soundCast->_cuePoints[i].name);
 
 				channel->lastCuePointIndex = i;
 			}

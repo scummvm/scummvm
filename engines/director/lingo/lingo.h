@@ -282,6 +282,7 @@ struct LingoEvent {
 	AbstractObject *scriptInstance;
 	uint16 key = 0;	// Of a key event, more keys can follow before it is processed
 	int keyCode = 0;
+	DatumArray args;	// Behind "me", if the script gets it
 
 	LingoEvent(LEvent e, int ei, ScriptType st, bool pass, CastMemberID si = CastMemberID(), Common::Point mp = Common::Point(-1, -1), int bi = -1) {
 		event = e;
@@ -426,7 +427,7 @@ public:
 	// lingo-events.cpp
 private:
 	void initEventHandlerTypes();
-	bool processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int channelId = -1, AbstractObject *obj = nullptr);
+	bool processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int channelId = -1, AbstractObject *obj = nullptr, const DatumArray *args = nullptr);
 
 public:
 	ScriptType event2script(LEvent ev);

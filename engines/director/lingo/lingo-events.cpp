@@ -377,7 +377,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
 				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) ||
-				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame)) {
+				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame) ||
+				(event.event == kEventCuePassed)) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
@@ -683,6 +684,19 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 			}
 			// fall through
 
+		case kEventCuePassed:
+			// Sprites have a target, sound channels begin with the frame script
+			if (event == kEventCuePassed && targetId != 0) {
+				Channel *channel = _score->getChannelById(targetId);
+				for (uint i = 0; channel && i < channel->getScriptInstances().size(); i++)
+					queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, targetId, i));
+				queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, targetId));
+				// The frame script sees the currentSpriteNum of the sprite since D7
+				if (_vm->getVersion() >= 700)
+					channelId = targetId;
+			}
+			// fall through
+
 		case kEventIdle:
 		case kEventTimeout:
 			queue.push(LingoEvent(event, eventId, kFrameHandler, false, pos, channelId));
@@ -758,9 +772,22 @@ bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos) {
 }
 
 
-void Movie::processEvent(LEvent event, int targetId) {
+void Movie::sendCuePassed(const Datum &channel, int number, const Common::String &name) {
+	DatumArray args;
+	args.push_back(channel);
+	args.push_back(Datum(number));
+	args.push_back(Datum(name));
+	processEvent(kEventCuePassed, channel.type == INT ? channel.u.i : 0, &args);
+}
+
+void Movie::processEvent(LEvent event, int targetId, const DatumArray *args) {
 	Common::Queue<LingoEvent> queue;
 	queueEvent(queue, event, targetId);
+	for (uint i = queue.size(); args && i > 0; i--) {
+		LingoEvent el = queue.pop();
+		el.args = *args;
+		queue.push(el);
+	}
 
 	// Hold a reference across the dispatch: setCurrentWindow() below drops the
 	// one the engine held, and the handlers we are about to run can close the
@@ -876,7 +903,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		if (spriteFrameEvent)
 			window->_skipFrameAdvance = false;
 
-		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance);
+		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
 		movie->_lastEventId[queuedEvent] = el.eventId;
 		if (isBehavior && !_passCalled)
 			movie->_consumedEventId = el.eventId;
@@ -920,7 +947,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 	}
 }
 
-bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int channelId, AbstractObject *obj) {
+bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int channelId, AbstractObject *obj, const DatumArray *args) {
 	if (!_eventHandlerTypes.contains(event))
 		error("processEvent: Unknown event %d", event);
 
@@ -933,11 +960,16 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			state->currentScriptType = st;
 
 			g_director->getCurrentMovie()->_currentSpriteNum = channelId;
+			// The sound channels have this number since D7
+			if (event == kEventCuePassed && channelId == 0 && g_director->getVersion() >= 700)
+				g_director->getCurrentMovie()->_currentSpriteNum = -5;
 			// This can be called while another script is running, for example
 			// endSprite when it jumps to another frame
 			int frame = state->callstack.size();
 			push(Datum(obj));
-			LC::call(_eventHandlerTypes[event], 1, false);
+			for (uint i = 0; args && i < args->size(); i++)
+				push((*args)[i]);
+			LC::call(_eventHandlerTypes[event], 1 + (args ? args->size() : 0), false);
 			bool res = execute(frame);
 
 			if (_state == state) {
@@ -970,6 +1002,8 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			push(Datum(channelId));
 			nargs = 1;
 		}
+		for (uint i = 0; args && i < args->size(); i++, nargs++)
+			push((*args)[i]);
 
 		LC::call(script->_eventHandlers[event], nargs, false);
 		bool res = execute();
