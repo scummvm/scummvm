@@ -101,10 +101,11 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - textSpace);
 	const int height = _layout->height + extra;
 
-	// Director 2 and 3 for Mac centre it below the menu bar, later ones in the screen. The others are above the centre
+	// The Mac centres it below the menu bar, only Director 4 has its own place. The ones of Windows are above the centre
 	const int space = _screen->h - height;
-	const int top = isMac2 ? (space + kAlertMenuBarHeight) / 2 : _windows ? space / 4 : _old ? CLIP(_screen->h / 4 - 35, 0, MAX(space - 1, 0)) : space / 2;
-	_bbox = Common::Rect(Common::Point((_screen->w - _layout->width) / 2, top), _layout->width, height);
+	const int top = _windows ? space / 4 : _layout == &alertMac4 ? CLIP(_screen->h / 4 - 35, 0, MAX(space - 1, 0)) : (space + kAlertMenuBarHeight) / 2;
+	const int left = (_screen->w - _layout->width + (_windows ? 0 : 1)) / 2;
+	_bbox = Common::Rect(Common::Point(left, top), _layout->width, height);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
 	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
 }
