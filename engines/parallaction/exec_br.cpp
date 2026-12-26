@@ -127,47 +127,9 @@ DECLARE_COMMAND_OPCODE(location) {
 }
 
 
-DECLARE_COMMAND_OPCODE(open) {
-	_vm->updateDoor(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(close) {
-	_vm->updateDoor(ctxt._cmd->_zone, true);
-}
-
-
-DECLARE_COMMAND_OPCODE(on) {
-	_vm->showZone(ctxt._cmd->_zone, true);
-}
-
-
-DECLARE_COMMAND_OPCODE(off) {
-	_vm->showZone(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(call) {
-	_vm->callFunction(ctxt._cmd->_callable, &ctxt._z);
-}
-
-
-DECLARE_COMMAND_OPCODE(drop) {
-	_vm->dropItem(ctxt._cmd->_object);
-}
-
-
 DECLARE_COMMAND_OPCODE(move) {
 	_vm->scheduleWalk(ctxt._cmd->_move.x, ctxt._cmd->_move.y, false);
 	suspend();
-}
-
-DECLARE_COMMAND_OPCODE(start) {
-	ctxt._cmd->_zone->_flags |= kFlagsActing;
-}
-
-DECLARE_COMMAND_OPCODE(stop) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsActing;
 }
 
 
@@ -464,15 +426,6 @@ DECLARE_INSTRUCTION_OPCODE(invalid) {
 	error("Can't execute invalid opcode %i", ctxt._inst->_index);
 }
 
-DECLARE_COMMAND_OPCODE(clear) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags &= ~ctxt._cmd->_flags;
-	} else {
-		_vm->clearLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
 DECLARE_COMMAND_OPCODE(speak) {
 	// WORKAROUND: this avoids crashing when the zone is not parsed, like in the case
 	// of script bug in ticket #4251.
@@ -483,38 +436,6 @@ DECLARE_COMMAND_OPCODE(speak) {
 	// as in the original, the zone (a dialogue too) runs from the game loop, after the
 	// commands and the location comment
 	_vm->_activeZone = ctxt._cmd->_zone;
-}
-
-
-DECLARE_COMMAND_OPCODE(get) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsFixed;
-	_vm->runZone(ctxt._cmd->_zone);
-}
-
-DECLARE_COMMAND_OPCODE(toggle) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags ^= ctxt._cmd->_flags;
-	} else {
-		_vm->toggleLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
-DECLARE_COMMAND_OPCODE(quit) {
-	_vm->quitGame();
-}
-
-DECLARE_COMMAND_OPCODE(invalid) {
-	error("Can't execute invalid command '%i'", ctxt._cmd->_id);
-}
-
-DECLARE_COMMAND_OPCODE(set) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags |= ctxt._cmd->_flags;
-	} else {
-		_vm->setLocationFlags(ctxt._cmd->_flags);
-	}
 }
 
 
