@@ -913,7 +913,7 @@ private:
 			ImGui::SameLine();
 			return;
 		case LingoDec::kDatumFloat:
-			ImGui::TextColored(_state->theme->literal_color, "%g", datum.f);
+			ImGui::TextColored(_state->theme->literal_color, "%s", LingoDec::floatToString(datum.f).c_str());
 			ImGui::SameLine();
 			return;
 		case LingoDec::kDatumList:

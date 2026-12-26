@@ -12,6 +12,21 @@
 
 namespace LingoDec {
 
+// The fewest decimals that read back as the same value, so 0.1 stays 0.1
+Common::String floatToString(double f) {
+	Common::String res;
+	for (int precision = 1; precision <= 17; precision++) {
+		res = Common::String::format("%.*f", precision, f);
+		if (atof(res.c_str()) == f)
+			return res;
+	}
+
+	// Values too small for this notation never read back, trim the zeros of the last try
+	while (res.hasSuffix("0") && !res.hasSuffix(".0"))
+		res.deleteLastChar();
+	return res;
+}
+
 /* Datum */
 
 int Datum::toInt() {

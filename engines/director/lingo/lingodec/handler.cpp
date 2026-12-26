@@ -1309,7 +1309,7 @@ void Handler::writeBytecodeText(CodeWriterVisitor &code) const {
 			break;
 		case kOpPushFloat32:
 			code.write(" ");
-			code.write(Common::String::format("%g", (*(const float *)(&bytecode.obj))));
+			code.write(floatToString(*(const float *)(&bytecode.obj)));
 			break;
 		default:
 			if (bytecode.opID > 0x40) {

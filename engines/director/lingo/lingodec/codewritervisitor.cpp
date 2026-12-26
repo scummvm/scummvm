@@ -871,7 +871,7 @@ void CodeWriterVisitor::write(Datum &datum) {
 		write(Common::String::format("%d", datum.i));
 		return;
 	case kDatumFloat:
-		write(Common::String::format("%g", datum.f));
+		write(floatToString(datum.f));
 		return;
 	case kDatumList:
 	case kDatumArgList:

@@ -23,6 +23,8 @@ struct RepeatWithInStmtNode;
 
 /* Datum */
 
+Common::String floatToString(double f);
+
 struct Datum {
 	DatumType type;
 	int i = -1;
