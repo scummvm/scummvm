@@ -1227,7 +1227,7 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 			break;
 
 		case 16:
-			castInfo.strings[16].writeString(ci->mediaFormatName);
+			castInfo.strings[16].writeString(ci->mediaFormatName, _version < kFileVer700);
 			break;
 
 		case 17:
@@ -1413,7 +1413,7 @@ uint32 Cast::getCastInfoStringLength(uint32 stringIndex, CastMemberInfo *ci) {
 		return sizeof(ci->guid);
 
 	case 16:
-		return ci->mediaFormatName.size();
+		return ci->mediaFormatName.empty() ? 0 : ci->mediaFormatName.size() + (_version < kFileVer700 ? 1 : 0);
 
 	case 17:
 		return 4;
@@ -2101,7 +2101,8 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		}
 		// fallthrough
 	case 16:
-		ci->mediaFormatName = castInfo.strings[16].readString();
+		// Since D7 without a length
+		ci->mediaFormatName = castInfo.strings[16].readString(_version < kFileVer700);
 		dumpS = Common::String::format("mediaFormatName: '%s', ", ci->mediaFormatName.c_str()) + dumpS;
 		// fallthrough
 	case 15:
