@@ -35,7 +35,7 @@ protected:
 	Common::InSaveFile *getInSaveFile(uint slot);
 	Common::OutSaveFile *getOutSaveFile(uint slot);
 	int selectSaveFile(Common::String &selectedName, bool saveMode);
-	virtual void doLoadGame(uint16 slot) = 0;
+	virtual bool doLoadGame(uint16 slot) = 0;
 	virtual void doSaveGame(uint16 slot, const char* name) = 0;
 
 public:
@@ -55,9 +55,11 @@ public:
 class SaveLoad_ns : public SaveLoad {
 	Parallaction_ns *_vm;
 
+	bool isValidSave(uint16 slot);
+
 protected:
 	void renameOldSavefiles() override;
-	void doLoadGame(uint16 slot) override;
+	bool doLoadGame(uint16 slot) override;
 	void doSaveGame(uint16 slot, const char* name) override;
 
 public:
@@ -71,7 +73,7 @@ public:
 
 class SaveLoad_br : public SaveLoad {
 	Parallaction_br *_vm;
-	void doLoadGame(uint16 slot) override;
+	bool doLoadGame(uint16 slot) override;
 	void doSaveGame(uint16 slot, const char* name) override;
 
 public:

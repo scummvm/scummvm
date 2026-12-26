@@ -22,6 +22,7 @@
 #include "common/savefile.h"
 #include "common/config-manager.h"
 #include "common/file.h"
+#include "common/ptr.h"
 #include "common/textconsole.h"
 #include "common/translation.h"
 
@@ -42,6 +43,12 @@
 
 namespace Parallaction {
 
+// same as _maxItems of _invProps_NS, empty items are saved too
+static const uint kNumSavedItems = 30;
+
+// loading can add the location and "common" to the list, which ends with an empty name
+static const uint kMaxSavedLocations = NUM_LOCATIONS - 3;
+
 Common::String SaveLoad::genSaveFileName(uint slot) {
 	assert(slot < NUM_SAVESLOTS || slot == SPECIAL_SAVESLOT);
 
@@ -61,11 +68,54 @@ Common::OutSaveFile *SaveLoad::getOutSaveFile(uint slot) {
 	return _saveFileMan->openForSaving(name);
 }
 
-void SaveLoad_ns::doLoadGame(uint16 slot) {
+// Checks that the save game is complete and fits in the arrays of the engine
+bool SaveLoad_ns::isValidSave(uint16 slot) {
+	Common::ScopedPtr<Common::InSaveFile> f(getInSaveFile(slot));
+	if (!f)
+		return false;
+
+	f->readLine();	// savefile name
+	Common::String character = f->readLine();
+	Common::String location = f->readLine();
+	f->readLine();	// x
+	f->readLine();	// y
+	f->readLine();	// score
+	f->readLine();	// global flags
+	uint numLocations = atoi(f->readLine().c_str());
+
+	if (character.empty() || character.size() >= CharacterName::kNameSize ||
+		location.empty() || location.size() >= sizeof(_vm->_locationNames[0]) ||
+		numLocations > kMaxSavedLocations)
+		return false;
+
+	for (uint i = 0; i < numLocations; i++) {
+		Common::String name = f->readLine();
+		if (name.empty() || name.size() >= sizeof(_vm->_locationNames[0]))
+			return false;
+		f->readLine();	// local flags
+	}
+
+	for (uint i = 0; i < kNumSavedItems; i++) {
+		f->readLine();	// id
+		f->readLine();	// index
+	}
+
+	return !f->err() && !f->eos();
+}
+
+bool SaveLoad_ns::doLoadGame(uint16 slot) {
+	// checked before cleanupGame() clears the game in progress
+	if (!isValidSave(slot)) {
+		GUI::MessageDialog dialog(Common::Error(Common::kReadingFailed).getTranslatedDesc());
+		dialog.runModal();
+		return false;
+	}
+
 	_vm->cleanupGame();
 
 	Common::InSaveFile *f = getInSaveFile(slot);
-	if (!f) return;
+	if (!f)
+		return false;
 
 	Common::String s, character, location;
 
@@ -103,7 +153,7 @@ void SaveLoad_ns::doLoadGame(uint16 slot) {
 	ItemName name;
 	uint32 value;
 
-	for (_si = 0; _si < 30; _si++) {
+	for (_si = 0; _si < kNumSavedItems; _si++) {
 		s = f->readLine();
 		value = atoi(s.c_str());
 
@@ -122,6 +172,8 @@ void SaveLoad_ns::doLoadGame(uint16 slot) {
 	char tmp[PATH_LEN];
 	Common::sprintf_s(tmp, "%s.%s" , location.c_str(), character.c_str());
 	_vm->scheduleLocationSwitch(tmp);
+
+	return true;
 }
 
 void SaveLoad_ns::doSaveGame(uint16 slot, const char* name) {
@@ -167,7 +219,7 @@ void SaveLoad_ns::doSaveGame(uint16 slot, const char* name) {
 	}
 
 	const InventoryItem *item;
-	for (uint16 _si = 0; _si < 30; _si++) {
+	for (uint16 _si = 0; _si < kNumSavedItems; _si++) {
 		item = _vm->getInventoryItem(_si);
 		Common::sprintf_s(s, "%u\n%d\n", item->_id, item->_index);
 		f->writeString(s);
@@ -196,7 +248,9 @@ bool SaveLoad::loadGame() {
 		return false;
 	}
 
-	doLoadGame(_di);
+	if (!doLoadGame(_di)) {
+		return false;
+	}
 
 	GUI::TimedMessageDialog dialog(_("Loading game..."), 1500);
 	dialog.runModal();
@@ -329,8 +383,8 @@ void SaveLoad_ns::renameOldSavefiles() {
 	dialog1.runModal();
 }
 
-void SaveLoad_br::doLoadGame(uint16 slot) {
-	_vm->loadGameState(slot);
+bool SaveLoad_br::doLoadGame(uint16 slot) {
+	return _vm->loadGameState(slot).getCode() == Common::kNoError;
 }
 
 // The menus stay open if the game was not loaded
