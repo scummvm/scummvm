@@ -1,0 +1,177 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef LASTHALF_LASTHALF_H
+#define LASTHALF_LASTHALF_H
+
+#include "engines/engine.h"
+#include "common/hashmap.h"
+#include "common/str.h"
+#include "common/keyboard.h"
+
+#include "lasthalf/detection.h"
+#include "lasthalf/pix.h"
+#include "lasthalf/graphics.h"
+#include "lasthalf/rooms.h"
+#include "lasthalf/gamestate.h"
+#include "lasthalf/command.h"
+
+/**
+ * This is the namespace of the Lasthalf engine.
+ *
+ * Status of this engine: Work in progress
+ *
+ * Games using this engine:
+ * - Last Half of Darkness (1996, Froggy Software)
+ */
+namespace Lasthalf {
+
+// Screen dimensions: EGA mode 0x10
+static const int kScreenWidth  = 640;
+static const int kScreenHeight = 350;
+
+// Screen states
+enum GameScreen {
+	kScreenTitle,
+	kScreenGame
+};
+
+// Forward declarations for planned subsystems
+struct ItemDef;
+class  SoundPlayer;
+
+class LasthalfEngine : public Engine {
+public:
+	LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gameDesc);
+	~LasthalfEngine() override;
+
+	// Engine API
+	Common::Error run() override;
+	bool hasFeature(EngineFeature f) const override;
+
+	// Public accessors for subsystems
+	OSystem *getSystem() const { return _system; }
+	PixImage *getPix(const Common::String &filename);
+
+	// Screen management
+	void setScreen(GameScreen screen);
+	GameScreen getScreen() const { return _currentScreen; }
+
+	// Room management (basic, expanded later)
+	void enterRoom(int roomId);
+
+private:
+	const LasthalfGameDescription *_gameDescription;
+
+	GraphicsManager *_graphics;
+
+	// PIX image cache
+	Common::HashMap<Common::String, PixImage *> _pixCache;
+	void freePixCache();
+
+	// Screen state
+	GameScreen _currentScreen;
+
+	// Event loop state
+	bool _running;
+	bool _needRedraw;
+
+	// Input handling
+	void handleKeyDown(const Common::KeyState &kbd);
+	void handleMouseClick(int x, int y);
+	void handleMouseMove(int x, int y);
+
+	// Command system
+	void armCommand(CommandId cmd);
+	void executeArmedCommand();
+	void processCommand(CommandId cmd);
+	void processExamine();
+	void processGo();
+	void processTake();
+	void processOpen();
+	void processClose();
+	void processHit();
+	void processSpeak();
+	void processOperate();
+	void showMessage(const Common::String &msg);
+
+	// Post-action event passes: applies the original goto-target semantics
+	// of a command result (hub lm0x8ba / postfe8 lm0x0fe8 / postfe2 lm0x0fe2
+	// / mainloop lm0x4acb) and runs the event passes those gotos trigger —
+	// the hub tail (turn counter increment lm0x097b, plant-growth counter
+	// lm0x0997-0x09c4) and the composer-pass timed events (lm0x4900-0x4a0f).
+	// Mainloop gotos trigger neither.
+	void applyPostAction(const CommandResult &res);
+	// Composer-pass timed events (the doom clock): girlState transitions at
+	// turns 40/100/1000, the turn-150 dog, the girls16 recompute, the
+	// studySelect promotion (which re-enters the event hub in the original,
+	// lm0x49d9), the room-43 closet girl transition (lm0x258c/0x25ab) and
+	// the dog-fed counter. Returns true when the original re-enters the hub.
+	bool runTimedEvents();
+
+	// Death mechanic (original composer death cases chaining to the modal
+	// dialog at lm0xebf8). deathText() returns the death text when the
+	// current room/state is fatal, nullptr otherwise; showDeathQuery()
+	// displays it with the "Would you like to play again? [Y/N]" query and
+	// arms the modal key loop (_deathQuery): Y/y restarts via startNewGame(),
+	// N/n quits (original RT3E_1 EXIT).
+	const char *deathText() const;
+	void showDeathQuery(const char *text);
+	bool _deathQuery;
+
+	// Fresh start / play-again restart (original lm0x766 init after the
+	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front
+	// Yard), cursor (50,50), then the initial event-hub pass (the turn
+	// counter reads 1 when the player gains control).
+	void startNewGame();
+
+	// Book reader mode (examine special): current page, -1 = inactive
+	void showBookPage();
+	int _bookPage;
+
+	// Speak sentence input mode (original: the speak handler prints
+	// "Enter your sentence:" and reads a line, lm0xe87f-e8b5). The click
+	// position is frozen while input is active.
+	bool _speakInput;
+	Common::String _speakSentence;
+	int _speakX, _speakY;
+
+	// Screen rendering
+	void updateDisplay();
+	void renderTitleScreen();
+	void renderGameScreen();
+	void drawInventory();
+
+	// Cursor position (for game screen)
+	int _cursorX;
+	int _cursorY;
+
+	// Armed command (0 = none)
+	CommandId _armedCommand;
+
+	// Current message to display (empty = none). Messages persist until replaced,
+	// matching the original (the message window is only cleared by the next print).
+	Common::String _message;
+};
+
+} // End of namespace Lasthalf
+
+#endif // LASTHALF_LASTHALF_H
