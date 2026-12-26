@@ -171,6 +171,7 @@ enum TheEntityType {
 	kTheStageTop,
 	kTheStillDown,
 	kTheSwitchColorDepth,
+	kTheSystemDate,
 	kTheTicks,
 	kTheTime,
 	kTheTimeoutKeyDown,

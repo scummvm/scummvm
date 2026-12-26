@@ -30,6 +30,7 @@
 #include "director/util.h"
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 
 namespace Director {
@@ -177,6 +178,124 @@ bool ColorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &res
 }
 
 // Vectors
+
+static bool isLeapYear(int year) {
+	return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+}
+
+static int getMonthLength(int year, int month) {
+	static const byte lengths[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	return lengths[month - 1] + (month == 2 && isLeapYear(year) ? 1 : 0);
+}
+
+static int getYearStart(int year) {
+	const int before = year - 1;
+	return year > 0 ? year * 365 + before / 4 - before / 100 + before / 400 + 1 : 0;
+}
+
+// Months and days outside of their range count on into the neighboring ones
+static int makeDay(int year, int month, int day) {
+	year = CLIP(year, -100000, 1000000);
+	month = CLIP(month, -100000, 100000) - 1;
+	year += month / 12;
+	month %= 12;
+	if (month < 0) {
+		month += 12;
+		year--;
+	}
+	if (year < 0)
+		return 0;
+	int days = getYearStart(year);
+	for (int i = 1; i <= month; i++)
+		days += getMonthLength(year, i);
+	return days + CLIP(day, -100000000, 100000000) - 1;
+}
+
+static void splitDay(int days, int &year, int &month, int &day) {
+	year = (int)(days / 365.2425);
+	while (getYearStart(year) > days)
+		year--;
+	while (getYearStart(year + 1) <= days)
+		year++;
+	day = days - getYearStart(year) + 1;
+	for (month = 1; day > getMonthLength(year, month); month++)
+		day -= getMonthLength(year, month);
+}
+
+DateObject::DateObject(int day, int seconds) : ValueObject("date"), _day(CLIP(day, 0, 700000000)), _seconds(seconds) {
+}
+
+Common::String DateObject::asString() {
+	int year, month, day;
+	splitDay(_day, year, month, day);
+	return Common::String::format("date( %d, %d, %d )", year, month, day);
+}
+
+bool DateObject::hasProp(const Common::String &propName) {
+	return propName.equalsIgnoreCase("year") || propName.equalsIgnoreCase("month") || propName.equalsIgnoreCase("day") ||
+			propName.equalsIgnoreCase("seconds");
+}
+
+Datum DateObject::getProp(const Common::String &propName) {
+	int year, month, day;
+	splitDay(_day, year, month, day);
+	if (propName.equalsIgnoreCase("year"))
+		return Datum(year);
+	if (propName.equalsIgnoreCase("month"))
+		return Datum(month);
+	if (propName.equalsIgnoreCase("day"))
+		return Datum(day);
+	return Datum(_seconds);
+}
+
+void DateObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (!isNumber(value)) {
+		g_lingo->lingoError("Integer expected");
+		return;
+	}
+	const int number = value.asInt();
+	int year, month, day;
+	splitDay(_day, year, month, day);
+	if (propName.equalsIgnoreCase("year"))
+		_day = makeDay(number, month, day);
+	else if (propName.equalsIgnoreCase("month") && number >= 1 && number <= 12)
+		_day = makeDay(year, number, day);
+	else if (propName.equalsIgnoreCase("day") && number >= 1 && number <= getMonthLength(year, month))
+		_day = makeDay(year, month, number);
+	else if (propName.equalsIgnoreCase("seconds") && number >= 0 && number < 24 * 60 * 60)
+		_seconds = number;
+	else
+		g_lingo->lingoError("Value out of range: %d", number);
+}
+
+bool DateObject::equals(const AbstractObject *obj) const {
+	const DateObject *other = dynamic_cast<const DateObject *>(obj);
+	return other && other->_day == _day;
+}
+
+bool DateObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) {
+	const DateObject *date1 = LingoValues::toDate(d1);
+	const DateObject *date2 = LingoValues::toDate(d2);
+	if (date1 && date2) {
+		if (op != '-')
+			return false;
+		result = Datum(date1->_day - date2->_day);
+		return true;
+	}
+
+	// The date comes first here, also in a number minus a date
+	const DateObject *date = date1 ? date1 : date2;
+	const Datum &number = date1 ? d2 : d1;
+	if (op != '+' && op != '-')
+		return false;
+	if (!isNumber(number)) {
+		result = Datum(0);
+		return true;
+	}
+	const double days = op == '+' ? date->_day + (double)number.asInt() : date->_day - (double)number.asInt();
+	result = Datum(new DateObject((int)CLIP<double>(days, 0, 700000000), date->_seconds));
+	return true;
+}
 
 VectorObject::VectorObject(const Math::Vector3d &vector) : ValueObject("vector"), _vector(vector) {
 }
@@ -832,6 +951,7 @@ static T *toValue(const Datum &d) {
 ColorObject *toColor(const Datum &d) { return toValue<ColorObject>(d); }
 VectorObject *toVector(const Datum &d) { return toValue<VectorObject>(d); }
 TransformObject *toTransform(const Datum &d) { return toValue<TransformObject>(d); }
+DateObject *toDate(const Datum &d) { return toValue<DateObject>(d); }
 
 ImageObject *toImage(const Datum &d) {
 	ImageObject *image = toValue<ImageObject>(d);
@@ -1469,6 +1589,11 @@ static const MethodProto colorMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
+static const MethodProto dateMethods[] = {
+	{ "duplicate",			m_duplicate<DateObject>,				0, 0, 700 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
 static const MethodProto vectorMethods[] = {
 	{ "angleBetween",		m_vectorAngleBetween,					1, 1, 850 },
 	{ "cross",				m_vectorCross,							1, 1, 850 },
@@ -1536,6 +1661,7 @@ void initMethods() {
 	}
 	MaskObject::initMethods(maskMethods);
 	ColorObject::initMethods(colorMethods);
+	DateObject::initMethods(dateMethods);
 	VectorObject::initMethods(vectorMethods);
 	TransformObject::initMethods(transformMethods);
 }
@@ -1544,6 +1670,7 @@ void cleanupMethods() {
 	ImageObject::cleanupMethods();
 	MaskObject::cleanupMethods();
 	ColorObject::cleanupMethods();
+	DateObject::cleanupMethods();
 	VectorObject::cleanupMethods();
 	TransformObject::cleanupMethods();
 }
@@ -1586,6 +1713,44 @@ void b_color(int nargs) {
 		g_lingo->lingoError("color: Wrong parameters");
 		g_lingo->pushVoid();
 	}
+}
+
+// date(year, month, day), date("20200517") or date(20200517)
+void b_date(int nargs) {
+	if (!nargs) {
+		g_lingo->push(g_lingo->getTheDate(kTheShort));
+		return;
+	}
+
+	Common::Array<Datum> args = popArgs(nargs);
+	int day = 0;
+	if (args.size() == 1 && (args[0].type == STRING || args[0].type == INT)) {
+		// Four digits for the year and two for the others, missing ones are 1
+		const Common::String text = args[0].asString();
+		const int year = atoi(Common::String(text.c_str(), MIN<uint>(text.size(), 4)).c_str());
+		const int month = text.size() >= 6 ? atoi(text.substr(4, 2).c_str()) : 1;
+		day = makeDay(year, month, text.size() >= 8 ? atoi(text.substr(6, 2).c_str()) : 1);
+	} else if (args.size() == 3) {
+		for (auto &it : args) {
+			if (!isNumber(it)) {
+				g_lingo->lingoError("Integer expected");
+				g_lingo->pushVoid();
+				return;
+			}
+		}
+		day = makeDay(args[0].asInt(), args[1].asInt(), args[2].asInt());
+	} else {
+		g_lingo->lingoError(args.size() == 1 ? "String expected" : "Wrong number of parameters");
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(Datum(new DateObject(day)));
+}
+
+Datum getSystemDate() {
+	TimeDate now;
+	g_system->getTimeAndDate(now);
+	return Datum(new DateObject(makeDay(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday), now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec));
 }
 
 // getPixel(member, x, y), which is always a number, also with #integer

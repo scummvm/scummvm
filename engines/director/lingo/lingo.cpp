@@ -41,6 +41,7 @@
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -1711,6 +1712,11 @@ uint32 Datum::compareTo(const Datum &d) const {
 	} else if (d.type == VOID) {
 		return kCompareGreater | kCompareGreaterEqual;
 	}
+
+	const DateObject *date1 = LingoValues::toDate(*this);
+	const DateObject *date2 = LingoValues::toDate(d);
+	if (date1 && date2)
+		return Datum(date1->getDay()).compareTo(Datum(date2->getDay()));
 
 	int alignType = g_lingo->getAlignedType(*this, d, true);
 	// Symbols and strings are never equal, but they have an order

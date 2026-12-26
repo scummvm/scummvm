@@ -84,6 +84,25 @@ private:
 	byte _rgb[3] = {};
 };
 
+// date() and the systemDate, D7+
+class DateObject : public ValueObject<DateObject> {
+public:
+	DateObject(int day, int seconds = 0);
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	bool equals(const AbstractObject *obj) const override;
+	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
+
+	int getDay() const { return _day; }
+
+private:
+	int _day;		// Since the start of the year 0
+	int _seconds;	// Not looked at by comparisons
+};
+
 // vector(), D8.5+
 class VectorObject : public ValueObject<VectorObject> {
 public:
@@ -254,6 +273,8 @@ void cleanupMethods();
 ColorObject *toColor(const Datum &d);
 VectorObject *toVector(const Datum &d);
 TransformObject *toTransform(const Datum &d);
+DateObject *toDate(const Datum &d);
+Datum getSystemDate();
 ImageObject *toImage(const Datum &d);
 
 Common::Array<Datum> popArgs(int nargs);
@@ -265,6 +286,7 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 
 void b_color(int nargs);
+void b_date(int nargs);
 void b_getPixel(int nargs);
 void b_image(int nargs);
 void b_paletteIndex(int nargs);

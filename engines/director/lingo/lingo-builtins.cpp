@@ -86,6 +86,7 @@ static const BuiltinProto builtins[] = {
 	{ "void",			LB::b_void,			0, 0, 600, FBLTIN },	// 					D6 f
 	// Colors and 3D math
 	{ "color",			LingoValues::b_color,			2, 4, 700, FBLTIN },	//					D7 f
+	{ "date",			LingoValues::b_date,			-1, 0, 700, FBLTIN },	//					D7 f
 	{ "getPixel",		LingoValues::b_getPixel,		3, 4, 800, FBLTIN },	//					D8 f
 #ifdef USE_DIRECTOR_3D
 	{ "getRendererServices", LingoValues::b_getRendererServices, 0, 0, 850, FBLTIN }, //				D8.5 f
