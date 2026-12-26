@@ -64,6 +64,12 @@ int MacFontRun::getLineHeight() {
 	return getFont()->getFontHeight() + (wm->_fontMan->isWindowsFont(fontId) ? 1 : 0);
 }
 
+// QuickDraw moves letters with an outline or a shadow down by one row
+int MacFontRun::getAscent() {
+	const bool isLower = (textSlant & (kMacFontOutline | kMacFontShadow)) && !wm->_fontMan->isWindowsFont(fontId);
+	return getFont()->getFontAscent() + (isLower ? 1 : 0);
+}
+
 // Keeps the values for toString() in step
 void MacFontRun::setColor(uint32 color) {
 	fgcolor = color;
@@ -640,7 +646,7 @@ Common::Point MacText::getCharPos(int index) {
 	MacTextLine &line = _canvas._text[row];
 	int x = _canvas.getAlignOffset(row) + line.indent + line.firstLineIndent, ascent = 0;
 	for (uint i = 0; i < line.chunks.size() && i <= chunk; i++) {
-		ascent = MAX(ascent, line.chunks[i].getFont()->getFontAscent());
+		ascent = MAX(ascent, line.chunks[i].getAscent());
 		x += getStringWidth(line.chunks[i], i == chunk ? line.chunks[i].text.substr(0, offset) : line.chunks[i].text);
 	}
 	return Common::Point(x, line.y + ascent);

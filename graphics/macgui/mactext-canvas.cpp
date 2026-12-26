@@ -874,8 +874,9 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 
 		int maxAscentForRow = 0;
 		for (int j = start; j != end; j += delta) {
-			if (_text[i].chunks[j].font->getFontAscent() > maxAscentForRow)
-				maxAscentForRow = _text[i].chunks[j].font->getFontAscent();
+			// The style does not count in lines of a fixed height
+			const int ascent = _interLinear > 1 ? _text[i].chunks[j].font->getFontAscent() : _text[i].chunks[j].getAscent();
+			maxAscentForRow = MAX(maxAscentForRow, ascent);
 		}
 
 		// TODO: _canvas._textMaxWidth, when -1, was not rendering ANY text.

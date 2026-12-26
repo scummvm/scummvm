@@ -85,6 +85,7 @@ struct MacFontRun {
 
 	void setColor(uint32 color);
 	int getLineHeight();
+	int getAscent();
 
 	const Font *getFont();
 
