@@ -23,13 +23,21 @@
 #define BACKEND_SAVES_RECORDER_H
 
 #include "backends/saves/default/default-saves.h"
+#include "common/hash-str.h"
 
 /**
  * Provides a savefile manager implementation for event recorder.
  */
 class RecorderSaveFileManager : public DefaultSaveFileManager {
+public:
+	bool isWritten(const Common::String &filename) const { return _written.contains(filename); }
+
+private:
 	virtual Common::StringArray listSaveFiles(const Common::String &pattern);
-	virtual Common::InSaveFile *openForLoading(const Common::String &filename);
+	Common::InSaveFile *openForLoading(const Common::String &filename) override;
+	Common::OutSaveFile *openForSaving(const Common::String &filename, bool compress = true) override;
+
+	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _written; // since the start
 };
 
 #endif

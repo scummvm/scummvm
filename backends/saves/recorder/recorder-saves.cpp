@@ -28,6 +28,11 @@ Common::InSaveFile *RecorderSaveFileManager::openForLoading(const Common::String
 	return result;
 }
 
+Common::OutSaveFile *RecorderSaveFileManager::openForSaving(const Common::String &filename, bool compress) {
+	_written[filename] = true;
+	return DefaultSaveFileManager::openForSaving(filename, compress);
+}
+
 Common::StringArray RecorderSaveFileManager::listSaveFiles(const Common::String &pattern) {
 	return g_eventRec.listSaveFiles(pattern);
 }

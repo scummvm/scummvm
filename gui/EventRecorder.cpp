@@ -1001,6 +1001,9 @@ Common::SeekableReadStream *EventRecorder::processSaveStream(const Common::Strin
 	Common::InSaveFile *saveFile;
 	switch (_recordMode) {
 	case kRecorderPlayback:
+		// The record has only the files which were there before
+		if (_fakeSaveManager.isWritten(fileName))
+			return _fakeSaveManager.DefaultSaveFileManager::openForLoading(fileName);
 		debugC(1, kDebugLevelEventRec, "playback:action=\"Process save file\" filename=%s len=%d", fileName.c_str(), _playbackFile->getHeader().saveFiles[fileName].size);
 		return new Common::MemoryReadStream(_playbackFile->getHeader().saveFiles[fileName].buffer, _playbackFile->getHeader().saveFiles[fileName].size);
 	case kRecorderRecord:
