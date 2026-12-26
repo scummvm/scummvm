@@ -35,6 +35,18 @@
 
 namespace Parallaction {
 
+// the only timbre of the original driver (MUSICA.EXE, image offsets 0x2727 and 0x2735),
+// with multiplier 2 and the modulator 3 dB lower because MidiDriver_ADLIB
+// writes the notes one octave below
+static const byte kAdLibInstrument[] = {
+	0x02, 0x6C, 0x0E, 0xAC, 0x00,	// modulator
+	0x12, 0x00, 0x0D, 0x8B, 0x7C,	// carrier, louder with the velocity
+	0x06,							// feedback
+	0, 0, 0, 0, 0, 0, 0, 0, 0,		// no effects
+	0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0								// no duration limit
+};
+
 class MidiPlayer : public Audio::MidiPlayer {
 public:
 
@@ -114,6 +126,10 @@ void MidiPlayer::sendToChannel(byte channel, uint32 b) {
 		const uint32 volume = _channelsVolume[channel] * _masterVolume / 255;
 		Audio::MidiPlayer::sendToChannel(channel, MidiDriver::MIDI_COMMAND_CONTROL_CHANGE |
 			(MidiDriver::MIDI_CONTROLLER_VOLUME << 8) | (volume << 16));
+		// the channels of the MPU-401 devices ignore it
+		if (_channelsTable[channel])
+			_channelsTable[channel]->sysEx_customInstrument(MKTAG('A', 'D', 'L', ' '),
+				kAdLibInstrument, sizeof(kAdLibInstrument));
 	}
 	Audio::MidiPlayer::sendToChannel(channel, b);
 }
