@@ -69,6 +69,7 @@ public:
 	virtual bool processEvent(Common::Event &event);
 	virtual bool hasAllFocus() { return _active; }
 	virtual bool isEditable() { return _editable; }
+	virtual bool isTrackingMouse() const { return false; }
 
 	virtual void setColors(uint32 fg, uint32 bg);
 	virtual void setBorderColor(uint32 color) {

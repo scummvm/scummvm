@@ -570,7 +570,8 @@ bool MacWindow::processEvent(Common::Event &event) {
 
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:
-		if (_wm->_mouseDown && _wm->_hoveredWidget && !_wm->_hoveredWidget->_dims.contains(event.mouse.x - _dims.left, event.mouse.y - _dims.top)) {
+		// Text fields keep the focus and the selection
+		if (_wm->_mouseDown && _wm->_hoveredWidget && !_wm->_hoveredWidget->isEditable() && !_wm->_hoveredWidget->_dims.contains(event.mouse.x - _dims.left, event.mouse.y - _dims.top)) {
 			_wm->_hoveredWidget->setActive(false);
 			// since we de-active the hoveredWidget, so we need to check whether it's the activeWidget of wm
 			if (_wm->getActiveWidget() == _wm->_hoveredWidget)
@@ -691,7 +692,13 @@ bool MacWindow::processEvent(Common::Event &event) {
 	event.mouse.y -= _dims.top;
 
 	MacWidget *w = findEventHandler(event, -_dims.left + _innerDims.left, -_dims.top + _innerDims.top);
-	if (w && w != this) {
+	MacWidget *active = _wm->getActiveWidget();
+	if ((event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONUP) && active && active->isTrackingMouse()) {
+		// Text is also selected while the mouse is outside of it, even in another window
+		Common::Event ev(event);
+		ev.mouse += Common::Point(_dims.left, _dims.top) - active->getAbsolutePos();
+		result = active->processEvent(ev);
+	} else if (w && w != this) {
 		_wm->_hoveredWidget = w;
 
 		if (w->processEvent(event))

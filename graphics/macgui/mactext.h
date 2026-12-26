@@ -64,6 +64,7 @@ public:
 
 	virtual void resize(int w, int h);
 	bool processEvent(Common::Event &event) override;
+	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1; }
 
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
 
