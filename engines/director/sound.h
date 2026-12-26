@@ -293,6 +293,7 @@ public:
 	void setChannelPitchShift(int soundChannel, int pitchShiftPercent);
 
 	void processCuePoints();
+	SoundStatus getStatus(int soundChannel);
 	int isPastCuePoint(int soundChannel, const Datum &cuePoint);
 	int getMostRecentCuePoint(int soundChannel);
 	int getNextCuePoint(int soundChannel, int delay = 0);

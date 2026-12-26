@@ -102,7 +102,7 @@ void DirectorSound::playFile(Common::String filename, int soundChannel) {
 	// Set the last played sound so that cast member 0 in the sound channel doesn't stop this file.
 	setLastPlayedSound(soundChannel, SoundID(), false);
 	_channels[soundChannel]->fromLastMovie = false;
-	if (!cuePoints.empty())
+	if (sound && g_director->getVersion() >= 600)
 		setPlayedPart(soundChannel, cuePoints, 0, af.getDuration(), 1);
 }
 
@@ -250,7 +250,7 @@ void DirectorSound::playCastMember(CastMemberID memberID, int soundChannel, bool
 					_channels[soundChannel]->loopPtr = nullptr;
 				playStream(*as, soundChannel);
 				const Common::Array<CuePoint> &cuePoints = ((SoundCastMember *)soundCast)->_cuePoints;
-				if (!cuePoints.empty()) {
+				if (g_director->getVersion() >= 600) {
 					setPlayedPart(soundChannel, cuePoints, 0, ad->getDuration(), looping ? 0 : 1);
 					if (looping)
 						ad->getLoopTimes(_channels[soundChannel]->part.loopStart, _channels[soundChannel]->part.loopEnd);
@@ -1125,8 +1125,11 @@ void DirectorSound::playQueued(int soundChannel, const QueuedSound &queued, int 
 // shortcut: with a number of loops all of them begin again, count the ones before if a movie needs it
 void DirectorSound::setCurrentTime(int soundChannel, int time) {
 	SoundChannel *channel = getChannel(soundChannel);
-	if (!channel || channel->status < kSoundPlaying)
+	if (!channel || channel->status < kSoundPlaying) {
+		if (isChannelActive(soundChannel))
+			warning("STUB: DirectorSound::setCurrentTime(): Not supported for sounds which are not played with play()");
 		return;
+	}
 
 	const bool isPaused = channel->status == kSoundPaused;
 	const QueuedSound current = channel->current;
@@ -1239,6 +1242,15 @@ int isPastCuePoint(const Common::Array<CuePoint> &cuePoints, const Datum &cuePoi
 		}
 	}
 	return count;
+}
+
+// Also for sounds which are not from the queue, these have no status of their own
+SoundStatus DirectorSound::getStatus(int soundChannel) {
+	const bool isActive = isChannelActive(soundChannel);
+	const SoundChannel *channel = _channels[soundChannel];
+	if (channel->status == kSoundPlaying && !isActive && channel->playList.empty())
+		return kSoundIdle;
+	return isActive ? MAX(channel->status, kSoundPlaying) : channel->status;
 }
 
 int DirectorSound::isPastCuePoint(int soundChannel, const Datum &cuePoint) {

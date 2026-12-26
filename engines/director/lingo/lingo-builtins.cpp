@@ -279,7 +279,7 @@ static const BuiltinProto builtins[] = {
 	{ "union",			LB::b_union,		2, 2, 400, FBLTIN },	//			D4 f
 	// Sound
 	{ "beep",	 		LB::b_beep,			0, 1, 200, CBLTIN },	// D2
-	{ "isPastCuePoint",LB::b_isPastCuePoint,2, 2, 600, FBLTIN },	// 					D6 f
+	{ "isPastCuePoint",LB::b_isPastCuePoint,-1,0, 600, FBLTIN },	// 					D6 f
 	{ "mci",	 		LB::b_mci,			1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "mciwait",		LB::b_mciwait,		1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "sound",			LB::b_sound,		2, 3, 300, CBLTIN },	//		D3 c
@@ -4615,15 +4615,17 @@ void LB::b_beep(int nargs) {
 	g_lingo->func_beep(repeat);
 }
 
+// Only for sprites, sound channels have a method
 void LB::b_isPastCuePoint(int nargs) {
-	const Datum cuePoint = g_lingo->pop();
-	const Datum source = g_lingo->pop();
-	const SoundChannelObject *sound = source.type == OBJECT ? dynamic_cast<const SoundChannelObject *>(source.u.obj) : nullptr;
-	if (sound) {
-		g_lingo->push(Datum(g_director->getCurrentWindow()->getSoundManager()->isPastCuePoint(sound->_channel, cuePoint)));
+	if (nargs != 2) {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("isPastCuePoint: Handler not defined");
+		g_lingo->pushVoid();
 		return;
 	}
 
+	const Datum cuePoint = g_lingo->pop();
+	const Datum source = g_lingo->pop();
 	if (source.type == SPRITEREF) {
 		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(source.u.i);
 		if (sprite && sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {

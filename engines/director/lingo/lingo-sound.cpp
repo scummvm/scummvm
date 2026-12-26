@@ -86,7 +86,7 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("preloadTime"))
 		return Datum(channel->preloadTime);
 	if (propName.equalsIgnoreCase("status"))
-		return Datum((int)channel->status);
+		return Datum((int)sound->getStatus(_channel));
 	if (propName.equalsIgnoreCase("member"))
 		return isPlaying ? Datum(channel->current.member) : Datum();
 	if (propName.equalsIgnoreCase("loopCount"))
@@ -103,7 +103,7 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 	} else if (propName.equalsIgnoreCase("channelCount")) {
 		result = Datum(stream ? (stream->isStereo() ? 2 : 1) : 0);
 	} else if (propName.equalsIgnoreCase("currentTime")) {
-		result = Datum((double)(isPlaying ? sound->getCurrentTime(_channel) : 0));
+		result = Datum((double)(sound->getCurrentTime(_channel)));
 	} else if (propName.equalsIgnoreCase("elapsedTime")) {
 		result = Datum((double)(isPlaying ? g_system->getMixer()->getSoundElapsedTime(channel->handle) : 0));
 	} else if (propName.equalsIgnoreCase("startTime") || propName.equalsIgnoreCase("loopStartTime")) {
@@ -288,12 +288,19 @@ static void m_breakLoop(int nargs) {
 }
 
 static void m_isPastCuePoint(int nargs) {
+	if (nargs != 1) {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("isPastCuePoint: Handler not defined");
+		g_lingo->pushVoid();
+		return;
+	}
+
 	const Datum cuePoint = g_lingo->pop();
 	g_lingo->push(Datum(getSoundManager()->isPastCuePoint(getChannel(), cuePoint)));
 }
 
 static void m_isBusy(int nargs) {
-	g_lingo->push(Datum(getSoundChannel()->status >= kSoundPlaying ? 1 : 0));
+	g_lingo->push(Datum(getSoundManager()->getStatus(getChannel()) >= kSoundPlaying ? 1 : 0));
 }
 
 static void fade(int nargs, bool fadeIn) {
@@ -326,7 +333,7 @@ static const MethodProto soundMethods[] = {
 	{ "fadeTo",			m_fadeTo,			1, 2, 700 },
 	{ "getPlayList",	m_getPlayList,		0, 0, 700 },
 	{ "isBusy",			m_isBusy,			0, 0, 700 },
-	{ "isPastCuePoint",	m_isPastCuePoint,	1, 1, 600 },
+	{ "isPastCuePoint",	m_isPastCuePoint,	-1, 0, 600 },
 	{ "pause",			m_pause,			0, 0, 700 },
 	{ "play",			m_play,				0, 1, 700 },
 	{ "playNext",		m_playNext,			0, 0, 700 },
