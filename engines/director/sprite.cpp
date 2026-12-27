@@ -639,7 +639,9 @@ bool Sprite::isDistorted() const {
 }
 
 static void turnRect(const Common::Rect &rect, const Common::Point &center, int rotation, int skew, double *quad) {
-	const double turn = rotation * M_PI / 18000, turnY = (rotation + skew) * M_PI / 18000;
+	// Half a turn is a bit less than pi in Director, which decides how the bounds are rounded
+	const double scale = 5729.577951308233;
+	const double turn = rotation / scale, turnY = turn + skew / scale;
 	for (int i = 0; i < 4; i++) {
 		const int x = (i == 1 || i == 2 ? rect.right : rect.left) - center.x, y = (i >= 2 ? rect.bottom : rect.top) - center.y;
 		quad[i * 2] = x * cos(turn) - y * sin(turnY) + center.x;
@@ -676,10 +678,8 @@ Common::Rect Sprite::getQuadBounds(const double *quad) {
 		top = MIN(top, quad[i + 1]);
 		bottom = MAX(bottom, quad[i + 1]);
 	}
-	// Half turns are not exact
-	const double e = 1e-6;
-	return Common::Rect((int16)CLIP(floor(left + e), -32000.0, 32000.0), (int16)CLIP(floor(top + e), -32000.0, 32000.0),
-		(int16)CLIP(ceil(right - e), -32000.0, 32000.0), (int16)CLIP(ceil(bottom - e), -32000.0, 32000.0));
+	return Common::Rect((int16)CLIP(floor(left), -32000.0, 32000.0), (int16)CLIP(floor(top), -32000.0, 32000.0),
+		(int16)CLIP(ceil(right), -32000.0, 32000.0), (int16)CLIP(ceil(bottom), -32000.0, 32000.0));
 }
 
 static double getAngle(double x, double y, double &length) {
