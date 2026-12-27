@@ -681,6 +681,49 @@ static const MTropolisGameDescription gameDescriptions[] = {
 		MTBOOT_ALBERT1_WIN_NL,
 	},
 
+	{ // Uncle Albert's Magical Album (Polish, Windows)
+	  // Original title: Magiczny Album Wujka Alberta
+	  // Published by Techland, 2002
+		{
+			"albert1",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"album.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"album421.MPL", 0, "897833798de85d96b55a5af6ef514b41", 26306147},
+				// {"album422.MPX", 0, "80423ad69dd8e362e691869ec4e5dc15", 301286896},
+				AD_LISTEND
+			},
+			Common::PL_POL,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT1,
+		0,
+		MTBOOT_ALBERT1_WIN_PL,
+	},
+
+	{ // Uncle Albert's Magical Album (Italian, Windows)
+	  // Original title: Il magico album dello Zio Ernesto
+		{
+			"albert1",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"Album.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"album411.MPL", 0, "5ea8bc0074f1d56503f6314f39f7e8b9", 17840708},
+				// {"album422.MPX", 0, "80423ad69dd8e362e691869ec4e5dc15", 301286896},
+				AD_LISTEND
+			},
+			Common::IT_ITA,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT1,
+		0,
+		MTBOOT_ALBERT1_WIN_IT,
+	},
+
 	{ // Uncle Albert's Fabulous Voyage (German, Windows)
 	  // Original title: Alberts abenteuerliche Reise
 	  // Published by Tivola, 2000
@@ -786,6 +829,49 @@ static const MTropolisGameDescription gameDescriptions[] = {
 		GID_ALBERT2,
 		0,
 		MTBOOT_ALBERT2_WIN_NL,
+	},
+
+	{ // Uncle Albert's Fabulous Voyage (Polish, Windows)
+	  // Original title: Fantastyczna podróż wujka Alberta
+	  // Published by Techland, 2003
+		{
+			"albert2",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"voyage.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"voyage_polonais1.MPL", 0, "b6e7c020874f758220469de4c2d88523", 28866128},
+				// {"voyage_polonais2.MPX", 0, "ac7b57af641fb2bed18f4f394d669713", 339881421},
+				AD_LISTEND
+			},
+			Common::PL_POL,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT2,
+		0,
+		MTBOOT_ALBERT2_WIN_PL,
+	},
+
+	{ // Uncle Albert's Fabulous Voyage (Italian, Windows)
+	  // Original title: Il Favoloso Viaggio dello Zio Ernesto
+		{
+			"albert2",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"voyage.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"voyage1.MPL", 0, "aa56c00bdfa368676085000e19b160cb", 28073301},
+				// {"voyage2.MPX", 0, "092304d0797fde12e4b736782d16f81a", 242189894},
+				AD_LISTEND
+			},
+			Common::IT_ITA,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT2,
+		0,
+		MTBOOT_ALBERT2_WIN_IT,
 	},
 
 	{ // Uncle Albert's Mysterious Island (German, Windows)
@@ -920,6 +1006,49 @@ static const MTropolisGameDescription gameDescriptions[] = {
 		GID_ALBERT3,
 		0,
 		MTBOOT_ALBERT3_WIN_CA,
+	},
+
+	{ // Uncle Albert's Mysterious Island (Polish, Windows)
+	  // Original title: Tajemnicza wyspa wujka Alberta
+	  // Published by Techland, 2003
+		{
+			"albert3",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"Ile_myst.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"ile_myst_polon_021.MPL", 0, "15ef20b469d9f5f827bfeaa321001bc3", 25432991},
+				// {"ile_myst_polon_022.MPX", 0, "dae0af1f537f333f3af812bf11d43629", 390868158},
+				AD_LISTEND
+			},
+			Common::PL_POL,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT3,
+		0,
+		MTBOOT_ALBERT3_WIN_PL,
+	},
+
+	{ // Uncle Albert's Mysterious Island (Italian, Windows)
+	  // Original title: L'isola Misteriosa dello Zio Ernesto
+		{
+			"albert3",
+			MetaEngineDetection::GAME_NOT_IMPLEMENTED,
+			{
+				{"Isola.exe", 0, "0e513dac9d2a0d7cfcdc670cab2a9bda", 757760},
+				{"ile_myst1.MPL", 0, "fed8190b0c467b2c08a0469af4f54bf2", 21187111},
+				// {"ile_myst2.MPX", 0, "c03aed86451625573628da344b5c86a1", 262800575},
+				AD_LISTEND
+			},
+			Common::IT_ITA,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED,
+			GUIO0()
+		},
+		GID_ALBERT3,
+		0,
+		MTBOOT_ALBERT3_WIN_IT,
 	},
 
 	{ // SPQR: The Empire's Darkest Hour Windows CD-ROM
