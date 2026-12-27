@@ -310,6 +310,8 @@ void MacFontManager::loadFonts() {
 void MacFontManager::loadJapaneseFonts() {
 	if (_japaneseFontsLoaded)
 		return;
+	// Also when they or FreeType are missing, not to look for them with each text
+	_japaneseFontsLoaded = true;
 
 #ifdef USE_FREETYPE2
 	Common::Archive *dat;
@@ -345,9 +347,6 @@ void MacFontManager::loadJapaneseFonts() {
 #else
 	warning("Japanese fonts require FreeType");
 #endif
-
-	// Set this to true even if we don't have FreeType so we don't spam warnings.
-	_japaneseFontsLoaded = true;
 }
 
 void MacFontManager::loadFonts(Common::SeekableReadStream *stream) {
