@@ -22,6 +22,13 @@
 #ifndef DIRECTOR_TYPES_H
 #define DIRECTOR_TYPES_H
 
+#include "common/scummsys.h"	// For config.h
+
+// Shockwave 3D needs a renderer. The same condition is in module.mk
+#if defined(USE_TINYGL) || defined(USE_OPENGL_GAME)
+#define USE_DIRECTOR_3D
+#endif
+
 namespace Director {
 
 #define CONTINUATION (0xAC)
@@ -110,7 +117,8 @@ enum ObjectType {
 	kXtraObj = 1 << 3,
 	kAllObj = kFactoryObj | kXObj | kScriptObj | kXtraObj,
 	kWindowObj = 1 << 4,
-	kCastMemberObj = 1 << 5
+	kCastMemberObj = 1 << 5,
+	kValueObj = 1 << 6		// Behaves like a built-in type, e.g. vector()
 };
 
 enum ShapeType {
