@@ -236,4 +236,38 @@ void drawSurfaceQuad(const Graphics::Surface *src, Graphics::Surface &dst, const
 	SurfaceQuadPainter(src, dst).drawQuad(corners, srcRect, dst.w, dst.h, useFastQuads);
 }
 
+bool getPlaceInQuad(const double *quad, double x, double y, double &u, double &v) {
+	// point = first corner + u * across + v * down + u * v * rest
+	const double e = 1e-6;
+	const double acrossX = quad[2] - quad[0], acrossY = quad[3] - quad[1];
+	const double downX = quad[6] - quad[0], downY = quad[7] - quad[1];
+	const double restX = quad[4] - quad[2] - downX, restY = quad[5] - quad[3] - downY;
+	x += e - quad[0];
+	y += e - quad[1];
+
+	const double a = downX * restY - downY * restX;
+	const double b = downX * acrossY - downY * acrossX - (x * restY - y * restX);
+	const double c = acrossX * y - acrossY * x;
+	const double discriminant = b * b - 4 * a * c;
+	if (discriminant < 0)
+		return false;
+
+	for (int i = 0; i < 2; i++) {
+		if (fabs(a) < e) {
+			if (fabs(b) < e)
+				return false;
+			v = -c / b;
+		} else {
+			v = (-b + (i ? -1 : 1) * sqrt(discriminant)) / (2 * a);
+		}
+		const double divX = acrossX + v * restX, divY = acrossY + v * restY;
+		if (fabs(divX) < e && fabs(divY) < e)
+			continue;
+		u = fabs(divX) > fabs(divY) ? (x - v * downX) / divX : (y - v * downY) / divY;
+		if (u > 0 && u < 1 && v > 0 && v < 1)
+			return true;
+	}
+	return false;
+}
+
 } // End of namespace Director

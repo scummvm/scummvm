@@ -41,6 +41,7 @@
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/movie.h"
 #include "director/picture.h"
+#include "director/quad.h"
 #include "director/score.h"
 #include "director/sprite.h"
 #include "director/window.h"
@@ -1129,11 +1130,22 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	if (channel && !isDirect && !hasFocus)
 		widget->_ink = channel->_sprite->_ink;
 
+	// The quad stretches the text, which has its own size
+	const bool isTurned = channel && channel->_sprite->isDistorted();
 	const Common::Rect box(getInitialRect().width(), getInitialRect().height());
+	Graphics::ManagedSurface flat, flatMask;
 	Graphics::ManagedSurface *surface = widget->getSurface(), *mask = nullptr;
 	if (!isCopy) {
 		widget->createMask();
 		mask = widget->_mask;
+	}
+	if (isTurned) {
+		flat.create(box.width(), box.height(), surface->format);
+		surface = &flat;
+		if (mask) {
+			flatMask.create(box.width(), box.height(), mask->format);
+			mask = &flatMask;
+		}
 	}
 
 	const int top = getScrollTop();
@@ -1169,6 +1181,15 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 		drawScrollBar(*surface);
 		if (mask)
 			mask->fillRect(Common::Rect(_initialRect.width(), 0, box.right, box.bottom), 255);
+	}
+
+	if (isTurned) {
+		double quad[8];
+		channel->_sprite->getQuad(quad);
+		const Common::Point origin(bbox.left, bbox.top);
+		drawSurfaceQuad(flat.surfacePtr(), *widget->getSurface()->surfacePtr(), quad, origin, movie->_useFastQuads);
+		if (mask)
+			drawSurfaceQuad(flatMask.surfacePtr(), *widget->_mask->surfacePtr(), quad, origin, movie->_useFastQuads);
 	}
 	return widget;
 }
@@ -1617,14 +1638,28 @@ int TextXtraCastMember::getPartAt(const Common::Point &location, PointPart part)
 	return result;
 }
 
+Common::Point TextXtra::getTextLocation(Channel *channel, const Common::Point &location) {
+	const Common::Rect bbox = channel->getBbox();
+	if (!channel->_sprite->isDistorted())
+		return location - Common::Point(bbox.left, bbox.top);
+
+	double quad[8], u, v;
+	channel->_sprite->getQuad(quad);
+	if (!getPlaceInQuad(quad, location.x, location.y, u, v))
+		return Common::Point(-1, -1);
+	const Common::Rect rect = channel->_sprite->_cast->getInitialRect();
+	return Common::Point((int16)(u * rect.width()), (int16)(v * rect.height()));
+}
+
 static void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown) {
 	Channel *channel = spriteId ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
 	TextXtraCastMember *member = channel ? dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast) : nullptr;
 	if (!member || member->_links.empty())
 		return;
 
-	const Common::Rect bbox = channel->getBbox();
-	const int link = bbox.contains(location) ? member->getLinkAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop())) : -1;
+	const Common::Point point = TextXtra::getTextLocation(channel, location);
+	const Common::Rect rect = member->getInitialRect();
+	const int link = Common::Rect(rect.width(), rect.height()).contains(point) ? member->getLinkAt(point + Common::Point(0, member->getScrollTop())) : -1;
 	if (isDown) {
 		member->_pressedLink = link;
 		member->setLinkState(link, TextXtra::kLinkActive);
@@ -1731,9 +1766,8 @@ void TextXtra::handleMouse(uint16 spriteId, const Common::Point &location, bool 
 	if (isDown) {
 		setKeyboardFocus(spriteId ? spriteId : movie->_keyboardFocusSprite, false);
 		if (member) {
-			const Common::Rect bbox = channel->getBbox();
 			const bool isDoubleClick = movie->_lastClickTime - movie->_lastClickTime2 <= 25;	// See kTheDoubleClick
-			member->clickText(location - Common::Point(bbox.left, bbox.top), channel->_sprite->getEditable(), isDoubleClick, g_director->_keyFlags & Common::KBD_SHIFT);
+			member->clickText(getTextLocation(channel, location), channel->_sprite->getEditable(), isDoubleClick, g_director->_keyFlags & Common::KBD_SHIFT);
 		}
 	} else if (member) {
 		member->releaseMouse();
@@ -1743,10 +1777,8 @@ void TextXtra::handleMouse(uint16 spriteId, const Common::Point &location, bool 
 
 void TextXtra::dragMouse(uint16 spriteId, const Common::Point &location) {
 	Channel *channel = spriteId ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
-	if (TextXtraCastMember *member = getTextMember(channel)) {
-		const Common::Rect bbox = channel->getBbox();
-		member->dragText(location - Common::Point(bbox.left, bbox.top));
-	}
+	if (TextXtraCastMember *member = getTextMember(channel))
+		member->dragText(getTextLocation(channel, location));
 }
 
 // The index of the style which begins there

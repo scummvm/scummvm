@@ -2462,7 +2462,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheQuad: // D7
 		{
 			double quad[8];
-			if (!sprite->_cast || sprite->_cast->_type != kCastBitmap || !d.asQuad(quad))
+			if (!sprite->_cast || (sprite->_cast->_type != kCastBitmap && !sprite->_cast->canBeTurned()) || !d.asQuad(quad))
 				break;
 			sprite->setQuad(quad);
 			channel->replaceWidget();

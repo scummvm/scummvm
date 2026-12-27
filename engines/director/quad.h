@@ -47,6 +47,9 @@ private:
 // Draws all of a picture, without one it fills the quad with 255. The origin is the place of the target.
 void drawSurfaceQuad(const Graphics::Surface *src, Graphics::Surface &dst, const double *quad, const Common::Point &origin, bool useFastQuads);
 
+// The place of a point inside of a quad, from 0 to 1 in both directions. Its right and bottom edges are outside.
+bool getPlaceInQuad(const double *quad, double x, double y, double &u, double &v);
+
 } // End of namespace Director
 
 #endif

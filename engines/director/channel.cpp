@@ -613,11 +613,11 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 			return xtraWidget->_mask->getPixel(point.x, point.y) ? kCollisionYes : kCollisionNo;
 	}
 
-	if (!_drawnEmpty && _drawnDistorted && _sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
+	if (!_drawnEmpty && _drawnDistorted && _sprite->_cast && (_sprite->_cast->_type == kCastBitmap || _sprite->_cast->canBeTurned())) {
 		// The outline counts, even where a folded quad is not drawn
 		if (!bbox.contains(pos) || !isInQuad(_drawnQuad, pos))
 			return kCollisionNo;
-		if (_sprite->_ink != kInkTypeMatte)
+		if (_sprite->_ink != kInkTypeMatte || _sprite->_cast->_type != kCastBitmap)
 			return kCollisionYes;
 		return getDrawnQuadMask(true)->getPixel(pos.x - bbox.left, pos.y - bbox.top) ? kCollisionYes : kCollisionNo;
 	} else if (_sprite->_cast) {

@@ -36,6 +36,7 @@
 #include "director/debugger.h"
 #include "director/frame.h"
 #include "director/movie.h"
+#include "director/quad.h"
 #include "director/score.h"
 #include "director/sound.h"
 #include "director/sprite.h"
@@ -5537,46 +5538,18 @@ static void pushPartAt(TextXtraCastMember::PointPart part) {
 
 	const Common::Rect bbox = channel->getBbox();
 	TextXtraCastMember *member = dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast);
+	if (member && channel->_sprite->isDistorted()) {
+		const Common::Point point = TextXtra::getTextLocation(channel, location);
+		const Common::Rect rect = member->getInitialRect();
+		const bool isInText = Common::Rect(rect.width(), rect.height()).contains(point);
+		g_lingo->push(isInText ? member->getPartAt(point + Common::Point(0, member->getScrollTop()), part) : nothing);
+		return;
+	}
 	if (!member)
 		warning("STUB: pointToChar() and so on are only supported for text cast members");
 	const int right = bbox.left + (member && member->hasScrollBar() ? MIN<int>(member->_initialRect.width(), bbox.width()) : bbox.width());
 	const bool isInside = location.x >= bbox.left && location.x <= right && location.y >= bbox.top && location.y <= bbox.bottom;
 	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop()), part) : nothing);
-}
-
-// The place of a point inside of a quad, from 0 to 1 in both directions. Its right and bottom edges are outside.
-static bool getPlaceInQuad(const double *quad, double x, double y, double &u, double &v) {
-	// point = first corner + u * across + v * down + u * v * rest
-	const double e = 1e-6;
-	const double acrossX = quad[2] - quad[0], acrossY = quad[3] - quad[1];
-	const double downX = quad[6] - quad[0], downY = quad[7] - quad[1];
-	const double restX = quad[4] - quad[2] - downX, restY = quad[5] - quad[3] - downY;
-	x += e - quad[0];
-	y += e - quad[1];
-
-	const double a = downX * restY - downY * restX;
-	const double b = downX * acrossY - downY * acrossX - (x * restY - y * restX);
-	const double c = acrossX * y - acrossY * x;
-	const double discriminant = b * b - 4 * a * c;
-	if (discriminant < 0)
-		return false;
-
-	for (int i = 0; i < 2; i++) {
-		if (fabs(a) < e) {
-			if (fabs(b) < e)
-				return false;
-			v = -c / b;
-		} else {
-			v = (-b + (i ? -1 : 1) * sqrt(discriminant)) / (2 * a);
-		}
-		const double divX = acrossX + v * restX, divY = acrossY + v * restY;
-		if (fabs(divX) < e && fabs(divY) < e)
-			continue;
-		u = fabs(divX) > fabs(divY) ? (x - v * downX) / divX : (y - v * downY) / divY;
-		if (u > 0 && u < 1 && v > 0 && v < 1)
-			return true;
-	}
-	return false;
 }
 
 // The functions "sprite.mapStageToMember(point)" and "sprite.mapMemberToStage(point)", VOID for points outside

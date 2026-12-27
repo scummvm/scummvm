@@ -171,6 +171,9 @@ struct Line {
 	int top, baseline, baseline3D, bottom;
 };
 
+// From the stage to the text of a sprite, which can be turned. Negative outside of a turned one
+Common::Point getTextLocation(Channel *channel, const Common::Point &location);
+
 // For the left button. The message hyperlinkClicked is sent when it is released.
 void handleMouse(uint16 spriteId, const Common::Point &location, bool isDown);
 void dragMouse(uint16 spriteId, const Common::Point &location);
@@ -220,6 +223,7 @@ public:
 	bool isDirectToStage() override;
 #endif
 	bool isEditable() override { return _settings[TextXtra::kEditable] && !_is3D; }
+	bool canBeTurned() override { return !_is3D && !_settings[TextXtra::kDirectToStage]; }
 	bool is3D() const { return _is3D; }
 	// It is beside the text
 	bool hasScrollBar() const { return _settings[TextXtra::kBoxType] == TextXtra::kBoxScroll && !_is3D; }
