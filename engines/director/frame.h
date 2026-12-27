@@ -64,6 +64,7 @@ enum {
 
 struct PaletteInfo {
 	CastMemberID paletteId;
+	CastMemberID storedId;	// As in the file: frames contain only the differences, D5+
 
 	byte firstColor;
 	byte lastColor;
@@ -177,6 +178,8 @@ struct MainChannels {
 		skipFrameFlag = 0;
 		blend = 0;
 	}
+
+	void updatePalette();
 
 	// The rate of the tempo channel, 0 for none, a delay or a wait
 	int16 getFrameRate(uint16 version) const {

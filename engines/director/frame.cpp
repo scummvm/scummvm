@@ -747,6 +747,14 @@ void Frame::readChannelD5(Common::MemoryReadStreamEndian &stream, uint16 offset,
 	}
 }
 
+// A palette cell without a cast is empty, whatever its member number is
+void MainChannels::updatePalette() {
+	const CastMemberID id = palette.storedId;
+	palette.paletteId = id.castLib && g_director->hasPalette(id) ? id : CastMemberID();
+	if (!palette.paletteId.isNull())
+		scoreCachedPaletteId = palette.paletteId;
+}
+
 void Frame::readMainChannelsD5(Common::MemoryReadStreamEndian &stream, uint16 offset, uint16 size) {
 	if (debugChannelSet(8, kDebugLoading)) {
 		debugC(8, kDebugLoading, "Frame::readMainChannelsD5(): %d byte header", size);
@@ -810,14 +818,10 @@ void Frame::readMainChannelsD5(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Palette
 		case 24:
-			_mainChannels.palette.paletteId.castLib = stream.readSint16();
+			_mainChannels.palette.storedId.castLib = stream.readSint16();
 			break;
 		case 26:
-			_mainChannels.palette.paletteId.member = stream.readSint16();
-			if (!g_director->hasPalette(_mainChannels.palette.paletteId))
-				_mainChannels.palette.paletteId = CastMemberID();
-			if (!_mainChannels.palette.paletteId.isNull())
-				_mainChannels.scoreCachedPaletteId = _mainChannels.palette.paletteId;
+			_mainChannels.palette.storedId.member = stream.readSint16();
 			break;
 		case 28:
 			_mainChannels.palette.speed = stream.readByte(); // 28
@@ -875,6 +879,7 @@ void Frame::readMainChannelsD5(Common::MemoryReadStreamEndian &stream, uint16 of
 
 	_mainChannels.transChunkSize = CLIP<byte>(_mainChannels.transChunkSize, 0, 128);
 	_mainChannels.transDuration = CLIP<uint16>(_mainChannels.transDuration, 0, 32000);  // restrict to 32 secs
+	_mainChannels.updatePalette();
 }
 
 static byte getPaletteColor(const PaletteInfo &palette, uint32 color) {
@@ -1237,14 +1242,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Palette
 		case 120+0:
-			_mainChannels.palette.paletteId.castLib = stream.readSint16();
+			_mainChannels.palette.storedId.castLib = stream.readSint16();
 			break;
 		case 120+2:
-			_mainChannels.palette.paletteId.member = stream.readSint16();
-			if (!g_director->hasPalette(_mainChannels.palette.paletteId))
-				_mainChannels.palette.paletteId = CastMemberID();
-			if (!_mainChannels.palette.paletteId.isNull())
-				_mainChannels.scoreCachedPaletteId = _mainChannels.palette.paletteId;
+			_mainChannels.palette.storedId.member = stream.readSint16();
 			break;
 		case 120+4:
 			_mainChannels.palette.speed = stream.readByte(); // 52
@@ -1308,6 +1309,7 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 
 	_mainChannels.transChunkSize = CLIP<byte>(_mainChannels.transChunkSize, 0, 128);
 	_mainChannels.transDuration = CLIP<uint16>(_mainChannels.transDuration, 0, 32000);  // restrict to 32 secs
+	_mainChannels.updatePalette();
 }
 
 static void writePadding(Common::SeekableWriteStream *writeStream, int size) {
@@ -1700,14 +1702,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Palette
 		case 240+0:
-			_mainChannels.palette.paletteId.castLib = stream.readSint16();
+			_mainChannels.palette.storedId.castLib = stream.readSint16();
 			break;
 		case 240+2:
-			_mainChannels.palette.paletteId.member = stream.readSint16();
-			if (!g_director->hasPalette(_mainChannels.palette.paletteId))
-				_mainChannels.palette.paletteId = CastMemberID();
-			if (!_mainChannels.palette.paletteId.isNull())
-				_mainChannels.scoreCachedPaletteId = _mainChannels.palette.paletteId;
+			_mainChannels.palette.storedId.member = stream.readSint16();
 			break;
 		case 240+4:
 			_mainChannels.palette.speed = stream.readByte(); // 52
@@ -1771,6 +1769,7 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 	_mainChannels.transChunkSize = CLIP<byte>(_mainChannels.transChunkSize, 0, 128);
 	_mainChannels.transDuration = CLIP<uint16>(_mainChannels.transDuration, 0, 32000);  // restrict to 32 secs
+	_mainChannels.updatePalette();
 }
 
 void Frame::writeMainChannelsD7(Common::SeekableWriteStream *writeStream) {
