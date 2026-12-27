@@ -26,6 +26,7 @@
 #include "common/hashmap.h"
 #include "common/str.h"
 #include "common/keyboard.h"
+#include "audio/mixer.h"
 
 namespace Common { class Serializer; }
 
@@ -132,6 +133,19 @@ private:
 	void processSpeak();
 	void processOperate();
 	void showMessage(const Common::String &msg);
+
+	// Optional voice lines: plays one part of the concatenated Ogg Vorbis
+	// file lh1sounds.ogg (game directory) on the mixer; part indexes the
+	// kVoiceLine enum in lasthalf.cpp. The files are optional content — a
+	// missing or undecodable file is silent by design (no warning spam, no
+	// error), and builds without Vorbis support (USE_VORBIS undefined) are
+	// silent too. When handle is given, the playback is registered under
+	// it so it can be stopped later.
+	void playSound(int part, Audio::SoundHandle *handle = nullptr);
+
+	// Mixer handle of the title voice line, so leaving the title screen can
+	// interrupt it (any key/click advances into the game).
+	Audio::SoundHandle _titleSoundHandle;
 
 	// Savegame payload: GameState vars plus the engine-level state, in a
 	// fixed order shared by saveGameStream and loadGameStream (the

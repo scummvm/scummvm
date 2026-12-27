@@ -1337,6 +1337,7 @@ public:
 		// lm0x88e0
 		if (Common::Rect(100, 20, 250, 160).contains(x, y)) {
 			r.targetRoom = 33;
+			GameState::studySelect = 1;
 			r.incrementTurn = true;
 			return true;
 		}

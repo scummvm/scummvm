@@ -29,7 +29,14 @@
 #include "common/events.h"
 #include "common/file.h"
 #include "common/hashmap.h"
+#include "common/path.h"
 #include "common/serializer.h"
+#include "common/util.h"
+#ifdef USE_VORBIS
+#include "audio/decoders/vorbis.h"
+#endif
+#include "audio/audiostream.h"
+#include "audio/mixer.h"
 #include "engines/util.h"
 #include "graphics/palette.h"
 #include "graphics/paletteman.h"
@@ -78,6 +85,34 @@ static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
 // of any other version are rejected in loadGameStream (strict equality —
 // no backward-compat path exists for old layouts).
 static const uint32 kSaveVersion = 3;
+
+// Optional voice lines, concatenated into a single Ogg Vorbis file
+// (lh1sounds.ogg) in the game directory, one part after another in
+// kVoiceLine order. startMs/durationMs are the part boundaries in
+// milliseconds (the cumulative durations of the source recordings,
+// rounded); playback seeks to startMs and is cut off after durationMs.
+// The boundaries were verified sample-exact against the source WAVs
+// (waveform correlation, 0 diff at 48000 Hz). If lh1sounds.ogg is
+// regenerated from new recordings, update this table to the new
+// cumulative durations.
+enum VoiceLine {
+	kVoiceWelcome = 0,  // title screen
+	kVoiceNoescape,     // attic/coffin death (room 28)
+	kVoiceGoodEvening,  // porch front door (room 1)
+	kVoiceOnlyFools,    // study bookcase secret door (room 32)
+	kVoiceScream        // turn-40 death clock
+};
+struct VoicePart {
+	uint32 startMs;
+	uint32 durationMs;
+};
+static const VoicePart kVoiceParts[] = {
+	{ 0,     22300 },  // kVoiceWelcome:    0.000s, 22.300s long
+	{ 22300,  5737 },  // kVoiceNoescape:  22.300s,  5.737s long
+	{ 28037,  4706 },  // kVoiceGoodEvening: 28.037s, 4.706s long
+	{ 32743,  5883 },  // kVoiceOnlyFools: 32.743s,  5.883s long
+	{ 38626,  4015 }   // kVoiceScream:    38.626s,  4.015s long
+};
 
 // Animation tick pacing (tunable). The original increments its v18fa frame
 // counter once per main-loop iteration in rooms with animated features
@@ -153,6 +188,13 @@ Common::Error LasthalfEngine::run() {
 	// Start at title screen
 	_currentScreen = kScreenTitle;
 	_needRedraw = true;
+
+	// Optional title voice line: the original queues its title tune (PLAY
+	// string DS:0x1eaa) at lm0x72e-0x731, right before printing "Press Any
+	// Key To Begin." (lm0x743). Missing file = silent. Registered under
+	// _titleSoundHandle so setScreen() can interrupt it when the player
+	// advances into the game.
+	playSound(kVoiceWelcome, &_titleSoundHandle);
 
 	_running = true;
 
@@ -341,6 +383,11 @@ bool LasthalfEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 }
 
 void LasthalfEngine::setScreen(GameScreen screen) {
+	// Leaving the title screen (any key or click advances into the game)
+	// interrupts the optional title voice line.
+	if (_currentScreen == kScreenTitle && screen != kScreenTitle)
+		_system->getMixer()->stopHandle(_titleSoundHandle);
+
 	_currentScreen = screen;
 	_needRedraw = true;
 
@@ -782,6 +829,41 @@ void LasthalfEngine::showMessage(const Common::String &msg) {
 	_needRedraw = true;
 }
 
+void LasthalfEngine::playSound(int part, Audio::SoundHandle *handle) {
+#ifdef USE_VORBIS
+	if (part < 0 || part >= ARRAYSIZE(kVoiceParts))
+		return;
+	const VoicePart &p = kVoiceParts[part];
+	// Optional voice lines, concatenated into a single Ogg Vorbis file
+	// (lh1sounds.ogg) in the game directory. Ownership: the File is handed
+	// to the Vorbis stream chain (DisposeAfterUse::YES); the limiting
+	// wrapper cuts playback at the part's end, and playStream's default
+	// autofreeStream frees the whole chain when playback ends.
+	Common::File *file = new Common::File();
+	if (!file->open(Common::Path("lh1sounds.ogg", '/'))) {
+		delete file;
+		return;  // not present — silent by design
+	}
+	Audio::SeekableAudioStream *stream = Audio::makeVorbisStream(file, DisposeAfterUse::YES);
+	if (!stream) {
+		warning("playSound: cannot decode lh1sounds.ogg");
+		return;  // makeVorbisStream already deleted the file
+	}
+	if (!stream->seek(Audio::Timestamp(p.startMs, 1000))) {
+		warning("playSound: cannot seek to voice part %d", part);
+		delete stream;  // the stream chain owns the file
+		return;
+	}
+	Audio::AudioStream *limited = makeLimitingAudioStream(stream, Audio::Timestamp(p.durationMs, 1000), DisposeAfterUse::YES);
+	_system->getMixer()->playStream(Audio::Mixer::kSFXSoundType, handle, limited);
+#else
+	// Built without Vorbis support: the optional voice lines are silent,
+	// exactly like missing files.
+	(void)part;
+	(void)handle;
+#endif
+}
+
 void LasthalfEngine::showBookPage() {
 	Common::String msg = Command::kBookReaderPages[_bookPage];
 	if (_bookPage < 3) {
@@ -899,6 +981,10 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 			// the timed events below never run (the dialog does not return).
 			const char *death = deathText();
 			if (death) {
+				// Optional voice line for the attic/coffin death (room 28,
+				// whose description is the death text). Silent if absent.
+				if (GameState::currentRoom == 28)
+					playSound(kVoiceNoescape);
 				showDeathQuery(death);
 				return;
 			}
@@ -945,6 +1031,7 @@ bool LasthalfEngine::runTimedEvents() {
 	// turn 40 suppresses it entirely.
 	if (GameState::turnCounter == 40 && GameState::currentRoom != 63) {
 		showMessage(kMsgScream);
+		playSound(kVoiceScream);  // optional voice line, silent if absent
 		GameState::girlState = 1;
 		GameState::bedroomSelect = 0;
 	}
@@ -1223,38 +1310,48 @@ void LasthalfEngine::processOperate() {
 }
 
 void LasthalfEngine::processCommand(CommandId cmd) {
-	if (cmd == kCmdExamine) {
+	// Optional voice lines (parts of lh1sounds.ogg in the game dir; silent
+	// when absent) play on the door-opening transitions, wherever the
+	// command that caused them is evaluated: the porch front door (room 1
+	// open rules lm0xb406/lm0xb467 set doorFront 0->1) and the study
+	// bookcase secret door (room 32 open rule lm0xb08c and go rule
+	// lm0x88e0 set studySelect 0->1 while moving to room 33). Snapshot the
+	// two vars before the command runs and check the transition after it,
+	// so each line plays exactly once even though the open rules can
+	// re-fire on an already-open door (the "already open" rule returns
+	// early without changing state, leaving the post-value at 1).
+	// studySelect is checked against any nonzero post-value because the
+	// composer promotes 1->2 inside applyPostAction (runTimedEvents) —
+	// normally in the same command (both rules goto the hub), but the
+	// death/ending early returns in applyPostAction can skip the promotion.
+	// Save/Load/Quit bypass this dispatcher (they call the dialogs
+	// directly), so loading a save cannot false-trigger a line.
+	const int32 doorFrontBefore = GameState::doorFront;
+	const int32 studySelectBefore = GameState::studySelect;
+
+	if (cmd == kCmdExamine)
 		processExamine();
-		return;
-	}
-	if (cmd == kCmdGo) {
+	else if (cmd == kCmdGo)
 		processGo();
-		return;
-	}
-	if (cmd == kCmdTake) {
+	else if (cmd == kCmdTake)
 		processTake();
-		return;
-	}
-	if (cmd == kCmdOpen) {
+	else if (cmd == kCmdOpen)
 		processOpen();
-		return;
-	}
-	if (cmd == kCmdClose) {
+	else if (cmd == kCmdClose)
 		processClose();
-		return;
-	}
-	if (cmd == kCmdHit) {
+	else if (cmd == kCmdHit)
 		processHit();
-		return;
-	}
-	if (cmd == kCmdSpeak) {
+	else if (cmd == kCmdSpeak)
 		processSpeak();
-		return;
-	}
-	if (cmd == kCmdOperate) {
+	else if (cmd == kCmdOperate)
 		processOperate();
+	else
 		return;
-	}
+
+	if (doorFrontBefore == 0 && GameState::doorFront == 1)
+		playSound(kVoiceGoodEvening);
+	if (studySelectBefore == 0 && GameState::studySelect != 0)
+		playSound(kVoiceOnlyFools);
 }
 
 PixImage *LasthalfEngine::getPix(const Common::String &filename) {
