@@ -105,9 +105,16 @@ void RunawayEngine::drawCemeteryPath() {
 void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
+	const uint roll = _random.getRandomNumber(99);
 	if (item) {
-		if (item == kManual && spot == 6)
+		if (spot == 6 && item == kManual)
 			say(15, 0);
+		else if (spot == 6 && roll < 80)
+			say(14, roll < 40 ? 0 : 1);
+		else if (spot == 6 || ((spot <= 4 || spot == 8) && roll < 35))
+			speak(17000);
+		else if (spot <= 4 || spot == 8)
+			speak(10000 + _random.getRandomBit() * 10);
 		else
 			refuse();
 		return;
@@ -115,7 +122,7 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 	switch (spot) {
 	case 1:
 		if (look)
-			say(2, !flags[kMetAgatha] ? 0 : flags[kAgathaOutside] ? 1 : 2);
+			say(2, !flags[kMetAgatha] ? 0 : _restoredContent && flags[kAgathaOutside] ? 1 : 2);
 		else {
 			walkTo(1330, 296);
 			enterExterior();
@@ -123,7 +130,7 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 		break;
 	case 2:
 		if (look || !flags[kSeenCrypt]) {
-			say(4, !flags[kVisitedCrypt] ? 0 : 1 + _random.getRandomBit());
+			say(4, !flags[kVisitedCrypt] ? 0 : roll < 65 ? 1 : 2);
 			flags[kSeenCrypt] = 1;
 		}
 		if (!look) {
@@ -133,7 +140,7 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 		break;
 	case 3:
 		if (look)
-			repeatLine(kSeenGrave, 6, 3);
+			say(6, chapter1Variant(kSeenGrave, 3, roll < 40 ? 0 : roll < 80 ? 1 : 2));
 		else {
 			walkTo(1169, 315);
 			enterGrave(false);
@@ -143,12 +150,15 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 	case 5:
 	case 8:
 		if (look) {
-			if (spot == 5)
-				say(10, !flags[kVisitedEntrance] ? 0 : flags[kLuanneLeft] ? 2 : 1 + _random.getRandomBit());
-			else if (!flags[kVisitedGallery])
+			if (spot == 5) {
+				// The original only mentions Ernie waiting after he has left.
+				const bool waiting = _restoredContent ? flags[kMetErnie] && !flags[kLuanneLeft] : flags[kLuanneLeft];
+				say(10, !flags[kVisitedEntrance] ? 0 : waiting && roll < 50 ? 1 : 2);
+			} else if (!flags[kVisitedGallery]) {
 				say(8, 0);
-			else
-				repeatLine(kSeenGallery, 8, 2, 1);
+			} else {
+				say(8, 1 + chapter1Variant(kSeenGallery, 2, roll < 65 ? 0 : 1));
+			}
 		} else if (spot == 5) {
 			walkTo(0, 591, 5);
 			if (!flags[kVisitedEntrance])
@@ -160,22 +170,40 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 			enterGallery();
 		}
 		break;
-	case 6:
-		walkTo(1313, 421, 1);
-		_animation = 15;
-		say(look ? 11 : 12, flags[kReadHolmgren] ? 1 : 0);
-		flags[kReadHolmgren] = 1;
-		_animation = -1;
+	case 6: {
+		// The Windows game never sets the flag for the replies about the ghost.
+		const bool ghost = _restoredContent && flags[kTranslatedManual];
+		if (!look) {
+			say(12, ghost);
+		} else {
+			if (!flags[kReadHolmgren] || roll < 20) {
+				walkTo(1313, 421, 1);
+				_animation = 15;
+			}
+			say(11, ghost);
+			_animation = -1;
+			flags[kReadHolmgren] = 1;
+		}
 		break;
+	}
 	case 7:
 		if (look) {
-			say(17, flags[kSeenFarCemetery] ? _random.getRandomNumber(2) : 0);
+			if (!flags[kSeenFarCemetery] || roll < 20)
+				say(17, 0);
+			else if (roll < 50)
+				say(17, 1);
+			else if (roll < 70)
+				speak(18000);
+			else
+				say(17, 2);
+		} else if (flags[kSeenFarCemetery] && roll < 75) {
+			say(16, roll < 40 ? 1 : 2);
 		} else {
-			speak(flags[kSeenFarCemetery] ? 9000 : 5000);
+			if (!flags[kSeenFarCemetery])
+				speak(5000);
 			walkTo(1649, 301, 1);
 			say(16, flags[kSeenFarCemetery] ? 3 : 0);
 			walkTo(1579, 317, 5);
-			say(16, flags[kSeenFarCemetery] ? 2 : 1);
 			flags[kSeenFarCemetery] = 1;
 		}
 		break;

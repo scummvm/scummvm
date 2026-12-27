@@ -371,16 +371,32 @@ void RunawayEngine::talkToAgatha() {
 void RunawayEngine::cableAction(Verb verb) {
 	const byte *flags = _state.flags;
 	if (verb == kLook) {
+		const bool seen = flags[_state.room == kCrypt ? kTakenTorch : kSeenMachine];
+		const uint roll = _random.getRandomNumber(_state.room == kCryptExterior ? 69 : 99);
+		const bool first = roll < (_state.room == kCryptExterior ? 40U : 60U);
 		if (flags[kAgathaOutside])
-			inventoryLine(25, 3 + _random.getRandomBit());
+			inventoryLine(25, first ? 3 : 4);
 		else if (!flags[kAskedCable])
 			inventoryLine(25, 0);
+		else if (!seen || first)
+			inventoryLine(25, 1);
 		else if (_state.room == kBasement)
-			say(5, _random.getRandomBit());
+			say(5, roll < 80 ? 0 : 1);
 		else
-			inventoryLine(25, flags[kSeenMachine] ? 1 + _random.getRandomBit() : 1);
+			inventoryLine(25, 2);
+	} else if (_state.room == kCryptExterior && flags[kAskedCable] && flags[kOutsideCableAction]) {
+		if (!_random.getRandomNumber(2))
+			inventoryLine(72, 1);
+		else
+			speak(13000 + _random.getRandomNumber(2) * 10);
+	} else if (!flags[kAskedCable]) {
+		inventoryLine(72, 0);
+	} else if (_state.room == kCryptExterior) {
+		inventoryLine(72, 2);
+	} else if (flags[kCableAction] == 1) {
+		speak(13000 + _random.getRandomNumber(2) * 10);
 	} else {
-		inventoryLine(72, flags[kAskedCable] ? 1 + _random.getRandomNumber(2) : 0);
+		inventoryLine(72, flags[kCableAction] ? flags[kCableAction] : 1);
 	}
 }
 
@@ -394,11 +410,18 @@ void RunawayEngine::cryptAction(byte spot, Verb verb, byte item) {
 			askAboutManual(true);
 		else if (spot == 4 && (item == kStrap || item == kOtherStrap || item == kGrinder || item == kLongGrinder))
 			say(21, 0);
+		else if (spot == 4)
+			speak(_random.getRandomBit() ? 22010 : 17000);
+		else if (_restoredContent && spot == 6 && item == kTorch)
+			say(73, 0);
 		else if ((spot == 8 || spot == 9) && item == kTorch)
 			say(26, 0);
-		else if ((spot == 8 || spot == 9) && (item == kBollard || item == kProp))
-			say(27, 0);
-		else if ((spot == 8 || spot == 9) && (item == kBasket || item == kLongGrinder))
+		else if ((spot == 8 || spot == 9) && (item == kBollard || item == kProp)) {
+			if (flags[kTombAction])
+				say(27, 0);
+			else
+				speak(21000);
+		} else if ((spot == 8 || spot == 9) && (item == kBasket || item == kLongGrinder))
 			say(28, 0);
 		else if (spot == 11 && item == kUrn && flags[kUrnState] == 3)
 			inventoryLine(51, _random.getRandomBit());

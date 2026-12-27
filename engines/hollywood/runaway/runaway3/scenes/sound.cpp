@@ -505,7 +505,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		return;
 	}
 	if (_state.room == kWorkshop && chunk == 14 && frame == 137)
-		playEffect(108 + _random.getRandomNumber(2));
+		playEffect(108 + _random.getRandomBit());
 	if (_state.room == kRecreation && chunk == 12 && frame == 171)
 		playEffect(119 + _random.getRandomBit());
 	if (_state.room == kCorridor && chunk == 22 && (frame == 20 || frame == 29 || frame == 38 || frame == 49)) {
@@ -546,6 +546,34 @@ void RunawayEngine::refuse() {
 
 void RunawayEngine::say(uint row, uint variant, bool npc) {
 	speak(lineId(row, variant), npc);
+}
+
+void RunawayEngine::stopAmbientSpeech() {
+	_ambientVoice.stop();
+	_ambientLine = -1;
+	_ambientLineTime = 0;
+	_ambientText.clear();
+}
+
+void RunawayEngine::advanceAmbientSpeech(uint elapsed) {
+	// The player can walk and use the inventory during background dialogue.
+	if (_ambientLineTime > elapsed) {
+		_ambientLineTime -= elapsed;
+		return;
+	}
+	if (_ambientLineTime) {
+		const uint32 line = _audio.lineId(_ambientLine) / 10;
+		if (_audio.lineId(++_ambientLine) / 10 != line) {
+			_ambientLine = -1;
+			_ambientLineTime = 0;
+			_ambientText.clear();
+			return;
+		}
+	}
+	_audio.readLine(_ambientLine, _ambientText);
+	_ambientLineTime = _audio.play("DATAAA.000", _ambientLine, Audio::Mixer::kSpeechSoundType, _ambientVoice, 190);
+	if (!_ambientLineTime)
+		_ambientLineTime = MAX<uint32>(1100, _ambientText.size() * 50);
 }
 
 void RunawayEngine::speak(uint32 id, bool npc) {

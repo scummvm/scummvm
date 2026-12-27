@@ -172,7 +172,7 @@ void RunawayEngine::graveAction(byte spot, Verb verb, byte item) {
 			else if (item == kBasket)
 				speak(29100);
 			else if (item == kBollard || item == kProp)
-				say(16, _random.getRandomNumber(3));
+				repeatLine(kHitSlab, 16, 4);
 			else if (item == kStrap || item == kOtherStrap)
 				say(17, 0);
 			else if (item == kCryptKey || item == kFile)
@@ -187,9 +187,38 @@ void RunawayEngine::graveAction(byte spot, Verb verb, byte item) {
 			case kCryptKey: say(28, 0); break;
 			case kRibbon:
 			case kStrap:
-			case kOtherStrap: say(25, 0); break;
-			default: say(24, 0); break;
+			case kOtherStrap:
+				if (!flags[kTiedRaven] || _random.getRandomBit())
+					say(25, 0);
+				else
+					speak(11000 + _random.getRandomNumber(3) * 10);
+				flags[kTiedRaven] = 1;
+				break;
+			case kBollard:
+			case kProp:
+				repeatLine(kHitRaven, 24, 2);
+				break;
+			case kGrinder:
+			case kLongGrinder:
+				say(24, 0);
+				break;
+			case kUrn:
+			case kTorch:
+			case kManual:
+			case kWoodenBox:
+				speak(17000);
+				break;
+			default:
+				refuse();
+				break;
 			}
+		} else if (spot <= 3) {
+			if (item == kCryptKey && flags[kRavenFrame])
+				say(32, 0);
+			else if (item == kCryptKey || _random.getRandomNumber(99) < 40)
+				speak(17000);
+			else
+				speak(10000 + _random.getRandomBit() * 10);
 		} else {
 			refuse();
 		}

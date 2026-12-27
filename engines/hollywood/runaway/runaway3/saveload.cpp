@@ -139,11 +139,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedSuitcase:
 			limit = 5;
 			break;
+		case kPhoneDescription:
+		case kRibbonDescription:
 		case kNextHintGreeting:
 		case kWaxHint:
 		case kErnieTopic:
 		case kSeenSteel:
 		case kSeenRearSteel:
+		case kHitSlab:
 		case kTriedRaven:
 		case kTriedSlab:
 		case kTriedGraves:
@@ -182,8 +185,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedTools:
 		case kTriedExit:
 		case kOutsideResults:
-		case kPhoneDescription:
-		case kRibbonDescription:
+		case kCableAction:
+		case kPropDescription:
+		case kManualDescription:
+		case kBoxDescription:
 		case kSeenAgatha:
 		case kSeenGrave:
 		case kReadSlab:
@@ -285,6 +290,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenCoconuts:
 		case kSeenCigars:
 		case kBookmanAction:
+		case kAtlasAction:
+		case kHitRaven:
+		case kTriedFrontSteel:
+		case kTriedRearSteel:
+		case kTriedRiggedAngel:
+		case kBasketDescription:
+		case kGloveDescription:
+		case kUrnDescription:
 		case kTalkRaven:
 		case kSeenCryptFromGrave:
 		case kBoxState:

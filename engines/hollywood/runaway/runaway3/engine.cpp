@@ -30,7 +30,8 @@ namespace Hollywood {
 namespace Runaway3 {
 
 RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayMenuEngine(system, "runaway3", 0),
-		_demo(demo), _random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
+		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
+		_random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -225,8 +226,8 @@ void RunawayEngine::tick() {
 }
 
 void RunawayEngine::advanceScene(uint elapsed) {
-	if (_quickleLine >= 0)
-		advanceQuickle(elapsed);
+	if (_ambientLine >= 0)
+		advanceAmbientSpeech(elapsed);
 	if (_walk.active()) {
 		if (_walk.advance(elapsed, _state.position, _state.facing))
 			playFootstep();

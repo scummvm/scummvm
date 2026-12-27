@@ -132,7 +132,8 @@ void RunawayEngine::galleryAction(byte spot, Verb verb, byte item) {
 			} else if (item == kCarKey || item == kPhoto || item == kSunglasses || item == kLongGrinder) {
 				refuse();
 			} else {
-				say(27, _random.getRandomNumber(2));
+				const uint roll = _random.getRandomNumber(6);
+				say(27, roll < 2 ? 1 : roll < 4 ? 2 : 0);
 			}
 		} else if (spot == 3) {
 			speak(11000 + _random.getRandomNumber(3) * 10);

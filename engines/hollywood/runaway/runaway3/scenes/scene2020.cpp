@@ -117,7 +117,7 @@ void RunawayEngine::advanceErnie() {
 		variant = _random.getRandomBit();
 	else if (_npcFrame == 128)
 		variant = 2 + _random.getRandomBit();
-	if (variant >= 0 && !_busy && _quickleLine < 0) {
+	if (variant >= 0 && !_busy && _ambientLine < 0) {
 		const int index = _audio.findLine(lineId(57, variant));
 		if (index >= 0)
 			_audio.play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _ambientVoice, 190);
@@ -195,7 +195,7 @@ void RunawayEngine::advanceFight() {
 		stopFightDialogue();
 		return;
 	}
-	if (!_corridorDelay && !_npcFrame && (!_busy || _fightLine) && _quickleLine < 0) {
+	if (!_corridorDelay && !_npcFrame && (!_busy || _fightLine) && _ambientLine < 0) {
 		const int index = _audio.findLine(lineId(56, _fightLine * 10 + _random.getRandomNumber(3)));
 		++_fightLine;
 		if (index < 0 || !_audio.playLine(index, _subtitle)) {
@@ -244,7 +244,7 @@ void RunawayEngine::drawCorridor() {
 		drawAnimation(11, 14);
 	drawAnimation(19, 0);
 	static const byte shaking[] = {0, 1, 1, 0, 1, 0, 1, 0};
-	drawAnimation(48, _quickleLine >= 0 ? shaking[(_time / kChapter2FrameTime) % ARRAYSIZE(shaking)] : 0);
+	drawAnimation(48, _ambientLine >= 0 ? shaking[(_time / kChapter2FrameTime) % ARRAYSIZE(shaking)] : 0);
 	const uint blink = (_time % 3000) / kChapter2FrameTime;
 	drawAnimation(13, blink < 3 ? blink : 0);
 	drawAnimation(14, blink < 3 ? blink : 0);
@@ -462,7 +462,7 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		} else if (flags[kTriedRadiator]) {
 			radiatorAction(false);
 		} else {
-			if (_quickleLine >= 0)
+			if (_ambientLine >= 0)
 				say(21, 1);
 			say(21, 0);
 		}
@@ -566,7 +566,7 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 }
 
 void RunawayEngine::talkToQuickle() {
-	if (_quickleLine >= 0) {
+	if (_ambientLine >= 0) {
 		say(19, 0);
 		return;
 	}
@@ -584,11 +584,11 @@ void RunawayEngine::talkToQuickle() {
 			return;
 		}
 		if (choice == 1)
-			_quickleLine = _audio.findLine(lineId(93, 0));
+			_ambientLine = _audio.findLine(lineId(93, 0));
 	} else {
 		say(90, 1 + _random.getRandomNumber(2));
 	}
-	if (_quickleLine < 0) {
+	if (_ambientLine < 0) {
 		Common::Array<Choice> topics = {{94, 0}, {94, 1}, {94, 2}, {94, 3}};
 		if (!first) {
 			static const byte subjects[] = {10, 11, 12, 13, 20, 21, 22, 25, 26, 27, 35, 36};
@@ -599,31 +599,10 @@ void RunawayEngine::talkToQuickle() {
 		const int choice = choose(topics);
 		if (choice < 0 || topics[choice].variant == 37)
 			return;
-		_quickleLine = _audio.findLine(lineId(95, topics[choice].variant));
+		_ambientLine = _audio.findLine(lineId(95, topics[choice].variant));
 	}
-	if (_quickleLine >= 0)
-		advanceQuickle(0);
-}
-
-void RunawayEngine::advanceQuickle(uint elapsed) {
-	// Brian can walk and use the inventory while Quickle is shouting.
-	if (_quickleTime > elapsed) {
-		_quickleTime -= elapsed;
-		return;
-	}
-	if (_quickleTime) {
-		const uint32 line = _audio.lineId(_quickleLine) / 10;
-		if (_audio.lineId(++_quickleLine) / 10 != line) {
-			_quickleLine = -1;
-			_quickleTime = 0;
-			_quickleText.clear();
-			return;
-		}
-	}
-	_audio.readLine(_quickleLine, _quickleText);
-	_quickleTime = _audio.play("DATAAA.000", _quickleLine, Audio::Mixer::kSpeechSoundType, _ambientVoice, 190);
-	if (!_quickleTime)
-		_quickleTime = MAX<uint32>(1100, _quickleText.size() * 50);
+	if (_ambientLine >= 0)
+		advanceAmbientSpeech(0);
 }
 
 void RunawayEngine::damageRadiator() {
@@ -632,7 +611,7 @@ void RunawayEngine::damageRadiator() {
 		say(22, 70);
 		return;
 	}
-	const bool shouting = _quickleLine >= 0;
+	const bool shouting = _ambientLine >= 0;
 	walkTo(248, 543, 7);
 	if (!flags[kCasinoHatch]) {
 		// The original shares this counter with examining Chuck's toolbox.
@@ -642,7 +621,7 @@ void RunawayEngine::damageRadiator() {
 			++tools;
 		return;
 	}
-	if (_quickleLine < 0) {
+	if (_ambientLine < 0) {
 		if (shouting) {
 			say(22, 10 + _random.getRandomBit());
 		} else if (!flags[kTriedUnmaskedHit]) {
@@ -666,9 +645,7 @@ void RunawayEngine::damageRadiator() {
 	animate(22, 0, 48);
 	_steamFrame = 1;
 	animate(22, 49);
-	_ambientVoice.stop();
-	_quickleLine = -1;
-	_quickleText.clear();
+	stopAmbientSpeech();
 	say(22, 30);
 	walkTo(798, 496, 1);
 	animate(23, 0, 13, 24);

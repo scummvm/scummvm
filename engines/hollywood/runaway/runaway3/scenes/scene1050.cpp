@@ -78,7 +78,22 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 	const bool fallen = flags[kAngelFell];
 	const bool tomb = spot == 10 || (spot >= 16 && spot <= 18);
 	if (item) {
-		if (spot == 3 && (item == kUrn || item == kGlove) && flags[kUrnState] == 3 && !flags[kAgathaOutside]) {
+		if (spot == 1) {
+			say(47, 0);
+		} else if (spot == 6) {
+			if (_random.getRandomNumber(99) < 75)
+				say(39, 0);
+			else
+				speak(17000);
+		} else if (spot == 3 && (item == kUrn || item == kGlove)) {
+			if (flags[kUrnState] != 3) {
+				speak(15000 + _random.getRandomBit() * 10);
+				return;
+			}
+			if (flags[kAgathaOutside]) {
+				speak(14000 + _random.getRandomBit() * 10);
+				return;
+			}
 			walkTo(712, 665, 1);
 			speak(7000);
 			say(42, 0);

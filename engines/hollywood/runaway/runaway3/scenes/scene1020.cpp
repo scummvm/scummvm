@@ -217,15 +217,33 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 			removeItem(kProp);
 			flags[kAtlasPropped] = 1;
 			take(kOtherStrap, lineId(24, hasItem(kStrap) ? 2 : 1));
+		} else if (spot <= 3 || spot == 10) {
+			if (!_random.getRandomNumber(2))
+				speak(17000);
+			else
+				speak(10000 + _random.getRandomBit() * 10);
 		} else if (item == kManual && spot == 4)
 			askAboutManual(true);
 		else if (item == kProp && (spot == 6 || spot == 8))
 			say(28, 0);
-		else if (item == kUrn && spot == 11)
-			say(29, flags[kAgathaOutside] ? 1 : 0);
-		else if (item == kUrn && spot == 13 && flags[kUrnState] == 3)
-			inventoryLine(51, _random.getRandomBit());
-		else if (item == kBollard && (spot == 5 || spot == 7))
+		else if (item == kUrn && spot == 7) {
+			if (flags[kUrnState] == 3)
+				inventoryLine(52, 1);
+			else
+				speak(22000);
+		} else if (item == kUrn && spot == 11) {
+			if (flags[kAgathaOutside] && _random.getRandomBit())
+				speak(10000 + _random.getRandomBit() * 10);
+			else
+				say(29, flags[kAgathaOutside] ? 1 : 0);
+		} else if (item == kUrn && spot == 13) {
+			if (flags[kAgathaOutside]) {
+				speak(14000 + _random.getRandomBit() * 10);
+			} else {
+				inventoryLine(51, flags[kCooledOutsideCable] && !_random.getRandomNumber(3));
+				flags[kCooledOutsideCable] = 1;
+			}
+		} else if (item == kBollard && (spot == 5 || spot == 7))
 			say(33, flags[kAtlasPropped] ? 1 : 0);
 		else if (item == kRibbon && spot == 5)
 			say(32, 0);
@@ -236,7 +254,7 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 		else if (item == kStrap || item == kOtherStrap) {
 			switch (spot) {
 			case 4: say(26, 0); break;
-			case 5: say(41, flags[kTriedStrap] ? 1 : 0); break;
+			case 5: say(41, flags[kAtlasPropped] ? 1 : 0); break;
 			case 6: say(25, 0); break;
 			case 7: say(27, 0); break;
 			default: refuse(); break;
@@ -279,34 +297,37 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 5:
-		if (look) {
-			if (flags[kAtlasPropped])
-				say(7, 3 + _random.getRandomBit());
-			else if (flags[kTriedStrap])
+		if (!look) {
+			if (_random.getRandomBit())
+				speak(23000);
+			else
+				speak(12000 + _random.getRandomNumber(3) * 10);
+		} else if (flags[kAtlasPropped]) {
+			say(7, 3 + chapter1Variant(kSeenProppedBall, 1, _random.getRandomBit()));
+		} else {
+			say(7, flags[kTriedStrap] ? 1 : 0);
+			// In the original the question is tested only after the prop is in place.
+			if (_restoredContent && flags[kTriedStrap])
 				say(7, 2);
-			else {
-				say(7, 0);
-				say(7, 1);
-			}
-		} else
-			speak(23000);
+		}
 		break;
 	case 6:
-		walkTo(865, 1325, 7);
 		if (look && flags[kTriedStrap]) {
-			say(9, 2);
+			say(9, 1 + _random.getRandomBit());
+		} else if (!look && flags[kTriedStrap] && _random.getRandomBit()) {
+			say(10, 3);
 		} else {
+			walkTo(865, 1325, 7);
 			animate(12, 0, 4);
 			_animation = 12;
 			_frame = 5;
-			if (!flags[kSeenStrap])
+			if (look || !flags[kSeenStrap])
 				say(9, 0);
 			flags[kSeenStrap] = 1;
-			if (look) {
-				say(9, 1);
-			} else {
+			if (!look) {
 				say(10, flags[kTriedStrap] ? 2 : 0);
-				animate(12, 21, 47);
+				animate(12, 21, 32);
+				animate(12, 33, 47, -1, 29010);
 				_animation = 12;
 				_frame = 5;
 				say(10, flags[kTriedStrap] ? 4 : 1);
@@ -316,15 +337,31 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 7:
-		if (!look)
-			say(12, _random.getRandomBit());
-		else if (!flags[kSeenAtlas]) {
+		if (!look) {
+			const uint roll = _random.getRandomNumber(99);
+			if (!flags[kTriedAtlas] || roll < 55)
+				say(12, flags[kTriedAtlas] && roll >= 25);
+			else
+				speak(12000 + _random.getRandomNumber(3) * 10);
+			flags[kTriedAtlas] = 1;
+		} else if (!flags[kSeenAtlas]) {
 			walkTo(567, 1220, 3);
 			say(11, 0);
 			say(11, 1);
 			flags[kSeenAtlas] = 1;
-		} else
-			say(11, 2 + _random.getRandomNumber(5));
+		} else {
+			// Gina sees a different side of Atlas from each of the two foreground areas.
+			const int x = _state.position.x;
+			const int y = _state.position.y;
+			if (x <= 695 && (y - 1169) * 695 >= x * 133) {
+				const uint roll = _random.getRandomNumber(3);
+				say(11, roll < 2 ? 1 : roll == 2 ? 4 : 7);
+			} else {
+				const bool right = x >= 695 && (1302 - y) * 584 <= (x - 695) * 422;
+				const uint roll = _random.getRandomNumber(69);
+				say(11, (right ? 5 : 2) + (roll < 25 ? 0 : roll < 50 ? 1 : 2));
+			}
+		}
 		break;
 	case 8:
 		say(look ? 13 : 14, look ? _random.getRandomBit() : _random.getRandomNumber(2));
@@ -340,12 +377,29 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 			panToRoof(false);
 		break;
 	case 11:
-		walkTo(907, 1141, 1);
-		if (look)
-			say(19, flags[kAgathaOutside] ? 3 + _random.getRandomBit() : flags[kAskedMachine] ? 2 : flags[kSeenMachine]);
-		else
-			say(20, flags[kAgathaOutside] ? 3 + _random.getRandomNumber(2) : _random.getRandomNumber(2));
-		flags[kSeenMachine] = 1;
+		if (look) {
+			if (flags[kAgathaOutside]) {
+				say(19, 3 + _random.getRandomNumber(_restoredContent ? 2 : 1));
+			} else if (flags[kAskedMachine]) {
+				say(19, flags[kSeenNamedMachine] && !_random.getRandomNumber(3) ? 0 : 2);
+				flags[kSeenNamedMachine] = 1;
+			} else {
+				say(19, flags[kSeenMachine] && !_random.getRandomNumber(2));
+			}
+			flags[kSeenMachine] = 1;
+		} else if (flags[kAgathaOutside]) {
+			const uint roll = _random.getRandomNumber(99);
+			say(20, roll < 40 ? 2 : roll < 55 ? 3 : roll < 70 ? 4 : roll < 85 ? 5 : 0);
+		} else if (flags[kAskedMachine]) {
+			say(20, flags[kMachineAction]);
+		} else {
+			if (!flags[kTriedMachine]) {
+				say(19, 1);
+				walkTo(907, 1141, 1);
+				flags[kTriedMachine] = 1;
+			}
+			say(20, 0);
+		}
 		break;
 	case 12:
 		walkTo(1208, 1266, 0);

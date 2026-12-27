@@ -106,6 +106,8 @@ void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
 				say(35, 1);
 			flags[kTriedLatticeKey] = flags[kTriedLatticeKey] ? 2 : 1;
 			flags[kLatticeOpen] = 1;
+		} else if (_restoredContent && item == kCarKey && (spot == 8 || spot == 13 || spot == 14 || spot == 15)) {
+			inventoryLine(70, _random.getRandomBit() ? 10 : 0);
 		} else if (item == kTorch && spot == 11) {
 			walkTo(350, 644, 1);
 			byte &read = flags[kReadRegister];
@@ -186,7 +188,7 @@ void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
 		break;
 	case 3:
 		if (!look)
-			say(6, 0);
+			say(6, _restoredContent && _random.getRandomBit());
 		else if (_random.getRandomNumber(2) == 0)
 			say(3, 1);
 		else

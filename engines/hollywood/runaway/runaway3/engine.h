@@ -119,11 +119,14 @@ private:
 	void enterChamber();
 	void panToRoof(bool up);
 	void talkToAgatha();
+	void playChapter1Item(byte item, uint32 speech);
 	void examineChapter1(byte item);
 	void combineChapter1(byte item);
 	Hint chapter1Hint();
 	byte chapter1Spot(byte spot) const;
 	uint chapter1Label(byte spot) const;
+	bool canAskForDonation(byte spot, byte item) const;
+	Common::U32String chapter1ItemCommand(byte spot, byte item) const;
 	byte walkZone() const;
 	void cableAction(Verb verb);
 	void advanceAgatha();
@@ -136,6 +139,7 @@ private:
 	void talkOutside();
 	void endRigging();
 	void describeKilgore(bool painting);
+	uint chapter1Variant(Flag flag, uint count, uint repeat);
 	void repeatLine(Flag flag, uint row, uint count, uint first = 0);
 	void advanceCemeteryPath();
 	void drawCemeteryPath();
@@ -159,6 +163,8 @@ private:
 	void readNotices();
 	void enterWorkshop();
 	void advanceWorkshop();
+	void resetLuanneDelay();
+	void playLuanneRemark(uint row, uint variant);
 	void talkToLuanne();
 	void giveManual();
 	void takeManual();
@@ -226,7 +232,6 @@ private:
 	void askAboutPatients();
 
 	void talkToQuickle();
-	void advanceQuickle(uint elapsed);
 	void watchRepairs();
 	void advanceRepairs();
 	void talkToChuck();
@@ -524,6 +529,8 @@ private:
 	uint32 lineId(uint row, uint variant, bool inventory = false) const;
 	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
+	void advanceAmbientSpeech(uint elapsed);
+	void stopAmbientSpeech();
 	void speak(uint32 id, bool npc = false);
 	void finishSpeech();
 
@@ -534,6 +541,7 @@ private:
 	void movieCue(const char *file, uint frame);
 
 	const bool _demo;
+	const bool _restoredContent;
 	uint _bank = 0, _spriteBank = 0;
 	Common::RandomSource _random;
 	Runaway2::RunawayAudio _audio;
@@ -564,15 +572,17 @@ private:
 	uint _helpFrame = 0;
 	int _helpVisitor = -1, _hintImage = -1;
 	bool _hintShown = false;
-	int _quickleLine = -1;
-	uint32 _quickleTime = 0;
-	Common::U32String _quickleText;
+	int _ambientLine = -1;
+	uint32 _ambientLineTime = 0;
+	Common::U32String _ambientText;
 	uint32 _commandTime = 0;
 	uint _officeDelay = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;
 	uint _ravenDelay = 0, _stoveFrame = 0;
+	uint _luanneDelay = 0;
+	bool _luanneCold = false, _luanneShivered = false;
 	uint _niceDelay = 0, _hollisterFrame = 0, _hollisterDelay = 0;
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;

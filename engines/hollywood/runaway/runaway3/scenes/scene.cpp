@@ -148,10 +148,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 			id == kPalmer || _state.room == kPalmer || id == kSession)
 		_music.stop();
 	stopFightDialogue();
-	_ambientVoice.stop();
-	_quickleLine = -1;
-	_quickleText.clear();
-	_quickleTime = 0;
+	stopAmbientSpeech();
 	if (!stayOutside && !stayInCrypt)
 		_musicCue.stop();
 	if (changeScore || id / 1000 != _state.room / 1000 || id == kSession || (!_demo && id / 1000 == 2)) {
@@ -173,8 +170,11 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_npcFrame = _actorTime = 0;
 	if (id == kGrave)
 		_ravenDelay = _random.getRandomNumberRng(16, 34) * 12;
-	if (id == kWorkshop)
+	if (id == kWorkshop) {
 		_stoveFrame = _state.flags[kStoveLit] ? 40 : 0;
+		_luanneCold = _luanneShivered = false;
+		resetLuanneDelay();
+	}
 	if (id == kCorridor) {
 		_steamFrame = _chuckFrame = _gestureRepeats = 0;
 		_chuckReverse = false;
@@ -878,6 +878,16 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 
 	const byte item = _held;
 	_held = 0;
+	if (_state.room == kWorkshop && _ambientLine >= 0)
+		stopAmbientSpeech();
+	if (_bank == 1 && canAskForDonation(spot, item)) {
+		// The collection basket has replies about both Gina and the recipient.
+		if (_random.getRandomBit())
+			inventoryLine(54, _random.getRandomNumber(2));
+		else
+			inventoryLine(55, _random.getRandomBit());
+		return;
+	}
 	if (!item && isVentilationFan(_state.room, spot)) {
 		fanAction(verb);
 		return;

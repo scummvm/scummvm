@@ -83,6 +83,12 @@ void RunawayEngine::describeKilgore(bool painting) {
 	flags[painting ? kSeenPainting : kSeenStatue] = 1;
 }
 
+// Some actions have a fixed sequence of first replies, then weighted repeats.
+uint RunawayEngine::chapter1Variant(Flag flag, uint count, uint repeat) {
+	byte &next = _state.flags[flag];
+	return next < count ? next++ : repeat;
+}
+
 void RunawayEngine::repeatLine(Flag flag, uint row, uint count, uint first) {
 	byte &next = _state.flags[flag];
 	say(row, first + (next < count ? next++ : _random.getRandomNumber(count - 1)));
@@ -365,112 +371,381 @@ uint RunawayEngine::chapter1Label(byte spot) const {
 	return spot;
 }
 
-void RunawayEngine::examineChapter1(byte item) {
-	// Each object has a turntable shot with its own pause and end frames.
-	struct Shot {
-		uint16 first, pause, last;
-		byte row;
-	};
-	static const Shot shots[] = {
-		{0, 0, 0, 0}, {1, 49, 98, 16}, {440, 488, 537, 15}, {684, 732, 781, 7},
-		{782, 878, 975, 13}, {976, 1024, 1073, 9}, {1074, 1170, 1267, 11}, {1462, 1510, 1559, 12},
-		{1560, 1608, 1657, 17}, {1658, 1706, 1755, 25}, {1756, 1804, 1853, 10}, {1854, 1902, 1951, 14},
-		{1952, 2000, 2049, 4}, {2050, 2098, 2147, 5}, {2148, 2248, 2349, 6}, {2350, 2398, 2447, 3},
-		{2546, 2594, 2643, 8}, {2840, 2887, 2935, 2}, {2936, 2984, 3033, 36}, {3034, 3082, 3131, 1}
-	};
-	Shot shot = shots[item];
-	byte *flags = _state.flags;
-	uint variant = 0;
-	switch (item) {
-	case kUrn:
-		if (flags[kUrnState] == 1) {
-			shot = {99, 147, 196, 16};
-			variant = 1;
-		} else if (flags[kUrnState] == 2) {
-			shot = {197, 292, 341, 16};
-			variant = 3;
-		} else if (flags[kUrnState] == 3) {
-			shot = {342, 390, 439, 16};
-			variant = 4;
+bool RunawayEngine::canAskForDonation(byte spot, byte item) const {
+	if (!_restoredContent || item != kBasket)
+		return false;
+	return ((_state.room == kCrypt || _state.room == kCryptExterior) && spot == 4) ||
+			((_state.room == kWorkshop || _state.room == kCemeteryEntrance) && spot == 2);
+}
+
+Common::U32String RunawayEngine::chapter1ItemCommand(byte spot, byte item) const {
+	if (canAskForDonation(spot, item))
+		return _strings.caption(6, 0, kBasket, 20);
+
+	// Many captions are templates shared by several targets or either of the two straps.
+	const byte *flags = _state.flags;
+	const bool strap = item == kStrap || item == kOtherStrap;
+	const bool grinder = item == kGrinder || item == kLongGrinder;
+	uint target = spot;
+	uint action = item;
+	switch (_state.room) {
+	case kCemeteryPath:
+		if (spot <= 4 || spot == 8) {
+			target = 9;
+			action = 20;
+		} else if (spot == 6 && item != kManual) {
+			action = 20;
 		}
 		break;
-	case kGlove:
-		if (flags[kGloveState])
-			shot = {538, 610, 683, 15};
+	case kCryptExterior:
+		if (spot <= 3 || spot == 10) {
+			target = 14;
+			action = 20;
+		} else if (strap && spot == 5 && flags[kAtlasPropped]) {
+			target = 15;
+			action = 20;
+		} else if (item == kUrn && flags[kUrnState] == 3 && (spot == 7 || spot == 11 || spot == 13)) {
+			const bool named = flags[kAgathaOutside] || flags[kAskedMachine];
+			if (spot == 7)
+				target = 16;
+			else if (spot == 11)
+				target = named ? 19 : 18;
+			else
+				target = named ? 20 : 17;
+			action = 20;
+		}
+		break;
+	case kCrypt:
+		if (spot == 4 && item != kManual && item != kTorch)
+			action = strap ? kStrap : grinder ? kGrinder : 20;
+		if (spot == 8 || spot == 9) {
+			if (item == kTorch)
+				target = 8;
+			else if (item == kProp || item == kBollard) {
+				target = flags[kTombAction] ? 13 : 12;
+				action = 20;
+			}
+		}
+		break;
+	case kAngel:
+		if (spot == 2)
+			action = 20;
+		else if (spot == 3 && strap)
+			action = kStrap;
+		else if (item == kGrinder && spot >= 3 && spot <= 6)
+			target = 3;
+		else if (item == kLongGrinder && spot == 5)
+			target = 4;
+		break;
+	case kBasement:
+		if (spot == 1 || spot == 6 || (spot == 3 && (item == kGlove || item == kUrn) && flags[kUrnState] == 3))
+			action = 20;
+		else if (spot == 4 && strap)
+			action = kStrap;
+		else if (spot == 8 && item == kGlove)
+			target = 4;
+		else if (spot == 7 && item == kWoodenBox)
+			action = kUrn;
+		else if ((spot == 12 || spot == 13) && grinder) {
+			target = 12;
+			action = kGrinder;
+		} else if ((spot == 10 || (spot >= 16 && spot <= 18)) && (item == kCryptKey || item == kCarKey || item == kFile)) {
+			target = 10;
+			action = item == kFile ? kFile : kCryptKey;
+		}
+		break;
+	case kUrnChamber:
+		if (strap && (spot == 5 || spot == 8 || spot == 10)) {
+			target = spot == 8 ? 5 : spot;
+			action = kStrap;
+		} else if (item == kRibbon && (spot == 8 || spot == 11)) {
+			target = spot == 8 ? 5 : 10;
+		} else if ((strap || item == kRibbon) && (spot == 7 || spot == 9)) {
+			target = 7;
+			action = kRibbon;
+		} else if (grinder && (spot == 5 || spot == 11)) {
+			action = kGrinder;
+		}
+		break;
+	case kGallery:
+		if ((spot == 3 && item == kCryptKey) || (spot == 5 && item == kCarKey))
+			break;
+		if (spot == 6) {
+			if (item == kGlove && flags[kGloveState])
+				target = 10;
+			else if (item == kUrn && flags[kUrnState] == 2)
+				target = 9;
+			else if (item == kUrn)
+				target = 15;
+			else if (item == kGlove || item == kWoodenBox)
+				break;
+			else
+				target = 11;
+		} else if (spot == 7) {
+			if (item == kCarKey || item == kPhoto || item == kSunglasses || item == kLongGrinder)
+				break;
+			target = 13;
+		} else if (spot == 3) {
+			target = 16;
+		} else if (spot == 4 && flags[kRangBell] && !flags[kVisitedWorkshop] && !flags[kSeenCrack]) {
+			target = 14;
+		} else {
+			target = 12;
+		}
+		action = 20;
+		break;
+	case kChapel:
+		if (spot == 4 || spot == 5) {
+			target = 19;
+			action = 20;
+		} else if (spot == 8 && item == kCryptKey) {
+			target = 20;
+		} else if (spot == 11 && item == kManual) {
+			target = 20;
+			if (flags[kReadRegister] && !flags[kKnowsHolmgren])
+				action = 20;
+		}
+		break;
+	case kWorkshop:
+		if (spot == 2)
+			target = 20;
+		else if (spot == 3 && item == kUrn)
+			target = flags[kGloveState] == 2 ? 16 : 15;
+		else if (spot == 3 && item != kGlove)
+			target = 18;
+		else if (spot == 4 || spot == 7)
+			target = 17;
+		else if (spot == 9 && item != kGlove)
+			target = 19;
+		else if (spot == 10)
+			target = 21;
 		else
-			variant = 2;
+			break;
+		action = 20;
 		break;
-	case kManual:
-		if (flags[kTranslatedManual]) {
-			shot = {1268, 1364, 1461, 11};
-			variant = 3;
+	case kGrave:
+		if (spot <= 3)
+			target = item == kCryptKey ? 9 : 8;
+		else if ((spot == 7 || spot == 8) && (item == kUrn || item == kTorch || item == kManual || item == kWoodenBox))
+			target = 10;
+		else
+			break;
+		action = 20;
+		break;
+	case kCemeteryEntrance:
+		switch (spot) {
+		case 1: target = 10; break;
+		case 2: target = 8; break;
+		case 3: target = 13; break;
+		case 4:
+		case 8: target = 9; break;
+		case 5: target = item == kGlove && !flags[kGloveState] ? 18 : 11; break;
+		case 7: target = item == kGlove && !flags[kGloveState] ? 16 : 12; break;
+		default: return _strings.caption(3, roomNumber(_state.room), spot, item);
 		}
+		action = 20;
 		break;
-	case kWoodenBox:
-		if (!flags[kBoxState]) {
-			inventoryLine(8, 0);
-			flags[kBoxState] = 1;
-			take(kCryptKey, 108010);
-			inventoryLine(8, 2);
-			return;
-		}
-		shot = flags[kBoxState] == 1 ? Shot{2644, 2692, 2741, 8} : Shot{2742, 2790, 2839, 8};
-		variant = flags[kBoxState] == 1 ? 3 : 5;
-		break;
-	case kPhone:
-	case kRibbon: {
-		byte &next = flags[item == kPhone ? kPhoneDescription : kRibbonDescription];
-		variant = next;
-		next = (next + 1) % 4;
-		break;
-	}
-	case kCarKey:
-		variant = flags[kCarKeyDescription] ? 1 + _random.getRandomBit() : 0;
-		flags[kCarKeyDescription] = 1;
-		break;
-	case kSunglasses:
-	case kTorch:
-	case kFile:
-	case kOtherStrap:
-	case kBasket:
-	case kGrinder:
-		variant = _random.getRandomBit();
+	case kCrack:
+		if (spot == 2)
+			action = 1;
 		break;
 	default:
 		break;
 	}
-	playMovie("DATAVA00.000", shot.first, 100000 + shot.row * 1000 + variant * 10, shot.pause - shot.first, shot.last - shot.first);
+	return _strings.caption(3, roomNumber(_state.room), target, action);
+}
+
+void RunawayEngine::playChapter1Item(byte item, uint32 speech) {
+	// Each object has a turntable shot with its own pause and end frames.
+	struct Shot {
+		uint16 first, pause, last;
+	};
+	static const Shot shots[] = {
+		{0, 0, 0}, {1, 49, 98}, {440, 488, 537}, {684, 732, 781},
+		{782, 878, 975}, {976, 1024, 1073}, {1074, 1170, 1267}, {1462, 1510, 1559},
+		{1560, 1608, 1657}, {1658, 1706, 1755}, {1756, 1804, 1853}, {1854, 1902, 1951},
+		{1952, 2000, 2049}, {2050, 2098, 2147}, {2148, 2248, 2349}, {2350, 2398, 2447},
+		{2546, 2594, 2643}, {2840, 2887, 2935}, {2936, 2984, 3033}, {3034, 3082, 3131}
+	};
+	Shot shot = shots[item];
+	const byte *flags = _state.flags;
+	if (item == kUrn) {
+		if (flags[kUrnState] == 1)
+			shot = {99, 147, 196};
+		else if (flags[kUrnState] == 2)
+			shot = {197, 292, 341};
+		else if (flags[kUrnState] == 3)
+			shot = {342, 390, 439};
+	} else if (item == kGlove && flags[kGloveState]) {
+		shot = {538, 610, 683};
+	} else if (item == kManual && flags[kTranslatedManual]) {
+		shot = {1268, 1364, 1461};
+	} else if (item == kWoodenBox && flags[kBoxState]) {
+		shot = flags[kBoxState] == 1 ? Shot{2644, 2692, 2741} : Shot{2742, 2790, 2839};
+	}
+	playMovie("DATAVA00.000", shot.first, speech, shot.pause - shot.first, shot.last - shot.first);
+}
+
+void RunawayEngine::examineChapter1(byte item) {
+	byte *flags = _state.flags;
+	const uint roll = _random.getRandomNumber(99);
+	uint row, variant = 0;
+	switch (item) {
+	case kSunglasses:
+		row = 1;
+		variant = _random.getRandomBit();
+		break;
+	case kCarKey:
+		row = 2;
+		variant = chapter1Variant(kCarKeyDescription, 1, roll < 40 ? 0 : roll < 60 ? 1 : 2);
+		break;
+	case kPhone:
+		row = 3;
+		variant = chapter1Variant(kPhoneDescription, 4, _random.getRandomNumber(3));
+		break;
+	case kOtherStrap:
+	case kStrap:
+		// The two straps share the last description.
+		variant = roll < 40 ? 0 : roll < 80 ? 1 : 2;
+		row = item == kOtherStrap || variant == 2 ? 4 : 5;
+		break;
+	case kProp:
+		row = 6;
+		variant = chapter1Variant(kPropDescription, 3, roll < 25 ? 0 : roll < 50 ? 1 : 2);
+		break;
+	case kTorch:
+		row = 7;
+		variant = flags[kKnowsHolmgren] ? (roll < 20 ? 0 : roll < 40 ? 1 : 2) : _random.getRandomBit();
+		break;
+	case kWoodenBox:
+		if (!flags[kBoxState]) {
+			inventoryLine(8, 0);
+			playChapter1Item(kCryptKey, 108010);
+			take(kCryptKey, 108020);
+			flags[kBoxState] = 1;
+			return;
+		}
+		row = 8;
+		if (flags[kBoxState] == 1) {
+			variant = 3 + chapter1Variant(kBoxDescription, 2, roll < 70 ? 0 : 1);
+		} else {
+			// The original increments the empty box counter instead, leaving two lines unheard.
+			variant = 5;
+			if (_restoredContent)
+				variant += chapter1Variant(kBoxDescription, 3, roll < 40 ? 0 : roll < 70 ? 1 : 2);
+		}
+		break;
+	case kCryptKey:
+		row = 9;
+		if (flags[kTriedLatticeKey]) {
+			variant = !flags[kKeyDescription] || roll < 65;
+			flags[kKeyDescription] = 1;
+		}
+		break;
+	case kFile:
+		row = 10;
+		if (flags[kFiledStone] && (!flags[kFileDescription] || roll < 50)) {
+			variant = 2;
+			flags[kFileDescription] = 1;
+		} else {
+			variant = _random.getRandomBit();
+		}
+		break;
+	case kManual:
+		row = 11;
+		variant = flags[kTranslatedManual] ? 3 : chapter1Variant(kManualDescription, 3, roll < 25 ? 0 : roll < 50 ? 1 : 2);
+		break;
+	case kGrinder:
+		row = 12;
+		variant = _random.getRandomBit();
+		break;
+	case kBasket:
+		row = 13;
+		variant = chapter1Variant(kBasketDescription, 2, _random.getRandomBit());
+		break;
+	case kBollard:
+		row = 14;
+		break;
+	case kGlove:
+		row = 15;
+		variant = flags[kGloveState] ? _random.getRandomBit() : 2 + chapter1Variant(kGloveDescription, 2, _random.getRandomBit());
+		break;
+	case kUrn:
+		row = 16;
+		if (flags[kUrnState] == 1)
+			variant = 1 + chapter1Variant(kUrnDescription, 2, roll < 40 ? 0 : 1);
+		else if (flags[kUrnState] == 2)
+			variant = 3;
+		else if (flags[kUrnState] == 3)
+			variant = !flags[kAgathaOutside] || roll < 25 ? 4 : roll < 60 ? 5 : 6;
+		break;
+	case kRibbon:
+		row = 17;
+		variant = chapter1Variant(kRibbonDescription, 4, roll < 15 ? 0 : roll < 30 ? 1 : roll < 65 ? 2 : 3);
+		break;
+	case kPhoto:
+		row = 36;
+		// In the original, looking at the prop also advances the photo's counter.
+		variant = chapter1Variant(_restoredContent ? kPhotoDescription : kPropDescription, 1, _random.getRandomNumber(3));
+		if (variant == 3 && flags[kAskedPhoto])
+			variant = 4;
+		break;
+	case kLongGrinder:
+		row = 61;
+		break;
+	default:
+		return;
+	}
+	playChapter1Item(item, lineId(row, variant, true));
 }
 
 void RunawayEngine::combineChapter1(byte item) {
 	const byte a = MIN(_held, item);
 	const byte b = MAX(_held, item);
+	// For most refusals, the order in which the items were selected matters.
+	const bool container = item == kWoodenBox || item == kUrn;
+	const byte other = container ? _held : item;
+	const bool eitherContainer = container || _held == kWoodenBox || _held == kUrn;
 	byte *flags = _state.flags;
-	if (a == kUrn && b == kWoodenBox && !flags[kUrnState]) {
+	if (a == kUrn && b == kWoodenBox) {
+		if (flags[kUrnState]) {
+			speak(13000 + _random.getRandomNumber(2) * 10);
+			return;
+		}
 		if (!flags[kBoxState]) {
 			inventoryLine(18, 0);
 			return;
 		}
 		inventoryLine(18, 1);
+		speak(6010);
 		flags[kUrnState] = 1;
 		flags[kBoxState] = 2;
-		inventoryLine(18, 2);
-	} else if (a == kUrn && b == kGlove && flags[kUrnState] == 2) {
-		if (flags[kGloveState]) {
-			inventoryLine(19, 0);
+		flags[kBoxDescription] = 0;
+		playChapter1Item(kWoodenBox, 118020);
+	} else if (a == kUrn && b == kGlove) {
+		if (flags[kUrnState] != 2) {
+			speak(13000 + _random.getRandomNumber(2) * 10);
+		} else if (flags[kGloveState]) {
+			playChapter1Item(kGlove, 119000);
 		} else {
-			flags[kGloveState] = 1;
-			flags[kUrnState] = 1;
-			speak(6010);
+			inventoryLine(19, 1);
+			flags[kGloveState] = flags[kUrnState] = 1;
+			playChapter1Item(kGlove, 6010);
 		}
+	} else if (_restoredContent && _held == kUrn && !flags[kUrnState] && item == kBasket) {
+		inventoryLine(50, _random.getRandomNumber(3));
 	} else if (a == kBasket && b == kGrinder) {
 		inventoryLine(20, 0);
 		if (!hasItem(kRibbon)) {
-			inventoryLine(20, hasItem(kStrap) || hasItem(kOtherStrap) ? 1 : 2);
+			if (hasItem(kStrap) && hasItem(kOtherStrap))
+				inventoryLine(20, 2);
+			else if (hasItem(kStrap) || hasItem(kOtherStrap))
+				inventoryLine(20, 1);
 			return;
 		}
-		inventoryLine(20, 3);
+		playChapter1Item(kRibbon, 120030);
 		inventoryLine(20, 4);
+		_held = 0;
 		removeItem(kBasket);
 		removeItem(kGrinder);
 		removeItem(kRibbon);
@@ -479,6 +754,36 @@ void RunawayEngine::combineChapter1(byte item) {
 		inventoryLine(26, 0);
 	} else if (a == kRibbon && (b == kStrap || b == kOtherStrap)) {
 		inventoryLine(27, 0);
+	} else if (eitherContainer && (other == kCryptKey || other == kCarKey)) {
+		inventoryLine(30, 0);
+	} else if (eitherContainer && other == kManual) {
+		inventoryLine(31, 0);
+	} else if (item == kTorch || (_held == kTorch && item == kWoodenBox)) {
+		const uint roll = _random.getRandomNumber(99);
+		if (roll < 70)
+			inventoryLine(56, roll < 25 ? 0 : roll < 45 ? 1 : 2);
+		else
+			speak(13010 + _random.getRandomBit() * 10);
+	} else if (container) {
+		inventoryLine(32, _random.getRandomBit());
+	} else if (item == kRibbon || item == kOtherStrap || (item == kStrap && _held != kLongGrinder)) {
+		inventoryLine(28, _random.getRandomBit());
+	} else if (item == kProp || item == kBollard) {
+		const uint variant = _random.getRandomNumber(4);
+		if (variant == 4) {
+			speak(21000);
+		} else {
+			inventoryLine(53, variant);
+			if (variant == 3 && flags[kVisitedWorkshop])
+				inventoryLine(53, 4);
+		}
+	} else if (item == kFile) {
+		inventoryLine(34, _random.getRandomBit());
+	} else if ((item == kGrinder && _held != kLongGrinder) || (item == kLongGrinder && _held != kBasket)) {
+		if (_random.getRandomBit())
+			inventoryLine(57, 0);
+		else
+			speak(2000);
 	} else {
 		refuse();
 	}

@@ -32,14 +32,19 @@ void RunawayEngine::crackAction(byte spot, Verb verb, byte item) {
 		enterGallery();
 	} else if (item && spot == 2) {
 		say(5, _random.getRandomBit());
-	} else if (item || verb != kLook) {
+	} else if (item) {
 		refuse();
+	} else if (verb != kLook) {
+		if (spot == 2)
+			speak(11000 + _random.getRandomNumber(3) * 10);
+		else
+			speak(10000 + _random.getRandomBit() * 10);
 	} else if (spot == 2) {
-		byte &seen = flags[kSeenCrack];
-		const uint variant = seen < 3 ? seen++ : _random.getRandomNumber(2);
+		const uint roll = _random.getRandomNumber(99);
+		const uint variant = chapter1Variant(kSeenCrack, 3, roll < 35 ? 0 : roll < 70 ? 1 : 2);
 		playMovie("DATAVA04.000", 53, lineId(2, variant), 30, 61);
 	} else {
-		playMovie("DATAVA04.000", 1, lineId(4, flags[kReadNote] && _random.getRandomBit()), 25, 51);
+		playMovie("DATAVA04.000", 1, lineId(4, flags[kReadNote] && _random.getRandomNumber(99) >= 40), 25, 51);
 		flags[kReadNote] = 1;
 	}
 }
