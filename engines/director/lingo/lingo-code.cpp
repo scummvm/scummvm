@@ -1546,11 +1546,21 @@ Datum LC::eqData(Datum d1, Datum d2) {
 			// D5 and up is fixed; only check arrays if the sizes are the same.
 			return Datum(0);
 		}
+		if (g_director->getVersion() >= 700 && d1isArr && d2isArr)	// The values are compared as in getPos
+			return (d1.type == PARRAY) == (d2.type == PARRAY) ? LC::eqDataStrict(d1, d2) : Datum(0);
 		return LC::compareArrays(LC::eqData, d1, d2, false, true);
 	}
 	Datum check;
 	check = d1.equalTo(d2);
 	return check;
+}
+
+static uint getListSize(const Datum &list) {
+	return list.type == PARRAY ? list.u.parr->arr.size() : list.u.farr->arr.size();
+}
+
+static const Datum &getListValue(const Datum &list, uint i) {
+	return list.type == PARRAY ? list.u.parr->arr[i].v : list.u.farr->arr[i];
 }
 
 Datum LC::eqDataStrict(Datum d1, Datum d2) {
@@ -1561,13 +1571,26 @@ Datum LC::eqDataStrict(Datum d1, Datum d2) {
 	if (d1.type == STRING && d2.type == STRING) {
 		return Datum(*d1.u.s == *d2.u.s ? 1 : 0);
 	}
-	// ARRAYs and PARRAYs will do a pointer check,
-	// not a contents check
-	if (d1.isArray() && d2.isArray()) {
-		return Datum(d1.u.farr == d2.u.farr ? 1 : 0);
-	}
-	if (d1.type == PARRAY && d2.type == PARRAY) {
-		return Datum(d1.u.parr == d2.u.parr ? 1 : 0);
+	if ((d1.type == STRING && d2.type == SYMBOL) || (d1.type == SYMBOL && d2.type == STRING))
+		return Datum(d1.asString() == d2.asString() ? 1 : 0);
+	// Unlike for the operator, VOID is not 0
+	if (d1.isVoid() || d2.isVoid())
+		return Datum(d1.isVoid() && d2.isVoid() ? 1 : 0);
+
+	const bool isList1 = d1.isArray() || d1.type == PARRAY, isList2 = d2.isArray() || d2.type == PARRAY;
+	if (isList1 && isList2) {
+		// Before D6, ARRAYs and PARRAYs will do a pointer check, not a contents check
+		if (g_director->getVersion() < 600)
+			return Datum(d1.type == PARRAY ? d2.type == PARRAY && d1.u.parr == d2.u.parr : d2.type != PARRAY && d1.u.farr == d2.u.farr);
+		// The names of properties do not matter
+		if (getListSize(d1) != getListSize(d2))
+			return Datum(0);
+		for (uint i = 0; i < getListSize(d1); i++) {
+			const Datum &v1 = getListValue(d1, i), &v2 = getListValue(d2, i);
+			if (!(g_director->getVersion() >= 700 ? eqDataStrict(v1, v2) : eqData(v1, v2)).asInt())
+				return Datum(0);
+		}
+		return Datum(1);
 	}
 	return LC::eqData(d1, d2);
 }

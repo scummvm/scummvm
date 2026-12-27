@@ -764,6 +764,8 @@ void LB::b_integer(int nargs) {
 	const ChannelObject *channel = d.type == OBJECT ? dynamic_cast<ChannelObject *>(d.u.obj) : nullptr;
 	if (channel) {
 		res = channel->_channelId;
+	} else if (d.type == SPRITEREF) {
+		res = d.u.i;
 	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
 			if (g_director->getPlatform() == Common::kPlatformWindows)
@@ -1048,6 +1050,8 @@ static int compareSortOrder(const Datum &d1, const Datum &d2) {
 	const int rank1 = getSortRank(d1), rank2 = getSortRank(d2);
 	if (rank1 != rank2)
 		return rank1 < rank2 ? -1 : 1;
+	if (d1.type == SPRITEREF && d2.type == SPRITEREF)
+		return d1.u.i < d2.u.i ? -1 : d1.u.i > d2.u.i ? 1 : 0;
 	return d1.type == VOID ? 0 : LC::compareOrder(d1, d2);
 }
 

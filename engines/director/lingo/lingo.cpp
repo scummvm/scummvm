@@ -1671,7 +1671,10 @@ int Datum::equalTo(const Datum &d) const {
 		return u.obj == d.u.obj;
 	case CASTREF:
 		return *u.cast == *d.u.cast;
+	case SPRITEREF:
+		return u.i == d.u.i;
 	case CASTLIBREF:
+		return g_director->getVersion() >= 600 && u.i == d.u.i;
 	case PICTUREREF:
 		return 0; // Original always returns 0 on picture reference comparison
 	default:
