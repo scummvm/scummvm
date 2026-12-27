@@ -246,6 +246,8 @@ uint16 Score::getLabel(Common::String &label) {
 
 Common::String *Score::getLabelList() {
 	Common::String *res = new Common::String;
+	if (!_labels)
+		return res;
 
 	for (auto &i : *_labels) {
 		*res += i->name;
