@@ -1933,6 +1933,11 @@ int Lingo::getMenuItemsNum(Datum &d) {
 	return g_director->_wm->getMenu()->numberOfMenuItems(menu);
 }
 
+// Its sprites have some properties of their own
+static bool isQuickTimeXtra(const Sprite *sprite) {
+	return sprite->_cast && sprite->_cast->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)sprite->_cast)->_isXtra;
+}
+
 Datum Lingo::getTheSprite(Datum &id1, int field) {
 	Datum d;
 	int id = 0;
@@ -2033,7 +2038,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		}
 		break;
 	case kTheRotation: // D7
-		d = sprite->_angleRot / 100.0;
+		d = isQuickTimeXtra(sprite) ? sprite->_cast->getSpriteProp(id, "rotation") : Datum(sprite->_angleRot / 100.0);
 		break;
 	case kTheSkew: // D7
 		d = sprite->_angleSkew / 100.0;
@@ -2103,7 +2108,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
 			((DigitalVideoCastMember *)sprite->_cast)->isModified();
 		// real director will try and snap this to an integer if possible
-		if (ABS(channel->_movieRate - round(channel->_movieRate)) < 0.000001) {
+		if (!isQuickTimeXtra(sprite) && ABS(channel->_movieRate - round(channel->_movieRate)) < 0.000001) {
 			d = Datum((int)round(channel->_movieRate));
 		} else {
 			d = Datum(channel->_movieRate);
@@ -2203,7 +2208,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (channel->_visible ? 1 : 0);
 		break;
 	case kTheVolume:
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
+		if (isQuickTimeXtra(sprite))
+			d = sprite->_cast->getSpriteProp(id, "volumeLevel");
+		else if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
 			d = ((DigitalVideoCastMember *)sprite->_cast)->getVolume();
 		else
 			d = sprite->_volume;
@@ -2438,6 +2445,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		}
 		break;
 	case kTheRotation: // D7
+		if (isQuickTimeXtra(sprite)) {
+			sprite->_cast->setSpriteProp(id, "rotation", d);
+			break;
+		}
 		sprite->_angleRot = (int)(d.asFloat() * 100);
 		channel->replaceWidget();
 		channel->setNeedsDraw();
@@ -2555,6 +2566,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheMovieTime:
 		channel->_movieTime = d.asInt();
+		if (isQuickTimeXtra(sprite))
+			channel->_movieTime = CLIP<int>(channel->_movieTime, 0, ((DigitalVideoCastMember *)sprite->_cast)->getMovieTotalTime());
 		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
 			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
 			((DigitalVideoCastMember *)sprite->_cast)->setMovieTime(channel->_movieTime);
@@ -2664,6 +2677,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		}
 		break;
 	case kTheVolume:
+		if (isQuickTimeXtra(sprite)) {
+			sprite->_cast->setSpriteProp(id, "volumeLevel", d);
+			break;
+		}
 		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
 			((DigitalVideoCastMember *)sprite->_cast)->setVolume(d.asInt());
 		else
