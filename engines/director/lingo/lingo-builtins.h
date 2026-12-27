@@ -292,6 +292,7 @@ void b_scummvmNoFatalError(int nargs);
 // XCMD/XFCN (HyperCard), normally exposed
 void b_getVolumes(int nargs);
 
+void b_flushInputEvents(int nargs);
 void b_externalParamCount(int nargs); // Shockwave D6
 void b_externalParamName(int nargs);  // Shockwave D6
 void b_externalParamValue(int nargs); // Shockwave D6

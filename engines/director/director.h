@@ -277,6 +277,7 @@ public:
 
 	// events.cpp
 	bool pollEvent(Common::Event &event);
+	bool flushInputEvents();
 	bool processSysEvents(bool captureClick = false, bool skipWindowManager = false);
 	void processEventQUIT();
 	int getMacTicks();

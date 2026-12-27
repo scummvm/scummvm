@@ -162,6 +162,7 @@ public:
 	void resolveScriptEvent(LingoEvent &event);
 	void processEvent(LEvent event, int targetId = 0, const DatumArray *args = nullptr);
 	void sendCuePassed(const Datum &channel, int number, const Common::String &name);
+	bool flushInputEvents();
 	void queueInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1));
 	bool processInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1));
 
@@ -222,6 +223,7 @@ public:
 
 	int _nextEventId;
 	int _consumedEventId = 0;	// The last one which a behavior did not pass on
+	int _inputEventId = 0;	// The one which runs now or ran last
 	Common::Queue<LingoEvent> _inputEventQueue;
 
 	int _selStart;

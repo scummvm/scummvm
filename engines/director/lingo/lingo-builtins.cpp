@@ -352,6 +352,7 @@ static const BuiltinProto builtins[] = {
 	{ "endRecording",	LB::b_endRecording,	 0, 0, 500, CBLTIN },	//				D5 c
 
 	// Shockwave
+	{ "flushInputEvents", LB::b_flushInputEvents, 0, 0, 800, HBLTIN },	//						D8 f
 	{ "externalParamCount", LB::b_externalParamCount, 0, 0, 600, FBLTIN }, //			D6 f
 	{ "externalParamName",  LB::b_externalParamName, 1, 1, 600, FBLTIN },  // 			D6 f
 	{ "externalParamValue", LB::b_externalParamValue, 1, 1, 600, FBLTIN },  // 			D6 f
@@ -5902,6 +5903,10 @@ void LB::b_beginRecording(int nargs) {
 void LB::b_endRecording(int nargs) {
 	g_director->getCurrentMovie()->getScore()->endRecording();
 	g_lingo->dropStack(nargs);
+}
+
+void LB::b_flushInputEvents(int nargs) {
+	g_lingo->push(g_director->flushInputEvents() ? 1 : 0);
 }
 
 // Shockwave D6

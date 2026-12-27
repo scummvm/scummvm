@@ -55,6 +55,30 @@ bool DirectorEngine::pollEvent(Common::Event &event) {
 	return g_system->getEventManager()->pollEvent(event);
 }
 
+// Drops waiting input of the user. Tells if there was some for the scripts.
+bool DirectorEngine::flushInputEvents() {
+	Common::Array<Common::Event> others;
+	Common::Event event;
+	while (pollEvent(event)) {
+		if (event.type == Common::EVENT_KEYDOWN) {
+			_pressedKeys[event.kbd.keycode] = true;
+		} else if (event.type == Common::EVENT_KEYUP) {
+			_pressedKeys.erase(event.kbd.keycode);
+			if (_heldKey == event.kbd.keycode)
+				_heldKey = Common::KEYCODE_INVALID;
+		} else if (!Common::isMouseEvent(event)) {
+			others.push_back(event);
+		}
+	}
+	_injectedEvents = others;
+
+	bool result = _stage->getCurrentMovie() && _stage->getCurrentMovie()->flushInputEvents();
+	for (auto &it : _windowList)
+		if (it->getCurrentMovie() && it->getCurrentMovie()->flushInputEvents())
+			result = true;
+	return result;
+}
+
 bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager) {
 	debugC(9, kDebugEvents, "\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@");
 	debugC(9, kDebugEvents, "@@@@   Processing events");

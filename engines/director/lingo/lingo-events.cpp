@@ -755,6 +755,31 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	}
 }
 
+bool Movie::flushInputEvents() {
+	bool result = false;
+	for (uint i = _inputEventQueue.size(); i; i--) {
+		const LingoEvent event = _inputEventQueue.pop();
+		if (event.eventId == _inputEventId) {	// Its other scripts still get it
+			_inputEventQueue.push(event);
+			continue;
+		}
+		switch (event.event) {
+		case kEventKeyUp:
+		case kEventKeyDown:
+		case kEventMouseUp:
+		case kEventMouseUpOutSide:
+		case kEventMouseDown:
+		case kEventRightMouseUp:
+		case kEventRightMouseDown:
+			result = true;
+			break;
+		default:
+			_inputEventQueue.push(event);
+		}
+	}
+	return result;
+}
+
 void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 	Common::Queue<LingoEvent> queue;
 	queueEvent(queue, event, targetId, pos);
@@ -922,6 +947,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		if (spriteFrameEvent)
 			window->_skipFrameAdvance = false;
 
+		if (isInputEvent)
+			movie->_inputEventId = el.eventId;
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
 		movie->_lastEventId[queuedEvent] = el.eventId;
 		if (isBehavior && !_passCalled)
