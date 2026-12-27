@@ -1080,6 +1080,10 @@ static void m_vectorNormalize(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_vectorLength(int nargs) {
+	g_lingo->push(getMe<VectorObject>()->getProp("length"));
+}
+
 static void m_vectorGetNormalized(int nargs) {
 	const Math::Vector3d &vector = getMe<VectorObject>()->_vector;
 	g_lingo->push(Datum(new VectorObject(vector.getMagnitude() != 0 ? vector.getNormalized() : vector)));
@@ -1609,6 +1613,7 @@ static const MethodProto vectorMethods[] = {
 	{ "duplicate",			m_duplicate<VectorObject>,				0, 0, 850 },
 	{ "getAt",				m_vectorGetAt,							1, 1, 850 },
 	{ "getNormalized",		m_vectorGetNormalized,					0, 0, 850 },
+	{ "length",				m_vectorLength,							0, 0, 850 },
 	{ "normalize",			m_vectorNormalize,						0, 0, 850 },
 	{ "perpendicularTo",	m_vectorCross,							1, 1, 850 },
 	{ "setAt",				m_vectorSetAt,							2, 2, 850 },
