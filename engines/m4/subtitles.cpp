@@ -39,9 +39,9 @@ M4Subtitles::~M4Subtitles() {
 
 void M4Subtitles::load() {
 	Common::StringArray soundFiles;
+#ifdef USE_TRANSLATION
 	uint32 index = 0;
 
-#ifdef USE_TRANSLATION
 	_transMan = new Common::TranslationManager(IS_RIDDLE ? "riddle_translations.dat" : "burger_translations.dat");
 	_transMan->setLanguage(TransMan.getCurrentLanguage());
 	soundFiles = _transMan->getContexts();
