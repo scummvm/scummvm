@@ -843,10 +843,13 @@ void DirectorPlotData::setApplyColor() {
 		break;
 	case kInkTypeTransparent:
 	case kInkTypeNotTrans:
-	case kInkTypeBackgndTrans:
 	case kInkTypeGhost:
 	case kInkTypeNotGhost:
 		applyColor = !((foreColor == colorBlack) && (backColor == colorWhite));
+		break;
+	case kInkTypeBackgndTrans:
+		// Without a blend, the background color alone is only the transparent one
+		applyColor = foreColor != colorBlack || (alpha && backColor != colorWhite);
 		break;
 	case kInkTypeBlend:
 		applyColor = !inkLimitations && sprite == kBitmapSprite && ((foreColor != colorBlack) || (backColor != colorWhite));
