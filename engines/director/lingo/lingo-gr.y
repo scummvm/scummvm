@@ -593,7 +593,13 @@ proc: CMDID cmdargs '\n'				{ $$ = new CmdNode($CMDID, $cmdargs, g_lingo->_compi
 	| tEXIT '\n'						{ $$ = new ExitNode(); }
 	| tEXIT error '\n'						{ TRIM_GARBAGE($$, new ExitNode()); }
 	| tRETURN '\n'						{ $$ = new ReturnNode(nullptr); }
-	| tRETURN error '\n'						{ TRIM_GARBAGE($$, new ReturnNode(nullptr)); }
+	| tRETURN error '\n'						{
+		if (g_lingo->_compiler->_needOperands) {
+			g_lingo->_compiler->_missingOperand = true;
+			$$ = nullptr;
+			YYABORT;
+		}
+		TRIM_GARBAGE($$, new ReturnNode(nullptr)); }
 	| tRETURN expr '\n'					{ $$ = new ReturnNode($expr); }
 	| tRETURN expr error '\n'					{
 		if (g_lingo->_compiler->_missingOperand) {

@@ -896,34 +896,34 @@ static const yytype_int16 yyrline[] =
      559,   560,   561,   562,   565,   566,   567,   570,   571,   572,
      573,   574,   575,   576,   577,   578,   579,   580,   581,   582,
      583,   584,   589,   590,   591,   592,   593,   594,   595,   596,
-     597,   598,   605,   606,   607,   608,   609,   610,   611,   612,
-     615,   618,   623,   627,   633,   638,   641,   646,   650,   656,
-     663,   663,   669,   674,   680,   686,   692,   700,   701,   702,
-     703,   704,   705,   706,   707,   708,   716,   717,   718,   719,
-     720,   721,   722,   725,   725,   727,   728,   729,   730,   731,
-     732,   735,   739,   741,   745,   751,   755,   759,   763,   770,
-     774,   776,   777,   778,   784,   785,   786,   789,   791,   793,
-     795,   797,   799,   801,   803,   807,   811,   813,   817,   819,
-     820,   824,   830,   837,   838,   841,   842,   846,   852,   859,
-     860,   865,   866,   867,   868,   869,   870,   875,   876,   877,
-     878,   879,   880,   881,   887,   892,   893,   894,   895,   896,
-     899,   900,   906,   907,   908,   909,   912,   913,   917,   918,
-     919,   920,   921,   924,   925,   926,   927,   930,   932,   933,
-     936,   937,   940,   945,   946,   951,   952,   957,   958,   959,
-     961,   963,   965,   967,   969,   971,   973,   975,   978,   979,
-     980,   981,   984,   985,   988,   993,   996,  1001,  1007,  1008,
-    1009,  1010,  1013,  1014,  1015,  1016,  1017,  1020,  1022,  1023,
-    1024,  1025,  1026,  1027,  1028,  1029,  1030,  1031,  1035,  1036,
-    1037,  1038,  1039,  1040,  1041,  1042,  1043,  1044,  1047,  1047,
-    1049,  1050,  1053,  1054,  1055,  1056,  1057,  1058,  1061,  1062,
-    1063,  1069,  1073,  1076,  1081,  1082,  1083,  1084,  1085,  1088,
-    1089,  1092,  1093,  1097,  1098,  1099,  1100,  1101,  1102,  1103,
-    1104,  1105,  1106,  1107,  1108,  1109,  1110,  1111,  1112,  1113,
-    1114,  1115,  1122,  1123,  1124,  1125,  1126,  1127,  1128,  1129,
-    1130,  1131,  1132,  1133,  1134,  1135,  1136,  1137,  1138,  1139,
-    1140,  1143,  1144,  1145,  1146,  1147,  1148,  1149,  1150,  1151,
-    1152,  1153,  1154,  1155,  1156,  1157,  1158,  1159,  1160,  1163,
-    1164,  1167,  1168,  1171,  1175
+     603,   604,   611,   612,   613,   614,   615,   616,   617,   618,
+     621,   624,   629,   633,   639,   644,   647,   652,   656,   662,
+     669,   669,   675,   680,   686,   692,   698,   706,   707,   708,
+     709,   710,   711,   712,   713,   714,   722,   723,   724,   725,
+     726,   727,   728,   731,   731,   733,   734,   735,   736,   737,
+     738,   741,   745,   747,   751,   757,   761,   765,   769,   776,
+     780,   782,   783,   784,   790,   791,   792,   795,   797,   799,
+     801,   803,   805,   807,   809,   813,   817,   819,   823,   825,
+     826,   830,   836,   843,   844,   847,   848,   852,   858,   865,
+     866,   871,   872,   873,   874,   875,   876,   881,   882,   883,
+     884,   885,   886,   887,   893,   898,   899,   900,   901,   902,
+     905,   906,   912,   913,   914,   915,   918,   919,   923,   924,
+     925,   926,   927,   930,   931,   932,   933,   936,   938,   939,
+     942,   943,   946,   951,   952,   957,   958,   963,   964,   965,
+     967,   969,   971,   973,   975,   977,   979,   981,   984,   985,
+     986,   987,   990,   991,   994,   999,  1002,  1007,  1013,  1014,
+    1015,  1016,  1019,  1020,  1021,  1022,  1023,  1026,  1028,  1029,
+    1030,  1031,  1032,  1033,  1034,  1035,  1036,  1037,  1041,  1042,
+    1043,  1044,  1045,  1046,  1047,  1048,  1049,  1050,  1053,  1053,
+    1055,  1056,  1059,  1060,  1061,  1062,  1063,  1064,  1067,  1068,
+    1069,  1075,  1079,  1082,  1087,  1088,  1089,  1090,  1091,  1094,
+    1095,  1098,  1099,  1103,  1104,  1105,  1106,  1107,  1108,  1109,
+    1110,  1111,  1112,  1113,  1114,  1115,  1116,  1117,  1118,  1119,
+    1120,  1121,  1128,  1129,  1130,  1131,  1132,  1133,  1134,  1135,
+    1136,  1137,  1138,  1139,  1140,  1141,  1142,  1143,  1144,  1145,
+    1146,  1149,  1150,  1151,  1152,  1153,  1154,  1155,  1156,  1157,
+    1158,  1159,  1160,  1161,  1162,  1163,  1164,  1165,  1166,  1169,
+    1170,  1173,  1174,  1177,  1181
 };
 #endif
 
@@ -4136,18 +4136,24 @@ yyreduce:
 
   case 139: /* proc: tRETURN error '\n'  */
 #line 596 "engines/director/lingo/lingo-gr.y"
-                                                                        { TRIM_GARBAGE((yyval.node), new ReturnNode(nullptr)); }
-#line 4141 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 140: /* proc: tRETURN expr '\n'  */
-#line 597 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new ReturnNode((yyvsp[-1].node)); }
+                                                                        {
+		if (g_lingo->_compiler->_needOperands) {
+			g_lingo->_compiler->_missingOperand = true;
+			(yyval.node) = nullptr;
+			YYABORT;
+		}
+		TRIM_GARBAGE((yyval.node), new ReturnNode(nullptr)); }
 #line 4147 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 140: /* proc: tRETURN expr '\n'  */
+#line 603 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new ReturnNode((yyvsp[-1].node)); }
+#line 4153 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 141: /* proc: tRETURN expr error '\n'  */
-#line 598 "engines/director/lingo/lingo-gr.y"
+#line 604 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		if (g_lingo->_compiler->_missingOperand) {
 			delete (yyvsp[-2].node);
@@ -4155,257 +4161,257 @@ yyreduce:
 			YYABORT;
 		}
 		TRIM_GARBAGE((yyval.node), new ReturnNode((yyvsp[-2].node))); }
-#line 4159 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 142: /* proc: tDELETE chunk '\n'  */
-#line 605 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new DeleteNode((yyvsp[-1].node)); }
 #line 4165 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 143: /* proc: tDELETE chunk error '\n'  */
-#line 606 "engines/director/lingo/lingo-gr.y"
-                                                                { TRIM_GARBAGE((yyval.node), new DeleteNode((yyvsp[-2].node))); }
+  case 142: /* proc: tDELETE chunk '\n'  */
+#line 611 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new DeleteNode((yyvsp[-1].node)); }
 #line 4171 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 144: /* proc: tHILITE chunk '\n'  */
-#line 607 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new HiliteNode((yyvsp[-1].node)); }
+  case 143: /* proc: tDELETE chunk error '\n'  */
+#line 612 "engines/director/lingo/lingo-gr.y"
+                                                                { TRIM_GARBAGE((yyval.node), new DeleteNode((yyvsp[-2].node))); }
 #line 4177 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 145: /* proc: tHILITE chunk error '\n'  */
-#line 608 "engines/director/lingo/lingo-gr.y"
-                                                                { TRIM_GARBAGE((yyval.node), new HiliteNode((yyvsp[-2].node))); }
+  case 144: /* proc: tHILITE chunk '\n'  */
+#line 613 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new HiliteNode((yyvsp[-1].node)); }
 #line 4183 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 146: /* proc: tASSERTERROR stmtoneliner  */
-#line 609 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new AssertErrorNode((yyvsp[0].node)); }
+  case 145: /* proc: tHILITE chunk error '\n'  */
+#line 614 "engines/director/lingo/lingo-gr.y"
+                                                                { TRIM_GARBAGE((yyval.node), new HiliteNode((yyvsp[-2].node))); }
 #line 4189 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 147: /* proc: cmddotted '\n'  */
-#line 610 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = dotCmd((yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
+  case 146: /* proc: tASSERTERROR stmtoneliner  */
+#line 615 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new AssertErrorNode((yyvsp[0].node)); }
 #line 4195 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 148: /* proc: tDELETE dotted '\n'  */
-#line 611 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new DeleteNode(dotTarget((yyvsp[-1].node))); }
+  case 147: /* proc: cmddotted '\n'  */
+#line 616 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = dotCmd((yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
 #line 4201 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 149: /* proc: tHILITE dotted '\n'  */
-#line 612 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new HiliteNode(dotTarget((yyvsp[-1].node))); }
+  case 148: /* proc: tDELETE dotted '\n'  */
+#line 617 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new DeleteNode(dotTarget((yyvsp[-1].node))); }
 #line 4207 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 149: /* proc: tHILITE dotted '\n'  */
+#line 618 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new HiliteNode(dotTarget((yyvsp[-1].node))); }
+#line 4213 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 150: /* cmdargs: %empty  */
-#line 615 "engines/director/lingo/lingo-gr.y"
+#line 621 "engines/director/lingo/lingo-gr.y"
                                                                                         {
 		// This matches `cmd`
 		(yyval.nodelist) = new NodeList; }
-#line 4215 "engines/director/lingo/lingo-gr.cpp"
+#line 4221 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 151: /* cmdargs: expr trailingcomma  */
-#line 618 "engines/director/lingo/lingo-gr.y"
+#line 624 "engines/director/lingo/lingo-gr.y"
                                                                                         {
 		// This matches `cmd arg` and `cmd(arg)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-1].node));
 		(yyval.nodelist) = args; }
-#line 4225 "engines/director/lingo/lingo-gr.cpp"
+#line 4231 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 152: /* cmdargs: expr ',' nonemptyexprlist trailingcomma  */
-#line 623 "engines/director/lingo/lingo-gr.y"
+#line 629 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `cmd arg, ...)
 		(yyvsp[-1].nodelist)->insert_at(0, (yyvsp[-3].node));
 		(yyval.nodelist) = (yyvsp[-1].nodelist); }
-#line 4234 "engines/director/lingo/lingo-gr.cpp"
+#line 4240 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 153: /* cmdargs: expr expr_nounarymath trailingcomma  */
-#line 627 "engines/director/lingo/lingo-gr.y"
+#line 633 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		// This matches `cmd arg arg`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-2].node));
 		args->push_back((yyvsp[-1].node));
 		(yyval.nodelist) = args; }
-#line 4245 "engines/director/lingo/lingo-gr.cpp"
+#line 4251 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 154: /* cmdargs: expr expr_nounarymath ',' nonemptyexprlist trailingcomma  */
-#line 633 "engines/director/lingo/lingo-gr.y"
+#line 639 "engines/director/lingo/lingo-gr.y"
                                                                                 {
 		// This matches `cmd arg arg, ...`
 		(yyvsp[-1].nodelist)->insert_at(0, (yyvsp[-3].node));
 		(yyvsp[-1].nodelist)->insert_at(0, (yyvsp[-4].node));
 		(yyval.nodelist) = (yyvsp[-1].nodelist); }
-#line 4255 "engines/director/lingo/lingo-gr.cpp"
+#line 4261 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 155: /* cmdargs: '(' ')'  */
-#line 638 "engines/director/lingo/lingo-gr.y"
+#line 644 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		// This matches `cmd()`
 		(yyval.nodelist) = new NodeList; }
-#line 4263 "engines/director/lingo/lingo-gr.cpp"
+#line 4269 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 156: /* cmdargs: '(' expr ',' ')'  */
-#line 641 "engines/director/lingo/lingo-gr.y"
+#line 647 "engines/director/lingo/lingo-gr.y"
                            {
 		// This matches `cmd(arg,)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-2].node));
 		(yyval.nodelist) = args; }
-#line 4273 "engines/director/lingo/lingo-gr.cpp"
+#line 4279 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 157: /* cmdargs: '(' expr ',' nonemptyexprlist trailingcomma ')'  */
-#line 646 "engines/director/lingo/lingo-gr.y"
+#line 652 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `cmd(arg, ...)`
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-4].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 4282 "engines/director/lingo/lingo-gr.cpp"
+#line 4288 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 158: /* cmdargs: '(' var expr_nounarymath trailingcomma ')'  */
-#line 650 "engines/director/lingo/lingo-gr.y"
+#line 656 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `obj(method arg)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back((yyvsp[-2].node));
 		(yyval.nodelist) = args; }
-#line 4293 "engines/director/lingo/lingo-gr.cpp"
+#line 4299 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 159: /* cmdargs: '(' var expr_nounarymath ',' nonemptyexprlist trailingcomma ')'  */
-#line 656 "engines/director/lingo/lingo-gr.y"
+#line 662 "engines/director/lingo/lingo-gr.y"
                                                                                         {
 		// This matches `obj(method arg, ...)`
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-4].node));
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-5].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 4303 "engines/director/lingo/lingo-gr.cpp"
+#line 4309 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 162: /* frameargs: tFRAME expr  */
-#line 669 "engines/director/lingo/lingo-gr.y"
+#line 675 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		// This matches `play frame arg`
 		NodeList *args = new NodeList;
 		args->push_back(new FrameNode((yyvsp[0].node)));
 		(yyval.nodelist) = args; }
-#line 4313 "engines/director/lingo/lingo-gr.cpp"
+#line 4319 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 163: /* frameargs: tMOVIE expr  */
-#line 674 "engines/director/lingo/lingo-gr.y"
+#line 680 "engines/director/lingo/lingo-gr.y"
                                                                                 {
 		// This matches `play movie arg`
 		NodeList *args = new NodeList;
 		args->push_back(new IntNode(1));
 		args->push_back(new MovieNode((yyvsp[0].node)));
 		(yyval.nodelist) = args; }
-#line 4324 "engines/director/lingo/lingo-gr.cpp"
+#line 4330 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 164: /* frameargs: tFRAME expr tOF tMOVIE expr  */
-#line 680 "engines/director/lingo/lingo-gr.y"
+#line 686 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `play frame arg of movie arg`
 		NodeList *args = new NodeList;
 		args->push_back(new FrameNode((yyvsp[-3].node)));
 		args->push_back(new MovieNode((yyvsp[0].node)));
 		(yyval.nodelist) = args; }
-#line 4335 "engines/director/lingo/lingo-gr.cpp"
+#line 4341 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 165: /* frameargs: expr tOF tMOVIE expr  */
-#line 686 "engines/director/lingo/lingo-gr.y"
+#line 692 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `play arg of movie arg` (weird but valid)
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back(new MovieNode((yyvsp[0].node)));
 		(yyval.nodelist) = args; }
-#line 4346 "engines/director/lingo/lingo-gr.cpp"
+#line 4352 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 166: /* frameargs: tFRAME expr expr_nounarymath  */
-#line 692 "engines/director/lingo/lingo-gr.y"
+#line 698 "engines/director/lingo/lingo-gr.y"
                                                         {
 		// This matches `play frame arg arg` (also weird but valid)
 		NodeList *args = new NodeList;
 		args->push_back(new FrameNode((yyvsp[-1].node)));
 		args->push_back((yyvsp[0].node));
 		(yyval.nodelist) = args; }
-#line 4357 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 167: /* asgn: tPUT expr tINTO varorchunk '\n'  */
-#line 700 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new PutIntoNode((yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4363 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 168: /* asgn: tPUT expr tINTO varorchunk error '\n'  */
-#line 701 "engines/director/lingo/lingo-gr.y"
-                                                { TRIM_GARBAGE((yyval.node), new PutIntoNode((yyvsp[-4].node), (yyvsp[-2].node))); }
+  case 167: /* asgn: tPUT expr tINTO varorchunk '\n'  */
+#line 706 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new PutIntoNode((yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4369 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 169: /* asgn: tPUT expr tAFTER varorchunk '\n'  */
-#line 702 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PutAfterNode((yyvsp[-3].node), (yyvsp[-1].node)); }
+  case 168: /* asgn: tPUT expr tINTO varorchunk error '\n'  */
+#line 707 "engines/director/lingo/lingo-gr.y"
+                                                { TRIM_GARBAGE((yyval.node), new PutIntoNode((yyvsp[-4].node), (yyvsp[-2].node))); }
 #line 4375 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 170: /* asgn: tPUT expr tAFTER varorchunk error '\n'  */
-#line 703 "engines/director/lingo/lingo-gr.y"
-                                                        { TRIM_GARBAGE((yyval.node), new PutAfterNode((yyvsp[-4].node), (yyvsp[-2].node))); }
+  case 169: /* asgn: tPUT expr tAFTER varorchunk '\n'  */
+#line 708 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PutAfterNode((yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4381 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 171: /* asgn: tPUT expr tBEFORE varorchunk '\n'  */
-#line 704 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PutBeforeNode((yyvsp[-3].node), (yyvsp[-1].node)); }
+  case 170: /* asgn: tPUT expr tAFTER varorchunk error '\n'  */
+#line 709 "engines/director/lingo/lingo-gr.y"
+                                                        { TRIM_GARBAGE((yyval.node), new PutAfterNode((yyvsp[-4].node), (yyvsp[-2].node))); }
 #line 4387 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 172: /* asgn: tPUT expr tBEFORE varorchunk error '\n'  */
-#line 705 "engines/director/lingo/lingo-gr.y"
-                                                        { TRIM_GARBAGE((yyval.node), new PutBeforeNode((yyvsp[-4].node), (yyvsp[-2].node))); }
+  case 171: /* asgn: tPUT expr tBEFORE varorchunk '\n'  */
+#line 710 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PutBeforeNode((yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4393 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 173: /* asgn: tSET varorthe to expr '\n'  */
-#line 706 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new SetNode((yyvsp[-3].node), (yyvsp[-1].node)); }
+  case 172: /* asgn: tPUT expr tBEFORE varorchunk error '\n'  */
+#line 711 "engines/director/lingo/lingo-gr.y"
+                                                        { TRIM_GARBAGE((yyval.node), new PutBeforeNode((yyvsp[-4].node), (yyvsp[-2].node))); }
 #line 4399 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 174: /* asgn: tSET varorthe to expr error '\n'  */
-#line 707 "engines/director/lingo/lingo-gr.y"
-                                                { TRIM_GARBAGE((yyval.node), new SetNode((yyvsp[-4].node), (yyvsp[-2].node))); }
+  case 173: /* asgn: tSET varorthe to expr '\n'  */
+#line 712 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new SetNode((yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4405 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 174: /* asgn: tSET varorthe to expr error '\n'  */
+#line 713 "engines/director/lingo/lingo-gr.y"
+                                                { TRIM_GARBAGE((yyval.node), new SetNode((yyvsp[-4].node), (yyvsp[-2].node))); }
+#line 4411 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 175: /* asgn: CMDID tEQ expr '\n'  */
-#line 708 "engines/director/lingo/lingo-gr.y"
+#line 714 "engines/director/lingo/lingo-gr.y"
                                                         { // D7
 		if (g_director->getVersion() >= 700) {
 			(yyval.node) = new SetNode(new VarNode((yyvsp[-3].s)), (yyvsp[-1].node));
@@ -4414,148 +4420,148 @@ yyreduce:
 			delete (yyvsp[-1].node);
 			TRIM_GARBAGE((yyval.node), new CmdNode((yyvsp[-3].s), new NodeList, g_lingo->_compiler->_linenumber - 1));
 		} }
-#line 4418 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 176: /* asgn: cmddotted tEQ expr '\n'  */
-#line 716 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = dotAssign((yyvsp[-3].node), (yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
 #line 4424 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 177: /* asgn: tCMDTHE ID tEQ expr '\n'  */
-#line 717 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SetNode(new TheNode((yyvsp[-3].s)), (yyvsp[-1].node)); }
+  case 176: /* asgn: cmddotted tEQ expr '\n'  */
+#line 722 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = dotAssign((yyvsp[-3].node), (yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
 #line 4430 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 178: /* asgn: tCMDTHE ID tOF writabletheobj tEQ expr '\n'  */
-#line 718 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SetNode(new TheOfNode((yyvsp[-5].s), (yyvsp[-3].node)), (yyvsp[-1].node)); }
+  case 177: /* asgn: tCMDTHE ID tEQ expr '\n'  */
+#line 723 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SetNode(new TheNode((yyvsp[-3].s)), (yyvsp[-1].node)); }
 #line 4436 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 179: /* asgn: tSET dotted to expr '\n'  */
-#line 719 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = dotAssign((yyvsp[-3].node), (yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
+  case 178: /* asgn: tCMDTHE ID tOF writabletheobj tEQ expr '\n'  */
+#line 724 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SetNode(new TheOfNode((yyvsp[-5].s), (yyvsp[-3].node)), (yyvsp[-1].node)); }
 #line 4442 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 180: /* asgn: tPUT expr tINTO dotted '\n'  */
-#line 720 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PutIntoNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
+  case 179: /* asgn: tSET dotted to expr '\n'  */
+#line 725 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = dotAssign((yyvsp[-3].node), (yyvsp[-1].node)); if (!(yyval.node)) YYABORT; }
 #line 4448 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 181: /* asgn: tPUT expr tAFTER dotted '\n'  */
-#line 721 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PutAfterNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
+  case 180: /* asgn: tPUT expr tINTO dotted '\n'  */
+#line 726 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PutIntoNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
 #line 4454 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 182: /* asgn: tPUT expr tBEFORE dotted '\n'  */
-#line 722 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PutBeforeNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
+  case 181: /* asgn: tPUT expr tAFTER dotted '\n'  */
+#line 727 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PutAfterNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
 #line 4460 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 185: /* definevars: tGLOBAL idlist '\n'  */
-#line 727 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new GlobalNode((yyvsp[-1].idlist)); }
+  case 182: /* asgn: tPUT expr tBEFORE dotted '\n'  */
+#line 728 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PutBeforeNode((yyvsp[-3].node), dotTarget((yyvsp[-1].node))); }
 #line 4466 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 186: /* definevars: tGLOBAL idlist error '\n'  */
-#line 728 "engines/director/lingo/lingo-gr.y"
-                                                        { TRIM_GARBAGE((yyval.node), new GlobalNode((yyvsp[-2].idlist))); }
+  case 185: /* definevars: tGLOBAL idlist '\n'  */
+#line 733 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new GlobalNode((yyvsp[-1].idlist)); }
 #line 4472 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 187: /* definevars: tPROPERTY idlist '\n'  */
-#line 729 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new PropertyNode((yyvsp[-1].idlist)); }
+  case 186: /* definevars: tGLOBAL idlist error '\n'  */
+#line 734 "engines/director/lingo/lingo-gr.y"
+                                                        { TRIM_GARBAGE((yyval.node), new GlobalNode((yyvsp[-2].idlist))); }
 #line 4478 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 188: /* definevars: tPROPERTY idlist error '\n'  */
-#line 730 "engines/director/lingo/lingo-gr.y"
-                                                                { TRIM_GARBAGE((yyval.node), new PropertyNode((yyvsp[-2].idlist))); }
+  case 187: /* definevars: tPROPERTY idlist '\n'  */
+#line 735 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new PropertyNode((yyvsp[-1].idlist)); }
 #line 4484 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 189: /* definevars: tINSTANCE idlist '\n'  */
-#line 731 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new InstanceNode((yyvsp[-1].idlist)); }
+  case 188: /* definevars: tPROPERTY idlist error '\n'  */
+#line 736 "engines/director/lingo/lingo-gr.y"
+                                                                { TRIM_GARBAGE((yyval.node), new PropertyNode((yyvsp[-2].idlist))); }
 #line 4490 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 190: /* definevars: tINSTANCE idlist error '\n'  */
-#line 732 "engines/director/lingo/lingo-gr.y"
-                                                                { TRIM_GARBAGE((yyval.node), new InstanceNode((yyvsp[-2].idlist))); }
+  case 189: /* definevars: tINSTANCE idlist '\n'  */
+#line 737 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new InstanceNode((yyvsp[-1].idlist)); }
 #line 4496 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 190: /* definevars: tINSTANCE idlist error '\n'  */
+#line 738 "engines/director/lingo/lingo-gr.y"
+                                                                { TRIM_GARBAGE((yyval.node), new InstanceNode((yyvsp[-2].idlist))); }
+#line 4502 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 191: /* ifstmt: tIF expr tTHEN stmt  */
-#line 735 "engines/director/lingo/lingo-gr.y"
+#line 741 "engines/director/lingo/lingo-gr.y"
                             {
 		NodeList *stmtlist = new NodeList;
 		stmtlist->push_back((yyvsp[0].node));
 		(yyval.node) = new IfStmtNode((yyvsp[-2].node), stmtlist); }
-#line 4505 "engines/director/lingo/lingo-gr.cpp"
+#line 4511 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 192: /* ifstmt: tIF expr tTHEN '\n' stmtlist_insideif endif  */
-#line 739 "engines/director/lingo/lingo-gr.y"
+#line 745 "engines/director/lingo/lingo-gr.y"
                                                       {
 		(yyval.node) = new IfStmtNode((yyvsp[-4].node), (yyvsp[-1].nodelist)); }
-#line 4512 "engines/director/lingo/lingo-gr.cpp"
+#line 4518 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 193: /* ifstmt: tIF expr tTHEN error '\n' stmtlist_insideif endif  */
-#line 741 "engines/director/lingo/lingo-gr.y"
+#line 747 "engines/director/lingo/lingo-gr.y"
                                                             {
 		TRIM_GARBAGE((yyval.node), new IfStmtNode((yyvsp[-5].node), (yyvsp[-1].nodelist))); }
-#line 4519 "engines/director/lingo/lingo-gr.cpp"
+#line 4525 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 194: /* ifelsestmt: tIF expr tTHEN stmt tELSE stmt  */
-#line 745 "engines/director/lingo/lingo-gr.y"
+#line 751 "engines/director/lingo/lingo-gr.y"
                                                          {
 		NodeList *stmtlist1 = new NodeList;
 		stmtlist1->push_back((yyvsp[-2].node));
 		NodeList *stmtlist2 = new NodeList;
 		stmtlist2->push_back((yyvsp[0].node));
 		(yyval.node) = new IfElseStmtNode((yyvsp[-4].node), stmtlist1, stmtlist2); }
-#line 4530 "engines/director/lingo/lingo-gr.cpp"
+#line 4536 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 195: /* ifelsestmt: tIF expr tTHEN stmt tELSE '\n' stmtlist_insideif endif  */
-#line 751 "engines/director/lingo/lingo-gr.y"
+#line 757 "engines/director/lingo/lingo-gr.y"
                                                                                    {
 		NodeList *stmtlist1 = new NodeList;
 		stmtlist1->push_back((yyvsp[-4].node));
 		(yyval.node) = new IfElseStmtNode((yyvsp[-6].node), stmtlist1, (yyvsp[-1].nodelist)); }
-#line 4539 "engines/director/lingo/lingo-gr.cpp"
+#line 4545 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 196: /* ifelsestmt: tIF expr tTHEN '\n' stmtlist_insideif tELSE stmt  */
-#line 755 "engines/director/lingo/lingo-gr.y"
+#line 761 "engines/director/lingo/lingo-gr.y"
                                                                              {
 		NodeList *stmtlist2 = new NodeList;
 		stmtlist2->push_back((yyvsp[0].node));
 		(yyval.node) = new IfElseStmtNode((yyvsp[-5].node), (yyvsp[-2].nodelist), stmtlist2); }
-#line 4548 "engines/director/lingo/lingo-gr.cpp"
+#line 4554 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 197: /* ifelsestmt: tIF expr tTHEN '\n' stmtlist_insideif tELSE '\n' stmtlist_insideif endif  */
-#line 759 "engines/director/lingo/lingo-gr.y"
+#line 765 "engines/director/lingo/lingo-gr.y"
                                                                                                          {
 		(yyval.node) = new IfElseStmtNode((yyvsp[-7].node), (yyvsp[-4].nodelist), (yyvsp[-1].nodelist)); }
-#line 4555 "engines/director/lingo/lingo-gr.cpp"
+#line 4561 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 198: /* endif: %empty  */
-#line 763 "engines/director/lingo/lingo-gr.y"
+#line 769 "engines/director/lingo/lingo-gr.y"
                         {
 		LingoCompiler *compiler = g_lingo->_compiler;
 		warning("LingoCompiler::parse: no end if at line %d col %d in %s id: %d",
@@ -4563,1185 +4569,1185 @@ yyreduce:
 			compiler->_assemblyContext->_id);
 
 		}
-#line 4567 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 200: /* case: tCASE expr tCASEOF '\n' caselist otherwise tENDCASE '\n'  */
-#line 774 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new CaseNode((yyvsp[-6].node), (yyvsp[-3].branches), (yyvsp[-2].nodelist)); }
 #line 4573 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 201: /* caselist: %empty  */
-#line 776 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.branches) = new Common::Array<NodeList *>; }
+  case 200: /* case: tCASE expr tCASEOF '\n' caselist otherwise tENDCASE '\n'  */
+#line 780 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new CaseNode((yyvsp[-6].node), (yyvsp[-3].branches), (yyvsp[-2].nodelist)); }
 #line 4579 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 202: /* caselist: caselist '\n'  */
-#line 777 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.branches) = (yyvsp[-1].branches); }
+  case 201: /* caselist: %empty  */
+#line 782 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.branches) = new Common::Array<NodeList *>; }
 #line 4585 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 202: /* caselist: caselist '\n'  */
+#line 783 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.branches) = (yyvsp[-1].branches); }
+#line 4591 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 203: /* caselist: caselist tCASELABEL nonemptyexprlist ':' stmtlist  */
-#line 778 "engines/director/lingo/lingo-gr.y"
+#line 784 "engines/director/lingo/lingo-gr.y"
                                                                                 {
 		(yyvsp[-4].branches)->push_back((yyvsp[-2].nodelist));
 		(yyvsp[-4].branches)->push_back((yyvsp[0].nodelist));
 		(yyval.branches) = (yyvsp[-4].branches); }
-#line 4594 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 204: /* otherwise: %empty  */
-#line 784 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.nodelist) = new NodeList; }
 #line 4600 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 205: /* otherwise: tOTHERWISE ':' stmtlist  */
-#line 785 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.nodelist) = (yyvsp[0].nodelist); }
+  case 204: /* otherwise: %empty  */
+#line 790 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.nodelist) = new NodeList; }
 #line 4606 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 206: /* otherwise: tOTHERWISE stmtlist  */
-#line 786 "engines/director/lingo/lingo-gr.y"
+  case 205: /* otherwise: tOTHERWISE ':' stmtlist  */
+#line 791 "engines/director/lingo/lingo-gr.y"
                                                 { (yyval.nodelist) = (yyvsp[0].nodelist); }
 #line 4612 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 206: /* otherwise: tOTHERWISE stmtlist  */
+#line 792 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.nodelist) = (yyvsp[0].nodelist); }
+#line 4618 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 207: /* loop: tREPEAT tWHILE expr '\n' stmtlist tENDREPEAT '\n'  */
-#line 789 "engines/director/lingo/lingo-gr.y"
+#line 795 "engines/director/lingo/lingo-gr.y"
                                                         {
 		(yyval.node) = new RepeatWhileNode((yyvsp[-4].node), (yyvsp[-2].nodelist)); }
-#line 4619 "engines/director/lingo/lingo-gr.cpp"
+#line 4625 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 208: /* loop: tREPEAT tWHILE expr error '\n' stmtlist tENDREPEAT '\n'  */
-#line 791 "engines/director/lingo/lingo-gr.y"
+#line 797 "engines/director/lingo/lingo-gr.y"
                                                                   {
 		TRIM_GARBAGE((yyval.node), new RepeatWhileNode((yyvsp[-5].node), (yyvsp[-2].nodelist))); }
-#line 4626 "engines/director/lingo/lingo-gr.cpp"
+#line 4632 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 209: /* loop: tREPEAT tWITH ID tEQ expr tTO expr '\n' stmtlist tENDREPEAT '\n'  */
-#line 793 "engines/director/lingo/lingo-gr.y"
+#line 799 "engines/director/lingo/lingo-gr.y"
                                                                                        {
 		(yyval.node) = new RepeatWithToNode((yyvsp[-8].s), (yyvsp[-6].node), false, (yyvsp[-4].node), (yyvsp[-2].nodelist)); }
-#line 4633 "engines/director/lingo/lingo-gr.cpp"
+#line 4639 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 210: /* loop: tREPEAT tWITH ID tEQ expr tTO expr error '\n' stmtlist tENDREPEAT '\n'  */
-#line 795 "engines/director/lingo/lingo-gr.y"
+#line 801 "engines/director/lingo/lingo-gr.y"
                                                                                              {
 		TRIM_GARBAGE((yyval.node), new RepeatWithToNode((yyvsp[-9].s), (yyvsp[-7].node), false, (yyvsp[-5].node), (yyvsp[-2].nodelist))); }
-#line 4640 "engines/director/lingo/lingo-gr.cpp"
+#line 4646 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 211: /* loop: tREPEAT tWITH ID tEQ expr tDOWN tTO expr '\n' stmtlist tENDREPEAT '\n'  */
-#line 797 "engines/director/lingo/lingo-gr.y"
+#line 803 "engines/director/lingo/lingo-gr.y"
                                                                                              {
 		(yyval.node) = new RepeatWithToNode((yyvsp[-9].s), (yyvsp[-7].node), true, (yyvsp[-4].node), (yyvsp[-2].nodelist)); }
-#line 4647 "engines/director/lingo/lingo-gr.cpp"
+#line 4653 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 212: /* loop: tREPEAT tWITH ID tEQ expr tDOWN tTO expr error '\n' stmtlist tENDREPEAT '\n'  */
-#line 799 "engines/director/lingo/lingo-gr.y"
+#line 805 "engines/director/lingo/lingo-gr.y"
                                                                                                    {
 		TRIM_GARBAGE((yyval.node), new RepeatWithToNode((yyvsp[-10].s), (yyvsp[-8].node), true, (yyvsp[-5].node), (yyvsp[-2].nodelist))); }
-#line 4654 "engines/director/lingo/lingo-gr.cpp"
+#line 4660 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 213: /* loop: tREPEAT tWITH ID tIN expr '\n' stmtlist tENDREPEAT '\n'  */
-#line 801 "engines/director/lingo/lingo-gr.y"
+#line 807 "engines/director/lingo/lingo-gr.y"
                                                                   {
 		(yyval.node) = new RepeatWithInNode((yyvsp[-6].s), (yyvsp[-4].node), (yyvsp[-2].nodelist)); }
-#line 4661 "engines/director/lingo/lingo-gr.cpp"
+#line 4667 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 214: /* loop: tREPEAT tWITH ID tIN expr error '\n' stmtlist tENDREPEAT '\n'  */
-#line 803 "engines/director/lingo/lingo-gr.y"
+#line 809 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		TRIM_GARBAGE((yyval.node), new RepeatWithInNode((yyvsp[-7].s), (yyvsp[-5].node), (yyvsp[-2].nodelist))); }
-#line 4668 "engines/director/lingo/lingo-gr.cpp"
+#line 4674 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 215: /* tell: tTELL expr tTO stmtoneliner  */
-#line 807 "engines/director/lingo/lingo-gr.y"
+#line 813 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		NodeList *stmtlist = new NodeList;
 		stmtlist->push_back((yyvsp[0].node));
 		(yyval.node) = new TellNode((yyvsp[-2].node), stmtlist); }
-#line 4677 "engines/director/lingo/lingo-gr.cpp"
+#line 4683 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 216: /* tell: tTELL expr '\n' stmtlist tENDTELL '\n'  */
-#line 811 "engines/director/lingo/lingo-gr.y"
+#line 817 "engines/director/lingo/lingo-gr.y"
                                                         {
 		(yyval.node) = new TellNode((yyvsp[-4].node), (yyvsp[-2].nodelist)); }
-#line 4684 "engines/director/lingo/lingo-gr.cpp"
+#line 4690 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 217: /* tell: tTELL expr error '\n' stmtlist tENDTELL '\n'  */
-#line 813 "engines/director/lingo/lingo-gr.y"
+#line 819 "engines/director/lingo/lingo-gr.y"
                                                         {
 		TRIM_GARBAGE((yyval.node), new TellNode((yyvsp[-5].node), (yyvsp[-2].nodelist))); }
-#line 4691 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 218: /* when: tWHEN '\n'  */
-#line 817 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new WhenNode((yyvsp[-1].w).eventName, (yyvsp[-1].w).stmt); }
 #line 4697 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 219: /* stmtlist: %empty  */
-#line 819 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.nodelist) = new NodeList; }
+  case 218: /* when: tWHEN '\n'  */
+#line 823 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new WhenNode((yyvsp[-1].w).eventName, (yyvsp[-1].w).stmt); }
 #line 4703 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 219: /* stmtlist: %empty  */
+#line 825 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.nodelist) = new NodeList; }
+#line 4709 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 221: /* nonemptystmtlist: stmtlistline  */
-#line 824 "engines/director/lingo/lingo-gr.y"
+#line 830 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		NodeList *list = new NodeList;
 		if ((yyvsp[0].node)) {
 			list->push_back((yyvsp[0].node));
 		}
 		(yyval.nodelist) = list; }
-#line 4714 "engines/director/lingo/lingo-gr.cpp"
+#line 4720 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 222: /* nonemptystmtlist: nonemptystmtlist stmtlistline  */
-#line 830 "engines/director/lingo/lingo-gr.y"
+#line 836 "engines/director/lingo/lingo-gr.y"
                                                         {
 		if ((yyvsp[0].node)) {
 			(yyvsp[-1].nodelist)->push_back((yyvsp[0].node));
 		}
 		(yyval.nodelist) = (yyvsp[-1].nodelist); }
-#line 4724 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 223: /* stmtlistline: '\n'  */
-#line 837 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = nullptr; }
 #line 4730 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 225: /* stmtlist_insideif: %empty  */
-#line 841 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.nodelist) = new NodeList; }
+  case 223: /* stmtlistline: '\n'  */
+#line 843 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = nullptr; }
 #line 4736 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 225: /* stmtlist_insideif: %empty  */
+#line 847 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.nodelist) = new NodeList; }
+#line 4742 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 227: /* nonemptystmtlist_insideif: stmtlistline_insideif  */
-#line 846 "engines/director/lingo/lingo-gr.y"
+#line 852 "engines/director/lingo/lingo-gr.y"
                                                 {
 		NodeList *list = new NodeList;
 		if ((yyvsp[0].node)) {
 			list->push_back((yyvsp[0].node));
 		}
 		(yyval.nodelist) = list; }
-#line 4747 "engines/director/lingo/lingo-gr.cpp"
+#line 4753 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 228: /* nonemptystmtlist_insideif: nonemptystmtlist_insideif stmtlistline_insideif  */
-#line 852 "engines/director/lingo/lingo-gr.y"
+#line 858 "engines/director/lingo/lingo-gr.y"
                                                                         {
 		if ((yyvsp[0].node)) {
 			(yyvsp[-1].nodelist)->push_back((yyvsp[0].node));
 		}
 		(yyval.nodelist) = (yyvsp[-1].nodelist); }
-#line 4757 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 229: /* stmtlistline_insideif: '\n'  */
-#line 859 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = nullptr; }
 #line 4763 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 233: /* simpleexpr_nounarymath: tNOT simpleexpr  */
-#line 867 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new UnaryOpNode(LC::c_not, (yyvsp[0].node)); }
+  case 229: /* stmtlistline_insideif: '\n'  */
+#line 865 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = nullptr; }
 #line 4769 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 237: /* primary: tINT  */
-#line 875 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new IntNode((yyvsp[0].i)); }
+  case 233: /* simpleexpr_nounarymath: tNOT simpleexpr  */
+#line 873 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new UnaryOpNode(LC::c_not, (yyvsp[0].node)); }
 #line 4775 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 238: /* primary: tFLOAT  */
-#line 876 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new FloatNode((yyvsp[0].f)); }
+  case 237: /* primary: tINT  */
+#line 881 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new IntNode((yyvsp[0].i)); }
 #line 4781 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 239: /* primary: tSYMBOL  */
-#line 877 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new SymbolNode((yyvsp[0].s)); }
+  case 238: /* primary: tFLOAT  */
+#line 882 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new FloatNode((yyvsp[0].f)); }
 #line 4787 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 240: /* primary: tSTRING  */
-#line 878 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new StringNode((yyvsp[0].s)); }
+  case 239: /* primary: tSYMBOL  */
+#line 883 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new SymbolNode((yyvsp[0].s)); }
 #line 4793 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 241: /* primary: ID '(' ')'  */
-#line 879 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new FuncNode((yyvsp[-2].s), new NodeList); }
+  case 240: /* primary: tSTRING  */
+#line 884 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new StringNode((yyvsp[0].s)); }
 #line 4799 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 242: /* primary: ID '(' nonemptyexprlist trailingcomma ')'  */
-#line 880 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new FuncNode((yyvsp[-4].s), (yyvsp[-2].nodelist)); }
+  case 241: /* primary: ID '(' ')'  */
+#line 885 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new FuncNode((yyvsp[-2].s), new NodeList); }
 #line 4805 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 242: /* primary: ID '(' nonemptyexprlist trailingcomma ')'  */
+#line 886 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new FuncNode((yyvsp[-4].s), (yyvsp[-2].nodelist)); }
+#line 4811 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 243: /* primary: ID '(' var expr_nounarymath trailingcomma ')'  */
-#line 881 "engines/director/lingo/lingo-gr.y"
+#line 887 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `obj(method arg)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back((yyvsp[-2].node));
 		(yyval.node) = new FuncNode((yyvsp[-5].s), args); }
-#line 4816 "engines/director/lingo/lingo-gr.cpp"
+#line 4822 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 244: /* primary: ID '(' var expr_nounarymath ',' nonemptyexprlist trailingcomma ')'  */
-#line 887 "engines/director/lingo/lingo-gr.y"
+#line 893 "engines/director/lingo/lingo-gr.y"
                                                                                                 {
 		// This matches `obj(method arg, ...)`
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-4].node));
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-5].node));
 		(yyval.node) = new FuncNode((yyvsp[-7].s), (yyvsp[-2].nodelist)); }
-#line 4826 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 245: /* primary: ID tREFPAREN dotargs  */
-#line 892 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new FuncNode((yyvsp[-2].s), (yyvsp[0].nodelist)); }
 #line 4832 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 246: /* primary: '(' expr ')'  */
-#line 893 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = (yyvsp[-1].node); }
+  case 245: /* primary: ID tREFPAREN dotargs  */
+#line 898 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new FuncNode((yyvsp[-2].s), (yyvsp[0].nodelist)); }
 #line 4838 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 247: /* primary: tTHE ID  */
-#line 894 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheNode((yyvsp[0].s)); }
+  case 246: /* primary: '(' expr ')'  */
+#line 899 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = (yyvsp[-1].node); }
 #line 4844 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 252: /* dotted: dotbase tDOT tVARID  */
-#line 906 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotProp((yyvsp[-2].node), (yyvsp[0].s)); }
+  case 247: /* primary: tTHE ID  */
+#line 900 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheNode((yyvsp[0].s)); }
 #line 4850 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 253: /* dotted: dotbase tDOT tVARID tREFPAREN dotargs  */
-#line 907 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotMethod((yyvsp[-4].node), (yyvsp[-2].s), (yyvsp[0].nodelist)); }
+  case 252: /* dotted: dotbase tDOT tVARID  */
+#line 912 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotProp((yyvsp[-2].node), (yyvsp[0].s)); }
 #line 4856 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 254: /* dotted: dotbase tINDEX expr ']'  */
-#line 908 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotIndex((yyvsp[-3].node), (yyvsp[-1].node), nullptr); }
+  case 253: /* dotted: dotbase tDOT tVARID tREFPAREN dotargs  */
+#line 913 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotMethod((yyvsp[-4].node), (yyvsp[-2].s), (yyvsp[0].nodelist)); }
 #line 4862 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 255: /* dotted: dotbase tINDEX expr tRANGE expr ']'  */
-#line 909 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = dotIndex((yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node)); }
+  case 254: /* dotted: dotbase tINDEX expr ']'  */
+#line 914 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotIndex((yyvsp[-3].node), (yyvsp[-1].node), nullptr); }
 #line 4868 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 256: /* dotargs: ')'  */
-#line 912 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.nodelist) = new NodeList; }
+  case 255: /* dotted: dotbase tINDEX expr tRANGE expr ']'  */
+#line 915 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = dotIndex((yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4874 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 257: /* dotargs: nonemptyexprlist trailingcomma ')'  */
-#line 913 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.nodelist) = (yyvsp[-2].nodelist); }
+  case 256: /* dotargs: ')'  */
+#line 918 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.nodelist) = new NodeList; }
 #line 4880 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 258: /* cmdbase: CMDID  */
-#line 917 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new VarNode((yyvsp[0].s)); }
+  case 257: /* dotargs: nonemptyexprlist trailingcomma ')'  */
+#line 919 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.nodelist) = (yyvsp[-2].nodelist); }
 #line 4886 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 259: /* cmdbase: CMDID tREFPAREN dotargs  */
-#line 918 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new FuncNode((yyvsp[-2].s), (yyvsp[0].nodelist)); }
+  case 258: /* cmdbase: CMDID  */
+#line 923 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new VarNode((yyvsp[0].s)); }
 #line 4892 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 260: /* cmdbase: tCMDTHE ID  */
-#line 919 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNode((yyvsp[0].s)); }
+  case 259: /* cmdbase: CMDID tREFPAREN dotargs  */
+#line 924 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new FuncNode((yyvsp[-2].s), (yyvsp[0].nodelist)); }
 #line 4898 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 261: /* cmdbase: '(' expr ')'  */
-#line 920 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = (yyvsp[-1].node); }
+  case 260: /* cmdbase: tCMDTHE ID  */
+#line 925 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNode((yyvsp[0].s)); }
 #line 4904 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 263: /* cmddotted: cmdbase tDOT tVARID  */
-#line 924 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotProp((yyvsp[-2].node), (yyvsp[0].s)); }
+  case 261: /* cmdbase: '(' expr ')'  */
+#line 926 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = (yyvsp[-1].node); }
 #line 4910 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 264: /* cmddotted: cmdbase tDOT tVARID tREFPAREN dotargs  */
-#line 925 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotMethod((yyvsp[-4].node), (yyvsp[-2].s), (yyvsp[0].nodelist)); }
+  case 263: /* cmddotted: cmdbase tDOT tVARID  */
+#line 930 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotProp((yyvsp[-2].node), (yyvsp[0].s)); }
 #line 4916 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 265: /* cmddotted: cmdbase tINDEX expr ']'  */
-#line 926 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = dotIndex((yyvsp[-3].node), (yyvsp[-1].node), nullptr); }
+  case 264: /* cmddotted: cmdbase tDOT tVARID tREFPAREN dotargs  */
+#line 931 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotMethod((yyvsp[-4].node), (yyvsp[-2].s), (yyvsp[0].nodelist)); }
 #line 4922 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 266: /* cmddotted: cmdbase tINDEX expr tRANGE expr ']'  */
-#line 927 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = dotIndex((yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node)); }
+  case 265: /* cmddotted: cmdbase tINDEX expr ']'  */
+#line 932 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = dotIndex((yyvsp[-3].node), (yyvsp[-1].node), nullptr); }
 #line 4928 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 267: /* var: ID  */
-#line 930 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new VarNode((yyvsp[0].s)); }
+  case 266: /* cmddotted: cmdbase tINDEX expr tRANGE expr ']'  */
+#line 933 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = dotIndex((yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node)); }
 #line 4934 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 267: /* var: ID  */
+#line 936 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new VarNode((yyvsp[0].s)); }
+#line 4940 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 272: /* chunk: tFIELD simpleexpr tOF tCASTLIB simpleexpr  */
-#line 940 "engines/director/lingo/lingo-gr.y"
+#line 946 "engines/director/lingo/lingo-gr.y"
                                                        {
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back((yyvsp[0].node));
 		(yyval.node) = new FuncNode(new Common::String("field"), args);	}
-#line 4944 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 273: /* chunk: tFIELD refargs  */
-#line 945 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new FuncNode(new Common::String("field"), (yyvsp[0].nodelist)); }
 #line 4950 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 273: /* chunk: tFIELD refargs  */
+#line 951 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new FuncNode(new Common::String("field"), (yyvsp[0].nodelist)); }
+#line 4956 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 274: /* chunk: tCAST simpleexpr tOF tCASTLIB simpleexpr  */
-#line 946 "engines/director/lingo/lingo-gr.y"
+#line 952 "engines/director/lingo/lingo-gr.y"
                                                          {
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back((yyvsp[0].node));
 		(yyval.node) = new FuncNode(new Common::String("cast"), args);	}
-#line 4960 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 275: /* chunk: tCAST refargs  */
-#line 951 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new FuncNode(new Common::String("cast"), (yyvsp[0].nodelist)); }
 #line 4966 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 275: /* chunk: tCAST refargs  */
+#line 957 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new FuncNode(new Common::String("cast"), (yyvsp[0].nodelist)); }
+#line 4972 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 276: /* chunk: tMEMBER simpleexpr tOF tCASTLIB simpleexpr  */
-#line 952 "engines/director/lingo/lingo-gr.y"
+#line 958 "engines/director/lingo/lingo-gr.y"
                                                            {
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-3].node));
 		args->push_back((yyvsp[0].node));
 		(yyval.node) = new FuncNode(new Common::String("member"), args);	}
-#line 4976 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 277: /* chunk: tMEMBER refargs  */
-#line 957 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new FuncNode(new Common::String("member"), (yyvsp[0].nodelist)); }
 #line 4982 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 278: /* chunk: tCASTLIB refargs  */
-#line 958 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new FuncNode(new Common::String("castLib"), (yyvsp[0].nodelist)); }
+  case 277: /* chunk: tMEMBER refargs  */
+#line 963 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new FuncNode(new Common::String("member"), (yyvsp[0].nodelist)); }
 #line 4988 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 278: /* chunk: tCASTLIB refargs  */
+#line 964 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new FuncNode(new Common::String("castLib"), (yyvsp[0].nodelist)); }
+#line 4994 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 279: /* chunk: tCHAR expr tOF simpleexpr  */
-#line 959 "engines/director/lingo/lingo-gr.y"
+#line 965 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkChar, (yyvsp[-2].node), nullptr, (yyvsp[0].node)); }
-#line 4995 "engines/director/lingo/lingo-gr.cpp"
+#line 5001 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 280: /* chunk: tCHAR expr tTO expr tOF simpleexpr  */
-#line 961 "engines/director/lingo/lingo-gr.y"
+#line 967 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkChar, (yyvsp[-4].node), (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 5002 "engines/director/lingo/lingo-gr.cpp"
+#line 5008 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 281: /* chunk: tWORD expr tOF simpleexpr  */
-#line 963 "engines/director/lingo/lingo-gr.y"
+#line 969 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkWord, (yyvsp[-2].node), nullptr, (yyvsp[0].node)); }
-#line 5009 "engines/director/lingo/lingo-gr.cpp"
+#line 5015 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 282: /* chunk: tWORD expr tTO expr tOF simpleexpr  */
-#line 965 "engines/director/lingo/lingo-gr.y"
+#line 971 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkWord, (yyvsp[-4].node), (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 5016 "engines/director/lingo/lingo-gr.cpp"
+#line 5022 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 283: /* chunk: tITEM expr tOF simpleexpr  */
-#line 967 "engines/director/lingo/lingo-gr.y"
+#line 973 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkItem, (yyvsp[-2].node), nullptr, (yyvsp[0].node)); }
-#line 5023 "engines/director/lingo/lingo-gr.cpp"
+#line 5029 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 284: /* chunk: tITEM expr tTO expr tOF simpleexpr  */
-#line 969 "engines/director/lingo/lingo-gr.y"
+#line 975 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkItem, (yyvsp[-4].node), (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 5030 "engines/director/lingo/lingo-gr.cpp"
+#line 5036 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 285: /* chunk: tLINE expr tOF simpleexpr  */
-#line 971 "engines/director/lingo/lingo-gr.y"
+#line 977 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkLine, (yyvsp[-2].node), nullptr, (yyvsp[0].node)); }
-#line 5037 "engines/director/lingo/lingo-gr.cpp"
+#line 5043 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 286: /* chunk: tLINE expr tTO expr tOF simpleexpr  */
-#line 973 "engines/director/lingo/lingo-gr.y"
+#line 979 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		(yyval.node) = new ChunkExprNode(kChunkLine, (yyvsp[-4].node), (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 5044 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 287: /* chunk: tTHE tLAST chunktype inof simpleexpr  */
-#line 975 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new TheLastNode((yyvsp[-2].chunktype), (yyvsp[0].node)); }
 #line 5050 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 288: /* chunktype: tCHAR  */
-#line 978 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.chunktype) = kChunkChar; }
+  case 287: /* chunk: tTHE tLAST chunktype inof simpleexpr  */
+#line 981 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new TheLastNode((yyvsp[-2].chunktype), (yyvsp[0].node)); }
 #line 5056 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 289: /* chunktype: tWORD  */
-#line 979 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.chunktype) = kChunkWord; }
+  case 288: /* chunktype: tCHAR  */
+#line 984 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.chunktype) = kChunkChar; }
 #line 5062 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 290: /* chunktype: tITEM  */
-#line 980 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.chunktype) = kChunkItem; }
+  case 289: /* chunktype: tWORD  */
+#line 985 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.chunktype) = kChunkWord; }
 #line 5068 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 291: /* chunktype: tLINE  */
-#line 981 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.chunktype) = kChunkLine; }
+  case 290: /* chunktype: tITEM  */
+#line 986 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.chunktype) = kChunkItem; }
 #line 5074 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 292: /* object: tSCRIPT refargs  */
-#line 984 "engines/director/lingo/lingo-gr.y"
-                                { (yyval.node) = new FuncNode(new Common::String("script"), (yyvsp[0].nodelist)); }
+  case 291: /* chunktype: tLINE  */
+#line 987 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.chunktype) = kChunkLine; }
 #line 5080 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 293: /* object: tWINDOW refargs  */
-#line 985 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new FuncNode(new Common::String("window"), (yyvsp[0].nodelist)); }
+  case 292: /* object: tSCRIPT refargs  */
+#line 990 "engines/director/lingo/lingo-gr.y"
+                                { (yyval.node) = new FuncNode(new Common::String("script"), (yyvsp[0].nodelist)); }
 #line 5086 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 293: /* object: tWINDOW refargs  */
+#line 991 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new FuncNode(new Common::String("window"), (yyvsp[0].nodelist)); }
+#line 5092 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 294: /* refargs: simpleexpr  */
-#line 988 "engines/director/lingo/lingo-gr.y"
+#line 994 "engines/director/lingo/lingo-gr.y"
                                                                                 {
 		// This matches `ref arg` and `ref(arg)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[0].node));
 		(yyval.nodelist) = args; }
-#line 5096 "engines/director/lingo/lingo-gr.cpp"
+#line 5102 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 295: /* refargs: '(' ')'  */
-#line 993 "engines/director/lingo/lingo-gr.y"
+#line 999 "engines/director/lingo/lingo-gr.y"
                                                                                         {
 		// This matches `ref()`
 		(yyval.nodelist) = new NodeList; }
-#line 5104 "engines/director/lingo/lingo-gr.cpp"
+#line 5110 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 296: /* refargs: '(' expr ',' ')'  */
-#line 996 "engines/director/lingo/lingo-gr.y"
+#line 1002 "engines/director/lingo/lingo-gr.y"
                            {
 		// This matches `ref(arg,)`
 		NodeList *args = new NodeList;
 		args->push_back((yyvsp[-2].node));
 		(yyval.nodelist) = args; }
-#line 5114 "engines/director/lingo/lingo-gr.cpp"
+#line 5120 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 297: /* refargs: '(' expr ',' nonemptyexprlist trailingcomma ')'  */
-#line 1001 "engines/director/lingo/lingo-gr.y"
+#line 1007 "engines/director/lingo/lingo-gr.y"
                                                                 {
 		// This matches `ref(arg, ...)`
 		(yyvsp[-2].nodelist)->insert_at(0, (yyvsp[-4].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 5123 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 298: /* the: tTHE ID tOF theobj  */
-#line 1007 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new TheOfNode((yyvsp[-2].s), (yyvsp[0].node)); }
 #line 5129 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 299: /* the: tTHE tNUMBER tOF theobj  */
-#line 1008 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheOfNode(new Common::String("number"), (yyvsp[0].node)); }
+  case 298: /* the: tTHE ID tOF theobj  */
+#line 1013 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new TheOfNode((yyvsp[-2].s), (yyvsp[0].node)); }
 #line 5135 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 304: /* theobj: tMENUITEM simpleexpr tOF tMENU simpleexpr  */
-#line 1015 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new MenuItemNode((yyvsp[-3].node), (yyvsp[0].node)); }
+  case 299: /* the: tTHE tNUMBER tOF theobj  */
+#line 1014 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheOfNode(new Common::String("number"), (yyvsp[0].node)); }
 #line 5141 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 305: /* theobj: tSOUND simpleexpr  */
-#line 1016 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SoundNode((yyvsp[0].node)); }
+  case 304: /* theobj: tMENUITEM simpleexpr tOF tMENU simpleexpr  */
+#line 1021 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new MenuItemNode((yyvsp[-3].node), (yyvsp[0].node)); }
 #line 5147 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 306: /* theobj: tSPRITE simpleexpr  */
-#line 1017 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SpriteNode((yyvsp[0].node)); }
+  case 305: /* theobj: tSOUND simpleexpr  */
+#line 1022 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SoundNode((yyvsp[0].node)); }
 #line 5153 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 307: /* menu: tMENU simpleexpr  */
-#line 1020 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new MenuNode((yyvsp[0].node)); }
+  case 306: /* theobj: tSPRITE simpleexpr  */
+#line 1023 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SpriteNode((yyvsp[0].node)); }
 #line 5159 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 308: /* thedatetime: tTHE tABBREVIATED tDATE  */
-#line 1022 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
+  case 307: /* menu: tMENU simpleexpr  */
+#line 1026 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new MenuNode((yyvsp[0].node)); }
 #line 5165 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 309: /* thedatetime: tTHE tABBREVIATED tTIME  */
-#line 1023 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
+  case 308: /* thedatetime: tTHE tABBREVIATED tDATE  */
+#line 1028 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
 #line 5171 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 310: /* thedatetime: tTHE tABBREV tDATE  */
-#line 1024 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
+  case 309: /* thedatetime: tTHE tABBREVIATED tTIME  */
+#line 1029 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
 #line 5177 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 311: /* thedatetime: tTHE tABBREV tTIME  */
-#line 1025 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
+  case 310: /* thedatetime: tTHE tABBREV tDATE  */
+#line 1030 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
 #line 5183 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 312: /* thedatetime: tTHE tABBR tDATE  */
-#line 1026 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
+  case 311: /* thedatetime: tTHE tABBREV tTIME  */
+#line 1031 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
 #line 5189 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 313: /* thedatetime: tTHE tABBR tTIME  */
-#line 1027 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
+  case 312: /* thedatetime: tTHE tABBR tDATE  */
+#line 1032 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheDate); }
 #line 5195 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 314: /* thedatetime: tTHE tLONG tDATE  */
-#line 1028 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheLong, kTheDate); }
+  case 313: /* thedatetime: tTHE tABBR tTIME  */
+#line 1033 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheAbbr, kTheTime); }
 #line 5201 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 315: /* thedatetime: tTHE tLONG tTIME  */
-#line 1029 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheLong, kTheTime); }
+  case 314: /* thedatetime: tTHE tLONG tDATE  */
+#line 1034 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheLong, kTheDate); }
 #line 5207 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 316: /* thedatetime: tTHE tSHORT tDATE  */
-#line 1030 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheShort, kTheDate); }
+  case 315: /* thedatetime: tTHE tLONG tTIME  */
+#line 1035 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheLong, kTheTime); }
 #line 5213 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 317: /* thedatetime: tTHE tSHORT tTIME  */
-#line 1031 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheDateTimeNode(kTheShort, kTheTime); }
+  case 316: /* thedatetime: tTHE tSHORT tDATE  */
+#line 1036 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheShort, kTheDate); }
 #line 5219 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 318: /* thenumberof: tTHE tNUMBER tOF tCHARS inof simpleexpr  */
-#line 1035 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfChars, (yyvsp[0].node)); }
+  case 317: /* thedatetime: tTHE tSHORT tTIME  */
+#line 1037 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheDateTimeNode(kTheShort, kTheTime); }
 #line 5225 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 319: /* thenumberof: tTHE tNUMBER tOF tWORDS inof simpleexpr  */
-#line 1036 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfWords, (yyvsp[0].node)); }
+  case 318: /* thenumberof: tTHE tNUMBER tOF tCHARS inof simpleexpr  */
+#line 1041 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfChars, (yyvsp[0].node)); }
 #line 5231 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 320: /* thenumberof: tTHE tNUMBER tOF tITEMS inof simpleexpr  */
-#line 1037 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfItems, (yyvsp[0].node)); }
+  case 319: /* thenumberof: tTHE tNUMBER tOF tWORDS inof simpleexpr  */
+#line 1042 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfWords, (yyvsp[0].node)); }
 #line 5237 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 321: /* thenumberof: tTHE tNUMBER tOF tLINES inof simpleexpr  */
-#line 1038 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfLines, (yyvsp[0].node)); }
+  case 320: /* thenumberof: tTHE tNUMBER tOF tITEMS inof simpleexpr  */
+#line 1043 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfItems, (yyvsp[0].node)); }
 #line 5243 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 322: /* thenumberof: tTHE tNUMBER tOF tMENUITEMS inof menu  */
-#line 1039 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMenuItems, (yyvsp[0].node)); }
+  case 321: /* thenumberof: tTHE tNUMBER tOF tLINES inof simpleexpr  */
+#line 1044 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfLines, (yyvsp[0].node)); }
 #line 5249 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 323: /* thenumberof: tTHE tNUMBER tOF tMENUS  */
-#line 1040 "engines/director/lingo/lingo-gr.y"
-                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMenus, nullptr); }
+  case 322: /* thenumberof: tTHE tNUMBER tOF tMENUITEMS inof menu  */
+#line 1045 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMenuItems, (yyvsp[0].node)); }
 #line 5255 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 324: /* thenumberof: tTHE tNUMBER tOF tXTRAS  */
-#line 1041 "engines/director/lingo/lingo-gr.y"
-                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfXtras, nullptr); }
+  case 323: /* thenumberof: tTHE tNUMBER tOF tMENUS  */
+#line 1046 "engines/director/lingo/lingo-gr.y"
+                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMenus, nullptr); }
 #line 5261 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 325: /* thenumberof: tTHE tNUMBER tOF tCASTLIBS  */
-#line 1042 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new TheNumberOfNode(kNumberOfCastlibs, nullptr); }
+  case 324: /* thenumberof: tTHE tNUMBER tOF tXTRAS  */
+#line 1047 "engines/director/lingo/lingo-gr.y"
+                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfXtras, nullptr); }
 #line 5267 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 326: /* thenumberof: tTHE tNUMBER tOF tMEMBERS  */
-#line 1043 "engines/director/lingo/lingo-gr.y"
-                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMembers, nullptr); }
+  case 325: /* thenumberof: tTHE tNUMBER tOF tCASTLIBS  */
+#line 1048 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new TheNumberOfNode(kNumberOfCastlibs, nullptr); }
 #line 5273 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 327: /* thenumberof: tTHE tNUMBER tOF tMEMBERS tOF simpleexpr  */
-#line 1044 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMembers, (yyvsp[0].node)); }
+  case 326: /* thenumberof: tTHE tNUMBER tOF tMEMBERS  */
+#line 1049 "engines/director/lingo/lingo-gr.y"
+                                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMembers, nullptr); }
 #line 5279 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 330: /* writablethe: tTHE ID  */
-#line 1049 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new TheNode((yyvsp[0].s)); }
+  case 327: /* thenumberof: tTHE tNUMBER tOF tMEMBERS tOF simpleexpr  */
+#line 1050 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNumberOfNode(kNumberOfMembers, (yyvsp[0].node)); }
 #line 5285 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 331: /* writablethe: tTHE ID tOF writabletheobj  */
-#line 1050 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new TheOfNode((yyvsp[-2].s), (yyvsp[0].node)); }
+  case 330: /* writablethe: tTHE ID  */
+#line 1055 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new TheNode((yyvsp[0].s)); }
 #line 5291 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 333: /* writabletheobj: tMENU expr_noeq  */
-#line 1054 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new MenuNode((yyvsp[0].node)); }
+  case 331: /* writablethe: tTHE ID tOF writabletheobj  */
+#line 1056 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new TheOfNode((yyvsp[-2].s), (yyvsp[0].node)); }
 #line 5297 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 334: /* writabletheobj: tMENUITEM expr_noeq tOF tMENU expr_noeq  */
-#line 1055 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new MenuItemNode((yyvsp[-3].node), (yyvsp[0].node)); }
+  case 333: /* writabletheobj: tMENU expr_noeq  */
+#line 1060 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new MenuNode((yyvsp[0].node)); }
 #line 5303 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 335: /* writabletheobj: tSOUND expr_noeq  */
-#line 1056 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SoundNode((yyvsp[0].node)); }
+  case 334: /* writabletheobj: tMENUITEM expr_noeq tOF tMENU expr_noeq  */
+#line 1061 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new MenuItemNode((yyvsp[-3].node), (yyvsp[0].node)); }
 #line 5309 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 336: /* writabletheobj: tSPRITE expr_noeq  */
-#line 1057 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new SpriteNode((yyvsp[0].node)); }
+  case 335: /* writabletheobj: tSOUND expr_noeq  */
+#line 1062 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SoundNode((yyvsp[0].node)); }
 #line 5315 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 337: /* writabletheobj: tMEMBERS  */
-#line 1058 "engines/director/lingo/lingo-gr.y"
-                                                                        { (yyval.node) = new VarNode(new Common::String("castMembers")); }
+  case 336: /* writabletheobj: tSPRITE expr_noeq  */
+#line 1063 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new SpriteNode((yyvsp[0].node)); }
 #line 5321 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 338: /* list: '[' exprlist ']'  */
-#line 1061 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new ListNode((yyvsp[-1].nodelist)); }
+  case 337: /* writabletheobj: tMEMBERS  */
+#line 1064 "engines/director/lingo/lingo-gr.y"
+                                                                        { (yyval.node) = new VarNode(new Common::String("castMembers")); }
 #line 5327 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 339: /* list: '[' ':' ']'  */
-#line 1062 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PropListNode(new NodeList); }
+  case 338: /* list: '[' exprlist ']'  */
+#line 1067 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new ListNode((yyvsp[-1].nodelist)); }
 #line 5333 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 340: /* list: '[' proplist ']'  */
-#line 1063 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PropListNode((yyvsp[-1].nodelist)); }
+  case 339: /* list: '[' ':' ']'  */
+#line 1068 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PropListNode(new NodeList); }
 #line 5339 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 341: /* proplist: proppair  */
+  case 340: /* list: '[' proplist ']'  */
 #line 1069 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PropListNode((yyvsp[-1].nodelist)); }
+#line 5345 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
+  case 341: /* proplist: proppair  */
+#line 1075 "engines/director/lingo/lingo-gr.y"
                                                         {
 		NodeList *list = new NodeList;
 		list->push_back((yyvsp[0].node));
 		(yyval.nodelist) = list; }
-#line 5348 "engines/director/lingo/lingo-gr.cpp"
+#line 5354 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 342: /* proplist: proplist ',' proppair  */
-#line 1073 "engines/director/lingo/lingo-gr.y"
+#line 1079 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyvsp[-2].nodelist)->push_back((yyvsp[0].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 5356 "engines/director/lingo/lingo-gr.cpp"
+#line 5362 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 343: /* proplist: proplist ',' expr  */
-#line 1076 "engines/director/lingo/lingo-gr.y"
+#line 1082 "engines/director/lingo/lingo-gr.y"
                                         {
 		(yyvsp[-2].nodelist)->push_back((yyvsp[0].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 5364 "engines/director/lingo/lingo-gr.cpp"
-    break;
-
-  case 344: /* proppair: tSYMBOL ':' expr  */
-#line 1081 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new PropPairNode(new SymbolNode((yyvsp[-2].s)), (yyvsp[0].node)); }
 #line 5370 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 345: /* proppair: ID ':' expr  */
-#line 1082 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PropPairNode(new SymbolNode((yyvsp[-2].s)), (yyvsp[0].node)); }
+  case 344: /* proppair: tSYMBOL ':' expr  */
+#line 1087 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new PropPairNode(new SymbolNode((yyvsp[-2].s)), (yyvsp[0].node)); }
 #line 5376 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 346: /* proppair: tSTRING ':' expr  */
-#line 1083 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new PropPairNode(new StringNode((yyvsp[-2].s)), (yyvsp[0].node)); }
+  case 345: /* proppair: ID ':' expr  */
+#line 1088 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PropPairNode(new SymbolNode((yyvsp[-2].s)), (yyvsp[0].node)); }
 #line 5382 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 347: /* proppair: tINT ':' expr  */
-#line 1084 "engines/director/lingo/lingo-gr.y"
-                                    { (yyval.node) = new PropPairNode(new IntNode((yyvsp[-2].i)), (yyvsp[0].node)); }
+  case 346: /* proppair: tSTRING ':' expr  */
+#line 1089 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new PropPairNode(new StringNode((yyvsp[-2].s)), (yyvsp[0].node)); }
 #line 5388 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 348: /* proppair: tFLOAT ':' expr  */
-#line 1085 "engines/director/lingo/lingo-gr.y"
-                                    { (yyval.node) = new PropPairNode(new FloatNode((yyvsp[-2].f)), (yyvsp[0].node)); }
+  case 347: /* proppair: tINT ':' expr  */
+#line 1090 "engines/director/lingo/lingo-gr.y"
+                                    { (yyval.node) = new PropPairNode(new IntNode((yyvsp[-2].i)), (yyvsp[0].node)); }
 #line 5394 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 349: /* unarymath: '+' simpleexpr  */
-#line 1088 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = (yyvsp[0].node); }
+  case 348: /* proppair: tFLOAT ':' expr  */
+#line 1091 "engines/director/lingo/lingo-gr.y"
+                                    { (yyval.node) = new PropPairNode(new FloatNode((yyvsp[-2].f)), (yyvsp[0].node)); }
 #line 5400 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 350: /* unarymath: '-' simpleexpr  */
-#line 1089 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.node) = new UnaryOpNode(LC::c_negate, (yyvsp[0].node)); }
+  case 349: /* unarymath: '+' simpleexpr  */
+#line 1094 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = (yyvsp[0].node); }
 #line 5406 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 355: /* expr: expr '+' expr  */
-#line 1099 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 350: /* unarymath: '-' simpleexpr  */
+#line 1095 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.node) = new UnaryOpNode(LC::c_negate, (yyvsp[0].node)); }
 #line 5412 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 356: /* expr: expr '-' expr  */
-#line 1100 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 355: /* expr: expr '+' expr  */
+#line 1105 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5418 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 357: /* expr: expr '*' expr  */
-#line 1101 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 356: /* expr: expr '-' expr  */
+#line 1106 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5424 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 358: /* expr: expr '/' expr  */
-#line 1102 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 357: /* expr: expr '*' expr  */
+#line 1107 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5430 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 359: /* expr: expr tMOD expr  */
-#line 1103 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 358: /* expr: expr '/' expr  */
+#line 1108 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5436 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 360: /* expr: expr '>' expr  */
-#line 1104 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 359: /* expr: expr tMOD expr  */
+#line 1109 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5442 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 361: /* expr: expr '<' expr  */
-#line 1105 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 360: /* expr: expr '>' expr  */
+#line 1110 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5448 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 362: /* expr: expr tEQ expr  */
-#line 1106 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_eq, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 361: /* expr: expr '<' expr  */
+#line 1111 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5454 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 363: /* expr: expr tNEQ expr  */
-#line 1107 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 362: /* expr: expr tEQ expr  */
+#line 1112 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_eq, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5460 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 364: /* expr: expr tGE expr  */
-#line 1108 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 363: /* expr: expr tNEQ expr  */
+#line 1113 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5466 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 365: /* expr: expr tLE expr  */
-#line 1109 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 364: /* expr: expr tGE expr  */
+#line 1114 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5472 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 366: /* expr: expr tAND expr  */
-#line 1110 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 365: /* expr: expr tLE expr  */
+#line 1115 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5478 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 367: /* expr: expr tOR expr  */
-#line 1111 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 366: /* expr: expr tAND expr  */
+#line 1116 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5484 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 368: /* expr: expr '&' expr  */
-#line 1112 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 367: /* expr: expr tOR expr  */
+#line 1117 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5490 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 369: /* expr: expr tCONCAT expr  */
-#line 1113 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 368: /* expr: expr '&' expr  */
+#line 1118 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5496 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 370: /* expr: expr tCONTAINS expr  */
-#line 1114 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 369: /* expr: expr tCONCAT expr  */
+#line 1119 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5502 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 371: /* expr: expr tSTARTS expr  */
-#line 1115 "engines/director/lingo/lingo-gr.y"
-                                        { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 370: /* expr: expr tCONTAINS expr  */
+#line 1120 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5508 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 374: /* expr_nounarymath: expr_nounarymath '+' expr  */
-#line 1124 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 371: /* expr: expr tSTARTS expr  */
+#line 1121 "engines/director/lingo/lingo-gr.y"
+                                        { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5514 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 375: /* expr_nounarymath: expr_nounarymath '-' expr  */
-#line 1125 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 374: /* expr_nounarymath: expr_nounarymath '+' expr  */
+#line 1130 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5520 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 376: /* expr_nounarymath: expr_nounarymath '*' expr  */
-#line 1126 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 375: /* expr_nounarymath: expr_nounarymath '-' expr  */
+#line 1131 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5526 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 377: /* expr_nounarymath: expr_nounarymath '/' expr  */
-#line 1127 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 376: /* expr_nounarymath: expr_nounarymath '*' expr  */
+#line 1132 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5532 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 378: /* expr_nounarymath: expr_nounarymath tMOD expr  */
-#line 1128 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 377: /* expr_nounarymath: expr_nounarymath '/' expr  */
+#line 1133 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5538 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 379: /* expr_nounarymath: expr_nounarymath '>' expr  */
-#line 1129 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 378: /* expr_nounarymath: expr_nounarymath tMOD expr  */
+#line 1134 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5544 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 380: /* expr_nounarymath: expr_nounarymath '<' expr  */
-#line 1130 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 379: /* expr_nounarymath: expr_nounarymath '>' expr  */
+#line 1135 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5550 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 381: /* expr_nounarymath: expr_nounarymath tEQ expr  */
-#line 1131 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_eq, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 380: /* expr_nounarymath: expr_nounarymath '<' expr  */
+#line 1136 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5556 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 382: /* expr_nounarymath: expr_nounarymath tNEQ expr  */
-#line 1132 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 381: /* expr_nounarymath: expr_nounarymath tEQ expr  */
+#line 1137 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_eq, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5562 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 383: /* expr_nounarymath: expr_nounarymath tGE expr  */
-#line 1133 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 382: /* expr_nounarymath: expr_nounarymath tNEQ expr  */
+#line 1138 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5568 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 384: /* expr_nounarymath: expr_nounarymath tLE expr  */
-#line 1134 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 383: /* expr_nounarymath: expr_nounarymath tGE expr  */
+#line 1139 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5574 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 385: /* expr_nounarymath: expr_nounarymath tAND expr  */
-#line 1135 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 384: /* expr_nounarymath: expr_nounarymath tLE expr  */
+#line 1140 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5580 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 386: /* expr_nounarymath: expr_nounarymath tOR expr  */
-#line 1136 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 385: /* expr_nounarymath: expr_nounarymath tAND expr  */
+#line 1141 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5586 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 387: /* expr_nounarymath: expr_nounarymath '&' expr  */
-#line 1137 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 386: /* expr_nounarymath: expr_nounarymath tOR expr  */
+#line 1142 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5592 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 388: /* expr_nounarymath: expr_nounarymath tCONCAT expr  */
-#line 1138 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 387: /* expr_nounarymath: expr_nounarymath '&' expr  */
+#line 1143 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5598 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 389: /* expr_nounarymath: expr_nounarymath tCONTAINS expr  */
-#line 1139 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 388: /* expr_nounarymath: expr_nounarymath tCONCAT expr  */
+#line 1144 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5604 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 390: /* expr_nounarymath: expr_nounarymath tSTARTS expr  */
-#line 1140 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 389: /* expr_nounarymath: expr_nounarymath tCONTAINS expr  */
+#line 1145 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5610 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 393: /* expr_noeq: expr_noeq '+' expr_noeq  */
-#line 1145 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 390: /* expr_nounarymath: expr_nounarymath tSTARTS expr  */
+#line 1146 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5616 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 394: /* expr_noeq: expr_noeq '-' expr_noeq  */
-#line 1146 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 393: /* expr_noeq: expr_noeq '+' expr_noeq  */
+#line 1151 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_add, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5622 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 395: /* expr_noeq: expr_noeq '*' expr_noeq  */
-#line 1147 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 394: /* expr_noeq: expr_noeq '-' expr_noeq  */
+#line 1152 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_sub, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5628 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 396: /* expr_noeq: expr_noeq '/' expr_noeq  */
-#line 1148 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 395: /* expr_noeq: expr_noeq '*' expr_noeq  */
+#line 1153 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_mul, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5634 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 397: /* expr_noeq: expr_noeq tMOD expr_noeq  */
-#line 1149 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 396: /* expr_noeq: expr_noeq '/' expr_noeq  */
+#line 1154 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_div, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5640 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 398: /* expr_noeq: expr_noeq '>' expr_noeq  */
-#line 1150 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 397: /* expr_noeq: expr_noeq tMOD expr_noeq  */
+#line 1155 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_mod, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5646 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 399: /* expr_noeq: expr_noeq '<' expr_noeq  */
-#line 1151 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 398: /* expr_noeq: expr_noeq '>' expr_noeq  */
+#line 1156 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_gt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5652 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 400: /* expr_noeq: expr_noeq tNEQ expr_noeq  */
-#line 1152 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 399: /* expr_noeq: expr_noeq '<' expr_noeq  */
+#line 1157 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_lt, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5658 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 401: /* expr_noeq: expr_noeq tGE expr_noeq  */
-#line 1153 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 400: /* expr_noeq: expr_noeq tNEQ expr_noeq  */
+#line 1158 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_neq, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5664 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 402: /* expr_noeq: expr_noeq tLE expr_noeq  */
-#line 1154 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 401: /* expr_noeq: expr_noeq tGE expr_noeq  */
+#line 1159 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_ge, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5670 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 403: /* expr_noeq: expr_noeq tAND expr_noeq  */
-#line 1155 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 402: /* expr_noeq: expr_noeq tLE expr_noeq  */
+#line 1160 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_le, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5676 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 404: /* expr_noeq: expr_noeq tOR expr_noeq  */
-#line 1156 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 403: /* expr_noeq: expr_noeq tAND expr_noeq  */
+#line 1161 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_and, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5682 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 405: /* expr_noeq: expr_noeq '&' expr_noeq  */
-#line 1157 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 404: /* expr_noeq: expr_noeq tOR expr_noeq  */
+#line 1162 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_or, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5688 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 406: /* expr_noeq: expr_noeq tCONCAT expr_noeq  */
-#line 1158 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 405: /* expr_noeq: expr_noeq '&' expr_noeq  */
+#line 1163 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_ampersand, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5694 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 407: /* expr_noeq: expr_noeq tCONTAINS expr_noeq  */
-#line 1159 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 406: /* expr_noeq: expr_noeq tCONCAT expr_noeq  */
+#line 1164 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_concat, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5700 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 408: /* expr_noeq: expr_noeq tSTARTS expr_noeq  */
-#line 1160 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 407: /* expr_noeq: expr_noeq tCONTAINS expr_noeq  */
+#line 1165 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new BinaryOpNode(LC::c_contains, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5706 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 409: /* sprite: tSPRITE expr tINTERSECTS simpleexpr  */
-#line 1163 "engines/director/lingo/lingo-gr.y"
-                                                { (yyval.node) = new IntersectsNode((yyvsp[-2].node), (yyvsp[0].node)); }
+  case 408: /* expr_noeq: expr_noeq tSTARTS expr_noeq  */
+#line 1166 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new BinaryOpNode(LC::c_starts, (yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5712 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 410: /* sprite: tSPRITE expr tWITHIN simpleexpr  */
-#line 1164 "engines/director/lingo/lingo-gr.y"
-                                                        { (yyval.node) = new WithinNode((yyvsp[-2].node), (yyvsp[0].node)); }
+  case 409: /* sprite: tSPRITE expr tINTERSECTS simpleexpr  */
+#line 1169 "engines/director/lingo/lingo-gr.y"
+                                                { (yyval.node) = new IntersectsNode((yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5718 "engines/director/lingo/lingo-gr.cpp"
     break;
 
-  case 411: /* exprlist: %empty  */
-#line 1167 "engines/director/lingo/lingo-gr.y"
-                                                                { (yyval.nodelist) = new NodeList; }
+  case 410: /* sprite: tSPRITE expr tWITHIN simpleexpr  */
+#line 1170 "engines/director/lingo/lingo-gr.y"
+                                                        { (yyval.node) = new WithinNode((yyvsp[-2].node), (yyvsp[0].node)); }
 #line 5724 "engines/director/lingo/lingo-gr.cpp"
     break;
 
+  case 411: /* exprlist: %empty  */
+#line 1173 "engines/director/lingo/lingo-gr.y"
+                                                                { (yyval.nodelist) = new NodeList; }
+#line 5730 "engines/director/lingo/lingo-gr.cpp"
+    break;
+
   case 413: /* nonemptyexprlist: expr  */
-#line 1171 "engines/director/lingo/lingo-gr.y"
+#line 1177 "engines/director/lingo/lingo-gr.y"
                                                         {
 		NodeList *list = new NodeList;
 		list->push_back((yyvsp[0].node));
 		(yyval.nodelist) = list; }
-#line 5733 "engines/director/lingo/lingo-gr.cpp"
+#line 5739 "engines/director/lingo/lingo-gr.cpp"
     break;
 
   case 414: /* nonemptyexprlist: nonemptyexprlist ',' expr  */
-#line 1175 "engines/director/lingo/lingo-gr.y"
+#line 1181 "engines/director/lingo/lingo-gr.y"
                                                 {
 		(yyvsp[-2].nodelist)->push_back((yyvsp[0].node));
 		(yyval.nodelist) = (yyvsp[-2].nodelist); }
-#line 5741 "engines/director/lingo/lingo-gr.cpp"
+#line 5747 "engines/director/lingo/lingo-gr.cpp"
     break;
 
 
-#line 5745 "engines/director/lingo/lingo-gr.cpp"
+#line 5751 "engines/director/lingo/lingo-gr.cpp"
 
       default: break;
     }
@@ -5939,7 +5945,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 1180 "engines/director/lingo/lingo-gr.y"
+#line 1186 "engines/director/lingo/lingo-gr.y"
 
 
 int yyreport_syntax_error(const yypcontext_t *ctx) {

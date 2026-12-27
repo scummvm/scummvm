@@ -408,6 +408,10 @@ static int setLastToken(int token) {
 
 // An operator right before the current token
 bool isAfterOperator() {
+	// Since Director 7 the bracket is an operator as well, but not after a number
+	if (lastToken == '[')
+		return g_director->getVersion() >= 700 && tokenBefore != tINT && tokenBefore != tFLOAT;
+
 	switch (tokenBefore) {
 	case '+': case '-': case '*': case '/': case '<': case '>': case '&':
 	case tGE: case tLE: case tEQ: case tNEQ: case tAND: case tOR: case tNOT: case tMOD:

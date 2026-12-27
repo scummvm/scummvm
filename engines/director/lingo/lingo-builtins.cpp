@@ -1006,6 +1006,8 @@ void LB::b_value(int nargs) {
 
 		// Only the first value is taken, but an operator needs both sides
 		if (g_lingo->_compiler->_missingOperand) {
+			if (g_director->getVersion() < 400)
+				g_lingo->lingoError("value(): Unrecognized expression: %s", expr.c_str());
 			g_lingo->pushVoid();
 			return;
 		}
