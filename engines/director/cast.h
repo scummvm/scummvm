@@ -286,8 +286,8 @@ public:
 	/* 36 */ int16 _version;
 	/* 38 */ int16 _movieDepth;
 	/* 40 */ int32 _field22;
-	/* 44 */ int32 _field23;	// D10+: WindowTemplateType
-	/* 48 */ int32 _field24;	// D10+: the border of the window, 1 is a line
+	/* 44 */ int32 _windowTemplateType;	// D10+
+	/* 48 */ int32 _windowTemplateBorder;	// D10+, 1 is a line
 	/* 52 */ int8 _field25;
 	/* 53 */ uint8 _field26;
 	/* 54 */ int16 _frameRate;

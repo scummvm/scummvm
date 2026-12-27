@@ -669,10 +669,10 @@ bool Cast::loadConfig() {
 
 		_movieDepth = stream->readSint16();
 		_field22 = stream->readSint32();
-		_field23 = stream->readSint32();
+		_windowTemplateType = stream->readSint32();
 
-		debugC(1, kDebugLoading, "Cast::loadConfig(): field17: %d, field18: %d, field19: %d, movieDepth: %d, field22: %d field23: %d",
-			_field17, _field18, _field19, _movieDepth, _field22, _field23);
+		debugC(1, kDebugLoading, "Cast::loadConfig(): field17: %d, field18: %d, field19: %d, movieDepth: %d, field22: %d, windowTemplateType: %d",
+			_field17, _field18, _field19, _movieDepth, _field22, _windowTemplateType);
 	} else {
 		// D2 and below
 
@@ -682,11 +682,11 @@ bool Cast::loadConfig() {
 
 		_movieDepth = _bitdepth;
 		_field22 = 0;
-		_field23 = 0;
+		_windowTemplateType = 0;
 	}
 
 	if (_version >= kFileVer400) {
-		_field24 = stream->readSint32();
+		_windowTemplateBorder = stream->readSint32();
 		_field25 = stream->readSByte();
 		_field26 = stream->readSByte();
 
@@ -699,8 +699,8 @@ bool Cast::loadConfig() {
 		_field29 = stream->readSint32();
 		_checksum = stream->readUint32();
 
-		debugC(1, kDebugLoading, "Cast::loadConfig(): field24: %d, field25: %d, field26: %d, frameRate: %d, platformID: %d",
-				_field24, _field25, _field26, _frameRate, _platformID);
+		debugC(1, kDebugLoading, "Cast::loadConfig(): windowTemplateBorder: %d, field25: %d, field26: %d, frameRate: %d, platformID: %d",
+				_windowTemplateBorder, _field25, _field26, _frameRate, _platformID);
 		debugC(1, kDebugLoading, "Cast::loadConfig(): protection: %d, field29: %d, checksum: 0x%08x",
 			_protection, _field29, _checksum);
 
@@ -808,8 +808,8 @@ void Cast::updateSettings(Common::Array<byte> &config) {
 			warning("Cast::updateSettings(): The movie is too old to keep the display template");
 		return;
 	}
-	WRITE_BE_UINT32(&config[44], _field23);
-	WRITE_BE_UINT32(&config[48], _field24);
+	WRITE_BE_UINT32(&config[44], _windowTemplateType);
+	WRITE_BE_UINT32(&config[48], _windowTemplateBorder);
 	WRITE_BE_UINT32(&config[84], _windowFlags);
 	const CastMemberID *ids[] = { &_windowIconId, &_windowMaskId, &_windowDragRegionMaskId };
 	for (int i = 0; i < ARRAYSIZE(ids); i++) {
@@ -1225,8 +1225,8 @@ uint32 Cast::computeChecksum() {
 	check *= _version + 20;
 	check += _movieDepth + 21;
 	check += _field22 + 22;
-	check += _field23 + 23;
-	check += _field24 + 24;
+	check += _windowTemplateType + 23;
+	check += _windowTemplateBorder + 24;
 	check *= _field25 + 25;
 	check += _frameRate + 26;
 	check *= _platformID + 27;

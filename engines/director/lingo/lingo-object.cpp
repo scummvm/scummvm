@@ -1402,13 +1402,13 @@ static bool isOption(const char *const *names, const Common::String &name) {
 }
 
 static const char *getWindowTemplateType(const Cast *cast) {
-	if (cast->_version >= kFileVer1000 && cast->_field23 == kWindowTemplateTool)
+	if (cast->_version >= kFileVer1000 && cast->_windowTemplateType == kWindowTemplateTool)
 		return "tool";
-	return cast->_version >= kFileVer1000 && cast->_field23 == kWindowTemplateDialog ? "dialog" : "document";
+	return cast->_version >= kFileVer1000 && cast->_windowTemplateType == kWindowTemplateDialog ? "dialog" : "document";
 }
 
 static const char *getWindowTemplateBorder(const Cast *cast) {
-	return cast->_version >= kFileVer1000 && cast->_field24 == 1 ? "line" : "none";
+	return cast->_version >= kFileVer1000 && cast->_windowTemplateBorder == 1 ? "line" : "none";
 }
 
 static const char *const templateOptions[] = { "title", "type", "resizable", "dockingenabled", "systemTrayIcon", "systemTrayTooltip", "titlebarOptions", "appearanceOptions", nullptr };
@@ -1515,9 +1515,9 @@ void WindowOptions::setTemplateOption(const Common::String &name, const Datum &v
 			return;
 		}
 		if (isType)
-			cast->_field23 = symbol.equalsIgnoreCase("tool") ? kWindowTemplateTool : symbol.equalsIgnoreCase("dialog") ? kWindowTemplateDialog : kWindowTemplateDocument;
+			cast->_windowTemplateType = symbol.equalsIgnoreCase("tool") ? kWindowTemplateTool : symbol.equalsIgnoreCase("dialog") ? kWindowTemplateDialog : kWindowTemplateDocument;
 		else
-			cast->_field24 = symbol.equalsIgnoreCase("line") ? 1 : 0;
+			cast->_windowTemplateBorder = symbol.equalsIgnoreCase("line") ? 1 : 0;
 	} else if (name.equalsIgnoreCase("icon") || name.equalsIgnoreCase("mask") || name.equalsIgnoreCase("dragRegionMask")) {
 		if (value.type != CASTREF)
 			return;
@@ -1701,7 +1701,7 @@ void Window::takeOptions(Movie *movie) {
 	if (!isKept("type")) {
 		_options["type"] = makeSymbol(getWindowTemplateType(cast));
 		if (!_isStage)
-			setModal(cast->_field23 == kWindowTemplateDialog && cast->_version >= kFileVer1000);
+			setModal(cast->_windowTemplateType == kWindowTemplateDialog && cast->_version >= kFileVer1000);
 	}
 	if (!_isStage && !isKept("title") && cast->_version > kFileVer1000 + 1 && (!getOption("dockingEnabled") || !movie->_windowTitle.empty()))
 		setTitle(movie->_windowTitle);
