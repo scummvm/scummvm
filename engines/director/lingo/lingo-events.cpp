@@ -822,6 +822,10 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		debugC(5, kDebugEvents, "Lingo::processEvents: starting event script (%s, %s, %s, %d)",
 			_eventHandlerTypes[el.event], scriptType2str(el.scriptType), el.scriptId.asString().c_str(), el.channelId
 		);
+		// A deferred handler must see the key that queued it, even across a yield.
+		if (isInputEvent)
+			_state->keyState = el.keyState;
+
 		bool spriteFrameEvent = el.channelId && (el.event == kEventEnterFrame || el.event == kEventExitFrame);
 		Window *window = movie->getWindow();
 		bool prevSkipFrameAdvance = window->_skipFrameAdvance;
