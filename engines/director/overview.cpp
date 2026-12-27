@@ -694,6 +694,18 @@ static Common::Point getFirstPosition(const Score *score) {
 	return Common::Point();
 }
 
+// It has a window of its own in the middle of the screen, the stage is hidden and the desktop visible around it
+static void drawAcceleratorWindow(Graphics::ManagedSurface *g, const Common::Rect &r) {
+	const uint32 black = g_director->_wm->_colorBlack, white = g_director->_wm->_colorWhite;
+	for (int y = 0; y < g->h; y++)
+		for (int x = 0; x < g->w; x++)
+			g->setPixel(x, y, (x + y) & 1 ? white : black);
+
+	g->frameRect(Common::Rect(r.left - 1, r.top - 1, r.right + 1, r.bottom + 1), black);
+	g->fillRect(Common::Rect(r.right + 1, r.top + 1, r.right + 3, r.bottom + 3), black);
+	g->fillRect(Common::Rect(r.left + 1, r.bottom + 1, r.right + 3, r.bottom + 3), black);
+}
+
 // Plays it on the stage, the script waits until it is over
 void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions &options) {
 	Common::SharedPtr<Archive> archive = g_director->openArchive(path);
@@ -703,6 +715,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	Movie *movie = new Movie(this);
 	movie->_isEmbedded = true;		// The stage stays as it is
 	movie->_acceleratorTempo = options.tempo;
+	movie->_acceleratorScreen = Common::Point(_window->getInnerDimensions().width(), _window->getInnerDimensions().height());
 	movie->setArchive(archive);
 	if (!movie->loadArchive()) {
 		warning("Window::playAccelerator(): Cannot load '%s'", path.toString().c_str());
@@ -726,6 +739,13 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	score->_haveInteractivity = false;
 	score->setCurrentFrame(1);
 	score->startPlay();
+	const Accelerator *accelerator = movie->getCast()->_accelerator;
+	if (accelerator->_width < movie->_acceleratorScreen.x || accelerator->_height < movie->_acceleratorScreen.y) {
+		Common::Rect rect(accelerator->_width, accelerator->_height);
+		rect.moveTo(accelerator->_position);
+		drawAcceleratorWindow(_window->getWindowSurface(), rect);
+		_window->setDirty(true);
+	}
 	const bool isCursorVisible = CursorMan.showMouse(false);
 	_isPlayingAccelerator = true;
 	_acceleratorTakesKeys = !options.stopsOnClick;

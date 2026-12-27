@@ -51,6 +51,7 @@ public:
 
 	int _width = 0;
 	int _height = 0;
+	Common::Point _position;	// On the stage
 	bool _isBlack = false;		// before the first picture
 
 private:

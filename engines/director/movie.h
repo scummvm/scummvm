@@ -251,6 +251,7 @@ public:
 
 	// In place of the one in the file, see accelerator.cpp
 	int _acceleratorTempo = 0;
+	Common::Point _acceleratorScreen;	// Size of the area to center it in, 0 if it is at the upper left
 
 	// For an embedded movie, the movie that hosts it. Its scripts share the
 	// host's handler scope, so getHandler() falls back to the parent.
