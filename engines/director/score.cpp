@@ -1787,7 +1787,7 @@ void Score::renderPaletteCycle(RenderMode mode) {
 
 // Director 2 and 3 for Mac hide the pointer while there is nothing to click and no menu
 bool Score::hidesCursor() const {
-	if (_window->_isPlayingAccelerator)
+	if (_window->_isPlayingAccelerator || _vm->_isCursorObscured)
 		return true;
 
 	if (_vm->getPlatform() != Common::kPlatformMacintosh || _vm->getVersion() < 200 || _vm->getVersion() >= 400)

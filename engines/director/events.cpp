@@ -100,6 +100,9 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 
 		// We want to handle these events regardless.
 		switch (event.type) {
+		case Common::EVENT_MOUSEMOVE:
+			_isCursorObscured = false;
+			break;
 		case Common::EVENT_QUIT:
 			processEventQUIT();
 			if (captureClick)
@@ -468,6 +471,9 @@ bool Movie::processSysEvent(Common::Event &event) {
 			result = false;
 		if (!sc->_acceptsKeysVW)
 			result = false;
+		// Hidden while text is typed in Director 2 to 4 for Mac, not in 6 and later
+		if (result && _vm->getVersion() < 500 && _vm->getPlatform() == Common::kPlatformMacintosh && _vm->_wm->getActiveWidget() && _vm->_wm->getActiveWidget()->isEditable())
+			_vm->_isCursorObscured = true;
 		g_director->loadSlowdownCooloff();
 		return result;
 
