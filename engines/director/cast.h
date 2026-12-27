@@ -139,7 +139,9 @@ public:
 	void loadLingoContext(Common::SeekableReadStreamEndian &stream);
 	void loadExternalSound(Common::SeekableReadStreamEndian &stream);
 	void loadSord(Common::SeekableReadStreamEndian &stream);
-	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false);
+	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false, const CastMember *kept = nullptr);
+	bool setMemberFile(int castId, const Common::String &file);
+	void setLinkedFile(int castId, const Common::String &file);
 
 	// Saving
 	void updateConfig(Common::Array<byte> &config, uint16 first, uint16 last);
@@ -162,6 +164,7 @@ public:
 	void setCastMemberMedia(CastMember *media, int castId);
 	bool eraseCastMember(int castId);
 	void removeMemberScript(int castId);
+	void createTextMember(int castId, Common::SeekableReadStream &file);
 	CastMember *getCastMember(int castId, bool load = true);
 	CastMember *getCastMemberByNameAndType(const Common::String &name, CastType type);
 	CastMember *getCastMemberByScriptId(int scriptId);

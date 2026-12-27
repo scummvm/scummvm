@@ -2842,6 +2842,15 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 	return d;
 }
 
+static bool setMemberFile(const CastMemberID &id, const Datum &file) {
+	Movie *movie = g_director->getCurrentMovie();
+	Cast *cast = movie->getCast(id);
+	if (!cast || !cast->setMemberFile(id.member, file.asString()))
+		return false;
+	movie->getScore()->refreshPointersForCastMemberID(id);
+	return true;
+}
+
 void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 	Movie *movie = _vm->getCurrentMovie();
 	if (!movie) {
@@ -2881,6 +2890,8 @@ void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 		return;
 	}
 
+	if (field == kTheFileName && setMemberFile(id, d))
+		return;
 	member->setField(field, d);
 	member->setEdited();
 	redrawField(member);
@@ -3610,6 +3621,8 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			return;
 		}
 
+		if (propName.equalsIgnoreCase("fileName") && setMemberFile(id, val))
+			return;
 		if (member->hasProp(propName)) {
 			member->setProp(propName, val);
 			member->setEdited();

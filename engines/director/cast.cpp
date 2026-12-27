@@ -58,6 +58,7 @@
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 #include "director/lingo/lingodec/context.h"
 #include "director/lingo/lingodec/names.h"
@@ -2136,7 +2137,81 @@ void Cast::loadSord(Common::SeekableReadStreamEndian &stream) {
 	debugC(1, kDebugLoading, "Cast::loadSord(): number of entries: %d", numEntries);
 }
 
-bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked) {
+// Plain text, RTF and HTML. Director 4 does not import them.
+static bool isTextFile(const Common::Path &path) {
+	static const char *const endings[] = { ".txt", ".rtf", ".htm", ".html", ".cgi" };
+
+	if (g_director->getVersion() < 500)
+		return false;
+	const Common::String name = path.baseName();
+	for (auto &ending : endings)
+		if (name.hasSuffixIgnoreCase(ending))
+			return true;
+	Common::MacFinderInfo info;
+	return g_director->getPlatform() == Common::kPlatformMacintosh && Common::MacResManager::getFileFinderInfo(path, info) &&
+		(info.type == MKTAG('T', 'E', 'X', 'T') || info.type == MKTAG('R', 'T', 'F', ' '));
+}
+
+void Cast::createTextMember(int castId, Common::SeekableReadStream &file) {
+	Common::Array<byte> data(file.size());
+	if (!data.empty())
+		file.read(data.data(), data.size());
+
+	CastMember *member = createCastMember(castId, g_director->getVersion() < 700 ? "richText" : "text");
+	if (member->_type == kCastRichText) {
+		TextXtra::Document document;
+		TextXtra::readFile(data, document);
+		member->setField(kTheText, Datum(document.text.encode(Common::kUtf8)));
+	} else {
+		((TextXtraCastMember *)member)->importFile(data);
+	}
+}
+
+void Cast::setLinkedFile(int castId, const Common::String &file) {
+	const CastMemberInfo *info = getCastMemberInfo(castId);
+	if (!info || info->fileName.empty())	// Texts are never linked
+		return;
+	const Common::String folder = file.contains(g_director->_dirSeparator) ? Common::String() : g_director->getCurrentAbsolutePath();
+	getCastMember(castId)->setField(kTheFileName, folder + file);
+}
+
+static bool isMediaType(CastType type) {
+	return type == kCastBitmap || type == kCastSound || type == kCastDigitalVideo;
+}
+
+// With another file a member which is not linked turns into what is in this file.
+// False if the member has to load the file by itself.
+bool Cast::setMemberFile(int castId, const Common::String &file) {
+	CastMember *member = getCastMember(castId);
+	const CastMemberInfo *info = getCastMemberInfo(castId);
+	if (g_director->getVersion() < 500 || !member || (info && !info->fileName.empty()))
+		return false;
+
+	// shortcut: the other Xtras, film loops and movies always keep their type
+	if (member->_type == kCastMovie || member->_type == kCastFilmLoop ||
+		(member->_type == kCastXtra && !member->hasProp("html")))
+		return false;
+
+	const Common::Path path = findPath(file);
+	const Common::String name = info ? info->name : Common::String(), script = info ? info->script : Common::String();
+	const uint32 scriptId = info ? info->scriptId : 0;
+	const bool isMedia = isMediaType(member->_type);
+	if (path.empty())
+		return true;
+	if (!importFileInto(castId, path, true, true, member))
+		return !isMedia;
+
+	CastMemberInfo *newInfo = getCastMemberInfo(castId);
+	if (!name.empty())
+		newInfo->name = name;
+	newInfo->script = script;
+	newInfo->scriptId = scriptId;
+	rebuildCastNameCache();
+	setLinkedFile(castId, file);
+	return true;
+}
+
+bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {
 	// hold off on overwriting the target until we're sure it is loaded
 	Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(path);
 	if (!file) {
@@ -2157,7 +2232,14 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 	if (!picture && (magic1 >> 16) == MKTAG16('B', 'M'))
 		picture.reset(new Image::BitmapDecoder());
 
-	if (picture) {
+	const bool isText = isTextFile(path);
+	if (isText) {
+		if (!kept)
+			removeMemberScript(castId);
+		createTextMember(castId, *file);
+		member = getCastMember(castId);
+		isLinked = false;
+	} else if (picture) {
 		if (picture->loadStream(*file) && picture->getSurface())
 			member = new BitmapCastMember(this, castId, picture.get());
 		else
@@ -2192,6 +2274,11 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 	}
 	delete file;
 
+	// Members of the same type can load the file by themselves
+	if (member && !isText && kept && isMediaType(kept->_type) && member->_type == kept->_type) {
+		delete member;
+		return false;
+	}
 	if (member) {
 		if (member->_type == kCastBitmap) {
 			BitmapCastMember *bitmap = (BitmapCastMember *)member;
@@ -2212,12 +2299,17 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 			}
 			bitmap->fitToPicture();
 		}
-		setCastMember(castId, member);
+		if (!isText) {
+			if (!kept)
+				removeMemberScript(castId);
+			setCastMember(castId, member);
+		}
+		delete getCastMemberInfo(castId);
 		CastMemberInfo *info = new CastMemberInfo();
 		const Common::String fileName = path.baseName();
-		if (_vm->getVersion() >= 700 && member->_type == kCastBitmap)
+		if (isText || (_vm->getVersion() >= 700 && member->_type == kCastBitmap))
 			info->name = fileName.substr(0, fileName.findLastOf('.'));
-		if (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked)
+		if (!isText && (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked))
 			info->fileName = path.toString(g_director->_dirSeparator);
 		info->count = _version >= kFileVer600 ? 16 : 5;
 		// shortcut: in Director it is a copy of the file, sounds and videos are saved as linked instead

@@ -3866,10 +3866,8 @@ void LB::b_importFileInto(int nargs) {
 
 	const bool isImported = cast->importFileInto(memberID.member, path, isTrimmed, isLinked);
 
-	if (isImported && isLinked) {
-		const Common::String folder = file.contains(g_director->_dirSeparator) ? Common::String() : g_director->getCurrentAbsolutePath();
-		cast->getCastMember(memberID.member)->setField(kTheFileName, folder + file);
-	}
+	if (isImported && isLinked)
+		cast->setLinkedFile(memberID.member, file);
 	score->refreshPointersForCastMemberID(dst.asMemberID());
 	g_lingo->push(isImported);
 }

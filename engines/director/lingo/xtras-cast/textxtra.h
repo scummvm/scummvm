@@ -188,6 +188,7 @@ inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }
 // Text without the mark of the format at its start is plain text
 void readHTML(const Common::U32String &html, Document &document);
 void readRTF(const Common::U32String &rtf, Document &document);
+void readFile(const Common::Array<byte> &data, Document &document);
 Common::String writeHTML(const Document &document);
 Common::String writeRTF(const Document &document);
 
@@ -212,6 +213,7 @@ public:
 	~TextXtraCastMember() override;
 
 	void load() override;
+	void importFile(const Common::Array<byte> &data);
 
 #ifdef USE_DIRECTOR_3D
 	// Shows the text in the 3D mode, nullptr without it

@@ -1534,6 +1534,41 @@ void readRTF(const Common::U32String &rtf, Document &document) {
 		readPlainText(rtf, document);
 }
 
+// The first tag has to be <html> or a comment, tags in front of it are skipped
+static bool isHTMLFile(const Common::String &text) {
+	uint pos = 0;
+	while (true) {
+		while (pos < text.size() && (byte)text[pos] <= ' ')
+			pos++;
+		if (pos >= text.size() || text[pos] != '<')
+			return false;
+		if (text.substr(pos, 4) == "<!--" || text.substr(pos, 5).equalsIgnoreCase("<html"))
+			return true;
+		while (pos < text.size() && text[pos] != '>')
+			pos++;
+		pos++;
+	}
+}
+
+// The contents decide on the format, not the name of the file
+void readFile(const Common::Array<byte> &data, Document &document) {
+	const Common::String text = data.empty() ? Common::String() : Common::String((const char *)data.data(), data.size());
+	const Common::CodePage encoding = g_director->getPlatformEncoding();
+	if (text.hasPrefix("{\\rtf")) {
+		RTFReader(text, document).read();
+	} else if (g_director->getVersion() >= 700 && isHTMLFile(text.substr(0, 1024))) {
+		HTMLReader(Common::U32String(text, encoding), document).read();
+	} else {
+		Common::String lines;
+		for (uint i = 0; i < text.size(); i++)
+			if (text[i] != '\n')
+				lines += text[i];
+			else if (!i || text[i - 1] != '\r')
+				lines += '\r';
+		readPlainText(Common::U32String(lines, encoding), document);
+	}
+}
+
 Common::String writeHTML(const Document &document) {
 	return HTMLWriter(document).write();
 }

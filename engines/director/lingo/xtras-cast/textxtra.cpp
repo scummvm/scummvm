@@ -848,6 +848,17 @@ void TextXtraCastMember::setDocument(const TextXtra::Document &document) {
 	_selectionStart = _selectionEnd = _caret = _text.size();
 }
 
+void TextXtraCastMember::importFile(const Common::Array<byte> &data) {
+	TextXtra::Document document;
+	TextXtra::readFile(data, document);
+	setDocument(document);
+	setTextModified();
+
+	// A text which is higher than the stage gets a scroll bar, but keeps its height
+	if (_initialRect.height() > g_director->getStage()->getMacWindow()->getInnerDimensions().height())
+		_settings[TextXtra::kBoxType] = TextXtra::kBoxScroll;
+}
+
 TextXtra::Document TextXtraCastMember::getDocument() const {
 	TextXtra::Document document;
 	document.text = _text;
