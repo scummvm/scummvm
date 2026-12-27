@@ -32,7 +32,7 @@
 #include "common/rect.h"
 
 #include "lasthalf/gamestate.h"
-#include "lasthalf/rooms.h"
+#include "lasthalf/room.h"
 
 namespace Lasthalf {
 
@@ -408,8 +408,11 @@ void Command::runSpeak(int x, int y, const Common::String &sentence, CommandResu
 // Two-phase command: phase 1 selects an inventory item by clicking its
 // panel slot (selectedItem = item ID, prompt printed); phase 2 uses the
 // selected item on a scene hotspot, another panel slot, or nothing. The
-// selection persists across clicks (original var v2b7a is only cleared by
-// the rules that consume it), so the phases span multiple command
+// selection persists across clicks while Operate stays armed (original
+// var v2b7a: cleared by the rules that consume it and by the handler
+// tail, and zeroed by the main-loop input path whenever the armed
+// command is not Operate — lasthalf.exe lm 0x5dd2-0x5de6, replicated in
+// LasthalfEngine::armCommand), so the phases span multiple command
 // executions. All rules below were verified against the raw disassembly
 // (see tools/operate_lib.mjs); the game_unified.json operate rules are
 // lossy and were not used.

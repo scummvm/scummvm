@@ -167,7 +167,10 @@ public:
 	// "Click on the object you wish to use the <item> on." prompt; a later
 	// click uses the selected item on a scene hotspot, another panel slot,
 	// or nothing (spill/tail rules). The selection persists across clicks
-	// until a rule consumes it.
+	// while Operate stays armed: rules that consume it and the handler
+	// tail clear it, and the main-loop input path zeroes it whenever the
+	// armed command is not Operate (lasthalf.exe lm 0x5dd2-0x5de6;
+	// replicated in LasthalfEngine::armCommand).
 	//
 	// Evaluation order (original handler): dropper prelude (lm0xc8f5,
 	// non-terminal), the current room's class operate() method (rooms.cpp),

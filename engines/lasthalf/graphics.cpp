@@ -191,6 +191,7 @@ void GraphicsManager::renderTitle() {
 
 	// "Press any key" prompt
 	drawText(220, 300, "Press Any Key To Begin.", 15);
+	drawText(32, 320, "SoftLab Software Laboratories. Copyrighted 1990. All Rights Reserved.", 15);
 }
 
 void GraphicsManager::renderGameFrame() {
@@ -202,10 +203,29 @@ void GraphicsManager::renderGameFrame() {
 		if (border)
 			blitPix(border, kBorders[i].x, kBorders[i].y, false);
 	}
+
+	// Panel window frames and labels. The original draws the frames once at
+	// startup (LINE boxes, persisting in VRAM) and prints the labels in the
+	// hub / command-menu sub. This engine redraws the whole screen every
+	// pass, so both are drawn here every frame — after the borders, before
+	// the room picture, sprites and inventory items, matching the original
+	// z-order (startup frames, then composer draws).
+	drawRect(kInvFrameX, kInvFrameY, kInvFrameW, kInvFrameH, 15);
+	drawRect(kExitsFrameX, kExitsFrameY, kExitsFrameW, kExitsFrameH, 15);
+	drawText(kInventoryLabelX, kInventoryLabelY, "Inventory", 15);
+	// The original's text output clears the cell background to black
+	// (BIOS attribute write): behind "Exits" (LOCATE 9/38 — 5 cells,
+	// x296..335, row 9 = y112..125) the border art's noise band is
+	// erased. Verified against a VRAM dump of the original.
+	fillRect(kExitsLabelX, kExitsLabelY - kFontCellTop, 5 * kFontWidth, kFontHeight, 0);
+	drawText(kExitsLabelX, kExitsLabelY, "Exits", 15);
+	drawText(kCommandsLabelX, kCommandsLabelY, "Commands", 15);
 }
 
 void GraphicsManager::renderRoomName(const Common::String &name) {
-	drawText(10, 5, name, 15);
+	// Original: hub LOCATE 1/1 (lm0x09ca) — cell origin (0,0), so the
+	// capital-top line (engine text y) is y=2 and the text starts at x=0.
+	drawText(0, 2, name, 15);
 }
 
 void GraphicsManager::renderRoomPicture(const PixImage *pix) {
@@ -242,9 +262,9 @@ void GraphicsManager::renderCommands(int armedCmd) {
 		// Command name
 		drawText(kCommandX, y, kCommandNames[i], color);
 
-		// F-key label (right-aligned)
+		// F-key label (right-aligned at kCommandFKeyRightX)
 		Common::String fkey = Common::String::format("F%d", i + 1);
-		int fx = 600 - (fkey.size() - 1) * kFontWidth;
+		int fx = kCommandFKeyRightX - (int)fkey.size() * kFontWidth;
 		drawText(fx, y, fkey, color);
 	}
 }

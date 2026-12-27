@@ -8,6 +8,7 @@ MODULE_OBJS := \
 	lasthalf.o \
 	metaengine.o \
 	pix.o \
+	room.o \
 	rooms.o
 
 # This module can be built as a plugin

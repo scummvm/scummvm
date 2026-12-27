@@ -24,12 +24,14 @@
  * markers), the take/open/close/hit/speak handler rules via command_lib.mjs
  * and the curated operate rules in operate_lib.mjs; door rects are curated
  * in DOOR_RECTS and state-dependent sprites in SPRITES in the generator.
- * Room classes, constants and command methods are all emitted here; the
- * command dispatchers, global rules and message texts live in
- * command.h/cpp (gen_command.mjs). Edit the sources and re-run.
+ * Room class definitions, one static instance per room and the kRooms
+ * registry with getRoom() are emitted here; the Room base class lives in
+ * room.h/cpp (same generator), the command dispatchers, global rules and
+ * message texts in command.h/cpp (gen_command.mjs). Edit the sources and
+ * re-run.
  */
 
-#include "lasthalf/rooms.h"
+#include "lasthalf/room.h"
 
 #include "common/util.h"
 
@@ -38,97 +40,35 @@
 
 namespace Lasthalf {
 
-// ----- Room base class -----
-
-Room::Room(int id, const char *name, const char *pix, const char *description,
-           int gameID)
-	: _id(id), _name(name), _pix(pix), _description(description),
-	  _gameID(gameID) {
-}
-
-void Room::drawExitGlyphs(RoomGraphics &g) const {
-	int num = 0;
-	const Common::Rect *glyphs = exitGlyphs(num);
-	for (int i = 0; i < num; i++)
-		g.drawExitMarker(glyphs[i]);
-}
-
-const Common::Rect *Room::exitGlyphs(int &num) const {
-	num = 0;
-	return nullptr;
-}
-
-void Room::drawSprites(RoomGraphics &) const {
-}
-
-// Command method defaults: no entry matched, so the dispatchers apply their
-// fallbacks. Rooms without rules for a command inherit these and do not
-// override the method.
-bool Room::examine(int, int, ExamineResult &) {
-	return false;
-}
-
-bool Room::go(int, int, CommandResult &) {
-	return false;
-}
-
-bool Room::take(int, int, CommandResult &) {
-	return false;
-}
-
-bool Room::open(int, int, CommandResult &) {
-	return false;
-}
-
-bool Room::close(int, int, CommandResult &) {
-	return false;
-}
-
-bool Room::hit(int, int, CommandResult &) {
-	return false;
-}
-
-bool Room::speak(int, int, const Common::String &, CommandResult &) {
-	return false;
-}
-
-bool Room::operate(int, int, CommandResult &) {
-	return false;
-}
+// Point of interest — one examine hotspot. Expands to a complete if-statement
+// (deliberately used without a trailing semicolon): on a rect hit it sets the
+// reply and returns true. GameState conditions stay outside the macro:
+//   if (GameState::doorAttic == 0) POI(36, 73, 111, 150, "This door is closed.")
+#define POI(x1, y1, x2, y2, text) \
+	if (Common::Rect(x1, y1, x2, y2).contains(x, y)) { r.reply = text; return true; }
 
 // ----- room 0 — Front Yard -----
 class Room0 : public Room {
 public:
-	Room0() : Room(0, "Front Yard", "room000.pix", "The moonlight of a full moon illuminates the front of this ghostly mansion as a strong breeze causes the strange and eerie-looking trees to brush up against thehouse. There is a light on in the attic. Better check it out!", 1) {}
+	Room0() : Room(
+		1, 0,
+		"Front Yard",
+		"room000.pix",
+		"The moonlight of a full moon illuminates the front of this ghostly mansion as a strong breeze "
+		"causes the strange and eerie-looking trees to brush up against thehouse. There is a light on in "
+		"the attic. Better check it out!"
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x0136
-		if (Common::Rect(206, 70, 265, 134).contains(x, y)) {
-			r.reply = "What a scary tree!";
-			return true;
-		}
-		// 0x019b
-		if (Common::Rect(59, 117, 111, 166).contains(x, y)) {
-			r.reply = "That sign looks as though it has been there a very long time.";
-			return true;
-		}
-		// 0x0200
-		if (Common::Rect(16, 36, 205, 143).contains(x, y)) {
-			r.reply = "This house is in major need of some repairs!";
-			return true;
-		}
+		POI(206, 70, 265, 134, "What a scary tree!")
+		POI(59, 117, 111, 166, "That sign looks as though it has been there a very long time.")
+		POI(16, 36, 205, 143, "This house is in major need of some repairs!")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x694a
-		if (Common::Rect(2, 50, 100, 150).contains(x, y)) {
-			r.targetRoom = 1;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x69a8 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x694a, lm0x69a8 — marker _exitGlyphs[0]
+		if (Common::Rect(2, 50, 100, 150).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 1;
 			r.incrementTurn = true;
 			return true;
@@ -149,69 +89,39 @@ static Room0 kRoom0;
 // ----- room 1 — Porch -----
 class Room1 : public Room {
 public:
-	Room1() : Room(1, "Porch", "room002.pix", "Memories of your aunt haunt you as you stand on this weatherbeaten; creepy old  porch. Thoughts of her rocking in her rocking chair fill your head; as you can  almost hear the sounds of the porch creak with each rock.", 1) {}
+	Room1() : Room(
+		1, 1,
+		"Porch",
+		"room002.pix",
+		"Memories of your aunt haunt you as you stand on this weatherbeaten; creepy old  porch. Thoughts "
+		"of her rocking in her rocking chair fill your head; as you can  almost hear the sounds of the "
+		"porch creak with each rock."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x0268
-		if (Common::Rect(74, 45, 102, 76).contains(x, y)) {
-			r.reply = "The torch is unlit and very old.";
-			return true;
-		}
-		// 0x02d0
-		if (Common::Rect(102, 20, 200, 136).contains(x, y)) {
-			r.reply = "This door is made of strong oakwood and the knob has tarnished through the      years of use.";
-			return true;
-		}
-		// 0x0338
-		if (Common::Rect(228, 20, 290, 81).contains(x, y)) {
-			r.reply = "The window is covered with cobwebs and dust. Dust so thick you couldn't scrape  it off with a knife.";
-			return true;
-		}
-		// 0x03a0
-		if (Common::Rect(204, 20, 228, 186).contains(x, y)) {
-			r.reply = "This weather beaten, misabused, termite infested, cracked pillar is the only    thing keeping the porch roof from crashing down on you.";
-			return true;
-		}
-		// 0x0408
-		if (Common::Rect(228, 115, 290, 186).contains(x, y)) {
-			r.reply = "Better not grab on too tight! It looks as though this rail could turn to dust.";
-			return true;
-		}
+		POI(74, 45, 102, 76, "The torch is unlit and very old.")
+		POI(102, 20, 200, 136, "This door is made of strong oakwood and the knob has tarnished through the      years of use.")
+		POI(228, 20, 290, 81, "The window is covered with cobwebs and dust. Dust so thick you couldn't scrape  it off with a knife.")
+		POI(204, 20, 228, 186, "This weather beaten, misabused, termite infested, cracked pillar is the only    thing keeping the porch roof from crashing down on you.")
+		POI(228, 115, 290, 186, "Better not grab on too tight! It looks as though this rail could turn to dust.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x6a14 — door _doorRects[1] (doorFrontOpen)
-		if (GameState::doorFront != 0 && _doorRects[1].contains(x, y)) {
+		// lm0x6a14, lm0x6a75 — door _doorRects[1] (doorFrontOpen); marker _exitGlyphs[0]
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorFront != 0) {
 			r.targetRoom = 2;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x6a75 — marker _exitGlyphs[0]
-		if (GameState::doorFront != 0 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 2;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x6ad6
-		if (Common::Rect(200, 70, 300, 140).contains(x, y)) {
+		// lm0x6ad6, lm0x6b37 — marker _exitGlyphs[1]
+		if (Common::Rect(200, 70, 300, 140).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 0;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x6b37 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 0;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa97f — door _doorRects[0] (doorFront)
-		if (GameState::doorFront == 0 && _doorRects[0].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0xa9e1 — marker _exitGlyphs[0]
-		if (GameState::doorFront == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0xa97f, lm0xa9e1 — door _doorRects[0] (doorFront); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorFront == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -219,24 +129,14 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		// lm0xabe2
-		if (Common::Rect(70, 50, 200, 140).contains(x, y) && GameState::doorFront == 1) {
+		// lm0xabe2, lm0xac48
+		if ((Common::Rect(70, 50, 200, 140).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
+			&& GameState::doorFront == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
-		// lm0xac48
-		if (Common::Rect(339, 139, 351, 151).contains(x, y) && GameState::doorFront == 1) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb406
-		if (Common::Rect(100, 50, 200, 150).contains(x, y)) {
-			GameState::doorFront = 1;
-			r.graphicsReload = true;
-			return true;
-		}
-		// lm0xb467
-		if (Common::Rect(339, 139, 351, 151).contains(x, y)) {
+		// lm0xb406, lm0xb467
+		if (Common::Rect(100, 50, 200, 150).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
 			GameState::doorFront = 1;
 			r.graphicsReload = true;
 			return true;
@@ -268,49 +168,24 @@ static Room1 kRoom1;
 // ----- room 2 — Entrance Hall -----
 class Room2 : public Room {
 public:
-	Room2() : Room(2, "Entrance Hall", "room001.pix", "Dust fills this hall as sheets once used to protect dust from ruining the       furniture; now need protection themselves. Old paintings and antique fixtures   decorate the hall with a grand staircase leading up into darkness.", 1) {}
+	Room2() : Room(
+		1, 2,
+		"Entrance Hall",
+		"room001.pix",
+		"Dust fills this hall as sheets once used to protect dust from ruining the       furniture; now "
+		"need protection themselves. Old paintings and antique fixtures   decorate the hall with a grand "
+		"staircase leading up into darkness."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x0470
-		if (Common::Rect(270, 29, 290, 94).contains(x, y)) {
-			r.reply = "You notice a storm approaching through the open window.";
-			return true;
-		}
-		// 0x04d8
-		if (Common::Rect(108, 22, 173, 50).contains(x, y)) {
-			r.reply = "Rembrant definetly didn't paint this one! The brush strokes are sloppy, there's no depth, and the colors clash... a complete waste of paint.";
-			return true;
-		}
-		// 0x0540
-		if (Common::Rect(56, 33, 102, 116).contains(x, y)) {
-			r.reply = "It's an old time grandfather clock. Too bad it doesn't keep time anymore.";
-			return true;
-		}
-		// 0x05a8
-		if (Common::Rect(91, 20, 258, 122).contains(x, y)) {
-			r.reply = "The stairs twist into darkness.";
-			return true;
-		}
-		// 0x0610
-		if (Common::Rect(184, 91, 290, 186).contains(x, y)) {
-			r.reply = "An old sheet covers the chair.";
-			return true;
-		}
-		// 0x0678
-		if (Common::Rect(17, 127, 219, 186).contains(x, y)) {
-			r.reply = "The rug was probably knitted by your aunt herself.";
-			return true;
-		}
-		// 0x06e0
-		if (Common::Rect(15, 33, 43, 130).contains(x, y)) {
-			r.reply = "The dark doorway leads into another hallway.";
-			return true;
-		}
-		// 0x0749
-		if (Common::Rect(2, 41, 14, 88).contains(x, y)) {
-			r.reply = "A friend of your aunts, perhaps.";
-			return true;
-		}
+		POI(270, 29, 290, 94, "You notice a storm approaching through the open window.")
+		POI(108, 22, 173, 50, "Rembrant definetly didn't paint this one! The brush strokes are sloppy, there's no depth, and the colors clash... a complete waste of paint.")
+		POI(56, 33, 102, 116, "It's an old time grandfather clock. Too bad it doesn't keep time anymore.")
+		POI(91, 20, 258, 122, "The stairs twist into darkness.")
+		POI(184, 91, 290, 186, "An old sheet covers the chair.")
+		POI(17, 127, 219, 186, "The rug was probably knitted by your aunt herself.")
+		POI(15, 33, 43, 130, "The dark doorway leads into another hallway.")
+		POI(2, 41, 14, 88, "A friend of your aunts, perhaps.")
 		return false;
 	}
 
@@ -320,14 +195,8 @@ public:
 			r.message = "You can't go through the window!";
 			return true;
 		}
-		// lm0x6c00 — door _doorRects[1] (doorEntranceHallOpen)
-		if (_doorRects[1].contains(x, y)) {
-			r.targetRoom = 34;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x6c61 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x6c00, lm0x6c61 — door _doorRects[1] (doorEntranceHallOpen); marker _exitGlyphs[0]
+		if (_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 34;
 			r.incrementTurn = true;
 			return true;
@@ -338,25 +207,14 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x6d20
-		if (Common::Rect(150, 20, 250, 150).contains(x, y)) {
+		// lm0x6d20, lm0x6d81 — marker _exitGlyphs[2]
+		if (Common::Rect(150, 20, 250, 150).contains(x, y) || _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 40;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x6d81 — marker _exitGlyphs[2]
-		if (_exitGlyphs[2].contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xaa43 — door _doorRects[0] (doorEntranceHall)
-		if (GameState::doorEntranceHall == 0 && _doorRects[0].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0xaaa5 — marker _exitGlyphs[0]
-		if (GameState::doorEntranceHall == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0xaa43, lm0xaaa5 — door _doorRects[0] (doorEntranceHall); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorEntranceHall == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -382,51 +240,27 @@ static Room2 kRoom2;
 // ----- room 4 — Room of War -----
 class Room4 : public Room {
 public:
-	Room4() : Room(4, "Room of War", "room004.pix", "This room contains relics dating back to the eighteenth century. Your uncle was a collector of fine war weapons.", 1) {}
+	Room4() : Room(
+		1, 4,
+		"Room of War",
+		"room004.pix",
+		"This room contains relics dating back to the eighteenth century. Your uncle was a collector of "
+		"fine war weapons."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x10f0
-		if (Common::Rect(257, 88, 290, 132).contains(x, y)) {
-			r.reply = "This doorway leads into the dining room.";
-			return true;
-		}
-		// 0x1158
-		if (Common::Rect(225, 94, 243, 126).contains(x, y)) {
-			r.reply = "A portrait of a wizard practicing his skills.";
-			return true;
-		}
-		// 0x11c0
-		if (Common::Rect(149, 69, 159, 120).contains(x, y)) {
-			r.reply = "This spear probably belonged to a Mohabi tribe.";
-			return true;
-		}
-		// 0x1225
-		if (Common::Rect(109, 79, 139, 109).contains(x, y)) {
-			r.reply = "This shield depicts a symbolic lion.";
-			return true;
-		}
-		// 0x128d
-		if (Common::Rect(92, 69, 105, 120).contains(x, y)) {
-			r.reply = "The spear looks as though it was crafted by the well known Mohabi tribe.";
-			return true;
-		}
-		// 0x12f5
-		if (Common::Rect(82, 130, 155, 146).contains(x, y)) {
-			r.reply = "Only a quality craftsman could have forged steel this strong. Its handle is     made from solid gold.";
-			return true;
-		}
+		POI(257, 88, 290, 132, "This doorway leads into the dining room.")
+		POI(225, 94, 243, 126, "A portrait of a wizard practicing his skills.")
+		POI(149, 69, 159, 120, "This spear probably belonged to a Mohabi tribe.")
+		POI(109, 79, 139, 109, "This shield depicts a symbolic lion.")
+		POI(92, 69, 105, 120, "The spear looks as though it was crafted by the well known Mohabi tribe.")
+		POI(82, 130, 155, 146, "Only a quality craftsman could have forged steel this strong. Its handle is     made from solid gold.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x6de2 — door _doorRects[0] (doorDiningRoom)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 39;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x6e43 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x6de2, lm0x6e43 — door _doorRects[0] (doorDiningRoom); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 39;
 			r.incrementTurn = true;
 			return true;
@@ -438,6 +272,10 @@ public:
 			return true;
 		}
 		// lm0x6f13 — marker _exitGlyphs[2]
+		// Note: In the original engine, the room can't be reentered while the dog is eating (dog == 2)
+		// it will take a few turns until it clears again. The exit to room 9 simply refuses to work
+		// which is confusing - no message either. This is probably an oversight in the original game.
+		// We could deviate from the original by allowing entry on dog == 0 || 2.
 		if (GameState::dog == 0 && _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 9;
 			r.incrementTurn = true;
@@ -479,41 +317,30 @@ static Room4 kRoom4;
 // ----- room 6 — Path -----
 class Room6 : public Room {
 public:
-	Room6() : Room(6, "Path", "room006.pix", "This path splits into two different directions; both twisting around mysterious strange-looking trees and leading into darkness. The night air here fills your  senses with a unique mist that infiltrates your common sense and predictability.", 1) {}
+	Room6() : Room(
+		1, 6,
+		"Path",
+		"room006.pix",
+		"This path splits into two different directions; both twisting around mysterious strange-looking "
+		"trees and leading into darkness. The night air here fills your  senses with a unique mist that "
+		"infiltrates your common sense and predictability."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x6fe6
-		if (Common::Rect(200, 50, 300, 150).contains(x, y)) {
+		// lm0x6fe6, lm0x704b — marker _exitGlyphs[0]; merged x lower bounds 139 & 399; no lower y bound in original
+		if (Common::Rect(200, 50, 300, 150).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 7;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x704b — marker _exitGlyphs[0]; merged x lower bounds 139 & 399; no lower y bound in original
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 7;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x70ac
-		if (Common::Rect(1, 160, 150, 180).contains(x, y)) {
+		// lm0x70ac, lm0x710d — marker _exitGlyphs[1]
+		if (Common::Rect(1, 160, 150, 180).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 12;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x710d — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 12;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x716e
-		if (Common::Rect(250, 150, 300, 200).contains(x, y)) {
-			r.targetRoom = 10;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x71cf — marker _exitGlyphs[2]
-		if (_exitGlyphs[2].contains(x, y)) {
+		// lm0x716e, lm0x71cf — marker _exitGlyphs[2]
+		if (Common::Rect(250, 150, 300, 200).contains(x, y) || _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 10;
 			r.incrementTurn = true;
 			return true;
@@ -536,24 +363,19 @@ static Room6 kRoom6;
 // ----- room 7 — Path -----
 class Room7 : public Room {
 public:
-	Room7() : Room(7, "Path", "room007.pix", "A lighted torch illuminates this twisted path leading through a creepy old fencebeyond the hill. Crackle sounds from the torch echo throughout the trees as em- bers float up into the night sky.", 1) {}
+	Room7() : Room(
+		1, 7,
+		"Path",
+		"room007.pix",
+		"A lighted torch illuminates this twisted path leading through a creepy old fencebeyond the "
+		"hill. Crackle sounds from the torch echo throughout the trees as em- bers float up into the "
+		"night sky."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x52ce
-		if (Common::Rect(133, 123, 154, 173).contains(x, y)) {
-			r.reply = "The torch illuminates the dark path.";
-			return true;
-		}
-		// 0x5336
-		if (Common::Rect(102, 151, 290, 166).contains(x, y)) {
-			r.reply = "On the other side of this twisted fence lies the cemetery.";
-			return true;
-		}
-		// 0x539e
-		if (Common::Rect(33, 91, 102, 164).contains(x, y)) {
-			r.reply = "This tree is illuminated by the lighted torch.";
-			return true;
-		}
+		POI(133, 123, 154, 173, "The torch illuminates the dark path.")
+		POI(102, 151, 290, 166, "On the other side of this twisted fence lies the cemetery.")
+		POI(33, 91, 102, 164, "This tree is illuminated by the lighted torch.")
 		return false;
 	}
 
@@ -564,14 +386,8 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x7291
-		if (Common::Rect(150, 100, 250, 160).contains(x, y)) {
-			r.targetRoom = 13;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x72f2 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x7291, lm0x72f2 — marker _exitGlyphs[1]
+		if (Common::Rect(150, 100, 250, 160).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 13;
 			r.incrementTurn = true;
 			return true;
@@ -593,64 +409,41 @@ static Room7 kRoom7;
 // ----- room 8 — Attic -----
 class Room8 : public Room {
 public:
-	Room8() : Room(8, "Attic", "room008.pix", "This attic seems quite cozy; in which a burning fireplace creates sounds of     crackling and sends its embers up into the sky.", 1) {}
+	Room8() : Room(
+		1, 8,
+		"Attic",
+		"room008.pix",
+		"This attic seems quite cozy; in which a burning fireplace creates sounds of     crackling and "
+		"sends its embers up into the sky."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x3c5a
-		if (Common::Rect(198, 34, 290, 186).contains(x, y)) {
-			r.reply = "The solid stone fireplace makes this room warm and cozy.";
-			return true;
-		}
-		// 0x3cc2
-		if (Common::Rect(129, 83, 183, 107).contains(x, y)) {
-			r.reply = "This painting resembles a house from one of those horror movies.";
-			return true;
-		}
-		// 0x3d38
-		if (GameState::doorAttic == 0 && Common::Rect(36, 73, 111, 150).contains(x, y)) {
-			r.reply = "This door is closed.";
-			return true;
-		}
-		// 0x3dae
-		if (GameState::doorAttic != 0 && Common::Rect(36, 73, 111, 150).contains(x, y)) {
-			r.reply = "This doorway leads into darkness.";
-			return true;
-		}
+		POI(198, 34, 290, 186, "The solid stone fireplace makes this room warm and cozy.")
+		POI(129, 83, 183, 107, "This painting resembles a house from one of those horror movies.")
+		if (GameState::doorAttic == 0) POI(36, 73, 111, 150, "This door is closed.")
+		if (GameState::doorAttic != 0) POI(36, 73, 111, 150, "This doorway leads into darkness.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x7372 — door _doorRects[1] (doorAtticOpen)
-		if (GameState::doorAttic == 1 && GameState::girlState == 0 && _doorRects[1].contains(x, y)) {
+		// lm0x7372, lm0x73f2 — door _doorRects[1] (doorAtticOpen); marker _exitGlyphs[0]
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y))
+			&& GameState::doorAttic == 1
+			&& GameState::girlState == 0) {
 			r.targetRoom = 63;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x73f2 — marker _exitGlyphs[0]
-		if (GameState::doorAttic == 1 && GameState::girlState == 0 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 63;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7472 — door _doorRects[1] (doorAtticOpen)
-		if (GameState::doorAttic == 1 && !(GameState::girlState <= 0) && _doorRects[1].contains(x, y)) {
+		// lm0x7472, lm0x74f2 — door _doorRects[1] (doorAtticOpen); marker _exitGlyphs[0]
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y))
+			&& GameState::doorAttic == 1
+			&& !(GameState::girlState <= 0)) {
 			r.targetRoom = 76;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x74f2 — marker _exitGlyphs[0]
-		if (GameState::doorAttic == 1 && !(GameState::girlState <= 0) && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 76;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x755f — door _doorRects[0] (doorAttic)
-		if (GameState::doorAttic == 0 && _doorRects[0].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x75c1 — marker _exitGlyphs[0]
-		if (GameState::doorAttic == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0x755f, lm0x75c1 — door _doorRects[0] (doorAttic); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorAttic == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -670,24 +463,14 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		// lm0xacad
-		if (Common::Rect(36, 20, 100, 130).contains(x, y) && GameState::doorAttic == 1) {
+		// lm0xacad, lm0xad12
+		if ((Common::Rect(36, 20, 100, 130).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
+			&& GameState::doorAttic == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
-		// lm0xad12
-		if (Common::Rect(339, 139, 351, 151).contains(x, y) && GameState::doorAttic == 1) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb4c6
-		if (Common::Rect(50, 20, 100, 130).contains(x, y)) {
-			GameState::doorAttic = 1;
-			r.graphicsReload = true;
-			return true;
-		}
-		// lm0xb526
-		if (Common::Rect(339, 139, 351, 151).contains(x, y)) {
+		// lm0xb4c6, lm0xb526
+		if (Common::Rect(50, 20, 100, 130).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
 			GameState::doorAttic = 1;
 			r.graphicsReload = true;
 			return true;
@@ -720,50 +503,28 @@ static Room8 kRoom8;
 // ----- room 9 — Hallway -----
 class Room9 : public Room {
 public:
-	Room9() : Room(9, "Hallway", "room009.pix", "A large vase stands here before an magnificent antique mirror. Its reflection   gives an eerie ambience throughout the hall.", 1) {}
+	Room9() : Room(
+		1, 9,
+		"Hallway",
+		"room009.pix",
+		"A large vase stands here before an magnificent antique mirror. Its reflection   gives an eerie "
+		"ambience throughout the hall."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x136f
-		if (Common::Rect(100, 100, 200, 186).contains(x, y) && GameState::dog == 1) {
-			r.reply = "This dog looks mean!";
-			return true;
-		}
-		// 0x13e9
-		if (Common::Rect(100, 100, 200, 186).contains(x, y) && GameState::dog == 2) {
-			r.reply = "The dog is busy nawing on the bone.";
-			return true;
-		}
-		// 0x1451
-		if (Common::Rect(247, 20, 290, 153).contains(x, y)) {
-			r.reply = "This doorway leads into the trophy room.";
-			return true;
-		}
-		// 0x14b9
-		if (Common::Rect(88, 20, 213, 132).contains(x, y)) {
-			r.reply = "The doorway leads into darkness.";
-			return true;
-		}
-		// 0x1521
-		if (Common::Rect(36, 57, 64, 133).contains(x, y)) {
-			r.reply = "This vase contains some dried sticks.";
-			return true;
-		}
-		// 0x1589
-		if (Common::Rect(8, 109, 89, 186).contains(x, y)) {
-			r.reply = "It's just another one of your aunt's priceless antiques.";
-			return true;
-		}
-		// 0x15f1
-		if (Common::Rect(10, 44, 52, 111).contains(x, y)) {
-			r.reply = "The mirror gives a reflection of the dried sticks.";
-			return true;
-		}
+		if (GameState::dog == 1) POI(100, 100, 200, 186, "This dog looks mean!")
+		if (GameState::dog == 2) POI(100, 100, 200, 186, "The dog is busy nawing on the bone.")
+		POI(247, 20, 290, 153, "This doorway leads into the trophy room.")
+		POI(88, 20, 213, 132, "The doorway leads into darkness.")
+		POI(36, 57, 64, 133, "This vase contains some dried sticks.")
+		POI(8, 109, 89, 186, "It's just another one of your aunt's priceless antiques.")
+		POI(10, 44, 52, 111, "The mirror gives a reflection of the dried sticks.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x76d9 — door _doorRects[0] (doorDark)
-		if (_doorRects[0].contains(x, y)) {
+		// lm0x76d9, lm0x785d — door _doorRects[0] (doorDark); marker _exitGlyphs[2]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 14;
 			r.incrementTurn = true;
 			return true;
@@ -774,21 +535,9 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x779b — door _doorRects[1] (doorTrophyRoom)
-		if (_doorRects[1].contains(x, y)) {
+		// lm0x779b, lm0x77fc — door _doorRects[1] (doorTrophyRoom); marker _exitGlyphs[1]
+		if (_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 12;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x77fc — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 12;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x785d — marker _exitGlyphs[2]
-		if (_exitGlyphs[2].contains(x, y)) {
-			r.targetRoom = 14;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -820,29 +569,23 @@ static Room9 kRoom9;
 // ----- room 10 — Shack -----
 class Room10 : public Room {
 public:
-	Room10() : Room(10, "Shack", "room010.pix", "This path leads straight into a quaint little shack up ahead. The trees around  cast strange eerie shadows on the path and shack.", 1) {}
+	Room10() : Room(
+		1, 10,
+		"Shack",
+		"room010.pix",
+		"This path leads straight into a quaint little shack up ahead. The trees around  cast strange "
+		"eerie shadows on the path and shack."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x78bf
-		if (Common::Rect(150, 50, 200, 200).contains(x, y)) {
+		// lm0x78bf, lm0x7920 — marker _exitGlyphs[0]
+		if (Common::Rect(150, 50, 200, 200).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 11;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x7920 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 11;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7982
-		if (Common::Rect(1, 150, 150, 200).contains(x, y)) {
-			r.targetRoom = 6;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x79e3 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x7982, lm0x79e3 — marker _exitGlyphs[1]
+		if (Common::Rect(1, 150, 150, 200).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 6;
 			r.incrementTurn = true;
 			return true;
@@ -864,14 +607,17 @@ static Room10 kRoom10;
 // ----- room 11 — Dark Figure -----
 class Room11 : public Room {
 public:
-	Room11() : Room(11, "Dark Figure", "room011.pix", "A large dark figure stands here before you. He stands holding an axe; as though he was guarding the entrance. His other arm is held straight out with his fingerpointing in the direction you came.", 1) {}
+	Room11() : Room(
+		1, 11,
+		"Dark Figure",
+		"room011.pix",
+		"A large dark figure stands here before you. He stands holding an axe; as though he was guarding "
+		"the entrance. His other arm is held straight out with his fingerpointing in the direction you "
+		"came."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x1659
-		if (Common::Rect(2, 20, 290, 180).contains(x, y)) {
-			r.reply = "This guy looks angry.";
-			return true;
-		}
+		POI(2, 20, 290, 180, "This guy looks angry.")
 		return false;
 	}
 
@@ -934,71 +680,31 @@ static Room11 kRoom11;
 // ----- room 12 — Room -----
 class Room12 : public Room {
 public:
-	Room12() : Room(12, "Room", "room012.pix", "This room is filled with stuffed animals located on the walls and on the floor. All these animals were the trophies collected by your late uncle.", 1) {}
+	Room12() : Room(
+		1, 12,
+		"Room",
+		"room012.pix",
+		"This room is filled with stuffed animals located on the walls and on the floor. All these "
+		"animals were the trophies collected by your late uncle."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x4eaf
-		if (Common::Rect(240, 39, 290, 81).contains(x, y)) {
-			r.reply = "He didn't have a chance.";
-			return true;
-		}
-		// 0x4f17
-		if (Common::Rect(187, 44, 240, 139).contains(x, y)) {
-			r.reply = "This door is made from solid oak.";
-			return true;
-		}
-		// 0x4f7f
-		if (Common::Rect(183, 103, 290, 186).contains(x, y)) {
-			r.reply = "A old dusty sheet covers the chair.";
-			return true;
-		}
-		// 0x4fe7
-		if (Common::Rect(107, 52, 186, 131).contains(x, y)) {
-			r.reply = "You can see a path in the distance.";
-			return true;
-		}
-		// 0x504f
-		if (Common::Rect(81, 20, 218, 49).contains(x, y)) {
-			r.reply = "Nothing fishy here!";
-			return true;
-		}
-		// 0x50b7
-		if (Common::Rect(73, 59, 91, 83).contains(x, y)) {
-			r.reply = "This award was given to your late uncle for the most safety conscious rifle man  in the entire Rifleman's Association. (Too bad he accidently shot himself!)";
-			return true;
-		}
-		// 0x511f
-		if (Common::Rect(64, 129, 197, 186).contains(x, y)) {
-			r.reply = "Your uncle sure was proud of this baby! He used to tell stories about this one  all night long.";
-			return true;
-		}
-		// 0x5187
-		if (Common::Rect(34, 84, 49, 108).contains(x, y)) {
-			r.reply = "This is a picture of your uncle holding up a big fish.";
-			return true;
-		}
-		// 0x51f0
-		if (Common::Rect(20, 20, 63, 61).contains(x, y)) {
-			r.reply = "Your aunt loved that cat!";
-			return true;
-		}
-		// 0x5266
-		if (GameState::dropper == 0 && Common::Rect(2, 61, 30, 70).contains(x, y)) {
-			r.reply = "This sure is a strange place for a dropper.";
-			return true;
-		}
+		POI(240, 39, 290, 81, "He didn't have a chance.")
+		POI(187, 44, 240, 139, "This door is made from solid oak.")
+		POI(183, 103, 290, 186, "A old dusty sheet covers the chair.")
+		POI(107, 52, 186, 131, "You can see a path in the distance.")
+		POI(81, 20, 218, 49, "Nothing fishy here!")
+		POI(73, 59, 91, 83, "This award was given to your late uncle for the most safety conscious rifle man  in the entire Rifleman's Association. (Too bad he accidently shot himself!)")
+		POI(64, 129, 197, 186, "Your uncle sure was proud of this baby! He used to tell stories about this one  all night long.")
+		POI(34, 84, 49, 108, "This is a picture of your uncle holding up a big fish.")
+		POI(20, 20, 63, 61, "Your aunt loved that cat!")
+		if (GameState::dropper == 0) POI(2, 61, 30, 70, "This sure is a strange place for a dropper.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x7ab3 — door _doorRects[0] (doorOak)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 6;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7b14 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x7ab3, lm0x7b14 — door _doorRects[0] (doorOak); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 6;
 			r.incrementTurn = true;
 			return true;
@@ -1045,40 +751,26 @@ static Room12 kRoom12;
 // ----- room 13 — Cemetery -----
 class Room13 : public Room {
 public:
-	Room13() : Room(13, "Cemetery", "room013.pix", "The entrance gate into the cemetery is illuminated by an old caretaker's lan-   tern. As he digs his faithful dog stands; shivering and wailing in terror.", 1) {}
+	Room13() : Room(
+		1, 13,
+		"Cemetery",
+		"room013.pix",
+		"The entrance gate into the cemetery is illuminated by an old caretaker's lan-   tern. As he "
+		"digs his faithful dog stands; shivering and wailing in terror."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x5406
-		if (Common::Rect(118, 58, 290, 147).contains(x, y)) {
-			r.reply = "The cemetery gate is rusted in place.";
-			return true;
-		}
-		// 0x546e
-		if (Common::Rect(80, 91, 118, 157).contains(x, y)) {
-			r.reply = "You wonder what the old caretaker is digging up.";
-			return true;
-		}
-		// 0x54d6
-		if (Common::Rect(63, 139, 77, 157).contains(x, y)) {
-			r.reply = "The lantern illuminates on the caretaker and his wimpering dog.";
-			return true;
-		}
-		// 0x553e
-		if (Common::Rect(25, 119, 63, 146).contains(x, y)) {
-			r.reply = "The caretaker's dog stands wimpering, and shaking with fear.";
-			return true;
-		}
-		// 0x55a6
-		if (Common::Rect(2, 61, 67, 171).contains(x, y)) {
-			r.reply = "This twisted tree sways and cracks as the wind rushes by its branches.";
-			return true;
-		}
+		POI(118, 58, 290, 147, "The cemetery gate is rusted in place.")
+		POI(80, 91, 118, 157, "You wonder what the old caretaker is digging up.")
+		POI(63, 139, 77, 157, "The lantern illuminates on the caretaker and his wimpering dog.")
+		POI(25, 119, 63, 146, "The caretaker's dog stands wimpering, and shaking with fear.")
+		POI(2, 61, 67, 171, "This twisted tree sways and cracks as the wind rushes by its branches.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x7be4 (shared by rooms 13, 21)
-		if (Common::Rect(100, 60, 250, 180).contains(x, y)) {
+		// lm0x7be4, lm0x7cc2 (shared by rooms 13, 21) — marker _exitGlyphs[1]
+		if (Common::Rect(100, 60, 250, 180).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -1086,12 +778,6 @@ public:
 		// lm0x7c53 (shared by rooms 13, 21) — marker _exitGlyphs[0]
 		if (_exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 7;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7cc2 (shared by rooms 13, 21) — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1137,92 +823,57 @@ static Room13 kRoom13;
 // ----- room 14 — Hallway -----
 class Room14 : public Room {
 public:
-	Room14() : Room(14, "Hallway", "room014.pix", "This hall presents you with three choices into the unknown; two of which containsolid oakwood doors. It is here that the strongest of the prevailing presence ofyour late aunt surrounds your senses.", 1) {}
+	Room14() : Room(
+		1, 14,
+		"Hallway",
+		"room014.pix",
+		"This hall presents you with three choices into the unknown; two of which containsolid oakwood "
+		"doors. It is here that the strongest of the prevailing presence ofyour late aunt surrounds your "
+		"senses."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x16cf
-		if (GameState::door14Termites == 0 && Common::Rect(216, 45, 285, 175).contains(x, y)) {
-			r.reply = "This door is infested with termites.";
-			return true;
-		}
-		// 0x1745
-		if (GameState::door14Termites != 0 && Common::Rect(216, 45, 285, 175).contains(x, y)) {
-			r.reply = "This doorway leads into the study.";
-			return true;
-		}
-		// 0x17bb
-		if (GameState::door14Hinges == 0 && Common::Rect(93, 57, 183, 155).contains(x, y)) {
-			r.reply = "This door's hinges are tarnished.";
-			return true;
-		}
-		// 0x1831
-		if (GameState::door14Hinges != 0 && Common::Rect(93, 57, 183, 155).contains(x, y)) {
-			r.reply = "This doorway leads into darkness.";
-			return true;
-		}
-		// 0x189a
-		if (Common::Rect(14, 35, 69, 186).contains(x, y)) {
-			r.reply = "This doorway leads into a small nursery.";
-			return true;
-		}
+		if (GameState::door14Termites == 0) POI(216, 45, 285, 175, "This door is infested with termites.")
+		if (GameState::door14Termites != 0) POI(216, 45, 285, 175, "This doorway leads into the study.")
+		if (GameState::door14Hinges == 0) POI(93, 57, 183, 155, "This door's hinges are tarnished.")
+		if (GameState::door14Hinges != 0) POI(93, 57, 183, 155, "This doorway leads into darkness.")
+		POI(14, 35, 69, 186, "This doorway leads into a small nursery.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x7d23 — door _doorRects[0] (doorNursery)
-		if (_doorRects[0].contains(x, y)) {
+		// lm0x7d23, lm0x7e55 — door _doorRects[0] (doorNursery); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 16;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x7d92 — door _doorRects[1] (door14Termites)
-		if (!(GameState::door14Termites <= 0) && _doorRects[1].contains(x, y)) {
+		// lm0x7d92, lm0x7ec4 — door _doorRects[1] (door14Termites); marker _exitGlyphs[1]
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && !(GameState::door14Termites <= 0)) {
 			r.targetRoom = 23;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x7dff — door _doorRects[1] (door14Termites)
-		if (GameState::door14Termites == 0 && _doorRects[1].contains(x, y)) {
+		// lm0x7dff, lm0x7f31, lm0x7f93, lm0x80f2 — door _doorRects[1] (door14Termites); marker _exitGlyphs[1]; door _doorRects[2] (door14Hinges); marker _exitGlyphs[2]
+		if (((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door14Termites == 0)
+			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[2].contains(x, y)) && GameState::door14Hinges == 0)) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
-		// lm0x7e55 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 16;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7ec4 — marker _exitGlyphs[1]
-		if (!(GameState::door14Termites <= 0) && _exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 23;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7f31 — marker _exitGlyphs[1]
-		if (GameState::door14Termites == 0 && _exitGlyphs[1].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x7f93 — door _doorRects[2] (door14Hinges)
-		if (GameState::door14Hinges == 0 && _doorRects[2].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x8005 — marker _exitGlyphs[2]
-		if (!(GameState::door14Hinges <= 0) && _exitGlyphs[2].contains(x, y) && GameState::studySelect == 0) {
+		// lm0x8005, lm0x81c5 — marker _exitGlyphs[2]; door _doorRects[3] (door14HingesOpen)
+		if ((_exitGlyphs[2].contains(x, y) || _doorRects[3].contains(x, y))
+			&& !(GameState::door14Hinges <= 0)
+			&& GameState::studySelect == 0) {
 			r.targetRoom = 32;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x8085 — marker _exitGlyphs[2]
-		if (!(GameState::door14Hinges <= 0) && _exitGlyphs[2].contains(x, y) && GameState::studySelect == 2) {
+		// lm0x8085, lm0x8245 — marker _exitGlyphs[2]; door _doorRects[3] (door14HingesOpen)
+		if ((_exitGlyphs[2].contains(x, y) || _doorRects[3].contains(x, y))
+			&& !(GameState::door14Hinges <= 0)
+			&& GameState::studySelect == 2) {
 			r.targetRoom = 33;
 			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x80f2 — marker _exitGlyphs[2]
-		if (GameState::door14Hinges == 0 && _exitGlyphs[2].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
 		// lm0x8148 — marker _exitGlyphs[3]
@@ -1231,65 +882,26 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x81c5 — door _doorRects[3] (door14HingesOpen)
-		if (!(GameState::door14Hinges <= 0) && _doorRects[3].contains(x, y) && GameState::studySelect == 0) {
-			r.targetRoom = 32;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8245 — door _doorRects[3] (door14HingesOpen)
-		if (!(GameState::door14Hinges <= 0) && _doorRects[3].contains(x, y) && GameState::studySelect == 2) {
-			r.targetRoom = 33;
-			r.incrementTurn = true;
-			return true;
-		}
 		return false;
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		// lm0xade0
-		if (Common::Rect(100, 100, 150, 160).contains(x, y) && GameState::door14Termites > 1) {
+		// lm0xade0, lm0xae42, lm0xaea4, lm0xaf06
+		if ((Common::Rect(100, 100, 150, 160).contains(x, y) && GameState::door14Termites > 1)
+			|| (Common::Rect(359, 139, 371, 151).contains(x, y) && GameState::door14Termites > 0)
+			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(399, 169, 411, 181).contains(x, y)) && GameState::door14Hinges > 0)) {
 			r.message = "The door is already open!";
 			return true;
 		}
-		// lm0xae42
-		if (Common::Rect(359, 139, 371, 151).contains(x, y) && GameState::door14Termites > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xaea4
-		if (Common::Rect(250, 20, 300, 160).contains(x, y) && GameState::door14Hinges > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xaf06
-		if (Common::Rect(399, 169, 411, 181).contains(x, y) && GameState::door14Hinges > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb586
-		if (Common::Rect(100, 60, 180, 155).contains(x, y)) {
+		// lm0xb586, lm0xb5e6
+		if (Common::Rect(100, 60, 180, 155).contains(x, y) || Common::Rect(359, 139, 371, 151).contains(x, y)) {
 			GameState::door14Termites = 1;
 			r.graphicsReload = true;
 			GameState::door14Termites += 1;  // composer promotion 1→2 (lm0x2149)
 			return true;
 		}
-		// lm0xb5e6
-		if (Common::Rect(359, 139, 371, 151).contains(x, y)) {
-			GameState::door14Termites = 1;
-			r.graphicsReload = true;
-			GameState::door14Termites += 1;  // composer promotion 1→2 (lm0x2149)
-			return true;
-		}
-		// lm0xb646
-		if (Common::Rect(200, 20, 300, 160).contains(x, y)) {
-			GameState::door14Hinges = 1;
-			r.graphicsReload = true;
-			GameState::door14Hinges += 1;  // composer promotion 1→2 (lm0x218e)
-			return true;
-		}
-		// lm0xb6a6
-		if (Common::Rect(399, 169, 411, 181).contains(x, y)) {
+		// lm0xb646, lm0xb6a6
+		if (Common::Rect(200, 20, 300, 160).contains(x, y) || Common::Rect(399, 169, 411, 181).contains(x, y)) {
 			GameState::door14Hinges = 1;
 			r.graphicsReload = true;
 			GameState::door14Hinges += 1;  // composer promotion 1→2 (lm0x218e)
@@ -1329,39 +941,22 @@ static Room14 kRoom14;
 // ----- room 16 — Nursery -----
 class Room16 : public Room {
 public:
-	Room16() : Room(16, "Nursery", "room016.pix", "It was in this room; one hundred years ago tonight that your two great great    great grand cousins were murdered by a vampire. Some still believe that their   presence still exists in this very room.", 1) {}
+	Room16() : Room(
+		1, 16,
+		"Nursery",
+		"room016.pix",
+		"It was in this room; one hundred years ago tonight that your two great great    great grand "
+		"cousins were murdered by a vampire. Some still believe that their   presence still exists in "
+		"this very room."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x1902
-		if (Common::Rect(229, 40, 290, 168).contains(x, y)) {
-			r.reply = "This doorway leads into a closet.";
-			return true;
-		}
-		// 0x196a
-		if (Common::Rect(127, 62, 158, 106).contains(x, y)) {
-			r.reply = "A painting of a rose lies within the center of this gold frame.";
-			return true;
-		}
-		// 0x19d3
-		if (Common::Rect(121, 121, 168, 136).contains(x, y)) {
-			r.reply = "The pillow is very soft.";
-			return true;
-		}
-		// 0x1a4c
-		if (GameState::girls16 == 1 && Common::Rect(89, 120, 200, 180).contains(x, y)) {
-			r.reply = "It appears that these nice little girls are playing a game of 'Patty Cake.'";
-			return true;
-		}
-		// 0x1ab4
-		if (Common::Rect(89, 118, 193, 180).contains(x, y)) {
-			r.reply = "The bed sure would feel nice right now!";
-			return true;
-		}
-		// 0x1b1c
-		if (Common::Rect(17, 62, 57, 125).contains(x, y)) {
-			r.reply = "It's hard to make out. A wizard perhaps.";
-			return true;
-		}
+		POI(229, 40, 290, 168, "This doorway leads into a closet.")
+		POI(127, 62, 158, 106, "A painting of a rose lies within the center of this gold frame.")
+		POI(121, 121, 168, 136, "The pillow is very soft.")
+		if (GameState::girls16 == 1) POI(89, 120, 200, 180, "It appears that these nice little girls are playing a game of 'Patty Cake.'")
+		POI(89, 118, 193, 180, "The bed sure would feel nice right now!")
+		POI(17, 62, 57, 125, "It's hard to make out. A wizard perhaps.")
 		return false;
 	}
 
@@ -1372,14 +967,8 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x82da — door _doorRects[0] (doorCloset)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 71;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x833b — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x82da, lm0x833b — door _doorRects[0] (doorCloset); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 71;
 			r.incrementTurn = true;
 			return true;
@@ -1423,7 +1012,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1e77, draw lm0x2b6c — INFERRED frame (G1.PIX loads under the same guard; the two frames flicker at (123,140)/(103,120), lm0x4e9d/0x4eeb)
+		// load lm0x1488 (G1.PIX -> v22b6/buffer 0x1866), draw lm0x2b6c (buffer 0x1866) — raw-verified buffer pairing; G2.PIX loads into v25be/buffer 0x1870 at lm0x1e7c under the same guard but is only drawn by the main-loop flicker animation (lm0x4e9d/0x4eeb, not ported)
 		if (GameState::girls16 == 1)
 			g.drawSprite("G1.PIX", 103, 120);
 	}
@@ -1445,39 +1034,28 @@ static Room16 kRoom16;
 // ----- room 19 — Guest House -----
 class Room19 : public Room {
 public:
-	Room19() : Room(19, "Guest House", "room019.pix", "The guest house seems rather quiet tonight. The caretaker and his dog must be   digging something up for dinner.", 1) {}
+	Room19() : Room(
+		1, 19,
+		"Guest House",
+		"room019.pix",
+		"The guest house seems rather quiet tonight. The caretaker and his dog must be   digging "
+		"something up for dinner."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x840f — door _doorRects[0] (door19)
-		if (GameState::door19 == 1 && _doorRects[0].contains(x, y)) {
+		// lm0x840f, lm0x8545 — door _doorRects[0] (door19); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door19 == 1) {
 			r.targetRoom = 58;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x847d — door _doorRects[0] (door19)
-		if (GameState::door19 == 0 && _doorRects[0].contains(x, y)) {
+		// lm0x847d, lm0x85b2 — door _doorRects[0] (door19); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door19 == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
-		// lm0x84d3
-		if (Common::Rect(250, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8545 — marker _exitGlyphs[0]
-		if (GameState::door19 == 1 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 58;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x85b2 — marker _exitGlyphs[0]
-		if (GameState::door19 == 0 && _exitGlyphs[0].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x8608 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x84d3, lm0x8608 — marker _exitGlyphs[1]
+		if (Common::Rect(250, 160, 300, 180).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -1486,24 +1064,14 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		// lm0xaf6c
-		if (Common::Rect(130, 20, 160, 160).contains(x, y) && GameState::door19 == 1) {
+		// lm0xaf6c, lm0xafd1
+		if ((Common::Rect(130, 20, 160, 160).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
+			&& GameState::door19 == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
-		// lm0xafd1
-		if (Common::Rect(339, 139, 351, 151).contains(x, y) && GameState::door19 == 1) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb707
-		if (Common::Rect(130, 20, 160, 160).contains(x, y)) {
-			GameState::door19 = 1;
-			r.graphicsReload = true;
-			return true;
-		}
-		// lm0xb767
-		if (Common::Rect(339, 139, 351, 151).contains(x, y)) {
+		// lm0xb707, lm0xb767
+		if (Common::Rect(130, 20, 160, 160).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
 			GameState::door19 = 1;
 			r.graphicsReload = true;
 			return true;
@@ -1534,7 +1102,14 @@ static Room19 kRoom19;
 // ----- room 20 — Dark Figure -----
 class Room20 : public Room {
 public:
-	Room20() : Room(20, "Dark Figure", "room020.pix", "The dark figure seems unamused by your effort of destruction as he plunges his  hand into your chest; pulling out your heart. He raises it in the air as you    take your last look of this world and begin to enter his...", 1) {}
+	Room20() : Room(
+		1, 20,
+		"Dark Figure",
+		"room020.pix",
+		"The dark figure seems unamused by your effort of destruction as he plunges his  hand into your "
+		"chest; pulling out your heart. He raises it in the air as you    take your last look of this "
+		"world and begin to enter his..."
+	) {}
 
 };
 
@@ -1543,11 +1118,17 @@ static Room20 kRoom20;
 // ----- room 21 — Caretaker -----
 class Room21 : public Room {
 public:
-	Room21() : Room(21, "Caretaker", "room021.pix", "'Why ya try ta take me lantern?' Says an old caretaker standing before you; as  his dog continues to wail and shiver  at his feet.", 1) {}
+	Room21() : Room(
+		1, 21,
+		"Caretaker",
+		"room021.pix",
+		"'Why ya try ta take me lantern?' Says an old caretaker standing before you; as  his dog "
+		"continues to wail and shiver  at his feet."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x7be4 (shared by rooms 13, 21)
-		if (Common::Rect(100, 60, 250, 180).contains(x, y)) {
+		// lm0x7be4, lm0x7cc2 (shared by rooms 13, 21) — marker _exitGlyphs[1]
+		if (Common::Rect(100, 60, 250, 180).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -1555,12 +1136,6 @@ public:
 		// lm0x7c53 (shared by rooms 13, 21) — marker _exitGlyphs[0]
 		if (_exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 7;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x7cc2 (shared by rooms 13, 21) — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1643,7 +1218,14 @@ static Room21 kRoom21;
 // ----- room 22 — Hole -----
 class Room22 : public Room {
 public:
-	Room22() : Room(22, "Hole", "room022.pix", "The caretaker doesn't seem amused by your efforts of stealing his things. He    pushes you into the hole and begins shoveling fresh soil into your grave as his laughter echos throughout the sky.", 1) {}
+	Room22() : Room(
+		1, 22,
+		"Hole",
+		"room022.pix",
+		"The caretaker doesn't seem amused by your efforts of stealing his things. He    pushes you into "
+		"the hole and begins shoveling fresh soil into your grave as his laughter echos throughout the "
+		"sky."
+	) {}
 
 };
 
@@ -1652,64 +1234,26 @@ static Room22 kRoom22;
 // ----- room 23 — Garden -----
 class Room23 : public Room {
 public:
-	Room23() : Room(23, "Garden", "room023.pix", "It is here where rare plants and trees bloom. The entire garden is filled with  bushes; grass and shrubs from exotic seeds of centuries ago.", 1) {}
+	Room23() : Room(
+		1, 23,
+		"Garden",
+		"room023.pix",
+		"It is here where rare plants and trees bloom. The entire garden is filled with  bushes; grass "
+		"and shrubs from exotic seeds of centuries ago."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x46a7
-		if (Common::Rect(256, 69, 270, 166).contains(x, y)) {
-			r.reply = "Just your average post.";
-			return true;
-		}
-		// 0x470f
-		if (Common::Rect(203, 80, 256, 166).contains(x, y)) {
-			r.reply = "A cousin of the poinsettia family.";
-			return true;
-		}
-		// 0x4777
-		if (Common::Rect(188, 158, 224, 180).contains(x, y)) {
-			r.reply = "This water can is empty.";
-			return true;
-		}
-		// 0x47df
-		if (Common::Rect(159, 79, 206, 128).contains(x, y)) {
-			r.reply = "Perhaps it's the Fountain of Youth.";
-			return true;
-		}
-		// 0x4847
-		if (Common::Rect(114, 78, 144, 122).contains(x, y)) {
-			r.reply = "This looks like rare African 'Judeo Armo.'";
-			return true;
-		}
-		// 0x48af
-		if (Common::Rect(69, 68, 114, 89).contains(x, y)) {
-			r.reply = "Just an average peach tree.";
-			return true;
-		}
-		// 0x4917
-		if (Common::Rect(55, 120, 81, 169).contains(x, y)) {
-			r.reply = "This plant is an average fern.";
-			return true;
-		}
-		// 0x497f
-		if (Common::Rect(39, 69, 54, 166).contains(x, y)) {
-			r.reply = "The moonlight bounces off of this post.";
-			return true;
-		}
-		// 0x49e7
-		if (Common::Rect(39, 57, 272, 69).contains(x, y)) {
-			r.reply = "It's a strong wooden beam.";
-			return true;
-		}
-		// 0x4a4f
-		if (Common::Rect(2, 48, 39, 107).contains(x, y)) {
-			r.reply = "It's a 'Panzoria Fern.'";
-			return true;
-		}
-		// 0x4ab7
-		if (Common::Rect(2, 115, 39, 173).contains(x, y)) {
-			r.reply = "Ouch! It's a poisonous 'Magonizona' thorn bush. Better wash that cut fast!";
-			return true;
-		}
+		POI(256, 69, 270, 166, "Just your average post.")
+		POI(203, 80, 256, 166, "A cousin of the poinsettia family.")
+		POI(188, 158, 224, 180, "This water can is empty.")
+		POI(159, 79, 206, 128, "Perhaps it's the Fountain of Youth.")
+		POI(114, 78, 144, 122, "This looks like rare African 'Judeo Armo.'")
+		POI(69, 68, 114, 89, "Just an average peach tree.")
+		POI(55, 120, 81, 169, "This plant is an average fern.")
+		POI(39, 69, 54, 166, "The moonlight bounces off of this post.")
+		POI(39, 57, 272, 69, "It's a strong wooden beam.")
+		POI(2, 48, 39, 107, "It's a 'Panzoria Fern.'")
+		POI(2, 115, 39, 173, "Ouch! It's a poisonous 'Magonizona' thorn bush. Better wash that cut fast!")
 		return false;
 	}
 
@@ -1778,7 +1322,14 @@ static Room23 kRoom23;
 // ----- room 28 — Attic -----
 class Room28 : public Room {
 public:
-	Room28() : Room(28, "Attic", "room028.pix", "As you move toward the door the coffin lid slides off onto the floor. A huge    zombie-like creature gets out and begins to move towards you. Your fear freezes you; as he tears you apart; while your blood decorates his skin.", 1) {}
+	Room28() : Room(
+		1, 28,
+		"Attic",
+		"room028.pix",
+		"As you move toward the door the coffin lid slides off onto the floor. A huge    zombie-like "
+		"creature gets out and begins to move towards you. Your fear freezes you; as he tears you apart; "
+		"while your blood decorates his skin."
+	) {}
 
 };
 
@@ -1787,29 +1338,24 @@ static Room28 kRoom28;
 // ----- room 29 — Cemetery -----
 class Room29 : public Room {
 public:
-	Room29() : Room(29, "Cemetery", "room029.pix", "The eerie ambience from the strange sounds which echo throughout these trees    send shivers up your back. Graves and headstones completely cover these grounds;making your journey through this ghostly place more difficult with each step.", 1) {}
+	Room29() : Room(
+		1, 29,
+		"Cemetery",
+		"room029.pix",
+		"The eerie ambience from the strange sounds which echo throughout these trees    send shivers up "
+		"your back. Graves and headstones completely cover these grounds;making your journey through "
+		"this ghostly place more difficult with each step."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x86fb
-		if (Common::Rect(1, 50, 150, 160).contains(x, y)) {
+		// lm0x86fb, lm0x87bd — marker _exitGlyphs[0]
+		if (Common::Rect(1, 50, 150, 160).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 19;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x875c
-		if (Common::Rect(200, 100, 300, 160).contains(x, y)) {
-			r.targetRoom = 55;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x87bd — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 19;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x881e — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x875c, lm0x881e — marker _exitGlyphs[1]
+		if (Common::Rect(200, 100, 300, 160).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 55;
 			r.incrementTurn = true;
 			return true;
@@ -1838,44 +1384,28 @@ static Room29 kRoom29;
 // ----- room 32 — Study -----
 class Room32 : public Room {
 public:
-	Room32() : Room(32, "Study", "room032.pix", "This study is filled with books dating back to the eleventh century. Each book; once printed on clean white paper; now covered with dust and layered in cobwebs.Most pages so worn you can barely make out the words. On the table lies a skull with a lit candle inside it; providing a light in which to read by.", 1) {}
+	Room32() : Room(
+		1, 32,
+		"Study",
+		"room032.pix",
+		"This study is filled with books dating back to the eleventh century. Each book; once printed on "
+		"clean white paper; now covered with dust and layered in cobwebs.Most pages so worn you can "
+		"barely make out the words. On the table lies a skull with a lit candle inside it; providing a "
+		"light in which to read by."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x1db9
-		if (Common::Rect(210, 41, 290, 186).contains(x, y)) {
-			r.reply = "The bookcase contains mostly ghost stories.";
-			return true;
-		}
-		// 0x1e21
-		if (Common::Rect(114, 52, 192, 169).contains(x, y)) {
-			r.reply = "This bookcase is empty.";
-			return true;
-		}
-		// 0x1e97
-		if (Common::Rect(80, 52, 110, 100).contains(x, y)) {
-			r.reply = "The barometer predicts rain.";
-			return true;
-		}
-		// 0x1f0d: book on the study table — original: cond TRUE -> jmp lm 0x6aff (bookmark reader), FALSE -> next entry
+		POI(210, 41, 290, 186, "The bookcase contains mostly ghost stories.")
+		POI(114, 52, 192, 169, "This bookcase is empty.")
+		POI(80, 52, 110, 100, "The barometer predicts rain.")
+		// book on the study table (bookmark reader)
 		if (Common::Rect(31, 124, 101, 139).contains(x, y)) {
 			r.special = kExSpecialBookReader;
 			return true;
 		}
-		// 0x1f6f
-		if (Common::Rect(10, 120, 40, 142).contains(x, y)) {
-			r.reply = "The lit candle illuminates the skull's head.";
-			return true;
-		}
-		// 0x1fe5
-		if (Common::Rect(2, 141, 94, 186).contains(x, y)) {
-			r.reply = "This table is made of oak and is very sturdy.";
-			return true;
-		}
-		// 0x205b
-		if (Common::Rect(14, 43, 70, 116).contains(x, y)) {
-			r.reply = "It's just your average chalkboard.";
-			return true;
-		}
+		POI(10, 120, 40, 142, "The lit candle illuminates the skull's head.")
+		POI(2, 141, 94, 186, "This table is made of oak and is very sturdy.")
+		POI(14, 43, 70, 116, "It's just your average chalkboard.")
 		return false;
 	}
 
@@ -1886,14 +1416,8 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x8958 (shared by rooms 32, 33)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 14;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x89c7 (shared by rooms 32, 33) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x8958, lm0x89c7 (shared by rooms 32, 33) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 14;
 			r.incrementTurn = true;
 			return true;
@@ -1939,73 +1463,39 @@ static Room32 kRoom32;
 // ----- room 33 — Study -----
 class Room33 : public Room {
 public:
-	Room33() : Room(33, "Study", "room033.pix", "A secret passage is revealed behind the bare bookcase at the back of this room. A musty smell comes from within the secret doorway which leads into darkness.", 1) {}
+	Room33() : Room(
+		1, 33,
+		"Study",
+		"room033.pix",
+		"A secret passage is revealed behind the bare bookcase at the back of this room. A musty smell "
+		"comes from within the secret doorway which leads into darkness."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x1db9
-		if (Common::Rect(210, 41, 290, 186).contains(x, y)) {
-			r.reply = "The bookcase contains mostly ghost stories.";
-			return true;
-		}
-		// 0x1e97
-		if (Common::Rect(80, 52, 110, 100).contains(x, y)) {
-			r.reply = "The barometer predicts rain.";
-			return true;
-		}
-		// 0x1f0d: book on the study table — original: cond TRUE -> jmp lm 0x6aff (bookmark reader), FALSE -> next entry
+		POI(210, 41, 290, 186, "The bookcase contains mostly ghost stories.")
+		POI(80, 52, 110, 100, "The barometer predicts rain.")
+		// book on the study table (bookmark reader)
 		if (Common::Rect(31, 124, 101, 139).contains(x, y)) {
 			r.special = kExSpecialBookReader;
 			return true;
 		}
-		// 0x1f6f
-		if (Common::Rect(10, 120, 40, 142).contains(x, y)) {
-			r.reply = "The lit candle illuminates the skull's head.";
-			return true;
-		}
-		// 0x1fe5
-		if (Common::Rect(2, 141, 94, 186).contains(x, y)) {
-			r.reply = "This table is made of oak and is very sturdy.";
-			return true;
-		}
-		// 0x205b
-		if (Common::Rect(14, 43, 70, 116).contains(x, y)) {
-			r.reply = "It's just your average chalkboard.";
-			return true;
-		}
-		// 0x20c3
-		if (Common::Rect(161, 53, 209, 169).contains(x, y)) {
-			r.reply = "This bookcase is empty.";
-			return true;
-		}
-		// 0x212b
-		if (Common::Rect(104, 56, 161, 162).contains(x, y)) {
-			r.reply = "A secret passage leads into darkness.";
-			return true;
-		}
+		POI(10, 120, 40, 142, "The lit candle illuminates the skull's head.")
+		POI(2, 141, 94, 186, "This table is made of oak and is very sturdy.")
+		POI(14, 43, 70, 116, "It's just your average chalkboard.")
+		POI(161, 53, 209, 169, "This bookcase is empty.")
+		POI(104, 56, 161, 162, "A secret passage leads into darkness.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x8958 (shared by rooms 32, 33)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
+		// lm0x8958, lm0x89c7 (shared by rooms 32, 33) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 14;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x89c7 (shared by rooms 32, 33) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 14;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8a28 — door _doorRects[0] (doorBookcase)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 49;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8a89 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x8a28, lm0x8a89 — door _doorRects[0] (doorBookcase); marker _exitGlyphs[1]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 49;
 			r.incrementTurn = true;
 			return true;
@@ -2044,83 +1534,38 @@ static Room33 kRoom33;
 // ----- room 34 — Hallway -----
 class Room34 : public Room {
 public:
-	Room34() : Room(34, "Hallway", "room034.pix", "The decor in this haunting hall depicts a style from the fifteenth century. Its walls are covered with plaques and paintings from times unknown by anyone but   your late aunt. Her presence lies within these walls of decor as memories haunt your mind from times long ago.", 1) {}
+	Room34() : Room(
+		1, 34,
+		"Hallway",
+		"room034.pix",
+		"The decor in this haunting hall depicts a style from the fifteenth century. Its walls are "
+		"covered with plaques and paintings from times unknown by anyone but   your late aunt. Her "
+		"presence lies within these walls of decor as memories haunt your mind from times long ago."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x07b1
-		if (Common::Rect(254, 20, 290, 85).contains(x, y)) {
-			r.reply = "This flag looks like it's from the sixteenth century.";
-			return true;
-		}
-		// 0x082a
-		if (Common::Rect(229, 83, 290, 175).contains(x, y) && GameState::fire34 == 1) {
-			r.reply = "The lit fire illuminates the room.";
-			return true;
-		}
-		// 0x0892
-		if (Common::Rect(229, 83, 290, 175).contains(x, y)) {
-			r.reply = "This fireplace hasn't been used in years.";
-			return true;
-		}
-		// 0x08fa
-		if (Common::Rect(224, 27, 245, 77).contains(x, y)) {
-			r.reply = "A picture your aunt took while vacationing in Hawaii.";
-			return true;
-		}
-		// 0x0962
-		if (Common::Rect(130, 38, 221, 142).contains(x, y)) {
-			r.reply = "This doorway leads into the kitchen.";
-			return true;
-		}
-		// 0x09ca
-		if (Common::Rect(71, 46, 122, 103).contains(x, y)) {
-			r.reply = "Old war relics from the World War II.";
-			return true;
-		}
-		// 0x0a32
-		if (Common::Rect(60, 20, 130, 50).contains(x, y)) {
-			r.reply = "It's just another fish your uncle caught.";
-			return true;
-		}
-		// 0x0a9a
-		if (Common::Rect(43, 88, 100, 170).contains(x, y)) {
-			r.reply = "A dusty sheet protects the old chair.";
-			return true;
-		}
-		// 0x0b02
-		if (Common::Rect(26, 145, 247, 186).contains(x, y)) {
-			r.reply = "This rug is covered with dust.";
-			return true;
-		}
-		// 0x0b6a
-		if (Common::Rect(2, 41, 13, 88).contains(x, y)) {
-			r.reply = "It's a portrait of someone you don't know.";
-			return true;
-		}
+		POI(254, 20, 290, 85, "This flag looks like it's from the sixteenth century.")
+		if (GameState::fire34 == 1) POI(229, 83, 290, 175, "The lit fire illuminates the room.")
+		POI(229, 83, 290, 175, "This fireplace hasn't been used in years.")
+		POI(224, 27, 245, 77, "A picture your aunt took while vacationing in Hawaii.")
+		POI(130, 38, 221, 142, "This doorway leads into the kitchen.")
+		POI(71, 46, 122, 103, "Old war relics from the World War II.")
+		POI(60, 20, 130, 50, "It's just another fish your uncle caught.")
+		POI(43, 88, 100, 170, "A dusty sheet protects the old chair.")
+		POI(26, 145, 247, 186, "This rug is covered with dust.")
+		POI(2, 41, 13, 88, "It's a portrait of someone you don't know.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x8aea
-		if (Common::Rect(1, 20, 80, 180).contains(x, y)) {
+		// lm0x8aea, lm0x8bac — marker _exitGlyphs[0]
+		if (Common::Rect(1, 20, 80, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 4;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x8b4b — door _doorRects[0] (doorKitchen)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 35;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8bac — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 4;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8c0d — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x8b4b, lm0x8c0d — door _doorRects[0] (doorKitchen); marker _exitGlyphs[1]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 35;
 			r.incrementTurn = true;
 			return true;
@@ -2169,57 +1614,33 @@ static Room34 kRoom34;
 // ----- room 35 — Kitchen -----
 class Room35 : public Room {
 public:
-	Room35() : Room(35, "Kitchen", "room035.pix", "The style in this kitchen is one of great mystery. It contains no stove or re-  frigerator; making it a mystery on how your aunt became a gourmet cook.", 1) {}
+	Room35() : Room(
+		1, 35,
+		"Kitchen",
+		"room035.pix",
+		"The style in this kitchen is one of great mystery. It contains no stove or re-  frigerator; "
+		"making it a mystery on how your aunt became a gourmet cook."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x0bd2
-		if (Common::Rect(156, 34, 193, 75).contains(x, y)) {
-			r.reply = "The fixture is from centuries ago.";
-			return true;
-		}
-		// 0x0c3a
-		if (Common::Rect(55, 61, 290, 110).contains(x, y)) {
-			r.reply = "Some real quality made cabinetry. (Although, the hinges look a little rusty.)";
-			return true;
-		}
-		// 0x0ca2
-		if (Common::Rect(75, 112, 136, 169).contains(x, y)) {
-			r.reply = "The sink is filled with dust and cobwebs and the faucet knob is labeled 'COLD.'";
-			return true;
-		}
-		// 0x0d0a
-		if (Common::Rect(140, 135, 290, 186).contains(x, y)) {
-			r.reply = "There are millions of tiny cuts and scrapes engraved on the table's surface.";
-			return true;
-		}
-		// 0x0d83
-		if (GameState::kitchenCabinets != 1 && Common::Rect(2, 62, 25, 186).contains(x, y)) {
-			r.reply = "The doorway leads into the dining room.";
-			return true;
-		}
-		// 0x0e0a
-		if (GameState::kitchenCabinets == 1 && GameState::key == 0 && Common::Rect(10, 40, 60, 100).contains(x, y)) {
-			r.reply = "This key is made of solid gold.";
-			return true;
-		}
+		POI(156, 34, 193, 75, "The fixture is from centuries ago.")
+		POI(55, 61, 290, 110, "Some real quality made cabinetry. (Although, the hinges look a little rusty.)")
+		POI(75, 112, 136, 169, "The sink is filled with dust and cobwebs and the faucet knob is labeled 'COLD.'")
+		POI(140, 135, 290, 186, "There are millions of tiny cuts and scrapes engraved on the table's surface.")
+		if (GameState::kitchenCabinets != 1) POI(2, 62, 25, 186, "The doorway leads into the dining room.")
+		if (GameState::kitchenCabinets == 1 && GameState::key == 0) POI(10, 40, 60, 100, "This key is made of solid gold.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x8ccf
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
+		// lm0x8ccf, lm0x8e53 — marker _exitGlyphs[2]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 34;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x8d30 — door _doorRects[0] (doorDiningRoom)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 39;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8d91 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x8d30, lm0x8d91 — door _doorRects[0] (doorDiningRoom); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 39;
 			r.incrementTurn = true;
 			return true;
@@ -2227,12 +1648,6 @@ public:
 		// lm0x8df2 — marker _exitGlyphs[1]
 		if (_exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 60;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8e53 — marker _exitGlyphs[2]
-		if (_exitGlyphs[2].contains(x, y)) {
-			r.targetRoom = 34;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2245,6 +1660,7 @@ public:
 			GameState::kitchenKeyVisible = 0;
 			GameState::kitchenCabinets = 2;
 			GameState::key = 1;
+			GameState::inventoryChanged = 1;  // score trigger: original composer slot machine lm0x2d03 (key slot draw sets v19be = 1.0)
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2350,63 +1766,34 @@ static Room35 kRoom35;
 // ----- room 39 — Dining Room -----
 class Room39 : public Room {
 public:
-	Room39() : Room(39, "Dining Room", "room039.pix", "Memories of your aunt remind you of the haunting celebrations once held in this room. Strange sightings once seen from this glass window send shivers up your   back as memories haunt you from long ago.", 1) {}
+	Room39() : Room(
+		1, 39,
+		"Dining Room",
+		"room039.pix",
+		"Memories of your aunt remind you of the haunting celebrations once held in this room. Strange "
+		"sightings once seen from this glass window send shivers up your   back as memories haunt you "
+		"from long ago."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x0e80
-		if (GameState::platterCover == 0 && Common::Rect(160, 100, 186, 117).contains(x, y)) {
-			r.reply = "This shiny serving platter cover is the only thing that separates you from what might be FOOD!";
-			return true;
-		}
-		// 0x0ee8
-		if (Common::Rect(103, 97, 269, 180).contains(x, y)) {
-			r.reply = "This solid wood table with matching chairs provided a meeting place at one time.";
-			return true;
-		}
-		// 0x0f50
-		if (Common::Rect(229, 2, 290, 97).contains(x, y)) {
-			r.reply = "A view of the cemetery is given through this window.";
-			return true;
-		}
-		// 0x0fb8
-		if (Common::Rect(80, 20, 204, 85).contains(x, y)) {
-			r.reply = "The flags give a festive touch to this room.";
-			return true;
-		}
-		// 0x1020
-		if (Common::Rect(38, 60, 80, 146).contains(x, y)) {
-			r.reply = "A 'middle age' knight statue stands in the dining room.";
-			return true;
-		}
-		// 0x1088
-		if (Common::Rect(2, 32, 21, 145).contains(x, y)) {
-			r.reply = "This doorway leads into the Room of War.";
-			return true;
-		}
+		if (GameState::platterCover == 0) POI(160, 100, 186, 117, "This shiny serving platter cover is the only thing that separates you from what might be FOOD!")
+		POI(103, 97, 269, 180, "This solid wood table with matching chairs provided a meeting place at one time.")
+		POI(229, 2, 290, 97, "A view of the cemetery is given through this window.")
+		POI(80, 20, 204, 85, "The flags give a festive touch to this room.")
+		POI(38, 60, 80, 146, "A 'middle age' knight statue stands in the dining room.")
+		POI(2, 32, 21, 145, "This doorway leads into the Room of War.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x8eb4 — door _doorRects[0] (doorWarRoom)
-		if (_doorRects[0].contains(x, y)) {
+		// lm0x8eb4, lm0x8f76 — door _doorRects[0] (doorWarRoom); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 4;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x8f15
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 35;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8f76 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 4;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x8fd7 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
+		// lm0x8f15, lm0x8fd7 — marker _exitGlyphs[1]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[1].contains(x, y)) {
 			r.targetRoom = 35;
 			r.incrementTurn = true;
 			return true;
@@ -2462,139 +1849,67 @@ static Room39 kRoom39;
 // ----- room 40 — Hallway -----
 class Room40 : public Room {
 public:
-	Room40() : Room(40, "Hallway", "room040.pix", "This upstairs hallway provides access to four doors; of which behind each is un-known. The floorboards creak beneath your feet as you stand in decision of the  door to be opened.", 1) {}
+	Room40() : Room(
+		1, 40,
+		"Hallway",
+		"room040.pix",
+		"This upstairs hallway provides access to four doors; of which behind each is un-known. The "
+		"floorboards creak beneath your feet as you stand in decision of the  door to be opened."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x2957
-		if (GameState::key < 3 && Common::Rect(251, 25, 290, 173).contains(x, y)) {
-			r.reply = "This door contains a padlock which is locked.";
-			return true;
-		}
-		// 0x29d0
-		if (GameState::key == 3 && Common::Rect(251, 25, 290, 173).contains(x, y)) {
-			r.reply = "This door has been unlocked.";
-			return true;
-		}
-		// 0x2a46
-		if (GameState::door40Dark == 0 && Common::Rect(220, 36, 251, 137).contains(x, y)) {
-			r.reply = "This door is closed.";
-			return true;
-		}
-		// 0x2abc
-		if (GameState::door40Dark != 0 && Common::Rect(220, 36, 251, 137).contains(x, y)) {
-			r.reply = "This doorway leads into darkness.";
-			return true;
-		}
-		// 0x2b33
-		if (GameState::door40Bedroom == 0 && Common::Rect(73, 40, 109, 134).contains(x, y)) {
-			r.reply = "This door is closed.";
-			return true;
-		}
-		// 0x2baa
-		if (GameState::door40Bedroom != 0 && Common::Rect(73, 40, 109, 134).contains(x, y)) {
-			r.reply = "This doorway leads into a bedroom.";
-			return true;
-		}
-		// 0x2c20
-		if (GameState::door40Animal == 0 && Common::Rect(17, 20, 68, 170).contains(x, y)) {
-			r.reply = "Placed in the center of this closed door is the head of an animal of some sort.";
-			return true;
-		}
-		// 0x2c96
-		if (GameState::door40Animal != 0 && Common::Rect(17, 20, 68, 170).contains(x, y)) {
-			r.reply = "This doorway leads into darkness.";
-			return true;
-		}
+		if (GameState::key < 3) POI(251, 25, 290, 173, "This door contains a padlock which is locked.")
+		if (GameState::key == 3) POI(251, 25, 290, 173, "This door has been unlocked.")
+		if (GameState::door40Dark == 0) POI(220, 36, 251, 137, "This door is closed.")
+		if (GameState::door40Dark != 0) POI(220, 36, 251, 137, "This doorway leads into darkness.")
+		if (GameState::door40Bedroom == 0) POI(73, 40, 109, 134, "This door is closed.")
+		if (GameState::door40Bedroom != 0) POI(73, 40, 109, 134, "This doorway leads into a bedroom.")
+		if (GameState::door40Animal == 0) POI(17, 20, 68, 170, "Placed in the center of this closed door is the head of an animal of some sort.")
+		if (GameState::door40Animal != 0) POI(17, 20, 68, 170, "This doorway leads into darkness.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9058 — door _doorRects[0] (door40Animal)
-		if (GameState::door40Animal > 1 && GameState::bedroomSelect == 0 && _doorRects[0].contains(x, y)) {
+		// lm0x9058, lm0x9578 — door _doorRects[0] (door40Animal); marker _exitGlyphs[2]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y))
+			&& GameState::door40Animal > 1
+			&& GameState::bedroomSelect == 0) {
 			r.targetRoom = 42;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x90d9 — door _doorRects[0] (door40Animal)
-		if (GameState::door40Animal > 1 && GameState::bedroomSelect == 1 && _doorRects[0].contains(x, y)) {
+		// lm0x90d9, lm0x95f8 — door _doorRects[0] (door40Animal); marker _exitGlyphs[2]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y))
+			&& GameState::door40Animal > 1
+			&& GameState::bedroomSelect == 1) {
 			r.targetRoom = 43;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x9146 — door _doorRects[0] (door40Animal)
-		if (GameState::door40Animal == 0 && _doorRects[0].contains(x, y)) {
+		// lm0x9146, lm0x9222, lm0x92f6, lm0x93ca, lm0x9503, lm0x96ca, lm0x978d, lm0x97ef — door _doorRects[0] (door40Animal); door _doorRects[1] (door40Bedroom); door _doorRects[2] (door40Dark); marker _exitGlyphs[0]; marker _exitGlyphs[1]; marker _exitGlyphs[2]; door _doorRects[3] (door40Padlock); marker _exitGlyphs[4]
+		if (((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y)) && GameState::door40Animal == 0)
+			|| ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door40Bedroom == 0)
+			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door40Dark == 0)
+			|| ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && GameState::door40Padlock == 0)) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
-		// lm0x91b5 — door _doorRects[1] (door40Bedroom)
-		if (GameState::door40Bedroom > 1 && _doorRects[1].contains(x, y)) {
+		// lm0x91b5, lm0x935d — door _doorRects[1] (door40Bedroom); marker _exitGlyphs[0]
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door40Bedroom > 1) {
 			r.targetRoom = 46;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x9222 — door _doorRects[1] (door40Bedroom)
-		if (GameState::door40Bedroom == 0 && _doorRects[1].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x9289 — door _doorRects[2] (door40Dark)
-		if (GameState::door40Dark > 1 && _doorRects[2].contains(x, y)) {
+		// lm0x9289, lm0x9431 — door _doorRects[2] (door40Dark); marker _exitGlyphs[1]
+		if ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door40Dark > 1) {
 			r.targetRoom = 52;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x92f6 — door _doorRects[2] (door40Dark)
-		if (GameState::door40Dark == 0 && _doorRects[2].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x935d — marker _exitGlyphs[0]
-		if (GameState::door40Bedroom > 1 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 46;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x93ca — marker _exitGlyphs[0]
-		if (GameState::door40Bedroom == 0 && _exitGlyphs[0].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x9431 — marker _exitGlyphs[1]
-		if (GameState::door40Dark > 1 && _exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 52;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x94a1 — marker _exitGlyphs[1]
-		if (GameState::door40Dark > 1 && _exitGlyphs[1].contains(x, y)) {
+		// lm0x94a1, lm0x9668 — marker _exitGlyphs[1]; marker _exitGlyphs[2]
+		if ((_exitGlyphs[1].contains(x, y) && GameState::door40Dark > 1)
+			|| (_exitGlyphs[2].contains(x, y) && GameState::door40Animal > 1)) {
 			r.message = Command::kGoMsgAlreadyOpen;
-			return true;
-		}
-		// lm0x9503 — marker _exitGlyphs[1]
-		if (GameState::door40Dark == 0 && _exitGlyphs[1].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x9578 — marker _exitGlyphs[2]
-		if (GameState::door40Animal > 1 && GameState::bedroomSelect == 0 && _exitGlyphs[2].contains(x, y)) {
-			r.targetRoom = 42;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x95f8 — marker _exitGlyphs[2]
-		if (GameState::door40Animal > 1 && GameState::bedroomSelect == 1 && _exitGlyphs[2].contains(x, y)) {
-			r.targetRoom = 43;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9668 — marker _exitGlyphs[2]
-		if (GameState::door40Animal > 1 && _exitGlyphs[2].contains(x, y)) {
-			r.message = Command::kGoMsgAlreadyOpen;
-			return true;
-		}
-		// lm0x96ca — marker _exitGlyphs[2]
-		if (GameState::door40Animal == 0 && _exitGlyphs[2].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
 		// lm0x9720 — marker _exitGlyphs[3]
@@ -2603,24 +1918,8 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0x978d — door _doorRects[3] (door40Padlock)
-		if (GameState::door40Padlock == 0 && _doorRects[3].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x97ef — marker _exitGlyphs[4]
-		if (GameState::door40Padlock == 0 && _exitGlyphs[4].contains(x, y)) {
-			r.message = Command::kGoMsgCantWalk;
-			return true;
-		}
-		// lm0x9853 — door _doorRects[3] (door40Padlock)
-		if (!(GameState::door40Padlock <= 0) && _doorRects[3].contains(x, y)) {
-			r.targetRoom = 65;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x98c2 — marker _exitGlyphs[4]
-		if (!(GameState::door40Padlock <= 0) && _exitGlyphs[4].contains(x, y)) {
+		// lm0x9853, lm0x98c2 — door _doorRects[3] (door40Padlock); marker _exitGlyphs[4]
+		if ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && !(GameState::door40Padlock <= 0)) {
 			r.targetRoom = 65;
 			r.incrementTurn = true;
 			return true;
@@ -2629,107 +1928,44 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		// lm0xb102
-		if (Common::Rect(1, 20, 70, 160).contains(x, y) && GameState::door40Animal > 0) {
+		// lm0xb102, lm0xb164, lm0xb1c6, lm0xb228, lm0xb28a, lm0xb2ec, lm0xb34e, lm0xb3b0
+		if (((Common::Rect(1, 20, 70, 160).contains(x, y) || Common::Rect(314, 169, 331, 181).contains(x, y)) && GameState::door40Animal > 0)
+			|| ((Common::Rect(70, 20, 150, 160).contains(x, y) || Common::Rect(314, 139, 331, 151).contains(x, y)) && GameState::door40Bedroom > 0)
+			|| ((Common::Rect(200, 20, 250, 160).contains(x, y) || Common::Rect(379, 139, 391, 151).contains(x, y)) && GameState::door40Dark > 0)
+			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y)) && GameState::door40Padlock > 0)) {
 			r.message = "The door is already open!";
 			return true;
 		}
-		// lm0xb164
-		if (Common::Rect(70, 20, 150, 160).contains(x, y) && GameState::door40Bedroom > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb1c6
-		if (Common::Rect(200, 20, 250, 160).contains(x, y) && GameState::door40Dark > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb228
-		if (Common::Rect(314, 139, 331, 151).contains(x, y) && GameState::door40Bedroom > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb28a
-		if (Common::Rect(379, 139, 391, 151).contains(x, y) && GameState::door40Dark > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb2ec
-		if (Common::Rect(314, 169, 331, 181).contains(x, y) && GameState::door40Animal > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb34e
-		if (Common::Rect(250, 20, 300, 160).contains(x, y) && GameState::door40Padlock > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xb3b0
-		if (Common::Rect(379, 169, 391, 181).contains(x, y) && GameState::door40Padlock > 0) {
-			r.message = "The door is already open!";
-			return true;
-		}
-		// lm0xbab9
-		if (Common::Rect(1, 20, 70, 160).contains(x, y)) {
+		// lm0xbab9, lm0xbc98
+		if (Common::Rect(1, 20, 70, 160).contains(x, y) || Common::Rect(314, 169, 331, 181).contains(x, y)) {
 			GameState::door40Animal = 1;
 			r.graphicsReload = true;
 			GameState::door40Animal += 1;  // composer promotion 1→2 (lm0x24ba)
 			return true;
 		}
-		// lm0xbb18
-		if (Common::Rect(70, 20, 150, 160).contains(x, y)) {
+		// lm0xbb18, lm0xbbd8
+		if (Common::Rect(70, 20, 150, 160).contains(x, y) || Common::Rect(314, 139, 331, 151).contains(x, y)) {
 			GameState::door40Bedroom = 1;
 			r.graphicsReload = true;
 			GameState::door40Bedroom += 1;  // composer promotion 1→2 (lm0x24ff)
 			return true;
 		}
-		// lm0xbb78
-		if (Common::Rect(200, 20, 250, 160).contains(x, y)) {
+		// lm0xbb78, lm0xbc38
+		if (Common::Rect(200, 20, 250, 160).contains(x, y) || Common::Rect(379, 139, 391, 151).contains(x, y)) {
 			GameState::door40Dark = 1;
 			r.graphicsReload = true;
 			GameState::door40Dark += 1;  // composer promotion 1→2 (lm0x2544)
 			return true;
 		}
-		// lm0xbbd8
-		if (Common::Rect(314, 139, 331, 151).contains(x, y)) {
-			GameState::door40Bedroom = 1;
-			r.graphicsReload = true;
-			GameState::door40Bedroom += 1;  // composer promotion 1→2 (lm0x24ff)
-			return true;
-		}
-		// lm0xbc38
-		if (Common::Rect(379, 139, 391, 151).contains(x, y)) {
-			GameState::door40Dark = 1;
-			r.graphicsReload = true;
-			GameState::door40Dark += 1;  // composer promotion 1→2 (lm0x2544)
-			return true;
-		}
-		// lm0xbc98
-		if (Common::Rect(314, 169, 331, 181).contains(x, y)) {
-			GameState::door40Animal = 1;
-			r.graphicsReload = true;
-			GameState::door40Animal += 1;  // composer promotion 1→2 (lm0x24ba)
-			return true;
-		}
-		// lm0xbd09
-		if (Common::Rect(250, 20, 300, 160).contains(x, y) && GameState::key < 3) {
+		// lm0xbd09, lm0xbd82
+		if ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y))
+			&& GameState::key < 3) {
 			r.message = "That door is locked!";
 			return true;
 		}
-		// lm0xbd82
-		if (Common::Rect(379, 169, 391, 181).contains(x, y) && GameState::key < 3) {
-			r.message = "That door is locked!";
-			return true;
-		}
-		// lm0xbdfb
-		if (Common::Rect(250, 20, 300, 160).contains(x, y) && GameState::key == 3) {
-			GameState::door40Padlock = 1;
-			r.graphicsReload = true;
-			GameState::door40Padlock += 1;  // composer promotion 1→2 (lm0x2589)
-			return true;
-		}
-		// lm0xbe6c
-		if (Common::Rect(379, 169, 391, 181).contains(x, y) && GameState::key == 3) {
+		// lm0xbdfb, lm0xbe6c
+		if ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y))
+			&& GameState::key == 3) {
 			GameState::door40Padlock = 1;
 			r.graphicsReload = true;
 			GameState::door40Padlock += 1;  // composer promotion 1→2 (lm0x2589)
@@ -2794,61 +2030,30 @@ static Room40 kRoom40;
 // ----- room 42 — Bedroom -----
 class Room42 : public Room {
 public:
-	Room42() : Room(42, "Bedroom", "room042.pix", "An antique closet stands in the middle of this ghostly room adding to its  old  english style decor. The walls are covered with paintings and pictures contain- ing memories of your aunt and her friends.", 1) {}
+	Room42() : Room(
+		1, 42,
+		"Bedroom",
+		"room042.pix",
+		"An antique closet stands in the middle of this ghostly room adding to its  old  english style "
+		"decor. The walls are covered with paintings and pictures contain- ing memories of your aunt and "
+		"her friends."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x2d0c
-		if (Common::Rect(256, 152, 290, 186).contains(x, y)) {
-			r.reply = "There is nothing on the nightstand.";
-			return true;
-		}
-		// 0x2d82
-		if (Common::Rect(222, 48, 236, 79).contains(x, y)) {
-			r.reply = "This plaque contains a pressed leaf.";
-			return true;
-		}
-		// 0x2df8
-		if (Common::Rect(206, 68, 222, 101).contains(x, y)) {
-			r.reply = "This is a silhoutte of your aunt.";
-			return true;
-		}
-		// 0x2e6e
-		if (Common::Rect(116, 114, 290, 168).contains(x, y)) {
-			r.reply = "The bed looks very soft.";
-			return true;
-		}
-		// 0x2ed6
-		if (Common::Rect(88, 53, 191, 148).contains(x, y)) {
-			r.reply = "This antique closet must be worth a fortune.";
-			return true;
-		}
-		// 0x303e
-		if (Common::Rect(57, 148, 253, 186).contains(x, y)) {
-			r.reply = "This looks like an contempory mosaic.";
-			return true;
-		}
-		// 0x30b4
-		if (Common::Rect(38, 45, 64, 159).contains(x, y)) {
-			r.reply = "This doorway leads into a bathroom.";
-			return true;
-		}
-		// 0x312a
-		if (Common::Rect(13, 54, 31, 101).contains(x, y)) {
-			r.reply = "The picture resembles a ghost. Probably one of your aunt's friends.";
-			return true;
-		}
+		POI(256, 152, 290, 186, "There is nothing on the nightstand.")
+		POI(222, 48, 236, 79, "This plaque contains a pressed leaf.")
+		POI(206, 68, 222, 101, "This is a silhoutte of your aunt.")
+		POI(116, 114, 290, 168, "The bed looks very soft.")
+		POI(88, 53, 191, 148, "This antique closet must be worth a fortune.")
+		POI(57, 148, 253, 186, "This looks like an contempory mosaic.")
+		POI(38, 45, 64, 159, "This doorway leads into a bathroom.")
+		POI(13, 54, 31, 101, "The picture resembles a ghost. Probably one of your aunt's friends.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9931 (shared by rooms 42, 43) — door _doorRects[0] (doorBathroom)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 44;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x99ae (shared by rooms 42, 43) — marker _exitGlyphs[0]
-		if (GameState::bathroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0x9931, lm0x99ae (shared by rooms 42, 43) — door _doorRects[0] (doorBathroom); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y) && GameState::bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
@@ -2896,66 +2101,29 @@ static Room42 kRoom42;
 // ----- room 43 — Bedroom -----
 class Room43 : public Room {
 public:
-	Room43() : Room(43, "Bedroom", "room043.pix", nullptr, 1) {}
+	Room43() : Room(
+		1, 43,
+		"Bedroom",
+		"room043.pix",
+		nullptr
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x2d0c
-		if (Common::Rect(256, 152, 290, 186).contains(x, y)) {
-			r.reply = "There is nothing on the nightstand.";
-			return true;
-		}
-		// 0x2d82
-		if (Common::Rect(222, 48, 236, 79).contains(x, y)) {
-			r.reply = "This plaque contains a pressed leaf.";
-			return true;
-		}
-		// 0x2df8
-		if (Common::Rect(206, 68, 222, 101).contains(x, y)) {
-			r.reply = "This is a silhoutte of your aunt.";
-			return true;
-		}
-		// 0x2e6e
-		if (Common::Rect(116, 114, 290, 168).contains(x, y)) {
-			r.reply = "The bed looks very soft.";
-			return true;
-		}
-		// 0x2f4f
-		if (GameState::girlState != 1 && Common::Rect(88, 53, 191, 148).contains(x, y)) {
-			r.reply = "The antique closet is empty.";
-			return true;
-		}
-		// 0x2fc8
-		if (GameState::girlState == 1 && Common::Rect(88, 53, 191, 148).contains(x, y)) {
-			r.reply = "There is a dead girl inside this closet.";
-			return true;
-		}
-		// 0x303e
-		if (Common::Rect(57, 148, 253, 186).contains(x, y)) {
-			r.reply = "This looks like an contempory mosaic.";
-			return true;
-		}
-		// 0x30b4
-		if (Common::Rect(38, 45, 64, 159).contains(x, y)) {
-			r.reply = "This doorway leads into a bathroom.";
-			return true;
-		}
-		// 0x312a
-		if (Common::Rect(13, 54, 31, 101).contains(x, y)) {
-			r.reply = "The picture resembles a ghost. Probably one of your aunt's friends.";
-			return true;
-		}
+		POI(256, 152, 290, 186, "There is nothing on the nightstand.")
+		POI(222, 48, 236, 79, "This plaque contains a pressed leaf.")
+		POI(206, 68, 222, 101, "This is a silhoutte of your aunt.")
+		POI(116, 114, 290, 168, "The bed looks very soft.")
+		if (GameState::girlState != 1) POI(88, 53, 191, 148, "The antique closet is empty.")
+		if (GameState::girlState == 1) POI(88, 53, 191, 148, "There is a dead girl inside this closet.")
+		POI(57, 148, 253, 186, "This looks like an contempory mosaic.")
+		POI(38, 45, 64, 159, "This doorway leads into a bathroom.")
+		POI(13, 54, 31, 101, "The picture resembles a ghost. Probably one of your aunt's friends.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9931 (shared by rooms 42, 43) — door _doorRects[0] (doorBathroom)
-		if (_doorRects[0].contains(x, y)) {
-			r.targetRoom = 44;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x99ae (shared by rooms 42, 43) — marker _exitGlyphs[0]
-		if (GameState::bathroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0x9931, lm0x99ae (shared by rooms 42, 43) — door _doorRects[0] (doorBathroom); marker _exitGlyphs[0]
+		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y) && GameState::bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
@@ -3009,24 +2177,19 @@ static Room43 kRoom43;
 // ----- room 44 — Bathroom -----
 class Room44 : public Room {
 public:
-	Room44() : Room(44, "Bathroom", "room044.pix", "This bathroom contains a full size shower stall and a basin with a chrome       faucet.The full moon casts its light through the open window onto the left side of the room; creating an eerie effect on the walls.", 1) {}
+	Room44() : Room(
+		1, 44,
+		"Bathroom",
+		"room044.pix",
+		"This bathroom contains a full size shower stall and a basin with a chrome       faucet.The full "
+		"moon casts its light through the open window onto the left side of the room; creating an eerie "
+		"effect on the walls."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x31a0
-		if (Common::Rect(255, 40, 290, 114).contains(x, y)) {
-			r.reply = "The moonlight shines through the window.";
-			return true;
-		}
-		// 0x3216
-		if (Common::Rect(182, 87, 240, 132).contains(x, y)) {
-			r.reply = "This marble sink contains a faucet labeled 'COLD.'";
-			return true;
-		}
-		// 0x328c
-		if (Common::Rect(35, 33, 172, 173).contains(x, y)) {
-			r.reply = "This shower probably hasn't been used in years.";
-			return true;
-		}
+		POI(255, 40, 290, 114, "The moonlight shines through the window.")
+		POI(182, 87, 240, 132, "This marble sink contains a faucet labeled 'COLD.'")
+		POI(35, 33, 172, 173, "This shower probably hasn't been used in years.")
 		return false;
 	}
 
@@ -3092,24 +2255,17 @@ static Room44 kRoom44;
 // ----- room 45 — Bathroom -----
 class Room45 : public Room {
 public:
-	Room45() : Room(45, "Bathroom", "room045.pix", nullptr, 1) {}
+	Room45() : Room(
+		1, 45,
+		"Bathroom",
+		"room045.pix",
+		nullptr
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x31a0
-		if (Common::Rect(255, 40, 290, 114).contains(x, y)) {
-			r.reply = "The moonlight shines through the window.";
-			return true;
-		}
-		// 0x3216
-		if (Common::Rect(182, 87, 240, 132).contains(x, y)) {
-			r.reply = "This marble sink contains a faucet labeled 'COLD.'";
-			return true;
-		}
-		// 0x328c
-		if (Common::Rect(35, 33, 172, 173).contains(x, y)) {
-			r.reply = "This shower probably hasn't been used in years.";
-			return true;
-		}
+		POI(255, 40, 290, 114, "The moonlight shines through the window.")
+		POI(182, 87, 240, 132, "This marble sink contains a faucet labeled 'COLD.'")
+		POI(35, 33, 172, 173, "This shower probably hasn't been used in years.")
 		return false;
 	}
 
@@ -3175,61 +2331,30 @@ static Room45 kRoom45;
 // ----- room 46 -----
 class Room46 : public Room {
 public:
-	Room46() : Room(46, nullptr, "room046.pix", "This antique bed provides evidence that this room is probably habited by a      female. An antique mirror sits on a two drawer dresser located on the left side of the room. Strange paintings and pictures decorate the walls of family membersunknown to you.", 1) {}
+	Room46() : Room(
+		1, 46,
+		nullptr,
+		"room046.pix",
+		"This antique bed provides evidence that this room is probably habited by a      female. An "
+		"antique mirror sits on a two drawer dresser located on the left side of the room. Strange "
+		"paintings and pictures decorate the walls of family membersunknown to you."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x32f4
-		if (Common::Rect(263, 47, 290, 96).contains(x, y)) {
-			r.reply = "Just another one of your aunt's friends.";
-			return true;
-		}
-		// 0x335c
-		if (Common::Rect(91, 58, 242, 180).contains(x, y)) {
-			r.reply = "This bed sure looks comfortable.";
-			return true;
-		}
-		// 0x33d2
-		if (GameState::mirror46 == 0 && Common::Rect(2, 56, 26, 125).contains(x, y)) {
-			r.reply = "You look in the mirror only to find you haven't any reflection. The mirror is   probably just not working today. (You hope!)";
-			return true;
-		}
-		// 0x344b
-		if (GameState::mirror46 == 1 && Common::Rect(2, 56, 26, 125).contains(x, y)) {
-			r.reply = "The mirror is cracked.";
-			return true;
-		}
-		// 0x34c1
-		if (GameState::drawer46B != 0 && Common::Rect(12, 155, 65, 186).contains(x, y)) {
-			r.reply = "This drawer is empty.";
-			return true;
-		}
-		// 0x3545
-		if (GameState::drawer46A != 0 && GameState::box == 0 && Common::Rect(48, 135, 91, 174).contains(x, y)) {
-			r.reply = "This drawer contains a box.";
-			return true;
-		}
-		// 0x35c9
-		if (GameState::drawer46A != 0 && GameState::box != 0 && Common::Rect(48, 135, 91, 174).contains(x, y)) {
-			r.reply = "This drawer is empty.";
-			return true;
-		}
-		// 0x3631
-		if (Common::Rect(2, 118, 81, 186).contains(x, y)) {
-			r.reply = "This dresser contains two drawers.";
-			return true;
-		}
+		POI(263, 47, 290, 96, "Just another one of your aunt's friends.")
+		POI(91, 58, 242, 180, "This bed sure looks comfortable.")
+		if (GameState::mirror46 == 0) POI(2, 56, 26, 125, "You look in the mirror only to find you haven't any reflection. The mirror is   probably just not working today. (You hope!)")
+		if (GameState::mirror46 == 1) POI(2, 56, 26, 125, "The mirror is cracked.")
+		if (GameState::drawer46B != 0) POI(12, 155, 65, 186, "This drawer is empty.")
+		if (GameState::drawer46A != 0 && GameState::box == 0) POI(48, 135, 91, 174, "This drawer contains a box.")
+		if (GameState::drawer46A != 0 && GameState::box != 0) POI(48, 135, 91, 174, "This drawer is empty.")
+		POI(2, 118, 81, 186, "This dresser contains two drawers.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9c17 (shared by rooms 46, 47, 48)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9c17, lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 40;
 			r.incrementTurn = true;
 			return true;
@@ -3241,6 +2366,7 @@ public:
 		// lm0x6546
 		if (Common::Rect(20, 80, 150, 160).contains(x, y) && GameState::box == 0 && GameState::drawer46B == 1) {
 			GameState::box = 1;
+			GameState::inventoryChanged = 1;  // score trigger: original composer slot machine lm0x2d50 (box slot draw sets v19be = 1.0)
 			r.graphicsReload = true;
 			return true;
 		}
@@ -3333,17 +2459,16 @@ static Room46 kRoom46;
 // ----- room 47 — Bedroom -----
 class Room47 : public Room {
 public:
-	Room47() : Room(47, "Bedroom", nullptr, nullptr, 1) {}
+	Room47() : Room(
+		1, 47,
+		"Bedroom",
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9c17 (shared by rooms 46, 47, 48)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9c17, lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 40;
 			r.incrementTurn = true;
 			return true;
@@ -3364,17 +2489,16 @@ static Room47 kRoom47;
 // ----- room 48 — Bedroom -----
 class Room48 : public Room {
 public:
-	Room48() : Room(48, "Bedroom", nullptr, nullptr, 1) {}
+	Room48() : Room(
+		1, 48,
+		"Bedroom",
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9c17 (shared by rooms 46, 47, 48)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9c17, lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 40;
 			r.incrementTurn = true;
 			return true;
@@ -3395,100 +2519,39 @@ static Room48 kRoom48;
 // ----- room 49 — Laboratory -----
 class Room49 : public Room {
 public:
-	Room49() : Room(49, "Laboratory", "room049.pix", "In this room is where your aunt performed her experiments of the unknown. A roomfilled with ideas and dreams of mystery and terror. A glass testtube stands a-  bove a container which houses a candle.", 1) {}
+	Room49() : Room(
+		1, 49,
+		"Laboratory",
+		"room049.pix",
+		"In this room is where your aunt performed her experiments of the unknown. A roomfilled with "
+		"ideas and dreams of mystery and terror. A glass testtube stands a-  bove a container which "
+		"houses a candle."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x2193
-		if (Common::Rect(240, 91, 272, 109).contains(x, y)) {
-			r.reply = "The filer is empty.";
-			return true;
-		}
-		// 0x2209
-		if (GameState::fileCabinetExamine == 0 && Common::Rect(235, 104, 290, 179).contains(x, y)) {
-			r.reply = "This file cabinet looks new.";
-			return true;
-		}
-		// 0x2282
-		if (GameState::fileCabinetExamine == 1 && Common::Rect(210, 104, 290, 179).contains(x, y)) {
-			r.reply = "The open file cabinet is empty.";
-			return true;
-		}
-		// 0x22ea
-		if (Common::Rect(210, 31, 290, 91).contains(x, y)) {
-			r.reply = "This white lab coat is covered with blood.";
-			return true;
-		}
-		// 0x2352
-		if (Common::Rect(193, 32, 210, 41).contains(x, y)) {
-			r.reply = "A white lab coat hangs from this coat rack.";
-			return true;
-		}
-		// 0x23cb: computer with mode==2 (set by lasthalf room-49 rule) — original: sets var 0x19b6=0, jmp lm 0x6bc4 (access-code dialog)
+		POI(240, 91, 272, 109, "The filer is empty.")
+		if (GameState::fileCabinetExamine == 0) POI(235, 104, 290, 179, "This file cabinet looks new.")
+		if (GameState::fileCabinetExamine == 1) POI(210, 104, 290, 179, "The open file cabinet is empty.")
+		POI(210, 31, 290, 91, "This white lab coat is covered with blood.")
+		POI(193, 32, 210, 41, "A white lab coat hangs from this coat rack.")
+		// computer (access-code dialog)
 		if (GameState::commandMode == 2 && Common::Rect(153, 69, 210, 110).contains(x, y)) {
 			GameState::commandMode = 0;
 			r.special = kExSpecialAccessCode;
 			return true;
 		}
-		// 0x242b
-		if (Common::Rect(153, 69, 210, 110).contains(x, y)) {
-			r.reply = "An inch of dust lays on the top of this computer.";
-			return true;
-		}
-		// 0x2493
-		if (Common::Rect(184, 117, 201, 127).contains(x, y)) {
-			r.reply = "The computer is 'plugged' into an outlet.";
-			return true;
-		}
-		// 0x24fb
-		if (Common::Rect(135, 102, 196, 172).contains(x, y)) {
-			r.reply = "This chair is made from solid oak.";
-			return true;
-		}
-		// 0x2563
-		if (Common::Rect(116, 48, 145, 83).contains(x, y)) {
-			r.reply = "This is a letter from the board of education requesting that your aunt teach    chemistry next fall at the local high school.";
-			return true;
-		}
-		// 0x25cb
-		if (Common::Rect(77, 86, 118, 112).contains(x, y)) {
-			r.reply = "It's dot matrix printer complete with perforated printer paper.";
-			return true;
-		}
-		// 0x2641
-		if (GameState::testtube == 0 && Common::Rect(65, 120, 80, 147).contains(x, y)) {
-			r.reply = "The testtube contains a red liquid.";
-			return true;
-		}
-		// 0x26ba
-		if (GameState::testtube == 1 && Common::Rect(68, 120, 80, 147).contains(x, y)) {
-			r.reply = "The testtube contains a green liquid.";
-			return true;
-		}
-		// 0x2730
-		if (GameState::candle49 == 0 && Common::Rect(68, 147, 86, 169).contains(x, y)) {
-			r.reply = "The candle is unlit.";
-			return true;
-		}
-		// 0x27a6
-		if (GameState::candle49 != 0 && Common::Rect(67, 147, 86, 169).contains(x, y)) {
-			r.reply = "The candle is lit.";
-			return true;
-		}
-		// 0x280e
-		if (Common::Rect(68, 38, 97, 71).contains(x, y)) {
-			r.reply = "A plaque issued to your aunt, by the National Witchcraft Association, rewarding her for achieving excellence in the field of Magic.";
-			return true;
-		}
-		// 0x2876
-		if (Common::Rect(33, 122, 64, 170).contains(x, y)) {
-			r.reply = "This stand holds a testtub over a candle.";
-			return true;
-		}
-		// 0x28de
-		if (Common::Rect(2, 41, 39, 67).contains(x, y)) {
-			r.reply = "A dead mouse lies inside the cage.";
-			return true;
-		}
+		POI(153, 69, 210, 110, "An inch of dust lays on the top of this computer.")
+		POI(184, 117, 201, 127, "The computer is 'plugged' into an outlet.")
+		POI(135, 102, 196, 172, "This chair is made from solid oak.")
+		POI(116, 48, 145, 83, "This is a letter from the board of education requesting that your aunt teach    chemistry next fall at the local high school.")
+		POI(77, 86, 118, 112, "It's dot matrix printer complete with perforated printer paper.")
+		if (GameState::testtube == 0) POI(65, 120, 80, 147, "The testtube contains a red liquid.")
+		if (GameState::testtube == 1) POI(68, 120, 80, 147, "The testtube contains a green liquid.")
+		if (GameState::candle49 == 0) POI(68, 147, 86, 169, "The candle is unlit.")
+		if (GameState::candle49 != 0) POI(67, 147, 86, 169, "The candle is lit.")
+		POI(68, 38, 97, 71, "A plaque issued to your aunt, by the National Witchcraft Association, rewarding her for achieving excellence in the field of Magic.")
+		POI(33, 122, 64, 170, "This stand holds a testtub over a candle.")
+		POI(2, 41, 39, 67, "A dead mouse lies inside the cage.")
 		return false;
 	}
 
@@ -3588,7 +2651,12 @@ static Room49 kRoom49;
 // ----- room 50 -----
 class Room50 : public Room {
 public:
-	Room50() : Room(50, nullptr, nullptr, nullptr, 1) {}
+	Room50() : Room(
+		1, 50,
+		nullptr,
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
 		// lm0x9d03 (shared by rooms 49, 50) — marker _exitGlyphs[0]
@@ -3613,59 +2681,25 @@ static Room50 kRoom50;
 // ----- room 52 — Bedroom -----
 class Room52 : public Room {
 public:
-	Room52() : Room(52, "Bedroom", "room052.pix", "This room is probably the darkest room in the house. It contains a strange      painting located above the bed; of which its lines are too hard to examine from this distance.", 1) {}
+	Room52() : Room(
+		1, 52,
+		"Bedroom",
+		"room052.pix",
+		"This room is probably the darkest room in the house. It contains a strange      painting "
+		"located above the bed; of which its lines are too hard to examine from this distance."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x3699
-		if (Common::Rect(201, 68, 238, 106).contains(x, y)) {
-			r.reply = "This dead plant once bloomed the rare Gi-Gi flower.";
-			return true;
-		}
-		// 0x3701
-		if (Common::Rect(101, 117, 206, 169).contains(x, y)) {
-			r.reply = "You could sleep for days in this bed.";
-			return true;
-		}
-		// 0x3788
-		if (GameState::book == 0 && GameState::painting52 == 1 && Common::Rect(117, 46, 187, 93).contains(x, y)) {
-			r.reply = "There is book inside a secret compartment behind the painting.";
-			return true;
-		}
-		// 0x380c
-		if (GameState::painting52 == 0 && GameState::book == 0 && Common::Rect(117, 46, 187, 93).contains(x, y)) {
-			r.reply = "It is too hard to see what the painting is. It is covered with cobwebs and dust.";
-			return true;
-		}
-		// 0x3893
-		if ((GameState::book != 0 || GameState::painting52 == 1) && Common::Rect(117, 46, 187, 93).contains(x, y)) {
-			r.reply = "It is a painting of a forest.";
-			return true;
-		}
-		// 0x3909
-		if (GameState::plant52 == 0 && Common::Rect(65, 70, 91, 106).contains(x, y)) {
-			r.reply = "This plant is almost dead.";
-			return true;
-		}
-		// 0x3982
-		if (GameState::plant52 == 1 && Common::Rect(65, 70, 91, 106).contains(x, y)) {
-			r.reply = "This plant contains the rare Gi-Gi flower.";
-			return true;
-		}
-		// 0x39ea
-		if (Common::Rect(55, 103, 245, 131).contains(x, y)) {
-			r.reply = "The dresser contains several empty drawers.";
-			return true;
-		}
-		// 0x3a52
-		if (Common::Rect(42, 138, 262, 186).contains(x, y)) {
-			r.reply = "This rug is made from a heavy wool fabric.";
-			return true;
-		}
-		// 0x3aba
-		if (Common::Rect(2, 45, 33, 116).contains(x, y)) {
-			r.reply = "The window gives a complete view of the estate.";
-			return true;
-		}
+		POI(201, 68, 238, 106, "This dead plant once bloomed the rare Gi-Gi flower.")
+		POI(101, 117, 206, 169, "You could sleep for days in this bed.")
+		if (GameState::book == 0 && GameState::painting52 == 1) POI(117, 46, 187, 93, "There is book inside a secret compartment behind the painting.")
+		if (GameState::painting52 == 0 && GameState::book == 0) POI(117, 46, 187, 93, "It is too hard to see what the painting is. It is covered with cobwebs and dust.")
+		if (GameState::book != 0 || GameState::painting52 == 1) POI(117, 46, 187, 93, "It is a painting of a forest.")
+		if (GameState::plant52 == 0) POI(65, 70, 91, 106, "This plant is almost dead.")
+		if (GameState::plant52 == 1) POI(65, 70, 91, 106, "This plant contains the rare Gi-Gi flower.")
+		POI(55, 103, 245, 131, "The dresser contains several empty drawers.")
+		POI(42, 138, 262, 186, "This rug is made from a heavy wool fabric.")
+		POI(2, 45, 33, 116, "The window gives a complete view of the estate.")
 		return false;
 	}
 
@@ -3683,7 +2717,7 @@ public:
 		// lm0x65c3
 		if (Common::Rect(59, 25, 100, 106).contains(x, y) && GameState::blossom == 0 && GameState::plant52 == 1) {
 			GameState::blossom = 1;
-			GameState::inventoryChanged = 1;  // score event (dollar-bill animation not ported)
+			GameState::inventoryChanged = 1;  // score event (sets the v19be score trigger; the composer bill block draws the dollar bill)
 			r.graphicsReload = true;
 			return true;
 		}
@@ -3800,51 +2834,27 @@ static Room52 kRoom52;
 // ----- room 55 — Path -----
 class Room55 : public Room {
 public:
-	Room55() : Room(55, "Path", "room055.pix", "This is the grave of your late aunt. Her presense prevails the air around you;  giving her grave an eerie ambience about it.", 1) {}
+	Room55() : Room(
+		1, 55,
+		"Path",
+		"room055.pix",
+		"This is the grave of your late aunt. Her presense prevails the air around you;  giving her "
+		"grave an eerie ambience about it."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x4bf0
-		if (Common::Rect(117, 101, 161, 144).contains(x, y)) {
-			r.reply = "The headstone reads: Mrs. Hurst is gone and dead, she died asleep and in her    bed. Her heir is here and will die too, before the night is over and thru...";
-			return true;
-		}
-		// 0x4c69
-		if (Common::Rect(70, 145, 175, 180).contains(x, y) && GameState::grave55 == 1) {
-			r.reply = "The open grave reveals a closed box.";
-			return true;
-		}
-		// 0x4cf0
-		if (Common::Rect(70, 145, 175, 180).contains(x, y) && GameState::grave55 == 2 && GameState::bone == 0) {
-			r.reply = "There is an old bone inside the open box.";
-			return true;
-		}
-		// 0x4d77
-		if (Common::Rect(70, 145, 175, 180).contains(x, y) && GameState::grave55 == 2 && GameState::bone == 2) {
-			r.reply = "The open box is empty.";
-			return true;
-		}
-		// 0x4ddf
-		if (Common::Rect(70, 145, 175, 180).contains(x, y)) {
-			r.reply = "This firmly packed soil hides the unknown.";
-			return true;
-		}
-		// 0x4e47
-		if (Common::Rect(2, 20, 145, 170).contains(x, y)) {
-			r.reply = "Your aunt always said she wanted to be buried underneath an old oak tree.";
-			return true;
-		}
+		POI(117, 101, 161, 144, "The headstone reads: Mrs. Hurst is gone and dead, she died asleep and in her    bed. Her heir is here and will die too, before the night is over and thru...")
+		if (GameState::grave55 == 1) POI(70, 145, 175, 180, "The open grave reveals a closed box.")
+		if (GameState::grave55 == 2 && GameState::bone == 0) POI(70, 145, 175, 180, "There is an old bone inside the open box.")
+		if (GameState::grave55 == 2 && GameState::bone == 2) POI(70, 145, 175, 180, "The open box is empty.")
+		POI(70, 145, 175, 180, "This firmly packed soil hides the unknown.")
+		POI(2, 20, 145, 170, "Your aunt always said she wanted to be buried underneath an old oak tree.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9de1 (shared by rooms 55, 56, 57)
-		if (Common::Rect(150, 160, 250, 180).contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9de1, lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
+		if (Common::Rect(150, 160, 250, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -3918,17 +2928,16 @@ static Room55 kRoom55;
 // ----- room 56 — Path -----
 class Room56 : public Room {
 public:
-	Room56() : Room(56, "Path", nullptr, nullptr, 1) {}
+	Room56() : Room(
+		1, 56,
+		"Path",
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9de1 (shared by rooms 55, 56, 57)
-		if (Common::Rect(150, 160, 250, 180).contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9de1, lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
+		if (Common::Rect(150, 160, 250, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -3949,17 +2958,16 @@ static Room56 kRoom56;
 // ----- room 57 — Path -----
 class Room57 : public Room {
 public:
-	Room57() : Room(57, "Path", nullptr, nullptr, 1) {}
+	Room57() : Room(
+		1, 57,
+		"Path",
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9de1 (shared by rooms 55, 56, 57)
-		if (Common::Rect(150, 160, 250, 180).contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9de1, lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
+		if (Common::Rect(150, 160, 250, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 29;
 			r.incrementTurn = true;
 			return true;
@@ -3980,61 +2988,29 @@ static Room57 kRoom57;
 // ----- room 58 — Guest House -----
 class Room58 : public Room {
 public:
-	Room58() : Room(58, "Guest House", "room058.pix", "This room is filled with the odor of a wet dog and fresh mud. It is only obviousthat the caretaker doesn't take as much pride in his home as he does in his     holes.", 1) {}
+	Room58() : Room(
+		1, 58,
+		"Guest House",
+		"room058.pix",
+		"This room is filled with the odor of a wet dog and fresh mud. It is only obviousthat the "
+		"caretaker doesn't take as much pride in his home as he does in his     holes."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x560e
-		if (Common::Rect(210, 40, 225, 66).contains(x, y)) {
-			r.reply = "Another one of your relatives.";
-			return true;
-		}
-		// 0x5676
-		if (Common::Rect(197, 59, 210, 89).contains(x, y)) {
-			r.reply = "It's a picture of your aunt working in her garden.";
-			return true;
-		}
-		// 0x56ef
-		if (GameState::candle58 < 1 && Common::Rect(146, 102, 161, 109).contains(x, y)) {
-			r.reply = "It's a very dusty candle.";
-			return true;
-		}
-		// 0x5757
-		if (Common::Rect(127, 114, 168, 138).contains(x, y)) {
-			r.reply = "This nightstand is covered with dust.";
-			return true;
-		}
-		// 0x57bf
-		if (Common::Rect(128, 142, 268, 186).contains(x, y)) {
-			r.reply = "This rug is covered with dog hair.";
-			return true;
-		}
-		// 0x5827
-		if (Common::Rect(88, 46, 175, 83).contains(x, y)) {
-			r.reply = "This painting shows real talent.";
-			return true;
-		}
-		// 0x588f
-		if (Common::Rect(31, 112, 127, 177).contains(x, y)) {
-			r.reply = "This bed looks really dusty. You're tired, but not that tired!";
-			return true;
-		}
-		// 0x58f7
-		if (Common::Rect(15, 51, 46, 108).contains(x, y)) {
-			r.reply = "Looks like some kind of 'hick.' Probably another one of your relatives.";
-			return true;
-		}
+		POI(210, 40, 225, 66, "Another one of your relatives.")
+		POI(197, 59, 210, 89, "It's a picture of your aunt working in her garden.")
+		if (GameState::candle58 < 1) POI(146, 102, 161, 109, "It's a very dusty candle.")
+		POI(127, 114, 168, 138, "This nightstand is covered with dust.")
+		POI(128, 142, 268, 186, "This rug is covered with dog hair.")
+		POI(88, 46, 175, 83, "This painting shows real talent.")
+		POI(31, 112, 127, 177, "This bed looks really dusty. You're tired, but not that tired!")
+		POI(15, 51, 46, 108, "Looks like some kind of 'hick.' Probably another one of your relatives.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9ebf
-		if (Common::Rect(150, 100, 250, 160).contains(x, y)) {
-			r.targetRoom = 19;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9f20 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9ebf, lm0x9f20 — marker _exitGlyphs[0]
+		if (Common::Rect(150, 100, 250, 160).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 19;
 			r.incrementTurn = true;
 			return true;
@@ -4071,7 +3047,12 @@ static Room58 kRoom58;
 // ----- room 59 — Path -----
 class Room59 : public Room {
 public:
-	Room59() : Room(59, "Path", nullptr, nullptr, 1) {}
+	Room59() : Room(
+		1, 59,
+		"Path",
+		nullptr,
+		nullptr
+	) {}
 
 };
 
@@ -4080,26 +3061,23 @@ static Room59 kRoom59;
 // ----- room 60 — Pantry -----
 class Room60 : public Room {
 public:
-	Room60() : Room(60, "Pantry", "room060.pix", "Cobwebs cover the shelves of this dust bearing pantry. Its walls bare of wall-  paper and its ceiling stained with dried water from the upstairs bathroom.      The old tattered door is stuck; allowing the musty smell to escape into the pre-vailing air.", 1) {}
+	Room60() : Room(
+		1, 60,
+		"Pantry",
+		"room060.pix",
+		"Cobwebs cover the shelves of this dust bearing pantry. Its walls bare of wall-  paper and its "
+		"ceiling stained with dried water from the upstairs bathroom.      The old tattered door is "
+		"stuck; allowing the musty smell to escape into the pre-vailing air."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x596d
-		if (GameState::matches == 0 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
-			r.reply = "Is your mind playing tricks on you or are these matches haunted...";
-			return true;
-		}
+		if (GameState::matches == 0) POI(1, 20, 300, 186, "Is your mind playing tricks on you or are these matches haunted...")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9f8f (shared by rooms 60, 61)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 35;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9ffe (shared by rooms 60, 61) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9f8f, lm0x9ffe (shared by rooms 60, 61) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 35;
 			r.incrementTurn = true;
 			return true;
@@ -4136,17 +3114,16 @@ static Room60 kRoom60;
 // ----- room 61 -----
 class Room61 : public Room {
 public:
-	Room61() : Room(61, nullptr, nullptr, nullptr, 1) {}
+	Room61() : Room(
+		1, 61,
+		nullptr,
+		nullptr,
+		nullptr
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9f8f (shared by rooms 60, 61)
-		if (Common::Rect(1, 160, 300, 180).contains(x, y)) {
-			r.targetRoom = 35;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0x9ffe (shared by rooms 60, 61) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0x9f8f, lm0x9ffe (shared by rooms 60, 61) — marker _exitGlyphs[0]
+		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 35;
 			r.incrementTurn = true;
 			return true;
@@ -4167,34 +3144,21 @@ static Room61 kRoom61;
 // ----- room 63 — Bathroom -----
 class Room63 : public Room {
 public:
-	Room63() : Room(63, "Bathroom", "room063.pix", "A beautiful girl sits in a bathtub before you in horror. She screams and sinks  below the water's surface. 'What are you doing in here? Can't a lady  take a    bath!' She says scoldingly. 'Please leave now!'", 1) {}
+	Room63() : Room(
+		1, 63,
+		"Bathroom",
+		"room063.pix",
+		"A beautiful girl sits in a bathtub before you in horror. She screams and sinks  below the "
+		"water's surface. 'What are you doing in here? Can't a lady  take a    bath!' She says "
+		"scoldingly. 'Please leave now!'"
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x3e25
-		if (Common::Rect(139, 63, 229, 72).contains(x, y)) {
-			r.reply = "This shelf contains nothing but dust.";
-			return true;
-		}
-		// 0x3e8d
-		if (Common::Rect(77, 85, 213, 171).contains(x, y)) {
-			r.reply = "It's not very polite to examine a naked girl in a hot tub very closely.";
-			return true;
-		}
-		// 0x3f79
-		if (GameState::towel == 0 && Common::Rect(21, 63, 63, 84).contains(x, y)) {
-			r.reply = "The towel rack contains a soft white fluffy towel.";
-			return true;
-		}
-		// 0x3ffd
-		if (GameState::towel != 0 && Common::Rect(21, 63, 63, 84).contains(x, y)) {
-			r.reply = "The towel rack is towelless.";
-			return true;
-		}
-		// 0x4073
-		if (Common::Rect(2, 115, 65, 151).contains(x, y)) {
-			r.reply = "This sink is made of marble.";
-			return true;
-		}
+		POI(139, 63, 229, 72, "This shelf contains nothing but dust.")
+		POI(77, 85, 213, 171, "It's not very polite to examine a naked girl in a hot tub very closely.")
+		if (GameState::towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
+		if (GameState::towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")
+		POI(2, 115, 65, 151, "This sink is made of marble.")
 		return false;
 	}
 
@@ -4212,6 +3176,7 @@ public:
 		// lm0x6808
 		if (Common::Rect(20, 30, 100, 100).contains(x, y) && GameState::towel == 0) {
 			GameState::towel = 1;
+			GameState::inventoryChanged = 1;  // score trigger: original composer slot machine lm0x2f2f (towel slot draw sets v19be = 1.0)
 			r.incrementTurn = true;
 			return true;
 		}
@@ -4265,7 +3230,12 @@ static Room63 kRoom63;
 // ----- room 64 — Bathroom -----
 class Room64 : public Room {
 public:
-	Room64() : Room(64, "Bathroom", nullptr, nullptr, 1) {}
+	Room64() : Room(
+		1, 64,
+		"Bathroom",
+		nullptr,
+		nullptr
+	) {}
 
 };
 
@@ -4274,17 +3244,17 @@ static Room64 kRoom64;
 // ----- room 65 — Stairs -----
 class Room65 : public Room {
 public:
-	Room65() : Room(65, "Stairs", "room065.pix", "This staircase leads up into darkness; believed to be the attic. There are foot-steps imprinted within the dust on the steps of the stairs.", 1) {}
+	Room65() : Room(
+		1, 65,
+		"Stairs",
+		"room065.pix",
+		"This staircase leads up into darkness; believed to be the attic. There are foot-steps imprinted "
+		"within the dust on the steps of the stairs."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa0ce
-		if (Common::Rect(100, 20, 250, 160).contains(x, y)) {
-			r.targetRoom = 8;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa12f — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0xa0ce, lm0xa12f — marker _exitGlyphs[0]
+		if (Common::Rect(100, 20, 250, 160).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 8;
 			r.incrementTurn = true;
 			return true;
@@ -4312,19 +3282,16 @@ static Room65 kRoom65;
 // ----- room 68 — Garden Path -----
 class Room68 : public Room {
 public:
-	Room68() : Room(68, "Garden Path", nullptr, nullptr, 1) {}
+	Room68() : Room(
+		1, 68,
+		"Garden Path",
+		nullptr,
+		nullptr
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x4b1f
-		if (Common::Rect(129, 48, 290, 128).contains(x, y)) {
-			r.reply = "A lush green garden lies in the distance.";
-			return true;
-		}
-		// 0x4b88
-		if (Common::Rect(20, 20, 174, 125).contains(x, y)) {
-			r.reply = "This place is covered with scary trees.";
-			return true;
-		}
+		POI(129, 48, 290, 128, "A lush green garden lies in the distance.")
+		POI(20, 20, 174, 125, "This place is covered with scary trees.")
 		return false;
 	}
 
@@ -4358,63 +3325,34 @@ static Room68 kRoom68;
 // ----- room 69 — Attic -----
 class Room69 : public Room {
 public:
-	Room69() : Room(69, "Attic", "room069.pix", "This room contains a coffin covered with dust and cobwebs; in which a small     stuffed animal sits on the coffin's lid. Strange paintings decor this room;     showing just how strange your relatives were.", 1) {}
+	Room69() : Room(
+		1, 69,
+		"Attic",
+		"room069.pix",
+		"This room contains a coffin covered with dust and cobwebs; in which a small     stuffed animal "
+		"sits on the coffin's lid. Strange paintings decor this room;     showing just how strange your "
+		"relatives were."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x40db
-		if (Common::Rect(267, 41, 290, 186).contains(x, y)) {
-			r.reply = "This doorway leads into a cozy room.";
-			return true;
-		}
-		// 0x4143
-		if (Common::Rect(215, 46, 246, 86).contains(x, y)) {
-			r.reply = "Who is this? Probably one of your relatives.";
-			return true;
-		}
-		// 0x41ab
-		if (Common::Rect(38, 79, 88, 115).contains(x, y)) {
-			r.reply = "Don't worry, it's stuffed! Some sort of rodent, perhaps.";
-			return true;
-		}
-		// 0x4213
-		if (Common::Rect(70, 39, 201, 101).contains(x, y)) {
-			r.reply = "This large window gives a great view of the night sky.";
-			return true;
-		}
-		// 0x427b
-		if (Common::Rect(49, 103, 226, 147).contains(x, y)) {
-			r.reply = "A large wooden coffin rests on a table in the center of the room. You wonder    if... Na! There couldn't be. Well maybe?";
-			return true;
-		}
-		// 0x42e3
-		if (Common::Rect(30, 139, 259, 186).contains(x, y)) {
-			r.reply = "There is a large wooden coffin on this table, as if you hadn't noticed!";
-			return true;
-		}
+		POI(267, 41, 290, 186, "This doorway leads into a cozy room.")
+		POI(215, 46, 246, 86, "Who is this? Probably one of your relatives.")
+		POI(38, 79, 88, 115, "Don't worry, it's stuffed! Some sort of rodent, perhaps.")
+		POI(70, 39, 201, 101, "This large window gives a great view of the night sky.")
+		POI(49, 103, 226, 147, "A large wooden coffin rests on a table in the center of the room. You wonder    if... Na! There couldn't be. Well maybe?")
+		POI(30, 139, 259, 186, "There is a large wooden coffin on this table, as if you hadn't noticed!")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa2c1 — door _doorRects[0] (doorCozyRoom)
-		if (GameState::coffinLid == 0 && _doorRects[0].contains(x, y)) {
+		// lm0xa2c1, lm0xa330 — door _doorRects[0] (doorCozyRoom); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::coffinLid == 0) {
 			r.targetRoom = 8;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0xa330 — marker _exitGlyphs[0]
-		if (GameState::coffinLid == 0 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 8;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa3a2 — door _doorRects[0] (doorCozyRoom)
-		if (GameState::coffinLid == 1 && _doorRects[0].contains(x, y)) {
-			r.targetRoom = 28;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa414 — marker _exitGlyphs[0]
-		if (GameState::coffinLid == 1 && _exitGlyphs[0].contains(x, y)) {
+		// lm0xa3a2, lm0xa414 — door _doorRects[0] (doorCozyRoom); marker _exitGlyphs[0]
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::coffinLid == 1) {
 			r.targetRoom = 28;
 			r.incrementTurn = true;
 			return true;
@@ -4454,46 +3392,28 @@ static Room69 kRoom69;
 // ----- room 71 — Closet -----
 class Room71 : public Room {
 public:
-	Room71() : Room(71, "Closet", "room071.pix", "Several children's outfits hang from this closet rod; as a pair of children's   shoes sit alone in the corner. Apparently someone was trying to hide something  by boarding up a section of the wall.", 1) {}
+	Room71() : Room(
+		1, 71,
+		"Closet",
+		"room071.pix",
+		"Several children's outfits hang from this closet rod; as a pair of children's   shoes sit alone "
+		"in the corner. Apparently someone was trying to hide something  by boarding up a section of the "
+		"wall."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x1b84
-		if (Common::Rect(220, 154, 251, 168).contains(x, y)) {
-			r.reply = "The pair of children's shoes look very lonely.";
-			return true;
-		}
-		// 0x1bfa
-		if (GameState::panel71 == 0 && Common::Rect(86, 69, 187, 140).contains(x, y)) {
-			r.reply = "Apparently someone was trying to hide something.";
-			return true;
-		}
-		// 0x1c73
-		if (GameState::panel71 == 1 && Common::Rect(86, 69, 187, 140).contains(x, y)) {
-			r.reply = "A secret passage, perhaps?";
-			return true;
-		}
-		// 0x1cdb
-		if (Common::Rect(2, 57, 75, 131).contains(x, y)) {
-			r.reply = "A complete wardrobe for a small child.";
-			return true;
-		}
-		// 0x1d43
-		if (Common::Rect(2, 37, 290, 57).contains(x, y)) {
-			r.reply = "The shelf contains nothing but a layer of dust.";
-			return true;
-		}
+		POI(220, 154, 251, 168, "The pair of children's shoes look very lonely.")
+		if (GameState::panel71 == 0) POI(86, 69, 187, 140, "Apparently someone was trying to hide something.")
+		if (GameState::panel71 == 1) POI(86, 69, 187, 140, "A secret passage, perhaps?")
+		POI(2, 57, 75, 131, "A complete wardrobe for a small child.")
+		POI(2, 37, 290, 57, "The shelf contains nothing but a layer of dust.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa47d — no upper y bound in original
-		if (GameState::panel71 == 1 && Common::Rect(1, 20, 300, 330).contains(x, y)) {
-			r.targetRoom = 73;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa4ef — marker _exitGlyphs[0]
-		if (GameState::panel71 == 1 && _exitGlyphs[0].contains(x, y)) {
+		// lm0xa47d, lm0xa4ef — no upper y bound in original; marker _exitGlyphs[0]
+		if ((Common::Rect(1, 20, 300, 330).contains(x, y) || _exitGlyphs[0].contains(x, y))
+			&& GameState::panel71 == 1) {
 			r.targetRoom = 73;
 			r.incrementTurn = true;
 			return true;
@@ -4552,28 +3472,25 @@ static Room71 kRoom71;
 // ----- room 72 — Slab -----
 class Room72 : public Room {
 public:
-	Room72() : Room(72, "Slab", "room072.pix", "A slab of rock stands before you; as your passage way is halted by the surround-ing moat. Deep crevices surround the entire slab; preventing your journey any   further.", 1) {}
+	Room72() : Room(
+		1, 72,
+		"Slab",
+		"room072.pix",
+		"A slab of rock stands before you; as your passage way is halted by the surround-ing moat. Deep "
+		"crevices surround the entire slab; preventing your journey any   further."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa5b9
-		if (GameState::magicWordsSpoken == 1 && Common::Rect(1, 20, 300, 160).contains(x, y)) {
+		// lm0xa5b9, lm0xa62b — marker _exitGlyphs[0]
+		if ((Common::Rect(1, 20, 300, 160).contains(x, y) || _exitGlyphs[0].contains(x, y))
+			&& GameState::magicWordsSpoken == 1) {
 			r.targetRoom = 74;
 			r.incrementTurn = true;
 			return true;
 		}
-		// lm0xa62b — marker _exitGlyphs[0]
-		if (GameState::magicWordsSpoken == 1 && _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 74;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa698
-		if (GameState::magicWordsSpoken == 0 && Common::Rect(1, 20, 300, 160).contains(x, y)) {
-			r.message = "It is too far to jump!";
-			return true;
-		}
-		// lm0xa70e — marker _exitGlyphs[0]
-		if (GameState::magicWordsSpoken == 0 && _exitGlyphs[0].contains(x, y)) {
+		// lm0xa698, lm0xa70e — marker _exitGlyphs[0]
+		if ((Common::Rect(1, 20, 300, 160).contains(x, y) || _exitGlyphs[0].contains(x, y))
+			&& GameState::magicWordsSpoken == 0) {
 			r.message = "It is too far to jump!";
 			return true;
 		}
@@ -4590,7 +3507,7 @@ public:
 		// lm0xe921
 		if (GameState::box == 2 && GameState::magicWordsSpoken != 1 && (sentence == "habacas ojeca misto" || sentence == "HABACAS OJECA MISTO")) {
 			GameState::magicWordsSpoken = 1;
-			GameState::inventoryChanged = 1;  // score event (dollar-bill animation not ported)
+			GameState::inventoryChanged = 1;  // score event (sets the v19be score trigger; the composer bill block draws the dollar bill)
 			r.graphicsReload = true;
 			return true;
 		}
@@ -4634,17 +3551,17 @@ static Room72 kRoom72;
 // ----- room 73 — Passage -----
 class Room73 : public Room {
 public:
-	Room73() : Room(73, "Passage", "room073.pix", "The passage walls are illuminated by a small lit torch at the end of this dun-  geon. Greek pillars decor this passage way and large blocks of brick create thisancient hall of horror.", 1) {}
+	Room73() : Room(
+		1, 73,
+		"Passage",
+		"room073.pix",
+		"The passage walls are illuminated by a small lit torch at the end of this dun-  geon. Greek "
+		"pillars decor this passage way and large blocks of brick create thisancient hall of horror."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa7d9
-		if (Common::Rect(100, 20, 250, 140).contains(x, y)) {
-			r.targetRoom = 72;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa83a — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
+		// lm0xa7d9, lm0xa83a — marker _exitGlyphs[0]
+		if (Common::Rect(100, 20, 250, 140).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 72;
 			r.incrementTurn = true;
 			return true;
@@ -4672,7 +3589,13 @@ static Room73 kRoom73;
 // ----- room 74 — Slab -----
 class Room74 : public Room {
 public:
-	Room74() : Room(74, "Slab", "room074.pix", "The girl awaits your rescue as an obvious unknown substance has kidnapped and   placed her here for reasons unknown.", 1) {}
+	Room74() : Room(
+		1, 74,
+		"Slab",
+		"room074.pix",
+		"The girl awaits your rescue as an obvious unknown substance has kidnapped and   placed her here "
+		"for reasons unknown."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
 		// lm0xa8fc — marker _exitGlyphs[0]
@@ -4723,7 +3646,13 @@ static Room74 kRoom74;
 // ----- room 75 — Dark Figure -----
 class Room75 : public Room {
 public:
-	Room75() : Room(75, "Dark Figure", "room075.pix", "The hooded figure lies in sleep as your view is unobstructed of the inside of   the quaint little shack.", 1) {}
+	Room75() : Room(
+		1, 75,
+		"Dark Figure",
+		"room075.pix",
+		"The hooded figure lies in sleep as your view is unobstructed of the inside of   the quaint "
+		"little shack."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
 		// lm0x7a52 (shared by rooms 11, 75) — marker _exitGlyphs[0]
@@ -4764,34 +3693,19 @@ static Room75 kRoom75;
 // ----- room 76 -----
 class Room76 : public Room {
 public:
-	Room76() : Room(76, nullptr, "room076.pix", "This bathroom contains a very large hottub with a shelf above it and a basin on the left wall.", 1) {}
+	Room76() : Room(
+		1, 76,
+		nullptr,
+		"room076.pix",
+		"This bathroom contains a very large hottub with a shelf above it and a basin on the left wall."
+	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		// 0x3e25
-		if (Common::Rect(139, 63, 229, 72).contains(x, y)) {
-			r.reply = "This shelf contains nothing but dust.";
-			return true;
-		}
-		// 0x3ef5
-		if (Common::Rect(77, 85, 213, 171).contains(x, y)) {
-			r.reply = "The tub is filled with cold water.";
-			return true;
-		}
-		// 0x3f79
-		if (GameState::towel == 0 && Common::Rect(21, 63, 63, 84).contains(x, y)) {
-			r.reply = "The towel rack contains a soft white fluffy towel.";
-			return true;
-		}
-		// 0x3ffd
-		if (GameState::towel != 0 && Common::Rect(21, 63, 63, 84).contains(x, y)) {
-			r.reply = "The towel rack is towelless.";
-			return true;
-		}
-		// 0x4073
-		if (Common::Rect(2, 115, 65, 151).contains(x, y)) {
-			r.reply = "This sink is made of marble.";
-			return true;
-		}
+		POI(139, 63, 229, 72, "This shelf contains nothing but dust.")
+		POI(77, 85, 213, 171, "The tub is filled with cold water.")
+		if (GameState::towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
+		if (GameState::towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")
+		POI(2, 115, 65, 151, "This sink is made of marble.")
 		return false;
 	}
 
@@ -4809,6 +3723,7 @@ public:
 		// lm0x6808
 		if (Common::Rect(20, 30, 100, 100).contains(x, y) && GameState::towel == 0) {
 			GameState::towel = 1;
+			GameState::inventoryChanged = 1;  // score trigger: original composer slot machine lm0x2f2f (towel slot draw sets v19be = 1.0)
 			r.incrementTurn = true;
 			return true;
 		}
@@ -4856,7 +3771,12 @@ static Room76 kRoom76;
 // ----- room 77 — Hallway -----
 class Room77 : public Room {
 public:
-	Room77() : Room(77, "Hallway", "room077.pix", "A very angry-looking dog stands before you snarling and growling.", 1) {}
+	Room77() : Room(
+		1, 77,
+		"Hallway",
+		"room077.pix",
+		"A very angry-looking dog stands before you snarling and growling."
+	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
 		// lm0xa915
@@ -4895,7 +3815,14 @@ static Room77 kRoom77;
 // ----- room 78 — Hallway -----
 class Room78 : public Room {
 public:
-	Room78() : Room(78, "Hallway", "room078.pix", "Your movement startles the dog as he jumps and rips your arm off. Blood rushes  from your arm's socket and pours onto the floor. You watch your last glimpse of life of a dog holding your arm in its mouth.", 1) {}
+	Room78() : Room(
+		1, 78,
+		"Hallway",
+		"room078.pix",
+		"Your movement startles the dog as he jumps and rips your arm off. Blood rushes  from your arm's "
+		"socket and pours onto the floor. You watch your last glimpse of life of a dog holding your arm "
+		"in its mouth."
+	) {}
 
 };
 
@@ -4904,7 +3831,13 @@ static Room78 kRoom78;
 // ----- room 79 — Nursery -----
 class Room79 : public Room {
 public:
-	Room79() : Room(79, "Nursery", "room079.pix", "The little girls are angered by the presence of an adult. One girl jumps at you with a sharp dagger and begins to stab continiously until the blood is drained  from your body.				", 1) {}
+	Room79() : Room(
+		1, 79,
+		"Nursery",
+		"room079.pix",
+		"The little girls are angered by the presence of an adult. One girl jumps at you with a sharp "
+		"dagger and begins to stab continiously until the blood is drained  from your body.				"
+	) {}
 
 };
 

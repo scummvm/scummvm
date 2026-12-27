@@ -23,7 +23,7 @@
 #include "lasthalf/command.h"
 #include "lasthalf/font.h"
 #include "lasthalf/graphics.h"
-#include "lasthalf/rooms.h"
+#include "lasthalf/room.h"
 
 #include "common/system.h"
 #include "common/events.h"
@@ -89,7 +89,9 @@ LasthalfEngine::LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gam
 	  _speakInput(false),
 	  _speakX(0),
 	  _speakY(0),
-	  _deathQuery(false) {
+	  _accessInput(false),
+	  _deathQuery(false),
+	  _endingChainAt(0) {
 }
 
 LasthalfEngine::~LasthalfEngine() {
@@ -143,6 +145,16 @@ Common::Error LasthalfEngine::run() {
 			}
 		}
 
+		// Ending chain delay: the original busy-waits (lm0x479b-0x47b2)
+		// between the "'Thank You!'" print and the CHAIN to quest.exe
+		// (~0.75-1.0s measured in DOSBox; the engine uses a fixed 2s).
+		// When it elapses, the engine switches to the quest.exe ending
+		// screen itself.
+		if (_endingChainAt && _system->getMillis() >= _endingChainAt) {
+			_endingChainAt = 0;
+			setScreen(kScreenEnding);
+		}
+
 		if (_needRedraw) {
 			updateDisplay();
 			_needRedraw = false;
@@ -191,6 +203,9 @@ void LasthalfEngine::updateDisplay() {
 	case kScreenGame:
 		renderGameScreen();
 		break;
+	case kScreenEnding:
+		renderEndingScreen();
+		break;
 	}
 
 	_graphics->flushToScreen();
@@ -198,6 +213,40 @@ void LasthalfEngine::updateDisplay() {
 
 void LasthalfEngine::renderTitleScreen() {
 	_graphics->renderTitle();
+}
+
+void LasthalfEngine::renderEndingScreen() {
+	// quest.exe main (CHAINed from lasthalf.exe's ending block): LOADGFX
+	// "ROSE.PIX", set draw pos (10,1) (RT3E_137 bx=0xa dx=1), blit
+	// (RT3E_88 bx=buffer dx=4 — the mode value's exact meaning is
+	// unknown; on the black screen opaque and transparent are
+	// pixel-identical), LOCATE row 11 col 1 (RT3E_66 bx=0xb / RT3E_68
+	// bx=1, 1-based) and print the 11 letter lines (descriptors
+	// DS:0xf356-0xf4c4, lengths verified against the live DS dump).
+	// Text cells are 8x14 (EGA mode 0x10); engine text y is the
+	// capital-top line (cell top + 2), so line i sits at y = 142+14*i.
+	// Layout verified pixel-exact against a DOSBox capture.
+	_graphics->clear(0);
+
+	PixImage *rose = getPix("ROSE.PIX");
+	if (rose)
+		_graphics->blitPix(rose, 10, 1, false);
+
+	static const char *const kEndingLines[11] = {
+		"The girl opens the locked box",
+		"and reads the letter inside:",
+		"I leave to you my fortune and home",
+		"for the life you saved and",
+		"your very own. Although it's alot,",
+		"alot indeed. If you wish to",
+		"spend it, I suggest you leave!",
+		"",
+		"The girl looks in horror as the plank",
+		"vanishes! She quickly grabs your hand",
+		"and pulls you through a stone doorway..."
+	};
+	for (int i = 0; i < 11; i++)
+		_graphics->drawText(0, 142 + 14 * i, kEndingLines[i], 15);
 }
 
 void LasthalfEngine::renderGameScreen() {
@@ -218,6 +267,13 @@ void LasthalfEngine::renderGameScreen() {
 		PixImage *pic = getPix(pixFile);
 		_graphics->renderRoomPicture(pic);
 	}
+
+	// View screen frame: white 1px outline around the room picture,
+	// (1,20)-(289,186) inclusive = the kRoomPic rect. Original: composer
+	// LINE box lm0x1ef0, drawn right after the room picture PUT (it
+	// overwrites the picture's outermost pixel row/column) and before the
+	// state sprite overlays — same order here.
+	_graphics->drawRect(kRoomPicX, kRoomPicY, kRoomPicW, kRoomPicH, 15);
 
 	// State-dependent sprites (items, open doors, scenery) — drawn by the
 	// room class from GameState (original composer guarded draws)
@@ -241,6 +297,21 @@ void LasthalfEngine::renderGameScreen() {
 		// One description per room; every other text is the result of an
 		// action and is shown through showMessage() instead.
 		_graphics->renderDescription(room->getDescription());
+	}
+
+	// Score dollar bills (original composer bill block lm0x3172-0x317d:
+	// PUT DOLLAR.PIX at (v19c2, 200) in opaque mode 0xff03, v19c2 starting
+	// at 2 and advancing 10 px per bill — the 38px-wide bills overlap into
+	// a stack, each covering the previous one's right side). The engine
+	// redraws every frame, so all bills are derived from scoreCount: bill
+	// i at (2 + 10*i, 200), drawn in order to reproduce the original's
+	// incremental VRAM PUTs.
+	if (GameState::scoreCount > 0) {
+		PixImage *bill = getPix("DOLLAR.PIX");
+		if (bill) {
+			for (int i = 0; i < GameState::scoreCount; i++)
+				_graphics->blitPix(bill, 2 + 10 * i, 200, false);
+		}
 	}
 
 	// Cursor
@@ -288,9 +359,26 @@ void LasthalfEngine::drawInventory() {
 }
 
 void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
+	// Ending chain delay: the original busy-waits (lm0x479b-0x47b2)
+	// between the "'Thank You!'" print and the CHAIN — no input is
+	// processed, and quest.exe flushes the keyboard buffer (RT3D_6)
+	// before its own key wait, so keys pressed now are discarded.
+	if (_endingChainAt)
+		return;
+
 	if (_currentScreen == kScreenTitle) {
 		// Any key advances from title to game
 		setScreen(kScreenGame);
+		return;
+	}
+
+	// Ending screen (quest.exe): the scroll letter waits in a key loop
+	// (RT3F_97/RT3F_98 read-compare) — any key takes the exit path.
+	// The original then leaves graphics mode, prints "Register to
+	// receive PART 2." and EXITs to DOS; the engine quits straight
+	// back to the launcher (that final screen is not reproduced).
+	if (_currentScreen == kScreenEnding) {
+		_running = false;
 		return;
 	}
 
@@ -343,6 +431,32 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 		return;
 	}
 
+	// Access-code dialog input mode (original: examine.exe lm 0x6bc4-d5c).
+	// Up to 5 keys are read one at a time and echoed after the prompt;
+	// Enter submits early and the 5th key submits automatically. Escape
+	// cancels and Backspace edits — engine conveniences the original does
+	// not have (it counts both as ordinary characters).
+	if (_accessInput) {
+		if (kbd.keycode == Common::KEYCODE_RETURN || kbd.keycode == Common::KEYCODE_KP_ENTER) {
+			submitAccessCode();
+		} else if (kbd.keycode == Common::KEYCODE_ESCAPE) {
+			_accessInput = false;
+			_accessCode.clear();
+			_message.clear();
+		} else if (kbd.keycode == Common::KEYCODE_BACKSPACE) {
+			if (!_accessCode.empty())
+				_accessCode.erase(_accessCode.size() - 1);
+			_message = Common::String(Command::kAccessCodePrompt) + _accessCode;
+		} else if (kbd.ascii >= 32 && kbd.ascii < 127 && _accessCode.size() < 5) {
+			_accessCode += (char)kbd.ascii;
+			_message = Common::String(Command::kAccessCodePrompt) + _accessCode;
+			if (_accessCode.size() == 5)
+				submitAccessCode();
+		}
+		_needRedraw = true;
+		return;
+	}
+
 	// Book reader mode (examine special): T turns the page, Q stops reading.
 	// Other keys are swallowed — the original waits in a key loop (examine.exe
 	// lm 0x6b5e) until T or Q is pressed.
@@ -385,7 +499,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 }
 
 void LasthalfEngine::handleMouseMove(int x, int y) {
-	if (_currentScreen == kScreenGame && !_deathQuery) {
+	if (_currentScreen == kScreenGame && !_deathQuery && !_endingChainAt) {
 		_cursorX = x;
 		_cursorY = y;
 		// Original cursor-var space: screen pixels, clamped by the original
@@ -397,9 +511,19 @@ void LasthalfEngine::handleMouseMove(int x, int y) {
 }
 
 void LasthalfEngine::handleMouseClick(int x, int y) {
+	// Ending chain delay — see handleKeyDown.
+	if (_endingChainAt)
+		return;
+
 	if (_currentScreen == kScreenTitle) {
 		// Any click advances from title to game
 		setScreen(kScreenGame);
+		return;
+	}
+
+	// Ending screen: the original's key loop reads the keyboard only.
+	if (_currentScreen == kScreenEnding) {
+		_needRedraw = true;
 		return;
 	}
 
@@ -424,9 +548,9 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 		return;
 	}
 
-	// Same while a speak sentence is being entered (the original's input
-	// loop reads the keyboard only).
-	if (_speakInput) {
+	// Same while a speak sentence or an access code is being entered (the
+	// original's input loops read the keyboard only).
+	if (_speakInput || _accessInput) {
 		_needRedraw = true;
 		return;
 	}
@@ -453,6 +577,12 @@ void LasthalfEngine::armCommand(CommandId cmd) {
 	// Original: selecting a command sets the command var (v1956)
 	// unconditionally — re-clicking the same command keeps it armed;
 	// there is no toggle-off (lasthalf.exe lm 0x5794..0x5dc6).
+	// Arming any command other than Operate also clears the operate item
+	// selection: the main-loop input path zeroes v2b7a whenever the
+	// command var != 8 (Operate) (lm 0x5dd2-0x5de6), so a selection only
+	// survives while Operate stays armed.
+	if (cmd != kCmdOperate)
+		GameState::selectedItem = 0;
 	_armedCommand = cmd;
 	_needRedraw = true;
 }
@@ -486,17 +616,31 @@ void LasthalfEngine::showBookPage() {
 	showMessage(msg);
 }
 
-void LasthalfEngine::applyPostAction(const CommandResult &res) {
-	// Original goto targets: postfe8 (lm0x0fe8) sets the reload flag and
-	// bumps the graphics counter; postfe2 (lm0x0fe2) bumps the counter
-	// only; hub (lm0x8ba) increments the turn counter at the hub tail;
-	// mainloop (lm0x4acb) does none of these.
-	if (res.graphicsReload) {
-		GameState::graphicsReloadFlag = 1;
-		GameState::incrementGraphicsCounter();
-	} else if (res.graphicsCounter) {
-		GameState::incrementGraphicsCounter();
+void LasthalfEngine::submitAccessCode() {
+	_accessInput = false;
+	// Original (examine.exe lm 0x6ccf-d5c): the collected keys are compared
+	// against "EVARG" and "evarg" — exact, case-sensitive, no mixed case.
+	// A match clears the window and prints the two spell lines; otherwise
+	// "Access Denied!" is printed below the echoed input. Either way the
+	// dialog returns to the game, and no game variable is set on success —
+	// the spell words are player knowledge for the Speak command.
+	if (_accessCode == Command::kAccessCodeUpper || _accessCode == Command::kAccessCodeLower) {
+		showMessage(Common::String(Command::kAccessCodeSuccessLine1) + "\n" + Command::kAccessCodeSuccessLine2);
+	} else {
+		showMessage(Common::String(Command::kAccessCodePrompt) + _accessCode + "\n" + Command::kAccessCodeDenied);
 	}
+	_accessCode.clear();
+}
+
+void LasthalfEngine::applyPostAction(const CommandResult &res) {
+	// Original goto targets: postfe8 (lm0x0fe8) sets the reload flag
+	// (v192a) and bumps a runtime-internal counter (RT3E_20 — not a
+	// data-segment variable); postfe2 (lm0x0fe2) bumps that internal
+	// counter only; hub (lm0x8ba) increments the turn counter at the hub
+	// tail; mainloop (lm0x4acb) does none of these. The engine keeps the
+	// two graphics paths as composerPass markers only.
+	if (res.graphicsReload)
+		GameState::graphicsReloadFlag = 1;
 
 	// Hub, postfe8 and postfe2 all flow through the room-graphics composer,
 	// whose tail runs the timed events; mainloop gotos bypass the composer
@@ -518,12 +662,39 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 				GameState::plant52 = 1;
 		}
 		if (composerPass) {
+			// Composer bill block (lm0x3164-0x31ac): a pending score trigger
+			// (v19be) draws a dollar bill at (scoreBillX, 200), advances
+			// scoreBillX by 10, increments scoreCount and clears the trigger.
+			// The block runs before the death cases (lm0x411e+), so a scoring
+			// action that leads to death still counts its bill. The bill
+			// pixels themselves are derived from scoreCount at render time
+			// (renderGameScreen) — the engine redraws the whole screen each
+			// frame instead of PUTing incrementally into persistent VRAM.
+			if (GameState::inventoryChanged == 1) {
+				GameState::inventoryChanged = 0;
+				GameState::scoreBillX += 10;
+				GameState::scoreCount += 1;
+			}
 			// Composer description chain (lm0x2600-0x48fb): the death cases
 			// chain to the modal death dialog (lm0xebf8) — when one fires,
 			// the timed events below never run (the dialog does not return).
 			const char *death = deathText();
 			if (death) {
 				showDeathQuery(death);
+				return;
+			}
+			// Ending block (lm0x475a-0x47d7; in the original chain order
+			// it sits between the room-72 and room-78 death cases —
+			// mutually exclusive by room): room 74 with the girl saved
+			// (girlState 4) prints "'Thank You!'" (descriptor DS:0xffd6,
+			// with the single quotes), busy-waits (lm0x479b-0x47b2),
+			// creates END.LST and CHAINs to quest.exe — terminal like
+			// the death cases, the timed events below never run. The
+			// engine shows the quest.exe ending screen itself and skips
+			// END.LST (see _endingChainAt).
+			if (GameState::currentRoom == 74 && GameState::girlState == 4) {
+				showMessage("'Thank You!'");
+				_endingChainAt = _system->getMillis() + 2000;
 				return;
 			}
 			reenterHub = runTimedEvents();
@@ -638,7 +809,10 @@ void LasthalfEngine::startNewGame() {
 	_bookPage = -1;
 	_speakInput = false;
 	_speakSentence.clear();
+	_accessInput = false;
+	_accessCode.clear();
 	_deathQuery = false;
+	_endingChainAt = 0;
 	_cursorX = 50;
 	_cursorY = 50;
 	GameState::cursorX = 50;
@@ -670,9 +844,11 @@ void LasthalfEngine::processExamine() {
 		showBookPage();
 		break;
 	case kExSpecialAccessCode:
-		// TODO: interactive dialog (original: examine.exe lm 0x6bc4). Mode 2 is
-		// never set yet — the lasthalf room-49 rule that sets it is not ported.
-		warning("Access-code dialog not yet implemented");
+		// Original: examine.exe lm 0x6bc4 — clear the message window, print
+		// "Enter Access Code: " and read up to 5 keys (collected in
+		// handleKeyDown, evaluated by submitAccessCode).
+		_accessInput = true;
+		_accessCode.clear();
 		showMessage(Command::kAccessCodePrompt);
 		break;
 	default:

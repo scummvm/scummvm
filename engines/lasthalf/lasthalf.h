@@ -30,7 +30,7 @@
 #include "lasthalf/detection.h"
 #include "lasthalf/pix.h"
 #include "lasthalf/graphics.h"
-#include "lasthalf/rooms.h"
+#include "lasthalf/room.h"
 #include "lasthalf/gamestate.h"
 #include "lasthalf/command.h"
 
@@ -51,7 +51,13 @@ static const int kScreenHeight = 350;
 // Screen states
 enum GameScreen {
 	kScreenTitle,
-	kScreenGame
+	kScreenGame,
+	// Ending sequence: the original CHAINs from lasthalf.exe to quest.exe
+	// (composer ending block lm0x475a-0x47d7) — quest.exe shows the
+	// ROSE.PIX scroll letter, then exits to DOS with "Register to
+	// receive PART 2."; the engine stops at the scroll letter and quits
+	// on the next key (that final screen is not reproduced).
+	kScreenEnding
 };
 
 // Forward declarations for planned subsystems
@@ -137,6 +143,15 @@ private:
 	void showDeathQuery(const char *text);
 	bool _deathQuery;
 
+	// Ending chain delay (original: after the ending block prints
+	// "'Thank You!'" it busy-waits at lm0x479b-0x47b2 before the CHAIN
+	// to quest.exe — terminal, like the death cases). Non-zero while the
+	// wait runs; holds the system timestamp at which the engine switches
+	// to kScreenEnding. The engine renders the quest.exe ending screen
+	// itself and does not create END.LST (the original's chain flag file
+	// — no observable effect inside the engine).
+	uint32 _endingChainAt;
+
 	// Fresh start / play-again restart (original lm0x766 init after the
 	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front
 	// Yard), cursor (50,50), then the initial event-hub pass (the turn
@@ -154,10 +169,20 @@ private:
 	Common::String _speakSentence;
 	int _speakX, _speakY;
 
+	// Access-code dialog input mode (original: examine.exe lm 0x6bc4 — the
+	// room 49 computer operated while commandMode == 2). Up to 5 keys are
+	// read one at a time and echoed after the prompt; Enter submits early
+	// and the 5th key submits automatically. Clicks are swallowed while
+	// input is active, like the speak input.
+	void submitAccessCode();
+	bool _accessInput;
+	Common::String _accessCode;
+
 	// Screen rendering
 	void updateDisplay();
 	void renderTitleScreen();
 	void renderGameScreen();
+	void renderEndingScreen();
 	void drawInventory();
 
 	// Cursor position (for game screen)

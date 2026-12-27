@@ -29,7 +29,7 @@
 
 #include "lasthalf/pix.h"
 #include "lasthalf/font.h"
-#include "lasthalf/rooms.h"
+#include "lasthalf/room.h"
 
 namespace Lasthalf {
 
@@ -44,10 +44,38 @@ static const int kRoomPicH      = 167;
 static const int kCommandX      = 472;
 static const int kCommandY      = 30;
 static const int kCommandRowH   = 14;
+// F-key labels are right-aligned to this exclusive right edge. Original:
+// the menu sub prints them as part of each label string, ending at cell
+// x615 (ink to x614) — verified against a VRAM dump of the original.
+static const int kCommandFKeyRightX = 616;
 
 static const int kDescX         = 10;
 static const int kDescY         = 240;
 static const int kDescW         = 620;
+
+// Panel window frames: white 1px outlines around the inventory and exits
+// windows. Original: startup LINE boxes lm0x4a50 (inventory) and lm0x4a70
+// (exits), verified against a VRAM dump — inclusive screen coords, given
+// here as x, y, w, h for drawRect().
+static const int kInvFrameX     = 300;
+static const int kInvFrameY     = 21;
+static const int kInvFrameW     = 151;  // (300,21)-(450,110) inclusive
+static const int kInvFrameH     = 90;
+static const int kExitsFrameX   = 300;
+static const int kExitsFrameY   = 130;
+static const int kExitsFrameW   = 151;  // (300,130)-(450,220) inclusive
+static const int kExitsFrameH   = 91;
+
+// Panel labels. Original: hub LOCATE row/col + PRINT (lm0x0e8d-0x0eb7:
+// "Inventory" at 1/38, "Exits" at 9/38; menu draw sub lm0x3bf4-0x3c03:
+// "Commands" at 1/60). LOCATE cell origin -> pixels: x = (col-1)*8,
+// y = (row-1)*14; engine text y is the capital-top line (cell top + 2).
+static const int kInventoryLabelX = 296;
+static const int kInventoryLabelY = 2;
+static const int kExitsLabelX     = 296;
+static const int kExitsLabelY     = 114;
+static const int kCommandsLabelX  = 472;
+static const int kCommandsLabelY  = 2;
 
 // Border image positions
 static const struct { const char *file; int x; int y; } kBorders[] = {

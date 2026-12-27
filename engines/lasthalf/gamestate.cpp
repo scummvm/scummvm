@@ -36,7 +36,8 @@ int32 GameState::currentRoom = 0;	// 0x18aa
 int32 GameState::cursorX = 0;	// 0x18a2
 int32 GameState::cursorY = 0;	// 0x18a6
 int32 GameState::turnCounter = 0;	// 0x1936
-int32 GameState::graphicsCounter = 0;	// 0x19c6
+int32 GameState::scoreBillX = 0;	// 0x19c2
+int32 GameState::scoreCount = 0;	// 0x19c6
 int32 GameState::commandMode = 0;	// 0x19b6
 int32 GameState::graphicsReloadFlag = 0;	// 0x192a
 int32 GameState::doorFront = 0;	// 0x18b2
@@ -117,7 +118,8 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "cursorX", &GameState::cursorX },	// 0x18a2
 	{ "cursorY", &GameState::cursorY },	// 0x18a6
 	{ "turnCounter", &GameState::turnCounter },	// 0x1936
-	{ "graphicsCounter", &GameState::graphicsCounter },	// 0x19c6
+	{ "scoreBillX", &GameState::scoreBillX },	// 0x19c2
+	{ "scoreCount", &GameState::scoreCount },	// 0x19c6
 	{ "commandMode", &GameState::commandMode },	// 0x19b6
 	{ "graphicsReloadFlag", &GameState::graphicsReloadFlag },	// 0x192a
 	{ "doorFront", &GameState::doorFront },	// 0x18b2
@@ -187,11 +189,12 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "examineInvFlag", &GameState::examineInvFlag },	// 0x4688
 };
 
-static const int kNumGameVars = 72;
+static const int kNumGameVars = 73;
 
 void GameState::reset() {
 	for (int i = 0; i < kNumGameVars; i++)
 		*kGameVarDefs[i].ptr = 0;
+	scoreBillX = 2;	// 0x19c2 — original new-game init (see field comment)
 }
 // ----- inventory slot table (original composer lm0x2c82-0x314a) -----
 // One entry per item, in composer order. Positions are screen pixels

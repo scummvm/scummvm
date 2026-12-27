@@ -52,7 +52,8 @@ public:
 	static int32 cursorX;	// 0x18a2 — cursor X (screen pixels, clamped to [2,600] by the original)
 	static int32 cursorY;	// 0x18a6 — cursor Y (screen pixels, clamped to [2,330] by the original)
 	static int32 turnCounter;	// 0x1936 — turn counter (one per action, incremented at the event-hub tail lm0x0986); drives the timed events at turns 40/100/150/1000 (the doom clock)
-	static int32 graphicsCounter;	// 0x19c6 — counter incremented in the room-graphics composer (lm0x31ac); the engine post-FE8/FE2 paths increment it
+	static int32 scoreBillX;	// 0x19c2 — X position of the next score dollar bill (original v19c2: new-game init 2.0 at lm0x04f8/lm0xee1a, += 10.0 per bill at lm0x3195-0x319f); the composer bill block PUTs each bill at (v19c2, 200)
+	static int32 scoreCount;	// 0x19c6 — score counter = number of dollar bills drawn (original v19c6: incremented only by the composer bill block lm0x31a2-0x31ac, zeroed at new game lm0xee27; touched nowhere else)
 	static int32 commandMode;	// 0x19b6 — command mode: 0=examine, 1=load game, 2=computer access-code dialog (set by the room-49 operate rule)
 	static int32 graphicsReloadFlag;	// 0x192a — graphics reload flag: set to 1 on the reload path (lm0x0ff1), cleared at lm0xed5a, checked at lm0x1ecf; used in PIX filename construction
 
@@ -96,7 +97,7 @@ public:
 	static int32 bone;	// 0x19aa — bone: 0=in room 55 box, 1=taken, 2=in inventory
 	static int32 shovel;	// 0x198e — shovel: 0=with the caretaker, 1=taken, 2=in inventory (covered with dirt)
 	static int32 blossom;	// 0x198a — Gi-Gi blossom: 0=on the plant (room 52), 1=taken, 2=in inventory
-	static int32 inventoryChanged;	// 0x19be — inventory-changed flag: set to 1 by actions that change the inventory (take/operate/speak scoring); the original composer erases the score dollar bill at (2,200) and clears it (lm0x316d)
+	static int32 inventoryChanged;	// 0x19be — score trigger flag (original v19be): set to 1.0 by the 15 scoring actions — 12 command rules plus the key/box/towel inventory-slot draws in the composer slot machine (lm0x2d03/0x2d50/0x2f2f); the composer bill block (lm0x3164-0x31ac) then PUTs a dollar bill at (v19c2, 200), advances v19c2 by 10, increments v19c6 and clears the flag
 
 	// ----- Room features and puzzle state -----
 	static int32 platterCover;	// 0x18de — room 39 serving platter cover: 0=on, 1=off (ghost event), 2=ghost event stage 2
@@ -158,14 +159,14 @@ public:
 	static const InventorySlot kInventorySlots[];
 	static const int kNumInventorySlots;
 
-	// New game: zero all variables (original: lm0xec85+).
+	// New game: zero all variables, then apply the original non-zero
+	// inits (original: lm0xec85+, lm0x04f2-0x04fe, lm0xee14-0xee2a).
 	static void reset();
 
-	// Counters (original: the event-hub tail lm0x0986 increments the turn
-	// counter; the graphics-refresh path lm0x31ac increments the graphics
-	// counter).
+	// Turn counter (original: the event-hub tail lm0x0986). The score
+	// counter is incremented by the composer bill block (lm0x31a2-0x31ac),
+	// replicated in LasthalfEngine::applyPostAction.
 	static void incrementTurn() { turnCounter++; }
-	static void incrementGraphicsCounter() { graphicsCounter++; }
 
 };
 
