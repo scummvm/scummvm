@@ -69,6 +69,7 @@ public:
 	FileIOXtraError create(const Common::String &path);
 	FileIOXtraError remove();
 
+	bool flush(const Common::String &saveName);
 	bool startReading();
 	Common::String readChar();
 	Common::String readToken(const Common::String &skip, const Common::String &stop);
@@ -103,6 +104,55 @@ extern const BuiltinProto builtins[];
 // Files written by movies come before those of the game
 Common::SeekableReadStream *openFile(const Common::String &path);
 bool writeFile(const Common::String &path, const Common::Array<byte> &data);
+
+// For the other Xtras which work with files. As above, only saved games are ever changed.
+bool readFile(const Common::String &path, Common::Array<byte> &data);
+bool fileExists(const Common::String &path);
+bool folderExists(const Common::String &path);
+bool deleteFile(const Common::String &path);
+bool copyFile(const Common::String &from, const Common::String &to);
+bool moveFile(const Common::String &from, const Common::String &to);
+bool createFolder(const Common::String &path);
+bool deleteFiles(const Common::String &folder, const Common::String &pattern);
+bool deleteFolder(const Common::String &path);
+bool moveFolder(const Common::String &from, const Common::String &to);
+// Folders which are not in the game list all saved games, as nobody knows what is in them
+bool isVirtualFolder(const Common::String &path);
+bool copyFolder(const Common::String &from, const Common::String &to, bool recursive = true, const Common::String &pattern = "*");
+// Names without the folder. The pattern has the wildcards of Windows.
+Common::StringArray listFiles(const Common::String &folder, const Common::String &pattern = "*");
+Common::StringArray listFolders(const Common::String &folder, const Common::String &pattern = "*");
+// Full paths, folder by folder
+Common::StringArray listAllFiles(const Common::String &folder, const Common::String &pattern = "*");
+void sortNames(Common::StringArray &names);
+Common::String addSeparator(const Common::String &folder);
+Common::String getFolderOf(const Common::String &path);
+
+enum DriveType {
+	kDriveMissing = 1,	// These are the numbers of Windows
+	kDriveFixed = 3,
+	kDriveCDROM = 5
+};
+
+// Movies are on C:, E: is a CD-ROM, there are no others. Everything after the letter is ignored.
+DriveType getDriveType(const Common::String &path);
+// In KB. As nobody knows it: there is space on the hard disk, and none on CDs.
+int getDriveSize(DriveType type, bool free);
+
+// The folders of Windows 98 by their numbers there (CSIDL), and the two others. Empty if there is no such folder.
+enum {
+	kFolderTemp = 100,
+	kFolderCommonFiles = 101
+};
+Common::String getSpecialFolder(int id);
+
+// In bytes, -1 without such a file
+int64 getFileSize(const Common::String &path);
+// Empty for files without one
+Common::String getFileVersion(const Common::String &path);
+
+// The endings come from the first "*." of the mask
+Common::String selectFile(bool save, const Common::String &name, const Common::String &title, const Common::String &mask);
 
 void m_new(int nargs);
 void m_fileName(int nargs);

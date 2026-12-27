@@ -20,9 +20,9 @@
  */
 
 #include "common/formats/ini-file.h"
+#include "common/memstream.h"
+#include "common/savefile.h"
 #include "common/system.h"
-
-#include "gui/message.h"
 
 #include "graphics/macgui/macwindowmanager.h"
 
@@ -32,6 +32,7 @@
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/xtras/b/budapi.h"
+#include "director/lingo/xtras/f/fileio.h"
 
 /**************************************************
  *
@@ -406,26 +407,50 @@ void BudAPIXtra::m_baVersion(int nargs) {
 void BudAPIXtra::m_baSysFolder(int nargs) {
 	static const struct {
 		const char *type;
-		const char *folder;
+		int id;
 	} folders[] = {
-		{ "windows",		"C:\\WINDOWS\\" },
-		{ "system",			"C:\\WINDOWS\\SYSTEM\\" },
-		{ "system32",		"C:\\WINDOWS\\SYSTEM\\" },
-		{ "temp",			"C:\\WINDOWS\\TEMP\\" },
-		{ "current",		"C:\\" },
-		{ "desktop",		"C:\\WINDOWS\\Desktop\\" },
-		{ "personal",		"C:\\My Documents\\" },
-		{ "appdata",		"C:\\WINDOWS\\Application Data\\" },
-		{ "fonts",			"C:\\WINDOWS\\Fonts\\" },
-		{ "program files",	"C:\\Program Files\\" }
+		{ "desktop",			0 },
+		{ "groups",				2 },
+		{ "personal",			5 },
+		{ "documents",			5 },
+		{ "favorites",			6 },
+		{ "startup",			7 },
+		{ "recent",				8 },
+		{ "sendto",				9 },
+		{ "start menu",			11 },
+		{ "network",			19 },
+		{ "neighborhood",		19 },
+		{ "fonts",				20 },
+		{ "shellnew",			21 },
+		{ "common start menu",	22 },
+		{ "common groups",		23 },
+		{ "common startup",		24 },
+		{ "common desktop",		25 },
+		{ "appdata",			26 },
+		{ "local appdata",		28 },
+		{ "program data",		35 },
+		{ "windows",			36 },
+		{ "prefs",				36 },
+		{ "system",				37 },
+		{ "system16",			37 },
+		{ "system32",			37 },
+		{ "program files",		38 },
+		{ "pictures",			39 },
+		{ "profile",			40 },
+		{ "temp",				FileIOXtra::kFolderTemp },
+		{ "common files",		FileIOXtra::kFolderCommonFiles }
 	};
 	Common::String type = g_lingo->pop().asString();
 
 	for (auto &it : folders) {
 		if (type.equalsIgnoreCase(it.type)) {
-			g_lingo->push(Datum(Common::String(it.folder)));
+			g_lingo->push(FileIOXtra::getSpecialFolder(it.id));
 			return;
 		}
+	}
+	if (type.equalsIgnoreCase("current")) {
+		g_lingo->push(Common::String("C:\\"));
+		return;
 	}
 	warning("BudAPIXtra::m_baSysFolder: unknown folder '%s'", type.c_str());
 	g_lingo->push(Datum(""));
@@ -454,6 +479,41 @@ void BudAPIXtra::m_baDiskInfo(int nargs) {
 }
 XOBJSTUB(BudAPIXtra::m_baMemoryInfo, 0)
 XOBJSTUB(BudAPIXtra::m_baFindApp, 0)
+// Older versions saved these files with another name, and only what the movie wrote
+static Common::String getOldIniName(const Common::String &path) {
+	const Common::String name = savePrefix() + getSavedFileName(path);
+	return name.hasSuffixIgnoreCase(".txt") || !g_system->getSavefileManager()->exists(name) ? Common::String() : name;
+}
+
+static void loadIni(Common::INIFile &ini, const Common::String &path) {
+	ini.allowNonEnglishCharacters();
+	ini.suppressValuelessLineWarning();
+	Common::Array<byte> data;
+	if (FileIOXtra::readFile(path, data)) {
+		Common::MemoryReadStream stream(data.data(), data.size());
+		ini.loadFromStream(stream);
+	}
+
+	const Common::String oldName = getOldIniName(path);
+	Common::INIFile old;
+	old.allowNonEnglishCharacters();
+	if (oldName.empty() || !old.loadFromSaveFile(oldName))
+		return;
+	for (auto &section : old.getSections())
+		for (auto &it : section.getKeys())
+			ini.setKey(it.key, section.name, it.value);
+}
+
+static bool saveIni(Common::INIFile &ini, const Common::String &path) {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	if (!ini.saveToStream(stream) || !FileIOXtra::writeFile(path, Common::Array<byte>(stream.getData(), stream.size())))
+		return false;
+	const Common::String oldName = getOldIniName(path);
+	if (!oldName.empty())
+		g_system->getSavefileManager()->removeSavefile(oldName);
+	return true;
+}
+
 void BudAPIXtra::m_baReadIni(int nargs) {
 	ARGNUMCHECK(4);
 	Common::String iniFile = g_lingo->pop().asString();
@@ -461,26 +521,12 @@ void BudAPIXtra::m_baReadIni(int nargs) {
 	Common::String key = g_lingo->pop().asString();
 	Common::String section = g_lingo->pop().asString();
 
-	Common::String saveName = savePrefix() + getSavedFileName(iniFile);
 	Common::INIFile ini;
-	ini.allowNonEnglishCharacters();
+	loadIni(ini, iniFile);
 	Common::String value;
-	if (ini.loadFromSaveFile(saveName) && ini.getKey(key, section, value)) {
-		g_lingo->push(Datum(value));
-		return;
-	}
-
-	Common::Path resolved = findPath(iniFile);
-	if (!resolved.empty()) {
-		Common::INIFile bundled;
-		bundled.allowNonEnglishCharacters();
-		if (bundled.loadFromFile(resolved) && bundled.getKey(key, section, value)) {
-			g_lingo->push(Datum(value));
-			return;
-		}
-	}
-	g_lingo->push(Datum(defaultVal));
+	g_lingo->push(ini.getKey(key, section, value) ? value : defaultVal);
 }
+
 void BudAPIXtra::m_baWriteIni(int nargs) {
 	ARGNUMCHECK(4);
 	Common::String iniFile = g_lingo->pop().asString();
@@ -488,13 +534,12 @@ void BudAPIXtra::m_baWriteIni(int nargs) {
 	Common::String key = g_lingo->pop().asString();
 	Common::String section = g_lingo->pop().asString();
 
-	Common::String saveName = savePrefix() + getSavedFileName(iniFile);
 	Common::INIFile ini;
-	ini.allowNonEnglishCharacters();
-	ini.loadFromSaveFile(saveName);
+	loadIni(ini, iniFile);
 	ini.setKey(key, section, value);
-	g_lingo->push(Datum(ini.saveToSaveFile(saveName) ? 1 : 0));
+	g_lingo->push(Datum(saveIni(ini, iniFile) ? 1 : 0));
 }
+
 XOBJSTUB(BudAPIXtra::m_baFlushIni, 0)
 void BudAPIXtra::m_baReadRegString(int nargs) {
 	ARGNUMCHECK(4);
@@ -545,54 +590,44 @@ XOBJSTUB(BudAPIXtra::m_baExitWindows, 0)
 XOBJSTUB(BudAPIXtra::m_baRunProgram, 0)
 XOBJSTUB(BudAPIXtra::m_baWinHelp, 0)
 
-// Returns the name of the clicked button
-static void showMessageBox(const Common::String &message, const Common::U32StringArray &buttons) {
-	Common::U32StringArray others(buttons);
-	others.remove_at(0);
-
-	g_director->_wm->clearHandlingWidgets();
-	GUI::MessageDialog dialog(message.decode(), buttons[0], others);
-	uint clicked = dialog.runModal() - GUI::kMessageAlt + 1;
-	g_lingo->push(Datum(buttons[clicked < buttons.size() ? clicked : 0].encode()));
-}
-
 void BudAPIXtra::m_baMsgBox(int nargs) {
 	g_lingo->dropStack(2);	// The icon and the default button
 	Common::String type = g_lingo->pop().asString();
 	g_lingo->pop();			// The caption
 	Common::String message = g_lingo->pop().asString();
 
-	Common::U32StringArray buttons;
+	Common::StringArray buttons;
 	if (type.equalsIgnoreCase("AbortRetryIgnore")) {
-		buttons.push_back(Common::U32String("Abort"));
-		buttons.push_back(Common::U32String("Retry"));
-		buttons.push_back(Common::U32String("Ignore"));
+		buttons.push_back("Abort");
+		buttons.push_back("Retry");
+		buttons.push_back("Ignore");
 	} else if (type.equalsIgnoreCase("RetryCancel")) {
-		buttons.push_back(Common::U32String("Retry"));
+		buttons.push_back("Retry");
 	} else if (type.hasPrefixIgnoreCase("YesNo")) {
-		buttons.push_back(Common::U32String("Yes"));
-		buttons.push_back(Common::U32String("No"));
+		buttons.push_back("Yes");
+		buttons.push_back("No");
 	} else {
-		buttons.push_back(Common::U32String("OK"));
+		buttons.push_back("OK");
 	}
 	if (type.hasSuffixIgnoreCase("Cancel"))
-		buttons.push_back(Common::U32String("Cancel"));
-	showMessageBox(message, buttons);
+		buttons.push_back("Cancel");
+	g_lingo->push(buttons[showMessageBox(message, buttons)]);
 }
 
 // Message, caption, three names of buttons, and how it looks
 void BudAPIXtra::m_baMsgBoxEx(int nargs) {
 	g_lingo->dropStack(8);
-	Common::U32StringArray buttons;
+	Common::StringArray buttons;
 	for (int i = 0; i < 3; i++) {
-		Common::U32String name = g_lingo->pop().asString().decode();
+		Common::String name = g_lingo->pop().asString();
 		if (!name.empty())
 			buttons.insert_at(0, name);
 	}
 	if (buttons.empty())
-		buttons.push_back(Common::U32String("OK"));
+		buttons.push_back("OK");
 	g_lingo->pop();			// The caption
-	showMessageBox(g_lingo->pop().asString(), buttons);
+	const Common::String message = g_lingo->pop().asString();
+	g_lingo->push(buttons[showMessageBox(message, buttons)]);
 }
 
 XOBJSTUB(BudAPIXtra::m_baHideTaskBar, 0)
@@ -704,14 +739,15 @@ XOBJSTUB(BudAPIXtra::m_baRefreshDesktop, 0)
 XOBJSTUB(BudAPIXtra::m_baFileAge, 0)
 void BudAPIXtra::m_baFileExists(int nargs) {
 	Common::String name = g_lingo->pop().asString();
-	g_lingo->push(Datum(findPath(name, true, true, false).empty() ? 0 : 1));
+	g_lingo->push(Datum(FileIOXtra::fileExists(name) ? 1 : 0));
 }
 void BudAPIXtra::m_baFolderExists(int nargs) {
 	Common::String name = g_lingo->pop().asString();
-	g_lingo->push(Datum(findPath(name, true, true, true).empty() ? 0 : 1));
+	g_lingo->push(Datum(FileIOXtra::folderExists(name) ? 1 : 0));
 }
-// Saved files have no folders, so it can always be used
-XOBJSTUB(BudAPIXtra::m_baCreateFolder, 1)
+void BudAPIXtra::m_baCreateFolder(int nargs) {
+	g_lingo->push(FileIOXtra::createFolder(g_lingo->pop().asString()) ? 1 : 0);
+}
 XOBJSTUB(BudAPIXtra::m_baDeleteFolder, 0)
 XOBJSTUB(BudAPIXtra::m_baRenameFile, 0)
 XOBJSTUB(BudAPIXtra::m_baDeleteFile, 0)
@@ -726,25 +762,21 @@ XOBJSTUB(BudAPIXtra::m_baCopyFile, 0)
 XOBJSTUB(BudAPIXtra::m_baCopyXFiles, 0)
 XOBJSTUB(BudAPIXtra::m_baXCopy, 0)
 
-static Datum makeFileList(const Common::String &folder, const Common::String &pattern, Common::FSNode::ListMode mode) {
-	Datum list;
-	list.type = ARRAY;
-	list.u.farr = new FArray;
-	for (auto &it : listFolder(folder, mode)) {
-		if (pattern == "*.*" || it.matchString(pattern, true))
-			list.u.farr->arr.push_back(it);
-	}
+static Datum makeList(const Common::StringArray &names) {
+	Datum list = newList();
+	for (auto &it : names)
+		list.u.farr->arr.push_back(it);
 	return list;
 }
 
 void BudAPIXtra::m_baFileList(int nargs) {
 	const Common::String pattern = g_lingo->pop().asString();
 	const Common::String folder = g_lingo->pop().asString();
-	g_lingo->push(makeFileList(folder, pattern, Common::FSNode::kListFilesOnly));
+	g_lingo->push(makeList(FileIOXtra::listFiles(folder, pattern)));
 }
 
 void BudAPIXtra::m_baFolderList(int nargs) {
-	g_lingo->push(makeFileList(g_lingo->pop().asString(), "*", Common::FSNode::kListDirectoriesOnly));
+	g_lingo->push(makeList(FileIOXtra::listFolders(g_lingo->pop().asString())));
 }
 
 XOBJSTUB(BudAPIXtra::m_baFindFirstFile, 0)

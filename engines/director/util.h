@@ -61,6 +61,18 @@ Common::String getFileNameFromModal(bool save, const Common::String &suggested, 
 Common::String savePrefix();
 Common::String getSavedFileName(const Common::String &path);
 
+// Returns the number of the button which was clicked
+uint showMessageBox(const Common::String &message, const Common::StringArray &buttons);
+
+// Keys by the numbers of Windows (VK_...), which are also the buttons of the mouse
+bool isWindowsKeyDown(int vkCode);
+// The movie gets these as if the user did it
+void injectWindowsKey(int vkCode, bool down);
+void injectMouse(Common::EventType type);
+
+// The modes of the screen as Windows lists them, false after the last one. All have 60 Hz.
+bool getDisplayMode(uint number, int &width, int &height, int &depth);
+
 bool hasExtension(Common::String filename);
 
 Common::String getFileName(Common::String path);

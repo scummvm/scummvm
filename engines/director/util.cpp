@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/events.h"
 #include "common/file.h"
 #include "common/keyboard.h"
 #include "common/macresman.h"
@@ -35,6 +36,7 @@
 #include "graphics/macgui/macmenu.h"
 #include "graphics/macgui/macwindowmanager.h"
 #include "gui/filebrowser-dialog.h"
+#include "gui/message.h"
 
 #include "director/director.h"
 #include "director/archive.h"
@@ -281,6 +283,104 @@ static const struct WinKeyCodeMapping {
 
 	{ Common::KEYCODE_INVALID,		0 }
 };
+
+static const WinKeyCodeMapping moreWinKeyCodes[] = {
+	{ Common::KEYCODE_LSHIFT,		0x10 },
+	{ Common::KEYCODE_RSHIFT,		0x10 },
+	{ Common::KEYCODE_LCTRL,		0x11 },
+	{ Common::KEYCODE_RCTRL,		0x11 },
+	{ Common::KEYCODE_LALT,			0x12 },
+	{ Common::KEYCODE_RALT,			0x12 },
+	{ Common::KEYCODE_ESCAPE,		0x1B },
+	{ Common::KEYCODE_KP_ENTER,		0x0D },
+	{ Common::KEYCODE_PRINT,		0x2C },
+	{ Common::KEYCODE_LSUPER,		0x5B },
+	{ Common::KEYCODE_RSUPER,		0x5C },
+	{ Common::KEYCODE_KP_PERIOD,	0x6E },
+	{ Common::KEYCODE_LSHIFT,		0xA0 },
+	{ Common::KEYCODE_RSHIFT,		0xA1 },
+	{ Common::KEYCODE_LCTRL,		0xA2 },
+	{ Common::KEYCODE_RCTRL,		0xA3 },
+	{ Common::KEYCODE_LALT,			0xA4 },
+	{ Common::KEYCODE_RALT,			0xA5 },
+	{ Common::KEYCODE_SEMICOLON,	0xBA },
+	{ Common::KEYCODE_EQUALS,		0xBB },
+	{ Common::KEYCODE_COMMA,		0xBC },
+	{ Common::KEYCODE_MINUS,		0xBD },
+	{ Common::KEYCODE_PERIOD,		0xBE },
+	{ Common::KEYCODE_SLASH,		0xBF },
+	{ Common::KEYCODE_BACKQUOTE,	0xC0 },
+	{ Common::KEYCODE_LEFTBRACKET,	0xDB },
+	{ Common::KEYCODE_BACKSLASH,	0xDC },
+	{ Common::KEYCODE_RIGHTBRACKET,	0xDD },
+	{ Common::KEYCODE_QUOTE,		0xDE },
+
+	{ Common::KEYCODE_INVALID,		0 }
+};
+
+static Common::Array<Common::KeyCode> getKeysOfWindows(int vkCode) {
+	Common::Array<Common::KeyCode> keys;
+	for (const WinKeyCodeMapping *k = moreWinKeyCodes; k->win; k++)
+		if (k->win == vkCode)
+			keys.push_back(k->scummvm);
+	for (const WinKeyCodeMapping *k = WinkeyCodeMappings; k->win; k++)
+		if (k->win == vkCode)
+			keys.push_back(k->scummvm);
+	return keys;
+}
+
+bool isWindowsKeyDown(int vkCode) {
+	const uint buttons = g_system->getEventManager()->getButtonState();
+	if (vkCode == 1 || vkCode == 2)
+		return buttons & (vkCode == 1 ? Common::EventManager::LBUTTON : Common::EventManager::RBUTTON);
+	for (auto &key : getKeysOfWindows(vkCode))
+		if (g_director->_pressedKeys.contains(key))
+			return true;
+	return false;
+}
+
+void injectWindowsKey(int vkCode, bool down) {
+	const Common::Array<Common::KeyCode> keys = getKeysOfWindows(vkCode);
+	if (keys.empty()) {
+		warning("injectWindowsKey: Unknown key %d", vkCode);
+		return;
+	}
+	Common::Event event;
+	event.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
+	event.kbd.keycode = keys[0];
+	event.kbd.ascii = keys[0] < 0x80 ? keys[0] : 0;
+	g_director->_injectedEvents.push_back(event);
+}
+
+void injectMouse(Common::EventType type) {
+	Common::Event event;
+	event.type = type;
+	event.mouse = g_system->getEventManager()->getMousePos();
+	g_director->_injectedEvents.push_back(event);
+}
+
+bool getDisplayMode(uint number, int &width, int &height, int &depth) {
+	static const int sizes[][2] = { { 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1280, 960 },
+		{ 1280, 1024 }, { 1600, 1200 }, { 1920, 1080 } };
+	static const int depths[] = { 8, 16, 32 };
+	if (number >= ARRAYSIZE(sizes) * ARRAYSIZE(depths))
+		return false;
+	width = sizes[number / ARRAYSIZE(depths)][0];
+	height = sizes[number / ARRAYSIZE(depths)][1];
+	depth = depths[number % ARRAYSIZE(depths)];
+	return true;
+}
+
+uint showMessageBox(const Common::String &message, const Common::StringArray &buttons) {
+	Common::U32StringArray others;
+	for (uint i = 1; i < buttons.size(); i++)
+		others.push_back(buttons[i].decode());
+
+	g_director->_wm->clearHandlingWidgets();
+	GUI::MessageDialog dialog(message.decode(), buttons[0].decode(), others);
+	const uint clicked = dialog.runModal() - GUI::kMessageAlt + 1;
+	return clicked < buttons.size() ? clicked : 0;
+}
 
 void DirectorEngine::loadKeyCodes() {
 	if ((g_director->getPlatform() == Common::kPlatformWindows) && (g_director->getVersion() < 400)) {

@@ -607,7 +607,8 @@ SavedArchive::SavedArchive(const Common::String &target) {
 
 	debugC(3, kDebugLoading, "DirectorEngine:: loadSaveFiles: Loading save files");
 	for (auto &saveFileName : saveFileList) {
-		_addFile(saveFileName);
+		if (saveFileName != target + "-" + kSavedPaths)
+			_addFile(saveFileName);
 	}
 }
 

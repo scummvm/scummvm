@@ -44,6 +44,7 @@ enum {
 
 #define kQuirksCacheArchive "quirks"
 #define kSavedFilesArchive "saved"
+#define kSavedPaths ".paths"	// The name of a saved game, see FileIO
 
 enum MovieFlag {
 	kMovieFlagRemapPalettesWhenNeeded =  (1 << 6),

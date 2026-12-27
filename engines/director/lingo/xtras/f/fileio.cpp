@@ -22,6 +22,7 @@
 #include "common/macresman.h"
 #include "common/savefile.h"
 #include "common/system.h"
+#include "common/formats/winexe.h"
 
 #include "director/director.h"
 #include "director/archive.h"
@@ -172,6 +173,9 @@ Datum FileIOXtraObject::getProp(const Common::String &propName) {
 // Such a saved game stands for a deleted file of the game, see remove()
 static const char *const kDeletedSuffix = ".deleted";
 
+// And such a one for a folder which was created, saved games have no folders
+static const char *const kFolderSuffix = ".folder";
+
 // All files are written to the saved games. Their names get the ending which file dialogs look for.
 // Folders like ".." have no name there.
 static Common::String getSaveName(const Common::String &path) {
@@ -190,16 +194,20 @@ static bool isOnDrive(const Common::String &path, char first) {
 	return path.size() >= 2 && path[1] == ':' && Common::isAlpha(path[0]) && toupper(path[0]) >= first;
 }
 
-static Common::SeekableReadStream *openGameFile(const Common::String &path) {
-	// Without the saved one, which is found first
+// Without the saved one, which is found first
+static Common::Path findGameFile(const Common::String &path) {
 	const Common::String saveName = getSaveName(path);
 	SavedArchive *saves = (SavedArchive *)SearchMan.getArchive(kSavedFilesArchive);
 	saves->_removeFile(saveName);
 	const Common::Path location = findPath(path);
-	Common::SeekableReadStream *file = location.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(location);
 	if (g_system->getSavefileManager()->exists(saveName))
 		saves->_addFile(saveName);
-	return file;
+	return location;
+}
+
+static Common::SeekableReadStream *openGameFile(const Common::String &path) {
+	const Common::Path location = findGameFile(path);
+	return location.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(location);
 }
 
 static bool writeSaveFile(const Common::String &name, const Common::Array<byte> &data) {
@@ -215,22 +223,481 @@ static bool writeSaveFile(const Common::String &name, const Common::Array<byte> 
 	return written;
 }
 
+// Lines of a saved game: the full paths of files, as saved games have no folders
+static Common::StringArray readPaths(const Common::String &saveName) {
+	Common::StringArray paths;
+	Common::SeekableReadStream *file = g_system->getSavefileManager()->openForLoading(saveName);
+	while (file && !file->eos() && !file->err()) {
+		const Common::String line = file->readLine();
+		if (!line.empty())
+			paths.push_back(line);
+	}
+	delete file;
+	return paths;
+}
+
+static bool writePaths(const Common::String &saveName, const Common::StringArray &paths) {
+	Common::String text;
+	for (auto &it : paths)
+		text += it + "\n";
+	return writeSaveFile(saveName, Common::Array<byte>((const byte *)text.c_str(), text.size()));
+}
+
+static Common::StringArray readSavedPaths() {
+	return readPaths(savePrefix() + kSavedPaths);
+}
+
+// The same file has to get the same path, also with "." or ".." in it
+static Common::String getAbsolutePath(const Common::String &path) {
+	Common::String full = isAbsolutePath(FileIOXtra::addSeparator(path)) ? path : g_director->getCurrentAbsolutePath() + path;
+	if (g_director->_dirSeparator != '\\')
+		return full;
+	Common::replace(full.begin(), full.end(), '/', '\\');
+	return Common::Path(full, '\\').normalize().toString('\\');
+}
+
+// Several files with one name share a saved game. Tells if there are paths of that saved game.
+static bool changeSavedPaths(const Common::String &path, bool add) {
+	const Common::String full = getAbsolutePath(path), saveName = getSaveName(path);
+	Common::StringArray paths = readSavedPaths();
+	bool hasPaths = false;
+	for (uint i = 0; i < paths.size();) {
+		if (paths[i].equalsIgnoreCase(full)) {
+			if (add)
+				return true;
+			paths.remove_at(i);
+			continue;
+		}
+		hasPaths |= getSaveName(paths[i]) == saveName;
+		i++;
+	}
+	if (add)
+		paths.push_back(full);
+
+	writePaths(savePrefix() + kSavedPaths, paths);
+	return hasPaths;
+}
+
+static bool isInPaths(const Common::String &path, const Common::StringArray &paths) {
+	const Common::String full = getAbsolutePath(path);
+	for (auto &it : paths)
+		if (it.equalsIgnoreCase(full))
+			return true;
+	return false;
+}
+
+static bool addPath(const Common::String &marker, const Common::String &path) {
+	Common::StringArray paths = readPaths(marker);
+	paths.push_back(getAbsolutePath(path));
+	return writePaths(marker, paths);
+}
+
+// Of a game file or folder. The saved games of older versions are without a path.
+static bool isDeleted(const Common::String &path) {
+	const Common::String marker = getSaveName(path) + kDeletedSuffix;
+	if (!g_system->getSavefileManager()->exists(marker))
+		return false;
+	const Common::StringArray paths = readPaths(marker);
+	return paths.empty() || isInPaths(path, paths);
+}
+
+static bool markDeleted(const Common::String &path) {
+	return isDeleted(path) || addPath(getSaveName(path) + kDeletedSuffix, path);
+}
+
+static bool isCreatedFolder(const Common::String &folder) {
+	const Common::String saveName = getSaveName(folder);
+	return !saveName.empty() && isInPaths(folder, readPaths(saveName + kFolderSuffix));
+}
+
+// Older saved games have no path
+static bool isSavedThere(const Common::String &path) {
+	const Common::String full = getAbsolutePath(path), saveName = getSaveName(path);
+	if (!g_system->getSavefileManager()->exists(saveName))
+		return false;
+	bool hasPaths = false;
+	for (auto &it : readSavedPaths()) {
+		if (it.equalsIgnoreCase(full))
+			return true;
+		hasPaths |= getSaveName(it) == saveName;
+	}
+	return !hasPaths;
+}
+
 Common::SeekableReadStream *FileIOXtra::openFile(const Common::String &path) {
 	const Common::String saveName = getSaveName(path);
 	if (saveName.empty())
 		return nullptr;
+
+	// What an object has written is there at once
+	for (auto &it : getOpenObjects())
+		it->flush(saveName);
+
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
-	if (saves->exists(saveName)) {
+	const bool isSaved = isSavedThere(path), isGone = !isSaved && isDeleted(path);
+	Common::SeekableReadStream *file = isSaved || isGone ? nullptr : openGameFile(path);
+	// Also those which were written to another folder
+	if (!file && !isGone && saves->exists(saveName)) {
 		// Empty ones are only opened as they are
-		Common::SeekableReadStream *file = saves->openForLoading(saveName);
-		return file ? file : saves->openRawFile(saveName);
+		file = saves->openForLoading(saveName);
+		if (!file)
+			file = saves->openRawFile(saveName);
 	}
-	return saves->exists(saveName + kDeletedSuffix) ? nullptr : openGameFile(path);
+	return file;
 }
 
 bool FileIOXtra::writeFile(const Common::String &path, const Common::Array<byte> &data) {
 	const Common::String saveName = getSaveName(path);
-	return !saveName.empty() && writeSaveFile(saveName, data);
+	if (saveName.empty() || !writeSaveFile(saveName, data))
+		return false;
+	changeSavedPaths(path, true);
+	return true;
+}
+
+bool FileIOXtra::readFile(const Common::String &path, Common::Array<byte> &data) {
+	data.clear();
+	Common::SeekableReadStream *file = isOnDrive(path, 'F') ? nullptr : openFile(path);
+	if (!file)
+		return false;
+	data.resize(file->size());
+	if (!data.empty())
+		file->read(data.data(), data.size());
+	const bool ok = !file->err();
+	delete file;
+	return ok;
+}
+
+bool FileIOXtra::fileExists(const Common::String &path) {
+	const Common::String saveName = getSaveName(path);
+	if (saveName.empty() || isOnDrive(path, 'F') || path.lastChar() == g_director->_dirSeparator)
+		return false;
+	return isSavedThere(path) || (!isDeleted(path) && !findGameFile(path).empty());
+}
+
+static bool removeSaveFile(const Common::String &saveName) {
+	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	if (saves->exists(saveName) && !saves->removeSavefile(saveName))
+		return false;
+	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_removeFile(saveName);
+	return true;
+}
+
+// Files of the game stay, but are not found anymore
+bool FileIOXtra::deleteFile(const Common::String &path) {
+	const Common::String saveName = getSaveName(path);
+	if (saveName.empty() || isOnDrive(path, 'F'))
+		return false;
+	if (isSavedThere(path) && !changeSavedPaths(path, false) && !removeSaveFile(saveName))
+		return false;
+	// A file of this name in another folder keeps the saved game, but is not found here
+	if (findGameFile(path).empty() && !g_system->getSavefileManager()->exists(saveName))
+		return true;
+	return !isOnDrive(path, 'E') && markDeleted(path);
+}
+
+bool FileIOXtra::copyFile(const Common::String &from, const Common::String &to) {
+	if (to.empty() || isOnDrive(to, 'E'))
+		return false;
+	// Saved games have no folders, so it is there already
+	if (getSaveName(from) == getSaveName(to) && isSavedThere(from)) {
+		changeSavedPaths(to, true);
+		return true;
+	}
+	Common::Array<byte> data;
+	return readFile(from, data) && writeFile(to, data);
+}
+
+bool FileIOXtra::moveFile(const Common::String &from, const Common::String &to) {
+	return from.equalsIgnoreCase(to) || (copyFile(from, to) && deleteFile(from));
+}
+
+Common::String FileIOXtra::addSeparator(const Common::String &folder) {
+	return folder.empty() || folder.lastChar() == g_director->_dirSeparator ? folder : folder + g_director->_dirSeparator;
+}
+
+Common::String FileIOXtra::getFolderOf(const Common::String &path) {
+	const size_t end = path.rfind(g_director->_dirSeparator);
+	return end == Common::String::npos ? Common::String() : path.substr(0, end + 1);
+}
+
+FileIOXtra::DriveType FileIOXtra::getDriveType(const Common::String &path) {
+	if (path.empty() || (path.size() > 1 && path[1] != ':'))
+		return kDriveMissing;
+	const char letter = toupper(path[0]);
+	return letter == 'C' ? kDriveFixed : letter == 'E' ? kDriveCDROM : kDriveMissing;
+}
+
+int FileIOXtra::getDriveSize(DriveType type, bool free) {
+	if (type == kDriveMissing)
+		return 0;
+	return type == kDriveFixed ? (free ? 1 : 2) * 1000 * 1024 : free ? 0 : 650 * 1024;
+}
+
+static const struct {
+	int id;
+	const char *path;
+} specialFolders[] = {
+	{ 0,								"C:\\WINDOWS\\Desktop\\" },
+	{ 2,								"C:\\WINDOWS\\Start Menu\\Programs\\" },
+	{ 5,								"C:\\My Documents\\" },
+	{ 6,								"C:\\WINDOWS\\Favorites\\" },
+	{ 7,								"C:\\WINDOWS\\Start Menu\\Programs\\StartUp\\" },
+	{ 8,								"C:\\WINDOWS\\Recent\\" },
+	{ 9,								"C:\\WINDOWS\\SendTo\\" },
+	{ 11,								"C:\\WINDOWS\\Start Menu\\" },
+	{ 16,								"C:\\WINDOWS\\Desktop\\" },
+	{ 19,								"C:\\WINDOWS\\NetHood\\" },
+	{ 20,								"C:\\WINDOWS\\Fonts\\" },
+	{ 21,								"C:\\WINDOWS\\ShellNew\\" },
+	{ 22,								"C:\\WINDOWS\\All Users\\Start Menu\\" },
+	{ 23,								"C:\\WINDOWS\\All Users\\Start Menu\\Programs\\" },
+	{ 24,								"C:\\WINDOWS\\All Users\\Start Menu\\Programs\\StartUp\\" },
+	{ 25,								"C:\\WINDOWS\\All Users\\Desktop\\" },
+	{ 26,								"C:\\WINDOWS\\Application Data\\" },
+	{ 27,								"C:\\WINDOWS\\PrintHood\\" },
+	{ 28,								"C:\\WINDOWS\\Local Settings\\Application Data\\" },
+	{ 31,								"C:\\WINDOWS\\All Users\\Favorites\\" },
+	{ 32,								"C:\\WINDOWS\\Temporary Internet Files\\" },
+	{ 33,								"C:\\WINDOWS\\Cookies\\" },
+	{ 34,								"C:\\WINDOWS\\History\\" },
+	{ 35,								"C:\\WINDOWS\\All Users\\Application Data\\" },
+	{ 36,								"C:\\WINDOWS\\" },
+	{ 37,								"C:\\WINDOWS\\SYSTEM\\" },
+	{ 38,								"C:\\Program Files\\" },
+	{ 39,								"C:\\My Documents\\My Pictures\\" },
+	{ 40,								"C:\\WINDOWS\\" },
+	{ 45,								"C:\\WINDOWS\\All Users\\Templates\\" },
+	{ 46,								"C:\\WINDOWS\\All Users\\Documents\\" },
+	{ FileIOXtra::kFolderTemp,			"C:\\WINDOWS\\TEMP\\" },
+	{ FileIOXtra::kFolderCommonFiles,	"C:\\Program Files\\Common Files\\" },
+};
+
+Common::String FileIOXtra::getSpecialFolder(int id) {
+	for (auto &it : specialFolders)
+		if (it.id == id)
+			return it.path;
+	return Common::String();
+}
+
+int64 FileIOXtra::getFileSize(const Common::String &path) {
+	Common::SeekableReadStream *file = fileExists(path) ? openFile(path) : nullptr;
+	const int64 size = file ? file->size() : -1;
+	delete file;
+	return size;
+}
+
+Common::String FileIOXtra::getFileVersion(const Common::String &path) {
+	Common::SeekableReadStream *file = fileExists(path) ? openFile(path) : nullptr;
+	Common::WinResources *exe = file ? Common::WinResources::createFromEXE(file) : nullptr;
+	Common::WinResources::VersionInfo *info = exe ? exe->getVersionResource(1) : nullptr;
+	const Common::String version = info ? info->hash.getValOrDefault("FileVersion").encode() : Common::String();
+	delete info;
+	delete exe;
+	delete file;
+	return version;
+}
+
+static Common::StringArray listNames(const Common::String &path, const Common::String &pattern, bool folders, bool onlyKnown = false);
+
+struct CompareNames {
+	bool operator()(const Common::String &a, const Common::String &b) const {
+		return a.compareToIgnoreCase(b) < 0;
+	}
+};
+
+void FileIOXtra::sortNames(Common::StringArray &names) {
+	Common::sort(names.begin(), names.end(), CompareNames());
+}
+
+static bool isDriveRoot(const Common::String &path) {
+	return path.size() <= 3 && path.size() >= 2 && path[1] == ':';
+}
+
+// Without the separator at the end
+static Common::String trimFolder(const Common::String &path) {
+	Common::String folder = path;
+	while (folder.size() > 1 && folder.lastChar() == g_director->_dirSeparator)
+		folder.deleteLastChar();
+	return folder;
+}
+
+// It was created, or belongs to Windows
+bool FileIOXtra::isVirtualFolder(const Common::String &path) {
+	const Common::String folder = trimFolder(path);
+	if (isCreatedFolder(folder))
+		return true;
+	for (auto &it : specialFolders)
+		if (Common::String(it.path).hasPrefixIgnoreCase(FileIOXtra::addSeparator(folder)))
+			return folder.size() > 2;
+	return false;
+}
+
+bool FileIOXtra::folderExists(const Common::String &path) {
+	const Common::String folder = trimFolder(path);
+	if (folder.empty() || (isOnDrive(folder, 'A') && isDriveRoot(folder)))
+		return getDriveType(folder) != kDriveMissing;
+	if (isOnDrive(folder, 'F'))
+		return false;
+	if (FileIOXtra::isVirtualFolder(folder))
+		return true;
+	return !isDeleted(folder) && !findPath(folder, true, true, true).empty();
+}
+
+// With all folders above it
+bool FileIOXtra::createFolder(const Common::String &path) {
+	const Common::String folder = trimFolder(path);
+	if (folderExists(folder))
+		return true;
+	const Common::String saveName = getSaveName(folder);
+	if (saveName.empty() || isDriveRoot(folder) || isOnDrive(folder, 'E'))
+		return false;
+	const Common::String parent = trimFolder(getFolderOf(folder));
+	return (parent.empty() || createFolder(parent)) && addPath(saveName + kFolderSuffix, folder);
+}
+
+// Only the folder itself is not found anymore
+static bool forgetFolder(const Common::String &path) {
+	const Common::String folder = trimFolder(path);
+	const Common::String saveName = getSaveName(folder);
+	if (saveName.empty() || isDriveRoot(folder) || isOnDrive(folder, 'E'))
+		return false;
+	const Common::String marker = saveName + kFolderSuffix;
+	Common::StringArray paths = readPaths(marker);
+	for (uint i = 0; i < paths.size(); i++) {
+		if (paths[i].equalsIgnoreCase(getAbsolutePath(folder))) {
+			paths.remove_at(i);
+			return paths.empty() ? removeSaveFile(marker) : writePaths(marker, paths);
+		}
+	}
+	return !FileIOXtra::isVirtualFolder(folder) && markDeleted(folder);
+}
+
+// With all that is in it
+bool FileIOXtra::deleteFolder(const Common::String &path) {
+	const Common::String folder = trimFolder(path);
+	if (isDriveRoot(folder) || isOnDrive(folder, 'E') || !folderExists(folder))
+		return false;
+	if (isVirtualFolder(folder) && !isCreatedFolder(folder))
+		return false;	// Of Windows
+	bool deleted = deleteFiles(folder, "*");
+	for (auto &it : listFolders(folder))
+		deleted &= deleteFolder(addSeparator(folder) + it);
+	return deleted && forgetFolder(folder);
+}
+
+// False if some are left
+bool FileIOXtra::deleteFiles(const Common::String &folder, const Common::String &pattern) {
+	bool deleted = true;
+	for (auto &it : listNames(folder, pattern, false, true))
+		deleted &= deleteFile(addSeparator(folder) + it);
+	return deleted;
+}
+
+bool FileIOXtra::copyFolder(const Common::String &from, const Common::String &to, bool recursive, const Common::String &pattern) {
+	if (!folderExists(from) || !createFolder(to))
+		return false;
+	bool copied = true;
+	for (auto &it : listFiles(from, pattern))
+		copied &= copyFile(addSeparator(from) + it, addSeparator(to) + it);
+	if (recursive) {
+		for (auto &it : listFolders(from))
+			copied &= copyFolder(addSeparator(from) + it, addSeparator(to) + it, true, pattern);
+	}
+	return copied;
+}
+
+bool FileIOXtra::moveFolder(const Common::String &from, const Common::String &to) {
+	return !addSeparator(to).hasPrefixIgnoreCase(addSeparator(from)) && copyFolder(from, to) && deleteFolder(from);
+}
+
+// Of some saved games it is not known in which folder they are, these are in the one of the game and in all virtual ones
+static Common::StringArray listNames(const Common::String &path, const Common::String &pattern, bool folders, bool onlyKnown) {
+	Common::StringArray result, names;
+	if (!FileIOXtra::folderExists(path))
+		return result;
+	const Common::String folder = FileIOXtra::addSeparator(getAbsolutePath(trimFolder(path)));
+
+	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	const Common::String prefix = savePrefix();
+	const bool isVirtual = FileIOXtra::isVirtualFolder(folder);
+	if (!isVirtual)
+		names = listFolder(folder, folders ? Common::FSNode::kListDirectoriesOnly : Common::FSNode::kListFilesOnly);
+
+	Common::StringArray paths;
+	if (folders) {
+		for (auto &it : saves->listSavefiles(prefix + "*" + kFolderSuffix)) {
+			for (auto &created : readPaths(it))
+				paths.push_back(created);
+		}
+	} else {
+		paths = readSavedPaths();
+		if (isVirtual && !onlyKnown)
+			for (auto &it : saves->listSavefiles(prefix + "*"))
+				names.push_back(it.substr(prefix.size()));
+	}
+
+	for (uint i = 0; i < names.size();) {
+		Common::String &name = names[i];
+		bool isListed = !name.hasSuffixIgnoreCase(kDeletedSuffix) && !name.hasSuffixIgnoreCase(kFolderSuffix) && name != kSavedPaths;
+		const Common::String saveName = getSaveName(name), full = folder + name;
+		if (!folders && isListed && saves->exists(prefix + name)) {
+			for (auto &it : paths)
+				isListed &= getSaveName(it) != saveName;
+			// The ending of the saved game, see getSaveName()
+			const Common::String shorter = name.substr(0, name.size() - 4);
+			if (name.hasSuffixIgnoreCase(".txt") && shorter.contains('.'))
+				name = shorter;
+			// It may be a file of the game, too
+			isListed |= !isVirtual && !isDeleted(full) && !findGameFile(full).empty();
+		} else if (isDeleted(full)) {
+			isListed = false;	// Unless it is in the paths
+		}
+		if (isListed)
+			i++;
+		else
+			names.remove_at(i);
+	}
+	for (auto &it : paths)
+		if (FileIOXtra::getFolderOf(it).equalsIgnoreCase(folder) && (folders || saves->exists(getSaveName(it))))
+			names.push_back(it.substr(folder.size()));
+
+	for (auto &it : names) {
+		bool isListed = pattern.empty() || pattern == "*.*" || it.matchString(pattern, true);
+		// Changed files of the game are there twice
+		for (auto &other : result)
+			isListed &= !other.equalsIgnoreCase(it);
+		if (isListed)
+			result.push_back(it);
+	}
+	FileIOXtra::sortNames(result);
+	return result;
+}
+
+Common::StringArray FileIOXtra::listFiles(const Common::String &folder, const Common::String &pattern) {
+	return listNames(folder, pattern, false);
+}
+
+Common::StringArray FileIOXtra::listFolders(const Common::String &folder, const Common::String &pattern) {
+	return listNames(folder, pattern, true);
+}
+
+Common::StringArray FileIOXtra::listAllFiles(const Common::String &folder, const Common::String &pattern) {
+	Common::StringArray result;
+	for (auto &it : listFiles(folder, pattern))
+		result.push_back(addSeparator(folder) + it);
+	for (auto &it : listFolders(folder))
+		result.push_back(listAllFiles(addSeparator(folder) + it, pattern));
+	return result;
+}
+
+Common::String FileIOXtra::selectFile(bool save, const Common::String &name, const Common::String &title, const Common::String &mask) {
+	Common::String ext;
+	const size_t start = mask.find("*.");
+	if (g_director->getPlatform() == Common::kPlatformWindows && start != Common::String::npos) {
+		for (uint i = start + 2; i < mask.size() && Common::isAlnum(mask[i]); i++)
+			ext += mask[i];
+	}
+	return getFileNameFromModal(save, name, title, ext.empty() ? "txt" : ext.c_str());
 }
 
 FileIOXtraError FileIOXtraObject::open(const Common::String &path, int mode) {
@@ -244,12 +711,7 @@ FileIOXtraError FileIOXtraObject::open(const Common::String &path, int mode) {
 	if (isOnDrive(path, 'F'))
 		return missing;
 
-	// What another object has written is there at once
 	const Common::String saveName = getSaveName(path);
-	for (auto &it : getOpenObjects())
-		if (it->_changed && it->_saveName == saveName)
-			it->_changed = !writeSaveFile(saveName, it->_data);
-
 	Common::SeekableReadStream *file = FileIOXtra::openFile(path);
 	if (!file)
 		return missing;
@@ -296,7 +758,7 @@ FileIOXtraError FileIOXtraObject::close() {
 		return kFileIOFileNotOpen;
 
 	FileIOXtraError result = kFileIONone;
-	if (_changed && !writeSaveFile(_saveName, _data)) {
+	if (!flush(_saveName)) {
 		warning("FileIOXtraObject::close(): Cannot write '%s'", _saveName.c_str());
 		result = kFileIOError;
 	}
@@ -329,7 +791,7 @@ FileIOXtraError FileIOXtraObject::create(const Common::String &path) {
 		delete file;
 		return kFileIOFileExists;
 	}
-	if (!writeSaveFile(saveName, Common::Array<byte>()))
+	if (!FileIOXtra::writeFile(path, Common::Array<byte>()))
 		return kFileIOError;
 
 	_fileName = path.contains(g_director->_dirSeparator) ? path : g_director->getCurrentAbsolutePath() + path;
@@ -341,23 +803,16 @@ FileIOXtraError FileIOXtraObject::remove() {
 		return kFileIOFileNotOpen;
 
 	const Common::String path = _fileName;
-	const bool onDisc = isOnDrive(path, 'E');
 	_changed = false;
 	close();
+	return FileIOXtra::deleteFile(path) ? kFileIONone : kFileIOError;
+}
 
-	Common::SaveFileManager *saves = g_system->getSavefileManager();
-	if (saves->exists(_saveName) && !saves->removeSavefile(_saveName))
-		return kFileIOError;
-	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_removeFile(_saveName);
-
-	// Files of the game stay, but are not found anymore
-	Common::SeekableReadStream *gameFile = openGameFile(path);
-	if (gameFile) {
-		delete gameFile;
-		if (onDisc || !writeSaveFile(_saveName + kDeletedSuffix, Common::Array<byte>()))
-			return kFileIOError;
-	}
-	return kFileIONone;
+// Writes the data if this object has changed that file
+bool FileIOXtraObject::flush(const Common::String &saveName) {
+	if (_changed && _saveName == saveName)
+		_changed = !FileIOXtra::writeFile(_fileName, _data);
+	return !_changed;
 }
 
 bool FileIOXtraObject::startReading() {
@@ -586,16 +1041,9 @@ void FileIOXtra::m_closeFile(int nargs) {
 	g_lingo->push(Datum());
 }
 
-// The dialog shows files with one ending, the first one of the mask counts
 static Common::String showDialog(FileIOXtraObject *me, bool save, const Common::String &name, const Common::String &title) {
-	Common::String ext;
-	const size_t start = me->_filterMask.find("*.");
-	if (g_director->getPlatform() == Common::kPlatformWindows && start != Common::String::npos) {
-		for (uint i = start + 2; i < me->_filterMask.size() && Common::isAlnum(me->_filterMask[i]); i++)
-			ext += me->_filterMask[i];
-	}
 	me->_status = kFileIONone;
-	return getFileNameFromModal(save, name, title, ext.empty() ? "txt" : ext.c_str());
+	return FileIOXtra::selectFile(save, name, title, me->_filterMask);
 }
 
 void FileIOXtra::m_displayOpen(int nargs) {
