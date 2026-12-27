@@ -1702,6 +1702,16 @@ void b_paletteIndex(int nargs) {
 // color(#rgb, r, g, b) or color(#paletteIndex, index)
 void b_color(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
+	// Since D10 the type is not needed
+	if ((args[0].isNumeric() || args[0].isVoid()) && g_director->getVersion() >= 1000) {
+		if (args.size() == 3) {
+			g_lingo->push(makeRGB(args));
+			return;
+		} else if (args.size() == 1) {
+			g_lingo->push(Datum(new ColorObject(toColorByte(args[0].asFloat()))));
+			return;
+		}
+	}
 	Common::String type = args[0].type == SYMBOL ? *args[0].u.s : Common::String();
 	args.remove_at(0);
 
