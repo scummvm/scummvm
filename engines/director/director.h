@@ -343,8 +343,10 @@ public:
 	int _fileIOType;
 	bool _vfwPaletteHack;
 
-	uint16 _key;
+	uint16 _key; // Of the key event which was handled last
 	int _keyCode;
+	uint16 _pressedKey; // Of the last key pressed, its event may still wait
+	int _pressedKeyCode;
 	Common::KeyCode _heldKey; // Nothing if it is released again
 	Common::HashMap<int, bool> _pressedKeys; // By Common::KeyCode, also modifiers
 	byte _keyFlags;

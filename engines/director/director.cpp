@@ -114,6 +114,8 @@ DirectorEngine::DirectorEngine(OSystem *syst, const DirectorGameDescription *gam
 	_key = 0;
 	_heldKey = Common::KEYCODE_INVALID;
 	_keyCode = 0;
+	_pressedKey = 0;
+	_pressedKeyCode = 0;
 	_keyFlags = 0;
 
 	_wm = nullptr;

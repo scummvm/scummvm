@@ -448,26 +448,6 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 	case Common::EVENT_KEYDOWN:
 		_vm->_pressedKeys[event.kbd.keycode] = true;
-		_vm->_keyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
-		_vm->_key = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
-		// While most non-letter keys don't affect "the keyPress", there
-		// are some that do and (sadly) we have to account for that.
-		switch (event.kbd.keycode) {
-		case Common::KEYCODE_LEFT:
-			_vm->_key = 28;
-			break;
-		case Common::KEYCODE_RIGHT:
-			_vm->_key = 29;
-			break;
-		case Common::KEYCODE_UP:
-			_vm->_key = 30;
-			break;
-		case Common::KEYCODE_DOWN:
-			_vm->_key = 31;
-			break;
-		default:
-			break;
-		}
 		_vm->_keyFlags = event.kbd.flags;
 
 		if (event.kbd.keycode == Common::KEYCODE_LSHIFT || event.kbd.keycode == Common::KEYCODE_RSHIFT ||
@@ -477,6 +457,26 @@ bool Movie::processSysEvent(Common::Event &event) {
 			// modifier keys don't trigger a KEYDOWN event
 			return true;
 		}
+		_vm->_pressedKeyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
+		_vm->_pressedKey = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
+		// While most non-letter keys don't affect "the keyPress", there
+		// are some that do and (sadly) we have to account for that.
+		switch (event.kbd.keycode) {
+		case Common::KEYCODE_LEFT:
+			_vm->_pressedKey = 28;
+			break;
+		case Common::KEYCODE_RIGHT:
+			_vm->_pressedKey = 29;
+			break;
+		case Common::KEYCODE_UP:
+			_vm->_pressedKey = 30;
+			break;
+		case Common::KEYCODE_DOWN:
+			_vm->_pressedKey = 31;
+			break;
+		default:
+			break;
+		}
 		_vm->_heldKey = event.kbd.keycode;
 
 		if (_window->_acceleratorTakesKeys) {
@@ -485,7 +485,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			return true;
 		}
 
-		debugC(1, kDebugEvents, "Movie::processEvent(): movie '%s', keycode: %d", _macName.c_str(), _vm->_keyCode);
+		debugC(1, kDebugEvents, "Movie::processEvent(): movie '%s', keycode: %d", _macName.c_str(), _vm->_pressedKeyCode);
 
 		_lastEventTime = g_director->getMacTicks();
 		_lastKeyTime = _lastEventTime;

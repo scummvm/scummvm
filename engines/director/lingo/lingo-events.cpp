@@ -785,8 +785,8 @@ void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 	queueEvent(queue, event, targetId, pos);
 	while (!queue.empty()) {
 		LingoEvent el = queue.pop();
-		el.key = _vm->_key;
-		el.keyCode = _vm->_keyCode;
+		el.key = _vm->_pressedKey;
+		el.keyCode = _vm->_pressedKeyCode;
 		_inputEventQueue.push(el);
 	}
 }

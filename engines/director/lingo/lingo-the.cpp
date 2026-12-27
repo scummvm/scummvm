@@ -789,8 +789,16 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		{
 			// Empty when no key is held down
 			Common::U32String buf;
-			if (_vm->_heldKey != Common::KEYCODE_INVALID && _vm->_key)
-				buf.insertChar(_vm->_key, 0);
+			if (_vm->_heldKey != Common::KEYCODE_INVALID && _vm->_pressedKey)
+				buf.insertChar(_vm->_pressedKey, 0);
+			// This is the only way to get a new "the key" while a handler runs.
+			// Before D7 it gets empty, too, if no key is held down
+			if (!buf.empty()) {
+				_vm->_key = _vm->_pressedKey;
+				_vm->_keyCode = _vm->_pressedKeyCode;
+			} else if (_vm->getVersion() < 700) {
+				_vm->_key = 0;
+			}
 			d = buf.encode();
 		}
 		break;
