@@ -896,6 +896,10 @@ Common::SeekableReadStream *ProjectorArchive::createReadStreamForMember(const Co
 	int patchedOffests = 0;
 
 	switch (rifxType) {
+	case MKTAG('F', 'G', 'D', 'M'):
+	case MKTAG('F', 'G', 'D', 'C'):
+		break;	// Compressed ones have no absolute offsets
+
 	case MKTAG('M', 'V', '9', '3'):
 	case MKTAG('M', 'C', '9', '5'):
 	case MKTAG('A', 'P', 'P', 'L'):
