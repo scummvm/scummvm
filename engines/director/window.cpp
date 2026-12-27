@@ -87,8 +87,7 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 
 	_window->setCallback(commandsWindowCallback, this);
 
-	if (g_director->getVersion() >= 1000)
-		initOptions();
+	initOptions();
 	updateBorderType();
 }
 

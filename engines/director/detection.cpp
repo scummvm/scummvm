@@ -315,6 +315,10 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 				warning("Director fallback detection file name: %s", fileDescription.c_str());
 				warning("Director fallback detection version: v%d.%d.%dr%d", versionInfo->fileVersion[0], versionInfo->fileVersion[1], versionInfo->fileVersion[2], versionInfo->fileVersion[3]);
 
+				// The tag stayed the same after D8, but these have the version of Director
+				if (desc->version == 800 && internalName == "Projector" && versionInfo->fileVersion[0] >= 8 && versionInfo->fileVersion[0] <= 12)
+					desc->version = versionInfo->fileVersion[0] * 100 + (versionInfo->fileVersion[1] >= 5 ? 50 : 0);
+
 				if (!_fallback_blacklisted_names.contains(fileDescription)) {
 					if (extraInfo != nullptr) {
 						*extraInfo = new ADDetectedGameExtraInfo;

@@ -1278,6 +1278,8 @@ public:
 };
 
 void Window::initOptions() {
+	if (g_director->getVersion() < 1000 || !_options.empty())
+		return;
 	const Datum noMember(CastMemberID(0, 0));
 	for (auto &it : { "icon", "mask", "dragRegionMask" })
 		_options[it] = noMember;
