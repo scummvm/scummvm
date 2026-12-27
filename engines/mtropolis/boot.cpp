@@ -2054,6 +2054,17 @@ const Game games[] = {
 		MTBOOT_ALBERT1_WIN_NL,
 		&BootScriptContext::bootAlbertWin
 	},
+	// Uncle Albert's Magical Album - Polish - Windows
+	{
+		MTBOOT_ALBERT1_WIN_PL,
+		&BootScriptContext::bootAlbertWin
+	},
+
+	// Uncle Albert's Magical Album - Italian - Windows
+	{
+		MTBOOT_ALBERT1_WIN_IT,
+		&BootScriptContext::bootAlbertWin
+	},
 	// Uncle Albert's Fabulous Voyage - German - Windows
 	{
 		MTBOOT_ALBERT2_WIN_DE,
@@ -2064,7 +2075,7 @@ const Game games[] = {
 		MTBOOT_ALBERT2_WIN_EN,
 		&BootScriptContext::bootAlbertWin
 	},
-	// Uncle Albert's Fabulous Voyage - English - Windows
+	// Uncle Albert's Fabulous Voyage - French - Windows
 	{
 		MTBOOT_ALBERT2_WIN_FR,
 		&BootScriptContext::bootAlbertWin
@@ -2072,6 +2083,16 @@ const Game games[] = {
 	// Uncle Albert's Fabulous Voyage - Dutch - Windows
 	{
 		MTBOOT_ALBERT2_WIN_NL,
+		&BootScriptContext::bootAlbertWin
+	},
+	// Uncle Albert's Fabulous Voyage - Polish - Windows
+	{
+		MTBOOT_ALBERT2_WIN_PL,
+		&BootScriptContext::bootAlbertWin
+	},
+	// Uncle Albert's Fabulous Voyage - Italian - Windows
+	{
+		MTBOOT_ALBERT2_WIN_IT,
 		&BootScriptContext::bootAlbertWin
 	},
 	// Uncle Albert's Mysterious Island - German - Windows
@@ -2097,6 +2118,16 @@ const Game games[] = {
 	// Uncle Albert's Mysterious Island - Catalan - Windows
 	{
 		MTBOOT_ALBERT3_WIN_CA,
+		&BootScriptContext::bootAlbertWin
+	},
+	// Uncle Albert's Mysterious Island - Polish - Windows
+	{
+		MTBOOT_ALBERT3_WIN_PL,
+		&BootScriptContext::bootAlbertWin
+	},
+	// Uncle Albert's Mysterious Island - Italian - Windows
+	{
+		MTBOOT_ALBERT3_WIN_IT,
 		&BootScriptContext::bootAlbertWin
 	},
 	// SPQR: The Empire's Darkest Hour - Retail - Windows - English
