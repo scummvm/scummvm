@@ -1370,12 +1370,38 @@ static const char *const titlebarOptions[] = { "icon", "visible", "closebox", "m
 static const char *const appearanceOptions[] = { "mask", "border", "metal", "dragRegionMask", "shadow", "liveresize", nullptr };
 static const char *const otherOptions[] = { "dockingEnabled", "resizable", "type", nullptr };
 
+static const struct {
+	const char *name;
+	WindowFlag flag;
+} windowFlags[] = {
+	{ "resizable", kWindowFlagResizable },
+	{ "dockingEnabled", kWindowFlagDocking },
+	{ "closebox", kWindowFlagCloseBox },
+	{ "maximizebox", kWindowFlagMaximizeBox },
+	{ "minimizebox", kWindowFlagMinimizeBox },
+	{ "visible", kWindowFlagTitlebar },
+	{ "shadow", kWindowFlagShadow },
+	{ "liveresize", kWindowFlagLiveResize },
+	{ "sideTitlebar", kWindowFlagSideTitlebar },
+	{ "metal", kWindowFlagMetal }
+};
+
 static bool isOption(const char *const *names, const Common::String &name) {
 	for (; *names; names++) {
 		if (name.equalsIgnoreCase(*names))
 			return true;
 	}
 	return false;
+}
+
+static const char *getWindowTemplateType(const Cast *cast) {
+	if (cast->_version >= kFileVer1000 && cast->_field23 == kWindowTemplateTool)
+		return "tool";
+	return cast->_version >= kFileVer1000 && cast->_field23 == kWindowTemplateDialog ? "dialog" : "document";
+}
+
+static const char *getWindowTemplateBorder(const Cast *cast) {
+	return cast->_version >= kFileVer1000 && cast->_field24 == 1 ? "line" : "none";
 }
 
 // The titlebarOptions or appearanceOptions, changes go to the window
@@ -1416,25 +1442,44 @@ void Window::initOptions() {
 	const Datum noMember(CastMemberID(0, 0));
 	for (auto &it : { "icon", "mask", "dragRegionMask" })
 		_options[it] = noMember;
-	for (auto &it : { "visible", "closebox", "maximizebox", "resizable", "minimizebox", "sideTitlebar", "metal", "shadow", "liveresize", "dockingEnabled" })
-		_options[it] = 0;
+	for (const auto &it : windowFlags)
+		_options[it.name] = _isStage && (kWindowFlagsDefault & it.flag) ? 1 : 0;
 	_options["border"] = makeSymbol("none");
 	_options["type"] = makeSymbol("document");
 	if (_isStage)
-		setDefaultOptions();
+		updateBorderType();
 }
 
-// The first movie sets the options which no script has set before
-// shortcut: movies made with D10 and later may have others in the file
-void Window::setDefaultOptions() {
-	if (_options.empty() || _hasDefaultOptions)
+// The first movie sets the options which no script has set before, the next
+// ones set all. The movies which "go" opens in the same window set none.
+void Window::takeOptions(Movie *movie) {
+	if (_options.empty() || !_takesOptions)
 		return;
-	_hasDefaultOptions = true;
-	for (auto &it : { "visible", "closebox", "maximizebox", "resizable" }) {
-		if (!_changedOptions.contains(it))
-			_options[it] = 1;
+	_takesOptions = false;
+	const Cast *cast = movie->getCast();
+	const auto isKept = [this](const char *name) { return !_hasMovieOptions && _changedOptions.contains(name); };
+
+	for (const auto &it : windowFlags) {
+		if (!isKept(it.name))
+			_options[it.name] = (cast->_windowFlags & it.flag) != 0;
 	}
-	updateBorderType();
+	if (!isKept("icon"))
+		_options["icon"] = cast->_windowIconId;
+	if (!isKept("mask"))
+		_options["mask"] = cast->_windowMaskId;
+	if (!isKept("dragRegionMask"))
+		_options["dragRegionMask"] = cast->_windowDragRegionMaskId;
+	if (!isKept("border"))
+		_options["border"] = makeSymbol(getWindowTemplateBorder(cast));
+	if (!isKept("type")) {
+		_options["type"] = makeSymbol(getWindowTemplateType(cast));
+		if (!_isStage)
+			setModal(cast->_field23 == kWindowTemplateDialog && cast->_version >= kFileVer1000);
+	}
+	if (!_isStage && !isKept("title") && cast->_version > kFileVer1000 + 1 && (!getOption("dockingEnabled") || !movie->_windowTitle.empty()))
+		setTitle(movie->_windowTitle);
+	_hasMovieOptions = true;
+	reopenWithNewBorder();
 }
 
 void Window::setOption(const Common::String &name, const Datum &value) {
@@ -1458,6 +1503,7 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 			g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
 			return;
 		}
+		_changedOptions[name] = true;
 		if (symbol.equalsIgnoreCase(option.asString()))
 			return;
 		if (isType)
@@ -1468,8 +1514,10 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 	default: {
 		// shortcut: masks and icons are only kept, not used
 		const CastMember *member = value.type == CASTREF ? _currentMovie ? _currentMovie->getCastMember(*value.u.cast) : nullptr : nullptr;
-		if (member && member->_type == kCastBitmap)
+		if (member && member->_type == kCastBitmap) {
+			_changedOptions[name] = true;
 			option = value;
+		}
 		return;
 	}
 	}
@@ -1572,7 +1620,7 @@ Datum Window::getField(int field) {
 			return Datum(new ColorObject(_stageColorRGB[0], _stageColorRGB[1], _stageColorRGB[2]));
 		return Datum(new ColorObject((byte)g_director->getColorIndex(_stageColor)));
 	case kTheTitle:
-		return _window->getTitle();
+		return _title;
 	case kTheTitleVisible:
 		return _window->isTitleVisible();
 	case kTheVisible:
@@ -1633,6 +1681,7 @@ void Window::setField(int field, const Datum &value) {
 	}
 	case kTheTitle:
 		setTitle(value.asString());
+		_changedOptions["title"] = true;
 		break;
 	case kTheTitleVisible:
 		setTitleVisible((bool)value.asInt());

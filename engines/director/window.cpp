@@ -610,6 +610,7 @@ Common::Point Window::getAbsolutePos() {
 }
 
 void Window::setTitle(const Common::String &title) {
+	_title = title;
 	_window->setTitle(title);
 }
 
@@ -717,6 +718,7 @@ void Window::setFileName(Common::String filename) {
 		_nextMovie.movie.clear();
 		return;
 	}
+	_takesOptions = true;
 
 	ensureMovieIsLoaded();
 }
@@ -885,7 +887,6 @@ bool Window::setNextMovie(Common::String &movieFilenameRaw) {
 	}
 
 	_nextMovie.movie = _fileName.toString(g_director->_dirSeparator);
-	setDefaultOptions();
 
 	return true;
 }
@@ -1165,6 +1166,8 @@ bool Window::step() {
 				debug(0, "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
 
 				bool goodMovie = _currentMovie->loadArchive();
+				if (goodMovie)
+					takeOptions(_currentMovie);
 				// If we've just started, switch to the default palette
 				if (g_director->_firstMovie)
 					g_director->setPalette(_currentMovie->getCast()->_defaultPalette);

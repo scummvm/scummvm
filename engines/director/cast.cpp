@@ -741,7 +741,7 @@ bool Cast::loadConfig() {
 
 		// 80 bytes
 
-		if (_version >= kFileVer600 && _version < kFileVer1000) {
+		if (_version >= kFileVer600) {
 			_netUnk1 = stream->readSByte();
 			_netUnk2 = stream->readSByte();
 			_netPreloadNumFrames = stream->readSint16();
@@ -751,7 +751,7 @@ bool Cast::loadConfig() {
 
 		// 84 bytes
 
-		if (_version >= kFileVer1000) {
+		if (_version >= kFileVer1000 && stream->size() >= 100) {
 			_windowFlags = stream->readUint32();
 			_windowIconId.castLib = stream->readSint16();
 			_windowIconId.member = stream->readSint16();

@@ -282,8 +282,8 @@ public:
 	/* 36 */ int16 _version;
 	/* 38 */ int16 _movieDepth;
 	/* 40 */ int32 _field22;
-	/* 44 */ int32 _field23;
-	/* 48 */ int32 _field24;
+	/* 44 */ int32 _field23;	// D10+: WindowTemplateType
+	/* 48 */ int32 _field24;	// D10+: the border of the window, 1 is a line
 	/* 52 */ int8 _field25;
 	/* 53 */ uint8 _field26;
 	/* 54 */ int16 _frameRate;
@@ -297,16 +297,16 @@ public:
 	/* 72 */ uint32 _chunkBaseNum = 0;
 	/* 76 */ CastMemberID _defaultPalette;
 
-	/****** D6.0-D8.5 *******/
+	/****** since D6.0 *******/
 	/* 80 */ int8 _netUnk1 = 0;
 	/* 81 */ int8 _netUnk2 = 0;
 	/* 82 */ int16 _netPreloadNumFrames = 0;
 
 	/****** post D9-D10 *******/
-	/* 84 */ uint32 _windowFlags = 0;
-	/* 88 */ CastMemberID _windowIconId;
-	/* 92 */ CastMemberID _windowMaskId;
-	/* 96 */ CastMemberID _windowDragRegionMaskId;
+	/* 84 */ uint32 _windowFlags = kWindowFlagsDefault;
+	/* 88 */ CastMemberID _windowIconId = CastMemberID(0, 0);
+	/* 92 */ CastMemberID _windowMaskId = CastMemberID(0, 0);
+	/* 96 */ CastMemberID _windowDragRegionMaskId = CastMemberID(0, 0);
 
 	/* 100 */ // End of config
 

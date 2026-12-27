@@ -438,6 +438,28 @@ enum LPPFlag {
 	kLPPNeedOperands = 1 << 3,	// With kLPPTrimGarbage: "18 -" is an error, not 18
 };
 
+// How movies of Director 10 and later want their window
+enum WindowFlag {
+	kWindowFlagResizable = 1 << 1,
+	kWindowFlagDocking = 1 << 2,
+	kWindowFlagCloseBox = 1 << 3,
+	kWindowFlagMaximizeBox = 1 << 4,
+	kWindowFlagMinimizeBox = 1 << 5,
+	kWindowFlagTitlebar = 1 << 6,
+	kWindowFlagShadow = 1 << 8,
+	kWindowFlagLiveResize = 1 << 9,
+	kWindowFlagSideTitlebar = 1 << 10,
+	kWindowFlagMetal = 1 << 11,
+
+	kWindowFlagsDefault = kWindowFlagResizable | kWindowFlagCloseBox | kWindowFlagMaximizeBox | kWindowFlagTitlebar
+};
+
+enum WindowTemplateType {
+	kWindowTemplateDocument = 1,
+	kWindowTemplateTool = 2,
+	kWindowTemplateDialog = 4
+};
+
 struct CastMemberID {
 	int member;
 	int castLib;

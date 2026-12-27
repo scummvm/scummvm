@@ -524,6 +524,10 @@ void Movie::loadFileInfo(Common::SeekableReadStreamEndian &stream) {
 		_createdBy = fileInfo.strings[2].readString();
 	if (fileInfo.strings.size() >= 4)
 		_origDirectory = fileInfo.strings[3].readString();
+	if (fileInfo.strings.size() >= 10 && _version >= kFileVer1000)
+		_windowTitle = fileInfo.strings[9].readString();
+	if (fileInfo.strings.size() >= 11 && _version >= kFileVer1000)
+		_windowTrayTooltip = fileInfo.strings[10].readString();
 
 	uint16 preload = 0;
 	if ((fileInfo.strings.size() >= 5) && fileInfo.strings[4].len) {

@@ -220,10 +220,12 @@ public:
 	void reopenWithNewBorder();
 	int getWindowsBorderType() const;
 	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _changedOptions;
-	bool _hasDefaultOptions = false;
+	bool _hasMovieOptions = false;	// A movie has already set them
+	bool _takesOptions = true;	// The next movie sets them
+	Common::String _title;	// Also when the window does not show it
 	DatumHash _options;	// D10+, the titlebarOptions, appearanceOptions and others by name
 	void initOptions();
-	void setDefaultOptions();
+	void takeOptions(Movie *movie);
 	void setOption(const Common::String &name, const Datum &value);
 	bool getOption(const char *name) const { return _options.getValOrDefault(name).asInt() != 0; }
 
