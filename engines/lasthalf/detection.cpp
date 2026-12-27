@@ -33,16 +33,14 @@ static const PlainGameDescriptor lasthalfGames[] = {
 	{nullptr, nullptr}
 };
 
-// Detection references ONLY .pix files: the exe and the other
-// non-graphics files are not required by the engine and users may remove
-// them. The VGA and EGA releases share every pix file except title.pix,
-// room000.pix and room002.pix, whose md5s identify the variant (all
-// other pix files are byte-identical between the releases). The EGA
-// release also ships without the lasthaf1-5.pix border images; the
-// engine renders those regions black (getPix() caches the failure), so
-// they are deliberately not part of the detection entries.
+// Engine currently supports the EGA and "VGA" version
+// (which still renders in EGA despite the name. The "true"
+// VGA version is currently unsupported.
+// The only difference between the versions is the title screen
+// and the fact that the game screen borders are missing, two rooms
+// deviate slightly.
 static const LasthalfGameDescription gameDescriptions[] = {
-	// VGA release
+	// VGA ("EGA+") release
 	{
 		{
 			"lasthalf1",
@@ -78,10 +76,7 @@ static const LasthalfGameDescription gameDescriptions[] = {
 class LasthalfMetaEngineDetection : public AdvancedMetaEngineDetection<LasthalfGameDescription> {
 public:
 	LasthalfMetaEngineDetection() : AdvancedMetaEngineDetection(gameDescriptions, lasthalfGames) {
-		// Hash whole files instead of the base default of the first 5000
-		// bytes: the detection table below then matches plain md5sum
-		// output, and the pix files are small enough that full hashing is
-		// cheap.
+		// Hash whole files instead of the default first 5000
 		_md5Bytes = 0;
 	}
 

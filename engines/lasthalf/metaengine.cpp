@@ -44,11 +44,6 @@ Common::Error LasthalfMetaEngine::createInstance(OSystem *syst, Engine **engine,
 	return Common::kNoError;
 }
 
-// Save features: kSimpleSavesNames makes the metaengine's savefile naming
-// ("%s.%03d") match Engine::getSaveStateName; kSavesUseExtendedFormat enables
-// the default listSaves/querySaveMetaInfos (extended header appended by
-// Engine::saveGameState); the meta-info features expose the header's
-// description, thumbnail, date and play time to the save/load dialogs.
 bool LasthalfMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return
 		(f == kSupportsListSaves) ||

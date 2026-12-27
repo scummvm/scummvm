@@ -66,77 +66,47 @@ static const byte kEGAPalette[16 * 3] = {
 	0xFF, 0xFF, 0xFF,  // 15: white
 };
 
-// Timed-event message texts (lasthalf.exe data segment: scream DS:0x296a,
-// barking dog DS:0x2996), printed by the composer's timed-event block
-// (lm0x4933 / lm0x498d). Like every original print they follow a message-
-// window reset (RT3F_188), so they replace the current message.
+// Message texts for timed events and non-room-specific death scenes
 static const char kMsgScream[] = "You hear a loud scream in the distance.";
 static const char kMsgBarkingDog[] = "You can hear a barking dog in the distance.";
-
-// Death-mechanic texts. The room-20/22/28/78/79 death texts are those rooms'
-// own descriptions (text.dat pool lines 18/21/23/56/57); these two are the
-// state-dependent variants (lines 49/58, verbatim incl. original spacing),
-// and the play-again query (lasthalf.exe DS:0x3650).
-static const char kMsgDeathTardy[] = "Your tardiness has cost the life of your subject. You have failed your aunt's   request. For shame!";
-static const char kMsgDeathSnake[] = "It looks as though one of your strange aunt's experiments was trapped within thefile cabinet. The large snake rewards your rescue by turning your head into a   pin cushion with each strike to the head.";
+static const char kMsgDeathTardy[] = "Your tardiness has cost the life of your subject. You have failed your aunt's request. For shame!";
+static const char kMsgDeathSnake[] = "It looks as though one of your strange aunt's experiments was trapped within the file cabinet. The large snake rewards your rescue by turning your head into a pin cushion with each strike to the head.";
 static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
 
-// Savegame payload version. Bump when the serialized layout changes; loads
-// of any other version are rejected in loadGameStream (strict equality —
-// no backward-compat path exists for old layouts).
-static const uint32 kSaveVersion = 3;
+// Savegame payload version. Bump when the serialized layout changes.
+// Backwards compatibility is not supported at this stage.
+static const uint32 kSaveVersion = 0;
 
-// Optional voice lines, concatenated into a single Ogg Vorbis file
-// (lh1sounds.ogg) in the game directory, one part after another in
-// kVoiceLine order. startMs/durationMs are the part boundaries in
-// milliseconds (the cumulative durations of the source recordings,
-// rounded); playback seeks to startMs and is cut off after durationMs.
-// The boundaries were verified sample-exact against the source WAVs
-// (waveform correlation, 0 diff at 48000 Hz). If lh1sounds.ogg is
-// regenerated from new recordings, update this table to the new
-// cumulative durations.
+// Voice lines, originally availabe through the Covox Speech Thing.
+// Recorded from the original game and provided via an optional
+// data file, lh1sounds.ogg. The file contains multiple samples,
+// start and stop times for each sample are recorded below
 enum VoiceLine {
-	kVoiceWelcome = 0,  // title screen
-	kVoiceNoescape,     // attic/coffin death (room 28)
-	kVoiceGoodEvening,  // porch front door (room 1)
-	kVoiceOnlyFools,    // study bookcase secret door (room 32)
-	kVoiceScream        // turn-40 death clock
+	kVoiceWelcome = 0,  // Title screen (Laugh, Welcome, title melody)
+	kVoiceNoescape,     // Room 28 death sound
+	kVoiceGoodEvening,  // Room 1 (opening the front door)
+	kVoiceOnlyFools,    // Room 32 (opening the secret bookcase door)
+	kVoiceScream        // Scream played after 40 turns
 };
 struct VoicePart {
 	uint32 startMs;
 	uint32 durationMs;
 };
 static const VoicePart kVoiceParts[] = {
-	{ 0,     22300 },  // kVoiceWelcome:    0.000s, 22.300s long
-	{ 22300,  5737 },  // kVoiceNoescape:  22.300s,  5.737s long
-	{ 28037,  4706 },  // kVoiceGoodEvening: 28.037s, 4.706s long
-	{ 32743,  5883 },  // kVoiceOnlyFools: 32.743s,  5.883s long
-	{ 38626,  4015 }   // kVoiceScream:    38.626s,  4.015s long
+	{ 0,     22300 },  // kVoiceWelcome:      0.000s, 22.300s long
+	{ 22300,  5737 },  // kVoiceNoescape:    22.300s,  5.737s long
+	{ 28037,  4706 },  // kVoiceGoodEvening: 28.037s,  4.706s long
+	{ 32743,  5883 },  // kVoiceOnlyFools:   32.743s,  5.883s long
+	{ 38626,  4015 }   // kVoiceScream:      38.626s,  4.015s long
 };
 
-// Animation tick pacing (tunable). The original increments its v18fa frame
-// counter once per main-loop iteration in rooms with animated features
-// (lm0x4cb1-0x4e45) and blits keyframes at counter==1 and ==100, so one
-// animation frame lasts 99 ticks. The original's iteration speed was never
-// measured; a 20000-iteration busy-wait measured ~0.75-1.0s in DOSBox
-// (ending delay lm0x479b-0x47b2), putting the main loop at roughly
-// 200-1000 iterations/sec — this default lands in that range. One frame
-// then lasts ~0.1-0.5s. Adjust to taste when comparing against the
-// original.
+// Animation ticks in milliseconds. The original engine's animation
+// speed was tied to CPU cycles and varied between machines.
+// This value is chosen more or less arbitrarily.
 static const uint32 kAnimTickMs = 2;
 
-// Ghost sequence frame pause (tunable). The original pauses after each
-// middle frame of the room-39 platter ghost with RT3F_111 (sleep service)
-// plus a v1f9a busy-wait to 1000 (lm0x23bb-0x23da and lm0x23f2-0x2412).
-// RT3F_111 takes a float count in SI — its other call site passes 11
-// (lm0xee4b), which only makes sense as timer ticks (~55ms each at
-// 18.2Hz), not seconds — so one pause is ~55ms + the busy-wait
-// (~40ms calibrated from the ending's ~20000-iteration wait measuring
-// 0.75-1.0s in DOSBox) ≈ 100ms: the original ghost is a quick flash.
-// Adjust to taste when comparing against the original.
+// Speed of the ghost animation
 static const uint32 kGhostFrameMs = 100;
-
-// Room data: id -> PIX filename (subset, expanded later)
 
 LasthalfEngine::LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gameDesc)
 	: Engine(syst),
@@ -154,7 +124,7 @@ LasthalfEngine::LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gam
 	  _speakY(0),
 	  _accessInput(false),
 	  _deathQuery(false),
-	  _endingChainAt(0),
+	  _endingTimer(0),
 	  _nextAnimTick(0) {
 }
 
@@ -226,7 +196,7 @@ Common::Error LasthalfEngine::run() {
 		// during modals and on non-game screens, so the tick is gated the
 		// same way.
 		if (_currentScreen == kScreenGame && !_deathQuery && _bookPage < 0 &&
-		    !_speakInput && !_accessInput && !_endingChainAt) {
+		    !_speakInput && !_accessInput && !_endingTimer) {
 			const uint32 now = _system->getMillis();
 			int catchUp = 0;
 			while (now >= _nextAnimTick && catchUp++ < 50) {
@@ -265,8 +235,8 @@ Common::Error LasthalfEngine::run() {
 		// (~0.75-1.0s measured in DOSBox; the engine uses a fixed 2s).
 		// When it elapses, the engine switches to the quest.exe ending
 		// screen itself.
-		if (_endingChainAt && _system->getMillis() >= _endingChainAt) {
-			_endingChainAt = 0;
+		if (_endingTimer && _system->getMillis() >= _endingTimer) {
+			_endingTimer = 0;
 			setScreen(kScreenEnding);
 		}
 
@@ -336,33 +306,26 @@ Common::Error LasthalfEngine::saveGameStream(Common::WriteStream *stream, bool i
 
 Common::Error LasthalfEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	Common::Serializer ser(stream, nullptr);
-	// Strict version equality: syncVersion alone accepts older versions
-	// (it only rejects newer ones), but the payload layout changed with
-	// kSaveVersion 2 (GameState gained animCounter) and 3 (gained
-	// slideCounter; v2 saves could also hold the transient platterCover
-	// state 1, which nothing promoted before the ghost sequence was
-	// implemented), so older saves would misparse instead of failing
-	// cleanly.
 	if (!ser.syncVersion(kSaveVersion) || ser.getVersion() != kSaveVersion)
 		return Common::kReadingFailed;
 	saveLoadState(ser);
 	if (ser.err())
 		return Common::kReadingFailed;
-	// Transient state that is deliberately not serialized.
-	_endingChainAt = 0;
+	
+	// Reset ending and animation timers which aren't saved.
+	_endingTimer = 0;
 	_nextAnimTick = _system->getMillis() + kAnimTickMs;
 	_needRedraw = true;
 	return Common::kNoError;
 }
 
 bool LasthalfEngine::canSaveGameStateCurrently(Common::U32String *msg) {
-	// Saving is blocked while a modal or transient state is active: those
-	// states are either not serialized (the ending chain delay) or would
-	// resume mid-input after a load.
+	// Do not save on a death screen, the ending screen,
+	// or while querying keyboard input
 	const char *why = nullptr;
 	if (_deathQuery)
 		why = "Cannot save during the death dialog.";
-	else if (_endingChainAt || _currentScreen == kScreenEnding)
+	else if (_endingTimer || _currentScreen == kScreenEnding)
 		why = "Cannot save during the ending.";
 	else if (_bookPage >= 0)
 		why = "Cannot save while reading the book.";
@@ -377,14 +340,12 @@ bool LasthalfEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 }
 
 bool LasthalfEngine::canLoadGameStateCurrently(Common::U32String *msg) {
-	// Loading replaces all serialized state; transients are cleared in
-	// loadGameStream, so loading is always allowed.
+	// Loading is always allowed.
 	return true;
 }
 
 void LasthalfEngine::setScreen(GameScreen screen) {
-	// Leaving the title screen (any key or click advances into the game)
-	// interrupts the optional title voice line.
+	// Stop title sound when leaving title screen
 	if (_currentScreen == kScreenTitle && screen != kScreenTitle)
 		_system->getMixer()->stopHandle(_titleSoundHandle);
 
@@ -426,16 +387,7 @@ void LasthalfEngine::renderTitleScreen() {
 }
 
 void LasthalfEngine::renderEndingScreen() {
-	// quest.exe main (CHAINed from lasthalf.exe's ending block): LOADGFX
-	// "ROSE.PIX", set draw pos (10,1) (RT3E_137 bx=0xa dx=1), blit
-	// (RT3E_88 bx=buffer dx=4 — the mode value's exact meaning is
-	// unknown; on the black screen opaque and transparent are
-	// pixel-identical), LOCATE row 11 col 1 (RT3E_66 bx=0xb / RT3E_68
-	// bx=1, 1-based) and print the 11 letter lines (descriptors
-	// DS:0xf356-0xf4c4, lengths verified against the live DS dump).
-	// Text cells are 8x14 (EGA mode 0x10); engine text y is the
-	// capital-top line (cell top + 2), so line i sits at y = 142+14*i.
-	// Layout verified pixel-exact against a DOSBox capture.
+	// A single ending screen showing an image and text
 	_graphics->clear(0);
 
 	PixImage *rose = getPix("ROSE.PIX");
@@ -462,6 +414,7 @@ void LasthalfEngine::renderEndingScreen() {
 void LasthalfEngine::renderGameScreen() {
 	_graphics->renderGameFrame();
 
+	// Get pointer to current room
 	const Room *room = getRoom(GameState::currentRoom);
 	if (!room) {
 		warning("Room %d not found", GameState::currentRoom);
@@ -478,18 +431,13 @@ void LasthalfEngine::renderGameScreen() {
 		_graphics->renderRoomPicture(pic);
 	}
 
-	// View screen frame: white 1px outline around the room picture,
-	// (1,20)-(289,186) inclusive = the kRoomPic rect. Original: composer
-	// LINE box lm0x1ef0, drawn right after the room picture PUT (it
-	// overwrites the picture's outermost pixel row/column) and before the
-	// state sprite overlays — same order here.
+	// Draw rectangle around the view screen
 	_graphics->drawRect(kRoomPicX, kRoomPicY, kRoomPicW, kRoomPicH, 15);
 
-	// State-dependent sprites (items, open doors, scenery) — drawn by the
-	// room class from GameState (original composer guarded draws)
+	// State-dependent sprites (items, open doors, scenery) of the current room
 	room->drawSprites(*_graphics);
 
-	// Exit glyphs
+	// Draw the room's exits on the exit map
 	room->drawExitGlyphs(*_graphics);
 
 	// Inventory items held in the panel box
@@ -498,24 +446,14 @@ void LasthalfEngine::renderGameScreen() {
 	// Command list
 	_graphics->renderCommands((int)_armedCommand - 1);
 
-// Description and messages share one text slot: a message replaces the
-	// description and persists until the next message or room change replaces
-	// it (original: the message window is only cleared by the next print).
+	// Render message or room description
 	if (!_message.empty()) {
 		_graphics->renderDescription(_message);
 	} else if (room->getDescription()) {
-		// One description per room; every other text is the result of an
-		// action and is shown through showMessage() instead.
 		_graphics->renderDescription(room->getDescription());
 	}
 
-	// Score dollar bills (original composer bill block lm0x3172-0x317d:
-	// PUT DOLLAR.PIX at (v19c2, 200) in opaque mode 0xff03, v19c2 starting
-	// at 2 and advancing 10 px per bill — the 38px-wide bills overlap into
-	// a stack, each covering the previous one's right side). The engine
-	// redraws every frame, so all bills are derived from scoreCount: bill
-	// i at (2 + 10*i, 200), drawn in order to reproduce the original's
-	// incremental VRAM PUTs.
+	// Render score counter (dollar bills) below the view screen
 	if (GameState::scoreCount > 0) {
 		PixImage *bill = getPix("DOLLAR.PIX");
 		if (bill) {
@@ -524,7 +462,7 @@ void LasthalfEngine::renderGameScreen() {
 		}
 	}
 
-	// Cursor
+	// Render cursor
 	PixImage *cursorPix = getPix("cursor.pix");
 	_graphics->renderCursor(cursorPix, _cursorX, _cursorY);
 }
@@ -573,7 +511,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 	// between the "'Thank You!'" print and the CHAIN — no input is
 	// processed, and quest.exe flushes the keyboard buffer (RT3D_6)
 	// before its own key wait, so keys pressed now are discarded.
-	if (_endingChainAt)
+	if (_endingTimer)
 		return;
 
 	if (_currentScreen == kScreenTitle) {
@@ -715,7 +653,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 }
 
 void LasthalfEngine::handleMouseMove(int x, int y) {
-	if (_currentScreen == kScreenGame && !_deathQuery && !_endingChainAt) {
+	if (_currentScreen == kScreenGame && !_deathQuery && !_endingTimer) {
 		_cursorX = x;
 		_cursorY = y;
 		// Original cursor-var space: screen pixels, clamped by the original
@@ -728,7 +666,7 @@ void LasthalfEngine::handleMouseMove(int x, int y) {
 
 void LasthalfEngine::handleMouseClick(int x, int y) {
 	// Ending chain delay — see handleKeyDown.
-	if (_endingChainAt)
+	if (_endingTimer)
 		return;
 
 	if (_currentScreen == kScreenTitle) {
@@ -797,16 +735,11 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 }
 
 void LasthalfEngine::armCommand(CommandId cmd) {
-	// Original: selecting a command sets the command var (v1956)
-	// unconditionally — re-clicking the same command keeps it armed;
-	// there is no toggle-off (lasthalf.exe lm 0x5794..0x5dc6).
-	// Arming any command other than Operate also clears the operate item
-	// selection: the main-loop input path zeroes v2b7a whenever the
-	// command var != 8 (Operate) (lm 0x5dd2-0x5de6), so a selection only
-	// survives while Operate stays armed.
-	if (cmd != kCmdOperate)
-		GameState::selectedItem = 0;
+	// When switching away from Operate, reset the selected item
+	if (cmd != kCmdOperate) GameState::selectedItem = 0;
+	// set the given command as armed
 	_armedCommand = cmd;
+	// redraw for highlighting
 	_needRedraw = true;
 }
 
@@ -885,6 +818,8 @@ void LasthalfEngine::submitAccessCode() {
 	if (_accessCode == Command::kAccessCodeUpper || _accessCode == Command::kAccessCodeLower) {
 		showMessage(Common::String(Command::kAccessCodeSuccessLine1) + "\n" + Command::kAccessCodeSuccessLine2);
 	} else {
+		// Print "Access Denied!" below user input (deviates from original engine
+		// which puts it in the same line)
 		showMessage(Common::String(Command::kAccessCodePrompt) + _accessCode + "\n" + Command::kAccessCodeDenied);
 	}
 	_accessCode.clear();
@@ -996,10 +931,10 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 			// creates END.LST and CHAINs to quest.exe — terminal like
 			// the death cases, the timed events below never run. The
 			// engine shows the quest.exe ending screen itself and skips
-			// END.LST (see _endingChainAt).
+			// END.LST (see _endingTimer).
 			if (GameState::currentRoom == 74 && GameState::girlState == 4) {
 				showMessage("'Thank You!'");
-				_endingChainAt = _system->getMillis() + 2000;
+				_endingTimer = _system->getMillis() + 2000;
 				return;
 			}
 			reenterHub = runTimedEvents();
@@ -1067,13 +1002,6 @@ bool LasthalfEngine::runTimedEvents() {
 }
 
 const char *LasthalfEngine::deathText() const {
-	// Fatal conditions from the original composer description cases that
-	// chain to the death dialog (lm0xebf8): room 20 (lm0x40f2), room 22
-	// (lm0x4181), room 28 (lm0x41d0), room 78 (lm0x4852), room 79 (lm0x4882),
-	// room 72 with girlState==3 (lm0x468f) and room 49 with the file-cabinet
-	// trap sprung (lm0x48b2). The first five death texts are the rooms' own
-	// descriptions (text.dat lines 18/21/23/56/57); the last two are
-	// state-dependent variants (lines 49/58).
 	switch (GameState::currentRoom) {
 	case 20:
 	case 22:
@@ -1118,7 +1046,7 @@ void LasthalfEngine::startNewGame() {
 	_accessInput = false;
 	_accessCode.clear();
 	_deathQuery = false;
-	_endingChainAt = 0;
+	_endingTimer = 0;
 	_cursorX = 50;
 	_cursorY = 50;
 	GameState::cursorX = 50;

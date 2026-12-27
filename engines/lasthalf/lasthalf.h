@@ -43,7 +43,7 @@ namespace Common { class Serializer; }
  * Status of this engine: Work in progress
  *
  * Games using this engine:
- * - Last Half of Darkness (1996, Froggy Software)
+ * - Last Half of Darkness (1990, SoftLab Laboratories)
  */
 namespace Lasthalf {
 
@@ -55,17 +55,8 @@ static const int kScreenHeight = 350;
 enum GameScreen {
 	kScreenTitle,
 	kScreenGame,
-	// Ending sequence: the original CHAINs from lasthalf.exe to quest.exe
-	// (composer ending block lm0x475a-0x47d7) — quest.exe shows the
-	// ROSE.PIX scroll letter, then exits to DOS with "Register to
-	// receive PART 2."; the engine stops at the scroll letter and quits
-	// on the next key (that final screen is not reproduced).
 	kScreenEnding
 };
-
-// Forward declarations for planned subsystems
-struct ItemDef;
-class  SoundPlayer;
 
 class LasthalfEngine : public Engine {
 public:
@@ -76,13 +67,7 @@ public:
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
 
-	// Savegame support (ScummVM framework). The framework handles slots,
-	// filenames and the extended header (description, play time,
-	// thumbnail); the engine serializes its state to/from the stream.
-	// The original game also had Save (F9) / Load (F10) menu entries
-	// (lasthalf.exe DS:0x289a/0x28b0) with its own name-prompt + text-file
-	// routine (lm0xf2db+); the engine uses ScummVM's dialogs and binary
-	// format instead. Payload version: kSaveVersion in lasthalf.cpp.
+	// Savegame support (replaces original engine's save/load feature)
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
@@ -134,88 +119,49 @@ private:
 	void processOperate();
 	void showMessage(const Common::String &msg);
 
-	// Optional voice lines: plays one part of the concatenated Ogg Vorbis
-	// file lh1sounds.ogg (game directory) on the mixer; part indexes the
-	// kVoiceLine enum in lasthalf.cpp. The files are optional content — a
-	// missing or undecodable file is silent by design (no warning spam, no
-	// error), and builds without Vorbis support (USE_VORBIS undefined) are
-	// silent too. When handle is given, the playback is registered under
-	// it so it can be stopped later.
+	// Plays voice lines from optional lh1sounds.ogg, if present
 	void playSound(int part, Audio::SoundHandle *handle = nullptr);
 
-	// Mixer handle of the title voice line, so leaving the title screen can
-	// interrupt it (any key/click advances into the game).
+	// Mixer handle of the title voice line
+	// Unlike in the original engine, the sound gets interrupted when
+	// leaving the title screen instead of blocking user input.
 	Audio::SoundHandle _titleSoundHandle;
 
-	// Savegame payload: GameState vars plus the engine-level state, in a
-	// fixed order shared by saveGameStream and loadGameStream (the
-	// Serializer direction handles save vs load). Transient state that is
-	// deliberately NOT serialized: _endingChainAt and _nextAnimTick
-	// (wall-clock deadlines), _needRedraw, _running, the PIX cache.
+	// Collects game state for saving/loading
 	void saveLoadState(Common::Serializer &ser);
 
-	// Post-action event passes: applies the original goto-target semantics
-	// of a command result (hub lm0x8ba / postfe8 lm0x0fe8 / postfe2 lm0x0fe2
-	// / mainloop lm0x4acb) and runs the event passes those gotos trigger —
-	// the hub tail (turn counter increment lm0x097b, plant-growth counter
-	// lm0x0997-0x09c4) and the composer-pass timed events (lm0x4900-0x4a0f).
-	// Mainloop gotos trigger neither.
+	// Execute events that happen after certain actions
 	void applyPostAction(const CommandResult &res);
-	// Composer-pass timed events (the doom clock): girlState transitions at
-	// turns 40/100/1000, the turn-150 dog, the girls16 recompute, the
-	// studySelect promotion (which re-enters the event hub in the original,
-	// lm0x49d9), the room-43 closet girl transition (lm0x258c/0x25ab) and
-	// the dog-fed counter. Returns true when the original re-enters the hub.
+
+	// Execute events that depend on the turn counter (e.g. dog, twins, girl in the attic)
 	bool runTimedEvents();
 
-	// Death mechanic (original composer death cases chaining to the modal
-	// dialog at lm0xebf8). deathText() returns the death text when the
-	// current room/state is fatal, nullptr otherwise; showDeathQuery()
-	// displays it with the "Would you like to play again? [Y/N]" query and
-	// arms the modal key loop (_deathQuery): Y/y restarts via startNewGame(),
-	// N/n quits (original RT3E_1 EXIT).
+	// Check if the player entered a death room and retrieve text
 	const char *deathText() const;
+	// Show death text plus "play again" query
 	void showDeathQuery(const char *text);
 	bool _deathQuery;
 
-	// Ending chain delay (original: after the ending block prints
-	// "'Thank You!'" it busy-waits at lm0x479b-0x47b2 before the CHAIN
-	// to quest.exe — terminal, like the death cases). Non-zero while the
-	// wait runs; holds the system timestamp at which the engine switches
-	// to kScreenEnding. The engine renders the quest.exe ending screen
-	// itself and does not create END.LST (the original's chain flag file
-	// — no observable effect inside the engine).
-	uint32 _endingChainAt;
+	// Timer for the ending sequence
+	uint32 _endingTimer;
 
-	// Animation tick pacing (original lm0x4cb1-0x55ac: the main loop
-	// increments the v18fa frame counter once per iteration in rooms with
-	// animated features). Wall-clock deadline of the next tick; the engine
-	// paces the counter with kAnimTickMs (lasthalf.cpp) since the original's
-	// iteration speed was never measured. Transient, not serialized.
+	// Animation tick timer
 	uint32 _nextAnimTick;
 
-	// Fresh start / play-again restart (original lm0x766 init after the
-	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front
-	// Yard), cursor (50,50), then the initial event-hub pass (the turn
-	// counter reads 1 when the player gains control).
+	// Reset and start game at the beginning
 	void startNewGame();
 
-	// Book reader mode (examine special): current page, -1 = inactive
+	// Special examine case for the book in the laboratory
+	// (requires user input to turn pages)
 	void showBookPage();
 	int _bookPage;
 
-	// Speak sentence input mode (original: the speak handler prints
-	// "Enter your sentence:" and reads a line, lm0xe87f-e8b5). The click
-	// position is frozen while input is active.
+	// Handle user input for the Speak command
 	bool _speakInput;
 	Common::String _speakSentence;
 	int _speakX, _speakY;
 
-	// Access-code dialog input mode (original: examine.exe lm 0x6bc4 — the
-	// room 49 computer operated while commandMode == 2). Up to 5 keys are
-	// read one at a time and echoed after the prompt; Enter submits early
-	// and the 5th key submits automatically. Clicks are swallowed while
-	// input is active, like the speak input.
+	// Handle user input for computer access code
 	void submitAccessCode();
 	bool _accessInput;
 	Common::String _accessCode;
@@ -227,15 +173,14 @@ private:
 	void renderEndingScreen();
 	void drawInventory();
 
-	// Cursor position (for game screen)
+	// Cursor position on the game screen
 	int _cursorX;
 	int _cursorY;
 
-	// Armed command (0 = none)
+	// Currently armed command (0 = none)
 	CommandId _armedCommand;
 
-	// Current message to display (empty = none). Messages persist until replaced,
-	// matching the original (the message window is only cleared by the next print).
+	// Current message to display in the message window
 	Common::String _message;
 };
 

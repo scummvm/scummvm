@@ -28,32 +28,14 @@
 
 namespace Lasthalf {
 
-// 8x14 pixel bitmap font: the IBM EGA ROM 8x14 font, as replicated by the
-// Px437 IBM EGA 8x14 TTF (VileR's Oldschool PC Font Pack v2.2, CC BY-SA 4.0,
-// https://int10h.org/oldschool-pc-fonts/). Every glyph below was rasterized
-// from that TTF and verified byte-identical against the video BIOS ROM font
-// (dumped from DOSBox-X's C000 segment, font table at C000:09E9) -- the font
-// the original game renders text with in EGA mode 0x10 via the BIOS.
-//
-// This replaces the previous VRAM-extracted font; the glyphs that differed
-// from the ROM font were extraction artifacts, not game data.
-//
-// 1 byte per row, MSB = leftmost pixel. Full 14-row character cell:
-//   rows 0-1:   space above capitals (a few glyphs reach into row 0-1)
-//   rows 2-10:  capitals / ascenders (baseline below row 10)
-//   rows 11-12: descenders (g, p, q, y, j, comma, semicolon)
-//   row 13:     space below the baseline
-// Line spacing in the original game is 14 pixels (full cell height).
-//
-// The engine's text y coordinates refer to the capital-top line (as they did
-// with the previous 11-row font), so cells are drawn shifted up by the 2 blank
-// rows above the capitals; glyph ink in rows 0-1 (quotes, apostrophe, ...) then
-// lands just above the capital line, exactly as in the original BIOS rendering.
+// Main game font, adapted from Px437_IBM_EGA_8x14.ttf
+// (VileR's Oldschool PC Font Pack v2.2, CC BY-SA 4.0,
+// https://int10h.org/oldschool-pc-fonts/).
 
 static const int kFontWidth  = 8;
 static const int kFontHeight = 14;
-static const int kLineHeight = 14;  // original game line spacing
-static const int kFontCellTop = 2;  // blank ROM cell rows above the capitals
+static const int kLineHeight = 14;
+static const int kFontCellTop = 2;
 
 struct FontChar {
 	byte code;

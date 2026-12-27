@@ -35,7 +35,7 @@ namespace Lasthalf {
 
 class LasthalfEngine;
 
-// Screen layout constants (from VRAM analysis of EGA mode 0x10)
+// Screen layout constants
 static const int kRoomPicX      = 1;
 static const int kRoomPicY      = 20;
 static const int kRoomPicW      = 289;
@@ -44,32 +44,26 @@ static const int kRoomPicH      = 167;
 static const int kCommandX      = 472;
 static const int kCommandY      = 30;
 static const int kCommandRowH   = 14;
-// F-key labels are right-aligned to this exclusive right edge. Original:
-// the menu sub prints them as part of each label string, ending at cell
-// x615 (ink to x614) — verified against a VRAM dump of the original.
+
+// F-key labels right alignment
 static const int kCommandFKeyRightX = 616;
 
+// Description text coordinates
 static const int kDescX         = 10;
 static const int kDescY         = 240;
 static const int kDescW         = 620;
 
-// Panel window frames: white 1px outlines around the inventory and exits
-// windows. Original: startup LINE boxes lm0x4a50 (inventory) and lm0x4a70
-// (exits), verified against a VRAM dump — inclusive screen coords, given
-// here as x, y, w, h for drawRect().
+// Panel frames, drawn as Rects around the inventory and exits panels
 static const int kInvFrameX     = 300;
 static const int kInvFrameY     = 21;
-static const int kInvFrameW     = 151;  // (300,21)-(450,110) inclusive
+static const int kInvFrameW     = 151;
 static const int kInvFrameH     = 90;
 static const int kExitsFrameX   = 300;
 static const int kExitsFrameY   = 130;
-static const int kExitsFrameW   = 151;  // (300,130)-(450,220) inclusive
+static const int kExitsFrameW   = 151;
 static const int kExitsFrameH   = 91;
 
-// Panel labels. Original: hub LOCATE row/col + PRINT (lm0x0e8d-0x0eb7:
-// "Inventory" at 1/38, "Exits" at 9/38; menu draw sub lm0x3bf4-0x3c03:
-// "Commands" at 1/60). LOCATE cell origin -> pixels: x = (col-1)*8,
-// y = (row-1)*14; engine text y is the capital-top line (cell top + 2).
+// Text label coordinates for Inventory, Exits and Commands
 static const int kInventoryLabelX = 296;
 static const int kInventoryLabelY = 2;
 static const int kExitsLabelX     = 296;
@@ -77,7 +71,7 @@ static const int kExitsLabelY     = 114;
 static const int kCommandsLabelX  = 472;
 static const int kCommandsLabelY  = 2;
 
-// Border image positions
+// Border image positions (optional, VGA version only)
 static const struct { const char *file; int x; int y; } kBorders[] = {
 	{ "lasthaf1.pix",   0,   0 },
 	{ "lasthaf2.pix", 249,   0 },
@@ -115,17 +109,15 @@ public:
 
 	// Screen rendering
 	void renderTitle();
-	void renderGameFrame();          // borders + empty panels
+	void renderGameFrame(); // borders + empty panels
 	void renderRoomName(const Common::String &name);
 	void renderRoomPicture(const PixImage *pix);
 	void renderCommands(int armedCmd = -1);
 	void renderDescription(const Common::String &text);
-	// RoomGraphics interface: draw one exit marker box. The rect is both
-	// the visual box and the go() click area (contains()), so the drawn
-	// outline matches the clickable pixels exactly.
+	
+	// Draw a room's exits onto the Exits map (Rect also serves as click hotspot)
 	void drawExitMarker(const Common::Rect &r) override;
-	// RoomGraphics interface: draw one state-dependent room sprite
-	// (Room::drawSprites) at absolute screen coordinates.
+	// Draw room's sprites
 	void drawSprite(const char *file, int x, int y) override;
 	void renderCursor(const PixImage *cursorPix, int x, int y);
 

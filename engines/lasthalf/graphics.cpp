@@ -29,15 +29,9 @@ namespace Lasthalf {
 
 const char *kCommandNames[] = {
 	"Examine", "Go", "Open", "Close", "Hit", "Take", "Speak", "Operate",
-	// Save (F9) / Load (F10): original menu entries 9/10 (lasthalf.exe
-	// DS:0x289a/0x28b0, menu draw lm0x3ce7/0x3cff at LOCATE rows 11/12 —
-	// engine y=142/156 via kCommandY + 14*i). They open ScummVM's
-	// save/load dialogs instead of the original's name-prompt flow.
+	// Save and Load open ScummVM's dialogs instead of the original engine's save/load feature.
 	"Save", "Load",
-	// Quit: original menu entry 11 (DS:0x28c6, menu draw at LOCATE
-	// row 13 — engine y=170 via kCommandY + 14*i), no F-key in the
-	// original. Opens ScummVM's main menu dialog instead of the
-	// original's quit flow.
+	// Quit opens ScummVM's main menu dialog instead of the original engine's query.
 	"Quit"
 };
 const int kNumCommands = 11;
@@ -203,7 +197,7 @@ void GraphicsManager::renderTitle() {
 		blitPix(title, x, y, false);
 	}
 
-	// "Press any key" prompt
+	// "Press any key" prompt and original copyright string
 	drawText(220, 300, "Press Any Key To Begin.", 15);
 	drawText(32, 320, "SoftLab Software Laboratories. Copyrighted 1990. All Rights Reserved.", 15);
 }
@@ -211,46 +205,33 @@ void GraphicsManager::renderTitle() {
 void GraphicsManager::renderGameFrame() {
 	clear(0);
 
-	// Draw borders
+	// Draw game screen background if present (EGA version does not contain these files)
 	for (int i = 0; i < kNumBorders; i++) {
 		PixImage *border = _engine->getPix(kBorders[i].file);
 		if (border)
 			blitPix(border, kBorders[i].x, kBorders[i].y, false);
 	}
 
-	// Panel window frames and labels. The original draws the frames once at
-	// startup (LINE boxes, persisting in VRAM) and prints the labels in the
-	// hub / command-menu sub. This engine redraws the whole screen every
-	// pass, so both are drawn here every frame — after the borders, before
-	// the room picture, sprites and inventory items, matching the original
-	// z-order (startup frames, then composer draws).
+	// Draw panel window frames and labels
 	drawRect(kInvFrameX, kInvFrameY, kInvFrameW, kInvFrameH, 15);
 	drawRect(kExitsFrameX, kExitsFrameY, kExitsFrameW, kExitsFrameH, 15);
 	drawText(kInventoryLabelX, kInventoryLabelY, "Inventory", 15);
-	// The original's text output clears the cell background to black
-	// (BIOS attribute write): behind "Exits" (LOCATE 9/38 — 5 cells,
-	// x296..335, row 9 = y112..125) the border art's noise band is
-	// erased. Verified against a VRAM dump of the original.
+	// Black background behind "Exits" label
 	fillRect(kExitsLabelX, kExitsLabelY - kFontCellTop, 5 * kFontWidth, kFontHeight, 0);
 	drawText(kExitsLabelX, kExitsLabelY, "Exits", 15);
 	drawText(kCommandsLabelX, kCommandsLabelY, "Commands", 15);
 }
 
 void GraphicsManager::renderRoomName(const Common::String &name) {
-	// Original: hub LOCATE 1/1 (lm0x09ca) — cell origin (0,0), so the
-	// capital-top line (engine text y) is y=2 and the text starts at x=0.
 	drawText(0, 2, name, 15);
 }
 
 void GraphicsManager::renderRoomPicture(const PixImage *pix) {
-	if (pix)
-		blitPix(pix, kRoomPicX, kRoomPicY, false);
+	if (pix) blitPix(pix, kRoomPicX, kRoomPicY, false);
 }
 
 void GraphicsManager::drawExitMarker(const Common::Rect &r) {
-	// Hollow white outline (color 15) of the marker rect. The rect comes
-	// from the room class kExitGlyphN constants in absolute screen space
-	// (original RT3E_137 draw positions) — no room-picture offset.
+	// Draw room's exit markers (white Rects) onto the Exits map
 	drawRect(r.left, r.top, r.width(), r.height(), 15);
 }
 
@@ -292,7 +273,7 @@ void GraphicsManager::renderDescription(const Common::String &text) {
 
 void GraphicsManager::renderCursor(const PixImage *cursorPix, int x, int y) {
 	if (cursorPix && cursorPix->getPixels()) {
-		// Draw cursor PIX with hotspot at top-left
+		// Draw cursor image with hotspot at top-left
 		blitPix(cursorPix, x, y, true);
 	} else {
 		// Fallback: simple crosshair cursor
