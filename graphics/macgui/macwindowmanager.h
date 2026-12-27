@@ -323,6 +323,12 @@ public:
 	 */
 	void setBackgroundWindow(MacWindow *window, bool activateByClick = true);
 
+	/**
+	 * Return true if the last click has activated its window. Mac OS 9 mode only.
+	 * Such a click does not reach the controls in the window.
+	 */
+	bool isActivatingClick() const { return _isActivatingClick; }
+
 	MacPatterns  &getBuiltinPatterns() { return _builtinPatterns; }
 
 	MacWidget *getActiveWidget() { return _activeWidget; }
@@ -495,6 +501,7 @@ private:
 	MacWidget *_lockedWidget;
 	MacWindow *_backgroundWindow;
 	bool _activateBackground;
+	bool _isActivatingClick = false;
 
 	PauseToken *_screenCopyPauseToken;
 

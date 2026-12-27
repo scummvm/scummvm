@@ -570,6 +570,8 @@ void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
 bool MacText::clickScrollBar(int x, int y) {
 	if (!isInScrollBar(x, y))
 		return false;
+	if (_wm->isActivatingClick())
+		return true;
 
 	const Common::Rect bar = getScrollBar(), thumb = getThumb();
 	y -= _dims.top;

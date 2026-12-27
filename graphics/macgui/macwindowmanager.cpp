@@ -1281,8 +1281,10 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 		if (w->hasAllFocus() || (event.type == Common::EVENT_KEYDOWN) ||
 				(w->isVisible() && w->getDimensions().contains(event.mouse.x, event.mouse.y))) {
 			const bool isBackground = w == _backgroundWindow;
-			if (event.type == Common::EVENT_LBUTTONDOWN)
+			if (event.type == Common::EVENT_LBUTTONDOWN) {
 				w->_wasActive = w->getId() == _activeWindow;
+				_isActivatingClick = (_mode & kWMModeMacOS9) && _activeWindow != -1 && !w->_wasActive && (!isBackground || _activateBackground);
+			}
 			if (isBackground ? (event.type == Common::EVENT_LBUTTONDOWN && _activateBackground) :
 					(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP))
 				setActiveWindow(w->getId(), !isBackground);
