@@ -30,6 +30,8 @@ class AssetXtraCastMember;
 
 namespace AssetXtra {
 
+struct ShapeView;
+
 enum PropType {
 	kPropEnd,
 	kPropInt,
@@ -59,7 +61,13 @@ enum PropFlags {
 	kOfSprite = 1 << 4,		// Each sprite has a value of its own
 	kSince9 = 1 << 5,
 	kSince10 = 1 << 6,
-	kOfComponent = 1 << 7	// Only of #flashComponent
+	kOfComponent = 1 << 7,	// Only of #flashComponent
+	kNeedsPlayer = 1 << 8	// An error without it
+};
+
+// The properties which a sprite has got of its own
+struct AssetSpriteState : public XtraSpriteState {
+	DatumHash props;
 };
 
 struct PropInfo {
@@ -93,6 +101,10 @@ struct AssetInfo {
 };
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
+
+Datum *findVertexPart(Datum &vertex, const char *part);	// Or null
+bool isNewCurve(Datum &vertex);
+bool isPair(const Datum &value);
 
 } // End of namespace AssetXtra
 
@@ -132,16 +144,23 @@ public:
 	void addNewCurve(int index);
 	Datum getVertex(bool isCurve, int index);
 	void setVertex(bool isCurve, int index, const Datum &value);
+	void setCurve(int index, const Datum &value);
 
 	DatumHash _props;
 
 protected:
 	void updateXtraData() override;
 	virtual void changed(const Common::String &propName);
+	void resizeSprites(const Common::Rect &oldRect);
+	virtual void fitToContent() { _initialRect = Common::Rect(); }	// The size with defaultRectMode #flash
+	virtual Graphics::Surface *getImage() { return nullptr; }		// As RGBA
+	virtual AssetXtra::AssetSpriteState *createState() { return new AssetXtra::AssetSpriteState(); }
+	AssetXtra::AssetSpriteState *getState(Channel *channel);
+	Datum getChannelProp(Channel *channel, const Common::String &propName);
+	AssetXtra::ShapeView getView(Channel *channel, int width, int height);	// Of vector shapes and Flash movies
 	bool readMedia(Common::Array<byte> &data);	// In the movie or in a linked file
 
 	const AssetXtra::AssetInfo *_asset;
-	Common::HashMap<int, DatumHash> _spriteProps;
 
 private:
 	Symbol findMethod(const Common::String &methodName, bool isSprite);
@@ -150,7 +169,6 @@ private:
 	bool hasImage() const;
 	bool hasKnownData() const;
 	void readProps();
-	void fitToVertexes();
 
 	int _propsVersion = 22;		// Of the data
 	bool _isXtraDataOld = false;

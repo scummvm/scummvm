@@ -26,12 +26,18 @@
 #include "director/director.h"
 #include "director/archive.h"
 #include "director/cast.h"
+#include "director/channel.h"
+#include "director/movie.h"
+#include "director/score.h"
+#include "director/sprite.h"
 #include "director/util.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/animgifxtra.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
+#include "director/lingo/xtras-cast/vectorshapextra.h"
 
 namespace Director {
 
@@ -167,6 +173,8 @@ static const PropInfo vectorShapeProps[] = {
 	{ "vertexList",			kPropList,		0, 0, 0, 0, nullptr },
 	{ "regPointVertex",		kPropInt,		0, 0, 0, kMax, nullptr },
 	{ "flashRect",			kPropRect,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "commonPlayer",		kPropAnySymbol,	kNotSaved | kSince9, 0, 0, 0, noneSymbol },
+	{ "flashVersion",		kPropInt,		kReadOnly | kNotSaved | kSince9, 0, 0, 0, nullptr },
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
@@ -377,7 +385,40 @@ static const MethodInfo vectorShapeMethods[] = {
 	{ "setProp",			m_setVertexProp,	3, 3, false },
 	{ "moveVertex",			m_moveVertex,		3, 3, false },
 	{ "newCurve",			m_newCurve,			1, 1, false },
+	{ "origin",				m_vectorShapeOrigin,	0, 0, false },
 	{ "moveVertexHandle",	m_moveVertexHandle,	4, 4, false },
+	{ "clearError",			m_vectorShapeIgnore,	0, 0, false },
+	{ "getError",			m_vectorShapeFindLabel,	0, 0, false },
+	{ "stream",				m_vectorShapeFindLabel,	0, 1, false },
+	{ "callFrame",			m_vectorShapeIgnore,	2, 2, true },
+	{ "clearLayer",			m_vectorShapeIgnore,	2, 2, true },	// D9
+	{ "createVariable",		m_vectorShapeIgnore,	3, 3, true },	// D9
+	{ "dumpProps",			m_vectorShapeShowProps,	1, 1, true },
+	{ "endTellTarget",		m_vectorShapeIgnore,	1, 1, true },
+	{ "findLabel",			m_vectorShapeFindLabel,	2, 2, true },
+	{ "flashToStage",		m_vectorShapeFlashToStage,	2, 2, true },
+	{ "frameReady",			m_vectorShapeFrameReady,	2, 2, true },
+	{ "fullPause",			m_vectorShapeIgnore,	1, 1, true },
+	{ "getFlashProperty",	m_vectorShapeFindLabel,	3, 3, true },
+	{ "getFrameLabel",		m_vectorShapeGetFrameLabel,	2, 2, true },
+	{ "getVariable",		m_vectorShapeIgnore,	2, 3, true },
+	{ "goToFrame",			m_vectorShapeIgnore,	2, 2, true },
+	{ "hitTest",			m_vectorShapeHitTest,	2, 2, true },
+	{ "hold",				m_vectorShapeIgnore,	1, 1, true },
+	{ "loadLayer",			m_vectorShapeIgnore,	3, 3, true },	// D9
+	{ "newObject",			m_vectorShapeIgnore,	2, -1, true },	// D9
+	{ "play",				m_vectorShapeIgnore,	1, 3, true },
+	{ "print",				m_vectorShapeIgnore,	1, 3, true },
+	{ "printAsBitmap",		m_vectorShapeIgnore,	1, 3, true },
+	{ "rewind",				m_vectorShapeIgnore,	1, 1, true },
+	{ "setCallback",		m_vectorShapeIgnore,	3, 5, true },	// D9
+	{ "setFlashProperty",	m_vectorShapeIgnore,	4, 4, true },
+	{ "settingsPanel",		m_vectorShapeIgnore,	1, 2, true },	// D9
+	{ "setVariable",		m_vectorShapeIgnore,	3, 3, true },
+	{ "showProps",			m_vectorShapeShowProps,	1, 1, true },
+	{ "stageToFlash",		m_vectorShapeStageToFlash,	2, 2, true },
+	{ "stop",				m_vectorShapeIgnore,	1, 1, true },
+	{ "tellTarget",			m_vectorShapeIgnore,	2, 2, true },
 	{ nullptr, nullptr, 0, 0, false }
 };
 
@@ -423,7 +464,7 @@ static const AssetInfo assets[] = {
 	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
 	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", nullptr },
 	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video", nullptr },
-	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape", nullptr },
+	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape", createVectorShape },
 	{ nullptr, nullptr, nullptr, 0, 0, nullptr, nullptr }
 };
 
@@ -1062,8 +1103,29 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("viewPoint") && _props.contains("viewH"))
 		return Datum(Common::Point(_props["viewH"].asInt(), _props["viewV"].asInt()));
 	if (hasImage() && propName.equalsIgnoreCase("image")) {
-		warning("STUB: AssetXtraCastMember::getProp: No image of the %s cast member %d", _asset->symbol, _castId);
-		return Datum();
+		if ((uint)_initialRect.width() * _initialRect.height() > kMaxPixels) {
+			warning("AssetXtraCastMember::getProp(): The image of the cast member %d is too large", _castId);
+			return Datum();
+		}
+		Graphics::Surface *image = getImage();
+		if (!image) {
+			warning("STUB: AssetXtraCastMember::getProp(): No image of the %s cast member %d, returning an empty one", _asset->symbol, _castId);
+			image = new Graphics::Surface();
+			image->create(_initialRect.width(), _initialRect.height(), Graphics::PixelFormat::createFormatRGBA32());
+			image->fillRect(Common::Rect(image->w, image->h), 0xffffffff);
+		}
+		ImageObject *result = new ImageObject(*image);
+		image->free();
+		delete image;
+		// Pictures without holes do not use their alpha channel
+		bool isOpaque = true;
+		for (int y = 0; y < result->getSurface().h && isOpaque; y++) {
+			for (int x = 0; x < result->getSurface().w && isOpaque; x++)
+				isOpaque = result->getColorAt(x, y) >> 24 == 255;
+		}
+		if (isOpaque)
+			result->setUseAlpha(false);
+		return Datum(result);
 	}
 	if (const PropInfo *prop = findProp(_asset, propName)) {
 		const bool isSecret = propName.equalsIgnoreCase("password") || propName.equalsIgnoreCase("userName");
@@ -1081,6 +1143,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 			return;
 		}
 		const bool isOrigin = propName.equalsIgnoreCase("originPoint");
+		_props[isOrigin ? "originV" : "viewV"] = Datum((double)value.asPoint().y);	// Both count for the change
 		setProp(isOrigin ? "originH" : "viewH", Datum(value.asPoint().x));
 		setProp(isOrigin ? "originV" : "viewV", Datum(value.asPoint().y));
 		return;
@@ -1108,6 +1171,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 
 // Some properties set others
 void AssetXtraCastMember::changed(const Common::String &propName) {
+	const Common::Rect oldRect = _initialRect;
 	if (propName.equalsIgnoreCase("regPoint")) {
 		_props["centerRegPoint"] = Datum(0);
 		if (_props.contains("regPointVertex"))
@@ -1124,19 +1188,31 @@ void AssetXtraCastMember::changed(const Common::String &propName) {
 		_props["originMode"] = makeSymbol("point");
 	} else if (propName.equalsIgnoreCase("vertexList") || propName.equalsIgnoreCase("strokeWidth")) {
 		if (_props["defaultRectMode"].asString().equalsIgnoreCase("flash"))
-			fitToVertexes();
+			fitToContent();
 	} else if (propName.equalsIgnoreCase("defaultRectMode")) {
 		if (_props["defaultRectMode"].asString().equalsIgnoreCase("fixed")) {
 			_initialRect = getRect(_props["defaultRect"]);
 			_initialRect.moveTo(0, 0);
-		} else if (_props.contains("vertexList")) {
-			fitToVertexes();
 		} else {
-			_initialRect = Common::Rect();	// Without content
+			fitToContent();
 		}
 	}
 	_isXtraDataOld = true;
 	setModified(true);
+	resizeSprites(oldRect);
+}
+
+// Sprites which are not stretched follow
+void AssetXtraCastMember::resizeSprites(const Common::Rect &oldRect) {
+	if (_initialRect == oldRect || !g_director->getCurrentMovie())
+		return;
+	for (auto &channel : g_director->getCurrentMovie()->getScore()->_channels) {
+		if (channel->_sprite->_cast != this || channel->_sprite->_width != oldRect.width() || channel->_sprite->_height != oldRect.height())
+			continue;
+		channel->_sprite->_width = _initialRect.width();
+		channel->_sprite->_height = _initialRect.height();
+		channel->setDirty();
+	}
 }
 
 // The movie of a Flash sprite never runs
@@ -1158,7 +1234,66 @@ bool AssetXtraCastMember::hasSpriteProp(const Common::String &propName) {
 	return prop && (prop->flags & kOfSprite);
 }
 
-// shortcut: these values stay until the member is gone, also when the sprite gets another one meanwhile
+AssetSpriteState *AssetXtraCastMember::getState(Channel *channel) {
+	if (!channel->_xtraState)
+		channel->_xtraState.reset(createState());
+	return static_cast<AssetSpriteState *>(channel->_xtraState.get());
+}
+
+Datum AssetXtraCastMember::getChannelProp(Channel *channel, const Common::String &propName) {
+	return channel && channel->_xtraState && getState(channel)->props.contains(propName) ? getState(channel)->props[propName] : getProp(propName);
+}
+
+ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) {
+	ShapeView view;
+	view.width = width;
+	view.height = height;
+	view.fitWidth = width;
+	view.fitHeight = height;
+	view.isTransparent = true;
+	view.isSmooth = !channel || getChannelProp(channel, "antialias").asInt();	// The image of the member always is
+	view.scaleMode = getChannelProp(channel, "scaleMode").asString();
+	view.originMode = getChannelProp(channel, "originMode").asString();
+	view.originH = getChannelProp(channel, "originH").asFloat();
+	view.originV = getChannelProp(channel, "originV").asFloat();
+	view.viewH = getChannelProp(channel, "viewH").asFloat();
+	view.viewV = getChannelProp(channel, "viewV").asFloat();
+	view.viewScale = getChannelProp(channel, "viewScale").asFloat() / 100;
+	view.scale = getChannelProp(channel, "scale").asFloat() / 100;
+	view.rotation = view.skew = 0;
+	view.color[0] = view.color[1] = view.color[2] = 0;
+	view.alpha = 256;
+	const bool isAutoSize = view.scaleMode.equalsIgnoreCase("autoSize");
+	if (isAutoSize)
+		view.originMode = "center";
+	if (!channel)
+		return view;
+
+	const Sprite *sprite = channel->_sprite;
+	view.isTransparent = sprite->_ink == kInkTypeBackgndTrans || sprite->_ink == kInkTypeTransparent || sprite->_ink == kInkTypeBlend;
+	int rotation, skew;
+	sprite->getAngles(rotation, skew);
+	view.rotation = rotation / 100.0;
+	view.skew = skew / 100.0;
+	if (isAutoSize) {
+		double quad[8];
+		sprite->getQuad(quad);
+		view.fitWidth = hypot(quad[2] - quad[0], quad[3] - quad[1]);
+		view.fitHeight = hypot(quad[4] - quad[2], quad[5] - quad[3]);
+	}
+	const int blend = (sprite->_thickness & kTHasBlend) || sprite->_ink == kInkTypeBlend ? sprite->_blendAmount : 0;
+	if (blend)
+		view.alpha = 255 - blend;
+
+	const Graphics::MacWindowManager *wm = g_director->_wm;
+	const uint32 color = channel->_sprite->getForeColor();
+	if (wm->_pixelformat.isCLUT8())
+		memcpy(view.color, g_director->getPalette() + color * 3, 3);
+	else
+		wm->_pixelformat.colorToRGB(color, view.color[0], view.color[1], view.color[2]);
+	return view;
+}
+
 Datum AssetXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
 	int value;
 	if (_asset->props == flashProps && getFlashSpriteState(propName, value))
@@ -1166,9 +1301,7 @@ Datum AssetXtraCastMember::getSpriteProp(int spriteId, const Common::String &pro
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++)
 		if (propName.equalsIgnoreCase(spritePoints[i][0]))
 			return Datum(Common::Point(getSpriteProp(spriteId, spritePoints[i][1]).asInt(), getSpriteProp(spriteId, spritePoints[i][2]).asInt()));
-	if (_spriteProps.contains(spriteId) && _spriteProps[spriteId].contains(propName))
-		return _spriteProps[spriteId][propName];
-	return getProp(propName);
+	return getChannelProp(g_director->getCurrentMovie()->getScore()->getChannelById(spriteId), propName);
 }
 
 void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
@@ -1189,8 +1322,13 @@ void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &prop
 		return;
 	}
 	Datum result;
-	if (checkValue(propName, value, result))
-		_spriteProps[spriteId][propName] = result;
+	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	if (!channel || !checkValue(propName, value, result))
+		return;
+	getState(channel)->props[propName] = result;
+	if (propName.equalsIgnoreCase("originH") || propName.equalsIgnoreCase("originV"))
+		getState(channel)->props["originMode"] = makeSymbol("point");
+	setModified(true);
 }
 
 bool AssetXtraCastMember::hasField(int field) {
@@ -1263,7 +1401,7 @@ Common::String AssetXtraCastMember::formatInfo() {
 }
 
 // The value of a vertex, or null
-static Datum *findVertexPart(Datum &vertex, const char *part) {
+Datum *AssetXtra::findVertexPart(Datum &vertex, const char *part) {
 	if (vertex.type != PARRAY)
 		return nullptr;
 	for (auto &it : vertex.u.parr->arr)
@@ -1273,13 +1411,13 @@ static Datum *findVertexPart(Datum &vertex, const char *part) {
 }
 
 // [#newCurve: closed] or [#newCurve]
-static bool isNewCurve(Datum &vertex) {
+bool AssetXtra::isNewCurve(Datum &vertex) {
 	if (vertex.type == ARRAY && !vertex.u.farr->arr.empty())
 		return vertex.u.farr->arr[0].type == SYMBOL && vertex.u.farr->arr[0].u.s->equalsIgnoreCase("newCurve");
 	return findVertexPart(vertex, "newCurve") != nullptr;
 }
 
-static bool isPair(const Datum &value) {
+bool AssetXtra::isPair(const Datum &value) {
 	return (value.type == POINT || value.type == ARRAY) && value.u.farr->arr.size() == 2;
 }
 
@@ -1310,7 +1448,7 @@ Datum AssetXtraCastMember::getVertex(bool isCurve, int index) {
 
 void AssetXtraCastMember::setVertex(bool isCurve, int index, const Datum &value) {
 	if (isCurve) {
-		warning("STUB: AssetXtraCastMember::setVertex: Cannot replace a curve");
+		setCurve(index, value);
 		return;
 	}
 	int count = 0;
@@ -1327,25 +1465,29 @@ void AssetXtraCastMember::setVertex(bool isCurve, int index, const Datum &value)
 	g_lingo->lingoError("Value out of range");
 }
 
-// The rect starts at 0, 0 and has place for the line.
-// shortcut: the handles do not count, exact as soon as the shape is drawn
-void AssetXtraCastMember::fitToVertexes() {
-	double left = 0, top = 0, right = 0, bottom = 0;
-	bool isEmpty = true;
-	for (auto &it : _props["vertexList"].u.farr->arr) {
-		const Datum *location = findVertexPart(it, "vertex");
-		if (!location || !isPair(*location))
-			continue;
-		const double x = location->u.farr->arr[0].asFloat(), y = location->u.farr->arr[1].asFloat();
-		left = MIN(left, x);
-		top = MIN(top, y);
-		right = MAX(right, x);
-		bottom = MAX(bottom, y);
-		isEmpty = false;
+void AssetXtraCastMember::setCurve(int index, const Datum &value) {
+	DatumArray &vertexes = _props["vertexList"].u.farr->arr;
+	uint start = 0;
+	int curve = 1;
+	for (; curve < index && start < vertexes.size(); start++)
+		curve += isNewCurve(vertexes[start]);
+	if (curve != index || index < 1 || value.type != ARRAY) {
+		g_lingo->lingoError("Value out of range");
+		return;
 	}
-	const double line = isEmpty ? 0 : _props["strokeWidth"].asFloat();
-	_initialRect = Common::Rect((int)CLIP<double>(ceil(right - left + line), 0, 0x7fff), (int)CLIP<double>(ceil(bottom - top + line), 0, 0x7fff));
-	_props["defaultRect"] = Datum(_initialRect);
+
+	uint end = start, count = 0;
+	while (end < vertexes.size() && !isNewCurve(vertexes[end]))
+		end++;
+	for (uint i = start; i < end; i++) {
+		if (count < value.u.farr->arr.size())
+			vertexes[i] = value.u.farr->arr[count++].clone();
+		else if (i < vertexes.size())
+			vertexes.remove_at(i);	// The original leaves each second one, too
+	}
+	for (; count < value.u.farr->arr.size(); count++)
+		vertexes.insert_at(end++, value.u.farr->arr[count].clone());
+	changed("vertexList");
 }
 
 void AssetXtraCastMember::addVertex(int index, const Datum &location, const Datum &handle1, const Datum &handle2) {
