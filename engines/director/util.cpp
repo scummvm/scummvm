@@ -1090,6 +1090,17 @@ Common::String savePrefix() {
 	return g_director->getTargetName() + '-';
 }
 
+// The name of a file without its folders, for the saved games. It must not get out of their folder on any system.
+Common::String getSavedFileName(const Common::String &path) {
+	Common::String name = lastPathComponent(path, g_director->_dirSeparator);
+	// Windows takes slashes too, and drives can come without a separator
+	if (g_director->_dirSeparator == '\\')
+		name = lastPathComponent(lastPathComponent(name, '/'), ':');
+	for (uint i = 0; i < name.size(); i++)
+		if (name[i] == '/' || name[i] == '\\' || name[i] == ':')
+			name.setChar('_', i);
+	return name == "." || name == ".." ? Common::String() : name;
+}
 
 bool hasExtension(Common::String filename) {
 	uint len = filename.size();

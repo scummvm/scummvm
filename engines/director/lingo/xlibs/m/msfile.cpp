@@ -185,12 +185,12 @@ Common::Path MSFile::resolveSourceFilePath(const Common::String& srcParam) {
 	return findPath(srcParam);
 }
 
-Common::SeekableReadStream *MSFile::openSourceStream(const Common::Path &srcFilePath, const Common::String &srcParam, char dirSeparator) {
+Common::SeekableReadStream *MSFile::openSourceStream(const Common::Path &srcFilePath, const Common::String &srcParam) {
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
 	Common::String prefix = savePrefix();
 
 	// The source file may be a save file in the ScummVM save folder.
-	Common::String saveFileName = lastPathComponent(srcParam, dirSeparator);
+	Common::String saveFileName = getSavedFileName(srcParam);
 
 	// Modify the source file name to match the name of the potential save file
 	if (!saveFileName.hasSuffixIgnoreCase(".txt")) {
@@ -251,11 +251,10 @@ bool MSFile::copyStream(Common::SeekableReadStream* srcStream, Common::SeekableW
 }
 
 bool MSFile::copyGameFile(const Common::String& srcParam, const Common::String& destParam) {
-	char dirSeparator = g_director->_dirSeparator;
 	Common::Path srcFilePath = resolveSourceFilePath(srcParam);
-	Common::String destFileName = Common::lastPathComponent(destParam, dirSeparator);
+	Common::String destFileName = getSavedFileName(destParam);
 
-	Common::SeekableReadStream *srcStream = openSourceStream(srcFilePath, srcParam, dirSeparator);
+	Common::SeekableReadStream *srcStream = openSourceStream(srcFilePath, srcParam);
 	Common::SeekableWriteStream *destStream = openDestinationStream(destFileName);
 
 	return copyStream(srcStream, destStream);

@@ -460,7 +460,7 @@ void BudAPIXtra::m_baReadIni(int nargs) {
 	Common::String key = g_lingo->pop().asString();
 	Common::String section = g_lingo->pop().asString();
 
-	Common::String saveName = savePrefix() + lastPathComponent(iniFile, g_director->_dirSeparator);
+	Common::String saveName = savePrefix() + getSavedFileName(iniFile);
 	Common::INIFile ini;
 	ini.allowNonEnglishCharacters();
 	Common::String value;
@@ -487,7 +487,7 @@ void BudAPIXtra::m_baWriteIni(int nargs) {
 	Common::String key = g_lingo->pop().asString();
 	Common::String section = g_lingo->pop().asString();
 
-	Common::String saveName = savePrefix() + lastPathComponent(iniFile, g_director->_dirSeparator);
+	Common::String saveName = savePrefix() + getSavedFileName(iniFile);
 	Common::INIFile ini;
 	ini.allowNonEnglishCharacters();
 	ini.loadFromSaveFile(saveName);

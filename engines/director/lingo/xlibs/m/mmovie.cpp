@@ -592,7 +592,7 @@ void MMovieXObj::m_readFile(int nargs) {
 			return;
 		}
 	} else {
-		path = lastPathComponent(origPath, g_director->_dirSeparator);
+		path = getSavedFileName(origPath);
 		if (!path.hasSuffixIgnoreCase(".txt"))
 			path += ".txt";
 	}
@@ -653,7 +653,7 @@ void MMovieXObj::m_writeFile(int nargs) {
 			return;
 		}
 	} else {
-		path = lastPathComponent(origPath, g_director->_dirSeparator);
+		path = getSavedFileName(origPath);
 		// Virtual Nightclub makes autosaves at random intervals.
 		// Intercept and give them a sensible name.
 		if (path.hasSuffixIgnoreCase(".VNC") && path.hasPrefixIgnoreCase("VNC_")) {

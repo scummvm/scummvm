@@ -51,7 +51,7 @@ void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
 Common::Path resolveSourceFilePath(const Common::String &srcParam);
-Common::SeekableReadStream *openSourceStream(const Common::Path &srcFilePath, const Common::String &srcParam, char dirSeperator);
+Common::SeekableReadStream *openSourceStream(const Common::Path &srcFilePath, const Common::String &srcParam);
 Common::SeekableWriteStream *openDestinationStream(Common::String &destFileName);
 bool copyStream(Common::SeekableReadStream *srcStream, Common::SeekableWriteStream *destStream);
 bool copyGameFile(const Common::String &srcParam, const Common::String &destParam);

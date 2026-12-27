@@ -664,7 +664,7 @@ void VListXtra::m_new(int nargs) {
 }
 
 static Common::String getSaveName(const Common::String &fileName) {
-	return savePrefix() + lastPathComponent(fileName, g_director->_dirSeparator);
+	return savePrefix() + getSavedFileName(fileName);
 }
 
 void VListXtra::m_write(int nargs) {

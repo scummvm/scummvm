@@ -240,7 +240,6 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
 	Common::String path = origpath;
 	Common::String option = mode;
-	char dirSeparator = g_director->_dirSeparator;
 
 	Common::String prefix = savePrefix();
 
@@ -250,7 +249,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 		if (path.empty()) {
 			return kErrorFileNotFound;
 		}
-		dirSeparator = '/';
+		path = lastPathComponent(path, '/');
 	} else if (!path.hasSuffixIgnoreCase(".txt")) {
 		path += ".txt";
 	}
@@ -268,7 +267,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 	}
 
 	// Enforce target to the created files so they do not mix up
-	Common::String filenameOrig = lastPathComponent(path, dirSeparator);
+	Common::String filenameOrig = getSavedFileName(path);
 
 	Common::String filename = filenameOrig;
 	if (!filename.hasPrefixIgnoreCase(prefix))
