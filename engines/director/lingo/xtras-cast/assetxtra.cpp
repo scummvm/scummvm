@@ -386,6 +386,19 @@ static void m_dvdMethod(int nargs) {
 	g_lingo->push(Datum(kErrorNotImplemented));
 }
 
+static void m_showProps(int nargs) {
+	g_lingo->dropStack(nargs);
+	debug("%s", getMember()->formatInfo().c_str());
+	g_lingo->pushVoid();
+}
+
+// They pass the address of the content as a number
+static void m_media(int nargs) {
+	g_lingo->dropStack(nargs);
+	warning("STUB: AssetXtra: No access to the content with getMedia(), setMedia() and freeMedia()");
+	g_lingo->push(Datum(0));
+}
+
 static void m_play(int nargs) {
 	g_lingo->dropStack(nargs);
 	warning("STUB: AssetXtra: Members of Asset Xtras cannot be played");
@@ -450,7 +463,10 @@ static void m_setVertexProp(int nargs) {
 static const MethodInfo flashMethods[] = {
 	{ "clearError",		m_flashClearError,		0, 0, false },
 	{ "dumpProps",		m_flashShowProps,		0, 0, false },
+	{ "freeMedia",		m_media,				1, 1, false },
 	{ "getError",		m_flashGetError,		0, 0, false },
+	{ "getMedia",		m_media,				0, 0, false },
+	{ "setMedia",		m_media,				1, 2, false },
 	{ "showProps",		m_flashShowProps,		0, 0, false },
 	{ "stream",			m_flashStream,			0, 1, false },
 	{ "callFrame",		m_flashCallFrame,		2, 2, true },
@@ -487,6 +503,11 @@ static const MethodInfo flashMethods[] = {
 
 static const MethodInfo vectorShapeMethods[] = {
 	{ "addVertex",			m_addVertex,		2, 4, false },
+	{ "dumpProps",			m_showProps,		0, 0, false },
+	{ "freeMedia",			m_media,			1, 1, false },
+	{ "getMedia",			m_media,			0, 0, false },
+	{ "setMedia",			m_media,			1, 2, false },
+	{ "showProps",			m_showProps,		0, 0, false },
 	{ "count",				m_getVertexProp,	1, 1, false },
 	{ "deleteVertex",		m_deleteVertex,		1, 1, false },
 	{ "getProp",			m_getVertexProp,	2, 2, false },
