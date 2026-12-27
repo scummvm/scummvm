@@ -199,7 +199,7 @@ void QTVR::m_mouseOver(int nargs) {
 	Common::Point pos = g_director->getCurrentWindow()->getMousePos();
 
 	if (!me->_active || !me->_rect.contains(pos)) {
-		g_lingo->pushVoid();
+		g_lingo->push(Common::String("none,0"));
 		return;
 	}
 
@@ -213,7 +213,7 @@ void QTVR::m_mouseOver(int nargs) {
 		Graphics::Surface const *frame = me->_video->decodeNextFrame();
 
 		if (!frame) {
-			g_lingo->pushVoid();
+			g_lingo->push(Common::String("none,0"));
 			return;
 		}
 
@@ -246,20 +246,25 @@ void QTVR::m_mouseOver(int nargs) {
 				if (me->_video->getCurrentNodeID() != node)
 					nodeChanged = true;
 
+				// Objects only turn
+				if (me->_video->getQTVRType() == Common::QuickTimeParser::QTVRType::OBJECT)
+					continue;
+
 				hotspot = me->_video->getClickedHotspotID();
 
-				if (!hotspot) {
-					if (nodeChanged)
-						g_lingo->push(Common::String::format("jump,%d", node));
-					else
-						g_lingo->push(Common::String("pan ,0"));
+				if (nodeChanged) {
+					g_lingo->push(Common::String::format("jump,%d", me->_video->getCurrentNodeID()));
+					return;
+				}
 
+				if (!hotspot) {
+					g_lingo->push(Common::String("pan ,0"));
 					return;
 				}
 
 				const Common::QuickTimeParser::PanoHotSpot *hotspotData = me->_video->getHotSpotByID(hotspot);
 
-				if (nodeChanged || (hotspotData && hotspotData->type == MKTAG('l','i','n','k')))
+				if (hotspotData && hotspotData->type == MKTAG('l','i','n','k'))
 					g_lingo->push(Common::String::format("jump,%d", node));
 				else
 					g_lingo->push(Common::String::format("%s,%d", hotspotData ? tag2str((uint32)hotspotData->type) : "undf", hotspot));
@@ -283,8 +288,15 @@ void QTVR::m_mouseOver(int nargs) {
 
 		LB::b_updateStage(0);
 
-		if (!me->_rect.contains(pos))
+		if (!me->_rect.contains(pos)) {
+			// We don't get the release of the button any more
+			if (me->_video->_isMouseButtonDown) {
+				pos -= Common::Point(me->_rect.left, me->_rect.top);
+				me->_video->handleMouseMove(pos.x, pos.y);
+				me->_video->handleMouseButton(false, pos.x, pos.y);
+			}
 			break;
+		}
 
 		if (event.type == Common::EVENT_QUIT) {
 			g_director->processEventQUIT();
@@ -294,7 +306,7 @@ void QTVR::m_mouseOver(int nargs) {
 		g_director->delayMillis(10);
 	}
 
-	g_lingo->_theResult = 0;
+	g_lingo->push(Common::String("none,0"));
 }
 
 void QTVR::m_name(int nargs) {
@@ -332,6 +344,7 @@ void QTVR::m_openMovie(int nargs) {
 		return;
 	}
 
+	me->close();
 	me->_video = new Video::QuickTimeDecoder();
 	debugC(5, kDebugXObj, "QtvrxtraXtra::m_QTVROpen(): Loading QT file ('%s')", path.toString().c_str());
 	if (!me->_video->loadFile(path)) {
@@ -340,7 +353,8 @@ void QTVR::m_openMovie(int nargs) {
 		return;
 	}
 
-	me->_video->setTargetSize(320, 200);
+	if (me->_video->getQTVRType() == Common::QuickTimeParser::QTVRType::PANORAMA)
+		me->_video->setTargetSize(320, 200);
 
 	me->_rect = Common::Rect(left, top, left + me->_video->getWidth(), top + me->_video->getHeight());
 
