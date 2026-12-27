@@ -1325,7 +1325,7 @@ void LB::b_duplicateList(int nargs) {
 	}
 	g_lingo->dropStack(nargs - 1);
 	Datum list = g_lingo->pop();
-	if (list.type != ARRAY && list.type != PARRAY) {
+	if (list.type != ARRAY && list.type != PARRAY && list.type != POINT && list.type != RECT) {
 		g_lingo->lingoError("duplicate: List expected, not %s", list.type2str());
 		g_lingo->pushVoid();
 		return;
