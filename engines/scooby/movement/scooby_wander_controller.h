@@ -27,17 +27,12 @@
 #include "scooby/randomness/deterministic_random.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Owns Scooby's random wander decision recovered inside Ghidra RunAdventure at 0x00000BF4.
+// Scooby's random wander logic
 
 namespace Scooby {
 
 class ScoobyWanderController {
 public:
-	// Binds wander selection to its ROM table and shared actor state.
-	// rom: verified cartridge address space containing movement entries.
-	// random: shared original random-value owner.
-	// state: shared actor, cursor, and room state.
-	// movement: shared owner of companion path selection and movement startup.
 	ScoobyWanderController(const ScoobyDooRom &rom, DeterministicRandom &random,
 						   RuntimeState &state, ScriptedRoomMovementExecutor &movement)
 		: _rom(rom), _random(random), _state(state), _movement(movement) {

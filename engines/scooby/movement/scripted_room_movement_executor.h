@@ -49,12 +49,6 @@ struct MovementResult {
 
 class ScriptedRoomMovementExecutor {
 public:
-	// Binds scripted movement to shared actor state and the callback that advances native waits.
-	// rom: verified cartridge containing the active room's immutable route waypoints.
-	// state: shared room-object, actor-coordinate, animation, and movement state.
-	// collisionProbe: shared owner of decoded room collision queries.
-	// actorAnimator: owner of the recovered actor-animation update used by synchronous waits.
-	// waitForRoomVerticalBlank: callback-aware clocked frame that publishes and advances movement.
 	ScriptedRoomMovementExecutor(const ScoobyDooRom &rom, RuntimeState &state,
 								 const RoomCollisionProbe &collisionProbe,
 								 RoomActorAnimator &actorAnimator,
@@ -71,11 +65,6 @@ public:
 	// animationOffset: negative retains animation; nonnegative selects and restarts it.
 	// encodedObjectId: original command identity whose sign suppresses movement waiting.
 	// Returns false when host closure interrupts a synchronous movement wait.
-	//
-	// Ghidra: moveRoomObjectToPosition (0x00004B24). The complete body is 0x00004B24-0x00004C1F. Mutable
-	// record fields +0x12/+0x14 are replaced before the signed attached-actor guard. Native VBlank advances
-	// graphics publication and movement during the two busy waits; the managed room callback and shared frame
-	// clock supply those updates explicitly.
 	bool moveRoomObjectToPosition(uint16 objectId, int16 targetX, int16 targetY,
 								  int16 movementMode, int16 animationOffset,
 								  uint16 encodedObjectId);
@@ -86,11 +75,6 @@ public:
 	// animationBias: zero derives a directional animation; nonzero biases the selected position.
 	// encodedObjectId: original command identity whose sign suppresses completion waiting.
 	// Returns false when host closure interrupts a callback-aware movement wait.
-	//
-	// Ghidra: moveLeadActorToRoomPosition (0x00005002). The complete body is 0x00005002-0x0000519B. The two
-	// signed waypoint pairs follow the eight-entry wander section in g_pRoomMovementData. Visibility bits
-	// independently describe clear actor-to-waypoint paths; every clear/blocked waypoint-to-target combination
-	// is preserved before the direct-movement tail.
 	bool moveShaggyActorToRoomPosition(int16 targetX, int16 targetY, int16 movementScale,
 									 int16 animationBias, uint16 encodedObjectId);
 
@@ -100,13 +84,6 @@ public:
 	// destinationBias: animation or destination bias forwarded to route selection.
 	// encodedObjectId: a negative encoded word suppresses completion waiting.
 	// Returns false when host closure interrupts one of the clocked waits.
-	//
-	// Ghidra: finishCompanionMovement (0x0000566A). The complete body is 0x0000566A-0x000056AF. Actual
-	// movement paths retain the directional position in native D6 across the movement wait; the managed result
-	// preserves that semantic value without rereading callback-mutated actor state. The callee's same-coordinate
-	// return leaves incidental caller residue in D6, which is deliberately not represented as managed state.
-	// Both busy loops update animations at least once and service the installed room callback on every
-	// continuing back edge.
 	bool finishScoobyMovement(int16 targetX, int16 targetY, int16 movementMode,
 								 int16 destinationBias, uint16 encodedObjectId);
 
@@ -115,12 +92,6 @@ public:
 	// movementScale: signed movement multiplier forwarded to each selected route segment.
 	// animationBias: zero derives a directional animation; nonzero biases the selected position.
 	// Returns the host-completion state and semantic directional position selected for the first segment.
-	//
-	// Ghidra: movePlayerToRoomPosition (0x000056B0). The complete body is 0x000056B0-0x00005851. Both signed
-	// waypoint pairs follow the eight wander entries in g_pRoomMovementData. Route points are queued in
-	// reverse consumption order under g_nCompanionActorMovementPointIndex at 0xFF0670. Actual movement paths
-	// return native D6's directional position; the same-coordinate path's incidental incoming D6 is replaced by
-	// the current typed companion position rather than introducing register-state emulation.
 	MovementResult moveScoobyToRoomPosition(int16 targetX, int16 targetY,
 											int16 movementScale,
 											int16 animationBias);
@@ -131,13 +102,6 @@ public:
 	// animationBias: zero selects the directional matrix; nonzero offsets the new position.
 	// resetMovementPointIndex: selects full entry 0x5AD8; otherwise enters at 0x5AE0.
 	// Returns the host-completion state and semantic directional position selected for the segment.
-	//
-	// Ghidra: moveCompanionActorDirectly (0x00005AD8). The complete body is 0x00005AD8-0x00005B55. Seven
-	// route-selection xrefs and one room-script xref use the full or routed entry. ComputeCompanionMovementVelocity
-	// remains a separate original function boundary; UpdateActorAnimationFrames is implemented original
-	// behavior. The native graphics wait advances animation at least once; every continuing managed back edge
-	// services the installed room callback through the sole 60 Hz frame owner. Host closure is the managed
-	// non-returning handover.
 	MovementResult moveScoobyActorDirectly(int16 targetX, int16 targetY,
 											  int16 movementScale,
 											  int16 animationBias, bool resetMovementPointIndex);
