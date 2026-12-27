@@ -113,7 +113,9 @@ static const char *const noneSymbol[] = { "none", nullptr };
 static const char *const noError[] = { "PNR_OK", nullptr };
 static const char *const noURL[] = { "http://audio.macromedia.com/samples/noURL.swa", nullptr };
 
-static const int kMax = 0x7fffffff;
+static const int kMax = 0x7fffffff, kMin = -kMax - 1;
+
+// The blocks with all names are in the file of the type: flashxtra.cpp, vectorshapextra.cpp, animgifxtra.cpp, swaxtra.cpp
 
 static const PropInfo flashProps[] = {
 	{ "d6pathName",			kPropString,	kHidden, 0, 0, 0, nullptr },
@@ -139,12 +141,12 @@ static const PropInfo flashProps[] = {
 	{ "rotationUnits",		kPropSymbol,	kHidden, 0, 0, 0, angleUnits },
 	{ "rotation",			kPropFloat,		kOfSprite, 0, -360, 360, nullptr },
 	{ "originMode",			kPropSymbol,	kOfSprite, 0, 0, 0, originModes },
-	{ "originH",			kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
-	{ "originV",			kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
+	{ "originH",			kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
+	{ "originV",			kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
 	{ "viewScale",			kPropFloat,		kOfSprite, 100, 0, kMax, nullptr },
 	{ "viewRotation",		kPropFloat,		kHidden, 0, -360, 360, nullptr },
-	{ "viewH",				kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
-	{ "viewV",				kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
+	{ "viewH",				kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
+	{ "viewV",				kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
 	{ "broadcastProps",		kPropBool,		0, 1, 0, 1, nullptr },
 	{ "scaleMode",			kPropSymbol,	kOfSprite, 3, 0, 0, scaleModes },
 	{ "static",				kPropBool,		kOfSprite, 0, 0, 1, nullptr },
@@ -155,7 +157,7 @@ static const PropInfo flashProps[] = {
 	{ "posterFrame",		kPropInt,		0, 1, 1, kMax, nullptr },
 	{ "streamMode",			kPropSymbol,	0, 0, 0, 0, streamModes },
 	{ "defaultRectMode",	kPropSymbol,	0, 1, 0, 0, rectModes },
-	{ "skew",				kPropFloat,		kHidden, 0, -kMax, kMax, nullptr },
+	{ "skew",				kPropFloat,		kHidden, 0, kMin, kMax, nullptr },
 	{ "flipH",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "flipV",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "obeyScoreRotation",	kPropBool,		0, 0, 0, 1, nullptr },
@@ -191,25 +193,25 @@ static const PropInfo vectorShapeProps[] = {
 	{ "rotationUnits",		kPropSymbol,	kHidden, 0, 0, 0, angleUnits },
 	{ "rotationX",			kPropFloat,		kHidden, 0, -360, 360, nullptr },
 	{ "originMode",			kPropSymbol,	kOfSprite, 0, 0, 0, originModes },
-	{ "originH",			kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
-	{ "originV",			kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
+	{ "originH",			kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
+	{ "originV",			kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
 	{ "viewScale",			kPropFloat,		kOfSprite, 100, 0, kMax, nullptr },
 	{ "viewRotation",		kPropFloat,		kHidden, 0, -360, 360, nullptr },
-	{ "viewH",				kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
-	{ "viewV",				kPropFloat,		kOfSprite, 0, -kMax, kMax, nullptr },
+	{ "viewH",				kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
+	{ "viewV",				kPropFloat,		kOfSprite, 0, kMin, kMax, nullptr },
 	{ "broadcastProps",		kPropBool,		0, 1, 0, 1, nullptr },
 	{ "scaleMode",			kPropSymbol,	kOfSprite, 3, 0, 0, scaleModes },
 	{ "static",				kPropBool,		kOfSprite, 1, 0, 1, nullptr },
 	{ "defaultRectMode",	kPropSymbol,	0, 1, 0, 0, rectModes },
-	{ "skew",				kPropFloat,		kHidden, 0, -kMax, kMax, nullptr },
+	{ "skew",				kPropFloat,		kHidden, 0, kMin, kMax, nullptr },
 	{ "flipH",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "flipV",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "closed",				kPropBool,		0, 0, 0, 1, nullptr },
 	{ "strokeWidth",		kPropFloat,		0, 1, 0, kMax, nullptr },
 	{ "fillMode",			kPropSymbol,	0, 0, 0, 0, fillModes },
 	{ "gradientType",		kPropSymbol,	0, 0, 0, 0, gradientTypes },
-	{ "fillScale",			kPropFloat,		0, 100, -kMax, kMax, nullptr },
-	{ "fillDirection",		kPropFloat,		0, 0, -kMax, kMax, nullptr },
+	{ "fillScale",			kPropFloat,		0, 100, kMin, kMax, nullptr },
+	{ "fillDirection",		kPropFloat,		0, 0, kMin, kMax, nullptr },
 	{ "fillOffset",			kPropPoint,		0, 0, 0, 0, nullptr },
 	{ "fillCycles",			kPropInt,		0, 1, 1, 7, nullptr },
 	{ "strokeColor",		kPropColor,		0, 0x000000, 0, 0, nullptr },
@@ -235,8 +237,8 @@ static const PropInfo animGifProps[] = {
 
 static const PropInfo swaProps[] = {
 	{ "volume",				kPropInt,		0, 255, 0, 255, nullptr },
-	{ "preLoadTime",		kPropInt,		0, 5, -kMax, kMax, nullptr },
-	{ "soundChannel",		kPropInt,		0, 0, -kMax, kMax, nullptr },
+	{ "preLoadTime",		kPropInt,		0, 5, kMin, kMax, nullptr },
+	{ "soundChannel",		kPropInt,		0, 0, kMin, kMax, nullptr },
 	{ "URL",				kPropString,	0, 0, 0, 0, noURL },
 	{ "percentPlayed",		kPropFloat,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "percentStreamed",	kPropFloat,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
@@ -302,7 +304,7 @@ static const PropInfo windowsMediaProps[] = {
 	{ "mediaStatus",		kPropSymbol,	kReadOnly, 0, 0, 0, windowsMediaStates },
 	{ "movieIsPlaying",		kPropBool,		kReadOnly, 0, 0, 1, nullptr },
 	{ "pausedAtStart",		kPropBool,		0, 0, 0, 1, nullptr },
-	{ "playRate",			kPropFloat,		0, 1, -kMax, kMax, nullptr },
+	{ "playRate",			kPropFloat,		0, 1, kMin, kMax, nullptr },
 	{ "posterFrame",		kPropInt,		0, 0, 0, kMax, nullptr },
 	{ "video",				kPropBool,		0, 1, 0, 1, nullptr },
 	{ "visible",			kPropBool,		0, 1, 0, 1, nullptr },
@@ -537,8 +539,18 @@ static Datum makeColor(uint32 rgb) {
 }
 
 static Common::Rect getRect(const Datum &d) {
-	const DatumArray &arr = d.u.farr->arr;
-	return Common::Rect(arr[0].asInt(), arr[1].asInt(), arr[2].asInt(), arr[3].asInt());
+	int edges[4];
+	for (int i = 0; i < 4; i++)
+		edges[i] = CLIP(d.u.farr->arr[i].asInt(), -0x8000, 0x7fff);
+	return Common::Rect(edges[0], edges[1], MAX(edges[0], edges[2]), MAX(edges[1], edges[3]));
+}
+
+// Only the lower right corner counts, it can be too large for a rectangle
+static Datum makeSizeRect(const Datum &d) {
+	Datum rect(Common::Rect(0, 0));
+	for (int i = 2; i < 4; i++)
+		rect.u.farr->arr[i] = Datum(MAX(d.u.farr->arr[i].asInt(), 0));
+	return rect;
 }
 
 static int getChoice(const PropInfo *prop, const Datum &value) {
@@ -672,7 +684,7 @@ public:
 			return version == kFloatPointVersion ? makePoint(first, second) : makePoint(second, first);
 		}
 		case kValueRect:
-			return Datum(readRect());
+			return readRect();
 		case kValueMember: {
 			const int castLib = _in->readSint32BE();
 			return Datum(CastMemberID(_in->readSint32BE(), castLib));
@@ -703,9 +715,13 @@ public:
 		return _in->readString(0, MIN<uint32>(length, _in->size() - _in->pos()));
 	}
 
-	Common::Rect readRect() {
+	Datum readRect() {
 		const int top = _in->readSint32BE(), left = _in->readSint32BE(), bottom = _in->readSint32BE(), right = _in->readSint32BE();
-		return top <= bottom && left <= right ? Common::Rect(left, top, right, bottom) : Common::Rect();
+		Datum rect(Common::Rect(0, 0));
+		const int edges[] = { left, top, right, bottom };
+		for (int i = 0; top <= bottom && left <= right && i < 4; i++)
+			rect.u.farr->arr[i] = Datum(edges[i]);
+		return rect;
 	}
 
 	void write(const Datum &value) {
@@ -857,7 +873,7 @@ void AssetXtraCastMember::readProps() {
 				break;
 			}
 			case kPropRect:
-				value = Datum(values.readRect());
+				value = values.readRect();
 				break;
 			case kPropString:
 				value = Datum(values.readString(stream.readUint32BE()));
@@ -963,11 +979,9 @@ void AssetXtraCastMember::updateXtraData() {
 				break;
 			}
 			case kPropRect: {
-				const Common::Rect rect = getRect(value);
-				stream.writeSint32BE(rect.top);
-				stream.writeSint32BE(rect.left);
-				stream.writeSint32BE(rect.bottom);
-				stream.writeSint32BE(rect.right);
+				static const int order[] = { 1, 0, 3, 2 };	// Top, left, bottom, right
+				for (int i = 0; i < 4; i++)
+					stream.writeSint32BE(value.u.farr->arr[order[i]].asInt());
 				break;
 			}
 			case kPropString:
@@ -1021,7 +1035,7 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 		if (!value.isNumeric())
 			error = "Floating point number expected";
 		else
-			result = Datum(CLIP<double>(value.asFloat(), prop->minimum, prop->maximum));
+			result = Datum(value.asFloat() >= prop->minimum ? MIN<double>(value.asFloat(), prop->maximum) : (double)prop->minimum);	// Also what is no number
 		break;
 	case kPropSymbol:
 		if (value.type != SYMBOL)
@@ -1047,7 +1061,7 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 		if (value.type != RECT)
 			error = "Rect expected";
 		else
-			result = Datum(getRect(value));
+			result = makeSizeRect(value);
 		break;
 	case kPropAny:
 		result = value.clone();
