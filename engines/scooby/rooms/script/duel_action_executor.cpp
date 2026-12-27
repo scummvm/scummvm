@@ -470,7 +470,7 @@ void DuelRoomScriptActionExecutor::initializeDuelPresentation() {
 		destinationOffset += static_cast<int>(sizeof(uint16));
 	}
 
-	int columnBank = (_state.displayFlags & 0x10) != 0 ? 32 : 0;
+	int columnBank = (_state.displayFlags & kDisplayInventoryShownMask) != 0 ? 32 : 0;
 	_scene.loadLayerRows(firstTiles.subspan(0, 0x30), TileLayer::Foreground, columnBank + 5, 22, 24, 1);
 	_scene.loadTilesAt(_rom.readBytes(kDuelPatternTilesOffset, 0x380), kDuelPatternTileIndex);
 	for (int row = 0; row < 5; row++) {

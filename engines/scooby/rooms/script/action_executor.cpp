@@ -280,7 +280,7 @@ bool RoomScriptActionExecutor::tryExecuteScriptAction02PresentRoom() {
 // Ghidra: executeRoomScriptAction03 (0x0000454E).
 void RoomScriptActionExecutor::scriptAction03FadeOut() {
 	uint8 displayFlags = _state.displayFlags;
-	_state.displayFlags &= 0xBF;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 
 	bool fadeCompleted = _presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback());
 	_state.displayFlags = displayFlags;
@@ -600,7 +600,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 		}
 	}
 
-	_state.displayFlags &= 0x7F;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 }
 
 // Restores Shaggy's normal compact descriptor and leaves its alternate transition mode.
@@ -616,7 +616,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2C() {
 	// leave the alternate actor-zero transition mode.
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionShaggyAlternateModeMask);
 
-	_state.displayFlags &= 0x7F;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 }
 
 // Suspends actor-zero animation synchronization and fixes the cursor at the transition position.

@@ -81,7 +81,6 @@ public:
 private:
 	static const uint8 kActorZeroHoldMask = 0x01;
 	static const int kCenteringWidth = 30;
-	static const uint8 kDialogueDisplayMask = 0x08;
 	static const uint8 kDialogueInteractionAnimationMask = 0x10;
 	static const int kFirstTextCellAddress = 0xD042;
 	static const uint8 kHyphen = 0x2D;

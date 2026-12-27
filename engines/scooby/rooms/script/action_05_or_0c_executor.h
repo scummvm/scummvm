@@ -72,7 +72,6 @@ private:
 	static const int kPlaneColumns = 64;
 	static const int kPlaneRowBytes = 128; // kPlaneColumns * sizeof(ushort)
 	static const int kPlaneRows = 32;
-	static const uint8 kRoomUpdateEnabledMask = 0x40;
 	static const uint16 kShortcutAction = 0x000C;
 	static const int kForegroundMapOffset = 0x2EF7A;
 	static const int kForegroundMapRows = 19;

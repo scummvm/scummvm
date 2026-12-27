@@ -77,7 +77,6 @@ public:
 	const Common::Functor0<void> *beforeRetraceCallback() const { return &_beforeRetraceCallback; }
 
 private:
-	static const uint8 kActionPromptPublicationPendingMask = 0x20;
 	static const int kActionPromptColumnCount = 2;
 	static const int kActionPromptRowCount = 3;
 	static const int kActionPromptStartColumn = 59;
@@ -85,7 +84,6 @@ private:
 	static const int kActionPromptTemplateRowByteStride = 0x80;
 	static const int kLeftActionPromptStartRow = 21;
 	static const int kLeftActionPromptTemplateOffset = 0x3008C;
-	static const uint8 kObjectAnimationMask = 0x04;
 	static const uint8 kRoomObjectAnimationExpiredMask = 0x04;
 	static const uint8 kRoomObjectFixedActorMask = 0x02;
 	static const uint16 kRoomObjectPatchClearAfterRestoreMask = 0x4000;
@@ -94,7 +92,6 @@ private:
 	static const uint16 kRoomObjectPatchRestoreMask = 0x8000;
 	static const int kRightActionPromptStartRow = 24;
 	static const int kRightActionPromptTemplateOffset = 0x3020C;
-	static const uint8 kRoomUpdateEnabledMask = 0x40;
 
 	// Advances every enabled palette-range timer and rotates each range whose timer expires.
 	//

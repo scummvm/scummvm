@@ -43,8 +43,6 @@ const int kCrosshairTileBytes = 32;
 // Host cursor colours for the crosshair: 0 transparent, 1 outline (sprite colour 1), 2 fill (colour 15).
 const byte kCrosshairPalette[3 * 3] = {0, 0, 0, 0, 0, 0, 255, 255, 255};
 
-const uint8 kInteractionPendingMask = 0x80;
-
 } // namespace
 
 MouseInput::MouseInput()
@@ -148,7 +146,7 @@ ControllerButtons MouseInput::sampleControllerButtons(RuntimeState &state, Input
 	state.mouseCursorActive = _active && screen == InputScreen::Room;
 	ControllerButtons held = ControllerButtons::None;
 	bool roomIdle = _mode == Mode::RoomIdle && screen == InputScreen::Room &&
-					(state.displayFlags & kInteractionPendingMask) == 0;
+					(state.displayFlags & kDisplayInteractionPendingMask) == 0;
 	if (screen == InputScreen::Room && !roomIdle) {
 		_room.updateBusy(state);
 	}

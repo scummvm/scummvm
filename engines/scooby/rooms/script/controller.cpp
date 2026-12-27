@@ -121,7 +121,7 @@ Optional<SessionExit> RoomScriptController::runRoomExitScript() {
 	_state.roomScriptEndOffset = _state.roomScriptCurrentOffset + scriptLength;
 
 	// Ghidra 0x00002258-0x00002263: force display bit seven during the complete execution-mode script.
-	_state.displayFlags |= 0x80;
+	_state.displayFlags |= kDisplayInteractionPendingMask;
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		// Original non-returning targets never reach native restoration; hand their managed exit outward.
@@ -130,7 +130,7 @@ Optional<SessionExit> RoomScriptController::runRoomExitScript() {
 
 	// Ghidra 0x00002264-0x00002277: OR only the saved bit seven into the handler-updated display byte.
 	// The runtime-owned mode selection needs no executable callback-pointer restoration.
-	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & 0x80);
+	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & kDisplayInteractionPendingMask);
 	return Optional<SessionExit>();
 }
 
@@ -156,7 +156,7 @@ Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
 
 	// Ghidra 0x000022B6-0x000022C1: force display bit seven and invoke the execution-mode dispatcher even
 	// for an empty script window. Managed non-returning handovers leave before the native restoration path.
-	_state.displayFlags |= 0x80;
+	_state.displayFlags |= kDisplayInteractionPendingMask;
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
@@ -164,7 +164,7 @@ Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
 
 	// Ghidra 0x000022C2-0x000022D5: OR only the saved bit seven into handler-updated display state. The
 	// explicit managed dispatcher needs no callback-pointer restoration.
-	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & 0x80);
+	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & kDisplayInteractionPendingMask);
 	return Optional<SessionExit>();
 }
 

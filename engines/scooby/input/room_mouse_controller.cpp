@@ -68,7 +68,7 @@ ControllerButtons RoomMouseController::updateIdle(RuntimeState &state, MouseInpu
 	}
 
 	_busySamples = 0;
-	bool interfaceOpen = (state.displayFlags & kDisplayInterfaceMask) != 0;
+	bool interfaceOpen = (state.displayFlags & kDisplayInteractionCursorMask) != 0;
 	if (mouse.takeRightClick()) {
 		_clickStage = ClickStage::None;
 		if (_walking) {
@@ -270,7 +270,7 @@ void RoomMouseController::placeCursor(RuntimeState &state, const Common::Point &
 
 	// Snap to the centre the original pad movement uses for the hovered bar entry, so the highlight sprite
 	// (RoomSpriteRenderer) and MenuCommand (RoomActorUpdater) agree on it.
-	bool verbBar = (state.displayFlags & kDisplayRightInterfaceMask) == 0;
+	bool verbBar = (state.displayFlags & kDisplayInventoryShownMask) == 0;
 	int column = CLIP(floorDivide(target.x - (verbBar ? 16 : 8), kBarColumnWidth), 0, kBarColumnCount - 1);
 	state.cursorX = static_cast<int16>(column * kBarColumnWidth + (verbBar ? 0x1C : 0x14));
 	state.cursorY = static_cast<int16>(target.y >= kInterfaceSecondRowY ? kInterfaceSecondRowY + 3 : 0xB4);
@@ -281,7 +281,7 @@ bool RoomMouseController::isBarArrow(const RuntimeState &state, const Common::Po
 		return false;
 	}
 
-	bool verbBar = (state.displayFlags & kDisplayRightInterfaceMask) == 0;
+	bool verbBar = (state.displayFlags & kDisplayInventoryShownMask) == 0;
 	int column = CLIP(floorDivide(target.x - (verbBar ? 16 : 8), kBarColumnWidth), 0, kBarColumnCount - 1);
 	return verbBar ? column == kBarColumnCount - 1 : column == 0;
 }
@@ -309,7 +309,7 @@ void RoomMouseController::startWalk(RuntimeState &state, int16 worldX, int16 wor
 
 ControllerButtons RoomMouseController::stepWalk(RuntimeState &state) {
 	// The A press that closes the cursor lands first; the original ignores the d-pad while it is open.
-	if ((state.displayFlags & kDisplayInterfaceMask) != 0) {
+	if ((state.displayFlags & kDisplayInteractionCursorMask) != 0) {
 		if (++_walkInterfaceWait > kInterfaceWaitLimit) {
 			_walking = false;
 		}

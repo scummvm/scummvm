@@ -104,8 +104,8 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		}
 	}
 
-	_state.displayFlags &= 0xF7;
-	bool savedBlockOnRight = (_state.displayFlags & kDisplaySideMask) == 0;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	bool savedBlockOnRight = (_state.displayFlags & kDisplayInventoryShownMask) == 0;
 	int interfaceStartColumn = savedBlockOnRight ? kInterfaceBlockColumnCount : 0;
 
 	_scene.copyPackedLayerRows(_graphicsWorkspace.interfaceTileBlock(), TileLayer::Interface,
@@ -154,7 +154,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		int actionIndex = 0;
 		while (true) {
 			if ((currentFrame.usedFlags & (1 << actionIndex)) == 0) {
-				int16 horizontalOffset = (_state.displayFlags & kDisplaySideMask) == 0
+				int16 horizontalOffset = (_state.displayFlags & kDisplayInventoryShownMask) == 0
 											 ? static_cast<int16>(0)
 											 : static_cast<int16>(0x20);
 				lineCounts[actionIndex] = _dialogue.drawTimedInteractionText(
@@ -186,7 +186,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		MouseInput::Mode previousMouseMode = mouse.mode();
 		mouse.setMode(MouseInput::Mode::Handled);
 		while (true) {
-			_state.displayFlags |= kInteractionStripPublicationMask;
+			_state.displayFlags |= kDisplayWaitingForVBlankMask;
 			_actorAnimator.updateActorAnimationFrames();
 
 			// Managed-only mouse support: hovering an entry selects it; clicking it chooses it like B.
@@ -248,7 +248,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			_state.interactionStripRow = selectedRow;
 			_state.interactionStripHeightAttributes = static_cast<uint16>((lineCounts[selectedIndex] - 1)
 																		  << 8);
-			while ((_state.displayFlags & kInteractionStripPublicationMask) != 0) {
+			while ((_state.displayFlags & kDisplayWaitingForVBlankMask) != 0) {
 				if (!waitForRoomRetrace()) {
 					return Optional<SessionExit>(SessionExit::HostClosed);
 				}

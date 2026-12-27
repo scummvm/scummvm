@@ -188,7 +188,7 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 }
 
 void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.displayFlags & 0x08) == 0) {
+	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
 		return;
 	}
 
@@ -213,7 +213,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 	int16 packedY = 0x0128;
 	if (_state.cursorY >= 0x00C0) {
 		packedY = 0x0140;
-	} else if ((_state.displayFlags & 0x10) == 0) {
+	} else if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
 		packedY += 8;
 	}
 
@@ -230,7 +230,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 
 	uint16 sizeAttributes;
 	uint16 tileAttributes;
-	if ((_state.displayFlags & 0x10) == 0) {
+	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
 		snappedX += 8;
 		if (snappedX > 0x00A8) {
 			snappedX = 0x00A8;

@@ -93,8 +93,6 @@ private:
 	static const int kCrosshairHotspot = 7;         // Crosshair centre within the 16x16 cursor sprite.
 	static const int kBarColumnWidth = 0x28;
 	static const int kBarColumnCount = 6;
-	static const uint8 kDisplayInterfaceMask = 0x08;
-	static const uint8 kDisplayRightInterfaceMask = 0x10;
 	static const uint8 kAlternateInteractionMask = 0x01;
 	static const uint8 kFixedRoomObjectMask = 0x02;
 	static const int16 kRoomObjectFirstInteraction = 3;

@@ -85,7 +85,6 @@ private:
 	static const int kActionIconSourceLowerRowByteOffset = 0x184;
 	static const int kActionIconSourceUpperRowByteOffset = 0x84;
 	static const int kActionIconUpperStartRow = 22;
-	static const uint8 kActionPromptPublicationPendingMask = 0x20;
 	static const uint16 kBlankInventoryCell = 0x8000;
 	static const int kEpisodeInventoryGraphicTableField = 0x18;
 	static const uint16 kFirstInventoryTileAttribute = 0x8580;
@@ -105,9 +104,7 @@ private:
 	static const int kInventorySlotRowByteCount = 0x78;
 	static const int kInterfaceClearRow = 27;
 	static const int kInterfaceColumnCount = 64;
-	static const uint8 kMenuDisplayMask = 0x10;
 	static const int kRoomInterfaceCellTemplatesOffset = 0x30016;
-	static const uint8 kSelectedActionIconRefreshMask = 0x08;
 
 	static const Common::Array<VerbEnum> kActionIconByCommand;
 

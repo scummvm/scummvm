@@ -371,7 +371,7 @@ bool MainMenuController::waitForMainMenuVerticalBlank() {
 }
 
 void MainMenuController::invokeMainMenuVBlank() {
-	_state.displayFlags |= 0x01;
+	_state.displayFlags |= kDisplayWaitingForVBlankMask;
 	_menuVBlank.handleMainMenuVBlank();
 }
 

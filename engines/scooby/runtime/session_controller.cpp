@@ -97,10 +97,10 @@ Optional<SessionExit> SessionController::resetRoomStateForReload() {
 	// display bit three, load the selected room, then set display bits two and six before restoring
 	// service.
 	_state.controllerOneInput = 0xFF;
-	_state.displayFlags &= 0xF7;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
 	_roomSceneLoader.loadRoomScene();
-	_state.displayFlags |= 0x04;
-	_state.displayFlags |= 0x40;
+	_state.displayFlags |= kDisplayObjectAnimationsMask;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 
 	// Ghidra 0x00002164-0x00002167: MOVE #0x2000,SR re-enables interrupts after the masked load. Room
 	// loading spans many frames, so the VDP's latched vertical interrupt is always pending here and the
@@ -170,12 +170,12 @@ Optional<SessionExit> SessionController::presentRoom() {
 
 	// Ghidra 0x000021B0-0x000021C9: g_awSharedPalette and its contiguous room half form the complete
 	// 64-color target. Gate normal room updates while FadePaletteIn services each native retrace.
-	_state.displayFlags &= static_cast<uint8>(~kRoomUpdateEnabledMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteIn(makeSpan(_state.targetPalette), _roomVBlank.beforeRetraceCallback())) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
 
-	_state.displayFlags |= kRoomUpdateEnabledMask;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 
 	// Ghidra 0x000021CA-0x0000220F: copy every current interaction/display field to its previous slot in
 	// exact order, including the second current-interaction write before the final icon and secondary
@@ -354,7 +354,7 @@ SessionExit SessionController::runGame() {
 	}
 
 	initializeRoomRuntimeState();
-	_state.displayFlags |= kInteractionPendingMask;
+	_state.displayFlags |= kDisplayInteractionPendingMask;
 	_state.roomScriptFlags &= 0xFC;
 	Optional<SessionExit> initialScriptExit = _roomScripts.runRoomScriptCommands();
 	if (initialScriptExit.hasValue()) {
@@ -368,7 +368,7 @@ SessionExit SessionController::runGame() {
 		return entryScriptExit.value();
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kInteractionPendingMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 	if ((_state.initializationFlags & 0x04) != 0) {
 		_state.initialRoomPositionCoordinateOffset = 0;
 		_state.roomId = _state.initialRoomId;
@@ -401,7 +401,7 @@ SessionExit SessionController::runGame() {
 		// services that installed callback and presents one clocked frame before consuming its state.
 		// Managed-only: this is the one point where no script or interaction is mid-flight, so allow ScummVM
 		// saves during this wait unless an interaction is already queued to run.
-		_state.saveAllowed = (_state.displayFlags & kInteractionPendingMask) == 0;
+		_state.saveAllowed = (_state.displayFlags & kDisplayInteractionPendingMask) == 0;
 		bool frameCompleted;
 		{
 			// Managed-only mouse support: this retrace is the idle room loop (input/mouse_input.h).
@@ -418,7 +418,7 @@ SessionExit SessionController::runGame() {
 			return automaticInteractionExit.value();
 		}
 
-		if ((_state.displayFlags & kInteractionPendingMask) != 0) {
+		if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0) {
 			Optional<SessionExit> selectedInteractionExit = _interactions.runSelectedInteraction();
 			if (selectedInteractionExit.hasValue()) {
 				return selectedInteractionExit.value();
@@ -429,7 +429,7 @@ SessionExit SessionController::runGame() {
 				return SessionExit::HostClosed;
 			}
 
-			_state.displayFlags &= static_cast<uint8>(~kInteractionPendingMask);
+			_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 			if (!waitForRoomVerticalBlank()) {
 				return SessionExit::HostClosed;
 			}
@@ -438,7 +438,7 @@ SessionExit SessionController::runGame() {
 		}
 
 		if (_state.isButtonDown(ControllerButtons::Start) && (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0) {
-			_state.displayFlags &= 0xBF;
+			_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 			if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 				return SessionExit::HostClosed;
 			}
@@ -453,7 +453,7 @@ SessionExit SessionController::runGame() {
 				return reloadExit.value();
 			}
 
-			_state.displayFlags &= static_cast<uint8>(~kInteractionPendingMask);
+			_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 			if (!waitForRoomVerticalBlank()) {
 				return SessionExit::HostClosed;
 			}
@@ -467,7 +467,7 @@ SessionExit SessionController::runGame() {
 			return SessionExit::HostClosed;
 		}
 
-		if ((_state.displayFlags & kInteractionDisplayMask) != 0) {
+		if ((_state.displayFlags & kDisplayInteractionCursorMask) != 0) {
 			// Managed-only mouse support: the action-bar retrace inside is also the idle room loop.
 			MouseModeScope mouseMode(_input.mouse(), MouseInput::Mode::RoomIdle);
 			if (!_interactions.updateCursorInteraction()) {

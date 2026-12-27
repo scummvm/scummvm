@@ -42,7 +42,7 @@ void copyBytes(Span<const uint8> source, Span<uint8> destination) {
 } // namespace
 
 void ActionMenuController::refreshSelectedActionIcons() {
-	_state.displayFlags &= static_cast<uint8>(~kSelectedActionIconRefreshMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
 	_state.pendingVerbIcon = _state.activeVerbIcon;
 	drawSelectedActionIcon(0);
 
@@ -71,7 +71,7 @@ void ActionMenuController::synchronizeActionIcon() {
 
 bool ActionMenuController::updateActionMenu() {
 	int16 command = _state.menuCommand;
-	if ((_state.displayFlags & kMenuDisplayMask) == 0) { // action menu
+	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) { // action menu
 		if (command == 0) {
 			return true;
 		}
@@ -349,8 +349,8 @@ void ActionMenuController::commitActionPromptUpdate() {
 
 	composeInventoryGrid();
 
-	_state.displayFlags |= kActionPromptPublicationPendingMask;
-	while ((_state.displayFlags & kActionPromptPublicationPendingMask) != 0) {
+	_state.displayFlags |= kDisplayActionPromptPendingMask;
+	while ((_state.displayFlags & kDisplayActionPromptPendingMask) != 0) {
 		if (!_waitForRoomVerticalBlank()) {
 			return;
 		}

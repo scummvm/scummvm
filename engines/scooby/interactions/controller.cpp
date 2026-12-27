@@ -55,14 +55,14 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 	}
 
 	_state.selectedVerb = NO_SUGGESTED_VERB;
-	_state.displayFlags |= kInteractionPendingMask;
+	_state.displayFlags |= kDisplayInteractionPendingMask;
 	Optional<SessionExit> requestedExit = runSelectedInteraction();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
 	_state.automaticInteractionFlags |= kAutomaticInteractionLatchMask;
-	_state.displayFlags &= static_cast<uint8>(~kInteractionPendingMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
@@ -272,14 +272,14 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 }
 
 void InteractionController::refreshInteractionDisplay() {
-	if ((_state.displayFlags & kInteractionDisplayMask) == 0) {
+	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
 		if ((_state.videoFlags & kSuppressRoomNameRefreshMask) != 0) {
 			return;
 		}
 
 		if ((_state.interactionFlags & kCompleteRefreshMask) != 0) {
 			_state.interactionFlags &= static_cast<uint8>(~kCompleteRefreshMask);
-		} else if ((_state.previousDisplayFlags & kInteractionDisplayMask) == 0 &&
+		} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) == 0 &&
 				   _state.roomNameTextOffset == _state.previousRoomNameTextOffset) {
 			return;
 		}
@@ -290,7 +290,7 @@ void InteractionController::refreshInteractionDisplay() {
 
 	if ((_state.interactionFlags & kCompleteRefreshMask) != 0) {
 		_state.interactionFlags &= static_cast<uint8>(~kCompleteRefreshMask);
-	} else if ((_state.previousDisplayFlags & kInteractionDisplayMask) != 0 &&
+	} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) != 0 &&
 			   _state.currentInteraction == _state.previousInteraction &&
 			   _state.activeVerbIcon == _state.previousActionIcon &&
 			   _state.secondaryInteraction == _state.previousSecondaryInteraction &&

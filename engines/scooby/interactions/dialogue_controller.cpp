@@ -180,11 +180,11 @@ void DialogueController::clearDialogueText() {
 Optional<SessionExit> DialogueController::presentDialogueAndWait(
 	const DialogueTextSource &source) {
 	// Ghidra 0x0000A130-0x0000A13B: retain only the caller's display bit three for later OR restoration.
-	uint8 dialogueDisplayFlag = static_cast<uint8>(_state.displayFlags & kDialogueDisplayMask);
+	uint8 dialogueDisplayFlag = static_cast<uint8>(_state.displayFlags & kDisplayInteractionCursorMask);
 
 	// Ghidra 0x0000A13C-0x0000A14F: clear that bit, then preserve all three distinct original boundaries
 	// in order. A managed non-returning dismissal bypasses every cleanup and restoration below.
-	_state.displayFlags &= static_cast<uint8>(~kDialogueDisplayMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
 	drawDialogueText(source);
 	Optional<SessionExit> requestedExit = waitForDialogueDismissal();
 	if (requestedExit.hasValue()) {

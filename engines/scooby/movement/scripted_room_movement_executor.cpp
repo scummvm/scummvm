@@ -169,8 +169,8 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorDirectly(int16 targetX, int16 
 														   uint16 encodedObjectId,
 														   bool resetMovementPointIndex) {
 	// display bit three is cleared while Shaggy's segment starts and moves, then put back.
-	uint8 savedDisplayBit = static_cast<uint8>(_state.displayFlags & 0x08);
-	_state.displayFlags &= static_cast<uint8>(~0x08);
+	uint8 savedDisplayBit = static_cast<uint8>(_state.displayFlags & kDisplayInteractionCursorMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
 	MovementResult result = startActorMovementSegment(kShaggyActorSlot, targetX, targetY, movementScale,
 													  animationBias, resetMovementPointIndex);
 	if (!result.completed) {
@@ -183,7 +183,7 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorDirectly(int16 targetX, int16 
 		return false;
 	}
 
-	_state.displayFlags = static_cast<uint8>((_state.displayFlags & ~0x08) | savedDisplayBit);
+	_state.displayFlags = static_cast<uint8>((_state.displayFlags & ~kDisplayInteractionCursorMask) | savedDisplayBit);
 	return true;
 }
 

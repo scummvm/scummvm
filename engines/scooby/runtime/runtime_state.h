@@ -51,6 +51,41 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::displayFlags bits.
+
+// Bit 0: a WaitForVerticalBlank caller is waiting. Set before waiting; the room, main-menu and input VBlank
+// handlers clear it on the next retrace. The action menu uses it to wait for each strip update.
+const uint8 kDisplayWaitingForVBlankMask = 0x01;
+
+// Bit 1 is not used.
+
+// Bit 2: room-object animations run in the room VBlank. Set when a room is (re)loaded.
+const uint8 kDisplayObjectAnimationsMask = 0x04;
+
+// Bit 3: the interaction cursor is up. The player is pointing at things instead of walking, the cursor sprite
+// is drawn, and the text line shows the hovered interaction instead of the room name. Cleared when the
+// interface is closed, while dialogue or the action menu is shown, during Shaggy's scripted moves, and on room
+// reload.
+const uint8 kDisplayInteractionCursorMask = 0x08;
+
+// Bit 4: the lower interface shows the inventory; clear means the verb bar is shown. Toggled when the
+// interface finishes sliding between them.
+const uint8 kDisplayInventoryShownMask = 0x10;
+
+// Bit 5: staged action-prompt patterns and interface cells are waiting to be published. The room VBlank
+// publishes them and clears the bit.
+const uint8 kDisplayActionPromptPendingMask = 0x20;
+
+// Bit 6: the room VBlank runs its update block (palette cycling, prompts, sprites, object animations, actors
+// and interface). Cleared around fades and full-screen presentations, and briefly by the VBlank itself while
+// it runs that block.
+const uint8 kDisplayRoomUpdateEnabledMask = 0x40;
+
+// Bit 7: an interaction or room script is running, so the player has no control. Set when the player commits
+// an interaction and while room scripts run; Shaggy follows scripted movement, the cursor stays centred and
+// ScummVM saves are refused. Actions 0x2B and 0x2C clear it.
+const uint8 kDisplayInteractionPendingMask = 0x80;
+
 // RuntimeState::roomBehaviorFlags bits.
 
 // Bit 0: the pending two-object interaction is GIVE, so its prompt reads "to" instead of "with" (USE).

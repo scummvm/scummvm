@@ -52,7 +52,7 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 		}
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kRoomUpdateEnabledMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return;
 	}
@@ -156,8 +156,8 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 
 	_tileStreamer.drawRoomViewport();
 
-	_state.displayFlags |= kRoomUpdateEnabledMask;
-	_state.displayFlags |= kRoomUpdateEnabledMask;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 
 	_actorAnimator.updateActorAnimationFrames();
 	_state.interactionFlags |= kInteractionRefreshMask;
@@ -167,13 +167,13 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 		return;
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kRoomUpdateEnabledMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return;
 	}
 
 	_scene.replacePaletteRange(makeSpan(_state.targetPalette), 0);
-	_state.displayFlags |= kRoomUpdateEnabledMask;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 
 	_roomInterfaceTransitions.executeRoomScriptAction1D();
 }

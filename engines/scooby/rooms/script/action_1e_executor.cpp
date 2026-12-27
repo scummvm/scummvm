@@ -104,7 +104,7 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1EEndCreditScroll() {
 	}
 
 	// disable complete room updates
-	_state.displayFlags &= 0xBF;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 		_requestSessionExit(SessionExit::HostClosed);
 		return;

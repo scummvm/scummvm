@@ -45,7 +45,7 @@ void MainMenuVBlankHandler::handleInputVBlankTail() {
 		_state.auxiliaryRetraceCountdown--;
 	}
 
-	_state.displayFlags &= 0xFE;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayWaitingForVBlankMask);
 
 	if (_state.retraceCountdown >= 0) {
 		_state.retraceCountdown--;

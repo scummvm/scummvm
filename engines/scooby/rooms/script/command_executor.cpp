@@ -422,7 +422,7 @@ void RoomScriptCommandExecutor::scriptCommand11ChangeRoom(int mode) {
 		// Ghidra 0x00004F22-0x00004F39: save every display flag, clear only the room-update gate during
 		// the complete callback-aware fade, and restore the exact byte before either continuation.
 		uint8 displayFlags = _state.displayFlags;
-		_state.displayFlags &= 0xBF;
+		_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 		bool fadeCompleted = _presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback());
 		_state.displayFlags = displayFlags;
 		if (!fadeCompleted) {

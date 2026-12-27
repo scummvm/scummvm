@@ -167,9 +167,9 @@ void RoomSceneLoader::loadRoomScene() {
 	_actionMenu.composeInventoryGrid();
 	_actionMenu.commitActionPromptTiles();
 	if ((_state.progressStateBytes[0] & 0x02) != 0 || (_state.interactionFlags & 0x04) != 0) {
-		_state.displayFlags ^= 0x10;
+		_state.displayFlags ^= kDisplayInventoryShownMask;
 		_roomInterfaceTransitions.saveAndClearInteractionTileBlock();
-		_state.displayFlags ^= 0x10;
+		_state.displayFlags ^= kDisplayInventoryShownMask;
 	}
 
 	// Ghidra 0x000077E4-0x00007805: publish the room-name text and resolve the selected layout dimensions.

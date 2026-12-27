@@ -73,9 +73,6 @@ private:
 	static const uint8 kCursorLeftMask = 0x04;
 	static const uint8 kCursorRightMask = 0x08;
 	static const uint8 kDirectionMask = 0x0F;
-	static const uint8 kDisplayInterfaceMask = 0x08;
-	static const uint8 kDisplayRightInterfaceMask = 0x10;
-	static const uint8 kDisplayTransitionMask = 0x80;
 	static const uint8 kInteractionMenuSuppressionMask = 0x04;
 	static const int kLowerInterfaceColumnCount = 10;
 	static const int kLowerInterfaceRowCount = 7;

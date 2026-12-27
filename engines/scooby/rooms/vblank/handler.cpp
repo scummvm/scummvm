@@ -47,9 +47,9 @@ void RoomVBlankHandler::handleRoomVBlank() {
 
 	// Ghidra 0x0000A678-0x0000A683: a clear room-update gate skips the complete conditional block and
 	// continues with controller polling, script latching, and countdown service.
-	if ((_state.displayFlags & kRoomUpdateEnabledMask) != 0) {
+	if ((_state.displayFlags & kDisplayRoomUpdateEnabledMask) != 0) {
 		// Ghidra 0x0000A684-0x0000A697: close the gate during palette, prompt, and sprite publication.
-		_state.displayFlags &= static_cast<uint8>(~kRoomUpdateEnabledMask);
+		_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 		rotateAnimatedPaletteRanges();
 		commitPendingActionPromptDuringVBlank();
 		_sprites.refreshRoomSprites();
@@ -59,14 +59,14 @@ void RoomVBlankHandler::handleRoomVBlank() {
 		updateActionPromptTimers();
 
 		// Ghidra 0x0000A6A0-0x0000A6AF: preserve both object-animation branches.
-		if ((_state.displayFlags & kObjectAnimationMask) != 0) {
+		if ((_state.displayFlags & kDisplayObjectAnimationsMask) != 0) {
 			updateRoomObjectAnimations();
 		}
 
 		// Ghidra 0x0000A6B0-0x0000A6BF: update room actors and interface state, reopen the gate, and
 		// replace the final interrupt-mask restoration with ordinary managed callback return semantics.
 		_roomActorUpdater.updateRoomActorsAndInterface();
-		_state.displayFlags |= kRoomUpdateEnabledMask;
+		_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 	}
 
 	// Ghidra 0x0000A6C0-0x0000A6D7: sample active-low controls and latch room-script bit zero only
@@ -83,7 +83,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 	}
 
 	// Ghidra 0x0000A6EA-0x0000A6F1: release every WaitForVerticalBlank caller on this retrace.
-	_state.displayFlags &= 0xFE;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayWaitingForVBlankMask);
 
 	// Ghidra 0x0000A6F2-0x0000A703: decrement a nonnegative signed word through -1, preserve a
 	// previously negative countdown unchanged, and return.
@@ -212,7 +212,7 @@ void RoomVBlankHandler::rotateAnimatedPaletteRanges() {
 
 void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 	// Ghidra 0x00005C8E-0x00005C99: retain the clear-pending return and set-pending continuation.
-	if ((_state.displayFlags & kActionPromptPublicationPendingMask) == 0) {
+	if ((_state.displayFlags & kDisplayActionPromptPendingMask) == 0) {
 		return;
 	}
 
@@ -222,7 +222,7 @@ void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 
 	// Ghidra 0x00005CAE-0x00005CB5: clear the pending latch and retain the deliberate fallthrough into the
 	// separately recovered 0x00005CB6 prompt-tile publication body.
-	_state.displayFlags &= static_cast<uint8>(~kActionPromptPublicationPendingMask);
+	_state.displayFlags &= static_cast<uint8>(~kDisplayActionPromptPendingMask);
 	_actionMenu.commitActionPromptTiles();
 }
 

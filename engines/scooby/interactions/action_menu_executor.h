@@ -61,7 +61,6 @@ public:
 
 private:
 	static const uint8 kAutomaticFrameUnwindMask = 0x01;
-	static const uint8 kDisplaySideMask = 0x10;
 	static const uint8 kDownDirectionMask = 0x02;
 	static const int kInterfaceBlockColumnCount = 32;
 	static const int kInterfaceBlockRowCount = 6;
@@ -71,7 +70,6 @@ private:
 	static const uint16 kInterfaceTileIndexMask = 0x07FF;
 	static const uint8 kInteractionAnimationMask = 0x10;
 	static const uint8 kInteractionMenuActiveMask = 0x04;
-	static const uint8 kInteractionStripPublicationMask = 0x01;
 	static const uint8 kRoomScriptMenuExitMask = 0x04;
 	static const uint8 kUpDirectionMask = 0x01;
 

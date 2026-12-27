@@ -110,8 +110,6 @@ private:
 	static const uint8 kCompleteRefreshMask = 0x02;
 	static const uint16 kInteractionDescriptionFeminineMask = 0x0200;
 	static const uint16 kInteractionDescriptionPersonMask = 0x0100;
-	static const uint8 kInteractionDisplayMask = 0x08;
-	static const uint8 kInteractionPendingMask = 0x80;
 	static const uint8 kMatchedSelectedInteractionMask = 0x40;
 	static const uint8 kScriptedInteractionMask = 0x08;
 	static const uint8 kSelectedInteractionScanMask = 0x02;

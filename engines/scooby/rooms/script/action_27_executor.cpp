@@ -162,13 +162,13 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 	// Ghidra 0x000040BA-0x000040DF: leave forced actor selection, suppress the complete room-update
 	// block during FadePaletteOut, restore it afterward, reveal the companion on both outcomes, and return.
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionHighestActorFirstMask);
-	_state.displayFlags &= 0xBF;
+	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 		_requestSessionExit(SessionExit::HostClosed);
 		return;
 	}
 
-	_state.displayFlags |= 0x40;
+	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
 	_state.actorVisibilityBlockFlags &= 0xFB;
 }
 

@@ -81,8 +81,6 @@ public:
 	bool saveAndClearInteractionTileBlock();
 
 private:
-	static const uint8 kDisplaySideMask = 0x10;
-	static const uint8 kInteractionDisplayMask = 0x08;
 	static const int kInterfaceBlockColumnCount = 32;
 	static const int kInterfaceBlockRowByteCount = kInterfaceBlockColumnCount * 2;
 	static const int kInterfaceBlockRowCount = 6;
