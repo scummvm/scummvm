@@ -47,11 +47,18 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
+	// Damaged loop bounds can switch the loop off, the property does not show it
+	bool isLooping() const { return _looping && !_playsOnce; }
+
 	bool _looping;
+	bool _playsOnce = false;
 	bool _goesOn = false;	// Below Director 3: not cut off by an empty cell in the score
 	AudioDecoder *_audio;
 
 	Common::Array<CuePoint> _cuePoints;
+
+private:
+	void cleanLoop();
 };
 
 } // End of namespace Director

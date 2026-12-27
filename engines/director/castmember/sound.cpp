@@ -70,6 +70,7 @@ void SoundCastMember::load() {
 	_needsReload = false;
 	delete _audio;
 	_audio = nullptr;
+	_playsOnce = false;
 	_cuePoints.clear();
 
 	uint32 tag = 0;
@@ -155,6 +156,7 @@ void SoundCastMember::load() {
 
 	if (sndFormat) {
 		_audio = sndFormat;
+		cleanLoop();
 		_loaded = true;
 		return;
 	}
@@ -196,26 +198,19 @@ void SoundCastMember::load() {
 				_goesOn = audio->checkEarlyLoop();
 			_looping = audio->hasLoopBounds();
 		} else {
-			// Some sound cast members at version kFileVer400 have looping=true with
-			// invalid loop bounds (bigger than sample size or non-consecutive).
-			// Resetting loop bounds to sample bounds and disabling looping similar
-			// to how D4 playback seems to work.
-			if (!audio->hasValidLoopBounds()) {
-				// only emit a warning for files > kFileVer400 as it's only kFileVer400 files that should be affected
-				if (_cast->_version > kFileVer400) {
-					warning("Sound::load(): Invalid loop bounds detected. Disabling looping for cast member id %d, sndId %d", _castId, sndId);
-				} else {
-					debugC(2, "Sound::load(): Invalid loop bounds detected. Disabling looping for cast member id %d, sndId %d", _castId, sndId);
-				}
-				_looping = false;
-				audio->resetLoopBounds();
-			}
+			cleanLoop();
 		}
 	}
 	if (sndData)
 		delete sndData;
 
 	_loaded = true;
+}
+
+void SoundCastMember::cleanLoop() {
+	_playsOnce = !_audio->cleanLoopBounds();
+	if (_playsOnce)
+		debugC(2, kDebugLoading, "SoundCastMember::cleanLoop(): cast member %d plays once because of its loop bounds", _castId);
 }
 
 void SoundCastMember::unload() {

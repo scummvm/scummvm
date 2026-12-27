@@ -213,7 +213,7 @@ void DirectorSound::playCastMember(CastMemberID memberID, int soundChannel, bool
 			if (soundCast->_type != kCastSound) {
 				warning("DirectorSound::playCastMember: attempted to play a non-SoundCastMember %s", memberID.asString().c_str());
 			} else {
-				bool looping = ((SoundCastMember *)soundCast)->_looping;
+				bool looping = ((SoundCastMember *)soundCast)->isLooping();
 				bool stopOnZero = true;
 
 				// For a non-puppet sound, if the sound is the same ID as the last
@@ -748,7 +748,7 @@ void DirectorSound::changingMovie(Window *window) {
 			if (lastPlayedSound.type == kSoundCast) {
 				CastMemberID memberID(lastPlayedSound.u.cast.member, lastPlayedSound.u.cast.castLib);
 				CastMember *soundCast = getMovie(it._key)->getCastMember(memberID);
-				if (soundCast && soundCast->_type == kCastSound && static_cast<SoundCastMember *>(soundCast)->_looping) {
+				if (soundCast && soundCast->_type == kCastSound && static_cast<SoundCastMember *>(soundCast)->isLooping()) {
 					_mixer->loopChannel(it._value->handle);
 				}
 			}
@@ -1065,10 +1065,10 @@ void DirectorSound::playQueued(int soundChannel, const QueuedSound &queued, int 
 	}
 
 	if (next.loopCount < 0)
-		next.loopCount = sound->_looping ? 0 : 1;
+		next.loopCount = sound->isLooping() ? 0 : 1;
 
 	bool isPart = next.startTime > 0 || next.endTime > 0;
-	bool hasOwnLoop = next.loopCount == 0 && sound->_looping && !isPart;
+	bool hasOwnLoop = next.loopCount == 0 && sound->isLooping() && !isPart;
 	Audio::AudioStream *stream = sound->_audio->getAudioStream(hasOwnLoop, true);
 	if (!stream) {
 		warning("DirectorSound::playQueued(): %s failed to load", next.member.asString().c_str());
@@ -1529,6 +1529,10 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 	} else if (encoding == 0xff) {
 		// Extended sound header
 		_channels = param;
+		if (!_channels) {
+			warning("SNDDecoder::processBufferCommand(): Sound without channels");
+			return false;
+		}
 		frameCount = stream.readUint32();
 		for (uint32 i = 0; i < 0x0a; i++) {
 			// aiff sample rate
@@ -1586,9 +1590,7 @@ Audio::AudioStream *SNDDecoder::getAudioStream(bool looping, bool forPuppet, Dis
 				return new Audio::SubLoopingAudioStream(stream, 0, Audio::Timestamp(0, _loopStart, _rate), Audio::Timestamp(0, _loopEnd, _rate));
 			}
 		} else {
-			// Not sure if looping sounds can appear without loop bounds.
-			// Let's just log a warning and loop the entire sound...
-			warning("SNDDecoder::getAudioStream: Looping sound has no loop bounds");
+			// All of the sound
 			return new Audio::LoopingAudioStream(stream, 0);
 		}
 	}
@@ -1609,7 +1611,36 @@ bool SNDDecoder::hasLoopBounds() {
 }
 
 bool SNDDecoder::hasValidLoopBounds() {
-	return hasLoopBounds() && _loopStart < _loopEnd && _loopEnd <= _size;
+	return _data && _loopStart < _loopEnd && _loopEnd <= _size / (_channels * (_bits == 16 ? 2 : 1));
+}
+
+bool SNDDecoder::cleanLoopBounds() {
+	if (!_data)
+		return true;
+
+	// Up to Director 5 a wrong loop is no loop
+	if (g_director->getVersion() < 600) {
+		if (hasValidLoopBounds())
+			return true;
+		resetLoopBounds();
+		return false;
+	}
+
+	// Later versions move the bounds into the sound, and repeat all of it if no loop is left.
+	// Parts below 10 bytes are ignored
+	const int frameSize = _channels * (_bits == 16 ? 2 : 1);
+	const int32 frames = _size / frameSize;
+	int32 start = CLIP<int32>(_loopStart, 0, frames);
+	int32 end = CLIP<int32>(_loopEnd, 0, frames);
+	if (start * frameSize < 10)
+		start = 0;
+	if ((end - start) * frameSize < 10)
+		start = end = 0;
+	else if ((frames - end) * frameSize < 10)
+		end = frames;
+	_loopStart = start;
+	_loopEnd = end;
+	return true;
 }
 
 // Director 1 and 2 ignore the short loop at the end of many sounds.
@@ -1939,6 +1970,34 @@ bool MoaSoundFormatDecoder::getLoopTimes(int &start, int &end) {
 		return false;
 	start = (int64)_format.loopStartFrame * 1000 / _format.frameRate;
 	end = (int64)_format.loopEndFrame * 1000 / _format.frameRate;
+	return true;
+}
+
+bool MoaSoundFormatDecoder::cleanLoopBounds() {
+	const int32 frames = _format.numFrames;
+	int32 &start = _format.loopStartFrame;
+	int32 &end = _format.loopEndFrame;
+	end = MIN(end, frames);
+	if (g_director->getVersion() < 800) {
+		// All of the sound is repeated without a loop
+		start = MAX<int32>(start, 0);
+		if (end <= start)
+			start = end = 0;
+		return true;
+	}
+
+	if (end == 0)
+		end = frames;
+	if (end < 0 || end < start) {
+		start = end = 0;
+		return false;
+	}
+	start = MAX<int32>(start, 0);
+	// An empty loop holds the sound at this place
+	if (start == end) {
+		start = MAX<int32>(start - 1, 0);
+		end = start + 1;
+	}
 	return true;
 }
 

@@ -383,6 +383,8 @@ public:
 	int getDuration();	// In milliseconds
 	// Of looping streams, in milliseconds. Returns false if all of it is repeated
 	virtual bool getLoopTimes(int &start, int &end) { return false; }
+	// Corrects missing and wrong loop bounds. Returns false if the sound plays only once with them
+	virtual bool cleanLoopBounds() { return true; }
 };
 
 class SNDDecoder : public AudioDecoder {
@@ -399,6 +401,7 @@ public:
 	void resetLoopBounds();
 	bool checkEarlyLoop();
 	bool hasValidLoopBounds();
+	bool cleanLoopBounds() override;
 	int getChannelCount() override { return _channels; }
 	int getSampleRate() override { return _rate; }
 	int getSampleSize() override { return _bits; }
@@ -480,6 +483,7 @@ public:
 
 	int getSampleSize() override { return _format.bitsPerSample; }
 	bool getLoopTimes(int &start, int &end) override;
+	bool cleanLoopBounds() override;
 	bool loadHeaderStream(Common::SeekableReadStreamEndian &stream);
 	bool loadSampleStream(Common::SeekableReadStreamEndian &stream);
 
