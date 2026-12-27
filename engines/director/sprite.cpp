@@ -290,7 +290,7 @@ MacShape *Sprite::getShape() {
 
 	if (g_director->getVersion() >= 300 && shape->spriteType == kCastMemberSprite) {
 		if (!_cast) {
-			warning("Sprite::getShape(): kCastMemberSprite has no cast defined");
+			// Lingo can take the member away, nothing is drawn then
 			delete shape;
 			return nullptr;
 		}

@@ -2646,8 +2646,6 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		channel->setDirty();
 
 		sprite->setAutoPuppet(kAPThickness, true);
-
-		warning("STUB: Sprite tweened was set to %d", d.asInt());
 		break;
 	case kTheVisibility:
 	case kTheVisible:
