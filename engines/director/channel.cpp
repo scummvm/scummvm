@@ -214,6 +214,15 @@ DirectorPlotData Channel::getPlotData() {
 		ink = bitmapInk.ink;
 		if (!bitmapInk.blend)
 			blend = 0;
+		if (xtraWidget && xtraWidget->_ink >= 0 && ink != _sprite->_ink && ink == kInkTypeBlend &&
+				_sprite->_ink != kInkTypeCopy && _sprite->_ink != kInkTypeMatte) {
+			// Text is not blended with the other inks
+			ink = _sprite->_ink;
+			blend = 0;
+		}
+		// Only the mask decides what is drawn then, white parts of a text are visible
+		if (usesInk && xtraWidget->_mask && !xtraWidget->_hasTransparentColor && ink == kInkTypeBackgndTrans)
+			ink = kInkTypeCopy;
 	} else if (_sprite->hasTintInk()) {
 		ink = kInkTypeMatte;
 	}
@@ -1274,8 +1283,20 @@ void Channel::updateWidgetDims() {
 	}
 }
 
+// Whether the sprite looks different although its member is the same
+bool Channel::needsNewWidget() {
+	// Text is drawn differently for some inks
+	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	return xtraWidget && xtraWidget->_ink >= 0 && xtraWidget->_ink != _sprite->_ink;
+}
+
 bool Channel::updateWidget() {
 	if (_sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo) && _sprite->_cast->isModified()) {
+		replaceWidget();
+		return true;
+	}
+
+	if (needsNewWidget()) {
 		replaceWidget();
 		return true;
 	}

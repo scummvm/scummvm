@@ -98,6 +98,7 @@ public:
 	void startVideo(Sprite *sprite);
 	void replaceSprite(Sprite *nextSprite);
 	void replaceWidget(CastMemberID previousCastId = CastMemberID(0, 0), bool force = false);
+	bool needsNewWidget();
 	bool updateWidget();
 	void updateWidgetDims();
 	void updateTextCast();

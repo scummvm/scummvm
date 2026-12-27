@@ -40,6 +40,7 @@ public:
 	bool _isShape = false;	// The mask is what the sprite shows, blend included. Only this can be clicked
 	bool _hasTransparentColor = false;	// Replaces the backColor of the sprite in background transparent
 	uint32 _transparentColor = 0;
+	int _ink = -1;	// It was drawn for this ink, another one needs a new widget. -1 for all
 };
 
 // What an Xtra remembers for a sprite, until another one starts in the channel

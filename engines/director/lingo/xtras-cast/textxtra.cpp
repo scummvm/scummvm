@@ -1087,10 +1087,9 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 }
 
 // Gets the keys which the scripts of the movie have passed
-class TextXtraWidget : public Graphics::MacWidget {
+class TextXtraWidget : public XtraWidget {
 public:
-	TextXtraWidget(TextXtraCastMember *member, const Common::Rect &bbox, Graphics::MacWindowManager *wm, bool isEditable) :
-			MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), wm, false), _member(member) {
+	TextXtraWidget(TextXtraCastMember *member, const Common::Rect &bbox, bool isEditable) : XtraWidget(bbox), _member(member) {
 		_editable = isEditable;
 	}
 
@@ -1120,29 +1119,57 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Movie *movie = g_director->getCurrentMovie();
 	const bool hasFocus = channel && movie->_keyboardFocusSprite > 0 && movie->getScore()->getChannelById(movie->_keyboardFocusSprite) == channel;
-	Graphics::MacWidget *widget = new TextXtraWidget(this, bbox, wm, hasFocus);
+	TextXtraWidget *widget = new TextXtraWidget(this, bbox, hasFocus);
 	if (hasFocus)
 		wm->setActiveWidget(widget);
-	const bool isCopy = !channel || channel->_sprite->_ink == kInkTypeCopy || _settings[TextXtra::kDirectToStage];
-	widget->getSurface()->clear(isCopy ? wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]) : wm->_colorWhite);
-	// shortcut: the inks do not know partly covered pixels, so smooth edges
-	// would have a light border with others than copy
-	const int top = getScrollTop();
-	if (!top && !hasFocus && !hasScrollBar()) {
-		drawText(*widget->getSurface(), false, isCopy);
-		return widget;
+	// The other inks leave out what is beside the characters
+	const bool isDirect = _settings[TextXtra::kDirectToStage];
+	const bool isCopy = !channel || channel->_sprite->_ink == kInkTypeCopy || isDirect || hasFocus;
+	widget->_usesInk = !isDirect;
+	if (channel && !isDirect && !hasFocus)
+		widget->_ink = channel->_sprite->_ink;
+
+	const Common::Rect box(getInitialRect().width(), getInitialRect().height());
+	Graphics::ManagedSurface *surface = widget->getSurface(), *mask = nullptr;
+	if (!isCopy) {
+		widget->createMask();
+		mask = widget->_mask;
 	}
 
-	// Drawn as a whole and then moved, the bar is beside it
-	Graphics::ManagedSurface *surface = widget->getSurface();
-	Graphics::ManagedSurface text(_initialRect.width(), top + surface->h, surface->format);
-	text.clear(surface->getPixel(0, 0));
-	drawText(text, false, isCopy);
-	if (hasFocus)
-		drawSelection(text);
-	surface->simpleBlitFrom(text, Common::Rect(0, top, MIN<int>(text.w, surface->w), top + surface->h), Common::Point(0, 0));
-	if (hasScrollBar())
+	const int top = getScrollTop();
+	if (mask) {
+		Graphics::Surface *image = getRGBImage();
+		for (int y = 0; y < MIN<int>(image->h - top, surface->h); y++) {
+			for (int x = 0; x < MIN<int>(image->w, surface->w); x++) {
+				byte a, r, g, b;
+				image->format.colorToARGB(image->getPixel(x, y + top), a, r, g, b);
+				if (!a)
+					continue;
+				surface->setPixel(x, y, wm->findBestColor(r, g, b));
+				mask->setPixel(x, y, a);
+			}
+		}
+		image->free();
+		delete image;
+	} else {
+		surface->clear(wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]));
+		if (!top && !hasFocus && !hasScrollBar()) {
+			drawText(*surface, false);
+		} else {
+			// Drawn as a whole and then moved, the bar is beside it
+			Graphics::ManagedSurface text(_initialRect.width(), top + surface->h, surface->format);
+			text.clear(surface->getPixel(0, 0));
+			drawText(text, false);
+			if (hasFocus)
+				drawSelection(text);
+			surface->simpleBlitFrom(text, Common::Rect(0, top, MIN<int>(text.w, surface->w), top + surface->h), Common::Point(0, 0));
+		}
+	}
+	if (hasScrollBar()) {
 		drawScrollBar(*surface);
+		if (mask)
+			mask->fillRect(Common::Rect(_initialRect.width(), 0, box.right, box.bottom), 255);
+	}
 	return widget;
 }
 
@@ -1163,11 +1190,11 @@ const Graphics::Font *TextXtraCastMember::getSmoothFont(const TextXtra::StyleRun
 #endif
 }
 
-void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const {
+void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlack) const {
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Common::Array<const Graphics::Font *> fonts, smoothFonts;
 	for (auto &style : _styles)
-		smoothFonts.push_back(isSmooth ? getSmoothFont(style) : nullptr);
+		smoothFonts.push_back(getSmoothFont(style));
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	for (auto &line : lines) {
 		int left = 0;	// How far the characters are away from their places
@@ -1203,7 +1230,7 @@ Datum TextXtraCastMember::getPicture(bool isShape) {
 	const int height = isShape ? _initialRect.height() : getTextHeight();
 	Graphics::ManagedSurface drawn(MAX<int>(_initialRect.width(), 1), MAX(height, 1), g_director->_wm->_pixelformat);
 	drawn.clear(isShape ? g_director->_wm->_colorWhite : g_director->_wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]));
-	drawText(drawn, isShape, true);
+	drawText(drawn, isShape);
 
 	Datum picture;
 	picture.type = PICTUREREF;
@@ -1235,7 +1262,7 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 	const int width = MAX<int>(_initialRect.width(), 1), height = MAX(getTextHeight(), 1);
 	Graphics::ManagedSurface drawn(width, height, Graphics::PixelFormat::createFormatRGBA32());
 	drawn.clear(drawn.format.RGBToColor(255, 255, 255));
-	drawText(drawn, true, true);
+	drawText(drawn, true);
 
 	Graphics::Surface *image = new Graphics::Surface();
 	image->create(width, height, Graphics::PixelFormat::createFormatRGBA32());

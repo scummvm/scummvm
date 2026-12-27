@@ -318,7 +318,7 @@ private:
 	// All of the text, or its shape in black
 	Datum getPicture(bool isShape);
 	Datum getMissingFonts() const;
-	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const;
+	void drawText(Graphics::ManagedSurface &surface, bool isBlack) const;
 	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;
 
