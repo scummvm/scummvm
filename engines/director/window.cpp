@@ -98,6 +98,7 @@ Window::~Window() {
 	if (_lingoPlayState)
 		delete _lingoPlayState;
 	delete _soundManager;
+	_soundManager = nullptr;	// The cast members of the movie ask for it
 	delete _currentMovie;
 	delete _movieSurface;
 	for (auto &it : _overviews)

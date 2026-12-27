@@ -191,6 +191,8 @@ struct PlayedPart {
 	int loop = 0;		// How often it has started over, at the last look
 	uint nextCuePoint = 0;
 	int mostRecentCuePoint = 0;	// From 1 on
+	int spriteId = 0;	// Which gets the events, if not 0
+	bool isOfXtra = false;	// The channel does not count it as its own
 };
 
 struct SoundChannel {
@@ -234,6 +236,13 @@ struct SoundChannel {
 
 const int kNumSoundChannels = 8;
 
+// A sound outside of the channels which needs the idle time
+class IdleSound {
+public:
+	virtual ~IdleSound() {}
+	virtual void idle() = 0;
+};
+
 class DirectorSound {
 
 private:
@@ -243,6 +252,8 @@ private:
 	Audio::SoundHandle _scriptSound;
 	Audio::Mixer *_mixer;
 	Audio::PCSpeaker *_speaker;
+
+	Common::Array<IdleSound *> _idleSounds;
 
 	// these two were used in fplay xobj
 	Common::Queue<Common::String> _fplayQueue;
@@ -263,7 +274,13 @@ public:
 	void playFile(Common::String filename, int soundChannel);
 	void playMCI(Audio::AudioStream &stream, uint32 from, uint32 to);
 	void playStream(Audio::AudioStream &stream, int soundChannel);
+	// Its cue points are sent to the sprite, or as those of the channel
+	void playStream(Audio::SeekableAudioStream &stream, int soundChannel, const Common::Array<CuePoint> &cuePoints, int spriteId);
 	void pauseStream(int soundChannel, bool isPaused);
+	int getFreeChannel();	// Or 0
+	void addIdleSound(IdleSound *sound);
+	void removeIdleSound(IdleSound *sound);
+	void processIdleSounds();
 	void playSound(SoundID soundId, int soundChannel, bool forPuppet = false);
 	void playCastMember(CastMemberID memberID, int soundChannel, bool forPuppet = false);
 	void playExternalSound(uint16 menu, uint16 submenu, int soundChannel);
@@ -431,6 +448,22 @@ private:
 	uint32 _loopEnd;
 };
 
+// What Shockwave Audio files have in front of their MP3 data
+struct SWAHeader {
+	uint32 dataStart = 0;
+	uint32 sampleRate = 0;
+	uint32 bitRate = 0;
+	uint32 delay = 0;		// Samples before the sound begins
+	uint32 sampleCount = 0;
+	int bytesPerSample = 0;
+	int numChannels = 0;
+	Common::String copyrightInfo;
+	Common::Array<CuePoint> cuePoints;
+
+	// Returns false if it is another kind of file. The stream is left at its start
+	bool load(Common::SeekableReadStream &stream);
+};
+
 class AudioFileDecoder : public AudioDecoder {
 public:
 	AudioFileDecoder(Common::String &path);
@@ -442,6 +475,7 @@ public:
 	bool readCuePoints(Common::Array<CuePoint> &cuePoints);
 
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
+	int getSampleSize() override;
 
 private:
 	Common::String _path;

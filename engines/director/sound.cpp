@@ -160,12 +160,46 @@ void DirectorSound::playStream(Audio::AudioStream &stream, int soundChannel) {
 	_channels[soundChannel]->fromLastMovie = false;
 }
 
+void DirectorSound::playStream(Audio::SeekableAudioStream &stream, int soundChannel, const Common::Array<CuePoint> &cuePoints, int spriteId) {
+	const int duration = stream.getLength().msecs();
+	stopSound(soundChannel);
+	playStream(stream, soundChannel);
+	// Cast member 0 in the sound channel of the score does not stop it
+	setLastPlayedSound(soundChannel, SoundID(), false);
+	setPlayedPart(soundChannel, cuePoints, 0, duration, 1);
+	_channels[soundChannel]->part.spriteId = spriteId;
+	_channels[soundChannel]->part.isOfXtra = true;
+}
+
 void DirectorSound::pauseStream(int soundChannel, bool isPaused) {
 	// The mixer counts how often it is paused
 	if (!isChannelActive(soundChannel) || (_channels[soundChannel]->pauseStatus != kSoundIdle) == isPaused)
 		return;
 	_mixer->pauseHandle(_channels[soundChannel]->handle, isPaused);
 	_channels[soundChannel]->pauseStatus = isPaused ? kSoundPaused : kSoundIdle;
+}
+
+void DirectorSound::addIdleSound(IdleSound *sound) {
+	_idleSounds.push_back(sound);
+}
+
+void DirectorSound::removeIdleSound(IdleSound *sound) {
+	for (uint i = 0; i < _idleSounds.size(); i++)
+		if (_idleSounds[i] == sound)
+			_idleSounds.remove_at(i--);
+}
+
+void DirectorSound::processIdleSounds() {
+	// They leave the list themselves
+	for (int i = _idleSounds.size() - 1; i >= 0; i--)
+		_idleSounds[i]->idle();
+}
+
+int DirectorSound::getFreeChannel() {
+	int soundChannel = kNumSoundChannels;
+	while (soundChannel > 0 && isChannelActive(soundChannel))
+		soundChannel--;
+	return soundChannel;
 }
 
 // The channels are shared by all windows, a sound belongs to the movie which has started it
@@ -1431,6 +1465,8 @@ int isPastCuePoint(const Common::Array<CuePoint> &cuePoints, const Datum &cuePoi
 SoundStatus DirectorSound::getStatus(int soundChannel) {
 	const bool isActive = isChannelActive(soundChannel);
 	const SoundChannel *channel = _channels[soundChannel];
+	if (channel->part.isOfXtra && isActive)
+		return kSoundIdle;
 	if (channel->status == kSoundPlaying && !isActive && channel->playList.empty())
 		return kSoundIdle;
 	if (isActive && channel->status < kSoundPlaying)
@@ -1555,6 +1591,7 @@ void DirectorSound::processCuePoints() {
 		PlayedPart &part = channel->part;
 		const Common::Array<CuePoint> cuePoints = part.cuePoints;
 		const bool isActive = _mixer->isSoundHandleActive(channel->handle);
+		const int spriteId = part.spriteId;
 
 		// At the end of the sound the rest is passed
 		int loop = MAX(part.loopCount - 1, part.loop), time = part.loopEnd;
@@ -1580,10 +1617,11 @@ void DirectorSound::processCuePoints() {
 
 		Datum symbol(Common::String::format(g_director->getVersion() < 800 ? "Sound%d" : "sound%d", soundChannel));
 		symbol.type = SYMBOL;
+		const Datum source = spriteId ? Datum(spriteId) : symbol;
 		const uint playCount = channel->playCount;
 		for (int number : passed) {
 			debugC(5, kDebugSound, "DirectorSound::processCuePoints(): cue point %d reached on channel %d", number, soundChannel);
-			getMovie(soundChannel)->sendCuePassed(symbol, number, cuePoints[number - 1].name);
+			getMovie(soundChannel)->sendCuePassed(source, number, cuePoints[number - 1].name);
 			if (channel->playCount != playCount)	// The handler has changed the sound
 				break;
 		}
@@ -1841,13 +1879,56 @@ void SNDDecoder::resetLoopBounds() {
 	_loopStart = _loopEnd = 0;
 }
 
+bool SWAHeader::load(Common::SeekableReadStream &stream) {
+	enum {
+		kMinSize = 32,
+		kMaxSize = 0x10000,
+		kFirstVersionWithCuePoints = 3,
+		kCopyrightSize = 256,
+		kCuePointSize = 36
+	};
+	*this = SWAHeader();
+	stream.seek(0);
+	const uint32 size = stream.readUint32BE();
+	if (stream.eos() || size < kMinSize || size > kMaxSize) {
+		stream.seek(0);
+		return false;
+	}
+
+	dataStart = size + 4;
+	const uint32 version = stream.readUint32BE();
+	sampleRate = stream.readUint32BE();
+	bitRate = stream.readUint32BE();
+	delay = stream.readUint32BE();
+	sampleCount = stream.readUint32BE();
+	stream.skip(8);		// The loop, it is never played
+	bytesPerSample = stream.readUint16BE();
+	numChannels = stream.readUint16BE();
+	if (version >= kFirstVersionWithCuePoints && stream.readUint32BE() == MKTAG('M', 'A', 'C', 'R')) {
+		stream.skip(24);	// Kind of the compression and encryption
+		copyrightInfo = Common::U32String(stream.readString(0, kCopyrightSize), g_director->getPlatformEncoding()).encode(Common::kUtf8);
+		for (uint32 i = stream.readUint32BE(); i > 0 && stream.pos() + kCuePointSize <= stream.size(); i--) {
+			CuePoint cuePoint;
+			cuePoint.time = stream.readSint32BE();
+			cuePoint.name = decodeCuePointName(stream.readString(0, kCuePointSize - 4));
+			uint pos = cuePoints.size();
+			while (pos > 0 && cuePoints[pos - 1].time > cuePoint.time)
+				pos--;
+			cuePoints.insert_at(pos, cuePoint);
+		}
+	}
+	const bool isValid = !stream.err() && !stream.eos() && dataStart <= stream.size();
+	stream.clearErr();
+	stream.seek(0);
+	return isValid;
+}
+
 #ifdef USE_MAD
-// MP3 or Shockwave Audio, which is MP3 behind a header of 320 bytes that begins with its length
+// MP3 or Shockwave Audio
 static Audio::RewindableAudioStream *makeMPEGStream(Common::SeekableReadStream *stream) {
-	const uint32 start = stream->readUint32BE();
-	stream->seek(0);
-	if (start == 0x140)
-		stream = new Common::SeekableSubReadStream(stream, start, stream->size(), DisposeAfterUse::YES);
+	SWAHeader header;
+	if (header.load(*stream))
+		stream = new Common::SeekableSubReadStream(stream, header.dataStart, stream->size(), DisposeAfterUse::YES);
 	return Audio::makeMP3Stream(stream, DisposeAfterUse::YES);
 }
 #endif
@@ -1887,8 +1968,9 @@ bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
 	const uint32 magic2 = stream->readUint32BE();
 	const bool isWave = magic1 == MKTAG('R', 'I', 'F', 'F') && magic2 == MKTAG('W', 'A', 'V', 'E');
 	const bool isAiff = magic1 == MKTAG('F', 'O', 'R', 'M') && (magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'));
-	if (magic1 == 0x140)
-		warning("STUB: AudioFileDecoder::readCuePoints(): The cue points of Shockwave Audio files are not read");
+	SWAHeader header;
+	if (!isWave && !isAiff && header.load(*stream))
+		cuePoints = header.cuePoints;
 	if (!isWave && !isAiff)
 		return true;
 
@@ -2000,6 +2082,28 @@ bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
 	return true;
 }
 
+int AudioFileDecoder::getSampleSize() {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(_path.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(findAudioPath(_path)));
+	if (!stream)
+		return 16;
+
+	const uint32 magic = stream->readUint32BE();
+	const bool isWave = magic == MKTAG('R', 'I', 'F', 'F');
+	stream->seek(12);
+	while ((isWave || magic == MKTAG('F', 'O', 'R', 'M')) && stream->pos() + 8 <= stream->size()) {
+		const uint32 tag = stream->readUint32BE();
+		const uint32 size = isWave ? stream->readUint32LE() : stream->readUint32BE();
+		if (tag == (isWave ? MKTAG('f', 'm', 't', ' ') : MKTAG('C', 'O', 'M', 'M'))) {
+			stream->skip(isWave ? 14 : 6);
+			// Compressed waves have less
+			return isWave ? MAX<int>(stream->readUint16LE(), 8) : stream->readUint16BE();
+		}
+		if (!stream->skip(size + (size & 1)))
+			break;
+	}
+	return 16;
+}
+
 Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
 	if (_path.empty())
 		return nullptr;
@@ -2016,6 +2120,7 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 	uint32 magic2 = copiedStream->readUint32BE();
 	copiedStream->seek(0);
 
+	SWAHeader header;
 	Audio::RewindableAudioStream *stream = nullptr;
 	if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
 		magic2 == MKTAG('W', 'A', 'V', 'E')) {
@@ -2024,7 +2129,7 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 				(magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'))) {
 		stream = Audio::makeAIFFStream(copiedStream, disposeAfterUse);
 #ifdef USE_MAD
-	} else if ((magic1 >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic1 >> 21) == 0x7ff || magic1 == 0x140) {
+	} else if ((magic1 >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic1 >> 21) == 0x7ff || header.load(*copiedStream)) {
 		stream = makeMPEGStream(copiedStream);
 #endif
 	} else {
