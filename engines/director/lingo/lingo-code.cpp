@@ -783,6 +783,14 @@ Datum LC::mapBinaryOp(Datum (*mapFunc)(Datum &, Datum &), Datum &d1, Datum &d2) 
 static bool objectBinaryOp(char op, const Datum &d1, const Datum &d2, Datum &res) {
 	if (d1.type == OBJECT && d1.u.obj->getObjType() == kValueObj && d1.u.obj->binaryOp(op, d1, d2, res))
 		return true;
+	const bool isList2 = d2.isArray() || d2.type == PARRAY;
+	if (d1.type == OBJECT && d1.u.obj->getObjType() == kValueObj && isList2) {
+		res = Datum(0);
+		return true;
+	}
+	// Lists on the left are calculated by element
+	if (d1.isArray() || d1.type == PARRAY)
+		return false;
 	return d2.type == OBJECT && d2.u.obj->getObjType() == kValueObj && d2.u.obj->binaryOp(op, d1, d2, res);
 }
 
@@ -792,13 +800,13 @@ Datum LC::addData(Datum &d1, Datum &d2) {
 		return Datum(0);
 	}
 
-	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
-		return LC::mapBinaryOp(LC::addData, d1, d2);
-	}
-
 	Datum objectRes;
 	if (objectBinaryOp('+', d1, d2, objectRes))
 		return objectRes;
+
+	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		return LC::mapBinaryOp(LC::addData, d1, d2);
+	}
 
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
@@ -826,13 +834,13 @@ Datum LC::subData(Datum &d1, Datum &d2) {
 		return Datum(0);
 	}
 
-	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
-		return LC::mapBinaryOp(LC::subData, d1, d2);
-	}
-
 	Datum objectRes;
 	if (objectBinaryOp('-', d1, d2, objectRes))
 		return objectRes;
+
+	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		return LC::mapBinaryOp(LC::subData, d1, d2);
+	}
 
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
@@ -860,13 +868,13 @@ Datum LC::mulData(Datum &d1, Datum &d2) {
 		return Datum(0);
 	}
 
-	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
-		return LC::mapBinaryOp(LC::mulData, d1, d2);
-	}
-
 	Datum objectRes;
 	if (objectBinaryOp('*', d1, d2, objectRes))
 		return objectRes;
+
+	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		return LC::mapBinaryOp(LC::mulData, d1, d2);
+	}
 
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
@@ -894,13 +902,13 @@ Datum LC::divData(Datum &d1, Datum &d2) {
 		return Datum(0);
 	}
 
-	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
-		return LC::mapBinaryOp(LC::divData, d1, d2);
-	}
-
 	Datum objectRes;
 	if (objectBinaryOp('/', d1, d2, objectRes))
 		return objectRes;
+
+	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		return LC::mapBinaryOp(LC::divData, d1, d2);
+	}
 
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 

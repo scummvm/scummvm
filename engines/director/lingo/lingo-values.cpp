@@ -39,6 +39,11 @@ static bool isNumber(const Datum &d) {
 	return d.type == INT || d.type == FLOAT;
 }
 
+// VOID counts as 0 in arithmetics
+static bool isOperand(const Datum &d) {
+	return isNumber(d) || d.isVoid();
+}
+
 static Datum makeSymbol(const char *name) {
 	Datum d{Common::String(name)};
 	d.type = SYMBOL;
@@ -157,7 +162,7 @@ static double calculate(char op, double a, double b) {
 bool ColorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) {
 	const ColorObject *c1 = LingoValues::toColor(d1);
 	const ColorObject *c2 = LingoValues::toColor(d2);
-	if (!(c1 || isNumber(d1)) || !(c2 || isNumber(d2)))
+	if (!(c1 || isOperand(d1)) || !(c2 || isOperand(d2)))
 		return false;
 
 	if ((!c1 || c1->_isPaletteIndex) && (!c2 || c2->_isPaletteIndex)) {
@@ -288,7 +293,7 @@ bool DateObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &resu
 	const Datum &number = date1 ? d2 : d1;
 	if (op != '+' && op != '-')
 		return false;
-	if (!isNumber(number)) {
+	if (!isOperand(number)) {
 		result = Datum(0);
 		return true;
 	}
@@ -355,7 +360,7 @@ bool VectorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &re
 		return false;
 
 	result = Datum(0);
-	if (!(v1 || isNumber(d1)) || !(v2 || isNumber(d2)))
+	if (!(v1 || isOperand(d1)) || !(v2 || isOperand(d2)))
 		return true;
 
 	if (op == '*' && v1 && v2) {

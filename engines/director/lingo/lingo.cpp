@@ -1471,7 +1471,7 @@ Common::String Datum::asString(bool printonly) const {
 		for (uint i = 0; i < u.farr->arr.size(); i++) {
 			if (i > 0)
 				s += ", ";
-			s += u.farr->arr[i].type == FLOAT ? u.farr->arr[i].asString() : Common::String::format("%d", u.farr->arr[i].asInt());
+			s += u.farr->arr[i].type == FLOAT || u.farr->arr[i].type == OBJECT ? u.farr->arr[i].asString() : Common::String::format("%d", u.farr->arr[i].asInt());
 		}
 		s += ")";
 
