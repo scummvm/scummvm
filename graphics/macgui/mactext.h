@@ -64,6 +64,9 @@ public:
 
 	virtual void resize(int w, int h);
 	bool processEvent(Common::Event &event) override;
+	/** Draw the scroll bar like the control of Windows 95. */
+	void setWindowsScrollBar(bool isWindows) { _isWindowsScrollBar = isWindows; }
+
 	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1 || _pressedArrow; }
 
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
@@ -236,6 +239,7 @@ public:
 	Common::Rect getScrollBar() const;
 	Common::Rect getThumb() const;
 	void drawScrollBar(ManagedSurface *g, uint32 black, uint32 white);
+	void drawWindowsScrollBar(ManagedSurface *g);
 	void drawMacOS9ScrollBar(ManagedSurface *g);
 	bool clickScrollBar(int x, int y);
 
@@ -281,6 +285,7 @@ protected:
 
 	bool _fixedDims;
 	bool _scrollBar;
+	bool _isWindowsScrollBar = false;
 	bool _scrollToLastLine = false;
 	bool _cursorBehindBlank = false;
 	int _thumbOffset = -1; // Where the thumb is dragged at

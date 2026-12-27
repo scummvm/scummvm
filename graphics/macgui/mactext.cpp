@@ -482,6 +482,46 @@ static void drawMacOS9Thumb(ManagedSurface *g, const Common::Rect &thumb, const 
 	}
 }
 
+void MacText::drawWindowsScrollBar(ManagedSurface *g) {
+	const Common::Rect bar = getScrollBar(), thumb = getThumb();
+	if (bar.height() < 2 * kConScrollBarWidth)
+		return;
+
+	auto gray = [this](byte level) { return _wm->findBestColor(level, level, level); };
+	const uint32 black = gray(0), dark = gray(0x80), face = gray(0xc0), edge = gray(0xdf), light = gray(0xff);
+	auto drawRaised = [&](const Common::Rect &r) {
+		g->fillRect(r, face);
+		g->hLine(r.left, r.top, r.right - 2, edge);
+		g->vLine(r.left, r.top, r.bottom - 2, edge);
+		g->hLine(r.left, r.bottom - 1, r.right - 1, black);
+		g->vLine(r.right - 1, r.top, r.bottom - 1, black);
+		g->hLine(r.left + 1, r.bottom - 2, r.right - 2, dark);
+		g->vLine(r.right - 2, r.top + 1, r.bottom - 2, dark);
+		g->hLine(r.left + 1, r.top + 1, r.right - 3, light);
+		g->vLine(r.left + 1, r.top + 1, r.bottom - 3, light);
+	};
+
+	for (int y = bar.top + kConScrollBarWidth; y < bar.bottom - kConScrollBarWidth; y++)
+		for (int x = bar.left; x < bar.right; x++)
+			g->setPixel(x, y, (_dims.left + x + _dims.top + y) & 1 ? light : face);
+
+	for (int i = 0; i < 2; i++) {
+		const int top = i ? bar.bottom - kConScrollBarWidth : bar.top;
+		const Common::Rect button(bar.left, top, bar.right, top + kConScrollBarWidth);
+		const int isPressed = _pressedArrow == (i ? 1 : -1);
+		if (isPressed) {
+			g->fillRect(button, face);
+			g->frameRect(button, dark);
+		} else {
+			drawRaised(button);
+		}
+		for (int y = 0; y < 4; y++)
+			g->hLine(button.left + 7 - y + isPressed, top + (i ? 9 - y : 6 + y) + isPressed, button.left + 7 + y + isPressed, black);
+	}
+	if (!thumb.isEmpty())
+		drawRaised(thumb);
+}
+
 // Both arrows are at the lower end
 void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
 	const Common::Rect bar = getScrollBar(), thumb = getThumb();
@@ -583,10 +623,10 @@ bool MacText::clickScrollBar(int x, int y) {
 		return true;
 	if (y >= upTop && y < (isMacOS9 ? downTop : upTop + kConScrollBarWidth)) {
 		pos = getScrolledPos(pos, -1, false);
-		_pressedArrow = isMacOS9 ? -1 : 0;
+		_pressedArrow = isMacOS9 || _isWindowsScrollBar ? -1 : 0;
 	} else if (y >= downTop) {
 		pos = getScrolledPos(pos, 1, false);
-		_pressedArrow = isMacOS9 ? 1 : 0;
+		_pressedArrow = isMacOS9 || _isWindowsScrollBar ? 1 : 0;
 	} else if (!thumb.isEmpty()) {
 		if (y < thumb.top)
 			pos = getScrolledPos(pos, -1, true);
@@ -596,7 +636,7 @@ bool MacText::clickScrollBar(int x, int y) {
 			_thumbOffset = y - thumb.top;
 	}
 	setScrollPos(pos);
-	if (isMacOS9)
+	if (isMacOS9 || _pressedArrow)
 		_contentIsDirty = true;
 	return true;
 }
@@ -1354,6 +1394,8 @@ bool MacText::draw(bool forceRedraw) {
 	if (_scrollBar) {
 		if (_wm->_mode & kWMModeMacOS9)
 			drawMacOS9ScrollBar(_composeSurface);
+		else if (_isWindowsScrollBar)
+			drawWindowsScrollBar(_composeSurface);
 		else
 			drawScrollBar(_composeSurface, _wm->_colorBlack, _wm->_colorWhite);
 		drawScrollBar(_glyphMaskSurface, 0xff, 0xff);
