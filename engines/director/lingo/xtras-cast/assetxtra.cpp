@@ -37,6 +37,7 @@
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/animgifxtra.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
+#include "director/lingo/xtras-cast/flashxtra.h"
 #include "director/lingo/xtras-cast/swaxtra.h"
 #include "director/lingo/xtras-cast/vectorshapextra.h"
 
@@ -44,7 +45,7 @@ namespace Director {
 
 namespace AssetXtra {
 
-static const char *const qualities[] = { "autoHigh", "autoLow", "high", "low", nullptr };
+static const char *const qualities[] = { "autoHigh", "autoLow", "high", "low", "autoMedium", "medium", nullptr };
 static const char *const angleUnits[] = { "degrees", "radians", nullptr };
 static const char *const playbackModes[] = { "normal", "fixed", "lockStep", nullptr };
 static const char *const originModes[] = { "center", "topLeft", "point", nullptr };
@@ -109,12 +110,12 @@ static const PropInfo flashProps[] = {
 	{ "flipH",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "flipV",				kPropBool,		kHidden, 0, 0, 1, nullptr },
 	{ "obeyScoreRotation",	kPropBool,		0, 0, 0, 1, nullptr },
-	{ "sourceFileName",		kPropAnyString,	kHidden | kSince9, 0, 0, 0, nullptr },
+	{ "sourceFileName",		kPropAnyString,	kSince9, 0, 0, 0, nullptr },
 	{ "paramList",			kPropPropList,	kReadOnly | kSince9 | kOfComponent, 0, 0, 0, nullptr },
 	{ "customPath",			kPropString,	kSince9 | kOfComponent, 0, 0, 0, nullptr },
-	{ "commonPlayer",		kPropAnySymbol,	kSince10, 0, 0, 0, noneSymbol },
+	{ "commonPlayer",		kPropAnySymbol,	kSince9Later, 0, 0, 0, noneSymbol },
 	{ "eventList",			kPropPropList,	kReadOnly | kSince9 | kOfComponent, 0, 0, 0, nullptr },
-	{ "flashVersion",		kPropInt,		kReadOnly | kNotSaved | kSince10, 0, 0, 0, nullptr },
+	{ "flashVersion",		kPropInt,		kReadOnly | kNotSaved | kSince9Later, 0, 0, 0, nullptr },
 	{ "flashRect",			kPropRect,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "pathName",			kPropString,	kNotSaved, 0, 0, 0, nullptr },
 	{ "bgColor",			kPropColor,		kReadOnly | kNotSaved, 0xffffff, 0, 0, nullptr },
@@ -267,11 +268,6 @@ static AssetXtraCastMember *getMember() {
 	return static_cast<AssetXtraCastMember *>(g_lingo->_state->me.u.obj);
 }
 
-static void m_getError(int nargs) {
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(0));
-}
-
 static void m_isEmpty(int nargs) {
 	g_lingo->dropStack(nargs);
 	g_lingo->push(Datum(1));
@@ -339,19 +335,40 @@ static void m_setVertexProp(int nargs) {
 }
 
 static const MethodInfo flashMethods[] = {
-	{ "getError",		m_getError,			0, 0, false },
-	{ "clearError",		m_play,				0, 0, false },
-	{ "stream",			m_play,				0, 1, false },
-	{ "callFrame",		m_play,				2, 2, true },
-	{ "getVariable",	m_play,				2, 3, true },
-	{ "goToFrame",		m_play,				2, 2, true },
-	{ "hold",			m_play,				1, 1, true },
-	{ "play",			m_play,				1, 3, true },
-	{ "setVariable",	m_play,				3, 3, true },
-	{ "tellTarget",		m_play,				2, 2, true },
-	{ "endTellTarget",	m_play,				1, 1, true },
-	{ "stop",			m_play,				1, 1, true },
-	{ "rewind",			m_play,				1, 1, true },
+	{ "clearError",		m_flashClearError,		0, 0, false },
+	{ "dumpProps",		m_flashShowProps,		0, 0, false },
+	{ "getError",		m_flashGetError,		0, 0, false },
+	{ "showProps",		m_flashShowProps,		0, 0, false },
+	{ "stream",			m_flashStream,			0, 1, false },
+	{ "callFrame",		m_flashCallFrame,		2, 2, true },
+	{ "clearLayer",		m_flashClearLayer,		2, 2, true },	// D9
+	{ "createVariable",	m_flashCreateVariable,	3, 3, true },	// D9
+	{ "dumpProps",		m_flashShowProps,		1, 1, true },
+	{ "endTellTarget",	m_flashEndTellTarget,	1, 1, true },
+	{ "findLabel",		m_flashFindLabel,		2, 2, true },
+	{ "flashToStage",	m_flashFlashToStage,	2, 2, true },
+	{ "frameReady",		m_flashFrameReady,		2, 2, true },
+	{ "fullPause",		m_flashFullPause,		1, 1, true },
+	{ "getFlashProperty",	m_flashGetFlashProperty,	3, 3, true },
+	{ "getFrameLabel",	m_flashGetFrameLabel,	2, 2, true },
+	{ "getVariable",	m_flashGetVariable,		2, 3, true },
+	{ "goToFrame",		m_flashGoToFrame,		2, 2, true },
+	{ "hitTest",		m_flashHitTest,			2, 2, true },
+	{ "hold",			m_flashHold,			1, 1, true },
+	{ "loadLayer",		m_flashLoadLayer,		3, 3, true },	// D9
+	{ "newObject",		m_flashNewObject,		2, -1, true },	// D9
+	{ "play",			m_flashPlay,			1, 3, true },
+	{ "print",			m_flashPrint,			1, 3, true },
+	{ "printAsBitmap",	m_flashPrintAsBitmap,	1, 3, true },
+	{ "rewind",			m_flashRewind,			1, 1, true },
+	{ "setCallback",	m_flashSetCallback,		3, 5, true },	// D9
+	{ "setFlashProperty",	m_flashSetFlashProperty,	4, 4, true },
+	{ "settingsPanel",	m_flashSettingsPanel,	1, 2, true },	// D9
+	{ "setVariable",	m_flashSetVariable,		3, 3, true },
+	{ "showProps",		m_flashShowProps,		1, 1, true },
+	{ "stageToFlash",	m_flashStageToFlash,	2, 2, true },
+	{ "stop",			m_flashStop,			1, 1, true },
+	{ "tellTarget",		m_flashTellTarget,		2, 2, true },
 	{ nullptr, nullptr, 0, 0, false }
 };
 
@@ -441,8 +458,8 @@ static const MethodInfo realMediaMethods[] = {
 static const AssetInfo assets[] = {
 	{ "DVD",			dvdProps,			mediaMethods,		352, 240,	"the video", nullptr },
 	{ "animGif",		animGifProps,		animGifMethods,		256, 32,	"the picture", createAnimGif },
-	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", nullptr },
-	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", nullptr },
+	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", createFlash },
+	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", createFlash },
 	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
 	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", createSWA },
 	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video", nullptr },
@@ -471,7 +488,7 @@ static const PropInfo *findProp(const AssetInfo *asset, const Common::String &pr
 	for (const PropInfo *prop = asset->props; prop->name; prop++) {
 		if ((prop->flags & kHidden) || !propName.equalsIgnoreCase(prop->name))
 			continue;
-		if (((prop->flags & kSince9) && g_director->getVersion() < 900) || ((prop->flags & kSince10) && g_director->getVersion() < 1000))
+		if ((prop->flags & (kSince9 | kSince9Later)) && g_director->getVersion() < 900)
 			return nullptr;
 		if ((prop->flags & kOfComponent) && !isComponent(asset))
 			return nullptr;
@@ -765,7 +782,7 @@ bool AssetXtraCastMember::isSaved(const PropInfo *prop) const {
 		return false;
 	if ((prop->flags & kOfComponent) && !isComponent(_asset))
 		return false;
-	return _propsVersion >= (prop->flags & kSince10 ? kFlashCommonPlayerVersion : prop->flags & kSince9 ? kFlashComponentVersion : 0);
+	return _propsVersion >= (prop->flags & kSince9Later ? kFlashCommonPlayerVersion : prop->flags & kSince9 ? kFlashComponentVersion : 0);
 }
 
 bool AssetXtraCastMember::hasImage() const {
@@ -893,6 +910,14 @@ bool AssetXtraCastMember::readMedia(Common::Array<byte> &data) {
 			stream.reset(_cast->getArchive()->getResource(it.tag, it.index));
 			break;
 		}
+	}
+	// Linked Flash movies have only a mark here
+	if (stream && stream->size() == 8) {
+		stream->skip(4);
+		if (stream->readUint32BE() == MKTAG('F', 'L', 'L', 'K'))
+			stream.reset();
+		else
+			stream->seek(0);
 	}
 	if ((!stream || !stream->size() || _needsReload) && !path.empty()) {
 		stream.reset(Common::MacResManager::openFileOrDataFork(findPath(path)));
@@ -1029,7 +1054,7 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 	case kPropSymbol:
 		if (value.type != SYMBOL)
 			error = "Symbol expected";
-		else if (getChoice(prop, value) < 0)
+		else if (getChoice(prop, value) < 0 || (prop->choices == qualities && getChoice(prop, value) > 3 && g_director->getVersion() < 900))
 			error = "Value out of range";
 		else
 			result = makeSymbol(prop->choices[getChoice(prop, value)]);
@@ -1130,7 +1155,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		setProp(isOrigin ? "originV" : "viewV", Datum(value.asPoint().y));
 		return;
 	}
-	if (propName.equalsIgnoreCase("linked") && _asset->props == animGifProps) {
+	if (propName.equalsIgnoreCase("linked") && (_asset->props == flashProps || _asset->props == animGifProps)) {
 		// shortcut: the content which came from a file is not saved with the movie, needed when somebody saves such movies
 		CastMemberInfo *info = getInfo();
 		if (!value.asInt() && info) {
@@ -1138,6 +1163,11 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 			info->fileName.clear();
 			info->directory.clear();
 			_needsReload = false;
+		}
+		if (_asset->props == flashProps) {
+			_props["linked"] = Datum(value.asInt() ? 1 : 0);
+			if (!value.asInt())
+				_props["preLoad"] = Datum(1);
 		}
 		setModified(true);
 		return;
@@ -1209,18 +1239,9 @@ void AssetXtraCastMember::resizeSprites(const Common::Rect &oldRect) {
 	}
 }
 
-// The movie of a Flash sprite never runs
-static bool getFlashSpriteState(const Common::String &propName, int &value) {
-	value = propName.equalsIgnoreCase("playing");
-	return value || propName.equalsIgnoreCase("frame") || propName.equalsIgnoreCase("mouseOverButton");
-}
-
 static const char *const spritePoints[][3] = { { "originPoint", "originH", "originV" }, { "viewPoint", "viewH", "viewV" } };
 
 bool AssetXtraCastMember::hasSpriteProp(const Common::String &propName) {
-	int value;
-	if (_asset->props == flashProps && getFlashSpriteState(propName, value))
-		return true;
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++)
 		if (_props.contains("originH") && propName.equalsIgnoreCase(spritePoints[i][0]))
 			return true;
@@ -1289,9 +1310,6 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 }
 
 Datum AssetXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
-	int value;
-	if (_asset->props == flashProps && getFlashSpriteState(propName, value))
-		return Datum(value);
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++)
 		if (propName.equalsIgnoreCase(spritePoints[i][0]))
 			return Datum(Common::Point(getSpriteProp(spriteId, spritePoints[i][1]).asInt(), getSpriteProp(spriteId, spritePoints[i][2]).asInt()));
@@ -1299,11 +1317,6 @@ Datum AssetXtraCastMember::getSpriteProp(int spriteId, const Common::String &pro
 }
 
 void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
-	int state;
-	if (_asset->props == flashProps && getFlashSpriteState(propName, state)) {
-		warning("STUB: AssetXtraCastMember::setSpriteProp: Cannot set the %s of a Flash sprite", propName.c_str());
-		return;
-	}
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++) {
 		if (!propName.equalsIgnoreCase(spritePoints[i][0]))
 			continue;

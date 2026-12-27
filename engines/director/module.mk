@@ -218,6 +218,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/animgifxtra.o \
 	lingo/xtras-cast/assetxtra.o \
 	lingo/xtras-cast/cursorxtra.o \
+	lingo/xtras-cast/flashxtra.o \
 	lingo/xtras-cast/fontxtra.o \
 	lingo/xtras-cast/shockwave3dservices.o \
 	lingo/xtras-cast/swaxtra.o \

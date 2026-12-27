@@ -60,7 +60,7 @@ enum PropFlags {
 	kNoClip = 1 << 3,		// Values out of range are errors
 	kOfSprite = 1 << 4,		// Each sprite has a value of its own
 	kSince9 = 1 << 5,
-	kSince10 = 1 << 6,
+	kSince9Later = 1 << 6,	// The first files of Director 9 do not have it
 	kOfComponent = 1 << 7,	// Only of #flashComponent
 	kNeedsPlayer = 1 << 8	// An error without it
 };
