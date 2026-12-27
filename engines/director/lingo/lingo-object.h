@@ -239,6 +239,33 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 };
 
+// The titlebarOptions and appearanceOptions of a window or, as a template, all
+// options which the movie in it has for its window. Changes go there.
+class WindowOptions : public Object<WindowOptions> {
+public:
+	WindowOptions(Window *window, const char *const *names, bool isTemplate = false);
+
+	static void initMethods();
+	static Datum getTemplate(Window *window);
+	static void merge(AbstractObject *target, const Datum &list);
+
+	Common::String asString() override;
+	bool equals(const AbstractObject *obj) const override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	Common::String getPropAt(uint32 index) override;
+	uint32 getPropCount() override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+
+	Window *_window;
+	Datum _ref;	// Keeps the window
+	const char *const *_names;
+	bool _isTemplate;
+
+private:
+	void setTemplateOption(const Common::String &name, const Datum &value);
+};
+
 // channel(1) of Director 10 and later
 class ChannelObject : public Object<ChannelObject> {
 public:
@@ -337,6 +364,7 @@ void m_forget(int nargs);
 void m_moveToBack(int nargs);
 void m_minimize(int nargs);
 void m_maximize(int nargs);
+void m_mergeProps(int nargs);
 void m_restore(int nargs);
 void m_moveToFront(int nargs);
 void m_open(int nargs);

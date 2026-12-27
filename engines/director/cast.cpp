@@ -795,6 +795,22 @@ void Cast::updateConfig(Common::Array<byte> &config, uint16 first, uint16 last) 
 	WRITE_BE_UINT32(&config[64], computeChecksum());
 }
 
+void Cast::updateSettings(Common::Array<byte> &config) {
+	if (config.size() < 100) {
+		warning("Cast::updateSettings(): The movie is too old to keep the display template");
+		return;
+	}
+	WRITE_BE_UINT32(&config[44], _field23);
+	WRITE_BE_UINT32(&config[48], _field24);
+	WRITE_BE_UINT32(&config[84], _windowFlags);
+	const CastMemberID *ids[] = { &_windowIconId, &_windowMaskId, &_windowDragRegionMaskId };
+	for (int i = 0; i < ARRAYSIZE(ids); i++) {
+		WRITE_BE_UINT16(&config[88 + i * 4], ids[i]->castLib);
+		WRITE_BE_UINT16(&config[90 + i * 4], ids[i]->member);
+	}
+	WRITE_BE_UINT32(&config[64], computeChecksum());
+}
+
 uint32 Cast::getFileLibResourceId() const {
 	if (!_isExternal)
 		return _libResourceId;

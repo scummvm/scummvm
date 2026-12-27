@@ -241,6 +241,8 @@ bool RIFXArchive::writeToFile(Common::String filename, Movie *movie, Cast *cast)
 		if (it._value->getArchive().get() == this)
 			saveCast(file, it._value);
 	}
+	if (movie->getArchive().get() == this)
+		saveSettings(file, movie);
 	if (!cast && !saveScore(file, movie->getScore()))
 		return false;
 
@@ -287,6 +289,21 @@ void RIFXArchive::collectChunks(SavedFile &file) {
 			}
 		}
 	}
+}
+
+void RIFXArchive::saveSettings(SavedFile &file, Movie *movie) {
+	Cast *cast = movie->getCast();
+	if (!cast || !cast->_hasChangedSettings)
+		return;
+
+	const uint32 config = file.findChild(kMovieChunkId, MKTAG('D', 'R', 'C', 'F'));
+	if (config) {
+		Common::Array<byte> data = file.getData(config);
+		cast->updateSettings(data);
+		file.setData(config, data);
+	}
+	if (movie->_isWindowTitleChanged)
+		warning("STUB: RIFXArchive::saveSettings(): The title and the tooltip of the display template are not saved");
 }
 
 void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {

@@ -143,6 +143,7 @@ public:
 
 	// Saving
 	void updateConfig(Common::Array<byte> &config, uint16 first, uint16 last);
+	void updateSettings(Common::Array<byte> &config);
 	bool isEdited() const;
 	bool hasUnsavableChanges();
 	bool hasUncompiledScripts();
@@ -307,6 +308,7 @@ public:
 	/* 88 */ CastMemberID _windowIconId = CastMemberID(0, 0);
 	/* 92 */ CastMemberID _windowMaskId = CastMemberID(0, 0);
 	/* 96 */ CastMemberID _windowDragRegionMaskId = CastMemberID(0, 0);
+	bool _hasChangedSettings = false;
 
 	/* 100 */ // End of config
 

@@ -357,6 +357,7 @@ static const BuiltinProto builtins[] = {
 
 	// Shockwave
 	{ "flushInputEvents", LB::b_flushInputEvents, 0, 0, 800, HBLTIN },	//						D8 f
+	{ "mergeDisplayTemplate", LB::b_mergeDisplayTemplate, -1, 0, 1000, CBLTIN },	//			D10 c
 	{ "externalParamCount", LB::b_externalParamCount, 0, 0, 600, FBLTIN }, //			D6 f
 	{ "externalParamName",  LB::b_externalParamName, 1, 1, 600, FBLTIN },  // 			D6 f
 	{ "externalParamValue", LB::b_externalParamValue, 1, 1, 600, FBLTIN },  // 			D6 f
@@ -5983,6 +5984,16 @@ void LB::b_endRecording(int nargs) {
 
 void LB::b_flushInputEvents(int nargs) {
 	g_lingo->push(g_director->flushInputEvents() ? 1 : 0);
+}
+
+void LB::b_mergeDisplayTemplate(int nargs) {
+	if (nargs == 1) {
+		const Datum list = g_lingo->pop();
+		WindowOptions::merge(WindowOptions::getTemplate(g_director->getCurrentWindow()).u.obj, list);
+	} else {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("One parameter expected");
+	}
 }
 
 // Shockwave D6

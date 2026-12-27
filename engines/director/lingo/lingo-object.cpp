@@ -270,6 +270,7 @@ static const MethodProto windowMethods[] = {
 	{ "moveToBack",				LM::m_moveToBack,			 0, 0,	400 },			// D4
 	{ "moveToFront",			LM::m_moveToFront,			 0, 0,	400 },			// D4
 	{ "maximize",				LM::m_maximize,				 0, 0,	1000 },			// D10
+	{ "mergeProps",				LM::m_mergeProps,			-1, 0,	1000 },			// D10
 	{ "minimize",				LM::m_minimize,				 0, 0,	1000 },			// D10
 	{ "restore",				LM::m_restore,				 0, 0,	1000 },			// D10
 	{ nullptr, nullptr, 0, 0, 0 }
@@ -336,6 +337,7 @@ void Lingo::initMethods() {
 	LingoSound::initMethods();
 	LingoTimeout::initMethods();
 	ChannelObject::initMethods(channelMethods);
+	WindowOptions::initMethods();
 	RendererServicesObject::initMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::initMethods();
@@ -350,6 +352,7 @@ void Lingo::cleanupMethods() {
 	LingoSound::cleanupMethods();
 	LingoTimeout::cleanupMethods();
 	ChannelObject::cleanupMethods();
+	WindowOptions::cleanupMethods();
 	RendererServicesObject::cleanupMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::cleanupMethods();
@@ -1383,7 +1386,8 @@ static const struct {
 	{ "shadow", kWindowFlagShadow },
 	{ "liveresize", kWindowFlagLiveResize },
 	{ "sideTitlebar", kWindowFlagSideTitlebar },
-	{ "metal", kWindowFlagMetal }
+	{ "metal", kWindowFlagMetal },
+	{ "systemTrayIcon", kWindowFlagSystemTrayIcon }
 };
 
 static bool isOption(const char *const *names, const Common::String &name) {
@@ -1404,37 +1408,257 @@ static const char *getWindowTemplateBorder(const Cast *cast) {
 	return cast->_version >= kFileVer1000 && cast->_field24 == 1 ? "line" : "none";
 }
 
-// The titlebarOptions or appearanceOptions, changes go to the window
-// shortcut: only the properties and the text, not the other functions of lists
-class WindowOptions : public Object<WindowOptions> {
-public:
-	WindowOptions(Window *window, const char *const *names) : Object<WindowOptions>("propList"), _window(window), _ref(window), _names(names) {
-		_objType = kValueObj;
-	}
+static const char *const templateOptions[] = { "title", "type", "resizable", "dockingenabled", "systemTrayIcon", "systemTrayTooltip", "titlebarOptions", "appearanceOptions", nullptr };
 
-	Common::String asString() override {
-		Common::String result = "[";
-		for (const char *const *name = _names; *name; name++) {
-			if (name != _names)
-				result += ", ";
-			result += Common::String::format("#%s: %s", *name, _window->_options[*name].asString(true).c_str());
+WindowOptions::WindowOptions(Window *window, const char *const *names, bool isTemplate) : Object<WindowOptions>("propList"),
+		_window(window), _ref(window), _names(names), _isTemplate(isTemplate) {
+	_objType = kValueObj;
+}
+
+Common::String WindowOptions::asString() {
+	Common::String result = "[";
+	for (const char *const *name = _names; *name; name++) {
+		if (name != _names)
+			result += ", ";
+		result += Common::String::format("#%s: %s", *name, getProp(*name).asString(true).c_str());
+	}
+	return result + "]";
+}
+
+bool WindowOptions::equals(const AbstractObject *obj) const {
+	const WindowOptions *other = dynamic_cast<const WindowOptions *>(obj);
+	return other && other->_window == _window && other->_names == _names && other->_isTemplate == _isTemplate;
+}
+
+bool WindowOptions::hasProp(const Common::String &propName) {
+	return isOption(_names, propName);
+}
+
+Common::String WindowOptions::getPropAt(uint32 index) {
+	return index > 0 && index <= getPropCount() ? _names[index - 1] : "";
+}
+
+uint32 WindowOptions::getPropCount() {
+	uint32 count = 0;
+	while (_names[count])
+		count++;
+	return count;
+}
+
+Datum WindowOptions::getProp(const Common::String &propName) {
+	if (!_isTemplate)
+		return _window->_options.getValOrDefault(propName);
+
+	const Movie *movie = _window->getCurrentMovie();
+	const Cast *cast = movie ? movie->getCast() : nullptr;
+	if (!cast)
+		return Datum();
+	if (propName.equalsIgnoreCase("title"))
+		return movie->_windowTitle;
+	if (propName.equalsIgnoreCase("systemTrayTooltip"))
+		return movie->_windowTrayTooltip;
+	if (propName.equalsIgnoreCase("type"))
+		return makeSymbol(getWindowTemplateType(cast));
+	if (propName.equalsIgnoreCase("border"))
+		return makeSymbol(getWindowTemplateBorder(cast));
+	if (propName.equalsIgnoreCase("icon"))
+		return cast->_windowIconId;
+	if (propName.equalsIgnoreCase("mask"))
+		return cast->_windowMaskId;
+	if (propName.equalsIgnoreCase("dragRegionMask"))
+		return cast->_windowDragRegionMaskId;
+	if (propName.equalsIgnoreCase("titlebarOptions"))
+		return Datum(new WindowOptions(_window, titlebarOptions, true));
+	if (propName.equalsIgnoreCase("appearanceOptions"))
+		return Datum(new WindowOptions(_window, appearanceOptions, true));
+	for (const auto &it : windowFlags) {
+		if (propName.equalsIgnoreCase(it.name))
+			return (cast->_windowFlags & it.flag) ? 1 : 0;
+	}
+	return Datum();
+}
+
+void WindowOptions::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (!hasProp(propName))
+		g_lingo->lingoError("Property not found: %s", propName.c_str());
+	else if (_isTemplate)
+		setTemplateOption(propName, value);
+	else
+		_window->setOption(propName, value);
+}
+
+void WindowOptions::setTemplateOption(const Common::String &name, const Datum &value) {
+	Movie *movie = _window->getCurrentMovie();
+	Cast *cast = movie ? movie->getCast() : nullptr;
+	if (!cast)
+		return;
+
+	if (name.equalsIgnoreCase("title") || name.equalsIgnoreCase("systemTrayTooltip")) {
+		if (value.type != STRING) {
+			g_lingo->lingoError("String expected");
+			return;
 		}
-		return result + "]";
-	}
-	bool hasProp(const Common::String &propName) override { return isOption(_names, propName); }
-	Datum getProp(const Common::String &propName) override { return _window->_options.getValOrDefault(propName); }
-	uint32 getPropCount() override { return 6; }
-	void setProp(const Common::String &propName, const Datum &value, bool force = false) override {
-		if (hasProp(propName))
-			_window->setOption(propName, value);
+		// Since Director 11 the title goes to the tooltip
+		if (name.equalsIgnoreCase("title") && g_director->getVersion() < 1100)
+			movie->_windowTitle = value.asString();
 		else
-			g_lingo->lingoError("Property not found: %s", propName.c_str());
+			movie->_windowTrayTooltip = value.asString();
+		movie->_isWindowTitleChanged = true;
+	} else if (name.equalsIgnoreCase("type") || name.equalsIgnoreCase("border")) {
+		const Common::String symbol = value.type == SYMBOL || value.type == STRING ? value.asString() : "";
+		const bool isType = name.equalsIgnoreCase("type");
+		if (symbol.empty() || (!isType && !symbol.equalsIgnoreCase("none") && !symbol.equalsIgnoreCase("line"))) {
+			g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
+			return;
+		}
+		if (isType)
+			cast->_field23 = symbol.equalsIgnoreCase("tool") ? kWindowTemplateTool : symbol.equalsIgnoreCase("dialog") ? kWindowTemplateDialog : kWindowTemplateDocument;
+		else
+			cast->_field24 = symbol.equalsIgnoreCase("line") ? 1 : 0;
+	} else if (name.equalsIgnoreCase("icon") || name.equalsIgnoreCase("mask") || name.equalsIgnoreCase("dragRegionMask")) {
+		if (value.type != CASTREF)
+			return;
+		(name.equalsIgnoreCase("icon") ? cast->_windowIconId : name.equalsIgnoreCase("mask") ? cast->_windowMaskId : cast->_windowDragRegionMaskId) = *value.u.cast;
+	} else {
+		for (const auto &it : windowFlags) {
+			if (!name.equalsIgnoreCase(it.name))
+				continue;
+			if (value.type != INT && value.type != FLOAT) {
+				g_lingo->lingoError("Integer expected");
+				return;
+			}
+			cast->_windowFlags = value.asInt() ? cast->_windowFlags | it.flag : cast->_windowFlags & ~it.flag;
+		}
 	}
+	cast->_hasChangedSettings = true;
+}
 
-	Window *_window;
-	Datum _ref;	// Keeps the window
-	const char *const *_names;
+Datum WindowOptions::getTemplate(Window *window) {
+	return Datum(new WindowOptions(window, templateOptions, true));
+}
+
+// Sets those of the properties in the list which the object has
+void WindowOptions::merge(AbstractObject *target, const Datum &list) {
+	static const char *const names[] = { "title", "fileName", "type", "visible", "resizable", "systemTrayIcon", "systemTrayTooltip", "name", "bgColor",
+		"rect", "drawRect", "windowType", "dockingEnabled", nullptr };
+
+	if (list.type != PARRAY)
+		return;
+	for (const auto &it : list.u.parr->arr) {
+		if (it.p.type != SYMBOL && it.p.type != STRING)
+			continue;
+		const Common::String name = it.p.asString();
+		if (name.equalsIgnoreCase("titlebarOptions") || name.equalsIgnoreCase("appearanceOptions")) {
+			if (it.v.type != PARRAY)
+				continue;
+			const Datum options = target->getProp(name);
+			for (const auto &option : it.v.u.parr->arr) {
+				if ((option.p.type == SYMBOL || option.p.type == STRING) && options.u.obj->hasProp(option.p.asString()))
+					options.u.obj->setProp(option.p.asString(), option.v);
+			}
+		} else if (isOption(names, name) && target->hasProp(name)) {
+			target->setProp(name, it.v);
+		}
+	}
+}
+
+static WindowOptions *getOptions() {
+	return static_cast<WindowOptions *>(g_lingo->_state->me.u.obj);
+}
+
+static void m_optionsGetAt(int nargs) {
+	WindowOptions *me = getOptions();
+	const Datum index = g_lingo->pop();
+	const Common::String name = index.type == SYMBOL || index.type == STRING ? index.asString() : me->getPropAt(index.asInt());
+	if (me->hasProp(name)) {
+		g_lingo->push(me->getProp(name));
+	} else {
+		g_lingo->lingoError("Property not found: %s", index.asString(true).c_str());
+		g_lingo->pushVoid();
+	}
+}
+
+static void m_optionsGetPropAt(int nargs) {
+	WindowOptions *me = getOptions();
+	const int index = g_lingo->pop().asInt();
+	if (index > 0 && index <= (int)me->getPropCount()) {
+		g_lingo->push(makeSymbol(me->getPropAt(index).c_str()));
+	} else {
+		g_lingo->lingoError("Index out of range");
+		g_lingo->pushVoid();
+	}
+}
+
+static void m_optionsFindPos(int nargs) {
+	WindowOptions *me = getOptions();
+	const Common::String name = g_lingo->pop().asString();
+	for (uint32 i = 1; i <= me->getPropCount(); i++) {
+		if (name.equalsIgnoreCase(me->getPropAt(i))) {
+			g_lingo->push((int)i);
+			return;
+		}
+	}
+	g_lingo->pushVoid();
+}
+
+// Only a number is an index here
+static void m_optionsSetAt(int nargs) {
+	WindowOptions *me = getOptions();
+	const Datum value = g_lingo->pop(), index = g_lingo->pop();
+	if (index.type == INT && me->hasProp(me->getPropAt(index.u.i)))
+		me->setProp(me->getPropAt(index.u.i), value);
+	g_lingo->pushVoid();
+}
+
+static void m_optionsSetaProp(int nargs) {
+	WindowOptions *me = getOptions();
+	const Datum value = g_lingo->pop();
+	const Common::String name = g_lingo->pop().asString();
+	if (me->hasProp(name))
+		me->setProp(name, value);
+	g_lingo->pushVoid();
+}
+
+static void m_optionsSetProp(int nargs) {
+	const Datum value = g_lingo->pop();
+	getOptions()->setProp(g_lingo->pop().asString(), value);
+	g_lingo->pushVoid();
+}
+
+// The copy has the same movie or window
+static void m_optionsDuplicate(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(g_lingo->_state->me);
+}
+
+// The options are always the same ones
+static void m_optionsIgnore(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->pushVoid();
+}
+
+static const MethodProto optionsMethods[] = {
+	{ "getAt",					m_optionsGetAt,				1, 1,	1000 },
+	{ "getProp",				m_optionsGetAt,				1, 1,	1000 },
+	{ "getaProp",				m_optionsGetAt,				1, 1,	1000 },
+	{ "getPropAt",				m_optionsGetPropAt,			1, 1,	1000 },
+	{ "findPos",				m_optionsFindPos,			1, 1,	1000 },
+	{ "setAt",					m_optionsSetAt,				2, 2,	1000 },
+	{ "setaProp",				m_optionsSetaProp,			2, 2,	1000 },
+	{ "setProp",				m_optionsSetProp,			2, 2,	1000 },
+	{ "duplicate",				m_optionsDuplicate,			0, 0,	1000 },
+	{ "addProp",				m_optionsIgnore,			-1, 0,	1000 },
+	{ "append",					m_optionsIgnore,			-1, 0,	1000 },
+	{ "deleteAt",				m_optionsIgnore,			-1, 0,	1000 },
+	{ "deleteAll",				m_optionsIgnore,			-1, 0,	1000 },
+	{ "deleteProp",				m_optionsIgnore,			-1, 0,	1000 },
+	{ "deleteOne",				m_optionsIgnore,			-1, 0,	1000 },
+	{ nullptr, nullptr, 0, 0, 0 }
 };
+
+void WindowOptions::initMethods() {
+	Object<WindowOptions>::initMethods(optionsMethods);
+}
 
 void Window::initOptions() {
 	if (g_director->getVersion() < 1000 || !_options.empty())
@@ -1779,6 +2003,17 @@ void LM::m_minimize(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
 	me->ensureMovieIsLoaded();
 	me->setMinimized(true);
+}
+
+void LM::m_mergeProps(int nargs) {
+	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
+	if (nargs == 1) {
+		WindowOptions::merge(me, g_lingo->pop());
+	} else {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("One parameter expected");
+	}
+	g_lingo->pushVoid();
 }
 
 void LM::m_restore(int nargs) {

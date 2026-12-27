@@ -450,6 +450,7 @@ enum WindowFlag {
 	kWindowFlagLiveResize = 1 << 9,
 	kWindowFlagSideTitlebar = 1 << 10,
 	kWindowFlagMetal = 1 << 11,
+	kWindowFlagSystemTrayIcon = 1 << 12,
 
 	kWindowFlagsDefault = kWindowFlagResizable | kWindowFlagCloseBox | kWindowFlagMaximizeBox | kWindowFlagTitlebar
 };

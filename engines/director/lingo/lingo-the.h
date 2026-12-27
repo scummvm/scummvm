@@ -53,6 +53,7 @@ enum TheEntityType {
 	kTheDate,
 	kTheDeskTopRectList,
 	kTheDigitalVideoTimeScale,
+	kTheDisplayTemplate,
 	kTheDoubleClick,
 	kTheEmulateMultiButtonMouse,
 	kTheEnvironment,

@@ -196,6 +196,7 @@ private:
 	/* archive-save.cpp */
 	void collectChunks(SavedFile &file);
 	void saveCast(SavedFile &file, Cast *cast);
+	void saveSettings(SavedFile &file, Movie *movie);
 	void saveMember(SavedFile &file, CastMember *member, uint32 &index);
 	bool saveScore(SavedFile &file, Score *score);
 	bool writeChunks(SavedFile &file, Common::SeekableWriteStream *stream);

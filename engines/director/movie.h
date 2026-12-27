@@ -217,6 +217,7 @@ public:
 	Common::String _changedBy;
 	Common::String _origDirectory;
 	Common::String _windowTitle, _windowTrayTooltip;	// D10+
+	bool _isWindowTitleChanged = false;
 	CastMemberID _defaultPalette;
 
 	bool _videoPlayback;

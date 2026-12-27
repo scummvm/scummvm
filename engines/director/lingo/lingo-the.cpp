@@ -78,6 +78,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheDate,				"date",				false, 300, true },	//		D3 f
 	{ kTheDeskTopRectList,	"deskTopRectList",	false, 500, true },	//				D5 p
 	{ kTheDigitalVideoTimeScale,"digitalVideoTimeScale",false, 500, false },//		D5 p
+	{ kTheDisplayTemplate,	"displayTemplate",	false, 1000, true },	//							D10 p
 	{ kTheDoubleClick,		"doubleClick",		false, 200, true },	// D2 f
 	{ kTheEmulateMultiButtonMouse,"emulateMultiButtonMouse",false, 500, false },//	D5 p
 	{ kTheEnableInkmodeLimitations,"enableInkmodeLimitations",false, 800, false },//		D8 p
@@ -674,6 +675,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheDeskTopRectList:
 		d = getTheDeskTopRectList();
+		break;
+	case kTheDisplayTemplate:
+		d = WindowOptions::getTemplate(g_director->getCurrentWindow());
 		break;
 	case kTheDigitalVideoTimeScale:
 		d = score->_currentDigitalVideoTimeScale;
@@ -1736,6 +1740,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			if (it.equalsIgnoreCase(*d.u.s))
 				_soundDevice = it;
 		break;
+	case kTheDisplayTemplate:
 	case kTheMarkerList:
 	case kTheSoundDeviceList:
 		lingoError("Cannot set this property");
