@@ -2230,13 +2230,18 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			} else if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
-					if (extra.type != VOID)
+					if (extra.type != VOID && funcSym.type != HBLTIN_LIST)
 						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
 				if (allowRetVal) {
 					// After a script error there is none
-					if (!g_lingo->_abort && !(g_lingo->_expectError && g_lingo->_caughtError))
+					const bool hasError = g_lingo->_abort || (g_lingo->_expectError && g_lingo->_caughtError);
+					if (!hasError && funcSym.type == HBLTIN_LIST) {
+						g_lingo->push(Datum(0));	// Commands which change lists
+						return;
+					}
+					if (!hasError)
 						g_lingo->lingoError("Builtin '%s' did not return value", funcSym.name->c_str());
 					g_lingo->pushVoid();
 				}

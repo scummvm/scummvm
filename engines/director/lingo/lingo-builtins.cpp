@@ -1305,7 +1305,6 @@ void LB::b_deleteAll(int nargs) {
 		list.u.farr->arr.clear();
 	else
 		list.u.parr->arr.clear();
-	g_lingo->push(Datum(0));
 }
 
 void LB::b_deleteAt(int nargs) {
@@ -1337,28 +1336,29 @@ void LB::b_deleteOne(int nargs) {
 	Datum list = g_lingo->pop();
 	TYPECHECK2(list, ARRAY, PARRAY);
 
+	int index = 0;
 	switch (list.type) {
 	case ARRAY: {
 		g_lingo->push(list);
 		g_lingo->push(val);
 		b_getPos(nargs);
-		int index = g_lingo->pop().asInt();
+		index = g_lingo->pop().asInt();
 		if (index > 0) {
 			list.u.farr->arr.remove_at(index - 1);
 		}
 		break;
 	}
 	case PARRAY: {
-		Datum d;
-		int index = LC::compareArrays(LC::eqData, list, val, true, true).u.i;
+		index = LC::compareArrays(LC::eqData, list, val, true, true).u.i;
 		if (index > 0) {
 			list.u.parr->arr.remove_at(index - 1);
 		}
 		break;
 	}
 	default:
-		TYPECHECK2(list, ARRAY, PARRAY);
+		break;
 	}
+	g_lingo->push(Datum(index > 0 ? 1 : 0));
 }
 
 
@@ -1378,6 +1378,7 @@ void LB::b_deleteProp(int nargs) {
 		if (index > 0) {
 			list.u.parr->arr.remove_at(index - 1);
 		}
+		g_lingo->push(Datum(index > 0 ? 1 : 0));
 		break;
 	}
 	default:
@@ -2016,6 +2017,8 @@ void LB::b_setAt(int nargs) {
 	default:
 		break;
 	}
+	if (list.type != PARRAY && g_director->getVersion() >= 800)
+		g_lingo->push(Datum(1));
 }
 
 void LB::b_setProp(int nargs) {
