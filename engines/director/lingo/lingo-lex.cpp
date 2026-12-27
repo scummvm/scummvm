@@ -2774,6 +2774,18 @@ static int setLastToken(int token) {
 	return token;
 }
 
+// An operator right before the current token
+bool isAfterOperator() {
+	switch (tokenBefore) {
+	case '+': case '-': case '*': case '/': case '<': case '>': case '&':
+	case tGE: case tLE: case tEQ: case tNEQ: case tAND: case tOR: case tNOT: case tMOD:
+	case tCONCAT: case tCONTAINS: case tSTARTS:
+		return true;
+	default:
+		return false;
+	}
+}
+
 int yylex() {
 	const uint start = g_lingo->_compiler->_bytenumber;
 	if (caseDepth && lastToken == '\n' && isCaseLabel(inputbuffer + start))

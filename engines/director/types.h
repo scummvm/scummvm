@@ -435,6 +435,7 @@ enum LPPFlag {
 	kLPPSimple = 1 << 0,
 	kLPPForceD2 = 1 << 1,
 	kLPPTrimGarbage = 1 << 2,
+	kLPPNeedOperands = 1 << 3,	// With kLPPTrimGarbage: "18 -" is an error, not 18
 };
 
 struct CastMemberID {

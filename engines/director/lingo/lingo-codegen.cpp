@@ -122,6 +122,8 @@ LingoCompiler::LingoCompiler() {
 
 	_hadError = false;
 	_trimGarbage = false;
+	_needOperands = false;
+	_missingOperand = false;
 }
 
 ScriptContext *LingoCompiler::compileAnonymous(const Common::U32String &code, uint32 preprocFlags) {
@@ -142,6 +144,8 @@ ScriptContext *LingoCompiler::compileLingo(const Common::U32String &code, LingoA
 	_linenumber = _colnumber = 1;
 	_hadError = false;
 	_trimGarbage = (bool)(preprocFlags & kLPPTrimGarbage);
+	_needOperands = (bool)(preprocFlags & kLPPNeedOperands);
+	_missingOperand = false;
 
 	// Preprocess the code for ease of the parser
 	Common::U32String codePrep = codePreprocessor(code, archive, type, id, preprocFlags);
@@ -156,7 +160,7 @@ ScriptContext *LingoCompiler::compileLingo(const Common::U32String &code, LingoA
 	parse(utf8Code);
 	// If it doesn't work, and we have kLPPTrimGarbage enabled,
 	// have another try with the input trimmed to the last valid character.
-	if (!_assemblyAST && _trimGarbage) {
+	if (!_assemblyAST && _trimGarbage && !_missingOperand) {
 		delete _assemblyContext;
 		delete _currentAssembly;
 		delete _methodVars;

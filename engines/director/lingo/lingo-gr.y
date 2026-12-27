@@ -75,6 +75,7 @@
 #include "director/lingo/lingo-the.h"
 
 extern int yylex();
+extern bool isAfterOperator();
 
 using namespace Director;
 
@@ -594,7 +595,13 @@ proc: CMDID cmdargs '\n'				{ $$ = new CmdNode($CMDID, $cmdargs, g_lingo->_compi
 	| tRETURN '\n'						{ $$ = new ReturnNode(nullptr); }
 	| tRETURN error '\n'						{ TRIM_GARBAGE($$, new ReturnNode(nullptr)); }
 	| tRETURN expr '\n'					{ $$ = new ReturnNode($expr); }
-	| tRETURN expr error '\n'					{ TRIM_GARBAGE($$, new ReturnNode($expr)); }
+	| tRETURN expr error '\n'					{
+		if (g_lingo->_compiler->_missingOperand) {
+			delete $expr;
+			$$ = nullptr;
+			YYABORT;
+		}
+		TRIM_GARBAGE($$, new ReturnNode($expr)); }
 	| tDELETE chunk '\n'				{ $$ = new DeleteNode($chunk); }
 	| tDELETE chunk error '\n'				{ TRIM_GARBAGE($$, new DeleteNode($chunk)); }
 	| tHILITE chunk '\n'				{ $$ = new HiliteNode($chunk); }
@@ -1193,6 +1200,10 @@ int yyreport_syntax_error(const yypcontext_t *ctx) {
 	else
 		for (int i = 0; i < n; ++i)
 			msg += Common::String::format("%s %s", i == 0 ? ": expected" : " or", yysymbol_name(expected[i]));
+
+	LingoCompiler *compiler = g_lingo->_compiler;
+	if (compiler->_needOperands && !compiler->_hadError)
+		compiler->_missingOperand = isAfterOperator();
 
 	yyerror(msg.c_str());
 

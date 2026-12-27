@@ -61,6 +61,8 @@ public:
 	int32 _assemblyId;
 	ScriptData *_currentAssembly;
 	bool _trimGarbage;
+	bool _needOperands;
+	bool _missingOperand;
 	bool _indef;
 	uint _linenumber;
 	uint _colnumber;

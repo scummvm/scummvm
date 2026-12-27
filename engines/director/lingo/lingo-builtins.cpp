@@ -997,7 +997,7 @@ void LB::b_value(int nargs) {
 
 	Common::String code = "return " + expr;
 	// Compile the code to an anonymous function and call it
-	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, kLPPTrimGarbage);
+	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, kLPPTrimGarbage | kLPPNeedOperands);
 	if (!sc) {
 		warning("b_value(): Failed to parse expression \"%s\", returning void", expr.c_str());
 
@@ -1005,7 +1005,11 @@ void LB::b_value(int nargs) {
 			error("Uncaught Lingo error");
 		}
 
-		// Only the first value is taken
+		// Only the first value is taken, but an operator needs both sides
+		if (g_lingo->_compiler->_missingOperand) {
+			g_lingo->pushVoid();
+			return;
+		}
 		uint length = expr[0] == '-' ? 1 : 0;
 		while (length < expr.size() && (Common::isDigit(expr[length]) || expr[length] == '.'))
 			length++;
