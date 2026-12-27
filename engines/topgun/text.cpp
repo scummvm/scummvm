@@ -869,7 +869,7 @@ void TopgunEngine_v1_2::replaceTextBitmapInSprites(byte *oldBitmap, byte *newBit
 	if (!oldBitmap)
 		return;
 
-	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 	if (is32Bit())
 		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -895,7 +895,7 @@ bool TopgunEngine_v1_2::refreshTextObjectBitmap(uint16 handle) {
 	if (!bitmap)
 		return false;
 
-	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 	if (is32Bit())
 		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 

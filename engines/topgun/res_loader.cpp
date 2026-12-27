@@ -952,7 +952,7 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 			if (!record.data) {
 				frames[numFrames] = CelReference(nullptr, member);
 			} else {
-				uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+				uint16 idOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 				if (is32Bit())
 					idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -962,7 +962,7 @@ bool TopgunEngine_v1_2::attachResourceListToSprite(uint16 spriteHandle, const by
 
 			numFrames++;
 
-			if (numFrames >= ((_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_MAX_FRAME_BATCH : TG_HOST_V1_2_MAX_FRAME_BATCH)) {
+			if (numFrames >= TG_HOST_V1_2_MAX_FRAME_BATCH) {
 				if (!spriteLib()->spriteAppendBitmaps(spriteHandle, frames, numFrames))
 					break;
 

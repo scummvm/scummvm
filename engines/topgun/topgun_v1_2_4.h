@@ -113,7 +113,6 @@
 #define TG_HOST_V1_2_12_TILE_COLUMNS               4
 #define TG_HOST_V1_2_12_TILE_ROWS                  6
 #define TG_HOST_V1_2_12_TILE_LAYOUT                8
-#define TG_HOST_V1_2_4_MAX_FRAME_BATCH             50
 
 // Strings
 #define TG_STRING_V1_2_4_FORMAT_ARGUMENT_SIZE      4
@@ -131,7 +130,6 @@
 #define TG_BUILTIN_V1_2_4_MAX_STRING_INDEX         0x7F
 
 // Interpreter
-#define TG_SCRIPT_V1_2_4_MAX_DEPTH                30
 #define TG_SCRIPT_V1_2_4_TABLE_ADDRESS             0x1520
 #define TG_SCRIPT_V1_2_3_2_MAX_POSTED_RUNS         20
 #define TG_SCRIPT_V1_2_4_MAX_POSTED_RUNS           40

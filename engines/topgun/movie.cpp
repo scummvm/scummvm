@@ -125,7 +125,7 @@ uint16 TopgunEngine_v1_2::createMovieObject(int32 id, uint32 timelineSize, byte 
 	if (!movie->bitmap)
 		return destroyMovieObject(handle);
 
-	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 	if (is32Bit())
 		bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -604,7 +604,7 @@ bool TopgunEngine_v1_2::movieDecodeBitmapFrame(Movie_v1_2 *movie, int32 *advance
 			if (!bitmap)
 				return false;
 
-			uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+			uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 			if (is32Bit())
 				bitmapResourceIdOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -759,7 +759,7 @@ bool TopgunEngine_v1_2::movieStartAudioStream(Movie_v1_2 *movie) {
 		headerSize = TG_AUDIO_V1_2_3_2_CREATE_HEADER_SIZE;
 
 	memcpy(info.header, movie->timeline + TG_MOVIE_V1_2_TIMELINE_SCRIPT_PREFIX, headerSize);
-	info.readProc = (_version >= kVersionV1_2_3_2) ? TG_AUDIO_V1_2_3_2_PROC_MOVIE_AUDIO : TG_AUDIO_V1_2_PROC_MOVIE_AUDIO;
+	info.readProc = TG_AUDIO_V1_2_PROC_MOVIE_AUDIO;
 	info.handle = movie->handle;
 
 	movie->audioStream = audioLib()->audioCreateWave(&info);

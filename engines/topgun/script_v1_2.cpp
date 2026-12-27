@@ -61,7 +61,7 @@ bool TopgunEngine_v1_2::runScriptResource(int32 scriptId) {
 
 	_scriptDepth++;
 
-	if (_scriptDepth >= ((_version >= kVersionV1_2_3_2) ? TG_SCRIPT_V1_2_4_MAX_DEPTH : TG_SCRIPT_V1_2_MAX_DEPTH)) {
+	if (_scriptDepth >= TG_SCRIPT_V1_2_MAX_DEPTH) {
 		if (is32Bit()) {
 			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
 				return fatalError(106, "Internal program error: Script nesting overflow.");
@@ -887,7 +887,7 @@ bool TopgunEngine_v1_2::runScriptListEntry(int32 listId, int32 index) {
 	_currentScriptId = wrapValue(listId);
 	_scriptDepth++;
 
-	if (_scriptDepth >= ((_version >= kVersionV1_2_3_2) ? TG_SCRIPT_V1_2_4_MAX_DEPTH : TG_SCRIPT_V1_2_MAX_DEPTH)) {
+	if (_scriptDepth >= TG_SCRIPT_V1_2_MAX_DEPTH) {
 		if (is32Bit()) {
 			if (static_cast<TopgunEngine_v1_2_4 *>(this)->_debugMode)
 				return fatalError(106, "Internal program error: Script nesting overflow.");

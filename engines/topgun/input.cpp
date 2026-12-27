@@ -1443,7 +1443,7 @@ void TopgunEngine_v1_2::handleMouseButtonMessage(const Message &message) {
 			uint16 draggableOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DRAGGABLE : TG_HOST_V1_2_SPRITE_DATA_DRAGGABLE;
 			uint16 dragScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DRAG_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_DRAG_SCRIPT;
 			uint16 disabledOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DISABLED : TG_HOST_V1_2_SPRITE_DATA_DISABLED;
-			uint16 clickScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_CLICK_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
+			uint16 clickScriptOffset = TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
 
 			if (_version >= kVersionV1_2_7_1) {
 				draggableOffset = TG_INPUT_V1_2_7_1_OBJECT_DRAGGABLE;
@@ -1902,7 +1902,7 @@ bool TopgunEngine_v1_2::o_setClickScript(const byte *record) {
 
 	byte *object = _records[index].data;
 	uint16 disabledOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_DISABLED : TG_HOST_V1_2_SPRITE_DATA_DISABLED;
-	uint16 clickScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_CLICK_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
+	uint16 clickScriptOffset = TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
 
 	if (_version >= kVersionV1_2_7_1) {
 		disabledOffset = TG_INPUT_V1_2_7_1_OBJECT_DISABLED;
@@ -2078,7 +2078,7 @@ void TopgunEngine_v1_2::setAllSpriteObjectsCursor(int32 value) {
 		spriteType = kResV1_2_4Sprite;
 	else if (_version >= kVersionV1_2_3)
 		spriteType = kResV1_2_3Sprite;
-	uint16 clickScriptOffset = (_version >= kVersionV1_2_3_1) ? TG_INPUT_V1_2_4_OBJECT_CLICK_SCRIPT : TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
+	uint16 clickScriptOffset = TG_HOST_V1_2_SPRITE_DATA_CLICK_SCRIPT;
 
 	for (int32 i = 0; i < _numResources; i++) {
 		if (resourceLib()->resGetType(_file, i) == spriteType && _records[i].data)

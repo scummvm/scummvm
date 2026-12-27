@@ -101,7 +101,7 @@ void TopgunEngine_v1_2::hideSourceSpriteAndAddFrameRefs(const SpriteInfo_v1_2 &i
 			continue;
 		}
 
-		uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+		uint16 idOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 		if (is32Bit())
 			idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -199,7 +199,7 @@ void TopgunEngine_v1_2::destroySourceSpriteAfterTransfer(const SpriteInfo_v1_2 &
 			continue;
 		}
 
-		uint16 idOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+		uint16 idOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 		if (is32Bit())
 			idOffset = TG_HOST_V2_0_6_BITMAP_RESOURCE_ID;
 
@@ -266,7 +266,7 @@ bool TopgunEngine_v1_2::appendQueueBitmapsToSprite(const SpriteInfo_v1_2 &info, 
 	else if (_version >= kVersionV1_2_12)
 		membersOffset = TG_HOST_V1_2_12_SPRITE_DATA_MEMBERS;
 
-	uint16 bitmapResourceIdOffset = (_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 
 	if (is32Bit()) {
 		memberCountOffset = TG_HOST_V2_0_6_SPRITE_DATA_MEMBER_COUNT;

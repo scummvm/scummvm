@@ -1519,7 +1519,7 @@ void EnginePluginHost::getPalette(byte *entries, uint16 first, uint16 count) {
 }
 
 void EnginePluginHost::replaceSpriteBitmap(uint16 sprite, byte *oldBitmap, byte *newBitmap) {
-	uint16 bitmapResourceIdOffset = (_engine->_version >= kVersionV1_2_3_2) ? TG_HOST_V1_2_4_BITMAP_RESOURCE_ID : TG_HOST_V1_2_BITMAP_RESOURCE_ID;
+	uint16 bitmapResourceIdOffset = TG_HOST_V1_2_BITMAP_RESOURCE_ID;
 
 	CelReference oldCel(oldBitmap, READ_LE_UINT16(oldBitmap + bitmapResourceIdOffset));
 	CelReference newCel(newBitmap, READ_LE_UINT16(newBitmap + bitmapResourceIdOffset));

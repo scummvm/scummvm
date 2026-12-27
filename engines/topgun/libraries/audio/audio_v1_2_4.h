@@ -37,7 +37,6 @@
 // Source procedures
 #define TG_AUDIO_V1_2_3_2_PROC_NONE               0
 #define TG_AUDIO_V1_2_3_2_PROC_RESOURCE_WAVE      1
-#define TG_AUDIO_V1_2_3_2_PROC_MOVIE_AUDIO        2
 #define TG_AUDIO_V1_2_3_PROC_RESOURCE_MIDI        3
 
 // Default wave format: 22050 Hz, mono, 16 bit
