@@ -453,8 +453,11 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 		node.yon = stream.ReadF32X();
 		node.fieldOfView = stream.ReadF32X();
 		if (!isOldView) {
-			for (int i = 0; i < 4; i++)	// Viewport
-				stream.ReadF32X();
+			int rect[4];	// Position and size
+			for (int i = 0; i < 4; i++)
+				rect[i] = (int)CLIP<float>(stream.ReadF32X(), -8192, 8192);
+			if (rect[2] > 0 && rect[3] > 0)
+				node.rect = Common::Rect(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]);
 			stream.ReadU32X();			// Which buffers are cleared
 			node.clearColor = readVector3(stream);
 			for (int i = 0; i < 6; i++)	// Alpha, accumulation buffer, depth
