@@ -131,13 +131,21 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 		score->setCurrentFrame(frame.asInt());
 	}
 
+	leaveFrame(score);
+}
+
+// The script which jumps goes on after the new frame has been entered
+void Lingo::leaveFrame(Score *score) {
+	_vm->getCurrentWindow()->_skipFrameAdvance = true;
+	if (!score->getNextFrame())	// there is no marker
+		return;
+
 	// Since the frames are not going to be consecutive, we might run into
 	// an endge case, so better kill behaviors proactively.
 	// Their endSprite handlers run now, only this script is frozen.
-	bool freezeState = _freezeState;
 	_freezeState = false;
 	score->killScriptInstances(score->getNextFrame());
-	_freezeState = freezeState;
+	_freezeState = !_playDone;
 }
 
 void Lingo::func_gotoloop() {
@@ -146,11 +154,15 @@ void Lingo::func_gotoloop() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
+	if (score->_disableGoPlayUpdateStage) {
+		warning("Lingo::func_gotoloop(): ignoring go due to disableGoPlayUpdateStage flag");
+		return;
+	}
 	debugC(3, kDebugLingoExec, "Lingo::func_gotoloop(): looping frame %d", score->getCurrentFrameNum());
 
 	score->gotoLoop();
 
-	stage->_skipFrameAdvance = true;
+	leaveFrame(score);
 }
 
 void Lingo::func_gotonext() {
@@ -160,10 +172,14 @@ void Lingo::func_gotonext() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
+	if (score->_disableGoPlayUpdateStage) {
+		warning("Lingo::func_gotonext(): ignoring go due to disableGoPlayUpdateStage flag");
+		return;
+	}
 	score->gotoNext();
 	debugC(3, kDebugLingoExec, "Lingo::func_gotonext(): going to next frame %d", score->getNextFrame());
 
-	stage->_skipFrameAdvance = true;
+	leaveFrame(score);
 }
 
 void Lingo::func_gotoprevious() {
@@ -173,10 +189,14 @@ void Lingo::func_gotoprevious() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
+	if (score->_disableGoPlayUpdateStage) {
+		warning("Lingo::func_gotoprevious(): ignoring go due to disableGoPlayUpdateStage flag");
+		return;
+	}
 	score->gotoPrevious();
 	debugC(3, kDebugLingoExec, "Lingo::func_gotoprevious(): going to previous frame %d", score->getNextFrame());
 
-	stage->_skipFrameAdvance = true;
+	leaveFrame(score);
 }
 
 void Lingo::func_play(Datum &frame, Datum &movie) {
