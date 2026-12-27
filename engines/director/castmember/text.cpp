@@ -413,6 +413,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
 	widget->setWindowsScrollBar(g_director->getVersion() >= 700 && g_director->getPlatform() == Common::kPlatformWindows);
+	widget->setScrollOnRelease(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
 	widget->setCursorBehindBlank(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
 	if (_textType != kTextTypeAdjustToFit)
 		widget->setScrollPos(_scroll);
