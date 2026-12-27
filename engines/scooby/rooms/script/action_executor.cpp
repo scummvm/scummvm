@@ -199,13 +199,13 @@ Optional<SessionExit> RoomScriptActionExecutor::execute(uint16 action) {
 		executeRoomScriptAction2E();
 		break;
 	case 0x2F:
-		executeRoomScriptAction2F();
+		executeRoomScriptAction2FQueueTalkInteration();
 		break;
 	case 0x30:
-		executeRoomScriptAction30();
+		executeRoomScriptAction30StopIdleAnim();
 		break;
 	case 0x31:
-		executeRoomScriptAction31();
+		executeRoomScriptAction31AllowIdleAnim();
 		break;
 	case 0x32:
 		_duelActionExecutor.executeRoomScriptAction32();
@@ -636,27 +636,25 @@ void RoomScriptActionExecutor::executeRoomScriptAction2E() {
 // Queues the first room object's script result as the next scripted interaction.
 //
 // Ghidra: executeRoomScriptAction2F (0x00003E96).
-void RoomScriptActionExecutor::executeRoomScriptAction2F() {
+void RoomScriptActionExecutor::executeRoomScriptAction2FQueueTalkInteration() {
 	// Ghidra 0x00003E96-0x00003E9D: set the selected-interaction loop's scripted-processing flag.
 	_state.roomScriptFlags |= 0x08;
 
-	// Ghidra 0x00003E9E-0x00003EA7: snapshot the first room object's result word for that loop.
+	// snapshot the first room object's result word for that loop.
 	_state.scriptedInteraction = _state.roomObjects[0].scriptStateWords[0];
 }
 
 // Suppresses random interaction-animation selection until action 0x31 restores it.
 //
 // Ghidra: executeRoomScriptAction30 (0x00003EAA).
-void RoomScriptActionExecutor::executeRoomScriptAction30() {
-	// Ghidra 0x00003EAA-0x00003EB3: set only transition bit seven and return.
+void RoomScriptActionExecutor::executeRoomScriptAction30StopIdleAnim() {
 	_state.transitionFlags |= kTransitionSuppressRandomAnimationMask;
 }
 
 // Restores random interaction-animation selection suppressed by action 0x30.
 //
 // Ghidra: executeRoomScriptAction31 (0x00003EB4).
-void RoomScriptActionExecutor::executeRoomScriptAction31() {
-	// Ghidra 0x00003EB4-0x00003EBD: clear only transition bit seven and return.
+void RoomScriptActionExecutor::executeRoomScriptAction31AllowIdleAnim() {
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionSuppressRandomAnimationMask);
 }
 

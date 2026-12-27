@@ -122,9 +122,9 @@ private:
 	void executeRoomScriptAction2C();
 	void executeRoomScriptAction2D();
 	void executeRoomScriptAction2E();
-	void executeRoomScriptAction2F();
-	void executeRoomScriptAction30();
-	void executeRoomScriptAction31();
+	void executeRoomScriptAction2FQueueTalkInteration();
+	void executeRoomScriptAction30StopIdleAnim();
+	void executeRoomScriptAction31AllowIdleAnim();
 	void executeRoomScriptAction33();
 	void executeRoomScriptAction34();
 	void executeRoomScriptAction35();
