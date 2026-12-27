@@ -263,12 +263,54 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 	return;
 }
 
+// The Xtras which the movie needs. A projector contains them, there are no files of them then
+void Movie::loadXtraList(Common::SeekableReadStreamEndian &stream) {
+	enum {
+		kInProjector = 0x10,
+		kFileNameTag = 6
+	};
+	stream.readUint32BE();	// Version and flags
+	const uint32 count = stream.readUint32BE();
+	for (uint32 i = 0; i < count && !stream.eos(); i++) {
+		const uint32 size = stream.readUint32BE();
+		const int64 start = stream.pos(), end = start + size;
+		if (end > stream.size())
+			break;
+		const uint32 listOffset = stream.readUint32BE();
+		const uint32 flags = stream.readUint32BE();
+
+		// Strings for each platform, their offsets are first
+		stream.seek(start + listOffset);
+		const uint16 numStrings = stream.readUint16BE();
+		Common::Array<uint32> offsets;
+		for (uint j = 0; j <= numStrings && stream.pos() < end; j++)
+			offsets.push_back(stream.readUint32BE());
+		const int64 data = stream.pos();
+		for (uint j = 0; j < numStrings && j < offsets.size() && (flags & kInProjector); j++) {
+			if (data + offsets[j] + 3 > end)
+				break;
+			stream.seek(data + offsets[j]);
+			const byte tag = stream.readByte();
+			stream.readByte();	// Platform
+			const Common::String name = g_lingo->normalizeXLibName(stream.readPascalString());
+			if (tag == kFileNameTag && (g_lingo->_xlibTypes.getValOrDefault(name, 0) & kXtraObj))
+				g_lingo->openXLib(name, kXtraObj, Common::Path());
+		}
+		stream.seek(end);
+	}
+}
+
 bool Movie::loadArchive() {
 	Common::SeekableReadStreamEndian *r = nullptr;
 
 	// Config
 	if (!_cast->loadConfig())
 		return false;
+
+	if ((r = _movieArchive->getMovieResourceIfPresent(MKTAG('X', 'T', 'R', 'l'))) != nullptr) {
+		loadXtraList(*r);
+		delete r;
+	}
 
 	_version = _cast->_version;
 	_platform = _cast->_platform;

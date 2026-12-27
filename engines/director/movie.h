@@ -169,6 +169,7 @@ public:
 
 private:
 	void loadFileInfo(Common::SeekableReadStreamEndian &stream);
+	void loadXtraList(Common::SeekableReadStreamEndian &stream);
 
 	void queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1));
 	void queueSpriteEvent(Common::Queue<LingoEvent> &queue, LEvent event, int eventId, int spriteId);
