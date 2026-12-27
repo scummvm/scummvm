@@ -64,7 +64,6 @@ private:
 	static const int kExtendedSourceRecordSize = 18;
 	static const int kObjectLabelRecordSize = 8;
 	static const int kSourceFlagsField = 12;
-	// BTST.B #1 at 0x00007FBA tests the high byte of this big-endian authored flags word.
 	static const uint16 kSourceHasExtendedDataMask = 0x0200;
 	static const int kSourceRecordSize = 14;
 

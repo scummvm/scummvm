@@ -49,9 +49,8 @@ class TileScene {
 public:
 	TileScene();
 
-	// The layer contents, layer size, and scroll offsets that a full-screen presentation replaces, captured
-	// so that the room's layers can be put back afterwards. Patterns, palette, sprites, and the horizontal
-	// display mode are not included.
+	// The layer contents, layer size, and scroll offsets. Used to save state while showing temporary
+	// full screen animation in script action 5. (scared Scooby & Shaggy)
 	struct LayerState {
 		Common::Array<TileCell> backgroundLayer;
 		int backgroundHorizontalOffset;
@@ -84,9 +83,6 @@ public:
 	// Places packed tiles at their authored tile index while preserving existing scene tiles.
 	void loadTilesAt(Span<const uint8> packedTiles, int startTileIndex);
 
-	// Overwrites packed pattern bytes at an exact logical pattern-memory byte
-	// offset. Bytes absent from a partial final tile retain their current
-	// decoded pixels.
 	void overwritePackedPatternBytes(Span<const uint8> packedTileBytes,
 									 int destinationByteOffset);
 
@@ -112,11 +108,8 @@ public:
 	// inherit its sampled offset.
 	void setDynamicSprites(Span<const SpriteInstance> sprites);
 
-	// Ghidra ApplyMenuSpriteVerticalOffset (0x00008F40): non-cumulative
-	// displacement from the decoded sprite Y coordinates.
 	void setSpriteVerticalOffset(int offset);
 
-	// Places a contiguous rectangular tilemap asset into one logical scene layer.
 	void loadLayerRows(Span<const uint8> packedCells, TileLayer layer, int startColumn,
 					   int startRow,
 					   int columnCount, int rowCount);
@@ -168,7 +161,6 @@ public:
 	// Rotates the eight-color ramp animated by the first startup presentation.
 	void rotateFirstLogoRamp();
 
-	// Ghidra UpdateScrollingAndStreamTiles (0x0000FA78): signed plane displacements.
 	void setHorizontalOffsets(int foreground, int background);
 
 	// Replaces uniform plane displacement with one signed horizontal value per output scanline.

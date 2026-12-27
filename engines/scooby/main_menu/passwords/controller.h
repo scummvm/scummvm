@@ -48,15 +48,6 @@ class MainMenuController;
 
 class EpisodePasswordMenuController {
 public:
-	// Binds the shared episode prompt to menu, state, input, presentation, and handover owners.
-	// episodeInitializer: descriptor-backed episode progress initializer.
-	// presentation: logical menu plane, sprite, and text owner.
-	// inputState: comparison sample shared with option selection.
-	// passwordDisplay: two-row password text retained across menu phases.
-	// state: shared episode, progress, controller, and retrace state.
-	// mainMenu: owner of the recovered three-choice menu presenter, the shared title-options tail used by
-	//     the native row-two branch, the room handover reached by prompt row zero, the single- and
-	//     multi-retrace menu waits, and the audio command boundary.
 	EpisodePasswordMenuController(EpisodeInitializer &episodeInitializer,
 								  MainMenuPresentation &presentation,
 								  MainMenuInputState &inputState,
@@ -69,22 +60,15 @@ public:
 
 	// Selects episode one before entering the shared password and room handover.
 	// Returns the shared menu flow's room, menu, or host-close handover.
-	//
-	// Ghidra: runEpisodeOnePasswordMenu (0x00008FB8-0x00008FC1).
 	MainMenuExit runEpisodeOnePasswordMenu() {
-		// Ghidra 0x00008FB8-0x00008FBF: select the first descriptor-backed episode.
 		_state.episodeIndex = 0;
 
-		// Ghidra 0x00008FC0-0x00008FC1: skip the episode-two write and enter the shared password flow.
 		return runSharedEpisodePasswordMenu();
 	}
 
 	// Selects episode two before entering the shared password and room handover.
 	// Returns the shared menu flow's room, menu, or host-close handover.
-	//
-	// Ghidra: runEpisodeTwoPasswordMenu (0x00008FC2-0x00009161, 0x00009184-0x00009279).
 	MainMenuExit runEpisodeTwoPasswordMenu() {
-		// Ghidra 0x00008FC2-0x00008FC9: select the second descriptor-backed episode.
 		_state.episodeIndex = 1;
 		return runSharedEpisodePasswordMenu();
 	}

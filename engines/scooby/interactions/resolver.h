@@ -29,8 +29,7 @@
 #include "scooby/rooms/room_object.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Resolves cursor and actor positions against the room-object collision data read by Ghidra RunAdventure at
-// 0x00000BF4.
+// Resolves cursor and actor positions against the room-object collision data
 
 namespace Scooby {
 
@@ -45,17 +44,10 @@ public:
 
 	// Finds the highest-priority interaction under the adjusted room-space cursor.
 	// Returns the original one-based interaction identifier, or zero when no object is targeted.
-	//
-	// Ghidra: RunAdventure at 0x00000EA0-0x00001065 resolves episode descriptor fields +0x24 and +0x1C before
-	// traversing the complete room-object table. Dynamic shapes use half-open bounds; fixed actor-backed
-	// shapes retain their independent inclusive bounds.
 	int16 findAdjustedCursorInteraction();
 
 	// Finds the room interaction intersecting actor zero's current tile.
 	// Returns the original one-based interaction identifier, or zero when no object is intersected.
-	//
-	// Ghidra: RunAdventure at 0x000012CC-0x00001359 reloads the same two active-episode shape pointers before
-	// scanning every object through the inclusive final runtime index.
 	int16 findAutomaticInteraction();
 
 	// Managed-only mouse support (input/room_mouse_controller.h): the half-open tile rectangle of a dynamic

@@ -49,8 +49,6 @@ MainMenuController::MainMenuController(const ScoobyDooRom &rom, MainMenuPresenta
 }
 
 MainMenuExit MainMenuController::runMainMenu(const Common::Functor0<void> &beforeMenuRetrace) {
-	// Ghidra 0x00008196-0x00008199: fade before the write at 0x00008276 replaces
-	// g_pVerticalBlankCallback at 0xFF0000, retaining the callback installed by the prior phase in this call.
 	if (!_presenter.fadePaletteOut(&beforeMenuRetrace)) {
 		return MainMenuExit::HostClosed;
 	}
@@ -137,7 +135,6 @@ bool MainMenuController::runMenuReveal() {
 		_menuPresentation.commitRevealSceneBuffers(_wideRevealOffset == 0);
 		_menuPresentation.applyMenuSpriteVerticalOffset();
 
-		// Ghidra RunMainMenu 0x00008500-0x00008511: publish the staged reveal frame to plane A at C000.
 		_menuPresentation.commitStagedMenuPlane();
 		_state.retraceCountdown = kRevealCountdown;
 	}
@@ -163,7 +160,6 @@ bool MainMenuController::waitForRevealCommit(bool &skipRemainingReveal) {
 }
 
 MainMenuExit MainMenuController::prepareOptionsAndDispatch() {
-	// Ghidra RunMainMenu 0x0000851E-0x0000853D: reset both masks and recompose the completed reveal.
 	_wideRevealOffset = 0;
 	_narrowRevealOffset = 0;
 	_state.initializationFlags |= kRevealCompleteMask;
@@ -198,7 +194,6 @@ MainMenuExit MainMenuController::presentOptionsAndDispatch() {
 
 	_menuPresentation.commitMenuSceneBuffers();
 
-	// Ghidra RunMainMenu 0x0000859C-0x000085AD: publish the staged option frame to plane A at C000.
 	_menuPresentation.commitStagedMenuPlane();
 	if ((_state.initializationFlags & kAlternateMenuMask) != 0) {
 		_menuPresentation.writeIndexedTileRow(_passwordDisplay.rows()[0], 1, 7);
@@ -224,21 +219,17 @@ bool MainMenuController::waitForPendingCommit() {
 }
 
 Optional<int> MainMenuController::presentMenuAndSelectOption(int assetOffset, int optionCount) {
-	// Ghidra 0x00008D36-0x00008D41: preserve D0 while decoding the A0 asset into staging RAM.
 	_menuPresentation.stageByteRleData(assetOffset);
 
-	// Ghidra 0x00008D42-0x00008D51: drain the installed callback countdown and arm the next commit.
 	if (!waitForPendingCommit()) {
 		return Optional<int>();
 	}
 
 	_state.retraceCountdown = kSelectionCommitCountdown;
 
-	// Ghidra 0x00008D52-0x00008D67: commit composed tiles and publish the staged complete plane-A map.
 	_menuPresentation.commitMenuSceneBuffers();
 	_menuPresentation.commitStagedMenuPlane();
 
-	// Ghidra 0x00008D68-0x00008D69: restore D0 and fall through to SelectMainMenuOption at 0x00008D6A.
 	return selectMainMenuOption(optionCount, _baseTileIndex);
 }
 
@@ -288,7 +279,6 @@ MainMenuExit MainMenuController::dispatchSelection(DispatchTable dispatchTable, 
 }
 
 Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int baseTileIndex) {
-	// Ghidra 0x00008D6A-0x00008D8D: initialize sequence, cursor, cadence, limit, and input-baseline state.
 	DebugMenuUnlockSequence debugMenuUnlockSequence;
 	int cursorFrameIndex = 0;
 	int selectionOffset = 0;
@@ -298,7 +288,7 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 	// Managed-only mouse support: this loop reads hover and clicks itself (input/mouse_input.h).
 	MouseModeScope mouseMode(_input.mouse(), MouseInput::Mode::Handled);
 	while (true) {
-		// Ghidra 0x00008D8E-0x00008E11: stage both menu buffers and advance the original unlock sequence.
+		// stage both menu buffers and advance the original unlock sequence.
 		_state.retraceCountdown = kSelectionCommitCountdown;
 		_menuPresentation.composeWideMenuRevealTiles(_menuPresentation.animatedRowMaskOffset(), 0);
 		_menuPresentation.composeNarrowMenuRevealTiles(_menuPresentation.animatedRowMaskOffset(), 0);
@@ -332,7 +322,6 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 				}
 			}
 
-			// Ghidra 0x00008E12-0x00008E49: move one 24-pixel row on bounded Up and Down press edges.
 			if (_menuInputState.wasPressed(ControllerButtons::Up) && selectionOffset != 0) {
 				selectionOffset -= kMenuOptionSpacing;
 			}
@@ -342,9 +331,7 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 				selectionOffset += kMenuOptionSpacing;
 			}
 
-			// Ghidra 0x00008E4A-0x00008E69: accept only a newly pressed active-low Start bit.
 			if (_menuInputState.wasPressed(ControllerButtons::Start) || mouseAccepted) {
-				// Ghidra 0x00008EDC-0x00008F13: drain, commit, return the row index, and hide terminal sprite 12.
 				if (!waitForPendingCommit()) {
 					_menuPresentation.updateSelectionCursor(selectionOffset, Optional<uint16>());
 					return Optional<int>();
@@ -357,7 +344,6 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 				return Optional<int>(selection);
 			}
 
-			// Ghidra 0x00008E6A-0x00008E81: retain the sample, then run the callback poll and countdown.
 			_menuInputState.captureCurrent();
 			if (!waitForMainMenuVerticalBlank()) {
 				_menuPresentation.updateSelectionCursor(selectionOffset, Optional<uint16>());
@@ -365,7 +351,6 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 			}
 		}
 
-		// Ghidra 0x00008E82-0x00008EDB: commit and publish terminal sprite 12 with its two-commit frame cadence.
 		_menuPresentation.commitMenuSceneBuffers();
 		uint16 cursorAttributes = static_cast<uint16>(
 			baseTileIndex + kSelectionCursorFrameOffsets[static_cast<size_t>(cursorFrameIndex)]);
@@ -390,17 +375,14 @@ void MainMenuController::invokeMainMenuVBlank() {
 }
 
 MainMenuExit MainMenuController::runSoundTestMenu() {
-	// Ghidra 0x00009664 branches back into RunMainMenu at 0x0000851E after C drains the pending frame.
 	return _soundTest.run() ? prepareOptionsAndDispatch() : MainMenuExit::HostClosed;
 }
 
 MainMenuExit MainMenuController::commitSelectedRoom(int16 selectedRoomId) {
-	// Ghidra 0x00008CD6-0x00008CD9: fade while the menu callback remains installed.
 	if (!_presenter.fadePaletteOut(&_invokeMainMenuVBlankFunctor)) {
 		return MainMenuExit::HostClosed;
 	}
 
-	// Ghidra 0x00008CDA-0x00008D07: commit initialization state and the selected room.
 	_state.initializationFlags |= 0x01;
 	if (_state.roomId != selectedRoomId) {
 		_state.initialRoomPositionCoordinateOffset = 0;
@@ -408,24 +390,20 @@ MainMenuExit MainMenuController::commitSelectedRoom(int16 selectedRoomId) {
 
 	_state.roomId = selectedRoomId;
 
-	// Ghidra 0x00008D08-0x00008D33: hardware layout writes collapse into the room handover.
 	_state.videoFlags &= 0xFD;
 	return MainMenuExit::ContinueToRoom;
 }
 
 MainMenuExit MainMenuController::confirmRestart() {
-	// Ghidra 0x00008F8A-0x00008F93: present four options from the dedicated restart asset.
 	Optional<int> selection = presentMenuAndSelectOption(kRestartMenuAssetOffset, kRestartOptionCount);
 	if (!selection.hasValue()) {
 		return MainMenuExit::HostClosed;
 	}
 
-	// Ghidra 0x00008F94-0x00008F99: row zero branches to RunMainMenu at its 0x0000851E option phase.
 	if (selection.value() == 0) {
 		return prepareOptionsAndDispatch();
 	}
 
-	// Native nonzero rows fall through into RestartApplication at 0x00008F9A.
 	return _restartSequence.run(&_invokeMainMenuVBlankFunctor)
 			   ? MainMenuExit::RestartRequested
 			   : MainMenuExit::HostClosed;
@@ -433,7 +411,6 @@ MainMenuExit MainMenuController::confirmRestart() {
 
 MainMenuExit MainMenuController::runRoomSelectionMenu() {
 	while (true) {
-		// Ghidra 0x000088A2-0x000088B5: present the selector plane and seed its catalog position.
 		if (!presentCompressedMenuPlane(kRoomSelectionMenuAssetOffset)) {
 			return MainMenuExit::HostClosed;
 		}
@@ -443,12 +420,10 @@ MainMenuExit MainMenuController::runRoomSelectionMenu() {
 			return MainMenuExit::HostClosed;
 		}
 
-		// Ghidra 0x000088B6-0x000088BB: reserved IDs restart without replacing g_wSelectedRoomId.
 		if (selection.value() <= 1) {
 			continue;
 		}
 
-		// Ghidra 0x000088BC-0x000088D7: retain the room, restore all sprites, and tail-branch to 0x851E.
 		_selectedRoomId = selection.value();
 		_menuPresentation.restoreMainMenuSpriteLayout();
 		return prepareOptionsAndDispatch();
@@ -456,8 +431,6 @@ MainMenuExit MainMenuController::runRoomSelectionMenu() {
 }
 
 MainMenuExit MainMenuController::runRoomObjectRelocationMenu() {
-	// Ghidra 0x00008C40-0x00008C5F: restore the 95 binary-mask tiles, publish the complete selector
-	// plane, and retain both outcomes of the room-object catalog selection.
 	_menuPresentation.restoreBinaryMaskTiles();
 	if (!presentCompressedMenuPlane(kRoomObjectRelocationMenuAssetOffset)) {
 		return MainMenuExit::HostClosed;
@@ -468,8 +441,6 @@ MainMenuExit MainMenuController::runRoomObjectRelocationMenu() {
 		return MainMenuExit::HostClosed;
 	}
 
-	// Ghidra 0x00008C60-0x00008C7F: preserve the selected object index and record context while the
-	// room catalog receives that object's current room as its initial selection.
 	RoomObject &roomObject =
 		_state.roomObjects[static_cast<size_t>(selectedObjectIndex.value())];
 	Optional<int16> selectedRoomId = _roomSelection.select(roomObject.roomId);
@@ -477,8 +448,6 @@ MainMenuExit MainMenuController::runRoomObjectRelocationMenu() {
 		return MainMenuExit::HostClosed;
 	}
 
-	// Ghidra 0x00008C80-0x00008CBF: an unchanged room skips every mutation. Departing room one scans
-	// to the exact object and shifts every later index left; entering room one appends at the sentinel.
 	if (selectedRoomId.value() != roomObject.roomId) {
 		if (roomObject.roomId == kInventoryRoomId) {
 			size_t inventoryIndex = 0;
@@ -500,8 +469,6 @@ MainMenuExit MainMenuController::runRoomObjectRelocationMenu() {
 		roomObject.roomId = selectedRoomId.value();
 	}
 
-	// Ghidra 0x00008CC0-0x00008CD5: replace the selector highlight with all 13 immutable sprite records
-	// and translate the tail branch to RunMainMenu's shared 0x0000851E phase into its managed owner.
 	_menuPresentation.restoreMainMenuSpriteLayout();
 	return prepareOptionsAndDispatch();
 }

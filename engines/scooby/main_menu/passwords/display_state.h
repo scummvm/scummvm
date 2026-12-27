@@ -42,8 +42,6 @@ static const char kPasswordSymbols[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!+#%*?";
 class PasswordDisplayState {
 public:
 	// Gets the two 30-character rows projected from original shared text workspace
-	// g_abSharedTextWorkspace at 0xFF08BC-0xFF08F9. No image-backed value is consumed;
-	// Refresh replaces both rows before their first read.
 	const Common::Array<Common::String> &rows() const { return _rows; }
 
 	// Rebuilds both rows from the current room and the confirmed 29-byte password state.

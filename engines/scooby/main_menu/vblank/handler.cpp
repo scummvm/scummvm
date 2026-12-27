@@ -25,43 +25,34 @@ namespace Scooby {
 const Common::Array<int> MainMenuVBlankHandler::kLightningPaletteOffsets{0x16CF8, 0xA4F8, 0xA518, 0xA538};
 
 void MainMenuVBlankHandler::handleMainMenuVBlank() {
-	// Ghidra 0x0000A38C-0x0000A49F: gate and advance the complete periodic lightning state machine.
 	if ((_state.videoFlags & kMenuLightningEnabledMask) != 0) {
 		advanceLightning();
 	}
 
-	// Ghidra 0x0000A4A0-0x0000A4A3: advance every independent menu-animation output.
 	_presentation.advanceMenuAnimation((_state.initializationFlags & kMenuAnimationEnabledMask) != 0);
 
-	// Ghidra 0x0000A4A4-0x0000A4E7: continue through the independently installed shared callback tail.
 	handleInputVBlankTail();
 }
 
 void MainMenuVBlankHandler::handleInputVBlankTail() {
-	// Ghidra 0x0000A4A4-0x0000A4A7: publish the next active-low host input sample.
 	_input.pollControllers(_state, InputScreen::Menu);
 
-	// Ghidra 0x0000A4A8-0x0000A4BB: a held Start button sets room-script flag bit zero.
 	if (_state.isButtonDown(ControllerButtons::Start)) {
 		_state.roomScriptFlags |= 0x01;
 	}
 
-	// Ghidra 0x0000A4BC-0x0000A4CD: decrement the independent signed byte countdown through -1.
 	if (_state.auxiliaryRetraceCountdown >= 0) {
 		_state.auxiliaryRetraceCountdown--;
 	}
 
-	// Ghidra 0x0000A4CE-0x0000A4D5: release WaitForVerticalBlank's display-flag handshake.
 	_state.displayFlags &= 0xFE;
 
-	// Ghidra 0x0000A4D6-0x0000A4E5: decrement the caller-owned signed word countdown through -1.
 	if (_state.retraceCountdown >= 0) {
 		_state.retraceCountdown--;
 	}
 }
 
 void MainMenuVBlankHandler::advanceLightning() {
-	// Ghidra 0x0000A398-0x0000A425: advance an active strike or finish it and schedule the next one.
 	if (_lightningDelay < 0) {
 		_lightningFrameCountdown--;
 		if (_lightningFrameCountdown >= 0) {
@@ -83,7 +74,6 @@ void MainMenuVBlankHandler::advanceLightning() {
 		return;
 	}
 
-	// Ghidra 0x0000A426-0x0000A49F: expire the random delay, publish the flash, and select one region.
 	_lightningDelay--;
 	if (_lightningDelay >= 0) {
 		return;

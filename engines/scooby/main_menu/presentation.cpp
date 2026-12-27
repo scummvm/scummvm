@@ -146,8 +146,6 @@ void MainMenuPresentation::updateSelectionCursor(int verticalOffset, Optional<ui
 
 void MainMenuPresentation::updatePasswordGridCursors(int gridColumn, int gridRow, int displayPosition,
 													 int passwordRow) {
-	// Ghidra RunEpisodeTwoPasswordMenu 0x000091E6-0x00009243: replace the terminal table writes with
-	// two ordered logical cursors. Entry 12 keeps entry 13 behind it in the original link order.
 	Common::Array<SpriteInstance> cursors(2);
 	cursors[0] = SpriteInstance(kPasswordGridCursorBaseX + gridColumn * 8,
 								kPasswordGridCursorBaseY + gridRow * 16, 1,
@@ -254,10 +252,8 @@ void MainMenuPresentation::restoreMainMenuSpriteLayout() {
 }
 
 void MainMenuPresentation::writeCenteredTileRow(const Common::String &text, int rowIndex) {
-	// Ghidra 0x00009F30-0x00009F39: preserve A0 and count bytes through the NUL terminator.
 	int characterCount = getCharacterCount(text);
 
-	// Ghidra 0x00009F3A-0x00009F45: compute floor((32 - length) / 2) and tail-call the row writer.
 	writeIndexedTileRow(text, (kMenuPlaneColumns - characterCount) / 2, rowIndex);
 }
 

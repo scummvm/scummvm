@@ -41,7 +41,6 @@ bool SoundTestController::run() {
 }
 
 bool SoundTestController::runLoop() {
-	// Ghidra 0x0000940C-0x0000943B: retain the prior input, current animation, audio reset, and scene asset.
 	uint8 previousInput = _state.previousControllerOneInput;
 	composeAnimatedTiles();
 	_mainMenu.initializeAudioDriver();
@@ -51,7 +50,6 @@ bool SoundTestController::runLoop() {
 	int index = 0;
 	int displayedSelection = -1;
 
-	// Ghidra 0x0000943C-0x00009468: drain the prior frame, publish the sound-test plane, and commit tiles.
 	if (!waitForPendingCommit()) {
 		return false;
 	}
@@ -61,10 +59,8 @@ bool SoundTestController::runLoop() {
 	_presentation.commitMenuSceneBuffers();
 
 	while (true) {
-		// Ghidra 0x0000946C-0x0000947B: compose one animated menu frame without consuming selection state.
 		composeAnimatedTiles();
 		while (_state.retraceCountdown >= 0) {
-			// Ghidra 0x0000947C-0x00009667: update selection, preserve audio call sites, or take C's exit.
 			if (processInput(group, index, previousInput, displayedSelection)) {
 				_presentation.setTextPriority(false);
 				if (!waitForPendingCommit()) {
@@ -77,21 +73,18 @@ bool SoundTestController::runLoop() {
 				return true;
 			}
 
-			// Ghidra 0x00009668-0x0000967B: retain this sample while the callback advances the countdown.
 			previousInput = _state.controllerOneInput;
 			if (!_mainMenu.waitForMainMenuVerticalBlank()) {
 				return false;
 			}
 		}
 
-		// Ghidra 0x0000967C-0x00009692: publish the completed animation frame and detect a new selection.
 		_state.retraceCountdown = kUpdateCountdown;
 		_presentation.commitMenuSceneBuffers();
 		int selection = group * kIndicesPerFullGroup + index;
 		if (displayedSelection != selection) {
 			displayedSelection = selection;
 
-			// Ghidra 0x00009694-0x000096C3: select the NUL row, synchronize, clear, and center its name.
 			if (!_mainMenu.waitForMainMenuVerticalBlank()) {
 				return false;
 			}
@@ -100,7 +93,6 @@ bool SoundTestController::runLoop() {
 			_presentation.writeCenteredTileRow(_catalog.getName(selection), kDisplayRow);
 		}
 
-		// Ghidra 0x000096C4-0x000096EF: write the two hexadecimal selector cells at C51E and C520.
 		_presentation.writeIndexedTile(
 			static_cast<uint8>(kHexDigits[static_cast<size_t>(group)]),
 			kSelectionColumn, kSelectionRow);

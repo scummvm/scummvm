@@ -27,20 +27,11 @@
 #include "scooby/input/mouse.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Owns the host-input replacement for Ghidra PollControllers at 0x00009D34
-// without carrying Genesis controller-port hardware into managed code.
-//
-// Original controller-one state occupies current, prior, consumer baseline,
-// and accumulated-change bytes at 0xFF09E0, 0xFF09E2, 0xFF09E4, and
-// 0xFF09E6. The corresponding odd bytes belong to controller two and have
-// no runtime reader, so this owner retains only controller one's
-// active-low and transition semantics.
-
 namespace Scooby {
 
 class ControllerInput {
 public:
-	// Binds the process input owner to the recovered active-low input state.
+	// Binds the process input owner to the active-low input state.
 	ControllerInput()
 		: _backButton(ControllerButtons::A) {
 	}
@@ -50,17 +41,8 @@ public:
 	// a different recovered exit restore this value when they leave.
 	ControllerButtons _backButton;
 
-	// Reimplements Ghidra PollControllers at 0x00009D34, retaining its
-	// current, previous, baseline, and accumulated-change states without
-	// its controller-port or Z80-bus operations.
-	// Managed-only mouse support: screen selects the cursor image and how mouse activity maps onto the
-	// controller (mouse.h).
 	void pollControllers(RuntimeState &state, InputScreen screen);
 
-	// Consumes one Escape press used to skip exactly one current intro
-	// presentation. True only on the key-down edge reported by raylib.
-	// Every queued event is consumed through the same key-state tracking as getControllerButtons, so key
-	// releases that arrive during the intro are not lost (a lost release would leave that button held).
 	bool isIntroSkipPressed();
 
 	// Managed-only mouse support (mouse.h).

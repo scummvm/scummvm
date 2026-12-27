@@ -28,8 +28,7 @@
 
 #include "scooby/input/controller_buttons.h"
 
-// Tracks the exact held-button sequence stored at ROM 0x00010118 by Ghidra
-// SelectMainMenuOption at 0x00008D6A.
+// Tracks the exact held-button sequence stored at ROM 0x00010118
 
 namespace Scooby {
 
@@ -66,9 +65,6 @@ private:
 	// Original executable input bytes at 0x00010118-0x00010122.
 	static const Common::Array<uint8> kInputSequence;
 
-	// Replaces Ghidra g_wMainMenuUnlockSequenceProgress at 0xFF08BA. Original RAM has no
-	// image-backed initial value; SelectMainMenuOption explicitly initializes progress to zero
-	// before its first read.
 	int _progress = 0;
 };
 } // namespace Scooby

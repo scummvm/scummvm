@@ -24,9 +24,8 @@
 
 #include "common/scummsys.h"
 
-// Identifies the held directional and action inputs consumed by the
-// recovered input logic. [Flags] enum in the source -> enum class plus
-// bitwise operator overloads (C++11 enum class has no built-in bitwise ops).
+// Identifies the held directional and action inputs
+// [Flags] enum in the source -> enum class plus
 
 namespace Scooby {
 

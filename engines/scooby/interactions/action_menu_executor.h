@@ -47,19 +47,7 @@ class RoomScriptController;
 
 class InteractionActionMenuExecutor {
 public:
-	// Binds the menu's nested script lifetime to text, interface, animation, and retrace owners.
-	// rom: verified cartridge containing immutable generated-mask source data.
-	// scene: logical interface layer and pattern destination.
-	// graphicsWorkspace: aliased workspace used to preserve the selected interface half.
-	// state: shared interaction, script, actor, and input state.
-	// presenter: host retrace boundary used by native busy-wait handovers.
-	// actorAnimator: owner of the recovered actor-animation service.
-	// roomVBlank: owner of the installed room callback that advances asynchronous state.
-	// interactions: owner of the recovered actor-zero interaction-animation selector.
-	// roomScripts: owner of the non-consuming action registration scan and the execution-mode
-	//     room-script dispatcher.
-	// dialogue: shared interaction text and dialogue owner.
-	// actionMenu: owner of the action-prompt composition, publication, and left/right refresh boundaries.
+
 	InteractionActionMenuExecutor(
 		const ScoobyDooRom &rom, TileScene &scene,
 		SharedGraphicsWorkspace &graphicsWorkspace, RuntimeState &state,
@@ -69,14 +57,6 @@ public:
 		ActionMenuController &actionMenu);
 
 	// Runs registered interaction actions until the current or every nested script frame closes.
-	// Returns the managed handover from an original non-returning descendant, otherwise no value.
-	//
-	// Ghidra: runInteractionActionMenu (0x00001C0C). The complete body is 0x00001C0C-0x000020D1. The six
-	// 32-word interface rows at VRAM 0xAA80 or 0xAAC0 become a logical layer copy through the aliased
-	// 0xFF2C00-0xFF2D7F workspace. Ghidra g_wMenuScratch0 and g_dwMenuScratch2 at 0xFF0810-0xFF0815,
-	// g_pInteractionActionMenuScriptEnd at 0xFF0816-0xFF0819, and the native stack become managed nested-frame
-	// values because the first two slots have a separate non-overlapping main-menu lifetime. The five line
-	// counts at 0xFF081A-0xFF0823 remain shared across those nested frames.
 	Optional<SessionExit> runInteractionActionMenu();
 
 private:
@@ -106,7 +86,6 @@ private:
 		}
 	};
 
-	// Ghidra: RunInterfaceTransitionCountdown-equivalent inline loop shared by both original callers.
 	bool runInterfaceTransitionCountdown();
 
 	void publishBinaryMaskTiles(uint8 nonzeroPaletteIndex, uint8 zeroPaletteIndex,
@@ -115,11 +94,6 @@ private:
 
 	// Fills the selected interface half with the interaction mask tile cell.
 	// startColumn: caller-retained left or right 32-column interface destination.
-	//
-	// Ghidra: fillInteractionTextWindow (0x000022F2). The complete body is 0x000022F2-0x0000231F. Native D4
-	// retains VRAM 0xAA80 or 0xAAC0 across all four calls from RunInteractionActionMenu. Six rows of 32
-	// packed cells use a 0x80-byte plane stride. The hardware-only WriteSingleVramWord loop becomes one
-	// logical interface-layer fill; its final D0/D1 defaults have no managed consumer.
 	void fillInteractionTextWindow(int startColumn);
 
 	const ScoobyDooRom &_rom;

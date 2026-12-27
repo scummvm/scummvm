@@ -78,8 +78,6 @@ public:
 private:
 	RuntimeState &_state;
 
-	// Typed main-menu projection of Ghidra g_wSharedMenuAndSpriteScratch0010 at 0xFF0010.
-	// Selection writes it before any input read, so no image-backed value is consumed.
 	uint8 _previousInput{};
 };
 } // namespace Scooby

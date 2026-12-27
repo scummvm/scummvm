@@ -83,8 +83,6 @@ InteractionActionMenuExecutor::InteractionActionMenuExecutor(
 }
 
 Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() {
-	// Ghidra 0x00001C0C-0x00001C1B: preserve the first independent registration scan and the immediate
-	// zero-action return before changing any interface, interaction, or script-frame state.
 	Optional<SessionExit> initialScanExit = _roomScripts.runRoomScriptInitializationCommands();
 	if (initialScanExit.hasValue()) {
 		return initialScanExit;
@@ -94,14 +92,12 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		return Optional<SessionExit>();
 	}
 
-	// Ghidra 0x00001C1C-0x00001C39: clear the Window through its original draw boundary, hide the strip,
+	// Clear the Window through its original draw boundary, hide the strip,
 	// and set only interaction bit two before waiting for any existing transition.
 	_dialogue.drawDialogueText(DialogueTextSource(Common::String()));
 	_state.interactionStripColumn = -1;
 	_state.interactionFlags |= kInteractionMenuActiveMask;
 
-	// Ghidra 0x00001C40-0x00001C69: the native spin observes an interrupt-owned signed byte. Managed
-	// continuations service that callback, then preserve both display-side branches after clearing bit three.
 	while (_state.roomInterfaceTransitionCountdown >= 0) {
 		if (!waitForRoomRetrace()) {
 			return Optional<SessionExit>(SessionExit::HostClosed);
@@ -112,28 +108,20 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 	bool savedBlockOnRight = (_state.displayFlags & kDisplaySideMask) == 0;
 	int interfaceStartColumn = savedBlockOnRight ? kInterfaceBlockColumnCount : 0;
 
-	// Ghidra 0x00001C6A-0x00001C8B: replace all 192 ReadSingleVramWord calls with the same six complete
-	// 32-cell rows and 0x80-byte row stride in the logical interface layer.
 	_scene.copyPackedLayerRows(_graphicsWorkspace.interfaceTileBlock(), TileLayer::Interface,
 							   interfaceStartColumn, kInterfaceBlockStartRow, kInterfaceBlockColumnCount,
 							   kInterfaceBlockRowCount);
 
-	// Ghidra 0x00001C8C-0x00001CA7: retain the distinct fill boundary, then update animations before every
-	// signed-countdown test until the installed room callback advances the value below zero.
 	fillInteractionTextWindow(interfaceStartColumn);
 	if (!runInterfaceTransitionCountdown()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
 
-	// Ghidra 0x00001CA8-0x00001CC3: the initial native saved pointers, depth zero, and cleared used word
-	// become one typed base frame. The shared line counts retain their process lifetime across every frame.
 	InteractionActionMenuFrame currentFrame(_state.roomScriptCurrentOffset, _state.roomScriptEndOffset, 0);
 	Common::Array<InteractionActionMenuFrame> parentFrames;
 	Common::Array<int16> &lineCounts = _state.interactionActionLineCounts;
 
 	while (true) {
-		// Ghidra 0x00001CC4-0x00001CE5: restore the current frame's full script window, rescan it without
-		// consuming that window, and preserve the zero-count branch that unwinds exactly one frame.
 		_state.roomScriptCurrentOffset = currentFrame.scriptStartOffset;
 		_state.roomScriptEndOffset = currentFrame.scriptEndOffset;
 		Optional<SessionExit> frameScanExit = _roomScripts.runRoomScriptInitializationCommands();
@@ -151,8 +139,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			continue;
 		}
 
-		// Ghidra 0x00001CE6-0x00001D21: fill the selected interface half, regenerate its six-palette mask,
-		// and retain the release loop until both active-low action buttons are simultaneously released.
 		fillInteractionTextWindow(interfaceStartColumn);
 		_state.interfaceTileAttributes &= kInterfacePaletteClearMask;
 		publishBinaryMaskTiles(6, 0, _state.interfaceTileAttributes);
@@ -163,8 +149,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			}
 		}
 
-		// Ghidra 0x00001D22-0x00001D71: draw each registered unused entry in order, retain line counts for
-		// used entries, and stop on either the complete signed count or the five-row boundary.
 		int16 visibleRow = 0;
 		int16 remainingActions = static_cast<int16>(_state.interactionActions.count());
 		int actionIndex = 0;
@@ -186,8 +170,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			}
 		}
 
-		// Ghidra 0x00001D72-0x00001DA9: publish the initial strip geometry, then scan all five flag bits
-		// from four down to zero without constraining the scan to the current registered count.
 		int16 selectedRow = 0;
 		_state.interactionStripHeightAttributes = static_cast<uint16>((lineCounts[0] - 1) << 8);
 		_state.interactionStripRow = 0;
@@ -204,8 +186,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		MouseInput::Mode previousMouseMode = mouse.mode();
 		mouse.setMode(MouseInput::Mode::Handled);
 		while (true) {
-			// Ghidra 0x00001DAA-0x00001E57: request one strip publication, update actor frames, preserve
-			// both edge-triggered direction branches and every used-entry skip, then wait for bit zero to clear.
 			_state.displayFlags |= kInteractionStripPublicationMask;
 			_actorAnimator.updateActorAnimationFrames();
 
@@ -274,7 +254,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 				}
 			}
 
-			// Ghidra 0x00001E5A-0x00001E79: either held action button selects; both released repeat the
+			// Either held action button selects; both released repeat the
 			// complete publication loop. The strip is hidden before any selected-entry side effect.
 			if (!_state.isButtonDown(ControllerButtons::B) &&
 				!_state.isButtonDown(ControllerButtons::A) && !mouseChose) {
@@ -288,15 +268,13 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		// Managed-only mouse support: dialogue after the choice takes clicks again.
 		mouse.setMode(previousMouseMode);
 
-		// Ghidra 0x00001E7A-0x00001EF5: mark the exact selected bit, preserve the separate fill, mask,
-		// text, random-animation, and dismissal boundaries, then restart actor zero at position plus four.
 		currentFrame.usedFlags |= 1 << selectedIndex;
 		const InteractionAction &selectedAction = _state.interactionActions[selectedIndex];
 		fillInteractionTextWindow(interfaceStartColumn);
 		_state.interfaceTileAttributes &= kInterfacePaletteClearMask;
 		publishBinaryMaskTiles(6, 1, _state.interfaceTileAttributes);
 		_dialogue.drawDialogueText(DialogueTextSource(selectedAction.labelTextOffset));
-		_interactions.chooseRandomInteractionAnimation();
+		_interactions.chooseRandomShaggyInteractionAnimation();
 		_state.interactionFlags |= kInteractionAnimationMask;
 		Optional<SessionExit> dismissalExit = _dialogue.waitForDialogueDismissal();
 		if (dismissalExit.hasValue()) {
@@ -307,22 +285,16 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
 		_state.actorAnimationRestartFlags |= kShaggyActorMask;
 
-		// Ghidra 0x00001EF6-0x00001F2D: publish the selected state word and its exact signed-length script
-		// window while retaining the independently addressed response pointer.
 		_state.selectedInteractionActionStateValue = selectedAction.roomObjectStateValue;
 		_state.roomScriptCurrentOffset = selectedAction.scriptStartOffset;
 		_state.roomScriptEndOffset = selectedAction.scriptStartOffset + selectedAction.scriptLength;
 
-		// Ghidra 0x00001F2E-0x00001F6D: clear text through DrawDialogueText, derive both palette arguments
-		// from the description low byte, OR palette bits into shared attributes, and regenerate all mask tiles.
 		_dialogue.drawDialogueText(DialogueTextSource(Common::String()));
 		uint8 descriptionOptions = static_cast<uint8>(_state.interactionDescriptionFlags);
 		uint8 nonzeroPaletteIndex = static_cast<uint8>(descriptionOptions & 0x0F);
 		_state.interfaceTileAttributes |= static_cast<uint16>((descriptionOptions & 0x30) << 9);
 		publishBinaryMaskTiles(nonzeroPaletteIndex, 1, _state.interfaceTileAttributes);
 
-		// Ghidra 0x00001F6E-0x00001FBB: preserve all three independent signed-negative guards before
-		// assigning a fixed object's actor slot, forcing its delay ready, and setting only its restart bit.
 		int16 roomObjectIndex = static_cast<int16>(_state.currentInteraction - 3);
 		if (roomObjectIndex >= 0) {
 			int8 fixedPositionIndex = _state.roomObjects[roomObjectIndex].fixedPositionIndex;
@@ -334,8 +306,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			}
 		}
 
-		// Ghidra 0x00001FBC-0x00001FE9: present the response, clear it through the distinct draw boundary,
-		// clear the complete automatic byte, execute the selected script, and restore only its start cursor.
 		Optional<SessionExit> responseExit =
 			_dialogue.presentDialogueAndWait(DialogueTextSource(selectedAction.responseDialogueOffset));
 		if (responseExit.hasValue()) {
@@ -352,8 +322,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 
 		_state.roomScriptCurrentOffset = selectedScriptStartOffset;
 
-		// Ghidra 0x00001FEA-0x0000202D: automatic bit zero unwinds one frame; room-script bit two selects
-		// the separate full-unwind path; otherwise save the complete current frame and enter the selected script.
 		if ((_state.automaticInteractionFlags & kAutomaticFrameUnwindMask) != 0) {
 			if (parentFrames.empty()) {
 				break;
@@ -365,7 +333,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		}
 
 		if ((_state.roomScriptFlags & kRoomScriptMenuExitMask) != 0) {
-			// Ghidra 0x0000202E-0x00002049: clear only bit two and discard every saved nested frame.
 			_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptMenuExitMask);
 			parentFrames.clear();
 			break;
@@ -375,12 +342,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		currentFrame = InteractionActionMenuFrame(_state.roomScriptCurrentOffset, _state.roomScriptEndOffset, 0);
 	}
 
-	// Ghidra 0x0000204A-0x00002069: each ordinary unwind decrements one logical depth and either restores
-	// the prior used flags plus both script pointers or converges here after the base frame becomes negative.
-
-	// Ghidra 0x0000206A-0x000020BB: hide and refill the strip, run the second inclusive transition
-	// countdown, restore all 192 saved interface words, and generate the cleanup mask from cleared local
-	// attributes without writing that cleared value back to g_wInterfaceTileAttributes.
 	_state.interactionStripColumn = -1;
 	fillInteractionTextWindow(interfaceStartColumn);
 	if (!runInterfaceTransitionCountdown()) {
@@ -394,8 +355,6 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 						   static_cast<uint16>(_state.interfaceTileAttributes &
 											   kInterfacePaletteClearMask));
 
-	// Ghidra 0x000020BC-0x000020D1: clear only interaction bit two, retain the distinct VBlank, prompt
-	// commit, and prompt refresh calls in order, then return normally.
 	_state.interactionFlags &= static_cast<uint8>(~kInteractionMenuActiveMask);
 	if (!waitForRoomRetrace()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
@@ -435,17 +394,11 @@ bool InteractionActionMenuExecutor::waitForRoomRetrace() {
 }
 
 void InteractionActionMenuExecutor::fillInteractionTextWindow(int startColumn) {
-	// Ghidra 0x000022F2-0x000022FB: add the interaction-mask tile delta to the complete packed interface
-	// attribute word with native word wrapping.
 	uint16 replacementCellWord = static_cast<uint16>(
 		_state.interfaceTileAttributes + kInterfaceMaskTileBaseDelta);
 	TileCell replacementCell = decodeTileCell(replacementCellWord);
 
-	// Ghidra 0x000022FC-0x00002315: replace six DBF rows of 32 explicit VRAM word writes and their
-	// 0x80-byte row stride with the corresponding logical interface rectangle.
 	_scene.fillLayerRows(replacementCell, TileLayer::Interface, startColumn, kInterfaceBlockStartRow,
 						 kInterfaceBlockColumnCount, kInterfaceBlockRowCount);
-
-	// Ghidra 0x00002316-0x0000231F: returned D0=0x000F and D1=0x0010 are overwritten on every caller path.
 }
 } // namespace Scooby

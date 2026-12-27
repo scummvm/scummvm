@@ -29,12 +29,7 @@
 #include "scooby/input/controller_buttons.h"
 #include "scooby/input/room_mouse_controller.h"
 
-// MANAGED-ONLY MOUSE SUPPORT. Nothing in this file exists in the original game.
-//
-// The recovered game logic reads only the active-low controller byte. Mouse support is layered on top of it:
-// mouse activity is turned into the same controller presses the original reads (a short "pulse"), or,
-// on screens that opt in, into a directly hovered selection. With the mouse unused, every recovered input
-// path behaves exactly as before.
+// MANAGED-ONLY MOUSE SUPPORT.
 //
 // The device used last owns the pointer: any keyboard or pad action hides the mouse cursor and stops
 // mouse-driven behaviour until the mouse moves or clicks again.

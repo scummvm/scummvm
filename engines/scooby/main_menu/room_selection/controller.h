@@ -41,11 +41,6 @@ class MainMenuController;
 
 class RoomSelectionController {
 public:
-	// Binds authored room labels and selector presentation to the installed menu callback.
-	// catalog: both decoded episode room-name catalogs.
-	// presentation: logical menu text and sprite owner.
-	// state: managed controller samples retained by the menu callback.
-	// mainMenu: owner of the menu retrace wait, including callback and host-close handling.
 	RoomSelectionController(const RoomSelectionCatalog &catalog,
 							MainMenuPresentation &presentation,
 							RuntimeState &state, MainMenuController &mainMenu)
@@ -56,8 +51,6 @@ public:
 	// Displays the active room catalog until B confirms one room identifier.
 	// initialRoomId: initial selection supplied through original register D0.
 	// Returns the selected room ID, or empty after a host close request.
-	//
-	// Ghidra: SelectRoomFromCatalog (0x000088D8-0x00008A9B).
 	Optional<int16> select(int16 initialRoomId);
 
 private:

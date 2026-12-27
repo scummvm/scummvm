@@ -34,8 +34,7 @@
 #include "scooby/randomness/deterministic_random.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Coordinates cursor, automatic, and selected-interaction state recovered from Ghidra RunAdventure at
-// 0x00000BF4.
+// Coordinates cursor, automatic, and selected-interaction state
 
 namespace Scooby {
 
@@ -44,15 +43,6 @@ class RoomScriptController;
 
 class InteractionController {
 public:
-	// Binds interaction state transitions to collision resolution, action menus, and retraces.
-	// rom: verified cartridge address space containing interaction tables.
-	// state: shared runtime state.
-	// waitForRoomVerticalBlank: callback-aware room frame boundary used by automatic interactions.
-	// random: shared original random-value owner.
-	// actionMenu: shared owner of action selection and prompt publication.
-	// dialogue: shared owner of dialogue and interaction text rendering.
-	// interactionActionMenu: complete interaction-action choice and nested-frame owner.
-	// roomScripts: owner of the mode-selecting room-script dispatcher and the separate initialization scan.
 	InteractionController(const ScoobyDooRom &rom, RuntimeState &state,
 						  Common::Functor0<bool> &waitForRoomVerticalBlank,
 						  DeterministicRandom &random,
@@ -70,18 +60,10 @@ public:
 	// restartRoomLoop: receives whether the original explicit retrace branches directly to the top of
 	//     RunAdventure.
 	// Returns a nested exit or host-close handover, otherwise no value.
-	//
-	// Ghidra: RunAdventure (0x000012CC-0x000013AC). A completed automatic interaction waits one
-	// callback-aware retrace at 0x000013A6 and branches to 0x00000D38, bypassing the actor update at
-	// 0x000013B0.
 	Optional<SessionExit> updateAutomaticInteraction(bool &restartRoomLoop);
 
-	// Selects and restarts actor zero's random interaction animation when transitions permit it.
-	//
-	// Ghidra: chooseRandomInteractionAnimation (0x000020DA). The complete body is 0x000020DA-0x00002137. The
-	// random term uses the shared deterministic sequence and all animation arithmetic remains 16-bit.
-	// Position two is rewritten to zero; position three is remapped only locally.
-	void chooseRandomInteractionAnimation();
+	// Selects and restarts Shaggy's random interaction animation when transitions permit it.
+	void chooseRandomShaggyInteractionAnimation();
 
 	// Updates cursor targeting or the bottom action menu according to the recovered Y split.
 	// Returns false when the host requests shutdown during menu processing.
@@ -89,30 +71,13 @@ public:
 
 	// Runs the current selected interaction through scanning, execution, and fallback dialogue.
 	// Returns the managed handover from an original non-returning descendant, otherwise no value.
-	//
-	// Ghidra: runSelectedInteraction (0x000019B0). The complete body is 0x000019B0-0x00001BD9. Descriptor
-	// fields +0x28 and +0x2C select eight-byte interaction records and their script base. The 11
-	// dialogue-template pointers occupy 0x0002FEA0-0x0002FECB; byte-one placeholders select the complete
-	// NUL-terminated ranges 0x0002FFDB-0x0002FFE7. Typed script offsets and composed text replace the native
-	// register and shared-workspace aliases without merging any original callee boundary.
 	Optional<SessionExit> runSelectedInteraction();
 
 	// Redraws the room name or complete interaction prompt when its recovered state snapshot changes.
-	//
-	// Ghidra: refreshInteractionDisplay (0x0000A828). The complete body is 0x0000A828-0x0000A983. The managed
-	// text source preserves whether A0 addressed immutable ROM text or the shared composed-text workspace
-	// without retaining the original RAM alias.
 	void refreshInteractionDisplay();
 
 	// Scans eligible room objects and executes each marked automatic-interaction script.
 	// Returns the managed handover from an original non-returning script path, otherwise no value.
-	//
-	// Ghidra: processAutomaticInteractions (0x0000AFDA). The complete body is 0x0000AFDA-0x0000B0B7.
-	// Descriptor fields +0x28 and +0x2C select eight-byte interaction records and their relative script base.
-	// The native pre-decrement and DBF visit all decoded room objects except the terminal record: 180
-	// episode-zero records or 154 episode-one records. Both script lengths are signed words, and normal
-	// return restores the complete saved automatic-interaction byte and script window. A managed
-	// non-returning handover bypasses that restore.
 	Optional<SessionExit> processAutomaticInteractions();
 
 private:
@@ -158,23 +123,11 @@ private:
 	static const uint8 kUseToConnectorMask = 0x01;
 	static const int16 kInventoryRoomId = 1;
 
-	// Appends one cartridge byte string to the shared managed text workspace.
-	// sourceOffset: cartridge offset of the first source byte.
-	// destination: current shared-workspace content receiving the copied bytes.
-	//
-	// Ghidra: copyNullTerminatedString (0x00005B56). The complete body is 0x00005B56-0x00005B5D. The managed
-	// workspace carries its NUL implicitly, so appending the next source naturally resumes where the original
-	// caller backed A1 onto the copied terminator.
 	void copyNullTerminatedString(int sourceOffset, Common::String &destination);
 
 	// Resolves one interaction identity to its immutable display-label address.
 	// interaction: signed interaction word selected by room or cursor state.
 	// Returns the cartridge offset of the selected NUL-terminated label.
-	//
-	// Ghidra: resolveInteractionLabelAddress (0x00005B5E). The complete body is 0x00005B5E-0x00005B91. Active
-	// episode descriptor fields +0x20 and +0x28 select the shared label base and eight-byte record table.
-	// Each ordinary record's second longword is an unsigned base-relative displacement; identities one and
-	// two select fixed ROM labels instead.
 	int resolveInteractionLabelAddress(int16 interaction);
 
 	const ScoobyDooRom &_rom;

@@ -41,11 +41,6 @@ class MainMenuController;
 
 class RoomObjectSelectionController {
 public:
-	// Binds authored object labels and managed runtime state to the installed menu callback.
-	// catalog: both decoded episode room-object catalogs.
-	// presentation: logical menu text and sprite owner.
-	// state: managed room-object and controller state retained by the menu callback.
-	// mainMenu: owner of the menu retrace wait, including callback and host-close handling.
 	RoomObjectSelectionController(const RoomObjectSelectionCatalog &catalog,
 								  MainMenuPresentation &presentation, RuntimeState &state,
 								  MainMenuController &mainMenu)
@@ -55,8 +50,6 @@ public:
 
 	// Displays the active episode's room-object catalog until B confirms one record.
 	// Returns the selected object index, or empty after a host close request.
-	//
-	// Ghidra: SelectRoomObjectFromCatalog (0x00008AB4-0x00008C3F).
 	Optional<int16> select();
 
 private:

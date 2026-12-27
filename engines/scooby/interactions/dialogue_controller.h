@@ -44,15 +44,6 @@ class InteractionController;
 
 class DialogueController {
 public:
-	// Binds shared text drawing and dialogue lifetimes to the logical Window plane.
-	// rom: verified cartridge containing immutable text.
-	// scene: logical scene receiving Window cells and clipping.
-	// state: shared text attributes, countdown, and Window position state.
-	// presenter: host retrace boundary used while dialogue remains visible.
-	// actorAnimator: owner of the recovered actor-animation service.
-	// roomVBlank: owner of the installed room callback that polls controls and publishes frame state.
-	// interactions: owner of the automatic-interaction scan and interaction-animation selection reached
-	//     while a dialogue remains visible.
 	DialogueController(const ScoobyDooRom &rom, TileScene &scene,
 					   RuntimeState &state,
 					   FramePresenter &presenter,
@@ -65,9 +56,6 @@ public:
 
 	// Clears the Window plane and draws centered, wrapped text from row one.
 	// source: immutable cartridge text or one managed shared-buffer composition.
-	//
-	// Ghidra: drawDialogueText (0x0000A054). The complete body is 0x0000A054-0x0000A12F. VRAM 0xD000-0xD7FF
-	// becomes a logical 32x32 Window layer; register 18 becomes its byte-accurate vertical clipping state.
 	void drawDialogueText(const DialogueTextSource &source);
 
 	// Draws one wrapped interaction label and publishes its line-based display countdown.
@@ -75,38 +63,19 @@ public:
 	// row: signed row offset within the six-row interaction block.
 	// horizontalOffset: signed column offset selecting the left or right interface half.
 	// Returns the wrapping signed-word count of rendered lines.
-	//
-	// Ghidra: drawTimedInteractionText (0x00009FA2). The complete body is 0x00009FA2-0x0000A053. Destination
-	// 0xAA82 + row*0x80 + horizontalOffset*2 and every row advance retain word wrapping. Lines wrap at 30
-	// source bytes by searching backward for a space or a hyphen one byte ahead, without a delimiter-free
-	// fallback. Hardware-only WriteSingleVramWord calls become logical interface cells. The low word of
-	// unsigned line count times 300 replaces g_wTextDisplayCountdown (0xFF080A-0xFF080B).
 	int16 drawTimedInteractionText(const DialogueTextSource &source, int16 row,
 								   int16 horizontalOffset);
 
 	// Clears the shared text source and redraws the Window from its empty contents.
-	//
-	// Ghidra: clearDialogueText (0x0000A172). The complete body is 0x0000A172-0x0000A181. An empty managed
-	// source replaces the NUL written at g_abSharedTextWorkspace (0xFF08BC) without recreating that aliased
-	// workspace.
 	void clearDialogueText();
 
 	// Draws one dialogue, waits for dismissal, and restores its hidden Window state.
 	// source: immutable cartridge text or one managed shared-workspace composition.
 	// Returns the managed handover from an original non-returning dismissal path, otherwise no value.
-	//
-	// Ghidra: presentDialogueAndWait (0x0000A130). The complete body is 0x0000A130-0x0000A171. Logical Window
-	// clipping replaces the register-18 write of 0x9202 while preserving byte value two, publication order,
-	// and flag restoration.
 	Optional<SessionExit> presentDialogueAndWait(const DialogueTextSource &source);
 
 	// Services room activity until dialogue timing, script state, or released input dismisses the text.
 	// Returns the managed handover from a nested non-returning path, otherwise no value.
-	//
-	// Ghidra: waitForDialogueDismissal (0x0000A18C). The complete body is 0x0000A18C-0x0000A235. Timing data
-	// at 0x0000A182-0x0000A18B is retained as the five big-endian words 10, 5, 2, 1, 0; its signed word byte
-	// offset selects the unsigned decrement whose subtraction carry dismisses text. Managed room callbacks
-	// replace the original asynchronous VBlank service inside input-release spins.
 	Optional<SessionExit> waitForDialogueDismissal();
 
 private:

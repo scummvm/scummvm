@@ -31,22 +31,12 @@
 #include "scooby/runtime/runtime_state.h"
 #include "scooby/main_menu/sound_test/catalog.h"
 
-// Owns the sound-test selection, presentation, input cadence, and return path recovered from
-// RunSoundTestMenu at 0x0000940C. Audio calls remain an explicit silent handover.
-
 namespace Scooby {
 
 class MainMenuController;
 
 class SoundTestController {
 public:
-	// Binds the recovered loop to its catalog, menu scene, input state, and host handovers.
-	// catalog: decoded labels and managed command mapping for all 87 selections.
-	// presentation: logical owner of menu composition and indexed text writes.
-	// input: controller sampler whose semantic Back binding is scoped to this menu.
-	// state: shared controller and signed-retrace state used by the installed callback.
-	// mainMenu: owner of the host wait that invokes the installed main-menu callback once, and of the
-	//     gemsStopAll/gemsStartSong boundaries retained at each original call site.
 	SoundTestController(const SoundTestCatalog &catalog, MainMenuPresentation &presentation,
 						ControllerInput &input, RuntimeState &state,
 						MainMenuController &mainMenu)
@@ -54,10 +44,8 @@ public:
 		  _mainMenu(mainMenu) {
 	}
 
-	// Runs the complete recovered sound-test loop until C returns to the main-menu options.
+	// Runs the sound-test loop until C returns to the main-menu options.
 	// Returns false when the host closes during an original retrace wait.
-	//
-	// Ghidra: RunSoundTestMenu (0x0000940C-0x000096F3).
 	bool run();
 
 private:
