@@ -27,7 +27,7 @@ namespace Runaway3 {
 void RunawayEngine::startChapter4() {
 	byte *flags = _state.flags;
 	if (_state.hospitalItems.empty()) {
-		// Direct starts and version 1 cabin saves have no hospital inventory.
+		// Direct starts in chapters 3 and 4 have no hospital inventory.
 		_state.items = {kChips, kFunnel, kFlower, kMachete, kMints, kPill, kBoard, kClips,
 			kKey, kWeight, kPlans, kFlashlight};
 		flags[kMetGabbo] = flags[kEnteredBedroom] = flags[kMetMarcelo] = flags[kCheckedPillow] = 1;

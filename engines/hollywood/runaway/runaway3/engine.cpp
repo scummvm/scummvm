@@ -71,7 +71,7 @@ Common::Error RunawayEngine::run() {
 			playEnding();
 		else if (boot == 4)
 			startChapter4();
-		else if (boot == 6 || (boot >= 6010 && boot <= 6060 && findRoom(boot)))
+		else if (boot == 6 || boot == 7013 || (boot >= 6010 && boot <= 6110 && findRoom(boot)))
 			startChapter6(boot);
 		else if (boot == 5)
 			startChapter5();
@@ -108,7 +108,8 @@ void RunawayEngine::take(byte item, uint32 speech) {
 	_inventory = true;
 	_spot = item;
 	_audio.play("RESOURCE.S00", 1, Audio::Mixer::kSFXSoundType, _effect, 190);
-	speak(speech);
+	if (speech)
+		speak(speech);
 	_inventory = false;
 	_spot = 0;
 }
@@ -233,7 +234,9 @@ void RunawayEngine::tick() {
 				advanceSheriff();
 			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
-			if (_state.room == kGoldenChicken) {
+			if (_state.room == kAwning)
+				advanceBull();
+			else if (_state.room == kGoldenChicken) {
 				_npcFrame = (_npcFrame + 1) % 55;
 				if (_state.flags[kTestedRubble] != 2 && (_animation != 4 || _frame < 55 || _frame > 172)) {
 					if (_npcFrame == 0 || _npcFrame == 27)

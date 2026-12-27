@@ -100,6 +100,9 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 	case 4:
 		if (look) {
 			say(11, _random.getRandomNumber(2));
+		} else if (flags[kChapter6Phase] == 3) {
+			walkTo(826, 379, 0);
+			enterAwning();
 		} else {
 			say(10, flags[kTriedAvenue] ? _random.getRandomNumber(2) : 0);
 			flags[kTriedAvenue] = 1;

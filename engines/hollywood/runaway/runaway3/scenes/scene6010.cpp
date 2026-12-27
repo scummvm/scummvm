@@ -77,7 +77,13 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 2:
-		say(5, 0);
+		if (look) {
+			say(5, 0);
+		} else {
+			walkTo(708, 496, 7);
+			animate(6, 0, 25);
+			enterConstruction();
+		}
 		break;
 	case 3:
 		if (look)
@@ -110,7 +116,7 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(14, _random.getRandomBit());
 		} else {
-			say(15, flags[kSeenScaffold] ? flags[kChapter6Phase] : 0);
+			say(15, flags[kSeenScaffold] ? MIN<int>(flags[kChapter6Phase], 2) : 0);
 			flags[kSeenScaffold] = 1;
 		}
 		break;

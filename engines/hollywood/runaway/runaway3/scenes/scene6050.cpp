@@ -30,6 +30,14 @@ void RunawayEngine::enterLaundry(bool intro) {
 	_state.flags[kFreightLiftUp] = !intro;
 	if (!intro) {
 		enter(kLaundry, Common::Point(805, 280), 3);
+		if (_state.flags[kBullLaundry] == 1) {
+			say(0, 70);
+			_state.facing = 4;
+			say(0, 71);
+			_state.flags[kBullLaundry] = 2;
+			enterAwning();
+			return;
+		}
 		if (!_state.flags[kEnteredLaundry]) {
 			say(0, 60);
 			_state.flags[kEnteredLaundry] = 1;
@@ -310,6 +318,8 @@ void RunawayEngine::laundryAction(byte spot, Verb verb, byte item) {
 			showLaundryChute(true);
 			animate(26, 0, 24, 27);
 			talkThroughChute();
+			if (checkPlan())
+				return;
 			if (_background.h == kHeight) {
 				showLaundryChute(false);
 				_state.facing = 4;
@@ -414,7 +424,10 @@ void RunawayEngine::talkThroughChute() {
 			_companion = 23;
 			_frame = 40;
 			take(kSuit, lineId(0, 51));
-			say(0, flags[kPaintedCase] ? 53 : 52);
+			if (!flags[kPaintedCase])
+				say(0, 52);
+			else if (flags[kCaseContents] < 3 || !flags[kGotScript])
+				say(0, 53);
 			animate(24, 0, 8, 25);
 			_state.position = Common::Point(679, 511);
 			_state.facing = 7;

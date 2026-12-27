@@ -118,7 +118,10 @@ void RunawayEngine::updateAmbience() {
 				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], volume, true, UINT32_MAX, &pan);
 			}
 		}
-	} else if ((_state.room == kAlley || _state.room == kLadder || _state.room == kScaffold) && !_ambience[0].isPlaying()) {
+	} else if (_state.room == kRooftop) {
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 128, true);
+		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[1], 128, true);
+	} else if (isAlleyExterior(_state.room) && !_ambience[0].isPlaying()) {
 		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 128, true);
 	} else if (_state.room == kIroningRoom && _state.flags[kWindowOpen]) {
 		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 51, true);
@@ -172,14 +175,14 @@ void RunawayEngine::updateMusic() {
 		sample = _state.flags[kHospitalPhase] == kMedicated ? 51 : 50;
 	} else if (_state.room == kBedroom) {
 		sample = 8 + _random.getRandomNumber(1);
-	} else if (_state.room == kAlley || _state.room == kScaffold) {
-		sample = 5;
-	} else if (_state.room == kLadder) {
-		sample = 6;
+	} else if (isAlleyExterior(_state.room)) {
+		sample = 5 + _random.getRandomNumber(2);
 	} else if (_state.room == kFinnegan) {
-		sample = 7;
+		sample = 8 + _random.getRandomBit();
 	} else if (_state.room == kLaundry) {
-		sample = 8;
+		sample = 10;
+	} else if (_state.room == kRooftop) {
+		sample = 11 + _random.getRandomBit();
 	} else if (_state.room == kTent || _state.room == kCamp) {
 		sample = 10;
 	} else if (_state.room == kIroningRoom) {
@@ -225,6 +228,30 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		if (chunk == 32 && frame == 53)
 			playEffect(26 + _random.getRandomBit());
 	}
+	if (reverse && _state.room == kConstruction && chunk == 8) {
+		if (frame == 125 || frame == 100)
+			playEffect(frame == 125 ? 32 : 33);
+		if (frame == 108 || frame == 92 || frame == 89)
+			playFootstep();
+	}
+	if (reverse && _state.room == kRooftop && chunk == 5) {
+		if (frame == 18 || frame == 16 || frame == 12)
+			playEffect(frame == 18 ? 67 : frame == 16 ? 68 : 69);
+	}
+	if (reverse && _state.room == kLadder && chunk == 17) {
+		if (frame == 25)
+			playEffect(70);
+		if (frame == 4)
+			playFootstep();
+	}
+	if (reverse && _state.room == kIroningRoom && chunk == 32 && frame == 6)
+		playEffect(20);
+	if (reverse && _state.room == kIroningRoom && chunk == 14 && (frame == 62 || frame == 20))
+		playEffect(frame == 62 ? 19 : 20);
+	if (_state.room == kAwning && chunk == 3 && (frame == 4 || frame == 14 || frame == 40 ||
+			frame == 50 || frame == 55 || frame == 61 || frame == 64 || frame == 104 ||
+			frame == 109 || frame == 113 || frame == 116))
+		playFootstep();
 	if (reverse) {
 		if (_state.room == kCabinBathroom && chunk == 6 && frame == 6)
 			playEffect(43);
@@ -423,6 +450,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kLadder, 14, 41, 63}, {kLadder, 14, 45, 60}, {kLadder, 14, 52, 61}, {kLadder, 14, 57, 60},
 		{kLadder, 14, 69, 0}, {kLadder, 15, 13, 64}, {kLadder, 15, 16, 65},
 		{kLadder, 16, 13, 64}, {kLadder, 16, 16, 65},
+		{kLadder, 17, 11, 0}, {kLadder, 17, 13, 0}, {kLadder, 17, 24, 67}, {kLadder, 17, 26, 68}, {kLadder, 17, 30, 69},
 		{kFinnegan, 10, 40, 0}, {kFinnegan, 10, 48, 0}, {kFinnegan, 13, 11, 75},
 		{kFinnegan, 14, 6, 0}, {kFinnegan, 14, 8, 76},
 		{kLaundry, 5, 9, 80}, {kLaundry, 5, 16, 0}, {kLaundry, 5, 40, 0}, {kLaundry, 5, 41, 0},
@@ -438,6 +466,21 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kGoldenChicken, 4, 35, 0}, {kGoldenChicken, 4, 107, 109}, {kGoldenChicken, 4, 110, 110},
 		{kGoldenChicken, 4, 120, 111}, {kGoldenChicken, 4, 131, 110}, {kGoldenChicken, 4, 146, 109},
 		{kGoldenChicken, 4, 180, 0}, {kGoldenChicken, 4, 186, 0}, {kGoldenChicken, 4, 191, 0},
+		{kConstruction, 7, 18, 0}, {kConstruction, 7, 26, 0}, {kConstruction, 7, 40, 0}, {kConstruction, 7, 55, 0},
+		{kConstruction, 7, 72, 0}, {kConstruction, 7, 81, 0}, {kConstruction, 7, 86, 0},
+		{kConstruction, 8, 8, 0}, {kConstruction, 8, 15, 35}, {kConstruction, 8, 25, 0}, {kConstruction, 8, 30, 0},
+		{kConstruction, 8, 46, 36}, {kConstruction, 8, 50, 37}, {kConstruction, 8, 68, 38}, {kConstruction, 8, 71, 39},
+		{kConstruction, 8, 94, 0}, {kConstruction, 8, 99, 32}, {kConstruction, 8, 110, 0},
+		{kConstruction, 8, 117, 34}, {kConstruction, 8, 126, 33}, {kConstruction, 8, 155, 30},
+		{kConstruction, 13, 3, 0}, {kConstruction, 13, 10, 40}, {kConstruction, 13, 21, 0}, {kConstruction, 13, 33, 41},
+		{kConstruction, 13, 34, 0}, {kConstruction, 13, 41, 41}, {kConstruction, 13, 49, 0}, {kConstruction, 13, 50, 41},
+		{kConstruction, 13, 61, 0}, {kConstruction, 13, 62, 41}, {kConstruction, 13, 68, 0}, {kConstruction, 13, 70, 41},
+		{kConstruction, 13, 77, 0}, {kConstruction, 13, 78, 41}, {kConstruction, 13, 88, 0}, {kConstruction, 13, 93, 0},
+		{kConstruction, 13, 102, 0}, {kConstruction, 13, 110, 0}, {kConstruction, 13, 113, 0},
+		{kConstruction, 14, 7, 0}, {kConstruction, 14, 8, 41}, {kConstruction, 14, 16, 41}, {kConstruction, 14, 24, 0},
+		{kAwning, 3, 41, 95}, {kAwning, 3, 49, 96},
+		{kRooftop, 5, 14, 70}, {kRooftop, 9, 15, 0}, {kRooftop, 9, 19, 0},
+		{kRooftop, 10, 1, 0}, {kRooftop, 10, 5, 0}, {kRooftop, 10, 8, 71}, {kRooftop, 10, 11, 72},
 		{kAlley, 9, 8, 52}, {kAlley, 9, 13, 53}, {kAlley, 11, 8, 47},
 		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
 		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
@@ -446,8 +489,11 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kTent, 12, 11, 34}, {kTent, 12, 38, 36}, {kTent, 12, 99, 38}, {kTent, 12, 115, 39},
 		{kIroningRoom, 10, 19, 0}, {kIroningRoom, 10, 27, 0}, {kIroningRoom, 10, 32, 0},
 		{kIroningRoom, 11, 6, 10}, {kIroningRoom, 12, 1, 16}, {kIroningRoom, 12, 29, 17},
-		{kIroningRoom, 14, 7, 14}, {kIroningRoom, 21, 8, 11},
-		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13}
+		{kIroningRoom, 14, 7, 14}, {kIroningRoom, 14, 18, 19}, {kIroningRoom, 14, 49, 0},
+		{kIroningRoom, 14, 55, 0}, {kIroningRoom, 14, 61, 20}, {kIroningRoom, 14, 71, 0},
+		{kIroningRoom, 14, 76, 0}, {kIroningRoom, 14, 80, 0}, {kIroningRoom, 21, 8, 11},
+		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13},
+		{kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
 	};
 	for (const SoundCue &cue : sounds) {
 		if (_state.room != cue.room || chunk != cue.animation || frame != cue.frame)

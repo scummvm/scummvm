@@ -44,11 +44,62 @@ void RunawayEngine::enterIroningRoom() {
 	say(0, 5);
 }
 
+void RunawayEngine::returnToIroningRoom() {
+	// Brian dropped the funnel in the ironing room. His other items stay downstairs.
+	_state.flags[kSeenStreet] = 0;
+	_state.brianItems = Common::move(_state.items);
+	_state.items.clear();
+	_state.items.push_back(kCuffs);
+	_state.items.push_back(kTiePin);
+	_music.stop();
+	enter(kIroningRoom, Common::Point(356, 428), 3);
+	playMovie("DATAVD08.000");
+	animate(32, 0, 16, 31);
+	_animation = 32;
+	_companion = 31;
+	_frame = 16;
+	say(0, 10, true);
+	animate(32, 35, 42, 31);
+	playMovie("DATAVD20.000");
+	animate(32, 38, 35, 31);
+	animate(32, 16, 0, 31);
+	animate(10, 13, 11);
+	animate(10, 17, 41);
+	say(0, 13);
+	walkTo(773, 401, 1);
+	animate(14, 10, 67, 15);
+	animate(14, 67, 17, 15);
+	animate(14, 69, 93, 15);
+	_animation = 14;
+	_companion = 15;
+	_frame = 93;
+	say(0, 20);
+	say(0, 21);
+	playMovie("DATAVD10.000");
+	animate(21, 26, 0, 22);
+	_state.position = Common::Point(890, 574);
+	_state.facing = 1;
+	_walk.reset(_state.position);
+	say(0, 29);
+	say(0, 31);
+}
+
+void RunawayEngine::useCommunicator() {
+	say(47, 0);
+	walkTo(890, 574, 1);
+	animate(21, 0, 26, 22);
+	if (!running())
+		return;
+	_state.items = Common::move(_state.brianItems);
+	_state.brianItems.clear();
+	enterLaundry(true);
+}
+
 void RunawayEngine::drawIroningRoom() {
 	// The lower half is the view from the window and has no walk mask.
 	if (_camera.y) {
 		drawAnimation(26, 0);
-		drawAnimation(28, 0);
+		drawAnimation(_state.flags[kChapter6Phase] ? 34 : 28, 0);
 		drawAnimation(27, _animation == 27 ? _frame : 8);
 		return;
 	}
@@ -57,15 +108,29 @@ void RunawayEngine::drawIroningRoom() {
 		drawAnimation(5, 0);
 	if (hasItem(kBucket) || _state.flags[kBucketOnWindow])
 		drawAnimation(6, 0);
-	drawAnimation(7, _state.flags[kFullBucket] ? 2 : hasItem(kJuice) ? 1 : 0);
+	const bool secondVisit = _state.flags[kChapter6Phase] != 0;
+	drawAnimation(7, _state.flags[kTakenCans] ? 3 : _state.flags[kFullBucket] ? 2 : hasItem(kJuice) ? 1 : 0);
+	if (secondVisit) {
+		if (!_state.flags[kTakenCord])
+			drawAnimation(8, 1);
+		if (!_state.flags[kTakenFunnel])
+			drawAnimation(9, 1);
+	}
 	drawAnimation(18, _animation == 17 && _frame <= 21 ? _frame : _state.flags[kWindowOpen] ? 21 : 0);
-	if (_state.flags[kBucketOnWindow])
+	if (_state.flags[kBucketOnWindow] && !secondVisit)
 		drawAnimation(24, 1);
-	if (_state.flags[kMarkedScarf] && _animation != 19)
+	if (_state.flags[kMarkedScarf] && !secondVisit && _animation != 19)
 		drawAnimation(25, 1);
-	if (_animation == 14)
-		drawAnimation(16, 0);
-	drawActor();
+	if (_animation == 32) {
+		drawAnimation(10, 11 + MIN<uint>(_frame, 3));
+		drawAnimation(33, MIN<uint>(_frame, 13));
+		drawAnimation(32, _frame);
+		drawAnimation(31, _frame + (_npc && _speaking && _frame == 16 ? mouthFrame() : 0));
+	} else {
+		if (_animation == 14)
+			drawAnimation(16, _frame > 16 && _frame < 62 ? _frame - 17 : 0);
+		drawActor();
+	}
 	if (_animation == 21)
 		drawAnimation(23, 0, true);
 	drawAnimation(4, 0, true);
@@ -81,7 +146,10 @@ void RunawayEngine::lookOutside() {
 	animate(17, 23, 28);
 	_camera.y = kHeight;
 	animate(27, 0, 8);
-	if (!_state.flags[kSeenStreet]) {
+	if (_state.flags[kChapter6Phase]) {
+		say(1, _state.flags[kSeenStreet] ? 6 + _random.getRandomBit() : 5);
+		_state.flags[kSeenStreet] = 1;
+	} else if (!_state.flags[kSeenStreet]) {
 		say(1, 0);
 		say(1, 1);
 		say(1, 2);
@@ -144,7 +212,23 @@ void RunawayEngine::tryWindow(byte item) {
 void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
+	const bool secondVisit = flags[kChapter6Phase] != 0;
 	if (item) {
+		if (secondVisit) {
+			if (spot == 11 && item == kCommunicator)
+				useCommunicator();
+			else if (spot == 11)
+				say(item == kCord ? 45 : item == kCans ? 46 : 48, item != kCord && item != kCans);
+			else if (spot == 10 && item == kCommunicator)
+				say(39, 1);
+			else if (spot == 8 && item == kCans)
+				say(30, 0);
+			else if (spot == 10)
+				say(41, 0);
+			else
+				refuse();
+			return;
+		}
 		if (spot == 1 || spot == 6)
 			tryWindow(item);
 		else if (spot == 11)
@@ -174,7 +258,7 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 			flags[kSeenBasket] = 1;
 		}
 		if (!look) {
-			if (hasItem(kScarf)) {
+			if (secondVisit || hasItem(kScarf)) {
 				say(8, 2 + _random.getRandomBit());
 			} else {
 				say(8, 0);
@@ -217,6 +301,13 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 	case 7:
 		if (look) {
 			say(23, flags[kFullBucket] ? 2 : hasItem(kJuice) ? 1 : 0);
+		} else if (secondVisit && !flags[kTakenCans]) {
+			walkTo(367, 542, 7);
+			say(24, 3);
+			reachForItem(false);
+			flags[kTakenCans] = 1;
+			take(kCans, lineId(24, 4));
+			reachForItem(true);
 		} else if (flags[kFullBucket]) {
 			refuse();
 		} else if (hasItem(kJuice)) {
@@ -227,8 +318,28 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 			take(kJuice, lineId(24, 1));
 		}
 		break;
-	case 10:
+	case 8:
+	case 9:
 		if (look) {
+			say(spot == 8 ? 28 : 32, 0);
+		} else {
+			if (spot == 8)
+				walkTo(396, 451, 7);
+			else
+				walkTo(655, 360, 1);
+			reachForItem(false);
+			flags[spot == 8 ? kTakenCord : kTakenFunnel] = 1;
+			take(spot == 8 ? kCord : kLaundryFunnel, lineId(spot == 8 ? 29 : 33, 0));
+			reachForItem(true);
+		}
+		break;
+	case 10:
+		if (secondVisit) {
+			if (look)
+				say(37, 2 + _random.getRandomBit());
+			else
+				say(39, _random.getRandomBit());
+		} else if (look) {
 			say(37, 0);
 			say(37, 1);
 		} else {
@@ -250,7 +361,7 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		break;
 	case 11:
 		if (look) {
-			say(43, flags[kSeenChute] ? 1 + _random.getRandomBit() : 0);
+			say(43, secondVisit ? 3 + _random.getRandomBit() : flags[kSeenChute] ? 1 + _random.getRandomBit() : 0);
 		} else {
 			walkTo(890, 574, 1);
 			animate(21, 0, 26, 22);
@@ -258,16 +369,20 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 			_animation = 29;
 			_companion = 30;
 			_frame = 9;
-			say(44, flags[kSeenChute] ? 2 + _random.getRandomBit() : 0);
+			say(44, secondVisit ? 4 : flags[kSeenChute] ? 2 + _random.getRandomBit() : 0);
 			animate(29, 9, 0, 30);
 			animate(21, 26, 0, 22);
-			if (!flags[kSeenChute])
+			if (secondVisit) {
+				say(44, flags[kCheckedChute] ? 6 : 5);
+				flags[kCheckedChute] = 1;
+			} else if (!flags[kSeenChute]) {
 				say(44, 1);
+			}
 			flags[kSeenChute] = 1;
 		}
 		break;
 	case 12:
-		say(look ? 49 : 50, look ? _random.getRandomBit() : 0);
+		say(look ? 49 : 50, secondVisit ? (look ? 2 : 1) : look ? _random.getRandomBit() : 0);
 		break;
 	case 13:
 		if (look)

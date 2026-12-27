@@ -66,6 +66,8 @@ void RunawayEngine::visitFinnegan() {
 		say(90, 23);
 		animate(14, 0, 12);
 		take(kScript, lineId(90, 24));
+		if (checkPlan())
+			return;
 		say(90, 25);
 	} else {
 		if (!flags[kMetFinnegan]) {
@@ -154,7 +156,8 @@ void RunawayEngine::talkToFinnegan() {
 			options.push_back({92, flags[kAskedAboutTheft] && !flags[kGotScript] ? 42U : 41U});
 		if (!flags[kAskedCans])
 			options.push_back({92, 43});
-		options.push_back({92, 45});
+		if (flags[kBullOffice] && !flags[kAskedTomAboutBull])
+			options.push_back({92, 45});
 		options.push_back({92, 50});
 		options.push_back({92, 60});
 		const int answer = choose(options);
@@ -203,6 +206,8 @@ void RunawayEngine::talkToFinnegan() {
 				flags[kAskedAboutTheft] = 1;
 			} else if (topic == 33) {
 				flags[kKnowsWinner] = 1;
+			} else if (topic == 45) {
+				flags[kAskedTomAboutBull] = 1;
 			} else if (topic == 60) {
 				break;
 			}

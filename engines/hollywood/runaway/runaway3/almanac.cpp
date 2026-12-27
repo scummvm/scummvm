@@ -76,6 +76,21 @@ uint RunawayEngine::almanacEntries(uint page) const {
 			(flags[kLitWell] << 7) | (flags[kRetrievedBoot] << 8) | (flags[kLaptopConnected] << 9) |
 			(flags[kReadGloves] << 10);
 	}
+	if (flags[kChapter6Phase]) {
+		if (page == 7) {
+			if (_state.room == kIroningRoom)
+				return 0x1ff | (flags[kPiercedCans] << 9) | (hasItem(kCommunicator) << 10);
+			return flags[kChapter6Phase] == 1 ? 0x3f : 0xfff;
+		}
+		if (page != 8)
+			return 0xfff;
+		const uint entries = 3 | (flags[kTakenCase] << 2) | (flags[kStruckSign] << 3);
+		if (_state.room == kIroningRoom || flags[kChapter6Phase] == 1)
+			return entries;
+		return entries | 0x30 | (flags[kIronedSuit] << 6) | (flags[kLaundryUnlocked] << 7) |
+			(flags[kGotScript] << 8) | ((flags[kPaintedCase] && flags[kCaseContents] == 3) << 9) |
+			((flags[kChapter6Phase] == 3) << 10);
+	}
 	switch (page) {
 	case 0:
 		// The prologue fills in as Brian recovers his memories.

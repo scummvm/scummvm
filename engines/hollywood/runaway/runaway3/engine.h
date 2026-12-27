@@ -52,7 +52,7 @@ public:
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 
 private:
-	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 3 };
+	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
 	static const byte kCemeteryVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton, kSheriffButton };
 
@@ -63,6 +63,7 @@ private:
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
 		Common::Array<byte> hospitalItems;
+		Common::Array<byte> brianItems;
 	};
 	struct HotspotView {
 		SceneId room = kEnd;
@@ -376,6 +377,21 @@ private:
 	void showAlmanac();
 	uint almanacEntries(uint page) const;
 	void startChapter6(int boot);
+	void enterConstruction();
+	void drawConstruction();
+	void constructionAction(byte spot, Verb verb, byte item);
+	void operateCrane();
+	void enterRooftop();
+	void drawRooftop();
+	void rooftopAction(byte spot, Verb verb, byte item);
+	void returnToIroningRoom();
+	void useCommunicator();
+	bool checkPlan();
+	void advanceBull();
+	void enterAwning();
+	void drawAwning();
+	void awningAction(byte spot, Verb verb, byte item);
+	void distractBull();
 	void drawScaffold();
 	void scaffoldAction(byte spot, Verb verb, byte item);
 	void ringDoorbell();

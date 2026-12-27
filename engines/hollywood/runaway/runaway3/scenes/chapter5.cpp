@@ -112,6 +112,8 @@ uint32 RunawayEngine::chapter5Hint(int &image) {
 uint RunawayEngine::chapter5ItemFrame(byte item) const {
 	if (_bank == 7) {
 		static const byte frames[] = {0, 0, 1, 3, 5, 6, 7, 8, 10, 11, 12};
+		if (item == kCans && _state.flags[kPiercedCans])
+			return 2 * 6;
 		if (item == kBucket && _state.flags[kFullBucket])
 			return 4 * 6;
 		if (item == kScarf && _state.flags[kMarkedScarf])
@@ -165,6 +167,10 @@ void RunawayEngine::examineChapter5(byte item) {
 		uint variant = 0;
 		if (item == kTiePin || item == kCuffs || item == kIron)
 			variant = _random.getRandomBit();
+		if (item == kTiePin && flags[kPiercedCans] && _random.getRandomBit())
+			variant = 2;
+		if (item == kCans)
+			variant = flags[kPiercedCans];
 		if (item == kBucket)
 			variant = flags[kFullBucket] ? 2 : _random.getRandomBit();
 		if (item == kScarf)
@@ -211,7 +217,25 @@ void RunawayEngine::combineChapter5(byte item) {
 	_held = 0;
 	byte *flags = _state.flags;
 	if (_bank == 7) {
-		if (a == kJuice && b == kBucket) {
+		if (a == kCans && b == kTiePin) {
+			if (flags[kPiercedCans]) {
+				inventoryLine(12, 1);
+			} else {
+				inventoryLine(12, 0);
+				flags[kPiercedCans] = 1;
+				playMovie("DATAVE00.000", 197, 6010);
+			}
+		} else if (a == kCans && b == kCord) {
+			if (!flags[kPiercedCans]) {
+				inventoryLine(13, 0);
+			} else {
+				inventoryLine(13, 1);
+				removeItem(kCans);
+				removeItem(kCord);
+				showChapter5Item(kCommunicator, 13, 2);
+				take(kCommunicator, 0);
+			}
+		} else if (a == kJuice && b == kBucket) {
 			inventoryLine(11, 0);
 			_inventory = false;
 			removeItem(kJuice);

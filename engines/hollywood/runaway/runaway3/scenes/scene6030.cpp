@@ -33,6 +33,13 @@ void RunawayEngine::drawLadder() {
 		return;
 	}
 	if (_state.flags[kChapter6Phase]) {
+		if (_animation == 17) {
+			drawAnimation(9, _frame > 26 ? _frame - 26 : 0);
+			drawAnimation(18, _frame);
+			drawAnimation(17, _frame);
+			drawAnimation(4, 0, true);
+			return;
+		}
 		drawAnimation(9, 0);
 		if (_animation == 8) {
 			drawAnimation(8, _frame + (_npc && _speaking ? mouthFrame() : 0));
@@ -191,7 +198,7 @@ void RunawayEngine::callFinnegan() {
 
 void RunawayEngine::chapter6LadderAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
-	const bool look = verb == kLook;
+	const bool look = !item && verb == kLook;
 	if (item && !(spot == 8 && item == kTrophy) && spot != 9) {
 		if (spot == 2 && (item == kIronHook || item == kBlowtorch))
 			say(item == kIronHook ? 8 : 7, 0);
@@ -227,8 +234,13 @@ void RunawayEngine::chapter6LadderAction(byte spot, Verb verb, byte item) {
 		if (look)
 			inventoryLine(40, 0);
 		else {
+			if (!flags[kVisitedRoof])
+				say(22, 0);
 			walkTo(314, 640, 1);
-			say(22, 0);
+			animate(17, 0, flags[kVisitedRoof] ? 34 : 26);
+			if (!flags[kVisitedRoof])
+				playMovie("DATAVD19.000");
+			enterRooftop();
 		}
 		break;
 	case 8:
@@ -263,14 +275,18 @@ void RunawayEngine::chapter6LadderAction(byte spot, Verb verb, byte item) {
 			flags[kSeenCans] = 1;
 			if (!look) {
 				say(30, 0);
-				animate(14, 0, 40, 13);
-				say(30, 1);
-				animate(14, 41, 72, 13);
+				animate(14, 0, 33, 13);
+				animate(14, 34, 72, 13, lineId(30, 1));
 				say(30, 2);
 				flags[kOpenedCans] = 1;
 			}
+		} else if (look && flags[kCaseContents] == 3) {
+			say(29, 3);
+			if (!flags[kSeenRiggedCase] || !_random.getRandomNumber(3))
+				say(29, 4);
+			flags[kSeenRiggedCase] = 1;
 		} else if (look) {
-			say(29, flags[kCaseContents] == 3 ? 3 : 1 + _random.getRandomBit());
+			say(29, 1 + _random.getRandomBit());
 		} else if (!item) {
 			say(30, 3 + _random.getRandomBit());
 		}
@@ -278,18 +294,22 @@ void RunawayEngine::chapter6LadderAction(byte spot, Verb verb, byte item) {
 			if (flags[kCaseContents] == 3) {
 				say(31, 7);
 			} else if (!hasItem(kGasMask)) {
-				say(31, 0);
-				say(31, 1);
-				say(31, 2);
+				if (!flags[kTriedChloroform])
+					say(31, 0);
+				say(31, flags[kTriedChloroform] ? 2 : 1);
+				flags[kTriedChloroform] = 1;
 			} else {
-				say(31, 6);
+				say(31, flags[kTriedChloroform] ? 6 : 0);
 				animate(flags[kPaintedCase] ? 16 : 15);
+				playMovie("DATAVD12.000");
 				flags[kCaseContents] = 3;
-				say(31, 5);
+				_state.facing = 4;
 			}
 		}
 		if (!loadBackground(kScene6030, 0))
 			fail("Cannot return to the Runaway 3 ladder");
+		if (item == kBriefcase && checkPlan())
+			return;
 		if (!look)
 			walkTo(876, 552, 5);
 		break;
