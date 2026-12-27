@@ -413,6 +413,7 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene7010.o \
 	runaway/runaway3/scenes/scene8010.o \
 	tnbt/font.o \
+	tnbt/room.o \
 	tnbt/text.o
 
 # This module can be built as a plugin
