@@ -721,6 +721,13 @@ void ScriptContext::setCast(Cast *cast) {
 }
 
 Common::String ScriptContext::asString() {
+	if (_objType == kScriptObj && _cast) {
+		const CastMemberInfo *info = _cast->getCastMemberInfo(_id);
+		const Common::String name = info ? info->name : _name;
+		if (_inheritanceLevel > 1)
+			return Common::String::format("<offspring \"%s\" %d %x>", name.c_str(), *_refCount, (uint32)(size_t)this);
+		return Common::String::format("(script \"%s\")", name.c_str());
+	}
 	return Common::String::format("script: %d \"%s\" %d %p", _id, _name.c_str(), _inheritanceLevel, (void *)this);
 }
 

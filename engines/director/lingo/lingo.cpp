@@ -1372,7 +1372,7 @@ Common::String Datum::asString(bool printonly) const {
 		s = Common::String::format("media %08x", ((uint32)(size_t)((void *)u.obj)) & 0xffffffff);
 		break;
 	case OBJECT:
-		if (!printonly && u.obj->getObjType() != kValueObj && u.obj->getObjType() != kWindowObj) {
+		if (!printonly && !(u.obj->getObjType() & (kValueObj | kWindowObj | kScriptObj))) {
 			// Object names in Director are: "<Object:hex>"
 			// the starting '<' is important, it's used when comparing objects and integers
 			s = Common::String::format("<Object:%08x>", ((uint32)(size_t)((void *)u.obj)) & 0xffffffff);
