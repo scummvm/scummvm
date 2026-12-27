@@ -1154,6 +1154,11 @@ PixImage *LasthalfEngine::getPix(const Common::String &filename) {
 		if (!pix->loadFromFile(lower)) {
 			warning("Failed to load PIX: %s", path.c_str());
 			delete pix;
+			// Cache the failure: callers re-request every frame, and some
+			// releases ship without optional files (e.g. the lasthaf*.pix
+			// borders) — those must cost one attempt per session, not one
+			// per frame. Callers render nothing (black) for nullptr.
+			_pixCache[filename] = nullptr;
 			return nullptr;
 		}
 	}

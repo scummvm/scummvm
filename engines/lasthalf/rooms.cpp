@@ -24,16 +24,17 @@
  * markers), the take/open/close/hit/speak handler rules via command_lib.mjs
  * and the curated operate rules in operate_lib.mjs; door rects are curated
  * in DOOR_RECTS and state-dependent sprites in SPRITES in the generator.
- * Room class definitions, one static instance per room and the kRooms
- * registry with getRoom() are emitted here; the Room base class lives in
+ * Room class definitions and the room registry (a hash map keyed by room
+ * ID) with getRoom() are emitted here; the Room base class lives in
  * room.h/cpp (same generator), the command dispatchers, global rules and
- * message texts in command.h/cpp (gen_command.mjs). Edit the sources and
- * re-run.
+ * message texts in command.h/cpp (gen_command.mjs). Rooms verified
+ * unreachable in the original game (DEAD_ROOMS in the generator) are not
+ * emitted. Edit the sources and re-run.
  */
 
-#include "lasthalf/room.h"
+#include "common/hashmap.h"
 
-#include "common/util.h"
+#include "lasthalf/room.h"
 
 #include "lasthalf/gamestate.h"
 #include "lasthalf/command.h"
@@ -56,7 +57,10 @@ public:
 		"room000.pix",
 		"The moonlight of a full moon illuminates the front of this ghostly mansion as a strong breeze "
 		"causes the strange and eerie-looking trees to brush up against the house. There is a light on in "
-		"the attic. Better check it out!"
+		"the attic. Better check it out!",
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x69a8→1
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -76,15 +80,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x69a8→1
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room0 kRoom0;
 
 // ----- room 1 — Porch -----
 class Room1 : public Room {
@@ -95,7 +91,15 @@ public:
 		"room002.pix",
 		"Memories of your aunt haunt you as you stand on this weatherbeaten, creepy old porch. Thoughts "
 		"of her rocking in her rocking chair fill your head, as you can almost hear the sounds of the "
-		"porch creak with each rock."
+		"porch creak with each rock.",
+		{
+			Common::Rect(340, 140, 351, 151),  // (340,140) lm0x6a75→2, lm0xa9e1:msg
+			Common::Rect(420, 160, 431, 171),  // (420,160) lm0x6b37→0
+		},
+		{
+			Common::Rect(100, 50, 200, 100),  // doorFront — closed-door graphic, lm0xa97f cantwalk
+			Common::Rect(70, 20, 200, 140),  // doorFrontOpen — open-door graphic, lm0x6a14 → 2
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -150,20 +154,7 @@ public:
 			g.drawSprite("DOOR1.PIX", 116, 28);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(340, 140, 351, 151),  // (340,140) lm0x6a75→2, lm0xa9e1:msg
-		Common::Rect(420, 160, 431, 171),  // (420,160) lm0x6b37→0
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[2] = {
-		Common::Rect(100, 50, 200, 100),  // doorFront — closed-door graphic, lm0xa97f cantwalk
-		Common::Rect(70, 20, 200, 140),  // doorFrontOpen — open-door graphic, lm0x6a14 → 2
-	};
 };
-
-static Room1 kRoom1;
 
 // ----- room 2 — Entrance Hall -----
 class Room2 : public Room {
@@ -174,7 +165,16 @@ public:
 		"room001.pix",
 		"Dust fills this hall as sheets once used to protect dust from ruining the furniture, now "
 		"need protection themselves. Old paintings and antique fixtures decorate the hall with a grand "
-		"staircase leading up into darkness."
+		"staircase leading up into darkness.",
+		{
+			Common::Rect(315, 160, 326, 171),  // (315,160) lm0x6c61→34, lm0xaaa5:msg
+			Common::Rect(385, 195, 396, 206),  // (385,195) lm0x6cc2→1
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x6d81→40
+		},
+		{
+			Common::Rect(20, 50, 100, 150),  // doorEntranceHall — closed-door graphic, lm0xaa43 cantwalk (dead rule: lm0x6c00 is ungated and shadows it)
+			Common::Rect(10, 50, 100, 150),  // doorEntranceHallOpen — open-door graphic, lm0x6c00 → 34 (rule ungated; doorEntranceHall is never set nonzero in the original)
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -221,21 +221,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(315, 160, 326, 171),  // (315,160) lm0x6c61→34, lm0xaaa5:msg
-		Common::Rect(385, 195, 396, 206),  // (385,195) lm0x6cc2→1
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x6d81→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[2] = {
-		Common::Rect(20, 50, 100, 150),  // doorEntranceHall — closed-door graphic, lm0xaa43 cantwalk (dead rule: lm0x6c00 is ungated and shadows it)
-		Common::Rect(10, 50, 100, 150),  // doorEntranceHallOpen — open-door graphic, lm0x6c00 → 34 (rule ungated; doorEntranceHall is never set nonzero in the original)
-	};
 };
-
-static Room2 kRoom2;
 
 // ----- room 4 — Room of War -----
 class Room4 : public Room {
@@ -245,7 +231,15 @@ public:
 		"Room of War",
 		"room004.pix",
 		"This room contains relics dating back to the eighteenth century. Your uncle was a collector of "
-		"fine war weapons."
+		"fine war weapons.",
+		{
+			Common::Rect(400, 140, 411, 151),  // (400,140) lm0x6e43→39
+			Common::Rect(400, 195, 411, 206),  // (400,195) lm0x6ea4→34
+			Common::Rect(315, 180, 326, 191),  // (315,180) lm0x6f13→9, lm0x6f85→77
+		},
+		{
+			Common::Rect(200, 50, 300, 120),  // doorDiningRoom — lm0x6de2 → 39
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -299,20 +293,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(400, 140, 411, 151),  // (400,140) lm0x6e43→39
-		Common::Rect(400, 195, 411, 206),  // (400,195) lm0x6ea4→34
-		Common::Rect(315, 180, 326, 191),  // (315,180) lm0x6f13→9, lm0x6f85→77
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(200, 50, 300, 120),  // doorDiningRoom — lm0x6de2 → 39
-	};
 };
-
-static Room4 kRoom4;
 
 // ----- room 6 — Path -----
 class Room6 : public Room {
@@ -323,7 +304,12 @@ public:
 		"room006.pix",
 		"This path splits into two different directions, both twisting around mysterious strange-looking "
 		"trees and leading into darkness. The night air here fills your senses with a unique mist that "
-		"infiltrates your common sense and predictability."
+		"infiltrates your common sense and predictability.",
+		{
+			Common::Rect(400, 140, 411, 151),  // (400,140) lm0x704b→7
+			Common::Rect(315, 195, 326, 206),  // (315,195) lm0x710d→12
+			Common::Rect(410, 180, 421, 191),  // (410,180) lm0x71cf→10
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -348,17 +334,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(400, 140, 411, 151),  // (400,140) lm0x704b→7
-		Common::Rect(315, 195, 326, 206),  // (315,195) lm0x710d→12
-		Common::Rect(410, 180, 421, 191),  // (410,180) lm0x71cf→10
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room6 kRoom6;
 
 // ----- room 7 — Path -----
 class Room7 : public Room {
@@ -369,7 +345,11 @@ public:
 		"room007.pix",
 		"A lighted torch illuminates this twisted path leading through a creepy old fence beyond the "
 		"hill. Crackle sounds from the torch echo throughout the trees as embers float up into the "
-		"night sky."
+		"night sky.",
+		{
+			Common::Rect(320, 195, 331, 206),  // (320,195) lm0x7230→6
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x72f2→13
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -395,16 +375,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(320, 195, 331, 206),  // (320,195) lm0x7230→6
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x72f2→13
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room7 kRoom7;
 
 // ----- room 8 — Attic -----
 class Room8 : public Room {
@@ -414,7 +385,16 @@ public:
 		"Attic",
 		"room008.pix",
 		"This attic seems quite cozy, in which a burning fireplace creates sounds of crackling and "
-		"sends its embers up into the sky."
+		"sends its embers up into the sky.",
+		{
+			Common::Rect(340, 140, 351, 151),  // (340,140) lm0x73f2→63, lm0x74f2→76, lm0x75c1:msg
+			Common::Rect(400, 195, 411, 206),  // (400,195) lm0x7617→65
+			Common::Rect(320, 170, 331, 181),  // (320,170) lm0x7678→69
+		},
+		{
+			Common::Rect(50, 20, 100, 160),  // doorAttic — closed-door graphic, lm0x755f cantwalk
+			Common::Rect(36, 20, 100, 160),  // doorAtticOpen — open-door graphic, lm0x7372/0x7472 → 63/76
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -484,21 +464,7 @@ public:
 			g.drawSprite("DOOR11.PIX", 40, 78);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(340, 140, 351, 151),  // (340,140) lm0x73f2→63, lm0x74f2→76, lm0x75c1:msg
-		Common::Rect(400, 195, 411, 206),  // (400,195) lm0x7617→65
-		Common::Rect(320, 170, 331, 181),  // (320,170) lm0x7678→69
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[2] = {
-		Common::Rect(50, 20, 100, 160),  // doorAttic — closed-door graphic, lm0x755f cantwalk
-		Common::Rect(36, 20, 100, 160),  // doorAtticOpen — open-door graphic, lm0x7372/0x7472 → 63/76
-	};
 };
-
-static Room8 kRoom8;
 
 // ----- room 9 — Hallway -----
 class Room9 : public Room {
@@ -508,7 +474,16 @@ public:
 		"Hallway",
 		"room009.pix",
 		"A large vase stands here before an magnificent antique mirror. Its reflection gives an eerie "
-		"ambience throughout the hall."
+		"ambience throughout the hall.",
+		{
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x773a→4
+			Common::Rect(400, 170, 411, 181),  // (400,170) lm0x77fc→12
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x785d→14
+		},
+		{
+			Common::Rect(100, 20, 200, 180),  // doorDark — lm0x76d9 → 14
+			Common::Rect(250, 20, 300, 160),  // doorTrophyRoom — lm0x779b → 12
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -550,21 +525,7 @@ public:
 			g.drawSprite("DOG1.PIX", 115, 117);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x773a→4
-		Common::Rect(400, 170, 411, 181),  // (400,170) lm0x77fc→12
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x785d→14
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[2] = {
-		Common::Rect(100, 20, 200, 180),  // doorDark — lm0x76d9 → 14
-		Common::Rect(250, 20, 300, 160),  // doorTrophyRoom — lm0x779b → 12
-	};
 };
-
-static Room9 kRoom9;
 
 // ----- room 10 — Shack -----
 class Room10 : public Room {
@@ -574,7 +535,11 @@ public:
 		"Shack",
 		"room010.pix",
 		"This path leads straight into a quaint little shack up ahead. The trees around cast strange "
-		"eerie shadows on the path and shack."
+		"eerie shadows on the path and shack.",
+		{
+			Common::Rect(350, 140, 361, 151),  // (350,140) lm0x7920→11
+			Common::Rect(315, 195, 326, 206),  // (315,195) lm0x79e3→6
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -593,16 +558,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(350, 140, 361, 151),  // (350,140) lm0x7920→11
-		Common::Rect(315, 195, 326, 206),  // (315,195) lm0x79e3→6
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room10 kRoom10;
 
 // ----- room 11 — Dark Figure -----
 class Room11 : public Room {
@@ -613,7 +569,10 @@ public:
 		"room011.pix",
 		"A large dark figure stands here before you. He stands holding an axe, as though he was guarding "
 		"the entrance. His other arm is held straight out with his finger pointing in the direction you "
-		"came."
+		"came.",
+		{
+			Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7a52→10
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -667,15 +626,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7a52→10
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room11 kRoom11;
 
 // ----- room 12 — Room -----
 class Room12 : public Room {
@@ -685,7 +636,14 @@ public:
 		"Room",
 		"room012.pix",
 		"This room is filled with stuffed animals located on the walls and on the floor. All these "
-		"animals were the trophies collected by your late uncle."
+		"animals were the trophies collected by your late uncle.",
+		{
+			Common::Rect(350, 140, 361, 151),  // (350,140) lm0x7b14→6
+			Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7b75→9
+		},
+		{
+			Common::Rect(100, 20, 200, 160),  // doorOak — lm0x7ab3 → 6
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -734,19 +692,7 @@ public:
 			g.drawSprite("TROPYDRP.PIX", 11, 64);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(350, 140, 361, 151),  // (350,140) lm0x7b14→6
-		Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7b75→9
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(100, 20, 200, 160),  // doorOak — lm0x7ab3 → 6
-	};
 };
-
-static Room12 kRoom12;
 
 // ----- room 13 — Cemetery -----
 class Room13 : public Room {
@@ -756,7 +702,11 @@ public:
 		"Cemetery",
 		"room013.pix",
 		"The entrance gate into the cemetery is illuminated by an old caretaker's lantern. As he "
-		"digs his faithful dog stands, shivering and wailing in terror."
+		"digs his faithful dog stands, shivering and wailing in terror.",
+		{
+			Common::Rect(315, 195, 326, 206),  // (315,195) lm0x7c53→7
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x7cc2→29
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -809,16 +759,7 @@ public:
 			g.drawSprite("CARETKR.PIX", 5, 69);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(315, 195, 326, 206),  // (315,195) lm0x7c53→7
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x7cc2→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room13 kRoom13;
 
 // ----- room 14 — Hallway -----
 class Room14 : public Room {
@@ -829,7 +770,19 @@ public:
 		"room014.pix",
 		"This hall presents you with three choices into the unknown, two of which containsolid oakwood "
 		"doors. It is here that the strongest of the prevailing presence of your late aunt surrounds your "
-		"senses."
+		"senses.",
+		{
+			Common::Rect(315, 170, 326, 181),  // (315,170) lm0x7e55→16
+			Common::Rect(360, 140, 371, 151),  // (360,140) lm0x7ec4→23, lm0x7f31:msg
+			Common::Rect(400, 170, 411, 181),  // (400,170) lm0x8005→32, lm0x8085→33, lm0x80f2:msg
+			Common::Rect(360, 195, 371, 206),  // (360,195) lm0x8148→9
+		},
+		{
+			Common::Rect(1, 20, 70, 160),  // doorNursery — lm0x7d23 → 16
+			Common::Rect(100, 62, 180, 155),  // door14Termites — lm0x7d92 → 23 / lm0x7dff cantwalk (same rect both states)
+			Common::Rect(200, 20, 300, 160),  // door14Hinges — closed-door graphic, lm0x7f93 cantwalk
+			Common::Rect(219, 20, 300, 160),  // door14HingesOpen — open-door graphic, lm0x81c5/0x8245 → 32/33
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -919,24 +872,7 @@ public:
 			g.drawSprite("D14BOPEN.PIX", 226, 44);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[4] = {
-		Common::Rect(315, 170, 326, 181),  // (315,170) lm0x7e55→16
-		Common::Rect(360, 140, 371, 151),  // (360,140) lm0x7ec4→23, lm0x7f31:msg
-		Common::Rect(400, 170, 411, 181),  // (400,170) lm0x8005→32, lm0x8085→33, lm0x80f2:msg
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0x8148→9
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[4] = {
-		Common::Rect(1, 20, 70, 160),  // doorNursery — lm0x7d23 → 16
-		Common::Rect(100, 62, 180, 155),  // door14Termites — lm0x7d92 → 23 / lm0x7dff cantwalk (same rect both states)
-		Common::Rect(200, 20, 300, 160),  // door14Hinges — closed-door graphic, lm0x7f93 cantwalk
-		Common::Rect(219, 20, 300, 160),  // door14HingesOpen — open-door graphic, lm0x81c5/0x8245 → 32/33
-	};
 };
-
-static Room14 kRoom14;
 
 // ----- room 16 — Nursery -----
 class Room16 : public Room {
@@ -947,7 +883,14 @@ public:
 		"room016.pix",
 		"It was in this room, one hundred years ago tonight that your two great great great grand "
 		"cousins were murdered by a vampire. Some still believe that their presence still exists in "
-		"this very room."
+		"this very room.",
+		{
+			Common::Rect(400, 140, 411, 151),  // (400,140) lm0x833b→71
+			Common::Rect(360, 195, 371, 206),  // (360,195) lm0x839c→14
+		},
+		{
+			Common::Rect(200, 20, 270, 160),  // doorCloset — lm0x82da → 71
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1017,19 +960,7 @@ public:
 			g.drawSprite("G1.PIX", 103, 120);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(400, 140, 411, 151),  // (400,140) lm0x833b→71
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0x839c→14
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(200, 20, 270, 160),  // doorCloset — lm0x82da → 71
-	};
 };
-
-static Room16 kRoom16;
 
 // ----- room 19 — Guest House -----
 class Room19 : public Room {
@@ -1039,7 +970,14 @@ public:
 		"Guest House",
 		"room019.pix",
 		"The guest house seems rather quiet tonight. The caretaker and his dog must be digging "
-		"something up for dinner."
+		"something up for dinner.",
+		{
+			Common::Rect(340, 140, 351, 151),  // (340,140) lm0x8545→58, lm0x85b2:msg
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8608→29
+		},
+		{
+			Common::Rect(130, 20, 160, 160),  // door19 — lm0x840f → 58 / lm0x847d cantwalk (same rect both states)
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -1085,19 +1023,7 @@ public:
 			g.drawSprite("D19OPEN.PIX", 131, 104);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(340, 140, 351, 151),  // (340,140) lm0x8545→58, lm0x85b2:msg
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8608→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(130, 20, 160, 160),  // door19 — lm0x840f → 58 / lm0x847d cantwalk (same rect both states)
-	};
 };
-
-static Room19 kRoom19;
 
 // ----- room 20 — Dark Figure -----
 class Room20 : public Room {
@@ -1113,8 +1039,6 @@ public:
 
 };
 
-static Room20 kRoom20;
-
 // ----- room 21 — Caretaker -----
 class Room21 : public Room {
 public:
@@ -1123,7 +1047,11 @@ public:
 		"Caretaker",
 		"room021.pix",
 		"'Why ya try ta take me lantern?' Says an old caretaker standing before you, as his dog "
-		"continues to wail and shiver at his feet."
+		"continues to wail and shiver at his feet.",
+		{
+			Common::Rect(315, 195, 326, 206),  // (315,195) lm0x7c53→7
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x7cc2→29
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -1204,16 +1132,7 @@ public:
 			g.drawSprite("HEAD.PIX", 65, 48);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(315, 195, 326, 206),  // (315,195) lm0x7c53→7
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x7cc2→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room21 kRoom21;
 
 // ----- room 22 — Hole -----
 class Room22 : public Room {
@@ -1229,8 +1148,6 @@ public:
 
 };
 
-static Room22 kRoom22;
-
 // ----- room 23 — Garden -----
 class Room23 : public Room {
 public:
@@ -1239,7 +1156,10 @@ public:
 		"Garden",
 		"room023.pix",
 		"It is here where rare plants and trees bloom. The entire garden is filled with bushes, grass "
-		"and shrubs from exotic seeds of centuries ago."
+		"and shrubs from exotic seeds of centuries ago.",
+		{
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x869a→14
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1311,15 +1231,7 @@ public:
 			g.drawSprite("CAN.PIX", 190, 160);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x869a→14
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room23 kRoom23;
 
 // ----- room 28 — Attic -----
 class Room28 : public Room {
@@ -1335,8 +1247,6 @@ public:
 
 };
 
-static Room28 kRoom28;
-
 // ----- room 29 — Cemetery -----
 class Room29 : public Room {
 public:
@@ -1346,7 +1256,12 @@ public:
 		"room029.pix",
 		"The eerie ambience from the strange sounds which echo throughout these trees send shivers up "
 		"your back. Graves and headstones completely cover these grounds, making your journey through "
-		"this ghostly place more difficult with each step."
+		"this ghostly place more difficult with each step.",
+		{
+			Common::Rect(315, 150, 326, 161),  // (315,150) lm0x87bd→19
+			Common::Rect(380, 150, 391, 161),  // (380,150) lm0x881e→55
+			Common::Rect(315, 195, 326, 206),  // (315,195) lm0x887f→13
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -1371,17 +1286,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(315, 150, 326, 161),  // (315,150) lm0x87bd→19
-		Common::Rect(380, 150, 391, 161),  // (380,150) lm0x881e→55
-		Common::Rect(315, 195, 326, 206),  // (315,195) lm0x887f→13
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room29 kRoom29;
 
 // ----- room 32 — Study -----
 class Room32 : public Room {
@@ -1393,7 +1298,10 @@ public:
 		"This study is filled with books dating back to the eleventh century. Each book, once printed on "
 		"clean white paper, now covered with dust and layered in cobwebs. Most pages so worn you can "
 		"barely make out the words. On the table lies a skull with a lit candle inside it, providing a "
-		"light in which to read by."
+		"light in which to read by.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x89c7→14
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1452,15 +1360,7 @@ public:
 		g.drawSprite("CLIGHT1.PIX", 18, 121);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x89c7→14
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room32 kRoom32;
 
 // ----- room 33 — Study -----
 class Room33 : public Room {
@@ -1470,7 +1370,14 @@ public:
 		"Study",
 		"room033.pix",
 		"A secret passage is revealed behind the bare bookcase at the back of this room. A musty smell "
-		"comes from within the secret doorway which leads into darkness."
+		"comes from within the secret doorway which leads into darkness.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x89c7→14
+			Common::Rect(340, 140, 351, 151),  // (340,140) lm0x8a89→49
+		},
+		{
+			Common::Rect(100, 20, 250, 160),  // doorBookcase — secret bookcase passage, lm0x8a28 → 49
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1519,19 +1426,7 @@ public:
 		g.drawSprite("CLIGHT1.PIX", 18, 121);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x89c7→14
-		Common::Rect(340, 140, 351, 151),  // (340,140) lm0x8a89→49
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(100, 20, 250, 160),  // doorBookcase — secret bookcase passage, lm0x8a28 → 49
-	};
 };
-
-static Room33 kRoom33;
 
 // ----- room 34 — Hallway -----
 class Room34 : public Room {
@@ -1542,7 +1437,15 @@ public:
 		"room034.pix",
 		"The decor in this haunting hall depicts a style from the fifteenth century. Its walls are "
 		"covered with plaques and paintings from times unknown by anyone but your late aunt. Her "
-		"presence lies within these walls of decor as memories haunt your mind from times long ago."
+		"presence lies within these walls of decor as memories haunt your mind from times long ago.",
+		{
+			Common::Rect(315, 170, 326, 181),  // (315,170) lm0x8bac→4
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x8c0d→35
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8c6e→2
+		},
+		{
+			Common::Rect(150, 20, 250, 160),  // doorKitchen — lm0x8b4b → 35
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1598,20 +1501,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(315, 170, 326, 181),  // (315,170) lm0x8bac→4
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x8c0d→35
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8c6e→2
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(150, 20, 250, 160),  // doorKitchen — lm0x8b4b → 35
-	};
 };
-
-static Room34 kRoom34;
 
 // ----- room 35 — Kitchen -----
 class Room35 : public Room {
@@ -1621,7 +1511,15 @@ public:
 		"Kitchen",
 		"room035.pix",
 		"The style in this kitchen is one of great mystery. It contains no stove or refrigerator, "
-		"making it a mystery on how your aunt became a gourmet cook."
+		"making it a mystery on how your aunt became a gourmet cook.",
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x8d91→39
+			Common::Rect(400, 170, 411, 181),  // (400,170) lm0x8df2→60
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8e53→34
+		},
+		{
+			Common::Rect(1, 20, 50, 160),  // doorDiningRoom — lm0x8d30 → 39
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1750,20 +1648,7 @@ public:
 			g.drawSprite("CAB2CLO.PIX", 164, 52);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[3] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x8d91→39
-		Common::Rect(400, 170, 411, 181),  // (400,170) lm0x8df2→60
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x8e53→34
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(1, 20, 50, 160),  // doorDiningRoom — lm0x8d30 → 39
-	};
 };
-
-static Room35 kRoom35;
 
 // ----- room 39 — Dining Room -----
 class Room39 : public Room {
@@ -1774,7 +1659,14 @@ public:
 		"room039.pix",
 		"Memories of your aunt remind you of the haunting celebrations once held in this room. Strange "
 		"sightings once seen from this glass window send shivers up your back as memories haunt you "
-		"from long ago."
+		"from long ago.",
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x8f76→4
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x8fd7→35
+		},
+		{
+			Common::Rect(1, 20, 30, 180),  // doorWarRoom — lm0x8eb4 → 4
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -1835,19 +1727,7 @@ public:
 			g.drawSprite("GHOST3.PIX", 153, 66);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x8f76→4
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x8fd7→35
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(1, 20, 30, 180),  // doorWarRoom — lm0x8eb4 → 4
-	};
 };
-
-static Room39 kRoom39;
 
 // ----- room 40 — Hallway -----
 class Room40 : public Room {
@@ -1857,7 +1737,20 @@ public:
 		"Hallway",
 		"room040.pix",
 		"This upstairs hallway provides access to four doors, of which behind each is unknown. The "
-		"floorboards creak beneath your feet as you stand in decision of the door to be opened."
+		"floorboards creak beneath your feet as you stand in decision of the door to be opened.",
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x935d→46, lm0x93ca:msg
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0x9431→52, lm0x94a1:msg, lm0x9503:msg
+			Common::Rect(315, 175, 326, 186),  // (315,175) lm0x9578→42, lm0x95f8→43, lm0x9668:msg, lm0x96ca:msg
+			Common::Rect(348, 195, 359, 206),  // (348,195) lm0x9720→2
+			Common::Rect(380, 175, 391, 186),  // (380,175) lm0x97ef:msg, lm0x98c2→65
+		},
+		{
+			Common::Rect(1, 20, 70, 160),  // door40Animal — lm0x9058/0x90d9 → 42/43, lm0x9146 cantwalk (same rect both states)
+			Common::Rect(70, 20, 150, 160),  // door40Bedroom — lm0x91b5 → 46, lm0x9222 cantwalk (same rect both states)
+			Common::Rect(200, 20, 250, 160),  // door40Dark — lm0x9289 → 52, lm0x92f6 cantwalk (same rect both states)
+			Common::Rect(250, 20, 300, 160),  // door40Padlock — lm0x9853 → 65, lm0x978d cantwalk (same rect both states)
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2010,25 +1903,7 @@ public:
 			g.drawSprite("D3OD4O.PIX", 217, 30);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[5] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x935d→46, lm0x93ca:msg
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0x9431→52, lm0x94a1:msg, lm0x9503:msg
-		Common::Rect(315, 175, 326, 186),  // (315,175) lm0x9578→42, lm0x95f8→43, lm0x9668:msg, lm0x96ca:msg
-		Common::Rect(348, 195, 359, 206),  // (348,195) lm0x9720→2
-		Common::Rect(380, 175, 391, 186),  // (380,175) lm0x97ef:msg, lm0x98c2→65
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[4] = {
-		Common::Rect(1, 20, 70, 160),  // door40Animal — lm0x9058/0x90d9 → 42/43, lm0x9146 cantwalk (same rect both states)
-		Common::Rect(70, 20, 150, 160),  // door40Bedroom — lm0x91b5 → 46, lm0x9222 cantwalk (same rect both states)
-		Common::Rect(200, 20, 250, 160),  // door40Dark — lm0x9289 → 52, lm0x92f6 cantwalk (same rect both states)
-		Common::Rect(250, 20, 300, 160),  // door40Padlock — lm0x9853 → 65, lm0x978d cantwalk (same rect both states)
-	};
 };
-
-static Room40 kRoom40;
 
 // ----- room 42 — Bedroom -----
 class Room42 : public Room {
@@ -2039,7 +1914,14 @@ public:
 		"room042.pix",
 		"An antique closet stands in the middle of this ghostly room adding to its old english style "
 		"decor. The walls are covered with paintings and pictures containing memories of your aunt and "
-		"her friends."
+		"her friends.",
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x99ae→44, lm0x9a2e→45
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9a9d→40
+		},
+		{
+			Common::Rect(1, 20, 70, 160),  // doorBathroom — lm0x9931 → 44 (ungated; bathroomSelect only gates the panel glyph)
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2087,19 +1969,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x99ae→44, lm0x9a2e→45
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9a9d→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(1, 20, 70, 160),  // doorBathroom — lm0x9931 → 44 (ungated; bathroomSelect only gates the panel glyph)
-	};
 };
-
-static Room42 kRoom42;
 
 // ----- room 43 — Bedroom -----
 class Room43 : public Room {
@@ -2108,7 +1978,14 @@ public:
 		1, 43,
 		"Bedroom",
 		"room043.pix",
-		nullptr
+		nullptr,
+		{
+			Common::Rect(315, 140, 326, 151),  // (315,140) lm0x99ae→44, lm0x9a2e→45
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9a9d→40
+		},
+		{
+			Common::Rect(1, 20, 70, 160),  // doorBathroom — lm0x9931 → 44 (rule shared with room 42)
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2163,19 +2040,7 @@ public:
 			g.drawSprite("GIRL.PIX", 91, 114);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(315, 140, 326, 151),  // (315,140) lm0x99ae→44, lm0x9a2e→45
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9a9d→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(1, 20, 70, 160),  // doorBathroom — lm0x9931 → 44 (rule shared with room 42)
-	};
 };
-
-static Room43 kRoom43;
 
 // ----- room 44 — Bathroom -----
 class Room44 : public Room {
@@ -2186,7 +2051,10 @@ public:
 		"room044.pix",
 		"This bathroom contains a full size shower stall and a basin with a chrome faucet.The full "
 		"moon casts its light through the open window onto the left side of the room, creating an eerie "
-		"effect on the walls."
+		"effect on the walls.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9b1a→42, lm0x9b9a→43
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2245,15 +2113,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9b1a→42, lm0x9b9a→43
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room44 kRoom44;
 
 // ----- room 45 — Bathroom -----
 class Room45 : public Room {
@@ -2262,7 +2122,10 @@ public:
 		1, 45,
 		"Bathroom",
 		"room045.pix",
-		nullptr
+		nullptr,
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9b1a→42, lm0x9b9a→43
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2321,15 +2184,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9b1a→42, lm0x9b9a→43
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room45 kRoom45;
 
 // ----- room 46 -----
 class Room46 : public Room {
@@ -2340,7 +2195,10 @@ public:
 		"room046.pix",
 		"This antique bed provides evidence that this room is probably habited by a female. An "
 		"antique mirror sits on a two drawer dresser located on the left side of the room. Strange "
-		"paintings and pictures decorate the walls of family members unknown to you."
+		"paintings and pictures decorate the walls of family members unknown to you.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9c94→40
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2449,75 +2307,7 @@ public:
 			g.drawSprite("DW2CBOX.PIX", 2, 134);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9c94→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room46 kRoom46;
-
-// ----- room 47 — Bedroom -----
-class Room47 : public Room {
-public:
-	Room47() : Room(
-		1, 47,
-		"Bedroom",
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9c17, lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
-		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9c94→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room47 kRoom47;
-
-// ----- room 48 — Bedroom -----
-class Room48 : public Room {
-public:
-	Room48() : Room(
-		1, 48,
-		"Bedroom",
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9c17, lm0x9c94 (shared by rooms 46, 47, 48) — marker _exitGlyphs[0]
-		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 40;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9c94→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room48 kRoom48;
 
 // ----- room 49 — Laboratory -----
 class Room49 : public Room {
@@ -2528,7 +2318,10 @@ public:
 		"room049.pix",
 		"In this room is where your aunt performed her experiments of the unknown. A roomfilled with "
 		"ideas and dreams of mystery and terror. A glass testtube stands above a container which "
-		"houses a candle."
+		"houses a candle.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9d03→33
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2641,45 +2434,7 @@ public:
 			g.drawSprite("LITFR2.PIX", 67, 140);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9d03→33
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room49 kRoom49;
-
-// ----- room 50 -----
-class Room50 : public Room {
-public:
-	Room50() : Room(
-		1, 50,
-		nullptr,
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9d03 (shared by rooms 49, 50) — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 33;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9d03→33
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room50 kRoom50;
 
 // ----- room 52 — Bedroom -----
 class Room52 : public Room {
@@ -2689,7 +2444,10 @@ public:
 		"Bedroom",
 		"room052.pix",
 		"This room is probably the darkest room in the house. It contains a strange painting "
-		"located above the bed, of which its lines are too hard to examine from this distance."
+		"located above the bed, of which its lines are too hard to examine from this distance.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9d64→40
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2824,15 +2582,7 @@ public:
 			g.drawSprite("PAINT.PIX", 101, 47);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9d64→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room52 kRoom52;
 
 // ----- room 55 — Path -----
 class Room55 : public Room {
@@ -2842,7 +2592,10 @@ public:
 		"Path",
 		"room055.pix",
 		"This is the grave of your late aunt. Her presense prevails the air around you, giving her "
-		"grave an eerie ambience about it."
+		"grave an eerie ambience about it.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9e5e→29
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2918,75 +2671,7 @@ public:
 			g.drawSprite("GRVBONE.PIX", 99, 165);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9e5e→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room55 kRoom55;
-
-// ----- room 56 — Path -----
-class Room56 : public Room {
-public:
-	Room56() : Room(
-		1, 56,
-		"Path",
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9de1, lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
-		if (Common::Rect(150, 160, 250, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9e5e→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room56 kRoom56;
-
-// ----- room 57 — Path -----
-class Room57 : public Room {
-public:
-	Room57() : Room(
-		1, 57,
-		"Path",
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9de1, lm0x9e5e (shared by rooms 55, 56, 57) — marker _exitGlyphs[0]
-		if (Common::Rect(150, 160, 250, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 29;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9e5e→29
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room57 kRoom57;
 
 // ----- room 58 — Guest House -----
 class Room58 : public Room {
@@ -2996,7 +2681,10 @@ public:
 		"Guest House",
 		"room058.pix",
 		"This room is filled with the odor of a wet dog and fresh mud. It is only obvious that the "
-		"caretaker doesn't take as much pride in his home as he does in his holes."
+		"caretaker doesn't take as much pride in his home as he does in his holes.",
+		{
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0x9f20→19
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3037,29 +2725,7 @@ public:
 			g.drawSprite("RMCANDLE.PIX", 144, 103);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0x9f20→19
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room58 kRoom58;
-
-// ----- room 59 — Path -----
-class Room59 : public Room {
-public:
-	Room59() : Room(
-		1, 59,
-		"Path",
-		nullptr,
-		nullptr
-	) {}
-
-};
-
-static Room59 kRoom59;
 
 // ----- room 60 — Pantry -----
 class Room60 : public Room {
@@ -3070,7 +2736,10 @@ public:
 		"room060.pix",
 		"Cobwebs cover the shelves of this dust bearing pantry. Its walls bare of wallpaper and its "
 		"ceiling stained with dried water from the upstairs bathroom. The old tattered door is "
-		"stuck, allowing the musty smell to escape into the prevailing air."
+		"stuck, allowing the musty smell to escape into the prevailing air.",
+		{
+			Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9ffe→35
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3104,45 +2773,7 @@ public:
 			g.drawSprite("MATCHES.PIX", 150, 90);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9ffe→35
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room60 kRoom60;
-
-// ----- room 61 -----
-class Room61 : public Room {
-public:
-	Room61() : Room(
-		1, 61,
-		nullptr,
-		nullptr,
-		nullptr
-	) {}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0x9f8f, lm0x9ffe (shared by rooms 60, 61) — marker _exitGlyphs[0]
-		if (Common::Rect(1, 160, 300, 180).contains(x, y) || _exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 35;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(340, 195, 351, 206),  // (340,195) lm0x9ffe→35
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room61 kRoom61;
 
 // ----- room 63 — Bathroom -----
 class Room63 : public Room {
@@ -3153,7 +2784,10 @@ public:
 		"room063.pix",
 		"A beautiful girl sits in a bathtub before you in horror. She screams and sinks below the "
 		"water's surface. 'What are you doing in here? Can't a lady take a bath!' She says "
-		"scoldingly. 'Please leave now!'"
+		"scoldingly. 'Please leave now!'",
+		{
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa06d→8
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3220,29 +2854,7 @@ public:
 			g.drawSprite("TOWEL.PIX", 32, 71);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa06d→8
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room63 kRoom63;
-
-// ----- room 64 — Bathroom -----
-class Room64 : public Room {
-public:
-	Room64() : Room(
-		1, 64,
-		"Bathroom",
-		nullptr,
-		nullptr
-	) {}
-
-};
-
-static Room64 kRoom64;
 
 // ----- room 65 — Stairs -----
 class Room65 : public Room {
@@ -3252,7 +2864,11 @@ public:
 		"Stairs",
 		"room065.pix",
 		"This staircase leads up into darkness, believed to be the attic. There are foot-steps imprinted "
-		"within the dust on the steps of the stairs."
+		"within the dust on the steps of the stairs.",
+		{
+			Common::Rect(380, 140, 391, 151),  // (380,140) lm0xa12f→8
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa190→40
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3271,59 +2887,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0xa12f→8
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa190→40
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room65 kRoom65;
-
-// ----- room 68 — Garden Path -----
-class Room68 : public Room {
-public:
-	Room68() : Room(
-		1, 68,
-		"Garden Path",
-		nullptr,
-		nullptr
-	) {}
-
-	bool examine(int x, int y, ExamineResult &r) override {
-		POI(129, 48, 290, 128, "A lush green garden lies in the distance.")
-		POI(20, 20, 174, 125, "This place is covered with scary trees.")
-		return false;
-	}
-
-	bool go(int x, int y, CommandResult &r) override {
-		// lm0xa1f1 — marker _exitGlyphs[0]
-		if (_exitGlyphs[0].contains(x, y)) {
-			r.targetRoom = 23;
-			r.incrementTurn = true;
-			return true;
-		}
-		// lm0xa252 — marker _exitGlyphs[1]
-		if (_exitGlyphs[1].contains(x, y)) {
-			r.targetRoom = 55;
-			r.incrementTurn = true;
-			return true;
-		}
-		return false;
-	}
-
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(380, 140, 391, 151),  // (380,140) lm0xa1f1→23
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa252→55
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-};
-
-static Room68 kRoom68;
 
 // ----- room 69 — Attic -----
 class Room69 : public Room {
@@ -3334,7 +2898,13 @@ public:
 		"room069.pix",
 		"This room contains a coffin covered with dust and cobwebs, in which a small stuffed animal "
 		"sits on the coffin's lid. Strange paintings decor this room, showing just how strange your "
-		"relatives were."
+		"relatives were.",
+		{
+			Common::Rect(400, 140, 411, 151),  // (400,140) lm0xa330→8, lm0xa414→28
+		},
+		{
+			Common::Rect(250, 20, 300, 180),  // doorCozyRoom — lm0xa2c1 → 8 / lm0xa3a2 → 28 (coffinLid selects the target)
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3379,18 +2949,7 @@ public:
 			g.drawSprite("COFFIN.PIX", 38, 95);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(400, 140, 411, 151),  // (400,140) lm0xa330→8, lm0xa414→28
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
-	const Common::Rect _doorRects[1] = {
-		Common::Rect(250, 20, 300, 180),  // doorCozyRoom — lm0xa2c1 → 8 / lm0xa3a2 → 28 (coffinLid selects the target)
-	};
 };
-
-static Room69 kRoom69;
 
 // ----- room 71 — Closet -----
 class Room71 : public Room {
@@ -3401,7 +2960,11 @@ public:
 		"room071.pix",
 		"Several children's outfits hang from this closet rod, as a pair of children's shoes sit alone "
 		"in the corner. Apparently someone was trying to hide something by boarding up a section of the "
-		"wall."
+		"wall.",
+		{
+			Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa4ef→73
+			Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa546→16
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3463,16 +3026,7 @@ public:
 			g.drawSprite("BCRACKED.PIX", 81, 64);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa4ef→73
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa546→16
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room71 kRoom71;
 
 // ----- room 72 — Slab -----
 class Room72 : public Room {
@@ -3482,7 +3036,11 @@ public:
 		"Slab",
 		"room072.pix",
 		"A slab of rock stands before you, as your passage way is halted by the surrounding moat. Deep "
-		"crevices surround the entire slab, preventing your journey any further."
+		"crevices surround the entire slab, preventing your journey any further.",
+		{
+			Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa62b→74, lm0xa70e:msg
+			Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa778→73
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3542,16 +3100,7 @@ public:
 			g.drawSprite("BOARD.PIX", 150, 162);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa62b→74, lm0xa70e:msg
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa778→73
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room72 kRoom72;
 
 // ----- room 73 — Passage -----
 class Room73 : public Room {
@@ -3561,7 +3110,11 @@ public:
 		"Passage",
 		"room073.pix",
 		"The passage walls are illuminated by a small lit torch at the end of this dungeon. Greek "
-		"pillars decor this passage way and large blocks of brick create thisancient hall of horror."
+		"pillars decor this passage way and large blocks of brick create thisancient hall of horror.",
+		{
+			Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa83a→72
+			Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa89b→71
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3580,16 +3133,7 @@ public:
 		return false;
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[2] = {
-		Common::Rect(360, 140, 371, 151),  // (360,140) lm0xa83a→72
-		Common::Rect(360, 195, 371, 206),  // (360,195) lm0xa89b→71
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room73 kRoom73;
 
 // ----- room 74 — Slab -----
 class Room74 : public Room {
@@ -3599,7 +3143,10 @@ public:
 		"Slab",
 		"room074.pix",
 		"The girl awaits your rescue as an obvious unknown substance has kidnapped and placed her here "
-		"for reasons unknown."
+		"for reasons unknown.",
+		{
+			Common::Rect(400, 170, 411, 181),  // (400,170) lm0xa8fc→72
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3638,15 +3185,7 @@ public:
 			g.drawSprite("GIRLEYES.PIX", 100, 82);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(400, 170, 411, 181),  // (400,170) lm0xa8fc→72
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room74 kRoom74;
 
 // ----- room 75 — Dark Figure -----
 class Room75 : public Room {
@@ -3656,7 +3195,10 @@ public:
 		"Dark Figure",
 		"room075.pix",
 		"The hooded figure lies in sleep as your view is unobstructed of the inside of the quaint "
-		"little shack."
+		"little shack.",
+		{
+			Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7a52→10
+		}
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3685,15 +3227,7 @@ public:
 			g.drawSprite("HOODAXE.PIX", 232, 99);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(350, 195, 361, 206),  // (350,195) lm0x7a52→10
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room75 kRoom75;
 
 // ----- room 76 -----
 class Room76 : public Room {
@@ -3702,7 +3236,10 @@ public:
 		1, 76,
 		nullptr,
 		"room076.pix",
-		"This bathroom contains a very large hottub with a shelf above it and a basin on the left wall."
+		"This bathroom contains a very large hottub with a shelf above it and a basin on the left wall.",
+		{
+			Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa06d→8
+		}
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3763,15 +3300,7 @@ public:
 			g.drawSprite("TOWEL.PIX", 32, 71);
 	}
 
-
-protected:
-	const Common::Rect _exitGlyphs[1] = {
-		Common::Rect(380, 195, 391, 206),  // (380,195) lm0xa06d→8
-	};
-	const Common::Rect *exitGlyphs(int &num) const override { num = ARRAYSIZE(_exitGlyphs); return _exitGlyphs; }
 };
-
-static Room76 kRoom76;
 
 // ----- room 77 — Hallway -----
 class Room77 : public Room {
@@ -3815,8 +3344,6 @@ public:
 
 };
 
-static Room77 kRoom77;
-
 // ----- room 78 — Hallway -----
 class Room78 : public Room {
 public:
@@ -3831,8 +3358,6 @@ public:
 
 };
 
-static Room78 kRoom78;
-
 // ----- room 79 — Nursery -----
 class Room79 : public Room {
 public:
@@ -3846,97 +3371,72 @@ public:
 
 };
 
-static Room79 kRoom79;
+// One instance per room class, created on first use as a function-local
+// static (no heap allocation, no static-init-order hazards) and registered
+// under its room ID. IDs without a room are absent from the map.
+template <typename T>
+static T *roomInstance() {
+	static T instance;
+	return &instance;
+}
 
-// Room registry, indexed by room ID (nullptr = no room with that ID).
-static Room *const kRooms[] = {
-	&kRoom0,	// 0
-	&kRoom1,	// 1
-	&kRoom2,	// 2
-	nullptr,	// 3
-	&kRoom4,	// 4
-	nullptr,	// 5
-	&kRoom6,	// 6
-	&kRoom7,	// 7
-	&kRoom8,	// 8
-	&kRoom9,	// 9
-	&kRoom10,	// 10
-	&kRoom11,	// 11
-	&kRoom12,	// 12
-	&kRoom13,	// 13
-	&kRoom14,	// 14
-	nullptr,	// 15
-	&kRoom16,	// 16
-	nullptr,	// 17
-	nullptr,	// 18
-	&kRoom19,	// 19
-	&kRoom20,	// 20
-	&kRoom21,	// 21
-	&kRoom22,	// 22
-	&kRoom23,	// 23
-	nullptr,	// 24
-	nullptr,	// 25
-	nullptr,	// 26
-	nullptr,	// 27
-	&kRoom28,	// 28
-	&kRoom29,	// 29
-	nullptr,	// 30
-	nullptr,	// 31
-	&kRoom32,	// 32
-	&kRoom33,	// 33
-	&kRoom34,	// 34
-	&kRoom35,	// 35
-	nullptr,	// 36
-	nullptr,	// 37
-	nullptr,	// 38
-	&kRoom39,	// 39
-	&kRoom40,	// 40
-	nullptr,	// 41
-	&kRoom42,	// 42
-	&kRoom43,	// 43
-	&kRoom44,	// 44
-	&kRoom45,	// 45
-	&kRoom46,	// 46
-	&kRoom47,	// 47
-	&kRoom48,	// 48
-	&kRoom49,	// 49
-	&kRoom50,	// 50
-	nullptr,	// 51
-	&kRoom52,	// 52
-	nullptr,	// 53
-	nullptr,	// 54
-	&kRoom55,	// 55
-	&kRoom56,	// 56
-	&kRoom57,	// 57
-	&kRoom58,	// 58
-	&kRoom59,	// 59
-	&kRoom60,	// 60
-	&kRoom61,	// 61
-	nullptr,	// 62
-	&kRoom63,	// 63
-	&kRoom64,	// 64
-	&kRoom65,	// 65
-	nullptr,	// 66
-	nullptr,	// 67
-	&kRoom68,	// 68
-	&kRoom69,	// 69
-	nullptr,	// 70
-	&kRoom71,	// 71
-	&kRoom72,	// 72
-	&kRoom73,	// 73
-	&kRoom74,	// 74
-	&kRoom75,	// 75
-	&kRoom76,	// 76
-	&kRoom77,	// 77
-	&kRoom78,	// 78
-	&kRoom79,	// 79
-};
-static const int kNumRooms = 80;
+static Common::HashMap<int, Room *> buildRoomRegistry() {
+	Common::HashMap<int, Room *> m;
+	m.setVal(0, roomInstance<Room0>());
+	m.setVal(1, roomInstance<Room1>());
+	m.setVal(2, roomInstance<Room2>());
+	m.setVal(4, roomInstance<Room4>());
+	m.setVal(6, roomInstance<Room6>());
+	m.setVal(7, roomInstance<Room7>());
+	m.setVal(8, roomInstance<Room8>());
+	m.setVal(9, roomInstance<Room9>());
+	m.setVal(10, roomInstance<Room10>());
+	m.setVal(11, roomInstance<Room11>());
+	m.setVal(12, roomInstance<Room12>());
+	m.setVal(13, roomInstance<Room13>());
+	m.setVal(14, roomInstance<Room14>());
+	m.setVal(16, roomInstance<Room16>());
+	m.setVal(19, roomInstance<Room19>());
+	m.setVal(20, roomInstance<Room20>());
+	m.setVal(21, roomInstance<Room21>());
+	m.setVal(22, roomInstance<Room22>());
+	m.setVal(23, roomInstance<Room23>());
+	m.setVal(28, roomInstance<Room28>());
+	m.setVal(29, roomInstance<Room29>());
+	m.setVal(32, roomInstance<Room32>());
+	m.setVal(33, roomInstance<Room33>());
+	m.setVal(34, roomInstance<Room34>());
+	m.setVal(35, roomInstance<Room35>());
+	m.setVal(39, roomInstance<Room39>());
+	m.setVal(40, roomInstance<Room40>());
+	m.setVal(42, roomInstance<Room42>());
+	m.setVal(43, roomInstance<Room43>());
+	m.setVal(44, roomInstance<Room44>());
+	m.setVal(45, roomInstance<Room45>());
+	m.setVal(46, roomInstance<Room46>());
+	m.setVal(49, roomInstance<Room49>());
+	m.setVal(52, roomInstance<Room52>());
+	m.setVal(55, roomInstance<Room55>());
+	m.setVal(58, roomInstance<Room58>());
+	m.setVal(60, roomInstance<Room60>());
+	m.setVal(63, roomInstance<Room63>());
+	m.setVal(65, roomInstance<Room65>());
+	m.setVal(69, roomInstance<Room69>());
+	m.setVal(71, roomInstance<Room71>());
+	m.setVal(72, roomInstance<Room72>());
+	m.setVal(73, roomInstance<Room73>());
+	m.setVal(74, roomInstance<Room74>());
+	m.setVal(75, roomInstance<Room75>());
+	m.setVal(76, roomInstance<Room76>());
+	m.setVal(77, roomInstance<Room77>());
+	m.setVal(78, roomInstance<Room78>());
+	m.setVal(79, roomInstance<Room79>());
+	return m;
+}
 
 Room *getRoom(int id) {
-	if (id < 0 || id >= kNumRooms)
-		return nullptr;
-	return kRooms[id];
+	static const Common::HashMap<int, Room *> kRooms = buildRoomRegistry();
+	return kRooms.contains(id) ? kRooms.getVal(id) : nullptr;
 }
 
 } // End of namespace Lasthalf

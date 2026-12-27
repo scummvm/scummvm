@@ -29,15 +29,42 @@ namespace Lasthalf {
 
 static const PlainGameDescriptor lasthalfGames[] = {
 	{"lasthalf1", "The Last Half of Darkness"},
+	{"lasthalf1ega", "The Last Half of Darkness"},
 	{nullptr, nullptr}
 };
 
+// Detection references ONLY .pix files: the exe and the other
+// non-graphics files are not required by the engine and users may remove
+// them. The VGA and EGA releases share every pix file except title.pix,
+// room000.pix and room002.pix, whose md5s identify the variant (all
+// other pix files are byte-identical between the releases). The EGA
+// release also ships without the lasthaf1-5.pix border images; the
+// engine renders those regions black (getPix() caches the failure), so
+// they are deliberately not part of the detection entries.
 static const LasthalfGameDescription gameDescriptions[] = {
+	// VGA release
 	{
 		{
 			"lasthalf1",
-			nullptr,
-			AD_ENTRY1s("lasthalf.exe", "db61bef947c8df80116af8cc5d5649cd", 84224),
+			"VGA",
+			AD_ENTRY3s("title.pix", "ea313bf45ed5831aee452bdbc8124553", 18630,
+			           "room000.pix", "c9bc6e3bc7ab1a0eae7c05e11203f160", 30007,
+			           "room002.pix", "e5b86048d74042179cf1312efb66daa5", 30007),
+			Common::EN_ANY,
+			Common::kPlatformDOS,
+			ADGF_NO_FLAGS,
+			GUIO0()
+		},
+		kGameTypeLasthalf
+	},
+	// EGA release
+	{
+		{
+			"lasthalf1ega",
+			"EGA",
+			AD_ENTRY3s("title.pix", "7885a6b336863c6267b96bfae8305009", 14846,
+			           "room000.pix", "15ea0bd289a8405c15d73bc215f11ef6", 25644,
+			           "room002.pix", "e4dabfa8566fa91312ec7263d507177a", 25208),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
 			ADGF_NO_FLAGS,
@@ -51,6 +78,11 @@ static const LasthalfGameDescription gameDescriptions[] = {
 class LasthalfMetaEngineDetection : public AdvancedMetaEngineDetection<LasthalfGameDescription> {
 public:
 	LasthalfMetaEngineDetection() : AdvancedMetaEngineDetection(gameDescriptions, lasthalfGames) {
+		// Hash whole files instead of the base default of the first 5000
+		// bytes: the detection table below then matches plain md5sum
+		// output, and the pix files are small enough that full hashing is
+		// cheap.
+		_md5Bytes = 0;
 	}
 
 	const char *getName() const override {
