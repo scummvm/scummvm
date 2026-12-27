@@ -2165,6 +2165,16 @@ Datum Lingo::varFetch(const Datum &var, bool silent) {
 
 			if (!silent)
 				debugC(1, kDebugLingoExec, "varFetch: variable %s not found", name.c_str());
+
+			// In a macro of Director 2 a variable needs a value before it is used
+			// shortcut: a variable which gets its value in another branch of the macro is not found
+			if (!silent && g_director->getVersion() < 300) {
+				int i = (int)_state->callstack.size() - 1;
+				while (i >= 0 && _state->callstack[i]->sp.anonymous)
+					i--;
+				if (i >= 0)
+					lingoError("Variable has no value: %s", name.c_str());
+			}
 			return result;
 		}
 		break;
