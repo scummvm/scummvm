@@ -956,7 +956,19 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	bool hasYon = camera.yon > hither && camera.yon < 1e6f * hither;
 	Math::Matrix4 projection;
 	if (camera.orthographic) {
-		float yon = hasYon ? camera.yon : 1e5f * hither;
+		float yon = camera.yon;
+		if (!hasYon) {
+			yon = 1e5f * hither;
+			const Common::SharedPtr<W3DNode> root = world.getRootNode(camera);
+			Math::Vector3d center;
+			const float radius = root ? world.getBoundingSphere(*root, center) : -1;
+			view.transform(&center, true);
+			if (radius >= 0 && -center.z() + 2 * radius > yon) {
+				// Models far away need both planes near them, or there is not enough precision
+				yon = -center.z() + 2 * radius;
+				hither = MAX(hither, -center.z() - 1.2f * radius);
+			}
+		}
 		projection(0, 0) = 2 / (camera.orthoHeight * width / height);
 		projection(1, 1) = 2 / camera.orthoHeight;
 		projection(2, 2) = -2 / (yon - hither);
