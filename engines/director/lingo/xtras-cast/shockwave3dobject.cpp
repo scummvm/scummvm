@@ -85,7 +85,7 @@ enum Shockwave3DObject::Prop : int {
 	kAutoBlend, kBlendFactor, kBlendTime, kCurrentLoopState, kCurrentTime, kLockTranslation, kPlayList,
 	kPlayRate, kPlaying, kPositionReset, kRootLock, kRotationReset, kScaleReset,
 	// Textures
-	kTextureType, kTextureMember, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
+	kTextureType, kTextureMember, kTextureImage, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
 };
 
 struct Shockwave3DObject::PropProto {
@@ -294,6 +294,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kEmitter),			"maxSpeed",				kMaxSpeed, false },
 	{ TYPE(kTexture),			"type",					kTextureType, false },
 	{ TYPE(kTexture),			"member",				kTextureMember, false },
+	{ TYPE(kTexture),			"image",				kTextureImage, false },
 	{ TYPE(kTexture),			"compressed",			kCompressed, false },
 	{ TYPE(kTexture),			"nearFiltering",		kNearFiltering, false },
 	{ TYPE(kTexture),			"quality",				kQuality, false },
@@ -935,8 +936,11 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	}
 	case kTextureMember: {
 		const W3DTexture &texture = static_cast<const W3DTexture &>(*_item);
-		return texture.source == kW3DTextureFromCastMember ? Datum(CastMemberID(texture.member, texture.castLib)) : Datum();
+		return texture.member ? Datum(CastMemberID(texture.member, texture.castLib)) : Datum();	// Also after an image was set
 	}
+	case kTextureImage:
+		g_lingo->lingoError("Three parameters expected");
+		return Datum();
 	case kCompressed:
 		return Datum((int)static_cast<const W3DTexture &>(*_item).compressed);
 	case kNearFiltering:
@@ -2001,10 +2005,10 @@ static Graphics::Surface *getMemberImage(const Datum &member) {
 	return image;
 }
 
-// Makes an image a texture, which has sizes of a power of two
+// Makes an image a texture, which has sizes of a power of two before D11.5
 static Graphics::Surface *makeTextureImage(Graphics::Surface *image) {
-	if (!image)
-		return nullptr;
+	if (!image || g_director->getVersion() >= 1150)
+		return image;
 
 	int size[2] = { image->w, image->h };
 	for (auto &it : size) {
@@ -2342,6 +2346,12 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			g_lingo->lingoError("Cast member expected");
 		else
 			setTextureMember(static_cast<W3DTexture &>(*_item), value);
+		return;
+	case kTextureImage:
+		if (const ImageObject *image = LingoValues::toImage(value))
+			static_cast<W3DTexture &>(*_item).setImage(kW3DTextureFromImage, makeTextureImage(image->getRGBImage()));
+		else
+			g_lingo->lingoError(value.isVoid() ? "Invalid parameter" : "Property not found");
 		return;
 
 	// Shaders
