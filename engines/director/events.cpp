@@ -165,7 +165,7 @@ bool Movie::processControlBar(const Common::Event &event) {
 	Common::Rect bar;
 	const Common::Array<Channel *> &channels = _score->_channels;
 
-	if (event.type == Common::EVENT_LBUTTONDOWN) {
+	if (event.type == Common::EVENT_LBUTTONDOWN && !_vm->_wm->isActivatingClick()) {
 		for (int i = (int)channels.size() - 1; i >= 0; i--) {
 			DigitalVideoCastMember *video = channels[i]->getControlBar(bar);
 			if (video && bar.contains(event.mouse)) {
