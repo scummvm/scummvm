@@ -136,6 +136,7 @@ public:
 	void loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Resource *res);
 	void loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id);
 	void loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id);
+	void loadCastReferences(Common::SeekableReadStreamEndian &stream);
 	void loadLingoContext(Common::SeekableReadStreamEndian &stream);
 	void loadExternalSound(Common::SeekableReadStreamEndian &stream);
 	void loadSord(Common::SeekableReadStreamEndian &stream);
@@ -166,6 +167,8 @@ public:
 	void removeMemberScript(int castId);
 	void createTextMember(int castId, Common::SeekableReadStream &file);
 	CastMember *getCastMember(int castId, bool load = true);
+	int castLibFromReference(int reference) const;
+	int castLibToReference(int castLib) const;
 	CastMember *getCastMemberByNameAndType(const Common::String &name, CastType type);
 	CastMember *getCastMemberByScriptId(int scriptId);
 	int getCastIdByScriptId(uint32 scriptId) const;
@@ -222,6 +225,7 @@ public:
 	uint16 _castLibID;
 	uint32 _libResourceId;
 	int _preLoadMode; // no-op, everything is always preloaded
+	Common::Array<int> _castReferences;	// castLib numbers of the casts which members of this one refer to
 	bool _isExternal;
 
 	Common::HashMap<uint16, Common::String> _newFonts;	// To be added to the font table of the file

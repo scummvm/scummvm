@@ -832,6 +832,62 @@ uint32 Cast::getFileLibResourceId() const {
 	return _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
 }
 
+// Members name the cast of a palette or of a film loop's sprite by its position in this list.
+// Internal casts are there with their number in the movie, external ones with their path
+void Cast::loadCastReferences(Common::SeekableReadStreamEndian &stream) {
+	stream.seek(stream.readUint32BE());
+	const uint16 count = stream.readUint16BE();
+	Common::Array<uint32> offsets;
+	for (uint i = 0; i <= count && !stream.eos(); i++)	// The last one is the size of the data
+		offsets.push_back(stream.readUint32BE());
+	const int64 data = stream.pos();
+
+	for (uint i = 0; i < count; i++) {
+		int castLib = 0;
+		if (i + 1 < offsets.size() && offsets[i + 1] >= offsets[i] + 2 && data + offsets[i + 1] <= stream.size()) {
+			stream.seek(data + offsets[i]);
+			castLib = stream.readSint16BE();
+			const Cast *cast = _movie->getCasts()->getValOrDefault(castLib, nullptr);
+			if (castLib > 0 && (!cast || cast->_isExternal)) {
+				warning("Cast::loadCastReferences(): There is no internal cast %d", castLib);
+				castLib = 0;
+			} else if (castLib <= 0 && offsets[i + 1] > offsets[i] + 2) {
+				castLib = 0;
+				const Common::String name = stream.readPascalString();
+				const Common::Path path = findMoviePath(name);
+				for (auto &it : *_movie->getCasts()) {
+					if (it._value->_isExternal && it._value->getArchive() && it._value->getArchive()->getPathName() == path
+							&& (!castLib || it._key < castLib))
+						castLib = it._key;
+				}
+				if (!castLib)
+					warning("STUB: Cast::loadCastReferences(): '%s' isn't a cast of the movie, it should be loaded for %s",
+						utf8ToPrintable(name).c_str(), _castName.c_str());
+			}
+		}
+		debugC(4, kDebugLoading, "Cast::loadCastReferences(): %d is castLib %d", i, castLib);
+		_castReferences.push_back(castLib);
+	}
+}
+
+// Returns 0 for an unknown cast
+int Cast::castLibFromReference(int reference) const {
+	if (reference == -1)
+		return _castLibID;
+	return reference >= 0 && reference < (int)_castReferences.size() ? _castReferences[reference] : 0;
+}
+
+int Cast::castLibToReference(int castLib) const {
+	if (castLib == _castLibID)
+		return -1;
+	for (uint i = 0; i < _castReferences.size(); i++) {
+		if (_castReferences[i] == castLib)
+			return i;
+	}
+	warning("STUB: Cast::castLibToReference(): castLib %d isn't in the list of %s", castLib, _castName.c_str());
+	return -1;
+}
+
 void Cast::loadCast() {
 	Common::SeekableReadStreamEndian *r = nullptr;
 
@@ -868,6 +924,14 @@ void Cast::loadCast() {
 		delete r;
 	}
 	addFixedFonts();
+
+	// Other casts, the members need them
+	_castReferences.clear();
+	if (_version >= kFileVer500 && _castArchive->hasResource(MKTAG('c', 'c', 'l', ' '), -1)
+			&& (r = _castArchive->getFirstResource(MKTAG('c', 'c', 'l', ' '), getFileLibResourceId())) != nullptr) {
+		loadCastReferences(*r);
+		delete r;
+	}
 
 	// Pattern Tiles
 	if ((r = _castArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'T', 'L'))) != nullptr) {

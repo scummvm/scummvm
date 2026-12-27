@@ -153,10 +153,8 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 			if (clutId <= 0) // builtin palette
 				_clut = CastMemberID(clutId - 1, -1);
 			else if (clutId > 0) {
-				if (clutCastLib == -1) {
-					clutCastLib = _cast->_castLibID;
-				}
-				_clut = CastMemberID(clutId, clutCastLib);
+				const int castLib = _cast->castLibFromReference(clutCastLib);
+				_clut = castLib ? CastMemberID(clutId, castLib) : CastMemberID();
 			}
 			if (stream.pos() < stream.size()) {
 				// castSize > 26 bytes on D4, > 28 bytes on D5
@@ -225,10 +223,8 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 			if (clutId <= 0) // builtin palette
 				_clut = CastMemberID(clutId - 1, -1);
 			else if (clutId > 0) {
-				if (clutCastLib == -1) {
-					clutCastLib = _cast->_castLibID;
-				}
-				_clut = CastMemberID(clutId, clutCastLib);
+				const int castLib = _cast->castLibFromReference(clutCastLib);
+				_clut = castLib ? CastMemberID(clutId, castLib) : CastMemberID();
 			}
 		} else {
 			_bitsPerPixel = 1;
@@ -1707,7 +1703,7 @@ void BitmapCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 
 	writeStream->writeByte(depth);
 	if (_cast->_version >= kFileVer500)
-		writeStream->writeSint16BE(_clut.castLib == _cast->_castLibID ? -1 : _clut.castLib);
+		writeStream->writeSint16BE(_clut.member > 0 ? _cast->castLibToReference(_clut.castLib) : -1);
 	writeStream->writeSint16BE(_clut.member > 0 ? _clut.member : _clut.member + 1);	// Built-in ones
 }
 

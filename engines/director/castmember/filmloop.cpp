@@ -303,9 +303,12 @@ Common::String FilmLoopCastMember::formatInfo() {
 }
 
 void FilmLoopCastMember::resolveCastLib(CastMemberID &id) {
-	// -1 stands for the cast of the film loop itself, empty channels have -2
-	if (id.castLib < 0)
-		id.castLib = id.member ? _cast->_castLibID : 0;
+	// Files before Director 5 have only one cast
+	if (_cast->_version < kFileVer500)
+		return;
+	id.castLib = id.member ? _cast->castLibFromReference(id.castLib) : 0;
+	if (!id.castLib)
+		id.member = 0;
 }
 
 void FilmLoopCastMember::load() {
