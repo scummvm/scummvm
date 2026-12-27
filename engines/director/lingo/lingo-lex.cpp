@@ -2785,6 +2785,12 @@ int yylex() {
 	else if (token == ')' || token == ']')
 		parenDepth--;
 
+	if (token == tVARID && lastToken == tOF && tokenBefore == tNUMBER &&
+			(!scumm_stricmp(yytext, "castMembers") || (g_director->getVersion() >= 500 && !scumm_stricmp(yytext, "members")))) {
+		delete yylval.s;
+		return setLastToken(tMEMBERS);	// The number of castMembers
+	}
+
 	if (g_director->getVersion() >= 500) {
 		if (token == tVARID && isStatementStart(lastToken)) {
 			const bool isCase = !scumm_stricmp(yytext, "case");

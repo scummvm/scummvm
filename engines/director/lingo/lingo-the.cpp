@@ -607,7 +607,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			if (g_director->getVersion() >= 500 && id.type == VOID) {
 				// Zero is the default one here
 				const Datum castLib = g_lingo->pop();
-				if (castLib.type != INT || castLib.u.i) {
+				if (castLib.type == CASTLIBREF) {
+					castLibID = castLib.u.i;
+				} else if (castLib.type != INT || castLib.u.i) {
 					g_lingo->push(castLib);
 					LB::b_castLib(1);
 					castLibID = (uint16)g_lingo->pop().u.i;

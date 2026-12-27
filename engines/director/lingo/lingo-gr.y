@@ -278,7 +278,7 @@ static Node *dotCmd(Node *node) {
 %token tAFTER tBEFORE tCONCAT tCONTAINS tSTARTS
 %token tCHAR tCHARS tITEM tITEMS tLINE tLINES tWORD tWORDS
 %token tABBREVIATED tABBREV tABBR tLONG tSHORT
-%token tDATE tLAST tMENU tMENUS tMENUITEM tMENUITEMS tNUMBER tTHE tTIME tXTRAS tCASTLIBS
+%token tDATE tLAST tMENU tMENUS tMENUITEM tMENUITEMS tNUMBER tTHE tTIME tXTRAS tCASTLIBS tMEMBERS
 %token tSOUND tSPRITE tINTERSECTS tWITHIN tTELL tPROPERTY
 %token tON tMETHOD tENDIF tENDREPEAT tENDTELL
 %token tASSERTERROR
@@ -1033,6 +1033,8 @@ thenumberof:
 	| tTHE tNUMBER tOF tMENUS					{ $$ = new TheNumberOfNode(kNumberOfMenus, nullptr); }
 	| tTHE tNUMBER tOF tXTRAS					{ $$ = new TheNumberOfNode(kNumberOfXtras, nullptr); } // D5
 	| tTHE tNUMBER tOF tCASTLIBS				{ $$ = new TheNumberOfNode(kNumberOfCastlibs, nullptr); } // D5
+	| tTHE tNUMBER tOF tMEMBERS					{ $$ = new TheNumberOfNode(kNumberOfMembers, nullptr); } // D3
+	| tTHE tNUMBER tOF tMEMBERS tOF simpleexpr	{ $$ = new TheNumberOfNode(kNumberOfMembers, $simpleexpr); } // D5
 	;
 
 inof: tIN | tOF ;
@@ -1046,6 +1048,7 @@ writabletheobj: simpleexpr
 	| tMENUITEM expr_noeq[item] tOF tMENU expr_noeq[menu]	{ $$ = new MenuItemNode($item, $menu); }
 	| tSOUND expr_noeq[arg]				{ $$ = new SoundNode($arg); }
 	| tSPRITE expr_noeq[arg]			{ $$ = new SpriteNode($arg); }
+	| tMEMBERS							{ $$ = new VarNode(new Common::String("castMembers")); }
 	;
 
 list: '[' exprlist ']'			{ $$ = new ListNode($exprlist); }

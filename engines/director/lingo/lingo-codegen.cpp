@@ -1565,19 +1565,6 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 			return true;
 		}
 		break;
-	case kVarNode:
-		{
-			VarNode *var = static_cast<VarNode *>(node->obj);
-			if (node->prop->equalsIgnoreCase("number") && var->name->equalsIgnoreCase("castMembers")) {
-				code1(LC::c_intpush);
-				codeInt(0); // Put dummy id
-				code1(LC::c_theentitypush);
-				codeInt(kTheCastMembers);
-				codeInt(kTheNumber);
-				return true;
-			}
-		}
-		break;
 	default:
 		break;
 	}
@@ -1638,6 +1625,24 @@ bool LingoCompiler::visitTheNumberOfNode(TheNumberOfNode *node) {
 			codeInt(kTheMenuItems);
 			codeInt(kTheNumber);
 		}
+		break;
+	case kNumberOfMembers:
+		if (g_director->getVersion() >= 500) {
+			// As in compiled scripts: the cast library, zero is the default one
+			if (node->arg) {
+				COMPILE(node->arg);
+			} else {
+				code1(LC::c_intpush);
+				codeInt(0);
+			}
+			code1(LC::c_voidpush);
+		} else {
+			code1(LC::c_intpush);
+			codeInt(0); // Put dummy id
+		}
+		code1(LC::c_theentitypush);
+		codeInt(kTheCastMembers);
+		codeInt(kTheNumber);
 		break;
 	case kNumberOfMenus:
 		codeInt(0); // Put dummy id

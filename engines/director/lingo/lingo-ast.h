@@ -157,6 +157,7 @@ enum NumberOfType {
 	kNumberOfMenus,
 	kNumberOfXtras,
 	kNumberOfCastlibs,
+	kNumberOfMembers,
 };
 
 /* NodeVisitor */
