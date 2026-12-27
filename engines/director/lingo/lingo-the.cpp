@@ -2010,6 +2010,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 
 	if ((id1.type == SPRITEREF) || (id1.type == INT)) {
 		id = id1.u.i;
+	} else if (id1.type == STRING && g_director->getVersion() >= 1000) {
+		id = MAX(score->getSpriteByName(id1.asString()), 1);
 	} else {
 		warning("Lingo::getTheSprite(): Unknown the sprite id type: %s", id1.type2str());
 		return d;
@@ -2333,6 +2335,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	if ((id1.type == SPRITEREF) || (id1.type == INT)) {
 		id = id1.u.i;
+	} else if (id1.type == STRING && g_director->getVersion() >= 1000) {
+		id = MAX(score->getSpriteByName(id1.asString()), 1);
 	} else {
 		warning("Lingo::setTheSprite(): Unknown the sprite id type: %s", id1.type2str());
 		return;

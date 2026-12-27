@@ -5413,12 +5413,8 @@ void LB::b_sprite(int nargs) {
 		res = Datum(d.asInt());
 	} else {
 		res = Datum(g_director->getCurrentMovie()->getScore()->getSpriteByName(d.asString()));
-		if (!res.u.i && g_director->getVersion() >= 1000) {
-			g_lingo->pushVoid();
-			return;
-		}
 		if (!res.u.i)
-			res.u.i = 1;	// Movies before D10 have no names of sprites
+			res.u.i = 1;
 	}
 	res.type = SPRITEREF;
 	g_lingo->push(res);
