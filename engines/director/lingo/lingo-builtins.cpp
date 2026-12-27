@@ -4762,6 +4762,9 @@ void LB::b_updateStage(int nargs) {
 		score->_disableGoPlayUpdateStage = false;
 	}
 
+	// This also ends the updateLock
+	movie->_updateLock = false;
+
 	score->updateStageTempo();
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {

@@ -219,7 +219,7 @@ public:
 	CastMemberID _defaultPalette;
 
 	bool _videoPlayback;
-	bool _updateLock = false;	// score recording does not show the frames
+	bool _updateLock = false;	// nothing is painted
 
 	int _nextEventId;
 	int _consumedEventId = 0;	// The last one which a behavior did not pass on

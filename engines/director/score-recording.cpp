@@ -88,8 +88,7 @@ void Score::reloadFrame(int frameNum) {
 void Score::moveToFrame(int frameNum) {
 	reloadFrame(frameNum);
 
-	if (!_movie->_updateLock)
-		_movie->getWindow()->render();
+	_movie->getWindow()->render();
 }
 
 void Score::beginRecording() {

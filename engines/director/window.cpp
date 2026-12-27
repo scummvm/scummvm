@@ -288,6 +288,14 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		return false;
 	}
 
+	// Scripts may build or walk through the score without showing it. Everything is painted afterwards
+	if (_currentMovie->_updateLock && !blitTo) {
+		for (auto &it : _currentMovie->getScore()->_channels)
+			it->updateDrawnBbox();
+		_resetScreen = true;
+		return false;
+	}
+
 	// shortcut: transitions still draw the movie at its natural place
 	const bool isMapped = !blitTo && !_drawRect.isEmpty();
 	if (isMapped) {

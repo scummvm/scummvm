@@ -764,7 +764,8 @@ void Score::updateNextFrameTime() {
 	}
 
 	if (!tempo || frameRate) {
-		_nextFrameTime = _frameStartTime + getFrameRateDelay();
+		// Frames which are not shown do not take time
+		_nextFrameTime = _frameStartTime + (_movie->_updateLock ? 0 : getFrameRateDelay());
 		debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
 	} else {
 		if (_version < kFileVer600) {
@@ -1167,6 +1168,9 @@ void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, boo
 bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 	Frame *currentFrame = _currentFrame;
 	TransParams *tp = _window->_puppetTransition;
+
+	if (_movie->_updateLock)
+		return false;
 
 	if (!_window->_dissolvesVW.empty()) {
 		setLastPalette();

@@ -1699,7 +1699,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		_vm->getCurrentWindow()->getSoundManager()->setSoundEnabled((bool)d.asInt());
 		break;
 	case kTheUpdateLock:
-		movie->_updateLock = d.asInt() != 0;
+		if (d.asInt() != 0)
+			movie->_updateLock = true;
+		else
+			LB::b_updateStage(0);
 		break;
 	case kTheSoundEntity:
 		{
