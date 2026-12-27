@@ -1055,6 +1055,57 @@ static int compareSortOrder(const Datum &d1, const Datum &d2) {
 	return d1.type == VOID ? 0 : LC::compareOrder(d1, d2);
 }
 
+// The channel of a sprite, with its behaviors created
+Channel *LB::getBehaviorChannel(const Datum &sprite) {
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie ? movie->getScore() : nullptr;
+	if (!score || sprite.u.i < 1 || sprite.u.i >= (int)score->_channels.size())
+		return nullptr;
+
+	Channel *channel = score->_channels[sprite.u.i];
+	if (channel->_scriptInstanceList.isVoid() && channel->_sprite && !channel->_sprite->_behaviors.empty())
+		score->createScriptInstances(score->getCurrentFrameNum());
+	return channel;
+}
+
+// A sprite passes the list functions on to all of its behaviors, the last result which is not VOID counts
+static bool callForBehaviors(void (*func)(int), int nargs) {
+	const Datum sprite = g_lingo->peek(nargs - 1);
+	if (sprite.type != SPRITEREF || g_director->getVersion() < 700)
+		return false;
+
+	const Channel *channel = LB::getBehaviorChannel(sprite);
+	if (!channel || channel->getScriptInstances().empty())
+		return false;
+
+	const Common::Array<Datum> behaviors = channel->getScriptInstances();
+	Common::Array<Datum> args;
+	for (int i = 1; i < nargs; i++)
+		args.push_back(g_lingo->pop());
+	g_lingo->pop();
+
+	const uint stackSize = g_lingo->_state->stack.size();
+	bool hasResult = false;
+	Datum result;
+	for (auto &behavior : behaviors) {
+		g_lingo->push(behavior);
+		for (int i = args.size() - 1; i >= 0; i--)
+			g_lingo->push(args[i]);
+		func(nargs);
+		if (g_lingo->_state->stack.size() > stackSize) {
+			hasResult = true;
+			const Datum res = g_lingo->pop();
+			if (!res.isVoid())
+				result = res;
+		}
+		if (g_lingo->_abort)
+			break;
+	}
+	if (hasResult)
+		g_lingo->push(result);
+	return true;
+}
+
 static const Datum &sortKey(const Datum &d) { return d; }
 static const Datum &sortKey(const PCell &cell) { return cell.p; }
 
@@ -1220,6 +1271,9 @@ void LB::b_append(int nargs) {
 }
 
 void LB::b_count(int nargs) {
+	if (callForBehaviors(b_count, nargs))
+		return;
+
 	Datum list = g_lingo->pop();
 	Datum result;
 	result.type = INT;
@@ -1443,6 +1497,9 @@ static Common::String getScriptPropName(ScriptContext *script, const Datum &prop
 }
 
 void LB::b_getaProp(int nargs) {
+	if (callForBehaviors(b_getaProp, nargs))
+		return;
+
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
@@ -1489,6 +1546,9 @@ static bool isPropIndex(const Datum &list, const Datum &index) {
 }
 
 void LB::b_getAt(int nargs) {
+	if (callForBehaviors(b_getAt, nargs))
+		return;
+
 	Datum indexD = g_lingo->pop();
 	if (getScript(g_lingo->peek(0))) {
 		g_lingo->push(indexD);
@@ -1596,6 +1656,9 @@ void LB::b_getPos(int nargs) {
 }
 
 void LB::b_getProp(int nargs) {
+	if (callForBehaviors(b_getProp, nargs))
+		return;
+
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
@@ -1645,6 +1708,9 @@ void LB::b_getProp(int nargs) {
 }
 
 void LB::b_getPropAt(int nargs) {
+	if (callForBehaviors(b_getPropAt, nargs))
+		return;
+
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
 	TYPECHECK2(indexD, INT, FLOAT);
@@ -1851,6 +1917,9 @@ void LB::b_min(int nargs) {
 }
 
 void LB::b_setaProp(int nargs) {
+	if (callForBehaviors(b_setaProp, nargs))
+		return;
+
 	Datum value = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -1893,6 +1962,9 @@ void LB::b_setaProp(int nargs) {
 }
 
 void LB::b_setAt(int nargs) {
+	if (callForBehaviors(b_setAt, nargs))
+		return;
+
 	Datum value = g_lingo->pop();
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -1947,6 +2019,9 @@ void LB::b_setAt(int nargs) {
 }
 
 void LB::b_setProp(int nargs) {
+	if (callForBehaviors(b_setProp, nargs))
+		return;
+
 	Datum value = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -2330,7 +2405,8 @@ static bool sendMessage(const Symbol &sym, const Datum &me, const Common::Array<
 }
 
 // Helper: send a message to all behaviors of a sprite. Returns true if any of them handled it without "pass".
-static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
+// The result of a handler which calls stopEvent counts for sendSprite, but not for a method of the sprite.
+static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, bool isMethod = false) {
 	bool consumed = false;
 	bool stopped = false;
 	const uint savedSpriteNum = movie->_currentSpriteNum;
@@ -2344,10 +2420,35 @@ static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, cons
 		if (sym.type == VOIDSYM)
 			continue;
 		movie->_currentSpriteNum = spriteNum;
+		const Datum previous = result;
 		consumed |= sendMessage(sym, instance, extraArgs, result, &stopped);
+		if (stopped && isMethod)
+			result = previous;
 		movie->_currentSpriteNum = savedSpriteNum;
 	}
 	return consumed;
+}
+
+// Calls a handler of the behaviors as a method of their sprite. They come before
+// movie scripts and builtins.
+bool LB::callBehaviors(const Common::String &name, int nargs, bool allowRetVal) {
+	const Datum sprite = g_lingo->peek(nargs - 1);
+	Channel *channel = getBehaviorChannel(sprite);
+	if (!channel || channel->getScriptInstances().empty())
+		return false;
+
+	Common::Array<Datum> extraArgs;
+	for (int i = 0; i < nargs - 1; i++)
+		extraArgs.push_back(g_lingo->peek(i));
+
+	Datum result;
+	if (!sendToBehaviors(g_director->getCurrentMovie(), channel, sprite.u.i, name, extraArgs, result, true))
+		return false;
+
+	g_lingo->dropStack(nargs);
+	if (allowRetVal)
+		g_lingo->push(result);
+	return true;
 }
 
 // Helper: send a message to the script of the sprite's cast member.

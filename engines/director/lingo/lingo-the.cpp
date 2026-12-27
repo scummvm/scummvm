@@ -258,7 +258,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"memberNum",	kTheMemberNum,	500 },//					D5 p
 	{ kTheSprite,	"moveableSprite",kTheMoveableSprite,400 },//			D4 p
 	{ kTheSprite,	"mostRecentCuePoint",kTheMostRecentCuePoint,600 },//			D6 p
-	{ kTheSprite,	"name",			kTheName,		600 },//						D6 p
+	{ kTheSprite,	"name",			kTheName,		1000 },//						D10 p
 	{ kTheSprite,	"pattern",		kThePattern,	200 },// D2 p
 	{ kTheSprite,	"puppet",		kThePuppet,		200 },// D2 p
 	{ kTheSprite,	"rect",			kTheRect,		400 },//				D4 p ???
@@ -3131,6 +3131,26 @@ static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	}
 }
 
+// The properties of its behaviors are also properties of a sprite, the first one which has it counts
+static AbstractObject *getBehaviorWithProp(const Datum &sprite, const Common::String &propName) {
+	const Channel *channel = g_director->getVersion() >= 700 ? LB::getBehaviorChannel(sprite) : nullptr;
+	if (!channel)
+		return nullptr;
+
+	for (auto &it : channel->getScriptInstances())
+		if (it.type == OBJECT && it.u.obj->hasProp(propName))
+			return it.u.obj;
+	return nullptr;
+}
+
+static void unknownSpriteProp(const Sprite *sprite, const Datum &obj, const Common::String &propName) {
+	// Sprites of Xtras have properties which are not implemented yet
+	if (g_director->getVersion() < 700 || (sprite && sprite->_cast && sprite->_cast->_type == kCastXtra))
+		warning("STUB: Property '%s' of %s", propName.c_str(), obj.asString(true).c_str());
+	else
+		g_lingo->lingoError("Property '%s' of %s not found", propName.c_str(), obj.asString(true).c_str());
+}
+
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	Datum d;
 	if (isMemberChunk(obj)) {
@@ -3138,6 +3158,18 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		return;
 	} else if (obj.type == CHUNKREF) {
 		obj = Common::String(evalChunkRef(obj), Common::kUtf8);
+	}
+
+	// The count of an instance is the one of its last ancestor, unlike that of count(),
+	// and the count of a sprite the one of its first behavior
+	if (propName.equalsIgnoreCase("count") && !hasOwnProp(obj, propName)) {
+		if (obj.type == SPRITEREF) {
+			const Channel *channel = _vm->getCurrentMovie()->getScore()->getChannelById(obj.u.i);
+			const Common::Array<Datum> behaviors = channel ? channel->getScriptInstances() : Common::Array<Datum>();
+			if (!behaviors.empty())
+				obj = behaviors[0];
+		}
+		obj = LB::getLastAncestor(obj);
 	}
 
 	// A function can be written like a property of its only argument
@@ -3349,6 +3381,10 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
 			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
 				d = sprite->_cast->getSpriteProp(obj.u.i, propName);
+			else if (AbstractObject *behavior = getBehaviorWithProp(obj, propName))
+				d = behavior->getProp(propName);
+			else
+				unknownSpriteProp(sprite, obj, propName);
 		}
 		g_lingo->push(d);
 		return;
@@ -3480,6 +3516,10 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
 			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
 				sprite->_cast->setSpriteProp(obj.u.i, propName, val);
+			else if (AbstractObject *behavior = getBehaviorWithProp(obj, propName))
+				behavior->setProp(propName, val);
+			else
+				unknownSpriteProp(sprite, obj, propName);
 		}
 	} else {
 		g_lingo->lingoError("Lingo::setObjectProp: Invalid object: %s", obj.asString(true).c_str());

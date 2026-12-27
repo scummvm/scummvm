@@ -1909,6 +1909,10 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 		const DatumType type = member->getProp(*prop.u.s).type;
 		if (type != ARRAY && type != PARRAY && type != POINT && type != RECT)
 			return false;
+	} else if (source.type == SPRITEREF) {
+		const Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(source.u.i);
+		if (sprite && sprite->_cast && sprite->_cast->getSpriteMethod(name).type != VOIDSYM)
+			return false;
 	} else if (source.type != PARRAY && source.type != POINT && source.type != RECT && source.type != OBJECT) {
 		return false;
 	}
@@ -2005,6 +2009,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(firstArg.u.i);
 			if (sprite && sprite->_cast)
 				funcSym = sprite->_cast->getSpriteMethod(name);
+			if (funcSym.type == VOIDSYM && LB::callBehaviors(name, nargs, allowRetVal))
+				return;
 		}
 
 		if (funcSym.type != VOIDSYM) {

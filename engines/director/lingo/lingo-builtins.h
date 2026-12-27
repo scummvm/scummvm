@@ -128,6 +128,8 @@ void b_puppetTempo(int nargs);
 void b_puppetTransition(int nargs);
 void b_ramNeeded(int nargs);
 void b_rollOver(int nargs);
+bool callBehaviors(const Common::String &name, int nargs, bool allowRetVal);
+Channel *getBehaviorChannel(const Datum &sprite);
 void b_sendAllSprites(int nargs);
 void b_sendSprite(int nargs);
 void b_spriteBox(int nargs);
