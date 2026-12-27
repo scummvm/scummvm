@@ -2090,6 +2090,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheMostRecentCuePoint:
 		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
 			d = ((DigitalVideoCastMember *)sprite->_cast)->getMostRecentCuePoint();
+		else if (sprite->_cast && sprite->_cast->hasSpriteProp("mostRecentCuePoint"))
+			d = sprite->_cast->getSpriteProp(id, "mostRecentCuePoint");
 		else
 			d = 0;
 		break;
@@ -2219,6 +2221,10 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 			d = sprite->_cast->getInitialRect().width();
 		break;
 	default:
+		if (sprite->_cast && sprite->_cast->hasSpriteProp(field2str(field))) {
+			d = sprite->_cast->getSpriteProp(id, field2str(field));
+			break;
+		}
 		warning("Lingo::getTheSprite(): Unprocessed getting field \"%s\" of sprite", field2str(field));
 		d.type = VOID;
 	}

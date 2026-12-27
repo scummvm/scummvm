@@ -37,6 +37,7 @@ public:
 
 	Graphics::ManagedSurface *_mask = nullptr;	// How much of each pixel is visible, 0 to 255
 	bool _usesInk = false;	// Drawn like a bitmap, with the ink, the blend and the colors of the sprite
+	bool _isShape = false;	// The mask is what the sprite shows, blend included. Only this can be clicked
 	bool _hasTransparentColor = false;	// Replaces the backColor of the sprite in background transparent
 	uint32 _transparentColor = 0;
 };

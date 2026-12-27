@@ -177,6 +177,7 @@ public:
 	// They are in the order left top, right top, right bottom, left bottom.
 	bool isDistorted() const;
 	void getQuad(double *quad) const;
+	void getAngles(int &rotation, int &skew) const;	// In 1/100 degrees, with the flips
 	void setQuad(const double *quad);
 	// The corners of a rectangle turned like this sprite
 	void turnRect(const Common::Rect &rect, const Common::Point &center, double *quad) const;
@@ -255,7 +256,6 @@ public:
 	double _quad[8];
 
 private:
-	void getAngles(int &rotation, int &skew) const;
 	void scaleToBbox(const Common::Rect &rect);
 
 public:

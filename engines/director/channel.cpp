@@ -242,6 +242,8 @@ DirectorPlotData Channel::getPlotData() {
 	}
 	pd.isMaskAlpha = (xtraWidget && xtraWidget->_mask) ||
 		(_sprite->_cast && _sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha());
+	if (xtraWidget && xtraWidget->_isShape)
+		pd.alpha = 0;
 	pd.inkLimitations = g_director->getCurrentMovie()->hasInkLimitations();
 	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
 	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra) && !usesInk;
@@ -594,6 +596,13 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 
 	// A sprite that was moved is still found at the old place until it is drawn
 	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
+
+	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	if (!_drawnEmpty && xtraWidget && xtraWidget->_isShape && xtraWidget->_mask && bbox == _drawnBbox && bbox.contains(pos)) {
+		const Common::Point point(pos.x - bbox.left, pos.y - bbox.top);
+		if (point.x < xtraWidget->_mask->w && point.y < xtraWidget->_mask->h)
+			return xtraWidget->_mask->getPixel(point.x, point.y) ? kCollisionYes : kCollisionNo;
+	}
 
 	if (!_drawnEmpty && _drawnDistorted && _sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
 		// The outline counts, even where a folded quad is not drawn
@@ -1165,10 +1174,18 @@ void Channel::setPosition(int x, int y) {
 	}
 }
 
+bool Channel::hasOldShape() const {
+	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	return _widgetDirty && xtraWidget && xtraWidget->_isShape;
+}
+
 // here is the place for deciding whether the widget can be keep or not
 // here's the definition, we first need to have widgets to keep, and the cast is not modified(modified means we need to re-create the widget)
 // and the castId should be same while castId should not be zero
 bool Channel::canKeepWidget(CastMemberID castId) {
+	if (hasOldShape())
+		return false;
+
 	if (_widget && _sprite && _sprite->_cast && !_sprite->_cast->isModified() && castId.member && castId == _sprite->_castId) {
 		return true;
 	}

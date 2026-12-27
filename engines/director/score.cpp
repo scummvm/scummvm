@@ -1877,7 +1877,7 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 			continue;
 		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback)) {
 			const bool isShared = modified.begin(i);
-			if (cast->isModified()) {
+			if (cast->isModified() || channel->hasOldShape()) {
 				channel->replaceWidget();
 				channel->setNeedsDraw();
 				// The next frame draws buttons again, by then with a checkBoxType which the script sets later
