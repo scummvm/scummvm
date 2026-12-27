@@ -47,6 +47,9 @@ public:
 	bool isModified() override;
 	void createMatte(const Common::Rect &bbox);
 	Graphics::Surface *getMatte(const Common::Rect &bbox);
+	// Its alpha channel is used, since D7
+	bool usesAlpha() const;
+	const Graphics::Surface *getAlphaMask(const Common::Rect &bbox, bool isAveraged);
 	Graphics::Surface *getDitherImg();
 
 	bool hasProp(const Common::String &propName) override;
@@ -77,6 +80,10 @@ public:
 	Graphics::Surface *getImageSurface();
 	void setImage(const ImageObject &image);
 	void setImageModified();	// After changing its pixels
+	Common::SharedPtr<Graphics::Surface> _alphaMask;	// In the size of the last sprite
+	bool _isAlphaAveraged = false;
+	void setAlphaModified();	// After changing how its alpha channel is used
+	bool loadJPEG();
 
 	Common::Point getLingoOrigin() const;
 	Common::Point getRegistrationOffset() override;

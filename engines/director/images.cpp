@@ -316,6 +316,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 				case 32:
 					// if we have the issue in D3 32bpp images, then the way to fix it should be the same as 16bpp images.
 					// check the code above, there is different behaviour between in D4 and D3. Currently we are only using D4.
+					// Since D7 the first part is the alpha channel
 					if (skipCompression) {
 						color = pixels[(((y * _surface->w * 4)) + (x * 4 + 1))] << 16 |
 							pixels[(((y * _surface->w * 4)) + (x * 4 + 2))] << 8 |
@@ -325,7 +326,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 							pixels[(((y * _surface->w * 4)) + (x + 2 * _surface->w))] << 8 |
 							pixels[(((y * _surface->w * 4)) + (x + 3 * _surface->w))];
 					}
-					*((uint32 *)_surface->getBasePtr(x, y)) = (color << 8) | 0xff;
+					*((uint32 *)_surface->getBasePtr(x, y)) = (color << 8) | (_version < kFileVer700 ? 0xff : pixels[y * _surface->w * 4 + (skipCompression ? x * 4 : x)]);
 					x++;
 					break;
 

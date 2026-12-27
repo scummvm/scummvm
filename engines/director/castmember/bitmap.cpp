@@ -20,6 +20,8 @@
  */
 
 #include "common/config-manager.h"
+#include "common/formats/iff_container.h"
+#include "common/ptr.h"
 #include "common/stream.h"
 #include "common/macresman.h"
 #include "graphics/surface.h"
@@ -327,6 +329,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &
 	_ditheredTargetClut = source._ditheredTargetClut;
 	_editVersion = source._editVersion;
 	_updateFlags = source._updateFlags;
+	_alphaThreshold = source._alphaThreshold;
 	_scrollPoint = source._scrollPoint;
 
 	_bitsPerPixel = source._bitsPerPixel;
@@ -455,6 +458,9 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 	const byte *pal = _picture->_palette;
 	bool previouslyDithered = _ditheredImg != nullptr;
 
+	// The inks compare colors, so the alpha channel is only in the mask
+	const bool isOpaque = g_director->getVersion() < 700 || _picture->_surface.detectAlpha() == Graphics::ALPHA_OPAQUE;
+
 	// _ditheredImg should contain a cached copy of the bitmap after any expensive
 	// colourspace transformations (e.g. palette remapping or dithering).
 
@@ -487,7 +493,12 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 
 			} else if (srcBpp == 1) {
 				_ditheredImg = getDitherImg();
+			} else if (!isOpaque) {
+				_ditheredImg = new Graphics::Surface();
+				_ditheredImg->copyFrom(_picture->_surface);
 			}
+			if (!isOpaque && _ditheredImg && dstFmt.aBits())
+				_ditheredImg->setAlpha(255);
 		}
 
 		Movie *movie = g_director->getCurrentMovie();
@@ -686,13 +697,62 @@ bool BitmapCastMember::isModified() {
 	return false;
 }
 
+bool BitmapCastMember::usesAlpha() const {
+	return _bitsPerPixel == 32 && (_updateFlags & kFlagFollowAlpha) && g_director->getVersion() >= 700 && _picture && _picture->_surface.format.aBits();
+}
+
+const Graphics::Surface *BitmapCastMember::getAlphaMask(const Common::Rect &bbox, bool isAveraged) {
+	const int w = bbox.width(), h = bbox.height();
+	if (_alphaMask && _alphaMask->w == w && _alphaMask->h == h && _isAlphaAveraged == isAveraged)
+		return _alphaMask.get();
+
+	const Graphics::Surface &surface = _picture->_surface;
+	_alphaMask = Common::SharedPtr<Graphics::Surface>(new Graphics::Surface(), Graphics::SurfaceDeleter());
+	_alphaMask->create(w, h, Graphics::PixelFormat::createFormatCLUT8());
+	_isAlphaAveraged = isAveraged;
+	for (int y = 0; y < h; y++) {
+		const int top = y * surface.h / h, bottom = isAveraged ? MAX(top + 1, (y + 1) * surface.h / h) : top + 1;
+		for (int x = 0; x < w; x++) {
+			const int left = x * surface.w / w, right = isAveraged ? MAX(left + 1, (x + 1) * surface.w / w) : left + 1;
+			uint sum = 0;
+			for (int srcY = top; srcY < bottom; srcY++) {
+				for (int srcX = left; srcX < right; srcX++) {
+					byte a, r, g, b;
+					surface.format.colorToARGB(surface.getPixel(srcX, srcY), a, r, g, b);
+					sum += a;
+				}
+			}
+			_alphaMask->setPixel(x, y, sum / ((right - left) * (bottom - top)));
+		}
+	}
+	return _alphaMask.get();
+}
+
 void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	// Like background trans, but all white pixels NOT ENCLOSED by coloured pixels
 	// are transparent
+	if (usesAlpha()) {
+		// Only the mouse needs it
+		if (_matte) {
+			_matte->free();
+			delete _matte;
+		}
+		_matte = new Graphics::Surface();
+		_matte->copyFrom(*getAlphaMask(bbox, false));
+		for (int y = 0; y < _matte->h; y++) {
+			for (int x = 0; x < _matte->w; x++)
+				_matte->setPixel(x, y, _matte->getPixel(x, y) >= _alphaThreshold ? 0xff : 0x00);
+		}
+		return;
+	}
+
 	Graphics::Surface tmp;
 	tmp.create(bbox.width(), bbox.height(), g_director->_pixelformat);
 
 	copyStretchBitmap(&_picture->_surface, _picture->_surface, &tmp, _initialRect, bbox, nullptr, _bitsPerPixel == 1);
+
+	if (tmp.format.aBits())
+		tmp.setAlpha(255);
 
 	_noMatte = true;
 
@@ -813,6 +873,53 @@ Common::String BitmapCastMember::formatInfo() {
 	}
 }
 
+// Movies for the web can have JPEG pictures, with the alpha channel in a resource of its own
+bool BitmapCastMember::loadJPEG() {
+	Common::ScopedPtr<Common::SeekableReadStream> jpeg, alpha;
+	for (auto &it : _children) {
+		if (it.tag == MKTAG('e', 'd', 'i', 'M'))
+			jpeg.reset(_cast->getResource(it.tag, it.index));
+		else if (it.tag == MKTAG('A', 'L', 'F', 'A'))
+			alpha.reset(_cast->getResource(it.tag, it.index));
+	}
+	if (!jpeg || jpeg->size() < 2)
+		return false;
+	const bool isJPEG = jpeg->readUint16BE() == 0xffd8;
+	jpeg->seek(0);
+	if (!isJPEG) {
+		warning("STUB: BitmapCastMember::loadJPEG(): Unknown format of the picture of cast member %d", _castId);
+		return false;
+	}
+
+	Image::JPEGDecoder decoder;
+	if (!decoder.loadStream(*jpeg)) {
+		warning("BitmapCastMember::loadJPEG(): Unable to load the picture of cast member %d", _castId);
+		return false;
+	}
+	const bool wasChanged = _isChanged, wasPictureChanged = _isPictureChanged;
+	setPicture(decoder, true);
+	_isChanged = wasChanged;
+	_isPictureChanged = wasPictureChanged;
+
+	Graphics::Surface &surface = _picture->_surface;
+	surface.convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
+	if (alpha && alpha->size()) {
+		// The lines have an even length
+		const int pitch = (surface.w + 1) & ~1;
+		Common::Array<byte> levels(pitch * surface.h, 255);
+		Common::PackBitsReadStream(*alpha).read(levels.data(), levels.size());
+		for (int y = 0; y < surface.h; y++) {
+			for (int x = 0; x < surface.w; x++) {
+				byte r, g, b;
+				surface.format.colorToRGB(surface.getPixel(x, y), r, g, b);
+				surface.setPixel(x, y, surface.format.ARGBToColor(levels[y * pitch + x], r, g, b));
+			}
+		}
+	}
+	_loaded = true;
+	return true;
+}
+
 void BitmapCastMember::load() {
 	if (_loaded && !_needsReload)
 		return;
@@ -842,6 +949,9 @@ void BitmapCastMember::load() {
 				break;
 			}
 		}
+
+		if (!pic && loadJPEG())
+			return;
 
 		Common::String imageFilename = _cast->getLinkedPath(_castId);
 
@@ -1112,6 +1222,7 @@ void BitmapCastMember::trimPicture() {
 void BitmapCastMember::setPicture(PictureReference &picture) {
 	delete _picture;
 	_picture = new Picture(*picture._picture);
+	_alphaMask.reset();
 	convertToStage();
 
 	if (_sourceType != kCastPicture)
@@ -1132,6 +1243,7 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
 	delete _picture;
 	_picture = new Picture(image);
+	_alphaMask.reset();
 	if (adjustSize) {
 		auto surf = image.getSurface();
 		_size = surf->pitch * surf->h + _picture->getPaletteSize();
@@ -1217,6 +1329,12 @@ void BitmapCastMember::setImage(const ImageObject &image) {
 	setImageModified();
 }
 
+void BitmapCastMember::setAlphaModified() {
+	const bool wasPictureChanged = _isPictureChanged;
+	setImageModified();
+	_isPictureChanged = wasPictureChanged;
+}
+
 void BitmapCastMember::setImageModified() {
 	// These were made from the old pixels
 	if (_ditheredImg) {
@@ -1230,6 +1348,7 @@ void BitmapCastMember::setImageModified() {
 		_matte = nullptr;
 	}
 	_noMatte = false;
+	_alphaMask.reset();
 	_isPictureChanged = true;
 
 	// The first sprite which is drawn resets the modified flag
@@ -1311,7 +1430,7 @@ void BitmapCastMember::setProp(const Common::String &propName, const Datum &valu
 	if (g_director->getVersion() >= 700) {
 		if (propName.equalsIgnoreCase("alphaThreshold")) {
 			_alphaThreshold = value.asInt();
-			setModified(true);
+			setAlphaModified();
 			return;
 		}
 		for (auto &it : bitmapFlags) {
@@ -1320,7 +1439,10 @@ void BitmapCastMember::setProp(const Common::String &propName, const Datum &valu
 					_updateFlags |= it.flag;
 				else
 					_updateFlags &= ~it.flag;
-				setModified(true);
+				if (it.flag == kFlagFollowAlpha)
+					setAlphaModified();
+				else
+					setModified(true);
 				return;
 			}
 		}

@@ -235,6 +235,7 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
+	pd.isMaskAlpha = _sprite->_cast && _sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha();
 	pd.inkLimitations = g_director->getCurrentMovie()->hasInkLimitations();
 	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
 	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra);
@@ -395,6 +396,10 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 
 	const bool isBitmap = _sprite->_cast->_type == kCastBitmap;
 	const bool needsMatte = isBitmap && getBitmapInk().matte;
+
+	// shortcut: it also replaces the mask of the Mask ink, measure what Director does with both
+	if (isBitmap && !forceMatte && ((BitmapCastMember *)_sprite->_cast)->usesAlpha())
+		return ((BitmapCastMember *)_sprite->_cast)->getAlphaMask(bbox, _sprite->_ink == kInkTypeCopy);
 
 	if (needsMatte || forceMatte) {
 		// Mattes are only supported in bitmaps for now. Shapes don't need mattes,

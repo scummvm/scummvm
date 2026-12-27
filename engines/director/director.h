@@ -412,6 +412,7 @@ struct DirectorPlotData {
 	uint32 colorWhite;
 	uint32 colorBlack;
 	int alpha = 0;
+	bool isMaskAlpha = false;	// The mask is the alpha channel of the bitmap
 
 	uint32 backColor;
 	uint32 foreColor;
@@ -436,7 +437,7 @@ struct DirectorPlotData {
 	}
 
 	DirectorPlotData(const DirectorPlotData &old) : d(old.d), sprite(old.sprite),
-	                                                ink(old.ink), alpha(old.alpha),
+	                                                ink(old.ink), alpha(old.alpha), isMaskAlpha(old.isMaskAlpha),
 	                                                backColor(old.backColor), foreColor(old.foreColor),
 	                                                srf(old.srf), dst(old.dst),
 	                                                destRect(old.destRect), srcPoint(old.srcPoint),
