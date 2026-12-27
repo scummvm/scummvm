@@ -120,6 +120,8 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLastHint:
 			limit = 37;
 			break;
+		case kVolunteerHint:
+		case kEscapeHint:
 		case kFanAction:
 		case kTVChannel:
 			limit = 8;
@@ -128,13 +130,17 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kHintGreeting:
 			limit = 7;
 			break;
+		case kReportsHint:
 		case kMissionTopic:
 			limit = 6;
 			break;
+		case kMoneyHint:
 		case kSeenChairs:
 		case kTriedSuitcase:
 			limit = 5;
 			break;
+		case kNextHintGreeting:
+		case kWaxHint:
 		case kErnieTopic:
 		case kSeenSteel:
 		case kSeenRearSteel:
@@ -148,6 +154,8 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenPictures:
 			limit = 4;
 			break;
+		case kDisguiseHint:
+		case kPoolHint:
 		case kSeenBookman:
 		case kTalkedToBookman:
 		case kIronAction:
@@ -238,6 +246,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedTubs:
 		case kTriedClimb:
 		case kSeenPoolExit:
+		case kHintImage:
 		case kBowlState:
 		case kVacuumState:
 		case kSeenLadder:

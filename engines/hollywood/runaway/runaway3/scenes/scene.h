@@ -141,7 +141,7 @@ enum LaundryItem {
 enum Verb { kLook = 1, kUse, kTalk, kGo };
 
 enum Flag {
-	kCheckedPillow, kEnteredBedroom, kMetGabbo, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
+	kCheckedPillow, kEnteredBedroom, kMetGabbo, kAskedGabboHatch, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
 	kMetMarcelo, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
 	kErnieState, kAskedDoctors, kSeenPoster, kSeenWindow,
 	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
@@ -166,7 +166,9 @@ enum Flag {
 	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
 	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
 	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kSeenSwitchJoke, kSwitchAction,
-	kIronAction, kBucketAction, kFoodStandAction, kLastHint, kHintImage, kHintGreeting,
+	kIronAction, kBucketAction, kFoodStandAction, kLastHint, kHintImage, kHintGreeting, kNextHintGreeting,
+	kEscapeHint, kHeadHint, kNailHint, kWaxHint, kReportsHint, kPoolHint,
+	kVolunteerHint, kDisguiseHint, kMoneyHint, kTrapHint,
 	kSeenPath, kSeenCrypt, kSeenGrave, kSeenFarCemetery, kSeenGallery, kKnowsHolmgren, kReadHolmgren,
 	kTookRibbon, kSeenWreath, kSeenBareWreath, kReadSlab, kTriedSlab, kSeenGraves, kTriedGraves,
 	kSeenRaven, kTalkRaven, kTriedRaven, kRavenFrame, kCalledBrian, kSeenCryptFromGrave,
@@ -246,7 +248,7 @@ enum Flag {
 	kFanAction, kTriedChecklist, kTableAction, kPaintingAction, kTriedPainting, kBennettAction, kTriedBennett,
 	kChapter6Phase, kCalledFinnegan, kPitchedStory, kAskedAppointment, kAskedSign, kAskedRoof, kAskedIdeas, kMetFinnegan,
 	kStoryProgress, kAskedAboutJob, kAskedAboutTrophy, kAskedAboutTheft, kKnowsWinner, kAskedCans, kGotScript,
-	kSeenUpperAlley, kSeenShutter, kSeenScaffold, kSeenAlleyEnd, kTriedAlleyEnd, kTakenIronHook,
+	kSeenUpperAlley, kSeenShutter, kSeenScaffold, kSeenAlleyEnd, kTriedAlleyEnd, kSeenIronHook, kTakenIronHook,
 	kMetJonah, kAskedActing, kImitatedBrian, kNeedsScript, kAskedChicken, kAskedHunger,
 	kVisitedBar, kSeenBarExit, kSeenTrophy, kTriedTrophy, kTriedSwap, kTestedRubble, kTakenBills,
 	kFoundScarf, kTakenFlyers, kTakenSuit, kSeenBuckets, kSeenLaundryIron, kTriedLaundryIron,

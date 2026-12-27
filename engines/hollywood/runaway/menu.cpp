@@ -292,6 +292,16 @@ Common::Array<Common::Keymap *> RunawayMenuEngine::initKeymaps(const Common::Str
 	keymap->addAction(action);
 
 	if (id == "runaway3") {
+		action = new Action("HINTS", _("Show hints"));
+		action->setCustomEngineActionEvent(kShowHints);
+		action->addDefaultInputMapping("F1");
+		keymap->addAction(action);
+
+		action = new Action("ALMANAC", _("Show game progress"));
+		action->setCustomEngineActionEvent(kShowAlmanac);
+		action->addDefaultInputMapping("F3");
+		keymap->addAction(action);
+
 		action = new Action("LOCATE", _("Show/hide hotspots"));
 		action->setCustomEngineActionEvent(kToggleHotspots);
 		action->addDefaultInputMapping("F2");

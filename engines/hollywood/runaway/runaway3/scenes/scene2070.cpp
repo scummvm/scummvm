@@ -209,6 +209,7 @@ void RunawayEngine::gabboDialogue() {
 			say(11, 4, true);
 			say(11, 5, true);
 		} else if (topic == 10) {
+			_state.flags[kAskedGabboHatch] = 1;
 			say(11, 11, true);
 			say(11, 12, true);
 		} else if (topic >= 60) {

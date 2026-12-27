@@ -32,53 +32,59 @@ void RunawayEngine::startChapter2() {
 	gabboIntroduction();
 }
 
-uint32 RunawayEngine::chapter2Hint(int &image) {
+RunawayEngine::Hint RunawayEngine::chapter2Hint() {
 	byte *flags = _state.flags;
-	auto hint = [&](byte step, uint32 speech, int frame, bool immediate) {
-		if (immediate || flags[kLastHint] == step)
-			image = frame;
-		flags[kLastHint] = step;
-		return speech;
+	byte &image = flags[kHintImage];
+	auto hint = [&](byte step, uint32 speech, int first, int repeat) {
+		return Hint(speech, repeatedHint(step) ? repeat : first);
 	};
 	if (!flags[kEnteredBedroom])
-		return hint(2, 295400, 0, true);
+		return hint(2, 295400, 0, 0);
 	if (!flags[kTriedHatch])
-		return hint(3, 295410, 1, false);
+		return hint(3, 295410, -1, 1);
 	if (!hasItem(kBox) && !flags[kCasinoUnlocked])
-		return hint(4, 295420, 2, true);
+		return hint(4, 295420, 2, 2);
 	if (!flags[kOfferedBox])
-		return hint(5, 295430, 3, true);
+		return Hint(295430, alternateHint(5) ? 2 : 3, 2050000);
 	if (!hasItem(kMachete))
-		return hint(6, 295440, -1, false);
+		return hint(6, 295440, -1, -1);
 	if (!flags[kGaveMint])
-		return hint(7, 295450, 5, false);
+		return Hint(295450, repeatImage(7, 4, 5));
 	if (!flags[kBoardState])
-		return hint(8, 295460, 6, false);
-	if (!hasItem(kMarker) && !flags[kChuckState])
-		return hint(9, 295470, 6, false);
+		return hint(8, 295460, -1, 6);
+	if (!hasTakenMarker())
+		return hint(9, 295470, -1, 6);
 	if (!flags[kSeenHollister])
-		return hint(10, 295480, 4, false);
+		return hint(10, 295480, -1, 4);
 	if (flags[kBoardState] == 1)
-		return hint(11, 2050500, 7, true);
-	if (flags[kBoardState] == 2)
-		return hint(12, flags[kLastHint] == 12 ? 295530 : 2050520, 10, true);
+		return Hint(2050500, repeatedHint(11) ? 8 : 7, 2050510);
+	if (flags[kBoardState] == 2) {
+		image = repeatedHint(12) ? MIN<int>(2, image + 1) : 0;
+		return Hint(image == 2 ? 295530 : 2050520, image ? 10 : 9);
+	}
 	if (!flags[kCutElastics])
-		return hint(13, 295540, 11, false);
+		return hint(13, 295540, -1, 11);
 	if (!hasItem(kClips))
-		return hint(14, 295550, 6, true);
+		return hint(14, 295550, 6, 6);
 	if (!flags[kMadeBraces])
-		return hint(15, 2050020, -1, false);
+		return hint(15, 2050020, -1, -1);
 	if (!flags[kCasinoUnlocked])
-		return hint(16, 295560, 2, true);
+		return hint(16, 295560, 2, 2);
 	if (!flags[kCasinoHatch])
-		return hint(16, 2001010, 12, true);
+		return Hint(2001010, 12);
 	if (!hasItem(kWeight))
-		return hint(17, 295570, 12, false);
-	if (!flags[kChuckState])
-		return hint(18, flags[kLastHint] == 18 ? 295600 : 295580, 13, false);
+		return hint(17, 295570, -1, 12);
+	if (!flags[kChuckState]) {
+		// Chuck's three clues play in order, then at random.
+		const bool repeat = repeatedHint(18);
+		const bool random = repeat && image == 2;
+		image = repeat ? MIN<int>(2, image + 1) : 0;
+		const byte reply = random ? _random.getRandomNumber(2) : image;
+		return reply == 2 ? Hint(295600) : Hint(295580, reply ? 13 : 0);
+	}
 	if (flags[kChuckState] == 1)
-		return hint(19, flags[kLastHint] == 19 ? 295620 : 295610, 8, false);
-	return hint(20, 295630, 14, false);
+		return alternateHint(19) ? Hint(295610, 14) : Hint(295620, 8);
+	return hint(20, 295630, -1, 15);
 }
 
 void RunawayEngine::radiatorAction(bool look) {

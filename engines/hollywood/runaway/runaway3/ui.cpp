@@ -259,70 +259,25 @@ void RunawayEngine::toggleMenuInventory() {
 	_toolbarTime = 0;
 }
 
-void RunawayEngine::showHelp() {
-	const SceneId scene = _state.room;
-	const Common::Point camera = _camera;
-	int image = -1;
-	const byte previousHint = _state.flags[kLastHint];
-	uint32 line = _bank == 1 ? chapter1Hint(image) : _bank == 2 ?
-		(_state.flags[kHospitalPhase] ? chapter4Hint(image) : chapter2Hint(image)) :
-		_bank == 3 ? chapter3Hint(image) : _state.flags[kChapter6Phase] ? chapter6Hint(image) : chapter5Hint(image);
-	if (!line)
+void RunawayEngine::openGuide(bool hints) {
+	if (_demo || _busy || _inventory || _state.room == kEnd)
 		return;
-	const Room help = {kHelpRoom, kWidth, kHeight, 12, "RESOURCE.H01", 0, 0, 0};
-	if (!loadRoom(help)) {
-		fail("Cannot load the Runaway 3 help screen");
-		return;
-	}
-	_music.pause(true);
-	_musicCue.pause(true);
-	_ambientVoice.pause(true);
-	for (SoundChannel &channel : _ambience)
-		channel.pause(true);
-	_camera = Common::Point();
-	_state.room = kHelpRoom;
+	stopFightDialogue();
+	_busy = true;
+	_scrollLeft = _scrollRight = false;
 	_toolbarTime = _spot = 0;
-	byte &greeting = _state.flags[kHintGreeting];
-	if (!greeting) {
-		playMovie("DATAVH00.000");
-		for (uint i = 3; i <= 7; ++i)
-			speak(2000000 + i * 10, true);
-	} else if (greeting < _bank) {
-		speak(2002010, true);
-		speak(2002060, true);
-	}
-	greeting = _bank;
-	if (line == 497150) {
-		if (previousHint != 23) {
-			speak(line, true);
-			_state.flags[kLastHint] = 23;
-		}
-		line = choosePlanHint(image);
-	}
-	if (image >= 0) {
-		if (!loadBackground(help, 1))
-			fail("Cannot load the Runaway 3 hint display");
-		_animation = _bank == 1 ? 6 : _bank == 2 ? (_state.flags[kHospitalPhase] ? 9 : 7) : _bank == 3 ? 8 : 10;
-		_frame = image;
-	}
-	if (line)
-		speak(line, true);
-	if (line == 295870)
-		speak(295880, true);
-	if (line == 194510 && previousHint == 35)
-		speak(194520, true);
-	if (line == 699140 || line == 194420)
-		speak(2050000, true);
-	_animation = -1;
-	_state.room = scene;
-	_camera = camera;
-	_music.pause(false);
-	_musicCue.pause(false);
+	const byte held = _held;
+	_held = 0;
+	_ambientVoice.pause(true);
+	if (hints)
+		showHelp();
+	else
+		showAlmanac();
 	_ambientVoice.pause(false);
-	for (SoundChannel &channel : _ambience)
-		channel.pause(false);
-	if (running() && !loadRoom(*findRoom(scene)))
-		fail("Cannot return from the Runaway 3 help screen");
+	_held = held;
+	_cursor = -1;
+	_time = _system->getMillis();
+	_busy = false;
 }
 
 // Some commands change while the pointer stays on the same object.
@@ -878,14 +833,8 @@ void RunawayEngine::click(bool right) {
 			showHotspotMarkers();
 		else if (_spot == kInventoryButton)
 			toggleMenuInventory();
-		else if (!_demo && (_spot == kHelpButton || _spot == kAlmanacButton)) {
-			_busy = true;
-			if (_spot == kHelpButton)
-				showHelp();
-			else
-				showAlmanac();
-			_busy = false;
-		}
+		else if (_spot == kHelpButton || _spot == kAlmanacButton)
+			openGuide(_spot == kHelpButton);
 		return;
 	}
 	if (_inventory && !_spot) {
@@ -979,7 +928,7 @@ void RunawayEngine::drawInventory() {
 }
 
 void RunawayEngine::drawSubtitle() {
-	const Common::U32String &subtitle = _subtitle.empty() ? _quickleText : _subtitle;
+	const Common::U32String &subtitle = _subtitle.empty() && _state.room != kHelpRoom ? _quickleText : _subtitle;
 	if (subtitle.empty() || (!ConfMan.getBool("subtitles") && !ConfMan.getBool("speech_mute")))
 		return;
 	Common::Array<Common::U32String> lines;
@@ -1016,13 +965,15 @@ void RunawayEngine::draw() {
 		_choices.draw(_screen, _font, _mouse);
 	else if (_speaking || (!_inventory && _quickleLine >= 0))
 		drawSubtitle();
-	else if (!_busy && _state.room != kEnd) {
-		const Common::U32String text = command();
-		if (!text.empty()) {
-			_screen.fillRect(Common::Rect(0, kHeight - 38, kWidth, kHeight), 0);
-			_font.drawString(_screen.surfacePtr(), text, 12, kHeight - 33, kWidth - 24, RunawayFont::getColor(15), Graphics::kTextAlignCenter);
-		}
-	}
+	else if (!_busy && _state.room != kEnd)
+		drawCommand(command());
+}
+
+void RunawayEngine::drawCommand(const Common::U32String &text) {
+	if (text.empty())
+		return;
+	_screen.fillRect(Common::Rect(0, kHeight - 38, kWidth, kHeight), 0);
+	_font.drawString(_screen.surfacePtr(), text, 12, kHeight - 33, kWidth - 24, RunawayFont::getColor(15), Graphics::kTextAlignCenter);
 }
 
 uint RunawayEngine::crossCursorTile(uint frame) {

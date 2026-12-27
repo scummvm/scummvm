@@ -492,18 +492,10 @@ Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
 	return command ? _strings.caption(3, room, command, 25) : Common::U32String();
 }
 
-uint32 RunawayEngine::chapter3Hint(int &image) {
-	byte *flags = _state.flags;
-	const byte previous = flags[kLastHint];
+RunawayEngine::Hint RunawayEngine::chapter3Hint() {
+	const byte *flags = _state.flags;
 	auto hint = [&](byte step, uint variant, int first, int repeat) {
-		image = previous == step ? repeat : first;
-		flags[kLastHint] = step;
-		return 396000 + variant * 10;
-	};
-	auto alternate = [&](byte step, uint variant, int first, int second, bool delay) {
-		flags[kHintImage] = previous == step ? flags[kHintImage] ^ 1 : 0;
-		const int frame = flags[kHintImage] ? second : first;
-		return hint(step, variant, delay ? -1 : frame, frame);
+		return Hint(396000 + variant * 10, repeatedHint(step) ? repeat : first);
 	};
 
 	if (!flags[kAskedForKeys]) {
@@ -526,12 +518,9 @@ uint32 RunawayEngine::chapter3Hint(int &image) {
 	if (!flags[kTakenMask])
 		return hint(9, 11, -1, 6);
 	if (!flags[kOpenedEnvelope])
-		return alternate(10, 12, 8, 7, true);
-	if (!flags[kBennettAway]) {
-		flags[kLastHint] = 11;
-		image = 1;
-		return 2001000;
-	}
+		return Hint(396120, repeatImage(10, 7, 8));
+	if (!flags[kBennettAway])
+		return Hint(2001000, 1);
 	if (!flags[kEnteredCabinBedroom])
 		return hint(12, 13, 1, -1);
 	if (flags[kSheriffTopic] < 4)
@@ -549,13 +538,13 @@ uint32 RunawayEngine::chapter3Hint(int &image) {
 	if (!flags[kTakenLight])
 		return hint(19, 22, -1, 12);
 	if (!flags[kLitWell])
-		return alternate(20, 23, 13, 0, true);
+		return Hint(396230, repeatImage(20, 0, 13));
 	if (!flags[kTakenBow])
 		return hint(21, 24, -1, 14);
 	if (!flags[kTakenArrows])
 		return hint(22, 24, -1, 14);
 	if (!flags[kRetrievedBoot])
-		return alternate(23, 25, 0, 14, false);
+		return Hint(396250, alternateHint(23) ? 14 : 0);
 	if (!flags[kFoundLaptop])
 		return hint(24, 26, -1, 15);
 	if (!flags[kLaptopConnected])
@@ -563,7 +552,7 @@ uint32 RunawayEngine::chapter3Hint(int &image) {
 	if (!flags[kTakenGloves])
 		return hint(26, 31, 16, 16);
 	if (!flags[kReadGloves])
-		return alternate(27, 12, 16, 8, false);
+		return Hint(396120, alternateHint(27) ? 8 : 16);
 	return hint(28, 32, -1, -1);
 }
 

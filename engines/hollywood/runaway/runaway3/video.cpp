@@ -259,6 +259,17 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{91, 4373, 91, 27}, {91, 4470, -1, 0}, {91, 4482, 91, 28}, {91, 4589, 91, 29},
 		{91, 4691, 91, 30}, {91, 4740, -1, 0}
 	};
+	if (!strcmp(file, "DATAVH00.000")) {
+		if (frame == 75)
+			_audio.play("RESOURCE.S00", 17, Audio::Mixer::kSFXSoundType, _effect, 128, true);
+		else if (frame == 169)
+			_effect.setVolume(255);
+		else if (frame == 172)
+			_audio.play("RESOURCE.S02", 80, Audio::Mixer::kSFXSoundType, _footstep, 190);
+		else if (frame == 306)
+			_audio.play("RESOURCE.S00", 14, Audio::Mixer::kSFXSoundType, _effect, 190, true);
+		return;
+	}
 	if (!strcmp(file, "DATAVZ00.000")) {
 		creditsCue(frame);
 		return;

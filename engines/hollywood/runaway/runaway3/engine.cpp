@@ -102,6 +102,15 @@ bool RunawayEngine::hasItem(byte item) const {
 	return false;
 }
 
+void RunawayEngine::clearChapterState() {
+	// Mr Pendulo remembers earlier calls across the chapter transitions.
+	const byte greeting = _state.flags[kHintGreeting];
+	const byte next = _state.flags[kNextHintGreeting];
+	_state = State();
+	_state.flags[kHintGreeting] = greeting;
+	_state.flags[kNextHintGreeting] = next;
+}
+
 void RunawayEngine::take(byte item, uint32 speech) {
 	if (!hasItem(item))
 		_state.items.push_back(item);
@@ -170,6 +179,11 @@ bool RunawayEngine::poll(bool interactive) {
 				if (interactive)
 					showMenu();
 				break;
+			case kShowHints:
+			case kShowAlmanac:
+				if (interactive)
+					openGuide(event.customType == kShowHints);
+				break;
 			case kToggleHotspots:
 				if (interactive)
 					showHotspotMarkers();
@@ -202,6 +216,15 @@ void RunawayEngine::tick() {
 	const uint32 now = _system->getMillis();
 	const uint elapsed = MIN<uint32>(now - _time, 100);
 	_time = now;
+	if (_state.room != kHelpRoom)
+		advanceScene(elapsed);
+	updatePointer();
+	draw();
+	present(_screen);
+	_system->delayMillis(10);
+}
+
+void RunawayEngine::advanceScene(uint elapsed) {
 	if (_quickleLine >= 0)
 		advanceQuickle(elapsed);
 	if (_walk.active()) {
@@ -277,10 +300,6 @@ void RunawayEngine::tick() {
 		}
 	}
 	updateMusic();
-	updatePointer();
-	draw();
-	present(_screen);
-	_system->delayMillis(10);
 }
 
 } // End of namespace Runaway3

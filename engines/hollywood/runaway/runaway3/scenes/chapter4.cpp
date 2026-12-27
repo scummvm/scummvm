@@ -166,91 +166,102 @@ void RunawayEngine::checkKurgan() {
 	talkToPalmer();
 }
 
-uint32 RunawayEngine::chapter4Hint(int &image) {
-	byte *flags = _state.flags;
-	auto hint = [&](byte variant, int frame, bool immediate) {
-		const byte id = variant < 40 ? variant - 37 : variant - 72;
-		if (immediate || flags[kLastHint] == id)
-			image = frame;
-		flags[kLastHint] = id;
-		return 295000u + variant * 10;
-	};
+void RunawayEngine::showHospitalHints() {
+	const byte *flags = _state.flags;
+	if (flags[kHospitalPhase] == kMedicated) {
+		giveHint(2001010 + 10 * _random.getRandomBit());
+		return;
+	}
 
-	if (flags[kHospitalPhase] == kMedicated)
-		return 2001010 + 10 * _random.getRandomBit();
+	// Once two tasks are done the remaining ones fit on the main menu.
+	static const byte tasks[] = {4, 1, 3, 2, 0};
+	Common::Array<Choice> remaining;
+	for (uint i = 0; i < ARRAYSIZE(tasks); ++i) {
+		if (!kurganTaskDone(flags, tasks[i]))
+			remaining.push_back({95, 67 + i, true});
+	}
 	Common::Array<Choice> choices;
 	if (!flags[kRiggedCable])
 		choices.push_back({95, 64, true});
-	if (!kurganReady(flags))
+	if (remaining.size() > 3)
 		choices.push_back({95, 65, true});
+	else
+		choices.push_back(remaining);
 	if (flags[kPoolState] == 1)
 		choices.push_back({95, 72, true});
+	if (choices.empty())
+		return;
 	choices.push_back({95, 73, true});
-	int selected = choose(choices, true, false);
-	if (selected < 0)
-		return 0;
-	uint topic = choices[selected].variant;
-	if (topic == 65) {
-		choices.clear();
-		static const byte tasks[] = {4, 1, 3, 2, 0};
-		for (uint i = 0; i < ARRAYSIZE(tasks); ++i) {
-			if (!kurganTaskDone(flags, tasks[i]))
-				choices.push_back({95, 67 + i, true});
-		}
-		choices.push_back({95, 73, true});
-		selected = choose(choices, true, false);
-		if (selected < 0)
-			return 0;
-		topic = choices[selected].variant;
+	remaining.push_back({95, 74, true});
+
+	bool submenu = false;
+	while (running()) {
+		const Common::Array<Choice> &options = submenu ? remaining : choices;
+		const int answer = choose(options, true, false);
+		if (answer < 0 || options[answer].variant == 73)
+			break;
+		const uint topic = options[answer].variant;
+		if (topic == 65 || topic == 74)
+			submenu = topic == 65;
+		else
+			giveHint(chapter4Hint(topic));
 	}
+}
+
+RunawayEngine::Hint RunawayEngine::chapter4Hint(uint topic) {
+	const byte *flags = _state.flags;
 	if (topic == 64 && !flags[kSeenBars])
-		return hint(75, 0, true);
+		return Hint(295750, 0);
 	if (topic == 64 || topic == 67) {
 		if (!flags[kFoundTreatment])
-			return hint(76, 1, true);
+			return Hint(295760, 1);
 		if (!flags[kPoolState])
-			return hint(77, 2, true);
+			return Hint(295770, 2);
 		if (flags[kPoolState] == 1)
-			return hint(78, -1, false);
+			return 295780;
 		if (topic == 67)
-			return hint(83, 5, false);
+			return Hint(295830, repeatedHint(1, kHeadHint) ? 5 : -1, 2050000);
 		if (!flags[kTakenShackles])
-			return hint(79, 3, true);
+			return Hint(295790, 3);
 		if (!flags[kAttachedShackles])
-			return hint(80, 4, false);
-		return flags[kBentBars] ? hint(82, 6, false) : hint(81, 4, false);
+			return Hint(295800, repeatedHint(6, kEscapeHint) ? 4 : -1);
+		if (!flags[kBentBars])
+			return Hint(295810, repeatedHint(7, kEscapeHint) ? 5 : -1);
+		return Hint(295820, repeatImage(8, 6, 7, kEscapeHint));
 	}
 	switch (topic) {
 	case 68:
-		return hint(84, 8, false);
+		return Hint(295840, repeatedHint(1, kNailHint) ? 8 : -1);
 	case 69:
 		if (!hasItem(kCandles) && !flags[kBowlState])
-			return hint(85, -1, false);
+			return 295850;
 		if (!flags[kFoundTreatment])
-			return hint(76, 1, true);
+			return Hint(295760, 1);
 		if (!hasItem(kBowl))
-			return hint(86, 3, false);
-		return flags[kBowlState] ? hint(89, 9, false) : hint(87, -1, false);
+			return Hint(295860, repeatedHint(2, kWaxHint) ? 3 : -1);
+		if (!flags[kBowlState])
+			return Hint(295870, -1, 295880);
+		return Hint(295890, repeatedHint(4, kWaxHint) ? 9 : -1);
 	case 70:
 		if (!hasItem(kPen))
-			return hint(90, -1, false);
-		return hasItem(kPhotocopy) ? hint(92, 10, true) : hint(91, 15, true);
+			return 295900;
+		return hasItem(kPhotocopy) ? Hint(295920, 10) : Hint(295910, 15);
 	case 71:
 		if (!flags[kSeenOffice] || !flags[kFoundTreatment])
-			return hint(76, 1, true);
+			return Hint(295760, 1);
 		if (!hasItem(kVacuum))
-			return hint(93, 3, false);
+			return Hint(295930, repeatedHint(3, kReportsHint) ? 3 : -1);
 		if (!hasItem(kTube) && !flags[kVacuumState])
-			return hint(94, 15, false);
-		return flags[kVacuumState] ? hint(96, 12 + _random.getRandomBit(), false) : hint(95, 11, true);
+			return Hint(295940, repeatedHint(4, kReportsHint) ? 15 : -1);
+		return flags[kVacuumState] ? Hint(295960, 12 + alternateHint(6, kReportsHint)) : Hint(295950, 11);
 	case 72:
 		if (!hasItem(kForceps))
-			return hint(97, -1, false);
+			return 295970;
 		if (!hasItem(kIronBar))
-			return hint(98, 7, false);
+			return Hint(295980, repeatedHint(2, kPoolHint) ? 7 : -1);
 		if (!flags[kPoolDrawer])
-			return hint(99, 5, false);
-		return hasItem(kHose) ? hint(39, 14, true) : hint(38, -1, false);
+			return Hint(295990, repeatedHint(3, kPoolHint) ? 5 : -1);
+		return hasItem(kHose) ? Hint(295390, 14) : Hint(295380);
 	default:
 		return 0;
 	}

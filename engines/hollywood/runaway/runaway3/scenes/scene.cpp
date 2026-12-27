@@ -980,11 +980,8 @@ void RunawayEngine::drawRoom() {
 	case kPhotos: drawPhotos(); break;
 	case kEnd: drawEnd(); break;
 	case kHelpRoom:
-		if (_animation >= 0)
-			drawAnimation(_animation, _frame);
-		else
-			drawAnimation(2, _speaking ? mouthFrame() : 0);
-		break;
+		drawHelp();
+		return;
 	case kCabinExterior: drawCabinExterior(); break;
 	case kCabinBedroom: drawCabinBedroom(); break;
 	case kPhoneCall: drawPhoneCall(); break;

@@ -43,7 +43,9 @@ public:
 		kToggleInventory,
 		kCycleAction,
 		kPauseMenu,
-		kToggleHotspots
+		kToggleHotspots,
+		kShowHints,
+		kShowAlmanac
 	};
 
 protected:

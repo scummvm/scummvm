@@ -94,6 +94,7 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 	case 4:
 		if (look) {
 			say(34, 0);
+			flags[kSeenIronHook] = 1;
 		} else {
 			walkTo(820, 353, 1);
 			reachForItem(false);

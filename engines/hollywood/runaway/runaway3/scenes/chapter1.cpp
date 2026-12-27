@@ -88,24 +88,16 @@ void RunawayEngine::repeatLine(Flag flag, uint row, uint count, uint first) {
 	say(row, first + (next < count ? next++ : _random.getRandomNumber(count - 1)));
 }
 
-uint32 RunawayEngine::chapter1Hint(int &image) {
-	byte *flags = _state.flags;
-	const byte previous = flags[kLastHint];
+RunawayEngine::Hint RunawayEngine::chapter1Hint() {
+	const byte *flags = _state.flags;
 	auto hint = [&](byte step, uint variant, int first, int repeat) {
-		flags[kLastHint] = step;
-		image = previous == step ? repeat : first;
-		return 194000 + variant * 10;
+		return Hint(194000 + variant * 10, repeatedHint(step) ? repeat : first);
 	};
-	// Some steps alternate pictures or replies on successive visits.
 	auto alternate = [&](byte step, uint variant, int first, int second) {
-		flags[kHintImage] = previous == step ? flags[kHintImage] ^ 1 : 0;
-		const int frame = flags[kHintImage] ? second : first;
-		return hint(step, variant, frame, frame);
+		return Hint(194000 + variant * 10, alternateHint(step) ? second : first);
 	};
-
 	auto reply = [&](byte step, uint first, uint second, int frame) {
-		flags[kHintImage] = previous == step ? flags[kHintImage] ^ 1 : 0;
-		return hint(step, flags[kHintImage] ? second : first, frame, frame);
+		return Hint(194000 + (alternateHint(step) ? second : first) * 10, frame);
 	};
 
 	if (!flags[kVisitedBasement])
@@ -163,27 +155,25 @@ uint32 RunawayEngine::chapter1Hint(int &image) {
 	if (!flags[kAgathaOutside]) {
 		if (!flags[kAskedCable])
 			return hint(26, 36, -1, -1);
-		return alternate(27, 40, 20, 24);
+		const int frame = repeatImage(27, 20, 24);
+		return Hint(194400, frame < 0 ? 20 : frame);
 	}
 	if (!flags[kTranslatedManual])
 		return hint(28, 41, -1, 25);
 	if (!flags[kLuanneLeft])
-		return hint(29, 42, 17, 17);
+		return Hint(194420, 17, 2050000);
 	if (!flags[kTookGrinder])
 		return flags[kGateOpen] ? alternate(31, 44, -1, 27) : alternate(30, 44, -1, 26);
 	if (!flags[kTakenBasket])
 		return hint(32, 45, 28, 28);
 	if (!flags[kTookRibbon])
 		return hint(33, 46, 29, 29);
-	if (!hasItem(kLongGrinder)) {
-		if (previous != 34) {
-			flags[kHintImage] = 1;
-			return hint(34, 50, -1, -1);
-		}
-		return alternate(34, 50, 30, 31);
+	if (!hasItem(kLongGrinder))
+		return Hint(194500, repeatImage(34, 30, 31));
+	if (!flags[kAngelFell]) {
+		const bool repeat = flags[kLastHint] == 35;
+		return Hint(194510, alternateHint(35) ? 31 : 16, repeat ? 194520 : 0);
 	}
-	if (!flags[kAngelFell])
-		return alternate(35, 51, 16, 31);
 	if (!hasItem(kBollard))
 		return hint(36, 53, -1, -1);
 	return alternate(37, 54, 32, 33);

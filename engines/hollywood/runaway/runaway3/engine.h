@@ -73,6 +73,13 @@ private:
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
 	};
+	struct Hint {
+		uint32 line;
+		int image;
+		uint32 followUp;
+
+		Hint(uint32 speech, int frame = -1, uint32 next = 0) : line(speech), image(frame), followUp(next) {}
+	};
 	struct Choice {
 		uint row, variant;
 		bool inventory;
@@ -91,6 +98,8 @@ private:
 		return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime;
 	}
 	void tick();
+	void advanceScene(uint elapsed);
+	void clearChapterState();
 
 	void startDemo();
 	bool playOpeningCredits();
@@ -112,7 +121,7 @@ private:
 	void talkToAgatha();
 	void examineChapter1(byte item);
 	void combineChapter1(byte item);
-	uint32 chapter1Hint(int &image);
+	Hint chapter1Hint();
 	byte chapter1Spot(byte spot) const;
 	uint chapter1Label(byte spot) const;
 	byte walkZone() const;
@@ -172,7 +181,7 @@ private:
 	void graveAction(byte spot, Verb verb, byte item);
 
 	void startChapter2();
-	uint32 chapter2Hint(int &image);
+	Hint chapter2Hint();
 	void openCasino(uint row);
 	void finishChapter2();
 
@@ -284,7 +293,8 @@ private:
 
 	void startChapter4();
 	void fanAction(Verb verb);
-	uint32 chapter4Hint(int &image);
+	void showHospitalHints();
+	Hint chapter4Hint(uint topic);
 	void gabboReturnDialogue();
 	void enterDucts(byte entrance);
 	void drawDucts();
@@ -346,7 +356,7 @@ private:
 	Common::U32String cabinItemCommand(byte spot, byte item) const;
 	uint bedroomItemCommand(byte spot, byte item) const;
 	void bedroomItemAction(uint command);
-	uint32 chapter3Hint(int &image);
+	Hint chapter3Hint();
 	void examineChapter3(byte item);
 	void combineChapter3(byte item);
 	void refuseDiscard();
@@ -376,8 +386,18 @@ private:
 	void enterBathroom();
 
 	bool showChapterTitle(uint chapter);
+	void openGuide(bool hints);
+	void showHelp();
+	bool playHelpIntro();
+	void drawHelp();
+	void giveHint(const Hint &hint);
+	bool repeatedHint(byte step, Flag topic = kLastHint);
+	bool alternateHint(byte step, Flag topic = kLastHint);
+	int repeatImage(byte step, int first, int second, Flag topic = kLastHint);
 	void showAlmanac();
+	uint almanacPage() const;
 	uint almanacEntries(uint page) const;
+
 	void startChapter6(int boot);
 	void enterConstruction();
 	void drawConstruction();
@@ -420,12 +440,12 @@ private:
 	void examineChapter6(byte item);
 	void combineChapter6(byte item);
 	void showPlan(bool intro);
-	uint32 chapter6Hint(int &image);
-	uint32 choosePlanHint(int &image);
+	Hint chapter6Hint();
+	void showPlanHints();
+	Hint planHint(uint topic);
 
 	void startChapter5();
-	void showHelp();
-	uint32 chapter5Hint(int &image);
+	Hint chapter5Hint();
 	bool loadBank(SceneId id);
 	void drawAlley();
 	void drawLadder();
@@ -491,6 +511,7 @@ private:
 	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true, uint timeout = 0);
 	void drawInventory();
 	void drawSubtitle();
+	void drawCommand(const Common::U32String &text);
 	void draw();
 
 	void playFootstep();
@@ -539,6 +560,10 @@ private:
 	int _cursor = -1, _animation = -1, _companion = -1;
 	uint _frame = 0, _toolbarTime = 0;
 	uint _creditLine = 0, _creditTrack = 15;
+	uint32 _helpStart = 0, _hintStart = 0;
+	uint _helpFrame = 0;
+	int _helpVisitor = -1, _hintImage = -1;
+	bool _hintShown = false;
 	int _quickleLine = -1;
 	uint32 _quickleTime = 0;
 	Common::U32String _quickleText;

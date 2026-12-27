@@ -331,53 +331,45 @@ void RunawayEngine::showPlan(bool intro) {
 	playMovieRange("DATAVD00.000", 2544, 2592);
 }
 
-uint32 RunawayEngine::chapter6Hint(int &image) {
-	byte *flags = _state.flags;
-	if (_state.room == kIroningRoom) {
+RunawayEngine::Hint RunawayEngine::chapter6Hint() {
+	const byte *flags = _state.flags;
+	if (_bank == 7) {
 		if (!flags[kTakenCans])
 			return 598010;
+		if (!flags[kPiercedCans])
+			return Hint(2050020, 21 + alternateHint(22));
 		if (!flags[kTakenCord])
 			return 598050;
 		return hasItem(kCommunicator) ? 598070 : 598060;
 	}
 	if (flags[kChapter6Phase] == 3)
-		return flags[kPlateRaised] ? 497530 : 497520;
-	if (flags[kChapter6Phase] == 2) {
-		if (!flags[kFoundScarf])
-			return 497130;
-		if (!flags[kLaundryUnlocked])
-			return 497140;
-		return 497150;
-	}
-	if (!flags[kCalledFinnegan] && !flags[kMetFinnegan]) {
-		image = 0;
-		return 497010;
-	}
-	if (!flags[kPitchedStory]) {
-		image = 12;
-		return 497020;
-	}
-	if (!flags[kTakenIronHook]) {
-		if (flags[kLastHint] == 13)
-			image = 13;
-		flags[kLastHint] = 13;
-		return 497030;
-	}
-	if (flags[kCraneOpen] && !hasItem(kBriefcase))
-		return 497050;
-	if (!hasItem(kBriefcase)) {
-		image = 14 + flags[kHintImage];
-		flags[kHintImage] ^= 1;
-		return 497040;
-	}
-	if (flags[kCaseContents] && _state.room == kRooftop)
-		return flags[kStruckSign] ? 497120 : 497110;
-	image = flags[kCaseContents] ? 18 : 17;
-	return flags[kCaseContents] ? 497100 : 497060;
+		return flags[kPlateRaised] ? Hint(497530, repeatedHint(32) ? 16 : -1) : Hint(497520, 16);
+	if (flags[kChapter6Phase] == 2)
+		return flags[kFoundScarf] ? 497140 : 497130;
+
+	if (!flags[kCalledFinnegan] && !flags[kMetFinnegan])
+		return Hint(497010, 0);
+	if (!flags[kMetFinnegan])
+		return Hint(497020, 12);
+	if (!flags[kSeenIronHook] && !flags[kTakenIronHook])
+		return Hint(497030, repeatedHint(13) ? 13 : -1);
+	if (!flags[kCraneOpen])
+		return Hint(497040, 14 + alternateHint(14));
+	if (!flags[kTakenCase])
+		return Hint(497050, 16);
+	if (!flags[kCaseContents])
+		return Hint(497060, 17);
+	if (!flags[kVisitedRoof])
+		return Hint(497100, 18);
+	if (!flags[kStruckSign])
+		return Hint(497110, 19);
+	return Hint(497120, 19 + alternateHint(19));
 }
 
-uint32 RunawayEngine::choosePlanHint(int &image) {
+void RunawayEngine::showPlanHints() {
 	const byte *flags = _state.flags;
+	if (!repeatedHint(23))
+		giveHint(497150);
 	Common::Array<Choice> topics;
 	if (!flags[kGotScript])
 		topics.push_back({97, 20, true});
@@ -387,56 +379,60 @@ uint32 RunawayEngine::choosePlanHint(int &image) {
 		topics.push_back({97, 22, true});
 	if (flags[kCaseContents] < 3)
 		topics.push_back({97, 23, true});
+	if (topics.empty())
+		return;
 	topics.push_back({97, 24, true});
-	const int answer = choose(topics, false, false);
-	if (answer < 0)
-		return 0;
-	switch (topics[answer].variant) {
+	while (running()) {
+		const int answer = choose(topics, false, false);
+		if (answer < 0 || topics[answer].variant == 24)
+			break;
+		giveHint(planHint(topics[answer].variant));
+	}
+}
+
+RunawayEngine::Hint RunawayEngine::planHint(uint topic) {
+	const byte *flags = _state.flags;
+	switch (topic) {
 	case 20:
 		if (!flags[kNeedsScript])
 			return 497300;
-		image = 12;
 		if (!flags[kAskedAboutJob])
-			return 497310;
+			return Hint(497310, 12);
 		if (!flags[kTakenRubble] || !flags[kTakenHammer])
-			return 497320;
+			return Hint(497320, 16);
 		if (!flags[kKnowsWinner])
-			return 497330;
-		if (!flags[kVisitedBar]) {
-			image = 23;
-			return 497340;
-		}
-		if (flags[kTestedRubble] < 2) {
-			image = 24 + flags[kTestedRubble];
-			return flags[kTestedRubble] ? 2050020 : 2050520;
-		}
-		return 497350;
+			return Hint(497330, 12);
+		if (!flags[kVisitedBar])
+			return Hint(497340, 23);
+		if (!flags[kTestedRubble])
+			return Hint(2050520, 24 + alternateHint(7, kVolunteerHint));
+		if (flags[kTestedRubble] == 1)
+			return Hint(2050020, 26 - alternateHint(8, kVolunteerHint));
+		return Hint(497350, 12);
 	case 21:
 		if (!flags[kTakenSuit])
-			return 497360;
+			return Hint(497360, repeatedHint(1, kDisguiseHint) ? 27 : -1);
 		if (!flags[kIronedSuit])
 			return 497400;
-		return flags[kDumpster] ? 497420 : 497410;
+		if (!flags[kDumpster])
+			return Hint(497410, repeatedHint(3, kDisguiseHint) ? 23 : -1);
+		return 497420;
 	case 22:
 		if (flags[kTestedRubble] < 2)
 			return 497430;
 		if (!flags[kTakenBills])
-			return 497440;
-		if (!flags[kTakenFlyers]) {
-			image = 27;
-			return 497450;
-		}
-		image = hasItem(kTenMillion) ? 17 : 29;
-		return 2050020;
+			return Hint(497440, repeatedHint(2, kMoneyHint) ? 28 : -1);
+		if (!flags[kTakenFlyers])
+			return Hint(497450, 27);
+		if (!hasItem(kTenMillion))
+			return Hint(2050020, repeatedHint(4, kMoneyHint) ? 29 : -1);
+		return Hint(2050020, repeatImage(5, 17, 29, kMoneyHint));
 	case 23:
-		if (!hasItem(kGasMask)) {
-			image = 23;
-			return 497460;
-		}
+		if (!hasItem(kGasMask))
+			return Hint(497460, alternateHint(1, kTrapHint) ? 23 : 15);
 		if (flags[kCaseContents] < 2)
 			return 497500;
-		image = 30;
-		return 497510;
+		return Hint(497510, 30);
 	default:
 		return 0;
 	}

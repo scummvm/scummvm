@@ -115,7 +115,7 @@ void RunawayEngine::urnChamberAction(byte spot, Verb verb, byte item) {
 			stopRoomAudio();
 			playMovie("DATAVA16.000");
 			if (running()) {
-				_state = State();
+				clearChapterState();
 				startChapter2();
 			}
 		} else if ((spot == 5 || spot == 8) && item == kRibbon)
