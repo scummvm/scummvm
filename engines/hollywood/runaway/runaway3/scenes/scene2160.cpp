@@ -61,8 +61,14 @@ void RunawayEngine::televisionAction(byte spot, Verb verb, byte item) {
 			say(8, _random.getRandomBit());
 		} else if (item == kFunnel) {
 			speak(279000 + 10 * _random.getRandomBit());
+		} else if (item == kFlower || item == kBox) {
+			// The original calls the inventory description of the hose here.
+			if (_restoredContent)
+				inventoryLine(item == kFlower ? 32 : 33, 0);
+			else
+				speak(214000);
 		} else {
-			speak(214000);
+			refuse();
 		}
 	} else if (verb == kLook) {
 		say(spot + 1, _random.getRandomNumber(2));

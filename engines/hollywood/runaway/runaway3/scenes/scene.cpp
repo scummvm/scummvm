@@ -190,7 +190,10 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_verb = kLook;
 	if (!_speaking)
 		_subtitle.clear();
-	_time = _commandTime = _system->getMillis();
+	_time = _commandTime = _radiatorTime = _system->getMillis();
+	_radiatorAction = _scalesAction = _pokerTableAction = 0;
+	_markerActions = 0;
+	_photoBoardAction = _demo || (!_state.flags[kCasinoUnlocked] && _state.flags[kUsedPhotoBoard] == 1);
 	_officeDelay = 0;
 }
 

@@ -305,9 +305,10 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 	case 11:
 		if (item == kMachete) {
 			say(49, 0);
-		} else if (item == kPen) {
+		} else if (item == kMarker || item == kPen) {
 			say(53, 0);
-			say(53, _state.flags[kCopiedTattoo] ? 2 : 1);
+			if (_state.flags[kHospitalPhase])
+				say(53, _state.flags[kCopiedTattoo] ? 2 : 1);
 		} else {
 			refuse();
 		}
@@ -343,7 +344,7 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 		break;
 	case 27:
 		if (item == kMachete)
-			speak(274000);
+			refuseWeapon();
 		else
 			refuse();
 		break;
@@ -362,6 +363,64 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 		break;
 	default:
 		refuse();
+	}
+}
+
+void RunawayEngine::updateBedroomCommands() {
+	byte *flags = _state.flags;
+	flags[kBedAction] = (flags[kBedAction] + 1 + _random.getRandomBit()) % 3;
+	if (!flags[kTriedHatch] || flags[kCasinoUnlocked])
+		flags[kWardrobeAction] ^= 1;
+
+	// Both tables initially offer "move". The alternatives depend on
+	// whether Brian still needs a way up to the ventilation hatch.
+	byte &table = flags[kBedroomTableAction];
+	byte &marcelo = flags[kMarceloTableAction];
+	if (!flags[kCasinoUnlocked]) {
+		if (table)
+			table = table == 1 ? 2 : 1;
+		if (marcelo)
+			marcelo = marcelo == 1 ? 2 : 1;
+	} else {
+		if (table)
+			table = 1 + (table + _random.getRandomNumber(2)) % 4;
+		if (!hasItem(kPen)) {
+			const uint roll = _random.getRandomNumber(99);
+			marcelo = roll < 40 ? 0 : roll < 80 ? 1 : 2;
+		} else if (flags[kMarceloBookAction]) {
+			flags[kMarceloBookAction] = 1 + (flags[kMarceloBookAction] + _random.getRandomBit()) % 3;
+		}
+	}
+}
+
+byte RunawayEngine::bedroomCommand(byte spot) const {
+	const byte *flags = _state.flags;
+	switch (spot) {
+	case 2: return 31;
+	case 3: return flags[kBedAction] == 2 ? 23 : 5;
+	case 4: return flags[kTriedPillow] % 3 == 2 ? 21 : 33;
+	case 9:
+		if (!flags[kCasinoUnlocked]) {
+			if (!flags[kTriedHatch])
+				return flags[kMarceloTableAction] == 1 ? 25 : 24;
+			// The original reverses the captions for moving the table and taking the markers.
+			return flags[kMarceloTableAction] == (_restoredContent ? 2 : 1) ? 35 : 24;
+		}
+		if (hasItem(kPen))
+			return !flags[kMarceloBookAction] || flags[kMarceloBookAction] == 3 ? 28 : 25;
+		return flags[kMarceloTableAction] ? 23 + flags[kMarceloTableAction] : 35;
+	case 16: {
+		static const byte commands[] = {34, 24, 25, 25, 34};
+		if (flags[kCasinoUnlocked])
+			return commands[flags[kBedroomTableAction]];
+		return flags[kBedroomTableAction] == 1 ? 25 : 24;
+	}
+	case 18:
+		if (_restoredContent && flags[kTriedHatch] && !flags[kCasinoUnlocked])
+			return 29;
+		return flags[kWardrobeAction] ? 29 : 30;
+	case 19: return flags[kWardrobeAction] ? 30 : 29;
+	default: return spot;
 	}
 }
 
@@ -418,15 +477,21 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 2:
 		if (look) {
-			if (_demo)
+			if (_demo) {
 				say(13, hasItem(kMachete) ? 11 : 10);
-			else
-				say(13, (hasItem(kMachete) ? 1 : 0) + (flags[kSeenRecreation] ? 2 : 0));
+			} else if (!hasItem(kMachete) || !flags[kSeenRecreation]) {
+				say(13, hasItem(kMachete));
+			} else if (flags[kAskedMickey]) {
+				say(13, 3);
+			} else {
+				say(13, flags[kSeenMachetePillow] && roll >= 60 ? 2 : 1);
+				flags[kSeenMachetePillow] = 1;
+			}
 			flags[kCheckedPillow] = 1;
 		} else if (!hasItem(kMachete)) {
 			if (!_demo) {
 				if (!flags[kCheckedPillow])
-					say(13, flags[kSeenRecreation] ? 2 : 0);
+					say(13, 0);
 				say(14, flags[kCheckedPillow] ? 1 : flags[kSeenRecreation] ? 5 : 0);
 			}
 			walkTo(963, 410, 1);
@@ -445,14 +510,14 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 			if (!_demo)
 				take(kMints, lineId(14, flags[kSeenRecreation] ? 7 : 4));
 		} else {
-			say(14, 11 + _random.getRandomNumber(1));
+			say(14, _demo ? 11 + _random.getRandomBit() : roll < 40 ? 10 : roll < 80 ? 11 : 12);
 		}
 		break;
 	case 3:
 		if (look)
 			say(15, roll < 30 ? 0 : roll < 60 ? 1 : roll < 80 ? 2 : 3);
 		else
-			say(16, _random.getRandomNumber(2));
+			say(16, flags[kBedAction]);
 		break;
 	case 4:
 		if (look) {
@@ -460,10 +525,10 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 				say(17, flags[kSeenPillow]++);
 			else
 				say(17, roll < 70 ? 0 : 1);
-		} else if (flags[kTriedPillow] < 3) {
-			say(18, flags[kTriedPillow]++);
 		} else {
-			say(18, roll < 30 ? 0 : roll < 70 ? 1 : 2);
+			byte &action = flags[kTriedPillow];
+			say(18, action % 3);
+			action = action < 2 ? action + 1 : roll < 30 ? 3 : roll < 70 ? 4 : 5;
 		}
 		break;
 	case 5:
@@ -490,9 +555,14 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 7:
 		if (look) {
-			say(21, 1 + _random.getRandomNumber(1));
+			if (_demo || flags[kHospitalPhase])
+				say(21, 1 + _random.getRandomBit());
+			else
+				say(21, flags[kSeenBedroomShelves] && roll >= 50);
+			flags[kSeenBedroomShelves] = 1;
 		} else if (!_demo) {
-			say(22, _random.getRandomNumber(3));
+			// The original never sets the flag that enables the reply about real boxes.
+			say(22, _restoredContent || flags[kHospitalPhase] ? roll / 25 : roll < 40 ? 1 : roll < 70 ? 2 : 3);
 		} else if (!hasItem(kClips)) {
 			say(22, 20);
 			walkTo(963, 410, 1);
@@ -507,27 +577,39 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		say(look ? 23 : 24, look ? (roll < 30 ? 0 : roll < 60 ? 1 : 2) : _random.getRandomBit());
 		break;
 	case 9:
-	case 16:
+	case 16: {
+		const bool marcelo = spot == 9;
+		byte &action = flags[marcelo ? kMarceloTableAction : kBedroomTableAction];
 		if (look) {
-			say(spot == 9 ? 27 : 25, _random.getRandomNumber(2));
-		} else if (flags[kTriedHatch]) {
-			const Flag flag = spot == 9 ? kTriedTableAfterHatch : kTriedOtherTableAfterHatch;
-			if (!flags[flag] || roll < 50)
-				say(26, 1);
-			else if (spot == 9)
+			say(marcelo ? 27 : 25, _random.getRandomNumber(2));
+		} else if (!flags[kCasinoUnlocked]) {
+			if (action == 1 && (!marcelo || !flags[kTriedHatch]))
+				speak(flags[kTriedHatch] ? 1024000 : 1023000);
+			else if (marcelo && flags[kTriedHatch] && action == 2)
 				say(27, 1);
 			else
-				speak(1024000);
-			flags[flag] = 1;
+				say(26, flags[kTriedHatch]);
+			if (!action)
+				action = 1;
+		} else if (!marcelo) {
+			static const uint32 replies[] = {21026020, 21026000, 1023000, 1024000, 21026020};
+			speak(replies[action]);
+			if (!action)
+				action = 1;
+		} else if (!hasItem(kPen)) {
+			static const uint32 replies[] = {21027010, 21026000, 1023000};
+			speak(replies[action]);
 		} else {
-			const Flag flag = spot == 9 ? kTriedTable : kTriedOtherTable;
-			if (!flags[flag] || roll < 50)
-				say(26, 0);
+			byte &book = flags[kMarceloBookAction];
+			if (!book || book == 3)
+				say(28, 0);
 			else
-				speak(1023000);
-			flags[flag] = 1;
+				speak(book == 1 ? 1023000 : 1024000);
+			if (!book)
+				book = 1;
 		}
 		break;
+	}
 	case 11:
 		if (!look) {
 			say(36, _random.getRandomNumber(1));
@@ -553,7 +635,12 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 15:
 		if (look) {
-			say(11, flags[kTriedHatch] ? 2 + _random.getRandomNumber(1) : flags[kSeenHatch]);
+			if (!flags[kTriedHatch])
+				say(11, flags[kSeenHatch]);
+			else if (!flags[kCasinoUnlocked])
+				say(11, 2 + _random.getRandomBit());
+			else
+				say(11, roll < 33 ? 4 : roll < 66 ? 5 : 6);
 			flags[kSeenHatch] = 1;
 		} else {
 			tryHatch();
@@ -561,8 +648,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 18:
 		if (!look) {
-			say(32, flags[kTriedHatch] ? 0 : flags[kTriedOtherWardrobe] ? 2 : 1);
-			flags[kTriedOtherWardrobe] = 1;
+			say(32, flags[kTriedHatch] && !flags[kCasinoUnlocked] ? 0 : 1 + flags[kWardrobeAction]);
 		} else if (roll < 40) {
 			say(29, 3);
 		} else {
@@ -570,7 +656,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 19:
-		if (flags[kTriedHatch]) {
+		if (flags[kTriedHatch] && !flags[kCasinoUnlocked]) {
 			if (look) {
 				say(29, flags[kSeenWardrobe] ? _random.getRandomBit() : 0);
 				flags[kSeenWardrobe] = 1;
@@ -579,9 +665,8 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 			}
 		} else if (look) {
 			say(29, 2 + _random.getRandomBit());
-		} else if (!flags[kTriedWardrobe]) {
+		} else if (!flags[kWardrobeAction]) {
 			speak(1014000 + 10 * _random.getRandomBit());
-			flags[kTriedWardrobe] = 1;
 		} else {
 			say(30, 2);
 		}
@@ -607,11 +692,16 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 }
 
 void RunawayEngine::tryHatch() {
-	if (_state.flags[kTriedHatch]) {
-		say(12, 4 + _random.getRandomNumber(1));
+	if (_state.flags[kCasinoUnlocked]) {
+		// The second reply (12, 21) is absent from the speech bank.
+		say(12, 20);
 		return;
 	}
-	say(12, 50);
+	if (_state.flags[kTriedHatch]) {
+		say(12, 4 + _random.getRandomBit());
+		return;
+	}
+	say(12, _demo ? 50 : 1);
 	walkTo(481, 1318, 7);
 	animate(14, 0, 21);
 	animate(14, 22, 58, -1, lineId(12, 2));
@@ -626,6 +716,8 @@ void RunawayEngine::tryHatch() {
 	say(12, 4);
 	say(12, 5);
 	_state.flags[kTriedHatch] = 1;
+	_state.flags[kBedroomTableAction] = _state.flags[kMarceloTableAction] = 0;
+	_state.flags[kWardrobeAction] = 0;
 }
 
 void RunawayEngine::talkToMarcelo() {

@@ -286,6 +286,14 @@ void RunawayEngine::openGuide(bool hints) {
 // The displayed verb and the response must use the same variant.
 void RunawayEngine::updateTimedCommands() {
 	byte *flags = _state.flags;
+	if (!_demo && (_state.room == kCorridor || _state.room == kBedroom || _state.room == kRecreation) &&
+			_time - _radiatorTime >= 6000) {
+		// All the hospital radiators share one verb, on a separate timer.
+		static const byte variants[] = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10};
+		const bool tried = flags[flags[kChuckState] ? kTriedRepairedRadiator : kTriedRadiator];
+		_radiatorAction = tried ? variants[_random.getRandomNumber(ARRAYSIZE(variants) - 1)] : 0;
+		_radiatorTime = _time;
+	}
 	if (_state.room == kKurgan || _state.room == kIncinerator) {
 		if (flags[kFanAction] < 2 || _time - _commandTime < 6000)
 			return;
@@ -313,6 +321,17 @@ void RunawayEngine::updateTimedCommands() {
 		// In the original the cable action stops changing as soon as Gina learns its name.
 		if (!flags[kAskedCable] || _restoredContent)
 			flags[kCableAction] = (flags[kCableAction] + 1 + _random.getRandomNumber(2)) % 4;
+	} else if (_state.room == kBedroom) {
+		updateBedroomCommands();
+	} else if (_state.room == kCorridor && !_demo) {
+		_photoBoardAction = flags[kCasinoUnlocked] || flags[kUsedPhotoBoard] >= 2 ? _random.getRandomBit() : flags[kUsedPhotoBoard];
+	} else if (_state.room == kPhotos && !_demo) {
+		_markerActions ^= 0x7fff;
+	} else if (_state.room == kCasino && !_demo) {
+		if (flags[kSeenScales])
+			_scalesAction = _random.getRandomBit();
+		if (_restoredContent && !flags[kHospitalPhase])
+			_pokerTableAction = _random.getRandomNumber(2);
 	} else if (_state.room == kRecreation) {
 		flags[kChairAction] = (flags[kChairAction] + 1) % 4;
 		if (flags[kTriedBookman])
@@ -570,6 +589,34 @@ Common::U32String RunawayEngine::command() const {
 				action = 21;
 			custom = _strings.caption(3, roomNumber(kIroningRoom), _spot, action);
 		}
+		if (_inventory && _bank == 2 && !_demo && !_state.flags[kHospitalPhase]) {
+			if (_held == kMachete && _spot != kFunnel)
+				custom = _strings.caption(6, 0, 40, 30);
+			else if (_held == kTube && _spot != kFunnel)
+				custom = _strings.caption(6, 0, 32, 30);
+			else if (_spot == kTube && _held != kFunnel && _held != kFlower && _held != kBox)
+				custom = _strings.caption(6, 0, 33, 30);
+		}
+		if (!_inventory && _state.room == kCasino) {
+			if (_spot == 3 && (_held == kWeight || _held == kForceps || _held == kIronBar || _held == kShackles))
+				custom = _strings.caption(3, roomNumber(kCasino), 3, 30);
+			else if (_restoredContent && !_state.flags[kHospitalPhase] && _spot <= 2 && custom.empty())
+				custom = _strings.caption(3, roomNumber(kCasino), 10, 29 + _spot);
+			else if (_restoredContent && !_state.flags[kHospitalPhase] && custom.empty() && (_held == kChips || _held == kFunnel))
+				custom = _strings.caption(3, roomNumber(kCasino), 10, _held);
+		}
+		if (!_inventory && _state.room == kPhotos && !_demo && _spot <= 14) {
+			if (_held == kMarker && _spot != 6) {
+				// The three staff portraits and Quickle start with their own captions.
+				static const byte captions[] = {0, 17, 18, 19, 16, 16, 6, 16, 23, 24, 25, 22, 16, 21, 20};
+				const bool alternate = (_markerActions & (1 << _spot)) != 0;
+				const bool specific = _spot <= 3 || _spot == 14;
+				const byte id = specific != alternate ? captions[_spot] : 16;
+				custom = _strings.caption(3, roomNumber(kPhotos), id, kMarker);
+			} else if (_held == kPen) {
+				custom = _strings.caption(3, roomNumber(kPhotos), 1, kPen);
+			}
+		}
 		if (!_inventory && _state.room == kRecreation) {
 			const uint room = roomNumber(kRecreation);
 			if (_held == kPhotocopy && !custom.empty()) {
@@ -604,11 +651,15 @@ Common::U32String RunawayEngine::command() const {
 		if (!_inventory && custom.empty() && (_state.room == kKurgan || _state.room == kBars || _state.room == kGrille))
 			custom = _strings.caption(3, roomNumber(_state.room), _spot, 30);
 		if (!_inventory && _state.room == kCorridor) {
-			if (_spot == 5 && _held != kFunnel && custom.empty()) {
-				if (_held == kMachete || _held == kElastics)
-					custom = _strings.caption(3, roomNumber(kCorridor), 5, _held == kMachete ? 30 : 31);
+			if ((_spot == 8 || _spot == 11) && _held == kWeight && _state.flags[kChuckState]) {
+				custom = _strings.caption(3, roomNumber(kCorridor), _spot, 30);
+			} else if ((_spot == 5 || _spot == 6) && _held != kFunnel && custom.empty()) {
+				if (_held == kMachete || _held == kElastics || _held == kTube)
+					custom = _strings.caption(3, roomNumber(kCorridor), _spot, _held == kMachete ? 30 : 31);
 				else
 					custom = _strings.caption(3, roomNumber(kCorridor), 30, 30);
+			} else if (_spot == 7) {
+				custom = _strings.caption(3, roomNumber(kCorridor), 7, 30);
 			} else if (_spot <= 4 || (_spot >= 14 && _spot <= 16)) {
 				custom = _strings.caption(3, roomNumber(kCorridor), 25, 30);
 			}
@@ -630,6 +681,14 @@ Common::U32String RunawayEngine::command() const {
 			case 16: action = 2; break;
 			case 12: action = 12; break;
 			case 15: action = 11; break;
+			case 17:
+				if (_held != kChips)
+					action = 13;
+				break;
+			case 20:
+				if (_held == kWeight && _state.flags[kChuckState])
+					action = 9;
+				break;
 			case 18:
 			case 19: action = 1; break;
 			case 36:
@@ -787,17 +846,8 @@ Common::U32String RunawayEngine::command() const {
 			if (_spot == 5)
 				id = flags[kSeenCigars] ? 22 + flags[kTakenCigar] : 4;
 		}
-		if (_verb == kUse && _state.room == kBedroom) {
-			switch (_spot) {
-			case 2: id = 31; break;
-			case 3: id = 23; break;
-			case 4: id = 33; break;
-			case 9: id = 24; break;
-			case 16: id = 24; break;
-			case 18: id = 30; break;
-			case 19: id = 29; break;
-			}
-		}
+		if (_verb == kUse && _state.room == kBedroom)
+			id = bedroomCommand(_spot);
 		if (_verb == kUse && isVentilationFan(_state.room, _spot)) {
 			const byte action = flags[kFanAction];
 			return _strings.caption(5, 0, action < 2 || action >= 7 ? 30 : 31, 3);
@@ -817,7 +867,21 @@ Common::U32String RunawayEngine::command() const {
 				id = 20 + flags[kPaintingAction];
 		}
 		if (_verb == kUse && _state.room == kCorridor && _spot == 10)
-			id = 31;
+			id = 30 + _photoBoardAction;
+		if (_verb == kUse && _state.room == kCasino) {
+			if (_spot == 4)
+				id = _scalesAction ? 10 : 11;
+			if (_spot == 7 && _restoredContent && !flags[kHospitalPhase])
+				id = 12 + _pokerTableAction;
+		}
+		if (!_demo && _verb == kUse && ((_state.room == kBedroom && _spot == 20) ||
+				(_state.room == kCorridor && (_spot == 8 || _spot == 11)) ||
+				(_state.room == kRecreation && isRecreationRadiator(_spot)))) {
+			if (_state.room == kCorridor && _spot == 8 && flags[kChuckState] == 1)
+				return _strings.caption(2, roomNumber(kCorridor), 34, kUse);
+			static const byte commands[] = {30, 31, 31, 32, 32, 32, 32, 33, 34, 35, 36};
+			return _strings.caption(5, 0, commands[_radiatorAction], kUse);
+		}
 		if (isChapter3(_state.room))
 			id = chapter3Command(_spot, _verb);
 		uint action = _verb;
@@ -838,9 +902,6 @@ Common::U32String RunawayEngine::command() const {
 				id = flags[kPingPongAction] == 2 ? 39 : 35 + flags[kPingPongAction];
 			if (_spot == 32 && _verb == kUse && hasTakenMarker())
 				id = 40;
-			// Command 38 is for the imaginary car, but hotspot 38 is a radiator.
-			if (isRecreationRadiator(_spot) && _verb == kUse)
-				id = 8;
 		}
 		if (_state.room == kLaundry && _spot == 12 && _verb == kGo)
 			action = kUse;

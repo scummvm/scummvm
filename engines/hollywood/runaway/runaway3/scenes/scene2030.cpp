@@ -182,17 +182,38 @@ void RunawayEngine::copyTattoo() {
 void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	byte *flags = _state.flags;
+	const uint roll = _random.getRandomNumber(99);
 	if (item) {
-		if (spot == 3)
-			speak(277000);
-		else
+		if (spot == 3 && (item == kWeight || item == kForceps || item == kIronBar || item == kShackles)) {
+			say(27, 0);
+		} else if (!_restoredContent || flags[kHospitalPhase]) {
 			refuse();
+		} else if (spot == 4 && item == kWeight) {
+			say(30, 0);
+		} else if (spot == 6 && item == kMachete) {
+			say(28, 0);
+		} else if (spot == 1) {
+			inventoryLine(77, 2 + _random.getRandomBit());
+		} else if (spot == 2) {
+			if (roll < 30) {
+				inventoryLine(77, 0);
+				if (item == kFlower || item == kBox)
+					inventoryLine(77, 1);
+			} else {
+				inventoryLine(77, roll < 60 ? 4 : 5);
+			}
+		} else if (item == kChips || item == kFunnel) {
+			inventoryLine(item == kChips ? 78 : 79, _random.getRandomBit());
+		} else {
+			refuse();
+		}
 		return;
 	}
 	switch (spot) {
 	case 1:
 		if (look) {
-			say(2, _random.getRandomBit());
+			say(2, flags[kSeenCasinoExit] && roll >= 40);
+			flags[kSeenCasinoExit] = 1;
 		} else {
 			walkTo(199, 581, 7);
 			animate(11);
@@ -201,15 +222,21 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 2:
-		if (look)
-			say(4, flags[kCasinoHatch] ? _random.getRandomBit() : 2 * _random.getRandomBit());
-		else
+		if (!look) {
 			tryCasinoHatch();
+		} else if (flags[kCasinoHatch]) {
+			say(4, 1);
+			say(4, 0);
+			say(4, 2);
+		} else {
+			say(4, 0);
+		}
 		break;
 	case 3:
 		if (look) {
 			if (!hasItem(kPhotocopy)) {
-				say(5, _random.getRandomNumber(2));
+				say(5, !flags[kSeenCopier] || roll < 50 ? 0 : roll < 75 ? 1 : 2);
+				flags[kSeenCopier] = 1;
 			} else if (!flags[kLookedAtCopy]) {
 				say(5, 3);
 				flags[kLookedAtCopy] = 1;
@@ -217,8 +244,13 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 				say(5, 0);
 				say(5, 4);
 			}
-		} else if (!flags[kHospitalPhase] || hasItem(kPhotocopy)) {
-			say(6, hasItem(kPhotocopy) ? 2 : 0);
+		} else if (!flags[kHospitalPhase]) {
+			if (roll < 50)
+				speak(1019000 + 10 * _random.getRandomBit());
+			else
+				say(6, 0);
+		} else if (hasItem(kPhotocopy)) {
+			say(6, 2);
 		} else {
 			copyTattoo();
 		}
@@ -229,9 +261,11 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 			say(7, 1);
 			flags[kSeenScales] = 1;
 		} else if (look) {
-			say(7, hasItem(kWeight) ? 3 : 2);
-		} else {
+			say(7, roll < 30 ? 0 : roll < 65 ? 2 : 3);
+		} else if (_scalesAction) {
 			say(8, 0);
+		} else {
+			say(7, 1);
 		}
 		break;
 	case 5:
@@ -241,21 +275,47 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 		} else {
 			if (spot == 5)
 				walkTo(820, 602, 3);
-			else
+			else {
+				speak(1005000 + 10 * _random.getRandomNumber(2));
 				walkTo(783, 558, 0);
+			}
 			reachForItem(false);
 			take(spot == 5 ? kTube : kWeight, lineId(spot == 5 ? 12 : 10, 0));
 			reachForItem(true);
 		}
 		break;
-	case 6: say(look ? 13 : 14, _random.getRandomNumber(2)); break;
-	case 7:
-		if (look)
-			say(15, _random.getRandomNumber(3));
-		else
-			speak(1024000);
+	case 6:
+		if (look) {
+			say(13, roll < 25 ? 0 : roll < 60 ? 1 : 2);
+		} else if (!flags[kTriedCasinoPoster] || roll < 50) {
+			say(14, 0);
+			if (!flags[kTriedCasinoPoster] || roll < 25)
+				say(14, 1);
+			flags[kTriedCasinoPoster] = 1;
+		} else {
+			say(14, 2);
+		}
 		break;
-	case 8: say(look ? 17 : 18, look ? _random.getRandomNumber(2) : _random.getRandomBit()); break;
+	case 7:
+		if (look) {
+			say(15, _random.getRandomNumber(3));
+		} else {
+			// The original picks a reply but never displays the matching table command.
+			const uint action = _restoredContent && !flags[kHospitalPhase] ? _pokerTableAction : _random.getRandomNumber(2);
+			if (action < 2)
+				say(16, action);
+			else
+				speak(1024000);
+		}
+		break;
+	case 8:
+		if (look)
+			say(17, _random.getRandomNumber(2));
+		else if (roll < 80)
+			say(18, roll >= 40);
+		else
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		break;
 	}
 }
 

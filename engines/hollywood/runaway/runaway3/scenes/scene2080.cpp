@@ -612,10 +612,7 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			inventoryLine(73, flags[kTriedMeltingWax]);
 			flags[kTriedMeltingWax] = 1;
 		} else if (person && (item == kMachete || item == kIronBar)) {
-			inventoryLine(74, 0);
-			if (!flags[kTriedWeapon] || !_random.getRandomNumber(3))
-				inventoryLine(74, 1);
-			flags[kTriedWeapon] = 1;
+			refuseWeapon();
 		} else if (item == kElastics && spot == 17) {
 			say(71, 0);
 		} else if (person && (item == kElastics || item == kTube || item == kShackles)) {
@@ -656,11 +653,15 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			moveNice();
 		} else if (spot == 21 && item == kBoard) {
 			if (flags[kBoardState] < 2) {
-				say(20, 0);
+				say(_restoredContent ? 22 : 20, 0);
 				return;
 			}
 			if (flags[kBoardState] == 3) {
-				say(22, 10);
+				if (!flags[kTriedBoardSwap] || _random.getRandomBit())
+					say(22, 10);
+				else
+					speak(1014000 + 10 * _random.getRandomBit());
+				flags[kTriedBoardSwap] = 1;
 				return;
 			}
 			walkTo(797, 1187, 1);
@@ -669,10 +670,17 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			_npcFrame = _npcFrame < 99 ? 54 : 149;
 			animate(23, 0, 25, 22);
 			flags[kBoardState] = 3;
+			flags[kExaminedBoard] = 0;
+			if (_restoredContent)
+				say(22, 2);
 			moveNice();
 		} else if (item == kMachete && spot == 20) {
 			if (flags[kCutElastics]) {
-				say(28, 2);
+				if (!flags[kTriedCutElastics] || _random.getRandomBit())
+					say(28, 2);
+				else
+					speak(1011000 + 10 * _random.getRandomNumber(3));
+				flags[kTriedCutElastics] = 1;
 				return;
 			}
 			walkTo(1511, 1237, 0);

@@ -213,6 +213,7 @@ private:
 	void take(byte item, uint32 speech);
 	void refuse();
 	void radiatorAction(bool look);
+	void refuseWeapon();
 	void combine(byte item);
 	void combineChapter2(byte item);
 	void examineChapter2(byte item);
@@ -280,6 +281,8 @@ private:
 	void guessMovie();
 	void drawBedroom();
 	void switchView(Common::Point target = Common::Point());
+	void updateBedroomCommands();
+	byte bedroomCommand(byte spot) const;
 	void bedroomAction(byte spot, Verb verb, byte item);
 	void useInBedroom(byte spot, byte item);
 	void reachForItem(bool returning);
@@ -575,7 +578,9 @@ private:
 	int _ambientLine = -1;
 	uint32 _ambientLineTime = 0;
 	Common::U32String _ambientText;
-	uint32 _commandTime = 0;
+	uint32 _commandTime = 0, _radiatorTime = 0;
+	byte _radiatorAction = 0, _photoBoardAction = 0, _scalesAction = 0, _pokerTableAction = 0;
+	uint16 _markerActions = 0;
 	uint _officeDelay = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;

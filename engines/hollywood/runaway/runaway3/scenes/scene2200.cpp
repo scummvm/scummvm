@@ -38,21 +38,41 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 	}
 	if (!spot || spot > 14)
 		return;
+	const uint roll = _random.getRandomNumber(99);
 	if (item == kMarker) {
+		_markerActions &= ~(1 << spot);
 		if (spot == 4) {
 			if (_state.flags[kChuckState] == 1) {
 				say(30, 10);
 				markPortrait();
+			} else if (!_state.flags[kChuckState]) {
+				say(30, _state.flags[kTriedErniePhoto] && roll >= 20);
+				_state.flags[kTriedErniePhoto] = 1;
+			} else if (roll < 60) {
+				speak(1014000 + 10 * _random.getRandomBit());
 			} else {
-				say(30, _state.flags[kChuckState] ? 30 : _random.getRandomBit());
+				say(30, 30);
 			}
-		} else {
-			static const byte rows[] = {0, 33, 34, 35, 30, 36, 40, 0, 43, 45, 0, 42, 39, 41, 38};
-			if (rows[spot])
-				say(rows[spot], 0);
-			else
-				refuse();
+			return;
 		}
+
+		// Several original handlers clear the caption flag before testing it,
+		// leaving the portrait-specific replies unreachable.
+		static const byte rows[] = {0, 33, 34, 35, 0, 36, 40, 29, 43, 42, 45, 42, 39, 41, 38};
+		if (spot == 8 && !_restoredContent) {
+			refuse();
+		} else if (((spot <= 3 || spot == 14) && !_restoredContent) ||
+				((spot == 5 || spot == 7) && roll >= 50) || (spot == 6 && roll < 33)) {
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		} else if (spot == 12 && _state.flags[kHospitalPhase]) {
+			say(39, _state.flags[kCopiedTattoo] ? 2 : 1);
+		} else {
+			say(rows[spot], spot == 6 && roll >= 66);
+		}
+		return;
+	}
+	if (item == kPen) {
+		say(32, _random.getRandomBit());
 		return;
 	}
 	if (item) {
@@ -64,6 +84,8 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		static const byte portraits[] = {0, 0, 1, 6, 2, 7, 10, 9, 11, 12, 5, 4, 3, 8, 13};
 		_animation = 5;
 		_frame = portraits[spot];
+		if (spot == 4 && _state.flags[kChuckState] == 2)
+			_frame = 14;
 		if (_state.flags[kHospitalPhase] && (spot == 4 || spot == 12))
 			_frame = spot == 4 ? 15 : 17;
 		uint row = 2 * spot;
@@ -71,7 +93,6 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		switch (spot) {
 		case 1:
 			if (_state.flags[kSeenOffice]) {
-				const uint roll = _random.getRandomNumber(99);
 				variant = !_state.flags[kBennettPhoto] || roll >= 60 ? 2 : roll < 35 ? 0 : 1;
 				_state.flags[kBennettPhoto] = 1;
 			} else {
@@ -85,14 +106,14 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 				variant = !seen || _random.getRandomNumber(99) < 70 ? (asked ? 4 : 3) : 2;
 				seen = 1;
 			} else {
-				variant = _demo ? _random.getRandomBit() * 2 : _random.getRandomNumber(2);
+				variant = _demo ? _random.getRandomBit() * 2 : roll < 40 ? 0 : roll < 80 ? 1 : 2;
 			}
 			break;
 		case 6:
 			if (_state.flags[kBrianPortrait] < 3)
 				variant = _state.flags[kBrianPortrait]++;
 			else
-				variant = _random.getRandomNumber(5);
+				variant = roll < 20 ? 0 : roll < 40 ? 1 : roll < 55 ? 2 : roll < 70 ? 3 : roll < 85 ? 4 : 5;
 			break;
 		case 7:
 			variant = _random.getRandomNumber(_demo ? 2 : 3);
@@ -143,16 +164,24 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 			{{25, 3, 0}, {50, 0, 0}, {100, 19, 0}},
 			{{25, 3, 0}, {50, 0, 0}, {100, 19, 0}},
 			{{50, 23, 0}, {75, 11, 0}, {100, 0, 0}},
-			{{33, 25, 0}, {100, 0, 0}},
-			// Junior's second reply (27, 1) is absent from the demo.
+			{{33, 25, 0}, {66, 25, 1}, {100, 0, 0}},
+			// Junior's second reply (27, 1) is missing from the speech bank.
 			{{75, 27, 0}, {100, 0, 0}},
 			{{50, 29, 0}, {75, 3, 0}, {100, 0, 0}}
 		};
-		const uint roll = _random.getRandomNumber(99);
+		if (spot == 4 && _state.flags[kChuckState] == 2) {
+			if (roll < 20)
+				say(3, 0);
+			else if (roll < 35)
+				speak(1011000 + 10 * _random.getRandomNumber(3));
+			else
+				say(9, roll >= 65);
+			return;
+		}
 		for (const Response &response : responses[spot - 1]) {
 			if (roll >= response.threshold)
 				continue;
-			if (response.row)
+			if (response.row && !(_demo && response.row == 25 && response.variant))
 				say(response.row, response.variant);
 			else
 				speak(1011000 + _random.getRandomNumber(3) * 10);

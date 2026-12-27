@@ -32,16 +32,20 @@ void RunawayEngine::writeBoard() {
 	const Common::Point position = _state.position;
 	const byte facing = _state.facing;
 	enter(kBlackboard, Common::Point(), 0);
-	say(90, _random.getRandomNumber(2));
-	Common::Array<Choice> options;
-	if (_state.flags[kSeenHollister])
-		options.push_back({93, 1});
-	Common::Array<Choice> ideas = {{93, 0}, {93, 3}, {93, 4}, {93, 5}, {93, 6}};
-	while (options.size() < 3)
-		options.push_back(ideas.remove_at(_random.getRandomNumber(ideas.size() - 1)));
+	if (_restoredContent)
+		say(90, _random.getRandomNumber(2));
+
+	// The game selects a subset of ideas but retains their order in the menu.
+	Common::Array<Choice> options = {{93, 0}, {93, 3}, {93, 4}, {93, 5}, {93, 6}};
+	const bool hollister = _state.flags[kSeenHollister];
+	while (options.size() > (hollister ? 2u : 3u))
+		options.remove_at(_random.getRandomNumber(options.size() - 1));
+	if (hollister)
+		options.insert_at(0, {93, 1});
 	options.push_back({99, 0});
-	while (running() && options.size() > 1) {
-		const int choice = choose(options);
+	while (running() && !options.empty()) {
+		// Only the answers have speech. "Nothing" is automatic if it is the last choice.
+		const int choice = options.size() == 1 ? 0 : choose(options, false, false);
 		if (choice < 0)
 			break;
 		const Choice text = options.remove_at(choice);
@@ -53,6 +57,8 @@ void RunawayEngine::writeBoard() {
 		if (text.variant == 1) {
 			playMovie("DATAVB06.000");
 			_state.flags[kBoardState] = 2;
+			if (_restoredContent)
+				say(92, 2);
 			break;
 		}
 	}

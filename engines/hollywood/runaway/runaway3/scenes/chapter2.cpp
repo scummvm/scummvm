@@ -88,17 +88,31 @@ RunawayEngine::Hint RunawayEngine::chapter2Hint() {
 }
 
 void RunawayEngine::radiatorAction(bool look) {
-	const Flag flag = look ? kSeenRadiator : kTriedRadiator;
-	if (!_state.flags[flag]) {
-		speak(look ? 270000 : 271000);
-		_state.flags[flag] = 1;
-	} else if (look) {
-		static const uint32 lines[] = {270000, 270020, 270030, 270040, 270050, 270060, 1004000};
-		speak(lines[_random.getRandomNumber(ARRAYSIZE(lines) - 1)]);
+	const bool repaired = _state.flags[kChuckState] != 0;
+	byte &seen = _state.flags[repaired ? kSeenRepairedRadiator : kSeenRadiator];
+	byte &tried = _state.flags[repaired ? kTriedRepairedRadiator : kTriedRadiator];
+	if (look) {
+		const uint roll = _random.getRandomNumber(99);
+		if (!seen || roll < 20)
+			inventoryLine(70, repaired);
+		else if (roll < 85)
+			inventoryLine(70, roll < 35 ? 2 : roll < 45 ? 3 : roll < 55 ? 4 : roll < 70 ? 5 : 6);
+		else if (roll < 90)
+			speak(1004000);
+		else
+			speak(1005000 + 10 * _random.getRandomNumber(2));
+		seen = 1;
 	} else {
-		const uint variant = _random.getRandomNumber(10);
-		speak(271000 + 10 * (variant ? variant + 1 : 0));
+		inventoryLine(71, tried && _radiatorAction ? _radiatorAction + 1 : (uint)repaired);
+		tried = 1;
 	}
+}
+
+void RunawayEngine::refuseWeapon() {
+	inventoryLine(74, 0);
+	if (!_state.flags[kTriedWeapon] || !_random.getRandomNumber(3))
+		inventoryLine(74, 1);
+	_state.flags[kTriedWeapon] = 1;
 }
 
 void RunawayEngine::combineChapter2(byte item) {
@@ -127,20 +141,38 @@ void RunawayEngine::combineChapter2(byte item) {
 	} else if (pair(kPen, kPlans) || pair(kPen, kPhotocopy) || pair(kMarker, kPlans) || pair(kMarker, kPhotocopy)) {
 		inventoryLine(35, 0);
 	} else if (pair(kMarker, kBoard)) {
-		if (_state.flags[kBoardState] == 1)
+		if (_state.flags[kBoardState] == 1) {
+			speak(1005000 + 10 * _random.getRandomNumber(2));
 			writeBoard();
-		else
-			refuse();
+		} else {
+			speak(1014000 + 10 * _random.getRandomBit());
+		}
 	} else if (pair(kElastics, kClips)) {
 		if (_state.flags[kMadeBraces]) {
 			speak(226000);
 		} else {
+			if (!_demo)
+				speak(1005000 + 10 * _random.getRandomNumber(2));
 			_state.flags[kMadeBraces] = 1;
 			_held = 0;
 			showItem(kElastics, 1006000 + _random.getRandomNumber(1) * 10);
 		}
+	} else if (!_demo && _held == kFlower) {
+		// The imaginary objects only have special replies when selected first.
+		byte &tried = _state.flags[kTriedFlower];
+		if (tried < 2)
+			++tried;
+		inventoryLine(32, 0);
+		if (tried == 2 && !_random.getRandomNumber(3))
+			inventoryLine(32, 1);
+	} else if (!_demo && _held == kBox) {
+		inventoryLine(33, 0);
 	} else if (_held == kFunnel || item == kFunnel) {
-		speak(244000);
+		inventoryLine(_demo || _random.getRandomBit() ? 44 : 79, 0);
+	} else if (!_demo && _held == kMachete && !_state.flags[kHospitalPhase]) {
+		speak(1013020);
+	} else if ((_held == kTube || item == kTube) && !_state.flags[kHospitalPhase]) {
+		speak(1010000 + 10 * _random.getRandomBit());
 	} else {
 		refuse();
 	}
@@ -189,28 +221,88 @@ void RunawayEngine::showItem(byte item, uint32 speech) {
 
 void RunawayEngine::examineChapter2(byte item) {
 	byte *flags = _state.flags;
+	const uint roll = _random.getRandomNumber(99);
 	switch (item) {
-	case kFlower: showItem(item, 200000 + 10 * _random.getRandomNumber(2)); break;
-	case kBox: showItem(item, _state.flags[kOfferedBox] ? 201010 : 201000); break;
+	case kFlower:
+		if (flags[kHospitalPhase])
+			showItem(item, 200000 + 10 * (roll < 60 ? roll / 20 : 3));
+		else
+			showItem(item, roll < 40 ? 200000 : roll < 70 ? 200010 : 200020);
+		break;
+	case kBox:
+		if (!flags[kOfferedBox]) {
+			showItem(item, 201000);
+		} else {
+			showItem(item, flags[kExaminedImaginaryBox] && roll < 30 ? 201000 : 201010);
+			flags[kExaminedImaginaryBox] = 1;
+		}
+		break;
 	case kMachete:
-		showItem(item, _demo ? 203100 : !_state.flags[kSeenRecreation] ? 203030 : _state.flags[kCasinoUnlocked] ? 203010 : 203000);
+		if (_demo)
+			showItem(item, 203100);
+		else if (!flags[kSeenRecreation])
+			showItem(item, 203030);
+		else if (!flags[kCasinoUnlocked])
+			showItem(item, 203000);
+		else {
+			showItem(item, flags[kExaminedMachete] && !flags[kAskedMickey] && roll < 50 ? 203000 : 203010);
+			flags[kExaminedMachete] = 1;
+		}
 		break;
-	case kMints: showItem(item, _state.flags[kGaveMint] ? 204030 : 204000 + 10 * _random.getRandomNumber(2)); break;
-	case kBoard:
-		showItem(item, _state.flags[kBoardState] == 1 ? 205000 : _state.flags[kBoardState] == 2 ? 205010 : 205040);
+	case kMints:
+		if (flags[kGaveMint])
+			showItem(item, roll < 20 ? 204010 : roll < 70 ? 204020 : 204030);
+		else
+			showItem(item, roll < 30 ? 204000 : roll < 50 ? 204010 : 204020);
 		break;
-	case kMarker: showItem(item, 206000 + _random.getRandomBit() * 10); break;
-	case kWeight: showItem(item, _state.flags[kChuckState] ? 209010 : 209000); break;
+	case kBoard: {
+		byte &seen = flags[kExaminedBoard];
+		if (flags[kBoardState] == 1) {
+			showItem(item, 205000);
+		} else if (flags[kBoardState] == 2) {
+			showItem(item, seen < 2 || (seen == 3 && roll < 50) ? 205010 : 205020);
+			if (seen < 3)
+				++seen;
+		} else {
+			// Brian reads Mr Nice's board after the switch. The fourth reply
+			// has a punchline after the close-up the first time through.
+			showItem(item, 205030 + 10 * (seen < 4 ? seen : roll / 25));
+			if (seen == 3)
+				inventoryLine(5, 7);
+			if (seen < 4)
+				++seen;
+		}
+		break;
+	}
+	case kMarker:
+		showItem(item, roll < 33 ? 206000 : flags[kChuckState] < 2 || roll < 66 ? 206010 : 206020);
+		break;
+	case kWeight:
+		if (!flags[kChuckState]) {
+			showItem(item, 209000);
+		} else {
+			showItem(item, !flags[kExaminedWeight] ? 209010 : roll < 40 ? 209000 : roll < 70 ? 209010 : 209020);
+			flags[kExaminedWeight] = 1;
+		}
+		break;
+	case kTube:
+		showItem(item, !flags[kExaminedTube] || roll < 25 ? 218000 : roll < 75 ? 218010 : 218020);
+		flags[kExaminedTube] = 1;
+		break;
 	case kPlans:
 	case kFlashlight:
 	case kCandles:
-	case kTube:
 	case kChips:
+		showItem(item, 200000 + 1000 * item + _random.getRandomNumber(2) * 10);
+		break;
 	case kKey:
-		showItem(item, item == kKey ? 230000 + _random.getRandomNumber(2) * 10 : 200000 + 1000 * item + _random.getRandomNumber(2) * 10);
+		showItem(item, roll < 30 ? 230000 : roll < 70 ? 230010 : 230020);
 		break;
 	case kPill:
-		showItem(item, flags[kHospitalPhase] == kMedicated ? 223030 + 10 * flags[kKnowsPill] : 223000 + _random.getRandomNumber(2) * 10);
+		if (flags[kHospitalPhase] == kMedicated)
+			showItem(item, 223030 + 10 * flags[kKnowsPill]);
+		else
+			showItem(item, roll < 20 ? 223000 : roll < 60 ? 223010 : 223020);
 		break;
 	case kKurganBody: showKurgan(-1); break;
 	case kForceps: showItem(item, flags[kRiggedCable] ? 212020 : hasItem(kIronBar) ? 212010 : 212000); break;
@@ -230,8 +322,15 @@ void RunawayEngine::examineChapter2(byte item) {
 		showItem(item, flags[kCopiedTattoo] ? 221020 : 221010 - 10 * flags[kExaminedCopy]);
 		flags[kExaminedCopy] = 1;
 		break;
-	case kClips: showItem(item, _state.flags[kMadeBraces] ? 208010 : 208000); break;
-	case kElastics: showItem(item, _state.flags[kMadeBraces] ? 207020 : 207000 + 10 * _random.getRandomNumber(1)); break;
+	case kClips:
+		if (_demo)
+			showItem(item, flags[kMadeBraces] ? 208010 : 208000);
+		else if (!flags[kMadeBraces])
+			showItem(item, roll < 50 ? 208000 : 208020);
+		else
+			showItem(item, roll < 33 ? 208000 : roll < 66 ? 208010 : 208020);
+		break;
+	case kElastics: showItem(item, flags[kMadeBraces] ? 207020 : 207000 + 10 * _random.getRandomBit()); break;
 	case kFunnel: showItem(item, 229000 + 10 * _random.getRandomNumber(2)); break;
 	default: break;
 	}
@@ -240,6 +339,7 @@ void RunawayEngine::examineChapter2(byte item) {
 void RunawayEngine::openCasino(uint row) {
 	performAct(row);
 	_state.flags[kCasinoUnlocked] = 1;
+	_state.flags[kBedroomTableAction] = _state.flags[kMarceloTableAction] = 0;
 	_state.flags[kOfferedBox] = _state.flags[kOfferedBraces] = 1;
 	removeItem(kBox);
 	removeItem(kElastics);

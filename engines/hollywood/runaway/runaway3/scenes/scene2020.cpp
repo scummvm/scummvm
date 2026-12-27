@@ -325,25 +325,37 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 			faceCorridorSpot(spot);
 			speak(flags[kChuckState] ? 272010 : 272000);
 		} else if (item == kMarker && spot == 10) {
+			faceCorridorSpot(spot);
 			if (flags[kChuckState] == 1) {
-				walkTo(1081, 546, 1);
 				say(25, 10);
+				walkTo(1081, 546, 1);
 				enter(kPhotos, Common::Point(), 0);
 				_held = kMarker;
+			} else if (!flags[kChuckState] && _random.getRandomBit()) {
+				speak(1012000);
 			} else {
 				say(25, flags[kChuckState] ? 30 : 0);
 			}
-		} else if (spot == 5) {
+		} else if (spot == 5 || spot == 6) {
 			switch (item) {
-			case kFunnel: speak(280000 + 10 * _random.getRandomBit()); break;
-			case kMachete: speak(274100); break;
-			case kElastics: speak(274200); break;
+			case kChips: inventoryLine(78, _random.getRandomBit()); break;
+			case kFunnel: inventoryLine(80, _random.getRandomBit()); break;
+			case kMachete:
+				if (_demo)
+					speak(274100);
+				else
+					refuseWeapon();
+				break;
+			case kTube:
+			case kElastics: inventoryLine(74, _demo ? 20 : _random.getRandomBit()); break;
 			default: speak(1022000); break;
 			}
 		} else if (spot <= 4 || (spot >= 14 && spot <= 16)) {
 			speak(_random.getRandomBit() ? 1017000 : 1010000 + 10 * _random.getRandomBit());
-		} else if (item == kFunnel) {
-			speak(279000 + 10 * _random.getRandomBit());
+		} else if (item == kChips || item == kFunnel) {
+			inventoryLine(item == kChips ? 78 : 79, _random.getRandomBit());
+		} else if (spot == 7) {
+			say(53, 0);
 		} else {
 			refuse();
 		}
@@ -455,11 +467,18 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 			talkToQuickle();
 		break;
 	case 8:
-		if (look) {
-			speak(flags[kChuckState] ? 270010 : 270000);
-		} else if (flags[kChuckState]) {
+		if (look && flags[kChuckState] == 2 && !flags[kHospitalPhase]) {
+			const uint roll = _random.getRandomNumber(99);
+			if (!flags[kSeenChucksRadiator] || roll < 50)
+				say(20, 0);
+			else
+				inventoryLine(70, roll < 70 ? 1 : roll < 85 ? 3 : 4);
+			flags[kSeenChucksRadiator] = 1;
+		} else if (look) {
+			inventoryLine(70, flags[kChuckState] != 0);
+		} else if (flags[kChuckState] == 1) {
 			say(21, 2);
-		} else if (flags[kTriedRadiator]) {
+		} else if (flags[kChuckState] || _radiatorAction) {
 			radiatorAction(false);
 		} else {
 			if (_ambientLine >= 0)
@@ -486,7 +505,8 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 			} else if (!flags[kCasinoUnlocked] && flags[kUsedPhotoBoard] < 2) {
 				say(24, flags[kUsedPhotoBoard]);
 				++flags[kUsedPhotoBoard];
-			} else if (_random.getRandomBit()) {
+				_photoBoardAction = 1;
+			} else if (!_photoBoardAction) {
 				say(24, flags[kCasinoUnlocked] ? 3 : 0);
 			} else {
 				say(24, _random.getRandomNumber(3) ? 2 : 1);
@@ -503,7 +523,7 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 			say(28, flags[kSeenSecurityDoor]);
 			++flags[kSeenSecurityDoor];
 		} else {
-			say(28, MIN<uint>(3, _random.getRandomNumber(4)));
+			say(28, MIN<uint>(3, _random.getRandomNumber(9)));
 		}
 		break;
 	case 13:
@@ -607,8 +627,12 @@ void RunawayEngine::talkToQuickle() {
 
 void RunawayEngine::damageRadiator() {
 	byte *flags = _state.flags;
-	if (flags[kChuckState]) {
+	if (flags[kChuckState] == 1) {
 		say(22, 70);
+		return;
+	}
+	if (flags[kChuckState] == 2) {
+		inventoryLine(72, 1);
 		return;
 	}
 	const bool shouting = _ambientLine >= 0;
