@@ -446,6 +446,14 @@ void LingoArchive::removeCode(ScriptType type, uint16 id) {
 	for (auto &it : handlers)
 		functionHandlers.erase(it);
 
+	// Scripts from the file are in both lists
+	for (auto &it : lctxContexts) {
+		if (it._value == ctx) {
+			lctxContexts.erase(it._key);
+			break;
+		}
+	}
+
 	ctx->decRefCount();
 	scriptContexts[type].erase(id);
 
