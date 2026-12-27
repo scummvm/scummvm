@@ -1309,6 +1309,8 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		if (channel->isActiveVideo()) {
 			channel->updateVideoTime();
 			_movie->_videoPlayback = true;
+		} else if (currentSprite->_cast && currentSprite->_cast->isPlayingInIdle()) {
+			_movie->_videoPlayback = true;
 		}
 
 		// Not every version redraws the sprite then, but nothing may draw the member again

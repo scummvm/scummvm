@@ -32,6 +32,7 @@
 #include "director/window.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/bitmap.h"
+#include "director/castmember/xtra.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
@@ -107,6 +108,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_startFrame = channel._startFrame;
 	_endFrame = channel._endFrame;
 	_xtraData = channel._xtraData;
+	_xtraState = channel._xtraState;
 
 	return *this;
 }
@@ -135,12 +137,11 @@ Channel::~Channel() {
 // The rules for the inks of bitmaps. Movies up to Director 6 have the ink limitations,
 // later ones can switch them on.
 Channel::BitmapInk Channel::getBitmapInk() const {
-	const BitmapCastMember *bitmap = (const BitmapCastMember *)_sprite->_cast;
 	const bool isLimited = g_director->getCurrentMovie()->hasInkLimitations();
-	const bool isOneBit = bitmap->_bitsPerPixel == 1;
+	const bool isOneBit = _sprite->_cast->_type == kCastBitmap && ((const BitmapCastMember *)_sprite->_cast)->_bitsPerPixel == 1;
 	const Common::Rect bbox = _sprite->getBbox(false);
 	// Until Director 6.5 the flag counts, even if the size is the one of the picture
-	const bool isStretched = (g_director->getVersion() < 700 && _sprite->_stretch) || bbox.width() != bitmap->_initialRect.width() || bbox.height() != bitmap->_initialRect.height();
+	const bool isStretched = (g_director->getVersion() < 700 && _sprite->_stretch) || bbox.width() != _sprite->_cast->_initialRect.width() || bbox.height() != _sprite->_cast->_initialRect.height();
 	const bool hasBlend = _sprite->_thickness & kTHasBlend;
 
 	BitmapInk result = { _sprite->_ink, true, false };
@@ -206,7 +207,9 @@ static uint32 tintShapeColor(const Sprite *sprite, int src) {
 DirectorPlotData Channel::getPlotData() {
 	int blend = (_sprite->_thickness & kTHasBlend) || _sprite->_ink == kInkTypeBlend ? _sprite->_blendAmount : 0;
 	InkType ink = _sprite->_ink;
-	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
+	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	const bool usesInk = xtraWidget && xtraWidget->_usesInk;
+	if (_sprite->_cast && (_sprite->_cast->_type == kCastBitmap || usesInk)) {
 		const BitmapInk bitmapInk = getBitmapInk();
 		ink = bitmapInk.ink;
 		if (!bitmapInk.blend)
@@ -221,7 +224,9 @@ DirectorPlotData Channel::getPlotData() {
 		foreColor = g_director->getColorBlack();
 		backColor = g_director->getColorWhite();
 	}
-	DirectorPlotData pd(g_director, _sprite->_spriteType, ink, blend, backColor, foreColor);
+	if (usesInk && xtraWidget->_hasTransparentColor && ink == kInkTypeBackgndTrans)
+		backColor = xtraWidget->_transparentColor;
+	DirectorPlotData pd(g_director, usesInk ? kBitmapSprite : _sprite->_spriteType, ink, blend, backColor, foreColor);
 	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend)
 		pd.alpha = 127;	// Always 50%
 	pd.colorWhite = g_director->getColorWhite();
@@ -235,10 +240,11 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
-	pd.isMaskAlpha = _sprite->_cast && _sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha();
+	pd.isMaskAlpha = (xtraWidget && xtraWidget->_mask) ||
+		(_sprite->_cast && _sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha());
 	pd.inkLimitations = g_director->getCurrentMovie()->hasInkLimitations();
 	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
-	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra);
+	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra) && !usesInk;
 	if (isOverlay) {
 		pd.ink = kInkTypeCopy;
 	}
@@ -360,6 +366,10 @@ static Graphics::Surface *scaleMaskLevels(const Graphics::ManagedSurface &mask, 
 }
 
 const Graphics::Surface *Channel::getMask(bool forceMatte) {
+	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	if (xtraWidget && (xtraWidget->_mask || !xtraWidget->_usesInk))
+		return xtraWidget->_mask ? &xtraWidget->_mask->rawSurface() : nullptr;
+
 	if (!_sprite->isDistorted())
 		return getUndistortedMask(getBbox(), forceMatte);
 
@@ -735,6 +745,8 @@ void Channel::setCast(CastMemberID memberID) {
 		_sprite->_cast->releaseWidget();
 
 	bool hasChanged = _sprite->_castId != memberID;
+	if (hasChanged || !_sprite->_cast)	// Or another member has replaced it
+		_xtraState.reset();
 
 	// Since D7, a sprite made in an empty channel is black on white, unless
 	// a color has been set before. Until then both colors are white. Of an RGB
@@ -1064,6 +1076,8 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 
 	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
 		_xtraData = Datum();
+	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
+		_xtraState.reset();
 
 	if (_sprite->_castId.member && !nextSprite->_castId.member)
 		_lastPosition = _sprite->getPosition();

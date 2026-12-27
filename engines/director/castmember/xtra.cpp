@@ -25,6 +25,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/window.h"
 #include "director/castmember/xtra.h"
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
@@ -76,6 +77,18 @@ static const XtraCastMemberProto *findXtraCastMemberProto(const Common::String &
 	if (map.contains(symbol))
 		return map.getVal(symbol);
 	return nullptr;
+}
+
+XtraWidget::XtraWidget(const Common::Rect &bbox)
+		: Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false) {
+}
+
+XtraWidget::~XtraWidget() {
+	delete _mask;
+}
+
+void XtraWidget::createMask() {
+	_mask = new Graphics::ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
 }
 
 XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version)

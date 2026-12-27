@@ -373,6 +373,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 			result = processInputEvent(ev, 0, pos);
 			if (ev == kEventMouseDown && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(spriteId, pos, true);
+			if (ev == kEventMouseDown && spriteId && sc->_channels[spriteId]->_sprite->_cast)
+				sc->_channels[spriteId]->_sprite->_cast->processMouseDown(sc->_channels[spriteId]);
 
 			// D5 has special behavior here
 			if (g_director->getVersion() >= 500 && g_director->getVersion() < 600) {

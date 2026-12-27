@@ -37,6 +37,7 @@ class Sprite;
 class Cursor;
 class Score;
 class DigitalVideoCastMember;
+struct XtraSpriteState;
 
 class Channel {
 public:
@@ -169,6 +170,7 @@ public:
 	bool hasMouseBehavior(bool isRollover) const;
 	bool _isImpliedActive = false;	// A list from Lingo gets all mouse events
 	Datum _xtraData; // Used by Asset Xtras, until another sprite starts here
+	Common::SharedPtr<XtraSpriteState> _xtraState; // The same, but it also ends with another member
 
 private:
 	Graphics::ManagedSurface *getSurface();

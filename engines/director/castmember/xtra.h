@@ -22,9 +22,29 @@
 #ifndef DIRECTOR_CASTMEMBER_XTRA_H
 #define DIRECTOR_CASTMEMBER_XTRA_H
 
+#include "graphics/macgui/macwidget.h"
+
 #include "director/castmember/castmember.h"
 
 namespace Director {
+
+// The picture of a sprite, for Xtras which do not just cover what is below
+class XtraWidget : public Graphics::MacWidget {
+public:
+	XtraWidget(const Common::Rect &bbox);
+	~XtraWidget();
+	void createMask();
+
+	Graphics::ManagedSurface *_mask = nullptr;	// How much of each pixel is visible, 0 to 255
+	bool _usesInk = false;	// Drawn like a bitmap, with the ink, the blend and the colors of the sprite
+	bool _hasTransparentColor = false;	// Replaces the backColor of the sprite in background transparent
+	uint32 _transparentColor = 0;
+};
+
+// What an Xtra remembers for a sprite, until another one starts in the channel
+struct XtraSpriteState {
+	virtual ~XtraSpriteState() {}
+};
 
 class XtraCastMember : public CastMember {
 public:

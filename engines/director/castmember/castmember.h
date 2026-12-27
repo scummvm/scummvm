@@ -67,6 +67,11 @@ public:
 	virtual bool isModified() { return _modified; }
 	// Drawn in front of the other sprites, whatever its channel is
 	virtual bool isDirectToStage() { return false; }
+	// Goes on while the movie waits for the next frame
+	virtual bool isPlayingInIdle() { return false; }
+	virtual void processMouseDown(Channel *channel) {}
+	// Its sprites can be turned, skewed and flipped. Bitmaps always can
+	virtual bool canBeTurned() { return false; }
 	virtual bool needsReload() { return _needsReload; }
 	bool isChanged() const { return _isChanged; }
 	bool isField() const { return _type == kCastText || _type == kCastButton; }	// Has a text, a TextCastMember

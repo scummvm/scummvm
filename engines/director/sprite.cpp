@@ -629,8 +629,7 @@ void Sprite::getAngles(int &rotation, int &skew) const {
 }
 
 bool Sprite::isDistorted() const {
-	// shortcut: xtras can support it as well, needed for Flash and vector shapes
-	if (g_director->getVersion() < 700 || !_cast || _cast->_type != kCastBitmap)
+	if (g_director->getVersion() < 700 || !_cast || (_cast->_type != kCastBitmap && !_cast->canBeTurned()))
 		return false;
 
 	int rotation, skew;
