@@ -792,43 +792,51 @@ static Graphics::Surface *shrink(Graphics::Surface *image, int samples) {
 	return result;
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
-	if (width <= 0 || height <= 0 || cameras.empty())
+Graphics::Surface *W3DRenderer::render(const Common::Array<W3DView> &views, int width, int height, bool isScaled, bool isAntiAliased) {
+	if (width <= 0 || height <= 0 || views.empty())
 		return nullptr;
 
 	_samples = isAntiAliased ? 2 : 1;
 	width *= _samples;
 	height *= _samples;
-	if (!start(world, width, height))
+	uint faces = 0;
+	for (uint i = 0; i < views.size(); i++) {
+		bool isCounted = false;
+		for (uint j = 0; j < i; j++)
+			isCounted |= views[j].world == views[i].world;
+		if (!isCounted)
+			faces += getFaceCount(*views[i].world);
+	}
+	if (!start(faces, width, height))
 		return nullptr;
 	_width = width;
 	_height = height;
 
-	const Common::Rect first = cameras[0]->rect;
+	const Common::Rect first = views[0].camera->rect;
 	Common::Array<Common::Rect> rects;
-	for (auto &camera : cameras)
-		rects.push_back(camera->rect);
+	for (auto &view : views)
+		rects.push_back(view.camera->rect);
 
 	_overlayScale[0] = isScaled && first.width() > 0 ? (float)width / first.width() : _samples;
 	_overlayScale[1] = isScaled && first.height() > 0 ? (float)height / first.height() : _samples;
-	cameras[0]->rect = Common::Rect(width, height);
+	views[0].camera->rect = Common::Rect(width, height);
 	if (isScaled) {
 		// The first one keeps its position, and leaves the rest black
-		cameras[0]->rect.translate(first.left * _samples, first.top * _samples);
+		views[0].camera->rect.translate(first.left * _samples, first.top * _samples);
 		fill(Common::Rect(width, height), Math::Vector3d(0, 0, 0));
 	}
-	for (uint i = 1; i < cameras.size(); i++) {
-		Common::Rect &rect = cameras[i]->rect;
+	for (uint i = 1; i < views.size(); i++) {
+		Common::Rect &rect = views[i].camera->rect;
 		rect = Common::Rect(rect.left * _overlayScale[0], rect.top * _overlayScale[1], rect.right * _overlayScale[0], rect.bottom * _overlayScale[1]);
 	}
 
-	for (uint i = 0; i < cameras.size(); i++)
-		drawCamera(world, *cameras[i], i == 0);
+	for (uint i = 0; i < views.size(); i++)
+		drawCamera(*views[i].world, *views[i].camera, i == 0);
 
-	for (uint i = 0; i < cameras.size(); i++)
-		cameras[i]->rect = rects[i];
+	for (uint i = 0; i < views.size(); i++)
+		views[i].camera->rect = rects[i];
 	if (!isScaled)
-		cameras[0]->rect = Common::Rect(width / _samples, height / _samples);
+		views[0].camera->rect = Common::Rect(width / _samples, height / _samples);
 
 	Graphics::Surface *result = finish();
 	return _samples > 1 ? shrink(result, _samples) : result;

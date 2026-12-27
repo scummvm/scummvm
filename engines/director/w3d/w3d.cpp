@@ -1316,15 +1316,16 @@ W3DMaterial *W3DWorld::getMaterial(const W3DShader &shader) {
 	return nullptr;
 }
 
-void W3DNode::setNextView(const Common::SharedPtr<W3DNode> &view) {
+void W3DNode::setNextView(const W3DView &view) {
 	// The list ends where it would come back to this one
-	for (Common::SharedPtr<W3DNode> it = view; it && it.get() != this;) {
+	for (Common::SharedPtr<W3DNode> it = view.camera; it && it.get() != this;) {
 		const Common::SharedPtr<W3DNode> next = it->nextView.lock();
 		if (next.get() == this)
 			it->nextView.reset();
 		it = next;
 	}
-	nextView = view;
+	nextView = view.camera;
+	nextWorld = view.world;
 }
 
 W3DNode *W3DWorld::getParent(const W3DNode &node) const {

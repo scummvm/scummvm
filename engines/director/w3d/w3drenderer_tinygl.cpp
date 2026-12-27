@@ -43,9 +43,7 @@ W3DRendererTinyGL::~W3DRendererTinyGL() {
 		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
 }
 
-bool W3DRendererTinyGL::start(const W3DWorld &world, int width, int height) {
-	const uint faces = getFaceCount(world);
-
+bool W3DRendererTinyGL::start(uint faces, int width, int height) {
 	// Lingo can change the number of particles all the time
 	if (_context && width == _width && height == _height && faces <= _faces) {
 		TinyGL::setContext((TinyGL::ContextHandle *)_context);

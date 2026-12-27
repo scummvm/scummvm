@@ -92,16 +92,16 @@ public:
 	void runEvents() override;
 
 	// The cameras which a sprite shows
-	typedef Common::Array<Common::SharedPtr<W3DNode> > CameraList;
+	typedef Common::Array<W3DView> CameraList;
 	CameraList getCameras(const Channel &channel) const;
 	CameraList getDefaultCameras() const;
 	// It and the ones drawn over it
-	CameraList getCameras(Common::SharedPtr<W3DNode> camera) const;
-	// An empty pointer for none
-	void setFirstCamera(Channel &channel, const Common::SharedPtr<W3DNode> &camera);
-	Datum makeCamera(const Common::SharedPtr<W3DNode> &camera) const;
-	// Reports an error, and returns nullptr, if it is not a camera of this world
-	Common::SharedPtr<W3DNode> toCamera(const Datum &value) const;
+	static CameraList getCameras(W3DView view);
+	// An empty view for none
+	static void setFirstCamera(Channel &channel, const W3DView &view);
+	static Datum makeCamera(const W3DView &view);
+	// Also cameras of other members. Reports an error, and returns an empty view, if it is no camera
+	static W3DView toCamera(const Datum &value);
 
 	Common::String formatInfo() override;
 

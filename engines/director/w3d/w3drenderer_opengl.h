@@ -37,7 +37,7 @@ public:
 	static bool isAvailable();
 
 protected:
-	bool start(const W3DWorld &world, int width, int height) override;
+	bool start(uint faces, int width, int height) override;
 	Graphics::Surface *finish() override;
 	void fill(const Common::Rect &rect, const Math::Vector3d &color) override;
 	void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) override;

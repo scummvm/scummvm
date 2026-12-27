@@ -60,7 +60,7 @@ W3DRendererOpenGL::~W3DRendererOpenGL() {
 		deleteTextures();
 }
 
-bool W3DRendererOpenGL::start(const W3DWorld &world, int width, int height) {
+bool W3DRendererOpenGL::start(uint faces, int width, int height) {
 	if (!isAvailable())
 		return false;
 	GLint limit = 0;

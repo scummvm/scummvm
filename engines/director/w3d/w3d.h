@@ -496,6 +496,9 @@ struct W3DUserData {
 	const Datum &getList();
 };
 
+class W3DWorld;
+struct W3DView;
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -529,10 +532,11 @@ struct W3DNode : public W3DItem {
 	// The one which is drawn over this one, also not copied. Use setNextView(),
 	// they must not form a circle.
 	Common::WeakPtr<W3DNode> nextView;
+	Common::WeakPtr<W3DWorld> nextWorld;	// Where it is from
 	// A camera only shows this node and what is below it
 	Common::WeakPtr<W3DNode> rootNode;
 	bool isWorldRoot = true;	// Otherwise it is rootNode
-	void setNextView(const Common::SharedPtr<W3DNode> &view);
+	void setNextView(const W3DView &view);
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;
@@ -732,6 +736,12 @@ struct W3DContact {
 struct W3DEventHandler;
 
 // The contents of a W3D file, which is a "world" in Lingo
+// Sprites can also show cameras from the worlds of other members
+struct W3DView {
+	Common::SharedPtr<W3DWorld> world;
+	Common::SharedPtr<W3DNode> camera;
+};
+
 class W3DWorld {
 public:
 	template<typename T>
@@ -806,6 +816,7 @@ public:
 	List<W3DShader> _shaders;
 	List<W3DLight> _lights;
 	List<W3DNode> _nodes;
+	bool _isReplaced = false;	// The member has got another one
 	List<W3DEventHandler> _eventHandlers;	// Of Lingo, a copy of the world has none
 	List<W3DModelResource> _modelResources;
 	List<W3DMotion> _motions;
