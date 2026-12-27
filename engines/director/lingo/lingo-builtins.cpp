@@ -758,6 +758,10 @@ static bool isSymbolChar(Common::u32char_type_t c) {
 		return Common::isAlnum(c) || c == '_' || (c == '.' && g_director->getVersion() < 700);
 	if (c == 0x131 || c == 0x17d || c == 0x17e)	// The dotless i of the Mac, and Z with a caron, which are newer than the lists
 		return g_director->getVersion() >= 1100;
+	// Pi, Omega, fi, fl and the apple of the Mac
+	if ((c == 0x3c0 || c == 0x3a9 || c == 0x2126 || c == 0xfb01 || c == 0xfb02 || c == 0xf8ff) &&
+			g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 1100)
+		return false;
 	// shortcut: all characters of other scripts count as letters, the accents without a letter and 0x2000 to 0x3040 are symbols
 	return c >= 0xc0 && c != 0xd7 && c != 0xf7 && c != 0x192 && (c < 0x2b0 || c > 0x36f) && (c < 0x2000 || c > 0x3040);
 }
