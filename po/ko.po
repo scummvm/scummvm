@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-24 01:58+0000\n"
+"POT-Creation-Date: 2026-12-27 12:22+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -10595,23 +10595,31 @@ msgstr "메두사 미니 게임은 아직 지원되지 않습니다. 건너뛰�
 msgid "The Troy minigame is not supported yet. Skipping"
 msgstr "트로이 미니 게임은 아직 지원하지 않습니다. 건너뛰기"
 
-#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+#: engines/harold/bcb/options.cpp:64 engines/macs2/dialogs.cpp:36
 #, fuzzy
 #| msgid "Translation"
 msgid "Translation:"
 msgstr "번역"
 
-#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
-msgid ""
-"Select a text translation package. Original language is used when no package "
-"is selected."
+#: engines/harold/bcb/options.cpp:65 engines/harold/bcb/options.cpp:71
+msgid "Choose a translation package or use the original language"
 msgstr ""
 
-#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+#: engines/harold/bcb/options.cpp:74 engines/macs2/dialogs.cpp:39
 #, fuzzy
 #| msgid "<original>"
 msgid "Original"
 msgstr "<원본>"
+
+#: engines/harold/bcb/options.cpp:84
+#, fuzzy
+#| msgid "Interact mode"
+msgid "Cinematic mode"
+msgstr "소통 모드"
+
+#: engines/harold/bcb/options.cpp:84
+msgid "Show full-width videos and overlay choices on scene images"
+msgstr ""
 
 #: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"

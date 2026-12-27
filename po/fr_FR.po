@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-24 01:58+0000\n"
+"POT-Creation-Date: 2026-12-27 12:22+0000\n"
 "PO-Revision-Date: 2026-12-22 10:13+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
@@ -10823,21 +10823,27 @@ msgid "The Troy minigame is not supported yet. Skipping"
 msgstr ""
 "Le mini-jeu Troie n'est pas encore supporté et sera ignoré pour le moment."
 
-#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+#: engines/harold/bcb/options.cpp:64 engines/macs2/dialogs.cpp:36
 msgid "Translation:"
 msgstr "Traduction :"
 
-#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
-msgid ""
-"Select a text translation package. Original language is used when no package "
-"is selected."
+#: engines/harold/bcb/options.cpp:65 engines/harold/bcb/options.cpp:71
+msgid "Choose a translation package or use the original language"
 msgstr ""
-"Sélectionne un pack de traduction des textes. Si aucun pack n'est "
-"sélectionné, la langue d'origine est utilisée."
 
-#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+#: engines/harold/bcb/options.cpp:74 engines/macs2/dialogs.cpp:39
 msgid "Original"
 msgstr "D'origine"
+
+#: engines/harold/bcb/options.cpp:84
+#, fuzzy
+#| msgid "Interact mode"
+msgid "Cinematic mode"
+msgstr "Mode Interagir"
+
+#: engines/harold/bcb/options.cpp:84
+msgid "Show full-width videos and overlay choices on scene images"
+msgstr ""
 
 #: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
@@ -19445,6 +19451,13 @@ msgstr ""
 "contient plusieurs énigmes musicales qui nécessitent l'audio MIDI pour être "
 "résolues.  Ces puzzles peuvent également être résolus à l'aide de sous-"
 "titres, s'ils sont pris en charge. Continuer à lancer le jeu ?"
+
+#~ msgid ""
+#~ "Select a text translation package. Original language is used when no "
+#~ "package is selected."
+#~ msgstr ""
+#~ "Sélectionne un pack de traduction des textes. Si aucun pack n'est "
+#~ "sélectionné, la langue d'origine est utilisée."
 
 #~ msgid "Perform action"
 #~ msgstr "Exécuter l'action"

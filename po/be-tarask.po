@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-24 01:58+0000\n"
+"POT-Creation-Date: 2026-12-27 12:22+0000\n"
 "PO-Revision-Date: 2023-02-26 15:01+0000\n"
 "Last-Translator: Kastuś K. <oakum2334@gmail.com>\n"
 "Language-Team: Belarusian (Taraškievica) <https://translations.scummvm.org/"
@@ -10987,22 +10987,30 @@ msgstr "Міні-гульня Medusa яшчэ не падтрымліваецц�
 msgid "The Troy minigame is not supported yet. Skipping"
 msgstr "Міні-гульня Troy яшчэ не падтрымліваецца. Пропуск"
 
-#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+#: engines/harold/bcb/options.cpp:64 engines/macs2/dialogs.cpp:36
 #, fuzzy
 #| msgid "Transitions:"
 msgid "Translation:"
 msgstr "Пераходы:"
 
-#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
-msgid ""
-"Select a text translation package. Original language is used when no package "
-"is selected."
+#: engines/harold/bcb/options.cpp:65 engines/harold/bcb/options.cpp:71
+msgid "Choose a translation package or use the original language"
 msgstr ""
 
-#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+#: engines/harold/bcb/options.cpp:74 engines/macs2/dialogs.cpp:39
 #, fuzzy
 msgid "Original"
 msgstr "Арыґінальнае захаваньне"
+
+#: engines/harold/bcb/options.cpp:84
+#, fuzzy
+#| msgid "Interact"
+msgid "Cinematic mode"
+msgstr "Інтэракцыя"
+
+#: engines/harold/bcb/options.cpp:84
+msgid "Show full-width videos and overlay choices on scene images"
+msgstr ""
 
 #: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"

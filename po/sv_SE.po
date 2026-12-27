@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.5.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-24 01:58+0000\n"
+"POT-Creation-Date: 2026-12-27 12:22+0000\n"
 "PO-Revision-Date: 2026-12-22 19:39+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
 "Language-Team: Swedish <https://translations.scummvm.org/projects/scummvm/"
@@ -10668,21 +10668,27 @@ msgstr "Minispelet Medusa stöds ännu inte. Hoppar över"
 msgid "The Troy minigame is not supported yet. Skipping"
 msgstr "Minispelet Troy stöds ännu inte. Hoppar över"
 
-#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+#: engines/harold/bcb/options.cpp:64 engines/macs2/dialogs.cpp:36
 msgid "Translation:"
 msgstr "Översättning:"
 
-#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
-msgid ""
-"Select a text translation package. Original language is used when no package "
-"is selected."
+#: engines/harold/bcb/options.cpp:65 engines/harold/bcb/options.cpp:71
+msgid "Choose a translation package or use the original language"
 msgstr ""
-"Välj ett textöversättningspaket. Om inget paket väljs används "
-"originalspråket."
 
-#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+#: engines/harold/bcb/options.cpp:74 engines/macs2/dialogs.cpp:39
 msgid "Original"
 msgstr "Ursprunglig"
+
+#: engines/harold/bcb/options.cpp:84
+#, fuzzy
+#| msgid "Interact mode"
+msgid "Cinematic mode"
+msgstr "Interaktionsläge"
+
+#: engines/harold/bcb/options.cpp:84
+msgid "Show full-width videos and overlay choices on scene images"
+msgstr ""
 
 #: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
@@ -19122,6 +19128,13 @@ msgstr ""
 "Nemesis innehåller flera musikpussel som kräver MIDI-ljud för att kunna "
 "lösas. Dessa pussel kan alternativt lösas med hjälp av undertexter, om detta "
 "stöds. Vill du fortsätta spela?"
+
+#~ msgid ""
+#~ "Select a text translation package. Original language is used when no "
+#~ "package is selected."
+#~ msgstr ""
+#~ "Välj ett textöversättningspaket. Om inget paket väljs används "
+#~ "originalspråket."
 
 #~ msgid "Perform action"
 #~ msgstr "Utför åtgärd"
