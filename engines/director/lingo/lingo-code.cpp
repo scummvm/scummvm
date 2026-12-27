@@ -1546,8 +1546,12 @@ Datum LC::eqData(Datum d1, Datum d2) {
 			// D5 and up is fixed; only check arrays if the sizes are the same.
 			return Datum(0);
 		}
-		if (g_director->getVersion() >= 700 && d1isArr && d2isArr)	// The values are compared as in getPos
-			return (d1.type == PARRAY) == (d2.type == PARRAY) ? LC::eqDataStrict(d1, d2) : Datum(0);
+		if (g_director->getVersion() >= 600 && d1isArr && d2isArr) {
+			if ((d1.type == PARRAY) != (d2.type == PARRAY))
+				return Datum(0);
+			if (g_director->getVersion() >= 700)	// The values are compared as in getPos
+				return LC::eqDataStrict(d1, d2);
+		}
 		return LC::compareArrays(LC::eqData, d1, d2, false, true);
 	}
 	Datum check;

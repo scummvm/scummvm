@@ -1634,13 +1634,15 @@ const char *Datum::type2str(bool ilk) const {
 }
 
 int Datum::equalTo(const Datum &d) const {
-	// VOID can only be equal to VOID and INT 0 (on the right)
+	// VOID can only be equal to VOID and 0. Before D6 this has to be an integer on the right,
+	// since D8.5 it can be 0.0.
 	if (type == VOID && d.type == VOID) {
 		return 1;
-	} else if (type == VOID) {
-		return d.type == INT && d.u.i == 0;
-	} else if (d.type == VOID) {
-		return 0;
+	} else if (type == VOID || d.type == VOID) {
+		const Datum &other = type == VOID ? d : *this;
+		if (g_director->getVersion() < 600)
+			return type == VOID && d.type == INT && d.u.i == 0;
+		return (other.type == INT && other.u.i == 0) || (g_director->getVersion() >= 850 && other.type == FLOAT && other.u.f == 0.0);
 	}
 	if (type == OBJECT && d.type == OBJECT && u.obj->getObjType() == kValueObj)
 		return u.obj->equals(d.u.obj);
