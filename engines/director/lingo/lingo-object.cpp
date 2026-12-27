@@ -465,7 +465,7 @@ static const struct XLibProto {
 	XLIBDEF(PutcursXObj,		kXObj,			400),	// D4
 	XLIBDEF(QTCatMoviePlayerXObj,kXObj,			400),	// D4
 	XLIBDEF(QTMovie,			kXObj,			400),	// D4
-	XLIBDEF(QTSupport,			kXObj,			600),	// D4
+	XLIBDEF(QTSupport,			kXtraObj,		600),	// D6
 	XLIBDEF(QTVR,				kXObj,			400),	// D4
 	XLIBDEF(QTVersionXFCN,			kXObj,					300),	// D3
 	XLIBDEF(QtvrxtraXtra,		kXtraObj,		500),	// D5

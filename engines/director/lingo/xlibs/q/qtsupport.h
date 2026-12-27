@@ -40,11 +40,12 @@ extern const XlibFileDesc fileNames[];
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
+extern const BuiltinProto builtins[];
+
 void m_new(int nargs);
-void m_canUseQuicktimeStreaming(int nargs);
-void m_isUsingQuicktimeStreaming(int nargs);
-void m_interface(int nargs);
-void m_mMessageList(int nargs);
+void m_canUseQuickTimeStreaming(int nargs);
+void m_isUsingQuickTimeStreaming(int nargs);
+void m_checkQuickTimeRegistration(int nargs);
 void m_qtRegisterAccessKey(int nargs);
 void m_qtUnRegisterAccessKey(int nargs);
 void m_quickTimeVersion(int nargs);
