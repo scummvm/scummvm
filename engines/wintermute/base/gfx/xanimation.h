@@ -31,20 +31,23 @@
 #include "engines/wintermute/base/base.h"
 #include "engines/wintermute/coll_templ.h"
 
+namespace Common {
+	class XFileData;
+	struct XAnimationKeyObject;
+	struct XAnimationOptionsObject;
+}
+
 namespace Wintermute {
 
 class FrameNode;
 class AnimationSet;
-class XFileData;
-struct XAnimationKeyObject;
-struct XAnimationOptionsObject;
 
 class Animation : public BaseClass {
 public:
 	Animation(BaseGame *inGame);
 	virtual ~Animation();
 
-	bool load(XFileData *xobj, AnimationSet *parentAnimSet);
+	bool load(Common::XFileData *xobj, AnimationSet *parentAnimSet);
 
 	bool findBone(FrameNode *rootFrame);
 	bool update(int slot, uint32 localTime, float animLerpValue);
@@ -78,8 +81,8 @@ protected:
 	BaseArray<BoneScaleKey *> _scaleKeys;
 
 private:
-	bool loadAnimationKeyData(XAnimationKeyObject *animationKey);
-	bool loadAnimationOptionData(XAnimationOptionsObject *animationSet, AnimationSet *parentAnimSet);
+	bool loadAnimationKeyData(Common::XAnimationKeyObject *animationKey);
+	bool loadAnimationOptionData(Common::XAnimationOptionsObject *animationSet, AnimationSet *parentAnimSet);
 };
 
 } // namespace Wintermute

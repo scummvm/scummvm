@@ -38,6 +38,10 @@
 #include "engines/wintermute/utils/utils.h"
 #include "engines/wintermute/dcgf.h"
 
+namespace Common {
+	class XFileData;
+}
+
 namespace Wintermute {
 
 class AnimationChannel;
@@ -45,7 +49,6 @@ class AnimationSet;
 class FrameNode;
 class Material;
 class ShadowVolume;
-class XFileData;
 class Effect3D;
 class Effect3DParams;
 
@@ -192,8 +195,8 @@ public:
 	bool loadFromFile(const char *filename, XModel *parentModel = nullptr);
 	bool mergeFromFile(const char *filename);
 
-	bool loadAnimationSet(const char *filename, XFileData *xobj);
-	bool loadAnimation(const char *filename, XFileData *xobj, AnimationSet *parentAnimSet = nullptr);
+	bool loadAnimationSet(const char *filename, Common::XFileData *xobj);
+	bool loadAnimation(const char *filename, Common::XFileData *xobj, AnimationSet *parentAnimSet = nullptr);
 
 	bool update() override;
 	bool render();
@@ -208,8 +211,8 @@ public:
 
 	bool isTransparentAt(int x, int y);
 
-	static bool loadName(BaseNamedObject *obj, XFileData *data);
-	static bool loadName(Common::String &targetStr, XFileData *data);
+	static bool loadName(BaseNamedObject *obj, Common::XFileData *data);
+	static bool loadName(Common::String &targetStr, Common::XFileData *data);
 
 	Common::Rect32 _boundingRect;
 	BaseObject *_owner{};

@@ -41,7 +41,7 @@
 #include "engines/wintermute/base/gfx/xmodel.h"
 #include "engines/wintermute/base/gfx/3deffect.h"
 #include "engines/wintermute/base/gfx/xfile.h"
-#include "engines/wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 #include "engines/wintermute/dcgf.h"
 #include "engines/wintermute/platform_osystem.h"
 #include "engines/wintermute/utils/path_util.h"
@@ -121,7 +121,7 @@ bool XModel::loadFromFile(const char *filename, XModel *parentModel) {
 	if (!xfile)
 		return false;
 
-	XFileData xobj;
+	Common::XFileData xobj;
 	bool resLoop = false;
 
 	_parentModel = parentModel;
@@ -189,7 +189,7 @@ bool XModel::mergeFromFile(const char *filename) {
 		return false;
 	}
 
-	XFileData xobj;
+	Common::XFileData xobj;
 	bool resLoop = false;
 
 	uint32 numChildren = 0;
@@ -231,7 +231,7 @@ bool XModel::mergeFromFile(const char *filename) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool XModel::loadAnimationSet(const char *filename, XFileData *xobj) {
+bool XModel::loadAnimationSet(const char *filename, Common::XFileData *xobj) {
 	bool res = true;
 
 	// create the animation set object
@@ -248,8 +248,8 @@ bool XModel::loadAnimationSet(const char *filename, XFileData *xobj) {
 	}
 
 	// query through the child objects to load the animations
-	XFileData xchildData;
-	XClassType objectType;
+	Common::XFileData xchildData;
+	Common::XClassType objectType;
 
 	uint32 numChildren = 0;
 	xobj->getChildren(numChildren);
@@ -266,7 +266,7 @@ bool XModel::loadAnimationSet(const char *filename, XFileData *xobj) {
 				return res;
 			}
 
-			if (objectType == kXClassAnimation) {
+			if (objectType == Common::kXClassAnimation) {
 				res = loadAnimation(filename, &xchildData, animSet);
 				if (!res) {
 					SAFE_DELETE(animSet);
@@ -282,7 +282,7 @@ bool XModel::loadAnimationSet(const char *filename, XFileData *xobj) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool XModel::loadAnimation(const char *filename, XFileData *xobj, AnimationSet *parentAnimSet) {
+bool XModel::loadAnimation(const char *filename, Common::XFileData *xobj, AnimationSet *parentAnimSet) {
 	// if no parent anim set is specified, create one
 	bool newAnimSet = false;
 	if (parentAnimSet == nullptr) {
@@ -301,7 +301,7 @@ bool XModel::loadAnimation(const char *filename, XFileData *xobj, AnimationSet *
 	xobj->getChildren(numChildren);
 
 	for (uint32 i = 0; i < numChildren; i++) {
-		XFileData xchildData;
+		Common::XFileData xchildData;
 		bool res = xobj->getChild(i, xchildData);
 		if (res) {
 			res = anim->load(&xchildData, parentAnimSet);
@@ -341,7 +341,7 @@ bool XModel::findBones(bool animOnly, XModel *parentModel) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool XModel::loadName(BaseNamedObject *obj, XFileData *data) {
+bool XModel::loadName(BaseNamedObject *obj, Common::XFileData *data) {
 	Common::String name;
 	if (data->getName(name)) {
 		obj->_name = new char[name.size() + 1];
@@ -353,7 +353,7 @@ bool XModel::loadName(BaseNamedObject *obj, XFileData *data) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool XModel::loadName(Common::String &targetStr, XFileData *data) {
+bool XModel::loadName(Common::String &targetStr, Common::XFileData *data) {
 	return data->getName(targetStr);
 }
 

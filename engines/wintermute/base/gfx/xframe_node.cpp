@@ -32,7 +32,7 @@
 #include "engines/wintermute/base/gfx/xframe_node.h"
 #include "engines/wintermute/base/gfx/xmath.h"
 #include "engines/wintermute/base/gfx/xmodel.h"
-#include "engines/wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 #include "engines/wintermute/dcgf.h"
 
 namespace Wintermute {
@@ -97,20 +97,20 @@ void FrameNode::setTransformation(int slot, DXVector3 pos, DXVector3 scale, DXQu
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xobj) {
+bool FrameNode::loadFromXData(const char *filename, XModel *model, Common::XFileData *xobj) {
 	_game->miniUpdate();
 
 	bool res = true;
 
 	// get the type of the object
-	XClassType objectType = kXClassUnknown;
+	Common::XClassType objectType = Common::kXClassUnknown;
 	res = xobj->getType(objectType);
 	if (!res) {
 		BaseEngine::LOG(0, "Error getting object type");
 		return res;
 	}
 
-	if (objectType == kXClassMesh) { // load a child mesh
+	if (objectType == Common::kXClassMesh) { // load a child mesh
 		XMesh *mesh = _game->_renderer3D->createXMesh();
 		res = mesh->loadFromXData(filename, xobj);
 		if (res) {
@@ -120,8 +120,8 @@ bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xo
 			SAFE_DELETE(mesh);
 			return false;
 		}
-	} else if (objectType == kXClassFrameTransformMatrix) { // load the transformation matrix
-		XFrameTransformMatrixObject *frameTransformMatrix = xobj->getXFrameTransformMatrixObject();
+	} else if (objectType == Common::kXClassFrameTransformMatrix) { // load the transformation matrix
+		auto *frameTransformMatrix = xobj->getXFrameTransformMatrixObject();
 		if (!frameTransformMatrix) {
 			BaseEngine::LOG(0, "Error loading transformation matrix");
 			return false;
@@ -132,11 +132,11 @@ bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xo
 			_originalMatrix = _transformationMatrix;
 			return true;
 		}
-	} else if (objectType == kXClassAnimationSet) { // load animation set
+	} else if (objectType == Common::kXClassAnimationSet) { // load animation set
 		return model->loadAnimationSet(filename, xobj);
-	} else if (objectType == kXClassAnimation) { // load a single animation (shouldn't happen here)
+	} else if (objectType == Common::kXClassAnimation) { // load a single animation (shouldn't happen here)
 		return model->loadAnimation(filename, xobj);
-	} else if (objectType == kXClassFrame) { // create a new child frame
+	} else if (objectType == Common::kXClassFrame) { // create a new child frame
 		FrameNode *childFrame = new FrameNode(_game);
 
 		// get the name of the child frame
@@ -152,7 +152,7 @@ bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xo
 		uint32 numChildren = 0;
 		xobj->getChildren(numChildren);
 		for (uint32 i = 0; i < numChildren; i++) {
-			XFileData xchildData;
+			Common::XFileData xchildData;
 			res = xobj->getChild(i, xchildData);
 			if (res)
 				res = childFrame->loadFromXData(filename, model, &xchildData);
@@ -162,7 +162,7 @@ bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xo
 		else
 			SAFE_DELETE(childFrame);
 		return res;
-	} else if (objectType == kXClassAnimTicksPerSecond) {
+	} else if (objectType == Common::kXClassAnimTicksPerSecond) {
 		if (!xobj->getXAnimTicksPerSecondObject()) {
 			BaseEngine::LOG(0, "Error loading ticks per seconds info");
 			return res;
@@ -175,27 +175,27 @@ bool FrameNode::loadFromXData(const char *filename, XModel *model, XFileData *xo
 	return true;
 }
 
-bool FrameNode::mergeFromXData(const char *filename, XModel *model, XFileData *xobj) {
+bool FrameNode::mergeFromXData(const char *filename, XModel *model, Common::XFileData *xobj) {
 	bool res = true;
 
 	// get the type of the object
-	XClassType objectType;
+	Common::XClassType objectType;
 	res = xobj->getType(objectType);
 	if (!res) {
 		BaseEngine::LOG(0, "Error getting object type");
 		return res;
-	} else if (objectType == kXClassAnimationSet) { // load animation set
+	} else if (objectType == Common::kXClassAnimationSet) { // load animation set
 		return model->loadAnimationSet(filename, xobj);
-	} else if (objectType == kXClassAnimation) { // load a single animation (shouldn't happen here)
+	} else if (objectType == Common::kXClassAnimation) { // load a single animation (shouldn't happen here)
 		return model->loadAnimation(filename, xobj);
-	} else if (objectType == kXClassFrame) { // scan child frames
+	} else if (objectType == Common::kXClassFrame) { // scan child frames
 		// Enumerate child objects.
 		res = false;
 
 		uint32 numChildren = 0;
 		xobj->getChildren(numChildren);
 		for (uint32 i = 0; i < numChildren; i++) {
-			XFileData xchildData;
+			Common::XFileData xchildData;
 			res = xobj->getChild(i, xchildData);
 			if (res)
 				res = mergeFromXData(filename, model, &xchildData);
@@ -252,7 +252,7 @@ bool FrameNode::updateMatrices(DXMatrix *parentMat) {
 
 		// prepare local transformation matrix
 		DXMatrixIdentity(&_transformationMatrix);
-	
+
 		DXMatrix scaleMat;
 		DXMatrixScaling(&scaleMat, transScale._x, transScale._y, transScale._z);
 		DXMatrixMultiply(&_transformationMatrix, &_transformationMatrix, &scaleMat);

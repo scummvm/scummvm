@@ -29,9 +29,9 @@
 #include "common/util.h"
 #include "common/compression/deflate.h"
 
-#include "wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 
-namespace Wintermute {
+namespace Common {
 
 typedef struct {
 	const char *className;
@@ -86,15 +86,15 @@ FORCEINLINE static int XFileLoader_strcmp(const char *s1, const char *s2) {
 	return l1 - l2;
 }
 
-XFileLoader::XFileLoader() {
+XFile::XFile() {
 	init();
 }
 
-XFileLoader::~XFileLoader() {
+XFile::~XFile() {
 	deinit();
 }
 
-void XFileLoader::init() {
+void XFile::init() {
 	deinit();
 
 	_decompBuffer = nullptr;
@@ -108,7 +108,7 @@ void XFileLoader::init() {
 	_initialised = true;
 }
 
-void XFileLoader::deinit() {
+void XFile::deinit() {
 	delete _decompBuffer;
 	for (uint i = 0; i < _xobjects.size(); i++) {
 		if (_xobjects[i]->_object && !_xobjects[i]->_targetObject) {
@@ -120,7 +120,7 @@ void XFileLoader::deinit() {
 	_xobjects.clear();
 }
 
-bool XFileLoader::createEnumObject(XFileEnumObject &xobj) {
+bool XFile::createEnumObject(XFileEnumObject &xobj) {
 	if (_initialised) {
 		xobj._file = this;
 		return true;
@@ -128,7 +128,7 @@ bool XFileLoader::createEnumObject(XFileEnumObject &xobj) {
 	return false;
 }
 
-bool XFileLoader::isSpace(char c) {
+bool XFile::isSpace(char c) {
 	switch (c) {
 	case ' ':
 	case '\t':
@@ -142,7 +142,7 @@ bool XFileLoader::isSpace(char c) {
 	return false;
 }
 
-bool XFileLoader::isOperator(char c) {
+bool XFile::isOperator(char c) {
 	switch (c) {
 	case ',':
 	case ';':
@@ -161,11 +161,11 @@ bool XFileLoader::isOperator(char c) {
 	return false;
 }
 
-bool XFileLoader::isSeparator(char c) {
+bool XFile::isSeparator(char c) {
 	return isSpace(c) || isOperator(c);
 }
 
-bool XFileLoader::isPrimitiveType(XTokenType token) {
+bool XFile::isPrimitiveType(XTokenType token) {
 	switch (token) {
 	case XTOKEN_DWORD:
 	case XTOKEN_FLOAT:
@@ -185,7 +185,7 @@ bool XFileLoader::isPrimitiveType(XTokenType token) {
 	}
 }
 
-bool XFileLoader::readChar(char &c) {
+bool XFile::readChar(char &c) {
 	if (_bufferLeft == 0)
 		return false;
 	c = *_buffer;
@@ -194,7 +194,7 @@ bool XFileLoader::readChar(char &c) {
 	return true;
 }
 
-bool XFileLoader::readBytes(void *data, uint32 size) {
+bool XFile::readBytes(void *data, uint32 size) {
 	if (_bufferLeft < size)
 		return false;
 	memcpy(data, _buffer, size);
@@ -203,7 +203,7 @@ bool XFileLoader::readBytes(void *data, uint32 size) {
 	return true;
 }
 
-bool XFileLoader::readLE16(uint16 *data) {
+bool XFile::readLE16(uint16 *data) {
 	if (_bufferLeft < 2)
 		return false;
 	*data = READ_LE_UINT16(_buffer);
@@ -212,7 +212,7 @@ bool XFileLoader::readLE16(uint16 *data) {
 	return true;
 }
 
-bool XFileLoader::readLE32(uint32 *data) {
+bool XFile::readLE32(uint32 *data) {
 	if (_bufferLeft < 4)
 		return false;
 	*data = READ_LE_UINT32(_buffer);
@@ -221,7 +221,7 @@ bool XFileLoader::readLE32(uint32 *data) {
 	return true;
 }
 
-bool XFileLoader::readBE32(uint32 *data) {
+bool XFile::readBE32(uint32 *data) {
 	if (_bufferLeft < 4)
 		return false;
 	*data = READ_BE_UINT32(_buffer);
@@ -230,7 +230,7 @@ bool XFileLoader::readBE32(uint32 *data) {
 	return true;
 }
 
-void XFileLoader::rewindBytes(uint32 size) {
+void XFile::rewindBytes(uint32 size) {
 	_buffer -= size;
 	_bufferLeft += size;
 }
@@ -255,7 +255,7 @@ static struct keywords {
 };
 
 // string expected in lower case
-bool XFileLoader::isKeyword(const char *keyword, uint len) {
+bool XFile::isKeyword(const char *keyword, uint len) {
 	if (XFileLoader_strncmp(keyword, (char *)_buffer, len)) {
 		return false;
 	}
@@ -274,7 +274,7 @@ bool XFileLoader::isKeyword(const char *keyword, uint len) {
 	return false;
 }
 
-XTokenType XFileLoader::getKeywordToken() {
+XTokenType XFile::getKeywordToken() {
 	for (int i = 0; i < ARRAYSIZE(XKeywords); i++) {
 		if (isKeyword(XKeywords[i].keyword, XKeywords[i].len))
 			return XKeywords[i].token;
@@ -282,7 +282,7 @@ XTokenType XFileLoader::getKeywordToken() {
 	return XTOKEN_NONE;
 }
 
-bool XFileLoader::isGuid() {
+bool XFile::isGuid() {
 	if (_bufferLeft < 38 || *_buffer != '<')
 		return false;
 
@@ -304,7 +304,7 @@ bool XFileLoader::isGuid() {
 	return true;
 }
 
-bool XFileLoader::isName() {
+bool XFile::isName() {
 	char tmp[XMAX_STRING_LEN];
 	uint32 pos = 0;
 	char c;
@@ -332,7 +332,7 @@ bool XFileLoader::isName() {
 	return true;
 }
 
-bool XFileLoader::isFloat() {
+bool XFile::isFloat() {
 	char tmp[XMAX_STRING_LEN];
 	uint32 pos = 0;
 	char c;
@@ -357,7 +357,7 @@ bool XFileLoader::isFloat() {
 	return true;
 }
 
-bool XFileLoader::isInteger() {
+bool XFile::isInteger() {
 	char tmp[XMAX_STRING_LEN];
 	uint32 pos = 0;
 	char c;
@@ -379,7 +379,7 @@ bool XFileLoader::isInteger() {
 	return true;
 }
 
-bool XFileLoader::isString() {
+bool XFile::isString() {
 	char tmp[XMAX_STRING_LEN];
 	uint32 pos = 0;
 	char c;
@@ -413,7 +413,7 @@ bool XFileLoader::isString() {
 	return true;
 }
 
-void XFileLoader::parseToken() {
+void XFile::parseToken() {
 	if (_isText) {
 		char current;
 
@@ -649,13 +649,13 @@ void XFileLoader::parseToken() {
 			break;
 		default:
 			_currentToken._type = XTOKEN_ERROR;
-			warning("XFileLoader::nextToken: Unknown token encountered");
+			warning("XFile::nextToken: Unknown token encountered");
 			return;
 		}
 	}
 }
 
-XTokenType XFileLoader::getToken() {
+XTokenType XFile::getToken() {
 	if (_tokenPresent) {
 		_tokenPresent = false;
 		return _currentToken._type;
@@ -666,7 +666,7 @@ XTokenType XFileLoader::getToken() {
 	return _currentToken._type;
 }
 
-XTokenType XFileLoader::checkToken() {
+XTokenType XFile::checkToken() {
 	if (_tokenPresent)
 		return _currentToken._type;
 
@@ -676,7 +676,7 @@ XTokenType XFileLoader::checkToken() {
 	return _currentToken._type;
 }
 
-bool XFileLoader::skipSemicolonComma() {
+bool XFile::skipSemicolonComma() {
 	if (checkToken() != XTOKEN_COMMA && checkToken() != XTOKEN_SEMICOLON) {
 		return false;
 	}
@@ -687,7 +687,7 @@ bool XFileLoader::skipSemicolonComma() {
 	return true;
 }
 
-bool XFileLoader::getInteger(uint32 &value) {
+bool XFile::getInteger(uint32 &value) {
 	if (getToken() != XTOKEN_INTEGER) {
 		return false;
 	}
@@ -695,7 +695,7 @@ bool XFileLoader::getInteger(uint32 &value) {
 	return skipSemicolonComma();
 }
 
-bool XFileLoader::getFloat(float &value) {
+bool XFile::getFloat(float &value) {
 	if (getToken() != XTOKEN_FLOAT) {
 		return false;
 	}
@@ -703,7 +703,7 @@ bool XFileLoader::getFloat(float &value) {
 	return skipSemicolonComma();
 }
 
-bool XFileLoader::getString(char *str, uint maxLen) {
+bool XFile::getString(char *str, uint maxLen) {
 	if (getToken() != XTOKEN_STRING) {
 		return false;
 	}
@@ -713,7 +713,7 @@ bool XFileLoader::getString(char *str, uint maxLen) {
 	return skipSemicolonComma();
 }
 
-bool XFileLoader::decompressMsZipData() {
+bool XFile::decompressMsZipData() {
 	bool error = false;
 
 	byte *compressedBlock = new byte[kCabInputmax];
@@ -790,7 +790,7 @@ bool XFileLoader::decompressMsZipData() {
 	return false;
 }
 
-bool XFileLoader::parseHeader() {
+bool XFile::parseHeader() {
 	uint32 header[4];
 
 	for (int i = 0; i < 4; i++) {
@@ -843,7 +843,7 @@ bool XFileLoader::parseHeader() {
 	return true;
 }
 
-bool XFileLoader::parseTemplateOptionInfo() {
+bool XFile::parseTemplateOptionInfo() {
 	if (checkToken() == XTOKEN_DOT) {
 		getToken();
 		if (getToken() != XTOKEN_DOT)
@@ -864,7 +864,7 @@ bool XFileLoader::parseTemplateOptionInfo() {
 	return true;
 }
 
-bool XFileLoader::parseTemplateMembersList() {
+bool XFile::parseTemplateMembersList() {
 	while (true) {
 		bool array = false;
 		if (checkToken() == XTOKEN_ARRAY) {
@@ -901,7 +901,7 @@ bool XFileLoader::parseTemplateMembersList() {
 	return true;
 }
 
-bool XFileLoader::parseTemplateParts() {
+bool XFile::parseTemplateParts() {
 	if (!parseTemplateMembersList())
 		return false;
 	if (checkToken() == XTOKEN_OBRACKET) {
@@ -914,7 +914,7 @@ bool XFileLoader::parseTemplateParts() {
 	return true;
 }
 
-bool XFileLoader::parseTemplate() {
+bool XFile::parseTemplate() {
 	if (getToken() != XTOKEN_TEMPLATE)
 		return false;
 	if (getToken() != XTOKEN_NAME)
@@ -930,7 +930,7 @@ bool XFileLoader::parseTemplate() {
 	return true;
 }
 
-bool XFileLoader::parseObjectParts(XObject *object) {
+bool XFile::parseObjectParts(XObject *object) {
 	switch (object->_classType) {
 	case kXClassAnimTicksPerSecond: {
 			auto objClass = new XAnimTicksPerSecondObject;
@@ -1382,7 +1382,7 @@ bool XFileLoader::parseObjectParts(XObject *object) {
 	return true;
 }
 
-XObject *XFileLoader::resolveChildObject(XObject *object, const Common::String &referenceName) {
+XObject *XFile::resolveChildObject(XObject *object, const Common::String &referenceName) {
 	if (object->_name == referenceName) {
 		return object;
 	}
@@ -1394,7 +1394,7 @@ XObject *XFileLoader::resolveChildObject(XObject *object, const Common::String &
 	return nullptr;
 }
 
-bool XFileLoader::resolveObject(XObject *referenceObject, const Common::String &referenceName) {
+bool XFile::resolveObject(XObject *referenceObject, const Common::String &referenceName) {
 	bool found = false;
 	for (uint i = 0; i < _xobjects.size(); i++) {
 		XObject *targetObject = resolveChildObject(_xobjects[i], referenceName);
@@ -1407,7 +1407,7 @@ bool XFileLoader::resolveObject(XObject *referenceObject, const Common::String &
 	return found;
 }
 
-bool XFileLoader::parseChildObjects(XObject *object) {
+bool XFile::parseChildObjects(XObject *object) {
 	if (checkToken() != XTOKEN_NAME && checkToken() != XTOKEN_OBRACE) {
 		return true;
 	}
@@ -1438,7 +1438,7 @@ bool XFileLoader::parseChildObjects(XObject *object) {
 	return true;
 }
 
-bool XFileLoader::parseObject(XObject *object) {
+bool XFile::parseObject(XObject *object) {
 	if (getToken() != XTOKEN_NAME)
 		return false;
 
@@ -1475,7 +1475,7 @@ bool XFileLoader::parseObject(XObject *object) {
 	return true;
 }
 
-bool XFileLoader::load(byte *buffer, uint32 bufferSize) {
+bool XFile::load(byte *buffer, uint32 bufferSize) {
 	if (!_initialised)
 		return false;
 

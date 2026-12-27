@@ -512,7 +512,7 @@ bool DXSkinInfo::setBoneOffsetMatrix(uint32 boneIdx, const float *boneTransform)
 	return true;
 }
 
-static bool parseVertexDuplicationIndices(XFileData &fileData, struct MeshData */*meshData*/) {
+static bool parseVertexDuplicationIndices(Common::XFileData &fileData, struct MeshData */*meshData*/) {
 	auto vertexDuplObj = fileData.getXVertexDuplicationIndicesObject();
 	if (!vertexDuplObj) {
 		return false;
@@ -522,7 +522,7 @@ static bool parseVertexDuplicationIndices(XFileData &fileData, struct MeshData *
 	return true;
 }
 
-static bool parseFVFData(XFileData &fileData, struct MeshData */*meshData*/) {
+static bool parseFVFData(Common::XFileData &fileData, struct MeshData */*meshData*/) {
 	auto vfvDataObj = fileData.getXFVFDataObject();
 	if (!vfvDataObj) {
 		return false;
@@ -534,7 +534,7 @@ static bool parseFVFData(XFileData &fileData, struct MeshData */*meshData*/) {
 	return true;
 }
 
-static bool parseDeclData(XFileData &fileData, struct MeshData *meshData) {
+static bool parseDeclData(Common::XFileData &fileData, struct MeshData *meshData) {
 	uint32 i, vertexSize = 0;
 	uint32 normalOffset = (uint32)-1;
 	uint32 textureOffset = (uint32)-1;
@@ -630,7 +630,7 @@ static bool parseDeclData(XFileData &fileData, struct MeshData *meshData) {
 	return true;
 }
 
-static bool parseSkinWeightsInfo(XFileData &fileData, struct MeshData *meshData) {
+static bool parseSkinWeightsInfo(Common::XFileData &fileData, struct MeshData *meshData) {
 	uint32 influenceCount;
 	const char *name;
 	uint32 index = meshData->_skinWeightsInfoCount;
@@ -659,7 +659,7 @@ static bool parseSkinWeightsInfo(XFileData &fileData, struct MeshData *meshData)
 	return false;
 }
 
-static bool parseSkinMeshHeader(XFileData &fileData, struct MeshData *meshData) {
+static bool parseSkinMeshHeader(Common::XFileData &fileData, struct MeshData *meshData) {
 	if (meshData->_skinInfo) {
 		return false;
 	}
@@ -673,7 +673,7 @@ static bool parseSkinMeshHeader(XFileData &fileData, struct MeshData *meshData) 
 	return createSkinInfo(meshData->_numVertices, meshData->_fvf, meshData->_boneCount, &meshData->_skinInfo);
 }
 
-static bool parseTextureFilename(XFileData &fileData, char *filenameOut) {
+static bool parseTextureFilename(Common::XFileData &fileData, char *filenameOut) {
 	auto textureNameObj = fileData.getXTextureFilenameObject();
 	if (!textureNameObj) {
 		return false;
@@ -684,9 +684,9 @@ static bool parseTextureFilename(XFileData &fileData, char *filenameOut) {
 	return true;
 }
 
-static bool parseMaterial(XFileData &fileData, DXMaterial *material) {
-	XFileData child;
-	XClassType type;
+static bool parseMaterial(Common::XFileData &fileData, DXMaterial *material) {
+	Common::XFileData child;
+	Common::XClassType type;
 	uint32 nbChildren, i;
 
 	auto materialObj = fileData.getXMaterialObject();
@@ -725,7 +725,7 @@ static bool parseMaterial(XFileData &fileData, DXMaterial *material) {
 			return false;
 		}
 
-		if (type == XClassType::kXClassTextureFilename) {
+		if (type == Common::kXClassTextureFilename) {
 			if (!parseTextureFilename(child, material->_textureFilename)) {
 				return false;
 			}
@@ -742,9 +742,9 @@ static void destroyMaterials(struct MeshData *meshData) {
 	meshData->_numMaterials = 0;
 }
 
-static bool parseMaterialList(XFileData &fileData, struct MeshData *meshData) {
-	XFileData child;
-	XClassType type;
+static bool parseMaterialList(Common::XFileData &fileData, struct MeshData *meshData) {
+	Common::XFileData child;
+	Common::XClassType type;
 	uint32 nbChildren, materialCount, i;
 
 	destroyMaterials(meshData);
@@ -786,7 +786,7 @@ static bool parseMaterialList(XFileData &fileData, struct MeshData *meshData) {
 			return false;
 		}
 
-		if (type == XClassType::kXClassMaterial) {
+		if (type == Common::kXClassMaterial) {
 			if (meshData->_numMaterials >= materialCount) {
 				return false;
 			}
@@ -795,7 +795,7 @@ static bool parseMaterialList(XFileData &fileData, struct MeshData *meshData) {
 			}
 		}
 		// missing referenced material
-		if (type == XClassType::kXClassUnknown) {
+		if (type == Common::kXClassUnknown) {
 			materialCount--;
 		}
 	}
@@ -806,7 +806,7 @@ static bool parseMaterialList(XFileData &fileData, struct MeshData *meshData) {
 	return true;
 }
 
-static bool parseTextureCoords(XFileData &fileData, struct MeshData *meshData) {
+static bool parseTextureCoords(Common::XFileData &fileData, struct MeshData *meshData) {
 	uint32 i;
 
 	delete[] meshData->_texCoords;
@@ -835,7 +835,7 @@ static bool parseTextureCoords(XFileData &fileData, struct MeshData *meshData) {
 	return true;
 }
 
-static bool parseVertexColors(XFileData &fileData, struct MeshData *meshData) {
+static bool parseVertexColors(Common::XFileData &fileData, struct MeshData *meshData) {
 	uint32 i;
 
 	delete[] meshData->_vertexColors;
@@ -880,7 +880,7 @@ static bool parseVertexColors(XFileData &fileData, struct MeshData *meshData) {
 	return true;
 }
 
-static bool parseNormals(XFileData &fileData, struct MeshData *meshData) {
+static bool parseNormals(Common::XFileData &fileData, struct MeshData *meshData) {
 	uint32 numFaceIndices = meshData->_numPolyFaces * 2 + meshData->_numTriFaces;
 	uint32 i, j;
 
@@ -930,16 +930,16 @@ static bool parseNormals(XFileData &fileData, struct MeshData *meshData) {
 	return true;
 }
 
-static bool parseMesh(XFileData *fileData, struct MeshData *meshData) {
-	XFileData child;
-	XClassType type;
+static bool parseMesh(Common::XFileData *fileData, struct MeshData *meshData) {
+	Common::XFileData child;
+	Common::XClassType type;
 	uint32 childCount;
 	uint32 i, j;
 	bool result = true;
 
 	meshData->_skinWeightsInfoCount = 0;
 
-	XMeshObject *meshObj = fileData->getXMeshObject();
+	auto *meshObj = fileData->getXMeshObject();
 	if (!meshObj) {
 		return false;
 	}
@@ -984,31 +984,31 @@ static bool parseMesh(XFileData *fileData, struct MeshData *meshData) {
 		if (!child.getType(type))
 			return false;
 		switch (type) {
-		case XClassType::kXClassMeshNormals:
+		case Common::kXClassMeshNormals:
 			result = parseNormals(child, meshData);
 			break;
-		case XClassType::kXClassMeshVertexColors:
+		case Common::kXClassMeshVertexColors:
 			result = parseVertexColors(child, meshData);
 			break;
-		case XClassType::kXClassMeshTextureCoords:
+		case Common::kXClassMeshTextureCoords:
 			result = parseTextureCoords(child, meshData);
 			break;
-		case XClassType::kXClassMeshMaterialList:
+		case Common::kXClassMeshMaterialList:
 			result = parseMaterialList(child, meshData);
 			break;
-		case XClassType::kXClassSkinMeshHeader:
+		case Common::kXClassSkinMeshHeader:
 			result = parseSkinMeshHeader(child, meshData);
 			break;
-		case XClassType::kXClassSkinWeights:
+		case Common::kXClassSkinWeights:
 			result = parseSkinWeightsInfo(child, meshData);
 			break;
-		case XClassType::kXClassDeclData:
+		case Common::kXClassDeclData:
 			result = parseDeclData(child, meshData);
 			break;
-		case XClassType::kXClassFVFData:
+		case Common::kXClassFVFData:
 			result = parseFVFData(child, meshData);
 			break;
-		case XClassType::kXClassVertexDuplicationIndices:
+		case Common::kXClassVertexDuplicationIndices:
 			result = parseVertexDuplicationIndices(child, meshData);
 			break;
 		default:
@@ -1045,7 +1045,7 @@ static void cleanupMeshData(MeshData *meshData, bool releaseSkin = true) {
 		delete meshData->_skinInfo;
 }
 
-bool DXLoadSkinMesh(XFileData *fileData, DXBuffer &materialsOut, uint32 &numMaterialsOut, DXSkinInfo **skinInfoOut, DXMesh **meshOut) {
+bool DXLoadSkinMesh(Common::XFileData *fileData, DXBuffer &materialsOut, uint32 &numMaterialsOut, DXSkinInfo **skinInfoOut, DXMesh **meshOut) {
 	MeshData meshData{};
 	DXMesh *mesh;
 	uint32 i;

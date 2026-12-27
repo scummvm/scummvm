@@ -16,6 +16,7 @@ MODULE_OBJS := \
 	winexe.o \
 	winexe_ne.o \
 	winexe_pe.o \
+	xfile.o \
 	xmlparser.o
 
 # Include common rules

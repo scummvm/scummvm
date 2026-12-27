@@ -176,7 +176,6 @@ MODULE_OBJS += \
 	base/gfx/xanimation_channel.o \
 	base/gfx/xanimation_set.o \
 	base/gfx/xfile.o \
-	base/gfx/xfile_loader.o \
 	base/gfx/xframe_node.o \
 	base/gfx/xmaterial.o \
 	base/gfx/xmesh.o \

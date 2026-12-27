@@ -56,7 +56,7 @@ XMeshOpenGLShader::~XMeshOpenGLShader() {
 	glDeleteBuffers(1, &_indexBuffer);
 }
 
-bool XMeshOpenGLShader::loadFromXData(const char *filename, XFileData *xobj) {
+bool XMeshOpenGLShader::loadFromXData(const char *filename, Common::XFileData *xobj) {
 	if (XMesh::loadFromXData(filename, xobj)) {
 		uint32 *indexData = (uint32 *)_blendedMesh->getIndexBuffer().ptr();
 		uint32 indexDataSize = _blendedMesh->getIndexBuffer().size() / sizeof(uint32);
@@ -201,7 +201,7 @@ bool XMeshOpenGLShader::renderFlatShadowModel(uint32 shadowColor) {
 	// Original DX version does not have this issue due to rendering shadows differently.
 	if (BaseEngine::instance().getGameId() == "alphapolaris")
 		return false;
-	
+
 	uint32 vertexSize = DXGetFVFVertexSize(_blendedMesh->getFVF()) / sizeof(float);
 	float *vertexData = (float *)_blendedMesh->getVertexBuffer().ptr();
 	if (vertexData == nullptr) {
