@@ -19,6 +19,7 @@
  *
  */
 
+#include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
@@ -101,6 +102,7 @@ void RunawayEngine::enterChapterFive(uint entry) {
 		}
 		animate(6, 102, 85, true);
 		reply(90, 10, 35);
+		fadeRoom(500, false);
 		goTo(flag(kMetRutger) ? 4114 : 4113);
 		break;
 	case kInterview:
@@ -123,42 +125,50 @@ void RunawayEngine::enterChapterFive(uint entry) {
 	case kLaunch:
 		_position = Common::Point(552, 400);
 		background(15);
+		fadeRoom(500, true);
 		reply(50, 0, 48);
 		say(50, 1);
 		animate(16, 10, 29);
 		animate(16, 30, 84, true);
 		reply(50, 2, 48);
+		fadeRoom(500, false, true);
 		reply(50, 3, 48);
 		background(19);
+		fadeRoom(500, true);
 		say(51);
-		animate(18, 0, 9);
-		animate(18, 10, 45, true);
+		animate(18, 1, 8);
+		animate(18, 9, 44, true);
 		reply(51, 1, 48);
-		animate(18, 46, 64, true);
+		animate(18, 45, 64, true);
 		reply(51, 2, 48);
+		fadeRoom(500, false, true);
 		effect(99);
 		delay(1000);
 		effect(97);
 		say(51, 3);
 		setPosition(512, 400, 4);
 		background(20);
+		fadeRoom(500, true);
 		delay(2000);
 		say(57);
 		delay(2000);
 		reply(57, 1, 48);
-		animate(21, 11, 13);
-		animate(21, 16, 47);
-		animate(21, 13, 11);
+		animate(21, 11, 47);
+		animate(21, 15, 11);
 		say(57, 2);
+		fadeRoom(500, false);
 		background(0);
 		setPosition(1002, 471, 5);
-		animate(7, 0, 13);
+		animate(7, 0, 0, true);
+		fadeRoom(500, true);
+		animate(7, 1, 13);
 		reply(52, 0, 48);
 		say(52, 1);
 		approach(1002, 471, 1);
 		animate(8, 0, 9);
 		say(52, 2);
-		animate(8, 35, 42);
+		animate(8, 8, 8);
+		animate(8, 35, 41);
 		effect(118);
 		background(9);
 		setPosition(1002, 471, 1);
@@ -225,8 +235,6 @@ void RunawayEngine::advanceChapterFive() {
 	case kDeck: advanceRutger(); break;
 	default: break;
 	}
-	if (_doorDirection)
-		advanceYachtDoor();
 }
 
 uint RunawayEngine::openDoorFrame() const {
@@ -237,45 +245,47 @@ uint RunawayEngine::openDoorFrame() const {
 
 // The keypad, wheel and door keep moving while Brian walks or talks.
 // The last part of each bank contains separate frames for locking the door.
-void RunawayEngine::advanceYachtDoor() {
-	if (_room->id == kHallway && _overlay == 11) {
-		_overlayFrame += _doorDirection;
-		if (_overlayFrame == 19 && _doorDirection < 0)
-			_audio.playEffect(33);
-		if (!_overlayFrame || _overlayFrame == 20)
-			_doorDirection = 0;
-		return;
-	}
-
+void RunawayEngine::updateYachtDoor(uint elapsed) {
 	const bool hall = _room->id == kHallway;
+	const bool lift = hall && _overlay == 11;
+	const bool toHall = _room->id == kStairwell && _overlay == 5;
+	const uint interval = lift ? 80 : 40;
+	const uint ticks = (_roomAnimTick % interval + elapsed) / interval;
 	const uint open = openDoorFrame();
 	const uint wheel = hall ? 74 : 35;
 	const uint lock = hall ? 130 : 91;
 	const uint last = hall ? 163 : 125;
-	const uint sample = hall || (_room->id == kStairwell && _overlay == 5) ? 50 : 51;
-	// Each hatch uses the same motor and wheel samples.
-	const auto playDoor = [&](uint sound) {
-		const byte volume = sound >= 52 ? 102 : 153;
+	const auto playDoor = [&](uint sound, byte volume) {
 		if (hall)
 			_audio.playAt(sound, 1453, 100, 435, volume);
 		else if (_room->id == kStairwell)
-			_audio.playAt(sound, _overlay == 5 ? 718 : 275, 100, _overlay == 5 ? 332 : 440, volume);
+			_audio.playAt(sound, toHall ? 275 : 718, 100, toHall ? 440 : 332, volume);
 		else
 			_audio.playAt(sound, 159, 100, 255, volume);
 	};
-	for (uint i = 0; i < 2 && _doorDirection; ++i) {
-		if (_doorDirection > 0) {
-			if (_overlayFrame == 2)
-				playDoor(sample);
+	for (uint i = 0; i < ticks && _doorDirection; ++i) {
+		if (_overlayFrame == (_doorDirection > 0 ? open : 0)) {
+			_doorDirection = 0;
+		} else if (lift) {
+			if (_overlayFrame == 19 && _doorDirection < 0)
+				_audio.playEffect(33);
+			_overlayFrame += _doorDirection;
+		} else if (_doorDirection > 0) {
+			if (hall && !_overlayFrame)
+				_audio.playEffect(30);
+			if (!hall && _overlayFrame == 2)
+				playDoor(toHall ? 50 : 51, 255);
 			if (_overlayFrame == wheel)
-				playDoor(54 + randomVariant(2));
+				playDoor(54 + randomVariant(2), 102);
 			if (hall && _overlayFrame == 40)
 				_overlayFrame = wheel;
-			else if (++_overlayFrame == open)
-				_doorDirection = 0;
+			else
+				++_overlayFrame;
 		} else if (_overlayFrame >= lock) {
-			if (_overlayFrame == lock)
-				playDoor(sample);
+			if (hall && _overlayFrame == lock)
+				playDoor(50, 153);
+			if (!hall && _overlayFrame == lock + 1)
+				playDoor(toHall ? 50 : 51, 255);
 			if (_overlayFrame == last) {
 				_overlayFrame = hall ? 40 : 0;
 				if (!hall)
@@ -283,15 +293,16 @@ void RunawayEngine::advanceYachtDoor() {
 			} else {
 				++_overlayFrame;
 			}
+		} else if (_overlayFrame == wheel) {
+			_overlayFrame = lock;
 		} else {
-			if (_overlayFrame == open)
-				playDoor(54 + randomVariant(2));
-			if (!--_overlayFrame) {
-				_doorDirection = 0;
-			} else if (_overlayFrame == wheel) {
-				playDoor(52);
-				_overlayFrame = lock;
-			}
+			if (hall && _overlayFrame == 40)
+				_audio.playEffect(30);
+			if (_overlayFrame == (hall ? 128 : open))
+				playDoor(54 + randomVariant(2), _room->id == kTank ? 128 : 102);
+			if (_overlayFrame == wheel + (toHall ? 2 : 1))
+				playDoor(52, hall ? 102 : 255);
+			--_overlayFrame;
 		}
 	}
 }
@@ -390,16 +401,20 @@ void RunawayEngine::chapterFiveCues(uint first, uint last) {
 		{kTank, 51, 107, 67, 1}, {kTank, 51, 114, 67, 1},
 		{kTank, 51, 151, 67, 1}, {kTank, 51, 155, 67, 1},
 		{kTank, 52, 0, 83, 1}, {kTank, 52, 0, 86, 1}, {kTank, 52, 58, 87, 1},
-		{kLaunch, 8, 6, 88, 1}, {kLaunch, 8, 37, 89, 1}, {kLaunch, 13, 33, 95, 1},
-		{kLaunch, 14, 11, 96, 1}, {kLaunch, 14, 11, 100, 1},
-		{kLaunch, 14, 31, 101, 1}, {kLaunch, 14, 35, 102, 1},
-		{kLaunch, 16, 27, 92, 1}, {kLaunch, 21, 16, 93, 1}, {kLaunch, 21, 45, 98, 1}
+		{kLaunch, 8, 6, 88, 1}, {kLaunch, 8, 37, 89, 1}, {kLaunch, 13, 34, 95, 1},
+		{kLaunch, 14, 12, 96, 1}, {kLaunch, 14, 12, 100, 1},
+		{kLaunch, 14, 32, 101, 1}, {kLaunch, 14, 36, 102, 1},
+		{kLaunch, 16, 28, 92, 1}, {kLaunch, 21, 17, 93, 1}, {kLaunch, 21, 46, 98, 1}
 	};
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
 }
 
 void RunawayEngine::drawChapterFive() {
-	const uint tick = _roomTime / 100;
+	// Some lines are spoken in the dark between shots.
+	if (!_roomFadeIn && !_roomFadeDuration) {
+		_screen.fillRect(Common::Rect(0, kRunawayViewportTop, _screen.w, kRunawayViewportTop + kRunawayViewportHeight), 0);
+		return;
+	}
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
@@ -412,7 +427,7 @@ void RunawayEngine::drawChapterFive() {
 	case kStairwell: drawStairwell(); break;
 	case kTank: drawTank(); break;
 	case kFlashback: {
-		uint joshua = 0, rutger = tick % 37, brian = 0;
+		uint joshua = 0, rutger = _roomTime / 80 % 37, brian = 0;
 		if (anim == 6 && frame <= 64) {
 			joshua = frame;
 		} else if (anim == 8 && frame >= 73) {
@@ -447,7 +462,11 @@ void RunawayEngine::drawChapterFive() {
 		break;
 	}
 	case kLaunch:
-		drawGraphic(_backgroundChunk == 9 ? 12 : 6, tick);
+		if (_backgroundChunk == 20) {
+			drawGraphic(21, _animation ? frame : _npcSpeaking ? 0 : mouth);
+			break;
+		}
+		drawGraphic(_backgroundChunk == 9 ? 12 : 6, _roomTime / 40);
 		if (_backgroundChunk == 15) {
 			drawGraphic(17, anim == 16 ? frame : _npcSpeaking ? mouth : 0);
 			drawGraphic(16, anim == 16 ? frame : _npcSpeaking ? 0 : mouth);
@@ -464,7 +483,7 @@ void RunawayEngine::drawChapterFive() {
 				drawGraphic(14, anim == 14 ? frame : 0);
 			if (anim == 8)
 				drawGraphic(8, frame == 9 && !_npcSpeaking ? 9 + mouth : frame);
-			else if (anim != 13 && anim != 14)
+			else
 				drawBrian();
 		}
 		drawGraphic(_backgroundChunk == 9 ? 10 : 4, 0, -_camera.x);
@@ -472,6 +491,8 @@ void RunawayEngine::drawChapterFive() {
 		break;
 	default: break;
 	}
+	if (_roomFadeDuration)
+		dimRunawayViewport(_screen, _roomFadeIn ? _roomFadeDuration - _commandDelay : _commandDelay, _roomFadeDuration);
 }
 
 // The last prerequisite can come from any of four different rooms.
@@ -479,9 +500,11 @@ void RunawayEngine::checkDive(Item acquired) {
 	if ((acquired == kHelmet || has(kHelmet)) && (acquired == kArticle || has(kArticle)) &&
 			(acquired == kHose || has(kHose)) && (acquired == kNoItem || flag(kTankDrained))) {
 		sayGlobal(302);
+		fadeRoom(500, false);
 		goTo(4170);
 	} else if (acquired == kArticle) {
 		say(29, 16);
+		fadeRoom(500, false);
 		goTo(4102);
 	}
 }
@@ -537,10 +560,16 @@ void RunawayEngine::tryYachtDoor(uint chunk, uint last) {
 
 void RunawayEngine::updateYachtVerbs(uint elapsed) {
 	// The original varies the action under the cursor on a one-second timer.
-	if (_room->id == kHallway) {
-		if (_roomTime % 4000 < elapsed)
+	if (_room->id == kHallway || _room->id == kWheelhouse) {
+		if (_roomTime % 4000 >= elapsed)
+			return;
+		if (_room->id == kHallway)
 			setFlag(kSuitVerb, randomVariant(3));
+		else
+			_yachtVerb = randomVariant(2);
 	} else if (_roomTime % 1000 < elapsed) {
+		if (_room->id == kDeck && !randomVariant(5))
+			_yachtVerb = randomVariant(3);
 		if (_room->id == kSeaLock && !randomVariant(5))
 			setFlag(kTearSign, !flag(kTearSign));
 		if (_room->id == kTank && !randomVariant(5)) {
@@ -563,11 +592,29 @@ const char *RunawayEngine::chapterFiveCaption(byte id, bool use) const {
 		if (id == 14 && (has(kTube) || has(kTubes) || has(kHose)))
 			return "GET ANOTHER DIVING TUBE";
 	}
+	if (_room->id == kWheelhouse && id == 5 && _yachtVerb)
+		return "DISMANTLE COMPUTER EQUIPMENT";
+	if (_room->id == kWorkshop) {
+		if (id == 3 && flag(kTookMarker))
+			return "TAKE ANOTHER MARKER PEN";
+		if (id == 4 && flag(kAskedPad))
+			return "ASK SATURN FOR THE SKETCH PAD";
+		if (id == 5 && flag(kSawStatue) && !flag(kTookTrident))
+			return "TAKE TRIDENT";
+		if (id == 6 && flag(kMagnetRequest) == 1 && flag(kAskedMagnets))
+			return "ASK SATURN FOR THE ELECTRO-MAGNET";
+	}
+	if (_room->id == kDeck && id == 8 && _yachtVerb == 1)
+		return "TAKE A DRAG FROM THE BONG";
+	if (_room->id == kHallway && id == 4 && flag(kPassword))
+		return "ENTER PASSWORD";
 	if (_room->id == kHallway && id == 6) {
 		static const char *const verbs[] = {"MOVE DIVING SUIT", "PUT ON DIVING SUIT", "GET DIVING SUIT"};
 		return verbs[flag(kSuitVerb)];
 	}
 	if (_room->id == kTank) {
+		if (id == 2 && flag(kTestedDoor) && !flag(kBlockedDoor))
+			return "OPEN DOOR TO CARGO HOLD 2";
 		if (id == 4) {
 			if (flag(kCleaning))
 				return flag(kDetectorVerb) ? "TURN ON NEUTRANTONITE DETECTOR" : "DISMANTLE NEUTRANTONITE DETECTOR";
@@ -576,13 +623,12 @@ const char *RunawayEngine::chapterFiveCaption(byte id, bool use) const {
 			static const char *const verbs[] = {"LIFT TANK", "TAKE A SWIM", "GET TANK"};
 			return verbs[flag(kTankVerb)];
 		}
-		if (id == 10 && !flag(kUpperWalkway)) return "GO UP STAIRS";
 		if (id == 5) return flag(kTookTool) ? "GET MORE TOOLS" : "SEARCH TOOL BOX";
+		if (id == 6 && flag(kSawHatches)) return "OPEN HATCHES ON DECK";
+		if (id == 7 && flag(kCalledIntercom)) return "SPEAK WITH SUSHI";
+		if (id == 8 && flag(kOpenedTankDoor)) return "LEAVE THE CARGO HOLD";
+		if (id == 10 && !flag(kUpperWalkway)) return "GO UP THE STAIRS";
 	}
-	if (_room->id == kWorkshop && id == 5 && flag(kSawStatue) && !flag(kTookTrident))
-		return "TAKE TRIDENT";
-	if (_room->id == kWorkshop && id == 3 && flag(kTookMarker))
-		return "GET #";
 	return nullptr;
 }
 

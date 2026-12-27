@@ -50,7 +50,7 @@ const Hotspot kHotspots[] = {
 const ItemAction kItems[] = {
 	{kJugs, 8, 330, nullptr},
 	{kSketchPad, 8, 329, "GIVE # TO @"},
-	{kJugs, 9, 331, nullptr},
+	{kJugs, 9, 331, "RETURN WINE JUGS TO CAMILLE"},
 	{kMarker, 10, 332, nullptr}
 };
 
@@ -261,9 +261,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(29, 2);
 		vm.reply(29, 3);
 		vm.say(29, 4);
+		vm.fadeRoom(500, false);
+		vm.delay(1000);
 		vm.animate(25, 0, 0);
 		vm.music(7, 1000, 0);
 		vm.reply(50, 10, 47);
+		vm.fadeRoom(500, true);
 		// Brian changes the cue card after Dean finishes each pair of lines.
 		for (uint i = 0; i < 2; ++i) {
 			vm.reply(50, 20 + i * 4);
@@ -282,6 +285,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.animate(21, 171, 178);
 		vm.reply(29, 10);
 		vm.animate(21, 189, 214);
+		vm.delay(420);
+		vm.footstep(7, 300, 100);
+		vm.delay(360);
+		vm.footstep(7, 200, 100);
+		vm.delay(360);
 		vm.effect(150);
 		vm.reply(29, 11);
 		vm.say(29, 12);
@@ -373,8 +381,10 @@ void RunawayEngine::enterSeaLock(uint entry) {
 	_position = Common::Point(1460, 494);
 	_facing = 1;
 	if (entry == 4081) {
+		fadeRoom(0, false);
 		animate(45, 0, 0);
 		reply(60, 0, 30);
+		fadeRoom(500, true);
 		reply(60, 1, 47);
 		animate(45, 0, 45);
 		animate(45, 46, 91, true);
@@ -396,8 +406,11 @@ void RunawayEngine::enterSeaLock(uint entry) {
 		setFlag(kMagnetRequest);
 	} else {
 		static const byte firstFrame[] = {35, 55, 65, 45};
+		animate(43, firstFrame[entry - 4082], firstFrame[entry - 4082], true);
+		fadeRoom(500, true);
 		animate(43, firstFrame[entry - 4082], 201);
 	}
+	fadeRoom(500, false);
 	switch (entry) {
 	case 4081: goTo(4161); break;
 	case 4082: goTo(4162); break;
@@ -481,7 +494,7 @@ void RunawayEngine::updateFilmCrewDialogue(uint elapsed) {
 		return;
 	if (_roomTimer) {
 		_roomTimer -= MIN<uint32>(elapsed, _roomTimer);
-		if (_nextFilmLine == 80 && _roomTime % 60 < elapsed && !randomVariant(150))
+		if (_nextFilmLine == 80 && _roomTime % 80 < elapsed && !randomVariant(150))
 			startBackgroundDialogue(40850700 + 10 * randomVariant(5), 46);
 		return;
 	}
@@ -646,7 +659,7 @@ void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
 }
 
 void RunawayEngine::drawSeaLock() {
-	drawGraphic(17, _roomTime / 60);
+	drawGraphic(17, _roomTime / 40);
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
@@ -654,7 +667,7 @@ void RunawayEngine::drawSeaLock() {
 		// The left capsule stays at frame 35 until both doors start closing.
 		const uint capsule = anim == 43 ? frame : 0;
 		const uint light = capsule <= 35 ? 6 : capsule < 40 ? capsule - 29 : 1;
-		drawGraphic(28, _roomTime / 100);
+		drawGraphic(28, _roomTime / 80);
 		drawGraphic(10, capsule > 72);
 		drawGraphic(11, capsule > 72);
 		drawGraphic(41, MAX(35U, capsule));
@@ -674,7 +687,7 @@ void RunawayEngine::drawSeaLock() {
 		const bool behindDoors = (!behindMonitor && _position.y < 467) ||
 			(_position.x > 1330 && _position.x < 1760 && _position.y < 463);
 		if (!behindMonitor)
-			drawGraphic(28, _roomTime / 100);
+			drawGraphic(28, _roomTime / 80);
 		if (!behindDoors) {
 			drawGraphic(10);
 			drawGraphic(11);
@@ -692,7 +705,7 @@ void RunawayEngine::drawSeaLock() {
 		if (_position.x < 690 && _position.y < 323)
 			drawGraphic(7);
 		if (behindMonitor)
-			drawGraphic(28, _roomTime / 100);
+			drawGraphic(28, _roomTime / 80);
 		if (zone == 1 || (zone == 3 && _position.y < 362))
 			drawGraphic(9);
 		if (behindDoors) {

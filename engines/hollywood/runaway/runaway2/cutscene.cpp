@@ -504,7 +504,7 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 	}
 }
 
-bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint count) {
+bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint count, Transition transition) {
 	if (!playing() || !first || first > last || last > _movie.getFrameCount())
 		return false;
 	// Resuming a held shot keeps its reference frames and buffered audio.
@@ -514,6 +514,7 @@ bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint 
 	_screen.clear();
 	_movie.start();
 	uint next = 0;
+	uint fadeOut = 0;
 	while (playing() && _movie.getCurFrame() + 1 < (int)last) {
 		if (_movie.endOfVideo())
 			return false;
@@ -534,6 +535,18 @@ bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint 
 			startLine(cue.line, cue.color);
 		}
 		_screen.copyRectToSurface(*frame, 0, top, Common::Rect(frame->w, frame->h));
+		if (number - first < transition.fadeInFrames)
+			dimRunawayViewport(_screen, number - first, transition.fadeInFrames);
+		// The launch shots have extra footage for longer dubs. Start their
+		// half-second fade only after the last line and cut once it finishes.
+		if (transition.fadeOutFrame && number >= transition.fadeOutFrame && !fadeOut &&
+				(!transition.earliestCut || (next == count && _vm._speechIndex < 0))) {
+			fadeOut = number;
+			if (transition.earliestCut)
+				last = MIN(last, MAX<uint>(transition.earliestCut, fadeOut + 12));
+		}
+		if (fadeOut)
+			dimRunawayViewport(_screen, 12 - MIN(number - fadeOut, 12U), 12);
 		if (_clip == "I16.001" && number >= 2450)
 			dimRunawayViewport(_screen, 2512 - number, 62);
 		if (_clip == "E68.004" && number >= 606)

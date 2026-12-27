@@ -40,14 +40,14 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kTrident, 3, 319, nullptr},
-	{kJugs, 5, 328, nullptr},
-	{kHelmet, 6, 321, nullptr},
+	{kTrident, 3, 319, "FORCE THE DOOR USING THE TRIDENT"},
+	{kJugs, 5, 328, "STORE WINE JUGS IN THE STATE ROOM"},
+	{kHelmet, 6, 321, "PLACE TELEPATHIC HELMET ONTO DIVING SUIT"},
 	{kTube, 6, 322, nullptr},
 	{kTubes, 6, 322, nullptr},
 	{kHose, 6, 322, nullptr},
-	{kSaw, 6, 325, nullptr},
-	{kMarker, 7, 327, nullptr}
+	{kSaw, 6, 325, "DRAW AND QUARTER THE DIVING SUIT"},
+	{kMarker, 7, 327, "SIGN PAINTING"}
 };
 
 const Response kResponses[] = {
@@ -180,13 +180,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(28);
 		vm.approach(1022, 382, 7);
 		vm.say(28, 1);
-		vm.effect(36);
+		// Brian continues down the corridor, out of sight, while he talks.
+		vm.delay(300, true);
+		for (int y = 400; y <= 900; y += 100) {
+			vm.footstep(10, 1148, y, true);
+			vm.delay(400, true);
+		}
+		vm.effect(36, true);
 		vm.say(28, 2);
-		vm.effect(37);
-		vm.effect(38);
+		vm.effect(37, true);
+		vm.effect(38, true);
 		vm.say(28, 3);
+		vm.delay(800);
 		vm.say(28, 4);
 		vm.effect(39);
+		vm.fadeRoom(220, false);
 		vm.setPosition(1022, 382, 3);
 		vm.returnToHallway(true);
 		break;
@@ -221,7 +229,8 @@ void RunawayEngine::enterHallway(uint entry) {
 		if (flag(kSawHose) && !flag(kSawJoshuaAtLift)) {
 			setFlag(kSawJoshuaAtLift);
 			setPosition(512, 418, 5);
-			animate(28, 0, 65);
+			animate(28, 0, 65, true);
+			fadeRoom(250, true);
 			reply(60, 0, 29);
 			moveDoor(11, false);
 			animate(28, 76, 87);
@@ -236,8 +245,10 @@ void RunawayEngine::enterHallway(uint entry) {
 		if (flag(kAskedPad) == 2 && !flag(kSawJoshuaAtDoor)) {
 			setFlag(kSawJoshuaAtDoor);
 			setPosition(1048, 408, 4);
-			animate(30, 0, 43);
+			animate(30, 0, 43, true);
+			fadeRoom(250, true);
 			reply(60, 1, 29);
+			delay(3500, true);
 			moveDoor(18, false);
 			waitForDoor();
 			setPosition(528, 408, 4);
@@ -255,7 +266,9 @@ void RunawayEngine::enterHallway(uint entry) {
 
 void RunawayEngine::returnToHallway(bool wine) {
 	if (wine) {
+		delay(2000);
 		say(0);
+		fadeRoom(1000, true);
 		say(0, 1);
 	} else {
 		movie(58);
@@ -308,7 +321,7 @@ void RunawayEngine::advanceHallway() {
 	if (!_npcFrame || _npcFrame == 20) {
 		if (!_npcFrame ? distance >= 15000 : distance <= 18000)
 			return;
-		_audio.playEffect(30);
+		_audio.playAt(30, 541, 100, 442, 102);
 		_npcDirection = _npcFrame ? -1 : 1;
 	}
 	_npcFrame += _npcDirection;

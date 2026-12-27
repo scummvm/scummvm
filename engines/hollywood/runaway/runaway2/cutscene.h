@@ -57,6 +57,9 @@ private:
 		uint16 frame, line;
 		byte color;
 	};
+	struct Transition {
+		uint16 fadeInFrames, fadeOutFrame, earliestCut;
+	};
 	struct Face {
 		Common::Rect mouth, eyes;
 		byte color;
@@ -78,11 +81,12 @@ private:
 	bool openMovie(const char *clip);
 	bool openColonelMovie();
 	bool openFaces(const char *clip, uint stride = 66);
-	bool play(uint first, uint last, const Cue *cues = nullptr, uint count = 0);
+	bool play(uint first, uint last, const Cue *cues = nullptr, uint count = 0, Transition transition = {0, 0, 0});
 	bool closeUp(uint frame, uint line, uint pose);
 	bool drawFace(uint pose, uint base, bool eyes, byte expression);
 	void movieSound(uint frame);
-	void yachtDialogue(uint line, uint pause = 0);
+	void interviewDialogue(uint line);
+	void diveDialogue(uint line);
 
 	bool openScene(const char *name, uint chunks);
 	bool loadBackground(uint chunk, uint width = kRunawayScreenWidth);

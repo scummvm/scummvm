@@ -40,27 +40,27 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kHelmet, 2, 320, nullptr},
-	{kTubes, 2, 334, nullptr},
-	{kHose, 2, 320, nullptr},
-	{kJugs, 2, 336, nullptr},
-	{kHourglass, 2, 322, nullptr},
-	{kTrident, 2, 339, nullptr},
+	{kHelmet, 2, 320, "GIVE # TO @"},
+	{kTubes, 2, 334, "GIVE # TO @"},
+	{kHose, 2, 320, "GIVE # TO @"},
+	{kJugs, 2, 336, "GIVE # TO @"},
+	{kHourglass, 2, 322, "GIVE # TO @"},
+	{kTrident, 2, 339, "GIVE # TO @"},
 	{kWatchFork, 2, 321, "GIVE # TO @"},
-	{kSketchPad, 2, 323, nullptr},
-	{kArticle, 2, 320, nullptr},
-	{kMagnets, 2, 335, nullptr},
-	{kMarker, 2, 323, nullptr},
-	{0, 2, 325, nullptr},
-	{kSand, 3, 327, nullptr},
+	{kSketchPad, 2, 323, "GIVE # TO @"},
+	{kArticle, 2, 320, "GIVE # TO @"},
+	{kMagnets, 2, 335, "GIVE # TO @"},
+	{kMarker, 2, 323, "GIVE # TO @"},
+	{0, 2, 325, "GIVE # TO @"},
+	{kSand, 3, 327, "FILL THE MUG WITH SAND"},
 	{kSaw, 3, 333, nullptr},
-	{kMarker, 3, 328, nullptr},
+	{kMarker, 3, 328, "LEAVE THE MARKER PEN WHERE IT WAS"},
 	{kSaw, 4, 333, nullptr},
 	{kMarker, 4, 338, nullptr},
-	{kHelmet, 5, 329, nullptr},
-	{kTube, 5, 330, nullptr},
-	{kTubes, 5, 330, nullptr},
-	{kHose, 5, 330, nullptr},
+	{kHelmet, 5, 329, "PUT # ONTO @"},
+	{kTube, 5, 330, "PUT # ONTO @"},
+	{kTubes, 5, 330, "PUT # ONTO @"},
+	{kHose, 5, 330, "PUT # ONTO @"},
 	{kTrident, 5, 331, nullptr},
 	{kSaw, 5, 333, nullptr},
 	{kSaw, 6, 333, nullptr},
@@ -271,7 +271,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(21);
 		vm.approach(1115, 515, 1);
 		vm.say(21, 1);
-		vm.animate(23, 0, 14);
+		vm.animate(23, 0, 0);
+		vm.animate(23, 0, 13);
 		vm.reply(21, 2);
 		vm.say(21, 3);
 		vm.movie(63);
@@ -279,9 +280,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(21, 11);
 		vm.reply(21, 12);
 		vm.reply(21, 13);
-		vm.animate(7, 177, 200);
+		vm.animate(7, 177, 185);
+		vm.animate(7, 186, 200, true);
+		vm.fadeRoom(500, false);
 		vm.delay(1000);
-		vm.animate(7, 205, 217);
+		vm.animate(7, 205, 217, true);
+		vm.fadeRoom(500, true);
 		vm.setPosition(1115, 515, 1);
 		vm.say(21, 20);
 		vm.reply(21, 21);
@@ -326,6 +330,7 @@ void RunawayEngine::enterWorkshop(uint entry) {
 	_position = Common::Point(1115, 515);
 	_facing = 1;
 	if (entry == 4102) {
+		fadeRoom(500, true);
 		reply(0, 3);
 		say(0, 4);
 		reply(0, 5);
@@ -485,8 +490,8 @@ void RunawayEngine::drawWorkshop() {
 	drawGraphic(18);
 	if (anim == 7)
 		drawBrian();
-	else if (!_animation && anim == 23 && !_npcSpeaking)
-		drawGraphic(23, frame + mouth);
+	else if (!_animation && anim == 23 && !_npcSpeaking && _speechIndex >= 0)
+		drawGraphic(23, 14 + mouth);
 	else if (_position.y >= 440)
 		drawActor();
 	drawGraphic(4, 0, 50 - _camera.x / 2);

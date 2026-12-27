@@ -71,6 +71,7 @@ public:
 	void endInventoryAction();
 	void panColiseum(bool up);
 	void tryYachtDoor(uint chunk, uint last);
+	byte yachtVerb() const { return _yachtVerb; }
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	bool isHoundHumming() const { return !_npcTalking && _audio.humming(); }
@@ -114,10 +115,11 @@ public:
 	void reach(uint action, uint trim, uint hold = 0);
 	void effect(uint sample, bool waitForEnd = false);
 	void music(uint track, int fadeOut, int fadeIn) { _commands.push({kMusic, track, fadeOut, fadeIn}); }
-	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
+	void footstep(byte surface, int x, int y, bool duringSpeech = false) { _commands.push({kFootstep, surface, x, y, duringSpeech}); }
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
 	void lockCamera(bool lock) { _commands.push({kLockCamera, lock}); }
-	void delay(uint ms) { _commands.push({kDelay, ms}); }
+	void delay(uint ms, bool duringSpeech = false) { _commands.push({kDelay, ms, 0, 0, duringSpeech}); }
+	void fadeRoom(uint ms, bool fadeIn, bool duringSpeech = false) { _commands.push({kFadeRoom, ms, fadeIn, 0, duringSpeech}); }
 	Common::Point position() const { return _position; }
 	Common::Point mousePosition() const { return _mouse; }
 	void changeFlag(Flag id, byte value = 1);
@@ -141,7 +143,7 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
-		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kInventoryEffect, kLockCamera, kFinish };
+		kMusic, kMoveDoor, kWaitForDoor, kPortraitPose, kInventoryEffect, kLockCamera, kFadeRoom, kFinish };
 	enum { kPortraitAnimation = 0xfe, kReachAnimation = 0xff, kIdeaBank = 7 };
 	enum { kDoubleClickDelay = 500 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
@@ -149,7 +151,9 @@ private:
 		CommandType type;
 		uint32 value;
 		int x, y;
-		Command(CommandType t, uint32 v, int a = 0, int b = 0) : type(t), value(v), x(a), y(b) {}
+		bool duringSpeech;
+		Command(CommandType t, uint32 v, int a = 0, int b = 0, bool overlap = false) :
+			type(t), value(v), x(a), y(b), duringSpeech(overlap) {}
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
@@ -362,7 +366,7 @@ private:
 	void advanceChapterFive();
 	void updateYachtVerbs(uint elapsed);
 	uint openDoorFrame() const;
-	void advanceYachtDoor();
+	void updateYachtDoor(uint elapsed);
 	uint doorFrame(uint bank) const { return _overlay == bank ? _overlayFrame : 0; }
 	byte chapterFiveHotspot(byte id) const;
 	const char *chapterFiveCaption(byte id, bool use) const;
@@ -607,6 +611,8 @@ private:
 	uint _heldAnimation = 0, _heldFrame = 0;
 	bool _reverseAnimation = false;
 	uint32 _animationTick = 0, _roomTimer = 0, _commandDelay = 0;
+	uint32 _roomFadeDuration = 0;
+	bool _roomFadeIn = true;
 	uint32 _speechStart = 0, _speechEnd = 0, _lastTick = 0, _roomTime = 0;
 	Common::U32String _subtitle;
 	bool _dialogue = false;
@@ -647,6 +653,7 @@ private:
 	CabinActions _cabinActions = {};
 	byte _treasureName = 0;
 	bool _offerGrog = false, _askAboutSong = false;
+	byte _yachtVerb = 0;
 	bool _endingCloseup = false;
 	int _outfit = -1;
 	RunawayFont _font;

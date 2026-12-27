@@ -43,17 +43,17 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCaseKey, 6, 321, nullptr},
+	{kCaseKey, 6, 321, "OPEN GLASS CASE"},
 	{kTrident, 6, 325, nullptr},
 	{kSaw, 6, 325, nullptr},
-	{kCaseKey, 8, 321, nullptr},
+	{kCaseKey, 8, 321, "OPEN GLASS CASE"},
 	{kTrident, 8, 325, nullptr},
 	{kSaw, 8, 325, nullptr},
 	{kTube, 9, 322, nullptr},
 	{kTubes, 9, 323, nullptr},
-	{kHose, 9, 324, nullptr},
-	{kJugs, 9, 326, nullptr},
-	{kJugs, 10, 327, nullptr}
+	{kHose, 9, 324, "CONNECT MAKESHIFT HOSE ONTO FIRE HYDRANT"},
+	{kJugs, 9, 326, "FILL THE WINE JUGS WITH WATER"},
+	{kJugs, 10, 327, "RETURN THE WINE JUGS TO CAMILLE"}
 };
 
 const Response kResponses[] = {

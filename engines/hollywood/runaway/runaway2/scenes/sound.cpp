@@ -655,7 +655,7 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{84, 87, 1222, 200, 470, 100}, {88, 89, 1002, 200, 470, 100}, {91, 91, 590, 200, 511, 80},
 		{92, 92, 159, 100, 255, 100}, {93, 93, 100, 100, 102, 80}, {94, 94, 1402, 200, 470, 100},
 		{95, 95, 414, 200, 292, 80}, {96, 96, 740, 200, 363, 100}, {99, 99, 100, 200, 292, 100},
-		{100, 100, 512, 0, 0, 40}, {101, 101, 200, -400, 800, 100}, {102, 102, 1240, 200, 363, 100}, {118, 118, 512, 0, 1024, 100},
+		{101, 101, 200, -400, 800, 100}, {102, 102, 1240, 200, 363, 100}, {118, 118, 512, 0, 1024, 100},
 		{120, 121, 1000, 0, 600, 100}, {122, 123, 1500, 0, 600, 100}, {129, 129, 800, 100, 360, 20},
 		{132, 132, 500, 200, 471, 60}, {133, 133, 374, 200, 360, 60}, {134, 134, 374, 200, 360, 40},
 		{135, 137, 1000, 100, 500, 80}, {139, 139, 662, 200, 471, 60}, {144, 144, 1210, 100, 442, 50},
@@ -690,6 +690,12 @@ uint32 RunawayAudio::playEffect(uint index) {
 
 	if (_room->id == kTank && index == 61)
 		return playAt(index, _listener.x, _listener.y, 0, 230);
+	if (_room->id == kLaunch && (index == 97 || index == 98 || index == 100)) {
+		// The close-up replaces the first loop with a one-shot on the same channel.
+		Ambience &launch = _ambience[2];
+		launch.sample = index;
+		return play("RESOURCE.S05", index, Audio::Mixer::kSFXSoundType, launch.channel, index == 100 ? 102 : 204, index != 98);
+	}
 	if (_room->id == kBeachBar && index == 213)
 		return playAt(index, 718, 0, 542, 255);
 	if (_room->id == kPhotoStand && index >= 150 && index <= 152)

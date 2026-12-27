@@ -517,6 +517,9 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_barPhoto = 0;
 		_barLoops = 0;
 	}
+	_yachtVerb = 0;
+	_roomFadeDuration = 0;
+	_roomFadeIn = true;
 	if (_room->id == kHallway && !restore)
 		setFlag(kSuitVerb, randomVariant(3));
 	if (_room->id == kSeaLock) {
@@ -1151,6 +1154,16 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 		return {324, "BLOCK THE LEVER USING GINA'S #"};
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
 		return {_selected == kMonkey ? 70u : 317u, "PUT # IN @"};
+	if (_room->id == kHallway && id == 3 && _selected == kTrident && flag(kPassword))
+		return {319, "BLOCK THE DOOR SHUT USING THE TRIDENT"};
+	if (_room->id == kStairwell && (id == 6 || id == 8) && has(kCaseKey)) {
+		if (_selected == kTrident)
+			return {325, "FORCE OPEN THE GLASS CASE"};
+		if (_selected == kSaw)
+			return {325, "SMASH OPEN THE GLASS CASE"};
+	}
+	if (_room->id == kTank && id == 1 && _selected == kBroom && flag(kTestedDoor))
+		return {330, "BLOCK THE DOOR USING THE BROOM"};
 
 	for (uint i = 0; i < _room->itemCount; ++i) {
 		const ItemAction &entry = _room->items[i];
@@ -1261,7 +1274,7 @@ void RunawayEngine::drawGraphic(uint chunk, uint frame, int offsetX, int offsetY
 void RunawayEngine::drawRoom() {
 	if (_room->id == kLaunch && _backgroundChunk == 20) {
 		_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, _background.getBounds());
-		drawGraphic(21, _animation ? _animationFrame : _speechIndex >= 0 && !_npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+		drawChapterFive();
 		return;
 	}
 	if (_room->id == kCabin && _backgroundChunk == 31) {

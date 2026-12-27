@@ -31,7 +31,7 @@ namespace {
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"DOOR", {1384, 515}, {1221, 472}, 301, 302, 0, 0, 1, 2, "OPEN DOOR"},
-	{"RED BUTTON", {1384, 515}, {1452, 506}, 303, 304, 0, 0, 1, 2, "PUSH #"},
+	{"RED BUTTON", {1384, 515}, {1452, 506}, 303, 304, 0, 0, 1, 2, "PRESS RED BUTTON"},
 	{"HATCHES", {}, {470, 408}, 305, 306, 0, 0, 1, 2, "OPEN HATCHES"},
 	{"WATER TANK", {}, {705, 469}, 308, 309, 0, 0, 1, 2, nullptr},
 	{"TOOL BOX", {404, 475}, {385, 460}, 310, 311, 0, 0, 1, 2, nullptr},
@@ -39,7 +39,7 @@ const Hotspot kHotspots[] = {
 	{"INTERCOM", {1002, 471}, {1022, 450}, 314, 315, 0, 0, 1, 2, "USE INTERCOM"},
 	{"DOOR", {159, 255}, {159, 254}, 316, 317, 0, 0, 1, 2, "OPEN DOOR"},
 	{"PANEL", {159, 255}, {200, 222}, 318, 319, 0, 0, 1, 2, "ENTER PASSWORD"},
-	{"STAIRS", {159, 255}, {278, 462}, 320, 321, -1, 0, 4, 4, "GO DOWN STAIRS"},
+	{"STAIRS", {159, 255}, {278, 462}, 320, 321, -1, 0, 4, 4, "GO DOWN THE STAIRS"},
 	{"LADDER", {590, 511}, {626, 504}, 322, 323, 0, -1, 1, 2, "GO UP LADDER"},
 	{nullptr, {}, {}, 324, 325, 0, 1, 1, 2, nullptr},
 	{"DOOR-BLOCKING BROOM", {1384, 515}, {1361, 482}, 326, 327, 0, 0, 1, 2, "REMOVE DOOR-BLOCKING BROOM"},
@@ -47,13 +47,13 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kBroom, 1, 330, nullptr},
+	{kBroom, 1, 330, "BRUSH THE DOOR OFF"},
 	{kTube, 1, 331, nullptr},
 	{kTubes, 1, 331, nullptr},
 	{kHose, 1, 331, nullptr},
-	{kMagnets, 3, 333, nullptr},
+	{kMagnets, 3, 333, "CLIMB ON DECK USING THE ELECTRO-MAGNETS"},
 	{kHelmet, 4, 336, nullptr},
-	{kSaw, 13, 335, "CUT @ WITH #"}
+	{kSaw, 13, 335, "CUT DOOR-BLOCKING BROOM"}
 };
 
 const Response kResponses[] = {
@@ -497,6 +497,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.animate(52, 0, 39);
 		vm.say(33, 5);
 		vm.animate(52, 50, 62);
+		vm.fadeRoom(500, false);
 		vm.goTo(4085);
 		break;
 	case 334: vm.say(34, vm.flag(kBlockedDoor) != 0); break;
@@ -540,8 +541,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 } // End of anonymous namespace
 
-const Hotspot kOpenHatches = {"HATCHES", {}, {470, 408}, 305, 307, 0, 0, 4, 4, "GO THROUGH HATCHES"};
-const Hotspot kBlockedTankDoor = {"DOOR", {}, {1221, 472}, 301, 338, 0, 0, 4, 4, "GO THROUGH DOOR"};
+const Hotspot kOpenHatches = {"HATCHES", {}, {470, 408}, 305, 307, 0, 0, 4, 4, "GO OUT ONTO DECK"};
+const Hotspot kBlockedTankDoor = {"DOOR", {}, {1221, 472}, 301, 338, 0, 0, 4, 4, "GO TO CARGO HOLD 2"};
 
 const Room kScene4140 = {
 	kTank, 1560, 600, 53, {0, 0, 536, 0},
@@ -585,7 +586,7 @@ void RunawayEngine::drawTank() {
 	const bool behindDoor = zone >= 10;
 	const bool behindEquipment = !roomAnimation && (behindTank || behindDoor);
 	const uint mouth = !_animation && !_npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	drawGraphic(11, _roomTime / 100);
+	drawGraphic(11, _roomTime / 40);
 	drawGraphic(14, anim == 23 && frame >= 6 && frame < 18 ? 126 : doorFrame(14));
 	uint panel = 0;
 	if (anim == 24 && frame < 35)

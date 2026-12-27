@@ -34,21 +34,21 @@ const Hotspot kHotspots[] = {
 	{"DECK", {470, 506}, {470, 700}, 303, 304, 0, 0, 4, 4, "GO OUT ONTO THE DECK"},
 	{"SUSHI", {752, 523}, {1015, 450}, 305, 306, 0, 1, 3, 3, nullptr},
 	{"PLASMA TV", {}, {820, 225}, 307, 308, 0, 0, 1, 2, "TURN OFF SCREEN"},
-	{"COMPUTER EQUIPMENT", {}, {650, 295}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"COMPUTER EQUIPMENT", {}, {650, 295}, 309, 310, 0, 0, 1, 2, "USE COMPUTER EQUIPMENT"},
 	{"ANTENNA", {}, {650, 295}, 311, 312, 0, 0, 1, 2, nullptr},
 	{"COMMAND POST", {}, {640, 125}, 313, 314, 0, 0, 1, 2, "TAKE CONTROL OF THE YACHT"}
 };
 
 const ItemAction kItems[] = {
-	{kCaseKey, 3, 320, nullptr},
-	{kJugs, 3, 332, nullptr},
-	{kSketchPad, 3, 333, nullptr},
-	{kMarker, 3, 333, nullptr},
-	{0, 3, 321, nullptr},
-	{kHelmet, 5, 325, nullptr},
-	{kMagnets, 5, 325, nullptr},
-	{kHelmet, 6, 325, nullptr},
-	{kMagnets, 6, 325, nullptr}
+	{kCaseKey, 3, 320, "RETURN KEY TO SUSHI"},
+	{kJugs, 3, 332, "GIVE # TO SUSHI"},
+	{kSketchPad, 3, 333, "GIVE # TO SUSHI"},
+	{kMarker, 3, 333, "GIVE # TO SUSHI"},
+	{0, 3, 321, "GIVE # TO SUSHI"},
+	{kHelmet, 5, 325, "CONNECT TELEPATHIC HELMET TO COMPUTER EQUIPMENT"},
+	{kMagnets, 5, 325, "CONNECT ELECTRO-MAGNETS TO COMPUTER EQUIPMENT"},
+	{kHelmet, 6, 325, "CONNECT TELEPATHIC HELMET TO ANTENNA"},
+	{kMagnets, 6, 325, "CONNECT ELECTRO-MAGNETS TO ANTENNA"}
 };
 
 const Response kResponses[] = {
@@ -127,7 +127,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.converse(vm.flag(kCleaning) ? 70 : 0);
 		break;
 	case 307: case 308: vm.say(action - 300, vm.flag(kCleaning)); break;
-	case 310: vm.say(10, vm.flag(kAskedFriends)); break;
+	case 310: vm.say(10, vm.yachtVerb()); break;
 	case 313:
 		vm.say(13, vm.randomVariant(2));
 		vm.setFlag(kSawCommandPost);
@@ -156,6 +156,11 @@ const Room kScene4090 = {
 void RunawayEngine::enterWheelhouse(uint entry) {
 	_position = Common::Point(752, 523);
 	_facing = 1;
+	if (entry >= 4093) {
+		_npcFrame = 60;
+		_npcTalking = true;
+		fadeRoom(500, true);
+	}
 	switch (entry) {
 	case 4091:
 		_position = Common::Point(462, 356);
@@ -181,6 +186,7 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 			say(80, 4);
 			reply(90, 5);
 			reply(90, 6);
+			fadeRoom(500, false);
 			goTo(4150);
 		}
 		break;
@@ -204,7 +210,9 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 			reply(90, 7);
 			say(80, 7);
 			reply(90, 8);
+			fadeRoom(500, false);
 			movie(21);
+			fadeRoom(500, true);
 			for (uint i = 9; i <= 11; ++i) {
 				reply(90, i);
 				say(80, i);
@@ -220,6 +228,7 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 			else
 				reply(entry == 4094 ? 50 : 51, i);
 		}
+		fadeRoom(500, false);
 		goTo(entry == 4094 ? 4081 : 4082);
 		break;
 	case 4096:
@@ -244,6 +253,7 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 		approach(467, 350, 2);
 		reply(0, 40);
 		say(0, 41);
+		fadeRoom(500, false);
 		goTo(4084);
 		break;
 	case 4098: case 4099:
@@ -301,8 +311,15 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 			say(80, 32);
 		}
 		break;
-	case 35: goTo(4150); break;
-	case 36: movie(21); break;
+	case 35:
+		fadeRoom(1000, false);
+		goTo(4150);
+		break;
+	case 36:
+		fadeRoom(1000, false);
+		movie(21);
+		fadeRoom(500, true);
+		break;
 	case 40:
 		if (flag(kMetDean)) {
 			say(80, 41);
@@ -324,6 +341,7 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 			say(80, 72);
 		}
 		reply(90, 70);
+		fadeRoom(1000, false);
 		goTo(flag(kNeedMagnets) ? 4084 : 4083);
 		break;
 	case 73:
@@ -408,7 +426,7 @@ void RunawayEngine::drawWheelhouse() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	drawGraphic(29, _overlayFrame);
-	drawGraphic(31, _roomTime / 100);
+	drawGraphic(31, _roomTime / 80);
 	uint lift = 60;
 	if (anim == 14)
 		lift = frame < 36 ? MIN(26U, frame) : MIN(60U, frame);

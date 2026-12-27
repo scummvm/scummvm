@@ -2046,6 +2046,8 @@ void PlayableScene::runEntryPath(int startX, int startY, byte startFacing, int t
 	_activeActorDrawOrderMode = paletteRegionAt(_activeActorWorldX, _activeActorWorldY);
 	_activeActorCel = 0;
 	_lastViewportScrollActorWorldX = _activeActorWorldX;
+	// Keep prepareGameplayLoop() from restoring a mid-stride pose after a skip.
+	syncActiveActorPoseToGameState();
 	drawPlayableComposite();
 	presentFrame();
 }

@@ -42,22 +42,22 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kHelmet, 2, 321, nullptr},
-	{kBroom, 2, 338, nullptr},
-	{kTube, 2, 336, nullptr},
-	{kTubes, 2, 336, nullptr},
-	{kHose, 2, 336, nullptr},
-	{kSand, 2, 334, nullptr},
-	{kJugs, 2, 333, nullptr},
-	{0, 2, 337, nullptr},
-	{kSand, 4, 323, nullptr},
-	{kBroom, 5, 325, nullptr},
-	{kJugs, 6, 327, nullptr},
-	{0, 6, 328, nullptr},
-	{kTube, 8, 331, nullptr},
-	{kTubes, 8, 331, nullptr},
-	{kHose, 8, 331, nullptr},
-	{kJugs, 8, 332, nullptr},
+	{kHelmet, 2, 321, "RETURN # TO @"},
+	{kBroom, 2, 338, "GET IN BROOM FIGHT WITH RUTGER"},
+	{kTube, 2, 336, "GIVE # TO @"},
+	{kTubes, 2, 336, "GIVE # TO @"},
+	{kHose, 2, 336, "GIVE # TO @"},
+	{kSand, 2, 334, "RETURN # TO @"},
+	{kJugs, 2, 333, "GIVE # TO @"},
+	{0, 2, 337, "GIVE # TO @"},
+	{kSand, 4, 323, "PUT SAND INTO THE PLANTERS"},
+	{kBroom, 5, 325, "SWEEP THE DECK"},
+	{kJugs, 6, 327, "PUT # IN THE REFRIGERATOR"},
+	{0, 6, 328, "PUT # IN THE REFRIGERATOR"},
+	{kTube, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
+	{kTubes, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
+	{kHose, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
+	{kJugs, 8, 332, "EMPTY # INTO THE @"},
 	{kBroom, 9, 340, nullptr},
 	{kHose, 9, 340, nullptr},
 	{kTrident, 9, 340, nullptr}
@@ -218,8 +218,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (action == 312)
 			vm.say(12);
 		break;
-	case 315: vm.say(15, vm.flag(kSawBong)); vm.setFlag(kSawBong); break;
-	case 316: vm.say(16, vm.randomVariant(3)); break;
+	case 315:
+		vm.say(15, vm.flag(kSawBong) ? vm.randomVariant(2) : 0);
+		vm.setFlag(kSawBong);
+		break;
+	case 316: vm.say(16, vm.yachtVerb()); break;
 	case 317:
 		vm.say(17, vm.flag(kDivePlan) != 0);
 		vm.setFlag(kSawHelmet);
@@ -324,6 +327,7 @@ void RunawayEngine::enterDeck(uint entry) {
 				say(80, i);
 				reply(90, i);
 			}
+			fadeRoom(5000, false, true);
 			goTo(4060);
 		}
 		break;
@@ -344,15 +348,19 @@ void RunawayEngine::enterDeck(uint entry) {
 			hearBanging();
 		}
 		break;
-	case 4113:
-		say(80, 6);
-		reply(90, 6);
-		say(80, 7);
-		reply(90, 7);
-		setFlag(kMetRutger);
+	case 4113: case 4114:
+		_npcFrame = 89;
+		_npcTalking = true;
+		fadeRoom(500, true);
+		if (entry == 4113) {
+			say(80, 6);
+			reply(90, 6);
+			say(80, 7);
+			reply(90, 7);
+			setFlag(kMetRutger);
+		}
 		converse();
 		break;
-	case 4114: converse(); break;
 	}
 }
 
@@ -360,6 +368,7 @@ void RunawayEngine::talkToRutger(const Topic &topic) {
 	switch (topic.question) {
 	case 15:
 		reply(90, 5);
+		fadeRoom(5000, false, true);
 		goTo(4060);
 		return;
 	case 19: setFlag(kAskedHelmet); break;

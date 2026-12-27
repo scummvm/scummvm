@@ -20,7 +20,6 @@
  */
 
 #include "common/debug.h"
-#include "common/system.h"
 
 #include "hollywood/monsters/hollywood.h"
 #include "hollywood/monsters/gameplay/dialogue_menu.h"
@@ -63,6 +62,7 @@ const uint kScene7010Chunk9Layer = 8;
 const byte kScene7010ConditionalAmbientSoundCue = 0x0d;
 const byte kScene7010BaseAmbientSoundCue = 0x0b;
 const byte kScene7010SecondaryAmbientSoundCue = 0x0c;
+const byte kScene7010JuniorFastMusicCue = 0x0e;
 const byte kScene7010AmbientMusicCueWithoutChunk9 = 0x0f;
 const byte kScene7010SueInventoryOwner = 1;
 const byte kScene7010HannoverBusinessCardItem = 9;
@@ -79,6 +79,7 @@ const int kScene7010SueReturnTargetY = 0x1c5;
 const uint32 kScene7010ActorPathFrameMillis = 60;
 const uint32 kScene7010SecondaryActorFrameMillis = 150;
 const uint32 kScene7010Chunk8FrameMillis = 75;
+const uint32 kScene7010Chunk8FastFrameMillis = 60;
 const uint32 kScene7010Chunk10FrameMillis = 125;
 const uint32 kScene7010Chunk11SpeechFrameMillis = 125;
 const uint32 kScene7010Chunk14WindowFrameMillis = 60;
@@ -268,97 +269,17 @@ void Scene7010::runCustomEntrySequence() {
 		return;
 	}
 
-	runSueEntryPath(kScene7010SueEntryStartX, kScene7010SueEntryStartY,
-		kScene7010SueEntryTargetX, kScene7010SueEntryTargetY);
-	if (_skipRequested || Engine::shouldQuit() || _vm->isSceneRestartRequested())
-		return;
-
-	runJuniorSpeech();
-}
-
-void Scene7010::runSueEntryPath(int startX, int startY, int targetX, int targetY) {
-	setActiveActorPose(startX, startY, kScene7010SueEntryFacing, kScene7010SueEntryFinalCel);
-	drawCutsceneComposite(true, _activeActorFacing, _activeActorCel,
-		_activeActorWorldX, _activeActorWorldY, false, 0, 0, 0, 0,
-		_activeActorDrawOrderMode);
+	drawPlayableComposite();
 	presentFrame();
-
-	queueActorPathWithPaletteRegionRouting(startX, startY, targetX, targetY,
-		0xff, kScene7010SueEntryFinalCel);
-	if (_actorPathFrames.size() <= 1) {
-		setActiveActorPose(targetX, targetY, kScene7010SueEntryFacing,
-			kScene7010SueEntryFinalCel);
+	if (!walkActiveActorTo(kScene7010SueEntryTargetX, kScene7010SueEntryTargetY,
+			0xff, kScene7010SueEntryFinalCel))
 		return;
-	}
 
-	uint32 chunk8Accumulator = 0;
-	uint32 chunk10Accumulator = 0;
-	uint32 lastMillis = g_system->getMillis();
-	bool stepAdvanced = false;
-	_actorPathPlaybackActive = true;
-
-	for (uint frameIndex = 1; frameIndex < _actorPathFrames.size() &&
-			!_skipRequested && !stepAdvanced && !Engine::shouldQuit(); ++frameIndex) {
-		if (pollEvents(true)) {
-			if (Engine::shouldQuit() || _vm->isSceneRestartRequested()) {
-				_actorPathPlaybackActive = false;
-				return;
-			}
-			stepAdvanced = consumeStepAdvanceRequest();
-			break;
-		}
-
-		const ActorPathFrame &frame = _actorPathFrames[frameIndex];
-		_activeActorWorldX = frame.worldX;
-		_activeActorWorldY = frame.worldY;
-		_activeActorFacing = frame.facing;
-		_activeActorCel = frame.cel;
-		_activeActorDrawOrderMode = frame.drawOrderMode;
-		const uint32 frameStartMillis = g_system->getMillis();
-		drawCutsceneComposite(true, _activeActorFacing, _activeActorCel, _activeActorWorldX, _activeActorWorldY,
-			false, 0, 0, 0, 0, _activeActorDrawOrderMode);
-		presentFrame();
-
-		while (!_skipRequested && !Engine::shouldQuit()) {
-			if (pollEvents(true)) {
-				if (Engine::shouldQuit() || _vm->isSceneRestartRequested()) {
-					_actorPathPlaybackActive = false;
-					return;
-				}
-				stepAdvanced = consumeStepAdvanceRequest();
-				break;
-			}
-			const uint32 elapsed = g_system->getMillis() - frameStartMillis;
-			if (elapsed >= kScene7010ActorPathFrameMillis)
-				break;
-			const uint32 slice = MIN<uint32>(10, kScene7010ActorPathFrameMillis - elapsed);
-			g_system->delayMillis(slice);
-		}
-
-		const uint32 now = g_system->getMillis();
-		const uint32 elapsed = now - lastMillis;
-		lastMillis = now;
-		chunk8Accumulator += elapsed;
-		chunk10Accumulator += elapsed;
-		if (chunk8Accumulator >= kScene7010Chunk8FrameMillis) {
-			setChunk8Frame(chunk8Frame() == 7 ? 0 : chunk8Frame() + 1);
-			if ((chunk8Frame() & 1) != 0)
-				setChunk9Frame(_sceneLayers.layerFrame(kScene7010Chunk9Layer) ^ 1);
-			chunk8Accumulator = 0;
-		}
-		if (chunk10Accumulator >= kScene7010Chunk10FrameMillis) {
-			advanceChunk10IdleFrames();
-			chunk10Accumulator = 0;
-		}
-	}
-
-	_actorPathPlaybackActive = false;
-	const ActorPathFrame &lastFrame = _actorPathFrames.back();
-	_activeActorWorldX = lastFrame.worldX;
-	_activeActorWorldY = lastFrame.worldY;
-	_activeActorFacing = lastFrame.facing;
-	_activeActorCel = lastFrame.cel;
-	_activeActorDrawOrderMode = lastFrame.drawOrderMode;
+	setActiveActorPose(kScene7010SueEntryTargetX, kScene7010SueEntryTargetY,
+		kScene7010SueEntryFacing, kScene7010SueEntryFinalCel);
+	syncActiveActorPoseToGameState();
+	if (!_skipRequested)
+		runJuniorSpeech();
 }
 
 void Scene7010::runJuniorSpeech() {
@@ -595,7 +516,9 @@ void Scene7010::updateG01AmbientAudioAndMusicCues(uint32 delta) {
 	setChunk8Frame(currentCue == kScene7010AmbientMusicCueWithoutChunk9 ? 0x14 : 0);
 	setChunk9Frame(0);
 	updateChunk9Visibility();
-	_chunk8Animation.resetTimer();
+	// Junior taps his feet faster when the courtyard switches to cue 14.
+	_chunk8Animation.reset(chunk8Frame(), currentCue == kScene7010JuniorFastMusicCue ?
+		kScene7010Chunk8FastFrameMillis : kScene7010Chunk8FrameMillis);
 }
 
 void Scene7010::advanceFullscreenAnimation(uint32 delta) {
