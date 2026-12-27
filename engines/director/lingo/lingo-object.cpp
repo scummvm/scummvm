@@ -173,6 +173,7 @@
 #include "director/lingo/xlibs/x/xsoundxfcn.h"
 #include "director/lingo/xlibs/x/xwin.h"
 #include "director/lingo/xlibs/y/yasix.h"
+#include "director/lingo/xtras/a/actimectrl.h"
 #include "director/lingo/xtras/a/actionscriptobjects.h"
 #include "director/lingo/xtras/a/activex.h"
 #include "director/lingo/xtras/a/actkey.h"
@@ -367,6 +368,7 @@ static const struct XLibProto {
 	int type;
 	int version;
 } xlibs[] = {
+	XLIBDEF(ActImeCtrlXtra,		kXtraObj,					500),	// D5
 	XLIBDEF(ActKeyXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(ActionScriptObjectsXtra,	kXtraObj,	900),	// D9
 	XLIBDEF(ActiveXXtra,			kXtraObj,					600),	// D6

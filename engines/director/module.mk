@@ -226,6 +226,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/textxtra.o \
 	lingo/xtras-cast/transitionxtra.o \
 	lingo/xtras-cast/vectorshapextra.o \
+	lingo/xtras/a/actimectrl.o \
 	lingo/xtras/a/actionscriptobjects.o \
 	lingo/xtras/a/activex.o \
 	lingo/xtras/a/actkey.o \
