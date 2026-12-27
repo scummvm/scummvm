@@ -683,6 +683,15 @@ ScriptContext::ScriptContext(const ScriptContext &sc) : Object<ScriptContext>(sc
 	_constants = sc._constants;
 	_properties = sc._properties;
 	_propertyNames = sc._propertyNames;
+	// The values of the script itself and properties added to it stay there
+	if (_objType == kScriptObj) {
+		for (uint i = 0; i < sc._numAddedProps; i++) {
+			_properties.erase(_propertyNames.back());
+			_propertyNames.pop_back();
+		}
+		for (auto &it : _properties)
+			it._value = Datum();
+	}
 	_parentNumber = sc._parentNumber;
 	_scriptId = sc._scriptId;
 
@@ -867,6 +876,12 @@ void ScriptContext::setProp(const Common::String &propName, const Datum &value, 
 		_propertyNames.push_back(propName);
 		_properties[propName] = value;
 	}
+}
+
+void ScriptContext::addProp(const Common::String &propName, const Datum &value) {
+	if (!_properties.contains(propName))
+		_numAddedProps++;
+	setProp(propName, value, true);
 }
 
 Common::String ScriptContext::formatFunctionList(const char *prefix) {

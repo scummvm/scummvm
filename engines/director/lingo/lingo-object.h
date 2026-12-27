@@ -273,6 +273,7 @@ private:
 
 	DatumHash _properties;
 	Common::Array<Common::String> _propertyNames;
+	uint _numAddedProps = 0;	// The last ones in _propertyNames
 	bool _onlyInLctxContexts = false;
 	Cast *_cast = nullptr;
 
@@ -288,6 +289,8 @@ public:
 	void setFactory(bool flag) { _objType = flag ? kFactoryObj : kScriptObj; }
 
 	const Common::Array<Common::String> &getPropertyNames() const { return _propertyNames; }
+	Datum getOwnProp(const Common::String &propName) const { return _properties.getValOrDefault(propName); }	// Without the ancestor, VOID if missing
+	void addProp(const Common::String &propName, const Datum &value);	// Not declared in the script
 
 	void setOnlyInLctxContexts() { _onlyInLctxContexts = true; }
 	bool getOnlyInLctxContexts() { return _onlyInLctxContexts; }
