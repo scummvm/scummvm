@@ -377,14 +377,14 @@ void RoomScriptActionExecutor::scriptAction0BScoobyDooStartAnimation() {
 //
 // Ghidra: executeRoomScriptAction11 (0x000043AC).
 void RoomScriptActionExecutor::scriptAction11StopShaggyLeadMode() {
-	_state.roomBehaviorFlags |= 0x04;
+	_state.roomBehaviorFlags |= kRoomBehaviorSuspendShaggyMovementMask;
 }
 
 // Restores normal Shaggy movement and automatic animation selection.
 //
 // Ghidra: executeRoomScriptAction12 (0x000043B6).
 void RoomScriptActionExecutor::scriptAction12StartShaggyLeadMode() {
-	_state.roomBehaviorFlags &= 0xFB;
+	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorSuspendShaggyMovementMask);
 }
 
 // Play item use/take sound effect.
@@ -424,14 +424,14 @@ void RoomScriptActionExecutor::scriptAction1AStartVanBump() {
 
 	_state.scrollAnimationDelay = static_cast<int8>(_rom.readByte(0x3247C));
 
-	_state.roomBehaviorFlags |= 0x80;
+	_state.roomBehaviorFlags |= kRoomBehaviorVanBumpMask;
 }
 
 // Stop vertical screen bump.
 //
 // Ghidra: executeRoomScriptAction1B (0x00004298).
 void RoomScriptActionExecutor::scriptAction1BStopVanBump() {
-	_state.roomBehaviorFlags &= 0x7F;
+	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorVanBumpMask);
 }
 
 // Reverses lead-actor vertical movement polarity.

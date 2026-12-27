@@ -51,6 +51,35 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::roomBehaviorFlags bits.
+
+// Bit 0: the pending two-object interaction is GIVE, so its prompt reads "to" instead of "with" (USE).
+// Command 0x01 sets it for interaction mode six (GIVE) and clears it for mode five (USE).
+const uint8 kRoomBehaviorGiveInteractionMask = 0x01;
+
+// Bit 1: the camera stops following Shaggy. Actions 0x0D, 0x0F and 0x10 set it; action 0x0E clears it.
+const uint8 kRoomBehaviorCameraLockMask = 0x02;
+
+// Bit 2: Shaggy's normal movement and automatic animation are suspended. Actions 0x11 and 0x12 set and clear it,
+// and the duel (action 0x32) sets it for its duration.
+const uint8 kRoomBehaviorSuspendShaggyMovementMask = 0x04;
+
+// Bit 3: Shaggy is paired with the transition actor, sharing animation, scale and sprite publication.
+// Actions 0x15 and 0x16.
+const uint8 kRoomBehaviorPairedActorMask = 0x08;
+
+// Bit 4: the scripted object sprite is shown. Actions 0x17 and 0x18 set it; action 0x19 clears it.
+const uint8 kRoomBehaviorObjectSpriteVisibleMask = 0x10;
+
+// Bit 5: the object sprite stops at the last entry of its coordinate table. Actions 0x17 and 0x18 set it.
+const uint8 kRoomBehaviorObjectSpriteStopAtEndMask = 0x20;
+
+// Bit 6: the object sprite shows its second four-tile frame. Toggled every eight frames while it is shown.
+const uint8 kRoomBehaviorObjectSpriteSecondFrameMask = 0x40;
+
+// Bit 7: the screen jolts vertically, as when the van drives over bumps. Actions 0x1A and 0x1B.
+const uint8 kRoomBehaviorVanBumpMask = 0x80;
+
 // RuntimeState::transitionFlags bits. Each is set and cleared by room-script actions.
 
 // Bit 0: Up moves Shaggy down the screen and Down moves him up. Actions 0x1F and 0x20.

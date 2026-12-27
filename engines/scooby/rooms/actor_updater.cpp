@@ -200,7 +200,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 
 	if ((_state.displayFlags & kDisplayTransitionMask) == 0) {
 		if ((_state.actorVisibilityBlockFlags & kShaggyActorMask) == 0) {
-			if ((_state.roomBehaviorFlags & kRoomBehaviorDuelMask) == 0) {
+			if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) == 0) {
 				if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0) {
 					if ((_state.transitionFlags & kTransitionCenteredCursorMask) == 0) {
 						requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
@@ -353,7 +353,7 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 		return;
 	}
 
-	if ((_state.roomBehaviorFlags & kRoomBehaviorDuelMask) != 0) {
+	if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) != 0) {
 		if ((_state.duelStateFlags & 0x01) != 0) {
 			updateCameraAndInteractionEntry(maximumX, maximumY);
 		} else {
@@ -897,7 +897,7 @@ void RoomActorUpdater::tryOpenInteractionInterface() {
 			return;
 		}
 
-		if ((_state.roomBehaviorFlags & kRoomBehaviorDuelMask) == 0) {
+		if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) == 0) {
 			requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
 													  _state.actorPositionIndices[kShaggyActorSlot] + 4));
 		}
@@ -1101,7 +1101,7 @@ void RoomActorUpdater::updateActorPrioritiesAndScales() {
 		}
 	}
 
-	if ((_state.roomBehaviorFlags & kRoomBehaviorTransitionScaleMask) != 0) {
+	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) != 0) {
 		uint16 transitionActor = _state.transitionActorIndex;
 		_state.actorHorizontalScaleFactors[transitionActor] = _state.actorHorizontalScaleFactors[kShaggyActorSlot];
 		_state.actorVerticalScaleFactors[transitionActor] = _state.actorVerticalScaleFactors[kShaggyActorSlot];

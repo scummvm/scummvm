@@ -199,13 +199,13 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 		if ((_state.automaticInteractionFlags & kMatchedSelectedInteractionMask) == 0) {
 			bool applyInteractionToggle = false;
 			if (verb == USE) {
-				applyInteractionToggle = (_state.roomBehaviorFlags & kRoomBehaviorInteractionMask) == 0;
-				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorInteractionMask);
+				applyInteractionToggle = (_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) == 0;
+				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
 				if (!applyInteractionToggle) {
 					_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
 				}
 			} else if (verb == GIVE) {
-				_state.roomBehaviorFlags |= kRoomBehaviorInteractionMask;
+				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
 				applyInteractionToggle = (interactionFlags & kAlternateInteractionMask) == 0;
 				if (!applyInteractionToggle) {
 					_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
@@ -319,7 +319,7 @@ void InteractionController::refreshInteractionDisplay() {
 		copyNullTerminatedString(resolveInteractionLabelAddress(_state.currentInteraction), interactionText);
 
 		if ((_state.interactionFlags & kAlternateInteractionMask) != 0) {
-			copyNullTerminatedString((_state.roomBehaviorFlags & kUseToConnectorMask) != 0
+			copyNullTerminatedString((_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) != 0
 										 ? kInteractionToConnectorOffset
 										 : kInteractionWithConnectorOffset,
 									 interactionText);

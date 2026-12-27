@@ -104,7 +104,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 
 		// Ghidra 0x0000FB4A-0x0000FBCB: retain the disabled branch, signed delay branch, four-entry high-byte
 		// cursor cycle, all 22 adjacent phase pairs, and equality-only terminal offset.
-		if ((_state.roomBehaviorFlags & kRoomScrollAnimationMask) != 0) {
+		if ((_state.roomBehaviorFlags & kRoomBehaviorVanBumpMask) != 0) {
 			bool applyPhaseOffsets = true;
 			if (_state.scrollAnimationPhaseOffset < 0) {
 				_state.scrollAnimationDelay--;

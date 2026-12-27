@@ -25,19 +25,19 @@ namespace Scooby {
 
 void RoomScriptCameraPanExecutor::scriptAction0DLockCamera() {
 	// Ghidra 0x00004482-0x00004489: set only the camera-follow lock.
-	_state.roomBehaviorFlags |= 0x02;
+	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
 	// Ghidra 0x0000448A-0x0000448B: return with every other room-behavior flag preserved.
 }
 
 void RoomScriptCameraPanExecutor::scriptAction0EUnlockCamera() {
 	// Ghidra 0x0000448C-0x00004493: clear only the camera-follow lock.
-	_state.roomBehaviorFlags &= 0xFD;
+	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorCameraLockMask);
 	// Ghidra 0x00004494-0x00004495: return with every other room-behavior flag preserved.
 }
 
 void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 	// Ghidra 0x000043C0-0x000043C7: disable automatic camera following without changing other behavior.
-	_state.roomBehaviorFlags |= 0x02;
+	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
 
 	// Ghidra 0x000043C8-0x000043EF: clear only camera-X bit zero, then preserve the separate signed 16-bit
 	// next-tile comparison and its early return.
@@ -72,7 +72,7 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 
 void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
 	// Ghidra 0x00004428-0x0000442F: disable automatic camera following without changing other behavior.
-	_state.roomBehaviorFlags |= 0x02;
+	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
 
 	// Ghidra 0x00004430-0x00004445: align camera X to an even pixel and preserve the zero early return.
 	_state.cameraX &= 0xFFFE;

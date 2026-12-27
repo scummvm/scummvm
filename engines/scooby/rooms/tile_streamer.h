@@ -68,7 +68,6 @@ private:
 	static const int kNameTableColumnCount = 64;
 	static const int kNameTableRowCount = 32;
 	static const uint8 kRightEdgeMask = 0x01;
-	static const uint8 kRoomScrollAnimationMask = 0x80;
 	static const int kRoomScrollPhaseDelayCount = 4;
 	static const int kRoomScrollPhaseDelaysOffset = 0x3247C;
 	static const int kRoomScrollPhaseOffsetsOffset = 0x3244E;

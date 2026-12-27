@@ -46,7 +46,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01(int mode, int16 inter
 	// Ghidra 0x00002482-0x00002491: mode five clears room-behavior bit zero and branches past the independent
 	// mode-six test to the secondary-selector field.
 	if (interactionMode == 5) {
-		_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorModeMask);
+		_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
 		goto TestSecondarySelector;
 	}
 
@@ -56,7 +56,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01(int mode, int16 inter
 		goto StopDispatch;
 	}
 
-	_state.roomBehaviorFlags |= kRoomBehaviorModeMask;
+	_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
 
 TestSecondarySelector:
 	// Ghidra 0x000024A2-0x000024A9: a zero secondary-selector field latches the dispatch stop.

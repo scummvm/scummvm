@@ -59,8 +59,6 @@ private:
 	static const int kActorCount = 6;
 	static const uint8 kCompactSprite48Layout = 0x30;
 	static const uint8 kExtendedSpriteLayout = 0x70;
-	// RoomBehaviorFlags bit 3: Shaggy is paired with the transition actor (room-script actions 0x15 and 0x16).
-	static const uint8 kRoomBehaviorPairedActorMask = 0x08;
 
 	void coupleTransitionAnimation();
 	bool canAdvanceActor(int actor, uint8 actorMask) const;

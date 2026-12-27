@@ -260,7 +260,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 }
 
 void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.roomBehaviorFlags & 0x10) == 0) {
+	if ((_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteVisibleMask) == 0) {
 		return;
 	}
 
@@ -273,17 +273,17 @@ void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInst
 		0x90);
 	coordinateOffset += static_cast<int32>(sizeof(uint16));
 	_state.scriptedCoordinateSprite._coordinateOffset = coordinateOffset;
-	if ((_state.roomBehaviorFlags & 0x20) != 0 && coordinateOffset == kScriptedSpriteYCoordinateByteOffset) {
+	if ((_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteStopAtEndMask) != 0 && coordinateOffset == kScriptedSpriteYCoordinateByteOffset) {
 		_state.scriptedCoordinateSprite._coordinateOffset -= static_cast<int32>(sizeof(uint16));
 	}
 
 	_state.scriptedCoordinateSprite._frameDelay--;
 	if (_state.scriptedCoordinateSprite._frameDelay < 0) {
 		_state.scriptedCoordinateSprite._frameDelay = 7;
-		_state.roomBehaviorFlags ^= 0x40;
+		_state.roomBehaviorFlags ^= kRoomBehaviorObjectSpriteSecondFrameMask;
 	}
 
-	int frameTileOffset = (_state.roomBehaviorFlags & 0x40) == 0 ? 0 : 4;
+	int frameTileOffset = (_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteSecondFrameMask) == 0 ? 0 : 4;
 	addPackedSprite(sprites, packedX, packedY, 0x0500,
 					static_cast<uint16>(_state.scriptedCoordinateSprite._tileAttributes +
 										frameTileOffset));

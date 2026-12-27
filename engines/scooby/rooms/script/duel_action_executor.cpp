@@ -50,7 +50,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	// knockback, cooldown, health, and target-facing value. Prior snapshots and the cached turn step retain
 	// their Work RAM contents because this range does not clear them.
 	_state.duelStateFlags = 0x01;
-	_state.roomBehaviorFlags |= 0x04;
+	_state.roomBehaviorFlags |= kRoomBehaviorSuspendShaggyMovementMask;
 	_state.interactionFlags |= 0x40;
 	_state.actorPositionIndices[kDuelFirstActorSlot] = 0;
 	Common::fill(_duelMomentum.begin(), _duelMomentum.end(), 0);
@@ -427,7 +427,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	_state.actorAnimationDescriptorOffsets[kDuelFirstActorSlot] = 0x32700;
 	_state.actorCompactFrameFlags |= kShaggyActorMask;
 	_state.duelStateFlags &= 0xFE;
-	_state.roomBehaviorFlags &= 0xFB;
+	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorSuspendShaggyMovementMask);
 }
 
 void DuelRoomScriptActionExecutor::initializeDuelPresentation() {

@@ -247,7 +247,6 @@ private:
 
 	static const uint8 kAlternateInteractionMask = 0x01;
 	static const uint8 kConditionEvaluationMask = 0x02;
-	static const uint8 kRoomBehaviorModeMask = 0x01;
 	static const uint8 kSecondaryInteractionLatchMask = 0x20;
 	static const uint8 kStopDispatchMask = 0x01;
 
