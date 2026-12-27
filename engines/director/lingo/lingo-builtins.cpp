@@ -113,6 +113,7 @@ static const BuiltinProto builtins[] = {
 	{ "addProp",		LB::b_addProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "append",			LB::b_append,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "count",			LB::b_count,		1, 1, 400, FBLTIN_LIST },	//			D4 f
+	{ "deleteAll",		LB::b_deleteAll,	1, 1, 400, HBLTIN_LIST },	//			D4 h, undocumented
 	{ "deleteAt",		LB::b_deleteAt,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "deleteOne",		LB::b_deleteOne,	2, 2, 400, HBLTIN_LIST },	//			D4 h, documented in D5
 	{ "deleteProp",		LB::b_deleteProp,	2, 2, 400, HBLTIN_LIST },	//			D4 h
@@ -1226,6 +1227,17 @@ void LB::b_count(int nargs) {
 	}
 
 	g_lingo->push(result);
+}
+
+void LB::b_deleteAll(int nargs) {
+	Datum list = g_lingo->pop();
+	TYPECHECK2(list, ARRAY, PARRAY);
+
+	if (list.type == ARRAY)
+		list.u.farr->arr.clear();
+	else
+		list.u.parr->arr.clear();
+	g_lingo->push(Datum(0));
 }
 
 void LB::b_deleteAt(int nargs) {
