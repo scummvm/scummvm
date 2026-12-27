@@ -190,8 +190,7 @@ bool XObjectWindow::processEvent(Common::Event &event) {
 	const Datum handler = _object->_handler;
 
 	if (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_KEYUP) {
-		if (event.type == Common::EVENT_KEYDOWN && event.kbd.ascii && isVisible())
-			callHandler(handler, "mKeyDown", { Datum((int)event.kbd.ascii) });
+		// The movie gets all keys, mKeyDown is not sent
 		return g_director->getStage()->getMacWindow()->processEvent(event);
 	}
 
