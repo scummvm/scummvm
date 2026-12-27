@@ -47,6 +47,8 @@ struct AlertLayout {
 static const AlertLayout alertMac2 = { 322, 152, -1, -1, 24, 14, 223, 113, 88, 28 };	// Without an icon, also Director 3
 static const AlertLayout alertMac4 = { 396, 186, 31, 21, 84, 18, 291, 141, 88, 28 };
 static const AlertLayout alertMac5 = { 405, 104, 28, 18, 84, 18, 303, 60, 87, 26 };
+static const AlertLayout alertMac7 = { 428, 171, 19, 18, 70, 23, 350, 135, 64, 26 };
+static const AlertLayout alertMac8 = { 374, 110, 23, 15, 75, 15, 298, 72, 64, 26 };
 static const AlertLayout alertWin4 = { 386, 195, 26, 35, 78, 32, 290, 159, 80, 20 };
 static const AlertLayout alertWin5 = { 345, 125, 14, 33, 54, 33, 135, 88, 75, 23 };
 
@@ -72,8 +74,10 @@ protected:
 	const Graphics::Font *windowsFont(const char *name, int size, int slant) const;
 	void drawEdges(const Common::Rect &r, uint32 topLeft, uint32 bottomRight);
 	void drawBevel(Common::Rect r);
+	void drawPattern(int x, int y, const char *row, int width, int repeated);
 	void drawIcon(int x, int y);
 	void drawMacBox();
+	void drawMacOS9Box(const Common::Rect &button, bool pressed);
 	void drawMacButton(const Common::Rect &button, bool isDefault, bool pressed);
 	void drawWindowsBox(const Common::Rect &button, bool pressed);
 
@@ -81,6 +85,8 @@ protected:
 	const Graphics::Font *_textFont;
 	Common::Array<Common::U32String> _lines;
 	bool _windows, _old;
+	bool _wasPressed = false;
+	bool _isMacOS9 = false;	// Director 7 has its own box there, later ones have the alert of the system
 };
 
 AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButtonArray *buttons) :
@@ -88,7 +94,8 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	_windows = g_director->getPlatform() == Common::kPlatformWindows;
 	_old = g_director->getVersion() < 500;
 	const bool isMac2 = !_windows && g_director->getVersion() < 400;
-	_layout = _windows ? (_old ? &alertWin4 : &alertWin5) : isMac2 ? &alertMac2 : (_old ? &alertMac4 : &alertMac5);
+	_isMacOS9 = !_windows && g_director->getVersion() >= 700;
+	_layout = _isMacOS9 ? (g_director->getVersion() < 800 ? &alertMac7 : &alertMac8) : _windows ? (_old ? &alertWin4 : &alertWin5) : isMac2 ? &alertMac2 : (_old ? &alertMac4 : &alertMac5);
 
 	_textFont = _font;
 	if (_windows)
@@ -96,15 +103,16 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	// The Mac fonts have their characters at the places of Mac Roman
 	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin, _lines);
 
-	// The box grows with the text, but Director 4 has a fixed one that we only enlarge when needed
-	const int textSpace = _old ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
+	// The box grows with the text, but Director 4 and 7 have a fixed one that we only enlarge when needed
+	const int textSpace = _layout == &alertMac8 ? _textFont->getFontHeight() : _old || _isMacOS9 ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
 	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - textSpace);
 	const int height = _layout->height + extra;
 
-	// The Mac centres it below the menu bar, only Director 4 has its own place. The ones of Windows are above the centre
+	// The Mac centres it below the menu bar, only Director 4 has its own place. On Mac OS 9 a fifth of the free space is above it. The ones of Windows are above the centre
 	const int space = _screen->h - height;
-	const int top = _windows ? space / 4 : _layout == &alertMac4 ? CLIP(_screen->h / 4 - 35, 0, MAX(space - 1, 0)) : (space + kAlertMenuBarHeight) / 2;
-	const int left = (_screen->w - _layout->width + (_windows ? 0 : 1)) / 2;
+	const int free = _screen->h - kAlertMenuBarHeight - (_layout->height + 1);	// With the shadow
+	const int top = _isMacOS9 ? CLIP(kAlertMenuBarHeight + free / 5, 0, MAX(space - 2, 0)) : _windows ? space / 4 : _layout == &alertMac4 ? CLIP(_screen->h / 4 - 35, 0, MAX(space - 1, 0)) : (space + kAlertMenuBarHeight) / 2;
+	const int left = _isMacOS9 ? (_screen->w - (_layout->width + 1)) / 2 : (_screen->w - _layout->width + (_windows ? 0 : 1)) / 2;
 	_bbox = Common::Rect(Common::Point(left, top), _layout->width, height);
 	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
 	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
@@ -144,9 +152,65 @@ static const uint32 macCautionIcon[kAlertIconSize] = {
 	0x18018018, 0x3003c00c, 0x3003c00c, 0x60018006, 0x60000006, 0xc0000003, 0xffffffff, 0x7ffffffe,
 };
 
+// The one of Mac OS 9 in its colors
+static const char *const macOS9CautionIcon[kAlertIconSize] = {
+	"...............00...............", "..............0000..............",
+	"..............0880..............", ".............00yf00.............",
+	".............08yf80.............", "............00yfyn00............",
+	"............08yfyy80............", "...........00yfyyyn00...........",
+	"...........08yfyyyy80...........", "..........00yfyyyyyn00..........",
+	"..........08yf8448yy80..........", ".........00yfy4004yyn00.........",
+	".........08yfy0000yyy80.........", "........00yfyy0000yyyn00........",
+	"........08yfyy0000yyyy80........", ".......00yfyyy0000yyyyn00.......",
+	".......08yfyyy0000yyyyy80.......", "......00yfyyyy0000yyyyyn00......",
+	"......08yfyyyy0000yyyyyy80......", ".....00yfyyyyy4004yyyyyyn00.....",
+	".....08yfyyyyy8008yyyyyyy80.....", "....00yfyyyyyyy44yyyyyyyyn00....",
+	"....08yfyyyyyyyyyyyyyyyyyy80....", "...00yfyyyyyyyyyyyyyyyyyyyn00...",
+	"...08yfyyyyyyy8008yyyyyyyyy80...", "..00yfyyyyyyyy0000yyyyyyyyyn00..",
+	"..08yfyyyyyyyy0000yyyyyyyyyy80..", ".00yfyyyyyyyyy8008yyyyyyyyyyn00.",
+	".08yfyyyyyyyyyyyyyyyyyyyyyyyy80.", "00nnnnnnnnnnnnnnnnnnnnnnnnnnnn00",
+	"00555555555555555555555555555500", ".000000000000000000000000000000.",
+};
+
+// The default button of Mac OS 9 with its ring: 9 columns of the left and of the right side, the ones between them are the same.
+// The row in the middle is repeated, too
+enum { kMacOS9ButtonRows = 15, kMacOS9ButtonSide = 9, kMacOS9ButtonRepeated = 7 };
+static const char *const macOS9Button[2][kMacOS9ButtonRows] = { {
+	"...200000000002...", "..0dddddddddddc0..", ".0ddaaaaaaaaaaab0.",
+	"2dda7200000027aa82", "0da70bddddddb07a70", "0da2bfffffffdb2a70",
+	"0da0dffddddda70a70", "0da0dfdddddda70a70", "0da0dfdddddaa70a70",
+	"0da2bdaaaaaa772a70", "0da70b777777707a70", "2caa7200000027a872",
+	".0baaaaaaaaaaa870.", "..08777777777770..", "...200000000002...",
+}, {
+	"...200000000002...", "..0dddddddddddc0..", ".0ddaaaaaaaaaaab0.",
+	"2dda7200000027aa82", "0da704444444407a70", "0da244555555672a70",
+	"0da045566666780a70", "0da045666666780a70", "0da045666667780a70",
+	"0da246777777882a70", "0da707888888807a70", "2caa7200000027a872",
+	".0baaaaaaaaaaa870.", "..08777777777770..", "...200000000002...",
+} };
+
+// Draws a row of pixels: 0 to f are greys, y and n yellow and brown, dots are left out. The one in the middle is repeated
+void AlertDialog::drawPattern(int x, int y, const char *row, int width, int repeated) {
+	for (int i = 0; i < width; i++) {
+		if (row[i] != '.') {
+			const uint32 grey = (row[i] <= '9' ? row[i] - '0' : row[i] - 'a' + 10) * 0x111111;
+			const int count = i == width / 2 ? repeated + 1 : 1;
+			_screen->hLine(x, y, x + count - 1, color(row[i] == 'y' ? 0xffff00 : row[i] == 'n' ? 0xcc9966 : grey));
+			x += count;
+		} else {
+			x++;
+		}
+	}
+}
+
 // Windows has a similar one with a shadow
 void AlertDialog::drawIcon(int x, int y) {
 	const uint32 black = color(0), yellow = color(0xffff00), shadow = color(0x808080);
+	if (_isMacOS9) {
+		for (int i = 0; i < kAlertIconSize; i++)
+			drawPattern(x, y + i, macOS9CautionIcon[i], kAlertIconSize, 0);
+		return;
+	}
 	if (!_windows) {
 		for (int i = 0; i < kAlertIconSize; i++)
 			for (int j = 0; j < kAlertIconSize; j++)
@@ -185,6 +249,44 @@ void AlertDialog::drawMacBox() {
 	_screen->frameRect(r, black);
 	r.grow(-1);
 	_screen->fillRect(r, back);
+}
+
+void AlertDialog::drawMacOS9Box(const Common::Rect &button, bool pressed) {
+	const bool isSystem = _layout == &alertMac8;
+	const uint32 edges[2][2] = {
+		{ isSystem ? 0xff9999u : 0xbbbbbbu, isSystem ? 0xff6666u : 0x555555u },
+		{ 0xffffff, 0x999999 }
+	};
+	Common::Rect r(_bbox);
+	_screen->fillRect(r, color(isSystem ? 0xdddddd : 0xffffff));
+	_screen->frameRect(r, color(0));
+	_screen->hLine(r.left + 2, r.bottom, r.right, color(0));
+	_screen->vLine(r.right, r.top + 2, r.bottom, color(0));
+	for (int i = 0; i < 2; i++) {
+		r.grow(-1);
+		drawEdges(r, color(edges[i][0]), color(edges[i][1]));
+		_screen->setPixel(r.right - 1, r.top, color(edges[0][0]));
+		_screen->setPixel(r.left, r.bottom - 1, color(edges[0][0]));
+	}
+
+	for (int y = 0; y < button.height(); y++) {
+		const int after = y - (button.height() - kMacOS9ButtonRows);
+		drawPattern(button.left, button.top + y, macOS9Button[pressed][MAX(MIN<int>(y, kMacOS9ButtonRepeated), after)], 2 * kMacOS9ButtonSide, button.width() - 2 * kMacOS9ButtonSide);
+	}
+
+	// Director 7 draws the ring first, so the corners of the button are white until it is pressed
+	_wasPressed |= pressed;
+	if (isSystem || _wasPressed)
+		return;
+	r = button;
+	r.grow(-3);
+	for (int i = 0; i < 2; i++) {
+		const int y = i ? r.bottom - 1 : r.top, next = i ? y - 1 : y + 1;
+		_screen->hLine(r.left, y, r.left + 1, color(0xffffff));
+		_screen->hLine(r.right - 2, y, r.right - 1, color(0xffffff));
+		_screen->setPixel(r.left, next, color(0xffffff));
+		_screen->setPixel(r.right - 1, next, color(0xffffff));
+	}
 }
 
 // The rect of the default button is the one of its ring
@@ -257,6 +359,8 @@ void AlertDialog::paint() {
 	const bool pressed = _pressedButton == 0 && _mouseOverPressedButton;
 	if (_windows) {
 		drawWindowsBox(button, pressed);
+	} else if (_isMacOS9) {
+		drawMacOS9Box(button, pressed);
 	} else {
 		drawMacBox();
 		drawMacButton(button, true, pressed);
