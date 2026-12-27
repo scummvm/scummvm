@@ -88,6 +88,7 @@ bool RunawayEngine::Cutscene::attack() {
 	uint door = _vm.flag(kDoorOpen) ? 18 : 0;
 	uint pirate = 145;
 	uint globe = 0;
+	uint32 nextFrame = _system->getMillis();
 	auto draw = [&](uint chunk, uint frame) {
 		_vm.updateBackgroundDialogue();
 		background();
@@ -97,7 +98,8 @@ bool RunawayEngine::Cutscene::attack() {
 		if (pirate != 145 && pirate >= 41) layer(14, pirate);
 		layer(chunk, frame);
 		layer(6, globe);
-		show();
+		showFrame(nextFrame, 40);
+		globe = MIN<uint>(36, globe + 1);
 	};
 	auto animate = [&](uint chunk, uint first, uint last) {
 		for (uint i = first; i <= last && playing(); ++i) {
@@ -108,9 +110,9 @@ bool RunawayEngine::Cutscene::attack() {
 				if (i == 145) startLine(1820);
 				if (i == 198)
 					_audio.playAt(105, 550, 100, 101, 255);
-				if (i >= 159 && i <= 256) {
-					pirate = MIN<uint>(82, i - 159);
-					door = MAX(door, MIN<uint>(18, i - 159));
+				if (i >= 159 && i <= 241) {
+					pirate = i - 159;
+					door = MAX(door, MIN<uint>(18, pirate + 1));
 					if (pirate == 3 || pirate == 14 || pirate == 27 || pirate == 38 || pirate == 50)
 						_audio.playFootstep(5, 512, 0);
 					if (pirate == 56)
@@ -120,16 +122,29 @@ bool RunawayEngine::Cutscene::attack() {
 				}
 			}
 			draw(chunk, i);
-			globe = MIN<uint>(36, globe + 1);
-			wait(60);
 		}
 	};
 	auto speak = [&](uint frame, uint line) {
+		if (!playing())
+			return;
 		startLine(line);
-		while (playing() && _vm._speechIndex >= 0) {
+		while (playing() && _vm._speechIndex >= 0)
 			draw(8, frame + _audio.mouth(_system->getMillis() - _vm._speechStart));
-			wait(50);
+	};
+	// The pirate starts talking as soon as he reaches the globe. Brian's
+	// reaction keeps running independently, then holds for the rest of the line.
+	auto pirateLine = [&](uint line, uint &brian, uint last) {
+		if (!playing())
+			return;
+		startLine(line, 51);
+		while (playing() && (_vm._speechIndex >= 0 || brian < last)) {
+			pirate = 82;
+			if (_vm._speechIndex >= 0)
+				pirate += _audio.mouth(_system->getMillis() - _vm._speechStart);
+			draw(8, brian);
+			brian = MIN(brian + 1, last);
 		}
+		pirate = 82;
 	};
 	_audio.playAt(109, 600, 10, 200, 179);
 	animate(10, 0, 60);
@@ -137,32 +152,36 @@ bool RunawayEngine::Cutscene::attack() {
 	speak(14, 1814);
 	animate(8, 25, 75);
 	speak(75, 1815);
-	effect(102);
+	if (!_skipped)
+		effect(102);
 	animate(8, 86, 140);
 	_vm.stopBackgroundDialogue();
-	waitLine();
 	static const Cue shout[] = {{1, 1817, 51}};
 	if (!play(1, 51, shout, ARRAYSIZE(shout)))
 		return false;
 	waitLine();
-	animate(8, 141, 256);
+	nextFrame = _system->getMillis();
+	animate(8, 141, 241);
 	waitLine();
-	say(1822, 51);
-	say(1823, 51);
+	uint brian = 242;
+	pirateLine(1822, brian, 256);
+	pirateLine(1823, brian, 256);
+	if (_skipped)
+		return false;
 	music(4, 128);
 	startLine(1824);
 	animate(8, 257, 265);
 	waitLine();
-	startLine(1825, 51);
-	animate(8, 266, 293);
-	waitLine();
+	brian = 266;
+	pirateLine(1825, brian, 293);
 	speak(293, 1826);
+	if (_skipped)
+		return false;
 	startLine(1830);
 	for (pirate = 93; pirate < 145 && playing(); ++pirate) {
 		if (pirate == 135 || pirate == 143)
 			_audio.playAt(pirate == 135 ? 103 : 104, 512, 10, 20, 255);
 		draw(8, 293);
-		wait(60);
 	}
 	animate(12, 0, 126);
 	waitLine();
@@ -180,27 +199,36 @@ bool RunawayEngine::Cutscene::dream() {
 	if (!loadLayer(8) || !loadLayer(10) || !loadLayer(12))
 		return false;
 	music(5, 102);
+	const int camera = 560;
 	uint tick = 0;
+	uint32 nextFrame = _system->getMillis();
 	auto draw = [&](uint line, byte color, uint first, uint last) {
+		if (!playing())
+			return;
 		startLine(line, color);
-		for (uint i = first; playing() && (i <= last || _vm._speechIndex >= 0); ++i) {
-			background(560);
-			layer(6, 0, -560);
-			layer(5, 1, -560);
-			layer(12, MIN<uint>(28, i), -560);
-			layer(4, 0, -560);
-			layer(8, MIN<uint>(57, tick), -560);
-			layer(7, 0, -560);
-			layer(10, MIN<uint>(57, tick), -560);
-			layer(3, 0, -560);
-			show();
-			++tick;
-			wait(60);
+		for (uint i = first; playing() && (i <= last || _vm._speechIndex >= 0); ++i, ++tick) {
+			uint frame = MIN(last, i);
+			if (line == 1833 && _vm._speechIndex >= 0)
+				frame += _audio.mouth(_system->getMillis() - _vm._speechStart);
+			background(camera);
+			layer(6, 0, -camera);
+			layer(5, _vm.flag(kDrawersOpen), -camera);
+			layer(12, frame, -camera);
+			layer(4, 0, -camera);
+			// The two actors share a clock, but only the first reverses at frame 57.
+			const uint phase = tick % 114;
+			layer(8, phase <= 57 ? phase : 114 - phase, -camera);
+			layer(7, 0, -camera);
+			layer(10, MIN<uint>(57, tick), -camera);
+			layer(1, 0, -camera);
+			layer(2, 0, -camera - camera / 2);
+			layer(3, 0, -camera + (340 - camera) / 2);
+			showFrame(nextFrame, 80);
 		}
 	};
-	draw(1831, 47, 0, 27);
+	draw(1831, 47, 0, 28);
 	draw(1833, 51, 28, 28);
-	draw(1834, 51, 29, 49);
+	draw(1834, 51, 38, 49);
 	if (!closeUp(262, 1832, 0))
 		return false;
 	say(1835, 47);
@@ -210,15 +238,18 @@ bool RunawayEngine::Cutscene::dream() {
 	say(1842, 47);
 	say(1843, 47);
 	say(1844, 47);
-	say(1846, 47);
-	return !_skipped;
+	if (_skipped)
+		return false;
+	startLine(1846, 47);
+	return true;
 }
 
 bool RunawayEngine::Cutscene::laboratory() {
-	static const Cue wake[] = {{363, 0, 47}};
-	if (!play(363, 434, wake, ARRAYSIZE(wake)))
+	// The last voice from the dream carries over the cut back to the lab.
+	if (!play(363, 434))
 		return false;
 	waitLine();
+	say(0, 47);
 	say(1, 30);
 	if (!play(434, 470) || !closeUp(470, 2, 1))
 		return false;
@@ -232,63 +263,95 @@ bool RunawayEngine::Cutscene::laboratory() {
 	for (uint i = 9; i <= 29; i += 2)
 		if (!loadLayer(i))
 			return false;
+	// Bank 21 contains Brian's two seated poses and the turns between them.
+	// Bank 27 takes over when he crosses the room. Keep the other actors and
+	// the equipment moving while a voice finishes or the camera pans.
+	static const struct {
+		byte line, color, first, last;
+	} shots[] = {
+		{0, 0, 0, 14}, {10, 12, 14, 14}, {11, 30, 25, 32}, {12, 12, 32, 32},
+		{13, 47, 32, 25}, {14, 12, 14, 14}, {20, 12, 14, 14}, {21, 47, 14, 14},
+		{22, 12, 14, 14}, {23, 47, 14, 14}, {0, 0, 25, 32}, {30, 12, 32, 32},
+		{31, 30, 32, 32}, {32, 29, 43, 48}, {40, 12, 48, 48}, {41, 29, 48, 48},
+		{0, 0, 48, 48}, {42, 29, 48, 48}, {43, 29, 0, 40}, {44, 12, 40, 40},
+		{45, 29, 40, 40}, {46, 12, 40, 40}, {47, 29, 40, 40}
+	};
 	int camera = 860;
-	uint tick = 0;
-	auto draw = [&](uint line, byte color, uint frames) {
-		startLine(line, color);
-		for (uint i = 0; playing() && (i < frames || _vm._speechIndex >= 0); ++i, ++tick) {
-			if (line == 32)
-				camera = MAX(0, camera - 30);
-			if (line == 43 && (i == 6 || i == 12 || i == 22 || i == 30 || i == 38))
-				_audio.playAt(174 + _vm.randomVariant(2), 512, 100, 469, 255);
+	uint time = 0, nextActor = 80, turn = 0, soldier = 0;
+	uint32 nextFrame = _system->getMillis();
+	for (const auto &shot : shots) {
+		if (!playing())
+			return false;
+		if (shot.line)
+			startLine(shot.line, shot.color);
+		const bool walking = shot.line >= 43;
+		const bool pan = shot.line == 32;
+		const uint pause = !shot.line && shot.first == 48 ? 2000 : 0;
+		const uint start = time;
+		uint pose = pan ? 32 : shot.first;
+		bool blink = false;
+		while (playing()) {
+			const uint elapsed = time - start;
+			if (pan && elapsed >= 500 && !turn) {
+				turn = time;
+				pose = shot.first;
+			}
+			if (pan && elapsed >= 1000)
+				camera = MAX(0, 860 - 30 * (int)((elapsed - 1000) / 10));
+
+			if (time >= nextActor) {
+				nextActor += 80;
+				if (shot.line || shot.first) {
+					if (soldier == 31 && !turn)
+						soldier = 0;
+					else if (soldier < 71)
+						++soldier;
+				}
+				if (pose != shot.last && (!pan || turn)) {
+					if (walking && (pose == 6 || pose == 12 || pose == 22 || pose == 30 || pose == 38))
+						_audio.playAt(174 + _vm.randomVariant(2), 512, 100, 469, 255);
+					pose = pose < shot.last ? pose + 1 : pose - 1;
+				}
+				blink = !blink && shot.color != 12 && (pose == 14 || pose == 32 || (walking && pose == 40)) &&
+						!_vm.randomVariant(20);
+			}
+
+			const byte mouth = _vm._speechIndex < 0 ? 0 : _audio.mouth(_system->getMillis() - _vm._speechStart);
+			uint brian = shot.line == 13 && pose == 25 ? 14 : pose;
+			if (shot.color == 12 && brian != 48)
+				brian += mouth;
+			const uint bank = walking ? 27 : 21;
 			background(camera);
-			layer(13, tick % 48, -camera);
-			layer(15, tick % 96, -camera);
+			layer(13, time / 40 % 48, -camera);
+			layer(15, time / 80 % 96, -camera);
 			layer(7, 0, -camera);
 			layer(19, 1, -camera);
 			layer(9, 6, -camera);
 			layer(11, 6, -camera);
-			const byte mouth = _vm._speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _vm._speechStart) : 0;
-			if (line < 43) {
-				layer(21, MIN<uint>(43, tick), -camera);
-				layer(23, MIN<uint>(35, tick), -camera);
-				if (line >= 30) layer(25, 28, -camera);
+			layer(bank, brian, -camera);
+			if (blink)
+				layer(bank, walking ? 49 : pose == 14 ? 23 : 41, -camera);
+			if (turn) {
+				const uint frame = MIN<uint>(34, 28 + (time - turn) / 80);
+				layer(23, frame, -camera);
+				layer(25, frame, -camera);
 			} else {
-				layer(27, MIN<uint>(40, tick) + (color == 12 ? mouth : 0), -camera);
+				layer(23, pose < 14 ? 35 : shot.color == 47 ? mouth : 0, -camera);
+				layer(25, shot.color == 30 ? mouth : 0, -camera);
 			}
-			if (line >= 32)
-				layer(29, (line < 43 ? MIN<uint>(71, tick) : 71) + (color == 29 ? mouth : 0), -camera);
+			layer(29, soldier + (soldier == 71 && shot.color == 29 ? mouth : 0), -camera);
 			layer(17, 1, -camera);
 			layer(6, 0, -2 * camera);
 			_layers[4].draw(_screen, Common::Point(900 - 2 * camera, kRunawayViewportTop + 100), 0);
 			layer(5, 0, -camera - camera / 4);
-			show();
-			wait(60);
+			const uint delay = pan && elapsed >= 1000 && camera ? 10 : 40;
+			showFrame(nextFrame, delay);
+			time += delay;
+			if (pose == shot.last && _vm._speechIndex < 0 && time - start >= pause && (!pan || !camera) &&
+					(shot.line != 40 || soldier == 71))
+				break;
 		}
-	};
-	draw(10, 12, 14);
-	draw(11, 30, 0);
-	draw(12, 12, 0);
-	draw(13, 47, 0);
-	draw(14, 12, 0);
-	draw(20, 12, 0);
-	draw(21, 47, 0);
-	draw(22, 12, 0);
-	draw(23, 47, 0);
-	draw(30, 12, 0);
-	draw(31, 30, 0);
-	tick = 0;
-	draw(32, 29, 30);
-	draw(40, 12, 0);
-	draw(41, 29, 0);
-	wait(2000);
-	draw(42, 29, 0);
-	tick = 0;
-	draw(43, 29, 40);
-	draw(44, 12, 0);
-	draw(45, 29, 0);
-	draw(46, 12, 0);
-	draw(47, 29, 0);
+	}
 	static const Face face[] = {
 		{Common::Rect(280, 222, 783, 587), Common::Rect(321, 69, 850, 219), 29}
 	};

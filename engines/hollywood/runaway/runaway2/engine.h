@@ -89,10 +89,10 @@ public:
 		byte table = 2, boxes = 1, crates = 0, symbols = 0, slot = 0;
 	};
 	TempleActions &templeActions() { return _templeActions; }
-	struct CabinActions {
-		byte chess, camille, shackles;
+	struct PirateActions {
+		byte chess, camille, shackles, jump, bottle, cask, dress, notice;
 	};
-	const CabinActions &cabinActions() const { return _cabinActions; }
+	const PirateActions &pirateActions() const { return _pirateActions; }
 	void background(uint chunk) { _commands.push({kBackground, chunk}); }
 	void sayGlobal(uint row, uint variant = 0);
 	void replyGlobal(uint row, uint variant, byte color) { _commands.push({kReply, row * 100 + variant * 10, color}); }
@@ -413,6 +413,8 @@ private:
 	void chapterSixCues(uint first, uint last);
 	void enterCabin(uint entry);
 	void enterBalcony(uint entry);
+	void initBalconyAnimations();
+	void advanceBalcony();
 	void updateBalconyDialogue(uint elapsed);
 	void enterPassage(uint entry);
 	void enterOffice();
@@ -424,6 +426,10 @@ private:
 	void playHoundTune();
 	void drawBalcony();
 	void drawPassage();
+	void loadPassageMap();
+	void drawSmallPassageBrian(RunawayActor::RenderParams &params);
+	void expandPassage();
+	void startSwordTrap();
 	void advancePassage();
 	void drawOffice();
 	void drawTreasure();
@@ -433,6 +439,8 @@ private:
 	uint _backgroundChunk = 0;
 	byte chapterSixHotspot(byte id) const;
 	const char *chapterSixCaption(byte id, bool use) const;
+	const char *chapterSixItemCaption(byte id) const;
+	void updatePirateVerbs(uint elapsed);
 	const char *chapterSixItem(byte id) const;
 	uint chapterSixFrame(byte id) const;
 	void inspectChapterSix(Item item);
@@ -523,6 +531,7 @@ private:
 		byte sample, variants;
 	};
 	void animationCues(uint first, uint last);
+	void startRoomFade(uint duration, bool fadeIn);
 	uint animationFrameTime() const;
 	void animationFootstep(byte surface, uint bank, uint frame);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
@@ -650,7 +659,8 @@ private:
 	uint _barLoops = 0;
 	byte _barPhoto = 0;
 	byte _turretFrame = 0;
-	CabinActions _cabinActions = {};
+	PirateActions _pirateActions = {};
+	byte _balconyFrames[5] = {};
 	byte _treasureName = 0;
 	bool _offerGrog = false, _askAboutSong = false;
 	byte _yachtVerb = 0;
@@ -662,6 +672,7 @@ private:
 	MenuButtons _buttons;
 	TurtleMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes;
+	Common::Array<byte> _smallPassageMask;
 	byte _quicksandZones[256] = {};
 	ChunkArchive _archive;
 	Common::Array<RoomGraphic> _graphics;

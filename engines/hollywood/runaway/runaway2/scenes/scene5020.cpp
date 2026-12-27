@@ -43,32 +43,32 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kGrog, 2, 330, nullptr},
-	{kNail, 2, 331, nullptr},
-	{kPaperweight, 2, 330, nullptr},
-	{kLetterOpener, 2, 330, nullptr},
-	{kBoard, 2, 325, nullptr},
-	{kSoap, 2, 330, nullptr},
-	{kGrog, 3, 330, nullptr},
-	{kNail, 3, 331, nullptr},
-	{kPaperweight, 3, 330, nullptr},
-	{kLetterOpener, 3, 330, nullptr},
-	{kSoap, 3, 330, nullptr},
-	{kDemonDog, 4, 328, nullptr},
-	{0, 4, 327, nullptr},
-	{kGrog, 5, 321, nullptr},
-	{0, 6, 326, nullptr},
-	{kDemonDog, 7, 329, nullptr},
-	{kNail, 8, 323, nullptr},
-	{kPaperweight, 8, 322, nullptr},
-	{kLetterOpener, 8, 324, nullptr},
-	{0, 9, 326, nullptr},
-	{0, 10, 326, nullptr}
+	{kGrog, 2, 330, "BREAK GLASS WITH #"},
+	{kNail, 2, 331, "SCRATCH GLASS WITH THE NAIL"},
+	{kPaperweight, 2, 330, "BREAK GLASS WITH #"},
+	{kLetterOpener, 2, 330, "BREAK GLASS WITH #"},
+	{kBoard, 2, 325, "RESTORE BOARD'S LOST HONOR BY RETURNING ITS STATUS AS A WINDOW SILL"},
+	{kSoap, 2, 330, "BREAK GLASS WITH #"},
+	{kGrog, 3, 330, "BREAK GLASS WITH #"},
+	{kNail, 3, 331, "SCRATCH GLASS WITH THE NAIL"},
+	{kPaperweight, 3, 330, "BREAK GLASS WITH #"},
+	{kLetterOpener, 3, 330, "BREAK GLASS WITH #"},
+	{kSoap, 3, 330, "BREAK GLASS WITH #"},
+	{kDemonDog, 4, 328, "LOUDLY YELL \"LOOK WHAT I'VE DONE WITH YOUR MATE, YOU FILTHY SWINE!\""},
+	{0, 4, 327, "SHOW # TO THE PIRATES"},
+	{kGrog, 5, 321, "FILL THE HANGING BOTTLE WITH GROG"},
+	{0, 6, 326, "THROW # ONTO THE DECK"},
+	{kDemonDog, 7, 329, "GIVE SEED REMAINS TO DEMON DOG"},
+	{kNail, 8, 323, "FIX WINDOW SILL USING THE NAIL"},
+	{kPaperweight, 8, 322, "SMASH THE WINDOW SILL"},
+	{kLetterOpener, 8, 324, "DETACH WINDOW SILL USING THE MULTI-PURPOSE LETTER-OPENER"},
+	{0, 9, 326, "THROW # ONTO THE DECK"},
+	{0, 10, 326, "THROW # ONTO THE DECK"}
 };
 
 void pourGrog(RunawayEngine &vm) {
 	if (!vm.flag(kFullGrog)) {
-		const uint variant = vm.randomVariant(4);
+		const uint variant = vm.pirateActions().bottle;
 		vm.say(21, variant == 3 ? 2 : variant == 2 ? 3 : variant ? 1 + vm.randomVariant(2) : 0);
 		if (variant == 3) {
 			vm.delay(500);
@@ -324,6 +324,8 @@ void RunawayEngine::enterBalcony(uint entry) {
 				}
 				approach(479, 787, 0);
 				moveHead(RunawayHeadMovement::kUp, 2);
+			} else if (i == 2) {
+				changeFlag(kVisitedBalcony);
 			} else if (i == 3) {
 				animate(8, 1, 24, true);
 			} else if (i == 12) {
@@ -332,7 +334,6 @@ void RunawayEngine::enterBalcony(uint entry) {
 			reply(0, i, colors[i]);
 		}
 		approach(479, 787, 4);
-		setFlag(kVisitedBalcony);
 	} else if (flag(kPiratesGone)) {
 		// The pirates finish eating while Brian is away from the balcony.
 		if (flag(kSeedPile) == 1) {
@@ -349,6 +350,30 @@ void RunawayEngine::enterBalcony(uint entry) {
 	_roomTimer = (byte)((20 + randomVariant(40)) * 12) * 80;
 }
 
+void RunawayEngine::initBalconyAnimations() {
+	const uint first = randomVariant(8);
+	for (uint i = 0; i < ARRAYSIZE(_balconyFrames); ++i) {
+		if (flag(kVisitedBalcony) && !flag(kPiratesGone))
+			_balconyFrames[i] = 0;
+		else if (first >= ARRAYSIZE(_balconyFrames))
+			_balconyFrames[i] = randomVariant(10) / 7;
+		else
+			_balconyFrames[i] = i < first ? 0 : randomVariant(_graphics[10 + 2 * i].frameCount());
+	}
+}
+
+void RunawayEngine::advanceBalcony() {
+	// Each layer runs to completion. The pirates' first exchange stops new
+	// cycles until the bottle has been filled and the crew has gone.
+	static const byte chances[] = {10, 12, 8, 6, 14};
+	const bool active = !flag(kVisitedBalcony) || flag(kPiratesGone);
+	for (uint i = 0; i < ARRAYSIZE(_balconyFrames); ++i) {
+		byte &frame = _balconyFrames[i];
+		if (frame || (active && !randomVariant(chances[i])))
+			frame = (frame + 1) % _graphics[10 + 2 * i].frameCount();
+	}
+}
+
 void RunawayEngine::updateBalconyDialogue(uint elapsed) {
 	if (_entry != 5020 || flag(kPiratesGone) || _animation == 8 || _heldAnimation == 8) {
 		if (_backgroundLine >= 0)
@@ -362,8 +387,8 @@ void RunawayEngine::updateBalconyDialogue(uint elapsed) {
 	if (_inventory || _roomTime % 80 >= elapsed)
 		return;
 
-	if ((_npcFrame > 0 && _npcFrame < 24) || (_npcFrame >= 38 && _npcFrame < 54)) {
-		if (++_npcFrame == 54)
+	if ((_npcFrame > 0 && _npcFrame < 24) || (_npcFrame >= 25 && _npcFrame < 55)) {
+		if (++_npcFrame == 55)
 			_npcFrame = 0;
 	}
 	if (_backgroundLine >= 0) {
@@ -398,7 +423,6 @@ void RunawayEngine::updateBalconyDialogue(uint elapsed) {
 }
 
 void RunawayEngine::drawBalcony() {
-	const uint tick = _roomTime / 80;
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (anim == 40) {
@@ -407,8 +431,8 @@ void RunawayEngine::drawBalcony() {
 		drawActor();
 		return;
 	}
-	for (uint i = 10; i <= 18; i += 2)
-		drawGraphic(i, tick + i * 7);
+	for (uint i = 0; i < ARRAYSIZE(_balconyFrames); ++i)
+		drawGraphic(10 + 2 * i, _balconyFrames[i]);
 	drawGraphic(6, flag(kSill));
 	if (flag(kPiratesGone))
 		drawGraphic(5);

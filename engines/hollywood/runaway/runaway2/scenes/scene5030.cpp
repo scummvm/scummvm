@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/endian.h"
 #include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
@@ -44,23 +45,23 @@ const Hotspot kHotspots[] = {
 
 const ItemAction kItems[] = {
 	{kBoard, 4, 326, nullptr},
-	{kLetterOpener, 5, 330, nullptr},
+	{kLetterOpener, 5, 330, "FIGHT IN A DUEL"},
 	{kBoard, 5, 324, nullptr},
-	{kPaperweight, 6, 328, nullptr},
-	{kLetterOpener, 6, 328, nullptr},
-	{kBoard, 6, 328, nullptr},
-	{0, 6, 329, nullptr},
-	{kDemonDog, 7, 323, nullptr},
-	{kSoap, 7, 325, nullptr},
-	{0, 7, 327, nullptr},
-	{kNail, 8, 331, nullptr},
-	{kLetterOpener, 8, 331, nullptr},
-	{kNail, 9, 331, nullptr},
-	{kLetterOpener, 9, 331, nullptr},
-	{kPaperweight, 10, 332, nullptr},
-	{kLetterOpener, 10, 332, nullptr},
-	{kBoard, 10, 332, nullptr},
-	{0, 10, 329, nullptr}
+	{kPaperweight, 6, 328, "KILL OFF RUSSIAN MONGREL"},
+	{kLetterOpener, 6, 328, "KILL OFF RUSSIAN MONGREL"},
+	{kBoard, 6, 328, "KILL OFF RUSSIAN MONGREL"},
+	{0, 6, 329, "GIVE # TO RUSSIAN MONGREL"},
+	{kDemonDog, 7, 323, "PUT DEMON DOG INTO THE CASK"},
+	{kSoap, 7, 325, "THROW SOAP INTO THE CASK"},
+	{0, 7, 327, "THROW # INTO THE CASK"},
+	{kNail, 8, 331, "TEAR APART @ WITH THE #"},
+	{kLetterOpener, 8, 331, "TEAR APART @ WITH THE #"},
+	{kNail, 9, 331, "TEAR APART @ WITH THE #"},
+	{kLetterOpener, 9, 331, "TEAR APART @ WITH THE #"},
+	{kPaperweight, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
+	{kLetterOpener, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
+	{kBoard, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
+	{0, 10, 329, "GIVE # TO ORNAMENTAL PIRATE"}
 };
 
 const Topic kTopics[] = {
@@ -165,7 +166,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 307: vm.say(7, vm.flag(kTrap)); break;
 	case 308: openHold(vm); break;
-	case 311: case 312: case 315: case 318: case 319:
+	case 311: case 312: case 315: case 319:
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
 	case 313:
@@ -179,7 +180,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 314:
 		if (!vm.flag(kSawCask)) {
 			vm.say(13);
-			vm.setFlag(kSawCask);
 			vm.delay(500);
 			vm.say(14);
 			break;
@@ -193,6 +193,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			else
 				vm.sayGlobal(25);
 			break;
+		case 3: vm.sayGlobal(25); break;
 		default: vm.sayGlobal(11); break;
 		}
 		break;
@@ -203,6 +204,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		case 2: vm.sayGlobal(32, vm.randomVariant(2)); break;
 		}
 		break;
+	case 318: vm.say(18, vm.pirateActions().dress); break;
 	case 320:
 		vm.approach(682, 480, 3);
 		vm.say(20, vm.randomVariant(4));
@@ -317,6 +319,53 @@ const Room kScene5030 = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
+
+// The French GOG release has a 28% version of RESOURCE.E03, padded to
+// 1024x600. Keep the scripts, walk targets and saved positions in room
+// coordinates. Brian still needs the original mask when drawn into the art.
+static int passageCoordinate(int value) {
+	return (value * 28 + 50) / 100;
+}
+
+void RunawayEngine::loadPassageMap() {
+	if (_archive.chunkSize(1) != 8247 || _archive.chunkSize(4) != 1974)
+		return;
+
+	const int width = _room->width;
+	const int height = passageCoordinate(_room->height);
+	_smallPassageMask.assign(_mask.begin(), _mask.begin() + height * width);
+	for (uint y = 0; y < _room->height; ++y) {
+		const int row = MIN(height - 1, passageCoordinate(y)) * width;
+		for (int x = 0; x < width; ++x)
+			_mask[y * width + x] = _smallPassageMask[row + passageCoordinate(x)];
+	}
+	// Each pair of zones has 20 waypoints, followed by the route table.
+	for (uint i = 0; i < 51 * 51 * 80; i += 2) {
+		byte *coord = &_routes[i];
+		const uint value = READ_LE_UINT16(coord);
+		if (value != 0xffff)
+			WRITE_LE_UINT16(coord, (value * 100 + 14) / 28);
+	}
+}
+
+void RunawayEngine::drawSmallPassageBrian(RunawayActor::RenderParams &params) {
+	params.position.x = passageCoordinate(params.position.x);
+	params.position.y = passageCoordinate(params.position.y);
+	params.height = passageCoordinate(params.height);
+	_actor.draw(_screen, params, _smallPassageMask, _maps);
+}
+
+void RunawayEngine::expandPassage() {
+	// Expand the composited layers in place before drawing the interface.
+	const int height = passageCoordinate(_room->height);
+	for (int y = _room->height - 1; y >= 0; --y) {
+		const int row = MIN(height - 1, passageCoordinate(y));
+		const uint16 *src = (const uint16 *)_screen.getBasePtr(0, kRunawayViewportTop + row);
+		uint16 *dst = (uint16 *)_screen.getBasePtr(0, kRunawayViewportTop + y);
+		for (int x = _room->width - 1; x >= 0; --x)
+			dst[x] = src[passageCoordinate(x)];
+	}
+}
 
 void RunawayEngine::enterPassage(uint entry) {
 	_facing = 3;
@@ -437,6 +486,15 @@ void RunawayEngine::enterPassage(uint entry) {
 	}
 }
 
+static const byte kSwordFirst[] = {0, 22, 43, 66};
+static const byte kSwordLast[] = {21, 42, 65, 85};
+
+void RunawayEngine::startSwordTrap() {
+	_npcFrame = kSwordFirst[randomVariant(ARRAYSIZE(kSwordFirst))];
+	_npcDirection = 1;
+	_npcHold = 2 + randomVariant(10);
+}
+
 void RunawayEngine::advancePassage() {
 	if (flag(kGuardGone)) {
 		if (_speechIndex >= 0 && _npcSpeaking && _speechColor == kHoundColor)
@@ -466,38 +524,40 @@ void RunawayEngine::advancePassage() {
 			_overlayFrame = 21;
 		return;
 	}
-	if (flag(kTrap) != 1 || _animation == 27)
+	if (flag(kTrap) != 1 || _animation == 19 || _animation == 27)
 		return;
 	// The third table in the passage mask marks the tiles that trigger the trap.
 	if (!_npcHold) {
+		// A slow update can finish a swing and tick again before the queued
+		// door or board animation has had a chance to start.
+		if (!_walk.active() && !_commands.empty() && _commands.front().type == kAnimate)
+			return;
 		if (_position.x < 0 || _position.x >= (int)_room->width || _position.y < 0 || _position.y >= (int)_room->height ||
 				_maps[512 + _mask[_position.y * _room->width + _position.x]] != 1)
 			return;
-		_npcHold = 2 + randomVariant(10);
+		startSwordTrap();
+		return;
 	}
-	static const byte first[] = {0, 22, 43, 66};
-	static const byte last[] = {21, 42, 65, 85};
-	if (!_npcFrame) {
-		_npcFrame = first[randomVariant(4)];
-		_npcDirection = 1;
+	for (uint i = 0; i < ARRAYSIZE(kSwordFirst); ++i) {
+		if (_npcFrame == kSwordLast[i]) {
+			_npcDirection = -1;
+			_npcFrame = kSwordFirst[i] + (i == 3 ? 1 : 2);
+			return;
+		}
+		if (_npcDirection < 0 && _npcFrame == kSwordFirst[i]) {
+			_npcFrame = --_npcHold ? kSwordFirst[randomVariant(ARRAYSIZE(kSwordFirst))] : 0;
+			_npcDirection = 1;
+			return;
+		}
 	}
 	switch (_npcFrame) {
 	case 2: case 6: case 13:
 	case 24: case 27: case 30: case 34: case 37:
 	case 46: case 50: case 53: case 57:
 	case 68: case 72: case 75: case 81: case 84:
-		_audio.playEffect(71 + randomVariant(4));
+		if (_npcDirection > 0 || _npcFrame == 24)
+			_audio.playEffect(71 + randomVariant(4));
 		break;
-	}
-	for (uint i = 0; i < ARRAYSIZE(first); ++i) {
-		if (_npcFrame == last[i]) {
-			_npcDirection = -1;
-			_npcFrame = first[i] + 2;
-		} else if (_npcDirection < 0 && _npcFrame == first[i] + 1U) {
-			--_npcHold;
-			_npcFrame = 0;
-			return;
-		}
 	}
 	_npcFrame += _npcDirection;
 }
@@ -529,20 +589,19 @@ void RunawayEngine::drawPassage() {
 		drawGraphic(23, 1);
 	if (anim == 34 || anim == 30) {
 		drawGraphic(25);
-		if (anim == 34) {
-			drawGraphic(30, frame + 1);
+		drawGraphic(30, anim == 34 ? frame + 1 : frame ? MAX<uint>(57, frame + 48) : 0);
+		drawGraphic(32, 0);
+		if (anim == 34)
 			drawGraphic(34, frame);
-		} else {
-			drawGraphic(30, frame ? MAX<uint>(57, frame + 48) : 0);
+		else
 			drawGraphic(36, frame <= 25 ? MAX(0, (int)frame - 1) : frame <= 34 ? 25 : frame - 9);
-		}
 		drawGraphic(29);
 	} else {
 		drawGraphic(30);
 		drawGraphic(32, 1);
 		if (anim == 19)
 			drawGraphic(21, frame);
-		else if (flag(kTrap) == 1 && _npcFrame && anim != 27)
+		else if (flag(kTrap) == 1 && _npcHold && anim != 27)
 			drawGraphic(17, _npcFrame);
 		// Brian steps over the fallen guard, who stirs and then drops back down.
 		const bool stepping = anim == 15 || (anim == 25 && frame >= 36);

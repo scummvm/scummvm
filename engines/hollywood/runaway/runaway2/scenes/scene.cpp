@@ -454,6 +454,9 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		maskChunk = 12;
 	if (!loadWalkMap(*source, maskChunk))
 		return false;
+	_smallPassageMask.clear();
+	if (_room->id == kPassage)
+		loadPassageMap();
 	if (_room->id == kTemple)
 		setTempleLevel(restore ? flag(kUpperPlatform) != 0 : entry == 7023);
 	if (entry == 2062) {
@@ -536,6 +539,10 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_seatedFrame = entry == 5010 && !restore ? 0 : 75;
 	}
 	_parrotFrame = 0;
+	if (chapter == 6 && (newChapter || restore))
+		_pirateActions = PirateActions();
+	if (_room->id == kBalcony)
+		initBalconyAnimations();
 	_offerGrog = _room->id == kOffice && randomVariant(2);
 	_doorDirection = 0;
 	if (_room->id == kHummers) {
@@ -854,6 +861,8 @@ bool RunawayEngine::canWalkToZone(byte zone) const {
 		return zone <= 11 && (flag(kWazowskiAway) || (zone != 5 && zone != 6));
 	case kTank:
 		return flag(kUpperWalkway) ? zone == 1 : zone >= 2 && zone <= 6;
+	case kPassage:
+		return zone != 4 || flag(kTrap) == 2;
 	case kTreasure:
 		if (flag(kGallery))
 			return zone == 1;
@@ -885,7 +894,8 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 	// use the zones behind the scenery, which determine the actor's draw order.
 	if (!scripted) {
 		Common::Array<byte> floor;
-		if (_room->id == kBeach || _room->id == kTemple || _room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
+		if (_room->id == kBeach || _room->id == kTemple || _room->id == kLookout || _room->id == kTank ||
+				_room->id == kPassage || _room->id == kTreasure) {
 			floor.assign(_maps.begin(), _maps.begin() + 256);
 			for (byte &zone : floor) {
 				if (!canWalkToZone(zone))
@@ -1529,7 +1539,11 @@ void RunawayEngine::drawBrian() {
 	} else {
 		ready = _bodyIdle || _actor.setFrame(_facing, _walk.frame(), head);
 	}
-	if (ready)
+	if (!ready)
+		return;
+	if (!_smallPassageMask.empty())
+		drawSmallPassageBrian(params);
+	else
 		_actor.draw(_screen, params, _mask, _maps);
 }
 

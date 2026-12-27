@@ -67,6 +67,7 @@ private:
 
 	bool playing();
 	void show();
+	void showFrame(uint32 &nextFrame, uint interval);
 	void black();
 	void fade(uint duration, bool fadeIn);
 	void wait(uint ms);

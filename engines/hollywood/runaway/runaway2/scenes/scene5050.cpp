@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
@@ -42,31 +43,31 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kDemonDog, 2, 325, nullptr},
-	{kNail, 6, 323, nullptr},
-	{kPaperweight, 6, 324, nullptr},
-	{kLetterOpener, 6, 323, nullptr},
-	{kBoard, 6, 324, nullptr},
-	{kNail, 7, 323, nullptr},
-	{kPaperweight, 7, 324, nullptr},
-	{kLetterOpener, 7, 323, nullptr},
-	{kBoard, 7, 324, nullptr},
-	{kNail, 8, 323, nullptr},
-	{kPaperweight, 8, 324, nullptr},
-	{kLetterOpener, 8, 323, nullptr},
-	{kBoard, 8, 324, nullptr},
-	{kNail, 9, 323, nullptr},
-	{kPaperweight, 9, 324, nullptr},
-	{kLetterOpener, 9, 323, nullptr},
-	{kBoard, 9, 324, nullptr},
-	{kNail, 10, 323, nullptr},
-	{kPaperweight, 10, 324, nullptr},
-	{kLetterOpener, 10, 323, nullptr},
-	{kBoard, 10, 324, nullptr},
-	{kNail, 11, 323, nullptr},
-	{kPaperweight, 11, 324, nullptr},
-	{kLetterOpener, 11, 323, nullptr},
-	{kBoard, 11, 324, nullptr}
+	{kDemonDog, 2, 325, "MAKE DEMON DOG SWALLOW HIS BLOODY TREASURE"},
+	{kNail, 6, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 6, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kNail, 7, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 7, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kNail, 8, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 8, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kNail, 9, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 9, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kNail, 10, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 10, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kNail, 11, 323, "TEAR THE PORTRAIT"},
+	{kPaperweight, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
+	{kLetterOpener, 11, 323, "TEAR THE PORTRAIT"},
+	{kBoard, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}
 };
 
 void stairs(RunawayEngine &vm, bool left) {
@@ -154,9 +155,12 @@ void loot(RunawayEngine &vm) {
 				vm.delay(cue.duration);
 		}
 		vm.say(4, 12);
+		vm.fadeRoom(4500, false);
 		vm.changeFlag(kLootedHold);
 		vm.changeFlag(kGallery);
 		vm.background(12);
+		vm.animate(25, 10, 10, true);
+		vm.fadeRoom(500, true);
 		vm.animate(25, 10, 24, true);
 		vm.say(4, 13);
 		vm.animate(25, 25, 30);
@@ -242,8 +246,9 @@ void RunawayEngine::drawTreasure() {
 	const bool roomAnimation = anim && anim != kReachAnimation;
 	if (anim == 25) {
 		const uint frame = _animation ? _animationFrame : _heldFrame;
+		const uint mouth = _speechIndex < 0 ? 0 : _audio.mouth(_system->getMillis() - _speechStart);
 		drawGraphic(25, frame);
-		drawGraphic(24, frame > 24 ? frame : 10);
+		drawGraphic(24, frame > 24 ? frame : 10 + mouth);
 	} else if (anim || flag(kLootedHold) || _position.y < 397) {
 		drawActor();
 	}

@@ -585,8 +585,10 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		const char *pattern = itemAction(id).caption;
 		if (!pattern)
 			pattern = "USE # WITH @";
-		if (_room->id == kOffice && _selected == kGrog && id == 9 && flag(kFullGrog))
-			pattern = _offerGrog ? "INVITE @ TO SOME GROG" : "GIVE # TO @";
+		if (chapterSix()) {
+			if (const char *caption = chapterSixItemCaption(id))
+				pattern = caption;
+		}
 		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))
 			pattern = "MAKE ANOTHER HOLE IN THE ICE";
 		if (_room->id == kOutside && _selected == kChainsaw && id == 6 && flag(kNeedDisguise))

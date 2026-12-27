@@ -35,7 +35,7 @@ const Hotspot kHotspots[] = {
 	{"BOTTLE", {593, 409}, {550, 350}, 307, 308, 0, 0, 1, 2, "TAKE #"},
 	{"PAPERWEIGHT", {}, {608, 355}, 309, 310, 0, 0, 1, 2, "TAKE #"},
 	{"DAGGER", {}, {670, 345}, 311, 312, 0, 0, 1, 2, "TAKE #"},
-	{"CABINET", {803, 353}, {780, 336}, 313, 314, 0, 1, 1, 2, "OPEN #"},
+	{"CABINET", {803, 353}, {780, 336}, 313, 314, 0, 1, 1, 2, "OPEN THE CABINET"},
 	{"CHESS BOARD TABLE", {}, {720, 466}, 315, 316, 0, 0, 1, 2, "PLAY CHESS"},
 	{"GLOBE", {1150, 393}, {1180, 406}, 317, 318, 0, 1, 1, 2, "SPIN GLOBE"},
 	{"JAPANESE ARMOR", {}, {1002, 326}, 319, 320, 0, 0, 1, 2, "PUT ON THE JAPANESE ARMOR"},
@@ -54,47 +54,47 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{0, 1, 350, nullptr},
-	{kPaperweight, 2, 351, nullptr},
-	{kBoard, 2, 351, nullptr},
-	{kDemonDog, 10, 359, nullptr},
-	{kDragonTongue, 11, 338, "USE # WITH @"},
-	{kSeeds, 12, 358, nullptr},
-	{kCertificate, 12, 358, nullptr},
-	{kBoard, 12, 358, nullptr},
-	{kDragonTongue, 12, 358, nullptr},
-	{kVoucher, 12, 358, nullptr},
-	{kSeeds, 14, 358, nullptr},
-	{kCertificate, 14, 358, nullptr},
-	{kBoard, 14, 358, nullptr},
-	{kDragonTongue, 14, 358, nullptr},
-	{kVoucher, 14, 358, nullptr},
-	{kGrog, 15, 357, nullptr},
-	{kSeeds, 15, 352, nullptr},
-	{kLetterOpener, 15, 340, "GIVE # TO @"},
-	{kBoard, 15, 369, nullptr},
-	{kIdol, 15, 360, nullptr},
-	{kDemonDog, 15, 354, nullptr},
-	{kVoucher, 15, 360, nullptr},
-	{kFunnel, 15, 353, nullptr},
-	{kSoap, 15, 356, nullptr},
-	{kSeeds, 17, 339, "GIVE # TO @"},
-	{kLetterOpener, 17, 355, nullptr},
-	{kBoard, 17, 369, nullptr},
-	{kIdol, 17, 360, nullptr},
-	{kVoucher, 17, 360, nullptr},
+	{0, 1, 350, "THROW # ONTO THE BALCONY"},
+	{kPaperweight, 2, 351, "HIT THE SHIELD WITH #"},
+	{kBoard, 2, 351, "HIT THE SHIELD WITH #"},
+	{kDemonDog, 10, 359, "PUT DEMON DOG INTO THE JAPANESE ARMOR"},
+	{kDragonTongue, 11, 338, "TIE THE SEVEN-TAILED DRAGON'S TONGUE TO THE BARS ON THE DOOR"},
+	{kSeeds, 12, 358, "CUT # WITH @"},
+	{kCertificate, 12, 358, "CUT # WITH @"},
+	{kBoard, 12, 358, "CUT # WITH @"},
+	{kDragonTongue, 12, 358, "CUT # WITH @"},
+	{kVoucher, 12, 358, "CUT # WITH @"},
+	{kSeeds, 14, 358, "CUT # WITH @"},
+	{kCertificate, 14, 358, "CUT # WITH @"},
+	{kBoard, 14, 358, "CUT # WITH @"},
+	{kDragonTongue, 14, 358, "CUT # WITH @"},
+	{kVoucher, 14, 358, "CUT # WITH @"},
+	{kGrog, 15, 357, "GIVE THE BOTTLE TO CAMILLE"},
+	{kSeeds, 15, 352, "GIVE SUNFLOWER SEEDS TO CAMILLE"},
+	{kLetterOpener, 15, 340, "THROW LETTER-OPENER TO @"},
+	{kBoard, 15, 369, "POKE @"},
+	{kIdol, 15, 360, "GIVE # TO @"},
+	{kDemonDog, 15, 354, "GIVE CAMILLE A LOVELY LITTLE PET"},
+	{kVoucher, 15, 360, "GIVE # TO @"},
+	{kFunnel, 15, 353, "PLACE FUNNEL ON CAMILLE"},
+	{kSoap, 15, 356, "GIVE BODY-CLEANER TO CAMILLE"},
+	{kSeeds, 17, 339, "GIVE SUNFLOWER SEEDS TO THE PARROT"},
+	{kLetterOpener, 17, 355, "STAB @"},
+	{kBoard, 17, 369, "POKE @"},
+	{kIdol, 17, 360, "GIVE # TO @"},
+	{kVoucher, 17, 360, "GIVE # TO @"},
 	{kLetterOpener, 18, 337, "REMOVE @ WITH #"},
-	{kNail, 19, 341, "OPEN @ WITH #"},
-	{kPaperweight, 19, 348, nullptr},
-	{kLetterOpener, 19, 349, nullptr},
-	{kPaperweight, 20, 345, "SHOOT #"},
-	{kSeeds, 21, 358, nullptr},
-	{kCertificate, 21, 358, nullptr},
-	{kBoard, 21, 358, nullptr},
-	{kDragonTongue, 21, 358, nullptr},
-	{kVoucher, 21, 358, nullptr},
-	{kDemonDog, 22, 367, nullptr},
-	{0, 22, 366, nullptr}
+	{kNail, 19, 341, "FORCE SHACKLES OPEN WITH THE NAIL"},
+	{kPaperweight, 19, 348, "SMASH SHACKLES BY HITTING WITH THE PAPERWEIGHT"},
+	{kLetterOpener, 19, 349, "FORCE SHACKLES OPEN WITH THE LETTER-OPENER"},
+	{kPaperweight, 20, 345, "LAUNCH THE PAPERWEIGHT LIKE A PROJECTILE USING THE SHOOTING DEVICE OF DRACONIC INSPIRATION"},
+	{kSeeds, 21, 358, "CUT # WITH @"},
+	{kCertificate, 21, 358, "CUT # WITH @"},
+	{kBoard, 21, 358, "CUT # WITH @"},
+	{kDragonTongue, 21, 358, "CUT # WITH @"},
+	{kVoucher, 21, 358, "CUT # WITH @"},
+	{kDemonDog, 22, 367, "PUT DEMON DOG INTO THE MING\xc2\xa9 SPITTOON"},
+	{0, 22, 366, "THROW # INTO THE @"}
 };
 
 const Topic kTopics[] = {
@@ -262,7 +262,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 316:
-		vm.say(16, vm.cabinActions().chess < 2 ? 0 : vm.cabinActions().chess - 1);
+		vm.say(16, vm.pirateActions().chess < 2 ? 0 : vm.pirateActions().chess - 1);
 		break;
 	case 317:
 		vm.say(17, vm.flag(kFedParrot) ? (vm.flag(kTriedGlobe) ? 3 : 2) : vm.randomVariant(2));
@@ -322,7 +322,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		if (free) vm.setFlag(kSawMaps);
 		break;
 	case 329:
-		vm.say(29, vm.flag(kMetCamille) ? 1 + vm.cabinActions().camille : 0);
+		vm.say(29, vm.flag(kMetCamille) ? 1 + vm.pirateActions().camille : 0);
 		break;
 	case 330:
 		if (!vm.flag(kMetCamille)) {
@@ -472,7 +472,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		break;
 	case 347:
 		if (free)
-			vm.say(47, 1 + vm.cabinActions().shackles);
+			vm.say(47, 1 + vm.pirateActions().shackles);
 		else if (vm.randomVariant(2))
 			vm.sayGlobal(6, vm.randomVariant(2));
 		else
@@ -599,7 +599,8 @@ void RunawayEngine::enterCabin(uint entry) {
 	switch (entry) {
 	case 5010:
 		movie(27);
-		animate(29, 0, 0);
+		animate(29, 0, 0, true);
+		fadeRoom(500, true);
 		reply(0, 15, kCaptainColor);
 		delay(4000);
 		for (uint i = 16; i <= 22; i += 2) {
@@ -695,18 +696,7 @@ void RunawayEngine::advanceCabin() {
 	}
 
 	const bool free = flag(kFree);
-	if (free) {
-		// These verbs change while the scene is running. Keep the matching response until the click.
-		if (++_npcHold == 8) {
-			_npcHold = 0;
-			if (!randomVariant(5))
-				_cabinActions.chess = (_cabinActions.chess + 1) % 4;
-			if (flag(kMetCamille) && !randomVariant(5))
-				_cabinActions.camille = (_cabinActions.camille + 1) % 3;
-			if (!randomVariant(5))
-				_cabinActions.shackles = randomVariant(2);
-		}
-	} else {
+	if (!free) {
 		if (_animation == 29 && _animationFrame >= 65)
 			_seatedFrame = 65;
 		if (_seatedFrame >= 65 && _seatedFrame < 75 && _animation == 11)
@@ -794,7 +784,7 @@ void RunawayEngine::drawCabin() {
 		if (pose == 0 || pose == 75 || pose == 91 || pose == 108 || pose == 124)
 			pose += brian;
 		drawGraphic(28, pose);
-		if (!talking && _seatedFrame == 75 && !anim && !_dialogue && _roomTime / 60 % 45 == 44)
+		if (!talking && _seatedFrame == 75 && !anim && !_dialogue && _roomTime / 80 % 45 == 44)
 			drawGraphic(28, 84);
 		if (anim == 29 || (anim == 11 && !_seatedFrame))
 			drawGraphic(29, anim == 29 && frame ? frame : _speechColor == kCaptainColor ? mouth : 0);
@@ -828,8 +818,8 @@ void RunawayEngine::drawCabin() {
 		drawGraphic(44, anim == 45 ? (frame ? frame : camille) : _npcFrame);
 	else if (anim == 30)
 		drawGraphic(30, frame);
-	else if (anim == 28 && frame >= 277)
-		drawGraphic(30, 140 + frame - 277);
+	else if (anim == 28 && frame >= 253)
+		drawGraphic(30, frame < 277 ? 129 : 140 + frame - 277);
 	else
 		drawGraphic(free ? 35 : 30, _npcFrame + camille);
 	if (!flag(kRemovedNail))

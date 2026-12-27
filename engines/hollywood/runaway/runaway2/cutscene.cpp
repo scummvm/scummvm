@@ -199,6 +199,17 @@ void RunawayEngine::Cutscene::fade(uint duration, bool fadeIn) {
 	}
 }
 
+void RunawayEngine::Cutscene::showFrame(uint32 &nextFrame, uint interval) {
+	show();
+	nextFrame += interval;
+	const uint32 now = _system->getMillis();
+	const int32 remaining = nextFrame - now;
+	if (remaining > 0)
+		wait(remaining);
+	else if (remaining < -(int32)interval)
+		nextFrame = now;
+}
+
 void RunawayEngine::Cutscene::wait(uint ms) {
 	const uint32 start = _system->getMillis();
 	while (_system->getMillis() - start < ms && playing())
@@ -549,6 +560,15 @@ bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint 
 			dimRunawayViewport(_screen, 12 - MIN(number - fadeOut, 12U), 12);
 		if (_clip == "I16.001" && number >= 2450)
 			dimRunawayViewport(_screen, 2512 - number, 62);
+		if (_clip == "E27.001") {
+			// The chapter opener contains two shots with different fades.
+			if (number >= 1120 && number <= 1145)
+				dimRunawayViewport(_screen, 1145 - number, 25);
+			else if (number >= 1146 && number < 1246)
+				dimRunawayViewport(_screen, number - 1146, 100);
+			else if (number >= 1492)
+				dimRunawayViewport(_screen, 1517 - number, 25);
+		}
 		if (_clip == "E68.004" && number >= 606)
 			dimRunawayViewport(_screen, 794 - number, 188);
 		show();

@@ -19,6 +19,7 @@
  *
  */
 
+#include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
@@ -40,6 +41,15 @@ void RunawayEngine::enterChapterSix(uint entry) {
 }
 
 void RunawayEngine::chapterSixCues(uint first, uint last) {
+	// Hound keeps signing as each shot fades to black. Brian's interjections
+	// play in the dark until the next shot starts.
+	if (_room->id == kOffice && _animation == 4) {
+		if (!_roomFadeIn && (first == 255 || first == 291))
+			startRoomFade(500, true);
+		if (first <= 271 && last >= 271)
+			startRoomFade(1500, false);
+	}
+
 	static const FootstepCue steps[] = {
 		{kBalcony, 40, 5, 512, 0, {20, 44, 290, 291}},
 		{kPassage, 27, 5, 600, 150, {75}},
@@ -81,15 +91,25 @@ void RunawayEngine::chapterSixCues(uint first, uint last) {
 }
 
 void RunawayEngine::drawChapterSix() {
+	if (!_roomFadeIn && !_roomFadeDuration) {
+		_screen.fillRect(Common::Rect(0, kRunawayViewportTop, _screen.w, kRunawayViewportTop + kRunawayViewportHeight), 0);
+		return;
+	}
 	switch (_room->id) {
 	case kCabin: drawCabin(); break;
 	case kBalcony: drawBalcony(); break;
-	case kPassage: drawPassage(); break;
+	case kPassage:
+		drawPassage();
+		if (!_smallPassageMask.empty())
+			expandPassage();
+		break;
 	case kOffice: drawOffice(); break;
 	case kTreasure: drawTreasure(); break;
 	case kGlobe: drawGlobe(); break;
 	default: break;
 	}
+	if (_roomFadeDuration)
+		dimRunawayViewport(_screen, _roomFadeIn ? _roomFadeDuration - _commandDelay : _commandDelay, _roomFadeDuration);
 }
 
 byte RunawayEngine::chapterSixHotspot(byte id) const {
@@ -112,7 +132,7 @@ byte RunawayEngine::chapterSixHotspot(byte id) const {
 		break;
 	case kPassage:
 		if (id == 5 || id == 12)
-			return flag(kTrap) == 1 && _npcFrame ? 5 : id == 5 ? 4 : 0;
+			return flag(kTrap) == 1 && _npcHold ? 5 : id == 5 ? 4 : 0;
 		if (id == 11 && !flag(kWeightInPassage)) return 0;
 		break;
 	case kTreasure:
@@ -128,25 +148,117 @@ byte RunawayEngine::chapterSixHotspot(byte id) const {
 	return hotspot(id) ? id : 0;
 }
 
+// The original rotates the captions on a timer. The dress, bottle and
+// notice board use the displayed choice to select Brian's reply.
+void RunawayEngine::updatePirateVerbs(uint elapsed) {
+	const uint interval = _room->id == kBalcony || _room->id == kPassage ? 3000 : 1000;
+	if (_roomTime % interval >= elapsed)
+		return;
+
+	switch (_room->id) {
+	case kCabin:
+		if (!flag(kFree))
+			break;
+		if (!randomVariant(5))
+			_pirateActions.chess = (_pirateActions.chess + 1) % 4;
+		if (flag(kMetCamille) && !randomVariant(5))
+			_pirateActions.camille = (_pirateActions.camille + 1) % 3;
+		if (!randomVariant(5))
+			_pirateActions.shackles = randomVariant(2);
+		break;
+	case kBalcony:
+		if (flag(kTriedJump))
+			_pirateActions.jump = randomVariant(3);
+		_pirateActions.bottle = randomVariant(4);
+		break;
+	case kPassage:
+		_pirateActions.dress = randomVariant(3);
+		_pirateActions.cask = flag(kSawCask) ? randomVariant(flag(kSoapyWater) ? 4 : 3) : 0;
+		break;
+	case kOffice:
+		if (!randomVariant(5))
+			_pirateActions.notice = randomVariant(4);
+		break;
+	case kTreasure:
+		if (!randomVariant(5))
+			_treasureName = randomVariant(8);
+		break;
+	default: break;
+	}
+}
+
+const char *RunawayEngine::chapterSixItemCaption(byte id) const {
+	switch (_room->id) {
+	case kCabin:
+		if (_selected == kLetterOpener) {
+			if (id == 15 && flag(kFree)) return "STAB LADY CAMILLE IN THE NECK";
+			if (id == 18 && flag(kFoundNail)) return "REMOVE NAIL USING THE MULTI-PURPOSE LETTER-OPENER";
+			if (id == 19 && flag(kFree)) return "STAB THE SHACKLES";
+		}
+		break;
+	case kBalcony:
+		if (id == 5 && _selected == kGrog && !flag(kFullGrog)) {
+			static const char *const verbs[] = {
+				"MAKE A TOAST", "FILL HANGING BOTTLE USING THE EMPTY BOTTLE",
+				"THROW ONE BOTTLE AT THE OTHER, TO SEE WHAT HAPPENS", "SWITCH BOTTLES"
+			};
+			return verbs[_pirateActions.bottle];
+		}
+		break;
+	case kPassage:
+		if (id == 7 && _selected == kDemonDog && flag(kSawCask))
+			return flag(kSoapyWater) ? "PLACE DEMON DOG INTO SOAPY WATER" : "LEAVE DEMON DOG TO SOAK";
+		break;
+	case kOffice:
+		if (_selected == kGrog && id == 9 && flag(kFullGrog))
+			return _offerGrog ? "INVITE @ TO SOME GROG" : "GIVE # TO @";
+		break;
+	default: break;
+	}
+	return nullptr;
+}
+
 const char *RunawayEngine::chapterSixCaption(byte id, bool use) const {
 	switch (_room->id) {
 	case kCabin:
-		if (id == 7 && use && flag(kDrawersOpen)) return "CLOSE #";
+		if (id == 1 && use && flag(kSawBalcony)) return "GO OUT ONTO THE BALCONY";
+		if (id == 7 && flag(kDrawersOpen)) return use ? "CLOSE THE CABINET" : "RUMMAGE THROUGH THE DRAWERS";
 		if (id == 8 && use && flag(kFree)) {
 			static const char *const verbs[] = {
 				"TAKE THE CHESS BOARD TABLE", "STEAL A CHESS PIECE",
 				"PLAY CHESS", "MOVE WHITE PIECES AND CHECKMATE IN THREE MOVES"
 			};
-			return verbs[_cabinActions.chess];
+			return verbs[_pirateActions.chess];
 		}
 		if (id == 11 && !use && flag(kDoorOpen)) return "CLOSE THE DOOR";
-		if (id == 15 && !use && flag(kMetCamille) && _cabinActions.camille == 2)
+		if (id == 15 && !use && flag(kMetCamille) && _pirateActions.camille == 2)
 			return "ADMIRE MADEMOISELLE CAMILLE'S SKILL WITH THE QUILL AND INKWELL";
 		if (id == 19 && use && flag(kFree))
-			return _cabinActions.shackles ? "GET SHACKLES" : "SHACKLE UP AGAIN";
+			return _pirateActions.shackles ? "GET SHACKLES" : "SHACKLE UP AGAIN";
+		if (id == 22 && use && flag(kSawVase)) return "SPIT COURTEOUSLY INTO THE MING\xc2\xa9 SPITTOON";
+		break;
+	case kBalcony:
+		if (id == 9 || id == 10) {
+			if (!use) return id == 9 ? "LOOK PORT" : "LOOK STARBOARD";
+			if (_pirateActions.jump == 1) return "PERFORM MORTAL DOUBLE PIKE WITH INVERTED TRIPLE CORKSCREW";
+			if (_pirateActions.jump == 2) return "FEED 160 POUNDS OF PRIME ENGLISH MEAT TO THE SHARKS";
+		}
 		break;
 	case kPassage:
 		if (id == 4 && use && !flag(kVisitedHold)) return "OPEN THE DOOR";
+		if (id == 7 && use) {
+			static const char *const verbs[] = {
+				"SEARCH THROUGH CASK", "TAKE A FEARLESS SWIM WITH SHARKS",
+				"CLEAN UP LIKE A GOOD LITTLE BOY", "GET THE BAR OF SOAP BACK"
+			};
+			return verbs[_pirateActions.cask];
+		}
+		if (id == 9 && use && _pirateActions.dress)
+			return _pirateActions.dress == 1 ? "UNDRESS THE MANNEQUIN" : "DRESS UP AS A DAMSEL";
+		break;
+	case kOffice:
+		if (id == 3 && use && _pirateActions.notice)
+			return _pirateActions.notice == 1 ? "CORRECT SPELLING AND GRAMMAR MISTAKES ON ADVERTISEMENTS" : "WRITE AN ADVERTISEMENT";
 		break;
 	case kTreasure:
 		if ((id == 4 || id == 5) && use && !flag(kGallery)) return "GO UP THE STAIRS";
