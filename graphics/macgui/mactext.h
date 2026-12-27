@@ -66,6 +66,8 @@ public:
 	bool processEvent(Common::Event &event) override;
 	/** Draw the scroll bar like the control of Windows 95. */
 	void setWindowsScrollBar(bool isWindows) { _isWindowsScrollBar = isWindows; }
+	/** Scroll like System 7: an outline of the thumb follows the mouse, the text moves when the button is released. */
+	void setScrollOnRelease(bool isOnRelease) { _isScrolledOnRelease = isOnRelease; }
 
 	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1 || _pressedArrow; }
 
@@ -286,6 +288,7 @@ protected:
 	bool _fixedDims;
 	bool _scrollBar;
 	bool _isWindowsScrollBar = false;
+	bool _isScrolledOnRelease = false;
 	bool _scrollToLastLine = false;
 	bool _cursorBehindBlank = false;
 	int _thumbOffset = -1; // Where the thumb is dragged at
