@@ -469,6 +469,10 @@ bool Window::hasSizeBox() const {
 	return (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 && isResizable();
 }
 
+bool Window::isMacDirector7() const {
+	return g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() >= 700 && g_director->getVersion() < 800;
+}
+
 bool Window::isResizable() const {
 	return !_isStage && _window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
 			(_options.empty() || getOption("resizable"));
@@ -922,6 +926,7 @@ void Window::updateBorderType() {
 	// Director 4 for Mac does not draw the size box, but its place works
 	const bool isMac4 = g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500;
 	_window->setSizeBox(hasSizeBox() || (isMac4 && isResizable()) ? kSizeBoxSize : 0);
+	_window->setResizeDistance(isMacDirector7() ? 3 : -1);
 	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
 }
 

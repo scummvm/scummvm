@@ -362,6 +362,7 @@ private:
 	void drawFrameCounter(Graphics::ManagedSurface *blitTo);
 	bool hasSizeBox() const;
 	bool isResizable() const;
+	bool isMacDirector7() const;	// Some details of its windows are its own
 	void drawSizeBox();
 
 

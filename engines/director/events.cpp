@@ -494,6 +494,17 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 			_currentMovie->processEvent(kEventCloseWindow, 0);
 			setVisible(false);
 
+			// Later versions leave the other windows inactive
+			if (isMacDirector7()) {
+				const Common::List<Graphics::BaseMacWindow *> &windows = _wm->getWindowStack();
+				for (auto it = windows.reverse_begin(); it != windows.end(); --it) {
+					if ((*it)->isVisible() && *it != _vm->getStage()->getMacWindow()) {
+						_wm->setActiveWindow((*it)->getId());
+						break;
+					}
+				}
+			}
+
 			flag = true;
 		}
 		break;
