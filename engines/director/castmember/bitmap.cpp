@@ -1028,8 +1028,8 @@ void BitmapCastMember::load() {
 			} else {
 				warning("BitmapCastMember::load(): cannot open external picture '%s'", location.toString(Common::Path::kNativeSeparator).c_str());
 			}
-		} else if ((!pic || (pic->size() == 0)) && (_initialRect.width() == 0) && (_initialRect.height() == 0)) {
-			// If an image is 0x0, it doesn't matter if we don't have any data.
+		} else if (_initialRect.width() == 0 && _initialRect.height() == 0) {
+			// If an image is 0x0, it doesn't matter if we have any data. Some files keep the old ones.
 			_picture->_surface.create(0, 0, g_director->_wm->_pixelformat);
 			delete pic;
 			_loaded = true;

@@ -646,7 +646,7 @@ bool ImageObject::update() {
 
 	if (surface != _surface.get())
 		_surface = SurfacePtr(surface, [](Graphics::Surface *) {});	// It belongs to the member
-	const int depth = surface->format.bytesPerPixel == 1 ? MIN<int>(bitmap->_bitsPerPixel, 8) : MAX<int>(bitmap->_bitsPerPixel, 16);
+	const int depth = !surface->getPixels() ? bitmap->_bitsPerPixel : surface->format.bytesPerPixel == 1 ? MIN<int>(bitmap->_bitsPerPixel, 8) : MAX<int>(bitmap->_bitsPerPixel, 16);
 	if (depth != _depth || bitmap->_clut != _clut) {
 		_depth = depth;
 		setClut(bitmap->_clut);

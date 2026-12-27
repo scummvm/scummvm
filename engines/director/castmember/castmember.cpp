@@ -106,6 +106,9 @@ void CastMember::setModified(bool modified) {
 // Rounded to the nearest pixel
 Common::Point CastMember::scaleRegistrationOffset(int16 width, int16 height) {
 	const Common::Point offset = getRegistrationOffset();
+	if (width == _initialRect.width() && height == _initialRect.height())	// Also without any area
+		return offset;
+
 	const int srcW = MAX<int>(1, _initialRect.width()), srcH = MAX<int>(1, _initialRect.height());
 	const int x = offset.x * width, y = offset.y * height;
 
