@@ -1452,8 +1452,19 @@ int32 RandomState::genNextRandom() {
 	return _seed;
 }
 
-// Two numbers of the C library of that platform
+// Two numbers of the C library of that platform, before Director 4 of the Mac itself
 int32 RandomState::getOldRandom() {
+	if (g_director->getVersion() < 400) {
+		uint32 result = 0;
+		_state %= 0x7fffffff;
+		for (int i = 0; i < 2; i++) {
+			_state = (uint32)((uint64)MAX<uint32>(_state, 1) * 16807 % 0x7fffffff);
+			result = result << 16 | (_state & 0xffff);
+		}
+		// Director 3 mixes the lower half with the ticks. Here the seed comes from the time
+		return (int32)result;
+	}
+
 	const bool isMac = g_director->getPlatform() == Common::kPlatformMacintosh;
 	int32 part[2];
 	for (int i = 0; i < 2; i++) {

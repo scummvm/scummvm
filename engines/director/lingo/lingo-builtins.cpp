@@ -825,9 +825,11 @@ void LB::b_random(int nargs) {
 		g_lingo->pop();
 	int32 last = nargs == 2 ? g_lingo->pop().asInt() : 0;
 	int32 first = g_lingo->pop().asInt();
-	// Only a rising range is one. Without a positive number the result can be anything, also negative since Director 7
+	// Only a rising range is one. Without a positive number the result can be anything, also negative (but not in Director 4 to 6)
 	if (nargs == 2 && first < last)
 		g_lingo->push((int)(g_director->_rnd.getRandom((int32)((uint32)last - first + 1)) + (uint32)first));
+	else if (first <= 0 && g_director->getVersion() < 400)
+		g_lingo->push((int)g_director->_rnd.getRandom(0));
 	else
 		g_lingo->push((int)((uint32)g_director->_rnd.getRandom(first) + 1));
 }
