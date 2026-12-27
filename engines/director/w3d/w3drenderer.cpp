@@ -42,19 +42,26 @@ static Graphics::Surface *decodeJPEG(const Common::Array<byte> &data, const Grap
 	return decoder.getSurface()->convertTo(format);
 }
 
-// Alpha without losses: width, height, size and packed rows, the lowest one first
-static Graphics::Surface *decodePackedAlpha(const Common::Array<byte> &data, const Graphics::PixelFormat &format) {
-	const uint32 kHeaderSize = 12;
-	if (data.size() < kHeaderSize)
+// Alpha without losses, the lowest row first: width, height, for packed rows
+// also their size, and the rows
+static Graphics::Surface *decodeRows(byte type, const Common::Array<byte> &data, const Graphics::PixelFormat &format) {
+	const uint32 headerSize = type == kW3DTextureZlib8 ? 12 : 8;
+	if (data.size() < headerSize)
 		return nullptr;
 	const uint32 width = READ_LE_UINT32(&data[0]), height = READ_LE_UINT32(&data[4]);
 	if (!width || !height || width > 4096 || height > 4096)
 		return nullptr;
 
 	Common::Array<byte> rows(width * height);
-	unsigned long size = rows.size();
-	if (!Common::inflateZlib(rows.data(), &size, data.data() + kHeaderSize, data.size() - kHeaderSize) || size != rows.size())
-		return nullptr;
+	if (type == kW3DTextureZlib8) {
+		unsigned long size = rows.size();
+		if (!Common::inflateZlib(rows.data(), &size, data.data() + headerSize, data.size() - headerSize) || size != rows.size())
+			return nullptr;
+	} else {
+		if (data.size() - headerSize < rows.size())
+			return nullptr;
+		memcpy(rows.data(), data.data() + headerSize, rows.size());
+	}
 
 	Graphics::Surface *result = new Graphics::Surface();
 	result->create(width, height, format);
@@ -145,6 +152,10 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	return result;
 }
 
+static Graphics::Surface *decodeAlpha(const W3DTexture &texture, const Graphics::PixelFormat &format) {
+	return texture.alphaType == kW3DTextureJpeg8 ? decodeJPEG(texture.alphaData, format) : decodeRows(texture.alphaType, texture.alphaData, format);
+}
+
 Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
 	const Common::String &usedFormat = renderFormat.equalsIgnoreCase("default") ? defaultFormat : renderFormat;
@@ -155,22 +166,37 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 		reduceAlpha(*copy, usedFormat, hasAlpha);
 		return copy;
 	}
-	if (type != kW3DTextureJpeg24) {
-		// shortcut: the other formats are only known from the format's
-		// description, add them once there is a file to test with
-		if (type)
-			warning("W3DTexture::decode(): Format %d of texture '%s' is not supported", type, name.c_str());
+	Graphics::Surface *result = nullptr;
+	switch (type) {
+	case kW3DTextureJpeg24:
+		result = decodeJPEG(data, format);
+		break;
+	case kW3DTextureRaw24:
+	case kW3DTextureRaw32:
+		// The original doesn't show them either
+		warning("W3DTexture::decode(): Texture '%s' has uncompressed colors, it is not shown", name.c_str());
+		return nullptr;
+	case kW3DTextureDeclaration:
+		// Only announced. A grey one, which has just the channel of alpha, is white
+		if (!alphaType || data.size() < 9 || data[8] != 1)
+			return nullptr;
+		result = decodeAlpha(*this, format);
+		if (result)
+			result->fillRect(Common::Rect(result->w, result->h), format.RGBToColor(255, 255, 255));
+		break;
+	case 0:
+		return nullptr;
+	default:
+		warning("W3DTexture::decode(): Texture '%s' has the unknown format %d", name.c_str(), type);
 		return nullptr;
 	}
-
-	Graphics::Surface *result = decodeJPEG(data, format);
 	if (!result) {
 		warning("W3DTexture::decode(): Texture '%s' is damaged", name.c_str());
 		return nullptr;
 	}
 
-	if (alphaType) {
-		Graphics::Surface *alpha = alphaType == kW3DTextureZlib8 ? decodePackedAlpha(alphaData, format) : decodeJPEG(alphaData, format);
+	if (alphaType && type == kW3DTextureJpeg24) {
+		Graphics::Surface *alpha = decodeAlpha(*this, format);
 		if (alpha && alpha->w == result->w && alpha->h == result->h) {
 			for (int y = 0; y < result->h; y++) {
 				for (int x = 0; x < result->w; x++) {

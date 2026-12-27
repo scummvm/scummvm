@@ -352,15 +352,22 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 		_textures[index]->name = name;
 	}
 
-	if (type == kW3DTextureDeclaration)
-		return true;
-
 	W3DTexture &texture = *_textures[index];
-	bool isAlpha = type == kW3DTextureZlib8 || type == kW3DTextureJpeg8;
-	(isAlpha ? texture.alphaType : texture.type) = type;
+	const bool isAlpha = type == kW3DTextureRaw8 || type == kW3DTextureZlib8 || type == kW3DTextureJpeg8;
+	Common::Array<byte> &image = isAlpha ? texture.alphaData : texture.data;
+	byte &oldType = isAlpha ? texture.alphaType : texture.type;
+	if (type == kW3DTextureDeclaration && oldType)
+		return true;	// The image is already there
+	if (type != oldType)
+		image.clear();
+	oldType = type;
 
 	uint32 header = 2 + name.size() + 1;
-	Common::Array<byte> &image = isAlpha ? texture.alphaData : texture.data;
+	// Every block of an image repeats its size
+	if (!image.empty() && type != kW3DTextureJpeg24 && type != kW3DTextureJpeg8)
+		header += type == kW3DTextureZlib8 ? 12 : 8;
+	if (header > size)
+		return false;
 	image.push_back(Common::Array<byte>(data + header, size - header));
 	return true;
 }

@@ -60,7 +60,10 @@ struct W3DMaterial {
 
 enum W3DTextureType {
 	kW3DTextureJpeg24 = 1,
+	kW3DTextureRaw8 = 2,
 	kW3DTextureZlib8 = 3,
+	kW3DTextureRaw24 = 4,
+	kW3DTextureRaw32 = 5,
 	kW3DTextureJpeg8 = 6,
 	kW3DTextureDeclaration = 7
 };
