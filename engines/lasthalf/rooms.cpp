@@ -55,7 +55,7 @@ public:
 		"Front Yard",
 		"room000.pix",
 		"The moonlight of a full moon illuminates the front of this ghostly mansion as a strong breeze "
-		"causes the strange and eerie-looking trees to brush up against thehouse. There is a light on in "
+		"causes the strange and eerie-looking trees to brush up against the house. There is a light on in "
 		"the attic. Better check it out!"
 	) {}
 
@@ -93,16 +93,16 @@ public:
 		1, 1,
 		"Porch",
 		"room002.pix",
-		"Memories of your aunt haunt you as you stand on this weatherbeaten; creepy old  porch. Thoughts "
-		"of her rocking in her rocking chair fill your head; as you can  almost hear the sounds of the "
+		"Memories of your aunt haunt you as you stand on this weatherbeaten, creepy old porch. Thoughts "
+		"of her rocking in her rocking chair fill your head, as you can almost hear the sounds of the "
 		"porch creak with each rock."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
 		POI(74, 45, 102, 76, "The torch is unlit and very old.")
-		POI(102, 20, 200, 136, "This door is made of strong oakwood and the knob has tarnished through the      years of use.")
-		POI(228, 20, 290, 81, "The window is covered with cobwebs and dust. Dust so thick you couldn't scrape  it off with a knife.")
-		POI(204, 20, 228, 186, "This weather beaten, misabused, termite infested, cracked pillar is the only    thing keeping the porch roof from crashing down on you.")
+		POI(102, 20, 200, 136, "This door is made of strong oakwood and the knob has tarnished through the years of use.")
+		POI(228, 20, 290, 81, "The window is covered with cobwebs and dust. Dust so thick you couldn't scrape it off with a knife.")
+		POI(204, 20, 228, 186, "This weather beaten, misabused, termite infested, cracked pillar is the only thing keeping the porch roof from crashing down on you.")
 		POI(228, 115, 290, 186, "Better not grab on too tight! It looks as though this rail could turn to dust.")
 		return false;
 	}
@@ -172,8 +172,8 @@ public:
 		1, 2,
 		"Entrance Hall",
 		"room001.pix",
-		"Dust fills this hall as sheets once used to protect dust from ruining the       furniture; now "
-		"need protection themselves. Old paintings and antique fixtures   decorate the hall with a grand "
+		"Dust fills this hall as sheets once used to protect dust from ruining the furniture, now "
+		"need protection themselves. Old paintings and antique fixtures decorate the hall with a grand "
 		"staircase leading up into darkness."
 	) {}
 
@@ -254,7 +254,7 @@ public:
 		POI(149, 69, 159, 120, "This spear probably belonged to a Mohabi tribe.")
 		POI(109, 79, 139, 109, "This shield depicts a symbolic lion.")
 		POI(92, 69, 105, 120, "The spear looks as though it was crafted by the well known Mohabi tribe.")
-		POI(82, 130, 155, 146, "Only a quality craftsman could have forged steel this strong. Its handle is     made from solid gold.")
+		POI(82, 130, 155, 146, "Only a quality craftsman could have forged steel this strong. Its handle is made from solid gold.")
 		return false;
 	}
 
@@ -321,8 +321,8 @@ public:
 		1, 6,
 		"Path",
 		"room006.pix",
-		"This path splits into two different directions; both twisting around mysterious strange-looking "
-		"trees and leading into darkness. The night air here fills your  senses with a unique mist that "
+		"This path splits into two different directions, both twisting around mysterious strange-looking "
+		"trees and leading into darkness. The night air here fills your senses with a unique mist that "
 		"infiltrates your common sense and predictability."
 	) {}
 
@@ -367,8 +367,8 @@ public:
 		1, 7,
 		"Path",
 		"room007.pix",
-		"A lighted torch illuminates this twisted path leading through a creepy old fencebeyond the "
-		"hill. Crackle sounds from the torch echo throughout the trees as em- bers float up into the "
+		"A lighted torch illuminates this twisted path leading through a creepy old fence beyond the "
+		"hill. Crackle sounds from the torch echo throughout the trees as embers float up into the "
 		"night sky."
 	) {}
 
@@ -413,7 +413,7 @@ public:
 		1, 8,
 		"Attic",
 		"room008.pix",
-		"This attic seems quite cozy; in which a burning fireplace creates sounds of     crackling and "
+		"This attic seems quite cozy, in which a burning fireplace creates sounds of crackling and "
 		"sends its embers up into the sky."
 	) {}
 
@@ -507,7 +507,7 @@ public:
 		1, 9,
 		"Hallway",
 		"room009.pix",
-		"A large vase stands here before an magnificent antique mirror. Its reflection   gives an eerie "
+		"A large vase stands here before an magnificent antique mirror. Its reflection gives an eerie "
 		"ambience throughout the hall."
 	) {}
 
@@ -573,7 +573,7 @@ public:
 		1, 10,
 		"Shack",
 		"room010.pix",
-		"This path leads straight into a quaint little shack up ahead. The trees around  cast strange "
+		"This path leads straight into a quaint little shack up ahead. The trees around cast strange "
 		"eerie shadows on the path and shack."
 	) {}
 
@@ -611,8 +611,8 @@ public:
 		1, 11,
 		"Dark Figure",
 		"room011.pix",
-		"A large dark figure stands here before you. He stands holding an axe; as though he was guarding "
-		"the entrance. His other arm is held straight out with his fingerpointing in the direction you "
+		"A large dark figure stands here before you. He stands holding an axe, as though he was guarding "
+		"the entrance. His other arm is held straight out with his finger pointing in the direction you "
 		"came."
 	) {}
 
@@ -694,8 +694,8 @@ public:
 		POI(183, 103, 290, 186, "A old dusty sheet covers the chair.")
 		POI(107, 52, 186, 131, "You can see a path in the distance.")
 		POI(81, 20, 218, 49, "Nothing fishy here!")
-		POI(73, 59, 91, 83, "This award was given to your late uncle for the most safety conscious rifle man  in the entire Rifleman's Association. (Too bad he accidently shot himself!)")
-		POI(64, 129, 197, 186, "Your uncle sure was proud of this baby! He used to tell stories about this one  all night long.")
+		POI(73, 59, 91, 83, "This award was given to your late uncle for the most safety conscious rifle man in the entire Rifleman's Association. (Too bad he accidently shot himself!)")
+		POI(64, 129, 197, 186, "Your uncle sure was proud of this baby! He used to tell stories about this one all night long.")
 		POI(34, 84, 49, 108, "This is a picture of your uncle holding up a big fish.")
 		POI(20, 20, 63, 61, "Your aunt loved that cat!")
 		if (GameState::dropper == 0) POI(2, 61, 30, 70, "This sure is a strange place for a dropper.")
@@ -755,8 +755,8 @@ public:
 		1, 13,
 		"Cemetery",
 		"room013.pix",
-		"The entrance gate into the cemetery is illuminated by an old caretaker's lan-   tern. As he "
-		"digs his faithful dog stands; shivering and wailing in terror."
+		"The entrance gate into the cemetery is illuminated by an old caretaker's lantern. As he "
+		"digs his faithful dog stands, shivering and wailing in terror."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -827,8 +827,8 @@ public:
 		1, 14,
 		"Hallway",
 		"room014.pix",
-		"This hall presents you with three choices into the unknown; two of which containsolid oakwood "
-		"doors. It is here that the strongest of the prevailing presence ofyour late aunt surrounds your "
+		"This hall presents you with three choices into the unknown, two of which containsolid oakwood "
+		"doors. It is here that the strongest of the prevailing presence of your late aunt surrounds your "
 		"senses."
 	) {}
 
@@ -945,8 +945,8 @@ public:
 		1, 16,
 		"Nursery",
 		"room016.pix",
-		"It was in this room; one hundred years ago tonight that your two great great    great grand "
-		"cousins were murdered by a vampire. Some still believe that their   presence still exists in "
+		"It was in this room, one hundred years ago tonight that your two great great great grand "
+		"cousins were murdered by a vampire. Some still believe that their presence still exists in "
 		"this very room."
 	) {}
 
@@ -1038,7 +1038,7 @@ public:
 		1, 19,
 		"Guest House",
 		"room019.pix",
-		"The guest house seems rather quiet tonight. The caretaker and his dog must be   digging "
+		"The guest house seems rather quiet tonight. The caretaker and his dog must be digging "
 		"something up for dinner."
 	) {}
 
@@ -1106,8 +1106,8 @@ public:
 		1, 20,
 		"Dark Figure",
 		"room020.pix",
-		"The dark figure seems unamused by your effort of destruction as he plunges his  hand into your "
-		"chest; pulling out your heart. He raises it in the air as you    take your last look of this "
+		"The dark figure seems unamused by your effort of destruction as he plunges his hand into your "
+		"chest, pulling out your heart. He raises it in the air as you take your last look of this "
 		"world and begin to enter his..."
 	) {}
 
@@ -1122,8 +1122,8 @@ public:
 		1, 21,
 		"Caretaker",
 		"room021.pix",
-		"'Why ya try ta take me lantern?' Says an old caretaker standing before you; as  his dog "
-		"continues to wail and shiver  at his feet."
+		"'Why ya try ta take me lantern?' Says an old caretaker standing before you, as his dog "
+		"continues to wail and shiver at his feet."
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -1222,7 +1222,7 @@ public:
 		1, 22,
 		"Hole",
 		"room022.pix",
-		"The caretaker doesn't seem amused by your efforts of stealing his things. He    pushes you into "
+		"The caretaker doesn't seem amused by your efforts of stealing his things. He pushes you into "
 		"the hole and begins shoveling fresh soil into your grave as his laughter echos throughout the "
 		"sky."
 	) {}
@@ -1238,13 +1238,15 @@ public:
 		1, 23,
 		"Garden",
 		"room023.pix",
-		"It is here where rare plants and trees bloom. The entire garden is filled with  bushes; grass "
+		"It is here where rare plants and trees bloom. The entire garden is filled with bushes, grass "
 		"and shrubs from exotic seeds of centuries ago."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
 		POI(256, 69, 270, 166, "Just your average post.")
 		POI(203, 80, 256, 166, "A cousin of the poinsettia family.")
+		// Water can can still be examined after it has been picked up.
+		// This is an original engine bug.
 		POI(188, 158, 224, 180, "This water can is empty.")
 		POI(159, 79, 206, 128, "Perhaps it's the Fountain of Youth.")
 		POI(114, 78, 144, 122, "This looks like rare African 'Judeo Armo.'")
@@ -1326,8 +1328,8 @@ public:
 		1, 28,
 		"Attic",
 		"room028.pix",
-		"As you move toward the door the coffin lid slides off onto the floor. A huge    zombie-like "
-		"creature gets out and begins to move towards you. Your fear freezes you; as he tears you apart; "
+		"As you move toward the door the coffin lid slides off onto the floor. A huge zombie-like "
+		"creature gets out and begins to move towards you. Your fear freezes you, as he tears you apart, "
 		"while your blood decorates his skin."
 	) {}
 
@@ -1342,8 +1344,8 @@ public:
 		1, 29,
 		"Cemetery",
 		"room029.pix",
-		"The eerie ambience from the strange sounds which echo throughout these trees    send shivers up "
-		"your back. Graves and headstones completely cover these grounds;making your journey through "
+		"The eerie ambience from the strange sounds which echo throughout these trees send shivers up "
+		"your back. Graves and headstones completely cover these grounds, making your journey through "
 		"this ghostly place more difficult with each step."
 	) {}
 
@@ -1388,9 +1390,9 @@ public:
 		1, 32,
 		"Study",
 		"room032.pix",
-		"This study is filled with books dating back to the eleventh century. Each book; once printed on "
-		"clean white paper; now covered with dust and layered in cobwebs.Most pages so worn you can "
-		"barely make out the words. On the table lies a skull with a lit candle inside it; providing a "
+		"This study is filled with books dating back to the eleventh century. Each book, once printed on "
+		"clean white paper, now covered with dust and layered in cobwebs. Most pages so worn you can "
+		"barely make out the words. On the table lies a skull with a lit candle inside it, providing a "
 		"light in which to read by."
 	) {}
 
@@ -1539,7 +1541,7 @@ public:
 		"Hallway",
 		"room034.pix",
 		"The decor in this haunting hall depicts a style from the fifteenth century. Its walls are "
-		"covered with plaques and paintings from times unknown by anyone but   your late aunt. Her "
+		"covered with plaques and paintings from times unknown by anyone but your late aunt. Her "
 		"presence lies within these walls of decor as memories haunt your mind from times long ago."
 	) {}
 
@@ -1618,7 +1620,7 @@ public:
 		1, 35,
 		"Kitchen",
 		"room035.pix",
-		"The style in this kitchen is one of great mystery. It contains no stove or re-  frigerator; "
+		"The style in this kitchen is one of great mystery. It contains no stove or refrigerator, "
 		"making it a mystery on how your aunt became a gourmet cook."
 	) {}
 
@@ -1771,7 +1773,7 @@ public:
 		"Dining Room",
 		"room039.pix",
 		"Memories of your aunt remind you of the haunting celebrations once held in this room. Strange "
-		"sightings once seen from this glass window send shivers up your   back as memories haunt you "
+		"sightings once seen from this glass window send shivers up your back as memories haunt you "
 		"from long ago."
 	) {}
 
@@ -1804,6 +1806,7 @@ public:
 	bool take(int x, int y, CommandResult &r) override {
 		// lm0x64bf
 		if (Common::Rect(150, 80, 200, 140).contains(x, y)) {
+			// FIXME cut-off dialogue
 			r.message = "The serving platter seems to be secured …";
 			return true;
 		}
@@ -1853,8 +1856,8 @@ public:
 		1, 40,
 		"Hallway",
 		"room040.pix",
-		"This upstairs hallway provides access to four doors; of which behind each is un-known. The "
-		"floorboards creak beneath your feet as you stand in decision of the  door to be opened."
+		"This upstairs hallway provides access to four doors, of which behind each is unknown. The "
+		"floorboards creak beneath your feet as you stand in decision of the door to be opened."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2034,8 +2037,8 @@ public:
 		1, 42,
 		"Bedroom",
 		"room042.pix",
-		"An antique closet stands in the middle of this ghostly room adding to its  old  english style "
-		"decor. The walls are covered with paintings and pictures contain- ing memories of your aunt and "
+		"An antique closet stands in the middle of this ghostly room adding to its old english style "
+		"decor. The walls are covered with paintings and pictures containing memories of your aunt and "
 		"her friends."
 	) {}
 
@@ -2181,8 +2184,8 @@ public:
 		1, 44,
 		"Bathroom",
 		"room044.pix",
-		"This bathroom contains a full size shower stall and a basin with a chrome       faucet.The full "
-		"moon casts its light through the open window onto the left side of the room; creating an eerie "
+		"This bathroom contains a full size shower stall and a basin with a chrome faucet.The full "
+		"moon casts its light through the open window onto the left side of the room, creating an eerie "
 		"effect on the walls."
 	) {}
 
@@ -2335,15 +2338,15 @@ public:
 		1, 46,
 		nullptr,
 		"room046.pix",
-		"This antique bed provides evidence that this room is probably habited by a      female. An "
+		"This antique bed provides evidence that this room is probably habited by a female. An "
 		"antique mirror sits on a two drawer dresser located on the left side of the room. Strange "
-		"paintings and pictures decorate the walls of family membersunknown to you."
+		"paintings and pictures decorate the walls of family members unknown to you."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
 		POI(263, 47, 290, 96, "Just another one of your aunt's friends.")
 		POI(91, 58, 242, 180, "This bed sure looks comfortable.")
-		if (GameState::mirror46 == 0) POI(2, 56, 26, 125, "You look in the mirror only to find you haven't any reflection. The mirror is   probably just not working today. (You hope!)")
+		if (GameState::mirror46 == 0) POI(2, 56, 26, 125, "You look in the mirror only to find you haven't any reflection. The mirror is probably just not working today. (You hope!)")
 		if (GameState::mirror46 == 1) POI(2, 56, 26, 125, "The mirror is cracked.")
 		if (GameState::drawer46B != 0) POI(12, 155, 65, 186, "This drawer is empty.")
 		if (GameState::drawer46A != 0 && GameState::box == 0) POI(48, 135, 91, 174, "This drawer contains a box.")
@@ -2524,7 +2527,7 @@ public:
 		"Laboratory",
 		"room049.pix",
 		"In this room is where your aunt performed her experiments of the unknown. A roomfilled with "
-		"ideas and dreams of mystery and terror. A glass testtube stands a-  bove a container which "
+		"ideas and dreams of mystery and terror. A glass testtube stands above a container which "
 		"houses a candle."
 	) {}
 
@@ -2543,7 +2546,7 @@ public:
 		POI(153, 69, 210, 110, "An inch of dust lays on the top of this computer.")
 		POI(184, 117, 201, 127, "The computer is 'plugged' into an outlet.")
 		POI(135, 102, 196, 172, "This chair is made from solid oak.")
-		POI(116, 48, 145, 83, "This is a letter from the board of education requesting that your aunt teach    chemistry next fall at the local high school.")
+		POI(116, 48, 145, 83, "This is a letter from the board of education requesting that your aunt teach chemistry next fall at the local high school.")
 		POI(77, 86, 118, 112, "It's dot matrix printer complete with perforated printer paper.")
 		if (GameState::testtube == 0) POI(65, 120, 80, 147, "The testtube contains a red liquid.")
 		if (GameState::testtube == 1) POI(68, 120, 80, 147, "The testtube contains a green liquid.")
@@ -2685,8 +2688,8 @@ public:
 		1, 52,
 		"Bedroom",
 		"room052.pix",
-		"This room is probably the darkest room in the house. It contains a strange      painting "
-		"located above the bed; of which its lines are too hard to examine from this distance."
+		"This room is probably the darkest room in the house. It contains a strange painting "
+		"located above the bed, of which its lines are too hard to examine from this distance."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -2838,12 +2841,12 @@ public:
 		1, 55,
 		"Path",
 		"room055.pix",
-		"This is the grave of your late aunt. Her presense prevails the air around you;  giving her "
+		"This is the grave of your late aunt. Her presense prevails the air around you, giving her "
 		"grave an eerie ambience about it."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		POI(117, 101, 161, 144, "The headstone reads: Mrs. Hurst is gone and dead, she died asleep and in her    bed. Her heir is here and will die too, before the night is over and thru...")
+		POI(117, 101, 161, 144, "The headstone reads: Mrs. Hurst is gone and dead, she died asleep and in her bed. Her heir is here and will die too, before the night is over and thru...")
 		if (GameState::grave55 == 1) POI(70, 145, 175, 180, "The open grave reveals a closed box.")
 		if (GameState::grave55 == 2 && GameState::bone == 0) POI(70, 145, 175, 180, "There is an old bone inside the open box.")
 		if (GameState::grave55 == 2 && GameState::bone == 2) POI(70, 145, 175, 180, "The open box is empty.")
@@ -2992,8 +2995,8 @@ public:
 		1, 58,
 		"Guest House",
 		"room058.pix",
-		"This room is filled with the odor of a wet dog and fresh mud. It is only obviousthat the "
-		"caretaker doesn't take as much pride in his home as he does in his     holes."
+		"This room is filled with the odor of a wet dog and fresh mud. It is only obvious that the "
+		"caretaker doesn't take as much pride in his home as he does in his holes."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3065,9 +3068,9 @@ public:
 		1, 60,
 		"Pantry",
 		"room060.pix",
-		"Cobwebs cover the shelves of this dust bearing pantry. Its walls bare of wall-  paper and its "
-		"ceiling stained with dried water from the upstairs bathroom.      The old tattered door is "
-		"stuck; allowing the musty smell to escape into the pre-vailing air."
+		"Cobwebs cover the shelves of this dust bearing pantry. Its walls bare of wallpaper and its "
+		"ceiling stained with dried water from the upstairs bathroom. The old tattered door is "
+		"stuck, allowing the musty smell to escape into the prevailing air."
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
@@ -3148,8 +3151,8 @@ public:
 		1, 63,
 		"Bathroom",
 		"room063.pix",
-		"A beautiful girl sits in a bathtub before you in horror. She screams and sinks  below the "
-		"water's surface. 'What are you doing in here? Can't a lady  take a    bath!' She says "
+		"A beautiful girl sits in a bathtub before you in horror. She screams and sinks below the "
+		"water's surface. 'What are you doing in here? Can't a lady take a bath!' She says "
 		"scoldingly. 'Please leave now!'"
 	) {}
 
@@ -3248,7 +3251,7 @@ public:
 		1, 65,
 		"Stairs",
 		"room065.pix",
-		"This staircase leads up into darkness; believed to be the attic. There are foot-steps imprinted "
+		"This staircase leads up into darkness, believed to be the attic. There are foot-steps imprinted "
 		"within the dust on the steps of the stairs."
 	) {}
 
@@ -3329,8 +3332,8 @@ public:
 		1, 69,
 		"Attic",
 		"room069.pix",
-		"This room contains a coffin covered with dust and cobwebs; in which a small     stuffed animal "
-		"sits on the coffin's lid. Strange paintings decor this room;     showing just how strange your "
+		"This room contains a coffin covered with dust and cobwebs, in which a small stuffed animal "
+		"sits on the coffin's lid. Strange paintings decor this room, showing just how strange your "
 		"relatives were."
 	) {}
 
@@ -3339,7 +3342,7 @@ public:
 		POI(215, 46, 246, 86, "Who is this? Probably one of your relatives.")
 		POI(38, 79, 88, 115, "Don't worry, it's stuffed! Some sort of rodent, perhaps.")
 		POI(70, 39, 201, 101, "This large window gives a great view of the night sky.")
-		POI(49, 103, 226, 147, "A large wooden coffin rests on a table in the center of the room. You wonder    if... Na! There couldn't be. Well maybe?")
+		POI(49, 103, 226, 147, "A large wooden coffin rests on a table in the center of the room. You wonder if... Na! There couldn't be. Well maybe?")
 		POI(30, 139, 259, 186, "There is a large wooden coffin on this table, as if you hadn't noticed!")
 		return false;
 	}
@@ -3396,8 +3399,8 @@ public:
 		1, 71,
 		"Closet",
 		"room071.pix",
-		"Several children's outfits hang from this closet rod; as a pair of children's   shoes sit alone "
-		"in the corner. Apparently someone was trying to hide something  by boarding up a section of the "
+		"Several children's outfits hang from this closet rod, as a pair of children's shoes sit alone "
+		"in the corner. Apparently someone was trying to hide something by boarding up a section of the "
 		"wall."
 	) {}
 
@@ -3430,11 +3433,13 @@ public:
 	bool take(int x, int y, CommandResult &r) override {
 		// lm0x6867
 		if (Common::Rect(1, 50, 150, 140).contains(x, y)) {
+			// FIXME: Truncated string
 			r.message = "Since when did you wear a size 9 in chil…";
 			return true;
 		}
 		// lm0x68cf
 		if (Common::Rect(210, 140, 250, 180).contains(x, y)) {
+			// FIXME: Truncated string
 			r.message = "Those shoes won't fit you! They're a siz…";
 			return true;
 		}
@@ -3476,8 +3481,8 @@ public:
 		1, 72,
 		"Slab",
 		"room072.pix",
-		"A slab of rock stands before you; as your passage way is halted by the surround-ing moat. Deep "
-		"crevices surround the entire slab; preventing your journey any   further."
+		"A slab of rock stands before you, as your passage way is halted by the surrounding moat. Deep "
+		"crevices surround the entire slab, preventing your journey any further."
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
@@ -3555,7 +3560,7 @@ public:
 		1, 73,
 		"Passage",
 		"room073.pix",
-		"The passage walls are illuminated by a small lit torch at the end of this dun-  geon. Greek "
+		"The passage walls are illuminated by a small lit torch at the end of this dungeon. Greek "
 		"pillars decor this passage way and large blocks of brick create thisancient hall of horror."
 	) {}
 
@@ -3593,7 +3598,7 @@ public:
 		1, 74,
 		"Slab",
 		"room074.pix",
-		"The girl awaits your rescue as an obvious unknown substance has kidnapped and   placed her here "
+		"The girl awaits your rescue as an obvious unknown substance has kidnapped and placed her here "
 		"for reasons unknown."
 	) {}
 
@@ -3650,7 +3655,7 @@ public:
 		1, 75,
 		"Dark Figure",
 		"room075.pix",
-		"The hooded figure lies in sleep as your view is unobstructed of the inside of   the quaint "
+		"The hooded figure lies in sleep as your view is unobstructed of the inside of the quaint "
 		"little shack."
 	) {}
 
@@ -3819,7 +3824,7 @@ public:
 		1, 78,
 		"Hallway",
 		"room078.pix",
-		"Your movement startles the dog as he jumps and rips your arm off. Blood rushes  from your arm's "
+		"Your movement startles the dog as he jumps and rips your arm off. Blood rushes from your arm's "
 		"socket and pours onto the floor. You watch your last glimpse of life of a dog holding your arm "
 		"in its mouth."
 	) {}
@@ -3836,7 +3841,7 @@ public:
 		"Nursery",
 		"room079.pix",
 		"The little girls are angered by the presence of an adult. One girl jumps at you with a sharp "
-		"dagger and begins to stab continiously until the blood is drained  from your body.				"
+		"dagger and begins to stab continiously until the blood is drained from your body.				"
 	) {}
 
 };

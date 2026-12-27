@@ -27,6 +27,8 @@
 #include "common/str.h"
 #include "common/keyboard.h"
 
+namespace Common { class Serializer; }
+
 #include "lasthalf/detection.h"
 #include "lasthalf/pix.h"
 #include "lasthalf/graphics.h"
@@ -73,6 +75,18 @@ public:
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
 
+	// Savegame support (ScummVM framework). The framework handles slots,
+	// filenames and the extended header (description, play time,
+	// thumbnail); the engine serializes its state to/from the stream.
+	// The original game also had Save (F9) / Load (F10) menu entries
+	// (lasthalf.exe DS:0x289a/0x28b0) with its own name-prompt + text-file
+	// routine (lm0xf2db+); the engine uses ScummVM's dialogs and binary
+	// format instead. Payload version: kSaveVersion in lasthalf.cpp.
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+
 	// Public accessors for subsystems
 	OSystem *getSystem() const { return _system; }
 	PixImage *getPix(const Common::String &filename);
@@ -118,6 +132,13 @@ private:
 	void processSpeak();
 	void processOperate();
 	void showMessage(const Common::String &msg);
+
+	// Savegame payload: GameState vars plus the engine-level state, in a
+	// fixed order shared by saveGameStream and loadGameStream (the
+	// Serializer direction handles save vs load). Transient state that is
+	// deliberately NOT serialized: _endingChainAt (wall-clock deadline),
+	// _needRedraw, _running, the PIX cache.
+	void saveLoadState(Common::Serializer &ser);
 
 	// Post-action event passes: applies the original goto-target semantics
 	// of a command result (hub lm0x8ba / postfe8 lm0x0fe8 / postfe2 lm0x0fe2

@@ -27,6 +27,7 @@
 #include "lasthalf/gamestate.h"
 
 #include "common/util.h"
+#include "common/serializer.h"
 
 namespace Lasthalf {
 
@@ -196,6 +197,18 @@ void GameState::reset() {
 		*kGameVarDefs[i].ptr = 0;
 	scoreBillX = 2;	// 0x19c2 — original new-game init (see field comment)
 }
+
+// Savegame serialization: the same table walk as reset() — every game var
+// is written/read as a little-endian int32 in kGameVarDefs order. The
+// original game's own save routine (lasthalf.exe lm0xf2db+) prompted for a
+// file name ("Enter name for saved game: ", DS:0x3882) and wrote the MBF
+// float vars as text lines; the engine uses ScummVM's binary savegame
+// framework instead (see LasthalfEngine::saveGameStream/loadGameStream).
+void GameState::saveLoad(Common::Serializer &ser) {
+	for (int i = 0; i < kNumGameVars; i++)
+		ser.syncAsSint32LE(*kGameVarDefs[i].ptr);
+}
+
 // ----- inventory slot table (original composer lm0x2c82-0x314a) -----
 // One entry per item, in composer order. Positions are screen pixels
 // (top-left); the matches-box open sprite keeps the original's 1px-lower

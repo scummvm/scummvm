@@ -29,6 +29,8 @@
 
 #include "common/scummsys.h"
 
+namespace Common { class Serializer; }
+
 namespace Lasthalf {
 
 /**
@@ -162,6 +164,12 @@ public:
 	// New game: zero all variables, then apply the original non-zero
 	// inits (original: lm0xec85+, lm0x04f2-0x04fe, lm0xee14-0xee2a).
 	static void reset();
+
+	// Savegame serialization (ScummVM framework): walks the same
+	// kGameVarDefs table as reset(), so the payload stays in sync with the
+	// variable list. Wrapped with a version header and the engine-level
+	// state by LasthalfEngine::saveGameStream/loadGameStream (lasthalf.cpp).
+	static void saveLoad(Common::Serializer &ser);
 
 	// Turn counter (original: the event-hub tail lm0x0986). The score
 	// counter is incremented by the composer bill block (lm0x31a2-0x31ac),

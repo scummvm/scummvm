@@ -28,9 +28,23 @@
 namespace Lasthalf {
 
 const char *kCommandNames[] = {
-	"Examine", "Go", "Open", "Close", "Hit", "Take", "Speak", "Operate"
+	"Examine", "Go", "Open", "Close", "Hit", "Take", "Speak", "Operate",
+	// Save (F9) / Load (F10): original menu entries 9/10 (lasthalf.exe
+	// DS:0x289a/0x28b0, menu draw lm0x3ce7/0x3cff at LOCATE rows 11/12 —
+	// engine y=142/156 via kCommandY + 14*i). They open ScummVM's
+	// save/load dialogs instead of the original's name-prompt flow.
+	"Save", "Load",
+	// Quit: original menu entry 11 (DS:0x28c6, menu draw at LOCATE
+	// row 13 — engine y=170 via kCommandY + 14*i), no F-key in the
+	// original. Opens ScummVM's main menu dialog instead of the
+	// original's quit flow.
+	"Quit"
 };
-const int kNumCommands = 8;
+const int kNumCommands = 11;
+
+// Rows 0..kNumHotkeyCommands-1 carry the F1..F10 labels; the Quit row
+// has no hotkey (the original's menu entry 11 has no F-key either).
+static const int kNumHotkeyCommands = 10;
 
 GraphicsManager::GraphicsManager(LasthalfEngine *engine)
 	: _engine(engine),
@@ -262,10 +276,13 @@ void GraphicsManager::renderCommands(int armedCmd) {
 		// Command name
 		drawText(kCommandX, y, kCommandNames[i], color);
 
-		// F-key label (right-aligned at kCommandFKeyRightX)
-		Common::String fkey = Common::String::format("F%d", i + 1);
-		int fx = kCommandFKeyRightX - (int)fkey.size() * kFontWidth;
-		drawText(fx, y, fkey, color);
+		// F-key label (right-aligned at kCommandFKeyRightX); the Quit
+		// row has no hotkey.
+		if (i < kNumHotkeyCommands) {
+			Common::String fkey = Common::String::format("F%d", i + 1);
+			int fx = kCommandFKeyRightX - (int)fkey.size() * kFontWidth;
+			drawText(fx, y, fkey, color);
+		}
 	}
 }
 

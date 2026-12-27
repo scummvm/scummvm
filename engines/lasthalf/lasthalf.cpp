@@ -29,6 +29,7 @@
 #include "common/events.h"
 #include "common/file.h"
 #include "common/hashmap.h"
+#include "common/serializer.h"
 #include "engines/util.h"
 #include "graphics/palette.h"
 #include "graphics/paletteman.h"
@@ -72,6 +73,10 @@ static const char kMsgBarkingDog[] = "You can hear a barking dog in the distance
 static const char kMsgDeathTardy[] = "Your tardiness has cost the life of your subject. You have failed your aunt's   request. For shame!";
 static const char kMsgDeathSnake[] = "It looks as though one of your strange aunt's experiments was trapped within thefile cabinet. The large snake rewards your rescue by turning your head into a   pin cushion with each strike to the head.";
 static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
+
+// Savegame payload version. Bump when the serialized layout changes; loads
+// of newer versions are rejected in loadGameStream.
+static const uint32 kSaveVersion = 1;
 
 // Room data: id -> PIX filename (subset, expanded later)
 
@@ -175,6 +180,88 @@ bool LasthalfEngine::hasFeature(EngineFeature f) const {
 	default:
 		return false;
 	}
+}
+
+// ----- savegames (ScummVM framework) -----
+// The framework handles slots, filenames (lasthalf.NNN) and the extended
+// header; the engine serializes the payload. The original game had its own
+// Save (F9) / Load (F10) menu entries with a name prompt and a text-file
+// format (lasthalf.exe lm0xf2db+, DS:0x3882/0x38a6/0x38b8); the engine uses
+// ScummVM's dialogs and binary format instead, so original save files are
+// not readable.
+
+void LasthalfEngine::saveLoadState(Common::Serializer &ser) {
+	// All game vars (kGameVarDefs order — same table reset() walks).
+	GameState::saveLoad(ser);
+
+	// Engine-level state. Enum members go through int32 temps so the same
+	// code path works in both directions: on save the temp carries the
+	// current value out; on load the sync overwrites it and the assign
+	// applies the loaded value.
+	int32 screen = (int32)_currentScreen;
+	ser.syncAsSint32LE(screen);
+	_currentScreen = (GameScreen)screen;
+	int32 armed = (int32)_armedCommand;
+	ser.syncAsSint32LE(armed);
+	_armedCommand = (CommandId)armed;
+	ser.syncAsSint32LE(_cursorX);
+	ser.syncAsSint32LE(_cursorY);
+	ser.syncAsSint32LE(_bookPage);
+	ser.syncAsByte(_speakInput);
+	ser.syncAsSint32LE(_speakX);
+	ser.syncAsSint32LE(_speakY);
+	ser.syncString(_speakSentence);
+	ser.syncAsByte(_accessInput);
+	ser.syncString(_accessCode);
+	ser.syncAsByte(_deathQuery);
+	ser.syncString(_message);
+}
+
+Common::Error LasthalfEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
+	Common::Serializer ser(nullptr, stream);
+	ser.syncVersion(kSaveVersion);
+	saveLoadState(ser);
+	return ser.err() ? Common::kWritingFailed : Common::kNoError;
+}
+
+Common::Error LasthalfEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	Common::Serializer ser(stream, nullptr);
+	if (!ser.syncVersion(kSaveVersion))
+		return Common::kReadingFailed;  // save from a newer engine version
+	saveLoadState(ser);
+	if (ser.err())
+		return Common::kReadingFailed;
+	// Transient state that is deliberately not serialized.
+	_endingChainAt = 0;
+	_needRedraw = true;
+	return Common::kNoError;
+}
+
+bool LasthalfEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	// Saving is blocked while a modal or transient state is active: those
+	// states are either not serialized (the ending chain delay) or would
+	// resume mid-input after a load.
+	const char *why = nullptr;
+	if (_deathQuery)
+		why = "Cannot save during the death dialog.";
+	else if (_endingChainAt || _currentScreen == kScreenEnding)
+		why = "Cannot save during the ending.";
+	else if (_bookPage >= 0)
+		why = "Cannot save while reading the book.";
+	else if (_speakInput || _accessInput)
+		why = "Cannot save during text input.";
+	if (why) {
+		if (msg)
+			*msg = Common::U32String(why);
+		return false;
+	}
+	return true;
+}
+
+bool LasthalfEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	// Loading replaces all serialized state; transients are cleared in
+	// loadGameStream, so loading is always allowed.
+	return true;
 }
 
 void LasthalfEngine::setScreen(GameScreen screen) {
@@ -487,6 +574,12 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 	case Common::KEYCODE_F6:  armCommand(kCmdTake);    break;
 	case Common::KEYCODE_F7:  armCommand(kCmdSpeak);   break;
 	case Common::KEYCODE_F8:  armCommand(kCmdOperate); break;
+	// Save (F9) / Load (F10): original menu entries 9/10 (lasthalf.exe
+	// DS:0x289a/0x28b0, menu draw lm0x3ce7/0x3cff at LOCATE rows 11/12).
+	// They open ScummVM's save/load dialogs (Engine::saveGameDialog /
+	// loadGameDialog) instead of the original's name-prompt flow.
+	case Common::KEYCODE_F9:  saveGameDialog(); break;
+	case Common::KEYCODE_F10: loadGameDialog(); break;
 	case Common::KEYCODE_SPACE:
 	case Common::KEYCODE_d:
 		// Confirm: execute armed command at current cursor position
@@ -557,12 +650,19 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 
 	// Check if click is on the command list (right panel)
 	// Command names at x=472, y=30+14*i, each row ~14px tall
-	if (x >= 460 && x < 640 && y >= 25 && y < 175) {
+	if (x >= 460 && x < 640 && y >= 25 && y < 184) {
 		int cmdIndex = (y - 30) / 14;
 		if (cmdIndex >= 0 && cmdIndex < 8) {
 			armCommand((CommandId)(cmdIndex + 1));
 			return;
 		}
+		// Save/Load rows (original menu entries 9/10 at LOCATE rows 11/12,
+		// engine y=142/156): instant actions, not armed commands.
+		if (cmdIndex == 8) { saveGameDialog(); return; }
+		if (cmdIndex == 9) { loadGameDialog(); return; }
+		// Quit row (original menu entry 11 at LOCATE row 13, engine
+		// y=170, no F-key): opens ScummVM's main menu dialog.
+		if (cmdIndex == 10) { openMainMenuDialog(); return; }
 	}
 
 	// If a command is armed, execute it at this position

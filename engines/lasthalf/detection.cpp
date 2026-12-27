@@ -28,14 +28,14 @@
 namespace Lasthalf {
 
 static const PlainGameDescriptor lasthalfGames[] = {
-	{"lasthalf", "Last Half of Darkness"},
+	{"lasthalf1", "The Last Half of Darkness"},
 	{nullptr, nullptr}
 };
 
 static const LasthalfGameDescription gameDescriptions[] = {
 	{
 		{
-			"lasthalf",
+			"lasthalf1",
 			nullptr,
 			AD_ENTRY1s("lasthalf.exe", "db61bef947c8df80116af8cc5d5649cd", 84224),
 			Common::EN_ANY,
@@ -62,7 +62,7 @@ public:
 	}
 
 	const char *getOriginalCopyright() const override {
-		return "Last Half of Darkness (C) 1996 Froggy Software";
+		return "The Last Half of Darkness (C) 1990 SoftLab Software Laboratories";
 	}
 };
 
