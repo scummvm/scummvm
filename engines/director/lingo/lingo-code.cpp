@@ -1617,7 +1617,14 @@ void LC::c_eq() {
 	g_lingo->push(LC::eqData(d1, d2));
 }
 
+static bool isScriptObject(const Datum &d) {
+	return d.type == OBJECT && d.u.obj->getObjType() == kScriptObj;
+}
+
 Datum LC::neqData(Datum d1, Datum d2) {
+	// D4 and D5 never call a script or an instance of it unequal to anything
+	if (g_director->getVersion() >= 400 && g_director->getVersion() < 600 && (isScriptObject(d1) || isScriptObject(d2)))
+		return Datum(0);
 	// invert the output of eqData
 	return LC::eqData(d1, d2).asInt() ? 0 : 1;
 }
@@ -1628,9 +1635,19 @@ void LC::c_neq() {
 	g_lingo->push(LC::neqData(d1, d2));
 }
 
-// Objects are neither less nor greater than anything, only two vectors or two dates have an order
-static bool haveOrder(const Datum &d1, const Datum &d2) {
-	if ((d1.type != OBJECT && d2.type != OBJECT) || g_director->getVersion() < 400)
+// Objects are neither less nor greater than anything, only two vectors or two dates have an order.
+// Before D4 they count as 0. The objects of factories are large numbers in D4 and D5.
+static bool haveOrder(Datum &d1, Datum &d2) {
+	if (d1.type != OBJECT && d2.type != OBJECT)
+		return true;
+	if (g_director->getVersion() < 400) {
+		if (d1.type == OBJECT)
+			d1 = Datum(0);
+		if (d2.type == OBJECT)
+			d2 = Datum(0);
+		return true;
+	}
+	if (g_director->getVersion() < 600 && !isScriptObject(d1) && !isScriptObject(d2))
 		return true;
 	return (LingoValues::toVector(d1) && LingoValues::toVector(d2)) || (LingoValues::toDate(d1) && LingoValues::toDate(d2));
 }

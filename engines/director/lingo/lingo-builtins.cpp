@@ -967,7 +967,8 @@ void LB::b_offset(int nargs) {
 
 void LB::b_string(int nargs) {
 	Datum d = g_lingo->pop();
-	Datum res(d.asString());
+	// Objects have no text before D4
+	Datum res(d.type == OBJECT && g_director->getVersion() < 400 ? Common::String() : d.asString());
 	g_lingo->push(res);
 }
 
@@ -3356,7 +3357,9 @@ void LB::b_objectp(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res;
 	if (d.type == OBJECT) {
-		res = !d.u.obj->isDisposed();
+		// In D4 and D5 a factory itself is none
+		const bool isFactory = d.u.obj->getObjType() == kFactoryObj && d.u.obj->getInheritanceLevel() == 1;
+		res = !d.u.obj->isDisposed() && !(isFactory && g_director->getVersion() >= 400 && g_director->getVersion() < 600);
 	} else if (d.type == ARRAY || d.type == PARRAY || d.type == POINT || d.type == RECT ||
 			d.type == CASTREF || d.type == CASTLIBREF || d.type == SPRITEREF) {
 		res = 1;

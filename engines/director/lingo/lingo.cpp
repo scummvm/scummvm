@@ -1648,6 +1648,8 @@ int Datum::equalTo(const Datum &d) const {
 		return u.obj->equals(d.u.obj);
 
 	// Objects have no text and no number here, only the same one is equal
+	if (type == STRING && d.type == OBJECT && g_director->getVersion() < 400)	// Not the other way round
+		return u.s->empty();
 	if (type == OBJECT || d.type == OBJECT)
 		return type == d.type && u.obj == d.u.obj;
 
