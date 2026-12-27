@@ -207,6 +207,7 @@
 #include "director/lingo/xtras/s/setmouse.h"
 #include "director/lingo/xtras/t/timextra.h"
 #include "director/lingo/xtras/v/vlist.h"
+#include "director/lingo/xtras/x/xmlparser.h"
 #include "director/lingo/xtras/x/xsound.h"
 
 namespace Director {
@@ -513,6 +514,7 @@ static const struct XLibProto {
 	XLIBDEF(XWINXObj,			kXObj,			300),	// D3
 	XLIBDEF(XioXObj,			kXObj,			400),	// D3
 	XLIBDEF(XPlayAnim,			kXObj,			300),	// D3
+	XLIBDEF(XmlParserXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(XsoundXtra,			kXtraObj,		500),	// D5
 	XLIBDEF(Yasix,				kXObj,			300),	// D3
 	{ nullptr, nullptr, nullptr, nullptr, 0, 0 }
