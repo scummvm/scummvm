@@ -79,4 +79,32 @@
 		g_lingo->dropStack(nargs); \
 	}
 
+namespace Director {
+
+inline Datum newSymbol(const Common::String &name) {
+	Datum symbol = name;
+	symbol.type = SYMBOL;
+	return symbol;
+}
+
+inline Datum newList() {
+	Datum list;
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+	return list;
+}
+
+inline Datum newPropList() {
+	Datum list;
+	list.type = PARRAY;
+	list.u.parr = new PArray;
+	return list;
+}
+
+inline void addSymbolProp(Datum &list, const char *name, const Datum &value) {
+	list.u.parr->arr.push_back(PCell(newSymbol(name), value));
+}
+
+} // End of namespace Director
+
 #endif

@@ -590,6 +590,13 @@ public:
 	OpenXLibsStateHash _openXLibsState;
 	Common::StringArray _openXtras;
 	Common::Array<Datum> _openXtraObjects;
+	struct IdleCall {
+		Datum object;
+		Window *window;
+	};
+	Common::Array<IdleCall> _idleCalls;
+	void callIdle(AbstractObject *object);
+	void processIdleObjects();
 	OpenXLibsStateHash _openXtrasState;
 
 

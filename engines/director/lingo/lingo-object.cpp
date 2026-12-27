@@ -582,6 +582,32 @@ Common::String Lingo::normalizeXLibName(Common::String name) {
 	return name;
 }
 
+// Work which Xtras do between two frames, like the arrival of files
+void Lingo::callIdle(AbstractObject *object) {
+	Window *window = g_director->getCurrentWindow();
+	for (auto &it : _idleCalls)
+		if (it.object.u.obj == object && it.window == window)
+			return;
+	IdleCall call = { object, window };
+	_idleCalls.push_back(call);
+}
+
+void Lingo::processIdleObjects() {
+	// Each window handles what its movie has started, and the stage also what is left of closed windows
+	Window *window = g_director->getCurrentWindow();
+	Common::Array<Datum> objects;
+	for (uint i = 0; i < _idleCalls.size();) {
+		if (_idleCalls[i].window == window || !g_director->isWindowRegistered(_idleCalls[i].window)) {
+			objects.push_back(_idleCalls[i].object);
+			_idleCalls.remove_at(i);
+		} else {
+			i++;
+		}
+	}
+	for (auto &it : objects)
+		it.u.obj->idle();
+}
+
 void Lingo::openXLib(Common::String name, ObjectType type, const Common::Path &path) {
 	name = normalizeXLibName(name);
 

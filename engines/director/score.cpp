@@ -395,6 +395,8 @@ void Score::step() {
 		// Not while the delay command is in effect
 		if (_version >= kFileVer800 && !_window->_newMovieStarted && !_nextFrameDelay && !_window->frozenLingoStateCount())
 			LingoTimeout::checkTimeouts();
+		if (!_window->_newMovieStarted && !_nextFrameDelay && !_window->frozenLingoStateCount())
+			_lingo->processIdleObjects();
 		if (!_movie->_inputEventQueue.empty() && !_window->frozenLingoStateCount()) {
 			_lingo->processEvents(_movie->_inputEventQueue, true);
 		}

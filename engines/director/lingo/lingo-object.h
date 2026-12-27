@@ -68,6 +68,9 @@ public:
 	virtual Datum getField(int field) = 0;
 	virtual void setField(int field, const Datum &value) = 0;
 
+	// Called once in the next pause between two frames, see Lingo::callIdle()
+	virtual void idle() {}
+
 	// For kValueObj: comparison, and arithmetics where at least one of the
 	// operands is this object. Returns false if it is not supported.
 	virtual bool equals(const AbstractObject *obj) const { return this == obj; }
