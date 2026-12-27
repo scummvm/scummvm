@@ -2256,8 +2256,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		getFloat(value, node().orthoHeight);
 		return;
 	case kProjection:
-		if ((symbol = getSymbol(value, projectionNames)) >= 0)
-			node().orthographic = symbol;
+		if (value.type == SYMBOL)	// Any other name, too
+			node().orthographic = !value.u.s->equalsIgnoreCase(projectionNames[0]);
+		else
+			g_lingo->lingoError("Symbol expected");
 		return;
 	case kRect:
 		if (value.type == RECT) {
