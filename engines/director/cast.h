@@ -79,6 +79,7 @@ struct FontXPlatformMap {
 
 	// Director 4 to 6 are stricter
 	void load(const Common::String &text, bool isOld);
+	void loadStandard();
 
 private:
 	bool readLine(const Common::String &text, bool isOld);

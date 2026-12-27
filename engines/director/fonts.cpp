@@ -490,6 +490,72 @@ static const byte defaultMacCharsToWin[128] = {
 	157, 210, 218, 219, 217, 166, 136, 152, 150, 154, 178, 190, 184, 189, 179, 185,
 };
 
+// The font map which Director writes into new movies. Protected movies only say that they have it
+static const char *const standardFonts =
+	"Mac:Chicago => Win:System\n"
+	"Mac:Courier => Win:\"Courier New\"\n"
+	"Mac:Geneva => Win:\"MS Sans Serif\"\n"
+	"Mac:Helvetica => Win:Arial\n"
+	"Mac:Monaco => Win:Terminal\n"
+	"Mac:\"New York\" => Win:\"MS Serif\"\n"
+	"Mac:Symbol => Win:Symbol Map None\n"
+	"Mac:Times => Win:\"Times New Roman\" 14=>12 18=>14 24=>18 30=>24\n"
+	"Mac:Palatino => Win:\"Times New Roman\"\n"
+	"Win:Arial => Mac:Helvetica\n"
+	"Win:\"Courier\" => Mac:Courier\n"
+	"Win:\"Courier New\" => Mac:Courier\n"
+	"Win:\"MS Serif\" => Mac:\"New York\"\n"
+	"Win:\"MS Sans Serif\" => Mac:Geneva\n"
+	"Win:Symbol => Mac:Symbol Map None\n"
+	"Win:System => Mac:Chicago\n"
+	"Win:Terminal => Mac:Monaco\n"
+	"Win:\"Times New Roman\" => Mac:\"Times\" 12=>14 14=>18 18=>24 24=>30\n";
+
+static const char *const standardJapaneseFonts =
+	"Mac:Osaka => Win:\"\202l\202r \203S\203V\203b\203N\" Map None\n"
+	"Win:\"\202l\202r \203S\203V\203b\203N\" => Mac:Osaka Map None\n"
+	"Win:\"\202l\202r \226\276\222\251\" => Mac:Osaka Map None\n"
+	"Win:\"\225W\217\200\203S\203V\203b\203N\" => Mac:Osaka Map None\n"
+	"Win:\"\225W\217\200\226\276\222\251\" => Mac:Osaka Map None\n"
+	"Win:\"\226\276\222\251\" => Mac:Osaka Map None\n";
+
+// Since D8.5
+static const char *const standardKoreanFonts =
+	"Mac:AppleGothic => Win:\"\261\274\270\262\" Map None\n"
+	"Mac:Seoul => Win:\"\261\303\274\255\" Map None\n"
+	"Mac:AppleMyungio => Win:\"\265\270\277\362\" Map None\n"
+	"Mac:\"\307\321\260\255\303\274\" => Win:\"\271\331\305\301\" Map None\n"
+	"Win:\"\261\274\270\262\" => Mac:AppleGothic Map None\n"
+	"Win:\"\261\274\270\262\303\274\" => Mac:AppleGothic Map None\n"
+	"Win:\"\261\303\274\255\" => Mac:Seoul Map None\n"
+	"Win:\"\261\303\274\255\303\274\" => Mac:Seoul Map None\n"
+	"Win:\"\265\270\277\362\" => Mac:AppleMyungio Map None\n"
+	"Win:\"\265\270\277\362\303\274\" => Mac:AppleMyungio Map None\n"
+	"Win:\"\271\331\305\301\" => Mac:\"\307\321\260\255\303\274\" Map None\n"
+	"Win:\"\271\331\305\301\303\274\" => Mac:\"\307\321\260\255\303\274\" Map None\n";
+
+void FontXPlatformMap::loadStandard() {
+	const int version = g_director->getVersion();
+	const bool isOld = version < 700;
+	Common::String japanese(standardJapaneseFonts), korean(standardKoreanFonts);
+	if (version >= 1100) {
+		japanese = Common::U32String(japanese, Common::kWindows932).encode(Common::kUtf8);
+		korean = Common::U32String(korean, Common::kWindows949).encode(Common::kUtf8);
+	}
+	load(standardFonts, isOld);
+	load(japanese, isOld);
+	if (version >= 850)
+		load(korean, isOld);
+
+	// Movies of D11 have Unicode texts
+	for (int i = 0; i < 128 && version < 1100; i++) {
+		if (getFontPlatform() == Common::kPlatformWindows)
+			charMap[i + 128] = defaultMacCharsToWin[i];
+		else
+			charMap[defaultMacCharsToWin[i]] = i + 128;
+	}
+}
+
 void Cast::loadFXmp() {
 	debugC(2, kDebugLoading, "****** Loading cross-platform font map FXmp");
 
@@ -514,7 +580,11 @@ void Cast::loadFXmp() {
 	if (!stream)
 		return;
 
-	_fontXPlatformMap.load(stream->readString(0, stream->size()), _vm->getVersion() < 700);
+	// If the font map is the standard one, protected movies have only its size
+	if (stream->size() == 4)
+		_fontXPlatformMap.loadStandard();
+	else
+		_fontXPlatformMap.load(stream->readString(0, stream->size()), _vm->getVersion() < 700);
 	delete stream;
 }
 
