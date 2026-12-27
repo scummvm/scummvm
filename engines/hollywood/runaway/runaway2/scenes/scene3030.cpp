@@ -39,33 +39,33 @@ const Hotspot kHotspots[] = {
 	{"SWORDFISH", {0, 0}, {1000, 450}, 314, 315, 0, 0, 1, 2, nullptr},
 	{"CHALKBOARD", {979, 538}, {970, 450}, 316, 317, 0, 0, 1, 2, nullptr},
 	{"AOLANI'S PERCH", {0, 0}, {330, 450}, 318, 319, 0, 0, 1, 2, nullptr},
-	{"NAPKIN HOLDER", {0, 0}, {970, 450}, 320, 321, 0, 0, 1, 2, nullptr}
+	{"NAPKIN HOLDER", {0, 0}, {970, 450}, 320, 321, 0, 0, 1, 2, "TAKE A NAPKIN"}
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 325, nullptr},
+	{kLittleDemon, 3, 325, "GIVE # TO @ AS A GIFT"},
 	{kMetalDetector, 3, 326, nullptr},
-	{kChalkboard, 3, 324, nullptr},
-	{kPignonPhoto, 3, 328, nullptr},
-	{kAolani, 3, 329, nullptr},
-	{kBeerBottle, 3, 330, nullptr},
-	{kSouvenir, 3, 345, nullptr},
-	{kToolBox, 3, 327, nullptr},
-	{kCoordinates, 3, 331, nullptr},
-	{kGPS, 3, 1, nullptr},
-	{kDoctoredPhoto, 3, 1, nullptr},
-	{kBeerBottle, 4, 335, nullptr},
-	{kLittleDemon, 5, 339, nullptr},
+	{kChalkboard, 3, 324, "RETURN # TO @"},
+	{kPignonPhoto, 3, 328, "GIVE # TO @"},
+	{kAolani, 3, 329, "GIVE # TO @"},
+	{kBeerBottle, 3, 330, "RETURN # TO @"},
+	{kSouvenir, 3, 345, "GIVE # TO @"},
+	{kToolBox, 3, 327, "GIVE # TO @"},
+	{kCoordinates, 3, 331, "GIVE # TO @"},
+	{kGPS, 3, 1, "GIVE # TO @"},
+	{kDoctoredPhoto, 3, 1, "GIVE # TO @"},
+	{kBeerBottle, 4, 335, "GIVE BEER TO @"},
+	{kLittleDemon, 5, 339, "RELEASE # AMONG THE @"},
 	{kAolani, 5, 340, nullptr},
-	{kCigarHolder, 6, 341, nullptr},
-	{kLittleDemon, 7, 342, nullptr},
-	{kSteelCable, 7, 343, nullptr},
-	{kAolani, 7, 344, nullptr},
-	{kRope, 7, 343, nullptr},
-	{kLittleDemon, 9, 336, nullptr},
-	{kAolani, 9, 337, nullptr},
+	{kCigarHolder, 6, 341, "THROW THE # AT THE @ AGAIN"},
+	{kLittleDemon, 7, 342, "LIFT # ONTO THE BACK OF THE @"},
+	{kSteelCable, 7, 343, "TIE # TO @"},
+	{kAolani, 7, 344, "PRICK # WITH THE @'S BEAK"},
+	{kRope, 7, 343, "TIE # TO @"},
+	{kLittleDemon, 9, 336, "PLACE # ON @"},
+	{kAolani, 9, 337, "PLACE # ON ITS PERCH"},
 	{kCigarHolder, 9, 338, nullptr},
-	{0, 3, 332, nullptr}
+	{0, 3, 332, "GIVE # TO @"}
 };
 
 const Response kResponses[] = {
@@ -283,10 +283,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 341: vm.say(31); break;
 	case 343:
+		if (vm.flag(kBeachEvents) & kTriedSwordfish) {
+			vm.say(32, 2);
+			break;
+		}
 		vm.say(32);
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(32, 1);
-		vm.say(32, 2);
+		vm.setFlag(kBeachEvents, vm.flag(kBeachEvents) | kTriedSwordfish);
 		break;
 	default: return false;
 	}

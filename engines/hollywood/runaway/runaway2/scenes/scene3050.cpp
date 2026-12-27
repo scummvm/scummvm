@@ -30,8 +30,8 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"SHACK", {578, 427}, {655, 400}, 301, 302, 0, 0, 1, 4, nullptr},
-	{"PATH", {413, 328}, {470, 270}, 303, 304, 0, 3, 4, 4, nullptr},
+	{"SHACK", {578, 427}, {655, 400}, 301, 302, 0, 0, 1, 4, "ENTER THE #"},
+	{"PATH", {413, 328}, {470, 270}, 303, 304, 0, 3, 4, 4, "LEAVE THE COVE"},
 	{"SAND TURTLE", {584, 580}, {460, 580}, 305, 306, 0, 0, 1, 2, "DESTROY #"},
 	{"KNIFE", {272, 441}, {360, 420}, 307, 308, 0, 1, 1, 3, nullptr},
 	{"KAI", {1044, 432}, {990, 410}, 309, 310, 0, -1, 1, 3, nullptr},
@@ -45,24 +45,24 @@ const Hotspot kHotspots[] = {
 
 const ItemAction kItems[] = {
 	{kMetalDetector, 3, 321, nullptr},
-	{kTurtleShell, 3, 327, nullptr},
-	{kLittleDemon, 4, 330, nullptr},
-	{kPignonPhoto, 4, 325, nullptr},
-	{kBeerBottle, 4, 326, nullptr},
-	{kSouvenir, 4, 334, nullptr},
-	{kCoordinates, 4, 331, nullptr},
-	{kDoctoredPhoto, 4, 325, nullptr},
-	{kPignonPhoto, 5, 325, nullptr},
-	{kAolani, 5, 333, nullptr},
-	{kBeerBottle, 5, 326, nullptr},
-	{kSouvenir, 5, 334, nullptr},
-	{kBogusLeg, 5, 322, nullptr},
-	{kCoordinates, 5, 324, nullptr},
-	{kGPS, 5, 323, nullptr},
-	{kDoctoredPhoto, 5, 325, nullptr},
-	{kMetalDetector, 8, 332, nullptr},
-	{kSteelCable, 8, 332, nullptr},
-	{kToolBox, 8, 332, nullptr}
+	{kTurtleShell, 3, 327, "PUT # ON @"},
+	{kLittleDemon, 4, 330, "GIVE # TO @"},
+	{kPignonPhoto, 4, 325, "SHOW # TO @"},
+	{kBeerBottle, 4, 326, "GIVE # TO @"},
+	{kSouvenir, 4, 334, "SHOW # TO @"},
+	{kCoordinates, 4, 331, "GIVE # TO @"},
+	{kDoctoredPhoto, 4, 325, "SHOW # TO @"},
+	{kPignonPhoto, 5, 325, "SHOW # TO @"},
+	{kAolani, 5, 333, "GIVE # TO @"},
+	{kBeerBottle, 5, 326, "GIVE # TO @"},
+	{kSouvenir, 5, 334, "SHOW # TO @"},
+	{kBogusLeg, 5, 322, "GIVE # TO @"},
+	{kCoordinates, 5, 324, "GIVE # TO @"},
+	{kGPS, 5, 323, "GIVE # TO @"},
+	{kDoctoredPhoto, 5, 325, "SHOW # TO @"},
+	{kMetalDetector, 8, 332, "THROW # AT SHARK TEETH"},
+	{kSteelCable, 8, 332, "THROW # AT SHARK TEETH"},
+	{kToolBox, 8, 332, "THROW # AT SHARK TEETH"}
 };
 
 const Response kResponses[] = {

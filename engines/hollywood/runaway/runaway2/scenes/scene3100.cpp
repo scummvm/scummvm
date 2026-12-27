@@ -30,25 +30,25 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"BEACH", {0, 1175}, {-100, 1400}, 301, 302, 0, 3, 4, 4, nullptr},
-	{"BEACH", {1023, 1160}, {1200, 1400}, 301, 303, 0, 3, 4, 4, nullptr},
-	{"BUCKING BRONCO", {0, 0}, {435, 945}, 304, 305, 0, 0, 1, 2, "USE #"},
-	{"TRAP DOOR", {169, 854}, {250, 855}, 306, 307, 0, 0, 1, 4, nullptr},
+	{"BEACH", {0, 1175}, {-100, 1400}, 301, 302, 0, 3, 4, 4, "GO TOWARDS THE MIDDLE OF THE BEACH"},
+	{"BEACH", {1023, 1160}, {1200, 1400}, 301, 303, 0, 3, 4, 4, "GO TOWARDS THE BEACH"},
+	{"BUCKING BRONCO", {0, 0}, {435, 945}, 304, 305, 0, 0, 1, 2, "CLIMB ONTO THE BUCKING BRONCO"},
+	{"TRAP DOOR", {169, 854}, {250, 855}, 306, 307, 0, 0, 1, 4, "ENTER THROUGH THE TRAP DOOR"},
 	{"KNIFE", {0, 0}, {435, 945}, 309, 310, 0, 0, 1, 3, nullptr},
 	{"BUTTER", {204, 1070}, {280, 1025}, 311, 312, 0, 1, 1, 2, nullptr}
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 316, nullptr},
-	{kSteelCable, 3, 317, nullptr},
+	{kLittleDemon, 3, 316, "PUT LITTLE DEMON ONTO THE BUCKING BRONCO"},
+	{kSteelCable, 3, 317, "TIE THE BUCKING BRONCO USING A STEEL CABLE"},
 	{kPhotoToken, 3, 318, nullptr},
-	{kRope, 3, 317, nullptr},
+	{kRope, 3, 317, "TIE THE BUCKING BRONCO USING A ROPE"},
 	{kToolBox, 3, 320, nullptr},
-	{kButter, 3, 321, nullptr},
-	{kLittleDemon, 4, 315, nullptr},
+	{kButter, 3, 321, "SPREAD BUTTER ON BUCKING BRONCO"},
+	{kLittleDemon, 4, 315, "USE LITTLE DEMON WITH THE TRAP DOOR"},
 	{kToolBox, 4, 314, nullptr},
-	{kButter, 4, 313, nullptr},
-	{kLittleDemon, 5, 323, nullptr},
+	{kButter, 4, 313, "SPREAD BUTTER ONTO THE TRAP DOOR"},
+	{kLittleDemon, 5, 323, "GIVE LITTLE DEMON TO KNIFE"},
 	{kCoordinates, 5, 328, "GIVE PAPER WITH COORDINATES TO KNIFE"}
 };
 
@@ -209,7 +209,7 @@ const Room kScene3100 = {
 	nullptr, 0, performAction
 };
 
-const Hotspot kJoshuaAtBronco = {"JOSHUA", {169, 854}, {250, 855}, 306, 308, 0, 1, 1, 3, nullptr};
+const Hotspot kJoshuaAtBronco = {"JOSHUA", {169, 854}, {250, 855}, 306, 308, 0, 1, 1, 3, "SPEAK WITH JOSHUA"};
 
 void RunawayEngine::enterBronco(uint entry) {
 	if (entry == 3104) {

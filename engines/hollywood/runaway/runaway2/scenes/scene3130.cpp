@@ -28,18 +28,18 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"SURFER COVE", {1070, 440}, {850, 580}, 301, 302, 0, 3, 4, 4, nullptr},
-	{"MOTORBOAT", {910, 357}, {859, 324}, 303, 304, 0, 0, 1, 2, nullptr},
+	{"SURFER COVE", {1070, 440}, {850, 580}, 301, 302, 0, 3, 4, 4, "RETURN TO THE COVE"},
+	{"MOTORBOAT", {910, 357}, {859, 324}, 303, 304, 0, 0, 1, 2, "JUMP INTO THE MOTORBOAT"},
 	{"TOOL BOX", {910, 357}, {927, 325}, 305, 306, 0, 0, 1, 2, nullptr},
 	{"OPEN SEA", {0, 0}, {151, 142}, 307, 308, 0, 0, 1, 4, nullptr}
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 2, 309, nullptr},
-	{kSteelCable, 2, 310, nullptr},
-	{kBeerBottle, 2, 311, nullptr},
-	{kRope, 2, 310, nullptr},
-	{kToolBox, 2, 312, nullptr}
+	{kLittleDemon, 2, 309, "PUT LITTLE DEMON IN THE MOTORBOAT"},
+	{kSteelCable, 2, 310, "TIE UP THE MOTORBOAT"},
+	{kBeerBottle, 2, 311, "CHRISTEN THE MOTORBOAT"},
+	{kRope, 2, 310, "TIE UP THE MOTORBOAT"},
+	{kToolBox, 2, 312, "FIX THE MOTORBOAT"}
 };
 
 const Response kResponses[] = {

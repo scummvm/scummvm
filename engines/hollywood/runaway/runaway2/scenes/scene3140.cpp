@@ -31,17 +31,17 @@ const Hotspot kHotspots[] = {
 	{"CONTAINER", {231, 435}, {300, 370}, 301, 302, 0, 0, 1, 2, "OPEN #"},
 	{"BASEMENT DOORS", {514, 506}, {660, 320}, 303, 304, 0, 0, 1, 2, "OPEN #"},
 	{"BEACH", {190, 699}, {100, 700}, 305, 306, 0, 3, 4, 4, nullptr},
-	{"BOARD", {514, 506}, {620, 345}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"STEEL CABLE", {514, 506}, {595, 420}, 309, 310, 0, 0, 1, 2, "PULL #"},
-	{"BASEMENT ENTRANCE", {514, 506}, {640, 400}, 311, 312, 0, 1, 4, 4, nullptr}
+	{"BOARD", {514, 506}, {620, 345}, 307, 308, 0, 0, 1, 2, "BREAK #"},
+	{"STEEL CABLE", {514, 506}, {595, 420}, 309, 310, 0, 0, 1, 2, "PULL ON #"},
+	{"BASEMENT ENTRANCE", {514, 506}, {640, 400}, 311, 312, 0, 1, 4, 4, "ENTER THE BASEMENT"}
 };
 
 const ItemAction kItems[] = {
 	{kLittleDemon, 4, 317, nullptr},
-	{kSteelCable, 4, 313, nullptr},
-	{kRope, 4, 314, nullptr},
+	{kSteelCable, 4, 313, "HOOK # TO THE @"},
+	{kRope, 4, 314, "TIE # TO THE @"},
 	{kToolBox, 4, 315, nullptr},
-	{0, 1, 318, nullptr}
+	{0, 1, 318, "THROW # AT THE CONTAINER"}
 };
 
 const Response kResponses[] = {

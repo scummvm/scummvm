@@ -40,19 +40,19 @@ const Hotspot kHotspots[] = {
 
 const ItemAction kItems[] = {
 	{kCigarHolder, 2, 315, nullptr},
-	{kLittleDemon, 3, 322, nullptr},
+	{kLittleDemon, 3, 322, "GIVE # TO @"},
 	{kMetalDetector, 3, 321, nullptr},
-	{kChalkboard, 3, 317, nullptr},
-	{kAolani, 3, 319, nullptr},
-	{kBeerBottle, 3, 316, nullptr},
-	{kRope, 3, 313, nullptr},
-	{kToolBox, 3, 320, nullptr},
-	{kChalk, 3, 317, nullptr},
-	{kCoordinates, 3, 318, nullptr},
-	{kGPS, 3, 318, nullptr},
-	{kPignonPhoto, 6, 314, nullptr},
-	{kSouvenir, 6, 314, nullptr},
-	{kDoctoredPhoto, 6, 314, nullptr}
+	{kChalkboard, 3, 317, "GIVE # TO @"},
+	{kAolani, 3, 319, "GIVE # TO @"},
+	{kBeerBottle, 3, 316, "GIVE # TO @"},
+	{kRope, 3, 313, "GIVE # TO @"},
+	{kToolBox, 3, 320, "GIVE # TO @"},
+	{kChalk, 3, 317, "GIVE # TO @"},
+	{kCoordinates, 3, 318, "GIVE # TO @"},
+	{kGPS, 3, 318, "GIVE # TO @"},
+	{kPignonPhoto, 6, 314, "PUT # IN THE BOOK"},
+	{kSouvenir, 6, 314, "PUT # IN THE BOOK"},
+	{kDoctoredPhoto, 6, 314, "PUT # IN THE BOOK"}
 };
 
 const Response kResponses[] = {

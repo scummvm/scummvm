@@ -45,19 +45,19 @@ const Hotspot kHotspots[] = {
 	{"THERMOS", {0, 0}, {1150, 440}, 313, 314, 0, 0, 1, 2, nullptr},
 	{"SIGN", {0, 0}, {750, 410}, 315, 316, 0, 0, 1, 2, nullptr},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"TENT ENTRANCE", {375, 312}, {221, 352}, 319, 320, 0, 0, 1, 4, nullptr},
+	{"TENT ENTRANCE", {375, 312}, {221, 352}, 319, 320, 0, 0, 1, 4, "ENTER THE TENT"},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"REST OF THE CAMP", {0, 0}, {1366, 599}, 322, 323, 0, 0, 4, 4, nullptr}
+	{"REST OF THE CAMP", {0, 0}, {1366, 599}, 322, 323, 0, 0, 4, 4, "TAKE A STROLL THROUGH THE CAMP"}
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 1, 326, nullptr},
+	{kLittleDemon, 1, 326, "RELEASE # AMONG THE @"},
 	{kMetalDetector, 2, 327, nullptr},
-	{kButter, 4, 329, nullptr},
-	{kTalc, 4, 330, nullptr},
+	{kButter, 4, 329, "STICK @ WITH #"},
+	{kTalc, 4, 330, "DUST # OVER THE @"},
 	{kCoordinates, 6, 332, "RETURN # TO @"},
 	{kAolani, 7, 333, "REVIVE # USING COFFEE"},
-	{kLittleDemon, 10, 325, nullptr}
+	{kLittleDemon, 10, 325, "RELEASE # IN THE COLONEL'S TENT"}
 };
 
 const Response kResponses[] = {
@@ -170,6 +170,7 @@ void RunawayEngine::enterMilitaryCamp(uint entry) {
 	if (flag(kOrderedSearch) == 1)
 		setFlag(kOrderedSearch, 2);
 	_roomTimer = (25 + randomVariant(10)) * 1000;
+	_campPhoneCaption = randomVariant(2);
 	setFlag(kVisitedCamp, entry == 3191);
 	_position = Common::Point(790, 555);
 	_facing = 1;

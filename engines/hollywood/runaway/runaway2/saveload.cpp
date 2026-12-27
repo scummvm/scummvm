@@ -168,10 +168,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;
 		case kGlobeAngle: maximum = 35; break;
 		case kCampEvents: case kMetLokelani: case kCoveReplies: maximum = 7; break;
-		case kBeachEvents: maximum = 63; break;
 		case kHoundTune: maximum = 8; break;
 		case kChapterFourReplies: case kPortraits: maximum = 63; break;
-		case kBreakerSwitches: maximum = 127; break;
+		case kBeachEvents: case kBreakerSwitches: maximum = 127; break;
 		default: break;
 		}
 		if (flags[i] > maximum)

@@ -45,8 +45,8 @@ const Hotspot kHotspots[] = {
 	{"LEVER", {0, 0}, {0, 0}, 309, 310, -1, -1, 2, 2, nullptr},
 	{"LEVER", {0, 0}, {0, 0}, 311, 312, -1, -1, 2, 2, nullptr},
 	{"LEVER", {0, 0}, {0, 0}, 313, 314, -1, -1, 2, 2, nullptr},
-	{"PAIR OF METAL DOOHICKEYS", {0, 0}, {0, 0}, 315, 316, -1, -1, 1, 2, nullptr},
-	{"BASEMENT", {}, {}, 317, 317, -1, -1, 4, 4, nullptr}
+	{"PAIR OF METAL DOOHICKEYS", {0, 0}, {0, 0}, 315, 316, -1, -1, 1, 2, "TAKE COUPLE OF METAL DOOHICKEYS"},
+	{"BASEMENT", {}, {}, 317, 317, -1, -1, 4, 4, "LEAVE"}
 };
 
 const Response kResponses[] = {

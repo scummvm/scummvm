@@ -234,6 +234,7 @@ private:
 	byte chapterTwoHotspot(byte id) const;
 	const char *chapterTwoItem(byte id) const;
 	const char *chapterTwoCaption(byte id, bool use) const;
+	const char *chapterTwoItemCaption(byte id) const;
 	void drawIslandMap();
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
 	void enterChapterThree(uint entry);
@@ -656,6 +657,7 @@ private:
 	byte _flagFrames[3] = {}, _gunFrames[2] = {};
 	byte _feltonFrame = 0;
 	bool _feltonPaused = false;
+	bool _campPhoneCaption = false;
 	uint _barLoops = 0;
 	byte _barPhoto = 0;
 	byte _turretFrame = 0;

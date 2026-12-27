@@ -471,46 +471,196 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 		converse(255);
 }
 
-const char *RunawayEngine::chapterTwoCaption(byte id, bool use) const {
-	if (_room->id == kKoala && (id == 7 || id == 8)) {
-		if (!use)
-			return "LOOK AT THE ENTRANCE CURTAIN";
-		return flag(kConsole) > 1 ? "RUN FROM THE HUT" : "LEAVE THE HUT";
-	}
-	if (_room->id == kBeach && id == 11) {
-		if (flag(kSawBeachCar))
-			return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
-		return use ? "GO AND SEE THE SOLDIER" : "LOOK AT THE SOLDIER";
-	}
-	if (_room->id == kPhotoStand && id == 9)
-		return use ? "REMOVE INSTRUCTIONS STICKER" : "READ INSTRUCTIONS";
-	if (!use)
-		return nullptr;
+const char *RunawayEngine::chapterTwoItemCaption(byte id) const {
 	switch (_room->id) {
-	case kBeachHummer:
-		if (id == 6 && flag(kSawPignon) == 1)
-			return "TAKE A PHOTO OF THE SCIENTIST";
+	case kBeachBar:
+		if (id == 7 && (_selected == kRope || _selected == kSteelCable) && (flag(kBeachEvents) & kTriedSwordfish))
+			return "MAKE @ COME DOWN BY USING #";
 		break;
-	case kKoala:
-		if (id == 6 && flag(kConsole))
-			return "TAKE GPS FROM KOALA";
+	case kMonkShack:
+		if ((id == 3 || id == 4) && _selected == kButter && flag(kSawCable))
+			return "GREASE END OF THE CABLE";
+		break;
+	case kBeachHummer:
+		if (id == 2 && _selected == kCigarHolder && flag(kSawPalm))
+			return "PUT SAP INTO THE CIGAR HOLDER";
+		break;
+	case kBronco:
+		if (id == 3 && _selected == kToolBox && !flag(kBroncoFixed))
+			return "FIX THE BUCKING BRONCO";
+		if (id == 4 && flag(kJoshuaHelping)) {
+			if (_selected == kButter)
+				return "GIVE BUTTER TO JOSHUA";
+			if (_selected == kToolBox)
+				return "GIVE JOSHUA THE TOOLBOX";
+			if (_selected == kLittleDemon)
+				return "GIVE JOSHUA AN ASSISTANT";
+		}
+		break;
+	case kPhotoStand:
+		if (id == 6 && _selected == kLittleDemon) {
+			if (flag(kGotToken))
+				return "PUT # UNDER THE PLATFORM AGAIN";
+			if (flag(kKnowsToken))
+				return "RELEASE LITTLE DEMON UNDER THE PLATFORM";
+		}
+		if (id == 6 && _selected == kBeerBottle && flag(kDemonOnStand))
+			return "GIVE LITTLE DEMON A TASTE OF HIS OWN MEDICINE";
+		break;
+	case kBasement:
+		if (id == 7 && _selected == kCigarHolder && flag(kSawBarrels))
+			return "FILL THE CIGAR HOLDER WITH FUEL";
+		break;
+	case kBasementDoors:
+		if (id == 4 && _selected == kLittleDemon && !flag(kBrokeBoard))
+			return "TRY MAKING LITTLE DEMON SOLVE OUR PROBLEMS";
 		break;
 	case kRitualHut:
-		if (id == 2 && !flag(kKaiInHut) && flag(kSawFigure))
+		if (id == 2 && flag(kKaiInHut))
+			return "GIVE # TO KAI";
+		if (id == 2 && _selected == kAolani && flag(kSawFigure))
+			return "STICK AOLANI ON THE MACABRE THRONE";
+		if (id == 4 && _selected == kAolani && flag(kSawStones))
+			return "LEAVE AOLANI ON THE CEREMONIAL BASIN";
+		break;
+	default:
+		break;
+	}
+	return nullptr;
+}
+
+const char *RunawayEngine::chapterTwoCaption(byte id, bool use) const {
+	switch (_room->id) {
+	case kHighway:
+		if (!use && id == 1)
+			return "LOOK AT THE NORTHBOUND HIGHWAY";
+		if (!use && id == 2)
+			return "LOOK AT THE SOUTHBOUND HIGHWAY";
+		if (use && id == 3 && flag(kQuestionedSoldier))
+			return "ASK FOR PERMISSION TO ENTER CAMP";
+		break;
+	case kBeachBar:
+		if (use && id == 6) {
+			if (has(kCigarHolder))
+				return "TAKE CIGAR BUTTS";
+			if (flag(kSawAshtray))
+				return "TAKE CIGAR HOLDER";
+		}
+		break;
+	case kMonkShack:
+		if (!use && id == 1)
+			return "LOOK TOWARDS THE BEACH";
+		if (id == 2 && flag(kMetMonk)) {
+			if (flag(kIdentifiedMonk))
+				return use ? "SPEAK WITH #" : "LOOK AT #";
+			return use ? "SPEAK WITH THE MONK-LIKE GUY WE KNOW NOTHING ABOUT EXCEPT THAT HE ISN'T DEAF" :
+					"LOOK AT THE MONK-LIKE GUY WE KNOW NOTHING ABOUT EXCEPT THAT HE ISN'T DEAF";
+		}
+		if (use && id == 4 && flag(kSawCable))
+			return "UNTIE END OF CABLE";
+		break;
+	case kSurferCove:
+		if (id == 6) {
+			if (flag(kSawMotorboat))
+				return use ? "GO TO THE MINIATURE DOCK" : "LOOK TOWARDS THE MINIATURE DOCK";
+			return use ? "GO TO THE END OF THE COVE" : "LOOK TOWARDS THE END OF THE COVE";
+		}
+		if (use && id == 9 && flag(kTriedHammock))
+			return "LIE DOWN FOR A SNOOZE";
+		break;
+	case kBeachHummer:
+		if (!use && (id == 4 || id == 5))
+			return "LOOK TOWARDS THE #";
+		if (use && id == 6 && flag(kSawPignon) == 1)
+			return "TAKE A PHOTO OF THE SCIENTIST";
+		break;
+	case kBronco:
+		if (!use && (id == 1 || id == 2))
+			return "LOOK AT THE BEACH";
+		if (!use && id == 4 && !flag(kJoshuaHelping))
+			return "LOOK AT THE TRAP DOOR";
+		break;
+	case kPhotoStand:
+		if (!use && id == 2)
+			return "LOOK TOWARDS THE END OF THE BEACH";
+		if (!use && id == 3)
+			return "LOOK TOWARDS THE BEACH";
+		if (use && id == 5 && flag(kSawPhotographer))
+			return "TAKE THE CAMERA FROM THE NATIVE PHOTOGRAPHER";
+		if (id == 6 && flag(kKnowsToken))
+			return use ? "LIFT PLATFORM" : "GO UNDER THE PLATFORM";
+		if (id == 9)
+			return use ? "REMOVE INSTRUCTIONS STICKER" : "READ INSTRUCTIONS";
+		break;
+	case kBasement:
+		if (use && id == 2)
+			return flag(kLampOn) ? "TURN OFF LAMP" : "TURN ON LAMP";
+		break;
+	case kMotorboat:
+		if (!use && id == 1)
+			return "LOOK TOWARDS THE COVE";
+		if (id == 4) {
+			if (flag(kSawOpenSea))
+				return use ? "SET OFF INTO THE OPEN SEA" : "LOOK TOWARDS THE OPEN SEA";
+			return use ? "LOOK TOWARDS THE GAP IN THE ROCK" : "LOOK AT THE GAP IN THE ROCK";
+		}
+		break;
+	case kBasementDoors:
+		if (id == 2 && flag(kBasementOpen))
+			return use ? "CLOSE #" : "LOOK AT THE DOOR";
+		if (!use && id == 2)
+			return "LOOK AT THE DOORS";
+		if (!use && id == 3)
+			return "LOOK TOWARDS THE BEACH";
+		if (!use && id == 4 && flag(kBrokeBoard))
+			return "LOOK AT THE BROKEN BOARD";
+		if (!use && id == 6)
+			return "LOOK INSIDE THE BASEMENT";
+		break;
+	case kBeach:
+		if (id == 11) {
+			if (flag(kSawBeachCar))
+				return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
+			return use ? "GO AND SEE THE SOLDIER" : "LOOK AT THE SOLDIER";
+		}
+		break;
+	case kBreakers:
+		if (use && id >= 1 && id <= 7)
+			return (breakers() & (1 << (id - 1))) ? "LOWER LEVER" : "RAISE LEVER";
+		if (use && id == 8 && flag(kSawFuses))
+			return "REMOVE FUSES";
+		break;
+	case kRitualHut:
+		if (use && id == 2 && !flag(kKaiInHut) && flag(kSawFigure))
 			return "SIT ON THE THRONE";
-		if (id == 3 && flag(kTookShell))
+		if (use && id == 3 && flag(kTookShell))
 			return "TAKE ANOTHER TURTLE SHELL";
-		if (id == 10 && flag(kSawDressingTable))
+		if (use && id == 10 && flag(kSawDressingTable))
 			return "RANSACK THE SHRINE";
 		break;
+	case kMilitaryCamp:
+		if (use && id == 4 && _campPhoneCaption)
+			return "MAKE A TELEPHONE CALL";
+		break;
 	case kGraves:
-		if (id == 5 && _graveActions.lever)
+		if (!use && (id == 8 || id == 9))
+			return "LOOK TOWARDS THE JUNGLE";
+		if (use && id == 5 && _graveActions.lever)
 			return "MOVE THE LEVER ON THE TIKI";
-		if (id == 6 || id == 7) {
+		if (use && (id == 6 || id == 7)) {
 			static const char *const verbs[] = {
 				"MOVE THE HEAD", "KICK THE HEAD", "ROLL THE HEAD", "PLAY SOCCER WITH THE HEAD", "TAKE THE HEAD"
 			};
 			return verbs[_graveActions.heads[id - 6]];
+		}
+		break;
+	case kKoala:
+		if (use && id == 6 && flag(kConsole))
+			return "TAKE GPS FROM KOALA";
+		if (id == 7 || id == 8) {
+			if (!use)
+				return "LOOK AT THE ENTRANCE CURTAIN";
+			return flag(kConsole) > 1 ? "RUN FROM THE HUT" : "LEAVE THE HUT";
 		}
 		break;
 	default:

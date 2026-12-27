@@ -208,7 +208,7 @@ enum Flag {
 
 enum BeachEvent {
 	kTriedVisitorCenter = 1, kTriedKahuna = 2, kLookedAtKahuna = 4, kLookedAtVisitorCenter = 8,
-	kAskedAboutAlarms = 16, kTriedHydroplane = 32
+	kAskedAboutAlarms = 16, kTriedHydroplane = 32, kTriedSwordfish = 64
 };
 
 enum Breaker {

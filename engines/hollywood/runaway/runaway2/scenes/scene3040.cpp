@@ -30,20 +30,20 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"EXIT", {774, 433}, {1200, 600}, 301, 302, 0, 1, 4, 4, nullptr},
+	{"EXIT", {774, 433}, {1200, 600}, 301, 302, 0, 1, 4, 4, "LEAVE THE SHACK"},
 	{"GUY WHO RESEMBLES A MONK", {479, 396}, {400, 360}, 303, 304, 0, -1, 1, 3, nullptr},
 	{"CABLE", {860, 371}, {920, 385}, 305, 306, 0, 0, 1, 2, "PULL #"},
-	{"END OF THE CABLE", {774, 433}, {920, 385}, 307, 308, 0, 0, 1, 2, "PULL #"},
+	{"END OF THE CABLE", {774, 433}, {920, 385}, 307, 308, 0, 0, 1, 2, "TRY TO LOOSEN CABLE"},
 	{"CHALKBOARD", {0, 0}, {920, 550}, 311, 312, 0, 0, 1, 2, nullptr}
 };
 
 const ItemAction kItems[] = {
-	{kChalkboard, 2, 309, nullptr},
-	{kCigarHolder, 2, 313, nullptr},
-	{kChalk, 2, 310, nullptr},
-	{kTalc, 2, 314, nullptr},
-	{kButter, 3, 315, nullptr},
-	{kButter, 4, 315, nullptr}
+	{kChalkboard, 2, 309, "GIVE # TO @"},
+	{kCigarHolder, 2, 313, "GIVE # TO @"},
+	{kChalk, 2, 310, "GIVE # TO @"},
+	{kTalc, 2, 314, "GIVE # TO @"},
+	{kButter, 3, 315, "USE # WITH CABLE"},
+	{kButter, 4, 315, "USE # WITH CABLE"}
 };
 
 const Topic kTopics[] = {

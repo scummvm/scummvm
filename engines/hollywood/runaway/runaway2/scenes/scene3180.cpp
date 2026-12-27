@@ -41,9 +41,9 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kAolani, 2, 316, nullptr},
-	{kTurtleShell, 3, 320, nullptr},
-	{kAolani, 4, 317, nullptr}
+	{kAolani, 2, 316, "STICK AOLANI ONTO THE WOODEN FIGURE"},
+	{kTurtleShell, 3, 320, "LEAVE THE TURTLE SHELL IN ITS PLACE"},
+	{kAolani, 4, 317, "LEAVE AOLANI ON THE PILE OF STONE"}
 };
 
 const Response kResponses[] = {
@@ -173,7 +173,7 @@ const Room kScene3180 = {
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
 
-const Hotspot kKaiAtHut = {"KAI", {644, 601}, {751, 532}, 304, 305, 0, 1, 3, 3, nullptr};
+const Hotspot kKaiAtHut = {"KAI", {644, 601}, {751, 532}, 304, 305, 0, 1, 3, 3, "SPEAK WITH KAI"};
 
 void RunawayEngine::enterRitualHut(uint entry) {
 	if (entry == 3182) {

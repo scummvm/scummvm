@@ -28,26 +28,26 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"BASEMENT EXIT", {315, 332}, {595, 300}, 301, 302, 0, 1, 4, 4, nullptr},
+	{"BASEMENT EXIT", {315, 332}, {595, 300}, 301, 302, 0, 1, 4, 4, "LEAVE BASEMENT"},
 	{"LAMP", {825, 285}, {888, 268}, 303, 304, 0, 1, 1, 2, "USE #"},
-	{"CIRCUIT-BREAKER PANEL", {210, 336}, {210, 336}, 305, 306, 0, 0, 1, 2, nullptr},
+	{"CIRCUIT-BREAKER PANEL", {210, 336}, {210, 336}, 305, 306, 0, 0, 1, 2, "GET TO WORK ON THE CIRCUIT-BREAKER PANEL"},
 	{"BIG BOTTLE", {0, 0}, {643, 345}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"ROOM UNDER STAIRS", {623, 290}, {618, 287}, 309, 310, -1, -1, 1, 4, nullptr},
-	{"GENERATOR", {811, 282}, {811, 282}, 311, 312, 0, 0, 1, 2, nullptr},
+	{"ROOM UNDER STAIRS", {623, 290}, {618, 287}, 309, 310, -1, -1, 1, 4, "ENTER #"},
+	{"GENERATOR", {811, 282}, {811, 282}, 311, 312, 0, 0, 1, 2, "TURN OFF GENERATOR"},
 	{"BARRELS", {757, 274}, {757, 274}, 313, 314, 1, 0, 1, 2, nullptr},
 	{"BOARDS", {305, 324}, {305, 324}, 315, 316, 0, 0, 1, 2, nullptr}
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 321, nullptr},
-	{kAolani, 3, 320, nullptr},
-	{kToolBox, 3, 318, nullptr},
-	{kSteelCable, 4, 319, nullptr},
+	{kLittleDemon, 3, 321, "LET LITTLE DEMON PLAY AROUND WITH THE CIRCUIT-BREAKER PANEL"},
+	{kAolani, 3, 320, "REVIVE AOLANI USING ELECTRIC SHOCK THERAPY"},
+	{kToolBox, 3, 318, "FIX CIRCUIT-BREAKER PANEL"},
+	{kSteelCable, 4, 319, "USE HOOK AS A BOTTLE-OPENER"},
 	{kBeerBottle, 4, 322, nullptr},
 	{kAolani, 6, 320, nullptr},
-	{kToolBox, 6, 318, nullptr},
-	{kCigarHolder, 7, 322, nullptr},
-	{0, 5, 317, nullptr}
+	{kToolBox, 6, 318, "FIX THE GENERATOR"},
+	{kCigarHolder, 7, 322, "USE THE CIGAR HOLDER WITH THE TANKS"},
+	{0, 5, 317, "STORE # IN THE @"}
 };
 
 const Response kResponses[] = {

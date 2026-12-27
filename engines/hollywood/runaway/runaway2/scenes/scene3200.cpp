@@ -28,24 +28,24 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"PATH", {61, 539}, {2, 598}, 301, 302, 0, 3, 4, 4, nullptr},
-	{"HUT", {445, 353}, {600, 325}, 303, 304, 0, 0, 4, 4, nullptr},
+	{"PATH", {61, 539}, {2, 598}, 301, 302, 0, 3, 4, 4, "RETURN TO THE HIGHWAY"},
+	{"HUT", {445, 353}, {600, 325}, 303, 304, 0, 0, 4, 4, "ENTER THE HUT"},
 	{"GRAVES", {0, 0}, {1524, 391}, 305, 306, 0, 0, 1, 2, "DESECRATE GRAVES"},
 	{"GRAVE OF KAI'S GRANDFATHER", {1390, 413}, {1390, 413}, 307, 308, 1, 0, 1, 2, "DESECRATE THE GRAVE OF KAI'S GRANDFATHER"},
 	{"GIANT TIKI", {0, 0}, {73, 368}, 309, 310, 0, 0, 1, 2, "MOVE THE GIANT TIKI"},
 	{"HEAD", {0, 0}, {806, 484}, 311, 312, 0, 0, 1, 2, nullptr},
 	{"HEAD", {0, 0}, {1244, 439}, 313, 314, 0, 0, 1, 2, nullptr},
-	{"JUNGLE", {0, 0}, {123, 347}, 315, 316, 0, 0, 1, 4, nullptr},
-	{"JUNGLE", {0, 0}, {1850, 518}, 317, 318, 0, 0, 1, 4, nullptr}
+	{"JUNGLE", {0, 0}, {123, 347}, 315, 316, 0, 0, 1, 4, "HEAD INTO THE JUNGLE"},
+	{"JUNGLE", {0, 0}, {1850, 518}, 317, 318, 0, 0, 1, 4, "HEAD INTO THE JUNGLE"}
 };
 
 const ItemAction kItems[] = {
 	{kMetalDetector, 3, 319, nullptr},
-	{kAolani, 3, 326, nullptr},
+	{kAolani, 3, 326, "BURY AOLANI"},
 	{kTurtleShell, 3, 320, nullptr},
 	{kMetalDetector, 4, 321, nullptr},
-	{kAolani, 4, 326, nullptr},
-	{kTurtleShell, 4, 322, nullptr},
+	{kAolani, 4, 326, "BURY AOLANI"},
+	{kTurtleShell, 4, 322, "DESECRATE @ WITH THE VALUABLE HELP OF #"},
 	{kMetalDetector, 5, 323, nullptr},
 	{kMetalDetector, 6, 323, nullptr},
 	{kMetalDetector, 7, 323, nullptr}

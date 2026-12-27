@@ -582,13 +582,11 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		return _strings.translate(itemName(_selected));
 	const Common::U32String name = hotspotName(id);
 	if (_selected) {
-		const char *pattern = itemAction(id).caption;
+		const char *pattern = chapterTwo() ? chapterTwoItemCaption(id) : chapterSix() ? chapterSixItemCaption(id) : nullptr;
+		if (!pattern)
+			pattern = itemAction(id).caption;
 		if (!pattern)
 			pattern = "USE # WITH @";
-		if (chapterSix()) {
-			if (const char *caption = chapterSixItemCaption(id))
-				pattern = caption;
-		}
 		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))
 			pattern = "MAKE ANOTHER HOLE IN THE ICE";
 		if (_room->id == kOutside && _selected == kChainsaw && id == 6 && flag(kNeedDisguise))
