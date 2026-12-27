@@ -3698,6 +3698,7 @@ void LB::b_erase(int nargs) {
 
 	if (eraseCast) {
 		eraseCast->_erase = true;
+		eraseCast->getCast()->removeMemberScript(eraseCast->getID());
 
 		// Director 5 and 6 do not redraw the sprites
 		if (g_director->getVersion() >= 500 && g_director->getVersion() < 700)

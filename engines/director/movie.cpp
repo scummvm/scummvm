@@ -671,6 +671,7 @@ void Movie::setInkLimitations(bool isEnabled) {
 
 bool Movie::eraseCastMember(CastMemberID memberID) {
 	if (_casts.contains(memberID.castLib)) {
+		_casts.getVal(memberID.castLib)->removeMemberScript(memberID.member);
 		bool result = _casts.getVal(memberID.castLib)->eraseCastMember(memberID.member);
 		_score->refreshPointersForCastMemberID(memberID);
 		return result;

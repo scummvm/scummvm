@@ -422,6 +422,17 @@ void LingoArchive::addCode(const Common::U32String &code, ScriptType type, uint1
 	}
 }
 
+void LingoArchive::copyCode(ScriptType type, uint16 id, LingoArchive &source, uint16 sourceId) {
+	removeCode(type, id);
+	const ScriptContext *original = source.getScriptContext(type, sourceId);
+	if (!original)
+		return;
+	ScriptContext *sc = original->copyScript(cast, id);
+	scriptContexts[type][id] = sc;
+	sc->incRefCount();
+	addFunctionHandlers(sc);
+}
+
 void LingoArchive::removeCode(ScriptType type, uint16 id) {
 	ScriptContext *ctx = getScriptContext(type, id);
 	if (!ctx)
@@ -437,6 +448,17 @@ void LingoArchive::removeCode(ScriptType type, uint16 id) {
 
 	ctx->decRefCount();
 	scriptContexts[type].erase(id);
+
+	// The handler of another movie script takes over, the one with the lowest number
+	for (auto &name : handlers) {
+		const ScriptContext *next = nullptr;
+		for (auto &it : scriptContexts[kMovieScript]) {
+			if (it._value->_functionHandlers.contains(name) && (!next || it._value->_id < next->_id))
+				next = it._value;
+		}
+		if (next)
+			functionHandlers[name] = next->_functionHandlers[name];
+	}
 }
 
 void LingoArchive::replaceCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName) {

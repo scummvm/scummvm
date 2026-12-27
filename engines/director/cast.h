@@ -159,6 +159,7 @@ public:
 	bool duplicateCastMember(CastMember *source, CastMemberInfo *info, int targetId);
 	void setCastMemberMedia(CastMember *media, int castId);
 	bool eraseCastMember(int castId);
+	void removeMemberScript(int castId);
 	CastMember *getCastMember(int castId, bool load = true);
 	CastMember *getCastMemberByNameAndType(const Common::String &name, CastType type);
 	CastMember *getCastMemberByScriptId(int scriptId);

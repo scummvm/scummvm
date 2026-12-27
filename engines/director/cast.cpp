@@ -351,8 +351,15 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	return member;
 }
 
+static ScriptType getMemberScriptType(CastMember *member) {
+	return member->_type == kCastLingoScript ? ((ScriptCastMember *)member)->_scriptType : kCastScript;
+}
+
 bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int targetId) {
 	if (_loadedCast->contains(targetId)) {
+		// If only the media are assigned, the member keeps its script
+		if (!source || source->getCast())
+			removeMemberScript(targetId);
 		eraseCastMember(targetId);
 	}
 	// duplicating a cast member with a non-existent source
@@ -379,6 +386,12 @@ bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int tar
 	}
 	target->setModified(true);
 	setCastMember(targetId, target);
+
+	// The copy gets its own compiled script
+	Cast *sourceCast = source->getCast();
+	if (_lingoArchive && sourceCast && sourceCast->_lingoArchive) {
+		_lingoArchive->copyCode(getMemberScriptType(source), targetId, *sourceCast->_lingoArchive, source->getID());
+	}
 
 	debugCN(7, kDebugSaving, "loaded cast: [");
 	for (auto it: (*_loadedCast)) {
@@ -412,6 +425,12 @@ void Cast::setCastMemberMedia(CastMember *media, int castId) {
 	// The text of a script is its media
 	if (member->_type == kCastLingoScript)
 		member->setField(kTheScriptText, Datum(((ScriptCastMember *)media)->_mediaText));
+}
+
+void Cast::removeMemberScript(int castId) {
+	CastMember *member = getCastMember(castId);
+	if (member && _lingoArchive)
+		_lingoArchive->removeCode(getMemberScriptType(member), castId);
 }
 
 bool Cast::eraseCastMember(int castId) {

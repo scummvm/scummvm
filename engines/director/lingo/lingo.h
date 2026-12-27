@@ -338,6 +338,7 @@ struct LingoArchive {
 
 	void addCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName = nullptr, uint32 preprocFlags = kLPPNone);
 	void patchCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName = nullptr, uint32 preprocFlags = kLPPNone);
+	void copyCode(ScriptType type, uint16 id, LingoArchive &source, uint16 sourceId);
 	void removeCode(ScriptType type, uint16 id);
 	void setSourceVW(ScriptType type, uint16 id, const Common::String &source);
 	void replaceCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName = nullptr);

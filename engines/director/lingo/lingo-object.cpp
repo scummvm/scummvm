@@ -703,6 +703,17 @@ ScriptContext::ScriptContext(const ScriptContext &sc) : Object<ScriptContext>(sc
 	setCast(sc._cast);
 }
 
+ScriptContext *ScriptContext::copyScript(Cast *cast, int id) const {
+	ScriptContext *result = new ScriptContext(*this);
+	result->_inheritanceLevel = _inheritanceLevel;
+	if (_name == Common::String::format("%d", _id))
+		result->_name = Common::String::format("%d", id);
+	result->_id = id;
+	result->_castLibHint = cast->_castLibID;
+	result->setCast(cast);
+	return result;
+}
+
 ScriptContext::~ScriptContext() {
 	if (_cast) {
 		_cast->unregisterScriptContext(this);

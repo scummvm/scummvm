@@ -281,6 +281,7 @@ public:
 	ScriptContext(Common::String name, ScriptType type = kNoneScript, int id = 0, uint16 castLibHint = 0, uint16 parentNumber = 0, int scriptId = 0);
 	ScriptContext(const ScriptContext &sc);
 	~ScriptContext() override;
+	ScriptContext *copyScript(Cast *cast, int id) const;	// For another cast member, not an instance
 
 	Cast *getCast() const { return _cast; }
 	void setCast(Cast *cast);
