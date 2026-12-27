@@ -256,6 +256,7 @@ MODULE_OBJS = \
 	lingo/xtras/s/staytoonedober.o \
 	lingo/xtras/s/staytoonedtoon.o \
 	lingo/xtras/t/timextra.o \
+	lingo/xtras/u/unzipxtra.o \
 	lingo/xtras/v/vlist.o \
 	lingo/xtras/x/xmlparser.o \
 	lingo/xtras/x/xsound.o
