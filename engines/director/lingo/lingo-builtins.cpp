@@ -1382,6 +1382,40 @@ void LB::b_findPosNear(int nargs) {
 	g_lingo->push(res);
 }
 
+static ScriptContext *getScript(const Datum &obj) {
+	return obj.type == OBJECT && obj.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(obj.u.obj) : nullptr;
+}
+
+// getAt, getProp, setAt and setProp reach the last ancestor of an instance,
+// getaProp, setaProp, getPropAt and count only the instance itself
+Datum LB::getLastAncestor(Datum obj) {
+	for (int i = 0; i < 100; i++) {	// They could be a ring
+		const ScriptContext *script = getScript(obj);
+		if (!script)
+			break;
+		const Datum ancestor = script->getOwnProp("ancestor");
+		if (!getScript(ancestor) && ancestor.type != ARRAY && ancestor.type != PARRAY)
+			break;
+		obj = ancestor;
+	}
+	return obj;
+}
+
+// The name of the property for a symbol or a number, empty with an error
+static Common::String getScriptPropName(ScriptContext *script, const Datum &prop) {
+	if (prop.isNumeric()) {
+		const int index = prop.asInt();
+		if (index > 0 && index <= (int)script->getPropCount())
+			return script->getPropAt(index);
+		g_lingo->lingoError("Index out of range");
+	} else if (prop.type == SYMBOL || (prop.type == STRING && g_director->getVersion() >= 1000)) {
+		return prop.asString();
+	} else {
+		g_lingo->lingoError("Symbol expected");
+	}
+	return Common::String();
+}
+
 void LB::b_getaProp(int nargs) {
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -1403,11 +1437,15 @@ void LB::b_getaProp(int nargs) {
 	}
 	case OBJECT:
 		{
+			Datum d;
+			if (ScriptContext *script = getScript(list)) {
+				g_lingo->push(script->getOwnProp(getScriptPropName(script, prop)));
+				return;
+			}
 			if (prop.type != SYMBOL) {
 				g_lingo->lingoError("b_getaProp(): symbol expected");
 				return;
 			}
-			Datum d;
 			if (list.u.obj->hasProp(*prop.u.s))
 				d = list.u.obj->getProp(*prop.u.s);
 			g_lingo->push(d);
@@ -1426,6 +1464,11 @@ static bool isPropIndex(const Datum &list, const Datum &index) {
 
 void LB::b_getAt(int nargs) {
 	Datum indexD = g_lingo->pop();
+	if (getScript(g_lingo->peek(0))) {
+		g_lingo->push(indexD);
+		b_getProp(nargs);
+		return;
+	}
 	if (isPropIndex(g_lingo->peek(0), indexD)) {
 		g_lingo->push(indexD);
 		b_getaProp(nargs);
@@ -1529,6 +1572,13 @@ void LB::b_getPos(int nargs) {
 void LB::b_getProp(int nargs) {
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	if (getScript(list)) {
+		g_lingo->push(getLastAncestor(list));
+		g_lingo->push(prop);
+		b_getaProp(nargs);
+		return;
+	}
 
 	switch (list.type) {
 	case ARRAY:
@@ -1798,6 +1848,12 @@ void LB::b_setaProp(int nargs) {
 	}
 	case OBJECT:
 		{
+			if (ScriptContext *script = getScript(list)) {
+				const Common::String name = getScriptPropName(script, prop);
+				if (!name.empty())
+					script->addProp(name, value);
+				return;
+			}
 			if (prop.type != SYMBOL) {
 				g_lingo->lingoError("b_setaProp(): symbol expected");
 				return;
@@ -1814,6 +1870,14 @@ void LB::b_setAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	if (getScript(list)) {
+		g_lingo->push(list);
+		g_lingo->push(indexD);
+		g_lingo->push(value);
+		b_setProp(nargs);
+		return;
+	}
 
 	if (isPropIndex(list, indexD)) {
 		g_lingo->push(list);
@@ -1859,6 +1923,14 @@ void LB::b_setProp(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
+
+	if (getScript(list)) {
+		g_lingo->push(getLastAncestor(list));
+		g_lingo->push(prop);
+		g_lingo->push(value);
+		b_setaProp(nargs);
+		return;
+	}
 
 	switch (list.type) {
 	case PARRAY:
