@@ -45,6 +45,7 @@ const Graphics::TTFMap ttfFamily[] = {
 	{nullptr, 0}
 };
 
+#ifdef USE_TRANSLATION
 const Graphics::TTFMap ttfFamilyJapanese[] = {
 	{"NotoSansJP-Regular.otf", Graphics::kMacFontRegular},
 	{"NotoSansJP-Bold.otf", Graphics::kMacFontBold},
@@ -68,6 +69,7 @@ const Graphics::TTFMap ttfFamilyTraditionalChinese[] = {
 	{"NotoSansTC-Bold.otf", Graphics::kMacFontBold},
 	{nullptr, 0}
 };
+#endif
 
 static const Graphics::TTFMap *getTTFFamily() {
 #ifdef USE_TRANSLATION
