@@ -4452,6 +4452,14 @@ void LB::b_puppetTransition(int nargs) {
 					warning("b_puppetTransition: expected transition cast member");
 					return;
 				}
+			} else if (d.type == STRING && g_director->getVersion() >= 600) {
+				// The name of a transition, other members with that name do not count
+				Movie *movie = stage->getCurrentMovie();
+				tcast = (TransitionCastMember *)movie->getCastMember(movie->getCastMemberIDByNameAndType(d.asString(), 0, kCastTransition));
+				if (!tcast) {
+					g_lingo->lingoError("Transition cast member not found: %s", d.asString().c_str());
+					return;
+				}
 			} else {
 				type = ((TransitionType)(d.asInt()));
 			}
