@@ -1406,16 +1406,17 @@ void RandomState::setSeed(uint32 seed, bool runInit) {
 		seed = ConfMan.getInt("random_seed");
 	}
 
-	_seed = seed ? seed : 1;
+	_seed = seed || g_director->getVersion() < 700 ? seed : 1;
+	_state = _seed;
 }
 
 int32 RandomState::getRandom(int32 range) {
 	int32 res;
 
-	if (_seed == 0)
+	if (_mask == 0)
 		init(32);
 
-	res = perlin(genNextRandom() * 71);
+	res = g_director->getVersion() < 700 ? getOldRandom() : perlin(genNextRandom() * 71);
 
 	if (range > 0)
 		res = ((res & 0x7fffffff) % range);
@@ -1449,6 +1450,19 @@ int32 RandomState::genNextRandom() {
 		_seed >>= 1;
 
 	return _seed;
+}
+
+// Two numbers of the C library of that platform
+int32 RandomState::getOldRandom() {
+	const bool isMac = g_director->getPlatform() == Common::kPlatformMacintosh;
+	int32 part[2];
+	for (int i = 0; i < 2; i++) {
+		_state = isMac ? _state * 1103515245 + 12345 : _state * 214013 + 2531011;
+		part[i] = (_state >> 16) & 0x7fff;
+	}
+	if (isMac && g_director->getVersion() >= 500)
+		return part[1] << 15 | part[0];
+	return part[0] << 15 | part[1];
 }
 
 int32 RandomState::perlin(int32 val) {

@@ -82,7 +82,7 @@ static const BuiltinProto builtins[] = {
 	{ "log",			LB::b_log,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "pi",				LB::b_pi,			0, 0, 400, FBLTIN },	//			D4 f
 	{ "power",			LB::b_power,		2, 2, 400, FBLTIN },	//			D4 f
-	{ "random",			LB::b_random,		1, 1, 200, FBLTIN },	// D2 f
+	{ "random",			LB::b_random,		1, 9, 200, FBLTIN },	// D2 f, a range since D7
 	{ "sin",			LB::b_sin,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "sqrt",			LB::b_sqrt,			1, 1, 200, FBLTIN },	// D2 f
 	{ "tan",			LB::b_tan,			1, 1, 400, FBLTIN },	//			D4 f
@@ -821,16 +821,15 @@ void LB::b_power(int nargs) {
 }
 
 void LB::b_random(int nargs) {
-	int max = g_lingo->pop().asInt();
-	Datum res;
-	// Output in D4/D5 seems to be bounded from 1-65535, regardless of input.
-	if (max <= 0) {
-		res = Datum((int)(g_director->_rnd.getRandom(65535) + 1));
-	} else {
-		max = MIN(max, 65535);
-		res = Datum((int)(g_director->_rnd.getRandom(max) + 1));
-	}
-	g_lingo->push(res);
+	for (; nargs > 2; nargs--)
+		g_lingo->pop();
+	int32 last = nargs == 2 ? g_lingo->pop().asInt() : 0;
+	int32 first = g_lingo->pop().asInt();
+	// Only a rising range is one. Without a positive number the result can be anything, also negative since Director 7
+	if (nargs == 2 && first < last)
+		g_lingo->push((int)(g_director->_rnd.getRandom((int32)((uint32)last - first + 1)) + (uint32)first));
+	else
+		g_lingo->push((int)((uint32)g_director->_rnd.getRandom(first) + 1));
 }
 
 void LB::b_sin(int nargs) {

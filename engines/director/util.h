@@ -94,11 +94,12 @@ uint32 macTimeSeed();
 class RandomState {
 public:
 	uint32 _seed;
+	uint32 _state;	///< Of the generator before Director 7, which leaves the seed alone
 	uint32 _mask;
 	uint32 _len;
 
 	RandomState() {
-		_seed = _mask = _len = 0;
+		_seed = _state = _mask = _len = 0;
 	}
 
 	void setSeed(uint32 seed, bool runInit = true);
@@ -108,6 +109,7 @@ public:
 private:
 	void init(int len);
 	int32 genNextRandom();
+	int32 getOldRandom();
 	int32 perlin(int32 val);
 };
 
