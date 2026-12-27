@@ -196,21 +196,22 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	XMEDReader records[kXMEDFonts + 1] = { {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0} };
 	uint counts[kXMEDFonts + 1] = {};
 	XMEDReader reader(data.data(), data.size());
+	Common::String text;
 	while (reader._end - reader._data >= 20) {
 		const uint key = reader.readHex(4);
 		uint size = reader.readHex();
 		const uint count = reader.readHex();
 		// Director often writes the last record without its end, and ignores that
 		size = MIN<uint>(size, reader._end - reader._data);
-		if (key <= kXMEDFonts && !records[key]._data) {
+		if (key == kXMEDText) {
+			// Long texts have several blocks
+			text += XMEDReader(reader._data, size).readString();
+		} else if (key <= kXMEDFonts && !records[key]._data) {
 			records[key] = XMEDReader(reader._data, size);
 			counts[key] = MIN(count, size);
-		} else if (key == kXMEDText) {
-			warning("STUB: TextXtra::decodeXMED(): Text in more than one block");
 		}
 		reader._data += size;
 	}
-	const Common::String text = records[kXMEDText].readString();
 	document.text = Common::U32String(text, encoding);
 	// The runs count bytes
 	const auto getPosition = [&](uint offset) {
