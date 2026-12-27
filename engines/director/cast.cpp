@@ -2104,7 +2104,7 @@ void Cast::loadSord(Common::SeekableReadStreamEndian &stream) {
 	debugC(1, kDebugLoading, "Cast::loadSord(): number of entries: %d", numEntries);
 }
 
-bool Cast::importFileInto(int castId, const Common::Path &path) {
+bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked) {
 	// hold off on overwriting the target until we're sure it is loaded
 	Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(path);
 	if (!file) {
@@ -2120,7 +2120,17 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 	file->seek(528, SEEK_SET);
 	uint32 magic4 = file->readUint16BE();
 	file->seek(0, SEEK_SET);
-	if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
+
+	Common::ScopedPtr<Image::ImageDecoder> picture(BitmapCastMember::createWebDecoder(magic1));
+	if (!picture && (magic1 >> 16) == MKTAG16('B', 'M'))
+		picture.reset(new Image::BitmapDecoder());
+
+	if (picture) {
+		if (picture->loadStream(*file) && picture->getSurface())
+			member = new BitmapCastMember(this, castId, picture.get());
+		else
+			warning("Cast::importFileInto(): Cannot read the picture '%s'", path.toString().c_str());
+	} else if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
 		magic3 == MKTAG('W', 'A', 'V', 'E')) {
 		// WAV file
 		member = new SoundCastMember(this, castId);
@@ -2138,21 +2148,12 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 		// AVI file
 		member = new DigitalVideoCastMember(this, castId);
 		((DigitalVideoCastMember *)member)->_avimovie = true;
-	} else if ((magic1 >> 16) == MKTAG16('B', 'M')) {
-		// Windows Bitmap file
-		Image::ImageDecoder *img = new Image::BitmapDecoder();
-		img->loadStream(*file);
-		member = new BitmapCastMember(this, castId, img);
-		((BitmapCastMember *)member)->trimPicture();
-		((BitmapCastMember *)member)->fitToPicture();
 	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictOpcode == 0x1101) {
 		// Apple PICT file
 		Image::PICTDecoder img;
 		img.setFontManager(_vm->_wm->_fontMan);
 		if (img.loadStream(*file) && img.getSurface()) {
 			member = new BitmapCastMember(this, castId, &img);
-			((BitmapCastMember *)member)->trimPicture();
-			((BitmapCastMember *)member)->fitToPicture();
 		} else {
 			warning("Cast::importFile(): Cannot read PICT '%s'", path.toString().c_str());
 		}
@@ -2160,14 +2161,39 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 	delete file;
 
 	if (member) {
+		if (member->_type == kCastBitmap) {
+			BitmapCastMember *bitmap = (BitmapCastMember *)member;
+			if (_vm->getVersion() < 700 || !picture) {
+				if (isTrimmed)
+					bitmap->trimPicture();
+			} else {
+				const Graphics::Surface &surface = *picture->getSurface();
+				// Of pictures with a palette it cuts only GIFs, there the first color is the white
+				const bool isKept = surface.format.isCLUT8() && magic1 != MKTAG('G', 'I', 'F', '8');
+				if (isTrimmed && !isKept)
+					bitmap->trimPicture(BitmapCastMember::getNonWhiteRect(surface));
+				bitmap->convertToStage();
+				if (surface.format.aBits()) {
+					bitmap->setProp("useAlpha", Datum(1));
+					bitmap->setProp("alphaThreshold", Datum(1));
+				}
+			}
+			bitmap->fitToPicture();
+		}
 		setCastMember(castId, member);
 		CastMemberInfo *info = new CastMemberInfo();
-		info->fileName = path.toString(g_director->_dirSeparator);
+		const Common::String fileName = path.baseName();
+		if (_vm->getVersion() >= 700 && member->_type == kCastBitmap)
+			info->name = fileName.substr(0, fileName.findLastOf('.'));
+		if (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked)
+			info->fileName = path.toString(g_director->_dirSeparator);
 		info->count = _version >= kFileVer600 ? 16 : 5;
 		// shortcut: in Director it is a copy of the file, sounds and videos are saved as linked instead
-		if (member->_type == kCastSound || member->_type == kCastDigitalVideo)
+		if (isLinked || member->_type == kCastSound || member->_type == kCastDigitalVideo)
 			info->flags |= kCastInfoLinked;
 		_castsInfo[castId] = info;
+		if (!info->name.empty())
+			rebuildCastNameCache();
 		return true;
 	}
 

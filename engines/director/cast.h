@@ -139,7 +139,7 @@ public:
 	void loadLingoContext(Common::SeekableReadStreamEndian &stream);
 	void loadExternalSound(Common::SeekableReadStreamEndian &stream);
 	void loadSord(Common::SeekableReadStreamEndian &stream);
-	bool importFileInto(int castId, const Common::Path &path);
+	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false);
 
 	// Saving
 	void updateConfig(Common::Array<byte> &config, uint16 first, uint16 last);

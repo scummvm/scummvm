@@ -2291,7 +2291,7 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			} else if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
-					if (extra.type != VOID && funcSym.type != HBLTIN_LIST)
+					if (extra.type != VOID && funcSym.type != HBLTIN_LIST && funcSym.type != HBLTIN)
 						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {

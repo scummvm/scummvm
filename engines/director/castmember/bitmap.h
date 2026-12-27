@@ -71,6 +71,9 @@ public:
 	PictureReference *getPicture();
 	void setPicture(PictureReference &picture);
 	void trimPicture();
+	void trimPicture(const Common::Rect &rect);
+	// For the types of files which Director 7 has added, by their first bytes
+	static Image::ImageDecoder *createWebDecoder(uint32 fileType);
 	void fitToPicture();
 	void convertToStage();
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);

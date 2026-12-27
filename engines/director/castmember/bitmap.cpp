@@ -48,6 +48,7 @@
 #include "director/castmember/bitmap.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/animgifxtra.h"
 
 namespace Director {
 
@@ -973,7 +974,7 @@ void BitmapCastMember::load() {
 				} else if ((fileType == 0xffd8ffe0) || (fileType == 0xffd8ffe1) || (fileType == 0xffd8ffe2)) {
 					// JPEG file
 					decoder = new Image::JPEGDecoder();
-				} else {
+				} else if ((decoder = createWebDecoder(fileType)) == nullptr) {
 					// Well... Director allowed someone to add it, so it must be a PICT. No further questions!
 					Image::PICTDecoder *pict = new Image::PICTDecoder();
 					pict->setFontManager(g_director->_wm->_fontMan);
@@ -1182,6 +1183,7 @@ void BitmapCastMember::convertToStage() {
 	if (_clut.isNull())
 		_clut = movie->_defaultPalette;
 	_external = false;
+	_loaded = true;	// Nothing to read it from again
 
 	Graphics::Surface &surface = _picture->_surface;
 	if (!surface.getPixels())
@@ -1210,13 +1212,28 @@ void BitmapCastMember::convertToStage() {
 
 // Director cuts off the white border of assigned and imported pictures
 void BitmapCastMember::trimPicture() {
-	const Common::Rect rect = getNonWhiteRect(_picture->_surface);
+	trimPicture(getNonWhiteRect(_picture->_surface));
+}
+
+void BitmapCastMember::trimPicture(const Common::Rect &rect) {
 	if (rect != Common::Rect(_picture->_surface.w, _picture->_surface.h)) {
 		Graphics::Surface trimmed;
 		trimmed.copyFrom(_picture->_surface.getSubArea(rect));
 		_picture->_surface.free();
 		_picture->_surface = trimmed;
 	}
+}
+
+Image::ImageDecoder *BitmapCastMember::createWebDecoder(uint32 fileType) {
+	if (g_director->getVersion() < 700)
+		return nullptr;
+	if ((fileType >> 16) == 0xffd8)
+		return new Image::JPEGDecoder();
+	if (fileType == MKTAG(0x89, 'P', 'N', 'G'))
+		return new Image::PNGDecoder();
+	if (fileType == MKTAG('G', 'I', 'F', '8'))
+		return new AssetXtra::GifDecoder();
+	return nullptr;
 }
 
 void BitmapCastMember::setPicture(PictureReference &picture) {

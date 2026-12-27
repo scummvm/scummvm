@@ -223,7 +223,7 @@ static const BuiltinProto builtins[] = {
 	{ "erase",			LB::b_erase,		1, 1, 400, CBLTIN },	//			D4 c
 	{ "findEmpty",		LB::b_findEmpty,	1, 1, 400, FBLTIN },	//			D4 f
 		// go															// D2
-	{ "importFileInto",	LB::b_importFileInto,2,2, 400, CBLTIN },	//			D4 c
+	{ "importFileInto",	LB::b_importFileInto,2,3, 400, HBLTIN },	//			D4 c (also usable as function)
 	{ "installMenu",	LB::b_installMenu,	1, 1, 200, CBLTIN },	// D2 c
 	{ "label",			LB::b_label,		1, 1, 200, FBLTIN },	// D2 f
 	{ "marker",			LB::b_marker,		1, 1, 200, FBLTIN },	// D2 f
@@ -3749,12 +3749,36 @@ void LB::b_findEmpty(int nargs) {
 }
 
 void LB::b_importFileInto(int nargs) {
+	// D8+: member, file, [#dither: 0, #trimWhiteSpace: 1, #linked: 0]
+	bool isTrimmed = true, isLinked = false;
+	if (nargs > 3) {
+		g_lingo->dropStack(nargs - 3);
+		nargs = 3;
+	}
+	if (nargs > 2) {
+		const Datum options = g_lingo->pop();
+		if (options.type != PARRAY) {
+			g_lingo->dropStack(2);
+			g_lingo->push(0);
+			return;
+		}
+		for (auto &it : options.u.parr->arr) {
+			const Common::String name = it.p.asString();
+			if (name.equalsIgnoreCase("trimWhiteSpace"))
+				isTrimmed = it.v.asInt();
+			else if (name.equalsIgnoreCase("linked"))
+				isLinked = it.v.asInt();
+			else if (name.equalsIgnoreCase("dither") && it.v.asInt())
+				warning("STUB: LB::b_importFileInto(): Pictures are not dithered");
+		}
+	}
 
 	Common::String file = g_lingo->pop().asString();
 	Datum dst = g_lingo->pop();
 
 	if (!dst.isCastRef()) {
 		warning("b_importFileInto(): bad cast ref field type: %s", dst.type2str());
+		g_lingo->push(0);
 		return;
 	}
 
@@ -3764,18 +3788,25 @@ void LB::b_importFileInto(int nargs) {
 	Score *score = movie->getScore();
 	Cast *cast = movie->getCast(memberID);
 	if (!cast) {
+		g_lingo->push(0);
 		return;
 	}
 
 	Common::Path path = findPath(file);
 	if (path.empty()) {
 		warning("b_importFileInto(): couldn't find target file %s", file.c_str());
+		g_lingo->push(0);
 		return;
 	}
 
-	cast->importFileInto(memberID.member, path);
+	const bool isImported = cast->importFileInto(memberID.member, path, isTrimmed, isLinked);
 
+	if (isImported && isLinked) {
+		const Common::String folder = file.contains(g_director->_dirSeparator) ? Common::String() : g_director->getCurrentAbsolutePath();
+		cast->getCastMember(memberID.member)->setField(kTheFileName, folder + file);
+	}
 	score->refreshPointersForCastMemberID(dst.asMemberID());
+	g_lingo->push(isImported);
 }
 
 void menuCommandsCallback(int action, Common::String &text, void *data) {
