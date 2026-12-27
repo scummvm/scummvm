@@ -1986,7 +1986,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		if (g_director->getVersion() >= 700)
 			d = 100 - (sprite->_blendAmount * 100 + 127) / 255;
 		else
-			d = (255 - sprite->_blendAmount) * 100 / 255;
+			d = (255 - sprite->_blendAmount + 2) * 100 / 255;	// Most values are told as the next of 56 levels
 		break;
 	case kTheBlendLevel: // D7
 		d = 255 - sprite->_blendAmount;
