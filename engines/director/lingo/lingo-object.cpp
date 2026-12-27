@@ -173,6 +173,7 @@
 #include "director/lingo/xlibs/x/xsoundxfcn.h"
 #include "director/lingo/xlibs/x/xwin.h"
 #include "director/lingo/xlibs/y/yasix.h"
+#include "director/lingo/xtras/a/actionscriptobjects.h"
 #include "director/lingo/xtras/a/activex.h"
 #include "director/lingo/xtras/a/audio.h"
 #include "director/lingo/xtras/b/border.h"
@@ -357,6 +358,7 @@ static const struct XLibProto {
 	int type;
 	int version;
 } xlibs[] = {
+	XLIBDEF(ActionScriptObjectsXtra,	kXtraObj,	900),	// D9
 	XLIBDEF(ActiveXXtra,			kXtraObj,					600),	// D6
 	XLIBDEF(AiffXObj,			kXObj,			400),	// D4
 	XLIBDEF(AppleCDXObj,		kXObj,			300),	// D3
@@ -685,7 +687,8 @@ bool Lingo::openXtraWithHandler(const Common::String &handler) {
 		{ QTSupport::xlibName,				QTSupport::builtins },
 		{ RealMediaSupportXtra::xlibName,	RealMediaSupportXtra::builtins },
 		{ SpeechXtraXtra::xlibName,			SpeechXtraXtra::builtins },
-		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins }
+		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins },
+		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins }
 	};
 	for (uint i = 0; i < ARRAYSIZE(xtras); i++) {
 		for (const BuiltinProto *b = xtras[i].builtins; b->name; b++) {

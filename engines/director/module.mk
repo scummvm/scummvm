@@ -225,6 +225,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/textformats.o \
 	lingo/xtras-cast/textxtra.o \
 	lingo/xtras-cast/vectorshapextra.o \
+	lingo/xtras/a/actionscriptobjects.o \
 	lingo/xtras/a/activex.o \
 	lingo/xtras/a/audio.o \
 	lingo/xtras/b/border.o \
