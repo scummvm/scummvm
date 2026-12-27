@@ -20,6 +20,7 @@
  */
 
 #include "common/algorithm.h"
+#include "common/compression/deflate.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
 
@@ -39,6 +40,30 @@ static Graphics::Surface *decodeJPEG(const Common::Array<byte> &data, const Grap
 	if (!decoder.loadStream(stream) || !decoder.getSurface())
 		return nullptr;
 	return decoder.getSurface()->convertTo(format);
+}
+
+// Alpha without losses: width, height, size and packed rows, the lowest one first
+static Graphics::Surface *decodePackedAlpha(const Common::Array<byte> &data, const Graphics::PixelFormat &format) {
+	const uint32 kHeaderSize = 12;
+	if (data.size() < kHeaderSize)
+		return nullptr;
+	const uint32 width = READ_LE_UINT32(&data[0]), height = READ_LE_UINT32(&data[4]);
+	if (!width || !height || width > 4096 || height > 4096)
+		return nullptr;
+
+	Common::Array<byte> rows(width * height);
+	unsigned long size = rows.size();
+	if (!Common::inflateZlib(rows.data(), &size, data.data() + kHeaderSize, data.size() - kHeaderSize) || size != rows.size())
+		return nullptr;
+
+	Graphics::Surface *result = new Graphics::Surface();
+	result->create(width, height, format);
+	for (uint y = 0; y < height; y++) {
+		const byte *row = &rows[(height - 1 - y) * width];
+		for (uint x = 0; x < width; x++)
+			result->setPixel(x, y, format.RGBToColor(row[x], row[x], row[x]));
+	}
+	return result;
 }
 
 static uint32 getNextTextureId() {
@@ -144,8 +169,8 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 		return nullptr;
 	}
 
-	if (alphaType == kW3DTextureJpeg8) {
-		Graphics::Surface *alpha = decodeJPEG(alphaData, format);
+	if (alphaType) {
+		Graphics::Surface *alpha = alphaType == kW3DTextureZlib8 ? decodePackedAlpha(alphaData, format) : decodeJPEG(alphaData, format);
 		if (alpha && alpha->w == result->w && alpha->h == result->h) {
 			for (int y = 0; y < result->h; y++) {
 				for (int x = 0; x < result->w; x++) {
@@ -156,6 +181,8 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 				}
 			}
 			reduceAlpha(*result, usedFormat, hasAlpha);
+		} else {
+			warning("W3DTexture::decode(): The alpha channel of texture '%s' is damaged or has another size", name.c_str());
 		}
 		if (alpha) {
 			alpha->free();
