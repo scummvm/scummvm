@@ -1405,6 +1405,12 @@ void LB::b_duplicateList(int nargs) {
 
 
 void LB::b_findPos(int nargs) {
+	// Since D7 it is getPos for linear lists. Before it takes an index and tells whether that exists
+	if (g_director->getVersion() >= 700 && g_lingo->peek(1).isArray()) {
+		b_getPos(nargs);
+		return;
+	}
+
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
 	Datum d(g_lingo->getVoid());
