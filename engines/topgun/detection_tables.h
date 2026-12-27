@@ -109,7 +109,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HERALD.BIN", "9e811ce530048d37d1412f9ec64f0097", 162259),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_0,
@@ -123,7 +123,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HERALD.BIN", "8fe2cc420d654c804128220bd7092ddb", 152828),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -137,7 +137,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HERALD.BIN", "cdce3bf8047334e15055e00d9d025068", 140086),
 			Common::FR_FRA,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -151,7 +151,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("SAMPLER.BIN", "9f25f15a70effb7f4c0c1d93cfa884e8", 120268),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_1,
@@ -165,7 +165,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TUNELAND.BIN", "06ab966f21744ad7a45868a4ab326f8d", 571278),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -179,7 +179,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TUNELAND.BIN", "9e623be057412c4e533d59e5a110af82", 571278),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -193,7 +193,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TUNES.EXE", "59193f3574a3b9bd6cde56aa73415db2", 410656),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO1(GUIO_NONE)
 		},
 		kEngineTunesPlayer,
@@ -207,7 +207,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUKEGERM.EXE", "32b9a0275808aadeeeb9ec2bd52fd848", 307376),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO1(GUIO_NONE)
 		},
 		kEngineTunesPlayer,
@@ -221,7 +221,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUKEFREN.EXE", "fb1ceed8f72fe9afbf32dae2647b8680", 307472),
 			Common::FR_FRA,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO1(GUIO_NONE)
 		},
 		kEngineTunesPlayer,
@@ -235,7 +235,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TUNES.EXE", "bcb5b08388f6d6303ab3c29bdf39c998", 221952),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO1(GUIO_NONE)
 		},
 		kEngineTunesPlayer,
@@ -249,7 +249,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HERALD.BIN", "7c57a11624726d2be3c0487716adf33d", 287772),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -263,7 +263,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HERALD.BIN", "03378ba9a38c16e084b0ad5ea1b774f6", 287718),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -277,7 +277,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("BEAST.BIN", "f501fdf6a9a6ac7c141abf9b5c5a41e2", 4214131),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -291,7 +291,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("BEAST.BIN", "c6581fffaf617ec2a1a173751f09d6e7", 348),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -305,7 +305,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGMAIN.BIN", "49e89089db55c65b0f507f2718720254", 7148491),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -319,7 +319,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGMAIN.BIN", "2848632c56f4775b20e6af82f99a3bfe", 7224580),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -333,7 +333,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGMAIN.BIN", "76aecef25e36dd95e663b8cd3aa619fd", 7187831),
 			Common::FR_FRA,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -347,7 +347,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGMAIN.BIN", "446413cef0cea2fc4fbbaf10d838caa4", 7074945),
 			Common::JA_JPN,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -361,7 +361,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "29ed24f8deced71e5f15bb6181b0d7da", 14339127),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -375,7 +375,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "b7c9b38909757c59b88e86f7a4dd8624", 85105),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -389,7 +389,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "a51e25697c45a785516cba1c808c9713", 85007),
 			Common::IT_ITA,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -403,7 +403,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "099f4c3145ea790f771481c314607051", 85042),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -417,7 +417,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "56feca084262311daa90243f04ccba46", 85123),
 			Common::ES_ESP,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -431,7 +431,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "80c8c1beca4b4b60b130f88b03ae5c3c", 84969),
 			Common::PL_POL,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -445,7 +445,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE.BIN", "01a00ac60d5bfb4daa29d1960f52a93e", 123138),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -459,7 +459,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ACE_DEMO.BIN", "9fe87ba911aed663175b81dd9492279b", 5816086),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -473,7 +473,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("WORD.BIN", "135d2ebd891b5c14c18c9ed7edd6724f", 24695855),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -487,7 +487,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("WORD.BIN", "f02caf0a5c261101a87c7e2e409f5957", 24767060),
 			Common::NL_NLD,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -501,7 +501,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("WORD.BIN", "a361bba069091faf6dff8f7522ac3706", 29664525),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -515,7 +515,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("WORD.BIN", "e8e5ba3a8562930c7670db1a168c49aa", 29664531),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -529,7 +529,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("GWA.BIN", "4739ebee440a2b20c823f8bf5453b63d", 6876981),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -543,7 +543,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("BESTSHOT.BIN", "545e12e0f1486066cf50bdf3fd11478f", 5231400),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -557,7 +557,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("BESTSHOT.BIN", "2769bdfbf2b82d812a69d95cb2a8ef76", 13236232),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -571,7 +571,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("DEMO.BIN", "061fe4bbb40b0328740906a1b9c6d884", 1568269),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -585,7 +585,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("BESTSHOT.BIN", "32529dee1ab03d889a14a8957d7df68c", 53836),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -599,7 +599,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HEADSHOT.BIN", "1302447c1546da2e2a8bdb4683215fa1", 298182),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -613,7 +613,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("HOTSHOT.BIN", "66c70765e0a9b4f80cb78b9ea24f4230", 293493),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -627,7 +627,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("LINESHOT.BIN", "9320599edafe8236038ea8dd1c9a8524", 685729),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -641,7 +641,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("PETER.BIN", "ae2a2da529000b9a6c3873342dfad390", 346270),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -655,7 +655,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ARCALA.BIN", "5a3f389f17ccf39ac426aca44e75e2cc", 8773736),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -669,7 +669,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ARCALA.BIN", "3611b7fdf47c66b04f8d2f5efe5ae422", 9134483),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -683,7 +683,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("ARCADE.BIN", "8699e16ee42b0342e040892a4993bf02", 5609683),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -697,7 +697,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("DEMO.BIN", "907c8b29c7be7364d0af6d903a70606d", 4742267),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -711,7 +711,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("DEMO.BIN", "59f822a647181ec917063ffeef05d2b4", 4730258),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -725,7 +725,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("GRAIL.BIN", "5886e1a19d66360bb950aca332a6d2b7", 753342),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -739,7 +739,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("GRAIL.BIN", "c2b8eef48ef9ae61893335987839caa5", 753419),
 			Common::JA_JPN,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -753,7 +753,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("GRLDEMO.BIN", "9e1cca0a32b6c9a5177824c2a75e20ad", 6950049),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -767,7 +767,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("COLDDEMO.BIN", "abd85780e149a2c31868701e1fe6beef", 6299597),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -781,7 +781,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("SCRNDEMO.BIN", "1487e42aabfdbb2dce41c48f7476d94c", 12468095),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -795,7 +795,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("DOMINION.BIN", "f1c92594411eb1474c4292fe9f517d79", 1760),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -851,7 +851,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGBURP.BIN", "9f6e29eb00617f0445a01997f0cf8fad", 5345562),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -865,7 +865,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGBUGD.BIN", "b47a9255d17505f01289f90465a70672", 5248267),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -879,7 +879,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGHIPP.BIN", "5afad76c261485a4414eb7878af42e5f", 10972954),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -893,7 +893,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGPINB.BIN", "6524cd2516983541fe47dabbb9620729", 5293559),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -907,7 +907,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TOPSCHIS.BIN", "73d002d02dc6011f5a01696e26afc650", 10565900),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -921,7 +921,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("JUNGDEM1.BIN", "6745afc5592db2eff495711bec4e0abe", 403030),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -935,7 +935,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TOPSBOWL.BIN", "504b4c1280a165fe809b9cbbdd5e0617", 12299904),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -949,7 +949,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TOPSUPSY.BIN", "f411a1a828ac137123d1a5207857c76e", 10311226),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -963,7 +963,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TOPSUPSY.BIN", "7a913241b686cfcdc1c8503dedc5eb7a", 10311264),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -978,7 +978,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"VIRLAB.BIN", "e9c0fe8cf15ce5068fdfb6ea2750f804", 2228599),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -993,7 +993,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"SAMPLER3.BIN", "1643920225eab3d987c787a5f3302c70", 186982),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2,
@@ -1007,7 +1007,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TUNELAND.BIN", "89b5cc085aa3dbad366c7af3d488e297", 22209766),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV1_2_4,
@@ -1021,7 +1021,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("READING.BIN", "e8668341694c1b3432453888be67bb4d", 83627),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1036,7 +1036,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"MATHTIME.BIN", "49bcb88be6b154f82951bd356188769f", 788924),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1051,7 +1051,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"WORDATTC.BIN", "c16a4882d6d83d4c53cef21e679a8120", 491172),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1066,7 +1066,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"MATHTIME.BIN", "a59859ff05fecde1b76daf4abe0cf40e", 752877),
 			Common::NL_NLD,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1081,7 +1081,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"MATHTIME.BIN", "026aff383cdb542d5db5ebf4d1f62d22", 805845),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1096,7 +1096,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"MATHMKTB.BIN", "d8bda8537ba55aa3b4f5db388598144f", 38726),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE | ADGF_DEMO,
+			ADGF_TESTING | ADGF_DEMO,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1111,7 +1111,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"VIRLAB.BIN", "2ac879c2d30fd1000cd5550564356825", 2432521),
 			Common::NL_NLD,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1126,7 +1126,7 @@ const TopgunGameDescription gameDescriptions[] = {
 				"VIRACTIV.BIN", "c710c7fcbb076d57e6ee9b60574625ef", 273686),
 			Common::NL_NLD,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_SCREEN_800X600, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1140,7 +1140,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("TAMA.BIN", "903ca3bedb95a703a1b67d069fe62977", 180505),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_MAXIMIZED_WINDOW, GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1154,7 +1154,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("CIRCUS.BIN", "efa9f038429570741f8669421e9d70e4", 58357),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1168,7 +1168,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("FARM.BIN", "edb0f0b377bd588a956e58a62ee00134", 58365),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1182,7 +1182,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("SEA.BIN", "c5ed964ef6786f9b19e5e605f97fa8d2", 58312),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO2(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1210,7 +1210,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("MOL.BIN", "d7cfc16bb381f61a143371c34b3798c4", 277353),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
@@ -1224,7 +1224,7 @@ const TopgunGameDescription gameDescriptions[] = {
 			AD_ENTRY1s("MOL.BIN", "cf6efcd02196658931750a498a2529b6", 277353),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO3(GAMEOPTION_HIGH_BIT_DEPTH, GAMEOPTION_SMACKER_SCANLINES, GAMEOPTION_DISABLE_FADES)
 		},
 		kEngineV2_0,
