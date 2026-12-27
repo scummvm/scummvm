@@ -194,6 +194,7 @@
 #include "director/lingo/xtras/o/oscheck.h"
 #include "director/lingo/xtras/p/paintx.h"
 #include "director/lingo/xtras/q/qtvrxtra.h"
+#include "director/lingo/xtras/r/realmediasupport.h"
 #include "director/lingo/xtras/r/registryreader.h"
 #include "director/lingo/xtras/r/rtk.h"
 #include "director/lingo/xtras/s/scrnutil.h"
@@ -470,6 +471,7 @@ static const struct XLibProto {
 	XLIBDEF(QTVersionXFCN,			kXObj,					300),	// D3
 	XLIBDEF(QtvrxtraXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(Quicktime,			kXObj,			300),	// D3
+	XLIBDEF(RealMediaSupportXtra,			kXtraObj,					850),	// D8.5
 	XLIBDEF(RearWindowXObj,		kXObj,			300),	// D3
 	XLIBDEF(RegisterComponent,	kXObj,			400),	// D4
 	XLIBDEF(RegistryReaderXtra,			kXtraObj,					500),	// D5

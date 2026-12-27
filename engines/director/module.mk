@@ -242,6 +242,7 @@ MODULE_OBJS = \
 	lingo/xtras/o/oscheck.o \
 	lingo/xtras/p/paintx.o \
 	lingo/xtras/q/qtvrxtra.o \
+	lingo/xtras/r/realmediasupport.o \
 	lingo/xtras/r/registryreader.o \
 	lingo/xtras/r/rtk.o \
 	lingo/xtras/s/scrnutil.o \
