@@ -790,8 +790,12 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 			{
 				SpriteNode *sprite = static_cast<SpriteNode *>(the->obj);
 				int fieldId = getTheFieldID(kTheSprite, *the->prop);
-				if (fieldId < 0)
+				if (fieldId < 0) {
+					if (g_director->getVersion() >= 700)	// It can be a property of a behavior
+						break;
 					return false;
+					return false;
+				}
 				COMPILE(node->val);
 				COMPILE(sprite->arg);
 				code1(LC::c_theentityassign);
@@ -1548,8 +1552,12 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 		{
 			SpriteNode *sprite = static_cast<SpriteNode *>(node->obj);
 			int fieldId = getTheFieldID(kTheSprite, *node->prop);
-			if (fieldId < 0)
+			if (fieldId < 0) {
+				if (g_director->getVersion() >= 700)	// It can be a property of a behavior
+					break;
 				return false;
+				return false;
+			}
 			COMPILE(sprite->arg);
 			code1(LC::c_theentitypush);
 			codeInt(kTheSprite);
@@ -1730,6 +1738,8 @@ bool LingoCompiler::visitSoundNode(SoundNode *node) {
 
 bool LingoCompiler::visitSpriteNode(SpriteNode *node) {
 	NodeStore store(node);
+	COMPILE(node->arg);
+	codeFunc("sprite", 1);
 	return true;
 }
 

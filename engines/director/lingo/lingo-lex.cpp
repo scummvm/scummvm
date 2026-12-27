@@ -2724,8 +2724,9 @@ static bool isStatementStart(int token) {
 	return token == 0 || token == '\n' || token == tTHEN || token == tELSE || token == tOTHERWISE || (token == ':' && !parenDepth);
 }
 
-// Whether a dot or an index follows the parentheses which start before ptr
-static bool isParenFollowed(const char *ptr) {
+// Whether a dot or an index follows the parentheses which start before ptr,
+// or for isSprite anything but `intersects` and `within`
+static bool isParenFollowed(const char *ptr, bool isSprite) {
 	int depth = 1;
 	for (; *ptr && *ptr != '\n' && *ptr != '\r'; ptr++) {
 		if (*ptr == '"') {
@@ -2737,6 +2738,8 @@ static bool isParenFollowed(const char *ptr) {
 		} else if (*ptr == ')' && !--depth) {
 			ptr++;
 			skipWhitespace(&ptr);
+			if (isSprite)
+				return scumm_strnicmp(ptr, "intersects", 10) && scumm_strnicmp(ptr, "within", 6);
 			return *ptr == '.' || *ptr == '[';
 		}
 	}
@@ -2831,7 +2834,7 @@ int yylex() {
 		case tSOUND:
 		case tSPRITE:
 		case tWINDOW:
-			if (isMember || isParenFollowed(inputbuffer + g_lingo->_compiler->_bytenumber))
+			if (isMember || isParenFollowed(inputbuffer + g_lingo->_compiler->_bytenumber, lastToken == tSPRITE && tokenBefore != tOF))
 				token = tREFPAREN;
 			break;
 		default:
