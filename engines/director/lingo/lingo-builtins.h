@@ -91,9 +91,11 @@ void b_pictureP(int nargs);
 void b_stringp(int nargs);
 void b_symbol(int nargs);
 void b_symbolp(int nargs);
+void b_vectorP(int nargs);
 void b_voidP(int nargs);
 
 void b_alert(int nargs);
+void b_appMinimize(int nargs);
 void b_clearGlobals(int nargs);
 void b_cursor(int nargs);
 void b_framesToHMS(int nargs);

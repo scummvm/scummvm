@@ -200,9 +200,11 @@ static const BuiltinProto builtins[] = {
 	{ "stringp",		LB::b_stringp,		1, 1, 200, FBLTIN },	// D2 f
 	{ "symbolp",		LB::b_symbolp,		1, 1, 200, FBLTIN },	// D2 f
 	{ "symbol",		LB::b_symbol,		1, 1, 600, FBLTIN },	//							D6 f
+	{ "vectorP",		LB::b_vectorP,		1, 1, 850, FBLTIN },	//					D8.5 f, undocumented
 	{ "voidP",			LB::b_voidP,		1, 1, 400, FBLTIN },	//			D4 f
 	// Misc
 	{ "alert",	 		LB::b_alert,		1, 1, 200, CBLTIN },	// D2 c
+	{ "appMinimize",	LB::b_appMinimize,	-1,0, 850, CBLTIN },	//					D8.5 c
 	{ "clearGlobals",	LB::b_clearGlobals,	0, 0, 300, CBLTIN },	//		D3.1 c
 	{ "cursor",	 		LB::b_cursor,		1, 1, 200, CBLTIN },	// D2 c
 	{ "framesToHMS",	LB::b_framesToHMS,	4, 4, 300, FBLTIN },	//		D3 f
@@ -3268,6 +3270,17 @@ void LB::b_factory(int nargs) {
 	} else {
 		g_lingo->push(Datum(0));
 	}
+}
+
+// appMinimize [0 | 1]
+void LB::b_appMinimize(int nargs) {
+	g_lingo->dropStack(nargs);
+	warning("STUB: LB::b_appMinimize(): The window of ScummVM stays as it is");
+}
+
+void LB::b_vectorP(int nargs) {
+	Datum d = g_lingo->pop();
+	g_lingo->push(d.type == OBJECT && d.u.obj->getName().equalsIgnoreCase("vector") ? 1 : 0);
 }
 
 void LB::b_floatP(int nargs) {
