@@ -273,8 +273,8 @@ typedef Common::SharedPtr<Picture> PicHandle;
 typedef uint32 ResType;
 typedef size_t Size;
 
-}; // namespace MacToolbox
-}; // namespace Graphics
+} // namespace MacToolbox
+} // namespace Graphics
 
 namespace Common {
 
@@ -298,7 +298,7 @@ struct Hash<Graphics::MacToolbox::PicHandle> {
 	}
 };
 
-}; // namespace Common
+} // namespace Common
 
 namespace Graphics {
 namespace MacToolbox {
