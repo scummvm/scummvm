@@ -20,80 +20,26 @@
  */
 
 #include "common/endian.h"
+#include "common/macresman.h"
 #include "common/memstream.h"
 
 #include "director/director.h"
+#include "director/archive.h"
 #include "director/cast.h"
+#include "director/util.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/animgifxtra.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
 
 namespace Director {
 
 namespace AssetXtra {
 
-enum PropType {
-	kPropEnd,
-	kPropInt,
-	kPropBool,
-	kPropFloat,
-	kPropSymbol,	// Limits and value are indexes of the choices
-	kPropString,
-	kPropPoint,
-	kPropRect,
-	kPropColor,		// The value is 0xRRGGBB
-	kPropList,
-	kPropPropList,
-	kPropAny,
-	kPropAnySymbol,
-	kPropAnyString,	// Saved with its type
-	kPropVoid
-};
-
 enum {
 	kSWAStateError = 9,
 	kSWAOtherError = 99
-};
-
-enum PropFlags {
-	kReadOnly = 1 << 0,
-	kNotSaved = 1 << 1,
-	kHidden = 1 << 2,		// Only in the file
-	kNoClip = 1 << 3,		// Values out of range are errors
-	kOfSprite = 1 << 4,		// Each sprite has a value of its own
-	kSince9 = 1 << 5,
-	kSince10 = 1 << 6,
-	kOfComponent = 1 << 7	// Only of #flashComponent
-};
-
-struct PropInfo {
-	const char *name;
-	PropType type;
-	int flags;
-	int value;
-	int minimum;
-	int maximum;
-	const char *const *choices;
-};
-
-typedef void (*MethodFunc)(int nargs);
-
-struct MethodInfo {
-	const char *name;
-	MethodFunc func;
-	int minArgs;
-	int maxArgs;
-	bool isOfSprite;
-};
-
-struct AssetInfo {
-	const char *symbol;
-	const PropInfo *props;		// In the order of the file
-	const MethodInfo *methods;
-	int width;
-	int height;
-	const char *missing;
 };
 
 static const char *const qualities[] = { "autoHigh", "autoLow", "high", "low", nullptr };
@@ -231,7 +177,7 @@ static const PropInfo animGifProps[] = {
 	{ "fixedRate",			kPropInt,		kNoClip, 15, 1, 1000, nullptr },
 	{ "regPoint",			kPropPoint,		0, 0, 0, 0, nullptr },
 	{ "centerRegPoint",		kPropBool,		kHidden, 1, 0, 1, nullptr },
-	{ "internalPathName",	kPropString,	kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "internalPathName",	kPropString,	kNotSaved, 0, 0, 0, nullptr },
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
@@ -436,9 +382,9 @@ static const MethodInfo vectorShapeMethods[] = {
 };
 
 static const MethodInfo animGifMethods[] = {
-	{ "pause",			m_play,				1, 1, true },
-	{ "resume",			m_play,				1, 1, true },
-	{ "rewind",			m_play,				1, 1, true },
+	{ "pause",			m_animGifPause,		1, 1, true },
+	{ "resume",			m_animGifResume,	1, 1, true },
+	{ "rewind",			m_animGifRewind,	1, 1, true },
 	{ nullptr, nullptr, 0, 0, false }
 };
 
@@ -470,21 +416,21 @@ static const MethodInfo realMediaMethods[] = {
 };
 
 static const AssetInfo assets[] = {
-	{ "DVD",			dvdProps,			mediaMethods,		352, 240,	"the video" },
-	{ "animGif",		animGifProps,		animGifMethods,		256, 32,	"the picture" },
-	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie" },
-	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component" },
-	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video" },
-	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound" },
-	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video" },
-	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape" },
-	{ nullptr, nullptr, nullptr, 0, 0, nullptr }
+	{ "DVD",			dvdProps,			mediaMethods,		352, 240,	"the video", nullptr },
+	{ "animGif",		animGifProps,		animGifMethods,		256, 32,	"the picture", createAnimGif },
+	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", nullptr },
+	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", nullptr },
+	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
+	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", nullptr },
+	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video", nullptr },
+	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape", nullptr },
+	{ nullptr, nullptr, nullptr, 0, 0, nullptr, nullptr }
 };
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 	for (const AssetInfo *asset = assets; asset->symbol; asset++)
 		if (xtra->getXtraSymbol().equalsIgnoreCase(asset->symbol))
-			return new AssetXtraCastMember(cast, castId, *xtra, asset);
+			return asset->create ? asset->create(cast, castId, *xtra, asset) : new AssetXtraCastMember(cast, castId, *xtra, asset);
 	return nullptr;
 }
 
@@ -914,6 +860,26 @@ void AssetXtraCastMember::readProps() {
 		}
 	}
 	debugC(3, kDebugLoading, "AssetXtraCastMember: %s", formatInfo().c_str());
+}
+
+bool AssetXtraCastMember::readMedia(Common::Array<byte> &data) {
+	Common::ScopedPtr<Common::SeekableReadStream> stream;
+	const Common::String path = _cast->getLinkedPath(_castId);
+	for (auto &it : _children) {
+		if (it.tag == MKTAG('X', 'M', 'E', 'D') && _cast->getArchive()->hasResource(it.tag, it.index)) {
+			stream.reset(_cast->getArchive()->getResource(it.tag, it.index));
+			break;
+		}
+	}
+	if ((!stream || !stream->size() || _needsReload) && !path.empty()) {
+		stream.reset(Common::MacResManager::openFileOrDataFork(findPath(path)));
+		if (!stream)
+			warning("AssetXtraCastMember::readMedia(): File '%s' of the %s cast member %d not found", path.c_str(), _asset->symbol, _castId);
+	}
+	if (!stream)
+		return false;
+	data.resize(stream->size());
+	return stream->read(data.data(), data.size()) == data.size() && !data.empty();
 }
 
 void AssetXtraCastMember::updateXtraData() {

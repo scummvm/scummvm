@@ -26,17 +26,78 @@
 
 namespace Director {
 
+class AssetXtraCastMember;
+
 namespace AssetXtra {
 
-struct AssetInfo;
-struct PropInfo;
+enum PropType {
+	kPropEnd,
+	kPropInt,
+	kPropBool,
+	kPropFloat,
+	kPropSymbol,	// Limits and value are indexes of the choices
+	kPropString,
+	kPropPoint,
+	kPropRect,
+	kPropColor,		// The value is 0xRRGGBB
+	kPropList,
+	kPropPropList,
+	kPropAny,
+	kPropAnySymbol,
+	kPropAnyString,	// Saved with its type
+	kPropVoid
+};
+
+// shortcut: larger pictures stay empty, raise it when a movie has one
+const uint kMaxPixels = 64 * 1024 * 1024;
+
+enum PropFlags {
+	kReadOnly = 1 << 0,
+	kNotSaved = 1 << 1,
+	kHidden = 1 << 2,		// Only in the file
+	kNoClip = 1 << 3,		// Values out of range are errors
+	kOfSprite = 1 << 4,		// Each sprite has a value of its own
+	kSince9 = 1 << 5,
+	kSince10 = 1 << 6,
+	kOfComponent = 1 << 7	// Only of #flashComponent
+};
+
+struct PropInfo {
+	const char *name;
+	PropType type;
+	int flags;
+	int value;
+	int minimum;
+	int maximum;
+	const char *const *choices;
+};
+
+typedef void (*MethodFunc)(int nargs);
+
+struct MethodInfo {
+	const char *name;
+	MethodFunc func;
+	int minArgs;
+	int maxArgs;
+	bool isOfSprite;
+};
+
+struct AssetInfo {
+	const char *symbol;
+	const PropInfo *props;		// In the order of the file
+	const MethodInfo *methods;
+	int width;
+	int height;
+	const char *missing;
+	AssetXtraCastMember *(*create)(Cast *cast, uint16 castId, XtraCastMember &source, const AssetInfo *asset);
+};
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 
 } // End of namespace AssetXtra
 
 // Cast members of the Asset Xtras for Flash, vector shapes, animated GIF,
-// Shockwave Audio, RealMedia, Windows Media and DVD: their properties, but no content yet.
+// Shockwave Audio, RealMedia, Windows Media and DVD: their properties. The content is in classes of their own.
 class AssetXtraCastMember : public XtraCastMember {
 public:
 	AssetXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset);
@@ -76,6 +137,11 @@ public:
 
 protected:
 	void updateXtraData() override;
+	virtual void changed(const Common::String &propName);
+	bool readMedia(Common::Array<byte> &data);	// In the movie or in a linked file
+
+	const AssetXtra::AssetInfo *_asset;
+	Common::HashMap<int, DatumHash> _spriteProps;
 
 private:
 	Symbol findMethod(const Common::String &methodName, bool isSprite);
@@ -84,11 +150,8 @@ private:
 	bool hasImage() const;
 	bool hasKnownData() const;
 	void readProps();
-	void changed(const Common::String &propName);
 	void fitToVertexes();
 
-	const AssetXtra::AssetInfo *_asset;
-	Common::HashMap<int, DatumHash> _spriteProps;
 	int _propsVersion = 22;		// Of the data
 	bool _isXtraDataOld = false;
 	bool _isMissingReported = false;
