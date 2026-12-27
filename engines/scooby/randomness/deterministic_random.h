@@ -33,22 +33,16 @@ public:
 	DeterministicRandom() : _state(0) {
 	}
 
-	// Ghidra InitializeRuntimeState writes 0x45C3F2D1 at 0x0000A25E-0x0000A267.
 	void initializeStartupSeed() { _state = kStartupSeed; }
 
-	// Ghidra: scaleNextRandomValue (0x000022D6). Advances and scales the
-	// shared deterministic state.
 	uint16 scaleNextRandomValue(uint16 scale);
 
-	// Ghidra ResolveDuelActorCollision/ResolveDuelFirstActorImpact/
-	// ResolveDuelSecondActorImpact all repeat this sequence. Advances the
-	// shared state and returns the duel impact flag choice from its low word.
+	// Advances the shared state and returns the duel impact flag choice from its low word.
 	bool advanceDuelImpactFlagChoice();
 
 private:
 	static const uint32 kStartupSeed = 0x45C3F2D1;
 
-	// Replaces Ghidra g_dwRandomState at 0xFF0428-0xFF042B.
 	uint32 _state;
 };
 } // namespace Scooby

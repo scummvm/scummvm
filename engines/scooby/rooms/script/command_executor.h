@@ -159,7 +159,6 @@ private:
 	// otherwise the word starts that sequence through the GEMS driver.
 	void scriptCommand0DPlayOrStopAudio(int mode);
 
-	static void playAudioCommand(int command);
 	static void stopAudioPlayback(int command);
 
 	// Reloads a selected room from one explicit room, coordinate, and actor-position record.

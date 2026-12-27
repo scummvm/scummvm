@@ -34,7 +34,6 @@
 #include "scooby/main_menu/vblank/handler.h"
 #include "scooby/presentation/frame_presenter.h"
 #include "scooby/runtime/runtime_state.h"
-#include "scooby/sound/gems_audio.h"
 
 // Owns the selected episode's animated handover from menu state to room startup.
 
@@ -144,8 +143,6 @@ private:
 
 	void advanceVerticalPhase();
 	void invokeOpeningVBlank();
-	// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-	static void playAudioCommand(int command) { gemsStartSong(command); }
 	void updateEpisodeOpeningScene();
 	bool waitForOpeningVerticalBlank();
 	void writeEpisodeOpeningSpriteTable();

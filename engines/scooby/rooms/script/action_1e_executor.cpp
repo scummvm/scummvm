@@ -32,8 +32,7 @@
 #include "scooby/types.h"
 
 namespace Scooby {
-void RoomScriptAction1EExecutor::executeRoomScriptAction1E() {
-	// Ghidra 0x000041B6-0x000041BD: D0=0x001E drives 31 callback-aware retrace waits.
+void RoomScriptAction1EExecutor::executeRoomScriptAction1EEndCreditScroll() {
 	for (int frameCounter = 0; frameCounter <= kInitialWaitCounter; frameCounter++) {
 		if (!waitForRoomVerticalBlank()) {
 			_requestSessionExit(SessionExit::HostClosed);
@@ -41,15 +40,15 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1E() {
 		}
 	}
 
-	// Ghidra 0x000041BE-0x000041C5: suppress normal scroll derivation and edge streaming.
+	// suppress normal scroll derivation and edge streaming.
 	_state.videoFlags |= 0x02;
 
-	// Ghidra 0x000041C6-0x000041ED: decode 106 tiles and publish them at the packed base's tile index.
+	// decode 106 tiles and publish them at the packed base's tile index.
 	Common::Array<uint8> packedTiles = decompressRingLz(
 		_rom, kTileStreamOffset);
 	_scene.loadTilesAt(makeSpan(packedTiles), _state.roomDynamicTileBaseAttribute & 0x07FF);
 
-	// Ghidra 0x000041EE-0x0000420F: decode all 317 rows and add the packed base to every cell with original
+	// decode all 317 rows and add the packed base to every cell with original
 	// word wrapping before any row is published.
 	Common::Array<uint8> packedRows =
 		decompressRingLz(_rom, kCellStreamOffset);
@@ -59,7 +58,7 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1E() {
 		WRITE_BE_UINT16(&packedRows[byteOffset], static_cast<uint16>(cell + tileBaseAttribute));
 	}
 
-	// Ghidra 0x00004210-0x0000424F: hold every signed vertical-scroll value for two retraces. After each
+	// hold every signed vertical-scroll value for two retraces. After each
 	// eighth increment, consume one 32-cell source row into the next cyclic foreground row; retain the
 	// source-end branch after all 317 writes.
 	int16 verticalScroll = 0;
@@ -91,8 +90,6 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1E() {
 		sourceByteOffset += static_cast<size_t>(kRowByteCount);
 	}
 
-	// Ghidra 0x00004250-0x00004263: set the inclusive 300-retrace countdown, update animations before every
-	// signed test, and retain the back edge until the installed callback decrements through -1.
 	_state.retraceCountdown = 0x012C;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -106,15 +103,13 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1E() {
 		}
 	}
 
-	// Ghidra 0x00004264-0x0000426F: disable complete room updates and finish the action-owned fade.
+	// disable complete room updates
 	_state.displayFlags &= 0xBF;
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 		_requestSessionExit(SessionExit::HostClosed);
 		return;
 	}
 
-	// Ghidra 0x00004270-0x00004273: the original tail branch never resumes command dispatch; RestartApplication
-	// performs its second fade and publishes the managed reset handover instead.
 	_requestSessionExit(_restartApplication(_roomVBlank.beforeRetraceCallback())
 							? SessionExit::RestartRequested
 							: SessionExit::HostClosed);

@@ -24,6 +24,7 @@
 #include "common/scummsys.h"
 
 #include "scooby/main_menu/controller.h"
+#include "scooby/sound/gems_audio.h"
 
 namespace Scooby {
 
@@ -69,7 +70,7 @@ bool SoundTestController::runLoop() {
 
 				_presentation.commitMenuSceneBuffers();
 				_mainMenu.initializeAudioDriver();
-				_mainMenu.playAudioCommand(_state.resumeAudioCommand);
+				gemsStartSong(_state.resumeAudioCommand);
 				return true;
 			}
 
@@ -128,7 +129,7 @@ bool SoundTestController::processInput(int &group, int &index, uint8 previousInp
 	if (wasPressed(ControllerButtons::B, previousInput)) {
 		consumeInputEdge();
 		_mainMenu.initializeAudioDriver();
-		_mainMenu.playAudioCommand(_catalog.getAudioCommand(displayedSelection));
+		gemsStartSong(_catalog.getAudioCommand(displayedSelection));
 	}
 
 	if (wasPressed(ControllerButtons::A, previousInput)) {

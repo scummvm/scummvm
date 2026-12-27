@@ -89,7 +89,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	// actions, and the DBF-inclusive 51- and 101-retrace waits in their original order.
 	stopAudioPlayback(0x58);
 	stopAudioPlayback(0x71);
-	playAudioCommand(0x7B);
+	gemsStartSong(0x7B);
 	if (!waitForRoomVerticalBlank()) {
 		return;
 	}
@@ -99,12 +99,12 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 		return;
 	}
 
-	playAudioCommand(0x79);
+	gemsStartSong(0x79);
 	if (!waitForRoomFrames(0x32)) {
 		return;
 	}
 
-	playAudioCommand(0x32);
+	gemsStartSong(0x32);
 	if (!waitForRoomFrames(0x64)) {
 		return;
 	}
@@ -130,7 +130,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 
 		if (_state.isButtonDown(ControllerButtons::Start) && (_state.previousControllerOneInput & 0x80) != 0) {
 			pauseAudioDriver();
-			playAudioCommand(0x59);
+			gemsStartSong(0x59);
 			while (_state.isButtonDown(ControllerButtons::Start)) {
 				if (!waitForRoomVerticalBlank()) {
 					return;
@@ -143,7 +143,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 				}
 			}
 
-			playAudioCommand(0x59);
+			gemsStartSong(0x59);
 			resumeAudioDriver();
 		}
 
@@ -421,7 +421,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 
 	_executeAction03();
 	stopAudioPlayback(0x7B);
-	playAudioCommand(0x71);
+	gemsStartSong(0x71);
 	_state.actorPositionIndices[kDuelFirstActorSlot] = savedFirstActorPositionIndex;
 	_state.interactionFlags &= 0xBF;
 	_state.actorAnimationDescriptorOffsets[kDuelFirstActorSlot] = 0x32700;
@@ -540,11 +540,6 @@ void DuelRoomScriptActionExecutor::resumeAudioDriver() {
 	gemsResumeAll();
 }
 
-// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-void DuelRoomScriptActionExecutor::playAudioCommand(int command) {
-	gemsStartSong(command);
-}
-
 // Ghidra StopAudioPlayback (gemsStopSong, 0x00009776).
 void DuelRoomScriptActionExecutor::stopAudioPlayback(int command) {
 	gemsStopSong(command);
@@ -652,7 +647,7 @@ void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 	// Ghidra 0x00003AF0-0x00003B13: arm both impact groups, issue collision sound 0x72, and resolve
 	// the relative and opposite directions used by both damage calculations.
 	_state.duelStateFlags |= 0xC0;
-	playAudioCommand(0x72);
+	gemsStartSong(0x72);
 	int16 relativeDirection = computeDuelRelativeDirection();
 	int16 oppositeDirection = kOppositeDuelFacingDirections[static_cast<size_t>(relativeDirection)];
 
@@ -686,7 +681,7 @@ void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 
 	_duelHealth[kDuelFirstActor] -= firstActorDamage;
 	if (secondActorDamage != firstActorDamage) {
-		playAudioCommand(secondActorDamage < firstActorDamage ? 0x28 : 0x25);
+		gemsStartSong(secondActorDamage < firstActorDamage ? 0x28 : 0x25);
 	}
 
 	// Ghidra 0x00003B8A-0x00003BE9: transfer first momentum into second knockback with a signed minimum
@@ -723,7 +718,7 @@ void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 
 void DuelRoomScriptActionExecutor::resolveDuelFirstActorImpact() {
 	// Ghidra 0x00003C70-0x00003C79: issue the authored first-boundary impact sound.
-	playAudioCommand(0x60);
+	gemsStartSong(0x60);
 
 	// Ghidra 0x00003C7A-0x00003C97: consume an armed first-impact group by charging its prior knockback.
 	if ((_state.duelStateFlags & 0x40) != 0) {
@@ -747,7 +742,7 @@ void DuelRoomScriptActionExecutor::resolveDuelFirstActorImpact() {
 
 void DuelRoomScriptActionExecutor::resolveDuelSecondActorImpact() {
 	// Ghidra 0x00003CFE-0x00003D07: issue the authored second-boundary impact sound.
-	playAudioCommand(0x60);
+	gemsStartSong(0x60);
 
 	// Ghidra 0x00003D08-0x00003D25: consume an armed second-impact group by charging its prior knockback.
 	if ((_state.duelStateFlags & 0x80) != 0) {

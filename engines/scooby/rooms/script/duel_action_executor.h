@@ -124,7 +124,6 @@ private:
 	static int32 replaceIntegerCoordinate(int32 coordinate, int16 integer);
 	static void pauseAudioDriver();
 	static void resumeAudioDriver();
-	static void playAudioCommand(int command);
 	static void stopAudioPlayback(int command);
 	void buildDuelStatusBarTiles();
 	static void buildDuelHealthTiles(Span<uint8> tiles, int16 health,

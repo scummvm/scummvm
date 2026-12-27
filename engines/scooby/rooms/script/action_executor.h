@@ -138,7 +138,6 @@ private:
 	void scriptAction3DDisableScoobyAndShaggyWalkingSideBySide();
 	bool waitForRoomVerticalBlank();
 	void requestSessionExit(SessionExit exit) { _requestedSessionExit = exit; }
-	static void playAudioCommand(int command);
 
 	const ScoobyDooRom &_rom;
 	RuntimeState &_state;

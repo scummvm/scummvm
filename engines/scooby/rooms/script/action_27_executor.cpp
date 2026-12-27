@@ -119,7 +119,7 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 	// Ghidra 0x00004052-0x0000407D: publish success audio, animation 0x1C, and result one, or retain
 	// the independent failure branch selecting animation 0x1B and result zero.
 	if (success) {
-		playAudioCommand(0x63);
+		gemsStartSong(0x63);
 		_state.actorAnimationOffsets[kMovingActorSlot] = 0x1C;
 		_state.roomObjects[0].scriptStateWords[0] = 1;
 	} else {
@@ -142,7 +142,7 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 		}
 	}
 
-	playAudioCommand(0x62);
+	gemsStartSong(0x62);
 	if (_state.roomObjects[0].scriptStateWords[0] != 0) {
 		_state.actorVisibilityBlockFlags |= 0x04;
 	}
@@ -195,10 +195,5 @@ bool RoomScriptAction27Executor::waitForRoomVerticalBlank() {
 
 	_requestSessionExit(SessionExit::HostClosed);
 	return false;
-}
-
-// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-void RoomScriptAction27Executor::playAudioCommand(int command) {
-	gemsStartSong(command);
 }
 } // namespace Scooby

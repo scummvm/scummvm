@@ -29,6 +29,7 @@
 #include "scooby/main_menu/passwords/display_state.h"
 #include "scooby/main_menu/controller.h"
 #include "scooby/scooby.h"
+#include "scooby/sound/gems_audio.h"
 
 namespace Scooby {
 
@@ -132,7 +133,7 @@ MainMenuExit EpisodePasswordMenuController::runSharedEpisodePasswordMenu() {
 						return exit.value();
 					}
 				} else {
-					_mainMenu.playAudioCommand(0x27);
+					gemsStartSong(0x27);
 					_passwordDisplay.insertSymbol(
 						passwordRow, passwordPosition,
 						kPasswordSymbols[gridRow * kGridColumnCount + gridColumn]);
@@ -273,12 +274,12 @@ Optional<MainMenuExit> EpisodePasswordMenuController::validatePasswordEntry() {
 
 	if (rollingByte != expectedChecksum) {
 		// reject with command 5 and return to the grid loop.
-		_mainMenu.playAudioCommand(5);
+		gemsStartSong(5);
 		return Optional<MainMenuExit>();
 	}
 
 	// discard the grid return, accept with command 0x59, and wait 61 retraces.
-	_mainMenu.playAudioCommand(0x59);
+	gemsStartSong(0x59);
 	if (!_mainMenu.waitForFramesBeforeMainMenuVBlank(kValidPasswordWaitCounter)) {
 		return Optional<MainMenuExit>(MainMenuExit::HostClosed);
 	}
@@ -295,7 +296,7 @@ Optional<MainMenuExit> EpisodePasswordMenuController::validatePasswordEntry() {
 // Moves the active password position left with wrap from zero to 24.
 Optional<MainMenuExit> EpisodePasswordMenuController::movePasswordCursorLeft(
 	int16 &passwordPosition) {
-	_mainMenu.playAudioCommand(0x75);
+	gemsStartSong(0x75);
 
 	passwordPosition--;
 	if (passwordPosition < 0) {
@@ -308,7 +309,7 @@ Optional<MainMenuExit> EpisodePasswordMenuController::movePasswordCursorLeft(
 // Moves the active password position right with wrap from 24 to zero.
 Optional<MainMenuExit> EpisodePasswordMenuController::movePasswordCursorRight(
 	int16 &passwordPosition) {
-	_mainMenu.playAudioCommand(0x75);
+	gemsStartSong(0x75);
 
 	passwordPosition++;
 	if (passwordPosition > kPasswordPositionCount - 1) {
@@ -321,7 +322,7 @@ Optional<MainMenuExit> EpisodePasswordMenuController::movePasswordCursorRight(
 // Switches the active password-entry row.
 Optional<MainMenuExit> EpisodePasswordMenuController::togglePasswordCursorRow(
 	int16 &passwordRow) {
-	_mainMenu.playAudioCommand(0x75);
+	gemsStartSong(0x75);
 
 	passwordRow ^= 1;
 	return Optional<MainMenuExit>();
@@ -330,7 +331,7 @@ Optional<MainMenuExit> EpisodePasswordMenuController::togglePasswordCursorRow(
 // Restores both password rows from current state and resets the entry cursors.
 Optional<MainMenuExit> EpisodePasswordMenuController::restorePasswordEntryFromCurrentState(
 	int16 &passwordPosition, int16 &passwordRow) {
-	_mainMenu.playAudioCommand(0x63);
+	gemsStartSong(0x63);
 	_passwordDisplay.refresh(_state);
 
 	passwordPosition = 0;

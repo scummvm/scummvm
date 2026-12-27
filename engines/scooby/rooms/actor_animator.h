@@ -75,7 +75,6 @@ private:
 	static uint16 scaleUnsignedWord(uint16 value, uint16 scale);
 	static int16 scaleTransitionOffset(int16 value, uint16 scale);
 	static int replaceIntegerCoordinate(int coordinate, int16 integer);
-	static void playAudioCommand(int command);
 	static void stopAudioPlayback(int command);
 
 	const ScoobyDooRom &_rom;

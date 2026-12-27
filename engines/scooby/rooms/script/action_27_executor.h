@@ -72,7 +72,6 @@ private:
 	static void setIntegerWord(Common::Array<int32> &coordinates, int actorSlot, int16 integer);
 	void setPairedActorX(int16 integer);
 	bool waitForRoomVerticalBlank();
-	static void playAudioCommand(int command);
 
 	RuntimeState &_state;
 	FramePresenter &_presenter;

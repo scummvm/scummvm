@@ -33,21 +33,12 @@
 #include "scooby/rooms/vblank/handler.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Owns room-script action 0x1E's streamed reset presentation and handover.
+// End credit sequence logic
 
 namespace Scooby {
 
 class RoomScriptAction1EExecutor {
 public:
-	// Binds the authored streams to their room presentation and process-reset owners.
-	// rom: verified cartridge containing both Ring-LZ streams.
-	// scene: logical tile scene receiving dynamic patterns and cyclic foreground rows.
-	// state: shared scroll, countdown, display, and dynamic-tile state.
-	// presenter: shared retrace and palette-transition owner.
-	// actorAnimator: owner of the recovered actor-animation update retained during the sequence.
-	// roomVBlank: owner of the installed room callback run at every recovered retrace boundary.
-	// restartApplication: managed owner of the non-returning original reset handover.
-	// requestSessionExit: publishes the managed result of the original non-returning tail branch.
 	RoomScriptAction1EExecutor(const ScoobyDooRom &rom, TileScene &scene,
 							   RuntimeState &state, FramePresenter &presenter,
 							   RoomActorAnimator &actorAnimator,
@@ -59,13 +50,8 @@ public:
 		  _restartApplication(restartApplication), _requestSessionExit(requestSessionExit) {
 	}
 
-	// Streams the authored vertical sequence and hands control to application restart.
-	//
-	// Ghidra: executeRoomScriptAction1E (0x000041B6). Ring-LZ source 0x000296FA-0x00029C70 decodes to 106
-	// packed tiles; source 0x00029C72-0x0002AF8D decodes to 317 rows of 32 cells. The original shared
-	// workspace at 0xFF7000-0xFFBF3F becomes operation-owned decoded arrays. Room callbacks remain installed
-	// throughout both fades and every synchronous wait.
-	void executeRoomScriptAction1E();
+	// Show end credits and hands control to application restart.
+	void executeRoomScriptAction1EEndCreditScroll();
 
 private:
 	static const int kCellsPerRow = 0x20;

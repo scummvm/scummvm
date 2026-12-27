@@ -76,8 +76,6 @@ public:
 
 	MainMenuExit commitSelectedRoomAtCurrentSelection() { return commitSelectedRoom(_selectedRoomId); }
 
-	void playAudioCommand(int command) { gemsStartSong(command); }
-
 	void initializeAudioDriver() { gemsStopAll(); }
 
 private:

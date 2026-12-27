@@ -28,6 +28,7 @@
 
 #include "scooby/compression/ring_lz_decoder.h"
 #include "scooby/graphics/genesis_asset_decoder.h"
+#include "scooby/sound/gems_audio.h"
 #include "scooby/types.h"
 
 namespace Scooby {
@@ -111,8 +112,8 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 	// and fade through callback-aware retraces.
 	updateEpisodeOpeningScene();
 	writeEpisodeOpeningSpriteTable();
-	playAudioCommand(0x7C);
-	playAudioCommand(0x1E);
+	gemsStartSong(0x7C);
+	gemsStartSong(0x1E);
 	if (!_presenter.fadePaletteIn(makeSpan(_state.targetPalette), &_invokeOpeningVBlankFunctor)) {
 		return false;
 	}

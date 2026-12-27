@@ -76,7 +76,7 @@ Optional<SessionExit> RoomScriptActionExecutor::execute(uint16 action) {
 		break;
 	case 0x05: // Shares its Ghidra table target with 0x0C.
 	case 0x0C:
-		_action05Or0CExecutor.executeRoomScriptAction05Or0C();
+		_action05Or0CExecutor.executeRoomScriptAction05Or0CScoobyShaggyScaredCloseUpAnim();
 		break;
 	case 0x06:
 		executeRoomScriptAction06();
@@ -148,7 +148,7 @@ Optional<SessionExit> RoomScriptActionExecutor::execute(uint16 action) {
 		_roomInterfaceTransitions.executeRoomScriptAction1D();
 		break;
 	case 0x1E:
-		_action1EExecutor.executeRoomScriptAction1E();
+		_action1EExecutor.executeRoomScriptAction1EEndCreditScroll();
 		break;
 	case 0x1F:
 		executeRoomScriptAction1F();
@@ -433,12 +433,12 @@ void RoomScriptActionExecutor::scriptAction13PlaySfx1() {
 	// Ghidra 0x0000437A-0x00004385: preserve the complete nonzero branch, add command base 0x26
 	// with word arithmetic, and replace the original tail branch with the managed audio handover.
 	if (selection != 0) {
-		playAudioCommand(static_cast<uint16>(selection + 0x26));
+		gemsStartSong(static_cast<uint16>(selection + 0x26));
 		return;
 	}
 
 	// Ghidra 0x00004386-0x0000438F: zero selects command 0x25 and reaches the same audio handover.
-	playAudioCommand(0x25);
+	gemsStartSong(0x25);
 }
 
 // Chooses between the two action-0x14 audio commands through the shared random sequence.
@@ -451,12 +451,12 @@ void RoomScriptActionExecutor::scriptAction14PlaySfx2() {
 	// Ghidra 0x00004396-0x000043A1: preserve the complete nonzero branch, add command base 0x29
 	// with word arithmetic, and replace the original tail branch with the managed audio handover.
 	if (selection != 0) {
-		playAudioCommand(static_cast<uint16>(selection + 0x29));
+		gemsStartSong(static_cast<uint16>(selection + 0x29));
 		return;
 	}
 
 	// Ghidra 0x000043A2-0x000043AB: zero selects command 0x28 and reaches the same audio handover.
-	playAudioCommand(0x28);
+	gemsStartSong(0x28);
 }
 
 // Starts the optional phase-table vertical-scroll offset from its authored first delay.
@@ -976,10 +976,5 @@ bool RoomScriptActionExecutor::waitForRoomVerticalBlank() {
 
 	_requestedSessionExit = SessionExit::HostClosed;
 	return false;
-}
-
-// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-void RoomScriptActionExecutor::playAudioCommand(int command) {
-	gemsStartSong(command);
 }
 } // namespace Scooby

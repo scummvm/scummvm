@@ -27,6 +27,7 @@
 #include "common/func.h"
 
 #include "scooby/main_menu/selection/debug_unlock_sequence.h"
+#include "scooby/sound/gems_audio.h"
 
 namespace Scooby {
 const Common::Array<uint16> MainMenuController::kSelectionCursorFrameOffsets{
@@ -85,7 +86,7 @@ bool MainMenuController::runMenuReveal() {
 	for (int remainingFrames = 0x1B; remainingFrames >= 0; remainingFrames--) {
 		_state.retraceCountdown = kRevealCountdown;
 		if (remainingFrames == 0x1B || remainingFrames == 0x0D) {
-			playAudioCommand(0x0B);
+			gemsStartSong(0x0B);
 		}
 
 		_menuPresentation.stageByteRleData(static_cast<int>(_rom.readUInt32(revealDataPointer)));
@@ -297,7 +298,7 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 			if ((_state.initializationFlags & kDebugMenuMask) == 0 &&
 				debugMenuUnlockSequence.checkCheatCode(currentInput)) {
 				_state.initializationFlags |= kDebugMenuMask;
-				playAudioCommand(3);
+				gemsStartSong(3);
 			}
 
 			// Managed-only mouse support: hovering a row selects it; clicking a row accepts it like Start.

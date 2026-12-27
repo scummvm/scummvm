@@ -58,14 +58,7 @@ public:
 		  _tileStreamer(tileStreamer) {
 	}
 
-	// Runs the shared progress gate, then either Action05's scared close-up or Action0C's direct transition.
-	//
-	// Ghidra: executeRoomScriptAction05Or0C (0x000045A4). The current command record remains the source of the
-	// original (2,A5) action-word comparison. Restoring the temporary content retains the separate
-	// DrawRoomViewport call after both camera words and the pattern snapshot. The function never writes VDP
-	// register 12, so its 64x32 replacement planes remain behind the inherited H32 viewport while the
-	// every-fourth-frame camera toggle selects between their 256-pixel halves.
-	void executeRoomScriptAction05Or0C();
+	void executeRoomScriptAction05Or0CScoobyShaggyScaredCloseUpAnim();
 
 private:
 	static const int kBackgroundHalfMapOffset = 0x2F97A;

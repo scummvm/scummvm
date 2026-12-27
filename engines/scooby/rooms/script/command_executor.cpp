@@ -395,19 +395,13 @@ void RoomScriptCommandExecutor::scriptCommand0DPlayOrStopAudio(int mode) {
 			// StopAudioPlayback handover before bypassing the play branch.
 			stopAudioPlayback(static_cast<uint16>(encodedCommand) & 0x7FFF);
 		} else {
-			// Ghidra 0x000048CC-0x000048D1: extend the nonnegative word unchanged and call the
-			// PlayAudioCommand handover.
-			playAudioCommand(encodedCommand);
+			// Ghidra 0x000048CC-0x000048D1: extend the nonnegative word unchanged and start that sequence.
+			gemsStartSong(encodedCommand);
 		}
 	}
 
 	// Ghidra 0x000048D2-0x000048D7: every mode and sign branch consumes the four-byte command.
 	_state.roomScriptCurrentOffset = commandOffset + 4;
-}
-
-// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-void RoomScriptCommandExecutor::playAudioCommand(int command) {
-	gemsStartSong(command);
 }
 
 // Ghidra StopAudioPlayback (gemsStopSong, 0x00009776).

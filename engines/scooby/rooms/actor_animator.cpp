@@ -165,7 +165,7 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 			continue;
 		case 0x11:
 			if (argument >= 0) {
-				playAudioCommand(argument);
+				gemsStartSong(argument);
 			} else {
 				stopAudioPlayback(static_cast<uint16>(argument) & 0x7FFF);
 			}
@@ -337,11 +337,6 @@ int16 RoomActorAnimator::scaleTransitionOffset(int16 value, uint16 scale) {
 
 int RoomActorAnimator::replaceIntegerCoordinate(int coordinate, int16 integer) {
 	return (coordinate & 0x0000FFFF) | (integer << 16);
-}
-
-// Ghidra PlayAudioCommand (gemsStartSong, 0x00009762).
-void RoomActorAnimator::playAudioCommand(int command) {
-	gemsStartSong(command);
 }
 
 // Ghidra StopAudioPlayback (gemsStopSong, 0x00009776).
