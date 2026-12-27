@@ -38,7 +38,7 @@ SoundCastMember::SoundCastMember(Cast *cast, uint16 castId, Common::SeekableRead
 		: CastMember(cast, castId, stream) {
 	_type = kCastSound;
 	_audio = nullptr;
-	_looping = 0;
+	_looping = version >= kFileVer400;	// Members without info are looped
 }
 
 SoundCastMember::SoundCastMember(Cast *cast, uint16 castId, SoundCastMember &source)

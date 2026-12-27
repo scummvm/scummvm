@@ -1410,9 +1410,8 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 	if (stream.size() == 0)
 		return;
 
-	// TODO: Determine if there really is a minimum size.
-	// This value was too small for Shape Casts.
-	if (stream.size() < 10) {
+	// A sound without a name has only the header in Director 4
+	if (stream.size() < (_version < kFileVer500 ? 7 : 10)) {
 		warning("Cast::loadCastData(): CASt data id %d is too small", id);
 		return;
 	}
