@@ -505,7 +505,8 @@ private:
 		decomposeColor(p->d->_wm, src, r, g, b);
 		decomposeColor(p->d->_wm, isInverted ? p->backColor : p->foreColor, rFore, gFore, bFore);
 		decomposeColor(p->d->_wm, isInverted ? p->foreColor : p->backColor, rBack, gBack, bBack);
-		return p->findColor(lerpByte(rBack, rFore, 255 - r, 255), lerpByte(gBack, gFore, 255 - g, 255), lerpByte(bBack, bFore, 255 - b, 255));
+		// Like QuickDraw: the white bits become those of the background color, the black ones those of the foreground color
+		return p->findColor((r & rBack) | (~r & rFore), (g & gBack) | (~g & gFore), (b & bBack) | (~b & bFore));
 	}
 
 	// The black bits of src become the ones of color, the white bits leave dst. For palette indexes black is 1.
