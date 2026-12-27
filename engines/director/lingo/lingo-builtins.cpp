@@ -5053,6 +5053,13 @@ void LB::b_mciwait(int nargs) {
 	g_lingo->func_mciwait(d.asString());
 }
 
+static int getDefaultFadeTicks(const Score *score) {
+	// Independent of the tempo at least since then
+	if (g_director->getVersion() >= 850)
+		return 60;
+	return 15 * MAX(60 / MAX<int>(score->_currentFrameRate, 1), 1);
+}
+
 void LB::b_sound(int nargs) {
 	// Builtin function for sound as used by the Director bytecode engine.
 	//
@@ -5102,7 +5109,7 @@ void LB::b_sound(int nargs) {
 			TYPECHECK2(secondArg, INT, FLOAT);
 			ticks = secondArg.asInt();
 		} else {
-			ticks = 15 * (60 / score->_currentFrameRate);
+			ticks = getDefaultFadeTicks(score);
 		}
 
 		TYPECHECK(firstArg, INT);
@@ -5114,7 +5121,7 @@ void LB::b_sound(int nargs) {
 			TYPECHECK2(secondArg, INT, FLOAT);
 			ticks = secondArg.asInt();
 		} else {
-			ticks = 15 * (60 / score->_currentFrameRate);
+			ticks = getDefaultFadeTicks(score);
 		}
 
 		TYPECHECK2(firstArg, INT, FLOAT);
