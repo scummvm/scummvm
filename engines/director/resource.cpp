@@ -736,6 +736,17 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	uint32 size = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 	uint32 dictOff = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 
+	// The files are behind the dict in the map, D8.5+ can have a list of 3D drivers between them
+	const uint32 kMapEntrySize = 20;
+	uint32 filesMap = stream->pos() + 8;
+	for (int i = 0; i < 2; i++, filesMap += kMapEntrySize) {
+		stream->seek(filesMap);
+		tag = stream->readUint32BE();
+		found = tag == MKTAG('F', 'i', 'l', 'e') || tag == MKTAG('e', 'l', 'i', 'F');
+		if (found)
+			break;
+	}
+
 	// Jump to the actual dict block and parse it
 	if (!stream->seek(dictOff)) {
 		warning("BUILDBOT: ProjectorArchive::loadArchive(): Incorrect dict offset (0x%x)", dictOff);
@@ -786,6 +797,10 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	stream->seek(dictOff + size + 8, SEEK_SET);
 
 	for (uint32 i = 0; i < cnt; i++) {
+		if (found) {
+			stream->seek(filesMap + i * kMapEntrySize + 8);
+			stream->seek(bigEndian ? stream->readUint32BE() : stream->readUint32LE());
+		}
 		tag = stream->readUint32BE();
 		size = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 
