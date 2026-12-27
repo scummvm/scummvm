@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
 
@@ -3157,9 +3158,56 @@ void LB::b_put(int nargs) {
 	g_lingo->dropStack(nargs);
 }
 
+// The save file for a text of the folder "Prefs", which is beside the player in the original.
+// Empty after a script error.
+static Common::String getPrefFileName(const Datum &name) {
+	if (name.type != STRING) {
+		g_lingo->lingoError("String expected");
+		return "";
+	}
+	Common::String fileName = name.asString();
+	for (uint i = 0; i < fileName.size(); i++) {
+		if (fileName[i] == ':' || fileName[i] == '\\' || fileName[i] == '/')
+			fileName.setChar('_', i);
+	}
+	const size_t dot = fileName.findFirstOf('.');
+	const Common::String extension = dot == Common::String::npos ? "" : fileName.substr(dot);
+	if (extension.empty()) {
+		fileName += ".txt";
+	} else if (!extension.equalsIgnoreCase(".txt") && !extension.equalsIgnoreCase(".htm") &&
+			(g_director->getVersion() < 850 || !extension.equalsIgnoreCase(".xml"))) {
+		g_lingo->lingoError("Incorrect preference file extension");
+		return "";
+	}
+	return savePrefix() + "prefs-" + fileName;
+}
+
+static Common::CodePage getPrefEncoding() {
+	return g_director->getVersion() >= 1100 ? Common::kUtf8 : g_director->getPlatformEncoding();
+}
+
 void LB::b_setPref(int nargs) {
-	g_lingo->printSTUBWithArglist("b_setPref", nargs);
-	g_lingo->dropStack(nargs);
+	const Datum value = g_lingo->pop();
+	const Common::String fileName = getPrefFileName(g_lingo->pop());
+	if (fileName.empty())
+		return;
+	if (value.type != STRING) {
+		g_lingo->lingoError("String expected");
+		return;
+	}
+	const Common::String text = value.asString().decode(Common::kUtf8).encode(getPrefEncoding());
+	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	// Before D8 an empty text stays, so that getPref() does not return VOID
+	if (text.empty() && g_director->getVersion() >= 800) {
+		if (saves->exists(fileName))
+			saves->removeSavefile(fileName);
+		return;
+	}
+	Common::ScopedPtr<Common::OutSaveFile> file(saves->openForSaving(fileName, false));
+	if (file)
+		file->writeString(text);
+	if (!file || !file->flush() || file->err())
+		warning("LB::b_setPref(): Could not write '%s'", fileName.c_str());
 }
 
 void LB::b_showGlobals(int nargs) {
@@ -5533,9 +5581,14 @@ void LB::b_frameReady(int nargs) {
 }
 
 void LB::b_getPref(int nargs) {
-	g_lingo->printSTUBWithArglist("b_getPref", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	const Common::String fileName = getPrefFileName(g_lingo->pop());
+	// Not openForLoading(), which takes texts like "80" for compressed files and refuses those of one character
+	Common::ScopedPtr<Common::SeekableReadStream> file(fileName.empty() ? nullptr : g_system->getSavefileManager()->openRawFile(fileName));
+	if (!file) {
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(file->readString(0, file->size()).decode(getPrefEncoding()).encode(Common::kUtf8));
 }
 
 void LB::b_netPresent(int nargs) {
