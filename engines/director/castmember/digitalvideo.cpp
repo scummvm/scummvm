@@ -194,6 +194,11 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	_showControls = source._showControls;
 	_directToStage = source._directToStage;
 	_isXtra = source._isXtra;
+	_rotation = source._rotation;
+	_translation = source._translation;
+	_maskId = source._maskId;
+	_invertMask = source._invertMask;
+	_storedFilename = source._storedFilename;
 	_isStreamed = source._isStreamed;
 	_avimovie = source._avimovie;
 	_qtmovie = source._qtmovie;
@@ -244,12 +249,124 @@ enum {
 	kQTflag_Stream      = 0x10000
 };
 
+static double readStoredFloat(const byte *data) {
+	return (int32)READ_BE_UINT32(data) + (int32)READ_BE_UINT32(data + 4) / 10000.0;
+}
+
+static FrameRateType getFrameRateType(int rate) {
+	return rate == 0 ? kFrameRateDefault : rate == -1 ? kFrameRateNormal : rate == -2 ? kFrameRateFastest : kFrameRateFixed;
+}
+
+// What was set for the sprite with Lingo
+struct VideoSpriteState : XtraSpriteState {
+	Common::String mouseLevel = "controller";
+	int volumeLevel = 256;
+	int stopTime = 0;	// From loopBounds
+	bool hasScale = false;
+	bool hasTranslation = false;
+	bool hasRotation = false;
+	double scaleX = 100, scaleY = 100;
+	Common::Point translation;
+	double rotation = 0;
+};
+
+static VideoSpriteState *getVideoState(Channel *channel) {
+	VideoSpriteState *state = dynamic_cast<VideoSpriteState *>(channel->_xtraState.get());
+	if (!state) {
+		state = new VideoSpriteState();
+		channel->_xtraState.reset(state);
+	}
+	return state;
+}
+
+// The sprite has the values of the member until it gets some of its own
+VideoSpriteState DigitalVideoCastMember::getView(Channel *channel) const {
+	VideoSpriteState result;
+	if (const VideoSpriteState *state = channel ? dynamic_cast<const VideoSpriteState *>(channel->_xtraState.get()) : nullptr)
+		result = *state;
+	if (!result.hasScale) {
+		result.scaleX = _scaleX;
+		result.scaleY = _scaleY;
+	}
+	if (!result.hasTranslation)
+		result.translation = _translation;
+	if (!result.hasRotation)
+		result.rotation = _rotation;
+	return result;
+}
+
+// Members of the QuickTime Xtra (#quickTimeMedia, since D6.5) are digital videos with more properties. All of their names, also
+// those which are not implemented, like everything in VR movies, are listed in lingo/xlibs/q/qtsupport.cpp.
+
+// The data of Director 6.5 has other flags, the parts of a number behind the point on their own and a file name in the middle
+void DigitalVideoCastMember::readOldXtraData(const Common::Array<byte> &data) {
+	enum {
+		kOldFlagController = 0x1,
+		kOldFlagCrop = 0x2,
+		kOldFlagCenter = 0x4,
+		kOldFlagMask = 0x8,
+		kOldFlagDirectToStage = 0x10,
+		kOldFlagInvertMask = 0x20,
+		kOldFlagLoop = 0x80,
+		kOldFlagPausedAtStart = 0x100,
+		kOldFlagSound = 0x200,
+		kOldFlagVideo = 0x2000
+	};
+	Common::MemoryReadStreamEndian stream(data.data(), data.size(), true);
+	stream.skip(4);
+	const uint16 flags = stream.readUint16();
+	stream.skip(6);
+	_showControls = (flags & kOldFlagController) != 0;
+	_crop = (flags & kOldFlagCrop) != 0;
+	_center = (flags & kOldFlagCenter) != 0;
+	_directToStage = (flags & kOldFlagDirectToStage) != 0;
+	_invertMask = (flags & kOldFlagInvertMask) != 0;
+	_looping = (flags & kOldFlagLoop) != 0;
+	_pausedAtStart = (flags & kOldFlagPausedAtStart) != 0;
+	_enableSound = (flags & kOldFlagSound) != 0;
+	_enableVideo = (flags & kOldFlagVideo) != 0;
+	_isStreamed = false;
+	if (flags & kOldFlagMask)
+		warning("STUB: DigitalVideoCastMember::readOldXtraData(): The mask of the cast member %d is not read", _castId);
+
+	const uint32 frameRate = stream.readUint32();
+	const uint32 length = stream.readUint32();
+	if (length > data.size())
+		return;
+	const Common::String fileName = stream.readString(0, length);
+	const bool isPreloaded = stream.readUint32() != 0;
+	double scale[2];
+	for (int i = 0; i < 2; i++) {
+		scale[i] = stream.readSint32();
+		scale[i] += stream.readSint32() / 100.0;
+	}
+	const int32 x = stream.readSint32(), y = stream.readSint32(), rotation = stream.readSint32();
+	if (stream.eos() || stream.err()) {
+		warning("DigitalVideoCastMember::readOldXtraData(): The data of the cast member %d is too short", _castId);
+		return;
+	}
+	_storedFilename = Common::U32String(fileName, g_director->getPlatformEncoding()).encode(Common::kUtf8);
+	_frameRate = frameRate;
+	_frameRateType = getFrameRateType(frameRate);
+	_preload = isPreloaded;
+	_scaleX = scale[0] * 100;
+	_scaleY = scale[1] * 100;
+	_translation = Common::Point(x, y);
+	_rotation = rotation;
+}
+
 CastMember *DigitalVideoCastMember::createFromXtra(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 	DigitalVideoCastMember *dv = new DigitalVideoCastMember(cast, castId);
 	dv->_qtmovie = true;
 	dv->_isXtra = true;
 	const Common::Array<byte> &data = xtra->getXtraData();
-	if (data.size() >= 8) {
+	if (data.empty()) {
+		dv->_directToStage = true;
+		dv->_isStreamed = true;
+	}
+	if (data.size() >= 8 && READ_BE_UINT16(&data[2]) <= 0x1007) {
+		dv->readOldXtraData(data);
+	} else if (data.size() >= 8) {
 		uint32 flags = READ_BE_UINT32(&data[4]);
 		dv->_showControls = (flags & kQTflag_Controller) != 0;
 		dv->_crop = (flags & kQTflag_Crop) != 0;
@@ -261,6 +378,15 @@ CastMember *DigitalVideoCastMember::createFromXtra(Cast *cast, uint16 castId, Xt
 		dv->_pausedAtStart = (flags & kQTflag_PAS) != 0;
 		dv->_enableSound = (flags & kQTflag_Sound) != 0;
 		dv->_isStreamed = (flags & kQTflag_Stream) != 0;
+		dv->_invertMask = (flags & kQTflag_InvertMask) != 0;
+		if (data.size() >= 44) {
+			dv->_frameRate = READ_BE_UINT32(&data[8]);
+			dv->_frameRateType = getFrameRateType(READ_BE_UINT32(&data[8]));
+			dv->_scaleX = readStoredFloat(&data[12]) * 100;
+			dv->_scaleY = readStoredFloat(&data[20]) * 100;
+			dv->_translation = Common::Point(READ_BE_UINT32(&data[28]), READ_BE_UINT32(&data[32]));
+			dv->_rotation = READ_BE_UINT16(&data[2]) < 0x1102 ? (int32)READ_BE_UINT32(&data[36]) : readStoredFloat(&data[36]);
+		}
 	}
 	return dv;
 }
@@ -280,6 +406,8 @@ bool DigitalVideoCastMember::loadVideoFromCast() {
 	// Once Lingo has set the fileName, it takes precedence over any
 	// alias stored in the embedded MooV resource
 	Common::String path = _useLinkedPath ? getCast()->getLinkedPath(_castId) : getCast()->getVideoPath(_castId);
+	if (path.empty() && !_useLinkedPath)
+		path = _storedFilename;
 	if (!path.empty())
 		return loadVideo(path);
 	return false;
@@ -418,7 +546,10 @@ bool DigitalVideoCastMember::isModified() {
 		return true;
 
 	if (_dirty) {
-		_dirty = false;
+		// The channel asks more than once before it draws
+		// shortcut: other videos show such changes only with their next picture, change it after a test of D3 to D6
+		if (!_isXtra)
+			_dirty = false;
 		return true;
 	}
 
@@ -483,6 +614,10 @@ void DigitalVideoCastMember::startVideo() {
 		_getFirstFrame = false;
 		if (_channel && _channel->_movieRate == 0.0)
 			_channel->_movieRate = 1.0;
+		if (_channel && _isXtra && getStartRate() != 1.0) {
+			_channel->_movieRate = getStartRate();
+			_video->setRate(Common::Rational((int)(_channel->_movieRate * 100.0), 100));
+		}
 	}
 
 	if (_video->isPlaying())
@@ -543,7 +678,7 @@ bool DigitalVideoCastMember::endOfVideo() {
 	// The decoder has shown its last frame and played all sound a bit earlier than
 	// the duration, but scripts wait until movieTime reaches it.
 	return ((_video->endOfVideo() && (!_video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
-			(_channel->_stopTime > 0 && _channel->_stopTime < (int)getMovieTotalTime() &&
+			(_channel->_stopTime > (_isXtra ? _channel->_startTime : 0) && _channel->_stopTime < (int)getMovieTotalTime() &&
 			 getMovieCurrentTimeMillis() >= (uint)(_channel->_stopTime*1000/getTimeScale())));
 }
 
@@ -566,7 +701,17 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 		return nullptr;
 	}
 
-	Graphics::MacWidget *widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false);
+	Graphics::MacWidget *widget;
+	if (_isXtra) {
+		_dirty = false;
+		// The other videos take the mask of the sprite
+		XtraWidget *xtraWidget = new XtraWidget(bbox);
+		if (_maskId.member && isDirectToStage())
+			createMask(xtraWidget);
+		widget = xtraWidget;
+	} else {
+		widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false);
+	}
 
 	_channel = channel;
 
@@ -640,6 +785,11 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 	}
 
 	const int width = _movieRect.width(), height = _movieRect.height();
+	const VideoSpriteState view = getView(_isXtra ? _channel : nullptr);
+	if (_isXtra && (view.rotation || (_crop && (view.scaleX != 100 || view.scaleY != 100 || view.translation != Common::Point())))) {
+		drawTurned(surface, *frame);
+		return;
+	}
 	if (!_crop || (width == bbox.width() && height == bbox.height())) {
 		copyStretchImg(frame, surface->surfacePtr(), Common::Rect(width, height), bbox);
 		return;
@@ -650,6 +800,71 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 		pos = Common::Point((bbox.width() - width) / 2, (bbox.height() - height) / 2);
 	surface->clear(g_director->_wm->_colorWhite);
 	surface->blitFrom(*frame, pos);
+}
+
+// The video is scaled and turned around its center and then moved.
+// Without crop all of the result is stretched to the sprite.
+void DigitalVideoCastMember::drawTurned(Graphics::ManagedSurface *surface, const Graphics::Surface &frame) {
+	const VideoSpriteState view = getView(_channel);
+	const bool isScaled = _crop && view.scaleX && view.scaleY;
+	const double scaleX = isScaled ? view.scaleX / 100 : 1, scaleY = isScaled ? view.scaleY / 100 : 1;
+	const double angle = view.rotation * M_PI / 180, cosine = cos(angle), sine = sin(angle);
+	const double width = ABS(frame.w * scaleX * cosine) + ABS(frame.h * scaleY * sine);
+	const double height = ABS(frame.w * scaleX * sine) + ABS(frame.h * scaleY * cosine);
+	double centerX = surface->w / 2.0, centerY = surface->h / 2.0;
+	if (_crop) {
+		if (!_center) {
+			centerX = frame.w / 2.0;
+			centerY = frame.h / 2.0;
+		}
+		centerX += view.translation.x;
+		centerY += view.translation.y;
+	}
+	const double stretchX = _crop ? 1 : width / surface->w, stretchY = _crop ? 1 : height / surface->h;
+
+	surface->clear(g_director->_wm->_colorWhite);
+	for (int y = 0; y < surface->h; y++) {
+		for (int x = 0; x < surface->w; x++) {
+			const double dx = (x + 0.5 - centerX) * stretchX, dy = (y + 0.5 - centerY) * stretchY;
+			const int fromX = (int)floor((dx * cosine + dy * sine) / scaleX + frame.w / 2.0);
+			const int fromY = (int)floor((dy * cosine - dx * sine) / scaleY + frame.h / 2.0);
+			if (fromX >= 0 && fromX < frame.w && fromY >= 0 && fromY < frame.h)
+				surface->setPixel(x, y, frame.getPixel(fromX, fromY));
+		}
+	}
+}
+
+// The registration point of the mask lies on the top left corner of the sprite
+void DigitalVideoCastMember::createMask(XtraWidget *widget) {
+	CastMember *member = g_director->getCurrentMovie()->getCastMember(_maskId);
+	Graphics::Surface *mask = member && member->_type == kCastBitmap ? member->getRGBImage() : nullptr;
+	if (!mask)
+		return;
+
+	const Common::Point offset = member->getRegistrationOffset();
+	widget->createMask();
+	for (int y = 0; y < widget->_mask->h; y++) {
+		for (int x = 0; x < widget->_mask->w; x++) {
+			const int fromX = x + offset.x, fromY = y + offset.y;
+			byte r = 255, g = 255, b = 255;
+			if (fromX >= 0 && fromX < mask->w && fromY >= 0 && fromY < mask->h)
+				mask->format.colorToRGB(mask->getPixel(fromX, fromY), r, g, b);
+			widget->_mask->setPixel(x, y, (r + g + b < 3 * 128) != _invertMask ? 255 : 0);
+		}
+	}
+	mask->free();
+	delete mask;
+}
+
+// Only videos direct to stage follow the frameRate of the member
+double DigitalVideoCastMember::getStartRate() {
+	if (!isDirectToStage() || !_frameRate || !_video)
+		return 1.0;
+	if (_frameRateType == kFrameRateFastest)
+		warning("STUB: DigitalVideoCastMember::getStartRate(): Play all pictures as fast as possible");
+	if (_frameRateType != kFrameRateFixed || !_video->getFrameCount())
+		return 1.0;
+	return (double)_frameRate * getMovieTotalTimeMillis() / 1000 / _video->getFrameCount();
 }
 
 Video::QuickTimeDecoder *DigitalVideoCastMember::getQuickTime() {
@@ -1017,7 +1232,8 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 }
 
 void DigitalVideoCastMember::setFrameRate(int rate) {
-	if (!_video)
+	// The Xtra uses it at the next start
+	if (!_video || _isXtra)
 		return;
 
 	warning("STUB: DigitalVideoCastMember::setFrameRate(%d)", rate);
@@ -1205,6 +1421,8 @@ Common::Rect DigitalVideoCastMember::getInitialRect() {
 	// Sprites are sized from this rect, and the widget stretches the
 	// decoded frame to the sprite bbox, so scaling here scales rendering.
 	Common::Rect rect = _initialRect;
+	if (_isXtra)
+		return rect;
 	if (_scaleX > 0 && _scaleX != 100)
 		rect.setWidth(_initialRect.width() * _scaleX / 100);
 	if (_scaleY > 0 && _scaleY != 100)
@@ -1306,8 +1524,8 @@ Datum DigitalVideoCastMember::getField(int field) {
 	case kTheScale:
 		d.type = ARRAY;
 		d.u.farr = new FArray;
-		d.u.farr->arr.push_back(_scaleX);
-		d.u.farr->arr.push_back(_scaleY);
+		d.u.farr->arr.push_back(_isXtra ? Datum((double)_scaleX) : Datum(_scaleX));
+		d.u.farr->arr.push_back(_isXtra ? Datum((double)_scaleY) : Datum(_scaleY));
 		break;
 	case kTheSound:
 		d = _enableSound;
@@ -1320,7 +1538,7 @@ Datum DigitalVideoCastMember::getField(int field) {
 	case kTheTimeScale:
 		// quicktime defaults to 600
 		// happens irrespective of what the digitalVideoTimeScale is set to
-		d = Datum(isWithoutFile() ? 0 : 600);
+		d = Datum(isWithoutFile() ? 0 : _isXtra && getQuickTime() ? (int)getQuickTime()->getTimeScale() : 600);
 		break;
 	case kTheVideo:
 		d = _enableVideo;
@@ -1392,7 +1610,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 			break;
 		default:
 			_frameRateType = kFrameRateFixed;
-			_frameRate = d.asInt() & 0xff;
+			_frameRate = _isXtra ? d.asInt() : d.asInt() & 0xff;
 		}
 		setFrameRate(d.asInt());
 		return;
@@ -1412,7 +1630,10 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		if ((d.type == ARRAY || d.type == POINT) && d.u.farr->arr.size() >= 2) {
 			_scaleX = d.u.farr->arr[0].asInt();
 			_scaleY = d.u.farr->arr[1].asInt();
-			if (_channel) {
+			_dirty = true;
+			if (_channel && _isXtra)
+				getVideoState(_channel)->hasScale = false;
+			if (_channel && !_isXtra) {
 				Common::Rect rect = getInitialRect();
 				const bool stretch = _channel->_sprite->_stretch;
 				_channel->setWidth(rect.width());
@@ -1426,6 +1647,8 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 	case kTheSound:
 		_enableSound = (bool)d.asInt();
 		setVolume(_volume);
+		if (_isXtra && _channel && !_enableSound)
+			getVideoState(_channel)->volumeLevel = 0;
 		return;
 	case kTheTimeScale:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
@@ -1439,6 +1662,268 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 	}
 
 	CastMember::setField(field, d);
+}
+
+// The value of a movie without a panorama for each property of a sprite, with or without the "VR"
+static const struct {
+	const char *name;
+	DatumType type;
+	const char *symbol;
+} vrProps[] = {
+	{ "fieldOfView",			FLOAT,	nullptr },
+	{ "hotSpotEnterCallback",	INT,	nullptr },
+	{ "hotSpotExitCallback",	INT,	nullptr },
+	{ "motionQuality",			SYMBOL,	"normalQuality" },
+	{ "movedCallback",			INT,	nullptr },
+	{ "node",					INT,	nullptr },
+	{ "nodeEnterCallback",		INT,	nullptr },
+	{ "nodeExitCallback",		INT,	nullptr },
+	{ "nodeType",				SYMBOL,	"panorama" },
+	{ "pan",					FLOAT,	nullptr },
+	{ "staticQuality",			SYMBOL,	"normalQuality" },
+	{ "tilt",					FLOAT,	nullptr },
+	{ "triggerCallback",		INT,	nullptr },
+	{ "warpMode",				SYMBOL,	"Full" },
+	{ nullptr, VOID, nullptr }
+};
+
+static int findVRProp(const Common::String &propName) {
+	const Common::String name = propName.hasPrefixIgnoreCase("VR") ? propName.substr(2) : propName;
+	for (int i = 0; vrProps[i].name; i++) {
+		if (name.equalsIgnoreCase(vrProps[i].name))
+			return i;
+	}
+	return -1;
+}
+
+static bool isInList(const char *const *list, const Common::String &name) {
+	for (; *list; list++) {
+		if (name.equalsIgnoreCase(*list))
+			return true;
+	}
+	return false;
+}
+
+static Datum makePair(const Datum &first, const Datum &second) {
+	Datum d;
+	d.type = ARRAY;
+	d.u.farr = new FArray;
+	d.u.farr->arr.push_back(first);
+	d.u.farr->arr.push_back(second);
+	return d;
+}
+
+static bool isPair(const Datum &d) {
+	if ((d.type == ARRAY || d.type == POINT) && d.u.farr->arr.size() >= 2)
+		return true;
+	g_lingo->lingoError("List expected");
+	return false;
+}
+
+bool DigitalVideoCastMember::hasProp(const Common::String &propName) {
+	static const char *const props[] = { "invertMask", "isVRMovie", "mask", "percentStreamed", "rotation", "streaming", "translation", nullptr };
+	return (_isXtra && isInList(props, propName)) || CastMember::hasProp(propName);
+}
+
+Datum DigitalVideoCastMember::getProp(const Common::String &propName) {
+	if (!_isXtra)
+		return CastMember::getProp(propName);
+	if (propName.equalsIgnoreCase("invertMask"))
+		return _invertMask;
+	if (propName.equalsIgnoreCase("isVRMovie"))
+		return getQuickTime() && getQuickTime()->isVR();
+	if (propName.equalsIgnoreCase("mask"))
+		return _maskId.member ? Datum(_maskId) : Datum();
+	if (propName.equalsIgnoreCase("percentStreamed"))
+		return 0;	// Only sprites know it
+	if (propName.equalsIgnoreCase("rotation"))
+		return _rotation;
+	if (propName.equalsIgnoreCase("streaming"))
+		return _isStreamed;
+	if (propName.equalsIgnoreCase("translation"))
+		return makePair((double)_translation.x, (double)_translation.y);
+	return CastMember::getProp(propName);
+}
+
+void DigitalVideoCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (_isXtra && propName.equalsIgnoreCase("invertMask")) {
+		_invertMask = value.asInt() != 0;
+	} else if (_isXtra && propName.equalsIgnoreCase("mask")) {
+		_maskId = value.type == VOID || value.asInt() == 0 ? CastMemberID() : value.asMemberID();
+	} else if (_isXtra && propName.equalsIgnoreCase("rotation")) {
+		_rotation = value.asFloat();
+		if (_channel)
+			getVideoState(_channel)->hasRotation = false;
+	} else if (_isXtra && propName.equalsIgnoreCase("streaming")) {
+		_isStreamed = value.asInt() != 0;
+		return;
+	} else if (_isXtra && propName.equalsIgnoreCase("translation")) {
+		if (!isPair(value))
+			return;
+		_translation = Common::Point(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
+		if (_channel)
+			getVideoState(_channel)->hasTranslation = false;
+	} else {
+		CastMember::setProp(propName, value, force);
+		return;
+	}
+	_dirty = true;
+}
+
+bool DigitalVideoCastMember::ignoresControlBar(const Channel *channel) const {
+	const VideoSpriteState *state = dynamic_cast<const VideoSpriteState *>(channel->_xtraState.get());
+	return state && state->mouseLevel == "none";
+}
+
+bool DigitalVideoCastMember::hasSpriteProp(const Common::String &propName) {
+	static const char *const props[] = { "currentTime", "duration", "isVRMovie", "loopBounds", "mediaBusy", "mouseLevel", "percentStreamed", "rotation", "scale", "timeScale", "translation", "volumeLevel", nullptr };
+	return _isXtra && (isInList(props, propName) || findVRProp(propName) >= 0);
+}
+
+Datum DigitalVideoCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
+	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	if (propName.equalsIgnoreCase("currentTime"))
+		return (int)getMovieCurrentTimeMillis();
+	if (propName.equalsIgnoreCase("duration"))
+		return (int)getDuration();
+	if (propName.equalsIgnoreCase("loopBounds"))
+		return makePair(channel->_startTime, channel->_stopTime == (int)getMovieTotalTime() ? getVideoState(channel)->stopTime : channel->_stopTime);
+	if (propName.equalsIgnoreCase("rotation"))
+		return getView(channel).rotation;
+	if (propName.equalsIgnoreCase("mediaBusy"))
+		return !endOfVideo() && getMovieCurrentTime() < getMovieTotalTime();
+	if (propName.equalsIgnoreCase("mouseLevel")) {
+		Datum level(getVideoState(channel)->mouseLevel);
+		level.type = SYMBOL;
+		return level;
+	}
+	if (propName.equalsIgnoreCase("percentStreamed"))
+		return 100;
+	if (propName.equalsIgnoreCase("scale"))
+		return makePair(getView(channel).scaleX, getView(channel).scaleY);
+	if (propName.equalsIgnoreCase("timeScale"))
+		return getField(kTheTimeScale);
+	if (propName.equalsIgnoreCase("translation"))
+		return makePair(getView(channel).translation.x, getView(channel).translation.y);
+	if (propName.equalsIgnoreCase("volumeLevel"))
+		return _enableSound ? getVideoState(channel)->volumeLevel : 0;
+	const int index = findVRProp(propName);
+	if (index < 0)
+		return getProp(propName);
+
+	if (getQuickTime() && getQuickTime()->isVR())
+		warning("STUB: DigitalVideoCastMember::getSpriteProp(): %s of a panorama", propName.c_str());
+	Datum d(0);
+	if (vrProps[index].type == FLOAT) {
+		d = Datum(0.0);
+	} else if (vrProps[index].type == SYMBOL) {
+		d = Datum(vrProps[index].symbol);
+		d.type = SYMBOL;
+	}
+	return d;
+}
+
+void DigitalVideoCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
+	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	if (propName.equalsIgnoreCase("loopBounds")) {
+		if (isPair(value)) {
+			channel->_startTime = value.u.farr->arr[0].asInt();
+			channel->_stopTime = getVideoState(channel)->stopTime = value.u.farr->arr[1].asInt();
+			if (channel->_stopTime == 0)
+				channel->_stopTime = getMovieTotalTime();
+		}
+	} else if (propName.equalsIgnoreCase("currentTime")) {
+		return;	// Only movieTime sets it
+	} else if (propName.equalsIgnoreCase("mouseLevel")) {
+		static const char *const levels[] = { "all", "controller", "none", "share", nullptr };
+		if (value.type != SYMBOL || !isInList(levels, *value.u.s))
+			return;
+		Common::String &level = getVideoState(channel)->mouseLevel;
+		level = *value.u.s;
+		level.toLowercase();
+		if (level == "all" || level == "share")
+			warning("STUB: DigitalVideoCastMember::setSpriteProp(): mouseLevel #%s, clicks in the picture of a video", level.c_str());
+	} else if (propName.equalsIgnoreCase("scale")) {
+		if (isPair(value)) {
+			VideoSpriteState *state = getVideoState(channel);
+			state->hasScale = true;
+			state->scaleX = value.u.farr->arr[0].asFloat();
+			state->scaleY = value.u.farr->arr[1].asFloat();
+			_dirty = true;
+		}
+	} else if (propName.equalsIgnoreCase("translation")) {
+		if (isPair(value)) {
+			VideoSpriteState *state = getVideoState(channel);
+			state->hasTranslation = true;
+			state->translation = Common::Point(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
+			_dirty = true;
+		}
+	} else if (propName.equalsIgnoreCase("rotation")) {
+		getVideoState(channel)->hasRotation = true;
+		getVideoState(channel)->rotation = value.asFloat();
+		_dirty = true;
+	} else if (propName.equalsIgnoreCase("volumeLevel")) {
+		getVideoState(channel)->volumeLevel = value.asInt();
+		setVolume(value.asInt());
+	} else if (findVRProp(propName) >= 0) {
+		if (getQuickTime() && getQuickTime()->isVR())
+			warning("STUB: DigitalVideoCastMember::setSpriteProp(): %s of a panorama", propName.c_str());
+	} else {
+		g_lingo->lingoError("Property not found: %s", propName.c_str());
+	}
+}
+
+// Without a panorama these do nothing
+static void m_panorama(int nargs, const char *name, const Datum &result) {
+	CastMember *member = g_director->getCurrentMovie()->getScore()->getSpriteById(g_lingo->peek(nargs - 1).asInt())->_cast;
+	if (member && member->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)member)->getProp("isVRMovie").asInt())
+		warning("STUB: DigitalVideoCastMember::%s(): of a panorama", name);
+	g_lingo->dropStack(nargs);
+	g_lingo->push(result);
+}
+
+static void m_enableHotSpot(int nargs) {
+	m_panorama(nargs, "enableHotSpot", Datum());
+}
+
+static void m_getHotSpotRect(int nargs) {
+	m_panorama(nargs, "getHotSpotRect", Common::Rect());
+}
+
+static void m_nudge(int nargs) {
+	m_panorama(nargs, "nudge", Datum());
+}
+
+static void m_ptToHotSpotID(int nargs) {
+	m_panorama(nargs, "ptToHotSpotID", 0);
+}
+
+static void m_swing(int nargs) {
+	m_panorama(nargs, "swing", Datum());
+}
+
+Symbol DigitalVideoCastMember::getSpriteMethod(const Common::String &methodName) {
+	static const BuiltinProto methods[] = {
+		{ "enableHotSpot",	m_enableHotSpot,	3, 3, 700, HBLTIN },
+		{ "getHotSpotRect",	m_getHotSpotRect,	2, 2, 700, FBLTIN },
+		{ "nudge",			m_nudge,			2, 2, 700, HBLTIN },
+		{ "ptToHotSpotID",	m_ptToHotSpotID,	2, 2, 700, FBLTIN },
+		{ "swing",			m_swing,			4, 5, 700, HBLTIN },
+		{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
+	};
+	const Common::String name = methodName.hasPrefixIgnoreCase("VR") ? methodName.substr(2) : methodName;
+	for (const BuiltinProto *proto = methods; _isXtra && proto->name; proto++) {
+		if (!name.equalsIgnoreCase(proto->name))
+			continue;
+		Symbol sym;
+		sym.name = new Common::String(proto->name);
+		sym.type = proto->type;
+		sym.nargs = proto->minArgs;
+		sym.maxArgs = proto->maxArgs;
+		sym.u.bltin = proto->func;
+		return sym;
+	}
+	return Symbol();
 }
 
 bool DigitalVideoCastMember::canWriteCastData() {

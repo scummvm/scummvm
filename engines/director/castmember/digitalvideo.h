@@ -40,6 +40,10 @@ enum DigitalVideoType {
 	kDVUnknown = -1,
 };
 
+class XtraWidget;
+
+struct VideoSpriteState;
+
 class DigitalVideoCastMember : public CastMember {
 public:
 	DigitalVideoCastMember(Cast *cast, uint16 castId);
@@ -104,6 +108,14 @@ public:
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	bool hasSpriteProp(const Common::String &propName) override;
+	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
+	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
+	Symbol getSpriteMethod(const Common::String &methodName) override;
+	bool ignoresControlBar(const Channel *channel) const;	// The sprite was told not to use clicks
 
 	Common::String formatInfo() override;
 
@@ -156,6 +168,19 @@ private:
 	int _mostRecentCuePoint = 0;	// From 1 on
 	uint _lastCueTime = 0;
 	bool _isStreamed = false;	// The file is played before all of it is loaded
+
+	// The rest is only used by the QuickTime Xtra
+	double _rotation = 0;	// Clockwise
+	Common::Point _translation;
+	CastMemberID _maskId;	// Its dark pixels show the video
+	bool _invertMask = false;
+	void drawTurned(Graphics::ManagedSurface *surface, const Graphics::Surface &frame);
+	void createMask(XtraWidget *widget);
+	Common::String _storedFilename;	// Of the data of Director 6.5
+	void readOldXtraData(const Common::Array<byte> &data);
+	VideoSpriteState getView(Channel *channel) const;
+	double getStartRate();
+
 	Video::QuickTimeDecoder *getQuickTime();
 	int getTrackIndex(int track);
 	void updateMovieRect();
