@@ -582,30 +582,33 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		return _strings.translate(itemName(_selected));
 	const Common::U32String name = hotspotName(id);
 	if (_selected) {
-		const char *pattern = chapterTwo() ? chapterTwoItemCaption(id) : chapterSix() ? chapterSixItemCaption(id) : nullptr;
+		const char *pattern = nullptr;
+		switch (chapterNumber()) {
+		case 2: pattern = chapterTwoItemCaption(id); break;
+		case 3: pattern = chapterThreeItemCaption(id); break;
+		case 4: pattern = chapterFourItemCaption(id); break;
+		case 6: pattern = chapterSixItemCaption(id); break;
+		default: break;
+		}
 		if (!pattern)
 			pattern = itemAction(id).caption;
 		if (!pattern)
 			pattern = "USE # WITH @";
-		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))
-			pattern = "MAKE ANOTHER HOLE IN THE ICE";
-		if (_room->id == kOutside && _selected == kChainsaw && id == 6 && flag(kNeedDisguise))
-			pattern = "CUT MOOSE HEAD WITH #";
-		if (_room->id == kLookout && _selected == kBottle && id == 9 && flag(kSwitchedBottles))
-			pattern = "MAKE THE TRADE AGAIN";
 		return RunawayStrings::formatActionCaption(_strings.translate(pattern), _strings.translate(itemName(_selected)), name);
 	}
 	const bool use = spot->usingSecondary(_alternate);
-	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
-	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
-		pattern = "CLOSE #";
-	if (chapterTwo()) {
-		if (const char *caption = chapterTwoCaption(id, use))
-			pattern = caption;
-	} else if (!chapterFour()) {
-		if (const char *caption = chapterThree() ? chapterThreeCaption(id, use) : chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
-			pattern = caption;
+	const char *pattern = nullptr;
+	switch (chapterNumber()) {
+	case 1: pattern = chapterOneCaption(id, use); break;
+	case 2: pattern = chapterTwoCaption(id, use); break;
+	case 3: pattern = chapterThreeCaption(id, use); break;
+	case 4: pattern = chapterFourCaption(id, use); break;
+	case 5: pattern = chapterFiveCaption(id, use); break;
+	case 6: pattern = chapterSixCaption(id, use); break;
+	default: break;
 	}
+	if (!pattern)
+		pattern = use ? spot->useCaption : "LOOK AT #";
 	if (!pattern)
 		pattern = spot->secondaryVerb == 4 ? "GO TO #" : spot->secondaryVerb == 3 ? "TALK TO #" : "GET #";
 	return RunawayStrings::formatActionCaption(_strings.translate(pattern), name, name);
@@ -736,7 +739,8 @@ void RunawayEngine::drawInterface() {
 		drawSubtitle(_backgroundColor, _backgroundText);
 	} else if (_speechIndex < 0 && _commands.empty()) {
 		const Common::U32String text = caption(_inventory ? inventoryAt(_mouse) : _hovered);
-		drawRunawayCaption(_screen, _font, text, RunawayFont::getColor(9));
+		// Long item and hotspot names can overflow a single caption line.
+		drawSubtitle(9, text);
 	}
 }
 

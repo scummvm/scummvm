@@ -584,8 +584,15 @@ void RunawayEngine::updateYachtVerbs(uint elapsed) {
 }
 
 const char *RunawayEngine::chapterFiveCaption(byte id, bool use) const {
-	if (!use)
+	if (!use) {
+		if (_room->id == kStairwell) {
+			if (id == 3 || id == 4)
+				return "LOOK AT NUMBER PAD";
+			if (id == 6 || id == 8)
+				return "LOOK AT GLASS CASE";
+		}
 		return nullptr;
+	}
 	if (_room->id == kSeaLock) {
 		if (id == 10)
 			return flag(kTearSign) ? "TEAR UP SIGN" : "GET SIGN";

@@ -40,7 +40,7 @@ const Hotspot kHotspots[] = {
 const ItemAction kItems[] = {
 	{kKey, 3, 315, "PUT # IN @"},
 	{kTool, 3, 316, "FORCE OPEN COMPARTMENT"},
-	{kBranch, 3, 318, nullptr},
+	{kBranch, 3, 318, "FORCE OPEN COMPARTMENT"},
 	{kSnowshoes, 3, 319, nullptr},
 	{kMonkey, 4, 70, nullptr}
 };

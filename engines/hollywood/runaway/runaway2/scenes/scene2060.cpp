@@ -46,12 +46,12 @@ const Hotspot kHotspots[] = {
 	{"KITCHEN CABINET", {242, 480}, {240, 430}, 333, 334, 0, -1, 1, 2, "TAKE BOTTLES FROM THE KITCHEN CABINET"},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"TUNIC", {0, 0}, {895, 480}, 337, 338, 0, 0, 1, 2, nullptr},
-	{"LEFTOVER SUSHI", {}, {415, 500}, 339, 340, 0, 0, 1, 2, nullptr},
+	{"LEFTOVER SUSHI", {}, {415, 500}, 339, 340, 0, 0, 1, 2, "EAT THE LEFTOVER SUSHI"},
 };
 
 const ItemAction kItems[] = {
 	{kPhone, 7, 344, "GIVE # TO @"},
-	{kSalmon, 2, 343, "THROW # AT THE @"},
+	{kSalmon, 2, 343, "COOK # IN THE @"},
 	{kSalmon, 7, 345, "GIVE # TO @"},
 	{kStick, 2, 341, "THROW # AT THE @"},
 	{kStick, 7, 346, "HIT @ WITH #"},
@@ -66,6 +66,7 @@ const ItemAction kItems[] = {
 	{kChopsticks, 2, 341, "THROW # AT THE @"},
 	{kBambooMat, 2, 341, "THROW # AT THE @"},
 	{kNoItem, 2, 342, "THROW # AT THE @"},
+	{kNoItem, 17, 1, "KEEP # IN THE @"},
 };
 
 const Response kResponses[] = {

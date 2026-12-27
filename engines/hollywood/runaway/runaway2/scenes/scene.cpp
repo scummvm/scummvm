@@ -1158,8 +1158,6 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 		return {_selected == kRing ? 344u : 343u, "PUT # IN @"};
 	if (_room->id == kCrypt && id == 2 && _selected == kStenchazol && flag(kNeedDistraction))
 		return {323, "LEAVE # AS CLOSE AS POSSIBLE TO THE TIKI TEMPLE"};
-	if (_room->id == kStatueMouth && id == 3 && _selected == kStrongBag && flag(kLiftedHat) && !flag(kCaughtSpider))
-		return {317, "PUT THE SPIDER UNDER THE HAT INTO THE BAG"};
 	if (_room->id == kCockpit && id == 6 && _selected == kHairClip && flag(kLeverSlips))
 		return {324, "BLOCK THE LEVER USING GINA'S #"};
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
@@ -1592,6 +1590,18 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 			return _strings.translate("DOORMAT WITH ROLL OF TAPE ON TOP");
 		if (id == 13 && flag(kSawPlatform))
 			return _strings.translate("MOTORIZED PLATFORM");
+	} else if (_room->id == kStatueHead) {
+		if (id == 7 && flag(kSawCrown))
+			return _strings.translate("CROWN");
+		if ((id == 8 || id == 9) && flag(kSawEar))
+			return _strings.translate("EAR-HORN");
+	} else if (_room->id == kCrypt && id == 4 && flag(kSawGod)) {
+		return _strings.translate("POULTRY GOD");
+	} else if (_room->id == kBallRoom && has(kAmoebaChart)) {
+		if (id == 2 || id == 6)
+			return _strings.translate("AMOEBA");
+		if (id == 4 || id == 5)
+			return _strings.translate(id == 4 ? "POINT A" : "POINT B");
 	}
 	if (_room->id == kRiver && id == 1 && flag(kSawTower))
 		return _strings.translate("WAZOWSKI'S CABIN");
@@ -1656,6 +1666,8 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 			id = 17;
 		else if (id == 6 && flag(kCutHead))
 			id = 16;
+		else if (id == 7 && flag(kCheckedWire))
+			id = 14;
 	}
 	const Hotspot *spot = hotspot(id);
 	if (!spot)

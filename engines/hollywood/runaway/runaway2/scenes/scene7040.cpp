@@ -38,7 +38,7 @@ const Hotspot kHotspots[] = {
 	{"EAR", {}, {788, 429}, 314, 315, 0, 0, 1, 2, "CLIMB TO THE EAR"},
 	{"EARRING", {}, {100, 429}, 316, 317, 0, 0, 1, 2, nullptr},
 	{"EARRING", {}, {880, 429}, 321, 322, 0, 0, 1, 2, nullptr},
-	{"MOTORIZED CATWALK", {}, {512, 535}, 318, 319, 0, 0, 4, 4, "GO DOWN TO THE #"},
+	{"MOTORIZED CATWALK", {}, {512, 535}, 318, 319, 0, 0, 4, 4, "GO DOWN TO THE CATWALK"},
 };
 
 const ItemAction kItems[] = {

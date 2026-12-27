@@ -30,7 +30,7 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"ELEVATOR", {253, 510}, {100, 500}, 301, 302, 0, 1, 1, 2, "GO UP IN THE ELEVATOR"},
+	{"ELEVATOR", {253, 510}, {100, 500}, 301, 302, 0, 1, 1, 2, "GO TO CYLINDRICAL TUBE"},
 	{"ROOM", {535, 445}, {535, 300}, 303, 304, 0, -1, 4, 4, nullptr},
 	{"DOOR", {1438, 433}, {1410, 365}, 305, 306, 0, 1, 1, 2, "OPEN #"},
 	{"NUMBERED PANEL", {1438, 433}, {1470, 420}, 307, 308, 0, 1, 1, 2, "USE #"},

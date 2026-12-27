@@ -241,6 +241,18 @@ void RunawayEngine::walkToChapterThreeHotspot(byte id, uint action, int approach
 		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, lookAt), true);
 }
 
+const char *RunawayEngine::chapterThreeItemCaption(byte id) const {
+	if (_room->id == kTemple && id == 4 && _selected == kDuctTape) {
+		if (flag(kCameraLoop))
+			return "STRENGTHEN THE ATTACHMENT BETWEEN THE CAMERAS";
+		if (flag(kPlannedLoop))
+			return "ATTACH BOTH CAMERAS TO EACH OTHER WITH DUCT TAPE";
+	}
+	if (_room->id == kStatueMouth && id == 3 && _selected == kStrongBag && flag(kLiftedHat) && !flag(kCaughtSpider))
+		return "PUT THE SPIDER UNDER THE HAT INTO THE BAG";
+	return nullptr;
+}
+
 const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
 	switch (_room->id) {
 	case kColiseum:

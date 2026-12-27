@@ -205,6 +205,9 @@ msgstr "BLEICHE"
 msgid "BOTTLE"
 msgstr "FLASCHE"
 
+msgid "BREAK ICE WITH #"
+msgstr "ZERBRICH DAS EIS MIT #"
+
 msgid "CARVE NAME INTO BENCH USING KNIFE"
 msgstr "RITZ MIT DEM MESSER EINEN NAMEN IN DIE BANK"
 
@@ -216,6 +219,9 @@ msgstr "MOTORSÄGE"
 
 msgid "CLIMB ONTO TREE TRUNK"
 msgstr "KLETTERE AUF DEN BAUMSTAMM"
+
+msgid "COOK # IN THE @"
+msgstr "KOCH # IM @"
 
 msgid "CUT @ WITH THE CHAINSAW"
 msgstr "ZERSÄGE @ MIT DER MOTORSÄGE"
@@ -331,6 +337,9 @@ msgstr "VERJAG DEN BÄREN"
 msgid "SIT ON THE #"
 msgstr "SETZ DICH ICH IN DEN #"
 
+msgid "START RUNNING THE WINCH"
+msgstr "SETZ DIE WINDE IN BETRIEB"
+
 msgid "STOKE THE FIRE"
 msgstr "ENTFACH DAS FEUER"
 
@@ -343,8 +352,17 @@ msgstr "NIMM DIE FLASCHEN VOM BÜFETT"
 msgid "TALK TO #"
 msgstr "SPRICH MIT #"
 
+msgid "THROW # AT @"
+msgstr "WIRF # ZU @"
+
 msgid "THROW # AT THE @"
 msgstr "WIRF # IN @"
+
+msgid "THROW # DOWN THE @"
+msgstr "WIRF # DURCH @"
+
+msgid "THROW SALMON BACK INTO THE RIVER"
+msgstr "WIRF DEN LACHS ZURÜCK IN DEN FLUSS"
 
 msgid "TRADE BOTTLES"
 msgstr "VERTAUSCH DIE FLASCHEN"

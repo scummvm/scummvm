@@ -49,8 +49,8 @@ const ItemAction kItems[] = {
 	{kWorkGlove, 6, 317, nullptr},
 	{kStrongBag, 2, 312, "PUT @ IN #"},
 	{kStrongBag, 6, 312, "PUT @ IN #"},
-	{kSocketCam, 3, 1, nullptr},
-	{kNoItem, 3, 314, nullptr},
+	{kSocketCam, 3, 1, "PUT # INTO @"},
+	{kNoItem, 3, 314, "PUT # INTO @"},
 };
 
 const Topic kTopics[] = {

@@ -70,6 +70,61 @@ void RunawayEngine::walkToChapterFourHotspot(byte id, uint action, int approach)
 	}
 }
 
+const char *RunawayEngine::chapterFourItemCaption(byte id) const {
+	if (_room->id == kRiver && id == 8 && _selected == kChainsaw && flag(kMadeHole))
+		return "MAKE ANOTHER HOLE IN THE ICE";
+	if (_room->id == kTowerCabin && id == 8 && _selected == kBottle && flag(kSwitchedBottles))
+		return "LEAVE THE BOTTLE WITH THE OTHER BOTTLES";
+	if (_room->id == kOutside && id == 6 && (_selected == kChainsaw || _selected == kKnife) &&
+			flag(kNeedDisguise) && !flag(kCutHead))
+		return "CUT MOOSE HEAD WITH #";
+	if (_room->id == kLookout && id == 9 && _selected == kBottle && flag(kSwitchedBottles))
+		return "MAKE THE TRADE AGAIN";
+	return nullptr;
+}
+
+const char *RunawayEngine::chapterFourCaption(byte id, bool use) const {
+	switch (_room->id) {
+	case kSimonsHouse:
+		if (!use && id >= 3 && id <= 5)
+			return "LOOK AT MOUNTAINSIDE";
+		if (!use && id == 6)
+			return "LOOK AT HOUSE ENTRANCE";
+		if (!use && id == 7)
+			return "LOOK AT PATH";
+		break;
+	case kTower:
+		if (!use && id == 2)
+			return "LOOK TOWARDS PROFESSOR SIMON'S HOUSE";
+		break;
+	case kTowerRoof:
+		if (use && id == 2 && flag(kTriedLamp))
+			return "TURN OFF THE #";
+		break;
+	case kTowerCabin:
+		if (!use && id == 1)
+			return "LOOK DOWN";
+		if (use && id == 3 && flag(kPlayedGuitar) == 1 && !flag(kAskedGuitar))
+			return "TUNE THE GUITAR";
+		if (use && id == 8 && flag(kTookBottle))
+			return "TAKE ANOTHER BOTTLE";
+		break;
+	case kOutside:
+		if (use && id == 2 && flag(kHoodOpen))
+			return "TAKE AWAY HOCKEY STICK";
+		if (use && id == 7 && flag(kCheckedWire))
+			return "START RUNNING THE WINCH";
+		break;
+	case kLookout:
+		if (use && id == 4 && flag(kTookLeaf))
+			return "TEAR OFF ANOTHER LEAF FROM THE PLANT";
+		break;
+	default:
+		break;
+	}
+	return nullptr;
+}
+
 void RunawayEngine::enterChapterFour(uint entry) {
 	switch (entry) {
 	case 2010: case 2011: case 2012: case 2013: case 2014:

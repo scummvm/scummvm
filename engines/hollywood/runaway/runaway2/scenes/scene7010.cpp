@@ -34,8 +34,8 @@ const Hotspot kHotspots[] = {
 	{"WALKIE-TALKIE", {}, {}, 307, 308, -1, -1, 1, 2, nullptr},
 	{"TERRARIUM", {}, {}, 309, 310, -1, -1, 1, 2, "GET SPIDER"},
 	{"CRATE", {}, {}, 311, 312, -1, -1, 1, 2, nullptr},
-	{"FAT-HEADED STATUE", {}, {}, 313, 314, -1, -1, 1, 2, "PUSH #"},
-	{"STATUE", {}, {}, 315, 316, -1, -1, 1, 2, "PUSH #"},
+	{"FAT-HEADED STATUE", {}, {}, 313, 314, -1, -1, 1, 2, "KNOCK OVER STATUE"},
+	{"STATUE", {}, {}, 315, 316, -1, -1, 1, 2, "KNOCK OVER STATUE"},
 	{"OPENING", {}, {}, 318, 320, -1, -1, 1, 2, nullptr},
 	{"OPENING", {}, {}, 319, 320, -1, -1, 1, 2, nullptr},
 	{"GALLERY", {}, {}, 322, 321, -1, -1, 4, 4, "GO BACK"},
@@ -46,7 +46,7 @@ const ItemAction kItems[] = {
 	{kAdelina, 0, 329, "THROW ADELINA THROUGH THE SLOT"},
 	{kNoItem, 0, 330, nullptr},
 	{kAdelina, 2, 326, "GIVE SPIDER TO TARANTULA"},
-	{kProbes, 2, 1, nullptr},
+	{kProbes, 2, 1, "GIVE # TO TARANTULA"},
 	{kNoItem, 2, 325, "GIVE # TO TARANTULA"},
 };
 

@@ -36,7 +36,7 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLicense, 2, 1, nullptr},
+	{kLicense, 2, 1, "THROW # AT THE OTHER @"},
 	{kMonkey, 4, 69, nullptr},
 	{kSlingshot, 2, 310, "USE THE # TO SHOOT AT THE OTHER @"},
 	{kSpray, 3, 312, nullptr},

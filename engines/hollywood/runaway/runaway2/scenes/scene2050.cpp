@@ -28,9 +28,9 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"LADDER", {360, 563}, {495, 600}, 301, 302, 0, -1, 4, 4, "CLIMB DOWN #"},
-	{"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 4, 4, "GO OUTSIDE"},
-	{"GUITAR", {594, 452}, {560, 440}, 305, 306, 0, 0, 1, 2, "PLAY #"},
+	{"LADDER", {360, 563}, {495, 600}, 301, 302, 0, -1, 4, 4, "GO DOWN THE LADDER"},
+	{"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 4, 4, "GO OUT"},
+	{"GUITAR", {594, 452}, {560, 440}, 305, 306, 0, 0, 1, 2, "PLAY THE #"},
 	{"SIGN HANGING ON DOOR", {648, 469}, {720, 450}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"FIREWOOD", {465, 464}, {465, 435}, 309, 310, 0, 0, 1, 2, nullptr},
 	{"HOCKEY STICK", {540, 457}, {540, 420}, 311, 312, 0, 1, 1, 2, nullptr},
@@ -42,13 +42,13 @@ const Hotspot kHotspots[] = {
 	{"BOOK", {289, 565}, {239, 540}, 323, 324, 0, 0, 1, 2, nullptr},
 	{"TRUNK", {646, 580}, {765, 590}, 325, 326, 0, 0, 1, 2, "OPEN #"},
 	{"TEA KETTLE", {}, {350, 465}, 327, 328, 0, 0, 1, 2, nullptr},
-	{"HEATER", {}, {350, 465}, 329, 330, 0, 0, 1, 2, "TURN ON #"},
+	{"HEATER", {}, {350, 465}, 329, 330, 0, 0, 1, 2, "WARM UP HANDS BY THE HEATER"},
 	{"COOKING UTENSILS", {}, {350, 465}, 331, 332, 0, 0, 1, 2, nullptr},
 	{"FIREWOOD SHOVEL", {}, {465, 440}, 333, 334, 0, 0, 1, 2, nullptr},
 };
 
 const ItemAction kItems[] = {
-	{kSalmon, 15, 338, nullptr},
+	{kSalmon, 15, 338, "COOK # IN THE @"},
 	{kStick, 15, 337, nullptr},
 	{kChopsticks, 15, 337, nullptr},
 	{kBambooMat, 15, 337, nullptr},
@@ -57,7 +57,7 @@ const ItemAction kItems[] = {
 	{kFirewood, 10, 335, nullptr},
 	{kFirewood, 15, 337, nullptr},
 	{kBottle, 3, 339, nullptr},
-	{kBottle, 8, 340, nullptr},
+	{kBottle, 8, 340, "LEAVE THE BOTTLE WHERE IT IS"},
 	{kClaw, 13, 336, nullptr},
 	{kStick, 13, 336, nullptr},
 	{kChainsaw, 13, 336, nullptr},
@@ -358,7 +358,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 } // End of anonymous namespace
 
-const Hotspot kRoofDoor = {"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 1, 4, "GO OUTSIDE"};
+const Hotspot kRoofDoor = {"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 1, 4, "OPEN DOOR"};
 
 const Room kScene2050 = {
 	kTowerCabin, 1024, 600, 32, {0, 0, 0, 0},

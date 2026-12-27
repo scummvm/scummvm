@@ -29,8 +29,8 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "RETURN TO THE STATUE'S MOUTH"},
 	{"GALLERY", {}, {512, 599}, 301, 302, 0, 0, 4, 4, "RETURN TO THE STATUE'S MOUTH"},
-	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH #"},
-	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH #"},
+	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH THE OPENING"},
+	{"OPENING", {}, {512, 0}, 303, 304, 0, 0, 4, 4, "LOOK THROUGH THE OPENING"},
 };
 
 const ItemAction kItems[] = {
@@ -38,9 +38,9 @@ const ItemAction kItems[] = {
 	{kAdelina, 4, 306, "THROW ADELINA THROUGH THE SLOT"},
 	{kNoItem, 3, 305, "THROW # THROUGH THE OPENING"},
 	{kCatalyzingGlove, 4, 1, nullptr},
-	{kMarbles, 4, 1, nullptr},
-	{kSocketCam, 4, 1, nullptr},
-	{kWorkGlove, 4, 1, nullptr},
+	{kMarbles, 4, 1, "THROW # THROUGH THE OPENING"},
+	{kSocketCam, 4, 1, "THROW # THROUGH THE OPENING"},
+	{kWorkGlove, 4, 1, "THROW # THROUGH THE OPENING"},
 	{kNoItem, 4, 305, "THROW # THROUGH THE OPENING"},
 };
 

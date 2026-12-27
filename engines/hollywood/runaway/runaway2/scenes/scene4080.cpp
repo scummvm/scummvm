@@ -48,10 +48,12 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kJugs, 8, 330, nullptr},
+	{kJugs, 8, 330, "GIVE # TO @"},
 	{kSketchPad, 8, 329, "GIVE # TO @"},
 	{kJugs, 9, 331, "RETURN WINE JUGS TO CAMILLE"},
-	{kMarker, 10, 332, nullptr}
+	{kMarker, 10, 332, nullptr},
+	{0, 8, 1, "GIVE # TO @"},
+	{0, 9, 1, "GIVE # TO @"}
 };
 
 const Response kResponses[] = {

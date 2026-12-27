@@ -223,8 +223,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 } // End of anonymous namespace
 
-const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "RETURN TO THE HALLWAY"};
-const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO AREA"};
+const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "GO TOWARDS THE BOW"};
+const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO HOLD"};
 
 const Room kScene4130 = {
 	kStairwell, 1024, 600, 40, {0, 0, 0, 0},

@@ -27,8 +27,8 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"ROOM", {160, 346}, {210, 335}, 301, 302, 0, 3, 4, 4, "GO TO THE #"},
-	{"BACK EXIT", {405, 289}, {370, 280}, 303, 304, 0, 0, 4, 4, "GO THROUGH #"},
+	{"ROOM", {160, 346}, {210, 335}, 301, 302, 0, 3, 4, 4, "GO INTO THE #"},
+	{"BACK EXIT", {405, 289}, {370, 280}, 303, 304, 0, 0, 4, 4, "GO TO #"},
 	{"STAIRS", {811, 351}, {795, 345}, 305, 306, 0, 3, 4, 4, "GO OUTSIDE"},
 	{"STATUE", {622, 500}, {500, 435}, 307, 308, 1, -1, 1, 2, "MOVE #"},
 	{"SYMBOL", {}, {375, 330}, 309, 310, 0, 0, 1, 2, "TOUCH #"},
@@ -37,9 +37,9 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kSunglasses, 4, 322, nullptr},
+	{kSunglasses, 4, 322, "PUT SUNGLASSES ON @"},
 	{kDuctTape, 4, 320, "TIE @ WITH #"},
-	{kWhip, 4, 321, nullptr},
+	{kWhip, 4, 321, "SPANK @"},
 	{kStenchazol, 2, 323, nullptr},
 };
 

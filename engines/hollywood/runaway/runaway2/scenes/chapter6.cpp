@@ -221,8 +221,10 @@ const char *RunawayEngine::chapterSixItemCaption(byte id) const {
 const char *RunawayEngine::chapterSixCaption(byte id, bool use) const {
 	switch (_room->id) {
 	case kCabin:
+		if (id == 1 && !use) return flag(kSawBalcony) ? "LOOK AT THE BALCONY" : "LOOK AT THE DOOR";
 		if (id == 1 && use && flag(kSawBalcony)) return "GO OUT ONTO THE BALCONY";
 		if (id == 7 && flag(kDrawersOpen)) return use ? "CLOSE THE CABINET" : "RUMMAGE THROUGH THE DRAWERS";
+		if (id == 7 && !use) return "LOOK AT THE CABINET";
 		if (id == 8 && use && flag(kFree)) {
 			static const char *const verbs[] = {
 				"TAKE THE CHESS BOARD TABLE", "STEAL A CHESS PIECE",
@@ -238,6 +240,17 @@ const char *RunawayEngine::chapterSixCaption(byte id, bool use) const {
 		if (id == 22 && use && flag(kSawVase)) return "SPIT COURTEOUSLY INTO THE MING\xc2\xa9 SPITTOON";
 		break;
 	case kBalcony:
+		if (!use) {
+			switch (id) {
+			case 1: return "LOOK AT THE CABIN";
+			case 2: case 3: return "LOOK AT THE WINDOW";
+			case 4: return "LOOK AT THE PIRATES";
+			case 5: return "LOOK AT THE HANGING BOTTLE";
+			case 6: return "LOOK AT THE DINGHY";
+			case 8: return "LOOK AT WINDOW SILL";
+			default: break;
+			}
+		}
 		if (id == 9 || id == 10) {
 			if (!use) return id == 9 ? "LOOK PORT" : "LOOK STARBOARD";
 			if (_pirateActions.jump == 1) return "PERFORM MORTAL DOUBLE PIKE WITH INVERTED TRIPLE CORKSCREW";

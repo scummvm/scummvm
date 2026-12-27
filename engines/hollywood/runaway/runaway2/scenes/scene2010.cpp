@@ -29,22 +29,22 @@ namespace {
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"DOORBELL", {1108, 519}, {990, 480}, 301, 302, 0, -1, 1, 2, "RING #"},
-	{"SHRUBBERY", {}, {235, 480}, 303, 304, 0, 0, 1, 2, nullptr},
-	{"ENVIRONMENTALISTS' CABIN", {30, 560}, {0, 610}, 305, 306, 0, 3, 4, 4, nullptr},
-	{"PATH TO THE SHELTER", {1900, 560}, {1900, 610}, 307, 308, 0, 3, 4, 4, nullptr},
-	{"FROZEN RIVER", {580, 680}, {600, 1000}, 309, 310, 0, 3, 4, 4, nullptr},
-	{"GATE", {}, {1211, 480}, 311, 312, 0, 0, 1, 2, "OPEN #"},
-	{"PATHWAY", {}, {1193, 900}, 313, 314, 0, 0, 1, 4, nullptr},
-	{"CAMERA", {}, {1410, 480}, 315, 316, 0, 0, 1, 2, nullptr},
+	{"SHRUBBERY", {}, {235, 480}, 303, 304, 0, 0, 1, 2, "GET BERRIES"},
+	{"ENVIRONMENTALISTS' CABIN", {30, 560}, {0, 610}, 305, 306, 0, 3, 4, 4, "GO TO THE TOWER"},
+	{"PATH TO THE SHELTER", {1900, 560}, {1900, 610}, 307, 308, 0, 3, 4, 4, "GO TO MOUNTAINSIDE"},
+	{"FROZEN RIVER", {580, 680}, {600, 1000}, 309, 310, 0, 3, 4, 4, "LOOK TOWARDS FROZEN RIVER"},
+	{"GATE", {}, {1211, 480}, 311, 312, 0, 0, 1, 2, "OPEN GATES"},
+	{"PATHWAY", {}, {1193, 900}, 313, 314, 0, 0, 1, 4, "RETURN TO MAIN ROAD"},
+	{"CAMERA", {}, {1410, 480}, 315, 316, 0, 0, 1, 2, "DISABLE #"},
 };
 
 const ItemAction kItems[] = {
 	{kBottle, 2, 317, nullptr},
-	{kChainsaw, 6, 319, nullptr},
-	{kStick, 8, 318, nullptr},
-	{kChainsaw, 8, 318, nullptr},
-	{kAntlers, 8, 318, nullptr},
-	{kFirewood, 8, 318, nullptr},
+	{kChainsaw, 6, 319, "BREAK @ WITH #"},
+	{kStick, 8, 318, "BREAK @ WITH #"},
+	{kChainsaw, 8, 318, "BREAK @ WITH #"},
+	{kAntlers, 8, 318, "BREAK @ WITH #"},
+	{kFirewood, 8, 318, "BREAK @ WITH #"},
 };
 
 const Response kResponses[] = {

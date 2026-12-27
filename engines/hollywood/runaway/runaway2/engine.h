@@ -271,6 +271,7 @@ private:
 	byte chapterThreeHotspot(byte id) const;
 	void walkToChapterThreeHotspot(byte id, uint action, int approach);
 	const char *chapterThreeCaption(byte id, bool use) const;
+	const char *chapterThreeItemCaption(byte id) const;
 	const char *chapterThreeItem(byte id) const;
 	uint chapterThreeFrame(byte id) const;
 	void setTempleLevel(bool upper);
@@ -323,6 +324,8 @@ private:
 	uint speechRoom() const;
 	void enterChapterFour(uint entry);
 	void walkToChapterFourHotspot(byte id, uint action, int approach);
+	const char *chapterFourCaption(byte id, bool use) const;
+	const char *chapterFourItemCaption(byte id) const;
 	void enterSimonsHouse(uint entry);
 	void drawSimonsHouse();
 	void advanceHouseCamera();

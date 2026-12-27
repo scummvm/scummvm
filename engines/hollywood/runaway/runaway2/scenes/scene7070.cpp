@@ -32,14 +32,14 @@ const Hotspot kHotspots[] = {
 	{"HAT", {416, 497}, {342, 438}, 305, 306, 0, 1, 1, 2, nullptr},
 	{"WHIP", {282, 555}, {248, 528}, 307, 308, 1, 1, 1, 2, nullptr},
 	{"LEATHER BAG", {316, 549}, {316, 516}, 309, 310, 1, 1, 1, 2, "OPEN #"},
-	{"LARGE BALL OF STONE", {}, {318, 496}, 311, 312, 0, 0, 1, 2, "MOVE #"},
-	{"LEGS", {}, {415, 496}, 313, 314, 0, 0, 1, 2, nullptr},
+	{"LARGE BALL OF STONE", {}, {318, 496}, 311, 312, 0, 0, 1, 2, "MOVE LARGE BALL"},
+	{"LEGS", {}, {415, 496}, 313, 314, 0, 0, 1, 2, "GET LEG"},
 	{"ARM", {}, {248, 528}, 315, 316, 0, 0, 1, 2, nullptr},
 };
 
 const ItemAction kItems[] = {
-	{kWhip, 7, 318, nullptr},
-	{kWhip, 8, 318, nullptr},
+	{kWhip, 7, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"},
+	{kWhip, 8, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"},
 	{kStenchazol, 8, 319, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"},
 	{kAdelina, 3, 320, "LEAVE SPIDER UNDER THE HAT"},
 	{kStrongBag, 3, 317, "PUT THE HAT IN THE BAG"},

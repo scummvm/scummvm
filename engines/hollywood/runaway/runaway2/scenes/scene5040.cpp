@@ -46,17 +46,16 @@ const ItemAction kItems[] = {
 	{kNail, 1, 332, "OPEN DUNGEON DOOR WITH THE NAIL"},
 	{kSoap, 7, 328, "PUT THE BAR OF SOAP IN ITS PLACE"},
 	{kGrog, 9, 324, "ASK @ FOR GROG"},
-	{kSeeds, 9, 331, nullptr},
+	{kSeeds, 9, 331, "GIVE # TO @"},
 	{kCertificate, 9, 322, "GIVE # TO @"},
 	{kIdol, 9, 321, "GIVE # TO @"},
 	{kDemonDog, 9, 323, "SHOW @ WHAT WE'VE DONE WITH #"},
-	{kDragonTongue, 9, 330, nullptr},
-	{kVoucher, 9, 330, nullptr},
-	{kFunnel, 9, 325, nullptr},
-	{kSoap, 9, 329, nullptr},
+	{kDragonTongue, 9, 330, "GIVE # TO @"},
+	{kVoucher, 9, 330, "GIVE # TO @"},
+	{kFunnel, 9, 325, "GIVE # TO @"},
+	{kSoap, 9, 329, "GIVE # TO @"},
 	{kNail, 9, 327, "PRICK @"},
-	{kLetterOpener, 9, 327, "THROW # AT @"},
-	{0, 9, 327, nullptr}
+	{0, 9, 327, "THROW # AT @"}
 };
 
 const Topic kTopics[] = {

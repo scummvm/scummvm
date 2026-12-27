@@ -28,25 +28,25 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"LADDER", {541, 807}, {515, 780}, 301, 302, 0, 1, 4, 4, "CLIMB #"},
-	{"PROFESSOR SIMON'S HOUSE", {1010, 850}, {1010, 850}, 303, 304, 0, 3, 4, 4, nullptr},
+	{"LADDER", {541, 807}, {515, 780}, 301, 302, 0, 1, 4, 4, "GO UP TO THE CABIN"},
+	{"PROFESSOR SIMON'S HOUSE", {1010, 850}, {1010, 850}, 303, 304, 0, 3, 4, 4, "GO TO PROFESSOR SIMON'S HOUSE"},
 	{"FROZEN RIVER", {730, 894}, {520, 5000}, 305, 306, 0, 3, 4, 4, nullptr},
 	{"AXE", {147, 681}, {70, 710}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"PART OF THE FOREST ARCHIBALD CAME FROM", {826, 781}, {735, 690}, 309, 310, 0, 0, 1, 4, nullptr},
 };
 
 const ItemAction kItems[] = {
-	{kFirewood, 4, 312, nullptr},
-	{kWhistle, 5, 313, "BLOW #"},
-	{kSalmon, 4, 314, nullptr},
-	{kOilCan, 5, 315, nullptr},
-	{kNoItem, 4, 311, nullptr},
+	{kFirewood, 4, 312, "CUT # WITH @"},
+	{kWhistle, 5, 313, "CALL ARCHIBALD"},
+	{kSalmon, 4, 314, "CUT # WITH @"},
+	{kOilCan, 5, 315, "THROW OIL ON THE GROUND TO MAKE ARCHIBALD SLIP"},
+	{kNoItem, 4, 311, "CUT # WITH @"},
 };
 
 const Hotspot kRoofHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"DOOR", {381, 465}, {415, 425}, 301, 302, 0, 1, 4, 4, "ENTER CABIN"},
-	{"LAMP", {487, 428}, {486, 475}, 303, 304, 0, -1, 1, 2, "TURN ON #"},
+	{"DOOR", {381, 465}, {415, 425}, 301, 302, 0, 1, 4, 4, "GO INTO THE CABIN"},
+	{"LAMP", {487, 428}, {486, 475}, 303, 304, 0, -1, 1, 2, "TURN ON THE #"},
 	{"ANEMOMETER", {}, {785, 475}, 305, 306, 0, -1, 1, 2, nullptr},
 	{"BARREL", {597, 444}, {640, 475}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"PLASTIC TUBE", {597, 444}, {640, 475}, 309, 310, 1, 0, 1, 2, nullptr},
@@ -54,8 +54,8 @@ const Hotspot kRoofHotspots[] = {
 };
 
 const ItemAction kRoofItems[] = {
-	{kPlasticTube, 4, 312, nullptr},
-	{kNoItem, 4, 311, nullptr},
+	{kPlasticTube, 4, 312, "LEAVE # ON THE @"},
+	{kNoItem, 4, 311, "LEAVE # ON THE @"},
 };
 
 const Topic kTopics[] = {
@@ -257,7 +257,7 @@ bool performRoofAction(RunawayEngine &vm, uint action) {
 
 } // End of anonymous namespace
 
-const Hotspot kTowerLadder = {"LADDER", {541, 807}, {515, 780}, 301, 302, 0, 1, 1, 4, "CLIMB #"};
+const Hotspot kTowerLadder = {"LADDER", {541, 807}, {515, 780}, 301, 302, 0, 1, 1, 4, "GO UP TO THE CABIN"};
 
 const Room kScene2040 = {
 	kTower, 1044, 920, 33, {10, 10, 10, 310},

@@ -37,11 +37,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCatalyzingGlove, 3, 324, nullptr},
+	{kCatalyzingGlove, 3, 324, "SLAP @ WITH THE GLOVE"},
 	{kNeuralizer, 3, 320, nullptr},
 	{kDuctTape, 3, 322, nullptr},
 	{kWhip, 3, 323, nullptr},
-	{kWorkGlove, 3, 324, nullptr},
+	{kWorkGlove, 3, 324, "SLAP @ WITH THE GLOVE"},
 	{kSocketCam, 3, 1, nullptr},
 	{kNoItem, 3, 321, "GIVE # TO @"},
 };

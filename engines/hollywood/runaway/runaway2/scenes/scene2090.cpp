@@ -28,16 +28,16 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"SHELTER", {}, {}, 301, 302, -1, -1, 4, 4, nullptr},
-	{"JOSHUA", {}, {}, 303, 304, 0, 0, 1, 3, nullptr},
-	{"LAKE", {}, {}, 305, 306, 0, 0, 1, 2, nullptr},
+	{"SHELTER", {}, {}, 301, 302, -1, -1, 4, 4, "RETURN TO #"},
+	{"JOSHUA", {}, {}, 303, 304, 0, 0, 1, 3, "TALK WITH JOSHUA"},
+	{"LAKE", {}, {}, 305, 306, 0, 0, 1, 2, "GO INTO THE LAKE"},
 };
 
 const ItemAction kItems[] = {
-	{kStick, 2, 310, nullptr},
-	{kAntlers, 2, 311, nullptr},
-	{kPlasticTube, 3, 315, nullptr},
-	{kNoItem, 2, 312, nullptr},
+	{kStick, 2, 310, "THROW # AT JOSHUA"},
+	{kAntlers, 2, 311, "THROW # AT JOSHUA"},
+	{kPlasticTube, 3, 315, "EMPTY LAKE WITH PLASTIC TUBE"},
+	{kNoItem, 2, 312, "THROW # AT JOSHUA"},
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
