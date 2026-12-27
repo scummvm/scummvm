@@ -354,7 +354,7 @@ void showArchive() {
 
 					for (auto tag : typeList) {
 						if (ImGui::TreeNode((void*)(intptr_t)tag, "%s", tag2str(tag))) {
-							Common::Array<uint16> resList = archive->getResourceIDList(tag);
+							Common::Array<uint32> resList = archive->getResourceIDList(tag);
 							Common::sort(resList.begin(), resList.end());
 
 							for (auto id : resList) {

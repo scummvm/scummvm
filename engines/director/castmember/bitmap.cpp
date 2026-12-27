@@ -934,8 +934,8 @@ void BitmapCastMember::load() {
 	_needsReload = false;
 
 	uint32 tag = _tag;
-	uint16 imgId = _castId;
-	uint16 realId = 0;
+	uint32 imgId = _castId;
+	uint32 realId = 0;
 
 	Image::ImageDecoder *img = nullptr;
 	Common::SeekableReadStream *pic = nullptr;

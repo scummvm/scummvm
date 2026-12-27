@@ -80,11 +80,11 @@ struct Resource {
 struct SavedChunk {
 	uint32 tag = MKTAG('f', 'r', 'e', 'e');
 	Archive *source = nullptr;	///< Where to copy it from
-	uint16 sourceIndex = 0;
+	uint32 sourceIndex = 0;
 	Common::Array<byte> data;	///< Without a source
 
 	SavedChunk() {}
-	SavedChunk(uint32 tag1, Archive *source1, uint16 index) : tag(tag1), source(source1), sourceIndex(index) {}
+	SavedChunk(uint32 tag1, Archive *source1, uint32 index) : tag(tag1), source(source1), sourceIndex(index) {}
 	SavedChunk(uint32 tag1, Common::MemoryWriteStreamDynamic &stream) : tag(tag1), data(stream.getData(), stream.size()) {}
 };
 struct SavedFile;
@@ -112,18 +112,18 @@ public:
 
 	bool hasResource(uint32 tag, int id) const;
 	bool hasResource(uint32 tag, const Common::String &resName) const;
-	virtual Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id);
+	virtual Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id);
 	virtual Common::SeekableReadStreamEndian *getFirstResource(uint32 tag);
 	virtual Common::SeekableReadStreamEndian *getFirstResource(uint32 tag, uint32 parentId);
-	virtual Resource getResourceDetail(uint32 tag, uint16 id);
-	uint32 getOffset(uint32 tag, uint16 id) const;
-	uint getResourceSize(uint32 tag, uint16 id) const;
+	virtual Resource getResourceDetail(uint32 tag, uint32 id);
+	uint32 getOffset(uint32 tag, uint32 id) const;
+	uint getResourceSize(uint32 tag, uint32 id) const;
 	uint16 findResourceID(uint32 tag, const Common::String &resName, bool ignoreCase = false) const;
-	Common::String getName(uint32 tag, uint16 id) const;
+	Common::String getName(uint32 tag, uint32 id) const;
 	Common::SeekableReadStreamEndian *getMovieResourceIfPresent(uint32 tag);
 
 	Common::Array<uint32> getResourceTypeList() const;
-	Common::Array<uint16> getResourceIDList(uint32 type) const;
+	Common::Array<uint32> getResourceIDList(uint32 type) const;
 	bool _isBigEndian;
 	static uint32 convertTagToUppercase(uint32 tag);
 
@@ -136,7 +136,7 @@ public:
 protected:
 	void dumpChunk(Resource &res, Common::DumpFile &out);
 	Common::SeekableReadStream *_stream;
-	typedef Common::HashMap<uint16, Resource> ResourceMap;
+	typedef Common::HashMap<uint32, Resource> ResourceMap;
 	typedef Common::HashMap<uint32, ResourceMap> TypeMap;
 	typedef Common::HashMap<uint32, uint32> MovieChunkMap;
 	TypeMap _types;
@@ -154,7 +154,7 @@ public:
 	void close() override;
 	bool openFile(const Common::Path &path) override;
 	bool openStream(Common::SeekableReadStream *stream, uint32 startOffset = 0) override;
-	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id) override;
+	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id) override;
 	Common::SeekableReadStream *getDataFork() override;
 	Common::String formatArchiveInfo() override;
 
@@ -170,7 +170,7 @@ public:
 	~RIFFArchive() override {}
 
 	bool openStream(Common::SeekableReadStream *stream, uint32 startOffset = 0) override;
-	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id) override;
+	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id) override;
 	Common::String formatArchiveInfo() override;
 
 	uint32 _startOffset;
@@ -187,9 +187,9 @@ public:
 	Common::SeekableReadStreamEndian *getFirstResource(uint32 tag) override;
 	virtual Common::SeekableReadStreamEndian *getFirstResource(uint32 tag, bool fileEndianness);
 	Common::SeekableReadStreamEndian *getFirstResource(uint32 tag, uint32 parentId) override;
-	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id) override;
-	virtual Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id, bool fileEndianness);
-	Resource getResourceDetail(uint32 tag, uint16 id) override;
+	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id) override;
+	virtual Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id, bool fileEndianness);
+	Resource getResourceDetail(uint32 tag, uint32 id) override;
 	Common::String formatArchiveInfo() override;
 
 private:

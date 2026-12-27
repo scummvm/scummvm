@@ -37,7 +37,7 @@
 namespace Director {
 
 Lesson::Lesson(int driver) : _ants(0xf0783c1e0f87c3e1), _pattern(kWhite), _firstPattern(1), _scene(0), _quit(false),
-		_hintTicks(INT_MAX), _menu(-1), _menuItem(-1), _resId(-16384 + 32 * driver), _down(false), _newButton(false), _pointer(Graphics::kMacCursorCustom) {
+		_hintTicks(INT_MAX), _menu(-1), _menuItem(-1), _resId((uint16)(-16384 + 32 * driver)), _down(false), _newButton(false), _pointer(Graphics::kMacCursorCustom) {
 	_window = g_director->getCurrentWindow();
 	_stage = _window->getSurface();
 

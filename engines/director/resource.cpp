@@ -139,7 +139,7 @@ void Window::probeResources(Archive *archive) {
 		debugC(2, kDebugLoading, "Window::probeResources: Detected Projector file");
 
 		if (archive->hasResource(MKTAG('v', 'e', 'r', 's'), -1)) {
-			Common::Array<uint16> vers = archive->getResourceIDList(MKTAG('v', 'e', 'r', 's'));
+			Common::Array<uint32> vers = archive->getResourceIDList(MKTAG('v', 'e', 'r', 's'));
 			for (auto &iterator : vers) {
 				Common::SeekableReadStreamEndian *vvers = archive->getResource(MKTAG('v', 'e', 'r', 's'), iterator);
 				Common::MacResManager::MacVers *v = Common::MacResManager::parseVers(vvers);
@@ -214,7 +214,7 @@ void Window::probeResources(Archive *archive) {
 		Common::Path resForkPathName = findPath(archive->getPathName());
 		if (resFork->openFile(resForkPathName)) {
 			if (resFork->hasResource(MKTAG('X', 'C', 'O', 'D'), -1)) {
-				Common::Array<uint16> xcod = resFork->getResourceIDList(MKTAG('X', 'C', 'O', 'D'));
+				Common::Array<uint32> xcod = resFork->getResourceIDList(MKTAG('X', 'C', 'O', 'D'));
 				for (auto &iterator : xcod) {
 					Resource res = resFork->getResourceDetail(MKTAG('X', 'C', 'O', 'D'), iterator);
 					debug(0, "Window::probeResources: Detected XObject '%s'", res.name.c_str());
@@ -222,7 +222,7 @@ void Window::probeResources(Archive *archive) {
 				}
 			}
 			if (resFork->hasResource(MKTAG('X', 'C', 'M', 'D'), -1)) {
-				Common::Array<uint16> xcmd = resFork->getResourceIDList(MKTAG('X', 'C', 'M', 'D'));
+				Common::Array<uint32> xcmd = resFork->getResourceIDList(MKTAG('X', 'C', 'M', 'D'));
 				for (auto &iterator : xcmd) {
 					Resource res = resFork->getResourceDetail(MKTAG('X', 'C', 'M', 'D'), iterator);
 					debug(0, "Window::probeResources: Detected XCMD '%s'", res.name.c_str());
@@ -230,7 +230,7 @@ void Window::probeResources(Archive *archive) {
 				}
 			}
 			if (resFork->hasResource(MKTAG('X', 'F', 'C', 'N'), -1)) {
-				Common::Array<uint16> xfcn = resFork->getResourceIDList(MKTAG('X', 'F', 'C', 'N'));
+				Common::Array<uint32> xfcn = resFork->getResourceIDList(MKTAG('X', 'F', 'C', 'N'));
 				for (auto &iterator : xfcn) {
 					Resource res = resFork->getResourceDetail(MKTAG('X', 'F', 'C', 'N'), iterator);
 					debug(0, "Window::probeResources: Detected XFCN '%s'", res.name.c_str());

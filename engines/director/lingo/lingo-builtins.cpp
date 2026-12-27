@@ -2244,7 +2244,7 @@ void LB::b_openXlib(int nargs) {
 			uint32 XCMD = MKTAG('X', 'C', 'M', 'D');
 			uint32 XFCN = MKTAG('X', 'F', 'C', 'N');
 
-			Common::Array<uint16> rsrcList = resFile->getResourceIDList(XCOD);
+			Common::Array<uint32> rsrcList = resFile->getResourceIDList(XCOD);
 
 			for (uint i = 0; i < rsrcList.size(); i++) {
 				xlibName = resFile->getResourceDetail(XCOD, rsrcList[i]).name.c_str();

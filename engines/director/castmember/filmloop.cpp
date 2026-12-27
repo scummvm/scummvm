@@ -313,7 +313,7 @@ void FilmLoopCastMember::load() {
 		return;
 
 	Common::SeekableReadStreamEndian *loop = nullptr;
-	uint16 filmLoopId = 0;
+	uint32 filmLoopId = 0;
 		uint32 tag = 0;
 
 	if (_cast->_version < kFileVer400) {

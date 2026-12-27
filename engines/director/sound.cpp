@@ -497,7 +497,7 @@ void DirectorSound::loadSampleSounds(uint type) {
 			warning("DirectorSound::loadSampleSounds(): file %s not found in allSeenResFiles, skipping", it.toString().c_str());
 			break;
 		}
-		Common::Array<uint16> idList = g_director->_allSeenResFiles[it]->getResourceIDList(tag);
+		Common::Array<uint32> idList = g_director->_allSeenResFiles[it]->getResourceIDList(tag);
 		for (uint j = 0; j < idList.size(); j++) {
 			if (static_cast<uint>(idList[j] & 0xFF) == type) {
 				id = idList[j];

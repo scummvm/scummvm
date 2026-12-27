@@ -826,7 +826,7 @@ uint32 Cast::getFileLibResourceId() const {
 	// External casts have a single library. Its resource id lives in the
 	// cast file's own KEY* table (1024 in D5/D6, e.g. 0x00010400 in D7+),
 	// so resolve it from the archive's CAS* resource instead of assuming 1024.
-	Common::Array<uint16> casStar = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', '*'));
+	Common::Array<uint32> casStar = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', '*'));
 	if (casStar.empty())
 		return 1024;
 	return _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
@@ -883,7 +883,7 @@ void Cast::loadCast() {
 
 
 	if (_castArchive->hasResource(MKTAG('X', 'C', 'O', 'D'), -1)) {
-		Common::Array<uint16> xcod = _castArchive->getResourceIDList(MKTAG('X', 'C', 'O', 'D'));
+		Common::Array<uint32> xcod = _castArchive->getResourceIDList(MKTAG('X', 'C', 'O', 'D'));
 		for (auto &iterator : xcod) {
 			Resource res = _castArchive->getResourceDetail(MKTAG('X', 'C', 'O', 'D'), iterator);
 			debug(0, "Detected XObject '%s'", res.name.c_str());
@@ -891,7 +891,7 @@ void Cast::loadCast() {
 		}
 	}
 
-	Common::Array<uint16> cinf = _castArchive->getResourceIDList(MKTAG('C', 'i', 'n', 'f'));
+	Common::Array<uint32> cinf = _castArchive->getResourceIDList(MKTAG('C', 'i', 'n', 'f'));
 	if (cinf.size() > 0) {
 		debugC(2, kDebugLoading, "****** Loading %d CastLibInfos Cinf", cinf.size());
 
@@ -901,7 +901,7 @@ void Cast::loadCast() {
 		}
 	}
 
-	Common::Array<uint16> vwci = _castArchive->getResourceIDList(MKTAG('V', 'W', 'C', 'I'));
+	Common::Array<uint32> vwci = _castArchive->getResourceIDList(MKTAG('V', 'W', 'C', 'I'));
 	if (vwci.size() > 0) {
 		debugC(2, kDebugLoading, "****** Loading %d CastInfos VWCI", vwci.size());
 
@@ -911,7 +911,7 @@ void Cast::loadCast() {
 		}
 	}
 
-	Common::Array<uint16> cast = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', 't'));
+	Common::Array<uint32> cast = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', 't'));
 	if (!_loadedCast)
 		_loadedCast = new Common::HashMap<int, CastMember *>();
 
@@ -950,7 +950,7 @@ void Cast::loadCast() {
 	}
 
 	// Now process STXTs
-	Common::Array<uint16> stxt = _castArchive->getResourceIDList(MKTAG('S','T','X','T'));
+	Common::Array<uint32> stxt = _castArchive->getResourceIDList(MKTAG('S','T','X','T'));
 	debugC(2, kDebugLoading, "****** Loading %d STXT resources", stxt.size());
 
 	for (auto &iterator : stxt) {
@@ -968,7 +968,7 @@ void Cast::loadCast() {
 		}
 	}
 
-	Common::Array<uint16> rte0 = _castArchive->getResourceIDList(MKTAG('R','T','E','0'));
+	Common::Array<uint32> rte0 = _castArchive->getResourceIDList(MKTAG('R','T','E','0'));
 	debugC(2, kDebugLoading, "****** Loading %d RTE0 resources", rte0.size());
 
 	for (auto &iterator : rte0) {
@@ -978,7 +978,7 @@ void Cast::loadCast() {
 		delete r;
 	}
 
-	Common::Array<uint16> rte1 = _castArchive->getResourceIDList(MKTAG('R','T','E','1'));
+	Common::Array<uint32> rte1 = _castArchive->getResourceIDList(MKTAG('R','T','E','1'));
 	debugC(2, kDebugLoading, "****** Loading %d RTE1 resources", rte1.size());
 
 	for (auto &iterator : rte1) {
@@ -988,7 +988,7 @@ void Cast::loadCast() {
 		delete r;
 	}
 
-	Common::Array<uint16> rte2 = _castArchive->getResourceIDList(MKTAG('R','T','E','2'));
+	Common::Array<uint32> rte2 = _castArchive->getResourceIDList(MKTAG('R','T','E','2'));
 	debugC(2, kDebugLoading, "****** Loading %d RTE2 resources", rte2.size());
 
 	for (auto &iterator : rte2) {
@@ -1298,7 +1298,7 @@ Common::String Cast::getVideoPath(int castId) {
 	return res;
 }
 
-Common::SeekableReadStreamEndian *Cast::getResource(uint32 tag, uint16 id) {
+Common::SeekableReadStreamEndian *Cast::getResource(uint32 tag, uint32 id) {
 	if (!_castArchive || !_castArchive->hasResource(tag, id))
 		return nullptr;
 
