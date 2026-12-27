@@ -198,6 +198,7 @@ public:
 	void sendScriptChannelEvent(LEvent event);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
+	void updateBehaviorSpriteNums(const Datum &list);
 	Datum createScriptInstance(BehaviorElement *behavior, int channelId);
 
 	// Inside of new, beginSprite and prepareFrame: what Lingo changes counts at once for the

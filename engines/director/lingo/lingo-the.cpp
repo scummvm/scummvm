@@ -2595,10 +2595,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheScriptInstanceList:
-		if (d.type == ARRAY)
+		if (d.type == ARRAY) {
 			channel->setScriptInstances(d);
-		else
+			score->updateBehaviorSpriteNums(d);
+		} else {
 			g_lingo->lingoError("List expected");
+		}
 		break;
 	case kTheScriptNum:
 		if (score->isRecording())

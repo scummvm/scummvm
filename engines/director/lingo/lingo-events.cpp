@@ -1089,6 +1089,35 @@ void Score::killScriptInstances(int frameNum) {
 	}
 }
 
+// Since Director 7 the script does not need to declare the property
+static void setBehaviorProp(Datum &instance, const Common::String &name, const Datum &value) {
+	if (g_director->getVersion() >= 700)
+		static_cast<ScriptContext *>(instance.u.obj)->addProp(name, value);
+	else
+		instance.u.obj->setProp(name, value);
+}
+
+// Behaviors in the list of a sprite which do not have the number of a sprite yet get it
+void Score::updateBehaviorSpriteNums(const Datum &list) {
+	if (g_director->getVersion() < 800 || list.type != ARRAY)
+		return;
+
+	for (uint i = 0; i < _channels.size(); i++) {
+		const Datum &instances = _channels[i]->_scriptInstanceList;
+		if (instances.type != ARRAY || instances.u.farr != list.u.farr)
+			continue;
+		for (auto &it : list.u.farr->arr) {
+			if (it.type != OBJECT || it.u.obj->getObjType() != kScriptObj)
+				continue;
+			// A declared property which was never set stays empty
+			ScriptContext *behavior = static_cast<ScriptContext *>(it.u.obj);
+			const Datum number = behavior->hasProp("spriteNum") ? behavior->getProp("spriteNum") : Datum(0);
+			if (number.type == INT && !number.u.i)
+				behavior->addProp("spriteNum", Datum(i ? (int)i : -5));
+		}
+	}
+}
+
 Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 	// The new handler can record the score, which replaces the frame with the behavior
 	const BehaviorElement copy = *element, *behavior = &copy;
@@ -1109,7 +1138,7 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 		// The handler has to finish before the behavior gets its parameters.
 		// What it returns does not matter.
 		instance = scr->clone();
-		instance.u.obj->setProp("spriteNum", spriteNum);
+		setBehaviorProp(instance, "spriteNum", spriteNum);
 		int frame = g_lingo->_state->callstack.size();
 		g_lingo->push(instance);
 		LC::call(instance.u.obj->getMethod("new"), 1, false);
@@ -1118,11 +1147,11 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 		g_lingo->push(scr);
 		LC::call("new", 1, true);
 		instance = g_lingo->pop();
-		if (instance.type == OBJECT)
-			instance.u.obj->setProp("spriteNum", spriteNum);
+		if (instance.type == OBJECT && instance.u.obj->getObjType() == kScriptObj)
+			setBehaviorProp(instance, "spriteNum", spriteNum);
 	}
 
-	if (instance.type != OBJECT) {
+	if (instance.type != OBJECT || instance.u.obj->getObjType() != kScriptObj) {
 		warning("Score::createScriptInstance(): Could not instantiate behavior %s", behavior->toString().c_str());
 		return Datum();
 	}
@@ -1162,7 +1191,7 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 		Datum key = proplist.u.parr->arr[k].p;
 		Datum val = proplist.u.parr->arr[k].v;
 
-		instance.u.obj->setProp(key.asString(), val);
+		setBehaviorProp(instance, key.asString(), val);
 	}
 
 	return instance;

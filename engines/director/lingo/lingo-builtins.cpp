@@ -1147,6 +1147,13 @@ static void sortList(Common::Array<Datum> &arr, int first, int last) {
 	sortList(arr, high + 1, last);
 }
 
+// The list can be the one with the behaviors of a sprite
+static void updateBehaviorSpriteNums(const Datum &list, const Datum &value) {
+	Movie *movie = g_director->getCurrentMovie();
+	if (value.type == OBJECT && value.u.obj->getObjType() == kScriptObj && movie && movie->getScore())
+		movie->getScore()->updateBehaviorSpriteNums(list);
+}
+
 void LB::b_add(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -1160,6 +1167,7 @@ void LB::b_add(int nargs) {
 		list.u.farr->arr.push_back(value);
 		list.u.farr->_sorted = false;		// Drop the sorted flag
 	}
+	updateBehaviorSpriteNums(list, value);
 }
 
 void LB::b_addAt(int nargs) {
@@ -1181,6 +1189,7 @@ void LB::b_addAt(int nargs) {
 			list.u.farr->arr.push_back(Datum(0));
 	}
 	list.u.farr->arr.insert_at(index - 1, value);
+	updateBehaviorSpriteNums(list, value);
 }
 
 void LB::b_addProp(int nargs) {
@@ -1207,6 +1216,7 @@ void LB::b_append(int nargs) {
 
 	list.u.farr->arr.push_back(value);
 	list.u.farr->_sorted = false;		// Drop the sorted flag
+	updateBehaviorSpriteNums(list, value);
 }
 
 void LB::b_count(int nargs) {
@@ -1920,6 +1930,7 @@ void LB::b_setAt(int nargs) {
 				list.u.farr->arr.push_back(Datum(0));
 			list.u.farr->arr.push_back(value);
 		}
+		updateBehaviorSpriteNums(list, value);
 		break;
 	case PARRAY:
 		ARRBOUNDSCHECK(index, list);

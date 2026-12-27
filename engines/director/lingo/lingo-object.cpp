@@ -814,8 +814,8 @@ bool ScriptContext::hasProp(const Common::String &propName) {
 			return _properties["ancestor"].u.obj->hasProp(propName);
 		}
 
-		// This is used by behaviors
-		if (propName.equalsIgnoreCase("spriteNum")) {
+		// This is used by behaviors, since D7 the property exists
+		if (g_director->getVersion() < 700 && propName.equalsIgnoreCase("spriteNum")) {
 			return true;
 		}
 	}
@@ -837,8 +837,8 @@ Datum ScriptContext::getProp(const Common::String &propName) {
 			return _properties["ancestor"].u.obj->getProp(propName);
 		}
 
-		// This is used by behaviors
-		if (propName.equalsIgnoreCase("spriteNum")) {
+		// This is used by behaviors, since D7 the property exists
+		if (g_director->getVersion() < 700 && propName.equalsIgnoreCase("spriteNum")) {
 			return Datum((int)g_director->getCurrentMovie()->_currentSpriteNum);
 		}
 	}
