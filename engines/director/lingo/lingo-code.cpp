@@ -2095,6 +2095,14 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (nargs > 0 && g_director->getVersion() >= 700 && callAssetMethod(name, nargs, allowRetVal))
 		return;
 
+	// These commands of a member also have a result
+	if (allowRetVal && nargs == 1 && g_director->getVersion() >= 700 && g_lingo->peek(0).type == CASTREF &&
+			(name.equalsIgnoreCase("preload") || name.equalsIgnoreCase("unload"))) {
+		g_lingo->dropStack(1);
+		g_lingo->push(Datum(0));
+		return;
+	}
+
 	bool useListBuiltin = false;
 	if (g_lingo->_builtinListHandlers.contains(name) && nargs >= 1) {
 		Datum firstArg = g_lingo->peek(nargs - 1);
