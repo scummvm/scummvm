@@ -185,6 +185,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheShiftDown,		"shiftDown",		false, 200, true },	// D2 f
 	{ kTheSoundEnabled,		"soundEnabled",		false, 200, false },// D2 p
 	{ kTheSoundDevice,		"soundDevice",		false, 700, false },//					D7 p
+	{ kTheSoundDeviceList,	"soundDeviceList",	false, 700, false },//					D7 p
 	{ kTheSoundEntity,		"sound",			true,  300, false },// 		D3 p
 	{ kTheSoundKeepDevice,	"soundKeepDevice",	false, 600, false },//					D6 p, documented in D7
 	{ kTheSoundMixMedia,	"soundMixMedia",	false, 700, false },//						D7 p
@@ -537,6 +538,19 @@ const char *Lingo::field2str(int id) {
 
 #define getTheEntitySTUB(entity) \
 	warning("Lingo::getTheEntity(): Unprocessed getting entity %s", entity2str(entity));
+
+// The names of the sound outputs, the first one is the default
+static Common::StringArray getSoundDevices() {
+	Common::StringArray devices;
+	if (g_director->getPlatform() == Common::kPlatformWindows) {
+		devices.push_back("DirectSound");
+		devices.push_back("MacroMix");
+		devices.push_back("QT3Mix");
+	} else {
+		devices.push_back("MacSoundManager");
+	}
+	return devices;
+}
 
 Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	debugC(3, kDebugLingoThe, "Lingo::getTheEntity(%s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field));
@@ -1189,7 +1203,13 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		}
 		break;
 	case kTheSoundDevice:
-		d = _soundDevice;
+		d = _soundDevice.empty() ? getSoundDevices()[0] : _soundDevice;
+		break;
+	case kTheSoundDeviceList:
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		for (auto &it : getSoundDevices())
+			d.u.farr->arr.push_back(Datum(it));
 		break;
 	case kTheNetPresent:
 		// The network functions do not load anything, so movies had better not use them
@@ -1690,8 +1710,18 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 		break;
 	case kTheSoundDevice:
-		// Ignored: ScummVM has one fixed output with no switchable backend,
-		// as in Director when the requested device is unavailable.
+		// Only the name changes, ScummVM has one output. Unknown names are ignored.
+		if (d.type != STRING) {
+			lingoError("String expected");
+			break;
+		}
+		for (auto &it : getSoundDevices())
+			if (it.equalsIgnoreCase(*d.u.s))
+				_soundDevice = it;
+		break;
+	case kTheMarkerList:
+	case kTheSoundDeviceList:
+		lingoError("Cannot set this property");
 		break;
 	case kThePaletteMapping:
 		// shortcut: colors are not mapped, add this if a movie looks wrong without it

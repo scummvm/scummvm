@@ -207,7 +207,7 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 
 	_trace = false;
 	_traceLoad = 0;
-	_soundDevice = "DirectSound";
+	_soundDevice.clear();
 
 	// events
 	_passEvent = false;
