@@ -2437,15 +2437,22 @@ bool LB::callBehaviors(const Common::String &name, int nargs, bool allowRetVal) 
 	if (!channel || channel->getScriptInstances().empty())
 		return false;
 
+	// Off the stack before the call: it is another one after a handler which changes the frame
 	Common::Array<Datum> extraArgs;
 	for (int i = 0; i < nargs - 1; i++)
-		extraArgs.push_back(g_lingo->peek(i));
+		extraArgs.push_back(g_lingo->pop());
+	g_lingo->pop();
 
+	const LingoState *state = g_lingo->_state;
+	MessageCall messageCall(allowRetVal);
 	Datum result;
-	if (!sendToBehaviors(g_director->getCurrentMovie(), channel, sprite.u.i, name, extraArgs, result, true))
+	if (!sendToBehaviors(g_director->getCurrentMovie(), channel, sprite.u.i, name, extraArgs, result, true) && state == g_lingo->_state) {
+		g_lingo->push(sprite);
+		for (int i = nargs - 2; i >= 0; i--)
+			g_lingo->push(extraArgs[i]);
 		return false;
+	}
 
-	g_lingo->dropStack(nargs);
 	if (allowRetVal)
 		g_lingo->push(result);
 	return true;
