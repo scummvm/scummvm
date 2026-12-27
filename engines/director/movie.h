@@ -154,6 +154,7 @@ public:
 
 	// lingo/lingo-events.cpp
 	bool processSysEvent(Common::Event &event);
+	void processRollovers();	// mouseEnter and mouseLeave, sent when the movie is idle
 	void broadcastEvent(LEvent event);
 
 	// lingo/lingo-events.cpp

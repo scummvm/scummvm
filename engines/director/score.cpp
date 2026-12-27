@@ -410,6 +410,7 @@ void Score::step() {
 			// can be overtaken by a re-entrant idle before it resumes.
 			if (!_skipIdle && !_window->frozenLingoStateCount())
 				_movie->processEvent(kEventIdle);
+			_movie->processRollovers();
 			_soundManager->processIdleSounds();
 
 			if (_version >= kFileVer600) {

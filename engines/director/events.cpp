@@ -253,6 +253,30 @@ void Movie::dragSprite(const Common::Point &mousePos) {
 	_currentDraggedChannel->setDirty();
 }
 
+void Movie::processRollovers() {
+	if (g_director->getVersion() < 500)
+		return;
+
+	if (g_director->getVersion() < 600) {
+		// In D5, these events are only generated if a mouse button is pressed
+		if (DT::isMouseInputIgnored() || g_system->getEventManager()->getButtonState() == 0)
+			return;
+	} else if (_lastMousePos != Common::Point(0, 0)) {
+		// Sprites can come to the mouse, too. The position is 0, 0 until the first event
+		_currentHoveredSpriteId = _score->getRolloverSpriteIDFromPos(_lastMousePos);
+	}
+
+	if (_currentHoveredSpriteId == _lastEnteredChannelId)
+		return;
+
+	const uint16 left = _lastEnteredChannelId;
+	_lastEnteredChannelId = _currentHoveredSpriteId;
+	if (left)
+		processEvent(kEventMouseLeave, left);
+	if (_lastEnteredChannelId)
+		processEvent(kEventMouseEnter, _lastEnteredChannelId);
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -324,31 +348,6 @@ bool Movie::processSysEvent(Common::Event &event) {
 			}
 		}
 
-		// TODO: In the original, these events are generated only
-		// along with the kEventIdle event, see Window::isIdleDue()
-		if (g_director->getVersion() >= 500) {
-
-			// In D5, these events are only generated if a mouse button is pressed
-			if (g_director->getVersion() < 600)
-				if (g_system->getEventManager()->getButtonState() == 0)
-					return true;
-
-			if (_currentHoveredSpriteId > 0) {
-				if (_currentHoveredSpriteId != _lastEnteredChannelId) {
-					if (_lastEnteredChannelId) {
-						processEvent(kEventMouseLeave, _lastEnteredChannelId);
-					}
-
-					_lastEnteredChannelId = _currentHoveredSpriteId;
-					processEvent(kEventMouseEnter, _currentHoveredSpriteId);
-				}
-			} else {
-				if (_lastEnteredChannelId) {
-					processEvent(kEventMouseLeave, _lastEnteredChannelId);
-					_lastEnteredChannelId = 0;
-				}
-			}
-		}
 		return result;
 
 	case Common::EVENT_LBUTTONDOWN:
