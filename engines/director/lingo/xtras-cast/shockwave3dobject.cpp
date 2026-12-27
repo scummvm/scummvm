@@ -476,7 +476,7 @@ Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, T
 }
 
 Shockwave3DObject::Shockwave3DObject(const Shockwave3DObject &src)
-		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index), _layer(src._layer), _face(src._face) {
+		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _allShadersOf(src._allShadersOf), _index(src._index), _layer(src._layer), _face(src._face) {
 }
 
 Shockwave3DObject::Type Shockwave3DObject::findList(const Common::String &name) {
@@ -1823,6 +1823,19 @@ bool Shockwave3DObject::generateNormals(bool isSmooth) {
 }
 
 Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
+	if (_type == kModel && propName.equalsIgnoreCase("shaderList")) {
+		// model.shaderList.blend is the one of the first shader, setting it changes all of them.
+		// shortcut: its ilk is #shader instead of #model
+		for (auto &it : node().shaders) {
+			const int index = W3DWorld::find(_world->_shaders, it);
+			if (index >= 0) {
+				Shockwave3DObject *shaders = new Shockwave3DObject(_world, kShader, _world->_shaders[index]);
+				shaders->_allShadersOf = sharedNode();
+				return Datum(shaders);
+			}
+		}
+	}
+
 	Datum d = getProp(propName);
 	if (const PropProto *proto = findProp(propName))
 		if (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))
@@ -1954,7 +1967,23 @@ void Shockwave3DObject::setTextureMap(int prop, const Datum &value) {
 	}
 }
 
+Common::Array<Datum> Shockwave3DObject::getAllShaders() const {
+	Common::Array<Datum> shaders;
+	for (auto &it : _allShadersOf->shaders) {
+		const int index = W3DWorld::find(_world->_shaders, it);
+		if (index >= 0)
+			shaders.push_back(makeObject(kShader, _world->_shaders[index]));
+	}
+	return shaders;
+}
+
 void Shockwave3DObject::setPropElement(const Common::String &propName, const Datum &index, const Datum &value) {
+	if (_allShadersOf) {
+		for (auto &it : getAllShaders())
+			static_cast<Shockwave3DObject *>(it.u.obj)->setPropElement(propName, index, value);
+		return;
+	}
+
 	const PropProto *proto = findProp(propName);
 	int i = toIndex(index);
 	if (proto && proto->isLayer) {
@@ -2038,6 +2067,12 @@ static void setTextureMember(W3DTexture &texture, const Datum &member) {
 }
 
 void Shockwave3DObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (_allShadersOf) {
+		for (auto &it : getAllShaders())
+			it.u.obj->setProp(propName, value, force);
+		return;
+	}
+
 	if (_type == kModelResource) {
 		W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
 		const int side = findBoxSide(*_item, propName);
