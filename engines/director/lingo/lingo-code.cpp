@@ -2006,6 +2006,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			if (member)
 				funcSym = member->getMethod(name);
 		} else if (firstArg.type == SPRITEREF) {
+			if (LB::callSpriteFunction(name, nargs, allowRetVal))
+				return;
 			Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(firstArg.u.i);
 			if (sprite && sprite->_cast)
 				funcSym = sprite->_cast->getSpriteMethod(name);

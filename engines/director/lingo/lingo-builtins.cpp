@@ -2468,6 +2468,61 @@ static bool sendToCastScript(Movie *movie, Sprite *sprite, const Common::String 
 	return sendMessage(script->_functionHandlers[msgName], Datum(), extraArgs, result);
 }
 
+// sprite.setScriptList([[member, settings], ...]) changes the behaviors in the score
+static Datum setSpriteScriptList(const Datum &sprite, const Datum &list) {
+	Score *score = g_director->getCurrentMovie()->getScore();
+	if (sprite.u.i < 1 || sprite.u.i >= (int)score->_channels.size()) {
+		g_lingo->lingoError("Sprite %d does not exist", sprite.u.i);
+		return Datum();
+	}
+
+	if (score->isRecording()) {
+		g_lingo->lingoError("Operation disabled");
+		return Datum(0);
+	}
+
+	Common::Array<BehaviorElement> behaviors;
+	const uint count = list.type == ARRAY ? list.u.farr->arr.size() : 0;
+	for (uint i = 0; i < count; i++) {
+		const Datum &entry = list.u.farr->arr[i];
+		if (entry.type != ARRAY || entry.u.farr->arr.size() != 2 || !entry.u.farr->arr[0].isCastRef()) {
+			g_lingo->lingoError("Incorrect behavior initializer");
+			return Datum(0);
+		}
+		BehaviorElement behavior;
+		behavior.memberID = entry.u.farr->arr[0].asMemberID();
+		if (entry.u.farr->arr[1].type == STRING) {
+			behavior.initializerIndex = BehaviorElement::kNewInitializer;
+			behavior.initializerParams = entry.u.farr->arr[1].asString();
+		}
+		behaviors.push_back(behavior);
+	}
+	score->setSpriteBehaviors(sprite.u.i, behaviors);
+	return Datum(1);
+}
+
+// The functions which sprites have themselves
+bool LB::callSpriteFunction(const Common::String &name, int nargs, bool allowRetVal) {
+	if (nargs != 2)
+		return false;
+
+	if (name.equalsIgnoreCase("intersects")) {
+		LC::c_intersects();
+	} else if (name.equalsIgnoreCase("within")) {
+		LC::c_within();
+	} else if (name.equalsIgnoreCase("setScriptList")) {
+		const Datum list = g_lingo->pop();
+		const Datum sprite = g_lingo->pop();
+		g_lingo->push(setSpriteScriptList(sprite, list));
+	} else {
+		return false;
+	}
+
+	if (!allowRetVal)
+		g_lingo->pop();
+	return true;
+}
+
 // Helper: send a message, which no sprite has handled, to the frame script, and then
 // to the movie scripts. Behaviors of other sprites do not get it.
 static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {

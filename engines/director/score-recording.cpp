@@ -291,6 +291,26 @@ void Score::shiftLabels(int position, int offset) {
 	}
 }
 
+// Changes the behaviors of a sprite in all frames of its span
+void Score::setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors) {
+	Channel *channel = _channels[channelId];
+	channel->_sprite->_behaviors = behaviors;
+	_currentFrame->_sprites[channelId]->_behaviors = behaviors;
+
+	_playFromCache = true;
+	const SpriteInfo &span = _currentFrame->_sprites[channelId]->_spriteInfo;
+	for (int i = MAX(span.startFrame, 1); i <= span.endFrame && i <= (int)_scoreCache.size(); i++) {
+		if (channelId < (int)_scoreCache[i - 1]->_sprites.size())
+			_scoreCache[i - 1]->_sprites[channelId]->_behaviors = behaviors;
+	}
+
+	// The new behaviors start with the next visit of the sprite
+	if (channel->_scriptInstanceList.isVoid() && channel->_startFrame > 0) {
+		channel->_scriptInstanceList.type = ARRAY;
+		channel->_scriptInstanceList.u.farr = new FArray;
+	}
+}
+
 // A sprite of D6+ lasts as long as its entry in the sprite list, new ones as long as the channel is not empty
 void Score::updateSpriteSpans() {
 	for (uint channel = 0; channel < _currentFrame->_sprites.size(); channel++) {

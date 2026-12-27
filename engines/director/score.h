@@ -196,6 +196,7 @@ public:
 
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);
+	void setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	void updateBehaviorSpriteNums(const Datum &list);

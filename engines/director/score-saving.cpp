@@ -208,7 +208,7 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 			for (last = first; last + 1 < frames.size(); last++) {
 				if (getSpriteListIdx(*frames[last + 1], channel) != oldId || isUsedAt(last + 1, channel) != isUsed)
 					break;
-				if (!oldId && isUsed && behaviors && serializeBehaviors(*behaviors) != serializeBehaviors(*getBehaviors(*frames[last + 1], channel)))
+				if (!oldId && isUsed && behaviors && *behaviors != *getBehaviors(*frames[last + 1], channel))
 					break;
 			}
 
@@ -246,8 +246,17 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 					break;
 				}
 			}
-			if (behaviors)
-				entries[sprite.id + 1] = serializeBehaviors(*behaviors);
+			if (behaviors) {
+				Common::Array<BehaviorElement> saved = *behaviors;
+				for (auto &behavior : saved) {
+					if (behavior.initializerIndex != BehaviorElement::kNewInitializer)
+						continue;
+					const Common::String &params = behavior.initializerParams;
+					behavior.initializerIndex = entries.size();
+					entries.push_back(ByteArray((const byte *)params.c_str(), params.size() + 1));
+				}
+				entries[sprite.id + 1] = serializeBehaviors(saved);
+			}
 			sprites.push_back(sprite);
 		}
 	}

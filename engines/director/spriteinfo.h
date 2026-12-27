@@ -85,9 +85,18 @@ struct SpriteInfo {
 };
 
 struct BehaviorElement {
+	enum {
+		kNoInitializer = 0,
+		kNewInitializer = -1	///< Set by Lingo, it has no entry in the file yet
+	};
+
 	CastMemberID memberID;
-	int32 initializerIndex = 0;
+	int32 initializerIndex = kNoInitializer;
 	Common::String initializerParams;
+
+	bool operator!=(const BehaviorElement &other) const {
+		return memberID != other.memberID || initializerIndex != other.initializerIndex || initializerParams != other.initializerParams;
+	}
 
 	void read(Common::ReadStreamEndian &stream) {
 		memberID.castLib = (int16)stream.readUint16();

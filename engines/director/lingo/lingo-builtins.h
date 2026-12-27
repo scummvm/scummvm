@@ -132,6 +132,7 @@ bool callBehaviors(const Common::String &name, int nargs, bool allowRetVal);
 Channel *getBehaviorChannel(const Datum &sprite);
 void b_sendAllSprites(int nargs);
 void b_sendSprite(int nargs);
+bool callSpriteFunction(const Common::String &name, int nargs, bool allowRetVal);
 void b_spriteBox(int nargs);
 void b_unLoad(int nargs);
 void b_unLoadCast(int nargs);
