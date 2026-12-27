@@ -2553,6 +2553,10 @@ static Symbol getMessageHandler(AbstractObject *object, const Common::String &ms
 	return object->getObjType() == kScriptObj ? static_cast<ScriptContext *>(object)->getAncestorMethod(msgName) : Symbol();
 }
 
+static bool isObject(const Datum &d) {
+	return d.type == OBJECT || d.type == SPRITEREF || d.type == CASTREF || d.type == CASTLIBREF || d.isArray() || d.type == PARRAY;
+}
+
 static void callObjects(int nargs, bool ancestor) {
 	bool allowRetVal = g_lingo->pop().asInt() != 0;
 	if (nargs < 2) {
@@ -2572,21 +2576,27 @@ static void callObjects(int nargs, bool ancestor) {
 	Datum message = g_lingo->pop();
 	Common::String msgName = message.asString();
 
+	// Methods of other objects than scripts
+	const bool hasMethods = g_director->getVersion() >= 700;
 	const char *error = nullptr;
+	bool isSingle = false;
 	if (message.type != SYMBOL && (message.type != STRING || g_director->getVersion() < 1000))
 		error = "Symbol expected";
-	else if (script.type != OBJECT && script.type != ARRAY && script.type != PARRAY)
+	else if (script.type != OBJECT && script.type != ARRAY && script.type != PARRAY && !(hasMethods && isObject(script)))
 		error = "Object expected";
 
 	// The handlers can change the list
 	Common::Array<Datum> targets;
-	if (script.type == ARRAY) {
+	if (script.isArray()) {
 		targets = script.u.farr->arr;
 	} else if (script.type == PARRAY && g_director->getVersion() >= 800) {
 		for (auto &it : script.u.parr->arr)
 			targets.push_back(it.v);
 	} else if (script.type == OBJECT && getMessageHandler(script.u.obj, msgName, ancestor).type != VOIDSYM) {
 		targets.push_back(script);
+	} else if (!error && hasMethods && !ancestor) {
+		targets.push_back(script);
+		isSingle = true;
 	} else if (!error) {
 		error = "Handler not defined";
 	}
@@ -2600,15 +2610,27 @@ static void callObjects(int nargs, bool ancestor) {
 	MessageCall messageCall(allowRetVal);
 	Datum result;
 	for (auto &target : targets) {
-		if (target.type != OBJECT)
+		if (target.type != OBJECT || getMessageHandler(target.u.obj, msgName, ancestor).type == VOIDSYM) {
+			if (!hasMethods || ancestor || !isObject(target))
+				continue;
+			g_lingo->push(target);
+			for (int i = numExtraArgs - 1; i >= 0; i--)
+				g_lingo->push(extraArgs[i]);
+			if (LC::callOwnMethod(msgName, numExtraArgs + 1, true)) {
+				result = g_lingo->pop();
+			} else {
+				g_lingo->dropStack(numExtraArgs + 1);
+				if (isSingle)
+					g_lingo->lingoError("Handler not defined");
+			}
 			continue;
+		}
 		// A script makes an instance, which is the object
 		if (!ancestor && (msgName.equalsIgnoreCase("new") || msgName.equalsIgnoreCase("birth")) &&
 				target.u.obj->getObjType() == kScriptObj && target.u.obj->getInheritanceLevel() == 1)
 			target = Datum(target.u.obj->clone());
 		const Symbol sym = getMessageHandler(target.u.obj, msgName, ancestor);
-		if (sym.type != VOIDSYM)
-			result = callMessageHandler(sym, target, extraArgs);
+		result = callMessageHandler(sym, target, extraArgs);
 	}
 
 	if (allowRetVal)

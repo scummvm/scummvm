@@ -1949,6 +1949,67 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 	return true;
 }
 
+// Method call on a cast member or sprite, provided by an Asset Xtra
+static bool callAssetMethod(const Common::String &name, int nargs, bool allowRetVal) {
+	const Datum target = g_lingo->peek(nargs - 1);
+	Symbol funcSym;
+	if (target.type == CASTREF) {
+		CastMember *member = g_director->getCurrentMovie()->getCastMember(*target.u.cast);
+		if (member)
+			funcSym = member->getMethod(name);
+	} else if (target.type == SPRITEREF) {
+		if (LB::callSpriteFunction(name, nargs, allowRetVal))
+			return true;
+		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(target.u.i);
+		if (sprite && sprite->_cast)
+			funcSym = sprite->_cast->getSpriteMethod(name);
+		if (funcSym.type == VOIDSYM && LB::callBehaviors(name, nargs, allowRetVal))
+			return true;
+	}
+
+	if (funcSym.type == VOIDSYM)
+		return false;
+	LC::call(funcSym, nargs, allowRetVal);
+	return true;
+}
+
+bool LC::callOwnMethod(const Common::String &name, int nargs, bool allowRetVal) {
+	const Datum target = g_lingo->peek(nargs - 1);
+	Symbol funcSym;
+	switch (target.type) {
+	case OBJECT: {
+		CoreObject *core = dynamic_cast<CoreObject *>(target.u.obj);
+		if (core && core->call(name, nargs, allowRetVal))
+			return true;
+		funcSym = target.u.obj->getMethod(name);
+		break;
+	}
+	case CASTREF:
+	case SPRITEREF:
+		return callAssetMethod(name, nargs, allowRetVal);
+	case ARRAY:
+	case PARRAY:
+	case POINT:
+	case RECT:
+		if (g_lingo->_builtinListHandlers.contains(name) && !name.equalsIgnoreCase("list") && !name.equalsIgnoreCase("listP"))
+			funcSym = g_lingo->_builtinListHandlers[name];
+		else if (target.type == POINT && (name.equalsIgnoreCase("inside") || name.equalsIgnoreCase("map")))
+			funcSym = g_lingo->_builtinFuncs[name];
+		else if (target.type == RECT && (name.equalsIgnoreCase("inflate") || name.equalsIgnoreCase("intersect") || name.equalsIgnoreCase("map") || name.equalsIgnoreCase("offset") || name.equalsIgnoreCase("union")))
+			funcSym = g_lingo->_builtinFuncs[name];
+		break;
+	default:
+		break;
+	}
+
+	if (funcSym.type == VOIDSYM && name.equalsIgnoreCase("ilk"))
+		funcSym = g_lingo->_builtinFuncs["ilk"];
+	if (funcSym.type == VOIDSYM)
+		return false;
+	call(funcSym, nargs, allowRetVal);
+	return true;
+}
+
 void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (debugChannelSet(3, kDebugLingoExec))
 		g_lingo->printArgs(name.c_str(), nargs, "call:");
@@ -2014,28 +2075,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		return;
 	}
 
-	// Method call on a cast member or sprite, provided by an Asset Xtra
-	if (nargs > 0 && g_director->getVersion() >= 700) {
-		Datum firstArg = g_lingo->peek(nargs - 1);
-		if (firstArg.type == CASTREF) {
-			CastMember *member = g_director->getCurrentMovie()->getCastMember(*firstArg.u.cast);
-			if (member)
-				funcSym = member->getMethod(name);
-		} else if (firstArg.type == SPRITEREF) {
-			if (LB::callSpriteFunction(name, nargs, allowRetVal))
-				return;
-			Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(firstArg.u.i);
-			if (sprite && sprite->_cast)
-				funcSym = sprite->_cast->getSpriteMethod(name);
-			if (funcSym.type == VOIDSYM && LB::callBehaviors(name, nargs, allowRetVal))
-				return;
-		}
-
-		if (funcSym.type != VOIDSYM) {
-			call(funcSym, nargs, allowRetVal);
-			return;
-		}
-	}
+	if (nargs > 0 && g_director->getVersion() >= 700 && callAssetMethod(name, nargs, allowRetVal))
+		return;
 
 	bool useListBuiltin = false;
 	if (g_lingo->_builtinListHandlers.contains(name) && nargs >= 1) {

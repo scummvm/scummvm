@@ -127,6 +127,8 @@ void c_callfunc();
 
 void call(const Symbol &targetSym, int nargs, bool allowRetVal);
 void call(const Common::String &name, int nargs, bool allowRetVal);
+// A method of the object which is the first argument, false if it has none of this name
+bool callOwnMethod(const Common::String &name, int nargs, bool allowRetVal);
 
 void c_procret();
 void procret();
