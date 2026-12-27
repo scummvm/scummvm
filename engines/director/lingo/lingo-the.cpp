@@ -142,8 +142,12 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMouseV,			"mouseV",			false, 200, true },	// D2 f
 	{ kTheMouseWord,		"mouseWord",		false, 300, true },	//		D3 f
 	{ kTheMovie,			"movie",			false, 200, true },	// D2 f
+	{ kTheMovieAboutInfo,	"movieAboutInfo",	false, 700, true },	//						D7 f
+	{ kTheMovieCopyrightInfo,"movieCopyrightInfo",false, 700, true },//					D7 f
 	{ kTheMovieFileFreeSize,"movieFileFreeSize",false, 400, true },	//			D4 f
 	{ kTheMovieFileSize,	"movieFileSize",	false, 400, true },	//			D4 f
+	{ kTheMovieImageCompression,"movieImageCompression",false, 800, false },//				D8 p
+	{ kTheMovieImageQuality,"movieImageQuality",false, 800, false },//						D8 p
 	{ kTheMovieName,		"movieName",		false, 400, true },	//			D4 f
 	{ kTheMoviePath,		"moviePath",		false, 400, true },	//			D4 f
 	{ kTheMultiSound,		"multiSound",		false, 300, true },	//		D3.1 f
@@ -1054,6 +1058,20 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.type = STRING;
 		d.u.s = new Common::String(movie->getMacName());
 		break;
+	case kTheMovieAboutInfo:
+		// 0 without the text in the file
+		d = movie->_hasAboutInfo ? Datum(movie->_aboutInfo) : Datum(0);
+		break;
+	case kTheMovieCopyrightInfo:
+		d = movie->_hasCopyrightInfo ? Datum(movie->_copyrightInfo) : Datum(0);
+		break;
+	case kTheMovieImageCompression:
+		d = Common::String(movie->_imageCompression == kImageCompressionJpeg ? "jpeg" : "standard");
+		d.type = SYMBOL;
+		break;
+	case kTheMovieImageQuality:
+		d = movie->_imageQuality;
+		break;
 	case kTheMovieFileFreeSize:
 		d = 0;	// Let's pretend the movie is compactified
 		break;
@@ -1740,8 +1758,31 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			if (it.equalsIgnoreCase(*d.u.s))
 				_soundDevice = it;
 		break;
+	case kTheMovieImageCompression:
+	case kTheMovieImageQuality: {
+		const bool isQuality = entity == kTheMovieImageQuality;
+		const int value = d.type == INT || d.type == FLOAT ? d.asInt() : -1;
+		if (isQuality ? value < 0 || value > 100
+				: d.type != SYMBOL || (!d.u.s->equalsIgnoreCase("standard") && !d.u.s->equalsIgnoreCase("jpeg"))) {
+			lingoError("Wrong type");
+			break;
+		}
+		if (isQuality)
+			movie->_imageQuality = value;
+		else
+			movie->_imageCompression = d.u.s->equalsIgnoreCase("jpeg") ? kImageCompressionJpeg : kImageCompressionStandard;
+		Cast *cast = movie->getCast();
+		if (cast->_version >= kFileVer800) {
+			cast->_field17 = movie->_imageCompression;
+			cast->_field26 = movie->_imageQuality;
+			cast->_hasChangedSettings = true;
+		}
+		break;
+	}
 	case kTheDisplayTemplate:
 	case kTheMarkerList:
+	case kTheMovieAboutInfo:
+	case kTheMovieCopyrightInfo:
 	case kTheSoundDeviceList:
 		lingoError("Cannot set this property");
 		break;

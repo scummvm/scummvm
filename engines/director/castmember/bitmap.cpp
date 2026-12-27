@@ -1411,7 +1411,7 @@ static const struct {
 };
 
 bool BitmapCastMember::hasProp(const Common::String &propName) {
-	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
+	if (g_director->getVersion() >= 800 && (propName.equalsIgnoreCase("image") || propName.equalsIgnoreCase("imageCompression") || propName.equalsIgnoreCase("imageQuality")))
 		return true;
 	if (g_director->getVersion() >= 700) {
 		if (propName.equalsIgnoreCase("alphaThreshold"))
@@ -1426,6 +1426,15 @@ bool BitmapCastMember::hasProp(const Common::String &propName) {
 Datum BitmapCastMember::getProp(const Common::String &propName) {
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
 		return Datum(new ImageObject(CastMemberID(_castId, _cast->_castLibID)));
+	if (g_director->getVersion() >= 800 && (propName.equalsIgnoreCase("imageCompression") || propName.equalsIgnoreCase("imageQuality"))) {
+		const CastMemberInfo *info = getInfo();
+		const uint32 value = info ? info->imageQuality : (uint32)CastMemberInfo::kDefaultImageQuality;
+		if (propName.equalsIgnoreCase("imageQuality"))
+			return Datum((int)(value >> 16 & 0xff));
+		Datum d(Common::String(value >> 24 == kImageCompressionJpeg ? "jpeg" : value >> 24 == kImageCompressionStandard ? "standard" : "movieSetting"));
+		d.type = SYMBOL;
+		return d;
+	}
 	if (g_director->getVersion() >= 700) {
 		if (propName.equalsIgnoreCase("alphaThreshold"))
 			return Datum((int)_alphaThreshold);
@@ -1436,12 +1445,34 @@ Datum BitmapCastMember::getProp(const Common::String &propName) {
 	return CastMember::getProp(propName);
 }
 
+// Only kept for saving
+void BitmapCastMember::setImageQuality(bool isCompression, const Datum &value) {
+	int number = value.type == INT || value.type == FLOAT ? value.asInt() : -1;
+	bool isValid = number >= 0 && number <= 100;
+	if (isCompression) {
+		const Common::String name = value.type == SYMBOL ? *value.u.s : Common::String();
+		number = name.equalsIgnoreCase("jpeg") ? kImageCompressionJpeg : name.equalsIgnoreCase("standard") ? kImageCompressionStandard : kImageCompressionMovie;
+		isValid = number != kImageCompressionMovie || name.equalsIgnoreCase("movieSetting");
+	}
+	CastMemberInfo *info = getInfo();
+	if (!isValid || !info) {
+		g_lingo->lingoError("Value out of range");
+		return;
+	}
+	info->imageQuality = isCompression ? (info->imageQuality & 0xffffff) | (uint32)number << 24 : (info->imageQuality & 0xff00ffff) | (uint32)number << 16;
+	setEdited();
+}
+
 void BitmapCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) {
 		if (const ImageObject *image = LingoValues::toImage(value))
 			setImage(*image);
 		else
 			g_lingo->lingoError("Image expected");
+		return;
+	}
+	if (g_director->getVersion() >= 800 && (propName.equalsIgnoreCase("imageCompression") || propName.equalsIgnoreCase("imageQuality"))) {
+		setImageQuality(propName.equalsIgnoreCase("imageCompression"), value);
 		return;
 	}
 	if (g_director->getVersion() >= 700) {

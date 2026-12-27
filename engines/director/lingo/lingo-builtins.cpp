@@ -477,11 +477,7 @@ static const BuiltinProto builtins[] = {
    lastChannel			//			D7
    modified				//	D5
    modifyName			//	D5
-   movieAboutInfo		//			D7
-   movieCopyrightInfo	//			D7
    movieFileVersion		//				D8
-   movieImageCompression//				D8
-   movieImageQuality	//				D8
    name					//	D5
    okToQueryKeyboard	//				D8.5
    pathName				//	D5

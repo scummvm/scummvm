@@ -216,6 +216,10 @@ public:
 	Common::String _createdBy;
 	Common::String _changedBy;
 	Common::String _origDirectory;
+	Common::String _copyrightInfo, _aboutInfo;	// D7+
+	bool _hasCopyrightInfo = false, _hasAboutInfo = false;
+	int _imageCompression = kImageCompressionStandard;	// D8+
+	int _imageQuality = 80;
 	Common::String _windowTitle, _windowTrayTooltip;	// D10+
 	bool _isWindowTitleChanged = false;
 	CastMemberID _defaultPalette;

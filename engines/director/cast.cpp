@@ -796,8 +796,15 @@ void Cast::updateConfig(Common::Array<byte> &config, uint16 first, uint16 last) 
 }
 
 void Cast::updateSettings(Common::Array<byte> &config) {
+	if (config.size() < 68)
+		return;
+
+	config[30] = _field17;
+	config[53] = _field26;
+	WRITE_BE_UINT32(&config[64], computeChecksum());
 	if (config.size() < 100) {
-		warning("Cast::updateSettings(): The movie is too old to keep the display template");
+		if (_vm->getVersion() >= 1000)
+			warning("Cast::updateSettings(): The movie is too old to keep the display template");
 		return;
 	}
 	WRITE_BE_UINT32(&config[44], _field23);
@@ -1142,6 +1149,11 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 	if (_version >= kFileVer800) {
 		setInfoTime(items, 17, ci->creationTime);
 		setInfoTime(items, 18, ci->modifiedTime);
+	}
+	if (ci->imageQuality != CastMemberInfo::kDefaultImageQuality || items.size() > 21) {
+		InfoItem quality(4);
+		WRITE_BE_UINT32(quality.data(), ci->imageQuality);
+		setInfoItem(items, 21, quality);
 	}
 	setInfoString(items, 20, ci->comments, false);
 	if (items.size() > 20 && !items[20].empty() && items[20].back())
@@ -1863,7 +1875,9 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		warning("Cast::loadCastInfo(): BUILDBOT: extra %d strings for castid %d", castInfo.strings.size() - 15, id);
 		// fallthrough
 	case 21:
-		if (castInfo.strings[21].len != 4) {
+		if (!castInfo.strings[21].len) {
+			// Not set, the default stays
+		} else if (castInfo.strings[21].len != 4) {
 			warning("Cast::loadCastInfo(): BUILDBOT: INCORRECT imageQuality for castid %d", id);
 			Common::hexdump(castInfo.strings[21].data, castInfo.strings[21].len);
 		} else {

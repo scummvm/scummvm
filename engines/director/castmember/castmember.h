@@ -212,6 +212,8 @@ enum {
 };
 
 struct CastMemberInfo {
+	static const uint32 kDefaultImageQuality = (uint32)kImageCompressionMovie << 24 | 80 << 16;
+
 	// Header
 	uint32 unk1;
 	uint32 unk2;
@@ -244,7 +246,7 @@ struct CastMemberInfo {
 	uint32 modifiedTime;		//        (removed on protecting)
 	Common::String modifiedBy;	//        (removed on protecting)
 	Common::String comments;	// 20     (removed on protecting, but could be retained)
-	uint32 imageQuality;		// 21
+	uint32 imageQuality;		// 21: the compression in the highest byte, the quality in the next one
 	Common::Array<Common::Array<byte> > entries;	// All of them, as they were in the file
 	Common::Array<byte> header;	// Its unknown end
 
@@ -254,7 +256,7 @@ struct CastMemberInfo {
 		isExternal = false;
 		creationTime = 0;
 		modifiedTime = 0;
-		imageQuality = 0;
+		imageQuality = kDefaultImageQuality;
 	}
 
 	bool isUncompiled() const { return !scriptId && (flags & kCastInfoScriptChanged) && !script.empty(); }

@@ -307,6 +307,11 @@ bool Movie::loadArchive() {
 	if (!_cast->loadConfig())
 		return false;
 
+	if (_cast->_version >= kFileVer800) {
+		_imageCompression = _cast->_field17;
+		_imageQuality = _cast->_field26;
+	}
+
 	if ((r = _movieArchive->getMovieResourceIfPresent(MKTAG('X', 'T', 'R', 'l'))) != nullptr) {
 		loadXtraList(*r);
 		delete r;
@@ -524,6 +529,12 @@ void Movie::loadFileInfo(Common::SeekableReadStreamEndian &stream) {
 		_createdBy = fileInfo.strings[2].readString();
 	if (fileInfo.strings.size() >= 4)
 		_origDirectory = fileInfo.strings[3].readString();
+	_hasCopyrightInfo = fileInfo.strings.size() >= 8 && fileInfo.strings[7].len;
+	if (_hasCopyrightInfo)
+		_copyrightInfo = fileInfo.strings[7].readString();
+	_hasAboutInfo = fileInfo.strings.size() >= 9 && fileInfo.strings[8].len;
+	if (_hasAboutInfo)
+		_aboutInfo = fileInfo.strings[8].readString();
 	if (fileInfo.strings.size() >= 10 && _version >= kFileVer1000)
 		_windowTitle = fileInfo.strings[9].readString();
 	if (fileInfo.strings.size() >= 11 && _version >= kFileVer1000)

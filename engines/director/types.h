@@ -438,6 +438,13 @@ enum LPPFlag {
 	kLPPNeedOperands = 1 << 3,	// With kLPPTrimGarbage: "18 -" is an error, not 18
 };
 
+// How bitmaps are compressed in a movie for the web, since Director 8
+enum ImageCompression {
+	kImageCompressionMovie = 251,	// As the movie says
+	kImageCompressionJpeg = 253,
+	kImageCompressionStandard = 254
+};
+
 // How movies of Director 10 and later want their window
 enum WindowFlag {
 	kWindowFlagResizable = 1 << 1,

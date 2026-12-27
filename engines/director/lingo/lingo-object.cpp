@@ -1150,6 +1150,9 @@ static Common::String getCoreEntity(const Common::String &object, const Common::
 		return "movieFileSize";
 	if (object == "_movie" && propName.equalsIgnoreCase("fileFreeSize"))
 		return "movieFileFreeSize";
+	if (object == "_movie" && (propName.equalsIgnoreCase("aboutInfo") || propName.equalsIgnoreCase("copyrightInfo") ||
+			propName.equalsIgnoreCase("imageCompression") || propName.equalsIgnoreCase("imageQuality")))
+		return "movie" + propName;
 	if (object == "_player" && propName.equalsIgnoreCase("searchPathList"))
 		return "searchPaths";
 	if (propName.equalsIgnoreCase("traceScript"))
