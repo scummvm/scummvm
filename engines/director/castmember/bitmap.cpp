@@ -206,9 +206,10 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 		_regY = stream.readUint16();
 		_regX = stream.readUint16();
 
-		_updateFlags = stream.readByte();
+		// Files of Director 6 leave this byte out when the bitmap has only one bit
+		if (stream.pos() < stream.size())
+			_updateFlags = stream.readByte();
 
-		// 22 bytes
 		// This is color image flag
 		if (_pitch & 0x8000) {
 			_pitch &= 0x3fff;
