@@ -231,6 +231,7 @@ void CDROMXObj::close(ObjectType type) {
 enum {
 	kFramesPerSecond = 75,
 	kLeadIn = 2 * kFramesPerSecond,
+	kScanSpeed = 10,	// shortcut: guessed, only the drive knows it, measure when a real one is at hand
 	kMaxTracks = 99
 };
 
@@ -295,6 +296,7 @@ void AudioDisc::start() {
 	_playingTrack = trackAt(_position);
 	_startPosition = _position;
 	_startTime = g_system->getMillis();
+	_scanSpeed = 0;
 	_state = kPlaying;
 	if (isData(_playingTrack))
 		return;		// Silent
@@ -305,12 +307,13 @@ void AudioDisc::start() {
 void AudioDisc::update() {
 	if (_state != kPlaying)
 		return;
-	_position = _startPosition + (int)((uint64)(g_system->getMillis() - _startTime) * kFramesPerSecond / 1000);
+	const int frames = (int)((uint64)(g_system->getMillis() - _startTime) * kFramesPerSecond / 1000);
+	_position = MAX(_startPosition + frames * (_scanSpeed ? _scanSpeed : 1), (int)kLeadIn);
 	if (_position >= _stop) {
 		_position = _stop;
 		_state = kCompleted;
 		g_system->getAudioCDManager()->stop();
-	} else if (trackAt(_position) != _playingTrack) {
+	} else if (!_scanSpeed && trackAt(_position) != _playingTrack) {
 		start();
 	}
 }
@@ -328,6 +331,13 @@ void AudioDisc::playTrack(int track) {
 		first++;
 	_stop = _end;
 	play(_tracks[CLIP(track, first, numTracks()) - 1].start);
+}
+
+// shortcut: silent, a drive plays short pieces while it scans
+void AudioDisc::scan(int frame, bool isBackward) {
+	play(frame);
+	g_system->getAudioCDManager()->stop();
+	_scanSpeed = isBackward ? -kScanSpeed : kScanSpeed;
 }
 
 void AudioDisc::pause() {
@@ -634,8 +644,40 @@ void CDROMXObj::m_totalTime(int nargs) {
 	pushTime(disc, disc->_end);
 }
 
-XOBJSTUB(CDROMXObj::m_scanFwd, "")
-XOBJSTUB(CDROMXObj::m_scanBwd, "")
-XOBJSTUB(CDROMXObj::m_stopScan, "")
+static void scan(bool isBackward) {
+	AudioDisc *disc = getDisc();
+	const bool untilRelease = g_lingo->pop().asInt();
+	DiscTime time;
+	time.pop();
+	if (!checkDisc(disc))
+		return;
+	disc->scan(time.toFrames(), isBackward);
+	if (untilRelease) {
+		while (g_system->getEventManager()->getButtonState() && !g_director->shouldQuit()) {
+			g_director->processSysEvents();
+			g_director->draw();
+			g_director->delayMillis(10);
+		}
+		disc->update();
+		disc->play(disc->_position);
+	}
+	pushResult();
+}
+
+void CDROMXObj::m_scanFwd(int nargs) {
+	scan(false);
+}
+
+void CDROMXObj::m_scanBwd(int nargs) {
+	scan(true);
+}
+
+void CDROMXObj::m_stopScan(int nargs) {
+	AudioDisc *disc = getDisc();
+	if (!checkDisc(disc))
+		return;
+	disc->play(disc->_position);
+	pushResult();
+}
 
 } // End of namespace Director

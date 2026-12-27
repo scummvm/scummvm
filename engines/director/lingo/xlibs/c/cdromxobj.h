@@ -52,6 +52,7 @@ public:
 	void update();
 	void play(int frame);
 	void playTrack(int track);
+	void scan(int frame, bool isBackward);
 	void pause();
 	void resume();
 	void stop();
@@ -74,6 +75,7 @@ private:
 
 	Common::Array<Track> _tracks;	// The first one has the number 1
 	int _playingTrack = 0;
+	int _scanSpeed = 0;	// 0 while it plays normally
 	int _startPosition = 0;
 	uint32 _startTime = 0;
 };
