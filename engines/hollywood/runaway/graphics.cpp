@@ -203,7 +203,7 @@ bool RoomGraphic::loadWideFrame(Common::Array<byte> data, uint runs) {
 
 int RoomGraphic::spanStride(byte mode) const {
 	if (_format == kWideAnimation || _format == kWidePatch) {
-		static const int sizes[] = {2, 3, 0, 0, 1, 4};
+		static const int sizes[] = {2, 3, 0, 0, 1, 4, 3, 4, 0};
 		return mode < ARRAYSIZE(sizes) ? sizes[mode] : -1;
 	}
 	return mode < 2 ? (_format == kMask ? 0 : 2) + mode : -1;
@@ -293,12 +293,16 @@ void RoomGraphic::getCoverageMask(uint frame, Common::Array<byte> &mask, uint wi
 	}
 }
 
+static bool isShadow(byte mode) {
+	return mode == 3 || mode == 4 || mode == 8;
+}
+
 // Player frames are composed before scaling. Keep the edges and the
 // projected shadow translucent until the finished actor is drawn.
-static void drawSpriteSpan(uint32 *dst, const Graphics::PixelFormat &format, const byte *src, uint count, byte mode) {
+static void drawSpriteSpan(uint32 *dst, const Graphics::PixelFormat &format, const byte *src, uint count, byte mode, byte opacity) {
 	for (uint i = 0; i < count; ++i, ++dst) {
-		if (mode == 3 || mode == 4) {
-			const byte shadow = mode == 3 ? 128 : *src++;
+		if (isShadow(mode)) {
+			const byte shadow = mode == 3 ? 128 : mode == 4 ? *src++ : 255;
 			if (!*dst) {
 				*dst = format.ARGBToColor(shadow, 0, 0, 0);
 			} else if (shadow) {
@@ -322,11 +326,25 @@ static void drawSpriteSpan(uint32 *dst, const Graphics::PixelFormat &format, con
 			const byte alpha = mode == 0 ? 255 : *src++;
 			if (alpha)
 				*dst = format.ARGBToColor(alpha, r, g, b);
+		} else if (mode == 6 || mode == 7) {
+			// 24-bit colors are stored as blue, green, red and an optional straight alpha.
+			const byte alpha = (mode == 6 ? 255 : src[3]) * opacity / 255;
+			if (alpha == 255) {
+				*dst = format.ARGBToColor(alpha, src[2], src[1], src[0]);
+			} else if (alpha) {
+				byte under, r, g, b;
+				format.colorToARGB(*dst, under, r, g, b);
+				const uint top = alpha * 255, bottom = (255 - alpha) * under, total = top + bottom;
+				*dst = format.ARGBToColor((total + 127) / 255, (src[2] * top + r * bottom) / total,
+					(src[1] * top + g * bottom) / total, (src[0] * top + b * bottom) / total);
+			}
+			src += mode == 6 ? 3 : 4;
 		}
 	}
 }
 
-void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {
+void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background,
+		Part part, byte opacity) const {
 	if (frame >= frameCount() || ((_format == kMask || _format == kGlass) && !background))
 		return;
 	uint at = _offsets[frame];
@@ -346,7 +364,9 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 			continue;
 		if (surface.format.bytesPerPixel == 4) {
 			assert(_format == kWideAnimation);
-			drawSpriteSpan((uint32 *)surface.getBasePtr(x + first, y), surface.format, pixels + first * stride, last - first, mode);
+			if (part != kWhole && isShadow(mode) != (part == kShadow))
+				continue;
+			drawSpriteSpan((uint32 *)surface.getBasePtr(x + first, y), surface.format, pixels + first * stride, last - first, mode, opacity);
 			continue;
 		}
 		const uint16 *room = nullptr;

@@ -53,9 +53,11 @@ inline uint16 blendRunaway565(uint16 source, uint16 destination, uint alpha) {
 
 // Runaway 2 uses 8-bit span lengths for animations and 16-bit lengths for
 // still overlays. Runaway 3 uses 16-bit lengths throughout, including player sprites.
+// The Next BIG Thing adds 24-bit spans to the same layout.
 class RoomGraphic {
 public:
 	enum Format { kAnimation, kPatch, kMask, kPackedAnimation, kGlass, kWideAnimation, kWidePatch };
+	enum Part { kWhole, kBody, kShadow };
 	bool load(ChunkArchive &archive, uint chunk, Format format);
 	bool loadInterface(Common::File &file, uint chunk);
 	bool loadPatch(Common::Array<byte> data, Format format = kPatch);
@@ -66,8 +68,9 @@ public:
 	bool covers(uint frame, int x, int y) const;
 	void getCoverageMask(uint frame, Common::Array<byte> &mask, uint width, uint height) const;
 	uint frameCount() const { return _offsets.size(); }
+	// The parts are for 32-bit surfaces, where the shadow can need a color of its own.
 	void draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame = 0,
-			const Graphics::ManagedSurface *background = nullptr) const;
+			const Graphics::ManagedSurface *background = nullptr, Part part = kWhole, byte opacity = 255) const;
 
 private:
 	bool readFrames(const byte *descriptors, uint frames, uint start);
