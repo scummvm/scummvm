@@ -420,6 +420,7 @@ public:
 	Common::String normalizeXLibName(Common::String name);
 	void openXLib(Common::String name, ObjectType type, const Common::Path &path);
 	void closeXLib(Common::String name);
+	bool openXtraWithHandler(const Common::String &handler);
 	void closeOpenXLibs();
 	void reloadOpenXLibs();
 

@@ -673,6 +673,31 @@ void Lingo::closeXLib(Common::String name) {
 	}
 }
 
+// Projectors can contain the Xtras which come with Director, there is no file of them then
+bool Lingo::openXtraWithHandler(const Common::String &handler) {
+	static const struct {
+		const char *name;
+		const BuiltinProto *builtins;
+	} xtras[] = {
+		{ FileIOXtra::xlibName,				FileIOXtra::builtins },
+		{ MuiXtra::xlibName,				MuiXtra::builtins },
+		{ NetLingoXtra::xlibName,			NetLingoXtra::builtins },
+		{ QTSupport::xlibName,				QTSupport::builtins },
+		{ RealMediaSupportXtra::xlibName,	RealMediaSupportXtra::builtins },
+		{ SpeechXtraXtra::xlibName,			SpeechXtraXtra::builtins },
+		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins }
+	};
+	for (uint i = 0; i < ARRAYSIZE(xtras); i++) {
+		for (const BuiltinProto *b = xtras[i].builtins; b->name; b++) {
+			if (!handler.equalsIgnoreCase(b->name) || b->version > _vm->getVersion() || _openXLibs.contains(normalizeXLibName(xtras[i].name)))
+				continue;
+			openXLib(xtras[i].name, kXtraObj, Common::Path());
+			return true;
+		}
+	}
+	return false;
+}
+
 void Lingo::closeOpenXLibs() {
 	for (auto &it : _openXLibs) {
 		// does not affect Xtras

@@ -2140,6 +2140,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		}
 	}
 
+	if (funcSym.type == VOIDSYM && g_director->getVersion() >= 500 && g_lingo->openXtraWithHandler(name))
+		funcSym = g_lingo->_builtinFuncs[name];
+
 	// use lingo-the as fallback. we can only use functions as fallback, not properties
 	if (funcSym.type == VOIDSYM && g_lingo->_theEntities.contains(name) && g_lingo->_theEntities[name]->isFunction) {
 		Datum id;
