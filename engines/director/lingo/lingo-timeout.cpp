@@ -179,6 +179,16 @@ static void callTarget(const Symbol &method, const Datum &target, const Datum &t
 	g_lingo->execute();
 }
 
+// A sprite stands for its behaviors
+static bool callBehaviors(const Common::String &handler, const Datum &target, const Datum &timeout) {
+	g_lingo->push(target);
+	g_lingo->push(timeout);
+	if (LB::callBehaviors(handler, 2, false))
+		return true;
+	g_lingo->dropStack(2);
+	return false;
+}
+
 void checkTimeouts() {
 	// The last one goes first, the handlers may add and remove timers
 	for (int i = (int)getTimeouts().size() - 1; i >= 0; i--) {
@@ -196,7 +206,9 @@ void checkTimeouts() {
 			method = target.u.obj->getMethod(handler);
 		if (method.type == VOIDSYM)
 			method = g_lingo->getHandler(handler);
-		if (method.type != VOIDSYM) {
+		if (target.type == SPRITEREF && callBehaviors(handler, target, d)) {
+			debugC(3, kDebugLingoExec, "LingoTimeout::checkTimeouts(): %s calls %s of sprite %d", timeout->asString().c_str(), handler.c_str(), target.u.i);
+		} else if (method.type != VOIDSYM) {
 			debugC(3, kDebugLingoExec, "LingoTimeout::checkTimeouts(): %s calls %s", timeout->asString().c_str(), handler.c_str());
 			callTarget(method, target, d);
 		} else {
