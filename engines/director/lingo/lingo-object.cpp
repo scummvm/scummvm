@@ -200,6 +200,7 @@
 #include "director/lingo/xtras/r/rtk.h"
 #include "director/lingo/xtras/s/scrnutil.h"
 #include "director/lingo/xtras/s/smacker.h"
+#include "director/lingo/xtras/s/speechxtra.h"
 #include "director/lingo/xtras/s/staytoonedhall.h"
 #include "director/lingo/xtras/s/staytoonedball.h"
 #include "director/lingo/xtras/s/staytoonedglop.h"
@@ -488,6 +489,7 @@ static const struct XLibProto {
 	XLIBDEF(SmallUtilXObj,		kXObj,			400),	// D4
 	XLIBDEF(SoundJam,			kXObj,			400),	// D4
 	XLIBDEF(SpaceMgr,			kXObj,			400),	// D4
+	XLIBDEF(SpeechXtraXtra,			kXtraObj,					1000),	// D10
 	XLIBDEF(StageControlXObj,			kXObj,					300),	// D3
 	XLIBDEF(StageTCXObj,		kXObj,			400),	// D4
 	XLIBDEF(StageToCastXObj,			kXObj,					400),	// D4

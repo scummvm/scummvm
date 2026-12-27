@@ -249,6 +249,7 @@ MODULE_OBJS = \
 	lingo/xtras/s/scrnutil.o \
 	lingo/xtras/s/setmouse.o \
 	lingo/xtras/s/smacker.o \
+	lingo/xtras/s/speechxtra.o \
 	lingo/xtras/s/staytoonedball.o \
 	lingo/xtras/s/staytoonedglop.o \
 	lingo/xtras/s/staytoonedhall.o \
