@@ -268,7 +268,14 @@ short		{ count(); return tSHORT; }
 sound		{ count(); return tSOUND; }
 sprite			{ count(); return tSPRITE; }
 starts		{ count(); return tSTARTS; }
-tell		{ count(); return tTELL; }
+tell		{
+		count();
+		if (g_director->getVersion() < 400) {
+			yylval.s = new Common::String(yytext);
+			return tVARID;
+		}
+		return tTELL;
+	}
 the			{ count(); return tTHE; }
 then		{ count(); return tTHEN; }
 time		{ count(); return tTIME; }
