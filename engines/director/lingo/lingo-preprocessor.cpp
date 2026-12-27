@@ -80,14 +80,20 @@ Common::U32String LingoCompiler::codePreprocessor(const Common::U32String &code,
 	// \xAC\n  ->  \xAC
 	// This will greatly simplify newline processing, still leaving
 	// the line number tracking intact
+	// Movies since D8 have a backslash instead, and those since D8.5 only that.
+	const int version = g_director->getVersion();
 	while (*s) {
-		if (*s == CONTINUATION) {
+		if (version >= 800 && *s == '\\' && *(s + 1) == '\r') {
+			res += CONTINUATION;
+			s += 2;
+			continue;
+		} else if (*s == CONTINUATION && version < 850) {
 			res += *s++;
 			if (!*s)	// Who knows, maybe it is the last symbol in the script
 				break;
 			s++;
 			continue;
-		} else if (*s == 0xFF82) {	// Misparsed Japanese continuation
+		} else if (*s == 0xFF82 && version < 850) {	// Misparsed Japanese continuation
 			if (!*(s+1)) { // EOS - write as is and finish up
 				res += *s++;
 				break;
