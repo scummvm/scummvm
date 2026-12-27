@@ -253,6 +253,7 @@ MODULE_OBJS = \
 	lingo/xtras/s/staytoonedober.o \
 	lingo/xtras/s/staytoonedtoon.o \
 	lingo/xtras/t/timextra.o \
+	lingo/xtras/v/vlist.o \
 	lingo/xtras/x/xsound.o
 
 # Shockwave 3D needs a renderer. The same condition is in types.h
