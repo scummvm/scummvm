@@ -502,7 +502,7 @@ int getFrameRateD2(byte rate) {
 uint32 Cast::getStageColor() const {
 	if (_D7stageColorIsRGB)
 		return g_director->_wm->findBestColor(_D7stageColorR, _D7stageColorG, _D7stageColorB);
-	return g_director->transformColor(humanVersion(_fileVersion) < 700 ? _stageColor : _D7stageColorR);
+	return g_director->transformColor(humanVersion(_version) < 700 ? _stageColor : _D7stageColorR);
 }
 
 bool Cast::loadConfig() {
