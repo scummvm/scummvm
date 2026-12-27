@@ -25,6 +25,7 @@
 #include "common/scummsys.h"
 
 #include "common/func.h"
+#include "common/rect.h"
 
 #include "scooby/assets/rom.h"
 #include "scooby/rooms/actor_animator.h"
@@ -122,14 +123,13 @@ private:
 		}
 	};
 
-	void buildShaggyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-										 int16 movementScale);
-	void buildShaggyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-										  int16 movementScale);
-	void appendShaggyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-										  int16 movementScale);
-	void appendShaggyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-										   int16 movementScale);
+	// Returns one of the active room's two route waypoints (waypointIndex 0 or 1) in room pixels.
+	Common::Point readRouteWaypoint(int waypointIndex) const;
+
+	// Fills the step and position fields of one queued route point (movementPointIndex 0 or 1) for the segment
+	// from a route waypoint (waypointIndex 0 or 1) to the given target. The point's target is set by the caller.
+	void buildShaggyRouteSegment(int movementPointIndex, int waypointIndex, int16 targetX, int16 targetY,
+								 int16 movementScale);
 
 	VelocityResult computeMovementVelocityFromStagedOrigin(int originXFixed, int originYFixed,
 														   int16 targetX,
@@ -137,8 +137,8 @@ private:
 
 	static uint16 divideUnsignedWordPreservingOverflow(uint32 dividend, uint16 divisor);
 
-	bool tracePathFromFirstWaypoint(int16 targetX, int16 targetY);
-	bool tracePathFromSecondWaypoint(int16 targetX, int16 targetY);
+	// Returns true when the path from a route waypoint (waypointIndex 0 or 1) to the target hits a collision.
+	bool tracePathFromWaypoint(int waypointIndex, int16 targetX, int16 targetY);
 	uint16 classifyShaggyWaypointVisibility();
 	bool traceShaggyPathToTarget(int16 targetX, int16 targetY);
 	bool tracePathFromStagedOrigin(int originXFixed, int originYFixed, int16 targetX,
@@ -149,14 +149,9 @@ private:
 							   int16 animationBias, uint16 encodedObjectId,
 							   bool resetMovementPointIndex);
 
-	void buildScoobyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-											  int16 movementScale);
-	void buildScoobyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-											   int16 movementScale);
-	void appendScoobyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-											   int16 movementScale);
-	void appendScoobyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-												int16 movementScale);
+	// Scooby's version of buildShaggyRouteSegment.
+	void buildScoobyRouteSegment(int movementPointIndex, int waypointIndex, int16 targetX, int16 targetY,
+								 int16 movementScale);
 	uint16 classifyScoobyWaypointVisibility();
 	bool traceScoobyPathToTarget(int16 targetX, int16 targetY);
 	VelocityResult computeScoobyMovementVelocity(int16 targetX, int16 targetY,

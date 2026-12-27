@@ -130,173 +130,75 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorToRoomPosition(int16 targetX, 
 									 true);
 	}
 
-	int waypointDataOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int16 firstWaypointRawX = _rom.readInt16(waypointDataOffset);
-	int16 firstWaypointRawY = _rom.readInt16(waypointDataOffset + 2);
-	int16 secondWaypointRawX = _rom.readInt16(waypointDataOffset + 4);
-	int16 secondWaypointRawY = _rom.readInt16(waypointDataOffset + 6);
-	int16 firstWaypointX = static_cast<int16>(firstWaypointRawX << 3);
-	int16 firstWaypointY = static_cast<int16>(firstWaypointRawY << 3);
-	int16 secondWaypointX = static_cast<int16>(secondWaypointRawX << 3);
-	int16 secondWaypointY = static_cast<int16>(secondWaypointRawY << 3);
-
-	// when both waypoints are visible, compare their raw signed squared
-	// magnitudes with 32-bit wrapping, then retain both selected-waypoint-to-target trace outcomes.
+	// Pick the waypoint to route through: the only visible one, or with both visible, the one whose raw
+	// coordinates have the larger squared magnitude (32-bit wrapping, as in the original).
+	int waypointIndex;
 	if (visibleWaypoints == 3) {
-		int firstSquaredMagnitude = firstWaypointRawX * firstWaypointRawX + firstWaypointRawY *
-																				firstWaypointRawY;
+		int waypointDataOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
+		int16 firstWaypointRawX = _rom.readInt16(waypointDataOffset);
+		int16 firstWaypointRawY = _rom.readInt16(waypointDataOffset + 2);
+		int16 secondWaypointRawX = _rom.readInt16(waypointDataOffset + 4);
+		int16 secondWaypointRawY = _rom.readInt16(waypointDataOffset + 6);
+		int firstSquaredMagnitude = firstWaypointRawX * firstWaypointRawX + firstWaypointRawY * firstWaypointRawY;
 		int secondSquaredMagnitude =
 			secondWaypointRawX * secondWaypointRawX + secondWaypointRawY * secondWaypointRawY;
-		if (firstSquaredMagnitude < secondSquaredMagnitude) {
-			if (tracePathFromSecondWaypoint(targetX, targetY)) {
-				return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias,
-											 encodedObjectId,
-											 true);
-			}
+		waypointIndex = firstSquaredMagnitude < secondSquaredMagnitude ? 1 : 0;
+	} else {
+		// Mask one uses the first waypoint; every other nonzero mask (two) uses the second.
+		waypointIndex = visibleWaypoints == 1 ? 0 : 1;
+	}
 
-			_state.shaggyActorMovementPoints[0].targetX = targetX;
-			_state.shaggyActorMovementPoints[0].targetY = targetY;
-			buildShaggyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-			_state.shaggyActorMovementPointIndex = 1;
-			return moveShaggyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias,
-										 encodedObjectId, false);
-		}
+	Common::Point waypoint = readRouteWaypoint(waypointIndex);
 
-		if (tracePathFromFirstWaypoint(targetX, targetY)) {
-			return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId,
-										 true);
-		}
-
+	// Two segments, Shaggy -> waypoint -> target, when the waypoint has a clear path to the target.
+	if (!tracePathFromWaypoint(waypointIndex, targetX, targetY)) {
 		_state.shaggyActorMovementPoints[0].targetX = targetX;
 		_state.shaggyActorMovementPoints[0].targetY = targetY;
-		buildShaggyRouteFromFirstWaypoint(targetX, targetY, movementScale);
+		buildShaggyRouteSegment(0, waypointIndex, targetX, targetY, movementScale);
 		_state.shaggyActorMovementPointIndex = 1;
-		return moveShaggyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias,
-									 encodedObjectId, false);
+		return moveShaggyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, encodedObjectId, false);
 	}
 
-	// visibility mask one first tries a two-segment route through waypoint one,
-	// then preserves the blocked-first/clear-second three-segment route and its reverse queue order.
-	if (visibleWaypoints == 1) {
-		if (!tracePathFromFirstWaypoint(targetX, targetY)) {
-			_state.shaggyActorMovementPoints[0].targetX = targetX;
-			_state.shaggyActorMovementPoints[0].targetY = targetY;
-			buildShaggyRouteFromFirstWaypoint(targetX, targetY, movementScale);
-			_state.shaggyActorMovementPointIndex = 1;
-			return moveShaggyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias,
-										 encodedObjectId, false);
-		}
-
-		if (tracePathFromSecondWaypoint(targetX, targetY)) {
-			return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId,
-										 true);
-		}
-
-		_state.shaggyActorMovementPoints[0].targetX = targetX;
-		_state.shaggyActorMovementPoints[0].targetY = targetY;
-		buildShaggyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-		_state.shaggyActorMovementPoints[1].targetX = secondWaypointX;
-		_state.shaggyActorMovementPoints[1].targetY = secondWaypointY;
-		appendShaggyRouteFromFirstWaypoint(secondWaypointX, secondWaypointY, movementScale);
-		_state.shaggyActorMovementPointIndex = 2;
-		return moveShaggyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias,
-									 encodedObjectId, false);
+	// Otherwise, with only one waypoint visible, try three segments through the other waypoint as well:
+	// Shaggy -> waypoint -> other waypoint -> target. With both visible, or when the other waypoint is also
+	// blocked from the target, move straight to the target.
+	int otherWaypointIndex = 1 - waypointIndex;
+	if (visibleWaypoints == 3 || tracePathFromWaypoint(otherWaypointIndex, targetX, targetY)) {
+		return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId, true);
 	}
 
-	// every remaining nonzero mask (including the produced mask two) mirrors the
-	// prior branch through waypoint two, preserving both its two-segment and three-segment outcomes.
-	if (!tracePathFromSecondWaypoint(targetX, targetY)) {
-		_state.shaggyActorMovementPoints[0].targetX = targetX;
-		_state.shaggyActorMovementPoints[0].targetY = targetY;
-		buildShaggyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-		_state.shaggyActorMovementPointIndex = 1;
-		return moveShaggyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias,
-									 encodedObjectId, false);
-	}
-
-	if (tracePathFromFirstWaypoint(targetX, targetY)) {
-		return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId,
-									 true);
-	}
-
+	// The route points are queued in reverse order: point 1 is used first.
+	Common::Point otherWaypoint = readRouteWaypoint(otherWaypointIndex);
 	_state.shaggyActorMovementPoints[0].targetX = targetX;
 	_state.shaggyActorMovementPoints[0].targetY = targetY;
-	buildShaggyRouteFromFirstWaypoint(targetX, targetY, movementScale);
-	_state.shaggyActorMovementPoints[1].targetX = firstWaypointX;
-	_state.shaggyActorMovementPoints[1].targetY = firstWaypointY;
-	appendShaggyRouteFromSecondWaypoint(firstWaypointX, firstWaypointY, movementScale);
+	buildShaggyRouteSegment(0, otherWaypointIndex, targetX, targetY, movementScale);
+	_state.shaggyActorMovementPoints[1].targetX = otherWaypoint.x;
+	_state.shaggyActorMovementPoints[1].targetY = otherWaypoint.y;
+	buildShaggyRouteSegment(1, waypointIndex, otherWaypoint.x, otherWaypoint.y, movementScale);
 	_state.shaggyActorMovementPointIndex = 2;
-	return moveShaggyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias,
-								 encodedObjectId, false);
+	return moveShaggyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, encodedObjectId, false);
 }
 
-void ScriptedRoomMovementExecutor::buildShaggyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-																   int16 movementScale) {
-	// stage the first waypoint as wrapped signed 16.16 coordinates with zero
-	// fractional halves.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	// calculate the three movement outputs from the staged origin.
-	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(
-		originXFixed, originYFixed, targetX, targetY,
-		movementScale);
-
-	_state.shaggyActorMovementPoints[0].horizontalStep = velocity.horizontalStep;
-	_state.shaggyActorMovementPoints[0].verticalStep = velocity.verticalStep;
-	_state.shaggyActorMovementPoints[0].positionIndex = velocity.positionIndex;
+Common::Point ScriptedRoomMovementExecutor::readRouteWaypoint(int waypointIndex) const {
+	// The two signed waypoint pairs follow the eight wander entries in the room's movement data, in 8-pixel units.
+	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset +
+						 waypointIndex * 2 * static_cast<int>(sizeof(int16));
+	return Common::Point(static_cast<int16>(_rom.readInt16(waypointOffset) << 3),
+						 static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16)) << 3));
 }
 
-void ScriptedRoomMovementExecutor::buildShaggyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-																	int16 movementScale) {
-	// stage the second waypoint as wrapped signed 16.16 coordinates with zero
-	// fractional halves.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset + 4;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
+void ScriptedRoomMovementExecutor::buildShaggyRouteSegment(int movementPointIndex, int waypointIndex,
+															 int16 targetX, int16 targetY,
+															 int16 movementScale) {
+	// stage the waypoint as signed 16.16 coordinates with zero fractional halves.
+	Common::Point waypoint = readRouteWaypoint(waypointIndex);
+	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(waypoint.x << 16, waypoint.y << 16,
+																	   targetX, targetY, movementScale);
 
-	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(
-		originXFixed, originYFixed, targetX, targetY,
-		movementScale);
-
-	_state.shaggyActorMovementPoints[0].horizontalStep = velocity.horizontalStep;
-	_state.shaggyActorMovementPoints[0].verticalStep = velocity.verticalStep;
-	_state.shaggyActorMovementPoints[0].positionIndex = velocity.positionIndex;
-}
-
-void ScriptedRoomMovementExecutor::appendShaggyRouteFromFirstWaypoint(int16 targetX, int16 targetY,
-																	int16 movementScale) {
-	// stage the first waypoint as wrapped signed 16.16 coordinates with zero
-	// fractional halves.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(
-		originXFixed, originYFixed, targetX, targetY,
-		movementScale);
-
-	_state.shaggyActorMovementPoints[1].horizontalStep = velocity.horizontalStep;
-	_state.shaggyActorMovementPoints[1].verticalStep = velocity.verticalStep;
-	_state.shaggyActorMovementPoints[1].positionIndex = velocity.positionIndex;
-}
-
-void ScriptedRoomMovementExecutor::appendShaggyRouteFromSecondWaypoint(int16 targetX, int16 targetY,
-																	 int16 movementScale) {
-	// stage the second waypoint as wrapped signed 16.16 coordinates with zero
-	// fractional halves.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset + 4;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(
-		originXFixed, originYFixed, targetX, targetY,
-		movementScale);
-
-	_state.shaggyActorMovementPoints[1].horizontalStep = velocity.horizontalStep;
-	_state.shaggyActorMovementPoints[1].verticalStep = velocity.verticalStep;
-	_state.shaggyActorMovementPoints[1].positionIndex = velocity.positionIndex;
+	ActorMovementPoint &point = _state.shaggyActorMovementPoints[movementPointIndex];
+	point.horizontalStep = velocity.horizontalStep;
+	point.verticalStep = velocity.verticalStep;
+	point.positionIndex = velocity.positionIndex;
 }
 
 ScriptedRoomMovementExecutor::VelocityResult
@@ -392,47 +294,20 @@ uint16 ScriptedRoomMovementExecutor::divideUnsignedWordPreservingOverflow(uint32
 	return quotient <= 0xFFFFu ? static_cast<uint16>(quotient) : static_cast<uint16>(dividend);
 }
 
-bool ScriptedRoomMovementExecutor::tracePathFromFirstWaypoint(int16 targetX, int16 targetY) {
-	// resolve the active movement block's first signed waypoint pair.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int16 waypointX = _rom.readInt16(waypointOffset);
-	int16 waypointY = _rom.readInt16(waypointOffset + sizeof(int16));
-
-	// apply both wrapping word shifts and clear both fractional words.
-	int originXFixed = static_cast<int16>(waypointX << 3) << 16;
-	int originYFixed = static_cast<int16>(waypointY << 3) << 16;
-
-	return tracePathFromStagedOrigin(originXFixed, originYFixed, targetX, targetY);
-}
-
-bool ScriptedRoomMovementExecutor::tracePathFromSecondWaypoint(int16 targetX, int16 targetY) {
-	// resolve the active movement block's second signed waypoint pair.
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset + 4;
-	int16 waypointX = _rom.readInt16(waypointOffset);
-	int16 waypointY = _rom.readInt16(waypointOffset + sizeof(int16));
-
-	// apply both wrapping word shifts and clear both fractional words.
-	int originXFixed = static_cast<int16>(waypointX << 3) << 16;
-	int originYFixed = static_cast<int16>(waypointY << 3) << 16;
-
-	return tracePathFromStagedOrigin(originXFixed, originYFixed, targetX, targetY);
+bool ScriptedRoomMovementExecutor::tracePathFromWaypoint(int waypointIndex, int16 targetX, int16 targetY) {
+	// stage the waypoint as signed 16.16 coordinates with zero fractional halves.
+	Common::Point waypoint = readRouteWaypoint(waypointIndex);
+	return tracePathFromStagedOrigin(waypoint.x << 16, waypoint.y << 16, targetX, targetY);
 }
 
 uint16 ScriptedRoomMovementExecutor::classifyShaggyWaypointVisibility() {
-	// clear the result and select the first of exactly two waypoint pairs.
+	// set bit N when waypoint N has a clear Shaggy-to-waypoint path.
 	uint16 visibility = 0;
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
 	for (int waypointIndex = 0; waypointIndex < 2; ++waypointIndex) {
-		// preserve the result, bit index, and cursor around the staged trace, then
-		// set only the bit whose waypoint has a clear lead-to-waypoint path.
-		int16 targetX = static_cast<int16>(_rom.readInt16(waypointOffset) << 3);
-		int16 targetY = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))
-										   << 3);
-		if (!traceShaggyPathToTarget(targetX, targetY)) {
+		Common::Point waypoint = readRouteWaypoint(waypointIndex);
+		if (!traceShaggyPathToTarget(waypoint.x, waypoint.y)) {
 			visibility |= 1 << waypointIndex;
 		}
-
-		waypointOffset += 2 * static_cast<int>(sizeof(int16));
 	}
 
 	return visibility;
@@ -651,171 +526,76 @@ MovementResult ScriptedRoomMovementExecutor::moveScoobyToRoomPosition(
 		return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
 	}
 
-	int waypointDataOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int16 firstWaypointRawX = _rom.readInt16(waypointDataOffset);
-	int16 firstWaypointRawY = _rom.readInt16(waypointDataOffset + 2);
-	int16 secondWaypointRawX = _rom.readInt16(waypointDataOffset + 4);
-	int16 secondWaypointRawY = _rom.readInt16(waypointDataOffset + 6);
-	int16 firstWaypointX = static_cast<int16>(firstWaypointRawX << 3);
-	int16 firstWaypointY = static_cast<int16>(firstWaypointRawY << 3);
-	int16 secondWaypointX = static_cast<int16>(secondWaypointRawX << 3);
-	int16 secondWaypointY = static_cast<int16>(secondWaypointRawY << 3);
-
+	// Pick the waypoint to route through: the only visible one, or with both visible, the one whose raw
+	// coordinates have the larger squared magnitude (32-bit wrapping, as in the original).
+	int waypointIndex;
 	if (visibleWaypoints == 3) {
-		int firstSquaredMagnitude = firstWaypointRawX * firstWaypointRawX + firstWaypointRawY *
-																				firstWaypointRawY;
+		int waypointDataOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
+		int16 firstWaypointRawX = _rom.readInt16(waypointDataOffset);
+		int16 firstWaypointRawY = _rom.readInt16(waypointDataOffset + 2);
+		int16 secondWaypointRawX = _rom.readInt16(waypointDataOffset + 4);
+		int16 secondWaypointRawY = _rom.readInt16(waypointDataOffset + 6);
+		int firstSquaredMagnitude = firstWaypointRawX * firstWaypointRawX + firstWaypointRawY * firstWaypointRawY;
 		int secondSquaredMagnitude =
 			secondWaypointRawX * secondWaypointRawX + secondWaypointRawY * secondWaypointRawY;
-		if (firstSquaredMagnitude < secondSquaredMagnitude) {
-			if (tracePathFromSecondWaypoint(targetX, targetY)) {
-				return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-			}
+		waypointIndex = firstSquaredMagnitude < secondSquaredMagnitude ? 1 : 0;
+	} else {
+		// Mask one uses the first waypoint; every other nonzero mask (two) uses the second.
+		waypointIndex = visibleWaypoints == 1 ? 0 : 1;
+	}
 
-			_state.scoobyActorMovementPoints[0].targetX = targetX;
-			_state.scoobyActorMovementPoints[0].targetY = targetY;
-			buildScoobyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-			_state.scoobyActorMovementPointIndex = 1;
-			return moveScoobyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias,
-											  false);
-		}
+	Common::Point waypoint = readRouteWaypoint(waypointIndex);
 
-		if (tracePathFromFirstWaypoint(targetX, targetY)) {
-			return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-		}
-
+	// Two segments, Scooby -> waypoint -> target, when the waypoint has a clear path to the target.
+	if (!tracePathFromWaypoint(waypointIndex, targetX, targetY)) {
 		_state.scoobyActorMovementPoints[0].targetX = targetX;
 		_state.scoobyActorMovementPoints[0].targetY = targetY;
-		buildScoobyRouteFromFirstWaypoint(targetX, targetY, movementScale);
+		buildScoobyRouteSegment(0, waypointIndex, targetX, targetY, movementScale);
 		_state.scoobyActorMovementPointIndex = 1;
-		return moveScoobyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias, false);
+		return moveScoobyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, false);
 	}
 
-	// visibility mask one first tries a two-segment route through waypoint one,
-	// then preserves the blocked-first/clear-second three-segment route in reverse queue order.
-	if (visibleWaypoints == 1) {
-		if (!tracePathFromFirstWaypoint(targetX, targetY)) {
-			_state.scoobyActorMovementPoints[0].targetX = targetX;
-			_state.scoobyActorMovementPoints[0].targetY = targetY;
-			buildScoobyRouteFromFirstWaypoint(targetX, targetY, movementScale);
-			_state.scoobyActorMovementPointIndex = 1;
-			return moveScoobyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias,
-											  false);
-		}
-
-		if (tracePathFromSecondWaypoint(targetX, targetY)) {
-			return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-		}
-
-		_state.scoobyActorMovementPoints[0].targetX = targetX;
-		_state.scoobyActorMovementPoints[0].targetY = targetY;
-		buildScoobyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-		_state.scoobyActorMovementPoints[1].targetX = secondWaypointX;
-		_state.scoobyActorMovementPoints[1].targetY = secondWaypointY;
-		appendScoobyRouteFromFirstWaypoint(secondWaypointX, secondWaypointY, movementScale);
-		_state.scoobyActorMovementPointIndex = 2;
-		return moveScoobyActorDirectly(firstWaypointX, firstWaypointY, movementScale, animationBias, false);
-	}
-
-	// every remaining nonzero mask (including the produced mask two) mirrors the
-	// prior branch through waypoint two, retaining both two-segment and three-segment outcomes.
-	if (!tracePathFromSecondWaypoint(targetX, targetY)) {
-		_state.scoobyActorMovementPoints[0].targetX = targetX;
-		_state.scoobyActorMovementPoints[0].targetY = targetY;
-		buildScoobyRouteFromSecondWaypoint(targetX, targetY, movementScale);
-		_state.scoobyActorMovementPointIndex = 1;
-		return moveScoobyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias,
-										  false);
-	}
-
-	if (tracePathFromFirstWaypoint(targetX, targetY)) {
+	// Otherwise, with only one waypoint visible, try three segments through the other waypoint as well:
+	// Scooby -> waypoint -> other waypoint -> target. With both visible, or when the other waypoint is also
+	// blocked from the target, move straight to the target.
+	int otherWaypointIndex = 1 - waypointIndex;
+	if (visibleWaypoints == 3 || tracePathFromWaypoint(otherWaypointIndex, targetX, targetY)) {
 		return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
 	}
 
+	// The route points are queued in reverse order: point 1 is used first.
+	Common::Point otherWaypoint = readRouteWaypoint(otherWaypointIndex);
 	_state.scoobyActorMovementPoints[0].targetX = targetX;
 	_state.scoobyActorMovementPoints[0].targetY = targetY;
-	buildScoobyRouteFromFirstWaypoint(targetX, targetY, movementScale);
-	_state.scoobyActorMovementPoints[1].targetX = firstWaypointX;
-	_state.scoobyActorMovementPoints[1].targetY = firstWaypointY;
-	appendScoobyRouteFromSecondWaypoint(firstWaypointX, firstWaypointY, movementScale);
+	buildScoobyRouteSegment(0, otherWaypointIndex, targetX, targetY, movementScale);
+	_state.scoobyActorMovementPoints[1].targetX = otherWaypoint.x;
+	_state.scoobyActorMovementPoints[1].targetY = otherWaypoint.y;
+	buildScoobyRouteSegment(1, waypointIndex, otherWaypoint.x, otherWaypoint.y, movementScale);
 	_state.scoobyActorMovementPointIndex = 2;
-	return moveScoobyActorDirectly(secondWaypointX, secondWaypointY, movementScale, animationBias, false);
+	return moveScoobyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, false);
 }
 
-void ScriptedRoomMovementExecutor::buildScoobyRouteFromFirstWaypoint(
-	int16 targetX, int16 targetY,
-	int16 movementScale) {
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
+void ScriptedRoomMovementExecutor::buildScoobyRouteSegment(int movementPointIndex, int waypointIndex,
+															 int16 targetX, int16 targetY,
+															 int16 movementScale) {
+	Common::Point waypoint = readRouteWaypoint(waypointIndex);
+	VelocityResult velocity = computeScoobyVelocityFromStagedOrigin(waypoint.x << 16, waypoint.y << 16,
+																	 targetX, targetY, movementScale);
 
-	VelocityResult velocity =
-		computeScoobyVelocityFromStagedOrigin(originXFixed, originYFixed, targetX, targetY, movementScale);
-
-	_state.scoobyActorMovementPoints[0].horizontalStep = velocity.horizontalStep;
-	_state.scoobyActorMovementPoints[0].verticalStep = velocity.verticalStep;
-	_state.scoobyActorMovementPoints[0].positionIndex = velocity.positionIndex;
-}
-
-void ScriptedRoomMovementExecutor::buildScoobyRouteFromSecondWaypoint(
-	int16 targetX, int16 targetY,
-	int16 movementScale) {
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset + 4;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	VelocityResult velocity =
-		computeScoobyVelocityFromStagedOrigin(originXFixed, originYFixed, targetX, targetY, movementScale);
-
-	_state.scoobyActorMovementPoints[0].horizontalStep = velocity.horizontalStep;
-	_state.scoobyActorMovementPoints[0].verticalStep = velocity.verticalStep;
-	_state.scoobyActorMovementPoints[0].positionIndex = velocity.positionIndex;
-}
-
-void ScriptedRoomMovementExecutor::appendScoobyRouteFromFirstWaypoint(
-	int16 targetX, int16 targetY,
-	int16 movementScale) {
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	VelocityResult velocity =
-		computeScoobyVelocityFromStagedOrigin(originXFixed, originYFixed, targetX, targetY, movementScale);
-
-	_state.scoobyActorMovementPoints[1].horizontalStep = velocity.horizontalStep;
-	_state.scoobyActorMovementPoints[1].verticalStep = velocity.verticalStep;
-	_state.scoobyActorMovementPoints[1].positionIndex = velocity.positionIndex;
-}
-
-void ScriptedRoomMovementExecutor::appendScoobyRouteFromSecondWaypoint(
-	int16 targetX, int16 targetY,
-	int16 movementScale) {
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset + 4;
-	int originXFixed = static_cast<int16>(_rom.readInt16(waypointOffset) << 3) << 16;
-	int originYFixed = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))) << 3 << 16;
-
-	VelocityResult velocity =
-		computeScoobyVelocityFromStagedOrigin(originXFixed, originYFixed, targetX, targetY, movementScale);
-
-	_state.scoobyActorMovementPoints[1].horizontalStep = velocity.horizontalStep;
-	_state.scoobyActorMovementPoints[1].verticalStep = velocity.verticalStep;
-	_state.scoobyActorMovementPoints[1].positionIndex = velocity.positionIndex;
+	ActorMovementPoint &point = _state.scoobyActorMovementPoints[movementPointIndex];
+	point.horizontalStep = velocity.horizontalStep;
+	point.verticalStep = velocity.verticalStep;
+	point.positionIndex = velocity.positionIndex;
 }
 
 uint16 ScriptedRoomMovementExecutor::classifyScoobyWaypointVisibility() {
-	// clear the result and select the first of exactly two waypoint pairs.
+	// set bit N when waypoint N has a clear Scooby-to-waypoint path.
 	uint16 visibility = 0;
-	int waypointOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
 	for (int waypointIndex = 0; waypointIndex < 2; ++waypointIndex) {
-		// preserve the result, bit index, and cursor around the staged trace,
-		// then set only the bit whose waypoint has a clear companion-to-waypoint path.
-		int16 targetX = static_cast<int16>(_rom.readInt16(waypointOffset) << 3);
-		int16 targetY = static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16))
-										   << 3);
-		if (!traceScoobyPathToTarget(targetX, targetY)) {
+		Common::Point waypoint = readRouteWaypoint(waypointIndex);
+		if (!traceScoobyPathToTarget(waypoint.x, waypoint.y)) {
 			visibility |= 1 << waypointIndex;
 		}
-
-		waypointOffset += 2 * static_cast<int>(sizeof(int16));
 	}
 
 	return visibility;
