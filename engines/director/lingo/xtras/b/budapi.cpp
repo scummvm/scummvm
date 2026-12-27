@@ -415,6 +415,7 @@ void BudAPIXtra::m_baSysFolder(int nargs) {
 		{ "current",		"C:\\" },
 		{ "desktop",		"C:\\WINDOWS\\Desktop\\" },
 		{ "personal",		"C:\\My Documents\\" },
+		{ "appdata",		"C:\\WINDOWS\\Application Data\\" },
 		{ "fonts",			"C:\\WINDOWS\\Fonts\\" },
 		{ "program files",	"C:\\Program Files\\" }
 	};
