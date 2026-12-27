@@ -942,11 +942,11 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		g_lingo->lingoError("Three parameters expected");
 		return Datum();
 	case kCompressed:
-		return Datum((int)static_cast<const W3DTexture &>(*_item).compressed);
+		return Datum((int)(static_cast<const W3DTexture &>(*_item).source != kW3DTextureEmpty && static_cast<const W3DTexture &>(*_item).compressed));
 	case kNearFiltering:
-		return Datum((int)static_cast<const W3DTexture &>(*_item).nearFiltering);
+		return Datum((int)(static_cast<const W3DTexture &>(*_item).source != kW3DTextureEmpty && static_cast<const W3DTexture &>(*_item).nearFiltering));
 	case kQuality:
-		return makeSymbol(static_cast<const W3DTexture &>(*_item).quality.c_str());
+		return makeSymbol(static_cast<const W3DTexture &>(*_item).source == kW3DTextureEmpty ? "low" : static_cast<const W3DTexture &>(*_item).quality.c_str());
 	case kRenderFormat:
 		return makeSymbol(static_cast<const W3DTexture &>(*_item).renderFormat.c_str());
 	case kTextureWidth:

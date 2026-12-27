@@ -139,7 +139,6 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	result->source = source;
 	result->member = member;
 	result->castLib = castLib;
-	result->isSmooth = isSmooth;
 	result->compressed = compressed;
 	result->nearFiltering = nearFiltering;
 	result->quality = quality;
@@ -405,7 +404,7 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	Texture &result = _textures[name];
 	int index = W3DWorld::find(world._textures, name);
 	uint32 source = index >= 0 ? world._textures[index]->id : 0;
-	const bool isSmooth = index >= 0 && world._textures[index]->isSmooth && world._textures[index]->nearFiltering;
+	const bool isSmooth = index >= 0 && world._textures[index]->nearFiltering;
 	if (result.source == source && result.isSmooth == isSmooth)
 		return result;
 

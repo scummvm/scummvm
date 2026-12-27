@@ -85,8 +85,8 @@ struct W3DTexture : public W3DItem {
 	Graphics::Surface *image = nullptr;
 	W3DTextureSource source = kW3DTextureEmpty;
 	int member = 0, castLib = 0;	// The cast member it was made from
-	bool isSmooth = true;
 
+	// An empty texture tells low, 0 and 0 for these until it gets an image
 	bool nearFiltering = true;		// Smooth if it is drawn larger than it is
 	// shortcut: only kept for Lingo, textures are always drawn complete
 	bool compressed = true;

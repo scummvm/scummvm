@@ -1073,7 +1073,8 @@ void W3DWorld::addDefaults() {
 	W3DTexture &texture = addDefault(_textures, "DefaultTexture");
 	if (!texture.image && !texture.type) {
 		// A checkerboard
-		texture.isSmooth = false;
+		texture.nearFiltering = false;
+		texture.quality = "low";
 		texture.source = kW3DTextureFromFile;
 		texture.image = new Graphics::Surface();
 		texture.image->create(2, 2, Graphics::PixelFormat::createFormatRGBA32());
