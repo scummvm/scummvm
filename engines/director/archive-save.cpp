@@ -668,4 +668,8 @@ bool SavedArchive::_addFile(const Common::String &fileName) {
 	return false;
 }
 
+void SavedArchive::_removeFile(const Common::String &fileName) {
+	_files.erase(convertPath(fileName.substr(_target.size() + 1)));
+}
+
 } // End of namespace Director

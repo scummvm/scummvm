@@ -227,6 +227,7 @@ MODULE_OBJS = \
 	lingo/xtras/d/directsound.o \
 	lingo/xtras/d/displayres.o \
 	lingo/xtras/f/fileflex.o \
+	lingo/xtras/f/fileio.o \
 	lingo/xtras/f/fileutil.o \
 	lingo/xtras/f/filextra.o \
 	lingo/xtras/f/filextra4.o \

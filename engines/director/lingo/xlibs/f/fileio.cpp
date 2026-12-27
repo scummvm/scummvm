@@ -89,36 +89,6 @@
  * --  -120 :: Directory not found
  * V     mReadPICT
  * II     +mSetOverrideDrive, driveLetter --Set override drive letter ('A' - 'Z') to use when loading linked castmembers.  Use 0x00 to clear override.
- *
- * -- Xtra version
--- xtra fileio -- CH May96
-new object me -- create a new child instance
--- FILEIO --
-fileName object me -- return fileName string of the open file
-status object me -- return the error code of the last method called
-error object me, int error -- return the error string of the error
-setFilterMask me, string mask -- set the filter mask for dialogs
-openFile object me, string fileName, int mode -- opens named file. valid modes: 0=r/w 1=r 2=w
-closeFile object me -- close the file
-displayOpen object me -- displays an open dialog and returns the selected fileName to lingo
-displaySave object me, string title, string defaultFileName -- displays save dialog and returns selected fileName to lingo
-createFile object me, string fileName -- creates a new file called fileName
-setPosition object me, int position -- set the file position
-getPosition object me -- get the file position
-getLength object me -- get the length of the open file
-writeChar object me, string theChar -- write a single character (by ASCII code) to the file
-writeString object me, string theString -- write a null-terminated string to the file
-readChar object me -- read the next character of the file and return it as an ASCII code value
-readLine object me -- read the next line of the file (including the next RETURN) and return as a string
-readFile object me -- read from current position to EOF and return as a string
-readWord object me -- read the next word of the file and return it as a string
-readToken object me, string skip, string break -- read the next token and return it as a string
-getFinderInfo object me -- get the finder info for the open file (Mac Only)
-setFinderInfo object me, string attributes -- set the finder info for the open file (Mac Only)
-delete object me -- deletes the open file
-+ version xtraRef -- display fileIO version and build information in the message window
-* getOSDirectory -- returns the full path to the Mac System Folder or Windows Directory
-
  */
 
 #include "common/file.h"
@@ -136,6 +106,7 @@ delete object me -- deletes the open file
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/xlibs/f/fileio.h"
+#include "director/lingo/xtras/f/fileio.h"
 
 namespace Director {
 
@@ -171,34 +142,24 @@ static const MethodProto xlibMethods[] = {
 	{ "writeString",			FileIO::m_writeString,		 1, 1,	200 },	// D2
 	// Windows only?
 	{ "setOverrideDrive",		FileIO::m_setOverrideDrive,	 1, 1,	300 },	// D3
-	// Xtra
-	{ "closeFile",				FileIO::m_closeFile,		 0, 0,	500 },	// D5
-	{ "createFile",				FileIO::m_createFile,		 1, 1,	500 },	// D5
-	{ "displayOpen",			FileIO::m_displayOpen,		 0, 0,	500 },	// D5
-	{ "displaySave",			FileIO::m_displaySave,		 2, 2,	500 },	// D5
-	{ "openFile",				FileIO::m_openFile,			 2, 2,	500 },	// D5
-	{ "setFilterMask",			FileIO::m_setFilterMask,	 1, 1,	500 },  // D5
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
-static const BuiltinProto xlibBuiltins[] = {
-	{ "getOSDirectory", FileIO::m_getOSDirectory, 0, 0, 500, HBLTIN },
-	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
-};
-
-
 void FileIO::open(ObjectType type, const Common::Path &path) {
+	if (type == kXtraObj) {
+		FileIOXtra::open(type, path);
+		return;
+	}
 	FileObject::initMethods(xlibMethods);
 	FileObject *xobj = new FileObject(type);
-	if (type == kXtraObj) {
-		g_lingo->_openXtras.push_back(xlibName);
-		g_lingo->_openXtraObjects.push_back(xobj);
-	}
 	g_lingo->exposeXObject(xlibName, xobj);
-	g_lingo->initBuiltIns(xlibBuiltins);
 }
 
 void FileIO::close(ObjectType type) {
+	if (type == kXtraObj) {
+		FileIOXtra::close(type);
+		return;
+	}
 	FileObject::cleanupMethods();
 	g_lingo->_globalvars[xlibName] = Datum();
 }
@@ -360,9 +321,6 @@ void FileIO::m_new(int nargs) {
 	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
 	Datum result = g_lingo->_state->me;
 	if (nargs == 2) {
-		if (me->getObjType() != kXObj) {
-			warning("FileIO::m_new: called with XObject API however was expecting object type %d", me->getObjType());
-		}
 		Datum d2 = g_lingo->pop();
 		Datum d1 = g_lingo->pop();
 
@@ -376,66 +334,12 @@ void FileIO::m_new(int nargs) {
 			g_lingo->push(Datum(err));
 			return;
 		}
-	} else if (nargs == 0) {
-		if (me->getObjType() != kXtraObj) {
-			warning("FileIO::m_new: called with Xtra API however was expecting object type %d", me->getObjType());
-		}
 	} else {
-		warning("FileIO::m_new: expected 0 or 2 args, assuming 0");
+		warning("FileIO::m_new: expected 2 args, got %d", nargs);
 		g_lingo->dropStack(nargs);
 	}
 	g_lingo->push(result);
 }
-
-void FileIO::m_openFile(int nargs) {
-	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
-	Datum d1 = g_lingo->pop();
-	Datum d2 = g_lingo->pop();
-
-	int mode = d1.asInt();
-	Common::String option;
-	switch (mode) {
-	case 0:
-		option = "append";
-		break;
-	case 1:
-		option = "read";
-		break;
-	case 2:
-		option = "write";
-		break;
-	default:
-		warning("FIXME: Mode %d not supported, falling back to read", mode);
-		option = "read";
-		break;
-	}
-	Common::String path = d2.asString();
-	me->_lastError = me->open(path, option);
-	// Since D7 the path is resolved first, a missing file ends up without a name
-	if (me->_lastError == kErrorFileNotFound && g_director->getVersion() >= 700)
-		me->_lastError = kErrorBadFileName;
-}
-
-void FileIO::m_closeFile(int nargs) {
-	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
-
-	me->clear();
-}
-
-// FIXME: split out filename-to-savegame logic from open() so we can implement createFile
-XOBJSTUB(FileIO::m_createFile, 0)
-
-void FileIO::m_displayOpen(int nargs) {
-	g_lingo->push(getFileNameFromModal(false, Common::String(), Common::String(), "txt"));
-}
-
-void FileIO::m_displaySave(int nargs) {
-	Datum defaultFileName = g_lingo->pop();
-	Datum title = g_lingo->pop();
-	g_lingo->push(getFileNameFromModal(true, Common::String(), title.asString(), "txt"));
-}
-
-XOBJSTUB(FileIO::m_setFilterMask, 0)
 
 // Read
 
@@ -575,8 +479,7 @@ void FileIO::m_writeChar(int nargs) {
 		return;
 	}
 
-	// The XObject API passes an integer ASCII code (mWriteChar, charNum),
-	// while the Xtra API passes the character itself as a string (writeChar, theChar).
+	// It takes an ASCII code, but movies also pass the character itself
 	byte ch;
 	if (d.type == STRING) {
 		Common::String s = d.asString().decode(Common::kUtf8).encode(g_director->getPlatformEncoding());
@@ -681,14 +584,10 @@ void FileIO::m_fileName(int nargs) {
 }
 
 void FileIO::m_error(int nargs) {
-	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
 	Datum d = g_lingo->pop();
 	Datum result("");
 	switch (d.asInt()) {
 	case kErrorNone:
-		if (me->getObjType() == kXtraObj) {
-			result = Datum("OK");
-		}
 		break;
 	case kErrorMemAlloc:
 		result = Datum("Memory allocation failure");
@@ -746,10 +645,7 @@ void FileIO::m_delete(int nargs) {
 
 	if (me->_filename) {
 		Common::String filename = *me->_filename;
-		// Xtra version does not dispose handle on file delete
-		if (me->getObjType() == kXObj) {
-			me->dispose();
-		}
+		me->dispose();
 		if (g_system->getSavefileManager()->removeSavefile(filename)) {
 			g_lingo->push(Datum(kErrorNone));
 		} else {
@@ -763,7 +659,5 @@ void FileIO::m_delete(int nargs) {
 
 // Non-standard extensions
 XOBJSTUBNR(FileIO::m_setOverrideDrive)
-
-XOBJSTUB(FileIO::m_getOSDirectory, "")
 
 } // End of namespace Director

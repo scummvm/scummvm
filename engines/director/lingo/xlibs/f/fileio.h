@@ -102,14 +102,6 @@ namespace FileIO {
 
 	void m_setOverrideDrive(int nargs);
 
-	void m_closeFile(int nargs);
-	void m_createFile(int nargs);
-	void m_displayOpen(int nargs);
-	void m_displaySave(int nargs);
-	void m_openFile(int nargs);
-	void m_setFilterMask(int nargs);
-	void m_getOSDirectory(int nargs);
-
 } // End of namespace FileIO
 
 } // End of namespace Director

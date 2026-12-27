@@ -179,6 +179,7 @@
 #include "director/lingo/xtras/d/displayres.h"
 #include "director/lingo/xtras/d/datetime.h"
 #include "director/lingo/xtras/f/fileflex.h"
+#include "director/lingo/xtras/f/fileio.h"
 #include "director/lingo/xtras/f/fileutil.h"
 #include "director/lingo/xtras/f/filextra.h"
 #include "director/lingo/xtras/f/filextra4.h"
