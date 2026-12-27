@@ -5557,21 +5557,18 @@ void LB::b_endRecording(int nargs) {
 
 // Shockwave D6
 void LB::b_externalParamCount(int nargs) {
-	g_lingo->printSTUBWithArglist("b_externalParamCount", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	// Only the page of a browser has parameters
+	g_lingo->push(0);
 }
 
 void LB::b_externalParamName(int nargs) {
-	g_lingo->printSTUBWithArglist("b_externalParamName", nargs);
 	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	g_lingo->pushVoid();
 }
 
 void LB::b_externalParamValue(int nargs) {
-	g_lingo->printSTUBWithArglist("b_externalParamValue", nargs);
 	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	g_lingo->pushVoid();
 }
 
 void LB::b_frameReady(int nargs) {
