@@ -238,6 +238,7 @@ MODULE_OBJS = \
 	lingo/xtras/m/masterapp.o \
 	lingo/xtras/m/mbox.o \
 	lingo/xtras/m/mui.o \
+	lingo/xtras/m/multiuser.o \
 	lingo/xtras/n/netlingo.o \
 	lingo/xtras/o/openurl.o \
 	lingo/xtras/o/oscheck.o \
