@@ -114,7 +114,7 @@ private:
 	void executeRoomScriptAction23StopScalingActors();
 	void executeRoomScriptAction24StartScalingActors();
 	void executeRoomScriptAction25();
-	void executeRoomScriptAction26();
+	void executeRoomScriptAction26IsShaggyNotWalking();
 	void executeRoomScriptAction28();
 	void executeRoomScriptAction29();
 	void executeRoomScriptAction2A();

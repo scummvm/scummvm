@@ -172,7 +172,7 @@ Optional<SessionExit> RoomScriptActionExecutor::execute(uint16 action) {
 		executeRoomScriptAction25();
 		break;
 	case 0x26:
-		executeRoomScriptAction26();
+		executeRoomScriptAction26IsShaggyNotWalking();
 		break;
 	case 0x27:
 		_action27Executor.executeRoomScriptAction27();
@@ -522,12 +522,11 @@ void RoomScriptActionExecutor::executeRoomScriptAction24StartScalingActors() {
 // Ghidra: executeRoomScriptAction25 (0x000040FC).
 void RoomScriptActionExecutor::executeRoomScriptAction25() {
 	while (true) {
-		// Ghidra 0x000040FC-0x000040FF: advance every actor animation at least once.
 		_actorAnimator.updateActorAnimationFrames();
 
-		// Ghidra 0x00004100-0x00004109: return when slot zero's path is inactive; otherwise retain the
-		// complete back edge. The original relies on asynchronous room interrupts to update path state,
-		// so service the installed room callback and one clocked host frame before each continuation.
+		// return when slot zero's path is inactive; The original relies on asynchronous room interrupts
+		// to update path state, so service the installed room callback and one clocked host frame before
+		// each continuation.
 		if ((_state.actorPathActiveFlags & kShaggyActorMask) == 0) {
 			break;
 		}
@@ -536,15 +535,13 @@ void RoomScriptActionExecutor::executeRoomScriptAction25() {
 			return;
 		}
 	}
-
-	// Ghidra 0x0000410A-0x0000410B: return after the first observed inactive path state.
 }
 
-// Publishes whether actor slot zero's path traversal has finished.
+// Publishes whether Shaggy's path traversal has finished.
 //
 // Ghidra: executeRoomScriptAction26 (0x000040E0).
-void RoomScriptActionExecutor::executeRoomScriptAction26() {
-	// Ghidra 0x000040E0-0x000040E7: initialize the first room object's result to path-still-active zero.
+void RoomScriptActionExecutor::executeRoomScriptAction26IsShaggyNotWalking() {
+	// initialize the first room object's result to path-still-active zero.
 	_state.roomObjects[0].scriptStateWords[0] = 0;
 
 	// Ghidra 0x000040E8-0x000040F1: preserve the active path branch and return with that zero result.
@@ -552,7 +549,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction26() {
 		return;
 	}
 
-	// Ghidra 0x000040F2-0x000040FB: an inactive slot-zero path overwrites the result with one and returns.
+	// an inactive slot-zero path overwrites the result with one and returns.
 	_state.roomObjects[0].scriptStateWords[0] = 1;
 }
 
@@ -560,7 +557,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction26() {
 //
 // Ghidra: executeRoomScriptAction28 (0x00003F4E).
 void RoomScriptActionExecutor::executeRoomScriptAction28() {
-	// Ghidra 0x00003F4E-0x00003F57: set only the one-shot action-menu unwind flag and return.
+	// set only the one-shot action-menu unwind flag and return.
 	_state.roomScriptFlags |= 0x04;
 }
 
@@ -568,7 +565,6 @@ void RoomScriptActionExecutor::executeRoomScriptAction28() {
 //
 // Ghidra: executeRoomScriptAction29 (0x00003F3A).
 void RoomScriptActionExecutor::executeRoomScriptAction29() {
-	// Ghidra 0x00003F3A-0x00003F43: set only transition bit three and return.
 	_state.transitionFlags |= kTransitionMirrorShaggyMask;
 }
 
@@ -576,27 +572,22 @@ void RoomScriptActionExecutor::executeRoomScriptAction29() {
 //
 // Ghidra: executeRoomScriptAction2A (0x00003F44).
 void RoomScriptActionExecutor::executeRoomScriptAction2A() {
-	// Ghidra 0x00003F44-0x00003F4D: clear only transition bit three and return.
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionMirrorShaggyMask);
 }
 
-// Installs actor zero's alternate direct animation and waits for its graphics publication.
+// Installs Shaggy's alternate direct animation and waits for its graphics publication.
 //
 // Ghidra: executeRoomScriptAction2B (0x00003ED2).
 void RoomScriptActionExecutor::executeRoomScriptAction2B() {
-	// Ghidra 0x00003ED2-0x00003ED9: enter the alternate actor-zero transition mode.
 	_state.transitionFlags |= kTransitionShaggyAlternateModeMask;
 
-	// Ghidra 0x00003EDA-0x00003EE1: select direct rather than compact frame decoding for actor zero.
+	// select direct rather than compact frame decoding for actor zero.
 	_state.actorCompactFrameFlags &= static_cast<uint8>(~kShaggyActorMask);
 
-	// Ghidra 0x00003EE2-0x00003EF3: install the alternate descriptor and select animation 0x001E.
+	// install the alternate descriptor and select animation 0x001E.
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0xB5D02;
 	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x1E;
 
-	// Ghidra 0x00003EF4-0x00003F0B: restart actor zero, update every animation stream, and retain the
-	// backward branch until sprite publication sets actor zero's graphics-ready bit. The original loop
-	// relies on asynchronous room VBlank interrupts; service its callback and clock on each continuation.
 	_state.actorAnimationRestartFlags |= kShaggyActorMask;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -609,24 +600,22 @@ void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 		}
 	}
 
-	// Ghidra 0x00003F0C-0x00003F15: clear display bit seven and return.
 	_state.displayFlags &= 0x7F;
 }
 
-// Restores actor zero's normal compact descriptor and leaves its alternate transition mode.
+// Restores Shaggy's normal compact descriptor and leaves its alternate transition mode.
 //
 // Ghidra: executeRoomScriptAction2C (0x00003F16).
 void RoomScriptActionExecutor::executeRoomScriptAction2C() {
-	// Ghidra 0x00003F16-0x00003F1D: restore compact-frame conversion for actor slot zero.
+	// restore compact-frame conversion for actor slot zero.
 	_state.actorCompactFrameFlags |= kShaggyActorMask;
 
-	// Ghidra 0x00003F1E-0x00003F27: restore actor zero's normal animation descriptor.
+	// restore actor zero's normal animation descriptor.
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0x32700;
 
-	// Ghidra 0x00003F28-0x00003F2F: leave the alternate actor-zero transition mode.
+	// leave the alternate actor-zero transition mode.
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionShaggyAlternateModeMask);
 
-	// Ghidra 0x00003F30-0x00003F39: clear display bit seven and return.
 	_state.displayFlags &= 0x7F;
 }
 
@@ -634,7 +623,6 @@ void RoomScriptActionExecutor::executeRoomScriptAction2C() {
 //
 // Ghidra: executeRoomScriptAction2D (0x00003EBE).
 void RoomScriptActionExecutor::executeRoomScriptAction2D() {
-	// Ghidra 0x00003EBE-0x00003EC7: set only transition bit six and return.
 	_state.transitionFlags |= kTransitionCenteredCursorMask;
 }
 
@@ -642,7 +630,6 @@ void RoomScriptActionExecutor::executeRoomScriptAction2D() {
 //
 // Ghidra: executeRoomScriptAction2E (0x00003EC8).
 void RoomScriptActionExecutor::executeRoomScriptAction2E() {
-	// Ghidra 0x00003EC8-0x00003ED1: clear only transition bit six and return.
 	_state.transitionFlags &= static_cast<uint8>(~kTransitionCenteredCursorMask);
 }
 
@@ -655,8 +642,6 @@ void RoomScriptActionExecutor::executeRoomScriptAction2F() {
 
 	// Ghidra 0x00003E9E-0x00003EA7: snapshot the first room object's result word for that loop.
 	_state.scriptedInteraction = _state.roomObjects[0].scriptStateWords[0];
-
-	// Ghidra 0x00003EA8-0x00003EA9: return with every other room-script flag and object field intact.
 }
 
 // Suppresses random interaction-animation selection until action 0x31 restores it.
