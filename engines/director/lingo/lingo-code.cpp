@@ -1581,6 +1581,10 @@ Datum LC::eqDataStrict(Datum d1, Datum d2) {
 	if (d1.isVoid() || d2.isVoid())
 		return Datum(d1.isVoid() && d2.isVoid() ? 1 : 0);
 
+	// Nearly equal is not enough
+	if ((d1.type == FLOAT || d2.type == FLOAT) && (d1.type == FLOAT || d1.type == INT) && (d2.type == FLOAT || d2.type == INT))
+		return Datum(d1.asFloat() == d2.asFloat() ? 1 : 0);
+
 	const bool isList1 = d1.isArray() || d1.type == PARRAY, isList2 = d2.isArray() || d2.type == PARRAY;
 	if (isList1 && isList2) {
 		// Before D6, ARRAYs and PARRAYs will do a pointer check, not a contents check

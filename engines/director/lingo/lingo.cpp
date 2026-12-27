@@ -1655,6 +1655,9 @@ int Datum::equalTo(const Datum &d) const {
 
 	switch (alignType) {
 	case FLOAT:
+		// Numbers which are nearly equal are equal since D7
+		if (g_director->getVersion() >= 700)
+			return fabs(asFloat() - d.asFloat()) < 1.0e-13;
 		return asFloat() == d.asFloat();
 	case INT:
 		return asInt() == d.asInt();
