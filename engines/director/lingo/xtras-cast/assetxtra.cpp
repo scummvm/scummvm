@@ -37,16 +37,12 @@
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/animgifxtra.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
+#include "director/lingo/xtras-cast/swaxtra.h"
 #include "director/lingo/xtras-cast/vectorshapextra.h"
 
 namespace Director {
 
 namespace AssetXtra {
-
-enum {
-	kSWAStateError = 9,
-	kSWAOtherError = 99
-};
 
 static const char *const qualities[] = { "autoHigh", "autoLow", "high", "low", nullptr };
 static const char *const angleUnits[] = { "degrees", "radians", nullptr };
@@ -210,6 +206,7 @@ static const PropInfo swaProps[] = {
 	{ "cuePointTimes",		kPropList,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "regPoint",			kPropPoint,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "currentChannel",		kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "status",				kPropString,	kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
@@ -273,24 +270,6 @@ static AssetXtraCastMember *getMember() {
 static void m_getError(int nargs) {
 	g_lingo->dropStack(nargs);
 	g_lingo->push(Datum(0));
-}
-
-// A sound cannot be played, tell it so that nobody waits for the end
-static void m_swaGetError(int nargs) {
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(getMember()->getProp("state").asInt() == kSWAStateError ? kSWAOtherError : 0));
-}
-
-static void m_swaGetErrorString(int nargs) {
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(Common::String(getMember()->getProp("state").asInt() == kSWAStateError ? "Unknown error" : "OK")));
-}
-
-static void m_swaPlay(int nargs) {
-	g_lingo->dropStack(nargs);
-	warning("STUB: AssetXtra: Shockwave Audio streams cannot be played");
-	getMember()->_props["state"] = Datum(kSWAStateError);
-	g_lingo->pushVoid();
 }
 
 static void m_isEmpty(int nargs) {
@@ -430,12 +409,15 @@ static const MethodInfo animGifMethods[] = {
 };
 
 static const MethodInfo swaMethods[] = {
+	{ "forcePreloadCuepoints",	m_swaForcePreloadCuepoints,	0, 0, false },
 	{ "getError",		m_swaGetError,			0, 0, false },
 	{ "getErrorString",	m_swaGetErrorString,	0, 0, false },
-	{ "pause",			m_play,				0, 0, false },
+	{ "idle",			m_swaIdle,				0, 0, false },
+	{ "pause",			m_swaPause,				0, 0, false },
 	{ "play",			m_swaPlay,				0, 0, false },
-	{ "preLoadBuffer",	m_swaPlay,				0, 0, false },
-	{ "stop",			m_play,				0, 0, false },
+	{ "preLoadBuffer",	m_swaPreLoadBuffer,		0, 0, false },
+	{ "stop",			m_swaStop,				0, 0, false },
+	{ "isPastCuePoint",	m_swaIsPastCuePoint,	2, 2, true },
 	{ nullptr, nullptr, 0, 0, false }
 };
 
@@ -462,7 +444,7 @@ static const AssetInfo assets[] = {
 	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", nullptr },
 	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", nullptr },
 	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
-	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", nullptr },
+	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", createSWA },
 	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video", nullptr },
 	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape", createVectorShape },
 	{ nullptr, nullptr, nullptr, 0, 0, nullptr, nullptr }

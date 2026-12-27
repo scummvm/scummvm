@@ -220,6 +220,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/cursorxtra.o \
 	lingo/xtras-cast/fontxtra.o \
 	lingo/xtras-cast/shockwave3dservices.o \
+	lingo/xtras-cast/swaxtra.o \
 	lingo/xtras-cast/textformats.o \
 	lingo/xtras-cast/textxtra.o \
 	lingo/xtras-cast/vectorshapextra.o \
