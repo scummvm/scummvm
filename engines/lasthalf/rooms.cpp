@@ -1588,8 +1588,7 @@ public:
 
 	bool take(int x, int y, CommandResult &r) override {
 		if (Common::Rect(150, 80, 200, 140).contains(x, y)) {
-			// FIXME cut-off dialogue
-			r.message = "The serving platter seems to be secured …";
+			r.message = "The serving platter seems to be secured to the table. Strange huh?";
 			return true;
 		}
 		return false;
@@ -2785,13 +2784,11 @@ public:
 
 	bool take(int x, int y, CommandResult &r) override {
 		if (Common::Rect(1, 50, 150, 140).contains(x, y)) {
-			// FIXME: Truncated string
-			r.message = "Since when did you wear a size 9 in chil…";
+			r.message = "Since when did you wear a size 9 in childrens clothes?";
 			return true;
 		}
 		if (Common::Rect(210, 140, 250, 180).contains(x, y)) {
-			// FIXME: Truncated string
-			r.message = "Those shoes won't fit you! They're a siz…";
+			r.message = "Those shoes won't fit you! They're a size 5 in childrens.";
 			return true;
 		}
 		return false;
