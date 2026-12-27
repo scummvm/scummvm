@@ -414,7 +414,8 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene8010.o \
 	tnbt/font.o \
 	tnbt/room.o \
-	tnbt/text.o
+	tnbt/text.o \
+	tnbt/walk.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_HOLLYWOOD), DYNAMIC_PLUGIN)
