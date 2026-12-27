@@ -181,6 +181,10 @@
 #include "director/lingo/xtras/d/directsound.h"
 #include "director/lingo/xtras/d/displayres.h"
 #include "director/lingo/xtras/d/datetime.h"
+#include "director/lingo/xtras/d/dmfade.h"
+#include "director/lingo/xtras/d/dmpack1.h"
+#include "director/lingo/xtras/d/dmpack2.h"
+#include "director/lingo/xtras/d/dmxtremepack.h"
 #include "director/lingo/xtras/f/fileflex.h"
 #include "director/lingo/xtras/f/fileio.h"
 #include "director/lingo/xtras/f/fileutil.h"
@@ -389,6 +393,10 @@ static const struct XLibProto {
 	XLIBDEF(DeveloperStack,		kXObj,			300),	// D3
 	XLIBDEF(DialogsXObj,		kXObj,			400),	// D4
 	XLIBDEF(DirUtilXObj,		kXObj,			400),	// D4
+	XLIBDEF(DmFadeXtra,		kXtraObj,		500),	// D5
+	XLIBDEF(DmPack1Xtra,		kXtraObj,		500),	// D5
+	XLIBDEF(DmPack2Xtra,		kXtraObj,		500),	// D5
+	XLIBDEF(DmXtremePackXtra,	kXtraObj,		500),	// D5
 	XLIBDEF(DoListXCMD,			kXObj,			200),	// D2
 	XLIBDEF(DirectsoundXtra,	kXtraObj,		500),	// D5
 	XLIBDEF(DisplayResXtra,			kXtraObj,					500),	// D5
