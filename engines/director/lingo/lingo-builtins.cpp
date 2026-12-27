@@ -129,6 +129,7 @@ static const BuiltinProto builtins[] = {
 	{ "getProp",		LB::b_getProp,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
+	{ "propList",		LB::b_propList,		-1,0, 400, FBLTIN },	//			D4 f
 	{ "listP",			LB::b_listP,		1, 1, 400, FBLTIN_LIST },	//			D4 f
 	{ "max",			LB::b_max,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "min",			LB::b_min,			-1,0, 400, FBLTIN_LIST },	//			D4 f
@@ -1763,6 +1764,23 @@ void LB::b_getPropAt(int nargs) {
 		break;
 	}
 
+}
+
+void LB::b_propList(int nargs) {
+	if (nargs % 2) {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("Property or value missing");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	Datum result;
+	result.type = PARRAY;
+	result.u.parr = new PArray;
+	for (int i = nargs; i > 0; i -= 2)
+		result.u.parr->arr.push_back(PCell(g_lingo->peek(i - 1), g_lingo->peek(i - 2)));
+	g_lingo->dropStack(nargs);
+	g_lingo->push(result);
 }
 
 void LB::b_list(int nargs) {
