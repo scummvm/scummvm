@@ -630,6 +630,7 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 }
 
 void Channel::updateDrawnBbox() {
+	_drawnType = _sprite->_cast ? _sprite->_cast->_type : kCastTypeNull;
 	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
 	if (!_drawnEmpty) {
 		_drawnBbox = _rollOverBbox = getBbox();
@@ -1285,6 +1286,12 @@ void Channel::updateWidgetDims() {
 
 // Whether the sprite looks different although its member is the same
 bool Channel::needsNewWidget() {
+	// A quad set by Lingo ends when the member gets another type
+	if (_sprite->_hasQuad && _sprite->_cast && _sprite->_cast->_type != _drawnType) {
+		_sprite->_hasQuad = false;
+		return true;
+	}
+
 	// Text is drawn differently for some inks
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	return xtraWidget && xtraWidget->_ink >= 0 && xtraWidget->_ink != _sprite->_ink;

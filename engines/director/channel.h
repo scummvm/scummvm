@@ -160,6 +160,7 @@ public:
 	Common::Rect _rollOverBbox; // The same for rollOver
 	bool _drawnEmpty = true;
 	bool _drawnDistorted = false;
+	int _drawnType = kCastTypeNull;	// Of the member
 	double _drawnQuad[8] = {};
 	bool _isTyped = false; // The widget needs an update because of a typed text
 	bool _lastTrail;
