@@ -2599,6 +2599,7 @@ void Score::loadFrameSpriteDetails(bool skipLog) {
 
 	// Script channel
 	_currentFrame->_mainChannels.behaviors.clear();
+	_currentFrame->_mainChannels.scriptSpriteInfo = SpriteInfo();
 	if (_currentFrame->_mainChannels.scriptSpriteListIdx) {
 		if (!skipLog)
 			debugC(2, kDebugLoading, "Script channel");

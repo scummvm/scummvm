@@ -240,6 +240,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
 	{ kTheSprite,	"editableText", kTheEditableText,400 },//				D4 p
 	{ kTheSprite,	"editable",		kTheEditableText,700 },//						D7 p
+	{ kTheSprite,	"endFrame",		kTheEndFrame,	700 },//						D7 p, read-only
 	{ kTheSprite,	"flipH",		kTheFlipH,		700 },// 							D7 p
 	{ kTheSprite,	"flipV",		kTheFlipV,		700 },// 							D7 p
 	{ kTheSprite,	"quad",			kTheQuad,		700 },// 							D7 p
@@ -268,6 +269,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"scriptInstanceList",kTheScriptInstanceList,600 },//			D6 p
 	{ kTheSprite,	"scriptList",	kTheScriptList,	700 },//						D7 p
 	{ kTheSprite,	"scriptNum",	kTheScriptNum,	400 },//				D4 p
+	{ kTheSprite,	"startFrame",	kTheStartFrame,	700 },//						D7 p, read-only
 	{ kTheSprite,	"stretch",		kTheStretch,	200 },// D2 p
 	{ kTheSprite,	"top",			kTheTop,		200 },// D2 p
 	{ kTheSprite,	"trails",		kTheTrails,		300 },//		D3.1 p
@@ -2045,6 +2047,15 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 			}
 		}
 		break;
+	case kTheStartFrame: // D7
+	case kTheEndFrame: // D7
+		{
+			// Sprite 0 is the script channel
+			const Sprite *original = id ? score->getOriginalSpriteById(id) : nullptr;
+			const SpriteInfo &span = original ? original->_spriteInfo : score->_currentFrame->_mainChannels.scriptSpriteInfo;
+			d = MAX<int>(field == kTheStartFrame ? span.startFrame : span.endFrame, 0);	// 0 without a span
+		}
+		break;
 	case kTheRotation: // D7
 		d = isQuickTimeXtra(sprite) ? sprite->_cast->getSpriteProp(id, "rotation") : Datum(sprite->_angleRot / 100.0);
 		break;
@@ -2283,6 +2294,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	switch (field) {
 	case kTheScriptList:
+	case kTheStartFrame: // D7
+	case kTheEndFrame: // D7
 		lingoError("Cannot set this property");
 		break;
 	case kTheBackColor:
