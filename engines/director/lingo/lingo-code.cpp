@@ -2033,6 +2033,22 @@ bool LC::callOwnMethod(const Common::String &name, int nargs, bool allowRetVal) 
 	return true;
 }
 
+// Members and cast libraries know these commands themselves
+static bool isObjectCommand(const Datum &object, const Common::String &name) {
+	static const char *const memberCommands[] = {
+		"copyToClipBoard", "duplicate", "erase", "findEmpty", "importFileInto", "move",
+		"pasteClipBoardInto", "preLoad", "puppetTransition", "unLoad"
+	};
+	if (object.type == CASTLIBREF)
+		return name.equalsIgnoreCase("save");
+	if (object.type == CASTREF) {
+		for (uint i = 0; i < ARRAYSIZE(memberCommands); i++)
+			if (name.equalsIgnoreCase(memberCommands[i]))
+				return true;
+	}
+	return false;
+}
+
 void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (debugChannelSet(3, kDebugLingoExec))
 		g_lingo->printArgs(name.c_str(), nargs, "call:");
@@ -2118,6 +2134,10 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		}
 	}
 
+	// An object is asked before the scripts, which can have a handler of the same name
+	const bool useBuiltin = useListBuiltin ||
+		(nargs >= 1 && g_director->getVersion() >= 500 && isObjectCommand(g_lingo->peek(nargs - 1), name));
+
 	// If we're calling from within a me object, and it has a function handler with a
 	// matching name, include the me object in the CFrame (so we still get property lookups).
 	// Doesn't matter that the first arg isn't the me object (which would have been caught
@@ -2126,7 +2146,7 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	// If the method is called from outside and without the object as the first arg,
 	// it will still work using the normal getHandler lookup.
 	// However properties will return garbage (the number 3??).
-	if (!useListBuiltin && g_lingo->_state->me.type == OBJECT) {
+	if (!useBuiltin && g_lingo->_state->me.type == OBJECT) {
 		AbstractObject *target = g_lingo->_state->me.u.obj;
 		funcSym = target->getMethod(name);
 		if (funcSym.type != VOIDSYM) {
@@ -2136,7 +2156,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	}
 
 	// Handler
-	funcSym = g_lingo->getHandler(name);
+	if (!useBuiltin)
+		funcSym = g_lingo->getHandler(name);
 
 	if (useListBuiltin)
 		funcSym = g_lingo->_builtinListHandlers[name];
