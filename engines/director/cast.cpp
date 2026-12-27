@@ -336,7 +336,9 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		member = new MovieCastMember(this, castId, stream, _version);
 	} else {
-		member = XtraCastMember::create(this, castId, type);
+		member = TransitionCastMember::createFromXtra(this, castId, type);
+		if (!member)
+			member = XtraCastMember::create(this, castId, type);
 	}
 	if (!member)
 		return nullptr;

@@ -155,11 +155,14 @@ void Window::stepTransition(TransParams &t, int step) {
 	g_director->draw();
 }
 
-void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks, int blinds) {
+void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks, int blinds, const TransitionXtra *xtra) {
 	// Play a transition and return the number of subframes rendered
 	TransParams t;
 
-	if (transType < 1 || transType > ARRAYSIZE(transProps) - 1) {
+	if (xtra && !xtra->symbol.empty()) {
+		t.xtra = *xtra;
+		transType = kTransNone;
+	} else if (transType < 1 || transType > ARRAYSIZE(transProps) - 1) {
 		warning("playTransition(): transType is not in [1..%d]: %d", ARRAYSIZE(transProps) - 1, transType);
 		return;
 	}
@@ -172,6 +175,9 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	t.area = MAX<uint>(0, transArea);
 
 	debugC(2, kDebugImages, "Window::playTransition(): Playing transition %d", t.type);
+
+	if (!t.xtra.symbol.empty())
+		t.duration = transDuration;	// Without a shortest one
 
 	// If we requested fast transitions, speed everything up
 	if (debugChannelSet(-1, kDebugFast))
@@ -235,6 +241,11 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		clipRect = innerDims;
 		clipRect.moveTo(0, 0);
+	}
+
+	if (!t.xtra.symbol.empty()) {
+		transXtra(t, clipRect, currentFrame, &nextFrame);
+		return;
 	}
 
 	Common::Rect rfrom, rto;

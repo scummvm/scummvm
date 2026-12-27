@@ -4478,6 +4478,7 @@ void LB::b_puppetTransition(int nargs) {
 	}
 	if (tcast) {
 		stage->_puppetTransition = new TransParams(tcast->_durationMillis, tcast->_area, tcast->_chunkSize, tcast->_transType);
+		stage->_puppetTransition->xtra = tcast->_xtra;
 	} else {
 		stage->_puppetTransition = new TransParams(duration, area, chunkSize, ((TransitionType)type));
 	}
@@ -4805,7 +4806,7 @@ void LB::b_updateStage(int nargs) {
 	score->updateStageTempo();
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
-		window->playTransition(score->getCurrentFrameNum(), kRenderModeNormal, window->_puppetTransition->duration, window->_puppetTransition->area, window->_puppetTransition->chunkSize, window->_puppetTransition->type, score->_currentFrame->_mainChannels.scoreCachedPaletteId);
+		window->playTransition(score->getCurrentFrameNum(), kRenderModeNormal, window->_puppetTransition->duration, window->_puppetTransition->area, window->_puppetTransition->chunkSize, window->_puppetTransition->type, score->_currentFrame->_mainChannels.scoreCachedPaletteId, -1, 12, &window->_puppetTransition->xtra);
 		delete window->_puppetTransition;
 		window->_puppetTransition = nullptr;
 	} else {

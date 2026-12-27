@@ -1179,7 +1179,7 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 
 	if (tp) {
 		setLastPalette();
-		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId, tp->stepTicks, tp->blinds);
+		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId, tp->stepTicks, tp->blinds, &tp->xtra);
 		delete _window->_puppetTransition;
 		_window->_puppetTransition = nullptr;
 		return true;
@@ -1194,7 +1194,7 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 		if (member && member->_type == kCastTransition) {
 			TransitionCastMember *trans = static_cast<TransitionCastMember *>(member);
 			setLastPalette();
-			_window->playTransition(frameId, mode, trans->_durationMillis, trans->_area, trans->_chunkSize, trans->_transType, currentFrame->_mainChannels.scoreCachedPaletteId);
+			_window->playTransition(frameId, mode, trans->_durationMillis, trans->_area, trans->_chunkSize, trans->_transType, currentFrame->_mainChannels.scoreCachedPaletteId, -1, 12, &trans->_xtra);
 			return true;
 		}
 	}

@@ -57,6 +57,12 @@ struct DissolveVW {
 	int amount = 100;		///< Percentage of the pixels which come one by one
 };
 
+// Which transition Xtra a cast member uses and the data it keeps there
+struct TransitionXtra {
+	Common::String symbol;	///< Empty for the transitions of Director
+	Common::Array<byte> data;
+};
+
 struct TransParams {
 	TransitionType type;
 	uint frame;
@@ -81,6 +87,8 @@ struct TransParams {
 	const byte *targetPal;
 	uint16 targetPalLength;
 	byte tempPal[768];
+
+	TransitionXtra xtra;
 
 	TransParams() : tempPal() {
 		type = kTransNone;
@@ -142,13 +150,14 @@ public:
 	// transitions.cpp
 	void exitTransition(TransParams &t, Graphics::ManagedSurface *nextFrame, Common::Rect clipRect);
 	void stepTransition(TransParams &t, int step);
-	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1, int blinds = 12);
+	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1, int blinds = 12, const TransitionXtra *xtra = nullptr);
 	bool playDissolvesVW(RenderMode mode);
 	void dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const Graphics::ManagedSurface &nextFrame);
 	void initTransParams(TransParams &t, Common::Rect &clipRect);
 	void dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
 	void dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
 	void transMultiPass(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
+	void transXtra(TransParams &t, const Common::Rect &clipRect, const Graphics::ManagedSurface &currentFrame, Graphics::ManagedSurface *nextFrame);
 	void transZoom(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *currentFrame, Graphics::ManagedSurface *nextFrame);
 
 	// window.cpp
