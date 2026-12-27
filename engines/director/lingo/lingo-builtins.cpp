@@ -2337,6 +2337,10 @@ static void callObjects(int nargs, bool ancestor) {
 	for (auto &target : targets) {
 		if (target.type != OBJECT)
 			continue;
+		// A script makes an instance, which is the object
+		if (!ancestor && (msgName.equalsIgnoreCase("new") || msgName.equalsIgnoreCase("birth")) &&
+				target.u.obj->getObjType() == kScriptObj && target.u.obj->getInheritanceLevel() == 1)
+			target = Datum(target.u.obj->clone());
 		const Symbol sym = getMessageHandler(target.u.obj, msgName, ancestor);
 		if (sym.type != VOIDSYM)
 			result = callMessageHandler(sym, target, extraArgs);

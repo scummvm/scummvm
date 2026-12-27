@@ -1948,8 +1948,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			CoreObject *core = dynamic_cast<CoreObject *>(target);
 			if (core && core->call(name, nargs, allowRetVal))
 				return;
-			// new() of a timeout object sets up that object
-			if ((name.equalsIgnoreCase("birth") || name.equalsIgnoreCase("new")) && target->getObjType() != kValueObj) {
+			// new() of a timeout object or of an instance of a script sets up that object
+			if ((name.equalsIgnoreCase("birth") || name.equalsIgnoreCase("new")) && target->getObjType() != kValueObj &&
+					!(target->getObjType() == kScriptObj && target->getInheritanceLevel() > 1)) {
 				target = target->clone();
 			}
 			funcSym = target->getMethod(name);
