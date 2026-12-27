@@ -1786,7 +1786,13 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		movie->_timeOutPlay = d.asInt();
 		break;
 	case kTheTimeoutList:
-		setTheEntityReadOnly(kTheTimeoutList);
+		// Timers which are not in the new list stop
+		if (d.type != ARRAY) {
+			d = Datum();
+			d.type = ARRAY;
+			d.u.farr = new FArray;
+		}
+		g_director->getCurrentWindow()->_timeoutList = d;
 		break;
 	case kTheTimeoutScript:
 		movie->setPrimaryEventHandler(kEventTimeout, d.asString());
