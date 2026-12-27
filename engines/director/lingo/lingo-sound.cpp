@@ -31,7 +31,6 @@
 
 namespace Director {
 
-const int kNumSoundChannels = 8;
 
 static DirectorSound *getSoundManager() {
 	return g_director->getCurrentWindow()->getSoundManager();
@@ -55,9 +54,13 @@ bool SoundChannelObject::equals(const AbstractObject *obj) const {
 }
 
 static const char *const soundProps[] = {
-	"channelCount", "currentTime", "elapsedTime", "endTime", "loopCount", "loopEndTime", "loopsRemaining", "loopStartTime",
-	"member", "pan", "preloadTime", "sampleCount", "sampleRate", "startTime", "status", "volume", nullptr
+	"channelCount", "currentChannel", "currentTime", "elapsedTime", "endTime", "loopCount", "loopEndTime", "loopsRemaining", "loopStartTime",
+	"member", "pan", "preloadTime", "rateShift", "sampleCount", "sampleRate", "sampleSize", "startTime", "status", "volume", nullptr
 };
+
+// Playing sounds are described like the output of Director for Windows up to 11, not like the member
+const int kOutputRate = 22050;
+const int kOutputSampleSize = 16;
 
 bool SoundChannelObject::hasProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
@@ -75,12 +78,14 @@ bool SoundChannelObject::hasProp(const Common::String &propName) {
 Datum SoundChannelObject::getProp(const Common::String &propName) {
 	DirectorSound *sound = getSoundManager();
 	SoundChannel *channel = sound->getChannel(_channel);
-	bool isPlaying = channel->status >= kSoundPlaying;
+	const bool isPlaying = sound->getStatus(_channel) >= kSoundPlaying;
 
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
 		return Datum(sound->getMostRecentCuePoint(_channel));
-	if (propName.equalsIgnoreCase("volume"))
+	if (propName.equalsIgnoreCase("volume")) {
+		sound->fadeChannels();	// It also changes while a script runs
 		return Datum(channel->volume);
+	}
 	if (propName.equalsIgnoreCase("pan"))
 		return Datum(channel->pan);
 	if (propName.equalsIgnoreCase("preloadTime"))
@@ -88,38 +93,45 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("status"))
 		return Datum((int)sound->getStatus(_channel));
 	if (propName.equalsIgnoreCase("member"))
-		return isPlaying ? Datum(channel->current.member) : Datum();
+		return isPlaying && channel->current.member.member ? Datum(channel->current.member) : Datum();
+	if (propName.equalsIgnoreCase("loopCount") && isPlaying && !channel->current.member.member)
+		return Datum(1);	// A file
 	if (propName.equalsIgnoreCase("loopCount"))
-		return Datum(isPlaying ? channel->current.loopCount : 1);
+		return Datum(channel->current.loopCount >= 0 ? channel->current.loopCount : 1);
+	if (propName.equalsIgnoreCase("currentChannel"))
+		return Datum(_channel);
+	if (propName.equalsIgnoreCase("rateShift"))
+		return Datum(isPlaying ? channel->current.rateShift : 0.0);
 	if (propName.equalsIgnoreCase("loopsRemaining"))
 		return Datum(sound->getLoopsRemaining(_channel));
 
-	Audio::SeekableAudioStream *stream = nullptr;
-	if (isPlaying)
-		stream = sound->getMemberStream(channel->current.member);
-	Datum result(0);
-	if (propName.equalsIgnoreCase("sampleRate")) {
-		result = Datum(stream ? stream->getRate() : 0);
-	} else if (propName.equalsIgnoreCase("channelCount")) {
-		result = Datum(stream ? (stream->isStereo() ? 2 : 1) : 0);
-	} else if (propName.equalsIgnoreCase("currentTime")) {
-		result = Datum((double)(sound->getCurrentTime(_channel)));
-	} else if (propName.equalsIgnoreCase("elapsedTime")) {
-		result = Datum((double)(isPlaying ? g_system->getMixer()->getSoundElapsedTime(channel->handle) : 0));
-	} else if (propName.equalsIgnoreCase("startTime") || propName.equalsIgnoreCase("loopStartTime")) {
-		// The original does not show the start time which was given to queue()
-		result = Datum(0.0);
-	} else {
-		// endTime, loopEndTime, sampleCount
-		double end = stream ? stream->getLength().totalNumberOfFrames() * 1000.0 / stream->getRate() : 0;
-		if (isPlaying && channel->current.endTime > 0)
-			end = MIN<double>(end, channel->current.endTime);
-		result = Datum(end);
-		if (propName.equalsIgnoreCase("sampleCount"))
-			result = Datum(stream ? (int)(end * stream->getRate() / 1000 + 0.5) : 0);
+	int channelCount = 2, sampleSize = kOutputSampleSize, sampleRate = kOutputRate;
+	CastMember *member = isPlaying && channel->current.member.member ? g_director->getCurrentMovie()->getCastMember(channel->current.member) : nullptr;
+	if (g_director->getVersion() >= 1150 && member && member->_type == kCastSound) {
+		channelCount = member->getProp("channelCount").asInt();
+		sampleSize = member->getProp("sampleSize").asInt();
+		sampleRate = (int)(member->getProp("sampleRate").asInt() * pow(2.0, channel->current.rateShift / 12));
 	}
-	delete stream;
-	return result;
+	if (propName.equalsIgnoreCase("channelCount"))
+		return Datum(isPlaying ? channelCount : 0);
+	if (propName.equalsIgnoreCase("sampleSize"))
+		return Datum(isPlaying ? sampleSize : 0);
+	if (propName.equalsIgnoreCase("sampleRate"))
+		return Datum(isPlaying ? sampleRate : 0);
+	const PlayedPart part = isPlaying ? channel->part : PlayedPart();
+	if (propName.equalsIgnoreCase("sampleCount"))
+		return Datum((int)round((part.exactEnd - part.start) * sampleRate / 1000));
+	if (propName.equalsIgnoreCase("currentTime"))
+		return Datum((double)sound->getCurrentTime(_channel));
+	if (propName.equalsIgnoreCase("elapsedTime"))
+		return Datum((double)(isPlaying ? g_system->getMixer()->getSoundElapsedTime(channel->handle) : 0));
+	if (propName.equalsIgnoreCase("startTime"))
+		return Datum((double)part.start);
+	if (propName.equalsIgnoreCase("loopStartTime"))
+		return Datum((double)part.loopStart);
+	if (propName.equalsIgnoreCase("loopEndTime"))
+		return Datum((double)part.loopEnd);
+	return Datum(part.exactEnd);	// endTime
 }
 
 void SoundChannelObject::setProp(const Common::String &propName, const Datum &value, bool force) {
@@ -169,8 +181,12 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 				sound.startTime = MAX(it.v.asInt(), 0);
 			} else if (name.equalsIgnoreCase("endTime")) {
 				sound.endTime = MAX(it.v.asInt(), 0);
-			} else if (name.equalsIgnoreCase("loopStartTime") || name.equalsIgnoreCase("loopEndTime")) {
-				warning("STUB: The %s of a queued sound", name.c_str());
+			} else if (name.equalsIgnoreCase("loopStartTime")) {
+				sound.loopStartTime = MAX(it.v.asInt(), 0);
+			} else if (name.equalsIgnoreCase("loopEndTime")) {
+				sound.loopEndTime = MAX(it.v.asInt(), 0);
+			} else if (name.equalsIgnoreCase("rateShift")) {
+				sound.rateShift = (int)(it.v.asFloat() * 100) / 100.0;
 			}
 		}
 	}
@@ -179,6 +195,8 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 		g_lingo->lingoError("sound: Sound cast member expected");
 		return false;
 	}
+	if (d.type == PARRAY)
+		sound.entry.reset(new Datum(d.clone()));
 	if (isSound(sound.member))
 		playList.push_back(sound);
 	return true;
@@ -229,16 +247,14 @@ static void m_getPlayList(int nargs) {
 	result.type = ARRAY;
 	result.u.farr = new FArray;
 	for (auto &it : getSoundChannel()->playList) {
+		if (it.entry) {
+			result.u.farr->arr.push_back(it.entry->clone());
+			continue;
+		}
 		Datum entry;
 		entry.type = PARRAY;
 		entry.u.parr = new PArray;
 		addProp(entry, "member", Datum(it.member));
-		if (it.loopCount >= 0)
-			addProp(entry, "loopCount", Datum(it.loopCount));
-		if (it.startTime)
-			addProp(entry, "startTime", Datum(it.startTime));
-		if (it.endTime)
-			addProp(entry, "endTime", Datum(it.endTime));
 		result.u.farr->arr.push_back(entry);
 	}
 	g_lingo->push(result);
@@ -265,6 +281,32 @@ static void m_playNext(int nargs) {
 
 static void m_pause(int nargs) {
 	getSoundManager()->pauseList(getChannel());
+	g_lingo->pushVoid();
+}
+
+static void m_suspend(int nargs) {
+	getSoundManager()->pauseList(getChannel(), kSoundSuspended);
+	g_lingo->pushVoid();
+}
+
+static void m_resume(int nargs) {
+	getSoundManager()->resumeList(getChannel());
+	g_lingo->pushVoid();
+}
+
+static void m_isPaused(int nargs) {
+	// The original returns the opposite
+	g_lingo->push(Datum(getSoundChannel()->pauseStatus == kSoundIdle ? 1 : 0));
+}
+
+static void m_showProps(int nargs) {
+	static const char *const props[] = {
+		"currentTime", "elapsedTime", "startTime", "loopStartTime", "loopEndTime", "endTime", "loopCount", "loopsRemaining", "rateShift", "member", "preLoadTime",
+		"pan", "volume", "currentChannel", "channelCount", "sampleCount", "sampleRate", "sampleSize", "mostRecentCuePoint", "status", nullptr
+	};
+	SoundChannelObject *sound = static_cast<SoundChannelObject *>(g_lingo->_state->me.u.obj);
+	for (const char *const *prop = props; *prop; prop++)
+		debug("%-20s%s", (Common::String(*prop) + ":").c_str(), sound->getProp(*prop).asString().c_str());
 	g_lingo->pushVoid();
 }
 
@@ -304,10 +346,13 @@ static void m_isBusy(int nargs) {
 }
 
 static void fade(int nargs, bool fadeIn) {
-	int ms = nargs ? g_lingo->pop().asInt() : 1000;
-	getSoundManager()->registerFade(getChannel(), fadeIn, MAX(ms * 60 / 1000, 1));
-	g_director->getCurrentMovie()->getScore()->_activeFade = true;
+	const int ms = nargs ? g_lingo->pop().asInt() : 1000;
 	g_lingo->pushVoid();
+	if (ms < 0) {
+		g_lingo->lingoError("Argument out of range");
+		return;
+	}
+	getSoundManager()->fadeSound(getChannel(), fadeIn, ms);
 }
 
 static void m_fadeIn(int nargs) {
@@ -319,11 +364,15 @@ static void m_fadeOut(int nargs) {
 }
 
 static void m_fadeTo(int nargs) {
-	// shortcut: sets the volume at once, until fades can end at any volume
-	if (nargs > 1)
-		g_lingo->pop();
-	getSoundManager()->setChannelVolume(getChannel(), CLIP(g_lingo->pop().asInt(), 0, 255));
+	const int ms = nargs > 1 ? g_lingo->pop().asInt() : 1000;
+	const int volume = CLIP(g_lingo->pop().asInt(), 0, 255);
 	g_lingo->pushVoid();
+	if (ms < 0) {
+		g_lingo->lingoError("Argument out of range");
+		return;
+	}
+	getSoundManager()->fadeChannels();
+	getSoundManager()->fadeSoundTo(getChannel(), getSoundChannel()->volume, volume, ms);
 }
 
 static const MethodProto soundMethods[] = {
@@ -334,13 +383,17 @@ static const MethodProto soundMethods[] = {
 	{ "getPlayList",	m_getPlayList,		0, 0, 700 },
 	{ "isBusy",			m_isBusy,			0, 0, 700 },
 	{ "isPastCuePoint",	m_isPastCuePoint,	-1, 0, 600 },
+	{ "isPaused",		m_isPaused,			0, 0, 700 },
 	{ "pause",			m_pause,			0, 0, 700 },
 	{ "play",			m_play,				0, 1, 700 },
 	{ "playNext",		m_playNext,			0, 0, 700 },
 	{ "queue",			m_queue,			1, 1, 700 },
+	{ "resume",			m_resume,			0, 0, 700 },
 	{ "rewind",			m_rewind,			0, 0, 700 },
 	{ "setPlayList",	m_setPlayList,		1, 1, 700 },
+	{ "showProps",		m_showProps,		0, 0, 700 },
 	{ "stop",			m_stop,				0, 0, 700 },
+	{ "suspend",		m_suspend,			0, 0, 700 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 

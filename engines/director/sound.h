@@ -53,6 +53,7 @@ struct FadeParams {
 	int lapsedTicks;
 	bool fadeIn;
 	bool autoStop;
+	bool keepsTarget = false;	// The sound is not set back to its volume afterwards
 
 	FadeParams(int sv, int tv, int tt, int st, bool f, bool as) :
 		startVol(sv), targetVol(tv), totalTicks(tt), startTicks(st), lapsedTicks(0), fadeIn(f), autoStop(as) {}
@@ -149,13 +150,18 @@ struct QueuedSound {
 	int loopCount = -1;	// 0 is forever, -1 is as set in the cast member
 	int startTime = 0;	// in ms
 	int endTime = 0;	// in ms, 0 is the end of the sound
+	int loopStartTime = -1;	// in ms, -1 is as set in the cast member
+	int loopEndTime = -1;
+	double rateShift = 0;	// in semitones
+	Common::SharedPtr<Datum> entry;	// As Lingo has given it
 };
 
 enum SoundStatus {
 	kSoundIdle = 0,
 	kSoundLoading = 1,
 	kSoundPlaying = 3,
-	kSoundPaused = 4
+	kSoundPaused = 4,
+	kSoundSuspended = 5
 };
 
 // A marker in a sound or a video, D6+
@@ -178,6 +184,7 @@ struct PlayedPart {
 	int end = 0;
 	int loopStart = 0;
 	int loopEnd = 0;
+	double exactEnd = 0;
 	int loopCount = 1;	// 0 is forever
 	int seekTime = 0;	// Where the stream of the mixer has begun
 
@@ -216,12 +223,16 @@ struct SoundChannel {
 	Common::Array<QueuedSound> playList;
 	QueuedSound current;
 	SoundStatus status = kSoundIdle;
+	SoundStatus pauseStatus = kSoundIdle;	// Whether and how it is paused, also without a playlist
+	int preFadeVolume = -1;	// From before the last fade out of sound()
 	int pan = 0;	// -100 to 100
 	int preloadTime = 1500;	// in ms, not used
 
 	SoundChannel(): handle(), lastPlayedSound(SoundID()), stopOnZero(true), fromLastMovie(false), volume(255), originalRate(-1),
 		pitchShiftPercent(100), fade(nullptr), puppet(SoundID()), newPuppet(false), movieChanged(false), loopPtr(nullptr) {}
 };
+
+const int kNumSoundChannels = 8;
 
 class DirectorSound {
 
@@ -252,6 +263,7 @@ public:
 	void playFile(Common::String filename, int soundChannel);
 	void playMCI(Audio::AudioStream &stream, uint32 from, uint32 to);
 	void playStream(Audio::AudioStream &stream, int soundChannel);
+	void pauseStream(int soundChannel, bool isPaused);
 	void playSound(SoundID soundId, int soundChannel, bool forPuppet = false);
 	void playCastMember(CastMemberID memberID, int soundChannel, bool forPuppet = false);
 	void playExternalSound(uint16 menu, uint16 submenu, int soundChannel);
@@ -273,7 +285,7 @@ public:
 
 	Common::String getCurrentSound() { return _currentSoundName; }
 
-	void registerFade(int soundChannel, int startVol, int targetVol, int ticks, bool autoStop = false);
+	void registerFade(int soundChannel, int startVol, int targetVol, int ticks, bool autoStop = false, bool keepsTarget = false);
 	void registerFade(int soundChannel, bool fadeIn, int ticks, bool autoStop = false);
 	bool fadeChannels();
 
@@ -306,14 +318,15 @@ public:
 
 	void playNextInList(int soundChannel);
 	void playList(int soundChannel);
-	void pauseList(int soundChannel);
+	void pauseList(int soundChannel, SoundStatus status = kSoundPaused);
+	void resumeList(int soundChannel);
+	void fadeSound(int soundChannel, bool fadeIn, int ms);
+	void fadeSoundTo(int soundChannel, int startVolume, int volume, int ms);
 	void stopList(int soundChannel);
 	void setPan(int soundChannel, int pan);
 	int getLoopsRemaining(int soundChannel);
 	void breakLoop(int soundChannel);
 	void processPlayLists();
-	// The caller has to delete it
-	Audio::SeekableAudioStream *getMemberStream(CastMemberID memberID);
 
 private:
 	void playQueued(int soundChannel, const QueuedSound &next, int time);
