@@ -499,7 +499,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		advanceBridge(true);
 	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
-	_npcBlink = false;
+	_npcBlink = _otherNpcBlink = false;
 	if (_room->id == kSurferCove && !flag(kKnifeRiding))
 		_npcFrame = 246;
 	else if (_room->id == kBronco)
@@ -1277,6 +1277,13 @@ void RunawayEngine::drawGraphic(uint chunk, uint frame, int offsetX, int offsetY
 	const RoomGraphic &graphic = _graphics[chunk];
 	if (graphic.frameCount())
 		graphic.draw(_screen, Common::Point(offsetX - _camera.x, kRunawayViewportTop + offsetY - _camera.y), frame % graphic.frameCount(), &_background);
+}
+
+void RunawayEngine::drawTalkingPose(uint chunk, uint pose, uint mouth, bool blink) {
+	// The closed eyes follow the resting pose and eight mouth frames.
+	drawGraphic(chunk, pose + mouth);
+	if (blink)
+		drawGraphic(chunk, pose + 9);
 }
 
 void RunawayEngine::drawRoom() {

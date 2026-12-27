@@ -314,6 +314,11 @@ void RunawayEngine::tarantulaFootsteps(uint first, uint last) {
 }
 
 void RunawayEngine::advanceColiseum() {
+	if (_entry == 7011 || _entry == 7012) {
+		_npcBlink = !_npcBlink && _animation != 35 && !randomVariant(25);
+		_otherNpcBlink = !_otherNpcBlink && _animation != 37 && !randomVariant(25);
+	}
+
 	// The first two soldiers can leave together and reappear on opposite sides.
 	static const uint starts[] = {1, 52, 134, 227, 292};
 	for (uint i = 0; i < ARRAYSIZE(_coliseumActors); ++i) {
@@ -348,8 +353,11 @@ void RunawayEngine::advanceColiseum() {
 }
 
 void RunawayEngine::advanceTarantula() {
-	if (flag(kSwappedSpider) || _animation || _heldAnimation || _entry != 7010 ||
-			(_backgroundLine >= 0 && _backgroundColor == 28))
+	if (_entry != 7010 || flag(kSwappedSpider) || (_backgroundLine >= 0 && _backgroundColor == 28))
+		return;
+	if (_speechIndex < 0 || _speechColor != 28)
+		_npcBlink = !_npcBlink && _heldAnimation == 19 && _heldFrame == 332 && !randomVariant(25);
+	if (_animation || _heldAnimation)
 		return;
 	if (_npcHold) {
 		--_npcHold;
@@ -464,32 +472,39 @@ void RunawayEngine::drawColiseum() {
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_entry == 7011 || _entry == 7012) {
-		uint tarantula = _overlayFrame;
 		uint colonel = _npcFrame;
 		if (_animation == 35) {
-			tarantula = frame;
+			drawGraphic(35, frame);
 			if (frame <= 66 && _animationLast == 66 && !_reverseAnimation)
 				colonel = frame;
-		} else if (_speechColor == 28 && (tarantula == 116 || tarantula == 131 || tarantula == 73)) {
-			tarantula += mouth;
+		} else if (_overlayFrame == 116 || _overlayFrame == 131 || _overlayFrame == 73) {
+			drawTalkingPose(35, _overlayFrame, _speechColor == 28 ? mouth : 0, _npcBlink);
+		} else {
+			drawGraphic(35, _overlayFrame);
 		}
 		if (_animation == 37)
-			colonel = frame;
-		else if (_speechColor == 36 && (colonel == 67 || colonel == 92))
-			colonel += mouth;
-		drawGraphic(35, tarantula);
-		drawGraphic(37, colonel);
+			drawGraphic(37, frame);
+		else if (colonel == 67 || colonel == 92)
+			drawTalkingPose(37, colonel, _speechColor == 36 ? mouth : 0, _otherNpcBlink);
+		else
+			drawGraphic(37, colonel);
 	} else if (flag(kSwappedSpider)) {
 		drawGraphic(33);
 		if (!flag(kTookRadio))
 			drawGraphic(34);
 	} else if (anim == 31) {
 		drawGraphic(19, 25);
-		drawGraphic(31, frame ? frame : mouth);
+		if (frame)
+			drawGraphic(31, frame);
+		else
+			drawTalkingPose(31, 0, mouth, _npcBlink);
 	} else if (anim == 19) {
-		drawGraphic(19, frame == 332 && _speechColor == 28 ? frame + mouth : frame);
+		if (frame == 332)
+			drawTalkingPose(19, frame, _speechColor == 28 ? mouth : 0, _npcBlink);
+		else
+			drawGraphic(19, frame);
 	} else if (_npcFrame == 332 && _backgroundLine >= 0 && _backgroundColor == 28) {
-		drawGraphic(19, 332 + _audio.mouth(_roomTime - _backgroundStart, true));
+		drawTalkingPose(19, 332, _audio.mouth(_roomTime - _backgroundStart, true), _npcBlink);
 	} else {
 		drawGraphic(19, _npcFrame);
 	}

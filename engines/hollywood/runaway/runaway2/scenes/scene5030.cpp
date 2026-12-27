@@ -502,10 +502,15 @@ void RunawayEngine::advancePassage() {
 		else if (!_audio.humming())
 			playHoundTune();
 	}
+	if (_entry == 5031 || _entry == 5034) {
+		_npcBlink = !_npcBlink && _speechIndex >= 0 && _speechColor == kGuardColor && !randomVariant(25);
+		return;
+	}
 	if (_entry == 5032 && !flag(kGuardGone)) {
 		if (_animation == 9) {
 			_npcFrame = 4;
 			_overlayFrame = 10;
+			_npcBlink = false;
 			return;
 		}
 		if (_speechIndex >= 0 && _npcSpeaking)
@@ -516,6 +521,7 @@ void RunawayEngine::advancePassage() {
 			++_npcFrame;
 		else if (!randomVariant(10))
 			_npcFrame = randomVariant(2) ? 5 : 16;
+		_npcBlink = !_npcBlink && _npcFrame == 4 && !randomVariant(25);
 		if ((_speechIndex >= 0 && !_npcSpeaking) || _overlayFrame == 39)
 			_overlayFrame = 10;
 		else if (_overlayFrame >= 21)
@@ -572,10 +578,15 @@ void RunawayEngine::drawPassage() {
 			const uint guard = _npcSpeaking && _speechIndex >= 0 ? 30 + mouth : _npcFrame;
 			const uint brian = !_npcSpeaking && _speechIndex >= 0 ? 10 + mouth : _overlayFrame;
 			drawGraphic(7, _animation == 9 && frame < 5 ? frame : guard);
+			if (_npcBlink && _animation != 9)
+				drawGraphic(7, 39);
 			drawGraphic(9, _animation == 9 ? frame : brian);
 		} else {
 			const uint pose = anim == 5 ? (frame == 80 && !_animation ? 0 : frame) : 8;
-			drawGraphic(5, pose + (_speechColor == kGuardColor && (pose == 8 || pose == 66) ? mouth : 0));
+			if (_speechIndex >= 0 && _speechColor == kGuardColor && (pose == 8 || pose == 66))
+				drawTalkingPose(5, pose, mouth, _npcBlink);
+			else
+				drawGraphic(5, pose);
 		}
 		drawGraphic(30, 0);
 		drawGraphic(32, 1);

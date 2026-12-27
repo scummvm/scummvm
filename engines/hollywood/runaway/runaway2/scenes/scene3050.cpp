@@ -378,6 +378,7 @@ void RunawayEngine::enterSurferCove(uint entry) {
 	case 3060:
 		_position = Common::Point(283, 490);
 		_facing = 1;
+		animate(7, 0, 11);
 		if (flag(kMetKnife)) {
 			reply(90, 10, 31);
 		} else {
@@ -394,6 +395,7 @@ void RunawayEngine::enterSurferCove(uint entry) {
 	case 3065: case 3066: case 3067:
 		_position = Common::Point(890, 469);
 		_facing = 7;
+		_npcFrame = 34;
 		animate(7, 1, 6);
 		if (entry == 3066) {
 			returnLegToKai();
@@ -440,16 +442,10 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 				say(80, 57);
 				_page = 255;
 				goTo(3103);
-			} else {
-				say(80, 21);
-				reply(90, 21, 31);
+				return;
 			}
-			break;
-		case 23:
-			if (!flag(kMetKnife))
-				reply(90, 24, 31);
-			changeFlag(kMetKnife);
-			goTo(3054);
+			say(80, 21);
+			reply(90, 21, 31);
 			break;
 		case 32: case 53:
 			say(80, topic.question + 1);
@@ -461,11 +457,17 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 				say(80, 51);
 				reply(90, 51, 31);
 				_page = 255;
-				goTo(3054);
 			}
 			break;
 		default:
 			break;
+		}
+		if (_page == 255) {
+			if (!flag(kMetKnife))
+				reply(90, 24, 31);
+			animate(7, 22, 33);
+			changeFlag(kMetKnife);
+			goTo(3054);
 		}
 	} else {
 		say(81, topic.question);
@@ -493,13 +495,21 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 			}
 			break;
 		case 26:
+			// Kai turns to Knife and Brian leans back during their exchange.
+			animate(5, 59, 65);
+			animate(7, 6, 1, true);
 			reply(91, 33, 33);
-			for (uint i = 26; i <= 30; ++i) {
+			for (uint i = 26; i < 30; ++i) {
 				reply(71, i, 31);
 				reply(91, i + 1, 33);
 			}
+			reply(71, 30, 31);
+			animate(5, 65, 59);
+			animate(7, 1, 6, true);
+			reply(91, 31, 33);
 			break;
 		case 32:
+			animate(5, 48, 34);
 			changeFlag(kMetKai);
 			goTo(3055);
 			break;
@@ -547,23 +557,31 @@ void RunawayEngine::drawSurferCove() {
 		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 		if (_room->id == kKnifeTalk) {
 			drawGraphic(5);
-			drawGraphic(7, 11 + (_npcSpeaking && _speechColor == 31 ? mouth : 0));
+			if (_animation == 7)
+				drawGraphic(7, _animationFrame);
+			else
+				drawTalkingPose(7, 11, _speechColor == 31 ? mouth : 0, _npcBlink);
 			drawBrian();
-		} else if (_animation == 5) {
-			// Both actors use the same frame numbers for the handover.
-			drawGraphic(5, _animationFrame);
-			drawGraphic(7, _animationFrame);
-		} else if (_heldAnimation == 5) {
-			drawGraphic(5, 170 + (_npcSpeaking ? mouth : 0));
-			drawGraphic(7, 170 + (!_npcSpeaking ? mouth : 0));
+		} else if (_animation == 5 || (_heldAnimation == 5 && _heldFrame == 106)) {
+			const uint kai = _animation ? _animationFrame : _heldFrame;
+			uint brian = _npcFrame == 65 ? 1 : 6;
+			if (kai >= 81) // Both actors use the same frame numbers for the handover.
+				brian = kai;
+			else if (_animationLast == 34)
+				brian = 6 - MIN<uint>(5, 48 - kai);
+			drawGraphic(5, kai);
+			drawGraphic(7, brian);
 		} else {
 			// Brian holds Aolani up while Kai explains where to find the hut.
 			const bool showingParrot = _heldAnimation == 7 && _heldFrame == 201;
-			uint kai = MIN<uint>(48, 34 + _roomTime / 80);
-			if (_animation == 7 && _animationFrame >= 213)
-				kai = 48 - MIN<uint>(14, _animationFrame - 213);
-			drawGraphic(5, kai + (_npcSpeaking && _speechColor == 33 ? mouth : 0));
-			drawGraphic(7, _animation == 7 ? _animationFrame : (showingParrot ? 202 : 6) + (!_npcSpeaking ? mouth : 0));
+			const bool leaving = _animation == 7 && _animationFrame >= 213;
+			const uint kai = leaving ? 48 - MIN<uint>(14, _animationFrame - 213) : _npcFrame;
+			const uint brian = showingParrot ? 202 : kai == 170 ? 170 : kai == 65 ? 1 : 6;
+			if (kai < 48 || leaving)
+				drawGraphic(5, kai);
+			else
+				drawTalkingPose(5, kai, _speechColor == 33 ? mouth : 0, _npcBlink);
+			drawGraphic(7, _animation == 7 ? _animationFrame : brian + (!_npcSpeaking ? mouth : 0));
 		}
 		return;
 	}

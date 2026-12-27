@@ -66,6 +66,11 @@ void RunawayEngine::updateChapterThree(uint elapsed) {
 		return;
 
 	if (_room->id == kColiseum) {
+		// Tarantula's lip-sync frames also update her eyes, independently of her idle animation.
+		if ((_speechIndex >= 0 && _speechColor == 28) || (_backgroundLine >= 0 && _backgroundColor == 28)) {
+			for (uint tick = _roomTime % 50; tick < elapsed; tick += 50)
+				_npcBlink = !_npcBlink && !randomVariant(25);
+		}
 		// Tarantula walks at 60 ms per frame, the soldiers at 80 ms.
 		for (uint tick = _roomTime % 60; tick < elapsed; tick += 60)
 			advanceTarantula();

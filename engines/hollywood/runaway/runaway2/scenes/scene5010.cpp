@@ -754,6 +754,8 @@ void RunawayEngine::advanceCabin() {
 	} else {
 		++_npcFrame;
 	}
+	_npcBlink = !_npcBlink && _npcFrame == pose && !randomVariant(25);
+	_otherNpcBlink = !_otherNpcBlink && _heldAnimation == 11 && _heldFrame == 22 && !randomVariant(25);
 }
 
 void RunawayEngine::drawCabin() {
@@ -791,8 +793,10 @@ void RunawayEngine::drawCabin() {
 	} else if (behindDoor) {
 		drawActor();
 	}
-	if (anim == 11)
-		drawGraphic(11, frame == 22 && _speechColor == kGuardColor ? frame + mouth : frame);
+	if (anim == 11 && frame == 22)
+		drawTalkingPose(11, 22, _speechColor == kGuardColor ? mouth : 0, _otherNpcBlink);
+	else if (anim == 11)
+		drawGraphic(11, frame);
 	else if (anim == 29)
 		drawGraphic(11, frame ? CLIP<int>(37 - (int)frame, 0, 22) : 43);
 	else if (anim != 18)
@@ -821,7 +825,7 @@ void RunawayEngine::drawCabin() {
 	else if (anim == 28 && frame >= 253)
 		drawGraphic(30, frame < 277 ? 129 : 140 + frame - 277);
 	else
-		drawGraphic(free ? 35 : 30, _npcFrame + camille);
+		drawTalkingPose(free ? 35 : 30, _npcFrame, camille, _npcBlink);
 	if (!flag(kRemovedNail))
 		drawGraphic(10);
 	if (free) {

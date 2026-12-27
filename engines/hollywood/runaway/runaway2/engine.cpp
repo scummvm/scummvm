@@ -802,10 +802,11 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		updateYachtDoor(elapsed);
 	_roomAnimTick += elapsed;
 	const bool slow = _room->id == kPlane || _room->id == kBridge || _room->id == kHighway ||
-			_room->id == kBeachBar || _room->id == kSurferCove || _room->id == kBeachHummer ||
-			_room->id == kBeach || _room->id == kRitualHut ||
+			_room->id == kBeachBar || _room->id == kSurferCove || _room->id == kKnifeTalk || _room->id == kKaiTalk ||
+			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut ||
 			_room->id == kMonkShack || _room->id == kKoala || _room->id == kBronco;
-	const uint interval = _room->id == kBalcony ? 40 :
+	// In the two shots through the door the guard blinks on the lip-sync timer.
+	const uint interval = _room->id == kBalcony ? 40 : (_entry == 5031 || _entry == 5034) ? 50 :
 			chapterThree() || chapterFour() || chapterFive() || chapterSix() || slow ? 80 : 60;
 	while (_roomAnimTick >= interval) {
 		_roomAnimTick -= interval;
@@ -888,10 +889,8 @@ uint RunawayEngine::animationFrameTime() const {
 		if (_animation == 6)
 			return 80;
 		break;
-	case kKaiTalk:
-		if (_animation == 7)
-			return 80;
-		break;
+	case kKnifeTalk: case kKaiTalk:
+		return 80;
 	case kSurferCove:
 		if (_animation == 11 || _animation == 13)
 			return 80;

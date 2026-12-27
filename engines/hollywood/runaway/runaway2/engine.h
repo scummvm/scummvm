@@ -574,6 +574,7 @@ private:
 	void drawSubtitle(byte color) { drawSubtitle(color, _subtitle); }
 	void drawSubtitle(byte color, const Common::U32String &text);
 	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0, int offsetY = 0);
+	void drawTalkingPose(uint chunk, uint pose, uint mouth, bool blink);
 	byte hotspotAt(Common::Point mouse) const override;
 	Common::U32String hotspotName(byte id) const override;
 	const Hotspot *hotspot(byte id) const;
@@ -652,7 +653,7 @@ private:
 	int _doorDirection = 0;
 	int _npcDirection = 1;
 	bool _npcTalking = false;
-	bool _npcBlink = false;
+	bool _npcBlink = false, _otherNpcBlink = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;
 	GraveActions _graveActions;
 	TempleActions _templeActions;

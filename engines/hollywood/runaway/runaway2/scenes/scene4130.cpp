@@ -350,6 +350,7 @@ void RunawayEngine::advanceCamille() {
 	} else if (_npcFrame > 49) {
 		--_npcFrame;
 	}
+	_npcBlink = !_npcBlink && _npcFrame == 55 && _animation != 15 && !randomVariant(15);
 }
 
 void RunawayEngine::drawStairwell() {
@@ -368,7 +369,7 @@ void RunawayEngine::drawStairwell() {
 	if (anim == 15)
 		drawGraphic(15, frame);
 	else if (!flag(kCamilleAway))
-		drawGraphic(15, _npcSpeaking && _speechColor == kCamilleColor ? 55 + mouth : _npcFrame);
+		drawTalkingPose(15, _npcFrame, _speechColor == kCamilleColor ? mouth : 0, _npcBlink);
 
 	// Brian stays on the steps through the menu and the entire conversation.
 	if (_seatedFrame && (!_animation || anim == 15))

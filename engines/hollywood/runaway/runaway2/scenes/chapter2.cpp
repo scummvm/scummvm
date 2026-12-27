@@ -684,7 +684,7 @@ bool RunawayEngine::turnToSpeakInChapterTwo() {
 		}
 	} else if (_room->id == kKaiTalk && color == 33) {
 		// Kai finishes turning to Brian even if the opening line was skipped.
-		return _roomTime >= 14 * 80;
+		return _npcFrame >= 48;
 	} else if (_room->id == kBeachBar && color == 24) {
 		if (_npcFrame >= 201 && _npcFrame <= 296) {
 			_npcTalking = true;
@@ -702,6 +702,8 @@ bool RunawayEngine::turnToSpeakInChapterTwo() {
 
 bool RunawayEngine::readyForChapterTwoAnimation() const {
 	const Command &cmd = _commands.front();
+	if (_room->id == kKaiTalk && cmd.value == 5)
+		return _npcFrame >= 48;
 	if (_room->id == kMonkShack && cmd.value == 9) {
 		// Finish the current idle cycle before nodding or lifting the board.
 		if (cmd.x == 47 || cmd.x == 71 || cmd.x == 181)
@@ -724,6 +726,15 @@ void RunawayEngine::finishChapterTwoAnimation() {
 	case kSurferCove:
 		if (_animation == 13 && _animationLast == 74)
 			_overlayFrame = 156;
+		break;
+	case kKaiTalk:
+		if (_animation == 5) {
+			switch (_animationLast) {
+			case 65: _npcFrame = 65; break;
+			case 59: _npcFrame = 48; break;
+			case 169: _npcFrame = 170; break;
+			}
+		}
 		break;
 	case kHighway:
 		if (_animation == 4)
@@ -834,6 +845,15 @@ void RunawayEngine::advanceChapterTwo() {
 			_npcFrame = 1;
 		if (_overlayFrame && ++_overlayFrame > 181)
 			_overlayFrame = 0;
+		break;
+	case kKnifeTalk:
+		_npcBlink = !_animation && !_npcBlink && !randomVariant(25);
+		break;
+	case kKaiTalk:
+		if (_npcFrame < 48)
+			++_npcFrame;
+		else
+			_npcBlink = !_npcBlink && _animation != 5 && !(_animation == 7 && _animationFrame >= 213) && !randomVariant(25);
 		break;
 	case kGraves:
 		// The verbs on the three carvings change independently every four seconds.
