@@ -451,7 +451,7 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 			const int depth = bitmap->_bitsPerPixel;
 			// Deeper masks blend the picture. They came with Director 7, but not for older movies
 			if (depth != 1 && (g_director->getVersion() < 700 || g_director->getCurrentMovie()->hasInkLimitations() || depth == 16)) {
-				warning("Channel::getMask(): Requested cast mask %s, but bitmap has %d bpp", maskID.asString().c_str(), depth);
+				debugC(3, kDebugImages, "Channel::getMask(): Requested cast mask %s, but bitmap has %d bpp", maskID.asString().c_str(), depth);
 				return noMask;
 			}
 
