@@ -211,6 +211,21 @@ static const PropInfo swaProps[] = {
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
+/*
+Cast member #realMedia (since D8.5). There is no player: the properties are stored, playing is a stub.
+A sprite has the same properties and methods, they are those of the member.
+
+- audio 1, video 1, pausedAtStart 0, displayRealLogo 1, soundChannel 0 (0 to 8), userName "" and password "", which are read
+  as "********", filename, currentTime 0 (ms, setting it seeks)
+- Read only: duration (ms, 0 for live streams), width, height, image, linked, regPoint, percentBuffered (0 to 100), lastError:
+  "PNR_OK" to D10, "HXR_OK" since D11, or another name of an error of the player,
+  mediaStatus #closed (#closed #connecting #opened #buffering #seeking #playing #paused #error),
+  state (-1 error, 0 closed, 1 connecting, 2 open, 3 buffering or seeking, 4 playing or paused)
+- play(), pause(), stop(), seek(ms) (stubs), isEmpty(), which is always 0
+There are no events. Without its player Director opens the page to download it, this is never done here.
+The handlers realPlayerInstalled() and so on are in xtras/r/realmediasupport.cpp.
+*/
+
 static const PropInfo realMediaProps[] = {
 	{ "userName",			kPropString,	0, 0, 0, 0, nullptr },
 	{ "password",			kPropString,	0, 0, 0, 0, nullptr },
@@ -231,7 +246,43 @@ static const PropInfo realMediaProps[] = {
 };
 
 static const char *const dvdStates[] = { "systemSoftwareError", nullptr };
-static const char *const windowsMediaStates[] = { "playerLoaded", nullptr };
+
+/*
+Cast member #DVD (since D10). There is no player, it behaves like Director without software for DVDs: what only the player
+knows is an error, methods warn and return an error number. A sprite has the same properties and methods, they are those of the
+member. Values stand as default (allowed values).
+
+Stored
+- audio 1, closedCaptions 0, pausedAtStart 0, volume 100 (0 to 100), folder: the one with VIDEO_TS, an error since D11
+- startTimeList, stopTimeList 0: [#title: n, #chapter: n] or [#title: n, #hours: n, #minutes: n, #seconds: n, #frames: n]
+- Read only: mediaStatus and state #systemSoftwareError (#stopped #playing #playingStill #paused #scanning #uninitialized
+  #volumeInvalid #volumeUnknown #systemSoftwareMissing #systemSoftwareError)
+Not implemented, an error
+- angle (1 to 9), audioStream (1 to 9), chapter, title, subPicture (0 to 32, 0 is none), currentTime (ms), fullScreen, playRate
+  (float, below 0 is backwards), visible
+- Read only: angleCount, audioStreamCount, chapterCount, subPictureCount, titleCount, buttonCount, selectedButton, duration (ms),
+  width, height, frameRate, aspectRatio and resolution ([#width: n, #height: n]), discID (text), audioChannelCount,
+  audioSampleRate, videoFormat (#MPEG1 #MPEG2 #unknown), audioFormat (#AC3 #MPEG1 #MPEG1DRC #MPEG2 #MPEG2DRC #LPCM #DTS #SDDS
+  #unknown), audioExtension (#captions #visuallyImpaired #directorComments1 #directorComments2 #none #unknown),
+  domain (#firstPlay #videoManagerMenu #videoTitleSetMenu #title #stop #unknown)
+
+Methods, not implemented except for isEmpty(). The result is 0 or the number of an error
+- play(), play([title, chapter [, endTitle, endChapter]]), play(startTimeList [, stopTimeList]), pause(), stop(), rewind(),
+  frameStep(n), below 0 backwards, chapterCount([title])
+- rootMenu(), titleMenu(), returnToTitle()
+- activateButton(), activateAtLoc(point), selectAtLoc(point), selectButton(n), selectButtonRelative(#left #right #up #down)
+- subPictureType(n): #language #other #unknown
+- isEmpty(): 1 if there is no folder
+
+Event, not implemented: on DVDeventNotification me, event, detail, a, b. The last two are numbers. The events are
+- #domainChange (detail #firstPlay #videoManagerMenu #videoTitleSetMenu #title #stop),
+  #DVDerror (#unexpected #copyProtectFail #invalidDVD1_0Disc #invalidDiscRegion #lowParentalLevel #macrovisionFail
+  #incompatibleSystemAndDecoderRegions #incompatibleDiscAndDecoderRegions),
+  #DVDwarning (#invalidDVD1_0Disc #formatNotSupported #illegalNavCommand #open #seek #read)
+- With the detail #none: #angleChange #audioStreamChange #buttonChange #chapterAutoStop #chapterStart #diskEjected
+  #diskInserted #karaokeMode #noFirstPlayChain #parentalLevelChange #playbackStopped #playPeriodAutoStop #rateChange
+  #stillOff #stillOn #titleChange #UOPchange
+*/
 
 static const PropInfo dvdProps[] = {
 	{ "audio",				kPropBool,		0, 1, 0, 1, nullptr },
@@ -242,14 +293,61 @@ static const PropInfo dvdProps[] = {
 	{ "volume",				kPropInt,		0, 100, 0, 100, nullptr },
 	{ "mediaStatus",		kPropSymbol,	kReadOnly, 0, 0, 0, dvdStates },
 	{ "state",				kPropSymbol,	kReadOnly, 0, 0, 0, dvdStates },
+	{ "folder",				kPropString,	kNotSaved, 0, 0, 0, nullptr },
+	{ "angle",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "angleCount",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "aspectRatio",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioChannelCount",	kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioExtension",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioFormat",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioSampleRate",	kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioStream",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "audioStreamCount",	kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "buttonCount",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "chapter",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "chapterCount",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "currentTime",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "discID",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "domain",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "duration",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "frameRate",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "fullScreen",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "height",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "isEmpty",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "playRate",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "resolution",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "selectedButton",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "subPicture",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "subPictureCount",	kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "title",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "titleCount",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "videoFormat",		kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "visible",			kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "width",				kPropInt,		kNotSaved | kNeedsPlayer, 0, 0, 0, nullptr },
+	{ "linked",				kPropBool,		kReadOnly | kNotSaved, 1, 0, 1, nullptr },
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
+
+/*
+Cast member #windowsMedia (since D10, Windows only). There is no player: the properties are stored, playing is a stub.
+A sprite has the same properties and methods, they are those of the member. Values stand as default.
+
+- audio 1, video 1, visible 1, loop 1, directToStage 0, pausedAtStart 0, playRate 1.0, volume 4, any number is stored,
+  currentTime 0 (ms, setting it seeks), filename, authorName "", which is read as "********"
+- Read only: duration (ms), width, height, aspectRatio (float), movieIsPlaying, posterFrame, linked,
+  mediaStatus #playerLoaded (#playerUnloaded #playerLoaded #playing #paused #seeking #stopped #error)
+- play([start [, stop]]) in ms, pause(), stop(), rewind() (stubs), isEmpty(): 1 if there is no file
+- Of the sprite only: seek(ms) (stub), and spriteRect, with which the Xtra tells its size to itself
+There are no events. Errors have the number -2147467259, or are shown by the state #error.
+*/
+
+static const char *const windowsMediaStates[] = { "playerLoaded", nullptr };
 
 static const PropInfo windowsMediaProps[] = {
 	{ "aspectRatio",		kPropFloat,		kReadOnly, 0, 0, 0, nullptr },
 	{ "audio",				kPropBool,		0, 1, 0, 1, nullptr },
-	{ "authorName",			kPropString,	kReadOnly, 0, 0, 0, nullptr },
-	{ "currentTime",		kPropInt,		kReadOnly, 0, 0, 0, nullptr },
+	{ "authorName",			kPropString,	0, 0, 0, 0, nullptr },
+	{ "currentTime",		kPropInt,		0, 0, kMin, kMax, nullptr },
 	{ "directToStage",		kPropBool,		0, 0, 0, 1, nullptr },
 	{ "duration",			kPropInt,		kReadOnly, 0, 0, 0, nullptr },
 	{ "loop",				kPropBool,		0, 1, 0, 1, nullptr },
@@ -257,10 +355,11 @@ static const PropInfo windowsMediaProps[] = {
 	{ "movieIsPlaying",		kPropBool,		kReadOnly, 0, 0, 1, nullptr },
 	{ "pausedAtStart",		kPropBool,		0, 0, 0, 1, nullptr },
 	{ "playRate",			kPropFloat,		0, 1, kMin, kMax, nullptr },
-	{ "posterFrame",		kPropInt,		0, 0, 0, kMax, nullptr },
+	{ "posterFrame",		kPropInt,		kReadOnly, 0, 0, 0, nullptr },
 	{ "video",				kPropBool,		0, 1, 0, 1, nullptr },
 	{ "visible",			kPropBool,		0, 1, 0, 1, nullptr },
-	{ "volume",				kPropInt,		0, 4, 0, 7, nullptr },
+	{ "volume",				kPropInt,		0, 4, kMin, kMax, nullptr },
+	{ "linked",				kPropBool,		kReadOnly | kNotSaved, 1, 0, 1, nullptr },
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
@@ -270,7 +369,21 @@ static AssetXtraCastMember *getMember() {
 
 static void m_isEmpty(int nargs) {
 	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(1));
+	g_lingo->push(Datum(getMember()->getField(kTheFileName).asString().empty() ? 1 : 0));
+}
+
+// It is never empty in Director either
+static void m_realMediaIsEmpty(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(Datum(0));
+}
+
+// The result is the error which Director has got without software for DVDs
+static void m_dvdMethod(int nargs) {
+	const int kErrorNotImplemented = -2147467263;
+	g_lingo->dropStack(nargs);
+	warning("STUB: AssetXtra: DVDs cannot be played");
+	g_lingo->push(Datum(kErrorNotImplemented));
 }
 
 static void m_play(int nargs) {
@@ -438,16 +551,38 @@ static const MethodInfo swaMethods[] = {
 	{ nullptr, nullptr, 0, 0, false }
 };
 
-static const MethodInfo mediaMethods[] = {
+static const MethodInfo dvdMethods[] = {
+	{ "activateAtLoc",	m_dvdMethod,		0, -1, false },
+	{ "activateButton",	m_dvdMethod,		0, -1, false },
+	{ "chapterCount",	m_dvdMethod,		0, -1, false },
+	{ "frameStep",		m_dvdMethod,		0, -1, false },
+	{ "isEmpty",		m_isEmpty,			0, 0, false },
+	{ "pause",			m_dvdMethod,		0, -1, false },
+	{ "play",			m_dvdMethod,		0, -1, false },
+	{ "returnToTitle",	m_dvdMethod,		0, -1, false },
+	{ "rewind",			m_dvdMethod,		0, -1, false },
+	{ "rootMenu",		m_dvdMethod,		0, -1, false },
+	{ "selectAtLoc",	m_dvdMethod,		0, -1, false },
+	{ "selectButton",	m_dvdMethod,		0, -1, false },
+	{ "selectButtonRelative",	m_dvdMethod,		0, -1, false },
+	{ "stop",			m_dvdMethod,		0, -1, false },
+	{ "subPictureType",	m_dvdMethod,		0, -1, false },
+	{ "titleMenu",		m_dvdMethod,		0, -1, false },
+	{ nullptr, nullptr, 0, 0, false }
+};
+
+static const MethodInfo windowsMediaMethods[] = {
+	{ "isEmpty",		m_isEmpty,			0, 0, false },
 	{ "pause",			m_play,				0, 0, false },
 	{ "play",			m_play,				0, 2, false },
 	{ "rewind",			m_play,				0, 0, false },
+	{ "seek",			m_play,				2, 2, true },
 	{ "stop",			m_play,				0, 0, false },
 	{ nullptr, nullptr, 0, 0, false }
 };
 
 static const MethodInfo realMediaMethods[] = {
-	{ "isEmpty",		m_isEmpty,			0, 0, false },
+	{ "isEmpty",		m_realMediaIsEmpty,	0, 0, false },
 	{ "pause",			m_play,				0, 0, false },
 	{ "play",			m_play,				0, 0, false },
 	{ "seek",			m_play,				1, 1, false },
@@ -456,13 +591,13 @@ static const MethodInfo realMediaMethods[] = {
 };
 
 static const AssetInfo assets[] = {
-	{ "DVD",			dvdProps,			mediaMethods,		352, 240,	"the video", nullptr },
+	{ "DVD",			dvdProps,			dvdMethods,			352, 240,	"the video", nullptr },
 	{ "animGif",		animGifProps,		animGifMethods,		256, 32,	"the picture", createAnimGif },
 	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", createFlash },
 	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", createFlash },
 	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
 	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", createSWA },
-	{ "windowsMedia",	windowsMediaProps,	mediaMethods,		160, 120,	"the video", nullptr },
+	{ "windowsMedia",	windowsMediaProps,	windowsMediaMethods,	160, 120,	"the video", nullptr },
 	{ "vectorShape",	vectorShapeProps,	vectorShapeMethods,	320, 240,	"the shape", createVectorShape },
 	{ nullptr, nullptr, nullptr, 0, 0, nullptr, nullptr }
 };
@@ -495,6 +630,11 @@ static const PropInfo *findProp(const AssetInfo *asset, const Common::String &pr
 		return prop;
 	}
 	return nullptr;
+}
+
+// Their sprites have nothing of their own
+static bool isMedia(const AssetInfo *asset) {
+	return asset->props == dvdProps || asset->props == realMediaProps || asset->props == windowsMediaProps;
 }
 
 static Datum makeSymbol(const char *name) {
@@ -1135,9 +1275,17 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 		return Datum(result);
 	}
 	if (const PropInfo *prop = findProp(_asset, propName)) {
-		const bool isSecret = propName.equalsIgnoreCase("password") || propName.equalsIgnoreCase("userName");
+		if ((prop->flags & kNeedsPlayer) || (_asset->props == dvdProps && propName.equalsIgnoreCase("folder") && (_props[prop->name].asString().empty() || g_director->getVersion() >= 1100))) {
+			g_lingo->lingoError("No software for DVDs: %s", propName.c_str());
+			return Datum();
+		}
+		const bool isSecret = propName.equalsIgnoreCase("password") || propName.equalsIgnoreCase("userName") || propName.equalsIgnoreCase("authorName");
 		if (isSecret && !_props[prop->name].asString().empty())
 			return Datum(Common::String("********"));
+		if (propName.equalsIgnoreCase("lastError") && g_director->getVersion() >= 1100)
+			return Datum(Common::String("HXR_OK"));	// Another player
+		if (propName.equalsIgnoreCase("flashVersion"))
+			return Datum(g_director->getVersion() >= 1200 ? 9 : 0);
 		return _props[prop->name];
 	}
 	return XtraCastMember::getProp(propName);
@@ -1178,6 +1326,12 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 	}
 
 	const PropInfo *prop = findProp(_asset, propName);
+	if (_asset->props == dvdProps) {	// As Director without software for DVDs, which knows only the folder
+		if (propName.equalsIgnoreCase("folder"))
+			_props[prop->name] = Datum(value.asString());
+		g_lingo->lingoError("No software for DVDs: %s", propName.c_str());
+		return;
+	}
 	Datum result;
 	if (!checkValue(propName, value, result)) {
 		// Flash and vector shapes forget the old value
@@ -1246,7 +1400,7 @@ bool AssetXtraCastMember::hasSpriteProp(const Common::String &propName) {
 		if (_props.contains("originH") && propName.equalsIgnoreCase(spritePoints[i][0]))
 			return true;
 	const PropInfo *prop = findProp(_asset, propName);
-	return prop && (prop->flags & kOfSprite);
+	return prop && ((prop->flags & kOfSprite) || isMedia(_asset));
 }
 
 AssetSpriteState *AssetXtraCastMember::getState(Channel *channel) {
@@ -1313,6 +1467,8 @@ Datum AssetXtraCastMember::getSpriteProp(int spriteId, const Common::String &pro
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++)
 		if (propName.equalsIgnoreCase(spritePoints[i][0]))
 			return Datum(Common::Point(getSpriteProp(spriteId, spritePoints[i][1]).asInt(), getSpriteProp(spriteId, spritePoints[i][2]).asInt()));
+	if (isMedia(_asset))
+		return getProp(propName);
 	return getChannelProp(g_director->getCurrentMovie()->getScore()->getChannelById(spriteId), propName);
 }
 
@@ -1326,6 +1482,14 @@ void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &prop
 		}
 		setSpriteProp(spriteId, spritePoints[i][1], Datum(value.asPoint().x));
 		setSpriteProp(spriteId, spritePoints[i][2], Datum(value.asPoint().y));
+		return;
+	}
+	if (isMedia(_asset)) {
+		setProp(propName, value);
+		return;
+	}
+	if (!findProp(_asset, propName)) {
+		g_lingo->lingoError("Property not found: %s", propName.c_str());
 		return;
 	}
 	Datum result;
@@ -1346,6 +1510,13 @@ Datum AssetXtraCastMember::getField(int field) {
 	const char *propName = g_lingo->field2str(field);
 	if (_asset->props == realMediaProps && field == kTheLoaded)
 		return Datum(0);
+	if (_asset->props == realMediaProps && field == kTheFileName) {
+		// The address for the player: files which do not exist have none
+		const Common::String fileName = XtraCastMember::getField(field).asString();
+		if (fileName.contains("://") || fileName.empty())
+			return Datum(fileName);
+		return Datum(findPath(fileName).empty() ? Common::String() : "file://" + fileName);
+	}
 	return findProp(_asset, propName) ? getProp(propName) : XtraCastMember::getField(field);
 }
 
@@ -1360,14 +1531,15 @@ void AssetXtraCastMember::setField(int field, const Datum &value) {
 Symbol AssetXtraCastMember::findMethod(const Common::String &methodName, bool isOfSprite) {
 	Symbol sym;
 	for (const MethodInfo *method = _asset->methods; method->name; method++) {
-		if (method->isOfSprite != isOfSprite || !methodName.equalsIgnoreCase(method->name))
+		if ((method->isOfSprite != isOfSprite && !(isOfSprite && isMedia(_asset))) || !methodName.equalsIgnoreCase(method->name))
 			continue;
 		sym.name = new Common::String(method->name);
 		sym.type = HBLTIN;
-		sym.nargs = method->minArgs;
-		sym.maxArgs = method->maxArgs;
+		const int count = isOfSprite && !method->isOfSprite ? 1 : 0;	// For the sprite
+		sym.nargs = method->minArgs + count;
+		sym.maxArgs = method->maxArgs < 0 ? -1 : method->maxArgs + count;
 		sym.u.bltin = method->func;
-		if (!isOfSprite)
+		if (!method->isOfSprite)
 			sym.target = this;
 		break;
 	}
