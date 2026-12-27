@@ -5026,8 +5026,8 @@ void LB::b_script(int nargs) {
 	if (nargs == 1) {
 		Datum member = g_lingo->pop();
 		if (member.type == OBJECT) {
-			// Also written "the script of instance"
-			ScriptContext *instance = member.u.obj->getObjType() == kScriptObj && member.u.obj->getInheritanceLevel() > 1 ? static_cast<ScriptContext *>(member.u.obj) : nullptr;
+			// Also written "the script of object", for an instance or a script
+			ScriptContext *instance = member.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(member.u.obj) : nullptr;
 			if (!instance || !instance->getCast()) {
 				g_lingo->lingoError("Script cast member not found");
 				g_lingo->push(Datum());

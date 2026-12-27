@@ -234,6 +234,7 @@ static const struct PredefinedProto {
 	// script object
 	{ "handler",				LM::m_handler,				 1, 1,	kScriptObj,				700 },	// D7
 	{ "handlers",				LM::m_handlers,				 0, 0,	kScriptObj,				700 },	// D7
+	{ "rawNew",					LM::m_rawNew,				-1, 0,	kScriptObj,				800 },	// D8
 
 	// script object and Xtra
 	{ "birth",					LM::m_new,					-1, 0,	kScriptObj | kXtraObj,	400 },	// D4
@@ -1234,6 +1235,18 @@ void LM::m_handlers(int nargs) {
 	for (auto &it : me->_definedNames)
 		list.u.farr->arr.push_back(makeSymbol(it.c_str()));
 	g_lingo->push(list);
+}
+
+// Creates an instance without its handler "new"
+void LM::m_rawNew(int nargs) {
+	AbstractObject *me = g_lingo->_state->me.u.obj;
+	g_lingo->dropStack(nargs);
+	if (me->getInheritanceLevel() > 1) {
+		g_lingo->lingoError("Handler not found in object");
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(me->clone());
 }
 
 // Window

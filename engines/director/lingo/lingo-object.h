@@ -325,6 +325,7 @@ void m_put(int nargs);
 void m_respondsTo(int nargs);
 void m_handler(int nargs);
 void m_handlers(int nargs);
+void m_rawNew(int nargs);
 
 // window
 void m_close(int nargs);
