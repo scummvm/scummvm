@@ -3399,13 +3399,29 @@ void LB::b_symbol(int nargs) {
 	case STRING:
 		{
 			Common::U32String payload(d.asString(), Common::kUtf8);
-			if (payload.size() == 1 && payload[0] == ' ') {
+			// The first word as in a script: behind white space, a sign is a word on its own
+			uint start = 0;
+			while (start < payload.size() && payload[start] <= ' ' && payload[start] != '\r')
+				start++;
+			payload = payload.substr(start);
+
+			if (payload.empty() || payload[0] == '\r' || (payload.size() > 1 && payload[0] == '-' && payload[1] == '-')) {
 				payload.clear();
-			} else if (payload.size() > 1) {
-				// Cut at the first character which is not a letter, a digit or an underscore. One character alone is always allowed
-				uint end = 0;
-				while (end < payload.size() && isSymbolChar(payload[end]))
-					end++;
+			} else {
+				const bool isNumber = Common::isDigit(payload[0]);
+				const uint32 second = payload.size() > 1 ? payload[1] : 0;
+				uint end = 1;
+				if (isSymbolChar(payload[0]) || (payload[0] == '.' && Common::isDigit(second))) {
+					for (; end < payload.size(); end++) {
+						const uint32 c = payload[end];
+						const bool isDecimalPoint = c == '.' && !(end + 1 < payload.size() && payload[end + 1] == '.');
+						const bool isExponent = (c == '-' || c == '+') && (payload[end - 1] == 'e' || payload[end - 1] == 'E');
+						if (!isSymbolChar(c) && !(isNumber && (isDecimalPoint || isExponent)))
+							break;
+					}
+				} else if (payload[0] == '.' && second == '.') {
+					end = 2;
+				}
 				payload = payload.substr(0, end);
 			}
 
