@@ -212,6 +212,7 @@ enum TheFieldType {
 	kTheAutoTab,
 	kTheBackColor,
 	kTheBlend,
+	kTheBlendLevel,
 	kTheBorder,
 	kTheBottom,
 	kTheBoxDropShadow,

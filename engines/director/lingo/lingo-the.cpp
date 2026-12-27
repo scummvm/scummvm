@@ -230,6 +230,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"backColor",	kTheBackColor,	200 },// D2 p
 	{ kTheSprite,	"bgColor",		kTheBgColor,	700 },//						D7 p
 	{ kTheSprite,	"blend",		kTheBlend,		400 },//				D4 p
+	{ kTheSprite,	"blendLevel",	kTheBlendLevel,	700 },//						D7 p
 	{ kTheSprite,	"bottom",		kTheBottom,		200 },// D2 p
 	{ kTheSprite,	"castNum",		kTheCastNum,	200 },// D2 p
 	{ kTheSprite,	"castLibNum",	kTheCastLibNum,	500 },//					D5 p
@@ -1979,7 +1980,14 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = sprite->getColor(false);
 		break;
 	case kTheBlend:
-		d = (255 - sprite->_blendAmount) * 100 / 255;
+		// Since D7 it is rounded, so each value is told as it was set
+		if (g_director->getVersion() >= 700)
+			d = 100 - (sprite->_blendAmount * 100 + 127) / 255;
+		else
+			d = (255 - sprite->_blendAmount) * 100 / 255;
+		break;
+	case kTheBlendLevel: // D7
+		d = 255 - sprite->_blendAmount;
 		break;
 	case kTheBottom:
 		d = channel->_drawnBbox.bottom;
@@ -2311,9 +2319,18 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		}
 		break;
 	case kTheBlend:
+	case kTheBlendLevel: // D7
 		{
-			// Convert from (0, 100) range to (0xff, 0x00). Other values wrap around: 150 is almost the same as 50
-			int blend = ((100 - d.asInt()) * 255 / 100) & 0xff;
+			// The blend goes from 0 to 100, its level from 0 to 255, _blendAmount the other way round.
+			// Other values wrap around: 150 is almost the same as 50. It is rounded since D7
+			if (field == kTheBlendLevel && d.type != INT && d.type != FLOAT) {
+				lingoError("Integer expected");
+				break;
+			}
+			int blend = 255 - d.asInt();
+			if (field == kTheBlend)
+				blend = ((100 - d.asInt()) * 255 + (g_director->getVersion() >= 700 ? 50 : 0)) / 100;
+			blend &= 0xff;
 			if (blend != sprite->_blendAmount) {
 				sprite->_blendAmount = blend;
 				channel->setDirty();
