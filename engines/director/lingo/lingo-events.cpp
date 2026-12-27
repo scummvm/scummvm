@@ -1162,16 +1162,18 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 	if (behavior->initializerIndex == 0)
 		return instance;
 
-	// Evaluate the params
+	// Evaluate the params. A handler which is waiting must not go on meanwhile
+	const int frame = g_lingo->_state->callstack.size();
+	const uint stackSize = g_lingo->_state->stack.size();
 	g_lingo->push(behavior->initializerParams);
 	LB::b_value(1);
-	g_lingo->execute();
+	g_lingo->execute(frame);
 
 	if (debugChannelSet(5, kDebugLingoExec)) {
 		g_lingo->printStack("  Parsed behavior parameters: ", 0);
 	}
 
-	if (g_lingo->_state->stack.size() == 0) {
+	if (g_lingo->_state->stack.size() <= stackSize) {
 		warning("Score::createScriptInstance(): Could not evaluate initializer params '%s' for behavior %s",
 			behavior->initializerParams.c_str(), behavior->toString().c_str());
 		return instance;
