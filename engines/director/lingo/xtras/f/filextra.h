@@ -40,6 +40,35 @@ extern const XlibFileDesc fileNames[];
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
+// Results of the functions, and the error numbers of FileXtra4
+enum {
+	kFXNoError			= 0,
+	kFXFailure			= -1,
+	kFXNotDeleted		= -5,
+	kFXFileNotFound		= -7,
+	kFXIsFolder			= -8,
+	kFXNotCreated		= -9,
+	kFXFolderNotFound	= -15,
+	kFXIsNoFolder		= -16,
+	kFXFolderNotCreated	= -17,
+	kFXFolderNotDeleted	= -18,
+	kFXNoVolume			= -51,
+	kFXNoCDROM			= -61
+};
+
+int checkDrive(const Common::String &path);
+int checkFile(const Common::String &path);
+int checkFolder(const Common::String &path);
+bool hasWildcards(const Common::String &path);
+Common::StringArray findFiles(const Common::String &path);
+bool copyFile(const Common::String &from, const Common::String &to);
+int copyFiles(const Common::String &from, const Common::String &to, int failure);
+int deleteFiles(const Common::String &path);
+int copyFolder(const Common::String &from, const Common::String &to, bool recursive);
+int listFolder(const Common::String &path, Datum &result);
+Datum listDrives(const char *end);
+Common::String getDateOf(const Common::String &path);
+
 void m_new(int nargs);
 
 void m_DriveExists(int nargs);
