@@ -24,12 +24,26 @@
 
 namespace Director {
 
+class MuiDialog;
+
 class MuiXtraObject : public Object<MuiXtraObject> {
 public:
 	MuiXtraObject(ObjectType objType);
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+
+	void initialize(const Datum &list);
+	void run();
+	void notify(const char *event, int index = -1);
+
+	Datum _window;
+	Common::Array<Datum> _items;
+	Common::String _callback;
+	Datum _nextLists;	// Of a window which comes after the open one
+	MuiDialog *_dialog = nullptr;	// While the window is open
+	int _stopCode = 0;
+	bool _isReady = false;
 };
 
 namespace MuiXtra {
@@ -40,7 +54,9 @@ extern const XlibFileDesc fileNames[];
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
-void m_New(int nargs);
+extern const BuiltinProto builtins[];
+
+void m_new(int nargs);
 void m_Initialize(int nargs);
 void m_Run(int nargs);
 void m_Stop(int nargs);
