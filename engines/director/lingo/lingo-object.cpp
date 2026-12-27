@@ -200,6 +200,7 @@
 #include "director/lingo/xtras/q/qtvrxtra.h"
 #include "director/lingo/xtras/r/realmediasupport.h"
 #include "director/lingo/xtras/r/registryreader.h"
+#include "director/lingo/xtras/r/resx.h"
 #include "director/lingo/xtras/r/rtk.h"
 #include "director/lingo/xtras/s/scrnutil.h"
 #include "director/lingo/xtras/s/smacker.h"
@@ -486,6 +487,7 @@ static const struct XLibProto {
 	XLIBDEF(RegisterComponent,	kXObj,			400),	// D4
 	XLIBDEF(RegistryReaderXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RemixXCMD,			kXObj,			300),	// D3
+	XLIBDEF(ResXXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(RolloverToolkitXtra,kXtraObj,		500),	// D5
 	XLIBDEF(SaveNRestoreXObj,			kXObj,					400),	// D4
 	XLIBDEF(ScrnUtilXtra,		kXtraObj,		500),	// D5
