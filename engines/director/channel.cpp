@@ -513,7 +513,7 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 				return noMask;
 			}
 		} else {
-			warning("Channel::getMask(): Requested cast mask %s, but was not found", maskID.asString().c_str());
+			debugC(3, kDebugImages, "Channel::getMask(): Requested cast mask %s, but was not found", maskID.asString().c_str());
 			return noMask;
 		}
 	}
