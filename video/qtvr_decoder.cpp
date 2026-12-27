@@ -396,53 +396,40 @@ void QuickTimeDecoder::updateAngles() {
 	}
 }
 
+int QuickTimeDecoder::getObjectFrame(int row, int column) const {
+	int columns = _nav.columns;
+
+	// Only objects which turn all the way round start over
+	if (_nav.endHPan - _nav.startHPan == 360.0f)
+		column = (column % columns + columns) % columns;
+	else
+		column = CLIP(column, 0, columns - 1);
+
+	return (CLIP<int>(row, 0, _nav.rows - 1) * columns + column) * getLoopSize();
+}
+
 void QuickTimeDecoder::setCurrentRow(int row) {
-	VideoTrackHandler *track = (VideoTrackHandler *)_nextVideoTrack;
+	if (row < 0 || row >= _nav.rows)
+		return;
 
-	int currentColumn = track->getCurFrame() % _nav.columns;
-	int newFrame = row * _nav.columns + currentColumn;
-
-	if (newFrame >= 0 && newFrame < track->getFrameCount()) {
-		track->setCurFrame(newFrame);
-	}
+	((VideoTrackHandler *)_nextVideoTrack)->setCurFrame(getObjectFrame(row, getCurrentColumn()));
 }
 
 void QuickTimeDecoder::setCurrentColumn(int column) {
-	VideoTrackHandler *track = (VideoTrackHandler *)_nextVideoTrack;
-
-	int currentRow = track->getCurFrame() / _nav.columns;
-	int newFrame = currentRow * _nav.columns + column;
-
-	if (newFrame >= 0 && newFrame < track->getFrameCount()) {
-		track->setCurFrame(newFrame);
-	}
+	((VideoTrackHandler *)_nextVideoTrack)->setCurFrame(getObjectFrame(getCurrentRow(), column));
 }
 
 void QuickTimeDecoder::nudge(const Common::String &direction) {
-	VideoTrackHandler *track = (VideoTrackHandler *)_nextVideoTrack;
-
-	int curFrame = track->getCurFrame();
-	int currentRow = curFrame / _nav.columns;
-	int currentRowStart = currentRow * _nav.columns;
-	int newFrame = curFrame;
-
-	if (direction.equalsIgnoreCase("left")) {
-		newFrame = (curFrame - 1 - currentRowStart) % _nav.columns + currentRowStart;
-	} else if (direction.equalsIgnoreCase("right")) {
-		newFrame = (curFrame + 1 - currentRowStart) % _nav.columns + currentRowStart;
-	} else if (direction.equalsIgnoreCase("up")) {
-		newFrame = curFrame - _nav.columns;
-		if (newFrame < 0)
-			return;
-	} else if (direction.equalsIgnoreCase("down")) {
-		newFrame = curFrame + _nav.columns;
-		if (newFrame >= track->getFrameCount())
-			return;
-	} else {
+	if (direction.equalsIgnoreCase("left"))
+		setCurrentColumn(getCurrentColumn() - 1);
+	else if (direction.equalsIgnoreCase("right"))
+		setCurrentColumn(getCurrentColumn() + 1);
+	else if (direction.equalsIgnoreCase("up"))
+		setCurrentRow(getCurrentRow() - 1);
+	else if (direction.equalsIgnoreCase("down"))
+		setCurrentRow(getCurrentRow() + 1);
+	else
 		error("QuickTimeDecoder::nudge(): Invald direction: ('%s')!", direction.c_str());
-	}
-
-	track->setCurFrame(newFrame);
 }
 
 QuickTimeDecoder::NodeData QuickTimeDecoder::getNodeData(uint32 nodeID) {
@@ -1535,45 +1522,33 @@ void QuickTimeDecoder::handleObjectMouseMove(int16 x, int16 y) {
 	if (!_isMouseButtonDown)
 		return;
 
-	VideoTrackHandler *track = (VideoTrackHandler *)_nextVideoTrack;
+	int moveX = _prevMouse.x - x;
+	int moveY = _prevMouse.y - y;
 
-	// HACK: FIXME: Hard coded for now
-	const int sensitivity = 10;
-	const float speedFactor = 0.1f;
+	// Moves which are almost straight turn the object around one axis only
+	if (ABS(moveY) <= ABS(moveX) * 0.57735f)
+		moveY = 0;
+	else if (ABS(moveY) >= ABS(moveX) * 1.73205f)
+		moveX = 0;
 
-	int16 mouseDeltaX = x - _prevMouse.x;
-	int16 mouseDeltaY = y - _prevMouse.y;
+	_prevMouse.x = x;
+	_prevMouse.y = y;
 
-	float speedX = (float)mouseDeltaX * speedFactor;
-	float speedY = (float)mouseDeltaY * speedFactor;
+	// The movie tells how many degrees a drag over its shorter side is
+	float scale = _nav.field_of_view / MAX<int>(MIN(_curBbox.width(), _curBbox.height()), 1);
+	float panRange = _nav.endHPan - _nav.startHPan;
+	float tiltRange = _nav.startVPan - _nav.endVPan;
 
-	bool changed = false;
+	if (panRange > 0)
+		_objectDrag.x += moveX * scale / panRange * (panRange == 360.0f ? _nav.columns : _nav.columns - 1);
+	if (tiltRange > 0)
+		_objectDrag.y = CLIP<float>(_objectDrag.y + moveY * scale / tiltRange * (_nav.rows - 1), 0, _nav.rows - 1);
 
-	if (ABS(mouseDeltaY) >= sensitivity) {
-		int newFrame = track->getCurFrame() - round(speedY) * _nav.columns;
-
-		if (newFrame >= 0 && newFrame < track->getFrameCount()) {
-			track->setCurFrame(newFrame);
-			changed = true;
-		}
-	}
-
-	if (ABS(mouseDeltaX) >= sensitivity) {
-		int currentRow = track->getCurFrame() / _nav.columns;
-		int currentRowStart = currentRow * _nav.columns;
-
-		int newFrame = (track->getCurFrame() - (int)roundf(speedX) - currentRowStart) % _nav.columns + currentRowStart;
-
-		if (newFrame >= 0 && newFrame < track->getFrameCount()) {
-			track->setCurFrame(newFrame);
-			changed = true;
-		}
-	}
-
-	if (changed) {
-		_prevMouse.x = x;
-		_prevMouse.y = y;
-	}
+	int row = (int)roundf(_objectDrag.y);
+	int column = (int)roundf(_objectDrag.x);
+	int frame = getObjectFrame(row, column);
+	if (frame != getObjectFrame(getCurrentRow(), getCurrentColumn()))
+		((VideoTrackHandler *)_nextVideoTrack)->setCurFrame(frame);
 }
 
 void QuickTimeDecoder::handlePanoMouseMove(int16 x, int16 y) {
@@ -1595,18 +1570,22 @@ void QuickTimeDecoder::handleMouseButton(bool isDown, int16 x, int16 y, bool rep
 
 void QuickTimeDecoder::handleObjectMouseButton(bool isDown, int16 x, int16 y, bool repeat) {
 	if (isDown) {
+		computeInteractivityZones();
+
 		if (y < _curBbox.top) {
 			setCurrentRow(getCurrentRow() + 1);
 		} else if (y > _curBbox.bottom) {
 			setCurrentRow(getCurrentRow() - 1);
 		} else if (x < _curBbox.left) {
-			setCurrentColumn((getCurrentColumn() + 1) % _nav.columns);
+			setCurrentColumn(getCurrentColumn() + 1);
 		} else if (x > _curBbox.right) {
-			setCurrentColumn((getCurrentColumn() - 1 + _nav.columns) % _nav.columns);
-		} else {
-			_prevMouse.x = x;
-			_prevMouse.y = y;
+			setCurrentColumn(getCurrentColumn() - 1);
 		}
+
+		_prevMouse.x = x;
+		_prevMouse.y = y;
+		_objectDrag.x = getCurrentColumn();
+		_objectDrag.y = getCurrentRow();
 	}
 
 	_isMouseButtonDown = isDown;

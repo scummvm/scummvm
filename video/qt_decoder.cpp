@@ -535,8 +535,17 @@ QuickTimeDecoder::VideoTrackHandler::VideoTrackHandler(QuickTimeDecoder *decoder
 	_delayedFrameToBufferTo = -1;
 	enterNewEditListEntry(true, true); // might set _curFrame
 
-	if (decoder->_qtvrType == QTVRType::OBJECT)
-		_curFrame = getFrameCount() / 2;
+	if (decoder->_qtvrType == QTVRType::OBJECT) {
+		const Navigation &nav = decoder->_nav;
+		float panRange = nav.endHPan - nav.startHPan;
+		float tiltRange = nav.startVPan - nav.endVPan;
+
+		if (panRange > 0 && tiltRange > 0)
+			_curFrame = decoder->getObjectFrame((int)roundf((nav.startVPan - nav.initialVPan) / tiltRange * (nav.rows - 1)),
+					(int)roundf((nav.initialHPan - nav.startHPan) / panRange * (panRange == 360.0f ? nav.columns : nav.columns - 1)));
+		else
+			_curFrame = getFrameCount() / 2;
+	}
 
 	_durationOverride = -1;
 	_scaledSurface = 0;
@@ -729,9 +738,38 @@ uint32 QuickTimeDecoder::VideoTrackHandler::getNextFrameStartTime() const {
 	return frameTime.msecs();
 }
 
+void QuickTimeDecoder::VideoTrackHandler::setCurFrame(int32 curFrame) {
+	if (_decoder->_qtvrType == QTVRType::OBJECT && curFrame != _curFrame) {
+		// The views are selected in any order, so begin with the key frame
+		_curFrame = findKeyFrame(curFrame);
+		for (; _curFrame < curFrame; _curFrame++)
+			bufferNextFrame();
+	}
+
+	_curFrame = curFrame;
+}
+
+void QuickTimeDecoder::VideoTrackHandler::advanceLoop() {
+	int loopSize = _decoder->getLoopSize();
+	if (loopSize == 1)
+		return;
+
+	// The time is in ticks, negative when no frame may be skipped
+	uint32 now = g_system->getMillis();
+	if (now - _decoder->_loopTime <= ABS((int16)_decoder->_nav.loop_ticks) * 1000u / 60)
+		return;
+
+	_decoder->_loopTime = now;
+	int offset = _curFrame % loopSize;
+	setCurFrame(_curFrame - offset + (offset + 1) % loopSize);
+}
+
 const Graphics::Surface *QuickTimeDecoder::VideoTrackHandler::decodeNextFrame() {
 	if (endOfTrack())
 		return 0;
+
+	if (_decoder->_qtvrType == QTVRType::OBJECT)
+		advanceLoop();
 
 	if (_reversed) {
 		// Subtract one to place us on the frame before the current displayed frame.

@@ -102,10 +102,14 @@ public:
 	int getCurrentNodeID() { return _currentSample == -1 ? 0 : _panoTrack->panoSamples[_currentSample].hdr.nodeID; }
 	Common::String getCurrentNodeName();
 
-	int getCurrentRow() { return _nextVideoTrack->getCurFrame() / _nav.columns; }
+	int getCurrentRow() { return _nextVideoTrack->getCurFrame() / getLoopSize() / _nav.columns; }
 	void setCurrentRow(int row);
-	int getCurrentColumn() { return _nextVideoTrack->getCurFrame() % _nav.columns; }
+	int getCurrentColumn() { return _nextVideoTrack->getCurFrame() / getLoopSize() % _nav.columns; }
 	void setCurrentColumn(int column);
+
+	// Every view of an object can have several frames
+	int getLoopSize() const { return MAX<int>(_nav.loop_size, 1); }
+	int getObjectFrame(int row, int column) const;
 
 	int getZoomState() { return _zoomState; }
 
@@ -223,6 +227,8 @@ public:
 	Common::Point _prevMouse;
 	bool _isMouseButtonDown = false;
 	Common::Point _mouseDrag;
+	Graphics::FloatPoint _objectDrag;	// Column and row while dragging
+	uint32 _loopTime = 0;
 
 	bool _isKeyDown = false;
 	Common::KeyState _lastKey;
@@ -376,7 +382,8 @@ private:
 		Graphics::PixelFormat getPixelFormat() const override;
 		bool setOutputPixelFormat(const Graphics::PixelFormat &format) override;
 		int getCurFrame() const override { return _curFrame; }
-		void setCurFrame(int32 curFrame) { _curFrame = curFrame; }
+		void setCurFrame(int32 curFrame);
+		void advanceLoop();
 		int getFrameCount() const override;
 		uint32 getNextFrameStartTime() const override; // milliseconds
 		const Graphics::Surface *decodeNextFrame() override;
