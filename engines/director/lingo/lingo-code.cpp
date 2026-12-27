@@ -2245,6 +2245,12 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 					nargs++;
 				}
 			}
+			// mGet and mPut of factories ignore surplus arguments
+			while (funcSym.type == HBLTIN && target.type == OBJECT && target.u.obj->getObjType() == kFactoryObj &&
+					funcSym.maxArgs >= 0 && nargs > funcSym.maxArgs) {
+				g_lingo->pop();
+				nargs--;
+			}
 		} else if (funcSym.nargs > nargs) {
 			warning("Incorrect number of arguments for builtin '%s' (%d, expected %d to %d). Dropping %d stack items.",
 						funcSym.name->c_str(), nargs, funcSym.nargs, funcSym.maxArgs, nargs);
