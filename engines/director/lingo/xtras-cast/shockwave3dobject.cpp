@@ -3181,27 +3181,99 @@ static void m_removeFromWorld(int nargs) {
 
 // Finding models
 
-bool Shockwave3DObject::getPickOptions(const Common::Array<Datum> &args, uint first, uint &count, bool &isDetailed) {
+static bool getPickCount(const Datum &d, Shockwave3DObject::PickOptions &options) {
+	if (d.type != INT && d.type != FLOAT && !d.isVoid()) {
+		g_lingo->lingoError("Integer expected");
+		return false;
+	}
+	options.count = d.asInt();	// Negative numbers are for all
+	return true;
+}
+
+static bool getPickDetail(const Datum &d, Shockwave3DObject::PickOptions &options) {
 	static const char *const names[] = { "simple", "detailed", nullptr };
-	for (uint i = first; i < args.size(); i++) {
-		if (args[i].type == INT) {
-			count = MAX(0, args[i].asInt());
-		} else {
-			const int symbol = getSymbol(args[i], names);
-			if (symbol < 0)
+	const int symbol = getSymbol(d, names);
+	options.isDetailed = symbol == 1;
+	return symbol >= 0;
+}
+
+static bool getPickModels(const Datum &d, Shockwave3DObject::PickOptions &options) {
+	if (d.type != ARRAY) {
+		g_lingo->lingoError("Value out of range");
+		return false;
+	}
+	options.isLimited = true;
+	for (auto &it : d.u.farr->arr) {
+		const Shockwave3DObject *object = toObject(it);
+		if (!object) {
+			g_lingo->lingoError("Wrong type");
+			return false;
+		}
+		if (object->isNode())
+			options.models.push_back(object->sharedNode());
+	}
+	return true;
+}
+
+bool Shockwave3DObject::getPickOptions(const Common::Array<Datum> &args, uint first, PickOptions &options) {
+	const bool hasLists = g_director->getVersion() >= 1000;
+	const uint count = args.size() - first;
+	if (count > (hasLists ? 3 : 2)) {
+		g_lingo->lingoError("Wrong number of parameters");
+		return false;
+	}
+	if (count == 0)
+		return true;
+	const Datum &arg = args[first];
+	if (count > 1)
+		return getPickCount(arg, options) && getPickDetail(args[first + 1], options) && (count < 3 || getPickModels(args[first + 2], options));
+	if (arg.type == SYMBOL)
+		return getPickDetail(arg, options);
+	if (!hasLists || !(arg.type == PARRAY ? arg.u.parr->arr.size() : arg.type == ARRAY ? arg.u.farr->arr.size() : 0))
+		return getPickCount(arg, options);
+	if (arg.type == ARRAY)
+		return true;
+
+	for (auto &it : arg.u.parr->arr) {
+		const Common::String name = it.p.asString();
+		if (name.equalsIgnoreCase("maxNumberOfModels")) {
+			if (!getPickCount(it.v, options))
 				return false;
-			isDetailed = symbol;
+		} else if (name.equalsIgnoreCase("levelOfDetail")) {
+			if (!getPickDetail(it.v, options))
+				return false;
+		} else if (name.equalsIgnoreCase("modelList")) {
+			if (!getPickModels(it.v, options))
+				return false;
+		} else if (name.equalsIgnoreCase("maxDistance")) {
+			if (it.v.type != INT && it.v.type != FLOAT) {
+				g_lingo->lingoError("Floating point number expected");
+				return false;
+			}
+			options.maxDistance = it.v.asFloat();
 		}
 	}
 	return true;
 }
 
-Datum Shockwave3DObject::makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, uint count, bool isDetailed) {
+Datum Shockwave3DObject::makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, const PickOptions &options) {
 	Datum result = makeList();
-	for (uint i = 0; i < picks.size() && i < count; i++) {
-		const W3DPick &pick = picks[i];
+	Common::Array<W3DPick> found;
+	for (auto &pick : picks) {
+		if (options.maxDistance > 0 && pick.distance > options.maxDistance)
+			break;
+		if (!options.isLimited)
+			found.push_back(pick);
+		// A model which is in the list twice is found twice
+		for (auto &model : options.models)
+			if (model == pick.node)
+				found.push_back(pick);
+	}
+
+	for (uint i = 0; i < found.size() && i < options.count; i++) {
+		const W3DPick &pick = found[i];
 		const Datum model(new Shockwave3DObject(world, kModel, pick.node));
-		if (!isDetailed) {
+		if (!options.isDetailed) {
 			result.u.farr->arr.push_back(model);
 			continue;
 		}
@@ -3249,7 +3321,7 @@ static void m_modelUnderLoc(int nargs) {
 		return;
 	const Common::Point point = args[0].asPoint();
 	Common::Array<W3DPick> picks = getMe()->world().pick(getMe()->node(), point.x, point.y);
-	g_lingo->push(picks.empty() ? Datum() : Shockwave3DObject::getElement(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), picks, 1, false), Datum(1)));
+	g_lingo->push(picks.empty() ? Datum() : Shockwave3DObject::getElement(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), picks, Shockwave3DObject::PickOptions()), Datum(1)));
 }
 
 // camera.modelsUnderLoc(point(10, 20), 5, #detailed)
@@ -3258,10 +3330,9 @@ static void m_modelsUnderLoc(int nargs) {
 	if (!checkCamera(args, POINT))
 		return;
 	const Common::Point point = args[0].asPoint();
-	uint count = UINT_MAX;
-	bool isDetailed = false;
-	if (Shockwave3DObject::getPickOptions(args, 1, count, isDetailed))
-		g_lingo->push(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), getMe()->world().pick(getMe()->node(), point.x, point.y), count, isDetailed));
+	Shockwave3DObject::PickOptions options;
+	if (Shockwave3DObject::getPickOptions(args, 1, options))
+		g_lingo->push(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), getMe()->world().pick(getMe()->node(), point.x, point.y), options));
 	else
 		g_lingo->pushVoid();
 }
@@ -3405,8 +3476,8 @@ static const MethodProto methods[] = {
 	{ "map",				m_map,										0, 2, 850 },
 	{ "modelUnderLoc",		m_modelUnderLoc,							1, 1, 850 },
 	{ "modelUnderLocation",	m_modelUnderLoc,							1, 1, 850 },
-	{ "modelsUnderLoc",		m_modelsUnderLoc,							1, 3, 850 },
-	{ "modelsUnderLocation", m_modelsUnderLoc,							1, 3, 850 },
+	{ "modelsUnderLoc",		m_modelsUnderLoc,							1, 4, 850 },
+	{ "modelsUnderLocation", m_modelsUnderLoc,							1, 4, 850 },
 	{ "pause",				m_pause,									0, 0, 850 },
 	{ "play",				m_play<true>,								0, 6, 850 },
 	{ "playNext",			m_playNext,									0, 0, 850 },

@@ -102,10 +102,19 @@ public:
 	void insertOverlay(bool isBackdrop, int index, const Datum *args);
 	void removeOverlay(bool isBackdrop, uint index);
 
+	struct PickOptions {
+		uint count = UINT_MAX;
+		bool isDetailed = false;
+		float maxDistance = 0;	// 0 for any
+		bool isLimited = false;	// Only the models of the list are found
+		Common::Array<Common::SharedPtr<W3DNode>> models;
+	};
+
 	// A list of models, or with isDetailed of what is known about each hit
-	static Datum makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, uint count, bool isDetailed);
-	// Gets the optional arguments: maximum number of models, #simple or #detailed
-	static bool getPickOptions(const Common::Array<Datum> &args, uint first, uint &count, bool &isDetailed);
+	static Datum makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, const PickOptions &options);
+	// Gets the optional arguments: maximum number of models, #simple or #detailed. Since D10 also
+	// a list of models, or a property list with all of them
+	static bool getPickOptions(const Common::Array<Datum> &args, uint first, PickOptions &options);
 	const Common::SharedPtr<W3DWorld> &getWorldPtr() const { return _world; }
 
 	static void initMethods();
