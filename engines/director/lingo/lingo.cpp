@@ -358,8 +358,12 @@ Symbol Lingo::getHandler(const Common::String &name) {
 }
 
 
-// Handlers of movie scripts have precedence over the ones of other scripts
+// Since Director 5, other scripts can only call the handlers of movie scripts.
+// Before, the ones of movie scripts have precedence.
 void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
+	if (context->_scriptType != kMovieScript && g_director->getVersion() >= 500)
+		return;
+
 	for (auto &it : context->_functionHandlers) {
 		if (functionHandlers.contains(it._key)) {
 			const ScriptContext *other = functionHandlers[it._key].ctx;
@@ -385,7 +389,8 @@ void LingoArchive::patchCode(const Common::U32String &code, ScriptType type, uin
 		for (auto &it : sc->_functionHandlers) {
 			it._value.ctx = scriptContexts[type][id];
 			scriptContexts[type][id]->_functionHandlers[it._key] = it._value;
-			functionHandlers[it._key] = it._value;
+			if (type == kMovieScript || g_director->getVersion() < 500)
+				functionHandlers[it._key] = it._value;
 			if (g_lingo->_eventHandlerTypeIds.contains(it._key)) {
 				scriptContexts[type][id]->_eventHandlers[g_lingo->_eventHandlerTypeIds[it._key]] = it._value;
 			}
