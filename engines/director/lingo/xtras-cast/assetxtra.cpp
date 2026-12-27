@@ -180,7 +180,7 @@ static const PropInfo vectorShapeProps[] = {
 
 static const PropInfo animGifProps[] = {
 	{ "linked",				kPropBool,		kHidden, 1, 0, 1, nullptr },
-	{ "directToStage",		kPropBool,		0, 0, 0, 1, nullptr },
+	{ "directToStage",		kPropInt,		0, 0, kMin, kMax, nullptr },
 	{ "playbackMode",		kPropSymbol,	0, 0, 0, 0, playbackModes },
 	{ "fixedRate",			kPropInt,		kNoClip, 15, 1, 1000, nullptr },
 	{ "regPoint",			kPropPoint,		0, 0, 0, 0, nullptr },
@@ -1146,6 +1146,18 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		_props[isOrigin ? "originV" : "viewV"] = Datum((double)value.asPoint().y);	// Both count for the change
 		setProp(isOrigin ? "originH" : "viewH", Datum(value.asPoint().x));
 		setProp(isOrigin ? "originV" : "viewV", Datum(value.asPoint().y));
+		return;
+	}
+	if (propName.equalsIgnoreCase("linked") && _asset->props == animGifProps) {
+		// shortcut: the content which came from a file is not saved with the movie, needed when somebody saves such movies
+		CastMemberInfo *info = getInfo();
+		if (!value.asInt() && info) {
+			load();
+			info->fileName.clear();
+			info->directory.clear();
+			_needsReload = false;
+		}
+		setModified(true);
 		return;
 	}
 	if (!findProp(_asset, propName)) {

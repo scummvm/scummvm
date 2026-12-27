@@ -58,7 +58,7 @@ struct GifPicture {
 };
 
 // Where the animation of a sprite is
-struct AnimGifState : public XtraSpriteState {
+struct AnimGifState : public AssetSpriteState {
 	uint frame = 0;
 	uint32 nextTime = 0;
 	uint step = 0;
@@ -113,6 +113,7 @@ private:
 	void drawFrame(AssetXtra::AnimGifState &state);
 
 	AssetXtra::GifPicture _gif;
+	bool _isLinkWanted = false;	// Set from Lingo, for a file which comes later
 	uint _step = 0;		// Counts the steps of the playhead
 };
 

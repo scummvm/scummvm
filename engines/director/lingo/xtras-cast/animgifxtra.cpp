@@ -294,12 +294,18 @@ Datum AnimGifCastMember::getProp(const Common::String &propName) {
 }
 
 void AnimGifCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
-	if (!propName.equalsIgnoreCase("internalPathName"))
+	if (propName.equalsIgnoreCase("linked"))
+		_isLinkWanted = value.asInt() != 0;
+	if (!propName.equalsIgnoreCase("internalPathName")) {
 		AssetXtraCastMember::setProp(propName, value, force);
-	else if (value.type == STRING)
+	} else if (value.type == STRING) {
+		const bool isLinked = _isLinkWanted || getProp("linked").asInt();
 		setField(kTheFileName, value);
-	else
+		if (!isLinked)
+			setProp("linked", Datum(0));	// The picture becomes a part of the movie
+	} else {
 		g_lingo->lingoError("String expected: %s", propName.c_str());
+	}
 }
 
 void AnimGifCastMember::setField(int field, const Datum &value) {
