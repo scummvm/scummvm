@@ -115,6 +115,7 @@ class FileSystem(Enum):
     iso9660 = "iso9660"
     threedo = "3do"
     twogs = "2gs"
+    udf = "udf"
 
 
 class Extension(Enum):
@@ -377,6 +378,8 @@ def check_japanese(args: argparse.Namespace) -> bool:
         fn = extract_volume_hybrid
     elif args.fs == FileSystem.iso9660:
         fn = extract_volume_iso
+    elif args.fs == FileSystem.udf:
+        fn = extract_volume_udf
     else:
         fn = extract_volume_hfs
     try:
@@ -550,6 +553,13 @@ def check_fs(iso: str) -> FileSystem:
 
     if len(set(disk_formats)) > 1:
         return FileSystem.hybrid
+    if not disk_formats:
+        # UDF without ISO9660 or HFS next to it
+        f.seek(16 * SIZE_OF_BLOCK)
+        for _ in range(16):
+            if f.read(SIZE_OF_BLOCK)[1:6] in (b"NSR02", b"NSR03"):
+                return FileSystem.udf
+        raise ValueError(f"No supported file system found in {iso}")
     return disk_formats[0]
 
 def convert_ccd_to_iso(img_path: Path, iso_path: Path) -> None:
@@ -1166,6 +1176,8 @@ def extract_iso(args: argparse.Namespace) -> None:
             extract3do(args)
         elif args.fs == FileSystem.twogs:
             extract_twogs(args)
+        elif args.fs == FileSystem.udf:
+            extract_volume_udf(args)
         else:
             extract_volume_hybrid(args)
 
@@ -1343,6 +1355,210 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                 os.utime(joined_path, (stamp, stamp))
 
     iso.close()
+
+
+class UdfVolume:
+    """Read-only access to a UDF volume (ECMA-167), including write-once discs with a VAT"""
+
+    def __init__(self, f: IOBase) -> None:
+        self.f = f
+        self.vat: List[int] = []
+        # Partition reference number -> (first sector, is virtual)
+        self.partitions: List[tuple[int, bool]] = []
+
+        anchor = self.read_sector(256)
+        if self.tag(anchor) != 2:
+            raise ValueError("UDF anchor descriptor not found")
+        length, start = unpack("<II", anchor[16:24])
+
+        starts = {}
+        volume = None
+        for sector in range(start, start + length // SIZE_OF_BLOCK):
+            desc = self.read_sector(sector)
+            tag = self.tag(desc)
+            if tag == 5:  # Partition Descriptor
+                starts[unpack("<H", desc[22:24])[0]] = unpack("<I", desc[188:192])[0]
+            elif tag == 6:  # Logical Volume Descriptor
+                volume = desc
+            elif tag == 8:  # Terminating Descriptor
+                break
+        if volume is None:
+            raise ValueError("UDF logical volume not found")
+        if unpack("<I", volume[212:216])[0] != SIZE_OF_BLOCK:
+            raise ValueError("Unsupported UDF block size")
+
+        pos = 440
+        for _ in range(unpack("<I", volume[268:272])[0]):
+            if volume[pos] == 1:
+                number = unpack("<H", volume[pos + 4 : pos + 6])[0]
+                self.partitions.append((starts[number], False))
+            elif volume[pos + 5 : pos + 27] == b"*UDF Virtual Partition":
+                number = unpack("<H", volume[pos + 38 : pos + 40])[0]
+                self.partitions.append((starts[number], True))
+            else:
+                raise ValueError("Unsupported UDF partition type")
+            pos += volume[pos + 1]
+
+        for start, virtual in self.partitions:
+            if virtual:
+                self.vat = self.read_vat(start)
+
+        file_set = self.read_extent(volume[248:264])
+        if self.tag(file_set) != 256:
+            raise ValueError("UDF file set not found")
+        self.root = file_set[400:416]
+
+    def read_sector(self, sector: int) -> bytes:
+        self.f.seek(sector * SIZE_OF_BLOCK)
+        return self.f.read(SIZE_OF_BLOCK)
+
+    @staticmethod
+    def tag(desc: bytes) -> int:
+        """Return the descriptor type, or 0 if the tag is damaged"""
+        if len(desc) < 16 or (sum(desc[:16]) - desc[4]) & 0xFF != desc[4]:
+            return 0
+        return unpack("<H", desc[:2])[0]
+
+    def read_vat(self, start: int) -> List[int]:
+        # The VAT is written last, but images may have extra sectors after it
+        for sector in range(self.f.seek(0, 2) // SIZE_OF_BLOCK - 1, start, -1):
+            entry = self.read_sector(sector)
+            if (
+                self.tag(entry) in (261, 266)
+                and entry[27] == 248
+                and unpack("<I", entry[12:16])[0] == sector - start
+            ):
+                physical = self.partitions.index((start, False))
+                data = self.read_entry_data(entry, physical)
+                header_size = unpack("<H", data[:2])[0]
+                count = (len(data) - header_size) // 4
+                return list(unpack(f"<{count}I", data[header_size:][: count * 4]))
+        # shortcut: UDF 1.50 keeps its VAT in another format, add it when such a disc shows up
+        raise ValueError("UDF virtual allocation table not found")
+
+    def read_blocks(self, partition: int, block: int, length: int) -> bytes:
+        start, virtual = self.partitions[partition]
+        if virtual:
+            count = (length + SIZE_OF_BLOCK - 1) // SIZE_OF_BLOCK
+            data = b"".join(
+                self.read_sector(start + self.vat[block + i]) for i in range(count)
+            )[:length]
+        else:
+            self.f.seek((start + block) * SIZE_OF_BLOCK)
+            data = self.f.read(length)
+        if len(data) != length:
+            raise ValueError("UDF data is outside of the image")
+        return data
+
+    def read_extent(self, long_ad: bytes) -> bytes:
+        length, block, partition = unpack("<IIH", long_ad[:10])
+        return self.read_blocks(partition, block, length & 0x3FFFFFFF)
+
+    def read_entry_data(self, entry: bytes, partition: int) -> bytes:
+        size = unpack("<Q", entry[56:64])[0]
+        # File Entry or Extended File Entry
+        pos = 176 if self.tag(entry) == 261 else 216
+        attr_len, ad_len = unpack("<II", entry[pos - 8 : pos])
+        ads = entry[pos + attr_len :][:ad_len]
+        ad_type = entry[34] & 7
+        if ad_type == 3:  # The data is inside of the entry
+            return ads[:size]
+        if ad_type > 1:
+            raise ValueError("Unsupported UDF allocation descriptors")
+
+        ad_size = 16 if ad_type else 8
+        data = []
+        while len(ads) >= ad_size:
+            length, block = unpack("<II", ads[:8])
+            if ad_type:
+                partition = unpack("<H", ads[8:10])[0]
+            ads = ads[ad_size:]
+            kind = length >> 30
+            length &= 0x3FFFFFFF
+            if length == 0:
+                break
+            if kind == 3:  # More descriptors in another block
+                desc = self.read_blocks(partition, block, length)
+                ads = desc[24:][: unpack("<I", desc[20:24])[0]]
+            elif kind == 0:
+                data.append(self.read_blocks(partition, block, length))
+            else:  # Not recorded
+                data.append(bytes(length))
+        result = b"".join(data)[:size]
+        if len(result) != size:
+            raise ValueError("UDF file is truncated")
+        return result
+
+    def read_file(self, icb: bytes) -> tuple[bool, Optional[float], bytes]:
+        """Return the directory flag, modification time and contents"""
+        entry = self.read_extent(icb)
+        tag = self.tag(entry)
+        if tag not in (261, 266):
+            raise ValueError("Invalid UDF file entry")
+        data = self.read_entry_data(entry, unpack("<H", icb[8:10])[0])
+        pos = 84 if tag == 261 else 92
+        return entry[27] == 4, self.parse_time(entry[pos : pos + 12]), data
+
+    @staticmethod
+    def parse_time(data: bytes) -> Optional[float]:
+        zone, *date = unpack("<HhBBBBB", data[:9])
+        offset = zone & 0xFFF
+        if offset >= 0x800:
+            offset -= 0x1000
+        if offset == -2047:  # Not specified
+            offset = 0
+        try:
+            stamp = datetime(*date, tzinfo=timezone.utc)
+        except ValueError:
+            return None
+        return stamp.timestamp() - offset * 60
+
+    def list_dir(self, data: bytes) -> List[tuple[str, bytes]]:
+        """Return names and file entry locations"""
+        entries = []
+        pos = 0
+        while pos + 38 <= len(data):
+            if self.tag(data[pos : pos + 16]) != 257:
+                raise ValueError("Invalid UDF directory")
+            flags, name_len = data[pos + 18], data[pos + 19]
+            name_pos = pos + 38 + unpack("<H", data[pos + 36 : pos + 38])[0]
+            name = data[name_pos : name_pos + name_len]
+            if not flags & 0xC:  # Deleted or parent directory
+                encoding = "utf-16-be" if name[0] in (16, 255) else "latin-1"
+                entries.append(
+                    (name[1:].decode(encoding, "replace"), data[pos + 20 : pos + 36])
+                )
+            pos = (name_pos + name_len + 3) & ~3
+        return entries
+
+
+def extract_volume_udf(args: argparse.Namespace) -> None:
+    """Extract a UDF volume which has no ISO9660 file system"""
+    if not args.silent:
+        logging.info(f"Loading {args.src} ...")
+
+    def extract_dir(volume: UdfVolume, data: bytes, path: Path) -> None:
+        if not args.dryrun:
+            path.mkdir(parents=True, exist_ok=True)
+        for name, icb in volume.list_dir(data):
+            if not args.nopunycode:
+                name = punyencode(name)
+            if name in ("", ".", "..") or "/" in name or "\\" in name:
+                raise ValueError(f"Unsafe file name: {name!r}")
+            out_path = path / name
+            if not args.silent:
+                print(out_path)
+            is_dir, stamp, contents = volume.read_file(icb)
+            if is_dir:
+                extract_dir(volume, contents, out_path)
+            elif not args.dryrun:
+                out_path.write_bytes(contents)
+            if stamp is not None and not args.dryrun:
+                os.utime(out_path, (stamp, stamp))
+
+    with open(args.src, "rb") as f:
+        volume = UdfVolume(f)
+        extract_dir(volume, volume.read_file(volume.root)[2], args.dir)
 
 
 def extract_volume_hybrid(args: argparse.Namespace) -> None:
@@ -1948,7 +2164,7 @@ def generate_parser() -> argparse.ArgumentParser:
     )
     parser_iso.add_argument(
         "--fs",
-        choices=["iso9660", "hfs", "hybrid"],
+        choices=["iso9660", "hfs", "hybrid", "udf"],
         metavar="FILE_SYSTEM",
         help="Specify the file system of the ISO",
     )
@@ -2144,6 +2360,32 @@ def test_extract_selected_files(tmp_path):
         b"Two/2",
     ]
     assert extract("Folder:Four") == 1
+
+
+def test_extract_udf(tmp_path):
+    import pytest
+
+    iso = pycdlib.PyCdlib()
+    iso.new(udf="2.60")
+    iso.add_directory("/DIR", udf_path="/dir")
+    data = b"udf" * 1000
+    iso.add_fp(BytesIO(data), len(data), "/DIR/A.;1", udf_path="/dir/a file")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+
+    # Without the ISO9660 descriptors, only UDF is left
+    src = tmp_path / "udf.iso"
+    src.write_bytes(out.getvalue().replace(b"CD001", bytes(5)))
+    assert check_fs(src) == FileSystem.udf
+
+    args = ["iso", str(src), str(tmp_path / "out"), "--silent"]
+    extract_iso(generate_parser().parse_args(args))
+    assert (tmp_path / "out" / "dir" / "a file").read_bytes() == data
+
+    src.write_bytes(bytes(100 * SIZE_OF_BLOCK))
+    with pytest.raises(ValueError):
+        check_fs(src)
 
 
 def test_escape_string():
