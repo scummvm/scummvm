@@ -49,7 +49,7 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 	}
 
 	// Ghidra 0x000043F0-0x00004409: retain both normal and alternate positive-step branches.
-	_state.cameraPanStep = (_state.transitionFlags & 0x10) == 0
+	_state.cameraPanStep = (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0
 							   ? static_cast<int16>(2)
 							   : static_cast<int16>(8);
 
@@ -57,15 +57,15 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 	// once, and preserve the complete back edge. Original VBlank interrupts update camera X asynchronously,
 	// so service one callback-aware clocked frame after every still-active iteration.
 	_state.cameraPanTargetX = cameraTargetX;
-	_state.transitionFlags |= kCameraPanActiveMask;
+	_state.transitionFlags |= kTransitionCameraPanActiveMask;
 	do {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.transitionFlags & kCameraPanActiveMask) != 0) {
+		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
 			if (!_waitForRoomVerticalBlank()) {
 				return;
 			}
 		}
-	} while ((_state.transitionFlags & kCameraPanActiveMask) != 0);
+	} while ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0);
 
 	// Ghidra 0x00004426-0x00004427: return after the scrolling owner reaches the exact target.
 }
@@ -82,22 +82,22 @@ void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
 
 	// Ghidra 0x00004446-0x00004467: target the left edge and retain both normal and alternate step branches.
 	_state.cameraPanTargetX = 0;
-	_state.cameraPanStep = (_state.transitionFlags & 0x10) == 0
+	_state.cameraPanStep = (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0
 							   ? static_cast<int16>(-2)
 							   : static_cast<int16>(-8);
 
 	// Ghidra 0x00004468-0x0000447F: activate the pan, advance animations at least once, and preserve the
 	// complete back edge. Original VBlank interrupts update camera X asynchronously, so service the installed
 	// room callback and shared clock after every still-active managed iteration.
-	_state.transitionFlags |= kCameraPanActiveMask;
+	_state.transitionFlags |= kTransitionCameraPanActiveMask;
 	do {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.transitionFlags & kCameraPanActiveMask) != 0) {
+		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
 			if (!_waitForRoomVerticalBlank()) {
 				return;
 			}
 		}
-	} while ((_state.transitionFlags & kCameraPanActiveMask) != 0);
+	} while ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0);
 
 	// Ghidra 0x00004480-0x00004481: return after the scrolling owner reaches the exact target.
 }

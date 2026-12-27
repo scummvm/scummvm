@@ -67,8 +67,6 @@ public:
 	void scriptAction10CameraPanLeft();
 
 private:
-	static const uint8 kCameraPanActiveMask = 0x20;
-
 	RuntimeState &_state;
 	RoomActorAnimator &_actorAnimator;
 	Common::Functor0<bool> &_waitForRoomVerticalBlank;

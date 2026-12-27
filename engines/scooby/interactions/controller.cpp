@@ -72,11 +72,11 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 }
 
 void InteractionController::chooseRandomShaggyInteractionAnimation() {
-	if ((_state.transitionFlags & kSuppressRandomAnimationMask) != 0) {
+	if ((_state.transitionFlags & kTransitionSuppressRandomAnimationMask) != 0) {
 		return;
 	}
 
-	if ((_state.transitionFlags & kAlternateActorModeMask) != 0) {
+	if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) != 0) {
 		return;
 	}
 

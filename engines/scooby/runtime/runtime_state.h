@@ -51,9 +51,36 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
-// RuntimeState::transitionFlags bit 1: when set, actors with compact frames keep their current size instead of
-// being scaled by their Y position in the room. Room-script actions 0x23 and 0x24 set and clear it.
+// RuntimeState::transitionFlags bits. Each is set and cleared by room-script actions.
+
+// Bit 0: Up moves Shaggy down the screen and Down moves him up. Actions 0x1F and 0x20.
+const uint8 kTransitionReverseVerticalControlsMask = 0x01;
+
+// Bit 1: actors with compact frames keep their current size instead of being scaled by their Y position in the
+// room. Actions 0x23 and 0x24.
 const uint8 kTransitionSkipCompactScaleMask = 0x02;
+
+// Bit 2: sprite building picks the highest-numbered staged actor straight away. Action 0x27 (The Crane Game)
+// sets it and clears it again before returning.
+const uint8 kTransitionHighestActorFirstMask = 0x04;
+
+// Bit 3: actor slot 2 follows Shaggy as his reflection, as in The Hall of Mirrors. Actions 0x29 and 0x2A.
+const uint8 kTransitionMirrorShaggyMask = 0x08;
+
+// Bit 4: Shaggy's alternate mode, used for the roller coaster ride. He uses an alternate animation set, the
+// cursor is centred, random animations and the Start exit are disabled, and camera pans move faster.
+// Actions 0x2B and 0x2C.
+const uint8 kTransitionShaggyAlternateModeMask = 0x10;
+
+// Bit 5: a scripted horizontal camera pan is running. Actions 0x0F and 0x10 set it; the tile streamer clears it
+// when the camera reaches the pan's target.
+const uint8 kTransitionCameraPanActiveMask = 0x20;
+
+// Bit 6: Shaggy's normal animation sync is skipped and the cursor is fixed at the centre. Actions 0x2D and 0x2E.
+const uint8 kTransitionCenteredCursorMask = 0x40;
+
+// Bit 7: random interaction animations are not chosen. Actions 0x30 and 0x31.
+const uint8 kTransitionSuppressRandomAnimationMask = 0x80;
 
 class RuntimeState {
 public:

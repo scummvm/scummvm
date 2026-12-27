@@ -61,7 +61,6 @@ public:
 
 private:
 	static const uint8 kBottomEdgeMask = 0x08;
-	static const uint8 kCameraPanActiveMask = 0x20;
 	static const int kEdgeColumnHeightTiles = 21;
 	static const int kEdgeRowWidthTiles = 34;
 	static const uint8 kForegroundOverrideMask = 0x40;

@@ -437,7 +437,7 @@ SessionExit SessionController::runGame() {
 			continue;
 		}
 
-		if (_state.isButtonDown(ControllerButtons::Start) && (_state.transitionFlags & 0x10) == 0) {
+		if (_state.isButtonDown(ControllerButtons::Start) && (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0) {
 			_state.displayFlags &= 0xBF;
 			if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 				return SessionExit::HostClosed;

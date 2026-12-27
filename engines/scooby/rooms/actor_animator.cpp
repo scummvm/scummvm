@@ -67,7 +67,7 @@ void RoomActorAnimator::updateActorAnimationFrames() {
 }
 
 void RoomActorAnimator::coupleTransitionAnimation() {
-	if ((_state.transitionFlags & kTransitionMask) == 0 || (_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
+	if ((_state.transitionFlags & kTransitionMirrorShaggyMask) == 0 || (_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
 		return;
 	}
 
@@ -79,7 +79,7 @@ void RoomActorAnimator::coupleTransitionAnimation() {
 
 bool RoomActorAnimator::canAdvanceActor(int actor, uint8 actorMask) const {
 	if ((_state.activeActorFlags & actorMask) == 0 || _state.actorAnimationDelays[actor] > 0 ||
-		((_state.roomBehaviorFlags & kTransitionMask) != 0 &&
+		((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) != 0 &&
 		 (_state.actorTransitionFrameReadyFlags & actorMask) != 0)) {
 		return false;
 	}
@@ -255,7 +255,7 @@ void RoomActorAnimator::convertCompactFrames() {
 		_state.actorFrameAnchorY[actor] = static_cast<int16>(anchorY);
 
 		Common::Array<uint8> tileData;
-		if ((_state.transitionFlags & kTransitionMask) != 0 && static_cast<int16>(anchorY) < 2) {
+		if ((_state.transitionFlags & kTransitionMirrorShaggyMask) != 0 && static_cast<int16>(anchorY) < 2) {
 			tileData = _rom.readByte(frameDataOffset + 4) == kCompactSprite48Layout
 						   ? _spriteTransformer.expandCompactSprite48UsingPrimaryLayout(
 								 decodedPixels, sourceOffset)
@@ -273,7 +273,7 @@ void RoomActorAnimator::convertCompactFrames() {
 
 		_state.actorTileData[actor] = tileData;
 		_state.actorCompactFrameSourceOffsets[actor].reset();
-		if ((_state.roomBehaviorFlags & kTransitionMask) == 0 ||
+		if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
 			(actor != 0 && actor != _state.transitionActorIndex)) {
 			_state.actorTileUploadPendingFlags |= actorMask;
 			_state.actorCompactConversionPendingFlags &= static_cast<uint8>(~actorMask);
@@ -282,7 +282,7 @@ void RoomActorAnimator::convertCompactFrames() {
 }
 
 bool RoomActorAnimator::canConvertCompactFrame(int actor) const {
-	if ((_state.roomBehaviorFlags & kTransitionMask) == 0 ||
+	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
 		(actor != 0 && actor != _state.transitionActorIndex)) {
 		return true;
 	}
@@ -295,7 +295,7 @@ bool RoomActorAnimator::canConvertCompactFrame(int actor) const {
 void RoomActorAnimator::publishTransitionPair() {
 	uint16 transitionActor = _state.transitionActorIndex;
 	uint8 transitionActorMask = static_cast<uint8>(1 << transitionActor);
-	if ((_state.roomBehaviorFlags & kTransitionMask) == 0 ||
+	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
 		(_state.actorTransitionFrameReadyFlags & kShaggyActorMask) == 0 ||
 		(_state.actorTransitionFrameReadyFlags & transitionActorMask) == 0) {
 		return;

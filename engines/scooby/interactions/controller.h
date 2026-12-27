@@ -107,7 +107,6 @@ private:
 	static const uint8 kAutomaticInteractionScanMask = 0x10;
 	static const uint8 kAutomaticRoomObjectMask = 0x04;
 	static const uint8 kActorZeroRestartMask = 0x01;
-	static const uint8 kAlternateActorModeMask = 0x10;
 	static const uint8 kCompleteRefreshMask = 0x02;
 	static const uint16 kInteractionDescriptionFeminineMask = 0x0200;
 	static const uint16 kInteractionDescriptionPersonMask = 0x0100;
@@ -118,7 +117,6 @@ private:
 	static const uint8 kScriptedInteractionMask = 0x08;
 	static const uint8 kSelectedInteractionScanMask = 0x02;
 	static const uint8 kSuppressInteractionToggleMask = 0x20;
-	static const uint8 kSuppressRandomAnimationMask = 0x80;
 	static const uint8 kSuppressRoomNameRefreshMask = 0x20;
 	static const uint8 kUseToConnectorMask = 0x01;
 	static const int16 kInventoryRoomId = 1;

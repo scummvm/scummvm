@@ -438,14 +438,14 @@ void RoomScriptActionExecutor::scriptAction1BStopVanBump() {
 //
 // Ghidra: executeRoomScriptAction1F (0x000041A2).
 void RoomScriptActionExecutor::executeRoomScriptAction1F() {
-	_state.transitionFlags |= 0x01;
+	_state.transitionFlags |= kTransitionReverseVerticalControlsMask;
 }
 
 // Restores normal lead-actor vertical movement polarity.
 //
 // Ghidra: executeRoomScriptAction20 (0x000041AC).
 void RoomScriptActionExecutor::executeRoomScriptAction20() {
-	_state.transitionFlags &= 0xFE;
+	_state.transitionFlags &= static_cast<uint8>(~kTransitionReverseVerticalControlsMask);
 }
 
 // Waits for a prioritized direction and publishes its scripted result. Used in Episode 2, Room 23
@@ -569,7 +569,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction28() {
 // Ghidra: executeRoomScriptAction29 (0x00003F3A).
 void RoomScriptActionExecutor::executeRoomScriptAction29() {
 	// Ghidra 0x00003F3A-0x00003F43: set only transition bit three and return.
-	_state.transitionFlags |= 0x08;
+	_state.transitionFlags |= kTransitionMirrorShaggyMask;
 }
 
 // Restores independent actor processing after the paired transition mode.
@@ -577,7 +577,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction29() {
 // Ghidra: executeRoomScriptAction2A (0x00003F44).
 void RoomScriptActionExecutor::executeRoomScriptAction2A() {
 	// Ghidra 0x00003F44-0x00003F4D: clear only transition bit three and return.
-	_state.transitionFlags &= 0xF7;
+	_state.transitionFlags &= static_cast<uint8>(~kTransitionMirrorShaggyMask);
 }
 
 // Installs actor zero's alternate direct animation and waits for its graphics publication.
@@ -585,7 +585,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2A() {
 // Ghidra: executeRoomScriptAction2B (0x00003ED2).
 void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 	// Ghidra 0x00003ED2-0x00003ED9: enter the alternate actor-zero transition mode.
-	_state.transitionFlags |= 0x10;
+	_state.transitionFlags |= kTransitionShaggyAlternateModeMask;
 
 	// Ghidra 0x00003EDA-0x00003EE1: select direct rather than compact frame decoding for actor zero.
 	_state.actorCompactFrameFlags &= static_cast<uint8>(~kShaggyActorMask);
@@ -624,7 +624,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2C() {
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0x32700;
 
 	// Ghidra 0x00003F28-0x00003F2F: leave the alternate actor-zero transition mode.
-	_state.transitionFlags &= 0xEF;
+	_state.transitionFlags &= static_cast<uint8>(~kTransitionShaggyAlternateModeMask);
 
 	// Ghidra 0x00003F30-0x00003F39: clear display bit seven and return.
 	_state.displayFlags &= 0x7F;
@@ -635,7 +635,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2C() {
 // Ghidra: executeRoomScriptAction2D (0x00003EBE).
 void RoomScriptActionExecutor::executeRoomScriptAction2D() {
 	// Ghidra 0x00003EBE-0x00003EC7: set only transition bit six and return.
-	_state.transitionFlags |= 0x40;
+	_state.transitionFlags |= kTransitionCenteredCursorMask;
 }
 
 // Restores normal actor-zero animation synchronization and cursor updates.
@@ -643,7 +643,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2D() {
 // Ghidra: executeRoomScriptAction2E (0x00003EC8).
 void RoomScriptActionExecutor::executeRoomScriptAction2E() {
 	// Ghidra 0x00003EC8-0x00003ED1: clear only transition bit six and return.
-	_state.transitionFlags &= 0xBF;
+	_state.transitionFlags &= static_cast<uint8>(~kTransitionCenteredCursorMask);
 }
 
 // Queues the first room object's script result as the next scripted interaction.
@@ -664,7 +664,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2F() {
 // Ghidra: executeRoomScriptAction30 (0x00003EAA).
 void RoomScriptActionExecutor::executeRoomScriptAction30() {
 	// Ghidra 0x00003EAA-0x00003EB3: set only transition bit seven and return.
-	_state.transitionFlags |= 0x80;
+	_state.transitionFlags |= kTransitionSuppressRandomAnimationMask;
 }
 
 // Restores random interaction-animation selection suppressed by action 0x30.
@@ -672,7 +672,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction30() {
 // Ghidra: executeRoomScriptAction31 (0x00003EB4).
 void RoomScriptActionExecutor::executeRoomScriptAction31() {
 	// Ghidra 0x00003EB4-0x00003EBD: clear only transition bit seven and return.
-	_state.transitionFlags &= 0x7F;
+	_state.transitionFlags &= static_cast<uint8>(~kTransitionSuppressRandomAnimationMask);
 }
 
 // Selects direct room-object tile-patch transfers without changing other video state.

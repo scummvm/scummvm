@@ -96,7 +96,6 @@ private:
 	static const uint8 kDisplayInterfaceMask = 0x08;
 	static const uint8 kDisplayRightInterfaceMask = 0x10;
 	static const uint8 kAlternateInteractionMask = 0x01;
-	static const uint8 kForegroundPolarityMask = 0x01;
 	static const uint8 kFixedRoomObjectMask = 0x02;
 	static const int16 kRoomObjectFirstInteraction = 3;
 

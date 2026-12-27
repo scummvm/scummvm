@@ -151,7 +151,7 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 				continue;
 			}
 
-			if ((_state.transitionFlags & 0x04) != 0) {
+			if ((_state.transitionFlags & kTransitionHighestActorFirstMask) != 0) {
 				selectedActor = actor;
 				break;
 			}

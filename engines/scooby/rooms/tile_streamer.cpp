@@ -67,7 +67,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 	if ((_state.videoFlags & kScrollDerivationBypassMask) == 0) {
 		// Ghidra 0x0000FA84-0x0000FAE3: retain both inactive-pan and active-pan paths, word wrapping, crossing
 		// detection, signed direction selection, and equality-only completion.
-		if ((_state.transitionFlags & kCameraPanActiveMask) != 0) {
+		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
 			_state.cameraX += _state.cameraPanStep;
 			int cameraRemainder = _state.cameraX & 0x07;
 			int crossingRemainder = static_cast<int16>(8 + _state.cameraPanStep) & 0x07;
@@ -80,7 +80,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			}
 
 			if (_state.cameraX == _state.cameraPanTargetX) {
-				_state.transitionFlags &= static_cast<uint8>(~kCameraPanActiveMask);
+				_state.transitionFlags &= static_cast<uint8>(~kTransitionCameraPanActiveMask);
 			}
 		}
 

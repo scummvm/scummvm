@@ -365,7 +365,7 @@ ControllerButtons RoomMouseController::stepWalk(RuntimeState &state) {
 	if (moveY) {
 		bool up = deltaY < 0;
 		// Rooms with the inverted foreground polarity move Shaggy down the screen on Up.
-		if ((state.transitionFlags & kForegroundPolarityMask) != 0) {
+		if ((state.transitionFlags & kTransitionReverseVerticalControlsMask) != 0) {
 			up = !up;
 		}
 

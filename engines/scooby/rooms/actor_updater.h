@@ -89,10 +89,6 @@ private:
 	static const uint8 kRoomBehaviorDuelMask = 0x04;
 	static const uint8 kRoomBehaviorTransitionScaleMask = 0x08;
 	static const int kRoomObjectFirstInteraction = 3;
-	static const uint8 kTransitionCenteredCursorMask = 0x40;
-	static const uint8 kTransitionCompanionCopyMask = 0x08;
-	static const uint8 kTransitionForegroundPolarityMask = 0x01;
-	static const uint8 kTransitionHideShaggyMask = 0x10;
 	static const uint8 kVideoScoobyShaggySideBySideWalking = 0x40;
 	static const uint8 kVideoScoobyUpdateBlockMask = 0x04;
 
