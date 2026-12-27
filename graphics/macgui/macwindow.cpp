@@ -93,6 +93,7 @@ MacWindow::MacWindow(const MacWindow &source) :
 	_scrollable(source._scrollable),
 	_resizable(source._resizable),
 	_sizeBox(source._sizeBox),
+	_resizeDistance(source._resizeDistance),
 	_zoomable(source._zoomable),
 	_unzoomedDims(source._unzoomedDims),
 	_closeable(source._closeable),
@@ -700,8 +701,8 @@ bool MacWindow::processEvent(Common::Event &event) {
 		if (click == kBorderResizeButton) {
 			_beingResized = true;
 
-			_draggedX = event.mouse.x;
-			_draggedY = event.mouse.y;
+			_draggedX = _resizeDistance < 0 ? event.mouse.x : _innerDims.right - _resizeDistance;
+			_draggedY = _resizeDistance < 0 ? event.mouse.y : _innerDims.bottom - _resizeDistance;
 		}
 
 		if (click == kBorderCloseButton && _closeable) {

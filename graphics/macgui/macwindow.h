@@ -271,6 +271,12 @@ public:
 	void setSizeBox(int size) { _sizeBox = size; }
 
 	/**
+	 * Let the lower right corner of the content stay this far beyond the mouse while the window is resized,
+	 * wherever the size box was pressed. -1 keeps the distance it had then, which is the default.
+	 */
+	void setResizeDistance(int distance) { _resizeDistance = distance; }
+
+	/**
 	 * Set whether the border has a zoom box, which switches between the size of the window and the whole screen.
 	 */
 	void setZoomable(bool zoomable) { _borderIsDirty |= zoomable != _zoomable; _zoomable = zoomable; }
@@ -462,6 +468,7 @@ private:
 	bool _scrollable;
 	bool _resizable;
 	int _sizeBox = 0;
+	int _resizeDistance = -1;
 	bool _zoomable = false;
 	Common::Rect _unzoomedDims;	// Inner dimensions, empty if the window is not zoomed
 
