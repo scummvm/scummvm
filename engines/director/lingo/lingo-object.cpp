@@ -172,6 +172,7 @@
 #include "director/lingo/xlibs/x/xsoundxfcn.h"
 #include "director/lingo/xlibs/x/xwin.h"
 #include "director/lingo/xlibs/y/yasix.h"
+#include "director/lingo/xtras/a/activex.h"
 #include "director/lingo/xtras/a/audio.h"
 #include "director/lingo/xtras/b/border.h"
 #include "director/lingo/xtras/b/budapi.h"
@@ -352,6 +353,7 @@ static const struct XLibProto {
 	int type;
 	int version;
 } xlibs[] = {
+	XLIBDEF(ActiveXXtra,			kXtraObj,					600),	// D6
 	XLIBDEF(AiffXObj,			kXObj,			400),	// D4
 	XLIBDEF(AppleCDXObj,		kXObj,			300),	// D3
 	XLIBDEF(AskUser,			kXObj,			400),	// D4

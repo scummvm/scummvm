@@ -45,6 +45,7 @@ struct XtraCastMemberProto {
 };
 
 static const XtraCastMemberProto xtraCastMemberProtos[] = {
+	{ "ActiveX", 600, nullptr },	// See lingo/xtras/a/activex.cpp
 	{ "animGif", 700, AssetXtra::createCastMember },
 	{ "cursor", 700, CursorXtra::createCastMember },
 	{ "DVD", 1000, AssetXtra::createCastMember },
