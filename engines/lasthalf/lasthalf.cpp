@@ -75,8 +75,31 @@ static const char kMsgDeathSnake[] = "It looks as though one of your strange aun
 static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
 
 // Savegame payload version. Bump when the serialized layout changes; loads
-// of newer versions are rejected in loadGameStream.
-static const uint32 kSaveVersion = 1;
+// of any other version are rejected in loadGameStream (strict equality —
+// no backward-compat path exists for old layouts).
+static const uint32 kSaveVersion = 3;
+
+// Animation tick pacing (tunable). The original increments its v18fa frame
+// counter once per main-loop iteration in rooms with animated features
+// (lm0x4cb1-0x4e45) and blits keyframes at counter==1 and ==100, so one
+// animation frame lasts 99 ticks. The original's iteration speed was never
+// measured; a 20000-iteration busy-wait measured ~0.75-1.0s in DOSBox
+// (ending delay lm0x479b-0x47b2), putting the main loop at roughly
+// 200-1000 iterations/sec — this default lands in that range. One frame
+// then lasts ~0.1-0.5s. Adjust to taste when comparing against the
+// original.
+static const uint32 kAnimTickMs = 2;
+
+// Ghost sequence frame pause (tunable). The original pauses after each
+// middle frame of the room-39 platter ghost with RT3F_111 (sleep service)
+// plus a v1f9a busy-wait to 1000 (lm0x23bb-0x23da and lm0x23f2-0x2412).
+// RT3F_111 takes a float count in SI — its other call site passes 11
+// (lm0xee4b), which only makes sense as timer ticks (~55ms each at
+// 18.2Hz), not seconds — so one pause is ~55ms + the busy-wait
+// (~40ms calibrated from the ending's ~20000-iteration wait measuring
+// 0.75-1.0s in DOSBox) ≈ 100ms: the original ghost is a quick flash.
+// Adjust to taste when comparing against the original.
+static const uint32 kGhostFrameMs = 100;
 
 // Room data: id -> PIX filename (subset, expanded later)
 
@@ -96,7 +119,8 @@ LasthalfEngine::LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gam
 	  _speakY(0),
 	  _accessInput(false),
 	  _deathQuery(false),
-	  _endingChainAt(0) {
+	  _endingChainAt(0),
+	  _nextAnimTick(0) {
 }
 
 LasthalfEngine::~LasthalfEngine() {
@@ -148,6 +172,50 @@ Common::Error LasthalfEngine::run() {
 			default:
 				break;
 			}
+		}
+
+		// Main-loop animation tick (original lm0x4cb1-0x55ac): the original
+		// increments its v18fa frame counter once per main-loop iteration
+		// and blits keyframes at counter==1 and ==100 (wrap 200->1 at
+		// lm0x4e48-0x4e5b). The engine paces the single global
+		// GameState::animCounter with kAnimTickMs; rooms derive the visible
+		// frame from the counter phase in drawSprites (generated from
+		// ANIMATIONS in gen_rooms.mjs). The original suspends its main loop
+		// during modals and on non-game screens, so the tick is gated the
+		// same way.
+		if (_currentScreen == kScreenGame && !_deathQuery && _bookPage < 0 &&
+		    !_speakInput && !_accessInput && !_endingChainAt) {
+			const uint32 now = _system->getMillis();
+			int catchUp = 0;
+			while (now >= _nextAnimTick && catchUp++ < 50) {
+				_nextAnimTick += kAnimTickMs;
+				if (++GameState::animCounter == 200)
+					GameState::animCounter = 1;
+			}
+			// Room-60 matchbox slide counter (original v1966: incremented
+			// once per main-loop iteration under guard room==60 &
+			// matches==0 at lm0x4d80, wrap ==100->1 at lm0x4ef7).
+			// The engine ticks GameState::slideCounter once per run-loop
+			// iteration, globally (same deviation class as animCounter —
+			// the original freezes it outside room 60, so its phase on
+			// room entry is carried over while the engine's is
+			// time-based). RoomGraphics::drawSlide (room.cpp, generated
+			// from SLIDES in gen_rooms.mjs) derives the x position from
+			// it. Ticked at loop rate (~100 steps/sec) for a smooth
+			// slide; the original's exact step rate was never measured —
+			// move this increment into the tick loop above for a faster
+			// rattle if comparison shows the original is quicker.
+			if (++GameState::slideCounter == 100)
+				GameState::slideCounter = 1;
+			// Redraw every loop iteration: the slide moves 1px per step
+			// and needs per-step redraws to look smooth. The flicker
+			// animations only change the picture at counter phase
+			// boundaries, so the extra redraws are visually no-ops for
+			// them (previously redraws happened on keyframe boundaries
+			// only).
+			_needRedraw = true;
+		} else {
+			_nextAnimTick = _system->getMillis() + kAnimTickMs;
 		}
 
 		// Ending chain delay: the original busy-waits (lm0x479b-0x47b2)
@@ -226,13 +294,21 @@ Common::Error LasthalfEngine::saveGameStream(Common::WriteStream *stream, bool i
 
 Common::Error LasthalfEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	Common::Serializer ser(stream, nullptr);
-	if (!ser.syncVersion(kSaveVersion))
-		return Common::kReadingFailed;  // save from a newer engine version
+	// Strict version equality: syncVersion alone accepts older versions
+	// (it only rejects newer ones), but the payload layout changed with
+	// kSaveVersion 2 (GameState gained animCounter) and 3 (gained
+	// slideCounter; v2 saves could also hold the transient platterCover
+	// state 1, which nothing promoted before the ghost sequence was
+	// implemented), so older saves would misparse instead of failing
+	// cleanly.
+	if (!ser.syncVersion(kSaveVersion) || ser.getVersion() != kSaveVersion)
+		return Common::kReadingFailed;
 	saveLoadState(ser);
 	if (ser.err())
 		return Common::kReadingFailed;
 	// Transient state that is deliberately not serialized.
 	_endingChainAt = 0;
+	_nextAnimTick = _system->getMillis() + kAnimTickMs;
 	_needRedraw = true;
 	return Common::kNoError;
 }
@@ -762,6 +838,49 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 				GameState::plant52 = 1;
 		}
 		if (composerPass) {
+			// Room-39 platter ghost (open rule lm0xb973 + composer
+			// state-1 block lm0x237e-0x2430): opening the cover plays a
+			// four-frame materialization — GHOST1 @(156,99) (blitted
+			// inline in the open rule), then the composer blits GHOST2
+			// @(153,66), GHOST3 @(155,23) and GHOST4 @(155,24) with a
+			// pause after each of the first three frames (original:
+			// RT3F_111 sleep + v1f9a busy-wait to 1000, lm0x23bb-0x23da
+			// and lm0x23f2-0x2412) — the ghost rises out of the platter
+			// and vanishes, leaving the empty platter (GHOST4 is the
+			// empty frame; its 9 bright pixels vs GHOST3's 271 confirm
+			// it). The composer then promotes platterCover 1->2
+			// (lm0x242a). The frames overlay opaquely, each carrying its
+			// background patch; verified pixel-identical (0 px diff)
+			// that the accumulated result equals GHOST4 alone, which
+			// Room39::drawSprites draws at platterCover >= 2. The
+			// original busy-waits (input frozen during the pauses); the
+			// engine blocks the same way.
+			if (GameState::currentRoom == 39 && GameState::platterCover == 1) {
+				static const struct {
+					const char *file;
+					int x, y;
+				} kGhostFrames[4] = {
+					{ "GHOST1.PIX", 156, 99 },
+					{ "GHOST2.PIX", 153, 66 },
+					{ "GHOST3.PIX", 155, 23 },
+					{ "GHOST4.PIX", 155, 24 },
+				};
+				renderGameScreen();
+				for (int i = 0; i < 4; i++) {
+					_graphics->drawSprite(kGhostFrames[i].file, kGhostFrames[i].x, kGhostFrames[i].y);
+					_graphics->flushToScreen();
+					if (i < 3)
+						_system->delayMillis(kGhostFrameMs);
+				}
+				GameState::platterCover = 2;
+				_needRedraw = true;
+			}
+			// Composer state-3 block (lm0x2433-0x2475): open rule 2
+			// (lm0xba3b) sets platterCover 3 and reloads graphics; the
+			// block re-blits GHOST4 @(155,24) — a no-op here, drawSprites
+			// already draws it at >= 2 — and promotes 3->2 (lm0x2470).
+			if (GameState::currentRoom == 39 && GameState::platterCover == 3)
+				GameState::platterCover = 2;
 			// Composer bill block (lm0x3164-0x31ac): a pending score trigger
 			// (v19be) draws a dollar bill at (scoreBillX, 200), advances
 			// scoreBillX by 10, increments scoreCount and clears the trigger.

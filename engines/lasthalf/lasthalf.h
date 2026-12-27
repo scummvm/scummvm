@@ -136,8 +136,8 @@ private:
 	// Savegame payload: GameState vars plus the engine-level state, in a
 	// fixed order shared by saveGameStream and loadGameStream (the
 	// Serializer direction handles save vs load). Transient state that is
-	// deliberately NOT serialized: _endingChainAt (wall-clock deadline),
-	// _needRedraw, _running, the PIX cache.
+	// deliberately NOT serialized: _endingChainAt and _nextAnimTick
+	// (wall-clock deadlines), _needRedraw, _running, the PIX cache.
 	void saveLoadState(Common::Serializer &ser);
 
 	// Post-action event passes: applies the original goto-target semantics
@@ -172,6 +172,13 @@ private:
 	// itself and does not create END.LST (the original's chain flag file
 	// — no observable effect inside the engine).
 	uint32 _endingChainAt;
+
+	// Animation tick pacing (original lm0x4cb1-0x55ac: the main loop
+	// increments the v18fa frame counter once per iteration in rooms with
+	// animated features). Wall-clock deadline of the next tick; the engine
+	// paces the counter with kAnimTickMs (lasthalf.cpp) since the original's
+	// iteration speed was never measured. Transient, not serialized.
+	uint32 _nextAnimTick;
 
 	// Fresh start / play-again restart (original lm0x766 init after the
 	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front

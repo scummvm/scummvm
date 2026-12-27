@@ -126,6 +126,8 @@ public:
 	static int32 selectedItem;	// 0x2b7a — inventory item selected for Operate (item ID, 0=none): 1=axe, 2=box, 3=key, 5=matches, 6=towel, 7/8/9=dropper empty/red/green, 10/11=water can empty/full, 12=shovel, 14=bone, 15/16=book closed/open, 17/18=candle unlit/lit
 
 	// ----- Counters and loop variables -----
+	static int32 animCounter;	// 0x18fa — main-loop animation frame counter (lm0x4cb1-0x4e5b): incremented once per main-loop iteration in rooms with animated features (guards per room, see ANIMATIONS in gen_rooms.mjs); keyframe blits fire at ==1 and ==100, wraps 200->1. Zeroed at new game (lm0xed12)
+	static int32 slideCounter;	// 0x1966 — room-60 matchbox slide counter (lm0x4d80 increment under guard room==60 & matches==0, wrap ==100->1 at lm0x4ef7 with an extra position step): the slide position v18ae (0x18ae, init 150.0 at new game lm0x784) moves -1 per iteration while slideCounter<50 and +1 while >49, blitting MATCHES.PIX at (v18ae,90) each iteration (lm0x51a3/0x51fc); the engine derives the position from this counter (x = 150-c for c<=49, c+52 for c>=50) instead of storing v18ae
 	static int32 plantGrowCounter;	// 0x1982 — hub-tail plant-growth counter (lm0x0997-0x09c4): while plant52Watered==1, counts event-hub passes; at 5 the Gi-Gi blooms (plant52=1)
 	static int32 dogFedCounter;	// 0x19b2 — composer-pass dog-fed counter (lm0x49dc-0x4a0c): while dog==2 (fed the bone), counts composer passes; at 5 the dog leaves (dog=0)
 	static int32 delayCounter;	// 0x1f9a — loop/delay counter: hit-handler loop to 5 (lm0xeec4), ending delay loop to 20000 (lm0x47a7)

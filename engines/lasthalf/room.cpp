@@ -27,7 +27,42 @@
 
 #include "lasthalf/room.h"
 
+#include "lasthalf/gamestate.h"
+
 namespace Lasthalf {
+
+// ----- RoomGraphics convenience helpers -----
+
+void RoomGraphics::drawAnimation(const char *fileB, const char *fileA, int x, int y) {
+	drawAnimation(fileB, fileA, x, y, x, y);
+}
+
+void RoomGraphics::drawAnimation(const char *fileB, const char *fileA, int xB, int yB, int xA, int yA) {
+	// Frame phase: counter 1-99 -> fileA at (xA,yA), 100-199 -> fileB at
+	// (xB,yB) (keyframes at ==1/==100, wrap 200->1; the engine ticks the
+	// counter). A nullptr file draws nothing.
+	if (GameState::animCounter >= 100) {
+		if (fileB)
+			drawSprite(fileB, xB, yB);
+	} else {
+		if (fileA)
+			drawSprite(fileA, xA, yA);
+	}
+}
+
+void RoomGraphics::drawSlide(const char *file, int y) {
+	// Room-60 matchbox slide (original lm0x4d80/0x4ef7/0x51a3/0x51fc):
+	// the original walks its position var v18ae -1 per main-loop iteration
+	// while the slide counter v1966 (GameState::slideCounter) is <50 and
+	// +1 while >49, blitting at (v18ae, y) each iteration; the wrap
+	// (==100->1) adds one extra -1 step. Derived position: x = 150-c for
+	// c<=49, x = c+52 for c>=50 (c = slideCounter, 1..99) — reproduces the
+	// traced walk including the 151->149 double-step at the wrap. The
+	// engine ticks slideCounter once per run-loop iteration.
+	const int c = GameState::slideCounter;
+	const int x = (c <= 49) ? 150 - c : c + 52;
+	drawSprite(file, x, y);
+}
 
 // ----- Room base class -----
 

@@ -52,6 +52,22 @@ public:
 	// Draw one sprite file at absolute screen coordinates (original
 	// composer RT3E_137 draw positions — no room-picture offset).
 	virtual void drawSprite(const char *file, int x, int y) = 0;
+	// Draw one frame of a two-frame flicker animation (original main-loop
+	// keyframes at counter==1/==100, lm0x4cb1-0x55ac): fileB when
+	// GameState::animCounter >= 100, fileA when it is 1-99. A nullptr
+	// file draws nothing (room 8's keyframe B blits an all-zero
+	// placeholder sprite). Non-virtual convenience defined in room.cpp,
+	// delegating to drawSprite; the 6-arg overload takes per-frame
+	// positions for animations whose frames sit at different spots
+	// (room 23's 2px surface bob).
+	void drawAnimation(const char *fileB, const char *fileA, int x, int y);
+	void drawAnimation(const char *fileB, const char *fileA, int xB, int yB, int xA, int yA);
+	// Draw a horizontally sliding sprite (room 60's matchbox, original
+	// lm0x4d80/0x4ef7/0x51a3/0x51fc): the x position is derived from
+	// GameState::slideCounter (x = 150-c for c<=49, c+52 for c>=50, the
+	// original's v18ae walk at y). Non-virtual convenience defined in
+	// room.cpp, delegating to drawSprite.
+	void drawSlide(const char *file, int y);
 };
 
 // A state condition on a room description line (not yet used by the data)

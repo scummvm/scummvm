@@ -375,6 +375,12 @@ public:
 		return false;
 	}
 
+	void drawSprites(RoomGraphics &g) const override {
+		// keyframe lm0x4fcd-0x4fe5: ctr==1 blits buffer 0x1870 = LIGHT2.PIX (loaded lm0x1c6f under room==7)
+		// keyframe lm0x500a-0x5022: ctr==100 blits buffer 0x1866 = LIGHT1.PIX (loaded lm0x1099 under room==7)
+		g.drawAnimation("LIGHT1.PIX", "LIGHT2.PIX", 139, 123);
+	}
+
 };
 
 // ----- room 8 — Attic -----
@@ -462,6 +468,9 @@ public:
 		// load lm0x14d0 (room-only guard), draw lm0x1f37
 		if (GameState::doorAttic == 1)
 			g.drawSprite("DOOR11.PIX", 40, 78);
+		// keyframe lm0x4f53-0x4f6b: ctr==1 blits buffer 0x1870 = FIRE1.PIX (loaded lm0x1c86 under room==8); room008.pix already has the fire painted at this spot (87% pixel match at room offset 207,120 = screen 208,140 with pic origin 1,20)
+		// frame B blits the all-zero DOOR11.PIX placeholder — nullptr fileB draws nothing
+		g.drawAnimation(nullptr, "FIRE1.PIX", 208, 140);
 	}
 
 };
@@ -955,9 +964,10 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1488 (G1.PIX -> v22b6/buffer 0x1866), draw lm0x2b6c (buffer 0x1866) — raw-verified buffer pairing; G2.PIX loads into v25be/buffer 0x1870 at lm0x1e7c under the same guard but is only drawn by the main-loop flicker animation (lm0x4e9d/0x4eeb, not ported)
+		// keyframe lm0x4e5e-0x4ea6: ctr==1 & v19f8==1 & room==16 blits buffer 0x1870 = G2.PIX (loaded lm0x1e7c under the same guard) @(123,140)
+		// keyframe lm0x4ea9-0x4ef4: ctr==100, same guards, blits buffer 0x1866 = G1.PIX (loaded lm0x1488) @(103,120); the composer entry draw lm0x2b6c blits the same G1 @(103,120)
 		if (GameState::girls16 == 1)
-			g.drawSprite("G1.PIX", 103, 120);
+			g.drawAnimation("G1.PIX", "G2.PIX", 103, 120, 123, 140);
 	}
 
 };
@@ -1229,6 +1239,10 @@ public:
 		// load lm0x155d, draw lm0x21fc
 		if (GameState::wateringCan == 0)
 			g.drawSprite("CAN.PIX", 190, 160);
+		// keyframe lm0x530a-0x5322: ctr==1 & v190e!=0 blits buffer 0x1866 = FTN1.PIX (loaded lm0x1123 under v190e!=0 & room==23)
+		// keyframe lm0x5355-0x536d: ctr==100 & v190e!=0 blits buffer 0x1870 = FTN2.PIX (loaded lm0x1cb3, same guard); the surface bobs 2px between frames
+		if (GameState::wateringCan != 0)
+			g.drawAnimation("FTN2.PIX", "FTN1.PIX", 170, 84, 170, 86);
 	}
 
 };
@@ -1356,8 +1370,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1145, draw lm0x2236 — INFERRED frame (CLIGHT2.PIX loads under the same guard; flicker frames lm0x53af/0x53fa not ported)
-		g.drawSprite("CLIGHT1.PIX", 18, 121);
+		// keyframe lm0x53a0-0x53b8: ctr==1 blits buffer 0x1866 = CLIGHT1.PIX (loaded lm0x1150 under room==32|33); composer entry draw lm0x2236 blits the same buffer
+		// keyframe lm0x53eb-0x5403: ctr==100 blits buffer 0x1870 = CLIGHT2.PIX (loaded lm0x1ce0 under room==32|33)
+		g.drawAnimation("CLIGHT2.PIX", "CLIGHT1.PIX", 18, 121);
 	}
 
 };
@@ -1422,8 +1437,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1145, draw lm0x2236 — INFERRED frame (CLIGHT2.PIX loads under the same guard; flicker frames lm0x53af/0x53fa not ported)
-		g.drawSprite("CLIGHT1.PIX", 18, 121);
+		// see room 32 (shared keyframes lm0x53a0/0x53eb, guard room==32|33)
+		// see room 32
+		g.drawAnimation("CLIGHT2.PIX", "CLIGHT1.PIX", 18, 121);
 	}
 
 };
@@ -1499,6 +1515,13 @@ public:
 			return true;
 		}
 		return false;
+	}
+
+	void drawSprites(RoomGraphics &g) const override {
+		// keyframe lm0x54cc-0x54e4: ctr==1 & v19a2!=0 blits buffer 0x1866 = FPLACE1.PIX (loaded lm0x117d under v19a2!=0 & room==34). The composer entry draw lm0x2270 is dead code in the original (guard var DS:0x26aa is never written, always 0)
+		// keyframe lm0x5517-0x552f: ctr==100 & v19a2!=0 blits buffer 0x1870 = FPLACE2.PIX (loaded lm0x1d0d, same guard)
+		if (GameState::fire34 != 0)
+			g.drawAnimation("FPLACE2.PIX", "FPLACE1.PIX", 235, 93);
 	}
 
 };
@@ -1646,6 +1669,10 @@ public:
 		// load lm0x1262, draw lm0x2372
 		if (GameState::kitchenCabinets == 5)
 			g.drawSprite("CAB2CLO.PIX", 164, 52);
+		// keyframe lm0x5055-0x506d: ctr==1 & v18fe==1 blits buffer 0x188e = WATER1.PIX (startup load lm0x592)
+		// keyframe lm0x50a3-0x50bb: ctr==100 & v18fe==1 blits buffer 0x1898 = WATER2.PIX (startup load lm0x677)
+		if (GameState::kitchenWaterValve == 1)
+			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 93, 125);
 	}
 
 };
@@ -1722,9 +1749,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1292, draw lm0x23af — INFERRED frame (GHOST2.PIX loads under the same guard lm0x1d32)
-		if (GameState::platterCover == 1)
-			g.drawSprite("GHOST3.PIX", 153, 66);
+		// steady empty-platter patch; accumulation of GHOST1-4 verified pixel-identical to GHOST4 alone (0 px diff)
+		if (GameState::platterCover >= 2)
+			g.drawSprite("GHOST4.PIX", 155, 24);
 	}
 
 };
@@ -2113,6 +2140,13 @@ public:
 		return false;
 	}
 
+	void drawSprites(RoomGraphics &g) const override {
+		// keyframe lm0x50fc-0x5114: ctr==1 & v1902==1 & room==44|45 blits buffer 0x188e = WATER1.PIX
+		// keyframe lm0x5158-0x5170: ctr==100, same guards, blits buffer 0x1898 = WATER2.PIX
+		if (GameState::bathroomValve4445 == 1)
+			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 209, 94);
+	}
+
 };
 
 // ----- room 45 — Bathroom -----
@@ -2182,6 +2216,13 @@ public:
 			return true;
 		}
 		return false;
+	}
+
+	void drawSprites(RoomGraphics &g) const override {
+		// see room 44 (shared keyframes lm0x50fc/0x5158)
+		// see room 44
+		if (GameState::bathroomValve4445 == 1)
+			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 209, 94);
 	}
 
 };
@@ -2429,9 +2470,10 @@ public:
 		// load+draw same block lm0x1f90-0x1fc2
 		if (GameState::fileCabinetTrap == 1)
 			g.drawSprite("SNAKE.PIX", 68, 56);
-		// load lm0x14b3, draw lm0x2ba9 — INFERRED frame (LITFIRE.PIX loads under the same guard lm0x1d92; flicker frames lm0x5445/0x5490 not ported)
-		if (GameState::candle49 == 1)
-			g.drawSprite("LITFR2.PIX", 67, 140);
+		// keyframe lm0x5436-0x544e: ctr==1 & v197a!=0 blits buffer 0x1870 = LITFIRE.PIX (loaded lm0x1d9d under v197a==1 & room==49)
+		// keyframe lm0x5481-0x5499: ctr==100 & v197a!=0 blits buffer 0x1866 = LITFR2.PIX (loaded lm0x14be, same guard); composer entry draw lm0x2ba9 blits 0x1866 under v197a==1 & room==49
+		if (GameState::candle49 != 0)
+			g.drawAnimation("LITFR2.PIX", "LITFIRE.PIX", 67, 140);
 	}
 
 };
@@ -2768,9 +2810,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		// load lm0x1c06; APPROXIMATE static position (slide animation lm0x4f25/0x51c0/0x5219 not ported)
+		// slide walk lm0x4d80 (increment) / 0x4ef7 (wrap ==100->1 + extra step) / 0x51a3 (c<50: x-=1) / 0x51fc (c>49: x+=1), blitting buffer 0x1866 = MATCHES.PIX (loaded lm0x1c11 under room==60 & v193a==0) at (x,90); x oscillates 101..151, take hotspot X 100-200 Y 80-100 covers the whole path
 		if (GameState::matches == 0)
-			g.drawSprite("MATCHES.PIX", 150, 90);
+			g.drawSlide("MATCHES.PIX", 90);
 	}
 
 };
@@ -2852,6 +2894,10 @@ public:
 		// load lm0x1eb8, draw lm0x29b6
 		if (GameState::towel == 0)
 			g.drawSprite("TOWEL.PIX", 32, 71);
+		// keyframe lm0x5263-0x527b: ctr==1 & v1906==1 & room==63|76 blits buffer 0x188e = WATER1.PIX
+		// keyframe lm0x52bf-0x52d7: ctr==100, same guards, blits buffer 0x1898 = WATER2.PIX
+		if (GameState::bathroomValve6376 == 1)
+			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 25, 123);
 	}
 
 };
@@ -3133,6 +3179,12 @@ public:
 		return false;
 	}
 
+	void drawSprites(RoomGraphics &g) const override {
+		// keyframe lm0x5554-0x556c: ctr==1 blits buffer 0x1866 = PLIGHT.PIX (loaded lm0x1401 under room==73)
+		// keyframe lm0x5591-0x55a9: ctr==100 blits buffer 0x1870 = PLIGHT2.PIX (loaded lm0x1e52 under room==73)
+		g.drawAnimation("PLIGHT2.PIX", "PLIGHT.PIX", 142, 80);
+	}
+
 };
 
 // ----- room 74 — Slab -----
@@ -3298,6 +3350,10 @@ public:
 		// load lm0x1eb8, draw lm0x29b6
 		if (GameState::towel == 0)
 			g.drawSprite("TOWEL.PIX", 32, 71);
+		// see room 63 (shared keyframes lm0x5263/0x52bf)
+		// see room 63
+		if (GameState::bathroomValve6376 == 1)
+			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 25, 123);
 	}
 
 };

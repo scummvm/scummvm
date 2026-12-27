@@ -99,6 +99,8 @@ int32 GameState::grave55 = 0;	// 0x19a6
 int32 GameState::mirror46 = 0;	// 0x19d2
 int32 GameState::fileCabinetTrap = 0;	// 0x19fc
 int32 GameState::selectedItem = 0;	// 0x2b7a
+int32 GameState::animCounter = 0;	// 0x18fa
+int32 GameState::slideCounter = 0;	// 0x1966
 int32 GameState::plantGrowCounter = 0;	// 0x1982
 int32 GameState::dogFedCounter = 0;	// 0x19b2
 int32 GameState::delayCounter = 0;	// 0x1f9a
@@ -181,6 +183,8 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "mirror46", &GameState::mirror46 },	// 0x19d2
 	{ "fileCabinetTrap", &GameState::fileCabinetTrap },	// 0x19fc
 	{ "selectedItem", &GameState::selectedItem },	// 0x2b7a
+	{ "animCounter", &GameState::animCounter },	// 0x18fa
+	{ "slideCounter", &GameState::slideCounter },	// 0x1966
 	{ "plantGrowCounter", &GameState::plantGrowCounter },	// 0x1982
 	{ "dogFedCounter", &GameState::dogFedCounter },	// 0x19b2
 	{ "delayCounter", &GameState::delayCounter },	// 0x1f9a
@@ -190,7 +194,7 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "examineInvFlag", &GameState::examineInvFlag },	// 0x4688
 };
 
-static const int kNumGameVars = 73;
+static const int kNumGameVars = 75;
 
 void GameState::reset() {
 	for (int i = 0; i < kNumGameVars; i++)
