@@ -225,6 +225,7 @@ public:
 	Common::Rect _setDims;	// The size set by Lingo or the score while the stretch is off, _width and _height are those of the member then
 	bool _hasSetDims;	// It can be 0 x 0
 	Common::Rect _textDims;	// The drawn size of fields and buttons in D4+, _width and _height do not change it
+	bool _hasTextDims;	// It can be 0 x 0
 
 	bool _moveable;
 	bool _isDragged;

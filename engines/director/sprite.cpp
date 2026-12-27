@@ -77,6 +77,7 @@ void Sprite::reset() {
 	_width = 0;
 	_height = 0;
 	_hasSetDims = false;
+	_hasTextDims = false;
 	_moveable = false;
 	_isDragged = false;
 	_editable = false;
@@ -139,6 +140,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_setDims = sprite._setDims;
 	_hasSetDims = sprite._hasSetDims;
 	_textDims = sprite._textDims;
+	_hasTextDims = sprite._hasTextDims;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
 	_isDragged = sprite._isDragged;
@@ -587,7 +589,7 @@ bool Sprite::placeMask(Common::Rect &bbox, Common::Rect &picture, Common::Rect &
 }
 
 Common::Rect Sprite::getBbox(bool unstretched) {
-	if (_cast && !_textDims.isEmpty() && (_cast->_type == kCastText || _cast->_type == kCastButton)) {
+	if (_cast && _hasTextDims && (_cast->_type == kCastText || _cast->_type == kCastButton)) {
 		Common::Rect dims(_textDims);
 		dims.translate(_startPoint.x, _startPoint.y);
 		return dims;

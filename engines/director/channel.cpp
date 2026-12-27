@@ -912,7 +912,7 @@ void Channel::setStretch(bool enabled) {
 		// the default in the cast
 		setDirty();
 
-		if (_sprite->_cast && _sprite->_textDims.isEmpty()) {
+		if (_sprite->_cast && !_sprite->_hasTextDims) {
 			const bool hasSetDims = _sprite->_stretch || _sprite->_hasSetDims;
 			const Common::Rect setDims = _sprite->_stretch ? Common::Rect(_sprite->_width, _sprite->_height) : _sprite->_setDims;
 			Common::Rect bbox = _sprite->_cast->getBbox();
@@ -944,8 +944,9 @@ void Channel::updateTextCast() {
 		// other fields also comes from the cast member
 		if (g_director->getVersion() >= 400) {
 			const Common::Rect dims(_widget->_dims.width(), _widget->_dims.height());
-			if (_sprite->_textDims != dims) {
+			if (!_sprite->_hasTextDims || _sprite->_textDims != dims) {
 				_sprite->_textDims = dims;
+				_sprite->_hasTextDims = true;
 				setDirty();
 			}
 		} else if (isSizedByText(_sprite->_cast, textWidget) && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
@@ -1227,6 +1228,7 @@ void Channel::updateWidgetDims() {
 	const bool isText = _sprite->_cast->_type == kCastText;
 	if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
 		_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
+		_sprite->_hasTextDims = true;
 	} else if (_sprite->_cast->_type == kCastButton || (g_director->getVersion() >= 100 && isButtonSprite(_sprite->_spriteType)) ||
 			(isText && isSizedByText(_sprite->_cast, (Graphics::MacText *)_widget))) {
 		// Below Director 4 text members become buttons by the type of the sprite
