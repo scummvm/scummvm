@@ -949,6 +949,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 		if (isInputEvent)
 			movie->_inputEventId = el.eventId;
+		const uint prevSpriteNum = movie->_currentSpriteNum;
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
 		movie->_lastEventId[queuedEvent] = el.eventId;
 		if (isBehavior && !_passCalled)
@@ -962,8 +963,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		}
 
 		if (_vm->getVersion() >= 600) {
-			// Reset it for further event processing
-			g_director->getCurrentMovie()->_currentSpriteNum = 0;
+			// Reset it for further event processing, or for the script which caused this event
+			movie->_currentSpriteNum = prevSpriteNum;
 
 			// We need to execute all behaviours before deciding if we pass
 			// through or not

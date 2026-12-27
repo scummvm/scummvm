@@ -386,6 +386,8 @@ void Lingo::popContext(bool aborting) {
 
 	// Undo the pushContext window switch.
 	Window *retWindow = fp->retWindow;
+	if (fp->retSpriteNum >= 0 && _vm->getCurrentMovie())
+		_vm->getCurrentMovie()->_currentSpriteNum = fp->retSpriteNum;
 
 	delete fp;
 
@@ -403,12 +405,16 @@ void Lingo::popContext(bool aborting) {
 
 void Lingo::freezeState() {
 	Window *window = _vm->getCurrentWindow();
+	if (_vm->getCurrentMovie())
+		_state->currentSpriteNum = _vm->getCurrentMovie()->_currentSpriteNum;
 	window->freezeLingoState();
 	switchStateFromWindow();
 }
 
 void Lingo::freezePlayState() {
 	Window *window = _vm->getCurrentWindow();
+	if (_vm->getCurrentMovie())
+		_state->currentSpriteNum = _vm->getCurrentMovie()->_currentSpriteNum;
 	window->freezeLingoPlayState();
 	switchStateFromWindow();
 }

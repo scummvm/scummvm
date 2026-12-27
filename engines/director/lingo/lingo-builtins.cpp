@@ -2370,19 +2370,23 @@ static Datum callAndWait(const Symbol &sym, int nargs) {
 
 // Remembers where a builtin starts to call handlers. If one of them changes the frame, this script
 // is frozen together with the handler. It goes on without the builtin, which then cannot take
-// the return value of the handler from the stack.
+// the return value of the handler from the stack, nor restore the currentSpriteNum.
 class MessageCall {
 public:
-	MessageCall(bool allowRetVal) : _state(g_lingo->_state), _frame(_state->callstack.size()), _allowRetVal(allowRetVal) {}
+	MessageCall(bool allowRetVal) : _state(g_lingo->_state), _frame(_state->callstack.size()), _allowRetVal(allowRetVal),
+		_spriteNum(g_director->getCurrentMovie() ? g_director->getCurrentMovie()->_currentSpriteNum : 0) {}
 	~MessageCall() {
-		if (_state != g_lingo->_state && _frame < _state->callstack.size())
+		if (_state != g_lingo->_state && _frame < _state->callstack.size()) {
 			_state->callstack[_frame]->allowRetVal = _allowRetVal;
+			_state->callstack[_frame]->retSpriteNum = _spriteNum;
+		}
 	}
 
 private:
 	LingoState *_state;
 	uint _frame;
 	bool _allowRetVal;
+	uint _spriteNum;
 };
 
 // Helper: call a handler with "me" as its first argument, and extra args.

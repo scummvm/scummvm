@@ -266,6 +266,7 @@ struct CFrame {	/* proc/func call stack frame */
 	int				paramCount;			/* original number of arguments submitted */
 	Common::Array<Datum> paramList;		/* original argument list */
 	Window			*retWindow = nullptr;	/* window to restore on return */
+	int				retSpriteNum = -1;	/* the currentSpriteNum to restore on return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
 };
 
@@ -364,6 +365,7 @@ struct LingoState {
 	StackData stack;
 	int currentChannelId = 0;
 	ScriptType currentScriptType = kNoneScript;
+	uint currentSpriteNum = 0;				// the currentSpriteNum while this is frozen
 	MovieReference playReturn;				// where "play done" returned to, reused by further "play" calls
 
 	~LingoState();

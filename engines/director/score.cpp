@@ -208,7 +208,11 @@ bool Score::processFrozenScripts(bool recursion, int count) {
 		if (state && !state->callstack.empty())
 			currentScript = state->callstack.front()->sp;
 		g_lingo->switchStateFromWindow();
+		const uint spriteNum = _movie->_currentSpriteNum;
+		if (state)
+			_movie->_currentSpriteNum = state->currentSpriteNum;
 		bool completed = g_lingo->execute();
+		_movie->_currentSpriteNum = spriteNum;
 		if (!completed || (recursion ? _window->frozenLingoRecursionCount() : _window->frozenLingoStateCount()) >= remainCount) {
 			debugC(3, kDebugLingoExec, "Score::processFrozenScripts(): State froze again mid-thaw, interrupting");
 			// Workaround for if a state gets moved to to the play state
