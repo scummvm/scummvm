@@ -184,6 +184,8 @@
 #include "director/lingo/xtras/d/dmfade.h"
 #include "director/lingo/xtras/d/dmpack1.h"
 #include "director/lingo/xtras/d/dmpack2.h"
+#include "director/lingo/xtras/d/dmstars.h"
+#include "director/lingo/xtras/d/dmwaves.h"
 #include "director/lingo/xtras/d/dmxtremepack.h"
 #include "director/lingo/xtras/f/fileflex.h"
 #include "director/lingo/xtras/f/fileio.h"
@@ -396,6 +398,8 @@ static const struct XLibProto {
 	XLIBDEF(DmFadeXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(DmPack1Xtra,		kXtraObj,		500),	// D5
 	XLIBDEF(DmPack2Xtra,		kXtraObj,		500),	// D5
+	XLIBDEF(DmStarsXtra,		kXtraObj,		500),	// D5
+	XLIBDEF(DmWavesXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(DmXtremePackXtra,	kXtraObj,		500),	// D5
 	XLIBDEF(DoListXCMD,			kXObj,			200),	// D2
 	XLIBDEF(DirectsoundXtra,	kXtraObj,		500),	// D5

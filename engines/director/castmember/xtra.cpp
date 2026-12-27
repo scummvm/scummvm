@@ -49,6 +49,8 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "ActiveX", 600, nullptr },	// See lingo/xtras/a/activex.cpp
 	{ "animGif", 700, AssetXtra::createCastMember },
 	{ "cursor", 700, CursorXtra::createCastMember },
+	{ "DMStars", 500, nullptr },	// See lingo/xtras/d/dmstars.cpp
+	{ "DMWaves", 500, nullptr },	// See lingo/xtras/d/dmwaves.cpp
 	{ "DVD", 1000, AssetXtra::createCastMember },
 	{ "flash", 700, AssetXtra::createCastMember },
 	{ "flashComponent", 900, AssetXtra::createCastMember },
