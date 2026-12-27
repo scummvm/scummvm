@@ -48,7 +48,6 @@ public:
 	Datum _panelName;
 	Common::String _title;
 	Datum _value;
-	int _hilite = 0;
 	bool _visible = false;
 	Common::Rect _rect;
 	WindowXObject *_owner = nullptr;	// Until one of them is disposed

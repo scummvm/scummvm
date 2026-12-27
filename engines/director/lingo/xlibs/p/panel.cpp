@@ -154,9 +154,6 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 		return;
 	}
 
-	const bool disabled = _hilite == 255;
-	pressed |= _hilite && !disabled;
-	const uint32 color = disabled ? wm->findBestColor(0x80, 0x80, 0x80) : black;
 	const int textY = _rect.top + (_rect.height() - font->getFontHeight()) / 2;
 
 	if (_kind == kPushButton) {
@@ -173,7 +170,7 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 				surface->hLine(_rect.right - 1 - end, y, _rect.right - 1 - start, black);
 			}
 		}
-		font->drawString(surface, _title, _rect.left, textY, _rect.width(), pressed ? white : color, Graphics::kTextAlignCenter);
+		font->drawString(surface, _title, _rect.left, textY, _rect.width(), pressed ? white : black, Graphics::kTextAlignCenter);
 		return;
 	}
 
@@ -194,10 +191,10 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 				isBlack = (((pressed ? pressedRing[y] : ring[y]) | (isOn ? dot[y] : 0)) >> (kSize - 1 - x)) & 1;
 			const Common::Point pos(left + x, top + y);
 			if (isBlack && surface->getBounds().contains(pos))
-				surface->setPixel(pos.x, pos.y, color);
+				surface->setPixel(pos.x, pos.y, black);
 		}
 	}
-	font->drawString(surface, _title, left + 16, textY, MAX(0, _rect.right - left - 16), color);
+	font->drawString(surface, _title, left + 16, textY, MAX(0, _rect.right - left - 16), black);
 }
 
 void PanelXObj::open(ObjectType type, const Common::Path &path) {
@@ -288,19 +285,16 @@ void PanelXObj::m_getValue(int nargs) {
 	g_lingo->push(getMe()->_value);
 }
 
-// Only controls have a highlight, only static texts a title which can be changed
+// Without an effect in Director 2 and 3
 void PanelXObj::m_setHilite(int nargs) {
-	const int hilite = g_lingo->pop().asInt();
-	if (!getMe()->isControl())
-		return;
-	getMe()->_hilite = hilite == 2 ? 255 : hilite;
-	getMe()->redraw();
+	g_lingo->dropStack(nargs);
 }
 
 void PanelXObj::m_getHilite(int nargs) {
-	g_lingo->push(Datum(getMe()->_hilite == 255 ? 2 : getMe()->_hilite));
+	g_lingo->push(Datum(0));
 }
 
+// Only static texts have a title which can be changed
 void PanelXObj::m_setTitle(int nargs) {
 	const Common::String title = g_lingo->pop().asString();
 	if (getMe()->_kind != PanelXObject::kStaticText)
