@@ -83,6 +83,8 @@ private:
 };
 
 Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const {
+	if (!strcmp(desc->gameId, "tnbt"))
+		return Common::kUnsupportedGameidError;
 	if (!strcmp(desc->gameId, "runaway3")) {
 #if defined(USE_BINK) && defined(USE_MAD)
 		_game = kRunaway3;
