@@ -64,7 +64,7 @@ void RoomTileStreamer::drawRoomViewport() {
 void RoomTileStreamer::updateScrollingAndStreamTiles() {
 	// Ghidra 0x0000FA78-0x0000FA83: video bit one bypasses every update through edge-mask clearing but still
 	// reaches both final logical scroll publications.
-	if ((_state.videoFlags & kScrollDerivationBypassMask) == 0) {
+	if ((_state.videoFlags & kVideoScrollBypassMask) == 0) {
 		// Ghidra 0x0000FA84-0x0000FAE3: retain both inactive-pan and active-pan paths, word wrapping, crossing
 		// detection, signed direction selection, and equality-only completion.
 		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {

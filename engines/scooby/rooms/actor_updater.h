@@ -83,8 +83,6 @@ private:
 	static const int kLowerInterfaceOpeningCellsOffset = 0x3004C;
 	static const uint8 kProgressInterfaceSuppressionMask = 0x02;
 	static const int kRoomObjectFirstInteraction = 3;
-	static const uint8 kVideoScoobyShaggySideBySideWalking = 0x40;
-	static const uint8 kVideoScoobyUpdateBlockMask = 0x04;
 
 	void updateShaggyActorPath();
 	bool updateInterfaceTransitionAndCursor();

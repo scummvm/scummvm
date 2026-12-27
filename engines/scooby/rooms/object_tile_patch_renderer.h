@@ -71,7 +71,6 @@ private:
 	static const int kLayerRowBias = 2;
 	static const int kLayerRowMask = 0x1F;
 	static const uint16 kRestorePatchIndexMask = 0x7FFF;
-	static const uint8 kTransferPatchDirectlyMask = 0x01;
 
 	// Preserves the recovered fixed-record patch geometry shared by both original entry points.
 	struct RoomShapePatch {

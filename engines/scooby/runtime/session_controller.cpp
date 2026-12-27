@@ -326,7 +326,7 @@ SessionExit SessionController::runGame() {
 		_state.initializationFlags |= 4; // resume game
 		_state.initialRoomPositionCoordinateOffset = 0;
 
-		_state.videoFlags &= 0xFD;
+		_state.videoFlags &= static_cast<uint8>(~kVideoScrollBypassMask);
 		_state._saveGameData.shouldLoadGameData = false;
 	} else {
 		if (!_studioLogos.run()) {

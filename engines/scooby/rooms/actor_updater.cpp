@@ -915,12 +915,12 @@ void RoomActorUpdater::setCenteredCursor() {
 }
 
 void RoomActorUpdater::updateScoobyActor() {
-	if ((_state.videoFlags & kVideoScoobyUpdateBlockMask) != 0) {
+	if ((_state.videoFlags & kVideoSuspendScoobyMask) != 0) {
 		return;
 	}
 
 	// Scooby walks beside Shaggy. Used in Maze room.
-	if ((_state.videoFlags & kVideoScoobyShaggySideBySideWalking) != 0) {
+	if ((_state.videoFlags & kVideoScoobyBesideShaggyMask) != 0) {
 		_state.actorXFixedCoordinates[kScoobyActorSlot] = replaceIntegerCoordinate(
 			_state.actorXFixedCoordinates[kScoobyActorSlot],
 			getIntegerCoordinate(_state.actorXFixedCoordinates[kShaggyActorSlot]));

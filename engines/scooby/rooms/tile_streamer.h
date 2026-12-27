@@ -72,7 +72,6 @@ private:
 	static const int kRoomScrollPhaseDelaysOffset = 0x3247C;
 	static const int kRoomScrollPhaseOffsetsOffset = 0x3244E;
 	static const int16 kRoomScrollPhaseTerminalOffset = 0x2C;
-	static const uint8 kScrollDerivationBypassMask = 0x02;
 	static const uint8 kTopEdgeMask = 0x04;
 	static const int kViewportHeightTiles = 19;
 	static const int kViewportWidthTiles = 32;

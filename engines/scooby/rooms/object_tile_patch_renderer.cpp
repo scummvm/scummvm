@@ -28,7 +28,7 @@ namespace Scooby {
 
 void RoomObjectTilePatchRenderer::applyRoomObjectTilePatch(int16 tilePatchIndex) {
 	// Ghidra 0x00007D54-0x00007D5F: preserve the video-mode tail edge as a distinct original boundary.
-	if ((_state.videoFlags & kTransferPatchDirectlyMask) != 0) {
+	if ((_state.videoFlags & kVideoDirectTilePatchTransferMask) != 0) {
 		transferRoomObjectTilePatch(tilePatchIndex);
 		return;
 	}

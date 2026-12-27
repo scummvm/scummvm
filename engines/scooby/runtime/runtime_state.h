@@ -51,6 +51,35 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::videoFlags bits.
+
+// Bit 0: room-object tile patches are transferred directly instead of through the cached path. Actions 0x33
+// and 0x34.
+const uint8 kVideoDirectTilePatchTransferMask = 0x01;
+
+// Bit 1: the tile streamer skips scroll derivation and edge streaming but still publishes the current scroll
+// values. Set while the main menu runs and by action 0x1E for the end-credits scroll; cleared when the menu
+// returns to a room or a saved game is loaded.
+const uint8 kVideoScrollBypassMask = 0x02;
+
+// Bit 2: Scooby's normal slot update and random wandering are skipped while a script animates him. Action 0x0B
+// sets it; action 0x36 clears it.
+const uint8 kVideoSuspendScoobyMask = 0x04;
+
+// Bits 3 and 4: the main menu clears bit 3 and sets bit 4 when it opens. Nothing reads either bit.
+const uint8 kVideoUnusedBit3Mask = 0x08;
+const uint8 kVideoUnusedBit4Mask = 0x10;
+
+// Bit 5: the room name is not redrawn on the text line. Actions 0x3A and 0x3B.
+const uint8 kVideoSuppressRoomNameRefreshMask = 0x20;
+
+// Bit 6: Scooby walks beside Shaggy, copying his position and deriving his animation from Shaggy's facing.
+// Used in the maze. Actions 0x3C and 0x3D.
+const uint8 kVideoScoobyBesideShaggyMask = 0x40;
+
+// Bit 7: the main menu's lightning animation runs. Cleared when the menu opens and set once it has faded in.
+const uint8 kVideoMenuLightningMask = 0x80;
+
 // RuntimeState::displayFlags bits.
 
 // Bit 0: a WaitForVerticalBlank caller is waiting. Set before waiting; the room, main-menu and input VBlank

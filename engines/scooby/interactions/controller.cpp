@@ -273,7 +273,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 
 void InteractionController::refreshInteractionDisplay() {
 	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
-		if ((_state.videoFlags & kSuppressRoomNameRefreshMask) != 0) {
+		if ((_state.videoFlags & kVideoSuppressRoomNameRefreshMask) != 0) {
 			return;
 		}
 

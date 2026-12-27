@@ -114,7 +114,6 @@ private:
 	static const uint8 kScriptedInteractionMask = 0x08;
 	static const uint8 kSelectedInteractionScanMask = 0x02;
 	static const uint8 kSuppressInteractionToggleMask = 0x20;
-	static const uint8 kSuppressRoomNameRefreshMask = 0x20;
 	static const int16 kInventoryRoomId = 1;
 
 	void copyNullTerminatedString(int sourceOffset, Common::String &destination);

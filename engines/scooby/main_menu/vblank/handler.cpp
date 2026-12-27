@@ -25,7 +25,7 @@ namespace Scooby {
 const Common::Array<int> MainMenuVBlankHandler::kLightningPaletteOffsets{0x16CF8, 0xA4F8, 0xA518, 0xA538};
 
 void MainMenuVBlankHandler::handleMainMenuVBlank() {
-	if ((_state.videoFlags & kMenuLightningEnabledMask) != 0) {
+	if ((_state.videoFlags & kVideoMenuLightningMask) != 0) {
 		advanceLightning();
 	}
 

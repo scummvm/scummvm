@@ -370,7 +370,7 @@ void RoomScriptActionExecutor::scriptAction0BScoobyDooStartAnimation() {
 	// Ghidra 0x00003004-0x00003009: replace slot one's raw descriptor-relative animation offset.
 	_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kScoobyActorSlot] + 4);
 
-	_state.videoFlags |= 0x04;
+	_state.videoFlags |= kVideoSuspendScoobyMask;
 }
 
 // Suppresses normal Shaggy movement and automatic animation selection.
@@ -663,7 +663,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction31AllowIdleAnim() {
 // Ghidra: executeRoomScriptAction33 (0x0000312E).
 void RoomScriptActionExecutor::executeRoomScriptAction33() {
 	// Ghidra 0x0000312E-0x00003135: set only the direct room-object tile-patch transfer flag.
-	_state.videoFlags |= 0x01;
+	_state.videoFlags |= kVideoDirectTilePatchTransferMask;
 
 	// Ghidra 0x00003136-0x00003137: return with every other video-state flag preserved.
 }
@@ -673,7 +673,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction33() {
 // Ghidra: executeRoomScriptAction34 (0x00003138).
 void RoomScriptActionExecutor::executeRoomScriptAction34() {
 	// Ghidra 0x00003138-0x0000313F: clear only the direct room-object tile-patch transfer flag.
-	_state.videoFlags &= 0xFE;
+	_state.videoFlags &= static_cast<uint8>(~kVideoDirectTilePatchTransferMask);
 
 	// Ghidra 0x00003140-0x00003141: return with every other video-state flag preserved.
 }
@@ -747,7 +747,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35() {
 // Ghidra: executeRoomScriptAction36 (0x00003014).
 void RoomScriptActionExecutor::executeRoomScriptAction36() {
 	// Ghidra 0x00003014-0x0000301B: clear only the actor-slot update suspension flag.
-	_state.videoFlags &= 0xFB;
+	_state.videoFlags &= static_cast<uint8>(~kVideoSuspendScoobyMask);
 
 	// Ghidra 0x0000301C-0x0000301D: return with every other video flag preserved.
 }
@@ -847,7 +847,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction39() {
 // Ghidra: executeRoomScriptAction3A (0x00002FC2).
 void RoomScriptActionExecutor::executeRoomScriptAction3A() {
 	// Ghidra 0x00002FC2-0x00002FC9: set the independent interaction-display suppression flag.
-	_state.videoFlags |= 0x20;
+	_state.videoFlags |= kVideoSuppressRoomNameRefreshMask;
 
 	// Ghidra 0x00002FCA-0x00002FCB: return to ExecuteRoomScriptCommand0C.
 }
@@ -857,7 +857,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction3A() {
 // Ghidra: executeRoomScriptAction3B (0x00002FCC).
 void RoomScriptActionExecutor::executeRoomScriptAction3B() {
 	// Ghidra 0x00002FCC-0x00002FD3: clear only the interaction-display suppression flag.
-	_state.videoFlags &= 0xDF;
+	_state.videoFlags &= static_cast<uint8>(~kVideoSuppressRoomNameRefreshMask);
 
 	// Ghidra 0x00002FD4-0x00002FD5: return to ExecuteRoomScriptCommand0C.
 }
@@ -867,7 +867,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction3B() {
 // Ghidra: executeRoomScriptAction3C (0x00002FAE).
 void RoomScriptActionExecutor::scriptAction3CEnableScoobyAndShaggyWalkingSideBySide() {
 	// Ghidra 0x00002FAE-0x00002FB5: set only the actor-slot-one synchronization flag.
-	_state.videoFlags |= 0x40; // Used in maze room. kVideoScoobyShaggySideBySideWalking
+	_state.videoFlags |= kVideoScoobyBesideShaggyMask;
 
 	// Ghidra 0x00002FB6-0x00002FB7: return to ExecuteRoomScriptCommand0C.
 }
@@ -877,7 +877,7 @@ void RoomScriptActionExecutor::scriptAction3CEnableScoobyAndShaggyWalkingSideByS
 // Ghidra: executeRoomScriptAction3D (0x00002FB8).
 void RoomScriptActionExecutor::scriptAction3DDisableScoobyAndShaggyWalkingSideBySide() {
 	// Ghidra 0x00002FB8-0x00002FBF: clear only the actor-slot-one synchronization flag.
-	_state.videoFlags &= 0xBF;
+	_state.videoFlags &= static_cast<uint8>(~kVideoScoobyBesideShaggyMask);
 
 	// Ghidra 0x00002FC0-0x00002FC1: return to ExecuteRoomScriptCommand0C.
 }

@@ -55,13 +55,13 @@ MainMenuExit MainMenuController::runMainMenu(const Common::Functor0<void> &befor
 	}
 
 	_state.initializationFlags &= 0xEB;
-	_state.videoFlags &= 0x7F;
+	_state.videoFlags &= static_cast<uint8>(~kVideoMenuLightningMask);
 	_selectedRoomId = _state.roomId;
 	_wideRevealOffset = 0xE0;
 	_narrowRevealOffset = 0xE0;
-	_state.videoFlags &= 0xF7;
-	_state.videoFlags |= 0x10;
-	_state.videoFlags |= 0x02;
+	_state.videoFlags &= static_cast<uint8>(~kVideoUnusedBit3Mask);
+	_state.videoFlags |= kVideoUnusedBit4Mask;
+	_state.videoFlags |= kVideoScrollBypassMask;
 	_menuVBlank.reset();
 	_baseTileIndex = _menuPresentation.loadInitialAssets();
 	_passwordDisplay.refresh(_state);
@@ -69,7 +69,7 @@ MainMenuExit MainMenuController::runMainMenu(const Common::Functor0<void> &befor
 		return MainMenuExit::HostClosed;
 	}
 
-	_state.videoFlags |= 0x80;
+	_state.videoFlags |= kVideoMenuLightningMask;
 	if (!waitForMainMenuVerticalBlank()) {
 		return MainMenuExit::HostClosed;
 	}
@@ -391,7 +391,7 @@ MainMenuExit MainMenuController::commitSelectedRoom(int16 selectedRoomId) {
 
 	_state.roomId = selectedRoomId;
 
-	_state.videoFlags &= 0xFD;
+	_state.videoFlags &= static_cast<uint8>(~kVideoScrollBypassMask);
 	return MainMenuExit::ContinueToRoom;
 }
 
