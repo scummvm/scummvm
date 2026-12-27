@@ -34,6 +34,7 @@
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-profiler.h"
 #include "director/lingo/lingo-timeout.h"
+#include "director/lingo/lingo-values.h"
 #include "director/movie.h"
 #include "director/overview.h"
 #include "director/window.h"
@@ -529,6 +530,18 @@ void Window::setStageColor(uint32 stageColor, bool forceReset) {
 		reset();
 		_window->markAllDirty();
 	}
+	_isStageColorRGB = false;
+}
+
+void Window::setBgColor(const ColorObject &color) {
+	if (color.getPaletteIndex() >= 0) {
+		setStageColor(g_director->transformColor(color.getPaletteIndex()));
+		return;
+	}
+	byte *rgb = _stageColorRGB;
+	color.getRGB(rgb[0], rgb[1], rgb[2]);
+	setStageColor(_wm->findBestColor(rgb[0], rgb[1], rgb[2]));
+	_isStageColorRGB = true;
 }
 
 void Window::setTitleVisible(bool titleVisible) {

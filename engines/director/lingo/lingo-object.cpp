@@ -1449,6 +1449,7 @@ void Window::setProp(const Common::String &propName, const Datum &value, bool fo
 
 bool Window::hasField(int field) {
 	switch (field) {
+	case kTheBgColor:
 	case kTheDrawRect:
 	case kTheFileName:
 	case kTheModal:
@@ -1474,6 +1475,13 @@ Datum Window::getField(int field) {
 		if (g_director->getStage() == this)
 			return g_director->getVersion() >= 1000 ? Datum(Common::String("stage")) : Datum(0);
 		return getName();
+	case kTheBgColor:
+		ensureMovieIsLoaded();
+		if (!_currentMovie)
+			return Datum(new ColorObject((byte)0));
+		if (_isStageColorRGB)
+			return Datum(new ColorObject(_stageColorRGB[0], _stageColorRGB[1], _stageColorRGB[2]));
+		return Datum(new ColorObject((byte)g_director->getColorIndex(_stageColor)));
 	case kTheTitle:
 		return _window->getTitle();
 	case kTheTitleVisible:
@@ -1523,6 +1531,17 @@ void Window::setField(int field, const Datum &value) {
 		// Only for finding the window, the title stays
 		_name = value.asString();
 		break;
+	case kTheBgColor: {
+		// Other values are ignored
+		ensureMovieIsLoaded();
+		const ColorObject *color = LingoValues::toColor(value);
+		if (!color || !_currentMovie)
+			break;
+		setBgColor(*color);
+		_currentMovie->getScore()->updateSprites(kRenderForceUpdate);
+		render();
+		break;
+	}
 	case kTheTitle:
 		setTitle(value.asString());
 		break;

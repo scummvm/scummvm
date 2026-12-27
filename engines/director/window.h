@@ -39,6 +39,7 @@ class MacWindowManager;
 namespace Director {
 
 class Channel;
+class ColorObject;
 class MacArchive;
 class Overview;
 struct OverviewChart;
@@ -134,6 +135,7 @@ public:
 	bool needsAppliedColor(DirectorPlotData *pd);
 	void setStageColor(uint32 stageColor, bool forceReset = false);
 	uint32 getStageColor() { return _stageColor; }
+	void setBgColor(const ColorObject &color);
 
 	void reset();
 
@@ -322,6 +324,8 @@ public:
 
 private:
 	uint32 _stageColor;
+	bool _isStageColorRGB = false;
+	byte _stageColorRGB[3] = {};	// As it was given to Lingo
 
 	DirectorEngine *_vm;
 	DirectorSound *_soundManager;

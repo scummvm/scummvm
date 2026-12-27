@@ -89,6 +89,7 @@ Cast::Cast(Movie *movie, uint16 castLibID, bool isShared, bool isExternal, uint3
 
 	_castArchive = nullptr;
 	_version = 0;
+	_fileVersion = 0;
 	_platform = Common::kPlatformMacintosh;
 
 	_isProtected = false;
@@ -493,6 +494,12 @@ void configLenSanityCheck(uint16 len, uint16 fileVersion) {
 int getFrameRateD2(byte rate) {
 	static const byte frameRates[] = { 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 10, 12, 15, 20, 30, 60 };
 	return frameRates[rate];
+}
+
+uint32 Cast::getStageColor() const {
+	if (_D7stageColorIsRGB)
+		return g_director->_wm->findBestColor(_D7stageColorR, _D7stageColorG, _D7stageColorB);
+	return g_director->transformColor(humanVersion(_fileVersion) < 700 ? _stageColor : _D7stageColorR);
 }
 
 bool Cast::loadConfig() {

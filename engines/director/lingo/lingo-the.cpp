@@ -433,6 +433,7 @@ const TheEntityField fields[] = {
 	{ kTheChunk,	"textSize",		kTheTextSize,	300 },//		D3 p
 	{ kTheChunk,	"textStyle",	kTheTextStyle,	300 },//		D3 p
 
+	{ kTheWindow,	"bgColor",		kTheBgColor,	700 },//							D7 p
 	{ kTheWindow,	"drawRect",		kTheDrawRect,	400 },//				D4 p
 	{ kTheWindow,	"fileName",		kTheFileName,	400 },//				D4 p
 	{ kTheWindow,	"modal",		kTheModal,		400 },//				D4 p

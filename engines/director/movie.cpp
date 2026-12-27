@@ -36,6 +36,7 @@
 #include "director/score.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -274,7 +275,7 @@ bool Movie::loadArchive() {
 	_movieRect = _cast->_movieRect;
 	_score->_currentFrameRate = _cast->_frameRate;
 	_score->_frameTicks = _cast->_frameTicks;
-	_stageColor = _vm->transformColor(_cast->_stageColor);
+	_stageColor = _cast->getStageColor();
 	// Wait to handle _stageColor until palette is loaded in loadCast...
 
 	// File Info
@@ -303,7 +304,7 @@ bool Movie::loadArchive() {
 	}
 	if (needsPalette)
 		_vm->setPalette(_defaultPalette);
-	_stageColor = _vm->transformColor(_cast->_stageColor);
+	_stageColor = _cast->getStageColor();
 	if (!_isEmbedded)
 		g_director->_lastPalette = CastMemberID();
 
@@ -346,6 +347,8 @@ bool Movie::loadArchive() {
 
 	if (!_isEmbedded)
 		_window->setStageColor(_stageColor, true);
+	if (!_isEmbedded && _cast->_D7stageColorIsRGB)
+		_window->setBgColor(ColorObject(_cast->_D7stageColorR, _cast->_D7stageColorG, _cast->_D7stageColorB));
 
 	// Score
 	r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'S', 'C'));

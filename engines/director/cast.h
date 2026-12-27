@@ -120,6 +120,7 @@ public:
 	void setCastName(const Common::String &name) { _castName = name; }
 
 	bool loadConfig();
+	uint32 getStageColor() const;
 	void loadCast();
 	void loadCastDataVWCR(Common::SeekableReadStreamEndian &stream);
 
@@ -260,8 +261,8 @@ public:
 
 	// Director 7 and above: stageColorG at byte 18, stageColorB at byte 19;
 	// _unk1 keeps the raw 16-bit value for the VWCF checksum and save.
-		/* 18 */ uint8 _D7stageColorG;
-		/* 19 */ uint8 _D7stageColorB;
+		/* 18 */ uint8 _D7stageColorG = 0;
+		/* 19 */ uint8 _D7stageColorB = 0;
 
 	/* 20 */ uint16 _commentFont;
 	/* 22 */ uint16 _commentSize;
@@ -271,8 +272,8 @@ public:
 		/* 26 */ uint16 _stageColor;
 	// Director 7 and above: stageColorIsRGB at byte 26, stageColorR at
 	// byte 27; _stageColor keeps the raw 16-bit value for checksum and save.
-		/* 26 */ uint8 _D7stageColorIsRGB;
-		/* 27 */ uint8 _D7stageColorR;
+		/* 26 */ uint8 _D7stageColorIsRGB = 0;
+		/* 27 */ uint8 _D7stageColorR = 0;
 
 	/* 28 */ uint16 _bitdepth;
 	/* 30 */ uint8 _field17;
