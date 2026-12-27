@@ -58,7 +58,7 @@ public:
 	Command key(const Common::KeyState &key);
 	Command adjustVolume(int delta);
 	Command adjust(int delta);
-	void browse(Command mode, const SaveStateList &saves, int newSlot = -1);
+	virtual void browse(Command mode, const SaveStateList &saves, int newSlot = -1);
 	void showMessage(const Common::U32String &message) { _notice = message; }
 	void operationDone(bool success);
 	int selectedSlot() const { return _selectedSlot; }
@@ -71,12 +71,13 @@ public:
 	const Settings &settings() const { return _settings; }
 
 protected:
-	enum Page { kOptions, kSaves, kName, kCredits, kChapters };
+	enum Page { kOptions, kSaves, kName, kCredits, kChapters, kStatistics };
 	enum Confirmation { kNoConfirmation, kConfirmExit, kConfirmDelete, kConfirmOverwrite, kConfirmSettings, kConfirmDefaults };
 	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete, kOpenInventory,
 		kMusicOn, kMusicOff, kAntialiasOn, kAntialiasOff, kScrollFast, kScrollSlow,
 		kPointerOn, kPointerOff, kSubtitlesOn, kSubtitlesOff, kVolume,
-		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward, kRecap, kVideoQuality, kAudioQuality };
+		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward, kRecap, kVideoQuality, kAudioQuality,
+		kQuieter, kLouder, kMute, kShowStatistics };
 
 	// Shared menu palette entries in RGB565.
 	static const uint16 kNormal = 0xbd32, kHighlight = 0xfef9, kShortcut = 0xffff;

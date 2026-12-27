@@ -51,6 +51,7 @@ public:
 		kToggleHotspots,
 		kShowHints,
 		kShowAlmanac,
+		kPauseGame,
 
 		// Mouse events are delivered directly, outside the custom keymap.
 		kMouseMove,
