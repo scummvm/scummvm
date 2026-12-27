@@ -93,7 +93,6 @@ private:
 	static const uint8 kTransitionCompanionCopyMask = 0x08;
 	static const uint8 kTransitionForegroundPolarityMask = 0x01;
 	static const uint8 kTransitionHideShaggyMask = 0x10;
-	static const uint8 kTransitionSkipCompactScaleMask = 0x02;
 	static const uint8 kVideoScoobyShaggySideBySideWalking = 0x40;
 	static const uint8 kVideoScoobyUpdateBlockMask = 0x04;
 

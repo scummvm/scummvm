@@ -51,6 +51,10 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::transitionFlags bit 1: when set, actors with compact frames keep their current size instead of
+// being scaled by their Y position in the room. Room-script actions 0x23 and 0x24 set and clear it.
+const uint8 kTransitionSkipCompactScaleMask = 0x02;
+
 class RuntimeState {
 public:
 	RuntimeState() {
