@@ -1647,6 +1647,10 @@ int Datum::equalTo(const Datum &d) const {
 	if (type == OBJECT && d.type == OBJECT && u.obj->getObjType() == kValueObj)
 		return u.obj->equals(d.u.obj);
 
+	// Objects have no text and no number here, only the same one is equal
+	if (type == OBJECT || d.type == OBJECT)
+		return type == d.type && u.obj == d.u.obj;
+
 	int alignType = g_lingo->getAlignedType(*this, d, true);
 
 	switch (alignType) {
@@ -1669,7 +1673,6 @@ int Datum::equalTo(const Datum &d) const {
 		}
 		return 1;
 	case MEDIA:
-	case OBJECT:
 		return u.obj == d.u.obj;
 	case CASTREF:
 		return *u.cast == *d.u.cast;
