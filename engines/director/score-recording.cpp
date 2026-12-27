@@ -25,6 +25,7 @@
 // meanwhile at the end. From the first recording on the score is played from _scoreCache.
 
 #include "director/director.h"
+#include "director/cast.h"
 #include "director/channel.h"
 #include "director/frame.h"
 #include "director/movie.h"
@@ -154,16 +155,7 @@ void Score::deleteRecordedFrame() {
 		return;
 
 	const int position = getRecordedPosition();
-	if (_labels) {
-		for (auto it = _labels->begin(); it != _labels->end();) {
-			if ((*it)->number == position) {
-				delete *it;
-				it = _labels->erase(it);
-			} else {
-				it++;
-			}
-		}
-	}
+	removeLabel(position);
 	shiftLabels(position, -1);
 
 	_replacedFrames++;
@@ -232,6 +224,61 @@ void Score::setFrameScript(CastMemberID script) {
 		behavior.memberID = script;
 		main.behaviors.push_back(behavior);
 	}
+}
+
+bool Score::hasLabel(int frameNum) const {
+	if (_labels)
+		for (const auto &label : *_labels)
+			if (label->number == frameNum)
+				return true;
+	return false;
+}
+
+void Score::removeLabel(int frameNum) {
+	if (!_labels)
+		return;
+
+	for (auto it = _labels->begin(); it != _labels->end();) {
+		if ((*it)->number == frameNum) {
+			delete *it;
+			it = _labels->erase(it);
+		} else {
+			it++;
+		}
+	}
+}
+
+// The first line is the name, the others are a comment
+void Score::setLabel(int frameNum, const Common::String &text) {
+	if (!_labels)
+		_labels = new Common::SortedArray<Label *>(compareLabels);
+
+	const size_t end = text.findFirstOf('\r');
+	Common::String comment;
+	if (end != Common::String::npos)
+		comment = _movie->getCast()->encodeString(text.substr(end + 1));
+	comment.replace('\r', '\n');
+
+	removeLabel(frameNum);
+	_labels->insert(new Label(text.substr(0, end), frameNum, comment));
+}
+
+Datum Score::getMarkerList() {
+	Datum list;
+	list.type = PARRAY;
+	list.u.parr = new PArray;
+	if (!_labels)
+		return list;
+
+	for (auto &label : *_labels) {
+		Common::String text = label->name;
+		if (!label->comment.empty()) {
+			text += '\r' + _movie->getCast()->decodeString(label->comment).encode(Common::kUtf8);
+			text.replace('\n', '\r');
+		}
+		list.u.parr->arr.push_back(PCell((int)label->number, text));
+	}
+	return list;
 }
 
 void Score::shiftLabels(int position, int offset) {

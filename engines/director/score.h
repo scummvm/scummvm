@@ -137,6 +137,10 @@ public:
 	void deleteRecordedFrame();
 	void clearRecordedFrame();
 	void setFrameScript(CastMemberID script);
+	bool hasLabel(int frameNum) const;
+	void removeLabel(int frameNum);
+	void setLabel(int frameNum, const Common::String &text);
+	Datum getMarkerList();
 
 	void setPuppetTempo(int16 puppetTempo);
 	void updateStageTempo();

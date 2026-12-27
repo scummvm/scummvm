@@ -1076,11 +1076,7 @@ Datum CoreObject::getProp(const Common::String &propName) {
 
 		Datum list;
 		if (propName.equalsIgnoreCase("markerList")) {
-			list.type = PARRAY;
-			list.u.parr = new PArray;
-			if (movie->getScore()->_labels)
-				for (auto &label : *movie->getScore()->_labels)
-					list.u.parr->arr.push_back(PCell((int)label->number, label->name));
+			list = movie->getScore()->getMarkerList();
 		} else if (propName.equalsIgnoreCase("scriptingXtraList")) {
 			list = g_lingo->getXtraList();
 		} else {

@@ -113,6 +113,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheKeyPressed,		"keyPressed",		false, 500, false },//				D5 p
 	{ kTheKeyUpScript,		"keyUpScript",		false, 400, false },//			D4 p
 	{ kTheLabelList,		"labelList",		false, 300, true },	//		D3 f
+	{ kTheMarkerList,		"markerList",		false, 800, false },//					D8 p
 	{ kTheLastClick,		"lastClick",		false, 200, true },	// D2 f
 	{ kTheLastEvent,		"lastEvent",		false, 200, true },	// D2 f
 	{ kTheLastChannel,		"lastChannel",		false, 700, false },//					D7 p
@@ -688,7 +689,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheFrameLabel:
 		d = score->getFrameLabel(score->getCurrentFrameNum());
-		if (d.u.s->empty() && _vm->getVersion() >= 500)
+		if (d.u.s->empty() && _vm->getVersion() >= 500 && !score->hasLabel(score->getCurrentFrameNum()))
 			d = 0;
 		break;
 	case kTheFramePalette:
@@ -779,6 +780,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			d.u.s = new Common::String(mainArchive->primaryEventHandlers[kEventKeyUp]);
 		else
 			d.u.s = new Common::String();
+		break;
+	case kTheMarkerList:
+		d = score->getMarkerList();
 		break;
 	case kTheLabelList:
 		d.type = STRING;
@@ -1431,8 +1435,15 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		_floatPrecision = d.asInt();
 		break;
 	case kTheFrameLabel:
-		// TODO: All of these frame properties are settable during a score recording session in D5+
-		setTheEntityReadOnly(kTheFrameLabel);
+		// Also without a score recording session
+		if (g_director->getVersion() < 500)
+			lingoError("Cannot set this property");
+		else if (d.type == INT && d.u.i == 0)
+			score->removeLabel(score->getCurrentFrameNum());
+		else if (d.type == STRING)
+			score->setLabel(score->getCurrentFrameNum(), *d.u.s);
+		else
+			lingoError("String expected");
 		break;
 	case kTheFramePalette:
 		if (score->isRecording()) {
