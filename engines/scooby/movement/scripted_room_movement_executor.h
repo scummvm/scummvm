@@ -123,42 +123,57 @@ private:
 		}
 	};
 
+	// The route helpers below take actorSlot, which must be kShaggyActorSlot or kScoobyActorSlot.
+
+	// Chooses how an actor reaches the target. Returns false when it should move straight there, with
+	// firstDestination set to the target. Returns true when it should go via one or two route waypoints: the
+	// remaining route points are queued, the actor's movement point index is set, and firstDestination is the
+	// first waypoint.
+	bool planActorRoute(int actorSlot, int16 targetX, int16 targetY, int16 movementScale,
+						Common::Point &firstDestination);
+
+	// Starts one movement segment towards the target and waits until its starting animation is shown. Then
+	// marks the actor as moving. Returns the host-completion state and the segment's directional position.
+	MovementResult startActorMovementSegment(int actorSlot, int16 targetX, int16 targetY, int16 movementScale,
+											 int16 animationBias, bool resetMovementPointIndex);
+
+	// Waits until the actor's movement finishes, then plays its standing animation for positionIndex and waits
+	// until that has started. Returns false when the host closes during either wait.
+	bool waitForActorMovementAndStop(int actorSlot, int16 positionIndex);
+
+	// Starts Shaggy's movement segment and, unless encodedObjectId is negative, waits for it to finish.
+	bool moveShaggyActorDirectly(int16 targetX, int16 targetY, int16 movementScale,
+								 int16 animationBias, uint16 encodedObjectId,
+								 bool resetMovementPointIndex);
+
 	// Returns one of the active room's two route waypoints (waypointIndex 0 or 1) in room pixels.
 	Common::Point readRouteWaypoint(int waypointIndex) const;
 
+	// Returns bit N set when waypoint N has a clear path from the actor.
+	uint16 classifyWaypointVisibility(int actorSlot);
+
 	// Fills the step and position fields of one queued route point (movementPointIndex 0 or 1) for the segment
 	// from a route waypoint (waypointIndex 0 or 1) to the given target. The point's target is set by the caller.
-	void buildShaggyRouteSegment(int movementPointIndex, int waypointIndex, int16 targetX, int16 targetY,
-								 int16 movementScale);
+	void buildRouteSegment(int actorSlot, int movementPointIndex, int waypointIndex, int16 targetX,
+						   int16 targetY, int16 movementScale);
 
-	VelocityResult computeMovementVelocityFromStagedOrigin(int originXFixed, int originYFixed,
-														   int16 targetX,
-														   int16 targetY, int16 movementScale);
+	// Calculates the steps and directional position for a segment from a 16.16 origin to the target, and
+	// stores the steps as the actor's current movement steps.
+	VelocityResult computeActorMovementVelocity(int actorSlot, int originXFixed, int originYFixed,
+												int16 targetX, int16 targetY, int16 movementScale);
 
 	static uint16 divideUnsignedWordPreservingOverflow(uint32 dividend, uint16 divisor);
 
-	// Returns true when the path from a route waypoint (waypointIndex 0 or 1) to the target hits a collision.
+	// The trace functions return true when the path hits a collision.
+	bool traceActorPathToTarget(int actorSlot, int16 targetX, int16 targetY);
 	bool tracePathFromWaypoint(int waypointIndex, int16 targetX, int16 targetY);
-	uint16 classifyShaggyWaypointVisibility();
-	bool traceShaggyPathToTarget(int16 targetX, int16 targetY);
 	bool tracePathFromStagedOrigin(int originXFixed, int originYFixed, int16 targetX,
 								   int16 targetY);
-	VelocityResult computeShaggyMovementVelocity(int16 targetX, int16 targetY,
-											   int16 movementScale);
-	bool moveShaggyActorDirectly(int16 targetX, int16 targetY, int16 movementScale,
-							   int16 animationBias, uint16 encodedObjectId,
-							   bool resetMovementPointIndex);
 
-	// Scooby's version of buildShaggyRouteSegment.
-	void buildScoobyRouteSegment(int movementPointIndex, int waypointIndex, int16 targetX, int16 targetY,
-								 int16 movementScale);
-	uint16 classifyScoobyWaypointVisibility();
-	bool traceScoobyPathToTarget(int16 targetX, int16 targetY);
-	VelocityResult computeScoobyMovementVelocity(int16 targetX, int16 targetY,
-													int16 movementScale);
-	VelocityResult computeScoobyVelocityFromStagedOrigin(int originXFixed, int originYFixed,
-															int16 targetX,
-															int16 targetY, int16 movementScale);
+	// The actor's queued route points, queued route point index, and current movement steps.
+	Common::Array<ActorMovementPoint> &actorMovementPoints(int actorSlot);
+	void setActorMovementPointIndex(int actorSlot, int16 index);
+	void setActorMovementSteps(int actorSlot, int16 horizontalStep, int16 verticalStep);
 
 	static int replaceIntegerCoordinate(int fixedCoordinate, int16 integerCoordinate);
 	static int16 getIntegerCoordinate(int fixedCoordinate);

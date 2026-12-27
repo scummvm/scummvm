@@ -119,15 +119,86 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorToRoomPosition(int16 targetX, 
 		return true;
 	}
 
-	if ((_state.progressStateBytes[0] & 0x10) != 0 || !traceShaggyPathToTarget(targetX, targetY)) {
-		return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId,
-									 true);
+	Common::Point destination;
+	bool routed = planActorRoute(kShaggyActorSlot, targetX, targetY, movementScale, destination);
+	return moveShaggyActorDirectly(destination.x, destination.y, movementScale, animationBias, encodedObjectId,
+								   !routed);
+}
+
+bool ScriptedRoomMovementExecutor::finishScoobyMovement(int16 targetX, int16 targetY,
+														int16 movementMode,
+														int16 destinationBias,
+														uint16 encodedObjectId) {
+	MovementResult result = moveScoobyToRoomPosition(targetX, targetY, movementMode, destinationBias);
+	if (!result.completed) {
+		return false;
 	}
 
-	uint16 visibleWaypoints = classifyShaggyWaypointVisibility();
+	if (static_cast<int16>(encodedObjectId) < 0) {
+		return true;
+	}
+
+	return waitForActorMovementAndStop(kScoobyActorSlot, result.positionIndex);
+}
+
+MovementResult ScriptedRoomMovementExecutor::moveScoobyToRoomPosition(int16 targetX, int16 targetY,
+																	  int16 movementScale,
+																	  int16 animationBias) {
+	_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
+	_state.interactionFlags &= 0xDF;
+	if (getIntegerCoordinate(_state.actorXFixedCoordinates[kScoobyActorSlot]) == targetX &&
+		getIntegerCoordinate(_state.actorYFixedCoordinates[kScoobyActorSlot]) == targetY) {
+		return MovementResult(true, _state.actorPositionIndices[kScoobyActorSlot]);
+	}
+
+	Common::Point destination;
+	bool routed = planActorRoute(kScoobyActorSlot, targetX, targetY, movementScale, destination);
+	return moveScoobyActorDirectly(destination.x, destination.y, movementScale, animationBias, !routed);
+}
+
+MovementResult ScriptedRoomMovementExecutor::moveScoobyActorDirectly(int16 targetX, int16 targetY,
+																	 int16 movementScale,
+																	 int16 animationBias,
+																	 bool resetMovementPointIndex) {
+	return startActorMovementSegment(kScoobyActorSlot, targetX, targetY, movementScale, animationBias,
+									 resetMovementPointIndex);
+}
+
+bool ScriptedRoomMovementExecutor::moveShaggyActorDirectly(int16 targetX, int16 targetY,
+														   int16 movementScale, int16 animationBias,
+														   uint16 encodedObjectId,
+														   bool resetMovementPointIndex) {
+	// display bit three is cleared while Shaggy's segment starts and moves, then put back.
+	uint8 savedDisplayBit = static_cast<uint8>(_state.displayFlags & 0x08);
+	_state.displayFlags &= static_cast<uint8>(~0x08);
+	MovementResult result = startActorMovementSegment(kShaggyActorSlot, targetX, targetY, movementScale,
+													  animationBias, resetMovementPointIndex);
+	if (!result.completed) {
+		return false;
+	}
+
+	// a negative encoded identity leaves movement asynchronous.
+	if (static_cast<int16>(encodedObjectId) >= 0 &&
+		!waitForActorMovementAndStop(kShaggyActorSlot, result.positionIndex)) {
+		return false;
+	}
+
+	_state.displayFlags = static_cast<uint8>((_state.displayFlags & ~0x08) | savedDisplayBit);
+	return true;
+}
+
+bool ScriptedRoomMovementExecutor::planActorRoute(int actorSlot, int16 targetX, int16 targetY,
+												  int16 movementScale, Common::Point &firstDestination) {
+	firstDestination = Common::Point(targetX, targetY);
+
+	// progress bit four, a clear path to the target, or no visible waypoint all mean moving straight there.
+	if ((_state.progressStateBytes[0] & 0x10) != 0 || !traceActorPathToTarget(actorSlot, targetX, targetY)) {
+		return false;
+	}
+
+	uint16 visibleWaypoints = classifyWaypointVisibility(actorSlot);
 	if (visibleWaypoints == 0) {
-		return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId,
-									 true);
+		return false;
 	}
 
 	// Pick the waypoint to route through: the only visible one, or with both visible, the one whose raw
@@ -148,35 +219,119 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorToRoomPosition(int16 targetX, 
 		waypointIndex = visibleWaypoints == 1 ? 0 : 1;
 	}
 
-	Common::Point waypoint = readRouteWaypoint(waypointIndex);
+	Common::Array<ActorMovementPoint> &points = actorMovementPoints(actorSlot);
 
-	// Two segments, Shaggy -> waypoint -> target, when the waypoint has a clear path to the target.
+	// Two segments, actor -> waypoint -> target, when the waypoint has a clear path to the target.
 	if (!tracePathFromWaypoint(waypointIndex, targetX, targetY)) {
-		_state.shaggyActorMovementPoints[0].targetX = targetX;
-		_state.shaggyActorMovementPoints[0].targetY = targetY;
-		buildShaggyRouteSegment(0, waypointIndex, targetX, targetY, movementScale);
-		_state.shaggyActorMovementPointIndex = 1;
-		return moveShaggyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, encodedObjectId, false);
+		points[0].targetX = targetX;
+		points[0].targetY = targetY;
+		buildRouteSegment(actorSlot, 0, waypointIndex, targetX, targetY, movementScale);
+		setActorMovementPointIndex(actorSlot, 1);
+		firstDestination = readRouteWaypoint(waypointIndex);
+		return true;
 	}
 
 	// Otherwise, with only one waypoint visible, try three segments through the other waypoint as well:
-	// Shaggy -> waypoint -> other waypoint -> target. With both visible, or when the other waypoint is also
+	// actor -> waypoint -> other waypoint -> target. With both visible, or when the other waypoint is also
 	// blocked from the target, move straight to the target.
 	int otherWaypointIndex = 1 - waypointIndex;
 	if (visibleWaypoints == 3 || tracePathFromWaypoint(otherWaypointIndex, targetX, targetY)) {
-		return moveShaggyActorDirectly(targetX, targetY, movementScale, animationBias, encodedObjectId, true);
+		return false;
 	}
 
 	// The route points are queued in reverse order: point 1 is used first.
 	Common::Point otherWaypoint = readRouteWaypoint(otherWaypointIndex);
-	_state.shaggyActorMovementPoints[0].targetX = targetX;
-	_state.shaggyActorMovementPoints[0].targetY = targetY;
-	buildShaggyRouteSegment(0, otherWaypointIndex, targetX, targetY, movementScale);
-	_state.shaggyActorMovementPoints[1].targetX = otherWaypoint.x;
-	_state.shaggyActorMovementPoints[1].targetY = otherWaypoint.y;
-	buildShaggyRouteSegment(1, waypointIndex, otherWaypoint.x, otherWaypoint.y, movementScale);
-	_state.shaggyActorMovementPointIndex = 2;
-	return moveShaggyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, encodedObjectId, false);
+	points[0].targetX = targetX;
+	points[0].targetY = targetY;
+	buildRouteSegment(actorSlot, 0, otherWaypointIndex, targetX, targetY, movementScale);
+	points[1].targetX = otherWaypoint.x;
+	points[1].targetY = otherWaypoint.y;
+	buildRouteSegment(actorSlot, 1, waypointIndex, otherWaypoint.x, otherWaypoint.y, movementScale);
+	setActorMovementPointIndex(actorSlot, 2);
+	firstDestination = readRouteWaypoint(waypointIndex);
+	return true;
+}
+
+MovementResult ScriptedRoomMovementExecutor::startActorMovementSegment(int actorSlot, int16 targetX,
+																	   int16 targetY, int16 movementScale,
+																	   int16 animationBias,
+																	   bool resetMovementPointIndex) {
+	uint8 actorMask = static_cast<uint8>(1 << actorSlot);
+
+	// only a direct move resets the queue; a routed move keeps the prepared reverse-order route points.
+	if (resetMovementPointIndex) {
+		setActorMovementPointIndex(actorSlot, 0);
+	}
+
+	// install the target and calculate this segment's velocity from the actor's current position.
+	_state.actorTargetXCoordinates[actorSlot] = targetX;
+	_state.actorTargetYCoordinates[actorSlot] = targetY;
+	VelocityResult velocity = computeActorMovementVelocity(actorSlot, _state.actorXFixedCoordinates[actorSlot],
+														   _state.actorYFixedCoordinates[actorSlot], targetX,
+														   targetY, movementScale);
+	int16 positionIndex = velocity.positionIndex;
+
+	// zero bias uses the authored previous-to-next walking animation; every nonzero signed bias wraps with
+	// the new position.
+	int16 previousPositionIndex = _state.actorPositionIndices[actorSlot];
+	if (animationBias != 0) {
+		_state.actorAnimationOffsets[actorSlot] = static_cast<int16>(positionIndex + animationBias);
+	} else if (actorSlot == kShaggyActorSlot) {
+		_state.actorAnimationOffsets[actorSlot] = resolveShaggyWalkingAnimation(previousPositionIndex, positionIndex);
+	} else {
+		_state.actorAnimationOffsets[actorSlot] = resolveScoobyWalkingAnimation(previousPositionIndex, positionIndex);
+	}
+
+	// restart immediately, update at least once, and wait until the restart is consumed and the graphics are
+	// published, then mark the actor as moving.
+	_state.actorPositionIndices[actorSlot] = positionIndex;
+	_state.actorAnimationDelays[actorSlot] = -1;
+	_state.actorAnimationRestartFlags |= actorMask;
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if ((_state.actorAnimationRestartFlags & actorMask) == 0 &&
+			(_state.actorGraphicsReadyFlags & actorMask) != 0) {
+			break;
+		}
+
+		if (!_waitForRoomVerticalBlank()) {
+			return MovementResult(false, positionIndex);
+		}
+	}
+
+	_state.actorMovementFlags |= actorMask;
+	return MovementResult(true, positionIndex);
+}
+
+bool ScriptedRoomMovementExecutor::waitForActorMovementAndStop(int actorSlot, int16 positionIndex) {
+	uint8 actorMask = static_cast<uint8>(1 << actorSlot);
+
+	// wait at least once until the room callback clears the complete routed movement.
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if ((_state.actorMovementFlags & actorMask) == 0) {
+			break;
+		}
+
+		if (!_waitForRoomVerticalBlank()) {
+			return false;
+		}
+	}
+
+	// select position plus four, restart at delay -1, and wait only for the restart to be consumed.
+	_state.actorAnimationOffsets[actorSlot] = static_cast<int16>(positionIndex + 4);
+	_state.actorAnimationDelays[actorSlot] = -1;
+	_state.actorAnimationRestartFlags |= actorMask;
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if ((_state.actorAnimationRestartFlags & actorMask) == 0) {
+			return true;
+		}
+
+		if (!_waitForRoomVerticalBlank()) {
+			return false;
+		}
+	}
 }
 
 Common::Point ScriptedRoomMovementExecutor::readRouteWaypoint(int waypointIndex) const {
@@ -187,23 +342,35 @@ Common::Point ScriptedRoomMovementExecutor::readRouteWaypoint(int waypointIndex)
 						 static_cast<int16>(_rom.readInt16(waypointOffset + sizeof(int16)) << 3));
 }
 
-void ScriptedRoomMovementExecutor::buildShaggyRouteSegment(int movementPointIndex, int waypointIndex,
-															 int16 targetX, int16 targetY,
-															 int16 movementScale) {
+uint16 ScriptedRoomMovementExecutor::classifyWaypointVisibility(int actorSlot) {
+	// set bit N when waypoint N has a clear actor-to-waypoint path.
+	uint16 visibility = 0;
+	for (int waypointIndex = 0; waypointIndex < 2; ++waypointIndex) {
+		Common::Point waypoint = readRouteWaypoint(waypointIndex);
+		if (!traceActorPathToTarget(actorSlot, waypoint.x, waypoint.y)) {
+			visibility |= 1 << waypointIndex;
+		}
+	}
+
+	return visibility;
+}
+
+void ScriptedRoomMovementExecutor::buildRouteSegment(int actorSlot, int movementPointIndex, int waypointIndex,
+													 int16 targetX, int16 targetY, int16 movementScale) {
 	// stage the waypoint as signed 16.16 coordinates with zero fractional halves.
 	Common::Point waypoint = readRouteWaypoint(waypointIndex);
-	VelocityResult velocity = computeMovementVelocityFromStagedOrigin(waypoint.x << 16, waypoint.y << 16,
-																	   targetX, targetY, movementScale);
+	VelocityResult velocity = computeActorMovementVelocity(actorSlot, waypoint.x << 16, waypoint.y << 16,
+														   targetX, targetY, movementScale);
 
-	ActorMovementPoint &point = _state.shaggyActorMovementPoints[movementPointIndex];
+	ActorMovementPoint &point = actorMovementPoints(actorSlot)[movementPointIndex];
 	point.horizontalStep = velocity.horizontalStep;
 	point.verticalStep = velocity.verticalStep;
 	point.positionIndex = velocity.positionIndex;
 }
 
 ScriptedRoomMovementExecutor::VelocityResult
-ScriptedRoomMovementExecutor::computeMovementVelocityFromStagedOrigin(
-	int originXFixed, int originYFixed, int16 targetX, int16 targetY, int16 movementScale) {
+ScriptedRoomMovementExecutor::computeActorMovementVelocity(
+	int actorSlot, int originXFixed, int originYFixed, int16 targetX, int16 targetY, int16 movementScale) {
 	// preserve inputs, calculate wrapping word deltas and magnitudes, and classify
 	// direction with the original signed comparison of the magnitude words.
 	int16 horizontalDelta =
@@ -276,11 +443,10 @@ ScriptedRoomMovementExecutor::computeMovementVelocityFromStagedOrigin(
 	}
 
 	// restore the original scale, retain signed-word multiplication and
-	// truncation, publish both steps, and return the outputs to the route builder.
+	// truncation, publish both steps, and return the outputs.
 	horizontalStep *= movementScale;
 	verticalStep *= movementScale;
-	_state.shaggyActorHorizontalMovementStep = horizontalStep;
-	_state.shaggyActorVerticalMovementStep = verticalStep;
+	setActorMovementSteps(actorSlot, horizontalStep, verticalStep);
 	return VelocityResult(horizontalStep, verticalStep, positionIndex);
 }
 
@@ -294,29 +460,15 @@ uint16 ScriptedRoomMovementExecutor::divideUnsignedWordPreservingOverflow(uint32
 	return quotient <= 0xFFFFu ? static_cast<uint16>(quotient) : static_cast<uint16>(dividend);
 }
 
+bool ScriptedRoomMovementExecutor::traceActorPathToTarget(int actorSlot, int16 targetX, int16 targetY) {
+	return tracePathFromStagedOrigin(_state.actorXFixedCoordinates[actorSlot],
+									 _state.actorYFixedCoordinates[actorSlot], targetX, targetY);
+}
+
 bool ScriptedRoomMovementExecutor::tracePathFromWaypoint(int waypointIndex, int16 targetX, int16 targetY) {
 	// stage the waypoint as signed 16.16 coordinates with zero fractional halves.
 	Common::Point waypoint = readRouteWaypoint(waypointIndex);
 	return tracePathFromStagedOrigin(waypoint.x << 16, waypoint.y << 16, targetX, targetY);
-}
-
-uint16 ScriptedRoomMovementExecutor::classifyShaggyWaypointVisibility() {
-	// set bit N when waypoint N has a clear Shaggy-to-waypoint path.
-	uint16 visibility = 0;
-	for (int waypointIndex = 0; waypointIndex < 2; ++waypointIndex) {
-		Common::Point waypoint = readRouteWaypoint(waypointIndex);
-		if (!traceShaggyPathToTarget(waypoint.x, waypoint.y)) {
-			visibility |= 1 << waypointIndex;
-		}
-	}
-
-	return visibility;
-}
-
-bool ScriptedRoomMovementExecutor::traceShaggyPathToTarget(int16 targetX, int16 targetY) {
-	return tracePathFromStagedOrigin(_state.actorXFixedCoordinates[kShaggyActorSlot], _state.actorYFixedCoordinates[kShaggyActorSlot],
-									 targetX,
-									 targetY);
 }
 
 bool ScriptedRoomMovementExecutor::tracePathFromStagedOrigin(int originXFixed, int originYFixed,
@@ -380,362 +532,29 @@ bool ScriptedRoomMovementExecutor::tracePathFromStagedOrigin(int originXFixed, i
 	}
 }
 
-ScriptedRoomMovementExecutor::VelocityResult ScriptedRoomMovementExecutor::computeShaggyMovementVelocity(
-	int16 targetX, int16 targetY, int16 movementScale) {
-	return computeMovementVelocityFromStagedOrigin(_state.actorXFixedCoordinates[kShaggyActorSlot],
-												   _state.actorYFixedCoordinates[kShaggyActorSlot],
-												   targetX, targetY, movementScale);
+Common::Array<ActorMovementPoint> &ScriptedRoomMovementExecutor::actorMovementPoints(int actorSlot) {
+	SCOOBY_ASSERT(actorSlot == kShaggyActorSlot || actorSlot == kScoobyActorSlot,
+				  "Route points exist only for Shaggy and Scooby.");
+	return actorSlot == kShaggyActorSlot ? _state.shaggyActorMovementPoints : _state.scoobyActorMovementPoints;
 }
 
-bool ScriptedRoomMovementExecutor::moveShaggyActorDirectly(int16 targetX, int16 targetY,
-														 int16 movementScale, int16 animationBias,
-														 uint16 encodedObjectId,
-														 bool resetMovementPointIndex) {
-	if (resetMovementPointIndex) {
-		_state.shaggyActorMovementPointIndex = 0;
-	}
-
-	// install the target, preserve and clear display bit three, then stage
-	// current lead coordinates and calculate this segment's velocity through its separate original owner.
-	_state.actorTargetXCoordinates[kShaggyActorSlot] = targetX;
-	_state.actorTargetYCoordinates[kShaggyActorSlot] = targetY;
-	uint8 savedDisplayBit = static_cast<uint8>(_state.displayFlags & 0x08);
-	_state.displayFlags &= static_cast<uint8>(~0x08);
-	VelocityResult velocity = computeShaggyMovementVelocity(targetX, targetY, movementScale);
-	int16 positionIndex = velocity.positionIndex;
-
-	// zero bias uses the authored previous-to-next directional matrix; every
-	// nonzero signed bias wraps with the new position before publishing the selected animation.
-	_state.actorAnimationOffsets[kShaggyActorSlot] =
-		animationBias == 0
-			? resolveShaggyWalkingAnimation(_state.actorPositionIndices[kShaggyActorSlot], positionIndex)
-			: static_cast<int16>(positionIndex + animationBias);
-
-	// restart immediately, wait for both restart consumption and graphics
-	// publication, then mark lead movement active. Native interrupt-owned progress is serviced per back edge.
-	_state.actorPositionIndices[kShaggyActorSlot] = positionIndex;
-	_state.actorAnimationDelays[kShaggyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
-	while (true) {
-		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationRestartFlags & kShaggyActorMask) == 0 &&
-			(_state.actorGraphicsReadyFlags & kShaggyActorMask) != 0) {
-			break;
-		}
-
-		if (!_waitForRoomVerticalBlank()) {
-			return false;
-		}
-	}
-
-	_state.actorMovementFlags |= kShaggyActorMask;
-
-	// Ghidra 0x00005614-0x00005629: a negative encoded identity leaves movement asynchronous. Every nonnegative
-	// identity waits at least once until the room callback clears the complete routed movement.
-	if (static_cast<int16>(encodedObjectId) >= 0) {
-		while (true) {
-			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorMovementFlags & kShaggyActorMask) == 0) {
-				break;
-			}
-
-			if (!_waitForRoomVerticalBlank()) {
-				return false;
-			}
-		}
-
-		// Ghidra 0x0000562A-0x00005653: select position plus four, restart at delay -1, and wait only for
-		// restart consumption before continuing to the normal restoration path.
-		_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(positionIndex + 4);
-		_state.actorAnimationDelays[kShaggyActorSlot] = -1;
-		_state.actorAnimationRestartFlags |= kShaggyActorMask;
-		while (true) {
-			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
-				break;
-			}
-
-			if (!_waitForRoomVerticalBlank()) {
-				return false;
-			}
-		}
-	}
-
-	_state.displayFlags = static_cast<uint8>((_state.displayFlags & ~0x08) | savedDisplayBit);
-	return true;
-}
-
-bool ScriptedRoomMovementExecutor::finishScoobyMovement(int16 targetX, int16 targetY,
-														   int16 movementMode,
-														   int16 destinationBias,
-														   uint16 encodedObjectId) {
-	MovementResult result = moveScoobyToRoomPosition(targetX, targetY, movementMode, destinationBias);
-	if (!result.completed) {
-		return false;
-	}
-
-	if (static_cast<int16>(encodedObjectId) < 0) {
-		return true;
-	}
-
-	while (true) {
-		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorMovementFlags & kScoobyActorMask) == 0) {
-			break;
-		}
-
-		if (!_waitForRoomVerticalBlank()) {
-			return false;
-		}
-	}
-
-	_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(result.positionIndex + 4);
-	_state.actorAnimationDelays[kScoobyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kScoobyActorMask;
-	while (true) {
-		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationRestartFlags & kScoobyActorMask) == 0) {
-			break;
-		}
-
-		if (!_waitForRoomVerticalBlank()) {
-			return false;
-		}
-	}
-
-	return true;
-}
-
-MovementResult ScriptedRoomMovementExecutor::moveScoobyToRoomPosition(
-	int16 targetX, int16 targetY,
-	int16 movementScale,
-	int16 animationBias) {
-	_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
-	_state.interactionFlags &= 0xDF;
-	if (getIntegerCoordinate(_state.actorXFixedCoordinates[kScoobyActorSlot]) == targetX &&
-		getIntegerCoordinate(_state.actorYFixedCoordinates[kScoobyActorSlot]) == targetY) {
-		return MovementResult(true, _state.actorPositionIndices[kScoobyActorSlot]);
-	}
-
-	if ((_state.progressStateBytes[0] & 0x10) != 0 || !traceScoobyPathToTarget(targetX, targetY)) {
-		return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-	}
-
-	uint16 visibleWaypoints = classifyScoobyWaypointVisibility();
-	if (visibleWaypoints == 0) {
-		return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-	}
-
-	// Pick the waypoint to route through: the only visible one, or with both visible, the one whose raw
-	// coordinates have the larger squared magnitude (32-bit wrapping, as in the original).
-	int waypointIndex;
-	if (visibleWaypoints == 3) {
-		int waypointDataOffset = _state.roomMovementDataOffset + kRouteWaypointDataOffset;
-		int16 firstWaypointRawX = _rom.readInt16(waypointDataOffset);
-		int16 firstWaypointRawY = _rom.readInt16(waypointDataOffset + 2);
-		int16 secondWaypointRawX = _rom.readInt16(waypointDataOffset + 4);
-		int16 secondWaypointRawY = _rom.readInt16(waypointDataOffset + 6);
-		int firstSquaredMagnitude = firstWaypointRawX * firstWaypointRawX + firstWaypointRawY * firstWaypointRawY;
-		int secondSquaredMagnitude =
-			secondWaypointRawX * secondWaypointRawX + secondWaypointRawY * secondWaypointRawY;
-		waypointIndex = firstSquaredMagnitude < secondSquaredMagnitude ? 1 : 0;
+void ScriptedRoomMovementExecutor::setActorMovementPointIndex(int actorSlot, int16 index) {
+	if (actorSlot == kShaggyActorSlot) {
+		_state.shaggyActorMovementPointIndex = index;
 	} else {
-		// Mask one uses the first waypoint; every other nonzero mask (two) uses the second.
-		waypointIndex = visibleWaypoints == 1 ? 0 : 1;
+		_state.scoobyActorMovementPointIndex = index;
 	}
-
-	Common::Point waypoint = readRouteWaypoint(waypointIndex);
-
-	// Two segments, Scooby -> waypoint -> target, when the waypoint has a clear path to the target.
-	if (!tracePathFromWaypoint(waypointIndex, targetX, targetY)) {
-		_state.scoobyActorMovementPoints[0].targetX = targetX;
-		_state.scoobyActorMovementPoints[0].targetY = targetY;
-		buildScoobyRouteSegment(0, waypointIndex, targetX, targetY, movementScale);
-		_state.scoobyActorMovementPointIndex = 1;
-		return moveScoobyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, false);
-	}
-
-	// Otherwise, with only one waypoint visible, try three segments through the other waypoint as well:
-	// Scooby -> waypoint -> other waypoint -> target. With both visible, or when the other waypoint is also
-	// blocked from the target, move straight to the target.
-	int otherWaypointIndex = 1 - waypointIndex;
-	if (visibleWaypoints == 3 || tracePathFromWaypoint(otherWaypointIndex, targetX, targetY)) {
-		return moveScoobyActorDirectly(targetX, targetY, movementScale, animationBias, true);
-	}
-
-	// The route points are queued in reverse order: point 1 is used first.
-	Common::Point otherWaypoint = readRouteWaypoint(otherWaypointIndex);
-	_state.scoobyActorMovementPoints[0].targetX = targetX;
-	_state.scoobyActorMovementPoints[0].targetY = targetY;
-	buildScoobyRouteSegment(0, otherWaypointIndex, targetX, targetY, movementScale);
-	_state.scoobyActorMovementPoints[1].targetX = otherWaypoint.x;
-	_state.scoobyActorMovementPoints[1].targetY = otherWaypoint.y;
-	buildScoobyRouteSegment(1, waypointIndex, otherWaypoint.x, otherWaypoint.y, movementScale);
-	_state.scoobyActorMovementPointIndex = 2;
-	return moveScoobyActorDirectly(waypoint.x, waypoint.y, movementScale, animationBias, false);
 }
 
-void ScriptedRoomMovementExecutor::buildScoobyRouteSegment(int movementPointIndex, int waypointIndex,
-															 int16 targetX, int16 targetY,
-															 int16 movementScale) {
-	Common::Point waypoint = readRouteWaypoint(waypointIndex);
-	VelocityResult velocity = computeScoobyVelocityFromStagedOrigin(waypoint.x << 16, waypoint.y << 16,
-																	 targetX, targetY, movementScale);
-
-	ActorMovementPoint &point = _state.scoobyActorMovementPoints[movementPointIndex];
-	point.horizontalStep = velocity.horizontalStep;
-	point.verticalStep = velocity.verticalStep;
-	point.positionIndex = velocity.positionIndex;
-}
-
-uint16 ScriptedRoomMovementExecutor::classifyScoobyWaypointVisibility() {
-	// set bit N when waypoint N has a clear Scooby-to-waypoint path.
-	uint16 visibility = 0;
-	for (int waypointIndex = 0; waypointIndex < 2; ++waypointIndex) {
-		Common::Point waypoint = readRouteWaypoint(waypointIndex);
-		if (!traceScoobyPathToTarget(waypoint.x, waypoint.y)) {
-			visibility |= 1 << waypointIndex;
-		}
-	}
-
-	return visibility;
-}
-
-bool ScriptedRoomMovementExecutor::traceScoobyPathToTarget(int16 targetX, int16 targetY) {
-	return tracePathFromStagedOrigin(_state.actorXFixedCoordinates[kScoobyActorSlot], _state.actorYFixedCoordinates[kScoobyActorSlot],
-									 targetX,
-									 targetY);
-}
-
-ScriptedRoomMovementExecutor::VelocityResult ScriptedRoomMovementExecutor::computeScoobyMovementVelocity(
-	int16 targetX, int16 targetY, int16 movementScale) {
-	return computeScoobyVelocityFromStagedOrigin(_state.actorXFixedCoordinates[kScoobyActorSlot],
-													_state.actorYFixedCoordinates[kScoobyActorSlot], targetX, targetY,
-													movementScale);
-}
-
-ScriptedRoomMovementExecutor::VelocityResult
-ScriptedRoomMovementExecutor::computeScoobyVelocityFromStagedOrigin(
-	int originXFixed, int originYFixed, int16 targetX, int16 targetY, int16 movementScale) {
-	int16 horizontalDelta =
-		static_cast<int16>(targetX - static_cast<int16>(originXFixed >> 16));
-	int16 verticalDelta = static_cast<int16>(targetY - static_cast<int16>(originYFixed >>
-																		  16));
-	verticalDelta <<= 1;
-	uint16 horizontalMagnitude =
-		static_cast<uint16>(horizontalDelta < 0 ? -horizontalDelta : horizontalDelta);
-	uint16 verticalMagnitude = static_cast<uint16>(verticalDelta < 0
-													   ? -verticalDelta
-													   : verticalDelta);
-	int16 positionIndex;
-	if (static_cast<int16>(verticalMagnitude) >= static_cast<int16>(horizontalMagnitude)) {
-		positionIndex = verticalDelta < 0 ? static_cast<int16>(2) : static_cast<int16>(3);
+void ScriptedRoomMovementExecutor::setActorMovementSteps(int actorSlot, int16 horizontalStep,
+														 int16 verticalStep) {
+	if (actorSlot == kShaggyActorSlot) {
+		_state.shaggyActorHorizontalMovementStep = horizontalStep;
+		_state.shaggyActorVerticalMovementStep = verticalStep;
 	} else {
-		positionIndex = horizontalDelta < 0 ? static_cast<int16>(1) : static_cast<int16>(0);
+		_state.scoobyActorHorizontalMovementStep = horizontalStep;
+		_state.scoobyActorVerticalMovementStep = verticalStep;
 	}
-
-	uint16 shiftedScale = static_cast<uint16>(movementScale << 8);
-	uint32 scaledHorizontalMagnitude = static_cast<uint32>(horizontalMagnitude) << 8;
-	uint32 scaledVerticalMagnitude = static_cast<uint32>(verticalMagnitude) << 8;
-	int16 horizontalStep;
-	int16 verticalStep;
-
-	// select zero-axis branches first; otherwise compare the signed low quotient
-	// words produced by both unsigned divisions.
-	if (scaledVerticalMagnitude == 0) {
-		// a zero wrapped Y magnitude produces a signed unit X step.
-		horizontalStep = horizontalDelta < 0
-							 ? static_cast<int16>(-0x100)
-							 : static_cast<int16>(0x100);
-		verticalStep = 0;
-	} else if (scaledHorizontalMagnitude == 0) {
-		// a zero wrapped X magnitude produces a signed unit Y step.
-		horizontalStep = 0;
-		verticalStep = verticalDelta < 0 ? static_cast<int16>(-0x100) : static_cast<int16>(0x100);
-	} else {
-		uint16 horizontalQuotient =
-			divideUnsignedWordPreservingOverflow(scaledHorizontalMagnitude, shiftedScale);
-		uint16 verticalQuotient = divideUnsignedWordPreservingOverflow(
-			scaledVerticalMagnitude, shiftedScale);
-		if (static_cast<int16>(verticalQuotient) > static_cast<int16>(horizontalQuotient)) {
-			// normalize X against the dominant Y quotient and restore signs.
-			horizontalStep = static_cast<int16>(
-				divideUnsignedWordPreservingOverflow(scaledHorizontalMagnitude, verticalQuotient));
-			verticalStep = 0x100;
-			if (horizontalDelta < 0) {
-				horizontalStep = static_cast<int16>(-horizontalStep);
-			}
-
-			if (verticalDelta < 0) {
-				verticalStep = static_cast<int16>(-verticalStep);
-			}
-		} else {
-			// normalize Y against the dominant X quotient and restore signs.
-			horizontalStep = 0x100;
-			verticalStep = static_cast<int16>(
-				divideUnsignedWordPreservingOverflow(scaledVerticalMagnitude, horizontalQuotient));
-			if (horizontalDelta < 0) {
-				horizontalStep = static_cast<int16>(-horizontalStep);
-			}
-
-			if (verticalDelta < 0) {
-				verticalStep = static_cast<int16>(-verticalStep);
-			}
-		}
-	}
-
-	horizontalStep *= movementScale;
-	verticalStep *= movementScale;
-	_state.scoobyActorHorizontalMovementStep = horizontalStep;
-	_state.scoobyActorVerticalMovementStep = verticalStep;
-	return VelocityResult(horizontalStep, verticalStep, positionIndex);
-}
-
-MovementResult ScriptedRoomMovementExecutor::moveScoobyActorDirectly(
-	int16 targetX, int16 targetY,
-	int16 movementScale,
-	int16 animationBias,
-	bool resetMovementPointIndex) {
-	// only the full entry resets the companion queue; routed internal entry
-	// 0x00005AE0 retains the prepared reverse-order movement points.
-	if (resetMovementPointIndex) {
-		_state.scoobyActorMovementPointIndex = 0;
-	}
-
-	// install the companion target and calculate this segment's three velocity
-	// outputs through the separate original owner.
-	_state.actorTargetXCoordinates[kScoobyActorSlot] = targetX;
-	_state.actorTargetYCoordinates[kScoobyActorSlot] = targetY;
-	VelocityResult velocity = computeScoobyMovementVelocity(targetX, targetY, movementScale);
-	int16 positionIndex = velocity.positionIndex;
-
-	// zero bias uses the authored previous-to-next directional matrix; every
-	// nonzero signed bias wraps with the new position before publishing both animation and position.
-	_state.actorAnimationOffsets[kScoobyActorSlot] =
-		animationBias == 0
-			? resolveScoobyWalkingAnimation(_state.actorPositionIndices[kScoobyActorSlot], positionIndex)
-			: static_cast<int16>(positionIndex + animationBias);
-	_state.actorPositionIndices[kScoobyActorSlot] = positionIndex;
-
-	// restart immediately, update at least once, and wait until restart
-	// consumption and graphics publication are both complete. Service native callback progress per back edge.
-	_state.actorAnimationDelays[kScoobyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kScoobyActorMask;
-	while (true) {
-		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationRestartFlags & kScoobyActorMask) == 0 &&
-			(_state.actorGraphicsReadyFlags & kScoobyActorMask) != 0) {
-			break;
-		}
-
-		if (!_waitForRoomVerticalBlank()) {
-			return MovementResult(false, positionIndex);
-		}
-	}
-
-	// mark companion movement active and return semantic position.
-	_state.actorMovementFlags |= kScoobyActorMask;
-	return MovementResult(true, positionIndex);
 }
 
 int ScriptedRoomMovementExecutor::replaceIntegerCoordinate(int fixedCoordinate, int16 integerCoordinate) {
