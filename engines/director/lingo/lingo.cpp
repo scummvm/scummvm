@@ -1361,11 +1361,12 @@ Common::String Datum::asString(bool printonly) const {
 		}
 		break;
 	case SYMBOL:
-		if (!printonly) {
-			s = *u.s;
-		} else {
-			s = Common::String::format("#%s", u.s->c_str());
-		}
+		s = *u.s;
+		// Director 2 and 3 only know symbols in lower case
+		if (g_director->getVersion() < 400)
+			s.toLowercase();
+		if (printonly)
+			s = "#" + s;
 		break;
 	case MEDIA:
 		s = Common::String::format("media %08x", ((uint32)(size_t)((void *)u.obj)) & 0xffffffff);
