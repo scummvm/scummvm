@@ -1552,6 +1552,10 @@ void QuickTimeDecoder::handleObjectMouseMove(int16 x, int16 y) {
 }
 
 void QuickTimeDecoder::handlePanoMouseMove(int16 x, int16 y) {
+	// Moving further turns the click into a drag
+	if (_isMouseButtonDown && (ABS(x - _mouseDrag.x) > 2 || ABS(y - _mouseDrag.y) > 2))
+		setClickedHotSpot(0);
+
 	_prevMouse.x = x;
 	_prevMouse.y = y;
 
@@ -1605,11 +1609,16 @@ void QuickTimeDecoder::handlePanoMouseButton(bool isDown, int16 x, int16 y, bool
 
 		_clickedHotspot = _rolloverHotspot;
 		_clickedHotspotID = _rolloverHotspotID;
+		_mouseDownTime = g_system->getMillis();
 	}
 
-	if (!repeat && !isDown && _rolloverHotspot && _prevMouse == _mouseDrag) {
-		if (_rolloverHotspot->type == MKTAG('l','i','n','k')) {
-			PanoLink *link = _panoTrack->panoSamples[_currentSample].linkTable.get(_rolloverHotspot->typeData);
+	// So does holding the button for half a second
+	if (!repeat && !isDown && g_system->getMillis() - _mouseDownTime >= 500)
+		setClickedHotSpot(0);
+
+	if (!repeat && !isDown && _clickedHotspot) {
+		if (_clickedHotspot->type == MKTAG('l','i','n','k')) {
+			PanoLink *link = _panoTrack->panoSamples[_currentSample].linkTable.get(_clickedHotspot->typeData);
 
 			if (link) {
 				goToNode(link->toNodeID);
@@ -1618,8 +1627,8 @@ void QuickTimeDecoder::handlePanoMouseButton(bool isDown, int16 x, int16 y, bool
 				setTiltAngle(link->toVPan);
 				setFOV(link->toZoom);
 			}
-		} else if (_rolloverHotspot->type == MKTAG('n','a','v','g')) {
-			warning("navg hotpot id #%d not processed", _rolloverHotspot->id);
+		} else if (_clickedHotspot->type == MKTAG('n','a','v','g')) {
+			warning("navg hotpot id #%d not processed", _clickedHotspot->id);
 		}
 	}
 

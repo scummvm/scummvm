@@ -227,6 +227,7 @@ public:
 	Common::Point _prevMouse;
 	bool _isMouseButtonDown = false;
 	Common::Point _mouseDrag;
+	uint32 _mouseDownTime = 0;
 	Graphics::FloatPoint _objectDrag;	// Column and row while dragging
 	uint32 _loopTime = 0;
 
