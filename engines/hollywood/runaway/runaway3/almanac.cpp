@@ -58,7 +58,7 @@ uint RunawayEngine::almanacEntries(uint page) const {
 		if (page != 3)
 			return 0;
 		return 1 | (flags[kTriedHatch] << 1) | ((hasItem(kBox) || flags[kCasinoUnlocked]) << 2) |
-			((flags[kBoardState] && (hasItem(kMarker) || flags[kChuckState] == 2)) << 3) |
+			((flags[kBoardState] && hasTakenMarker()) << 3) |
 			(flags[kGaveMint] << 4) | ((flags[kBoardState] == 3) << 5) | ((flags[kOfferedBraces] != 0) << 6) |
 			(flags[kCasinoUnlocked] << 7) | ((flags[kCasinoHatch] != 0) << 8) | ((flags[kChuckState] != 0) << 9) |
 			((flags[kChuckState] == 2) << 10);

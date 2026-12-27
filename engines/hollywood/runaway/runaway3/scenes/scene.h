@@ -103,6 +103,18 @@ enum Item {
 	kShackles, kPen, kPhotocopy, kChips, kPill, kKurganBody, kFunnel, kKey
 };
 
+inline bool isRecreationExit(byte spot) {
+	return spot == 1 || spot == 2 || spot == 10;
+}
+
+inline bool isRecreationRadiator(byte spot) {
+	return spot == 8 || spot == 9 || spot == 15 || spot == 24 || spot == 29 || spot == 30 || spot == 38;
+}
+
+inline bool canDamageRadiator(byte item) {
+	return item == kWeight || item == kForceps || item == kIronBar || item == kVacuum || item == kShackles;
+}
+
 // Inventory numbers are local to the currently loaded resource bank.
 enum CemeteryItem {
 	kUrn = 1, kGlove, kTorch, kBasket, kCryptKey, kManual, kGrinder, kRibbon, kLongGrinder, kFile,
@@ -140,7 +152,9 @@ enum Flag {
 	kSeenSleepingMarcelo, kTalkedToSleepingMarcelo,
 	kSeenRecreation, kSeenHollister, kTalkedToHollister, kTalkedToDriver, kGaveMint,
 	kBoardState, kTalkedToNice, kNiceApproaches,
-	kSeenMarker, kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kMetPalmer,
+	kSeenBookman, kTalkedToBookman, kTriedBookman, kBookmanAction, kSeenChairs, kChairAction, kPingPongAction,
+	kSeenRecreationHatch, kTriedRecreationHatch, kTriedWeapon,
+	kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kMetPalmer,
 	kCasinoUnlocked, kCasinoHatch, kSeenScales,
 	kQuickleState, kUsedPhotoBoard, kTriedUnmaskedHit, kChuckState, kTalkedToChuck, kToolboxState,
 	kTriedDoors, kSeenDoors, kSewer, kDumpster, kPosters, kAlleyWindow, kTriedAlleyWindow, kTriedAvenue,
@@ -151,7 +165,8 @@ enum Flag {
 	kMissionTopic, kAskedMission, kAskedSupplies, kAskedIntelligence,
 	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
 	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
-	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kLastHint, kHintImage, kHintGreeting,
+	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kSeenSwitchJoke, kSwitchAction,
+	kIronAction, kBucketAction, kFoodStandAction, kLastHint, kHintImage, kHintGreeting,
 	kSeenPath, kSeenCrypt, kSeenGrave, kSeenFarCemetery, kSeenGallery, kKnowsHolmgren, kReadHolmgren,
 	kTookRibbon, kSeenWreath, kSeenBareWreath, kReadSlab, kTriedSlab, kSeenGraves, kTriedGraves,
 	kSeenRaven, kTalkRaven, kTriedRaven, kRavenFrame, kCalledBrian, kSeenCryptFromGrave,

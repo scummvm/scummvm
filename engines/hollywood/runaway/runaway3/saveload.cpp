@@ -131,6 +131,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kMissionTopic:
 			limit = 6;
 			break;
+		case kSeenChairs:
 		case kTriedSuitcase:
 			limit = 5;
 			break;
@@ -147,6 +148,12 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenPictures:
 			limit = 4;
 			break;
+		case kSeenBookman:
+		case kTalkedToBookman:
+		case kIronAction:
+		case kBucketAction:
+		case kChairAction:
+		case kPingPongAction:
 		case kBennettAction:
 		case kAskedShow:
 		case kDuctEntrance:
@@ -265,6 +272,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedResults:
 		case kSeenWreath:
 		case kSeenGraves:
+		case kFoodStandAction:
+		case kSeenCoconuts:
+		case kSeenCigars:
+		case kBookmanAction:
 		case kTalkRaven:
 		case kSeenCryptFromGrave:
 		case kBoxState:

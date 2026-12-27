@@ -220,8 +220,7 @@ void RunawayEngine::tick() {
 		_toolbarTime -= MIN(_toolbarTime, elapsed);
 	}
 	if (!_inventory) {
-		if (_state.flags[kHospitalPhase])
-			updateHospitalCommands();
+		updateTimedCommands();
 		if (_busy && _choices.empty()) {
 			_idleFrame = _idleWait = 0;
 			_idleReverse = false;
@@ -242,7 +241,7 @@ void RunawayEngine::tick() {
 					if (_npcFrame == 0 || _npcFrame == 27)
 						playEffect((_npcFrame ? 107 : 105) + _random.getRandomBit());
 				}
-			} else if (_state.room == kGrave && !_busy)
+			} else if (_state.room == kGrave && (!_busy || _animation == 14))
 				advanceRaven();
 			else if (!_busy && (_state.room == kCrypt || _state.room == kCryptExterior))
 				advanceAgatha();
@@ -267,9 +266,13 @@ void RunawayEngine::tick() {
 			else if (_state.room == kGabbo)
 				advanceGabbo();
 			else if (_state.room == kRecreation) {
-				advancePalmer();
-				advanceNice();
-				advanceHollister();
+				if (_state.flags[kHospitalPhase] == kMedicated) {
+					advanceGuard();
+				} else {
+					advancePalmer();
+					advanceNice();
+					advanceHollister();
+				}
 			}
 		}
 	}

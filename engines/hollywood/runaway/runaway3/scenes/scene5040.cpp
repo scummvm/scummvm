@@ -150,8 +150,10 @@ void RunawayEngine::campAction(byte spot, Verb verb, byte item) {
 		byte &seen = flags[large ? kSeenCoconuts : kSeenCigars];
 		const bool taken = large ? (hasItem(kCoconut) || flags[kGaveCoconut]) : flags[kTakenCigar];
 		if (look || !seen) {
-			say(large ? 17 : 21, taken ? _random.getRandomBit() : 0);
-			seen = 1;
+			// O'Connor identifies the cigars during the briefing.
+			const bool known = large ? taken : flags[kMissionTopic] >= 2;
+			say(large ? 17 : 21, known && (seen < 2 || _random.getRandomBit()));
+			seen = known ? 2 : 1;
 		}
 		if (look)
 			break;
@@ -162,8 +164,8 @@ void RunawayEngine::campAction(byte spot, Verb verb, byte item) {
 				say(22, 2);
 			break;
 		}
-		walkTo(666, 518, 5);
 		say(large ? 18 : 22, 0);
+		walkTo(666, 518, 5);
 		animate(11, large ? 1 : 33, large ? 28 : 62);
 		take(large ? kCoconut : kCigar, lineId(large ? 18 : 22, 1));
 		if (!large)

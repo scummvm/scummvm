@@ -47,6 +47,7 @@ void RunawayEngine::enterIroningRoom() {
 void RunawayEngine::returnToIroningRoom() {
 	// Brian dropped the funnel in the ironing room. His other items stay downstairs.
 	_state.flags[kSeenStreet] = 0;
+	_state.flags[kSwitchAction] = 1;
 	_state.brianItems = Common::move(_state.items);
 	_state.items.clear();
 	_state.items.push_back(kCuffs);
@@ -209,6 +210,25 @@ void RunawayEngine::tryWindow(byte item) {
 	}
 }
 
+void RunawayEngine::takeFromShelf(byte item, uint32 speech, Flag taken) {
+	// Gina reaches up for the cans and bends down for the lower shelf.
+	const bool high = item == kJuice || item == kCans;
+	playPlayerFrames(high ? 104 : 84, high ? 107 : 88);
+	take(item, speech);
+	if (taken != kFlagCount)
+		_state.flags[taken] = 1;
+	playPlayerFrames(high ? 104 : 85, high ? 104 : 84);
+}
+
+void RunawayEngine::tryEmptyShelf(byte action) {
+	switch (action) {
+	case 0: speak(11000 + 10 * _random.getRandomNumber(3)); break;
+	case 1: speak(12000 + 10 * _random.getRandomNumber(3)); break;
+	case 2: speak(10000 + 10 * _random.getRandomBit()); break;
+	case 3: speak(16000); break;
+	}
+}
+
 void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
@@ -271,10 +291,11 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(10, hasItem(kIron) || flags[kMarkedScarf] ? 1 + _random.getRandomBit() : 0);
 		} else if (hasItem(kIron) || flags[kMarkedScarf]) {
-			refuse();
+			tryEmptyShelf(flags[kIronAction]);
 		} else {
 			walkTo(367, 542, 7);
-			take(kIron, lineId(11, 0));
+			takeFromShelf(kIron, lineId(11, 0));
+			flags[kIronAction] = _random.getRandomNumber(3);
 		}
 		break;
 	case 4:
@@ -284,10 +305,11 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(16, hasItem(kBucket) || flags[kBucketOnWindow]);
 		} else if (hasItem(kBucket) || flags[kBucketOnWindow]) {
-			refuse();
+			tryEmptyShelf(flags[kBucketAction]);
 		} else {
 			walkTo(367, 542, 7);
-			take(kBucket, lineId(17, 0));
+			takeFromShelf(kBucket, lineId(17, 0));
+			flags[kBucketAction] = _random.getRandomNumber(3);
 		}
 		break;
 	case 6:
@@ -304,10 +326,7 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		} else if (secondVisit && !flags[kTakenCans]) {
 			walkTo(367, 542, 7);
 			say(24, 3);
-			reachForItem(false);
-			flags[kTakenCans] = 1;
-			take(kCans, lineId(24, 4));
-			reachForItem(true);
+			takeFromShelf(kCans, lineId(24, 4), kTakenCans);
 		} else if (flags[kFullBucket]) {
 			refuse();
 		} else if (hasItem(kJuice)) {
@@ -315,7 +334,7 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		} else {
 			walkTo(367, 542, 7);
 			say(24, 0);
-			take(kJuice, lineId(24, 1));
+			takeFromShelf(kJuice, lineId(24, 1));
 		}
 		break;
 	case 8:
@@ -323,14 +342,13 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(spot == 8 ? 28 : 32, 0);
 		} else {
-			if (spot == 8)
+			if (spot == 8) {
 				walkTo(396, 451, 7);
-			else
+				takeFromShelf(kCord, lineId(29, 0), kTakenCord);
+			} else {
 				walkTo(655, 360, 1);
-			reachForItem(false);
-			flags[spot == 8 ? kTakenCord : kTakenFunnel] = 1;
-			take(spot == 8 ? kCord : kLaundryFunnel, lineId(spot == 8 ? 29 : 33, 0));
-			reachForItem(true);
+				takeFromShelf(kLaundryFunnel, lineId(33, 0), kTakenFunnel);
+			}
 		}
 		break;
 	case 10:
@@ -391,10 +409,20 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 			say(52, flags[kMarkedScarf] ? 2 : _random.getRandomBit());
 		break;
 	case 14:
-		if (look)
-			say(59, _random.getRandomNumber(2));
-		else {
-			say(60, flags[kTriedSwitch]);
+		if (look) {
+			if (flags[kSwitchAction]) {
+				say(59, 2);
+				flags[kSeenSwitchJoke] = 1;
+			} else {
+				say(59, 0);
+				say(59, 1);
+			}
+		} else {
+			const uint roll = flags[kTriedSwitch] ? _random.getRandomNumber(99) : 0;
+			if (roll < 75)
+				say(60, roll >= 25);
+			else
+				speak(11000 + 10 * _random.getRandomNumber(3));
 			flags[kTriedSwitch] = 1;
 		}
 		break;

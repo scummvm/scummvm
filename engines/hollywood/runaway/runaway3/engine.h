@@ -241,7 +241,10 @@ private:
 	void enterRecreation(bool left);
 	void drawRecreation();
 	void initRecreation();
-	byte suitcaseSpot(byte spot) const;
+	byte recreationSpot(byte spot) const;
+	bool hasTakenMarker() const;
+	void bookmanAction(Verb verb);
+	void advanceGuard(bool init = false);
 	void advanceNice();
 	void advanceHollister();
 	void advancePalmer();
@@ -280,7 +283,6 @@ private:
 	void endAction(byte spot);
 
 	void startChapter4();
-	void updateHospitalCommands();
 	void fanAction(Verb verb);
 	uint32 chapter4Hint(int &image);
 	void gabboReturnDialogue();
@@ -449,6 +451,8 @@ private:
 	void askOConnor(uint topic);
 	void giveCoconut();
 	void enterIroningRoom();
+	void takeFromShelf(byte item, uint32 speech, Flag taken = kFlagCount);
+	void tryEmptyShelf(byte action);
 	void drawIroningRoom();
 	void ironingAction(byte spot, Verb verb, byte item);
 	void lookOutside();
@@ -471,8 +475,9 @@ private:
 	byte hotspotAt(Common::Point position) const override;
 	Common::U32String hotspotName(byte id) const override;
 	Common::U32String command() const;
+	void updateTimedCommands();
 	Verb defaultVerb(byte spot) const;
-	Verb alternateVerb(byte spot) const;
+	Verb nextVerb(byte spot, Verb verb) const;
 	byte inventoryAt(Common::Point pos) const;
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override;
@@ -547,6 +552,7 @@ private:
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;
 	uint _palmerDelay = 0, _palmerLookDelay = 0;
+	byte _guardAction = 0;
 	byte _palmerFrame = 0, _palmerWindow = 7, _palmerWait = 0;
 	bool _palmerTalking = false, _palmerReverse = false;
 	byte _gabboView = 2, _gabboDelay = 0;

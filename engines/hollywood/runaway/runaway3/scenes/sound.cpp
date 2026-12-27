@@ -104,7 +104,7 @@ void RunawayEngine::updateAmbience() {
 			_audio.play(soundBank(), 3, Audio::Mixer::kSFXSoundType, _ambience[1], 110, true);
 	} else if (_state.room == kCorridor && _state.flags[kChuckState] == 1) {
 		_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
-	} else if (_state.room == kRecreation && _state.flags[kGaveMint]) {
+	} else if (_state.room == kRecreation && _state.flags[kGaveMint] && _state.flags[kHospitalPhase] != kMedicated) {
 		_audio.play(soundBank(), 129, Audio::Mixer::kSFXSoundType, _ambience[0], 80, true);
 	}
 	// The same two loops continue on either side of the tent entrance.

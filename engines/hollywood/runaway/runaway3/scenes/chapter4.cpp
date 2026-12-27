@@ -35,6 +35,7 @@ void RunawayEngine::startChapter4() {
 		flags[kSeenRecreation] = flags[kSeenHollister] = flags[kSeenScales] = flags[kSeenPhotos] = 1;
 		flags[kCasinoUnlocked] = flags[kCasinoHatch] = flags[kOfferedBox] = flags[kOfferedBraces] = 1;
 		flags[kBoardState] = 3;
+		flags[kPingPongAction] = 2;
 		flags[kChuckState] = flags[kQuickleState] = 2;
 	} else {
 		_state.items = Common::move(_state.hospitalItems);
@@ -61,35 +62,6 @@ void RunawayEngine::startChapter4() {
 	if (!hasItem(kKurganBody))
 		_state.items.push_back(kKurganBody);
 	gabboDialogue();
-}
-
-// Some commands change while the pointer stays on the same object.
-// The displayed verb and the response must use the same variant.
-void RunawayEngine::updateHospitalCommands() {
-	byte *flags = _state.flags;
-	if (_state.room == kKurgan || _state.room == kIncinerator) {
-		if (flags[kFanAction] < 2 || _time - _commandTime < 6000)
-			return;
-		static const byte variants[] = {7, 7, 8, 8, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6};
-		byte next;
-		do {
-			next = variants[_random.getRandomNumber(ARRAYSIZE(variants) - 1)];
-		} while (flags[kFanAction] == next);
-		flags[kFanAction] = next;
-	} else if (_time - _commandTime < 4000) {
-		return;
-	} else if (_state.room == kTreatment) {
-		if (flags[kTriedTreatmentTable])
-			flags[kTableAction] ^= 1;
-	} else if (_state.room == kOffice) {
-		if (flags[kTriedPainting])
-			flags[kPaintingAction] ^= 1;
-		if (flags[kTriedBennett])
-			flags[kBennettAction] = (flags[kBennettAction] + 1) % 4;
-	} else {
-		return;
-	}
-	_commandTime = _time;
 }
 
 void RunawayEngine::fanAction(Verb verb) {
@@ -190,6 +162,7 @@ void RunawayEngine::checkKurgan() {
 	say(0, 11, true);
 	playMovie("DATAVB24.000");
 	_state.flags[kHospitalPhase] = kMedicated;
+	_state.flags[kPingPongAction] = 1;
 	talkToPalmer();
 }
 

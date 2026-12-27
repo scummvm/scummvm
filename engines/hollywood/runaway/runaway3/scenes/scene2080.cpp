@@ -86,7 +86,12 @@ void RunawayEngine::initRecreation() {
 	_palmerDelay = 35000 / kChapter2FrameTime;
 	_palmerLookDelay = _niceDelay = _hollisterDelay = 40000 / kChapter2FrameTime;
 	_palmerFrame = 0;
-	_palmerWindow = _state.flags[kHospitalPhase] == kMedicated ? 48 : 7;
+	if (_state.flags[kHospitalPhase] == kMedicated) {
+		_palmerWindow = 48;
+		advanceGuard(true);
+		return;
+	}
+	_palmerWindow = 7;
 	_palmerTalking = _palmerReverse = false;
 	_hollisterFrame = _state.flags[kGaveMint] ? 235 : 0;
 	_hollisterWait = _steeringStep = 0;
@@ -107,11 +112,42 @@ void RunawayEngine::waitForPalmer() {
 	_palmerWindow = 48;
 }
 
-void RunawayEngine::advancePalmer() {
-	if (_state.flags[kHospitalPhase] == kMedicated) {
-		_palmerFrame = (_palmerFrame + 1) % 97;
+void RunawayEngine::advanceGuard(bool init) {
+	// Ernie has three resting poses at the window. Several transitions
+	// between them reuse the same frames in opposite directions.
+	static const struct {
+		byte first, last, next;
+	} actions[] = {
+		{0, 0, 0}, {0, 0, 0}, {91, 91, 0}, {88, 88, 0},
+		{4, 19, 8}, {25, 65, 1}, {67, 84, 1}, {1, 4, 4}, {20, 24, 1},
+		{96, 92, 2}, {85, 87, 3}, {91, 88, 3}, {88, 91, 2}, {92, 96, 1}, {87, 85, 1}
+	};
+	if (init) {
+		_guardAction = _random.getRandomNumberRng(1, ARRAYSIZE(actions) - 1);
+	} else if (_guardAction == 1) {
+		static const byte choices[] = {7, 7, 7, 7, 7, 7, 7, 5, 5, 6, 6, 9, 9, 10, 10};
+		const uint roll = _random.getRandomNumber(99);
+		if (roll >= ARRAYSIZE(choices))
+			return;
+		_guardAction = choices[roll];
+	} else if (_guardAction == 2 || _guardAction == 3) {
+		const uint roll = _random.getRandomNumber(99);
+		if (roll >= 5)
+			return;
+		if (_guardAction == 2)
+			_guardAction = roll < 3 ? 13 : 11;
+		else
+			_guardAction = roll < 3 ? 14 : 12;
+	} else if (_palmerFrame != actions[_guardAction].last) {
+		_palmerFrame += _palmerFrame < actions[_guardAction].last ? 1 : -1;
 		return;
+	} else if (_guardAction != 4 || _random.getRandomNumber(4)) {
+		_guardAction = actions[_guardAction].next;
 	}
+	_palmerFrame = actions[_guardAction].first;
+}
+
+void RunawayEngine::advancePalmer() {
 	// The glass and Palmer's arm move together on two separate tracks.
 	if (_palmerFrame == 25)
 		return;
@@ -195,9 +231,30 @@ void RunawayEngine::advancePalmer() {
 		playEffect(_palmerFrame == 8 ? 110 : 111);
 }
 
-byte RunawayEngine::suitcaseSpot(byte spot) const {
+byte RunawayEngine::recreationSpot(byte spot) const {
+	const bool empty = _state.flags[kHospitalPhase] == kMedicated;
+	const bool driving = _npcFrame >= 235;
+	// The patients overlap the chairs and the ping-pong table. Expose
+	// the furniture underneath as each patient moves away.
+	switch (spot) {
+	case 3: return empty ? 4 : 3;
+	case 7:
+	case 22: return hasItem(kClips) ? 0 : spot;
+	case 16: return empty || driving ? 0 : 16;
+	case 17: return !empty && driving ? 17 : 0;
+	case 18:
+	case 20: return empty ? 0 : spot;
+	case 33: return empty || driving ? 27 : 16;
+	case 34: return !empty && driving ? 17 : 28;
+	case 36: return empty ? 28 : 18;
+	case 19:
+	case 21:
+	case 35: break;
+	default: return spot;
+	}
+
 	// Hotspot 35 is shared by the suitcase and the board on the floor.
-	if (_npcFrame >= 235)
+	if (empty || driving)
 		return 0;
 	const bool board = (_npcFrame >= 49 && _npcFrame <= 57) || (_npcFrame >= 144 && _npcFrame <= 152);
 	const bool suitcase = _npcFrame < 41 || (_npcFrame >= 70 && _npcFrame < 136) || _npcFrame >= 162;
@@ -423,18 +480,20 @@ void RunawayEngine::drawRecreation() {
 	} else {
 		if (hasItem(kClips))
 			drawAnimation(10, 0);
-		const bool swapping = _animation == 23;
-		if (swapping && _frame >= 13 && _frame <= 15) {
-			// These frames omit the board that Brian is holding.
-			drawAnimation(11, _npcFrame + (_npcFrame < 99 ? 201 : 110));
-		} else {
-			drawAnimation(11, _npcFrame);
-			if (_npcFrame >= 235)
-				drawAnimation(14, flags[kCutElastics] ? 1 : 0);
-			else if (flags[kBoardState] == 3 || (swapping && _frame > 15))
-				drawAnimation(13, _npcFrame);
+		if (flags[kHospitalPhase] != kMedicated) {
+			const bool swapping = _animation == 23;
+			if (swapping && _frame >= 13 && _frame <= 15) {
+				// These frames omit the board that Brian is holding.
+				drawAnimation(11, _npcFrame + (_npcFrame < 99 ? 201 : 110));
+			} else {
+				drawAnimation(11, _npcFrame);
+				if (_npcFrame >= 235)
+					drawAnimation(14, flags[kCutElastics] ? 1 : 0);
+				else if (flags[kBoardState] == 3 || (swapping && _frame > 15))
+					drawAnimation(13, _npcFrame);
+			}
+			drawAnimation(12, _hollisterFrame);
 		}
-		drawAnimation(12, _hollisterFrame);
 		drawActor();
 		drawAnimation(15, 0);
 	}
@@ -486,12 +545,82 @@ void RunawayEngine::moveNice() {
 		fail("Cannot load the second recreation room map");
 }
 
+bool RunawayEngine::hasTakenMarker() const {
+	return hasItem(kMarker) || _state.flags[kChuckState] == 2;
+}
+
+void RunawayEngine::bookmanAction(Verb verb) {
+	byte *flags = _state.flags;
+	if (verb == kLook) {
+		if (flags[kSeenBookman] < 3) {
+			say(46, flags[kSeenBookman]++);
+		} else {
+			const uint roll = _random.getRandomNumber(49);
+			say(46, roll < 20 ? 0 : roll < 38 ? 2 : 1);
+		}
+	} else if (verb == kUse) {
+		if (flags[kBookmanAction])
+			say(39, _random.getRandomNumber(2));
+		else
+			say(47, 0);
+		flags[kTriedBookman] = 1;
+	} else if (flags[kTalkedToBookman] < 2) {
+		say(48, flags[kTalkedToBookman]++);
+	} else {
+		// On the third attempt Brian turns away and answers for Mr. Bookman.
+		const uint roll = flags[kTalkedToBookman] == 2 ? 40 : _random.getRandomNumber(49);
+		flags[kTalkedToBookman] = 3;
+		if (roll < 40) {
+			say(46, roll < 20 ? 0 : 1);
+			return;
+		}
+		say(48, 2);
+		walkInView(_state.position, 0);
+		playPlayerFrames(38, 42);
+		_playerFrame = 42;
+		say(48, 3);
+		playPlayerFrames(42, 38);
+		walkInView(_state.position, 4);
+		say(48, 4);
+	}
+}
+
 void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	byte *flags = _state.flags;
+	if (spot == 37 && item != kFlashlight) {
+		// The same ventilation hatch is visible from both sides of the room.
+		const Common::Point hatch = _camera.y ? Common::Point(1050, 1010) : Common::Point(1285, 480);
+		walkInView(_state.position, runawayFacingTo(_state.position, hatch));
+		if (item) {
+			speak(1017000);
+		} else {
+			byte &tried = flags[look ? kSeenRecreationHatch : kTriedRecreationHatch];
+			say(look ? 83 : 84, flags[kCasinoHatch] && (!tried || _random.getRandomBit()));
+			tried = flags[kCasinoHatch] != 0;
+		}
+		return;
+	}
 	if (item) {
 		const bool person = spot == 3 || spot == 4 || (spot >= 16 && spot <= 18);
-		if (person && item == kVacuum) {
+		if (isRecreationExit(spot)) {
+			static const byte replies[] = {0, 2, 3, 4, 5};
+			speak(277000 + 10 * replies[_random.getRandomNumber(ARRAYSIZE(replies) - 1)]);
+		} else if (isRecreationRadiator(spot) && canDamageRadiator(item)) {
+			inventoryLine(72, flags[kChuckState] != 0);
+		} else if (isRecreationRadiator(spot) && (item == kBowl || item == kCandles) && flags[kHospitalPhase]) {
+			inventoryLine(73, flags[kTriedMeltingWax]);
+			flags[kTriedMeltingWax] = 1;
+		} else if (person && (item == kMachete || item == kIronBar)) {
+			inventoryLine(74, 0);
+			if (!flags[kTriedWeapon] || !_random.getRandomNumber(3))
+				inventoryLine(74, 1);
+			flags[kTriedWeapon] = 1;
+		} else if (item == kElastics && spot == 17) {
+			say(71, 0);
+		} else if (person && (item == kElastics || item == kTube || item == kShackles)) {
+			inventoryLine(74, _random.getRandomBit());
+		} else if (person && item == kVacuum) {
 			inventoryLine(76, 0);
 			if (!flags[kOfferedVacuum] || _random.getRandomNumber(3) == 0) {
 				walkInView(_state.position, 4);
@@ -520,6 +649,7 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			walkTo(1580, 1176, 7);
 			playMovie("DATAVB02.000");
 			flags[kGaveMint] = 1;
+			flags[kPingPongAction] = 2;
 			_hollisterFrame = 235;
 			_hollisterGesture = false;
 			updateAmbience();
@@ -556,7 +686,7 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			_state.position = Common::Point(1590, 1205);
 			_state.facing = 4;
 			_walk.reset(_state.position);
-		} else if (item == kMachete && (spot == 16 || spot == 19)) {
+		} else if (item == kMachete && spot == 19) {
 			byte &tried = flags[kTriedSuitcase];
 			if (tried < 5)
 				++tried;
@@ -566,6 +696,10 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 				walkInView(_state.position, runawayFacingTo(_state.position, Common::Point(900, 1160)));
 				say(25, tried < 5 ? tried + 1 : 3 + _random.getRandomNumber(2));
 			}
+		} else if (spot == 19 || spot == 20) {
+			speak(277040);
+		} else if (spot == 11 && (item == kMachete || item == kForceps || item == kIronBar)) {
+			say(80, 0);
 		} else if (item == kMarker && spot == 21) {
 			say(82, flags[kBoardState] < 2 ? _random.getRandomBit() : 2);
 		} else if (item == kBoard && (spot == 16 || spot == 17)) {
@@ -574,6 +708,16 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 			say(76, 0);
 		} else if ((item == kMarker || item == kPen) && (spot == 32 || spot == 14 || spot == 23)) {
 			say(spot != 32 ? 79 : item == kMarker ? 77 : 78, 0);
+		} else if (spot == 3) {
+			say(73, 0);
+		} else if (spot >= 16 && spot <= 18) {
+			speak(1022000);
+		} else if (item == kFlashlight) {
+			inventoryLine(89, _random.getRandomBit());
+		} else if (spot == 26) {
+			say(74, 0);
+		} else if ((item == kChips || item == kFunnel) && spot != 4 && spot < 26) {
+			inventoryLine(item == kChips ? 78 : 79, _random.getRandomBit());
 		} else {
 			refuse();
 		}
@@ -772,9 +916,35 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 25: say(look ? 44 : 45, look ? _random.getRandomNumber(2) : _random.getRandomBit()); break;
-	case 26: say(look ? 46 : 48, _random.getRandomBit()); break;
-	case 27: say(look ? 49 : 50, _random.getRandomNumber(look ? 4 : 2)); break;
-	case 28: say(look ? 51 : 52, _random.getRandomNumber(look ? 6 : 3)); break;
+	case 26:
+		bookmanAction(verb);
+		break;
+	case 27:
+		if (look) {
+			byte &seen = flags[kSeenChairs];
+			say(49, seen < 5 ? seen++ : _random.getRandomNumberRng(1, 4));
+		} else if (flags[kChairAction] == 1) {
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		} else {
+			say(50, flags[kChairAction] ? flags[kChairAction] - 1 : 0);
+		}
+		break;
+	case 28:
+		if (look) {
+			if (flags[kHospitalPhase] == kMedicated)
+				say(51, 5 + _random.getRandomBit());
+			else if (flags[kGaveMint])
+				say(51, 2 + _random.getRandomNumber(2));
+			else
+				say(51, _random.getRandomBit());
+		} else {
+			const byte action = flags[kPingPongAction];
+			say(52, action);
+			// The Spanish release lacks the optional follow-up.
+			if (action == 3 && _audio.findLine(lineId(52, 4)) >= 0 && _random.getRandomBit())
+				say(52, 4);
+		}
+		break;
 	case 31:
 		if (!look && flags[kHospitalPhase] == kMedicated)
 			say(32, 3 + (flags[kKnowsPill] && _random.getRandomBit()));
@@ -783,13 +953,16 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 		break;
 	case 32:
 		if (look) {
-			say(53, flags[kSeenMarker] ? _random.getRandomNumber(2) : 0);
-			flags[kSeenMarker] = 1;
-		} else if (!hasItem(kMarker) && flags[kChuckState] != 2) {
+			const uint roll = hasTakenMarker() ? _random.getRandomNumber(49) : 0;
+			say(53, roll < 20 ? 0 : roll < 40 ? 1 : 2);
+		} else if (!hasTakenMarker()) {
 			walkTo(1445, 537, 1);
+			speak(1005000 + 10 * _random.getRandomNumber(2));
 			reachForItem(false);
 			take(kMarker, lineId(54, 0));
 			reachForItem(true);
+		} else if (flags[kHospitalPhase]) {
+			speak(1011010);
 		} else {
 			say(54, 1);
 		}

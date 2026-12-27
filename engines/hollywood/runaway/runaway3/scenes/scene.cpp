@@ -603,18 +603,7 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 	if (_state.room == kRecreation) {
 		if (_maps[color] == (_camera.y ? 12 : 8))
 			return kTurnAround;
-		switch (spot) {
-		case 3: return _state.flags[kHospitalPhase] == kMedicated ? 4 : 3;
-		case 7:
-		case 22: return hasItem(kClips) ? 0 : spot;
-		case 34: return 17;
-		case 19:
-		case 21:
-		case 35: return suitcaseSpot(spot);
-		case 36: return 18;
-		case 37: return 0;
-		default: return spot;
-		}
+		return recreationSpot(spot);
 	}
 	if (_state.room == kCasino) {
 		if (spot == 9 && (!_state.flags[kSeenScales] || hasItem(kWeight)))

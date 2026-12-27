@@ -282,14 +282,19 @@ void RunawayEngine::graveAction(byte spot, Verb verb, byte item) {
 	case 7:
 	case 8:
 		walkTo(652, 486, 1);
-		if (look)
+		if (look) {
 			repeatLine(kSeenRaven, 22, 3);
-		else if (verb == kTalk)
-			repeatLine(kTalkRaven, 33, 2);
-		else {
+		} else if (verb == kTalk) {
+			if (flags[kTalkRaven] < 2) {
+				say(33, flags[kTalkRaven]++);
+			} else {
+				const uint roll = _random.getRandomNumber(64);
+				say(33, roll < 25 ? 0 : roll < 50 ? 1 : 3);
+			}
+		} else {
 			repeatLine(kTriedRaven, 23, 4);
-			animate(14);
 			flags[kRavenFrame] = spot == 7 ? 194 : 221;
+			animate(14);
 		}
 		break;
 	}

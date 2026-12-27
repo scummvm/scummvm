@@ -91,7 +91,10 @@ void RunawayEngine::ladderAction(byte spot, Verb verb, byte item) {
 		say(look ? 9 : 10, 0);
 		break;
 	case 4:
-		say(look ? 13 : 14, look ? _random.getRandomBit() : 0);
+		if (look)
+			say(13, _random.getRandomBit());
+		else
+			say(14, _state.flags[kFoodStandAction] ? 1 + _state.flags[kFoodStandAction] : _state.flags[kAskedHunger]);
 		break;
 	case 5:
 		if (look) {
@@ -100,6 +103,7 @@ void RunawayEngine::ladderAction(byte spot, Verb verb, byte item) {
 			say(17, 0);
 		} else {
 			say(17, 1);
+			walkInView(_state.position, 4);
 			say(17, 2);
 		}
 		break;

@@ -329,7 +329,7 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 			speak(277040);
 		break;
 	case 20:
-		if (item != kWeight && item != kForceps && item != kIronBar && item != kVacuum && item != kShackles) {
+		if (!canDamageRadiator(item)) {
 			refuse();
 		} else if (_state.flags[kChuckState]) {
 			inventoryLine(72, 1);
