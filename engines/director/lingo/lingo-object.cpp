@@ -766,6 +766,11 @@ Symbol ScriptContext::getMethod(const Common::String &methodName) {
 	if (sym.type != VOIDSYM)
 		return sym;
 
+	return getAncestorMethod(methodName);
+}
+
+Symbol ScriptContext::getAncestorMethod(const Common::String &methodName) {
+	Symbol sym;
 	if (_objType == kScriptObj) {
 		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT
 				&& (_properties["ancestor"].u.obj->getObjType() & (kScriptObj | kXtraObj))) {

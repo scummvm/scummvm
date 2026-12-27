@@ -154,7 +154,7 @@ static const BuiltinProto builtins[] = {
 	{ "abort",			LB::b_abort,		0, 0, 400, CBLTIN },	//			D4 c
 	{ "cancelIdleLoad",	LB::b_cancelIdleLoad,0,1, 500, CBLTIN },	//				D5 c
 	{ "call",			LB::b_call,			-1,0, 600, HBLTIN },	// 					D6 c (also usable as function)
-	{ "callAncestor",	LB::b_callAncestor,	-1,0, 600, CBLTIN },	// 					D6 c
+	{ "callAncestor",	LB::b_callAncestor,	-1,0, 600, HBLTIN },	// 					D6 c (also usable as function)
 	{ "continue",		LB::b_continue,		0, 0, 200, CBLTIN },	// D2 c
 	{ "dontPassEvent",	LB::b_dontPassEvent,0, 0, 200, CBLTIN },	// D2 c
 	{ "delay",	 		LB::b_delay,		1, 1, 200, CBLTIN },	// D2 c
@@ -180,7 +180,7 @@ static const BuiltinProto builtins[] = {
 	{ "restart",		LB::b_restart,		0, 0, 200, CBLTIN },	// D2 c
 	{ "return",			LB::b_return,		0, 1, 200, CBLTIN },	// D2 f
 	{ "send",			LB::b_call,			-1,0, 400, HBLTIN },	//			D4 c, undocumented (also usable as function)
-	{ "sendAncestor",	LB::b_callAncestor,	-1,0, 400, CBLTIN },	//			D4 c, undocumented
+	{ "sendAncestor",	LB::b_callAncestor,	-1,0, 400, HBLTIN },	//			D4 c, undocumented (also usable as function)
 	{ "shutDown",		LB::b_shutDown,		0, 0, 200, CBLTIN },	// D2 c
 	{ "startTimer",		LB::b_startTimer,	0, 0, 200, CBLTIN },	// D2 c
 	{ "stopEvent",		LB::b_stopEvent,	0, 0, 600, CBLTIN },	//						D6 c
@@ -2275,10 +2275,23 @@ static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, con
 		result = callMessageHandler(sym, Datum(), extraArgs);
 }
 
-void LB::b_call(int nargs) {
+// The handler of an object, or for callAncestor the one of its ancestors
+static Symbol getMessageHandler(AbstractObject *object, const Common::String &msgName, bool ancestor) {
+	if (!ancestor)
+		return object->getMethod(msgName);
+
+	// A handler which was called by callAncestor goes on with the ancestor of its own script since Director 7
+	const Datum &running = g_lingo->_state->me;
+	if (g_director->getVersion() >= 700 && running.type == OBJECT && running.u.obj->getObjType() == kScriptObj &&
+			static_cast<ScriptContext *>(running.u.obj)->_functionHandlers.contains(msgName))
+		object = running.u.obj;
+	return object->getObjType() == kScriptObj ? static_cast<ScriptContext *>(object)->getAncestorMethod(msgName) : Symbol();
+}
+
+static void callObjects(int nargs, bool ancestor) {
 	bool allowRetVal = g_lingo->pop().asInt() != 0;
 	if (nargs < 2) {
-		warning("b_call: expected at least 2 args, got %d", nargs);
+		g_lingo->lingoError(nargs ? "Two parameters expected" : "One parameter expected");
 		g_lingo->dropStack(nargs);
 		if (allowRetVal)
 			g_lingo->pushVoid();
@@ -2294,27 +2307,51 @@ void LB::b_call(int nargs) {
 	Datum message = g_lingo->pop();
 	Common::String msgName = message.asString();
 
+	const char *error = nullptr;
+	if (message.type != SYMBOL && (message.type != STRING || g_director->getVersion() < 1000))
+		error = "Symbol expected";
+	else if (script.type != OBJECT && script.type != ARRAY && script.type != PARRAY)
+		error = "Object expected";
+
+	// The handlers can change the list
+	Common::Array<Datum> targets;
+	if (script.type == ARRAY) {
+		targets = script.u.farr->arr;
+	} else if (script.type == PARRAY && g_director->getVersion() >= 800) {
+		for (auto &it : script.u.parr->arr)
+			targets.push_back(it.v);
+	} else if (script.type == OBJECT && getMessageHandler(script.u.obj, msgName, ancestor).type != VOIDSYM) {
+		targets.push_back(script);
+	} else if (!error) {
+		error = "Handler not defined";
+	}
+	if (error) {
+		g_lingo->lingoError("%s", error);
+		if (allowRetVal)
+			g_lingo->pushVoid();
+		return;
+	}
+
 	MessageCall messageCall(allowRetVal);
 	Datum result;
-	if (script.type == OBJECT) {
-		result = callBehaviorHandler(script, msgName, extraArgs);
-	} else if (script.type == ARRAY) {
-		for (uint i = 0; i < script.u.farr->arr.size(); i++) {
-			Datum instance = script.u.farr->arr[i];
-			if (instance.type == OBJECT)
-				result = callBehaviorHandler(instance, msgName, extraArgs);
-		}
-	} else {
-		warning("b_call: expected OBJECT or list for script argument");
+	for (auto &target : targets) {
+		if (target.type != OBJECT)
+			continue;
+		const Symbol sym = getMessageHandler(target.u.obj, msgName, ancestor);
+		if (sym.type != VOIDSYM)
+			result = callMessageHandler(sym, target, extraArgs);
 	}
 
 	if (allowRetVal)
 		g_lingo->push(result);
 }
 
+void LB::b_call(int nargs) {
+	callObjects(nargs, false);
+}
+
 void LB::b_callAncestor(int nargs) {
-	g_lingo->printSTUBWithArglist("b_callAncestor", nargs);
-	g_lingo->dropStack(nargs);
+	callObjects(nargs, true);
 }
 
 void LB::b_cancelIdleLoad(int nargs) {

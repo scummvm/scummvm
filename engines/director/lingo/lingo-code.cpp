@@ -2164,7 +2164,9 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			if (funcSym.name && (funcSym.name->equalsIgnoreCase("sendSprite") ||
 					funcSym.name->equalsIgnoreCase("sendAllSprites") ||
 					funcSym.name->equalsIgnoreCase("call") ||
-					funcSym.name->equalsIgnoreCase("send")))
+					funcSym.name->equalsIgnoreCase("send") ||
+					funcSym.name->equalsIgnoreCase("callAncestor") ||
+					funcSym.name->equalsIgnoreCase("sendAncestor")))
 				g_lingo->push(Datum(allowRetVal));
 
 			(*funcSym.u.bltin)(nargs);

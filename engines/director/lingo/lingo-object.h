@@ -294,6 +294,7 @@ public:
 
 	Common::String asString() override;
 	Symbol getMethod(const Common::String &methodName) override;
+	Symbol getAncestorMethod(const Common::String &methodName);	// Without the handlers of this script
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	Common::String getPropAt(uint32 index) override;
