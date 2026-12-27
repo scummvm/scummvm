@@ -472,6 +472,7 @@ template <bool kDisableBlending, bool kDisableColoring, bool kFlipVertical, bool
 void BlitImage::tglBlitSimple(int dstX, int dstY, int srcX, int srcY, int srcWidth, int srcHeight, float aTint, float rTint, float gTint, float bTint) {
 	GLContext *c = gl_get_context();
 
+	const int srcLeft = srcX, srcTop = srcY, dstLeft = dstX, dstTop = dstY;
 	int clampWidth, clampHeight;
 	int width = srcWidth, height = srcHeight;
 	if (clipBlitImage(c, srcX, srcY, srcWidth, srcHeight, width, height, dstX, dstY, clampWidth, clampHeight) == false)
@@ -480,7 +481,7 @@ void BlitImage::tglBlitSimple(int dstX, int dstY, int srcX, int srcY, int srcWid
 	Graphics::PixelBuffer srcBuf(_surface.format, (byte *)_surface.getPixels());
 
 	if (kFlipVertical) {
-		srcBuf.shiftBy(((srcHeight - srcY - 1) * _surface.w));
+		srcBuf.shiftBy((srcTop + srcHeight - 1 - (dstY - dstTop)) * _surface.w);
 	} else {
 		srcBuf.shiftBy((srcY * _surface.w));
 	}
@@ -492,7 +493,7 @@ void BlitImage::tglBlitSimple(int dstX, int dstY, int srcX, int srcY, int srcWid
 		for (int x = 0; x < clampWidth; ++x) {
 			byte aDst, rDst, gDst, bDst;
 			if (kFlipHorizontal) {
-				srcBuf.getARGBAt(srcX + clampWidth - x, aDst, rDst, gDst, bDst);
+				srcBuf.getARGBAt(srcLeft + srcWidth - 1 - (dstX - dstLeft) - x, aDst, rDst, gDst, bDst);
 			} else {
 				srcBuf.getARGBAt(srcX + x, aDst, rDst, gDst, bDst);
 			}
@@ -527,12 +528,14 @@ void BlitImage::tglBlitScale(int dstX, int dstY, int width, int height, int srcX
 	                     float aTint, float rTint, float gTint, float bTint) {
 	GLContext *c = gl_get_context();
 
+	const int srcLeft = srcX, srcTop = srcY, dstLeft = dstX, dstTop = dstY;
+	const int dstWidth = width, dstHeight = height;
 	int clampWidth, clampHeight;
 	if (clipBlitImage(c, srcX, srcY, srcWidth, srcHeight, width, height, dstX, dstY, clampWidth, clampHeight) == false)
 		return;
 
 	Graphics::PixelBuffer srcBuf(_surface.format, (byte *)_surface.getPixels());
-	srcBuf.shiftBy(srcX + (srcY * _surface.w));
+	srcBuf.shiftBy(srcLeft + (srcTop * _surface.w));
 
 	Graphics::PixelBuffer dstBuf(c->fb->getPixelFormat(), c->fb->getPixelBuffer());
 	int fbWidth = c->fb->getPixelBufferWidth();
@@ -542,18 +545,18 @@ void BlitImage::tglBlitScale(int dstX, int dstY, int width, int height, int srcX
 			byte aDst, rDst, gDst, bDst;
 			int xSource, ySource;
 			if (kFlipVertical) {
-				ySource = clampHeight - y - 1;
+				ySource = dstHeight - (dstY - dstTop + y) - 1;
 			} else {
-				ySource = y;
+				ySource = dstY - dstTop + y;
 			}
 
 			if (kFlipHorizontal) {
-				xSource = clampWidth - x - 1;
+				xSource = dstWidth - (dstX - dstLeft + x) - 1;
 			} else {
-				xSource = x;
+				xSource = dstX - dstLeft + x;
 			}
 
-			srcBuf.getARGBAt(((ySource * srcHeight) / height) * _surface.w + ((xSource * srcWidth) / width), aDst, rDst, gDst, bDst);
+			srcBuf.getARGBAt(((ySource * srcHeight) / dstHeight) * _surface.w + ((xSource * srcWidth) / dstWidth), aDst, rDst, gDst, bDst);
 
 			if (kDisableColoring) {
 				if (kDisableBlending && aDst != 0) {
