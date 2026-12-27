@@ -62,7 +62,7 @@ bool XFile::openFile(const char *filename) {
 		return false;
 	}
 
-	_xfile = new XFileLoader();
+	_xfile = new Common::XFile();
 	if (!_xfile) {
 		delete[] buffer;
 		return false;

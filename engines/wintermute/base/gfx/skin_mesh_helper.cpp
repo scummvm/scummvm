@@ -28,7 +28,7 @@
 #include "engines/wintermute/dcgf.h"
 #include "engines/wintermute/base/gfx/skin_mesh_helper.h"
 #include "engines/wintermute/base/gfx/xskinmesh.h"
-#include "engines/wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 
 namespace Wintermute {
 

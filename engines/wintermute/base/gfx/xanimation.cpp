@@ -32,7 +32,7 @@
 #include "engines/wintermute/base/gfx/xanimation_set.h"
 #include "engines/wintermute/base/gfx/xframe_node.h"
 #include "engines/wintermute/base/gfx/xmodel.h"
-#include "engines/wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 #include "engines/wintermute/dcgf.h"
 
 namespace Wintermute {
@@ -69,9 +69,9 @@ bool Animation::findBone(FrameNode *rootFrame) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool Animation::load(XFileData *xobj, AnimationSet *parentAnimSet) {
+bool Animation::load(Common::XFileData *xobj, AnimationSet *parentAnimSet) {
 	bool result;
-	XClassType objectType;
+	Common::XClassType objectType;
 
 	// Query the child for it's FileDataReference
 	if (xobj->isReference()) {
@@ -83,7 +83,7 @@ bool Animation::load(XFileData *xobj, AnimationSet *parentAnimSet) {
 		}
 
 		// The object must be a frame
-		if (objectType == kXClassFrame) {
+		if (objectType == Common::kXClassFrame) {
 			// The frame is found, get its name
 			// The name will be used later by the findBone function to get
 			// a pointer to the target frame
@@ -105,16 +105,16 @@ bool Animation::load(XFileData *xobj, AnimationSet *parentAnimSet) {
 		if (!result)
 			return false;
 
-		if (objectType == kXClassAnimationKey) {
+		if (objectType == Common::kXClassAnimationKey) {
 			// an animation key is found, load the data
-			XAnimationKeyObject *animationKey = xobj->getXAnimationKeyObject();
+			auto *animationKey = xobj->getXAnimationKeyObject();
 			if (!animationKey)
 				return false;
 			result = loadAnimationKeyData(animationKey);
 			if (!result)
 				return false;
-		} else if (objectType == kXClassAnimationOptions) {
-			XAnimationOptionsObject *animationOptions = xobj->getXAnimationOptionsObject();
+		} else if (objectType == Common::kXClassAnimationOptions) {
+			auto *animationOptions = xobj->getXAnimationOptionsObject();
 			if (!animationOptions)
 				return false;
 			result = loadAnimationOptionData(animationOptions, parentAnimSet);
@@ -127,7 +127,7 @@ bool Animation::load(XFileData *xobj, AnimationSet *parentAnimSet) {
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool Animation::loadAnimationOptionData(XAnimationOptionsObject *animationOptionData, AnimationSet *parentAnimSet) {
+bool Animation::loadAnimationOptionData(Common::XAnimationOptionsObject *animationOptionData, AnimationSet *parentAnimSet) {
 	if (animationOptionData->_openclosed && parentAnimSet)
 		parentAnimSet->_looping = true;
 
@@ -135,7 +135,7 @@ bool Animation::loadAnimationOptionData(XAnimationOptionsObject *animationOption
 }
 
 //////////////////////////////////////////////////////////////////////////
-bool Animation::loadAnimationKeyData(XAnimationKeyObject *animationKey) {
+bool Animation::loadAnimationKeyData(Common::XAnimationKeyObject *animationKey) {
 	// get the type and count of the key
 	uint32 keyType = animationKey->_keyType;
 	uint32 numKeys = animationKey->_numKeys;
@@ -147,7 +147,7 @@ bool Animation::loadAnimationKeyData(XAnimationKeyObject *animationKey) {
 		}
 
 		for (uint32 key = 0; key < numKeys; key++) {
-			const XTimedFloatKeys *fileRotKey = &animationKey->_keys[key];
+			const auto *fileRotKey = &animationKey->_keys[key];
 			assert(fileRotKey->_numTfkeys == 4);
 
 			BoneRotationKey *rotKey = new BoneRotationKey;
@@ -167,7 +167,7 @@ bool Animation::loadAnimationKeyData(XAnimationKeyObject *animationKey) {
 		}
 
 		for (uint32 key = 0; key < numKeys; key++) {
-			const XTimedFloatKeys *fileScaleKey = &animationKey->_keys[key];
+			const auto *fileScaleKey = &animationKey->_keys[key];
 			assert(fileScaleKey->_numTfkeys == 3);
 
 			BoneScaleKey *scaleKey = new BoneScaleKey;
@@ -185,7 +185,7 @@ bool Animation::loadAnimationKeyData(XAnimationKeyObject *animationKey) {
 		}
 
 		for (uint32 key = 0; key < numKeys; key++) {
-			const XTimedFloatKeys *filePosKey = &animationKey->_keys[key];
+			const auto *filePosKey = &animationKey->_keys[key];
 			assert(filePosKey->_numTfkeys == 3);
 
 			BonePositionKey *posKey = new BonePositionKey;
@@ -207,7 +207,7 @@ bool Animation::loadAnimationKeyData(XAnimationKeyObject *animationKey) {
 		DXVector3 scaleVec;
 
 		for (uint32 key = 0; key < numKeys; key++) {
-			const XTimedFloatKeys *fileMatrixKey = &animationKey->_keys[key];
+			const auto *fileMatrixKey = &animationKey->_keys[key];
 			uint32 time = fileMatrixKey->_time;
 			assert(fileMatrixKey->_numTfkeys == 16);
 

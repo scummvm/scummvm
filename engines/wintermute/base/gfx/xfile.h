@@ -29,7 +29,7 @@
 #define WINTERMUTE_XFILE_H
 
 #include "engines/wintermute/base/base.h"
-#include "engines/wintermute/base/gfx/xfile_loader.h"
+#include "common/formats/xfile.h"
 
 namespace Wintermute {
 
@@ -41,14 +41,14 @@ public:
 	bool openFile(const char *filename);
 	bool closeFile();
 
-	XFileEnumObject getEnum() {
+	Common::XFileEnumObject getEnum() {
 		return _xenum;
 	}
 
 private:
 
-	XFileLoader *_xfile;
-	XFileEnumObject _xenum;
+	Common::XFile *_xfile;
+	Common::XFileEnumObject _xenum;
 };
 
 } // namespace Wintermute

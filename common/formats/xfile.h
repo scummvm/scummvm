@@ -24,13 +24,13 @@
  * Copyright 2008 Christian Costa
  */
 
-#ifndef WINTERMUTE_XFILE_LOADER_H
-#define WINTERMUTE_XFILE_LOADER_H
+#ifndef COMMON_XFILE_H
+#define COMMON_XFILE_H
 
 #include "common/str.h"
 #include "common/stack.h"
 
-namespace Wintermute {
+namespace Common {
 
 enum XTokenType : uint16 {
 	XTOKEN_ERROR        = 0xffff,
@@ -302,7 +302,7 @@ enum XClassType {
 class XFileEnumObject;
 
 class XObject {
-	friend class XFileLoader;
+	friend class XFile;
 	friend class XFileData;
 	friend class XFileEnumObject;
 
@@ -381,7 +381,7 @@ public:
 	}
 };
 
-class XFileLoader {
+class XFile {
 	friend class XFileEnumObject;
 
 private:
@@ -404,8 +404,8 @@ private:
 
 public:
 
-	XFileLoader();
-	~XFileLoader();
+	XFile();
+	~XFile();
 	bool load(byte *buffer, uint32 bufferSize);
 	bool createEnumObject(XFileEnumObject &xobj);
 
@@ -466,7 +466,7 @@ private:
 
 public:
 
-	bool getChild(uint id, XFileData &child) {
+	bool getChild(uint id, Common::XFileData &child) {
 		if (_xobject) {
 			if (id < _xobject->_children.size()) {
 				child._xobject = _xobject->_children[id];
@@ -541,15 +541,15 @@ public:
 };
 
 class XFileEnumObject {
-	friend class XFileLoader;
+	friend class XFile;
 
 private:
 
-	XFileLoader *_file{};
+	XFile *_file{};
 
 public:
 
-	bool getChild(uint id, XFileData &child) {
+	bool getChild(uint id, Common::XFileData &child) {
 		if (_file) {
 			if (id < _file->_xobjects.size()) {
 				child._xobject = _file->_xobjects[id];
