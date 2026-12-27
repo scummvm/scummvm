@@ -550,7 +550,8 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			(isFree(kAPInk) && _sprite->_ink != nextSprite->_ink) ||
 			(isFree(kAPBackColor) && _sprite->_backColor != nextSprite->_backColor) ||
 			(isFree(kAPForeColor) && _sprite->_foreColor != nextSprite->_foreColor) ||
-			(isFree(kAPMoveable) && (_sprite->_editable != nextSprite->_editable || _sprite->_moveable != nextSprite->_moveable)) ||
+			(isFree(kAPEditable) && _sprite->_editable != nextSprite->_editable) ||
+			(isFree(kAPMoveable) && _sprite->_moveable != nextSprite->_moveable) ||
 			(isFree(kAPBlend) && _sprite->_blendAmount != nextSprite->_blendAmount) ||
 			(isFree(kAPThickness) && (_sprite->_thickness & (kTThickness | kTFlip)) != (nextSprite->_thickness & (kTThickness | kTFlip))) ||
 			(isFree(kAPRotation) && _sprite->_angleRot != nextSprite->_angleRot) ||

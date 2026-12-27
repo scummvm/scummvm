@@ -141,6 +141,7 @@ public:
 	void setPattern(uint16 pattern);
 
 	void setCast(CastMemberID memberID, bool replaceDims = true);
+	void setTypeOfCast(SpriteType textType);
 
 	void setPuppet(bool puppet);
 

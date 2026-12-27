@@ -774,6 +774,39 @@ bool Sprite::checkSpriteType() {
 	return true;
 }
 
+void Sprite::setTypeOfCast(SpriteType textType) {
+	// Set the sprite type to be more specific ONLY for bitmap or text.
+	// Others just use the generic kCastMemberSprite in D4.
+	switch (_cast->_type) {
+	case kCastBitmap:
+		_spriteType = kBitmapSprite;
+		break;
+	case kCastText:
+		_spriteType = textType;
+		break;
+	case kCastButton:
+		{
+			TextCastMember *text = (TextCastMember *)_cast;
+			switch (text->_buttonType) {
+			case kTypeButton:
+				_spriteType = kButtonSprite;
+				break;
+			case kTypeCheckBox:
+				_spriteType = kCheckboxSprite;
+				break;
+			case kTypeRadio:
+				_spriteType = kRadioButtonSprite;
+				break;
+			default:
+				break;
+			}
+			break;
+		}
+	default:
+		break;
+	}
+}
+
 void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	/**
 	 * There are two things we need to take into account here:
@@ -803,38 +836,8 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 
 	if (_cast) {
 		_cast->incRefCount();
-		if (g_director->getVersion() >= 400) {
-			// Set the sprite type to be more specific ONLY for bitmap or text.
-			// Others just use the generic kCastMemberSprite in D4.
-			switch (_cast->_type) {
-			case kCastBitmap:
-				_spriteType = kBitmapSprite;
-				break;
-			case kCastText:
-				_spriteType = textType;
-				break;
-			case kCastButton:
-				{
-					TextCastMember *text = (TextCastMember *)_cast;
-					switch (text->_buttonType) {
-					case kTypeButton:
-						_spriteType = kButtonSprite;
-						break;
-					case kTypeCheckBox:
-						_spriteType = kCheckboxSprite;
-						break;
-					case kTypeRadio:
-						_spriteType = kRadioButtonSprite;
-						break;
-					default:
-						break;
-					}
-					break;
-				}
-			default:
-				break;
-			}
-		}
+		if (g_director->getVersion() >= 400)
+			setTypeOfCast(textType);
 
 		if (replaceDims) {
 			Common::Rect dims = _cast->getInitialRect();
@@ -968,14 +971,18 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		return;
 	}
 
-	bool editable = nextSprite->_editable;
-
 	bool immediate = _immediate;
 
 	// Copy over all the sprite fields from one to another.
 	// For D6+, exclude individual fields with autopuppet switched on
-	if (nextSprite->_copyBackMask & kSCBSpriteType)
+	if (nextSprite->_copyBackMask & kSCBSpriteType) {
 		_spriteType = nextSprite->_spriteType;
+		// The score only says whether there is a sprite, the member can be another one than there
+		if (getAutoPuppet(kAPCast) && _spriteType != kInactiveSprite && _cast) {
+			_spriteType = kCastMemberSprite;
+			setTypeOfCast(kTextSprite);
+		}
+	}
 
 	if (nextSprite->_copyBackMask & kSCBEnabled)
 		_enabled = nextSprite->_enabled;
@@ -1032,7 +1039,6 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		// These belong to the colors, which may be puppets
 		const byte colorFlags = kForeColorIsRGB | kBackColorIsRGB;
 		_colorcode = (nextSprite->_colorcode & ~colorFlags) | (_colorcode & colorFlags);
-		_editable = nextSprite->_editable;
 		_moveable = nextSprite->_moveable;
 	}
 	if (!getAutoPuppet(kAPBlend) && (nextSprite->_copyBackMask & kSCBBlendAmount))
@@ -1049,8 +1055,8 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	// Persist the immediate flag
 	_immediate = immediate;
 
-	_editable = editable;
-
+	if (!getAutoPuppet(kAPEditable))
+		_editable = nextSprite->_editable;
 }
 
 

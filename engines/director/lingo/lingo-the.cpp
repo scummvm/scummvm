@@ -2504,7 +2504,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		score->_cursorDirty = true;
 		break;
 	case kTheEditableText:
-		channel->_sprite->_editable = d.asInt();
+		sprite->_editable = d.asInt();
+		sprite->setAutoPuppet(kAPEditable, true);
 		break;
 	case kTheFlipH: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipH) | ((d.asInt() ? kTFlipH : 0));
