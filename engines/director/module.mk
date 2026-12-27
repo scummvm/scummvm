@@ -97,6 +97,7 @@ MODULE_OBJS = \
 	lingo/xlibs/c/closebleedwindowxcmd.o \
 	lingo/xlibs/c/colorcursorxobj.o \
 	lingo/xlibs/c/colorxobj.o \
+	lingo/xlibs/c/commport.o \
 	lingo/xlibs/c/consumer.o \
 	lingo/xlibs/c/cursorxobj.o \
 	lingo/xlibs/d/darkenscreen.o \

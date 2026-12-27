@@ -55,6 +55,7 @@
 #include "director/lingo/xlibs/c/closebleedwindowxcmd.h"
 #include "director/lingo/xlibs/c/colorxobj.h"
 #include "director/lingo/xlibs/c/colorcursorxobj.h"
+#include "director/lingo/xlibs/c/commport.h"
 #include "director/lingo/xlibs/c/consumer.h"
 #include "director/lingo/xlibs/c/cursorxobj.h"
 #include "director/lingo/xlibs/d/darkenscreen.h"
@@ -373,6 +374,7 @@ static const struct XLibProto {
 	XLIBDEF(CloseBleedWindowXCMD,kXObj,			300),	// D3
 	XLIBDEF(ColorXObj,			kXObj,			400),	// D4
 	XLIBDEF(ColorCursorXObj,	kXObj,			400),	// D4
+	XLIBDEF(CommPortXObj,			kXObj,					300),	// D3
 	XLIBDEF(ConsumerXObj,		kXObj,			400),	// D4
 	XLIBDEF(CursorXObj,			kXObj,			400),	// D4
 	XLIBDEF(DLLGlueXObj,		kXObj,			400),	// D4
