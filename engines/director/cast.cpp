@@ -2359,7 +2359,7 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 	uint32 magic4 = file->readUint16BE();
 	file->seek(0, SEEK_SET);
 
-	Common::ScopedPtr<Image::ImageDecoder> picture(BitmapCastMember::createWebDecoder(magic1));
+	Common::ScopedPtr<Image::ImageDecoder> picture(BitmapCastMember::createWebDecoder(magic1, path));
 	if (!picture && (magic1 >> 16) == MKTAG16('B', 'M'))
 		picture.reset(new Image::BitmapDecoder());
 
@@ -2418,8 +2418,9 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 					bitmap->trimPicture();
 			} else {
 				const Graphics::Surface &surface = *picture->getSurface();
-				// Of pictures with a palette it cuts only GIFs, there the first color is the white
-				const bool isKept = surface.format.isCLUT8() && magic1 != MKTAG('G', 'I', 'F', '8');
+
+				// Of pictures with a palette it cuts only GIFs and Targas, there the first color is the white
+				const bool isKept = surface.format.isCLUT8() && (magic1 == MKTAG(0x89, 'P', 'N', 'G') || (magic1 >> 16) == MKTAG16('B', 'M'));
 				if (isTrimmed && !isKept)
 					bitmap->trimPicture(BitmapCastMember::getNonWhiteRect(surface));
 				bitmap->convertToStage();

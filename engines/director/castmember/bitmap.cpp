@@ -30,6 +30,7 @@
 #include "image/jpeg.h"
 #include "image/pict.h"
 #include "image/png.h"
+#include "image/tga.h"
 #include "video/qt_data.h"
 
 #include "director/director.h"
@@ -971,7 +972,7 @@ void BitmapCastMember::load() {
 				} else if ((fileType == 0xffd8ffe0) || (fileType == 0xffd8ffe1) || (fileType == 0xffd8ffe2)) {
 					// JPEG file
 					decoder = new Image::JPEGDecoder();
-				} else if ((decoder = createWebDecoder(fileType)) == nullptr) {
+				} else if ((decoder = createWebDecoder(fileType, location)) == nullptr) {
 					// Well... Director allowed someone to add it, so it must be a PICT. No further questions!
 					Image::PICTDecoder *pict = new Image::PICTDecoder();
 					pict->setFontManager(g_director->_wm->_fontMan);
@@ -1221,8 +1222,9 @@ void BitmapCastMember::trimPicture(const Common::Rect &rect) {
 	}
 }
 
-Image::ImageDecoder *BitmapCastMember::createWebDecoder(uint32 fileType) {
-	if (g_director->getVersion() < 700)
+Image::ImageDecoder *BitmapCastMember::createWebDecoder(uint32 fileType, const Common::Path &path) {
+	// Xtras read these formats, the first ones came with Director 6
+	if (g_director->getVersion() < 600)
 		return nullptr;
 	if ((fileType >> 16) == 0xffd8)
 		return new Image::JPEGDecoder();
@@ -1230,6 +1232,11 @@ Image::ImageDecoder *BitmapCastMember::createWebDecoder(uint32 fileType) {
 		return new Image::PNGDecoder();
 	if (fileType == MKTAG('G', 'I', 'F', '8'))
 		return new AssetXtra::GifDecoder();
+
+	// Nothing in the file itself tells that it is a Targa
+	if (path.baseName().hasSuffixIgnoreCase(".tga"))
+		return new Image::TGADecoder();
+
 	return nullptr;
 }
 
