@@ -261,7 +261,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"currentTime",	kTheCurrentTime,600 },//						D6 p
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
 	{ kTheSprite,	"editableText", kTheEditableText,400 },//				D4 p
-	{ kTheSprite,	"editable",		kTheEditableText,700 },//						D7 p
+	{ kTheSprite,	"editable",		kTheEditableText,500 },//					D5 p
 	{ kTheSprite,	"endFrame",		kTheEndFrame,	700 },//						D7 p, read-only
 	{ kTheSprite,	"filterList",	kTheFilterList,	1100 },//							D11 p, read-only
 	{ kTheSprite,	"flipH",		kTheFlipH,		700 },// 							D7 p

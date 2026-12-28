@@ -323,6 +323,8 @@ static const BuiltinProto builtins[] = {
 	{ "quote",			LB::b_quote,		0, 0, 200, KBLTIN },	// D2 k
 	{ "return",			LB::b_returnconst,	0, 0, 200, KBLTIN },	// D2 k
 	{ "space",			LB::b_space,		0, 0, 600, FBLTIN },	//						D6 f
+	{ "pi",				LB::b_pi,			0, 0, 650, KBLTIN },	//						D6.5 k
+	{ "space",			LB::b_space,		0, 0, 600, KBLTIN },	//						D6 k
 	{ "tab",			LB::b_tab,			0, 0, 200, KBLTIN },	// D2 k
 	{ "true",			LB::b_true,			0, 0, 200, KBLTIN },	// D2 k
 	{ "version",		LB::b_version,		0, 0, 300, KBLTIN },	//		D3 k
@@ -838,8 +840,13 @@ void LB::b_pi(int nargs) {
 void LB::b_power(int nargs) {
 	double exponent = popNumber();
 	double base = popNumber();
-	Datum res(pow(base, exponent));
-	g_lingo->push(res);
+	double res = pow(base, exponent);
+	const int version = g_director->getVersion();
+	if (version < 600 && base == 0.0 && exponent == 0.0)
+		res = NAN;
+	if (version >= 500 && version < 600 && !(fabs(res) <= std::numeric_limits<double>::max()))
+		res = 0.0;
+	g_lingo->push(Datum(res));
 }
 
 void LB::b_random(int nargs) {

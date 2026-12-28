@@ -281,6 +281,10 @@ void DirectorEngine::setVersion(uint16 version) {
 
 	debug("Switching to Director v%d", version);
 	_version = version;
+
+	// The version of the first movie can be known only now. The result starts with 0 before Director 6
+	if (_lingo->_theResult.type == VOID || (_lingo->_theResult.type == INT && _lingo->_theResult.u.i == 0))
+		_lingo->_theResult = version < 600 ? Datum(0) : Datum();
 	_stage->initOptions();
 	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500);
 	_lingo->reloadBuiltIns();
