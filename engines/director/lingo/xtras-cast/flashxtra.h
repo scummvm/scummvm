@@ -67,6 +67,9 @@ struct FlashSpriteState : public AssetSpriteState {
 	Common::SharedPtr<Flash::Movie> movie;	// Which the player shows
 	Flash::Player player;
 	bool isPaused = false;	// With all its sprites
+	bool isButtonHeld = false;
+	bool wasButton = false, wasLeft = false;	// At the last click: a button was there, or it was released outside of it
+	Common::Point mousePos;	// Where the movie saw the mouse last
 	bool isRewound = false;
 	uint rewindStep = 0;
 	uint32 nextTime = 0;
@@ -78,7 +81,7 @@ struct FlashSpriteState : public AssetSpriteState {
 
 } // End of namespace AssetXtra
 
-// shortcut: shapes and sprites only, no bitmaps, texts, buttons, sound and most of the actions
+// shortcut: no sound, no texts which can be changed and only a part of the actions
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -87,10 +90,12 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new FlashCastMember(cast, castId, *this)); }
 
 	void load() override;
-	void runEvents() override { _step++; }
+	void runEvents() override;
 	bool isModified() override;
 	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	bool canBeTurned() override { return true; }
+	bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) override;
+	bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) override;
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
@@ -109,6 +114,8 @@ public:
 	void callFrame(Channel *channel, int frame);
 	int findLabel(const Common::String &label) const { return _movie->findLabel(_movie->_frames, label); }	// Or -1
 	Datum convertPoint(Channel *channel, const Datum &point, bool isToStage);
+	enum Hit { kHitNothing, kHitPicture, kHitButton };
+	Hit hitTest(Channel *channel, const Common::Point &pos);
 	const Flash::Movie &getMovie() { load(); return *_movie; }
 
 	Common::String _error;	// The symbol for getError()
@@ -119,6 +126,10 @@ protected:
 	AssetXtra::AssetSpriteState *createState() override;
 
 private:
+	Common::SharedPtr<Flash::Clip> findButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool *isOnPicture = nullptr);
+	void pressButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
+	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel);
+	void moveMouse(AssetXtra::FlashSpriteState &state, Channel *channel);
 	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
 
 	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};

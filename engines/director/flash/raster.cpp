@@ -365,10 +365,37 @@ uint Raster::addColor(uint32 color) {
 	return addPaint(paint);
 }
 
+uint Raster::addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors, bool isSmooth) {
+	Paint paint;
+	paint.type = Paint::kBitmap;
+	paint.bitmap = &bitmap;
+	paint.colors = colors;
+	paint.isOpaque = !bitmap.hasAlpha && colors.factors[0] >= 256 && colors.sums[0] >= 0;
+	paint.toPaint = getInverse(toPicture, style.matrix, 65536);
+	paint.isClipped = style.type & 1;
+	// Only the width counts for that
+	const int scaleX = (int)(paint.toPaint.xx * 65536), skew = (int)(paint.toPaint.yx * 65536);
+	const bool isPlain = ((ABS(scaleX) + 0xf) & ~0x1f) == 65536 && !skew && !paint.toPaint.xy;
+	paint.isSmooth = isSmooth && _scale > 1 && !(style.type & 2) && !isPlain;
+	return addPaint(paint);
+}
+
 uint Raster::addMask() {
 	Paint paint;
 	paint.type = Paint::kMask;
 	return addPaint(paint);
+}
+
+// From pixels to a gradient or bitmap, with this number of steps for each
+Transform Raster::getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const {
+	Transform toPixels = toPicture, fill = matrix;
+	toPixels.concat(Transform(1.0 / _scale, 0, 0, 1.0 / _scale));
+	toPixels.dx *= steps;
+	toPixels.dy *= steps;
+	fill.dx *= steps;
+	fill.dy *= steps;
+	fill.concat(toPixels);
+	return fill.getInverse();
 }
 
 uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors) {
@@ -377,14 +404,7 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 		return addPaint(paint);
 
 	paint.type = style.type == Common::SWFFillStyle::kLinearGradient ? Paint::kLinearGradient : Paint::kRadialGradient;
-	Transform toPixels = toPicture, gradient = style.matrix;
-	toPixels.concat(Transform(1.0 / _scale, 0, 0, 1.0 / _scale));
-	toPixels.dx *= 256;
-	toPixels.dy *= 256;
-	gradient.dx *= 256;
-	gradient.dy *= 256;
-	gradient.concat(toPixels);
-	paint.toPaint = gradient.getInverse();
+	paint.toPaint = getInverse(toPicture, style.matrix, 256);
 
 	paint.isOpaque = true;
 	uint next = 1;
@@ -413,7 +433,32 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 	return addPaint(paint);
 }
 
-uint32 Raster::getColor(Paint &paint, int x, int y) const {
+uint32 Raster::getBitmapColor(const Paint &paint, const Common::Point32 &place) {
+	uint32 color = paint.isSmooth ? paint.bitmap->getSmoothPixel(place, paint.isClipped) : paint.bitmap->getPixel(place.x >> 16, place.y >> 16, paint.isClipped);
+	const uint32 alpha = color >> 24;
+	if (paint.colors.isIdentity() || !alpha)
+		return color;
+	if (paint.isOpaque)
+		return paint.colors.apply(color);
+	const uint32 factor = 256 * 255 / alpha;
+	uint32 plain = alpha;
+	for (int shift = 16; shift >= 0; shift -= 8)
+		plain = plain << 8 | MIN<uint32>((color >> shift & 0xff) * factor >> 8, 255);
+	return premultiply(paint.colors.apply(plain));
+}
+
+// 1 behind the bitmap in this direction, -1 elsewhere outside, or 0
+static int getSide(int place, double step, int size) {
+	const bool isAfter = place >> 16 >= size;
+	return !isAfter && place >= 0 ? 0 : isAfter ? (step > 0 ? 1 : -1) : (step < 0 ? 1 : -1);
+}
+
+void Raster::getSides(const Paint &paint, const Common::Point32 &place, int &sideX, int &sideY) {
+	sideX = getSide(place.x, paint.toPaint.xx, paint.bitmap->width - paint.isSmooth);
+	sideY = getSide(place.y, paint.toPaint.yx, paint.bitmap->height - paint.isSmooth);
+}
+
+uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 	if (paint.type == Paint::kColor)
 		return paint.color;
 	if (paint.row.empty()) {
@@ -423,7 +468,21 @@ uint32 Raster::getColor(Paint &paint, int x, int y) const {
 	if (paint.rowNumbers[x] == y)
 		return paint.row[x];
 
-	const Common::Point32 place = paint.toPaint.apply(Common::Point32(x << 8, y << 8), 0x7fffffff);
+	const int shift = paint.type == Paint::kBitmap ? 16 : 8;
+	Common::Point32 place = paint.toPaint.apply(Common::Point32(x << shift, y << shift), 0x7fffffff);
+	if (paint.type == Paint::kBitmap) {
+		// Where a row leaves a clipped bitmap the original is one step ahead, but not if it has never been in it
+		if (paint.isClipped) {
+			const Common::Point32 next = place + Common::Point32((int)(paint.toPaint.xx * 65536), (int)(paint.toPaint.yx * 65536));
+			int sideX, sideY, firstX, firstY;
+			getSides(paint, next, sideX, sideY);
+			getSides(paint, paint.toPaint.apply(Common::Point32(first << 16, y << 16), 0x7fffffff), firstX, firstY);
+			if (sideX + sideY > 0 && firstX <= 0 && firstY <= 0)
+				place = next;
+		}
+		paint.rowNumbers[x] = y;
+		return paint.row[x] = getBitmapColor(paint, place);
+	}
 	const int index = paint.type == Paint::kLinearGradient ? (place.x >> 15) + 128 : (int)hypot(place.x >> 14, place.y >> 14);
 	paint.rowNumbers[x] = y;
 	return paint.row[x] = paint.ramp[CLIP(index, 0, 256)];
@@ -472,15 +531,31 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 	for (int x = left; x < right;) {
 		const int pixel = x / _scale, end = MIN((pixel + 1) * _scale, right);
 		if (!isKnown || !isPlain) {
-			color = getColor(*stack.back(), pixel, y);
+			color = getColor(*stack.back(), pixel, y, left / _scale);
 			for (int i = (int)stack.size() - 2; i >= 0; i--)
-				color = blend(getColor(*stack[i], pixel, y), color);
+				color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
 			isKnown = true;
 		}
 		for (int i = 0; i < 4; i++)
 			sums[pixel * 4 + i] += (color >> (24 - i * 8) & 0xff) * (end - x);
 		x = end;
 	}
+}
+
+bool Raster::takeHit(int x, int y) {
+	if (y >= 0 && y < (int)_edges.size()) {
+		for (const Edge &edge : _edges[y])
+			for (int i = 0; i < 2; i++)
+				if (edge.x <= x && edge.paints[i])
+					togglePaint(edge.paints[i], edge.direction);
+	}
+	const bool isHit = !_active.empty();
+	for (auto &row : _edges)
+		row.clear();
+	_active.clear();
+	_paints.clear();
+	_paints.resize(1);
+	return isHit;
 }
 
 void Raster::draw(Graphics::Surface &picture, uint32 background) {

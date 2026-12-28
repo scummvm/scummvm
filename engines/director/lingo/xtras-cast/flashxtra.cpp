@@ -27,6 +27,7 @@
 #include "director/movie.h"
 #include "director/score.h"
 #include "director/sprite.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
@@ -42,11 +43,11 @@
 
 /*
 Cast members #flash (since D6.5) and #flashComponent (since D9), and their sprites.
-The timelines of the movie and its sprites run and shapes are drawn, but there are no bitmaps, texts, buttons, no sound and
-only the simplest actions. "Stub" marks what warns or only stores its value because of this. Values stand as default (allowed values).
+The timelines of the movie and its sprites run, everything is drawn and buttons work, but there are no texts which can be
+changed, no sound and only the simplest actions. "Stub" marks what warns or only stores its value because of this. Values stand as default (allowed values).
 
 Member properties. Those with * the sprite has as well, for itself alone.
-- actionsEnabled* 1, buttonsEnabled* 1 (stub), sound* 1 (stub), imageEnabled* 1, static* 0 (stub), directToStage* 0
+- actionsEnabled* 1, buttonsEnabled* 1, sound* 1 (stub), imageEnabled* 1, static* 0 (stub), directToStage* 0
 - bufferSize 32768 (stub), preLoad 0, always 1 if the file is in the movie, streamMode #frame (#frame #idle #manual) (stub),
   posterFrame 1, the frame which the image shows
 - playbackMode* #normal (#normal #fixed #lockStep), fixedRate* 15 (0 to 500), loop* 1, pausedAtStart* 0
@@ -57,7 +58,7 @@ Member properties. Those with * the sprite has as well, for itself alone.
 - defaultRect, defaultRectMode #flash (#fixed #flash), centerRegPoint 1, regPoint, broadcastProps 1: a changed member also
   changes its sprites (stub)
 - eventPassMode* #passAlways (#passAlways #passButton #passNotButton #passNever), clickMode* #opaque (#boundingBox #opaque
-  #object) (both stubs)
+  #object)
 - linked, pathName and URL (the file), sourceFileName "" (since D9, the document of the author)
 - Read only: bgColor (since D8), bytesStreamed, percentStreamed, streamSize, flashRect, frameCount, frameRate,
   state (0 nothing, 1 to 3 being loaded, 4 loaded, -1 error), flashVersion (since D9, 0, in D12 9)
@@ -65,7 +66,7 @@ Member properties. Those with * the sprite has as well, for itself alone.
 - #flashComponent only: customPath "", read only eventList [:] and paramList [:] (stubs)
 
 Sprite properties only
-- frame, playing (read only), mouseOverButton (read only, stub: 0)
+- frame, playing (read only), mouseOverButton (read only)
 - Since D9: autoTab 1, propDirectAccess 0, level (read only, stub: 0), objectList (read only, stub: [:])
 
 Member methods
@@ -88,11 +89,11 @@ Sprite methods, also as method(sprite n, ...)
 - Since D9, stubs: newObject(class, ...), setCallback(object, event, #handler, scriptObject), loadLayer(level, url),
   clearLayer(level), settingsPanel([tab])
 
-Events which the movie sends to the scripts of the sprite. None is sent
-- on getURL me, address: for links, also with the window and data of a form. Without this handler the browser opens it
+Events which the movie sends to the scripts of the sprite
+- on getURL me, address: for links, also with the window and data of a form
 - on name me, ...: for links like "event: name arguments"
 - "lingo: statement" as a link runs the statement, as long as the enableFlashLingo is TRUE
-- on name me, ...: the callbacks of setCallback()
+- on name me, ...: the callbacks of setCallback() (stub)
 */
 
 namespace Director {
@@ -259,9 +260,15 @@ void m_flashFlashToStage(int nargs) {
 }
 
 void m_flashHitTest(int nargs) {
-	g_lingo->dropStack(nargs);
-	warning("STUB: FlashXtra::m_flashHitTest(): There are no objects without a player");
-	Datum result(Common::String("background"));
+	SpriteCall call(nargs);
+	if (call.args[1].type != POINT) {
+		g_lingo->lingoError("Point expected");
+		g_lingo->pushVoid();
+		return;
+	}
+	static const char *const names[] = { "background", "normal", "button" };
+	const int hit = call.member ? call.member->hitTest(call.channel, call.args[1].asPoint()) : FlashCastMember::kHitNothing;
+	Datum result{Common::String(names[hit])};
 	result.type = SYMBOL;
 	g_lingo->push(result);
 }
@@ -522,6 +529,9 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 		player.runActions();
 	}
 
+	if (count && state.step != _step)
+		moveMouse(state, channel);
+
 	// A round is enough to come to the end or to where it was
 	for (int i = 0; count && i <= count && !state.isPaused && !(isFixed && fixedRate == 0); i++) {
 		if (isLockStep ? state.step == _step : state.nextTime > now)
@@ -583,6 +593,114 @@ Datum FlashCastMember::convertPoint(Channel *channel, const Datum &point, bool i
 	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), _movie->_rect, bbox, point, isToStage);
 }
 
+Common::SharedPtr<Flash::Clip> FlashCastMember::findButton(FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool *isOnPicture) {
+	const Common::Rect bbox = channel->getBbox();
+	if (!bbox.contains(pos) || (uint)bbox.width() * bbox.height() > kMaxPixels || !state.player.hasStarted())
+		return Common::SharedPtr<Flash::Clip>();
+	const ShapeView view = getView(channel, bbox.width(), bbox.height());
+	const ShapeTransform transform(view, _movie->_rect, view.points, 1);
+	Flash::Raster raster(view.width, view.height, view.points);
+	const int x = (pos.x - bbox.left) * view.points, y = (pos.y - bbox.top) * view.points;
+	const Common::SharedPtr<Flash::Clip> button = state.player.findButton(raster, transform, x, y);
+	if (isOnPicture)
+		*isOnPicture = !button && state.player.isHit(raster, transform, x, y);
+	return button;
+}
+
+FlashCastMember::Hit FlashCastMember::hitTest(Channel *channel, const Common::Point &pos) {
+	bool isOnPicture = false;
+	if (findButton(update(channel), channel, pos, &isOnPicture))
+		return kHitButton;
+	return isOnPicture ? kHitPicture : kHitNothing;
+}
+
+bool FlashCastMember::getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) {
+	const Common::String mode = getChannelProp(channel, "clickMode").asString();
+	const InkType ink = channel->_sprite->_ink;
+	const bool isTransparent = ink == kInkTypeBackgndTrans || ink == kInkTypeTransparent || ink == kInkTypeBlend;
+	isInside = mode.equalsIgnoreCase("boundingBox") || (mode.equalsIgnoreCase("opaque") && !isTransparent) || hitTest(channel, pos) != kHitNothing;
+	return true;
+}
+
+void FlashCastMember::pressButton(FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown) {
+	state.mousePos = pos;
+	if (state.isPaused || !getChannelProp(channel, "buttonsEnabled").asInt())
+		return;
+	state.player.trackMouse(findButton(state, channel, pos), isDown);
+	state.wasButton = state.player.hasButton();
+	state.wasLeft = !state.wasButton && !isDown;
+	state.isButtonHeld = state.wasButton && isDown;
+}
+
+// The buttons see where the mouse is once per step of the playhead
+void FlashCastMember::moveMouse(FlashSpriteState &state, Channel *channel) {
+	const Common::Point pos = g_director->getCurrentWindow()->getMousePos();
+	state.isButtonHeld &= g_director->_wm->_mouseDown;
+	if (channel->getBbox().contains(pos)) {
+		pressButton(state, channel, pos, state.isButtonHeld);
+	} else {
+		state.mousePos = pos;
+		state.isButtonHeld = false;
+		state.player.trackMouse(Common::SharedPtr<Flash::Clip>(), false);
+	}
+}
+
+// They are events for the sprite, or Lingo
+void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
+	Common::StringArray links;
+	SWAP(links, state.player._links);	// The scripts can do anything with the sprite
+	if (!g_lingo->_coreSettings.getValOrDefault("enableFlashLingo", 1))
+		return;
+	const Common::Array<Channel *> &channels = g_director->getCurrentMovie()->getScore()->_channels;
+	const int spriteId = Common::find(channels.begin(), channels.end(), channel) - channels.begin();
+	for (uint i = 0; i + 1 < links.size(); i += 2) {
+		Common::String text = links[i];
+		if (text.hasPrefixIgnoreCase("lingo:")) {
+			text = text.substr(6);
+		} else {
+			Common::String name = "getURL", args = Common::String::format("\"%s\", \"%s\", \"\"", text.c_str(), links[i + 1].c_str());
+			if (text.hasPrefixIgnoreCase("event:")) {
+				uint start = 6;
+				while (start < text.size() && (text[start] == ' ' || text[start] == ','))
+					start++;
+				uint end = start;
+				while (end < text.size() && text[end] != ' ' && text[end] != ',')
+					end++;
+				name = text.substr(start, end - start);
+				while (end < text.size() && (text[end] == ' ' || text[end] == ','))
+					end++;
+				args = text.substr(end);
+			}
+			text = Common::String::format("sendSprite sprite %d, #%s", spriteId, name.c_str());
+			if (!args.empty())
+				text += ", " + args;
+		}
+		g_lingo->push(Datum(text));
+		g_lingo->executeHandler("do", 1);
+	}
+}
+
+void FlashCastMember::runEvents() {
+	_step++;
+	Score *score = g_director->getCurrentMovie()->getScore();
+	for (uint i = 1; i < score->_channels.size(); i++) {
+		Channel *channel = score->_channels[i];
+		if (channel->_sprite->_cast == this)
+			openLinks(update(channel), channel);
+	}
+}
+
+bool FlashCastMember::handleMouse(Channel *channel, const Common::Point &pos, bool isDown) {
+	FlashSpriteState &state = update(channel);
+	pressButton(state, channel, pos, isDown);
+	const bool isButton = state.wasButton && (isDown || !state.wasLeft);
+	openLinks(state, channel);
+	const Common::String mode = getChannelProp(channel, "eventPassMode").asString();
+	if (mode.equalsIgnoreCase("passButton"))
+		return isButton;
+	return mode.equalsIgnoreCase("passNotButton") ? !isButton : !mode.equalsIgnoreCase("passNever");
+}
+
 enum FlashSpriteProp {
 	kFlashFrame,
 	kFlashPlaying,
@@ -618,6 +736,8 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 		return Datum(state.player.getMain()->frame + 1);
 	case kFlashPlaying:
 		return Datum(state.player.getMain()->isPlaying && !state.isPaused ? 1 : 0);
+	case kFlashMouseOverButton:
+		return Datum(findButton(update(channel), channel, state.mousePos) ? 1 : 0);
 	case kFlashAutoTab:
 		return Datum(state.hasAutoTab ? 1 : 0);
 	case kFlashPropDirectAccess:
@@ -632,7 +752,7 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	default: {
 		static bool isReported = false;
 		if (!isReported)
-			warning("STUB: FlashCastMember::getSpriteProp(): %s is always 0, there are no buttons and layers without a player", propName.c_str());
+			warning("STUB: FlashCastMember::getSpriteProp(): %s is always 0, there are no layers", propName.c_str());
 		isReported = true;
 		return Datum(0);
 	}
@@ -659,7 +779,8 @@ Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeVie
 	picture->create(view.width, view.height, Graphics::PixelFormat::createFormatRGBA32());
 	Flash::Raster raster(view.width, view.height, view.points);
 	player.draw(raster, ShapeTransform(view, _movie->_rect, view.points, 1), getColors(view));
-	raster.draw(*picture, view.isTransparent ? 0 : _movie->_backgroundColor);
+	// Texts which can be changed have no transparent colors
+	raster.draw(*picture, view.isTransparent && !player.hasEditText() ? 0 : _movie->_backgroundColor);
 	return picture;
 }
 

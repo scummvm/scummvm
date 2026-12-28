@@ -64,18 +64,77 @@ struct Frame {
 
 typedef Common::Array<Frame> Timeline;
 
-// What can be placed
+// Letters of a text with the same look
+struct TextRun {
+	const Character *font = nullptr;
+	bool hasNewColor = false;	// It covers the runs before
+	uint32 color = 0;
+	Common::Point32 place;
+	uint16 height = 0;
+	struct Glyph {
+		uint index;
+		int width;
+	};
+	Common::Array<Glyph> glyphs;
+};
+
+enum ButtonStates {
+	kButtonUp = 1 << 0,
+	kButtonOver = 1 << 1,
+	kButtonDown = 1 << 2,
+	kButtonHitArea = 1 << 3
+};
+
+// Bits in the conditions of the actions
+enum ButtonChange {
+	kIdleToOverUp,
+	kOverUpToIdle,
+	kOverUpToOverDown,
+	kOverDownToOverUp,
+	kOverDownToOutDown,
+	kOutDownToOverDown,
+	kOutDownToIdle,
+	kIdleToOverDown,	// The last two only for parts of a menu
+	kOverDownToIdle
+};
+
+struct ButtonPart {
+	byte states = 0;
+	Placement placement;
+};
+
+struct ButtonAction {
+	uint16 conditions = 0;
+	Common::Array<byte> actions;
+};
+
 struct Character {
 	enum Type {
 		kUnknown,
 		kShape,
-		kSprite
+		kMorphShape,
+		kText,
+		kSprite,
+		kButton,
+		// These cannot be placed
+		kFont,
+		kBitmap
 	};
+
+	bool canBeDrawn() const { return type >= kShape && type <= kText; }
 
 	Type type = kUnknown;
 	uint16 tag = 0;
-	Common::SWFShape shape;
+	Common::SWFShape shape, endShape;	// The second one of a morph shape
 	Timeline frames;
+	Common::SWFMatrix textMatrix;
+	Common::Array<TextRun> runs;
+	Common::Array<Common::SWFShape> glyphs;
+	int glyphHeight = 1024;
+	Common::Array<ButtonPart> parts;
+	Common::Array<ButtonAction> buttonActions;
+	bool isMenu = false;	// The button follows the mouse also if it was pressed elsewhere
+	Bitmap bitmap;
 };
 
 class Movie {
@@ -83,6 +142,7 @@ public:
 	// Tells if it is a Flash movie. The size is also known if it is none which this Director can read
 	bool load(const Common::Array<byte> &data, bool canBeCompressed);
 
+	const Bitmap *findBitmap(uint16 id) const;	// Or null
 	int findLabel(const Timeline &frames, const Common::String &label) const;	// Or -1
 
 	uint32 _size = 0;			// Without compression
@@ -92,13 +152,20 @@ public:
 	int _frameCount = 0;		// As the header says
 	uint32 _backgroundColor = 0xffffffff;
 	Timeline _frames;
-	bool _isAnimated = false;	// It or one of its sprites has frames
+	int _editTextFrame = -1;	// The first one with a text which can be changed
+	bool _isAnimated = false;	// It or one of its sprites has frames, or there are buttons
 	Common::String _missing;	// Tags without an effect here
 
 private:
 	void readTimeline(Common::SWFReader &reader, Timeline &frames, int depth = 0);
 	void readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, Placement &placement);
+	void readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Character &button);
+	void readFont(Common::SWFReader &reader, const Common::SWFTag &tag, Character &font);
+	void readText(Common::SWFReader &reader, const Common::SWFTag &tag, Character &text);
+	void readBitmap(Common::SWFReader &reader, const Common::SWFTag &tag, Bitmap &bitmap);
+	const Character *findCharacter(uint16 id) const;	// Or null
 
+	Common::Array<byte> _jpegTables;
 	Common::HashMap<uint16, Common::SharedPtr<Character> > _characters;
 };
 

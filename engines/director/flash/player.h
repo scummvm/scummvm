@@ -22,11 +22,19 @@
 #ifndef DIRECTOR_FLASH_PLAYER_H
 #define DIRECTOR_FLASH_PLAYER_H
 
+#include "common/str-array.h"
 #include "director/flash/movie.h"
 
 namespace Director {
 
 namespace Flash {
+
+enum ButtonState {
+	kButtonIdle,
+	kButtonOverUp,		// The mouse is above it
+	kButtonOverDown,	// It is pressed
+	kButtonOutDown		// It was pressed, but the mouse went away
+};
 
 // A character in the picture. The movie itself and its sprites have a timeline of their own
 struct Clip {
@@ -44,6 +52,7 @@ struct Clip {
 	bool isPlaying = true;
 	Common::Array<Common::SharedPtr<Clip> > children;	// The lowest one first
 	uint number = 0;	// Counts all clips
+	ButtonState buttonState = kButtonIdle;
 	bool isRemoved = false;
 };
 
@@ -65,11 +74,20 @@ public:
 	void queueActions(const Common::SharedPtr<Clip> &clip, int frame);
 	void runActions();
 
+	// Which is at this point of the raster, or null. It can be invisible
+	Common::SharedPtr<Clip> findButton(Raster &raster, const Transform &transform, int x, int y);
+	bool isHit(Raster &raster, const Transform &transform, int x, int y);	// If something is drawn there
+	// The mouse is above this button, or none
+	void trackMouse(const Common::SharedPtr<Clip> &button, bool isDown);
+	bool hasEditText() const { return _hasEditText; }	// It was defined in one of the frames so far
+	bool hasButton() const { return _button && !_button->isRemoved; }	// Which follows the mouse
+
 	void draw(Raster &raster, const Transform &transform, const ColorTransform &colors);
 
 	bool _areActionsEnabled = true;
 	uint _changes = 0;		// Counts the changes of the picture
 	bool _hasMissingActions = false;
+	Common::StringArray _links;		// Which it wants to open, each is followed by its window
 
 private:
 	struct QueuedAction {
@@ -82,12 +100,23 @@ private:
 	void remove(Clip &clip);
 	void mergeChildren(Clip &clip, Common::Array<Common::SharedPtr<Clip> > &oldChildren);
 	void runAction(QueuedAction action);
+	void setButtonState(Clip &button, ButtonState state);
+	void changeButton(const Common::SharedPtr<Clip> &button, ButtonChange change);
+	Common::SharedPtr<Clip> getTimeline(const Common::SharedPtr<Clip> &clip);
+
+	bool hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transform transform, int x, int y, bool isButton, Common::SharedPtr<Clip> &hit);
+	void drawCharacter(Raster &raster, const Character &character, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
+	void drawText(Raster &raster, const Character &text, const Transform &transform, const ColorTransform &colors, uint mask);
+	void drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
+	uint addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors);
 
 	void drawClip(Raster &raster, const Clip &clip, Transform transform, ColorTransform colors);
 	uint drawChild(Raster &raster, const Clip &parent, uint index, const Transform &transform, const ColorTransform &colors);
 
 	const Movie *_movie = nullptr;
 	Common::SharedPtr<Clip> _main;
+	bool _hasEditText = false;
+	Common::SharedPtr<Clip> _button;	// Can be removed already, the next one at its place goes on
 	Common::Array<QueuedAction> _queue;
 	uint _clipCount = 0, _nameCount = 0;
 };

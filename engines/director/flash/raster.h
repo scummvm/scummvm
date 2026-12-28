@@ -108,6 +108,20 @@ struct ColorTransform {
 	uint32 apply(uint32 color) const;
 };
 
+// The colors are premultiplied
+struct Bitmap {
+	int width = 0, height = 0;
+	bool hasAlpha = false;
+	Common::Array<uint32> pixels;
+
+	bool readJPEG(const Common::Array<byte> &tables, const byte *data, uint32 size);
+	bool readAlpha(const byte *data, uint32 size);		// Of a JPEG picture
+	bool readLossless(Common::SWFReader &reader, uint32 size, bool hasAlphaChannel);
+
+	uint32 getPixel(int x, int y, bool isClipped) const;
+	uint32 getSmoothPixel(const Common::Point32 &place, bool isClipped) const;	// Place has 16 bits of fraction
+};
+
 // Draws shapes with their outlines in one go, so that no background shines through where they touch.
 // Smooth pictures have 4 x 4 points for each pixel, and all coordinates are in these
 class Raster {
@@ -117,6 +131,7 @@ public:
 	// Each paint covers the ones before. They are numbered from 1, 0 is none. Colors are 0xAARRGGBB
 	uint addColor(uint32 color);
 	uint addGradient(const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors);
+	uint addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors, bool isSmooth);
 	uint addMask();
 
 	// The next paints show only where this mask is. Each mask lies within the one that was set before it
@@ -125,7 +140,11 @@ public:
 
 	// With one paint the shape has holes where it overlaps itself, else the edge is the border between them
 	void addEdge(const ShapeSegment &segment, uint paint, uint otherPaint = 0) { addEdge(segment, Edge(paint, otherPaint, 0)); }
+	void addGlyphEdge(const ShapeSegment &segment, uint paint) { addEdge(segment, Edge(paint, 0, 1)); }	// These overlap without holes
 	void addStroke(const ShapeCurve &curve, int width, uint paint);
+
+	// Tells if something covers this point, and starts again without paints
+	bool takeHit(int x, int y);
 
 	// The picture is ARGB. A transparent background gives it an alpha channel, without premultiplied colors
 	void draw(Graphics::Surface &picture, uint32 background);
@@ -144,6 +163,7 @@ private:
 			kColor,
 			kLinearGradient,
 			kRadialGradient,
+			kBitmap,
 			kMask
 		};
 
@@ -152,7 +172,10 @@ private:
 		uint32 color = 0;		// Premultiplied, as all here
 		uint mask = 0;
 		int visible = 0;
-		Transform toPaint;		// With 256 steps per pixel
+		Transform toPaint;		// With 256 steps per pixel, 65536 for bitmaps
+		const Bitmap *bitmap = nullptr;
+		ColorTransform colors;	// Of the bitmap
+		bool isSmooth = false, isClipped = false;
 		Common::Array<uint32> ramp;
 		Common::Array<uint32> row;	// The colors of the pixels which were needed
 		Common::Array<int> rowNumbers;
@@ -168,9 +191,12 @@ private:
 	void strokeThin(const ShapeSegment &segment, int depth = 0);
 
 	uint addPaint(const Paint &paint);
+	Transform getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const;
+	static uint32 getBitmapColor(const Paint &paint, const Common::Point32 &place);
 	void togglePaint(uint index, int direction);
 	bool isMasked(const Paint &paint) const;
-	uint32 getColor(Paint &paint, int x, int y) const;
+	uint32 getColor(Paint &paint, int x, int y, int first) const;	// First is where this part of the row begins
+	static void getSides(const Paint &paint, const Common::Point32 &place, int &sideX, int &sideY);
 	void addSpan(int left, int right, int y, Common::Array<uint32> &sums);
 
 	int _width, _scale;
