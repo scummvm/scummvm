@@ -1286,13 +1286,18 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 		image->free();
 		delete image;
 		// Pictures without holes do not use their alpha channel
-		bool isOpaque = true;
-		for (int y = 0; y < result->getSurface().h && isOpaque; y++) {
-			for (int x = 0; x < result->getSurface().w && isOpaque; x++)
-				isOpaque = result->getColorAt(x, y) >> 24 == 255;
+		bool isOpaque = true, isEmpty = true;
+		for (int y = 0; y < result->getSurface().h && (isOpaque || isEmpty); y++) {
+			for (int x = 0; x < result->getSurface().w && (isOpaque || isEmpty); x++) {
+				const uint32 alpha = result->getColorAt(x, y) >> 24;
+				isOpaque &= alpha == 255;
+				isEmpty &= alpha == 0;
+			}
 		}
-		if (isOpaque)
+		if (isOpaque || isEmpty)
 			result->setUseAlpha(false);
+		if (isEmpty)	// Black
+			result->setAlpha(255);
 		return Datum(result);
 	}
 	if (const PropInfo *prop = findProp(_asset, propName)) {
@@ -1445,12 +1450,22 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	view.fitWidth = width;
 	view.fitHeight = height;
 	view.isTransparent = true;
-	view.points = 4;	// The image of the member is always smooth
-	if (channel && _props.contains("quality")) {
+	view.points = 4;
+	view.scaleMode = "showAll";
+	view.originMode = "center";
+	view.originH = view.originV = view.viewH = view.viewV = 0;
+	view.viewScale = view.scale = 1;
+	view.rotation = view.skew = 0;
+	view.color[0] = view.color[1] = view.color[2] = 0;
+	view.alpha = 256;
+	if (!channel)	// The image of the member does not use its settings
+		return view;
+
+	if (_props.contains("quality")) {
 		// The automatic ones look at the speed
 		const Common::String quality = getChannelProp(channel, "quality").asString();
 		view.points = quality.equalsIgnoreCase("low") ? 1 : quality.equalsIgnoreCase("medium") ? 2 : 4;
-	} else if (channel && !getChannelProp(channel, "antialias").asInt()) {
+	} else if (!getChannelProp(channel, "antialias").asInt()) {
 		view.points = 1;
 	}
 	view.scaleMode = getChannelProp(channel, "scaleMode").asString();
@@ -1461,14 +1476,9 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	view.viewV = getChannelProp(channel, "viewV").asFloat();
 	view.viewScale = getChannelProp(channel, "viewScale").asFloat() / 100;
 	view.scale = getChannelProp(channel, "scale").asFloat() / 100;
-	view.rotation = view.skew = 0;
-	view.color[0] = view.color[1] = view.color[2] = 0;
-	view.alpha = 256;
 	const bool isAutoSize = view.scaleMode.equalsIgnoreCase("autoSize");
 	if (isAutoSize)
 		view.originMode = "center";
-	if (!channel)
-		return view;
 
 	const Sprite *sprite = channel->_sprite;
 	view.isTransparent = sprite->_ink == kInkTypeBackgndTrans || sprite->_ink == kInkTypeTransparent || sprite->_ink == kInkTypeBlend;
