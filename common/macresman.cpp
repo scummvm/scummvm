@@ -20,6 +20,7 @@
  */
 
 #include "common/scummsys.h"
+#include "common/algorithm.h"
 #include "common/crc.h"
 #include "common/debug.h"
 #include "common/util.h"
@@ -490,6 +491,88 @@ void MacResManager::writeMacBinary(SeekableWriteStream *outStream, SeekableReadS
 		while ((outStream->pos() % 0x80) != 0)
 			outStream->writeByte(0);
 	}
+}
+
+bool MacResManager::writeResFork(SeekableWriteStream &outStream, const Array<NewResource> &resources) {
+	const uint32 kDataOffset = 256, kMapHeaderSize = 28, kMaxDataSize = 0x1000000;
+
+	MacResTagArray types;
+	Array<uint32> offsets;
+	uint32 dataSize = 0, namesSize = 0;
+	for (const auto &res : resources) {
+		if (find(types.begin(), types.end(), res.type) == types.end())
+			types.push_back(res.type);
+
+		offsets.push_back(dataSize);
+		if (res.data.size() >= kMaxDataSize || dataSize >= kMaxDataSize)
+			return false;
+
+		dataSize += 4 + res.data.size();
+		if (!res.name.empty())
+			namesSize += 1 + MIN<uint32>(res.name.size(), 255);
+	}
+
+	const uint32 typesSize = 2 + 8 * types.size();
+	const uint32 namesOffset = kMapHeaderSize + typesSize + 12 * resources.size();
+	if (namesOffset > 0xffff || namesSize > 0x7fff)
+		return false;
+
+	const uint32 header[] = { kDataOffset, kDataOffset + dataSize, dataSize, namesOffset + namesSize };
+	for (uint32 value : header)
+		outStream.writeUint32BE(value);
+	for (uint32 i = 16; i < kDataOffset; i++)
+		outStream.writeByte(0);
+
+	for (const auto &res : resources) {
+		outStream.writeUint32BE(res.data.size());
+		if (!res.data.empty())
+			outStream.write(res.data.data(), res.data.size());
+	}
+
+	for (uint32 value : header)
+		outStream.writeUint32BE(value);
+	outStream.writeUint32BE(0);	// Next map, only used in memory
+	outStream.writeUint16BE(0);	// File reference, only used in memory
+	outStream.writeUint16BE(0);	// Attributes
+	outStream.writeUint16BE(kMapHeaderSize);
+	outStream.writeUint16BE(namesOffset);
+
+	outStream.writeUint16BE(types.size() - 1);
+	uint32 listOffset = typesSize;
+	for (uint32 type : types) {
+		uint16 count = 0;
+		for (const auto &res : resources)
+			count += res.type == type;
+
+		outStream.writeUint32BE(type);
+		outStream.writeUint16BE(count - 1);
+		outStream.writeUint16BE(listOffset);
+		listOffset += 12 * count;
+	}
+
+	String names;
+	for (uint32 type : types) {
+		for (uint i = 0; i < resources.size(); i++) {
+			const NewResource &res = resources[i];
+			if (res.type != type)
+				continue;
+
+			outStream.writeUint16BE(res.id);
+			outStream.writeUint16BE(res.name.empty() ? 0xffff : names.size());
+			outStream.writeUint32BE((uint32)res.attributes << 24 | offsets[i]);
+			outStream.writeUint32BE(0);	// Handle, only used in memory
+
+			if (!res.name.empty()) {
+				const String name = res.name.substr(0, 255);
+				names += (char)name.size();
+				names += name;
+			}
+		}
+	}
+
+	outStream.writeString(names);
+
+	return !outStream.err();
 }
 
 
@@ -982,6 +1065,20 @@ String MacResManager::getResName(uint32 typeID, uint16 resID) const {
 			return _resLists[typeNum][i].name;
 
 	return "";
+}
+
+byte MacResManager::getResAttributes(uint32 typeID, uint16 resID) const {
+	for (int i = 0; i < _resMap.numTypes; i++) {
+		if (_resTypes[i].id != typeID)
+			continue;
+
+		for (int j = 0; j < _resTypes[i].items; j++) {
+			if (_resLists[i][j].id == resID)
+				return _resLists[i][j].attr;
+		}
+	}
+
+	return 0;
 }
 
 SeekableReadStream *MacResManager::getResource(uint32 typeID, uint16 resID) {

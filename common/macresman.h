@@ -171,6 +171,21 @@ public:
 	 */
 	static void writeMacBinary(SeekableWriteStream *outStream, SeekableReadStream *dataFork, SeekableReadStream *resourceFork, const Common::String &name, const MacFinderInfo &info, TimeDate *created = nullptr, TimeDate *modified = nullptr);
 
+	/** A resource for writeResFork(). */
+	struct NewResource {
+		uint32 type = 0;
+		uint16 id = 0;
+		byte attributes = 0;
+		String name;
+		Array<byte> data;
+	};
+
+	/**
+	 * Write a resource fork to a stream. The types and the resources keep the order of the list.
+	 * @return False if the resources do not fit into a resource fork
+	 */
+	static bool writeResFork(SeekableWriteStream &outStream, const Array<NewResource> &resources);
+
 	/**
 	 * See if a Mac data/resource fork pair exists.
 	 * @param fileName The base file name of the file
@@ -259,6 +274,14 @@ public:
 	 * @return The name of a given resource and an empty string if not present
 	 */
 	String getResName(uint32 typeID, uint16 resID) const;
+
+	/**
+	 * Get the attributes of a given resource
+	 * @param typeID FourCC of the type
+	 * @param resID Resource ID to fetch
+	 * @return The attributes of a given resource and 0 if not present
+	 */
+	byte getResAttributes(uint32 typeID, uint16 resID) const;
 
 	/**
 	 * Get the length in bytes of a given resource
