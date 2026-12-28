@@ -573,10 +573,8 @@ Common::SeekableReadStreamEndian *RIFFArchive::getResource(uint32 tag, uint32 id
 	offset += stringSize + 1;
 	size -= stringSize + 1;
 
-	// 'DIB ' was observed to always have two 0 bytes
-	// other resources such as 'SND ' need alignment to nearest word boundary.
-	bool needsAlignment = offset & 1;
-	if (needsAlignment || tag == MKTAG('D', 'I', 'B', ' ')) {
+	// The data are at an even place in the resource, but the resource can be at an odd one of the file
+	if (!(stringSize & 1)) {
 		offset++;
 		size--;
 	}
