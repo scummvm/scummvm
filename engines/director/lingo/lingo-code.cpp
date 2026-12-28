@@ -334,6 +334,10 @@ void Lingo::popContext(bool aborting) {
 	CFrame *fp = callstack.back();
 	callstack.pop_back();
 
+	// An error can leave values of an expression, they are not the result
+	while (aborting && _state->stack.size() > fp->stackSizeBefore)
+		pop();
+
 	if (_state->stack.size() == fp->stackSizeBefore + 1) {
 		if (!fp->allowRetVal) {
 			debugC(5, kDebugLingoExec, "dropping return value, storing as the result");
@@ -345,21 +349,13 @@ void Lingo::popContext(bool aborting) {
 		if (fp->allowRetVal) {
 			// Don't warn about missing return value if there's an explicit, non-VOID default,
 			// e.g. for factories' mNew method.
-			if (fp->defaultRetVal.type == VOID) {
+			if (fp->defaultRetVal.type == VOID && !aborting) {
 				warning("handler %s did not return value", fp->sp.name->c_str());
 			}
 			push(fp->defaultRetVal);
 		}
 	} else if (_state->stack.size() > fp->stackSizeBefore) {
-		if (aborting) {
-			// Since we're aborting execution, we should expect that some extra
-			// values are left on the stack.
-			while (_state->stack.size() > fp->stackSizeBefore) {
-				pop();
-			}
-		} else {
-			error("handler %s returned extra %d values", fp->sp.name->c_str(), _state->stack.size() - fp->stackSizeBefore);
-		}
+		error("handler %s returned extra %d values", fp->sp.name->c_str(), _state->stack.size() - fp->stackSizeBefore);
 	} else {
 		error("handler %s popped extra %d values", fp->sp.name->c_str(), fp->stackSizeBefore - _state->stack.size());
 	}
