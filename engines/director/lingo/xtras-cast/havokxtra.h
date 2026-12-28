@@ -40,6 +40,11 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 
 } // End of namespace HavokXtra
 
+struct HavokCallback {
+	Common::String handler;
+	Datum script;
+};
+
 // "Havok" physics cast member (D8.5+), it moves the models of a shockwave3d member
 class HavokXtraCastMember : public XtraCastMember {
 public:
@@ -55,7 +60,12 @@ public:
 	Symbol getMethod(const Common::String &methodName) override;
 
 	void initialize(const Common::SharedPtr<W3DWorld> &models, float tolerance, float scale);
-	void shutdown();
+	bool hasFile() const;
+	// With the bodies of the HKE file. Returns false if it is damaged.
+	bool initialize(const Common::SharedPtr<W3DWorld> &models);
+	void shutdown();	// Waits for the end of step()
+	void reset();
+	void step();
 
 	Common::SharedPtr<HavokWorld> _world;	// nullptr if it is not initialized
 	float _tolerance = 0.1f;
@@ -63,6 +73,10 @@ public:
 	float _timeStep = 0.025f;
 	int _subSteps = 5;
 	float _deactivation[2] = { 2.0f, 0.1f };
+	float _drag[2] = { 0, 0 };
+	bool _hasDrag = true;	// In Director it has no effect anymore after the first shutdown() or reset()
+	Common::Array<HavokCallback> _stepCallbacks;	// Also without a world
+	bool _isStepping = false, _isEnding = false;
 };
 
 } // End of namespace Director

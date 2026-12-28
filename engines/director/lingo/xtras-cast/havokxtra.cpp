@@ -26,19 +26,23 @@
  * https://github.com/igorlira/dirplayer-rs
  *
  * Differences to Director:
- * - A body which overlaps another one from the start is moved out of it, there
- *   it is not stopped by the other one.
- * - Bodies with a concave shape which can move use their convex shape.
+ * - Every member has its own bodies and its own scale, in Director there is only
+ *   one world, and a second member which is initialized disturbs the first one.
+ * - A body with a concave shape which can move has a convex one for other concave bodies.
  * - The angular momentum follows the rotation at once, not with the next step.
+ * - It has no crashes: Director ends if the deactivationParameters or the
+ *   dragParameters are set before initialize().
  *
- * Not implemented:
- * - The bodies of a HKE file, which can be the data of the member.
- * - The corrector of a body: its properties are kept, but correctorMoveTo()
- *   moves the body at once or not at all.
+ * The data of a member can be a HKE file, then initialize() makes its bodies. This was only
+ * compared with Director for files made for the tests, no title with one is known.
  *
  *************************************/
 
 #include "director/director.h"
+#include "director/archive.h"
+#include "director/cast.h"
+#include "director/movie.h"
+#include "director/lingo/xtras-cast/havokfile.h"
 #include "director/lingo/xtras-cast/havokxtra.h"
 #include "director/lingo/xtras-cast/physicsvalues.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
@@ -52,13 +56,32 @@ typedef Math::Vector3d Vec;
 
 namespace {
 
+// Moves a body to a place with its velocity
 struct HavokCorrector {
-	Datum values[6] = { Datum(0), Datum(0.1), Datum(5.0), Datum(2), Datum(6), Datum(1.0) };
+	bool isEnabled = false;
+	float threshold = 0, multiplier = 5, maxDistance = 0;
+	int level = 2, maxTries = 6;
+	bool hasTarget = false;
+	Vec point;		// For the center of mass
+	Math::Quaternion rotation;
 };
 
 struct HavokBody : public PhysicsBody {
-	Vec restPosition;
 	HavokCorrector corrector;
+
+	// Where it was at the last tests whether it moves, for a short and a long time
+	struct Rest {
+		Vec position;
+		Math::Quaternion rotation;
+	};
+	Rest rests[2];
+	float reach = -1;	// The square of the half of its size, -1 before the first test
+	int skippedTests = 0;
+	bool isHidden = false;		// From a file, but there is no model for it
+	bool hasNoCollisions = false;
+
+	void wake();
+	bool isResting(bool isShort, bool isLong, float scale);
 };
 
 typedef Common::SharedPtr<HavokBody> HavokBodyPtr;
@@ -91,16 +114,11 @@ typedef Common::SharedPtr<HavokAction> HavokActionPtr;
 
 // A handler which wants to know about collisions of a body
 struct HavokInterest {
-	Common::String name, other;	// The other one can be "all"
-	float frequency, threshold;
-	Common::String handler;
+	Common::String name, other;	// Without the other one it is for all
+	float period, threshold;
+	Common::String handler;		// Can be missing
 	Datum script;
-	double nextTime = 0;
-};
-
-struct HavokCallback {
-	Common::String handler;
-	Datum script;
+	double lastTime = 0;
 };
 
 struct HavokCollision {
@@ -112,36 +130,46 @@ struct HavokCollision {
 } // End of anonymous namespace
 
 struct HavokWorld : public PhysicsSpace {
-	HavokWorld() : PhysicsSpace(kPhysicsExplicit) {}
+	HavokWorld(HavokXtraCastMember *owner) : PhysicsSpace(kPhysicsExplicit), member(owner) {}
 
+	HavokXtraCastMember *member;
 	Common::SharedPtr<W3DWorld> models;
 	Common::Array<HavokActionPtr> actions;
 	Common::Array<HavokInterest> interests;
-	Common::Array<HavokCallback> stepCallbacks;
 	Common::Array<HavokCollision> collisions;	// Of the last step() from Lingo
 	struct Pair {
 		const PhysicsBody *bodies[2];
 		Pair(const PhysicsBody *a, const PhysicsBody *b) : bodies{ a, b } {}
 	};
 	Common::Array<Pair> disabledPairs;
-	float drag[2] = { 0, 0 };
-	float scale = 1;	// Lingo has all moments of a rotation multiplied with the square of it
-	float deactivation = 0;
-	double time = 0;
+	float time = 0;			// Its rounding decides when a body comes to rest
+	double targetTime = 0;	// Where the last step() should have ended
+	float lastTests[2] = { 0, 0 };		// For bodies at rest
 
 	HavokBodyPtr findBody(const Common::String &name) const;
+	Common::Array<HavokBodyPtr> getBodies() const;	// The ones Lingo knows
 	int findAction(HavokActionType type, const Common::String &name) const;
-	void removeBody(uint index);
+	void addBody(const HavokBodyPtr &body);
+	void addFile(const HavokFile &file);
+	void removeBody(const PhysicsBodyPtr &body);
 	void removeAction(uint index);
-	void clear();
+	void removeAll();
 	void setCollision(const PhysicsBody &a, const PhysicsBody &b, bool isEnabled);
-	void addCollisions(Common::Array<HavokInterest> &called, Common::Array<HavokCollision> &details);
+	void reportCollisions();
+	void deactivate();
 
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
 	void applyActions(float step) override;
 	void applyForces() override;
-	bool isResting(PhysicsBody &body, float step) override;
+	void applyDrag();
+	void applySpring(HavokAction &action);
+
+private:
+	void applyDashpot(HavokAction &action, float step);
+	void applyCorrector(HavokBody &body);
+	bool jump(HavokBody &body);
+	void reportCollision(const Common::String *names, const Vec &point, const Vec &normal, float speed);
 };
 
 typedef Common::SharedPtr<HavokWorld> HavokWorldPtr;
@@ -153,10 +181,193 @@ Vec HavokAction::getPointVelocity(int i) const {
 }
 
 HavokBodyPtr HavokWorld::findBody(const Common::String &name) const {
-	for (auto &it : _bodies)
+	for (auto &it : getBodies())
 		if (it->name.equalsIgnoreCase(name))
-			return it.staticCast<HavokBody>();
+			return it;
 	return HavokBodyPtr();
+}
+
+Common::Array<HavokBodyPtr> HavokWorld::getBodies() const {
+	Common::Array<HavokBodyPtr> result;
+	for (auto &it : _bodies)
+		if (!it.staticCast<HavokBody>()->isHidden)
+			result.push_back(it.staticCast<HavokBody>());
+	return result;
+}
+
+void HavokWorld::addBody(const HavokBodyPtr &body) {
+	body->corrector.threshold = 0.1f / _scale;
+	body->corrector.maxDistance = 1 / _scale;
+	body->wake();
+	_bodies.push_back(body);
+}
+
+static Vec rotated(const Math::Quaternion &rotation, Vec vector) {
+	rotation.transform(vector);
+	return vector;
+}
+
+static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const HavokFile::Primitive &primitive, const Vec &offset) {
+	const Vec center = primitive.translation * (1 / file.scale) + offset;
+	Common::Array<Vec> points;
+	if (primitive.type == HavokFile::Primitive::kSphere) {
+		Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(PhysicsShape::kSphere, points));
+		shape->center = center;
+		shape->radius = primitive.radius / file.scale;
+		return shape;
+	}
+
+	if (primitive.type == HavokFile::Primitive::kPlane) {
+		// shortcut: a box of 2 km, needs an own shape if a file has a larger world
+		static const float kSize = 1000;
+		const Vec normal = primitive.normal * (1 / primitive.normal.length());
+		Vec x = Vec::crossProduct(normal, fabsf(normal.x()) < 0.7f ? Vec(1, 0, 0) : Vec(0, 1, 0));
+		x.normalize();
+
+		const Vec y = Vec::crossProduct(normal, x), middle = normal * primitive.distance;
+		for (int i = 0; i < 8; i++)
+			points.push_back(middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize);
+	} else {
+		points = file.geometries[primitive.geometry];
+	}
+
+	for (auto &it : points)
+		it = rotated(primitive.rotation, it) * (1 / file.scale) + center;
+
+	return Common::SharedPtr<PhysicsShape>(new PhysicsShape(primitive.isConvex ? PhysicsShape::kConvex : PhysicsShape::kConcave, points));
+}
+
+// Points which show how far the shape reaches
+static void addPoints(const PhysicsShape &shape, Common::Array<Vec> &points) {
+	points.push_back(shape.vertices);
+	if (shape.type == PhysicsShape::kSphere)
+		for (int i = 0; i < 8; i++)
+			points.push_back(shape.center + Vec(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1) * shape.radius);
+}
+
+static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::Body &source) {
+	Common::Array<Vec> centers;
+	Common::Array<Math::Matrix3> inertias;
+	Vec center;
+	body.mass = 0;
+
+	for (auto &it : source.primitives) {
+		Vec partCenter;
+		Math::Matrix3 inertia;
+		makeShape(file, it, Vec())->getMassProperties(partCenter, inertia, true);
+
+		centers.push_back(partCenter);
+		inertias.push_back(inertia);
+		center += partCenter * it.mass;
+		body.mass += it.mass;
+	}
+
+	body.isFixed = body.mass <= 0;
+	center = body.isFixed ? Vec() : center * (1 / body.mass);
+
+	// The displacement moves the shape, not the center of mass
+	const Vec displacement = source.displacement * (1 / file.scale), offset = displacement - center;
+	Common::Array<Vec> points;
+	Common::Array<Common::SharedPtr<PhysicsShape>> shapes;
+	for (auto &it : source.primitives) {
+		const Common::SharedPtr<PhysicsShape> shape = makeShape(file, it, offset);
+		addPoints(*shape, points);
+		if (!it.hasNoCollisions)
+			shapes.push_back(shape);
+	}
+
+	body.hasNoCollisions = source.hasNoCollisions || shapes.empty();
+	const bool isSimple = shapes.size() == 1 && source.primitives.size() == 1 && (body.isFixed || shapes[0]->type != PhysicsShape::kConcave);
+	if (isSimple) {
+		body.setShape(shapes[0]);
+	} else {
+		body.setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(PhysicsShape::kConvex, points)));
+		for (auto &it : shapes)
+			body.addPart(it);
+	}
+
+	if (!body.isFixed) {
+		Math::Matrix3 inertia;
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) {
+				float sum = 0;
+				for (uint k = 0; k < centers.size(); k++) {
+					const Vec arm = centers[k] - center;
+					const float share = source.primitives[k].mass / body.mass;
+					sum += share * (inertias[k](i, j) + (i == j ? Vec::dotProduct(arm, arm) : 0) - arm.getValue(i) * arm.getValue(j));
+				}
+
+				inertia(i, j) = sum;
+			}
+		}
+
+		body.setInertia(inertia);
+	}
+
+	body.centerOfMass = displacement;
+	body.rotation = source.rotation;
+	body.position = source.translation * (1 / file.scale) - rotated(body.rotation, offset);
+}
+
+void HavokWorld::addFile(const HavokFile &file) {
+	_isRungeKutta = file.isRungeKutta;
+	for (auto &it : file.bodies) {
+		HavokBodyPtr body(new HavokBody());
+		setShapes(*body, file, it);
+
+		const int node = W3DWorld::find(models->_nodes, it.name);
+		body->isHidden = node < 0 || models->_nodes[node]->type != kW3DNodeModel;
+		if (!body->isHidden)
+			body->model = models->_nodes[node];
+		body->name = it.name;
+		body->friction = it.friction;
+		body->restitution = it.restitution;
+		body->linearVelocity = it.linearVelocity * (1 / _scale);
+		body->angularVelocity = it.angularVelocity;
+
+		addBody(body);
+		body->isActive = it.isActive && !body->isFixed;
+		if (!body->isHidden && !body->isFixed)
+			body->updateModel(*models);
+	}
+
+	auto find = [&](const Common::String &name) {
+		for (auto &it : _bodies)
+			if (it->name.equalsIgnoreCase(name))
+				return it;
+
+		return PhysicsBodyPtr();
+	};
+
+	for (auto &it : file.disabledPairs) {
+		const PhysicsBodyPtr a = find(it.names[0]), b = find(it.names[1]);
+		if (a && b)
+			setCollision(*a, *b, false);
+	}
+
+	for (auto &it : file.actions) {
+		static const HavokActionType types[] = { kHavokSpring, kHavokLinearDashpot, kHavokAngularDashpot };
+		HavokActionPtr action(new HavokAction());
+		action->type = types[it.type];
+		action->name = it.name;
+
+		for (int i = 0; i < 2; i++) {
+			action->bodies[i] = find(it.bodies[i]);
+			action->points[i] = it.points[i] * (1 / _scale);
+			if (action->bodies[i])
+				action->points[i] += action->bodies[i]->centerOfMass;
+		}
+
+		action->rotation = it.rotation;
+		action->strength = it.strength;
+		action->damping = it.damping;
+		action->restLength = it.restLength / _scale;
+		action->onCompression = it.onCompression;
+		action->onExtension = it.onExtension;
+
+		if (action->bodies[0])
+			actions.push_back(action);
+	}
 }
 
 int HavokWorld::findAction(HavokActionType type, const Common::String &name) const {
@@ -171,26 +382,31 @@ void HavokWorld::removeAction(uint index) {
 	actions.remove_at(index);
 }
 
-void HavokWorld::removeBody(uint index) {
-	const PhysicsBodyPtr body = _bodies[index];
+void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
 	body->isRemoved = true;
-	_bodies.remove_at(index);
-	for (int i = actions.size() - 1; i >= 0; i--)
-		if (actions[i]->bodies[0] == body || actions[i]->bodies[1] == body)
-			removeAction(i);
+	for (int i = _bodies.size() - 1; i >= 0; i--)
+		if (_bodies[i] == body)
+			_bodies.remove_at(i);
+	for (auto &it : actions)
+		for (int i = 0; i < 2; i++)
+			if (it->bodies[i] == body)
+				it->bodies[i].reset();
+	for (int i = interests.size() - 1; i >= 0; i--)
+		if (interests[i].name.equalsIgnoreCase(body->name) || interests[i].other.equalsIgnoreCase(body->name))
+			interests.remove_at(i);
 	for (int i = disabledPairs.size() - 1; i >= 0; i--)
 		if (disabledPairs[i].bodies[0] == body.get() || disabledPairs[i].bodies[1] == body.get())
 			disabledPairs.remove_at(i);
-	_contacts.clear();	// They may be of this body
+
+	removeContacts();	// They may be of this body
 }
 
-void HavokWorld::clear() {
+// Lingo may still have some of it
+void HavokWorld::removeAll() {
+	while (!actions.empty())
+		removeAction(actions.size() - 1);
 	while (!_bodies.empty())
-		removeBody(_bodies.size() - 1);
-	interests.clear();
-	stepCallbacks.clear();
-	collisions.clear();
-	time = 0;
+		removeBody(PhysicsBodyPtr(_bodies.back()));
 }
 
 void HavokWorld::setCollision(const PhysicsBody &a, const PhysicsBody &b, bool isEnabled) {
@@ -202,115 +418,302 @@ void HavokWorld::setCollision(const PhysicsBody &a, const PhysicsBody &b, bool i
 }
 
 bool HavokWorld::canCollide(const PhysicsBody &a, const PhysicsBody &b) {
+	if (static_cast<const HavokBody &>(a).hasNoCollisions || static_cast<const HavokBody &>(b).hasNoCollisions)
+		return false;
 	for (auto &it : disabledPairs)
 		if ((it.bodies[0] == &a && it.bodies[1] == &b) || (it.bodies[0] == &b && it.bodies[1] == &a))
 			return false;
 	return true;
 }
 
+// What Lingo does with a body
+void HavokBody::wake() {
+	if (isFixed)
+		return;
+	activate();
+	skippedTests = 5;
+}
+
 static bool isMoving(const PhysicsBodyPtr &body) {
 	return body && body->canMove() && body->isActive;
 }
 
-void HavokWorld::applyActions(float step) {
-	applyForces();
-	for (auto &it : actions) {
-		const bool moves[2] = { isMoving(it->bodies[0]), isMoving(it->bodies[1]) };
-		if (it->type == kHavokLinearDashpot) {
-			const Vec distance = it->getPoint(0) - it->getPoint(1);
-			const Vec velocity = (it->bodies[0]->linearVelocity) - (it->bodies[1] ? it->bodies[1]->linearVelocity : Vec());
-			const Vec impulse = (distance * it->strength + velocity * it->damping) * (-151 * step);
-			for (int i = 0; i < 2; i++) {
-				if (moves[i]) {
-					it->bodies[i]->applyImpulse(i ? -impulse : impulse, it->getPoint(i));
-					it->bodies[i]->linearVelocity *= 0.999f;
-					it->bodies[i]->angularVelocity *= 0.999f;
-				}
+// Neither a fixed nor a pinned one
+static bool isFree(const PhysicsBodyPtr &body) {
+	return body && !body->isFixed && !body->isPinned;
+}
+
+// The angle and the axis from a rotation to another one
+static Vec getTurn(const Math::Quaternion &from, const Math::Quaternion &to) {
+	const Math::Quaternion missing = to * from.inverse();
+	const Vec turn(missing.x(), missing.y(), missing.z());
+	const float length = turn.length();
+	float angle = 2 * atan2f(length, missing.w());
+	if (angle > (float)M_PI)
+		angle -= 2 * (float)M_PI;
+	return length > 0 ? turn * (angle / length) : Vec();
+}
+
+void HavokWorld::applyDashpot(HavokAction &action, float step) {
+	const PhysicsBodyPtr &a = action.bodies[0], &b = action.bodies[1];
+	const bool isLinear = action.type == kHavokLinearDashpot;
+
+	// A point of the world keeps the body awake
+	if (!a || action.strength == 0 || !(isMoving(a) || isMoving(b) || (isLinear && !b)))
+		return;
+
+	a->activate();
+	if (b)
+		b->activate();
+
+	if (isLinear) {
+		const Vec distance = action.getPoint(0) - action.getPoint(1);
+		const Vec velocity = a->linearVelocity - (b ? b->linearVelocity : Vec());
+		const Vec impulse = (distance * action.strength + velocity * action.damping) * (-151 * step);
+		for (int i = 0; i < 2; i++) {
+			if (isFree(action.bodies[i])) {
+				action.bodies[i]->applyImpulse(i ? -impulse : impulse, action.getPoint(i));
+				action.bodies[i]->linearVelocity *= 0.999f;
+				action.bodies[i]->angularVelocity *= 0.999f;
 			}
-		} else if (it->type == kHavokAngularDashpot) {
-			const Math::Quaternion target = it->bodies[1] ? Math::Quaternion(it->bodies[1]->rotation * it->rotation) : it->rotation;
-			const Math::Quaternion missing = target * it->bodies[0]->rotation.inverse();
-			Vec turn(missing.x(), missing.y(), missing.z());
-			const float length = turn.length();
-			float angle = 2 * atan2f(length, missing.w());
-			if (angle > (float)M_PI)
-				angle -= 2 * (float)M_PI;
-			turn = length > 0 ? turn * (angle / length) : Vec();
-			const Vec velocity = it->bodies[0]->angularVelocity - (it->bodies[1] ? it->bodies[1]->angularVelocity : Vec());
-			const Vec impulse = (turn * it->strength - velocity * it->damping) * (200 * step / (scale * scale));
-			for (int i = 0; i < 2; i++)
-				if (moves[i])
-					it->bodies[i]->applyAngularImpulse(i ? -impulse : impulse);
+		}
+	} else {
+		const Vec turn = getTurn(a->rotation, b ? Math::Quaternion(b->rotation * action.rotation) : action.rotation);
+		const Vec velocity = a->angularVelocity - (b ? b->angularVelocity : Vec());
+		const Vec impulse = (turn * action.strength - velocity * action.damping) * (200 * step / (_scale * _scale));
+		for (int i = 0; i < 2; i++)
+			if (isFree(action.bodies[i]))
+				action.bodies[i]->applyAngularImpulse(i ? -impulse : impulse);
+	}
+}
+
+// If it is too far away, the body is put to the first free place on the way back
+bool HavokWorld::jump(HavokBody &body) {
+	const HavokCorrector &corrector = body.corrector;
+	const Vec distance = corrector.point - body.getMassPoint();
+	for (int i = 0; i < corrector.maxTries; i++) {
+		// With more than two tries the rotation of the later ones goes too far back
+		const Math::Quaternion rotation = i == 0 ? corrector.rotation : body.rotation.slerpQuat(corrector.rotation, 1 - i * (corrector.maxTries - 1));
+		const Vec position = corrector.point - distance * ((float)i / corrector.maxTries) - rotated(rotation, body.centerOfMass);
+		if (!isBlocked(body, position, rotation)) {
+			body.position = position;
+			body.rotation = rotation;
+			return true;
 		}
 	}
+
+	return false;
+}
+
+void HavokWorld::applyCorrector(HavokBody &body) {
+	HavokCorrector &corrector = body.corrector;
+	if (!corrector.isEnabled || !corrector.hasTarget)
+		return;
+
+	Vec distance = corrector.point - body.getMassPoint();
+	if (distance.length() <= corrector.maxDistance) {
+		distance *= corrector.multiplier;
+		body.linearVelocity = distance;
+		const Vec turn = getTurn(body.rotation, corrector.rotation);
+		body.angularVelocity = turn.length() > 0.001f ? turn * corrector.multiplier : Vec();
+	} else {
+		jump(body);
+	}
+
+	// Here it is the new speed which is compared with the threshold, as in Director
+	if (distance.length() < corrector.threshold && corrector.level != 0) {
+		corrector.hasTarget = false;
+		if (corrector.level == 2)
+			body.linearVelocity = body.angularVelocity = Vec();
+	}
+}
+
+static void callScript(const Common::String &handler, const Datum &script, const Datum &arg) {
+	g_lingo->push(script);
+	g_lingo->push(arg);
+	g_lingo->executeHandler(handler, 2);
+}
+
+void HavokWorld::applyActions(float step) {
+	applyDrag();
+
+	// The handlers can do anything, also end this world
+	const Common::Array<HavokCallback> callbacks = member->_stepCallbacks;
+	for (auto &it : callbacks)
+		if (!member->_isEnding)
+			callScript(it.handler, it.script, Datum(time + step));
+
+	for (uint i = 0; i < actions.size(); i++) {
+		if (actions[i]->type == kHavokSpring)
+			applySpring(*actions[i]);
+		else
+			applyDashpot(*actions[i], step);
+	}
+
+	for (auto &it : _bodies)
+		applyCorrector(*it.staticCast<HavokBody>());
 }
 
 void HavokWorld::applyForces() {
+	applyDrag();
+	for (auto &it : actions)
+		if (it->type == kHavokSpring)
+			applySpring(*it);
+}
+
+void HavokWorld::applyDrag() {
+	if (!member->_hasDrag)
+		return;
+
 	for (auto &body : _bodies) {
 		if (!isMoving(body))
 			continue;
-		body->force -= body->linearVelocity * drag[0];
-		body->torque -= body->angularVelocity * (drag[1] / (scale * scale));
-	}
-	for (auto &it : actions) {
-		if (it->type != kHavokSpring)
-			continue;
-		const Vec offset = it->getPoint(1) - it->getPoint(0);
-		const float length = offset.length();
-		if (length == 0 || (length < it->restLength && !it->onCompression) || (length > it->restLength && !it->onExtension))
-			continue;
-		const Vec direction = offset * (1 / length);
-		const float speed = Vec::dotProduct(it->getPointVelocity(0) - it->getPointVelocity(1), direction);
-		const Vec force = direction * ((length - it->restLength) * it->strength - speed * it->damping);
-		for (int i = 0; i < 2; i++) {
-			if (isMoving(it->bodies[i])) {
-				it->bodies[i]->force += i ? -force : force;
-				it->bodies[i]->torque += Vec::crossProduct(it->getPoint(i) - it->bodies[i]->getMassPoint(), i ? -force : force);
-			}
-		}
+		body->force -= body->linearVelocity * member->_drag[0];
+		body->torque -= body->angularVelocity * (member->_drag[1] / (_scale * _scale));
 	}
 }
 
-// shortcut: in Director the time varies, this is what it needs most of the time. It
-// also depends a little on the second of the deactivationParameters.
-bool HavokWorld::isResting(PhysicsBody &body, float step) {
-	Vec &restPosition = static_cast<HavokBody &>(body).restPosition;
-	if ((body.position - restPosition).length() > _tolerance * 0.01f || body.angularVelocity.length() > 0.05f) {
-		restPosition = body.position;
-		body.restTime = 0;
+void HavokWorld::applySpring(HavokAction &action) {
+	if (action.strength == 0 || !action.bodies[0])
+		return;
+
+	const Vec offset = action.getPoint(1) - action.getPoint(0);
+	const float length = offset.length();
+	if (length == 0 || (length < action.restLength && !action.onCompression) || (length > action.restLength && !action.onExtension))
+		return;
+
+	const Vec direction = offset * (1 / length);
+	const float speed = Vec::dotProduct(action.getPointVelocity(0) - action.getPointVelocity(1), direction);
+	const Vec force = direction * ((length - action.restLength) * action.strength - speed * action.damping);
+	for (int i = 0; i < 2; i++) {
+		if (!action.bodies[i] || action.bodies[i]->isFixed)
+			continue;
+
+		action.bodies[i]->activate();
+		action.bodies[i]->force += i ? -force : force;
+		action.bodies[i]->torque += Vec::crossProduct(action.getPoint(i) - action.bodies[i]->getMassPoint(), i ? -force : force);
+	}
+}
+
+// Whether it has not moved since the last test. All limits are in meters.
+bool HavokBody::isResting(bool isShort, bool isLong, float scale) {
+	const Rest now = { position, rotation };
+	if (reach < 0) {
+		updateWorld();
+		reach = (bounds.high - bounds.low).getSquareMagnitude() * 0.25f * scale * scale;
+		rests[0] = rests[1] = now;
 		return false;
 	}
-	body.restTime += step;
-	return deactivation > 0 && body.restTime * deactivation > 7;
-}
 
-static bool isName(const Common::String &name, const Common::String &wanted) {
-	return wanted.equalsIgnoreCase("all") || name.equalsIgnoreCase(wanted);
-}
-
-// What the handlers have to be told about the last step
-void HavokWorld::addCollisions(Common::Array<HavokInterest> &called, Common::Array<HavokCollision> &details) {
-	for (auto &contact : _contacts) {
-		if (contact.impulse <= 0)
-			continue;
-		for (auto &it : interests) {
-			const int first = contact.bodies[0]->name.equalsIgnoreCase(it.name) && isName(contact.bodies[1]->name, it.other) ? 0 : 1;
-			if (first == 1 && !(contact.bodies[1]->name.equalsIgnoreCase(it.name) && isName(contact.bodies[0]->name, it.other)))
-				continue;
-			if (contact.speed >= it.threshold && time >= it.nextTime) {
-				HavokCollision collision = { { contact.bodies[first]->name, contact.bodies[1 - first]->name }, contact.point,
-						first ? -contact.normal : contact.normal, contact.speed };
-				collisions.push_back(collision);
-				called.push_back(it);
-				details.push_back(collision);
-				it.nextTime = it.frequency > 0 ? time + 1 / it.frequency : 0;
-			}
-			break;	// The first one decides
-		}
+	if (skippedTests > 0) {
+		skippedTests--;
+		return false;
 	}
+
+	static const float limits[2] = { 0.0001f, 0.01f }, turnLimits[2] = { 0.000025f, 0.04f };
+	for (int i = 0; i < 2; i++) {
+		if (!(i ? isLong : isShort))
+			continue;
+
+		const Math::Quaternion turn = rests[i].rotation - rotation;
+		if ((rests[i].position - position).getSquareMagnitude() * scale * scale < limits[i] && turn.dotProduct(turn) * reach < turnLimits[i])
+			return true;
+
+		rests[i] = now;
+	}
+
+	return false;
+}
+
+// Once for each step() from Lingo
+void HavokWorld::deactivate() {
+	bool isTime[2];
+	for (int i = 0; i < 2; i++) {
+		isTime[i] = member->_deactivation[i] > 0 && (double)time - lastTests[i] > 1 / member->_deactivation[i];
+		if (isTime[i])
+			lastTests[i] = time;
+	}
+
+	if (!isTime[0] && !isTime[1])
+		return;
+	for (auto &it : _bodies)
+		if (!it->isFixed && it->isActive && it.staticCast<HavokBody>()->isResting(isTime[0], isTime[1], _scale))
+			it->isActive = false;	// It keeps its velocity for the next time
+}
+
+static Datum makeCollision(const HavokCollision &collision) {
+	Datum list = makeList();
+	list.u.farr->arr.push_back(Datum(collision.names[0]));
+	list.u.farr->arr.push_back(Datum(collision.names[1]));
+	list.u.farr->arr.push_back(makeVector(collision.point));
+	list.u.farr->arr.push_back(makeVector(collision.normal));
+	list.u.farr->arr.push_back(Datum(collision.speed));
+	return list;
+}
+
+// All interests in the two bodies are told about it
+void HavokWorld::reportCollision(const Common::String *names, const Vec &point, const Vec &normal, float speed) {
+	const Common::Array<HavokInterest> called = interests;
+	float unit = 1;
+	for (auto &it : called) {
+		if (member->_isEnding)
+			return;
+
+		const bool isAll = it.other.empty();
+		bool isWanted = false;
+		for (int i = 0; i < 2; i++)
+			isWanted |= it.name.equalsIgnoreCase(names[i]) && (isAll || it.other.equalsIgnoreCase(names[1 - i]));
+		if (!isWanted)
+			continue;
+
+		// Director converts the same point again for each of them
+		const HavokCollision collision = { { it.name, isAll ? names[1] : it.other }, point * unit, normal, speed };
+		unit /= _scale;
+		collisions.push_back(collision);
+		if (!it.handler.empty())
+			callScript(it.handler, it.script, makeCollision(collision));
+	}
+}
+
+// Of the last part of a step
+void HavokWorld::reportCollisions() {
+	struct Event {
+		Common::String names[2];
+		Vec point, normal;
+		float speed;
+	};
+
+	Common::Array<Event> events;
+	for (auto &contact : _contacts) {
+		const float speed = contact.speed * _scale;
+		int first = -1;
+		for (int i = 0; i < 2 && first < 0; i++) {
+			const Common::String &name = contact.bodies[i]->name, &other = contact.bodies[1 - i]->name;
+			for (auto &it : interests) {
+				if (!it.name.equalsIgnoreCase(name) || !(it.other.empty() || it.other.equalsIgnoreCase(other)) || speed < it.threshold)
+					continue;
+
+				const double passed = targetTime - it.lastTime;
+				if (i ? passed > it.period : passed >= it.period) {
+					it.lastTime = targetTime;
+					first = i;
+					break;
+				}
+			}
+		}
+
+		if (first >= 0)
+			events.push_back({ { contact.bodies[first]->name, contact.bodies[1 - first]->name }, contact.point, first ? -contact.normal : contact.normal, speed });
+	}
+
+	for (auto &it : events)
+		reportCollision(it.names, it.point, it.normal, it.speed);
 }
 
 // Lingo
+
+// The smallest mass, tolerance and so on
+static const float kSmallestValue = 0.0001f;
 
 static const char *const havokBodyProps[] = {
 	"name", "position", "rotation", "mass", "restitution", "friction", "active", "pinned", "linearVelocity", "angularVelocity",
@@ -322,6 +725,118 @@ enum {
 };
 
 static const char *const havokCorrectorProps[] = { "enabled", "threshold", "multiplier", "level", "maxTries", "maxDistance", nullptr };
+enum {
+	kCorrectorEnabled, kCorrectorThreshold, kCorrectorMultiplier, kCorrectorLevel, kCorrectorMaxTries, kCorrectorMaxDistance
+};
+
+// These report an error and return false for other types
+
+static bool fail(const char *error) {
+	g_lingo->lingoError("%s", error);
+	return false;
+}
+
+static bool checkInt(const Datum &value, int &result) {
+	if (!isNumber(value))
+		return fail("Integer expected");
+	result = value.type == INT ? value.u.i : (int)roundf(value.asFloat());
+	return true;
+}
+
+static bool checkFloat(const Datum &value, float &result) {
+	if (!isNumber(value))
+		return fail("Floating point number expected");
+	result = value.asFloat();
+	return true;
+}
+
+static bool checkString(const Datum &value, Common::String &result) {
+	if (value.type != STRING)
+		return fail("String expected");
+	result = value.asString();
+	return true;
+}
+
+static bool checkSymbol(const Datum &value, Common::String &result) {
+	if (value.type != SYMBOL)
+		return fail("Symbol expected");
+	result = *value.u.s;
+	return true;
+}
+
+// A list with an axis, which does not have to be normalized, and an angle
+// The angle is never more than 180 degrees
+static Datum makeTurn(const Math::Quaternion &rotation) {
+	return makeRotation(rotation.w() < 0 ? Math::Quaternion(-rotation.x(), -rotation.y(), -rotation.z(), -rotation.w()) : rotation);
+}
+
+static bool checkRotation(const Datum &value, Math::Quaternion &rotation) {
+	if (value.type != ARRAY)
+		return fail("Wrong type");
+
+	const Common::Array<Datum> &list = value.u.farr->arr;
+	Vec axis;
+	float angle;
+
+	if (list.empty())
+		return fail("Value out of range");
+	if (!checkVector(list[0], axis))
+		return false;
+	if (list.size() < 2)
+		return fail("Value out of range");
+
+	return checkFloat(list[1], angle) && getRotation(value, rotation);
+}
+
+// object.vector[1] is getProp(object, #vector, 1), and so on for the elements of a list
+static void m_getElementOf(int nargs) {
+	const int index = g_lingo->pop().asInt();
+	const Common::String name = g_lingo->pop().asString();
+	AbstractObject *me = g_lingo->_state->me.u.obj;
+	Datum result;
+	if (!me->hasProp(name)) {
+		fail("Property not found");
+	} else {
+		const Datum value = me->getProp(name);
+		if (const VectorObject *vector = LingoValues::toVector(value)) {
+			if (index >= 1 && index <= 3)
+				result = Datum(vector->_vector.getValue(index - 1));
+			else
+				fail("Index out of range");
+		} else if (value.type == ARRAY && index >= 1 && index <= (int)value.u.farr->arr.size()) {
+			result = value.u.farr->arr[index - 1];
+		} else {
+			fail("Index out of range");
+		}
+	}
+
+	g_lingo->push(result);
+}
+
+static void m_setElementOf(int nargs) {
+	const Datum element = g_lingo->pop();
+	const int index = g_lingo->pop().asInt();
+	const Common::String name = g_lingo->pop().asString();
+	AbstractObject *me = g_lingo->_state->me.u.obj;
+	const Datum value = me->hasProp(name) ? me->getProp(name) : Datum();
+	Vec vector;
+	float number;
+	if (getVector(value, vector)) {
+		if (index < 1 || index > 3) {
+			fail("Index out of range");
+		} else if (checkFloat(element, number)) {
+			vector.setValue(index - 1, number);
+			me->setProp(name, makeVector(vector));
+		}
+	} else if (value.type == ARRAY && index >= 1 && index <= (int)value.u.farr->arr.size()) {
+		value.u.farr->arr[index - 1] = element;
+		me->setProp(name, value);
+	} else {
+		fail("Index out of range");
+	}
+
+	g_lingo->pushVoid();
+}
 
 namespace {
 
@@ -384,18 +899,32 @@ public:
 } // End of anonymous namespace
 
 Datum HavokBodyObject::getProp(const Common::String &propName) {
-	if (_isCorrector)
-		return _body->corrector.values[findName(havokCorrectorProps, propName)];
-
 	const HavokBody &body = *_body;
-	const float unit = _world->scale * _world->scale;
+	if (_isCorrector) {
+		switch (findName(havokCorrectorProps, propName)) {
+		case kCorrectorEnabled:
+			return Datum(body.corrector.isEnabled);
+		case kCorrectorThreshold:
+			return Datum(body.corrector.threshold);
+		case kCorrectorMultiplier:
+			return Datum(body.corrector.multiplier);
+		case kCorrectorLevel:
+			return Datum(body.corrector.level);
+		case kCorrectorMaxTries:
+			return Datum(body.corrector.maxTries);
+		default:
+			return Datum(body.corrector.maxDistance);
+		}
+	}
+
+	const float unit = _world->_scale * _world->_scale;
 	switch (findName(havokBodyProps, propName)) {
 	case kHavokName:
 		return Datum(body.name);
 	case kHavokPosition:
 		return makeVector(body.position);
 	case kHavokRotation:
-		return makeRotation(body.rotation);
+		return makeTurn(body.rotation);
 	case kHavokMass:
 		return Datum(body.mass);
 	case kHavokRestitution:
@@ -435,55 +964,92 @@ Datum HavokBodyObject::getPropRef(const Common::String &propName) {
 }
 
 void HavokBodyObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	HavokBody &body = *_body;
+	Vec vector;
+	float number;
+	int integer;
 	if (_isCorrector) {
-		_body->corrector.values[findName(havokCorrectorProps, propName)] = value;
+		HavokCorrector &corrector = body.corrector;
+		const int prop = findName(havokCorrectorProps, propName);
+		if (prop == kCorrectorEnabled || prop == kCorrectorLevel || prop == kCorrectorMaxTries) {
+			if (!checkInt(value, integer))
+				return;
+
+			if ((prop == kCorrectorLevel && (integer < 0 || integer > 3)) || (prop == kCorrectorMaxTries && integer < 1)) {
+				fail("Value out of range");
+			} else if (prop == kCorrectorEnabled) {
+				if (integer == 0)
+					corrector.hasTarget = false;
+				if (integer == 0 || integer == 1)
+					corrector.isEnabled = integer == 1;
+			} else {
+				(prop == kCorrectorLevel ? corrector.level : corrector.maxTries) = integer;
+			}
+		} else if (checkFloat(value, number)) {
+			if (number < kSmallestValue)
+				fail("Value out of range");
+			else
+				(prop == kCorrectorThreshold ? corrector.threshold : (prop == kCorrectorMultiplier ? corrector.multiplier : corrector.maxDistance)) = number;
+		}
+
 		return;
 	}
 
-	HavokBody &body = *_body;
-	Vec vector;
 	const int prop = findName(havokBodyProps, propName);
 	switch (prop) {
 	case kHavokPosition:
-		if (getVector(value, vector))
+		if (checkVector(value, vector) && !body.isFixed)
 			body.position = vector;
 		break;
-	case kHavokRotation:
-		getRotation(value, body.rotation);
-		break;
-	case kHavokMass:
-	case kHavokRestitution:
-	case kHavokFriction: {
-		const float number = value.asFloat();
-		if (number < 0 || (number == 0 && prop == kHavokMass)) {
-			g_lingo->lingoError("Value out of range");
-			return;
-		}
-		(prop == kHavokMass ? body.mass : (prop == kHavokFriction ? body.friction : body.restitution)) = number;
+
+	case kHavokRotation: {
+		Math::Quaternion rotation;
+		if (value.type != ARRAY)
+			fail("Value out of range");
+		else if (checkRotation(value, rotation) && !body.isFixed)
+			body.rotation = rotation;
 		break;
 	}
+
+	case kHavokMass:
+	case kHavokRestitution:
+	case kHavokFriction:
+		if (!checkFloat(value, number))
+			return;
+
+		if (number < 0 || (prop == kHavokMass && (number < kSmallestValue || body.isFixed)))
+			fail("Value out of range");
+		else
+			(prop == kHavokMass ? body.mass : (prop == kHavokFriction ? body.friction : body.restitution)) = number;
+		break;
 	case kHavokActive:
-		if (value.asInt()) {
-			body.activate();
-		} else if (!body.isFixed) {
-			body.isActive = false;
-			body.force = body.torque = Vec();
-		}
+		if (!checkInt(value, integer) || body.isFixed)
+			return;
+
+		if (integer == 1)
+			body.wake();
+		else
+			body.isActive = false;	// It goes on with the same velocity later
 		break;
 	case kHavokPinned:
 		// It moves again once it gets a velocity
-		if (body.isFixed)
-			break;
+		if (!checkInt(value, integer) || body.isFixed)
+			return;
+
 		body.stop();
-		body.isPinned = value.asInt() != 0;
-		body.isActive = !body.isPinned;
+		body.isPinned = integer == 1;
+		if (body.isPinned)
+			body.isActive = false;
+		else
+			body.wake();
 		break;
 	case kHavokLinearVelocity:
 	case kHavokAngularVelocity:
 	case kHavokLinearMomentum:
 	case kHavokAngularMomentum:
-		if (!getVector(value, vector))
-			break;
+		if (!checkVector(value, vector))
+			return;
+
 		if (prop == kHavokLinearVelocity)
 			body.linearVelocity = vector;
 		else if (prop == kHavokAngularVelocity)
@@ -491,10 +1057,13 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		else if (prop == kHavokLinearMomentum && !body.isFixed)
 			body.linearVelocity = vector * (1 / body.mass);
 		else if (prop == kHavokAngularMomentum)
-			body.setAngularMomentum(vector * (1 / (_world->scale * _world->scale)));
-		body.activate();
+			body.setAngularMomentum(vector * (1 / (_world->_scale * _world->_scale)));
+
+		body.wake();
 		break;
-	default:	// Setting the centerOfMass has no effect, see shiftCenterOfMass()
+
+	default:	// See shiftCenterOfMass() for the centerOfMass
+		fail("Access not supported");
 		break;
 	}
 }
@@ -506,15 +1075,16 @@ static HavokBodyObject *getBodyObject() {
 // The vectors which all methods of a body start with. Reports an error, and returns nullptr, if they are missing.
 static HavokBody *getBodyVectors(int nargs, int count, Common::Array<Datum> &args, Vec *vectors) {
 	args = LingoValues::popArgs(nargs);
-	if (nargs < count) {
-		g_lingo->lingoError(count == 1 ? "One parameter expected" : "Two parameters expected");
+	if (nargs != count) {
+		fail(count == 1 ? "One parameter expected" : "Two parameters expected");
 		return nullptr;
 	}
 	for (int i = 0; i < count; i++)
 		if (!checkVector(args[i], vectors[i]))
 			return nullptr;
 	HavokBody *body = getBodyObject()->_body.get();
-	return body->isRemoved ? nullptr : body;
+
+	return body;
 }
 
 enum HavokPush {
@@ -532,9 +1102,17 @@ static void m_push(int nargs) {
 	Common::Array<Datum> args;
 	Vec vectors[2];
 	HavokBody *body = getBodyVectors(nargs, type == kPushForceAtPoint || type == kPushImpulseAtPoint ? 2 : 1, args, vectors);
-	const float scale = getBodyObject()->_world->scale;
-	if (body && !body->isFixed) {
-		body->activate();
+	const float scale = getBodyObject()->_world->_scale;
+
+	if (body) {
+		// A fixed body keeps the force, but an impulse stops it
+		if (!body->isFixed)
+			body->wake();
+		else if (type == kPushAngularImpulse)
+			body->angularVelocity = Vec();
+		else if (type == kPushImpulse || type == kPushImpulseAtPoint)
+			body->linearVelocity = Vec();
+
 		switch (type) {
 		case kPushForceAtPoint:
 			body->torque += Vec::crossProduct(body->toWorld(vectors[1]) - body->getMassPoint(), vectors[0]);
@@ -562,68 +1140,80 @@ static void m_push(int nargs) {
 static void m_shiftCenterOfMass(int nargs) {
 	Common::Array<Datum> args;
 	Vec offset;
-	if (HavokBody *body = getBodyVectors(nargs, 1, args, &offset))
+	HavokBody *body = getBodyVectors(nargs, 1, args, &offset);
+	if (body && !body->isFixed)
 		body->centerOfMass += offset;
 	g_lingo->pushVoid();
 }
 
-enum HavokMove {
-	kMoveAttempt,		// Only if there is nothing, returns whether it was moved
-	kMoveInterpolating,	// As far as it goes, returns this part of the way
-	kMoveCorrector
-};
-
-template<HavokMove type>
+// attemptMoveTo() returns whether there was nothing in the way, interpolatingMoveTo() how far it went
+template<bool isInterpolating>
 static void m_moveTo(int nargs) {
-	Common::Array<Datum> args;
-	Vec position;
-	HavokBody *body = getBodyVectors(nargs, 1, args, &position);
-	if (!body) {
-		g_lingo->pushVoid();
-		return;
-	}
-	Math::Quaternion rotation = body->rotation;
-	if (args.size() > 1 && !PhysicsValues::getRotation(args[1], rotation)) {
-		g_lingo->lingoError("Invalid parameter");
-		g_lingo->pushVoid();
-		return;
-	}
-
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	HavokBody &body = *getBodyObject()->_body;
 	PhysicsSpace &world = *getBodyObject()->_world;
-	const Vec from = body->position;
-	const Math::Quaternion fromRotation = body->rotation;
-	if (type == kMoveInterpolating) {
-		static const int kSteps = 64;
-		float good = 0, bad = 0;
-		for (int i = 1; i <= kSteps && bad == 0; i++) {
-			const float amount = (float)i / kSteps;
-			(world.isBlocked(*body, from + (position - from) * amount, fromRotation.slerpQuat(rotation, amount)) ? bad : good) = amount;
-		}
-		for (int i = 0; i < 12 && bad > 0; i++) {
-			const float amount = (good + bad) * 0.5f;
-			(world.isBlocked(*body, from + (position - from) * amount, fromRotation.slerpQuat(rotation, amount)) ? bad : good) = amount;
-		}
-		body->position = from + (position - from) * good;
-		body->rotation = fromRotation.slerpQuat(rotation, good);
-		body->activate();
-		g_lingo->push(Datum(good));
+	Vec position;
+	Math::Quaternion rotation;
+
+	if (nargs != 2)
+		fail("Two parameters expected");
+	if (nargs != 2 || (!body.isFixed && (!checkVector(args[0], position) || !checkRotation(args[1], rotation)))) {
+		g_lingo->pushVoid();
 		return;
 	}
 
-	bool isMoved = !world.isBlocked(*body, position, rotation);
-	if (type == kMoveCorrector) {
-		isMoved = isMoved && body->corrector.values[0].asInt() != 0;
-		if (body->corrector.values[0].asInt() != 0)
-			warning("STUB: Havok: correctorMoveTo() moves '%s' at once", body->name.c_str());
+	const Vec from = body.position;
+	const Math::Quaternion fromRotation = body.rotation;
+	float part = 0;
+	if (!body.isFixed) {
+		if (!world.isBlocked(body, position, rotation)) {
+			part = 1;
+		} else if (isInterpolating) {
+			float step = 0.5f;
+			for (int i = 0; i < 9; i++, step *= 0.5f)
+				if (!world.isBlocked(body, from + (position - from) * (part + step), fromRotation.slerpQuat(rotation, part + step)))
+					part += step;
+		}
 	}
-	if (isMoved) {
-		body->position = position;
-		body->rotation = rotation;
-		body->activate();
-		if (type == kMoveCorrector)
-			body->stop();
+
+	// A pinned one only has the result
+	if (part > 0 && !body.isPinned) {
+		body.position = part == 1 ? position : from + (position - from) * part;
+		body.rotation = part == 1 ? rotation : fromRotation.slerpQuat(rotation, part);
 	}
-	g_lingo->push(type == kMoveCorrector ? Datum(isMoved ? 1.0 : 0.0) : Datum(isMoved));
+
+	g_lingo->push(isInterpolating ? Datum(part) : Datum(part == 1));
+}
+
+// correctorMoveTo(position, rotation [, linearVelocity, angularVelocity [, ...]]). The step() moves
+// it. Director does not use the velocities it should have at the end, and nothing else after them.
+static void m_correctorMoveTo(int nargs) {
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	HavokBody &body = *getBodyObject()->_body;
+	Vec position, vector;
+	Math::Quaternion rotation;
+	if (!body.corrector.isEnabled) {
+		g_lingo->push(Datum(0.0));
+		return;
+	}
+
+	bool isValid = nargs == 2 || nargs == 4 || nargs == 6;
+	if (!isValid)
+		fail("Wrong number of parameters");
+
+	isValid = isValid && checkVector(args[0], position) && checkRotation(args[1], rotation);
+	for (int i = 2; i < nargs && isValid; i++)
+		isValid = checkVector(args[i], vector);
+	if (!isValid) {
+		g_lingo->pushVoid();
+		return;
+	}
+
+	body.corrector.point = position + rotated(rotation, body.centerOfMass);
+	body.corrector.rotation = rotation;
+	body.corrector.hasTarget = true;
+	body.wake();
+	g_lingo->push(Datum(1.0));
 }
 
 static const MethodProto havokBodyMethods[] = {
@@ -633,15 +1223,18 @@ static const MethodProto havokBodyMethods[] = {
 	{ "applyImpulse",			m_push<kPushImpulse>,				-1, 0, 850 },
 	{ "applyImpulseAtPoint",	m_push<kPushImpulseAtPoint>,		-1, 0, 850 },
 	{ "applyTorque",			m_push<kPushTorque>,				-1, 0, 850 },
-	{ "attemptMoveTo",			m_moveTo<kMoveAttempt>,				-1, 0, 850 },
-	{ "correctorMoveTo",		m_moveTo<kMoveCorrector>,			-1, 0, 850 },
-	{ "interpolatingMoveTo",	m_moveTo<kMoveInterpolating>,		-1, 0, 850 },
+	{ "attemptMoveTo",			m_moveTo<false>,					-1, 0, 850 },
+	{ "correctorMoveTo",		m_correctorMoveTo,					-1, 0, 850 },
+	{ "getProp",				m_getElementOf,						2, 2, 850 },
+	{ "getPropRef",				m_getElementOf,						2, 2, 850 },
+	{ "interpolatingMoveTo",	m_moveTo<true>,						-1, 0, 850 },
+	{ "setProp",				m_setElementOf,						3, 3, 850 },
 	{ "shiftCenterOfMass",		m_shiftCenterOfMass,				-1, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
 Symbol HavokBodyObject::getMethod(const Common::String &methodName) {
-	return _isCorrector ? Symbol() : findMethod(havokBodyMethods, methodName, this);
+	return _isCorrector || _body->isRemoved ? Symbol() : findMethod(havokBodyMethods, methodName, this);
 }
 
 bool HavokActionObject::hasProp(const Common::String &propName) {
@@ -658,12 +1251,16 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 	case kActionPointA:
 		return makeVector(_action->points[0]);
 	case kActionPointB:
+		// For a spring Director adds the center of mass of the wrong body
+		if (_action->type == kHavokSpring && _action->bodies[0] && _action->bodies[1])
+			return makeVector(_action->points[1] + _action->bodies[0]->centerOfMass - _action->bodies[1]->centerOfMass);
+
 		return makeVector(_action->points[1]);
 	case kActionStrength:
 	case kActionElasticity:
 		return Datum(_action->strength);
 	case kActionRotation:	// Director has no numbers in it as long as it was not set
-		return makeRotation(_action->rotation);
+		return makeTurn(_action->rotation);
 	case kActionRestLength:
 		return Datum(_action->restLength);
 	case kActionOnCompression:
@@ -676,67 +1273,91 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 }
 
 void HavokActionObject::setProp(const Common::String &propName, const Datum &value, bool force) {
-	switch (findName(havokActionProps, propName)) {
-	case kActionDamping:
-		_action->damping = value.asFloat();
-		break;
+	const int prop = findName(havokActionProps, propName);
+	float number;
+	int integer;
+
+	switch (prop) {
 	case kActionPointA:
-		getVector(value, _action->points[0]);
-		break;
 	case kActionPointB:
-		getVector(value, _action->points[1]);
+		checkVector(value, _action->points[prop - kActionPointA]);
 		break;
+
+	case kActionRotation:
+		checkRotation(value, _action->rotation);
+		break;
+
+	case kActionDamping:
 	case kActionStrength:
 	case kActionElasticity:
-		_action->strength = value.asFloat();
-		break;
-	case kActionRotation:
-		getRotation(value, _action->rotation);
-		break;
 	case kActionRestLength:
-		_action->restLength = value.asFloat();
+		if (!checkFloat(value, number))
+			return;
+
+		if (prop == kActionRestLength && number < 0)
+			fail("Value out of range");
+		else
+			(prop == kActionDamping ? _action->damping : (prop == kActionRestLength ? _action->restLength : _action->strength)) = number;
 		break;
 	case kActionOnCompression:
-		_action->onCompression = value.asInt() != 0;
-		break;
 	case kActionOnExtension:
-		_action->onExtension = value.asInt() != 0;
+		if (checkInt(value, integer))
+			(prop == kActionOnCompression ? _action->onCompression : _action->onExtension) = integer == 1;
 		break;
 	default:
+		fail("Access not supported");
 		break;
 	}
 }
 
-// The name of the body, or "none"
+// The name of the body, or #none
 template<int index>
 static void m_getRigidBody(int nargs) {
 	g_lingo->dropStack(nargs);
 	const HavokActionObject *me = static_cast<HavokActionObject *>(g_lingo->_state->me.u.obj);
-	g_lingo->push(me->_action->bodies[index] ? me->_action->bodies[index]->name : Common::String("none"));
+	if (nargs != 0) {
+		fail("One parameter expected");
+		g_lingo->pushVoid();
+	} else {
+		g_lingo->push(me->_action->bodies[index] ? Datum(me->_action->bodies[index]->name) : makeSymbol("none"));
+	}
 }
 
 template<int index>
 static void m_setRigidBody(int nargs) {
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	HavokActionObject *me = static_cast<HavokActionObject *>(g_lingo->_state->me.u.obj);
-	const Datum name = g_lingo->pop();
-	const HavokBodyPtr body = me->_world->findBody(name.asString());
-	if (!body && (index == 0 || !name.asString().equalsIgnoreCase("none")))
-		g_lingo->lingoError("Value out of range");
-	else
-		me->_action->bodies[index] = body;
+	Common::String name;
+	if (nargs != 1) {
+		fail("One parameter expected");
+	} else if (index == 1 && args[0].type == SYMBOL) {
+		if (args[0].u.s->equalsIgnoreCase("none"))
+			me->_action->bodies[1].reset();
+		else
+			fail("Value out of range");
+	} else if (checkString(args[0], name)) {
+		if (const HavokBodyPtr body = me->_world->findBody(name))
+			me->_action->bodies[index] = body;
+		else
+			fail("Value out of range");
+	}
+
 	g_lingo->pushVoid();
 }
 
 static const MethodProto havokActionMethods[] = {
+	{ "getProp",		m_getElementOf,		2, 2, 850 },
+	{ "getPropRef",		m_getElementOf,		2, 2, 850 },
 	{ "getRigidBodyA",	m_getRigidBody<0>,	-1, 0, 850 },
 	{ "getRigidBodyB",	m_getRigidBody<1>,	-1, 0, 850 },
-	{ "setRigidBodyA",	m_setRigidBody<0>,	1, 1, 850 },
-	{ "setRigidBodyB",	m_setRigidBody<1>,	1, 1, 850 },
+	{ "setProp",		m_setElementOf,		3, 3, 850 },
+	{ "setRigidBodyA",	m_setRigidBody<0>,	-1, 0, 850 },
+	{ "setRigidBodyB",	m_setRigidBody<1>,	-1, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
 Symbol HavokActionObject::getMethod(const Common::String &methodName) {
-	return findMethod(havokActionMethods, methodName, this);
+	return _action->isRemoved ? Symbol() : findMethod(havokActionMethods, methodName, this);
 }
 
 // The cast member
@@ -758,8 +1379,11 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 } // End of namespace HavokXtra
 
 HavokXtraCastMember::HavokXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source) : XtraCastMember(cast, castId, source) {
-	if (!_xtraData.empty())
-		warning("STUB: HavokXtraCastMember: The %d bytes of the HKE file of cast member %d are not used", _xtraData.size(), castId);
+}
+
+// The data has the size of the file, and whether there is one
+bool HavokXtraCastMember::hasFile() const {
+	return _xtraData.size() >= 8 && READ_LE_UINT32(&_xtraData[0]) != 0;
 }
 
 static const char *const havokMemberProps[] = {
@@ -782,16 +1406,6 @@ static Datum makePair(const float *values) {
 	return list;
 }
 
-static Datum makeCollision(const HavokCollision &collision) {
-	Datum list = makeList();
-	list.u.farr->arr.push_back(Datum(collision.names[0]));
-	list.u.farr->arr.push_back(Datum(collision.names[1]));
-	list.u.farr->arr.push_back(makeVector(collision.point));
-	list.u.farr->arr.push_back(makeVector(collision.normal));
-	list.u.farr->arr.push_back(Datum(collision.speed));
-	return list;
-}
-
 Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 	const int prop = findName(havokMemberProps, propName);
 	switch (prop) {
@@ -811,10 +1425,10 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 		return makeVector(_world ? _world->_gravity : Vec());
 	case kMemberDeactivation:
 		return makePair(_deactivation);
-	case kMemberDrag: {
-		const float none[2] = { 0, 0 };
-		return makePair(_world ? _world->drag : none);
-	}
+
+	case kMemberDrag:
+		return makePair(_drag);
+
 	case kMemberCollisions:
 	case kMemberBodies:
 	case kMemberSprings:
@@ -827,8 +1441,8 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 			for (auto &it : _world->collisions)
 				list.u.farr->arr.push_back(makeCollision(it));
 		} else if (prop == kMemberBodies) {
-			for (auto &it : _world->_bodies)
-				list.u.farr->arr.push_back(Datum(new HavokBodyObject(_world, it.staticCast<HavokBody>())));
+			for (auto &it : _world->getBodies())
+				list.u.farr->arr.push_back(Datum(new HavokBodyObject(_world, it)));
 		} else {
 			for (auto &it : _world->actions)
 				if (it->type == prop - kMemberSprings)
@@ -841,39 +1455,39 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 	}
 }
 
-static bool getPair(const Datum &value, float *values) {
-	if (value.type != ARRAY || value.u.farr->arr.size() != 2)
-		return false;
-	values[0] = value.u.farr->arr[0].asFloat();
-	values[1] = value.u.farr->arr[1].asFloat();
-	return true;
+static void setPair(const Datum &value, float *values) {
+	float numbers[2];
+	if (value.type != ARRAY || value.u.farr->arr.size() < 2)
+		fail("Value out of range");
+	else if (checkFloat(value.u.farr->arr[0], numbers[0]) && checkFloat(value.u.farr->arr[1], numbers[1]))
+		for (int i = 0; i < 2; i++)
+			values[i] = numbers[i];
 }
 
 void HavokXtraCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	Vec vector;
 	switch (findName(havokMemberProps, propName)) {
 	case -1:
 		XtraCastMember::setProp(propName, value, force);
 		break;
 	case kMemberTimeStep:
-		_timeStep = value.asFloat();
+		checkFloat(value, _timeStep);
 		break;
 	case kMemberSubSteps:
-		_subSteps = value.asInt();
+		checkInt(value, _subSteps);
 		break;
 	case kMemberGravity:
-		if (_world)
-			getVector(value, _world->_gravity);
+		if (checkVector(value, vector) && _world)
+			_world->_gravity = vector;
 		break;
 	case kMemberDeactivation:
-		if (getPair(value, _deactivation) && _world)
-			_world->deactivation = _deactivation[0];
+		setPair(value, _deactivation);
 		break;
 	case kMemberDrag:
-		if (_world)
-			getPair(value, _world->drag);
+		setPair(value, _drag);
 		break;
 	default:
-		g_lingo->lingoError("Cannot set this property");
+		fail("Access not supported");
 		break;
 	}
 }
@@ -882,20 +1496,103 @@ void HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models, 
 	shutdown();
 	_tolerance = tolerance;
 	_scale = scale;
-	_world = HavokWorldPtr(new HavokWorld());
+	_world = HavokWorldPtr(new HavokWorld(this));
 	_world->models = models;
 	_world->_tolerance = tolerance;
-	_world->deactivation = _deactivation[0];
-	if (scale != 0) {
-		_world->scale = scale;
-		_world->_gravity = Vec(0, 0, -9.81f / scale);
+	_world->_scale = scale;
+	_world->_gravity = Vec(0, 0, -9.81f / scale);
+}
+
+bool HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models) {
+	HavokFile file;
+	bool isRead = false;
+	for (auto &it : _children) {
+		if (it.tag != MKTAG('X', 'M', 'E', 'D') || !_cast->getArchive()->hasResource(it.tag, it.index))
+			continue;
+
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(_cast->getArchive()->getResource(it.tag, it.index));
+		Common::Array<byte> data(stream->size());
+		stream->read(data.data(), data.size());
+		isRead = file.read(data);
+		break;
 	}
+
+	if (!isRead) {
+		warning("HavokXtraCastMember::initialize(): The HKE file of cast member %d is missing or damaged", _castId);
+		return false;
+	}
+
+	initialize(models, file.tolerance / file.scale, file.scale);
+	_world->_gravity = file.gravity * (1 / file.scale);
+
+	if (file.hasDrag) {
+		_hasDrag = true;
+		for (int i = 0; i < 2; i++)
+			_drag[i] = file.drag[i];
+	}
+
+	_world->addFile(file);
+
+	return true;
 }
 
 void HavokXtraCastMember::shutdown() {
-	if (_world)
-		_world->clear();
+	if (_isStepping) {
+		_isEnding = true;
+		return;
+	}
+
+	if (!_world)
+		return;
+
+	_world->removeAll();
 	_world.reset();
+	_stepCallbacks.clear();
+	_drag[0] = 0;
+	_hasDrag = false;
+}
+
+void HavokXtraCastMember::reset() {
+	const Common::SharedPtr<W3DWorld> models = _world->models;
+	shutdown();
+	if (_isEnding)
+		return;
+
+	if (hasFile())
+		initialize(models);
+	else
+		initialize(models, _tolerance, _scale);
+}
+
+void HavokXtraCastMember::step() {
+	const HavokWorldPtr world = _world;	// It may be replaced by a handler
+	world->collisions.clear();
+	world->targetTime += _timeStep;
+	const float time = _subSteps > 0 ? ((float)world->targetTime - world->time) / _subSteps : 0;
+	_isStepping = true;
+
+	for (int i = _subSteps; i > 0; i--) {
+		const float goal = world->time + time;
+		if (goal <= world->time)
+			break;
+
+		world->step(goal - world->time);
+		world->time = goal;
+		world->reportCollisions();
+	}
+
+	world->deactivate();
+	_isStepping = false;
+
+	if (_isEnding) {
+		_isEnding = false;
+		shutdown();
+		return;
+	}
+
+	for (auto &it : world->getBodies())
+		if (!it->isFixed)
+			it->updateModel(*world->models);
 }
 
 static HavokXtraCastMember *getMember() {
@@ -911,13 +1608,28 @@ static HavokWorldPtr getWorld() {
 
 static void m_initialize(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	if (nargs < 3) {
-		g_lingo->lingoError("Three parameters expected");
-	} else if (Shockwave3DXtraCastMember *models = getWorldMember(args[0])) {
-		if (isNumber(args[1]) && isNumber(args[2]))
-			getMember()->initialize(models->_world, args[1].asFloat(), args[2].asFloat());
-		else
-			g_lingo->lingoError("Floating point number expected");
+	const bool hasFile = getMember()->hasFile();
+	float tolerance = 1, scale = 1;		// The ones of the file are used
+	if (hasFile && nargs != 1) {
+		fail("Wrong number of parameters");
+	} else if (!hasFile && nargs != 3) {
+		fail("Three parameters expected");
+	} else if (args[0].type != CASTREF) {
+		fail("Cast member expected");
+	} else if (hasFile || (checkFloat(args[1], tolerance) && checkFloat(args[2], scale))) {
+		Shockwave3DXtraCastMember *models = Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(args[0].asMemberID()));
+		if (tolerance < kSmallestValue || scale < kSmallestValue) {
+			fail("Value out of range");
+		} else if (!models) {
+			fail("Invalid parameter");
+		} else {
+			models->load();
+
+			if (!hasFile)
+				getMember()->initialize(models->_world, tolerance, scale);
+			else if (!getMember()->initialize(models->_world))
+				fail("Invalid parameter");
+		}
 	}
 	g_lingo->pushVoid();
 }
@@ -930,97 +1642,92 @@ static void m_shutdown(int nargs) {
 
 static void m_reset(int nargs) {
 	g_lingo->dropStack(nargs);
-	if (const HavokWorldPtr world = getWorld())
-		world->clear();
+	if (getWorld())
+		getMember()->reset();
 	g_lingo->pushVoid();
 }
 
-static void callScript(const Common::String &handler, const Datum &script, const Datum &arg) {
-	g_lingo->push(script);
-	g_lingo->push(arg);
-	g_lingo->executeHandler(handler, 2);
-}
-
+// step([timeStep [, subSteps]])
 static void m_step(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
-	g_lingo->pushVoid();
-	if (!world)
-		return;
-	for (auto &it : args) {
-		if (!isNumber(it)) {
-			g_lingo->lingoError("Floating point number expected");
-			return;
-		}
-	}
 	HavokXtraCastMember *member = getMember();
-	if (args.size() > 0)
-		member->_timeStep = args[0].asFloat();
-	if (args.size() > 1)
-		member->_subSteps = args[1].asInt();
+	bool isValid = (bool)getWorld();
+	if (isValid && nargs > 2)
+		isValid = fail("Wrong number of parameters");
 
-	const int count = member->_subSteps;
-	const float time = member->_timeStep;
-	if (count <= 0 || time <= 0)
-		return;
-	world->collisions.clear();
-	Common::Array<HavokInterest> called;
-	Common::Array<HavokCollision> details;
-	for (int i = 0; i < count; i++) {
-		world->step(time / count);
-		world->time += time / count;
-		world->addCollisions(called, details);
-		// The handlers can do anything, also end this world
-		const Common::Array<HavokCallback> callbacks = world->stepCallbacks;
-		for (auto &it : callbacks)
-			callScript(it.handler, it.script, Datum(world->time));
-	}
-	for (auto &it : world->_bodies)
-		if (!it->isFixed)
-			it->updateModel(*world->models);
-	for (uint i = 0; i < called.size(); i++)
-		callScript(called[i].handler, called[i].script, makeCollision(details[i]));
+	isValid = isValid && (nargs < 2 || checkInt(args[1], member->_subSteps)) && (nargs < 1 || checkFloat(args[0], member->_timeStep));
+	if (isValid && !member->_isStepping)
+		member->step();
+	g_lingo->pushVoid();
 }
 
-// makeMovableRigidBody(model [, mass] [, isConvex [, #box or #sphere]]), there is no mass for a fixed one
+// makeMovableRigidBody(model, mass [, isConvex [, #box or #sphere]]), there is no mass for a fixed one
 template<bool isFixed>
 static void m_makeRigidBody(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	const uint first = isFixed ? 1 : 2;
-	Datum result;
-	const HavokWorldPtr world = getWorld();
-	if (!world) {
-		g_lingo->pushVoid();
-		return;
+	Common::String name, form;
+	float mass = 0;
+	int isConvex = 1;
+	HavokWorldPtr world;
+	bool isValid = args.size() >= first && args.size() <= first + 2;
+	if (!isValid)
+		fail("Wrong number of parameters");
+
+	isValid = isValid && (world = getWorld()) && checkString(args[0], name) && (isFixed || checkFloat(args[1], mass));
+	if (isValid && !isFixed && mass < kSmallestValue)
+		isValid = fail("Value out of range");
+
+	isValid = isValid && (args.size() <= first || checkInt(args[first], isConvex));
+	PhysicsShape::Type type = isConvex || !isFixed ? PhysicsShape::kConvex : PhysicsShape::kConcave;
+	if (isValid && args.size() == first + 2) {
+		if (!isConvex)
+			isValid = fail("Wrong number of parameters");
+		isValid = isValid && checkSymbol(args[first + 1], form);
+		if (isValid && !form.equalsIgnoreCase("box") && !form.equalsIgnoreCase("sphere"))
+			isValid = fail("Value out of range");
+		type = form.equalsIgnoreCase("sphere") ? PhysicsShape::kSphere : PhysicsShape::kBox;
 	}
 
-	const Common::String name = args.empty() ? Common::String() : args[0].asString();
-	const int node = W3DWorld::find(world->models->_nodes, name);
-	const char *error = nullptr;
-	if (args.size() < first)
-		error = "Wrong number of parameters";
-	else if (node < 0 || world->models->_nodes[node]->type != kW3DNodeModel)
-		error = "Object expected";
-	else if (world->findBody(name))
-		error = "Invalid parameter";
-	else if (!isFixed && args[1].asFloat() <= 0)
-		error = "Value out of range";
-	if (error) {
-		g_lingo->lingoError("%s", error);
-	} else if (world->models->getModelResource(*world->models->_nodes[node]) && world->models->getModelResource(*world->models->_nodes[node])->hasMeshDeform) {
-		const bool isConvex = args.size() <= first || args[first].asInt() != 0;
-		PhysicsShape::Type type = isConvex || !isFixed ? PhysicsShape::kConvex : PhysicsShape::kConcave;
-		if (args.size() > first + 1)
-			type = args[first + 1].asString().equalsIgnoreCase("sphere") ? PhysicsShape::kSphere : PhysicsShape::kBox;
+	if (isValid && world->findBody(name))
+		isValid = fail("Invalid parameter");
+	const int node = isValid ? W3DWorld::find(world->models->_nodes, name) : -1;
+	if (isValid && (node < 0 || world->models->_nodes[node]->type != kW3DNodeModel))
+		isValid = fail("Object expected");
+
+	Datum result;
+	const W3DModelResource *resource = isValid ? world->models->getModelResource(*world->models->_nodes[node]) : nullptr;
+	if (resource && resource->hasMeshDeform) {
 		HavokBodyPtr body(new HavokBody());
-		if (body->setModel(*world->models, world->models->_nodes[node], type)) {
+		if (!body->setModel(*world->models, world->models->_nodes[node], type)) {
+			// It has no meshes
+		} else if (isConvex && type != PhysicsShape::kSphere && body->shape->isFlat) {
+			fail("Invalid parameter");
+		} else {
+			PhysicsBody part;
+			if (!isFixed && !isConvex && part.setModel(*world->models, world->models->_nodes[node], PhysicsShape::kConcave)) {
+				Vec center;
+				Math::Matrix3 inertia;
+				body->addPart(part.shape);
+
+				if (part.shape->getMassProperties(center, inertia, true)) {
+					body->centerOfMass = center;
+					body->setInertia(inertia);
+				}
+			}
+
+			if (type == PhysicsShape::kSphere)
+				body->setSphere(*world->models);
 			body->name = world->models->_nodes[node]->name;
-			body->centerOfMass = Vec();	// Also if the shape is somewhere else
+			if (isFixed)
+				body->centerOfMass = Vec();
+
 			body->isFixed = isFixed;
-			body->mass = isFixed ? 0 : args[1].asFloat();
+			body->mass = mass;
 			body->friction = 0.5f;
 			body->restitution = 0.2f;
-			world->_bodies.push_back(body);
+
+			world->addBody(body);
 			result = Datum(new HavokBodyObject(world, body));
 		}
 	}
@@ -1031,45 +1738,67 @@ static void m_makeRigidBody(int nargs) {
 template<HavokActionType type>
 static void m_makeAction(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
-	Datum result;
-	if (!world) {
-		g_lingo->pushVoid();
-		return;
-	}
-	if (args.size() < (type == kHavokAngularDashpot ? 2u : 3u)) {
-		g_lingo->lingoError("Wrong number of parameters");
-		g_lingo->pushVoid();
-		return;
+	HavokActionPtr action(new HavokAction());
+	Common::String names[2];
+	HavokWorldPtr world;
+	bool isValid = nargs == 3 || (nargs == 2 && type == kHavokAngularDashpot);
+	if (!isValid)
+		fail("Wrong number of parameters");
+
+	isValid = isValid && (world = getWorld()) && checkString(args[0], action->name);
+	if (isValid && world->findAction(type, action->name) >= 0)
+		isValid = fail("Invalid parameter");
+	isValid = isValid && checkString(args[1], names[0]);
+
+	if (isValid && nargs == 3 && (type == kHavokAngularDashpot || args[2].type == STRING)) {
+		isValid = checkString(args[2], names[1]);
+		if (isValid && !(action->bodies[1] = world->findBody(names[1])))
+			isValid = fail("Value out of range");
+	} else if (isValid && nargs == 3) {
+		isValid = checkVector(args[2], action->points[1]);
 	}
 
-	HavokActionPtr action(new HavokAction());
-	action->type = type;
-	action->name = args[0].asString();
-	action->bodies[0] = world->findBody(args[1].asString());
-	bool isValid = action->bodies[0] && world->findAction(type, action->name) < 0;
-	if (type == kHavokSpring)
-		action->damping = 0.5f;
-	if (args.size() > 2 && !getVector(args[2], action->points[1])) {
-		action->bodies[1] = world->findBody(args[2].asString());
-		isValid = isValid && action->bodies[1];
-	}
+	if (isValid && (!(action->bodies[0] = world->findBody(names[0])) || action->bodies[0].get() == action->bodies[1].get()))
+		isValid = fail("Value out of range");
+
+	Datum result;
 	if (isValid) {
+		action->type = type;
+		if (type == kHavokSpring) {
+			action->damping = 0.5f;
+			action->restLength = 1 / world->_scale;
+		}
+
+		for (int i = 0; i < 2; i++)
+			if (action->bodies[i])
+				action->points[i] = action->bodies[i]->centerOfMass;
+
 		world->actions.push_back(action);
 		result = Datum(new HavokActionObject(world, action));
-	} else {
-		g_lingo->lingoError("Value out of range");
 	}
 	g_lingo->push(result);
 }
 
+static bool checkCount(const Common::Array<Datum> &args, uint count) {
+	return args.size() == count || fail(count == 1 ? "One parameter expected" : "Wrong number of parameters");
+}
+
+// The one with this name or number
 template<HavokActionType type>
 static void m_deleteAction(int nargs) {
-	const Datum name = g_lingo->pop();
-	if (const HavokWorldPtr world = getWorld()) {
-		const int index = world->findAction(type, name.asString());
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const HavokWorldPtr world = getWorld();
+	if (world && checkCount(args, 1)) {
+		int index = args[0].type == STRING ? world->findAction(type, args[0].asString()) : -1;
+		if (args[0].type == INT) {
+			int number = args[0].u.i;
+			for (uint i = 0; i < world->actions.size() && number > 0; i++)
+				if (world->actions[i]->type == type && --number == 0)
+					index = i;
+		}
+
 		if (index < 0)
-			g_lingo->lingoError("Value out of range");
+			fail("Value out of range");
 		else
 			world->removeAction(index);
 	}
@@ -1077,36 +1806,34 @@ static void m_deleteAction(int nargs) {
 }
 
 static void m_deleteRigidBody(int nargs) {
-	const Datum name = g_lingo->pop();
-	if (const HavokWorldPtr world = getWorld()) {
-		const HavokBodyPtr body = world->findBody(name.asString());
-		if (!body)
-			g_lingo->lingoError("Value out of range");
-		for (uint i = 0; i < world->_bodies.size(); i++) {
-			if (body && world->_bodies[i].get() == body.get()) {
-				world->removeBody(i);
-				break;
-			}
-		}
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const HavokWorldPtr world = getWorld();
+	if (world && checkCount(args, 1)) {
+		const Common::Array<HavokBodyPtr> bodies = world->getBodies();
+		HavokBodyPtr body;
+		if (args[0].type == STRING)
+			body = world->findBody(args[0].asString());
+		else if (args[0].type == INT && args[0].u.i > 0 && args[0].u.i <= (int)bodies.size())
+			body = bodies[args[0].u.i - 1];
+		if (body)
+			world->removeBody(body);
+		else
+			fail("Value out of range");
 	}
 	g_lingo->pushVoid();
 }
 
-static bool checkCount(const Common::Array<Datum> &args, uint count) {
-	if (args.size() == count)
-		return true;
-	g_lingo->lingoError("Wrong number of parameters");
-	return false;
-}
-
 // Gets the bodies with these names. Reports an error, and returns false, if there is none.
 static bool getBodies(const HavokWorldPtr &world, const Common::Array<Datum> &args, HavokBodyPtr *bodies, uint count) {
-	for (uint i = 0; i < count; i++) {
-		bodies[i] = world->findBody(args[i].asString());
-		if (!bodies[i]) {
-			g_lingo->lingoError("Value out of range");
+	Common::String names[2];
+	for (uint i = 0; i < count; i++)
+		if (!checkString(args[i], names[i]))
 			return false;
-		}
+
+	for (uint i = 0; i < count; i++) {
+		bodies[i] = world->findBody(names[i]);
+		if (!bodies[i])
+			return fail("Value out of range");
 	}
 	return true;
 }
@@ -1114,62 +1841,96 @@ static bool getBodies(const HavokWorldPtr &world, const Common::Array<Datum> &ar
 template<bool isEnabled>
 static void m_setCollision(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
+	HavokWorldPtr world;
 	HavokBodyPtr bodies[2];
-	if (world && getBodies(world, args, bodies, 2))
-		world->setCollision(*bodies[0], *bodies[1], isEnabled);
+	if (checkCount(args, 2) && (world = getWorld()) && getBodies(world, args, bodies, 2)) {
+		if (bodies[0].get() == bodies[1].get())
+			fail("Value out of range");
+		else
+			world->setCollision(*bodies[0], *bodies[1], isEnabled);
+	}
+
 	g_lingo->pushVoid();
 }
 
 template<bool isEnabled>
 static void m_setAllCollisions(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
+	HavokWorldPtr world;
 	HavokBodyPtr body;
-	if (world && getBodies(world, args, &body, 1))
+	if (nargs != 1)
+		fail("Wrong number of parameters");
+	else if ((world = getWorld()) && getBodies(world, args, &body, 1))
 		for (auto &it : world->_bodies)
 			if (it.get() != body.get())
 				world->setCollision(*body, *it, isEnabled);
 	g_lingo->pushVoid();
 }
 
-// registerInterest(body, body or #all, frequency, threshold, handler, script)
+// registerInterest(body, body or #all, frequency, threshold [, handler, script]). Without
+// a handler it is only for the collisionList.
 static void m_registerInterest(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
+	HavokInterest interest;
+	HavokWorldPtr world;
 	HavokBodyPtr bodies[2];
-	if (world && checkCount(args, 6) && getBodies(world, args, bodies, args[1].asString().equalsIgnoreCase("all") ? 1 : 2)) {
-		HavokInterest interest;
+	float frequency = 0;
+	bool isValid = nargs == 4 || nargs == 6;
+	if (!isValid)
+		fail("Wrong number of parameters");
+
+	isValid = isValid && (world = getWorld());
+	const bool isAll = isValid && args[1].type == SYMBOL;
+	if (isAll && checkString(args[0], interest.name) && !args[1].u.s->equalsIgnoreCase("all"))
+		isValid = fail("Value out of range");
+	isValid = isValid && getBodies(world, args, bodies, isAll ? 1 : 2) && checkFloat(args[2], frequency) && checkFloat(args[3], interest.threshold) &&
+			(nargs == 4 || checkSymbol(args[4], interest.handler));
+
+	if (isValid) {
 		interest.name = args[0].asString();
-		interest.other = args[1].asString();
-		interest.frequency = args[2].asFloat();
-		interest.threshold = args[3].asFloat();
-		interest.handler = args[4].asString();
-		interest.script = args[5];
+		if (!isAll)
+			interest.other = args[1].asString();
+
+		interest.period = frequency != 0 ? 1 / frequency : 0;
+		if (nargs == 6)
+			interest.script = args[5];
 		world->interests.push_back(interest);
 	}
 	g_lingo->pushVoid();
 }
 
 static void m_removeInterest(int nargs) {
-	const Common::String name = g_lingo->pop().asString();
-	if (const HavokWorldPtr world = getWorld())
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const HavokWorldPtr world = getWorld();
+	Common::String name;
+	if (world && checkCount(args, 1) && checkString(args[0], name))
 		for (int i = world->interests.size() - 1; i >= 0; i--)
-			if (world->interests[i].name.equalsIgnoreCase(name))
+			if (world->interests[i].name.equalsIgnoreCase(name) || world->interests[i].other.equalsIgnoreCase(name))
 				world->interests.remove_at(i);
 	g_lingo->pushVoid();
 }
 
-template<bool isRemoved>
-static void m_setStepCallback(int nargs) {
+// Who registers twice is also called twice
+static void m_registerStepCallback(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const HavokWorldPtr world = getWorld();
-	if (world && checkCount(args, 2)) {
-		for (int i = world->stepCallbacks.size() - 1; i >= 0; i--)
-			if (world->stepCallbacks[i].handler.equalsIgnoreCase(args[0].asString()) && world->stepCallbacks[i].script == args[1])
-				world->stepCallbacks.remove_at(i);
-		if (!isRemoved)
-			world->stepCallbacks.push_back({ args[0].asString(), args[1] });
+	Common::String handler;
+	if (checkCount(args, 2) && checkSymbol(args[0], handler))
+		getMember()->_stepCallbacks.push_back({ handler, args[1] });
+	g_lingo->pushVoid();
+}
+
+static void m_removeStepCallback(int nargs) {
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	Common::Array<HavokCallback> &callbacks = getMember()->_stepCallbacks;
+	Common::String handler;
+	if (checkCount(args, 2) && checkSymbol(args[0], handler)) {
+		uint i = 0;
+		while (i < callbacks.size() && !(callbacks[i].handler.equalsIgnoreCase(handler) && callbacks[i].script == args[1]))
+			i++;
+		if (i < callbacks.size())
+			callbacks.remove_at(i);
+		else
+			fail("Value out of range");
 	}
 	g_lingo->pushVoid();
 }
@@ -1177,20 +1938,19 @@ static void m_setStepCallback(int nargs) {
 // member.rigidBody("name") and so on. The result is VOID if there is none.
 template<int prop>
 static void m_find(int nargs) {
-	const Datum name = g_lingo->pop();
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	const HavokWorldPtr world = getMember()->_world;
+	Common::String name;
 	Datum result;
-	if (!world) {
-		// Nothing exists yet
-	} else if (name.type != STRING) {
-		g_lingo->lingoError("String expected");
-	} else if (prop == kMemberBodies) {
-		if (const HavokBodyPtr body = world->findBody(name.asString()))
-			result = Datum(new HavokBodyObject(world, body));
-	} else {
-		const int index = world->findAction((HavokActionType)(prop - kMemberSprings), name.asString());
-		if (index >= 0)
-			result = Datum(new HavokActionObject(world, world->actions[index]));
+	if (checkCount(args, 1) && world && checkString(args[0], name)) {
+		if (prop == kMemberBodies) {
+			if (const HavokBodyPtr body = world->findBody(name))
+				result = Datum(new HavokBodyObject(world, body));
+		} else {
+			const int index = world->findAction((HavokActionType)(prop - kMemberSprings), name);
+			if (index >= 0)
+				result = Datum(new HavokActionObject(world, world->actions[index]));
+		}
 	}
 	g_lingo->push(result);
 }
@@ -1214,34 +1974,34 @@ static void m_getElement(int nargs) {
 }
 
 static const MethodProto havokMemberMethods[] = {
-	{ "angularDashpot",			m_find<kMemberAngularDashpots>,			1, 1, 850 },
+	{ "angularDashpot",			m_find<kMemberAngularDashpots>,			-1, 0, 850 },
 	{ "count",					m_count,								1, 1, 850 },
-	{ "deleteAngularDashpot",	m_deleteAction<kHavokAngularDashpot>,	1, 1, 850 },
-	{ "deleteLinearDashpot",	m_deleteAction<kHavokLinearDashpot>,	1, 1, 850 },
-	{ "deleteRigidBody",		m_deleteRigidBody,						1, 1, 850 },
-	{ "deleteSpring",			m_deleteAction<kHavokSpring>,			1, 1, 850 },
-	{ "disableAllCollisions",	m_setAllCollisions<false>,				1, 1, 850 },
-	{ "disableCollision",		m_setCollision<false>,					2, 2, 850 },
-	{ "enableAllCollisions",	m_setAllCollisions<true>,				1, 1, 850 },
-	{ "enableCollision",		m_setCollision<true>,					2, 2, 850 },
+	{ "deleteAngularDashpot",	m_deleteAction<kHavokAngularDashpot>,	-1, 0, 850 },
+	{ "deleteLinearDashpot",	m_deleteAction<kHavokLinearDashpot>,	-1, 0, 850 },
+	{ "deleteRigidBody",		m_deleteRigidBody,						-1, 0, 850 },
+	{ "deleteSpring",			m_deleteAction<kHavokSpring>,			-1, 0, 850 },
+	{ "disableAllCollisions",	m_setAllCollisions<false>,				-1, 0, 850 },
+	{ "disableCollision",		m_setCollision<false>,					-1, 0, 850 },
+	{ "enableAllCollisions",	m_setAllCollisions<true>,				-1, 0, 850 },
+	{ "enableCollision",		m_setCollision<true>,					-1, 0, 850 },
 	{ "getProp",				m_getElement,							2, 2, 850 },
 	{ "getPropRef",				m_getElement,							2, 2, 850 },
 	{ "initialize",				m_initialize,							-1, 0, 850 },
-	{ "linearDashpot",			m_find<kMemberLinearDashpots>,			1, 1, 850 },
+	{ "linearDashpot",			m_find<kMemberLinearDashpots>,			-1, 0, 850 },
 	{ "makeAngularDashpot",		m_makeAction<kHavokAngularDashpot>,		-1, 0, 850 },
 	{ "makeFixedRigidBody",		m_makeRigidBody<true>,					-1, 0, 850 },
 	{ "makeLinearDashpot",		m_makeAction<kHavokLinearDashpot>,		-1, 0, 850 },
 	{ "makeMovableRigidBody",	m_makeRigidBody<false>,					-1, 0, 850 },
 	{ "makeSpring",				m_makeAction<kHavokSpring>,				-1, 0, 850 },
 	{ "registerInterest",		m_registerInterest,						-1, 0, 850 },
-	{ "registerStepCallback",	m_setStepCallback<false>,				-1, 0, 850 },
-	{ "removeInterest",			m_removeInterest,						1, 1, 850 },
-	{ "removeStepCallback",		m_setStepCallback<true>,				-1, 0, 850 },
+	{ "registerStepCallback",	m_registerStepCallback,					-1, 0, 850 },
+	{ "removeInterest",			m_removeInterest,						-1, 0, 850 },
+	{ "removeStepCallback",		m_removeStepCallback,					-1, 0, 850 },
 	{ "reset",					m_reset,								-1, 0, 850 },
-	{ "rigidBody",				m_find<kMemberBodies>,					1, 1, 850 },
+	{ "rigidBody",				m_find<kMemberBodies>,					-1, 0, 850 },
 	{ "shutdown",				m_shutdown,								-1, 0, 850 },
-	{ "spring",					m_find<kMemberSprings>,					1, 1, 850 },
-	{ "step",					m_step,									0, 2, 850 },
+	{ "spring",					m_find<kMemberSprings>,					-1, 0, 850 },
+	{ "step",					m_step,									-1, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
