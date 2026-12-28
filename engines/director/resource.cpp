@@ -52,6 +52,22 @@ Archive *DirectorEngine::createArchive() {
 	return new RIFXArchive();
 }
 
+// The detection also finds projectors in folders which only entries of other titles name
+static Common::Path findProjector(const Common::String &name) {
+	Common::Path path = findPath(name);
+	if (!path.empty())
+		return path;
+
+	Common::ArchiveMemberList members;
+	SearchMan.listMatchingMembers(members, Common::Path("*/" + name), true);
+	for (auto &it : members) {
+		const Common::Path found = it->getPathInArchive();
+		if (path.empty() || found.splitComponents().size() < path.splitComponents().size())
+			path = found;
+	}
+	return path;
+}
+
 Common::Error Window::loadInitialMovie() {
 	Common::String movie = (_vm->getGameGID() == GID_TESTALL) ? getNextMovieFromQueue().movie : _vm->getEXEName();
 
@@ -67,6 +83,11 @@ Common::Error Window::loadInitialMovie() {
 	}
 	loadINIStream();
 	Common::Path path = findPath(movie);
+	if (path.empty()) {
+		path = findProjector(movie);
+		if (!path.empty())
+			movie = path.toString(g_director->_dirSeparator);
+	}
 	if (startOverview(path) && playOverviewColumn()) {
 		movie = _nextMovie.movie;
 		path = Common::Path(movie, g_director->_dirSeparator);
@@ -83,7 +104,7 @@ Common::Error Window::loadInitialMovie() {
 
 	// Load multiple-resources based executable file (Projector)
 	Common::String rawEXE = _vm->getRawEXEName();
-	ProjectorArchive *multiArchive = new ProjectorArchive(findPath(rawEXE));
+	ProjectorArchive *multiArchive = new ProjectorArchive(findProjector(rawEXE));
 	if (multiArchive->isLoaded()) {
 		// A valid projector archive, add to SearchMan
 		SearchMan.add(_vm->getRawEXEName(), multiArchive);
@@ -328,7 +349,7 @@ Archive *DirectorEngine::loadEXE(const Common::Path &movie) {
 		// ownership handed to RIFFArchive
 		exeStream = nullptr;
 	} else {
-		Common::WinResources *exe = Common::WinResources::createFromEXE(movie);
+		Common::WinResources *exe = Common::WinResources::createFromEXE(exeStream);
 		if (!exe) {
 			debugC(5, kDebugLoading, "DirectorEngine::loadEXE(): Failed to open EXE '%s'", movie.toString().c_str());
 			delete exeStream;
