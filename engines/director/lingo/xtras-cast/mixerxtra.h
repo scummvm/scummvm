@@ -97,6 +97,25 @@ private:
 	uint _delayPos = 0;
 };
 
+// A WAVE file which gets what a sound or a mixer plays, without its own volume. The destructor writes it.
+// shortcut: all of it is in memory before. Matters for movies which record for an hour.
+class WaveWriter {
+public:
+	WaveWriter(const Common::String &path, int bits, int rate, int channels) : _path(path), _bits(bits), _rate(rate), _channels(channels) {}
+	~WaveWriter();
+	void write(const float *samples, int frames, int channels, int rate, double gain);
+
+	const int _rate;
+
+private:
+	const Common::String _path;
+	const int _bits;
+	const int _channels;
+	Common::Array<byte> _data;
+	float _last[kMaxChannels] = {};
+	double _time = 1.0;	// Of the next frame, from the last one on
+};
+
 } // End of namespace MixerXtra
 
 // A sound object. Everything which render() uses is only changed with the audio mixer locked
@@ -126,8 +145,13 @@ public:
 	bool seek(double time);
 	void setPlayRate(double rate);
 	bool hasScripts() const;	// They get or make samples
+	bool canSave() const;
+	void save(const Common::String &path);	// Without playing it
+	void startSave(const Common::String &path, int bits, int rate, int channels);
 	void idle();
 
+	// Without the mixer
+	void start();
 	// Adds the sound to the samples
 	void render(float *samples, int frames, int channels, int rate);
 
@@ -151,6 +175,8 @@ public:
 	double _playRate = 1.0;
 	MixerXtra::ChannelMap _channels;
 	AudioFilterChain _filters;
+	Common::ScopedPtr<MixerXtra::WaveWriter> _file;
+	int _saveProgress = 0;
 
 	MixerXtra::Callback _source;	// Makes the samples, instead of a member or file
 	MixerXtra::ByteCallback _preFilter;
@@ -164,8 +190,9 @@ public:
 private:
 	// Samples of the stream for each frame, counted as one
 	int getStep() const { return _sourceChannels > 2 ? _sourceChannels : 1; }
-	void start();
 	void openPart(double time);
+	// Returns the number of channels of _output, 0 if it does not play
+	int renderChannels(int frames, int rate);
 	// Returns how many samples there are, all others are 0
 	int readSource(int count, bool &isAtEnd);
 	void addCuePoints(double from, double to, Common::Array<int> &passed) const;
@@ -184,6 +211,9 @@ private:
 	int64 _fraction = 0;	// Of the place between the two frames, 1 is 65536
 	float _frames[2][MixerXtra::kMaxChannels] = {};
 	double _rateGain = 1.0;
+	int _targetVolume = 255;
+	double _currentVolume = 255.0;	// On its way to the other one
+	double _volumeStep = 0.0;
 
 	Common::Array<CuePoint> _cuePoints;
 	int _cueLoop = 0;		// Up to here the cue points are done
@@ -206,6 +236,7 @@ public:
 
 	// Returns samples with 16 bits, stereo
 	void render(int16 *buffer, int frames);
+	void save(const Common::String &path);	// Without playing it
 	void updateScripts();	// After callbacks or sounds have changed
 	void fillQueue();
 
@@ -230,6 +261,7 @@ public:
 	AudioFilterChain _filters;
 	MixerXtra::ByteCallback _preFilter;
 	MixerXtra::ByteCallback _postFilter;
+	Common::ScopedPtr<MixerXtra::WaveWriter> _file;
 	Common::Array<Common::SharedPtr<MixerSound> > _sounds;
 
 private:

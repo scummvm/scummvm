@@ -407,6 +407,7 @@ public:
 
 	uint32 getPosition() const { return _pos; }	// In frames of the parent
 	int getLoopsRemaining() const { return MAX(_loopCount - _loop - 1, 0); }
+	uint32 getFramesLeft() const { return isLooping() ? 0xffffffff : _end - MIN(_pos, _end); }	// The last loop
 	void seek(uint32 pos) {
 		_parent->seek(Audio::Timestamp(0, pos, _parent->getRate()));
 		_pos = pos;

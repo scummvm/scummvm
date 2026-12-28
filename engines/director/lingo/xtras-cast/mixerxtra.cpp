@@ -36,6 +36,7 @@
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/xtras-cast/mixerxtra.h"
+#include "director/lingo/xtras/f/fileio.h"
 
 /*
 new(#mixer), Director 11.5: a member which plays any number of sound objects in one sound channel, the last free one.
@@ -52,12 +53,15 @@ the last data. Options: sampleRate 48000, channelCount 2, bitDepth 16.
 Mixers and sound objects: registerByteArrayCallback(#preFilter or #postFilter, #handler {, object} {, #readOnly or #readWrite}),
 unregisterByteArrayCallback({which}). The handler gets a byte array with the samples, bits, rate and number of channels.
 
+save(path of a .wav file) writes all of it at once, startSave({bits, rate, channels, }path) and stopSave() what it plays. The
+file has the format of the mixer or sound object, and all but its own volume.
+
 Sound objects
 Properties: name, volume 255, playRate 1.0 (0.25 to 4.0), toChannels 0, useMatrix 0, and while it is stopped: loopCount 1 (0 is
 forever), panMatrix, startTime, endTime, loopStartTime, loopEndTime (ms), preLoadTime
 Read only: member, sourceName, sourceType (0 member, 1 file, 4 handler), mixer, filterList, isMuted, status, currentTime, elapsedTime,
 duration, loopsRemaining, sampleCount, sampleRate, sampleSize, bitDepth, channelCount, percentStreamed, connectionStatus,
-mostRecentCuePoint, isSaving
+mostRecentCuePoint, isSaving, saveProgress (0, 100 after save())
 Methods: play(), pause(), stop(), mute(), unmute(), breakLoop(), seek(ms), moveTo(mixer), replaceMember(member {, options}),
 registerCuePointCallback(#handler {, object}): called with the sound object, the number and the name
 registerEndOfSpoolCallback(#handler {, object}), unregisterCuePointCallback(), unregisterEndOfSpoolCallback()
@@ -66,8 +70,8 @@ panMatrix is a matrix with a row for each input channel and a column for each ou
 the same numbers of channels as the sound (or the mixer: channelCount) and toChannels. Reading it gives the one in use.
 
 Missing
-- save(), startSave(), stopSave()
 - the sound objects and filters of a member in a file, see readData()
+- .mp4 files of save() and startSave(): there is no encoder for AAC
 */
 
 namespace Director {
@@ -91,7 +95,7 @@ static const char *const soundProps[] = {
 static const char *const soundReadOnlyProps[] = {
 	"member", "sourceName", "sourceType", "mixer", "filterList", "isMuted", "status", "currentTime", "elapsedTime",
 	"duration", "loopsRemaining", "sampleCount", "sampleRate", "sampleSize", "bitDepth", "channelCount",
-	"percentStreamed", "connectionStatus", "mostRecentCuePoint", "isSaving", "panMatrix", nullptr
+	"percentStreamed", "connectionStatus", "mostRecentCuePoint", "isSaving", "saveProgress", "panMatrix", nullptr
 };
 
 static bool isIn(const char *const *names, const Common::String &name) {
@@ -338,16 +342,82 @@ int ChannelMap::convert(Common::Array<float> &samples, int frames, int channels,
 	return outputs;
 }
 
+// The original converts rates (the play rate in tenths) with a windowed sinc filter, which makes some rates quieter: the sum of its coefficients
+static double getRateGain(int from, int to) {
+	if (from == to)
+		return 1.0;
+
+	const int divisor = Common::gcd(from, to), down = from / divisor, up = to / divisor;
+	const int taps = up * ((up >= down ? 8 : 2 * down) | 1);
+	const double cutoff = up >= down ? 1.0 : (double)up / down;
+	double sum = 0.0;
+	for (int i = 0; i < taps; i++) {
+		const double w = 2.0 * M_PI * i / taps, x = (i - taps / 2.0) * cutoff * M_PI / up;
+		sum += (0.35875 - 0.48829 * cos(w) + 0.14128 * cos(2 * w) - 0.01168 * cos(3 * w)) * (x ? sin(x) / x : 1.0);
+	}
+
+	return sum * cutoff * 0.9 / up;
+}
+
+// Files
+
+void WaveWriter::write(const float *samples, int frames, int channels, int rate, double gain) {
+	for (int i = 0; i < frames; i++, samples += channels) {
+		float frame[kMaxChannels];
+		convertFrame(samples, channels, frame, _channels);
+		for (; _time <= 1.0; _time += (double)rate / _rate)
+			for (int j = 0; j < _channels; j++)
+				addSample(_data, (_last[j] + (frame[j] - _last[j]) * _time) * gain, _bits);
+
+		_time -= 1.0;
+		memcpy(_last, frame, sizeof(_last));
+	}
+}
+
+WaveWriter::~WaveWriter() {
+	const bool isExtended = _bits > 16 || _channels > 2;
+	const int frameSize = _channels * _bits / 8, formatSize = isExtended ? 40 : 16;
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	stream.writeUint32BE(MKTAG('R', 'I', 'F', 'F'));
+	stream.writeUint32LE(4 + 8 + formatSize + 8 + _data.size());
+	stream.writeUint32BE(MKTAG('W', 'A', 'V', 'E'));
+	stream.writeUint32BE(MKTAG('f', 'm', 't', ' '));
+	stream.writeUint32LE(formatSize);
+	stream.writeUint16LE(isExtended ? 0xfffe : 1);
+	stream.writeUint16LE(_channels);
+	stream.writeUint32LE(_rate);
+	stream.writeUint32LE(_rate * frameSize);
+	stream.writeUint16LE(frameSize);
+	stream.writeUint16LE(_bits);
+
+	if (isExtended) {
+		static const byte pcm[16] = { 1, 0, 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71 };
+		stream.writeUint16LE(22);
+		stream.writeUint16LE(_bits);
+		stream.writeUint32LE(0);
+		stream.write(pcm, sizeof(pcm));
+	}
+
+	stream.writeUint32BE(MKTAG('d', 'a', 't', 'a'));
+	stream.writeUint32LE(_data.size());
+	stream.write(_data.data(), _data.size());
+	if (!FileIOXtra::writeFile(_path, Common::Array<byte>(stream.getData(), stream.size())))
+		warning("WaveWriter: Cannot write %s", _path.c_str());
+}
+
 // Sounds
 
 MixerSound::MixerSound(const Common::String &name) : _name(name) {
 }
 
-// The decoders know one or two channels. Returns nullptr for all files without more of them.
-static Audio::SeekableAudioStream *openManyChannels(const Common::String &path, int &channels) {
-	Common::ScopedPtr<Common::SeekableReadStream> file(Common::MacResManager::openFileOrDataFork(findAudioPath(path)));
+// The decoders know one or two channels, and not the files which save() has written. Returns nullptr for all others.
+static Audio::SeekableAudioStream *openWave(const Common::String &path, int &channels, int &bits) {
+	const Common::Path found = findAudioPath(path);
+	const bool isSaved = found.empty();
+	Common::ScopedPtr<Common::SeekableReadStream> file(isSaved ? FileIOXtra::openFile(path) : Common::MacResManager::openFileOrDataFork(found));
 	if (!file || file->readUint32BE() != MKTAG('R', 'I', 'F', 'F'))
 		return nullptr;
+
 	file->skip(4);
 	if (file->readUint32BE() != MKTAG('W', 'A', 'V', 'E'))
 		return nullptr;
@@ -357,37 +427,45 @@ static Audio::SeekableAudioStream *openManyChannels(const Common::String &path, 
 	while (file->pos() + 8 <= file->size()) {
 		const uint32 tag = file->readUint32BE(), size = file->readUint32LE();
 		const int64 start = file->pos(), end = start + size;
+
 		if (tag == MKTAG('f', 'm', 't', ' ')) {
 			uint16 format = file->readUint16LE();
 			channels = file->readUint16LE();
 			rate = file->readUint32LE();
 			file->skip(6);
-			const uint16 bits = file->readUint16LE();
+
+			const uint16 fileBits = file->readUint16LE();
 			if (format == 0xfffe && size >= 26) {
 				file->skip(8);
 				format = file->readUint16LE();
 			}
-			if (channels <= 2)
+
+			if (channels <= 2 && !isSaved)
 				return nullptr;
-			if (format != 1 || channels > kMaxChannels || (bits != 8 && bits != 16 && bits != 24) || rate <= 0 || rate > 192000) {
-				warning("openManyChannels(): Unsupported format %d of %s, %d channels, %d bits", format, path.c_str(), channels, bits);
+
+			if (format != 1 || channels < 1 || channels > kMaxChannels || fileBits < 8 || fileBits > 24 || fileBits % 8 || rate <= 0 || rate > 192000) {
+				warning("openWave(): Unsupported format %d of %s, %d channels, %d bits", format, path.c_str(), channels, fileBits);
 				return nullptr;
 			}
+
+			bits = fileBits;
 			flags = bits == 8 ? Audio::FLAG_UNSIGNED : Audio::FLAG_LITTLE_ENDIAN | (bits == 16 ? Audio::FLAG_16BITS : Audio::FLAG_24BITS);
 		} else if (tag == MKTAG('d', 'a', 't', 'a') && rate) {
-			const int frameSize = channels * (flags & Audio::FLAG_UNSIGNED ? 1 : flags & Audio::FLAG_16BITS ? 2 : 3);
+			const int frameSize = channels * bits / 8;
 			const int64 length = (MIN<int64>(end, file->size()) - start) / frameSize * frameSize;
-			return Audio::makeRawStream(new Common::SeekableSubReadStream(file.release(), start, start + length, DisposeAfterUse::YES), rate * channels, flags);
+			return Audio::makeRawStream(new Common::SeekableSubReadStream(file.release(), start, start + length, DisposeAfterUse::YES), channels > 2 ? rate * channels : rate, flags | (channels == 2 ? Audio::FLAG_STEREO : 0));
 		}
+
 		file->seek(end + (size & 1));
 	}
+
 	return nullptr;
 }
 
 Audio::SeekableAudioStream *MixerSound::openSource() {
 	Audio::AudioStream *stream = nullptr;
 	if (!_path.empty()) {
-		if (Audio::SeekableAudioStream *source = openManyChannels(_path, _sourceChannels))
+		if (Audio::SeekableAudioStream *source = openWave(_path, _sourceChannels, _sampleSize))
 			return source;
 
 		stream = AudioFileDecoder(_path).getAudioStream(false, true);
@@ -445,13 +523,14 @@ bool MixerSound::setSource(const Datum &source) {
 	else
 		_path = source.asString();
 
+	_sampleSize = _path.empty() ? 16 : AudioFileDecoder(_path).getSampleSize();
 	Common::ScopedPtr<Audio::SeekableAudioStream> stream(openSource());
 	const int step = getStep();
 	_cuePoints.clear();
 	_sampleRate = stream ? stream->getRate() / step : 0;
 	_sampleCount = stream ? stream->getLength().totalNumberOfFrames() / step : 0;
 	_channelCount = stream ? _sourceChannels : 0;
-	_sampleSize = 16;
+
 	if (!_path.empty()) {
 		if (stream)
 			AudioFileDecoder(_path).readCuePoints(_cuePoints);
@@ -540,6 +619,8 @@ void MixerSound::start() {
 		return;
 	_filters.reset();
 	_channels.start(_channelCount);
+
+	_currentVolume = _targetVolume = 255;
 	_elapsedTime = 0.0;
 	_mostRecentCuePoint = 0;
 	_hasEnded = false;
@@ -549,6 +630,8 @@ void MixerSound::start() {
 }
 
 void MixerSound::end(Status status) {
+	_file.reset();
+	_hasEnded = false;
 	_stream.reset();
 	_elapsedTime = 0.0;
 	_mostRecentCuePoint = 0;
@@ -609,27 +692,12 @@ bool MixerSound::seek(double time) {
 	return true;
 }
 
-// The original converts the rate in tenths with a windowed sinc filter, which makes some rates quieter: the sum of its coefficients
-static double getRateGain(int tenths) {
-	if (tenths == 10)
-		return 1.0;
-	const int divisor = Common::gcd(tenths, 10), down = tenths / divisor, up = 10 / divisor;
-	const int taps = up * ((up >= down ? 8 : 2 * down) | 1);
-	const double cutoff = up >= down ? 1.0 : (double)up / down;
-	double sum = 0.0;
-	for (int i = 0; i < taps; i++) {
-		const double w = 2.0 * M_PI * i / taps, x = (i - taps / 2.0) * cutoff * M_PI / up;
-		sum += (0.35875 - 0.48829 * cos(w) + 0.14128 * cos(2 * w) - 0.01168 * cos(3 * w)) * (x ? sin(x) / x : 1.0);
-	}
-	return sum * cutoff * 0.9 / up;
-}
-
 void MixerSound::setPlayRate(double rate) {
 	if (rate < 0.25 || rate > 4.0 || ABS(rate - _playRate) <= 0.01)
 		return;
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	_playRate = rate;
-	_rateGain = getRateGain((int)(rate * 10 + 0.0001));
+	_rateGain = getRateGain((int)(rate * 10 + 0.0001), 10);
 }
 
 bool MixerSound::hasScripts() const {
@@ -669,9 +737,9 @@ int MixerSound::readSource(int count, bool &isAtEnd) {
 	return filled;
 }
 
-void MixerSound::render(float *samples, int frames, int channels, int rate) {
+int MixerSound::renderChannels(int frames, int rate) {
 	if (_status != kPlaying || (!_stream && _source.handler.empty()))
-		return;
+		return 0;
 
 	// shortcut: linear interpolation as in the audio mixer. Needs a low pass when high play rates sound rough.
 	const int64 step = (int64)((double)_sampleRate * (int)(_playRate * 10 + 0.0001) / 10 / rate * 65536);
@@ -679,9 +747,17 @@ void MixerSound::render(float *samples, int frames, int channels, int rate) {
 	const int needed = (int)((_fraction + (frames - 1) * step) >> 16) * sources;
 	bool isAtEnd = false;
 	const int count = readSource(needed, isAtEnd);
+
 	_input.resize(needed);
 	for (int i = 0; i < needed; i++)
 		_input[i] = _buffer[i];
+
+	// It ends within 16 ms
+	const int fadeFrames = _sampleRate * 16 / 1000, left = _stream ? MIN<uint32>(_stream->getFramesLeft() / getStep(), fadeFrames) : fadeFrames;
+	for (int i = count - 1, frame = left; i >= 0 && frame < fadeFrames; i -= sources, frame++)
+		for (int j = 0; j < sources; j++)
+			_input[i - j] *= (float)frame / fadeFrames;
+
 	_preFilter.call(_input, count, _sampleSize, _sampleRate, sources);
 
 	_output.resize(frames * inputs);
@@ -691,21 +767,88 @@ void MixerSound::render(float *samples, int frames, int channels, int rate) {
 			memcpy(_frames[0], _frames[1], sizeof(_frames[0]));
 			convertFrame(input, sources, _frames[1], inputs);
 		}
+
 		for (int j = 0; j < inputs; j++)
-			_output[i * inputs + j] = _frames[0][j] + (_frames[1][j] - _frames[0][j]) * (_fraction / 65536.0f);
+			_output[i * inputs + j] = (_frames[0][j] + (_frames[1][j] - _frames[0][j]) * (_fraction / 65536.0f)) * _rateGain;
 		_fraction += step;
 	}
 
 	// A reverb depends on the number of channels
 	_filters.process(_output.data(), frames, inputs, rate);
 	const int outputs = _channels.convert(_output, frames, inputs, rate);
+
 	// shortcut: at the rate of the mixer. The original changes the rate later, which only a script sees when the two are not the same.
 	_postFilter.call(_output, frames * outputs, _sampleSize, rate, outputs);
 	if (_status != kPlaying)
-		return;	// The script has stopped it
+		return 0;	// The script has stopped it
 
-	const float gain = _isMuted ? 0.0f : log10(1.0 + 9.0 * _volume / 255) * _rateGain * (_sampleRate != rate ? 0.9 : 1.0);
+	_elapsedTime += frames * 1000.0 / rate;
+	// An echo can go on
+	if (isAtEnd && _filters.isSilent()) {
+		_status = kStopped;
+		_hasEnded = true;
+	}
+
+	return outputs;
+}
+
+bool MixerSound::canSave() const {
+	if (!_source.handler.empty())
+		return false;	// Nothing happens in the original, either
+	if (!_loopCount)
+		warning("MixerSound::canSave(): %s never ends", _name.c_str());	// The original writes until the disk is full
+	return _loopCount != 0;
+}
+
+void MixerSound::save(const Common::String &path) {
+	const int frames = _sampleRate / 100;
+	if (getStatus() != kStopped || !frames || _mixer->getStatus() != kStopped || !canSave())
+		return;
+
+	start();
+	Common::ScopedPtr<WaveWriter> file;
+	while (const int channels = renderChannels(frames, _sampleRate)) {
+		if (!file)
+			file.reset(new WaveWriter(path, _sampleSize, _sampleRate, channels));
+		file->write(_output.data(), frames, channels, _sampleRate, 1.0);
+	}
+
+	end(kStopped);
+	_saveProgress = 100;
+}
+
+void MixerSound::startSave(const Common::String &path, int bits, int rate, int channels) {
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	_file.reset();
+	_file.reset(new WaveWriter(path, bits, rate, channels));
+}
+
+void MixerSound::render(float *samples, int frames, int channels, int rate) {
+	const int outputs = renderChannels(frames, rate);
+	if (!outputs)
+		return;
+	if (_file)
+		_file->write(_output.data(), frames, outputs, rate, getRateGain(_sampleRate, _file->_rate));
+
+	// Changes of the volume take 16 ms
+	const int target = _isMuted ? 0 : _volume;
+	if (_targetVolume != target) {
+		_targetVolume = target;
+		_volumeStep = (target - _currentVolume) / (rate * 16 / 1000);
+	}
+
+	float gain = 0.0f;
 	for (int i = 0; i < frames; i++) {
+		const bool isChanging = _currentVolume != _targetVolume;
+		if (isChanging || !i)
+			gain = log10(1.0 + 9.0 * _currentVolume / 255) * (_sampleRate != rate ? 0.9 : 1.0);
+
+		if (isChanging) {
+			_currentVolume += _volumeStep;
+			if ((_volumeStep >= 0.0) == (_currentVolume >= _targetVolume))
+				_currentVolume = _targetVolume;
+		}
+
 		const float *output = &_output[i * outputs];
 		float *sample = samples + i * channels;
 		if (channels == 1 && outputs > 1) {
@@ -716,13 +859,6 @@ void MixerSound::render(float *samples, int frames, int channels, int rate) {
 		// Channels without a source are silent, except for the second one
 		for (int j = 0; j < channels && j < MAX(outputs, 2); j++)
 			sample[j] += output[outputs == 1 ? 0 : j] * gain;
-	}
-	_elapsedTime += frames * 1000.0 / rate;
-
-	// An echo can go on
-	if (isAtEnd && _filters.isSilent()) {
-		_status = kStopped;
-		_hasEnded = true;
 	}
 }
 
@@ -801,6 +937,7 @@ void MixerCore::stop() {
 
 	_queue.clear();
 	_queuePos = 0;
+	_file.reset();
 	_status = kStopping;
 	_stopTime = g_system->getMillis();
 }
@@ -935,7 +1072,40 @@ int MixerCore::mix(int frames) {
 	for (uint i = 0; i < _output.size() && _playedFrames + i / channels < fadeFrames; i++)
 		_output[i] *= (float)(_playedFrames + i / channels) / fadeFrames;
 	_playedFrames += frames;
+	if (_file)
+		_file->write(_output.data(), frames, channels, rate, getRateGain(rate, _file->_rate));
+
 	return channels;
+}
+
+void MixerCore::save(const Common::String &path) {
+	if (getStatus() != kStopped || _isMixing)
+		return;
+	for (auto &it : _sounds)
+		if (!it->canSave())
+			return;
+
+	_isMixing = true;
+	_filters.reset();
+	_channels.start(_channelCount);
+	_playedFrames = 0;
+	for (auto &it : _sounds)
+		it->start();
+
+	_file.reset(new WaveWriter(path, _bitDepth, _sampleRate, _channelCount));
+	bool isPlaying;
+	do {
+		mix(getBufferFrames());
+		isPlaying = false;
+		for (auto &it : _sounds)
+			isPlaying |= it->getStatus() == kPlaying;
+	} while (isPlaying);
+
+	_file.reset();
+	for (auto &it : _sounds)
+		it->end(kStopped);
+	_playedFrames = 0;
+	_isMixing = false;
 }
 
 void MixerCore::mix(int16 *buffer, int frames) {
@@ -1356,7 +1526,7 @@ static void m_createSoundObject(int nargs) {
 		if (nargs > 2 && args[2].type == OBJECT)
 			handler.object = args[2];
 		sound->setHandler(handler, args.back());
-	} else if ((args[1].type == STRING && findAudioPath(*args[1].u.s).empty()) || !sound->setSource(args[1])) {
+	} else if ((args[1].type == STRING && findAudioPath(*args[1].u.s).empty() && !FileIOXtra::fileExists(*args[1].u.s)) || !sound->setSource(args[1])) {
 		fail("File not found");
 		return;
 	}
@@ -1514,9 +1684,100 @@ static void m_mixerBytes(int nargs) {
 	(isRegister ? registerBytes : unregisterBytes)(popArgs(nargs), core->_preFilter, core->_postFilter, *core);
 }
 
-static void m_mixerStub(int nargs) {
+// A full path of a WAVE file. Returns false after an error.
+static bool checkPath(const Datum &d) {
+	if (d.type != STRING) {
+		fail("String expected");
+		return false;
+	}
+
+	const Common::String &path = *d.u.s;
+	const bool isMpeg = path.hasSuffixIgnoreCase(".mp4");
+	if (!path.contains(':') || (!isMpeg && !path.hasSuffixIgnoreCase(".wav"))) {
+		fail("Value out of range");
+		return false;
+	}
+
+	if (isMpeg) {
+		g_lingo->push(getStub("save() and startSave() to MPEG-4, there is no encoder for AAC"));
+		return false;
+	}
+
+	return true;
+}
+
+// save(path): writes all of it at once, without playing it
+template<class T>
+static void save(const Common::Array<Datum> &args, T &source) {
+	if (args.size() != 1) {
+		fail("One parameter expected");
+		return;
+	}
+
+	if (checkPath(args[0])) {
+		source.save(*args[0].u.s);
+		g_lingo->push(Datum(Common::String()));
+	}
+}
+
+// startSave({bits, rate, channels, }path): writes what it plays from now on, until stopSave(). Nothing happens when it does not
+// play, even with wrong arguments. Returns false without a file.
+static bool getSaveFormat(const Common::Array<Datum> &args, int &bits, int &rate, int &channels) {
+	if (args.size() != 1 && args.size() != 4) {
+		fail("Four parameters expected");
+		return false;
+	}
+
+	if (args.size() == 4) {
+		for (int i = 0; i < 3; i++) {
+			if (!isNumber(args[i])) {
+				fail("Integer expected");
+				return false;
+			}
+		}
+	}
+
+	if (!checkPath(args.back()))
+		return false;
+
+	if (args.size() == 4) {
+		bits = roundToInt(args[0]);
+		rate = roundToInt(args[1]);
+		channels = roundToInt(args[2]);
+	}
+
+	g_lingo->push(Datum(Common::String()));
+
+	return bits >= 8 && bits <= 32 && bits % 8 == 0 && rate >= 8000 && rate <= 192000 && channels >= 1 && channels <= kMaxChannels;
+}
+
+static void m_mixerSave(int nargs) {
+	const Common::SharedPtr<MixerCore> core = getMe()->_core;
+	save(popArgs(nargs), *core);
+}
+
+static void m_mixerStartSave(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	MixerCore &core = *getMe()->_core;
+	if (core._status != kPlaying && core._status != kPaused) {
+		g_lingo->push(Datum(Common::String()));
+		return;
+	}
+
+	int bits = core._bitDepth, rate = core._sampleRate, channels = core._channelCount;
+	if (!getSaveFormat(args, bits, rate, channels))
+		return;
+
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	core._file.reset();
+	core._file.reset(new WaveWriter(*args.back().u.s, bits, rate, channels));
+}
+
+static void m_mixerStopSave(int nargs) {
 	g_lingo->dropStack(nargs);
-	g_lingo->push(getStub("save(), startSave() and stopSave()"));
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	getMe()->_core->_file.reset();
+	g_lingo->push(Datum(Common::String()));
 }
 
 static const MethodProto mixerMethods[] = {
@@ -1530,14 +1791,14 @@ static const MethodProto mixerMethods[] = {
 	{ "play",					m_mixerPlay<kPlaying>,		-1, 0, 1150 },
 	{ "registerByteArrayCallback", m_mixerBytes<true>,		-1, 0, 1150 },
 	{ "reset",					m_mixerReset,				-1, 0, 1150 },
+	{ "save",					m_mixerSave,				-1, 0, 1150 },
 	{ "setModified",			m_mixerSetModified,			-1, 0, 1150 },
+	{ "startSave",				m_mixerStartSave,			-1, 0, 1150 },
 	{ "stop",					m_mixerPlay<kStopped>,		-1, 0, 1150 },
+	{ "stopSave",				m_mixerStopSave,			-1, 0, 1150 },
 	{ "swap",					m_swap,						-1, 0, 1150 },
 	{ "unmute",					m_mixerMute<false>,			-1, 0, 1150 },
 	{ "unregisterByteArrayCallback", m_mixerBytes<false>,	-1, 0, 1150 },
-	{ "save",					m_mixerStub,				-1, 0, 1150 },
-	{ "startSave",				m_mixerStub,				-1, 0, 1150 },
-	{ "stopSave",				m_mixerStub,				-1, 0, 1150 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
@@ -1609,6 +1870,8 @@ Datum SoundObject::getProp(const Common::String &propName) {
 		return Datum(sound._channelCount);
 	if (propName.equalsIgnoreCase("percentStreamed") || propName.equalsIgnoreCase("isSaving"))
 		return Datum(0);
+	if (propName.equalsIgnoreCase("saveProgress"))
+		return Datum(sound._saveProgress);
 	if (propName.equalsIgnoreCase("connectionStatus"))
 		return makeSymbol("idle");
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
@@ -1805,6 +2068,39 @@ static void m_soundBytes(int nargs) {
 		(isRegister ? registerBytes : unregisterBytes)(args, sound->_preFilter, sound->_postFilter, *sound->_mixer);
 }
 
+static void m_soundSave(int nargs) {
+	Common::Array<Datum> args;
+	if (getSound(nargs, args)) {
+		const Common::SharedPtr<MixerSound> sound = static_cast<SoundObject *>(g_lingo->_state->me.u.obj)->_sound;
+		save(args, *sound);
+	}
+}
+
+static void m_soundStartSave(int nargs) {
+	Common::Array<Datum> args;
+	MixerSound *sound = getSound(nargs, args);
+	if (!sound)
+		return;
+
+	if (sound->getStatus() != kPlaying && sound->getStatus() != kPaused) {
+		g_lingo->push(Datum(Common::String()));
+		return;
+	}
+
+	int bits = sound->_sampleSize, rate = sound->_sampleRate, channels = sound->_channelCount;
+	if (getSaveFormat(args, bits, rate, channels))
+		sound->startSave(*args.back().u.s, bits, rate, channels);
+}
+
+static void m_soundStopSave(int nargs) {
+	Common::Array<Datum> args;
+	if (MixerSound *sound = getSound(nargs, args)) {
+		Common::StackLock lock(g_system->getMixer()->mutex());
+		sound->_file.reset();
+		g_lingo->push(Datum(Common::String()));
+	}
+}
+
 static const MethodProto soundMethods[] = {
 	{ "breakLoop",				m_soundBreakLoop,			-1, 0, 1150 },
 	{ "moveTo",					m_soundMoveTo,				-1, 0, 1150 },
@@ -1815,15 +2111,15 @@ static const MethodProto soundMethods[] = {
 	{ "registerCuePointCallback", m_soundRegister<true>,	-1, 0, 1150 },
 	{ "registerEndOfSpoolCallback", m_soundRegister<false>,	-1, 0, 1150 },
 	{ "replaceMember",			m_soundReplaceMember,		-1, 0, 1150 },
+	{ "save",					m_soundSave,				-1, 0, 1150 },
 	{ "seek",					m_soundSeek,				-1, 0, 1150 },
+	{ "startSave",				m_soundStartSave,			-1, 0, 1150 },
 	{ "stop",					m_soundPlay<kStopped>,		-1, 0, 1150 },
+	{ "stopSave",				m_soundStopSave,			-1, 0, 1150 },
 	{ "unmute",					m_soundMute<false>,			-1, 0, 1150 },
 	{ "unregisterByteArrayCallback", m_soundBytes<false>,	-1, 0, 1150 },
 	{ "unregisterCuePointCallback", m_soundUnregister<true>, -1, 0, 1150 },
 	{ "unregisterEndOfSpoolCallback", m_soundUnregister<false>, -1, 0, 1150 },
-	{ "save",					m_mixerStub,				-1, 0, 1150 },
-	{ "startSave",				m_mixerStub,				-1, 0, 1150 },
-	{ "stopSave",				m_mixerStub,				-1, 0, 1150 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
