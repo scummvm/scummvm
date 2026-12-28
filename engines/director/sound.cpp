@@ -1733,8 +1733,7 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 	}
 	/*uint32 dataPtr =*/stream.readUint32();
 	uint32 param = stream.readUint32();
-	_rate = stream.readUint16();
-	/*uint16 rateExt =*/stream.readUint16();
+	const uint32 rate = stream.readUint32();
 	_loopStart = stream.readUint32();
 	_loopEnd = stream.readUint32();
 	byte encoding = stream.readByte();
@@ -1743,12 +1742,14 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 		warning("SNDDecoder: Unsupported base frequency: %d", baseFrequency);
 		return false;
 	}
+	// Movies of Director 11.5 have the second kind of extended headers, with the rate as a whole number
+	_rate = encoding == 0xfd ? rate : rate >> 16;
 	uint32 frameCount = 0;
 	_bits = 8;
 	if (encoding == 0x00) {
 		// Standard sound header
 		frameCount = param / _channels;
-	} else if (encoding == 0xff) {
+	} else if (encoding == 0xff || encoding == 0xfd) {
 		// Extended sound header
 		_channels = param;
 		if (!_channels) {

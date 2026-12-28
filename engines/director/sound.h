@@ -441,7 +441,7 @@ private:
 	byte *_data;
 	uint16 _channels;
 	uint32 _size;
-	uint16 _rate;
+	uint32 _rate;
 	uint16 _bits;
 	byte _flags;
 	uint32 _loopStart;
