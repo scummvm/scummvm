@@ -2244,6 +2244,14 @@ Common::U32String foldString(const Common::String &str) {
 }
 
 bool compareStringEquality(const Common::String &s1, const Common::String &s2) {
+	// Most strings are names in ASCII: decide without decoding them
+	const char *c1 = s1.c_str(), *c2 = s2.c_str();
+	for (; !((*c1 | *c2) & 0x80); c1++, c2++) {
+		if (!*c1 || !*c2)
+			return *c1 == *c2;
+		if (*c1 != *c2 && getCharEquality((byte)*c1) != getCharEquality((byte)*c2))
+			return false;
+	}
 	return foldString(s1) == foldString(s2);
 }
 
