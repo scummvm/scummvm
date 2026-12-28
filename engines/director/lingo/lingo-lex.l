@@ -343,7 +343,16 @@ xtras		{ count(); return tXTRAS; } // D5
 \.				{ count(); yylval.f = 0; return hasDotSyntax() ? tDOT : tFLOAT; }
 {constfloat}	{ count(); yylval.f = atof(yytext); return tFLOAT; }
 {constexponent}	{ count(); yylval.f = atof(yytext); return tFLOAT; }
-{constinteger}	{ count(); yylval.i = strtol(yytext, NULL, 10); return tINT; }
+{constinteger}	{
+		count();
+		// Too large for an integer
+		if (atof(yytext) > 2147483647.0) {
+			yylval.f = atof(yytext);
+			return tFLOAT;
+		}
+		yylval.i = strtol(yytext, NULL, 10);
+		return tINT;
+	}
 {operator}		{ count(); return *yytext; }
 {newline}		{ count(); return '\n'; }
 {conststring}	{ count(); yylval.s = cleanupString(&yytext[1]); yylval.s->deleteLastChar(); return tSTRING; }
