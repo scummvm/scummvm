@@ -40,7 +40,6 @@ namespace Ripper {
 
 struct CombatEncounterDefinition {
 	const char *name;
-	const char *iniPattern;
 	const char *fallbackIni;
 	const char *ambientSound;
 	const char *ambientAlternates[2];

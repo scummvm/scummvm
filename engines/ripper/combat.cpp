@@ -42,7 +42,6 @@ namespace Ripper {
 
 const CombatEncounterDefinition kMechiniDefinition = {
 	"mechini",
-	"mechini%u.ini",
 	nullptr,
 	"mechwav0.wav",
 	{ nullptr, nullptr },
@@ -57,7 +56,6 @@ const CombatEncounterDefinition kMechiniDefinition = {
 
 const CombatEncounterDefinition kRatiniDefinition = {
 	"ratini",
-	"ratini%u.ini",
 	"ratini1.ini",
 	"",
 	{ "loop3.wav", "loop4.wav" },
@@ -72,7 +70,6 @@ const CombatEncounterDefinition kRatiniDefinition = {
 
 const CombatEncounterDefinition kAtkiniDefinition = {
 	"atkini",
-	"atkini%u.ini",
 	"atkini1.ini",
 	"weap2c1.wav",
 	{ nullptr, nullptr },
@@ -290,7 +287,7 @@ bool CombatEncounter::loadBitmapAssets() {
 }
 
 Common::String CombatEncounter::selectConfigName(uint difficulty) const {
-	const Common::String requested = Common::String::format(_definition.iniPattern, difficulty);
+	const Common::String requested = Common::String::format("%s%u.ini", _definition.name, difficulty);
 	if (!_definition.fallbackIni || Common::File::exists(Common::Path(requested)))
 		return requested;
 

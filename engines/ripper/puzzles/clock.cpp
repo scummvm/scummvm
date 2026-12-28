@@ -127,11 +127,11 @@ bool ClockPuzzle::loadFrame(const Common::String &name, BitmapAssetFrame &frame)
 	return true;
 }
 
-bool ClockPuzzle::loadFrames(const char *pattern, uint count, Common::Array<BitmapAssetFrame> &frames) {
+bool ClockPuzzle::loadFrames(const char *prefix, uint count, Common::Array<BitmapAssetFrame> &frames) {
 	frames.clear();
 	for (uint i = 0; i < count; ++i) {
 		BitmapAssetFrame frame;
-		if (!loadFrame(Common::String::format(pattern, i), frame))
+		if (!loadFrame(Common::String::format("%s%u.bbm", prefix, i), frame))
 			return false;
 
 		frames.push_back(Common::move(frame));
@@ -140,10 +140,10 @@ bool ClockPuzzle::loadFrames(const char *pattern, uint count, Common::Array<Bitm
 }
 
 bool ClockPuzzle::loadAssets() {
-	if (!loadFrames("c_hour%u.bbm", kDialCount, _hourFrames) ||
-			!loadFrames("c_min%u.bbm", kDialCount, _minuteFrames) ||
-			!loadFrames("c_army%u.bbm", kArmyFrameCount, _armyFrames) ||
-			!loadFrames("c_egyp%u.bbm", kEgyptFrameCount, _egyptFrames) ||
+	if (!loadFrames("c_hour", kDialCount, _hourFrames) ||
+			!loadFrames("c_min", kDialCount, _minuteFrames) ||
+			!loadFrames("c_army", kArmyFrameCount, _armyFrames) ||
+			!loadFrames("c_egyp", kEgyptFrameCount, _egyptFrames) ||
 			!loadFrame("clock.bbm", _clockFace) ||
 			!loadFrame("c_armybk.bbm", _armyBackdrop) ||
 			!loadFrame("clock_b5.bbm", _markerButtons[0]) ||
