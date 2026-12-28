@@ -89,6 +89,7 @@
 #include "director/lingo/xlibs/f/flushmousexfcn.h"
 #include "director/lingo/xlibs/g/genutils.h"
 #include "director/lingo/xlibs/g/getpath.h"
+#include "director/lingo/xlibs/g/getpreffolderpath.h"
 #include "director/lingo/xlibs/g/getscreenrectsxfcn.h"
 #include "director/lingo/xlibs/g/getscreensizexfcn.h"
 #include "director/lingo/xlibs/g/getsoundinlevel.h"
@@ -144,6 +145,7 @@
 #include "director/lingo/xlibs/q/quicktime.h"
 #include "director/lingo/xlibs/r/registercomponent.h"
 #include "director/lingo/xlibs/r/remixxcmd.h"
+#include "director/lingo/xlibs/r/runninginforeground.h"
 #include "director/lingo/xlibs/s/serialportxobj.h"
 #include "director/lingo/xlibs/s/smallutil.h"
 #include "director/lingo/xlibs/s/soundjam.h"
@@ -442,6 +444,7 @@ static const struct XLibProto {
 	XLIBDEF(GenUtilsXObj,		kXObj,			400),	// D4
 	XLIBDEF(GetDirXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(GetPathXObj,			kXObj,					400),	// D4
+	XLIBDEF(GetPrefFolderPath,	kXObj,			300),	// D3
 	XLIBDEF(GetScreenRectsXFCN,	kXObj,			300),	// D3
 	XLIBDEF(GetScreenSizeXFCN,	kXObj,			300),	// D3
 	XLIBDEF(GetSoundInLevelXObj,kXObj,			400),	// D4
@@ -511,6 +514,7 @@ static const struct XLibProto {
 	XLIBDEF(RegisterComponent,	kXObj,			400),	// D4
 	XLIBDEF(RegistryReaderXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RemixXCMD,			kXObj,			300),	// D3
+	XLIBDEF(RunningInForeground,	kXObj,			300),	// D3
 	XLIBDEF(ResXXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(RolloverToolkitXtra,kXtraObj,		500),	// D5
 	XLIBDEF(SaveNRestoreXObj,			kXObj,					400),	// D4

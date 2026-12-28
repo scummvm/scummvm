@@ -131,6 +131,7 @@ MODULE_OBJS = \
 	lingo/xlibs/f/fsutil.o \
 	lingo/xlibs/g/genutils.o \
 	lingo/xlibs/g/getpath.o \
+	lingo/xlibs/g/getpreffolderpath.o \
 	lingo/xlibs/g/getscreenrectsxfcn.o \
 	lingo/xlibs/g/getscreensizexfcn.o \
 	lingo/xlibs/g/getsoundinlevel.o \
@@ -186,6 +187,7 @@ MODULE_OBJS = \
 	lingo/xlibs/q/quicktime.o \
 	lingo/xlibs/r/registercomponent.o \
 	lingo/xlibs/r/remixxcmd.o \
+	lingo/xlibs/r/runninginforeground.o \
 	lingo/xlibs/s/savenrestorexobj.o \
 	lingo/xlibs/s/serialportxobj.o \
 	lingo/xlibs/s/smallutil.o \
