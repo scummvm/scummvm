@@ -8,6 +8,7 @@ MODULE_OBJS := \
 	game.o \
 	gfx.o \
 	house.o \
+	interpreter.o \
 	lightmanager.o \
 	lightmaps.o \
 	magicturn.o \
@@ -21,6 +22,7 @@ MODULE_OBJS := \
 	pathmanager.o \
 	player.o \
 	scene.o \
+	script.o \
 	soundmanager.o \
 	textmanager.o \
 	world.o

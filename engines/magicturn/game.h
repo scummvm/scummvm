@@ -28,6 +28,7 @@
 #include "magicturn/input.h"
 #include "magicturn/pathmanager.h"
 #include "magicturn/player.h"
+#include "magicturn/script.h"
 #include "magicturn/soundmanager.h"
 #include "magicturn/textmanager.h"
 #include "magicturn/world.h"
@@ -50,6 +51,7 @@ public:
 	Input _input; // For the current step
 	World _world;
 	Player _player;
+	Script _script;
 	PathManager _pathManager;
 	ReadPathManager _readPathManager;
 	TextManager _textManager;
