@@ -98,17 +98,25 @@ LasthalfEngine::LasthalfEngine(OSystem *syst, const LasthalfGameDescription *gam
 	  _deathQuery(false),
 	  _endingTimer(0),
 	  _nextAnimTick(0) {
+	// Build the room registry
+	_rooms = buildRoomRegistry(&_gameState, &_sound);
 }
 
 LasthalfEngine::~LasthalfEngine() {
 	freePixCache();
 	delete _graphics;
+	for (auto &entry : _rooms)
+		delete entry._value;
+}
+
+Room *LasthalfEngine::getRoom(int id) {
+	return _rooms.contains(id) ? _rooms.getVal(id) : nullptr;
 }
 
 Common::Error LasthalfEngine::run() {
 	// Load the optional voice lines (lh1sounds.ogg) into memory once;
 	// silent when the file is absent or Vorbis support is disabled.
-	Sound::init();
+	_sound.init();
 
 	// Initialize graphics: 640x350, 8bpp CLUT (EGA palette indexes)
 	Graphics::PixelFormat format = Graphics::PixelFormat::createFormatCLUT8();
@@ -128,15 +136,15 @@ Common::Error LasthalfEngine::run() {
 		return Common::kUnknownError;
 	}
 
-	// Reset game state (static class: all variables live in GameState)
-	GameState::reset();
+	// Reset game state
+	_gameState.reset();
 
 	// Start at title screen
 	_currentScreen = kScreenTitle;
 	_needRedraw = true;
 
 	// Play title voice (if present)
-	Sound::playLH1Sound(Sound::kVoiceWelcome);
+	_sound.playLH1Sound(Sound::kVoiceWelcome);
 
 	_running = true;
 
@@ -169,11 +177,11 @@ Common::Error LasthalfEngine::run() {
 			int catchUp = 0;
 			while (now >= _nextAnimTick && catchUp++ < 50) {
 				_nextAnimTick += kAnimTickMs;
-				if (++GameState::animCounter == 200) GameState::animCounter = 1;
+				if (++_gameState.animCounter == 200) _gameState.animCounter = 1;
 			}
 
 			// Special animation counter for the matchbox sliding animation
-			if (++GameState::slideCounter == 100) GameState::slideCounter = 1;
+			if (++_gameState.slideCounter == 100) _gameState.slideCounter = 1;
 			
 			_needRedraw = true;
 		} else {
@@ -214,7 +222,7 @@ bool LasthalfEngine::hasFeature(EngineFeature f) const {
 // header; the engine serializes the payload. 
 void LasthalfEngine::saveLoadState(Common::Serializer &ser) {
 	// Collect GameState variables
-	GameState::saveLoad(ser);
+	_gameState.saveLoad(ser);
 
 	// Engine-level state. Enum members go through int32 temps so the same
 	// code path works in both directions: on save the temp carries the
@@ -289,7 +297,7 @@ bool LasthalfEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 void LasthalfEngine::setScreen(GameScreen screen) {
 	// Stop title sound when leaving title screen
 	if (_currentScreen == kScreenTitle && screen != kScreenTitle)
-		Sound::stop();
+		_sound.stop();
 
 	_currentScreen = screen;
 	_needRedraw = true;
@@ -300,7 +308,7 @@ void LasthalfEngine::setScreen(GameScreen screen) {
 }
 
 void LasthalfEngine::enterRoom(int roomId) {
-	GameState::currentRoom = roomId;
+	_gameState.currentRoom = roomId;
 	_message.clear();
 	_needRedraw = true;
 }
@@ -356,9 +364,9 @@ void LasthalfEngine::renderGameScreen() {
 	_graphics->renderGameFrame();
 
 	// Get pointer to current room
-	const Room *room = getRoom(GameState::currentRoom);
+	const Room *room = getRoom(_gameState.currentRoom);
 	if (!room) {
-		warning("Room %d not found", GameState::currentRoom);
+		warning("Room %d not found", _gameState.currentRoom);
 		return;
 	}
 
@@ -395,10 +403,10 @@ void LasthalfEngine::renderGameScreen() {
 	}
 
 	// Render score counter (dollar bills) below the view screen
-	if (GameState::scoreCount > 0) {
-		PixImage *bill = getPix("DOLLAR.PIX");
+	if (_gameState.scoreCount > 0) {
+		PixImage *bill = getPix("dollar.pix");
 		if (bill) {
-			for (int i = 0; i < GameState::scoreCount; i++)
+			for (int i = 0; i < _gameState.scoreCount; i++)
 				_graphics->blitPix(bill, 2 + 10 * i, 200, false);
 		}
 	}
@@ -416,7 +424,7 @@ void LasthalfEngine::drawInventory() {
 	// in case it has any side effects.
 	for (int i = 0; i < GameState::kNumInventorySlots; i++) {
 		const GameState::InventorySlot &slot = GameState::kInventorySlots[i];
-		int state = *slot.var;
+		int state = _gameState.*slot.var;
 		if (state <= 0)
 			// item not held
 			continue;
@@ -435,7 +443,7 @@ void LasthalfEngine::drawInventory() {
 		// Promote pending states only where the original has a pending draw
 		// for the transition (i.e. a sprite entry for the next even state).
 		if ((state & 1) && best && best->state == state + 1)
-			*slot.var = state + 1;
+			_gameState.*slot.var = state + 1;
 	}
 }
 
@@ -459,7 +467,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 	// Process death query ("would you like to play again?")
 	if (_deathQuery) {
 		if (kbd.ascii == 'y' || kbd.ascii == 'Y') {
-			Sound::stop();  // interrupt the death melody on restart
+			_sound.stop();  // interrupt the death melody on restart
 			startNewGame();
 		} else if (kbd.ascii == 'n' || kbd.ascii == 'N') {
 			_running = false;
@@ -473,7 +481,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 		if (kbd.keycode == Common::KEYCODE_RETURN || kbd.keycode == Common::KEYCODE_KP_ENTER) {
 			_speakInput = false;
 			CommandResult res;
-			Command::runSpeak(_speakX, _speakY, _speakSentence, res);
+			Command::runSpeak(_gameState, getRoom(_gameState.currentRoom), _speakX, _speakY, _speakSentence, res);
 
 			if (res.message) showMessage(res.message);
 
@@ -564,8 +572,8 @@ void LasthalfEngine::handleMouseMove(int x, int y) {
 		_cursorX = x;
 		_cursorY = y;
 		// confine the in-game cursor to the screen borders
-		GameState::cursorX = x < 2 ? 2 : (x > 600 ? 600 : x);
-		GameState::cursorY = y < 2 ? 2 : (y > 330 ? 330 : y);
+		_gameState.cursorX = x < 2 ? 2 : (x > 600 ? 600 : x);
+		_gameState.cursorY = y < 2 ? 2 : (y > 330 ? 330 : y);
 		_needRedraw = true;
 	}
 }
@@ -627,7 +635,7 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 
 void LasthalfEngine::armCommand(CommandId cmd) {
 	// When switching away from Operate, reset the selected item
-	if (cmd != kCmdOperate) GameState::selectedItem = 0;
+	if (cmd != kCmdOperate) _gameState.selectedItem = 0;
 	// set the given command as armed
 	_armedCommand = cmd;
 	// redraw for highlighting
@@ -680,16 +688,16 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 	do {
 		reenterHub = false;
 		if (hubPass) {
-			GameState::incrementTurn();
+			_gameState.incrementTurn();
 			// increase counter for watered plant in room 52
-			if (GameState::room52PlantWatered == 1)
-				GameState::plantGrowCounter += 1;
-			if (GameState::plantGrowCounter == 5)
-				GameState::room52Plant = 1;
+			if (_gameState.room52PlantWatered == 1)
+				_gameState.plantGrowCounter += 1;
+			if (_gameState.plantGrowCounter == 5)
+				_gameState.room52Plant = 1;
 		}
 		if (composerPass) {
 			// draw ghost animation when platter is opened in room 39
-			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 1) {
+			if (_gameState.currentRoom == 39 && _gameState.room39PlatterCover == 1) {
 				static const struct {
 					const char *file;
 					int x, y;
@@ -706,22 +714,22 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 					if (i < 3)
 						_system->delayMillis(kGhostFrameMs);
 				}
-				GameState::room39PlatterCover = 2;
+				_gameState.room39PlatterCover = 2;
 				_needRedraw = true;
 			}
 
 			// post-ghost state
-			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 3)
-				GameState::room39PlatterCover = 2;
+			if (_gameState.currentRoom == 39 && _gameState.room39PlatterCover == 3)
+				_gameState.room39PlatterCover = 2;
 
 			// Some inventory actions increase the score counter
-			if (GameState::inventoryChanged == 1) {
-				GameState::inventoryChanged = 0;
-				GameState::scoreCount += 1;
+			if (_gameState.inventoryChanged == 1) {
+				_gameState.inventoryChanged = 0;
+				_gameState.scoreCount += 1;
 			}
 
 			// check if actions in the current room resulted in death
-			Room *deathRoom = getRoom(GameState::currentRoom);
+			Room *deathRoom = getRoom(_gameState.currentRoom);
 			if (deathRoom && deathRoom->death()) {
 				const char *text = deathRoom->deathText();
 				showDeathQuery(text ? text : deathRoom->getDescription());
@@ -730,7 +738,7 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 
 			// check if the ending sequence was triggered and set timer
 			// (two seconds until ending screen displays)
-			if (GameState::currentRoom == 74 && GameState::girlState == 4) {
+			if (_gameState.currentRoom == 74 && _gameState.girlState == 4) {
 				showMessage("'Thank You!'");
 				_endingTimer = _system->getMillis() + 2000;
 				return;
@@ -748,43 +756,43 @@ bool LasthalfEngine::runTimedEvents() {
 	bool reenterHub = false;
 
 	// Girl disappears from closet after discovery
-	if (GameState::girlClosetFlag == 1) {
-		GameState::girlClosetFlag = 0;
-		GameState::girlState = 2;
+	if (_gameState.girlClosetFlag == 1) {
+		_gameState.girlClosetFlag = 0;
+		_gameState.girlState = 2;
 	}
-	if (GameState::currentRoom == 43 && GameState::girlState == 1)
-		GameState::girlClosetFlag = 1;
+	if (_gameState.currentRoom == 43 && _gameState.girlState == 1)
+		_gameState.girlClosetFlag = 1;
 
 	// Turn 40 - Scream, girl disappears from bathroom
-	if (GameState::turnCounter == 40 && GameState::currentRoom != 63) {
+	if (_gameState.turnCounter == 40 && _gameState.currentRoom != 63) {
 		showMessage(kMsgScream);
-		Sound::playLH1Sound(Sound::kVoiceScream);
-		GameState::girlState = 1;
-		GameState::bedroomSelect = 0;
+		_sound.playLH1Sound(Sound::kVoiceScream);
+		_gameState.girlState = 1;
+		_gameState.bedroomSelect = 0;
 	}
 	// Turn 100 - girl appears on the slab
-	if (GameState::turnCounter == 100)
-		GameState::girlState = 2;
+	if (_gameState.turnCounter == 100)
+		_gameState.girlState = 2;
 	// Turn 1000 — entering room 72 now results in death.
-	if (GameState::turnCounter == 1000)
-		GameState::girlState = 3;
+	if (_gameState.turnCounter == 1000)
+		_gameState.girlState = 3;
 	// Turn 150 - the dog appears; room 4's exit branches on dog.
-	if (GameState::turnCounter == 150) {
+	if (_gameState.turnCounter == 150) {
 		showMessage(kMsgBarkingDog);
-		GameState::dog = 1;
+		_gameState.dog = 1;
 	}
 	// twins occupy their bedroom up to turn 100
-	GameState::twins = (GameState::turnCounter <= 100) ? 1 : 0;
+	_gameState.twins = (_gameState.turnCounter <= 100) ? 1 : 0;
 	// increment studySelect (opening the secret lab, quirk of the original engine)
-	if (GameState::studySelect == 1) {
-		GameState::studySelect = 2;
+	if (_gameState.studySelect == 1) {
+		_gameState.studySelect = 2;
 		reenterHub = true;
 	}
 	// the fed dog disappears after 5 turns
-	if (GameState::dog == 2)
-		GameState::dogFedCounter += 1;
-	if (GameState::dogFedCounter == 5)
-		GameState::dog = 0;
+	if (_gameState.dog == 2)
+		_gameState.dogFedCounter += 1;
+	if (_gameState.dogFedCounter == 5)
+		_gameState.dog = 0;
 
 	return reenterHub;
 }
@@ -796,7 +804,7 @@ void LasthalfEngine::showDeathQuery(const char *text) {
 
 void LasthalfEngine::startNewGame() {
 	// reset GameState and local state vars
-	GameState::reset();
+	_gameState.reset();
 	_armedCommand = kCmdNone;
 	_bookPage = -1;
 	_speakInput = false;
@@ -807,8 +815,8 @@ void LasthalfEngine::startNewGame() {
 	_endingTimer = 0;
 	_cursorX = 50;
 	_cursorY = 50;
-	GameState::cursorX = 50;
-	GameState::cursorY = 50;
+	_gameState.cursorX = 50;
+	_gameState.cursorY = 50;
 	enterRoom(0);
 
 	CommandResult res;
@@ -824,7 +832,7 @@ void LasthalfEngine::startNewGame() {
 
 void LasthalfEngine::processExamine() {
 	ExamineResult res;
-	Command::runExamine(GameState::cursorX, GameState::cursorY, res);
+	Command::runExamine(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	// process special cases: reading the book and using the computer
 	switch (res.special) {
@@ -847,7 +855,7 @@ void LasthalfEngine::processExamine() {
 // FIXME: Avoid duplicate code
 void LasthalfEngine::processGo() {
 	CommandResult res;
-	Command::runGo(GameState::cursorX, GameState::cursorY, res);
+	Command::runGo(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	if (res.message) showMessage(res.message);
 	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
@@ -858,7 +866,7 @@ void LasthalfEngine::processGo() {
 
 void LasthalfEngine::processTake() {
 	CommandResult res;
-	Command::runTake(GameState::cursorX, GameState::cursorY, res);
+	Command::runTake(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	if (res.message) showMessage(res.message);
 	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
@@ -869,7 +877,7 @@ void LasthalfEngine::processTake() {
 
 void LasthalfEngine::processOpen() {
 	CommandResult res;
-	Command::runOpen(GameState::cursorX, GameState::cursorY, res);
+	Command::runOpen(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	if (res.message) showMessage(res.message);
 	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
@@ -880,7 +888,7 @@ void LasthalfEngine::processOpen() {
 
 void LasthalfEngine::processClose() {
 	CommandResult res;
-	Command::runClose(GameState::cursorX, GameState::cursorY, res);
+	Command::runClose(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	if (res.message) showMessage(res.message);
 	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
@@ -891,7 +899,7 @@ void LasthalfEngine::processClose() {
 
 void LasthalfEngine::processHit() {
 	CommandResult res;
-	Command::runHit(GameState::cursorX, GameState::cursorY, res);
+	Command::runHit(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	if (res.message) showMessage(res.message);
 	else if (res.clearMessage) _message.clear();
@@ -904,7 +912,7 @@ void LasthalfEngine::processHit() {
 void LasthalfEngine::processSpeak() {
 	CommandResult res;
 	// Command is not executed if the cursor is outside the view screen
-	if (Command::speakBoundary(GameState::cursorX, GameState::cursorY, res)) {
+	if (Command::speakBoundary(_gameState.cursorX, _gameState.cursorY, res)) {
 		showMessage(res.message);
 		_needRedraw = true;
 		return;
@@ -914,16 +922,16 @@ void LasthalfEngine::processSpeak() {
 	// (FIXME: not sure if it's actually relevant anywhere)
 	_speakInput = true;
 	_speakSentence.clear();
-	_speakX = GameState::cursorX;
-	_speakY = GameState::cursorY;
+	_speakX = _gameState.cursorX;
+	_speakY = _gameState.cursorY;
 	showMessage(Command::kSpeakPrompt);
 }
 
 void LasthalfEngine::processOperate() {
-	// Two-phase command: the selection state (GameState::selectedItem)
+	// Two-phase command: the selection state (_gameState.selectedItem)
 	// persists across clicks — see Command::runOperate.
 	CommandResult res;
-	Command::runOperate(GameState::cursorX, GameState::cursorY, res);
+	Command::runOperate(_gameState, getRoom(_gameState.currentRoom), _gameState.cursorX, _gameState.cursorY, res);
 
 	// Some operate rules clear the message window
 	if (res.message) showMessage(res.message);
@@ -941,8 +949,8 @@ void LasthalfEngine::processOperate() {
 
 void LasthalfEngine::processCommand(CommandId cmd) {
 	// Watch for state changes where a sound is played on the first change
-	const int32 doorFrontBefore = GameState::doorFront;
-	const int32 studySelectBefore = GameState::studySelect;
+	const int32 doorFrontBefore = _gameState.doorFront;
+	const int32 studySelectBefore = _gameState.studySelect;
 
 	if (cmd == kCmdExamine)
 		processExamine();
@@ -964,10 +972,10 @@ void LasthalfEngine::processCommand(CommandId cmd) {
 		return;
 
 	// Play sound when front door and secret lab are first opened
-	if (doorFrontBefore == 0 && GameState::doorFront == 1)
-		Sound::playLH1Sound(Sound::kVoiceGoodEvening);
-	if (studySelectBefore == 0 && GameState::studySelect != 0)
-		Sound::playLH1Sound(Sound::kVoiceOnlyFools);
+	if (doorFrontBefore == 0 && _gameState.doorFront == 1)
+		_sound.playLH1Sound(Sound::kVoiceGoodEvening);
+	if (studySelectBefore == 0 && _gameState.studySelect != 0)
+		_sound.playLH1Sound(Sound::kVoiceOnlyFools);
 }
 
 PixImage *LasthalfEngine::getPix(const Common::String &filename) {

@@ -26,84 +26,8 @@
 
 namespace Lasthalf {
 
-// ----- field definitions -----
-
-int32 GameState::currentRoom = 0;
-int32 GameState::cursorX = 0;
-int32 GameState::cursorY = 0;
-int32 GameState::turnCounter = 0;
-int32 GameState::scoreCount = 0;
-int32 GameState::commandMode = 0;
-int32 GameState::doorFront = 0;
-int32 GameState::doorEntranceHall = 0;
-int32 GameState::door40FrontL = 0;	
-int32 GameState::door40BackL = 0;	
-int32 GameState::door40BackR = 0;	
-int32 GameState::door40FrontR = 0;	
-int32 GameState::door14Right = 0;	
-int32 GameState::door14Back = 0;	
-int32 GameState::doorGarden = 0;	
-int32 GameState::doorGuestHouse = 0;	
-int32 GameState::doorAttic = 0;	
-int32 GameState::coffinLid = 0;	
-int32 GameState::bedroomSelect = 0;	
-int32 GameState::bathroomSelect = 0;	
-int32 GameState::studySelect = 0;	
-int32 GameState::girlState = 0;	
-int32 GameState::magicWordsSpoken = 0;	
-int32 GameState::girlSaved = 0;	
-int32 GameState::dog = 0;	
-int32 GameState::caretaker = 0;	
-int32 GameState::caretakerBeheaded = 0;	
-int32 GameState::caretakerSpeakCounter = 0;	
-int32 GameState::twins = 0;	
-int32 GameState::axe = 0;	
-int32 GameState::box = 0;	
-int32 GameState::key = 0;	
-int32 GameState::matches = 0;	
-int32 GameState::candle = 0;	
-int32 GameState::towel = 0;	
-int32 GameState::dropper = 0;	
-int32 GameState::wateringCan = 0;	
-int32 GameState::book = 0;	
-int32 GameState::bone = 0;	
-int32 GameState::shovel = 0;	
-int32 GameState::blossom = 0;	
-int32 GameState::inventoryChanged = 0;	
-int32 GameState::room39PlatterCover = 0;	
-int32 GameState::room35KeyVisible = 0;	
-int32 GameState::room46DrawerA = 0;	
-int32 GameState::room46DrawerB = 0;	
-int32 GameState::room35WaterValve = 0;	
-int32 GameState::room44Valve = 0;	
-int32 GameState::room63Valve = 0;	
-int32 GameState::room35Cabinets = 0;	
-int32 GameState::room52Drawer1 = 0;	
-int32 GameState::room52Drawer2 = 0;	
-int32 GameState::room52Drawer3 = 0;	
-int32 GameState::room71Panel = 0;	
-int32 GameState::room49Candle = 0;	
-int32 GameState::room52PlantWatered = 0;	
-int32 GameState::room52Plant = 0;	
-int32 GameState::room52Painting = 0;	
-int32 GameState::room49Ttube = 0;	
-int32 GameState::room34Fire = 0;	
-int32 GameState::room55Grave = 0;	
-int32 GameState::room46Mirror = 0;	
-int32 GameState::room49Trap = 0;	
-int32 GameState::selectedItem = 0;	
-int32 GameState::animCounter = 0;	
-int32 GameState::slideCounter = 0;	
-int32 GameState::plantGrowCounter = 0;	
-int32 GameState::dogFedCounter = 0;	
-int32 GameState::delayCounter = 0;	
-int32 GameState::hitLoopCounter = 0;	
-int32 GameState::girlClosetFlag = 0;	
-int32 GameState::fileCabinetExamine = 0;	
-int32 GameState::examineInvFlag = 0;	
-
-// ----- variable pointer table (reset + savegame walk order) -----
-static int32 *const kGameVarPtrs[] = {
+	
+static int32 GameState::*const kGameVarPtrs[] = {
 	&GameState::currentRoom,	
 	&GameState::cursorX,	
 	&GameState::cursorY,	
@@ -183,13 +107,13 @@ static const int kNumGameVars = 73;
 
 void GameState::reset() {
 	for (int i = 0; i < kNumGameVars; i++)
-		*kGameVarPtrs[i] = 0;
+		this->*kGameVarPtrs[i] = 0;
 }
 
 // Savegame serialization
 void GameState::saveLoad(Common::Serializer &ser) {
 	for (int i = 0; i < kNumGameVars; i++)
-		ser.syncAsSint32LE(*kGameVarPtrs[i]);
+		ser.syncAsSint32LE(this->*kGameVarPtrs[i]);
 }
 
 // ----- inventory slot table -----

@@ -44,6 +44,8 @@ GraphicsManager::GraphicsManager(LasthalfEngine *engine)
 	: _engine(engine),
 	  _framebuffer(nullptr),
 	  _pitch(0) {
+	// RoomGraphics animation helpers read the engine's frame counters
+	setGameState(&engine->gameState());
 }
 
 GraphicsManager::~GraphicsManager() {

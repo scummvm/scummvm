@@ -60,7 +60,7 @@ const char Command::kGoMsgExitMap[] = "Refer to the exit map for all possible ex
 const char Command::kSpeakPrompt[] = "Enter your sentence:";
 
 
-static bool examineGlobal(int x, int y, ExamineResult &r) {
+static bool examineGlobal(GameState &gs, int x, int y, ExamineResult &r) {
 	// Boundary check: fires when the cursor
 	// is outside both the view screen and the inventory box — no lower y bound in original.
 	if (!((Common::Rect(300, 2, 450, 110).contains(x, y)) || (Common::Rect(1, 20, 300, 180).contains(x, y)))) {
@@ -68,74 +68,74 @@ static bool examineGlobal(int x, int y, ExamineResult &r) {
 		return true;
 	}
 	
-	if (Common::Rect(345, 45, 400, 70).contains(x, y) && GameState::axe == 2) {
+	if (Common::Rect(345, 45, 400, 70).contains(x, y) && gs.axe == 2) {
 		r.reply = "This axe is made from the finest steel.";
 		return true;
 	}
-	if (GameState::examineInvFlag == 0)
+	if (gs.examineInvFlag == 0)
 	{
 		// Examining inventory items
-		if (Common::Rect(325, 25, 350, 50).contains(x, y) && GameState::box == 2) {
+		if (Common::Rect(325, 25, 350, 50).contains(x, y) && gs.box == 2) {
 			r.reply = "The box is locked.";
 			return true;
 		}
 		
-		if (Common::Rect(315, 65, 325, 75).contains(x, y) && GameState::key > 1) {
+		if (Common::Rect(315, 65, 325, 75).contains(x, y) && gs.key > 1) {
 			r.reply = "The key is made of solid gold.";
 			return true;
 		}
 		
-		if (Common::Rect(380, 25, 420, 55).contains(x, y) && GameState::matches == 2) {
+		if (Common::Rect(380, 25, 420, 55).contains(x, y) && gs.matches == 2) {
 			r.reply = "The box of matches is closed.";
 			return true;
 		}
 		
-		if (Common::Rect(380, 25, 420, 55).contains(x, y) && GameState::matches == 4) {
+		if (Common::Rect(380, 25, 420, 55).contains(x, y) && gs.matches == 4) {
 			r.reply = "The box of matches is open.";
 			return true;
 		}
 		
-		if (Common::Rect(390, 70, 420, 100).contains(x, y) && GameState::towel == 2) {
+		if (Common::Rect(390, 70, 420, 100).contains(x, y) && gs.towel == 2) {
 			r.reply = "This is a fluffy white towel.";
 			return true;
 		}
 		
-		if (Common::Rect(405, 100, 430, 110).contains(x, y) && GameState::dropper == 2) {
+		if (Common::Rect(405, 100, 430, 110).contains(x, y) && gs.dropper == 2) {
 			r.reply = "The dropper is empty.";
 			return true;
 		}
 		
-		if (Common::Rect(405, 100, 430, 110).contains(x, y) && GameState::dropper == 4) {
+		if (Common::Rect(405, 100, 430, 110).contains(x, y) && gs.dropper == 4) {
 			r.reply = "The dropper is filled with a red liquid.";
 			return true;
 		}
 		
-		if (Common::Rect(405, 100, 430, 110).contains(x, y) && GameState::dropper == 6) {
+		if (Common::Rect(405, 100, 430, 110).contains(x, y) && gs.dropper == 6) {
 			r.reply = "The dropper is filled with a green liquid.";
 			return true;
 		}
 		
-		if (Common::Rect(425, 20, 450, 35).contains(x, y) && GameState::bone == 2) {
+		if (Common::Rect(425, 20, 450, 35).contains(x, y) && gs.bone == 2) {
 			r.reply = "It's a bone!";
 			return true;
 		}
 		
-		if (Common::Rect(405, 25, 450, 100).contains(x, y) && GameState::shovel == 2) {
+		if (Common::Rect(405, 25, 450, 100).contains(x, y) && gs.shovel == 2) {
 			r.reply = "The shovel is covered with fresh dirt.";
 			return true;
 		}
 		
-		if (Common::Rect(300, 80, 330, 110).contains(x, y) && GameState::book == 2) {
+		if (Common::Rect(300, 80, 330, 110).contains(x, y) && gs.book == 2) {
 			r.reply = "The outside of this book looks real old.";
 			return true;
 		}
 		
-		if (Common::Rect(300, 80, 600, 110).contains(x, y) && GameState::book == 4) {
+		if (Common::Rect(300, 80, 600, 110).contains(x, y) && gs.book == 4) {
 			r.reply = "The book contains many spells, and hocas pocas nonsense. The second paragraph   from the bottom contains some sort of riddle.\n\nCode for girl you must save, mirror image of the GRAVE.";
 			return true;
 		}
 		
-		if (Common::Rect(300, 20, 600, 40).contains(x, y) && GameState::blossom == 2) {
+		if (Common::Rect(300, 20, 600, 40).contains(x, y) && gs.blossom == 2) {
 			r.reply = "This is the rare Gi-Gi blossom.";
 			return true;
 		}
@@ -143,19 +143,18 @@ static bool examineGlobal(int x, int y, ExamineResult &r) {
 	return false;
 }
 
-void Command::runExamine(int x, int y, ExamineResult &r) {
+void Command::runExamine(GameState &gs, Room *room, int x, int y, ExamineResult &r) {
 	r.reply = nullptr;
 	r.special = kExSpecialNone;
 
 	// Global entries first (boundary check, then inventory box). Equivalent to
 	// the original order because room hotspots (x < 300) and inventory
 	// hotspots (x > 300) never overlap.
-	if (examineGlobal(x, y, r))
+	if (examineGlobal(gs, x, y, r))
 		return;
 
 	// Room-specific entries: implemented by the current room's class
 	// examine() method (rooms.cpp).
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->examine(x, y, r))
 		return;
 
@@ -163,7 +162,7 @@ void Command::runExamine(int x, int y, ExamineResult &r) {
 	r.reply = kExamineFallback;
 }
 
-void Command::runGo(int x, int y, CommandResult &r) {
+void Command::runGo(GameState &, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -173,7 +172,6 @@ void Command::runGo(int x, int y, CommandResult &r) {
 	r.chainExamine = false;
 
 	// Room-specific exits first. Implemented by the current room's class go() method.
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->go(x, y, r))
 		return;
 
@@ -188,7 +186,7 @@ void Command::runGo(int x, int y, CommandResult &r) {
 	r.message = kGoMsgExitMap;
 }
 
-void Command::runTake(int x, int y, CommandResult &r) {
+void Command::runTake(GameState &, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -197,7 +195,6 @@ void Command::runTake(int x, int y, CommandResult &r) {
 	r.clearMessage = false;
 	r.chainExamine = false;
 
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->take(x, y, r))
 		return;
 
@@ -209,25 +206,25 @@ void Command::runTake(int x, int y, CommandResult &r) {
 // Global open rules: inventory
 // panel hotspots — the box, the matchbox and the book. Evaluated before
 // the room rules.
-static bool openGlobal(int x, int y, CommandResult &r) {
-	if (Common::Rect(325, 25, 355, 55).contains(x, y) && GameState::box == 2) {
+static bool openGlobal(GameState &gs, int x, int y, CommandResult &r) {
+	if (Common::Rect(325, 25, 355, 55).contains(x, y) && gs.box == 2) {
 		r.message = "The box is locked!";
 		return true;
 	}
-	if (Common::Rect(380, 25, 410, 55).contains(x, y) && GameState::matches == 2) {
-		GameState::matches = 3;
+	if (Common::Rect(380, 25, 410, 55).contains(x, y) && gs.matches == 2) {
+		gs.matches = 3;
 		r.graphicsReload = true;
 		return true;
 	}
-	if (Common::Rect(300, 80, 330, 110).contains(x, y) && GameState::book == 2) {
-		GameState::book = 3;
+	if (Common::Rect(300, 80, 330, 110).contains(x, y) && gs.book == 2) {
+		gs.book = 3;
 		r.graphicsReload = true;
 		return true;
 	}
 	return false;
 }
 
-void Command::runOpen(int x, int y, CommandResult &r) {
+void Command::runOpen(GameState &gs, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -236,10 +233,9 @@ void Command::runOpen(int x, int y, CommandResult &r) {
 	r.clearMessage = false;
 	r.chainExamine = false;
 
-	if (openGlobal(x, y, r))
+	if (openGlobal(gs, x, y, r))
 		return;
 
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->open(x, y, r))
 		return;
 
@@ -251,23 +247,23 @@ void Command::runOpen(int x, int y, CommandResult &r) {
 // Global close rules:
 // inventory panel hotspots — the matchbox and the book. Evaluated
 // before the room rules
-static bool closeGlobal(int x, int y, CommandResult &r) {
+static bool closeGlobal(GameState &gs, int x, int y, CommandResult &r) {
 	// lm0xc83e
-	if (Common::Rect(380, 25, 410, 55).contains(x, y) && GameState::matches == 4) {
-		GameState::matches = 1;
+	if (Common::Rect(380, 25, 410, 55).contains(x, y) && gs.matches == 4) {
+		gs.matches = 1;
 		r.graphicsReload = true;
 		return true;
 	}
 	// lm0xc89d
-	if (Common::Rect(300, 80, 330, 110).contains(x, y) && GameState::book == 4) {
-		GameState::book = 1;
+	if (Common::Rect(300, 80, 330, 110).contains(x, y) && gs.book == 4) {
+		gs.book = 1;
 		r.graphicsReload = true;
 		return true;
 	}
 	return false;
 }
 
-void Command::runClose(int x, int y, CommandResult &r) {
+void Command::runClose(GameState &gs, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -276,10 +272,9 @@ void Command::runClose(int x, int y, CommandResult &r) {
 	r.clearMessage = false;
 	r.chainExamine = false;
 
-	if (closeGlobal(x, y, r))
+	if (closeGlobal(gs, x, y, r))
 		return;
 
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->close(x, y, r))
 		return;
 
@@ -298,7 +293,7 @@ static bool hitGlobal(int x, int y, CommandResult &r) {
 	return false;
 }
 
-void Command::runHit(int x, int y, CommandResult &r) {
+void Command::runHit(GameState &, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -314,7 +309,6 @@ void Command::runHit(int x, int y, CommandResult &r) {
 	// even when the matching rule prints nothing. Preserved here for completeness.
 	r.clearMessage = true;
 
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->hit(x, y, r))
 		return;
 
@@ -345,7 +339,7 @@ static bool speakGlobal(const Common::String &sentence, CommandResult &r) {
 	return false;
 }
 
-void Command::runSpeak(int x, int y, const Common::String &sentence, CommandResult &r) {
+void Command::runSpeak(GameState &, Room *room, int x, int y, const Common::String &sentence, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -357,7 +351,6 @@ void Command::runSpeak(int x, int y, const Common::String &sentence, CommandResu
 	if (speakGlobal(sentence, r))
 		return;
 
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->speak(x, y, sentence, r))
 		return;
 
@@ -444,17 +437,17 @@ static const char *const kOperateNothingHappened[19] = {
 
 // Operate handler tail, reached when no rule matched.
 // Prints the appropriate message.
-static void operateTail(CommandResult &r) {
-	if (GameState::selectedItem == 0) {
+static void operateTail(GameState &gs, CommandResult &r) {
+	if (gs.selectedItem == 0) {
 		r.message = "Nothing happened!";
 		return;
 	}
-	const int id = GameState::selectedItem;
+	const int id = gs.selectedItem;
 	r.message = (id >= 1 && id <= 18) ? kOperateNothingHappened[id] : "Nothing happened!";
-	GameState::selectedItem = 0;
+	gs.selectedItem = 0;
 }
 
-void Command::runOperate(int x, int y, CommandResult &r) {
+void Command::runOperate(GameState &gs, Room *room, int x, int y, CommandResult &r) {
 	r.message = nullptr;
 	r.targetRoom = -1;
 	r.incrementTurn = false;
@@ -466,28 +459,27 @@ void Command::runOperate(int x, int y, CommandResult &r) {
 	// with a liquid dropper selected the original engine
 	// clears the message window and prints "The dropper is empty."
 	// then proceeds to the room rules
-	if (GameState::selectedItem == 8 || GameState::selectedItem == 9)
+	if (gs.selectedItem == 8 || gs.selectedItem == 9)
 		r.message = "The dropper is empty.";
 
 	// Room rules: the current room's class operate() method
-	Room *room = getRoom(GameState::currentRoom);
 	if (room && room->operate(x, y, r))
 		return;
 
 	// spill rule: liquid dropper selected, no room rule matched —
 	// the liquid is spent
-	if (GameState::selectedItem == 8 || GameState::selectedItem == 9) {
-		GameState::dropper = 1;
-		GameState::selectedItem = 0;
+	if (gs.selectedItem == 8 || gs.selectedItem == 9) {
+		gs.dropper = 1;
+		gs.selectedItem = 0;
 		r.graphicsReload = true;
 		return;
 	}
 
 	// spill rule: filled water can selected, no room rule
 	// matched — the water is poured out
-	if (GameState::selectedItem == 11) {
-		GameState::wateringCan = 1;
-		GameState::selectedItem = 0;
+	if (gs.selectedItem == 11) {
+		gs.wateringCan = 1;
+		gs.selectedItem = 0;
 		r.message = "The water can is empty.";
 		r.graphicsReload = true;
 		return;
@@ -495,139 +487,139 @@ void Command::runOperate(int x, int y, CommandResult &r) {
 
 	// panel boundary: clicking outside the inventory panel jumps to the end
 	if (!Common::Rect(300, 20, 450, 110).contains(x, y)) {
-		operateTail(r);
+		operateTail(gs, r);
 		return;
 	}
 
 	// carry check
-	if (GameState::axe == 0 && GameState::key == 0 && GameState::box == 0 &&
-	    GameState::matches == 0 && GameState::wateringCan == 0 && GameState::candle == 0 &&
-	    GameState::towel == 0 && GameState::dropper == 0 && GameState::shovel == 0 &&
-	    GameState::blossom == 0 && GameState::bone == 0) {
+	if (gs.axe == 0 && gs.key == 0 && gs.box == 0 &&
+	    gs.matches == 0 && gs.wateringCan == 0 && gs.candle == 0 &&
+	    gs.towel == 0 && gs.dropper == 0 && gs.shovel == 0 &&
+	    gs.blossom == 0 && gs.bone == 0) {
 		r.message = "You aren't carrying anything!";
 		return;
 	}
 
 	// inventory item selection rules
-	if (GameState::selectedItem == 0) {
-		if (Common::Rect(345, 45, 400, 70).contains(x, y) && GameState::axe == 2) {
-			GameState::selectedItem = 1;
+	if (gs.selectedItem == 0) {
+		if (Common::Rect(345, 45, 400, 70).contains(x, y) && gs.axe == 2) {
+			gs.selectedItem = 1;
 			r.message = kOperateSelectPrompt[1];
 			return;
 		}
-		if (Common::Rect(325, 25, 350, 50).contains(x, y) && GameState::box == 2) {
-			GameState::selectedItem = 2;
+		if (Common::Rect(325, 25, 350, 50).contains(x, y) && gs.box == 2) {
+			gs.selectedItem = 2;
 			r.message = kOperateSelectPrompt[2];
 			return;
 		}
-		if (Common::Rect(315, 65, 325, 81).contains(x, y) && GameState::key > 1) {
-			GameState::selectedItem = 3;
+		if (Common::Rect(315, 65, 325, 81).contains(x, y) && gs.key > 1) {
+			gs.selectedItem = 3;
 			r.message = kOperateSelectPrompt[3];
 			return;
 		}
-		if (Common::Rect(380, 25, 410, 55).contains(x, y) && GameState::matches == 2) {
-			GameState::selectedItem = 4;
+		if (Common::Rect(380, 25, 410, 55).contains(x, y) && gs.matches == 2) {
+			gs.selectedItem = 4;
 			r.message = kOperateSelectPrompt[4];
 			return;
 		}
-		if (Common::Rect(380, 25, 410, 55).contains(x, y) && GameState::matches == 4) {
-			GameState::selectedItem = 5;
+		if (Common::Rect(380, 25, 410, 55).contains(x, y) && gs.matches == 4) {
+			gs.selectedItem = 5;
 			r.message = kOperateSelectPrompt[5];
 			return;
 		}
-		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle == 2) {
-			GameState::selectedItem = 17;
+		if (Common::Rect(325, 75, 350, 100).contains(x, y) && gs.candle == 2) {
+			gs.selectedItem = 17;
 			r.message = kOperateSelectPrompt[17];
 			return;
 		}
-		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle == 4) {
-			GameState::selectedItem = 18;
+		if (Common::Rect(325, 75, 350, 100).contains(x, y) && gs.candle == 4) {
+			gs.selectedItem = 18;
 			r.message = kOperateSelectPrompt[18];
 			return;
 		}
-		if (Common::Rect(390, 65, 425, 92).contains(x, y) && GameState::towel == 2) {
-			GameState::selectedItem = 6;
+		if (Common::Rect(390, 65, 425, 92).contains(x, y) && gs.towel == 2) {
+			gs.selectedItem = 6;
 			r.message = kOperateSelectPrompt[6];
 			return;
 		}
-		if (Common::Rect(400, 91, 430, 110).contains(x, y) && GameState::dropper == 2) {
-			GameState::selectedItem = 7;
+		if (Common::Rect(400, 91, 430, 110).contains(x, y) && gs.dropper == 2) {
+			gs.selectedItem = 7;
 			r.message = kOperateSelectPrompt[7];
 			return;
 		}
-		if (Common::Rect(400, 91, 430, 110).contains(x, y) && GameState::dropper == 4) {
-			GameState::selectedItem = 8;
+		if (Common::Rect(400, 91, 430, 110).contains(x, y) && gs.dropper == 4) {
+			gs.selectedItem = 8;
 			r.message = kOperateSelectPrompt[8];
 			return;
 		}
-		if (Common::Rect(400, 91, 430, 110).contains(x, y) && GameState::dropper == 6) {
-			GameState::selectedItem = 9;
+		if (Common::Rect(400, 91, 430, 110).contains(x, y) && gs.dropper == 6) {
+			gs.selectedItem = 9;
 			r.message = kOperateSelectPrompt[9];
 			return;
 		}
-		if (Common::Rect(360, 80, 400, 100).contains(x, y) && GameState::wateringCan == 2) {
-			GameState::selectedItem = 10;
+		if (Common::Rect(360, 80, 400, 100).contains(x, y) && gs.wateringCan == 2) {
+			gs.selectedItem = 10;
 			r.message = kOperateSelectPrompt[10];
 			return;
 		}
-		if (Common::Rect(360, 80, 400, 100).contains(x, y) && GameState::wateringCan == 4) {
-			GameState::selectedItem = 11;
+		if (Common::Rect(360, 80, 400, 100).contains(x, y) && gs.wateringCan == 4) {
+			gs.selectedItem = 11;
 			r.message = kOperateSelectPrompt[11];
 			return;
 		}
-		if (Common::Rect(300, 88, 340, 110).contains(x, y) && GameState::book == 2) {
-			GameState::selectedItem = 15;
+		if (Common::Rect(300, 88, 340, 110).contains(x, y) && gs.book == 2) {
+			gs.selectedItem = 15;
 			r.message = kOperateSelectPrompt[15];
 			return;
 		}
-		if (Common::Rect(300, 88, 340, 110).contains(x, y) && GameState::book == 4) {
-			GameState::selectedItem = 16;
+		if (Common::Rect(300, 88, 340, 110).contains(x, y) && gs.book == 4) {
+			gs.selectedItem = 16;
 			r.message = kOperateSelectPrompt[16];
 			return;
 		}
-		if (Common::Rect(430, 20, 450, 40).contains(x, y) && GameState::bone == 2) {
-			GameState::selectedItem = 14;
+		if (Common::Rect(430, 20, 450, 40).contains(x, y) && gs.bone == 2) {
+			gs.selectedItem = 14;
 			r.message = kOperateSelectPrompt[14];
 			return;
 		}
-		if (Common::Rect(420, 25, 450, 100).contains(x, y) && GameState::shovel == 2) {
-			GameState::selectedItem = 12;
+		if (Common::Rect(420, 25, 450, 100).contains(x, y) && gs.shovel == 2) {
+			gs.selectedItem = 12;
 			r.message = kOperateSelectPrompt[12];
 			return;
 		}
-		if (Common::Rect(300, 20, 320, 40).contains(x, y) && GameState::blossom == 2) {
-			GameState::selectedItem = 13;
+		if (Common::Rect(300, 20, 320, 40).contains(x, y) && gs.blossom == 2) {
+			gs.selectedItem = 13;
 			r.message = kOperateSelectPrompt[13];
 			return;
 		}
 	}
 
 	// item-on-item rules
-	if (GameState::selectedItem == 1 && Common::Rect(330, 25, 350, 50).contains(x, y)) {
+	if (gs.selectedItem == 1 && Common::Rect(330, 25, 350, 50).contains(x, y)) {
 		r.message = "The axe didn't damage the box.";
-		GameState::selectedItem = 0;
+		gs.selectedItem = 0;
 		return;
 	}
-	if (GameState::selectedItem == 3 && Common::Rect(325, 25, 350, 50).contains(x, y)) {
+	if (gs.selectedItem == 3 && Common::Rect(325, 25, 350, 50).contains(x, y)) {
 		r.message = "The key doesn't unlock the box.";
-		GameState::selectedItem = 0;
+		gs.selectedItem = 0;
 		return;
 	}
-	if (GameState::selectedItem == 4 && Common::Rect(325, 75, 350, 90).contains(x, y)) {
+	if (gs.selectedItem == 4 && Common::Rect(325, 75, 350, 90).contains(x, y)) {
 		r.message = "The box does nothing to the candle.";
-		GameState::selectedItem = 0;
+		gs.selectedItem = 0;
 		return;
 	}
-	if (GameState::selectedItem == 5 && Common::Rect(325, 75, 350, 100).contains(x, y)) {
+	if (gs.selectedItem == 5 && Common::Rect(325, 75, 350, 100).contains(x, y)) {
 		r.message = "The match lights the candle.";
-		GameState::selectedItem = 0;
-		GameState::candle = 3;
+		gs.selectedItem = 0;
+		gs.candle = 3;
 		r.incrementTurn = true;
 		return;
 	}
 
 	// no rule matched
-	operateTail(r);
+	operateTail(gs, r);
 }
 
 } // End of namespace Lasthalf

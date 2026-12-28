@@ -35,6 +35,7 @@ namespace Common { class Serializer; }
 #include "lasthalf/room.h"
 #include "lasthalf/gamestate.h"
 #include "lasthalf/command.h"
+#include "lasthalf/sound.h"
 
 /**
  * This is the namespace of the Lasthalf engine.
@@ -75,6 +76,8 @@ public:
 	// Public accessors for subsystems
 	OSystem *getSystem() const { return _system; }
 	PixImage *getPix(const Common::String &filename);
+	// Game state access for subsystems
+	GameState &gameState() { return _gameState; }
 
 	// Screen management
 	void setScreen(GameScreen screen);
@@ -85,6 +88,14 @@ public:
 
 private:
 	const LasthalfGameDescription *_gameDescription;
+
+	GameState _gameState;
+	Sound _sound;
+
+	// Room registry: owned by the engine, built at construction.
+	// Rooms receive their context pointers (game state, sound) here.
+	Common::HashMap<int, Room *> _rooms;
+	Room *getRoom(int id);
 
 	GraphicsManager *_graphics;
 

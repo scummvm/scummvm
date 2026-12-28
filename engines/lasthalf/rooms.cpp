@@ -96,7 +96,7 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorFront != 0) {
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorFront != 0) {
 			r.targetRoom = 2;
 			r.incrementTurn = true;
 			return true;
@@ -106,7 +106,7 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorFront == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorFront == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -115,12 +115,12 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if ((Common::Rect(70, 50, 200, 140).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
-			&& GameState::doorFront == 1) {
+			&& _gs->doorFront == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(100, 50, 200, 150).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
-			GameState::doorFront = 1;
+			_gs->doorFront = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -128,7 +128,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::doorFront == 1)
+		if (_gs->doorFront == 1)
 			g.drawSprite("DOOR1.PIX", 116, 28);
 	}
 
@@ -187,7 +187,7 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorEntranceHall == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorEntranceHall == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -240,12 +240,12 @@ public:
 		// it will take a few turns until it clears again. The exit to room 9 simply refuses to work
 		// which is confusing - no message either. This is probably an oversight in the original game.
 		// We could deviate from the original by allowing entry on dog == 0 || 2.
-		if (GameState::dog == 0 && _exitGlyphs[2].contains(x, y)) {
+		if (_gs->dog == 0 && _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 9;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::dog == 1 && _exitGlyphs[2].contains(x, y)) {
+		if (_gs->dog == 1 && _exitGlyphs[2].contains(x, y)) {
 			r.targetRoom = 77;
 			r.incrementTurn = true;
 			return true;
@@ -367,27 +367,27 @@ public:
 	bool examine(int x, int y, ExamineResult &r) override {
 		POI(198, 34, 290, 186, "The solid stone fireplace makes this room warm and cozy.")
 		POI(129, 83, 183, 107, "This painting resembles a house from one of those horror movies.")
-		if (GameState::doorAttic == 0) POI(36, 73, 111, 150, "This door is closed.")
-		if (GameState::doorAttic != 0) POI(36, 73, 111, 150, "This doorway leads into darkness.")
+		if (_gs->doorAttic == 0) POI(36, 73, 111, 150, "This door is closed.")
+		if (_gs->doorAttic != 0) POI(36, 73, 111, 150, "This doorway leads into darkness.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
 		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y))
-			&& GameState::doorAttic == 1
-			&& GameState::girlState == 0) {
+			&& _gs->doorAttic == 1
+			&& _gs->girlState == 0) {
 			r.targetRoom = 63;
 			r.incrementTurn = true;
 			return true;
 		}
 		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y))
-			&& GameState::doorAttic == 1
-			&& !(GameState::girlState <= 0)) {
+			&& _gs->doorAttic == 1
+			&& !(_gs->girlState <= 0)) {
 			r.targetRoom = 76;
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorAttic == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorAttic == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -406,12 +406,12 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if ((Common::Rect(36, 20, 100, 130).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
-			&& GameState::doorAttic == 1) {
+			&& _gs->doorAttic == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(50, 20, 100, 130).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
-			GameState::doorAttic = 1;
+			_gs->doorAttic = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -419,7 +419,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::doorAttic == 1)
+		if (_gs->doorAttic == 1)
 			g.drawSprite("DOOR11.PIX", 40, 78);
 		// frame B blits the all-zero DOOR11.PIX placeholder — nullptr fileB draws nothing
 		g.drawAnimation(nullptr, "FIRE1.PIX", 208, 140);
@@ -448,8 +448,8 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		if (GameState::dog == 1) POI(100, 100, 200, 186, "This dog looks mean!")
-		if (GameState::dog == 2) POI(100, 100, 200, 186, "The dog is busy nawing on the bone.")
+		if (_gs->dog == 1) POI(100, 100, 200, 186, "This dog looks mean!")
+		if (_gs->dog == 2) POI(100, 100, 200, 186, "The dog is busy nawing on the bone.")
 		POI(247, 20, 290, 153, "This doorway leads into the trophy room.")
 		POI(88, 20, 213, 132, "The doorway leads into darkness.")
 		POI(36, 57, 64, 133, "This vase contains some dried sticks.")
@@ -478,7 +478,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::dog == 2)
+		if (_gs->dog == 2)
 			g.drawSprite("DOG1.PIX", 115, 117);
 	}
 
@@ -559,16 +559,16 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem != 8 && Common::Rect(1, 20, 300, 200).contains(x, y)) {
+		if (_gs->selectedItem != 8 && Common::Rect(1, 20, 300, 200).contains(x, y)) {
 			r.targetRoom = 20;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::selectedItem == 8 && Common::Rect(1, 20, 300, 180).contains(x, y)) {
-			GameState::dropper = 1;
+		if (_gs->selectedItem == 8 && Common::Rect(1, 20, 300, 180).contains(x, y)) {
+			_gs->dropper = 1;
 			r.targetRoom = 75;
-			GameState::selectedItem = 0;
-			GameState::inventoryChanged = 1;
+			_gs->selectedItem = 0;
+			_gs->inventoryChanged = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -605,7 +605,7 @@ public:
 		POI(64, 129, 197, 186, "Your uncle sure was proud of this baby! He used to tell stories about this one all night long.")
 		POI(34, 84, 49, 108, "This is a picture of your uncle holding up a big fish.")
 		POI(20, 20, 63, 61, "Your aunt loved that cat!")
-		if (GameState::dropper == 0) POI(2, 61, 30, 70, "This sure is a strange place for a dropper.")
+		if (_gs->dropper == 0) POI(2, 61, 30, 70, "This sure is a strange place for a dropper.")
 		return false;
 	}
 
@@ -624,8 +624,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(1, 50, 30, 70).contains(x, y) && GameState::dropper == 0) {
-			GameState::dropper = 1;
+		if (Common::Rect(1, 50, 30, 70).contains(x, y) && _gs->dropper == 0) {
+			_gs->dropper = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -633,7 +633,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::dropper == 0)
+		if (_gs->dropper == 0)
 			g.drawSprite("TROPYDRP.PIX", 11, 64);
 	}
 
@@ -678,7 +678,7 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(20, 50, 110, 150).contains(x, y) && GameState::caretaker == 0) {
+		if (Common::Rect(20, 50, 110, 150).contains(x, y) && _gs->caretaker == 0) {
 			r.targetRoom = 21;
 			r.incrementTurn = true;
 			return true;
@@ -695,7 +695,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::caretaker == 0)
+		if (_gs->caretaker == 0)
 			g.drawSprite("CARETKR.PIX", 5, 69);
 	}
 
@@ -726,10 +726,10 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		if (GameState::door14Right == 0) POI(216, 45, 285, 175, "This door is infested with termites.")
-		if (GameState::door14Right != 0) POI(216, 45, 285, 175, "This doorway leads into the study.")
-		if (GameState::door14Back == 0) POI(93, 57, 183, 155, "This door's hinges are tarnished.")
-		if (GameState::door14Back != 0) POI(93, 57, 183, 155, "This doorway leads into darkness.")
+		if (_gs->door14Right == 0) POI(216, 45, 285, 175, "This door is infested with termites.")
+		if (_gs->door14Right != 0) POI(216, 45, 285, 175, "This doorway leads into the study.")
+		if (_gs->door14Back == 0) POI(93, 57, 183, 155, "This door's hinges are tarnished.")
+		if (_gs->door14Back != 0) POI(93, 57, 183, 155, "This doorway leads into darkness.")
 		POI(14, 35, 69, 186, "This doorway leads into a small nursery.")
 		return false;
 	}
@@ -740,26 +740,26 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && !(GameState::door14Right <= 0)) {
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && !(_gs->door14Right <= 0)) {
 			r.targetRoom = 23;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door14Right == 0)
-			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[2].contains(x, y)) && GameState::door14Back == 0)) {
+		if (((_doorRects[1].contains(x, y) || _exitGlyphs[1].contains(x, y)) && _gs->door14Right == 0)
+			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[2].contains(x, y)) && _gs->door14Back == 0)) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
 		if ((_exitGlyphs[2].contains(x, y) || _doorRects[3].contains(x, y))
-			&& !(GameState::door14Back <= 0)
-			&& GameState::studySelect == 0) {
+			&& !(_gs->door14Back <= 0)
+			&& _gs->studySelect == 0) {
 			r.targetRoom = 32;
 			r.incrementTurn = true;
 			return true;
 		}
 		if ((_exitGlyphs[2].contains(x, y) || _doorRects[3].contains(x, y))
-			&& !(GameState::door14Back <= 0)
-			&& GameState::studySelect == 2) {
+			&& !(_gs->door14Back <= 0)
+			&& _gs->studySelect == 2) {
 			r.targetRoom = 33;
 			r.incrementTurn = true;
 			return true;
@@ -773,31 +773,31 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if ((Common::Rect(100, 100, 150, 160).contains(x, y) && GameState::door14Right > 1)
-			|| (Common::Rect(359, 139, 371, 151).contains(x, y) && GameState::door14Right > 0)
-			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(399, 169, 411, 181).contains(x, y)) && GameState::door14Back > 0)) {
+		if ((Common::Rect(100, 100, 150, 160).contains(x, y) && _gs->door14Right > 1)
+			|| (Common::Rect(359, 139, 371, 151).contains(x, y) && _gs->door14Right > 0)
+			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(399, 169, 411, 181).contains(x, y)) && _gs->door14Back > 0)) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(100, 60, 180, 155).contains(x, y) || Common::Rect(359, 139, 371, 151).contains(x, y)) {
-			GameState::door14Right = 1;
+			_gs->door14Right = 1;
 			r.graphicsReload = true;
-			GameState::door14Right += 1;
+			_gs->door14Right += 1;
 			return true;
 		}
 		if (Common::Rect(200, 20, 300, 160).contains(x, y) || Common::Rect(399, 169, 411, 181).contains(x, y)) {
-			GameState::door14Back = 1;
+			_gs->door14Back = 1;
 			r.graphicsReload = true;
-			GameState::door14Back += 1;
+			_gs->door14Back += 1;
 			return true;
 		}
 		return false;
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::door14Right >= 1)
+		if (_gs->door14Right >= 1)
 			g.drawSprite("D14AOPEN.PIX", 102, 64);
-		if (GameState::door14Back >= 1)
+		if (_gs->door14Back >= 1)
 			g.drawSprite("D14BOPEN.PIX", 226, 44);
 	}
 
@@ -828,12 +828,12 @@ public:
 		POI(121, 121, 168, 136, "The pillow is very soft.")
 		POI(89, 118, 193, 180, "The bed sure would feel nice right now!")
 		POI(17, 62, 57, 125, "It's hard to make out. A wizard perhaps.")
-		if (GameState::twins == 1) POI(89, 120, 200, 180, "It appears that these nice little girls are playing a game of 'Patty Cake.'")
+		if (_gs->twins == 1) POI(89, 120, 200, 180, "It appears that these nice little girls are playing a game of 'Patty Cake.'")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if (GameState::twins == 1) {
+		if (_gs->twins == 1) {
 			r.targetRoom = 79;
 			r.incrementTurn = true;
 			return true;
@@ -861,7 +861,7 @@ public:
 	}
 
 	bool speak(int x, int y, const Common::String &sentence, CommandResult &r) override {
-		if (GameState::twins == 1) {
+		if (_gs->twins == 1) {
 			r.message = "The little girls ignore your words and continue in their games.";
 			return true;
 		}
@@ -869,7 +869,7 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::twins == 1) {
+		if (_gs->twins == 1) {
 			r.targetRoom = 79;
 			r.incrementTurn = true;
 			return true;
@@ -878,7 +878,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::twins == 1) {
+		if (_gs->twins == 1) {
 			g.drawSprite("G1.PIX", 103, 120);
 			g.drawAnimation(nullptr, "G2.PIX", 123, 140);
 		}
@@ -905,12 +905,12 @@ public:
 	) {}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorGuestHouse == 1) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorGuestHouse == 1) {
 			r.targetRoom = 58;
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::doorGuestHouse == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->doorGuestHouse == 0) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
@@ -924,12 +924,12 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if ((Common::Rect(130, 20, 160, 160).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y))
-			&& GameState::doorGuestHouse == 1) {
+			&& _gs->doorGuestHouse == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(130, 20, 160, 160).contains(x, y) || Common::Rect(339, 139, 351, 151).contains(x, y)) {
-			GameState::doorGuestHouse = 1;
+			_gs->doorGuestHouse = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -937,7 +937,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::doorGuestHouse == 1)
+		if (_gs->doorGuestHouse == 1)
 			g.drawSprite("D19OPEN.PIX", 131, 104);
 	}
 
@@ -956,7 +956,7 @@ public:
 	) {}
 
 	bool death() override {
-		Sound::playLH1Sound(Sound::kVoiceDeath);
+		_sound->playLH1Sound(_sound->kVoiceDeath);
 		return true;
 	}
 
@@ -988,7 +988,7 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::caretakerBeheaded == 0) {
+		if (_gs->caretakerBeheaded == 0) {
 			r.targetRoom = 22;
 			r.incrementTurn = true;
 			return true;
@@ -997,14 +997,14 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(2, 20, 100, 150).contains(x, y) && GameState::caretakerBeheaded == 0 && GameState::shovel == 0) {
+		if (Common::Rect(2, 20, 100, 150).contains(x, y) && _gs->caretakerBeheaded == 0 && _gs->shovel == 0) {
 			r.targetRoom = 22;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (Common::Rect(2, 20, 100, 150).contains(x, y) && GameState::caretakerBeheaded == 1 && GameState::shovel == 0) {
-			GameState::shovel = 1;
-			GameState::caretaker = 1;
+		if (Common::Rect(2, 20, 100, 150).contains(x, y) && _gs->caretakerBeheaded == 1 && _gs->shovel == 0) {
+			_gs->shovel = 1;
+			_gs->caretaker = 1;
 			r.targetRoom = 13;
 			r.incrementTurn = true;
 			return true;
@@ -1014,12 +1014,12 @@ public:
 
 	bool speak(int x, int y, const Common::String &sentence, CommandResult &r) override {
 		// Caretaker responds differently after the first time
-		GameState::caretakerSpeakCounter += 1;
-		if (GameState::caretakerSpeakCounter == 1) {
+		_gs->caretakerSpeakCounter += 1;
+		if (_gs->caretakerSpeakCounter == 1) {
 			r.message = "'Huh? Speak up!'";
 			return true;
 		}
-		if (GameState::caretakerSpeakCounter == 2) {
+		if (_gs->caretakerSpeakCounter == 2) {
 			r.message = "'What? I can't hear a word you said.'";
 			return true;
 		}
@@ -1027,10 +1027,10 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::caretakerBeheaded == 0 && GameState::selectedItem == 1 && Common::Rect(1, 20, 300, 180).contains(x, y)) {
-			GameState::selectedItem = 0;
-			GameState::caretakerBeheaded = 1;
-			GameState::inventoryChanged = 1;
+		if (_gs->caretakerBeheaded == 0 && _gs->selectedItem == 1 && Common::Rect(1, 20, 300, 180).contains(x, y)) {
+			_gs->selectedItem = 0;
+			_gs->caretakerBeheaded = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1038,7 +1038,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::caretakerBeheaded == 1)
+		if (_gs->caretakerBeheaded == 1)
 			g.drawSprite("HEAD.PIX", 65, 48);
 	}
 
@@ -1057,7 +1057,7 @@ public:
 	) {}
 
 	bool death() override {
-		Sound::playLH1Sound(Sound::kVoiceDeath);
+		_sound->playLH1Sound(_sound->kVoiceDeath);
 		return true;
 	}
 
@@ -1104,8 +1104,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(200, 140, 250, 180).contains(x, y) && GameState::wateringCan == 0) {
-			GameState::wateringCan = 1;
+		if (Common::Rect(200, 140, 250, 180).contains(x, y) && _gs->wateringCan == 0) {
+			_gs->wateringCan = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1113,12 +1113,12 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if (Common::Rect(379, 194, 391, 211).contains(x, y) && GameState::doorGarden == 1) {
+		if (Common::Rect(379, 194, 391, 211).contains(x, y) && _gs->doorGarden == 1) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(379, 194, 391, 211).contains(x, y)) {
-			GameState::doorGarden = 1;
+			_gs->doorGarden = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1126,9 +1126,9 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 10 && GameState::wateringCan != 0 && Common::Rect(100, 50, 200, 150).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->selectedItem == 10 && _gs->wateringCan != 0 && Common::Rect(100, 50, 200, 150).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1136,9 +1136,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::wateringCan == 0)
+		if (_gs->wateringCan == 0)
 			g.drawSprite("CAN.PIX", 190, 160);
-		if (GameState::wateringCan != 0)
+		if (_gs->wateringCan != 0)
 			g.drawAnimation("FTN2.PIX", "FTN1.PIX", 170, 84, 170, 86);
 	}
 
@@ -1157,7 +1157,7 @@ public:
 	) {}
 
 	bool death() override {
-		Sound::playLH1Sound(Sound::kVoiceNoEscape);
+		_sound->playLH1Sound(_sound->kVoiceNoEscape);
 		return true;
 	}
 
@@ -1235,7 +1235,7 @@ public:
 	bool go(int x, int y, CommandResult &r) override {
 		if (Common::Rect(100, 20, 250, 160).contains(x, y)) {
 			r.targetRoom = 33;
-			GameState::studySelect = 1;
+			_gs->studySelect = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1258,7 +1258,7 @@ public:
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(100, 20, 250, 160).contains(x, y)) {
 			r.targetRoom = 33;
-			GameState::studySelect = 1;
+			_gs->studySelect = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1364,7 +1364,7 @@ public:
 		POI(43, 88, 100, 170, "A dusty sheet protects the old chair.")
 		POI(26, 145, 247, 186, "This rug is covered with dust.")
 		POI(2, 41, 13, 88, "It's a portrait of someone you don't know.")
-		if (GameState::room34Fire == 1) POI(229, 83, 290, 175, "The lit fire illuminates the room.")
+		if (_gs->room34Fire == 1) POI(229, 83, 290, 175, "The lit fire illuminates the room.")
 		return false;
 	}
 
@@ -1388,14 +1388,14 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 5 && Common::Rect(230, 100, 280, 170).contains(x, y)) {
-			GameState::room34Fire = 1;
+		if (_gs->selectedItem == 5 && Common::Rect(230, 100, 280, 170).contains(x, y)) {
+			_gs->room34Fire = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 11 && Common::Rect(230, 100, 280, 160).contains(x, y)) {
-			GameState::room34Fire = 0;
-			GameState::wateringCan = 1;
+		if (_gs->selectedItem == 11 && Common::Rect(230, 100, 280, 160).contains(x, y)) {
+			_gs->room34Fire = 0;
+			_gs->wateringCan = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1403,7 +1403,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room34Fire != 0)
+		if (_gs->room34Fire != 0)
 			g.drawAnimation("FPLACE2.PIX", "FPLACE1.PIX", 235, 93);
 	}
 
@@ -1433,8 +1433,8 @@ public:
 		POI(55, 61, 290, 110, "Some real quality made cabinetry. (Although, the hinges look a little rusty.)")
 		POI(75, 112, 136, 169, "The sink is filled with dust and cobwebs and the faucet knob is labeled 'COLD.'")
 		POI(140, 135, 290, 186, "There are millions of tiny cuts and scrapes engraved on the table's surface.")
-		if (GameState::room35Cabinets != 1) POI(2, 62, 25, 186, "The doorway leads into the dining room.")
-		if (GameState::room35Cabinets == 1 && GameState::key == 0) POI(10, 40, 60, 100, "This key is made of solid gold.")
+		if (_gs->room35Cabinets != 1) POI(2, 62, 25, 186, "The doorway leads into the dining room.")
+		if (_gs->room35Cabinets == 1 && _gs->key == 0) POI(10, 40, 60, 100, "This key is made of solid gold.")
 		return false;
 	}
 
@@ -1458,11 +1458,11 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(20, 20, 100, 100).contains(x, y) && GameState::room35KeyVisible == 1) {
-			GameState::room35KeyVisible = 0;
-			GameState::room35Cabinets = 2;
-			GameState::key = 1;
-			GameState::inventoryChanged = 1;
+		if (Common::Rect(20, 20, 100, 100).contains(x, y) && _gs->room35KeyVisible == 1) {
+			_gs->room35KeyVisible = 0;
+			_gs->room35Cabinets = 2;
+			_gs->key = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1470,20 +1470,20 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if (Common::Rect(50, 20, 150, 100).contains(x, y) && GameState::key == 0) {
-			GameState::room35Cabinets = 1;
-			GameState::room35KeyVisible = 1;
+		if (Common::Rect(50, 20, 150, 100).contains(x, y) && _gs->key == 0) {
+			_gs->room35Cabinets = 1;
+			_gs->room35KeyVisible = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (Common::Rect(50, 20, 150, 100).contains(x, y) && GameState::key == 1) {
-			GameState::room35Cabinets = 2;
-			GameState::room35KeyVisible = 0;
+		if (Common::Rect(50, 20, 150, 100).contains(x, y) && _gs->key == 1) {
+			_gs->room35Cabinets = 2;
+			_gs->room35KeyVisible = 0;
 			r.graphicsReload = true;
 			return true;
 		}
 		if (Common::Rect(150, 20, 300, 100).contains(x, y)) {
-			GameState::room35Cabinets = 3;
+			_gs->room35Cabinets = 3;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1492,13 +1492,13 @@ public:
 
 	bool close(int x, int y, CommandResult &r) override {
 		if (Common::Rect(20, 50, 150, 130).contains(x, y)) {
-			GameState::room35Cabinets = 4;
-			GameState::room35KeyVisible = 0;
+			_gs->room35Cabinets = 4;
+			_gs->room35KeyVisible = 0;
 			r.graphicsReload = true;
 			return true;
 		}
 		if (Common::Rect(150, 50, 300, 130).contains(x, y)) {
-			GameState::room35Cabinets = 5;
+			_gs->room35Cabinets = 5;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1506,18 +1506,18 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 0 && GameState::room35WaterValve == 0 && Common::Rect(50, 100, 120, 130).contains(x, y)) {
-			GameState::room35WaterValve = 1;
+		if (_gs->selectedItem == 0 && _gs->room35WaterValve == 0 && Common::Rect(50, 100, 120, 130).contains(x, y)) {
+			_gs->room35WaterValve = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 0 && GameState::room35WaterValve == 1 && Common::Rect(50, 100, 120, 130).contains(x, y)) {
+		if (_gs->selectedItem == 0 && _gs->room35WaterValve == 1 && Common::Rect(50, 100, 120, 130).contains(x, y)) {
 			r.message = "The water won't shut off.";
 			return true;
 		}
-		if (GameState::room35WaterValve == 1 && Common::Rect(50, 100, 100, 130).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->room35WaterValve == 1 && Common::Rect(50, 100, 100, 130).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1525,17 +1525,17 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room35Cabinets == 1)
+		if (_gs->room35Cabinets == 1)
 			g.drawSprite("CAB1KEY.PIX", 29, 51);
-		if (GameState::room35Cabinets == 2)
+		if (_gs->room35Cabinets == 2)
 			g.drawSprite("CAB1OPN.PIX", 29, 51);
-		if (GameState::room35Cabinets == 3)
+		if (_gs->room35Cabinets == 3)
 			g.drawSprite("CAB2OPN.PIX", 167, 52);
-		if (GameState::room35Cabinets == 4)
+		if (_gs->room35Cabinets == 4)
 			g.drawSprite("CAB1CLO.PIX", 28, 47);
-		if (GameState::room35Cabinets == 5)
+		if (_gs->room35Cabinets == 5)
 			g.drawSprite("CAB2CLO.PIX", 164, 52);
-		if (GameState::room35WaterValve == 1)
+		if (_gs->room35WaterValve == 1)
 			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 93, 125);
 	}
 
@@ -1561,7 +1561,7 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		if (GameState::room39PlatterCover == 0) POI(160, 100, 186, 117, "This shiny serving platter cover is the only thing that separates you from what might be FOOD!")
+		if (_gs->room39PlatterCover == 0) POI(160, 100, 186, 117, "This shiny serving platter cover is the only thing that separates you from what might be FOOD!")
 		POI(103, 97, 269, 180, "This solid wood table with matching chairs provided a meeting place at one time.")
 		POI(229, 2, 290, 97, "A view of the cemetery is given through this window.")
 		POI(80, 20, 204, 85, "The flags give a festive touch to this room.")
@@ -1593,13 +1593,13 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if (Common::Rect(150, 80, 200, 140).contains(x, y) && GameState::room39PlatterCover == 0) {
-			GameState::room39PlatterCover = 1;
+		if (Common::Rect(150, 80, 200, 140).contains(x, y) && _gs->room39PlatterCover == 0) {
+			_gs->room39PlatterCover = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (Common::Rect(150, 80, 200, 140).contains(x, y) && GameState::room39PlatterCover == 2) {
-			GameState::room39PlatterCover = 3;
+		if (Common::Rect(150, 80, 200, 140).contains(x, y) && _gs->room39PlatterCover == 2) {
+			_gs->room39PlatterCover = 3;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1607,7 +1607,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room39PlatterCover >= 2)
+		if (_gs->room39PlatterCover >= 2)
 			g.drawSprite("GHOST4.PIX", 155, 24);
 	}
 
@@ -1638,51 +1638,51 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		if (GameState::key < 3) POI(251, 25, 290, 173, "This door contains a padlock which is locked.")
-		if (GameState::key == 3) POI(251, 25, 290, 173, "This door has been unlocked.")
-		if (GameState::door40BackR == 0) POI(220, 36, 251, 137, "This door is closed.")
-		if (GameState::door40BackR != 0) POI(220, 36, 251, 137, "This doorway leads into darkness.")
-		if (GameState::door40BackL == 0) POI(73, 40, 109, 134, "This door is closed.")
-		if (GameState::door40BackL != 0) POI(73, 40, 109, 134, "This doorway leads into a bedroom.")
-		if (GameState::door40FrontL == 0) POI(17, 20, 68, 170, "Placed in the center of this closed door is the head of an animal of some sort.")
-		if (GameState::door40FrontL != 0) POI(17, 20, 68, 170, "This doorway leads into darkness.")
+		if (_gs->key < 3) POI(251, 25, 290, 173, "This door contains a padlock which is locked.")
+		if (_gs->key == 3) POI(251, 25, 290, 173, "This door has been unlocked.")
+		if (_gs->door40BackR == 0) POI(220, 36, 251, 137, "This door is closed.")
+		if (_gs->door40BackR != 0) POI(220, 36, 251, 137, "This doorway leads into darkness.")
+		if (_gs->door40BackL == 0) POI(73, 40, 109, 134, "This door is closed.")
+		if (_gs->door40BackL != 0) POI(73, 40, 109, 134, "This doorway leads into a bedroom.")
+		if (_gs->door40FrontL == 0) POI(17, 20, 68, 170, "Placed in the center of this closed door is the head of an animal of some sort.")
+		if (_gs->door40FrontL != 0) POI(17, 20, 68, 170, "This doorway leads into darkness.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
 		if ((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y))
-			&& GameState::door40FrontL > 1
-			&& GameState::bedroomSelect == 0) {
+			&& _gs->door40FrontL > 1
+			&& _gs->bedroomSelect == 0) {
 			r.targetRoom = 42;
 			r.incrementTurn = true;
 			return true;
 		}
 		if ((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y))
-			&& GameState::door40FrontL > 1
-			&& GameState::bedroomSelect == 1) {
+			&& _gs->door40FrontL > 1
+			&& _gs->bedroomSelect == 1) {
 			r.targetRoom = 43;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y)) && GameState::door40FrontL == 0)
-			|| ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door40BackL == 0)
-			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door40BackR == 0)
-			|| ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && GameState::door40FrontR == 0)) {
+		if (((_doorRects[0].contains(x, y) || _exitGlyphs[2].contains(x, y)) && _gs->door40FrontL == 0)
+			|| ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->door40BackL == 0)
+			|| ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && _gs->door40BackR == 0)
+			|| ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && _gs->door40FrontR == 0)) {
 			r.message = Command::kGoMsgCantWalk;
 			return true;
 		}
-		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::door40BackL > 1) {
+		if ((_doorRects[1].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->door40BackL > 1) {
 			r.targetRoom = 46;
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && GameState::door40BackR > 1) {
+		if ((_doorRects[2].contains(x, y) || _exitGlyphs[1].contains(x, y)) && _gs->door40BackR > 1) {
 			r.targetRoom = 52;
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_exitGlyphs[1].contains(x, y) && GameState::door40BackR > 1)
-			|| (_exitGlyphs[2].contains(x, y) && GameState::door40FrontL > 1)) {
+		if ((_exitGlyphs[1].contains(x, y) && _gs->door40BackR > 1)
+			|| (_exitGlyphs[2].contains(x, y) && _gs->door40FrontL > 1)) {
 			r.message = Command::kGoMsgAlreadyOpen;
 			return true;
 		}
@@ -1691,7 +1691,7 @@ public:
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && !(GameState::door40FrontR <= 0)) {
+		if ((_doorRects[3].contains(x, y) || _exitGlyphs[4].contains(x, y)) && !(_gs->door40FrontR <= 0)) {
 			r.targetRoom = 65;
 			r.incrementTurn = true;
 			return true;
@@ -1700,51 +1700,51 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if (((Common::Rect(1, 20, 70, 160).contains(x, y) || Common::Rect(314, 169, 331, 181).contains(x, y)) && GameState::door40FrontL > 0)
-			|| ((Common::Rect(70, 20, 150, 160).contains(x, y) || Common::Rect(314, 139, 331, 151).contains(x, y)) && GameState::door40BackL > 0)
-			|| ((Common::Rect(200, 20, 250, 160).contains(x, y) || Common::Rect(379, 139, 391, 151).contains(x, y)) && GameState::door40BackR > 0)
-			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y)) && GameState::door40FrontR > 0)) {
+		if (((Common::Rect(1, 20, 70, 160).contains(x, y) || Common::Rect(314, 169, 331, 181).contains(x, y)) && _gs->door40FrontL > 0)
+			|| ((Common::Rect(70, 20, 150, 160).contains(x, y) || Common::Rect(314, 139, 331, 151).contains(x, y)) && _gs->door40BackL > 0)
+			|| ((Common::Rect(200, 20, 250, 160).contains(x, y) || Common::Rect(379, 139, 391, 151).contains(x, y)) && _gs->door40BackR > 0)
+			|| ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y)) && _gs->door40FrontR > 0)) {
 			r.message = "The door is already open!";
 			return true;
 		}
 		if (Common::Rect(1, 20, 70, 160).contains(x, y) || Common::Rect(314, 169, 331, 181).contains(x, y)) {
-			GameState::door40FrontL = 1;
+			_gs->door40FrontL = 1;
 			r.graphicsReload = true;
-			GameState::door40FrontL += 1;
+			_gs->door40FrontL += 1;
 			return true;
 		}
 		if (Common::Rect(70, 20, 150, 160).contains(x, y) || Common::Rect(314, 139, 331, 151).contains(x, y)) {
-			GameState::door40BackL = 1;
+			_gs->door40BackL = 1;
 			r.graphicsReload = true;
-			GameState::door40BackL += 1;
+			_gs->door40BackL += 1;
 			return true;
 		}
 		if (Common::Rect(200, 20, 250, 160).contains(x, y) || Common::Rect(379, 139, 391, 151).contains(x, y)) {
-			GameState::door40BackR = 1;
+			_gs->door40BackR = 1;
 			r.graphicsReload = true;
-			GameState::door40BackR += 1;
+			_gs->door40BackR += 1;
 			return true;
 		}
 		if ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y))
-			&& GameState::key < 3) {
+			&& _gs->key < 3) {
 			r.message = "That door is locked!";
 			return true;
 		}
 		if ((Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 169, 391, 181).contains(x, y))
-			&& GameState::key == 3) {
-			GameState::door40FrontR = 1;
+			&& _gs->key == 3) {
+			_gs->door40FrontR = 1;
 			r.graphicsReload = true;
-			GameState::door40FrontR += 1;
+			_gs->door40FrontR += 1;
 			return true;
 		}
 		return false;
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 3 && GameState::key != 3 && (Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 174, 391, 185).contains(x, y))) {
-			GameState::key = 3;
+		if (_gs->selectedItem == 3 && _gs->key != 3 && (Common::Rect(250, 20, 300, 160).contains(x, y) || Common::Rect(379, 174, 391, 185).contains(x, y))) {
+			_gs->key = 3;
 			r.message = "The door is now unlocked.";
-			GameState::inventoryChanged = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1752,17 +1752,17 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::door40FrontL >= 1 && GameState::door40BackL == 0)
+		if (_gs->door40FrontL >= 1 && _gs->door40BackL == 0)
 			g.drawSprite("D1OD2C.PIX", 19, 27);
-		if (GameState::door40FrontL == 0 && GameState::door40BackL >= 1)
+		if (_gs->door40FrontL == 0 && _gs->door40BackL >= 1)
 			g.drawSprite("D1CD2O.PIX", 19, 27);
-		if (GameState::door40FrontL > 0 && GameState::door40BackL > 0)
+		if (_gs->door40FrontL > 0 && _gs->door40BackL > 0)
 			g.drawSprite("D1OD2O.PIX", 19, 27);
-		if (GameState::door40FrontR == 0 && GameState::door40BackR >= 1)
+		if (_gs->door40FrontR == 0 && _gs->door40BackR >= 1)
 			g.drawSprite("D3OD4C.PIX", 217, 30);
-		if (GameState::door40FrontR >= 1 && GameState::door40BackR == 0)
+		if (_gs->door40FrontR >= 1 && _gs->door40BackR == 0)
 			g.drawSprite("D3CD4O.PIX", 217, 30);
-		if (GameState::door40FrontR > 0 && GameState::door40BackR > 0)
+		if (_gs->door40FrontR > 0 && _gs->door40BackR > 0)
 			g.drawSprite("D3OD4O.PIX", 217, 30);
 	}
 
@@ -1800,7 +1800,7 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
@@ -1809,7 +1809,7 @@ public:
 		// When the shower door is opened, the exit map leads to the room with the open shower
 		// while clicking the door leads to the room with the closed shower. That bug is fixed here.
 		// To restore original behaviour, remove the doorRect check from the line below.
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 1) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->bathroomSelect == 1) {
 			r.targetRoom = 45;
 			r.incrementTurn = true;
 			return true;
@@ -1825,7 +1825,7 @@ public:
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(87, 51, 190, 150).contains(x, y)) {
 			r.targetRoom = 43;
-			GameState::bedroomSelect = 1;
+			_gs->bedroomSelect = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1859,13 +1859,13 @@ public:
 		POI(57, 148, 253, 186, "This looks like an contempory mosaic.")
 		POI(38, 45, 64, 159, "This doorway leads into a bathroom.")
 		POI(13, 54, 31, 101, "The picture resembles a ghost. Probably one of your aunt's friends.")
-		if (GameState::girlState != 1) POI(88, 53, 191, 148, "The antique closet is empty.")
-		if (GameState::girlState == 1) POI(88, 53, 191, 148, "There is a dead girl inside this closet.")
+		if (_gs->girlState != 1) POI(88, 53, 191, 148, "The antique closet is empty.")
+		if (_gs->girlState == 1) POI(88, 53, 191, 148, "There is a dead girl inside this closet.")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
@@ -1874,7 +1874,7 @@ public:
 		// When the shower door is opened, the exit map leads to the room with the open shower
 		// while clicking the door leads to the room with the closed shower. That bug is fixed here.
 		// To restore original behaviour, remove the doorRect check from the line below.
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 1) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->bathroomSelect == 1) {
 			r.targetRoom = 45;
 			r.incrementTurn = true;
 			return true;
@@ -1890,7 +1890,7 @@ public:
 	bool close(int x, int y, CommandResult &r) override {
 		if (Common::Rect(50, 20, 150, 160).contains(x, y)) {
 			r.targetRoom = 42;
-			GameState::bedroomSelect = 0;
+			_gs->bedroomSelect = 0;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1898,7 +1898,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::girlState == 1)
+		if (_gs->girlState == 1)
 			g.drawSprite("GIRL.PIX", 91, 114);
 	}
 
@@ -1927,12 +1927,12 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if (GameState::bedroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
+		if (_gs->bedroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 42;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::bedroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
+		if (_gs->bedroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 43;
 			r.incrementTurn = true;
 			return true;
@@ -1943,7 +1943,7 @@ public:
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(20, 20, 150, 160).contains(x, y)) {
 			r.targetRoom = 45;
-			GameState::bathroomSelect = 1;
+			_gs->bathroomSelect = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -1951,18 +1951,18 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 0 && GameState::room44Valve == 0 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
-			GameState::room44Valve = 1;
+		if (_gs->selectedItem == 0 && _gs->room44Valve == 0 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+			_gs->room44Valve = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 0 && GameState::room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+		if (_gs->selectedItem == 0 && _gs->room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
 			r.message = "The water won't shut off.";
 			return true;
 		}
-		if (GameState::selectedItem == 10 && GameState::room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->selectedItem == 10 && _gs->room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -1970,7 +1970,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room44Valve == 1)
+		if (_gs->room44Valve == 1)
 			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 209, 94);
 	}
 
@@ -1997,12 +1997,12 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if (GameState::bedroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
+		if (_gs->bedroomSelect == 0 && _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 42;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::bedroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
+		if (_gs->bedroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
 			r.targetRoom = 43;
 			r.incrementTurn = true;
 			return true;
@@ -2013,7 +2013,7 @@ public:
 	bool close(int x, int y, CommandResult &r) override {
 		if (Common::Rect(20, 20, 150, 160).contains(x, y)) {
 			r.targetRoom = 44;
-			GameState::bathroomSelect = 0;
+			_gs->bathroomSelect = 0;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2021,18 +2021,18 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 0 && GameState::room44Valve == 0 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
-			GameState::room44Valve = 1;
+		if (_gs->selectedItem == 0 && _gs->room44Valve == 0 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+			_gs->room44Valve = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 0 && GameState::room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+		if (_gs->selectedItem == 0 && _gs->room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
 			r.message = "The water won't shut off.";
 			return true;
 		}
-		if (GameState::selectedItem == 10 && GameState::room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->selectedItem == 10 && _gs->room44Valve == 1 && Common::Rect(190, 80, 220, 110).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2041,7 +2041,7 @@ public:
 
 	void drawSprites(RoomGraphics &g) const override {
 		// see room 44
-		if (GameState::room44Valve == 1)
+		if (_gs->room44Valve == 1)
 			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 209, 94);
 	}
 
@@ -2066,11 +2066,11 @@ public:
 		POI(263, 47, 290, 96, "Just another one of your aunt's friends.")
 		POI(91, 58, 242, 180, "This bed sure looks comfortable.")
 		POI(2, 118, 81, 186, "This dresser contains two drawers.")
-		if (GameState::room46Mirror == 0) POI(2, 56, 26, 125, "You look in the mirror only to find you haven't any reflection. The mirror is probably just not working today. (You hope!)")
-		if (GameState::room46Mirror == 1) POI(2, 56, 26, 125, "The mirror is cracked.")
-		if (GameState::room46DrawerB != 0) POI(12, 155, 65, 186, "This drawer is empty.")
-		if (GameState::room46DrawerA != 0 && GameState::box == 0) POI(48, 135, 91, 174, "This drawer contains a box.")
-		if (GameState::room46DrawerA != 0 && GameState::box != 0) POI(48, 135, 91, 174, "This drawer is empty.")
+		if (_gs->room46Mirror == 0) POI(2, 56, 26, 125, "You look in the mirror only to find you haven't any reflection. The mirror is probably just not working today. (You hope!)")
+		if (_gs->room46Mirror == 1) POI(2, 56, 26, 125, "The mirror is cracked.")
+		if (_gs->room46DrawerB != 0) POI(12, 155, 65, 186, "This drawer is empty.")
+		if (_gs->room46DrawerA != 0 && _gs->box == 0) POI(48, 135, 91, 174, "This drawer contains a box.")
+		if (_gs->room46DrawerA != 0 && _gs->box != 0) POI(48, 135, 91, 174, "This drawer is empty.")
 		return false;
 	}
 
@@ -2084,9 +2084,9 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(20, 80, 150, 160).contains(x, y) && GameState::box == 0 && GameState::room46DrawerB == 1) {
-			GameState::box = 1;
-			GameState::inventoryChanged = 1;
+		if (Common::Rect(20, 80, 150, 160).contains(x, y) && _gs->box == 0 && _gs->room46DrawerB == 1) {
+			_gs->box = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2095,12 +2095,12 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(1, 80, 50, 180).contains(x, y)) {
-			GameState::room46DrawerA = 1;
+			_gs->room46DrawerA = 1;
 			r.graphicsReload = true;
 			return true;
 		}
 		if (Common::Rect(49, 80, 100, 160).contains(x, y)) {
-			GameState::room46DrawerB = 1;
+			_gs->room46DrawerB = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2108,13 +2108,13 @@ public:
 	}
 
 	bool close(int x, int y, CommandResult &r) override {
-		if (Common::Rect(1, 80, 50, 180).contains(x, y) && GameState::room46DrawerA == 1) {
-			GameState::room46DrawerA = 0;
+		if (Common::Rect(1, 80, 50, 180).contains(x, y) && _gs->room46DrawerA == 1) {
+			_gs->room46DrawerA = 0;
 			r.graphicsCounter = true;
 			return true;
 		}
-		if (Common::Rect(49, 80, 100, 180).contains(x, y) && GameState::room46DrawerB == 1) {
-			GameState::room46DrawerB = 0;
+		if (Common::Rect(49, 80, 100, 180).contains(x, y) && _gs->room46DrawerB == 1) {
+			_gs->room46DrawerB = 0;
 			r.graphicsCounter = true;
 			return true;
 		}
@@ -2123,7 +2123,7 @@ public:
 
 	bool hit(int x, int y, CommandResult &r) override {
 		if (Common::Rect(2, 60, 50, 120).contains(x, y)) {
-			GameState::room46Mirror = 1;
+			_gs->room46Mirror = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2131,8 +2131,8 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 1 && Common::Rect(2, 60, 50, 120).contains(x, y)) {
-			GameState::room46Mirror = 1;
+		if (_gs->selectedItem == 1 && Common::Rect(2, 60, 50, 120).contains(x, y)) {
+			_gs->room46Mirror = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2140,17 +2140,17 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room46Mirror == 1)
+		if (_gs->room46Mirror == 1)
 			g.drawSprite("MIRROR.PIX", 2, 60);
-		if (GameState::room46DrawerA == 1 && GameState::room46DrawerB == 0)
+		if (_gs->room46DrawerA == 1 && _gs->room46DrawerB == 0)
 			g.drawSprite("DW2ODW1C.PIX", 2, 134);
-		if (GameState::box > 0 && GameState::room46DrawerA == 1 && GameState::room46DrawerB == 1)
+		if (_gs->box > 0 && _gs->room46DrawerA == 1 && _gs->room46DrawerB == 1)
 			g.drawSprite("DW2ODW1O.PIX", 2, 134);
-		if (GameState::box == 0 && GameState::room46DrawerA == 1 && GameState::room46DrawerB == 1)
+		if (_gs->box == 0 && _gs->room46DrawerA == 1 && _gs->room46DrawerB == 1)
 			g.drawSprite("DW2OBOX.PIX", 2, 134);
-		if (GameState::box > 0 && GameState::room46DrawerA == 0 && GameState::room46DrawerB == 1)
+		if (_gs->box > 0 && _gs->room46DrawerA == 0 && _gs->room46DrawerB == 1)
 			g.drawSprite("DW2CDW1O.PIX", 2, 134);
-		if (GameState::box == 0 && GameState::room46DrawerA == 0 && GameState::room46DrawerB == 1)
+		if (_gs->box == 0 && _gs->room46DrawerA == 0 && _gs->room46DrawerB == 1)
 			g.drawSprite("DW2CBOX.PIX", 2, 134);
 	}
 
@@ -2183,15 +2183,15 @@ public:
 		POI(68, 38, 97, 71, "A plaque issued to your aunt, by the National Witchcraft Association, rewarding her for achieving excellence in the field of Magic.")
 		POI(33, 122, 64, 170, "This stand holds a testtub over a candle.")
 		POI(2, 41, 39, 67, "A dead mouse lies inside the cage.")
-		if (GameState::fileCabinetExamine == 0) POI(235, 104, 290, 179, "This file cabinet looks new.")
-		if (GameState::fileCabinetExamine == 1) POI(210, 104, 290, 179, "The open file cabinet is empty.")
-		if (GameState::room49Ttube == 0) POI(65, 120, 80, 147, "The testtube contains a red liquid.")
-		if (GameState::room49Ttube == 1) POI(68, 120, 80, 147, "The testtube contains a green liquid.")
-		if (GameState::room49Candle == 0) POI(68, 147, 86, 169, "The candle is unlit.")
-		if (GameState::room49Candle != 0) POI(67, 147, 86, 169, "The candle is lit.")
+		if (_gs->fileCabinetExamine == 0) POI(235, 104, 290, 179, "This file cabinet looks new.")
+		if (_gs->fileCabinetExamine == 1) POI(210, 104, 290, 179, "The open file cabinet is empty.")
+		if (_gs->room49Ttube == 0) POI(65, 120, 80, 147, "The testtube contains a red liquid.")
+		if (_gs->room49Ttube == 1) POI(68, 120, 80, 147, "The testtube contains a green liquid.")
+		if (_gs->room49Candle == 0) POI(68, 147, 86, 169, "The candle is unlit.")
+		if (_gs->room49Candle != 0) POI(67, 147, 86, 169, "The candle is lit.")
 		// computer (access-code dialog)
-		if (GameState::commandMode == 2 && Common::Rect(153, 69, 210, 110).contains(x, y)) {
-			GameState::commandMode = 0;
+		if (_gs->commandMode == 2 && Common::Rect(153, 69, 210, 110).contains(x, y)) {
+			_gs->commandMode = 0;
 			r.special = kExSpecialAccessCode;
 			return true;
 		}
@@ -2209,7 +2209,7 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(220, 80, 300, 160).contains(x, y)) {
-			GameState::room49Trap = 1;
+			_gs->room49Trap = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2217,46 +2217,46 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 7 && GameState::room49Ttube == 0 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
-			GameState::dropper = 3;
+		if (_gs->selectedItem == 7 && _gs->room49Ttube == 0 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
+			_gs->dropper = 3;
 			r.message = "The dropper is filled with red liquid.";
-			GameState::selectedItem = 0;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 7 && GameState::room49Candle == 1 && GameState::room49Ttube == 1 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
-			GameState::dropper = 5;
+		if (_gs->selectedItem == 7 && _gs->room49Candle == 1 && _gs->room49Ttube == 1 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
+			_gs->dropper = 5;
 			r.message = "The dropper is filled with green liquid.";
-			GameState::selectedItem = 0;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 5 && Common::Rect(60, 140, 120, 180).contains(x, y)) {
-			GameState::room49Candle = 1;
+		if (_gs->selectedItem == 5 && Common::Rect(60, 140, 120, 180).contains(x, y)) {
+			_gs->room49Candle = 1;
 			r.clearMessage = true;
-			GameState::selectedItem = 0;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 11 && Common::Rect(60, 140, 120, 180).contains(x, y)) {
-			GameState::room49Candle = 0;
-			GameState::wateringCan = 1;
-			GameState::room49Ttube = 0;
+		if (_gs->selectedItem == 11 && Common::Rect(60, 140, 120, 180).contains(x, y)) {
+			_gs->room49Candle = 0;
+			_gs->wateringCan = 1;
+			_gs->room49Ttube = 0;
 			r.clearMessage = true;
-			GameState::selectedItem = 0;
+			_gs->selectedItem = 0;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::selectedItem == 13 && GameState::room49Candle == 1 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
-			GameState::room49Ttube = 1;
-			GameState::blossom = 0;
+		if (_gs->selectedItem == 13 && _gs->room49Candle == 1 && Common::Rect(60, 127, 100, 150).contains(x, y)) {
+			_gs->room49Ttube = 1;
+			_gs->blossom = 0;
 			r.message = "The liquid turns green.";
-			GameState::selectedItem = 0;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
 		if (Common::Rect(153, 69, 210, 110).contains(x, y)) {
-			GameState::commandMode = 2;
+			_gs->commandMode = 2;
 			r.chainExamine = true;
 			return true;
 		}
@@ -2264,15 +2264,15 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room49Trap == 1)
+		if (_gs->room49Trap == 1)
 			g.drawSprite("SNAKE.PIX", 68, 56);
-		if (GameState::room49Candle != 0)
+		if (_gs->room49Candle != 0)
 			g.drawAnimation("LITFR2.PIX", "LITFIRE.PIX", 67, 140);
 	}
 
 	bool death() override {
-		if (GameState::room49Trap == 1) {
-			Sound::playLH1Sound(Sound::kVoiceDeath);
+		if (_gs->room49Trap == 1) {
+			_sound->playLH1Sound(_sound->kVoiceDeath);
 			return true;
 		}
 		return false;
@@ -2304,11 +2304,11 @@ public:
 		POI(55, 103, 245, 131, "The dresser contains several empty drawers.")
 		POI(42, 138, 262, 186, "This rug is made from a heavy wool fabric.")
 		POI(2, 45, 33, 116, "The window gives a complete view of the estate.")
-		if (GameState::book == 0 && GameState::room52Painting == 1) POI(117, 46, 187, 93, "There is book inside a secret compartment behind the painting.")
-		if (GameState::room52Painting == 0 && GameState::book == 0) POI(117, 46, 187, 93, "It is too hard to see what the painting is. It is covered with cobwebs and dust.")
-		if (GameState::book != 0 || GameState::room52Painting == 1) POI(117, 46, 187, 93, "It is a painting of a forest.")
-		if (GameState::room52Plant == 0) POI(65, 70, 91, 106, "This plant is almost dead.")
-		if (GameState::room52Plant == 1) POI(65, 70, 91, 106, "This plant contains the rare Gi-Gi flower.")
+		if (_gs->book == 0 && _gs->room52Painting == 1) POI(117, 46, 187, 93, "There is book inside a secret compartment behind the painting.")
+		if (_gs->room52Painting == 0 && _gs->book == 0) POI(117, 46, 187, 93, "It is too hard to see what the painting is. It is covered with cobwebs and dust.")
+		if (_gs->book != 0 || _gs->room52Painting == 1) POI(117, 46, 187, 93, "It is a painting of a forest.")
+		if (_gs->room52Plant == 0) POI(65, 70, 91, 106, "This plant is almost dead.")
+		if (_gs->room52Plant == 1) POI(65, 70, 91, 106, "This plant contains the rare Gi-Gi flower.")
 		return false;
 	}
 
@@ -2322,15 +2322,15 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(59, 25, 100, 106).contains(x, y) && GameState::blossom == 0 && GameState::room52Plant == 1) {
-			GameState::blossom = 1;
-			GameState::inventoryChanged = 1;  // score event
+		if (Common::Rect(59, 25, 100, 106).contains(x, y) && _gs->blossom == 0 && _gs->room52Plant == 1) {
+			_gs->blossom = 1;
+			_gs->inventoryChanged = 1;  // score event
 			r.graphicsReload = true;
 			return true;
 		}
-		if (Common::Rect(100, 45, 200, 80).contains(x, y) && GameState::room52Painting == 1) {
-			GameState::room52Painting = 0;
-			GameState::book = 1;
+		if (Common::Rect(100, 45, 200, 80).contains(x, y) && _gs->room52Painting == 1) {
+			_gs->room52Painting = 0;
+			_gs->book = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2339,62 +2339,62 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(70, 100, 100, 130).contains(x, y)) {
-			GameState::room52Drawer1 = 1;
+			_gs->room52Drawer1 = 1;
 			r.graphicsReload = true;
-			GameState::room52Drawer1 += 1;
+			_gs->room52Drawer1 += 1;
 			return true;
 		}
-		if (Common::Rect(200, 100, 250, 120).contains(x, y) && GameState::room52Drawer3 == 0) {
-			GameState::room52Drawer2 = 1;
+		if (Common::Rect(200, 100, 250, 120).contains(x, y) && _gs->room52Drawer3 == 0) {
+			_gs->room52Drawer2 = 1;
 			r.graphicsReload = true;
-			GameState::room52Drawer2 += 1;
+			_gs->room52Drawer2 += 1;
 			return true;
 		}
-		if (Common::Rect(200, 119, 250, 130).contains(x, y) && GameState::room52Drawer2 == 0) {
-			GameState::room52Drawer3 = 1;
+		if (Common::Rect(200, 119, 250, 130).contains(x, y) && _gs->room52Drawer2 == 0) {
+			_gs->room52Drawer3 = 1;
 			r.graphicsReload = true;
-			GameState::room52Drawer3 += 1;
+			_gs->room52Drawer3 += 1;
 			return true;
 		}
 		return false;
 	}
 
 	bool close(int x, int y, CommandResult &r) override {
-		if (Common::Rect(70, 100, 100, 130).contains(x, y) && GameState::room52Drawer1 > 0) {
-			GameState::room52Drawer1 = 3;
+		if (Common::Rect(70, 100, 100, 130).contains(x, y) && _gs->room52Drawer1 > 0) {
+			_gs->room52Drawer1 = 3;
 			r.graphicsReload = true;
-			GameState::room52Drawer1 = 0;
+			_gs->room52Drawer1 = 0;
 			return true;
 		}
-		if (Common::Rect(200, 100, 250, 130).contains(x, y) && GameState::room52Drawer2 > 0) {
-			GameState::room52Drawer2 = 3;
+		if (Common::Rect(200, 100, 250, 130).contains(x, y) && _gs->room52Drawer2 > 0) {
+			_gs->room52Drawer2 = 3;
 			r.graphicsReload = true;
-			GameState::room52Drawer2 = 0;
+			_gs->room52Drawer2 = 0;
 			return true;
 		}
-		if (Common::Rect(200, 119, 250, 130).contains(x, y) && GameState::room52Drawer3 > 0) {
-			GameState::room52Drawer3 = 3;
+		if (Common::Rect(200, 119, 250, 130).contains(x, y) && _gs->room52Drawer3 > 0) {
+			_gs->room52Drawer3 = 3;
 			r.graphicsReload = true;
-			GameState::room52Drawer3 = 0;
+			_gs->room52Drawer3 = 0;
 			return true;
 		}
 		return false;
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 11 && GameState::room52PlantWatered == 0 && Common::Rect(60, 70, 100, 106).contains(x, y)) {
-			GameState::room52PlantWatered = 1;
-			GameState::wateringCan = 1;
+		if (_gs->selectedItem == 11 && _gs->room52PlantWatered == 0 && Common::Rect(60, 70, 100, 106).contains(x, y)) {
+			_gs->room52PlantWatered = 1;
+			_gs->wateringCan = 1;
 			r.message = "This plant sure was thirsty.";
-			GameState::selectedItem = 0;
-			GameState::inventoryChanged = 1;
+			_gs->selectedItem = 0;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 6 && GameState::book == 0 && GameState::room52Painting == 0 && Common::Rect(100, 50, 200, 80).contains(x, y)) {
-			GameState::room52Painting = 1;
-			GameState::selectedItem = 0;
-			GameState::inventoryChanged = 1;
+		if (_gs->selectedItem == 6 && _gs->book == 0 && _gs->room52Painting == 0 && Common::Rect(100, 50, 200, 80).contains(x, y)) {
+			_gs->room52Painting = 1;
+			_gs->selectedItem = 0;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2402,15 +2402,15 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room52Drawer1 >= 1)
+		if (_gs->room52Drawer1 >= 1)
 			g.drawSprite("DRAWER1.PIX", 56, 109);
-		if (GameState::room52Drawer2 >= 1)
+		if (_gs->room52Drawer2 >= 1)
 			g.drawSprite("DRAWER3.PIX", 203, 111);
-		if (GameState::room52Drawer3 >= 1)
+		if (_gs->room52Drawer3 >= 1)
 			g.drawSprite("DRAWER2.PIX", 201, 112);
-		if (GameState::room52Plant == 1)
+		if (_gs->room52Plant == 1)
 			g.drawSprite("PLANT.PIX", 59, 55);
-		if (GameState::room52Painting == 1)
+		if (_gs->room52Painting == 1)
 			g.drawSprite("PAINT.PIX", 101, 47);
 	}
 
@@ -2434,9 +2434,9 @@ public:
 		POI(117, 101, 161, 144, "The headstone reads: Mrs. Hurst is gone and dead, she died asleep and in her bed. Her heir is here and will die too, before the night is over and thru...")
 		POI(70, 145, 175, 180, "This firmly packed soil hides the unknown.")
 		POI(2, 20, 145, 170, "Your aunt always said she wanted to be buried underneath an old oak tree.")
-		if (GameState::room55Grave == 1) POI(70, 145, 175, 180, "The open grave reveals a closed box.")
-		if (GameState::room55Grave == 2 && GameState::bone == 0) POI(70, 145, 175, 180, "There is an old bone inside the open box.")
-		if (GameState::room55Grave == 2 && GameState::bone == 2) POI(70, 145, 175, 180, "The open box is empty.")
+		if (_gs->room55Grave == 1) POI(70, 145, 175, 180, "The open grave reveals a closed box.")
+		if (_gs->room55Grave == 2 && _gs->bone == 0) POI(70, 145, 175, 180, "There is an old bone inside the open box.")
+		if (_gs->room55Grave == 2 && _gs->bone == 2) POI(70, 145, 175, 180, "The open box is empty.")
 		return false;
 	}
 
@@ -2450,8 +2450,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(91, 161, 129, 179).contains(x, y) && GameState::room55Grave == 2) {
-			GameState::bone = 1;
+		if (Common::Rect(91, 161, 129, 179).contains(x, y) && _gs->room55Grave == 2) {
+			_gs->bone = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2459,8 +2459,8 @@ public:
 	}
 
 	bool open(int x, int y, CommandResult &r) override {
-		if (Common::Rect(64, 140, 170, 182).contains(x, y) && GameState::room55Grave == 1) {
-			GameState::room55Grave = 2;
+		if (Common::Rect(64, 140, 170, 182).contains(x, y) && _gs->room55Grave == 1) {
+			_gs->room55Grave = 2;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2468,8 +2468,8 @@ public:
 	}
 
 	bool close(int x, int y, CommandResult &r) override {
-		if (Common::Rect(64, 140, 170, 182).contains(x, y) && GameState::room55Grave == 2) {
-			GameState::room55Grave = 1;
+		if (Common::Rect(64, 140, 170, 182).contains(x, y) && _gs->room55Grave == 2) {
+			_gs->room55Grave = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2477,9 +2477,9 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 12 && GameState::room55Grave == 0 && Common::Rect(60, 130, 177, 181).contains(x, y)) {
-			GameState::room55Grave = 1;
-			GameState::inventoryChanged = 1;
+		if (_gs->selectedItem == 12 && _gs->room55Grave == 0 && Common::Rect(60, 130, 177, 181).contains(x, y)) {
+			_gs->room55Grave = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2487,11 +2487,11 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room55Grave == 1)
+		if (_gs->room55Grave == 1)
 			g.drawSprite("GRVOPEN.PIX", 48, 145);
-		if (GameState::room55Grave == 2)
+		if (_gs->room55Grave == 2)
 			g.drawSprite("GRVBOX.PIX", 64, 154);
-		if (GameState::room55Grave == 2 && GameState::bone == 0)
+		if (_gs->room55Grave == 2 && _gs->bone == 0)
 			g.drawSprite("GRVBONE.PIX", 99, 165);
 	}
 
@@ -2519,7 +2519,7 @@ public:
 		POI(88, 46, 175, 83, "This painting shows real talent.")
 		POI(31, 112, 127, 177, "This bed looks really dusty. You're tired, but not that tired!")
 		POI(15, 51, 46, 108, "Looks like some kind of 'hick.' Probably another one of your relatives.")
-		if (GameState::candle < 1) POI(146, 102, 161, 109, "It's a very dusty candle.")
+		if (_gs->candle < 1) POI(146, 102, 161, 109, "It's a very dusty candle.")
 		return false;
 	}
 
@@ -2533,8 +2533,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(140, 100, 160, 120).contains(x, y) && GameState::candle == 0) {
-			GameState::candle = 1;
+		if (Common::Rect(140, 100, 160, 120).contains(x, y) && _gs->candle == 0) {
+			_gs->candle = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2542,7 +2542,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::candle == 0)
+		if (_gs->candle == 0)
 			g.drawSprite("RMCANDLE.PIX", 144, 103);
 	}
 
@@ -2564,7 +2564,7 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
-		if (GameState::matches == 0) POI(1, 20, 300, 186, "Is your mind playing tricks on you or are these matches haunted...")
+		if (_gs->matches == 0) POI(1, 20, 300, 186, "Is your mind playing tricks on you or are these matches haunted...")
 		return false;
 	}
 
@@ -2578,8 +2578,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(100, 80, 200, 100).contains(x, y) && GameState::matches == 0) {
-			GameState::matches = 1;
+		if (Common::Rect(100, 80, 200, 100).contains(x, y) && _gs->matches == 0) {
+			_gs->matches = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2587,7 +2587,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::matches == 0)
+		if (_gs->matches == 0)
 			g.drawSlide("MATCHES.PIX", 90);
 	}
 
@@ -2612,8 +2612,8 @@ public:
 		POI(139, 63, 229, 72, "This shelf contains nothing but dust.")
 		POI(77, 85, 213, 171, "It's not very polite to examine a naked girl in a hot tub very closely.")
 		POI(2, 115, 65, 151, "This sink is made of marble.")
-		if (GameState::towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
-		if (GameState::towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")		
+		if (_gs->towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
+		if (_gs->towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")		
 		return false;
 	}
 
@@ -2627,9 +2627,9 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(20, 30, 100, 100).contains(x, y) && GameState::towel == 0) {
-			GameState::towel = 1;
-			GameState::inventoryChanged = 1;
+		if (Common::Rect(20, 30, 100, 100).contains(x, y) && _gs->towel == 0) {
+			_gs->towel = 1;
+			_gs->inventoryChanged = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -2642,18 +2642,18 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 0 && GameState::room63Valve == 0 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
-			GameState::room63Valve = 1;
+		if (_gs->selectedItem == 0 && _gs->room63Valve == 0 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+			_gs->room63Valve = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 0 && GameState::room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+		if (_gs->selectedItem == 0 && _gs->room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
 			r.message = "The water won't shut off.";
 			return true;
 		}
-		if (GameState::selectedItem == 10 && GameState::room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->selectedItem == 10 && _gs->room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2661,9 +2661,9 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::towel == 0)
+		if (_gs->towel == 0)
 			g.drawSprite("TOWEL.PIX", 32, 71);
-		if (GameState::room63Valve == 1)
+		if (_gs->room63Valve == 1)
 			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 25, 123);
 	}
 
@@ -2729,12 +2729,12 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::coffinLid == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->coffinLid == 0) {
 			r.targetRoom = 8;
 			r.incrementTurn = true;
 			return true;
 		}
-		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::coffinLid == 1) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && _gs->coffinLid == 1) {
 			r.targetRoom = 28;
 			r.incrementTurn = true;
 			return true;
@@ -2744,7 +2744,7 @@ public:
 
 	bool open(int x, int y, CommandResult &r) override {
 		if (Common::Rect(50, 100, 250, 140).contains(x, y)) {
-			GameState::coffinLid = 1;
+			_gs->coffinLid = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2752,7 +2752,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::coffinLid == 1)
+		if (_gs->coffinLid == 1)
 			g.drawSprite("COFFIN.PIX", 38, 95);
 	}
 
@@ -2778,14 +2778,14 @@ public:
 		POI(220, 154, 251, 168, "The pair of children's shoes look very lonely.")
 		POI(2, 57, 75, 131, "A complete wardrobe for a small child.")
 		POI(2, 37, 290, 57, "The shelf contains nothing but a layer of dust.")
-		if (GameState::room71Panel == 0) POI(86, 69, 187, 140, "Apparently someone was trying to hide something.")
-		if (GameState::room71Panel == 1) POI(86, 69, 187, 140, "A secret passage, perhaps?")
+		if (_gs->room71Panel == 0) POI(86, 69, 187, 140, "Apparently someone was trying to hide something.")
+		if (_gs->room71Panel == 1) POI(86, 69, 187, 140, "A secret passage, perhaps?")
 		return false;
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
 		if ((Common::Rect(1, 20, 300, 330).contains(x, y) || _exitGlyphs[0].contains(x, y))
-			&& GameState::room71Panel == 1) {
+			&& _gs->room71Panel == 1) {
 			r.targetRoom = 73;
 			r.incrementTurn = true;
 			return true;
@@ -2811,9 +2811,9 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 1 && GameState::room71Panel == 0 && Common::Rect(80, 80, 200, 140).contains(x, y)) {
-			GameState::room71Panel = 1;
-			GameState::inventoryChanged = 1;
+		if (_gs->selectedItem == 1 && _gs->room71Panel == 0 && Common::Rect(80, 80, 200, 140).contains(x, y)) {
+			_gs->room71Panel = 1;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2821,7 +2821,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::room71Panel == 1)
+		if (_gs->room71Panel == 1)
 			g.drawSprite("BCRACKED.PIX", 81, 64);
 	}
 
@@ -2844,13 +2844,13 @@ public:
 
 	bool go(int x, int y, CommandResult &r) override {
 		if ((Common::Rect(1, 20, 300, 160).contains(x, y) || _exitGlyphs[0].contains(x, y))
-			&& GameState::magicWordsSpoken == 1) {
+			&& _gs->magicWordsSpoken == 1) {
 			r.targetRoom = 74;
 			r.incrementTurn = true;
 			return true;
 		}
 		if ((Common::Rect(1, 20, 300, 160).contains(x, y) || _exitGlyphs[0].contains(x, y))
-			&& GameState::magicWordsSpoken == 0) {
+			&& _gs->magicWordsSpoken == 0) {
 			r.message = "It is too far to jump!";
 			return true;
 		}
@@ -2863,9 +2863,9 @@ public:
 	}
 
 	bool speak(int x, int y, const Common::String &sentence, CommandResult &r) override {
-		if (GameState::box == 2 && GameState::magicWordsSpoken != 1 && (sentence == "habacas ojeca misto" || sentence == "HABACAS OJECA MISTO")) {
-			GameState::magicWordsSpoken = 1;
-			GameState::inventoryChanged = 1;  // score event
+		if (_gs->box == 2 && _gs->magicWordsSpoken != 1 && (sentence == "habacas ojeca misto" || sentence == "HABACAS OJECA MISTO")) {
+			_gs->magicWordsSpoken = 1;
+			_gs->inventoryChanged = 1;  // score event
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2873,8 +2873,8 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 9 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
-			GameState::dropper = 1;
+		if (_gs->selectedItem == 9 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
+			_gs->dropper = 1;
 			r.message = "You must get closer to reach the girl's lips.";
 			r.graphicsReload = true;
 			return true;
@@ -2883,17 +2883,17 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::girlState == 2)
+		if (_gs->girlState == 2)
 			g.drawSprite("GIRLLAY.PIX", 38, 109);
-		if (GameState::girlState == 3)
+		if (_gs->girlState == 3)
 			g.drawSprite("GIRLDEAD.PIX", 38, 109);
-		if (GameState::magicWordsSpoken == 1)
+		if (_gs->magicWordsSpoken == 1)
 			g.drawSprite("BOARD.PIX", 150, 162);
 	}
 
 	bool death() override {
-		if (GameState::girlState == 3) {
-			Sound::playLH1Sound(Sound::kVoiceDeath);
+		if (_gs->girlState == 3) {
+			_sound->playLH1Sound(_sound->kVoiceDeath);
 			return true;
 		}
 		return false;
@@ -2969,12 +2969,12 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 9 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
-			GameState::girlSaved = 1;
-			GameState::girlState = 4;
-			GameState::dropper = 1;
-			GameState::selectedItem = 0;
-			GameState::inventoryChanged = 1;
+		if (_gs->selectedItem == 9 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
+			_gs->girlSaved = 1;
+			_gs->girlState = 4;
+			_gs->dropper = 1;
+			_gs->selectedItem = 0;
+			_gs->inventoryChanged = 1;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -2982,7 +2982,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::girlSaved == 1)
+		if (_gs->girlSaved == 1)
 			g.drawSprite("GIRLEYES.PIX", 100, 82);
 	}
 
@@ -3012,8 +3012,8 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(230, 100, 300, 200).contains(x, y) && GameState::axe == 0) {
-			GameState::axe = 1;
+		if (Common::Rect(230, 100, 300, 200).contains(x, y) && _gs->axe == 0) {
+			_gs->axe = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -3021,7 +3021,7 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::axe == 0)
+		if (_gs->axe == 0)
 			g.drawSprite("HOODAXE.PIX", 232, 99);
 	}
 
@@ -3044,8 +3044,8 @@ public:
 		POI(139, 63, 229, 72, "This shelf contains nothing but dust.")
 		POI(77, 85, 213, 171, "The tub is filled with cold water.")
 		POI(2, 115, 65, 151, "This sink is made of marble.")
-		if (GameState::towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
-		if (GameState::towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")
+		if (_gs->towel == 0) POI(21, 63, 63, 84, "The towel rack contains a soft white fluffy towel.")
+		if (_gs->towel != 0) POI(21, 63, 63, 84, "The towel rack is towelless.")
 		return false;
 	}
 
@@ -3059,9 +3059,9 @@ public:
 	}
 
 	bool take(int x, int y, CommandResult &r) override {
-		if (Common::Rect(20, 30, 100, 100).contains(x, y) && GameState::towel == 0) {
-			GameState::towel = 1;
-			GameState::inventoryChanged = 1;
+		if (Common::Rect(20, 30, 100, 100).contains(x, y) && _gs->towel == 0) {
+			_gs->towel = 1;
+			_gs->inventoryChanged = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -3069,18 +3069,18 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 0 && GameState::room63Valve == 0 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
-			GameState::room63Valve = 1;
+		if (_gs->selectedItem == 0 && _gs->room63Valve == 0 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+			_gs->room63Valve = 1;
 			r.graphicsReload = true;
 			return true;
 		}
-		if (GameState::selectedItem == 0 && GameState::room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+		if (_gs->selectedItem == 0 && _gs->room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
 			r.message = "The water won't shut off.";
 			return true;
 		}
-		if (GameState::selectedItem == 10 && GameState::room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
-			GameState::wateringCan = 3;
-			GameState::selectedItem = 0;
+		if (_gs->selectedItem == 10 && _gs->room63Valve == 1 && Common::Rect(1, 110, 50, 130).contains(x, y)) {
+			_gs->wateringCan = 3;
+			_gs->selectedItem = 0;
 			r.graphicsReload = true;
 			return true;
 		}
@@ -3088,10 +3088,10 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::towel == 0)
+		if (_gs->towel == 0)
 			g.drawSprite("TOWEL.PIX", 32, 71);
 		// see room 63
-		if (GameState::room63Valve == 1)
+		if (_gs->room63Valve == 1)
 			g.drawAnimation("WATER2.PIX", "WATER1.PIX", 25, 123);
 	}
 
@@ -3114,19 +3114,19 @@ public:
 	}
 
 	bool operate(int x, int y, CommandResult &r) override {
-		if (GameState::selectedItem == 14 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
+		if (_gs->selectedItem == 14 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
 			r.targetRoom = 9;
-			GameState::selectedItem = 0;
-			GameState::bone = 3;
-			GameState::dog = 2;
-			GameState::inventoryChanged = 1; // score event
+			_gs->selectedItem = 0;
+			_gs->bone = 3;
+			_gs->dog = 2;
+			_gs->inventoryChanged = 1; // score event
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::selectedItem != 14 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
+		if (_gs->selectedItem != 14 && Common::Rect(1, 20, 300, 186).contains(x, y)) {
 			r.clearMessage = true;
 			r.targetRoom = 78;
-			GameState::inventoryChanged = 1;
+			_gs->inventoryChanged = 1;
 			r.incrementTurn = true;
 			return true;
 		}
@@ -3148,7 +3148,7 @@ public:
 	) {}
 
 	bool death() override {
-		Sound::playLH1Sound(Sound::kVoiceDeath);
+		_sound->playLH1Sound(_sound->kVoiceDeath);
 		return true;
 	}
 
@@ -3166,78 +3166,74 @@ public:
 	) {}
 
 	bool death() override {
-		Sound::playLH1Sound(Sound::kVoiceDeath);
+		_sound->playLH1Sound(_sound->kVoiceDeath);
 		return true;
 	}
 
 };
 
-// One instance per room class, created on first use as a function-local
-// static (no heap allocation, no static-init-order hazards) and registered
-// under its room ID. IDs without a room are absent from the map.
+// One heap-allocated instance per room class, created by the engine and
+// registered under its room ID.
 template <typename T>
-static T *roomInstance() {
-	static T instance;
-	return &instance;
+static Room *makeRoom(GameState *gs, Sound *sound) {
+	Room *r = new T();
+	r->setContext(gs, sound);
+	return r;
 }
 
-static Common::HashMap<int, Room *> buildRoomRegistry() {
+Common::HashMap<int, Room *> buildRoomRegistry(GameState *gs, Sound *sound) {
 	Common::HashMap<int, Room *> m;
-	m.setVal(0, roomInstance<Room0>());
-	m.setVal(1, roomInstance<Room1>());
-	m.setVal(2, roomInstance<Room2>());
-	m.setVal(4, roomInstance<Room4>());
-	m.setVal(6, roomInstance<Room6>());
-	m.setVal(7, roomInstance<Room7>());
-	m.setVal(8, roomInstance<Room8>());
-	m.setVal(9, roomInstance<Room9>());
-	m.setVal(10, roomInstance<Room10>());
-	m.setVal(11, roomInstance<Room11>());
-	m.setVal(12, roomInstance<Room12>());
-	m.setVal(13, roomInstance<Room13>());
-	m.setVal(14, roomInstance<Room14>());
-	m.setVal(16, roomInstance<Room16>());
-	m.setVal(19, roomInstance<Room19>());
-	m.setVal(20, roomInstance<Room20>());
-	m.setVal(21, roomInstance<Room21>());
-	m.setVal(22, roomInstance<Room22>());
-	m.setVal(23, roomInstance<Room23>());
-	m.setVal(28, roomInstance<Room28>());
-	m.setVal(29, roomInstance<Room29>());
-	m.setVal(32, roomInstance<Room32>());
-	m.setVal(33, roomInstance<Room33>());
-	m.setVal(34, roomInstance<Room34>());
-	m.setVal(35, roomInstance<Room35>());
-	m.setVal(39, roomInstance<Room39>());
-	m.setVal(40, roomInstance<Room40>());
-	m.setVal(42, roomInstance<Room42>());
-	m.setVal(43, roomInstance<Room43>());
-	m.setVal(44, roomInstance<Room44>());
-	m.setVal(45, roomInstance<Room45>());
-	m.setVal(46, roomInstance<Room46>());
-	m.setVal(49, roomInstance<Room49>());
-	m.setVal(52, roomInstance<Room52>());
-	m.setVal(55, roomInstance<Room55>());
-	m.setVal(58, roomInstance<Room58>());
-	m.setVal(60, roomInstance<Room60>());
-	m.setVal(63, roomInstance<Room63>());
-	m.setVal(65, roomInstance<Room65>());
-	m.setVal(69, roomInstance<Room69>());
-	m.setVal(71, roomInstance<Room71>());
-	m.setVal(72, roomInstance<Room72>());
-	m.setVal(73, roomInstance<Room73>());
-	m.setVal(74, roomInstance<Room74>());
-	m.setVal(75, roomInstance<Room75>());
-	m.setVal(76, roomInstance<Room76>());
-	m.setVal(77, roomInstance<Room77>());
-	m.setVal(78, roomInstance<Room78>());
-	m.setVal(79, roomInstance<Room79>());
+	m.setVal(0, makeRoom<Room0>(gs, sound));
+	m.setVal(1, makeRoom<Room1>(gs, sound));
+	m.setVal(2, makeRoom<Room2>(gs, sound));
+	m.setVal(4, makeRoom<Room4>(gs, sound));
+	m.setVal(6, makeRoom<Room6>(gs, sound));
+	m.setVal(7, makeRoom<Room7>(gs, sound));
+	m.setVal(8, makeRoom<Room8>(gs, sound));
+	m.setVal(9, makeRoom<Room9>(gs, sound));
+	m.setVal(10, makeRoom<Room10>(gs, sound));
+	m.setVal(11, makeRoom<Room11>(gs, sound));
+	m.setVal(12, makeRoom<Room12>(gs, sound));
+	m.setVal(13, makeRoom<Room13>(gs, sound));
+	m.setVal(14, makeRoom<Room14>(gs, sound));
+	m.setVal(16, makeRoom<Room16>(gs, sound));
+	m.setVal(19, makeRoom<Room19>(gs, sound));
+	m.setVal(20, makeRoom<Room20>(gs, sound));
+	m.setVal(21, makeRoom<Room21>(gs, sound));
+	m.setVal(22, makeRoom<Room22>(gs, sound));
+	m.setVal(23, makeRoom<Room23>(gs, sound));
+	m.setVal(28, makeRoom<Room28>(gs, sound));
+	m.setVal(29, makeRoom<Room29>(gs, sound));
+	m.setVal(32, makeRoom<Room32>(gs, sound));
+	m.setVal(33, makeRoom<Room33>(gs, sound));
+	m.setVal(34, makeRoom<Room34>(gs, sound));
+	m.setVal(35, makeRoom<Room35>(gs, sound));
+	m.setVal(39, makeRoom<Room39>(gs, sound));
+	m.setVal(40, makeRoom<Room40>(gs, sound));
+	m.setVal(42, makeRoom<Room42>(gs, sound));
+	m.setVal(43, makeRoom<Room43>(gs, sound));
+	m.setVal(44, makeRoom<Room44>(gs, sound));
+	m.setVal(45, makeRoom<Room45>(gs, sound));
+	m.setVal(46, makeRoom<Room46>(gs, sound));
+	m.setVal(49, makeRoom<Room49>(gs, sound));
+	m.setVal(52, makeRoom<Room52>(gs, sound));
+	m.setVal(55, makeRoom<Room55>(gs, sound));
+	m.setVal(58, makeRoom<Room58>(gs, sound));
+	m.setVal(60, makeRoom<Room60>(gs, sound));
+	m.setVal(63, makeRoom<Room63>(gs, sound));
+	m.setVal(65, makeRoom<Room65>(gs, sound));
+	m.setVal(69, makeRoom<Room69>(gs, sound));
+	m.setVal(71, makeRoom<Room71>(gs, sound));
+	m.setVal(72, makeRoom<Room72>(gs, sound));
+	m.setVal(73, makeRoom<Room73>(gs, sound));
+	m.setVal(74, makeRoom<Room74>(gs, sound));
+	m.setVal(75, makeRoom<Room75>(gs, sound));
+	m.setVal(76, makeRoom<Room76>(gs, sound));
+	m.setVal(77, makeRoom<Room77>(gs, sound));
+	m.setVal(78, makeRoom<Room78>(gs, sound));
+	m.setVal(79, makeRoom<Room79>(gs, sound));
 	return m;
 }
 
-Room *getRoom(int id) {
-	static const Common::HashMap<int, Room *> kRooms = buildRoomRegistry();
-	return kRooms.contains(id) ? kRooms.getVal(id) : nullptr;
-}
 
 } // End of namespace Lasthalf

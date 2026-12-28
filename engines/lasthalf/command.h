@@ -27,6 +27,9 @@
 
 namespace Lasthalf {
 
+class GameState;
+class Room;
+
 // Command IDs (F1-F8)
 enum CommandId {
 	kCmdNone    = 0,
@@ -75,19 +78,20 @@ class Command {
 public:
 	// Run commands at the given cursor position. Examine has its own
 	// result struct, all others use the generic CommandResult.
-	static void runExamine(int x, int y, ExamineResult &r);
-	static void runGo(int x, int y, CommandResult &r);
-	static void runTake(int x, int y, CommandResult &r);
-	static void runOpen(int x, int y, CommandResult &r);
-	static void runClose(int x, int y, CommandResult &r);
-	static void runHit(int x, int y, CommandResult &r);
-	static void runOperate(int x, int y, CommandResult &r);
+	// gs is the engine's game state, room the current room (may be nullptr).
+	static void runExamine(GameState &gs, Room *room, int x, int y, ExamineResult &r);
+	static void runGo(GameState &gs, Room *room, int x, int y, CommandResult &r);
+	static void runTake(GameState &gs, Room *room, int x, int y, CommandResult &r);
+	static void runOpen(GameState &gs, Room *room, int x, int y, CommandResult &r);
+	static void runClose(GameState &gs, Room *room, int x, int y, CommandResult &r);
+	static void runHit(GameState &gs, Room *room, int x, int y, CommandResult &r);
+	static void runOperate(GameState &gs, Room *room, int x, int y, CommandResult &r);
 
 	// Speak command, phase 1: Click and wait for user input
 	static bool speakBoundary(int x, int y, CommandResult &r);
 
 	// Speak command, phase 2: Evaluate user input
-	static void runSpeak(int x, int y, const Common::String &sentence, CommandResult &r);
+	static void runSpeak(GameState &gs, Room *room, int x, int y, const Common::String &sentence, CommandResult &r);
 
 	// ----- message texts -----
 	// Fallback message when no examine entry matches ("Try repositioning the

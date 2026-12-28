@@ -48,40 +48,40 @@ static const VoicePart kVoiceParts[] = {
 	{ 47000,  9008 }   // Sound::kVoiceDeath:       47.000s,  9.008s long (to end of file)
 };
 
-// In-memory copy of lh1sounds.ogg loaded on init (if present)
+
+Sound::~Sound() {
+	stop();
 #ifdef USE_VORBIS
-static byte *s_soundData = nullptr;
-static uint32 s_soundSize = 0;
-static Audio::SoundHandle s_currentHandle;
-static bool s_handleActive = false;
+	delete[] _soundData;
 #endif
+}
 
 void Sound::init() {
 #ifdef USE_VORBIS
-	delete[] s_soundData;
-	s_soundData = nullptr;
-	s_soundSize = 0;
-	s_handleActive = false;
+	delete[] _soundData;
+	_soundData = nullptr;
+	_soundSize = 0;
+	_handleActive = false;
 
 	Common::File file;
 	if (!file.open(Common::Path("lh1sounds.ogg", '/')))
 		return;
-	s_soundSize = file.size();
-	if (s_soundSize == 0)
+	_soundSize = file.size();
+	if (_soundSize == 0)
 		return;
-	s_soundData = new byte[s_soundSize];
-	if (file.read(s_soundData, s_soundSize) != s_soundSize) {
+	_soundData = new byte[_soundSize];
+	if (file.read(_soundData, _soundSize) != _soundSize) {
 		warning("Sound::init: cannot read lh1sounds.ogg");
-		delete[] s_soundData;
-		s_soundData = nullptr;
-		s_soundSize = 0;
+		delete[] _soundData;
+		_soundData = nullptr;
+		_soundSize = 0;
 	}
 #endif
 }
 
 void Sound::playLH1Sound(VoiceLine line) {
 #ifdef USE_VORBIS
-	if (!s_soundData || line < 0 || line >= ARRAYSIZE(kVoiceParts))
+	if (!_soundData || line < 0 || line >= ARRAYSIZE(kVoiceParts))
 		return;
 	const VoicePart &p = kVoiceParts[line];
 
@@ -90,7 +90,7 @@ void Sound::playLH1Sound(VoiceLine line) {
 	// for the whole session. Ownership chain: MemoryReadStream -> Vorbis
 	// stream -> limiting wrapper, all DisposeAfterUse::YES; playStream's
 	// default autofreeStream frees the whole chain when playback ends.
-	Common::MemoryReadStream *mem = new Common::MemoryReadStream(s_soundData, s_soundSize);
+	Common::MemoryReadStream *mem = new Common::MemoryReadStream(_soundData, _soundSize);
 	Audio::SeekableAudioStream *stream = Audio::makeVorbisStream(mem, DisposeAfterUse::YES);
 	if (!stream) {
 		warning("Sound::playLH1Sound: cannot decode lh1sounds.ogg");
@@ -102,16 +102,16 @@ void Sound::playLH1Sound(VoiceLine line) {
 		return;
 	}
 	Audio::AudioStream *limited = makeLimitingAudioStream(stream, Audio::Timestamp(p.durationMs, 1000), DisposeAfterUse::YES);
-	g_system->getMixer()->playStream(Audio::Mixer::kSFXSoundType, &s_currentHandle, limited);
-	s_handleActive = true;
+	g_system->getMixer()->playStream(Audio::Mixer::kSFXSoundType, &_currentHandle, limited);
+	_handleActive = true;
 #endif
 }
 
 void Sound::stop() {
 #ifdef USE_VORBIS
-	if (s_handleActive) {
-		g_system->getMixer()->stopHandle(s_currentHandle);
-		s_handleActive = false;
+	if (_handleActive) {
+		g_system->getMixer()->stopHandle(_currentHandle);
+		_handleActive = false;
 	}
 #endif
 }

@@ -24,6 +24,7 @@
 
 #include "common/scummsys.h"
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/rect.h"
 #include "common/str.h"
 
@@ -32,6 +33,9 @@
 #include "lasthalf/command.h"
 
 namespace Lasthalf {
+
+class GameState;
+class Sound;
 
 // Forward declaration for drawing functiond (so room.h does not depend on graphics.h)
 class RoomGraphics {
@@ -48,6 +52,13 @@ public:
 	void drawAnimation(const char *fileB, const char *fileA, int xB, int yB, int xA, int yA);
 	// Draw a horizontally sliding sprite (room 60's matchbox)
 	void drawSlide(const char *file, int y);
+
+	// Engine game state, set by the implementing graphics manager at
+	// construction; the animation helpers above read the frame counters.
+	void setGameState(GameState *gs) { _gs = gs; }
+
+protected:
+	GameState *_gs = nullptr;
 };
 
 
@@ -106,11 +117,19 @@ public:
 	// implementation draws nothing; rooms with sprites override it.
 	virtual void drawSprites(RoomGraphics &g) const;
 
+	// Engine context, set once by the engine when it builds its room
+	// registry. All game-state and sound access goes through these.
+	void setContext(GameState *gs, Sound *sound) { _gs = gs; _sound = sound; }
+
 protected:
 	Room(int gameID, int id, const char *name, const char *pix,
 	     const char *description,
 	     std::initializer_list<Common::Rect> exitGlyphs = {},
 	     std::initializer_list<Common::Rect> doorRects = {});
+
+	// Engine context (see setContext)
+	GameState *_gs = nullptr;
+	Sound *_sound = nullptr;
 
 	// This room's exit marker boxes
 	const Common::Array<Common::Rect> _exitGlyphs;
@@ -129,8 +148,10 @@ private:
 	const int _gameID;         // 1 = Last Half of Darkness, 2 = for Future implementation of Part II
 };
 
-// Look up a room instance by room ID. Returns nullptr if there is no room with that ID.
-Room *getRoom(int id);
+// Builds the room registry: one heap-allocated instance per room class,
+// each given the engine context. The engine owns the returned map and
+// the room instances
+Common::HashMap<int, Room *> buildRoomRegistry(GameState *gs, Sound *sound);
 
 } // End of namespace Lasthalf
 
