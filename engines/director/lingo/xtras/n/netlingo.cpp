@@ -93,7 +93,7 @@ The table of the Xtra has no arguments. ID is the number of an operation, withou
 - browserName([path]), browserName(#enabled, [boolean]).
 - setStreamStatusHandler is in no version, only its name exists.
 downloadNetThing, clearCache, cacheSize, cacheDocVerify, proxyServer and browserName are errors while the safePlayer is TRUE.
-Not implemented: servers, the browser, the calls of streamStatus, netLastModDate, character sets. The settings of the cache,
+Not implemented: servers, the browser, netLastModDate, character sets. The settings of the cache,
 the proxy and the browser are only remembered. netPresent() is FALSE, so that movies leave the network alone.
  */
 
@@ -252,6 +252,7 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 		return;
 	}
 	if (isRemote(op.url)) {
+		report(op.url, "Connecting", 0);
 		g_lingo->callIdle(this);
 		return;
 	}
@@ -300,11 +301,34 @@ void NetLingoXtraObject::service() {
 		warning("STUB: NetLingoXtraObject::service(): there is no network, '%s'", it.url.c_str());
 		it.isDone = true;
 		it.error = kNetNoConnection;
+		report(it.url, "Error", it.error);
+	}
+}
+
+// Local files are not reported
+void NetLingoXtraObject::report(const Common::String &url, const char *state, int error) {
+	if (_tellsStatus) {
+		const Report entry = { url, state, error };
+		_reports.push_back(entry);
 	}
 }
 
 void NetLingoXtraObject::idle() {
 	service();
+
+	// The handler can stop them, or start others
+	while (!_reports.empty()) {
+		const Report entry = _reports.remove_at(0);
+		if (_statusMovie != g_director->getCurrentMovie() || g_lingo->getHandler("streamStatus").type == VOIDSYM)
+			continue;
+
+		g_lingo->push(entry.url);
+		g_lingo->push(Common::String(entry.state));
+		g_lingo->push(0);	// Bytes so far and in all
+		g_lingo->push(0);
+		g_lingo->push(entry.error);
+		g_lingo->executeHandler("streamStatus", 5);
+	}
 
 	for (uint i = 0; i < _operations.size(); i++) {
 		Operation &op = _operations[i];
@@ -492,6 +516,9 @@ void NetLingoXtra::m_gotoNetMovie(int nargs) {
 		op.isDone = true;
 		op.error = kNetMovieNotFound;
 	}
+
+	if (isRemote(op.url))
+		net->report(op.url, "Connecting", 0);
 	g_lingo->callIdle(net);
 	g_lingo->push(id);
 }
@@ -586,9 +613,13 @@ void NetLingoXtra::m_tellStreamStatus(int nargs) {
 			failCall(kWrongType, "Integer expected");
 			return;
 		}
-		net->_tellsStatus = args[0].asInt() == 1;
-		if (net->_tellsStatus)
-			warning("STUB: NetLingoXtra::m_tellStreamStatus(): the handler streamStatus is not called");
+
+		const bool tells = args[0].asInt() == 1;
+		if (tells != net->_tellsStatus) {
+			net->_tellsStatus = tells;
+			net->_statusMovie = g_director->getCurrentMovie();
+			net->_reports.clear();
+		}
 	}
 	g_lingo->push(net->_tellsStatus ? 1 : 0);
 }

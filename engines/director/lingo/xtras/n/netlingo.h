@@ -64,6 +64,12 @@ public:
 		bool isDone = false;
 		Window *window = nullptr;	// Where it was started
 	};
+	// A call of the handler streamStatus which is still to be made
+	struct Report {
+		Common::String url;
+		const char *state;
+		int error;
+	};
 	struct Proxy {
 		Common::String address;
 		int port = -1;
@@ -73,6 +79,7 @@ public:
 	int add(NetLingoOperation type, const Common::String &url, int error = 0);
 	void start(int id, const Common::String &target = Common::String());
 	void service();
+	void report(const Common::String &url, const char *state, int error);
 
 	Common::Array<Operation> _operations;
 	Proxy _proxies[2];
@@ -82,6 +89,8 @@ public:
 	bool _verifiesAlways = false;
 	bool _usesBrowser = true;
 	bool _tellsStatus = false;
+	Movie *_statusMovie = nullptr;	// Only to compare it, it can be closed
+	Common::Array<Report> _reports;
 };
 
 namespace NetLingoXtra {
