@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-28 01:11+0000\n"
-"PO-Revision-Date: 2026-12-22 10:13+0000\n"
+"PO-Revision-Date: 2026-12-28 16:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -10829,21 +10829,21 @@ msgstr "Traduction :"
 
 #: engines/harold/bcb/options.cpp:65 engines/harold/bcb/options.cpp:71
 msgid "Choose a translation package or use the original language"
-msgstr ""
+msgstr "Choix d'un package de traduction ou utilisation de la langue d'origine"
 
 #: engines/harold/bcb/options.cpp:74 engines/macs2/dialogs.cpp:39
 msgid "Original"
 msgstr "D'origine"
 
 #: engines/harold/bcb/options.cpp:84
-#, fuzzy
-#| msgid "Interact mode"
 msgid "Cinematic mode"
-msgstr "Mode Interagir"
+msgstr "Mode Cinématique"
 
 #: engines/harold/bcb/options.cpp:84
 msgid "Show full-width videos and overlay choices on scene images"
 msgstr ""
+"Affiche les vidéos en pleine largeur et les choix en superposition sur les "
+"images de décor"
 
 #: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
