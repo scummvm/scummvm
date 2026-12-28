@@ -26,6 +26,7 @@
 
 #include "magicturn/detection.h"
 #include "magicturn/interpreter.h"
+#include "magicturn/object.h"
 
 namespace MagicTurn {
 
@@ -239,6 +240,9 @@ void Interpreter::executeOpcode(byte opcode) {
 		_pc += 4;
 		break;
 	}
+	case kOpKernelCall:
+		kernelCall(readByte());
+		break;
 
 	case kOpJump:
 		_pc = readUint32();
@@ -458,6 +462,95 @@ bool Interpreter::compare(byte opcode, T left, T right) const {
 	default:
 		return left >= right;
 	}
+}
+
+int Interpreter::popObjectNumber() {
+	const int number = popInt();
+	if (!getObject(number))
+		error("Invalid object %d at %x in process %d", number, _pc, _currentProcess);
+	return number;
+}
+
+Object &Interpreter::popObject() {
+	return *getObject(popObjectNumber());
+}
+
+void Interpreter::kernelSin() {
+	pushFloat(sin((double)popFloat()));
+}
+
+void Interpreter::kernelCos() {
+	pushFloat(cos((double)popFloat()));
+}
+
+void Interpreter::kernelAbs() {
+	const Value value = pop();
+	if (value.isFloat)
+		pushFloat(ABS(value.floatValue));
+	else
+		pushInt(ABS(value.intValue));
+}
+
+void Interpreter::kernelToInt() {
+	pushInt(popInt());
+}
+
+void Interpreter::kernelToFloat() {
+	pushFloat(popFloat());
+}
+
+void Interpreter::kernelMoveObject() {
+	const Math::Vector3d movement = popVector();
+	Object &object = popObject();
+	object.position += object.toWorldSpace(movement);
+}
+
+void Interpreter::kernelMoveForward() {
+	const float distance = popFloat();
+	Object &object = popObject();
+	object.position += object.forward * distance;
+}
+
+void Interpreter::kernelSetAngles() {
+	const Math::Vector3d angles = popVector();
+	popObject().setAngles(angles);
+}
+
+void Interpreter::kernelRotateObject() {
+	const Math::Vector3d rotation = popVector();
+	popObject().rotate(rotation);
+}
+
+void Interpreter::kernelGetX() {
+	pushFloat(popObject().position.x());
+}
+
+void Interpreter::kernelGetY() {
+	pushFloat(popObject().position.y());
+}
+
+void Interpreter::kernelGetZ() {
+	pushFloat(popObject().position.z());
+}
+
+void Interpreter::kernelGetPosition() {
+	pushVector(popObject().position);
+}
+
+void Interpreter::kernelGetHeading() {
+	pushFloat(popObject().angles.x());
+}
+
+void Interpreter::kernelGetPitch() {
+	pushFloat(popObject().angles.y());
+}
+
+void Interpreter::kernelGetRoll() {
+	pushFloat(popObject().angles.z());
+}
+
+void Interpreter::kernelGetAngles() {
+	pushVector(popObject().angles);
 }
 
 } // End of namespace MagicTurn

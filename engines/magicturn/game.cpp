@@ -26,29 +26,47 @@
 
 namespace MagicTurn {
 
-Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _player(_world, rnd), _soundManager(_world, mixer),
-		_invertY(false), _stepCount(0), _cursor(Renderer::kOriginalWidth / 2, Renderer::kOriginalHeight / 2), _fadeLevel(0),
-		_logoLevel(0), _textEffect(0), _noiseEffect(false) {
-	// In the living room, until there are the scripts
-	_world.getObject(World::kPlayer)->position.set(-4200.0f, -1400.0f, 3400.0f);
-	moveCamera();
+Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _rnd(rnd), _player(_world, rnd), _script(*this),
+		_soundManager(_world, mixer), _playerControl(true), _cameraFollowsPlayer(true), _fastForward(false), _subtitles(true),
+		_invertY(false), _finished(false), _stepCount(0), _frameCount(0),
+		_cursor(Renderer::kOriginalWidth / 2, Renderer::kOriginalHeight / 2), _fadeLevel(0), _logoLevel(0), _textEffect(0),
+		_noiseEffect(false) {
+	_world.getObject(World::kPlayer)->position.set(-150.0f, -1063.0f, -4448.0f);
+	// Let all the processes initialize themselves
+	for (uint i = 0; i < Script::kSlowProcessInterval; i++)
+		runScripts();
 }
 
 void Game::step(const Input &input) {
+	const int kFastForwardTurns = 7;
 	_input = input;
 	_stepCount++;
 	moveCursor();
-	_player.update(Player::Controls(_input, _invertY));
-	moveCamera();
+	if (_playerControl)
+		_player.update(Player::Controls(_input, _invertY));
+	else
+		_player.stop();
+
+	int turns = 0;
+	do {
+		runScripts();
+		turns++;
+		if (_fastForward)
+			_frameCount++;
+	} while (_fastForward && turns < kFastForwardTurns);
 }
 
 void Game::prepareFrame() {
+	_frameCount++;
 	_world.updateRooms();
 	_camera.update(*_world.getObject(World::kCamera));
 	_soundManager.update();
 }
 
-void Game::moveCamera() {
+void Game::runScripts() {
+	_script.runProcesses();
+	if (!_cameraFollowsPlayer)
+		return;
 	const Object &player = *_world.getObject(World::kPlayer);
 	Object &camera = *_world.getObject(World::kCamera);
 	camera.position = player.position;

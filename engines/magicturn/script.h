@@ -26,13 +26,15 @@
 
 namespace MagicTurn {
 
+class Game;
+
 /** The scripts of Magic Turn */
 class Script : public Interpreter {
 public:
 	/** How many turns there are between two runs of a slow process, which most of them are */
 	static const uint kSlowProcessInterval = 8;
 
-	Script();
+	explicit Script(Game &game);
 
 	/** Run a turn, in which every process continues until it yields */
 	void runProcesses();
@@ -42,7 +44,64 @@ private:
 	void loadProcesses();
 	void loadVariables();
 
+	Object *getObject(int number) const override;
+
+	// Kernel functions, see kernel.cpp
+	struct KernelFunction {
+		const char *name;
+		void (Script::*function)();
+	};
+
+	static const KernelFunction kKernelFunctions[];
+
+	void kernelCall(uint number) override;
+	void kernelAtan2();
+	void kernelSqrt();
+	void kernelRandom();
+	void kernelDistance();
+	void kernelMakeColor();
+	void kernelExitMessage();
+	void kernelIsProcessRunning();
+	void kernelGetLastKey();
+	void kernelIsKeyDown();
+	void kernelCreateText();
+	void kernelDeleteText();
+	void kernelSetTextColor();
+	void kernelGetTextLength();
+	void kernelGetTextSpeaker();
+	void kernelGetTextSound();
+	void kernelCameraFollowsPlayer();
+	void kernelPlayerControl();
+	void kernelCreateObject();
+	void kernelDeleteObject();
+	void kernelSetPosition();
+	void kernelAddPosition();
+	void kernelSetVisible();
+	void kernelLookAt();
+	void kernelLookAtSlowly();
+	void kernelSetAnimation();
+	void kernelAnimationFrame();
+	void kernelGetPathValue();
+	void kernelGetObjectKind();
+	void kernelAttachObject();
+	void kernelCreateLine();
+	void kernelDeleteLines();
+	void kernelGetPathNumber();
+	void kernelGetPathSize();
+	void kernelGetPathLength();
+	void kernelPlaceOnPath();
+	void kernelIsObjectInBox();
+	void kernelIsPathInView();
+	void kernelPlaySound();
+	void kernelMusic();
+	void kernelSystem();
+
+	void systemPlayerSpeed(float &speed);
+	void systemReadRecording();
+
+	Game &_game;
 	uint _turn;
+	int _lastKey; // Reset when a script reads it
 };
 
 } // End of namespace MagicTurn

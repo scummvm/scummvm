@@ -40,6 +40,7 @@ namespace MagicTurn {
 
 MagicTurnEngine::MagicTurnEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
 		_rnd("magicturn"), _gameDescription(gameDesc), _lastUpdateTime(0), _pendingTime(0), _ignoreElapsedTime(true) {
+	ConfMan.registerDefault("subtitles", true);
 	ConfMan.registerDefault("invert_y", false);
 }
 
@@ -57,6 +58,7 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 
 	return (f == kSupportsReturnToLauncher) ||
 		(f == kSupportsChangingOptionsDuringRuntime) ||
+		(f == kSupportsSubtitleOptions) ||
 		(f == kSupportsArbitraryResolutions && !softRenderer);
 }
 
@@ -86,7 +88,7 @@ Common::Error MagicTurnEngine::run() {
 
 void MagicTurnEngine::mainLoop() {
 	Graphics::FrameLimiter limiter(_system, ConfMan.getInt("engine_speed"));
-	while (!shouldQuit()) {
+	while (!shouldQuit() && !isGameFinished()) {
 		limiter.startFrame();
 		processEvents();
 		updateGame();
@@ -138,6 +140,8 @@ void MagicTurnEngine::processAction(uint action, bool pressed) {
 		return;
 	}
 	_input.keys[action] = pressed;
+	if (pressed)
+		_pressedKeys.push(action);
 }
 
 uint MagicTurnEngine::countSteps(uint stepMillis) {
@@ -157,6 +161,7 @@ uint MagicTurnEngine::countSteps(uint stepMillis) {
 
 Input MagicTurnEngine::takeInput() {
 	Input input = _input;
+	input.pressedKey = _pressedKeys.empty() ? 0 : _pressedKeys.pop();
 	_input.mouseX = 0;
 	_input.mouseY = 0;
 	return input;
@@ -175,6 +180,16 @@ void MagicTurnEngine::drawFrame() {
 	_gfx->flipBuffer();
 }
 
+bool MagicTurnEngine::isGameFinished() const {
+	return _game->_finished;
+}
+
+void MagicTurnEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+	if (_game)
+		_game->_subtitles = ConfMan.getBool("subtitles");
+}
+
 void MagicTurnEngine::applyGameSettings() {
 	_game->_invertY = ConfMan.getBool("invert_y");
 }
@@ -190,6 +205,7 @@ void MagicTurnEngine::pauseEngineIntern(bool pause) {
 	if (!pause) {
 		// The user may have released the keys or resized the window while the engine was paused
 		_input = Input();
+		_pressedKeys.clear();
 		_gfx->computeScreenViewport();
 		_ignoreElapsedTime = true;
 	}

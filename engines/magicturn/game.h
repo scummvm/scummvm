@@ -35,7 +35,7 @@
 
 namespace MagicTurn {
 
-/** The state of the game and its logic */
+/** The state of the game and its logic. The scripts have access to everything. */
 class Game {
 public:
 	static const int kStepMillis = 5;
@@ -48,6 +48,7 @@ public:
 	/** Update what only changes once per frame */
 	void prepareFrame();
 
+	Common::RandomSource &_rnd;
 	Input _input; // For the current step
 	World _world;
 	Player _player;
@@ -58,8 +59,14 @@ public:
 	Camera _camera;
 	SoundManager _soundManager;
 
+	bool _playerControl; // False during the cutscenes
+	bool _cameraFollowsPlayer;
+	bool _fastForward;
+	bool _subtitles;
 	bool _invertY;
+	bool _finished;
 	uint _stepCount;
+	uint _frameCount;
 	Math::Vector2d _cursor;
 
 	// Screen effects
@@ -70,7 +77,7 @@ public:
 
 private:
 	void moveCursor();
-	void moveCamera();
+	void runScripts();
 };
 
 } // End of namespace MagicTurn

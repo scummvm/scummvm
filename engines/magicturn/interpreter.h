@@ -31,6 +31,8 @@
 
 namespace MagicTurn {
 
+struct Object;
+
 /**
  * The interpreter of the scripts, which are compiled from a language called MBL
  *
@@ -51,6 +53,7 @@ protected:
 		kOpVariable = 'i',
 		kOpArrayElement = 'm',
 		kOpConstant = '9',
+		kOpKernelCall = 'f',
 
 		kOpJump = 'G',
 		kOpJumpIfFalse = 'I',
@@ -171,6 +174,32 @@ protected:
 	bool compare(byte opcode, T left, T right) const;
 	int32 calculate(byte opcode, int32 left, int32 right) const;
 	float calculate(byte opcode, float left, float right) const;
+
+	virtual void kernelCall(uint number) = 0;
+
+	/** Returns nullptr if the object does not exist */
+	virtual Object *getObject(int number) const = 0;
+	int popObjectNumber();
+	Object &popObject();
+
+	// The kernel functions that the games have in common
+	void kernelSin();
+	void kernelCos();
+	void kernelAbs();
+	void kernelToInt();
+	void kernelToFloat();
+	void kernelMoveObject();
+	void kernelMoveForward();
+	void kernelSetAngles();
+	void kernelRotateObject();
+	void kernelGetX();
+	void kernelGetY();
+	void kernelGetZ();
+	void kernelGetPosition();
+	void kernelGetHeading();
+	void kernelGetPitch();
+	void kernelGetRoll();
+	void kernelGetAngles();
 
 	Common::Array<byte> _code;
 	Common::Array<Process> _processes;

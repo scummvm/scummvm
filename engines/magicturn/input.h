@@ -51,11 +51,12 @@ struct Input {
 	};
 
 	bool keys[256];
-	int mouseX; // Relative to the previous step
+	byte pressedKey; // 0 if no key has been pressed since the previous step
+	int mouseX;      // Relative to the previous step
 	int mouseY;
 	uint mouseButtons;
 
-	Input() : keys(), mouseX(0), mouseY(0), mouseButtons(0) {}
+	Input() : keys(), pressedKey(0), mouseX(0), mouseY(0), mouseButtons(0) {}
 };
 
 } // End of namespace MagicTurn

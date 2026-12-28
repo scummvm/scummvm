@@ -24,6 +24,7 @@
 
 #include "common/error.h"
 #include "common/ptr.h"
+#include "common/queue.h"
 #include "common/random.h"
 
 #include "engines/engine.h"
@@ -53,6 +54,7 @@ public:
 	Common::String getGameId() const;
 
 	bool hasFeature(EngineFeature f) const override;
+	void syncSoundSettings() override;
 	void applyGameSettings() override;
 
 protected:
@@ -64,6 +66,7 @@ protected:
 	virtual void mainLoop();
 	virtual void updateGame();
 	virtual void drawFrame();
+	virtual bool isGameFinished() const;
 
 	/** Get how many steps the game has to run now. They always have the same length, whatever the frame rate is. */
 	uint countSteps(uint stepMillis);
@@ -86,6 +89,7 @@ private:
 	Common::ScopedPtr<Overlay> _overlay;
 
 	Input _input;
+	Common::Queue<byte> _pressedKeys; // Each game step only handles one of them
 	uint32 _lastUpdateTime;
 	uint32 _pendingTime; // In milliseconds, not simulated yet
 	bool _ignoreElapsedTime; // At the next update, for example because a menu was open

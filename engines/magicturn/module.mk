@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	gfx.o \
 	house.o \
 	interpreter.o \
+	kernel.o \
 	lightmanager.o \
 	lightmaps.o \
 	magicturn.o \

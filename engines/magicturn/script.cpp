@@ -22,11 +22,12 @@
 #include "common/file.h"
 #include "common/textconsole.h"
 
+#include "magicturn/game.h"
 #include "magicturn/script.h"
 
 namespace MagicTurn {
 
-Script::Script() : _turn(0) {
+Script::Script(Game &game) : _game(game), _turn(0), _lastKey(0) {
 	loadCode();
 	loadProcesses();
 	loadVariables();
@@ -85,8 +86,14 @@ void Script::loadVariables() {
 	}
 }
 
+Object *Script::getObject(int number) const {
+	return _game._world.getObject(number);
+}
+
 void Script::runProcesses() {
 	_turn++;
+	if (_game._input.pressedKey)
+		_lastKey = _game._input.pressedKey;
 	for (uint i = 0; i < _processes.size(); i++) {
 		if (_turn % kSlowProcessInterval == 0 || _processes[i].isFast)
 			runProcess(i);
