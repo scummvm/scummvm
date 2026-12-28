@@ -3204,7 +3204,7 @@ static void m_addChild(int nargs) {
 }
 
 static void m_addToWorld(int nargs) {
-	if (checkNode())
+	if (checkNode() && !getMe()->world().isInWorld(getMe()->node()))
 		getMe()->world().setParent(getMe()->node(), "World");
 	g_lingo->pushVoid();
 }
