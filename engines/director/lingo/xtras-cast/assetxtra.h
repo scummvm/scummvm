@@ -157,7 +157,9 @@ protected:
 	virtual AssetXtra::AssetSpriteState *createState() { return new AssetXtra::AssetSpriteState(); }
 	AssetXtra::AssetSpriteState *getState(Channel *channel);
 	Datum getChannelProp(Channel *channel, const Common::String &propName);
-	AssetXtra::ShapeView getView(Channel *channel, int width, int height);	// Of vector shapes and Flash movies
+	// Of vector shapes and Flash movies
+	bool canDraw(const Common::Rect &bbox, Channel *channel);
+	AssetXtra::ShapeView getView(Channel *channel, int width, int height);
 	bool readMedia(Common::Array<byte> &data);	// In the movie or in a linked file
 
 	const AssetXtra::AssetInfo *_asset;

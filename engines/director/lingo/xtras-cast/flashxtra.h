@@ -22,6 +22,7 @@
 #ifndef DIRECTOR_LINGO_XTRAS_CAST_FLASHXTRA_H
 #define DIRECTOR_LINGO_XTRAS_CAST_FLASHXTRA_H
 
+#include "director/flash/player.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
 
 namespace Director {
@@ -62,24 +63,10 @@ void m_flashStop(int nargs);
 void m_flashStream(int nargs);
 void m_flashTellTarget(int nargs);
 
-struct FlashFrame {
-	Common::String label;
-	Common::Array<byte> actions;
-};
-
-struct FlashMovie {
-	uint32 size = 0;		// Without compression
-	Common::Rect32 rect;	// In twips
-	double frameRate = 0;
-	int frameCount = 0;		// As the header says
-	uint32 backgroundColor = 0xffffff;
-	Common::Array<FlashFrame> frames;
-};
-
-// Where the main timeline of a sprite is. Frames are counted from 0
 struct FlashSpriteState : public AssetSpriteState {
-	int frame = -1;		// Nothing was shown yet
-	bool isPlaying = true;
+	Common::SharedPtr<Flash::Movie> movie;	// Which the player shows
+	Flash::Player player;
+	bool isPaused = false;	// With all its sprites
 	bool isRewound = false;
 	uint rewindStep = 0;
 	uint32 nextTime = 0;
@@ -91,8 +78,7 @@ struct FlashSpriteState : public AssetSpriteState {
 
 } // End of namespace AssetXtra
 
-// shortcut: only the main timeline runs, without pictures, sound and most of the actions.
-// This has to change when there is a player for Flash movies
+// shortcut: shapes and sprites only, no bitmaps, texts, buttons, sound and most of the actions
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -102,6 +88,9 @@ public:
 
 	void load() override;
 	void runEvents() override { _step++; }
+	bool isModified() override;
+	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
+	bool canBeTurned() override { return true; }
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
@@ -117,19 +106,22 @@ public:
 	void play(Channel *channel);
 	void rewind(Channel *channel);
 	void goToFrame(Channel *channel, int frame);
-	void runActions(Channel *channel, int frame, int depth = 0);
-	int findLabel(const Common::String &label) const;	// Or -1
+	void callFrame(Channel *channel, int frame);
+	int findLabel(const Common::String &label) const { return _movie->findLabel(_movie->_frames, label); }	// Or -1
 	Datum convertPoint(Channel *channel, const Datum &point, bool isToStage);
-	const AssetXtra::FlashMovie &getMovie() { load(); return _movie; }
+	const Flash::Movie &getMovie() { load(); return *_movie; }
 
 	Common::String _error;	// The symbol for getError()
 
 protected:
 	void fitToContent() override;
+	Graphics::Surface *getImage() override;
 	AssetXtra::AssetSpriteState *createState() override;
 
 private:
-	AssetXtra::FlashMovie _movie;
+	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
+
+	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};
 	uint _step = 0;		// Counts the steps of the playhead
 	bool _isActionReported = false;
 };

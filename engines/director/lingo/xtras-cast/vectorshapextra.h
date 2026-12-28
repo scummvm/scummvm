@@ -50,9 +50,8 @@ using Flash::ShapeSegment;
 // How the shape is placed in the picture
 struct ShapeView {
 	int width, height;		// Of the picture
-	int lostTwips = 0;		// Of the frame of the shape, by the original
 	double fitWidth, fitHeight;	// The part of it which the shape has to fit in
-	bool isSmooth;
+	int points;			// In both directions for one pixel: 1, 2 or 4
 	bool isTransparent;
 	Common::String scaleMode, originMode;
 	double originH, originV, viewH, viewV, viewScale, scale;
@@ -63,9 +62,10 @@ struct ShapeView {
 
 // Places points of the shape in the picture
 struct ShapeTransform : public Flash::Transform {
-	ShapeTransform(const ShapeView &view, const Common::Rect32 &bounds, int scale) {
-		const double docWidth = floor((bounds.width() - view.lostTwips) * view.viewScale);
-		const double docHeight = floor((bounds.height() - view.lostTwips) * view.viewScale);
+	// The original loses a twip of the size when it draws
+	ShapeTransform(const ShapeView &view, const Common::Rect32 &bounds, int scale, int lostTwips = 0) {
+		const double docWidth = floor((bounds.width() - lostTwips) * view.viewScale);
+		const double docHeight = floor((bounds.height() - lostTwips) * view.viewScale);
 		double scaleX = MAX(view.fitWidth * scale, 16.0) / MAX(docWidth, 16.0);
 		double scaleY = MAX(view.fitHeight * scale, 16.0) / MAX(docHeight, 16.0);
 		if (view.scaleMode.equalsIgnoreCase("showAll"))
@@ -102,8 +102,11 @@ struct ShapeTransform : public Flash::Transform {
 // Of its tint and blend
 Flash::ColorTransform getColors(const ShapeView &view);
 
+// Takes the picture
+Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent);
+
 // Between the stage and the shape, which has these bounds
-Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage);
+Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage, int lostTwips = 0);
 
 } // End of namespace AssetXtra
 

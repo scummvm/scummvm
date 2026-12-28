@@ -19,9 +19,6 @@
  *
  */
 
-#include "common/bitstream.h"
-#include "common/compression/deflate.h"
-#include "common/memstream.h"
 #include "common/system.h"
 
 #include "director/director.h"
@@ -45,15 +42,15 @@
 
 /*
 Cast members #flash (since D6.5) and #flashComponent (since D9), and their sprites.
-There is no player: the file is read, frames are counted and labels found, but there are no pictures, no sound and no
-ActionScript. "Stub" marks what warns or only stores its value because of this. Values stand as default (allowed values).
+The timelines of the movie and its sprites run and shapes are drawn, but there are no bitmaps, texts, buttons, no sound and
+only the simplest actions. "Stub" marks what warns or only stores its value because of this. Values stand as default (allowed values).
 
 Member properties. Those with * the sprite has as well, for itself alone.
 - actionsEnabled* 1, buttonsEnabled* 1 (stub), sound* 1 (stub), imageEnabled* 1, static* 0 (stub), directToStage* 0
 - bufferSize 32768 (stub), preLoad 0, always 1 if the file is in the movie, streamMode #frame (#frame #idle #manual) (stub),
-  posterFrame 1, the picture in the cast window (stub)
+  posterFrame 1, the frame which the image shows
 - playbackMode* #normal (#normal #fixed #lockStep), fixedRate* 15 (0 to 500), loop* 1, pausedAtStart* 0
-- quality* #high (#autoHigh #autoLow #high #low, since D9 also #autoMedium #medium) (stub)
+- quality* #high (#autoHigh #autoLow #high #low, since D9 also #autoMedium #medium)
 - scaleMode* #autoSize (#showAll #noBorder #exactFit #autoSize #noScale), scale* 100.0, viewScale* 100.0, originMode* #center
   (#center #topLeft #point), originH*, originV*, viewH*, viewV* 0.0. Of the sprite only: originPoint, viewPoint, as points
 - rotation* 0.0 (-360 to 360), obeyScoreRotation 0 (since D8)
@@ -106,78 +103,8 @@ AssetXtraCastMember *createFlash(Cast *cast, uint16 castId, XtraCastMember &sour
 	return new FlashCastMember(cast, castId, source, asset);
 }
 
-const uint32 kMaxMovieSize = 256 * 1024 * 1024;
 const uint32 kMediaHeaderSize = 12;
 const uint32 kMediaVersion = 1;
-
-static bool readMovie(const Common::Array<byte> &data, FlashMovie &movie) {
-	if (data.size() < 21)
-		return false;
-	movie.size = READ_LE_UINT32(&data[4]);
-	// The players of older Directors do not know compressed movies
-	if ((data[0] != 'F' && (data[0] != 'C' || g_director->getVersion() < 900)) || data[1] != 'W' || data[2] != 'S')
-		return false;
-	Common::Array<byte> content;
-	Common::ScopedPtr<Common::SeekableReadStream> stream(new Common::MemoryReadStream(data.data() + 8, data.size() - 8));
-	if (data[0] == 'C') {
-		if (movie.size < 8 || movie.size > kMaxMovieSize) {
-			warning("readMovie(): The unpacked size %u is not valid", movie.size);
-			return false;
-		}
-		Common::ScopedPtr<Common::SeekableReadStream> packed(Common::wrapCompressedReadStream(stream.release(), DisposeAfterUse::YES, movie.size - 8));
-		byte buffer[4096];
-		while (packed && !packed->eos() && !packed->err() && content.size() < movie.size - 8) {
-			const uint32 size = packed->read(buffer, sizeof(buffer));
-			for (uint32 i = 0; i < size; i++)
-				content.push_back(buffer[i]);
-		}
-		stream.reset(new Common::MemoryReadStream(content.data(), content.size()));
-	}
-
-	Common::BitStream8MSB bits(*stream);
-	const int size = bits.getBits<5>();
-	int32 edges[4];
-	for (int i = 0; i < 4; i++) {
-		edges[i] = 0;
-		for (int j = 0; j < size; j++)
-			edges[i] = edges[i] * 2 + (j ? 1 : -1) * (int)bits.getBit();	// The first bit is the sign
-	}
-	stream->seek((5 + size * 4 + 7) / 8);
-	if (edges[0] > edges[1] || edges[2] > edges[3])
-		return false;
-	movie.rect = Common::Rect32(edges[0], edges[2], edges[1], edges[3]);
-	movie.frameRate = stream->readUint16LE() / 256.0;
-	movie.frameCount = stream->readUint16LE();
-	if (stream->err() || stream->eos())
-		return false;
-
-	FlashFrame frame;
-	while (!stream->eos() && !stream->err()) {
-		const uint16 code = stream->readUint16LE();
-		uint32 length = code & 0x3f;
-		if (length == 0x3f)
-			length = stream->readUint32LE();
-		const int64 start = stream->pos();
-		const int tag = code >> 6;
-		if (stream->eos() || tag == 0 || length > stream->size() - start)
-			break;
-		if (tag == 1) {
-			movie.frames.push_back(frame);
-			frame = FlashFrame();
-		} else if (tag == 9 && length >= 3) {
-			movie.backgroundColor = stream->readByte() << 16;
-			movie.backgroundColor |= stream->readUint16BE();
-		} else if (tag == 12) {
-			const uint count = frame.actions.size();
-			frame.actions.resize(count + length);
-			stream->read(frame.actions.data() + count, length);
-		} else if (tag == 43 && frame.label.empty()) {
-			frame.label = stream->readString(0, length);
-		}
-		stream->seek(start + length);
-	}
-	return true;
-}
 
 // The methods of sprites. The first argument is the sprite
 struct SpriteCall {
@@ -230,7 +157,7 @@ void m_flashStream(int nargs) {
 	g_lingo->dropStack(nargs);
 	FlashCastMember *member = getFlashMember();
 	const bool isNew = !member->isLoaded();
-	const uint32 size = member->getMovie().size;
+	const uint32 size = member->getMovie()._size;
 	g_lingo->push(Datum(isNew ? (int)size : 0));
 }
 
@@ -257,7 +184,7 @@ void m_flashPlay(int nargs) {
 void m_flashStop(int nargs) {
 	SpriteCall call(nargs);
 	if (call.member)
-		call.member->update(call.channel).isPlaying = false;
+		call.member->update(call.channel).player.getMain()->isPlaying = false;
 	g_lingo->pushVoid();
 }
 
@@ -266,7 +193,10 @@ void m_flashHold(int nargs) {
 }
 
 void m_flashFullPause(int nargs) {
-	m_flashStop(nargs);
+	SpriteCall call(nargs);
+	if (call.member)
+		call.member->update(call.channel).isPaused = true;
+	g_lingo->pushVoid();
 }
 
 void m_flashRewind(int nargs) {
@@ -286,14 +216,14 @@ void m_flashGoToFrame(int nargs) {
 void m_flashCallFrame(int nargs) {
 	SpriteCall call(nargs);
 	if (call.member && call.getFrame() >= 0)
-		call.member->runActions(call.channel, call.getFrame());
+		call.member->callFrame(call.channel, call.getFrame());
 	g_lingo->pushVoid();
 }
 
 void m_flashFrameReady(int nargs) {
 	SpriteCall call(nargs);
 	// A number is also ready if there is no such frame
-	const bool isReady = call.member && !call.member->getMovie().frames.empty() && (call.args[1].type != STRING || call.getFrame() >= 0);
+	const bool isReady = call.member && !call.member->getMovie()._frames.empty() && (call.args[1].type != STRING || call.getFrame() >= 0);
 	g_lingo->push(Datum(isReady ? 1 : 0));
 }
 
@@ -305,8 +235,8 @@ void m_flashFindLabel(int nargs) {
 void m_flashGetFrameLabel(int nargs) {
 	SpriteCall call(nargs);
 	const int frame = call.args[1].asInt() - 1;
-	const bool isFrame = call.member && frame >= 0 && frame < (int)call.member->getMovie().frames.size();
-	g_lingo->push(Datum(isFrame ? call.member->getMovie().frames[frame].label : Common::String()));
+	const bool isFrame = call.member && frame >= 0 && frame < (int)call.member->getMovie()._frames.size();
+	g_lingo->push(Datum(isFrame ? call.member->getMovie()._frames[frame].label : Common::String()));
 }
 
 static void convertPoint(int nargs, bool isToStage) {
@@ -383,20 +313,20 @@ void m_flashGetFlashProperty(int nargs) {
 	const Common::String target = call.args[1].asString(), name = call.args[2].asString();
 	Datum result;
 	if (isFlashProperty(call.args[2]) && call.member) {
-		const FlashMovie &movie = call.member->getMovie();
+		const Flash::Movie &movie = call.member->getMovie();
 		const bool isMain = target.empty() || target == "/" || target.equalsIgnoreCase("_level0");
 		if (!isMain)
 			warning("STUB: FlashXtra::m_flashGetFlashProperty(): There are no objects without a player, returning the %s of the main timeline for %s", name.c_str(), target.c_str());
 		if (name.equalsIgnoreCase("width") || name.equalsIgnoreCase("height"))
 			warning("STUB: FlashXtra::m_flashGetFlashProperty(): The %s of the pictures is unknown, returning the one of the movie", name.c_str());
 		if (name.equalsIgnoreCase("currentFrame"))
-			result = Datum(call.member->update(call.channel).frame + 1);
+			result = Datum(call.member->update(call.channel).player.getMain()->frame + 1);
 		else if (name.equalsIgnoreCase("totalFrames") || name.equalsIgnoreCase("lastframeLoaded"))
-			result = Datum((int)movie.frames.size());
+			result = Datum((int)movie._frames.size());
 		else if (name.equalsIgnoreCase("width"))
-			result = Datum((int)(movie.rect.width() / kTwips));
+			result = Datum((int)(movie._rect.width() / kTwips));
 		else if (name.equalsIgnoreCase("height"))
-			result = Datum((int)(movie.rect.height() / kTwips));
+			result = Datum((int)(movie._rect.height() / kTwips));
 		else if (name.equalsIgnoreCase("scaleX") || name.equalsIgnoreCase("scaleY") || name.equalsIgnoreCase("alpha"))
 			result = Datum(100);
 		else if (name.equalsIgnoreCase("visible") || name.equalsIgnoreCase("highQuality") || name.equalsIgnoreCase("focusRect"))
@@ -468,7 +398,7 @@ void FlashCastMember::load() {
 		return;
 	_loaded = true;
 	_needsReload = false;
-	_movie = FlashMovie();
+	_movie.reset(new Flash::Movie());
 	_error.clear();
 
 	Common::Array<byte> data;
@@ -477,14 +407,17 @@ void FlashCastMember::load() {
 	// Embedded movies have their whole size, a version and their own size in front
 	if (data.size() > kMediaHeaderSize && data[1] != 'W' && READ_BE_UINT32(&data[4]) == kMediaVersion)
 		data = Common::Array<byte>(data.data() + kMediaHeaderSize, data.size() - kMediaHeaderSize);
-	if (!readMovie(data, _movie)) {
+	// The players of older Directors do not know compressed movies
+	if (!_movie->load(data, g_director->getVersion() >= 900)) {
 		warning("FlashCastMember::load(): The cast member %d is no Flash movie", _castId);
-		const uint32 size = _movie.size;
-		_movie = FlashMovie();
-		_movie.size = size;
+		const uint32 size = _movie->_size;
+		_movie.reset(new Flash::Movie());
+		_movie->_size = size;
 		_error = "fileFormat";
 		return;
 	}
+	if (!_movie->_missing.empty())
+		warning("STUB: FlashCastMember::load(): Tags of the cast member %d which have no effect:%s", _castId, _movie->_missing.c_str());
 	if (_props["defaultRectMode"].asString().equalsIgnoreCase("flash"))
 		fitToContent();
 }
@@ -494,9 +427,9 @@ void FlashCastMember::fitToContent() {
 		load();	// It comes back here
 		return;
 	}
-	if (_movie.frames.empty())
+	if (_movie->_frames.empty())
 		return;
-	_initialRect = Common::Rect(MIN<int>(_movie.rect.width() / kTwips, 0x7fff), MIN<int>(_movie.rect.height() / kTwips, 0x7fff));
+	_initialRect = Common::Rect(MIN<int>(_movie->_rect.width() / kTwips, 0x7fff), MIN<int>(_movie->_rect.height() / kTwips, 0x7fff));
 	_props["defaultRect"] = Datum(_initialRect);
 }
 
@@ -516,22 +449,22 @@ Datum FlashCastMember::getProp(const Common::String &propName) {
 		return AssetXtraCastMember::getProp(propName);
 
 	load();
-	const bool isComplete = _movie.size && _error.empty();
+	const bool isComplete = _movie->_size && _error.empty();
 	if (propName.equalsIgnoreCase("flashRect"))
-		return Datum(Common::Rect(MIN<int>(_movie.rect.width() / kTwips, 0x7fff), MIN<int>(_movie.rect.height() / kTwips, 0x7fff)));
+		return Datum(Common::Rect(MIN<int>(_movie->_rect.width() / kTwips, 0x7fff), MIN<int>(_movie->_rect.height() / kTwips, 0x7fff)));
 	if (propName.equalsIgnoreCase("bgColor"))
-		return Datum(new ColorObject(_movie.backgroundColor >> 16, _movie.backgroundColor >> 8, _movie.backgroundColor));
+		return Datum(new ColorObject(_movie->_backgroundColor >> 16, _movie->_backgroundColor >> 8, _movie->_backgroundColor));
 	if (propName.equalsIgnoreCase("percentStreamed"))
 		return Datum(isComplete ? 100 : 0);
 	if (propName.equalsIgnoreCase("bytesStreamed"))
-		return Datum(isComplete ? (int)_movie.size : 0);
+		return Datum(isComplete ? (int)_movie->_size : 0);
 	if (propName.equalsIgnoreCase("streamSize"))
-		return Datum((int)_movie.size);
+		return Datum((int)_movie->_size);
 	if (propName.equalsIgnoreCase("state"))
 		return Datum(_error.empty() ? (isComplete ? 4 : 0) : -1);
 	if (propName.equalsIgnoreCase("frameRate"))
-		return Datum((int)round(_movie.frameRate));
-	return Datum(_movie.frameCount);
+		return Datum((int)round(_movie->_frameRate));
+	return Datum(_movie->_frameCount);
 }
 
 void FlashCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
@@ -555,45 +488,55 @@ AssetSpriteState *FlashCastMember::createState() {
 	return new FlashSpriteState();
 }
 
+// Only then there is something new to draw in each step
+bool FlashCastMember::isModified() {
+	return _movie->_isAnimated || AssetXtraCastMember::isModified();
+}
+
 FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	load();
 	FlashSpriteState &state = static_cast<FlashSpriteState &>(*getState(channel));
-	const int count = _movie.frames.size();
+	if (state.movie != _movie) {
+		state.movie = _movie;
+		state.player = Flash::Player();
+	}
+	Flash::Player &player = state.player;
+	const int count = _movie->_frames.size();
 	const uint32 now = g_system->getMillis();
 	const Common::String mode = getChannelProp(channel, "playbackMode").asString();
 	const int fixedRate = getChannelProp(channel, "fixedRate").asInt();
-	const bool isFixed = mode.equalsIgnoreCase("fixed"), isLockStep = mode.equalsIgnoreCase("lockStep");
-	const uint32 delay = MAX<uint32>(isFixed ? 1000 / MAX(fixedRate, 1) : (uint32)(1000 / MAX(_movie.frameRate, 0.01)), 1);
+	const bool isFixed = mode.equalsIgnoreCase("fixed"), isLockStep = mode.equalsIgnoreCase("lockStep"), isLooping = getChannelProp(channel, "loop").asInt() != 0;
+	const uint32 delay = MAX<uint32>(isFixed ? 1000 / MAX(fixedRate, 1) : (uint32)(1000 / MAX(_movie->_frameRate, 0.01)), 1);
+	player._areActionsEnabled = getChannelProp(channel, "actionsEnabled").asInt() != 0;
 
-	if (count && (state.frame < 0 || (state.isRewound && state.rewindStep != _step))) {
-		if (state.frame < 0)
-			state.isPlaying = !getChannelProp(channel, "pausedAtStart").asInt();
+	if (count && (!player.hasStarted() || (state.isRewound && state.rewindStep != _step))) {
+		if (player.hasStarted()) {
+			player.goToFrame(player.getMain(), 0);
+		} else {
+			player.getMain()->isPlaying = !getChannelProp(channel, "pausedAtStart").asInt();
+			player.start(*_movie);
+		}
 		state.isRewound = false;
-		state.frame = 0;
 		state.nextTime = now + delay;
 		state.step = _step;
-		runActions(channel, 0);
+		player.runActions();
 	}
 
-	// Actions can stop it. A round is enough to come to the end or to where it was
-	for (int i = 0; count && i <= count && state.isPlaying && !(isFixed && fixedRate == 0); i++) {
+	// A round is enough to come to the end or to where it was
+	for (int i = 0; count && i <= count && !state.isPaused && !(isFixed && fixedRate == 0); i++) {
 		if (isLockStep ? state.step == _step : state.nextTime > now)
 			break;
 		state.step++;
 		state.nextTime += delay;
-		if (state.frame + 1 < count) {
-			state.frame++;
-			runActions(channel, state.frame);
-		} else if (count > 1 && getChannelProp(channel, "loop").asInt()) {
-			state.frame = 0;
-			runActions(channel, 0);
-		} else {
-			state.isPlaying = false;
-		}
+		player.step(isLooping);
 	}
-	if (!state.isPlaying || state.nextTime <= now)
+	if (state.isPaused || state.nextTime <= now)
 		state.nextTime = now + delay;
 	state.step = _step;
+	if (player._hasMissingActions && !_isActionReported) {
+		warning("STUB: FlashCastMember::update(): Only simple actions work, others of the cast member %d are missing", _castId);
+		_isActionReported = true;
+	}
 	return state;
 }
 
@@ -606,95 +549,38 @@ void FlashCastMember::rewind(Channel *channel) {
 
 void FlashCastMember::play(Channel *channel) {
 	FlashSpriteState &state = update(channel);
-	if (state.isPlaying)
+	state.isPaused = false;
+	Flash::Clip &main = *state.player.getMain();
+	if (main.isPlaying)
 		return;
-	if (!getChannelProp(channel, "loop").asInt() && state.frame >= (int)_movie.frames.size() - 1)
+	if (!getChannelProp(channel, "loop").asInt() && main.frame >= (int)_movie->_frames.size() - 1)
 		goToFrame(channel, 0);
-	state.isPlaying = true;
+	main.isPlaying = true;
 }
 
 void FlashCastMember::goToFrame(Channel *channel, int frame) {
 	FlashSpriteState &state = update(channel);
-	if (_movie.frames.empty())
+	if (_movie->_frames.empty())
 		return;
-	state.frame = CLIP<int>(frame, 0, _movie.frames.size() - 1);
+	Flash::Player &player = state.player;
+	const bool wasPlaying = player.getMain()->isPlaying;
+	player.goToFrame(player.getMain(), frame);
+	player.runActions();
+	player.getMain()->isPlaying |= wasPlaying;	// Also if the frame stops it
 	state.isRewound = false;
-	state.nextTime = g_system->getMillis() + (uint32)(1000 / MAX(_movie.frameRate, 0.01));
-	const bool wasPlaying = state.isPlaying;
-	runActions(channel, state.frame);
-	state.isPlaying |= wasPlaying;	// Also if the frame stops it
+	state.nextTime = g_system->getMillis() + (uint32)(1000 / MAX(_movie->_frameRate, 0.01));
 }
 
-// Only what moves the main timeline, up to the first condition
-void FlashCastMember::runActions(Channel *channel, int frame, int depth) {
-	if (depth > 16 || frame < 0 || frame >= (int)_movie.frames.size() || !getChannelProp(channel, "actionsEnabled").asInt())
-		return;
-	enum {
-		kActionNextFrame = 0x04,
-		kActionPreviousFrame = 0x05,
-		kActionPlay = 0x06,
-		kActionStop = 0x07,
-		kActionStopSounds = 0x09,
-		kActionGoToFrame = 0x81,
-		kActionGoToLabel = 0x8c,
-		kActionJump = 0x99,
-		kActionIf = 0x9d
-	};
-	FlashSpriteState &state = static_cast<FlashSpriteState &>(*getState(channel));
-	const Common::Array<byte> &actions = _movie.frames[frame].actions;
-	const int last = _movie.frames.size() - 1, previousFrame = state.frame;
-	bool isComplete = true;
-	for (uint pos = 0; pos < actions.size();) {
-		const byte code = actions[pos++];
-		uint size = 0;
-		if (code & 0x80) {
-			if (pos + 2 > actions.size())
-				break;
-			size = READ_LE_UINT16(&actions[pos]);
-			pos += 2;
-			if (pos + size > actions.size())
-				break;
-		}
-		if (code == kActionPlay || code == kActionStop) {
-			state.isPlaying = code == kActionPlay;
-		} else if (code == kActionNextFrame || code == kActionPreviousFrame) {
-			state.frame = CLIP(state.frame + (code == kActionNextFrame ? 1 : -1), 0, last);
-			state.isPlaying = false;
-		} else if (code == kActionGoToFrame && size >= 2) {
-			state.frame = MIN<int>(READ_LE_UINT16(&actions[pos]), last);
-			state.isPlaying = false;
-		} else if (code == kActionGoToLabel) {
-			const int target = findLabel(Common::String((const char *)actions.data() + pos, size).c_str());
-			if (target >= 0)
-				state.frame = target;
-			state.isPlaying = false;
-		} else if (code == kActionJump || code == kActionIf) {
-			isComplete = false;
-			break;
-		} else if (code && code != kActionStopSounds) {
-			isComplete = false;
-		}
-		pos += size;
-	}
-	if (!isComplete && !_isActionReported) {
-		warning("STUB: FlashCastMember::runActions(): Only simple actions work, others of frame %d of the cast member %d are missing", frame + 1, _castId);
-		_isActionReported = true;
-	}
-	if (state.frame != previousFrame)
-		runActions(channel, state.frame, depth + 1);
-}
-
-int FlashCastMember::findLabel(const Common::String &label) const {
-	for (uint i = 0; i < _movie.frames.size(); i++)
-		if (_movie.frames[i].label.equalsIgnoreCase(label) && !label.empty())
-			return i;
-	return -1;
+void FlashCastMember::callFrame(Channel *channel, int frame) {
+	Flash::Player &player = update(channel).player;
+	player.queueActions(player.getMain(), frame);
+	player.runActions();
 }
 
 Datum FlashCastMember::convertPoint(Channel *channel, const Datum &point, bool isToStage) {
 	load();
 	const Common::Rect bbox = channel->getBbox();
-	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), _movie.rect, bbox, point, isToStage);
+	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), _movie->_rect, bbox, point, isToStage);
 }
 
 enum FlashSpriteProp {
@@ -729,9 +615,9 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	const FlashSpriteState &state = update(channel);
 	switch (prop) {
 	case kFlashFrame:
-		return Datum(state.frame + 1);
+		return Datum(state.player.getMain()->frame + 1);
 	case kFlashPlaying:
-		return Datum(state.isPlaying ? 1 : 0);
+		return Datum(state.player.getMain()->isPlaying && !state.isPaused ? 1 : 0);
 	case kFlashAutoTab:
 		return Datum(state.hasAutoTab ? 1 : 0);
 	case kFlashPropDirectAccess:
@@ -768,10 +654,34 @@ void FlashCastMember::setSpriteProp(int spriteId, const Common::String &propName
 		g_lingo->lingoError("Property cannot be set: %s", propName.c_str());
 }
 
+Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeView &view) {
+	Graphics::Surface *picture = new Graphics::Surface();
+	picture->create(view.width, view.height, Graphics::PixelFormat::createFormatRGBA32());
+	Flash::Raster raster(view.width, view.height, view.points);
+	player.draw(raster, ShapeTransform(view, _movie->_rect, view.points, 1), getColors(view));
+	raster.draw(*picture, view.isTransparent ? 0 : _movie->_backgroundColor);
+	return picture;
+}
+
+Graphics::Surface *FlashCastMember::getImage() {
+	load();
+	if (_movie->_frames.empty())
+		return nullptr;
+	Flash::Player player;
+	player.start(*_movie);
+	player.goToFrame(player.getMain(), _props["posterFrame"].asInt() - 1);
+	return render(player, getView(nullptr, _initialRect.width(), _initialRect.height()));
+}
+
 Graphics::MacWidget *FlashCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
-	if (channel)
-		update(channel);
-	return AssetXtraCastMember::createWidget(bbox, channel, spriteType);	// Reports what is missing
+	if (!channel)
+		return nullptr;
+	FlashSpriteState &state = update(channel);
+	if (!canDraw(bbox, channel) || _movie->_frames.empty())
+		return nullptr;
+	const ShapeView view = getView(channel, bbox.width(), bbox.height());
+	Graphics::Surface *picture = render(state.player, view);
+	return createShapeWidget(picture, bbox, view.isTransparent);
 }
 
 } // End of namespace Director

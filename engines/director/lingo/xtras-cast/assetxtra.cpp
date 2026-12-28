@@ -1434,6 +1434,10 @@ Datum AssetXtraCastMember::getChannelProp(Channel *channel, const Common::String
 	return channel && channel->_xtraState && getState(channel)->props.contains(propName) ? getState(channel)->props[propName] : getProp(propName);
 }
 
+bool AssetXtraCastMember::canDraw(const Common::Rect &bbox, Channel *channel) {
+	return !bbox.isEmpty() && getChannelProp(channel, "imageEnabled").asInt() && (uint)bbox.width() * bbox.height() <= kMaxPixels;
+}
+
 ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) {
 	ShapeView view;
 	view.width = width;
@@ -1441,7 +1445,14 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	view.fitWidth = width;
 	view.fitHeight = height;
 	view.isTransparent = true;
-	view.isSmooth = !channel || getChannelProp(channel, "antialias").asInt();	// The image of the member always is
+	view.points = 4;	// The image of the member is always smooth
+	if (channel && _props.contains("quality")) {
+		// The automatic ones look at the speed
+		const Common::String quality = getChannelProp(channel, "quality").asString();
+		view.points = quality.equalsIgnoreCase("low") ? 1 : quality.equalsIgnoreCase("medium") ? 2 : 4;
+	} else if (channel && !getChannelProp(channel, "antialias").asInt()) {
+		view.points = 1;
+	}
 	view.scaleMode = getChannelProp(channel, "scaleMode").asString();
 	view.originMode = getChannelProp(channel, "originMode").asString();
 	view.originH = getChannelProp(channel, "originH").asFloat();
@@ -1463,7 +1474,8 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	view.isTransparent = sprite->_ink == kInkTypeBackgndTrans || sprite->_ink == kInkTypeTransparent || sprite->_ink == kInkTypeBlend;
 	int rotation, skew;
 	sprite->getAngles(rotation, skew);
-	view.rotation = rotation / 100.0;
+	const bool isOwnRotation = _props.contains("obeyScoreRotation") && !_props["obeyScoreRotation"].asInt();
+	view.rotation = isOwnRotation ? getChannelProp(channel, "rotation").asFloat() : rotation / 100.0;
 	view.skew = skew / 100.0;
 	if (isAutoSize) {
 		double quad[8];

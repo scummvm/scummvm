@@ -168,9 +168,28 @@ Flash::ColorTransform getColors(const ShapeView &view) {
 	return colors;
 }
 
-Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage) {
-	const int scale = view.isSmooth ? 4 : 1;
-	Flash::Transform transform = ShapeTransform(view, bounds, scale);
+Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent) {
+	XtraWidget *widget = new XtraWidget(bbox);
+	widget->_isShape = true;
+	if (isTransparent)
+		widget->createMask();
+	for (int y = 0; y < picture->h; y++) {
+		for (int x = 0; x < picture->w; x++) {
+			byte a, r, g, b;
+			picture->format.colorToARGB(picture->getPixel(x, y), a, r, g, b);
+			widget->getSurface()->setPixel(x, y, g_director->_wm->findBestColor(r, g, b));
+			if (isTransparent)
+				widget->_mask->setPixel(x, y, a);
+		}
+	}
+	picture->free();
+	delete picture;
+	return widget;
+}
+
+Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage, int lostTwips) {
+	const int scale = view.points;
+	Flash::Transform transform = ShapeTransform(view, bounds, scale, lostTwips);
 	transform.concat(Flash::Transform(1.0 / scale, 0, 0, 1.0 / scale));
 	if (!isToStage && !transform.canInvert())
 		return Datum(Common::Point());
@@ -415,9 +434,7 @@ Datum VectorShapeCastMember::convertPoint(Channel *channel, const Datum &point, 
 	const Common::Rect bbox = channel->getBbox();
 	// Points are counted from the corner of the picture
 	const Common::Rect32 bounds = getRoundBounds();
-	ShapeView view = getView(channel, bbox.width(), bbox.height());
-	view.lostTwips = 1;
-	return convertShapePoint(view, Common::Rect32(bounds.width(), bounds.height()), bbox, point, isToStage);
+	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), Common::Rect32(bounds.width(), bounds.height()), bbox, point, isToStage, 1);
 }
 
 void VectorShapeCastMember::fitToContent() {
@@ -535,10 +552,8 @@ Graphics::Surface *VectorShapeCastMember::render(const ShapeView &view) {
 		curves.clear();
 
 	const Flash::ColorTransform colors = getColors(view);
-	const int scale = view.isSmooth ? 4 : 1;
-	ShapeView shapeView = view;
-	shapeView.lostTwips = 1;
-	const ShapeTransform transform(shapeView, bounds, scale);
+	const int scale = view.points;
+	const ShapeTransform transform(view, bounds, scale, 1);
 	Flash::Raster raster(view.width, view.height, scale);
 
 	const Common::String fillMode = _props["fillMode"].asString();
@@ -603,27 +618,10 @@ Graphics::Surface *VectorShapeCastMember::getImage() {
 }
 
 Graphics::MacWidget *VectorShapeCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
-	if (bbox.isEmpty() || !getChannelProp(channel, "imageEnabled").asInt() || (uint)bbox.width() * bbox.height() > kMaxPixels)
+	if (!canDraw(bbox, channel))
 		return nullptr;
-
 	const ShapeView view = getView(channel, bbox.width(), bbox.height());
-	Graphics::Surface *picture = render(view);
-	XtraWidget *widget = new XtraWidget(bbox);
-	widget->_isShape = true;
-	if (view.isTransparent)
-		widget->createMask();
-	for (int y = 0; y < picture->h; y++) {
-		for (int x = 0; x < picture->w; x++) {
-			byte a, r, g, b;
-			picture->format.colorToARGB(picture->getPixel(x, y), a, r, g, b);
-			widget->getSurface()->setPixel(x, y, g_director->_wm->findBestColor(r, g, b));
-			if (view.isTransparent)
-				widget->_mask->setPixel(x, y, a);
-		}
-	}
-	picture->free();
-	delete picture;
-	return widget;
+	return createShapeWidget(render(view), bbox, view.isTransparent);
 }
 
 } // End of namespace Director
