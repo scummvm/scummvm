@@ -171,7 +171,7 @@ void QTSupport::m_new(int nargs) {
 
 // The version which came with Directors of that time. Everything newer plays as well.
 static double getQuickTimeVersion() {
-	return g_director->getVersion() >= 900 ? 6.0 : 4.0;
+	return g_director->getVersion() >= 850 ? 6.0 : 4.0;
 }
 
 void QTSupport::m_quickTimeVersion(int nargs) {
