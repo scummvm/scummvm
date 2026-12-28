@@ -56,19 +56,7 @@ void RunawayEngine::useAlleyItem(byte spot, byte item) {
 	} else if (ladder && spot == 5) {
 		refuse();
 	} else if (ladder && spot == 3) {
-		const uint roll = _random.getRandomNumber(99);
-		if (roll < 10)
-			speak(1017000);
-		else if (roll < 35)
-			inventoryLine(60, roll < 25 ? 3 : 4);
-		else if (roll < 45)
-			inventoryLine(61, 1);
-		else if (roll < 75)
-			inventoryLine(62, roll >= 60);
-		else if (roll < 85)
-			speak(1011000 + 10 * _random.getRandomNumber(3));
-		else
-			speak(1010010);
+		rejectPlacement(true);
 	} else if (!ladder && spot == 4) {
 		if (_random.getRandomBit())
 			say(12, 0);
@@ -80,18 +68,7 @@ void RunawayEngine::useAlleyItem(byte spot, byte item) {
 		else
 			speak(1017000);
 	} else {
-		// Throwing an item away.
-		const uint roll = _random.getRandomNumber(44);
-		if (roll < 5)
-			speak(1017000);
-		else if (roll < 15)
-			inventoryLine(60, _random.getRandomBit());
-		else if (roll < 30)
-			inventoryLine(60, roll < 20 ? 2 : 3);
-		else if (roll < 35)
-			inventoryLine(60, 4 + _random.getRandomBit());
-		else
-			speak(1011000 + 10 * _random.getRandomNumber(3));
+		rejectThrow();
 	}
 }
 
@@ -191,6 +168,12 @@ void RunawayEngine::examineChapter5(byte item) {
 	if (_bank == 6) {
 		if (item == kSpray) {
 			byte &seen = flags[kExaminedSpray];
+			if (flags[kPaintedCase]) {
+				showChapter5Item(item, 5, seen < 3 ? 3 : 1 + 2 * _random.getRandomBit());
+				if (seen < 3)
+					++seen;
+				return;
+			}
 			showChapter5Item(item, 5, seen < 2 ? seen : _random.getRandomBit());
 			if (seen == 1)
 				inventoryLine(5, 2);

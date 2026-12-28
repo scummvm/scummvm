@@ -27,65 +27,118 @@ namespace Runaway3 {
 const Room kScene6040 = {kFinnegan, 1280, 720, 15, "RESOURCE.D04", 0, 1, 3};
 
 void RunawayEngine::drawFinnegan() {
-	const uint tick = _time / kFrameTime;
-	const uint tom = _npc && _speaking ? 13 + mouthFrame() : 31;
+	const uint tom = _npcFrame + (_npc && _speaking ? mouthFrame() : 0);
 	drawAnimation(4, _animation == 4 ? _frame : tom);
 	drawAnimation(9, 0, true);
-	drawAnimation(7, tick % 5);
+	drawAnimation(7, _finneganTrophyFrame);
 	if (_state.flags[kGotScript] && _animation != 13)
 		drawAnimation(11, 20);
 	if (_animation == 13)
 		drawAnimation(11, _frame);
 	if (_animation == 14)
 		drawAnimation(12, _frame);
+	else if (_finneganTrophyFrame == 4 && !hasItem(kScript))
+		drawAnimation(12, 0);
 	if (_animation == 4)
 		drawPlayer();
+	else if (_animation == 10 && !_frame)
+		drawAnimation(10, _speaking && !_npc ? mouthFrame() : 0);
 	else
 		drawActor();
+}
+
+void RunawayEngine::showFinneganMovie(const char *file, bool intro) {
+	if (intro) {
+		animate(4, 66, 78);
+		_npcFrame = 79;
+	} else {
+		animate(4, 32, 46);
+		_npcFrame = 47;
+	}
+	say(91, 1, true);
+	if (!intro)
+		animate(4, 66, 78);
+	playMovie(file);
+	animate(4, 98, 109);
+	_npcFrame = 13;
+}
+
+void RunawayEngine::waitForScript() {
+	// Tom writes in the dark. The second office background lights the seat on the right.
+	drawRoom();
+	_music.setVolume(0);
+	if (fadeMovie(1300, false)) {
+		playEffect(77);
+		waitMovie(10000);
+		_effect.stop();
+	}
+	_music.setVolume(100);
+	_blackout = true;
+	say(91, 22, true);
+	_blackout = false;
+	if (!running())
+		return;
+	if (!loadBackground(kScene6040, 8)) {
+		fail("Cannot load the Runaway 3 office after Tom writes the script");
+		return;
+	}
+	_finneganTrophyFrame = 4;
+	_animation = 10;
+	_frame = 0;
+	drawRoom();
+	fadeMovie(800, true);
+	say(90, 26);
+	animate(10, 23, 24);
+	animate(10, 25, 49, -1, lineId(90, 27));
+	_state.position = Common::Point(857, 584);
+	_state.facing = 5;
+	_walk.reset(_state.position);
 }
 
 void RunawayEngine::visitFinnegan() {
 	byte *flags = _state.flags;
 	enter(kFinnegan, Common::Point(1175, 695), 7);
-	walkTo(543, 612, 7);
+	if (!running())
+		return;
+	_finneganTrophyFrame = _random.getRandomNumber(3);
+	_npcFrame = flags[kMetFinnegan] ? 13 : 47;
+	const RunawayWalkMap map(_background.w, _background.h, _mask, _maps, &_routes, 51);
 	if (hasItem(kTrophy)) {
-		say(91, 5, true);
+		walkSegment(map, Common::Point(543, 612), 7, lineId(91, 5), true);
 		say(90, 20);
 		animate(13, 0, 20);
 		removeItem(kTrophy);
 		flags[kGotScript] = 1;
 		say(91, 20, true);
 		say(91, 21, true);
-		_animation = 10;
-		_frame = 0;
-		say(91, 22, true);
-		animate(10, 23, 49);
-		_state.position = Common::Point(857, 584);
-		_walk.reset(_state.position);
+		waitForScript();
+		if (!running())
+			return;
 		walkTo(543, 612, 7);
 		say(90, 23);
 		animate(14, 0, 12);
 		take(kScript, lineId(90, 24));
+		_state.facing = 4;
 		if (checkPlan())
 			return;
 		say(90, 25);
 	} else {
 		if (!flags[kMetFinnegan]) {
-			animate(4, 0, 12);
-			say(91, 0, true);
-			say(91, 1, true);
-			playMovie("DATAVD70.000");
+			walkSegment(map, Common::Point(543, 612), 7, lineId(91, 0), true);
+			showFinneganMovie("DATAVD70.000", true);
 			say(91, 2, true);
 			say(91, 3, true);
 			say(91, 4, true);
 			flags[kMetFinnegan] = 1;
 		} else {
+			animate(4, 0, 12);
+			walkTo(543, 612, 7);
 			say(92, 5);
 			say(91, 5, true);
 		}
 		talkToFinnegan();
+		walkTo(1175, 695, 3);
 	}
-	walkTo(1175, 695, 3);
 	enter(kLadder, Common::Point(784, 584), 3);
 	walkTo(811, 561, 5);
 }
@@ -106,15 +159,13 @@ void RunawayEngine::pitchSequel() {
 		switch (options[answer].variant) {
 		case 2:
 			say(95, 2, true);
-			say(91, 1, true);
-			playMovie("DATAVD71.000");
+			showFinneganMovie("DATAVD71.000");
 			say(95, 3, true);
 			progress = 1;
 			break;
 		case 12:
 			say(95, 13, true);
-			say(91, 1, true);
-			playMovie("DATAVD72.000");
+			showFinneganMovie("DATAVD72.000");
 			say(95, 14, true);
 			progress = 2;
 			break;
@@ -181,8 +232,7 @@ void RunawayEngine::talkToFinnegan() {
 			const int movie = choose(recap);
 			if (movie >= 0 && recap[movie].variant != 24) {
 				say(95, 20, true);
-				say(91, 1, true);
-				playMovie(movie == 0 ? "DATAVD70.000" : movie == 1 ? "DATAVD71.000" : "DATAVD72.000");
+				showFinneganMovie(movie == 0 ? "DATAVD70.000" : movie == 1 ? "DATAVD71.000" : "DATAVD72.000");
 				say(95, 21, true);
 			}
 		} else if (topic == 43) {

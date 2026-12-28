@@ -200,7 +200,7 @@ private:
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
 	void walkInView(Common::Point target, byte facing, uint32 speech = 0, bool projectToFloor = false);
-	void walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech);
+	void walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech, bool npc = false);
 	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0, bool npc = false);
 	void drawRoom();
 	void drawActor();
@@ -421,6 +421,7 @@ private:
 	void constructionAction(byte spot, Verb verb, byte item);
 	void operateCrane();
 	void enterRooftop();
+	void panToBennettRoof(bool up);
 	void drawRooftop();
 	void rooftopAction(byte spot, Verb verb, byte item);
 	void returnToIroningRoom();
@@ -438,6 +439,8 @@ private:
 	void callFinnegan();
 	void visitFinnegan();
 	void drawFinnegan();
+	void showFinneganMovie(const char *file, bool intro = false);
+	void waitForScript();
 	void talkToFinnegan();
 	void pitchSequel();
 	void enterLaundry(bool intro);
@@ -446,6 +449,7 @@ private:
 	void drawLaundry();
 	void laundryAction(byte spot, Verb verb, byte item);
 	void showLaundryChute(bool show);
+	void listenToGina(uint row, uint variant);
 	void talkThroughChute();
 	void enterBar();
 	void drawBar();
@@ -453,8 +457,14 @@ private:
 	void swapTrophy();
 	void chapter6AlleyAction(byte spot, Verb verb, byte item);
 	void chapter6LadderAction(byte spot, Verb verb, byte item);
+	void showCans(Verb verb, bool rigCase);
 	uint chapter6ItemFrame(byte item) const;
+	void showBriefcase(uint32 speech, uint delay = 0);
 	void examineChapter6(byte item);
+	byte chapter6CombinationItem(byte item) const;
+	void rejectChapter6Item(byte item);
+	void rejectThrow();
+	void rejectPlacement(bool inside);
 	void combineChapter6(byte item);
 	void showPlan(bool intro);
 	Hint chapter6Hint();
@@ -601,6 +611,7 @@ private:
 	uint _officeCoffee = 0, _officeTurn = 0, _officeIdle = 0;
 	uint _officeSequence = 0, _officeStep = 0, _officePause = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
+	byte _finneganTrophyFrame = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;
 	uint _ravenDelay = 0, _stoveFrame = 0;

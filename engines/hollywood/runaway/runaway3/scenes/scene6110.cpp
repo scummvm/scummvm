@@ -45,8 +45,36 @@ void RunawayEngine::enterRooftop() {
 	flags[kVisitedRoof] = 1;
 }
 
+void RunawayEngine::panToBennettRoof(bool up) {
+	const int bottom = kScene6110.height - kHeight;
+	const int target = up ? 0 : bottom;
+	uint32 start = _system->getMillis();
+	while (running() && _camera.y != target) {
+		const uint32 now = _system->getMillis();
+		while (now - start >= 10 && _camera.y != target) {
+			// The upward pan slows down over the last 150 pixels.
+			if (up) {
+				static const int thresholds[] = {11, 31, 61, 101, 150};
+				int step = 1;
+				for (int y : thresholds) {
+					if (_camera.y >= y)
+						++step;
+				}
+				_camera.y -= step;
+			} else {
+				_camera.y = MIN<int>(_camera.y + 8, bottom);
+			}
+			start += 10;
+		}
+		if (poll(false))
+			break;
+		tick();
+	}
+	_camera.y = target;
+}
+
 void RunawayEngine::drawRooftop() {
-	if (!_camera.y) {
+	if (_animation == 7) {
 		drawAnimation(7, _state.flags[kChapter6Phase] >= 2 ? 1 : 0);
 		return;
 	}
@@ -90,14 +118,12 @@ void RunawayEngine::rooftopAction(byte spot, Verb verb, byte item) {
 			playMovie("DATAVD18.000");
 			if (running())
 				returnToIroningRoom();
-		} else if (item == kAlleyFunnel) {
-			inventoryLine(51, _random.getRandomBit());
-		} else if (item == kPlan) {
-			inventoryLine(57, _random.getRandomBit());
-		} else if (item == kTray) {
-			inventoryLine(64, _random.getRandomNumber(2));
+		} else if (item == kAlleyFunnel || item == kPlan || item == kTray) {
+			rejectChapter6Item(item);
 		} else if (spot == 1) {
-			inventoryLine(61, 1);
+			rejectPlacement(true);
+		} else if (spot == 2 && item == kBlowtorch) {
+			speak(1019000 + 10 * _random.getRandomBit());
 		} else if (spot == 3 && item == kBlowtorch) {
 			say(13, 0);
 		} else if (spot == 3 && item == kBriefcase) {
@@ -112,22 +138,19 @@ void RunawayEngine::rooftopAction(byte spot, Verb verb, byte item) {
 			if (item == kIronHook)
 				say(23, 2);
 			else
-				inventoryLine(60, _random.getRandomNumber(2));
+				rejectThrow();
 		} else if (spot >= 6) {
 			if (item == kIronHook)
 				say(32, 0);
 			else
-				inventoryLine(61, 1);
-		} else if (item == kSpray) {
-			inventoryLine(55, _random.getRandomBit());
-		} else if (item == kRubble) {
-			inventoryLine(56, _random.getRandomNumber(2));
-		} else if (item == kBills || item == kTenMillion) {
-			inventoryLine(58, _random.getRandomBit());
-		} else if (item == kHammer) {
-			inventoryLine(59, _random.getRandomBit());
+				rejectPlacement(true);
+		} else if (item == kSpray || item == kRubble || item == kBills || item == kTenMillion || item == kHammer || item == kIronHook) {
+			rejectChapter6Item(item);
 		} else if (spot == 4) {
-			inventoryLine(60, 3);
+			if (_random.getRandomNumber(29) < 14)
+				speak(1017000);
+			else
+				inventoryLine(60, 3);
 		} else {
 			refuse();
 		}
@@ -178,12 +201,16 @@ void RunawayEngine::rooftopAction(byte spot, Verb verb, byte item) {
 		} else {
 			const Common::Point camera = _camera;
 			_camera = Common::Point();
+			_animation = 7;
 			if (damaged) {
 				say(11, _random.getRandomBit());
 			} else {
-				say(4, flags[kSeenBrokenJoint] ? 5 : 4);
-				flags[kSeenBrokenJoint] = 1;
+				byte &seen = flags[kSeenBrokenJoint];
+				say(4, 4 + (seen < 2 ? seen : _random.getRandomBit()));
+				if (seen < 2)
+					++seen;
 			}
+			_animation = -1;
 			_camera = camera;
 		}
 		break;
@@ -191,23 +218,31 @@ void RunawayEngine::rooftopAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(18, _random.getRandomBit());
 		} else {
-			if (!flags[kTriedSlide])
+			if (!flags[kTriedSlide] || _random.getRandomNumber(9) < 4) {
 				say(19, 0);
-			say(19, flags[kTriedSlide] ? 2 : 1);
+				_state.facing = 4;
+				say(19, 1);
+			} else {
+				say(19, 1 + _random.getRandomBit());
+			}
 			flags[kTriedSlide] = 1;
 		}
 		break;
 	case 5:
+		_state.facing = 0;
 		if (look) {
-			if (!damaged && !flags[kSeenBennettRoof]) {
+			panToBennettRoof(true);
+			if (!damaged && (!flags[kSeenBennettRoof] || _random.getRandomBit())) {
 				say(22, 0);
 				say(22, 1);
 			} else {
 				say(22, damaged ? 2 + _random.getRandomBit() : 2);
 			}
 			flags[kSeenBennettRoof] = 1;
+			panToBennettRoof(false);
 		} else {
-			say(23, damaged ? 2 : flags[kTriedBennettRoof]);
+			const uint roll = flags[kTriedBennettRoof] ? _random.getRandomNumber(64) : 0;
+			say(23, damaged || roll >= 40 ? 2 : roll >= 25 ? 1 : 0);
 			flags[kTriedBennettRoof] = 1;
 		}
 		break;
@@ -216,19 +251,25 @@ void RunawayEngine::rooftopAction(byte spot, Verb verb, byte item) {
 	case 8:
 		walkTo(spot == 6 ? 815 : spot == 7 ? 590 : 365, spot == 6 ? 810 : spot == 7 ? 827 : 849, 0);
 		if (look) {
-			if (damaged && spot == 6) {
-				say(26, 6 + _random.getRandomBit());
+			if (!damaged) {
+				say(26, _random.getRandomNumber(5));
 			} else if (!_random.getRandomNumber(3)) {
 				say(28, 0);
+			} else if (spot == 6) {
+				// The original always picks variant zero for Gina's window.
+				const bool knowsTrap = flags[kAskedGinaTrap] || flags[kCaseContents] == 3;
+				say(26, _restoredContent ? 6 + (knowsTrap && _random.getRandomBit()) : 0);
 			} else {
-				const uint variant = _random.getRandomNumber(5);
-				say(26, variant);
-				if (variant == 2)
-					say(26, 3);
+				say(26, _random.getRandomBit() ? _random.getRandomNumber(2) : 4 + _random.getRandomBit());
 			}
 		} else {
 			byte &attempt = flags[spot == 6 ? kTriedGinaWindow : kTriedRoofWindow];
-			say(27, attempt ? attempt : damaged && spot == 6 ? 0 : 3);
+			if (attempt == 2 && _random.getRandomBit())
+				speak(1012000 + 10 * _random.getRandomNumber(3));
+			else if (attempt == 2 && spot == 6)
+				say(27, 1 + _random.getRandomBit());
+			else
+				say(27, attempt ? attempt : damaged && spot == 6 ? 0 : 3);
 			if (attempt < 2)
 				++attempt;
 		}

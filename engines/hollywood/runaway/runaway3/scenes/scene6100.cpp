@@ -180,12 +180,10 @@ void RunawayEngine::awningAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kPlan)
-			inventoryLine(57, _random.getRandomBit());
-		else if (item == kTray)
-			inventoryLine(64, _random.getRandomNumber(2));
+		if (item == kPlan || item == kTray)
+			rejectChapter6Item(item);
 		else if (spot == 1)
-			inventoryLine(60, _random.getRandomNumber(2));
+			rejectThrow();
 		else if (spot == 4)
 			say(17, 0);
 		else if (spot == 3 || item == kSpray || item == kBlowtorch)
@@ -240,7 +238,7 @@ void RunawayEngine::awningAction(byte spot, Verb verb, byte item) {
 				say(15, 1);
 			flags[kSeenAwning] = 1;
 		} else {
-			say(16, flags[kTriedAwning]);
+			say(16, flags[kTriedAwning] ? _random.getRandomBit() : 0);
 			flags[kTriedAwning] = 1;
 		}
 		break;

@@ -558,21 +558,34 @@ Common::U32String RunawayEngine::command() const {
 		if (_inventory && _bank == 6 && custom.empty()) {
 			const byte a = MIN(_held, _spot);
 			const byte b = MAX(_held, _spot);
-			if (a == kRubble && b == kHammer)
+			// The hammer overrides the torch caption but not its response.
+			const byte tool = _held == kHammer && _spot == kBlowtorch ? kHammer : chapter6CombinationItem(_spot);
+			const bool held = tool == _held;
+			if (a == kRubble && b == kHammer && _state.flags[kTestedRubble])
 				custom = _strings.caption(6, 0, 30, 38);
-			else if (a == kBriefcase && b == kTenMillion)
-				custom = _strings.caption(6, 0, 30, _held == kBriefcase ? 32 : 31);
-			else if (a == kFlyers && b == kBills)
+			else if ((a == kFlyers && b == kBills) || ((a == kFlyers || a == kBills) && b == kTenMillion))
 				custom = _strings.caption(6, 0, 30, 30);
-			else if (_held == kSpray || _spot == kSpray)
-				custom = _strings.caption(6, 0, 30, _held == kSpray ? 35 : 34);
-			else if (_held == kBlowtorch || _spot == kBlowtorch)
-				custom = _strings.caption(6, 0, 30, _held == kBlowtorch ? 37 : 36);
-			else if (_held == kHammer || _spot == kHammer)
-				custom = _strings.caption(6, 0, 31, _held == kHammer ? 37 : 38);
+			else if (tool == kSpray)
+				custom = _strings.caption(6, 0, 30, held ? 35 : 34);
+			else if (tool == kBlowtorch)
+				custom = _strings.caption(6, 0, 30, held ? 37 : 36);
+			else if (tool == kSilkScarf)
+				custom = _strings.caption(6, 0, held ? 30 : 31, held ? 33 : 32);
+			else if (tool == kBriefcase)
+				custom = _strings.caption(6, 0, 30, held ? 32 : 31);
+			else if (tool == kRubble)
+				custom = _strings.caption(6, 0, 31, held ? 31 : 30);
+			else if (tool == kBills || tool == kTenMillion)
+				custom = _strings.caption(6, 0, 31, held ? 34 : 33);
+			else if (tool == kIronHook)
+				custom = _strings.caption(6, 0, 31, held ? 35 : 36);
+			else if (tool == kHammer)
+				custom = _strings.caption(6, 0, 31, held ? 37 : 38);
 		}
-		if (!_inventory && _state.room == kLadder && _held == kSpray && (_spot == 2 || _spot == 4 || _spot == 6))
-			custom = _strings.caption(3, roomNumber(kLadder), 20, kSpray);
+		if (!_inventory && _state.room == kLadder && (_spot == 2 || _spot == 4 || _spot >= 6) &&
+				(_held == kSpray || _held == kRubble || _held == kHammer ||
+				 ((_held == kBlowtorch || _held == kIronHook) && _spot != 2)))
+			custom = _strings.caption(3, roomNumber(kLadder), 20, _held);
 		if (!_inventory && custom.empty() && (_state.room == kLadder ||
 				(_state.flags[kChapter6Phase] && (_state.room == kScaffold || _state.room == kLaundry))))
 			custom = _strings.caption(3, roomNumber(_state.room), _spot, 20);
@@ -851,7 +864,7 @@ Common::U32String RunawayEngine::command() const {
 		if (_verb == kUse && _state.room == kUrnChamber && _spot == 4)
 			id = 20;
 		if (_verb == kUse && _state.room == kScaffold && _spot == 7)
-			id = 10 + flags[kTriedAlleyEnd] % 3;
+			id = 10 + flags[kTriedAlleyEnd];
 		if (_verb == kUse && _state.room == kAlley && _spot == 9)
 			id = 20 + _state.flags[kTriedAlleyWindow];
 		if (_state.room == kLaundry) {

@@ -43,7 +43,13 @@ void RunawayEngine::drawScaffold() {
 	drawAnimation(8, (_time / kFrameTime) % 6);
 	if (_state.flags[kTakenIronHook])
 		drawAnimation(10, 0);
-	drawActor();
+	if (_animation == 14 || _animation == 15) {
+		// Brian and Jonah speak on opposite sides of the little door window.
+		drawAnimation(9, 20 + (_speaking && !_npc ? mouthFrame() : 0));
+		drawAnimation(_animation, _frame + (_animation == 15 && _frame == 13 && _speaking && _npc ? mouthFrame() : 0));
+	} else {
+		drawActor();
+	}
 	drawAnimation(4, 0, true);
 }
 
@@ -51,15 +57,43 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 6) {
+		if (item == kPlan || (item == kAlleyFunnel && spot != 7)) {
+			rejectChapter6Item(item);
+		} else if (spot == 1 || spot == 2) {
+			rejectThrow();
+		} else if (spot == 4) {
+			speak(1013000 + 10 * _random.getRandomNumber(2));
+		} else if (spot == 5 && item == kIronHook) {
+			speak(1017000);
+		} else if (spot == 5 && (item == kBriefcase || item == kTrophy || item == kFlyers || item == kSuit || item == kGasMask)) {
+			rejectPlacement(true);
+		} else if (spot == 6) {
 			if (item == kIronHook) {
 				say(18, 0);
+				_state.facing = 4;
 				say(18, 1);
+			} else if (item == kSpray || item == kRubble || item == kHammer) {
+				rejectChapter6Item(item);
+			} else if (item == kBlowtorch || item == kFlyers) {
+				say(item == kBlowtorch ? 16 : 19, 0);
+			} else if (item == kBills || item == kTenMillion) {
+				say(17, 0);
+			} else if (_random.getRandomBit()) {
+				say(20, 0);
 			} else {
-				say(item == kBlowtorch ? 16 : item == kFlyers ? 19 : item == kRubble ? 17 : 20, 0);
+				speak(1010000 + 10 * _random.getRandomBit());
 			}
 		} else if (spot == 7) {
-			say(item == kBlowtorch ? 23 : item == kTrophy || item == kBills ? 24 : 25, 0);
+			if (item == kBlowtorch)
+				say(23, 0);
+			else if (item == kBriefcase || item == kTrophy || item == kSuit || item == kGasMask)
+				say(24, 0);
+			else if (item == kBills || item == kTenMillion)
+				say(25, 0);
+			else
+				rejectPlacement(false);
+		} else if (item == kBlowtorch || item == kSpray || item == kRubble || item == kBills || item == kTenMillion) {
+			rejectChapter6Item(item);
 		} else {
 			refuse();
 		}
@@ -87,7 +121,7 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 		break;
 	case 3:
 		if (look)
-			say(7, !flags[kMetJonah] ? 0 : flags[kNeedsScript] ? 3 : 2);
+			say(7, !flags[kMetJonah] ? 0 : flags[kChapter6Phase] == 3 ? 3 : 1 + _random.getRandomBit());
 		else
 			ringDoorbell();
 		break;
@@ -117,7 +151,7 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(14, _random.getRandomBit());
 		} else {
-			say(15, flags[kSeenScaffold] ? MIN<int>(flags[kChapter6Phase], 2) : 0);
+			say(15, flags[kSeenScaffold] && _random.getRandomBit() ? (flags[kChapter6Phase] == 2 ? 1 : 2) : 0);
 			flags[kSeenScaffold] = 1;
 		}
 		break;
@@ -126,8 +160,8 @@ void RunawayEngine::scaffoldAction(byte spot, Verb verb, byte item) {
 			say(21, flags[kSeenAlleyEnd] ? _random.getRandomBit() : 0);
 			flags[kSeenAlleyEnd] = 1;
 		} else {
-			say(22, flags[kTriedAlleyEnd] % 3);
-			flags[kTriedAlleyEnd] = flags[kTriedAlleyEnd] % 3 + 1;
+			say(22, flags[kTriedAlleyEnd]);
+			flags[kTriedAlleyEnd] = _random.getRandomNumber(2);
 		}
 		break;
 	}
@@ -141,6 +175,21 @@ void RunawayEngine::ringDoorbell() {
 		say(8, 0);
 	walkTo(1032, 556, 1);
 	animate(9, 0, 20);
+	if (flags[kChapter6Phase] == 3) {
+		_animation = 9;
+		_frame = 20;
+		say(8, 10, true);
+		animate(15, 0, 12);
+		_animation = 15;
+		_frame = 13;
+		say(8, 11, true);
+		say(8, 12);
+		say(8, 13, true);
+		animate(15, 32, 41);
+		animate(9, 39, 47);
+		return;
+	}
+	animate(14, 0, 25);
 	if (first)
 		playMovie("DATAVD09.000");
 	const Common::Point alley = _camera;

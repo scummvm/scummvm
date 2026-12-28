@@ -500,14 +500,14 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 	walkSegment(map, target, facing, speech);
 }
 
-void RunawayEngine::walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech) {
+void RunawayEngine::walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech, bool npc) {
 	_walk.reset(_state.position);
 	_walk.findPath(map, target);
 	for (RunawayWalkWaypoint &waypoint : _walk.waypoints())
 		waypoint.scale = playerScale(waypoint.position);
 	_walk.start(_state.facing, facing, playerScale(_state.position), RunawayWalkPath::kTurtle);
 	if (speech)
-		speak(speech);
+		speak(speech, npc);
 	while (running() && _walk.active()) {
 		if (poll(false))
 			_walk.finish(_state.position, _state.facing);

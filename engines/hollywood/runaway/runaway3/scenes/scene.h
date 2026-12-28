@@ -275,6 +275,8 @@ enum Flag {
 	kSeenBennettRoof, kTriedBennettRoof, kTriedSlide, kTriedGinaWindow, kTriedRoofWindow,
 	kTakenCans, kPiercedCans, kTakenCord, kTakenFunnel, kCheckedChute, kVisitedAwning, kTriedBull,
 	kSeenEntrance, kTriedEntrance, kSeenAwning, kTriedAwning, kBullRoof, kBullOffice, kAskedTomAboutBull, kBullLaundry, kBullTrench,
+	kExaminedTorch, kExaminedIronHook, kExaminedTrophy, kExaminedTray,
+	kTriedHookOnDoors, kTriedSewerItem, kCheckedLaundryTankA, kAskedGinaTrap,
 	kFlagCount
 };
 

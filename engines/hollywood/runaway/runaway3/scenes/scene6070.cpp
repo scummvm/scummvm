@@ -107,19 +107,22 @@ void RunawayEngine::constructionAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	if (item) {
 		if (item == kTray) {
-			inventoryLine(64, _random.getRandomNumber(2));
+			rejectChapter6Item(item);
 		} else if (spot == 1) {
-			inventoryLine(60, _random.getRandomNumber(2));
+			rejectThrow();
 		} else if (spot == 3 && item == kIronHook && !flags[kCraneOpen]) {
 			say(11, flags[kTriedCrane]);
 			operateCrane();
-		} else if (spot == 3 && item == kBlowtorch && !flags[kCraneOpen]) {
-			say(12, 0);
+		} else if (spot == 3 && item == kBlowtorch) {
+			if (flags[kCraneOpen])
+				speak(1014000 + 10 * _random.getRandomBit());
+			else
+				say(12, 0);
 		} else if (spot == 3 && (item == kHammer || item == kRubble)) {
 			say(13, flags[kTriedCraneGlass] ? _random.getRandomBit() : 0);
 			flags[kTriedCraneGlass] = 1;
 		} else if (spot == 3 && item != kIronHook && item != kBlowtorch) {
-			inventoryLine(60, _random.getRandomNumber(2));
+			rejectThrow();
 		} else if (spot == 2 && item == kSpray) {
 			say(8, 0);
 		} else if (spot == 2) {
@@ -136,7 +139,7 @@ void RunawayEngine::constructionAction(byte spot, Verb verb, byte item) {
 		} else if (spot == 6 && item == kRubble) {
 			say(25, 0);
 		} else if (spot == 6) {
-			inventoryLine(62, _random.getRandomBit());
+			rejectPlacement(false);
 		} else {
 			refuse();
 		}
@@ -212,10 +215,12 @@ void RunawayEngine::constructionAction(byte spot, Verb verb, byte item) {
 		break;
 	case 6:
 		if (flags[kTakenRubble]) {
-			if (look)
+			if (look) {
 				say(23, 3);
-			else
+				say(23, 1);
+			} else {
 				say(24, flags[kTestedRubble] == 2 ? 3 : 1 + _random.getRandomBit());
+			}
 			break;
 		}
 		if (look || !flags[kSeenRubble]) {

@@ -246,11 +246,11 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kExaminedShades:
 		case kExaminedLight:
 		case kCallsMade:
-		case kTriedAlleyEnd:
 		case kExaminedVacuum:
 		case kExaminedCopy:
 		case kChapter6Phase:
 		case kCaseContents:
+		case kExaminedSpray:
 			limit = 3;
 			break;
 		case kHospitalPhase:
@@ -334,7 +334,6 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kQuickleState:
 		case kTalkedToChuck:
 		case kChuckState:
-		case kExaminedSpray:
 		case kPhoneTopic:
 		case kAskedPresident:
 		case kSeenMarcelo:
@@ -430,6 +429,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedMakingCoffee:
 		case kTriedGinaWindow:
 		case kTriedRoofWindow:
+		case kTriedAlleyEnd:
+		case kOpenedCans:
+		case kSeenBrokenJoint:
 		case kBullRoof:
 		case kBullLaundry:
 		case kStoryProgress:

@@ -126,6 +126,15 @@ uint RunawayEngine::chapter6ItemFrame(byte item) const {
 	return frames[item] * 6;
 }
 
+void RunawayEngine::showBriefcase(uint32 speech, uint delay) {
+	// Each colour has closed, open, packed and rigged views in D00.
+	static const uint16 shots[] = {445, 543, 883, 689, 981, 1079, 1419, 1225};
+	const byte contents = _state.flags[kCaseContents];
+	const byte shot = contents + (_state.flags[kPaintedCase] ? 4 : 0);
+	const uint hold = contents == 3 ? 96 : contents == 1 ? 72 : 48;
+	playMovie("DATAVD00.000", shots[shot], speech, hold, hold * 2 + 1, delay);
+}
+
 void RunawayEngine::examineChapter6(byte item) {
 	byte *flags = _state.flags;
 	if (item == kAlleyFunnel || item == kSpray) {
@@ -133,18 +142,16 @@ void RunawayEngine::examineChapter6(byte item) {
 		return;
 	}
 	if (item == kBriefcase) {
-		// Closed, open, packed with banknotes, and rigged with chloroform.
-		static const uint16 shots[] = {445, 543, 883, 689, 981, 1079, 1419, 1225};
 		static const byte variants[] = {0, 1, 6, 9, 0, 3, 7, 9};
 		const byte contents = flags[kCaseContents];
 		const byte shot = contents + (flags[kPaintedCase] ? 4 : 0);
-		const uint hold = contents == 3 ? 96 : contents == 1 ? 72 : 48;
-		const bool hasPlan = flags[kChapter6Phase] == 2;
+		const bool hasPlan = flags[kChapter6Phase] >= 2;
 		const uint variant = variants[shot] + (contents == 1 && hasPlan ? 1 : 0);
-		playMovie("DATAVD00.000", shots[shot], lineId(4, variant, true), hold, hold * 2 + 1);
+		showBriefcase(lineId(4, variant, true), contents ? 0 : 40);
 		if (!contents) {
 			flags[kCaseContents] = 1;
-			_state.items.push_back(kBlowtorch);
+			take(kBlowtorch, 1008000 + 10 * _random.getRandomBit());
+			_inventory = true;
 		} else if (variant == 4 && !flags[kIronedSuit]) {
 			inventoryLine(4, 5);
 		} else if (contents == 3 && !flags[kPaintedCase]) {
@@ -163,9 +170,47 @@ void RunawayEngine::examineChapter6(byte item) {
 	uint start = first[item];
 	uint variant = _random.getRandomBit();
 	switch (item) {
+	case kBlowtorch:
+		if (flags[kChapter6Phase] >= 2 && (!flags[kExaminedTorch] || _random.getRandomNumber(29) < 13)) {
+			flags[kExaminedTorch] = 1;
+			variant = 2;
+		}
+		break;
 	case kTrophy:
-	case kHammer:
+		if (!flags[kExaminedTrophy] || _random.getRandomNumber(9) < 4) {
+			flags[kExaminedTrophy] = 1;
+			playMovie("DATAVD00.000", 3193, lineId(37, 0, true), 72, 155);
+			return;
+		}
 		variant = 0;
+		break;
+	case kGasMask:
+		if (flags[kCaseContents] == 3) {
+			playMovie("DATAVD00.000", start, lineId(9, 2, true), 72, 145);
+			inventoryLine(9, 3);
+			return;
+		}
+		break;
+	case kRubble:
+		// The original selects this hint only once the rubble has been traded away.
+		if (_restoredContent && flags[kTestedRubble] == 1)
+			variant = 2;
+		break;
+	case kIronHook:
+		if (!flags[kExaminedIronHook] || variant) {
+			flags[kExaminedIronHook] = 1;
+			playMovie("DATAVD00.000", start, lineId(13, 1, true), 48, 97, 0,
+			          {lineId(13, flags[kAskedGinaMovie] ? 3 : 2, true)});
+			return;
+		}
+		break;
+	case kHammer:
+		variant = _random.getRandomNumber(9) < 3 ? 0 : flags[kTestedRubble] == 2 ? 2 : 1;
+		break;
+	case kTray:
+		if (!flags[kExaminedTray])
+			variant = 0;
+		flags[kExaminedTray] = 1;
 		break;
 	case kSuit:
 		if (flags[kIronedSuit]) {
@@ -177,7 +222,7 @@ void RunawayEngine::examineChapter6(byte item) {
 	case kBills:
 		if (hasItem(kTenMillion) || flags[kCaseContents] >= 2) {
 			start += 98;
-			variant = 2;
+			++variant;
 		}
 		break;
 	default:
@@ -191,36 +236,186 @@ void RunawayEngine::examineChapter6(byte item) {
 		playMovie("DATAVD00.000", start, lineId(rows[item], variant, true));
 }
 
+void RunawayEngine::rejectThrow() {
+	const uint roll = _random.getRandomNumber(44);
+	if (roll < 5)
+		speak(1017000);
+	else if (roll < 15)
+		inventoryLine(60, _random.getRandomBit());
+	else if (roll < 30)
+		inventoryLine(60, roll < 20 ? 2 : 3);
+	else if (roll < 35)
+		inventoryLine(60, 4 + _random.getRandomBit());
+	else
+		speak(1011000 + 10 * _random.getRandomNumber(3));
+}
+
+void RunawayEngine::rejectPlacement(bool inside) {
+	if (!inside) {
+		const uint roll = _random.getRandomNumber(59);
+		if (roll < 5)
+			speak(1017000);
+		else if (roll < 25)
+			inventoryLine(60, roll < 15 ? 3 + _random.getRandomBit() : 4);
+		else if (roll < 35)
+			inventoryLine(61, 1);
+		else if (roll < 45)
+			inventoryLine(62, _random.getRandomBit());
+		else
+			speak(1012010);
+		return;
+	}
+	const uint roll = _random.getRandomNumber(99);
+	if (roll < 10)
+		speak(1017000);
+	else if (roll < 35)
+		inventoryLine(60, roll < 25 ? 3 : 4);
+	else if (roll < 45)
+		inventoryLine(61, _restoredContent && _state.flags[kChapter6Phase] ? _random.getRandomNumber(2) : 1);
+	else if (roll < 75)
+		inventoryLine(62, roll >= 60);
+	else if (roll < 85)
+		speak(1011000 + 10 * _random.getRandomNumber(3));
+	else
+		speak(1012010);
+}
+
+void RunawayEngine::rejectChapter6Item(byte item) {
+	switch (item) {
+	case kAlleyFunnel:
+		inventoryLine(51, 0);
+		break;
+	case kBlowtorch: {
+		const uint roll = _random.getRandomNumber(39);
+		if (roll < 15)
+			inventoryLine(52, 0);
+		else if (roll < 30)
+			inventoryLine(52, _state.flags[kChapter6Phase] >= 2 ? 2 : 1);
+		else
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		break;
+	}
+	case kSilkScarf:
+		inventoryLine(23, 0);
+		break;
+	case kBriefcase:
+		inventoryLine(54, (_state.flags[kCaseContents] >= 2 ? 2 : 0) + _random.getRandomBit());
+		break;
+	case kSpray:
+		if (_random.getRandomBit())
+			inventoryLine(55, _random.getRandomBit());
+		else
+			speak(1010000 + 10 * _random.getRandomBit());
+		break;
+	case kRubble:
+		if (_random.getRandomNumber(3))
+			inventoryLine(56, _random.getRandomNumber(2));
+		else
+			speak(1013000 + 10 * _random.getRandomNumber(2));
+		break;
+	case kPlan:
+	case kBills:
+	case kTenMillion:
+		if (_random.getRandomNumber(2))
+			inventoryLine(item == kPlan ? 57 : 58, _random.getRandomBit());
+		else
+			speak(1010000 + 10 * _random.getRandomBit());
+		break;
+	case kIronHook:
+		speak(1010000 + 10 * _random.getRandomBit());
+		break;
+	case kHammer:
+		inventoryLine(59, _random.getRandomBit());
+		break;
+	case kTray:
+		if (_random.getRandomBit())
+			inventoryLine(64, _random.getRandomNumber(2));
+		else
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		break;
+	default:
+		refuse();
+		break;
+	}
+}
+
+byte RunawayEngine::chapter6CombinationItem(byte item) const {
+	// When both objects have a special verb, the order can matter.
+	const byte a = MIN(_held, item);
+	const byte b = MAX(_held, item);
+	if (_held == kAlleyFunnel || _held == kPlan || _held == kTray)
+		return _held;
+	if (item == kAlleyFunnel || item == kPlan || item == kTray)
+		return item;
+	if ((a == kBriefcase && b == kSpray) || (a == kRubble && b == kHammer))
+		return 0;
+	if (a == kBlowtorch && b == kBriefcase)
+		return kBriefcase;
+	if (a == kBlowtorch)
+		return _held == kSilkScarf || _held == kRubble ? _held : a;
+	if (a == kSilkScarf) {
+		if (_held == kHammer)
+			return 0;
+		return _held == kSpray || _held == kIronHook ? _held : a;
+	}
+	if (a == kBriefcase)
+		return _held == kRubble || _held == kIronHook || _held == kHammer ? 0 : a;
+	if (a == kSpray)
+		return _held == kRubble || _held == kIronHook || _held == kHammer ? _held : a;
+	if (b == kIronHook || (a == kIronHook && b == kTenMillion))
+		return kIronHook;
+	if (a >= kRubble)
+		return _held;
+	return b >= kRubble ? b : 0;
+}
+
 void RunawayEngine::combineChapter6(byte item) {
 	const byte a = MIN(_held, item);
 	const byte b = MAX(_held, item);
+	const byte tool = chapter6CombinationItem(item);
 	_held = 0;
 	byte *flags = _state.flags;
 	if (a == kBriefcase && b == kSpray) {
 		if (flags[kPaintedCase]) {
 			inventoryLine(16, 3);
 		} else {
+			if (flags[kChapter6Phase] == 1)
+				inventoryLine(16, 0);
+			else
+				speak(1007010);
 			flags[kPaintedCase] = 1;
-			inventoryLine(16, flags[kChapter6Phase] == 1 ? 0 : 1);
-			if (flags[kIronedSuit])
-				inventoryLine(16, 2);
-			checkPlan();
+			showBriefcase(1006000);
+			if (flags[kChapter6Phase] >= 2) {
+				inventoryLine(16, 1);
+				if (flags[kIronedSuit])
+					inventoryLine(16, 2);
+				checkPlan();
+			}
 		}
 	} else if (a == kFlyers && b == kBills) {
 		if (hasItem(kTenMillion) || flags[kCaseContents] >= 2) {
 			inventoryLine(17, 1);
 		} else {
+			speak(1007000);
 			take(kTenMillion, lineId(17, 0, true));
+			_inventory = true;
 		}
+	} else if ((a == kFlyers || a == kBills) && b == kTenMillion) {
+		inventoryLine(17, 1);
 	} else if (a == kBriefcase && b == kTenMillion) {
 		if (!flags[kCaseContents])
 			examineChapter6(kBriefcase);
 		inventoryLine(19, 0);
+		inventoryLine(19, 1);
+		_state.items.push_back(kTray);
 		flags[kCaseContents] = 2;
+		showBriefcase(1006000);
 		removeItem(kTenMillion);
-		take(kTray, lineId(19, 1, true));
 	} else if (a == kBriefcase && (b == kFlyers || b == kBills)) {
-		inventoryLine(20, b == kBills ? 0 : 1);
+		if (flags[kCaseContents] >= 2)
+			inventoryLine(54, 2 + _random.getRandomBit());
+		else
+			inventoryLine(20, hasItem(kTenMillion) ? 1 : 0);
 	} else if (a == kRubble && b == kHammer) {
 		if (flags[kTestedRubble]) {
 			inventoryLine(21, 2);
@@ -235,10 +430,12 @@ void RunawayEngine::combineChapter6(byte item) {
 		}
 	} else if (a == kBlowtorch && b == kSpray) {
 		inventoryLine(24, 0);
+	} else if (a == kBlowtorch && (b == kScript || b == kFlyers)) {
+		inventoryLine(25, 0);
 	} else if (a == kBlowtorch && b == kBriefcase) {
 		inventoryLine(27, 0);
 	} else {
-		refuse();
+		rejectChapter6Item(tool);
 	}
 }
 
@@ -266,21 +463,17 @@ bool RunawayEngine::checkPlan() {
 	say(0, 13, true);
 	say(0, 14);
 	say(0, 15);
-	animate(18, 45, 75);
+	animate(18, 45, 51);
+	animate(18, 52, 75, -1, lineId(0, 16), true);
 
 	enter(kScaffold, Common::Point(1032, 556), 1);
-	const Common::Point camera = _camera;
-	_camera = Common::Point(0, 820);
-	_state.position = Common::Point(899, 1489);
-	_state.facing = 5;
-	_npcFrame = 27;
+	_animation = 15;
+	_frame = 13;
 	for (uint i = 0; i < 6; ++i)
 		say(0, i, !(i & 1));
-	animate(13, 33, 52);
-	_camera = camera;
-	_state.position = Common::Point(1032, 556);
+	animate(15, 32, 41);
+	animate(9, 39, 47);
 	_state.facing = 4;
-	_walk.reset(_state.position);
 	say(0, 6);
 	walkTo(1180, 700, 3);
 	flags[kChapter6Phase] = 3;
@@ -302,6 +495,12 @@ void RunawayEngine::showPlan(bool intro) {
 
 	if (!playMovieRange("DATAVD00.000", 2495, 2543))
 		return;
+	if (flags[kChapter6Phase] == 3) {
+		// After Jonah gets stage fright the completed plan has its own illustration.
+		playMovie("DATAVD00.000", 3181, lineId(11, 0, true), 11, 11);
+		playMovieRange("DATAVD00.000", 2544, 2592);
+		return;
+	}
 	_closeup.copyFrom(_screen);
 	ChunkArchive plan;
 	if (!plan.open(Common::Path("RESOURCE.D00"), 8, true))

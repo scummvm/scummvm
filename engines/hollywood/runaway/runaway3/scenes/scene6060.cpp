@@ -63,12 +63,16 @@ void RunawayEngine::swapTrophy() {
 void RunawayEngine::barAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
+	if (item == kPlan || item == kTray) {
+		rejectChapter6Item(item);
+		return;
+	}
 	switch (spot) {
 	case 1:
 		if (item) {
-			refuse();
+			rejectThrow();
 		} else if (look) {
-			say(2, flags[kSeenBarExit]);
+			say(2, flags[kSeenBarExit] ? _random.getRandomBit() : 0);
 			flags[kSeenBarExit] = 1;
 		} else {
 			animate(4, 175, 199);
@@ -95,11 +99,11 @@ void RunawayEngine::barAction(byte spot, Verb verb, byte item) {
 		} else if (item == kSpray) {
 			say(7, 0);
 		} else if (item) {
-			say(8, flags[kTriedSwap]);
+			say(8, flags[kTriedSwap] ? _random.getRandomBit() : 0);
 			flags[kTriedSwap] = 1;
 		} else {
 			byte &seen = flags[look ? kSeenTrophy : kTriedTrophy];
-			say(look ? 3 : 4, seen);
+			say(look ? 3 : 4, seen ? _random.getRandomBit() : 0);
 			seen = 1;
 		}
 		break;

@@ -325,6 +325,8 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		playMusicCue(19);
 	} else if (cabin && movie == 7 && frame == 1) {
 		playMusicCue(18);
+	} else if (ending && movie == 0 && frame == 3267) {
+		playEffect(115);
 	} else if (ending && movie == 4 && frame <= 48) {
 		_music.setVolume(100 * (48 - frame) / 48);
 	} else if (ending && movie == 16 && frame == 1) {
@@ -409,6 +411,7 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	// The tent close-ups loop for the duration of a spoken line. Brian's
 	// five close-ups occupy separate ranges of the same movie.
 	const bool loopVoice = speech && (!first || !strcmp(file, "DATAVD28.000"));
+	const bool inventoryCues = !strcmp(file, "DATAVD00.000");
 	if (loopVoice && voice >= 0 && _audio.playLine(voice, _subtitle))
 		voiceStart = _system->getMillis();
 	// The password sequence advances by one frame per typed character.
@@ -443,7 +446,7 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 					drawSubtitle();
 					present(_screen);
 				}
-			} else if (still && last) {
+			} else if (still && hold < last) {
 				decoder.pauseVideo(false);
 				still = nullptr;
 				_subtitle.clear();
@@ -458,9 +461,9 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 				decoder.start();
 			const uint frame = decoder.getCurFrame() + 1;
 			if (image) {
-				if (loopVoice || !first || !speech) {
+				if (loopVoice || !first || !speech || inventoryCues)
 					movieCue(file, frame);
-				} else if (frame == first + speechDelay) {
+				if (first && speech && !loopVoice && frame == first + speechDelay) {
 					if (voice >= 0)
 						_audio.playLine(voice, _subtitle);
 					voiceStart = _system->getMillis();
