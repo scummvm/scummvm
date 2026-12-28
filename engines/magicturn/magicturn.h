@@ -23,12 +23,15 @@
 #define MAGICTURN_MAGICTURN_H
 
 #include "common/error.h"
+#include "common/ptr.h"
 
 #include "engines/engine.h"
 
 struct ADGameDescription;
 
 namespace MagicTurn {
+
+class Renderer;
 
 /**
  * The engine of Magic Turn
@@ -50,6 +53,10 @@ protected:
 	void pauseEngineIntern(bool pause) override;
 
 	virtual void mainLoop();
+	virtual void drawFrame();
+
+	Common::ScopedPtr<Renderer> _gfx;
+
 private:
 	void processEvents();
 	void processAction(uint action, bool pressed);

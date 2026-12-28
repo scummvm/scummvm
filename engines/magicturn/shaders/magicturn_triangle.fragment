@@ -1,0 +1,15 @@
+in vec2 Texcoord;
+in vec4 Color;
+in vec4 SpecularColor;
+
+OUTPUT
+
+uniform sampler2D tex;
+
+void main() {
+	vec4 color = Color * texture(tex, Texcoord);
+	// Fully transparent pixels must not write to the depth buffer
+	if (color.a * 255.0 < 0.5)
+		discard;
+	outColor = vec4(color.rgb + SpecularColor.rgb, color.a);
+}

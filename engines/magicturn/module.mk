@@ -1,9 +1,16 @@
 MODULE := engines/magicturn
 
 MODULE_OBJS := \
+	gfx.o \
 	magicturn.o \
 	metaengine.o \
 	nresarchive.o
+
+ifdef USE_OPENGL_SHADERS
+MODULE_OBJS += \
+	gfx_opengl_shaders.o \
+	gfx_opengl_texture.o
+endif
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_MAGICTURN), DYNAMIC_PLUGIN)

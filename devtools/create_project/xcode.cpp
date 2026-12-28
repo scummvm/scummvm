@@ -1151,6 +1151,10 @@ XcodeProvider::ValueList& XcodeProvider::getResourceFiles(const BuildSetup &setu
 			files.push_back("engines/colony/shaders/colony_bitmap.fragment");
 			files.push_back("engines/colony/shaders/colony_bitmap.vertex");
 		}
+		if (CONTAINS_DEFINE(setup.defines, "ENABLE_MAGICTURN")) {
+			files.push_back("engines/magicturn/shaders/magicturn_triangle.fragment");
+			files.push_back("engines/magicturn/shaders/magicturn_triangle.vertex");
+		}
 		if (CONTAINS_DEFINE(setup.defines, "USE_FLUIDSYNTH")) {
 			files.push_back("dists/soundfonts/Roland_SC-55.sf2");
 			files.push_back("dists/soundfonts/COPYRIGHT.Roland_SC-55");

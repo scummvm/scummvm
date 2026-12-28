@@ -23,11 +23,10 @@
 #include "common/events.h"
 #include "common/system.h"
 
-#include "engines/util.h"
-
 #include "graphics/framelimiter.h"
 
 #include "magicturn/detection.h"
+#include "magicturn/gfx.h"
 #include "magicturn/input.h"
 #include "magicturn/magicturn.h"
 
@@ -48,11 +47,15 @@ Common::String MagicTurnEngine::getGameId() const {
 
 bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 	return (f == kSupportsReturnToLauncher) ||
-		(f == kSupportsChangingOptionsDuringRuntime);
+		(f == kSupportsChangingOptionsDuringRuntime) ||
+		(f == kSupportsArbitraryResolutions);
 }
 
 Common::Error MagicTurnEngine::run() {
-	initGraphics(640, 480);
+	_gfx.reset(createRenderer(_system));
+	_gfx->init();
+	_gfx->clear();
+
 	_system->lockMouse(true);
 
 	mainLoop();
@@ -64,6 +67,7 @@ void MagicTurnEngine::mainLoop() {
 	while (!shouldQuit()) {
 		limiter.startFrame();
 		processEvents();
+		drawFrame();
 		limiter.delayBeforeSwap();
 		_system->updateScreen();
 	}
@@ -79,6 +83,9 @@ void MagicTurnEngine::processEvents() {
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 			processAction(event.customType, false);
 			break;
+		case Common::EVENT_SCREEN_CHANGED:
+			_gfx->computeScreenViewport();
+			break;
 		default:
 			break;
 		}
@@ -90,9 +97,23 @@ void MagicTurnEngine::processAction(uint action, bool pressed) {
 		openMainMenuDialog();
 }
 
+void MagicTurnEngine::drawFrame() {
+	_gfx->clear();
+	_gfx->flipBuffer();
+}
+
 void MagicTurnEngine::pauseEngineIntern(bool pause) {
 	Engine::pauseEngineIntern(pause);
+	if (!_gfx) {
+		// This method may be called before the engine is fully initialized
+		return;
+	}
+
 	_system->lockMouse(!pause);
+	if (!pause) {
+		// The user may have resized the window while the engine was paused
+		_gfx->computeScreenViewport();
+	}
 }
 
 } // End of namespace MagicTurn
