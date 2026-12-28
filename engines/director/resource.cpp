@@ -748,7 +748,7 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	}
 
 	// Jump to the actual dict block and parse it
-	if (!stream->seek(dictOff)) {
+	if (dictOff > (uint32)stream->size() || !stream->seek(dictOff)) {
 		warning("BUILDBOT: ProjectorArchive::loadArchive(): Incorrect dict offset (0x%x)", dictOff);
 		return false;
 	}
@@ -758,24 +758,31 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	stream->seek(dictOff + 24);
 	uint32 cnt = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 
-	uint8 offsetDict = bigEndian ? 2 : 0;
 	bool oBigEndian = bigEndian;
 
 	// For 16-bit win projector
 	if (cnt > 0xFFFF) {
 		cnt = SWAP_BYTES_32(cnt);
-		offsetDict = 2;
 		bigEndian = true;
 	}
 
 	debugC(1, kDebugLoading, "Dict off: 0x%x, size: 0x%x, cnt: %d", dictOff, size, cnt);
 
-	uint32 pt = (cnt * 8) + (64 - offsetDict);
+	// The names are behind the list of keys, both begin with a header
+	stream->seek(dictOff + 8);
+	uint32 pt = 16 + (bigEndian ? stream->readUint32BE() : stream->readUint32LE());
+	if (cnt > (uint32)stream->size() || dictOff + pt + 18 > (uint32)stream->size()) {
+		warning("ProjectorArchive::loadArchive(): Incorrect dict at 0x%x", dictOff);
+		return false;
+	}
+	stream->seek(dictOff + pt + 16);
+	pt += bigEndian ? stream->readUint16BE() : stream->readUint16LE();	// 18, or 20 since D7
+
 	Common::StringArray arr(cnt);
 
 	for (uint32 i = 0; i < cnt; i++) {
 		// if this fails it likely means that the dict was invalid.
-		if (!stream->seek(dictOff + pt, SEEK_SET)) {
+		if (dictOff + pt > (uint32)stream->size() || !stream->seek(dictOff + pt, SEEK_SET)) {
 			warning("ProjectorArchive::loadArchive(): Incorrect entry name offset (0x%x)", dictOff + pt);
 			return false;
 		}
@@ -799,7 +806,12 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	for (uint32 i = 0; i < cnt; i++) {
 		if (found) {
 			stream->seek(filesMap + i * kMapEntrySize + 8);
-			stream->seek(bigEndian ? stream->readUint32BE() : stream->readUint32LE());
+			const uint32 offset = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
+			if (offset > (uint32)stream->size()) {
+				warning("ProjectorArchive::loadArchive(): Incorrect offset of file %d (0x%x)", i, offset);
+				return false;
+			}
+			stream->seek(offset);
 		}
 		tag = stream->readUint32BE();
 		size = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
@@ -815,11 +827,15 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 		entry.size = size + 8;
 		_files[path] = entry;
 
+		// The map has the place of the next one, and the last one can be without its padding
+		if (found || i == cnt - 1)
+			continue;
+
 		// Align size for the next seek.
 		size += (size % 2);
 
 		// if this fails it suggests something is either wrong with the dict or the file itself.
-		if (!stream->seek(size, SEEK_CUR)) {
+		if (stream->pos() + size > stream->size() || !stream->seek(size, SEEK_CUR)) {
 			warning("ProjectorArchive::loadArchive(): Could not read next block (0x%x) Prev Block(0x%x : %d)",
 			        entry.offset + entry.size, entry.offset, entry.size);
 			return false;
