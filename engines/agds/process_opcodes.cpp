@@ -1164,7 +1164,7 @@ void Process::generateRegion() {
 	debug("result region: %s", region->toString().c_str());
 	ObjectPtr object = _engine->getCurrentScreen()->find(name);
 	if (object)
-		_object->region(region);
+		object->region(region);
 	else
 		warning("no object found");
 }
