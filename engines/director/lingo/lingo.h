@@ -561,6 +561,7 @@ private:
 public:
 	LingoCompiler *_compiler;
 	LingoState *_state;
+	int _runningScripts = 0;	// in all windows, frozen ones do not count
 
 	bool _freezeState;
 	bool _freezePlay;

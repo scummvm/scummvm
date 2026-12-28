@@ -688,6 +688,7 @@ bool Lingo::execute(int targetFrame) {
 	uint localCounter = 0;
 	uint lastUpdate = 0;
 	uint lastEvents = g_system->getMillis();
+	_runningScripts++;
 	const bool isQuitting = Engine::shouldQuit();
 
 	while (!_abort && !_freezeState && !_playDone && _state->script && (*_state->script)[_state->pc] != STOP) {
@@ -802,6 +803,8 @@ bool Lingo::execute(int targetFrame) {
 			requeuePlayState();
 		}
 	}
+
+	_runningScripts--;
 
 	if (_abortToFrame) {
 		// The frame may belong to the script which started this one
