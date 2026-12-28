@@ -495,6 +495,7 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 				if (!mgr.hasDataFork()) {
 					debugC(8, kDebugLevelGVideo, "DigitalVideoCastMember::loadVideo(): skipping empty stream");
 					_emptyFile = true;
+					_initialRect = Common::Rect();
 				}
 
 				return false;
@@ -532,7 +533,7 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	}
 
 	updateMovieRect();
-	if (!_movieRect.isEmpty()) {
+	if (!_movieRect.isEmpty() || (result && !_isXtra)) {
 		// Setting the initial rect to the actual movie dimensions, which are empty for sound only
 		_initialRect.setWidth(_movieRect.width());
 		_initialRect.setHeight(_movieRect.height());
@@ -1438,6 +1439,18 @@ Common::Rect DigitalVideoCastMember::getInitialRect() {
 	return rect;
 }
 
+void DigitalVideoCastMember::getSpriteSize(int16 &width, int16 &height) {
+	Common::Rect rect = getInitialRect();
+	if (rect.isEmpty()) {
+		// Only sound: its control bar has the width of the sprite
+		if (_isXtra || hasControlBar())
+			return;
+		rect = Common::Rect(160, 0);	// The default width, but it covers nothing
+	}
+	width = rect.width();
+	height = rect.height();
+}
+
 Common::Point DigitalVideoCastMember::getRegistrationOffset() {
 	Common::Rect rect = getInitialRect();
 	return Common::Point(rect.width() / 2, rect.height() / 2);
@@ -1597,10 +1610,11 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 			_useLinkedPath = true;
 			reloadVideo();
 			if (_channel) {
-				Common::Rect rect = getInitialRect();
+				int16 width = _channel->_sprite->_width, height = _channel->_sprite->_height;
+				getSpriteSize(width, height);
 				const bool stretch = _channel->_sprite->_stretch;
-				_channel->setWidth(rect.width());
-				_channel->setHeight(rect.height());
+				_channel->setWidth(width);
+				_channel->setHeight(height);
 				_channel->_sprite->_stretch = stretch;
 			}
 		}

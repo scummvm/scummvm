@@ -120,6 +120,7 @@ public:
 	Common::String formatInfo() override;
 
 	Common::Rect getInitialRect() override;
+	void getSpriteSize(int16 &width, int16 &height);	// Of sprites which are not stretched
 	Common::Point getRegistrationOffset() override;
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 

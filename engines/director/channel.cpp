@@ -756,11 +756,7 @@ bool Channel::isDirectToStage() {
 static void updateVideoSize(Sprite *sprite) {
 	if (sprite->_stretch)
 		return;
-	const Common::Rect rect = sprite->_cast->getInitialRect();
-	if (rect.isEmpty())
-		return;
-	sprite->_width = rect.width();
-	sprite->_height = rect.height();
+	((DigitalVideoCastMember *)sprite->_cast)->getSpriteSize(sprite->_width, sprite->_height);
 }
 
 void Channel::setCast(CastMemberID memberID) {

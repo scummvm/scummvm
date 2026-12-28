@@ -846,10 +846,8 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 			case kCastText:
 				break;
 			case kCastDigitalVideo:
-				// Only sound: its control bar has the width of the sprite
-				if (dims.isEmpty())
-					break;
-				// fall through
+				((DigitalVideoCastMember *)_cast)->getSpriteSize(_width, _height);
+				break;
 			case kCastBitmap:
 			default:
 				_width = dims.width();
