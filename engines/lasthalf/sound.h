@@ -39,10 +39,11 @@ public:
 	// after another; the part boundaries live in sound.cpp.
 	enum VoiceLine {
 		kVoiceWelcome = 0,  // Title screen (Laugh, Welcome, title melody)
-		kVoiceNoescape,     // Room 28 death sound
 		kVoiceGoodEvening,  // Room 1 (opening the front door)
 		kVoiceOnlyFools,    // Room 32 (opening the secret bookcase door)
-		kVoiceScream        // Scream played after 40 turns
+		kVoiceNoEscape,     // Room 28 (attic) death sound, instead of the melody
+		kVoiceScream,       // Scream played after 40 turns
+		kVoiceDeath         // Death melody with the play-again question
 	};
 
 	// Looks for lh1sounds.ogg in the game directory and keeps the

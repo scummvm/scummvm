@@ -38,6 +38,7 @@
 
 #include "lasthalf/gamestate.h"
 #include "lasthalf/command.h"
+#include "lasthalf/sound.h"
 
 namespace Lasthalf {
 
@@ -894,8 +895,10 @@ public:
 	}
 
 	void drawSprites(RoomGraphics &g) const override {
-		if (GameState::girls16 == 1)
-			g.drawAnimation("G1.PIX", "G2.PIX", 103, 120, 123, 140);
+		if (GameState::girls16 == 1) {
+			g.drawSprite("G1.PIX", 103, 120);
+			g.drawAnimation(nullptr, "G2.PIX", 123, 140);
+		}
 	}
 
 };
@@ -968,6 +971,11 @@ public:
 		"chest, pulling out your heart. He raises it in the air as you take your last look of this "
 		"world and begin to enter his..."
 	) {}
+
+	bool death() override {
+		Sound::playLH1Sound(Sound::kVoiceDeath);
+		return true;
+	}
 
 };
 
@@ -1068,6 +1076,11 @@ public:
 		"sky."
 	) {}
 
+	bool death() override {
+		Sound::playLH1Sound(Sound::kVoiceDeath);
+		return true;
+	}
+
 };
 
 // ----- room 23 — Garden -----
@@ -1162,6 +1175,11 @@ public:
 		"creature gets out and begins to move towards you. Your fear freezes you, as he tears you apart, "
 		"while your blood decorates his skin."
 	) {}
+
+	bool death() override {
+		Sound::playLH1Sound(Sound::kVoiceNoEscape);
+		return true;
+	}
 
 };
 
@@ -2266,6 +2284,18 @@ public:
 			g.drawAnimation("LITFR2.PIX", "LITFIRE.PIX", 67, 140);
 	}
 
+	bool death() override {
+		if (GameState::fileCabinetTrap == 1) {
+			Sound::playLH1Sound(Sound::kVoiceDeath);
+			return true;
+		}
+		return false;
+	}
+
+	const char *deathText() const override {
+		return "It looks as though one of your strange aunt's experiments was trapped within the file cabinet. The large snake rewards your rescue by turning your head into a pin cushion with each strike to the head.";
+	}
+
 };
 
 // ----- room 52 — Bedroom -----
@@ -2875,6 +2905,18 @@ public:
 			g.drawSprite("BOARD.PIX", 150, 162);
 	}
 
+	bool death() override {
+		if (GameState::girlState == 3) {
+			Sound::playLH1Sound(Sound::kVoiceDeath);
+			return true;
+		}
+		return false;
+	}
+
+	const char *deathText() const override {
+		return "Your tardiness has cost the life of your subject. You have failed your aunt's request. For shame!";
+	}
+
 };
 
 // ----- room 73 — Passage -----
@@ -3120,6 +3162,11 @@ public:
 		"in its mouth."
 	) {}
 
+	bool death() override {
+		Sound::playLH1Sound(Sound::kVoiceDeath);
+		return true;
+	}
+
 };
 
 // ----- room 79 — Nursery -----
@@ -3132,6 +3179,11 @@ public:
 		"The little girls are angered by the presence of an adult. One girl jumps at you with a sharp "
 		"dagger and begins to stab continiously until the blood is drained from your body.				"
 	) {}
+
+	bool death() override {
+		Sound::playLH1Sound(Sound::kVoiceDeath);
+		return true;
+	}
 
 };
 

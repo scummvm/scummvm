@@ -116,4 +116,14 @@ bool Room::operate(int, int, CommandResult &) {
 	return false;
 }
 
+// Death defaults: not a death room. Death rooms override death() (and
+// deathText() when the death text is not the room description).
+bool Room::death() {
+	return false;
+}
+
+const char *Room::deathText() const {
+	return nullptr;
+}
+
 } // End of namespace Lasthalf

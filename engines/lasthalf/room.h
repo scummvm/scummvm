@@ -119,6 +119,30 @@ public:
 	virtual bool speak(int x, int y, const Common::String &sentence, CommandResult &r);
 	virtual bool operate(int x, int y, CommandResult &r);
 
+	// ----- death -----
+	// Checked by the engine on every composer pass for the current room
+	// (applyPostAction, where the original's composer death cases sit —
+	// lm0x411e+). Returns true when the player dies right now; the engine
+	// then shows deathText() followed by the "play again" question. The
+	// base implementation returns false; death rooms override (curated in
+	// DEATHS in the generator). Conditional deaths (room 49 snake, room 72
+	// tardy) evaluate their GameState guard inside the override — the same
+	// pattern as the command overrides. Each override plays the death
+	// sound on the pass that returns true — the death melody by default,
+	// or the room's own voice line (room 28: NoEscape; in the original
+	// the startup sound choice was either/or, PC speaker melodies or
+	// Speech Thing voices, never both) — plus any other side effects
+	// that belong to the death itself. Side effects execute only on the
+	// pass that returns true, because a true result puts the engine into
+	// the modal death query.
+	virtual bool death();
+
+	// The text shown with the "play again" question when death() returns
+	// true. Default: nullptr, meaning the room description (rooms 20, 22,
+	// 28, 78, 79 — their description IS the death text). Rooms whose death
+	// text is a separate message (49 snake, 72 tardy) override this.
+	virtual const char *deathText() const;
+
 	// Draws this room's exit marker boxes via the given graphics interface.
 	// Implemented once here: it iterates the room's glyph array (see
 	// exitGlyphs()), so the drawn boxes are exactly the rects go() checks

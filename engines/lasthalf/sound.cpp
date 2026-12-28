@@ -35,19 +35,24 @@
 
 namespace Lasthalf {
 
-// Part boundaries within lh1sounds.ogg in milliseconds (cumulative
-// durations of the source recordings, rounded; verified sample-exact
-// against the source WAVs by waveform correlation at 48000 Hz).
+// Part boundaries within lh1sounds.ogg in milliseconds, in file order
+// (the enum order matches). Verified against lh1sounds.wav (48000 Hz)
+// by silence-gap detection: every start time lies inside the silence
+// gap before its part (actual onsets at 25.06/30.02/36.05/42.04/47.01s)
+// and every part's audio ends before its window does, so nothing is
+// clipped and no part bleeds into the next. The Ogg timeline matches
+// the WAV within ~12 ms.
 struct VoicePart {
 	uint32 startMs;
 	uint32 durationMs;
 };
 static const VoicePart kVoiceParts[] = {
-	{ 0,     22300 },  // Sound::kVoiceWelcome:      0.000s, 22.300s long
-	{ 22300,  5737 },  // Sound::kVoiceNoescape:    22.300s,  5.737s long
-	{ 28037,  4706 },  // Sound::kVoiceGoodEvening: 28.037s,  4.706s long
-	{ 32743,  5883 },  // Sound::kVoiceOnlyFools:   32.743s,  5.883s long
-	{ 38626,  4015 }   // Sound::kVoiceScream:      38.626s,  4.015s long
+	{ 0,     25000 },  // Sound::kVoiceWelcome:     0.000s, 25.000s long
+	{ 25000,  5000 },  // Sound::kVoiceGoodEvening: 25.000s,  5.000s long
+	{ 30000,  6000 },  // Sound::kVoiceOnlyFools:   30.000s,  6.000s long
+	{ 36000,  6000 },  // Sound::kVoiceNoEscape:    36.000s,  6.000s long
+	{ 42000,  5000 },  // Sound::kVoiceScream:      42.000s,  5.000s long
+	{ 47000,  9008 }   // Sound::kVoiceDeath:       47.000s,  9.008s long (to end of file)
 };
 
 #ifdef USE_VORBIS

@@ -76,7 +76,7 @@ static const LasthalfGameDescription gameDescriptions[] = {
 class LasthalfMetaEngineDetection : public AdvancedMetaEngineDetection<LasthalfGameDescription> {
 public:
 	LasthalfMetaEngineDetection() : AdvancedMetaEngineDetection(gameDescriptions, lasthalfGames) {
-		// Hash whole files instead of the default first 5000
+		// Hash whole files instead of the default first 5000 bytes
 		_md5Bytes = 0;
 	}
 

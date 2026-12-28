@@ -62,11 +62,10 @@ static const byte kEGAPalette[16 * 3] = {
 	0xFF, 0xFF, 0xFF,  // 15: white
 };
 
-// Message texts for timed events and non-room-specific death scenes
+// Message texts for timed events (the death-scene texts live with the
+// death rooms in rooms.cpp)
 static const char kMsgScream[] = "You hear a loud scream in the distance.";
 static const char kMsgBarkingDog[] = "You can hear a barking dog in the distance.";
-static const char kMsgDeathTardy[] = "Your tardiness has cost the life of your subject. You have failed your aunt's request. For shame!";
-static const char kMsgDeathSnake[] = "It looks as though one of your strange aunt's experiments was trapped within the file cabinet. The large snake rewards your rescue by turning your head into a pin cushion with each strike to the head.";
 static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
 
 // Savegame payload version. Bump when the serialized layout changes.
@@ -512,6 +511,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 	// waiting (the original loops back to the key read).
 	if (_deathQuery) {
 		if (kbd.ascii == 'y' || kbd.ascii == 'Y') {
+			Sound::stop();  // interrupt the death melody on restart
 			startNewGame();
 		} else if (kbd.ascii == 'n' || kbd.ascii == 'N') {
 			_running = false;
@@ -630,7 +630,9 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 }
 
 void LasthalfEngine::handleMouseMove(int x, int y) {
-	if (_currentScreen == kScreenGame && !_deathQuery && !_endingTimer) {
+	// The mouse stays unlocked during the death query (only clicks are not
+	// accepted there) — same as the book reader and text-input modals.
+	if (_currentScreen == kScreenGame && !_endingTimer) {
 		_cursorX = x;
 		_cursorY = y;
 		// Original cursor-var space: screen pixels, clamped by the original
@@ -658,19 +660,21 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 		return;
 	}
 
-	// Modal death dialog: the mouse does nothing (the original's dialog
-	// loop reads keys only).
-	if (_deathQuery) {
-		_needRedraw = true;
-		return;
-	}
-
-	// Game screen: update cursor position
+	// Game screen: update cursor position — also during the death query:
+	// the mouse stays unlocked, only clicks are not accepted (same as the
+	// book reader and text-input modals below).
 	_cursorX = x;
 	_cursorY = y;
 	// Original cursor-var space: screen pixels clamped to [2,600]x[2,330]
 	GameState::cursorX = x < 2 ? 2 : (x > 600 ? 600 : x);
 	GameState::cursorY = y < 2 ? 2 : (y > 330 ? 330 : y);
+
+	// Modal death dialog: clicks are not accepted (the original's dialog
+	// loop reads keys only).
+	if (_deathQuery) {
+		_needRedraw = true;
+		return;
+	}
 
 	// While the book reader is active the original waits for T/Q keys only;
 	// mouse clicks do nothing.
@@ -856,13 +860,16 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 			// Composer description chain (lm0x2600-0x48fb): the death cases
 			// chain to the modal death dialog (lm0xebf8) — when one fires,
 			// the timed events below never run (the dialog does not return).
-			const char *death = deathText();
-			if (death) {
-				// Optional voice line for the attic/coffin death (room 28,
-				// whose description is the death text). Silent if absent.
-				if (GameState::currentRoom == 28)
-					Sound::playLH1Sound(Sound::kVoiceNoescape);
-				showDeathQuery(death);
+			// Death logic lives in the room classes (Room::death(), curated
+			// in DEATHS in the generator); the room also supplies the death
+			// text (its description, or deathText() for the conditional
+			// rooms whose text is a separate message) and plays the death
+			// sound on the pass that returns true (death melody by default,
+			// NoEscape at the attic).
+			Room *deathRoom = getRoom(GameState::currentRoom);
+			if (deathRoom && deathRoom->death()) {
+				const char *text = deathRoom->deathText();
+				showDeathQuery(text ? text : deathRoom->getDescription());
 				return;
 			}
 			// Ending block (lm0x475a-0x47d7; in the original chain order
@@ -943,33 +950,16 @@ bool LasthalfEngine::runTimedEvents() {
 	return reenterHub;
 }
 
-const char *LasthalfEngine::deathText() const {
-	switch (GameState::currentRoom) {
-	case 20:
-	case 22:
-	case 28:
-	case 78:
-	case 79: {
-		const Room *room = getRoom(GameState::currentRoom);
-		return room ? room->getDescription() : nullptr;
-	}
-	case 72:
-		return GameState::girlState == 3 ? kMsgDeathTardy : nullptr;
-	case 49:
-		return GameState::fileCabinetTrap == 1 ? kMsgDeathSnake : nullptr;
-	default:
-		return nullptr;
-	}
-}
-
 void LasthalfEngine::showDeathQuery(const char *text) {
 	// Original: the composer death case prints the text and the scene player
 	// (SUB lm0x5ac) re-renders it; then the dialog at lm0xebf8 prints
 	// "Would you like to play again? [Y/N]" (DS:0x3650) at LOCATE 22/1 and
 	// reads single keystrokes — Y/y restarts (jmp 0xec85, the new-game
 	// reset), N/n quits (RT3E_1 EXIT), any other key keeps waiting. The
-	// death music (PLAY string DS:0x3602, guarded by the unmapped sound flag
-	// v19ba) is not ported — no sound system.
+	// death sound itself is played by the room's death() override (the
+	// death melody by default, room 28's NoEscape voice instead — in the
+	// original the startup sound choice was either/or, PC speaker melodies
+	// or Speech Thing voices, never both).
 	showMessage(Common::String(text) + "\n" + kMsgPlayAgain);
 	_deathQuery = true;
 }

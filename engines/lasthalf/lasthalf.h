@@ -127,9 +127,8 @@ private:
 	// Execute events that depend on the turn counter (e.g. dog, twins, girl in the attic)
 	bool runTimedEvents();
 
-	// Check if the player entered a death room and retrieve text
-	const char *deathText() const;
-	// Show death text plus "play again" query
+	// Show death text plus "play again" query (the death check itself
+	// lives in the room classes, Room::death())
 	void showDeathQuery(const char *text);
 	bool _deathQuery;
 
