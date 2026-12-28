@@ -26,6 +26,7 @@
 #include "audio/audiostream.h"
 #include "common/file.h"
 #include "common/macresman.h"
+#include "common/memstream.h"
 #include "common/substream.h"
 
 #include "audio/decoders/wave.h"
@@ -2099,14 +2100,38 @@ int AudioFileDecoder::getSampleSize() {
 		const uint32 tag = stream->readUint32BE();
 		const uint32 size = isWave ? stream->readUint32LE() : stream->readUint32BE();
 		if (tag == (isWave ? MKTAG('f', 'm', 't', ' ') : MKTAG('C', 'O', 'M', 'M'))) {
-			stream->skip(isWave ? 14 : 6);
-			// Compressed waves have less
-			return isWave ? MAX<int>(stream->readUint16LE(), 8) : stream->readUint16BE();
+			// Compressed sounds are decoded to 16 bits
+			if (isWave && stream->readUint16LE() != 1)
+				return 16;
+			stream->skip(isWave ? 12 : 6);
+			const int bits = isWave ? stream->readUint16LE() : stream->readUint16BE();
+			return bits ? bits : 16;
 		}
 		if (!stream->skip(size + (size & 1)))
 			break;
 	}
 	return 16;
+}
+
+// ADPCM streams know no length and can't seek: decode them at once
+static Audio::RewindableAudioStream *makeSeekable(Audio::RewindableAudioStream *stream) {
+	Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream);
+	if (!seekable || seekable->getLength().msecs() || seekable->endOfData())
+		return stream;
+
+	Common::MemoryWriteStreamDynamic samples(DisposeAfterUse::NO);
+	int16 buffer[4096];
+	int count;
+	while (!stream->endOfData() && (count = stream->readBuffer(buffer, ARRAYSIZE(buffer))) > 0)
+		samples.write(buffer, count * sizeof(int16));
+
+	byte flags = Audio::FLAG_16BITS | (stream->isStereo() ? Audio::FLAG_STEREO : 0);
+#ifdef SCUMM_LITTLE_ENDIAN
+	flags |= Audio::FLAG_LITTLE_ENDIAN;
+#endif
+	const int rate = stream->getRate();
+	delete stream;
+	return Audio::makeRawStream(samples.getData(), samples.size(), rate, flags, DisposeAfterUse::YES);
 }
 
 Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
@@ -2129,10 +2154,10 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 	Audio::RewindableAudioStream *stream = nullptr;
 	if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
 		magic2 == MKTAG('W', 'A', 'V', 'E')) {
-		stream = Audio::makeWAVStream(copiedStream, disposeAfterUse);
+		stream = makeSeekable(Audio::makeWAVStream(copiedStream, disposeAfterUse));
 	} else if (magic1 == MKTAG('F', 'O', 'R', 'M') &&
 				(magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'))) {
-		stream = Audio::makeAIFFStream(copiedStream, disposeAfterUse);
+		stream = makeSeekable(Audio::makeAIFFStream(copiedStream, disposeAfterUse));
 #ifdef USE_MAD
 	} else if ((magic1 >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic1 >> 21) == 0x7ff || header.load(*copiedStream)) {
 		stream = makeMPEGStream(copiedStream);
@@ -2181,9 +2206,9 @@ Audio::RewindableAudioStream *MoaStreamDecoder::createStream() {
 	_stream->seek(0, SEEK_SET);
 
 	if (_format.equalsIgnoreCase("kMoaCfFormat_AIFF"))
-		return Audio::makeAIFFStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
+		return makeSeekable(Audio::makeAIFFStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES));
 	if (_format.equalsIgnoreCase("kMoaCfFormat_WAVE"))
-		return Audio::makeWAVStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
+		return makeSeekable(Audio::makeWAVStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES));
 #ifdef USE_MAD
 	return makeMPEGStream(_stream->readStream(_stream->size()));
 #else
