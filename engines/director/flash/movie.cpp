@@ -43,6 +43,11 @@ enum TagType {
 	kTagDefineText = 11,
 	kTagDoAction = 12,
 	kTagDefineFontInfo = 13,
+	kTagDefineSound = 14,
+	kTagStartSound = 15,
+	kTagDefineButtonSound = 17,
+	kTagSoundStreamHead = 18,
+	kTagSoundStreamBlock = 19,
 	kTagDefineBitsLossless = 20,
 	kTagDefineBitsJPEG2 = 21,
 	kTagDefineButtonColors = 23,
@@ -56,6 +61,7 @@ enum TagType {
 	kTagDefineBitsLossless2 = 36,
 	kTagDefineSprite = 39,
 	kTagFrameLabel = 43,
+	kTagSoundStreamHead2 = 45,
 	kTagDefineFont2 = 48,
 	kTagDefineFontInfo2 = 62,
 	kTagFileAttributes = 69,
@@ -253,6 +259,16 @@ void Movie::readBitmap(Common::SWFReader &reader, const Common::SWFTag &tag, Bit
 	}
 }
 
+void Movie::readSoundStart(Common::SWFReader &reader, SoundStart &start) {
+	const uint16 id = reader.readUint16LE();
+	if (!id)
+		return;
+	start.read(reader);
+	const Character *character = findCharacter(id);
+	if (character && character->type == Character::kSound && character->sound.getCompression() < Sound::kUnsupported)
+		start.sound = &character->sound;
+}
+
 void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth) {
 	const bool hasFlash8 = g_director->getVersion() >= 1100;	// Older ones do not know its shapes and fonts
 	Frame frame;
@@ -360,6 +376,40 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			character->type = Character::kBitmap;
 			reader.readUint16LE();
 			readBitmap(reader, tag, character->bitmap);
+			break;
+		case kTagDefineSound: {
+			character.reset(new Character());
+			character->type = Character::kSound;
+			reader.readUint16LE();
+			Sound &sound = character->sound;
+			sound.format = reader.readByte();
+			sound.count = reader.readUint32LE();
+			if (sound.getCompression() == Sound::kMP3)
+				sound.delay = (int16)reader.readUint16LE();
+			else if (sound.getCompression() >= Sound::kUnsupported)
+				_missing += Common::String::format(" sound format %d,", sound.getCompression());
+			readBytes(reader, tag.offset + tag.size, sound.data);
+			break;
+		}
+		case kTagStartSound:
+			frame.sounds.push_back(SoundStart());
+			readSoundStart(reader, frame.sounds.back());
+			break;
+		case kTagDefineButtonSound: {
+			static const ButtonChange changes[] = { kOverUpToIdle, kIdleToOverUp, kOverUpToOverDown, kOverDownToOverUp };
+			const uint16 id = reader.readUint16LE();
+			for (int i = 0; i < 4 && _characters.contains(id); i++)
+				readSoundStart(reader, _characters[id]->buttonSounds[changes[i]]);
+			break;
+		}
+		case kTagSoundStreamHead:
+		case kTagSoundStreamHead2:
+			reader.readByte();	// For the player
+			frames.stream.format = reader.readByte();
+			frames.stream.count = reader.readUint16LE();
+			break;
+		case kTagSoundStreamBlock:
+			readBytes(reader, tag.offset + tag.size, frame.streamBlock);
 			break;
 		case kTagDefineSprite:
 			if (depth)

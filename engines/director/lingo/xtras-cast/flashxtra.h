@@ -67,6 +67,7 @@ struct FlashSpriteState : public AssetSpriteState {
 	Common::SharedPtr<Flash::Movie> movie;	// Which the player shows
 	Flash::Player player;
 	bool isPaused = false;	// With all its sprites
+	bool isWaiting = false;	// It was paused at the start
 	bool isButtonHeld = false;
 	bool wasButton = false, wasLeft = false;	// At the last click: a button was there, or it was released outside of it
 	Common::Point mousePos;	// Where the movie saw the mouse last
@@ -81,7 +82,7 @@ struct FlashSpriteState : public AssetSpriteState {
 
 } // End of namespace AssetXtra
 
-// shortcut: no sound, no texts which can be changed and only a part of the actions
+// shortcut: no texts which can be changed and only a part of the actions
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -109,6 +110,7 @@ public:
 	// Goes on to the frame of this moment
 	AssetXtra::FlashSpriteState &update(Channel *channel);
 	void play(Channel *channel);
+	void stop(Channel *channel, bool isSilent);
 	void rewind(Channel *channel);
 	void goToFrame(Channel *channel, int frame);
 	void callFrame(Channel *channel, int frame);

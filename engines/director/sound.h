@@ -281,6 +281,8 @@ public:
 	void playStream(Audio::SeekableAudioStream &stream, int soundChannel, const Common::Array<CuePoint> &cuePoints, int spriteId);
 	void pauseStream(int soundChannel, bool isPaused);
 	int getFreeChannel();	// Or 0
+	uint getPlayCount(int soundChannel) const { return _channels[soundChannel]->playCount; }	// Changes with each start and stop
+	void playAssetStream(Audio::AudioStream &stream, int soundChannel);	// Cast member 0 in the score does not stop it
 	void addIdleSound(IdleSound *sound);
 	void removeIdleSound(IdleSound *sound);
 	void processIdleSounds();

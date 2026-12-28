@@ -71,6 +71,8 @@ public:
 	// All timelines go on by a frame. The main one stops at its end if it does not loop
 	void step(bool isLooping);
 	void goToFrame(const Common::SharedPtr<Clip> &clip, int frame);	// Without its actions, they wait for runActions
+	void setPlaying(const Common::SharedPtr<Clip> &clip, bool isPlaying);	// The sound of its frames ends with it
+	void startSounds(const Common::SharedPtr<Clip> &clip, int frame);
 	void queueActions(const Common::SharedPtr<Clip> &clip, int frame);
 	void runActions();
 
@@ -84,6 +86,8 @@ public:
 
 	void draw(Raster &raster, const Transform &transform, const ColorTransform &colors);
 
+	Common::SharedPtr<SoundPlayer> _sounds;	// Null if there is nobody to hear them
+	bool _isMuted = false;		// No new ones begin
 	bool _areActionsEnabled = true;
 	uint _changes = 0;		// Counts the changes of the picture
 	bool _hasMissingActions = false;

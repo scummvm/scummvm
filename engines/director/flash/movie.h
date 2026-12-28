@@ -26,6 +26,7 @@
 #include "common/ptr.h"
 
 #include "director/flash/raster.h"
+#include "director/flash/sound.h"
 
 namespace Director {
 
@@ -60,9 +61,13 @@ struct Frame {
 	Common::String label;
 	Common::Array<Placement> placements;
 	Common::Array<Common::Array<byte> > actions;
+	Common::Array<SoundStart> sounds;
+	Common::Array<byte> streamBlock;	// Its part of the sound of the timeline
 };
 
-typedef Common::Array<Frame> Timeline;
+struct Timeline : public Common::Array<Frame> {
+	Sound stream;
+};
 
 // Letters of a text with the same look
 struct TextRun {
@@ -118,7 +123,8 @@ struct Character {
 		kButton,
 		// These cannot be placed
 		kFont,
-		kBitmap
+		kBitmap,
+		kSound
 	};
 
 	bool canBeDrawn() const { return type >= kShape && type <= kText; }
@@ -134,7 +140,9 @@ struct Character {
 	Common::Array<ButtonPart> parts;
 	Common::Array<ButtonAction> buttonActions;
 	bool isMenu = false;	// The button follows the mouse also if it was pressed elsewhere
+	SoundStart buttonSounds[4];	// For the first four changes
 	Bitmap bitmap;
+	Sound sound;
 };
 
 class Movie {
@@ -162,6 +170,7 @@ private:
 	void readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Character &button);
 	void readFont(Common::SWFReader &reader, const Common::SWFTag &tag, Character &font);
 	void readText(Common::SWFReader &reader, const Common::SWFTag &tag, Character &text);
+	void readSoundStart(Common::SWFReader &reader, SoundStart &start);	// None if the sound is missing
 	void readBitmap(Common::SWFReader &reader, const Common::SWFTag &tag, Bitmap &bitmap);
 	const Character *findCharacter(uint16 id) const;	// Or null
 

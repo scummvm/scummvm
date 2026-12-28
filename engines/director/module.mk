@@ -62,6 +62,7 @@ MODULE_OBJS = \
 	flash/movie.o \
 	flash/player.o \
 	flash/raster.o \
+	flash/sound.o \
 	lingo/lingo.o \
 	lingo/lingo-audiofilter.o \
 	lingo/lingo-builtins.o \

@@ -165,6 +165,12 @@ void DirectorSound::playStream(Audio::AudioStream &stream, int soundChannel) {
 	_channels[soundChannel]->fromLastMovie = false;
 }
 
+void DirectorSound::playAssetStream(Audio::AudioStream &stream, int soundChannel) {
+	stopSound(soundChannel);
+	playStream(stream, soundChannel);
+	setLastPlayedSound(soundChannel, SoundID(), false);
+}
+
 void DirectorSound::playStream(Audio::SeekableAudioStream &stream, int soundChannel, const Common::Array<CuePoint> &cuePoints, int spriteId) {
 	const int duration = stream.getLength().msecs();
 	stopSound(soundChannel);

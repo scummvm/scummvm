@@ -185,18 +185,24 @@ void m_flashPlay(int nargs) {
 void m_flashStop(int nargs) {
 	SpriteCall call(nargs);
 	if (call.member)
-		call.member->update(call.channel).player.getMain()->isPlaying = false;
+		call.member->stop(call.channel, true);
 	g_lingo->pushVoid();
 }
 
+// Sounds which were started by a frame go on
 void m_flashHold(int nargs) {
-	m_flashStop(nargs);
+	SpriteCall call(nargs);
+	if (call.member)
+		call.member->stop(call.channel, false);
+	g_lingo->pushVoid();
 }
 
 void m_flashFullPause(int nargs) {
 	SpriteCall call(nargs);
-	if (call.member)
+	if (call.member) {
+		call.member->stop(call.channel, true);
 		call.member->update(call.channel).isPaused = true;
+	}
 	g_lingo->pushVoid();
 }
 
@@ -504,10 +510,12 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	load();
 	FlashSpriteState &state = static_cast<FlashSpriteState &>(*getState(channel));
 	if (state.movie != _movie) {
+		state.player = Flash::Player();	// First, its sounds belong to the old movie
 		state.movie = _movie;
-		state.player = Flash::Player();
+		state.player._sounds.reset(new Flash::SoundPlayer(g_director->getCurrentWindow()));
 	}
 	Flash::Player &player = state.player;
+	player._isMuted = !getChannelProp(channel, "sound").asInt() || state.isWaiting;
 	const int count = _movie->_frames.size();
 	const uint32 now = g_system->getMillis();
 	const Common::String mode = getChannelProp(channel, "playbackMode").asString();
@@ -520,7 +528,9 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 		if (player.hasStarted()) {
 			player.goToFrame(player.getMain(), 0);
 		} else {
-			player.getMain()->isPlaying = !getChannelProp(channel, "pausedAtStart").asInt();
+			state.isWaiting = getChannelProp(channel, "pausedAtStart").asInt() != 0;
+			player._isMuted |= state.isWaiting;
+			player.getMain()->isPlaying = !state.isWaiting;
 			player.start(*_movie);
 		}
 		state.isRewound = false;
@@ -561,11 +571,25 @@ void FlashCastMember::play(Channel *channel) {
 	FlashSpriteState &state = update(channel);
 	state.isPaused = false;
 	Flash::Clip &main = *state.player.getMain();
+	if (state.isWaiting) {	// Now the sounds of the first frame begin
+		state.isWaiting = false;
+		main.isPlaying = true;
+		state.player._isMuted = !getChannelProp(channel, "sound").asInt();
+		state.player.startSounds(state.player.getMain(), main.frame);
+		return;
+	}
 	if (main.isPlaying)
 		return;
 	if (!getChannelProp(channel, "loop").asInt() && main.frame >= (int)_movie->_frames.size() - 1)
 		goToFrame(channel, 0);
 	main.isPlaying = true;
+}
+
+void FlashCastMember::stop(Channel *channel, bool isSilent) {
+	Flash::Player &player = update(channel).player;
+	player.setPlaying(player.getMain(), false);
+	if (isSilent)
+		player._sounds->stop();
 }
 
 void FlashCastMember::goToFrame(Channel *channel, int frame) {

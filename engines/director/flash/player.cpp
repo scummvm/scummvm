@@ -46,6 +46,8 @@ static uint findChild(const Clip &clip, uint16 depth) {
 // Its actions do not run any more
 void Player::remove(Clip &clip) {
 	clip.isRemoved = true;
+	if (_sounds)
+		_sounds->stopStream(&clip);
 	for (auto &child : clip.children)
 		remove(*child);
 }
@@ -129,6 +131,7 @@ void Player::place(Clip &clip, const Placement &placement) {
 			child->name = Common::String::format("instance%u", ++_nameCount);
 		child->frames = &placement.character->frames;
 		showFrame(child, 0);
+		startSounds(child, 0);
 		queueActions(child, 0);
 	}
 }
@@ -185,6 +188,23 @@ void Player::showFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	_changes++;
 }
 
+void Player::setPlaying(const Common::SharedPtr<Clip> &clip, bool isPlaying) {
+	clip->isPlaying = isPlaying;
+	if (!isPlaying && _sounds)
+		_sounds->stopStream(clip.get());
+}
+
+// shortcut: the frames follow the clock, not the stream. Matters if the clock and the mixer drift apart
+void Player::startSounds(const Common::SharedPtr<Clip> &clip, int frame) {
+	if (!_sounds || _isMuted || frame < 0 || frame >= (int)clip->frames->size())
+		return;
+	const Frame &current = (*clip->frames)[frame];
+	for (auto &start : current.sounds)
+		_sounds->start(start);
+	if (clip->isPlaying && !current.streamBlock.empty())
+		_sounds->startStream(clip.get(), *clip->frames, frame);
+}
+
 void Player::queueActions(const Common::SharedPtr<Clip> &clip, int frame) {
 	if (!_areActionsEnabled || frame < 0 || frame >= (int)clip->frames->size())
 		return;
@@ -202,7 +222,10 @@ void Player::goToFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	frame = CLIP<int>(frame, 0, clip->frames->size() - 1);
 	if (frame == clip->frame)
 		return;	// It has already run its actions
+	if (frame != clip->frame + 1 && _sounds)
+		_sounds->stopStream(clip.get());
 	showFrame(clip, frame);
+	startSounds(clip, frame);
 	queueActions(clip, frame);
 }
 
@@ -230,7 +253,7 @@ void Player::step(bool isLooping) {
 		else if (clip->frame > 0 && (isLooping || clip != _main))
 			goToFrame(clip, 0);
 		else
-			clip->isPlaying = false;
+			setPlaying(clip, false);
 	}
 	runActions();
 }
@@ -255,6 +278,8 @@ Common::SharedPtr<Clip> Player::getTimeline(const Common::SharedPtr<Clip> &clip)
 void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange change) {
 	static const ButtonState states[] = { kButtonOverUp, kButtonIdle, kButtonOverDown, kButtonOverUp, kButtonOutDown, kButtonOverDown, kButtonIdle, kButtonOverDown, kButtonIdle };
 	setButtonState(*button, states[change]);
+	if (_sounds && !_isMuted && change < ARRAYSIZE(button->character->buttonSounds))
+		_sounds->start(button->character->buttonSounds[change]);
 	const Common::SharedPtr<Clip> timeline = getTimeline(button);
 	for (auto &action : button->character->buttonActions) {
 		if (!_areActionsEnabled || !timeline || !(action.conditions & 1 << change))
@@ -384,17 +409,21 @@ void Player::runAction(QueuedAction action) {
 		} else if (!clip) {
 			// The target does not exist
 		} else if (code == kPlay || code == kStop) {
-			clip->isPlaying = code == kPlay;
+			setPlaying(clip, code == kPlay);
 		} else if (code == kNextFrame || code == kPreviousFrame || code == kGoToFrame || code == kGoToLabel) {
 			int frame = clip->frame + (code == kNextFrame ? 1 : -1);
 			if (code == kGoToFrame)
 				frame = size >= 2 ? READ_LE_UINT16(&actions[pos]) : clip->frame;
 			else if (code == kGoToLabel)
 				frame = _movie->findLabel(*clip->frames, text);
-			clip->isPlaying = false;
+			setPlaying(clip, false);
 			if (frame >= 0 || code != kGoToLabel)
 				goToFrame(clip, frame);
-		} else if (code != kStopSounds && code != kToggleQuality && code != kWaitForFrame) {
+		} else if (code == kStopSounds) {
+			// shortcut: only those of this sprite, others are also silent in the original
+			if (_sounds)
+				_sounds->stop();
+		} else if (code != kToggleQuality && code != kWaitForFrame) {
 			_hasMissingActions = true;
 		}
 		pos += size;
