@@ -1168,6 +1168,8 @@ expr_noeq: simpleexpr
 
 sprite: tSPRITE expr tINTERSECTS simpleexpr	{ $$ = new IntersectsNode($expr, $simpleexpr); }
 	| tSPRITE expr tWITHIN simpleexpr		{ $$ = new WithinNode($expr, $simpleexpr); }
+	// shortcut: before an operator the lines above win, as in Director 4 to 6. Since 7 `sprite 1 & "a"` is `(sprite 1) & "a"`
+	| tSPRITE simpleexpr[arg]				{ $$ = new SpriteNode($arg); }
 	;
 
 exprlist: /* empty */						{ $$ = new NodeList; }

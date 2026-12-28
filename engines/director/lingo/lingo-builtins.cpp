@@ -5432,7 +5432,10 @@ void LB::b_script(int nargs) {
 void LB::b_sprite(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res;
-	if (d.type != STRING) {
+	if (d.type == SPRITEREF) {
+		g_lingo->push(d);
+		return;
+	} else if (d.type != STRING) {
 		res = Datum(d.asInt());
 	} else {
 		res = Datum(g_director->getCurrentMovie()->getScore()->getSpriteByName(d.asString()));
