@@ -1624,10 +1624,16 @@ void Process::enableUser() {
 void Process::addMouseArea() {
 	Common::String onLeave = popString();
 	Common::String onEnter = popString();
-	Common::String name = popString();
+	int regionId = pop();
+	Common::String name = getString(regionId);
 
 	debug("addMouseArea (region: %s) %s %s", name.c_str(), onEnter.c_str(), onLeave.c_str());
-	RegionPtr region = _engine->loadRegion(name);
+	RegionPtr region = regionId == -1 ? _object->region() : _engine->loadRegion(name);
+	if (!region) {
+		warning("addMouseArea: no region");
+		push((int32)-1);
+		return;
+	}
 	debug("region: %s", region->toString().c_str());
 
 	int32 value = _engine->_mouseMap.add(MouseRegion(region, onEnter, onLeave));
