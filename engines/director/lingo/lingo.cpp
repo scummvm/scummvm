@@ -281,7 +281,7 @@ LingoArchive::~LingoArchive() {
 }
 
 ScriptContext *LingoArchive::getScriptContext(ScriptType type, uint16 id) {
-	if (!scriptContexts[type].contains(id)) {
+	if (type == kNoneScript || !scriptContexts[type].contains(id)) {
 		return nullptr;
 	}
 	return scriptContexts[type][id];
@@ -404,6 +404,9 @@ void LingoArchive::patchCode(const Common::U32String &code, ScriptType type, uin
 void LingoArchive::addCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName, uint32 preprocFlags) {
 	debugC(1, kDebugCompile, "LingoArchive::addCode: Add code for type %s(%d) with id %d in '%s%s'\n"
 			"***********\n%s\n\n***********", scriptType2str(type), type, id, utf8ToPrintable(g_director->getCurrentPath()).c_str(), utf8ToPrintable(cast->getMacName()).c_str(), formatStringForDump(code.encode()).c_str());
+
+	if (type == kNoneScript)
+		return;
 
 	if (getScriptContext(type, id)) {
 		// Replace the pre-existing context but warn about it.

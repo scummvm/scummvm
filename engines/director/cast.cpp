@@ -1801,7 +1801,8 @@ void Cast::loadLingoContext(Common::SeekableReadStreamEndian &stream) {
 		// actually define scripts
 		for (auto &it : _lingoArchive->lctxContexts) {
 			ScriptContext *script = it._value;
-			if (script->_id >= 0 && !script->isFactory()) {
+			// Members can have a script without a type, nothing calls that
+			if (script->_id >= 0 && !script->isFactory() && script->_scriptType != kNoneScript) {
 				if (_lingoArchive->getScriptContext(script->_scriptType, script->_id)) {
 					error("Cast::loadLingoContext: Script already defined for type %s, id %d", scriptType2str(script->_scriptType), script->_id);
 				}
