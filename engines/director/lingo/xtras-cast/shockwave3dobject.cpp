@@ -144,6 +144,7 @@ static const int kMaxMeshSize = 1 << 20;
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
 #define RANGES (TYPE(kColorRange) | TYPE(kSizeRange) | TYPE(kBlendRange))
+#define DEFORMED (TYPE(kDeformMesh) | TYPE(kDeformFace))	// A face has the lists of its whole mesh
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ ((1 << kListCount) - 1) | TYPE(kParticle) | TYPE(kMesh), "name",					kName, false },
@@ -256,13 +257,13 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kMeshDeform),		"mesh",					kDeformedMesh, false },
 	{ TYPE(kDeformFace),		"neighbor",				kNeighbor, false },
 	{ TYPE(kMeshDeform),		"face",					kFace, false },
-	{ TYPE(kMesh) | TYPE(kDeformMesh), "vertexList",			kVertexList, false },
-	{ TYPE(kMesh) | TYPE(kDeformMesh), "normalList",			kNormalList, false },
-	{ TYPE(kMesh) | TYPE(kDeformMesh), "colorList",			kColorList, false },
-	{ TYPE(kMesh) | TYPE(kMeshLayer) | TYPE(kDeformMesh) | TYPE(kDeformLayer), "textureCoordinateList", kTexCoordList, false },
-	{ TYPE(kMesh) | TYPE(kMeshLayer) | TYPE(kDeformMesh) | TYPE(kDeformLayer), "texcoordList",	kTexCoordList, false },
+	{ TYPE(kMesh) | DEFORMED, "vertexList",			kVertexList, false },
+	{ TYPE(kMesh) | DEFORMED, "normalList",			kNormalList, false },
+	{ TYPE(kMesh) | DEFORMED, "colorList",			kColorList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer) | DEFORMED | TYPE(kDeformLayer), "textureCoordinateList", kTexCoordList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer) | DEFORMED | TYPE(kDeformLayer), "texcoordList",	kTexCoordList, false },
 	{ TYPE(kMesh) | TYPE(kDeformMesh), "face",					kFace, false },
-	{ TYPE(kMesh) | TYPE(kMeshFace) | TYPE(kDeformMesh), "textureLayer",	kMeshTextureLayer, false },
+	{ TYPE(kMesh) | TYPE(kMeshFace) | DEFORMED, "textureLayer",	kMeshTextureLayer, false },
 	{ TYPE(kMeshFace),			"vertices",				kFaceVertices, false },
 	{ TYPE(kMeshFace),			"normals",				kFaceNormals, false },
 	{ TYPE(kMeshFace),			"colors",				kFaceColors, false },
@@ -1669,7 +1670,7 @@ void Shockwave3DObject::setMeshElement(int prop, uint index, const Datum &value)
 	Math::Vector4d color;
 	switch (prop) {
 	case kVertexList:
-		if (getVector(value, (*lists.positions)[index]) && _type == kDeformMesh && lists.positions == &getDeformedMesh()->positions)
+		if (getVector(value, (*lists.positions)[index]) && _type >= kDeformMesh && lists.positions == &getDeformedMesh()->positions)
 			getResource()->hasNewBounds = true;
 		break;
 	case kNormalList:
@@ -1703,7 +1704,7 @@ bool Shockwave3DObject::getFaceVertices(Datum &list) const {
 Datum Shockwave3DObject::getMeshProp(int prop) {
 	Datum list = makeList();
 	if (_type >= kMeshDeform && (prop == kFace || prop == kMeshTextureLayer))
-		return _type == kDeformMesh ? getMeshElement(prop, 0) : Datum();
+		return _type == kMeshDeform ? Datum() : getMeshElement(prop, 0);
 	if (prop == kDeformedMesh)	// The first one, without an index
 		return getMeshElement(prop, 0);
 	if (prop < kFaceVertices) {
@@ -1860,7 +1861,7 @@ bool Shockwave3DObject::registerScript(const Common::Array<Datum> &args) {
 }
 
 bool Shockwave3DObject::addMeshLayer() {
-	W3DMesh *mesh = _type == kDeformMesh || _type == kDeformLayer ? getDeformedMesh() : nullptr;
+	W3DMesh *mesh = _type >= kDeformMesh ? getDeformedMesh() : nullptr;
 	if (!mesh)
 		return false;
 	mesh->texCoords.push_back(Common::Array<Math::Vector2d>());
