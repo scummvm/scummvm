@@ -741,7 +741,8 @@ int MacFontManager::registerFontName(Common::String name, int preferredId) {
 		info->lang = Common::JA_JPN;
 		info->encoding = Common::kWindows932; // default to Shift JIS
 	} else {
-		info->encoding = Common::kMacRoman;
+		// A Windows font of the game has its own characters above 127
+		info->encoding = _winFontRegistry.contains(name) ? Common::kWindows1252 : Common::kMacRoman;
 	}
 	_fontInfo[id] = info;
 	_fontIds[name] = id;
