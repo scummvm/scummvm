@@ -24,6 +24,8 @@
 #include "common/system.h"
 #include "common/macresman.h"
 
+#include "engines/util.h"
+
 #include "graphics/macgui/mactext.h"
 #include "graphics/macgui/macwindowmanager.h"
 
@@ -673,6 +675,16 @@ void Window::setStageRect(Datum datum) {
 
 	// Unpack rect from datum
 	Common::Rect rect = Common::Rect(datum.u.farr->arr[0].asInt(), datum.u.farr->arr[1].asInt(), datum.u.farr->arr[2].asInt(), datum.u.farr->arr[3].asInt());
+
+	// Without a desktop our screen is only the stage, and has to grow with it
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	const int kMaxSize = 4096;
+	if (this == g_director->getStage() && !g_director->desktopEnabled() && (rect.width() > wm->getWidth() || rect.height() > wm->getHeight()) &&
+			rect.width() <= kMaxSize && rect.height() <= kMaxSize) {
+		rect.moveTo(0, 0);
+		wm->resizeScreen(rect.width(), rect.height());
+		initGraphics(rect.width(), rect.height(), &g_director->_pixelformat);
+	}
 
 	_window->setInnerDimensions(rect);
 }
