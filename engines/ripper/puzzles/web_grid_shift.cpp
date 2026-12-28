@@ -434,10 +434,9 @@ int WebGridShiftPuzzle::findCell(const Common::Point &point) const {
 	return -1;
 }
 
-bool WebGridShiftPuzzle::updateCursor(const Common::Point &point) {
+void WebGridShiftPuzzle::updateCursor(const Common::Point &point) {
 	const int cell = findCell(point);
-	const bool changed = cell != _hoveredCell;
-	if (changed) {
+	if (cell != _hoveredCell) {
 		debugC(2, kDebugInput,
 			"Ripper: web grid shift hover cell=%d previous=%d "
 			"point=%d,%d current=%u",
@@ -449,7 +448,6 @@ bool WebGridShiftPuzzle::updateCursor(const Common::Point &point) {
 	const uint cursor = cell >= 0 && cell != (int)cellIndex(_currentRow, _currentCol) ? kSelectionCursor : kDefaultCursor;
 	_engine->getCursor()->update(cursor);
 	_engine->getCursor()->setVisible(true);
-	return changed;
 }
 
 bool WebGridShiftPuzzle::isSolved() const {
@@ -570,7 +568,7 @@ WebGridShiftPuzzle::Result WebGridShiftPuzzle::run(uint completionFlag) {
 			break;
 
 		const MouseState mouse = _engine->getInput()->publishMouseState();
-		const bool cursorChanged = updateCursor(mouse.position);
+		updateCursor(mouse.position);
 		if (targetCell < 0 && (mouse.pressed & kMouseButtonLeft) != 0)
 			targetCell = findCell(mouse.position);
 
@@ -586,10 +584,8 @@ WebGridShiftPuzzle::Result WebGridShiftPuzzle::run(uint completionFlag) {
 				result = complete(completionFlag) ? kSolved : kLoadFailed;
 				active = false;
 			}
-		} else if (cursorChanged) {
-			presentScreen();
 		} else {
-			// Present unchanged frames so CursorMan flushes per-tick cursor updates.
+			// Flush cursor updates on ticks without a tile move.
 			presentScreen();
 		}
 

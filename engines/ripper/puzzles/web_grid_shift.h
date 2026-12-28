@@ -55,7 +55,7 @@ private:
 	int targetForDirection(uint direction) const;
 	bool runAutoPlay(uint moveLimit, uint completionFlag, Result &result);
 	bool showPreview();
-	bool updateCursor(const Common::Point &point);
+	void updateCursor(const Common::Point &point);
 	int findCell(const Common::Point &point) const;
 	bool isSolved() const;
 	bool complete(uint completionFlag);
