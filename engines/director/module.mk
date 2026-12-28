@@ -69,6 +69,7 @@ MODULE_OBJS = \
 	lingo/lingo-image.o \
 	lingo/lingo-image-shapes.o \
 	lingo/lingo-lex.o \
+	lingo/lingo-matrix.o \
 	lingo/lingo-mci.o \
 	lingo/lingo-object.o \
 	lingo/lingo-patcher.o \

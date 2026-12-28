@@ -32,6 +32,7 @@
 #include "director/castmember/castmember.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-matrix.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-timeout.h"
@@ -341,6 +342,7 @@ void Lingo::initMethods() {
 	}
 	Window::initMethods(windowMethods);
 	LingoValues::initMethods();
+	LingoMatrix::initMethods();
 	LingoSound::initMethods();
 	LingoTimeout::initMethods();
 	ChannelObject::initMethods(channelMethods);
@@ -356,6 +358,7 @@ void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
 	LingoValues::cleanupMethods();
+	LingoMatrix::cleanupMethods();
 	LingoSound::cleanupMethods();
 	LingoTimeout::cleanupMethods();
 	ChannelObject::cleanupMethods();
