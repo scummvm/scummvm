@@ -22,11 +22,14 @@
 #ifndef MAGICTURN_GAME_H
 #define MAGICTURN_GAME_H
 
+#include "math/vector2d.h"
+
 #include "magicturn/camera.h"
 #include "magicturn/input.h"
 #include "magicturn/pathmanager.h"
 #include "magicturn/player.h"
 #include "magicturn/soundmanager.h"
+#include "magicturn/textmanager.h"
 #include "magicturn/world.h"
 
 namespace MagicTurn {
@@ -49,13 +52,22 @@ public:
 	Player _player;
 	PathManager _pathManager;
 	ReadPathManager _readPathManager;
+	TextManager _textManager;
 	Camera _camera;
 	SoundManager _soundManager;
 
 	bool _invertY;
 	uint _stepCount;
+	Math::Vector2d _cursor;
+
+	// Screen effects
+	int _fadeLevel;  // From 0 to 255, which is black
+	int _logoLevel;  // Brightness of the logo, from 0 to 255
+	int _textEffect; // See TextManager::Effect
+	bool _noiseEffect;
 
 private:
+	void moveCursor();
 	void moveCamera();
 };
 

@@ -4,6 +4,7 @@ MODULE_OBJS := \
 	camera.o \
 	collision.o \
 	flight.o \
+	font.o \
 	game.o \
 	gfx.o \
 	house.o \
@@ -16,10 +17,12 @@ MODULE_OBJS := \
 	nresarchive.o \
 	object.o \
 	objparammanager.o \
+	overlay.o \
 	pathmanager.o \
 	player.o \
 	scene.o \
 	soundmanager.o \
+	textmanager.o \
 	world.o
 
 ifdef USE_TINYGL

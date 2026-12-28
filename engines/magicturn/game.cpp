@@ -19,12 +19,16 @@
  *
  */
 
+#include "common/util.h"
+
 #include "magicturn/game.h"
+#include "magicturn/gfx.h"
 
 namespace MagicTurn {
 
 Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _player(_world, rnd), _soundManager(_world, mixer),
-		_invertY(false), _stepCount(0) {
+		_invertY(false), _stepCount(0), _cursor(Renderer::kOriginalWidth / 2, Renderer::kOriginalHeight / 2), _fadeLevel(0),
+		_logoLevel(0), _textEffect(0), _noiseEffect(false) {
 	// In the living room, until there are the scripts
 	_world.getObject(World::kPlayer)->position.set(-4200.0f, -1400.0f, 3400.0f);
 	moveCamera();
@@ -33,6 +37,7 @@ Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _player(_world, rnd
 void Game::step(const Input &input) {
 	_input = input;
 	_stepCount++;
+	moveCursor();
 	_player.update(Player::Controls(_input, _invertY));
 	moveCamera();
 }
@@ -48,6 +53,12 @@ void Game::moveCamera() {
 	Object &camera = *_world.getObject(World::kCamera);
 	camera.position = player.position;
 	camera.setAngles(player.angles);
+}
+
+void Game::moveCursor() {
+	const float kSensitivity = 1.5f;
+	_cursor.setX(CLIP<float>(_cursor.getX() + _input.mouseX * kSensitivity, 0, Renderer::kOriginalWidth - 1));
+	_cursor.setY(CLIP<float>(_cursor.getY() + _input.mouseY * kSensitivity, 0, Renderer::kOriginalHeight - 1));
 }
 
 } // End of namespace MagicTurn

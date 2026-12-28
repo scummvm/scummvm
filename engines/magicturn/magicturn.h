@@ -36,6 +36,7 @@ namespace MagicTurn {
 
 class Game;
 class MaterialManager;
+class Overlay;
 class Renderer;
 class Scene;
 
@@ -82,6 +83,7 @@ private:
 	Common::ScopedPtr<MaterialManager> _materialManager;
 	Common::ScopedPtr<Game> _game;
 	Common::ScopedPtr<Scene> _scene;
+	Common::ScopedPtr<Overlay> _overlay;
 
 	Input _input;
 	uint32 _lastUpdateTime;

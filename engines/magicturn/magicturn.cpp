@@ -33,6 +33,7 @@
 #include "magicturn/input.h"
 #include "magicturn/magicturn.h"
 #include "magicturn/materialmanager.h"
+#include "magicturn/overlay.h"
 #include "magicturn/scene.h"
 
 namespace MagicTurn {
@@ -63,6 +64,7 @@ void MagicTurnEngine::createGame() {
 	_materialManager.reset(new MaterialManager(*_gfx));
 	_game.reset(new Game(_rnd, *_mixer));
 	_scene.reset(new Scene(*_gfx, _game->_world, *_materialManager));
+	_overlay.reset(new Overlay(*_gfx, *_materialManager, _game->_textManager.getFont()));
 }
 
 Common::Error MagicTurnEngine::run() {
@@ -169,6 +171,7 @@ void MagicTurnEngine::updateGame() {
 void MagicTurnEngine::drawFrame() {
 	_gfx->clear();
 	_scene->draw(_game->_camera, _game->_stepCount);
+	_overlay->draw(*_game);
 	_gfx->flipBuffer();
 }
 
