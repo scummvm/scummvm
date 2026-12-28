@@ -37,20 +37,19 @@ int32 GameState::currentRoom = 0;	// 0x18aa
 int32 GameState::cursorX = 0;	// 0x18a2
 int32 GameState::cursorY = 0;	// 0x18a6
 int32 GameState::turnCounter = 0;	// 0x1936
-int32 GameState::scoreBillX = 0;	// 0x19c2
 int32 GameState::scoreCount = 0;	// 0x19c6
 int32 GameState::commandMode = 0;	// 0x19b6
 int32 GameState::graphicsReloadFlag = 0;	// 0x192a
 int32 GameState::doorFront = 0;	// 0x18b2
 int32 GameState::doorEntranceHall = 0;	// 0x18b6
-int32 GameState::door40Animal = 0;	// 0x18ba
-int32 GameState::door40Bedroom = 0;	// 0x18be
-int32 GameState::door40Dark = 0;	// 0x18c2
-int32 GameState::door40Padlock = 0;	// 0x1916
-int32 GameState::door14Termites = 0;	// 0x18c6
-int32 GameState::door14Hinges = 0;	// 0x18ca
+int32 GameState::door40FrontL = 0;	// 0x18ba
+int32 GameState::door40BackL = 0;	// 0x18be
+int32 GameState::door40BackR = 0;	// 0x18c2
+int32 GameState::door40FrontR = 0;	// 0x1916
+int32 GameState::door14Right = 0;	// 0x18c6
+int32 GameState::door14Back = 0;	// 0x18ca
 int32 GameState::doorGarden = 0;	// 0x18ce
-int32 GameState::door19 = 0;	// 0x18d6
+int32 GameState::doorGuestHouse = 0;	// 0x18d6
 int32 GameState::doorAttic = 0;	// 0x18da
 int32 GameState::coffinLid = 0;	// 0x25ba
 int32 GameState::bedroomSelect = 0;	// 0x19ca
@@ -63,12 +62,12 @@ int32 GameState::dog = 0;	// 0x19ae
 int32 GameState::caretaker = 0;	// 0x1992
 int32 GameState::caretakerBeheaded = 0;	// 0x1f3a
 int32 GameState::caretakerSpeakCounter = 0;	// 0x34ea
-int32 GameState::girls16 = 0;	// 0x19f8
+int32 GameState::twins = 0;	// 0x19f8
 int32 GameState::axe = 0;	// 0x194e
 int32 GameState::box = 0;	// 0x18ea
 int32 GameState::key = 0;	// 0x1952
 int32 GameState::matches = 0;	// 0x193a
-int32 GameState::candle58 = 0;	// 0x1946
+int32 GameState::candle = 0;	// 0x1946
 int32 GameState::towel = 0;	// 0x193e
 int32 GameState::dropper = 0;	// 0x1976
 int32 GameState::wateringCan = 0;	// 0x190e
@@ -77,27 +76,27 @@ int32 GameState::bone = 0;	// 0x19aa
 int32 GameState::shovel = 0;	// 0x198e
 int32 GameState::blossom = 0;	// 0x198a
 int32 GameState::inventoryChanged = 0;	// 0x19be
-int32 GameState::platterCover = 0;	// 0x18de
-int32 GameState::kitchenKeyVisible = 0;	// 0x18ee
-int32 GameState::drawer46A = 0;	// 0x18f2
-int32 GameState::drawer46B = 0;	// 0x18f6
-int32 GameState::kitchenWaterValve = 0;	// 0x18fe
-int32 GameState::bathroomValve4445 = 0;	// 0x1902
-int32 GameState::bathroomValve6376 = 0;	// 0x1906
-int32 GameState::kitchenCabinets = 0;	// 0x190a
+int32 GameState::room39PlatterCover = 0;	// 0x18de
+int32 GameState::room35KeyVisible = 0;	// 0x18ee
+int32 GameState::room46DrawerA = 0;	// 0x18f2
+int32 GameState::room46DrawerB = 0;	// 0x18f6
+int32 GameState::room35WaterValve = 0;	// 0x18fe
+int32 GameState::room44Valve = 0;	// 0x1902
+int32 GameState::room63Valve = 0;	// 0x1906
+int32 GameState::room35Cabinets = 0;	// 0x190a
 int32 GameState::room52Drawer1 = 0;	// 0x191a
 int32 GameState::room52Drawer2 = 0;	// 0x191e
 int32 GameState::room52Drawer3 = 0;	// 0x1922
-int32 GameState::panel71 = 0;	// 0x1942
-int32 GameState::candle49 = 0;	// 0x197a
-int32 GameState::plant52Watered = 0;	// 0x197e
-int32 GameState::plant52 = 0;	// 0x1986
-int32 GameState::painting52 = 0;	// 0x1996
-int32 GameState::testtube = 0;	// 0x199e
-int32 GameState::fire34 = 0;	// 0x19a2
-int32 GameState::grave55 = 0;	// 0x19a6
-int32 GameState::mirror46 = 0;	// 0x19d2
-int32 GameState::fileCabinetTrap = 0;	// 0x19fc
+int32 GameState::room71Panel = 0;	// 0x1942
+int32 GameState::room49Candle = 0;	// 0x197a
+int32 GameState::room52PlantWatered = 0;	// 0x197e
+int32 GameState::room52Plant = 0;	// 0x1986
+int32 GameState::room52Painting = 0;	// 0x1996
+int32 GameState::room49Ttube = 0;	// 0x199e
+int32 GameState::room34Fire = 0;	// 0x19a2
+int32 GameState::room55Grave = 0;	// 0x19a6
+int32 GameState::room46Mirror = 0;	// 0x19d2
+int32 GameState::room49Trap = 0;	// 0x19fc
 int32 GameState::selectedItem = 0;	// 0x2b7a
 int32 GameState::animCounter = 0;	// 0x18fa
 int32 GameState::slideCounter = 0;	// 0x1966
@@ -121,20 +120,19 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "cursorX", &GameState::cursorX },	// 0x18a2
 	{ "cursorY", &GameState::cursorY },	// 0x18a6
 	{ "turnCounter", &GameState::turnCounter },	// 0x1936
-	{ "scoreBillX", &GameState::scoreBillX },	// 0x19c2
 	{ "scoreCount", &GameState::scoreCount },	// 0x19c6
 	{ "commandMode", &GameState::commandMode },	// 0x19b6
 	{ "graphicsReloadFlag", &GameState::graphicsReloadFlag },	// 0x192a
 	{ "doorFront", &GameState::doorFront },	// 0x18b2
 	{ "doorEntranceHall", &GameState::doorEntranceHall },	// 0x18b6
-	{ "door40Animal", &GameState::door40Animal },	// 0x18ba
-	{ "door40Bedroom", &GameState::door40Bedroom },	// 0x18be
-	{ "door40Dark", &GameState::door40Dark },	// 0x18c2
-	{ "door40Padlock", &GameState::door40Padlock },	// 0x1916
-	{ "door14Termites", &GameState::door14Termites },	// 0x18c6
-	{ "door14Hinges", &GameState::door14Hinges },	// 0x18ca
+	{ "door40FrontL", &GameState::door40FrontL },	// 0x18ba
+	{ "door40BackL", &GameState::door40BackL },	// 0x18be
+	{ "door40BackR", &GameState::door40BackR },	// 0x18c2
+	{ "door40FrontR", &GameState::door40FrontR },	// 0x1916
+	{ "door14Right", &GameState::door14Right },	// 0x18c6
+	{ "door14Back", &GameState::door14Back },	// 0x18ca
 	{ "doorGarden", &GameState::doorGarden },	// 0x18ce
-	{ "door19", &GameState::door19 },	// 0x18d6
+	{ "doorGuestHouse", &GameState::doorGuestHouse },	// 0x18d6
 	{ "doorAttic", &GameState::doorAttic },	// 0x18da
 	{ "coffinLid", &GameState::coffinLid },	// 0x25ba
 	{ "bedroomSelect", &GameState::bedroomSelect },	// 0x19ca
@@ -147,12 +145,12 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "caretaker", &GameState::caretaker },	// 0x1992
 	{ "caretakerBeheaded", &GameState::caretakerBeheaded },	// 0x1f3a
 	{ "caretakerSpeakCounter", &GameState::caretakerSpeakCounter },	// 0x34ea
-	{ "girls16", &GameState::girls16 },	// 0x19f8
+	{ "twins", &GameState::twins },	// 0x19f8
 	{ "axe", &GameState::axe },	// 0x194e
 	{ "box", &GameState::box },	// 0x18ea
 	{ "key", &GameState::key },	// 0x1952
 	{ "matches", &GameState::matches },	// 0x193a
-	{ "candle58", &GameState::candle58 },	// 0x1946
+	{ "candle", &GameState::candle },	// 0x1946
 	{ "towel", &GameState::towel },	// 0x193e
 	{ "dropper", &GameState::dropper },	// 0x1976
 	{ "wateringCan", &GameState::wateringCan },	// 0x190e
@@ -161,27 +159,27 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "shovel", &GameState::shovel },	// 0x198e
 	{ "blossom", &GameState::blossom },	// 0x198a
 	{ "inventoryChanged", &GameState::inventoryChanged },	// 0x19be
-	{ "platterCover", &GameState::platterCover },	// 0x18de
-	{ "kitchenKeyVisible", &GameState::kitchenKeyVisible },	// 0x18ee
-	{ "drawer46A", &GameState::drawer46A },	// 0x18f2
-	{ "drawer46B", &GameState::drawer46B },	// 0x18f6
-	{ "kitchenWaterValve", &GameState::kitchenWaterValve },	// 0x18fe
-	{ "bathroomValve4445", &GameState::bathroomValve4445 },	// 0x1902
-	{ "bathroomValve6376", &GameState::bathroomValve6376 },	// 0x1906
-	{ "kitchenCabinets", &GameState::kitchenCabinets },	// 0x190a
+	{ "room39PlatterCover", &GameState::room39PlatterCover },	// 0x18de
+	{ "room35KeyVisible", &GameState::room35KeyVisible },	// 0x18ee
+	{ "room46DrawerA", &GameState::room46DrawerA },	// 0x18f2
+	{ "room46DrawerB", &GameState::room46DrawerB },	// 0x18f6
+	{ "room35WaterValve", &GameState::room35WaterValve },	// 0x18fe
+	{ "room44Valve", &GameState::room44Valve },	// 0x1902
+	{ "room63Valve", &GameState::room63Valve },	// 0x1906
+	{ "room35Cabinets", &GameState::room35Cabinets },	// 0x190a
 	{ "room52Drawer1", &GameState::room52Drawer1 },	// 0x191a
 	{ "room52Drawer2", &GameState::room52Drawer2 },	// 0x191e
 	{ "room52Drawer3", &GameState::room52Drawer3 },	// 0x1922
-	{ "panel71", &GameState::panel71 },	// 0x1942
-	{ "candle49", &GameState::candle49 },	// 0x197a
-	{ "plant52Watered", &GameState::plant52Watered },	// 0x197e
-	{ "plant52", &GameState::plant52 },	// 0x1986
-	{ "painting52", &GameState::painting52 },	// 0x1996
-	{ "testtube", &GameState::testtube },	// 0x199e
-	{ "fire34", &GameState::fire34 },	// 0x19a2
-	{ "grave55", &GameState::grave55 },	// 0x19a6
-	{ "mirror46", &GameState::mirror46 },	// 0x19d2
-	{ "fileCabinetTrap", &GameState::fileCabinetTrap },	// 0x19fc
+	{ "room71Panel", &GameState::room71Panel },	// 0x1942
+	{ "room49Candle", &GameState::room49Candle },	// 0x197a
+	{ "room52PlantWatered", &GameState::room52PlantWatered },	// 0x197e
+	{ "room52Plant", &GameState::room52Plant },	// 0x1986
+	{ "room52Painting", &GameState::room52Painting },	// 0x1996
+	{ "room49Ttube", &GameState::room49Ttube },	// 0x199e
+	{ "room34Fire", &GameState::room34Fire },	// 0x19a2
+	{ "room55Grave", &GameState::room55Grave },	// 0x19a6
+	{ "room46Mirror", &GameState::room46Mirror },	// 0x19d2
+	{ "room49Trap", &GameState::room49Trap },	// 0x19fc
 	{ "selectedItem", &GameState::selectedItem },	// 0x2b7a
 	{ "animCounter", &GameState::animCounter },	// 0x18fa
 	{ "slideCounter", &GameState::slideCounter },	// 0x1966
@@ -194,12 +192,11 @@ static const GameVarDef kGameVarDefs[] = {
 	{ "examineInvFlag", &GameState::examineInvFlag },	// 0x4688
 };
 
-static const int kNumGameVars = 75;
+static const int kNumGameVars = 74;
 
 void GameState::reset() {
 	for (int i = 0; i < kNumGameVars; i++)
 		*kGameVarDefs[i].ptr = 0;
-	scoreBillX = 2;	// 0x19c2 — original new-game init (see field comment)
 }
 
 // Savegame serialization: the same table walk as reset() — every game var
@@ -245,8 +242,8 @@ static const GameState::InventorySlotState kWateringCanStates[] = {
 	{ 4, "FILLCAN.PIX", 359, 85 },  // lm0x2e44
 };
 
-// CANDLE (id 5) — GameState::candle58 (0x1946)
-static const GameState::InventorySlotState kCandle58States[] = {
+// CANDLE (id 5) — GameState::candle (0x1946)
+static const GameState::InventorySlotState kCandleStates[] = {
 	{ 2, "CANDLE.PIX", 340, 80 },  // lm0x2e87
 	{ 4, "LITCAN.PIX", 340, 80 },  // lm0x2eca
 };
@@ -290,7 +287,7 @@ const GameState::InventorySlot GameState::kInventorySlots[] = {
 	{ &GameState::box, ARRAYSIZE(kBoxStates), kBoxStates },  // BOX
 	{ &GameState::matches, ARRAYSIZE(kMatchesStates), kMatchesStates },  // MBOX
 	{ &GameState::wateringCan, ARRAYSIZE(kWateringCanStates), kWateringCanStates },  // CAN
-	{ &GameState::candle58, ARRAYSIZE(kCandle58States), kCandle58States },  // CANDLE
+	{ &GameState::candle, ARRAYSIZE(kCandleStates), kCandleStates },  // CANDLE
 	{ &GameState::towel, ARRAYSIZE(kTowelStates), kTowelStates },  // TOWEL
 	{ &GameState::dropper, ARRAYSIZE(kDropperStates), kDropperStates },  // DROPPER
 	{ &GameState::blossom, ARRAYSIZE(kBlossomStates), kBlossomStates },  // POD

@@ -567,7 +567,7 @@ void Command::runOperate(int x, int y, CommandResult &r) {
 
 	// lm0xdc04 carrying check: in the panel with no items held at all.
 	if (GameState::axe == 0 && GameState::key == 0 && GameState::box == 0 &&
-	    GameState::matches == 0 && GameState::wateringCan == 0 && GameState::candle58 == 0 &&
+	    GameState::matches == 0 && GameState::wateringCan == 0 && GameState::candle == 0 &&
 	    GameState::towel == 0 && GameState::dropper == 0 && GameState::shovel == 0 &&
 	    GameState::blossom == 0 && GameState::bone == 0) {
 		r.message = "You aren't carrying anything!";
@@ -608,13 +608,13 @@ void Command::runOperate(int x, int y, CommandResult &r) {
 			return;
 		}
 		// lm0xdea8
-		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle58 == 2) {
+		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle == 2) {
 			GameState::selectedItem = 17;
 			r.message = kOperateSelectPrompt[17];
 			return;
 		}
 		// lm0xdf29
-		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle58 == 4) {
+		if (Common::Rect(325, 75, 350, 100).contains(x, y) && GameState::candle == 4) {
 			GameState::selectedItem = 18;
 			r.message = kOperateSelectPrompt[18];
 			return;
@@ -714,7 +714,7 @@ void Command::runOperate(int x, int y, CommandResult &r) {
 	if (GameState::selectedItem == 5 && Common::Rect(325, 75, 350, 100).contains(x, y)) {
 		r.message = "The match lights the candle.";
 		GameState::selectedItem = 0;
-		GameState::candle58 = 3;
+		GameState::candle = 3;
 		r.incrementTurn = true;
 		return;
 	}

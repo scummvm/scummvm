@@ -54,22 +54,21 @@ public:
 	static int32 cursorX;	// 0x18a2 — cursor X (screen pixels, clamped to [2,600] by the original)
 	static int32 cursorY;	// 0x18a6 — cursor Y (screen pixels, clamped to [2,330] by the original)
 	static int32 turnCounter;	// 0x1936 — turn counter (one per action, incremented at the event-hub tail lm0x0986); drives the timed events at turns 40/100/150/1000 (the doom clock)
-	static int32 scoreBillX;	// 0x19c2 — X position of the next score dollar bill (original v19c2: new-game init 2.0 at lm0x04f8/lm0xee1a, += 10.0 per bill at lm0x3195-0x319f); the composer bill block PUTs each bill at (v19c2, 200)
-	static int32 scoreCount;	// 0x19c6 — score counter = number of dollar bills drawn (original v19c6: incremented only by the composer bill block lm0x31a2-0x31ac, zeroed at new game lm0xee27; touched nowhere else)
+	static int32 scoreCount;	// 0x19c6 — score counter = number of dollar bills drawn (original v19c6: incremented only by the composer bill block lm0x31a2-0x31ac, zeroed at new game lm0xee27; touched nowhere else). The original bill x (v19c2) is exactly 2 + 10 * scoreCount — init 2.0 (lm0x04f8/lm0xee1a), += 10.0 per bill (lm0x3195-0x319f, constant DS:0x1bf6 = 10.0) — so the engine derives it at render time (bill i at 2 + 10 * i) instead of storing it
 	static int32 commandMode;	// 0x19b6 — command mode: 0=examine, 1=load game, 2=computer access-code dialog (set by the room-49 operate rule)
 	static int32 graphicsReloadFlag;	// 0x192a — graphics reload flag: set to 1 on the reload path (lm0x0ff1), cleared at lm0xed5a, checked at lm0x1ecf; used in PIX filename construction
 
 	// ----- Doors and passages -----
 	static int32 doorFront;	// 0x18b2 — room 1 (Porch) front door: 0=closed, Open sets 1, composer promotes 1->2
 	static int32 doorEntranceHall;	// 0x18b6 — room 2 (Entrance Hall) door: go rules test ==0 -> "You can't walk through the door!"
-	static int32 door40Animal;	// 0x18ba — room 40 animal-head door: 0=closed, 1=open, 2=open and passable (go rules require >1); leads to bedroom 42/43 via bedroomSelect
-	static int32 door40Bedroom;	// 0x18be — room 40 bedroom door: 0=closed, >1=passable (leads to room 46)
-	static int32 door40Dark;	// 0x18c2 — room 40 third door: 0=closed, >1=passable (leads to room 52)
-	static int32 door40Padlock;	// 0x1916 — room 40 padlocked door D: 0=locked, >0=unlocked (operate with key state 3); leads to room 65
-	static int32 door14Termites;	// 0x18c6 — room 14 termite-infested door: 0=closed, >0=open (leads to room 23)
-	static int32 door14Hinges;	// 0x18ca — room 14 tarnished-hinges door: 0=closed, >0=open (leads to study 32/33 via studySelect)
+	static int32 door40FrontL;	// 0x18ba — room 40 animal-head door: 0=closed, 1=open, 2=open and passable (go rules require >1); leads to bedroom 42/43 via bedroomSelect
+	static int32 door40BackL;	// 0x18be — room 40 bedroom door: 0=closed, >1=passable (leads to room 46)
+	static int32 door40BackR;	// 0x18c2 — room 40 third door: 0=closed, >1=passable (leads to room 52)
+	static int32 door40FrontR;	// 0x1916 — room 40 padlocked door D: 0=locked, >0=unlocked (operate with key state 3); leads to room 65
+	static int32 door14Right;	// 0x18c6 — room 14 termite-infested door: 0=closed, >0=open (leads to room 23)
+	static int32 door14Back;	// 0x18ca — room 14 tarnished-hinges door: 0=closed, >0=open (leads to study 32/33 via studySelect)
 	static int32 doorGarden;	// 0x18ce — garden door: opened from the room 23 (Garden) panel button; examine room 53 reads it ("The door is closed" / "leads into darkness")
-	static int32 door19;	// 0x18d6 — room 19 (Guest House) door: 0=closed, 1=open (leads to room 58)
+	static int32 doorGuestHouse;	// 0x18d6 — room 19 (Guest House) door: 0=closed, 1=open (leads to room 58)
 	static int32 doorAttic;	// 0x18da — room 8 (Attic) door: 0=closed, 1=open; leads to room 63 (girlState==0) or room 76 (girlState>0)
 	static int32 coffinLid;	// 0x25ba — room 69 (Attic) coffin lid: 0=closed (exit to room 8), 1=open (exit to room 28 — DEATH)
 	static int32 bedroomSelect;	// 0x19ca — selects twin bedroom 42 (0) vs 43 (1) behind room-40 door A and on the 44/45 return passage
@@ -84,14 +83,14 @@ public:
 	static int32 caretaker;	// 0x1992 — caretaker state (room 13 cemetery): 0=digging (overlay shown), !=0=gone
 	static int32 caretakerBeheaded;	// 0x1f3a — room 21 caretaker: 0=alive (go/take there -> DEATH room 22), 1=beheaded with the axe (the shovel then becomes obtainable)
 	static int32 caretakerSpeakCounter;	// 0x34ea — speak-attempt counter for the hard-of-hearing caretaker in room 21 (1="Huh? Speak up!", 2="What? I can't hear a word you said.")
-	static int32 girls16;	// 0x19f8 — room 16 little-girls flag: 1 while turnCounter<=100 (recomputed by the composer every pass); go/operate/hit while 1 -> DEATH room 79
+	static int32 twins;	// 0x19f8 — room 16 little-girls flag: 1 while turnCounter<=100 (recomputed by the composer every pass); go/operate/hit while 1 -> DEATH room 79
 
 	// ----- Inventory items (slot state machine: 0=absent, 1=taken, 2=in inventory; 3/5=pending, 4/6=variant) -----
 	static int32 axe;	// 0x194e — axe: 0=in room 75, 1=taken, 2=in inventory
 	static int32 box;	// 0x18ea — box: 0=in room 46 drawer, 1=taken, 2=in inventory (locked)
 	static int32 key;	// 0x1952 — key: 0=in room 35 cabinet, 1=taken, 2=in inventory, 3=used on the room 40 padlock
 	static int32 matches;	// 0x193a — matches: 0=in pantry (room 60), 1=taken, 2=in inventory closed, 3=open-pending, 4=open
-	static int32 candle58;	// 0x1946 — candle: 0=on room 58 nightstand, 1=taken, 2=in inventory unlit, 3=lit-pending, 4=lit
+	static int32 candle;	// 0x1946 — candle: 0=on room 58 nightstand, 1=taken, 2=in inventory unlit, 3=lit-pending, 4=lit
 	static int32 towel;	// 0x193e — towel: 0=on rack (rooms 63/76), 1=taken, 2=in inventory
 	static int32 dropper;	// 0x1976 — dropper: 0=on floor (room 12), 1=taken, 2=empty, 3=red-pending, 4=red liquid, 5=green-pending, 6=green liquid
 	static int32 wateringCan;	// 0x190e — water can: 0=in garden (room 23), 1=taken, 2=in inventory empty, 3=filled-pending, 4=full
@@ -102,27 +101,27 @@ public:
 	static int32 inventoryChanged;	// 0x19be — score trigger flag (original v19be): set to 1.0 by the 15 scoring actions — 12 command rules plus the key/box/towel inventory-slot draws in the composer slot machine (lm0x2d03/0x2d50/0x2f2f); the composer bill block (lm0x3164-0x31ac) then PUTs a dollar bill at (v19c2, 200), advances v19c2 by 10, increments v19c6 and clears the flag
 
 	// ----- Room features and puzzle state -----
-	static int32 platterCover;	// 0x18de — room 39 serving platter cover: 0=on, 1=off (ghost event), 2=ghost event stage 2
-	static int32 kitchenKeyVisible;	// 0x18ee — room 35: 1=key visible in the open cabinet (take requires ==1; taking clears it and sets kitchenCabinets=2, key=1)
-	static int32 drawer46A;	// 0x18f2 — room 46 drawer A (box drawer): 0=closed, !=0=open
-	static int32 drawer46B;	// 0x18f6 — room 46 drawer B: 0=closed, !=0=open (empty)
-	static int32 kitchenWaterValve;	// 0x18fe — room 35 water valve: 0=off, 1=on ("The water won't shut off.")
-	static int32 bathroomValve4445;	// 0x1902 — rooms 44/45 water valve: 0=off, 1=on
-	static int32 bathroomValve6376;	// 0x1906 — rooms 63/76 water valve: 0=off, 1=on
-	static int32 kitchenCabinets;	// 0x190a — room 35 cabinet state: 1=key visible, 2=cab1 open, 3=cab2 open, 4=cab1 closed, 5=cab2 closed
+	static int32 room39PlatterCover;	// 0x18de — room 39 serving platter cover: 0=on, 1=off (ghost event), 2=ghost event stage 2
+	static int32 room35KeyVisible;	// 0x18ee — room 35: 1=key visible in the open cabinet (take requires ==1; taking clears it and sets kitchenCabinets=2, key=1)
+	static int32 room46DrawerA;	// 0x18f2 — room 46 drawer A (box drawer): 0=closed, !=0=open
+	static int32 room46DrawerB;	// 0x18f6 — room 46 drawer B: 0=closed, !=0=open (empty)
+	static int32 room35WaterValve;	// 0x18fe — room 35 water valve: 0=off, 1=on ("The water won't shut off.")
+	static int32 room44Valve;	// 0x1902 — rooms 44/45 water valve: 0=off, 1=on
+	static int32 room63Valve;	// 0x1906 — rooms 63/76 water valve: 0=off, 1=on
+	static int32 room35Cabinets;	// 0x190a — room 35 cabinet state: 1=key visible, 2=cab1 open, 3=cab2 open, 4=cab1 closed, 5=cab2 closed
 	static int32 room52Drawer1;	// 0x191a — room 52 dresser drawer 1: 0=closed, 1=open, 3=closed (after an open/close cycle)
 	static int32 room52Drawer2;	// 0x191e — room 52 dresser drawer 2: 0=closed, 1=open, 3=closed; opening requires room52Drawer3==0
 	static int32 room52Drawer3;	// 0x1922 — room 52 dresser drawer 3: 0=closed, 1=open, 3=closed; opening requires room52Drawer2==0
-	static int32 panel71;	// 0x1942 — room 71 wall panel: 0=hidden, 1=secret passage revealed (axe); opens go 71->73
-	static int32 candle49;	// 0x197a — room 49 candle: 0=unlit, 1=lit
-	static int32 plant52Watered;	// 0x197e — room 52 plant watered with the full water can: 1=watered (the Gi-Gi blooms)
-	static int32 plant52;	// 0x1986 — room 52 plant: 0=almost dead, 1=contains the Gi-Gi flower
-	static int32 painting52;	// 0x1996 — room 52 painting: 0=unmoved, 1=moved (secret compartment behind)
-	static int32 testtube;	// 0x199e — room 49 testtube: 0=red liquid, 1=green liquid
-	static int32 fire34;	// 0x19a2 — room 34 fireplace: 0=unlit, 1=lit
-	static int32 grave55;	// 0x19a6 — room 55 grave: 0=closed, 1=open grave (box inside), 2=open box
-	static int32 mirror46;	// 0x19d2 — room 46 mirror: 0=intact, 1=cracked (hit or axe)
-	static int32 fileCabinetTrap;	// 0x19fc — room 49 file cabinet trap: 1=sprung (SNAKE.PIX; DEATH on the next composer pass)
+	static int32 room71Panel;	// 0x1942 — room 71 wall panel: 0=hidden, 1=secret passage revealed (axe); opens go 71->73
+	static int32 room49Candle;	// 0x197a — room 49 candle: 0=unlit, 1=lit
+	static int32 room52PlantWatered;	// 0x197e — room 52 plant watered with the full water can: 1=watered (the Gi-Gi blooms)
+	static int32 room52Plant;	// 0x1986 — room 52 plant: 0=almost dead, 1=contains the Gi-Gi flower
+	static int32 room52Painting;	// 0x1996 — room 52 painting: 0=unmoved, 1=moved (secret compartment behind)
+	static int32 room49Ttube;	// 0x199e — room 49 testtube: 0=red liquid, 1=green liquid
+	static int32 room34Fire;	// 0x19a2 — room 34 fireplace: 0=unlit, 1=lit
+	static int32 room55Grave;	// 0x19a6 — room 55 grave: 0=closed, 1=open grave (box inside), 2=open box
+	static int32 room46Mirror;	// 0x19d2 — room 46 mirror: 0=intact, 1=cracked (hit or axe)
+	static int32 room49Trap;	// 0x19fc — room 49 file cabinet trap: 1=sprung (SNAKE.PIX; DEATH on the next composer pass)
 	static int32 selectedItem;	// 0x2b7a — inventory item selected for Operate (item ID, 0=none): 1=axe, 2=box, 3=key, 5=matches, 6=towel, 7/8/9=dropper empty/red/green, 10/11=water can empty/full, 12=shovel, 14=bone, 15/16=book closed/open, 17/18=candle unlit/lit
 
 	// ----- Counters and loop variables -----

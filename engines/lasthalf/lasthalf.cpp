@@ -793,12 +793,12 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 		if (hubPass) {
 			GameState::incrementTurn();
 			// Hub tail lm0x0997-0x09c4: while the room-52 plant is watered,
-			// count hub passes; at 5 the Gi-Gi blooms (plant52 = 1). The
+			// count hub passes; at 5 the Gi-Gi blooms (room52Plant = 1). The
 			// ==5 check also runs on the unwatered path in the original.
-			if (GameState::plant52Watered == 1)
+			if (GameState::room52PlantWatered == 1)
 				GameState::plantGrowCounter += 1;
 			if (GameState::plantGrowCounter == 5)
-				GameState::plant52 = 1;
+				GameState::room52Plant = 1;
 		}
 		if (composerPass) {
 			// Room-39 platter ghost (open rule lm0xb973 + composer
@@ -811,14 +811,14 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 			// and lm0x23f2-0x2412) — the ghost rises out of the platter
 			// and vanishes, leaving the empty platter (GHOST4 is the
 			// empty frame; its 9 bright pixels vs GHOST3's 271 confirm
-			// it). The composer then promotes platterCover 1->2
+			// it). The composer then promotes room39PlatterCover 1->2
 			// (lm0x242a). The frames overlay opaquely, each carrying its
 			// background patch; verified pixel-identical (0 px diff)
 			// that the accumulated result equals GHOST4 alone, which
-			// Room39::drawSprites draws at platterCover >= 2. The
+			// Room39::drawSprites draws at room39PlatterCover >= 2. The
 			// original busy-waits (input frozen during the pauses); the
 			// engine blocks the same way.
-			if (GameState::currentRoom == 39 && GameState::platterCover == 1) {
+			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 1) {
 				static const struct {
 					const char *file;
 					int x, y;
@@ -835,26 +835,27 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 					if (i < 3)
 						_system->delayMillis(kGhostFrameMs);
 				}
-				GameState::platterCover = 2;
+				GameState::room39PlatterCover = 2;
 				_needRedraw = true;
 			}
 			// Composer state-3 block (lm0x2433-0x2475): open rule 2
-			// (lm0xba3b) sets platterCover 3 and reloads graphics; the
+			// (lm0xba3b) sets room39PlatterCover 3 and reloads graphics; the
 			// block re-blits GHOST4 @(155,24) — a no-op here, drawSprites
 			// already draws it at >= 2 — and promotes 3->2 (lm0x2470).
-			if (GameState::currentRoom == 39 && GameState::platterCover == 3)
-				GameState::platterCover = 2;
+			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 3)
+				GameState::room39PlatterCover = 2;
 			// Composer bill block (lm0x3164-0x31ac): a pending score trigger
-			// (v19be) draws a dollar bill at (scoreBillX, 200), advances
-			// scoreBillX by 10, increments scoreCount and clears the trigger.
-			// The block runs before the death cases (lm0x411e+), so a scoring
-			// action that leads to death still counts its bill. The bill
-			// pixels themselves are derived from scoreCount at render time
-			// (renderGameScreen) — the engine redraws the whole screen each
-			// frame instead of PUTing incrementally into persistent VRAM.
+			// (v19be) draws a dollar bill at (v19c2, 200), advances v19c2 by
+			// 10.0 (constant DS:0x1bf6), increments scoreCount and clears the
+			// trigger. The block runs before the death cases (lm0x411e+), so
+			// a scoring action that leads to death still counts its bill.
+			// v19c2 is exactly 2 + 10 * scoreCount (init 2.0, +10.0 per
+			// bill), so it is not stored: renderGameScreen derives the bill
+			// positions from scoreCount (bill i at 2 + 10 * i) — the engine
+			// redraws the whole screen each frame instead of PUTing
+			// incrementally into persistent VRAM.
 			if (GameState::inventoryChanged == 1) {
 				GameState::inventoryChanged = 0;
-				GameState::scoreBillX += 10;
 				GameState::scoreCount += 1;
 			}
 			// Composer description chain (lm0x2600-0x48fb): the death cases
@@ -930,9 +931,9 @@ bool LasthalfEngine::runTimedEvents() {
 		showMessage(kMsgBarkingDog);
 		GameState::dog = 1;
 	}
-	// girls16 recompute (lm0x49a2): 1 while turnCounter <= 100, else 0
+	// twins recompute (lm0x49a2): 1 while turnCounter <= 100, else 0
 	// (room 16's little girls are deadly only early in the game).
-	GameState::girls16 = (GameState::turnCounter <= 100) ? 1 : 0;
+	GameState::twins = (GameState::turnCounter <= 100) ? 1 : 0;
 	// studySelect promotion (lm0x49c3): 1 -> 2, then the original re-enters
 	// the event hub (lm0x49d9 jmp 0x8ba) — one extra hub pass.
 	if (GameState::studySelect == 1) {
@@ -969,7 +970,7 @@ void LasthalfEngine::startNewGame() {
 	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front
 	// Yard), cursor (50,50), then the initial event-hub pass (lm0x8ba) — the
 	// turn counter reads 1 when the player gains control and the composer
-	// timed events run once (girls16 = 1).
+	// timed events run once (twins = 1).
 	GameState::reset();
 	_armedCommand = kCmdNone;
 	_bookPage = -1;
