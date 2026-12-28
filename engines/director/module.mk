@@ -254,6 +254,7 @@ MODULE_OBJS = \
 	lingo/xtras/f/freeregedit.o \
 	lingo/xtras/g/getdir.o \
 	lingo/xtras/g/glu32.o \
+	lingo/xtras/j/joystick.o \
 	lingo/xtras/k/keypoll.o \
 	lingo/xtras/m/masterapp.o \
 	lingo/xtras/m/mbox.o \
