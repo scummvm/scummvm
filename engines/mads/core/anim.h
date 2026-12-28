@@ -246,7 +246,7 @@ typedef ImageInter *ImageInterPtr;
 
 struct MessageBuf {
 	char active;
-	char spacing;
+	int8 spacing;
 	char macintosh_font;
 	int x, y;
 	int xs, ys;

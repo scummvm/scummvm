@@ -261,7 +261,7 @@ int matte_add_message(FontPtr font, char *text, int x, int y,
 				font_string_width(font, text, auto_spacing);
 			message_list[message_handle].ys = font ? font->max_y_size : 0;
 			message_list[message_handle].main_color = message_color;
-			message_list[message_handle].spacing = (char)auto_spacing;
+			message_list[message_handle].spacing = (int8)auto_spacing;
 			message_list[message_handle].macintosh_font = useMacintoshFont;
 			message_list[message_handle].status = 1;
 			message_list[message_handle].active = true;
