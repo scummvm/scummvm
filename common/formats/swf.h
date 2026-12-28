@@ -126,7 +126,7 @@ struct SWFFillStyle {
 	bool isGradient() const { return type >= kLinearGradient && type <= kFocalGradient; }
 	bool isBitmap() const { return type >= kRepeatedBitmap && type <= kClippedHardBitmap; }
 
-	/** @return False if the type is unknown: what follows cannot be read. */
+	/** Unknown types are read as a color. */
 	bool read(SWFReader &reader, int shapeVersion);
 };
 

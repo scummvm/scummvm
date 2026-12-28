@@ -128,9 +128,7 @@ void SWFReader::seek(uint32 pos) {
 
 bool SWFFillStyle::read(SWFReader &reader, int shapeVersion) {
 	type = reader.readByte();
-	if (type == kSolid) {
-		color = reader.readColor(shapeVersion >= 3);
-	} else if (isGradient()) {
+	if (isGradient()) {
 		matrix = reader.readMatrix();
 		const byte info = reader.readByte();
 		if (shapeVersion >= 4) {
@@ -148,7 +146,9 @@ bool SWFFillStyle::read(SWFReader &reader, int shapeVersion) {
 		bitmapId = reader.readUint16LE();
 		matrix = reader.readMatrix();
 	} else {
-		return false;
+		// Files of old programs have other numbers for it
+		type = kSolid;
+		color = reader.readColor(shapeVersion >= 3);
 	}
 	return !reader.err();
 }
