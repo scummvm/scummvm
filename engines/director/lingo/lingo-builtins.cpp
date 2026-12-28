@@ -1234,6 +1234,8 @@ void LB::b_add(int nargs) {
 	Datum list = g_lingo->pop();
 
 	TYPECHECK(list, ARRAY);
+	if (!LingoFilter::prepareEntry(list, value))
+		return;
 
 	// If the list is sorted, keep the sort
 	if (list.u.farr->_sorted) {
@@ -1253,6 +1255,8 @@ void LB::b_addAt(int nargs) {
 	TYPECHECK2(indexD, INT, FLOAT);
 	int index = indexD.asInt();
 	TYPECHECK(list, ARRAY);
+	if (!LingoFilter::prepareEntry(list, value))
+		return;
 
 	int size = list.u.farr->arr.size();
 	if (index < 1) {
@@ -1288,6 +1292,8 @@ void LB::b_append(int nargs) {
 	Datum list = g_lingo->pop();
 
 	TYPECHECK(list, ARRAY);
+	if (!LingoFilter::prepareEntry(list, value))
+		return;
 
 	list.u.farr->arr.push_back(value);
 	list.u.farr->_sorted = false;		// Drop the sorted flag
@@ -2034,6 +2040,8 @@ void LB::b_setAt(int nargs) {
 	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
+	if (!LingoFilter::prepareEntry(list, value))
+		return;
 	int index = indexD.asInt();
 
 	switch (list.type) {

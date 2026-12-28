@@ -37,6 +37,7 @@
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
 #include "director/castmember/text.h"
+#include "director/lingo/lingo-filter.h"
 
 #include "graphics/macgui/mactext.h"
 #include "graphics/macgui/macbutton.h"
@@ -109,6 +110,7 @@ Channel& Channel::operator=(const Channel &channel) {
 
 	_startFrame = channel._startFrame;
 	_endFrame = channel._endFrame;
+	_filterList = channel._filterList;
 	_xtraData = channel._xtraData;
 	_xtraState = channel._xtraState;
 
@@ -574,6 +576,136 @@ Common::Rect Channel::getBbox(bool unstretched) {
 	if (_score)
 		bbox.translate(_score->_offset.x, _score->_offset.y);
 	return bbox;
+}
+
+const Datum &Channel::getFilterList() {
+	if (_filterList.type != ARRAY) {
+		_filterList.type = ARRAY;
+		_filterList.u.farr = new FArray;
+		_filterList.u.farr->_isFilterList = true;
+	}
+	return _filterList;
+}
+
+Common::Rect Channel::getDrawRect() {
+	Common::Rect rect = getBbox();
+	if (hasFilters())
+		rect = Common::Rect(rect.left + _filterGrowth.left, rect.top + _filterGrowth.top, rect.right + _filterGrowth.right, rect.bottom + _filterGrowth.bottom);
+	return rect;
+}
+
+// Scripts change the filters in the list without the sprite. As in Director, the area does not
+// grow then, only once the list or the sprite changes.
+void Channel::updateFilters() {
+	Common::String state;
+	Common::Array<Datum> filters;
+	const Common::Rect bbox = getBbox();
+	Common::Rect rect = bbox;
+	if (hasFilters()) {
+		for (auto &it : _filterList.u.farr->arr) {
+			if (const FilterObject *filter = LingoFilter::toFilter(it)) {
+				state += filter->getState() + ";";
+				filters.push_back(it);
+				rect = filter->growRect(rect);
+			}
+		}
+	}
+
+	bool isChanged = filters.size() != _drawnFilters.size();
+	for (uint i = 0; i < filters.size() && !isChanged; i++)
+		isChanged = filters[i].u.obj != _drawnFilters[i].u.obj;
+	if (_needsDraw || isChanged)
+		_filterGrowth = Common::Rect(rect.left - bbox.left, rect.top - bbox.top, rect.right - bbox.right, rect.bottom - bbox.bottom);
+	_drawnFilters = filters;
+	if (state == _filterState)
+		return;
+
+	_filterState = state;
+	setNeedsDraw();
+	if (!state.empty() && hasSubChannels())
+		warning("STUB: Channel::updateFilters(): The filters of film loops are not drawn");
+}
+
+// The filters get the picture of the sprite with its size and rotation on the stage, and what
+// the matte or the alpha channel leaves of it. The result is drawn with the ink and the blend.
+void Channel::drawFiltered(const Common::Rect &rect, Graphics::ManagedSurface *dst) {
+	const Common::Rect bbox = getBbox(), area = getDrawRect();
+	Common::Rect local(bbox.width(), bbox.height());
+	if (local.isEmpty())
+		return;
+
+	const Graphics::PixelFormat &format = dst->format;
+	DirectorPlotData pd = getPlotData();
+	pd.dst = dst;
+	const Graphics::Surface *mask = nullptr;
+	Graphics::ManagedSurface shape[2];
+	if (pd.ms) {
+		// Where the background does not matter there is the shape
+		for (int i = 0; i < 2; i++) {
+			DirectorPlotData shapeData = getPlotData();
+			shape[i].create(local.width(), local.height(), format);
+			shape[i].fillRect(local, i ? pd.colorWhite : pd.colorBlack);
+			shapeData.ink = kInkTypeCopy;
+			shapeData.alpha = 0;
+			shapeData.dst = &shape[i];
+			shapeData.destRect = local;
+			shapeData.inkBlitShape(local);
+		}
+		pd.srf = &shape[0];
+		pd.sprite = kBitmapSprite;
+	} else if (pd.srf) {
+		mask = getMask();
+	} else {
+		return;
+	}
+
+	FilterImage image(area.width(), area.height());
+	const int left = bbox.left - area.left, top = bbox.top - area.top;
+	for (int y = 0; y < MIN<int>(local.bottom, pd.srf->h); y++) {
+		for (int x = 0; x < MIN<int>(local.right, pd.srf->w); x++) {
+			const uint32 pixel = pd.srf->getPixel(x, y);
+			uint32 alpha = 255;
+			if (pd.ms) {
+				alpha = pixel == shape[1].getPixel(x, y) ? 255 : 0;
+			} else if (pd.srfMask) {
+				alpha = x < pd.srfMask->w && y < pd.srfMask->h && pd.srfMask->getPixel(x, y) ? 255 : 0;
+			} else if (mask && x < mask->w && y < mask->h) {
+				byte level = mask->getPixel(x, y), g, b;
+				if (mask->format.bytesPerPixel != 1)
+					mask->format.colorToRGB(mask->getPixel(x, y), level, g, b);
+				alpha = pd.isMaskAlpha || pd.ink == kInkTypeMask ? level : level ? 255 : 0;
+			}
+			byte rgb[3];
+			splitColor(pixel, rgb);
+			image.at(left + x, image.h - 1 - top - y) = alpha << 24 | rgb[0] << 16 | rgb[1] << 8 | rgb[2];
+		}
+	}
+
+	Common::Rect filtered(left, top, left + bbox.width(), top + bbox.height());
+	for (auto &it : _filterList.u.farr->arr) {
+		if (const FilterObject *filter = LingoFilter::toFilter(it)) {
+			filter->apply(image, filtered);
+			filtered = filter->growRect(filtered);
+		}
+	}
+
+	Graphics::ManagedSurface picture(image.w, image.h, format), levels(image.w, image.h, Graphics::PixelFormat::createFormatCLUT8());
+	for (int y = 0; y < image.h; y++) {
+		for (int x = 0; x < image.w; x++) {
+			const uint32 pixel = image.at(x, image.h - 1 - y);
+			picture.setPixel(x, y, pd.findColor(pixel >> 16, pixel >> 8, pixel));
+			levels.setPixel(x, y, pixel >> 24);
+		}
+	}
+
+	pd.srf = &picture;
+	pd.srfMask = nullptr;
+	delete pd.ms;
+	pd.ms = nullptr;
+	pd.isMaskAlpha = true;
+	pd.destRect = area.findIntersectingRect(rect);
+	Common::Rect source = area;
+	pd.inkBlitSurface(source, levels.surfacePtr());
 }
 
 bool Channel::isStretched() {
@@ -1094,6 +1226,8 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		}
 	}
 
+	if (_startFrame != nextSprite->_spriteInfo.startFrame)
+		_filterList = Datum();
 	const CastMemberID oldCastId = _sprite->_castId;
 	if (_sprite->_castId.member && !nextSprite->_castId.member)
 		_lastPosition = _sprite->getPosition();

@@ -253,6 +253,7 @@ enum TheFieldType {
 	kTheEndFrame,
 	kTheFileName,
 	kTheFilled,
+	kTheFilterList,
 	kTheFlipH,
 	kTheFlipV,
 	kTheQuad,

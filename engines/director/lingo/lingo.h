@@ -121,6 +121,7 @@ struct PArray {
 
 struct FArray {
 	bool _sorted;
+	bool _isFilterList = false;	// It only takes filters, and makes copies of them
 	DatumArray arr;
 
 	FArray() : _sorted(false) {}

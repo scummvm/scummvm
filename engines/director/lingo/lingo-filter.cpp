@@ -520,6 +520,18 @@ FilterObject *toFilter(const Datum &d) {
 	return toObject<FilterObject>(d);
 }
 
+bool prepareEntry(const Datum &list, Datum &value) {
+	if (list.type != ARRAY || !list.u.farr->_isFilterList)
+		return true;
+	const FilterObject *filter = toFilter(value);
+	if (!filter) {
+		g_lingo->lingoError("Wrong type");
+		return false;
+	}
+	value = Datum(new FilterObject(*filter));
+	return true;
+}
+
 static bool checkArgs(int nargs, int min, int max) {
 	if (nargs >= min && nargs <= max)
 		return true;

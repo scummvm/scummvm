@@ -217,7 +217,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	}
 
 	size_t startIdx = 0;
-	if ((channel->isTrail() && !erase) || (channel->isDirectToStage() && channel->_widget && rect == channel->getBbox())) {
+	if ((channel->isTrail() && !erase) || (channel->isDirectToStage() && channel->_widget && rect == channel->getDrawRect())) {
 		// don't redraw anything stationary below the target
 		for (size_t i = 0; i < dirtyChannels.size(); i++) {
 			if (dirtyChannels[i] == channel) {
@@ -349,9 +349,9 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 				continue;
 			// Still at its old place, even if a script has moved it
 			const Common::Point pos = chan->getPosition();
-			const Common::Rect bbox = chan->getBbox();
+			const Common::Rect bbox = chan->getDrawRect();
 			chan->setPosition(pos.x + chan->_lastRenderedBbox.left - bbox.left, pos.y + chan->_lastRenderedBbox.top - bbox.top);
-			const Common::Rect drawn = chan->getBbox();
+			const Common::Rect drawn = chan->getDrawRect();
 			if (!chan->_lastTrail)
 				renderChannel(chan, chan->_lastRenderedBbox, blitTo, chan == hiliteChannel);
 			renderChannel(chan, drawn, blitTo, chan == hiliteChannel);
@@ -362,9 +362,10 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			continue;
 		}
 		chan->updateDrawnBbox();
+		chan->updateFilters();
 		if (!chan->_needsDraw && !forceRedraw)
 			continue;
-		Common::Rect bbox = chan->getBbox();
+		Common::Rect bbox = chan->getDrawRect();
 
 		debugC(7, kDebugImages, "Window::render(): drawing channel %d", (int)i);
 
@@ -386,7 +387,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 
 	// Changed sprites with trails are painted last, also over the sprites above them
 	for (auto &chan : trails) {
-		Common::Rect r = chan->getBbox();
+		Common::Rect r = chan->getDrawRect();
 		r.clip(blitTo->getBounds());
 		if (r.isEmpty() || !chan->_visible || chan->_hideFromStage)
 			continue;
@@ -732,6 +733,11 @@ void Window::reset() {
 }
 
 void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::ManagedSurface *blitTo) {
+	if (channel->hasFilters()) {
+		channel->drawFiltered(destRect, blitTo);
+		return;
+	}
+
 	Common::Rect srcRect = channel->getBbox();
 	destRect.clip(srcRect);
 

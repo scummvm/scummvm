@@ -2163,7 +2163,7 @@ Common::Array<Channel *> Score::getSpriteIntersections(const Common::Rect &r) {
 	const Common::Array<uint16> order = getChannelsInFront();
 	for (int n = order.size() - 1; n >= 0; n--) {
 		const uint16 i = order[n];
-		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getBbox()).isEmpty()) {
+		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getDrawRect()).isEmpty()) {
 			// Editable text sprites will (more or less) always be rendered in front of other sprites,
 			// regardless of their order in the channel list.
 			if (_channels[i]->getEditable()) {
@@ -2198,7 +2198,7 @@ Common::Rect Score::getChannelDirtyRectBounds() {
 		if (it->_needsDraw) {
 			if (!it->_lastRenderedBbox.isEmpty())
 				dirtyRects.push_back(it->_lastRenderedBbox);
-			Common::Rect bbox = it->getBbox();
+			Common::Rect bbox = it->getDrawRect();
 			if (!bbox.isEmpty())
 				dirtyRects.push_back(bbox);
 		}

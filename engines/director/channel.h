@@ -61,6 +61,16 @@ public:
 	inline Common::Point getPosition() { return _sprite->getPosition(); };
 	// Return the area of screen to be used for drawing content.
 	Common::Rect getBbox(bool unstretched = false);
+	// The same with what the filters add around it
+	Common::Rect getDrawRect();
+
+	// D11+, a list which scripts can change
+	// TODO: The property inspector can also give filters to sprites, how the score stores them is not known
+	const Datum &getFilterList();
+	bool hasFilters() const { return _filterList.type == ARRAY && !_filterList.u.farr->arr.empty(); }
+	void updateFilters();
+	// Draws the sprite with its filters into the rectangle of the stage
+	void drawFiltered(const Common::Rect &rect, Graphics::ManagedSurface *dst);
 
 	bool isStretched();
 	bool isDirty(Sprite *nextSprite = nullptr);
@@ -173,6 +183,7 @@ public:
 	void setScriptInstances(const Datum &list);
 	bool hasMouseBehavior(bool isRollover) const;
 	bool _isImpliedActive = false;	// A list from Lingo gets all mouse events
+	Datum _filterList;	// VOID or a list, until another sprite starts here
 	Datum _xtraData; // Used by Asset Xtras, until another sprite starts here
 	Common::SharedPtr<XtraSpriteState> _xtraState; // The same, but it also ends with another member
 
@@ -181,6 +192,9 @@ private:
 	const Graphics::Surface *getUndistortedMask(Common::Rect bbox, bool forceMatte);
 	const Graphics::Surface *getQuadMask(const Graphics::Surface *mask, const double *quad, const Common::Rect &bbox);
 	const Graphics::Surface *getDrawnQuadMask(bool useMatte);
+	Common::String _filterState;	// Of the filters when the sprite was drawn
+	Common::Array<Datum> _drawnFilters;	// Which filters these were
+	Common::Rect _filterGrowth;	// What they add to each side
 	Graphics::ManagedSurface *_quadMask = nullptr;
 	bool _plainQuadMask = false; // It only depends on these two
 	bool _isPlainFast = false;

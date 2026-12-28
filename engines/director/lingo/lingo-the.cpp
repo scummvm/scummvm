@@ -247,6 +247,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"editableText", kTheEditableText,400 },//				D4 p
 	{ kTheSprite,	"editable",		kTheEditableText,700 },//						D7 p
 	{ kTheSprite,	"endFrame",		kTheEndFrame,	700 },//						D7 p, read-only
+	{ kTheSprite,	"filterList",	kTheFilterList,	1100 },//							D11 p, read-only
 	{ kTheSprite,	"flipH",		kTheFlipH,		700 },// 							D7 p
 	{ kTheSprite,	"flipV",		kTheFlipV,		700 },// 							D7 p
 	{ kTheSprite,	"quad",			kTheQuad,		700 },// 							D7 p
@@ -2090,6 +2091,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheEditableText:
 		d = sprite->_editable;
 		break;
+	case kTheFilterList: // D11
+		d = channel->getFilterList();
+		break;
 	case kTheFlipH: // D7
 		d = (sprite->_thickness & kTFlipH) ? 1 : 0;
 		break;
@@ -2516,6 +2520,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheEditableText:
 		sprite->_editable = d.asInt();
 		sprite->setAutoPuppet(kAPEditable, true);
+		break;
+	case kTheFilterList:
+		lingoError("Cannot set this property");
 		break;
 	case kTheFlipH: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipH) | ((d.asInt() ? kTFlipH : 0));

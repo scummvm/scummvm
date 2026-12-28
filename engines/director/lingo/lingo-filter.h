@@ -118,6 +118,10 @@ void cleanupMethods();
 
 FilterObject *toFilter(const Datum &d);
 
+// To be called for each new entry of a list. Returns false for something else than a
+// filter in the filterList of a sprite.
+bool prepareEntry(const Datum &list, Datum &value);
+
 void m_imageApplyFilter(int nargs);
 
 void b_filter(int nargs);
