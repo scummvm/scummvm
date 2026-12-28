@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
@@ -2852,9 +2853,16 @@ void LB::b_goPrevious(int nargs) {
 }
 
 void LB::b_halt(int nargs) {
-	b_quit(nargs);
-
 	warning("Movie halted");
+
+	// In another window it only stops the movie of this window
+	if (g_director->getCurrentWindow() != g_director->getStage()) {
+		g_director->getCurrentMovie()->getScore()->_playState = kPlayStopped;
+		g_lingo->pushVoid();
+		return;
+	}
+
+	b_quit(nargs);
 }
 
 void LB::b_idleLoadDone(int nargs) {
@@ -3253,10 +3261,28 @@ void LB::b_printFrom(int nargs) {
 	g_lingo->dropStack(nargs);
 }
 
+static bool confirmQuit() {
+	// The user has already confirmed to quit
+	if (!ConfMan.getBool("confirm_exit") || g_director->shouldQuit())
+		return true;
+
+	PauseToken pause = g_director->pauseEngine();
+	GUI::MessageDialog dialog(_("Do you really want to quit?\nAny unsaved progress will be lost."), _("Quit"), _("Cancel"));
+	return dialog.runModal() == GUI::kMessageOK;
+}
+
 void LB::b_quit(int nargs) {
+	// The script may run in another window, all of them close with the stage
 	Movie *movie = g_director->getCurrentMovie();
-	if (movie)
-		movie->getScore()->_playState = kPlayStopped;
+	Movie *stageMovie = g_director->getStage()->getCurrentMovie();
+	const bool isStopped = stageMovie && stageMovie->getScore()->_playState == kPlayStopped;
+
+	if (isStopped || confirmQuit()) {
+		if (movie)
+			movie->getScore()->_playState = kPlayStopped;
+		if (stageMovie)
+			stageMovie->getScore()->_playState = kPlayStopped;
+	}
 
 	g_lingo->pushVoid();
 }
@@ -3282,16 +3308,25 @@ void LB::b_return(int nargs) {
 	LC::procret();
 }
 
-void LB::b_restart(int nargs) {
-	b_quit(nargs);
+static void showComputerMessage(const Common::U32String &message) {
+	warning("%s", message.encode().c_str());
 
-	warning("Computer restarts");
+	if (debugChannelSet(-1, kDebugFewFramesOnly) || g_director->getGameGID() == GID_TEST || g_director->getGameGID() == GID_TESTALL)
+		return;
+
+	PauseToken pause = g_director->pauseEngine();
+	GUI::MessageDialog dialog(message);
+	dialog.runModal();
+}
+
+void LB::b_restart(int nargs) {
+	showComputerMessage(_("The game wants to restart the computer."));
+	g_lingo->pushVoid();
 }
 
 void LB::b_shutDown(int nargs) {
-	b_quit(nargs);
-
-	warning("Computer shuts down");
+	showComputerMessage(_("The game wants to shut down the computer."));
+	g_lingo->pushVoid();
 }
 
 void LB::b_startTimer(int nargs) {
