@@ -16,6 +16,7 @@ MODULE_OBJS := \
 	nresarchive.o \
 	object.o \
 	objparammanager.o \
+	pathmanager.o \
 	player.o \
 	scene.o \
 	world.o

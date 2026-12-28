@@ -24,6 +24,7 @@
 
 #include "magicturn/camera.h"
 #include "magicturn/input.h"
+#include "magicturn/pathmanager.h"
 #include "magicturn/player.h"
 #include "magicturn/world.h"
 
@@ -45,6 +46,8 @@ public:
 	Input _input; // For the current step
 	World _world;
 	Player _player;
+	PathManager _pathManager;
+	ReadPathManager _readPathManager;
 	Camera _camera;
 
 	bool _invertY;
