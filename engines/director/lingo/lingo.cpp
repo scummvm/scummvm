@@ -2393,6 +2393,9 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
 		} else {
 			libId = movie->getCastLibIDByName(castLib.asString());
 		}
+		// The new style ignores a cast which does not exist
+		if (movie->_executionStyle10 && libId != 0 && !movie->getCasts()->contains(libId))
+			return toCastMemberID(member, Datum());
 		if (member.isCastRef()) {
 			res = member.asMemberID();
 		} else if (member.isNumeric()) {
