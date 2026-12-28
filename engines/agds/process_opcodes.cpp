@@ -785,7 +785,7 @@ void Process::compareScreenName() {
 	auto name = popString();
 	auto currentScreenName = _engine->getCurrentScreenName();
 	debug("compareScreenName %s (currentScreen: %s)", name.c_str(), currentScreenName.c_str());
-	push((int32)(name == currentScreenName ? 1 : 0));
+	push((int32)(name.equalsIgnoreCase(currentScreenName) ? 1 : 0));
 }
 
 void Process::objectPatchSetText() {
