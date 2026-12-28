@@ -314,7 +314,11 @@ void WorldMap::updateFirstVisible() {
 Common::String WorldMap::resolveTargetScript(uint locationIndex, uint chapter) const {
 	if (locationIndex >= _locations.size())
 		return Common::String();
-	return Common::String::format(_locations[locationIndex].targetPattern.c_str(), (int)chapter);
+	Common::String target = _locations[locationIndex].targetPattern;
+	const size_t chapterMarker = target.find("%d");
+	if (chapterMarker != Common::String::npos)
+		target.replace(chapterMarker, 2, Common::String::format("%u", chapter));
+	return target;
 }
 
 bool WorldMap::run(Common::String &targetScript, uint &chapter) {
