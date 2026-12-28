@@ -3115,123 +3115,117 @@ void LB::b_preLoadMovie(int nargs) {
 	g_lingo->dropStack(nargs);
 }
 
+// Drop frame leaves out the first two frames of each minute, but not of each tenth minute.
+// The original does it with every frame rate, although it is only right with 30.
+static int addDroppedFrames(int frames, int fps) {
+	const int tenMinutes = 600 * fps - 18;
+	const int rest = frames % tenMinutes - 60 * fps;
+	int dropped = frames / tenMinutes * 18;
+	if (rest >= 0)
+		dropped += 2 + rest / (60 * fps - 2) * 2;
+	return frames + dropped;
+}
+
+static int removeDroppedFrames(int frames, int fps) {
+	const int minute = 60 * fps, tenMinutes = 600 * fps;
+
+	// The two which do not exist count as the next one
+	if (frames % tenMinutes / minute != 0) {
+		const int frame = frames % tenMinutes % minute;
+		if (frame == 0 || frame == 1)
+			frames += 2 - frame;
+	}
+
+	return frames - frames / tenMinutes * 18 - frames % tenMinutes / minute * 2;
+}
+
 void LB::b_framesToHMS(int nargs) {
-	int fractionalSeconds = g_lingo->pop().asInt();
-	int dropFrame = g_lingo->pop().asInt();
+	const bool isFraction = g_lingo->pop().asInt() != 0;
+	const bool isDropFrame = g_lingo->pop().asInt() != 0;
 	int fps = g_lingo->pop().asInt();
 	int frames = g_lingo->pop().asInt();
 
+	if (isDropFrame)
+		frames = addDroppedFrames(frames, fps);
 	fps = MAX(1, fps);
 
-	bool negative = frames < 0;
-	if (negative)
+	const bool isNegative = frames < 0;
+	if (isNegative)
 		frames = -frames;
 
-	int framesPerMin = 60 * fps;
-	int framesPerHour = 60 * framesPerMin;
+	int rest = frames % fps;
+	if (isFraction)
+		rest = (1000 * rest / fps + 5) / 10;	// Hundredths of a second
+	const int seconds = frames / fps;
 
-	if (dropFrame)
-		warning("STUB: b_framesToHMS: Unhandled dropFrame option");
-
-	int h = MIN(frames / framesPerHour, 99);
-	int m = (frames % framesPerHour) / framesPerMin;
-	int s = (frames % framesPerMin) / fps;
-
-	int residual;
-	if (fractionalSeconds) {
-		int ms = (1000 * (frames % fps)) / fps;
-		residual = (ms + 5) / 10; // round to nearest centisecond
-	} else {
-		residual = frames % fps;
-	}
-
-	Common::String hms = Common::String::format(
-		"%c%02d:%02d:%02d.%02d%c",
-		negative ? '-' : ' ',
-		h, m, s, residual,
-		dropFrame ? 'd' : ' '
-	);
-
-	g_lingo->push(hms);
+	g_lingo->push(Common::String::format("%c%02d:%02d:%02d.%02d%c", isNegative ? '-' : ' ',
+		MIN(seconds / 3600, 99), seconds / 60 % 60, seconds % 60, rest, isDropFrame ? 'd' : ' '));
 }
 
+// Reads from the right: at most two digits are a number, and any other character ends it.
+// "1.5" is one second and 50 frames, "12345" is 1:23:45.
 void LB::b_HMStoFrames(int nargs) {
-	// The original implementation of this accepts some really weird,
-	// seemingly malformed input strings.
-	// (Try, for example, "12345678901234567890")
-	// It's probably not worth supporting them all unless we need to,
-	// so only well-formed input is handled right now.
+	enum { kHours, kMinutes, kSeconds, kFrames };
 
-	int fractionalSeconds = g_lingo->pop().asInt();
-	int dropFrame = g_lingo->pop().asInt();
-	int fps = g_lingo->pop().asInt();
-	Common::String hms = g_lingo->pop().asString();
+	const bool isFraction = g_lingo->pop().asInt() != 0;
+	bool isDropFrame = g_lingo->pop().asInt() != 0;
+	const int fps = MAX(1, g_lingo->pop().asInt());
+	const Common::String text = g_lingo->pop().asString();
+	const Datum invalid((int)0x80000000);
 
-	if (fps <= 0)
-		fps = 1;
-
-	const char *ptr = hms.c_str();
-	while (Common::isSpace(*ptr))
-		ptr++;
-
-	// read sign
-	bool negative = false;
-	if (*ptr == '-') {
-		negative = true;
-		ptr++;
+	uint start = 0, end = text.size();
+	while (start < end && (text[start] == ' ' || text[start] == '\t'))
+		start++;
+	while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+		end--;
+	if (start == end && !text.empty()) {
+		g_lingo->push(invalid);
+		return;
 	}
 
-	// read HH, MM, and SS
-	int secs = 0;
-	for (int i = 0; i < 3; i++) {
-		if (*ptr == ':' || Common::isSpace(*ptr))
-			ptr ++;
+	if (end > start && (text[end - 1] == 'd' || text[end - 1] == 'D')) {
+		isDropFrame = true;
+		end--;
+	}
 
-		if (!Common::isDigit(*ptr))
-			break;
+	const bool isNegative = start < end && text[start] == '-';
+	if (isNegative)
+		start++;
 
-		int part = 0;
-		for (int j = 0; j < 2 && Common::isDigit(*ptr); j++) {
-			part = (10 * part) + (*ptr - '0');
-			ptr++;
+	int parts[4] = {};
+	int part = kSeconds, value = 0, digits = 0;
+	while (end > start && part >= kHours) {
+		const char c = text[end - 1];
+		if (Common::isDigit(c) && digits < 2) {
+			value += (c - '0') * (digits++ ? 10 : 1);
+			end--;
+			continue;
 		}
-		secs = (60 * secs) + part;
-	}
-	int frames = secs * fps;
 
-	// read FF
-	if (*ptr == '.') {
-		ptr++;
-
-		int part = 0;
-		for (int i = 0; i < 2 && Common::isDigit(*ptr); i++) {
-			part = (10 * part) + (*ptr - '0');
-			ptr++;
+		if (c == '.') {
+			part = kFrames;
+			if (digits == 1)
+				value *= 10;
+		} else if (c != ':' && c != ' ' && c != '\t' && !Common::isDigit(c)) {
+			g_lingo->push(invalid);
+			return;
 		}
-		if (fractionalSeconds) {
-			frames += (part * fps + 50) / 100; // round to nearest frame
-		} else {
-			frames += part;
-		}
+
+		if (!Common::isDigit(c))
+			end--;
+		parts[part--] += value;
+		value = digits = 0;
 	}
 
-	// read D
-	if (*ptr == 'd' || *ptr == 'D') {
-		ptr++;
-		dropFrame = 1;
-	}
+	if (part >= kHours)
+		parts[part] += value;
 
-	while (Common::isSpace(*ptr))
-		ptr++;
-
-	if (*ptr != '\0')
-		warning("b_HMStoFrames: Unexpected character '%c'", *ptr);
-
-	if (dropFrame)
-		warning("STUB: b_HMStoFrames: Unhandled dropFrame option");
-
-	if (negative)
+	int frames = ((parts[kHours] * 60 + parts[kMinutes]) * 60 + parts[kSeconds]) * fps;
+	frames += isFraction ? (parts[kFrames] * fps + 50) / 100 : parts[kFrames];
+	if (isNegative)
 		frames = -frames;
+	if (isDropFrame)
+		frames = removeDroppedFrames(frames, fps);
 
 	g_lingo->push(frames);
 }
