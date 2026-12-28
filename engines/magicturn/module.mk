@@ -3,6 +3,7 @@ MODULE := engines/magicturn
 MODULE_OBJS := \
 	gfx.o \
 	magicturn.o \
+	materialmanager.o \
 	metaengine.o \
 	nresarchive.o
 

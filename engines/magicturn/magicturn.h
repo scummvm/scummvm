@@ -31,6 +31,7 @@ struct ADGameDescription;
 
 namespace MagicTurn {
 
+class MaterialManager;
 class Renderer;
 
 /**
@@ -52,6 +53,7 @@ protected:
 	Common::Error run() override;
 	void pauseEngineIntern(bool pause) override;
 
+	virtual void createGame();
 	virtual void mainLoop();
 	virtual void drawFrame();
 
@@ -62,6 +64,8 @@ private:
 	void processAction(uint action, bool pressed);
 
 	const ADGameDescription *_gameDescription;
+
+	Common::ScopedPtr<MaterialManager> _materialManager;
 };
 
 } // End of namespace MagicTurn

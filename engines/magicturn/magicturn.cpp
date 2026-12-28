@@ -29,6 +29,7 @@
 #include "magicturn/gfx.h"
 #include "magicturn/input.h"
 #include "magicturn/magicturn.h"
+#include "magicturn/materialmanager.h"
 
 namespace MagicTurn {
 
@@ -54,10 +55,15 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 		(f == kSupportsArbitraryResolutions && !softRenderer);
 }
 
+void MagicTurnEngine::createGame() {
+	_materialManager.reset(new MaterialManager(*_gfx));
+}
+
 Common::Error MagicTurnEngine::run() {
 	_gfx.reset(createRenderer(_system));
 	_gfx->init();
 	_gfx->clear();
+	createGame();
 
 	_system->lockMouse(true);
 
