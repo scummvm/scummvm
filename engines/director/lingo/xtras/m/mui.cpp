@@ -805,8 +805,8 @@ void MuiXtraObject::run() {
 		warning("STUB: MuiXtraObject::run(): the window is modal");
 
 	Movie *movie = g_director->getCurrentMovie();
-	g_director->_wm->clearHandlingWidgets();
 	movie->_inGuiMessageBox = true;
+	g_director->_wm->clearHandlingWidgets();
 	MuiDialog dialog(this, places, bounds.right, bounds.bottom);
 	_dialog = &dialog;
 	dialog.runModal();

@@ -24,6 +24,7 @@
 #include "gui/message.h"
 
 #include "director/director.h"
+#include "director/movie.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/xlibs/a/askuser.h"
@@ -123,9 +124,12 @@ void AskUser::m_ask(int nargs) {
 		defaultButton = Common::U32String("OK");
 	}
 
+	Movie *movie = g_director->getCurrentMovie();
+	movie->_inGuiMessageBox = true;
 	g_director->_wm->clearHandlingWidgets();
 	GUI::MessageDialog dialog(Common::U32String(text.u.s->c_str()), defaultButton, altButtons);
 	int result = dialog.runModal();
+	movie->_inGuiMessageBox = false;
 
 	if (result == GUI::kMessageOK) {
 		g_lingo->push(Datum(Common::String(defaultButton)));

@@ -376,9 +376,13 @@ uint showMessageBox(const Common::String &message, const Common::StringArray &bu
 	for (uint i = 1; i < buttons.size(); i++)
 		others.push_back(buttons[i].decode());
 
+	Movie *movie = g_director->getCurrentMovie();
+	movie->_inGuiMessageBox = true;
 	g_director->_wm->clearHandlingWidgets();
 	GUI::MessageDialog dialog(message.decode(), buttons[0].decode(), others);
 	const uint clicked = dialog.runModal() - GUI::kMessageAlt + 1;
+	movie->_inGuiMessageBox = false;
+
 	return clicked < buttons.size() ? clicked : 0;
 }
 
