@@ -28,8 +28,10 @@
 #include "director/archive.h"
 #include "director/util.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
+#include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras/f/fileio.h"
 
 /**************************************************
@@ -91,7 +93,7 @@ writeByteArray object me, ByteArray byteArray, * -- to write byteArray(or part o
 - readByteArray(number of bytes, [byte array], [offset]) returns the byte array, writeByteArray(byte array, [offset],
   [number of bytes]).
 - Sources of the Xtra also have names which no version offers: a native file name, and setting the end of the file.
-Not implemented: byte arrays, setFinderInfo. The dialogs use only the first pattern of the mask.
+Not implemented: setFinderInfo. The dialogs use only the first pattern of the mask.
  */
 
 namespace Director {
@@ -1262,14 +1264,49 @@ void FileIOXtra::m_setCharSet(int nargs) {
 }
 
 void FileIOXtra::m_readByteArray(int nargs) {
-	warning("STUB: FileIOXtra::m_readByteArray(): byte arrays are missing");
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum());
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	FileIOXtraObject *me = getMe();
+	Datum result;
+	if (nargs < 1 || nargs > 3) {
+		g_lingo->lingoError("Wrong number of parameters");
+	} else if (!args[0].isNumeric() || (nargs > 2 && !args[2].isNumeric())) {
+		g_lingo->lingoError("Integer expected");
+	} else if (me->startReading()) {
+		const int size = args[0].asInt(), left = (int)me->_data.size() - me->_position;
+		if (size < 0 || me->_position < 0 || (nargs > 2 && args[2].asInt() < 1)) {
+			me->_status = kFileIOError;
+		} else if (left <= 0 && size) {
+			me->_status = kFileIOEndOfFile;
+		} else {
+			const int count = MAX(MIN(size, left), 0);
+			if (LingoByteArray::putPart(args, 1, me->_data.data() + me->_position, count, result))
+				me->_position += count;
+		}
+	}
+
+	g_lingo->push(result);
 }
 
+// Further arguments are ignored
 void FileIOXtra::m_writeByteArray(int nargs) {
-	warning("STUB: FileIOXtra::m_writeByteArray(): byte arrays are missing");
-	g_lingo->dropStack(nargs);
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	FileIOXtraObject *me = getMe();
+	const ByteArrayObject *source = nargs ? LingoByteArray::toByteArray(args[0]) : nullptr;
+	if (!nargs) {
+		g_lingo->lingoError("Wrong number of parameters");
+	} else if (!source) {
+		g_lingo->lingoError("Wrong type");
+	} else if ((nargs > 1 && !args[1].isNumeric()) || (nargs > 2 && !args[2].isNumeric())) {
+		me->_status = kFileIOError;
+		g_lingo->lingoError("Integer expected");
+	} else {
+		const int length = source->_data.size(), start = nargs > 1 ? args[1].asInt() : 1, size = nargs > 2 ? args[2].asInt() : length;
+		if (start < 1 || start > length || size < 0)
+			me->_status = kFileIOError;
+		else
+			me->write(Common::String((const char *)source->_data.data() + start - 1, MIN(size, length - start + 1)));
+	}
+
 	g_lingo->push(Datum());
 }
 
