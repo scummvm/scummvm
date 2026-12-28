@@ -4,6 +4,8 @@ MODULE_OBJS := \
 	collision.o \
 	gfx.o \
 	house.o \
+	lightmanager.o \
+	lightmaps.o \
 	magicturn.o \
 	materialmanager.o \
 	metaengine.o \
