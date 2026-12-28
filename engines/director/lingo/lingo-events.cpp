@@ -79,6 +79,9 @@ struct EventHandlerType {
 	{ kEventTimeout,			"timeout" },			// D2 as when
 	{ kEventCuePassed,			"cuePassed" },			//					D6
 
+	{ kEventActivateApplication,	"activateApplication" },	//						D7
+	{ kEventDeactivateApplication,	"deactivateApplication" },	//						D7
+
 	{ kEventStartUp,			"startUp" },
 
 	{ kEventGetBehaviorDescription,	"getBehaviorDescription" }, //			D6
@@ -718,6 +721,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 
 		case kEventIdle:
 		case kEventTimeout:
+		case kEventActivateApplication:		// D7
+		case kEventDeactivateApplication:	// D7
 			queue.push(LingoEvent(event, eventId, kFrameHandler, false, pos, channelId));
 			// fall through
 

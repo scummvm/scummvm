@@ -259,6 +259,9 @@ enum LEvent {
 	kEventRunPropertyDialog,
 
 	kEventCuePassed,
+
+	kEventActivateApplication,
+	kEventDeactivateApplication,
 };
 
 enum TransitionType {

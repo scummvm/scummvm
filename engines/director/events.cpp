@@ -132,6 +132,10 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 			if (captureClick)
 				return true;
 			break;
+		case Common::EVENT_FOCUS_GAINED:
+		case Common::EVENT_FOCUS_LOST:
+			processFocusEvent(event.type == Common::EVENT_FOCUS_GAINED);
+			break;
 		case Common::EVENT_LBUTTONDOWN:
 		case Common::EVENT_RBUTTONDOWN:
 		case Common::EVENT_KEYDOWN:
@@ -144,6 +148,21 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 	}
 
 	return false;
+}
+
+// The movies on the stage and in all windows get it once per change
+void DirectorEngine::processFocusEvent(bool isActive) {
+	if (isActive == _isActive || getVersion() < 700)
+		return;
+
+	_isActive = isActive;
+	const LEvent event = isActive ? kEventActivateApplication : kEventDeactivateApplication;
+	if (_stage->getCurrentMovie())
+		_stage->getCurrentMovie()->queueInputEvent(event, 0, Common::Point(-1, -1));
+	for (uint i = 0; i < _windowList.size(); i++) {
+		if (_windowList[i]->getCurrentMovie())
+			_windowList[i]->getCurrentMovie()->queueInputEvent(event, 0, Common::Point(-1, -1));
+	}
 }
 
 void DirectorEngine::processEventQUIT() {

@@ -212,6 +212,7 @@ public:
 	void setCursorWindow(Window *window) { _cursorWindow = window; }
 	bool _isCursorHidden = false;
 	bool _isCursorObscured = false;	// By typing, until the mouse moves
+	bool _isActive = true;	// Has the focus of the desktop
 	Movie *getCurrentMovie() const;
 	void setCurrentMovie(Movie *movie);
 	Common::SharedPtr<Archive> getMainArchive() const { return _mainArchive; }
@@ -281,6 +282,7 @@ public:
 	bool flushInputEvents();
 	bool processSysEvents(bool captureClick = false, bool skipWindowManager = false);
 	void processEventQUIT();
+	void processFocusEvent(bool isActive);
 	int getMacTicks();
 	Common::Array<Common::Event> _injectedEvents;
 
