@@ -1489,10 +1489,16 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		line.positions.resize(next - i);
 		line.positions.push_back(x);
 
+		// The spaces at the end of a broken line don't count, except for centered lines since Director 11.5.
+		// Those at the end of a paragraph do, except for right aligned ones since Director 11
+		const uint16 version = g_director->getVersion();
+		const bool countsSpaces = isLast ? format.alignment != TextXtra::kAlignRight || version < 1100 : format.alignment == TextXtra::kAlignCenter && version >= 1150;
 		uint visible = next;
-		while (visible > i && _text[visible - 1] == ' ' && !(isLast && format.alignment == TextXtra::kAlignLeft))
+		while (visible > i && _text[visible - 1] == ' ' && !countsSpaces)
 			visible--;
-		const int space = MAX(right - line.positions[visible - i], 0);
+		int space = right - line.positions[visible - i];
+		if (format.alignment != TextXtra::kAlignRight || version < 1100)
+			space = MAX(space, 0);
 		if (format.alignment == TextXtra::kAlignFull && !isLast) {
 			int spaces = 0, count = 0;
 			for (uint j = i; j < visible; j++)
@@ -1504,6 +1510,8 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		} else if (format.alignment == TextXtra::kAlignCenter || format.alignment == TextXtra::kAlignRight) {
 			for (auto &it : line.positions)
 				it += format.alignment == TextXtra::kAlignRight ? space : space / 2;
+			for (uint j = visible; !countsSpaces && version >= 1100 && format.alignment == TextXtra::kAlignRight && j <= next; j++)
+				line.positions[j - i] = MIN(line.positions[j - i], MAX(right, line.positions[visible - i]));
 		}
 
 		int ascent = 0, descent = 0;
