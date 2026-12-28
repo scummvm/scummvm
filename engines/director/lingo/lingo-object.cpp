@@ -229,6 +229,7 @@
 #include "director/lingo/xtras/q/qtvrxtra.h"
 #include "director/lingo/xtras/r/realmediasupport.h"
 #include "director/lingo/xtras/r/registryreader.h"
+#include "director/lingo/xtras/r/resolution.h"
 #include "director/lingo/xtras/r/resx.h"
 #include "director/lingo/xtras/r/rtk.h"
 #include "director/lingo/xtras/s/scrnutil.h"
@@ -489,6 +490,7 @@ static const struct XLibProto {
 	XLIBDEF(HavasFileXtra,				kXtraObj,					500),	// D5
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
+	XLIBDEF(ResolutionXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
 	XLIBDEF(TextCruncherXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(ZipXtraXtra,			kXtraObj,					800),	// D8

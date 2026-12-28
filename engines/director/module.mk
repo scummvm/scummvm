@@ -293,6 +293,7 @@ MODULE_OBJS = \
 	lingo/xtras/q/qtvrxtra.o \
 	lingo/xtras/r/realmediasupport.o \
 	lingo/xtras/r/registryreader.o \
+	lingo/xtras/r/resolution.o \
 	lingo/xtras/r/resx.o \
 	lingo/xtras/r/rtk.o \
 	lingo/xtras/s/scrnutil.o \
