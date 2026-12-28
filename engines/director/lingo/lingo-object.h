@@ -225,7 +225,8 @@ SymbolHash *Object<Derived>::_methods = nullptr;
 // function without the object, a property is "the PROPERTY".
 class CoreObject : public Object<CoreObject> {
 public:
-	CoreObject(const Common::String &name);
+	// A window makes it the movie of that window
+	CoreObject(const Common::String &name, Window *window = nullptr);
 
 	static bool isCoreObject(const Common::String &name);
 	// Calls the method of the object which is the first of the arguments.
@@ -233,10 +234,16 @@ public:
 	bool call(const Common::String &name, int nargs, bool allowRetVal);
 
 	Common::String asString() override { return Common::String::format("<%s>", _name.c_str()); }
-	bool equals(const AbstractObject *obj) const override { return _name == obj->getName(); }
+	bool equals(const AbstractObject *obj) const override;
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+
+private:
+	bool callInWindow(const Common::String &name, int nargs, bool allowRetVal);
+
+	Window *_window;
+	Datum _ref;	// Keeps the window
 };
 
 // The titlebarOptions and appearanceOptions of a window or, as a template, all

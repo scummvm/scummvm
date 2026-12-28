@@ -1043,9 +1043,40 @@ static bool isInList(const char *list, const Common::String &name) {
 	return names.contains(key);
 }
 
-CoreObject::CoreObject(const Common::String &name) : Object<CoreObject>(name) {
+// Makes a window the current one for a while
+class WindowSwitch {
+public:
+	WindowSwitch(Window *window) : _old(g_director->getCurrentWindow()) {
+		if (window && window != _old) {
+			window->ensureMovieIsLoaded();
+			if (window->getCurrentMovie())
+				change(window);
+		}
+	}
+	~WindowSwitch() { change(_old); }
+
+private:
+	void change(Window *window) {
+		Window *current = g_director->getCurrentWindow();
+		if (current == window)
+			return;
+		current->moveLingoState(window);
+		g_director->setCurrentWindow(window);
+	}
+
+	Window *_old;
+};
+
+CoreObject::CoreObject(const Common::String &name, Window *window) : Object<CoreObject>(name), _window(window) {
 	_objType = kValueObj;
 	_name.toLowercase();
+	if (window)
+		_ref = Datum(window);
+}
+
+bool CoreObject::equals(const AbstractObject *obj) const {
+	const CoreObject *other = dynamic_cast<const CoreObject *>(obj);
+	return other && _name == other->_name && _window == other->_window;
 }
 
 bool CoreObject::isCoreObject(const Common::String &name) {
@@ -1056,6 +1087,21 @@ bool CoreObject::isCoreObject(const Common::String &name) {
 }
 
 bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
+	if (!_window || _window == g_director->getCurrentWindow())
+		return callInWindow(name, nargs, allowRetVal);
+
+	// A handler of another window has to end before the window is left
+	const Datum keep(this);
+	WindowSwitch change(_window);
+	const uint frame = g_lingo->_state->callstack.size();
+	if (!callInWindow(name, nargs, allowRetVal))
+		return false;
+	if (g_lingo->_state->callstack.size() > frame)
+		g_lingo->execute(frame);
+	return true;
+}
+
+bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowRetVal) {
 	const bool isMovie = _name == "_movie", isPlayer = _name == "_player";
 	Common::String method = name;
 	int dropped = 1;
@@ -1208,6 +1254,7 @@ bool CoreObject::hasProp(const Common::String &propName) {
 }
 
 Datum CoreObject::getProp(const Common::String &propName) {
+	WindowSwitch change(_window);
 	if (_name == "_global")
 		return g_lingo->_globalvars.getValOrDefault(propName);
 	const int setting = findCoreSetting(_name, propName);
@@ -1236,6 +1283,7 @@ Datum CoreObject::getProp(const Common::String &propName) {
 }
 
 void CoreObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	WindowSwitch change(_window);
 	if (_name == "_global") {
 		g_lingo->_globalvars[propName] = value;
 		return;
@@ -1769,6 +1817,8 @@ bool Window::hasProp(const Common::String &propName) {
 		return true;
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
 		return true;
+	if (g_director->getVersion() >= 1000 && propName.equalsIgnoreCase("movie"))
+		return true;
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	return g_lingo->_theEntityFields.contains(fieldName) && hasField(g_lingo->_theEntityFields[fieldName]->field);
 }
@@ -1786,6 +1836,8 @@ Datum Window::getProp(const Common::String &propName) {
 		ensureMovieIsLoaded();
 		return Datum(new ImageObject(this));
 	}
+	if (g_director->getVersion() >= 1000 && propName.equalsIgnoreCase("movie"))
+		return Datum(new CoreObject("_movie", this));
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		return getField(g_lingo->_theEntityFields[fieldName]->field);
