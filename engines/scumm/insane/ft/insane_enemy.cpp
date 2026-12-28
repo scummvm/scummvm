@@ -1337,20 +1337,16 @@ void Insane::ouchSoundEnemy() {
 }
 
 bool Insane::loadScenePropSounds(int32 scenePropNum) {
-	int32 num = 0;
-	int32 res = 1;
+	int32 num = _sceneProp[scenePropNum].index;
+	bool res = true;
 
-	if (_sceneProp[scenePropNum + num].index != 1) {
-		while (num < 12) {
-			res &= smlayer_loadSound(_sceneProp[scenePropNum + num].sound, 0, 2);
-			num = _sceneProp[scenePropNum + num].index;
-
-			if (!num)
-				break;
-		}
+	while (num && num < 12) {
+		if (!smlayer_loadSound(_sceneProp[scenePropNum + num].sound, 0, 2))
+			res = false;
+		num = _sceneProp[scenePropNum + num].index;
 	}
 
-	return res != 0;
+	return res;
 }
 
 void Insane::turnEnemy(bool battle) {
@@ -2671,7 +2667,8 @@ void Insane::actor13Reaction(int32 buttons) {
 		if (_actor[1].scenePropSubIdx) {
 			smlayer_setActorFacing(1, 3, 4, 180);
 			tmp = _currScenePropIdx + _actor[1].scenePropSubIdx;
-			if (!smlayer_startVoice(_sceneProp[tmp].sound))
+			// The 1995 release does not check for an active dialog
+			if (!_currScenePropIdx || !smlayer_startVoice(_sceneProp[tmp].sound))
 				_actor[1].runningSound = 0;
 			else
 				_actor[1].runningSound = _sceneProp[tmp].sound;
@@ -2694,7 +2691,8 @@ void Insane::actor13Reaction(int32 buttons) {
 			}
 		} else {
 			tmp = _currScenePropIdx + _actor[1].scenePropSubIdx;
-			if (_sceneProp[tmp].counter >= _sceneProp[tmp].maxCounter) {
+			// The 1995 release does not check for an active dialog
+			if (_currScenePropIdx && _sceneProp[tmp].counter >= _sceneProp[tmp].maxCounter) {
 				smlayer_setActorFacing(1, 3, 5, 180);
 				_actor[1].act[3].state = 70;
 				_actor[1].scenePropSubIdx = 0;

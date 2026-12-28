@@ -847,7 +847,7 @@ void Insane::switchSceneIfNeeded() {
 void Insane::prepareScenePropScene(int32 scenePropNum, bool arg_4, bool arg_8) {
 	static const int scenePropIdx[58] = {0,  12,  14,  18,  20,  22,  24,  26,  28,  30,  34,
 	 36,  38,  40,  42,  44,  46,  48,  50,  55,  57,  59,  61,  63,  65,  67,  71,
-	 73,  75,  77,  79,  81,  83,  85,  89,  93,  95,  97,  99, 101, 103, 105, 107,
+	 73,  75,  77,  79,  81,  83,  86,  89,  93,  95,  97,  99, 101, 103, 105, 107,
 	 109, 111, 113, 115, 117, 119, 121, 123, 125, 127, 129, 131, 133, 135, 137};
 
 	int tmp, idx = scenePropIdx[scenePropNum];

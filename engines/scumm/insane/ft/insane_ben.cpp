@@ -1781,7 +1781,8 @@ void Insane::actor03Reaction(int32 buttons) {
 		if (_actor[0].scenePropSubIdx) {
 			smlayer_setActorFacing(0, 3, 4, 180);
 			tmp = _currScenePropIdx + _actor[0].scenePropSubIdx;
-			if (!smlayer_startVoice(_sceneProp[tmp].sound))
+			// The 1995 release does not check for an active dialog
+			if (!_currScenePropIdx || !smlayer_startVoice(_sceneProp[tmp].sound))
 				_actor[0].runningSound = 0;
 			else
 				_actor[0].runningSound = _sceneProp[tmp].sound;
@@ -1804,7 +1805,8 @@ void Insane::actor03Reaction(int32 buttons) {
 			}
 		} else {
 			tmp = _currScenePropIdx + _actor[0].scenePropSubIdx;
-			if (_sceneProp[tmp].counter >= _sceneProp[tmp].maxCounter) {
+			// The 1995 release does not check for an active dialog
+			if (_currScenePropIdx && _sceneProp[tmp].counter >= _sceneProp[tmp].maxCounter) {
 				smlayer_setActorFacing(0, 3, 5, 180);
 				_actor[0].act[3].state = 70;
 				_actor[0].scenePropSubIdx = 0;
