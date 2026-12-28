@@ -210,6 +210,7 @@
 #include "director/lingo/xtras/f/freeregedit.h"
 #include "director/lingo/xtras/g/getdir.h"
 #include "director/lingo/xtras/g/glu32.h"
+#include "director/lingo/xtras/h/havasfile.h"
 #include "director/lingo/xtras/j/joystick.h"
 #include "director/lingo/xtras/k/keypoll.h"
 #include "director/lingo/xtras/l/leechprotectionremovalhelp.h"
@@ -475,6 +476,7 @@ static const struct XLibProto {
 	XLIBDEF(GetSoundXFCN,			kXObj,					300),	// D3
 	XLIBDEF(GetUInfoXObj,			kXObj,					400),	// D4
 	XLIBDEF(GpidXObj,			kXObj,			400),	// D4
+	XLIBDEF(HavasFileXtra,				kXtraObj,					500),	// D5
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
