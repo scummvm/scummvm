@@ -42,11 +42,10 @@ static const int kChoiceHorizontalPadding = 5;
 static const int kArrowGap = 5;
 static const int kSceneTop = 50;
 static const int kSceneBottom = 350;
-static const byte kRetailNormalBackgroundColor = 0;
+static const byte kNormalBackgroundColor = 0;
 static const byte kRetailNormalTextColor = 251;
 static const byte kRetailSelectedBackgroundColor = 248;
 static const byte kRetailSelectedTextColor = 4;
-static const byte kDemoNormalBackgroundColor = 0;
 static const byte kDemoNormalTextColor = 253;
 static const byte kDemoSelectedBackgroundColor = 250;
 // MENUB resolves demo text-color glyph 254 to gray palette index 7.
@@ -56,7 +55,6 @@ static const uint16 kUpCommand = 0x4800;
 static const uint16 kDownCommand = 0x5000;
 
 bool DialogueChooser::initialize(ResourceManager &resources, bool retailPresentation) {
-	_normalBackgroundColor = retailPresentation ? kRetailNormalBackgroundColor : kDemoNormalBackgroundColor;
 	_normalTextColor = retailPresentation ? kRetailNormalTextColor : kDemoNormalTextColor;
 	_selectedBackgroundColor = retailPresentation ? kRetailSelectedBackgroundColor : kDemoSelectedBackgroundColor;
 	_selectedTextColor = retailPresentation ? kRetailSelectedTextColor : kDemoSelectedTextColor;
@@ -78,7 +76,7 @@ bool DialogueChooser::initialize(ResourceManager &resources, bool retailPresenta
 
 	debugC(2, kDebugDialogue,
 		"Ripper: initialized dialogue colors normal=%u/%u selected=%u/%u scrollArrows=%u",
-		_normalTextColor, _normalBackgroundColor,
+		_normalTextColor, kNormalBackgroundColor,
 		_selectedTextColor, _selectedBackgroundColor, _arrowFrames.size());
 	return true;
 }
@@ -124,7 +122,7 @@ void DialogueChooser::draw(bool captureBacking) {
 			const int row = _chooserBounds.top + visibleRow * kChoiceRowHeight;
 			const bool selected = hasChoice && choiceIndex == _chooser.selectedIndex();
 			screen->fillRect(Common::Rect(_chooserBounds.left, row, _chooserBounds.right, row + kChoiceRowHeight),
-				selected ? _selectedBackgroundColor : _normalBackgroundColor);
+				selected ? _selectedBackgroundColor : kNormalBackgroundColor);
 			if (!hasChoice)
 				continue;
 			int x = _chooserBounds.left + kChoiceHorizontalPadding;

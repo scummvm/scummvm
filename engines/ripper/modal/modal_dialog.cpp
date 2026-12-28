@@ -174,8 +174,8 @@ void ModalDialogManager::drawTextEntry(const Common::String &prompt,
 	} else if (!sceneEntryStyle) {
 		drawFrame(pixels, screen->pitch, bounds, style);
 		if (bounds.height() > 4)
-			screen->fillRect(Common::Rect(bounds.left + kTextEntryPadding, bounds.top + 2,
-				bounds.right - kTextEntryPadding, bounds.bottom - 2),
+			screen->fillRect(Common::Rect(bounds.left + kModalLeftPadding, bounds.top + 2,
+				bounds.right - kTextEntryRightPadding, bounds.bottom - 2),
 				backgroundColor);
 	}
 
@@ -184,9 +184,9 @@ void ModalDialogManager::drawTextEntry(const Common::String &prompt,
 	int textRight;
 	if (wacStyle) {
 		const int promptWidth = measureText(prompt);
-		const int contentWidth = bounds.width() - kWacModalLeftPadding - kWacModalRightPadding;
+		const int contentWidth = bounds.width() - kModalLeftPadding - kWacModalRightPadding;
 		drawText(pixels, screen->pitch,
-			bounds.left + kWacModalLeftPadding +
+			bounds.left + kModalLeftPadding +
 				(contentWidth - promptWidth) / 2,
 			bounds.top +
 				(kWacModalHeadingTopPadding - _font.lineHeight) / 2,
@@ -194,12 +194,12 @@ void ModalDialogManager::drawTextEntry(const Common::String &prompt,
 		textTop = bounds.top + kWacModalHeadingTopPadding +
 			kModalTextVerticalInset +
 			(kModalRowHeight - _font.lineHeight) / 2;
-		textLeft = bounds.left + kWacModalLeftPadding;
+		textLeft = bounds.left + kModalLeftPadding;
 		textRight = bounds.right - kWacModalRightPadding;
 	} else {
 		textTop = bounds.top + (bounds.height() - _font.lineHeight) / 2;
-		textLeft = bounds.left + kTextEntryPadding;
-		textRight = bounds.right - kTextEntryPadding;
+		textLeft = bounds.left + kModalLeftPadding;
+		textRight = bounds.right - kTextEntryRightPadding;
 		if (!prompt.empty()) {
 			drawText(pixels, screen->pitch, textLeft, textTop, prompt, textColor);
 			textLeft += measureText(prompt) + _font.spaceWidth;
@@ -275,9 +275,8 @@ void ModalDialogManager::drawBinaryPrompt(const Common::String &prompt,
 uint ModalDialogManager::textEntryCursorFromPoint(const Common::String &text,
 		uint firstVisible, int x, const Common::Rect &bounds) const {
 	const bool wacStyle = _textEntryStyle == kWacPresentation;
-	const int leftPadding = wacStyle ? kWacModalLeftPadding : kTextEntryPadding;
-	const int rightPadding = wacStyle ? kWacModalRightPadding : kTextEntryPadding;
-	int textLeft = bounds.left + leftPadding;
+	const int rightPadding = wacStyle ? kWacModalRightPadding : kTextEntryRightPadding;
+	int textLeft = bounds.left + kModalLeftPadding;
 	if (!wacStyle && !_textEntryPrompt.empty())
 		textLeft += measureText(_textEntryPrompt) + _font.spaceWidth;
 	const int relativeX = x - textLeft;
@@ -289,7 +288,7 @@ uint ModalDialogManager::textEntryCursorFromPoint(const Common::String &text,
 		const uint right = measureText(text.substr(firstVisible, position - firstVisible + 1));
 		if ((uint)relativeX < left + (right - left) / 2)
 			return position;
-		if (right >= (uint)bounds.width() - leftPadding - rightPadding)
+		if (right >= (uint)bounds.width() - kModalLeftPadding - rightPadding)
 			return position + 1;
 	}
 	return text.size();
@@ -297,9 +296,8 @@ uint ModalDialogManager::textEntryCursorFromPoint(const Common::String &text,
 
 void ModalDialogManager::updateTextEntryFirstVisible(const Common::Rect &bounds) {
 	const bool wacStyle = _textEntryStyle == kWacPresentation;
-	const int leftPadding = wacStyle ? kWacModalLeftPadding : kTextEntryPadding;
-	const int rightPadding = wacStyle ? kWacModalRightPadding : kTextEntryPadding;
-	int textLeft = bounds.left + leftPadding;
+	const int rightPadding = wacStyle ? kWacModalRightPadding : kTextEntryRightPadding;
+	int textLeft = bounds.left + kModalLeftPadding;
 	if (!wacStyle && !_textEntryPrompt.empty())
 		textLeft += measureText(_textEntryPrompt) + _font.spaceWidth;
 	const uint availableWidth = bounds.right - rightPadding - textLeft;
@@ -712,11 +710,10 @@ bool ModalDialogManager::runTextInternal(const Common::String &title,
 	const bool wacStyle = style == kWacPresentation;
 	const int headingTopPadding = wacStyle ? kWacModalHeadingTopPadding : kModalHeadingTopPadding;
 	const int bottomPadding = wacStyle ? kWacModalBottomPadding : kModalBottomPadding;
-	const int leftPadding = wacStyle ? kWacModalLeftPadding : kModalLeftPadding;
 	const int rightPadding = wacStyle ? kWacModalRightPadding : kModalRightPadding;
 	const Common::Array<BitmapAssetFrame> &skin = wacStyle ? _wacSkin : _skin;
 	const int scrollEdgeInset = wacStyle ? 0 : kModalScrollEdgeInset;
-	int wrapWidth = kModalWidth - leftPadding - rightPadding;
+	int wrapWidth = kModalWidth - kModalLeftPadding - rightPadding;
 	Common::Array<Common::String> lines;
 	wrapText(body, wrapWidth, lines);
 	if (lines.size() > kModalMaximumRows && skin.size() > kModalScrollTrackFrame) {

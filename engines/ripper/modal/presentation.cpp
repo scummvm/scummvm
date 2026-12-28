@@ -275,7 +275,7 @@ void ModalDialogManager::drawDialog(const Common::String &title,
 	const int headingHeight = primaryStyle ? 0 :
 		(wacStyle ? kWacModalHeadingTopPadding :
 		(title.empty() ? kModalBottomPadding : kModalHeadingTopPadding));
-	const int leftPadding = primaryStyle ? 0 : (wacStyle ? kWacModalLeftPadding : kModalLeftPadding);
+	const int leftPadding = primaryStyle ? 0 : kModalLeftPadding;
 	const int rightPadding = primaryStyle ? 0 : (wacStyle ? kWacModalRightPadding : kModalRightPadding);
 	const int textHorizontalInset = primaryStyle || sceneEntryStyle ? 0 : kModalTextHorizontalInset;
 	const int textVerticalInset = primaryStyle || sceneEntryStyle ? 0 : kModalTextVerticalInset;
@@ -368,7 +368,7 @@ bool ModalDialogManager::drawRetainedTextPanelText(const Common::String &body,
 	const bool wacStyle = style == kWacPresentation;
 	const bool primaryStyle = style == kPrimaryPresentation;
 	const bool sceneEntryStyle = style == kSceneEntryPresentation;
-	const int leftPadding = primaryStyle ? 0 : (wacStyle ? kWacModalLeftPadding : kModalLeftPadding);
+	const int leftPadding = primaryStyle ? 0 : kModalLeftPadding;
 	const int rightPadding = primaryStyle ? 0 : (wacStyle ? kWacModalRightPadding : kModalRightPadding);
 	const int horizontalInset = primaryStyle || sceneEntryStyle ? 0 : kModalTextHorizontalInset;
 	if (bounds.width() <= leftPadding + rightPadding + horizontalInset * 2)
@@ -440,7 +440,7 @@ bool ModalDialogManager::drawRetainedTextPanelLines(
 	const bool primaryStyle = style == kPrimaryPresentation;
 	const bool sceneEntryStyle = style == kSceneEntryPresentation;
 	const int bottomPadding = primaryStyle ? 0 : (wacStyle ? kWacModalBottomPadding : kModalBottomPadding);
-	const int leftPadding = primaryStyle ? 0 : (wacStyle ? kWacModalLeftPadding : kModalLeftPadding);
+	const int leftPadding = primaryStyle ? 0 : kModalLeftPadding;
 	const int rightPadding = primaryStyle ? 0 : (wacStyle ? kWacModalRightPadding : kModalRightPadding);
 	const int topPadding = primaryStyle ? 0 : (wacStyle ? kWacModalHeadingTopPadding : kModalBottomPadding);
 	const int horizontalInset = primaryStyle || sceneEntryStyle ? 0 : kModalTextHorizontalInset;
@@ -483,7 +483,7 @@ bool ModalDialogManager::drawRetainedTextPanelLine(
 	const bool primaryStyle = style == kPrimaryPresentation;
 	const bool sceneEntryStyle = style == kSceneEntryPresentation;
 	const int bottomPadding = primaryStyle ? 0 : (wacStyle ? kWacModalBottomPadding : kModalBottomPadding);
-	const int leftPadding = primaryStyle ? 0 : (wacStyle ? kWacModalLeftPadding : kModalLeftPadding);
+	const int leftPadding = primaryStyle ? 0 : kModalLeftPadding;
 	const int rightPadding = primaryStyle ? 0 : (wacStyle ? kWacModalRightPadding : kModalRightPadding);
 	const int topPadding = primaryStyle ? 0 : (wacStyle ? kWacModalHeadingTopPadding : kModalBottomPadding);
 	const int horizontalInset = primaryStyle || sceneEntryStyle ? 0 : kModalTextHorizontalInset;
