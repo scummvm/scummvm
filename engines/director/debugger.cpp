@@ -97,6 +97,7 @@ Debugger::Debugger(): GUI::Debugger() {
 	registerCmd("w", WRAP_METHOD(Debugger, cmdWindows));
 	registerCmd("xlibs", WRAP_METHOD(Debugger, cmdXLibs));
 	registerCmd("xl", WRAP_METHOD(Debugger, cmdXLibs));
+	registerCmd("savemovie", WRAP_METHOD(Debugger, cmdSaveMovie));
 
 	registerCmd("bpset", WRAP_METHOD(Debugger, cmdBpSet));
 	registerCmd("b", WRAP_METHOD(Debugger, cmdBpSet));
@@ -177,6 +178,7 @@ bool Debugger::cmdHelp(int argc, const char **argv) {
 	debugPrintf(" continue / c - Continues execution\n");
 	debugPrintf(" windows / w - Lists all of the windows\n");
 	debugPrintf(" xlibs / xl - Lists all of the Lingo XObject/Xtras loaded\n");
+	debugPrintf(" savemovie [filename] - Saves the movie with its changes, by default under its own name\n");
 	debugPrintf("\n");
 	debugPrintf("Breakpoints:\n");
 	debugPrintf(" bpset / b - Creates a breakpoint at the current Lingo function and offset\n");
@@ -742,6 +744,12 @@ bool Debugger::cmdXLibs(int argc, const char **argv) {
 	}
 
 	debugPrintf("\n");
+	return true;
+}
+
+bool Debugger::cmdSaveMovie(int argc, const char **argv) {
+	const Common::String filename = argc > 1 ? argv[1] : "";
+	debugPrintf(g_director->getCurrentMovie()->save(filename) ? "Saved\n" : "Not saved, see the log\n");
 	return true;
 }
 

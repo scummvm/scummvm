@@ -115,6 +115,7 @@ private:
 	bool cmdFinish(int argc, const char **argv);
 	bool cmdWindows(int argc, const char **argv);
 	bool cmdXLibs(int argc, const char **argv);
+	bool cmdSaveMovie(int argc, const char **argv);
 
 	bool cmdBpSet(int argc, const char **argv);
 	bool cmdBpMovie(int argc, const char **argv);
