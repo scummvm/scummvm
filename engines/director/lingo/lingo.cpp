@@ -876,11 +876,14 @@ void Lingo::executeScript(ScriptType type, CastMemberID id) {
 	execute();
 }
 
+// For Xtras: an error in the handler is not reported, and does not end the script which called the Xtra
 void Lingo::executeHandler(const Common::String &name, int numargs) {
 	debugC(1, kDebugLingoExec, "Executing script handler : %s", name.c_str());
 
-	int frame = _state->callstack.size();
+	const uint frame = _state->callstack.size();
 	LC::call(name, numargs, false);
+	if (_state->callstack.size() > frame)
+		_state->callstack.back()->ignoreErrors = true;
 	execute(frame);
 }
 

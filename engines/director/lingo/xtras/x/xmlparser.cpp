@@ -935,8 +935,7 @@ void XmlParserXtraObject::idle() {
 	if (g_lingo->getHandler(handler.asString()).type != VOIDSYM || (arg.type == OBJECT && arg.u.obj->getMethod(handler.asString()).type != VOIDSYM)) {
 		if (arg.type != VOID)
 			g_lingo->push(arg);
-		LC::call(handler.asString(), arg.type != VOID ? 1 : 0, false);
-		g_lingo->execute();
+		g_lingo->executeHandler(handler.asString(), arg.type != VOID ? 1 : 0);
 	} else {
 		_error = "Error in calling handler when done parsing";
 	}
