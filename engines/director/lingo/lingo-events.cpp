@@ -670,6 +670,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				if (pointedSpriteId != 0) {
 					Channel *channel = _score->getChannelById(pointedSpriteId);
 
+					if (event == kEventMouseDown || event == kEventMouseUp)
+						queue.push(LingoEvent(event, eventId, kXtraHandler, true, pos, pointedSpriteId));
 					// All behaviors get the event. It goes on if none of them handles it without "pass"
 					for (uint i = 0; i < channel->getScriptInstances().size(); i++)
 						queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId, i));
@@ -919,6 +921,15 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		// ignore _passEvent for the first time
 		if (el.eventHandlerSourceType == kPrimaryHandler) {
 			_passEvent = true;
+		}
+
+		if (el.eventHandlerSourceType == kXtraHandler) {
+			Channel *channel = sc->getChannelById(el.channelId);
+			if (_passEvent && channel && channel->_sprite->_cast && !channel->_sprite->_cast->handleMouse(channel, el.mousePos, el.event == kEventMouseDown)) {
+				movie->_lastEventId[queuedEvent] = el.eventId;
+				_passEvent = false;
+			}
+			continue;
 		}
 
 		if (el.scriptType == kNoneScript) {

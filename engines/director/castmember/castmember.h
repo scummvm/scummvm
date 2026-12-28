@@ -70,6 +70,10 @@ public:
 	// Goes on while the movie waits for the next frame
 	virtual bool isPlayingInIdle() { return false; }
 	virtual void processMouseDown(Channel *channel) {}
+	// Comes before the scripts, they only get the event if this is true
+	virtual bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) { return true; }
+	// Tells if the mouse is on the sprite, for members which decide on their own
+	virtual bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) { return false; }
 	// Its sprites can be turned, skewed and flipped. Bitmaps always can
 	virtual bool canBeTurned() { return false; }
 	virtual bool needsReload() { return _needsReload; }

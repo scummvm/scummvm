@@ -743,6 +743,10 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	// A sprite that was moved is still found at the old place until it is drawn
 	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
 
+	bool isInside = false;
+	if (_sprite->_cast && bbox.contains(pos) && _sprite->_cast->getMouseTest(this, pos, isInside))
+		return isInside ? kCollisionYes : kCollisionNo;
+
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	if (!_drawnEmpty && xtraWidget && xtraWidget->_isShape && xtraWidget->_mask && bbox == _drawnBbox && bbox.contains(pos)) {
 		const Common::Point point(pos.x - bbox.left, pos.y - bbox.top);

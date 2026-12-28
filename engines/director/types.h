@@ -92,7 +92,8 @@ enum EventHandlerSourceType {
 	kSpriteHandler = 2,
 	kCastHandler = 3,
 	kFrameHandler = 4,
-	kMovieHandler = 5
+	kMovieHandler = 5,
+	kXtraHandler = 6	// The cast member of an Xtra
 };
 
 enum ScriptFlag {
