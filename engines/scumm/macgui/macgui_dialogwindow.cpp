@@ -970,9 +970,9 @@ void MacGuiImpl::MacDialogWindow::drawTexts(Common::Rect r, const TextLine *line
 
 		switch (lines[i].style) {
 		case kStyleHeader1:
-			f1->drawString(s, msg, x - 1, y + 1, width, fg, align);
+			f1->drawString(s, msg, x + 1, y + 1, width, fg, align);
 			f2->drawString(s, msg, x + 1, y + 1, width, fg, align);
-			f1->drawString(s, msg, x - 2, y, width, fg, align);
+			f1->drawString(s, msg, x, y, width, fg, align);
 			f2->drawString(s, msg, x, y, width, bg, align);
 			break;
 
