@@ -1,7 +1,9 @@
 MODULE := engines/magicturn
 
 MODULE_OBJS := \
+	collision.o \
 	gfx.o \
+	house.o \
 	magicturn.o \
 	materialmanager.o \
 	metaengine.o \
