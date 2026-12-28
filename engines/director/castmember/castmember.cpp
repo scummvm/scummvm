@@ -243,7 +243,7 @@ Datum CastMember::getField(int field) {
 		break;
 	case kTheFileName:
 		if (castInfo)
-			d = castInfo->isLinked() ? castInfo->directory + g_director->_dirSeparator + castInfo->fileName : Common::String();
+			d = !castInfo->isLinked() ? Common::String() : castInfo->directory.empty() ? castInfo->fileName : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
 		break;
 	case kTheForeColor:
 		d = g_director->getColorIndex(getForeColor());
@@ -348,7 +348,8 @@ void CastMember::setField(int field, const Datum &d) {
 			Common::String filename = getFileName(rawPath);
 			castInfo->fileName = filename;
 			castInfo->isImported = false;
-			castInfo->directory = rawPath.substr(0, MAX((uint)0, rawPath.size() - filename.size() - 1));
+			castInfo->directory = rawPath.substr(0, rawPath.size() > filename.size() ? rawPath.size() - filename.size() - 1 : 0);
+
 			_needsReload = true;
 			setModified(true);
 		}

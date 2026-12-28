@@ -1329,7 +1329,7 @@ Common::String Cast::getLinkedPath(int castId) {
 	if (filename.empty())
 		return Common::String();
 	Common::String directory = _castsInfo[castId]->directory;
-	if (directory.lastChar() != g_director->_dirSeparator)
+	if (!directory.empty() && directory.lastChar() != g_director->_dirSeparator)
 		directory += g_director->_dirSeparator;
 	return directory + filename;
 }
