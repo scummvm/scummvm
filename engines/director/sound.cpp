@@ -2035,27 +2035,6 @@ int AudioFileDecoder::getSampleSize() {
 	return 16;
 }
 
-// ADPCM streams know no length and can't seek: decode them at once
-static Audio::RewindableAudioStream *makeSeekable(Audio::RewindableAudioStream *stream) {
-	Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream);
-	if (!seekable || seekable->getLength().msecs() || seekable->endOfData())
-		return stream;
-
-	Common::MemoryWriteStreamDynamic samples(DisposeAfterUse::NO);
-	int16 buffer[4096];
-	int count;
-	while (!stream->endOfData() && (count = stream->readBuffer(buffer, ARRAYSIZE(buffer))) > 0)
-		samples.write(buffer, count * sizeof(int16));
-
-	byte flags = Audio::FLAG_16BITS | (stream->isStereo() ? Audio::FLAG_STEREO : 0);
-#ifdef SCUMM_LITTLE_ENDIAN
-	flags |= Audio::FLAG_LITTLE_ENDIAN;
-#endif
-	const int rate = stream->getRate();
-	delete stream;
-	return Audio::makeRawStream(samples.getData(), samples.size(), rate, flags, DisposeAfterUse::YES);
-}
-
 Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
 	if (_path.empty())
 		return nullptr;
@@ -2076,10 +2055,10 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 	Audio::RewindableAudioStream *stream = nullptr;
 	if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
 		magic2 == MKTAG('W', 'A', 'V', 'E')) {
-		stream = makeSeekable(Audio::makeWAVStream(copiedStream, disposeAfterUse));
+		stream = Audio::makeWAVStream(copiedStream, disposeAfterUse);
 	} else if (magic1 == MKTAG('F', 'O', 'R', 'M') &&
 				(magic2 == MKTAG('A', 'I', 'F', 'F') || magic2 == MKTAG('A', 'I', 'F', 'C'))) {
-		stream = makeSeekable(Audio::makeAIFFStream(copiedStream, disposeAfterUse));
+		stream = Audio::makeAIFFStream(copiedStream, disposeAfterUse);
 #ifdef USE_MAD
 	} else if ((magic1 >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic1 >> 21) == 0x7ff || header.load(*copiedStream)) {
 		stream = makeMPEGStream(copiedStream);
@@ -2128,9 +2107,9 @@ Audio::RewindableAudioStream *MoaStreamDecoder::createStream() {
 	_stream->seek(0, SEEK_SET);
 
 	if (_format.equalsIgnoreCase("kMoaCfFormat_AIFF"))
-		return makeSeekable(Audio::makeAIFFStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES));
+		return Audio::makeAIFFStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
 	if (_format.equalsIgnoreCase("kMoaCfFormat_WAVE"))
-		return makeSeekable(Audio::makeWAVStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES));
+		return Audio::makeWAVStream(_stream->readStream(_stream->size()), DisposeAfterUse::YES);
 #ifdef USE_MAD
 	return makeMPEGStream(_stream->readStream(_stream->size()));
 #else
