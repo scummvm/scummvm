@@ -196,8 +196,11 @@ bool Window::processSysEvent(Common::Event &event) {
 		g_lingo->switchStateFromWindow();
 
 		Common::Event movieEvent = event;
-		if (Common::isMouseEvent(event) && event.mouse != Common::Point(-1, -1))
-			movieEvent.mouse = toMoviePos(event.mouse);
+		if (Common::isMouseEvent(event) && event.mouse != Common::Point(-1, -1)) {
+			// The position counts from the frame of the window, not from its content
+			const Common::Rect &frame = _window->getDimensions(), &content = _window->getInnerDimensions();
+			movieEvent.mouse = toMoviePos(event.mouse + Common::Point(frame.left - content.left, frame.top - content.top));
+		}
 
 		if (_currentMovie && _currentMovie->processSysEvent(movieEvent))
 			flag = true;
