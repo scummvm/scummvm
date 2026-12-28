@@ -100,7 +100,7 @@ static void room_103_init() {
 
 	section_1_music();
 
-	kernel.quotes = quote_load(70, 51, 71, 7, 73, 0);
+	kernel.quotes = quote_load(70, 51, 71, 72, 73, 0);
 
 	if (!player.been_here_before) {
 		int msgIndex = kernel_message_add(quote_string(kernel.quotes, 70), 0, 0, 0x1110, 120, 0, 34);
