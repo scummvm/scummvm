@@ -98,6 +98,8 @@ struct W3DTexture : public W3DItem {
 	bool isImageUpdated = true, isRendered = false;
 	Common::SharedPtr<Datum> lingoImage;	// Made when it is needed
 
+	int scaledDown = 0;	// How often its size was halved
+
 	// The encoded image, and its optional alpha channel
 	byte type = 0;
 	Common::Array<byte> data;
@@ -105,8 +107,9 @@ struct W3DTexture : public W3DItem {
 	Common::Array<byte> alphaData;
 
 	// Returns 32-bit RGBA, first line of the picture first, or nullptr. The
-	// caller has to free it.
-	Graphics::Surface *decode(bool &hasAlpha) const;
+	// caller has to free it. Overlays keep their size if it was scaled down.
+	Graphics::Surface *decode(bool &hasAlpha, bool keepsSize = false) const;
+	void scaleDown();
 	Common::SharedPtr<W3DTexture> clone() const;
 	// Takes over the image, which may be nullptr
 	void setImage(W3DTextureSource newSource, Graphics::Surface *newImage);
@@ -114,6 +117,7 @@ struct W3DTexture : public W3DItem {
 	void setDefaultFormat(const Common::String &format);
 
 private:
+	Graphics::Surface *decodeImage(bool &hasAlpha) const;
 	W3DTexture(const W3DTexture &);
 	W3DTexture &operator=(const W3DTexture &);
 };

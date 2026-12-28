@@ -135,6 +135,7 @@ public:
 	bool getListCount(const Common::String &propName, int &count) const;
 	// Returns false if it is not one made by newMesh()
 	bool buildMesh();
+	bool scaleDownTexture();
 	bool generateNormals(bool isSmooth);
 	// Returns false if it is not a face of the modifier meshDeform
 	bool getFaceVertices(Datum &list) const;

@@ -95,6 +95,7 @@ void W3DTexture::setImage(W3DTextureSource newSource, Graphics::Surface *newImag
 	}
 	image = newImage;
 	source = newSource;
+	scaledDown = 0;
 	isRendered = false;
 	lingoImage.reset();
 	id = getNextTextureId();
@@ -152,14 +153,57 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	result->data = data;
 	result->alphaType = alphaType;
 	result->alphaData = alphaData;
+	result->scaledDown = scaledDown;
 	return result;
+}
+
+// shortcut: a side of 1 pixel stays, in Director it becomes 0 and the texture is damaged
+void W3DTexture::scaleDown() {
+	if (scaledDown < 15)
+		scaledDown++;
+	id = getNextTextureId();
 }
 
 static Graphics::Surface *decodeAlpha(const W3DTexture &texture, const Graphics::PixelFormat &format) {
 	return texture.alphaType == kW3DTextureJpeg8 ? decodeJPEG(texture.alphaData, format) : decodeRows(texture.alphaType, texture.alphaData, format);
 }
 
-Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
+// Each pixel gets the average of a square, which becomes one pixel unless the size is kept
+Graphics::Surface *W3DTexture::decode(bool &hasAlpha, bool keepsSize) const {
+	Graphics::Surface *full = decodeImage(hasAlpha);
+	if (!full || !scaledDown)
+		return full;
+
+	const int w = MAX(full->w >> scaledDown, 1), h = MAX(full->h >> scaledDown, 1);
+	const int blockW = MAX(full->w / w, 1), blockH = MAX(full->h / h, 1);
+	Graphics::Surface *result = new Graphics::Surface();
+	result->create(keepsSize ? full->w : w, keepsSize ? full->h : h, full->format);
+	for (int y = 0; y < h; y++) {
+		for (int x = 0; x < w; x++) {
+			uint sum[4] = { 0, 0, 0, 0 };
+			for (int i = 0; i < blockW * blockH; i++) {
+				byte a, r, g, b;
+				full->format.colorToARGB(full->getPixel(x * blockW + i % blockW, y * blockH + i / blockW), a, r, g, b);
+				sum[0] += a;
+				sum[1] += r;
+				sum[2] += g;
+				sum[3] += b;
+			}
+			for (auto &it : sum)
+				it /= blockW * blockH;
+			const uint32 color = full->format.ARGBToColor(sum[0], sum[1], sum[2], sum[3]);
+			if (keepsSize)
+				result->fillRect(Common::Rect(x * blockW, y * blockH, x == w - 1 ? full->w : (x + 1) * blockW, y == h - 1 ? full->h : (y + 1) * blockH), color);
+			else
+				result->setPixel(x, y, color);
+		}
+	}
+	full->free();
+	delete full;
+	return result;
+}
+
+Graphics::Surface *W3DTexture::decodeImage(bool &hasAlpha) const {
 	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
 	const Common::String &usedFormat = renderFormat.equalsIgnoreCase("default") ? defaultFormat : renderFormat;
 	hasAlpha = false;
@@ -982,7 +1026,7 @@ void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, boo
 			continue;
 		// shortcut: JPEG textures are decoded for each picture, keep them if this is too slow
 		bool hasAlpha = false;
-		Graphics::Surface *image = world._textures[index]->decode(hasAlpha);
+		Graphics::Surface *image = world._textures[index]->decode(hasAlpha, true);
 		if (!image)
 			continue;
 

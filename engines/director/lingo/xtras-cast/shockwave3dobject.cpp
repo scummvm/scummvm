@@ -1819,6 +1819,13 @@ void Shockwave3DObject::removeOverlay(bool isBackdrop, uint index) {
 		list.remove_at(index - 1);
 }
 
+bool Shockwave3DObject::scaleDownTexture() {
+	if (_type != kTexture)
+		return false;
+	static_cast<W3DTexture &>(*_item).scaleDown();
+	return true;
+}
+
 bool Shockwave3DObject::buildMesh() {
 	if (_type != kModelResource || static_cast<W3DModelResource &>(*_item).type != kW3DResourceMesh)
 		return false;
@@ -3515,6 +3522,12 @@ static void m_addLayer(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_scaleDown(int nargs) {
+	if (!getMe()->scaleDownTexture())
+		g_lingo->lingoError("scaleDown: Handler not defined for %s", getMe()->asString().c_str());
+	g_lingo->push(Datum(0));
+}
+
 // Director ignores arguments
 static void m_build(int nargs) {
 	g_lingo->dropStack(nargs);
@@ -3574,6 +3587,7 @@ static const MethodProto methods[] = {
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
 	{ "build",				m_build,									0, 9, 850 },
+	{ "scaleDown",			m_scaleDown,								0, 0, 850 },
 	{ "child",				m_child,									1, 1, 850 },
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
