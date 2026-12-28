@@ -282,6 +282,7 @@ MODULE_OBJS = \
 	lingo/xtras/o/openurl.o \
 	lingo/xtras/o/oscheck.o \
 	lingo/xtras/p/paintx.o \
+	lingo/xtras/p/propsave.o \
 	lingo/xtras/q/qtvrxtra.o \
 	lingo/xtras/r/realmediasupport.o \
 	lingo/xtras/r/registryreader.o \

@@ -220,6 +220,7 @@
 #include "director/lingo/xtras/o/openurl.h"
 #include "director/lingo/xtras/o/oscheck.h"
 #include "director/lingo/xtras/p/paintx.h"
+#include "director/lingo/xtras/p/propsave.h"
 #include "director/lingo/xtras/q/qtvrxtra.h"
 #include "director/lingo/xtras/r/realmediasupport.h"
 #include "director/lingo/xtras/r/registryreader.h"
@@ -472,6 +473,7 @@ static const struct XLibProto {
 	XLIBDEF(GetSoundXFCN,			kXObj,					300),	// D3
 	XLIBDEF(GetUInfoXObj,			kXObj,					400),	// D4
 	XLIBDEF(GpidXObj,			kXObj,			400),	// D4
+	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
 #ifdef USE_DIRECTOR_3D
