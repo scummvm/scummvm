@@ -77,7 +77,7 @@
 
 namespace Director {
 
-const char *FileXtra::xlibName = "File";
+const char *FileXtra::xlibName = "FileXtra";
 const XlibFileDesc FileXtra::fileNames[] = {
 	{ "filextra",   nullptr },
 	{ nullptr,        nullptr },
@@ -110,7 +110,7 @@ static const BuiltinProto xlibBuiltins[] = {
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
-FileXtraObject::FileXtraObject(ObjectType ObjectType) : Object<FileXtraObject>("File") {
+FileXtraObject::FileXtraObject(ObjectType ObjectType) : Object<FileXtraObject>("FileXtra") {
 	_objType = ObjectType;
 }
 
