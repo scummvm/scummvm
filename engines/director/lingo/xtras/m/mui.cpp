@@ -552,13 +552,19 @@ void MuiDialog::setBitmap(uint index) {
 
 // The last line takes what does not fit
 void MuiDialog::setLabel(uint index) {
-	const Common::StringArray lines = getLines(getListString(_mui->_items[index], "value"));
 	const Common::Array<GUI::StaticTextWidget *> &widgets = _labels[index];
+	Common::Array<Common::U32String> lines;
+	for (auto &line : getLines(getListString(_mui->_items[index], "value"))) {
+		if (widgets.size() > 1 && !line.empty())
+			g_gui.getFont().wordWrapText(line.decode(), widgets[0]->getWidth(), lines);
+		else
+			lines.push_back(line.decode());
+	}
 	for (uint i = 0; i < widgets.size(); i++) {
-		Common::String text = i < lines.size() ? lines[i] : Common::String();
+		Common::U32String text = i < lines.size() ? lines[i] : Common::U32String();
 		for (uint n = widgets.size(); i + 1 == widgets.size() && n < lines.size(); n++)
-			text += " " + lines[n];
-		widgets[i]->setLabel(text.decode());
+			text += Common::U32String(" ") + lines[n];
+		widgets[i]->setLabel(text);
 		widgets[i]->markAsDirty();
 	}
 }
