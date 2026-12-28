@@ -1080,7 +1080,9 @@ void Character::paint(Graphics::Surface &backbuffer, Common::Point pos) const {
 }
 
 int Character::z() const {
-	return g_system->getHeight() - _pos.y;
+	auto screen = _engine->getCurrentScreen();
+	int height = screen ? screen->height() : g_system->getHeight();
+	return MAX(height - _pos.y, 1);
 }
 
 void Character::reset() {

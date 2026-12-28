@@ -72,6 +72,7 @@ class Screen {
 	bool _applyingPatch;
 	int _characterNear, _characterFar;
 	int _fade;
+	int _height;
 
 public:
 	struct KeyHandler {
@@ -99,6 +100,11 @@ public:
 	}
 
 	float getZScale(int y) const;
+
+	// background height, at least the display height
+	int height() const {
+		return _height;
+	}
 
 	bool applyingPatch() const {
 		return _applyingPatch;
@@ -150,9 +156,7 @@ public:
 			add(object);
 	}
 
-	void setBackground(Object *object) {
-		_background = object;
-	}
+	void setBackground(Object *object);
 
 	bool remove(const Common::String &name);
 	bool remove(const ObjectPtr &object);

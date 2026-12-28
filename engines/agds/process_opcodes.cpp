@@ -826,10 +826,9 @@ void Process::screenPatchSetRegionName() {
 		return;
 	}
 	if (screen->getName() == screenName) {
-		auto object = screen->getObject();
 		RegionPtr region = _engine->loadRegion(regionName);
 		debug("region: %s", region->toString().c_str());
-		object->region(region);
+		screen->region(region);
 	}
 	auto patch = _engine->createPatch(screenName);
 	patch->screenRegionName = regionName;

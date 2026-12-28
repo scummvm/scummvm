@@ -42,12 +42,19 @@ int Screen::AnimationZCompare(const ScreenAnimationDesc &a, const ScreenAnimatio
 Screen::Screen(AGDSEngine *engine, ObjectPtr object, ScreenLoadingType loadingType, const Common::String &prevScreen) : _engine(engine), _object(object), _background(nullptr),
 																														_name(object->getName()), _loadingType(loadingType), _previousScreen(prevScreen),
 																														_children(&ObjectZCompare), _animations(&AnimationZCompare), _applyingPatch(false),
-																														_characterNear(g_system->getHeight()), _characterFar(g_system->getHeight()), _fade(0) {
+																														_characterNear(g_system->getHeight()), _characterFar(g_system->getHeight()), _fade(0),
+																														_height(g_system->getHeight()) {
 	add(object);
 }
 
 Screen::~Screen() {
 	_children.clear();
+}
+
+void Screen::setBackground(Object *object) {
+	_background = object;
+	auto picture = object->getPicture();
+	_height = MAX<int>(g_system->getHeight(), picture ? picture->h : 0);
 }
 
 void Screen::scrollTo(Common::Point scroll) {
@@ -76,8 +83,7 @@ void Screen::scrollTo(Common::Point scroll) {
 }
 
 float Screen::getZScale(int y) const {
-	int h = g_system->getHeight();
-	int dy = h - y;
+	int dy = _height - y;
 	if (dy > _characterNear) {
 		if (dy < _characterFar)
 			return 1.0f * (_characterFar - dy) / (_characterFar - _characterNear);
@@ -325,6 +331,8 @@ void Screen::load(const PatchPtr &patch) {
 		else
 			_engine->runObject(object.name, Common::String(), false);
 	}
+	if (!patch->screenRegionName.empty())
+		_region = _engine->loadRegion(patch->screenRegionName);
 	_loadingType = patch->loadingType;
 	if (!patch->prevScreenName.empty())
 		_previousScreen = patch->prevScreenName;
