@@ -644,6 +644,9 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 bool Shockwave3DObject::hasProp(const Common::String &propName) {
 	if (_type == kModelResource && toExtruder(*_item) && (propName.equalsIgnoreCase("displayFace") || propName.equalsIgnoreCase("bevelType")))
 		return true;
+	// Emitters have all properties. The unknown ones are 0 and setting them is ignored
+	if (_type == kEmitter)
+		return true;
 	return findProp(propName) || findResourceProp(propName) || (_type == kModelResource && findBoxSide(*_item, propName) >= 0);
 }
 
@@ -678,7 +681,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 
 	const PropProto *proto = findProp(propName);
 	if (!proto)
-		return Datum();
+		return _type == kEmitter ? Datum(0) : Datum();
 
 	const W3DWorld &w = *_world;
 	Datum list = makeList();
