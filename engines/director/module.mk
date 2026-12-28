@@ -189,6 +189,7 @@ MODULE_OBJS = \
 	lingo/xlibs/q/qtversionxfcn.o \
 	lingo/xlibs/q/qtvr.o \
 	lingo/xlibs/q/quicktime.o \
+	lingo/xlibs/r/redeyesound.o \
 	lingo/xlibs/r/registercomponent.o \
 	lingo/xlibs/r/remixxcmd.o \
 	lingo/xlibs/r/runninginforeground.o \

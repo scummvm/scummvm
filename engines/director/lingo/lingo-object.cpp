@@ -148,6 +148,7 @@
 #include "director/lingo/xlibs/q/qtversionxfcn.h"
 #include "director/lingo/xlibs/q/qtvr.h"
 #include "director/lingo/xlibs/q/quicktime.h"
+#include "director/lingo/xlibs/r/redeyesound.h"
 #include "director/lingo/xlibs/r/registercomponent.h"
 #include "director/lingo/xlibs/r/remixxcmd.h"
 #include "director/lingo/xlibs/r/runninginforeground.h"
@@ -471,6 +472,7 @@ static const struct XLibProto {
 	XLIBDEF(GetSoundXFCN,			kXObj,					300),	// D3
 	XLIBDEF(GetUInfoXObj,			kXObj,					400),	// D4
 	XLIBDEF(GpidXObj,			kXObj,			400),	// D4
+	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
 #ifdef USE_DIRECTOR_3D
 	XLIBDEF(HavokXtra,			kXtraObj,					850),	// D8.5
