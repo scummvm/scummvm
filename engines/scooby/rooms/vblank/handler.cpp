@@ -73,7 +73,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 	// while Start is held; the released branch leaves every script flag unchanged.
 	_input.pollControllers(_state, InputScreen::Room);
 	if (_state.isButtonDown(ControllerButtons::Start)) {
-		_state.roomScriptFlags |= 0x01;
+		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
 	}
 
 	// Ghidra 0x0000A6D8-0x0000A6E9: decrement a nonnegative signed byte through -1; preserve a

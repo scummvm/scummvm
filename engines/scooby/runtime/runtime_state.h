@@ -51,6 +51,29 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::roomScriptFlags bits.
+
+// Bit 0: Start was pressed. The room and main-menu VBlanks set it while Start is held.
+const uint8 kRoomScriptStartPressedMask = 0x01;
+
+// Bit 1: the running scene can be skipped with Start. Action 0x39 sets it at the start of each episode's
+// opening scene (and also sets bit 0 when resuming from a password, so the scene is skipped straight away);
+// action 0x38 clears it near the end.
+const uint8 kRoomScriptSkippableMask = 0x02;
+
+// Bits 0 and 1 together: skip the scene. Room-script and dialogue processing stop when both are set.
+const uint8 kRoomScriptSkipMask = kRoomScriptStartPressedMask | kRoomScriptSkippableMask;
+
+// Bit 2: after the current script, close every nested action menu instead of returning to it. Set by action
+// 0x28; the action-menu loop clears it.
+const uint8 kRoomScriptUnwindActionMenuMask = 0x04;
+
+// Bit 3: when the current interaction finishes, start a TALK interaction with the object queued by action 0x2F.
+// The selected-interaction loop clears and tests it.
+const uint8 kRoomScriptQueuedTalkMask = 0x08;
+
+// Bits 4 to 7 are not used.
+
 // RuntimeState::videoFlags bits.
 
 // Bit 0: room-object tile patches are transferred directly instead of through the cached path. Actions 0x33

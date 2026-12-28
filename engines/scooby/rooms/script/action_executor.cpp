@@ -558,7 +558,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction26IsShaggyNotWalking() {
 // Ghidra: executeRoomScriptAction28 (0x00003F4E).
 void RoomScriptActionExecutor::executeRoomScriptAction28() {
 	// set only the one-shot action-menu unwind flag and return.
-	_state.roomScriptFlags |= 0x04;
+	_state.roomScriptFlags |= kRoomScriptUnwindActionMenuMask;
 }
 
 // Enables paired actor-zero and actor-slot-two transition processing.
@@ -638,7 +638,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2E() {
 // Ghidra: executeRoomScriptAction2F (0x00003E96).
 void RoomScriptActionExecutor::executeRoomScriptAction2FQueueTalkInteration() {
 	// Ghidra 0x00003E96-0x00003E9D: set the selected-interaction loop's scripted-processing flag.
-	_state.roomScriptFlags |= 0x08;
+	_state.roomScriptFlags |= kRoomScriptQueuedTalkMask;
 
 	// snapshot the first room object's result word for that loop.
 	_state.scriptedInteraction = _state.roomObjects[0].scriptStateWords[0];
@@ -821,7 +821,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37() {
 // Ghidra: executeRoomScriptAction38 (0x00002FD6).
 void RoomScriptActionExecutor::executeRoomScriptAction38() {
 	// Ghidra 0x00002FD6-0x00002FDD: clear only the gate's bit-one component.
-	_state.roomScriptFlags &= 0xFD;
+	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkippableMask);
 	// Ghidra 0x00002FDE-0x00002FDF: return with every other room-script flag preserved.
 }
 
@@ -830,13 +830,13 @@ void RoomScriptActionExecutor::executeRoomScriptAction38() {
 // Ghidra: executeRoomScriptAction39 (0x00002FE0).
 void RoomScriptActionExecutor::executeRoomScriptAction39() {
 	// Ghidra 0x00002FE0-0x00002FE7: enable the shared room-script and dialogue exit gate.
-	_state.roomScriptFlags |= 0x02;
+	_state.roomScriptFlags |= kRoomScriptSkippableMask;
 
 	// Ghidra 0x00002FE8-0x00002FF1: a clear password-resume bit branches to the shared return
 	// without changing room-script bit zero.
 	if ((_state.initializationFlags & 0x04) != 0) {
 		// Ghidra 0x00002FF2-0x00002FF9: password-restored startup latches the exit immediately.
-		_state.roomScriptFlags |= 0x01;
+		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
 	}
 
 	// Ghidra 0x00002FFA-0x00002FFB: both branches return with room-script bits two through seven intact.

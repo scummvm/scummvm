@@ -332,8 +332,8 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			continue;
 		}
 
-		if ((_state.roomScriptFlags & kRoomScriptMenuExitMask) != 0) {
-			_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptMenuExitMask);
+		if ((_state.roomScriptFlags & kRoomScriptUnwindActionMenuMask) != 0) {
+			_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptUnwindActionMenuMask);
 			parentFrames.clear();
 			break;
 		}

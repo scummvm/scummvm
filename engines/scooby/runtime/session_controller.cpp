@@ -355,13 +355,13 @@ SessionExit SessionController::runGame() {
 
 	initializeRoomRuntimeState();
 	_state.displayFlags |= kDisplayInteractionPendingMask;
-	_state.roomScriptFlags &= 0xFC;
+	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkipMask);
 	Optional<SessionExit> initialScriptExit = _roomScripts.runRoomScriptCommands();
 	if (initialScriptExit.hasValue()) {
 		return initialScriptExit.value();
 	}
 
-	_state.roomScriptFlags &= 0xFC;
+	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkipMask);
 	_state.advanceRoomScriptBlock(_rom);
 	Optional<SessionExit> entryScriptExit = _roomScripts.runRoomScriptCommands();
 	if (entryScriptExit.hasValue()) {

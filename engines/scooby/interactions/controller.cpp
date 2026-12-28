@@ -123,7 +123,7 @@ bool InteractionController::updateCursorInteraction() {
 Optional<SessionExit> InteractionController::runSelectedInteraction() {
 	while (true) {
 		_state.interactionActions.reset();
-		_state.roomScriptFlags &= static_cast<uint8>(~kScriptedInteractionMask);
+		_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptQueuedTalkMask);
 
 		int32 descriptorOffset = _state.activeEpisodeDescriptorOffset;
 		int interactionScriptBaseOffset =
@@ -262,7 +262,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 			_state.activeVerbIcon = NONE;
 		}
 
-		if ((_state.roomScriptFlags & kScriptedInteractionMask) == 0) {
+		if ((_state.roomScriptFlags & kRoomScriptQueuedTalkMask) == 0) {
 			return Optional<SessionExit>();
 		}
 

@@ -239,7 +239,7 @@ Optional<SessionExit> DialogueController::waitForDialogueDismissal() {
 		}
 
 		// Ghidra 0x0000A1B2-0x0000A1C9: only the conjunction of room-script bits one and zero returns.
-		if ((_state.roomScriptFlags & 0x02) != 0 && (_state.roomScriptFlags & 0x01) != 0) {
+		if ((_state.roomScriptFlags & kRoomScriptSkippableMask) != 0 && (_state.roomScriptFlags & kRoomScriptStartPressedMask) != 0) {
 			return Optional<SessionExit>();
 		}
 

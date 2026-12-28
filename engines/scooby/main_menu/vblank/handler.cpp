@@ -38,7 +38,7 @@ void MainMenuVBlankHandler::handleInputVBlankTail() {
 	_input.pollControllers(_state, InputScreen::Menu);
 
 	if (_state.isButtonDown(ControllerButtons::Start)) {
-		_state.roomScriptFlags |= 0x01;
+		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
 	}
 
 	if (_state.auxiliaryRetraceCountdown >= 0) {

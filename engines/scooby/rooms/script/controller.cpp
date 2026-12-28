@@ -171,7 +171,7 @@ Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
 Optional<SessionExit> RoomScriptController::runRoomScriptCommands() {
 	while (true) {
 		// Ghidra 0x00002406-0x00002419: yield when both low room-script control bits are set.
-		if ((_state.roomScriptFlags & 0x03) == 0x03) {
+		if ((_state.roomScriptFlags & kRoomScriptSkipMask) == kRoomScriptSkipMask) {
 			return Optional<SessionExit>();
 		}
 

@@ -111,7 +111,6 @@ private:
 	static const uint16 kInteractionDescriptionFeminineMask = 0x0200;
 	static const uint16 kInteractionDescriptionPersonMask = 0x0100;
 	static const uint8 kMatchedSelectedInteractionMask = 0x40;
-	static const uint8 kScriptedInteractionMask = 0x08;
 	static const uint8 kSelectedInteractionScanMask = 0x02;
 	static const uint8 kSuppressInteractionToggleMask = 0x20;
 	static const int16 kInventoryRoomId = 1;
