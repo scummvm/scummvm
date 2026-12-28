@@ -203,6 +203,7 @@ private:
 	uint getMeshCount(int prop) const;
 	W3DTextureLayer &getLayer(uint index) const;
 	Datum getLayerProp(int prop, uint index);
+	static bool getReference(const Datum &value, uint64 types, const Shockwave3DObject *&obj);
 	void setLayerProp(int prop, uint index, const Datum &value);
 	void setTextureMap(int prop, const Datum &value);
 

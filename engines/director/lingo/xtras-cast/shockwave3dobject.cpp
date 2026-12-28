@@ -1933,6 +1933,20 @@ Datum Shockwave3DObject::getLayerProp(int prop, uint index) {
 	}
 }
 
+// VOID and 0 give no object. False for wrong values: other numbers and
+// objects are errors, texts and lists are ignored
+bool Shockwave3DObject::getReference(const Datum &value, uint64 types, const Shockwave3DObject *&obj) {
+	obj = toObject(value);
+	if (obj && (((uint64)1 << obj->_type) & types))
+		return true;
+	obj = nullptr;
+	if (value.type == VOID || ((value.type == INT || value.type == FLOAT) && value.asInt() == 0))
+		return true;
+	if (value.type == INT || value.type == FLOAT || value.type == OBJECT)
+		g_lingo->lingoError("Wrong type");
+	return false;
+}
+
 void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 	if (index >= kTextureLayers) {
 		g_lingo->lingoError("Value out of range");
@@ -1944,10 +1958,8 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 	float number;
 	switch (prop) {
 	case kTextureProp: {
-		const Shockwave3DObject *texture = toObject(value);
-		if (value.type != VOID && (!texture || texture->_type != kTexture))
-			g_lingo->lingoError("Wrong type");
-		else
+		const Shockwave3DObject *texture;
+		if (getReference(value, TYPE(kTexture), texture))
 			layer.texture = texture ? texture->_item->name : Common::String();
 		break;
 	}
@@ -1956,7 +1968,10 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 			layer.mode = symbol;
 		break;
 	case kTextureRepeat:
-		layer.repeat = value.asInt() != 0;
+		if (value.type == ARRAY)
+			g_lingo->lingoError("Wrong type");
+		else
+			layer.repeat = value.asInt() != 0;
 		break;
 	case kTextureTransform:
 	case kWrapTransform:
@@ -1983,9 +1998,8 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 // These use a certain layer, and set how it is drawn
 void Shockwave3DObject::setTextureMap(int prop, const Datum &value) {
 	const uint index = prop - kDiffuseLightMap + 1;
-	bool isRemoved = value.type == VOID || (value.type == INT && !value.u.i);
-	setLayerProp(kTextureProp, index, isRemoved ? Datum() : value);
-	if (isRemoved || !toObject(value))
+	setLayerProp(kTextureProp, index, value);
+	if (!toObject(value))
 		return;
 
 	W3DTextureLayer &layer = getLayer(index);
@@ -2202,9 +2216,8 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 
 	if (proto->isLayer) {
 		const bool isAll = !propName.equalsIgnoreCase(proto->name);
-		const uint count = value.type == ARRAY ? MIN<uint>(kTextureLayers, value.u.farr->arr.size()) : (isAll ? kTextureLayers : 1);
-		for (uint i = 0; i < count; i++)
-			setLayerProp(proto->prop, i, value.type == ARRAY ? value.u.farr->arr[i] : value);
+		for (uint i = 0; i < (isAll ? kTextureLayers : 1) && !g_lingo->_abort; i++)
+			setLayerProp(proto->prop, i, value);
 		return;
 	}
 
@@ -2215,11 +2228,9 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	switch (proto->prop) {
 	// Nodes
 	case kParent: {
-		const Shockwave3DObject *parent = toObject(value);
-		if (value.type != VOID && (!parent || !parent->isNode())) {
-			g_lingo->lingoError("Wrong type");
+		const Shockwave3DObject *parent;
+		if (!getReference(value, NODES, parent))
 			return;
-		}
 		if (parent && _world->isAncestor(node(), parent->node())) {
 			g_lingo->lingoError("%s cannot be its own parent", asString().c_str());
 			return;
@@ -2255,11 +2266,9 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	}
 	case kRootNode: {
-		const Shockwave3DObject *root = toObject(value);
-		if (value.type != VOID && (!root || !root->isNode())) {
-			g_lingo->lingoError("Wrong type");
+		const Shockwave3DObject *root;
+		if (!getReference(value, NODES, root))
 			return;
-		}
 		node().isWorldRoot = false;
 		node().rootNode.reset();
 		for (auto &it : _world->_nodes)
@@ -2276,11 +2285,9 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		node().debug = value.asInt() != 0;
 		return;
 	case kResource: {
-		const Shockwave3DObject *resource = toObject(value);
-		if (value.type != VOID && (!resource || resource->_type != kModelResource)) {
-			g_lingo->lingoError("Wrong type");
+		const Shockwave3DObject *resource;
+		if (!getReference(value, TYPE(kModelResource), resource))
 			return;
-		}
 		const Common::String name = resource ? resource->_item->name : Common::String();
 		if (name.equalsIgnoreCase(node().resource))
 			return;
