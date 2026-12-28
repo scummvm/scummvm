@@ -73,6 +73,8 @@ For a more comprehensive changelog of the latest experimental code, see:
  SCUMM:
    - Added optional hotspot highlighting with object names.
    - Various fixes to Full Throttle bike fights.
+   - Fixed rendering accuracy issues in the TurboGrafx-16 version of Loom, such
+     as at the twisted stairs and at the entrance of the forge.
 
  Sherlock:
    - Improved resource handling by not keeping entire resource files in memory at all times.
