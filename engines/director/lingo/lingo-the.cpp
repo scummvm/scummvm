@@ -2224,7 +2224,6 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			// The other edges are the ones drawn last, even if they have been set since then
 			Common::Rect bbox = channel->_drawnBbox;
 			(field == kTheLeft ? bbox.left : field == kTheTop ? bbox.top : field == kTheRight ? bbox.right : bbox.bottom) = d.asInt();
-			score->updateSprites(kRenderForceUpdate);
 			channel->setBbox(bbox.left, bbox.top, bbox.right, bbox.bottom);
 			channel->setDirty();
 			sprite->setAutoPuppet(kAPRect, true);
@@ -2232,7 +2231,6 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheRect:
 		if (d.type == RECT || (d.type == ARRAY && d.u.farr->arr.size() >= 4)) {
-			score->updateSprites(kRenderForceUpdate);
 			channel->setBbox(
 				d.u.farr->arr[0].asInt(), d.u.farr->arr[1].asInt(),
 				d.u.farr->arr[2].asInt(), d.u.farr->arr[3].asInt()
