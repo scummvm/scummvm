@@ -2078,9 +2078,6 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("bigsound", "", "BigSound VW Player", "4b42e95a6e75cf440abcfeeeee8d622f", 19200, 10),
 
-	// Touring Engine Ver 1.00
-	MACDEMO1("illustrator", "v1 Tour", "Adobe Illustrator Tour", "4d331ce05dbec4a84465ed33fa5538fa", 64692, 10),
-
 	MACGAME2_l("madmac", "", "VW Player", "16034c0db4619552e4fe7e108cb98dae", 17070,
 							 "Vieux", "3555a71c668ce58018bc0863bdc18022", 14341, Common::FR_FRA, 10),
 
@@ -2112,6 +2109,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	VideoWorks movies built using MacroMind Touring Engine
 *****************************************************************/
 
+	// Touring Engine Ver 1.00
+	MACDEMO1("illustrator", "v1 Tour", "Adobe Illustrator Tour", "4d331ce05dbec4a84465ed33fa5538fa", 64692, 20),
+
 	// Touring Engine V2.2B12
 	// Original filename is GeoQuery® Tour
 	MACDEMO1("freehand", "Demo", "FreeHand 2.0 demo", "1c6bb186e709e88fdcf9279e8799eab5", 74052, 20),
@@ -2125,7 +2125,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Touring Engine 3.8 © Apple Computer, Inc. & MacroMind 1985-1988
 	MACGAME2("macportable", "", "Double Click Me", "341b6ae632d9e52979e478ce27ffc42c", 114423,
-								"MAIN MENU", "5bfdbf8b0fc6698c9724cd7634427fe1", 30071, 0),
+								"MAIN MENU", "5bfdbf8b0fc6698c9724cd7634427fe1", 30071, 20),
 
 //////////////////////////////////////////////////
 //

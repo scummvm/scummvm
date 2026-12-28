@@ -224,6 +224,27 @@ void Window::probeResources(Archive *archive) {
 		}
 	}
 
+	// The Touring Engine of VideoWorks II: "Global Cast", in later versions also
+	// "Sounds" and "Stage", the first movie, " items" and messages
+	if (_vm->getVersion() < 100 && archive->hasResource(MKTAG('M', 'M', 'T', 'E'), 0) && archive->hasResource(MKTAG('S', 'T', 'R', '#'), 121)) {
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> names(archive->getResource(MKTAG('S', 'T', 'R', '#'), 121));
+		const uint num = names->readUint16();
+		Common::String movie;
+		for (uint i = 0; i < num; i++) {
+			const Common::String name = decodePlatformEncoding(names->readPascalString());
+			if (i == 0)
+				_sharedCastFilenameHint = name;
+			if (name == " items")
+				break;
+			movie = name;
+		}
+		const Common::Path moviePath = findMoviePath(movie);
+		if (moviePath.empty())
+			warning("Window::probeResources: Couldn't find the first movie of the tour: %s", movie.c_str());
+		else
+			_nextMovie.movie = moviePath.toString(g_director->_dirSeparator);
+	}
+
 	if (g_director->getPlatform() == Common::kPlatformMacintosh) {
 		// Load any fonts from the projector resource fork
 		_vm->_wm->_fontMan->loadFonts(archive->getPathName());

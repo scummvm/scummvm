@@ -194,6 +194,10 @@ bool Cast::loadConfigVW() {
 		_castArrayEnd = end;
 	}
 
+	if (getVWTempoPos(this) + 8 > stream->size()) {
+		warning("Cast::loadConfigVW(): The cast list is longer than the file");
+		return false;
+	}
 	stream->seek(getVWTempoPos(this));
 	_readRate = stream->readUint16BE();
 	_frameRate = getFrameRateD2(_readRate & 0xf);
@@ -307,7 +311,7 @@ void Cast::loadCastDataVW() {
 						loadMacroVW(stxt->_ptext, id);
 				}
 			}
-		} else if (type != 0) {
+		} else if (type != 0 && type != 2) {	// 2 is a part of a score in SCVW, but no score uses it
 			warning("Cast::loadCastDataVW(): Unhandled member %d of type %d", id, type);
 		}
 	}
