@@ -26,6 +26,10 @@
 
 #include "math/vector3d.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace MagicTurn {
 
 /**
@@ -93,17 +97,22 @@ private:
 /** The recorded movements of the player that are replayed by the cutscenes (path*.dat) */
 class ReadPathManager {
 public:
+	ReadPathManager() : _number(-1) {}
+
 	void open(int number);
 	void close();
 
 	/** Get the state of the player at a frame. Returns false after the end of the recording. */
 	bool read(int frame, Math::Vector3d &position, Math::Vector3d &angles) const;
 
+	void syncGame(Common::Serializer &s);
+
 private:
 	enum {
 		kFrameSize = 6
 	};
 
+	int _number; // -1 if there is no open recording
 	Common::Array<float> _values;
 };
 

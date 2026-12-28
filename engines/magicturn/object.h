@@ -25,6 +25,10 @@
 #include "math/matrix4.h"
 #include "math/vector3d.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace MagicTurn {
 
 /**
@@ -60,6 +64,7 @@ struct Object {
 	bool metal; // Use environment mapping
 
 	Object();
+	void syncGame(Common::Serializer &s);
 
 	void setAngles(const Math::Vector3d &newAngles);
 

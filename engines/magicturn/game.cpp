@@ -23,6 +23,7 @@
 
 #include "magicturn/game.h"
 #include "magicturn/gfx.h"
+#include "magicturn/serializer.h"
 
 namespace MagicTurn {
 
@@ -35,6 +36,28 @@ Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _rnd(rnd), _player(
 	// Let all the processes initialize themselves
 	for (uint i = 0; i < Script::kSlowProcessInterval; i++)
 		runScripts();
+}
+
+void Game::syncGame(Common::Serializer &s) {
+	if (s.isLoading()) {
+		_soundManager.stopAllSounds();
+		_soundManager.stopMusic();
+	}
+	_world.syncGame(s);
+	_player.syncGame(s);
+	_readPathManager.syncGame(s);
+	_textManager.syncGame(s);
+	_script.syncGame(s);
+	s.syncAsByte(_playerControl);
+	s.syncAsByte(_cameraFollowsPlayer);
+	s.syncAsByte(_fastForward);
+	s.syncAsUint32LE(_stepCount);
+	s.syncAsUint32LE(_frameCount);
+	s.syncArray(_cursor.getData(), 2, Common::Serializer::FloatLE);
+	s.syncAsSint32LE(_fadeLevel);
+	s.syncAsSint32LE(_logoLevel);
+	s.syncAsSint32LE(_textEffect);
+	s.syncAsByte(_noiseEffect);
 }
 
 void Game::step(const Input &input) {

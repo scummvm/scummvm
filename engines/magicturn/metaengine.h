@@ -30,9 +30,18 @@ public:
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const override;
 
+	/**
+	 * Determine whether the engine supports the specified MetaEngine feature.
+	 *
+	 * Used by e.g. the launcher to determine whether to enable the Load button.
+	 */
+	bool hasFeature(MetaEngineFeature f) const override;
+
 	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override;
 
 	Common::KeymapArray initKeymaps(const char *target) const override;
+
+	void getSavegameThumbnail(Graphics::Surface &thumbnail) override;
 };
 
 #endif // MAGICTURN_METAENGINE_H

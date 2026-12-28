@@ -24,6 +24,10 @@
 
 #include "magicturn/interpreter.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace MagicTurn {
 
 class Game;
@@ -35,6 +39,7 @@ public:
 	static const uint kSlowProcessInterval = 8;
 
 	explicit Script(Game &game);
+	void syncGame(Common::Serializer &s);
 
 	/** Run a turn, in which every process continues until it yields */
 	void runProcesses();
@@ -43,6 +48,7 @@ private:
 	void loadCode();
 	void loadProcesses();
 	void loadVariables();
+	void loadSavedBlocks();
 
 	Object *getObject(int number) const override;
 

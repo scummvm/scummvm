@@ -22,6 +22,7 @@
 #include "common/file.h"
 #include "common/textconsole.h"
 
+#include "magicturn/serializer.h"
 #include "magicturn/world.h"
 
 namespace MagicTurn {
@@ -53,6 +54,28 @@ void World::loadModels() {
 			_models.resize(number + 1);
 		_models[number].reset(new Model(name));
 	}
+}
+
+static void syncLine(Common::Serializer &s, Line &line) {
+	syncVector(s, line.start);
+	syncVector(s, line.end);
+	s.syncAsUint32LE(line.color);
+	s.syncAsSint32LE(line.group);
+}
+
+void World::syncGame(Common::Serializer &s) {
+	syncArray(s, _objectKinds, Common::Serializer::Sint32LE);
+	_objects.resize(_objectKinds.size());
+	for (uint i = 0; i < _objects.size(); i++) {
+		bool exists = _objects[i].get() != nullptr;
+		s.syncAsByte(exists);
+		if (s.isLoading())
+			_objects[i].reset(exists ? new Object() : nullptr);
+		if (exists)
+			_objects[i]->syncGame(s);
+	}
+	s.syncAsSint32LE(_nextSerial);
+	syncArray(s, _lines, syncLine);
 }
 
 const Model *World::getModel(int number) const {

@@ -83,6 +83,11 @@ Common::Error MagicTurnMetaEngine::createInstance(OSystem *syst, Engine **engine
 	return Common::kNoError;
 }
 
+bool MagicTurnMetaEngine::hasFeature(MetaEngineFeature f) const {
+	return checkExtendedSaves(f) ||
+		(f == kSupportsLoadingDuringStartup);
+}
+
 const ADExtraGuiOptionsMap *MagicTurnMetaEngine::getAdvancedExtraGuiOptions() const {
 	return MagicTurn::optionsList;
 }
@@ -112,6 +117,10 @@ Common::KeymapArray MagicTurnMetaEngine::initKeymaps(const char *target) const {
 	}
 
 	return Common::Keymap::arrayOf(keymap);
+}
+
+void MagicTurnMetaEngine::getSavegameThumbnail(Graphics::Surface &thumbnail) {
+	static_cast<MagicTurn::MagicTurnEngine *>(g_engine)->drawThumbnail(thumbnail);
 }
 
 #if PLUGIN_ENABLED_DYNAMIC(MAGICTURN)

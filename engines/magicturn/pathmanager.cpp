@@ -26,6 +26,7 @@
 
 #include "magicturn/detection.h"
 #include "magicturn/pathmanager.h"
+#include "magicturn/serializer.h"
 
 namespace MagicTurn {
 
@@ -130,6 +131,7 @@ bool PathManager::isInBox(int path, const Math::Vector3d &position) const {
 }
 
 void ReadPathManager::open(int number) {
+	_number = number;
 	const Common::Path filename(Common::String::format("path%d.dat", number));
 	Common::File file;
 	if (!file.open(filename))
@@ -141,6 +143,7 @@ void ReadPathManager::open(int number) {
 }
 
 void ReadPathManager::close() {
+	_number = -1;
 	_values.clear();
 }
 
@@ -151,6 +154,16 @@ bool ReadPathManager::read(int frame, Math::Vector3d &position, Math::Vector3d &
 	position.set(values[0], values[1], values[2]);
 	angles.set(values[3], values[4], values[5]);
 	return true;
+}
+
+void ReadPathManager::syncGame(Common::Serializer &s) {
+	s.syncAsSint32LE(_number);
+	if (s.isLoading()) {
+		if (_number >= 0)
+			open(_number);
+		else
+			close();
+	}
 }
 
 } // End of namespace MagicTurn

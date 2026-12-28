@@ -24,6 +24,7 @@
 #include "common/util.h"
 
 #include "magicturn/gfx.h"
+#include "magicturn/serializer.h"
 #include "magicturn/textmanager.h"
 
 namespace MagicTurn {
@@ -59,6 +60,23 @@ TextManager::TextManager() : _lastLength(0) {
 			}
 		}
 	}
+}
+
+static void syncLabelLine(Common::Serializer &s, TextManager::Label::Line &line) {
+	s.syncString(line.text);
+	s.syncAsSint32LE(line.x);
+	s.syncAsSint32LE(line.y);
+}
+
+static void syncLabel(Common::Serializer &s, TextManager::Label &label) {
+	syncArray(s, label.lines, syncLabelLine);
+	s.syncAsUint32LE(label.color);
+	s.syncAsByte(label.isTitle);
+}
+
+void TextManager::syncGame(Common::Serializer &s) {
+	syncArray(s, _labels, syncLabel);
+	s.syncAsSint32LE(_lastLength);
 }
 
 const TextManager::Text &TextManager::getText(int number) const {

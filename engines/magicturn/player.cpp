@@ -22,6 +22,7 @@
 #include "common/util.h"
 
 #include "magicturn/player.h"
+#include "magicturn/serializer.h"
 
 namespace MagicTurn {
 
@@ -29,6 +30,13 @@ static const float kPlayerRadius = 7.0f;
 
 Player::Player(World &world, Common::RandomSource &rnd) : _maxSpeed(7.0f), _mouseSensitivity(1e-4f),
 		_world(world), _rnd(rnd), _collisionMode(World::kCollideAll) {
+}
+
+void Player::syncGame(Common::Serializer &s) {
+	s.syncAsFloatLE(_maxSpeed);
+	s.syncAsFloatLE(_mouseSensitivity);
+	syncVector(s, _velocity);
+	syncVector(s, _angularVelocity);
 }
 
 Collision Player::checkCollision(Object &player) const {

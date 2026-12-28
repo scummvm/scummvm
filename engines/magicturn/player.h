@@ -33,6 +33,7 @@ namespace MagicTurn {
 class Player : public Flight {
 public:
 	Player(World &world, Common::RandomSource &rnd);
+	void syncGame(Common::Serializer &s);
 
 	void update(const Controls &controls);
 

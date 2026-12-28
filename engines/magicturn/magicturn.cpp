@@ -22,10 +22,16 @@
 #include "backends/audiocd/audiocd.h"
 
 #include "common/config-manager.h"
+#include "common/crc.h"
 #include "common/events.h"
+#include "common/memstream.h"
+#include "common/serializer.h"
 #include "common/system.h"
+#include "common/translation.h"
 
 #include "graphics/framelimiter.h"
+#include "graphics/scaler.h"
+#include "graphics/surface.h"
 
 #include "magicturn/detection.h"
 #include "magicturn/game.h"
@@ -37,6 +43,8 @@
 #include "magicturn/scene.h"
 
 namespace MagicTurn {
+
+static const uint kSavegameVersion = 2;
 
 MagicTurnEngine::MagicTurnEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
 		_rnd("magicturn"), _gameDescription(gameDesc), _lastUpdateTime(0), _pendingTime(0), _ignoreElapsedTime(true) {
@@ -57,6 +65,8 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 	const bool softRenderer = determineRendererType() == Graphics::kRendererTypeTinyGL;
 
 	return (f == kSupportsReturnToLauncher) ||
+		(f == kSupportsLoadingDuringRuntime) ||
+		(f == kSupportsSavingDuringRuntime) ||
 		(f == kSupportsChangingOptionsDuringRuntime) ||
 		(f == kSupportsSubtitleOptions) ||
 		(f == kSupportsArbitraryResolutions && !softRenderer);
@@ -81,6 +91,14 @@ Common::Error MagicTurnEngine::run() {
 	_system->lockMouse(true);
 	syncSoundSettings();
 	applyGameSettings();
+
+	// If a savegame was selected from the launcher, load it
+	const int saveSlot = ConfMan.getInt("save_slot");
+	if (saveSlot >= 0) {
+		const Common::Error error = loadGameState(saveSlot);
+		if (error.getCode() != Common::kNoError)
+			return error;
+	}
 
 	mainLoop();
 	return Common::kNoError;
@@ -209,6 +227,78 @@ void MagicTurnEngine::pauseEngineIntern(bool pause) {
 		_gfx->computeScreenViewport();
 		_ignoreElapsedTime = true;
 	}
+}
+
+bool MagicTurnEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	// The thumbnail needs a frame
+	return _game->_frameCount > 0;
+}
+
+Common::Error MagicTurnEngine::syncGame(Common::Serializer &s) {
+	if (!s.syncVersion(kSavegameVersion))
+		return Common::Error(Common::kReadingFailed, _("Saved game was created with a newer version of ScummVM. Unable to load."));
+	// The first version of the format does not tell which release of the game it comes from
+	if (!_game->_script.syncCodeSize(s, 2))
+		return Common::Error(Common::kReadingFailed, _("This saved game was created with a different version of the game, unable to load it"));
+	_game->syncGame(s);
+	return Common::kNoError;
+}
+
+static uint32 computeChecksum(const byte *data, uint32 size) {
+	return Common::CRC32().crcFast(data, size);
+}
+
+// The data is stored with its size and its checksum, so that a damaged savegame can be refused before changing the game
+Common::Error MagicTurnEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
+	Common::MemoryWriteStreamDynamic data(DisposeAfterUse::YES);
+	Common::Serializer s(nullptr, &data);
+	const Common::Error error = syncGame(s);
+	if (error.getCode() != Common::kNoError)
+		return error;
+
+	// With some sizes the beginning of the file would look like the one of a compressed file
+	const uint kAlignment = 16;
+	while (data.size() % kAlignment)
+		data.writeByte(0);
+
+	stream->writeUint32LE(data.size());
+	stream->writeUint32LE(computeChecksum(data.getData(), data.size()));
+	stream->write(data.getData(), data.size());
+	return stream->err() ? Common::kWritingFailed : Common::kNoError;
+}
+
+Common::Error MagicTurnEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	const uint32 kMaxSize = 1024 * 1024;
+	const uint32 size = stream->readUint32LE();
+	const uint32 checksum = stream->readUint32LE();
+	if (stream->eos() || stream->err() || size == 0 || size > kMaxSize)
+		return Common::kReadingFailed;
+	Common::Array<byte> data(size);
+	if (stream->read(data.data(), size) != size || computeChecksum(data.data(), size) != checksum)
+		return Common::kReadingFailed;
+
+	Common::MemoryReadStream dataStream(data.data(), size);
+	Common::Serializer s(&dataStream, nullptr);
+	const Common::Error error = syncGame(s);
+	if (error.getCode() != Common::kNoError)
+		return error;
+	if (dataStream.eos())
+		return Common::kReadingFailed;
+
+	// Prepare the first frame, without running any step
+	_ignoreElapsedTime = true;
+	updateGame();
+	return Common::kNoError;
+}
+
+void MagicTurnEngine::drawThumbnail(Graphics::Surface &thumbnail) {
+	// The screen may already contain the menu
+	drawFrame();
+	typedef Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> SurfacePtr;
+	SurfacePtr screenshot(_gfx->getScreenshot());
+	SurfacePtr scaledScreenshot(screenshot->scale(kThumbnailWidth, kThumbnailHeight2, true));
+	scaledScreenshot->convertToInPlace(Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	thumbnail.copyFrom(*scaledScreenshot);
 }
 
 } // End of namespace MagicTurn

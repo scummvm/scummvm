@@ -60,6 +60,7 @@ public:
 	};
 
 	World();
+	void syncGame(Common::Serializer &s);
 
 	const House &getHouse() const { return *_house; }
 	const Model &getHouseModel() const { return *_houseModel; }

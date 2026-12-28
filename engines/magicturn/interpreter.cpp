@@ -27,10 +27,18 @@
 #include "magicturn/detection.h"
 #include "magicturn/interpreter.h"
 #include "magicturn/object.h"
+#include "magicturn/serializer.h"
 
 namespace MagicTurn {
 
 Interpreter::Interpreter() : _pc(0), _currentProcess(0) {
+}
+
+void Interpreter::syncValue(Common::Serializer &s, Value &value) {
+	s.syncAsByte(value.isFloat);
+	s.syncAsSint32LE(value.intValue);
+	s.syncAsFloatLE(value.floatValue);
+	s.syncAsSint32LE(value.address);
 }
 
 byte *Interpreter::getData(uint32 address, uint32 size) {
@@ -551,6 +559,26 @@ void Interpreter::kernelGetRoll() {
 
 void Interpreter::kernelGetAngles() {
 	pushVector(popObject().angles);
+}
+
+bool Interpreter::syncCodeSize(Common::Serializer &s, uint32 minVersion) {
+	uint32 size = _code.size();
+	s.syncAsUint32LE(size, minVersion);
+	return size == _code.size();
+}
+
+void Interpreter::syncState(Common::Serializer &s) {
+	for (const SavedBlock &block : _savedBlocks)
+		s.syncBytes(getData(block.address, block.size), block.size);
+	for (Process &process : _processes) {
+		s.syncAsUint32LE(process.pc);
+		s.syncAsSByte(process.state);
+		s.syncAsSint32LE(process.parent);
+		s.syncAsByte(process.isFast);
+		syncArray(s, process.stack, syncValue);
+		syncArray(s, process.stackFrames, Common::Serializer::Uint32LE);
+		syncArray(s, process.callStack, Common::Serializer::Uint32LE);
+	}
 }
 
 } // End of namespace MagicTurn

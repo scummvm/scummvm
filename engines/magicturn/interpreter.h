@@ -29,6 +29,10 @@
 
 #include "math/vector3d.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace MagicTurn {
 
 struct Object;
@@ -42,6 +46,12 @@ struct Object;
 class Interpreter {
 public:
 	virtual ~Interpreter() {}
+
+	/**
+	 * Synchronize the size of the code. Returns false if the savegame comes from another release of the game, where
+	 * the addresses are different.
+	 */
+	bool syncCodeSize(Common::Serializer &s, uint32 minVersion = 0);
 
 protected:
 	Interpreter();
@@ -136,6 +146,12 @@ protected:
 		bool isFloat;
 	};
 
+	/** A range of variables to be saved */
+	struct SavedBlock {
+		uint32 address;
+		uint32 size;
+	};
+
 	// Code and variables
 	byte *getData(uint32 address, uint32 size);
 	byte readByte();
@@ -201,9 +217,14 @@ protected:
 	void kernelGetRoll();
 	void kernelGetAngles();
 
+	/** Synchronize the variables and the processes */
+	void syncState(Common::Serializer &s);
+	static void syncValue(Common::Serializer &s, Value &value);
+
 	Common::Array<byte> _code;
 	Common::Array<Process> _processes;
 	Common::HashMap<Common::String, Variable> _variables; // The keys are "process.variable"
+	Common::Array<SavedBlock> _savedBlocks;
 	uint32 _pc;
 	int _currentProcess;
 };

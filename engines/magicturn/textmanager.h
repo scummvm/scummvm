@@ -28,6 +28,10 @@
 
 #include "magicturn/font.h"
 
+namespace Common {
+class Serializer;
+}
+
 namespace MagicTurn {
 
 /** Holds the texts of the game (bee_t.mbc), and the labels that show them on the screen */
@@ -70,6 +74,7 @@ public:
 	};
 
 	TextManager();
+	void syncGame(Common::Serializer &s);
 
 	const Font &getFont() const { return _font; }
 	const Text &getText(int number) const;

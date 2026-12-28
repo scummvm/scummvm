@@ -33,6 +33,14 @@
 
 struct ADGameDescription;
 
+namespace Common {
+class Serializer;
+}
+
+namespace Graphics {
+struct Surface;
+}
+
 namespace MagicTurn {
 
 class Game;
@@ -57,6 +65,13 @@ public:
 	void syncSoundSettings() override;
 	void applyGameSettings() override;
 
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return true; }
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+
+	void drawThumbnail(Graphics::Surface &thumbnail);
+
 protected:
 	// Engine APIs
 	Common::Error run() override;
@@ -67,6 +82,7 @@ protected:
 	virtual void updateGame();
 	virtual void drawFrame();
 	virtual bool isGameFinished() const;
+	virtual Common::Error syncGame(Common::Serializer &s);
 
 	/** Get how many steps the game has to run now. They always have the same length, whatever the frame rate is. */
 	uint countSteps(uint stepMillis);

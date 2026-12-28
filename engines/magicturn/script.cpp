@@ -20,6 +20,7 @@
  */
 
 #include "common/file.h"
+#include "common/serializer.h"
 #include "common/textconsole.h"
 
 #include "magicturn/game.h"
@@ -31,6 +32,7 @@ Script::Script(Game &game) : _game(game), _turn(0), _lastKey(0) {
 	loadCode();
 	loadProcesses();
 	loadVariables();
+	loadSavedBlocks();
 }
 
 void Script::loadCode() {
@@ -65,6 +67,8 @@ void Script::loadProcesses() {
 // The last field of each table contains the number of used entries.
 static const uint kVariableTableSize = 1024;
 static const uint kVariableEntrySize = 52;
+static const uint kSavedBlockTableSize = 8192;
+static const uint kSavedBlockEntrySize = 8;
 
 void Script::loadVariables() {
 	const uint kNameOffset = 26;
@@ -84,6 +88,29 @@ void Script::loadVariables() {
 		file.seek(i * kVariableEntrySize + kNameOffset);
 		_variables[process + "." + file.readString()] = variable;
 	}
+}
+
+void Script::loadSavedBlocks() {
+	const uint kTableOffset = kVariableTableSize * kVariableEntrySize;
+	Common::File file;
+	if (!file.open("bee_v.mbc"))
+		error("Could not open bee_v.mbc");
+	file.seek(kTableOffset + kSavedBlockTableSize * kSavedBlockEntrySize - 4);
+	const uint32 count = file.readUint32LE();
+	if (count >= kSavedBlockTableSize)
+		error("Too many saved blocks in bee_v.mbc: %d", count);
+	file.seek(kTableOffset);
+	_savedBlocks.resize(count);
+	for (SavedBlock &block : _savedBlocks) {
+		block.address = file.readUint32LE();
+		block.size = file.readUint32LE();
+	}
+}
+
+void Script::syncGame(Common::Serializer &s) {
+	syncState(s);
+	s.syncAsUint32LE(_turn);
+	s.syncAsSint32LE(_lastKey);
 }
 
 Object *Script::getObject(int number) const {

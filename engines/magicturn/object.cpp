@@ -22,12 +22,36 @@
 #include "common/scummsys.h"
 
 #include "magicturn/object.h"
+#include "magicturn/serializer.h"
 
 namespace MagicTurn {
 
 Object::Object() : serial(0), model(-1), animationStart(0), frame(0), room(-1), visible(true), solid(true), pathValue(0),
 		holder(-1), held(-1), heldNode(-1), eyes(0), mouth(0), shadow(0), metal(false) {
 	setAngles(Math::Vector3d());
+}
+
+void Object::syncGame(Common::Serializer &s) {
+	syncVector(s, position);
+	syncVector(s, angles);
+	syncVector(s, forward);
+	syncVector(s, up);
+	syncVector(s, right);
+	s.syncAsSint32LE(serial);
+	s.syncAsSint32LE(model);
+	s.syncAsSint32LE(animationStart);
+	s.syncAsSint32LE(frame);
+	s.syncAsSint32LE(room);
+	s.syncAsByte(visible);
+	s.syncAsByte(solid);
+	s.syncAsSint32LE(pathValue);
+	s.syncAsSint32LE(holder);
+	s.syncAsSint32LE(held);
+	s.syncAsSint32LE(heldNode);
+	s.syncAsSint32LE(eyes);
+	s.syncAsSint32LE(mouth);
+	s.syncAsSint32LE(shadow);
+	s.syncAsByte(metal);
 }
 
 void Object::getAxesFromAngles(const Math::Vector3d &angles, Math::Vector3d &forward, Math::Vector3d &up) {

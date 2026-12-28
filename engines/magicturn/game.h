@@ -42,6 +42,9 @@ public:
 
 	Game(Common::RandomSource &rnd, Audio::Mixer &mixer);
 
+	/** Load or save the state of the game. Like in the original, the sounds that are playing are not restored. */
+	void syncGame(Common::Serializer &s);
+
 	/** Run a game step, which lasts kStepMillis */
 	void step(const Input &input);
 
