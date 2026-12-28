@@ -270,6 +270,7 @@ MODULE_OBJS = \
 	lingo/xtras/f/filextra.o \
 	lingo/xtras/f/filextra4.o \
 	lingo/xtras/f/freeregedit.o \
+	lingo/xtras/f/funcolorbucket.o \
 	lingo/xtras/g/getdir.o \
 	lingo/xtras/g/glu32.o \
 	lingo/xtras/h/havasfile.o \

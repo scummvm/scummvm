@@ -208,6 +208,7 @@
 #include "director/lingo/xtras/f/filextra.h"
 #include "director/lingo/xtras/f/filextra4.h"
 #include "director/lingo/xtras/f/freeregedit.h"
+#include "director/lingo/xtras/f/funcolorbucket.h"
 #include "director/lingo/xtras/g/getdir.h"
 #include "director/lingo/xtras/g/glu32.h"
 #include "director/lingo/xtras/h/havasfile.h"
@@ -465,6 +466,7 @@ static const struct XLibProto {
 	XLIBDEF(FlushXObj,			kXObj,			300),	// D3
 	XLIBDEF(FPlayXObj,			kXObj,			200),	// D2
 	XLIBDEF(FreeRegEditXtra,			kXtraObj,					500),	// D5
+	XLIBDEF(FunColorBucketXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(GLU32Xtra,			kXtraObj,					500),	// D5
 	XLIBDEF(GenUtilsXObj,		kXObj,			400),	// D4
 	XLIBDEF(GetDirXtra,			kXtraObj,					500),	// D5
