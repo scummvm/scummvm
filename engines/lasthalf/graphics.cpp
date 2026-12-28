@@ -236,14 +236,6 @@ void GraphicsManager::drawExitMarker(const Common::Rect &r) {
 }
 
 void GraphicsManager::drawSprite(const char *file, int x, int y) {
-	// State-dependent room sprite (Room::drawSprites). Positions are
-	// absolute screen coordinates from the original composer; the PIX goes
-	// through the engine's cache (uppercase table name, lowercase disk
-	// file). The original blits these with PUT mode 0xff03, which is
-	// OPAQUE: the sprite files are rectangular patches whose color-0
-	// areas are intentional (dark doorways, shadows — e.g. D14AOPEN.PIX
-	// is a solid black box that blacks out the closed door). Only the
-	// cursor and panel glyphs use the transparent mode 0xff04.
 	PixImage *pix = _engine->getPix(file);
 	if (pix)
 		blitPix(pix, x, y, false);
@@ -254,7 +246,7 @@ void GraphicsManager::renderCommands(int armedCmd) {
 		int y = kCommandY + i * kCommandRowH;
 		byte color = (i == armedCmd) ? 9 : 15;  // highlight armed in light blue
 
-		// Command name
+		// Command names
 		drawText(kCommandX, y, kCommandNames[i], color);
 
 		// F-key label (right-aligned at kCommandFKeyRightX); the Quit

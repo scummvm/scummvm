@@ -64,26 +64,22 @@ public:
 	uint16 getWidth()  const { return _w; }
 	uint16 getHeight() const { return _h; }
 
-	/** Get EGA palette index (0-15) at pixel (x, y) */
+	// Get EGA palette index (0-15) at pixel (x, y)
 	byte getPixel(int x, int y) const {
 		if (x < 0 || y < 0 || x >= _w || y >= _h || !_pixels)
 			return 0;
 		return _pixels[y * _w + x];
 	}
 
-	/** Get raw pixel buffer (row-major, 1 byte per pixel, EGA index) */
+	// Get raw pixel buffer (row-major, 1 byte per pixel, EGA index)
 	const byte *getPixels() const { return _pixels; }
 
-	/**
-	 * Blit this image onto a destination buffer at (destX, destY).
-	 * Color 0 is transparent if transparent is true.
-	 */
+	// Blit this image onto a destination buffer at (destX, destY).
+	// Color 0 is transparent if transparent is true.
 	void blit(byte *dest, int destPitch, int destX, int destY,
 	          bool transparent = false) const;
 
-	/**
-	 * Blit a sub-rectangle of this image.
-	 */
+	// Blit a sub-rectangle of this image.
 	void blitRect(byte *dest, int destPitch, int destX, int destY,
 	              int srcX, int srcY, int srcW, int srcH,
 	              bool transparent = false) const;

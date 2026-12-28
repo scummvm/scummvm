@@ -208,16 +208,12 @@ bool LasthalfEngine::hasFeature(EngineFeature f) const {
 	}
 }
 
-// ----- savegames (ScummVM framework) -----
-// The framework handles slots, filenames (lasthalf.NNN) and the extended
-// header; the engine serializes the payload. The original game had its own
-// Save (F9) / Load (F10) menu entries with a name prompt and a text-file
-// format (lasthalf.exe lm0xf2db+, DS:0x3882/0x38a6/0x38b8); the engine uses
-// ScummVM's dialogs and binary format instead, so original save files are
-// not readable.
 
+// Using ScummVM for saving/loading instead of the original system.
+// ScummVM handles slots, filenames (lasthalf1.NNN) and the extended
+// header; the engine serializes the payload. 
 void LasthalfEngine::saveLoadState(Common::Serializer &ser) {
-	// All game vars (kGameVarPtrs order — same table reset() walks).
+	// Collect GameState variables
 	GameState::saveLoad(ser);
 
 	// Engine-level state. Enum members go through int32 temps so the same
@@ -299,7 +295,7 @@ void LasthalfEngine::setScreen(GameScreen screen) {
 	_needRedraw = true;
 
 	if (screen == kScreenGame) {
-		startNewGame();  // Front Yard
+		startNewGame();
 	}
 }
 
@@ -413,17 +409,11 @@ void LasthalfEngine::renderGameScreen() {
 }
 
 void LasthalfEngine::drawInventory() {
-	// TODO
-	// Inventory slot pass, replicating the original composer (lasthalf.exe
-	// lm0x2c82-0x314a): each held item's sprite is drawn at its panel
-	// position, and pending (odd) slot states are promoted to the steady
-	// even state. The original draws only on the pending state and lets the
-	// pixels persist in VRAM; this engine redraws the whole screen every
-	// pass, so the sprite is derived from the current state each time —
-	// pending states show the next even state's sprite (which is what the
-	// original draws at promotion), and "used" states without their own
-	// sprite (key==3, bone==3) keep showing their last sprite, matching the
-	// original's persistent pixels.
+	// Draw held items into the inventory
+	// The original engine has a quirk where item states distinguish between
+	// 0 (not held), 1 (picked up) and 2 (drawn) and the draw function increments
+	// from 1 to 2 after pickup. It's not required here but retained for correctness
+	// in case it has any side effects.
 	for (int i = 0; i < GameState::kNumInventorySlots; i++) {
 		const GameState::InventorySlot &slot = GameState::kInventorySlots[i];
 		int state = *slot.var;
@@ -581,7 +571,7 @@ void LasthalfEngine::handleMouseMove(int x, int y) {
 }
 
 void LasthalfEngine::handleMouseClick(int x, int y) {
-	// Ending chain delay — see handleKeyDown.
+	// No clicks registered while transitioning to the ending screen
 	if (_endingTimer)
 		return;
 
@@ -683,10 +673,7 @@ void LasthalfEngine::submitAccessCode() {
 
 void LasthalfEngine::applyPostAction(const CommandResult &res) {
 
-	// Hub, postfe8 and postfe2 all flow through the room-graphics composer,
-	// whose tail runs the timed events; mainloop gotos bypass the composer
-	// entirely. The hub tail (turn increment + plant-growth counter) runs
-	// on hub passes only.
+	// Run through some post-action cases, increment turn counter
 	bool hubPass = res.incrementTurn;
 	bool composerPass = res.incrementTurn || res.graphicsReload || res.graphicsCounter;
 	bool reenterHub;
@@ -694,32 +681,14 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 		reenterHub = false;
 		if (hubPass) {
 			GameState::incrementTurn();
-			// Hub tail lm0x0997-0x09c4: while the room-52 plant is watered,
-			// count hub passes; at 5 the Gi-Gi blooms (room52Plant = 1). The
-			// ==5 check also runs on the unwatered path in the original.
+			// increase counter for watered plant in room 52
 			if (GameState::room52PlantWatered == 1)
 				GameState::plantGrowCounter += 1;
 			if (GameState::plantGrowCounter == 5)
 				GameState::room52Plant = 1;
 		}
 		if (composerPass) {
-			// Room-39 platter ghost (open rule lm0xb973 + composer
-			// state-1 block lm0x237e-0x2430): opening the cover plays a
-			// four-frame materialization — GHOST1 @(156,99) (blitted
-			// inline in the open rule), then the composer blits GHOST2
-			// @(153,66), GHOST3 @(155,23) and GHOST4 @(155,24) with a
-			// pause after each of the first three frames (original:
-			// RT3F_111 sleep + v1f9a busy-wait to 1000, lm0x23bb-0x23da
-			// and lm0x23f2-0x2412) — the ghost rises out of the platter
-			// and vanishes, leaving the empty platter (GHOST4 is the
-			// empty frame; its 9 bright pixels vs GHOST3's 271 confirm
-			// it). The composer then promotes room39PlatterCover 1->2
-			// (lm0x242a). The frames overlay opaquely, each carrying its
-			// background patch; verified pixel-identical (0 px diff)
-			// that the accumulated result equals GHOST4 alone, which
-			// Room39::drawSprites draws at room39PlatterCover >= 2. The
-			// original busy-waits (input frozen during the pauses); the
-			// engine blocks the same way.
+			// draw ghost animation when platter is opened in room 39
 			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 1) {
 				static const struct {
 					const char *file;
@@ -740,50 +709,27 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 				GameState::room39PlatterCover = 2;
 				_needRedraw = true;
 			}
-			// Composer state-3 block (lm0x2433-0x2475): open rule 2
-			// (lm0xba3b) sets room39PlatterCover 3 and reloads graphics; the
-			// block re-blits GHOST4 @(155,24) — a no-op here, drawSprites
-			// already draws it at >= 2 — and promotes 3->2 (lm0x2470).
+
+			// post-ghost state
 			if (GameState::currentRoom == 39 && GameState::room39PlatterCover == 3)
 				GameState::room39PlatterCover = 2;
-			// Composer bill block (lm0x3164-0x31ac): a pending score trigger
-			// (v19be) draws a dollar bill at (v19c2, 200), advances v19c2 by
-			// 10.0 (constant DS:0x1bf6), increments scoreCount and clears the
-			// trigger. The block runs before the death cases (lm0x411e+), so
-			// a scoring action that leads to death still counts its bill.
-			// v19c2 is exactly 2 + 10 * scoreCount (init 2.0, +10.0 per
-			// bill), so it is not stored: renderGameScreen derives the bill
-			// positions from scoreCount (bill i at 2 + 10 * i) — the engine
-			// redraws the whole screen each frame instead of PUTing
-			// incrementally into persistent VRAM.
+
+			// Some inventory actions increase the score counter
 			if (GameState::inventoryChanged == 1) {
 				GameState::inventoryChanged = 0;
 				GameState::scoreCount += 1;
 			}
-			// Composer description chain (lm0x2600-0x48fb): the death cases
-			// chain to the modal death dialog (lm0xebf8) — when one fires,
-			// the timed events below never run (the dialog does not return).
-			// Death logic lives in the room classes (Room::death(), curated
-			// in DEATHS in the generator); the room also supplies the death
-			// text (its description, or deathText() for the conditional
-			// rooms whose text is a separate message) and plays the death
-			// sound on the pass that returns true (death melody by default,
-			// NoEscape at the attic).
+
+			// check if actions in the current room resulted in death
 			Room *deathRoom = getRoom(GameState::currentRoom);
 			if (deathRoom && deathRoom->death()) {
 				const char *text = deathRoom->deathText();
 				showDeathQuery(text ? text : deathRoom->getDescription());
 				return;
 			}
-			// Ending block (lm0x475a-0x47d7; in the original chain order
-			// it sits between the room-72 and room-78 death cases —
-			// mutually exclusive by room): room 74 with the girl saved
-			// (girlState 4) prints "'Thank You!'" (descriptor DS:0xffd6,
-			// with the single quotes), busy-waits (lm0x479b-0x47b2),
-			// creates END.LST and CHAINs to quest.exe — terminal like
-			// the death cases, the timed events below never run. The
-			// engine shows the quest.exe ending screen itself and skips
-			// END.LST (see _endingTimer).
+
+			// check if the ending sequence was triggered and set timer
+			// (two seconds until ending screen displays)
 			if (GameState::currentRoom == 74 && GameState::girlState == 4) {
 				showMessage("'Thank You!'");
 				_endingTimer = _system->getMillis() + 2000;
@@ -791,10 +737,8 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 			}
 			reenterHub = runTimedEvents();
 		}
-		// The studySelect promotion jumps back to the event hub (lm0x49d9):
-		// the next iteration is a full hub pass (turn increment, hub tail
-		// and composer timed events again). It terminates because the
-		// promotion clears the condition.
+		
+		// some events require another pass (mostly original engine quirks)
 		hubPass = reenterHub;
 		composerPass = reenterHub;
 	} while (hubPass || composerPass);
@@ -803,9 +747,7 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 bool LasthalfEngine::runTimedEvents() {
 	bool reenterHub = false;
 
-	// Room-43 closet girl (composer sprite chain lm0x258c/0x25ab, runs
-	// before the timed-event block within a pass): the pass after GIRL.PIX
-	// was drawn in the closet, the girl is gone (girlState = 2).
+	// Girl disappears from closet after discovery
 	if (GameState::girlClosetFlag == 1) {
 		GameState::girlClosetFlag = 0;
 		GameState::girlState = 2;
@@ -813,38 +755,32 @@ bool LasthalfEngine::runTimedEvents() {
 	if (GameState::currentRoom == 43 && GameState::girlState == 1)
 		GameState::girlClosetFlag = 1;
 
-	// Turn 40 (lm0x490c): the girl's scream. The whole block — message and
-	// state change — is guarded by room != 63, so being in the bathroom at
-	// turn 40 suppresses it entirely.
+	// Turn 40 - Scream, girl disappears from bathroom
 	if (GameState::turnCounter == 40 && GameState::currentRoom != 63) {
 		showMessage(kMsgScream);
-		Sound::playLH1Sound(Sound::kVoiceScream);  // optional voice line, silent if absent
+		Sound::playLH1Sound(Sound::kVoiceScream);
 		GameState::girlState = 1;
 		GameState::bedroomSelect = 0;
 	}
-	// Turn 100 (lm0x4951): the girl is dead on the slab.
+	// Turn 100 - girl appears on the slab
 	if (GameState::turnCounter == 100)
 		GameState::girlState = 2;
-	// Turn 1000 (lm0x4968): tardy — entering room 72 is now DEATH.
+	// Turn 1000 — entering room 72 now results in death.
 	if (GameState::turnCounter == 1000)
 		GameState::girlState = 3;
-	// Turn 150 (lm0x497f): the dog appears; room 4's exit branches on dog.
+	// Turn 150 - the dog appears; room 4's exit branches on dog.
 	if (GameState::turnCounter == 150) {
 		showMessage(kMsgBarkingDog);
 		GameState::dog = 1;
 	}
-	// twins recompute (lm0x49a2): 1 while turnCounter <= 100, else 0
-	// (room 16's little girls are deadly only early in the game).
+	// twins occupy their bedroom up to turn 100
 	GameState::twins = (GameState::turnCounter <= 100) ? 1 : 0;
-	// studySelect promotion (lm0x49c3): 1 -> 2, then the original re-enters
-	// the event hub (lm0x49d9 jmp 0x8ba) — one extra hub pass.
+	// increment studySelect (opening the secret lab, quirk of the original engine)
 	if (GameState::studySelect == 1) {
 		GameState::studySelect = 2;
 		reenterHub = true;
 	}
-	// Dog-fed counter (lm0x49dc): while the dog is eating the bone, count
-	// composer passes; at 5 it leaves (dog = 0). The ==5 check runs on both
-	// paths in the original.
+	// the fed dog disappears after 5 turns
 	if (GameState::dog == 2)
 		GameState::dogFedCounter += 1;
 	if (GameState::dogFedCounter == 5)
@@ -854,25 +790,12 @@ bool LasthalfEngine::runTimedEvents() {
 }
 
 void LasthalfEngine::showDeathQuery(const char *text) {
-	// Original: the composer death case prints the text and the scene player
-	// (SUB lm0x5ac) re-renders it; then the dialog at lm0xebf8 prints
-	// "Would you like to play again? [Y/N]" (DS:0x3650) at LOCATE 22/1 and
-	// reads single keystrokes — Y/y restarts (jmp 0xec85, the new-game
-	// reset), N/n quits (RT3E_1 EXIT), any other key keeps waiting. The
-	// death sound itself is played by the room's death() override (the
-	// death melody by default, room 28's NoEscape voice instead — in the
-	// original the startup sound choice was either/or, PC speaker melodies
-	// or Speech Thing voices, never both).
 	showMessage(Common::String(text) + "\n" + kMsgPlayAgain);
 	_deathQuery = true;
 }
 
 void LasthalfEngine::startNewGame() {
-	// Original fresh start and "play again" restart (lm0x766 init after the
-	// new-game reset at lm0xec85): all variables zeroed, room 0 (Front
-	// Yard), cursor (50,50), then the initial event-hub pass (lm0x8ba) — the
-	// turn counter reads 1 when the player gains control and the composer
-	// timed events run once (twins = 1).
+	// reset GameState and local state vars
 	GameState::reset();
 	_armedCommand = kCmdNone;
 	_bookPage = -1;
@@ -888,8 +811,6 @@ void LasthalfEngine::startNewGame() {
 	GameState::cursorY = 50;
 	enterRoom(0);
 
-	// Initial event-hub pass (turn increment + hub tail + composer timed
-	// events), as the original's start flows through the hub at lm0x8ba.
 	CommandResult res;
 	res.message = nullptr;
 	res.targetRoom = -1;
@@ -902,139 +823,95 @@ void LasthalfEngine::startNewGame() {
 }
 
 void LasthalfEngine::processExamine() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the examine tables use the same space.
 	ExamineResult res;
 	Command::runExamine(GameState::cursorX, GameState::cursorY, res);
 
+	// process special cases: reading the book and using the computer
 	switch (res.special) {
 	case kExSpecialBookReader:
 		_bookPage = 0;
 		showBookPage();
 		break;
 	case kExSpecialAccessCode:
-		// Original: examine.exe lm 0x6bc4 — clear the message window, print
-		// "Enter Access Code: " and read up to 5 keys (collected in
-		// handleKeyDown, evaluated by submitAccessCode).
 		_accessInput = true;
 		_accessCode.clear();
 		showMessage(Command::kAccessCodePrompt);
 		break;
 	default:
-		if (res.reply)
-			showMessage(res.reply);
+		if (res.reply) showMessage(res.reply);
 		break;
 	}
 	_needRedraw = true;
 }
 
+// FIXME: Avoid duplicate code
 void LasthalfEngine::processGo() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the go rules use the same space.
 	CommandResult res;
 	Command::runGo(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
+	if (res.message) showMessage(res.message);
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
-
-	// Original goto targets (hub / postfe8 / postfe2 / mainloop) and the
-	// event passes they trigger — see applyPostAction.
 	applyPostAction(res);
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processTake() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the take rules use the same space.
 	CommandResult res;
 	Command::runTake(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
-
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
+	if (res.message) showMessage(res.message);
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
 	applyPostAction(res);
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processOpen() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the open rules use the same space.
 	CommandResult res;
 	Command::runOpen(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
+	if (res.message) showMessage(res.message);
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
-
-	// Door-state promotions 1→2 stay inline in the room open() methods
-	// (PROMOTE_ON_OPEN); the studySelect promotion lives in runTimedEvents.
 	applyPostAction(res);
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processClose() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the close rules use the same space.
 	CommandResult res;
 	Command::runClose(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
+	if (res.message) showMessage(res.message);
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
-
-	// postfe2 (lm0x0fe2) bumps the graphics counter only, without the
-	// overlay reload flag (the room-46 drawer close rules); the room-52
-	// drawer close promotion 3→0 stays inline in the room close() methods.
 	applyPostAction(res);
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processHit() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the hit rules use the same space.
 	CommandResult res;
 	Command::runHit(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
-	else if (res.clearMessage)
-		// Original handler-level CALL lmee8b (lm0xeac3): the message window
-		// is cleared on the in-view path even when no rule prints.
-		_message.clear();
-
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
+	if (res.message) showMessage(res.message);
+	else if (res.clearMessage) _message.clear();
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
 	applyPostAction(res);
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processSpeak() {
-	// Original speak handler entry (lm0xe866): the cursor must be inside
-	// the view screen — outside, the boundary message is shown and no
-	// sentence prompt follows.
 	CommandResult res;
+	// Command is not executed if the cursor is outside the view screen
 	if (Command::speakBoundary(GameState::cursorX, GameState::cursorY, res)) {
 		showMessage(res.message);
 		_needRedraw = true;
 		return;
 	}
 
-	// In view: prompt for a sentence (original: lm0xe87f prints
-	// "Enter your sentence:" and runtime RT3F_184 reads a line into the
-	// string var v343e). The engine collects the line in _speakSentence
-	// (handleKeyDown) and evaluates the rules on Enter. The click position
-	// is frozen — the original's input loop does not update the cursor vars.
+	// Prompt for a sentence - the cursor position is stored for the speak command
+	// (FIXME: not sure if it's actually relevant anywhere)
 	_speakInput = true;
 	_speakSentence.clear();
 	_speakX = GameState::cursorX;
@@ -1043,52 +920,27 @@ void LasthalfEngine::processSpeak() {
 }
 
 void LasthalfEngine::processOperate() {
-	// Cursor vars hold the original game's coordinate space (screen pixels
-	// clamped to [2,600]x[2,330]); the operate rules use the same space.
 	// Two-phase command: the selection state (GameState::selectedItem)
 	// persists across clicks — see Command::runOperate.
 	CommandResult res;
 	Command::runOperate(GameState::cursorX, GameState::cursorY, res);
 
-	if (res.message)
-		showMessage(res.message);
-	else if (res.clearMessage)
-		// Original bare CALL lmee8b (no print) in some operate rules:
-		// the message window is cleared.
-		_message.clear();
-
-	if (res.targetRoom >= 0)
-		enterRoom(res.targetRoom);
+	// Some operate rules clear the message window
+	if (res.message) showMessage(res.message);
+	else if (res.clearMessage) _message.clear();
+	if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
 	applyPostAction(res);
 
-	// Original: SHELL "EXAMINE.EXE" (operate handler lm0xd0d9, room-49
-	// computer rule) — chain into the examine command at the same cursor
-	// position. commandMode == 2 makes the examine computer entry fire
-	// the access-code dialog.
-	if (res.chainExamine)
-		processExamine();
+	// Original engine: Operating the computer chains an Examine command
+	// at the same cursor position
+	if (res.chainExamine) processExamine();
 
 	_needRedraw = true;
 }
 
 void LasthalfEngine::processCommand(CommandId cmd) {
-	// Optional voice lines (parts of lh1sounds.ogg in the game dir; silent
-	// when absent) play on the door-opening transitions, wherever the
-	// command that caused them is evaluated: the porch front door (room 1
-	// open rules lm0xb406/lm0xb467 set doorFront 0->1) and the study
-	// bookcase secret door (room 32 open rule lm0xb08c and go rule
-	// lm0x88e0 set studySelect 0->1 while moving to room 33). Snapshot the
-	// two vars before the command runs and check the transition after it,
-	// so each line plays exactly once even though the open rules can
-	// re-fire on an already-open door (the "already open" rule returns
-	// early without changing state, leaving the post-value at 1).
-	// studySelect is checked against any nonzero post-value because the
-	// composer promotes 1->2 inside applyPostAction (runTimedEvents) —
-	// normally in the same command (both rules goto the hub), but the
-	// death/ending early returns in applyPostAction can skip the promotion.
-	// Save/Load/Quit bypass this dispatcher (they call the dialogs
-	// directly), so loading a save cannot false-trigger a line.
+	// Watch for state changes where a sound is played on the first change
 	const int32 doorFrontBefore = GameState::doorFront;
 	const int32 studySelectBefore = GameState::studySelect;
 
@@ -1111,6 +963,7 @@ void LasthalfEngine::processCommand(CommandId cmd) {
 	else
 		return;
 
+	// Play sound when front door and secret lab are first opened
 	if (doorFrontBefore == 0 && GameState::doorFront == 1)
 		Sound::playLH1Sound(Sound::kVoiceGoodEvening);
 	if (studySelectBefore == 0 && GameState::studySelect != 0)

@@ -163,7 +163,8 @@ private:
 	void renderEndingScreen();
 	void drawInventory();
 
-	// Cursor position on the game screen
+	// Cursor position in screen space
+	// (Cursor position in GameState represents the game's coordinate space)
 	int _cursorX;
 	int _cursorY;
 
