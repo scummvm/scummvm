@@ -537,12 +537,13 @@ DECLARE_INSTRUCTION_OPCODE(color) {
 
 
 DECLARE_INSTRUCTION_OPCODE(mask) {
-#if 0
-	Instruction *inst = *ctxt._inst;
-	_gfx->_bgLayers[0] = inst->_opA.getRValue();
-	_gfx->_bgLayers[1] = inst->_opB.getRValue();
-	_gfx->_bgLayers[2] = inst->_opC.getRValue();
-#endif
+	InstructionPtr inst = ctxt._inst;
+	BackgroundInfo *info = _vm->_gfx->_backgroundInfo;
+
+	// same levels as the MASK of the location, layers[0] is not used
+	info->layers[1] = inst->_opA.getValue();
+	info->layers[2] = inst->_opB.getValue();
+	info->layers[3] = inst->_opC.getValue();
 }
 
 
