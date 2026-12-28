@@ -315,7 +315,7 @@ void Screen::paint(Graphics::Surface &backbuffer) const {
 			error("invalid logic in z-sort");
 		}
 	}
-	if (_fade != 0) {
+	if (_fade > 0) {
 		auto alpha = (100 - _fade) * 256 / 100;
 		auto &format = backbuffer.format;
 		for (int y = 0; y < backbuffer.h; ++y) {

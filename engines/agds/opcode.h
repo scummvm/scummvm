@@ -248,7 +248,7 @@ enum Opcode : uint16 {
 	kLoadFont = 227,
 	kMoveCharacterNoUserMove = 228,
 	kOnKey = 229,
-	kStub230 = 230,
+	kSetScreenFade = 230,
 	kStub231 = 231,
 	kStub232 = 232,
 	kObjectFreePictureAndAnimation = 233,
@@ -321,7 +321,7 @@ enum Opcode : uint16 {
 	OP(kStub116, stub116)                                                               \
 	OP(kStub181, stub181)                                                               \
 	OP(kStub213, stub213)                                                               \
-	OP(kStub230, stub230)                                                               \
+	OP(kSetScreenFade, setScreenFade)                                                   \
 	OP(kStub232, stub232)                                                               \
 	OP(kStub239, stub239)                                                               \
 	OP(kStub243, stub243)                                                               \

@@ -71,6 +71,7 @@ AGDSEngine::AGDSEngine(OSystem *system, const ADGameDescription *gameDesc) : Eng
 																			 _ambientSoundId(-1),
 																			 _curtainTimer(-1),
 																			 _curtainScreen(0),
+																			 _oldScreenFade(0),
 																			 _fastMode(false),
 																			 _hintMode(false) {
 	debug("agds engine version %d", version());
@@ -392,6 +393,7 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 	auto screenObject = loadObject(name, Common::String(), !hasScreenPatch);
 	_currentScreen.reset(new Screen(this, screenObject, loadingType, previousScreenName));
 
+	curtain(Common::String(), true);
 	runProcess(screenObject);
 
 	if (doPatch)
@@ -465,30 +467,58 @@ void AGDSEngine::newGame() {
 	}
 }
 
-void AGDSEngine::curtain(const Common::String &process, int screen, int sound, int music, bool updateGlobals) {
-	assert(!process.empty());
+bool AGDSEngine::curtain(const Common::String &process, int screen, int sound, int music, bool updateGlobals) {
 	if (updateGlobals) {
-		getSystemVariable("screen_curtain")->setInteger(screen >= 0 ? screen : -screen);
-		getSystemVariable("sound_curtain")->setInteger(sound >= 0 ? sound : -sound);
-		getSystemVariable("music_curtain")->setInteger(music >= 0 ? music : -music);
+		getSystemVariable("screen_curtain")->setInteger(ABS(screen));
+		getSystemVariable("sound_curtain")->setInteger(ABS(sound));
+		getSystemVariable("music_curtain")->setInteger(ABS(music));
 	}
+	if (!screen && !sound && !music)
+		return false;
+
+	if (activeCurtain()) {
+		if (_currentScreen)
+			_currentScreen->fade(_oldScreenFade);
+	} else if (screen >= 0 && sound >= 0 && music >= 0) {
+		_oldScreenFade = _currentScreen ? _currentScreen->fade() : 0;
+	}
+
 	_curtainProcess = process;
 	_curtainTimer = 100;
 	_curtainScreen = screen;
 	enableSystemUser(false);
 	fadeAndReactivate();
+	return true;
+}
+
+bool AGDSEngine::curtain(const Common::String &process, bool fadeIn) {
+	int sign = fadeIn ? -1 : 1;
+	return curtain(process,
+				   sign * getSystemVariable("screen_curtain")->getInteger(),
+				   sign * getSystemVariable("sound_curtain")->getInteger(),
+				   sign * getSystemVariable("music_curtain")->getInteger(), false);
 }
 
 void AGDSEngine::fadeAndReactivate() {
-	if (_curtainTimer >= 0 && !_curtainProcess.empty()) {
-		_curtainTimer -= 5;
-		if (_curtainTimer < 0) {
-			_curtainTimer = -1;
-			enableSystemUser(true);
-			reactivate(_curtainProcess, "curtainTimer");
-			_curtainProcess.clear();
-		}
+	if (!activeCurtain())
+		return;
+
+	if (_curtainTimer == 0) {
+		_curtainTimer = -1;
+		enableSystemUser(true);
+		reactivate(_curtainProcess, "curtainTimer");
+		_curtainProcess.clear();
+		return;
 	}
+
+	_curtainTimer -= 5;
+	if (!_currentScreen)
+		return;
+
+	if (_curtainScreen > 0)
+		_currentScreen->fade(_oldScreenFade + (100 - _curtainTimer) * (100 - _oldScreenFade) / 100);
+	else if (_curtainScreen < 0)
+		_currentScreen->fade(_oldScreenFade + (100 - _oldScreenFade) * _curtainTimer / 100);
 }
 
 void AGDSEngine::tick() {
@@ -810,13 +840,6 @@ Common::Error AGDSEngine::run() {
 
 		if (_textLayout.valid()) {
 			_textLayout.paint(*this, *backbuffer);
-		}
-
-		if (_curtainTimer != -1 && _currentScreen) {
-			if (_curtainScreen > 0)
-				_currentScreen->fade(100 - _curtainTimer);
-			else if (_curtainScreen < 0)
-				_currentScreen->fade(_curtainTimer);
 		}
 
 		_system->unlockScreen();

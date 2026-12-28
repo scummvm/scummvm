@@ -1116,6 +1116,10 @@ void Character::tick(bool reactivate) {
 	if (screen && _onScreen && walking() && _walkState != kWalkTurning && !_jokes)
 		screen->follow(_pos, _direction, scrollStep());
 
+	if (screen && _walkState == kWalkLeaving && screen->fade() != 100 &&
+		!_engine->activeCurtain() && leaveAlmostDone())
+		_engine->curtain(Common::String(), false);
+
 	if (_animation) {
 		_animation->scale(perspectiveScale());
 

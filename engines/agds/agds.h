@@ -281,7 +281,8 @@ public:
 	}
 	int getRandomNumber(int max);
 
-	void curtain(const Common::String &process, int screen, int sound, int music, bool updateGlobals);
+	bool curtain(const Common::String &process, int screen, int sound, int music, bool updateGlobals);
+	bool curtain(const Common::String &process, bool fadeIn);
 	bool activeCurtain() const {
 		return _curtainTimer >= 0;
 	}
@@ -361,6 +362,7 @@ private:
 	Common::String _curtainProcess;
 	int _curtainTimer;
 	int _curtainScreen;
+	int _oldScreenFade;
 
 	bool _fastMode;
 	bool _hintMode;

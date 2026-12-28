@@ -1392,9 +1392,13 @@ void Process::stub213() {
 	debug("stub213: test character movement");
 }
 
-void Process::stub230() {
+void Process::setScreenFade() {
 	int value = pop();
-	debug("stub230: screen fade %d", value);
+	debug("setScreenFade %d", value);
+	if (value < -500 || value > 100)
+		warning("setScreenFade: invalid value %d", value);
+	else
+		_engine->getCurrentScreen()->fade(value);
 }
 
 void Process::stub232() {
@@ -1881,6 +1885,8 @@ void Process::leaveCharacter(const Common::String &name, const Common::String &r
 		debug("region: %s", region->toString().c_str());
 		if (character->moveTo(getName(), region->center, dir, false, true))
 			deactivate();
+		if (!character->walking() && _engine->curtain(getName(), false))
+			deactivate();
 	} else
 		warning("character %s could not be found", name.c_str());
 	suspendIfPassive();
@@ -2090,8 +2096,8 @@ void Process::fadeScreen() {
 	int fadeSound = pop();
 	int fadeScreen = pop();
 	debug("fadeScreen screen: %d, sound: %d music: %d", fadeScreen, fadeSound, fadeMusic);
-	_engine->curtain(getName(), fadeScreen, fadeSound, fadeMusic, true);
-	deactivate();
+	if (_engine->curtain(getName(), fadeScreen, fadeSound, fadeMusic, true))
+		deactivate();
 	suspendIfPassive();
 }
 
