@@ -2,7 +2,8 @@ MODULE := engines/magicturn
 
 MODULE_OBJS := \
 	magicturn.o \
-	metaengine.o
+	metaengine.o \
+	nresarchive.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_MAGICTURN), DYNAMIC_PLUGIN)
