@@ -99,20 +99,11 @@ QTVRXObject::QTVRXObject(ObjectType ObjectType) :Object<QTVRXObject>("QTVR") {
 	_objType = ObjectType;
 }
 
-QTVRXObject::~QTVRXObject() {
-	close();
-}
-
-void QTVRXObject::close() {
-	if (_video) {
-		_video->close();
-		delete _video;
-		_video = nullptr;
-	}
-	if (_widget) {
-		delete _widget;
-		_widget = nullptr;
-	}
+void QTVRMovie::close() {
+	delete _video;
+	_video = nullptr;
+	delete _widget;
+	_widget = nullptr;
 }
 
 void QTVR::open(ObjectType type, const Common::Path &path) {
@@ -196,12 +187,28 @@ void QTVR::m_mouseOver(int nargs) {
 	ARGNUMCHECK(0);
 
 	QTVRXObject *me = (QTVRXObject *)g_lingo->_state->me.u.obj;
+	const Common::String action = me->mouseOver();
+
+	g_lingo->push(action.empty() ? Common::String("none,0") : action);
+}
+
+void QTVRXObject::rollOver(int hotspot) {
+	if (_rolloverCallbackMethod.empty())
+		return;
+
+	g_lingo->push(_rolloverCallbackObject);
+	g_lingo->push(hotspot);
+
+	int cframe = g_lingo->_state->callstack.size();
+	LC::call(_rolloverCallbackObject.u.obj->getMethod(_rolloverCallbackMethod), 2, false);
+	g_lingo->execute(cframe);
+}
+
+Common::String QTVRMovie::mouseOver() {
 	Common::Point pos = g_director->getCurrentWindow()->getMousePos();
 
-	if (!me->_active || !me->_rect.contains(pos)) {
-		g_lingo->push(Common::String("none,0"));
-		return;
-	}
+	if (!_video || !_active || !_rect.contains(pos))
+		return "";
 
 	// Execute handler on first call to MouseOver
 	int hotspot;
@@ -210,17 +217,15 @@ void QTVR::m_mouseOver(int nargs) {
 	bool nodeChanged = false;
 
 	while (true) {
-		Graphics::Surface const *frame = me->_video->decodeNextFrame();
+		Graphics::Surface const *frame = _video->decodeNextFrame();
 
-		if (!frame) {
-			g_lingo->push(Common::String("none,0"));
-			return;
-		}
+		if (!frame)
+			return "";
 
-		Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, me->_video->getPalette(), 256, g_director->getPalette(), 256, Graphics::kDitherNaive);
+		Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, _video->getPalette(), 256, g_director->getPalette(), 256, Graphics::kDitherNaive);
 
 		g_director->getCurrentWindow()->getSurface()->copyRectToSurface(
-			dither->getPixels(), dither->pitch, me->_rect.left, me->_rect.top, dither->w, dither->h
+			dither->getPixels(), dither->pitch, _rect.left, _rect.top, dither->w, dither->h
 		);
 
 		dither->free();
@@ -234,66 +239,54 @@ void QTVR::m_mouseOver(int nargs) {
 			if (Common::isMouseEvent(event)) {
 				pos = g_director->getCurrentWindow()->getMousePos();
 
-				if (!me->_rect.contains(pos))
+				if (!_rect.contains(pos))
 					break;
 			}
 
-			node = me->_video->getCurrentNodeID();
+			node = _video->getCurrentNodeID();
 
 			if (event.type == Common::EVENT_LBUTTONUP) {
-				me->_widget->processEvent(event);
+				_widget->processEvent(event);
 
-				if (me->_video->getCurrentNodeID() != node)
+				if (_video->getCurrentNodeID() != node)
 					nodeChanged = true;
 
 				// Objects only turn
-				if (me->_video->getQTVRType() == Common::QuickTimeParser::QTVRType::OBJECT)
+				if (_video->getQTVRType() == Common::QuickTimeParser::QTVRType::OBJECT)
 					continue;
 
-				hotspot = me->_video->getClickedHotspotID();
+				hotspot = _video->getClickedHotspotID();
 
-				if (nodeChanged) {
-					g_lingo->push(Common::String::format("jump,%d", me->_video->getCurrentNodeID()));
-					return;
-				}
+				if (nodeChanged)
+					return Common::String::format("jump,%d", _video->getCurrentNodeID());
 
-				if (!hotspot) {
-					g_lingo->push(Common::String("pan ,0"));
-					return;
-				}
+				if (!hotspot)
+					return "pan ,0";
 
-				const Common::QuickTimeParser::PanoHotSpot *hotspotData = me->_video->getHotSpotByID(hotspot);
+				const Common::QuickTimeParser::PanoHotSpot *hotspotData = _video->getHotSpotByID(hotspot);
 
 				if (hotspotData && hotspotData->type == MKTAG('l','i','n','k'))
-					g_lingo->push(Common::String::format("jump,%d", node));
+					return Common::String::format("jump,%d", node);
 				else
-					g_lingo->push(Common::String::format("%s,%d", hotspotData ? tag2str((uint32)hotspotData->type) : "undf", hotspot));
-
-				return;
+					return Common::String::format("%s,%d", hotspotData ? tag2str((uint32)hotspotData->type) : "undf", hotspot);
 			}
 
-			hotspot = me->_video->getRolloverHotspotID();
+			hotspot = _video->getRolloverHotspotID();
 
-			me->_widget->processEvent(event);
+			_widget->processEvent(event);
 
-			if (hotspot != me->_video->getRolloverHotspotID() && !me->_rolloverCallbackMethod.empty()) {
-				g_lingo->push(me->_rolloverCallbackObject);
-				g_lingo->push(me->_video->getRolloverHotspotID());
-
-				int cframe = g_lingo->_state->callstack.size();
-				LC::call(me->_rolloverCallbackObject.u.obj->getMethod(me->_rolloverCallbackMethod), 2, false);
-				g_lingo->execute(cframe);
-			}
+			if (hotspot != _video->getRolloverHotspotID())
+				rollOver(_video->getRolloverHotspotID());
 		}
 
 		LB::b_updateStage(0);
 
-		if (!me->_rect.contains(pos)) {
+		if (!_rect.contains(pos)) {
 			// We don't get the release of the button any more
-			if (me->_video->_isMouseButtonDown) {
-				pos -= Common::Point(me->_rect.left, me->_rect.top);
-				me->_video->handleMouseMove(pos.x, pos.y);
-				me->_video->handleMouseButton(false, pos.x, pos.y);
+			if (_video->_isMouseButtonDown) {
+				pos -= Common::Point(_rect.left, _rect.top);
+				_video->handleMouseMove(pos.x, pos.y);
+				_video->handleMouseButton(false, pos.x, pos.y);
 			}
 			break;
 		}
@@ -306,7 +299,7 @@ void QTVR::m_mouseOver(int nargs) {
 		g_director->delayMillis(10);
 	}
 
-	g_lingo->push(Common::String("none,0"));
+	return "";
 }
 
 void QTVR::m_name(int nargs) {
@@ -337,33 +330,31 @@ void QTVR::m_openMovie(int nargs) {
 
 	QTVRXObject *me = (QTVRXObject *)g_lingo->_state->me.u.obj;
 
-	Common::Path path = findMoviePath(pathStr);
-	if (path.empty()) {
-		Common::String error = Common::String::format("Error: Movie file ('%s') not found!", pathStr.c_str());
-		g_lingo->push(error);
-		return;
-	}
+	const Common::String error = me->open(pathStr, left, top);
+	g_lingo->push(error.empty() ? findMoviePath(pathStr).toString() : error);
+}
 
-	me->close();
-	me->_video = new Video::QuickTimeDecoder();
-	debugC(5, kDebugXObj, "QtvrxtraXtra::m_QTVROpen(): Loading QT file ('%s')", path.toString().c_str());
-	if (!me->_video->loadFile(path)) {
-		Common::String error = Common::String::format("Error: Failed to load movie file ('%s')!", path.toString().c_str());
-		g_lingo->push(error);
-		return;
-	}
+Common::String QTVRMovie::open(const Common::String &fileName, int left, int top) {
+	Common::Path path = findMoviePath(fileName);
+	if (path.empty())
+		return Common::String::format("Error: Movie file ('%s') not found!", fileName.c_str());
 
-	if (me->_video->getQTVRType() == Common::QuickTimeParser::QTVRType::PANORAMA)
-		me->_video->setTargetSize(320, 200);
+	close();
+	_video = new Video::QuickTimeDecoder();
+	debugC(5, kDebugXObj, "QTVRMovie::open(): Loading QT file ('%s')", path.toString().c_str());
+	if (!_video->loadFile(path))
+		return Common::String::format("Error: Failed to load movie file ('%s')!", path.toString().c_str());
 
-	me->_rect = Common::Rect(left, top, left + me->_video->getWidth(), top + me->_video->getHeight());
+	if (_video->getQTVRType() == Common::QuickTimeParser::QTVRType::PANORAMA)
+		_video->setTargetSize(320, 200);
 
+	_rect = Common::Rect(left, top, left + _video->getWidth(), top + _video->getHeight());
 
-	me->_widget = new QtvrWidget(me, g_director->getCurrentWindow()->getMacWindow(),
-			me->_rect.left, me->_rect.top, me->_rect.width(), me->_rect.height(),
+	_widget = new QtvrWidget(this, g_director->getCurrentWindow()->getMacWindow(),
+			_rect.left, _rect.top, _rect.width(), _rect.height(),
 			g_director->getMacWindowManager());
 
-	g_lingo->push(path.toString());
+	return "";
 }
 
 void QTVR::m_setActive(int nargs) {
@@ -445,19 +436,21 @@ void QTVR::m_setZoomAngle(int nargs) {
 void QTVR::m_update(int nargs) {
 	ARGNUMCHECK(0);
 
-	QTVRXObject *me = (QTVRXObject *)g_lingo->_state->me.u.obj;
+	((QTVRXObject *)g_lingo->_state->me.u.obj)->update();
+}
 
-	me->_active = true;
+void QTVRMovie::update() {
+	_active = true;
 
-	Graphics::Surface const *frame = me->_video->decodeNextFrame();
+	Graphics::Surface const *frame = _video ? _video->decodeNextFrame() : nullptr;
 
 	if (!frame)
 		return;
 
-	Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, me->_video->getPalette(), 256, g_director->getPalette(), 256, Graphics::kDitherNaive);
+	Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, _video->getPalette(), 256, g_director->getPalette(), 256, Graphics::kDitherNaive);
 
 	g_director->getCurrentWindow()->getSurface()->copyRectToSurface(
-		dither->getPixels(), dither->pitch, me->_rect.left, me->_rect.top, dither->w, dither->h
+		dither->getPixels(), dither->pitch, _rect.left, _rect.top, dither->w, dither->h
 	);
 
 	dither->free();
@@ -469,29 +462,29 @@ void QTVR::m_update(int nargs) {
 // Widget
 ///////////////
 
-QtvrWidget::QtvrWidget(QTVRXObject *xtra, Graphics::MacWidget *parent, int x, int y, int w, int h, Graphics::MacWindowManager *wm) :
-	Graphics::MacWidget(parent, x, y, w, h, wm, true), _xtra(xtra) {
+QtvrWidget::QtvrWidget(QTVRMovie *movie, Graphics::MacWidget *parent, int x, int y, int w, int h, Graphics::MacWindowManager *wm) :
+	Graphics::MacWidget(parent, x, y, w, h, wm, true), _movie(movie) {
 
 	_priority = 10000; // We stay on top of everything
 }
 
 bool QtvrWidget::processEvent(Common::Event &event) {
-	if (!_xtra->_active)
+	if (!_movie->_active)
 		return false;
 
 	switch (event.type) {
 	case Common::EVENT_LBUTTONDOWN:
-		_xtra->_video->handleMouseButton(true, event.mouse.x - _xtra->_rect.left, event.mouse.y - _xtra->_rect.top);
+		_movie->_video->handleMouseButton(true, event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
 		return true;
 	case Common::EVENT_LBUTTONUP:
-		_xtra->_video->handleMouseButton(false, event.mouse.x - _xtra->_rect.left, event.mouse.y - _xtra->_rect.top);
+		_movie->_video->handleMouseButton(false, event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
 		return true;
 	case Common::EVENT_MOUSEMOVE:
-		_xtra->_video->handleMouseMove(event.mouse.x - _xtra->_rect.left, event.mouse.y - _xtra->_rect.top);
+		_movie->_video->handleMouseMove(event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
 		return true;
 	case Common::EVENT_KEYDOWN:
 	case Common::EVENT_KEYUP:
-		_xtra->_video->handleKey(event.kbd, event.type == Common::EVENT_KEYDOWN);
+		_movie->_video->handleKey(event.kbd, event.type == Common::EVENT_KEYDOWN);
 		return true;
 	default:
 		return false;

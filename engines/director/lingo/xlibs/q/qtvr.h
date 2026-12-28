@@ -58,31 +58,42 @@ void m_update(int nargs);
 
 } // End of namespace QTVR
 
-class QTVRXObject;
+class QTVRMovie;
 
 class QtvrWidget : public Graphics::MacWidget {
 public:
-	QtvrWidget(QTVRXObject *xtra, Graphics::MacWidget *parent, int x, int y, int w, int h, Graphics::MacWindowManager *wm);
+	QtvrWidget(QTVRMovie *movie, Graphics::MacWidget *parent, int x, int y, int w, int h, Graphics::MacWindowManager *wm);
 
 	virtual bool processEvent(Common::Event &event);
 
-	QTVRXObject *_xtra;
+	QTVRMovie *_movie;
 };
 
-
-class QTVRXObject : public Object<QTVRXObject> {
+// A panorama or an object on the stage
+class QTVRMovie {
 public:
-	QTVRXObject(ObjectType objType);
-	~QTVRXObject();
+	virtual ~QTVRMovie() { close(); }
 
+	Common::String open(const Common::String &fileName, int left, int top);	// An error message, or nothing
 	void close();
+	void update();
+	Common::String mouseOver();	// Plays until the button is released or the mouse leaves, returns the action or nothing
+	virtual void rollOver(int hotspot) {}
 
 	Common::Rect _rect;
 	Video::QuickTimeDecoder *_video = nullptr;
 	QtvrWidget *_widget = nullptr;
+	bool _active = true;
+};
+
+class QTVRXObject : public Object<QTVRXObject>, public QTVRMovie {
+public:
+	QTVRXObject(ObjectType objType);
+
+	void rollOver(int hotspot) override;
+
 	Datum _rolloverCallbackObject;
 	Common::String _rolloverCallbackMethod;
-	bool _active = true;
 };
 
 } // End of namespace Director
