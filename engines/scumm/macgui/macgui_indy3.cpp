@@ -340,7 +340,7 @@ void MacIndy3Gui::Button::draw() {
 			if (c) {
 				if (x >= _bounds.left) {
 					if (_enabled)
-						outlineFont->drawChar(_surface, c, x, y, kBlack);
+						outlineFont->drawChar(_surface, c, x + 1, y, kBlack);
 					boldFont->drawChar(_surface, c, x + 1, y, color);
 				}
 				x += boldFont->getCharWidth(c);
