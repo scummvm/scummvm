@@ -463,6 +463,7 @@ const TheEntityField fields[] = {
 	{ kTheChunk,	"textStyle",	kTheTextStyle,	300 },//		D3 p
 
 	{ kTheWindow,	"bgColor",		kTheBgColor,	700 },//							D7 p
+	{ kTheWindow,	"color",		kTheColor,		1000 },//									D10 p
 	{ kTheWindow,	"drawRect",		kTheDrawRect,	400 },//				D4 p
 	{ kTheWindow,	"fileName",		kTheFileName,	400 },//				D4 p
 	{ kTheWindow,	"modal",		kTheModal,		400 },//				D4 p
@@ -474,6 +475,8 @@ const TheEntityField fields[] = {
 	{ kTheWindow,	"sizeState",	kTheSizeState,	1000 },//								D10 p
 	{ kTheWindow,	"sourceRect",	kTheSourceRect,	400 },//				D4 p
 	{ kTheWindow,	"visible",		kTheVisible,	400 },//				D4 p
+	{ kTheWindow,	"windowBehind",	kTheWindowBehind,800 },//							D8 p
+	{ kTheWindow,	"windowInFront",kTheWindowInFront,800 },//							D8 p
 	{ kTheWindow,	"windowType",	kTheWindowType,	400 },//				D4 p
 
 	{ kTheMenuItem,	"checkmark",	kTheCheckMark,	300 },//		D3 p

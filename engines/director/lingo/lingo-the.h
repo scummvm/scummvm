@@ -373,6 +373,8 @@ enum TheFieldType {
 	kTheVisible,
 	kTheVolume,
 	kTheWidth,
+	kTheWindowBehind,
+	kTheWindowInFront,
 	kTheWindowType,
 	kTheWordWrap,
 	kTheScrollTop,

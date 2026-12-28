@@ -1948,6 +1948,7 @@ void Window::setProp(const Common::String &propName, const Datum &value, bool fo
 bool Window::hasField(int field) {
 	switch (field) {
 	case kTheBgColor:
+	case kTheColor:
 	case kTheDrawRect:
 	case kTheFileName:
 	case kTheModal:
@@ -1959,6 +1960,8 @@ bool Window::hasField(int field) {
 	case kTheTitle:
 	case kTheTitleVisible:
 	case kTheVisible:
+	case kTheWindowBehind:
+	case kTheWindowInFront:
 	case kTheWindowType:
 		return true;
 	default:
@@ -1980,12 +1983,21 @@ Datum Window::getField(int field) {
 		if (_isStageColorRGB)
 			return Datum(new ColorObject(_stageColorRGB[0], _stageColorRGB[1], _stageColorRGB[2]));
 		return Datum(new ColorObject((byte)g_director->getColorIndex(_stageColor)));
+
+	case kTheColor:
+		return Datum(new ColorObject((byte)0));	// Always, it cannot be set
+
 	case kTheTitle:
 		return _title;
 	case kTheTitleVisible:
 		return _window->isTitleVisible();
 	case kTheVisible:
 		return isShown();
+
+	case kTheWindowBehind:
+	case kTheWindowInFront:
+		return Datum(this);	// A bug of Director, the order of the windows makes no difference
+
 	case kTheWindowType:
 		return getWindowType();
 	case kTheRect:
@@ -2040,6 +2052,13 @@ void Window::setField(int field, const Datum &value) {
 		render();
 		break;
 	}
+
+	case kTheColor:
+	case kTheWindowBehind:
+	case kTheWindowInFront:
+		g_lingo->lingoError("Cannot set this property");
+		break;
+
 	case kTheTitle:
 		setTitle(value.asString());
 		_changedOptions["title"] = true;
