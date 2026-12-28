@@ -26,6 +26,21 @@
 
 namespace MagicTurn {
 
+struct Collision {
+	enum Type {
+		kNone,
+		kWall,
+		kObject
+	};
+
+	Type type;
+	Math::Vector3d normal; // Of the wall
+	Math::Vector3d center; // Bounding sphere of the object
+	float radius;
+
+	Collision() : type(kNone), radius(0.0f) {}
+};
+
 /**
  * Check if a convex polygon passes through a cube
  *

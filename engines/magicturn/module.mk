@@ -8,7 +8,9 @@ MODULE_OBJS := \
 	materialmanager.o \
 	metaengine.o \
 	model.o \
-	nresarchive.o
+	nresarchive.o \
+	object.o \
+	world.o
 
 ifdef USE_TINYGL
 MODULE_OBJS += \
