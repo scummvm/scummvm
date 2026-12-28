@@ -163,6 +163,8 @@ void Process::loadAnimation() {
 		setupAnimation(animation);
 		_processAnimation = animation;
 		_engine->getCurrentScreen()->add(animation);
+		if (_phaseVar.empty())
+			suspend();
 	}
 	suspendIfPassive();
 }
@@ -710,8 +712,8 @@ void Process::resetState() {
 	_samplePan = 0;
 	_sampleType = Audio::Mixer::kSFXSoundType;
 
-	_tileWidth = 16;
-	_tileHeight = 16;
+	_tileWidth = 0;
+	_tileHeight = 0;
 	_tileIndex = 0;
 	_tileResource = -1;
 
@@ -743,8 +745,7 @@ void Process::setAnimationLoop() {
 void Process::setAnimationSpeed() {
 	int value = pop();
 	debug("setAnimationSpeed %d", value);
-	if (value != 0)
-		_animationSpeed = value;
+	_animationSpeed = value;
 }
 
 void Process::compareScreenName() {
@@ -1908,7 +1909,10 @@ void Process::loadAnimationFromObject() {
 	if (animation) {
 		_animationCycles = 0;
 		_animationLoop = true;
+		_animationSpeed = 100;
 		_phaseVar.clear();
+		if (_object->getPicture())
+			_object->setPicture(nullptr);
 		_object->setAnimation(animation);
 		setupAnimation(animation);
 	}

@@ -173,9 +173,7 @@ void Process::setupAnimation(const AnimationPtr &animation) {
 	animation->delay(_animationDelay);
 	animation->setRandom(_animationRandom);
 	animation->phaseVarControlled(_phaseVarControlled);
-	if (_phaseVar.empty())
-		suspend();
-	else if (_phaseVarControlled)
+	if (!_phaseVar.empty() && _phaseVarControlled)
 		_engine->setGlobal(_phaseVar, 0);
 }
 
