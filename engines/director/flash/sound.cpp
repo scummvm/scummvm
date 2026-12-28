@@ -139,7 +139,7 @@ void SoundStart::read(Common::SWFReader &reader) {
 
 class EventStream : public Audio::AudioStream {
 public:
-	EventStream(const SoundStart &start) : _sound(*start.sound), _samples(start.sound->getSamples()), _levels(start.levels), _loops(start.loops) {
+	EventStream(const SoundStart &start, const Common::SharedPtr<Levels> &volumes) : _volumes(volumes), _sound(*start.sound), _samples(start.sound->getSamples()), _levels(start.levels), _loops(start.loops) {
 		_shift = 3 - (_sound.format >> 2 & 3);
 		_first = _pos = start.start >> _shift;
 		_end = MIN<uint32>(start.end >> _shift, _samples.size() / getSoundChannels());
@@ -161,7 +161,8 @@ public:
 			if (channels == 1)
 				left = (left + right) / 2;
 			for (int i = 0; i < channels; i++)
-				buffer[done++] = _samples[_pos * channels + i] * (i ? right : left) / 0x8000;
+				buffer[done++] = _samples[_pos * channels + i] * (i ? right : left) / 0x8000 * (i ? _volumes->right : _volumes->left) / 100;
+
 			_played++;
 			if (++_pos >= _end) {
 				_pos = _first;
@@ -189,6 +190,7 @@ private:
 		}
 	}
 
+	const Common::SharedPtr<Levels> _volumes;
 	const Sound &_sound;
 	const Common::Array<int16> &_samples;
 	const Common::Array<SoundStart::Level> _levels;
@@ -296,7 +298,7 @@ void SoundPlayer::stopStream(const Clip *clip) {
 	stop(nullptr, clip);
 }
 
-void SoundPlayer::play(Audio::AudioStream *stream, const Sound *sound, const Clip *clip) {
+uint SoundPlayer::play(Audio::AudioStream *stream, const Sound *sound, const Clip *clip) {
 	for (int i = _voices.size() - 1; i >= 0; i--)
 		if (!_voices[i].clip && !isPlaying(_voices[i]))
 			_voices.remove_at(i);
@@ -305,7 +307,7 @@ void SoundPlayer::play(Audio::AudioStream *stream, const Sound *sound, const Cli
 	const int channel = stream->endOfData() ? 0 : manager->getFreeChannel();
 	if (!channel) {
 		delete stream;
-		return;
+		return 0;
 	}
 	manager->playAssetStream(*stream, channel);
 	Voice voice;
@@ -313,21 +315,64 @@ void SoundPlayer::play(Audio::AudioStream *stream, const Sound *sound, const Cli
 	voice.playCount = manager->getPlayCount(channel);
 	voice.sound = sound;
 	voice.clip = clip;
+	voice.number = ++_voiceCount;
+	voice.begin = g_system->getMillis();
+	voice.length = 0;
 	_voices.push_back(voice);
+
+	return voice.number;
 }
 
-void SoundPlayer::start(const SoundStart &start) {
+uint SoundPlayer::start(const SoundStart &start) {
 	if (!start.sound)
-		return;
+		return 0;
+
 	if (start.flags & SoundStart::kIsStop) {
 		stop(start.sound, nullptr);
-		return;
+		return 0;
 	}
 	if (start.flags & SoundStart::kIsSingle)
 		for (auto &voice : _voices)
 			if (voice.sound == start.sound && isPlaying(voice))
-				return;
-	play(new EventStream(start), start.sound, nullptr);
+				return 0;
+
+	Common::SharedPtr<Levels> levels(new Levels());
+	const uint number = play(new EventStream(start, levels), start.sound, nullptr);
+	if (number) {
+		_voices.back().levels = levels;
+		_voices.back().length = (uint32)(start.sound->count * 1000.0 / start.sound->getRate());
+	}
+
+	return number;
+}
+
+const SoundPlayer::Voice *SoundPlayer::findVoice(uint number) const {
+	for (auto &voice : _voices)
+		if (number && voice.number == number && isPlaying(voice))
+			return &voice;
+	return nullptr;
+}
+
+void SoundPlayer::stopNumber(uint number) {
+	if (const Voice *voice = findVoice(number))
+		_window->getSoundManager()->stopSound(voice->channel);
+}
+
+void SoundPlayer::setVolume(uint number, int volume, int pan) {
+	const Voice *voice = findVoice(number);
+	if (!voice || !voice->levels)
+		return;
+	voice->levels->left = volume * (100 - CLIP(pan, 0, 100)) / 100;
+	voice->levels->right = volume * (100 + CLIP(pan, -100, 0)) / 100;
+}
+
+uint32 SoundPlayer::getPosition(uint number) const {
+	const Voice *voice = findVoice(number);
+	return voice && voice->length ? (g_system->getMillis() - voice->begin) % voice->length : 0;
+}
+
+bool SoundPlayer::isPlaying(uint number) const {
+	return findVoice(number) != nullptr;
 }
 
 void SoundPlayer::startStream(const Clip *clip, const Timeline &frames, int frame) {

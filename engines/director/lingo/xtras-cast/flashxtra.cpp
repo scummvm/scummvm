@@ -387,11 +387,11 @@ void m_flashSettingsPanel(int nargs) {
 }
 
 void m_flashNewObject(int nargs) {
-	reportMissing(nargs, "flashNewObject", "There are no ActionScript objects without a player");
+	reportMissing(nargs, "flashNewObject", "There are no ActionScript objects for Lingo");
 }
 
 void m_flashSetCallback(int nargs) {
-	reportMissing(nargs, "flashSetCallback", "There are no ActionScript objects without a player");
+	reportMissing(nargs, "flashSetCallback", "There are no ActionScript objects for Lingo");
 }
 
 void m_flashLoadLayer(int nargs) {
@@ -506,11 +506,21 @@ bool FlashCastMember::isModified() {
 	return _movie->_isAnimated || AssetXtraCastMember::isModified();
 }
 
+// "C:\a\b.swf" is "file:///C|/a/b.swf"
+static Common::String getURL(const Common::String &path) {
+	if (path.contains("://"))
+		return path;
+	Common::String url = "file:///";
+	for (uint i = 0; i < path.size(); i++)
+		url += path[i] == '\\' ? '/' : path[i] != ':' ? path[i] : i == 1 && path.contains('\\') ? '|' : '/';
+	return url;
+}
+
 FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	load();
 	FlashSpriteState &state = static_cast<FlashSpriteState &>(*getState(channel));
 	if (state.movie != _movie) {
-		state.player = Flash::Player();	// First, its sounds belong to the old movie
+		state.player.clear();	// First, its sounds belong to the old movie
 		state.movie = _movie;
 		state.player._sounds.reset(new Flash::SoundPlayer(g_director->getCurrentWindow()));
 	}
@@ -531,12 +541,14 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 			state.isWaiting = getChannelProp(channel, "pausedAtStart").asInt() != 0;
 			player._isMuted |= state.isWaiting;
 			player.getMain()->isPlaying = !state.isWaiting;
+			player._url = getURL(getProp("pathName").asString());
 			player.start(*_movie);
 		}
 		state.isRewound = false;
 		state.nextTime = now + delay;
 		state.step = _step;
 		player.runActions();
+		player.step(isLooping, false);
 	}
 
 	if (count && state.step != _step)
@@ -553,11 +565,46 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	if (state.isPaused || state.nextTime <= now)
 		state.nextTime = now + delay;
 	state.step = _step;
-	if (player._hasMissingActions && !_isActionReported) {
-		warning("STUB: FlashCastMember::update(): Only simple actions work, others of the cast member %d are missing", _castId);
-		_isActionReported = true;
-	}
+	if (!state.isPaused)
+		player.runTimers();
+
 	return state;
+}
+
+// The movie counts keys as Windows does
+static int getWindowsKey(const Common::KeyState &key) {
+	static const struct {
+		Common::KeyCode code;
+		byte number;
+	} keys[] = {
+		{ Common::KEYCODE_BACKSPACE, 8 }, { Common::KEYCODE_TAB, 9 }, { Common::KEYCODE_RETURN, 13 }, { Common::KEYCODE_KP_ENTER, 13 },
+		{ Common::KEYCODE_LSHIFT, 16 }, { Common::KEYCODE_RSHIFT, 16 }, { Common::KEYCODE_LCTRL, 17 }, { Common::KEYCODE_RCTRL, 17 },
+		{ Common::KEYCODE_LALT, 18 }, { Common::KEYCODE_RALT, 18 }, { Common::KEYCODE_CAPSLOCK, 20 }, { Common::KEYCODE_ESCAPE, 27 },
+		{ Common::KEYCODE_SPACE, 32 }, { Common::KEYCODE_PAGEUP, 33 }, { Common::KEYCODE_PAGEDOWN, 34 }, { Common::KEYCODE_END, 35 },
+		{ Common::KEYCODE_HOME, 36 }, { Common::KEYCODE_LEFT, 37 }, { Common::KEYCODE_UP, 38 }, { Common::KEYCODE_RIGHT, 39 },
+		{ Common::KEYCODE_DOWN, 40 }, { Common::KEYCODE_INSERT, 45 }, { Common::KEYCODE_DELETE, 46 }, { Common::KEYCODE_SEMICOLON, 186 },
+		{ Common::KEYCODE_EQUALS, 187 }, { Common::KEYCODE_COMMA, 188 }, { Common::KEYCODE_MINUS, 189 }, { Common::KEYCODE_PERIOD, 190 },
+		{ Common::KEYCODE_SLASH, 191 }
+	};
+
+	for (auto &it : keys)
+		if (it.code == key.keycode)
+			return it.number;
+	if (key.keycode >= Common::KEYCODE_a && key.keycode <= Common::KEYCODE_z)
+		return key.keycode - Common::KEYCODE_a + 'A';
+	if (key.keycode >= Common::KEYCODE_KP0 && key.keycode <= Common::KEYCODE_KP9)
+		return key.keycode - Common::KEYCODE_KP0 + 96;
+	if (key.keycode >= Common::KEYCODE_F1 && key.keycode <= Common::KEYCODE_F12)
+		return key.keycode - Common::KEYCODE_F1 + 112;
+
+	return key.keycode >= Common::KEYCODE_0 && key.keycode <= Common::KEYCODE_9 ? key.keycode : 0;
+}
+
+void FlashCastMember::trackKey(Channel *channel, const Common::KeyState &key, bool isDown) {
+	FlashSpriteState &state = update(channel);
+	const int code = getWindowsKey(key);
+	if (code && !state.isPaused && state.player.hasStarted())
+		state.player.pressKey(code, key.ascii < 256 ? key.ascii : 0, isDown);
 }
 
 // The first frame comes with the next step of the playhead
@@ -586,8 +633,9 @@ void FlashCastMember::play(Channel *channel) {
 }
 
 void FlashCastMember::stop(Channel *channel, bool isSilent) {
-	Flash::Player &player = update(channel).player;
-	player.setPlaying(player.getMain(), false);
+	FlashSpriteState &state = update(channel);
+	Flash::Player &player = state.player;
+	player.setPlaying(state.player.getMain(), false);
 	if (isSilent)
 		player._sounds->stop();
 }
@@ -597,17 +645,20 @@ void FlashCastMember::goToFrame(Channel *channel, int frame) {
 	if (_movie->_frames.empty())
 		return;
 	Flash::Player &player = state.player;
-	const bool wasPlaying = player.getMain()->isPlaying;
-	player.goToFrame(player.getMain(), frame);
+	const Common::SharedPtr<Flash::Clip> target = state.player.getMain();
+	const bool wasPlaying = target->isPlaying;
+
+	player.goToFrame(target, frame);
 	player.runActions();
-	player.getMain()->isPlaying |= wasPlaying;	// Also if the frame stops it
+	target->isPlaying |= wasPlaying;	// Also if the frame stops it
 	state.isRewound = false;
 	state.nextTime = g_system->getMillis() + (uint32)(1000 / MAX(_movie->_frameRate, 0.01));
 }
 
 void FlashCastMember::callFrame(Channel *channel, int frame) {
-	Flash::Player &player = update(channel).player;
-	player.queueActions(player.getMain(), frame);
+	FlashSpriteState &state = update(channel);
+	Flash::Player &player = state.player;
+	player.queueActions(state.player.getMain(), frame);
 	player.runActions();
 }
 
@@ -650,10 +701,22 @@ void FlashCastMember::pressButton(FlashSpriteState &state, Channel *channel, con
 	state.mousePos = pos;
 	if (state.isPaused || !getChannelProp(channel, "buttonsEnabled").asInt())
 		return;
+
+	trackMovie(state, channel, pos, isDown);
 	state.player.trackMouse(findButton(state, channel, pos), isDown);
 	state.wasButton = state.player.hasButton();
 	state.wasLeft = !state.wasButton && !isDown;
 	state.isButtonHeld = state.wasButton && isDown;
+}
+
+// Scripts of the movie know where the mouse is, also outside of the sprite
+void FlashCastMember::trackMovie(FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown) {
+	const Common::Rect bbox = channel->getBbox();
+	if (bbox.isEmpty())
+		return;
+	const ShapeView view = getView(channel, bbox.width(), bbox.height());
+	const Flash::Transform transform = ShapeTransform(view, _movie->_rect, 1, 1);
+	state.player.setMouse(transform.getInverse().apply(Common::Point32(pos.x - bbox.left, pos.y - bbox.top)), isDown);
 }
 
 // The buttons see where the mouse is once per step of the playhead
@@ -665,6 +728,7 @@ void FlashCastMember::moveMouse(FlashSpriteState &state, Channel *channel) {
 	} else {
 		state.mousePos = pos;
 		state.isButtonHeld = false;
+		trackMovie(state, channel, pos, g_director->_wm->_mouseDown);
 		state.player.trackMouse(Common::SharedPtr<Flash::Clip>(), false);
 	}
 }
@@ -767,7 +831,7 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	case kFlashPropDirectAccess:
 		return Datum(state.propDirectAccess);
 	case kFlashObjectList: {
-		warning("STUB: FlashCastMember::getSpriteProp(): There are no ActionScript objects without a player");
+		warning("STUB: FlashCastMember::getSpriteProp(): There are no ActionScript objects for Lingo");
 		Datum list;
 		list.type = PARRAY;
 		list.u.parr = new PArray;

@@ -89,17 +89,29 @@ struct SoundStart {
 	Common::Array<Level> levels;
 };
 
+// Changes a sound while it plays, 100 is all of it
+struct Levels {
+	int left = 100, right = 100;
+};
+
 // The sounds of one performance, each has a channel of Director for itself
 class SoundPlayer {
 public:
 	SoundPlayer(Window *window) : _window(window) {}
 	~SoundPlayer() { stop(); }
 
-	void start(const SoundStart &start);
+	uint start(const SoundStart &start);	// Its number, or 0
 	// The part of a timeline which comes with its frames
 	void startStream(const Clip *clip, const Timeline &frames, int frame);
 	void stopStream(const Clip *clip);
 	void stop();
+	void stopSound(const Sound *sound) { stop(sound, nullptr); }
+
+	// Of the class Sound. Numbers are never used again, 0 is none
+	void stopNumber(uint number);
+	void setVolume(uint number, int volume, int pan);	// To 100, from -100 to 100
+	uint32 getPosition(uint number) const;			// In milliseconds
+	bool isPlaying(uint number) const;
 
 private:
 	struct Voice {
@@ -107,14 +119,19 @@ private:
 		uint playCount;			// Another number means that others use the channel now
 		const Sound *sound;
 		const Clip *clip;		// Of a stream
+		uint number;
+		uint32 begin, length;	// In milliseconds
+		Common::SharedPtr<Levels> levels;
 	};
 
 	bool isPlaying(const Voice &voice) const;
-	void play(Audio::AudioStream *stream, const Sound *sound, const Clip *clip);
+	uint play(Audio::AudioStream *stream, const Sound *sound, const Clip *clip);
+	const Voice *findVoice(uint number) const;	// Or null
 	void stop(const Sound *sound, const Clip *clip);
 
 	Window *_window;	// Its sounds end before its movie
 	Common::Array<Voice> _voices;
+	uint _voiceCount = 0;
 };
 
 } // End of namespace Flash

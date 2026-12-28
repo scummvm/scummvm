@@ -82,7 +82,7 @@ struct FlashSpriteState : public AssetSpriteState {
 
 } // End of namespace AssetXtra
 
-// shortcut: no texts which can be changed and only a part of the actions
+// shortcut: nobody can type into texts, and Lingo cannot use the objects of a movie
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -96,6 +96,7 @@ public:
 	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	bool canBeTurned() override { return true; }
 	bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) override;
+	void trackKey(Channel *channel, const Common::KeyState &key, bool isDown) override;
 	bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) override;
 
 	bool hasProp(const Common::String &propName) override;
@@ -130,13 +131,13 @@ protected:
 private:
 	Common::SharedPtr<Flash::Clip> findButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool *isOnPicture = nullptr);
 	void pressButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
+	void trackMovie(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
 	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel);
 	void moveMouse(AssetXtra::FlashSpriteState &state, Channel *channel);
 	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
 
 	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};
 	uint _step = 0;		// Counts the steps of the playhead
-	bool _isActionReported = false;
 };
 
 } // End of namespace Director

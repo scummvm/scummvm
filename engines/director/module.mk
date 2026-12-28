@@ -59,9 +59,13 @@ MODULE_OBJS = \
 	deskacc/kerry.o \
 	deskacc/lesson.o \
 	flash/bitmap.o \
+	flash/edittext.o \
 	flash/movie.o \
 	flash/player.o \
 	flash/raster.o \
+	flash/script.o \
+	flash/scriptcore.o \
+	flash/scriptmovie.o \
 	flash/sound.o \
 	lingo/lingo.o \
 	lingo/lingo-audiofilter.o \

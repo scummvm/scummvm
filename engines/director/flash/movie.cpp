@@ -23,8 +23,13 @@
 #include "common/endian.h"
 #include "common/memstream.h"
 
+#include "graphics/font.h"
+#include "graphics/macgui/macfontmanager.h"
+
 #include "director/director.h"
 #include "director/flash/movie.h"
+#include "director/flash/script.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
 
@@ -61,6 +66,8 @@ enum TagType {
 	kTagDefineBitsLossless2 = 36,
 	kTagDefineSprite = 39,
 	kTagFrameLabel = 43,
+	kTagExportAssets = 56,
+	kTagDoInitAction = 59,
 	kTagSoundStreamHead2 = 45,
 	kTagDefineFont2 = 48,
 	kTagDefineFontInfo2 = 62,
@@ -85,6 +92,12 @@ static ColorTransform readColors(Common::SWFReader &reader, bool hasAlpha) {
 			values[i][0] = reader.getSignedBits(size);
 	}
 	return colors;
+}
+
+static void readBytes(Common::SWFReader &reader, uint32 end, Common::Array<byte> &bytes) {
+	bytes.resize(end > reader.pos() ? end - reader.pos() : 0);
+	for (byte &value : bytes)
+		value = reader.readByte();
 }
 
 void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, Placement &placement) {
@@ -113,6 +126,8 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 			placement.name = reader.readString();
 		if (placement.flags & Placement::kMask)
 			placement.maskDepth = reader.readUint16LE();
+		if (placement.flags & Placement::kActions)
+			readClipActions(reader, tag.offset + tag.size, placement);
 	}
 	placement.character = findCharacter(id);
 	if (placement.character && placement.character->type >= Character::kFont)
@@ -126,12 +141,6 @@ const Character *Movie::findCharacter(uint16 id) const {
 const Bitmap *Movie::findBitmap(uint16 id) const {
 	const Character *character = findCharacter(id);
 	return character && !character->bitmap.pixels.empty() ? &character->bitmap : nullptr;
-}
-
-static void readBytes(Common::SWFReader &reader, uint32 end, Common::Array<byte> &bytes) {
-	bytes.resize(end > reader.pos() ? end - reader.pos() : 0);
-	for (byte &value : bytes)
-		value = reader.readByte();
 }
 
 void Movie::readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Character &button) {
@@ -177,26 +186,250 @@ void Movie::readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Cha
 }
 
 void Movie::readFont(Common::SWFReader &reader, const Common::SWFTag &tag, Character &font) {
-	enum { kWideOffsets = 1 << 3 };
-	bool isWide = false;
+	enum { kBold = 1 << 0, kItalic = 1 << 1, kWideLetters = 1 << 2, kWideOffsets = 1 << 3, kLayout = 1 << 7 };
+	byte flags = 0;
 	uint count = 0;
 	if (tag.type != kTagDefineFont) {
-		isWide = reader.readByte() & kWideOffsets;
+		flags = reader.readByte();
+		font.isBold = flags & kBold;
+		font.isItalic = flags & kItalic;
 		reader.readByte();		// The language
-		reader.skip(reader.readByte());	// The name
+
+		for (uint size = reader.readByte(); size; size--)
+			if (const char c = (char)reader.readByte())
+				font.fontName += c;
+
 		count = reader.readUint16LE();
 	}
+
+	const bool isWide = flags & kWideOffsets;
 	if (tag.type == kTagDefineFont3)
 		font.glyphHeight *= 20;
 	const uint32 offsetsPos = reader.pos(), end = tag.offset + tag.size;
 	Common::Array<uint32> offsets;
 	for (uint i = 0; (i < count || (tag.type == kTagDefineFont && (!i || i < offsets[0] / 2))) && reader.pos() < end; i++)
 		offsets.push_back(isWide ? reader.readUint32LE() : reader.readUint16LE());
+
+	const uint32 lettersPos = tag.type != kTagDefineFont && count ? offsetsPos + (isWide ? reader.readUint32LE() : reader.readUint16LE()) : end;
 	font.glyphs.resize(offsets.size());
 	for (uint i = 0; i < offsets.size(); i++) {
 		reader.seek(offsetsPos);
 		reader.skip(offsets[i]);
 		font.glyphs[i].readRecords(reader, 1, false);
+	}
+
+	if (lettersPos >= end)
+		return;
+
+	reader.seek(lettersPos);
+	for (uint i = 0; i < offsets.size(); i++)
+		font.letters.push_back(flags & kWideLetters ? reader.readUint16LE() : reader.readByte());
+	if (!(flags & kLayout))
+		return;
+
+	font.ascent = reader.readUint16LE();
+	font.descent = reader.readUint16LE();
+	reader.readUint16LE();	// Between lines
+	for (uint i = 0; i < offsets.size(); i++)
+		font.advances.push_back(reader.readUint16LE());
+}
+
+void Movie::readEditText(Common::SWFReader &reader, EditText &text) {
+	enum {
+		kFont = 1 << 0,
+		kMaxLength = 1 << 1,
+		kColor = 1 << 2,
+		kReadOnly = 1 << 3,
+		kPassword = 1 << 4,
+		kMultiline = 1 << 5,
+		kWrap = 1 << 6,
+		kText = 1 << 7,
+		// The second byte
+		kOutlines = 1 << 0,
+		kHTML = 1 << 1,
+		kBorder = 1 << 3,
+		kNotSelectable = 1 << 4,
+		kLayout = 1 << 5,
+		kAutoSize = 1 << 6,
+		kFontClass = 1 << 7
+	};
+
+	text.bounds = reader.readRect();
+	reader.align();
+	const byte flags = reader.readByte(), moreFlags = reader.readByte();
+	text.isWrapped = flags & kWrap;
+	text.isMultiline = flags & kMultiline;
+	text.isPassword = flags & kPassword;
+	text.isInput = !(flags & kReadOnly);
+	text.isHTML = moreFlags & kHTML;
+	text.hasOutlines = moreFlags & kOutlines;
+	text.isSelectable = !(moreFlags & kNotSelectable);
+	text.hasBorder = text.hasBackground = moreFlags & kBorder;
+	text.autoSize = moreFlags & kAutoSize ? EditText::kAutoLeft : EditText::kNoAutoSize;
+
+	if (flags & kFont) {
+		text.format.font = findCharacter(reader.readUint16LE());
+
+		if (text.format.font) {
+			text.format.fontName = text.format.font->fontName;
+			text.format.isBold = text.format.font->isBold;
+			text.format.isItalic = text.format.font->isItalic;
+		}
+	}
+
+	if (moreFlags & kFontClass)
+		reader.readString();
+	if (flags & kFont)
+		text.format.height = reader.readUint16LE();
+	if (flags & kColor)
+		text.format.color = reader.readColor(true);
+	if (flags & kMaxLength)
+		text.maxLength = reader.readUint16LE();
+
+	if (moreFlags & kLayout) {
+		text.format.align = reader.readByte() & 3;
+		text.format.leftMargin = reader.readUint16LE();
+		text.format.rightMargin = reader.readUint16LE();
+		text.format.indent = reader.readUint16LE();
+		text.format.leading = (int16)reader.readUint16LE();
+	}
+
+	text.variable = reader.readString();
+	if (flags & kText)
+		text.text = decodeText(_version, reader.readString());
+}
+
+int Character::findGlyph(uint32 letter) const {
+	for (uint i = 0; i < letters.size(); i++)
+		if (letters[i] == letter)
+			return i;
+	return -1;
+}
+
+bool TextFormat::operator==(const TextFormat &other) const {
+	return font == other.font && fontName == other.fontName && height == other.height && color == other.color && isBold == other.isBold && isItalic == other.isItalic
+		&& isUnderlined == other.isUnderlined && align == other.align && leftMargin == other.leftMargin && rightMargin == other.rightMargin && indent == other.indent
+		&& leading == other.leading && letterSpacing == other.letterSpacing && url == other.url;
+}
+
+// The outlines of a font which is not in the file. shortcut: only western letters
+const Character *Movie::findSystemFont(const TextFormat &format) const {
+	const int slant = (format.isBold ? Graphics::kMacFontBold : 0) | (format.isItalic ? Graphics::kMacFontItalic : 0);
+	const Common::String name = format.fontName.equalsIgnoreCase("_sans") ? "Arial" : format.fontName.equalsIgnoreCase("_serif") ? "Times New Roman"
+		: format.fontName.equalsIgnoreCase("_typewriter") ? "Courier New" : format.fontName;
+	for (auto &font : _systemFonts)
+		if (font->fontName.equalsIgnoreCase(name) && font->isBold == format.isBold && font->isItalic == format.isItalic)
+			return font->glyphs.empty() ? nullptr : font.get();
+
+	const int size = 128, scale = 8;	// The font keeps pictures of its letters
+	Common::SharedPtr<Character> made(new Character());
+	made->type = Character::kFont;
+	made->fontName = name;
+	made->isBold = format.isBold;
+	made->isItalic = format.isItalic;
+	made->glyphHeight = size * scale;
+	_systemFonts.push_back(made);
+
+	const Graphics::Font *font = getSystemFont(name, size, slant);
+	if (!font)
+		return nullptr;
+
+	made->ascent = font->getFontAscent() * scale;
+	made->descent = (font->getFontHeight() - font->getFontAscent()) * scale;
+
+	for (uint letter = ' '; letter < 0x2123; letter++) {
+		if (letter == 0x180)
+			letter = 0x2010;
+		Common::Array<Graphics::GlyphContour> outline;
+		if (!font->getGlyphOutline(letter, outline))
+			continue;
+
+		Common::SWFShape glyph;
+		glyph.layers.resize(1);
+
+		for (auto &contour : outline) {
+			const auto getPlace = [&](uint k) { return Common::Point32(contour[k % contour.size()].x * scale, -contour[k % contour.size()].y * scale); };
+			const auto isCorner = [&](uint k) { return contour[k % contour.size()].type == Graphics::GlyphPoint::kOnCurve; };
+			const auto getMiddle = [&](uint k) { return Common::Point32((getPlace(k).x + getPlace(k + 1).x) / 2, (getPlace(k).y + getPlace(k + 1).y) / 2); };
+			if (contour.size() < 2)
+				continue;
+
+			Common::SWFPath path;
+			path.fill0 = 1;
+
+			// Between two control points there is a corner in the middle
+			const uint count = contour.size();
+			path.from = isCorner(0) ? getPlace(0) : isCorner(count - 1) ? getPlace(count - 1) : getMiddle(count - 1);
+
+			for (uint k = isCorner(0) ? 1 : 0; k < count + (isCorner(0) ? 1 : 0); k++) {
+				Common::SWFEdge edge;
+				edge.isCurve = !isCorner(k);
+				edge.control = getPlace(k);
+				edge.to = !edge.isCurve ? getPlace(k) : isCorner(k + 1) ? getPlace(k + 1) : getMiddle(k);
+
+				if (edge.isCurve && isCorner(k + 1))
+					k++;
+				path.edges.push_back(edge);
+			}
+
+			glyph.layers[0].paths.push_back(path);
+		}
+
+		made->letters.push_back(letter);
+		made->glyphs.push_back(glyph);
+		made->advances.push_back(font->getCharWidth(letter) * scale);
+	}
+
+	return made->glyphs.empty() ? nullptr : made.get();
+}
+
+const Character *Movie::findFont(const TextFormat &format, bool hasOutlines) const {
+	const Character *found = hasOutlines ? nullptr : findSystemFont(format);
+	if (found)
+		return found;
+
+	int best = 0;
+	for (const Character *font : _fonts) {
+		if (font->glyphs.empty())
+			continue;
+
+		const int rank = 1 + (font->isItalic == format.isItalic) + 2 * (font->isBold == format.isBold) + 4 * (font == format.font) + 8 * font->fontName.equalsIgnoreCase(format.fontName);
+		if (rank > best) {
+			best = rank;
+			found = font;
+		}
+	}
+
+	if (best < 8 && hasOutlines) {
+		const Character *font = findSystemFont(format);
+		return font ? font : found;
+	}
+
+	return found;
+}
+
+const Character *Movie::findExport(const Common::String &name) const {
+	const auto it = _exports.find(name);
+	return it == _exports.end() ? nullptr : it->_value;
+}
+
+void Movie::readClipActions(Common::SWFReader &reader, uint32 end, Placement &placement) {
+	const auto readEvents = [&]() { return _version >= 6 ? reader.readUint32LE() : reader.readUint16LE(); };
+	reader.readUint16LE();
+	readEvents();	// All together
+
+	while (reader.pos() < end) {
+		ClipAction action;
+		action.events = readEvents();
+		if (!action.events)
+			break;
+
+		const uint32 size = reader.readUint32LE(), next = MIN<uint32>(size, end - MIN(reader.pos(), end)) + reader.pos();
+		if (action.events & 1 << kEventKeyPress)
+			action.key = reader.readByte();
+		readBytes(reader, next, action.actions);
+		placement.clipActions.push_back(action);
+		reader.seek(next);
 	}
 }
 
@@ -289,9 +522,29 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			break;
 		case kTagDoAction: {
 			frame.actions.push_back(Common::Array<byte>());
+			frame.actionPlaces.push_back(frame.placements.size());
 			readBytes(reader, tag.offset + tag.size, frame.actions.back());
 			break;
 		}
+
+		case kTagDoInitAction:
+			reader.readUint16LE();	// The sprite which it is for
+			frame.initActions.push_back(Common::Array<byte>());
+			readBytes(reader, tag.offset + tag.size, frame.initActions.back());
+			break;
+
+		case kTagExportAssets:
+			for (uint count = reader.readUint16LE(); count && reader.pos() < tag.offset + tag.size; count--) {
+				const uint16 id = reader.readUint16LE();
+				const Common::String name = reader.readString();
+				if (!_characters.contains(id))
+					continue;
+
+				_characters[id]->exportName = name;
+				_exports[name] = _characters[id].get();
+			}
+			break;
+
 		case kTagPlaceObject:
 		case kTagPlaceObject2: {
 			Placement placement;
@@ -419,8 +672,30 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			break;
 		case Common::kSWFEnd:
 			return;
-		case kTagDefineFontInfo:	// Only for texts which can be changed
-		case kTagDefineFontInfo2:
+
+		case kTagDefineFontInfo:
+		case kTagDefineFontInfo2: {
+			const uint16 id = reader.readUint16LE();
+			if (!_characters.contains(id))
+				break;
+
+			Character &font = *_characters[id];
+			for (uint count = reader.readByte(); count; count--)
+				if (const char c = (char)reader.readByte())
+					font.fontName += c;
+
+			enum { kWideLetters = 1 << 0, kBold = 1 << 1, kItalic = 1 << 2 };
+			const byte flags = reader.readByte();
+			font.isBold = flags & kBold;
+			font.isItalic = flags & kItalic;
+
+			if (tag.type == kTagDefineFontInfo2)
+				reader.readByte();	// The language
+			for (uint i = 0; i < font.glyphs.size() && reader.pos() < tag.offset + tag.size; i++)
+				font.letters.push_back(flags & kWideLetters ? reader.readUint16LE() : reader.readByte());
+			break;
+		}
+
 		case kTagDefineFontAlignZones:
 		case kTagDefineFontName:
 		case kTagProtect:
@@ -430,7 +705,13 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 		case kTagDefineEditText:
 			if (_editTextFrame < 0)
 				_editTextFrame = frames.size();
-			// fall through
+
+			character.reset(new Character(Character::kEditText));
+			reader.readUint16LE();
+			readEditText(reader, character->editText);
+			_isAnimated = true;
+			break;
+
 		default:
 			if (!_missing.contains(Common::String::format(" %d,", tag.type)))
 				_missing += Common::String::format(" %d,", tag.type);
@@ -447,6 +728,8 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			character->tag = tag.type;
 			if (!_characters.contains(id))
 				_characters[id] = character;
+			if (character->type == Character::kFont)
+				_fonts.push_back(_characters[id].get());
 		}
 		reader.seek(tag.offset + tag.size);
 	}
