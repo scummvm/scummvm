@@ -48,7 +48,7 @@ void SoundManager::tick() {
 				debug("sample %s:%s restarts (via phase var)", sound.resource.c_str(), sound.filename.c_str());
 				_engine->setGlobal(phaseVar, 1);
 				_mixer->stopID(sound.id);
-				play(sound.process, sound.resource, sound.filename, sound.phaseVar, true, sound.volume, sound.pan, sound.id);
+				play(sound.process, sound.resource, sound.filename, sound.phaseVar, true, sound.volume, sound.pan, sound.id, false, sound.sampleType);
 			} else if (value & 4) {
 				debug("sample %s:%s stops (via phase var)", sound.resource.c_str(), sound.filename.c_str());
 				_mixer->stopID(sound.id);
@@ -110,7 +110,7 @@ void SoundManager::stopAllFrom(const Common::String &process) {
 	}
 }
 
-int SoundManager::play(Common::String process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id, bool ambient) {
+int SoundManager::play(Common::String process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id, bool ambient, Audio::Mixer::SoundType sampleType) {
 	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", process.c_str(), resource.c_str(), filename.c_str(), phaseVar.c_str(), startPlaying, volume, pan, id, ambient);
 	if (filename.empty())
 		return -1;
@@ -129,8 +129,10 @@ int SoundManager::play(Common::String process, const Common::String &resource, c
 		warning("no sound %s", filename.c_str());
 		return -1;
 	}
-	if (ambient)
+	if (ambient) {
 		process.clear();
+		sampleType = Audio::Mixer::kMusicSoundType;
+	}
 
 	Common::String lname(filename);
 	lname.toLowercase();
@@ -154,11 +156,11 @@ int SoundManager::play(Common::String process, const Common::String &resource, c
 	if (id == -1)
 		id = _nextId++;
 
-	_sounds.push_back(Sound(id, process, resource, filename, phaseVar, volume, pan));
+	_sounds.push_back(Sound(id, process, resource, filename, phaseVar, volume, pan, 0, sampleType));
 	auto handle = &_sounds.back().handle;
 	if (startPlaying)
 		_mixer->playStream(
-			ambient ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kPlainSoundType,
+			sampleType,
 			&_sounds.back().handle, stream, id,
 			volume * Audio::Mixer::kMaxChannelVolume / 100, pan * 127 / 100);
 	if (ambient)
@@ -166,6 +168,13 @@ int SoundManager::play(Common::String process, const Common::String &resource, c
 	// if (sound_off)
 	//	setPhaseVar(_sounds.back(), 1);
 	return id;
+}
+
+void SoundManager::setVolumeAndPan(Sound &sound, int volume, int pan) {
+	sound.volume = volume;
+	sound.pan = pan;
+	_mixer->setChannelVolume(sound.handle, volume * Audio::Mixer::kMaxChannelVolume / 100);
+	_mixer->setChannelBalance(sound.handle, pan * 127 / 100);
 }
 
 bool SoundManager::playing(int id) const {

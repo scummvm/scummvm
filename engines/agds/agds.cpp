@@ -811,7 +811,7 @@ void AGDSEngine::playFilm(Process &process, const Common::String &video, const C
 	_mjpgPlayer.reset(new MJPGPlayer(_resourceManager.getResource(video), subtitles));
 	_soundManager.stopAll();
 	_filmStarted = _system->getMillis();
-	_syncSoundId = _soundManager.play(process.getName(), Common::String(), audio, Common::String(), true, 100, 0);
+	_syncSoundId = _soundManager.play(process.getName(), Common::String(), audio, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
 }
 
 void AGDSEngine::skipFilm() {
@@ -1017,7 +1017,7 @@ void AGDSEngine::tell(Process &process, const Common::String &regionName, Common
 	_tellTextTimer = _dialog.textDelay(text);
 	_textLayout.layout(*this, process, text, pos, font_id, npc);
 	if (!sound.empty()) {
-		int id = _soundManager.play(Common::String(), Common::String(), sound, Common::String(), true, 100, 0);
+		int id = _soundManager.play(Common::String(), Common::String(), sound, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
 		playSoundSync(id);
 	}
 }

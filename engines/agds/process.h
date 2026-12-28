@@ -25,6 +25,7 @@
 #include "agds/object.h"
 #include "agds/opcode.h"
 #include "agds/processExitCode.h"
+#include "audio/mixer.h"
 #include "common/debug.h"
 #include "common/language.h"
 #include "common/scummsys.h"
@@ -74,6 +75,9 @@ private:
 	bool _samplePeriodic;
 	bool _sampleAmbient;
 	int32 _sampleVolume;
+	int32 _samplePan;
+	Audio::Mixer::SoundType _sampleType;
+	bool _npcTell;
 	Common::Point _mousePosition;
 	int _filmSubtitlesResource;
 	AnimationPtr _processAnimation;

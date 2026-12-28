@@ -190,7 +190,7 @@ enum Opcode : uint16 {
 	kGetIntegerSystemVariable = 169,
 	kSetDelay = 170,
 	kGetRandomNumber = 171,
-	kSetSampleVolume = 172,
+	kSetSampleType = 172,
 	kStub173 = 173,
 	kStub174 = 174,
 	kAppendToSharedStorage = 175,
@@ -431,7 +431,7 @@ enum Opcode : uint16 {
 	OP(kGetSaveGameName, getSaveGameName)                                               \
 	OP(kSetObjectRegionOffset, setObjectRegionOffset)                                   \
 	OP(kSetDelay, setDelay)                                                             \
-	OP(kSetSampleVolume, setSampleVolume)                                               \
+	OP(kSetSampleType, setSampleType)                                                   \
 	OP(kStub173, stub173)                                                               \
 	OP(kStub174, stub174)                                                               \
 	OP(kObjectIgnoreRegion, objectIgnoreRegion)                                         \

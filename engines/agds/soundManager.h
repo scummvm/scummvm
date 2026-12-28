@@ -31,9 +31,6 @@
 namespace Common {
 class SeekableReadStream;
 }
-namespace Audio {
-class Mixer;
-}
 
 namespace AGDS {
 class AGDSEngine;
@@ -49,7 +46,8 @@ struct Sound {
 	int pan;
 	int group;
 	bool paused;
-	Sound(int id_, const Common::String &process_, const Common::String &res, const Common::String &filename_, const Common::String &var, int volume_, int pan_, int group_ = 0) : id(id_), process(process_), resource(res), filename(filename_), phaseVar(var), handle(), volume(volume_), pan(pan_), group(group_), paused(false) {
+	Audio::Mixer::SoundType sampleType;
+	Sound(int id_, const Common::String &process_, const Common::String &res, const Common::String &filename_, const Common::String &var, int volume_, int pan_, int group_ = 0, Audio::Mixer::SoundType sampleType_ = Audio::Mixer::kSFXSoundType) : id(id_), process(process_), resource(res), filename(filename_), phaseVar(var), handle(), volume(volume_), pan(pan_), group(group_), paused(false), sampleType(sampleType_) {
 	}
 
 	int leftVolume() const {
@@ -71,7 +69,8 @@ class SoundManager {
 public:
 	SoundManager(AGDSEngine *engine, Audio::Mixer *mixer) : _nextId(1), _engine(engine), _mixer(mixer) {}
 	void tick();
-	int play(Common::String process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id = -1, bool ambient = false);
+	int play(Common::String process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id = -1, bool ambient = false, Audio::Mixer::SoundType sampleType = Audio::Mixer::kSFXSoundType);
+	void setVolumeAndPan(Sound &sound, int volume, int pan);
 	bool playing(int id) const;
 	void stopAllFrom(const Common::String &process);
 	void stopAll();

@@ -169,9 +169,10 @@ void Process::loadAnimation() {
 
 void Process::loadSample() {
 	Common::String name = popString();
-	debug("loadSample %s, phaseVar: %s, ambient: %d, volume: %d", name.c_str(), _phaseVar.c_str(), _sampleAmbient, _sampleVolume);
+	debug("loadSample %s, phaseVar: %s, ambient: %d, volume: %d, pan: %d, type: %d", name.c_str(), _phaseVar.c_str(), _sampleAmbient, _sampleVolume, _samplePan, _sampleType);
 	bool playNow = _sampleAmbient || !_phaseVarControlled || _phaseVar.empty();
-	int id = _engine->soundManager().play(getName(), name, _engine->loadText(name), _phaseVar, playNow, _sampleVolume, 0, -1, _sampleAmbient);
+	int id = _engine->soundManager().play(getName(), name, _engine->loadText(name), _phaseVar, playNow, _sampleVolume,
+										  _sampleAmbient ? 0 : _samplePan, -1, _sampleAmbient, _sampleType);
 	if (_sampleAmbient)
 		_engine->setAmbientSoundId(id);
 	// original engine sets timer to 24 * bitrate / 44100 / 4
@@ -222,8 +223,7 @@ void Process::setSampleVolumeAndPan() {
 		r = volume;
 	}
 	debug("\tleft: %d, right: %d", l, r);
-	sound->volume = volume;
-	sound->pan = pan;
+	_engine->soundManager().setVolumeAndPan(*sound, volume, pan);
 }
 
 void Process::addSampleToSoundGroup() {
@@ -708,6 +708,8 @@ void Process::resetState() {
 	_samplePeriodic = false;
 	_sampleAmbient = false;
 	_sampleVolume = 100;
+	_samplePan = 0;
+	_sampleType = Audio::Mixer::kSFXSoundType;
 
 	_tileWidth = 16;
 	_tileHeight = 16;
@@ -729,7 +731,9 @@ void Process::setPanAndVolume() {
 		pan = pop();
 	}
 	int volume = pop();
-	debug("setPanAndVolume: pan %d volume %d", pan, volume);
+	_samplePan = CLIP(pan, -100, 100);
+	_sampleVolume = CLIP(volume, 0, 100);
+	debug("setPanAndVolume: pan %d volume %d", _samplePan, _sampleVolume);
 }
 
 void Process::setAnimationLoop() {
@@ -941,9 +945,23 @@ void Process::setObjectRegionOffset() {
 		warning("setObjectRegionOffset: object %s not found", objectName.c_str());
 }
 
-void Process::setSampleVolume() {
-	_sampleVolume = pop();
-	debug("setSampleVolume: %d", _sampleVolume);
+void Process::setSampleType() {
+	int type = pop();
+	debug("setSampleType: %d", type);
+	switch (type) {
+	case 0:
+		_sampleType = Audio::Mixer::kMusicSoundType;
+		break;
+	case 1:
+		_sampleType = Audio::Mixer::kSpeechSoundType;
+		break;
+	case 3:
+		_sampleType = Audio::Mixer::kPlainSoundType;
+		break;
+	default:
+		_sampleType = Audio::Mixer::kSFXSoundType;
+		break;
+	}
 }
 
 void Process::stub173() {
