@@ -203,6 +203,7 @@
 #include "director/lingo/xtras/g/glu32.h"
 #include "director/lingo/xtras/j/joystick.h"
 #include "director/lingo/xtras/k/keypoll.h"
+#include "director/lingo/xtras/l/leechprotectionremovalhelp.h"
 #include "director/lingo/xtras/m/masterapp.h"
 #include "director/lingo/xtras/m/mbox.h"
 #include "director/lingo/xtras/m/mui.h"
@@ -465,6 +466,7 @@ static const struct XLibProto {
 	XLIBDEF(JoystickXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(KeypollXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(LabelDrvXObj,		kXObj,			400),	// D4
+	XLIBDEF(LeechProtectionRemovalHelpXtra,			kXtraObj,					850),	// D8
 	XLIBDEF(ListDevXObj,		kXObj,			500),	// D5
 	XLIBDEF(MBoxXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(MMovieXObj,			kXObj,			400),	// D4

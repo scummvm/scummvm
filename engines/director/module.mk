@@ -256,6 +256,7 @@ MODULE_OBJS = \
 	lingo/xtras/g/glu32.o \
 	lingo/xtras/j/joystick.o \
 	lingo/xtras/k/keypoll.o \
+	lingo/xtras/l/leechprotectionremovalhelp.o \
 	lingo/xtras/m/masterapp.o \
 	lingo/xtras/m/mbox.o \
 	lingo/xtras/m/mui.o \
