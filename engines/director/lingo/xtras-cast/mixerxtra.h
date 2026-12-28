@@ -26,6 +26,7 @@
 #include "director/sound.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-audiofilter.h"
+#include "director/lingo/lingo-matrix.h"
 #include "director/lingo/lingo-values.h"
 
 namespace Director {
@@ -54,6 +55,39 @@ struct Callback {
 	Datum object;
 };
 
+enum {
+	kMaxChannels = 6
+};
+
+// The numbers of channels at the input and the output of a sound or a mixer, and how loud each one is in the others.
+// Changed with the audio mixer locked.
+class ChannelMap {
+public:
+	Datum getMatrix() const;	// The one which is in use
+	// Returns false for a matrix which cannot be used
+	bool setMatrix(const MatrixObject &matrix);
+	void setToChannels(int count);
+	void start(int channels);
+	// Changes the samples in place, returns the new number of channels
+	int convert(Common::Array<float> &samples, int frames, int channels, int rate);
+
+	int _toChannels = 0;		// 0 is as many as before
+	bool _useMatrix = false;
+	// A row for each input, a column for each output
+	struct Matrix {
+		int rows = 0, columns = 0;
+		float values[kMaxChannels * kMaxChannels] = {};
+	} _matrix;
+
+private:
+	Matrix _newMatrix;	// For the next samples
+	bool _hasNewMatrix = false;
+	bool _isUsed = false;
+	Common::Array<float> _source;
+	Common::Array<float> _delay;	// Of the surround channels
+	uint _delayPos = 0;
+};
+
 } // End of namespace MixerXtra
 
 // A sound object. Everything which render() uses is only changed with the audio mixer locked
@@ -63,6 +97,7 @@ public:
 
 	// Returns false if there is no sound
 	bool setSource(const Datum &source);
+	// Returns the samples of more than two channels as those of a mono sound with a higher rate
 	Audio::SeekableAudioStream *openSource();
 	// The options of createSoundObject()
 	void setOptions(const Datum &options);
@@ -82,8 +117,8 @@ public:
 	void setPlayRate(double rate);
 	void idle();
 
-	// Adds the sound to the samples, which are stereo
-	void render(float *samples, int frames, int rate);
+	// Adds the sound to the samples
+	void render(float *samples, int frames, int channels, int rate);
 
 	MixerCore *_mixer = nullptr;	// Without one it is deleted
 	Common::String _name;
@@ -103,8 +138,7 @@ public:
 	int _volume = 255;
 	bool _isMuted = false;
 	double _playRate = 1.0;
-	int _toChannels = 0;
-	bool _useMatrix = false;
+	MixerXtra::ChannelMap _channels;
 	AudioFilterChain _filters;
 
 	int _mostRecentCuePoint = 0;	// From 1 on
@@ -113,6 +147,8 @@ public:
 	MixerXtra::Callback _endCallback;
 
 private:
+	// Samples of the stream for each frame, counted as one
+	int getStep() const { return _sourceChannels > 2 ? _sourceChannels : 1; }
 	void start();
 	void openPart(double time);
 	void addCuePoints(double from, double to, Common::Array<int> &passed) const;
@@ -124,8 +160,9 @@ private:
 	Common::ScopedPtr<SoundPartStream> _stream;
 	Common::Array<int16> _buffer;
 	Common::Array<float> _output;
+	int _sourceChannels = 0;	// _channelCount stays the same when another sound replaces a playing one
 	int64 _fraction = 0;	// Of the place between the two frames, 1 is 65536
-	float _frames[2][2] = {};
+	float _frames[2][MixerXtra::kMaxChannels] = {};
 	double _rateGain = 1.0;
 
 	Common::Array<CuePoint> _cuePoints;
@@ -153,8 +190,7 @@ public:
 	int _numBuffersToPreload = 0;
 	int _volume = 255;
 	bool _isMuted = false;
-	int _toChannels = 0;
-	bool _useMatrix = false;
+	MixerXtra::ChannelMap _channels;
 	int _sampleRate = 44100;
 	int _bitDepth = 24;
 	int _channelCount = 2;

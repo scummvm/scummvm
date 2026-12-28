@@ -19,9 +19,12 @@
  *
  */
 #include "common/algorithm.h"
+#include "common/macresman.h"
 #include "common/memstream.h"
+#include "common/substream.h"
 #include "common/system.h"
 
+#include "audio/decoders/raw.h"
 #include "audio/mixer.h"
 
 #include "director/director.h"
@@ -38,28 +41,28 @@
 new(#mixer), Director 11.5: a member which plays any number of sound objects in one sound channel, the last free one.
 
 Properties: bufferSize 100 (from 20, steps of 10), numBuffersToPreload 0, volume 255, toChannels 0 (1 to 6), useMatrix 0,
-sampleRate 44100 (8000 to 192000), bitDepth 24 (8, 16, 24, 32), channelCount 2 (1 to 6), sampleRateMode #manual
-Read only: isMuted, channel, status (#stopped, #playing, #paused, #stopping), elapsedTime, isSaving, panMatrix, filterList,
-soundObjectList
+panMatrix, sampleRate 44100 (8000 to 192000), bitDepth 24 (8, 16, 24, 32), channelCount 2 (1 to 6), sampleRateMode #manual
+Read only: isMuted, channel, status (#stopped, #playing, #paused, #stopping), elapsedTime, isSaving, filterList, soundObjectList
 Methods: createSoundObject(name, member or file {, options}), getSoundObject(name), getSoundObjectList(),
 deleteSoundObject(name or object), play(), pause(), stop() {each also with a list of names and objects}, mute(), unmute(), reset()
 
 Sound objects
 Properties: name, volume 255, playRate 1.0 (0.25 to 4.0), toChannels 0, useMatrix 0, and while it is stopped: loopCount 1 (0 is
-forever), startTime, endTime, loopStartTime, loopEndTime (ms), preLoadTime
+forever), panMatrix, startTime, endTime, loopStartTime, loopEndTime (ms), preLoadTime
 Read only: member, sourceName, sourceType (0 member, 1 file), mixer, filterList, isMuted, status, currentTime, elapsedTime,
 duration, loopsRemaining, sampleCount, sampleRate, sampleSize, bitDepth, channelCount, percentStreamed, connectionStatus,
-mostRecentCuePoint, isSaving, panMatrix
+mostRecentCuePoint, isSaving
 Methods: play(), pause(), stop(), mute(), unmute(), breakLoop(), seek(ms), moveTo(mixer), replaceMember(member {, options}),
 registerCuePointCallback(#handler {, object}): called with the sound object, the number and the name
 registerEndOfSpoolCallback(#handler {, object}), unregisterCuePointCallback(), unregisterEndOfSpoolCallback()
 
+panMatrix is a matrix with a row for each input channel and a column for each output channel, from 0 to 5. It needs useMatrix and
+the same numbers of channels as the sound (or the mixer: channelCount) and toChannels. Reading it gives the one in use.
+
 Missing
-- panMatrix and useMatrix: a matrix with the volume of each channel in each output
 - createSoundObject(name, #handler {, object}, options), registerByteArrayCallback() and unregisterByteArrayCallback(): they need
   byte arrays
 - save(), startSave(), stopSave(), swap(), mix()
-- more than two channels: toChannels from 2 on is stereo
 - the sound objects and filters of a member in a file, see readData()
 */
 
@@ -190,14 +193,158 @@ static MixerCastMember *toMixer(const Datum &d) {
 	return member && !member->_erase ? dynamic_cast<MixerCastMember *>(member) : nullptr;
 }
 
+// Channels
+
+Datum ChannelMap::getMatrix() const {
+	MatrixObject *matrix = new MatrixObject(_matrix.rows, _matrix.columns);
+	for (int i = 0; i < _matrix.rows * _matrix.columns; i++)
+		matrix->at(0, i) = _matrix.values[i];
+	return Datum(matrix);
+}
+
+bool ChannelMap::setMatrix(const MatrixObject &matrix) {
+	if (matrix._rows > kMaxChannels || matrix._columns > kMaxChannels)
+		return false;
+	for (int i = 0; i < matrix._rows * matrix._columns; i++)
+		if (!(matrix.at(0, i) >= 0.0 && matrix.at(0, i) <= 5.0))
+			return false;
+
+	_newMatrix.rows = matrix._rows;
+	_newMatrix.columns = matrix._columns;
+	for (int i = 0; i < matrix._rows * matrix._columns; i++)
+		_newMatrix.values[i] = matrix.at(0, i);
+	_hasNewMatrix = true;
+
+	return true;
+}
+
+void ChannelMap::setToChannels(int count) {
+	_toChannels = count;
+	_isUsed = true;
+}
+
+// When there is nothing to do at the start, useMatrix alone changes nothing before the next one
+void ChannelMap::start(int channels) {
+	_isUsed = _toChannels && (_useMatrix || _toChannels != channels);
+	_delay.clear();
+}
+
+// The source of each output without a matrix, by the number of inputs and outputs. m is the mean of the first two.
+static const char *const channelSources[kMaxChannels][kMaxChannels] = {
+	{ "0", "00", "000",	"0000",	"00000", "000000" },
+	{ "m", "01", "01m",	"01mm",	"01m01", "01mm01" },
+	{ "m", "01", "012",	"01m2",	"01212", "01m212" },
+	{ "m", "01", "013",	"0123",	"01323", "012323" },
+	{ "m", "01", "013",	"01m2",	"01234", "01m234" },
+	{ "m", "01", "013",	"0123",	"01345", "012345" }
+};
+
+static void convertFrame(const float *input, int channels, float *output, int outputs) {
+	const char *const sources = channelSources[channels - 1][outputs - 1];
+	for (int i = 0; i < outputs; i++)
+		output[i] = sources[i] == 'm' ? (input[0] + input[1]) / 2 : input[sources[i] - '0'];
+}
+
+int ChannelMap::convert(Common::Array<float> &samples, int frames, int channels, int rate) {
+	if (_hasNewMatrix)
+		_matrix = _newMatrix;
+	_hasNewMatrix = false;
+
+	const int outputs = _toChannels;
+	const bool hasMatrix = _useMatrix && _matrix.rows == channels && _matrix.columns == outputs;
+	if (!_isUsed || (outputs == channels && !hasMatrix))
+		return channels;
+
+	SWAP(_source, samples);
+	samples.resize(frames * outputs);
+
+	for (int i = 0; i < frames; i++) {
+		const float *input = &_source[i * channels];
+		if (!hasMatrix) {
+			convertFrame(input, channels, &samples[i * outputs], outputs);
+			continue;
+		}
+
+		for (int j = 0; j < outputs; j++) {
+			float output = 0.0f;
+			for (int k = 0; k < channels; k++)
+				output += input[k] * _matrix.values[k * outputs + j];
+			samples[i * outputs + j] = CLIP(output, -32768.0f, 32767.0f);
+		}
+	}
+
+	// The surround channels which were made up change places: the left one comes 1 frame later, the right one 30 ms, or 15 ms
+	// for a mono sound
+	if (!hasMatrix && channels <= 4 && outputs >= 5) {
+		const uint size = MAX(rate * 15 / 1000 * (channels == 1 ? 1 : 2), 2);
+		if (_delay.size() != size) {
+			_delay.clear();
+			_delay.resize(size, 0.0f);
+			_delayPos = 0;
+		}
+
+		for (float *output = samples.data() + outputs - 2, *end = samples.data() + samples.size(); output < end; output += outputs) {
+			SWAP(_delay[_delayPos], output[0]);
+			_delayPos = (_delayPos + 1) % size;
+			SWAP(_delay[_delayPos], output[1]);
+		}
+	}
+
+	return outputs;
+}
+
 // Sounds
 
 MixerSound::MixerSound(const Common::String &name) : _name(name) {
 }
 
+// The decoders know one or two channels. Returns nullptr for all files without more of them.
+static Audio::SeekableAudioStream *openManyChannels(const Common::String &path, int &channels) {
+	Common::ScopedPtr<Common::SeekableReadStream> file(Common::MacResManager::openFileOrDataFork(findAudioPath(path)));
+	if (!file || file->readUint32BE() != MKTAG('R', 'I', 'F', 'F'))
+		return nullptr;
+	file->skip(4);
+	if (file->readUint32BE() != MKTAG('W', 'A', 'V', 'E'))
+		return nullptr;
+
+	int rate = 0;
+	byte flags = 0;
+	while (file->pos() + 8 <= file->size()) {
+		const uint32 tag = file->readUint32BE(), size = file->readUint32LE();
+		const int64 start = file->pos(), end = start + size;
+		if (tag == MKTAG('f', 'm', 't', ' ')) {
+			uint16 format = file->readUint16LE();
+			channels = file->readUint16LE();
+			rate = file->readUint32LE();
+			file->skip(6);
+			const uint16 bits = file->readUint16LE();
+			if (format == 0xfffe && size >= 26) {
+				file->skip(8);
+				format = file->readUint16LE();
+			}
+			if (channels <= 2)
+				return nullptr;
+			if (format != 1 || channels > kMaxChannels || (bits != 8 && bits != 16 && bits != 24) || rate <= 0 || rate > 192000) {
+				warning("openManyChannels(): Unsupported format %d of %s, %d channels, %d bits", format, path.c_str(), channels, bits);
+				return nullptr;
+			}
+			flags = bits == 8 ? Audio::FLAG_UNSIGNED : Audio::FLAG_LITTLE_ENDIAN | (bits == 16 ? Audio::FLAG_16BITS : Audio::FLAG_24BITS);
+		} else if (tag == MKTAG('d', 'a', 't', 'a') && rate) {
+			const int frameSize = channels * (flags & Audio::FLAG_UNSIGNED ? 1 : flags & Audio::FLAG_16BITS ? 2 : 3);
+			const int64 length = (MIN<int64>(end, file->size()) - start) / frameSize * frameSize;
+			return Audio::makeRawStream(new Common::SeekableSubReadStream(file.release(), start, start + length, DisposeAfterUse::YES), rate * channels, flags);
+		}
+		file->seek(end + (size & 1));
+	}
+	return nullptr;
+}
+
 Audio::SeekableAudioStream *MixerSound::openSource() {
 	Audio::AudioStream *stream = nullptr;
 	if (!_path.empty()) {
+		if (Audio::SeekableAudioStream *source = openManyChannels(_path, _sourceChannels))
+			return source;
+
 		stream = AudioFileDecoder(_path).getAudioStream(false, true);
 	} else {
 		CastMember *member = g_director->getCurrentMovie()->getCastMember(_member);
@@ -212,6 +359,9 @@ Audio::SeekableAudioStream *MixerSound::openSource() {
 		warning("STUB: MixerSound::openSource(): The sound of %s cannot be used in a mixer", _name.c_str());
 		delete stream;
 	}
+
+	_sourceChannels = seekable && seekable->isStereo() ? 2 : 1;
+
 	return seekable;
 }
 
@@ -224,10 +374,11 @@ bool MixerSound::setSource(const Datum &source) {
 		_path = source.asString();
 
 	Common::ScopedPtr<Audio::SeekableAudioStream> stream(openSource());
+	const int step = getStep();
 	_cuePoints.clear();
-	_sampleRate = stream ? stream->getRate() : 0;
-	_sampleCount = stream ? stream->getLength().totalNumberOfFrames() : 0;
-	_channelCount = stream ? (stream->isStereo() ? 2 : 1) : 0;
+	_sampleRate = stream ? stream->getRate() / step : 0;
+	_sampleCount = stream ? stream->getLength().totalNumberOfFrames() / step : 0;
+	_channelCount = stream ? _sourceChannels : 0;
 	_sampleSize = 16;
 	if (!_path.empty()) {
 		if (stream)
@@ -269,7 +420,7 @@ void MixerSound::setOptions(const Datum &options) {
 }
 
 double MixerSound::getCurrentTime() const {
-	return _stream && _sampleRate ? _stream->getPosition() * 1000.0 / _sampleRate : 0.0;
+	return _stream && _sampleRate ? _stream->getPosition() / getStep() * 1000.0 / _sampleRate : 0.0;
 }
 
 int MixerSound::getLoopsRemaining() const {
@@ -292,8 +443,11 @@ void MixerSound::openPart(double time) {
 		return;
 	}
 	const double duration = getDuration(), rate = _sampleRate / 1000.0;
-	_stream.reset(new SoundPartStream(source, _sampleRate, (uint32)(CLIP(time, 0.0, duration) * rate), (uint32)(CLIP(_endTime, 0.0, duration) * rate),
-		(uint32)(CLIP(_loopStartTime, 0.0, duration) * rate), (uint32)(CLIP(_loopEndTime, 0.0, duration) * rate), _loopCount));
+	const uint32 step = getStep();
+
+	// The rate is converted in render(), here it must not leave out frames
+	_stream.reset(new SoundPartStream(source, 44100, (uint32)(CLIP(time, 0.0, duration) * rate) * step, (uint32)(CLIP(_endTime, 0.0, duration) * rate) * step,
+		(uint32)(CLIP(_loopStartTime, 0.0, duration) * rate) * step, (uint32)(CLIP(_loopEndTime, 0.0, duration) * rate) * step, _loopCount));
 	_fraction = 2 << 16;	// Both frames are missing
 	memset(_frames, 0, sizeof(_frames));
 	_cueLoop = 0;
@@ -306,6 +460,7 @@ void MixerSound::start() {
 	if (!_stream)
 		return;
 	_filters.reset();
+	_channels.start(_channelCount);
 	_elapsedTime = 0.0;
 	_mostRecentCuePoint = 0;
 	_hasEnded = false;
@@ -354,9 +509,12 @@ bool MixerSound::replace(const Datum &source, const Datum &options) {
 	if (_status != kPlaying && _status != kPaused)
 		return false;
 	Common::StackLock lock(g_system->getMixer()->mutex());
+	const int channels = _channelCount;
+
 	end(kStopped);
 	setSource(source);
 	setOptions(options);
+	_channelCount = channels;
 	start();
 	return true;
 }
@@ -365,7 +523,7 @@ bool MixerSound::seek(double time) {
 	if (!_stream || !(time >= 0.0 && time <= getDuration()))
 		return false;
 	Common::StackLock lock(g_system->getMixer()->mutex());
-	_stream->seek((uint32)(time * _sampleRate / 1000));
+	_stream->seek((uint32)(time * _sampleRate / 1000) * getStep());
 	_fraction = 2 << 16;
 	_cueLoop = _stream->getCompleteIterations();
 	_cueTime = time;
@@ -395,45 +553,51 @@ void MixerSound::setPlayRate(double rate) {
 	_rateGain = getRateGain((int)(rate * 10 + 0.0001));
 }
 
-void MixerSound::render(float *samples, int frames, int rate) {
+void MixerSound::render(float *samples, int frames, int channels, int rate) {
 	if (_status != kPlaying || !_stream)
 		return;
 
 	// shortcut: linear interpolation as in the audio mixer. Needs a low pass when high play rates sound rough.
 	const int64 step = (int64)((double)_sampleRate * (int)(_playRate * 10 + 0.0001) / 10 / rate * 65536);
-	const int channels = _stream->isStereo() ? 2 : 1;
-	const int needed = (int)((_fraction + (frames - 1) * step) >> 16) * channels;
+	const int sources = _sourceChannels, inputs = _channelCount;
+	const int needed = (int)((_fraction + (frames - 1) * step) >> 16) * sources;
 	if ((int)_buffer.size() < needed)
 		_buffer.resize(needed);
 	int count = needed ? _stream->readBuffer(_buffer.data(), needed) : 0;
 	const bool isAtEnd = count < needed || (_stream->endOfData() && needed);
 	memset(_buffer.data() + count, 0, (needed - count) * sizeof(int16));
 
-	if ((int)_output.size() < frames * channels)
-		_output.resize(frames * channels);
+	_output.resize(frames * inputs);
 	const int16 *input = _buffer.data();
 	for (int i = 0; i < frames; i++) {
-		for (; _fraction >= 65536; _fraction -= 65536, input += channels) {
-			for (int j = 0; j < channels; j++) {
-				_frames[0][j] = _frames[1][j];
-				_frames[1][j] = input[j];
-			}
+		for (; _fraction >= 65536; _fraction -= 65536, input += sources) {
+			memcpy(_frames[0], _frames[1], sizeof(_frames[0]));
+			float frame[kMaxChannels];
+			for (int j = 0; j < sources; j++)
+				frame[j] = input[j];
+			convertFrame(frame, sources, _frames[1], inputs);
 		}
-		for (int j = 0; j < channels; j++)
-			_output[i * channels + j] = _frames[0][j] + (_frames[1][j] - _frames[0][j]) * (_fraction / 65536.0f);
+		for (int j = 0; j < inputs; j++)
+			_output[i * inputs + j] = _frames[0][j] + (_frames[1][j] - _frames[0][j]) * (_fraction / 65536.0f);
 		_fraction += step;
 	}
 
 	// A reverb depends on the number of channels
-	_filters.process(_output.data(), frames, channels, rate);
+	_filters.process(_output.data(), frames, inputs, rate);
+	const int outputs = _channels.convert(_output, frames, inputs, rate);
 
 	const float gain = _isMuted ? 0.0f : log10(1.0 + 9.0 * _volume / 255) * _rateGain * (_sampleRate != rate ? 0.9 : 1.0);
 	for (int i = 0; i < frames; i++) {
-		float left = _output[i * channels] * gain, right = _output[(i + 1) * channels - 1] * gain;
-		if (_toChannels == 1)
-			left = right = (left + right) / 2;
-		samples[i * 2] += left;
-		samples[i * 2 + 1] += right;
+		const float *output = &_output[i * outputs];
+		float *sample = samples + i * channels;
+		if (channels == 1 && outputs > 1) {
+			*sample += (output[0] + output[1]) / 2 * gain;
+			continue;
+		}
+
+		// Channels without a source are silent, except for the second one
+		for (int j = 0; j < channels && j < MAX(outputs, 2); j++)
+			sample[j] += output[outputs == 1 ? 0 : j] * gain;
 	}
 	_elapsedTime += frames * 1000.0 / rate;
 
@@ -540,6 +704,9 @@ void MixerCore::reset() {
 	_numBuffersToPreload = 0;
 	_volume = 255;
 	_isMuted = false;
+	_channelCount = 2;
+
+	_channels = ChannelMap();
 }
 
 MixerSound *MixerCore::find(const Common::String &name) {
@@ -566,20 +733,30 @@ void MixerCore::render(int16 *buffer, int frames) {
 		return;
 	}
 
+	const int rate = _stream->getRate();
 	_output.clear();
-	_output.resize(frames * 2, 0.0f);
+	_output.resize(frames * _channelCount, 0.0f);
 	for (auto &it : _sounds)
-		it->render(_output.data(), frames, _stream->getRate());
-	const int channels = _channelCount == 1 ? 1 : 2;
-	if (channels == 1)
-		for (int i = 0; i < frames; i++)
-			_output[i] = (_output[i * 2] + _output[i * 2 + 1]) / 2;
-	_filters.process(_output.data(), frames, channels, _stream->getRate());
+		it->render(_output.data(), frames, _channelCount, rate);
+	_filters.process(_output.data(), frames, _channelCount, rate);
+	const int channels = _channels.convert(_output, frames, _channelCount, rate);
+
+	// It starts within 16 ms
+	const uint32 fadeFrames = rate * 16 / 1000;
+	for (uint i = 0; i < _output.size() && _playedFrames + i / channels < fadeFrames; i++)
+		_output[i] *= (float)(_playedFrames + i / channels) / fadeFrames;
 
 	for (int i = 0; i < frames; i++) {
-		float left = _output[i * channels], right = _output[(i + 1) * channels - 1];
-		if (_toChannels == 1)
-			left = right = (left + right) / 2;
+		const float *output = &_output[i * channels];
+		float left = output[0], right = output[channels > 1 ? 1 : 0];
+		// What a stereo device plays of more channels: with three and five only the first two
+		if (channels == 4) {
+			left = left * 0.9f + output[2] * 0.1f;
+			right = right * 0.9f + output[3] * 0.1f;
+		} else if (channels == 6) {
+			left += output[2] * 0.7f + output[4] * 0.24f;
+			right += output[2] * 0.7f + output[5] * 0.24f;
+		}
 		buffer[i * 2] = (int16)CLIP(left, -32768.0f, 32767.0f);
 		buffer[i * 2 + 1] = (int16)CLIP(right, -32768.0f, 32767.0f);
 	}
@@ -614,8 +791,9 @@ MixerCastMember::~MixerCastMember() {
 		getSoundManager()->removeIdleSound(this);
 }
 
-// Big endian: 1.0 as the version, the settings, the size of the matrix, the number of sound objects and of filters. The original
-// writes an empty matrix but does not read any further than it, so that a member comes back without its objects and filters.
+// Big endian: 1.0 as the version, the settings, the matrix, the number of sound objects and of filters. The original writes the
+// size of the matrix in a way which it does not read back and stops there, so that a member comes back without matrix, objects
+// and filters.
 void MixerCastMember::readData() {
 	Common::MemoryReadStream stream(_xtraData.data(), _xtraData.size());
 	stream.skip(8);
@@ -624,15 +802,12 @@ void MixerCastMember::readData() {
 	_core->_volume = CLIP<int>(stream.readSint32BE(), 0, 255);
 	_core->_sampleRate = CLIP<int>(stream.readSint32BE(), 8000, 192000);
 	_core->_bitDepth = stream.readSint32BE();
-	_core->_channelCount = CLIP<int>(stream.readSint32BE(), 1, 6);
-	_core->_toChannels = stream.readByte();
+	_core->_channelCount = CLIP<int>(stream.readSint32BE(), 1, kMaxChannels);
+	_core->_channels._toChannels = MIN<int>(stream.readByte(), kMaxChannels);
 	stream.skip(3);
-	_core->_useMatrix = stream.readSint32BE() != 0;
-	const int rows = stream.readSint32BE(), columns = stream.readSint32BE();
+	_core->_channels._useMatrix = stream.readSint32BE() != 0;
 	if (stream.err() || stream.eos())
 		warning("MixerCastMember::readData(): The data of cast member %d is too short", _castId);
-	else if (rows || columns)
-		warning("STUB: MixerCastMember::readData(): Cast member %d has a matrix, its sound objects and filters are not loaded", _castId);
 }
 
 void MixerCastMember::updateXtraData() {
@@ -650,12 +825,19 @@ void MixerCastMember::updateXtraData() {
 	stream.writeSint32BE(_core->_sampleRate);
 	stream.writeSint32BE(_core->_bitDepth);
 	stream.writeSint32BE(_core->_channelCount);
-	stream.writeByte(_core->_toChannels);
+	stream.writeByte(_core->_channels._toChannels);
 	stream.writeByte(0);
 	stream.writeUint16BE(0);
-	stream.writeSint32BE(_core->_useMatrix);
-	for (int i = 0; i < 4; i++)	// Rows, columns, sound objects and filters
-		stream.writeSint32BE(0);
+	stream.writeSint32BE(_core->_channels._useMatrix);
+
+	const ChannelMap::Matrix &matrix = _core->_channels._matrix;
+	stream.writeUint32BE(matrix.rows << 16);
+	stream.writeUint32BE(matrix.columns << 16);
+	for (int i = 0; i < matrix.rows * matrix.columns; i++)
+		stream.writeFloatBE(matrix.values[i]);
+
+	stream.writeSint32BE(0);	// Sound objects
+	stream.writeSint32BE(0);	// Filters
 	_xtraData = Common::Array<byte>(stream.getData(), stream.size());
 }
 
@@ -681,6 +863,8 @@ bool MixerCastMember::play() {
 		_core->_channel = channel;
 		debugC(3, kDebugSound, "MixerCastMember::play(): cast member %d in channel %d", _castId, channel);
 		_core->_filters.reset();
+		_core->_channels.start(_core->_channelCount);
+
 		sound->playStream(*new MixerStream(_core), channel);
 		PlayedPart &part = sound->getChannel(channel)->part;
 		part.isOfXtra = true;
@@ -711,6 +895,15 @@ void MixerCastMember::idle() {
 			it->idle();
 }
 
+static void setMatrix(ChannelMap &channels, const Datum &value) {
+	const MatrixObject *matrix = LingoMatrix::toMatrix(value);
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	if (!matrix)
+		g_lingo->lingoError("Wrong type");
+	else if (!channels.setMatrix(*matrix))
+		g_lingo->lingoError("Value out of range");
+}
+
 static Datum makeSoundList(const MixerCore &core) {
 	Datum list;
 	list.type = ARRAY;
@@ -732,9 +925,9 @@ Datum MixerCastMember::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("volume"))
 		return Datum(_core->_volume);
 	if (propName.equalsIgnoreCase("toChannels"))
-		return Datum(_core->_toChannels);
+		return Datum(_core->_channels._toChannels);
 	if (propName.equalsIgnoreCase("useMatrix"))
-		return Datum((int)_core->_useMatrix);
+		return Datum((int)_core->_channels._useMatrix);
 	if (propName.equalsIgnoreCase("sampleRate"))
 		return Datum(_core->_sampleRate);
 	if (propName.equalsIgnoreCase("bitDepth"))
@@ -754,7 +947,7 @@ Datum MixerCastMember::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("isSaving"))
 		return Datum(0);
 	if (propName.equalsIgnoreCase("panMatrix"))
-		return getStub("panMatrix of a mixer");
+		return _core->_channels.getMatrix();
 	if (propName.equalsIgnoreCase("filterList"))
 		return _core->_filters.getList();
 	if (propName.equalsIgnoreCase("soundObjectList"))
@@ -765,7 +958,7 @@ Datum MixerCastMember::getProp(const Common::String &propName) {
 void MixerCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (isIn(mixerReadOnlyProps, propName)) {
 		if (propName.equalsIgnoreCase("panMatrix"))
-			getStub("panMatrix of a mixer");
+			setMatrix(_core->_channels, value);
 		else
 			g_lingo->lingoError("Property not found");
 		return;
@@ -809,11 +1002,9 @@ void MixerCastMember::setProp(const Common::String &propName, const Datum &value
 		_core->applyVolume(_core->_volume);
 	} else if (isChannels) {
 		if (number >= 1 && number <= 6)
-			_core->_toChannels = number;
+			_core->_channels.setToChannels(number);
 	} else if (isMatrix) {
-		_core->_useMatrix = number != 0;
-		if (number)
-			getStub("useMatrix of a mixer");
+		_core->_channels._useMatrix = number != 0;
 	} else if (!isChangeable || _core->_isFormatFixed) {
 		return;
 	} else if (propName.equalsIgnoreCase("sampleRate")) {
@@ -922,8 +1113,12 @@ static void m_mixerReset(int nargs) {
 		fail("Zero parameters expected");
 		return;
 	}
-	getMe()->_core->reset();
-	g_lingo->push(Datum(1));
+
+	const Status status = getMe()->_core->getStatus();
+	const bool isStopped = status != kPlaying && status != kPaused;
+	if (isStopped)
+		getMe()->_core->reset();
+	g_lingo->push(Datum((int)isStopped));
 }
 
 static void m_mixerSetModified(int nargs) {
@@ -1074,9 +1269,9 @@ Datum SoundObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("playRate"))
 		return Datum(sound._playRate);
 	if (propName.equalsIgnoreCase("toChannels"))
-		return Datum(sound._toChannels);
+		return Datum(sound._channels._toChannels);
 	if (propName.equalsIgnoreCase("useMatrix"))
-		return Datum((int)sound._useMatrix);
+		return Datum((int)sound._channels._useMatrix);
 	if (propName.equalsIgnoreCase("loopCount"))
 		return Datum(sound._loopCount);
 	if (propName.equalsIgnoreCase("startTime"))
@@ -1120,7 +1315,7 @@ Datum SoundObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
 		return Datum(sound._mostRecentCuePoint);
 	if (propName.equalsIgnoreCase("panMatrix"))
-		return getStub("panMatrix of a sound object");
+		return sound._channels.getMatrix();
 
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	const bool isActive = sound.getStatus() == kPlaying || sound.getStatus() == kPaused;
@@ -1136,7 +1331,7 @@ Datum SoundObject::getProp(const Common::String &propName) {
 void SoundObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	MixerSound &sound = *_sound;
 	if (propName.equalsIgnoreCase("panMatrix")) {
-		getStub("panMatrix of a sound object");
+		setMatrix(sound._channels, value);
 		return;
 	}
 	if (isIn(soundReadOnlyProps, propName)) {
@@ -1152,7 +1347,7 @@ void SoundObject::setProp(const Common::String &propName, const Datum &value, bo
 	}
 
 	const bool isInt = propName.equalsIgnoreCase("volume") || propName.equalsIgnoreCase("loopCount") || propName.equalsIgnoreCase("preLoadTime");
-	if (!isNumber(value)) {
+	if (!isNumber(value) || (value.type == FLOAT && propName.equalsIgnoreCase("useMatrix"))) {
 		g_lingo->lingoError(isInt ? "Integer expected" : "Floating point number expected");
 		return;
 	}
@@ -1162,11 +1357,11 @@ void SoundObject::setProp(const Common::String &propName, const Datum &value, bo
 		sound.setPlayRate(value.asFloat());
 	} else if (propName.equalsIgnoreCase("toChannels")) {
 		if (roundToInt(value) >= 1 && roundToInt(value) <= 6)
-			sound._toChannels = roundToInt(value);
+			sound._channels.setToChannels(roundToInt(value));
 	} else if (propName.equalsIgnoreCase("useMatrix")) {
-		sound._useMatrix = roundToInt(value) != 0;
-		if (sound._useMatrix)
-			getStub("useMatrix of a sound object");
+		sound._channels._useMatrix = value.asInt() != 0;
+		if (sound._channels._useMatrix && !sound._channels._toChannels)
+			sound._channels.setToChannels(sound._channelCount);
 	} else if (sound.getStatus() == kPlaying || sound.getStatus() == kPaused) {
 		// The rest does not change
 	} else if (propName.equalsIgnoreCase("loopCount")) {
