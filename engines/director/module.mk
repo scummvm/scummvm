@@ -268,6 +268,7 @@ MODULE_OBJS = \
 	lingo/xtras/d/dmstars.o \
 	lingo/xtras/d/dmwaves.o \
 	lingo/xtras/d/dmxtremepack.o \
+	lingo/xtras/d/draccess.o \
 	lingo/xtras/f/fileflex.o \
 	lingo/xtras/f/fileio.o \
 	lingo/xtras/f/fileutil.o \

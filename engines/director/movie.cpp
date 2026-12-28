@@ -607,6 +607,23 @@ void Movie::loadSharedCastsFrom(Common::Path &filename) {
 	_sharedCast->loadArchive();
 }
 
+// Returns the number of the new library, 0 without the file
+int Movie::addExternalCast(const Common::String &name, const Common::String &path) {
+	Common::Path filename = findMoviePath(path);
+	int libId = DEFAULT_CAST_LIB;
+	while (_casts.contains(libId))
+		libId++;
+	if (filename.empty() || !loadCastLibFrom(libId, filename)) {
+		warning("Movie::addExternalCast(): Cast file %s not found", path.c_str());
+		return 0;
+	}
+
+	_casts[libId]->setCastName(name);
+	_castNames[name] = libId;
+
+	return libId;
+}
+
 Common::SharedPtr<Archive> Movie::loadExternalCastFrom(Common::Path &filename) {
 	Common::SharedPtr<Archive> externalCast = nullptr;
 	externalCast = _vm->openArchive(filename);
