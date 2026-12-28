@@ -2953,8 +2953,10 @@ Datum Lingo::getTheCastLib(Datum &id1, int field) {
 	case kTheFileName:
 		// The cast archive may not be attached yet, e.g. when Lingo runs
 		// before the movie finished loading.
-		if (cast->getArchive())
-			d = cast->getArchive()->getPathName().toString(g_director->_dirSeparator);
+		if (!cast->_fileName.empty())
+			d = cast->_fileName;
+		else if (cast->getArchive())
+			d = _vm->getRootPrefix() + cast->getArchive()->getPathName().toString(g_director->_dirSeparator);
 		else
 			d = Common::String();
 		break;
@@ -3000,8 +3002,14 @@ void Lingo::setTheCastLib(Datum &id1, int field, Datum &d) {
 	switch (field) {
 	case kTheFileName:
 		{
-			Common::Path castPath = findMoviePath(d.asString());
-			movie->loadCastLibFrom(id1.u.i, castPath);
+			// Ignored for internal casts, and for files which do not exist
+			if (!cast->_isExternal)
+				break;
+			const Common::String name = d.asString();
+			Common::Path castPath = findMoviePath(name);
+			// Scripts compare it with the path they have set
+			if (movie->loadCastLibFrom(id1.u.i, castPath) && isAbsolutePath(name) && hasExtension(name))
+				movie->getCast(CastMemberID(0, id1.u.i))->_fileName = name;
 		}
 		break;
 	case kTheName:

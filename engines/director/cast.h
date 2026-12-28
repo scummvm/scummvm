@@ -228,6 +228,7 @@ public:
 	int _preLoadMode; // no-op, everything is always preloaded
 	Common::Array<int> _castReferences;	// castLib numbers of the casts which members of this one refer to
 	bool _isExternal;
+	Common::String _fileName;	// As Lingo has set it, otherwise empty
 
 	Common::HashMap<uint16, Common::String> _newFonts;	// To be added to the font table of the file
 	FontXPlatformMap _fontXPlatformMap;
