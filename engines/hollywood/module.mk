@@ -415,6 +415,7 @@ MODULE_OBJS = \
 	tnbt/audio.o \
 	tnbt/font.o \
 	tnbt/room.o \
+	tnbt/statistics.o \
 	tnbt/text.o \
 	tnbt/walk.o
 
