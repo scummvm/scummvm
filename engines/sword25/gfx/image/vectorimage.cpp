@@ -32,117 +32,12 @@
 // Includes
 // -----------------------------------------------------------------------------
 
+#include "common/formats/swf.h"
 #include "sword25/gfx/image/art.h"
 #include "sword25/gfx/image/vectorimage.h"
 #include "sword25/gfx/image/renderedimage.h"
 
 namespace Sword25 {
-
-#define BEZSMOOTHNESS 0.5
-
-// -----------------------------------------------------------------------------
-// SWF datatype
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-// Bitstream helper class
-// -----------------------------------------------------------------------------
-// The parsing of SWF files requires both bitwise readout and on Byte boundaries
-// oriented reading.
-// This class is specially equipped for this.
-// -----------------------------------------------------------------------------
-
-class VectorImage::SWFBitStream {
-public:
-	SWFBitStream(const byte *pData, uint dataSize) :
-		m_Pos(pData), m_End(pData + dataSize), m_WordMask(0)
-	{}
-
-	inline uint32 getBits(uint bitCount) {
-		if (bitCount == 0 || bitCount > 32) {
-			error("SWFBitStream::GetBits() must read at least 1 and at most 32 bits at a time");
-		}
-
-		uint32 value = 0;
-		while (bitCount) {
-			if (m_WordMask == 0)
-				flushByte();
-
-			value <<= 1;
-			value |= ((m_Word & m_WordMask) != 0) ? 1 : 0;
-			m_WordMask >>= 1;
-
-			--bitCount;
-		}
-
-		return value;
-	}
-
-	inline int32 getSignedBits(uint bitCount) {
-		// readout bits
-		uint32 temp = getBits(bitCount);
-
-		// If the sign-bit is set, fill the rest of the return value with 1-bit (sign extension)
-		if (temp & 1 << (bitCount - 1))
-			return (0xffffffff << bitCount) | temp;
-		else
-			return temp;
-	}
-
-	inline uint32 getUInt32() {
-		uint32 byte1 = getByte();
-		uint32 byte2 = getByte();
-		uint32 byte3 = getByte();
-		uint32 byte4 = getByte();
-
-		return byte1 | (byte2 << 8) | (byte3 << 16) | (byte4 << 24);
-	}
-
-	inline uint16 getUInt16() {
-		uint32 byte1 = getByte();
-		uint32 byte2 = getByte();
-
-		return byte1 | (byte2 << 8);
-	}
-
-	inline byte getByte() {
-		flushByte();
-		byte value = m_Word;
-		m_WordMask = 0;
-		flushByte();
-
-		return value;
-	}
-
-	inline void flushByte() {
-		if (m_WordMask != 128) {
-			if (m_Pos >= m_End) {
-				error("Attempted to read past end of file");
-			} else {
-				m_Word = *m_Pos++;
-				m_WordMask = 128;
-			}
-		}
-	}
-
-	inline void skipBytes(uint skipLength) {
-		flushByte();
-		if (m_Pos + skipLength >= m_End) {
-			error("Attempted to read past end of file");
-		} else {
-			m_Pos += skipLength;
-			m_Word = *(m_Pos - 1);
-		}
-	}
-
-private:
-	const byte    *m_Pos;
-	const byte    *m_End;
-
-	byte m_Word;
-	uint m_WordMask;
-};
-
 
 // -----------------------------------------------------------------------------
 // Constants and utility functions
@@ -155,25 +50,6 @@ namespace {
 
 const uint32 MAX_ACCEPTED_FLASH_VERSION = 3;   // The maximum flash file version that is accepted by the loader
 
-
-// -----------------------------------------------------------------------------
-// Converts SWF rectangle data in a bit stream in Common::Rect objects
-// -----------------------------------------------------------------------------
-
-Common::Rect flashRectToBSRect(VectorImage::SWFBitStream &bs) {
-	bs.flushByte();
-
-	// Determines how many bits of the single components are encoded
-	uint32 bitsPerValue = bs.getBits(5);
-
-	// Readout the single components
-	int32 xMin = bs.getSignedBits(bitsPerValue);
-	int32 xMax = bs.getSignedBits(bitsPerValue);
-	int32 yMin = bs.getSignedBits(bitsPerValue);
-	int32 yMax = bs.getSignedBits(bitsPerValue);
-
-	return Common::Rect(xMin, yMin, xMax + 1, yMax + 1);
-}
 
 // -----------------------------------------------------------------------------
 // Calculate the bounding box of a BS_VectorImageElement
@@ -216,91 +92,54 @@ VectorImage::VectorImage(const byte *pFileData, uint fileSize, bool &success, co
 	success = false;
 	_bgColor = 0;
 
-	// Create bitstream object
-	// In the following the file data will be readout of the bitstream object.
-	SWFBitStream bs(pFileData, fileSize);
+	Common::SWFReader reader(pFileData, fileSize);
 
 	// Check SWF signature
-	uint32 signature[3];
-	signature[0] = bs.getByte();
-	signature[1] = bs.getByte();
-	signature[2] = bs.getByte();
-	if (signature[0] != 'F' ||
-	        signature[1] != 'W' ||
-	        signature[2] != 'S') {
+	if (reader.readByte() != 'F' || reader.readByte() != 'W' || reader.readByte() != 'S') {
 		error("File is not a valid SWF-file");
 		return;
 	}
 
 	// Check the version
-	uint32 version = bs.getByte();
+	uint32 version = reader.readByte();
 	if (version > MAX_ACCEPTED_FLASH_VERSION) {
 		error("File is of version %d. Highest accepted version is %d.", version, MAX_ACCEPTED_FLASH_VERSION);
 		return;
 	}
 
 	// Readout filesize and compare with the actual size
-	uint32 storedFileSize = bs.getUInt32();
-	if (storedFileSize != fileSize) {
+	if (reader.readUint32LE() != fileSize) {
 		error("File is not a valid SWF-file");
 		return;
 	}
 
-	// readout SWF size
-	flashRectToBSRect(bs);
+	// Size, frame rate and frame count are not needed
+	reader.readRect();
+	reader.readUint16LE();
+	reader.readUint16LE();
 
-	// Get frame rate and frame count
-	/* uint32 frameRate = */
-	bs.getUInt16();
-	/* uint32 frameCount = */
-	bs.getUInt16();
-
-	// Parse tags
-	// Because we are only interested in the first DifneShape-Tag...
-	bool keepParsing = true;
-	while (keepParsing) {
-		// Tags always begin on byte boundaries
-		bs.flushByte();
-
-		// Readout tag type and length
-		uint16 tagTypeAndLength = bs.getUInt16();
-		uint32 tagType = tagTypeAndLength >> 6;
-		uint32 tagLength = tagTypeAndLength & 0x3f;
-		if (tagLength == 0x3f)
-			tagLength = bs.getUInt32();
-
-		switch (tagType) {
-		case 2:
-			// DefineShape
-			success = parseDefineShape(2, bs);
+	// Because we are only interested in the first DefineShape-Tag...
+	Common::SWFTag tag;
+	while (reader.readTag(tag)) {
+		switch (tag.type) {
+		case Common::kSWFDefineShape:
+		case Common::kSWFDefineShape2:
+			success = readShape(reader, 2);
 			return;
-		case 22:
-			// DefineShape2
-			success = parseDefineShape(2, bs);
+		case Common::kSWFDefineShape3:
+			success = readShape(reader, 3);
 			return;
-		case 32:
-			success = parseDefineShape(3, bs);
-			return;
-		case 9:
-			// SetBackgroundColor
-			{
-				byte r, g, b;
-				r = bs.getByte();
-				g = bs.getByte();
-				b = bs.getByte();
-				_bgColor = BS_RGB(r, g, b);
-			}
+		case Common::kSWFSetBackgroundColor:
+			_bgColor = reader.readColor(false);
 			break;
 		default:
-			warning("Ignoring tag: %d, %d bytes", tagType, tagLength);
-			// Ignore unknown tags
-			bs.skipBytes(tagLength);
+			warning("Ignoring tag: %d, %d bytes", tag.type, tag.size);
+			break;
 		}
+		reader.seek(tag.offset + tag.size);
 	}
 
-	// The execution must not arrive at this point: Either a shape is found, then the function will be leaved before, or it is found none, then
-	// an exception occurs as soon as it is read beyond of the end of file.
-	assert(false);
+	error("The SWF-file %s has no shape", fname.c_str());
 }
 
 VectorImage::~VectorImage() {
@@ -313,273 +152,65 @@ VectorImage::~VectorImage() {
 }
 
 
-ArtBpath *ensureBezStorage(ArtBpath *bez, int nodes, int *allocated) {
-	if (*allocated <= nodes) {
-		(*allocated) += 20;
+static ArtBpath *makeBez(const Common::SWFPath &path) {
+	ArtBpath *bez = art_new(ArtBpath, path.edges.size() + 2);
+	if (!bez)
+		error("[makeBez] Cannot allocate memory");
 
-		return art_renew(bez, ArtBpath, *allocated);
-	}
+	double curX = path.from.x;
+	double curY = path.from.y;
+	bez[0].code = ART_MOVETO_OPEN;
+	bez[0].x3 = curX;
+	bez[0].y3 = curY;
 
-	return bez;
-}
-
-ArtBpath *VectorImage::storeBez(ArtBpath *bez, int lineStyle, int fillStyle0, int fillStyle1, int *bezNodes, int *bezAllocated) {
-	(*bezNodes)++;
-
-	bez = ensureBezStorage(bez, *bezNodes, bezAllocated);
-	bez[*bezNodes].code = ART_END;
-
-	ArtBpath *bez1 = art_new(ArtBpath, *bezNodes + 1);
-	if (!bez1)
-		error("[VectorImage::storeBez] Cannot allocate memory");
-
-	for (int i = 0; i <= *bezNodes; i++)
-		bez1[i] = bez[i];
-
-	_elements.back()._pathInfos.push_back(VectorPathInfo(bez1, *bezNodes, lineStyle, fillStyle0, fillStyle1));
-
-	return bez;
-}
-
-bool VectorImage::parseDefineShape(uint shapeType, SWFBitStream &bs) {
-	/*uint32 shapeID = */bs.getUInt16();
-
-	// readout bounding box
-	_boundingBox = flashRectToBSRect(bs);
-
-	// create first image element
-	_elements.resize(1);
-
-	// read styles
-	uint numFillBits;
-	uint numLineBits;
-	if (!parseStyles(shapeType, bs, numFillBits, numLineBits))
-		return false;
-
-	uint lineStyle = 0;
-	uint fillStyle0 = 0;
-	uint fillStyle1 = 0;
-
-	// parse shaperecord
-	// ------------------
-
-	double curX = 0;
-	double curY = 0;
-	int bezNodes = 0;
-	int bezAllocated = 10;
-	ArtBpath *bez = art_new(ArtBpath, bezAllocated);
-
-	bool endOfShapeDiscovered = false;
-	while (!endOfShapeDiscovered) {
-		uint32 typeFlag = bs.getBits(1);
-
-		// Non-Edge Record
-		if (typeFlag == 0) {
-			// Determines which parameters are set
-			uint32 stateNewStyles = bs.getBits(1);
-			uint32 stateLineStyle = bs.getBits(1);
-			uint32 stateFillStyle1 = bs.getBits(1);
-			uint32 stateFillStyle0 = bs.getBits(1);
-			uint32 stateMoveTo = bs.getBits(1);
-
-			uint prevLineStyle = lineStyle;
-			uint prevFillStyle0 = fillStyle0;
-			uint prevFillStyle1 = fillStyle1;
-
-			// End of the shape definition is reached?
-			if (!stateNewStyles && !stateLineStyle && !stateFillStyle0 && !stateFillStyle1 && !stateMoveTo) {
-				endOfShapeDiscovered = true;
-				// Decode parameters
-			} else {
-				if (stateMoveTo) {
-					uint32 moveToBits = bs.getBits(5);
-					curX = bs.getSignedBits(moveToBits);
-					curY = bs.getSignedBits(moveToBits);
-				}
-
-				if (stateFillStyle0) {
-					if (numFillBits > 0)
-						fillStyle0 = bs.getBits(numFillBits);
-					else
-						fillStyle0 = 0;
-				}
-
-				if (stateFillStyle1) {
-					if (numFillBits > 0)
-						fillStyle1 = bs.getBits(numFillBits);
-					else
-						fillStyle1 = 0;
-				}
-
-				if (stateLineStyle) {
-					if (numLineBits)
-						lineStyle = bs.getBits(numLineBits);
-					else
-						numLineBits = 0;
-				}
-
-				// Create a new path, unless there were only defined new styles
-				if (stateLineStyle || stateFillStyle0 || stateFillStyle1 || stateMoveTo) {
-					// Store previous curve if any
-					if (bezNodes) {
-						bez = storeBez(bez, prevLineStyle, prevFillStyle0, prevFillStyle1, &bezNodes, &bezAllocated);
-					}
-
-					// Start new curve
-					bez = ensureBezStorage(bez, 1, &bezAllocated);
-					bez[0].code = ART_MOVETO_OPEN;
-					bez[0].x3 = curX;
-					bez[0].y3 = curY;
-					bezNodes = 0;
-				}
-
-				if (stateNewStyles) {
-					// The old style definitions will be discarded and overwritten with the new at this point in Flash.
-					// A new element will be started with a new element.
-					_elements.resize(_elements.size() + 1);
-					if (!parseStyles(shapeType, bs, numFillBits, numLineBits))
-						return false;
-				}
-			}
-		} else {
-			// Edge record
-			uint32 edgeFlag = bs.getBits(1);
-			uint32 numBits = bs.getBits(4) + 2;
-
-			// Curved edge
-			if (edgeFlag == 0) {
-				double controlDeltaX = bs.getSignedBits(numBits);
-				double controlDeltaY = bs.getSignedBits(numBits);
-				double anchorDeltaX = bs.getSignedBits(numBits);
-				double anchorDeltaY = bs.getSignedBits(numBits);
-
-				double controlX = curX + controlDeltaX;
-				double controlY = curY + controlDeltaY;
-				double newX = controlX + anchorDeltaX;
-				double newY = controlY + anchorDeltaY;
-
+	uint node = 1;
+	for (const Common::SWFEdge &edge : path.edges) {
+		bez[node].code = edge.isCurve ? ART_CURVETO : ART_LINETO;
+		if (edge.isCurve) {
 #define WEIGHT (2.0/3.0)
-
-				bezNodes++;
-				bez = ensureBezStorage(bez, bezNodes, &bezAllocated);
-				bez[bezNodes].code = ART_CURVETO;
-				bez[bezNodes].x1 = WEIGHT * controlX + (1 - WEIGHT) * curX;
-				bez[bezNodes].y1 = WEIGHT * controlY + (1 - WEIGHT) * curY;
-				bez[bezNodes].x2 = WEIGHT * controlX + (1 - WEIGHT) * newX;
-				bez[bezNodes].y2 = WEIGHT * controlY + (1 - WEIGHT) * newY;
-				bez[bezNodes].x3 = newX;
-				bez[bezNodes].y3 = newY;
-
-				curX = newX;
-				curY = newY;
-			} else {
-				// Staight edge
-				int32 deltaX = 0;
-				int32 deltaY = 0;
-
-				uint32 generalLineFlag = bs.getBits(1);
-				if (generalLineFlag) {
-					deltaX = bs.getSignedBits(numBits);
-					deltaY = bs.getSignedBits(numBits);
-				} else {
-					uint32 vertLineFlag = bs.getBits(1);
-					if (vertLineFlag)
-						deltaY = bs.getSignedBits(numBits);
-					else
-						deltaX = bs.getSignedBits(numBits);
-				}
-
-				curX += deltaX;
-				curY += deltaY;
-
-				bezNodes++;
-				bez = ensureBezStorage(bez, bezNodes, &bezAllocated);
-				bez[bezNodes].code = ART_LINETO;
-				bez[bezNodes].x3 = curX;
-				bez[bezNodes].y3 = curY;
-			}
+			bez[node].x1 = WEIGHT * edge.control.x + (1 - WEIGHT) * curX;
+			bez[node].y1 = WEIGHT * edge.control.y + (1 - WEIGHT) * curY;
+			bez[node].x2 = WEIGHT * edge.control.x + (1 - WEIGHT) * edge.to.x;
+			bez[node].y2 = WEIGHT * edge.control.y + (1 - WEIGHT) * edge.to.y;
 		}
+		curX = edge.to.x;
+		curY = edge.to.y;
+		bez[node].x3 = curX;
+		bez[node].y3 = curY;
+		node++;
 	}
+	bez[node].code = ART_END;
 
-	// Store last curve
-	if (bezNodes)
-		bez = storeBez(bez, lineStyle, fillStyle0, fillStyle1, &bezNodes, &bezAllocated);
-
-	free(bez);
-
-	// Calculate the bounding boxes of each element
-	Common::Array<VectorImageElement>::iterator it = _elements.begin();
-	for (; it != _elements.end(); ++it)
-		it->_boundingBox = CalculateBoundingBox(*it);
-
-	return true;
+	return bez;
 }
 
 
 // -----------------------------------------------------------------------------
 
-bool VectorImage::parseStyles(uint shapeType, SWFBitStream &bs, uint &numFillBits, uint &numLineBits) {
-	bs.flushByte();
+bool VectorImage::readShape(Common::SWFReader &reader, int shapeVersion) {
+	Common::SWFShape shape;
+	if (!shape.read(reader, shapeVersion))
+		return false;
 
-	// Parse fill styles
-	// -----------------
+	_boundingBox = Common::Rect(shape.bounds.left, shape.bounds.top, shape.bounds.right + 1, shape.bounds.bottom + 1);
 
-	// Determine number of fill styles
-	uint fillStyleCount = bs.getByte();
-	if (fillStyleCount == 0xff)
-		fillStyleCount = bs.getUInt16();
+	for (const Common::SWFShapeLayer &layer : shape.layers) {
+		_elements.push_back(VectorImageElement());
+		VectorImageElement &element = _elements.back();
 
-	// Readout all fill styles. If a fill style with Typ != 0 is found, the parsing is aborted.
-	// Only "solid fill" (Typ 0) is supported.
-	_elements.back()._fillStyles.reserve(fillStyleCount);
-	for (uint i = 0; i < fillStyleCount; ++i) {
-		byte type = bs.getByte();
-		uint32 color;
-		byte r = bs.getByte();
-		byte g = bs.getByte();
-		byte b = bs.getByte();
-		byte a = 0xff;
+		for (const Common::SWFFillStyle &fill : layer.fills) {
+			// Only "solid fill" is supported.
+			if (fill.type != Common::SWFFillStyle::kSolid)
+				return false;
+			element._fillStyles.push_back(fill.color);
+		}
+		for (const Common::SWFLineStyle &line : layer.lines)
+			element._lineStyles.push_back(VectorImageElement::LineStyleType(line.width, line.color));
+		for (const Common::SWFPath &path : layer.paths)
+			element._pathInfos.push_back(VectorPathInfo(makeBez(path), path.edges.size() + 1, path.line, path.fill0, path.fill1));
 
-		if (shapeType == 3)
-			a = bs.getByte();
-
-		color = BS_ARGB(a, r, g, b);
-
-		if (type != 0)
-			return false;
-
-		_elements.back()._fillStyles.push_back(color);
+		element._boundingBox = CalculateBoundingBox(element);
 	}
-
-	// Line styles parsen
-	// -----------------
-
-	// Determine number of line styles
-	uint lineStyleCount = bs.getByte();
-	if (lineStyleCount == 0xff)
-		lineStyleCount = bs.getUInt16();
-
-	// Readout all line styles
-	_elements.back()._lineStyles.reserve(lineStyleCount);
-	for (uint i = 0; i < lineStyleCount; ++i) {
-		double width = bs.getUInt16();
-		uint32 color;
-		byte r = bs.getByte();
-		byte g = bs.getByte();
-		byte b = bs.getByte();
-		byte a = 0xff;
-
-		if (shapeType == 3)
-			a = bs.getByte();
-
-		color = BS_ARGB(a, r, g, b);
-
-		_elements.back()._lineStyles.push_back(VectorImageElement::LineStyleType(width, color));
-	}
-
-	// Readout the bit width for the following style indices
-	numFillBits = bs.getBits(4);
-	numLineBits = bs.getBits(4);
 
 	return true;
 }

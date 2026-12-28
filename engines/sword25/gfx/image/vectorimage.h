@@ -41,6 +41,10 @@
 
 #include "art.h"
 
+namespace Common {
+class SWFReader;
+}
+
 namespace Sword25 {
 
 class VectorImage;
@@ -211,13 +215,9 @@ public:
 	                  int width = -1, int height = -1,
 					  RectangleList *updateRects = 0) override;
 
-	class SWFBitStream;
-
 private:
-	bool parseDefineShape(uint shapeType, SWFBitStream &bs);
-	bool parseStyles(uint shapeType, SWFBitStream &bs, uint &numFillBits, uint &numLineBits);
+	bool readShape(Common::SWFReader &reader, int shapeVersion);
 
-	ArtBpath *storeBez(ArtBpath *bez, int lineStyle, int fillStyle0, int fillStyle1, int *bezNodes, int *bezAllocated);
 	Common::Array<VectorImageElement>    _elements;
 	Common::Rect                         _boundingBox;
 
