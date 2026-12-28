@@ -39,7 +39,6 @@ int32 GameState::cursorY = 0;	// 0x18a6
 int32 GameState::turnCounter = 0;	// 0x1936
 int32 GameState::scoreCount = 0;	// 0x19c6
 int32 GameState::commandMode = 0;	// 0x19b6
-int32 GameState::graphicsReloadFlag = 0;	// 0x192a
 int32 GameState::doorFront = 0;	// 0x18b2
 int32 GameState::doorEntranceHall = 0;	// 0x18b6
 int32 GameState::door40FrontL = 0;	// 0x18ba
@@ -108,106 +107,102 @@ int32 GameState::girlClosetFlag = 0;	// 0x26b2
 int32 GameState::fileCabinetExamine = 0;	// 0x2c9c
 int32 GameState::examineInvFlag = 0;	// 0x4688
 
-// ----- name table for data-driven rule access -----
+// ----- variable pointer table (reset + savegame walk order) -----
+// One entry per game var, in varnames.mjs order; the original data-segment
+// address is noted per entry. Walked by reset() and saveLoad() only.
 
-struct GameVarDef {
-	const char *name;
-	int32 *ptr;
+static int32 *const kGameVarPtrs[] = {
+	&GameState::currentRoom,	// 0x18aa
+	&GameState::cursorX,	// 0x18a2
+	&GameState::cursorY,	// 0x18a6
+	&GameState::turnCounter,	// 0x1936
+	&GameState::scoreCount,	// 0x19c6
+	&GameState::commandMode,	// 0x19b6
+	&GameState::doorFront,	// 0x18b2
+	&GameState::doorEntranceHall,	// 0x18b6
+	&GameState::door40FrontL,	// 0x18ba
+	&GameState::door40BackL,	// 0x18be
+	&GameState::door40BackR,	// 0x18c2
+	&GameState::door40FrontR,	// 0x1916
+	&GameState::door14Right,	// 0x18c6
+	&GameState::door14Back,	// 0x18ca
+	&GameState::doorGarden,	// 0x18ce
+	&GameState::doorGuestHouse,	// 0x18d6
+	&GameState::doorAttic,	// 0x18da
+	&GameState::coffinLid,	// 0x25ba
+	&GameState::bedroomSelect,	// 0x19ca
+	&GameState::bathroomSelect,	// 0x2df6
+	&GameState::studySelect,	// 0x19d6
+	&GameState::girlState,	// 0x18e2
+	&GameState::magicWordsSpoken,	// 0x18e6
+	&GameState::girlSaved,	// 0x194a
+	&GameState::dog,	// 0x19ae
+	&GameState::caretaker,	// 0x1992
+	&GameState::caretakerBeheaded,	// 0x1f3a
+	&GameState::caretakerSpeakCounter,	// 0x34ea
+	&GameState::twins,	// 0x19f8
+	&GameState::axe,	// 0x194e
+	&GameState::box,	// 0x18ea
+	&GameState::key,	// 0x1952
+	&GameState::matches,	// 0x193a
+	&GameState::candle,	// 0x1946
+	&GameState::towel,	// 0x193e
+	&GameState::dropper,	// 0x1976
+	&GameState::wateringCan,	// 0x190e
+	&GameState::book,	// 0x199a
+	&GameState::bone,	// 0x19aa
+	&GameState::shovel,	// 0x198e
+	&GameState::blossom,	// 0x198a
+	&GameState::inventoryChanged,	// 0x19be
+	&GameState::room39PlatterCover,	// 0x18de
+	&GameState::room35KeyVisible,	// 0x18ee
+	&GameState::room46DrawerA,	// 0x18f2
+	&GameState::room46DrawerB,	// 0x18f6
+	&GameState::room35WaterValve,	// 0x18fe
+	&GameState::room44Valve,	// 0x1902
+	&GameState::room63Valve,	// 0x1906
+	&GameState::room35Cabinets,	// 0x190a
+	&GameState::room52Drawer1,	// 0x191a
+	&GameState::room52Drawer2,	// 0x191e
+	&GameState::room52Drawer3,	// 0x1922
+	&GameState::room71Panel,	// 0x1942
+	&GameState::room49Candle,	// 0x197a
+	&GameState::room52PlantWatered,	// 0x197e
+	&GameState::room52Plant,	// 0x1986
+	&GameState::room52Painting,	// 0x1996
+	&GameState::room49Ttube,	// 0x199e
+	&GameState::room34Fire,	// 0x19a2
+	&GameState::room55Grave,	// 0x19a6
+	&GameState::room46Mirror,	// 0x19d2
+	&GameState::room49Trap,	// 0x19fc
+	&GameState::selectedItem,	// 0x2b7a
+	&GameState::animCounter,	// 0x18fa
+	&GameState::slideCounter,	// 0x1966
+	&GameState::plantGrowCounter,	// 0x1982
+	&GameState::dogFedCounter,	// 0x19b2
+	&GameState::delayCounter,	// 0x1f9a
+	&GameState::hitLoopCounter,	// 0x368c
+	&GameState::girlClosetFlag,	// 0x26b2
+	&GameState::fileCabinetExamine,	// 0x2c9c
+	&GameState::examineInvFlag,	// 0x4688
 };
 
-static const GameVarDef kGameVarDefs[] = {
-	{ "currentRoom", &GameState::currentRoom },	// 0x18aa
-	{ "cursorX", &GameState::cursorX },	// 0x18a2
-	{ "cursorY", &GameState::cursorY },	// 0x18a6
-	{ "turnCounter", &GameState::turnCounter },	// 0x1936
-	{ "scoreCount", &GameState::scoreCount },	// 0x19c6
-	{ "commandMode", &GameState::commandMode },	// 0x19b6
-	{ "graphicsReloadFlag", &GameState::graphicsReloadFlag },	// 0x192a
-	{ "doorFront", &GameState::doorFront },	// 0x18b2
-	{ "doorEntranceHall", &GameState::doorEntranceHall },	// 0x18b6
-	{ "door40FrontL", &GameState::door40FrontL },	// 0x18ba
-	{ "door40BackL", &GameState::door40BackL },	// 0x18be
-	{ "door40BackR", &GameState::door40BackR },	// 0x18c2
-	{ "door40FrontR", &GameState::door40FrontR },	// 0x1916
-	{ "door14Right", &GameState::door14Right },	// 0x18c6
-	{ "door14Back", &GameState::door14Back },	// 0x18ca
-	{ "doorGarden", &GameState::doorGarden },	// 0x18ce
-	{ "doorGuestHouse", &GameState::doorGuestHouse },	// 0x18d6
-	{ "doorAttic", &GameState::doorAttic },	// 0x18da
-	{ "coffinLid", &GameState::coffinLid },	// 0x25ba
-	{ "bedroomSelect", &GameState::bedroomSelect },	// 0x19ca
-	{ "bathroomSelect", &GameState::bathroomSelect },	// 0x2df6
-	{ "studySelect", &GameState::studySelect },	// 0x19d6
-	{ "girlState", &GameState::girlState },	// 0x18e2
-	{ "magicWordsSpoken", &GameState::magicWordsSpoken },	// 0x18e6
-	{ "girlSaved", &GameState::girlSaved },	// 0x194a
-	{ "dog", &GameState::dog },	// 0x19ae
-	{ "caretaker", &GameState::caretaker },	// 0x1992
-	{ "caretakerBeheaded", &GameState::caretakerBeheaded },	// 0x1f3a
-	{ "caretakerSpeakCounter", &GameState::caretakerSpeakCounter },	// 0x34ea
-	{ "twins", &GameState::twins },	// 0x19f8
-	{ "axe", &GameState::axe },	// 0x194e
-	{ "box", &GameState::box },	// 0x18ea
-	{ "key", &GameState::key },	// 0x1952
-	{ "matches", &GameState::matches },	// 0x193a
-	{ "candle", &GameState::candle },	// 0x1946
-	{ "towel", &GameState::towel },	// 0x193e
-	{ "dropper", &GameState::dropper },	// 0x1976
-	{ "wateringCan", &GameState::wateringCan },	// 0x190e
-	{ "book", &GameState::book },	// 0x199a
-	{ "bone", &GameState::bone },	// 0x19aa
-	{ "shovel", &GameState::shovel },	// 0x198e
-	{ "blossom", &GameState::blossom },	// 0x198a
-	{ "inventoryChanged", &GameState::inventoryChanged },	// 0x19be
-	{ "room39PlatterCover", &GameState::room39PlatterCover },	// 0x18de
-	{ "room35KeyVisible", &GameState::room35KeyVisible },	// 0x18ee
-	{ "room46DrawerA", &GameState::room46DrawerA },	// 0x18f2
-	{ "room46DrawerB", &GameState::room46DrawerB },	// 0x18f6
-	{ "room35WaterValve", &GameState::room35WaterValve },	// 0x18fe
-	{ "room44Valve", &GameState::room44Valve },	// 0x1902
-	{ "room63Valve", &GameState::room63Valve },	// 0x1906
-	{ "room35Cabinets", &GameState::room35Cabinets },	// 0x190a
-	{ "room52Drawer1", &GameState::room52Drawer1 },	// 0x191a
-	{ "room52Drawer2", &GameState::room52Drawer2 },	// 0x191e
-	{ "room52Drawer3", &GameState::room52Drawer3 },	// 0x1922
-	{ "room71Panel", &GameState::room71Panel },	// 0x1942
-	{ "room49Candle", &GameState::room49Candle },	// 0x197a
-	{ "room52PlantWatered", &GameState::room52PlantWatered },	// 0x197e
-	{ "room52Plant", &GameState::room52Plant },	// 0x1986
-	{ "room52Painting", &GameState::room52Painting },	// 0x1996
-	{ "room49Ttube", &GameState::room49Ttube },	// 0x199e
-	{ "room34Fire", &GameState::room34Fire },	// 0x19a2
-	{ "room55Grave", &GameState::room55Grave },	// 0x19a6
-	{ "room46Mirror", &GameState::room46Mirror },	// 0x19d2
-	{ "room49Trap", &GameState::room49Trap },	// 0x19fc
-	{ "selectedItem", &GameState::selectedItem },	// 0x2b7a
-	{ "animCounter", &GameState::animCounter },	// 0x18fa
-	{ "slideCounter", &GameState::slideCounter },	// 0x1966
-	{ "plantGrowCounter", &GameState::plantGrowCounter },	// 0x1982
-	{ "dogFedCounter", &GameState::dogFedCounter },	// 0x19b2
-	{ "delayCounter", &GameState::delayCounter },	// 0x1f9a
-	{ "hitLoopCounter", &GameState::hitLoopCounter },	// 0x368c
-	{ "girlClosetFlag", &GameState::girlClosetFlag },	// 0x26b2
-	{ "fileCabinetExamine", &GameState::fileCabinetExamine },	// 0x2c9c
-	{ "examineInvFlag", &GameState::examineInvFlag },	// 0x4688
-};
-
-static const int kNumGameVars = 74;
+static const int kNumGameVars = 73;
 
 void GameState::reset() {
 	for (int i = 0; i < kNumGameVars; i++)
-		*kGameVarDefs[i].ptr = 0;
+		*kGameVarPtrs[i] = 0;
 }
 
 // Savegame serialization: the same table walk as reset() — every game var
-// is written/read as a little-endian int32 in kGameVarDefs order. The
+// is written/read as a little-endian int32 in kGameVarPtrs order. The
 // original game's own save routine (lasthalf.exe lm0xf2db+) prompted for a
 // file name ("Enter name for saved game: ", DS:0x3882) and wrote the MBF
 // float vars as text lines; the engine uses ScummVM's binary savegame
 // framework instead (see LasthalfEngine::saveGameStream/loadGameStream).
 void GameState::saveLoad(Common::Serializer &ser) {
 	for (int i = 0; i < kNumGameVars; i++)
-		ser.syncAsSint32LE(*kGameVarDefs[i].ptr);
+		ser.syncAsSint32LE(*kGameVarPtrs[i]);
 }
 
 // ----- inventory slot table (original composer lm0x2c82-0x314a) -----

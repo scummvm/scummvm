@@ -135,16 +135,15 @@ Common::Error LasthalfEngine::run() {
 	_currentScreen = kScreenTitle;
 	_needRedraw = true;
 
-	// Optional title voice line: the original queues its title tune (PLAY
-	// string DS:0x1eaa) at lm0x72e-0x731, right before printing "Press Any
-	// Key To Begin." (lm0x743). Missing file = silent. setScreen()
-	// interrupts it via Sound::stop() when the player advances into the
-	// game.
+	// Play title voice (if present)
 	Sound::playLH1Sound(Sound::kVoiceWelcome);
 
 	_running = true;
 
+	// Main game loop
 	while (_running && !shouldQuit()) {
+
+		// check inputs
 		Common::Event event;
 		while (_eventMan->pollEvent(event)) {
 			switch (event.type) {
@@ -162,55 +161,26 @@ Common::Error LasthalfEngine::run() {
 			}
 		}
 
-		// Main-loop animation tick (original lm0x4cb1-0x55ac): the original
-		// increments its v18fa frame counter once per main-loop iteration
-		// and blits keyframes at counter==1 and ==100 (wrap 200->1 at
-		// lm0x4e48-0x4e5b). The engine paces the single global
-		// GameState::animCounter with kAnimTickMs; rooms derive the visible
-		// frame from the counter phase in drawSprites (generated from
-		// ANIMATIONS in gen_rooms.mjs). The original suspends its main loop
-		// during modals and on non-game screens, so the tick is gated the
-		// same way.
-		if (_currentScreen == kScreenGame && !_deathQuery && _bookPage < 0 &&
-		    !_speakInput && !_accessInput && !_endingTimer) {
+		// Advance animation ticker while in game and not waiting for input
+		if (_currentScreen == kScreenGame && !_deathQuery && _bookPage < 0
+			&& !_speakInput && !_accessInput && !_endingTimer) {
+			
 			const uint32 now = _system->getMillis();
 			int catchUp = 0;
 			while (now >= _nextAnimTick && catchUp++ < 50) {
 				_nextAnimTick += kAnimTickMs;
-				if (++GameState::animCounter == 200)
-					GameState::animCounter = 1;
+				if (++GameState::animCounter == 200) GameState::animCounter = 1;
 			}
-			// Room-60 matchbox slide counter (original v1966: incremented
-			// once per main-loop iteration under guard room==60 &
-			// matches==0 at lm0x4d80, wrap ==100->1 at lm0x4ef7).
-			// The engine ticks GameState::slideCounter once per run-loop
-			// iteration, globally (same deviation class as animCounter —
-			// the original freezes it outside room 60, so its phase on
-			// room entry is carried over while the engine's is
-			// time-based). RoomGraphics::drawSlide (room.cpp, generated
-			// from SLIDES in gen_rooms.mjs) derives the x position from
-			// it. Ticked at loop rate (~100 steps/sec) for a smooth
-			// slide; the original's exact step rate was never measured —
-			// move this increment into the tick loop above for a faster
-			// rattle if comparison shows the original is quicker.
-			if (++GameState::slideCounter == 100)
-				GameState::slideCounter = 1;
-			// Redraw every loop iteration: the slide moves 1px per step
-			// and needs per-step redraws to look smooth. The flicker
-			// animations only change the picture at counter phase
-			// boundaries, so the extra redraws are visually no-ops for
-			// them (previously redraws happened on keyframe boundaries
-			// only).
+
+			// Special animation counter for the matchbox sliding animation
+			if (++GameState::slideCounter == 100) GameState::slideCounter = 1;
+			
 			_needRedraw = true;
 		} else {
 			_nextAnimTick = _system->getMillis() + kAnimTickMs;
 		}
 
-		// Ending chain delay: the original busy-waits (lm0x479b-0x47b2)
-		// between the "'Thank You!'" print and the CHAIN to quest.exe
-		// (~0.75-1.0s measured in DOSBox; the engine uses a fixed 2s).
-		// When it elapses, the engine switches to the quest.exe ending
-		// screen itself.
+		// Pause between the last room and the ending screen
 		if (_endingTimer && _system->getMillis() >= _endingTimer) {
 			_endingTimer = 0;
 			setScreen(kScreenEnding);
@@ -247,7 +217,7 @@ bool LasthalfEngine::hasFeature(EngineFeature f) const {
 // not readable.
 
 void LasthalfEngine::saveLoadState(Common::Serializer &ser) {
-	// All game vars (kGameVarDefs order — same table reset() walks).
+	// All game vars (kGameVarPtrs order — same table reset() walks).
 	GameState::saveLoad(ser);
 
 	// Engine-level state. Enum members go through int32 temps so the same
@@ -383,8 +353,7 @@ void LasthalfEngine::renderEndingScreen() {
 		"vanishes! She quickly grabs your hand",
 		"and pulls you through a stone doorway..."
 	};
-	for (int i = 0; i < 11; i++)
-		_graphics->drawText(0, 142 + 14 * i, kEndingLines[i], 15);
+	for (int i = 0; i < 11; i++) _graphics->drawText(0, 142 + 14 * i, kEndingLines[i], 15);
 }
 
 void LasthalfEngine::renderGameScreen() {
@@ -444,6 +413,7 @@ void LasthalfEngine::renderGameScreen() {
 }
 
 void LasthalfEngine::drawInventory() {
+	// TODO
 	// Inventory slot pass, replicating the original composer (lasthalf.exe
 	// lm0x2c82-0x314a): each held item's sprite is drawn at its panel
 	// position, and pending (odd) slot states are promoted to the steady
@@ -458,7 +428,8 @@ void LasthalfEngine::drawInventory() {
 		const GameState::InventorySlot &slot = GameState::kInventorySlots[i];
 		int state = *slot.var;
 		if (state <= 0)
-			continue;  // item not held
+			// item not held
+			continue;
 
 		int visual = (state & 1) ? state + 1 : state;
 		const GameState::InventorySlotState *best = nullptr;
@@ -469,11 +440,7 @@ void LasthalfEngine::drawInventory() {
 		}
 		if (best) {
 			PixImage *pix = getPix(best->pix);
-			// Original PUT mode 0xff03 is opaque (see drawSprite); the
-			// panel interior behind the slots is black, matching the
-			// sprites' color-0 background.
-			if (pix)
-				_graphics->blitPix(pix, best->x, best->y, false);
+			if (pix) _graphics->blitPix(pix, best->x, best->y, false);
 		}
 		// Promote pending states only where the original has a pending draw
 		// for the transition (i.e. a sprite entry for the next even state).
@@ -483,32 +450,23 @@ void LasthalfEngine::drawInventory() {
 }
 
 void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
-	// Ending chain delay: the original busy-waits (lm0x479b-0x47b2)
-	// between the "'Thank You!'" print and the CHAIN — no input is
-	// processed, and quest.exe flushes the keyboard buffer (RT3D_6)
-	// before its own key wait, so keys pressed now are discarded.
-	if (_endingTimer)
-		return;
+	
+	// No input captured during the ending transition
+	if (_endingTimer) return;
 
+	// On the title screen, any key will advance to the game
 	if (_currentScreen == kScreenTitle) {
-		// Any key advances from title to game
 		setScreen(kScreenGame);
 		return;
 	}
 
-	// Ending screen (quest.exe): the scroll letter waits in a key loop
-	// (RT3F_97/RT3F_98 read-compare) — any key takes the exit path.
-	// The original then leaves graphics mode, prints "Register to
-	// receive PART 2." and EXITs to DOS; the engine quits straight
-	// back to the launcher (that final screen is not reproduced).
+	// On the ending screen, key will end the game
 	if (_currentScreen == kScreenEnding) {
 		_running = false;
 		return;
 	}
 
-	// Modal death dialog (original lm0xebf8): single keystrokes only — Y/y
-	// restarts a new game, N/n quits (RT3E_1 EXIT), any other key keeps
-	// waiting (the original loops back to the key read).
+	// Process death query ("would you like to play again?")
 	if (_deathQuery) {
 		if (kbd.ascii == 'y' || kbd.ascii == 'Y') {
 			Sound::stop();  // interrupt the death melody on restart
@@ -520,26 +478,17 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 		return;
 	}
 
-	// Game screen
-	// Speak sentence input mode: the original prints "Enter your sentence:"
-	// and reads a line (lasthalf.exe lm0xe87f-e8b5, runtime RT3F_184 into
-	// the string var v343e). Enter submits the sentence to Command::runSpeak,
-	// Escape cancels, Backspace edits; printable keys echo into the message
-	// window after the prompt.
+	// Process input for the Speak command
 	if (_speakInput) {
 		if (kbd.keycode == Common::KEYCODE_RETURN || kbd.keycode == Common::KEYCODE_KP_ENTER) {
 			_speakInput = false;
 			CommandResult res;
 			Command::runSpeak(_speakX, _speakY, _speakSentence, res);
 
-			if (res.message)
-				showMessage(res.message);
+			if (res.message) showMessage(res.message);
 
-			if (res.targetRoom >= 0)
-				enterRoom(res.targetRoom);
+			if (res.targetRoom >= 0) enterRoom(res.targetRoom);
 
-			// Same goto semantics as the other commands (postfe8 / postfe2 /
-			// hub / mainloop) — see applyPostAction.
 			applyPostAction(res);
 		} else if (kbd.keycode == Common::KEYCODE_ESCAPE) {
 			_speakInput = false;
@@ -556,11 +505,7 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 		return;
 	}
 
-	// Access-code dialog input mode (original: examine.exe lm 0x6bc4-d5c).
-	// Up to 5 keys are read one at a time and echoed after the prompt;
-	// Enter submits early and the 5th key submits automatically. Escape
-	// cancels and Backspace edits — engine conveniences the original does
-	// not have (it counts both as ordinary characters).
+	// Process computer access code input
 	if (_accessInput) {
 		if (kbd.keycode == Common::KEYCODE_RETURN || kbd.keycode == Common::KEYCODE_KP_ENTER) {
 			submitAccessCode();
@@ -582,16 +527,15 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 		return;
 	}
 
-	// Book reader mode (examine special): T turns the page, Q stops reading.
-	// Other keys are swallowed — the original waits in a key loop (examine.exe
-	// lm 0x6b5e) until T or Q is pressed.
+	// Process input when reading the book (t to advance, q to quit)
 	if (_bookPage >= 0 && kbd.keycode != Common::KEYCODE_ESCAPE) {
 		if (kbd.ascii == 't' || kbd.ascii == 'T') {
 			if (_bookPage < 3) {
 				_bookPage++;
 				showBookPage();
 				if (_bookPage == 3)
-					_bookPage = -1;  // last page: original chains back immediately
+					// last page: leave reading mode
+					_bookPage = -1;
 			}
 		} else if (kbd.ascii == 'q' || kbd.ascii == 'Q') {
 			_bookPage = -1;
@@ -612,15 +556,11 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 	case Common::KEYCODE_F6:  armCommand(kCmdTake);    break;
 	case Common::KEYCODE_F7:  armCommand(kCmdSpeak);   break;
 	case Common::KEYCODE_F8:  armCommand(kCmdOperate); break;
-	// Save (F9) / Load (F10): original menu entries 9/10 (lasthalf.exe
-	// DS:0x289a/0x28b0, menu draw lm0x3ce7/0x3cff at LOCATE rows 11/12).
-	// They open ScummVM's save/load dialogs (Engine::saveGameDialog /
-	// loadGameDialog) instead of the original's name-prompt flow.
 	case Common::KEYCODE_F9:  saveGameDialog(); break;
 	case Common::KEYCODE_F10: loadGameDialog(); break;
 	case Common::KEYCODE_SPACE:
 	case Common::KEYCODE_d:
-		// Confirm: execute armed command at current cursor position
+		// execute armed command at current cursor position
 		if (_armedCommand != kCmdNone)
 			executeArmedCommand();
 		break;
@@ -630,13 +570,10 @@ void LasthalfEngine::handleKeyDown(const Common::KeyState &kbd) {
 }
 
 void LasthalfEngine::handleMouseMove(int x, int y) {
-	// The mouse stays unlocked during the death query (only clicks are not
-	// accepted there) — same as the book reader and text-input modals.
 	if (_currentScreen == kScreenGame && !_endingTimer) {
 		_cursorX = x;
 		_cursorY = y;
-		// Original cursor-var space: screen pixels, clamped by the original
-		// game to [2,600]x[2,330] (lasthalf.exe lm 0x4b20).
+		// confine the in-game cursor to the screen borders
 		GameState::cursorX = x < 2 ? 2 : (x > 600 ? 600 : x);
 		GameState::cursorY = y < 2 ? 2 : (y > 330 ? 330 : y);
 		_needRedraw = true;
@@ -654,56 +591,39 @@ void LasthalfEngine::handleMouseClick(int x, int y) {
 		return;
 	}
 
-	// Ending screen: the original's key loop reads the keyboard only.
+	// FIXME: Should we deviate from the original engine here and end the game on click?
+	// No clicks registered on ending screen (any key will end)
 	if (_currentScreen == kScreenEnding) {
 		_needRedraw = true;
 		return;
 	}
 
-	// Game screen: update cursor position — also during the death query:
-	// the mouse stays unlocked, only clicks are not accepted (same as the
-	// book reader and text-input modals below).
-	_cursorX = x;
-	_cursorY = y;
-	// Original cursor-var space: screen pixels clamped to [2,600]x[2,330]
-	GameState::cursorX = x < 2 ? 2 : (x > 600 ? 600 : x);
-	GameState::cursorY = y < 2 ? 2 : (y > 330 ? 330 : y);
-
-	// Modal death dialog: clicks are not accepted (the original's dialog
-	// loop reads keys only).
+	// No clicks registered while waiting for "play again?" input
 	if (_deathQuery) {
 		_needRedraw = true;
 		return;
 	}
-
-	// While the book reader is active the original waits for T/Q keys only;
-	// mouse clicks do nothing.
+	// No clicks registered while reading the book
 	if (_bookPage >= 0) {
 		_needRedraw = true;
 		return;
 	}
 
-	// Same while a speak sentence or an access code is being entered (the
-	// original's input loops read the keyboard only).
+	// No clicks registered during spoken command input
 	if (_speakInput || _accessInput) {
 		_needRedraw = true;
 		return;
 	}
 
-	// Check if click is on the command list (right panel)
-	// Command names at x=472, y=30+14*i, each row ~14px tall
+	// Clicks on the command list arm the clicked command / open the clicked dialog
 	if (x >= 460 && x < 640 && y >= 25 && y < 184) {
 		int cmdIndex = (y - 30) / 14;
 		if (cmdIndex >= 0 && cmdIndex < 8) {
 			armCommand((CommandId)(cmdIndex + 1));
 			return;
 		}
-		// Save/Load rows (original menu entries 9/10 at LOCATE rows 11/12,
-		// engine y=142/156): instant actions, not armed commands.
 		if (cmdIndex == 8) { saveGameDialog(); return; }
 		if (cmdIndex == 9) { loadGameDialog(); return; }
-		// Quit row (original menu entry 11 at LOCATE row 13, engine
-		// y=170, no F-key): opens ScummVM's main menu dialog.
 		if (cmdIndex == 10) { openMainMenuDialog(); return; }
 	}
 
@@ -730,15 +650,10 @@ void LasthalfEngine::executeArmedCommand() {
 
 	processCommand(_armedCommand);
 
-	// Original: the command var (v1956) is never cleared after execution —
-	// handlers return to the main loop (lm 0x4acb) with it intact, so the
-	// command stays armed until the player arms another one.
 	_needRedraw = true;
 }
 
 void LasthalfEngine::showMessage(const Common::String &msg) {
-	// Messages persist until replaced — the original clears the message window
-	// only when printing the next message (examine.exe callsub lm 0x6033).
 	_message = msg;
 	_needRedraw = true;
 }
@@ -746,7 +661,7 @@ void LasthalfEngine::showMessage(const Common::String &msg) {
 void LasthalfEngine::showBookPage() {
 	Common::String msg = Command::kBookReaderPages[_bookPage];
 	if (_bookPage < 3) {
-		// Pages 1-3 wait for T/Q with the prompt; page 4 chains back immediately
+		// Pages 1-3 wait for T/Q with the prompt
 		msg += "\n";
 		msg += Command::kBookReaderPrompt;
 	}
@@ -755,12 +670,7 @@ void LasthalfEngine::showBookPage() {
 
 void LasthalfEngine::submitAccessCode() {
 	_accessInput = false;
-	// Original (examine.exe lm 0x6ccf-d5c): the collected keys are compared
-	// against "EVARG" and "evarg" — exact, case-sensitive, no mixed case.
-	// A match clears the window and prints the two spell lines; otherwise
-	// "Access Denied!" is printed below the echoed input. Either way the
-	// dialog returns to the game, and no game variable is set on success —
-	// the spell words are player knowledge for the Speak command.
+	// Check computer access code and print either secret message or access denied message
 	if (_accessCode == Command::kAccessCodeUpper || _accessCode == Command::kAccessCodeLower) {
 		showMessage(Common::String(Command::kAccessCodeSuccessLine1) + "\n" + Command::kAccessCodeSuccessLine2);
 	} else {
@@ -772,14 +682,6 @@ void LasthalfEngine::submitAccessCode() {
 }
 
 void LasthalfEngine::applyPostAction(const CommandResult &res) {
-	// Original goto targets: postfe8 (lm0x0fe8) sets the reload flag
-	// (v192a) and bumps a runtime-internal counter (RT3E_20 — not a
-	// data-segment variable); postfe2 (lm0x0fe2) bumps that internal
-	// counter only; hub (lm0x8ba) increments the turn counter at the hub
-	// tail; mainloop (lm0x4acb) does none of these. The engine keeps the
-	// two graphics paths as composerPass markers only.
-	if (res.graphicsReload)
-		GameState::graphicsReloadFlag = 1;
 
 	// Hub, postfe8 and postfe2 all flow through the room-graphics composer,
 	// whose tail runs the timed events; mainloop gotos bypass the composer
@@ -1216,25 +1118,30 @@ void LasthalfEngine::processCommand(CommandId cmd) {
 }
 
 PixImage *LasthalfEngine::getPix(const Common::String &filename) {
+	
+	// Return cached pic if it exists
 	if (_pixCache.contains(filename))
 		return _pixCache[filename];
 
+	
 	PixImage *pix = new PixImage();
 	Common::String path = filename;
 	if (!path.contains('.'))
 		path += ".pix";
 
 	if (!pix->loadFromFile(path)) {
-		// Try lowercase (data tables use UPPERCASE, disk files are lowercase)
+		// Try all uppercase and all lowercase filenames
 		Common::String lower = path;
 		lower.toLowercase();
-		if (!pix->loadFromFile(lower)) {
+		Common::String upper = path;
+		upper.toUppercase();
+		bool loaded = (lower != path && pix->loadFromFile(lower)) ||
+		              (upper != path && upper != lower && pix->loadFromFile(upper));
+		if (!loaded) {
 			warning("Failed to load PIX: %s", path.c_str());
 			delete pix;
-			// Cache the failure: callers re-request every frame, and some
-			// releases ship without optional files (e.g. the lasthaf*.pix
-			// borders) — those must cost one attempt per session, not one
-			// per frame. Callers render nothing (black) for nullptr.
+			// Cache the failure so a re-request doesn't trigger another file system search
+			// (border graphics may not be present and are silently skipped )
 			_pixCache[filename] = nullptr;
 			return nullptr;
 		}

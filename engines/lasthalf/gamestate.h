@@ -56,7 +56,6 @@ public:
 	static int32 turnCounter;	// 0x1936 — turn counter (one per action, incremented at the event-hub tail lm0x0986); drives the timed events at turns 40/100/150/1000 (the doom clock)
 	static int32 scoreCount;	// 0x19c6 — score counter = number of dollar bills drawn (original v19c6: incremented only by the composer bill block lm0x31a2-0x31ac, zeroed at new game lm0xee27; touched nowhere else). The original bill x (v19c2) is exactly 2 + 10 * scoreCount — init 2.0 (lm0x04f8/lm0xee1a), += 10.0 per bill (lm0x3195-0x319f, constant DS:0x1bf6 = 10.0) — so the engine derives it at render time (bill i at 2 + 10 * i) instead of storing it
 	static int32 commandMode;	// 0x19b6 — command mode: 0=examine, 1=load game, 2=computer access-code dialog (set by the room-49 operate rule)
-	static int32 graphicsReloadFlag;	// 0x192a — graphics reload flag: set to 1 on the reload path (lm0x0ff1), cleared at lm0xed5a, checked at lm0x1ecf; used in PIX filename construction
 
 	// ----- Doors and passages -----
 	static int32 doorFront;	// 0x18b2 — room 1 (Porch) front door: 0=closed, Open sets 1, composer promotes 1->2
@@ -167,7 +166,7 @@ public:
 	static void reset();
 
 	// Savegame serialization (ScummVM framework): walks the same
-	// kGameVarDefs table as reset(), so the payload stays in sync with the
+	// variable pointer table as reset(), so the payload stays in sync with the
 	// variable list. Wrapped with a version header and the engine-level
 	// state by LasthalfEngine::saveGameStream/loadGameStream (lasthalf.cpp).
 	static void saveLoad(Common::Serializer &ser);

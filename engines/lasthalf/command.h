@@ -69,7 +69,7 @@ struct CommandResult {
 	const char *message;   // message to display, nullptr = none
 	int targetRoom;        // room to move to, -1 = no move
 	bool incrementTurn;    // original goto hub (lm0x8ba): the event hub tail increments the turn counter
-	bool graphicsReload;   // original goto postfe8 (lm0x0fe8): overlay reload + graphics counter
+	bool graphicsReload;   // original goto postfe8 (lm0x0fe8): overlay reload + graphics counter. The original also set flag v192a here (lm0x0ff1; cleared at new game lm0xed5a; checked at lm0x1ecf for PIX filename construction) — not ported: the engine redraws the whole screen each frame, so no flag is stored
 	bool graphicsCounter;  // original goto postfe2 (lm0x0fe2): graphics counter only, no overlay reload
 	bool clearMessage;     // original handler-level message-window clear (hit handler lm0xeac3, operate rules with a bare CALL lmee8b)
 	bool chainExamine;     // original SHELL "EXAMINE.EXE" (operate handler lm0xd0d9, room-49 computer rule): run the examine command at the same cursor position right after
