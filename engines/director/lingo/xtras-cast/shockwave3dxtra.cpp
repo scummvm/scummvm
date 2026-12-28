@@ -47,10 +47,17 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 
 } // End of namespace Shockwave3DXtra
 
+static Datum makeSymbol(const char *name) {
+	Datum d{Common::String(name)};
+	d.type = SYMBOL;
+	return d;
+}
+
 Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
 		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
 	_spriteProps["antiAliasingEnabled"] = Datum(0);
+	_spriteProps["antiAliasingMode"] = makeSymbol("default");
 	// These are kept, but have no effect
 	_spriteProps["targetFrameRate"] = Datum(30.0);
 	_spriteProps["useTargetFrameRate"] = Datum(0);
@@ -498,6 +505,14 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 	if (_spriteProps.contains(propName) || isKeptProp(propName)) {
 		if (propName.hasPrefixIgnoreCase("camera") && !LingoValues::toVector(value)) {
 			g_lingo->lingoError("Vector expected");
+			return;
+		}
+		if (propName.equalsIgnoreCase("antiAliasingMode")) {
+			// Only kept, and only since Director 11.5
+			static const char *const modes[] = { "default", "multiSample2x", "multiSample4x", "multiSample6x", "multiSample8x", "multiSample16x" };
+			for (auto &mode : modes)
+				if (g_director->getVersion() >= 1150 && value.type == SYMBOL && value.u.s->equalsIgnoreCase(mode))
+					_spriteProps[propName] = makeSymbol(mode);
 			return;
 		}
 		_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
