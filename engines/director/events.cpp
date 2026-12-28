@@ -390,12 +390,6 @@ bool Movie::processSysEvent(Common::Event &event) {
 			if (!spriteId && !getMainLingoArch()->primaryEventHandlers.contains(kEventMouseDown))
 				_window->skipOverviewColumn();
 
-			if (g_director->getVersion() >= 600) {
-				if (_lastClickedSpriteId && _lastClickedSpriteId != spriteId) {
-					processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
-				}
-			}
-
 			// FIXME: Check if these are tracked with the right mouse button
 			_lastEventTime = g_director->getMacTicks();
 			_lastClickTime2 = _lastClickTime;
@@ -462,6 +456,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(_lastClickedSpriteId, pos, false);
+			if (g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId)
+				processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
 			result = processInputEvent(ev, 0, pos);
 
 			// D5 has special behavior here

@@ -155,8 +155,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 		if (event.event == kEventMouseDown || event.event == kEventRightMouseDown) {
 			_lastClickedSpriteId = spriteId; // the clickOn
 		} else 	if (event.event == kEventMouseUp || event.event == kEventRightMouseUp) {
-			// Do not override when clicked on Score
-			if (spriteId)
+			// Do not override when clicked on Score. D6 needs a pressed sprite, since D7 it stays that one
+			if (spriteId && (_vm->getVersion() < 600 || (_vm->getVersion() < 700 && _currentMouseDownChannelId)))
 				_lastClickedSpriteId = spriteId;
 		}
 
@@ -325,7 +325,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			} else {
 				// clickOn must reflect the release sprite so drop-target scripts
 				// can identify the channel
-				if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && event.channelId)
+				if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && event.channelId && _vm->getVersion() < 700)
 					_lastClickedSpriteId = event.channelId;
 
 				Frame *currentFrame = _score->_currentFrame;
@@ -393,7 +393,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
 				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) ||
 				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame) ||
-				(event.event == kEventCuePassed)) {
+				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) ||
+				// Released on another sprite. D4 has the test above
+				(((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) && _vm->getVersion() >= 600 && _currentMouseDownChannelId && event.channelId != _currentMouseDownChannelId)) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
@@ -492,7 +494,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 	}
 }
 
-void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targetId, Common::Point pos) {
+void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targetId, Common::Point pos, bool isImmediate) {
 	if (_nextEventId < 0)
 		_nextEventId = 0;
 	_nextEventId++;
@@ -510,7 +512,9 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		if (targetId != 0) {
 			pointedSpriteId = targetId;
 		} else if (event != kEventPrepareFrame) {
-			pointedSpriteId = _score->getMouseSpriteIDFromPos(pos);
+			// Without a pressed sprite the release only reaches the frame
+			if ((event != kEventMouseUp && event != kEventRightMouseUp) || _currentMouseDownChannelId || isImmediate)
+				pointedSpriteId = _score->getMouseSpriteIDFromPos(pos);
 		}
 	}
 
@@ -670,9 +674,11 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 					for (uint i = 0; i < channel->getScriptInstances().size(); i++)
 						queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId, i));
 
+					if (event == kEventMouseUpOutSide)
+						queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
 					if (event == kEventBeginSprite || event == kEventEndSprite || event == kEventMouseUpOutSide
 							|| event == kEventPrepareFrame) {
-						// These events do not go any further than the sprite behaviors
+						// These events do not go any further
 						break;
 					}
 				} else {
@@ -751,7 +757,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	// Since D6 a sprite can have several behaviors, all of them get the mouseDown first
 	if (event == kEventMouseDown && _currentMouseDownSpriteImmediate) {
 		_currentMouseDownSpriteImmediate = false;
-		queueEvent(queue, kEventMouseUp, targetId, pos);
+		queueEvent(queue, kEventMouseUp, targetId, pos, true);
 		_currentMouseDownSpriteImmediate = true;
 	}
 
