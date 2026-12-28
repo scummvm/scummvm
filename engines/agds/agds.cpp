@@ -701,13 +701,11 @@ Common::Error AGDSEngine::run() {
 						if (lclick) {
 							if (_currentCharacter && _currentCharacter->active() && _currentScreen && _currentScreen->region()) {
 								auto &region = _currentScreen->region();
-								if (region->walkPointInside(_mouse) > 0 && skipPreviousUserAction()) {
-									_currentCharacter->moveTo(Common::String(), _mouse, -1, true);
+								Common::Point target = _mouse + _currentScreen->scrollPosition();
+								if (region->walkPointInside(target) > 0 && skipPreviousUserAction()) {
+									_currentCharacter->moveTo(Common::String(), target, -1, true);
 								}
 							}
-							auto scroll = _currentScreen->scrollPosition();
-							scroll.x += _mouse.x - g_system->getWidth() / 2;
-							_currentScreen->scrollTo(scroll);
 						}
 					}
 				}
@@ -1058,6 +1056,8 @@ void AGDSEngine::tell(Process &process, const Common::String &regionName, Common
 	} else {
 		RegionPtr region = loadRegion(regionName);
 		pos = region->center;
+		if (_currentScreen)
+			pos -= _currentScreen->scrollPosition();
 	}
 
 	if (text.empty())

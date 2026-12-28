@@ -63,6 +63,8 @@ class Screen {
 	ObjectPtr _object;
 	Object *_background;
 	Common::Point _scroll;
+	bool _centered;
+	int _directionX, _directionY;
 	Common::String _name;
 	ScreenLoadingType _loadingType;
 	Common::String _previousScreen;
@@ -142,6 +144,9 @@ public:
 		return _animations;
 	}
 	void scrollTo(Common::Point scroll);
+	void centerOnce(Common::Point pos);
+	void keepInView(Common::Point pos);
+	void follow(Common::Point pos, int direction, Common::Point step);
 	Common::Point scrollPosition() const {
 		return _scroll;
 	}

@@ -78,6 +78,9 @@ class Character {
 
 		Common::String filename;
 		Common::Array<Frame> frames;
+
+		int averageStepX() const;
+		int averageStepY() const;
 	};
 	Common::HashMap<uint, AnimationDescription> _animations;
 	const AnimationDescription *_description;
@@ -110,6 +113,9 @@ class Character {
 
 	bool animate(int animIndex, int speed, bool jokes);
 	void interrupt();
+	int frameCount(int phase) const;
+	bool leaveAlmostDone() const;
+	Common::Point scrollStep() const;
 	void releaseWaiting();
 	float perspectiveScale() const;
 	Common::Point animationPosition() const;
@@ -220,11 +226,7 @@ public:
 		_phase = phase;
 	}
 
-	void position(Common::Point pos) {
-		// placing the character cancels any walk in progress
-		cancelWalk();
-		_pos = pos;
-	}
+	void position(Common::Point pos);
 
 	void cancelWalk() {
 		_walkState = kWalkIdle;

@@ -25,6 +25,7 @@
 #include "agds/object.h"
 #include "agds/region.h"
 #include "agds/resourceManager.h"
+#include "agds/systemVariable.h"
 #include "common/array.h"
 #include "common/debug.h"
 #include "common/stream.h"
@@ -131,14 +132,72 @@ void Character::visible(bool visible) {
 void Character::addToScreen() {
 	auto screen = _engine->getCurrentScreen();
 	RegionPtr region = screen ? screen->region() : RegionPtr();
-	if (_onScreen || !region || region->empty())
+	if (!region || region->empty())
 		return;
 
-	if (region->walkPointInside(_pos) < 1)
-		_pos = region->center;
-	_onScreen = true;
-	if (!_animation)
-		direction(_direction < 0 ? 0 : _direction);
+	if (!_onScreen) {
+		if (region->walkPointInside(_pos) < 1)
+			_pos = region->center;
+		_onScreen = true;
+		if (!_animation)
+			direction(_direction < 0 ? 0 : _direction);
+	}
+	screen->centerOnce(_pos);
+}
+
+void Character::position(Common::Point pos) {
+	cancelWalk();
+	_pos = pos;
+
+	auto screen = _engine->getCurrentScreen();
+	if (_onScreen && screen)
+		screen->keepInView(_pos);
+}
+
+int Character::frameCount(int phase) const {
+	const AnimationDescription *desc = animationDescription(animIndexFor(_direction, phase));
+	return desc ? (int)desc->frames.size() : 0;
+}
+
+bool Character::leaveAlmostDone() const {
+	if (_pathIndex < _path.size())
+		return false;
+
+	return _cyclesA * frameCount(1) + _cyclesB * frameCount(2) < 21;
+}
+
+int Character::AnimationDescription::averageStepX() const {
+	if (frames.empty())
+		return 0;
+
+	int total = 0, last = 0;
+	for (auto &frame : frames) {
+		total += ABS(frame.x - last);
+		last = frame.x;
+	}
+	return total / (int)frames.size();
+}
+
+int Character::AnimationDescription::averageStepY() const {
+	if (frames.empty())
+		return 0;
+
+	int total = 0, last = 0;
+	for (auto &frame : frames) {
+		total += ABS(frame.y - last);
+		last = frame.y;
+	}
+	return total / (int)frames.size();
+}
+
+Common::Point Character::scrollStep() const {
+	const float scale = perspectiveScale();
+	const int factor = _engine->getSystemVariable("scroll_factor")->getInteger() + 100;
+	const AnimationDescription *side = animationDescription(animIndexFor(4, phased() ? 3 : 0));
+	const AnimationDescription *up = animationDescription(animIndexFor(0, phased() ? 3 : 0));
+	int x = (int)((side ? side->averageStepX() : 0) * scale) * factor / 100 + 1;
+	int y = (int)((up ? up->averageStepY() : 0) * scale) + 1;
+	return Common::Point(x, y);
 }
 
 void Character::interrupt() {
@@ -1052,6 +1111,10 @@ void Character::tick(bool reactivate) {
 
 	if (_walkState != kWalkIdle && !_jokes)
 		loadWalkAnim();
+
+	auto screen = _engine->getCurrentScreen();
+	if (screen && _onScreen && walking() && _walkState != kWalkTurning && !_jokes)
+		screen->follow(_pos, _direction, scrollStep());
 
 	if (_animation) {
 		_animation->scale(perspectiveScale());

@@ -39,7 +39,7 @@ int Screen::AnimationZCompare(const ScreenAnimationDesc &a, const ScreenAnimatio
 	return b.animation->z() - a.animation->z();
 }
 
-Screen::Screen(AGDSEngine *engine, ObjectPtr object, ScreenLoadingType loadingType, const Common::String &prevScreen) : _engine(engine), _object(object), _background(nullptr),
+Screen::Screen(AGDSEngine *engine, ObjectPtr object, ScreenLoadingType loadingType, const Common::String &prevScreen) : _engine(engine), _object(object), _background(nullptr), _centered(false), _directionX(0), _directionY(0),
 																														_name(object->getName()), _loadingType(loadingType), _previousScreen(prevScreen),
 																														_children(&ObjectZCompare), _animations(&AnimationZCompare), _applyingPatch(false),
 																														_characterNear(g_system->getHeight()), _characterFar(g_system->getHeight()), _fade(0),
@@ -68,7 +68,6 @@ void Screen::scrollTo(Common::Point scroll) {
 
 	auto rect = _background->getRect();
 	int w = rect.width(), h = rect.height();
-	debug("picture size %dx%d", w, h);
 	if (scroll.x + windowW > w)
 		scroll.x = w - windowW;
 	if (scroll.y + windowH > h)
@@ -80,6 +79,58 @@ void Screen::scrollTo(Common::Point scroll) {
 
 	debug("setting scroll to %d,%d", scroll.x, scroll.y);
 	_scroll = scroll;
+}
+
+void Screen::centerOnce(Common::Point pos) {
+	if (_centered || !_background)
+		return;
+
+	_centered = true;
+	scrollTo(pos - Common::Point(g_system->getWidth() / 2, g_system->getHeight() / 2));
+}
+
+void Screen::keepInView(Common::Point pos) {
+	Common::Rect view(g_system->getWidth(), g_system->getHeight());
+	view.moveTo(_scroll);
+	if (!view.contains(pos))
+		scrollTo(pos - Common::Point(view.width() / 2, view.height() / 2));
+}
+
+void Screen::follow(Common::Point pos, int direction, Common::Point step) {
+	const int width = g_system->getWidth();
+	const int height = g_system->getHeight();
+	const int marginX = width * 2 / 5;
+	const int marginY = height / 4;
+	const int right = width - pos.x + _scroll.x;
+	const int bottom = height - pos.y + _scroll.y;
+	Common::Point scroll = _scroll;
+
+	if (pos.x < _scroll.x) {
+		_directionX = 0;
+	} else if ((right < marginX || _directionX > 0) && right > 0 && direction > 0 && direction < 8) {
+		scroll.x += step.x;
+		_directionX = 1;
+	} else if ((right > width - marginX || _directionX < 0) && direction > 8) {
+		scroll.x -= step.x;
+		_directionX = -1;
+	} else {
+		_directionX = 0;
+	}
+
+	if (pos.y < _scroll.y) {
+		_directionY = 0;
+	} else if ((bottom < marginY || _directionY > 0) && bottom > 0 && direction > 4 && direction < 12) {
+		scroll.y += step.y;
+		_directionY = 1;
+	} else if ((bottom > height - marginY || _directionY < 0) && (direction < 4 || direction > 12)) {
+		scroll.y -= step.y;
+		_directionY = -1;
+	} else {
+		_directionY = 0;
+	}
+
+	if (scroll != _scroll)
+		scrollTo(scroll);
 }
 
 float Screen::getZScale(int y) const {
@@ -294,7 +345,7 @@ Common::Array<ObjectPtr> Screen::find(Common::Point pos) const {
 	}
 	Character *character = _engine->currentCharacter();
 	if (character) {
-		if (character->pointIn(pos - _scroll)) {
+		if (character->pointIn(pos + _scroll)) {
 			objects.insert_at(0, character->object());
 		}
 	}
