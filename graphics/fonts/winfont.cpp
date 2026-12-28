@@ -263,7 +263,7 @@ bool WinFont::loadFromFNT(Common::SeekableReadStream &stream) {
 	_maxWidth = stream.readUint16LE();
 	_firstChar = stream.readByte();
 	_lastChar = stream.readByte();
-	_defaultChar = stream.readByte();
+	_defaultChar = _firstChar + stream.readByte();	// Relative to the first one
 	/* byte breakChar = */ stream.readByte();
 	/* uint16 widthBytes = */ stream.readUint16LE();
 	/* uint32 device = */ stream.readUint32LE();
