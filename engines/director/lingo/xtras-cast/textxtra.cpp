@@ -2747,8 +2747,11 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
 		return CastMember::getProp(propName);
 
+	// What the box shows
 	Graphics::Surface *image = getRGBImage();
-	const Datum result(new ImageObject(*image));
+	Graphics::ManagedSurface shown(image->w, MAX<int>(_initialRect.height(), 1), image->format);
+	shown.simpleBlitFrom(*image, Common::Rect(0, MIN<int>(getScrollTop(), image->h), image->w, MIN<int>(getScrollTop() + shown.h, image->h)), Common::Point(0, 0));
+	const Datum result(new ImageObject(shown.rawSurface()));
 	image->free();
 	delete image;
 	return result;
@@ -2794,9 +2797,11 @@ Datum TextXtraCastMember::getField(int field) {
 		break;
 	case kTheHeight:
 	case kTheRect: {
-		// Not of the box, this is the pageHeight
+		// Not of the box, this is the pageHeight. Only the rect of fixed boxes is, since Director 11
 		load();
-		const int height = _settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust ? _initialRect.height() : getTextHeight();
+		const bool isBox = _settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust ||
+			(field == kTheRect && _settings[TextXtra::kBoxType] == TextXtra::kBoxFixed && g_director->getVersion() >= 1100);
+		const int height = isBox ? _initialRect.height() : getTextHeight();
 		if (field == kTheHeight)
 			d = height;
 		else
