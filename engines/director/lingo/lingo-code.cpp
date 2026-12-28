@@ -2149,6 +2149,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (!useBuiltin && g_lingo->_state->me.type == OBJECT) {
 		AbstractObject *target = g_lingo->_state->me.u.obj;
 		funcSym = target->getMethod(name);
+		// The predefined methods of factories start with an "m", so "put" is the command and not mPut
+		if (funcSym.type == HBLTIN && (target->getObjType() & (kFactoryObj | kXObj)) && !name.hasPrefixIgnoreCase("m"))
+			funcSym = Symbol();
 		if (funcSym.type != VOIDSYM) {
 			call(funcSym, nargs, allowRetVal);
 			return;
