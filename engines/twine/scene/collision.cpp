@@ -571,6 +571,9 @@ bool Collision::fullWorldColBrick(int32 x, int32 y, int32 z, const IVec3 &oldPos
 int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) const {
 	int32 index = extra->sprite;
 	const BoundingBox *bbox = _engine->_resources->getSpriteBounds(index).bbox(index);
+	if (!bbox) {
+		return -1;
+	}
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 
@@ -579,6 +582,9 @@ int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) cons
 		if (i != extraIdx && extraTest->sprite != -1) {
 			++index;
 			const BoundingBox *testbbox = _engine->_resources->getSpriteBounds(index).bbox(index);
+			if (!testbbox) {
+				continue;
+			}
 			const IVec3 minsTest = testbbox->mins + extraTest->pos;
 			const IVec3 maxsTest = testbbox->maxs + extraTest->pos;
 

@@ -1434,7 +1434,7 @@ void Extra::gereExtras() {
 
 			if (process) {
 				const BoundingBox *bbox = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
-				extra->pos.y = (_engine->_collision->_collision.y * SIZE_BRICK_Y) + SIZE_BRICK_Y - bbox->mins.y;
+				extra->pos.y = (_engine->_collision->_collision.y * SIZE_BRICK_Y) + SIZE_BRICK_Y - (bbox ? bbox->mins.y : 0);
 				extra->type &= ~(ExtraType::STOP_COL | ExtraType::FLY);
 				continue;
 			}
