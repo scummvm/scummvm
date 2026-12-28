@@ -769,12 +769,10 @@ void Insane::actor02Reaction(int32 buttons) {
 				}
 				break;
 			case INV_MACE:
-				if (!_actor[1].kicking || _actor[1].field_44)
-					if (actor1StateFlags(_actor[1].act[2].state)) {
-						smlayer_setActorFacing(0, 2, 20, 180);
-						_actor[0].act[2].state = 106;
-						break;
-					}
+				if ((_actor[1].kicking || _actor[1].field_44) && actor1StateFlags(_actor[1].act[2].state))
+					_actor[1].act[2].state = 106;
+				smlayer_setActorFacing(0, 2, 20, 180);
+				_actor[0].act[2].state = 16;
 				break;
 			default:
 				smlayer_setActorFacing(0, 2, 20, 180);

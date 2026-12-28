@@ -1778,7 +1778,7 @@ void Insane::actor12Reaction(int32 buttons) {
 		smlayer_setActorLayer(1, 2, 4);
 		_actor[1].weaponClass = 1;
 		_actor[1].kicking = true;
-		if (_actor[1].act[2].frame >= 1) {
+		if (_actor[0].act[2].frame >= 1) { // sic, Ben's frame
 			switch (_actor[0].weapon) {
 			case INV_CHAIN:
 			case INV_CHAINSAW:
@@ -2716,8 +2716,6 @@ void Insane::actor13Reaction(int32 buttons) {
 	}
 }
 
-
-// FIXME: this is exact actor00Reaction. Combine
 void Insane::actor10Reaction(int32 buttons) {
 	int32 tmpx, tmpy;
 
@@ -2767,7 +2765,7 @@ void Insane::actor10Reaction(int32 buttons) {
 	default:
 		break;
 	}
-	tmpx = _actor[1].x + _actor[1].x1;
+	tmpx = _actor[1].x;
 	tmpy = _actor[1].y + _actor[1].y1;
 
 	if (_actor[1].act[0].room)
@@ -2799,7 +2797,7 @@ int32 Insane::actionEnemy() {
 	if (_actor[1].speed < -8)
 		_actor[1].speed = -8;
 
-	_actor[1].x += _actor[0].speed;
+	_actor[1].x += _actor[1].speed;
 
 	if (_actor[1].x > 250)
 		_actor[1].x--;
@@ -2822,7 +2820,6 @@ int32 Insane::actionEnemy() {
 
 	if (_actor[1].x < 0) {
 		_actor[1].x = 0;
-		_actor[1].x1 = -_actor[1].x1;
 		_actor[1].damage++;
 	} else if (_actor[1].x > 310) {
 		_actor[1].x1 = -_actor[1].x1;
