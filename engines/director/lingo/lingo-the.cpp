@@ -311,6 +311,7 @@ const TheEntityField fields[] = {
 
 	// Common cast fields
 	{ kTheCast,		"antiAlias",	kTheAntiAlias,	500 },//					D5 p (?), documented in D7
+	{ kTheCast,		"autoHilite",	kTheAutoHilite,	700 },//						D7 p
 	{ kTheCast,		"backColor",	kTheBackColor,	400 },//				D4 p
 	{ kTheCast,		"castLibNum",	kTheCastLibNum,	500 },// 					D5 p
 	{ kTheCast,		"castType",		kTheCastType,	400 },//				D4 p
@@ -336,6 +337,7 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"purgePriority",kThePurgePriority,400 },//				D4 p // 0 Never purge, 1 Purge Last, 2 Purge next, 2 Purge normal
 	{ kTheCast,		"scriptText",	kTheScriptText,	400 },//				D4 p
 	{ kTheCast,		"size",			kTheSize,		300 },//		D3.1 p
+	{ kTheCast,		"thumbnail",	kTheThumbnail,	700 },//						D7 p
 	{ kTheCast,		"type",			kTheType,		500 },//					D5 p
 	{ kTheCast,		"width",		kTheWidth,		400 },//				D4 p
 
@@ -412,6 +414,7 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"filled",		kTheFilled,		500 },//					D5 p
 	{ kTheCast,		"lineSize",		kTheLineSize,	500 },//					D5 p
 	{ kTheCast,		"pattern",		kThePattern,	500 },//					D5 p
+	{ kTheCast,		"lineDirection",kTheLineDirection,700 },//							D7 p
 	{ kTheCast,		"shapeType",	kTheShapeType,	500 },//					D5 p
 
 	// SoundCastMember fields

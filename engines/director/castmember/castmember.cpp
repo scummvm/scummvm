@@ -171,6 +171,7 @@ void CastMember::setProp(const Common::String &propName, const Datum &value, boo
 
 bool CastMember::hasField(int field) {
 	switch (field) {
+	case kTheAutoHilite:
 	case kTheBackColor:
 	case kTheCastLibNum:
 	case kTheCastType:
@@ -193,6 +194,7 @@ bool CastMember::hasField(int field) {
 	case kThePurgePriority:
 	case kTheScriptText:
 	case kTheSize:
+	case kTheThumbnail:
 	case kTheType:
 	case kTheWidth:
 		return true;
@@ -210,11 +212,25 @@ Datum CastMember::getField(int field) {
 		warning("CastMember::getField(): CastMember info for %d not found", _castId);
 
 	switch (field) {
+	case kTheAutoHilite:
+		d = _type == kCastButton || (_type == kCastBitmap && castInfo && castInfo->autoHilite) ? 1 : 0;
+		break;
+
 	case kTheBackColor:
 		d = g_director->getColorIndex(getBackColor());
 		break;
 	case kTheCastLibNum:
 		d = _cast->_castLibID;
+		break;
+
+	case kTheThumbnail:
+		// Only the authoring program has them, also those which are set
+		if (g_director->getVersion() >= 1000) {
+			d.type = PICTUREREF;
+			d.u.picture = new PictureReference;
+		} else {
+			d = 0;
+		}
 		break;
 	case kTheCastType:
 	case kTheType:
@@ -315,6 +331,10 @@ void CastMember::setField(int field, const Datum &d) {
 		castInfo = _cast->addCastMemberInfo(_castId);
 
 	switch (field) {
+	case kTheAutoHilite:
+		g_lingo->lingoError("Cannot set this property");
+		return;
+
 	case kTheBackColor:
 		_cast->getCastMember(_castId)->setBackColor(g_director->transformColor(d.asInt()));
 		return;
@@ -342,6 +362,11 @@ void CastMember::setField(int field, const Datum &d) {
 	case kTheHilite:
 		_hilite = (bool)d.asInt();
 		setModified(true);
+		return;
+
+	case kTheThumbnail:
+		if (d.type != PICTUREREF && !d.isVoid() && !(d.type == INT && d.u.i == 0))
+			g_lingo->lingoError("Invalid parameter");
 		return;
 	case kTheName:
 		castInfo->name = d.asString();

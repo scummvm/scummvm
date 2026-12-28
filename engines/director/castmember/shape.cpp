@@ -101,6 +101,7 @@ void ShapeCastMember::setForeColor(uint32 fgCol) {
 bool ShapeCastMember::hasField(int field) {
 	switch (field) {
 	case kTheFilled:
+	case kTheLineDirection:
 	case kTheLineSize:
 	case kThePattern:
 	case kTheShapeType:
@@ -117,6 +118,10 @@ Datum ShapeCastMember::getField(int field) {
 	switch (field) {
 	case kTheFilled:
 		d = Datum((bool)_fillType);
+		break;
+
+	case kTheLineDirection:
+		d = Datum(_lineDirection == 6 ? 1 : 0);
 		break;
 	case kTheLineSize:
 		d = _lineThickness - 1;
@@ -158,6 +163,16 @@ void ShapeCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheFilled:
 		_fillType = d.asInt() ? 1 : 0;
+		_modified = true;
+		return;
+
+	case kTheLineDirection:
+		if (d.type != INT || (d.u.i != 0 && d.u.i != 1)) {
+			g_lingo->lingoError("Cannot set this property");
+			return;
+		}
+
+		_lineDirection = d.u.i ? 6 : 5;	// From the bottom left, or from the top left
 		_modified = true;
 		return;
 	case kTheLineSize:
