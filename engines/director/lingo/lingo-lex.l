@@ -173,7 +173,9 @@ static Common::String *readUntilNewline(const char **ptr) {
 %}
 
 identifier [_[:alpha:]][_\.[:alnum:]]*
+exponent [eE][+-]?[[:digit:]]+
 constfloat [[:digit:]]*\.[[:digit:]]*
+constexponent ([[:digit:]]+\.?[[:digit:]]*|\.[[:digit:]]+){exponent}
 constinteger [[:digit:]]+
 conststring \"[^\"\r\n]*\"
 operator [-+*/%^:,()><&\[\]]
@@ -340,6 +342,7 @@ xtras		{ count(); return tXTRAS; } // D5
 	}
 \.				{ count(); yylval.f = 0; return hasDotSyntax() ? tDOT : tFLOAT; }
 {constfloat}	{ count(); yylval.f = atof(yytext); return tFLOAT; }
+{constexponent}	{ count(); yylval.f = atof(yytext); return tFLOAT; }
 {constinteger}	{ count(); yylval.i = strtol(yytext, NULL, 10); return tINT; }
 {operator}		{ count(); return *yytext; }
 {newline}		{ count(); return '\n'; }
