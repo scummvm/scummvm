@@ -2314,8 +2314,9 @@ void LB::b_saveMovie(int nargs) {
 }
 
 void LB::b_setCallBack(int nargs) {
-	g_lingo->printSTUBWithArglist("b_setCallBack", nargs);
-	g_lingo->dropStack(nargs);
+	const Datum factory = g_lingo->pop();
+	const Datum xcmd = g_lingo->pop();
+	g_lingo->_xcmdCallBacks[xcmd.type == SYMBOL ? *xcmd.u.s : xcmd.asString()] = factory;
 }
 
 void LB::b_showResFile(int nargs) {
