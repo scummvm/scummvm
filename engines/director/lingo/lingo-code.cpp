@@ -2184,6 +2184,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		if (allowRetVal) {
 			if (g_lingo->_builtinFuncs.contains(name)) {
 				funcSym = g_lingo->_builtinFuncs[name];
+			} else if (g_director->getVersion() >= 1000 && g_lingo->_builtinCmds.contains(name)) {
+				funcSym = g_lingo->_builtinCmds[name];	// The value is VOID
 			}
 		} else {
 			if (g_lingo->_builtinCmds.contains(name)) {
@@ -2363,7 +2365,7 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 						g_lingo->push(Datum(0));	// Commands which change lists
 						return;
 					}
-					if (!hasError)
+					if (!hasError && (funcSym.type != CBLTIN || g_director->getVersion() < 1000))
 						g_lingo->lingoError("Builtin '%s' did not return value", funcSym.name->c_str());
 					g_lingo->pushVoid();
 				}

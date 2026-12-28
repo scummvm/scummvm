@@ -1150,7 +1150,7 @@ bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowR
 		g_lingo->_state->stack.remove_at(g_lingo->_state->stack.size() - nargs--);
 
 	// A handler of the same name does not replace the built-in one here
-	SymbolHash &builtins = allowRetVal ? g_lingo->_builtinFuncs : g_lingo->_builtinCmds;
+	SymbolHash &builtins = allowRetVal && g_lingo->_builtinFuncs.contains(method) ? g_lingo->_builtinFuncs : g_lingo->_builtinCmds;
 	if (builtins.contains(method))
 		LC::call(builtins[method], nargs, allowRetVal);
 	else
