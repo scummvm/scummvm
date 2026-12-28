@@ -2346,14 +2346,16 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			} else if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
-					// The value of a method nobody takes becomes the result, as with handlers
-					if (extra.type != VOID && target.type != VOID)
+					// A value nobody takes becomes the result, as with handlers
+					if (extra.type != VOID || funcSym.type == HBLTIN_LIST || funcSym.type == FBLTIN_LIST)
 						g_lingo->_theResult = extra;
-					else if (extra.type != VOID && funcSym.type != HBLTIN_LIST && funcSym.type != HBLTIN)
+					if (extra.type != VOID && target.type == VOID && funcSym.type != HBLTIN_LIST && funcSym.type != HBLTIN)
 						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
-				if (allowRetVal) {
+				if (!allowRetVal && funcSym.type == HBLTIN_LIST) {
+					g_lingo->_theResult = Datum(0);
+				} else if (allowRetVal) {
 					// After a script error there is none
 					const bool hasError = g_lingo->_abort || (g_lingo->_expectError && g_lingo->_caughtError);
 					if (!hasError && funcSym.type == HBLTIN_LIST) {

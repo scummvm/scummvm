@@ -2697,6 +2697,8 @@ static void callObjects(int nargs, bool ancestor) {
 
 	if (allowRetVal)
 		g_lingo->push(result);
+	else if (!result.isVoid())
+		g_lingo->_theResult = result;
 }
 
 void LB::b_call(int nargs) {
@@ -4639,6 +4641,8 @@ void LB::b_sendAllSprites(int nargs) {
 
 	if (allowRetVal)
 		g_lingo->push(result);
+	else
+		g_lingo->_theResult = result;
 }
 
 void LB::b_sendSprite(int nargs) {
@@ -4678,6 +4682,8 @@ void LB::b_sendSprite(int nargs) {
 
 	if (allowRetVal)
 		g_lingo->push(result);
+	else
+		g_lingo->_theResult = result;
 }
 
 void LB::b_spriteBox(int nargs) {
