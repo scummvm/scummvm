@@ -422,6 +422,7 @@ MODULE_OBJS = \
 	tnbt/statistics.o \
 	tnbt/text.o \
 	tnbt/ui.o \
+	tnbt/video.o \
 	tnbt/walk.o \
 	tnbt/scenes/scene.o \
 	tnbt/scenes/sound.o
