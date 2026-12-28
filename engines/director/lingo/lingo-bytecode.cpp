@@ -1436,7 +1436,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		if (startOffset < codeStoreOffset) {
 			warning("Function %d start offset is out of bounds!", i);
 			continue;
-		} else if (startOffset + length >= codeStoreOffset + codeStoreSize) {
+		} else if (startOffset + length > codeStoreOffset + codeStoreSize) {
 			warning("Function %d end offset is out of bounds", i);
 			continue;
 		}
@@ -1446,7 +1446,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		Common::HashMap<uint16, uint16> argMap;
 		if (argOffset < codeStoreOffset) {
 			warning("Function %d argument names start offset is out of bounds!", i);
-		} else if (argOffset + argCount*2 >= codeStoreOffset + codeStoreSize) {
+		} else if (argOffset + argCount*2 > codeStoreOffset + codeStoreSize) {
 			warning("Function %d argument names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d argument list:", i);
@@ -1484,7 +1484,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		Common::HashMap<uint16, uint16> varMap;
 		if (varOffset < codeStoreOffset) {
 			warning("Function %d variable names start offset is out of bounds!", i);
-		} else if (varOffset + varCount*2 >= codeStoreOffset + codeStoreSize) {
+		} else if (varOffset + varCount*2 > codeStoreOffset + codeStoreSize) {
 			warning("Function %d variable names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d variable list:", i);
