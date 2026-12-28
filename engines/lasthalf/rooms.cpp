@@ -1821,12 +1821,12 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y) && GameState::bathroomSelect == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::bathroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 1) {
 			r.targetRoom = 45;
 			r.incrementTurn = true;
 			return true;
@@ -1882,12 +1882,12 @@ public:
 	}
 
 	bool go(int x, int y, CommandResult &r) override {
-		if (_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y) && GameState::bathroomSelect == 0) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 0) {
 			r.targetRoom = 44;
 			r.incrementTurn = true;
 			return true;
 		}
-		if (GameState::bathroomSelect == 1 && _exitGlyphs[0].contains(x, y)) {
+		if ((_doorRects[0].contains(x, y) || _exitGlyphs[0].contains(x, y)) && GameState::bathroomSelect == 1) {
 			r.targetRoom = 45;
 			r.incrementTurn = true;
 			return true;
