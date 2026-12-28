@@ -505,8 +505,11 @@ QuickTimeDecoder::PanoTrackHandler::~PanoTrackHandler() {
 		_constructedPano->free();
 		delete _constructedPano;
 
-		_upscaledConstructedPano->free();
-		delete _upscaledConstructedPano;
+		// It is missing if the panorama was never drawn
+		if (_upscaledConstructedPano) {
+			_upscaledConstructedPano->free();
+			delete _upscaledConstructedPano;
+		}
 
 		if (_constructedHotspots) {
 			_constructedHotspots->free();
