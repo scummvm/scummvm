@@ -178,9 +178,10 @@ ObjectPtr Inventory::find(const Common::Point pos) const {
 	return {};
 }
 
-void Inventory::clear() {
-	for (uint i = 0; i < _entries.size(); ++i) {
-		_entries[i].reset();
+void Inventory::clear(int keepIndex) {
+	for (int i = 0; i < (int)_entries.size(); ++i) {
+		if (i != keepIndex)
+			_entries[i].reset();
 	}
 }
 

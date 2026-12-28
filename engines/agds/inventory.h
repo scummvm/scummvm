@@ -89,7 +89,7 @@ public:
 	ObjectPtr find(const Common::Point pos) const;
 
 	int free() const;
-	void clear();
+	void clear(int keepIndex = -1);
 
 	const EntriesType &entries() const {
 		return _entries;

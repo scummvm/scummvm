@@ -539,7 +539,7 @@ void Process::disableUser() {
 }
 
 void Process::userEnabled() {
-	bool enabled = _engine->userEnabled();
+	bool enabled = _engine->userEnabled() && !_engine->currentInventoryObject();
 	debug("userEnabled -> %d", enabled);
 	push(enabled);
 }
@@ -618,7 +618,6 @@ void Process::returnCurrentInventoryObject() {
 		_object->unlock();
 	}
 	_engine->inventory().add(object);
-	suspend();
 }
 
 void Process::attachInventoryObjectToMouse0() {
@@ -1455,7 +1454,12 @@ void Process::playFilm() {
 
 void Process::inventoryClear() {
 	debug("inventoryClear");
-	_engine->inventory().clear();
+	if (_engine->versionAtLeast(kAGDSVersionNibiru2511)) {
+		_engine->inventory().clear();
+	} else {
+		// Original engine keeps inventory slot 17 intact, checked on kAGDSVersionBlackMirror2296 (steam release/CD release)
+		_engine->inventory().clear(17);
+	}
 }
 
 void Process::inventoryAddObject() {
