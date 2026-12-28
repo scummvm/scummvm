@@ -417,6 +417,7 @@ MODULE_OBJS = \
 	tnbt/dialogue.o \
 	tnbt/engine.o \
 	tnbt/font.o \
+	tnbt/graphics.o \
 	tnbt/room.o \
 	tnbt/statistics.o \
 	tnbt/text.o \
