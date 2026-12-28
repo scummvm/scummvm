@@ -46,7 +46,7 @@ void KiSkullMazeModel::reset(uint32 seed, uint startCell) {
 }
 
 byte KiSkullMazeModel::cellState(uint cell) const {
-	return cell < kCellCount ? _cells[cell] : kSkull;
+	return cell < kCellCount ? _cells[cell] : (byte)kSkull;
 }
 
 void KiSkullMazeModel::setCellState(uint cell, byte state) {
