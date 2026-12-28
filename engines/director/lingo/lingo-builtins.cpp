@@ -860,10 +860,16 @@ void LB::b_sqrt(int nargs) {
 	Datum res;
 	if (d.type == INT) {
 		// integer input returns the sqrt rounded to the nearest int
-		res = Datum((int)round(sqrt(d.asInt())));
+		if (d.u.i >= 0)
+			res = Datum((int)round(sqrt(d.u.i)));
+		else if (g_director->getVersion() < 700)
+			res = Datum(g_director->getVersion() < 400 ? (int)0x80000000 : g_director->getVersion() < 500 ? 0x7fffffff : 0);
+		else
+			res = Datum(sqrt(-1.0));
 	} else if (d.type == FLOAT) {
 		// float input returns float output
-		res = Datum(sqrt(d.asFloat()));
+		const bool isZero = d.u.f < 0 && g_director->getVersion() >= 500 && g_director->getVersion() < 700;
+		res = Datum(isZero ? 0.0 : sqrt(d.u.f));
 	} else if (d.type == STRING) {
 		// string input attempts to coerce to float, else crash
 		Common::String src = d.asString();
