@@ -58,6 +58,8 @@ MODULE_OBJS = \
 	deskacc/gustavo.o \
 	deskacc/kerry.o \
 	deskacc/lesson.o \
+	flash/movie.o \
+	flash/player.o \
 	flash/raster.o \
 	lingo/lingo.o \
 	lingo/lingo-audiofilter.o \

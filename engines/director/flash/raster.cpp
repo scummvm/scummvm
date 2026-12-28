@@ -424,7 +424,7 @@ uint32 Raster::getColor(Paint &paint, int x, int y) const {
 		return paint.row[x];
 
 	const Common::Point32 place = paint.toPaint.apply(Common::Point32(x << 8, y << 8), 0x7fffffff);
-	const int index = paint.type == Paint::kLinearGradient ? (place.x >> 15) + 128 : (int)(hypot(place.x, place.y) / (1 << 14));
+	const int index = paint.type == Paint::kLinearGradient ? (place.x >> 15) + 128 : (int)hypot(place.x >> 14, place.y >> 14);
 	paint.rowNumbers[x] = y;
 	return paint.row[x] = paint.ramp[CLIP(index, 0, 256)];
 }
