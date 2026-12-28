@@ -149,14 +149,14 @@ static StyleRun readStyle(XMEDReader &reader, const Common::Array<Common::String
 	return style;
 }
 
-static Common::Array<Common::String> readFonts(XMEDReader reader, uint count) {
+static Common::Array<Common::String> readFonts(XMEDReader reader, uint count, Common::CodePage encoding) {
 	Common::Array<Common::String> fonts;
 	for (uint i = 0; i < count; i++) {
 		// 64 bytes with the length and the name, and another name
 		const Common::String name = reader.readString();
 		reader.readString();
 		reader.skipNumbers(kXMEDFontSize);
-		fonts.push_back(name.empty() ? name : Common::String(name.c_str() + 1, MIN<uint>((byte)name[0], strlen(name.c_str() + 1))));
+		fonts.push_back(name.empty() ? name : Common::U32String(name.c_str() + 1, MIN<uint>((byte)name[0], strlen(name.c_str() + 1)), encoding).encode(Common::kUtf8));
 	}
 	return fonts;
 }
@@ -222,7 +222,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	for (auto &it : document.bgColor)
 		it = records[kXMEDDocument].readNumber() >> 8;
 
-	const Common::Array<Common::String> fonts = readFonts(records[kXMEDFonts], counts[kXMEDFonts]);
+	const Common::Array<Common::String> fonts = readFonts(records[kXMEDFonts], counts[kXMEDFonts], encoding);
 
 	Common::Array<StyleRun> styles;
 	records[kXMEDStyles].readNumber();
@@ -362,7 +362,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	Common::Array<Common::String> fonts;
 	Common::Array<Common::Array<int32> > fontNumbers;
 	{
-		const Common::Array<Common::String> names = readFonts(oldFonts.reader, oldFonts.count);
+		const Common::Array<Common::String> names = readFonts(oldFonts.reader, oldFonts.count, encoding);
 		for (const auto &it : names) {
 			oldFonts.reader.readString();
 			oldFonts.reader.readString();
@@ -516,8 +516,9 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	XMEDWriter fontWriter;
 	for (uint i = 0; i < fonts.size(); i++) {
 		byte name[64] = {};
-		name[0] = MIN<uint>(fonts[i].size(), 62);
-		memcpy(name + 1, fonts[i].c_str(), name[0]);
+		const Common::String encoded = Common::U32String(fonts[i], Common::kUtf8).encode(encoding);
+		name[0] = MIN<uint>(encoded.size(), 62);
+		memcpy(name + 1, encoded.c_str(), name[0]);
 		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
 		memset(name, 0, sizeof(name));
 		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
@@ -870,6 +871,8 @@ TextXtra::Document TextXtraCastMember::getDocument() const {
 	return document;
 }
 
+static const int kJapaneseFamily = 3;
+
 // The Liberation fonts are as wide as the usual ones of Windows
 static const struct {
 	const char *name;
@@ -878,7 +881,19 @@ static const struct {
 	{ "Times New Roman", 1 },
 	{ "Times", 1 },
 	{ "Courier New", 2 },
-	{ "Courier", 2 }
+	{ "Courier", 2 },
+	// The usual Japanese ones of Windows and of the Mac, in UTF-8
+	{ "\xef\xbc\xad\xef\xbc\xb3 \xe3\x82\xb4\xe3\x82\xb7\xe3\x83\x83\xe3\x82\xaf", kJapaneseFamily },
+	{ "\xef\xbc\xad\xef\xbc\xb3 \xef\xbc\xb0\xe3\x82\xb4\xe3\x82\xb7\xe3\x83\x83\xe3\x82\xaf", kJapaneseFamily },
+	{ "\xef\xbc\xad\xef\xbc\xb3 \xe6\x98\x8e\xe6\x9c\x9d", kJapaneseFamily },
+	{ "\xef\xbc\xad\xef\xbc\xb3 \xef\xbc\xb0\xe6\x98\x8e\xe6\x9c\x9d", kJapaneseFamily },
+	{ "MS Gothic", kJapaneseFamily },
+	{ "MS PGothic", kJapaneseFamily },
+	{ "MS UI Gothic", kJapaneseFamily },
+	{ "MS Mincho", kJapaneseFamily },
+	{ "MS PMincho", kJapaneseFamily },
+	{ "Osaka", kJapaneseFamily },
+	{ "Osaka\xef\xbc\x8d\xe7\xad\x89\xe5\xb9\x85", kJapaneseFamily }
 };
 
 // What comes with Windows, for missingFonts
@@ -896,6 +911,10 @@ static int getFontFamily(const Common::String &name) {
 }
 
 static Common::String getFontFile(const Common::String &name, bool isBold, bool isItalic) {
+	// shortcut: Mincho and the proportional fonts look like Gothic, and none is bold or italic
+	if (getFontFamily(name) == kJapaneseFamily)
+		return "VL-Gothic-Regular.ttf";
+
 	// The fonts of Windows, if the user has them
 	static const char *const windowsFiles[] = { "arial", "times", "cour" };
 	const Common::String file = Common::String::format("%s%s.ttf", windowsFiles[getFontFamily(name)], isBold ? isItalic ? "bi" : "bd" : isItalic ? "i" : "");
@@ -1049,9 +1068,9 @@ static const byte fontDescents[12][69] = {
 };
 
 // The metrics of the outlines, in 2048ths of the size
-static const int fontAscents[3] = { 1854, 1825, 1705 };
-static const int outlineDescents[3] = { 434, 443, 615 };
-static const int outlineLineGaps[3] = { 67, 87, 0 };
+static const int fontAscents[4] = { 1854, 1825, 1705, 1760 };
+static const int outlineDescents[4] = { 434, 443, 615, 288 };
+static const int outlineLineGaps[4] = { 67, 87, 0, 0 };
 
 // How far the characters are moved down
 static int getBaselineShift(const TextXtra::StyleRun &style) {
@@ -1090,6 +1109,12 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 	}
 
 	const int family = getFontFamily(style.font), size = MAX(style.size, 1), entry = CLIP(size, 4, 72);
+	if (family == kJapaneseFamily) {
+		ascent = (size * fontAscents[family] + 1024) / 2048;
+		descent = size - ascent;
+		descent3D = descent - 1;
+		return;
+	}
 	const int row = family * 4 + (style.slant & Graphics::kMacFontBold ? 1 : 0) + (style.slant & Graphics::kMacFontItalic ? 2 : 0);
 	descent = (fontDescents[row][entry - 4] * size + entry / 2) / entry;
 	ascent = (fontHeights[row][entry - 4] * size + entry / 2) / entry - descent;
