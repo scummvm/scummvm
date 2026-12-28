@@ -875,6 +875,7 @@ void LC::cb_v4theentitypush() {
 					chunkType = kChunkItem;
 					break;
 				}
+				checkChunkSource(stringArg);
 				Datum chunkRef = LC::lastChunk(chunkType, stringArg);
 				switch (field) {
 				case kTheLast:

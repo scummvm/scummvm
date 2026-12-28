@@ -58,6 +58,7 @@ void c_within();
 Datum chunkRef(ChunkType type, int startChunk, int endChunk, const Datum &src);
 Datum lastChunk(ChunkType type, const Datum &src);
 Datum readChunkRef(const Datum &src);
+void checkChunkSource(const Datum &src);
 void c_of();
 void c_charToOfRef();
 void c_charToOf();

@@ -5796,24 +5796,28 @@ void LB::b_lineHeight(int nargs) {
 
 void LB::b_numberofchars(int nargs) {
 	Datum d = g_lingo->pop();
+	LC::checkChunkSource(d);
 	Datum chunkRef = LC::lastChunk(kChunkChar, d);
 	g_lingo->push(chunkRef.u.cref->startChunk);
 }
 
 void LB::b_numberofitems(int nargs) {
 	Datum d = g_lingo->pop();
+	LC::checkChunkSource(d);
 	Datum chunkRef = LC::lastChunk(kChunkItem, d);
 	g_lingo->push(chunkRef.u.cref->startChunk);
 }
 
 void LB::b_numberoflines(int nargs) {
 	Datum d = g_lingo->pop();
+	LC::checkChunkSource(d);
 	Datum chunkRef = LC::lastChunk(kChunkLine, d);
 	g_lingo->push(chunkRef.u.cref->startChunk);
 }
 
 void LB::b_numberofwords(int nargs) {
 	Datum d = g_lingo->pop();
+	LC::checkChunkSource(d);
 	Datum chunkRef = LC::lastChunk(kChunkWord, d);
 	g_lingo->push(chunkRef.u.cref->startChunk);
 }

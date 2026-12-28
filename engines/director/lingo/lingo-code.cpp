@@ -1324,8 +1324,18 @@ Datum LC::readChunkRef(const Datum &src) {
 	return ref;
 }
 
+// Only texts have chunks which can be read, other values are not converted
+void LC::checkChunkSource(const Datum &src) {
+	if (src.type == CHUNKREF)
+		return checkChunkSource(src.u.cref->source);
+	const Datum value = src.isVarRef() ? g_lingo->varFetch(src) : src;
+	if (value.type != STRING && !value.isRef())
+		g_lingo->lingoError("String expected");
+}
+
 void LC::c_of() {
 	Datum src = g_lingo->pop();
+	checkChunkSource(src);
 	Datum ref = readChunkRef(src);
 	g_lingo->push(ref.eval());
 }
@@ -1346,6 +1356,7 @@ void LC::c_charToOfRef() {
 }
 
 void LC::c_charToOf() {
+	checkChunkSource(g_lingo->peek(0));
 	LC::c_charToOfRef();
 	Datum ref = g_lingo->pop();
 	g_lingo->push(ref.eval());
@@ -1367,6 +1378,7 @@ void LC::c_itemToOfRef() {
 }
 
 void LC::c_itemToOf() {
+	checkChunkSource(g_lingo->peek(0));
 	LC::c_itemToOfRef();
 	Datum ref = g_lingo->pop();
 	g_lingo->push(ref.eval());
@@ -1388,6 +1400,7 @@ void LC::c_lineToOfRef() {
 }
 
 void LC::c_lineToOf() {
+	checkChunkSource(g_lingo->peek(0));
 	LC::c_lineToOfRef();
 	Datum ref = g_lingo->pop();
 	g_lingo->push(ref.eval());
@@ -1409,6 +1422,7 @@ void LC::c_wordToOfRef() {
 }
 
 void LC::c_wordToOf() {
+	checkChunkSource(g_lingo->peek(0));
 	LC::c_wordToOfRef();
 	Datum ref = g_lingo->pop();
 	g_lingo->push(ref.eval());
