@@ -24,6 +24,7 @@
 #include "lasthalf/font.h"
 #include "lasthalf/graphics.h"
 #include "lasthalf/room.h"
+#include "lasthalf/sound.h"
 
 #include "common/system.h"
 #include "common/events.h"
@@ -32,11 +33,6 @@
 #include "common/path.h"
 #include "common/serializer.h"
 #include "common/util.h"
-#ifdef USE_VORBIS
-#include "audio/decoders/vorbis.h"
-#endif
-#include "audio/audiostream.h"
-#include "audio/mixer.h"
 #include "engines/util.h"
 #include "graphics/palette.h"
 #include "graphics/paletteman.h"
@@ -77,29 +73,6 @@ static const char kMsgPlayAgain[] = "Would you like to play again? [Y/N]";
 // Backwards compatibility is not supported at this stage.
 static const uint32 kSaveVersion = 0;
 
-// Voice lines, originally availabe through the Covox Speech Thing.
-// Recorded from the original game and provided via an optional
-// data file, lh1sounds.ogg. The file contains multiple samples,
-// start and stop times for each sample are recorded below
-enum VoiceLine {
-	kVoiceWelcome = 0,  // Title screen (Laugh, Welcome, title melody)
-	kVoiceNoescape,     // Room 28 death sound
-	kVoiceGoodEvening,  // Room 1 (opening the front door)
-	kVoiceOnlyFools,    // Room 32 (opening the secret bookcase door)
-	kVoiceScream        // Scream played after 40 turns
-};
-struct VoicePart {
-	uint32 startMs;
-	uint32 durationMs;
-};
-static const VoicePart kVoiceParts[] = {
-	{ 0,     22300 },  // kVoiceWelcome:      0.000s, 22.300s long
-	{ 22300,  5737 },  // kVoiceNoescape:    22.300s,  5.737s long
-	{ 28037,  4706 },  // kVoiceGoodEvening: 28.037s,  4.706s long
-	{ 32743,  5883 },  // kVoiceOnlyFools:   32.743s,  5.883s long
-	{ 38626,  4015 }   // kVoiceScream:      38.626s,  4.015s long
-};
-
 // Animation ticks in milliseconds. The original engine's animation
 // speed was tied to CPU cycles and varied between machines.
 // This value is chosen more or less arbitrarily.
@@ -134,6 +107,10 @@ LasthalfEngine::~LasthalfEngine() {
 }
 
 Common::Error LasthalfEngine::run() {
+	// Load the optional voice lines (lh1sounds.ogg) into memory once;
+	// silent when the file is absent or Vorbis support is disabled.
+	Sound::init();
+
 	// Initialize graphics: 640x350, 8bpp CLUT (EGA palette indexes)
 	Graphics::PixelFormat format = Graphics::PixelFormat::createFormatCLUT8();
 	initGraphics(kScreenWidth, kScreenHeight, &format);
@@ -161,10 +138,10 @@ Common::Error LasthalfEngine::run() {
 
 	// Optional title voice line: the original queues its title tune (PLAY
 	// string DS:0x1eaa) at lm0x72e-0x731, right before printing "Press Any
-	// Key To Begin." (lm0x743). Missing file = silent. Registered under
-	// _titleSoundHandle so setScreen() can interrupt it when the player
-	// advances into the game.
-	playSound(kVoiceWelcome, &_titleSoundHandle);
+	// Key To Begin." (lm0x743). Missing file = silent. setScreen()
+	// interrupts it via Sound::stop() when the player advances into the
+	// game.
+	Sound::playLH1Sound(Sound::kVoiceWelcome);
 
 	_running = true;
 
@@ -347,7 +324,7 @@ bool LasthalfEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 void LasthalfEngine::setScreen(GameScreen screen) {
 	// Stop title sound when leaving title screen
 	if (_currentScreen == kScreenTitle && screen != kScreenTitle)
-		_system->getMixer()->stopHandle(_titleSoundHandle);
+		Sound::stop();
 
 	_currentScreen = screen;
 	_needRedraw = true;
@@ -762,41 +739,6 @@ void LasthalfEngine::showMessage(const Common::String &msg) {
 	_needRedraw = true;
 }
 
-void LasthalfEngine::playSound(int part, Audio::SoundHandle *handle) {
-#ifdef USE_VORBIS
-	if (part < 0 || part >= ARRAYSIZE(kVoiceParts))
-		return;
-	const VoicePart &p = kVoiceParts[part];
-	// Optional voice lines, concatenated into a single Ogg Vorbis file
-	// (lh1sounds.ogg) in the game directory. Ownership: the File is handed
-	// to the Vorbis stream chain (DisposeAfterUse::YES); the limiting
-	// wrapper cuts playback at the part's end, and playStream's default
-	// autofreeStream frees the whole chain when playback ends.
-	Common::File *file = new Common::File();
-	if (!file->open(Common::Path("lh1sounds.ogg", '/'))) {
-		delete file;
-		return;  // not present — silent by design
-	}
-	Audio::SeekableAudioStream *stream = Audio::makeVorbisStream(file, DisposeAfterUse::YES);
-	if (!stream) {
-		warning("playSound: cannot decode lh1sounds.ogg");
-		return;  // makeVorbisStream already deleted the file
-	}
-	if (!stream->seek(Audio::Timestamp(p.startMs, 1000))) {
-		warning("playSound: cannot seek to voice part %d", part);
-		delete stream;  // the stream chain owns the file
-		return;
-	}
-	Audio::AudioStream *limited = makeLimitingAudioStream(stream, Audio::Timestamp(p.durationMs, 1000), DisposeAfterUse::YES);
-	_system->getMixer()->playStream(Audio::Mixer::kSFXSoundType, handle, limited);
-#else
-	// Built without Vorbis support: the optional voice lines are silent,
-	// exactly like missing files.
-	(void)part;
-	(void)handle;
-#endif
-}
-
 void LasthalfEngine::showBookPage() {
 	Common::String msg = Command::kBookReaderPages[_bookPage];
 	if (_bookPage < 3) {
@@ -919,7 +861,7 @@ void LasthalfEngine::applyPostAction(const CommandResult &res) {
 				// Optional voice line for the attic/coffin death (room 28,
 				// whose description is the death text). Silent if absent.
 				if (GameState::currentRoom == 28)
-					playSound(kVoiceNoescape);
+					Sound::playLH1Sound(Sound::kVoiceNoescape);
 				showDeathQuery(death);
 				return;
 			}
@@ -966,7 +908,7 @@ bool LasthalfEngine::runTimedEvents() {
 	// turn 40 suppresses it entirely.
 	if (GameState::turnCounter == 40 && GameState::currentRoom != 63) {
 		showMessage(kMsgScream);
-		playSound(kVoiceScream);  // optional voice line, silent if absent
+		Sound::playLH1Sound(Sound::kVoiceScream);  // optional voice line, silent if absent
 		GameState::girlState = 1;
 		GameState::bedroomSelect = 0;
 	}
@@ -1277,9 +1219,9 @@ void LasthalfEngine::processCommand(CommandId cmd) {
 		return;
 
 	if (doorFrontBefore == 0 && GameState::doorFront == 1)
-		playSound(kVoiceGoodEvening);
+		Sound::playLH1Sound(Sound::kVoiceGoodEvening);
 	if (studySelectBefore == 0 && GameState::studySelect != 0)
-		playSound(kVoiceOnlyFools);
+		Sound::playLH1Sound(Sound::kVoiceOnlyFools);
 }
 
 PixImage *LasthalfEngine::getPix(const Common::String &filename) {

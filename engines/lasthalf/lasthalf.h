@@ -26,7 +26,6 @@
 #include "common/hashmap.h"
 #include "common/str.h"
 #include "common/keyboard.h"
-#include "audio/mixer.h"
 
 namespace Common { class Serializer; }
 
@@ -118,14 +117,6 @@ private:
 	void processSpeak();
 	void processOperate();
 	void showMessage(const Common::String &msg);
-
-	// Plays voice lines from optional lh1sounds.ogg, if present
-	void playSound(int part, Audio::SoundHandle *handle = nullptr);
-
-	// Mixer handle of the title voice line
-	// Unlike in the original engine, the sound gets interrupted when
-	// leaving the title screen instead of blocking user input.
-	Audio::SoundHandle _titleSoundHandle;
 
 	// Collects game state for saving/loading
 	void saveLoadState(Common::Serializer &ser);

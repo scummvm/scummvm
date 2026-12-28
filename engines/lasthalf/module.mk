@@ -9,7 +9,8 @@ MODULE_OBJS := \
 	metaengine.o \
 	pix.o \
 	room.o \
-	rooms.o
+	rooms.o \
+	sound.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_LASTHALF), DYNAMIC_PLUGIN)
