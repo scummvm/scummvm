@@ -24,12 +24,20 @@
 
 namespace Director {
 
+namespace PrintOMatic {
+struct Document;
+}
+
 class PrintOMaticXObject : public Object<PrintOMaticXObject> {
 public:
 	PrintOMaticXObject(ObjectType objType);
+	PrintOMaticXObject(const PrintOMaticXObject &other);
+	~PrintOMaticXObject() override;
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+
+	PrintOMatic::Document *_document;
 };
 
 namespace PrintOMaticXObj {
@@ -46,6 +54,7 @@ void m_reset(int nargs);
 void m_newPage(int nargs);
 void m_setPage(int nargs);
 void m_setMargins(int nargs);
+void m_getMargins(int nargs);
 void m_setPrintableMargins(int nargs);
 void m_getPageWidth(int nargs);
 void m_getPageHeight(int nargs);
@@ -62,8 +71,8 @@ void m_setTextJust(int nargs);
 void m_setTextLineSpacing(int nargs);
 void m_textBox(int nargs);
 void m_setText(int nargs);
-void m_appendText(int nargs);
-void m_appendTextFile(int nargs);
+void m_append(int nargs);
+void m_appendFile(int nargs);
 void m_appendTextResource(int nargs);
 void m_newFrame(int nargs);
 void m_drawRect(int nargs);
@@ -73,6 +82,7 @@ void m_drawOval(int nargs);
 void m_drawText(int nargs);
 void m_drawPicture(int nargs);
 void m_drawStagePicture(int nargs);
+void m_draw1bitStagePicture(int nargs);
 void m_getInsertionPoint(int nargs);
 void m_masterTextBox(int nargs);
 void m_appendMasterText(int nargs);
@@ -87,23 +97,18 @@ void m_filledRoundRect(int nargs);
 void m_strokedOval(int nargs);
 void m_filledOval(int nargs);
 void m_line(int nargs);
-void m_picture(int nargs);
-void m_stagePicture(int nargs);
-void m_1BitStagePicture(int nargs);
-void m_ePSFile(int nargs);
 void m_setLandscapeMode(int nargs);
+void m_getLandscapeMode(int nargs);
 void m_setDocumentName(int nargs);
 void m_doPageSetup(int nargs);
 void m_doJobSetup(int nargs);
-void m_setProgressMsg(int nargs);
-void m_setProgressPict(int nargs);
-void m_setProgressLoc(int nargs);
+void m_ignore(int nargs);
 void m_printPreview(int nargs);
-void m_printPicts(int nargs);
+void m_printToPictFiles(int nargs);
 void m_print(int nargs);
+void m_printStage(int nargs);
 void m_savePageSetup(int nargs);
-void m_getPageSetup(int nargs);
-void m_hideMessages(int nargs);
+void m_loadPageSetup(int nargs);
 void m_setPageNumSymbol(int nargs);
 void m_getVersion(int nargs);
 void m_register(int nargs);
