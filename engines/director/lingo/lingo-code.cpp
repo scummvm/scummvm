@@ -2365,7 +2365,12 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 					g_lingo->pushVoid();
 				}
 			} else if (stackSize > stackSizeBefore) {
-				error("Builtin '%s' returned extra %d values", funcSym.name->c_str(), stackSize - stackSizeBefore);
+				// It has left arguments below its value
+				warning("BUILDBOT: Builtin '%s' returned extra %d values", funcSym.name->c_str(), stackSize - stackSizeBefore);
+				const Datum value = g_lingo->pop();
+				g_lingo->dropStack(stackSize - stackSizeBefore - 1);
+				if (allowRetVal)
+					g_lingo->push(value);
 			} else {
 				error("Builtin '%s' popped extra %d values", funcSym.name->c_str(), stackSizeBefore - stackSize);
 			}
