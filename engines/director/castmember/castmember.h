@@ -138,6 +138,7 @@ public:
 	// The headers, are common, the _info_ writing is handled by the Cast class, so no worries there
 	// So, the only thing that differs is the _data_, for which we'll have separate implementations for each CastMember
 	void writeCAStResource(Common::SeekableWriteStream *writeStream);
+	void writeVWCREntry(Common::SeekableWriteStream *writeStream);	// Before Director 4
 	virtual void writeCastData(Common::SeekableWriteStream *writeStream);
 	// Whether writeCastData() understands this member for
 	// the movie's version; members without a capable writer keep their
@@ -149,6 +150,7 @@ public:
 	virtual bool isMediaChanged() { return false; }
 	virtual void writeMedia(Common::Array<SavedChunk> &media) {}
 	void keepCastData(const byte *data, uint32 size);
+	Common::Array<byte> getSavedCastData();
 	void copyMediaSource(const CastMember &source);
 	CastMember *copyMedia();
 

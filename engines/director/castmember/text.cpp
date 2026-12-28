@@ -1356,7 +1356,7 @@ void TextCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 		if (!_initialRect.height())
 			_initialRect.setHeight(getFullHeight());
 		_textHeight = _initialRect.height();
-		if (!_maxHeight)
+		if (!_maxHeight && _cast->_version >= kFileVer300)
 			_maxHeight = _textHeight;
 	}
 
@@ -1391,8 +1391,7 @@ void TextCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 }
 
 bool TextCastMember::canWriteCastData() {
-	// writeCastData() is version-agnostic beyond the D4 header difference
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 bool TextCastMember::isMediaChanged() {
@@ -1401,9 +1400,11 @@ bool TextCastMember::isMediaChanged() {
 	if (_lineSpacing != (g_director->getVersion() >= 400 ? 1 : 0))
 		return true;
 	for (const auto &it : _children) {
-		if (it.tag != MKTAG('S', 'T', 'X', 'T') || !_cast->_loadedStxts.contains(it.index))
+		const int stxtId = _cast->_version < kFileVer400 ? _castId : it.index;
+		if (it.tag != MKTAG('S', 'T', 'X', 'T') || !_cast->_loadedStxts.contains(stxtId))
 			continue;
-		const Stxt *stxt = _cast->_loadedStxts.getVal(it.index);
+
+		const Stxt *stxt = _cast->_loadedStxts.getVal(stxtId);
 		return _ftext != stxt->_ftext && !(_ptext.empty() && stxt->_ptext.empty());
 	}
 	return isEdited() || _index == -1;

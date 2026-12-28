@@ -445,8 +445,8 @@ CastMember *CastMember::copyMedia() {
 	return copy;
 }
 
-void CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
-	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES), info(DisposeAfterUse::YES);
+Common::Array<byte> CastMember::getSavedCastData() {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 	writeCastData(&stream);
 	Common::Array<byte> data(stream.getData(), stream.size());
 	if (data == _parsedCastData && !_fileCastData.empty()) {
@@ -460,6 +460,24 @@ void CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
 		for (uint i = data.size(); i < _fileCastData.size(); i++)
 			data.push_back(_fileCastData[i]);
 	}
+
+	return data;
+}
+
+// The size, the type, and the flags if there are data
+void CastMember::writeVWCREntry(Common::SeekableWriteStream *writeStream) {
+	const Common::Array<byte> data = getSavedCastData();
+	writeStream->writeByte(data.empty() ? 1 : 2 + data.size());
+	writeStream->writeByte(_type);
+	if (data.empty())
+		return;
+	writeStream->writeByte(_flags1);
+	writeStream->write(data.data(), data.size());
+}
+
+void CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
+	const Common::Array<byte> data = getSavedCastData();
+	Common::MemoryWriteStreamDynamic info(DisposeAfterUse::YES);
 	_cast->writeCastInfo(&info, _castId);
 
 	const uint32 type = _sourceType != kCastTypeNull ? _sourceType : _type;

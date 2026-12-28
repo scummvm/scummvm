@@ -792,11 +792,14 @@ bool Cast::loadConfig() {
 
 // Sets the numbers of the first and the last member
 void Cast::updateConfig(Common::Array<byte> &config, uint16 first, uint16 last) {
-	if (config.size() < 68)
+	if (config.size() < 16)
 		return;
 
 	WRITE_BE_UINT16(&config[12], first);
 	WRITE_BE_UINT16(&config[14], last);
+	if (config.size() < 68)	// No checksum before Director 4
+		return;
+
 	_castArrayStartForChecksum = first;
 	_castArrayEndForChecksum = last;
 	WRITE_BE_UINT32(&config[64], computeChecksum());
@@ -1183,7 +1186,7 @@ void Cast::setInfoString(Common::Array<InfoItem> &items, uint index, const Commo
 		}
 		for (uint i = 0; i < text.size(); i++)
 			item.push_back(text[i]);
-		if (pascal && _version < kFileVer700)
+		if (pascal && _version >= kFileVer400 && _version < kFileVer700)
 			item.push_back(0);
 	}
 	setInfoItem(items, index, item);
@@ -1208,7 +1211,8 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 		static const byte purgeFlags[] = { kCastInfoPurgeNever, kCastInfoPurgeLast, kCastInfoPurgeNext };
 		flags = (flags & ~kCastInfoPurgeNext) | purgeFlags[member->_purgePriority];
 	}
-	if (member && member->_type == kCastSound)
+
+	if (member && member->_type == kCastSound && _version >= kFileVer400)
 		flags = (flags & ~kCastInfoNotLooped) | (((const SoundCastMember *)member)->_looping ? 0 : kCastInfoNotLooped);
 
 	Common::Array<InfoItem> items = ci->entries;
@@ -1236,11 +1240,17 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 	if (items.size() > 20 && !items[20].empty() && items[20].back())
 		items[20].push_back(0);
 
-	writeStream->writeUint32BE(20 + ci->header.size());		// Size of the header
+	const bool hasScriptId = _version >= kFileVer400;
+	if (!hasScriptId && items.size() < 5)
+		items.resize(5);
+
+	writeStream->writeUint32BE((hasScriptId ? 20 : 16) + ci->header.size());		// Size of the header
 	writeStream->writeUint32BE(ci->unk1);
 	writeStream->writeUint32BE(ci->unk2);
 	writeStream->writeUint32BE(flags);
-	writeStream->writeUint32BE(ci->scriptId);
+
+	if (hasScriptId)
+		writeStream->writeUint32BE(ci->scriptId);
 	if (!ci->header.empty())
 		writeStream->write(ci->header.data(), ci->header.size());
 	writeStream->writeUint16BE(items.size());
@@ -1438,6 +1448,11 @@ void Cast::loadCastDataVWCR(Common::SeekableReadStreamEndian &stream) {
 		}
 
 		int returnPos = stream.pos() + size;
+		Common::Array<byte> data(size);
+		if (size)
+			stream.read(data.data(), size);
+
+		stream.seek(returnPos - size);
 		CastMember *target = nullptr;
 		switch (castType) {
 		case kCastBitmap:
@@ -1487,8 +1502,23 @@ void Cast::loadCastDataVWCR(Common::SeekableReadStreamEndian &stream) {
 			warning("Cast::loadCastDataVWCR(): Unhandled cast id: %d(%s), type: %d, %d bytes", id, numToCastNum(id), castType, size);
 			break;
 		}
-		if (target)
+
+		if (target) {
+			// The resources of a member have its number
+			const uint32 resourceId = id + _castIDoffset;
+			target->_index = resourceId;
+			target->_flags1 = flags1;
+
+			for (uint32 type : _castArchive->getResourceTypeList()) {
+				if (_castArchive->hasResource(type, resourceId))
+					target->_children.push_back(_castArchive->getResourceDetail(type, resourceId));
+			}
+
+			if (target->canWriteCastData())
+				target->keepCastData(data.data(), data.size());
 			setCastMember(id, target);
+		}
+
 		stream.seek(returnPos);
 	}
 }

@@ -89,6 +89,17 @@ struct SavedChunk {
 };
 struct SavedFile;
 
+// A resource of a movie before Director 4 which is being saved
+struct SavedResource {
+	uint32 type = 0;	///< The archive finds it by this one
+	uint32 tag = 0;		///< In the file, those of Windows can be in lower case
+	uint32 id = 0;
+	byte attributes = 0;
+	Common::String name;
+	Common::Array<byte> data;
+};
+typedef Common::Array<SavedResource> SavedResources;
+
 class Archive {
 public:
 	Archive();
@@ -134,6 +145,12 @@ public:
 	void listUnaccessedChunks();
 
 protected:
+	/* archive-save.cpp, only for movies before Director 4 */
+	virtual void collectResources(SavedResources &resources) {}
+	virtual bool writeResources(const SavedResources &resources, Common::SeekableWriteStream &stream) { return false; }
+	bool saveOldCast(SavedResources &resources, Cast *cast);
+	void saveOldMember(SavedResources &resources, CastMember *member, uint32 id);
+
 	void dumpChunk(Resource &res, Common::DumpFile &out);
 	Common::SeekableReadStream *_stream;
 	typedef Common::HashMap<uint32, Resource> ResourceMap;
@@ -158,6 +175,10 @@ public:
 	Common::SeekableReadStream *getDataFork() override;
 	Common::String formatArchiveInfo() override;
 
+protected:
+	void collectResources(SavedResources &resources) override;
+	bool writeResources(const SavedResources &resources, Common::SeekableWriteStream &stream) override;
+
 private:
 	Common::MacResManager *_resFork;
 
@@ -174,6 +195,10 @@ public:
 	Common::String formatArchiveInfo() override;
 
 	uint32 _startOffset;
+
+protected:
+	void collectResources(SavedResources &resources) override;
+	bool writeResources(const SavedResources &resources, Common::SeekableWriteStream &stream) override;
 };
 
 class RIFXArchive : public Archive {

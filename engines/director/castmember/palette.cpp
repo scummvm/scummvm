@@ -163,7 +163,7 @@ void PaletteCastMember::unload() {
 // PaletteCastMember has no data in the 'CASt' resource or is ignored
 bool PaletteCastMember::canWriteCastData() {
 	// D5-D10 legitimately have no 'CASt' data (it lives in 'CLUT')
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 void PaletteCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {

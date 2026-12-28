@@ -427,7 +427,7 @@ void Cast::loadCastDataAccelerator() {
 	if (!_loadedCast)
 		_loadedCast = new Common::HashMap<int, CastMember *>();
 	for (int id = _castArrayStart; id <= _castArrayEnd; id++)
-		setCastMember(id, new AcceleratorCastMember(this, id, _accelerator));
+		setCastMember(id, new AcceleratorCastMember(this, id, _accelerator))->_index = id;
 }
 
 } // End of namespace Director

@@ -291,7 +291,7 @@ void Cast::loadCastDataVW() {
 			}
 
 			Common::MemoryReadStreamEndian member(data, sizeof(data), true);
-			setCastMember(id, new BitmapCastMember(this, id, member, MKTAG('B', 'I', 'T', 'D'), _version, flags));
+			setCastMember(id, new BitmapCastMember(this, id, member, MKTAG('B', 'I', 'T', 'D'), _version, flags))->_index = id + _castIDoffset;
 		} else if (type == 3) {
 			byte data[28];
 			memset(data, 0, sizeof(data));
@@ -300,7 +300,7 @@ void Cast::loadCastDataVW() {
 			memcpy(data + 14, record + 24, 8);		// rect
 
 			Common::MemoryReadStreamEndian member(data, sizeof(data), true);
-			setCastMember(id, new TextCastMember(this, id, member, _version, flags));
+			setCastMember(id, new TextCastMember(this, id, member, _version, flags))->_index = id + _castIDoffset;
 
 			if (_castArchive->hasResource(MKTAG('T', 'E', 'X', 'T'), id + _castIDoffset)) {
 				Common::ScopedPtr<Common::SeekableReadStreamEndian> text(_castArchive->getResource(MKTAG('T', 'E', 'X', 'T'), id + _castIDoffset));

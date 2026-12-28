@@ -2320,15 +2320,7 @@ void LB::b_saveMovie(int nargs) {
 		filename = g_lingo->pop().asString();
 	}
 
-	Movie *movie = g_director->getCurrentMovie();
-	bool result = movie->getArchive()->writeToFile(filename, movie);
-	// The external casts are saved, too
-	for (const auto &it : *movie->getCasts()) {
-		Cast *cast = it._value;
-		if (cast->_isExternal && cast->_loadedCast && cast->getArchive() && cast->isEdited())
-			result &= cast->getArchive()->writeToFile("", movie, cast);
-	}
-	g_lingo->_theResult = Datum(result ? 0 : -1);
+	g_lingo->_theResult = Datum(g_director->getCurrentMovie()->save(filename) ? 0 : -1);
 }
 
 void LB::b_setCallBack(int nargs) {

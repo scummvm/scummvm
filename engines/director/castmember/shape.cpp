@@ -215,7 +215,7 @@ Common::String ShapeCastMember::formatInfo() {
 }
 
 bool ShapeCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 void ShapeCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
@@ -224,8 +224,9 @@ void ShapeCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 	Movie::writeRect(writeStream, _initialRect);
 	writeStream->writeUint16BE(_pattern);
 
-	writeStream->writeByte(g_director->getColorIndex(_fgCol));
-	writeStream->writeByte(g_director->getColorIndex(_bgCol));
+	const byte firstColor = _cast->_version < kFileVer400 ? 128 : 0;	// They are signed there
+	writeStream->writeByte(g_director->getColorIndex(_fgCol) - firstColor);
+	writeStream->writeByte(g_director->getColorIndex(_bgCol) - firstColor);
 
 	writeStream->writeByte(_fillType);
 	writeStream->writeByte(_lineThickness);

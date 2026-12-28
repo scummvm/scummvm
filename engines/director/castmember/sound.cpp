@@ -295,7 +295,7 @@ void SoundCastMember::setField(int field, const Datum &d) {
 }
 
 bool SoundCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 void SoundCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {

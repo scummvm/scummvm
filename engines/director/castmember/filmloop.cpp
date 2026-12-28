@@ -375,10 +375,13 @@ Common::Point FilmLoopCastMember::getRegistrationOffset(int16 currentWidth, int1
 }
 
 bool FilmLoopCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 void FilmLoopCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
+	if (_cast->_version < kFileVer300)
+		return;
+
 	uint32 flags = _flags & ~(32 | 8 | 2 | 1);
 	flags |= _looping ? 0 : 32;
 	flags |= _enableSound ? 8 : 0;

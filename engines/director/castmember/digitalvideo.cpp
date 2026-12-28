@@ -1951,7 +1951,7 @@ Symbol DigitalVideoCastMember::getSpriteMethod(const Common::String &methodName)
 }
 
 bool DigitalVideoCastMember::canWriteCastData() {
-	return _cast->_version >= kFileVer400;
+	return _cast->_version >= kFileVer100;
 }
 
 void DigitalVideoCastMember::reloadVideo() {

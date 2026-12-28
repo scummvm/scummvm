@@ -1648,7 +1648,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 
 bool BitmapCastMember::canWriteCastData() {
 	// The pictures of the others are not bitmaps
-	return _cast->_version >= kFileVer400 && (_sourceType == kCastTypeNull || _sourceType == kCastBitmap || !_isPictureChanged);
+	return _cast->_version >= kFileVer100 && (_sourceType == kCastTypeNull || _sourceType == kCastBitmap || !_isPictureChanged);
 }
 
 // Of the changed picture as it will be in the file
@@ -1708,6 +1708,34 @@ void BitmapCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {
 }
 
 // Without compression, Director knows it by the size
+// Windows movies before Director 4: a head, then the rows from the bottom with inverted colors
+static SavedChunk makeDIB(const Graphics::Surface &surface, int depth) {
+	const int pitch = depth == 1 ? (surface.w + 15) / 16 * 2 : (surface.w * depth + 31) / 32 * 4;
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	stream.writeUint32LE(40);
+	stream.writeUint32LE(surface.w);
+	stream.writeUint32LE(surface.h);
+	stream.writeUint16LE(1);	// Planes
+	stream.writeUint16LE(depth);
+	stream.writeUint32LE(0);	// No compression
+	stream.writeUint32LE(pitch * surface.h);
+	stream.writeUint32LE(2580);	// Pixels per meter, always these in the files
+	stream.writeUint32LE(1935);
+	stream.writeUint32LE(0);
+	stream.writeUint32LE(0);
+
+	const uint32 mask = (1 << depth) - 1;
+	for (int i = 0; i < surface.h; i++) {
+		const int y = depth == 1 ? i : surface.h - 1 - i;	// Upside down unless black and white
+		Common::Array<byte> row(pitch);
+		for (int x = 0; x < surface.w; x++)
+			row[x * depth / 8] |= (~surface.getPixel(x, y) & mask) << (8 - depth - x * depth % 8);
+		stream.write(row.data(), pitch);
+	}
+
+	return SavedChunk(MKTAG('D', 'I', 'B', ' '), stream);
+}
+
 void BitmapCastMember::writeMedia(Common::Array<SavedChunk> &media) {
 	if (!_isPictureChanged)
 		return;
@@ -1715,6 +1743,11 @@ void BitmapCastMember::writeMedia(Common::Array<SavedChunk> &media) {
 
 	const Graphics::Surface &surface = _picture->_surface;
 	const int depth = getSavedDepth(), pitch = getSavedPitch();
+	if (depth <= 8 && dynamic_cast<RIFFArchive *>(_cast->getArchive().get())) {
+		media.push_back(makeDIB(surface, depth));
+		return;
+	}
+
 	SavedChunk chunk;
 	chunk.tag = MKTAG('B', 'I', 'T', 'D');
 	chunk.data.resize(pitch * surface.h);
