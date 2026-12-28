@@ -496,6 +496,8 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 					debugC(8, kDebugLevelGVideo, "DigitalVideoCastMember::loadVideo(): skipping empty stream");
 					_emptyFile = true;
 					_initialRect = Common::Rect();
+				} else {
+					warning("STUB: DigitalVideoCastMember::loadVideo(): No picture or sound we can play in '%s', maybe QuickTime Music", path.c_str());
 				}
 
 				return false;
