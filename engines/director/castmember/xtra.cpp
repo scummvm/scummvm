@@ -32,6 +32,7 @@
 #include "director/lingo/xtras-cast/assetxtra.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
+#include "director/lingo/xtras-cast/mixerxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #endif
@@ -55,6 +56,7 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "flash", 700, AssetXtra::createCastMember },
 	{ "flashComponent", 900, AssetXtra::createCastMember },
 	{ "havok", 850, nullptr },
+	{ "Mixer", 1150, MixerXtra::createCastMember },
 	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
 	{ "realMedia", 850, AssetXtra::createCastMember },
 #ifdef USE_DIRECTOR_3D

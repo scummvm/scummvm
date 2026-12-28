@@ -342,7 +342,9 @@ static void m_isPastCuePoint(int nargs) {
 }
 
 static void m_isBusy(int nargs) {
-	g_lingo->push(Datum(getSoundManager()->getStatus(getChannel()) >= kSoundPlaying ? 1 : 0));
+	DirectorSound *sound = getSoundManager();
+	const bool isOfMixer = sound->isChannelActive(getChannel()) && sound->getChannel(getChannel())->part.isOfMixer;
+	g_lingo->push(Datum(sound->getStatus(getChannel()) >= kSoundPlaying || isOfMixer ? 1 : 0));
 }
 
 static void fade(int nargs, bool fadeIn) {

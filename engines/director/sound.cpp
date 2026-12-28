@@ -197,7 +197,8 @@ void DirectorSound::removeIdleSound(IdleSound *sound) {
 void DirectorSound::processIdleSounds() {
 	// They leave the list themselves
 	for (int i = _idleSounds.size() - 1; i >= 0; i--)
-		_idleSounds[i]->idle();
+		if (i < (int)_idleSounds.size())	// A script can remove others
+			_idleSounds[i]->idle();
 }
 
 int DirectorSound::getFreeChannel() {
@@ -1045,6 +1046,8 @@ void DirectorSound::setChannelVolume(int channel, uint8 volume) {
 			return;
 		debugC(5, kDebugSound, "DirectorSound::setChannelVolume: setting channel %d to volume %d", channel, volume);
 		setChannelVolumeInternal(channel, volume);
+		if (_channels[channel]->part.isOfMixer)	// Which puts it in the centre
+			setPan(channel, _channels[channel]->pan);
 	} else {
 		debugC(5, kDebugSound, "DirectorSound::setChannelVolume: setting all channels to volume %d", volume);
 			for (auto &it : _channels)

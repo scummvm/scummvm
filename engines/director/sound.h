@@ -195,6 +195,7 @@ struct PlayedPart {
 	int mostRecentCuePoint = 0;	// From 1 on
 	int spriteId = 0;	// Which gets the events, if not 0
 	bool isOfXtra = false;	// The channel does not count it as its own
+	bool isOfMixer = false;	// But the channel is busy
 };
 
 struct SoundChannel {

@@ -43,6 +43,7 @@
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #endif
+#include "director/lingo/xtras-cast/mixerxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
 
 #include "director/lingo/xlibs/a/aiff.h"
@@ -348,6 +349,7 @@ void Lingo::initMethods() {
 	LingoFilter::initMethods();
 	LingoSound::initMethods();
 	LingoAudioFilter::initMethods();
+	MixerXtra::initMethods();
 	LingoTimeout::initMethods();
 	ChannelObject::initMethods(channelMethods);
 	WindowOptions::initMethods();
@@ -366,6 +368,7 @@ void Lingo::cleanupMethods() {
 	LingoFilter::cleanupMethods();
 	LingoSound::cleanupMethods();
 	LingoAudioFilter::cleanupMethods();
+	MixerXtra::cleanupMethods();
 	LingoTimeout::cleanupMethods();
 	ChannelObject::cleanupMethods();
 	WindowOptions::cleanupMethods();
