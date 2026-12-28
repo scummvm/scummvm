@@ -123,6 +123,7 @@ struct FArray {
 	bool _sorted;
 	bool _isFilterList = false;	// It only takes filters, and makes copies of them
 	DatumArray arr;
+	bool _isAudioFilterList = false;	// It only takes audio filters
 
 	FArray() : _sorted(false) {}
 

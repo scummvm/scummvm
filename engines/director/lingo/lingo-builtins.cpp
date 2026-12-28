@@ -50,6 +50,7 @@
 #include "director/castmember/palette.h"
 #include "director/castmember/text.h"
 #include "director/castmember/transition.h"
+#include "director/lingo/lingo-audiofilter.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-codegen.h"
@@ -89,6 +90,8 @@ static const BuiltinProto builtins[] = {
 	{ "sqrt",			LB::b_sqrt,			1, 1, 200, FBLTIN },	// D2 f
 	{ "tan",			LB::b_tan,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "void",			LB::b_void,			0, 0, 600, FBLTIN },	// 					D6 f
+	// Audio filters
+	{ "audioFilter",	LingoAudioFilter::b_audioFilter, -1, 0, 1150, FBLTIN },	//					D11.5 f
 	// Colors and 3D math
 	{ "color",			LingoValues::b_color,			1, 4, 700, FBLTIN },	//					D7 f
 	{ "date",			LingoValues::b_date,			-1, 0, 700, FBLTIN },	//					D7 f
@@ -1234,7 +1237,7 @@ void LB::b_add(int nargs) {
 	Datum list = g_lingo->pop();
 
 	TYPECHECK(list, ARRAY);
-	if (!LingoFilter::prepareEntry(list, value))
+	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
 	// If the list is sorted, keep the sort
@@ -1255,7 +1258,7 @@ void LB::b_addAt(int nargs) {
 	TYPECHECK2(indexD, INT, FLOAT);
 	int index = indexD.asInt();
 	TYPECHECK(list, ARRAY);
-	if (!LingoFilter::prepareEntry(list, value))
+	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
 	int size = list.u.farr->arr.size();
@@ -1292,7 +1295,7 @@ void LB::b_append(int nargs) {
 	Datum list = g_lingo->pop();
 
 	TYPECHECK(list, ARRAY);
-	if (!LingoFilter::prepareEntry(list, value))
+	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
 	list.u.farr->arr.push_back(value);
@@ -2040,7 +2043,7 @@ void LB::b_setAt(int nargs) {
 	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
-	if (!LingoFilter::prepareEntry(list, value))
+	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 	int index = indexD.asInt();
 

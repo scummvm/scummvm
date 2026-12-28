@@ -59,6 +59,7 @@ MODULE_OBJS = \
 	deskacc/kerry.o \
 	deskacc/lesson.o \
 	lingo/lingo.o \
+	lingo/lingo-audiofilter.o \
 	lingo/lingo-builtins.o \
 	lingo/lingo-bytecode.o \
 	lingo/lingo-code.o \
