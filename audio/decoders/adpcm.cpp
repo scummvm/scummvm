@@ -45,7 +45,7 @@ namespace Audio {
 ADPCMStream::ADPCMStream(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, uint32 size, int rate, int channels, uint32 blockAlign)
 	: _stream(stream, disposeAfterUse),
 		_startpos(stream->pos()),
-		_endpos(_startpos + size),
+		_endpos(stream->size() < 0 ? _startpos + (int32)size : (int32)MIN<int64>(_startpos + (int64)size, stream->size())),
 		_channels(channels),
 		_blockAlign(blockAlign),
 		_rate(rate) {
@@ -63,6 +63,38 @@ bool ADPCMStream::rewind() {
 	reset();
 	_stream->seek(_startpos);
 	return true;
+}
+
+bool ADPCMStream::seek(const Timestamp &where) {
+	const uint32 length = getNumFrames(_endpos - _startpos);
+	if (length == 0)
+		return false;
+
+	const uint32 target = where.convertToFramerate(_rate).totalNumberOfFrames();
+	uint32 frame = MIN(target, length);
+
+	rewind();
+
+	const uint32 blockSize = getBlockSize();
+	if (blockSize) {
+		const uint32 blockFrames = getNumFrames(blockSize);
+		if (blockFrames && frame >= blockFrames) {
+			setBlockPosition(_startpos + frame / blockFrames * blockSize);
+			frame %= blockFrames;
+		}
+	}
+
+	// The state of the decoder at any other place is only known after decoding what is before it
+	int16 buffer[1024];
+	for (uint32 samples = frame * _channels; samples > 0; ) {
+		const int count = readBuffer(buffer, MIN<uint32>(samples, ARRAYSIZE(buffer)));
+		if (count <= 0)
+			break;
+
+		samples -= count;
+	}
+
+	return target <= length;
 }
 
 
@@ -244,6 +276,16 @@ int DVI_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 #pragma mark -
 
 
+uint32 Apple_ADPCMStream::getNumFrames(uint32 size) const {
+	const uint32 blockSize = getBlockSize();
+	if (blockSize == 0)
+		return 0;
+
+	// The last channel has the least in an incomplete block
+	const uint32 header = blockSize - _blockAlign + 2, rest = size % blockSize;
+	return size / blockSize * (_blockAlign - 2) * 2 + (rest > header ? (rest - header) * 2 : 0);
+}
+
 int Apple_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 	// Need to write at least one samples per channel
 	assert((numSamples % _channels) == 0);
@@ -310,6 +352,15 @@ int Apple_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 
 #pragma mark -
 
+
+uint32 MSIma_ADPCMStream::getNumFrames(uint32 size) const {
+	// The header of a block has the first sample, then come groups of 8 for each channel
+	const uint32 groupSize = _channels * 4, rest = size % _blockAlign;
+	uint32 frames = size / _blockAlign * (1 + (_blockAlign / groupSize - 1) * 8);
+	if (rest)
+		frames += 1 + (rest > groupSize ? (rest - 1) / groupSize * 8 : 0);
+	return frames;
+}
 
 int MSIma_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 	// Need to write at least one sample per channel
@@ -390,6 +441,15 @@ int16 MS_ADPCMStream::decodeMS(ADPCMChannelStatus *c, byte code) {
 	return (int16)predictor;
 }
 
+uint32 MS_ADPCMStream::getNumFrames(uint32 size) const {
+	// The header of a block has the first two samples
+	const uint32 headerSize = _channels * 7, rest = size % _blockAlign;
+	uint32 frames = size / _blockAlign * (2 + (MAX(_blockAlign, headerSize) - headerSize) * 2 / _channels);
+	if (rest)
+		frames += 2 + (MAX(rest, headerSize) - headerSize) * 2 / _channels;
+	return frames;
+}
+
 int MS_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 	int samples;
 	byte data;
@@ -453,10 +513,31 @@ do { \
 	decodeIMA(_nibble, channelNo); \
 } while(0)
 
+uint32 DK3_ADPCMStream::getNumFrames(uint32 size) const {
+	if (_blockAlign == 0)
+		return 0;
+
+	// Three nibbles for two samples per channel after the header, nothing continues in the next block
+	const auto getBlockFrames = [](uint32 blockSize) -> uint32 {
+		if (blockSize < 16)
+			return 0;
+
+		const uint32 bytes = blockSize - 16;
+		return (bytes / 3 * 2 + (bytes % 3 == 2 ? 1 : 0)) * 2;
+	};
+
+	return size / _blockAlign * getBlockFrames(_blockAlign) + getBlockFrames(size % _blockAlign);
+}
+
+bool DK3_ADPCMStream::seek(const Timestamp &where) {
+	// It is always read by two samples per channel
+	return Ima_ADPCMStream::seek(Timestamp(0, where.convertToFramerate(getRate()).totalNumberOfFrames() & ~1, getRate()));
+}
+
 int DK3_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 	assert((numSamples % 4) == 0);
 
-	const uint32 startOffset = _stream->pos() % _blockAlign;
+	const uint32 startOffset = (_stream->pos() - _startpos) % _blockAlign;
 	uint32 audioBytesLeft = _endpos - _stream->pos();
 	uint32 blockBytesLeft;
 	if (startOffset != 0) {
@@ -605,9 +686,9 @@ int FOURXM_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 
 
 SeekableAudioStream *makeADPCMStream(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, uint32 size, ADPCMType type, int rate, int channels, uint32 blockAlign) {
-	// If size is 0, report the entire size of the stream
+	// If size is 0, take the rest of the stream
 	if (!size)
-		size = stream->size();
+		size = stream->size() - stream->pos();
 
 	switch (type) {
 	case kADPCMOki:

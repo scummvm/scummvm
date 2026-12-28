@@ -60,6 +60,18 @@ protected:
 
 	virtual void reset();
 
+	/**
+	 * How many samples per channel are in this many bytes from the start.
+	 * 0 if it isn't known, the stream has no length and can't seek then.
+	 */
+	virtual uint32 getNumFrames(uint32 size) const { return 0; }
+
+	/** Size of the parts which can be decoded without the ones before, 0 if there are none. */
+	virtual uint32 getBlockSize() const { return 0; }
+
+	/** Go to the start of a block, after reset(). */
+	virtual void setBlockPosition(int32 pos) { _stream->seek(pos); }
+
 public:
 	ADPCMStream(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, uint32 size, int rate, int channels, uint32 blockAlign);
 
@@ -68,8 +80,8 @@ public:
 	int getRate() const override { return _rate; }
 
 	bool rewind() override;
-	bool seek(const Timestamp &where) override { return false; }
-	Timestamp getLength() const override { return Timestamp(); }
+	bool seek(const Timestamp &where) override;
+	Timestamp getLength() const override { return Timestamp(0, getNumFrames(_endpos - _startpos), _rate); }
 
 	/**
 	 * This table is used by some ADPCM variants (IMA and OKI) to adjust the
@@ -93,6 +105,13 @@ public:
 protected:
 	int16 decodeOKI(byte);
 
+	void reset() override {
+		ADPCMStream::reset();
+		_decodedSampleCount = 0;
+	}
+
+	uint32 getNumFrames(uint32 size) const override { return size * 2 / _channels; }
+
 private:
 	uint8 _decodedSampleCount;
 	int16 _decodedSamples[2];
@@ -109,6 +128,13 @@ public:
 
 protected:
 	void decodeXA(const byte *src);
+
+	void reset() override {
+		ADPCMStream::reset();
+		_decodedSampleCount = 0;
+	}
+
+	uint32 getNumFrames(uint32 size) const override { return size / 128 * 224 / _channels; }
 
 private:
 	uint8 _decodedSampleCount;
@@ -139,6 +165,14 @@ public:
 
 	int readBuffer(int16 *buffer, const int numSamples) override;
 
+protected:
+	void reset() override {
+		Ima_ADPCMStream::reset();
+		_decodedSampleCount = 0;
+	}
+
+	uint32 getNumFrames(uint32 size) const override { return size * 2 / _channels; }
+
 private:
 	uint8 _decodedSampleCount;
 	int16 _decodedSamples[2];
@@ -155,8 +189,16 @@ protected:
 		Ima_ADPCMStream::reset();
 		_chunkPos[0] = 0;
 		_chunkPos[1] = 0;
-		_streamPos[0] = 0;
-		_streamPos[1] = _blockAlign;
+		_streamPos[0] = _startpos;
+		_streamPos[1] = _startpos + _blockAlign;
+	}
+
+	uint32 getNumFrames(uint32 size) const override;
+	uint32 getBlockSize() const override { return _blockAlign * _channels; }
+	void setBlockPosition(int32 pos) override {
+		Ima_ADPCMStream::setBlockPosition(pos);
+		_streamPos[0] = pos;
+		_streamPos[1] = MIN<int32>(pos + _blockAlign, _endpos);
 	}
 
 public:
@@ -164,9 +206,11 @@ public:
 		: Ima_ADPCMStream(stream, disposeAfterUse, size, rate, channels, blockAlign) {
 		_chunkPos[0] = 0;
 		_chunkPos[1] = 0;
-		_streamPos[0] = 0;
-		_streamPos[1] = _blockAlign;
+		_streamPos[0] = _startpos;
+		_streamPos[1] = _startpos + _blockAlign;
 	}
+
+	bool endOfData() const override { return Ima_ADPCMStream::endOfData() && _chunkPos[0] == 0 && _chunkPos[1] == 0; }
 
 	int readBuffer(int16 *buffer, const int numSamples) override;
 };
@@ -194,6 +238,10 @@ public:
 		_samplesLeft = 0;
 	}
 
+protected:
+	uint32 getNumFrames(uint32 size) const override;
+	uint32 getBlockSize() const override { return _blockAlign; }
+
 private:
 	int16 _buffer[2][8];
 	int _samplesLeft;	// Per channel
@@ -218,7 +266,11 @@ protected:
 	void reset() override {
 		ADPCMStream::reset();
 		memset(&_status, 0, sizeof(_status));
+		_decodedSampleCount = 0;
 	}
+
+	uint32 getNumFrames(uint32 size) const override;
+	uint32 getBlockSize() const override { return _blockAlign; }
 
 public:
 	MS_ADPCMStream(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, uint32 size, int rate, int channels, uint32 blockAlign)
@@ -255,7 +307,13 @@ public:
 		assert(channels == 2);
 	}
 
+	bool seek(const Timestamp &where) override;
+
 	int readBuffer(int16 *buffer, const int numSamples) override;
+
+protected:
+	uint32 getNumFrames(uint32 size) const override;
+	uint32 getBlockSize() const override { return _blockAlign; }
 
 private:
 	byte _nibble, _lastByte;
@@ -277,8 +335,10 @@ public:
 	void reset() override {
 		Ima_ADPCMStream::reset();
 		_samplePos = 0;
-		_planes.clear();
 	}
+
+protected:
+	uint32 getNumFrames(uint32 size) const override { return _planes.empty() ? 0 : _planes[0].size(); }
 
 private:
 	void decode();
