@@ -113,6 +113,9 @@ static const BuiltinProto builtins[] = {
 	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f
 	{ "vector",			LingoValues::b_vector,			0, 3, 850, FBLTIN },	//					D8.5 f
 	// Bitmap filters and matrices
+	{ "getInstalledCharSets", LingoByteArray::b_getInstalledCharSets, 0, 0, 1150, FBLTIN }, //				D11.5 f
+	{ "getSystemCharSet", LingoByteArray::b_getSystemCharSet, 0, 0, 1150, FBLTIN },	//						D11.5 f
+	{ "isCharSetInstalled", LingoByteArray::b_isCharSetInstalled, 1, 1, 1150, FBLTIN },	//					D11.5 f
 	{ "filter",			LingoFilter::b_filter,			-1, 0, 1100, FBLTIN },	//						D11 f
 	{ "matrixAddition",	LingoMatrix::b_matrixAddition,	2, 2, 1100, FBLTIN },	//						D11 f
 	{ "matrixMultiply",	LingoMatrix::b_matrixMultiply,	2, 2, 1100, FBLTIN },	//						D11 f

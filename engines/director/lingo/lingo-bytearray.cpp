@@ -368,18 +368,74 @@ static void m_readByteArray(int nargs) {
 	g_lingo->push(result);
 }
 
+// The character sets of Windows. Invalid: we cannot convert it, or it is handled separately
+static const struct {
+	const char *name;
+	Common::CodePage encoding;
+} charsets[] = {
+	{ "asmo-708",			Common::kCodePageInvalid },
+	{ "big5",				Common::kWindows950 },
+	{ "cp1026",				Common::kCodePageInvalid },
+	{ "cp866",				Common::kDos866 },
+	{ "dos-720",				Common::kCodePageInvalid },
+	{ "dos-862",				Common::kDos862 },
+	{ "ebcdic-cp-us",		Common::kCodePageInvalid },
+	{ "gb2312",				Common::kWindows936 },
+	{ "ibm437",				Common::kCodePageInvalid },
+	{ "ibm737",				Common::kCodePageInvalid },
+	{ "ibm775",				Common::kCodePageInvalid },
+	{ "ibm850",				Common::kDos850 },
+	{ "ibm852",				Common::kDos852 },
+	{ "ibm857",				Common::kCodePageInvalid },
+	{ "ibm861",				Common::kCodePageInvalid },
+	{ "ibm869",				Common::kCodePageInvalid },
+	{ "iso-8859-1",			Common::kISO8859_1 },
+	{ "iso-8859-15",			Common::kCodePageInvalid },
+	{ "iso-8859-2",			Common::kISO8859_2 },
+	{ "iso-8859-3",			Common::kCodePageInvalid },
+	{ "iso-8859-4",			Common::kCodePageInvalid },
+	{ "iso-8859-5",			Common::kISO8859_5 },
+	{ "iso-8859-6",			Common::kCodePageInvalid },
+	{ "iso-8859-7",			Common::kCodePageInvalid },
+	{ "iso-8859-8",			Common::kCodePageInvalid },
+	{ "iso-8859-9",			Common::kCodePageInvalid },
+	{ "johab",				Common::kJohab },
+	{ "koi8-r",				Common::kCodePageInvalid },
+	{ "koi8-u",				Common::kCodePageInvalid },
+	{ "ks_c_5601-1987",		Common::kWindows949 },
+	{ "macintosh",			Common::kMacRoman },
+	{ "shift_jis",			Common::kWindows932 },
+	{ "us-ascii",			Common::kASCII },
+	{ "utf-16",				Common::kCodePageInvalid },
+	{ "utf-16be",			Common::kCodePageInvalid },
+	{ "utf-7",				Common::kCodePageInvalid },
+	{ "utf-8",				Common::kUtf8 },
+	{ "windows-1250",		Common::kWindows1250 },
+	{ "windows-1251",		Common::kWindows1251 },
+	{ "windows-1252",		Common::kWindows1252 },
+	{ "windows-1253",		Common::kWindows1253 },
+	{ "windows-1254",		Common::kWindows1254 },
+	{ "windows-1255",		Common::kWindows1255 },
+	{ "windows-1256",		Common::kWindows1256 },
+	{ "windows-1257",		Common::kWindows1257 },
+	{ "windows-1258",		Common::kCodePageInvalid },
+	{ "windows-874",			Common::kCodePageInvalid },
+	{ "x-ebcdic-greekmodern",	Common::kCodePageInvalid },
+	{ "x-mac-arabic",		Common::kCodePageInvalid },
+	{ "x-mac-ce",			Common::kMacCentralEurope },
+	{ "x-mac-chinesesimp",	Common::kCodePageInvalid },
+	{ "x-mac-chinesetrad",	Common::kCodePageInvalid },
+	{ "x-mac-cyrillic",		Common::kCodePageInvalid },
+	{ "x-mac-greek",			Common::kCodePageInvalid },
+	{ "x-mac-hebrew",		Common::kCodePageInvalid },
+	{ "x-mac-icelandic",		Common::kCodePageInvalid },
+	{ "x-mac-japanese",		Common::kCodePageInvalid },
+	{ "x-mac-korean",		Common::kCodePageInvalid },
+	{ "x-mac-turkish",		Common::kCodePageInvalid }
+};
+
 // Text is in UTF-8, as in all strings. Returns false after an error.
 static bool convertText(Common::String &text, const Datum &charset, bool isFromCharset) {
-	static const struct {
-		const char *name;
-		Common::CodePage encoding;
-	} charsets[] = {
-		{ "utf-8",				Common::kUtf8 },
-		{ "windows-1252",		Common::kWindows1252 },
-		{ "iso-8859-1",			Common::kISO8859_1 },
-		{ "shift_jis",			Common::kWindows932 },
-		{ "macintosh",			Common::kMacRoman }
-	};
 	if (charset.type != STRING) {
 		g_lingo->lingoError("String expected");
 		return false;
@@ -387,7 +443,7 @@ static bool convertText(Common::String &text, const Datum &charset, bool isFromC
 
 	const Common::String &name = *charset.u.s;
 	for (auto &it : charsets) {
-		if (name.equalsIgnoreCase(it.name)) {
+		if (it.encoding != Common::kCodePageInvalid && name.equalsIgnoreCase(it.name)) {
 			if (it.encoding != Common::kUtf8)
 				text = isFromCharset ? text.decode(it.encoding).encode() : text.decode().encode(it.encoding);
 			return true;
@@ -414,6 +470,38 @@ static bool convertText(Common::String &text, const Datum &charset, bool isFromC
 	}
 
 	return true;
+}
+
+void b_getInstalledCharSets(int nargs) {
+	Datum list;
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+	for (auto &it : charsets)
+		list.u.farr->arr.push_back(Datum(Common::String(it.name)));
+	g_lingo->push(list);
+}
+
+void b_getSystemCharSet(int nargs) {
+	const Common::CodePage encoding = g_director->getPlatformEncoding();
+	Common::String name;
+	for (auto &it : charsets)
+		if (it.encoding == encoding)
+			name = it.name;
+	g_lingo->push(Datum(name));
+}
+
+void b_isCharSetInstalled(int nargs) {
+	const Datum name = g_lingo->pop();
+	if (name.type != STRING) {
+		g_lingo->lingoError("String expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	bool isInstalled = false;
+	for (auto &it : charsets)
+		isInstalled |= name.u.s->equalsIgnoreCase(it.name);
+	g_lingo->push(Datum((int)isInstalled));
 }
 
 // A string ends with the first 0

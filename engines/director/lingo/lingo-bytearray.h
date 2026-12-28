@@ -62,6 +62,9 @@ bool getPart(const Common::Array<Datum> &args, uint first, const byte *&data, ui
 bool putPart(const Common::Array<Datum> &args, uint first, const byte *data, uint size, Datum &result);
 
 void b_byteArray(int nargs);
+void b_getInstalledCharSets(int nargs);
+void b_getSystemCharSet(int nargs);
+void b_isCharSetInstalled(int nargs);
 
 } // End of namespace LingoByteArray
 

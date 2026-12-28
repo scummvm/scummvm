@@ -1070,7 +1070,7 @@ static const struct {
 	{ "_sound", " channel beep puppetSound soundBusy " },
 	{ "_mouse", "" },
 	{ "_key", " keyPressed " },
-	{ "_system", " date restart shutDown ticks time " },
+	{ "_system", " date getInstalledCharSets getSystemCharSet isCharSetInstalled restart shutDown ticks time " },
 	{ "_global", " clearGlobals showGlobals " }
 };
 
