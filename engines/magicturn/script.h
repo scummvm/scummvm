@@ -46,6 +46,9 @@ private:
 
 	Object *getObject(int number) const override;
 
+	void startProcess(int number, int parent) override;
+	void executeOpcode(byte opcode) override;
+
 	// Kernel functions, see kernel.cpp
 	struct KernelFunction {
 		const char *name;

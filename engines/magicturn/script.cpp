@@ -100,4 +100,29 @@ void Script::runProcesses() {
 	}
 }
 
+void Script::startProcess(int number, int parent) {
+	const int kProcessSpider = 113;
+	const int kProcessSpiderExit = 118;
+
+	// WORKAROUND: The player can fly to the door of the spider before the cockroach takes them there. The spider should
+	// send them away, but its process only starts with the cockroach, and the original waits for it forever.
+	if (number == kProcessSpiderExit)
+		startProcess(kProcessSpider, -1);
+	if (number == kProcessSpider && getProcess(number).state == kStateRunning)
+		return;
+
+	Interpreter::startProcess(number, parent);
+}
+
+void Script::executeOpcode(byte opcode) {
+	const int kProcessInventory = 166;
+
+	// WORKAROUND: When the player uses an item somewhere, the original forgets to store where. Mr. Twaddler then
+	// answers with the text of another place, or with one that does not exist.
+	if (opcode == kOpStartIndirect && _currentProcess == kProcessInventory)
+		setValue(getVariable("main.chpoint").address, getValue(getVariable("inventory.pt")));
+
+	Interpreter::executeOpcode(opcode);
+}
+
 } // End of namespace MagicTurn
