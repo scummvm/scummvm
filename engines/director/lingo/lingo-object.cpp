@@ -127,6 +127,7 @@
 #include "director/lingo/xlibs/p/paco.h"
 #include "director/lingo/xlibs/p/palxobj.h"
 #include "director/lingo/xlibs/p/panel.h"
+#include "director/lingo/xlibs/p/panomovie.h"
 #include "director/lingo/xlibs/p/pharaohs.h"
 #include "director/lingo/xlibs/p/popupmenuxobj.h"
 #include "director/lingo/xlibs/p/porta.h"
@@ -479,6 +480,7 @@ static const struct XLibProto {
 	XLIBDEF(MultiuserXtra,			kXtraObj,					600),	// D6
 	XLIBDEF(MyFolderXObj,			kXObj,					400),	// D4
 	XLIBDEF(MystIsleXObj,		kXObj,			400),	// D4
+	XLIBDEF(NavMovie,			kXObj,			300),	// D3
 	XLIBDEF(NetLingoXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(OSCheckXtra,		kXtraObj,		400),	// D4
 	XLIBDEF(OpenBleedWindowXCMD,kXObj,			300),	// D3
@@ -488,6 +490,7 @@ static const struct XLibProto {
 	XLIBDEF(PaintXXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(PalXObj,			kXObj,			400),	// D4
 	XLIBDEF(PanelXObj,			kXObj,			200),	// D2
+	XLIBDEF(PanoMovie,			kXObj,			300),	// D3
 	XLIBDEF(PharaohsXObj,		kXObj,			400),	// D4
 	XLIBDEF(PlaySoundMovieXObj,			kXObj,					400),	// D4
 	XLIBDEF(PopUpMenuXObj,		kXObj,			200),	// D2
