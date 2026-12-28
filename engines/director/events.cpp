@@ -166,6 +166,10 @@ void DirectorEngine::processFocusEvent(bool isActive) {
 }
 
 void DirectorEngine::processEventQUIT() {
+	// While a movie is loaded there is none. run() stops the next one then
+	if (!_stage->getCurrentMovie())
+		return;
+
 	if (g_lingo->_exitLock) {
 		Common::U32String message = _("The game prevents quitting at this moment. Are you sure you want to quit anyway?");
 		GUI::MessageDialog dialog(message, _("Yes"), _("No"));
