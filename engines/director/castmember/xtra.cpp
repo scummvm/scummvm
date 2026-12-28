@@ -34,6 +34,7 @@
 #include "director/lingo/xtras-cast/fontxtra.h"
 #include "director/lingo/xtras-cast/mixerxtra.h"
 #ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/havokxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #endif
 #include "director/lingo/xtras-cast/textxtra.h"
@@ -55,7 +56,11 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "DVD", 1000, AssetXtra::createCastMember },
 	{ "flash", 700, AssetXtra::createCastMember },
 	{ "flashComponent", 900, AssetXtra::createCastMember },
+#ifdef USE_DIRECTOR_3D
+	{ "havok", 850, HavokXtra::createCastMember },
+#else
 	{ "havok", 850, nullptr },
+#endif
 	{ "Mixer", 1150, MixerXtra::createCastMember },
 	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
 	{ "realMedia", 850, AssetXtra::createCastMember },
@@ -153,8 +158,8 @@ CastMember *XtraCastMember::create(Cast *cast, uint16 castId, const Common::Stri
 	const XtraCastMemberProto *p = findXtraCastMemberProto(symbol);
 	if (!p || g_director->getVersion() < p->version)
 		return nullptr;
-	// Director 10 does not have it anymore
-	if (g_director->getVersion() >= 1000 && symbol.equalsIgnoreCase("havok"))
+	// Director 10 does not have it anymore, but games can bring it
+	if (g_director->getVersion() >= 1000 && symbol.equalsIgnoreCase("havok") && !g_lingo->_openXLibs.contains("Havok"))
 		return nullptr;
 	if (!p->promote)
 		warning("STUB: XtraCastMember::create(): A %s member has no properties of its own yet", p->symbol);

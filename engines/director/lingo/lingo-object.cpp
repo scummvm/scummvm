@@ -40,6 +40,7 @@
 #include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/havokxtra.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #endif
@@ -469,6 +470,9 @@ static const struct XLibProto {
 	XLIBDEF(GetSoundXFCN,			kXObj,					300),	// D3
 	XLIBDEF(GetUInfoXObj,			kXObj,					400),	// D4
 	XLIBDEF(GpidXObj,			kXObj,			400),	// D4
+#ifdef USE_DIRECTOR_3D
+	XLIBDEF(HavokXtra,			kXtraObj,					850),	// D8.5
+#endif
 	XLIBDEF(HenryXObj,			kXObj,			400),	// D4
 	XLIBDEF(HitMapXObj,			kXObj,			400),	// D4
 	XLIBDEF(IniXObj,			kXObj,			400),	// D4

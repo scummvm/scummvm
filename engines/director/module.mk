@@ -295,6 +295,8 @@ MODULE_OBJS = \
 # Shockwave 3D needs a renderer. The same condition is in types.h
 ifdef USE_TINYGL
 MODULE_OBJS += \
+	lingo/xtras-cast/havokxtra.o \
+	lingo/xtras-cast/physicsvalues.o \
 	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \
@@ -318,6 +320,8 @@ MODULE_OBJS += \
 else # create_project cannot handle else and ifdef on the same line
 ifdef USE_OPENGL_GAME
 MODULE_OBJS += \
+	lingo/xtras-cast/havokxtra.o \
+	lingo/xtras-cast/physicsvalues.o \
 	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \
