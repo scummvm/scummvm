@@ -236,6 +236,7 @@ MODULE_OBJS = \
 	lingo/xlibs/y/yasix.o \
 	lingo/xtras-cast/animgifxtra.o \
 	lingo/xtras-cast/assetxtra.o \
+	lingo/xtras-cast/buttonxtra.o \
 	lingo/xtras-cast/cursorxtra.o \
 	lingo/xtras-cast/flashxtra.o \
 	lingo/xtras-cast/fontxtra.o \

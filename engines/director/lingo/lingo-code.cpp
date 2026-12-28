@@ -2159,7 +2159,7 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		return;
 	}
 
-	if (nargs > 0 && g_director->getVersion() >= 700 && callAssetMethod(name, nargs, allowRetVal))
+	if (nargs > 0 && (g_director->getVersion() >= 700 || (g_director->getVersion() >= 600 && g_lingo->peek(nargs - 1).type == CASTREF)) && callAssetMethod(name, nargs, allowRetVal))
 		return;
 
 	// These commands of a member also have a result

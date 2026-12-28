@@ -30,6 +30,7 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
+#include "director/lingo/xtras-cast/buttonxtra.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
 #include "director/lingo/xtras-cast/mixerxtra.h"
@@ -51,6 +52,7 @@ struct XtraCastMemberProto {
 static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "ActiveX", 600, nullptr },	// See lingo/xtras/a/activex.cpp
 	{ "animGif", 700, AssetXtra::createCastMember },
+	{ "btned", 600, ButtonXtra::createCastMember },
 	{ "cursor", 700, CursorXtra::createCastMember },
 	{ "DMStars", 500, nullptr },	// See lingo/xtras/d/dmstars.cpp
 	{ "DMWaves", 500, nullptr },	// See lingo/xtras/d/dmwaves.cpp
