@@ -1535,7 +1535,6 @@ void Process::setNextScreenSaveOrLoad() {
 void Process::loadPreviousScreen() {
 	debug("loadPreviousScreen");
 	_engine->returnToPreviousScreen();
-	suspend();
 }
 
 void Process::disableInventory() {
