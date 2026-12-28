@@ -263,6 +263,8 @@ public:
 	bool processSysEvent(Common::Event &event);
 	bool processWMEvent(Graphics::WindowClick click, Common::Event &event);
 	void sendWindowEvent(LEvent event);
+	void show();	// by Lingo
+	void hide();
 
 	// tests.cpp
 	Common::HashMap<Common::String, Movie *> *scanMovies(const Common::Path &folder);

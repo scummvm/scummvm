@@ -2045,7 +2045,10 @@ void Window::setField(int field, const Datum &value) {
 		setTitleVisible((bool)value.asInt());
 		break;
 	case kTheVisible:
-		setVisible((bool)value.asInt());
+		if (value.asInt())
+			setVisible(true);
+		else
+			hide();
 		break;
 	case kTheWindowType:
 		setWindowType(value.asInt());
@@ -2081,7 +2084,7 @@ void Window::setField(int field, const Datum &value) {
 
 void LM::m_close(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
-	me->setVisible(false);
+	me->hide();
 }
 
 void LM::m_forget(int nargs) {
@@ -2121,11 +2124,7 @@ void LM::m_forget(int nargs) {
 
 void LM::m_open(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
-	bool wasVisible = me->isShown();
-	me->setVisible(true);
-
-	if (!wasVisible)
-		me->sendWindowEvent(kEventOpenWindow);
+	me->show();
 }
 
 void LM::m_maximize(int nargs) {
@@ -2169,11 +2168,7 @@ void LM::m_moveToFront(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
 	me->ensureMovieIsLoaded();
 
-	bool wasVisible = me->isShown();
-	me->setVisible(true);
-
-	if (!wasVisible)
-		me->sendWindowEvent(kEventOpenWindow);
+	me->show();
 }
 
 // Actor

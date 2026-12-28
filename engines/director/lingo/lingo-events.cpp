@@ -853,9 +853,12 @@ void Movie::processEvent(LEvent event, int targetId, const DatumArray *args) {
 	if (savedWindow)
 		savedWindow->incRefCount();
 	_vm->setCurrentWindow(this->getWindow());
+
+	_lingo->switchStateFromWindow();
 	_lingo->processEvents(queue, false);
 	if (savedWindow) {
 		_vm->setCurrentWindow(savedWindow);
+		_lingo->switchStateFromWindow();
 		savedWindow->decRefCount();
 	}
 }
@@ -879,9 +882,12 @@ void Movie::broadcastEvent(LEvent event) {
 	if (savedWindow)
 		savedWindow->incRefCount();
 	_vm->setCurrentWindow(this->getWindow());
+
+	_lingo->switchStateFromWindow();
 	_lingo->processEvents(queue, false);
 	if (savedWindow) {
 		_vm->setCurrentWindow(savedWindow);
+		_lingo->switchStateFromWindow();
 		savedWindow->decRefCount();
 	}
 }

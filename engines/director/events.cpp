@@ -631,6 +631,25 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 	return flag;
 }
 
+// The handlers of these events run at once, in the middle of the script which shows or hides the window
+void Window::show() {
+	const bool wasShown = isShown();
+	setVisible(true);
+	if (!wasShown && _currentMovie && !_isStage && _vm->getVersion() >= 500)
+		_currentMovie->processEvent(kEventOpenWindow);
+}
+
+void Window::hide() {
+	const bool wasShown = isShown();
+	setVisible(false);
+	if (!wasShown || !_currentMovie || _isStage || _vm->getVersion() < 500)
+		return;
+
+	if (_vm->getVersion() >= 700)
+		_currentMovie->processEvent(kEventDeactivateWindow);
+	_currentMovie->processEvent(kEventCloseWindow);
+}
+
 void Window::sendWindowEvent(LEvent event) {
 	// Built-in window events introduced in D5.
 	// Could fire if lower-version has a similarly named event.
