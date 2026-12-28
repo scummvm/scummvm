@@ -980,7 +980,7 @@ static void room_209_init() {
 	g_sprite_ids[6] = kernel_load_series(kernel_name('m', 6), 0);
 	g_sprite_ids[7] = kernel_load_series(kernel_name('m', 8), 0);
 
-	kernel.quotes = quote_load(130, 131, 132, 156, 151, 149, 153, 158, 152, 155, 160, 150, 159,
+	kernel.quotes = quote_load(130, 131, 132, 156, 151, 149, 153, 154, 158, 152, 155, 160, 150, 159,
 		139, 140, 141, 142, 143, 145, 146, 147, 148, 137, 133, 138, 134, 135, 136, 0);
 
 	pal_change_color(252, 63, 44, 30);
