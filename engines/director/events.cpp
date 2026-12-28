@@ -277,6 +277,12 @@ void Movie::processRollovers() {
 		processEvent(kEventMouseEnter, _lastEnteredChannelId);
 }
 
+// Since Director 7 also sprites without a text have the keyboard focus
+static uint16 getKeySprite() {
+	const uint16 active = g_director->getCurrentMovie()->getScore()->getSpriteIDOfActiveWidget();
+	return active || g_director->getVersion() < 700 ? active : MAX(TextXtra::getKeyboardFocus(), 0);
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -491,7 +497,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		if (_timeOutKeyDown)
 			_lastTimeOut = _lastEventTime;
 
-		result = processInputEvent(kEventKeyDown, sc->getSpriteIDOfActiveWidget());
+		result = processInputEvent(kEventKeyDown, getKeySprite());
 		if (result && event.kbd.keycode == Common::KEYCODE_TAB && leaveField())
 			result = false;
 		if (!sc->_acceptsKeysVW)
@@ -506,7 +512,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		_vm->_pressedKeys.erase(event.kbd.keycode);
 		if (_vm->_heldKey == event.kbd.keycode)
 			_vm->_heldKey = Common::KEYCODE_INVALID;
-		result = processInputEvent(kEventKeyUp, sc->getSpriteIDOfActiveWidget());
+		result = processInputEvent(kEventKeyUp, getKeySprite());
 		_vm->_keyFlags = event.kbd.flags;
 		return result;
 
