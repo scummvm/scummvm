@@ -22,6 +22,7 @@
 #ifndef DIRECTOR_LINGO_XTRAS_CAST_VECTORSHAPEXTRA_H
 #define DIRECTOR_LINGO_XTRAS_CAST_VECTORSHAPEXTRA_H
 
+#include "director/flash/raster.h"
 #include "director/lingo/xtras-cast/assetxtra.h"
 
 namespace Director {
@@ -40,36 +41,11 @@ void m_vectorShapeGetFrameLabel(int nargs);
 void m_vectorShapeShowProps(int nargs);
 void m_vectorShapeIgnore(int nargs);
 
-// Points of shapes are in twips, 1/20 of a pixel
-const int kTwips = 20;
-
-struct ShapeSegment {
-	Common::Point32 from, control, to;
-	bool isLine;
-};
-
-// Points of the picture are limited to this
-const int kMaxPlace = 1000000;
-
-// What is no number becomes 0
-inline int limitPlace(double value, int limit) {
-	return value != value ? 0 : (int)CLIP<double>(value, -limit, limit);
-}
-
-inline Common::Point32 average(const Common::Point32 &a, const Common::Point32 &b) {
-	return Common::Point32((a.x + b.x) >> 1, (a.y + b.y) >> 1);
-}
-
-inline ShapeSegment makeSegment(const Common::Point32 &from, const Common::Point32 &control, const Common::Point32 &to, bool isLine = false) {
-	ShapeSegment segment;
-	segment.from = from;
-	segment.control = isLine ? average(from, to) : control;
-	segment.to = to;
-	segment.isLine = isLine;
-	return segment;
-}
-
-typedef Common::Array<ShapeSegment> ShapeCurve;
+using Flash::kTwips;
+using Flash::limitPlace;
+using Flash::makeSegment;
+using Flash::ShapeCurve;
+using Flash::ShapeSegment;
 
 // How the shape is placed in the picture
 struct ShapeView {
@@ -86,26 +62,7 @@ struct ShapeView {
 };
 
 // Places points of the shape in the picture
-struct ShapeTransform {
-	double xx = 1, xy = 0, yx = 0, yy = 1, dx, dy;
-
-	static double roundTo(double value, int parts = 65536) { return floor(value * parts + 0.5) / parts; }
-
-	// Another transform follows
-	void concat(double nextXX, double nextYX, double nextXY, double nextYY) {
-		nextXX = roundTo(nextXX);
-		nextXY = roundTo(nextXY);
-		nextYX = roundTo(nextYX);
-		nextYY = roundTo(nextYY);
-		const ShapeTransform old = *this;
-		xx = roundTo(old.xx * nextXX) + roundTo(old.yx * nextXY);
-		xy = roundTo(old.xy * nextXX) + roundTo(old.yy * nextXY);
-		yx = roundTo(old.xx * nextYX) + roundTo(old.yx * nextYY);
-		yy = roundTo(old.xy * nextYX) + roundTo(old.yy * nextYY);
-		dx = roundTo(old.dx * nextXX, 1) + roundTo(old.dy * nextXY, 1);
-		dy = roundTo(old.dx * nextYX, 1) + roundTo(old.dy * nextYY, 1);
-	}
-
+struct ShapeTransform : public Flash::Transform {
 	ShapeTransform(const ShapeView &view, const Common::Rect32 &bounds, int scale) {
 		const double docWidth = floor((bounds.width() - view.lostTwips) * view.viewScale);
 		const double docHeight = floor((bounds.height() - view.lostTwips) * view.viewScale);
@@ -127,46 +84,23 @@ struct ShapeTransform {
 			originY = (int)(view.originV * kTwips);
 		}
 
-		// The original rounds after each step, one pixel can depend on it
 		dx = -originX - bounds.left;
 		dy = -originY - bounds.top;
-		concat(scaleX, 0, 0, scaleY);
+		concat(Transform(scaleX, 0, 0, scaleY));
 		const double turn = view.rotation * M_PI / 180, skew = view.skew * M_PI / 180;
 		if (skew)
-			concat(1, 0, -sin(skew), cos(skew));
+			concat(Transform(1, 0, -sin(skew), cos(skew)));
 		if (turn)
-			concat(cos(turn), sin(turn), -sin(turn), cos(turn));
+			concat(Transform(cos(turn), sin(turn), -sin(turn), cos(turn)));
 		if (view.scale != 1)
-			concat(view.scale, 0, 0, view.scale);
+			concat(Transform(view.scale, 0, 0, view.scale));
 		dx += view.width * scale / 2 - roundTo((int)(view.viewH * kTwips) * scaleX, 1);
 		dy += view.height * scale / 2 - roundTo((int)(view.viewV * kTwips) * scaleY, 1);
 	}
-
-	Common::Point32 apply(const Common::Point32 &point) const {
-		return Common::Point32(limitPlace(roundTo(xx * point.x, 1) + roundTo(xy * point.y, 1) + dx, kMaxPlace),
-			limitPlace(roundTo(yx * point.x, 1) + roundTo(yy * point.y, 1) + dy, kMaxPlace));
-	}
-
-	ShapeSegment apply(const ShapeSegment &segment) const {
-		return makeSegment(apply(segment.from), apply(segment.control), apply(segment.to), segment.isLine);
-	}
-
-	int getThickness(int width) const {
-		const double x = (xx + xy) * width, y = (yx + yy) * width, thickness = hypot(x, y) * M_SQRT1_2;
-		// More than the largest picture has, NaN also becomes this
-		return !width ? 0 : thickness < kMaxPlace ? MAX((int)round(thickness), 1) : kMaxPlace;
-	}
-
-	bool canInvert() const { return xx * yy != xy * yx; }
-
-	void invert(double x, double y, double &shapeX, double &shapeY) const {
-		const double size = xx * yy - xy * yx;
-		x -= dx;
-		y -= dy;
-		shapeX = (x * yy - y * xy) / size;
-		shapeY = (y * xx - x * yx) / size;
-	}
 };
+
+// Of its tint and blend
+Flash::ColorTransform getColors(const ShapeView &view);
 
 // Between the stage and the shape, which has these bounds
 Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage);

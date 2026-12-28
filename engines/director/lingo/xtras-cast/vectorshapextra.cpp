@@ -91,33 +91,23 @@ void m_vectorShapeOrigin(int nargs) {
 	g_lingo->push(Datum(member->getOrigin()));
 }
 
-// About the distance, some rules of the rasterizer depend on this formula
-static int fastDistance(const Common::Point32 &a, const Common::Point32 &b) {
-	const int dx = ABS(a.x - b.x), dy = ABS(a.y - b.y);
-	return dx + dy - (MIN(dx, dy) >> 1);
-}
-
-static void divide(const ShapeSegment &segment, ShapeSegment &first, ShapeSegment &second) {
-	const Common::Point32 a = average(segment.from, segment.control), b = average(segment.control, segment.to);
-	first = makeSegment(segment.from, a, average(a, b), segment.isLine);
-	second = makeSegment(first.to, b, segment.to, segment.isLine);
-}
-
 static double distanceToLine(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &point) {
 	const double dx = to.x - from.x, dy = to.y - from.y, length = dx * dx + dy * dy;
 	const double u = length ? CLIP(((point.x - from.x) * dx + (point.y - from.y) * dy) / length, 0.0, 1.0) : 0;
 	return hypot(from.x + u * dx - point.x, from.y + u * dy - point.y);
 }
 
-static bool isNear(const ShapeSegment &curve, const Common::Point32 &point, double distance) {
-	for (int i = 0; i <= 64; i++) {
-		const double u = i / 64.0, v = 1 - u;
-		const double x = v * v * curve.from.x + 2 * u * v * curve.control.x + u * u * curve.to.x;
-		const double y = v * v * curve.from.y + 2 * u * v * curve.control.y + u * u * curve.to.y;
-		if (hypot(x - point.x, y - point.y) < distance)
-			return true;
+static bool isNear(const ShapeSegment &curve, const Common::Point32 &point, double distance, int depth = 0) {
+	const int left = MIN(MIN(curve.from.x, curve.to.x), curve.control.x), right = MAX(MAX(curve.from.x, curve.to.x), curve.control.x);
+	const int top = MIN(MIN(curve.from.y, curve.to.y), curve.control.y), bottom = MAX(MAX(curve.from.y, curve.to.y), curve.control.y);
+	if (MAX(left - point.x, point.x - right) > distance || MAX(top - point.y, point.y - bottom) > distance)
+		return false;
+	if (Flash::fastDistance(Flash::average(curve.from, curve.to), curve.control) > 4 && depth < 14) {
+		ShapeSegment first, second;
+		Flash::divide(curve, first, second);
+		return isNear(first, point, distance, depth + 1) || isNear(second, point, distance, depth + 1);
 	}
-	return false;
+	return (int)round(distanceToLine(curve.from, curve.to, point)) < distance;
 }
 
 // Shapes are drawn with quadratic curves, which may be up to a pixel away from the cubic ones
@@ -138,27 +128,25 @@ static void addCubic(ShapeCurve &curve, const Common::Point32 *points, int maxCo
 	}
 
 	Common::Point32 a[4], b[4];
-	const Common::Point32 middle = average(points[1], points[2]);
+	const Common::Point32 middle = Flash::average(points[1], points[2]);
 	a[0] = from;
-	a[1] = average(from, points[1]);
-	a[2] = average(a[1], middle);
+	a[1] = Flash::average(from, points[1]);
+	a[2] = Flash::average(a[1], middle);
 	b[3] = to;
-	b[2] = average(points[2], to);
-	b[1] = average(middle, b[2]);
-	a[3] = b[0] = average(a[2], b[1]);
+	b[2] = Flash::average(points[2], to);
+	b[1] = Flash::average(middle, b[2]);
+	a[3] = b[0] = Flash::average(a[2], b[1]);
 
 	// The control point is where the tangents meet
-	const Common::Point32 d1(points[1].x - from.x, points[1].y - from.y), d2(points[2].x - to.x, points[2].y - to.y);
-	const double denominator = (double)d1.y * d2.x - (double)d1.x * d2.y;
-	if (denominator) {
-		const double u = ((double)d2.y * (from.x - to.x) - (double)d2.x * (from.y - to.y)) / denominator;
-		const double v = ((double)d1.y * (from.x - to.x) - (double)d1.x * (from.y - to.y)) / denominator;
-		if (u >= 0 && u <= 10 && v >= 0 && v <= 10) {
-			const ShapeSegment segment = makeSegment(from, Common::Point32((int)round(from.x + u * d1.x), (int)round(from.y + u * d1.y)), to);
-			if (isNear(segment, a[3], kMaxError)) {
-				curve.push_back(segment);
-				return;
-			}
+	const Common::Point32 d1((points[1].x - from.x) * 10, (points[1].y - from.y) * 10), d2((points[2].x - to.x) * 10, (points[2].y - to.y) * 10);
+	const int x = from.x - to.x, y = from.y - to.y;
+	const double denominator = (double)d1.y * d2.x - (double)d1.x * d2.y, u = (double)d2.y * x - (double)d2.x * y, v = (double)d1.y * x - (double)d1.x * y;
+	if (denominator && (denominator > 0 ? MIN(u, v) >= 0 && MAX(u, v) <= denominator : MAX(u, v) <= 0 && MIN(u, v) >= denominator)) {
+		const int part = (int)(u * 65536 / denominator);
+		const ShapeSegment segment = makeSegment(from, Common::Point32(from.x + Flash::multiplyFixed(d1.x, part), from.y + Flash::multiplyFixed(d1.y, part)), to);
+		if (isNear(segment, a[3], kMaxError)) {
+			curve.push_back(segment);
+			return;
 		}
 	}
 
@@ -171,321 +159,32 @@ static void addCubic(ShapeCurve &curve, const Common::Point32 *points, int maxCo
 	}
 }
 
-// Finds which parts of the pixels are inside of a shape and its outline. Smooth pictures have
-// 4 x 4 points for each pixel, and all coordinates are in these.
-class ShapeRaster {
-public:
-	enum {
-		kFill = 1,
-		kLine = 2
-	};
-
-	ShapeRaster(int width, int height, int scale) : _width(width * scale), _scale(scale) {
-		_edges[0].resize(height * scale);
-		_edges[1].resize(height * scale);
-	}
-
-	void addFill(const ShapeSegment &segment) { addEdge(0, segment); }
-	void addStroke(const ShapeCurve &curve, int width);
-	void getRow(int y, Common::Array<byte> &row);
-
-private:
-	struct Edge {
-		int x;
-		int direction;
-	};
-
-	static bool isLeft(const Edge &a, const Edge &b) { return a.x < b.x; }
-
-	void addEdge(int layer, const ShapeSegment &segment, int depth = 0);
-	void addLine(const Common::Point32 &from, const Common::Point32 &to) { addEdge(1, makeSegment(from, from, to, true)); }
-	void addJoin(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &center);
-	void addSides(const Common::Point32 &center, const Common::Point32 &nextCenter, const ShapeSegment &left, const ShapeSegment &right);
-	void strokeThick(const ShapeSegment &segment, int depth = 0);
-	void strokeThin(const ShapeSegment &segment, int depth = 0);
-
-	int _width, _scale;
-	Common::Array<Common::Array<Edge> > _edges[2];	// Of the fill and the line, for each row
-
-	int _thickness = 0;
-	bool _isStarted = false;
-	Common::Point32 _start, _startLeft, _startRight, _last, _lastLeft, _lastRight;
-};
-
-void ShapeRaster::addEdge(int layer, const ShapeSegment &source, int depth) {
-	ShapeSegment segment = source;
-	int direction = 1;
-	if (segment.from.y > segment.to.y) {
-		SWAP(segment.from, segment.to);
-		direction = -1;
-	}
-	const Common::Point32 &from = segment.from, &to = segment.to;
-	Common::Point32 &control = segment.control;
-
-	if (!segment.isLine) {
-		double split = 0;
-		if (control.y < from.y && from.y - control.y < 3)
-			control.y = from.y;
-		else if (control.y > to.y && control.y - to.y < 3)
-			control.y = to.y;
-		else if (control.y < from.y || control.y > to.y)
-			split = (double)(from.y - control.y) / (from.y - 2 * control.y + to.y);
-		else if (to.y - from.y > 256)
-			split = 0.5;
-		if (split && depth < 16) {
-			const double x1 = from.x + (control.x - from.x) * split, x2 = control.x + (to.x - control.x) * split;
-			const double y1 = from.y + (control.y - from.y) * split, y2 = control.y + (to.y - control.y) * split;
-			const Common::Point32 middle((int)round(x1 + (x2 - x1) * split), (int)round(y1 + (y2 - y1) * split));
-			ShapeSegment first = makeSegment(from, Common::Point32((int)round(x1), (int)round(y1)), middle);
-			ShapeSegment second = makeSegment(middle, Common::Point32((int)round(x2), (int)round(y2)), to);
-			if (direction < 0) {
-				SWAP(first.from, first.to);
-				SWAP(second.from, second.to);
-			}
-			addEdge(layer, first, depth + 1);
-			addEdge(layer, second, depth + 1);
-			return;
-		}
-	}
-
-	const int rows = _edges[layer].size();
-	const int top = MAX<int>(from.y, 0), bottom = MIN<int>(to.y, rows);
-	if (from.y >= to.y || top >= bottom)
-		return;
-
-	Edge edge;
-	edge.direction = direction;
-	if (segment.isLine) {
-		const double slope = (double)(to.x - from.x) / (to.y - from.y);
-		for (int y = top; y < bottom; y++) {
-			edge.x = (int)floor(from.x + slope * (y - from.y) + 0.5);
-			_edges[layer][y].push_back(edge);
-		}
-		return;
-	}
-
-	// The curve is walked in steps of half a row. The original changes the direction after each step,
-	// so all curves are a bit too round. Positions have 16 bits of fraction, steps 24.
-	int steps = (to.y - from.y) * 2;
-	const int step = (1 << 24) / steps;
-	const int64 square = (int64)step * step >> 24;
-	int64 stepX = 2LL * (control.x - from.x) * step, stepY = 2LL * (control.y - from.y) * step;
-	const int64 changeX = 2LL * (from.x - 2 * control.x + to.x) * square, changeY = 2LL * (from.y - 2 * control.y + to.y) * square;
-	int64 x = (int64)from.x << 16, y = (int64)from.y << 16;
-	for (int row = from.y; row < bottom; row++) {
-		const int64 previousX = x, previousY = y, rowY = (int64)row << 16;
-		while (y < rowY && steps-- >= 0) {
-			y += stepY >> 8;
-			stepY += changeY;
-			x += stepX >> 8;
-			stepX += changeX;
-		}
-		if (row < top)
-			continue;
-		int64 exactX = x;
-		if (_scale == 1 && y != previousY)
-			exactX += (rowY - y) * (x - previousX) / (y - previousY);
-		edge.x = (int)((exactX + 0x8000) >> 16);
-		_edges[layer][row].push_back(edge);
-	}
-}
-
-void ShapeRaster::addJoin(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &center) {
-	if (_thickness > 3 && fastDistance(from, to) > 4) {
-		const double angle = atan2((double)from.y - center.y, (double)from.x - center.x) * 180 / M_PI;
-		double delta = angle - atan2((double)to.y - center.y, (double)to.x - center.x) * 180 / M_PI;
-		if (delta < 0)
-			delta += 360;
-		if (delta > 1 && delta <= 180) {
-			const int count = MAX((int)((delta + 44) / 45), 1);
-			const double step = -delta / count, length = _thickness / 2 / cos(step / 2 * M_PI / 180);
-			Common::Point32 anchor = from;
-			for (int i = 0; i < count; i++) {
-				Common::Point32 controls[2];
-				for (int j = 0; j < 2; j++) {
-					const double turn = (angle + step * (i + j + 0.5)) * M_PI / 180;
-					controls[j] = Common::Point32(center.x + (int)round(length * cos(turn)), center.y + (int)round(length * sin(turn)));
-				}
-				const Common::Point32 next = i == count - 1 ? to : average(controls[0], controls[1]);
-				addEdge(1, makeSegment(anchor, controls[0], next));
-				anchor = next;
-			}
-			return;
-		}
-	}
-	addLine(from, to);
-}
-
-void ShapeRaster::addSides(const Common::Point32 &center, const Common::Point32 &nextCenter, const ShapeSegment &left, const ShapeSegment &right) {
-	addEdge(1, makeSegment(left.to, left.control, left.from, left.isLine));
-	addEdge(1, right);
-	if (!_isStarted) {
-		_isStarted = true;
-		_start = center;
-		_startLeft = left.from;
-		_startRight = right.from;
-	} else {
-		addJoin(left.from, _lastLeft, _last);
-		addJoin(_lastRight, right.from, _last);
-	}
-	_last = nextCenter;
-	_lastLeft = left.to;
-	_lastRight = right.to;
-}
-
-// To the left of a line, with the given length
-static Common::Point32 getNormal(const Common::Point32 &from, const Common::Point32 &to, int length) {
-	const double x = to.y - from.y, y = from.x - to.x, size = hypot(x, y);
-	return size ? Common::Point32((int)round(x * length / size), (int)round(y * length / size)) : Common::Point32();
-}
-
-// The curve beside another one, between new ends
-static ShapeSegment moveCurve(const ShapeSegment &source, const Common::Point32 &from, const Common::Point32 &to) {
-	if (source.isLine)
-		return makeSegment(from, from, to, true);
-	const Common::Point32 length = source.to - source.from, v1 = source.control - source.from, v2 = source.control - source.to;
-	const double size = hypot(length.x, length.y), ratio = size ? hypot(to.x - from.x, to.y - from.y) / size : 1;
-	const bool isFirst = fastDistance(v1, Common::Point32()) > fastDistance(v2, Common::Point32());
-	const Common::Point32 &offset = isFirst ? v1 : v2;
-	return makeSegment(from, (isFirst ? from : to) + Common::Point32((int)round(offset.x * ratio), (int)round(offset.y * ratio)), to);
-}
-
-void ShapeRaster::strokeThick(const ShapeSegment &segment, int depth) {
-	const int bend = fastDistance(segment.control, average(segment.from, segment.to));
-	if (!segment.isLine && depth < 5 && bend > 6 && 2 * bend > fastDistance(segment.from, segment.to)) {
-		ShapeSegment first, second;
-		divide(segment, first, second);
-		strokeThick(first, depth + 1);
-		strokeThick(second, depth + 1);
-		return;
-	}
-
-	const Common::Point32 &from = segment.from, &to = segment.to;
-	const Common::Point32 control1 = segment.isLine || segment.control == from ? to : segment.control;
-	const Common::Point32 control2 = segment.isLine || segment.control == to ? from : segment.control;
-	const Common::Point32 normal1 = getNormal(from, control1, _thickness / 2), normal2 = getNormal(control2, to, _thickness / 2);
-	addSides(from, to, moveCurve(segment, from + normal1, to + normal2), moveCurve(segment, from - normal1, to - normal2));
-}
-
-static int getSign(int value) {
-	return value > 0 ? 1 : (value < 0 ? -1 : 0);
-}
-
-// Up to 3 points wide. They are moved along the rows or columns only
-void ShapeRaster::strokeThin(const ShapeSegment &segment, int depth) {
-	const Common::Point32 &from = segment.from, &control = segment.control, &to = segment.to;
-	if (!segment.isLine && depth < 16 && fastDistance(control, average(from, to)) > 2) {
-		const Common::Point32 a = control - from, b = to - control;
-		if ((ABS(a.y) > ABS(a.x)) != (ABS(b.y) > ABS(b.x)) || getSign(a.x) * getSign(b.x) < 0 || getSign(a.y) * getSign(b.y) < 0) {
-			ShapeSegment first, second;
-			divide(segment, first, second);
-			strokeThin(first, depth + 1);
-			strokeThin(second, depth + 1);
-			return;
-		}
-	}
-
-	const bool isSteep = ABS(to.y - from.y) > ABS(to.x - from.x);
-	const int sign = isSteep ? getSign(to.y - from.y) : getSign(from.x - to.x);
-	int left = sign, right = -sign * (_thickness == 3 ? 2 : 1);
-	if (_thickness == 1) {
-		left = MAX(sign, 0);
-		right = MAX(-sign, 0);
-	}
-	ShapeSegment sides[2] = { segment, segment };
-	for (int i = 0; i < 2; i++) {
-		const int distance = i ? right : left;
-		const Common::Point32 offset(isSteep ? distance : 0, isSteep ? 0 : distance);
-		sides[i].from += offset;
-		sides[i].control += offset;
-		sides[i].to += offset;
-	}
-	addSides(from, to, sides[0], sides[1]);
-}
-
-void ShapeRaster::addStroke(const ShapeCurve &curve, int width) {
-	_thickness = MAX(width, _scale);
-	_isStarted = false;
-	for (auto &it : curve) {
-		if (it.from == it.to && (it.isLine || it.control == it.from))
-			continue;
-		if (_thickness <= 3) {
-			strokeThin(it);
-			continue;
-		}
-
-		ShapeSegment segment = it;
-		if (_scale == 4 && it.isLine && (_thickness == 4 || _thickness == 8 || _thickness == 12)) {
-			// Horizontal and vertical lines lie on whole pixels
-			const int offset = _thickness == 8 ? 2 : 0, middle = _thickness == 8 ? 0 : 2;
-			if (it.from.x == it.to.x && ABS(it.from.y - it.to.y) > 12)
-				segment.from.x = segment.to.x = ((it.from.x + offset) & ~3) + middle;
-			else if (it.from.y == it.to.y && ABS(it.from.x - it.to.x) > 12)
-				segment.from.y = segment.to.y = ((it.from.y + offset) & ~3) + middle;
-		}
-		strokeThick(segment);
-	}
-
-	if (_isStarted) {
-		// The open ends are round
-		const bool isClosed = _start == _last;
-		addJoin(_startLeft, isClosed ? _lastLeft : _startRight, _start);
-		addJoin(_lastRight, isClosed ? _startRight : _lastLeft, _last);
-	}
-}
-
-// The fill has holes where curves overlap, the line does not
-void ShapeRaster::getRow(int y, Common::Array<byte> &row) {
-	row.clear();
-	row.resize(_width);
-	for (int layer = 0; layer < 2; layer++) {
-		Common::Array<Edge> &edges = _edges[layer][y];
-		Common::sort(edges.begin(), edges.end(), isLeft);
-		int winding = 0;
-		for (uint i = 0; i + 1 < edges.size(); i++) {
-			winding = layer ? winding + edges[i].direction : !winding;
-			if (!winding)
-				continue;
-			const int right = MIN(edges[i + 1].x, _width);
-			for (int x = MAX(edges[i].x, 0); x < right; x++)
-				row[x] |= layer ? kLine : kFill;
-		}
-	}
-}
-
-// The original counts in twips, and in parts of 65536 for the matrix. The last pixel depends on its rounding
-static double roundPart(double value) {
-	return floor(value * 65536 + 0.5) / 65536;
-}
-
-static Common::Point32 transformPoint(const double *matrix, double x, double y) {
-	return Common::Point32(limitPlace(floor(matrix[0] * x + 0.5) + floor(matrix[1] * y + 0.5) + matrix[4], kMaxPlace),
-		limitPlace(floor(matrix[2] * x + 0.5) + floor(matrix[3] * y + 0.5) + matrix[5], kMaxPlace));
+Flash::ColorTransform getColors(const ShapeView &view) {
+	Flash::ColorTransform colors;
+	colors.factors[0] = view.alpha;
+	const int tint = view.color[0] + view.color[1] + view.color[2];
+	for (int i = 0; tint && tint != 765 && i < 3; i++)
+		colors.factors[i + 1] = view.color[i] == 255 ? 256 : view.color[i];
+	return colors;
 }
 
 Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage) {
 	const int scale = view.isSmooth ? 4 : 1;
-	const ShapeTransform transform(view, bounds, scale);
-	double matrix[] = { transform.xx, transform.xy, transform.yx, transform.yy, transform.dx, transform.dy };
-	for (int i = 0; i < 4; i++)
-		matrix[i] = roundPart(roundPart(matrix[i]) / scale);
-	for (int i = 4; i < 6; i++)
-		matrix[i] = floor(floor(matrix[i] + 0.5) / scale + 0.5);
+	Flash::Transform transform = ShapeTransform(view, bounds, scale);
+	transform.concat(Flash::Transform(1.0 / scale, 0, 0, 1.0 / scale));
+	if (!isToStage && !transform.canInvert())
+		return Datum(Common::Point());
 
+	Common::Point32 place;
 	const double x = point.u.farr->arr[0].asFloat(), y = point.u.farr->arr[1].asFloat();
 	if (isToStage) {
-		const Common::Point32 result = transformPoint(matrix, limitPlace(x * kTwips, kMaxPlace), limitPlace(y * kTwips, kMaxPlace));
-		return Datum(Common::Point(CLIP<int>(result.x + bbox.left, -0x8000, 0x7fff), CLIP<int>(result.y + bbox.top, -0x8000, 0x7fff)));
+		place = transform.apply(Common::Point32(limitPlace(x * kTwips, Flash::kMaxPlace), limitPlace(y * kTwips, Flash::kMaxPlace)));
+		place += Common::Point32(bbox.left, bbox.top);
+	} else {
+		place = transform.getInverse().apply(Common::Point32(limitPlace(x - bbox.left, Flash::kMaxPlace), limitPlace(y - bbox.top, Flash::kMaxPlace)));
+		place = Common::Point32(place.x / kTwips, place.y / kTwips);
 	}
-	const double size = matrix[0] * matrix[3] - matrix[1] * matrix[2];
-	if (!size)
-		return Datum(Common::Point());
-	double inverse[] = { roundPart(matrix[3] / size), roundPart(-matrix[1] / size), roundPart(-matrix[2] / size), roundPart(matrix[0] / size), 0, 0 };
-	const Common::Point32 offset = transformPoint(inverse, matrix[4], matrix[5]);
-	inverse[4] = -offset.x;
-	inverse[5] = -offset.y;
-	const Common::Point32 result = transformPoint(inverse, x - bbox.left, y - bbox.top);
-	return Datum(Common::Point(CLIP<int>(result.x / kTwips, -0x8000, 0x7fff), CLIP<int>(result.y / kTwips, -0x8000, 0x7fff)));
+	return Datum(Common::Point(CLIP<int>(place.x, -0x8000, 0x7fff), CLIP<int>(place.y, -0x8000, 0x7fff)));
 }
 
 // The sprites have the methods of Flash movies
@@ -821,9 +520,11 @@ void VectorShapeCastMember::changed(const Common::String &propName) {
 	resizeSprites(oldRect);
 }
 
-static void getRGB(const Datum &value, byte *color) {
+static uint32 getRGB(const Datum &value, uint32 missing) {
+	byte color[3] = { (byte)(missing >> 16), (byte)(missing >> 8), (byte)missing };
 	if (const ColorObject *object = LingoValues::toColor(value))
 		object->getRGB(color[0], color[1], color[2]);
+	return 0xff000000 | color[0] << 16 | color[1] << 8 | color[2];
 }
 
 Graphics::Surface *VectorShapeCastMember::render(const ShapeView &view) {
@@ -833,94 +534,67 @@ Graphics::Surface *VectorShapeCastMember::render(const ShapeView &view) {
 	if (bounds.isEmpty())
 		curves.clear();
 
-	byte background[3] = { 255, 255, 255 }, colors[3][3] = { {}, {}, {} };	// Fill, end of the gradient, line
-	getRGB(_props["backgroundColor"], background);
-	getRGB(_props["fillColor"], colors[0]);
-	getRGB(_props["endColor"], colors[1]);
-	getRGB(_props["strokeColor"], colors[2]);
-	const int tint = view.color[0] + view.color[1] + view.color[2];
-	for (int i = 0; tint && tint != 765 && i < 3; i++)
-		for (int j = 0; j < 3; j++)
-			colors[i][j] = colors[i][j] * (view.color[j] == 255 ? 256 : view.color[j]) >> 8;
-	const double alpha = (255 * view.alpha >> 8) / 255.0;
-
+	const Flash::ColorTransform colors = getColors(view);
 	const int scale = view.isSmooth ? 4 : 1;
 	ShapeView shapeView = view;
 	shapeView.lostTwips = 1;
 	const ShapeTransform transform(shapeView, bounds, scale);
-	ShapeRaster raster(view.width, view.height, scale);
+	Flash::Raster raster(view.width, view.height, scale);
+
 	const Common::String fillMode = _props["fillMode"].asString();
-	const bool isGradient = fillMode.equalsIgnoreCase("gradient") && transform.canInvert();
-	const bool isFilled = _props["closed"].asInt() && (isGradient || fillMode.equalsIgnoreCase("solid"));
-	const int line = limitPlace(MAX(_props["strokeWidth"].asFloat(), 0.0) * kTwips, 0x7fffffff) & 0xffff;
+	const uint32 fillColor = getRGB(_props["fillColor"], 0);
+	uint fill = 0, line = 0;
+	if (fillMode.equalsIgnoreCase("gradient") && transform.canInvert()) {
+		Common::SWFFillStyle style;
+		const bool isRadial = _props["gradientType"].asString().equalsIgnoreCase("radial");
+		style.type = isRadial ? Common::SWFFillStyle::kRadialGradient : Common::SWFFillStyle::kLinearGradient;
+		// The gradient goes from one color to the other and back
+		const uint32 endColor = getRGB(_props["endColor"], 0);
+		const int cycles = CLIP(_props["fillCycles"].asInt(), 1, 7), part = 255 / cycles;
+		for (int i = 0; i < cycles * 2 && i * part <= 255; i++) {
+			Common::SWFGradientStop stop;
+			stop.ratio = i * part;
+			stop.color = i & 1 ? endColor : fillColor;
+			style.stops.push_back(stop);
+		}
+		const double turn = _props["fillDirection"].asFloat() * M_PI / 180, size = _props["fillScale"].asFloat() / 100 / (isRadial ? 16384 : 32768);
+		const double sizeX = size * exactBounds.width(), sizeY = size * exactBounds.height();
+		const Common::Point offset = _props["fillOffset"].asPoint();
+		style.matrix.scaleX = Flash::Transform::roundTo(sizeX * cos(turn));
+		style.matrix.skewX = Flash::Transform::roundTo(sizeX * sin(turn));
+		style.matrix.skewY = Flash::Transform::roundTo(-sizeY * sin(turn));
+		style.matrix.scaleY = Flash::Transform::roundTo(sizeY * cos(turn));
+		style.matrix.x = exactBounds.left + exactBounds.width() / 2 + offset.x * kTwips;
+		style.matrix.y = exactBounds.top + exactBounds.height() / 2 + offset.y * kTwips;
+		fill = raster.addGradient(style, transform, colors);
+	} else if (fillMode.equalsIgnoreCase("solid")) {
+		fill = raster.addColor(colors.apply(fillColor));
+	}
+	if (!_props["closed"].asInt())
+		fill = 0;
+	const int width = limitPlace(MAX(_props["strokeWidth"].asFloat(), 0.0) * kTwips, 0x7fffffff) & 0xffff;
+	if (width)
+		line = raster.addColor(colors.apply(getRGB(_props["strokeColor"], 0)));
 	static bool isReported = false;
 	if (!isReported && fillMode.equalsIgnoreCase("member")) {
 		warning("STUB: VectorShapeCastMember::render(): Shapes filled with a cast member are drawn without fill");
 		isReported = true;
 	}
+
 	for (auto &curve : curves) {
 		ShapeCurve placed;
 		for (auto &it : curve)
 			placed.push_back(transform.apply(it));
-		if (isFilled)
+		if (fill)
 			for (auto &it : placed)
-				raster.addFill(it);
+				raster.addEdge(it, fill);
 		if (line)
-			raster.addStroke(placed, transform.getThickness(line));
+			raster.addStroke(placed, transform.getThickness(width), line);
 	}
-
-	// The gradient goes from one color to the other and back
-	const int cycles = CLIP(_props["fillCycles"].asInt(), 1, 7), stop = 255 / cycles, lastStop = MIN(255 / stop, cycles * 2 - 1);
-	const bool isRadial = _props["gradientType"].asString().equalsIgnoreCase("radial");
-	const double turn = _props["fillDirection"].asFloat() * M_PI / 180, size = _props["fillScale"].asFloat() / 100 / (isRadial ? 16384 : 32768);
-	const double sizeX = size * exactBounds.width(), sizeY = size * exactBounds.height();
-	const Common::Point offset = _props["fillOffset"].asPoint();
-	const double centerX = exactBounds.left + exactBounds.width() / 2.0 + offset.x * kTwips;
-	const double centerY = exactBounds.top + exactBounds.height() / 2.0 + offset.y * kTwips;
 
 	Graphics::Surface *picture = new Graphics::Surface();
 	picture->create(view.width, view.height, Graphics::PixelFormat::createFormatRGBA32());
-	Common::Array<byte> row;
-	Common::Array<int> counts(view.width * 4);
-	for (int y = 0; y < view.height; y++) {
-		Common::fill(counts.begin(), counts.end(), 0);
-		for (int part = 0; part < scale; part++) {
-			raster.getRow(y * scale + part, row);
-			for (uint x = 0; x < row.size(); x++)
-				counts[x / scale * 4 + row[x]]++;
-		}
-
-		for (int x = 0; x < view.width; x++) {
-			const int onlyFill = counts[x * 4 + ShapeRaster::kFill], onlyLine = counts[x * 4 + ShapeRaster::kLine];
-			const int both = counts[x * 4 + ShapeRaster::kFill + ShapeRaster::kLine];
-			double fill[3] = { (double)colors[0][0], (double)colors[0][1], (double)colors[0][2] };
-			if (isGradient && onlyFill + both) {
-				double shapeX, shapeY;
-				transform.invert(x * scale, y * scale, shapeX, shapeY);
-				const double u = sizeX ? (shapeX - centerX) / sizeX : 0, v = sizeY ? (shapeY - centerY) / sizeY : 0;
-				const double gradientX = u * cos(turn) + v * sin(turn), gradientY = v * cos(turn) - u * sin(turn);
-				const int place = (int)CLIP(isRadial ? hypot(gradientX, gradientY) / 64 : floor(gradientX / 128) + 128, 0.0, 256.0);
-				const int index = MIN(place / stop, lastStop);
-				const double nextPart = index == lastStop ? 0 : (double)(place - index * stop) / stop;
-				for (int i = 0; i < 3; i++)
-					fill[i] = colors[index & 1][i] * (1 - nextPart) + colors[1 - (index & 1)][i] * nextPart;
-			}
-
-			// The line covers the fill
-			const double lineSum = (onlyLine + both) * alpha, fillSum = (onlyFill + both * (1 - alpha)) * alpha;
-			const double sum = lineSum + fillSum, total = scale * scale;
-			byte result[3];
-			for (int i = 0; i < 3; i++) {
-				const double color = lineSum * colors[2][i] + fillSum * fill[i];
-				if (view.isTransparent)
-					result[i] = sum ? (byte)CLIP(color / sum + 0.5, 0.0, 255.0) : 0;
-				else
-					result[i] = (byte)CLIP((color + (total - sum) * background[i]) / total + 0.5, 0.0, 255.0);
-			}
-			const byte opacity = view.isTransparent ? (byte)(sum * 255 / total + 0.5) : 255;
-			picture->setPixel(x, y, picture->format.ARGBToColor(opacity, result[0], result[1], result[2]));
-		}
-	}
+	raster.draw(*picture, view.isTransparent ? 0 : getRGB(_props["backgroundColor"], 0xffffff));
 	return picture;
 }
 
