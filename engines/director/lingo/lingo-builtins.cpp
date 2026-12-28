@@ -201,7 +201,8 @@ static const BuiltinProto builtins[] = {
 	{ "preLoad",		LB::b_preLoad,		-1,0, 300, CBLTIN },	//		D3.1 c
 	{ "preLoadCast",	LB::b_preLoadCast,	-1,0, 300, CBLTIN },	//		D3.1 c
 	{ "preLoadMember",	LB::b_preLoadCast,	-1,0, 500, CBLTIN },	//				D5 c
-	{ "preLoadMovie",	LB::b_preLoadMovie,	1, 1, 500, CBLTIN },	//				D5 c
+	{ "loadPolicyFile",	LB::b_loadPolicyFile,	1, 1, 1150, HBLTIN },	//						D11.5 c
+	{ "preLoadMovie",	LB::b_preLoadMovie,	1, 3, 500, HBLTIN },	//				D5 c
 	{ "quit",			LB::b_quit,			0, 0, 200, CBLTIN },	// D2 c
 	{ "restart",		LB::b_restart,		0, 0, 200, CBLTIN },	// D2 c
 	{ "return",			LB::b_return,		0, 1, 200, CBLTIN },	// D2 f
@@ -271,7 +272,7 @@ static const BuiltinProto builtins[] = {
 	{ "unLoad",			LB::b_unLoad,		0, 2, 300, CBLTIN },	//		D3.1 c
 	{ "unLoadCast",		LB::b_unLoadCast,	0, 2, 300, CBLTIN },	//		D3.1 c
 	{ "unLoadMember",	LB::b_unLoadCast,	0, 2, 500, CBLTIN },	//				D5 c
-	{ "unLoadMovie",	LB::b_unLoadMovie,	1, 1, 500, CBLTIN },	//				D5 c
+	{ "unLoadMovie",	LB::b_unLoadMovie,	1, 1, 500, HBLTIN },	//				D5 c
 	{ "updateStage",	LB::b_updateStage,	0, 0, 200, CBLTIN },	// D2 c
 	{ "vwColors",		LB::b_vwColors,		4, 4, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
 	{ "vwDialogStyle",	LB::b_vwDialogStyle,2, 2, 200, CBLTIN },
@@ -3121,9 +3122,15 @@ void LB::b_preLoadCast(int nargs) {
 	g_lingo->_theResult = result;
 }
 
+// Movies are always loaded when they are played. Only an answer is given: 0, or 209 if the movie is not found.
+static void answerForMovie(const Common::String &name) {
+	g_lingo->_theResult = Datum(findMoviePath(name).empty() ? 209 : 0);
+	g_lingo->push(g_lingo->_theResult);
+}
+
 void LB::b_preLoadMovie(int nargs) {
-	g_lingo->printSTUBWithArglist("b_preLoadMovie", nargs);
-	g_lingo->dropStack(nargs);
+	g_lingo->dropStack(nargs - 1);	// The frames
+	answerForMovie(g_lingo->pop().asString());
 }
 
 // Drop frame leaves out the first two frames of each minute, but not of each tenth minute.
@@ -4780,9 +4787,14 @@ void LB::b_unLoadCast(int nargs) {
 	g_lingo->dropStack(nargs);
 }
 
-void LB::b_unLoadMovie(int nargs) {
-	g_lingo->printSTUBWithArglist("b_unLoadMovie", nargs);
+// It allows a movie in a browser to read from other servers
+void LB::b_loadPolicyFile(int nargs) {
 	g_lingo->dropStack(nargs);
+	g_lingo->pushVoid();
+}
+
+void LB::b_unLoadMovie(int nargs) {
+	answerForMovie(g_lingo->pop().asString());
 }
 
 void LB::b_zoomBox(int nargs) {
