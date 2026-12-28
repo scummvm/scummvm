@@ -47,16 +47,23 @@ class Cursor : public Graphics::MacCursor {
 
 	void readFromCast(Datum casts);
 	void readFromXtra(CursorXtraCastMember *member);
+	void readFromCursor(const Graphics::Cursor &source, const Datum &resourceId);
 	void readFromResource(Datum resourceId);
 	void readBuiltinType(Datum resourceId);
-	bool readFromArchive(Archive *archive, uint16 resourceId);
+	bool readFromArchive(Archive *archive, uint16 resourceId, uint32 type = MKTAG('C', 'U', 'R', 'S'));
 	bool readFromResFork(const Common::Path &path, uint16 resourceId);
 
 	bool isEmpty() {return _cursorResId.type != ARRAY && Datum(0).equalTo(_cursorResId);}
 	bool operator==(const Cursor &c);
 	bool operator==(const CursorRef &c);
 
+	// Shows the next picture of an animated cursor if it is time for it
+	bool animate();
+
+	uint16 getWidth() const override { return _size; }
+	uint16 getHeight() const override { return _size; }
 	byte getKeyColor() const override { return _keyColor; }
+	const byte *getMask() const override { return _mask.empty() ? nullptr : _mask.data(); }
 	const byte *getPalette() const override { return _usePalette ? _palette : nullptr; }
 
  public:
@@ -67,8 +74,21 @@ private:
 	void resetCursor(Graphics::MacCursorType type, bool shouldClear = false, Datum resId = Datum(0));
 
 private:
+	void showFrame(uint frame);
+
+	struct Frame {
+		Common::Array<byte> pixels;
+		byte palette[256 * 3];
+	};
+
 	bool _usePalette;
 	byte _keyColor;
+	uint16 _size;
+	Common::Array<byte> _mask;	// Only for cursors of Windows
+	Common::Array<Frame> _frames;	// Of an animated cursor
+	int _interval;
+	uint32 _frameTime;
+	uint _frame;
 };
 
 // CursorRef acts as a reference to a cursor.

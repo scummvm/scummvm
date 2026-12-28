@@ -864,6 +864,8 @@ void Score::updateNextFrameTime() {
 }
 
 void Score::update() {
+	animateCursor();
+
 	if (_activeFade) {
 		_activeFade = _soundManager->fadeChannels();
 	}
@@ -1822,6 +1824,16 @@ bool Score::hidesCursor() const {
 			return false;
 	}
 	return true;
+}
+
+void Score::animateCursor() {
+	if (_window != _vm->getCursorWindow() || _currentCursor._cursorType != Graphics::kMacCursorCustom || _waitForClick)
+		return;
+	Cursor *cursor = &_defaultCursor;
+	for (uint i = 0; i < _channels.size() && !(_currentCursor == *cursor); i++)
+		cursor = &_channels[i]->_cursor;
+	if (_currentCursor == *cursor && cursor->animate())
+		_vm->_wm->replaceCursor(cursor->_cursorType, cursor);
 }
 
 void Score::renderCursor(Common::Point pos, bool forceUpdate) {

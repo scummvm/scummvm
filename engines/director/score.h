@@ -183,6 +183,7 @@ public:
 	bool isPaletteColorCycling();
 	void renderPaletteCycle(RenderMode mode = kRenderModeNormal);
 	void renderCursor(Common::Point pos, bool forceUpdate = false);
+	void animateCursor();
 	bool hidesCursor() const;
 	void updateWidgets(bool hasVideoPlayback, bool isScriptRunning = false);
 
