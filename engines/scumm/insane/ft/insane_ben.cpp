@@ -1560,7 +1560,7 @@ void Insane::actor02Reaction(int32 buttons) {
 	tmp = _actor[0].x + _actor[0].act[2].tilt + 17 + _actor[0].x1;
 	tmp2 = _actor[0].y + _actor[0].y1 - 98;
 
-	if (_actor[0].lost && (_vm->_game.features & GF_DEMO))
+	if (_actor[0].lost && (_vm->_game.features & GF_DEMO) && (_vm->_game.platform == Common::kPlatformDOS))
 		tmp2 += 98;
 
 	if (_actor[0].act[2].room)
