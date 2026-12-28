@@ -186,8 +186,14 @@ CastMember *Cast::getCastMemberByNameAndType(const Common::String &name, CastTyp
 	} else {
 		Common::String cname = Common::String::format("%s:%d", name.c_str(), type);
 
-		if (_castsNames.contains(cname))
-			return getCastMember(_castsNames[cname]);
+		CastMember *member = _castsNames.contains(cname) ? getCastMember(_castsNames[cname]) : nullptr;
+		// Buttons are fields as well before D6
+		if (type == kCastText && g_director->getVersion() < 600) {
+			CastMember *button = getCastMemberByNameAndType(name, kCastButton);
+			if (button && (!member || button->getID() < member->getID()))
+				return button;
+		}
+		return member;
 	}
 	return nullptr;
 }

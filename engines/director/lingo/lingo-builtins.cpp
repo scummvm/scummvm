@@ -4283,7 +4283,7 @@ void LB::b_puppetPalette(int nargs) {
 
 		}
 		if (palette.isNull()) {
-			CastMember *member = movie->getCastMember(d.asMemberID());
+			CastMember *member = movie->getCastMember(d.asMemberID(kCastPalette));
 
 			if (member && member->_type == kCastPalette)
 				palette = ((PaletteCastMember *)member)->getPaletteId();

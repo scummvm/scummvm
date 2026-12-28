@@ -2368,7 +2368,7 @@ CastMemberID Lingo::resolveCastMember(const Datum &memberID, const Datum &castLi
 	return CastMemberID(-1, castLib.asInt());
 }
 
-CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
+CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib, CastType type) {
 	// Used specifically for unpacking CastMemberIDs when provided by the bytecode
 	// as two Datums. Multiplex IDs are supported, but auto-truncated.
 	Movie *movie = g_director->getCurrentMovie();
@@ -2385,7 +2385,7 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
 			if (res.member == -1)	// An empty place
 				res = CastMemberID().fromMultiplex(member.asInt());
 		} else {
-			res = movie->getCastMemberIDByName(member.asString());
+			res = movie->getCastMemberIDByNameAndType(member.asString(), 0, type);
 		}
 	} else {
 		int libId = -1;
@@ -2398,7 +2398,7 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
 		}
 		// The new style ignores a cast which does not exist
 		if (movie->_executionStyle10 && libId != 0 && !movie->getCasts()->contains(libId))
-			return toCastMemberID(member, Datum());
+			return toCastMemberID(member, Datum(), type);
 		if (member.isCastRef()) {
 			res = member.asMemberID();
 		} else if (member.isNumeric()) {
@@ -2406,7 +2406,7 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
 			if (libId != 0)
 				res.castLib = libId;
 		} else {
-			res = movie->getCastMemberIDByNameAndType(member.asString(), libId, kCastTypeAny);
+			res = movie->getCastMemberIDByNameAndType(member.asString(), libId, type);
 		}
 	}
 	return res;

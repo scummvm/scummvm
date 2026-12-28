@@ -461,7 +461,7 @@ public:
 	TextXtraCastMember *getTextXtraRange(const Datum &var, int &start, int &end);
 	Datum findVarV4(int varType, const Datum &id, bool isScaledInD7 = false);
 	CastMemberID resolveCastMember(const Datum &memberID, const Datum &castLib, CastType type);
-	CastMemberID toCastMemberID(const Datum &member, const Datum &castLib);
+	CastMemberID toCastMemberID(const Datum &member, const Datum &castLib, CastType type = kCastTypeAny);	// The type counts for names only
 	void exposeXObject(const char *name, Datum obj);
 
 	int getAlignedType(const Datum &d1, const Datum &d2, bool equality);

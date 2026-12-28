@@ -2560,7 +2560,7 @@ void LC::c_fieldref() {
 	if (g_director->getVersion() >= 500)
 		castLib = g_lingo->pop();
 	Datum member = g_lingo->pop();
-	Datum res = g_lingo->toCastMemberID(member, castLib);
+	Datum res = g_lingo->toCastMemberID(member, castLib, kCastText);
 	res.type = FIELDREF;
 	g_lingo->push(res);
 }
