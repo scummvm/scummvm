@@ -43,6 +43,8 @@ void m_getAppName(int nargs);
 void m_getMemoryNeeded(int nargs);
 void m_indexColorToWindow(int nargs);
 void m_patToWindow(int nargs);
+void m_pictToWindow(int nargs);
+void m_castToWindow(int nargs);
 void m_rgbColorToWindow(int nargs);
 void m_getScreenTop(int nargs);
 void m_getScreenLeft(int nargs);

@@ -23,6 +23,7 @@
  *
  * USED IN:
  * Alice: An Interactive Museum
+ * Iron Helix
  * Yellow Brick Road
  *
  *************************************/
@@ -34,12 +35,15 @@
  *
  * It does this when the Stage size is smaller than the monitor screen.
  *
- * Implemented as a no-op, since ScummVM doesn't handle desktop backgrounds.
+ * Only the colors are shown, there is usually nothing of the desktop to be seen in ScummVM.
+ *
+ * Version 0.99 takes the first pattern as well: mNew, pattern, "M"
  */
 
 #include "director/director.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
+#include "director/lingo/lingo-utils.h"
 #include "director/lingo/xlibs/w/winxobj.h"
 
 
@@ -234,7 +238,8 @@ X mDispose -- closes the RearWindow, releases its data, and the XObject itself f
 */
 
 static const MethodProto xlibMethods[] = {
-	{ "new",				RearWindowXObj::m_new,					1,	1,	300 },	// D3
+	{ "new",				RearWindowXObj::m_new,					1,	2,	300 },	// D3
+	{ "CastToWindow",		RearWindowXObj::m_castToWindow,			3,	3,	300 },	// D3
 	{ "getappname",			RearWindowXObj::m_getAppName,			0,	0,	300 },	// D3
 	{ "GetMemoryNeeded",	RearWindowXObj::m_getMemoryNeeded,		0,	0,	300 },	// D3
 	{ "GetScreenBottom",	RearWindowXObj::m_getScreenBottom,		0,	0,	300 },	// D3
@@ -243,6 +248,7 @@ static const MethodProto xlibMethods[] = {
 	{ "GetScreenTop",		RearWindowXObj::m_getScreenTop,			0,	0,	300 },	// D3
 	{ "IndexColorToWindow",	RearWindowXObj::m_indexColorToWindow,	1,	1,	300 },	// D3
 	{ "PatToWindow",		RearWindowXObj::m_patToWindow,			1,	1,	300 },	// D3
+	{ "PICTToWindow",		RearWindowXObj::m_pictToWindow,			3,	3,	300 },	// D3
 	{ "RGBColorToWindow",	RearWindowXObj::m_rgbColorToWindow,		3,	3,	300 },	// D3
 	{ nullptr, nullptr, 0, 0, 0 }
 };
@@ -268,7 +274,7 @@ RearWindowXObject::RearWindowXObject(ObjectType ObjectType) :Object<RearWindowXO
 }
 
 void RearWindowXObj::m_new(int nargs) {
-	Datum d1 = g_lingo->pop();
+	g_lingo->dropStack(nargs);
 	g_lingo->push(g_lingo->_state->me);
 }
 
@@ -277,13 +283,14 @@ void RearWindowXObj::m_getMemoryNeeded(int nargs) {
 	g_lingo->push(Datum(0));
 }
 
-void RearWindowXObj::m_patToWindow(int nargs) {
-	g_lingo->pop();
-	g_lingo->push(Datum(0));
-}
+XOBJSTUB(RearWindowXObj::m_patToWindow, 0)
+XOBJSTUB(RearWindowXObj::m_pictToWindow, 0)
+XOBJSTUB(RearWindowXObj::m_castToWindow, 0)
 
 void RearWindowXObj::m_indexColorToWindow(int nargs) {
-	g_lingo->pop();
+	const byte *palette = g_director->getPalette() + (g_lingo->pop().asInt() & 0xff) * 3;
+	g_director->getMacWindowManager()->setDesktopColor(palette[0], palette[1], palette[2]);
+	g_lingo->push(Datum(0));
 }
 
 void RearWindowXObj::m_getAppName(int nargs) {
@@ -291,12 +298,12 @@ void RearWindowXObj::m_getAppName(int nargs) {
 }
 
 void RearWindowXObj::m_rgbColorToWindow(int nargs) {
-	Datum r = g_lingo->pop();
-	Datum g = g_lingo->pop();
-	Datum b = g_lingo->pop();
-	Graphics::MacWindowManager *window = g_director->getMacWindowManager();
-
-	window->setDesktopColor(r.asInt(), g.asInt(), b.asInt());
+	// From 0 to 65535
+	const int b = g_lingo->pop().asInt();
+	const int g = g_lingo->pop().asInt();
+	const int r = g_lingo->pop().asInt();
+	g_director->getMacWindowManager()->setDesktopColor(r >> 8, g >> 8, b >> 8);
+	g_lingo->push(Datum(0));
 }
 
 void RearWindowXObj::m_getScreenTop(int nargs) {

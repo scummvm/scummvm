@@ -197,6 +197,7 @@ MODULE_OBJS = \
 	lingo/xlibs/s/smallutil.o \
 	lingo/xlibs/s/soundjam.o \
 	lingo/xlibs/s/spacemgr.o \
+	lingo/xlibs/s/speakervol.o \
 	lingo/xlibs/s/stagectl.o \
 	lingo/xlibs/s/stagetc.o \
 	lingo/xlibs/s/stagetocast.o \

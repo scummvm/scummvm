@@ -19,9 +19,11 @@
  *
  */
 
-#include "common/system.h"
+#include "graphics/managed_surface.h"
 
 #include "director/director.h"
+#include "director/picture.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
@@ -31,6 +33,7 @@
  *
  * USED IN:
  * frankenstein-mac
+ * Iron Helix
  *
  **************************************************/
 
@@ -61,8 +64,8 @@ const XlibFileDesc StageToCastXObj::fileNames[] = {
 };
 
 static MethodProto xlibMethods[] = {
-	{ "new",				StageToCastXObj::m_new,		 4, 4,	400 },
-	{ "getHandle",				StageToCastXObj::m_getHandle,		 0, 0,	400 },
+	{ "new",				StageToCastXObj::m_new,		 4, 4,	300 },
+	{ "getHandle",				StageToCastXObj::m_getHandle,		 0, 0,	300 },
 
 	{ nullptr, nullptr, 0, 0, 0 }
 };
@@ -94,11 +97,30 @@ void StageToCastXObj::close(ObjectType type) {
 }
 
 void StageToCastXObj::m_new(int nargs) {
-	g_lingo->printSTUBWithArglist("StageToCastXObj::m_new", nargs);
-	g_lingo->dropStack(nargs);
+	const int right = g_lingo->pop().asInt();
+	const int bottom = g_lingo->pop().asInt();
+	const int left = g_lingo->pop().asInt();
+	const int top = g_lingo->pop().asInt();
+	StageToCastXObject *me = static_cast<StageToCastXObject *>(g_lingo->_state->me.u.obj);
+	// It is never empty
+	me->_rect = Common::Rect(MAX(left, 0), MAX(top, 0), MAX(right, MAX(left, 0) + 1), MAX(bottom, MAX(top, 0) + 1));
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUB(StageToCastXObj::m_getHandle, 0)
+void StageToCastXObj::m_getHandle(int nargs) {
+	const StageToCastXObject *me = static_cast<StageToCastXObject *>(g_lingo->_state->me.u.obj);
+	const Graphics::ManagedSurface *stage = g_director->getStage()->getSurface();
+	Graphics::ManagedSurface captured(me->_rect.width(), me->_rect.height(), stage->format);
+	captured.clear(g_director->_wm->_colorWhite);
+	const Common::Rect visible = me->_rect.findIntersectingRect(Common::Rect(stage->w, stage->h));
+	if (!visible.isEmpty())
+		captured.copyRectToSurface(*stage, 0, 0, visible);
+
+	Datum picture;
+	picture.type = PICTUREREF;
+	picture.u.picture = new PictureReference;
+	picture.u.picture->_picture = new Picture(captured);
+	g_lingo->push(picture);
+}
 
 }
