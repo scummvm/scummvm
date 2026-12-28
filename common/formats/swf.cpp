@@ -275,4 +275,57 @@ bool SWFShape::readRecords(SWFReader &reader, int shapeVersion, bool hasStyles) 
 	return false;
 }
 
+bool SWFMorphShape::read(SWFReader &reader) {
+	id = reader.readUint16LE();
+	start.bounds = reader.readRect();
+	end.bounds = reader.readRect();
+	const uint32 endOffset = reader.readUint32LE(), stylesPos = reader.pos();
+
+	SWFShapeLayer startStyles, endStyles;
+	for (uint count = readStyleCount(reader, 2); count && !reader.err(); count--) {
+		SWFFillStyle from, to;
+		from.type = to.type = reader.readByte();
+		if (from.isBitmap())
+			from.bitmapId = to.bitmapId = reader.readUint16LE();
+		if (from.isBitmap() || from.isGradient()) {
+			from.matrix = reader.readMatrix();
+			to.matrix = reader.readMatrix();
+		} else {
+			from.type = to.type = SWFFillStyle::kSolid;
+			from.color = reader.readColor(true);
+			to.color = reader.readColor(true);
+		}
+		for (uint stops = from.isGradient() ? reader.readByte() & 0xf : 0; stops; stops--) {
+			SWFGradientStop stop;
+			stop.ratio = reader.readByte();
+			stop.color = reader.readColor(true);
+			from.stops.push_back(stop);
+			stop.ratio = reader.readByte();
+			stop.color = reader.readColor(true);
+			to.stops.push_back(stop);
+		}
+		startStyles.fills.push_back(from);
+		endStyles.fills.push_back(to);
+	}
+	for (uint count = readStyleCount(reader, 2); count && !reader.err(); count--) {
+		SWFLineStyle from, to;
+		from.width = reader.readUint16LE();
+		to.width = reader.readUint16LE();
+		from.color = reader.readColor(true);
+		to.color = reader.readColor(true);
+		startStyles.lines.push_back(from);
+		endStyles.lines.push_back(to);
+	}
+
+	bool isComplete = start.readRecords(reader, 3, false);
+	reader.seek(stylesPos);
+	reader.skip(endOffset);
+	isComplete &= end.readRecords(reader, 3, false);
+	start.layers[0].fills = startStyles.fills;
+	start.layers[0].lines = startStyles.lines;
+	end.layers[0].fills = endStyles.fills;
+	end.layers[0].lines = endStyles.lines;
+	return isComplete;
+}
+
 } // End of namespace Common

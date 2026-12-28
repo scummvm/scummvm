@@ -45,6 +45,7 @@ enum SWFTagType {
 	kSWFSetBackgroundColor = 9,
 	kSWFDefineShape2 = 22,
 	kSWFDefineShape3 = 32,
+	kSWFDefineMorphShape = 46,
 	kSWFDefineShape4 = 83
 };
 
@@ -186,6 +187,15 @@ struct SWFShape {
 
 	/** Reads what follows the bounds. Characters of fonts have no styles of their own. */
 	bool readRecords(SWFReader &reader, int shapeVersion, bool hasStyles = true);
+};
+
+/** Shapes with the same number of edges and styles. All of them move from the first to the second one. */
+struct SWFMorphShape {
+	uint16 id = 0;
+	SWFShape start, end;
+
+	/** Reads the content of a DefineMorphShape tag. */
+	bool read(SWFReader &reader);
 };
 
 /** @} */
