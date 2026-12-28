@@ -297,6 +297,7 @@ ifdef USE_TINYGL
 MODULE_OBJS += \
 	lingo/xtras-cast/havokxtra.o \
 	lingo/xtras-cast/physicsvalues.o \
+	lingo/xtras-cast/physicsxtra.o \
 	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \
@@ -322,6 +323,7 @@ ifdef USE_OPENGL_GAME
 MODULE_OBJS += \
 	lingo/xtras-cast/havokxtra.o \
 	lingo/xtras-cast/physicsvalues.o \
+	lingo/xtras-cast/physicsxtra.o \
 	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \

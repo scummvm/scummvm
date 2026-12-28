@@ -62,6 +62,7 @@
 #include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/physicsxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
 #endif
 #include "director/lingo/xtras-cast/textxtra.h"
@@ -94,6 +95,9 @@ static const BuiltinProto builtins[] = {
 	{ "audioFilter",	LingoAudioFilter::b_audioFilter, -1, 0, 1150, FBLTIN },	//					D11.5 f
 	// Colors and 3D math
 	{ "color",			LingoValues::b_color,			1, 4, 700, FBLTIN },	//					D7 f
+#ifdef USE_DIRECTOR_3D
+	{ "ConstraintDesc",	PhysicsXtra::b_constraintDesc,	-1, 0, 1100, FBLTIN },	//					D11 f
+#endif
 	{ "date",			LingoValues::b_date,			-1, 0, 700, FBLTIN },	//					D7 f
 	{ "getPixel",		LingoValues::b_getPixel,		3, 4, 800, FBLTIN },	//					D8 f
 #ifdef USE_DIRECTOR_3D

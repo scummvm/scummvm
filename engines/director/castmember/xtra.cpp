@@ -35,6 +35,7 @@
 #include "director/lingo/xtras-cast/mixerxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/havokxtra.h"
+#include "director/lingo/xtras-cast/physicsxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #endif
 #include "director/lingo/xtras-cast/textxtra.h"
@@ -58,8 +59,10 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "flashComponent", 900, AssetXtra::createCastMember },
 #ifdef USE_DIRECTOR_3D
 	{ "havok", 850, HavokXtra::createCastMember },
+	{ "Physics", 1100, PhysicsXtra::createCastMember },
 #else
 	{ "havok", 850, nullptr },
+	{ "Physics", 1100, nullptr },
 #endif
 	{ "Mixer", 1150, MixerXtra::createCastMember },
 	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
