@@ -21,7 +21,16 @@
 
 #include "common/system.h"
 
+#include "common/file.h"
+#include "common/formats/winexe.h"
+
+#include "graphics/wincursor.h"
+
 #include "director/director.h"
+#include "director/movie.h"
+#include "director/score.h"
+#include "director/util.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
@@ -65,6 +74,7 @@ void CursorXObj::open(ObjectType type, const Common::Path &path) {
 	if (type == kXObj) {
 		CursorXObject::initMethods(xlibMethods);
 		CursorXObject *xobj = new CursorXObject(kXObj);
+		xobj->_path = path;
 		g_lingo->exposeXObject(xlibName, xobj);
 	}
 }
@@ -77,12 +87,57 @@ void CursorXObj::close(ObjectType type) {
 }
 
 void CursorXObj::m_new(int nargs) {
-	g_lingo->printSTUBWithArglist("CursorXObj::m_new", nargs);
-	g_lingo->dropStack(nargs);
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUBNR(CursorXObj::m_dispose)
-XOBJSTUBNR(CursorXObj::m_setCursor)
+void CursorXObj::m_dispose(int nargs) {
+}
+
+// The library has the cursors of the game
+void CursorXObj::m_setCursor(int nargs) {
+	static const struct {
+		const char *name;
+		int builtin;
+		const char *resource;
+	} cursors[] = {
+		{ "SYSTEMARROW",	-1,		nullptr },
+		{ "SYSTEMWAIT",		4,		nullptr },
+		{ "HIDDEN",			200,	nullptr },
+		{ "NORMAL",			0,		"UPCURSOR" },
+		{ "HOTSPOT",		0,		"HOTCURSOR" },
+		{ "LEFT",			0,		"LEFTCURSOR" },
+		{ "RIGHT",			0,		"RIGHTCURSOR" }
+	};
+
+	const CursorXObject *me = static_cast<CursorXObject *>(g_lingo->_state->me.u.obj);
+	const Common::String windowName = g_lingo->pop().asString();
+	const Common::String name = g_lingo->pop().asString();
+	Window *window = g_director->findWindow(windowName);
+	if (!window || !window->getCurrentMovie()) {
+		warning("CursorXObj::m_setCursor(): No window '%s'", windowName.c_str());
+		return;
+	}
+	Score *score = window->getCurrentMovie()->getScore();
+
+	for (uint i = 0; i < ARRAYSIZE(cursors); i++) {
+		if (!name.equalsIgnoreCase(cursors[i].name))
+			continue;
+		if (!cursors[i].resource) {
+			score->_defaultCursor.readBuiltinType(cursors[i].builtin);
+		} else {
+			Common::File file;
+			Common::ScopedPtr<Common::WinResources> library(file.open(me->_path) ? Common::WinResources::createFromEXE(&file) : nullptr);
+			Common::ScopedPtr<Graphics::WinCursorGroup> group(library ? Graphics::WinCursorGroup::createCursorGroup(library.get(), Common::String(cursors[i].resource)) : nullptr);
+			if (!group || group->cursors.empty()) {
+				warning("CursorXObj::m_setCursor(): No cursor '%s' in '%s'", cursors[i].resource, me->_path.toString().c_str());
+				return;
+			}
+			score->_defaultCursor.readFromCursor(*group->cursors[0].cursor, Common::String(cursors[i].resource));
+		}
+		score->renderCursor(window->getMousePos());
+		return;
+	}
+	warning("CursorXObj::m_setCursor(): Unknown cursor '%s'", name.c_str());
+}
 
 }

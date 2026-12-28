@@ -54,8 +54,7 @@ namespace Director {
 
 const char *const MemCheckXObj::xlibName = "MemCheck";
 const XlibFileDesc MemCheckXObj::fileNames[] = {
-	{ "MemCheck",		nullptr }, // Jewels of the Oracle - Win
-	{ "MemCheck.XObj",	nullptr }, // Jewels of the Oracle - Mac
+	{ "MemCheck",		nullptr },
 	{ nullptr,			nullptr },
 };
 

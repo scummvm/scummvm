@@ -22,6 +22,10 @@
 #include "common/system.h"
 
 #include "director/director.h"
+#include "director/archive.h"
+#include "director/movie.h"
+#include "director/score.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
@@ -31,6 +35,7 @@
  *
  * USED IN:
  * Jewels of the Oracle - Mac
+ * The Daedalus Encounter - Mac
  *
  **************************************************/
 
@@ -44,9 +49,9 @@ X	mReleaseCursor -- CALL THIS BEFORE DISPOSING OBJECT or using the lingo <cursor
 
 namespace Director {
 
-const char *const ColorCursorXObj::xlibName = "colorcursorxobj";
+const char *const ColorCursorXObj::xlibName = "ColorCursor";
 const XlibFileDesc ColorCursorXObj::fileNames[] = {
-	{ "CCURSOR.XOB",	nullptr },
+	{ "ColorCursor",	nullptr },
 	{ nullptr,			nullptr },
 };
 
@@ -66,6 +71,7 @@ void ColorCursorXObj::open(ObjectType type, const Common::Path &path) {
 	if (type == kXObj) {
 		ColorCursorXObject::initMethods(xlibMethods);
 		ColorCursorXObject *xobj = new ColorCursorXObject(kXObj);
+		xobj->_path = path;
 		g_lingo->exposeXObject(xlibName, xobj);
 	}
 }
@@ -78,13 +84,41 @@ void ColorCursorXObj::close(ObjectType type) {
 }
 
 void ColorCursorXObj::m_new(int nargs) {
-	g_lingo->printSTUBWithArglist("ColorCursorXObj::m_new", nargs);
-	g_lingo->dropStack(nargs);
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUBNR(ColorCursorXObj::m_dispose)
-XOBJSTUBNR(ColorCursorXObj::m_getSetCursor)
-XOBJSTUBNR(ColorCursorXObj::m_releaseCursor)
+void ColorCursorXObj::m_dispose(int nargs) {
+}
+
+// The cursors are in the file of the library
+void ColorCursorXObj::m_getSetCursor(int nargs) {
+	const ColorCursorXObject *me = static_cast<ColorCursorXObject *>(g_lingo->_state->me.u.obj);
+	const uint16 id = g_lingo->pop().asInt();
+
+	MacArchive archive;
+	if (!archive.openFile(me->_path) || !archive.hasResource(MKTAG('c', 'r', 's', 'r'), id)) {
+		warning("ColorCursorXObj::m_getSetCursor(): No cursor %d in '%s'", id, me->_path.toString().c_str());
+		return;
+	}
+	debugC(3, kDebugXObj, "ColorCursorXObj::m_getSetCursor(): %d", id);
+
+	// It stays until a movie sets another one
+	Common::Array<Window *> windows;
+	windows.push_back(g_director->getStage());
+	for (auto &it : g_lingo->_windowList.u.farr->arr)
+		if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj)
+			windows.push_back(static_cast<Window *>(it.u.obj));
+	for (Window *window : windows) {
+		if (!window->getCurrentMovie())
+			continue;
+		Score *score = window->getCurrentMovie()->getScore();
+		if (score->_defaultCursor.readFromArchive(&archive, id, MKTAG('c', 'r', 's', 'r')))
+			score->_defaultCursor._cursorResId = Common::String::format("crsr %d", id);	// Not the same as "cursor id"
+		score->renderCursor(window->getMousePos());
+	}
+}
+
+void ColorCursorXObj::m_releaseCursor(int nargs) {
+}
 
 }

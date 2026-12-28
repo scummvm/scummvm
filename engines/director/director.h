@@ -206,6 +206,7 @@ public:
 	WindowVW *getWindowVW();
 	Window *getOrCreateWindow(Common::String &name);
 	void forgetWindow(Window *window);
+	Window *findWindow(const Common::String &name);	// By its name, or "Stage"
 	bool isWindowRegistered(Window *window) const;
 	void setCurrentWindow(Window *window);
 	Window *getCursorWindow() const { return _cursorWindow; }

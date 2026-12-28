@@ -85,7 +85,7 @@ namespace Director {
 const char *const MapNavigatorXObj::xlibName = "MapNav";
 const XlibFileDesc MapNavigatorXObj::fileNames[] = {
 	{ "MAPNAV",				nullptr }, // Jewels of the Oracle - Win
-	{ "MapNavigator.XObj",	nullptr }, // Jewels of the Oracle - Mac
+	{ "MapNavigator",		nullptr }, // Jewels of the Oracle - Mac
 	{ nullptr,				nullptr },
 };
 
@@ -115,18 +115,22 @@ MapNavigatorXObject::MapNavigatorXObject(ObjectType ObjectType) :Object<MapNavig
 	_objType = ObjectType;
 }
 
+static const char *getXObjectName() {
+	return g_director->getPlatform() == Common::kPlatformMacintosh ? "MapNavigator" : MapNavigatorXObj::xlibName;
+}
+
 void MapNavigatorXObj::open(ObjectType type, const Common::Path &path) {
 	if (type == kXObj) {
 		MapNavigatorXObject::initMethods(xlibMethods);
 		MapNavigatorXObject *xobj = new MapNavigatorXObject(kXObj);
-		g_lingo->exposeXObject(xlibName, xobj);
+		g_lingo->exposeXObject(getXObjectName(), xobj);
 	}
 }
 
 void MapNavigatorXObj::close(ObjectType type) {
 	if (type == kXObj) {
 		MapNavigatorXObject::cleanupMethods();
-		g_lingo->_globalvars[xlibName] = Datum();
+		g_lingo->_globalvars[getXObjectName()] = Datum();
 	}
 }
 

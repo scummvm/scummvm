@@ -27,6 +27,8 @@ namespace Director {
 class ColorCursorXObject : public Object<ColorCursorXObject> {
 public:
 	ColorCursorXObject(ObjectType objType);
+
+	Common::Path _path;
 };
 
 namespace ColorCursorXObj {

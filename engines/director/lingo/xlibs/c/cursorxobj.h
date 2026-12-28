@@ -27,6 +27,8 @@ namespace Director {
 class CursorXObject : public Object<CursorXObject> {
 public:
 	CursorXObject(ObjectType objType);
+
+	Common::Path _path;
 };
 
 namespace CursorXObj {

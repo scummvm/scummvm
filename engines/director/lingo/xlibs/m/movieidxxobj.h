@@ -27,6 +27,8 @@ namespace Director {
 class MovieIdxXObject : public Object<MovieIdxXObject> {
 public:
 	MovieIdxXObject(ObjectType objType);
+
+	Common::HashMap<Common::String, Common::String> _infos;
 };
 
 namespace MovieIdxXObj {

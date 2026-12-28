@@ -246,6 +246,14 @@ void DirectorEngine::forgetWindow(Window *window) {
 	_windowsToForget.push_back(window);
 }
 
+Window *DirectorEngine::findWindow(const Common::String &name) {
+	for (auto &it : _lingo->_windowList.u.farr->arr) {
+		if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj && static_cast<Window *>(it.u.obj)->getName().equalsIgnoreCase(name))
+			return static_cast<Window *>(it.u.obj);
+	}
+	return name.equalsIgnoreCase("Stage") ? _stage : nullptr;
+}
+
 bool DirectorEngine::isWindowRegistered(Window *window) const {
 	if (window == _stage) {
 		return true;
