@@ -956,6 +956,7 @@ void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 		switch (stream.pos() - startPosition) {
 		case 0:
 			sprite._spriteType = (SpriteType)stream.readByte();
+			sprite._isTypeOfCast = false;
 			sprite._copyBackMask |= kSCBSpriteType;
 			break;
 		case 1:
@@ -1405,6 +1406,7 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 		switch (stream.pos() - startPosition) {
 		case 0:
 			sprite._spriteType = (SpriteType)stream.readByte();
+			sprite._isTypeOfCast = false;
 			debugC(6, kDebugLoading, "    sprite._spriteType: %d", sprite._spriteType);
 			sprite._copyBackMask |= kSCBSpriteType;
 			break;
@@ -1862,6 +1864,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 		switch (stream.pos() - startPosition) {
 		case 0:
 			sprite._spriteType = (SpriteType)stream.readByte();
+			sprite._isTypeOfCast = false;
 			sprite._copyBackMask |= kSCBSpriteType;
 			break;
 		case 1:

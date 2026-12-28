@@ -2786,6 +2786,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheType:
 		if (d.asInt() != sprite->_spriteType) {
 			sprite->_spriteType = static_cast<SpriteType>(d.asInt());
+			sprite->_isTypeOfCast = false;
 			channel->setDirty();
 		}
 		break;

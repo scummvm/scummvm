@@ -141,7 +141,7 @@ public:
 	void setPattern(uint16 pattern);
 
 	void setCast(CastMemberID memberID, bool replaceDims = true);
-	void setTypeOfCast(SpriteType textType);
+	void setTypeOfCast();
 
 	void setPuppet(bool puppet);
 
@@ -208,6 +208,7 @@ public:
 
 	bool _enabled;
 	SpriteType _spriteType;
+	bool _isTypeOfCast;	// The type comes from the member, not from the score
 	byte _inkData;
 	InkType _ink;
 	bool _trails;

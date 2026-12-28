@@ -211,7 +211,7 @@ bool MacButton::draw(bool forceRedraw) {
 		break;
 	}
 
-	if (_active)
+	if (_active && !_editable)	// Fields which look like a button are active while they are edited
 		invertOuter();
 	if (_invertInner)
 		invertInner();

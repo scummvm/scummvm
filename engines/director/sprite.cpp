@@ -61,6 +61,7 @@ void Sprite::reset() {
 	_pattern = 0;
 
 	_spriteType = kInactiveSprite;
+	_isTypeOfCast = false;
 	_inkData = 0;
 	_ink = kInkTypeCopy;
 	_trails = false;
@@ -121,6 +122,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_pattern = sprite._pattern;
 
 	_spriteType = sprite._spriteType;
+	_isTypeOfCast = sprite._isTypeOfCast;
 	_inkData = sprite._inkData;
 	_ink = sprite._ink;
 	_trails = sprite._trails;
@@ -773,10 +775,17 @@ bool Sprite::checkSpriteType() {
 			warning("Sprite::checkSpriteType: Didn't render sprite due to the sprite type mismatch with cast type");
 		return false;
 	}
+
+	// Types of the score in D4
+	if (!_isTypeOfCast && g_director->getVersion() >= 400 && (_spriteType == kTextSprite || isButtonSprite(_spriteType)))
+		return _cast->_type == kCastText || _cast->_type == kCastButton;
+
 	return true;
 }
 
-void Sprite::setTypeOfCast(SpriteType textType) {
+void Sprite::setTypeOfCast() {
+	_isTypeOfCast = true;
+
 	// Set the sprite type to be more specific ONLY for bitmap or text.
 	// Others just use the generic kCastMemberSprite in D4.
 	switch (_cast->_type) {
@@ -784,7 +793,7 @@ void Sprite::setTypeOfCast(SpriteType textType) {
 		_spriteType = kBitmapSprite;
 		break;
 	case kCastText:
-		_spriteType = textType;
+		_spriteType = kTextSprite;
 		break;
 	case kCastButton:
 		{
@@ -823,9 +832,9 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	 * to an appropriate default.
 	 */
 
-	// D4 still shows the text members of older movies as buttons by the type in the score, D5 does not
-	const bool keepsButton = g_director->getVersion() < 500 && memberID == _castId && isButtonSprite(_spriteType);
-	const SpriteType textType = keepsButton ? _spriteType : kTextSprite;
+	// D4 still draws by the type in the score, D5 does not
+	const bool keepsType = g_director->getVersion() < 500 && memberID == _castId && !_isTypeOfCast &&
+		(_spriteType == kBitmapSprite || _spriteType == kTextSprite || isButtonSprite(_spriteType));
 
 	_castId = memberID;
 	if (_cast) {
@@ -833,13 +842,13 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	}
 	_cast = _movie->getCastMember(_castId);
 	//As QDShapes don't have an associated cast, we must not change their _SpriteType.
-	if (g_director->getVersion() >= 400 && !isQDShape() && _castId != CastMemberID(0, 0))
+	if (g_director->getVersion() >= 400 && !isQDShape() && _castId != CastMemberID(0, 0) && !keepsType)
 		_spriteType = kCastMemberSprite;
 
 	if (_cast) {
 		_cast->incRefCount();
-		if (g_director->getVersion() >= 400)
-			setTypeOfCast(textType);
+		if (g_director->getVersion() >= 400 && !keepsType)
+			setTypeOfCast();
 
 		if (replaceDims) {
 			Common::Rect dims = _cast->getInitialRect();
@@ -977,10 +986,12 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	// For D6+, exclude individual fields with autopuppet switched on
 	if (nextSprite->_copyBackMask & kSCBSpriteType) {
 		_spriteType = nextSprite->_spriteType;
+		_isTypeOfCast = nextSprite->_isTypeOfCast;
+
 		// The score only says whether there is a sprite, the member can be another one than there
 		if (getAutoPuppet(kAPCast) && _spriteType != kInactiveSprite && _cast) {
 			_spriteType = kCastMemberSprite;
-			setTypeOfCast(kTextSprite);
+			setTypeOfCast();
 		}
 	}
 

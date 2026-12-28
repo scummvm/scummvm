@@ -435,6 +435,8 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	if (type == kCastText && isButtonSprite(spriteType)) {
 		type = kCastButton;
 		buttonType = ButtonType(spriteType - 8);
+	} else if (type == kCastButton && spriteType == kTextSprite && g_director->getVersion() >= 400) {
+		type = kCastText;	// Without a frame
 	}
 
 	switch (type) {
@@ -520,7 +522,7 @@ Graphics::MacText *TextCastMember::getWidget() {
 	Channel *toEdit = nullptr;
 	Common::Array<Channel *> channels = g_director->getCurrentMovie()->getScore()->_channels;
 	for (uint i = 0; i < channels.size(); i++) {
-		if (channels[i]->_sprite->_cast == this) {
+		if (channels[i]->_sprite->_cast == this && channels[i]->_sprite->checkSpriteType()) {
 			toEdit = channels[i];
 			break;
 		}
