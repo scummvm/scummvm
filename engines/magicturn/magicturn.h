@@ -31,8 +31,10 @@ struct ADGameDescription;
 
 namespace MagicTurn {
 
+class Game;
 class MaterialManager;
 class Renderer;
+class Scene;
 
 /**
  * The engine of Magic Turn
@@ -55,7 +57,11 @@ protected:
 
 	virtual void createGame();
 	virtual void mainLoop();
+	virtual void updateGame();
 	virtual void drawFrame();
+
+	/** Get how many steps the game has to run now. They always have the same length, whatever the frame rate is. */
+	uint countSteps(uint stepMillis);
 
 	Common::ScopedPtr<Renderer> _gfx;
 
@@ -66,6 +72,12 @@ private:
 	const ADGameDescription *_gameDescription;
 
 	Common::ScopedPtr<MaterialManager> _materialManager;
+	Common::ScopedPtr<Game> _game;
+	Common::ScopedPtr<Scene> _scene;
+
+	uint32 _lastUpdateTime;
+	uint32 _pendingTime; // In milliseconds, not simulated yet
+	bool _ignoreElapsedTime; // At the next update, for example because a menu was open
 };
 
 } // End of namespace MagicTurn

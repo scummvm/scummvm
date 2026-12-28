@@ -1,7 +1,9 @@
 MODULE := engines/magicturn
 
 MODULE_OBJS := \
+	camera.o \
 	collision.o \
+	game.o \
 	gfx.o \
 	house.o \
 	lightmanager.o \
@@ -12,6 +14,8 @@ MODULE_OBJS := \
 	model.o \
 	nresarchive.o \
 	object.o \
+	objparammanager.o \
+	scene.o \
 	world.o
 
 ifdef USE_TINYGL

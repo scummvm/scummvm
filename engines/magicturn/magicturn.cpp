@@ -26,15 +26,17 @@
 #include "graphics/framelimiter.h"
 
 #include "magicturn/detection.h"
+#include "magicturn/game.h"
 #include "magicturn/gfx.h"
 #include "magicturn/input.h"
 #include "magicturn/magicturn.h"
 #include "magicturn/materialmanager.h"
+#include "magicturn/scene.h"
 
 namespace MagicTurn {
 
 MagicTurnEngine::MagicTurnEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
-		_gameDescription(gameDesc) {
+		_gameDescription(gameDesc), _lastUpdateTime(0), _pendingTime(0), _ignoreElapsedTime(true) {
 	ConfMan.registerDefault("invert_y", false);
 }
 
@@ -57,6 +59,8 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 
 void MagicTurnEngine::createGame() {
 	_materialManager.reset(new MaterialManager(*_gfx));
+	_game.reset(new Game());
+	_scene.reset(new Scene(*_gfx, _game->_world, *_materialManager));
 }
 
 Common::Error MagicTurnEngine::run() {
@@ -76,6 +80,7 @@ void MagicTurnEngine::mainLoop() {
 	while (!shouldQuit()) {
 		limiter.startFrame();
 		processEvents();
+		updateGame();
 		drawFrame();
 		limiter.delayBeforeSwap();
 		_system->updateScreen();
@@ -106,8 +111,30 @@ void MagicTurnEngine::processAction(uint action, bool pressed) {
 		openMainMenuDialog();
 }
 
+uint MagicTurnEngine::countSteps(uint stepMillis) {
+	const uint32 kMaxElapsedTime = 200;
+	const uint32 now = _system->getMillis();
+	if (_ignoreElapsedTime) {
+		_ignoreElapsedTime = false;
+		_lastUpdateTime = now;
+		_pendingTime = 0;
+	}
+	_pendingTime += MIN(now - _lastUpdateTime, kMaxElapsedTime);
+	_lastUpdateTime = now;
+	const uint count = _pendingTime / stepMillis;
+	_pendingTime %= stepMillis;
+	return count;
+}
+
+void MagicTurnEngine::updateGame() {
+	for (uint count = countSteps(Game::kStepMillis); count > 0; count--)
+		_game->step();
+	_game->prepareFrame();
+}
+
 void MagicTurnEngine::drawFrame() {
 	_gfx->clear();
+	_scene->draw(_game->_camera, _game->_stepCount);
 	_gfx->flipBuffer();
 }
 
@@ -122,6 +149,7 @@ void MagicTurnEngine::pauseEngineIntern(bool pause) {
 	if (!pause) {
 		// The user may have resized the window while the engine was paused
 		_gfx->computeScreenViewport();
+		_ignoreElapsedTime = true;
 	}
 }
 
