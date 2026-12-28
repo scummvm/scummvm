@@ -134,7 +134,7 @@ static bool parseIavfInternal(Common::SeekableReadStream &stream, const Common::
 			return false;
 
 		debugC(11, kDebugVideo,
-			"Ripper: IAVF '%s' descriptor=%u opcode=0x%02x arg0=%u arg1=%u arg2=%u offset=%lld",
+			"Ripper: IAVF '%s' descriptor=%u opcode=0x%02x arg0=%u arg1=%u arg2=%u offset=%" PRId64,
 			name.c_str(), descriptorIndex++, descriptor.opcode, descriptor.arg0, descriptor.arg1,
 			descriptor.arg2, stream.pos() - 14);
 
@@ -277,7 +277,7 @@ static bool parseIavfInternal(Common::SeekableReadStream &stream, const Common::
 			break;
 
 		default:
-			warning("Ripper: unsupported IAVF opcode 0x%02x at 0x%llx in '%s'", descriptor.opcode, stream.pos() - 14, name.c_str());
+			warning("Ripper: unsupported IAVF opcode 0x%02x at 0x%" PRIx64 " in '%s'", descriptor.opcode, (uint64)(stream.pos() - 14), name.c_str());
 			return false;
 		}
 	}

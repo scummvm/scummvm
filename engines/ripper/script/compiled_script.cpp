@@ -91,7 +91,7 @@ bool CompiledScript::load(AssetLibrary &library, const Common::String &memberNam
 
 	const int64 size64 = stream->size();
 	if (size64 < kScriptHeaderSize || size64 > 0xffffffffLL) {
-		warning("Ripper: invalid compiled script size %lld for '%s'", size64, memberName.c_str());
+		warning("Ripper: invalid compiled script size %" PRId64 " for '%s'", size64, memberName.c_str());
 		return false;
 	}
 

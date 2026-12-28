@@ -456,7 +456,7 @@ bool AssetLibrary::open(const Common::Path &filename) {
 
 	const int64 fileSize64 = file.size();
 	if (fileSize64 < 6 || fileSize64 > 0xffffffffLL) {
-		warning("Ripper: invalid asset library size %lld for '%s'", fileSize64, filename.toString().c_str());
+		warning("Ripper: invalid asset library size %" PRId64 " for '%s'", fileSize64, filename.toString().c_str());
 		return false;
 	}
 
