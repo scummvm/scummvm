@@ -32,6 +32,7 @@
 #include "director/movie.h"
 #include "director/util.h"
 #include "director/window.h"
+#include "director/castmember/castmember.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
@@ -158,7 +159,6 @@ What the table does not tell:
 - Errors before D11: -2147483647 failed, -2147483646 not initialized or wrong value. Since D11 the script stops.
 
 Not implemented:
-- Types #bitmap, #dividerV and #dividerH are not drawn.
 - Attributes #textSize, #textStyle, #popupStyle, #sliderStyle, #layoutStyle, #editStyle and #bitmapIcon, and of #valueRange
   #increment, #jump and #acceleration.
 - Window #type, #xPosition, #yPosition, #closeBox, #canZoom and #modal: every window is a dialog in the center which stops the
@@ -333,6 +333,7 @@ private:
 	void addItem(uint index, const Common::Rect &place);
 	void sync(uint index);
 	void setLabel(uint index);
+	void setBitmap(uint index);
 
 	MuiXtraObject *_mui;
 	Common::Array<GUI::Widget *> _widgets;	// One for each item, or none
@@ -342,6 +343,28 @@ private:
 	GUI::Widget *_lastFocus = nullptr;
 	bool _isUpdating = true;	// Changes come from the movie
 };
+
+class MuiDivider : public GUI::Widget {
+public:
+	MuiDivider(GuiObject *boss, const Common::Rect &r) : GUI::Widget(boss, r.left, r.top, r.width(), r.height(), true) {}
+
+protected:
+	void drawWidget() override {
+		if (_w >= _h)
+			g_gui.theme()->drawLineSeparator(Common::Rect(_x, _y, _x + _w, _y + _h));
+		else
+			g_gui.theme()->drawWidgetBackground(Common::Rect(_x, _y, _x + 2, _y + _h), GUI::ThemeEngine::kWidgetBackgroundBorderSmall);
+	}
+};
+
+// The value of an item is a member, its number or its name
+static CastMember *getItemMember(const Datum &item) {
+	const Datum value = getListProp(item, "value");
+	if (!value.isCastRef() && value.type != INT && (value.type != STRING || value.asString().empty()))
+		return nullptr;
+	CastMember *member = g_director->getCurrentMovie()->getCastMember(value.asMemberID());
+	return member && member->_type == kCastBitmap ? member : nullptr;
+}
 
 MuiDialog::MuiDialog(MuiXtraObject *mui, const Common::Array<Common::Rect> &places, int width, int height) :
 		GUI::Dialog(0, 0, width, height, true), _mui(mui) {
@@ -424,9 +447,11 @@ void MuiDialog::addItem(uint index, const Common::Rect &r) {
 			type == kMuiDefaultPushButton ? Common::ASCII_RETURN : 0);
 		break;
 	case kMuiBitmap:
+		widget = new GUI::GraphicsWidget(this, r.left, r.top, r.width(), r.height(), true, tip);
+		break;
 	case kMuiDividerV:
 	case kMuiDividerH:
-		warning("STUB: MuiDialog::addItem(): items of the type #%s are not drawn", itemTypes[type]);
+		widget = new MuiDivider(this, r);
 		break;
 	default:
 		break;
@@ -483,6 +508,9 @@ void MuiDialog::update(uint index) {
 	case kMuiLabel:
 		setLabel(index);
 		break;
+	case kMuiBitmap:
+		setBitmap(index);
+		break;
 	case kMuiIntegerSliderH:
 		((GUI::SliderWidget *)widget)->setValue(value.asInt());
 		break;
@@ -501,6 +529,25 @@ void MuiDialog::update(uint index) {
 	}
 	widget->markAsDirty();
 	_isUpdating = wasUpdating;
+}
+
+// The picture fills the item
+void MuiDialog::setBitmap(uint index) {
+	GUI::GraphicsWidget *widget = (GUI::GraphicsWidget *)_widgets[index];
+	widget->clearGfx();
+	const Datum icon = getAttribute(_mui->_items[index], "bitmapIcon");
+	if (icon.type != VOID)
+		warning("STUB: MuiDialog::setBitmap(): the icon #%s is not drawn", icon.asString().c_str());
+	CastMember *member = getItemMember(_mui->_items[index]);
+	Graphics::Surface *picture = member && widget->getWidth() > 0 && widget->getHeight() > 0 ? member->getRGBImage() : nullptr;
+	if (!picture)
+		return;
+	Graphics::Surface *scaled = picture->scale(widget->getWidth(), widget->getHeight(), true);
+	widget->setGfx(scaled);
+	scaled->free();
+	delete scaled;
+	picture->free();
+	delete picture;
 }
 
 // The last line takes what does not fit
@@ -650,8 +697,10 @@ static Common::Rect getItemSize(const Datum &item) {
 		return Common::Rect(4, line);
 	case kMuiDividerH:
 		return Common::Rect(line, 4);
-	case kMuiBitmap:
-		return Common::Rect(32, 32);
+	case kMuiBitmap: {
+		CastMember *member = getItemMember(item);
+		return member ? Common::Rect(member->_initialRect.width(), member->_initialRect.height()) : Common::Rect(32, 32);
+	}
 	case kMuiCheckBox:
 	case kMuiRadioButton:
 	case kMuiToggleButton:
