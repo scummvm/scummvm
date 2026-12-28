@@ -33,6 +33,7 @@
 #include "graphics/scaler.h"
 #include "graphics/surface.h"
 
+#include "magicturn/console.h"
 #include "magicturn/detection.h"
 #include "magicturn/game.h"
 #include "magicturn/gfx.h"
@@ -77,6 +78,7 @@ void MagicTurnEngine::createGame() {
 	_game.reset(new Game(_rnd, *_mixer));
 	_scene.reset(new Scene(*_gfx, _game->_world, *_materialManager));
 	_overlay.reset(new Overlay(*_gfx, *_materialManager, _game->_textManager.getFont()));
+	setDebugger(new Console(this));
 }
 
 Common::Error MagicTurnEngine::run() {

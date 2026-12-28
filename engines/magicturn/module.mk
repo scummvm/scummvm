@@ -3,6 +3,7 @@ MODULE := engines/magicturn
 MODULE_OBJS := \
 	camera.o \
 	collision.o \
+	console.o \
 	flight.o \
 	font.o \
 	game.o \

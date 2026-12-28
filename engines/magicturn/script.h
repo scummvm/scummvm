@@ -34,6 +34,8 @@ class Game;
 
 /** The scripts of Magic Turn */
 class Script : public Interpreter {
+	friend class Console;
+
 public:
 	/** How many turns there are between two runs of a slow process, which most of them are */
 	static const uint kSlowProcessInterval = 8;

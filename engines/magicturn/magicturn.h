@@ -55,6 +55,8 @@ class Scene;
  * The virtual methods are the parts that are different in the first game of the series, The Sixth Dimension.
  */
 class MagicTurnEngine : public Engine {
+	friend class Console;
+
 public:
 	MagicTurnEngine(OSystem *syst, const ADGameDescription *gameDesc);
 	~MagicTurnEngine() override;
