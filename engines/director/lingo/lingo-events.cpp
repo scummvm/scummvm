@@ -155,8 +155,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 		if (event.event == kEventMouseDown || event.event == kEventRightMouseDown) {
 			_lastClickedSpriteId = spriteId; // the clickOn
 		} else 	if (event.event == kEventMouseUp || event.event == kEventRightMouseUp) {
-			// Do not override when clicked on Score. D6 needs a pressed sprite, since D7 it stays that one
-			if (spriteId && (_vm->getVersion() < 600 || (_vm->getVersion() < 700 && _currentMouseDownChannelId)))
+			// Do not override when clicked on Score. It needs a pressed sprite since D4, since D7 it stays that one
+			if (spriteId && (_vm->getVersion() < 400 || (_vm->getVersion() < 700 && _currentMouseDownChannelId)))
 				_lastClickedSpriteId = spriteId;
 		}
 
@@ -388,14 +388,21 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			//
 			// mouseEnter and mouseLeave events should also defer to the value of channelId.
 			CastMemberID targetCast = _currentMouseDownCastID;
+
+			// Released on another sprite or none. If the script went to a frame without
+			// the pressed sprite, its cast member still gets the mouseUp before D6
+			bool isElsewhere = false;
+			if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && _vm->getVersion() >= 400 && _currentMouseDownChannelId && event.channelId != _currentMouseDownChannelId) {
+				const Sprite *pressed = _score->getSpriteById(_currentMouseDownChannelId);
+				isElsewhere = _vm->getVersion() >= 600 || (pressed && pressed->_castId.member);
+			}
+
 			if ((event.event == kEventKeyUp) || (event.event == kEventKeyDown))
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
 				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) ||
 				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame) ||
-				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) ||
-				// Released on another sprite. D4 has the test above
-				(((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) && _vm->getVersion() >= 600 && _currentMouseDownChannelId && event.channelId != _currentMouseDownChannelId)) {
+				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) || isElsewhere) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
@@ -504,6 +511,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 
 	uint16 channelId = 0;
 	uint16 pointedSpriteId = 0;
+	// Without a pressed sprite the release only reaches the frame
+	const bool isReleaseOnly = (event == kEventMouseUp || event == kEventRightMouseUp) && !_currentMouseDownChannelId && !isImmediate;
 
 	// In D6+ there are multiple behavors per sprite, find the sprite.
 	// prepareFrame is broadcast per channel, so for it targetId 0 means
@@ -512,8 +521,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		if (targetId != 0) {
 			pointedSpriteId = targetId;
 		} else if (event != kEventPrepareFrame) {
-			// Without a pressed sprite the release only reaches the frame
-			if ((event != kEventMouseUp && event != kEventRightMouseUp) || _currentMouseDownChannelId || isImmediate)
+			if (!isReleaseOnly)
 				pointedSpriteId = _score->getMouseSpriteIDFromPos(pos);
 		}
 	}
@@ -686,10 +694,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				} else {
 					// We have no sprite under the mouse, no SpriteHandler to queue.
 				}
-			} else {
+			} else if (!isReleaseOnly) {
 				queue.push(LingoEvent(event, eventId, kSpriteHandler, false, pos, channelId));
 			}
-			queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
+
+			if (!isReleaseOnly)
+				queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
 
 			// Keys typed into a field do not go any further
 			if (event == kEventKeyDown && targetId != 0)
