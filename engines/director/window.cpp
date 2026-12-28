@@ -378,6 +378,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
 		chan->_needsDraw = false;
 		chan->_isChanged = false;
+		chan->_isDirtyDrawn = true;
 		chan->_lastRenderedBbox = bbox;
 		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();

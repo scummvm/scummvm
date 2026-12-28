@@ -1334,6 +1334,8 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		}
 
 		const bool isChanged = channel->isDirty(nextSprite) || widgetRedrawn || _window->_newMovieStarted;
+		const bool isDrawn = channel->_isDirtyDrawn && !widgetRedrawn && currentSprite && currentSprite->_puppet &&
+			!(currentSprite->_cast && currentSprite->_cast->isModified());
 		if (isChanged || mode == kRenderForceUpdate) {
 			// Only clean out the channel if we're moving to a different frame
 			if (withClean)
@@ -1343,8 +1345,10 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 			if (channel->isActiveVideo())
 				_movie->_videoPlayback = true;
 
-			// flag channel for drawing
-			channel->setNeedsDraw(isChanged);
+			// flag channel for drawing, unless updateStage has already drawn all changes of a puppet.
+			// Pictures which were left on top of it since then stay
+			if (mode == kRenderForceUpdate || !isDrawn)
+				channel->setNeedsDraw(isChanged);
 
 			if (currentSprite) {
 				Common::Rect bbox = channel->getBbox();

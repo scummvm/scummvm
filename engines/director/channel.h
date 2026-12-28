@@ -132,6 +132,7 @@ public:
 	Graphics::MacWidget *_widget;
 
 	bool _widgetDirty;
+	bool _isDirtyDrawn;	// The stage already shows what made the widget dirty
 	bool _needsDraw;
 	bool _isChanged;	///< Not only drawn again with the whole stage
 	bool _visible;

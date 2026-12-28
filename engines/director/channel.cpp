@@ -65,6 +65,7 @@ Channel::Channel(Score *sc, Sprite *sp, int priority) {
 
 	_visible = true;
 	_widgetDirty = true;
+	_isDirtyDrawn = false;
 	_needsDraw = false;
 	_isChanged = false;
 	_hideFromStage = false;
@@ -103,6 +104,7 @@ Channel& Channel::operator=(const Channel &channel) {
 
 	_visible = channel._visible;
 	_widgetDirty = channel._widgetDirty;
+	_isDirtyDrawn = channel._isDirtyDrawn;
 	_hideFromStage = channel._hideFromStage;
 
 	_startFrame = channel._startFrame;
@@ -1158,6 +1160,7 @@ void Channel::clearQuad() {
 
 void Channel::setDirty() {
 	_widgetDirty = true;
+	_isDirtyDrawn = false;
 }
 
 Common::Point Channel::constrainPosition(const Common::Point &pos) const {
