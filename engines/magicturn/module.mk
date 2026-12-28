@@ -5,6 +5,7 @@ MODULE_OBJS := \
 	magicturn.o \
 	materialmanager.o \
 	metaengine.o \
+	model.o \
 	nresarchive.o
 
 ifdef USE_TINYGL
