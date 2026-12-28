@@ -94,7 +94,7 @@ static void handlePrisonerSpeech(int firstQuoteId, int number, uint32 timeout) {
 static void setDialogNode(int node) {
 	switch (node) {
 	case 0:
-		handlePrisonerSpeech(0x153, 2, 120);
+		handlePrisonerSpeech(0x153, 1, 120);
 		kernel_set_interface_mode(INTER_BUILDING_SENTENCES);
 		break;
 
