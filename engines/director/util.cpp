@@ -1097,6 +1097,10 @@ Common::Path findPath(const Common::String &path, bool currentFolder, bool searc
 		for (auto &searchIn : searchPathList) {
 			base = Common::Path();
 			base = resolvePathWithFuzz(searchIn, base, true, exts);
+			// On the Mac the path begins with the name of the volume, which is the game directory for us
+			const size_t volumeEnd = searchIn.findFirstOf(':');
+			if (base.empty() && g_director->_dirSeparator == ':' && volumeEnd != Common::String::npos && volumeEnd > 0)
+				base = resolvePathWithFuzz(searchIn.substr(volumeEnd + 1), base, true, exts);
 			if (base.empty()) {
 				debugCN(1, kDebugPaths, "%s", recIndent());
 				debugC(1, kDebugPaths, "findPath(): couldn't resolve search path folder %s, skipping", searchIn.c_str());
