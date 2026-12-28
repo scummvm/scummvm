@@ -23,6 +23,8 @@
 #define MAGICTURN_GAME_H
 
 #include "magicturn/camera.h"
+#include "magicturn/input.h"
+#include "magicturn/player.h"
 #include "magicturn/world.h"
 
 namespace MagicTurn {
@@ -32,18 +34,24 @@ class Game {
 public:
 	static const int kStepMillis = 5;
 
-	Game();
+	explicit Game(Common::RandomSource &rnd);
 
 	/** Run a game step, which lasts kStepMillis */
-	void step();
+	void step(const Input &input);
 
 	/** Update what only changes once per frame */
 	void prepareFrame();
 
+	Input _input; // For the current step
 	World _world;
+	Player _player;
 	Camera _camera;
 
+	bool _invertY;
 	uint _stepCount;
+
+private:
+	void moveCamera();
 };
 
 } // End of namespace MagicTurn

@@ -36,7 +36,7 @@
 namespace MagicTurn {
 
 MagicTurnEngine::MagicTurnEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
-		_gameDescription(gameDesc), _lastUpdateTime(0), _pendingTime(0), _ignoreElapsedTime(true) {
+		_rnd("magicturn"), _gameDescription(gameDesc), _lastUpdateTime(0), _pendingTime(0), _ignoreElapsedTime(true) {
 	ConfMan.registerDefault("invert_y", false);
 }
 
@@ -59,7 +59,7 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 
 void MagicTurnEngine::createGame() {
 	_materialManager.reset(new MaterialManager(*_gfx));
-	_game.reset(new Game());
+	_game.reset(new Game(_rnd));
 	_scene.reset(new Scene(*_gfx, _game->_world, *_materialManager));
 }
 
@@ -70,6 +70,7 @@ Common::Error MagicTurnEngine::run() {
 	createGame();
 
 	_system->lockMouse(true);
+	applyGameSettings();
 
 	mainLoop();
 	return Common::kNoError;
@@ -97,6 +98,22 @@ void MagicTurnEngine::processEvents() {
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 			processAction(event.customType, false);
 			break;
+		case Common::EVENT_MOUSEMOVE:
+			_input.mouseX += event.relMouse.x;
+			_input.mouseY += event.relMouse.y;
+			break;
+		case Common::EVENT_LBUTTONDOWN:
+			_input.mouseButtons |= Input::kLeftButton;
+			break;
+		case Common::EVENT_LBUTTONUP:
+			_input.mouseButtons &= ~Input::kLeftButton;
+			break;
+		case Common::EVENT_RBUTTONDOWN:
+			_input.mouseButtons |= Input::kRightButton;
+			break;
+		case Common::EVENT_RBUTTONUP:
+			_input.mouseButtons &= ~Input::kRightButton;
+			break;
 		case Common::EVENT_SCREEN_CHANGED:
 			_gfx->computeScreenViewport();
 			break;
@@ -107,8 +124,12 @@ void MagicTurnEngine::processEvents() {
 }
 
 void MagicTurnEngine::processAction(uint action, bool pressed) {
-	if (action == kActionMenu && pressed)
-		openMainMenuDialog();
+	if (action == kActionMenu) {
+		if (pressed)
+			openMainMenuDialog();
+		return;
+	}
+	_input.keys[action] = pressed;
 }
 
 uint MagicTurnEngine::countSteps(uint stepMillis) {
@@ -126,9 +147,16 @@ uint MagicTurnEngine::countSteps(uint stepMillis) {
 	return count;
 }
 
+Input MagicTurnEngine::takeInput() {
+	Input input = _input;
+	_input.mouseX = 0;
+	_input.mouseY = 0;
+	return input;
+}
+
 void MagicTurnEngine::updateGame() {
 	for (uint count = countSteps(Game::kStepMillis); count > 0; count--)
-		_game->step();
+		_game->step(takeInput());
 	_game->prepareFrame();
 }
 
@@ -136,6 +164,10 @@ void MagicTurnEngine::drawFrame() {
 	_gfx->clear();
 	_scene->draw(_game->_camera, _game->_stepCount);
 	_gfx->flipBuffer();
+}
+
+void MagicTurnEngine::applyGameSettings() {
+	_game->_invertY = ConfMan.getBool("invert_y");
 }
 
 void MagicTurnEngine::pauseEngineIntern(bool pause) {
@@ -147,7 +179,8 @@ void MagicTurnEngine::pauseEngineIntern(bool pause) {
 
 	_system->lockMouse(!pause);
 	if (!pause) {
-		// The user may have resized the window while the engine was paused
+		// The user may have released the keys or resized the window while the engine was paused
+		_input = Input();
 		_gfx->computeScreenViewport();
 		_ignoreElapsedTime = true;
 	}

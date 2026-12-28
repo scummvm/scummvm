@@ -75,6 +75,9 @@ struct Object {
 
 	static Math::Vector3d getAnglesFromAxes(const Math::Vector3d &forward, const Math::Vector3d &up);
 
+	/** Get the shortest rotation between two sets of angles */
+	static Math::Vector3d getShortestRotation(const Math::Vector3d &from, const Math::Vector3d &to);
+
 private:
 	static void getAxesFromAngles(const Math::Vector3d &angles, Math::Vector3d &forward, Math::Vector3d &up);
 };

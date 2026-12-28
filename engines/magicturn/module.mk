@@ -3,6 +3,7 @@ MODULE := engines/magicturn
 MODULE_OBJS := \
 	camera.o \
 	collision.o \
+	flight.o \
 	game.o \
 	gfx.o \
 	house.o \
@@ -15,6 +16,7 @@ MODULE_OBJS := \
 	nresarchive.o \
 	object.o \
 	objparammanager.o \
+	player.o \
 	scene.o \
 	world.o
 

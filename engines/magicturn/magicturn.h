@@ -24,8 +24,11 @@
 
 #include "common/error.h"
 #include "common/ptr.h"
+#include "common/random.h"
 
 #include "engines/engine.h"
+
+#include "magicturn/input.h"
 
 struct ADGameDescription;
 
@@ -49,6 +52,7 @@ public:
 	Common::String getGameId() const;
 
 	bool hasFeature(EngineFeature f) const override;
+	void applyGameSettings() override;
 
 protected:
 	// Engine APIs
@@ -63,6 +67,10 @@ protected:
 	/** Get how many steps the game has to run now. They always have the same length, whatever the frame rate is. */
 	uint countSteps(uint stepMillis);
 
+	/** Get the input for the next step */
+	Input takeInput();
+
+	Common::RandomSource _rnd;
 	Common::ScopedPtr<Renderer> _gfx;
 
 private:
@@ -75,6 +83,7 @@ private:
 	Common::ScopedPtr<Game> _game;
 	Common::ScopedPtr<Scene> _scene;
 
+	Input _input;
 	uint32 _lastUpdateTime;
 	uint32 _pendingTime; // In milliseconds, not simulated yet
 	bool _ignoreElapsedTime; // At the next update, for example because a menu was open

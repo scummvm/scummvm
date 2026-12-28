@@ -22,6 +22,8 @@
 #ifndef MAGICTURN_INPUT_H
 #define MAGICTURN_INPUT_H
 
+#include "common/scummsys.h"
+
 namespace MagicTurn {
 
 /** The values are the DirectInput scan codes of the default keys, because the scripts check them */
@@ -39,6 +41,21 @@ enum MagicTurnAction {
 	kActionTurnLeft = 203,
 	kActionTurnRight = 205,
 	kActionLookUp = 208
+};
+
+/** The state of the keyboard and of the mouse during a game step */
+struct Input {
+	enum {
+		kLeftButton = 1,
+		kRightButton = 2
+	};
+
+	bool keys[256];
+	int mouseX; // Relative to the previous step
+	int mouseY;
+	uint mouseButtons;
+
+	Input() : keys(), mouseX(0), mouseY(0), mouseButtons(0) {}
 };
 
 } // End of namespace MagicTurn

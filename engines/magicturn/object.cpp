@@ -64,6 +64,23 @@ Math::Vector3d Object::getAnglesFromAxes(const Math::Vector3d &forward, const Ma
 	return Math::Vector3d(-heading, -pitch, -roll);
 }
 
+// Uses the units of the original, because their rounding decides the direction of half a turn
+Math::Vector3d Object::getShortestRotation(const Math::Vector3d &from, const Math::Vector3d &to) {
+	const int kFullTurn = 0x10000;
+	const float kUnitsPerRadian = kFullTurn / (2.0f * (float)M_PI);
+	Math::Vector3d rotation;
+	for (int i = 0; i < 3; i++) {
+		int difference = (int)(to.getValue(i) * kUnitsPerRadian) & (kFullTurn - 1);
+		difference -= (int)(from.getValue(i) * kUnitsPerRadian) & (kFullTurn - 1);
+		if (difference >= kFullTurn / 2)
+			difference -= kFullTurn;
+		else if (difference <= -kFullTurn / 2)
+			difference += kFullTurn;
+		rotation.setValue(i, difference / kUnitsPerRadian);
+	}
+	return rotation;
+}
+
 void Object::setAngles(const Math::Vector3d &newAngles) {
 	angles = newAngles;
 	getAxesFromAngles(angles, forward, up);

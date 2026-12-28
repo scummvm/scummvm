@@ -23,18 +23,29 @@
 
 namespace MagicTurn {
 
-Game::Game() : _stepCount(0) {
+Game::Game(Common::RandomSource &rnd) : _player(_world, rnd), _invertY(false), _stepCount(0) {
 	// In the living room, until there are the scripts
-	_world.getObject(World::kCamera)->position.set(-4200.0f, -1400.0f, 3400.0f);
+	_world.getObject(World::kPlayer)->position.set(-4200.0f, -1400.0f, 3400.0f);
+	moveCamera();
 }
 
-void Game::step() {
+void Game::step(const Input &input) {
+	_input = input;
 	_stepCount++;
+	_player.update(Player::Controls(_input, _invertY));
+	moveCamera();
 }
 
 void Game::prepareFrame() {
 	_world.updateRooms();
 	_camera.update(*_world.getObject(World::kCamera));
+}
+
+void Game::moveCamera() {
+	const Object &player = *_world.getObject(World::kPlayer);
+	Object &camera = *_world.getObject(World::kCamera);
+	camera.position = player.position;
+	camera.setAngles(player.angles);
 }
 
 } // End of namespace MagicTurn
