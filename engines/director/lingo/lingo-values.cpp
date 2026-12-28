@@ -1122,7 +1122,8 @@ static void m_vectorAngleBetween(int nargs) {
 		return;
 
 	const Math::Vector3d &me = getMe<VectorObject>()->_vector;
-	g_lingo->push(Datum((double)Math::rad2deg(atan2f(Math::Vector3d::crossProduct(me, v).getMagnitude(), Math::Vector3d::dotProduct(me, v)))));
+	const float sine = Math::Vector3d::crossProduct(me, v).getMagnitude(), cosine = Math::Vector3d::dotProduct(me, v);
+	g_lingo->push(Datum(sine == 0 && cosine == 0 ? 90.0 : (double)Math::rad2deg(atan2f(sine, cosine))));	// One of them has no length
 }
 
 static void m_transformGetAt(int nargs) {
