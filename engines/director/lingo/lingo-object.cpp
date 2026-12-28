@@ -241,6 +241,7 @@
 #include "director/lingo/xtras/s/staytoonedober.h"
 #include "director/lingo/xtras/s/staytoonedtoon.h"
 #include "director/lingo/xtras/s/setmouse.h"
+#include "director/lingo/xtras/t/textcruncher.h"
 #include "director/lingo/xtras/t/timextra.h"
 #include "director/lingo/xtras/u/unzipxtra.h"
 #include "director/lingo/xtras/v/v12dbe.h"
@@ -489,6 +490,7 @@ static const struct XLibProto {
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
+	XLIBDEF(TextCruncherXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(ZipXtraXtra,			kXtraObj,					800),	// D8
 #ifdef USE_DIRECTOR_3D
 	XLIBDEF(HavokXtra,			kXtraObj,					850),	// D8.5

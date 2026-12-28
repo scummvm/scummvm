@@ -305,6 +305,7 @@ MODULE_OBJS = \
 	lingo/xtras/s/staytoonedhigh.o \
 	lingo/xtras/s/staytoonedober.o \
 	lingo/xtras/s/staytoonedtoon.o \
+	lingo/xtras/t/textcruncher.o \
 	lingo/xtras/t/timextra.o \
 	lingo/xtras/u/unzipxtra.o \
 	lingo/xtras/v/v12dbe.o \
