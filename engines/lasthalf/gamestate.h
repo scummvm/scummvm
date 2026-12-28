@@ -93,55 +93,51 @@ public:
 	static int32 inventoryChanged;	// score trigger flag, set by scoring actions
 
 	// ----- Room features and puzzle state -----
-	static int32 room39PlatterCover;	// 0x18de — room 39 serving platter cover: 0=on, 1=off (ghost event), 2=ghost event stage 2
-	static int32 room35KeyVisible;	// 0x18ee — room 35: 1=key visible in the open cabinet (take requires ==1; taking clears it and sets kitchenCabinets=2, key=1)
-	static int32 room46DrawerA;	// 0x18f2 — room 46 drawer A (box drawer): 0=closed, !=0=open
-	static int32 room46DrawerB;	// 0x18f6 — room 46 drawer B: 0=closed, !=0=open (empty)
-	static int32 room35WaterValve;	// 0x18fe — room 35 water valve: 0=off, 1=on ("The water won't shut off.")
-	static int32 room44Valve;	// 0x1902 — rooms 44/45 water valve: 0=off, 1=on
-	static int32 room63Valve;	// 0x1906 — rooms 63/76 water valve: 0=off, 1=on
-	static int32 room35Cabinets;	// 0x190a — room 35 cabinet state: 1=key visible, 2=cab1 open, 3=cab2 open, 4=cab1 closed, 5=cab2 closed
-	static int32 room52Drawer1;	// 0x191a — room 52 dresser drawer 1: 0=closed, 1=open, 3=closed (after an open/close cycle)
-	static int32 room52Drawer2;	// 0x191e — room 52 dresser drawer 2: 0=closed, 1=open, 3=closed; opening requires room52Drawer3==0
-	static int32 room52Drawer3;	// 0x1922 — room 52 dresser drawer 3: 0=closed, 1=open, 3=closed; opening requires room52Drawer2==0
-	static int32 room71Panel;	// 0x1942 — room 71 wall panel: 0=hidden, 1=secret passage revealed (axe); opens go 71->73
-	static int32 room49Candle;	// 0x197a — room 49 candle: 0=unlit, 1=lit
-	static int32 room52PlantWatered;	// 0x197e — room 52 plant watered with the full water can: 1=watered (the Gi-Gi blooms)
-	static int32 room52Plant;	// 0x1986 — room 52 plant: 0=almost dead, 1=contains the Gi-Gi flower
-	static int32 room52Painting;	// 0x1996 — room 52 painting: 0=unmoved, 1=moved (secret compartment behind)
-	static int32 room49Ttube;	// 0x199e — room 49 testtube: 0=red liquid, 1=green liquid
-	static int32 room34Fire;	// 0x19a2 — room 34 fireplace: 0=unlit, 1=lit
-	static int32 room55Grave;	// 0x19a6 — room 55 grave: 0=closed, 1=open grave (box inside), 2=open box
-	static int32 room46Mirror;	// 0x19d2 — room 46 mirror: 0=intact, 1=cracked (hit or axe)
-	static int32 room49Trap;	// 0x19fc — room 49 file cabinet trap: 1=sprung (SNAKE.PIX; DEATH on the next composer pass)
-	static int32 selectedItem;	// 0x2b7a — inventory item selected for Operate (item ID, 0=none): 1=axe, 2=box, 3=key, 5=matches, 6=towel, 7/8/9=dropper empty/red/green, 10/11=water can empty/full, 12=shovel, 14=bone, 15/16=book closed/open, 17/18=candle unlit/lit
+	static int32 room39PlatterCover;	// room 39 serving platter cover: 0=on, 1=off (ghost event), 2=ghost event stage 2
+	static int32 room35KeyVisible;	// room 35: 1=key visible in the open cabinet (take requires ==1; taking clears it and sets kitchenCabinets=2, key=1)
+	static int32 room46DrawerA;	// room 46 drawer A (box drawer): 0=closed, !=0=open
+	static int32 room46DrawerB;	// room 46 drawer B: 0=closed, !=0=open (empty)
+	static int32 room35WaterValve;	// room 35 water valve: 0=off, 1=on
+	static int32 room44Valve;	// rooms 44/45 water valve: 0=off, 1=on
+	static int32 room63Valve;	// rooms 63/76 water valve: 0=off, 1=on
+	static int32 room35Cabinets;	// room 35 cabinet state: 1=key visible, 2=cab1 open, 3=cab2 open, 4=cab1 closed, 5=cab2 closed
+	static int32 room52Drawer1;	// room 52 dresser drawer 1: 0=closed, 1=open, 3=closed (after an open/close cycle)
+	static int32 room52Drawer2;	// room 52 dresser drawer 2: 0=closed, 1=open, 3=closed; opening requires room52Drawer3==0
+	static int32 room52Drawer3;	// room 52 dresser drawer 3: 0=closed, 1=open, 3=closed; opening requires room52Drawer2==0
+	static int32 room71Panel;	// room 71 wall panel: 0=hidden, 1=secret passage revealed
+	static int32 room49Candle;	// room 49 candle: 0=unlit, 1=lit
+	static int32 room52PlantWatered;	// room 52 plant (1=watered)
+	static int32 room52Plant;	// room 52 plant: 0=almost dead, 1=blooming
+	static int32 room52Painting;	// room 52 painting: 0=unmoved, 1=moved
+	static int32 room49Ttube;	// room 49 testtube: 0=red liquid, 1=green liquid
+	static int32 room34Fire;	// room 34 fireplace: 0=unlit, 1=lit
+	static int32 room55Grave;	// room 55 grave: 0=closed, 1=open grave, 2=box opened
+	static int32 room46Mirror;	// room 46 mirror: 0=intact, 1=cracked
+	static int32 room49Trap;	// room 49 file cabinet trap: 1=sprung
+	static int32 selectedItem;	// inventory item selected for Operate (item ID, 0=none):
+								// 1=axe, 2=box, 3=key, 5=matches, 6=towel, 7/8/9=dropper empty/red/green,
+								// 10/11=water can empty/full, 12=shovel, 14=bone, 15/16=book closed/open,
+								// 17/18=candle unlit/lit
 
 	// ----- Counters and loop variables -----
-	static int32 animCounter;	// 0x18fa — main-loop animation frame counter (lm0x4cb1-0x4e5b): incremented once per main-loop iteration in rooms with animated features (guards per room, see ANIMATIONS in gen_rooms.mjs); keyframe blits fire at ==1 and ==100, wraps 200->1. Zeroed at new game (lm0xed12)
-	static int32 slideCounter;	// 0x1966 — room-60 matchbox slide counter (lm0x4d80 increment under guard room==60 & matches==0, wrap ==100->1 at lm0x4ef7 with an extra position step): the slide position v18ae (0x18ae, init 150.0 at new game lm0x784) moves -1 per iteration while slideCounter<50 and +1 while >49, blitting MATCHES.PIX at (v18ae,90) each iteration (lm0x51a3/0x51fc); the engine derives the position from this counter (x = 150-c for c<=49, c+52 for c>=50) instead of storing v18ae
-	static int32 plantGrowCounter;	// 0x1982 — hub-tail plant-growth counter (lm0x0997-0x09c4): while plant52Watered==1, counts event-hub passes; at 5 the Gi-Gi blooms (plant52=1)
-	static int32 dogFedCounter;	// 0x19b2 — composer-pass dog-fed counter (lm0x49dc-0x4a0c): while dog==2 (fed the bone), counts composer passes; at 5 the dog leaves (dog=0)
-	static int32 delayCounter;	// 0x1f9a — loop/delay counter: hit-handler loop to 5 (lm0xeec4), ending delay loop to 20000 (lm0x47a7)
-	static int32 hitLoopCounter;	// 0x368c — hit-handler loop counter (lm0xee7b: incremented until >15)
+	static int32 animCounter;	// main-loop animation frame counter, incremented once per main-loop iteration
+	static int32 slideCounter;	// room-60 matchbox slide counter
+	static int32 plantGrowCounter;	// watered plant growth counter
+	static int32 dogFedCounter;	// dog eating counter
+	static int32 delayCounter;	// loop/delay counter
+	static int32 hitLoopCounter;	// hit-handler loop counter
 
-	// ----- lasthalf.exe composer-local variables (outside the shared block) -----
-	static int32 girlClosetFlag;	// 0x26b2 — composer-local flag (DS:0x26b2, outside the shared block): set when the composer draws GIRL.PIX in the room-43 closet (room==43 & girlState==1, lm0x25ab-0x25ed); the next composer pass clears it and sets girlState=2 (lm0x258c-0x25a8)
+	static int32 girlClosetFlag;	// state of body in the closet
 
-	// ----- examine.exe-local variables (outside the shared lasthalf.exe block) -----
-	static int32 fileCabinetExamine;	// 0x2c9c — examine.exe-local file cabinet state (examine.exe DS:0x2c9c, outside the shared block): 0=closed ("looks new"), 1=open ("empty"); NOT the lasthalf-side trap var (fileCabinetTrap)
-	static int32 examineInvFlag;	// 0x4688 — examine.exe-local flag (DS:0x4688): ==0 required for most inventory-box examines; semantics unknown
+	// ----- examine-specific variables -----
+	static int32 fileCabinetExamine;	// file cabinet state
+	static int32 examineInvFlag;	// ==0 required for most inventory-box examines; semantics unknown, preserved from the original engine
 
-	// ----- inventory slot table (original composer lm0x2c82-0x314a) -----
-	// One displayable state of an inventory slot. Only the steady even states
-	// (2/4/6) have sprites; a pending odd state (1/3/5) shows the next even
-	// state's sprite and is promoted to it by the composer pass
-	// (LasthalfEngine::drawInventory).
+	// ----- inventory slot table -----
 	struct InventorySlotState {
 		int state;        // slot var value this sprite represents
 		const char *pix;  // sprite file
 		int x, y;         // draw position: screen pixels, top-left corner
-		                  // (original composer RT3E_137; panel space is absolute,
-		                  // verified against the examine/operate slot hotspots)
 	};
 
 	struct InventorySlot {
@@ -150,23 +146,17 @@ public:
 		const InventorySlotState *states;  // ascending by state
 	};
 
-	// Inventory slots in original composer order (lm0x2c82..0x314a).
+	// Inventory slots in original order
 	static const InventorySlot kInventorySlots[];
 	static const int kNumInventorySlots;
 
-	// New game: zero all variables, then apply the original non-zero
-	// inits (original: lm0xec85+, lm0x04f2-0x04fe, lm0xee14-0xee2a).
+	// New game: zero all variables, then apply the original non-zero inits
 	static void reset();
 
-	// Savegame serialization (ScummVM framework): walks the same
-	// variable pointer table as reset(), so the payload stays in sync with the
-	// variable list. Wrapped with a version header and the engine-level
-	// state by LasthalfEngine::saveGameStream/loadGameStream (lasthalf.cpp).
+	// Savegame serialization for ScummVM framework
 	static void saveLoad(Common::Serializer &ser);
 
-	// Turn counter (original: the event-hub tail lm0x0986). The score
-	// counter is incremented by the composer bill block (lm0x31a2-0x31ac),
-	// replicated in LasthalfEngine::applyPostAction.
+	// increment the turn counter
 	static void incrementTurn() { turnCounter++; }
 
 };
