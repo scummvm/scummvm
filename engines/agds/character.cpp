@@ -37,7 +37,7 @@ namespace AGDS {
 
 Character::Character(AGDSEngine *engine, const Common::String &name) : _engine(engine), _object(), _animation(nullptr), _jokes(false),
 																	   _name(name),
-																	   _enabled(true), _visible(false), _stopped(false), _shown(false),
+																	   _enabled(0), _visible(0), _stopped(false), _onScreen(false),
 																	   _phase(-1), _frames(0), _direction(-1), _movementDirections(0),
 																	   _description(nullptr), _standing(false),
 																	   _walkState(kWalkIdle), _targetDir(-1), _pathIndex(0),
@@ -115,9 +115,51 @@ void Character::associate(const Common::String &name) {
 
 void Character::visible(bool visible) {
 	if (visible) {
-		_shown = true;
+		if (_visible == 0)
+			addToScreen();
+		if (_visible < 1)
+			++_visible;
+	} else {
+		if (_visible == 1 && _onScreen) {
+			interrupt();
+			_onScreen = false;
+		}
+		--_visible;
 	}
-	_visible = visible;
+}
+
+void Character::addToScreen() {
+	auto screen = _engine->getCurrentScreen();
+	RegionPtr region = screen ? screen->region() : RegionPtr();
+	if (_onScreen || !region || region->empty())
+		return;
+
+	if (region->walkPointInside(_pos) < 1)
+		_pos = region->center;
+	_onScreen = true;
+	if (!_animation)
+		direction(_direction < 0 ? 0 : _direction);
+}
+
+void Character::interrupt() {
+	if (_walkState == kWalkIdle && !_jokes)
+		return;
+
+	if (_walkState == kWalkTurning)
+		_direction = _targetDir;
+	else if (_walkState != kWalkIdle && _finalDir >= 0 && _finalDir <= 15)
+		_direction = _finalDir;
+	cancelWalk();
+	_walkPhase = 0;
+	_jokes = false;
+	_phase = -1;
+	_frames = 0;
+	direction(_direction);
+
+	if (!_processName.empty()) {
+		_engine->reactivate(_processName, "Character::interrupt");
+		_processName.clear();
+	}
 }
 
 void Character::loadState(Common::ReadStream &stream) {
@@ -127,8 +169,8 @@ void Character::loadState(Common::ReadStream &stream) {
 	debug("character at %d, %d, dir: %d", x, y, dir);
 	position(Common::Point(x, y));
 	direction(dir);
-	_visible = stream.readUint16LE();
-	_enabled = stream.readUint16LE();
+	_visible = stream.readSint16LE();
+	_enabled = stream.readSint16LE();
 }
 
 void Character::saveState(Common::WriteStream &stream) const {
@@ -163,12 +205,11 @@ bool Character::direction(int dir) {
 bool Character::turn(const Common::String &processName, int dir) {
 	if (_movementDirections == 8 && dir >= 0)
 		dir &= ~1;
-	if (dir < 0 || dir > 15 || dir == _direction || _walkState != kWalkIdle || _jokes || !active()) {
+	if (dir < 0 || dir > 15 || _direction < 0 || dir == _direction || _walkState != kWalkIdle || _jokes) {
 		direction(dir);
 		return false;
 	}
 	notifyProcess(processName);
-	_shown = true;
 	_targetDir = dir;
 	_walkState = kWalkTurning;
 	return true;
@@ -777,12 +818,12 @@ void Character::requestStop(int dir) {
 
 bool Character::moveTo(const Common::String &processName, Common::Point dst, int dir,
 					   bool userMove, bool leave) {
-	if (!_visible || !_enabled)
+	if (!active())
 		return false;
 
 	debug("character move %d,%d dir %d user %d leave %d", dst.x, dst.y, dir, userMove, leave);
 	notifyProcess(processName);
-	_shown = true;
+	addToScreen();
 
 	auto *screen = _engine->getCurrentScreen();
 	RegionPtr region = screen ? screen->region() : RegionPtr();
@@ -865,7 +906,8 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 			_path.pop_back();
 		if (!ok || _path.size() < 2) {
 			_path.clear();
-			_processName.clear(); // nothing to wait for
+			if (!processName.empty())
+				_processName.clear(); // nothing to wait for
 			return false;
 		}
 		dst = p;
@@ -894,8 +936,7 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 void Character::pointTo(const Common::String &processName, Common::Point dst) {
 	debug("character point to %d,%d, process: %s", dst.x, dst.y, processName.c_str());
 	notifyProcess(processName);
-	_shown = true;
-	if (_walkState == kWalkIdle && !_jokes && dst != _pos) {
+	if (_walkState == kWalkIdle && !_jokes && _direction >= 0 && dst != _pos) {
 		int dir = getDirectionForMovement(Common::Point(dst.x - _pos.x, dst.y - _pos.y));
 		if (_movementDirections == 8)
 			dir &= ~1;
@@ -910,7 +951,7 @@ void Character::pointTo(const Common::String &processName, Common::Point dst) {
 }
 
 bool Character::animate(int animIndex, int speed, bool jokes) {
-	if (animIndex == -1 || !_enabled)
+	if (animIndex == -1)
 		return false;
 
 	if (_stopped) {
@@ -931,7 +972,6 @@ bool Character::animate(int animIndex, int speed, bool jokes) {
 		return false;
 	}
 	_description = description;
-	_shown = true;
 	_animation = animation;
 	_animation->speed(speed);
 	_animation->rewind();
@@ -967,6 +1007,10 @@ float Character::perspectiveScale() const {
 
 bool Character::animate(Common::Point pos, int direction, int speed) {
 	debug("animate character: %d,%d %d %d", pos.x, pos.y, direction, speed);
+	if (!active())
+		return false;
+
+	addToScreen();
 	auto ok = animate(direction, speed, true);
 	if (!ok)
 		return false;
@@ -986,9 +1030,6 @@ void Character::leave(const Common::String &processName) {
 }
 
 void Character::tick(bool reactivate) {
-	if (!active())
-		return;
-
 	walkUpdateTick();
 
 	if (_animation) {
@@ -1017,7 +1058,7 @@ void Character::tick(bool reactivate) {
 }
 
 bool Character::pointIn(Common::Point pos) const {
-	if (!_animation)
+	if (!onScreen() || !_animation)
 		return false;
 
 	Common::Rect rect(_animation->width(), _animation->height());
@@ -1078,7 +1119,7 @@ Common::Point Character::animationPosition() const {
 }
 
 void Character::paint(Graphics::Surface &backbuffer, Common::Point pos) const {
-	if (!_enabled || !visible() || !_animation)
+	if (!onScreen() || !_animation)
 		return;
 
 	pos += animationPosition();
@@ -1103,7 +1144,8 @@ int Character::z() const {
 
 void Character::reset() {
 	_fog.reset();
-	_shown = false;
+	_onScreen = false;
+	_processName.clear();
 	_animation.reset();
 	_description = nullptr;
 	_phase = -1;

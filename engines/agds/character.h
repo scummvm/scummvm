@@ -56,10 +56,10 @@ class Character {
 	Common::String _processName;
 	Common::Point _pos;
 	Common::Point _animationPos;
-	bool _enabled;
-	bool _visible;
+	int _enabled;
+	int _visible;
 	bool _stopped;
-	bool _shown;
+	bool _onScreen;
 	int _phase;
 	int _frames;
 	int _direction;
@@ -109,6 +109,7 @@ class Character {
 	}
 
 	bool animate(int animIndex, int speed, bool jokes);
+	void interrupt();
 	float perspectiveScale() const;
 	Common::Point animationPosition() const;
 
@@ -184,16 +185,25 @@ public:
 	void saveState(Common::WriteStream &stream) const;
 
 	void enable(bool enabled = true) {
-		_enabled = enabled;
+		if (enabled)
+			++_enabled;
+		else
+			--_enabled;
 	}
 
 	void visible(bool visible);
 	bool visible() const {
-		return _visible && _shown;
+		return _visible > 0;
+	}
+
+	void addToScreen();
+
+	bool onScreen() const {
+		return visible() && _onScreen;
 	}
 
 	bool active() const {
-		return _enabled && _visible;
+		return _enabled != 0 && _visible > 0;
 	}
 
 	bool animate(Common::Point pos, int direction, int speed);

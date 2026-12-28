@@ -349,11 +349,10 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 	if (savePatch)
 		saveScreenPatch();
 
-	if (_currentCharacter && _currentCharacter->visible()) {
+	if (_currentCharacter) {
 		_currentCharacter->reset();
-		if (loadingType != ScreenLoadingType::Normal) {
+		if (_currentCharacter->visible() && loadingType != ScreenLoadingType::Normal)
 			_currentCharacter->visible(false);
-		}
 	}
 
 	resetCurrentInventoryObject();
@@ -383,12 +382,17 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 
 	runProcess(screenObject);
 
-	if (doPatch) {
+	if (doPatch)
 		_currentScreen->load(patch);
+
+	if (_currentCharacter && _currentCharacter->visible())
+		_currentCharacter->addToScreen();
+
+	if (doPatch) {
 		// script-created patches never captured the screen and carry no
 		// character state; applying their defaults would hide the character
-		if (_currentCharacter && patch->screenSaved) {
-			_currentCharacter->visible(patch->characterPresent);
+		if (_currentCharacter && patch->screenSaved && loadingType == ScreenLoadingType::Previous && patch->characterPresent) {
+			_currentCharacter->visible(true);
 			_currentCharacter->position(patch->characterPosition);
 			_currentCharacter->direction(patch->characterDirection);
 		}
@@ -1220,7 +1224,6 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 			auto character = getCharacter(id);
 			if (character) {
 				character->loadState(*agds_c);
-				character->visible(true);
 			} else
 				warning("no character");
 		} else
