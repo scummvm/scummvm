@@ -28,6 +28,7 @@ enum TheEntityType {
 	kTheNOEntity = 0,
 	kTheObject = 1,
 	kTheActiveWindow,
+	kTheActiveCastLib,
 	kTheActorList,
 	kTheAlertHook,
 	kTheApplicationName,

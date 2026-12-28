@@ -516,6 +516,7 @@ public:
 
 	// global kTheEntity
 	Datum _actorList;
+	Datum _activeCastLib = Datum(1);	// The one shown in the cast window of the authoring program
 	Datum _alertHook;	// The object with the handler for errors, or 0
 	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _xcmdCallBacks;	// The factories of setCallBack
 	Datum _rendererServices;	// A RendererServicesObject, once it is used

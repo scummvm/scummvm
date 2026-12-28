@@ -55,6 +55,7 @@ class Sprite;
 TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheActive3dRenderer,	"active3dRenderer",	false, 850, false },//							D8.5 p
 	{ kTheActiveWindow,		"activeWindow",		false, 500, false },//				D5 property
+	{ kTheActiveCastLib,	"activeCastLib",	false, 500, true },	//				D5 f
 	{ kTheActorList,		"actorList",		false, 400, false },//			D4 p
 	{ kTheAlertHook,		"alertHook",		false, 600, true },	//					D6 p
 	{ kTheApplicationName,	"applicationName",	false, 700, true },	//						D7 f
@@ -604,6 +605,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheActive3dRenderer:
 		d = RendererServicesObject::get()->getProp("renderer");
+		break;
+
+	case kTheActiveCastLib:
+		d = _activeCastLib;
 		break;
 	case kTheActorList:
 		d = g_lingo->_actorList;
@@ -1450,6 +1455,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	switch (entity) {
 	case kTheActive3dRenderer:
 		setTheEntityReadOnly(kTheActive3dRenderer);
+		break;
+
+	case kTheActiveCastLib:
+		_activeCastLib = d;
 		break;
 	case kTheActorList:
 		g_lingo->_actorList = d;
