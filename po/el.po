@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.10.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-27 12:22+0000\n"
+"POT-Creation-Date: 2026-12-28 01:11+0000\n"
 "PO-Revision-Date: 2026-04-23 00:22+0000\n"
 "Last-Translator: Antoniou Athanasios <a.antoniou79@gmail.com>\n"
 "Language-Team: Greek <https://translations.scummvm.org/projects/scummvm/"
@@ -3364,13 +3364,13 @@ msgid "drop-down list"
 msgstr ""
 
 #. I18N: Spoken by text-to-speech for the kind of control a link is
-#: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
+#: gui/widgets/richtext.cpp:235 gui/widgets/richtext.cpp:331
 msgctxt "text-to-speech"
 msgid "link"
 msgstr ""
 
 #. I18N: Spoken by text-to-speech for the kind of control a block of text is
-#: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
+#: gui/widgets/richtext.cpp:242 gui/widgets/scrollcontainer.cpp:119
 #, fuzzy
 #| msgid "Skip text"
 msgctxt "text-to-speech"
