@@ -5463,7 +5463,7 @@ void LB::b_window(int nargs) {
 		Datum none;
 		const Datum windows = g_lingo->getTheEntity(kTheWindowList, none, kTheNOField);
 		for (auto &it : windows.u.farr->arr) {
-			if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj && static_cast<Window *>(it.u.obj)->getName().equalsIgnoreCase(windowName)) {
+			if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj && it.u.obj->getField(kTheName).asString().equalsIgnoreCase(windowName)) {
 				g_lingo->push(it);
 				return;
 			}
