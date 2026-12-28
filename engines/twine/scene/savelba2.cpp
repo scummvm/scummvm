@@ -536,18 +536,6 @@ uint32 packFlags(const DynamicFlagsStruct &flags) {
 		(uint32(flags.bCHECK_FALLING) << 23);
 }
 
-uint32 packFlags(const BonusParameter &flags) {
-	return (uint32(flags.givenNothing) << 0) |
-		(uint32(flags.unk2) << 1) |
-		(uint32(flags.unk3) << 2) |
-		(uint32(flags.unk4) << 3) |
-		(uint32(flags.kashes) << 4) |
-		(uint32(flags.lifepoints) << 5) |
-		(uint32(flags.magicpoints) << 6) |
-		(uint32(flags.key) << 7) |
-		(uint32(flags.cloverleaf) << 8);
-}
-
 void unpackFlags(DynamicFlagsStruct &flags, uint32 value) {
 	flags.bWaitHitFrame = (value >> 0) & 1;
 	flags.bIsHitting = (value >> 1) & 1;
@@ -1081,7 +1069,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		dest.hitBy = actor._hitBy;
 		dest.hitForce = actor._hitForce;
 		dest.life = actor._lifePoint;
-		dest.optionFlags = packFlags(actor._bonusParameter);
+		dest.optionFlags = actor._bonusParameter.packFlags();
 		dest.sprite = actor._sprite;
 		dest.offsetLabel = actor._offsetLabelTrack;
 		dest.entity = i == OWN_ACTOR_SCENE_INDEX ? globals.behaviour : actor._file3dIndex;

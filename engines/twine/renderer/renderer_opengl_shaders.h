@@ -88,7 +88,6 @@ private:
 	bool _hasBodyClut = false;
 
 	GLint _prevDrawFramebuffer = 0;
-	GLint _prevReadFramebuffer = 0;
 	GLint _prevViewport[4] = {0, 0, 0, 0};
 	GLint _prevScissorBox[4] = {0, 0, 0, 0};
 	GLboolean _prevScissorTest = GL_FALSE;
@@ -105,10 +104,13 @@ private:
 	GLint _prevArrayBuffer = 0;
 	GLint _prevPackAlignment = 4;
 	GLint _prevUnpackAlignment = 4;
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
+	GLint _prevReadFramebuffer = 0;
 	GLint _prevPackRowLength = 0;
 	GLint _prevUnpackRowLength = 0;
 	GLint _prevPackBuffer = 0;
 	GLint _prevUnpackBuffer = 0;
+#endif
 
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;

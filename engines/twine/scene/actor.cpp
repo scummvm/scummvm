@@ -42,6 +42,18 @@
 
 namespace TwinE {
 
+uint32 BonusParameter::packFlags() const {
+	return (uint32(givenNothing) << 0) |
+		(uint32(unk2) << 1) |
+		(uint32(unk3) << 2) |
+		(uint32(unk4) << 3) |
+		(uint32(kashes) << 4) |
+		(uint32(lifepoints) << 5) |
+		(uint32(magicpoints) << 6) |
+		(uint32(key) << 7) |
+		(uint32(cloverleaf) << 8);
+}
+
 Actor::Actor(TwinEEngine *engine) : _engine(engine) {
 }
 
@@ -370,10 +382,6 @@ void Actor::initObject(int16 actorIdx) {
 	}
 	actor->_actorIdx = actorIdx;
 	actor->_posObj = IVec3(0, SIZE_BRICK_Y, 0);
-
-	memset(&actor->_flags, 0, sizeof(StaticFlagsStruct));
-	memset(&actor->_workFlags, 0, sizeof(DynamicFlagsStruct));
-	memset(&actor->_bonusParameter, 0, sizeof(BonusParameter));
 
 	_engine->_movements->initRealAngle(LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, &actor->realAngle);
 }

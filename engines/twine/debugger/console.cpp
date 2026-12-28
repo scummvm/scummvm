@@ -35,7 +35,7 @@
 
 namespace TwinE {
 
-TwinEConsole::TwinEConsole(TwinEEngine *engine) : _engine(engine), GUI::Debugger() {
+TwinEConsole::TwinEConsole(TwinEEngine *engine) : _engine(engine) {
 	registerCmd("give_item", WRAP_METHOD(TwinEConsole, doGiveItem));
 	registerCmd("give_allitems", WRAP_METHOD(TwinEConsole, doGiveAllItems));
 	registerCmd("give_key", WRAP_METHOD(TwinEConsole, doGiveKey));

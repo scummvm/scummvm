@@ -128,6 +128,8 @@ struct BonusParameter {
 	uint16 key : 1;
 	uint16 cloverleaf : 1;
 	uint16 unused : 7;
+
+	uint32 packFlags() const;
 };
 
 /**
@@ -142,7 +144,7 @@ private:
 	int32 _maxLife;
 
 public:
-	ActorStruct(int maxLife = 0) : _lifePoint(maxLife), _maxLife(maxLife) {}
+	ActorStruct(int maxLife = 0) : _maxLife(maxLife), _lifePoint(maxLife) {}
 	StaticFlagsStruct _flags{};
 	DynamicFlagsStruct _workFlags{};
 
@@ -187,7 +189,7 @@ public:
 
 	int32 _hitForce = 0;
 	int32 _hitBy = -1;
-	BonusParameter _bonusParameter;
+	BonusParameter _bonusParameter{};
 	int32 _beta = 0; // facing angle of actor. Minumum is 0 (SW). Going counter clock wise
 	int32 _srot = 40; // speed of rotation
 	int32 _manualTurnSpeed = 0;

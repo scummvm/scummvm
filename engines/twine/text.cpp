@@ -46,8 +46,6 @@
 #include "twine/shared.h"
 #include "twine/twine.h"
 
-#include <utility>
-
 namespace TwinE {
 
 /** FLA movie extension */
@@ -884,11 +882,11 @@ public:
 			_caption.blitFrom(_engine.frontBuffer().rawSurface(), _captionArea, Common::Point());
 		}
 		// Redraw the actors against the grid while retaining the dialogue page.
-		Graphics::ManagedSurface dialogueBackground(std::move(_engine.workBuffer()));
-		_engine.workBuffer() = std::move(_sceneBackground);
+		Graphics::ManagedSurface dialogueBackground(Common::move(_engine.workBuffer()));
+		_engine.workBuffer() = Common::move(_sceneBackground);
 		_engine._redraw->drawScene(false, false, _actorIdx);
-		_sceneBackground = std::move(_engine.workBuffer());
-		_engine.workBuffer() = std::move(dialogueBackground);
+		_sceneBackground = Common::move(_engine.workBuffer());
+		_engine.workBuffer() = Common::move(dialogueBackground);
 		if (_engine._text->_showDialogueBubble) {
 			_engine._redraw->drawBubble(_actorIdx);
 		}

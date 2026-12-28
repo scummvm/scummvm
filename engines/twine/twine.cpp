@@ -169,7 +169,7 @@ int32 ruleThree32(int32 val1, int32 val2, int32 nbstep, int32 step) {  // RegleT
 }
 
 TwinEEngine::TwinEEngine(OSystem *system, Common::Language language, uint32 flags, Common::Platform platform, TwineGameType gameType)
-	: Engine(system), _gameType(gameType), _gameLang(language), _frontVideoBuffer(this), _gameFlags(flags), _platform(platform), _rnd("twine") {
+	: Engine(system), _gameType(gameType), _rnd("twine"), _gameLang(language), _gameFlags(flags), _platform(platform), _frontVideoBuffer(this) {
 	// Add default file directories
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "fla");
