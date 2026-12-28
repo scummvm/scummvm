@@ -79,12 +79,12 @@ Sprite methods, also as method(sprite n, ...)
   (since D8.5), which runs the actions of that frame
 - findLabel(label), getFrameLabel(number) (both since D8), frameReady(number or label)
 - stageToFlash(point), flashToStage(point), hitTest(point): #background #normal #button #editText (stub: #background)
-- getVariable(name [, asText = TRUE]), setVariable(name, value) (since D8, only what scripts have set),
-  createVariable(name, value) (since D9, stub)
+- getVariable(name [, asText = TRUE]), setVariable(name, value) (since D8, always texts), createVariable(name, value)
+  (since D9)
 - getFlashProperty(target, property), setFlashProperty(target, property, value) (since D8): #posX #posY #scaleX #scaleY
   #currentFrame #totalFrames #alpha #visible #width #height #rotation #target #lastframeLoaded #name #dropTarget #url
-  #highQuality #focusRect #spriteSoundBufferTime. The setter is a stub, the getter knows the main timeline only
-- tellTarget(target), endTellTarget() (since D8.5, stubs)
+  #highQuality #focusRect #spriteSoundBufferTime
+- tellTarget(target), endTellTarget() (since D8.5)
 - print([target, bounds]), printAsBitmap([target, bounds]) (since D8, stubs)
 - Since D9, stubs: newObject(class, ...), setCallback(object, event, #handler, scriptObject), loadLayer(level, url),
   clearLayer(level), settingsPanel([tab])
@@ -123,7 +123,7 @@ struct SpriteCall {
 
 	// A number from 1 on or a label, as an index. It is -1 for unknown labels
 	int getFrame() const {
-		return args[1].type == STRING ? member->findLabel(args[1].asString()) : args[1].asInt() - 1;
+		return args[1].type == STRING ? member->findLabel(channel, args[1].asString()) : args[1].asInt() - 1;
 	}
 };
 
@@ -279,98 +279,75 @@ void m_flashHitTest(int nargs) {
 	g_lingo->push(result);
 }
 
-// Variables of the main timeline are texts
+// Names are paths from the main timeline, such as "clip.score" or "/clip:score"
 void m_flashSetVariable(int nargs) {
 	SpriteCall call(nargs);
-	if (call.args[2].type != STRING) {
+	if (call.args[2].type != STRING)
 		g_lingo->lingoError("String expected");
-		g_lingo->pushVoid();
-		return;
-	}
-	if (call.member)
-		call.member->update(call.channel).variables[call.args[1].asString()] = call.args[2];
-	warning("STUB: FlashXtra::m_flashSetVariable(): The movie does not see the variable %s", call.args[1].asString().c_str());
+	else if (call.member)
+		call.member->setVariable(call.channel, call.args[1].asString(), call.args[2].asString());
 	g_lingo->pushVoid();
 }
 
 void m_flashGetVariable(int nargs) {
 	SpriteCall call(nargs);
-	const Common::String name = call.args[1].asString();
-	Datum result{Common::String()};
-	if (call.member && call.member->update(call.channel).variables.contains(name))
-		result = call.member->update(call.channel).variables[name];
-	else
-		warning("STUB: FlashXtra::m_flashGetVariable(): The variables of the movie are unknown, returning an empty text for %s", name.c_str());
-	g_lingo->push(result);
+	if (call.args.size() > 2 && !call.args[2].asInt())
+		warning("STUB: FlashXtra::m_flashGetVariable(): Lingo cannot use the objects of a movie, returning the text of %s", call.args[1].asString().c_str());
+	g_lingo->push(Datum(call.member ? call.member->getVariable(call.channel, call.args[1].asString()) : Common::String()));
 }
 
 void m_flashCreateVariable(int nargs) {
-	reportMissing(nargs, "flashCreateVariable", "There are no variables of the movie without a player");
+	SpriteCall call(nargs);
+	if (call.member)
+		call.member->setVariable(call.channel, call.args[1].asString(), call.args[2].asString());
+	g_lingo->pushVoid();
 }
 
+// In the order of the ones in scripts, _x and so on
 static const char *const flashProperties[] = {
 	"posX", "posY", "scaleX", "scaleY", "currentFrame", "totalFrames", "alpha", "visible", "width", "height", "rotation", "target", "lastframeLoaded", "name",
-	"dropTarget", "url", "highQuality", "focusRect", "spriteSoundBufferTime", nullptr
+	"dropTarget", "url", "highQuality", "focusRect", "spriteSoundBufferTime"
 };
 
-static bool isFlashProperty(const Datum &name) {
-	for (uint i = 0; flashProperties[i]; i++)
+static int findFlashProperty(const Datum &name) {
+	for (int i = 0; i < ARRAYSIZE(flashProperties); i++)
 		if (name.asString().equalsIgnoreCase(flashProperties[i]))
-			return true;
+			return i;
 	g_lingo->lingoError("Property not found: %s", name.asString().c_str());
-	return false;
+	return -1;
 }
 
 void m_flashGetFlashProperty(int nargs) {
 	SpriteCall call(nargs);
-	const Common::String target = call.args[1].asString(), name = call.args[2].asString();
-	Datum result;
-	if (isFlashProperty(call.args[2]) && call.member) {
-		const Flash::Movie &movie = call.member->getMovie();
-		const bool isMain = target.empty() || target == "/" || target.equalsIgnoreCase("_level0");
-		if (!isMain)
-			warning("STUB: FlashXtra::m_flashGetFlashProperty(): There are no objects without a player, returning the %s of the main timeline for %s", name.c_str(), target.c_str());
-		if (name.equalsIgnoreCase("width") || name.equalsIgnoreCase("height"))
-			warning("STUB: FlashXtra::m_flashGetFlashProperty(): The %s of the pictures is unknown, returning the one of the movie", name.c_str());
-		if (name.equalsIgnoreCase("currentFrame"))
-			result = Datum(call.member->update(call.channel).player.getMain()->frame + 1);
-		else if (name.equalsIgnoreCase("totalFrames") || name.equalsIgnoreCase("lastframeLoaded"))
-			result = Datum((int)movie._frames.size());
-		else if (name.equalsIgnoreCase("width"))
-			result = Datum((int)(movie._rect.width() / kTwips));
-		else if (name.equalsIgnoreCase("height"))
-			result = Datum((int)(movie._rect.height() / kTwips));
-		else if (name.equalsIgnoreCase("scaleX") || name.equalsIgnoreCase("scaleY") || name.equalsIgnoreCase("alpha"))
-			result = Datum(100);
-		else if (name.equalsIgnoreCase("visible") || name.equalsIgnoreCase("highQuality") || name.equalsIgnoreCase("focusRect"))
-			result = Datum(1);
-		else if (name.equalsIgnoreCase("spriteSoundBufferTime"))
-			result = Datum(5);
-		else if (name.equalsIgnoreCase("target"))
-			result = Datum(Common::String("/"));
-		else if (name.equalsIgnoreCase("url"))
-			result = call.member->getProp("pathName");
-		else if (name.equalsIgnoreCase("name") || name.equalsIgnoreCase("dropTarget"))
-			result = Datum(Common::String());
-		else
-			result = Datum(0);
-	}
-	g_lingo->push(result);
+	const int property = findFlashProperty(call.args[2]);
+	g_lingo->push(property >= 0 && call.member ? call.member->getFlashProperty(call.channel, call.args[1].asString(), property) : Datum());
 }
 
 void m_flashSetFlashProperty(int nargs) {
 	SpriteCall call(nargs);
-	if (isFlashProperty(call.args[2]))
-		warning("STUB: FlashXtra::m_flashSetFlashProperty(): There are no objects without a player, the %s of %s stays", call.args[2].asString().c_str(), call.args[1].asString().c_str());
+	const int property = findFlashProperty(call.args[2]);
+	if (property >= 0 && call.member)
+		call.member->setFlashProperty(call.channel, call.args[1].asString(), property, call.args[3]);
 	g_lingo->pushVoid();
 }
 
+// Until its end play, stop and frames are about this one, and properties whatever their target is
 void m_flashTellTarget(int nargs) {
-	reportMissing(nargs, "flashTellTarget", "There are no objects without a player, the main timeline stays the target");
+	SpriteCall call(nargs);
+	if (call.member) {
+		FlashSpriteState &state = call.member->update(call.channel);
+		state.target = state.player.findClip(state.player.getMain(), call.args[1].asString());
+		if (!state.target)
+			g_lingo->lingoError("tellTarget: There is no %s", call.args[1].asString().c_str());
+	}
+
+	g_lingo->pushVoid();
 }
 
 void m_flashEndTellTarget(int nargs) {
-	g_lingo->dropStack(nargs);
+	SpriteCall call(nargs);
+	if (call.member)
+		call.member->update(call.channel).target.reset();
 	g_lingo->pushVoid();
 }
 
@@ -387,11 +364,11 @@ void m_flashSettingsPanel(int nargs) {
 }
 
 void m_flashNewObject(int nargs) {
-	reportMissing(nargs, "flashNewObject", "There are no ActionScript objects for Lingo");
+	reportMissing(nargs, "flashNewObject", "Lingo cannot use the objects of a movie");
 }
 
 void m_flashSetCallback(int nargs) {
-	reportMissing(nargs, "flashSetCallback", "There are no ActionScript objects for Lingo");
+	reportMissing(nargs, "flashSetCallback", "Lingo cannot use the objects of a movie");
 }
 
 void m_flashLoadLayer(int nargs) {
@@ -521,6 +498,7 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	FlashSpriteState &state = static_cast<FlashSpriteState &>(*getState(channel));
 	if (state.movie != _movie) {
 		state.player.clear();	// First, its sounds belong to the old movie
+		state.target.reset();
 		state.movie = _movie;
 		state.player._sounds.reset(new Flash::SoundPlayer(g_director->getCurrentWindow()));
 	}
@@ -571,6 +549,64 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	return state;
 }
 
+// Which Lingo talks to
+static const Common::SharedPtr<Flash::Clip> &getTarget(FlashSpriteState &state) {
+	return state.target && !state.target->isRemoved ? state.target : state.player.getMain();
+}
+
+Common::String FlashCastMember::getVariable(Channel *channel, const Common::String &path) {
+	Flash::Player &player = update(channel).player;
+	if (!player.hasStarted())
+		return "";
+
+	Flash::Script &script = player.getScript();
+	Flash::Value value;
+	script._isLingo = true;
+	script.getVariable(player.getMain(), path, value);
+	script._isLingo = false;
+	return value.isUndefined() ? "" : script.toString(value);
+}
+
+void FlashCastMember::setVariable(Channel *channel, const Common::String &path, const Common::String &value) {
+	Flash::Player &player = update(channel).player;
+	if (!player.hasStarted())
+		return;
+
+	Flash::Script &script = player.getScript();
+	script._isLingo = true;
+	script.setVariable(player.getMain(), path, Flash::Value(value));
+	script._isLingo = false;
+	player.runActions();
+}
+
+static Common::SharedPtr<Flash::Clip> findTarget(FlashSpriteState &state, const Common::String &path) {
+	const Common::SharedPtr<Flash::Clip> clip = state.target ? getTarget(state) : state.player.findClip(state.player.getMain(), path);
+	return clip ? clip : state.player.getMain();
+}
+
+Datum FlashCastMember::getFlashProperty(Channel *channel, const Common::String &path, int property) {
+	FlashSpriteState &state = update(channel);
+	const Common::String name = Flash::clipProperties[property];
+	Flash::Value value;
+	if (!state.player.hasStarted())
+		return Datum();
+
+	Flash::Script &script = state.player.getScript();
+	Flash::getClipProperty(script, findTarget(state, path), name, value);
+	if (name == "_target" || name == "_name" || name == "_droptarget" || name == "_url")
+		return Datum(script.toString(value));
+
+	const double number = name == "_focusrect" ? 1 : script.toNumber(value);
+
+	return number == (int)number ? Datum((int)number) : Datum(number);
+}
+
+void FlashCastMember::setFlashProperty(Channel *channel, const Common::String &path, int property, const Datum &value) {
+	FlashSpriteState &state = update(channel);
+	if (state.player.hasStarted())
+		Flash::setClipProperty(state.player.getScript(), findTarget(state, path), Flash::clipProperties[property], value.type == STRING ? Flash::Value(value.asString()) : Flash::Value(value.asFloat()));
+}
+
 // The movie counts keys as Windows does
 static int getWindowsKey(const Common::KeyState &key) {
 	static const struct {
@@ -617,7 +653,7 @@ void FlashCastMember::rewind(Channel *channel) {
 void FlashCastMember::play(Channel *channel) {
 	FlashSpriteState &state = update(channel);
 	state.isPaused = false;
-	Flash::Clip &main = *state.player.getMain();
+	Flash::Clip &main = *getTarget(state);
 	if (state.isWaiting) {	// Now the sounds of the first frame begin
 		state.isWaiting = false;
 		main.isPlaying = true;
@@ -635,7 +671,7 @@ void FlashCastMember::play(Channel *channel) {
 void FlashCastMember::stop(Channel *channel, bool isSilent) {
 	FlashSpriteState &state = update(channel);
 	Flash::Player &player = state.player;
-	player.setPlaying(state.player.getMain(), false);
+	player.setPlaying(getTarget(state), false);
 	if (isSilent)
 		player._sounds->stop();
 }
@@ -645,7 +681,7 @@ void FlashCastMember::goToFrame(Channel *channel, int frame) {
 	if (_movie->_frames.empty())
 		return;
 	Flash::Player &player = state.player;
-	const Common::SharedPtr<Flash::Clip> target = state.player.getMain();
+	const Common::SharedPtr<Flash::Clip> target = getTarget(state);
 	const bool wasPlaying = target->isPlaying;
 
 	player.goToFrame(target, frame);
@@ -655,10 +691,15 @@ void FlashCastMember::goToFrame(Channel *channel, int frame) {
 	state.nextTime = g_system->getMillis() + (uint32)(1000 / MAX(_movie->_frameRate, 0.01));
 }
 
+int FlashCastMember::findLabel(Channel *channel, const Common::String &label) {
+	const Common::SharedPtr<Flash::Clip> &target = getTarget(update(channel));
+	return target->frames ? _movie->findLabel(*target->frames, label) : -1;
+}
+
 void FlashCastMember::callFrame(Channel *channel, int frame) {
 	FlashSpriteState &state = update(channel);
 	Flash::Player &player = state.player;
-	player.queueActions(state.player.getMain(), frame);
+	player.queueActions(getTarget(state), frame);
 	player.runActions();
 }
 
@@ -821,7 +862,8 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	const FlashSpriteState &state = update(channel);
 	switch (prop) {
 	case kFlashFrame:
-		return Datum(state.player.getMain()->frame + 1);
+		return Datum(getTarget(update(channel))->frame + 1);
+
 	case kFlashPlaying:
 		return Datum(state.player.getMain()->isPlaying && !state.isPaused ? 1 : 0);
 	case kFlashMouseOverButton:
@@ -831,7 +873,7 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	case kFlashPropDirectAccess:
 		return Datum(state.propDirectAccess);
 	case kFlashObjectList: {
-		warning("STUB: FlashCastMember::getSpriteProp(): There are no ActionScript objects for Lingo");
+		warning("STUB: FlashCastMember::getSpriteProp(): Lingo cannot use the objects of a movie");
 		Datum list;
 		list.type = PARRAY;
 		list.u.parr = new PArray;

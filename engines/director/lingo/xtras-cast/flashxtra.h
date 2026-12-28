@@ -75,7 +75,7 @@ struct FlashSpriteState : public AssetSpriteState {
 	uint rewindStep = 0;
 	uint32 nextTime = 0;
 	uint step = 0;
-	DatumHash variables;	// Set from Lingo
+	Common::SharedPtr<Flash::Clip> target;	// Of tellTarget, or null
 	bool hasAutoTab = true;
 	int propDirectAccess = 0;
 };
@@ -115,7 +115,11 @@ public:
 	void rewind(Channel *channel);
 	void goToFrame(Channel *channel, int frame);
 	void callFrame(Channel *channel, int frame);
-	int findLabel(const Common::String &label) const { return _movie->findLabel(_movie->_frames, label); }	// Or -1
+	int findLabel(Channel *channel, const Common::String &label);	// Or -1
+	Common::String getVariable(Channel *channel, const Common::String &path);
+	void setVariable(Channel *channel, const Common::String &path, const Common::String &value);
+	Datum getFlashProperty(Channel *channel, const Common::String &path, int property);	// Numbered as in Flash::clipProperties
+	void setFlashProperty(Channel *channel, const Common::String &path, int property, const Datum &value);
 	Datum convertPoint(Channel *channel, const Datum &point, bool isToStage);
 	enum Hit { kHitNothing, kHitPicture, kHitButton };
 	Hit hitTest(Channel *channel, const Common::Point &pos);
