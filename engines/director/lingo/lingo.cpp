@@ -1260,6 +1260,7 @@ int Datum::asInt() const {
 		// no-op
 		break;
 	case INT:
+	case SPRITEREF:	// It counts as its number
 		res = u.i;
 		break;
 	case FLOAT:
@@ -1297,6 +1298,7 @@ double Datum::asFloat() const {
 		// no-op
 		break;
 	case INT:
+	case SPRITEREF:
 		res = (double)u.i;
 		break;
 	case FLOAT:

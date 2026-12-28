@@ -788,8 +788,6 @@ void LB::b_integer(int nargs) {
 	const ChannelObject *channel = d.type == OBJECT ? dynamic_cast<ChannelObject *>(d.u.obj) : nullptr;
 	if (channel) {
 		res = channel->_channelId;
-	} else if (d.type == SPRITEREF) {
-		res = d.u.i;
 	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
 			if (g_director->getPlatform() == Common::kPlatformWindows)
