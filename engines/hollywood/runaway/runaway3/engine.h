@@ -338,6 +338,7 @@ private:
 	void finishChapter3();
 	bool sheriffAvailable() const;
 	void useCabinItem(byte item);
+	void tryCabinWindow();
 	void drawBennett();
 	void talkToBennett();
 	void askBennett(uint topic);
@@ -360,8 +361,11 @@ private:
 	void searchCabin();
 	void readNewspaper();
 	byte chapter3Spot(byte spot) const;
+	void updateCabinCommands();
+	void advanceCabinCommand(Flag tried, Flag action, byte count);
 	uint chapter3Command(byte spot, Verb verb) const;
 	Common::U32String cabinItemCommand(byte spot, byte item) const;
+	Common::U32String cabinInventoryCommand(byte item) const;
 	uint bedroomItemCommand(byte spot, byte item) const;
 	void bedroomItemAction(uint command);
 	Hint chapter3Hint();
@@ -539,7 +543,8 @@ private:
 
 	bool waitMovie(uint ms);
 	bool fadeMovie(uint duration, bool fadeIn);
-	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97, uint extraLines = 0);
+	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97,
+	               uint speechDelay = 0, const Common::Array<uint32> &following = {});
 	bool playMovieRange(const char *file, uint first, uint last);
 	void movieCue(const char *file, uint frame);
 

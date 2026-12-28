@@ -152,16 +152,22 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 			if (!flags[kSeenToilet]) {
 				say(47, 0);
 				flags[kSeenToilet] = 1;
+				if (!mask) {
+					refuseDiscard();
+					return;
+				}
 			}
 			if (mask) {
 				say(49, 0);
-			} else if (!flags[kTriedDiscarding]) {
-				say(50, 0);
-				flags[kTriedDiscarding] = 1;
-			} else if (_random.getRandomBit()) {
-				say(50, 1);
 			} else {
-				refuseDiscard();
+				if (flags[kDiscardAction] && flags[kTriedDiscarding] == 2 && _random.getRandomBit())
+					refuseDiscard();
+				else
+					say(50, flags[kDiscardAction]);
+				if (flags[kTriedDiscarding] < 2) {
+					++flags[kTriedDiscarding];
+					flags[kDiscardAction] = 1;
+				}
 			}
 			return;
 		}
@@ -175,20 +181,28 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 			walkTo(1366, 578, 3);
 			enterChapter3(3154);
 		} else if (look) {
-			say(2, flags[kSeenBathDoor] && _random.getRandomBit());
-			flags[kSeenBathDoor] = 1;
+			// The fly is gone once Gina has used the kitchen paddle.
+			byte &seen = flags[kSeenBathDoor];
+			if (flags[kTakenPaddle]) {
+				say(2, 1);
+			} else if (seen < 2) {
+				say(2, 0);
+				++seen;
+			} else {
+				say(2, _random.getRandomBit());
+			}
 		} else {
 			say(3, _random.getRandomBit());
 		}
 		break;
 	case 2:
 		if (!look && flags[kTakenLight]) {
-			byte &attempt = flags[kTriedArmyChest];
+			const byte attempt = flags[kArmyChestAction];
 			if (attempt == 2)
 				speak(11000);
 			else
 				say(6, 2 + attempt);
-			attempt = (attempt + 1) % 3;
+			advanceCabinCommand(kTriedArmyChest, kArmyChestAction, 3);
 			break;
 		}
 		walkTo(868, 455, 1);
@@ -208,7 +222,7 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 	case 6:
 		if (!look) {
 			byte &attempt = flags[kTriedShower];
-			const uint answer = attempt < 2 ? attempt++ : _random.getRandomNumber(2);
+			const uint answer = attempt < 2 ? attempt++ : MIN<uint>(2, _random.getRandomNumber(10) / 3);
 			if (answer == 0) {
 				say(9, 0);
 			} else if (answer == 1) {
@@ -228,7 +242,7 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 			_animation = 6;
 			_frame = 20;
 			byte &seen = flags[kSeenShower];
-			const uint variant = seen < 3 ? seen++ : _random.getRandomNumber(2);
+			const uint variant = seen < 3 ? seen++ : _random.getRandomBit() ? 0 : 1 + _random.getRandomBit();
 			say(32, variant == 2 ? 3 : variant);
 			animate(6, 20, 0);
 			if (seen == 2) {
@@ -239,12 +253,12 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 4:
 		if (!look) {
-			byte &attempt = flags[kTriedGinaSuitcase];
+			const byte attempt = flags[kGinaSuitcaseAction];
 			if (attempt == 2)
 				speak(15000 + _random.getRandomBit() * 10);
 			else
 				say(15, attempt);
-			attempt = (attempt + 1) % 3;
+			advanceCabinCommand(kTriedGinaSuitcase, kGinaSuitcaseAction, 2);
 		} else if (!flags[kSeenGinaSuitcase]) {
 			for (uint i = 0; i <= 2; ++i)
 				say(14, i);
@@ -256,9 +270,14 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 	case 5:
 	case 10:
 		if (!look) {
-			repeatLine(kSearchedHoles, 26, 3);
+			byte &tried = flags[kSearchedHoles];
+			if (tried < 3)
+				say(26, tried++);
+			else
+				say(26, _random.getRandomNumber(9) < 6 ? 0 : 1 + _random.getRandomBit());
 		} else if (spot == 5) {
-			repeatLine(kSeenBathHole, 25, 2);
+			byte &seen = flags[kSeenBathHole];
+			say(25, seen < 2 ? seen++ : _random.getRandomNumber(9) >= 6);
 		} else if (!flags[kLookedInHole]) {
 			walkTo(774, 446, 0);
 			animate(10);
@@ -268,25 +287,34 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 			say(52, 1);
 			animate(10, 12, 0);
 			flags[kLookedInHole] = 1;
-		} else if (flags[kLookedInHole] == 1 || _random.getRandomNumber(9) < 4) {
+		} else if (flags[kLookedInHole] == 1) {
 			say(53, 0);
 			flags[kLookedInHole] = 2;
+		} else if (_random.getRandomNumber(9) < 4) {
+			if (_restoredContent && _random.getRandomBit())
+				say(52, 2);
+			else
+				say(53, 0);
 		} else {
 			say(26, _random.getRandomNumber(2));
 		}
 		break;
 	case 7:
-		if (look)
+		if (look) {
 			repeatLine(kSeenBathStove, 36, 3);
-		else
-			say(37, _random.getRandomBit());
+		} else {
+			say(37, flags[kTriedBathStove] && _random.getRandomBit());
+			flags[kTriedBathStove] = 1;
+		}
 		break;
 	case 8:
 		if (look) {
-			byte &seen = flags[kSeenPictures];
-			say(39, seen < 4 ? seen++ : _random.getRandomNumber(3));
-		} else {
+			say(39, flags[kPicturesAction]);
+			advanceCabinCommand(kSeenPictures, kPicturesAction, 4);
+		} else if (_random.getRandomBit()) {
 			say(40, _random.getRandomBit());
+		} else {
+			speak(15000 + _random.getRandomBit() * 10);
 		}
 		break;
 	case 9:
@@ -303,13 +331,21 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 				say(47, i);
 			flags[kSeenToilet] = 2;
 		} else if (look) {
-			say(47, 5 + _random.getRandomBit());
+			if (_random.getRandomBit()) {
+				say(47, 5 + _random.getRandomBit());
+			} else {
+				say(47, 2);
+				if (_random.getRandomBit()) {
+					say(47, 3);
+					say(47, 4);
+				}
+			}
 		} else if (flags[kSeenToilet] == 2) {
-			byte &attempt = flags[kTriedToilet];
-			say(48, (attempt + 2) % 3);
-			attempt = (attempt + 1) % 3;
+			say(48, (flags[kToiletAction] + 2) % 3);
+			advanceCabinCommand(kTriedToilet, kToiletAction, 3);
 		} else {
-			say(48, _random.getRandomBit());
+			say(48, flags[kTriedToiletLid] && _random.getRandomBit());
+			flags[kTriedToiletLid] = 1;
 		}
 		break;
 	}

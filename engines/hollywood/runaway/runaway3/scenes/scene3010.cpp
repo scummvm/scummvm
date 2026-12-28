@@ -111,10 +111,17 @@ void RunawayEngine::approachGabbo() {
 void RunawayEngine::lookUnderBridge() {
 	byte *flags = _state.flags;
 	if (flags[kGabboAtBridge]) {
-		say(13, flags[kTalkedUnderBridge] ? 5 : 4);
+		if (!flags[kTalkedUnderBridge]) {
+			say(13, 4);
+		} else {
+			const uint roll = flags[kSeenGabboUnderBridge] ? _random.getRandomNumber(59) : 0;
+			say(13, roll < 30 ? 5 : roll < 44 ? 0 : 3);
+			flags[kSeenGabboUnderBridge] = 1;
+		}
 	} else if (flags[kTakenCutters]) {
-		say(13, flags[kLookedUnderBridge] && _random.getRandomBit() ? 7 : 3);
-		flags[kLookedUnderBridge] = 1;
+		// The unused "nothing else down there" remark belongs to this search.
+		static const byte replies[] = {7, 3, 6};
+		say(13, replies[_random.getRandomNumber(_restoredContent ? 2 : 1)]);
 	} else {
 		walkTo(892, 384, 3);
 		animate(17, 1, 10);

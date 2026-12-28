@@ -138,6 +138,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenChairs:
 		case kTriedPillow:
 		case kTriedSuitcase:
+		case kTriedDresser:
 			limit = 5;
 			break;
 		case kBedroomTableAction:
@@ -156,7 +157,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTalkedToNice:
 		case kSeenSecurityDoor:
 		case kNextCall:
-		case kTriedDresser:
+		case kDresserAction:
 		case kSeenPictures:
 			limit = 4;
 			break;
@@ -212,6 +213,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedAboutEnvelope:
 		case kAskedAboutFriend:
 		case kSheriffFarewell:
+		case kTriedCabinWardrobe:
+		case kTriedToilet:
+		case kTriedArmyChest:
+		case kPicturesAction:
 		case kTriedPaper:
 		case kSearchedDresser:
 		case kSeenBoxingPhoto:
@@ -228,6 +233,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenFootball:
 		case kSeenShower:
 		case kSeenBathStove:
+		case kSeenCabinStove:
 		case kSearchedHoles:
 		case kTriedLaptopName:
 		case kTriedLaptopFamily:
@@ -337,21 +343,25 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenSmallBox:
 		case kTriedBedroomPhoto:
 		case kTriedBall:
-		case kTriedCabinWardrobe:
+		case kTriedMakingBed:
+		case kTriedBoxes:
+		case kSeenDresser:
+		case kTriedDiscarding:
+		case kArmyChestAction:
+		case kGinaSuitcaseAction:
+		case kToiletAction:
+		case kCoffeeAction:
 		case kTriedGinaSuitcase:
+		case kSeenBathDoor:
 		case kSeenBathHole:
 		case kSeenToilet:
-		case kTriedToilet:
 		case kSeenArmyChest:
-		case kTriedArmyChest:
 		case kTriedCabinetHole:
 		case kSeenEmptyHole:
 		case kCalledFather:
 		case kExaminedMobile:
 		case kExaminedEnvelope:
 		case kExaminedArrow:
-		case kExaminedRope:
-		case kExaminedBow:
 		case kExaminedMask:
 		case kExaminedGloves:
 		case kExaminedPaddle:
@@ -397,6 +407,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenSofa:
 		case kSeenArmchair:
 		case kTriedCooking:
+		case kSeenUtensils:
 		case kTriedUtensils:
 		case kSeenCabinFridge:
 		case kTriedCabinFridge:

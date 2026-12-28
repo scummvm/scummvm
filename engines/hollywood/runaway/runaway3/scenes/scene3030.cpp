@@ -227,7 +227,10 @@ void RunawayEngine::callBennett() {
 	Common::Array<Choice> topics;
 	topics.push_back(Choice(94, 23));
 	topics.push_back(Choice(94, 25));
-	topics.push_back(Choice(94, flags[kSeenRaincoat] && !flags[kAskedConference] ? 27 : 30));
+	// The phone checks a different flag from the one set by looking at
+	// the raincoat. Let Gina remember the movie title in restored mode.
+	const bool raincoat = _restoredContent && flags[kSeenRaincoat] && !flags[kAskedConference];
+	topics.push_back(Choice(94, raincoat ? 27 : 30));
 	if (flags[kSheriffTopic] == 4 && (flags[kReadGloves] || flags[kCalledBarry] || flags[kReadPendant]))
 		topics.push_back(Choice(94, 31));
 	topics.push_back(Choice(94, 32));

@@ -72,7 +72,7 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 	switch (spot) {
 	case 2:
 		if (item) {
-			useCabinItem(item);
+			refuse();
 		} else if (look) {
 			say(4, 0);
 		} else {
@@ -84,7 +84,7 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		break;
 	case 3:
 		if (item) {
-			refuseInsert();
+			refuse();
 		} else if (look) {
 			say(6, 0);
 		} else {
@@ -99,19 +99,23 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 4:
-		if (item)
+		if (item) {
 			refuseInsert();
-		else if (look)
-			repeatLine(kSeenCrates, 8, 3);
-		else {
+		} else if (look) {
+			byte &seen = flags[kSeenCrates];
+			if (seen < 3)
+				say(8, seen++);
+			else
+				say(8, _random.getRandomNumber(9) < 3 ? 0 : 1 + _random.getRandomBit());
+		} else {
 			say(9, flags[kShedCrate]);
-			flags[kShedCrate] = _random.getRandomNumber(4);
+			flags[kTriedCrates] = 1;
 		}
 		break;
 	case 5:
 		if (item == kArrow || item == kHook || item == kBoot || item == kDivingMask || item == kWireCutters) {
 			if (flags[kWashedItem] && _random.getRandomNumber(9) >= 7)
-				refuse();
+				speak(12000 + _random.getRandomNumber(3) * 10);
 			else
 				say(13, 0);
 			flags[kWashedItem] = 1;
@@ -132,7 +136,7 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 				say(11, 2);
 			}
 		} else if (flags[kTriedWasher] && _random.getRandomNumber(9) >= 6) {
-			refuse();
+			speak(11000 + _random.getRandomNumber(3) * 10);
 		} else {
 			say(12, 0);
 			flags[kTriedWasher] = 1;
@@ -144,10 +148,10 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		} else if (item) {
 			repeatLine(kDriedItem, 19, 2);
 		} else if (look) {
-			const bool second = flags[kSeenDryer] == 1;
-			repeatLine(kSeenDryer, 16, 2);
-			if (second)
+			if (flags[kSeenDryer] == 2 && !_random.getRandomNumber(4))
 				say(11, 2);
+			else
+				repeatLine(kSeenDryer, 16, 2);
 		} else {
 			say(17, 0);
 			if (!flags[kTriedDryer] || _random.getRandomNumber(9) < 3)
@@ -156,14 +160,21 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 7:
-		if (item) {
+		if (item == kWireCutters) {
+			refuse();
+		} else if (item) {
 			useCabinItem(item);
 		} else if (look) {
 			animate(4, 162, 172);
-			byte &seen = flags[kSeenShedPhoto];
-			const uint variant = flags[kBennettAway] && !flags[kGabboAtBridge] ? 2 :
-				seen < 2 ? seen++ : _random.getRandomBit();
-			playMovie("DATAVC11.000", 1, lineId(20, variant), 13, 27);
+			uint variant;
+			if (flags[kBennettAway] && !(_restoredContent && flags[kGabboAtBridge])) {
+				variant = flags[kSeenSheriffPhoto] ? _random.getRandomNumber(2) : 2;
+				flags[kSeenSheriffPhoto] = 1;
+			} else {
+				byte &seen = flags[kSeenShedPhoto];
+				variant = seen < 2 ? seen++ : _random.getRandomBit();
+			}
+			playMovie("DATAVC11.000", 1, lineId(20, variant), 13, 27, 13);
 			animate(4, 172, 162);
 		} else {
 			repeatLine(kTriedShedPhoto, 21, 2);
@@ -172,6 +183,8 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 	case 8:
 		if (item)
 			useCabinItem(item);
+		else if (look && flags[kSeenWetsuit] == 2)
+			say(22, _random.getRandomNumber(9) >= 7);
 		else
 			repeatLine(look ? kSeenWetsuit : kTriedWetsuit, look ? 22 : 23, 2);
 		break;
@@ -183,25 +196,32 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		} else if (flags[kAskedConference]) {
 			say(look ? 24 : 25, look ? 2 : 3);
 		} else if (look || !flags[kSeenRaincoat]) {
-			repeatLine(kSeenRaincoat, 24, 2);
+			byte &seen = flags[kSeenRaincoat];
+			say(24, seen < 2 ? seen++ : _random.getRandomNumber(9) >= 6);
 		} else {
 			repeatLine(kTriedRaincoat, 25, 2);
+			if (!_random.getRandomNumber(3))
+				say(25, 2);
 		}
 		break;
 	case 10:
 		if (item) {
-			if (!flags[kSeenRodHolder])
-				refuse();
-			else if (item == kArrow || item == kGlowStick || item == kBow || item == kWireCutters || item == kPaddle)
+			const bool fits = item == kArrow || item == kGlowStick || item == kBow || item == kWireCutters || item == kPaddle;
+			const bool identify = fits || item == kShades || item == kHook || item == kCabinKeys ||
+				item == kRope || item == kBoxingGloves || item == kPendant;
+			if (!flags[kSeenRodHolder] && identify)
+				speak(10000 + _random.getRandomBit() * 10);
+			else if (fits)
 				repeatLine(kUsedRodHolder, 29, 2);
 			else
 				refusePlacement();
 		} else if (look || !flags[kSeenRodHolder]) {
-			repeatLine(kSeenRodHolder, 27, 3);
+			byte &seen = flags[kSeenRodHolder];
+			say(27, seen < 3 ? seen++ : 1 + _random.getRandomBit());
 			if (!look)
 				say(28, 0);
-		} else if (flags[kTriedRodHolder]) {
-			refuse();
+		} else if (flags[kTriedRodHolder] && _random.getRandomNumber(9) >= 7) {
+			speak(11000 + _random.getRandomNumber(3) * 10);
 		} else {
 			say(28, 1);
 			flags[kTriedRodHolder] = 1;
@@ -210,6 +230,8 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 	case 11:
 		if (item)
 			refusePlacement();
+		else if (look && flags[kSeenShedTable] == 2)
+			say(32, !_random.getRandomNumber(4) ? 1 : 2 * _random.getRandomBit());
 		else
 			repeatLine(look ? kSeenShedTable : kTriedShedTable, look ? 32 : 33, 2);
 		break;
@@ -223,7 +245,8 @@ void RunawayEngine::shedAction(byte spot, Verb verb, byte item) {
 		if (item) {
 			refusePlacement();
 		} else if (look) {
-			repeatLine(kSeenShedTools, 38, 2);
+			byte &seen = flags[kSeenShedTools];
+			say(38, seen < 2 ? seen++ : _random.getRandomNumber(9) >= 6);
 		} else {
 			byte &tried = flags[kTriedShedTools];
 			if (tried < 2 ? tried++ : _random.getRandomBit())

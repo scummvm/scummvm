@@ -44,16 +44,31 @@ void RunawayEngine::cabinHallwayAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 7 && item == kArrow)
-			say(14, 0);
-		else if (spot <= 5)
+		if (spot <= 5) {
+			if (spot == 3)
+				walkInView(_state.position, 4);
 			refuseDiscard();
-		else if (spot == 7)
-			refuseInsert();
-		else if (spot == 8 && item == kBoot && _random.getRandomBit())
-			inventoryLine(62, 2);
-		else
+		} else if (spot == 6) {
+			refuse();
+		} else if (spot == 7) {
+			if (item == kArrow)
+				say(14, 0);
+			else if (item == kLaptop || item == kBoot || item == kDivingMask || item == kBoxingGloves)
+				say(16, 0);
+			else if (item == kBow)
+				refuse();
+			else
+				refuseInsert();
+		} else if (spot == 8 && (item == kArrow || item == kHook || item == kWireCutters)) {
+			say(19, 0);
+		} else if (spot == 8 && item == kBoot) {
+			if (_random.getRandomBit())
+				inventoryLine(62, 2);
+			else
+				speak(11000 + _random.getRandomNumber(3) * 10);
+		} else {
 			useCabinItem(item);
+		}
 		return;
 	}
 
@@ -85,7 +100,7 @@ void RunawayEngine::cabinHallwayAction(byte spot, Verb verb, byte item) {
 	case 4:
 	case 5: {
 		if (!look) {
-			refuse();
+			tryCabinWindow();
 			break;
 		}
 		const bool left = spot == 5;

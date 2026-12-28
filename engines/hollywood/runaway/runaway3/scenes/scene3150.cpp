@@ -220,7 +220,11 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 
 	const bool furniture = isCabinFurniture(spot);
 	if (item) {
-		if (furniture)
+		// The command to put the paddle back has a recorded reply (action
+		// 359), but the original binds it to the generic paddle action.
+		if (_restoredContent && spot == 23 && item == kPaddle)
+			say(59, 0);
+		else if (furniture)
 			refuseInsert();
 		else if (spot == 1 || spot == 3 || spot == 22 || spot == 28)
 			refuseDiscard();
@@ -234,19 +238,26 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 		// The first search covers every piece of furniture in both views.
 		if (!flags[kSearchedCabin]) {
 			searchCabin();
-		} else if (spot == 4) {
-			repeatLine(kSearchedDresser, 13, 3);
 		} else if (spot == 24) {
-			repeatLine(kTriedCabinFridge, 47, 2);
+			byte &index = flags[kTriedCabinFridge];
+			say(47, index < 2 ? index++ : _random.getRandomNumber(9) >= 4);
 		} else if (spot == 25) {
-			repeatLine(kTriedKitchenCabinet, 49, 3);
+			byte &index = flags[kTriedKitchenCabinet];
+			if (index < 3)
+				say(49, index++);
+			else if (_random.getRandomNumber(9) < 4)
+				say(49, 2);
+			else
+				say(47, _random.getRandomBit());
 		} else {
-			const Flag counter = spot == 8 ? kSearchedShelves : spot <= 10 ? kSearchedBooks :
-				spot == 11 ? kSearchedCupboards : kSearchedDrawers;
+			const Flag counter = spot == 4 ? kSearchedDresser : spot == 8 ? kSearchedShelves :
+				spot <= 10 ? kSearchedBooks : spot == 11 ? kSearchedCupboards : kSearchedDrawers;
 			byte &index = flags[counter];
-			const uint variant = index < 3 ? index++ : _random.getRandomNumber(3);
-			if (variant >= 2 || ((spot == 9 || spot == 10) && variant == 1))
+			const uint variant = index < 3 ? index++ : _random.getRandomNumber(9) < 4 ? 3 : _random.getRandomNumber(2);
+			if (spot == 4 || variant >= 2)
 				say(13, variant);
+			else if ((spot == 9 || spot == 10) && variant == 1)
+				say(21, 0);
 			else
 				say(spot == 8 ? 21 : spot <= 10 ? 23 : spot == 11 ? 25 : 27, variant);
 		}
@@ -269,7 +280,6 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 			if (!flags[kCabinStairs]) {
 				say(9, 0);
 				say(9, 1);
-				flags[kCabinStairs] = 1;
 				walkTo(644, 511, 4);
 				animate(13, 0, 14);
 				talkToBennett();
@@ -325,26 +335,39 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 8:
-		say(20, flags[kSearchedCabin] ? _random.getRandomNumber(2) : 0);
+		if (!flags[kSearchedCabin] || !_random.getRandomNumber(4))
+			say(20, 0);
+		else
+			say(20, 1 + _random.getRandomBit());
 		break;
 	case 9:
 	case 10:
-		say(22, flags[kSearchedCabin] && _random.getRandomBit());
+		if (flags[kSearchedCabin] && !_random.getRandomNumber(4))
+			say(20, 0);
+		else
+			say(22, flags[kSearchedCabin] && _random.getRandomBit());
 		break;
 	case 11:
-		say(24, flags[kSearchedCabin] ? 1 + _random.getRandomNumber(2) : 0);
+		if (!flags[kSearchedCabin]) {
+			say(24, 0);
+		} else {
+			say(24, flags[kSeenCupboards] && _random.getRandomBit() ? 2 + _random.getRandomBit() : 1);
+			flags[kSeenCupboards] = 1;
+		}
 		break;
 	case 12:
 	case 13:
-		if (flags[kSearchedCabin])
-			repeatLine(kSeenDrawers, 26, 2);
-		else
+		if (!flags[kSearchedCabin])
 			say(24, 0);
+		else if (flags[kSeenDrawers] == 2 && !_random.getRandomNumber(4))
+			say(24, 2);
+		else
+			repeatLine(kSeenDrawers, 26, 2);
 		break;
 	case 14:
 		if (look) {
 			repeatLine(kSeenRocker, 28, 2);
-		} else if (flags[kUsedRocker]) {
+		} else if (flags[kUsedRocker] && _random.getRandomNumber(3)) {
 			say(29, _random.getRandomBit());
 		} else {
 			say(29, 2);
@@ -358,18 +381,31 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 	case 15:
 	case 30:
 		if (look) {
-			if (!flags[kSearchedCabin])
+			byte &seen = flags[kSeenSofa];
+			if (!flags[kSearchedCabin]) {
 				say(30, 0);
-			else
-				repeatLine(kSeenSofa, 30, 2, 1);
+				seen = 1;
+			} else if (seen < 2) {
+				say(30, seen);
+				seen = 2;
+			} else {
+				say(30, _random.getRandomBit() ? 2 : _random.getRandomBit());
+			}
 		} else {
-			say(31, flags[kEnteredCabinBedroom] && _random.getRandomBit());
+			const uint roll = _random.getRandomNumber(99);
+			if (roll < (flags[kEnteredCabinBedroom] ? 33 : 50))
+				say(31, 0);
+			else if (flags[kEnteredCabinBedroom] && roll < 66)
+				say(31, 1);
+			else
+				speak(11000 + _random.getRandomNumber(3) * 10);
 		}
 		break;
 	case 16:
 		if (look) {
-			say(32, flags[kCabinStairs] ? 2 : flags[kSeenArmchair] && _random.getRandomBit());
-			flags[kSeenArmchair] = 1;
+			byte &seen = flags[kSeenArmchair];
+			const uint variant = seen < 2 ? seen++ : _random.getRandomBit();
+			say(32, flags[kCabinStairs] && !variant ? 2 : variant);
 		} else if (flags[kBennettAway]) {
 			say(33, 2);
 		} else if (!flags[kCabinStairs]) {
@@ -397,22 +433,28 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 			static const byte replies[] = {1, 0, 2, 3};
 			byte &attempt = flags[kTriedPaper];
 			say(35, replies[attempt]);
-			if (attempt < 3 && !flags[kPaperAlternatives]) {
-				++attempt;
-			} else {
-				flags[kPaperAlternatives] = 1;
-				static const byte alternatives[] = {0, 1, 1, 2, 3};
-				attempt = alternatives[_random.getRandomNumber(4)];
+			if (!flags[kPaperAlternatives]) {
+				if (attempt == 3)
+					flags[kPaperAlternatives] = 1;
+				else
+					++attempt;
 			}
 		}
 		break;
 	case 19:
-		if (look)
-			say(38, flags[kSearchedCabin] ? 1 + _random.getRandomBit() : 0);
-		else if (_random.getRandomBit())
+		if (look) {
+			byte &seen = flags[kSeenCabinStove];
+			if (!flags[kSearchedCabin])
+				say(38, 0);
+			else if (seen < 3)
+				say(38, ++seen % 3);
+			else
+				say(38, _random.getRandomNumber(9) < 4 ? 1 : 2 * _random.getRandomBit());
+		} else if (_random.getRandomBit()) {
 			say(39, 0);
-		else
+		} else {
 			speak(13010 + _random.getRandomBit() * 10);
+		}
 		break;
 	case 22:
 		if (look) {
@@ -425,7 +467,11 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 		break;
 	case 23:
 		if (look) {
-			say(44, flags[kTakenPaddle]);
+			byte &seen = flags[kSeenUtensils];
+			if (!flags[kTakenPaddle])
+				say(44, 0);
+			else
+				say(44, seen < 2 ? 1 - seen++ : _random.getRandomBit());
 		} else if (flags[kTakenPaddle]) {
 			repeatLine(kTriedUtensils, 45, 2, 2);
 		} else {
@@ -452,14 +498,20 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 			repeatLine(kAskedCoffee, 50, 2, 1);
 		} else {
 			byte &attempt = flags[flags[kBennettAway] ? kTriedMakingCoffee : kTriedCoffee];
-			say(51, attempt == 1 ? 0 : flags[kBennettAway] ? 2 : 1);
-			attempt = !attempt || _random.getRandomNumber(2) ? 1 : 2;
+			say(51, chapter3Command(spot, verb) == 36 ? 0 : flags[kBennettAway] ? 2 : 1);
+			if (attempt < 2)
+				++attempt;
 		}
 		break;
 	case 28:
 		if (look) {
-			say(37, flags[kGabboAtBridge] ? 2 : flags[kSeenBathroom]);
-			flags[kSeenBathroom] = 1;
+			// The original checks an unset sheriff flag for Gabbo's handiwork.
+			if (_restoredContent && flags[kGabboAtBridge]) {
+				say(37, !flags[kSeenBathroom] || _random.getRandomNumber(9) < 6 ? 2 : 1);
+				flags[kSeenBathroom] = 1;
+			} else {
+				say(37, _random.getRandomNumber(9) >= 6);
+			}
 		} else {
 			walkTo(152, 340, 7);
 			animate(27);

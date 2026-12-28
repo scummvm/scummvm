@@ -45,6 +45,8 @@ void RunawayEngine::drawBennett() {
 void RunawayEngine::talkToBennett() {
 	enter(kBennett, Common::Point(), 0);
 	byte *flags = _state.flags;
+	if (!flags[kCabinStairs])
+		flags[kSeenArmchair] = 0;
 	flags[kCabinStairs] = 1;
 	_npcFrame = 34;
 	const uint greeting = flags[kBennettGreeting] < 2 ? flags[kBennettGreeting]++ : _random.getRandomBit();
@@ -182,6 +184,8 @@ void RunawayEngine::askBennett(uint topic) {
 			questions.insert_at(0, Choice(94, question + 1));
 			if (!question)
 				flags[kAskedAboutFishing] = 1;
+			if (question == 2)
+				flags[kKnowsKeySource] = 1;
 			break;
 		case 10:
 			say(95, 10, true);
@@ -214,6 +218,7 @@ void RunawayEngine::askBennett(uint topic) {
 			}
 			break;
 		case 25:
+			flags[kKnowsKeySource] = 1;
 			if (!flags[kAskedAboutFBI] || !_random.getRandomNumber(3)) {
 				say(95, 25, true);
 				say(95, 26, true);

@@ -321,6 +321,11 @@ void RunawayEngine::updateTimedCommands() {
 		// In the original the cable action stops changing as soon as Gina learns its name.
 		if (!flags[kAskedCable] || _restoredContent)
 			flags[kCableAction] = (flags[kCableAction] + 1 + _random.getRandomNumber(2)) % 4;
+	} else if (_state.room == kShed) {
+		if (flags[kTriedCrates])
+			flags[kShedCrate] = _random.getRandomNumber(4);
+	} else if (_state.room == kCabinBedroom || _state.room == kCabinBathroom || _state.room == kCabinInterior) {
+		updateCabinCommands();
 	} else if (_state.room == kBedroom) {
 		updateBedroomCommands();
 	} else if (_state.room == kCorridor && !_demo) {
@@ -488,7 +493,9 @@ Common::U32String RunawayEngine::command() const {
 	const Common::U32String target = _inventory ? _strings.caption(4, 0, itemLabel(_spot)) : hotspotName(_spot);
 	if (_held) {
 		Common::U32String custom;
-		if (_inventory)
+		if (_inventory && _bank == 3)
+			custom = cabinInventoryCommand(_spot);
+		else if (_inventory)
 			custom = _strings.caption(6, 0, _held, _spot);
 		else if (_bank == 1)
 			custom = chapter1ItemCommand(_spot, _held);
