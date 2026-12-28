@@ -127,6 +127,8 @@ private:
 					 AGDS_PROCESS_METHOD_C, AGDS_PROCESS_METHOD_B, AGDS_PROCESS_METHOD_W,
 					 AGDS_PROCESS_METHOD_U, AGDS_PROCESS_METHOD_UD, AGDS_PROCESS_METHOD_UU)
 
+	ObjectPtr getScreenObject(const Common::String &name);
+
 	void moveCharacter(bool usermove);
 	void tell(bool npc, const Common::String &sound);
 	void tell(bool npc) { tell(npc, Common::String()); }

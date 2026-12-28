@@ -630,11 +630,15 @@ void Process::attachInventoryObjectToMouse1() {
 	attachInventoryObjectToMouse(true);
 }
 
+ObjectPtr Process::getScreenObject(const Common::String &name) {
+	return _engine->getCurrentScreenObject(name.empty() ? getName() : name);
+}
+
 void Process::fadeObject() {
 	int value = pop();
 	Common::String name = popString();
 	debug("fadeObject %s %d", name.c_str(), value);
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	if (object)
 		object->setAlpha(value);
 	else
@@ -843,7 +847,7 @@ void Process::screenObjectPatchDecRef() {
 void Process::getPictureBaseX() {
 	Common::String name = popString();
 	debug("getPictureBaseX: %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	int32 x = object ? object->getOffset().x : 0;
 	debug("\t%d", x);
 	push(x);
@@ -852,7 +856,7 @@ void Process::getPictureBaseX() {
 void Process::getPictureBaseY() {
 	Common::String name = popString();
 	debug("getPictureBaseY: %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	int32 y = object ? object->getOffset().y : 0;
 	debug("\t%d", y);
 	push(y);
@@ -861,7 +865,7 @@ void Process::getPictureBaseY() {
 void Process::getObjectSurfaceX() {
 	Common::String name = popString();
 	debug("getObjectSurfaceX: %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	int32 x = object ? object->getPosition().x : 0;
 	debug("\t%d", x);
 	push(x);
@@ -870,7 +874,7 @@ void Process::getObjectSurfaceX() {
 void Process::getObjectSurfaceY() {
 	Common::String name = popString();
 	debug("getObjectSurfaceY: %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	int32 y = object ? object->getPosition().y : 0;
 	debug("\t%d", y);
 	push(y);
@@ -938,7 +942,7 @@ void Process::setObjectRegionOffset() {
 	int dx = pop();
 	Common::String objectName = popString();
 	debug("setObjectRegionOffset %s %d %d", objectName.c_str(), dx, dy);
-	auto object = _engine->getCurrentScreenObject(objectName);
+	auto object = getScreenObject(objectName);
 	if (object)
 		object->regionOffset(Common::Point(dx, dy));
 	else
@@ -1241,7 +1245,7 @@ void Process::moveScreenObject() {
 	int x = pop();
 	Common::String name = popString();
 	debug("moveScreenObject %s %d %d", name.c_str(), x, y);
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	if (object)
 		object->moveTo(Common::Point(x, y));
 	else
@@ -1416,7 +1420,7 @@ void Process::setNPCTellNotifyVar() {
 void Process::getObjectPictureWidth() {
 	Common::String name = popString();
 	debug("getObjectPictureWidth %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	if (object) {
 		const auto *picture = object->getPicture();
 		int32 value = picture ? picture->w : 0;
@@ -1431,7 +1435,7 @@ void Process::getObjectPictureWidth() {
 void Process::getObjectPictureHeight() {
 	Common::String name = popString();
 	debug("getObjectPictureHeight %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	if (object) {
 		const auto *picture = object->getPicture();
 		int32 value = picture ? picture->h : 0;
@@ -1948,7 +1952,7 @@ void Process::stub231() {
 void Process::objectFreePictureAndAnimation() {
 	Common::String name = popString();
 	debug("objectFreePictureAndAnimation %s", name.c_str());
-	ObjectPtr object = _engine->getCurrentScreenObject(name);
+	ObjectPtr object = getScreenObject(name);
 	if (object) {
 		object->setAnimation(nullptr);
 		object->setPicture(nullptr);
