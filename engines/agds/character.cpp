@@ -659,6 +659,15 @@ void Character::arrive(int prevState) {
 	// the waiting process is reactivated by tick() now that we are idle
 }
 
+void Character::restartWalk(const Common::String &processName, Common::Point dst, int dir, bool userMove, bool leave) {
+	moveTo(processName, dst, dir, userMove, leave);
+	if (_walkState == kWalkIdle) {
+		_walkPhase = 0;
+		_phase = 0;
+		direction(_direction);
+	}
+}
+
 void Character::walkingTick() {
 	if (walkTickAdvance())
 		return;
@@ -679,7 +688,7 @@ void Character::walkingTick() {
 			_walkState = kWalkIdle;
 			Common::String proc = _processName;
 			_processName.clear();
-			moveTo(proc, _finalTarget, _finalDir, _exactMove);
+			restartWalk(proc, _finalTarget, _finalDir, _exactMove, false);
 			return;
 		}
 		_phase = 0;
@@ -692,7 +701,7 @@ void Character::walkingTick() {
 			_walkState = kWalkIdle;
 			Common::String proc = _processName;
 			_processName.clear();
-			moveTo(proc, _finalTarget, _finalDir, false, true);
+			restartWalk(proc, _finalTarget, _finalDir, false, true);
 			return;
 		}
 		_phase = 0;
@@ -712,7 +721,7 @@ void Character::walkingTick() {
 		if (region && region->walkPointInside(t) > 0) {
 			Common::String proc = _processName;
 			_processName.clear();
-			moveTo(proc, t, _finalDir);
+			restartWalk(proc, t, _finalDir, false, false);
 			return;
 		}
 		_walkPhase = 0;
@@ -731,8 +740,6 @@ void Character::walkingTick() {
 		if (snap)
 			_pos = savedTarget; // land exactly on the waypoint
 		arrive(prevState);
-	} else {
-		loadWalkAnim(); // resync the displayed frame with the new segment
 	}
 }
 
@@ -743,7 +750,6 @@ void Character::turnOneStep() {
 		_direction = (_direction == 0) ? 16 - step : _direction - step;
 	else
 		_direction = (_direction == 16 - step) ? 0 : _direction + step;
-	loadWalkAnim(); // refresh the sprite in the new facing, same phase/frame
 }
 
 void Character::walkUpdateTick() {
@@ -1043,6 +1049,9 @@ void Character::leave(const Common::String &processName) {
 
 void Character::tick(bool reactivate) {
 	walkUpdateTick();
+
+	if (_walkState != kWalkIdle && !_jokes)
+		loadWalkAnim();
 
 	if (_animation) {
 		_animation->scale(perspectiveScale());

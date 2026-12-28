@@ -153,6 +153,7 @@ class Character {
 	bool walkTickAdvance();
 	void stepErrorCorrection();
 	void walkingTick();
+	void restartWalk(const Common::String &processName, Common::Point dst, int dir, bool userMove, bool leave);
 	void arrive(int prevState);
 	void stopMoving(bool force);
 	bool loadWalkAnim();
