@@ -320,7 +320,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 	uint16 spriteId = 0;
 	bool result = true;
 
-	if (event.mouse != Common::Point(-1, -1)) {
+	if (Common::isMouseEvent(event) && event.mouse != Common::Point(-1, -1)) {
 		if (g_director->getVersion() < 400)
 			spriteId = _score->getActiveSpriteIDFromPos(event.mouse);
 		else
