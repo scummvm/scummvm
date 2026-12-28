@@ -165,6 +165,9 @@ private:
 	void setColor(bool isBack, const Datum &value);
 };
 
+// The font for a name given by a script
+uint16 getTextFontId(const Cast *cast, const Common::String &fontName);
+
 } // End of namespace Director
 
 #endif

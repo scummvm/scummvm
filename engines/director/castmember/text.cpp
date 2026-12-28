@@ -675,7 +675,7 @@ Common::String TextCastMember::getTextFont(int start, int end) {
 	return g_director->_wm->_fontMan->getFontName(target->getTextFont(start, end));
 }
 
-static uint16 getFontId(const Cast *cast, const Common::String &fontName) {
+uint16 getTextFontId(const Cast *cast, const Common::String &fontName) {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
 	if (g_director->getVersion() < 400)
 		return fontMan->getFontIdByName(fontName);
@@ -696,7 +696,7 @@ static uint16 getFontId(const Cast *cast, const Common::String &fontName) {
 void TextCastMember::setTextFont(const Common::String &fontName) {
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	_fontId = getFontId(_cast, fontName);
+	_fontId = getTextFontId(_cast, fontName);
 	_emptyFontId = 0;
 	target->enforceTextFont(_fontId);
 	storeStyles(target);
@@ -705,7 +705,7 @@ void TextCastMember::setTextFont(const Common::String &fontName) {
 void TextCastMember::setTextFont(const Common::String &fontName, int start, int end) {
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	target->setTextFont(getFontId(_cast, fontName), start, end);
+	target->setTextFont(getTextFontId(_cast, fontName), start, end);
 	storeStyles(target);
 }
 
