@@ -686,7 +686,12 @@ void Window::setStageRect(Datum datum) {
 		initGraphics(rect.width(), rect.height(), &g_director->_pixelformat);
 	}
 
+	const Common::Rect old = _window->getInnerDimensions();
 	_window->setInnerDimensions(rect);
+
+	// The new surface is empty
+	if (_currentMovie && (old.width() != rect.width() || old.height() != rect.height()))
+		reset();
 }
 
 Common::Rect Window::getDrawRect() const {
