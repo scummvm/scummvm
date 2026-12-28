@@ -32,6 +32,7 @@
 #include "director/castmember/castmember.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-audiofilter.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-matrix.h"
@@ -354,6 +355,7 @@ void Lingo::initMethods() {
 	Window::initMethods(windowMethods);
 	LingoValues::initMethods();
 	LingoMatrix::initMethods();
+	LingoByteArray::initMethods();
 	LingoFilter::initMethods();
 	LingoSound::initMethods();
 	LingoAudioFilter::initMethods();
@@ -373,6 +375,7 @@ void Lingo::cleanupMethods() {
 	Window::cleanupMethods();
 	LingoValues::cleanupMethods();
 	LingoMatrix::cleanupMethods();
+	LingoByteArray::cleanupMethods();
 	LingoFilter::cleanupMethods();
 	LingoSound::cleanupMethods();
 	LingoAudioFilter::cleanupMethods();

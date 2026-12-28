@@ -53,6 +53,7 @@
 #include "director/castmember/transition.h"
 #include "director/lingo/lingo-audiofilter.h"
 #include "director/lingo/lingo-builtins.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-filter.h"
@@ -105,6 +106,7 @@ static const BuiltinProto builtins[] = {
 	{ "getRendererServices", LingoValues::b_getRendererServices, 0, 0, 850, FBLTIN }, //				D8.5 f
 #endif
 	{ "image",			LingoValues::b_image,			3, 5, 800, FBLTIN },	//					D8 f
+	{ "ByteArray",		LingoByteArray::b_byteArray,	-1, 0, 1150, FBLTIN },	//						D11.5 f
 	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f
 	{ "randomVector",	LingoValues::b_randomVector,	0, 4, 850, FBLTIN },	//					D8.5 f

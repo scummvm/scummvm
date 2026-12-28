@@ -70,6 +70,7 @@ MODULE_OBJS = \
 	lingo/lingo.o \
 	lingo/lingo-audiofilter.o \
 	lingo/lingo-builtins.o \
+	lingo/lingo-bytearray.o \
 	lingo/lingo-bytecode.o \
 	lingo/lingo-code.o \
 	lingo/lingo-codegen.o \
