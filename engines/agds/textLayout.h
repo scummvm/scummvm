@@ -50,6 +50,8 @@ class TextLayout {
 
 	Common::Array<Line> _lines;
 
+	void layout(int type, Common::Point pos, Common::Point size);
+
 	Common::String _process;
 	Common::String _charNotifyVar;
 	Common::String _charDirectionNotifyVar;

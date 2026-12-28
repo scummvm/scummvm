@@ -23,6 +23,7 @@
 #define FONT_H
 
 #include "common/ptr.h"
+#include "common/rect.h"
 #include "graphics/font.h"
 
 namespace Graphics {
@@ -34,8 +35,7 @@ namespace AGDS {
 class Font : public Graphics::Font {
 	Common::ScopedPtr<Graphics::ManagedSurface> _surface;
 	int _glyphW, _glyphH;
-	int _cellW, _cellH;
-	uint8 _width[0x100];
+	Common::Rect _glyphs[0x100]; // position of each glyph within the surface
 
 public:
 	Font(Graphics::ManagedSurface *surface, int gw, int gh);
@@ -49,7 +49,7 @@ public:
 	}
 
 	virtual int getCharWidth(uint32 chr) const {
-		return chr < 0x100 ? _width[chr] : 0;
+		return chr < 0x100 ? _glyphs[chr].width() : 0;
 	}
 
 	virtual void drawChar(Graphics::Surface *dst, uint32 chr, int x, int y, uint32 color) const;

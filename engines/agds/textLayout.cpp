@@ -27,8 +27,17 @@
 #include "agds/process.h"
 #include "agds/systemVariable.h"
 #include "common/debug.h"
+#include "common/system.h"
 
 namespace AGDS {
+
+// values of the subtitle_type system variable
+enum SubtitleType {
+	kSubtitleLeft = 1,
+	kSubtitleRight = 2,
+	kSubtitleCenter = 3,
+	kSubtitleCenterAbove = 4 // ends above the position and stays on screen
+};
 
 void TextLayout::paint(AGDSEngine &engine, Graphics::Surface &backbuffer) {
 	if (!_valid)
@@ -57,6 +66,42 @@ void TextLayout::reset(AGDSEngine &engine) {
 	}
 }
 
+void TextLayout::layout(int type, Common::Point pos, Common::Point size) {
+	Common::Point origin(pos.x - size.x / 2, pos.y - size.y / 2);
+	switch (type) {
+	case kSubtitleLeft:
+		origin = pos;
+		break;
+	case kSubtitleRight:
+		origin = Common::Point(pos.x - size.x, pos.y);
+		break;
+	case kSubtitleCenter:
+		origin.y = pos.y;
+		break;
+	case kSubtitleCenterAbove:
+		origin.x = CLIP<int>(origin.x, 0, MAX<int>(g_system->getWidth() - size.x, 0));
+		origin.y = MAX<int>(pos.y - size.y, 0);
+		break;
+	default:
+		break;
+	}
+
+	if (type != 0) {
+		origin.y = MAX(MIN<int>(origin.y, g_system->getHeight() - size.y), 0);
+	}
+
+	for (auto &line : _lines) {
+		int indent = (size.x - line.size.x) / 2;
+		if (type == kSubtitleLeft)
+			indent = 0;
+		else if (type == kSubtitleRight)
+			indent = size.x - line.size.x;
+
+		line.pos.x = origin.x + indent;
+		line.pos.y += origin.y;
+	}
+}
+
 void TextLayout::layout(AGDSEngine &engine, Process &process, const Common::String &text, Common::Point pos, int fontId, bool npc) {
 	if (text.empty()) {
 		_valid = false;
@@ -69,8 +114,11 @@ void TextLayout::layout(AGDSEngine &engine, Process &process, const Common::Stri
 	_npc = npc;
 	auto *font = engine.getFont(fontId);
 
+	const bool subtitles = engine.getSystemVariable("subtitles")->getInteger() != 0;
+	const int maxWidth = subtitles ? engine.getSystemVariable("subtitle_width")->getInteger() : -1;
+
 	_lines.clear();
-	int w = 0;
+	int w = MAX(maxWidth, 0);
 
 	Common::Point basePos;
 	size_t begin = 0;
@@ -81,30 +129,34 @@ void TextLayout::layout(AGDSEngine &engine, Process &process, const Common::Stri
 		if (end == text.npos)
 			end = text.size();
 
-		Common::String line = text.substr(begin, end - begin);
-		debug("parsed line: %s", line.c_str());
+		Common::String paragraph = text.substr(begin, end - begin);
 		begin = end + 1;
-		Common::Point size;
-		size.x = font->getStringWidth(line);
-		size.y = font->getFontHeight();
-		_lines.push_back(Line());
 
-		Line &l = _lines.back();
-		l.pos = basePos;
-		l.text = line;
-		l.size = size;
+		Common::Array<Common::String> wrapped;
+		if (maxWidth > 0)
+			font->wordWrapText(paragraph, maxWidth, wrapped);
+		if (wrapped.empty())
+			wrapped.push_back(paragraph);
 
-		basePos.y += size.y;
-		if (size.x > w)
-			w = size.x;
+		for (auto &line : wrapped) {
+			debug("parsed line: %s", line.c_str());
+			Common::Point size;
+			size.x = font->getStringWidth(line);
+			size.y = font->getFontHeight();
+			_lines.push_back(Line());
+
+			Line &l = _lines.back();
+			l.pos = basePos;
+			l.text = line;
+			l.size = size;
+
+			basePos.y += size.y;
+			if (size.x > w)
+				w = size.x;
+		}
 	}
 
-	int dy = -basePos.y / 2;
-	for (uint i = 0; i < _lines.size(); ++i) {
-		Line &line = _lines[i];
-		line.pos.x += pos.x - line.size.x / 2;
-		line.pos.y += pos.y + dy;
-	}
+	layout(subtitles ? engine.getSystemVariable("subtitle_type")->getInteger() : 0, pos, Common::Point(w, basePos.y));
 
 	_valid = true;
 

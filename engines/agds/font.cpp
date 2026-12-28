@@ -25,25 +25,31 @@
 namespace AGDS {
 
 Font::Font(Graphics::ManagedSurface *surface, int gw, int gh) : _surface(surface),
-																_glyphW(gw), _glyphH(gh),
-																_cellW(surface->w / 16), _cellH(surface->h / 16) {
+																_glyphW(gw), _glyphH(gh) {
 
-	// debug("surface cell %dx%d", _cellW, _cellH);
-	for (int y = 0; y < 16; ++y) {
-		for (int x = 0; x < 16; ++x) {
-			const uint32 *pixels = static_cast<uint32 *>(_surface->getBasePtr(x * _cellW, y * _cellH));
-			int w;
-			int ch = (y << 4) | x;
-			for (w = 0; w <= _glyphW; ++w, ++pixels) {
-				uint8 r, g, b, a;
-				// debug("%d color #%08x", ch, *pixels);
-				surface->format.colorToARGB(*pixels, r, g, b, a);
-				// debug("%d %d %d %d", r, g, b, a);
-				if (r == 0) // fixme: mapped incorrectly
-					break;
+	const int cellW = surface->w / 16;
+	const int cellH = surface->h / 16;
+	for (int ch = 0; ch < 0x100; ++ch) {
+		const int cellX = (ch & 0x0f) * cellW;
+		const int cellY = (ch >> 4) * cellH;
+
+		Common::Rect bounds;
+		for (int y = cellY; y < cellY + MIN(gh, cellH); ++y) {
+			const uint32 *pixels = static_cast<const uint32 *>(surface->getBasePtr(cellX, y));
+			for (int x = cellX; x < cellX + MIN(gw, cellW); ++x, ++pixels) {
+				uint8 a, r, g, b;
+				surface->format.colorToARGB(*pixels, a, r, g, b);
+				if (a == 0)
+					continue;
+
+				const Common::Rect pixel(x, y, x + 1, y + 1);
+				if (bounds.isEmpty())
+					bounds = pixel;
+				else
+					bounds.extend(pixel);
 			}
-			_width[ch] = w;
 		}
+		_glyphs[ch] = bounds;
 	}
 }
 
@@ -51,10 +57,10 @@ void Font::drawChar(Graphics::Surface *dst, uint32 chr, int x, int y, uint32 col
 	if (chr >= 0x100)
 		return;
 
-	Common::Rect srcRect(getCharWidth(chr), _glyphH);
-	srcRect.moveTo(_cellW * (chr & 0x0f), _cellH * (chr >> 4));
+	const Common::Rect &srcRect = _glyphs[chr];
+	// align to the bottom
 	if (!srcRect.isEmpty())
-		_surface->blendBlitTo(*dst, x, y, Graphics::FLIP_NONE, &srcRect);
+		_surface->blendBlitTo(*dst, x, y + _glyphH - srcRect.height(), Graphics::FLIP_NONE, &srcRect);
 }
 
 } // namespace AGDS
