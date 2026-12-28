@@ -1444,36 +1444,52 @@ void LC::c_wordToOf() {
 	g_lingo->push(ref.eval());
 }
 
+// Strings and symbols count as true, also empty ones, and up to D8 0.0 as well
+static bool isTrue(const Datum &d) {
+	switch (d.type) {
+	case VOID:
+		return false;
+	case INT:
+	case SPRITEREF:
+		return d.u.i != 0;
+	case FLOAT:
+		return g_director->getVersion() < 850 || d.u.f != 0.0;
+	default:
+		return true;
+	}
+}
+
+static bool isList(const Datum &d) {
+	return d.isArray() || d.type == PARRAY;
+}
+
+static Datum andData(Datum &d1, Datum &d2) {
+	if (isList(d1) || isList(d2))
+		return isList(d1) || d2.isArray() ? LC::mapBinaryOp(andData, d1, d2) : LC::mapBinaryOp(andData, d2, d1);
+	return Datum(isTrue(d1) && isTrue(d2) ? 1 : 0);
+}
+
+static Datum orData(Datum &d1, Datum &d2) {
+	if (isList(d1) || isList(d2))
+		return isList(d1) || d2.isArray() ? LC::mapBinaryOp(orData, d1, d2) : LC::mapBinaryOp(orData, d2, d1);
+	return Datum(isTrue(d1) || isTrue(d2) ? 1 : 0);
+}
+
 void LC::c_and() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
-
-	Datum res((d1.asInt() && d2.asInt()) ? 1 : 0);
-
-	g_lingo->push(res);
+	g_lingo->push(andData(d1, d2));
 }
 
 void LC::c_or() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
-
-	Datum res((d1.asInt() || d2.asInt()) ? 1 : 0);
-
-	g_lingo->push(res);
+	g_lingo->push(orData(d1, d2));
 }
 
 void LC::c_not() {
-	// Not returns true when a variable is undefined or is an int and is zero.
-	Datum res;
-	Datum d = g_lingo->pop();
-
-	if ((d.type == INT && d.u.i == 0) || d.type == VOID) {
-		res = Datum(1);
-	} else {
-		res = Datum(0);
-	}
-
-	g_lingo->push(res);
+	const Datum d = g_lingo->pop();
+	g_lingo->push(Datum(isTrue(d) ? 0 : 1));
 }
 
 // Returns -1, 0 or 1 for less, equal or greater, at least one is a list (D7+). Lists of
