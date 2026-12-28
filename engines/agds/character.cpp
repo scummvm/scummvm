@@ -85,7 +85,7 @@ void Character::load(Common::SeekableReadStream &stream) {
 			int y = stream.readSint16LE();
 			uint w = stream.readUint32LE();
 			uint h = stream.readUint32LE();
-			stream.readUint32LE(); // bit depth
+			stream.readUint32LE();             // bit depth
 			int cropX = stream.readSint32LE(); // position of the crop inside the FLIC frame
 			int cropY = stream.readSint32LE();
 			stream.readUint32LE(); // in-memory pixel pointer slot
@@ -93,8 +93,8 @@ void Character::load(Common::SeekableReadStream &stream) {
 			stream.readByte();
 			uint canvasW = stream.readUint32LE(); // logical canvas width
 			uint canvasH = stream.readUint32LE(); // logical canvas height
-			stream.readUint32LE(); // CDCDCDCD
-			int offX = stream.readSint32LE(); // anchor tweak inside canvas
+			stream.readUint32LE();                // CDCDCDCD
+			int offX = stream.readSint32LE();     // anchor tweak inside canvas
 			int offY = stream.readSint32LE();
 			stream.readUint32LE(); // CDCDCDCD
 			uint unk11 = stream.readByte();
@@ -151,13 +151,27 @@ bool Character::direction(int dir) {
 	// out-of-range directions fall back to 8 (facing camera), like the original
 	if (dir < 0 || dir > 15) {
 		warning("Character %s: direction %d out of range, defaulting to 8",
-		        _object ? _object->getName().c_str() : "?", dir);
+				_object ? _object->getName().c_str() : "?", dir);
 		dir = 8;
 	}
 
 	_direction = dir;
 	// idle facing shows phase 0 frame 0 (the standing pose)
 	return animate(animIndexFor(dir, 0), 100, false);
+}
+
+bool Character::turn(const Common::String &processName, int dir) {
+	if (_movementDirections == 8 && dir >= 0)
+		dir &= ~1;
+	if (dir < 0 || dir > 15 || dir == _direction || _walkState != kWalkIdle || _jokes || !active()) {
+		direction(dir);
+		return false;
+	}
+	notifyProcess(processName);
+	_shown = true;
+	_targetDir = dir;
+	_walkState = kWalkTurning;
+	return true;
 }
 
 void Character::notifyProcess(const Common::String &name) {
@@ -192,11 +206,11 @@ int Character::perspectiveScalePermyriad(int y) const {
 int Character::scaleForSegmentY(int simY, int targetY) const {
 	int y;
 	if (_direction == 4 || _direction == 12)
-		y = _pos.y;                                    // horizontal
+		y = _pos.y; // horizontal
 	else if (_direction <= 3 || _direction >= 13)
-		y = MAX(simY, targetY);                        // walking up
+		y = MAX(simY, targetY); // walking up
 	else
-		y = MIN(simY, targetY);                        // walking down
+		y = MIN(simY, targetY); // walking down
 	return perspectiveScalePermyriad(y);
 }
 
@@ -498,7 +512,7 @@ void Character::advanceWalkFrame() {
 		auto screen = _engine->getCurrentScreen();
 		RegionPtr region = screen ? screen->region() : RegionPtr();
 		bool pending = _walkState == kWalkRemovePending || _walkState == kWalkLeavePending ||
-		               _walkState == kWalkStopPending;
+					   _walkState == kWalkStopPending;
 		if (pending && region && region->walkPointInside(_pos) > 0) {
 			_walkPhase = -1;
 		} else {
@@ -544,8 +558,8 @@ bool Character::walkTickAdvance() {
 		int idx = CLIP(_phase, 0, (int)_description->frames.size() - 1);
 		const AnimationDescription::Frame &f = _description->frames[idx];
 		int sc = _cycleScales.empty()
-		             ? 10000
-		             : _cycleScales[CLIP(_scaleIdx, 0, (int)_cycleScales.size() - 1)];
+					 ? 10000
+					 : _cycleScales[CLIP(_scaleIdx, 0, (int)_cycleScales.size() - 1)];
 		_pos.x = _segStart.x + _corrX + _cycleErrX + (int)scalePermyriad(f.x, sc);
 		_pos.y = _segStart.y + _corrY + _cycleErrY + (int)scalePermyriad(f.y, sc);
 	}
@@ -630,7 +644,7 @@ void Character::walkingTick() {
 		Common::Point d = totalDisp(_direction, _walkPhase < 0 ? 0 : _walkPhase);
 		int sc = _cycleScales.empty() ? 10000 : _cycleScales[0];
 		Common::Point t(_pos.x + (int)scalePermyriad(d.x, sc),
-		                _pos.y + (int)scalePermyriad(d.y, sc));
+						_pos.y + (int)scalePermyriad(d.y, sc));
 		_finalTarget = t;
 		if (region && region->walkPointInside(t) > 0) {
 			Common::String proc = _processName;
@@ -699,8 +713,8 @@ void Character::stopMoving(bool force) {
 		return;
 	}
 	bool deferred = (_walkState == kWalkRemovePending || _walkState == kWalkLeavePending ||
-	                 _walkState == kWalkStopPending) &&
-	                !force;
+					 _walkState == kWalkStopPending) &&
+					!force;
 	if (!deferred) {
 		_path.clear();
 		_pathIndex = 0;
@@ -746,7 +760,7 @@ void Character::requestStop(int dir) {
 }
 
 bool Character::moveTo(const Common::String &processName, Common::Point dst, int dir,
-                       bool userMove, bool leave) {
+					   bool userMove, bool leave) {
 	if (!_visible || !_enabled)
 		return false;
 
@@ -831,7 +845,7 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 		if (ok)
 			ok = region->buildWalkPath(_path, _pos, p);
 		if (ok && _path.size() >= 2 &&
-		    wDistSq(_path[_path.size() - 1], _path[_path.size() - 2]) < 169.0) // < 13 px
+			wDistSq(_path[_path.size() - 1], _path[_path.size() - 2]) < 169.0) // < 13 px
 			_path.pop_back();
 		if (!ok || _path.size() < 2) {
 			_path.clear();
@@ -980,7 +994,7 @@ void Character::tick(bool reactivate) {
 	}
 
 	if (_walkState == kWalkIdle &&
-	    reactivate && !_processName.empty() && !_engine->activeCurtain()) {
+		reactivate && !_processName.empty() && !_engine->activeCurtain()) {
 		_engine->reactivate(_processName, "Character::tick");
 		_processName.clear();
 	}

@@ -1643,7 +1643,23 @@ void Process::associateCharacter() {
 	debug("associateCharacter %s %s", name.c_str(), object.c_str());
 	Character *character = _engine->getCharacter(name);
 	if (character)
-		character->associate(name);
+		character->associate(object);
+	else
+		warning("character %s could not be found", name.c_str());
+}
+
+void Process::unloadCharacter() {
+	Common::String name = popString();
+	debug("unloadCharacter %s", name.c_str());
+	_engine->unloadCharacter(name);
+}
+
+void Process::disableCharacter() {
+	Common::String name = popString();
+	debug("disableCharacter %s", name.c_str());
+	Character *character = _engine->getCharacter(name);
+	if (character)
+		character->enable(false);
 	else
 		warning("character %s could not be found", name.c_str());
 }
@@ -1769,7 +1785,8 @@ void Process::setCharacterDirection() {
 	debug("setCharacterDirection %s %d", name.c_str(), dir);
 	auto character = _engine->getCharacter(name);
 	if (character) {
-		character->direction(dir);
+		if (character->turn(getName(), dir))
+			deactivate();
 	} else
 		warning("no character %s", name.c_str());
 	suspendIfPassive();
@@ -1940,8 +1957,10 @@ void Process::setCharacterNotifyVars() {
 
 	debug("setCharacterNotifyVars, tell: %s, direction: %s", arg1.c_str(), arg2.c_str());
 	auto character = _engine->currentCharacter();
-	_engine->setGlobal(arg1, 0);
-	_engine->setGlobal(arg2, character ? character->baseDirection() : 0);
+	if (!arg1.empty())
+		_engine->setGlobal(arg1, 0);
+	if (!arg2.empty())
+		_engine->setGlobal(arg2, character ? character->baseDirection() : 0);
 	_engine->textLayout().setCharNotifyVar(arg1);
 	_engine->textLayout().setCharDirectionNotifyVar(arg2);
 }

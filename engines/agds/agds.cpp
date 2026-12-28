@@ -905,6 +905,15 @@ void AGDSEngine::loadCharacter(const Common::String &id, const Common::String &f
 	_currentCharacter->associate(object);
 }
 
+void AGDSEngine::unloadCharacter(const Common::String &id) {
+	if (!_currentCharacter || _currentCharacterName != id)
+		return;
+	_currentCharacter.reset();
+	_currentCharacterName.clear();
+	_currentCharacterFilename.clear();
+	_currentCharacterObject.clear();
+}
+
 Graphics::ManagedSurface *AGDSEngine::loadPicture(const Common::String &name) {
 	return convertToTransparent(_resourceManager.loadPicture(name, _pixelFormat));
 }
@@ -1180,13 +1189,16 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 		Common::String filename = readString(*agds_c);
 		Common::String id = readString(*agds_c);
 		debug("savegame character %s %s -> %s %s", object.c_str(), filename.c_str(), filename.c_str(), id.c_str());
-		loadCharacter(id, filename, object);
-		auto character = getCharacter(id);
-		if (character) {
-			character->loadState(*agds_c);
-			character->visible(true);
+		if (!id.empty()) {
+			loadCharacter(id, filename, object);
+			auto character = getCharacter(id);
+			if (character) {
+				character->loadState(*agds_c);
+				character->visible(true);
+			} else
+				warning("no character");
 		} else
-			warning("no character");
+			unloadCharacter(_currentCharacterName);
 	}
 
 	{

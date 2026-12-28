@@ -200,6 +200,7 @@ public:
 	AnimationPtr loadMouseCursor(const Common::String &name);
 	AnimationPtr findAnimationByPhaseVar(const Common::String &phaseVar);
 	void loadCharacter(const Common::String &id, const Common::String &name, const Common::String &object);
+	void unloadCharacter(const Common::String &id);
 	Character *getCharacter(const Common::String &name) {
 		return _currentCharacterName == name ? _currentCharacter.get() : nullptr;
 	}

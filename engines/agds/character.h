@@ -69,11 +69,11 @@ class Character {
 
 	struct AnimationDescription {
 		struct Frame {
-			int x, y;             // cumulative walk displacement from animation start
-			uint w, h;            // cropped bitmap size of this frame
+			int x, y;              // cumulative walk displacement from animation start
+			uint w, h;             // cropped bitmap size of this frame
 			uint canvasW, canvasH; // logical canvas size (anchor and scale reference)
-			int offX, offY;       // anchor tweak of the crop inside the logical canvas
-			int cropX, cropY;     // position of the crop inside the full FLIC frame
+			int offX, offY;        // anchor tweak of the crop inside the logical canvas
+			int cropX, cropY;      // position of the crop inside the full FLIC frame
 		};
 
 		Common::String filename;
@@ -90,7 +90,7 @@ class Character {
 
 	bool phased() const {
 		return _movementDirections != 0 &&
-		       _animations.size() >= (uint)(_movementDirections * kAnimsPerDirection);
+			   _animations.size() >= (uint)(_movementDirections * kAnimsPerDirection);
 	}
 
 	int animIndexFor(int dir, int phase) const {
@@ -115,12 +115,12 @@ class Character {
 	// --- Walk state machine (mirrors the original engine) ---
 	enum WalkState {
 		kWalkIdle = 0,
-		kWalkWalking = 1,          // normal walk along the path
-		kWalkLeaving = 2,          // walking off-screen
-		kWalkTurning = 3,          // turning in place only
-		kWalkRemovePending = 5,    // finish current cycle, then re-issue moveTo
-		kWalkLeavePending = 6,     // finish current cycle, then leave
-		kWalkStopPending = 9       // finish current cycle, play stop anim, idle
+		kWalkWalking = 1,       // normal walk along the path
+		kWalkLeaving = 2,       // walking off-screen
+		kWalkTurning = 3,       // turning in place only
+		kWalkRemovePending = 5, // finish current cycle, then re-issue moveTo
+		kWalkLeavePending = 6,  // finish current cycle, then leave
+		kWalkStopPending = 9    // finish current cycle, play stop anim, idle
 	};
 
 	int _walkState;
@@ -130,7 +130,7 @@ class Character {
 	Common::Point _segStart, _segTarget, _finalTarget;
 	int _finalDir;
 	bool _exactMove;
-	int _walkPhase;                // 0..4 walk phase, -1 = finished
+	int _walkPhase; // 0..4 walk phase, -1 = finished
 	int _cyclesA, _cyclesB;
 	bool _playStopAnim;
 	Common::Array<int> _cycleScales; // permyriad scale per planned cycle
@@ -229,7 +229,7 @@ public:
 	void notifyProcess(const Common::String &processName);
 	// leave: walk off-screen instead of stopping at the destination
 	bool moveTo(const Common::String &processName, Common::Point dst, int direction,
-	            bool userMove = false, bool leave = false);
+				bool userMove = false, bool leave = false);
 	void pointTo(const Common::String &processName, Common::Point dst);
 	// Graceful stop: finish the current walk cycle, play the stop
 	// animation, then face dir (-1 keeps the current facing).
@@ -240,6 +240,8 @@ public:
 	}
 
 	bool direction(int dir);
+	// returns true if the process has to wait for the turn to complete
+	bool turn(const Common::String &processName, int dir);
 
 	int direction() const {
 		return _jokes ? _jokesDirection : _direction;

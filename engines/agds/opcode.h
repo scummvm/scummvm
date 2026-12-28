@@ -300,6 +300,8 @@ enum Opcode : uint16 {
 	OP_C(kPushImm8_2, push2)                                                            \
 	OP_W(kPushImm16_2, push2)                                                           \
 	OP_B(kGetGlobalImm8, getGlobal)                                                     \
+	OP(kUnloadCharacter, unloadCharacter)                                               \
+	OP(kDisableCharacter, disableCharacter)                                             \
 	OP(kPostIncrementGlobal, postIncrementGlobal)                                       \
 	OP(kPostDecrementGlobal, postDecrementGlobal)                                       \
 	OP(kIncrementGlobalByTop, incrementGlobalByTop)                                     \
