@@ -96,6 +96,31 @@ void SoundManager::stopAll() {
 	_sounds.clear();
 }
 
+void SoundManager::stopScreenSounds(int ambientId, int syncId) {
+	for (auto i = _sounds.begin(); i != _sounds.end();) {
+		auto &sound = *i;
+		if (sound.id != ambientId && sound.id != syncId) {
+			debug("stopping screen sound %s:%s", sound.resource.c_str(), sound.filename.c_str());
+			_mixer->stopID(sound.id);
+			if (!sound.phaseVar.empty())
+				_engine->setGlobal(sound.phaseVar, 0);
+			i = _sounds.erase(i);
+		} else {
+			++i;
+		}
+	}
+}
+
+void SoundManager::stop(int id) {
+	for (auto i = _sounds.begin(); i != _sounds.end(); ++i) {
+		if (i->id == id) {
+			_mixer->stopID(id);
+			_sounds.erase(i);
+			return;
+		}
+	}
+}
+
 void SoundManager::stopAllFrom(const Common::String &process) {
 	for (auto i = _sounds.begin(); i != _sounds.end();) {
 		auto &sound = *i;
@@ -115,7 +140,8 @@ int SoundManager::play(Common::String process, const Common::String &resource, c
 	if (filename.empty())
 		return -1;
 
-	{
+	// a new ambient track always replaces the old one, even on a shared phase var
+	if (!ambient) {
 		auto sample = findSampleByPhaseVar(phaseVar);
 		if (sample && playing(sample->id)) {
 			debug("already playing");

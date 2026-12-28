@@ -383,6 +383,8 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 	for (uint i = 0; i < _processes.size(); ++i) {
 		_processes[i].reset();
 	}
+	// the original destroys the old screen's sounds, only ambient survives
+	_soundManager.stopScreenSounds(_ambientSoundId, _syncSoundId);
 
 	auto patch = getPatch(name);
 	bool doPatch = patch && loadingType != ScreenLoadingType::SaveOrLoad;
@@ -1098,7 +1100,7 @@ void AGDSEngine::tell(Process &process, const Common::String &regionName, Common
 
 void AGDSEngine::stopAmbientSound() {
 	if (_ambientSoundId >= 0) {
-		_mixer->stopID(_ambientSoundId);
+		_soundManager.stop(_ambientSoundId);
 		_ambientSoundId = -1;
 	}
 }

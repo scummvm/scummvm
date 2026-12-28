@@ -246,6 +246,8 @@ public:
 	}
 
 	void setAmbientSoundId(int id) {
+		if (id < 0)
+			return; // the old track keeps playing if the new one can't be loaded
 		stopAmbientSound();
 		_ambientSoundId = id;
 	}

@@ -74,6 +74,8 @@ public:
 	bool playing(int id) const;
 	void stopAllFrom(const Common::String &process);
 	void stopAll();
+	void stop(int id);
+	void stopScreenSounds(int ambientId, int syncId);
 	const Sound *find(int id) const;
 	Sound *findSampleByPhaseVar(const Common::String &phaseVar);
 };
