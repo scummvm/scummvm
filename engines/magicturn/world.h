@@ -34,6 +34,16 @@
 
 namespace MagicTurn {
 
+/** A line drawn in the world */
+struct Line {
+	Math::Vector3d start;
+	Math::Vector3d end;
+	uint32 color;
+	int group; // -1 if the line is not in use
+
+	Line() : color(0), group(-1) {}
+};
+
 /** The house and its contents */
 class World {
 public:
@@ -68,6 +78,12 @@ public:
 	int getObjectKind(int number) const { return number >= 0 && (uint)number < _objectKinds.size() ? _objectKinds[number] : -1; }
 	void setObjectKind(int number, int kind) { _objectKinds[number] = kind; }
 
+	const Common::Array<Line> &getLines() const { return _lines; }
+
+	/** Add a line to its group, or to a new one if the group is -1. Returns the group. */
+	int createLine(const Line &line);
+	void deleteLines(int group);
+
 	/** Update the rooms of the camera and of the objects */
 	void updateRooms();
 
@@ -82,6 +98,7 @@ private:
 	Common::Array<Common::SharedPtr<Model> > _models;
 	Common::Array<Common::SharedPtr<Object> > _objects;
 	Common::Array<int> _objectKinds;
+	Common::Array<Line> _lines;
 	int _nextSerial;
 };
 

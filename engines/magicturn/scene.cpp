@@ -20,6 +20,8 @@
  */
 
 #include "common/algorithm.h"
+#include "common/file.h"
+#include "common/textconsole.h"
 
 #include "magicturn/scene.h"
 
@@ -28,9 +30,10 @@ namespace MagicTurn {
 static const float kFarClipPlane = 150000.0f; // The sky is a very large box
 
 Scene::Scene(Renderer &gfx, const World &world, MaterialManager &materialManager) :
-		_gfx(gfx), _world(world), _house(world.getHouse()), _materialManager(materialManager),
+		_gfx(gfx), _world(world), _house(world.getHouse()), _materialManager(materialManager), _rnd("magicturn_scene"),
 		_lightMaps(world.getHouseModel(), gfx), _modelParams("dobjparm.txt"), _nearClipPlane(0.0f), _stepCount(0) {
 	loadHouseNodes();
+	loadGlows();
 }
 
 void Scene::loadHouseNodes() {
@@ -61,6 +64,34 @@ void Scene::loadHouseNodes() {
 	}
 }
 
+void Scene::loadGlows() {
+	Common::File file;
+	if (!file.open("glows.txt"))
+		error("Could not open glows.txt");
+
+	// Example: "glow0 x=-1945, y=-985, z=985, glow_size=250, obj_size=300, bright=130, parent=svetl02"
+	while (!file.eos()) {
+		const Common::String line = file.readLine();
+		float x, y, z;
+		int brightness;
+		char lamp[32];
+		Glow glow;
+		if (sscanf(line.c_str(), "glow%*d x=%f , y=%f , z=%f , glow_size=%f , obj_size=%f , bright=%d , parent=%31s",
+				&x, &y, &z, &glow.size, &glow.lampSize, &brightness, lamp) != 7)
+			continue;
+		glow.position.set(x, y, z);
+		glow.color = Color::fromBrightness(brightness);
+		glow.drawn = false;
+		const Common::Array<Model::Node> &nodes = _world.getHouseModel().getNodes();
+		glow.lampNode = 0;
+		while (glow.lampNode < nodes.size() && !nodes[glow.lampNode].name.equalsIgnoreCase(lamp))
+			glow.lampNode++;
+		if (glow.lampNode == nodes.size())
+			error("Could not find lamp %s in the house", lamp);
+		_glows.push_back(glow);
+	}
+}
+
 void Scene::draw(const Camera &camera, uint stepCount) {
 	const float kNearClipPlane = 4.9f;
 	const float kGardenNearClipPlane = 100.0f;
@@ -68,6 +99,8 @@ void Scene::draw(const Camera &camera, uint stepCount) {
 	_stepCount = stepCount;
 	for (HouseNode &houseNode : _houseNodes)
 		houseNode.drawn = false;
+	for (Glow &glow : _glows)
+		glow.drawn = false;
 
 	const int cameraRoom = _camera.getObject().room;
 	const bool isInGarden = cameraRoom == _house.getGarden();
@@ -95,6 +128,7 @@ void Scene::draw(const Camera &camera, uint stepCount) {
 		drawRoom(portals[i]->room, portalRects[i], true);
 	_roomStack.clear();
 	if (!isInGarden) {
+		drawGlows();
 		drawTransparentTriangles();
 		_gfx.clearDepthBuffer();
 		setupCamera(kNearClipPlane);
@@ -102,7 +136,11 @@ void Scene::draw(const Camera &camera, uint stepCount) {
 
 	// Draw the room of the camera
 	drawRoom(cameraRoom, screenRect, false);
+	drawSparkle();
+	drawGlows();
 	drawTransparentTriangles();
+	drawLines();
+	drawNearGlows();
 }
 
 void Scene::setupCamera(float nearClipPlane) {
@@ -325,6 +363,7 @@ void Scene::drawObjectNode(const Object &object, const Model &model, int node, i
 				continue;
 			const float specular = light->computeSpecular(normals[j], material);
 			_specularColors[j] = Color::fromBrightness(specular, material.opacity);
+			updateSparkle(object, &positions[j], matrix, specular, material.sparkleInterval);
 		}
 
 		RenderState state = getRenderState(material, batch, &object);
@@ -414,6 +453,140 @@ void Scene::drawTransparentTriangles() {
 		_gfx.drawTriangles(triangle.state, vertices, indices, ARRAYSIZE(indices));
 	}
 	_transparentTriangles.clear();
+}
+
+/** Draw the glows as billboards, slightly in front of their lamps */
+void Scene::drawGlows() {
+	const float kMinDistanceFactor = 1.6f;
+	const Math::Vector2d texCoords[] = {
+		Math::Vector2d(0, 0),
+		Math::Vector2d(1, 0),
+		Math::Vector2d(1, 1),
+		Math::Vector2d(0, 1)
+	};
+	const uint16 indices[] = {0, 2, 1, 3, 2, 0};
+	for (Glow &glow : _glows) {
+		const Math::Vector3d toCamera = _camera.getPosition() - glow.position;
+		const float distance = toCamera.getMagnitude();
+		if (glow.drawn || !_houseNodes[glow.lampNode].drawn || distance <= glow.lampSize * kMinDistanceFactor)
+			continue;
+		glow.drawn = true;
+
+		const Math::Vector3d center = glow.position + toCamera * (glow.lampSize / distance);
+		const float size = glow.size * (distance - glow.lampSize) / distance;
+		Math::Vector3d positions[4];
+		Color colors[4];
+		for (int i = 0; i < 4; i++) {
+			const Math::Vector2d corner = (texCoords[i] - Math::Vector2d(0.5f, 0.5f)) * size;
+			positions[i] = center + _camera.getObject().toWorldSpace(Math::Vector3d(corner.getX(), corner.getY(), 0.0f));
+			colors[i] = glow.color;
+		}
+		const RenderState state(_materialManager.getTexture("GLOW.0"), kBlendAdditive, true);
+		drawTriangles(state, {positions, texCoords, colors, nullptr}, Math::Matrix4(), indices, ARRAYSIZE(indices));
+	}
+}
+
+/** Draw the glows of the lamps that are too close to the camera, on top of everything else */
+void Scene::drawNearGlows() {
+	const float kMinDepth = 50.0f;
+	for (const Glow &glow : _glows) {
+		const float depth = _camera.worldToCamera(glow.position).z();
+		if (glow.drawn || !_houseNodes[glow.lampNode].drawn || depth < kMinDepth)
+			continue;
+		const Math::Vector2d center = _camera.worldToScreen(glow.position);
+		const float radius = glow.size / 2.0f * Camera::getFocalLength() / depth;
+		const Math::Vector2d extent(radius, radius);
+		const Math::Rect2d texRect(Math::Vector2d(0, 0), Math::Vector2d(1, 1));
+		const RenderState state(_materialManager.getTexture("GLOW.0"), kBlendAdditive);
+		_gfx.setupCameraOrtho();
+		_gfx.drawRect2D(state, Math::Rect2d(center - extent, center + extent), texRect, glow.color);
+	}
+}
+
+/** Draw the lines as billboards with a constant width on the screen */
+void Scene::drawLines() {
+	const float kWidth = 0.002f;
+	const Math::Vector2d texCoords[4];
+	const uint16 indices[] = {0, 1, 2, 0, 2, 3};
+	const RenderState state(nullptr, kBlendNone, true);
+	_gfx.setModelMatrix(Math::Matrix4());
+	for (const Line &line : _world.getLines()) {
+		if (line.group == -1 || line.start == line.end)
+			continue;
+		Math::Vector3d positions[4];
+		for (int i = 0; i < 2; i++) {
+			const Math::Vector3d &end = i == 0 ? line.start : line.end;
+			Math::Vector3d side = Math::Vector3d::crossProduct(line.start - line.end, end - _camera.getPosition());
+			side.normalize();
+			side = side * (end.getDistanceTo(_camera.getPosition()) * kWidth / 2.0f);
+			positions[i == 0 ? 0 : 3] = end + side;
+			positions[i == 0 ? 1 : 2] = end - side;
+		}
+		const Color color = Color::fromRGB(line.color);
+		const Color colors[] = {color, color, color, color};
+		_gfx.drawTriangles(state, {positions, texCoords, colors, nullptr}, indices, ARRAYSIZE(indices));
+	}
+}
+
+/** Maybe start a sparkle on a vertex, and update the position of the current one */
+void Scene::updateSparkle(const Object &object, const Math::Vector3d *vertex, const Math::Matrix4 &matrix, float specular,
+		int interval) {
+	const float kMinSpecular = 71.0f;
+	const uint kProbability = 50;
+	const uint kStepsPerInterval = 48;
+	if (!_sparkle.active) {
+		if (interval == 0 || specular < kMinSpecular || _stepCount - _sparkle.start <= _sparkle.interval)
+			return;
+		if (_rnd.getRandomNumber(kProbability - 1) != 0)
+			return;
+		_sparkle.active = true;
+		_sparkle.start = _stepCount;
+		_sparkle.interval = interval * kStepsPerInterval;
+		_sparkle.angle = 0.0f;
+		_sparkle.objectSerial = object.serial;
+		_sparkle.vertex = vertex;
+	}
+	if (_sparkle.objectSerial == object.serial && _sparkle.vertex == vertex) {
+		_sparkle.position = *vertex;
+		matrix.transform(&_sparkle.position, true);
+	}
+}
+
+/** Draw the sparkle, which grows and then shrinks. There is a model for each size. */
+void Scene::drawSparkle() {
+	const uint kDuration = 300;
+	const uint kStepsPerSize = 20;
+	const uint kMaxSize = 4;
+	const uint kLongInterval = 3000;
+	const int kSmallestModel = 244;
+	const float kSpin = 0.0015f;
+	if (!_sparkle.active)
+		return;
+	const uint time = _stepCount - _sparkle.start;
+	if (time > kDuration) {
+		_sparkle.active = false;
+		_sparkle.start = _stepCount;
+		return;
+	}
+	_sparkle.angle += time * kSpin;
+	uint size = MIN(MIN(time, kDuration - time) / kStepsPerSize, kMaxSize);
+	if (_sparkle.interval > kLongInterval)
+		size = MIN<uint>(size, 1);
+
+	Object star;
+	star.model = kSmallestModel - size;
+	star.position = _sparkle.position;
+	star.setAngles(star.getAnglesTo(_camera.getPosition(), Math::Vector3d(0.0f, 1.0f, 0.0f)));
+	star.rotate(Math::Vector3d(0.0f, 0.0f, _sparkle.angle));
+	const Model *model = _world.getModel(star.model);
+	if (!model)
+		return;
+	Common::Array<Math::Matrix4> pose;
+	model->getPose(0, pose);
+	for (uint i = 0; i < pose.size(); i++) {
+		if (model->getNodes()[i].meshes[0] != Model::kNone)
+			drawObjectNode(star, *model, i, 0, star.getMatrix() * pose[i], nullptr);
+	}
 }
 
 } // End of namespace MagicTurn

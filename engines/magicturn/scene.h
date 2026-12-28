@@ -23,6 +23,7 @@
 #define MAGICTURN_SCENE_H
 
 #include "common/array.h"
+#include "common/random.h"
 #include "common/rect.h"
 
 #include "magicturn/camera.h"
@@ -51,6 +52,29 @@ private:
 		bool drawn; // In this frame
 	};
 
+	/** The glow around a lamp */
+	struct Glow {
+		Math::Vector3d position;
+		float size;
+		float lampSize;
+		Color color;
+		uint lampNode;
+		bool drawn; // In this frame
+	};
+
+	/** The star that sometimes appears on a specular highlight, there is at most one at a time */
+	struct Sparkle {
+		bool active;
+		uint start;    // Step count when it appeared, or when the previous one disappeared
+		uint interval; // Minimum time before the next one, in steps
+		float angle;
+		int objectSerial;
+		const Math::Vector3d *vertex; // Of the model
+		Math::Vector3d position;
+
+		Sparkle() : active(false), start(0), interval(0), angle(0.0f), objectSerial(-1), vertex(nullptr) {}
+	};
+
 	struct TransparentTriangle {
 		RenderState state;
 		float depth;
@@ -66,6 +90,7 @@ private:
 	};
 
 	void loadHouseNodes();
+	void loadGlows();
 
 	void setupCamera(float nearClipPlane);
 	void drawRoom(int number, const Common::Rect &rect, bool followPortals);
@@ -86,14 +111,24 @@ private:
 			uint indexCount, bool isBackground = false);
 	void drawTransparentTriangles();
 
+	void drawGlows();
+	void drawNearGlows();
+	void drawLines();
+	void updateSparkle(const Object &object, const Math::Vector3d *vertex, const Math::Matrix4 &matrix, float specular,
+			int interval);
+	void drawSparkle();
+
 	Renderer &_gfx;
 	const World &_world;
 	const House &_house;
 	MaterialManager &_materialManager;
+	Common::RandomSource _rnd; // The one of the game must not depend on how many frames are drawn
 	LightManager _lightManager;
 	LightMaps _lightMaps;
 	ObjParamManager _modelParams;
 	Common::Array<HouseNode> _houseNodes;
+	Common::Array<Glow> _glows;
+	Sparkle _sparkle;
 
 	// State of the current frame
 	Camera _camera;

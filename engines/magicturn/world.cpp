@@ -91,6 +91,25 @@ void World::deleteObject(int number) {
 	_objects[number].reset();
 }
 
+int World::createLine(const Line &line) {
+	uint index = 0;
+	while (index < _lines.size() && _lines[index].group >= 0)
+		index++;
+	if (index == _lines.size())
+		_lines.push_back(Line());
+	_lines[index] = line;
+	if (line.group < 0)
+		_lines[index].group = index;
+	return _lines[index].group;
+}
+
+void World::deleteLines(int group) {
+	for (Line &line : _lines) {
+		if (line.group == group)
+			line.group = -1;
+	}
+}
+
 void World::updateRooms() {
 	for (uint i = kCamera; i < _objects.size(); i++) {
 		if (_objects[i])
