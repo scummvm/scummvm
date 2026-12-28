@@ -285,7 +285,7 @@ static void room_311_parser() {
 			g_sequence_ids[1] = kernel_seq_stamp(g_sprite_ids[1], false, 1);
 			kernel_seq_loc(g_sequence_ids[1], 165, 76);
 			kernel_seq_depth(g_sequence_ids[1], 1);
-			kernel_timing_trigger(15, 7);
+			kernel_timing_trigger(48, 7);
 			break;
 
 		case 7:

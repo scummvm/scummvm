@@ -116,7 +116,7 @@ static void room_406_daemon() {
 	if (kernel.trigger == 70) {
 		player.clock = kernel.clock + player.frame_delay;
 		player.walker_visible = true;
-		g_sequence_ids[1] = kernel_seq_pingpong(g_sprite_ids[1], false, 4, 0, 0, 1);
+		g_sequence_ids[1] = kernel_seq_backward(g_sprite_ids[1], false, 4, 0, 0, 1);
 		kernel_seq_trigger(g_sequence_ids[1], KERNEL_TRIGGER_EXPIRE, 0, 71);
 		g_engine->_soundManager->command(19, 0);
 	}

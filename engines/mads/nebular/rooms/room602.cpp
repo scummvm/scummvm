@@ -150,7 +150,7 @@ static void handleSafeActions() {
 			else
 				local._lastSpriteIdx = g_sprite_ids[3];
 
-			local._lastSequenceIdx = kernel_seq_pingpong(local._lastSpriteIdx, false, 12, 0, 0, 1);
+			local._lastSequenceIdx = kernel_seq_backward(local._lastSpriteIdx, false, 12, 0, 0, 1);
 			kernel_seq_depth(local._lastSequenceIdx, 14);
 			if (object[OBJ_DOOR_KEY].location == room_id)
 				kernel_flip_hotspot(words_door_key, false);

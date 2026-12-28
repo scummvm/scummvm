@@ -38,7 +38,7 @@ static void room_366_init() {
 
 static void room_366_parser() {
 	if (player_said_2(return_to, air_shaft))
-		new_room = 302;
+		new_room = 313;
 	else if (player_said_2(open, grate)) {
 		if (player_has_been_in_room(316))
 			text_show(36612);

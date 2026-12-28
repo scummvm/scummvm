@@ -72,7 +72,7 @@ static void room_102_init() {
 	g_sprite_ids[13] = kernel_load_series(kernel_name('x', 0), 0);
 
 	g_sequence_ids[1] = kernel_seq_pingpong(g_sprite_ids[1], false, 8, 0, 0, 0);
-	g_sequence_ids[2] = kernel_seq_forward(g_sprite_ids[2], false, 170, 6, 1, 0);
+	g_sequence_ids[2] = kernel_seq_forward(g_sprite_ids[2], false, 17, 6, 1, 0);
 	g_sequence_ids[3] = kernel_seq_forward(g_sprite_ids[3], false, 11, 3, 2, 0);
 	g_sequence_ids[4] = kernel_seq_forward(g_sprite_ids[4], false, 4, 0, 1, 0);
 	g_sequence_ids[5] = kernel_seq_forward(g_sprite_ids[5], false, 3, 5, 0, 0);
@@ -285,7 +285,7 @@ static void room_102_parser() {
 
 	if (player_said_2(look, refrigerator) || player_said_2(open, refrigerator)) {
 		if (object_is_here(OBJ_BURGER))
-			text_show(10230);
+			text_show(10214);
 		else
 			text_show(10229);
 

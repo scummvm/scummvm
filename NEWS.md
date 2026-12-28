@@ -71,6 +71,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Fix crash entering the elevator in Rex Nebular room 701.
    - Fix text spacing on platforms where char is unsigned.
    - Add upper bound check for save slots.
+   - Fix animations, text, sounds and timing that differed from the original in Rex Nebular.
 
  MM:
    - Integrated Dragoo84's M&M1 Bugfix and Enhanced Mode improvements pack.

@@ -62,7 +62,7 @@ static void handleWinchMovement() {
 			global[kBoatRaised] = false;
 		} else {
 			kernel_seq_delete(g_sequence_ids[2]);
-			g_sequence_ids[2] = kernel_seq_pingpong(g_sprite_ids[2], false, 17, 0, 0, 9);
+			g_sequence_ids[2] = kernel_seq_backward(g_sprite_ids[2], false, 17, 0, 0, 9);
 			g_engine->_soundManager->command(18, 0);
 		}
 		kernel_seq_depth(g_sequence_ids[2], 1);

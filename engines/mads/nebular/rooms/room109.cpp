@@ -339,7 +339,7 @@ static void room_109_parser() {
 
 								if (global[kHoovicFishEaten] >= threshold) {
 									int randVal = g_engine->getRandomNumber(83, 84);
-									kernel_message_add(quote_string(kernel.quotes, randVal), 230, 24, 0xFDFC, 120, 0, 0);
+									kernel_message_add(quote_string(kernel.quotes, randVal), 230, 34, 0xFDFC, 120, 0, 0);
 									global[kHoovicFishEaten] = 0;
 									global[kHoovicSated] = 1;
 									kernel_load_variant(1);

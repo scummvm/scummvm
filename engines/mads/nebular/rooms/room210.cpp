@@ -1019,7 +1019,7 @@ static void room_210_parser() {
 			kernel_seq_delete(g_sequence_ids[1]);
 			player.commands_allowed = false;
 			player.facing = FACING_NORTH;
-			g_sequence_ids[1] = kernel_seq_forward(g_sprite_ids[1], false, 12, 1, 0, 0);
+			g_sequence_ids[1] = kernel_seq_forward(g_sprite_ids[1], false, 12, 0, 0, 1);
 			kernel_seq_depth(g_sequence_ids[1], 5);
 			kernel_seq_trigger(g_sequence_ids[1], KERNEL_TRIGGER_EXPIRE, 0, 1);
 			player.commands_allowed = false;

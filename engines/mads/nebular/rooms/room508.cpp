@@ -53,9 +53,9 @@ static void room_508_init() {
 	}
 
 	if (!global[kLaserOn]) {
-		g_sequence_ids[3] = kernel_seq_stamp(g_sprite_ids[3], false, -2);
+		g_sequence_ids[3] = kernel_seq_stamp(g_sprite_ids[3], false, -1);
 		kernel_seq_depth(g_sequence_ids[3], 8);
-		g_sequence_ids[5] = kernel_seq_stamp(g_sprite_ids[5], false, -2);
+		g_sequence_ids[5] = kernel_seq_stamp(g_sprite_ids[5], false, -1);
 		int idx = kernel_add_dynamic(words_spinach_patch_doll, words_walkto, 0, g_sequence_ids[5], 0, 0, 0, 0);
 		kernel_dynamic_walk(idx, 57, 116, FACING_NORTHEAST);
 		kernel_flip_hotspot(words_hole, false);

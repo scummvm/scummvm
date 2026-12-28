@@ -303,7 +303,7 @@ static void room_202_daemon() {
 	break;
 	case 93:
 	{
-		global[kLadderBroken] = false;
+		global[kLadderBroken] = true;
 		g_sequence_ids[5] = kernel_seq_forward(g_sprite_ids[5], false, 6, 0, 0, 0);
 		kernel_flip_hotspot(words_ladder, false);
 		int idx = kernel_add_dynamic(words_broken_ladder, words_walkto, 0, g_sequence_ids[5], 0, 0, 0, 0);

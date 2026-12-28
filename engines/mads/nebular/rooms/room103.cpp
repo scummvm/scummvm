@@ -133,7 +133,7 @@ static void room_103_daemon() {
 	{
 		Common::Point pt = Common::Point(player.x, player.y);
 		int dist = Math::hypotenuse(pt.x - 266, pt.y - 81);
-		g_engine->_soundManager->command(27, (dist * -127 / 378) + 127);
+		g_engine->_soundManager->command(26, (dist * -127 / 378) + 127);
 	}
 	break;
 
@@ -318,7 +318,7 @@ static void room_103_parser() {
 		text_show(10312);
 	else if (player_said_2(open, furnace))
 		text_show(10313);
-	else if (player_said_2(close, auxiliary_power))
+	else if (player_said_2(close, furnace))
 		text_show(10314);
 	else if (player_said_2(look, shield_generator))
 		text_show(10315);

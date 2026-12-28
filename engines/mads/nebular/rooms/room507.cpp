@@ -76,7 +76,7 @@ static void room_507_parser() {
 			case 1:
 				kernel_seq_delete(g_sequence_ids[1]);
 				kernel_delete_dynamic(local._penlightHotspotId);
-				g_engine->_soundManager->command(27, 0);
+				g_engine->_soundManager->command(9, 0);
 				inter_give_to_player(OBJ_PENLIGHT);
 				object_examine(OBJ_PENLIGHT, 50730, 0);
 				break;

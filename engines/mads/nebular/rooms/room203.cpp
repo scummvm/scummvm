@@ -141,7 +141,7 @@ static void room_203_parser() {
 	} else if (player_said_2(look, grassy_field)) {
 		text_show(20305);
 	} else if (player_said_2(look, boulders)) {
-		text_show(20305);
+		text_show(20306);
 	} else
 		return;
 

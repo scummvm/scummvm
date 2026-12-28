@@ -50,7 +50,7 @@ static Scratch local;
 static void putArmDown(bool corridorExit, bool doorwayExit) {
 	switch (kernel.trigger) {
 	case 0:
-		kernel_message_add(quote_string(kernel.quotes, 0xFF), 0, 0, 0x1110, 120, 0, 34);
+		kernel_message_add(quote_string(kernel.quotes, 0xFF), 0, 0, 0x1110, 60, 0, 34);
 		kernel_timing_trigger(48, 1);
 		break;
 

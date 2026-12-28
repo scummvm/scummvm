@@ -57,7 +57,7 @@ static void room_201_init() {
 	if ((previous_room == 202) || (previous_room == KERNEL_STARTING_GAME)) {
 		player.x = 165;
 		player.y = 152;
-	} else {
+	} else if (previous_room != KERNEL_RESTORING_GAME) {
 		player.x = 223;
 		player.y = 149;
 		player.facing = FACING_SOUTH;

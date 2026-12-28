@@ -508,7 +508,7 @@ static void room_411_pre_parser() {
 	if (player_said_2(look, formaldehyde) && (object_is_here(OBJ_FORMALDEHYDE)))
 		player.need_to_walk = true;
 
-	if (player_said_2(look, explosives) || player_said_2(look, kettle) || player_said_2(look, mishap) ||
+	if (player_said_2(look, explosives) || player_said_2(look, kettle) || player_said_2(look, mishap2) ||
 		player_said_2(look, alcove) || player_said_2(look, sink) || player_said_2(put, sink) ||
 		player_said_2(look, experiment) || player_said_2(look, drawing_board))
 		player.need_to_walk = true;
@@ -754,7 +754,7 @@ static void room_411_parser() {
 		text_show(41128);
 	else if (player_said_2(look, control_panel))
 		text_show(41129);
-	else if (player_said_2(look, mishap))
+	else if (player_said_2(look, mishap2))
 		text_show(41130);
 	else if (player_said_2(look, corridor_to_south))
 		text_show(41131);

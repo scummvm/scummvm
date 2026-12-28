@@ -443,14 +443,14 @@ static void room_316_parser() {
 			g_sequence_ids[1] = kernel_seq_forward(g_sprite_ids[1], false, 7, 0, 0, 0);
 			kernel_seq_range(g_sequence_ids[1], -2, -2);
 			kernel_seq_depth(g_sequence_ids[1], 2);
-			kernel_timing_trigger(48, 4);
+			kernel_timing_trigger(90, 4);
 			break;
 
 		case 3:
 			g_sequence_ids[2] = kernel_seq_forward(g_sprite_ids[2], false, 7, 0, 0, 0);
 			kernel_seq_range(g_sequence_ids[2], -2, -2);
 			kernel_seq_depth(g_sequence_ids[2], 2);
-			kernel_timing_trigger(48, 4);
+			kernel_timing_trigger(90, 4);
 			break;
 
 		case 4:

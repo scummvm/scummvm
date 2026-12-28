@@ -262,7 +262,7 @@ static void room_208_parser() {
 			new_room = 203;
 		else if (kernel.trigger == 0) {
 			player.commands_allowed = false;
-			int msgIndex = kernel_message_add(quote_string(kernel.quotes, 70), 0, 0, 0x1110, 120, 1, 34);
+			int msgIndex = kernel_message_add(quote_string(kernel.quotes, 70), 0, 0, 0x1110, 60, 1, 34);
 			kernel_message_teletype(msgIndex, 4, true);
 		} else if (kernel.trigger == 1)
 			new_room = 203;

@@ -220,7 +220,7 @@ static void room_309_daemon() {
 			g_sequence_ids[3] = kernel_seq_pingpong(g_sprite_ids[3], false, 90, 0, 0, 0);
 			kernel_seq_range(g_sequence_ids[3], 29, 30);
 			kernel_seq_depth(g_sequence_ids[3], 11);
-			int idx = kernel_message_add(quote_string(kernel.quotes, 247), 15, 46, 0xFDFC, 120, 0, 0);
+			int idx = kernel_message_add(quote_string(kernel.quotes, 247), 105, 46, 0xFDFC, 120, 0, 0);
 			kernel_message_teletype(idx, 2, true);
 			kernel_timing_trigger(120, 78);
 		}

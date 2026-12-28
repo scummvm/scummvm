@@ -51,7 +51,7 @@ static void room_207_init() {
 	g_sprite_ids[6] = kernel_load_series(kernel_name('e', 1), 0);
 	g_sprite_ids[7] = kernel_load_series(kernel_name('g', 1), 0);
 	g_sprite_ids[8] = kernel_load_series(kernel_name('g', 0), 0);
-	g_sequence_ids[5] = kernel_seq_forward(g_sprite_ids[5], false, 7, 0, 0, 0);
+	g_sequence_ids[5] = kernel_seq_forward(g_sprite_ids[5], false, 5, 0, 0, 0);
 	kernel_seq_depth(g_sequence_ids[5], 7);
 
 	int var2;

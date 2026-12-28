@@ -202,7 +202,7 @@ static void room_512_parser() {
 			player.walker_visible = true;
 			if (!object_is_here(OBJ_PADLOCK_KEY) || game.difficulty == DIFFICULTY_EASY) {
 				kernel_seq_delete(g_sequence_ids[3]);
-				g_sequence_ids[3] = kernel_seq_pingpong(g_sprite_ids[3], false, 12, 0, 0, 1);
+				g_sequence_ids[3] = kernel_seq_backward(g_sprite_ids[3], false, 12, 0, 0, 1);
 				kernel_seq_depth(g_sequence_ids[3], 3);
 				kernel_seq_trigger(g_sequence_ids[3], KERNEL_TRIGGER_EXPIRE, 0, 2);
 			} else {

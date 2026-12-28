@@ -137,7 +137,7 @@ static void room_601_parser() {
 			text_show(60111);
 	} else if (player_said_2(look, car))
 		text_show(60112);
-	else if (player_said_2(look, papers))
+	else if (player_said_2(look, coliseum))
 		text_show(60113);
 	else if (player_said_2(look, building))
 		text_show(60114);
