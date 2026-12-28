@@ -46,9 +46,12 @@ Common::String MagicTurnEngine::getGameId() const {
 }
 
 bool MagicTurnEngine::hasFeature(EngineFeature f) const {
+	// The TinyGL renderer does not support arbitrary resolutions for now
+	const bool softRenderer = determineRendererType() == Graphics::kRendererTypeTinyGL;
+
 	return (f == kSupportsReturnToLauncher) ||
 		(f == kSupportsChangingOptionsDuringRuntime) ||
-		(f == kSupportsArbitraryResolutions);
+		(f == kSupportsArbitraryResolutions && !softRenderer);
 }
 
 Common::Error MagicTurnEngine::run() {

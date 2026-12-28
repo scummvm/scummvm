@@ -135,6 +135,7 @@ Graphics::RendererType determineRendererType();
 
 Renderer *createRenderer(OSystem *system);
 Renderer *CreateGfxOpenGLShader(OSystem *system);
+Renderer *CreateGfxTinyGL(OSystem *system);
 
 } // End of namespace MagicTurn
 

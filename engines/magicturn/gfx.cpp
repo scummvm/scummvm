@@ -62,16 +62,27 @@ Graphics::RendererType determineRendererType() {
 #if defined(USE_OPENGL_SHADERS)
 			Graphics::kRendererTypeOpenGLShaders |
 #endif
+#if defined(USE_TINYGL)
+			Graphics::kRendererTypeTinyGL |
+#endif
 			0);
 }
 
 Renderer *createRenderer(OSystem *system) {
 	const Graphics::RendererType rendererType = determineRendererType();
-	initGraphics3d(Renderer::kOriginalWidth, Renderer::kOriginalHeight);
+	const bool isAccelerated = rendererType != Graphics::kRendererTypeTinyGL;
+	if (isAccelerated)
+		initGraphics3d(Renderer::kOriginalWidth, Renderer::kOriginalHeight);
+	else
+		initGraphics(Renderer::kOriginalWidth, Renderer::kOriginalHeight, nullptr);
 
 #if defined(USE_OPENGL_SHADERS)
 	if (rendererType == Graphics::kRendererTypeOpenGLShaders)
 		return CreateGfxOpenGLShader(system);
+#endif
+#if defined(USE_TINYGL)
+	if (rendererType == Graphics::kRendererTypeTinyGL)
+		return CreateGfxTinyGL(system);
 #endif
 	error("Unable to create a renderer");
 }

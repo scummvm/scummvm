@@ -6,6 +6,12 @@ MODULE_OBJS := \
 	metaengine.o \
 	nresarchive.o
 
+ifdef USE_TINYGL
+MODULE_OBJS += \
+	gfx_tinygl.o \
+	gfx_tinygl_texture.o
+endif
+
 ifdef USE_OPENGL_SHADERS
 MODULE_OBJS += \
 	gfx_opengl_shaders.o \
