@@ -13,6 +13,7 @@ MODULE_OBJS := \
 	prodos.o \
 	quicktime.o \
 	spectrum_tape.o \
+	swf.o \
 	winexe.o \
 	winexe_ne.o \
 	winexe_pe.o \
