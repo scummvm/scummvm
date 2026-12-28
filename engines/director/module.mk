@@ -253,6 +253,7 @@ MODULE_OBJS = \
 	lingo/xtras/a/audio.o \
 	lingo/xtras/b/border.o \
 	lingo/xtras/b/budapi.o \
+	lingo/xtras/c/capslock.o \
 	lingo/xtras/d/datetime.o \
 	lingo/xtras/d/directos.o \
 	lingo/xtras/d/directsound.o \
