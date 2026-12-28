@@ -420,6 +420,7 @@ MODULE_OBJS = \
 	tnbt/graphics.o \
 	tnbt/room.o \
 	tnbt/statistics.o \
+	tnbt/summary.o \
 	tnbt/text.o \
 	tnbt/ui.o \
 	tnbt/video.o \
