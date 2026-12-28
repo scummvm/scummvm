@@ -35,7 +35,7 @@ class ManagedSurface;
 namespace TwinE {
 
 class TwinEEngine;
-struct ActorStruct;
+class ActorStruct;
 
 class Exterior {
 	static const int kCells = 64;

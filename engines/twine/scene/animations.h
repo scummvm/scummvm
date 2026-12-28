@@ -27,7 +27,7 @@
 
 namespace TwinE {
 
-struct ActorStruct;
+class ActorStruct;
 struct AnimTimerDataStruct;
 class BodyData;
 class TwinEEngine;
