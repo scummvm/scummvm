@@ -1930,7 +1930,8 @@ void Process::setTimer() {
 	int value = pop();
 	debug("setTimer %d", value);
 	_timer = value;
-	suspend();
+	if (_timer)
+		suspend();
 }
 
 void Process::stub231() {
