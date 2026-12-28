@@ -308,13 +308,10 @@ void ProgramParser_ns::parseInstruction() {
 		_tokens[0][1] = '\0';
 		ctxt.a = _vm->_location.findAnimation(&_tokens[0][2]);
 	} else
-	if (_tokens[1][1] == '.') {
-		_tokens[1][1] = '\0';
-		ctxt.a = _vm->_location.findAnimation(&_tokens[1][2]);
-	} else
 		ctxt.a = _program->_anim;
 
-	if (!ctxt.a) {
+	// skip instructions that refer to missing animations
+	if (!ctxt.a || (_tokens[1][1] == '.' && !_vm->_location.findAnimation(&_tokens[1][2]))) {
 		return;
 	}
 
