@@ -80,7 +80,6 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_currentFrameRate = 20;
 	_currentDigitalVideoTimeScale = 60;
 	_nextFrame = 0;
-	_currentLabel = 0;
 	_nextFrameTime = 0;
 	_nextFrameDelay = 0;
 	_frameTicks = 0;
@@ -283,40 +282,30 @@ void Score::setStartToLabel(Common::String &label) {
 }
 
 void Score::gotoLoop() {
-	// This command has the playback head continuously return to the first marker to the left and then loop back.
-	// If no marker are to the left of the playback head, the playback head continues to the right.
-	if (_labels == nullptr) {
-		_nextFrame = 1;
-		return;
-	} else {
-		_nextFrame = _currentLabel;
-	}
-
+	_nextFrame = getMarkerFrame(0);
 	_window->_skipFrameAdvance = true;
 }
 
-int Score::getCurrentLabelNumber() {
-	if (!_labels)
-		return 0;
+// The frame of a marker relative to the last one at or before the current frame. It is never
+// before the first marker or behind the last one, and 1 without markers.
+int Score::getMarkerFrame(int offset) {
+	if (!_labels || _labels->empty())
+		return 1;
 
-	int frame = 0;
+	const int count = _labels->size();
+	int current = -1;
+	while (current + 1 < count && _labels->begin()[current + 1]->number <= _curFrameNumber)
+		current++;
 
-	for (auto &i : *_labels) {
-		if (i->number <= _curFrameNumber)
-			frame = i->number;
-	}
-
-	return frame;
+	return _labels->begin()[CLIP<int64>((int64)current + offset, 0, count - 1)]->number;
 }
 
 void Score::gotoNext() {
-	// we can just try to use the current frame and get the next label
-	_nextFrame = getNextLabelNumber(_curFrameNumber);
+	_nextFrame = getMarkerFrame(1);
 }
 
 void Score::gotoPrevious() {
-	// we actually need the frame of the label prior to the most recent label.
-	_nextFrame = getPreviousLabelNumber(getCurrentLabelNumber());
+	_nextFrame = getMarkerFrame(-1);
 }
 
 int Score::getNextLabelNumber(int referenceFrame) {
@@ -331,25 +320,6 @@ int Score::getNextLabelNumber(int referenceFrame) {
 	// if no markers are to the right of the playback head,
 	// return the last marker
 	return _labels->back()->number;
-}
-
-int Score::getPreviousLabelNumber(int referenceFrame) {
-	if (_labels == nullptr || _labels->size() == 0)
-		return 0;
-
-	// One label
-	if (_labels->begin() == _labels->end())
-		return (*_labels->begin())->number;
-
-	Common::SortedArray<Label *>::iterator previous = _labels->begin();
-	Common::SortedArray<Label *>::iterator i;
-
-	for (i = (previous + 1); i != _labels->end(); ++i, ++previous) {
-		if ((*i)->number >= referenceFrame)
-			return (*previous)->number;
-	}
-
-	return 0;
 }
 
 void Score::startPlay() {
@@ -646,14 +616,6 @@ void Score::updateCurrentFrame() {
 			}
 
 			nextFrameNumberToLoad = 1;
-		}
-	}
-
-	if (_labels != nullptr) {
-		for (auto &i : *_labels) {
-			if (i->number == nextFrameNumberToLoad) {
-				_currentLabel = nextFrameNumberToLoad;
-			}
 		}
 	}
 

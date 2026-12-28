@@ -154,8 +154,7 @@ public:
 	void setSpriteCasts();
 	void applyActionKinds();
 
-	int getPreviousLabelNumber(int referenceFrame);
-	int getCurrentLabelNumber();
+	int getMarkerFrame(int offset);
 	int getNextLabelNumber(int referenceFrame);
 
 	uint16 getSpriteIDOfActiveWidget();
@@ -341,7 +340,6 @@ private:
 	Window *_window;
 
 	uint16 _nextFrame;
-	int _currentLabel;
 	DirectorSound *_soundManager;
 
 	// score frame number at the last film loop advance

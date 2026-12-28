@@ -296,20 +296,7 @@ int Lingo::func_marker(int m) 	{
 	if (!_vm->getCurrentMovie())
 		return 0;
 
-	Window *stage = _vm->getCurrentWindow();
-	Score *score = stage->getCurrentMovie()->getScore();
-	int labelNumber = score->getCurrentLabelNumber();
-	if (m != 0) {
-		if (m < 0) {
-			for (int marker = 0; marker > m; marker--)
-				labelNumber = score->getPreviousLabelNumber(labelNumber);
-		} else {
-			for (int marker = 0; marker < m; marker++)
-				labelNumber = score->getNextLabelNumber(labelNumber);
-		}
-	}
-
-	return labelNumber;
+	return _vm->getCurrentWindow()->getCurrentMovie()->getScore()->getMarkerFrame(m);
 }
 
 uint16 Lingo::func_label(Datum &label) {
