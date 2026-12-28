@@ -241,6 +241,7 @@
 #include "director/lingo/xtras/s/setmouse.h"
 #include "director/lingo/xtras/t/timextra.h"
 #include "director/lingo/xtras/u/unzipxtra.h"
+#include "director/lingo/xtras/v/v12dbe.h"
 #include "director/lingo/xtras/v/vlist.h"
 #include "director/lingo/xtras/x/xmlparser.h"
 #include "director/lingo/xtras/x/xsound.h"
@@ -577,6 +578,7 @@ static const struct XLibProto {
 	XLIBDEF(TimextraXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(UnitTestXObj,		kXObj,			400),	// D4
 	XLIBDEF(UnzipXtraXtra,			kXtraObj,					1000),	// D10
+	XLIBDEF(V12DbeXtra,					kXtraObj,					500),	// D5
 	XLIBDEF(VListXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(VMPresentXObj,		kXObj,			400),	// D4
 	XLIBDEF(VMisOnXFCN,			kXObj,			400),	// D4
