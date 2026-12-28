@@ -386,7 +386,7 @@ Common::Array<W3DContact> W3DWorld::findContacts() {
 		if (!node->collision.attached || !isInWorld(*node))
 			continue;
 		node->collision.current = getWorldTransform(*node);
-		const int index = find(_modelResources, node->resource);
+		const int index = find(_modelResources, node->resource, node->resourceIndex);
 		if (!node->collision.enabled || !node->collision.hasPrevious || index < 0)
 			continue;
 

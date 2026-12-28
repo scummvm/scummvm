@@ -1104,7 +1104,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !root || !world.isAncestor(*root, *node))
 			continue;
 
-		int index = W3DWorld::find(world._modelResources, node->resource);
+		int index = W3DWorld::find(world._modelResources, node->resource, node->resourceIndex);
 		if (index < 0)
 			continue;
 		W3DModelResource &model = *world._modelResources[index];

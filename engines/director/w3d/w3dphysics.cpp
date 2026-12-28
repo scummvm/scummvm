@@ -443,7 +443,7 @@ void PhysicsBody::setShape(const Common::SharedPtr<PhysicsShape> &newShape) {
 }
 
 bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped) {
-	const int index = W3DWorld::find(world._modelResources, node->resource);
+	const int index = W3DWorld::find(world._modelResources, node->resource, node->resourceIndex);
 	if (index < 0)
 		return false;
 

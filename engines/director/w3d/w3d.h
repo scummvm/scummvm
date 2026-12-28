@@ -524,6 +524,7 @@ struct W3DNode : public W3DItem {
 	Math::Vector3d pointAtUp = Math::Vector3d(0, 1, 0);
 
 	Common::String resource;		// Light or model resource
+	mutable int parentIndex = -1, resourceIndex = -1;	// Where they were found the last time
 	Common::String style;
 	Common::String shader;
 	uint visibility = 0;			// 1: front, 2: back
@@ -791,10 +792,17 @@ public:
 				return i;
 		return -1;
 	}
+	// The same, but it looks at the last place first
+	template<typename T>
+	static int find(const List<T> &items, const Common::String &name, int &last) {
+		if ((uint)last >= items.size() || !items[last]->name.equalsIgnoreCase(name))
+			last = find(items, name);
+		return last;
+	}
 	W3DMaterial *getMaterial(const W3DShader &shader);
 	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
 	W3DModelResource *getModelResource(const W3DNode &node) const {	// nullptr if there is none
-		const int index = find(_modelResources, node.resource);
+		const int index = find(_modelResources, node.resource, node.resourceIndex);
 		return index >= 0 ? _modelResources[index].get() : nullptr;
 	}
 	bool isInWorld(const W3DNode &node) const;

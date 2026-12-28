@@ -106,7 +106,7 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 	direction.normalize();
 
 	for (auto &node : _nodes) {
-		const int index = node->type == kW3DNodeModel ? find(_modelResources, node->resource) : -1;
+		const int index = node->type == kW3DNodeModel ? find(_modelResources, node->resource, node->resourceIndex) : -1;
 		if (index < 0 || (root ? node.get() == root || !isAncestor(*root, *node) : !isInWorld(*node)))
 			continue;
 		W3DModelResource &resource = *_modelResources[index];

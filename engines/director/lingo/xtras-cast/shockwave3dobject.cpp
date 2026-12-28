@@ -979,9 +979,12 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeSymbol(static_cast<const W3DTexture &>(*_item).renderFormat.c_str());
 	case kTextureWidth:
 	case kTextureHeight: {
+		const W3DTexture &texture = static_cast<const W3DTexture &>(*_item);
+		if (texture.image)	// Movies ask for it in each frame, don't copy the image for that
+			return Datum(MAX((proto->prop == kTextureWidth ? texture.image->w : texture.image->h) >> texture.scaledDown, 1));
 		bool hasAlpha;
 		int size = 0;
-		if (Graphics::Surface *image = static_cast<const W3DTexture &>(*_item).decode(hasAlpha)) {
+		if (Graphics::Surface *image = texture.decode(hasAlpha)) {
 			size = proto->prop == kTextureWidth ? image->w : image->h;
 			image->free();
 			delete image;

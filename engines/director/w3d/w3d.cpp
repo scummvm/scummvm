@@ -1106,7 +1106,7 @@ void W3DWorld::fillShaders() {
 		if (node->type != kW3DNodeModel)
 			continue;
 
-		int index = find(_modelResources, node->resource);
+		int index = find(_modelResources, node->resource, node->resourceIndex);
 		if (index >= 0)
 			for (auto &style : _modelResources[index]->styles)
 				if (style.name.equalsIgnoreCase(node->style))
@@ -1179,7 +1179,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 		}
 	}
 	if (node.type == kW3DNodeModel && isDeep) {
-		int index = find(_modelResources, node.resource);
+		int index = find(_modelResources, node.resource, node.resourceIndex);
 		if (index >= 0) {
 			Common::SharedPtr<W3DModelResource> resource(new W3DModelResource(*_modelResources[index]));
 			copy->resource = resource->name = getFreeName(_modelResources, resource->name);
@@ -1219,7 +1219,7 @@ void W3DWorld::updateMotions(uint32 time) {
 }
 
 float W3DWorld::getRadius(const W3DNode &node) const {
-	int index = find(_modelResources, node.resource);
+	int index = find(_modelResources, node.resource, node.resourceIndex);
 	if (index < 0)
 		return 0;
 	const Math::Matrix4 matrix = getWorldTransform(node);
@@ -1233,7 +1233,7 @@ float W3DWorld::getRadius(const W3DNode &node) const {
 float W3DWorld::getBoundingSphere(const W3DNode &node, Math::Vector3d &center) const {
 	float radius = -1;
 	center = Math::Vector3d();
-	const int index = node.type == kW3DNodeModel ? find(_modelResources, node.resource) : -1;
+	const int index = node.type == kW3DNodeModel ? find(_modelResources, node.resource, node.resourceIndex) : -1;
 	if (index >= 0) {
 		radius = getRadius(node);	// This also updates the center
 		center = _modelResources[index]->boundingCenter;
@@ -1260,12 +1260,12 @@ float W3DWorld::getBoundingSphere(const W3DNode &node, Math::Vector3d &center) c
 }
 
 void W3DWorld::updateSkeleton(W3DNode &node) {
-	int index = find(_modelResources, node.resource);
+	int index = find(_modelResources, node.resource, node.resourceIndex);
 	node.bonesPlayer.setSkeleton(index >= 0 ? _modelResources[index]->skeleton : Common::SharedPtr<W3DSkeleton>());
 }
 
 void W3DWorld::updateShaders(W3DNode &node) {
-	int index = find(_modelResources, node.resource);
+	int index = find(_modelResources, node.resource, node.resourceIndex);
 	uint old = node.shaders.size();
 	if (index < 0)
 		node.shaders.clear();
@@ -1373,7 +1373,7 @@ void W3DNode::setNextView(const W3DView &view) {
 }
 
 W3DNode *W3DWorld::getParent(const W3DNode &node) const {
-	int index = node.parent.empty() ? -1 : find(_nodes, node.parent);
+	int index = node.parent.empty() ? -1 : find(_nodes, node.parent, node.parentIndex);
 	return index >= 0 ? _nodes[index].get() : nullptr;
 }
 
