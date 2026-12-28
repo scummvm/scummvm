@@ -195,6 +195,7 @@
 #include "director/lingo/xtras/c/capslock.h"
 #include "director/lingo/xtras/d/directos.h"
 #include "director/lingo/xtras/d/directsound.h"
+#include "director/lingo/xtras/d/dirmmx.h"
 #include "director/lingo/xtras/d/displayres.h"
 #include "director/lingo/xtras/d/datetime.h"
 #include "director/lingo/xtras/d/dmfade.h"
@@ -434,6 +435,7 @@ static const struct XLibProto {
 	XLIBDEF(DateUtilXObj,		kXObj,			400),	// D4
 	XLIBDEF(DeveloperStack,		kXObj,			300),	// D3
 	XLIBDEF(DialogsXObj,		kXObj,			400),	// D4
+	XLIBDEF(DirMMXXtra,			kXtraObj,					600),	// D6
 	XLIBDEF(DirUtilXObj,		kXObj,			400),	// D4
 	XLIBDEF(DmFadeXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(DmPack1Xtra,		kXtraObj,		500),	// D5
