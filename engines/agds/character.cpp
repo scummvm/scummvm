@@ -182,6 +182,18 @@ void Character::notifyProcess(const Common::String &name) {
 	_processName = name;
 }
 
+bool Character::stopWaiting() {
+	if (_walkState == kWalkLeaving || _walkState == kWalkLeavePending) {
+		auto screen = _engine->getCurrentScreen();
+		RegionPtr region = screen ? screen->region() : RegionPtr();
+		if (_engine->activeCurtain() || !region || region->walkPointInside(_pos) < 1)
+			return false;
+		requestStop(-1);
+	}
+	_processName.clear();
+	return true;
+}
+
 // --- Walking (faithful reimplementation of the original state machine) ---
 
 static inline double wDistSq(Common::Point a, Common::Point b) {
@@ -229,7 +241,8 @@ void Character::checkTrapRegions() {
 	auto objects = screen->find(_pos);
 	for (auto &object : objects) {
 		auto region = object->getTrapRegion();
-		if (region && region->pointIn(_pos)) {
+		if (region && region->pointIn(_pos) &&
+			!_engine->hasProcess(object->getName(), object->getTrapHandler())) {
 			debug("starting trap process");
 			_engine->runProcess(object, object->getTrapHandler());
 		}

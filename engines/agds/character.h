@@ -227,6 +227,11 @@ public:
 	bool pointIn(Common::Point pos) const;
 
 	void notifyProcess(const Common::String &processName);
+	const Common::String &waitingProcess() const {
+		return _processName;
+	}
+	// stops the waiting process, returns false if it can't be stopped now
+	bool stopWaiting();
 	// leave: walk off-screen instead of stopping at the destination
 	bool moveTo(const Common::String &processName, Common::Point dst, int direction,
 				bool userMove = false, bool leave = false);

@@ -242,14 +242,9 @@ void AGDSEngine::runObject(const ObjectPtr &object) {
 }
 
 void AGDSEngine::runProcess(const ObjectPtr &object, uint ip) {
-	const auto &objectName = object->getName();
 	debug("starting process %s:%04x", object->getName().c_str(), ip);
 	for (uint i = 0; i < _processes.size(); ++i) {
 		auto &process = _processes[i];
-		if (ip != 0 && process && process->getName() == objectName && process->entryPoint() == ip) {
-			debug("found existing process, skipping...");
-			return;
-		}
 		if (!process) {
 			process = ProcessPtr(new Process(this, object, ip, version(), language()));
 			process->run();
@@ -257,6 +252,34 @@ void AGDSEngine::runProcess(const ObjectPtr &object, uint ip) {
 		}
 	}
 	error("process table exhausted");
+}
+
+bool AGDSEngine::hasProcess(const Common::String &name, uint ip) const {
+	for (auto &process : _processes) {
+		if (process && !process->finished() && process->getName() == name && process->entryPoint() == ip)
+			return true;
+	}
+	return false;
+}
+
+bool AGDSEngine::skipPreviousUserAction() {
+	if (!_currentCharacter || _currentCharacter->waitingProcess().empty())
+		return true;
+
+	const Common::String name = _currentCharacter->waitingProcess();
+	for (auto &process : _processes) {
+		if (!process || process->getName() != name || process->active() ||
+			!process->getObject()->isUserActionHandler(process->entryPoint()))
+			continue;
+
+		if (!_currentCharacter->waitingProcess().empty() && !_currentCharacter->stopWaiting()) {
+			debug("Skipping next user action (unstoppable leave).");
+			return false;
+		}
+		debug("skipping process %s:%04x", name.c_str(), process->entryPoint());
+		process.reset();
+	}
+	return true;
 }
 
 bool AGDSEngine::hasActiveProcesses(const Common::String &name) const {
@@ -651,7 +674,10 @@ Common::Error AGDSEngine::run() {
 					if (runObject) {
 						if (ip) {
 							debug("found handler: %s %04x", runObject->getName().c_str(), ip);
-							runProcess(runObject, ip);
+							if (ip != runObject->getHandlerC1() && hasProcess(runObject->getName(), ip))
+								debug("Skipping next user action (action is already running).");
+							else if (skipPreviousUserAction())
+								runProcess(runObject, ip);
 							break;
 						}
 					} else {
@@ -659,7 +685,7 @@ Common::Error AGDSEngine::run() {
 						if (lclick) {
 							if (_currentCharacter && _currentCharacter->active() && _currentScreen && _currentScreen->region()) {
 								auto &region = _currentScreen->region();
-								if (region->walkPointInside(_mouse) > 0) {
+								if (region->walkPointInside(_mouse) > 0 && skipPreviousUserAction()) {
 									_currentCharacter->moveTo(Common::String(), _mouse, -1, true);
 								}
 							}

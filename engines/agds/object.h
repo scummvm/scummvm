@@ -258,6 +258,19 @@ public:
 		return _handlerC1;
 	}
 
+	bool isUserActionHandler(uint ip) const {
+		if (ip == 0)
+			return false;
+		if (ip == _clickHandler || ip == _examineHandler || ip == _userUseHandler ||
+			ip == _throwHandler || ip == _useOnHandler || ip == _handlerC1)
+			return true;
+		for (auto &handler : _useHandlers) {
+			if (handler._value == ip)
+				return true;
+		}
+		return false;
+	}
+
 	void setTrapHandler(uint ip, RegionPtr region) {
 		_trapHandler = ip;
 		_trapRegion = region;

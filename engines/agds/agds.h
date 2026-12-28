@@ -127,6 +127,8 @@ public:
 	ObjectPtr runObject(const Common::String &name, const Common::String &prototype = Common::String(), bool allowInitialise = true);
 	void runObject(const ObjectPtr &object);
 	void runProcess(const ObjectPtr &object, uint ip = 0);
+	bool hasProcess(const Common::String &name, uint ip) const;
+	bool skipPreviousUserAction();
 	ProcessPtr findProcess(const Common::String &name) const;
 	void reactivate(const Common::String &name, const Common::String &where, bool runNow = false);
 	bool hasActiveProcesses(const Common::String &name) const;
