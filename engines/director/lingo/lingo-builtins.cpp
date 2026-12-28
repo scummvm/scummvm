@@ -975,10 +975,19 @@ void LB::b_offset(int nargs) {
 		b_offsetRect(nargs);
 		return;
 	}
-	Common::String source = g_lingo->pop().asString();
-	Common::String target = g_lingo->pop().asString();
 
-	size_t pos = target.empty() ? Common::U32String::npos : foldString(source).find(foldString(target));
+	const Datum d2 = g_lingo->pop();
+	const Datum d1 = g_lingo->pop();
+	const Common::String source = d2.asString();
+	const Common::U32String target = foldString(d1.asString());
+
+	// VideoWorks does not find an empty string
+	if (!d1.isText() || !d2.isText() || (target.empty() && g_director->getVersion() < 200)) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	const size_t pos = target.empty() ? 0 : foldString(source).find(target);
 	if (pos == Common::U32String::npos) {
 		g_lingo->push(Datum(0));
 		return;

@@ -1619,6 +1619,10 @@ bool Datum::isArray() const {
 	return (type == ARRAY || type == POINT || type == RECT);
 }
 
+bool Datum::isText() const {
+	return type == STRING || type == CHUNKREF || type == FIELDREF;
+}
+
 bool Datum::isNumeric() const {
 	return (type == INT || type == FLOAT);
 }

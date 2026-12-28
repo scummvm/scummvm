@@ -1065,14 +1065,16 @@ void LC::c_concat() {
 	g_lingo->push(res);
 }
 
+// These work with two strings only, other values are not converted. An empty string is in every other one.
 void LC::c_contains() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Common::U32String s1 = foldString(d1.asString());
-	Common::U32String s2 = foldString(d2.asString());
-
-	int res = s1.contains(s2) ? 1 : 0;
+	int res = 0;
+	if (d1.isText() && d2.isText()) {
+		const Common::U32String s2 = foldString(d2.asString());
+		res = s2.empty() || foldString(d1.asString()).contains(s2);
+	}
 
 	g_lingo->push(Datum(res));
 }
@@ -1081,10 +1083,11 @@ void LC::c_starts() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Common::U32String s1 = foldString(d1.asString());
-	Common::U32String s2 = foldString(d2.asString());
-
-	int res = s1.substr(0, s2.size()) == s2 ? 1 : 0;
+	int res = 0;
+	if (d1.isText() && d2.isText()) {
+		const Common::U32String s2 = foldString(d2.asString());
+		res = foldString(d1.asString()).substr(0, s2.size()) == s2;
+	}
 
 	g_lingo->push(Datum(res));
 }
