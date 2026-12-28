@@ -233,6 +233,7 @@ MODULE_OBJS = \
 	lingo/xtras/a/actionscriptobjects.o \
 	lingo/xtras/a/activex.o \
 	lingo/xtras/a/actkey.o \
+	lingo/xtras/a/amplitude.o \
 	lingo/xtras/a/audio.o \
 	lingo/xtras/b/border.o \
 	lingo/xtras/b/budapi.o \

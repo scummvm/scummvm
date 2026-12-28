@@ -180,6 +180,7 @@
 #include "director/lingo/xtras/a/actionscriptobjects.h"
 #include "director/lingo/xtras/a/activex.h"
 #include "director/lingo/xtras/a/actkey.h"
+#include "director/lingo/xtras/a/amplitude.h"
 #include "director/lingo/xtras/a/audio.h"
 #include "director/lingo/xtras/b/border.h"
 #include "director/lingo/xtras/b/budapi.h"
@@ -382,6 +383,7 @@ static const struct XLibProto {
 	XLIBDEF(ActionScriptObjectsXtra,	kXtraObj,	900),	// D9
 	XLIBDEF(ActiveXXtra,			kXtraObj,					600),	// D6
 	XLIBDEF(AiffXObj,			kXObj,			400),	// D4
+	XLIBDEF(AmplitudeXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(AppleCDXObj,		kXObj,			300),	// D3
 	XLIBDEF(AskUser,			kXObj,			400),	// D4
 	XLIBDEF(AudioXtra,			kXtraObj,					500),	// D5
