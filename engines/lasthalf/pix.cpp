@@ -116,13 +116,13 @@ void PixImage::free() {
 }
 
 void PixImage::blit(byte *dest, int destPitch, int destX, int destY,
-                    bool transparent) const {
+        bool transparent) const {
 	blitRect(dest, destPitch, destX, destY, 0, 0, _w, _h, transparent);
 }
 
 void PixImage::blitRect(byte *dest, int destPitch, int destX, int destY,
-                        int srcX, int srcY, int srcW, int srcH,
-                        bool transparent) const {
+    	int srcX, int srcY, int srcW, int srcH,
+        bool transparent) const {
 	if (!_pixels)
 		return;
 
