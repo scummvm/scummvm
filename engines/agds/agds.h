@@ -129,6 +129,7 @@ public:
 	void runProcess(const ObjectPtr &object, uint ip = 0);
 	bool hasProcess(const Common::String &name, uint ip) const;
 	bool skipPreviousUserAction();
+	void resetUserActionOrReactivate(const Common::String &name);
 	ProcessPtr findProcess(const Common::String &name) const;
 	void reactivate(const Common::String &name, const Common::String &where, bool runNow = false);
 	bool hasActiveProcesses(const Common::String &name) const;

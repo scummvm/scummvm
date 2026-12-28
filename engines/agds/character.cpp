@@ -226,12 +226,18 @@ void Character::notifyProcess(const Common::String &name) {
 	_processName = name;
 }
 
+void Character::releaseWaiting() {
+	_engine->resetUserActionOrReactivate(_processName);
+	_processName.clear();
+}
+
 bool Character::stopWaiting() {
 	if (_walkState == kWalkLeaving || _walkState == kWalkLeavePending) {
 		auto screen = _engine->getCurrentScreen();
 		RegionPtr region = screen ? screen->region() : RegionPtr();
 		if (_engine->activeCurtain() || !region || region->walkPointInside(_pos) < 1)
 			return false;
+		_processName.clear();
 		requestStop(-1);
 	}
 	_processName.clear();
@@ -808,6 +814,7 @@ void Character::requestStop(int dir) {
 		}
 		return;
 	default:
+		releaseWaiting();
 		if (_walkPhase >= 3) // already finishing a stop animation
 			return;
 		_walkState = kWalkStopPending;
@@ -822,6 +829,9 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 		return false;
 
 	debug("character move %d,%d dir %d user %d leave %d", dst.x, dst.y, dir, userMove, leave);
+	bool sameWalk = _walkState == kWalkWalking && !leave && dst == _finalTarget;
+	if (_walkState != kWalkIdle && _walkState != kWalkTurning && !sameWalk)
+		releaseWaiting();
 	notifyProcess(processName);
 	addToScreen();
 
@@ -935,6 +945,8 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 
 void Character::pointTo(const Common::String &processName, Common::Point dst) {
 	debug("character point to %d,%d, process: %s", dst.x, dst.y, processName.c_str());
+	if (_walkState != kWalkIdle && _walkState != kWalkTurning)
+		releaseWaiting();
 	notifyProcess(processName);
 	if (_walkState == kWalkIdle && !_jokes && _direction >= 0 && dst != _pos) {
 		int dir = getDirectionForMovement(Common::Point(dst.x - _pos.x, dst.y - _pos.y));

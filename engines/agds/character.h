@@ -110,6 +110,7 @@ class Character {
 
 	bool animate(int animIndex, int speed, bool jokes);
 	void interrupt();
+	void releaseWaiting();
 	float perspectiveScale() const;
 	Common::Point animationPosition() const;
 

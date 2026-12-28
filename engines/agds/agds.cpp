@@ -282,6 +282,18 @@ bool AGDSEngine::skipPreviousUserAction() {
 	return true;
 }
 
+void AGDSEngine::resetUserActionOrReactivate(const Common::String &name) {
+	for (auto &process : _processes) {
+		if (!process || process->getName() != name || process->active())
+			continue;
+
+		if (process->getObject()->isUserActionHandler(process->entryPoint()))
+			process.reset();
+		else
+			process->activate();
+	}
+}
+
 bool AGDSEngine::hasActiveProcesses(const Common::String &name) const {
 	for (auto &process : _processes) {
 		if (process && process->getName() == name && !process->finished())
