@@ -495,6 +495,8 @@ Common::U32String RunawayEngine::command() const {
 		Common::U32String custom;
 		if (_inventory && _bank == 3)
 			custom = cabinInventoryCommand(_spot);
+		else if (_inventory && _bank == 2 && !_demo)
+			custom = hospitalInventoryCommand(_spot);
 		else if (_inventory)
 			custom = _strings.caption(6, 0, _held, _spot);
 		else if (_bank == 1)
@@ -596,14 +598,6 @@ Common::U32String RunawayEngine::command() const {
 				action = 21;
 			custom = _strings.caption(3, roomNumber(kIroningRoom), _spot, action);
 		}
-		if (_inventory && _bank == 2 && !_demo && !_state.flags[kHospitalPhase]) {
-			if (_held == kMachete && _spot != kFunnel)
-				custom = _strings.caption(6, 0, 40, 30);
-			else if (_held == kTube && _spot != kFunnel)
-				custom = _strings.caption(6, 0, 32, 30);
-			else if (_spot == kTube && _held != kFunnel && _held != kFlower && _held != kBox)
-				custom = _strings.caption(6, 0, 33, 30);
-		}
 		if (!_inventory && _state.room == kCasino) {
 			if (_spot == 3 && (_held == kWeight || _held == kForceps || _held == kIronBar || _held == kShackles))
 				custom = _strings.caption(3, roomNumber(kCasino), 3, 30);
@@ -646,6 +640,10 @@ Common::U32String RunawayEngine::command() const {
 			else if (_spot == 11 && (_held == kMachete || _held == kForceps || _held == kIronBar))
 				custom = _strings.caption(3, room, 11, 30);
 		}
+		if (!_inventory && _state.room == kTreatment && _held == kFlashlight && _spot != 16)
+			custom = _strings.caption(3, roomNumber(kTreatment), 30, 11);
+		if (!_inventory && _state.room == kTreatment && _spot == 14 && _held == kForceps && _state.flags[kTriedPoolDrawer])
+			custom = _strings.caption(3, roomNumber(kTreatment), 14, 30);
 		if (!_inventory && _state.room == kTreatment && custom.empty()) {
 			uint id = _spot;
 			if (_spot == 3 || _spot == 4)
@@ -655,6 +653,17 @@ Common::U32String RunawayEngine::command() const {
 			if (_spot != 14)
 				custom = _strings.caption(3, roomNumber(kTreatment), id, 30);
 		}
+		if (!_inventory && _state.room == kOffice && custom.empty()) {
+			const uint room = roomNumber(kOffice);
+			if (_spot == 2)
+				custom = _strings.caption(3, room, 2, 30);
+			else if (_held == kFlashlight || _held == kVacuum)
+				custom = _strings.caption(3, room, 30, _held);
+			else if (_spot == 1)
+				custom = _strings.caption(3, room, 1, 30);
+		}
+		if (!_inventory && _state.room == kIncinerator && _spot == 1)
+			custom = _strings.caption(3, roomNumber(kIncinerator), 1, 27);
 		if (!_inventory && custom.empty() && (_state.room == kKurgan || _state.room == kBars || _state.room == kGrille))
 			custom = _strings.caption(3, roomNumber(_state.room), _spot, 30);
 		if (!_inventory && _state.room == kCorridor) {

@@ -76,10 +76,17 @@ void RunawayEngine::grilleAction(byte spot, Verb verb, byte item) {
 			say(9, 2);
 	} else if (spot == 3 && item == kMachete) {
 		speak(1021000);
+	} else if (item && spot <= 2 && item != kKey) {
+		speak(_random.getRandomBit() ? 1017000 : 1011000 + 10 * _random.getRandomNumber(3));
 	} else if (item) {
 		refuse();
 	} else if (spot == 1) {
-		say(look ? 4 : 5, look ? _random.getRandomBit() : 0);
+		if (look)
+			say(4, _random.getRandomBit());
+		else if (_random.getRandomBit())
+			say(5, 0);
+		else
+			speak(1012000 + 10 * _random.getRandomNumber(3));
 	} else if (spot == 2) {
 		if (look) {
 			say(2, _random.getRandomBit());
@@ -92,12 +99,17 @@ void RunawayEngine::grilleAction(byte spot, Verb verb, byte item) {
 		lookAtCable();
 	} else if (flags[kRiggedCable]) {
 		say(8, 3);
-	} else if (!flags[kSeenCable]) {
-		lookAtCable();
-		say(8, 0);
-		say(8, 1);
+		// The Spanish release lacks the follow-up requested by the game.
+		if (_audio.findLine(lineId(8, 4)) >= 0)
+			say(8, 4);
 	} else {
-		say(8, _random.getRandomBit() * 2);
+		const bool first = !flags[kSeenCable];
+		if (first) {
+			lookAtCable();
+			walkInView(_state.position, 4);
+		}
+		say(8, 0);
+		say(8, first ? 1 : 2);
 	}
 }
 

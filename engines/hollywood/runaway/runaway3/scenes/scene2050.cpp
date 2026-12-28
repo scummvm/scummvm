@@ -40,7 +40,17 @@ void RunawayEngine::incineratorAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 4 && item == kBowl && flags[kBowlState] == 1) {
+		if (spot == 1) {
+			const uint roll = _random.getRandomNumber(3);
+			if (roll < 3)
+				inventoryLine(77, 2 + roll);
+			else
+				speak(1017000);
+		} else if (spot == 4 && item == kBowl && !flags[kBowlState]) {
+			speak(1019000 + 10 * _random.getRandomBit());
+		} else if (spot == 4 && item == kBowl && flags[kBowlState] == 2) {
+			speak(1014000 + 10 * _random.getRandomBit());
+		} else if (spot == 4 && item == kBowl) {
 			say(9, 0);
 			walkTo(907, 570, 7);
 			say(9, 1);
@@ -55,10 +65,14 @@ void RunawayEngine::incineratorAction(byte spot, Verb verb, byte item) {
 			say(0, 0);
 			checkKurgan();
 		} else if (spot == 4 && item == kForceps) {
-			say(21, 0);
-		} else if (spot == 4) {
+			// The unused reply refers to removing the bowl of melted wax.
+			if (_restoredContent && flags[kBowlState] == 1)
+				say(21, 0);
+			else
+				speak(1011000 + 10 * _random.getRandomNumber(3));
+		} else if (_restoredContent && spot == 4) {
 			say(15, 0);
-		} else if (spot == 6) {
+		} else if (_restoredContent && spot == 6) {
 			say(17, 0);
 		} else {
 			refuse();
@@ -100,10 +114,14 @@ void RunawayEngine::incineratorAction(byte spot, Verb verb, byte item) {
 		break;
 	case 6:
 		if (look) {
-			const uint first = flags[kSeenFreightLift] ? 2 : 0;
+			byte &seen = flags[kSeenFreightLift];
+			const uint roll = _random.getRandomNumber(99);
+			const uint first = seen < 2 ? 2 * seen : roll < 60 ? 0 : 2;
 			say(12, first);
-			say(12, first + 1);
-			flags[kSeenFreightLift] ^= 1;
+			if (seen < 2 || (roll >= 40 && roll < 60) || roll >= 90)
+				say(12, first + 1);
+			if (seen < 2)
+				++seen;
 		} else {
 			say(13, _random.getRandomBit());
 		}

@@ -106,11 +106,16 @@ void RunawayEngine::showKurgan(int step) {
 	// entries follow the movie's order, which differs from the voice rows.
 	static const byte variants[] = {4, 2, 3, 1, 0};
 	const bool ready = kurganReady(_state.flags);
-	if (!playMovieRange("DATAVB00.000", 3557, 3612))
+	// Only a manual examination has speech over the opening shot.
+	if (step < 0) {
+		const uint last = ready ? 56 : 55;
+		if (!playMovie("DATAVB00.000", 3557, ready ? 224100 : 1002000, last - 1, last))
+			return;
+	} else if (!playMovieRange("DATAVB00.000", 3557, 3612)) {
 		return;
+	}
 	_closeup.copyFrom(_screen);
 	if (ready && step < 0) {
-		inventoryLine(24, 10);
 		if (_state.flags[kHospitalPhase] == kPlanningEscape)
 			inventoryLine(24, 11);
 		else

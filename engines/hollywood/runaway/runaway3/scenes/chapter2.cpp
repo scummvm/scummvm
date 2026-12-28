@@ -115,6 +115,65 @@ void RunawayEngine::refuseWeapon() {
 	_state.flags[kTriedWeapon] = 1;
 }
 
+void RunawayEngine::refuseVacuum() {
+	inventoryLine(76, 0);
+	if (!_state.flags[kOfferedVacuum] || !_random.getRandomNumber(3)) {
+		if (_state.room != kOffice)
+			walkInView(_state.position, 4);
+		inventoryLine(76, 1);
+	}
+	_state.flags[kOfferedVacuum] = 1;
+}
+
+// Inventory caption templates shared by the two hospital visits. The
+// order of the objects determines both the verb and Brian's reply.
+enum HospitalVerb {
+	kUsePair = 0,
+	kIlluminate = 31,
+	kTieWithTube = 32,
+	kTieUsingTube = 33,
+	kHandcuff = 34,
+	kTieToTool = 35,
+	kTieTool = 36,
+	kVacuumUp = 37,
+	kPutInBowl = 38,
+	kFillBowl = 39,
+	kStab = 40
+};
+
+static HospitalVerb hospitalVerb(byte held, byte item) {
+	if (held == kFlower || held == kBox)
+		return kUsePair;
+	if (held == kFlashlight)
+		return kIlluminate;
+	if (held == kBowl)
+		return item == kForceps || item == kCandles ? kUsePair : kFillBowl;
+	if (item == kBowl && held != kForceps && held != kCandles && held != kVacuum)
+		return kPutInBowl;
+	if (held == kMachete && item != kFunnel)
+		return kStab;
+	if (held == kHose && (item == kForceps || item == kIronBar || item == kVacuum))
+		return kTieToTool;
+	if (item == kHose && (held == kForceps || held == kIronBar || held == kVacuum))
+		return kTieTool;
+	if (held == kShackles && item != kTube)
+		return kHandcuff;
+	if (held == kTube && item != kFunnel && item != kVacuum)
+		return item == kForceps || item == kIronBar ? kTieToTool : kTieWithTube;
+	if (item == kTube && held != kFunnel && held != kVacuum)
+		return held == kForceps || held == kIronBar ? kTieTool : kTieUsingTube;
+	if (held == kVacuum && item != kTube && item != kFunnel)
+		return kVacuumUp;
+	return kUsePair;
+}
+
+Common::U32String RunawayEngine::hospitalInventoryCommand(byte item) const {
+	const HospitalVerb verb = hospitalVerb(_held, item);
+	if (verb != kUsePair)
+		return _strings.caption(6, 0, verb, 30);
+	return _strings.caption(6, 0, _held, item);
+}
+
 void RunawayEngine::combineChapter2(byte item) {
 	auto pair = [&](Item a, Item b) {
 		return (_held == a && item == b) || (_held == b && item == a);
@@ -139,7 +198,7 @@ void RunawayEngine::combineChapter2(byte item) {
 	} else if (pair(kMints, kPill)) {
 		inventoryLine(42, 0);
 	} else if (pair(kPen, kPlans) || pair(kPen, kPhotocopy) || pair(kMarker, kPlans) || pair(kMarker, kPhotocopy)) {
-		inventoryLine(35, 0);
+		speak(1012010);
 	} else if (pair(kMarker, kBoard)) {
 		if (_state.flags[kBoardState] == 1) {
 			speak(1005000 + 10 * _random.getRandomNumber(2));
@@ -167,14 +226,45 @@ void RunawayEngine::combineChapter2(byte item) {
 			inventoryLine(32, 1);
 	} else if (!_demo && _held == kBox) {
 		inventoryLine(33, 0);
-	} else if (_held == kFunnel || item == kFunnel) {
-		inventoryLine(_demo || _random.getRandomBit() ? 44 : 79, 0);
-	} else if (!_demo && _held == kMachete && !_state.flags[kHospitalPhase]) {
-		speak(1013020);
-	} else if ((_held == kTube || item == kTube) && !_state.flags[kHospitalPhase]) {
-		speak(1010000 + 10 * _random.getRandomBit());
 	} else {
-		refuse();
+		switch (_demo ? kUsePair : hospitalVerb(_held, item)) {
+		case kIlluminate:
+			inventoryLine(35, 0);
+			break;
+		case kTieWithTube:
+		case kTieUsingTube:
+			speak(1010000 + 10 * _random.getRandomBit());
+			break;
+		case kHandcuff:
+			speak(1012000 + 10 * _random.getRandomNumber(3));
+			break;
+		case kTieToTool:
+		case kTieTool:
+			inventoryLine(39, 0);
+			if (_held == kTube || item == kTube)
+				inventoryLine(40, 0);
+			else
+				inventoryLine(39, 1);
+			break;
+		case kVacuumUp:
+			speak(1012030);
+			break;
+		case kPutInBowl:
+		case kFillBowl:
+			speak(1012020);
+			break;
+		case kStab:
+			speak(1013020);
+			break;
+		case kUsePair:
+			if (_held == kKurganBody)
+				inventoryLine(88, 1 + _random.getRandomBit());
+			else if (_held == kFunnel || item == kFunnel)
+				inventoryLine(_demo || _random.getRandomBit() ? 44 : 79, 0);
+			else
+				refuse();
+			break;
+		}
 	}
 }
 
@@ -305,23 +395,69 @@ void RunawayEngine::examineChapter2(byte item) {
 			showItem(item, roll < 20 ? 223000 : roll < 60 ? 223010 : 223020);
 		break;
 	case kKurganBody: showKurgan(-1); break;
-	case kForceps: showItem(item, flags[kRiggedCable] ? 212020 : hasItem(kIronBar) ? 212010 : 212000); break;
-	case kIronBar: showItem(item, flags[kPoolDrawer] ? 213010 : 213000); break;
+	case kForceps:
+		if (!hasItem(kIronBar)) {
+			showItem(item, 212000);
+		} else if (!flags[kRiggedCable]) {
+			showItem(item, !flags[kExaminedForceps] || roll < 60 ? 212010 : 212000);
+			flags[kExaminedForceps] = 1;
+		} else {
+			// The first look after testing the cable plays an extra close-up.
+			if (flags[kExaminedForceps] != 2) {
+				showItem(item, 212020);
+				flags[kExaminedForceps] = 2;
+			}
+			showItem(item, roll < 60 ? 212020 : roll < 85 ? 212010 : 212000);
+		}
+		break;
+	case kIronBar:
+		if (!flags[kPoolDrawer]) {
+			showItem(item, 213000);
+		} else {
+			showItem(item, !flags[kExaminedIronBar] || roll < 60 ? 213010 : 213000);
+			flags[kExaminedIronBar] = 1;
+		}
+		break;
 	case kHose: showItem(item, 214000); break;
 	case kBowl: showItem(item, 215000 + 10 * flags[kBowlState]); break;
-	case kVacuum:
-		showItem(item, 217000 + 20 * flags[kVacuumState] + (flags[kVacuumState] == 2 ? 0 : 10 * flags[kExaminedVacuum]));
-		flags[kExaminedVacuum] ^= 1;
+	case kVacuum: {
+		byte &seen = flags[kExaminedVacuum];
+		if (!flags[kVacuumState]) {
+			showItem(item, 217000 + 10 * (seen < 2 ? seen : roll >= 50));
+			if (seen < 2)
+				++seen;
+		} else if (flags[kVacuumState] == 1) {
+			showItem(item, roll < 50 ? 217020 : 217030);
+		} else {
+			// The original tests the first-look flag backwards for the coffee.
+			showItem(item, (_restoredContent && seen != 3) || roll < 50 ? 217040 : roll < 75 ? 217000 : 217010);
+			seen = 3;
+		}
 		break;
+	}
 	case kShackles: showItem(item, 219000 + 10 * _random.getRandomBit()); break;
 	case kPen:
-		showItem(item, flags[kCopiedTattoo] ? 220020 : 220000 + 10 * flags[kExaminedPen]);
-		flags[kExaminedPen] = 1;
+		if (!flags[kCopiedTattoo]) {
+			showItem(item, flags[kExaminedPen] ? 220010 : 220000);
+			flags[kExaminedPen] = 1;
+		} else {
+			showItem(item, flags[kExaminedPen] != 2 || roll < 60 ? 220020 : 220000);
+			flags[kExaminedPen] = 2;
+		}
 		break;
-	case kPhotocopy:
-		showItem(item, flags[kCopiedTattoo] ? 221020 : 221010 - 10 * flags[kExaminedCopy]);
-		flags[kExaminedCopy] = 1;
+	case kPhotocopy: {
+		byte &seen = flags[kExaminedCopy];
+		if (!flags[kCopiedTattoo]) {
+			// The released game never advances past the second description.
+			showItem(item, !seen || (_restoredContent && seen == 2 && roll >= 50) ? 221010 : 221000);
+			if (seen < 2)
+				++seen;
+		} else {
+			showItem(item, seen != 3 || roll < 50 ? 221020 : roll < 75 ? 221000 : 221010);
+			seen = 3;
+		}
 		break;
+	}
 	case kClips:
 		if (_demo)
 			showItem(item, flags[kMadeBraces] ? 208010 : 208000);

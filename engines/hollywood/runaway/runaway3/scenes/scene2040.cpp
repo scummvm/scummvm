@@ -31,14 +31,17 @@ void RunawayEngine::drawKurgan() {
 	if (_state.flags[kHospitalPhase])
 		drawAnimation(12, 0);
 	const bool behind = _state.flags[kHospitalPhase] && walkZone() >= 2 && walkZone() <= 4;
+	const bool movingHatch = (_animation == 14 && _frame >= 52) || _animation == 7;
 	if (!behind)
-		drawAnimation(7, _animation == 14 && _frame >= 52 ? _frame : 0);
-	if (_animation == 10)
+		drawAnimation(7, movingHatch ? _frame : 0);
+	if (_animation == 7)
+		drawAnimation(14, 162);
+	else if (_animation == 10)
 		drawAnimation(10, _frame + (_speaking && _frame == 23 ? mouthFrame() : 0));
 	else if (_animation >= 0 || _state.flags[kHospitalPhase])
 		drawActor();
 	if (behind)
-		drawAnimation(7, 0);
+		drawAnimation(7, movingHatch ? _frame : 0);
 	drawAnimation(5, 0, true);
 }
 
@@ -52,6 +55,20 @@ void RunawayEngine::enterKurgan(bool ladder) {
 	}
 }
 
+void RunawayEngine::panToLadder(int targetY) {
+	// Both ladder close-ups move the camera six pixels per 10 ms tick.
+	const int from = _camera.y;
+	const uint32 start = _system->getMillis();
+	while (running() && _camera.y != targetY) {
+		const int distance = 6 * ((_system->getMillis() - start) / 10);
+		_camera.y = targetY < from ? MAX(targetY, from - distance) : MIN(targetY, from + distance);
+		if (poll(false))
+			break;
+		tick();
+	}
+	_camera.y = targetY;
+}
+
 void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
@@ -63,11 +80,15 @@ void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 			}
 			say(29, flags[kTriedKurganHatch] ? 4 : 0);
 			walkTo(607, 861, 0);
-			animate(14, 34, 144);
+			animate(14, 34, 49);
+			animate(14, 50, 144, -1, 1029020);
 			_animation = 14;
 			_frame = 144;
 			say(29, 1);
 			animate(14, 146, 162);
+			_ambientVoice.stop();
+			// The hatch keeps moving for six frames after Brian stops.
+			animate(7, 163, 168);
 			flags[kOpenedHatch] = 1;
 			walkInView(_state.position, 4);
 			say(29, 2);
@@ -77,7 +98,9 @@ void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 			checkKurgan();
 		} else if (spot == 7 && (item == kWeight || item == kFlashlight || item == kVacuum)) {
 			say(30, 0);
-		} else if (spot == 5) {
+		} else if (spot == 7 && (item == kMachete || item == kForceps || item == kShackles || item == kPen)) {
+			speak(1013000 + 10 * _random.getRandomNumber(2));
+		} else if (spot == 5 && (item == kMachete || item == kForceps || item == kIronBar || item == kTube || item == kShackles)) {
 			say(23, 0);
 		} else if (spot == 2) {
 			say(24, 0);
@@ -89,29 +112,47 @@ void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 			const bool nail = item == kMachete;
 			if (!nail && !hasItem(kPen)) {
 				say(16, 0);
-				say(16, 1);
+				if (!flags[kTriedTattooWithoutPen] || !_random.getRandomNumber(3))
+					say(16, 1);
+				flags[kTriedTattooWithoutPen] = 1;
 			} else if (!nail && !hasItem(kPhotocopy)) {
-				say(16, 2 + _random.getRandomBit());
+				say(16, !flags[kTriedTattooWithoutCopy] || !_random.getRandomNumber(3) ? 2 : 3);
+				flags[kTriedTattooWithoutCopy] = 1;
 			} else if (flags[nail ? kCutNail : kCopiedTattoo]) {
 				say(nail ? 15 : 16, nail ? 2 : 6);
 			} else {
 				say(nail ? 15 : 16, nail ? 0 : 4);
 				walkTo(573, 745, 0);
+				// Unused comments for the manicure and the tattoo checklist.
+				if (_restoredContent && nail)
+					say(15, 10);
 				animate(13, nail ? 0 : 19, nail ? 17 : 44);
 				flags[nail ? kCutNail : kCopiedTattoo] = 1;
+				if (_restoredContent && !nail) {
+					_animation = 13;
+					_frame = 44;
+					say(16, 5);
+				}
 				showKurgan(nail ? 1 : 2);
 				animate(13, 55, 75);
 				_state.facing = 4;
+				if (_restoredContent && nail)
+					say(15, 1);
 				checkKurgan();
 			}
 		} else if (item == kTube || item == kShackles) {
-			say(18, _random.getRandomBit());
+			say(18, flags[kTriedTyingKurgan] && _random.getRandomBit());
+			flags[kTriedTyingKurgan] = 1;
+		} else if (item == kVacuum) {
+			refuseVacuum();
 		} else if (item == kFlashlight) {
 			say(19, 0);
 		} else if (item == kMints || item == kPill) {
 			say(20, 0);
 		} else {
-			const uint variant = _random.getRandomNumber(2);
+			byte &tried = flags[kOfferedKurgan];
+			const uint roll = _random.getRandomNumber(99);
+			const uint variant = tried < 3 ? tried++ : roll < 40 ? 0 : roll < 75 ? 1 : 2;
 			say(21 + variant, variant);
 		}
 		return;
@@ -130,14 +171,17 @@ void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 	case 2:
 	case 5:
 		if (look) {
-			_camera.y = 0;
-			if (spot == 5)
-				repeatLine(kSeenBrokenLadder, 11, 3);
-			else if (!flags[kSeenBars] || flags[kBentBars])
+			panToLadder(0);
+			if (spot == 5) {
+				byte &seen = flags[kSeenBrokenLadder];
+				const uint roll = _random.getRandomNumber(3);
+				say(11, seen < 3 ? seen++ : roll < 2 ? 0 : roll - 1);
+			} else if (!flags[kSeenBars] || flags[kBentBars]) {
 				say(2, flags[kBentBars] ? 3 : 0);
-			else
+			} else {
 				repeatLine(kSeenLadder, 2, 2, 1);
-			_camera.y = 240;
+			}
+			panToLadder(240);
 		} else if (spot == 5) {
 			say(12, _random.getRandomNumber(2));
 		} else {
@@ -168,27 +212,45 @@ void RunawayEngine::kurganAction(byte spot, Verb verb, byte item) {
 				lines.push_back(4);
 			say(13, lines[_random.getRandomNumber(lines.size() - 1)]);
 		} else {
-			const byte first = flags[kOpenedHatch] ? 2 : 0;
-			say(14, first);
-			if (flags[kTriedMovingKurgan] != first / 2 + 1)
-				say(14, first + 1);
-			flags[kTriedMovingKurgan] = first / 2 + 1;
+			byte &tried = flags[kTriedMovingKurgan];
+			if (!flags[kOpenedHatch]) {
+				if (!tried || !_random.getRandomNumber(3))
+					say(14, 0);
+				say(14, 1);
+				tried = 1;
+			} else {
+				say(14, 2);
+				if (tried != 2 || !_random.getRandomNumber(3))
+					say(14, 3);
+				tried = 2;
+			}
 		}
 		break;
 	case 6:
-		if (look)
-			say(25, _random.getRandomBit());
-		else
-			repeatLine(kTriedKurganDoor, 26, 3);
+		if (look) {
+			const uint roll = flags[kSeenKurganDoor] ? _random.getRandomNumber(3) : 0;
+			say(roll == 3 ? 4 : 25, roll != 0);
+			flags[kSeenKurganDoor] = 1;
+		} else {
+			byte &tried = flags[kTriedKurganDoor];
+			say(26, tried);
+			tried = (tried + 1) % 3;
+		}
 		break;
 	case 7:
-		if (look || flags[kOpenedHatch]) {
+		if (look) {
 			say(27, flags[kOpenedHatch] ? 2 : flags[kTriedKurganHatch]);
+		} else if (flags[kOpenedHatch]) {
+			say(28, 3);
+			say(27, 2);
 		} else {
 			if (flags[kTriedKurganHatch])
 				say(28, 2);
+			else
+				speak(1005000);
 			walkTo(607, 861, 0);
-			animate(14, 0, 32);
+			animate(14, 0, 6);
+			animate(14, 7, 32, -1, 1029020);
 			walkInView(_state.position, 4);
 			say(28, 1);
 			flags[kTriedKurganHatch] = 1;

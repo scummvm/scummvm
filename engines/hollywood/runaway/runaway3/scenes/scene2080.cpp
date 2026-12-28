@@ -618,12 +618,7 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 		} else if (person && (item == kElastics || item == kTube || item == kShackles)) {
 			inventoryLine(74, _random.getRandomBit());
 		} else if (person && item == kVacuum) {
-			inventoryLine(76, 0);
-			if (!flags[kOfferedVacuum] || _random.getRandomNumber(3) == 0) {
-				walkInView(_state.position, 4);
-				inventoryLine(76, 1);
-			}
-			flags[kOfferedVacuum] = 1;
+			refuseVacuum();
 		} else if (person && item == kPhotocopy) {
 			inventoryLine(82, _random.getRandomBit());
 		} else if (person && spot != 3 && item == kFunnel) {

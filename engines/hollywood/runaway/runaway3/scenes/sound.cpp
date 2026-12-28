@@ -382,6 +382,8 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kBedroom, 14, 16, 97}, {kBedroom, 14, 25, 98}, {kBedroom, 14, 54, 97},
 		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97},
 		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0},
+		{kOffice, 6, 54, 174}, {kOffice, 6, 75, 175},
+		{kOffice, 6, 115, 0}, {kOffice, 6, 122, 185}, {kOffice, 6, 124, 0}, {kOffice, 6, 129, 0},
 		{kOffice, 8, 1, 0}, {kOffice, 8, 2, 0}, {kOffice, 8, 9, 0}, {kOffice, 8, 10, 171},
 		{kOffice, 8, 12, 0}, {kOffice, 8, 23, 0}, {kOffice, 8, 28, 0}, {kOffice, 8, 32, 0},
 		{kOffice, 8, 36, 0}, {kOffice, 8, 74, 176},
@@ -495,6 +497,10 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13},
 		{kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
 	};
+	if (_state.room == kKurgan && chunk == 14 && frame == 117)
+		_audio.play(soundBank(), 139, Audio::Mixer::kSFXSoundType, _ambientVoice, 150, true);
+	if (_state.room == kOffice && chunk == 8 && frame == 74)
+		_audio.play(soundBank(), 177, Audio::Mixer::kSFXSoundType, _ambience[1], 190);
 	for (const SoundCue &cue : sounds) {
 		if (_state.room != cue.room || chunk != cue.animation || frame != cue.frame)
 			continue;
@@ -504,6 +510,8 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 			playFootstep();
 		return;
 	}
+	if (_state.room == kOffice && chunk == 6 && (frame == 48 || frame == 69))
+		playEffect(171 + _random.getRandomBit());
 	if (_state.room == kWorkshop && chunk == 14 && frame == 137)
 		playEffect(108 + _random.getRandomBit());
 	if (_state.room == kRecreation && chunk == 12 && frame == 171)

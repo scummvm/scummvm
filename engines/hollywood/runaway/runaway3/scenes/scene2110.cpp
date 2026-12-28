@@ -37,62 +37,171 @@ void RunawayEngine::enterOffice() {
 void RunawayEngine::advanceOffice() {
 	if (_animation >= 0)
 		return;
-	// Alternate between reading, typing and reaching for the coffee.
-	if (!_npcFrame) {
-		if (_officeDelay)
-			--_officeDelay;
-		else
-			_npcFrame = _random.getRandomBit() ? 1 : 48;
-	} else if (_npcFrame == 17 || _npcFrame == 64) {
-		_npcFrame = 0;
-		_officeDelay = _random.getRandomNumberRng(17, 121);
-	} else {
-		++_npcFrame;
+	// The cup is off the desk from frame 56 until Bennett puts it back
+	// at frame 75. He can only reach for it from the forward-facing pose.
+	if (_npcFrame < 48)
+		_officeCoffee -= MIN<uint>(_officeCoffee, kChapter2FrameTime);
+	if (_npcFrame < 19 || (_npcFrame >= 26 && _npcFrame < 42) || _npcFrame >= 48)
+		_officeTurn -= MIN<uint>(_officeTurn, kChapter2FrameTime);
+	if (_npcFrame < 65 || _npcFrame > 81)
+		_officeIdle += kChapter2FrameTime;
+	if (!_busy && _officeIdle >= 46000) {
+		_officeIdle = 0;
+		_busy = true;
+		officeCloseup(40, 0);
+		_busy = false;
+		return;
 	}
+	if (_officePause) {
+		--_officePause;
+		return;
+	}
+
+	// The two poses each have two patterns of small movements. Only
+	// count steps while Bennett is at rest, between the gestures.
+	if (_npcFrame == 0 || _npcFrame == 26) {
+		const bool turned = _npcFrame == 26;
+		if (!turned && !_officeCoffee) {
+			_npcFrame = 48;
+			_officeCoffee = _random.getRandomNumberRng(21, 49) * 1000;
+		} else if (!_officeTurn) {
+			_npcFrame = turned ? 42 : 19;
+			_officeTurn = _random.getRandomNumberRng(16, 74) * 1000;
+			_officeSequence = (turned ? 0 : 2) + _random.getRandomBit();
+			_officeStep = 0;
+		} else {
+			static const byte lengths[] = {121, 63, 17, 18};
+			if (++_officeStep >= lengths[_officeSequence]) {
+				_officeSequence = (turned ? 2 : 0) + _random.getRandomBit();
+				_officeStep = 0;
+			}
+			static const struct {
+				byte sequence, step, frame;
+			} gestures[] = {
+				{0, 2, 1}, {0, 15, 16}, {0, 22, 16}, {0, 29, 16}, {0, 45, 1}, {0, 61, 16},
+				{0, 68, 16}, {0, 81, 1}, {0, 94, 16}, {0, 101, 16}, {0, 108, 1},
+				{1, 1, 1}, {1, 14, 1}, {1, 27, 16}, {1, 34, 16}, {1, 50, 1},
+				{2, 1, 27}, {2, 2, 27}, {2, 3, 27}, {2, 4, 27}, {2, 5, 39}, {2, 10, 27},
+				{2, 11, 27}, {2, 12, 39}, {2, 13, 27}, {2, 14, 27}, {2, 15, 27},
+				{3, 1, 39}, {3, 2, 27}, {3, 3, 27}, {3, 6, 27}, {3, 7, 27}, {3, 10, 39},
+				{3, 11, 27}, {3, 12, 27}, {3, 13, 27}, {3, 16, 27}, {3, 17, 27}
+			};
+			for (const auto &gesture : gestures) {
+				if (_officeSequence == gesture.sequence && _officeStep == gesture.step) {
+					_npcFrame = gesture.frame;
+					break;
+				}
+			}
+		}
+		animationSound(6, _npcFrame, false);
+		return;
+	}
+
+	switch (_npcFrame) {
+	case 14:
+	case 17:
+	case 46:
+	case 81:
+		_npcFrame = 0;
+		break;
+	case 38:
+		_npcFrame = 26;
+		break;
+	case 40:
+		if (!_random.getRandomNumber(24))
+			_npcFrame = 26;
+		break;
+	case 64:
+		_npcFrame = 65;
+		_officePause = 3;
+		break;
+	case 65:
+		_npcFrame = 68;
+		break;
+	default:
+		++_npcFrame;
+		break;
+	}
+	animationSound(6, _npcFrame, false);
 }
 
 void RunawayEngine::drawOffice() {
-	drawAnimation(4, _animation == 9 ? _frame : _animation == 8 ? 24 : 0);
+	drawAnimation(4, _animation == 9 ? 24 - _frame : _animation == 8 ? 24 : 0);
 	if (_animation == 8) {
 		drawAnimation(8, _frame);
+	} else if (_animation == 9) {
+		drawAnimation(9, _frame);
 	} else if (_animation == 6) {
 		drawAnimation(6, _frame + (_frame == 92 && _speaking ? mouthFrame() : 0));
 	} else {
 		drawAnimation(6, _npcFrame);
-		if (_animation == 5 || _animation == 9)
+		if (_animation == 5)
 			drawAnimation(_animation, _frame);
 	}
 }
 
+void RunawayEngine::officeCloseup(uint row, uint variant) {
+	// Brian continues speaking over the cut to the office.
+	const int index = _audio.findLine(lineId(row, variant));
+	_npc = false;
+	_speaking = index >= 0 && _audio.playLine(index, _subtitle);
+	_speechStart = _system->getMillis();
+	const uint delay = row == 4 || row == 5 ? 1000 + 1000 * _random.getRandomBit() : 0;
+	while (running() && _speaking && _system->getMillis() - _speechStart < delay) {
+		if (poll(false)) {
+			_audio.stopSpeech();
+			_speaking = false;
+			_subtitle.clear();
+			return;
+		}
+		tick();
+	}
+	playMovieRange("DATAVB20.000", 186, 234);
+	finishSpeech();
+}
+
 void RunawayEngine::takeCoffee() {
 	byte &vacuum = _state.flags[kVacuumState];
-	if (vacuum != 1) {
-		say(22, vacuum ? 10 : _random.getRandomBit());
+	if (!vacuum) {
+		say(22, _random.getRandomBit());
+		return;
+	}
+	if (vacuum == 2) {
+		if (_random.getRandomBit())
+			say(22, 10);
+		else
+			speak(1014000 + 10 * _random.getRandomBit());
 		return;
 	}
 
 	playEffect(181);
+	speak(1007000 + 10 * _random.getRandomBit());
 	say(22, 2);
-	_npcFrame = 0;
+	_npcFrame = _officePause = _officeSequence = _officeStep = 0;
 	playMovieRange("DATAVB20.000", 1, 82);
 	playEffect(184);
 	animate(5, 30, 45);
 	playMovieRange("DATAVB20.000", 531, 642);
-	animate(5, 56, 107);
-	animate(6, 68, 81);
+	animate(5, 56, 56);
+	animate(5, 61, 107);
+	// The empty cup has its own reaction instead of the usual sip.
+	animate(6, 48, 65);
+	animate(6, 84, 91);
 	playEffect(183);
 	_animation = 6;
 	_frame = 92;
 	say(22, 50, true);
-	animate(6, 111, 131);
+	animate(6, 111, 120);
+	animate(6, 121, -1, -1, lineId(22, 51));
 	playEffect(78);
 	playMovieRange("DATAVB20.000", 84, 185);
 	animate(8);
 	playMovieRange("DATAVB20.000", 235, 376);
 	playMovieRange("DATAVB20.000", 235, 530);
-	animate(9, 24, 0);
-	say(22, 52);
-	playMovieRange("DATAVB20.000", 186, 234);
+	// The two layers run in opposite directions as Brian closes the drawer.
+	animate(9, 0, 24);
+	officeCloseup(22, 52);
+	_officeCoffee = _random.getRandomNumberRng(21, 49) * 1000;
 	vacuum = 2;
 	showKurgan(0);
 	checkKurgan();
@@ -118,21 +227,31 @@ void RunawayEngine::officeAction(byte spot, Verb verb, byte item) {
 			case kKurganBody: say(36, 0); break;
 			case kTube: inventoryLine(74, _random.getRandomBit()); break;
 			case kFunnel: inventoryLine(80, _random.getRandomBit()); break;
-			case kPen:
 			case kPhotocopy: inventoryLine(82, _random.getRandomBit()); break;
-			case kVacuum:
-				inventoryLine(76, 0);
-				if (!flags[kTriedVacuumBennett] || !_random.getRandomNumber(3))
-					inventoryLine(76, 1);
-				flags[kTriedVacuumBennett] = 1;
-				break;
-			default: refuse(); break;
+			case kVacuum: refuseVacuum(); break;
+			default: speak(1022000); break;
 			}
+		} else if (item == kFlashlight) {
+			inventoryLine(89, _random.getRandomBit());
+		} else if (item == kVacuum) {
+			inventoryLine(83, 0);
+		} else if (item == kFunnel) {
+			inventoryLine(79, _random.getRandomBit());
+		} else if (spot == 1) {
+			inventoryLine(77, 2 + _random.getRandomBit());
 		} else {
 			say(0, 90 + _random.getRandomNumber(4));
 		}
 		return;
 	}
+	auto tryObject = [&](Flag flag, uint row) {
+		if (!flags[flag] || _random.getRandomBit())
+			say(row, 0);
+		else
+			say(0, 90 + _random.getRandomNumber(4));
+		flags[flag] = 1;
+	};
+
 	switch (spot) {
 	case 1:
 		if (look)
@@ -142,20 +261,39 @@ void RunawayEngine::officeAction(byte spot, Verb verb, byte item) {
 		break;
 	case 2:
 		if (look) {
+			byte &seen = flags[kSeenOfficeBennett];
 			if (swapped) {
-				say(5, 5);
-			} else {
-				byte &seen = flags[kSeenOfficeBennett];
+				const uint roll = seen == 5 ? _random.getRandomNumber(5) : 0;
+				say(5, roll < 2 ? 5 : roll == 2 ? 0 : roll == 3 ? 3 : 4);
+				seen = 5;
+			} else if (seen < 4) {
 				if (!seen)
 					say(5, 0);
-				say(5, seen < 4 ? seen + 1 : _random.getRandomNumberRng(1, 4));
-				if (seen < 2)
-					playMovieRange("DATAVB20.000", 186, 234);
-				if (seen < 4)
-					++seen;
+				++seen;
+				if (seen <= 2)
+					officeCloseup(5, seen);
+				else
+					say(5, seen);
+			} else {
+				const uint roll = _random.getRandomNumber(49);
+				if (roll < 12) {
+					say(5, 0);
+					if (_random.getRandomBit())
+						officeCloseup(5, 1);
+				} else if (roll < 25) {
+					officeCloseup(5, 2);
+				} else {
+					say(5, roll < 38 ? 3 : 4);
+				}
 			}
 		} else if (verb == kTalk) {
-			say(6, swapped ? 2 : _random.getRandomBit());
+			if (!swapped) {
+				say(6, _random.getRandomBit());
+			} else {
+				const uint roll = flags[kTalkedAfterSwap] ? _random.getRandomNumber(3) : 2;
+				say(6, MIN<uint>(roll, 2));
+				flags[kTalkedAfterSwap] = 1;
+			}
 		} else {
 			say(7, flags[kBennettAction]);
 			flags[kTriedBennett] = 1;
@@ -163,37 +301,55 @@ void RunawayEngine::officeAction(byte spot, Verb verb, byte item) {
 		break;
 	case 3:
 		if (swapped) {
-			say(look ? 3 : 4, 3);
+			if (look || !flags[kTriedEmptyCup] || !_random.getRandomNumber(3))
+				say(look ? 3 : 4, 3);
+			else
+				say(0, 90 + _random.getRandomNumber(4));
+			if (!look)
+				flags[kTriedEmptyCup] = 1;
 		} else if (look) {
-			repeatLine(kSeenCoffee, 3, 2);
-			if (flags[kSeenCoffee] == 2)
+			byte &seen = flags[kSeenCoffee];
+			const uint variant = seen < 2 ? seen : _random.getRandomBit();
+			say(3, variant);
+			if (variant && (seen < 2 || _random.getRandomBit()))
 				say(3, 2);
-		} else if (!flags[kTriedCoffeeCup]) {
-			say(4, 0);
-			say(4, 1);
-			playMovieRange("DATAVB20.000", 186, 234);
-			flags[kTriedCoffeeCup] = 1;
+			if (seen < 2)
+				++seen;
 		} else {
-			say(4, 2);
+			byte &tried = flags[kTriedCoffeeCup];
+			if (!tried || (tried == 2 && _random.getRandomBit())) {
+				say(4, 0);
+				if (!tried || _random.getRandomBit())
+					officeCloseup(4, 1);
+			} else {
+				say(4, 2);
+			}
+			if (tried < 2)
+				++tried;
 		}
 		break;
 	case 4:
-		if (!look)
-			say(9, 0);
-		else if (swapped)
-			say(8, 3);
-		else
-			repeatLine(kSeenDiplomas, 8, 2);
+		if (!look) {
+			tryObject(kTriedDiplomas, 9);
+		} else if (swapped) {
+			say(8, flags[kSeenDiplomas] != 3 || _random.getRandomNumber(4) < 3 ? 3 : 2);
+			flags[kSeenDiplomas] = 3;
+		} else if (flags[kSeenDiplomas] < 2) {
+			say(8, flags[kSeenDiplomas]++);
+		} else {
+			const uint roll = _random.getRandomNumber(59);
+			say(8, roll < 18 ? 0 : roll < 35 ? 1 : 2);
+		}
 		break;
 	case 5:
 		if (look) {
-			say(10, swapped ? 3 + _random.getRandomBit() : flags[kSeenFilingCabinet]);
+			const uint variant = swapped ? 3 + _random.getRandomBit() : (flags[kSeenFilingCabinet] && _random.getRandomBit());
+			say(10, variant);
 			flags[kSeenFilingCabinet] = 1;
-		} else if (!swapped && !flags[kTriedCabinet]) {
-			say(11, 0);
-			flags[kTriedCabinet] = 1;
+		} else if (swapped) {
+			speak(1014000 + 10 * _random.getRandomBit());
 		} else {
-			say(0, 90 + _random.getRandomNumber(4));
+			tryObject(kTriedCabinet, 11);
 		}
 		break;
 	case 6:
@@ -208,13 +364,27 @@ void RunawayEngine::officeAction(byte spot, Verb verb, byte item) {
 			speak(1024000);
 		}
 		break;
-	case 7: say(look ? 16 : 17, look ? _random.getRandomBit() : 0); break;
+	case 7:
+		if (look) {
+			say(16, _random.getRandomBit());
+		} else {
+			const uint roll = flags[kTriedCouch] ? _random.getRandomNumber(69) : 20;
+			if (roll < 20)
+				speak(1024000);
+			else if (roll < 45)
+				say(17, 0);
+			else
+				say(0, 90 + _random.getRandomNumber(4));
+			flags[kTriedCouch] = 1;
+		}
+		break;
 	case 8:
 		if (!look) {
-			say(19, 0);
-		} else if (!flags[kSeenCamera]) {
+			tryObject(kTriedCamera, 19);
+		} else if (!flags[kSeenCamera] || _random.getRandomBit()) {
 			say(18, 0);
-			say(18, 1);
+			if (!flags[kSeenCamera] || _random.getRandomBit())
+				say(18, 1);
 			flags[kSeenCamera] = 1;
 		} else {
 			say(18, 2 + _random.getRandomBit());
@@ -222,11 +392,15 @@ void RunawayEngine::officeAction(byte spot, Verb verb, byte item) {
 		break;
 	case 9:
 		if (look) {
-			repeatLine(kSeenBust, 20, 3);
-			if (flags[kSeenBust] == 3)
+			byte &seen = flags[kSeenBust];
+			const uint variant = seen < 3 ? seen : 1 + _random.getRandomBit();
+			say(20, variant);
+			if (variant == 2 && (seen < 3 || _random.getRandomBit()))
 				say(20, 3);
+			if (seen < 3)
+				++seen;
 		} else {
-			say(21, 0);
+			tryObject(kTriedBust, 21);
 		}
 		break;
 	}

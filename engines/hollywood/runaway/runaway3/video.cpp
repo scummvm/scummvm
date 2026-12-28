@@ -295,6 +295,19 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		openingCue(frame);
 	} else if (cemetery && movie == 21 && frame == 1) {
 		_audio.play(soundBank(), 15, Audio::Mixer::kMusicSoundType, _music, 179);
+	} else if (hospital && movie == 20) {
+		if (frame == 17 || frame == 35 || frame == 118 || frame == 129 || frame == 136 || frame == 151)
+			playEffect(178 + _random.getRandomNumber(2));
+		else if (frame == 50)
+			playEffect(101);
+		else if (frame == 104)
+			playEffect(100);
+		else if (frame == 520)
+			playEffect(77);
+		else if (frame == 580)
+			playEffect(182);
+		if (_speaking && _system->getMillis() - _speechStart >= _audio.lineDuration())
+			finishSpeech();
 	} else if (cabin && movie == 5) {
 		if (frame == 51 || frame == 74 || frame == 116)
 			playEffect(frame == 51 ? 60 : frame == 74 ? 61 : 59);

@@ -102,10 +102,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			limit = 10;
 			break;
 		case kRaincoatVisits:
+		case kSeenOfficeBennett:
 			limit = 5;
 			break;
 		case kAskedElvis:
-		case kSeenOfficeBennett:
 		case kSeenHallway:
 		case kSheriffTopic:
 		case kShedCrate:
@@ -172,9 +172,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kBennettAction:
 		case kAskedShow:
 		case kDuctEntrance:
+		case kSeenCart:
+		case kSeenTreatmentBed:
+		case kTriedClimb:
 		case kSeenBrokenLadder:
 		case kTriedKurganDoor:
+		case kOfferedKurgan:
 		case kSeenOfficePainting:
+		case kSeenDiplomas:
 		case kSeenBust:
 		case kGloveState:
 		case kSeenChapel:
@@ -242,23 +247,25 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kExaminedLight:
 		case kCallsMade:
 		case kTriedAlleyEnd:
+		case kExaminedVacuum:
+		case kExaminedCopy:
 		case kChapter6Phase:
 		case kCaseContents:
 			limit = 3;
 			break;
 		case kHospitalPhase:
+		case kExaminedPen:
+		case kExaminedForceps:
 		case kFoundTreatment:
 		case kPoolState:
 		case kPoolDrawer:
 		case kTriedPoolDrawer:
 		case kSeenPool:
 		case kSeenTreatmentVent:
-		case kSeenCart:
 		case kTriedControls:
 		case kAskedFuture:
 		case kSeenTubs:
 		case kTriedTubs:
-		case kTriedClimb:
 		case kSeenPoolExit:
 		case kHintImage:
 		case kBowlState:
@@ -269,7 +276,6 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenFreightLift:
 		case kSeenCoffee:
 		case kTriedCoffeeCup:
-		case kSeenDiplomas:
 		case kSeenGallery:
 		case kSeenGalleryStairs:
 		case kSearchedStorage:

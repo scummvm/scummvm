@@ -55,10 +55,14 @@ void RunawayEngine::barsAction(byte spot, Verb verb, byte item) {
 			case kForceps: say(10, 0); break;
 			case kWeight: say(11, 1); break;
 			case kIronBar: say(12, 0); break;
-			default: refuse(); break;
+			default: speak(1012000 + 10 * _random.getRandomNumber(3)); break;
 			}
 		} else if (spot == 5 && (item == kKey || item == kForceps || item == kIronBar || item == kMachete)) {
 			say(19, 0);
+		} else if (spot == 5) {
+			speak(1012000 + 10 * _random.getRandomNumber(3));
+		} else if (spot == 4) {
+			speak(1017000);
 		} else if (spot == 1) {
 			say(13, 0);
 		} else {
@@ -83,16 +87,14 @@ void RunawayEngine::barsAction(byte spot, Verb verb, byte item) {
 	case 3: say(look ? 6 : 7, look ? _random.getRandomBit() : 0); break;
 	case 4: say(look ? 15 : 14, _random.getRandomBit()); break;
 	case 5:
-		if (!flags[kSeenBarLock] || look) {
-			if (look)
-				say(17, flags[kSeenBarLock] ? 2 : 0);
-			animate(4, 43, 80);
-			if (!flags[kSeenBarLock])
-				say(17, 1);
-			flags[kSeenBarLock] = 1;
-		} else {
+		if (look)
+			say(17, flags[kSeenBarLock] ? 2 : 0);
+		animate(4, 43, 80);
+		if (!flags[kSeenBarLock])
+			say(17, 1);
+		else if (!look)
 			say(18, 0);
-		}
+		flags[kSeenBarLock] = 1;
 		break;
 	}
 }

@@ -214,7 +214,9 @@ private:
 	void refuse();
 	void radiatorAction(bool look);
 	void refuseWeapon();
+	void refuseVacuum();
 	void combine(byte item);
+	Common::U32String hospitalInventoryCommand(byte item) const;
 	void combineChapter2(byte item);
 	void examineChapter2(byte item);
 	void showItem(byte item, uint32 speech);
@@ -311,8 +313,10 @@ private:
 	void drawTreatment();
 	void treatmentAction(byte spot, Verb verb, byte item);
 	void poolAction(byte spot, Verb verb, byte item);
+	void jumpFromPool();
 	void enterKurgan(bool ladder);
 	void kurganAction(byte spot, Verb verb, byte item);
+	void panToLadder(int targetY);
 	void incineratorAction(byte spot, Verb verb, byte item);
 	void drawBars();
 	void barsAction(byte spot, Verb verb, byte item);
@@ -324,6 +328,7 @@ private:
 	void advanceOffice();
 	void drawOffice();
 	void officeAction(byte spot, Verb verb, byte item);
+	void officeCloseup(uint row, uint variant);
 	void takeCoffee();
 	void showKurgan(int step);
 	void checkKurgan();
@@ -586,7 +591,8 @@ private:
 	uint32 _commandTime = 0, _radiatorTime = 0;
 	byte _radiatorAction = 0, _photoBoardAction = 0, _scalesAction = 0, _pokerTableAction = 0;
 	uint16 _markerActions = 0;
-	uint _officeDelay = 0;
+	uint _officeCoffee = 0, _officeTurn = 0, _officeIdle = 0;
+	uint _officeSequence = 0, _officeStep = 0, _officePause = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;

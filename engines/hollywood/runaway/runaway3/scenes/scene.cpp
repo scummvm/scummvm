@@ -194,7 +194,11 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_radiatorAction = _scalesAction = _pokerTableAction = 0;
 	_markerActions = 0;
 	_photoBoardAction = _demo || (!_state.flags[kCasinoUnlocked] && _state.flags[kUsedPhotoBoard] == 1);
-	_officeDelay = 0;
+	if (id == kOffice) {
+		_officeCoffee = _random.getRandomNumberRng(21, 49) * 1000;
+		_officeTurn = _random.getRandomNumberRng(16, 74) * 1000;
+		_officeSequence = _officeStep = _officePause = _officeIdle = 0;
+	}
 }
 
 void RunawayEngine::setCameraX(int x) {
@@ -576,6 +580,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 		right = left + i;
 	}
 	const byte spot = _maps[256 + color];
+	if (_state.room == kOffice && spot == 3 && _npcFrame >= 56 && _npcFrame < 75)
+		return 0;
 	if (isChapter1(_state.room))
 		return chapter1Spot(spot);
 	if (_state.room == kCabinInterior && (_maps[color] == (_camera.y ? 18 : 17) ||
@@ -895,6 +901,8 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 		fanAction(verb);
 		return;
 	}
+	if (_state.room == kOffice)
+		_officeIdle = 0;
 	if (_bank == 2 && item == kKurganBody && !(_state.room == kOffice && spot == 2) && _state.room != kTelevision) {
 		inventoryLine(88, _state.flags[kTriedChecklist] ? _random.getRandomNumber(3) : 0);
 		_state.flags[kTriedChecklist] = 1;
