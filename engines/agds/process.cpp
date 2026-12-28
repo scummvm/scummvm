@@ -346,14 +346,36 @@ BINARY_OP(lessOrEquals, <=)
 BINARY_OP(add, +)
 BINARY_OP(sub, -)
 BINARY_OP(mul, *)
-BINARY_OP(div, /)
-BINARY_OP(mod, %)
 BINARY_OP(bitAnd, &)
 BINARY_OP(bitOr, |)
 BINARY_OP(bitXor, ^)
 
 #undef UNARY_OP
 #undef BINARY_OP
+
+bool Process::checkDivisor(int32 value) {
+	if (value != 0)
+		return true;
+	warning("%s %04x: division by zero", getName().c_str(), _lastIp);
+	fail();
+	return false;
+}
+
+void Process::div() {
+	int32 arg2 = pop();
+	int32 arg1 = pop();
+	debug(" %d div %d", arg1, arg2);
+	if (checkDivisor(arg2))
+		push(arg1 / arg2);
+}
+
+void Process::mod() {
+	int32 arg2 = pop();
+	int32 arg1 = pop();
+	debug(" %d mod %d", arg1, arg2);
+	if (checkDivisor(arg2))
+		push(arg1 % arg2);
+}
 
 // fixme: add trace here
 #define AGDS_OP(NAME, METHOD) \

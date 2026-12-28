@@ -362,11 +362,38 @@ void Process::setPhaseVar() {
 	_phaseVar = name;
 }
 
-void Process::getGlobal(uint8 index) {
-	auto name = getString(index);
+void Process::getGlobal(const Common::String &name) {
 	int32 value = _engine->getGlobal(name);
-	debug("get global %u %s -> %d", index, name.c_str(), value);
+	debug("get global %s -> %d", name.c_str(), value);
 	push(value);
+}
+
+void Process::getGlobal(uint8 index) {
+	getGlobal(getString(index));
+}
+
+void Process::getGlobal16(uint16 index) {
+	getGlobal(getString(index));
+}
+
+void Process::getGlobalFromStack() {
+	getGlobal(popString());
+}
+
+void Process::preIncrementGlobal() {
+	Common::String name = popString();
+	int32 value = _engine->getGlobal(name) + 1;
+	debug("pre-increment global %s -> %d", name.c_str(), value);
+	push(value);
+	_engine->setGlobal(name, value);
+}
+
+void Process::preDecrementGlobal() {
+	Common::String name = popString();
+	int32 value = _engine->getGlobal(name) - 1;
+	debug("pre-decrement global %s -> %d", name.c_str(), value);
+	push(value);
+	_engine->setGlobal(name, value);
 }
 
 void Process::hasGlobal() {
@@ -421,7 +448,8 @@ void Process::divideGlobalByTop() {
 	int div = top();
 	int value = _engine->getGlobal(name);
 	debug("divide global %s %d by %d", name.c_str(), value, div);
-	_engine->setGlobal(name, value / div);
+	if (checkDivisor(div))
+		_engine->setGlobal(name, value / div);
 }
 
 void Process::modGlobalByTop() {
@@ -429,7 +457,8 @@ void Process::modGlobalByTop() {
 	int div = top();
 	int value = _engine->getGlobal(name);
 	debug("mod global %s %d by %d", name.c_str(), value, div);
-	_engine->setGlobal(name, value % div);
+	if (checkDivisor(div))
+		_engine->setGlobal(name, value % div);
 }
 
 void Process::shlGlobalByTop() {
@@ -1265,6 +1294,8 @@ void Process::setDialogForNextFilm() {
 void Process::tell(bool npc, const Common::String &sound) {
 	Common::String text = popText();
 	Common::String region = popString();
+	npc = npc || _npcTell;
+	_npcTell = false;
 	debug("%s '%s' '%s' '%s'", npc ? "npcSay" : "playerSay", region.c_str(), text.c_str(), sound.c_str());
 	_engine->tell(*this, region, text, sound, npc);
 
@@ -1291,6 +1322,101 @@ void Process::playerSay120() {
 
 void Process::playerSay125() {
 	playerSay120(); // same case
+}
+
+void Process::playerSay121() {
+	int arg = pop();
+	debug("playerSay121: %d", arg);
+	tell(false);
+}
+
+void Process::playerSay126() {
+	playerSay121(); // same case
+}
+
+void Process::setNPCTell() {
+	debug("setNPCTell");
+	_npcTell = true;
+}
+
+void Process::endFilm() {
+	debug("endFilm");
+	if (!_engine->active())
+		_engine->skipFilm();
+}
+
+void Process::stub103() {
+	Common::String name = popString();
+	debug("stub103: load palette %s", name.c_str());
+}
+
+void Process::stub104() {
+	debug("stub104");
+}
+
+void Process::stub107() {
+	debug("stub107");
+}
+
+void Process::stub113() {
+	int arg = pop();
+	debug("stub113 %d", arg);
+}
+
+void Process::stub114() {
+	debug("stub114");
+}
+
+void Process::stub115() {
+	debug("stub115");
+}
+
+void Process::stub116() {
+	debug("stub116");
+}
+
+void Process::stub181() {
+	debug("stub181");
+}
+
+void Process::stub210(uint16 size) {
+	debug("stub210 [handler], %u instructions", size);
+	_ip += size;
+}
+
+void Process::stub211(uint16 size) {
+	debug("stub211 [handler], %u instructions", size);
+	_ip += size;
+}
+
+void Process::stub213() {
+	debug("stub213: test character movement");
+}
+
+void Process::stub230() {
+	int value = pop();
+	debug("stub230: screen fade %d", value);
+}
+
+void Process::stub232() {
+	int value = pop();
+	Common::String name = popString();
+	debug("stub232: scene filter %s %d", name.c_str(), value);
+}
+
+void Process::stub239() {
+	Common::String name = popText();
+	debug("stub239: load picture from screen %s", name.c_str());
+}
+
+void Process::stub243() {
+	Common::String name = popString();
+	debug("stub243: %s", name.c_str());
+}
+
+void Process::stub246() {
+	int value = pop();
+	debug("stub246: step volume %d", value);
 }
 
 void Process::stub241() {
@@ -1414,7 +1540,8 @@ void Process::setNPCTellNotifyVar() {
 	Common::String name = popString();
 	debug("setNPCTellNotifyVar %s", name.c_str());
 	_engine->textLayout().setNPCNotifyVar(name);
-	_engine->setGlobal(name, 0);
+	if (!name.empty())
+		_engine->setGlobal(name, 0);
 }
 
 void Process::getObjectPictureWidth() {

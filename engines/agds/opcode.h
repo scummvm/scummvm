@@ -39,8 +39,8 @@ enum Opcode : uint16 {
 	kPushImm8 = 16,
 	kPushImm16_2 = 17,
 	kPushImm8_2 = 18,
-	kStub19 = 19,
-	kStub20 = 20,
+	kGetGlobalFromStack = 19,
+	kGetGlobalImm16 = 20,
 	kGetGlobalImm8 = 21,
 	kEquals = 22,
 	kNotEquals = 23,
@@ -139,12 +139,12 @@ enum Opcode : uint16 {
 	kLoadSample = 118,
 	kSetPhaseVarControlledFlag = 119,
 	kPlayerSay120 = 120,
-	kStub121 = 121,
+	kPlayerSay121 = 121,
 	kPlayerSay122 = 122,
 	kNPCSayNoSound = 123,
 	kNPCSay = 124,
 	kPlayerSay125 = 125,
-	kStub126 = 126,
+	kPlayerSay126 = 126,
 	kSetTimer = 127,
 	kProcessResetState = 128,
 	kSetAnimationZ = 129,
@@ -186,7 +186,7 @@ enum Opcode : uint16 {
 	kMoveScreenObject = 165,
 	kSetObjectRegionOffset = 166,
 	kReturnCurrentInventoryObject = 167,
-	kStub168 = 168,
+	kSetNPCTell = 168,
 	kGetIntegerSystemVariable = 169,
 	kSetDelay = 170,
 	kGetRandomNumber = 171,
@@ -300,8 +300,32 @@ enum Opcode : uint16 {
 	OP_C(kPushImm8_2, push2)                                                            \
 	OP_W(kPushImm16_2, push2)                                                           \
 	OP_B(kGetGlobalImm8, getGlobal)                                                     \
+	OP(kGetGlobalFromStack, getGlobalFromStack)                                         \
+	OP_U(kGetGlobalImm16, getGlobal16)                                                  \
+	OP(kPreIncrementGlobal, preIncrementGlobal)                                         \
+	OP(kPreDecrementGlobal, preDecrementGlobal)                                         \
 	OP(kUnloadCharacter, unloadCharacter)                                               \
 	OP(kDisableCharacter, disableCharacter)                                             \
+	OP(kPlayerSay121, playerSay121)                                                     \
+	OP(kPlayerSay126, playerSay126)                                                     \
+	OP(kSetNPCTell, setNPCTell)                                                         \
+	OP(kStub204, endFilm)                                                               \
+	OP_U(kStub210, stub210)                                                             \
+	OP_U(kStub211, stub211)                                                             \
+	OP(kStub103, stub103)                                                               \
+	OP(kStub104, stub104)                                                               \
+	OP(kStub107, stub107)                                                               \
+	OP(kStub113, stub113)                                                               \
+	OP(kStub114, stub114)                                                               \
+	OP(kStub115, stub115)                                                               \
+	OP(kStub116, stub116)                                                               \
+	OP(kStub181, stub181)                                                               \
+	OP(kStub213, stub213)                                                               \
+	OP(kStub230, stub230)                                                               \
+	OP(kStub232, stub232)                                                               \
+	OP(kStub239, stub239)                                                               \
+	OP(kStub243, stub243)                                                               \
+	OP(kStub246, stub246)                                                               \
 	OP(kPostIncrementGlobal, postIncrementGlobal)                                       \
 	OP(kPostDecrementGlobal, postDecrementGlobal)                                       \
 	OP(kIncrementGlobalByTop, incrementGlobalByTop)                                     \
