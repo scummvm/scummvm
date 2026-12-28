@@ -1227,6 +1227,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = g_lingo->_searchPath;
 		break;
 	case kTheSelection:
+		d = g_director->getVersion() < 700 ? Datum(0) : Datum(Common::String());
+
 		if (movie->_currentEditableTextChannel) {
 			Channel *channel = score->_channels[movie->_currentEditableTextChannel];
 
@@ -1239,6 +1241,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheSelEnd:
 	case kTheSelStart:
+		d = 0;
+
 		if (movie->_currentEditableTextChannel) {
 			Channel *channel = score->_channels[movie->_currentEditableTextChannel];
 

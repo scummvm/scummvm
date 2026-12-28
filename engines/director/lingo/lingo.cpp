@@ -211,7 +211,7 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 
 	// events
 	_passEvent = false;
-	_perFrameHook = Datum();
+	_perFrameHook = Datum(0);
 
 	_windowList.type = ARRAY;
 	_windowList.u.farr = new FArray;
