@@ -3950,6 +3950,24 @@ static void addMenuItems(Graphics::MacMenu *menu, Graphics::MacMenuSubMenu *subm
 		submenu->items.back()->action = action;
 }
 
+// The menu is drawn with a Mac font, also on Windows
+static Common::String encodeMenuText(const Graphics::MacMenu *menu, const Common::String &text) {
+	const Common::CodePage encoding = g_director->getPlatformEncoding();
+	if (encoding == menu->getMenuEncoding())
+		return text;
+
+	Common::String result;
+	for (auto &c : text.decode(encoding)) {
+		// The check mark has the same code everywhere
+		if (c == 0xc3 && encoding == Common::kWindows1252)
+			result += '\xC3';
+		else
+			result += Common::U32String(c).encode(menu->getMenuEncoding());
+	}
+
+	return result;
+}
+
 static void installMenu(const Common::String &menuStxt) {
 	Movie *movie = g_director->getStage()->getCurrentMovie();
 	// clang reports linenum variable is unused
@@ -4012,7 +4030,7 @@ static void installMenu(const Common::String &menuStxt) {
 			if (!strcmp(p, "@"))
 				p = "\xf0";	// Apple symbol
 
-			menu->addMenuItem(nullptr, Common::String(p));
+			menu->addMenuItem(nullptr, *p == '\xf0' ? Common::String(p) : encodeMenuText(menu, p));
 			submenu = nullptr;
 			isInMenu = true;
 
@@ -4051,14 +4069,14 @@ static void installMenu(const Common::String &menuStxt) {
 		if (!command.empty()) {
 			while (mainArchive->getScriptContext(kEventScript, commandId))
 				commandId++;
-			mainArchive->replaceCode(command.decode(Common::kMacRoman), kEventScript, commandId);
+			mainArchive->replaceCode(command.decode(g_director->getPlatformEncoding()), kEventScript, commandId);
 			debugC(3, kDebugLoading, "LB::b_installMenu(): %s -> %s (EventScript %d)", text.c_str(), command.c_str(), commandId);
 			action = commandId;
 		}
 
 		if (!submenu)
 			submenu = menu->addSubMenu(nullptr);
-		addMenuItems(menu, submenu, text, action);
+		addMenuItems(menu, submenu, encodeMenuText(menu, text), action);
 
 		if (it == menuStxt.end()) // if we reached end of string, do not increment it but break
 			break;

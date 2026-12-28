@@ -564,6 +564,14 @@ static Common::StringArray getSoundDevices() {
 	return devices;
 }
 
+static Common::String encodeMenuName(const Common::String &name) {
+	return name.decode(Common::kUtf8).encode(g_director->_wm->getMenu()->getMenuEncoding());
+}
+
+static Common::String decodeMenuName(const Common::String &name) {
+	return name.decode(g_director->_wm->getMenu()->getMenuEncoding()).encode(Common::kUtf8);
+}
+
 Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	debugC(3, kDebugLingoThe, "Lingo::getTheEntity(%s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field));
 	debugC(3, kDebugLingoExec, "Lingo::getTheEntity(%s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field));
@@ -919,12 +927,12 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		menuRef = nullptr;
 
 		if (id.u.menu->menuIdNum == -1) {
-			menuRef = g_director->_wm->getMenu()->getMenuItem(*id.u.menu->menuIdStr);
+			menuRef = g_director->_wm->getMenu()->getMenuItem(encodeMenuName(*id.u.menu->menuIdStr));
 		} else {
 			menuRef = g_director->_wm->getMenu()->getMenuItem(id.u.menu->menuIdNum - 1);
 		}
 		d.u.s = new Common::String();
-		*d.u.s = g_director->_wm->getMenu()->getName(menuRef);
+		*d.u.s = decodeMenuName(g_director->_wm->getMenu()->getName(menuRef));
 		break;
 	case kTheMenuItem:
 		if (!g_director->_wm->getMenu()) {
@@ -935,12 +943,12 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		menu = nullptr, menuItem = nullptr;
 
 		if (id.u.menu->menuIdNum == -1) {
-			menu = g_director->_wm->getMenu()->getMenuItem(*id.u.menu->menuIdStr);
+			menu = g_director->_wm->getMenu()->getMenuItem(encodeMenuName(*id.u.menu->menuIdStr));
 		} else {
 			menu = g_director->_wm->getMenu()->getMenuItem(id.u.menu->menuIdNum - 1);
 		}
 		if (id.u.menu->menuItemIdNum == -1) {
-			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, *id.u.menu->menuItemIdStr);
+			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, encodeMenuName(*id.u.menu->menuItemIdStr));
 		} else {
 			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, id.u.menu->menuItemIdNum - 1);
 		}
@@ -955,7 +963,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		case kTheName:
 			d.type = STRING;
 			d.u.s = new Common::String;
-			*(d.u.s) = g_director->_wm->getMenuItemName(menuItem);
+			*(d.u.s) = decodeMenuName(g_director->_wm->getMenuItemName(menuItem));
 			break;
 		case kTheScript:
 			d = g_director->_wm->getMenuItemAction(menuItem);
@@ -1614,13 +1622,13 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 
 		if (id.u.menu->menuIdNum == -1) {
-			menu = g_director->_wm->getMenu()->getMenuItem(*id.u.menu->menuIdStr);
+			menu = g_director->_wm->getMenu()->getMenuItem(encodeMenuName(*id.u.menu->menuIdStr));
 		} else {
 			menu = g_director->_wm->getMenu()->getMenuItem(id.u.menu->menuIdNum - 1);
 		}
 
 		if (id.u.menu->menuItemIdNum == -1) {
-			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, *id.u.menu->menuItemIdStr);
+			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, encodeMenuName(*id.u.menu->menuItemIdStr));
 		} else {
 			menuItem = g_director->_wm->getMenu()->getSubMenuItem(menu, id.u.menu->menuItemIdNum - 1);
 		}
@@ -1637,7 +1645,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			g_director->_wm->setMenuItemEnabled(menuItem, d.asInt());
 			break;
 		case kTheName:
-			g_director->_wm->setMenuItemName(menuItem, d.asString());
+			g_director->_wm->setMenuItemName(menuItem, encodeMenuName(d.asString()));
 			break;
 		case kTheScript:
 		{
@@ -2001,7 +2009,7 @@ int Lingo::getMenuItemsNum(Datum &d) {
 	}
 
 	if (d.u.menu->menuIdNum == -1) {
-		menu = g_director->_wm->getMenu()->getMenuItem(*d.u.menu->menuIdStr);
+		menu = g_director->_wm->getMenu()->getMenuItem(encodeMenuName(*d.u.menu->menuIdStr));
 	} else {
 		menu = g_director->_wm->getMenu()->getMenuItem(d.u.menu->menuIdNum);
 	}

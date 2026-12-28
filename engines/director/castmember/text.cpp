@@ -585,8 +585,8 @@ void TextCastMember::setRawText(const Common::String &text) {
 	}
 
 	const Common::U32String oldText = _ptext;
-	_rtext = text;
 	_ptext = Common::U32String(text);
+	_rtext = _ptext.encode(g_director->getPlatformEncoding());
 
 	if (_emptyFontId && !text.empty()) {
 		_fontId = _emptyFontId;

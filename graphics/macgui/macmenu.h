@@ -113,6 +113,7 @@ public:
 	static Common::StringArray *readMenuFromResource(Common::SeekableReadStream *res);
 	static MacMenu *createMenuFromPEexe(Common::PEResources *exe, MacWindowManager *wm);
 
+	Common::CodePage getMenuEncoding() const;
 	void setAlignment(Graphics::TextAlign align);
 
 	void setCommandsCallback(void (*callback)(int, Common::String &, void *), void *data) { _ccallback = callback; _cdata = data; }
@@ -231,7 +232,6 @@ private:
 
 private:
 	bool checkCallback(bool unicode = false);
-	Common::CodePage getMenuEncoding() const;
 	void processTabs();
 	void processSubmenuTabs(MacMenuSubMenu *submenu);
 
