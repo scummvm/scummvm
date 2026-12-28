@@ -58,9 +58,16 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheActiveCastLib,	"activeCastLib",	false, 500, true },	//				D5 f
 	{ kTheActorList,		"actorList",		false, 400, false },//			D4 p
 	{ kTheAlertHook,		"alertHook",		false, 600, true },	//					D6 p
+	{ kTheAllowCustomCaching,	"allowCustomCaching",	false, 700, false },//						D7 p
+	{ kTheAllowGraphicMenu,	"allowGraphicMenu",	false, 700, false },//						D7 p
+	{ kTheAllowSaveLocal,	"allowSaveLocal",	false, 700, false },//						D7 p
+	{ kTheAllowTransportControl,	"allowTransportControl",	false, 700, false },//						D7 p
+	{ kTheAllowVolumeControl,	"allowVolumeControl",	false, 700, false },//						D7 p
+	{ kTheAllowZooming,		"allowZooming",		false, 700, false },//						D7 p
 	{ kTheApplicationName,	"applicationName",	false, 700, true },	//						D7 f
 	{ kTheApplicationPath,	"applicationPath",	false, 600, true },	//					D6 f
 	{ kTheBeepOn,			"beepOn",			false, 200, false },// D2 p
+	{ kTheBgStageColor,		"bgStageColor",		false, 700, false },//						D7 p
 	{ kTheButtonStyle,		"buttonStyle",		false, 200, false },// D2 p
 	{ kTheCast,				"cast",				true,  200, false },// D2
 	{ kTheCastLibs,			"castLibs",			false, 500, false },//				D5 p
@@ -74,14 +81,18 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheColorDepth,		"colorDepth",		false, 200, false },// D2 p
 	{ kTheColorQD,			"colorQD",			false, 200, true },	// D2 f
 	{ kTheCommandDown,		"commandDown",		false, 200, true },	// D2 f
+	{ kTheCommandLine,		"commandLine",		false, 700, false },//						D7 p
 	{ kTheControlDown,		"controlDown",		false, 200, true },	// D2 f
 	{ kTheCpuHogTicks,		"cpuHogTicks",		false, 400, true },	//			D4 p, documented in D6
 	{ kTheCurrentSpriteNum,	"currentSpriteNum",	false, 600, true },	//					D6 p
 	{ kTheDate,				"date",				false, 300, true },	//		D3 f
+	{ kTheDebugPlaybackEnabled,	"debugPlaybackEnabled",	false, 850, false },//								D8.5 p
 	{ kTheDeskTopRectList,	"deskTopRectList",	false, 500, true },	//				D5 p
 	{ kTheDigitalVideoTimeScale,"digitalVideoTimeScale",false, 500, false },//		D5 p
 	{ kTheDisplayTemplate,	"displayTemplate",	false, 1000, true },	//							D10 p
+	{ kTheDisableImagingTransformation,	"disableImagingTransformation",	false, 800, false },//							D8 p
 	{ kTheDoubleClick,		"doubleClick",		false, 200, true },	// D2 f
+	{ kTheEditShortCutsEnabled,	"editShortCutsEnabled",	false, 800, false },//							D8 p
 	{ kTheEmulateMultiButtonMouse,"emulateMultiButtonMouse",false, 500, false },//	D5 p
 	{ kTheEnableInkmodeLimitations,"enableInkmodeLimitations",false, 800, false },//		D8 p
 	{ kTheEnvironment,		"environment",		false, 700, true },	//						D7 f
@@ -109,6 +120,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheIdleLoadTag,		"idleLoadTag",		false, 500, false },//				D5 p
 	{ kTheIdleReadChunkSize,"idleReadChunkSize",false, 500, false },//				D5 p
 	{ kTheImageDirect,		"imageDirect",		false, 200, false },// D2 p
+	{ kTheInlineImeEnabled,	"inlineImeEnabled",	false, 800, false },//							D8 p
 	{ kTheItemDelimiter,	"itemDelimiter",	false, 400, false },//			D4 p
 	{ kTheKey,				"key",				false, 200, true },	// D2 f
 	{ kTheKeyboardFocusSprite,"keyboardFocusSprite",false,700, false },//						D7 p
@@ -151,8 +163,10 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMovieFileSize,	"movieFileSize",	false, 400, true },	//			D4 f
 	{ kTheMovieImageCompression,"movieImageCompression",false, 800, false },//				D8 p
 	{ kTheMovieImageQuality,"movieImageQuality",false, 800, false },//						D8 p
+	{ kTheMovieFileVersion,	"movieFileVersion",	false, 800, false },//							D8 p
 	{ kTheMovieName,		"movieName",		false, 400, true },	//			D4 f
 	{ kTheMoviePath,		"moviePath",		false, 400, true },	//			D4 f
+	{ kTheMovieXtraList,	"movieXtraList",	false, 700, false },//						D7 p
 	{ kTheMultiSound,		"multiSound",		false, 300, true },	//		D3.1 f
 	{ kTheNetPresent,		"netPresent",		false, 600, false },//					D6 p
 	{ kTheNetThrottleTicks,	"netThrottleTicks",	false, 600, true }, //					D6 f, documented in D7
@@ -610,8 +624,53 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheActiveCastLib:
 		d = _activeCastLib;
 		break;
+
 	case kTheActorList:
 		d = g_lingo->_actorList;
+		break;
+
+	case kTheAllowCustomCaching:
+	case kTheAllowGraphicMenu:
+	case kTheAllowSaveLocal:
+	case kTheAllowTransportControl:
+	case kTheAllowVolumeControl:
+	case kTheAllowZooming:
+	case kTheDisableImagingTransformation:
+	case kTheEditShortCutsEnabled:
+	case kTheInlineImeEnabled:
+		// These have no effect here
+		d = _settings.getValOrDefault(entity, entity != kTheAllowTransportControl && entity != kTheDisableImagingTransformation &&
+			(entity != kTheInlineImeEnabled || g_director->getVersion() >= 1150));
+		break;
+
+	case kTheBgStageColor:
+		d = g_director->getStage()->getField(kTheBgColor);
+		break;
+
+	case kTheCommandLine:
+		d = Common::String();
+		break;
+
+	case kTheDebugPlaybackEnabled:
+		d = 0;	// Only the authoring program has it
+		break;
+
+	case kTheMovieFileVersion:
+		d = Common::String::format("%d", humanVersion(movie->getCast()->_version));
+		break;
+
+	case kTheMovieXtraList:
+		d.type = ARRAY;
+		d.u.farr = new FArray();
+
+		for (auto &it : movie->_xtraNames) {
+			Datum name("name"), entry;
+			name.type = SYMBOL;
+			entry.type = PARRAY;
+			entry.u.parr = new PArray;
+			entry.u.parr->arr.push_back(PCell(name, Datum(it)));
+			d.u.farr->arr.push_back(entry);
+		}
 		break;
 	case kTheAlertHook:
 		d = g_lingo->_alertHook;
@@ -1464,8 +1523,29 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	case kTheActiveCastLib:
 		_activeCastLib = d;
 		break;
+
 	case kTheActorList:
 		g_lingo->_actorList = d;
+		break;
+
+	case kTheAllowCustomCaching:
+	case kTheAllowGraphicMenu:
+	case kTheAllowSaveLocal:
+	case kTheAllowTransportControl:
+	case kTheAllowVolumeControl:
+	case kTheAllowZooming:
+	case kTheDisableImagingTransformation:
+	case kTheEditShortCutsEnabled:
+	case kTheInlineImeEnabled:
+	case kTheDebugPlaybackEnabled:
+		if (d.isNumeric() || d.isVoid())
+			_settings[entity] = d.asInt() != 0;
+		else
+			lingoError("Wrong type");
+		break;
+
+	case kTheBgStageColor:
+		g_director->getStage()->setField(kTheBgColor, d);
 		break;
 	case kTheAlertHook:
 		if (d.type == OBJECT || (d.type == INT && !d.u.i) || d.type == VOID)

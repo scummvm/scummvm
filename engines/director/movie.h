@@ -223,6 +223,7 @@ public:
 	bool _hasCopyrightInfo = false, _hasAboutInfo = false;
 	int _imageCompression = kImageCompressionStandard;	// D8+
 	int _imageQuality = 80;
+	Common::StringArray _xtraNames;		// The files of the Xtras which the movie needs
 	Common::String _windowTitle, _windowTrayTooltip;	// D10+
 	bool _isWindowTitleChanged = false;
 	CastMemberID _defaultPalette;

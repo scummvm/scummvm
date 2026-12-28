@@ -269,7 +269,9 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 void Movie::loadXtraList(Common::SeekableReadStreamEndian &stream) {
 	enum {
 		kInProjector = 0x10,
-		kFileNameTag = 6
+		kFileNameTag = 6,
+		kMacPPC = 2,
+		kWindows32 = 5
 	};
 	stream.readUint32BE();	// Version and flags
 	const uint32 count = stream.readUint32BE();
@@ -293,8 +295,12 @@ void Movie::loadXtraList(Common::SeekableReadStreamEndian &stream) {
 				break;
 			stream.seek(data + offsets[j]);
 			const byte tag = stream.readByte();
-			stream.readByte();	// Platform
-			const Common::String name = g_lingo->normalizeXLibName(stream.readPascalString());
+			const byte platform = stream.readByte();
+			const Common::String fileName = stream.readPascalString();
+			if (tag == kFileNameTag && platform == (g_director->getPlatform() == Common::kPlatformWindows ? kWindows32 : kMacPPC))
+				_xtraNames.push_back(fileName);
+
+			const Common::String name = g_lingo->normalizeXLibName(fileName);
 			if (tag == kFileNameTag && (g_lingo->_xlibTypes.getValOrDefault(name, 0) & kXtraObj))
 				g_lingo->openXLib(name, kXtraObj, Common::Path());
 		}

@@ -1250,6 +1250,8 @@ static Common::String getCoreEntity(const Common::String &object, const Common::
 	if (object == "_movie" && (propName.equalsIgnoreCase("aboutInfo") || propName.equalsIgnoreCase("copyrightInfo") ||
 			propName.equalsIgnoreCase("imageCompression") || propName.equalsIgnoreCase("imageQuality")))
 		return "movie" + propName;
+	if (object == "_movie" && propName.equalsIgnoreCase("xtraList"))
+		return "movieXtraList";
 	if (object == "_player" && propName.equalsIgnoreCase("searchPathList"))
 		return "searchPaths";
 	if (propName.equalsIgnoreCase("traceScript"))
@@ -1263,11 +1265,9 @@ static const struct {
 	const char *name;
 	int value;
 } coreSettings[] = {
-	{ "_player", "debugPlaybackEnabled", 0 },
-	{ "_player", "disableImagingTransformation", 0 },
-	{ "_movie", "allowCustomCaching", 1 },
-	{ "_movie", "editShortCutsEnabled", 1 },
-	{ "_movie", "enableFlashLingo", 1 }
+	{ "_movie", "enableFlashLingo", 1 },
+	{ "_movie", "enableSecurityDialog", 0 },
+	{ "_player", "debugPlaybackEnabled", 0 }
 };
 
 static int findCoreSetting(const Common::String &object, const Common::String &propName) {
