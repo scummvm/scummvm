@@ -86,7 +86,7 @@ bool RendererServicesObject::hasProp(const Common::String &propName) {
 	for (auto &name : propNames)
 		if (propName.equalsIgnoreCase(name))
 			return true;
-	return false;
+	return propName.equalsIgnoreCase("multiTexturing") && g_director->getVersion() >= 1150;
 }
 
 Datum RendererServicesObject::getProp(const Common::String &propName) {
@@ -110,6 +110,8 @@ Datum RendererServicesObject::getProp(const Common::String &propName) {
 		return Datum(_depthBufferDepth);
 	if (propName.equalsIgnoreCase("colorBufferDepth"))
 		return Datum(32);
+	if (propName.equalsIgnoreCase("multiTexturing") && g_director->getVersion() >= 1150)
+		return Datum(_multiTexturing);
 
 	g_lingo->lingoError("Property not found: %s", propName.c_str());
 	return Datum();
@@ -123,6 +125,11 @@ void RendererServicesObject::setProp(const Common::String &propName, const Datum
 			_textureRenderFormat = format;
 	} else if (propName.equalsIgnoreCase("depthBufferDepth")) {
 		_depthBufferDepth = value.asInt();
+	} else if (propName.equalsIgnoreCase("multiTexturing") && g_director->getVersion() >= 1150) {
+		if (value.isNumeric())
+			_multiTexturing = value.asInt();
+		else
+			g_lingo->lingoError("Wrong type");
 	} else {
 		g_lingo->lingoError("Property not found: %s", propName.c_str());
 	}

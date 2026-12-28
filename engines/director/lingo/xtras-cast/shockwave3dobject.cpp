@@ -66,7 +66,7 @@ enum Shockwave3DObject::Prop : int {
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
 	// Shaders
 	kAmbient, kBlend, kDiffuse, kEmissive, kFlat, kRenderStyle, kShininess, kSpecular,
-	kTransparent, kShaderType, kUseDiffuseWithTexture,
+	kTransparent, kShaderType, kUseDiffuseWithTexture, kMultiTexturing,
 	kDiffuseLightMap, kReflectionMap, kGlossMap, kSpecularLightMap,	// In the order of their layers
 	// Texture layers, each also with "List" added to the name
 	kTextureProp, kTextureMode, kTextureRepeat, kTextureTransform, kWrapTransform,
@@ -221,6 +221,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"transparent",			kTransparent, false },
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
+	{ TYPE(kShader),			"multiTexturing",		kMultiTexturing, false },
 	{ TYPE(kModelResource) | TYPE(kParticle) | TYPE(kMesh), "type",	kResourceType, false },
 	{ TYPE(kModel),				"meshDeform",			kMeshDeformProp, false },
 	{ TYPE(kModel),				"collision",			kCollisionProp, false },
@@ -622,6 +623,8 @@ bool Shockwave3DObject::isShaderProp(int prop, const Common::String &type) {
 		return type == "painter";
 	if (prop == kHatchRotation)
 		return type == "engraver";
+	if (prop == kMultiTexturing)
+		return g_director->getVersion() >= 1150;
 	return (prop != kBrightness && prop != kDensity) || type == "engraver" || type == "newsprint";
 }
 
@@ -1027,6 +1030,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return getLayerProp(kTextureProp, proto->prop - kDiffuseLightMap + 1);
 	case kUseDiffuseWithTexture:
 		return Datum((int)shader.useDiffuseWithTexture);
+	case kMultiTexturing:
+		return Datum((int)shader.multiTexturing);
 	case kBlend:
 		return makeFloat(material ? material->opacity * 100 : 100);
 	case kShininess:
@@ -2451,6 +2456,12 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	case kUseDiffuseWithTexture:
 		static_cast<W3DShader &>(*_item).useDiffuseWithTexture = value.asInt() != 0;
+		return;
+	case kMultiTexturing:
+		if (value.isNumeric() || value.isVoid())
+			static_cast<W3DShader &>(*_item).multiTexturing = value.isVoid() ? 0 : (byte)(int)round(value.asFloat());
+		else
+			g_lingo->lingoError("Integer expected");
 		return;
 	default:
 		break;

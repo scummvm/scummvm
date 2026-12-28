@@ -49,6 +49,7 @@ private:
 	Common::String _preferredRenderer = "auto";
 	Common::String _textureRenderFormat = "rgba5551";
 	int _depthBufferDepth = 24;
+	int _multiTexturing = 1;
 };
 
 namespace LingoValues {

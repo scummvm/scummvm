@@ -186,6 +186,7 @@ struct W3DShader : public W3DItem {
 	bool transparent = true;
 	bool flat = false;
 	bool useDiffuseWithTexture = false;
+	byte multiTexturing = 1;	// Only kept, all layers are drawn in one pass
 	W3DRenderStyle renderStyle = kW3DRenderFill;
 };
 
