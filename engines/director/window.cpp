@@ -900,7 +900,7 @@ bool Window::setNextMovie(Common::String &movieFilenameRaw) {
 	debug(1, "Window::setNextMovie: '%s' -> '%s' -> '%s'", movieFilenameRaw.c_str(), convertPath(movieFilenameRaw).c_str(), _fileName.toString(Common::Path::kNativeSeparator).c_str());
 
 	if (!fileExists) {
-		warning("Movie %s does not exist", _fileName.toString(Common::Path::kNativeSeparator).c_str());
+		warning("Movie '%s' does not exist", movieFilenameRaw.c_str());
 		_fileName.clear();
 		return false;
 	}
