@@ -431,10 +431,10 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 
 				// Non-MacBinary files start from D3
 				switch (initialTag) {
-				case MKTAG('R', 'I', 'F', 'F'):
 				case MKTAG('R', 'I', 'F', 'X'):
 					desc->desc.platform = Common::kPlatformMacintosh;
 					break;
+				case MKTAG('R', 'I', 'F', 'F'):	// Before Director 4, the Mac had resources only
 				case MKTAG('X', 'F', 'I', 'R'):
 				case MKTAG('F', 'F', 'I', 'R'):
 					desc->desc.platform = Common::kPlatformWindows;
