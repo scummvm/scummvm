@@ -68,7 +68,7 @@ private:
 	/** Size of data currently loaded into the buffer */
 	int _bufferSize;
 
-	/** How far output is ahead of input when doing simple conversion */
+	/** How many input samples to skip when doing simple conversion, minus one */
 	frac_t _outPos;
 
 	/** Fractional position of the output stream in input stream unit */
@@ -275,8 +275,9 @@ int RateConverter_Impl<inStereo, outStereo, reverseStereo>::downsampleConvert(Au
 	const st_sample_t *outEnd = outBuffer + numSamples * (outStereo ? 2 : 1);
 
 	while (outBuffer < outEnd) {
-		// Read enough input samples so that _outPos >= 0
-		while (_outPos >= 0) {
+		// Skip the input samples left over from the last output sample, and
+		// make sure that there is something in the buffer
+		while (_outPos >= 0 || _bufferSize == 0) {
 			const int skip = MIN((int)_outPos + 1, _bufferSize / (inStereo ? 2 : 1));
 			_bufferPos += skip * (inStereo ? 2 : 1);
 			_bufferSize -= skip * (inStereo ? 2 : 1);
@@ -292,41 +293,24 @@ int RateConverter_Impl<inStereo, outStereo, reverseStereo>::downsampleConvert(Au
 			}
 		}
 
-		// Process as many samples as we can from the current buffer
+		// Process as many samples as we can from the current buffer. The rest of
+		// the last group may be in the next one.
+		const int available = _bufferSize / (inStereo ? 2 : 1);
 		const int count = MIN<int>(
-			_bufferSize / (inStereo ? 2 : 1) / outPos_inc,
+			(available + outPos_inc - 1) / outPos_inc,
 			(int)(outEnd - outBuffer) / (outStereo ? 2 : 1));
-		_bufferSize -= count * outPos_inc * (inStereo ? 2 : 1);
-		_outPos = outPos_inc - 1;
+		const int consumed = MIN<int>(count * outPos_inc, available);
+		_bufferSize -= consumed * (inStereo ? 2 : 1);
+		_outPos = count * outPos_inc - consumed - 1;
 
-		// Frame stride remaining after reading one frame
-		const int stride = (outPos_inc - 1) * (inStereo ? 2 : 1);
+		// Distance between two of the frames to read
+		const int stride = outPos_inc * (inStereo ? 2 : 1);
 
 		if (volL | volR) {
 			for (int i = 0; i < count; ++i) {
-				int16 inL, inR;
-
-				if (inStereo) {
-					if (volL != 0)
-						inL = *_bufferPos++;
-					else
-						_bufferPos++;
-
-					if (volR != 0)
-						inR = *_bufferPos++;
-					else
-						_bufferPos++;
-				} else {
-					if (volL != 0) {
-						inL = *_bufferPos++;
-						if (volR != 0)
-							inR = inL;
-					} else {
-						inR = *_bufferPos++;
-					}
-				}
-
-				_bufferPos += stride;
+				const int16 *inFrame = _bufferPos + i * stride;
+				const int16 inL = inFrame[0];
+				const int16 inR = inFrame[inStereo ? 1 : 0];
 
 				st_sample_t outL, outR;
 				if (volL != 0) {
@@ -365,9 +349,10 @@ int RateConverter_Impl<inStereo, outStereo, reverseStereo>::downsampleConvert(Au
 				outBuffer += (outStereo ? 2 : 1);
 			}
 		} else {
-			_bufferPos += count * outPos_inc * (inStereo ? 2 : 1);
 			outBuffer += count * (outStereo ? 2 : 1);
 		}
+
+		_bufferPos += consumed * (inStereo ? 2 : 1);
 	}
 	return (outBuffer - outStart) / (outStereo ? 2 : 1);
 }
@@ -490,7 +475,7 @@ template<bool inStereo, bool outStereo, bool reverseStereo>
 RateConverter_Impl<inStereo, outStereo, reverseStereo>::RateConverter_Impl(st_rate_t inputRate, st_rate_t outputRate) :
 	_inRate(inputRate),
 	_outRate(outputRate),
-	_outPos(1),
+	_outPos(-1),
 	_outPosFrac(FRAC_ONE_LOW),
 	_inLastL(0),
 	_inLastR(0),

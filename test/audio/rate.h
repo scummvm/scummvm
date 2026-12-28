@@ -134,6 +134,55 @@ public:
 	}
 
 	/**
+	 * When the input rate is an exact multiple of the output rate, one input
+	 * frame out of `factor` is written out. No other frame may be skipped, not
+	 * even between two calls or when the converter refills its buffer.
+	 */
+	void downsampleTest(const int factor, const bool stereo) {
+		Audio::RateConverter *converter = Audio::makeRateConverter(11025 * factor, 11025, stereo, true, false);
+		CountingAudioStream input(11025 * factor, stereo);
+
+		// The muted request must skip its frames like the others.
+		const int requests[5] = { 64, 1, 1023, 300, 512 };
+		const int totalFrames = 64 + 1 + 1023 + 300 + 512;
+		const int mutedStart = 64 + 1 + 1023;
+		const int mutedEnd = mutedStart + 300;
+
+		int16 *out = new int16[totalFrames * 2]();
+		int16 *pos = out;
+
+		for (int i = 0; i < 5; ++i) {
+			const uint16 volume = i == 3 ? 0 : Audio::Mixer::kMaxMixerVolume;
+			const int written = converter->convert(input, (byte *)pos, sizeof(int16),
+				requests[i], volume, volume, Audio::MIX_ADD);
+			TS_ASSERT_EQUALS(written, requests[i]);
+			pos += requests[i] * 2;
+		}
+
+		// Output frame k must be a copy of input frame k * factor.
+		for (int k = 0; k < totalFrames; ++k) {
+			const bool muted = k >= mutedStart && k < mutedEnd;
+			TS_ASSERT_EQUALS(out[k * 2 + 0], (int16)(muted ? 0 : stereo ? 2 * k * factor + 1 : k * factor + 1));
+			TS_ASSERT_EQUALS(out[k * 2 + 1], (int16)(muted ? 0 : stereo ? 2 * k * factor + 2 : k * factor + 1));
+		}
+
+		delete[] out;
+		delete converter;
+	}
+
+	void test_downsample_stereo() {
+		downsampleTest(2, true);
+		downsampleTest(3, true);
+		downsampleTest(4, true);
+	}
+
+	void test_downsample_mono() {
+		downsampleTest(2, false);
+		downsampleTest(3, false);
+		downsampleTest(4, false);
+	}
+
+	/**
 	 * A 1:1 conversion never groups, and must not hold anything back.
 	 */
 	void test_copy() {
