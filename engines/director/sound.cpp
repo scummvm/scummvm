@@ -45,6 +45,10 @@
 
 namespace Director {
 
+int getNumSoundChannels() {
+	return g_director->getVersion() >= 1150 ? 16 : 8;
+}
+
 DirectorSound::DirectorSound(Window *window) : _window(window) {
 	uint numChannels = 2;
 	if (g_director->getVersion() >= 300) {
@@ -196,7 +200,7 @@ void DirectorSound::processIdleSounds() {
 }
 
 int DirectorSound::getFreeChannel() {
-	int soundChannel = kNumSoundChannels;
+	int soundChannel = getNumSoundChannels();
 	while (soundChannel > 0 && isChannelActive(soundChannel))
 		soundChannel--;
 	return soundChannel;

@@ -66,7 +66,7 @@ bool SoundChannelObject::hasProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
 		return true;
 	// Channels above the last one are objects too, but do not have other properties
-	if (_channel > kNumSoundChannels)
+	if (_channel > getNumSoundChannels())
 		return false;
 	for (const char *const *prop = soundProps; *prop; prop++) {
 		if (propName.equalsIgnoreCase(*prop))

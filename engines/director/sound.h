@@ -234,7 +234,7 @@ struct SoundChannel {
 		pitchShiftPercent(100), fade(nullptr), puppet(SoundID()), newPuppet(false), movieChanged(false), loopPtr(nullptr) {}
 };
 
-const int kNumSoundChannels = 8;
+int getNumSoundChannels();
 
 // A sound outside of the channels which needs the idle time
 class IdleSound {

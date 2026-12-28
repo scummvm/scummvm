@@ -466,7 +466,7 @@ bool SWACastMember::loadSoundHeader() {
 void SWACastMember::startPlaying() {
 	DirectorSound *sound = getSoundManager();
 	const int channel = _props["soundChannel"].asInt() ? _props["soundChannel"].asInt() : sound->getFreeChannel();
-	if (channel < 0 || channel > kNumSoundChannels || !channel) {
+	if (channel < 0 || channel > getNumSoundChannels() || !channel) {
 		setError(channel ? kChannelOutOfRange : kNoChannel);
 		return;
 	}
