@@ -616,8 +616,8 @@ int32 Insane::processKeyboard() {
 	_keybX += dx * _velocityX;
 	_keybY += dy * _velocityY;
 
-	tmpx = _keybX / 4;
-	tmpy = _keybY / 4;
+	tmpx = _keybX >> 2;
+	tmpy = _keybY >> 2;
 
 	_keybX -= tmpx * 4;
 	_keybY -= tmpy * 4;

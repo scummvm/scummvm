@@ -149,7 +149,7 @@ void Insane::iactScene1(byte *renderBitmap, int32 codecparam, int32 setupsan12,
 	case 7:
 		switch (par4) {
 		case 1:
-			_actor[0].x -= (b.readUint16LE() - 160) / 10;
+			_actor[0].x -= (b.readSint16LE() - 160) / 10;
 			break;
 		case 2:
 			par5 = b.readUint16LE();

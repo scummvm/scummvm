@@ -2019,16 +2019,16 @@ void Insane::ouchSoundBen() {
 
 	switch (_vm->_rnd.getRandomNumber(3)) {
 	case 0:
-		smlayer_startVoice(315);
+		smlayer_startSfx(315);
 		break;
 	case 1:
-		smlayer_startVoice(316);
+		smlayer_startSfx(316);
 		break;
 	case 2:
-		smlayer_startVoice(317);
+		smlayer_startSfx(317);
 		break;
 	case 3:
-		smlayer_startVoice(98);
+		smlayer_startSfx(98);
 		break;
 	default:
 		break;
