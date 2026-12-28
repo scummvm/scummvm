@@ -308,6 +308,7 @@ MODULE_OBJS += \
 	w3d/w3dmesh.o \
 	w3d/w3dmotion.o \
 	w3d/w3dparticles.o \
+	w3d/w3dphysics.o \
 	w3d/w3dpicking.o \
 	w3d/w3drenderer.o \
 	w3d/w3drenderer_opengl.o \
@@ -330,6 +331,7 @@ MODULE_OBJS += \
 	w3d/w3dmesh.o \
 	w3d/w3dmotion.o \
 	w3d/w3dparticles.o \
+	w3d/w3dphysics.o \
 	w3d/w3dpicking.o \
 	w3d/w3drenderer.o \
 	w3d/w3drenderer_opengl.o \
