@@ -31,8 +31,14 @@
  *
  * USED IN:
  * the7colors
+ * Rodney's Funscreen
  *
  **************************************************/
+
+/*
+ * GetScreenSize(left, top, right, bottom): "left,top,right,bottom" of
+ * the screen which the rect of the stage is on
+ */
 
 namespace Director {
 
@@ -43,7 +49,7 @@ const XlibFileDesc GetScreenSizeXFCN::fileNames[] = {
 };
 
 static const BuiltinProto builtins[] = {
-	{ "GetScreenSize", GetScreenSizeXFCN::m_GetScreenSize, -1, 0, 300, HBLTIN },
+	{ "GetScreenSize", GetScreenSizeXFCN::m_GetScreenSize, 4, 4, 300, HBLTIN },
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
@@ -55,6 +61,10 @@ void GetScreenSizeXFCN::close(ObjectType type) {
 	g_lingo->cleanupBuiltIns(builtins);
 }
 
-XOBJSTUB(GetScreenSizeXFCN::m_GetScreenSize, 0)
+void GetScreenSizeXFCN::m_GetScreenSize(int nargs) {
+	g_lingo->dropStack(nargs);
+	Graphics::MacWindowManager *wm = g_director->getMacWindowManager();
+	g_lingo->push(Common::String::format("0,0,%d,%d", wm->getWidth(), wm->getHeight()));
+}
 
 }

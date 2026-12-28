@@ -31,8 +31,14 @@
  *
  * USED IN:
  * the7colors
+ * Rodney's Funscreen
  *
  **************************************************/
+
+/*
+ * GetScreenRects(left, top, right, bottom): "left,top,right,bottom" of
+ * every screen which the rect of the stage is on, one in each line
+ */
 
 namespace Director {
 
@@ -43,7 +49,7 @@ const XlibFileDesc GetScreenRectsXFCN::fileNames[] = {
 };
 
 static const BuiltinProto builtins[] = {
-	{ "GetScreenRects", GetScreenRectsXFCN::m_GetScreenRects, -1, 0, 300, HBLTIN },
+	{ "GetScreenRects", GetScreenRectsXFCN::m_GetScreenRects, 4, 4, 300, HBLTIN },
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
@@ -55,6 +61,10 @@ void GetScreenRectsXFCN::close(ObjectType type) {
 	g_lingo->cleanupBuiltIns(builtins);
 }
 
-XOBJSTUB(GetScreenRectsXFCN::m_GetScreenRects, 0)
+void GetScreenRectsXFCN::m_GetScreenRects(int nargs) {
+	g_lingo->dropStack(nargs);
+	Graphics::MacWindowManager *wm = g_director->getMacWindowManager();
+	g_lingo->push(Common::String::format("0,0,%d,%d", wm->getWidth(), wm->getHeight()));
+}
 
 }
