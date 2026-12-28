@@ -26,6 +26,7 @@
 #include "director/sound.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-audiofilter.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-matrix.h"
 #include "director/lingo/lingo-values.h"
 
@@ -49,10 +50,18 @@ enum Status {
 
 // What a script wants to be called
 struct Callback {
-	void call(const Common::Array<Datum> &args) const;
+	Datum call(const Common::Array<Datum> &args, bool hasResult = false) const;
 
 	Common::String handler;
 	Datum object;
+};
+
+// Gives samples to a script as a byte array
+struct ByteCallback {
+	void call(Common::Array<float> &samples, uint count, int bits, int rate, int channels) const;
+
+	Callback callback;
+	bool isWritable = false;	// The script can change them
 };
 
 enum {
@@ -97,6 +106,7 @@ public:
 
 	// Returns false if there is no sound
 	bool setSource(const Datum &source);
+	void setHandler(const MixerXtra::Callback &handler, const Datum &options);
 	// Returns the samples of more than two channels as those of a mono sound with a higher rate
 	Audio::SeekableAudioStream *openSource();
 	// The options of createSoundObject()
@@ -115,6 +125,7 @@ public:
 	bool replace(const Datum &source, const Datum &options);
 	bool seek(double time);
 	void setPlayRate(double rate);
+	bool hasScripts() const;	// They get or make samples
 	void idle();
 
 	// Adds the sound to the samples
@@ -141,6 +152,10 @@ public:
 	MixerXtra::ChannelMap _channels;
 	AudioFilterChain _filters;
 
+	MixerXtra::Callback _source;	// Makes the samples, instead of a member or file
+	MixerXtra::ByteCallback _preFilter;
+	MixerXtra::ByteCallback _postFilter;
+
 	int _mostRecentCuePoint = 0;	// From 1 on
 	double _elapsedTime = 0.0;	// In ms
 	MixerXtra::Callback _cuePointCallback;
@@ -151,6 +166,8 @@ private:
 	int getStep() const { return _sourceChannels > 2 ? _sourceChannels : 1; }
 	void start();
 	void openPart(double time);
+	// Returns how many samples there are, all others are 0
+	int readSource(int count, bool &isAtEnd);
 	void addCuePoints(double from, double to, Common::Array<int> &passed) const;
 
 	MixerXtra::Status _status = MixerXtra::kStopped;
@@ -158,7 +175,10 @@ private:
 	bool _hasEnded = false;	// By itself, a script has not been told yet
 
 	Common::ScopedPtr<SoundPartStream> _stream;
+	Common::Array<byte> _sourceData;	// Of the script, not used yet
+	bool _isSourceDone = false;
 	Common::Array<int16> _buffer;
+	Common::Array<float> _input;
 	Common::Array<float> _output;
 	int _sourceChannels = 0;	// _channelCount stays the same when another sound replaces a playing one
 	int64 _fraction = 0;	// Of the place between the two frames, 1 is 65536
@@ -181,12 +201,16 @@ public:
 	void applyVolume(int volume);
 	MixerXtra::Status getStatus();
 	MixerSound *find(const Common::String &name);
+	void add(const Common::SharedPtr<MixerSound> &sound);
 	void remove(MixerSound *sound);
 
 	// Returns samples with 16 bits, stereo
 	void render(int16 *buffer, int frames);
+	void updateScripts();	// After callbacks or sounds have changed
+	void fillQueue();
 
 	int _bufferSize = 100;	// In ms
+	int getBufferFrames() const { return _sampleRate * MIN(_bufferSize, 10000) / 1000; }	// Movies can set any size
 	int _numBuffersToPreload = 0;
 	int _volume = 255;
 	bool _isMuted = false;
@@ -204,10 +228,20 @@ public:
 	uint32 _playedFrames = 0;
 	Audio::AudioStream *_stream = nullptr;	// Belongs to the audio mixer
 	AudioFilterChain _filters;
+	MixerXtra::ByteCallback _preFilter;
+	MixerXtra::ByteCallback _postFilter;
 	Common::Array<Common::SharedPtr<MixerSound> > _sounds;
 
 private:
+	int mix(int frames);	// Returns the number of channels of _output
+	void mix(int16 *buffer, int frames);
+
 	Common::Array<float> _output;
+	// Scripts cannot run while the audio mixer wants samples. With them all is mixed before, in idle().
+	Common::Array<int16> _queue;
+	uint _queuePos = 0;
+	bool _hasScripts = false;
+	bool _isMixing = false;	// By idle()
 };
 
 // "Mixer" Asset Xtra cast member, D11.5+: plays several sounds as one

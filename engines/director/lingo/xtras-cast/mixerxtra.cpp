@@ -44,12 +44,18 @@ Properties: bufferSize 100 (from 20, steps of 10), numBuffersToPreload 0, volume
 panMatrix, sampleRate 44100 (8000 to 192000), bitDepth 24 (8, 16, 24, 32), channelCount 2 (1 to 6), sampleRateMode #manual
 Read only: isMuted, channel, status (#stopped, #playing, #paused, #stopping), elapsedTime, isSaving, filterList, soundObjectList
 Methods: createSoundObject(name, member or file {, options}), getSoundObject(name), getSoundObjectList(),
-deleteSoundObject(name or object), play(), pause(), stop() {each also with a list of names and objects}, mute(), unmute(), reset()
+deleteSoundObject(name or object), play(), pause(), stop() {each also with a list of names and objects}, mute(), unmute(), reset(),
+swap(place, place) in the list of the sound objects, mix(sound object)
+
+createSoundObject(name, #handler {, object} {, options}): the handler gets an empty byte array which it fills, and returns 0 with
+the last data. Options: sampleRate 48000, channelCount 2, bitDepth 16.
+Mixers and sound objects: registerByteArrayCallback(#preFilter or #postFilter, #handler {, object} {, #readOnly or #readWrite}),
+unregisterByteArrayCallback({which}). The handler gets a byte array with the samples, bits, rate and number of channels.
 
 Sound objects
 Properties: name, volume 255, playRate 1.0 (0.25 to 4.0), toChannels 0, useMatrix 0, and while it is stopped: loopCount 1 (0 is
 forever), panMatrix, startTime, endTime, loopStartTime, loopEndTime (ms), preLoadTime
-Read only: member, sourceName, sourceType (0 member, 1 file), mixer, filterList, isMuted, status, currentTime, elapsedTime,
+Read only: member, sourceName, sourceType (0 member, 1 file, 4 handler), mixer, filterList, isMuted, status, currentTime, elapsedTime,
 duration, loopsRemaining, sampleCount, sampleRate, sampleSize, bitDepth, channelCount, percentStreamed, connectionStatus,
 mostRecentCuePoint, isSaving
 Methods: play(), pause(), stop(), mute(), unmute(), breakLoop(), seek(ms), moveTo(mixer), replaceMember(member {, options}),
@@ -60,9 +66,7 @@ panMatrix is a matrix with a row for each input channel and a column for each ou
 the same numbers of channels as the sound (or the mixer: channelCount) and toChannels. Reading it gives the one in use.
 
 Missing
-- createSoundObject(name, #handler {, object}, options), registerByteArrayCallback() and unregisterByteArrayCallback(): they need
-  byte arrays
-- save(), startSave(), stopSave(), swap(), mix()
+- save(), startSave(), stopSave()
 - the sound objects and filters of a member in a file, see readData()
 */
 
@@ -121,9 +125,10 @@ static Datum getStub(const char *what) {
 	return Datum();
 }
 
-void Callback::call(const Common::Array<Datum> &args) const {
-	if (handler.empty())
-		return;
+Datum Callback::call(const Common::Array<Datum> &args, bool hasResult) const {
+	if (handler.empty() || (object.type == OBJECT && object.u.obj->getMethod(handler).type == VOIDSYM))
+		return Datum();
+
 	const Common::String name = handler;	// It can unregister itself
 	const int frame = g_lingo->_state->callstack.size();
 	const int count = object.isVoid() ? 0 : 1;
@@ -131,8 +136,48 @@ void Callback::call(const Common::Array<Datum> &args) const {
 		g_lingo->push(object);
 	for (auto &it : args)
 		g_lingo->push(it);
-	LC::call(name, args.size() + count, false);
+	LC::call(name, args.size() + count, hasResult);
 	g_lingo->execute(frame);
+
+	return hasResult ? g_lingo->pop() : Datum();
+}
+
+// The samples are as large as those with 16 bits
+static void addSample(Common::Array<byte> &data, float sample, int bits) {
+	const float value = CLIP(sample, -32768.0f, 32767.0f);
+	const int32 number = bits == 8 ? (int32)floor(value / 256) + 128 : (int32)(value * (1 << (bits - 16)));
+	for (int i = 0; i < bits; i += 8)
+		data.push_back(number >> i);
+}
+
+static float getSample(const byte *data, int bits) {
+	switch (bits) {
+	case 8:
+		return (*data - 128) * 256.0f;
+	case 16:
+		return (int16)READ_LE_UINT16(data);
+	case 24:
+		return (int32)(READ_LE_UINT24(data) << 8) / 65536.0f;
+	default:
+		return (int32)READ_LE_UINT32(data) / 65536.0f;
+	}
+}
+
+void ByteCallback::call(Common::Array<float> &samples, uint count, int bits, int rate, int channels) const {
+	if (callback.handler.empty() || !count)
+		return;
+
+	ByteArrayObject *bytes = new ByteArrayObject();
+	const Datum datum(bytes);
+	bytes->_data.reserve(count * bits / 8);
+	for (uint i = 0; i < count; i++)
+		addSample(bytes->_data, samples[i], bits);
+
+	bytes->_pos = bytes->_data.size();
+	const bool isChanged = isWritable;	// It can unregister itself
+	callback.call({ datum, Datum(bits), Datum((double)rate), Datum(channels) });
+	for (uint i = 0; isChanged && i < count && (i + 1) * bits / 8 <= bytes->_data.size(); i++)
+		samples[i] = getSample(&bytes->_data[i * bits / 8], bits);
 }
 
 // All sounds of a mixer. It is silent but goes on until it is stopped.
@@ -365,7 +410,34 @@ Audio::SeekableAudioStream *MixerSound::openSource() {
 	return seekable;
 }
 
+// The samples come from the script: with 16 bits, 48000 Hz and two channels if nothing else is given
+void MixerSound::setHandler(const Callback &handler, const Datum &options) {
+	_source = handler;
+	_sampleRate = 48000;
+	_sampleSize = 16;
+	_channelCount = 2;
+	_endTime = -1.0;
+
+	if (options.type == PARRAY) {
+		for (auto &it : options.u.parr->arr) {
+			if ((it.p.type != SYMBOL && it.p.type != STRING) || !isNumber(it.v))
+				continue;
+
+			const int value = roundToInt(it.v);
+			if (it.p.u.s->equalsIgnoreCase("sampleRate"))
+				_sampleRate = CLIP(value, 8000, 192000);
+			else if (it.p.u.s->equalsIgnoreCase("channelCount"))
+				_channelCount = CLIP<int>(value, 1, kMaxChannels);
+			else if (it.p.u.s->equalsIgnoreCase("bitDepth") && (value == 8 || value == 24 || value == 32))
+				_sampleSize = value;
+		}
+	}
+
+	_sourceChannels = _channelCount;
+}
+
 bool MixerSound::setSource(const Datum &source) {
+	_source = Callback();
 	_member = CastMemberID();
 	_path.clear();
 	if (source.type == CASTREF)
@@ -424,7 +496,7 @@ double MixerSound::getCurrentTime() const {
 }
 
 int MixerSound::getLoopsRemaining() const {
-	if (_status == kPlaying || _status == kPaused)
+	if (_stream && (_status == kPlaying || _status == kPaused))
 		return _stream->getLoopsRemaining();
 	return _loopCount == 1 ? 0 : _loopCount;
 }
@@ -437,6 +509,15 @@ Status MixerSound::getStatus() {
 
 // The place in the sound, with the audio mixer locked
 void MixerSound::openPart(double time) {
+	_fraction = 2 << 16;	// Both frames are missing
+	memset(_frames, 0, sizeof(_frames));
+	_sourceData.clear();
+	_isSourceDone = false;
+	if (!_source.handler.empty()) {
+		_stream.reset();
+		return;
+	}
+
 	Audio::SeekableAudioStream *source = openSource();
 	if (!source) {
 		_stream.reset();
@@ -448,8 +529,6 @@ void MixerSound::openPart(double time) {
 	// The rate is converted in render(), here it must not leave out frames
 	_stream.reset(new SoundPartStream(source, 44100, (uint32)(CLIP(time, 0.0, duration) * rate) * step, (uint32)(CLIP(_endTime, 0.0, duration) * rate) * step,
 		(uint32)(CLIP(_loopStartTime, 0.0, duration) * rate) * step, (uint32)(CLIP(_loopEndTime, 0.0, duration) * rate) * step, _loopCount));
-	_fraction = 2 << 16;	// Both frames are missing
-	memset(_frames, 0, sizeof(_frames));
 	_cueLoop = 0;
 	_cueTime = time;
 }
@@ -457,7 +536,7 @@ void MixerSound::openPart(double time) {
 void MixerSound::start() {
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	openPart(_startTime);
-	if (!_stream)
+	if (!_stream && _source.handler.empty())
 		return;
 	_filters.reset();
 	_channels.start(_channelCount);
@@ -553,29 +632,64 @@ void MixerSound::setPlayRate(double rate) {
 	_rateGain = getRateGain((int)(rate * 10 + 0.0001));
 }
 
+bool MixerSound::hasScripts() const {
+	return !_source.handler.empty() || !_preFilter.callback.handler.empty() || !_postFilter.callback.handler.empty();
+}
+
+int MixerSound::readSource(int count, bool &isAtEnd) {
+	if ((int)_buffer.size() < count)
+		_buffer.resize(count);
+	int filled = 0;
+	if (_source.handler.empty()) {
+		filled = _stream && count ? _stream->readBuffer(_buffer.data(), count) : 0;
+		isAtEnd = filled < count || (count && _stream->endOfData());
+	} else {
+		// The script gets an empty byte array and returns 0 with the last data
+		const uint size = _sampleSize / 8;
+		while (!_isSourceDone && _status == kPlaying && _sourceData.size() < count * size) {
+			ByteArrayObject *bytes = new ByteArrayObject();
+			const Datum datum(bytes);
+			const Datum result = Callback(_source).call({ datum }, true);
+
+			// Without data it would be asked forever
+			if (!isNumber(result) || !result.asInt() || bytes->_data.empty())
+				_isSourceDone = true;
+			_sourceData.push_back(bytes->_data);
+		}
+
+		filled = MIN<int>(count, _sourceData.size() / size);
+		for (int i = 0; i < filled; i++)
+			_buffer[i] = (int16)getSample(&_sourceData[i * size], _sampleSize);
+		_sourceData.erase(_sourceData.begin(), _sourceData.begin() + filled * size);
+		isAtEnd = _isSourceDone && _sourceData.size() < size;
+	}
+
+	memset(_buffer.data() + filled, 0, (count - filled) * sizeof(int16));
+
+	return filled;
+}
+
 void MixerSound::render(float *samples, int frames, int channels, int rate) {
-	if (_status != kPlaying || !_stream)
+	if (_status != kPlaying || (!_stream && _source.handler.empty()))
 		return;
 
 	// shortcut: linear interpolation as in the audio mixer. Needs a low pass when high play rates sound rough.
 	const int64 step = (int64)((double)_sampleRate * (int)(_playRate * 10 + 0.0001) / 10 / rate * 65536);
 	const int sources = _sourceChannels, inputs = _channelCount;
 	const int needed = (int)((_fraction + (frames - 1) * step) >> 16) * sources;
-	if ((int)_buffer.size() < needed)
-		_buffer.resize(needed);
-	int count = needed ? _stream->readBuffer(_buffer.data(), needed) : 0;
-	const bool isAtEnd = count < needed || (_stream->endOfData() && needed);
-	memset(_buffer.data() + count, 0, (needed - count) * sizeof(int16));
+	bool isAtEnd = false;
+	const int count = readSource(needed, isAtEnd);
+	_input.resize(needed);
+	for (int i = 0; i < needed; i++)
+		_input[i] = _buffer[i];
+	_preFilter.call(_input, count, _sampleSize, _sampleRate, sources);
 
 	_output.resize(frames * inputs);
-	const int16 *input = _buffer.data();
+	const float *input = _input.data();
 	for (int i = 0; i < frames; i++) {
 		for (; _fraction >= 65536; _fraction -= 65536, input += sources) {
 			memcpy(_frames[0], _frames[1], sizeof(_frames[0]));
-			float frame[kMaxChannels];
-			for (int j = 0; j < sources; j++)
-				frame[j] = input[j];
-			convertFrame(frame, sources, _frames[1], inputs);
+			convertFrame(input, sources, _frames[1], inputs);
 		}
 		for (int j = 0; j < inputs; j++)
 			_output[i * inputs + j] = _frames[0][j] + (_frames[1][j] - _frames[0][j]) * (_fraction / 65536.0f);
@@ -585,6 +699,10 @@ void MixerSound::render(float *samples, int frames, int channels, int rate) {
 	// A reverb depends on the number of channels
 	_filters.process(_output.data(), frames, inputs, rate);
 	const int outputs = _channels.convert(_output, frames, inputs, rate);
+	// shortcut: at the rate of the mixer. The original changes the rate later, which only a script sees when the two are not the same.
+	_postFilter.call(_output, frames * outputs, _sampleSize, rate, outputs);
+	if (_status != kPlaying)
+		return;	// The script has stopped it
 
 	const float gain = _isMuted ? 0.0f : log10(1.0 + 9.0 * _volume / 255) * _rateGain * (_sampleRate != rate ? 0.9 : 1.0);
 	for (int i = 0; i < frames; i++) {
@@ -652,7 +770,8 @@ void MixerSound::idle() {
 			}
 		}
 	}
-	if (hasEnded)
+
+	if (hasEnded && _source.handler.empty())
 		Callback(_endCallback).call({});
 }
 
@@ -679,6 +798,9 @@ void MixerCore::stop() {
 		getSoundManager()->stopSound(_channel);
 	_channel = 0;
 	_playedFrames = 0;
+
+	_queue.clear();
+	_queuePos = 0;
 	_status = kStopping;
 	_stopTime = g_system->getMillis();
 }
@@ -707,6 +829,8 @@ void MixerCore::reset() {
 	_channelCount = 2;
 
 	_channels = ChannelMap();
+	_preFilter = _postFilter = ByteCallback();
+	updateScripts();
 }
 
 MixerSound *MixerCore::find(const Common::String &name) {
@@ -714,6 +838,13 @@ MixerSound *MixerCore::find(const Common::String &name) {
 		if (it->_name.equalsIgnoreCase(name))
 			return it.get();
 	return nullptr;
+}
+
+void MixerCore::add(const Common::SharedPtr<MixerSound> &sound) {
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	sound->_mixer = this;
+	_sounds.push_back(sound);
+	updateScripts();
 }
 
 void MixerCore::remove(MixerSound *sound) {
@@ -725,30 +856,94 @@ void MixerCore::remove(MixerSound *sound) {
 			break;
 		}
 	}
+
+	updateScripts();
+}
+
+void MixerCore::updateScripts() {
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	_hasScripts = !_preFilter.callback.handler.empty() || !_postFilter.callback.handler.empty();
+	for (auto &it : _sounds)
+		_hasScripts |= it->hasScripts();
+}
+
+// Two buffers before they are heard, or more if they are too short for the time between two frames of a movie
+void MixerCore::fillQueue() {
+	if (_isMixing)
+		return;
+
+	const int frames = getBufferFrames();
+	const uint wanted = MAX(frames * 2, _sampleRate / 5) * 2;
+	Common::Array<int16> buffer(frames * 2);
+	while (_hasScripts && _status == kPlaying && _queue.size() - _queuePos < wanted) {
+		{
+			Common::StackLock lock(g_system->getMixer()->mutex());
+			_isMixing = true;
+		}
+
+		mix(buffer.data(), frames);
+		Common::StackLock lock(g_system->getMixer()->mutex());
+		_isMixing = false;
+		_queue.erase(_queue.begin(), _queue.begin() + _queuePos);
+		_queuePos = 0;
+		if (_status == kPlaying || _status == kPaused)
+			_queue.push_back(buffer);
+	}
 }
 
 void MixerCore::render(int16 *buffer, int frames) {
-	if (_status != kPlaying) {
-		memset(buffer, 0, frames * 2 * sizeof(int16));
-		return;
+	int samples = frames * 2;
+	if (_status == kPlaying) {
+		const int queued = MIN<int>(samples, _queue.size() - _queuePos);
+		if (queued)
+			memcpy(buffer, &_queue[_queuePos], queued * sizeof(int16));
+
+		_queuePos += queued;
+		buffer += queued;
+		samples -= queued;
+		if (samples && !_hasScripts && !_isMixing) {
+			mix(buffer, samples / 2);
+			return;
+		}
 	}
 
-	const int rate = _stream->getRate();
+	memset(buffer, 0, samples * sizeof(int16));
+}
+
+int MixerCore::mix(int frames) {
+	const int rate = _sampleRate;
 	_output.clear();
 	_output.resize(frames * _channelCount, 0.0f);
-	for (auto &it : _sounds)
-		it->render(_output.data(), frames, _channelCount, rate);
+
+	if (_hasScripts) {
+		const Common::Array<Common::SharedPtr<MixerSound> > sounds = _sounds;
+		for (auto &it : sounds)
+			if (it->_mixer == this)
+				it->render(_output.data(), frames, _channelCount, rate);
+	} else {
+		for (auto &it : _sounds)
+			it->render(_output.data(), frames, _channelCount, rate);
+	}
+
+	_preFilter.call(_output, _output.size(), _bitDepth, rate, _channelCount);
 	_filters.process(_output.data(), frames, _channelCount, rate);
 	const int channels = _channels.convert(_output, frames, _channelCount, rate);
+	_postFilter.call(_output, _output.size(), _bitDepth, rate, channels);
 
 	// It starts within 16 ms
 	const uint32 fadeFrames = rate * 16 / 1000;
 	for (uint i = 0; i < _output.size() && _playedFrames + i / channels < fadeFrames; i++)
 		_output[i] *= (float)(_playedFrames + i / channels) / fadeFrames;
+	_playedFrames += frames;
+	return channels;
+}
 
+void MixerCore::mix(int16 *buffer, int frames) {
+	const int channels = mix(frames);
 	for (int i = 0; i < frames; i++) {
 		const float *output = &_output[i * channels];
 		float left = output[0], right = output[channels > 1 ? 1 : 0];
+
 		// What a stereo device plays of more channels: with three and five only the first two
 		if (channels == 4) {
 			left = left * 0.9f + output[2] * 0.1f;
@@ -757,10 +952,10 @@ void MixerCore::render(int16 *buffer, int frames) {
 			left += output[2] * 0.7f + output[4] * 0.24f;
 			right += output[2] * 0.7f + output[5] * 0.24f;
 		}
+
 		buffer[i * 2] = (int16)CLIP(left, -32768.0f, 32767.0f);
 		buffer[i * 2 + 1] = (int16)CLIP(right, -32768.0f, 32767.0f);
 	}
-	_playedFrames += frames;
 }
 
 // The member
@@ -801,7 +996,9 @@ void MixerCastMember::readData() {
 	_core->_numBuffersToPreload = stream.readSint32BE();
 	_core->_volume = CLIP<int>(stream.readSint32BE(), 0, 255);
 	_core->_sampleRate = CLIP<int>(stream.readSint32BE(), 8000, 192000);
-	_core->_bitDepth = stream.readSint32BE();
+
+	const int bits = stream.readSint32BE();
+	_core->_bitDepth = bits == 8 || bits == 16 || bits == 32 ? bits : 24;
 	_core->_channelCount = CLIP<int>(stream.readSint32BE(), 1, kMaxChannels);
 	_core->_channels._toChannels = MIN<int>(stream.readByte(), kMaxChannels);
 	stream.skip(3);
@@ -890,6 +1087,8 @@ void MixerCastMember::idle() {
 		Common::StackLock lock(g_system->getMixer()->mutex());
 		core->_filters.update();
 	}
+
+	core->fillQueue();
 	for (auto &it : sounds)
 		if (it->_mixer == core.get())
 			it->idle();
@@ -1134,12 +1333,9 @@ static void m_mixerSetModified(int nargs) {
 static void m_createSoundObject(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	const CastMember *member = nargs > 1 && args[1].type == CASTREF ? g_director->getCurrentMovie()->getCastMember(*args[1].u.cast) : nullptr;
-	if (nargs > 1 && args[0].type == STRING && args[1].type == SYMBOL) {
-		g_lingo->push(getStub("createSoundObject(): A handler as the source"));
-		return;
-	}
-	if (nargs < 2 || args[0].type != STRING || (args[1].type != STRING && (!member || member->_erase || member->_type != kCastSound)) ||
-			(nargs > 2 && args[2].type != PARRAY)) {
+	const bool isHandler = nargs > 1 && args[1].type == SYMBOL;
+	if (nargs < 2 || args[0].type != STRING || (!isHandler && ((args[1].type != STRING && (!member || member->_erase || member->_type != kCastSound)) ||
+			(nargs > 2 && args[2].type != PARRAY)))) {
 		fail("Wrong type");
 		return;
 	}
@@ -1154,17 +1350,19 @@ static void m_createSoundObject(int nargs) {
 		return;
 	}
 	const Common::SharedPtr<MixerSound> sound(new MixerSound(*args[0].u.s));
-	if ((args[1].type == STRING && findAudioPath(*args[1].u.s).empty()) || !sound->setSource(args[1])) {
+	if (isHandler) {
+		Callback handler;
+		handler.handler = *args[1].u.s;
+		if (nargs > 2 && args[2].type == OBJECT)
+			handler.object = args[2];
+		sound->setHandler(handler, args.back());
+	} else if ((args[1].type == STRING && findAudioPath(*args[1].u.s).empty()) || !sound->setSource(args[1])) {
 		fail("File not found");
 		return;
 	}
 	if (nargs > 2)
-		sound->setOptions(args[2]);
-	sound->_mixer = &core;
-	{
-		Common::StackLock lock(g_system->getMixer()->mutex());
-		core._sounds.push_back(sound);
-	}
+		sound->setOptions(args.back());
+	core.add(sound);
 	g_lingo->push(Datum(new SoundObject(sound)));
 }
 
@@ -1215,9 +1413,110 @@ static void m_deleteSoundObject(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_swap(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	if (nargs != 2) {
+		fail("Two parameters expected");
+		return;
+	}
+
+	if (!isNumber(args[0]) || !isNumber(args[1])) {
+		fail("Integer expected");
+		return;
+	}
+
+	// With two numbers Director 11.5 and 12 crash. It is clear what it was made for.
+	MixerCore &core = *getMe()->_core;
+	const int first = roundToInt(args[0]), second = roundToInt(args[1]), count = core._sounds.size();
+	if (first < 1 || first > count || second < 1 || second > count) {
+		fail("Value out of range");
+		return;
+	}
+
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	SWAP(core._sounds[first - 1], core._sounds[second - 1]);
+	g_lingo->pushVoid();
+}
+
+static void moveSound(const Common::SharedPtr<MixerSound> &sound, MixerCore &core) {
+	sound->_mixer->remove(sound.get());
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	sound->end(kStopped);
+	core.add(sound);
+}
+
+// moveTo() of the original calls it for the other mixer, before it takes the sound out of its own.
+// shortcut: here it is the same as moveTo(), in the original the sound is then in both lists. Matters if a title calls it.
+static void m_mix(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	if (nargs != 1) {
+		fail("Zero parameters expected");
+		return;
+	}
+
+	if (!toSound(args[0])) {
+		fail("Wrong type");	// Director 11.5 crashes
+		return;
+	}
+
+	moveSound(static_cast<SoundObject *>(args[0].u.obj)->_sound, *getMe()->_core);
+	g_lingo->pushVoid();
+}
+
+// registerByteArrayCallback(#preFilter or #postFilter, #handler {, object} {, #readOnly or #readWrite})
+static void registerBytes(const Common::Array<Datum> &args, ByteCallback &preFilter, ByteCallback &postFilter, MixerCore &core) {
+	if (args.size() < 2 || args.size() > 4) {
+		fail("Two parameters expected");
+		return;
+	}
+
+	const Datum &mode = args.back();
+	const bool hasMode = args.size() == 4 || (args.size() == 3 && mode.type == SYMBOL);
+	const bool isWritable = hasMode && mode.type == SYMBOL && mode.u.s->equalsIgnoreCase("readWrite");
+	if (args[0].type != SYMBOL || args[1].type != SYMBOL || (hasMode && !isWritable && (mode.type != SYMBOL || !mode.u.s->equalsIgnoreCase("readOnly")))) {
+		fail("Value out of range");
+		return;
+	}
+
+	ByteCallback bytes;
+	bytes.callback.handler = *args[1].u.s;
+	if (args.size() > 2 && args[2].type == OBJECT)
+		bytes.callback.object = args[2];
+	bytes.isWritable = isWritable;
+	{
+		Common::StackLock lock(g_system->getMixer()->mutex());
+		if (args[0].u.s->equalsIgnoreCase("preFilter"))
+			preFilter = bytes;
+		else if (args[0].u.s->equalsIgnoreCase("postFilter"))
+			postFilter = bytes;
+
+		core.updateScripts();
+	}
+
+	g_lingo->pushVoid();
+}
+
+// Both without an argument
+static void unregisterBytes(const Common::Array<Datum> &args, ByteCallback &preFilter, ByteCallback &postFilter, MixerCore &core) {
+	const Common::String name = !args.empty() && args[0].type == SYMBOL ? *args[0].u.s : Common::String();
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	if (args.empty() || name.equalsIgnoreCase("preFilter"))
+		preFilter = ByteCallback();
+	if (args.empty() || name.equalsIgnoreCase("postFilter"))
+		postFilter = ByteCallback();
+	core.updateScripts();
+	g_lingo->pushVoid();
+}
+
+template<bool isRegister>
+static void m_mixerBytes(int nargs) {
+	const Common::SharedPtr<MixerCore> core = getMe()->_core;
+	(isRegister ? registerBytes : unregisterBytes)(popArgs(nargs), core->_preFilter, core->_postFilter, *core);
+}
+
 static void m_mixerStub(int nargs) {
 	g_lingo->dropStack(nargs);
-	g_lingo->push(getStub("save(), startSave(), stopSave(), swap(), mix() and the callbacks for byte arrays"));
+	g_lingo->push(getStub("save(), startSave() and stopSave()"));
 }
 
 static const MethodProto mixerMethods[] = {
@@ -1225,20 +1524,20 @@ static const MethodProto mixerMethods[] = {
 	{ "deleteSoundObject",		m_deleteSoundObject,		-1, 0, 1150 },
 	{ "getSoundObject",			m_getSoundObject,			-1, 0, 1150 },
 	{ "getSoundObjectList",		m_getSoundObjectList,		-1, 0, 1150 },
+	{ "mix",					m_mix,						-1, 0, 1150 },
 	{ "mute",					m_mixerMute<true>,			-1, 0, 1150 },
 	{ "pause",					m_mixerPlay<kPaused>,		-1, 0, 1150 },
 	{ "play",					m_mixerPlay<kPlaying>,		-1, 0, 1150 },
+	{ "registerByteArrayCallback", m_mixerBytes<true>,		-1, 0, 1150 },
 	{ "reset",					m_mixerReset,				-1, 0, 1150 },
 	{ "setModified",			m_mixerSetModified,			-1, 0, 1150 },
 	{ "stop",					m_mixerPlay<kStopped>,		-1, 0, 1150 },
+	{ "swap",					m_swap,						-1, 0, 1150 },
 	{ "unmute",					m_mixerMute<false>,			-1, 0, 1150 },
-	{ "mix",					m_mixerStub,				-1, 0, 1150 },
-	{ "registerByteArrayCallback", m_mixerStub,				-1, 0, 1150 },
+	{ "unregisterByteArrayCallback", m_mixerBytes<false>,	-1, 0, 1150 },
 	{ "save",					m_mixerStub,				-1, 0, 1150 },
 	{ "startSave",				m_mixerStub,				-1, 0, 1150 },
 	{ "stopSave",				m_mixerStub,				-1, 0, 1150 },
-	{ "swap",					m_mixerStub,				-1, 0, 1150 },
-	{ "unregisterByteArrayCallback", m_mixerStub,			-1, 0, 1150 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
@@ -1285,11 +1584,11 @@ Datum SoundObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("preLoadTime"))
 		return Datum(sound._preLoadTime);
 	if (propName.equalsIgnoreCase("member"))
-		return sound._path.empty() ? Datum(sound._member) : Datum();
+		return sound._path.empty() && sound._source.handler.empty() ? Datum(sound._member) : Datum();
 	if (propName.equalsIgnoreCase("sourceName"))
 		return sound._path.empty() ? Datum() : Datum(sound._path);
 	if (propName.equalsIgnoreCase("sourceType"))
-		return Datum(sound._path.empty() ? 0 : 1);
+		return Datum(!sound._source.handler.empty() ? 4 : sound._path.empty() ? 0 : 1);
 	if (propName.equalsIgnoreCase("mixer"))
 		return Datum(sound._mixer->_member);
 	if (propName.equalsIgnoreCase("filterList"))
@@ -1442,12 +1741,11 @@ static void m_soundMoveTo(int nargs) {
 		return;
 	}
 
-	const Common::SharedPtr<MixerSound> self = static_cast<SoundObject *>(g_lingo->_state->me.u.obj)->_sound;
-	sound->_mixer->remove(sound);
-	Common::StackLock lock(g_system->getMixer()->mutex());
-	sound->end(kStopped);
-	self->_mixer = mixer->_core.get();
-	mixer->_core->_sounds.push_back(self);
+	if (mixer->_core->find(sound->_name)) {
+		fail("SoundObject Already Exists");
+		return;
+	}
+	moveSound(static_cast<SoundObject *>(g_lingo->_state->me.u.obj)->_sound, *mixer->_core);
 	g_lingo->pushVoid();
 }
 
@@ -1500,25 +1798,32 @@ static void m_soundUnregister(int nargs) {
 	}
 }
 
+template<bool isRegister>
+static void m_soundBytes(int nargs) {
+	Common::Array<Datum> args;
+	if (MixerSound *sound = getSound(nargs, args))
+		(isRegister ? registerBytes : unregisterBytes)(args, sound->_preFilter, sound->_postFilter, *sound->_mixer);
+}
+
 static const MethodProto soundMethods[] = {
 	{ "breakLoop",				m_soundBreakLoop,			-1, 0, 1150 },
 	{ "moveTo",					m_soundMoveTo,				-1, 0, 1150 },
 	{ "mute",					m_soundMute<true>,			-1, 0, 1150 },
 	{ "pause",					m_soundPlay<kPaused>,		-1, 0, 1150 },
 	{ "play",					m_soundPlay<kPlaying>,		-1, 0, 1150 },
+	{ "registerByteArrayCallback", m_soundBytes<true>,		-1, 0, 1150 },
 	{ "registerCuePointCallback", m_soundRegister<true>,	-1, 0, 1150 },
 	{ "registerEndOfSpoolCallback", m_soundRegister<false>,	-1, 0, 1150 },
 	{ "replaceMember",			m_soundReplaceMember,		-1, 0, 1150 },
 	{ "seek",					m_soundSeek,				-1, 0, 1150 },
 	{ "stop",					m_soundPlay<kStopped>,		-1, 0, 1150 },
 	{ "unmute",					m_soundMute<false>,			-1, 0, 1150 },
+	{ "unregisterByteArrayCallback", m_soundBytes<false>,	-1, 0, 1150 },
 	{ "unregisterCuePointCallback", m_soundUnregister<true>, -1, 0, 1150 },
 	{ "unregisterEndOfSpoolCallback", m_soundUnregister<false>, -1, 0, 1150 },
-	{ "registerByteArrayCallback", m_mixerStub,				-1, 0, 1150 },
 	{ "save",					m_mixerStub,				-1, 0, 1150 },
 	{ "startSave",				m_mixerStub,				-1, 0, 1150 },
 	{ "stopSave",				m_mixerStub,				-1, 0, 1150 },
-	{ "unregisterByteArrayCallback", m_mixerStub,			-1, 0, 1150 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
