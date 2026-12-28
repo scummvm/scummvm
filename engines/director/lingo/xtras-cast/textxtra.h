@@ -377,6 +377,9 @@ private:
 #endif
 };
 
+// With the names of Windows, also on the Mac. slant is a MacFont one
+const Graphics::Font *getSystemFont(const Common::String &name, int size, int slant);
+
 } // End of namespace Director
 
 #endif

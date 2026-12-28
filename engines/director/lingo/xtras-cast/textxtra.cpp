@@ -961,6 +961,10 @@ static int getFontId(const Common::String &name) {
 	return g_director->_wm->_fontMan->registerTTFFont(fonts);
 }
 
+const Graphics::Font *getSystemFont(const Common::String &name, int size, int slant) {
+	return g_director->_wm->_fontMan->getFont(Graphics::MacFont(getFontId(name), size, slant));
+}
+
 // The heights of lines in Windows, from size 4 to 72. They do not follow from
 // the outlines, as each font has its own list for small sizes.
 static const byte fontHeights[12][69] = {
