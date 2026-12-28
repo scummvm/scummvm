@@ -2272,27 +2272,17 @@ void LB::b_openXlib(int nargs) {
 		// try opening the file as a Macintosh resource fork
 		MacArchive *resFile = new MacArchive();
 		if (resFile->openFile(xlibPath)) {
-			uint32 XCOD = MKTAG('X', 'C', 'O', 'D');
-			uint32 XCMD = MKTAG('X', 'C', 'M', 'D');
-			uint32 XFCN = MKTAG('X', 'F', 'C', 'N');
-
-			Common::Array<uint32> rsrcList = resFile->getResourceIDList(XCOD);
-
-			for (uint i = 0; i < rsrcList.size(); i++) {
-				xlibName = resFile->getResourceDetail(XCOD, rsrcList[i]).name.c_str();
-				g_lingo->openXLib(xlibName, kXObj, xlibPath);
-			}
-
-			rsrcList = resFile->getResourceIDList(XCMD);
-			for (uint i = 0; i < rsrcList.size(); i++) {
-				xlibName = resFile->getResourceDetail(XCMD, rsrcList[i]).name.c_str();
-				g_lingo->openXLib(xlibName, kXObj, xlibPath);
-			}
-
-			rsrcList = resFile->getResourceIDList(XFCN);
-			for (uint i = 0; i < rsrcList.size(); i++) {
-				xlibName = resFile->getResourceDetail(XFCN, rsrcList[i]).name.c_str();
-				g_lingo->openXLib(xlibName, kXObj, xlibPath);
+			static const uint32 kinds[] = { MKTAG('X', 'C', 'O', 'D'), MKTAG('X', 'C', 'M', 'D'), MKTAG('X', 'F', 'C', 'N') };
+			const Common::String fileName = getFileName(d.asString());
+			for (uint kind = 0; kind < ARRAYSIZE(kinds); kind++) {
+				const Common::Array<uint32> ids = resFile->getResourceIDList(kinds[kind]);
+				for (uint i = 0; i < ids.size(); i++) {
+					xlibName = resFile->getResourceDetail(kinds[kind], ids[i]).name.c_str();
+					// Some libraries are known by the name of their file
+					if (!g_lingo->_xlibOpeners.contains(xlibName) && g_lingo->_xlibOpeners.contains(fileName))
+						xlibName = fileName;
+					g_lingo->openXLib(xlibName, kXObj, xlibPath);
+				}
 			}
 			delete resFile;
 			return;

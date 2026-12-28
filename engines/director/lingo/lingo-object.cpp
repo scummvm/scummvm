@@ -641,6 +641,9 @@ Common::String Lingo::normalizeXLibName(Common::String name) {
 	if (platform == Common::kPlatformMacintosh || platform == Common::kPlatformMacintoshII) {
 		if (name.hasSuffixIgnoreCase(".xlib"))
 			name = name.substr(0, name.size() - 5);
+		// The processors of an Xtra
+		if (name.hasSuffixIgnoreCase(".fat") || name.hasSuffixIgnoreCase(".ppc") || name.hasSuffixIgnoreCase(".68k") || name.hasSuffixIgnoreCase(".mac"))
+			name = name.substr(0, name.size() - 4);
 	} else if (platform == Common::kPlatformWindows) {
 		if (name.hasSuffixIgnoreCase(".dll"))
 			name = name.substr(0, name.size() - 4);
