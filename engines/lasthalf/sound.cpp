@@ -35,13 +35,6 @@
 
 namespace Lasthalf {
 
-// Part boundaries within lh1sounds.ogg in milliseconds, in file order
-// (the enum order matches). Verified against lh1sounds.wav (48000 Hz)
-// by silence-gap detection: every start time lies inside the silence
-// gap before its part (actual onsets at 25.06/30.02/36.05/42.04/47.01s)
-// and every part's audio ends before its window does, so nothing is
-// clipped and no part bleeds into the next. The Ogg timeline matches
-// the WAV within ~12 ms.
 struct VoicePart {
 	uint32 startMs;
 	uint32 durationMs;
@@ -55,11 +48,8 @@ static const VoicePart kVoiceParts[] = {
 	{ 47000,  9008 }   // Sound::kVoiceDeath:       47.000s,  9.008s long (to end of file)
 };
 
+// In-memory copy of lh1sounds.ogg loaded on init (if present)
 #ifdef USE_VORBIS
-// In-memory copy of lh1sounds.ogg, loaded once by init(), plus the
-// mixer handle of the most recently started voice line (the only one
-// stop() can interrupt). Session lifetime: freed on the next init()
-// or at process exit.
 static byte *s_soundData = nullptr;
 static uint32 s_soundSize = 0;
 static Audio::SoundHandle s_currentHandle;
@@ -73,8 +63,6 @@ void Sound::init() {
 	s_soundSize = 0;
 	s_handleActive = false;
 
-	// Optional voice lines, concatenated into a single Ogg Vorbis file
-	// (lh1sounds.ogg) in the game directory. Missing file = silent.
 	Common::File file;
 	if (!file.open(Common::Path("lh1sounds.ogg", '/')))
 		return;
