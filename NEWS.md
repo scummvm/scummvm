@@ -45,6 +45,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Fix crash talking to auxiliary power in Rex Nebular room 103.
    - Fix crash talking to the monkey in Rex Nebular room 209.
    - Fix prisoner speech line count in Rex Nebular room 307.
+   - Fix crash entering the elevator in Rex Nebular room 701.
 
  MM:
    - Integrated Dragoo84's M&M1 Bugfix and Enhanced Mode improvements pack

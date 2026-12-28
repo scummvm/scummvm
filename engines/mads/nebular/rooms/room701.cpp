@@ -253,7 +253,7 @@ static void room_701_parser() {
 			kernel_seq_loc(g_sequence_ids[1], 48, 136);
 			kernel_seq_depth(g_sequence_ids[1], 10);
 			kernel_message_purge();
-			kernel_message_add(quote_string(kernel.quotes, 0x30D), 0, 0, 0x310, 120, 0, 34);
+			kernel_message_add(quote_string(kernel.quotes, 0x310), 0, 0, 0x1110, 120, 0, 34);
 			kernel_seq_trigger(g_sequence_ids[1], KERNEL_TRIGGER_EXPIRE, 0, 1);
 			break;
 
