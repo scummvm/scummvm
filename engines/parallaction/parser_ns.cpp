@@ -311,8 +311,12 @@ void ProgramParser_ns::parseInstruction() {
 	} else
 		ctxt.a = _program->_anim;
 
+	// the '.' in the sentence of a TEXT is only punctuation
+	const bool isText = !scumm_stricmp(_tokens[0], "text");
+	const bool hasAnimPrefix = !isText && _tokens[1][1] == '.';
+
 	// skip instructions that refer to missing animations
-	if (!ctxt.a || (_tokens[1][1] == '.' && !_vm->_location.findAnimation(&_tokens[1][2]))) {
+	if (!ctxt.a || (hasAnimPrefix && !_vm->_location.findAnimation(&_tokens[1][2]))) {
 		return;
 	}
 
