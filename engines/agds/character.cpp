@@ -176,8 +176,11 @@ bool Character::turn(const Common::String &processName, int dir) {
 
 void Character::notifyProcess(const Common::String &name) {
 	debug("%s:notifyProcess %s", _name.c_str(), name.c_str());
-	if (!_processName.empty())
-		_engine->reactivate(name, "Character::notifyProcess", false);
+	if (name.empty())
+		return;
+
+	if (_processName != name)
+		_engine->reactivate(_processName, "Character::notifyProcess", false);
 
 	_processName = name;
 }
