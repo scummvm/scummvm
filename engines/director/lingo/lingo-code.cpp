@@ -1307,6 +1307,10 @@ Datum LC::readChunkRef(const Datum &src) {
 	Datum lastChar = g_lingo->pop();
 	Datum firstChar = g_lingo->pop();
 
+	// Compiled scripts have "the last word of" and so on in place of the first char
+	if (firstChar.asInt() < -30000 && firstChar.asInt() >= -30000 - kChunkLine)
+		return lastChunk((ChunkType)(-30000 - firstChar.asInt()), src);
+
 	Datum ref = src;
 	if (firstLine.asInt() != 0)
 		ref = LC::chunkRef(kChunkLine, firstLine.asInt(), lastLine.asInt(), ref);
