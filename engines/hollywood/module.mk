@@ -412,7 +412,9 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene6110.o \
 	runaway/runaway3/scenes/scene7010.o \
 	runaway/runaway3/scenes/scene8010.o \
+	tnbt/actor.o \
 	tnbt/audio.o \
+	tnbt/dialogue.o \
 	tnbt/font.o \
 	tnbt/room.o \
 	tnbt/statistics.o \
