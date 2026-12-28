@@ -2367,7 +2367,7 @@ void LB::b_xFactoryList(int nargs) {
 	Datum d("");
 
 	for (auto &it : g_lingo->_openXLibs)
-		*d.u.s += it._key + "\n";
+		*d.u.s += it._key + "\r";
 	g_lingo->push(d);
 }
 
