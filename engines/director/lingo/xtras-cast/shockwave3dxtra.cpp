@@ -505,7 +505,7 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 	setFirstCamera(*channel, camera);
 	if (camera) {
 		camera->rect = Common::Rect(channel->getWidth(), channel->getHeight());
-		setBackColor(*camera, _props["bgColor"]);
+		setCameraBackColor(*camera, _props["bgColor"]);
 	}
 }
 

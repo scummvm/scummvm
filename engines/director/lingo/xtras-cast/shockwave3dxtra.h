@@ -119,7 +119,7 @@ private:
 	void applyProp(const Common::String &name);
 	void applyShaderProp(const Common::String &name);
 	void applyDirectionalPreset();
-	static void setBackColor(W3DNode &camera, const Datum &color);
+	static void setCameraBackColor(W3DNode &camera, const Datum &color);
 	W3DNode *getOwnLight(const char *name, const char *type);
 	void setLightColor(const W3DNode &node, const Datum &color);
 
