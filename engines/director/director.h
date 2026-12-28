@@ -392,6 +392,7 @@ public:
 
 	int _tickBaseline;
 	Common::Path _traceLogFile;
+	Common::String _traceLogFileName;	// As the movie wrote it
 
 	uint16 _framesRan = 0; // used by kDebugFewFramesOnly
 	bool _noFatalLingoError = false;

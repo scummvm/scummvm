@@ -1373,7 +1373,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheTraceLogFile:
 		d.type = STRING;
-		d.u.s = new Common::String(g_director->_traceLogFile.toString(Common::Path::kNativeSeparator));
+		d.u.s = new Common::String(g_director->_traceLogFileName);
 		break;
 	case kTheScriptExecutionStyle:
 		d = movie->_executionStyle10 ? 10 : 9;
@@ -1900,12 +1900,16 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			Common::FSNode out(logPath);
 			if (!out.exists())
 				out.createWriteStream(false);
-			if (out.isWritable())
+
+			if (out.isWritable()) {
 				g_director->_traceLogFile = logPath;
-			else
+				g_director->_traceLogFileName = d.asString();
+			} else {
 				warning("traceLogFile '%s' is not writeable", logPath.toString(Common::Path::kNativeSeparator).c_str());
+			}
 		} else {
 			g_director->_traceLogFile.clear();
+			g_director->_traceLogFileName.clear();
 		}
 	}
 		break;
