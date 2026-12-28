@@ -34,6 +34,7 @@
 #include "director/lingo/xtras-cast/cursorxtra.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
 #include "director/lingo/xtras-cast/mixerxtra.h"
+#include "director/lingo/xtras-cast/popmenuxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/havokxtra.h"
 #include "director/lingo/xtras-cast/physicsxtra.h"
@@ -67,6 +68,7 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "Physics", 1100, nullptr },
 #endif
 	{ "Mixer", 1150, MixerXtra::createCastMember },
+	{ "PopMenu", 500, PopMenuXtra::createCastMember },
 	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
 	{ "realMedia", 850, AssetXtra::createCastMember },
 #ifdef USE_DIRECTOR_3D

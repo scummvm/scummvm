@@ -2543,13 +2543,13 @@ bool LB::callBehaviors(const Common::String &name, int nargs, bool allowRetVal) 
 }
 
 // Helper: send a message to the script of the sprite's cast member.
-static bool sendToCastScript(Movie *movie, Sprite *sprite, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
-	if (!sprite || sprite->_castId.isNull())
+static bool sendToCastScript(Movie *movie, const CastMemberID &memberId, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = Datum()) {
+	if (memberId.isNull())
 		return false;
-	ScriptContext *script = movie->getScriptContext(kCastScript, sprite->_castId);
+	ScriptContext *script = movie->getScriptContext(kCastScript, memberId);
 	if (!script || !script->_functionHandlers.contains(msgName))
 		return false;
-	return sendMessage(script->_functionHandlers[msgName], Datum(), extraArgs, result);
+	return sendMessage(script->_functionHandlers[msgName], me, extraArgs, result);
 }
 
 // sprite.setScriptList([[member, settings], ...]) changes the behaviors in the score
@@ -2609,7 +2609,7 @@ bool LB::callSpriteFunction(const Common::String &name, int nargs, bool allowRet
 
 // Helper: send a message, which no sprite has handled, to the frame script, and then
 // to the movie scripts. Behaviors of other sprites do not get it.
-static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
+static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = Datum()) {
 	Datum frameScript = movie->getScore()->_scriptChannelScriptInstance;
 	if (frameScript.type == OBJECT && frameScript.u.obj->getMethod(msgName).type != VOIDSYM) {
 		result = callBehaviorHandler(frameScript, msgName, extraArgs);
@@ -2618,7 +2618,22 @@ static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, con
 
 	Symbol sym = movie->getMovieScriptHandler(msgName);
 	if (sym.type != VOIDSYM)
-		result = callMessageHandler(sym, Datum(), extraArgs);
+		result = callMessageHandler(sym, me, extraArgs);
+}
+
+void LB::sendXtraMessage(int spriteId, const CastMemberID &memberId, const Common::String &name, const Common::Array<Datum> &args) {
+	Movie *movie = g_director->getCurrentMovie();
+	Channel *channel = spriteId > 0 ? movie->getScore()->getChannelById(spriteId) : nullptr;
+	Common::Array<Datum> extraArgs;
+	for (int i = (int)args.size() - 1; i >= 0; i--)
+		extraArgs.push_back(args[i]);
+	Datum me(spriteId);
+	me.type = SPRITEREF;
+
+	MessageCall messageCall(false);
+	Datum result;
+	if (!(channel && sendToBehaviors(movie, channel, spriteId, name, extraArgs, result)) && !sendToCastScript(movie, memberId, name, extraArgs, result, me))
+		sendToFrameAndMovie(movie, name, extraArgs, result, me);
 }
 
 // The handler of an object, or for callAncestor the one of its ancestors
@@ -4702,7 +4717,7 @@ void LB::b_sendAllSprites(int nargs) {
 				continue;
 			bool handled = sendToBehaviors(movie, channel, ch, msgName, extraArgs, result);
 			if (!handled)
-				handled = sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result);
+				handled = sendToCastScript(movie, channel->_sprite ? channel->_sprite->_castId : CastMemberID(), msgName, extraArgs, result);
 			anyHandled |= handled;
 		}
 
@@ -4747,7 +4762,7 @@ void LB::b_sendSprite(int nargs) {
 		if (channel->_scriptInstanceList.isVoid() && channel->_sprite && !channel->_sprite->_behaviors.empty())
 			score->createScriptInstances(score->getCurrentFrameNum());
 
-		if (!sendToBehaviors(movie, channel, spriteNum, msgName, extraArgs, result) && !sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result))
+		if (!sendToBehaviors(movie, channel, spriteNum, msgName, extraArgs, result) && !sendToCastScript(movie, channel->_sprite ? channel->_sprite->_castId : CastMemberID(), msgName, extraArgs, result))
 			sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	}
 
