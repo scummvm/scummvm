@@ -274,6 +274,11 @@ static void m_play(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_playFile(int nargs) {
+	getSoundManager()->playFile(g_lingo->pop().asString(), getChannel());
+	g_lingo->pushVoid();
+}
+
 static void m_playNext(int nargs) {
 	getSoundManager()->playNextInList(getChannel());
 	g_lingo->pushVoid();
@@ -388,6 +393,7 @@ static const MethodProto soundMethods[] = {
 	{ "isPaused",		m_isPaused,			0, 0, 700 },
 	{ "pause",			m_pause,			0, 0, 700 },
 	{ "play",			m_play,				0, 1, 700 },
+	{ "playFile",		m_playFile,			1, 1, 1000 },
 	{ "playNext",		m_playNext,			0, 0, 700 },
 	{ "queue",			m_queue,			1, 1, 700 },
 	{ "resume",			m_resume,			0, 0, 700 },
