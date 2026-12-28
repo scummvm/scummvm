@@ -30,6 +30,7 @@ enum TheEntityType {
 	kTheActiveWindow,
 	kTheActorList,
 	kTheAlertHook,
+	kTheApplicationName,
 	kTheApplicationPath,
 	kTheBeepOn,
 	kTheButtonStyle,

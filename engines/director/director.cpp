@@ -193,12 +193,13 @@ DirectorEngine::~DirectorEngine() {
 
 Movie *DirectorEngine::getCurrentMovie() const { return _currentWindow->getCurrentMovie(); }
 Common::String DirectorEngine::getCurrentPath() const { return _currentWindow->getCurrentPath(); }
+Common::String DirectorEngine::getRootPrefix() const {
+	return (getPlatform() == Common::kPlatformWindows && _version >= 400) ? "C:\\" : "@:";
+}
+
 Common::String DirectorEngine::getCurrentAbsolutePath() {
 	Common::String currentPath = getCurrentPath();
-	Common::String result;
-	result += (getPlatform() == Common::kPlatformWindows && _version >= 400) ? "C:\\" : "@:";
-	result += convertPath(currentPath);
-	return result;
+	return getRootPrefix() + convertPath(currentPath);
 }
 
 static bool buildbotErrorHandler(const char *msg) { return true; }

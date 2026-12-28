@@ -217,6 +217,7 @@ public:
 	Common::SharedPtr<Archive> getMainArchive() const { return _mainArchive; }
 	void setMainArchive(Common::SharedPtr<Archive> archive) { _mainArchive = archive; }
 	Common::String getCurrentPath() const;
+	Common::String getRootPrefix() const;	// What scripts see as the folder of the game
 	Common::String getCurrentAbsolutePath();
 	Common::Path getStartupPath() const;
 

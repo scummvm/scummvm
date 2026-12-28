@@ -57,6 +57,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheActiveWindow,		"activeWindow",		false, 500, false },//				D5 property
 	{ kTheActorList,		"actorList",		false, 400, false },//			D4 p
 	{ kTheAlertHook,		"alertHook",		false, 600, true },	//					D6 p
+	{ kTheApplicationName,	"applicationName",	false, 700, true },	//						D7 f
 	{ kTheApplicationPath,	"applicationPath",	false, 600, true },	//					D6 f
 	{ kTheBeepOn,			"beepOn",			false, 200, false },// D2 p
 	{ kTheButtonStyle,		"buttonStyle",		false, 200, false },// D2 p
@@ -594,9 +595,18 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheAlertHook:
 		d = g_lingo->_alertHook;
 		break;
-	case kTheApplicationPath:
-		warning("STUB: the applicationPath");
+	case kTheApplicationName:
+	case kTheApplicationPath: {
+		// A program can be in a folder of the game
+		const Common::String name = g_director->getEXEName();
+		const size_t separator = name.findLastOf(Common::String("/\\:"));
+		const size_t length = separator == Common::String::npos ? 0 : separator + 1;
+		if (entity == kTheApplicationName)
+			d = name.substr(length);
+		else
+			d = _vm->getRootPrefix() + convertPath(name.substr(0, length));
 		break;
+	}
 	case kTheBeepOn:
 		d = (int)movie->_isBeepOn;
 		break;
