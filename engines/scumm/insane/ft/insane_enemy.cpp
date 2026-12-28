@@ -104,6 +104,8 @@ int32 Insane::enemy0handler(int32 actor1, int32 actor2, int32 probability) {
 					_enHdlVar[EN_ROTT1][0] = 0;
 				else
 					_enHdlVar[EN_ROTT1][0] = 1;
+			} else {
+				_enHdlVar[EN_ROTT1][0] = 1;
 			}
 			_enHdlVar[EN_ROTT1][1] = 0;
 			_enHdlVar[EN_ROTT1][2] = _vm->_rnd.getRandomNumber(probability * 2 - 1);
@@ -319,8 +321,8 @@ int32 Insane::enemy1handler(int32 actor1, int32 actor2, int32 probability) {
 					if (_vm->_rnd.getRandomNumber(probability * 2 - 1) <= 1)
 						retval = 1;
 			}
-			_enHdlVar[EN_ROTT1][5] = 0;
-			_enHdlVar[EN_ROTT1][6] = _vm->_rnd.getRandomNumber(probability - 1) / 2;
+			_enHdlVar[EN_ROTT2][5] = 0;
+			_enHdlVar[EN_ROTT2][6] = _vm->_rnd.getRandomNumber(probability - 1) / 2;
 		}
 
 		if (_actor[actor1].weapon == -1)
@@ -355,8 +357,8 @@ int32 Insane::enemy1handler(int32 actor1, int32 actor2, int32 probability) {
 					}
 					break;
 				case 11:
-					if (!_enemyState[EN_ROTT1][7]) {
-						_enemyState[EN_ROTT1][7] = 1;
+					if (!_enemyState[EN_ROTT2][7]) {
+						_enemyState[EN_ROTT2][7] = 1;
 						prepareScenePropScene(39, 0, 0);
 					}
 					break;
@@ -464,7 +466,7 @@ int32 Insane::enemy2handler(int32 actor1, int32 actor2, int32 probability) {
 					retval = 1;
 			}
 			if (_actor[actor2].kicking) {
-				if (weaponMaxRange(actor2) <= dist)
+				if (weaponMaxRange(actor2) >= dist)
 					if (_vm->_rnd.getRandomNumber(probability * 2 - 1) <= 1)
 						retval = 1;
 			}
@@ -617,7 +619,7 @@ int32 Insane::enemy3handler(int32 actor1, int32 actor2, int32 probability) {
 					if (_vm->_rnd.getRandomNumber(probability - 1) == 1)
 						retval = 1;
 			} else {
-				if (_actor[actor1].kicking)
+				if (_actor[actor2].kicking)
 					if (weaponMaxRange(actor2) >= dist)
 						if (_vm->_rnd.getRandomNumber(probability - 1) <= 1)
 							retval = 1;
@@ -1126,8 +1128,8 @@ int32 Insane::enemy6handler(int32 actor1, int32 actor2, int32 probability) {
 				}
 				break;
 			case 7:
-				if (!_enemyState[EN_VULTF1][6]) {
-					_enemyState[EN_VULTF1][6] = 1;
+				if (!_enemyState[EN_VULTM2][6]) {
+					_enemyState[EN_VULTM2][6] = 1;
 					prepareScenePropScene(24, 0, 0);
 				}
 				break;
@@ -1244,6 +1246,7 @@ int32 Insane::enemy7handler(int32 actor1, int32 actor2, int32 probability) {
 		!_actor[0].lost && !_actor[1].lost) {
 		_beenCheated = 1;
 		_actor[1].damage = _actor[1].maxdamage + 10;
+		_actor[1].lost = true;
 		_actor[1].act[2].state = 102;
 	}
 
