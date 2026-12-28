@@ -24,6 +24,8 @@
 
 #include "director/director.h"
 #include "director/lingo/lingo-audiofilter.h"
+#include "director/lingo/lingo-bytearray.h"
+#include "director/lingo/lingo-matrix.h"
 
 /*
 audioFilter(#type {, properties}), Director 11.5. Values stand as default (allowed values). All have enabled 1 and filterType
@@ -34,18 +36,17 @@ audioFilter(#type {, properties}), Director 11.5. Values stand as default (allow
   waveform #sine (#triangle, #logarithmic), inverted 0
 - #lowPassFilter: lowCutOffFreq 1000, #highPassFilter: highCutOffFreq 4000, #bandPassFilter and #bandStopFilter: both (20 to 96000)
 - #paramEqFilter: centerFrequency 8000, bandwidth 200 (20 to 96000), gain 0 (-20 to 20) in dB
-- #envelopeFilter: rate 1 (0.01 to 100), waveform #sine (#sawtooth, #rectangle, #triangle, #input)
-- #distortionFilter: amount 25 (0 to 32000), percentage 1, useRandom 1, numRange 0 (0 to 100)
+- #envelopeFilter: rate 1 (0.01 to 100), waveform #sine (#sawtooth, #rectangle, #triangle, #input), byteArray: the wave of
+  #input, where 255 is the full volume
+- #distortionFilter: amount 25 (0 to 32000), percentage 1, useRandom 1, distortionValues: a matrix with a row for each range,
+  minimum, maximum and factor (0 to 10), for samples from -32768 to 32767. Used if useRandom is 0, all rows one after the other.
+  numRange 0 (0 to 100), the number of rows
 - #amplifierFilter: factor 2 (0 to 10)
 - #fadeInFilter, #fadeOutFilter and #fadeToFilter: startDelay 0 (0 to 8000000), duration 1000 (1 to 1000000), the last one also
   toValue 0 (0 to 255)
 - #reverbFilter: wetMix 1 and dryMix 0 (0 to 1), reverbWidth 1 (0.1 to 10), decayRate 0.2 (0.01 to 0.99), lowCutOffFreq 500,
   highCutOffFreq 5000 (20 to 96000)
 - #pitchShiftFilter: shift 2 (0.1 to 5)
-
-Missing
-- byteArray and #input of #envelopeFilter, there are no byte arrays yet
-- distortionValues of #distortionFilter: a matrix with a row for each range: minimum, maximum and factor
 */
 
 namespace Director {
@@ -212,7 +213,7 @@ AudioFilterObject::AudioFilterObject(AudioFilterType type) : ValueObject("instan
 	reset();
 }
 
-AudioFilterObject::AudioFilterObject(const AudioFilterObject &src) : ValueObject(src), _type(src._type), _values(src._values) {
+AudioFilterObject::AudioFilterObject(const AudioFilterObject &src) : ValueObject(src), _type(src._type), _values(src._values), _ranges(src._ranges), _bytes(src._bytes) {
 	reset();
 }
 
@@ -241,25 +242,69 @@ Datum AudioFilterObject::getProp(const Common::String &propName) {
 	int index;
 	const AudioFilterProp *prop = findAudioFilterProp(_type, propName, index);
 	if (!prop) {
-		if (propName.equalsIgnoreCase("distortionValues"))
-			g_lingo->lingoError("Error");	// Nothing was set
-		else
-			warning("STUB: AudioFilterObject::getProp(): %s of %s", propName.c_str(), audioFilterTypes[_type].symbol);
-		return Datum();
+		if (propName.equalsIgnoreCase("byteArray"))
+			return Datum(new ByteArrayObject(_bytes.data(), _bytes.size()));
+
+		if (_ranges.empty()) {
+			g_lingo->lingoError("Error");
+			return Datum();
+		}
+
+		MatrixObject *matrix = new MatrixObject(_ranges.size() / 3, 3);
+		for (uint i = 0; i < _ranges.size(); i++)
+			matrix->at(0, i) = _ranges[i];
+		return Datum(matrix);
 	}
 	if (prop->type == kAFPSymbol)
 		return makeSymbol(prop->names[(int)_values[index]]);
 	return prop->type == kAFPFloat ? Datum(_values[index]) : Datum((int)_values[index]);
 }
 
+bool AudioFilterObject::setBytes(const Datum &value) {
+	const ByteArrayObject *bytes = LingoByteArray::toByteArray(value);
+	if (!bytes) {
+		g_lingo->lingoError("Wrong type");
+		return false;
+	}
+
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	_bytes = bytes->_data;
+	_phase = 0.0;
+	return true;
+}
+
+bool AudioFilterObject::setRanges(const Datum &value) {
+	const MatrixObject *matrix = LingoMatrix::toMatrix(value);
+	if (!matrix) {
+		g_lingo->lingoError("Wrong type");
+		return false;
+	}
+
+	if (matrix->_columns != 3) {
+		g_lingo->lingoError("Value out of range");
+		return false;
+	}
+
+	int index;
+	findAudioFilterProp(_type, "numRange", index);
+	Common::StackLock lock(g_system->getMixer()->mutex());
+	_values[index] = matrix->_rows;
+	_ranges.resize(matrix->_rows * 3);
+	for (uint i = 0; i < _ranges.size(); i++)
+		_ranges[i] = i % 3 == 2 ? CLIP(matrix->at(0, i), 0.0, 10.0) : matrix->at(0, i);
+
+	return true;
+}
+
 bool AudioFilterObject::setValue(const Common::String &propName, const Datum &value) {
 	int index;
 	const AudioFilterProp *prop = findAudioFilterProp(_type, propName, index);
 	if (!prop) {
-		if (hasProp(propName) && !propName.equalsIgnoreCase("filterType")) {
-			warning("STUB: AudioFilterObject::setValue(): %s of %s", propName.c_str(), audioFilterTypes[_type].symbol);
-			return true;
-		}
+		if (hasProp(propName) && propName.equalsIgnoreCase("byteArray"))
+			return setBytes(value);
+		if (hasProp(propName) && propName.equalsIgnoreCase("distortionValues"))
+			return setRanges(value);
+
 		g_lingo->lingoError("Property not found");
 		return false;
 	}
@@ -290,8 +335,6 @@ bool AudioFilterObject::setValue(const Common::String &propName, const Datum &va
 		g_lingo->lingoError("Value out of range");
 		return false;
 	}
-	if (prop->type == kAFPSymbol && number == kWaveInput)
-		warning("STUB: AudioFilterObject::setValue(): The waveform #input needs byte arrays");
 
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	if (_values[index] != number) {
@@ -564,7 +607,7 @@ double AudioFilterObject::getWave(double rate, int waveform) {
 		return _wave;
 	}
 	default:
-		return 1.0;
+		return _bytes.empty() ? 1.0 : _bytes[MIN<uint>(_phase * _bytes.size(), _bytes.size() - 1)] / 255.0;
 	}
 }
 
@@ -596,8 +639,16 @@ void AudioFilterObject::processEnvelope(float *samples, int frames) {
 }
 
 void AudioFilterObject::processDistortion(float *samples, int count) {
-	if (!get("useRandom"))
-		return;	// Without ranges nothing happens
+	if (!get("useRandom")) {
+		const uint size = MIN<uint>((uint)get("numRange") * 3, _ranges.size());
+		for (int i = 0; i < count; i++)
+			for (uint j = 0; j < size; j += 3)
+				if (samples[i] >= _ranges[j] && samples[i] <= _ranges[j + 1])
+					samples[i] *= _ranges[j + 2];
+
+		return;
+	}
+
 	const float amount = get("amount");
 	const bool isPercentage = get("percentage") != 0.0;
 	for (int i = 0; i < count; i++) {
