@@ -3092,11 +3092,9 @@ Datum Lingo::getTheCastLib(Datum &id1, int field) {
 		d = cast->_preLoadMode;
 		break;
 	case kTheSelectionField:
-		warning("STUB: Lingo::getTheCastLib(): selection not implemented");
+		// The one in the cast window of the authoring program, always empty in a player
 		d.type = ARRAY;
 		d.u.farr = new FArray();
-		d.u.farr->arr.push_back(1);
-		d.u.farr->arr.push_back(1);
 		break;
 	default:
 		break;
@@ -3147,8 +3145,8 @@ void Lingo::setTheCastLib(Datum &id1, int field, Datum &d) {
 			g_lingo->lingoError("Lingo::setTheCastLib(): preLoadMode %d out of range", d.asInt());
 		break;
 	case kTheSelectionField:
-		warning("STUB: Lingo::setTheCastLib(): selection not implemented");
-		break;
+		break;	// No effect in a player
+
 	default:
 		warning("STUB: Lingo::setTheCastLib(): unknown property %d", field);
 		break;
