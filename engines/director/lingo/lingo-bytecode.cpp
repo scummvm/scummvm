@@ -889,9 +889,22 @@ void LC::cb_v4theentitypush() {
 			break;
 		case kTEAMenuIdItemId:
 			{
-				/*Datum menuId = */g_lingo->pop();
-				/*Datum itemId = */g_lingo->pop();
-				warning("cb_v4theentitypush: STUB: kTEAMenuIdItemId");
+				Datum menuId = g_lingo->pop();
+				Datum itemId = g_lingo->pop();
+				Datum menuRef;
+				menuRef.type = MENUREF;
+				menuRef.u.menu = new MenuReference();
+
+				if (menuId.type == STRING)
+					menuRef.u.menu->menuIdStr = menuId.u.s;
+				else
+					menuRef.u.menu->menuIdNum = menuId.asInt();
+				if (itemId.type == STRING)
+					menuRef.u.menu->menuItemIdStr = itemId.u.s;
+				else
+					menuRef.u.menu->menuItemIdNum = itemId.asInt();
+
+				result = g_lingo->getTheEntity(entity, menuRef, field);
 			}
 			break;
 		case kTEAChunk:

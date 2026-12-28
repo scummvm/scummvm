@@ -2011,7 +2011,7 @@ int Lingo::getMenuItemsNum(Datum &d) {
 	if (d.u.menu->menuIdNum == -1) {
 		menu = g_director->_wm->getMenu()->getMenuItem(encodeMenuName(*d.u.menu->menuIdStr));
 	} else {
-		menu = g_director->_wm->getMenu()->getMenuItem(d.u.menu->menuIdNum);
+		menu = g_director->_wm->getMenu()->getMenuItem(d.u.menu->menuIdNum - 1);
 	}
 	return g_director->_wm->getMenu()->numberOfMenuItems(menu);
 }

@@ -612,6 +612,19 @@ void LC::c_theentitypush() {
 	int entity = g_lingo->readInt();
 	int field  = g_lingo->readInt();
 
+	if (entity == kTheMenu && id.type != MENUREF) {
+		Datum menuRef;
+		menuRef.type = MENUREF;
+		menuRef.u.menu = new MenuReference();
+		if (id.type == STRING)
+			menuRef.u.menu->menuIdStr = id.u.s;
+		else
+			menuRef.u.menu->menuIdNum = id.asInt();
+
+		g_lingo->push(g_lingo->getTheEntity(entity, menuRef, field));
+		return;
+	}
+
 	Datum d = g_lingo->getTheEntity(entity, id, field);
 	g_lingo->push(d);
 }
