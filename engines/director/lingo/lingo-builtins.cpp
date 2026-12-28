@@ -225,7 +225,7 @@ static const BuiltinProto builtins[] = {
 	{ "editableSprite",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2, undocumented
 	{ "editableText",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2
 	{ "erase",			LB::b_erase,		1, 1, 400, CBLTIN },	//			D4 c
-	{ "findEmpty",		LB::b_findEmpty,	1, 1, 400, FBLTIN },	//			D4 f
+	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, FBLTIN },	//			D4 f
 		// go															// D2
 	{ "importFileInto",	LB::b_importFileInto,2,3, 400, HBLTIN },	//			D4 c (also usable as function)
 	{ "installMenu",	LB::b_installMenu,	1, 1, 200, CBLTIN },	// D2 c
@@ -3782,39 +3782,32 @@ void LB::b_erase(int nargs) {
 	}
 }
 
+// findEmpty(member), D10+: castLib.findEmpty({member})
 void LB::b_findEmpty(int nargs) {
-	Datum d = g_lingo->pop();
-	Cast *cast = g_director->getCurrentMovie()->getCast();
-	uint16 c_start = cast->_castArrayStart;
-	uint16 c_end = cast->_castArrayEnd;
+	const Datum from = nargs > 1 ? g_lingo->pop() : Datum(1);
+	const Datum d = g_lingo->pop();
 
-	if (d.type != CASTREF) {
-		warning("Incorrect argument type for findEmpty");
+	CastMemberID id;
+	const bool isValid = d.type == CASTREF ? nargs == 1 : d.type == CASTLIBREF && g_director->getVersion() >= 1000;
+	if (d.type == CASTREF)
+		id = *d.u.cast;
+	else if (isValid)
+		id = CastMemberID(from.type == CASTREF ? from.u.cast->member : from.asInt(), d.u.i);
+
+	Cast *cast = g_director->getCurrentMovie()->getCasts()->getValOrDefault(id.castLib ? id.castLib : DEFAULT_CAST_LIB, nullptr);
+	if (!isValid || !cast) {
+		g_lingo->lingoError("findEmpty: Cast member or cast library expected");
+		g_lingo->pushVoid();
 		return;
 	}
 
-	Datum res;
-
-	if (d.u.cast->member > c_end) {
-		res = d.u.cast->member;
-		g_lingo->push(res);
-		return;
+	int num = MAX<int>(id.member, cast->_castArrayStart);
+	for (; num <= cast->_castArrayEnd; num++) {
+		const CastMember *member = cast->getCastMember(num, false);
+		if (!member || member->_type == kCastTypeNull || member->_erase)
+			break;
 	}
-
-	if (d.u.cast->member > c_start) {
-		c_start = (uint16) d.u.cast->member;
-	}
-
-	for (uint16 i = c_start; i <= c_end; i++) {
-		if (!(cast->getCastMember(i) && cast->getCastMember(i)->_type != kCastTypeNull && !cast->getCastMember(i)->_erase)) {
-			res = i;
-			g_lingo->push(res);
-			return;
-		}
-	}
-
-	res = (int) c_end + 1;
-	g_lingo->push(res);
+	g_lingo->push(num);
 }
 
 void LB::b_importFileInto(int nargs) {
