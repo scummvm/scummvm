@@ -39,6 +39,18 @@ const ADGameDescription gameDescriptions[] = {
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_INVERT_Y)
 	},
 
+	// Полный улёт
+	{
+		"magicturn",
+		nullptr,
+		AD_ENTRY2s("bee_c.mbc", "fc1f84db4c51d75f7950103af8659635", 405698,
+				   "bee_t.mbc", "9b5764590989323dd3313e5c15681920", 66770),
+		Common::RU_RUS,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_INVERT_Y)
+	},
+
 	AD_TABLE_END_MARKER
 };
 
