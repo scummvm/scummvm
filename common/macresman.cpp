@@ -445,7 +445,8 @@ void MacResManager::writeMacBinary(SeekableWriteStream *outStream, SeekableReadS
 	}
 	buffer.writeUint32BE(info.type);
 	buffer.writeUint32BE(info.creator);
-	buffer.writeUint16BE(info.flags);
+	buffer.writeByte(info.flags >> 8);
+	buffer.writeByte(0);
 	buffer.writeUint16BE(info.position.y);
 	buffer.writeUint16BE(info.position.x);
 	buffer.writeUint16BE(0); // folder_id
@@ -453,7 +454,8 @@ void MacResManager::writeMacBinary(SeekableWriteStream *outStream, SeekableReadS
 	buffer.writeUint32BE(dataFork ? dataFork->size() : 0);
 	buffer.writeUint32BE(resourceFork ? resourceFork->size() : 0);
 	TimeDate now;
-	g_system->getTimeAndDate(now);
+	if (!created || !modified)
+		g_system->getTimeAndDate(now);
 	if (!created) {
 		created = &now;
 	}
@@ -463,6 +465,9 @@ void MacResManager::writeMacBinary(SeekableWriteStream *outStream, SeekableReadS
 	// fixed offset between unix epoch (1970-01-01 00:00) and macintosh HFS epoch (1904-01-01 00:00)
 	buffer.writeUint32BE((uint32)(DateTime::dateTimeToInt64(*created) + 2082844800));
 	buffer.writeUint32BE((uint32)(DateTime::dateTimeToInt64(*modified) + 2082844800));
+
+	buffer.writeUint16BE(0); // length of the comment
+	buffer.writeByte(info.flags & 0xff);
 
 	while (buffer.pos() < 0x7a)
 		buffer.writeByte(0);
@@ -482,6 +487,8 @@ void MacResManager::writeMacBinary(SeekableWriteStream *outStream, SeekableReadS
 	}
 	if (resourceFork) {
 		outStream->writeStream(resourceFork);
+		while ((outStream->pos() % 0x80) != 0)
+			outStream->writeByte(0);
 	}
 }
 
