@@ -51,8 +51,8 @@ namespace Director {
 
 const char *GetDirXtra::xlibName = "GetDir";
 const XlibFileDesc GetDirXtra::fileNames[] = {
-	{ "getdir",   nullptr },
-	{ nullptr,        nullptr },
+	{ "getdir", nullptr },
+	{ nullptr, nullptr },
 };
 
 static MethodProto xlibMethods[] = {
@@ -70,8 +70,8 @@ static BuiltinProto xlibBuiltins[] = {
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
-GetDirXtraObject::GetDirXtraObject(ObjectType ObjectType) :Object<GetDirXtraObject>("GetDir") {
-	_objType = ObjectType;
+GetDirXtraObject::GetDirXtraObject(ObjectType objType) : Object<GetDirXtraObject>("GetDir") {
+	_objType = objType;
 }
 
 bool GetDirXtraObject::hasProp(const Common::String &propName) {
@@ -86,33 +86,53 @@ Datum GetDirXtraObject::getProp(const Common::String &propName) {
 }
 
 void GetDirXtra::open(ObjectType type, const Common::Path &path) {
-    GetDirXtraObject::initMethods(xlibMethods);
-    GetDirXtraObject *xobj = new GetDirXtraObject(type);
-    if (type == kXtraObj) {
-        g_lingo->_openXtras.push_back(xlibName);
+	GetDirXtraObject::initMethods(xlibMethods);
+	GetDirXtraObject *xobj = new GetDirXtraObject(type);
+	if (type == kXtraObj) {
+		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
-    g_lingo->exposeXObject(xlibName, xobj);
-    g_lingo->initBuiltIns(xlibBuiltins);
+
+	g_lingo->exposeXObject(xlibName, xobj);
+	g_lingo->initBuiltIns(xlibBuiltins);
 }
 
 void GetDirXtra::close(ObjectType type) {
-    GetDirXtraObject::cleanupMethods();
-    g_lingo->_globalvars[xlibName] = Datum();
-
+	GetDirXtraObject::cleanupMethods();
+	g_lingo->_globalvars[xlibName] = Datum();
 }
 
 void GetDirXtra::m_new(int nargs) {
-	g_lingo->printSTUBWithArglist("GetDirXtra::m_new", nargs);
 	g_lingo->dropStack(nargs);
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUB(GetDirXtra::m_forget, 0)
-XOBJSTUB(GetDirXtra::m_GetDirOne, 0)
-XOBJSTUB(GetDirXtra::m_GetDirTwo, 0)
-XOBJSTUB(GetDirXtra::m_GetDirThree, 0)
-XOBJSTUB(GetDirXtra::m_GetWindowsDir, Datum("C:\\"))
-XOBJSTUB(GetDirXtra::m_GetSystemDir, Datum("@:"))
-
+void GetDirXtra::m_forget(int nargs) {
+	g_lingo->push(Datum());
 }
+
+// These three were only for tests: in spite of their description they beep
+void GetDirXtra::m_GetDirOne(int nargs) {
+	g_lingo->func_beep(g_lingo->pop().asInt());
+	g_lingo->push(Datum());
+}
+
+void GetDirXtra::m_GetDirTwo(int nargs) {
+	g_lingo->func_beep(1);
+	g_lingo->push(Datum());
+}
+
+void GetDirXtra::m_GetDirThree(int nargs) {
+	g_lingo->func_beep(1);
+	g_lingo->push(Datum());
+}
+
+void GetDirXtra::m_GetWindowsDir(int nargs) {
+	g_lingo->push(Common::String("C:\\WINDOWS"));
+}
+
+void GetDirXtra::m_GetSystemDir(int nargs) {
+	g_lingo->push(Common::String("C:\\WINDOWS\\SYSTEM"));
+}
+
+} // End of namespace Director
