@@ -2025,7 +2025,8 @@ static Graphics::Surface *getMemberImage(const Datum &member) {
 	if (!image) {
 		// shortcut: only bitmaps and texts, the other types need their "image" property first
 		warning("Shockwave3DObject: Textures from member type %s are not supported", castType2str(castMember->_type));
-	} else if (castMember->_type == kCastBitmap) {
+	} else if (castMember->_type == kCastBitmap && !(static_cast<BitmapCastMember *>(castMember)->_bitsPerPixel == 32 &&
+			(static_cast<BitmapCastMember *>(castMember)->_updateFlags & BitmapCastMember::kFlagFollowAlpha))) {
 		// The unused bits of a bitmap are not its transparency
 		for (int y = 0; y < image->h; y++)
 			for (int x = 0; x < image->w; x++)
