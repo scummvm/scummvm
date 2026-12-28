@@ -310,7 +310,8 @@ MODULE_OBJS = \
 	lingo/xtras/v/v12dbe.o \
 	lingo/xtras/v/vlist.o \
 	lingo/xtras/x/xmlparser.o \
-	lingo/xtras/x/xsound.o
+	lingo/xtras/x/xsound.o \
+	lingo/xtras/z/zipxtra.o
 
 # Shockwave 3D needs a renderer. The same condition is in types.h
 ifdef USE_TINYGL

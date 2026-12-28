@@ -247,6 +247,7 @@
 #include "director/lingo/xtras/v/vlist.h"
 #include "director/lingo/xtras/x/xmlparser.h"
 #include "director/lingo/xtras/x/xsound.h"
+#include "director/lingo/xtras/z/zipxtra.h"
 
 namespace Director {
 
@@ -488,6 +489,7 @@ static const struct XLibProto {
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(SpeakerVolXObj,			kXObj,					300),	// D3
+	XLIBDEF(ZipXtraXtra,			kXtraObj,					800),	// D8
 #ifdef USE_DIRECTOR_3D
 	XLIBDEF(HavokXtra,			kXtraObj,					850),	// D8.5
 #endif
