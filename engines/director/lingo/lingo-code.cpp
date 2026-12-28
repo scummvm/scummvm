@@ -1175,7 +1175,8 @@ Datum LC::chunkRef(ChunkType type, int startChunk, int endChunk, const Datum &sr
 	if (startChunk < 1 && startChunk != -30000)
 		return src;
 
-	if (endChunk < 1 || startChunk == -30000)
+	// An end before the start leaves only the first chunk, but no characters
+	if (endChunk < 1 || startChunk == -30000 || (type != kChunkChar && endChunk < startChunk))
 		endChunk = startChunk;
 
 	Common::U32String str = g_lingo->evalChunkRef(src);
@@ -1199,6 +1200,9 @@ Datum LC::chunkRef(ChunkType type, int startChunk, int endChunk, const Datum &sr
 		} else if (startChunk <= (int)str.size()) {
 			exprStartIdx = MIN(startChunk, (int)str.size()) - 1;
 			exprEndIdx = MIN(endChunk, (int)str.size());
+			// In older versions put repeats the characters between them
+			if (g_director->getVersion() >= 1100)
+				exprEndIdx = MAX(exprEndIdx, exprStartIdx);
 		}
 		break;
 	case kChunkWord:
@@ -1901,9 +1905,8 @@ static bool callChunk(const Common::String &name, int nargs, bool allowRetVal) {
 		g_lingo->lingoError("Integer expected");
 	} else if (indexes && first < 1 && source.isCastRef()) {
 		g_lingo->lingoError("Handler not found in object");
-	} else if (indexes == 2 && last < first) {
-		// chunkRef() would take the first chunk alone
-		result = Datum(Common::String());
+	} else if (last >= 1 && last < first && g_lingo->isTextXtraRef(source)) {
+		g_lingo->lingoError("Handler not found in object");
 	} else if (isCount) {
 		result = LC::lastChunk(type, source).u.cref->startChunk;
 	} else if (isSet) {
@@ -2457,6 +2460,9 @@ void LC::c_delete() {
 	}
 
 	if (start < 0)
+		return;
+	// Characters with the end before the start. Older versions repeat what is between them.
+	if (d.type == CHUNKREF && end < start && g_director->getVersion() >= 700)
 		return;
 
 	Common::U32String text = g_lingo->evalChunkRef(field);

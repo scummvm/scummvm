@@ -1969,6 +1969,8 @@ Datum TextXtraCastMember::getStyleProp(uint start, uint end, const Common::Strin
 		return getStyleNames(style.slant);
 	if (propName.equalsIgnoreCase("color"))
 		return Datum(new ColorObject(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
+	if (propName.equalsIgnoreCase("foreColor"))
+		return g_director->findColorIndex(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 	if (propName.equalsIgnoreCase("charSpacing"))
 		return style.charSpacing;
 
@@ -2011,6 +2013,14 @@ static int getFontSizeToSet(int size) {
 }
 
 void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value) {
+	if (propName.equalsIgnoreCase("foreColor")) {
+		if (!value.isNumeric())
+			g_lingo->lingoError("Property not found");
+		else
+			setStyleProp(start, end, "color", Datum(new ColorObject((byte)value.asInt())));
+		return;
+	}
+
 	end = MIN<uint>(end, _text.size());
 	const bool isWhole = !start && end == _text.size();
 	if (start >= end && !isWhole)

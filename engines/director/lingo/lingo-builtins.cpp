@@ -931,11 +931,10 @@ void LB::b_charToNum(int nargs) {
 
 void LB::b_length(int nargs) {
 	Datum d = g_lingo->pop();
-	if (d.type == INT || d.type == FLOAT || d.type == VOID) {
+	if (d.type != STRING) {
 		g_lingo->push(0);
 		return;
 	}
-	TYPECHECK(d, STRING);
 
 	Common::U32String src = d.asString().decode(Common::kUtf8);
 	int res = src.size();

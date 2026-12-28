@@ -2304,7 +2304,7 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 	case CHUNKREF:
 		{
 			Common::U32String src = evalChunkRef(var.u.cref->source);
-			if (var.u.cref->start >= 0) {
+			if (var.u.cref->start >= 0 && var.u.cref->end > var.u.cref->start) {
 				result = src.substr(var.u.cref->start, var.u.cref->end - var.u.cref->start);
 			}
 		}

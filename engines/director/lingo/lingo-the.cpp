@@ -3184,7 +3184,7 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 	if (propName.equalsIgnoreCase("text"))
 		return Common::String(evalChunkRef(chunk), Common::kUtf8);
 	if (propName.equalsIgnoreCase("length"))
-		return 0;	// really, only parts of strings have a length
+		return _vm->getVersion() >= 1000 && !isTextXtraRef(chunk) ? (int)evalChunkRef(chunk).size() : 0;	// really, before only parts of strings had a length
 	if (propName.equalsIgnoreCase("range")) {
 		// A missing part is an empty one behind the text
 		if (chunk.u.cref->start < 0 && isTextXtraRef(chunk))
