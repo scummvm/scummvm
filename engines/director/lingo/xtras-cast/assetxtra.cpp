@@ -363,6 +363,47 @@ static const PropInfo windowsMediaProps[] = {
 	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
 };
 
+/*
+Cast members #mp4, #flv and #f4v (since D11.5), three Xtras with the same properties. There is no decoder for them: the
+properties are stored, playing is a stub. A sprite has the same properties and methods. Values stand as default.
+
+- audio 1, video 1, loop 1, pausedAtStart 0, any number is stored, directToStage 0, volume 255, any number, it is not saved,
+  playRate 1.0 (0 to 4, others are ignored), currentTime 0.0 (ms, setting it seeks), filename,
+  authorName "", which is read as "********"
+- Read only: duration (ms), width, height, regPoint, always the center, setting it is ignored, image, linked,
+  mediaStatus #stopped (#playing #paused #seeking #error), connectionStatus #idle, percentStreamed 0, frameRate 0.0,
+  numChannels 0, sampFreq 0, trackInfo [], or a list of [#trackNum: 1, #trackType: #video], mixer 0, soundObjects []
+- play([start [, stop]]) in ms, pause(), stop(), rewind(), seek(ms) (stubs), isEmpty(): 1 if there is no file
+Not implemented: what only the file knows, like trackInfo.
+*/
+
+static const char *const videoStates[] = { "stopped", nullptr };
+static const char *const connectionStates[] = { "idle", nullptr };
+
+static const PropInfo videoProps[] = {
+	{ "audio",				kPropInt,		0, 1, kMin, kMax, nullptr },
+	{ "video",				kPropInt,		0, 1, kMin, kMax, nullptr },
+	{ "duration",			kPropInt,		kReadOnly, 0, 0, 0, nullptr },
+	{ "authorName",			kPropString,	0, 0, 0, 0, nullptr },
+	{ "directToStage",		kPropBool,		0, 0, 0, 1, nullptr },
+	{ "loop",				kPropInt,		0, 1, kMin, kMax, nullptr },
+	{ "playRate",			kPropFloat,		0, 1, 0, 4, nullptr },
+	{ "pausedAtStart",		kPropInt,		0, 0, kMin, kMax, nullptr },
+	{ "volume",				kPropInt,		kNotSaved, 255, kMin, kMax, nullptr },
+	{ "currentTime",		kPropFloat,		kNotSaved, 0, kMin, kMax, nullptr },
+	{ "mediaStatus",		kPropSymbol,	kReadOnly | kNotSaved, 0, 0, 0, videoStates },
+	{ "connectionStatus",	kPropSymbol,	kReadOnly | kNotSaved, 0, 0, 0, connectionStates },
+	{ "percentStreamed",	kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "frameRate",			kPropFloat,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "numChannels",		kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "sampFreq",			kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "trackInfo",			kPropList,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "mixer",				kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "soundObjects",		kPropList,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
+	{ "linked",				kPropBool,		kReadOnly | kNotSaved, 1, 0, 1, nullptr },
+	{ nullptr, kPropEnd, 0, 0, 0, 0, nullptr }
+};
+
 static AssetXtraCastMember *getMember() {
 	return static_cast<AssetXtraCastMember *>(g_lingo->_state->me.u.obj);
 }
@@ -602,6 +643,16 @@ static const MethodInfo windowsMediaMethods[] = {
 	{ nullptr, nullptr, 0, 0, false }
 };
 
+static const MethodInfo videoMethods[] = {
+	{ "isEmpty",		m_isEmpty,			0, 0, false },
+	{ "pause",			m_play,				0, -1, false },
+	{ "play",			m_play,				0, -1, false },
+	{ "rewind",			m_play,				0, -1, false },
+	{ "seek",			m_play,				0, -1, false },
+	{ "stop",			m_play,				0, -1, false },
+	{ nullptr, nullptr, 0, 0, false }
+};
+
 static const MethodInfo realMediaMethods[] = {
 	{ "isEmpty",		m_realMediaIsEmpty,	0, 0, false },
 	{ "pause",			m_play,				0, 0, false },
@@ -616,6 +667,9 @@ static const AssetInfo assets[] = {
 	{ "animGif",		animGifProps,		animGifMethods,		256, 32,	"the picture", createAnimGif },
 	{ "flash",			flashProps,			flashMethods,		320, 240,	"the movie", createFlash },
 	{ "flashComponent",	flashProps,			flashMethods,		320, 240,	"the component", createFlash },
+	{ "f4v",			videoProps,			videoMethods,		320, 240,	"the video", nullptr },
+	{ "flv",			videoProps,			videoMethods,		320, 240,	"the video", nullptr },
+	{ "mp4",			videoProps,			videoMethods,		320, 240,	"the video", nullptr },
 	{ "realMedia",		realMediaProps,		realMediaMethods,	160, 120,	"the video", nullptr },
 	{ "swa",			swaProps,			swaMethods,			32, 32,		"the sound", createSWA },
 	{ "windowsMedia",	windowsMediaProps,	windowsMediaMethods,	160, 120,	"the video", nullptr },
@@ -655,7 +709,7 @@ static const PropInfo *findProp(const AssetInfo *asset, const Common::String &pr
 
 // Their sprites have nothing of their own
 static bool isMedia(const AssetInfo *asset) {
-	return asset->props == dvdProps || asset->props == realMediaProps || asset->props == windowsMediaProps;
+	return asset->props == dvdProps || asset->props == realMediaProps || asset->props == windowsMediaProps || asset->props == videoProps;
 }
 
 static Datum makeSymbol(const char *name) {
@@ -748,6 +802,8 @@ enum {
 	kFlashPropsVersion = 22,
 	kFlashComponentVersion = 24,
 	kFlashCommonPlayerVersion = 26,
+	kVideoVersion = 11,
+	kVideoDataSize = 2128,
 	kRealMediaVersion = 4,
 	kRealMediaOldestReader = 2,
 	kRealMediaStringSize = 255
@@ -947,7 +1003,7 @@ bool AssetXtraCastMember::isSaved(const PropInfo *prop) const {
 }
 
 bool AssetXtraCastMember::hasImage() const {
-	return g_director->getVersion() >= 800 && (_asset->props == flashProps || _asset->props == vectorShapeProps || _asset->props == realMediaProps);
+	return g_director->getVersion() >= 800 && (_asset->props == flashProps || _asset->props == vectorShapeProps || _asset->props == realMediaProps || _asset->props == videoProps);
 }
 
 bool AssetXtraCastMember::hasKnownData() const {
@@ -994,6 +1050,27 @@ void AssetXtraCastMember::readProps() {
 				break;
 			_props[prop->name] = Datum(value);
 		}
+	} else if (_asset->props == videoProps) {
+		const uint version = stream.readUint32BE();
+		if (version != kVideoVersion) {
+			warning("AssetXtraCastMember: Unknown version %d of the %s cast member %d", version, _asset->symbol, _castId);
+			return;
+		}
+
+		_props["audio"] = Datum((int)stream.readSint32BE());
+		_props["video"] = Datum((int)stream.readSint32BE());
+		_props["duration"] = Datum((int)stream.readSint32BE());
+		_props["authorName"] = Datum(values.readString(stream.readUint32BE()));
+		values.readString(stream.readUint32BE());	// The file
+
+		const int height = stream.readSint32BE(), width = stream.readSint32BE();
+		_initialRect = Common::Rect(CLIP(width, 0, 0x7fff), CLIP(height, 0, 0x7fff));
+		_props["directToStage"] = Datum((int)stream.readSint32BE());
+		_props["loop"] = Datum((int)stream.readSint32BE());
+
+		const int rate = stream.readSint32BE();
+		_props["playRate"] = Datum(rate + stream.readSint32BE() / 10000.0);
+		_props["pausedAtStart"] = Datum((int)stream.readSint32BE());
 	} else {
 		const bool isAnimGif = _asset->props == animGifProps;
 		if (!isAnimGif && stream.readUint32BE() != kFlashMark) {
@@ -1124,6 +1201,26 @@ void AssetXtraCastMember::updateXtraData() {
 			stream.writeSint32LE(_props[prop->name].asInt());
 		}
 		WRITE_LE_UINT32(stream.getData() + 8, stream.size() - 12);
+	} else if (_asset->props == videoProps) {
+		const int rate = (int)round(_props["playRate"].asFloat() * 10000);
+
+		stream.writeUint32BE(kVideoVersion);
+		stream.writeSint32BE(_props["audio"].asInt());
+		stream.writeSint32BE(_props["video"].asInt());
+		stream.writeSint32BE(_props["duration"].asInt());
+		values.writeString(_props["authorName"].asString());
+		values.writeString(_cast->getLinkedPath(_castId));
+
+		stream.writeSint32BE(_initialRect.height());
+		stream.writeSint32BE(_initialRect.width());
+		stream.writeSint32BE(_props["directToStage"].asInt());
+		stream.writeSint32BE(_props["loop"].asInt());
+		stream.writeSint32BE(rate / 10000);
+		stream.writeSint32BE(rate % 10000);
+		stream.writeSint32BE(_props["pausedAtStart"].asInt());
+
+		while (stream.size() < kVideoDataSize)
+			stream.writeByte(0);
 	} else {
 		const bool isAnimGif = _asset->props == animGifProps;
 		if (isAnimGif) {
@@ -1199,7 +1296,7 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 	switch (prop->type) {
 	case kPropInt:
 	case kPropBool:
-		if (value.type != INT)
+		if (value.type != INT && !(_asset->props == videoProps && value.isNumeric()))
 			error = "Integer expected";
 		else if ((prop->flags & kNoClip) && (value.asInt() < prop->minimum || value.asInt() > prop->maximum))
 			error = "Value out of range";
@@ -1346,6 +1443,10 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		setModified(true);
 		return;
 	}
+
+	if (_asset->props == videoProps && propName.equalsIgnoreCase("regPoint"))
+		return;
+
 	if (!findProp(_asset, propName)) {
 		XtraCastMember::setProp(propName, value, force);
 		return;
@@ -1367,8 +1468,12 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		}
 		return;
 	}
-	if (_asset->props == realMediaProps && propName.equalsIgnoreCase("currentTime"))
+
+	if ((_asset->props == realMediaProps || _asset->props == videoProps) && propName.equalsIgnoreCase("currentTime"))
 		return;	// Nothing is playing
+	if (_asset->props == videoProps && propName.equalsIgnoreCase("playRate") && value.asFloat() != result.asFloat())
+		return;	// Out of range
+
 	_props[prop->name] = result;
 	changed(propName);
 }
@@ -1551,7 +1656,7 @@ bool AssetXtraCastMember::hasField(int field) {
 
 Datum AssetXtraCastMember::getField(int field) {
 	const char *propName = g_lingo->field2str(field);
-	if (_asset->props == realMediaProps && field == kTheLoaded)
+	if ((_asset->props == realMediaProps || _asset->props == videoProps) && field == kTheLoaded)
 		return Datum(0);
 	if (_asset->props == realMediaProps && field == kTheFileName) {
 		// The address for the player: files which do not exist have none

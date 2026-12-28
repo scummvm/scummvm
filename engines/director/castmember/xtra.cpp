@@ -60,6 +60,8 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "DVD", 1000, AssetXtra::createCastMember },
 	{ "flash", 700, AssetXtra::createCastMember },
 	{ "flashComponent", 900, AssetXtra::createCastMember },
+	{ "f4v", 1150, AssetXtra::createCastMember },
+	{ "flv", 1150, AssetXtra::createCastMember },
 #ifdef USE_DIRECTOR_3D
 	{ "havok", 850, HavokXtra::createCastMember },
 	{ "Physics", 1100, PhysicsXtra::createCastMember },
@@ -68,6 +70,7 @@ static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "Physics", 1100, nullptr },
 #endif
 	{ "Mixer", 1150, MixerXtra::createCastMember },
+	{ "mp4", 1150, AssetXtra::createCastMember },
 	{ "PopMenu", 500, PopMenuXtra::createCastMember },
 	{ "quickTimeMedia", 700, DigitalVideoCastMember::createFromXtra },
 	{ "realMedia", 850, AssetXtra::createCastMember },
