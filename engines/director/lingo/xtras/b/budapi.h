@@ -22,6 +22,10 @@
 #ifndef DIRECTOR_LINGO_XTRAS_B_BUDAPI_H
 #define DIRECTOR_LINGO_XTRAS_B_BUDAPI_H
 
+namespace Common {
+class INIFile;
+}
+
 namespace Director {
 
 class BudAPIXtraObject : public Object<BudAPIXtraObject> {
@@ -39,6 +43,11 @@ extern const XlibFileDesc fileNames[];
 
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
+
+// INI files, also for other Xtras. Changed ones are saved games
+Common::String popPath();
+void loadIni(Common::INIFile &ini, const Common::String &path);
+bool saveIni(Common::INIFile &ini, const Common::String &path);
 
 void m_new(int nargs);
 void m_baVersion(int nargs);

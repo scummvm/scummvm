@@ -590,7 +590,7 @@ static Common::String popText() {
 }
 
 // "@" is the folder of the movie, and other paths may start in the current folder
-static Common::String popPath() {
+Common::String BudAPIXtra::popPath() {
 	Common::String path = popText();
 	for (uint i = 0; i < path.size(); i++)
 		if (path[i] == '/' || (path[i] == ':' && i != 1))
@@ -611,7 +611,7 @@ static Common::String getOldIniName(const Common::String &path) {
 	return name.hasSuffixIgnoreCase(".txt") || !g_system->getSavefileManager()->exists(name) ? Common::String() : name;
 }
 
-static void loadIni(Common::INIFile &ini, const Common::String &path) {
+void BudAPIXtra::loadIni(Common::INIFile &ini, const Common::String &path) {
 	ini.allowNonEnglishCharacters();
 	ini.suppressValuelessLineWarning();
 	Common::Array<byte> data;
@@ -630,7 +630,7 @@ static void loadIni(Common::INIFile &ini, const Common::String &path) {
 			ini.setKey(it.key, section.name, it.value);
 }
 
-static bool saveIni(Common::INIFile &ini, const Common::String &path) {
+bool BudAPIXtra::saveIni(Common::INIFile &ini, const Common::String &path) {
 	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 	if (!ini.saveToStream(stream) || !FileIOXtra::writeFile(path, Common::Array<byte>(stream.getData(), stream.size())))
 		return false;
@@ -1440,7 +1440,7 @@ void BudAPIXtra::m_baRenameFile(int nargs) {
 }
 
 static void deleteFile() {
-	const Common::String path = popPath();
+	const Common::String path = BudAPIXtra::popPath();
 	if (FileIOXtra::fileExists(path))
 		FileIOXtra::deleteFile(path);
 	g_lingo->push(FileIOXtra::fileExists(path) ? 0 : 1);
@@ -1537,7 +1537,7 @@ static void pushFileDate(bool hasType) {
 	const Common::String dateFormat = popText();
 	if (hasType)
 		g_lingo->pop();
-	const Common::String path = popPath();
+	const Common::String path = BudAPIXtra::popPath();
 	if (!FileIOXtra::fileExists(path)) {
 		g_lingo->push(Common::String());
 		return;
@@ -1677,16 +1677,16 @@ static int copyTree(const Common::String &from, const Common::String &to, const 
 static void copyOne(int extra) {
 	g_lingo->dropStack(extra);
 	const Common::String option = popText();
-	const Common::String to = popPath();
-	g_lingo->push(copyFile(popPath(), to, option));
+	const Common::String to = BudAPIXtra::popPath();
+	g_lingo->push(copyFile(BudAPIXtra::popPath(), to, option));
 }
 
 static void copyFolder(int extra) {
 	g_lingo->dropStack(extra);
 	const Common::String option = popText();
 	const Common::String pattern = popText();
-	const Common::String to = popPath();
-	g_lingo->push(copyFiles(popPath(), to, pattern, option));
+	const Common::String to = BudAPIXtra::popPath();
+	g_lingo->push(copyFiles(BudAPIXtra::popPath(), to, pattern, option));
 }
 
 static void copyFolders(int extra) {
@@ -1694,8 +1694,8 @@ static void copyFolders(int extra) {
 	const bool makeFolders = g_lingo->pop().asInt();
 	const Common::String option = popText();
 	const Common::String pattern = popText();
-	const Common::String to = popPath();
-	const Common::String from = popPath();
+	const Common::String to = BudAPIXtra::popPath();
+	const Common::String from = BudAPIXtra::popPath();
 	if (FileIOXtra::addSeparator(to).hasPrefixIgnoreCase(FileIOXtra::addSeparator(from))) {
 		warning("BudAPIXtra: \"%s\" is not copied into itself", from.c_str());
 		g_lingo->push(kCopyFailed);
@@ -1772,7 +1772,7 @@ static void selectFile(int extra) {
 	g_lingo->pop();	// The flags
 	const Common::String filter = popText();
 	const Common::String name = popText();
-	const Common::String folder = popPath();
+	const Common::String folder = BudAPIXtra::popPath();
 	const bool save = popText().equalsIgnoreCase("save");
 	debugC(5, kDebugLingoExec, "BudAPIXtra: selects a file of \"%s\"", folder.c_str());
 	g_lingo->push(FileIOXtra::selectFile(save, name, title, filter));
@@ -1829,7 +1829,7 @@ BASTUB(m_baShell, "Other programs are not started", 31)
 
 // Files have only one name, but have to exist
 static void pushFullName() {
-	const Common::String path = popPath();
+	const Common::String path = BudAPIXtra::popPath();
 	g_lingo->push(FileIOXtra::fileExists(path) || FileIOXtra::folderExists(path) ? path : Common::String());
 }
 
