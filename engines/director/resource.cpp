@@ -673,11 +673,11 @@ void Window::loadStartMovieXLibs() {
 	}
 }
 
-// The XObjects in Director and the Player for Mac, movies use them without openXLib.
+// The XObjects in Director 2 to 5 and the Player for Mac, movies use them without openXLib.
 // Projectors list them, but movies can also be played without one.
 void Window::loadBuiltInXLibs() {
 	const int version = g_director->getVersion();
-	if (g_director->getPlatform() != Common::kPlatformMacintosh || version < 200 || version >= 500)
+	if (g_director->getPlatform() != Common::kPlatformMacintosh || version < 200 || version >= 600)
 		return;
 
 	g_lingo->openXLib("FileIO", kXObj, Common::Path());
