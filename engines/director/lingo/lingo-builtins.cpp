@@ -1608,6 +1608,11 @@ void LB::b_getAt(int nargs) {
 	Datum list = g_lingo->pop();
 	int index = indexD.asInt();
 
+	if (list.type == OBJECT && dynamic_cast<GlobalsObject *>(list.u.obj) && index > 0 && index <= (int)list.u.obj->getPropCount()) {
+		g_lingo->push(list.u.obj->getProp(list.u.obj->getPropAt(index)));
+		return;
+	}
+
 	switch (list.type) {
 	case ARRAY:
 	case POINT:

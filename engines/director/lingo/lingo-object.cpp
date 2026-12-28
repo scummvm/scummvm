@@ -1321,6 +1321,37 @@ void CoreObject::setProp(const Common::String &propName, const Datum &value, boo
 		g_lingo->setTheEntity(g_lingo->_theEntities[entity]->entity, id, kTheNOField, val);
 	}
 }
+GlobalsObject::GlobalsObject() : Object<GlobalsObject>("instance") {	// Its ilk
+	_objType = kValueObj;
+}
+
+bool GlobalsObject::equals(const AbstractObject *obj) const {
+	return dynamic_cast<const GlobalsObject *>(obj) != nullptr;
+}
+
+bool GlobalsObject::hasProp(const Common::String &propName) {
+	return g_lingo->_globalvars.contains(propName);
+}
+
+Datum GlobalsObject::getProp(const Common::String &propName) {
+	return g_lingo->_globalvars.getValOrDefault(propName);
+}
+
+void GlobalsObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	g_lingo->_globalvars[propName] = value;
+}
+
+Common::String GlobalsObject::getPropAt(uint32 index) {
+	for (const auto &it : g_lingo->_globalvars)
+		if (!--index)
+			return it._key;
+	return "";
+}
+
+uint32 GlobalsObject::getPropCount() {
+	return g_lingo->_globalvars.size();
+}
+
 // Object array
 
 void LM::m_get(int nargs) {

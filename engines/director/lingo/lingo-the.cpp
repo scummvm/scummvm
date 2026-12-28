@@ -101,6 +101,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheFreeBytes,		"freeBytes",		false, 200, true },	// D2 f
 	{ kTheFrontWindow,		"frontWindow",		false, 500, false },//				D5 p
 	{ kTheFullColorPermit,	"fullColorPermit",	false, 200, false },// D2 p
+	{ kTheGlobals,			"globals",			false, 700, true },	//						D7 p
 	{ kTheIdleHandlerPeriod,"idleHandlerPeriod",false, 500, false },//				D5 p
 	{ kTheIdleLoadMode,		"idleLoadMode",		false, 500, false },//				D5 p
 	{ kTheIdleLoadPeriod,	"idleLoadPeriod",	false, 500, false },//				D5 p
@@ -755,6 +756,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheFrontWindow:
 		d = Datum(g_director->getFrontWindow());
+		break;
+	case kTheGlobals:
+		d = Datum(new GlobalsObject());
 		break;
 	case kTheFullColorPermit:
 		d = 1;					// We always allow it in ScummVM
