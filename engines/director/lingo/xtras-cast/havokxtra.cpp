@@ -1004,7 +1004,7 @@ static void m_makeRigidBody(int nargs) {
 		error = "Value out of range";
 	if (error) {
 		g_lingo->lingoError("%s", error);
-	} else if (world->models->_nodes[node]->hasMeshDeform) {
+	} else if (world->models->getModelResource(*world->models->_nodes[node]) && world->models->getModelResource(*world->models->_nodes[node])->hasMeshDeform) {
 		const bool isConvex = args.size() <= first || args[first].asInt() != 0;
 		PhysicsShape::Type type = isConvex || !isFixed ? PhysicsShape::kConvex : PhysicsShape::kConcave;
 		if (args.size() > first + 1)

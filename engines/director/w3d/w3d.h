@@ -551,12 +551,9 @@ struct W3DNode : public W3DItem {
 	bool isWorldRoot = true;	// Otherwise it is rootNode
 	void setNextView(const W3DView &view);
 
+	// The other modifiers belong to the model resource
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;
-	W3DInker inker;
-	W3DSubdivision subdivision;
-	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
-	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them
 	bool hasLod = false;	// Otherwise the one of the model resource is used
 	W3DLod lod;
 
@@ -724,6 +721,16 @@ struct W3DModelResource : public W3DItem {
 	uint32 maxResolution = 0;		// 0 if there is no level of detail
 	bool canSubdivide = true;		// Files can be exported without support for the modifier sds
 
+	// Modifiers of all models with this resource
+	W3DInker inker;
+	W3DSubdivision subdivision;
+	bool hasMeshDeform = false;
+	// All in the order of Director. A model only has the players and collision if
+	// they were also added to itself.
+	Common::Array<Common::String> modifiers;
+	void addModifier(const Common::String &name);
+	bool removeModifier(const Common::String &name);	// False if it is not in the list
+
 private:
 	void buildSide(bool isBack);
 	void buildGlyphs();
@@ -786,6 +793,10 @@ public:
 	}
 	W3DMaterial *getMaterial(const W3DShader &shader);
 	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
+	W3DModelResource *getModelResource(const W3DNode &node) const {	// nullptr if there is none
+		const int index = find(_modelResources, node.resource);
+		return index >= 0 ? _modelResources[index].get() : nullptr;
+	}
 	bool isInWorld(const W3DNode &node) const;
 	Common::SharedPtr<W3DNode> getRootNode(const W3DNode &camera) const;	// nullptr if there is none
 	// Also true for the node itself

@@ -439,11 +439,13 @@ uint W3DRenderer::getFaceCount(const W3DWorld &world) {
 		faces += model->particles.particles.size() * 2;
 	}
 	for (auto &node : world._nodes) {
-		const int index = node->subdivision.attached ? W3DWorld::find(world._modelResources, node->resource) : -1;
+		const W3DModelResource *model = world.getModelResource(*node);
+		if (!model || !model->subdivision.attached)
+			continue;
 		uint count = 0;
-		for (uint i = 0; index >= 0 && i < world._modelResources[index]->meshes.size(); i++)
-			count += world._modelResources[index]->meshes[i].faces.size();
-		faces += count << (2 * node->subdivision.getLevels(count));
+		for (auto &mesh : model->meshes)
+			count += mesh.faces.size();
+		faces += count << (2 * model->subdivision.getLevels(count));
 	}
 
 	return faces;
@@ -1147,13 +1149,13 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			changedMeshes.push_back(mesh);
 			meshes.push_back(mesh.get());
 		}
-		if (node->subdivision.attached && node->subdivision.enabled) {
-			const Common::Array<W3DMesh> &divided = node->subdivision.subdivide(meshes);
+		if (model.subdivision.attached && model.subdivision.enabled) {
+			const Common::Array<W3DMesh> &divided = model.subdivision.subdivide(meshes);
 			for (uint i = 0; i < meshes.size(); i++)
 				meshes[i] = &divided[i];
 		}
 
-		part.inker = node->inker.attached ? &node->inker : nullptr;
+		part.inker = model.inker.attached ? &model.inker : nullptr;
 		for (uint i = 0; i < meshes.size(); i++) {
 			int shader = W3DWorld::find(world._shaders, i < node->shaders.size() ? node->shaders[i] : Common::String("DefaultShader"));
 			if (shader < 0)

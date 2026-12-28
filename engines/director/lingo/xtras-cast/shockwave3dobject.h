@@ -193,7 +193,7 @@ private:
 		Common::Array<Common::Array<Math::Vector2d> > *texCoords;
 	};
 	MeshLists getMeshLists() const;
-	W3DModelResource *getDeformedResource() const;
+	W3DModelResource *getResource() const;
 	W3DMesh *getDeformedMesh() const;	// nullptr if it does not exist any more
 	Datum getNeighbors(uint corner) const;
 	Datum getMeshElement(int prop, uint index) const;

@@ -588,18 +588,16 @@ bool Shockwave3DObject::equals(const AbstractObject *obj) const {
 
 Common::Array<Common::String> Shockwave3DObject::getModifiers() const {
 	const W3DNode &model = node();
-	const Common::Array<Common::String> &added = model.addedModifiers;
-	auto isAdded = [&](const char *name) { return Common::find(added.begin(), added.end(), name) != added.end(); };
+	const W3DModelResource *resource = _world->getModelResource(model);
 	Common::Array<Common::String> result;
-	const int index = W3DWorld::find(_world->_modelResources, model.resource);
+	if (!resource)
+		return result;
 	// Director does not show it for the others
-	if (model.hasLod && index >= 0 && !_world->_modelResources[index]->isGenerated())
+	if (model.hasLod && !resource->isGenerated())
 		result.push_back("lod");
-	if (model.bonesPlayer.attached && !isAdded("bonesPlayer"))
-		result.push_back("bonesPlayer");
-	if (model.keyframePlayer.attached && !isAdded("keyframePlayer"))
-		result.push_back("keyframePlayer");
-	result.push_back(added);
+	for (auto &it : resource->modifiers)
+		if (it == "bonesPlayer" ? model.bonesPlayer.attached : it == "keyframePlayer" ? model.keyframePlayer.attached : it != "collision" || model.collision.attached)
+			result.push_back(it);
 	return result;
 }
 
@@ -896,7 +894,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		g_lingo->lingoError("%s has no lod", asString().c_str());
 		return Datum();
 	case kMeshDeformProp:
-		if (node().hasMeshDeform)
+		if (getResource() && getResource()->hasMeshDeform)
 			return makeObject(kMeshDeform, _item);
 		g_lingo->lingoError("%s has no meshDeform", asString().c_str());
 		return Datum();
@@ -914,13 +912,13 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kCollisionMode:
 		return makeSymbol(collisionModeNames[node().collision.mode]);
 	case kSubdivisionProp:
-		if (node().subdivision.attached)
+		if (getResource() && getResource()->subdivision.attached)
 			return makeObject(kSubdivision, _item);
 		g_lingo->lingoError("%s has no sds", asString().c_str());
 		return Datum();
 	case kInkerProp:
 	case kToonProp:
-		if (node().inker.attached && node().inker.isToon == (proto->prop == kToonProp))
+		if (getResource() && getResource()->inker.attached && getResource()->inker.isToon == (proto->prop == kToonProp))
 			return makeObject(proto->prop == kToonProp ? kToon : kInker, _item);
 		g_lingo->lingoError("%s has no %s", asString().c_str(), proto->name);
 		return Datum();
@@ -1205,9 +1203,14 @@ float *Shockwave3DObject::getParticleNumber(int prop, float &scale) const {
 }
 
 Datum Shockwave3DObject::getStyleProp(int prop) {
+	const W3DShader *shader = _type == kShader ? &static_cast<const W3DShader &>(*_item) : nullptr;
+	const W3DModelResource *resource = shader ? nullptr : getResource();
+	if (!shader && !resource) {	// The model has lost it
+		g_lingo->lingoError("Property not found");
+		return Datum();
+	}
 	if (prop >= kPaintStyle) {
-		const W3DShader *shader = _type == kShader ? &static_cast<const W3DShader &>(*_item) : nullptr;
-		const W3DPainter &painter = shader ? shader->painter : node().inker.painter;
+		const W3DPainter &painter = shader ? shader->painter : resource->inker.painter;
 		switch (prop) {
 		case kPaintStyle:
 			return makeSymbol(paintStyleNames[painter.style]);
@@ -1230,8 +1233,8 @@ Datum Shockwave3DObject::getStyleProp(int prop) {
 		}
 	}
 
-	const W3DSubdivision &subdivision = node().subdivision;
-	const W3DInker &inker = node().inker;
+	const W3DSubdivision &subdivision = resource->subdivision;
+	const W3DInker &inker = resource->inker;
 	switch (prop) {
 	case kSubdivided:
 		return Datum(subdivision.enabled);
@@ -1262,9 +1265,14 @@ Datum Shockwave3DObject::getStyleProp(int prop) {
 
 // Values which are out of range are ignored
 void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
-	W3DSubdivision *subdivision = _type == kSubdivision ? &node().subdivision : nullptr;
-	W3DInker *inker = _type == kInker || _type == kToon ? &node().inker : nullptr;
 	W3DShader *shader = _type == kShader ? &static_cast<W3DShader &>(*_item) : nullptr;
+	W3DModelResource *resource = shader ? nullptr : getResource();
+	if (!shader && !resource) {	// The model has lost it
+		g_lingo->lingoError("Property not found");
+		return;
+	}
+	W3DSubdivision *subdivision = _type == kSubdivision ? &resource->subdivision : nullptr;
+	W3DInker *inker = _type == kInker || _type == kToon ? &resource->inker : nullptr;
 	W3DPainter *painter = shader ? &shader->painter : inker ? &inker->painter : nullptr;
 
 	switch (prop) {
@@ -1528,13 +1536,12 @@ void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
 	}
 }
 
-W3DModelResource *Shockwave3DObject::getDeformedResource() const {
-	const int index = W3DWorld::find(_world->_modelResources, node().resource);
-	return index >= 0 ? _world->_modelResources[index].get() : nullptr;
+W3DModelResource *Shockwave3DObject::getResource() const {
+	return _world->getModelResource(node());
 }
 
 W3DMesh *Shockwave3DObject::getDeformedMesh() const {
-	W3DModelResource *resource = getDeformedResource();
+	W3DModelResource *resource = getResource();
 	return resource && _index < resource->meshes.size() ? &resource->meshes[_index] : nullptr;
 }
 
@@ -1555,7 +1562,7 @@ Shockwave3DObject::MeshLists Shockwave3DObject::getMeshLists() const {
 // the number of the mesh, the face, its corner, and if both have the same side in front
 Datum Shockwave3DObject::getNeighbors(uint corner) const {
 	Datum list = makeList();
-	const W3DModelResource *resource = getDeformedResource();
+	const W3DModelResource *resource = getResource();
 	const W3DMesh *mesh = getDeformedMesh();
 	if (resource && resource->type == kW3DResourceFile)	// Director has none for them
 		return Datum();
@@ -1587,7 +1594,7 @@ Datum Shockwave3DObject::getNeighbors(uint corner) const {
 
 uint Shockwave3DObject::getMeshCount(int prop) const {
 	if (_type == kMeshDeform) {
-		const W3DModelResource *resource = getDeformedResource();
+		const W3DModelResource *resource = getResource();
 		if (!resource || prop == kDeformedMesh)
 			return resource ? resource->meshes.size() : 0;
 		uint count = 0;
@@ -1663,7 +1670,7 @@ void Shockwave3DObject::setMeshElement(int prop, uint index, const Datum &value)
 	switch (prop) {
 	case kVertexList:
 		if (getVector(value, (*lists.positions)[index]) && _type == kDeformMesh && lists.positions == &getDeformedMesh()->positions)
-			getDeformedResource()->hasNewBounds = true;
+			getResource()->hasNewBounds = true;
 		break;
 	case kNormalList:
 		getVector(value, (*lists.normals)[index]);
@@ -3189,31 +3196,6 @@ static void m_removeLast(int nargs) {
 	g_lingo->pushVoid();
 }
 
-// The names are the ones which are shown in the property "modifier"
-static void updateModifierList(W3DNode &node, const Common::String &name, bool isAdd) {
-	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", "sds", "inker", "toon", nullptr };
-	for (int i = 0; names[i]; i++) {
-		if (!name.equalsIgnoreCase(names[i]))
-			continue;
-		for (uint j = 0; j < node.addedModifiers.size(); j++)
-			if (node.addedModifiers[j] == names[i])
-				node.addedModifiers.remove_at(j--);
-		if (!isAdd)
-			continue;
-		// bonesPlayer is the first one if the model has bones, and keyframePlayer follows it
-		uint position = node.addedModifiers.size();
-		if (i == 0) {
-			position = 0;
-			for (uint j = 0; j < node.addedModifiers.size(); j++)
-				if (node.addedModifiers[j] == "bonesPlayer")
-					position = j + 1;
-		} else if (i == 1 && node.bonesPlayer.skeleton) {
-			position = 0;
-		}
-		node.addedModifiers.insert_at(position, names[i]);
-	}
-}
-
 // addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform, #collision, #sds, #inker or #toon), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
@@ -3226,36 +3208,34 @@ static void m_changeModifier(int nargs) {
 
 	const bool isForBones = type.asString().equalsIgnoreCase("bonesPlayer");
 	W3DNode &node = getMe()->node();
-	if (isAdd && node.resource.empty()) {	// Director ignores it too
-		g_lingo->push(Datum(1));
+	W3DModelResource *resource = getMe()->world().getModelResource(node);
+	if (!resource) {	// Director ignores it too
+		g_lingo->push(Datum(isAdd || type.asString().equalsIgnoreCase("lod") ? 1 : 0));
 		return;
 	}
 	W3DMotionPlayer &player = isForBones ? node.bonesPlayer : node.keyframePlayer;
 	bool isChanged = false;
 	if (type.asString().equalsIgnoreCase("meshDeform")) {
-		isChanged = node.hasMeshDeform != isAdd;
-		node.hasMeshDeform = isAdd;
+		isChanged = resource->hasMeshDeform != isAdd;
+		resource->hasMeshDeform = isAdd;
 	} else if (type.asString().equalsIgnoreCase("collision")) {
 		isChanged = node.collision.attached != isAdd;
 		if (isChanged)
 			node.collision = W3DCollision();
 		node.collision.attached = isAdd;
 	} else if (type.asString().equalsIgnoreCase("sds")) {
-		const W3DWorld &world = getMe()->world();
-		const int resource = W3DWorld::find(world._modelResources, node.resource);
-		const bool canSubdivide = resource < 0 || world._modelResources[resource]->canSubdivide;
-		if (isAdd ? canSubdivide && !node.subdivision.attached && !node.inker.attached : node.subdivision.attached) {
-			node.subdivision = W3DSubdivision();
-			node.subdivision.attached = isAdd;
+		if (isAdd ? resource->canSubdivide && !resource->subdivision.attached && !resource->inker.attached : resource->subdivision.attached) {
+			resource->subdivision = W3DSubdivision();
+			resource->subdivision.attached = isAdd;
 			isChanged = true;
 		}
 	} else if (type.asString().equalsIgnoreCase("inker") || type.asString().equalsIgnoreCase("toon")) {
 		// Only one of them, and not together with sds
 		const bool isToon = type.asString().equalsIgnoreCase("toon");
-		if (isAdd ? !node.inker.attached && !node.subdivision.attached : node.inker.attached && node.inker.isToon == isToon) {
-			node.inker = W3DInker();
-			node.inker.attached = isAdd;
-			node.inker.isToon = isToon;
+		if (isAdd ? !resource->inker.attached && !resource->subdivision.attached : resource->inker.attached && resource->inker.isToon == isToon) {
+			resource->inker = W3DInker();
+			resource->inker.attached = isAdd;
+			resource->inker.isToon = isToon;
 			isChanged = true;
 		}
 	} else if (type.asString().equalsIgnoreCase("lod")) {
@@ -3272,8 +3252,10 @@ static void m_changeModifier(int nargs) {
 		getMe()->world().updateSkeleton(node);
 		isChanged = true;
 	}
-	if (isChanged)
-		updateModifierList(node, type.asString(), isAdd);
+	if (isAdd && isChanged)
+		resource->addModifier(type.asString());
+	else if (!isAdd && !resource->removeModifier(type.asString()))	// Another model with this resource has removed it
+		isChanged = false;
 	g_lingo->push(Datum((int)isChanged));
 }
 

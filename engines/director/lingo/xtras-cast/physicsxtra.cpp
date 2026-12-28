@@ -822,7 +822,7 @@ static void m_createRigidBody(int nargs) {
 	const Common::String name = args[0].asString();
 	const int node = W3DWorld::find(world->models->_nodes, args[1].asString());
 	DynamicsBodyPtr body(new DynamicsBody());
-	if (node < 0 || world->models->_nodes[node]->type != kW3DNodeModel || !world->models->_nodes[node]->hasMeshDeform || world->findBody(name) ||
+	if (node < 0 || world->models->_nodes[node]->type != kW3DNodeModel || !world->models->getModelResource(*world->models->_nodes[node]) || !world->models->getModelResource(*world->models->_nodes[node])->hasMeshDeform || world->findBody(name) ||
 			(type == PhysicsShape::kConcave && !isStatic) || !body->setModel(*world->models, world->models->_nodes[node], type, args.size() > 4)) {
 		reportError("Error");
 		return;

@@ -311,6 +311,12 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			player->start();
 		}
 		updateSkeleton(*node);
+		if (W3DModelResource *resource = getModelResource(*node)) {
+			if (node->bonesPlayer.attached)
+				resource->addModifier("bonesPlayer");
+			if (node->keyframePlayer.attached)
+				resource->addModifier("keyframePlayer");
+		}
 	}
 	return true;
 }
@@ -1278,14 +1284,44 @@ void W3DWorld::updateShaders(W3DNode &node) {
 	}
 }
 
+// These are in the property "modifier"
+static const char *const modifierNames[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", "sds", "inker", "toon", nullptr };
+
+void W3DModelResource::addModifier(const Common::String &modifier) {
+	for (int i = 0; modifierNames[i]; i++) {
+		if (!modifier.equalsIgnoreCase(modifierNames[i]) || Common::find(modifiers.begin(), modifiers.end(), modifierNames[i]) != modifiers.end())
+			continue;
+		// bonesPlayer is the first one if the model has bones, and keyframePlayer follows it
+		uint position = modifiers.size();
+		if (i == 0) {
+			position = 0;
+			for (uint j = 0; j < modifiers.size(); j++)
+				if (modifiers[j] == "bonesPlayer")
+					position = j + 1;
+		} else if (i == 1 && skeleton) {
+			position = 0;
+		}
+		modifiers.insert_at(position, modifierNames[i]);
+	}
+}
+
+bool W3DModelResource::removeModifier(const Common::String &modifier) {
+	if (modifier.equalsIgnoreCase("lod"))
+		return true;
+	for (uint i = 0; i < modifiers.size(); i++) {
+		if (modifier.equalsIgnoreCase(modifiers[i])) {
+			modifiers.remove_at(i);
+			return true;
+		}
+	}
+	return false;
+}
+
 void W3DNode::removeModifiers() {
 	keyframePlayer = bonesPlayer = W3DMotionPlayer();
 	collision = W3DCollision();
-	subdivision = W3DSubdivision();
-	inker = W3DInker();
-	hasMeshDeform = hasLod = false;
+	hasLod = false;
 	lod = W3DLod();
-	addedModifiers.clear();
 }
 
 void W3DWorld::setResource(W3DNode &node, const Common::String &resource) {
