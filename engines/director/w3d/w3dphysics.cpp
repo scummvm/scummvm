@@ -1065,8 +1065,9 @@ void PhysicsSpace::step(float time) {
 				body->linearVelocity += body->force * (time / body->mass);
 			body->angularVelocity += body->applyInertia(body->torque, true) * time;
 		} else {
-			body->linearVelocity = (body->linearVelocity + _gravity * time) * (1 - time * body->linearDamping);
-			body->angularVelocity = body->angularVelocity * (1 - time * body->angularDamping);
+			const Vec acceleration = body->mass != 0 ? _gravity + body->force * (1 / body->mass) : _gravity;
+			body->linearVelocity = (body->linearVelocity + acceleration * time) * (1 - time * body->linearDamping);
+			body->angularVelocity = (body->angularVelocity + body->applyInertia(body->torque, true) * time) * (1 - time * body->angularDamping);
 		}
 	}
 	applyDashpots(time);

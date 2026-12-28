@@ -82,7 +82,8 @@ struct DynamicsBody : public PhysicsBody {
 	float values[kValueCount];
 	bool isOwnValue[kValueCount] = {};
 	float sleepVelocity = 0.15f, sleepEnergy = 0;	// The threshold which was set last for each mode
-	Vec impulse, angularImpulse;	// Until the next simulate()
+	Vec impulse, angularImpulse, waitingForce, waitingTorque;	// Until the next simulate()
+	bool isPushed = false, isMoved = false;	// Since the last simulate(), these wake it up
 	bool isStopping = false;		// It sleeps then
 	Datum userData, collisionGroup = Datum(0), axisAffinity = Datum(1);
 
@@ -167,18 +168,28 @@ void DynamicsBody::setValue(int value, float number) {
 }
 
 void DynamicsBody::applyPending() {
-	if (isStopping) {
+	if (isStopping) {	// The forces wait until it is active again
 		stop();
-		isActive = isStopping = false;
+		isActive = isStopping = isPushed = isMoved = false;
+		impulse = angularImpulse = Vec();
+		return;
 	}
-	if (impulse == Vec() && angularImpulse == Vec() && force == Vec() && torque == Vec())
+	const bool isSleeping = !isActive && !isPushed;
+	if (isMoved && !isPinned)
+		activate();
+	isPushed = isMoved = false;
+	if (isSleeping)
+		return;
+	if (impulse == Vec() && angularImpulse == Vec() && waitingForce == Vec() && waitingTorque == Vec())
 		return;
 	if (!isPinned && !isFixed) {
 		activate();
+		force = waitingForce;
+		torque = waitingTorque;
 		applyImpulse(impulse);
 		applyAngularImpulse(angularImpulse);
 	}
-	impulse = angularImpulse = Vec();
+	impulse = angularImpulse = waitingForce = waitingTorque = Vec();
 }
 
 DynamicsBodyPtr DynamicsWorld::findBody(const Common::String &name) const {
@@ -410,19 +421,26 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 	case kBodyOrientation:
 		if (prop == kBodyPosition ? !getVector(value, body.position) : !getRotation(value, body.rotation))
 			break;
-		if (!body.isPinned)
-			body.activate();
+		body.isMoved = true;
 		body.updateModel(*_world->models);
 		break;
 	case kBodyMass:
-		if (isNumber(value))
+		if (isNumber(value)) {
+			// What is waiting acts on the mass of before
+			const float factor = body.mass ? value.asFloat() / body.mass : 1;
+			body.impulse *= factor;
+			body.angularImpulse *= factor;
+			body.waitingForce *= factor;
+			body.waitingTorque *= factor;
 			body.mass = value.asFloat();
+		}
 		break;
 	case kBodyLinearVelocity:
 	case kBodyLinearMomentum:
 		if (!getVector(value, vector) || body.isFixed || body.isPinned || (prop == kBodyLinearMomentum && body.mass == 0))
 			break;
 		body.linearVelocity = prop == kBodyLinearVelocity ? vector : vector * (1 / body.mass);
+		body.impulse = Vec();	// Not the forces
 		if (body.linearVelocity.length() > body.sleepVelocity)
 			body.activate();
 		break;
@@ -434,11 +452,13 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 			body.angularVelocity = vector;
 		else
 			body.setAngularMomentum(vector);
+		body.angularImpulse = Vec();
 		if (body.angularVelocity.length() > kSleepAngularVelocity)
 			body.activate();
 		break;
 	case kBodyCenterOfMass:
 		getVector(value, body.centerOfMass);
+		body.isMoved = true;
 		break;
 	case kBodyIsPinned:
 	case kBodyIsSleeping: {
@@ -492,12 +512,13 @@ static void m_push(int nargs) {
 	DynamicsBody &body = *static_cast<DynamicsBodyObject *>(g_lingo->_state->me.u.obj)->_body;
 	Vec vector, point;
 	if (checkVector(args.empty() ? Datum() : args[0], vector) && !body.isFixed) {
+		body.isPushed = true;
 		if (isAngular)
-			(isImpulse ? body.angularImpulse : body.torque) += vector;
+			(isImpulse ? body.angularImpulse : body.waitingTorque) += vector;
 		else
-			(isImpulse ? body.impulse : body.force) += vector;
+			(isImpulse ? body.impulse : body.waitingForce) += vector;
 		if (!isAngular && args.size() > 1 && checkVector(args[1], point))
-			(isImpulse ? body.angularImpulse : body.torque) += Vec::crossProduct(body.toWorld(point) - body.getMassPoint(), vector);
+			(isImpulse ? body.angularImpulse : body.waitingTorque) += Vec::crossProduct(body.toWorld(point) - body.getMassPoint(), vector);
 	}
 	g_lingo->pushVoid();
 }
@@ -509,13 +530,16 @@ static void m_attemptMoveTo(int nargs) {
 	DynamicsBody &body = *me->_body;
 	Vec position;
 	bool isMoved = false;
-	if (checkVector(args.empty() ? Datum() : args[0], position) && !body.isRemoved) {
+	if (args.empty() || (args.size() > 1 && !isNumber(args[1]))) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+	if (checkVector(args[0], position) && !body.isRemoved) {
 		isMoved = !me->_world->isBlocked(body, position, body.rotation);
 		if (isMoved) {
 			body.position = position;
 			body.updateModel(*me->_world->models);
-			if (!body.isPinned)
-				body.activate();
+			body.isMoved = true;
 		}
 	}
 	g_lingo->push(Datum(isMoved));
