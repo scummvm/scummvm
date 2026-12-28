@@ -126,6 +126,7 @@ MODULE_OBJS = \
 	lingo/xlibs/d/draw.o \
 	lingo/xlibs/e/ecdctrl.o \
 	lingo/xlibs/e/ednox.o \
+	lingo/xlibs/e/euclid.o \
 	lingo/xlibs/e/eventq.o \
 	lingo/xlibs/f/fadegammadownxcmd.o \
 	lingo/xlibs/f/fadegammaupxcmd.o \

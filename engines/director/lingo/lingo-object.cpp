@@ -76,6 +76,7 @@
 #include "director/lingo/xlibs/d/draw.h"
 #include "director/lingo/xlibs/e/ecdctrl.h"
 #include "director/lingo/xlibs/e/ednox.h"
+#include "director/lingo/xlibs/e/euclid.h"
 #include "director/lingo/xlibs/e/eventq.h"
 #include "director/lingo/xlibs/f/fadegammadownxcmd.h"
 #include "director/lingo/xlibs/f/fadegammaupxcmd.h"
@@ -455,6 +456,7 @@ static const struct XLibProto {
 	XLIBDEF(DrawXObj,			kXObj,			400),	// D4
 	XLIBDEF(ECDCtrlXObj,			kXObj,					400),	// D4
 	XLIBDEF(Ednox,				kXObj,			300),	// D3
+	XLIBDEF(EuclidXObj,			kXObj,					400),	// D4
 	XLIBDEF(EventQXObj,			kXObj,			400),	// D4
 	XLIBDEF(FEDraculXObj,		kXObj,			400),	// D4
 	XLIBDEF(FEIMasksXObj,		kXObj,			400),	// D4
