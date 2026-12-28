@@ -154,6 +154,7 @@ public:
 
 	// lingo/lingo-events.cpp
 	bool processSysEvent(Common::Event &event);
+	void sendKeyToMembers(const Common::KeyState &key, bool isDown);
 	void processRollovers();	// mouseEnter and mouseLeave, sent when the movie is idle
 	void broadcastEvent(LEvent event);
 

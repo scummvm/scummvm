@@ -306,6 +306,14 @@ static uint16 getKeySprite() {
 	return active || g_director->getVersion() < 700 ? active : MAX(TextXtra::getKeyboardFocus(), 0);
 }
 
+void Movie::sendKeyToMembers(const Common::KeyState &key, bool isDown) {
+	for (uint i = 1; i < _score->_channels.size(); i++) {
+		Channel *channel = _score->_channels[i];
+		if (channel->_sprite->_cast)
+			channel->_sprite->_cast->trackKey(channel, key, isDown);
+	}
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -473,6 +481,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 	case Common::EVENT_KEYDOWN:
 		_vm->_pressedKeys[event.kbd.keycode] = true;
 		_vm->_keyFlags = event.kbd.flags;
+		sendKeyToMembers(event.kbd, true);
 
 		if (event.kbd.keycode == Common::KEYCODE_LSHIFT || event.kbd.keycode == Common::KEYCODE_RSHIFT ||
 			event.kbd.keycode == Common::KEYCODE_LCTRL || event.kbd.keycode == Common::KEYCODE_RCTRL ||
@@ -531,6 +540,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		_vm->_pressedKeys.erase(event.kbd.keycode);
 		if (_vm->_heldKey == event.kbd.keycode)
 			_vm->_heldKey = Common::KEYCODE_INVALID;
+		sendKeyToMembers(event.kbd, false);
 		result = processInputEvent(kEventKeyUp, getKeySprite());
 		_vm->_keyFlags = event.kbd.flags;
 		return result;

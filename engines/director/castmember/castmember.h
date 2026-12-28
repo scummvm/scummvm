@@ -72,6 +72,8 @@ public:
 	virtual void processMouseDown(Channel *channel) {}
 	// Comes before the scripts, they only get the event if this is true
 	virtual bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) { return true; }
+	// Before the scripts, for members which look at all keys
+	virtual void trackKey(Channel *channel, const Common::KeyState &key, bool isDown) {}
 	// Tells if the mouse is on the sprite, for members which decide on their own
 	virtual bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) { return false; }
 	// Its sprites can be turned, skewed and flipped. Bitmaps always can
