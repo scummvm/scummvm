@@ -1016,7 +1016,8 @@ void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const M
 	call.texture = texture.id;
 	call.isFlat = true;
 	call.isWritingDepth = false;
-	drawFaces(call, kW3DDrawAlpha);
+	static const W3DBlendMode blendModes[] = { kW3DDrawOpaque, kW3DDrawAdded, kW3DDrawMultiplied, kW3DDrawAlpha };	// As in W3DLayerBlendFunction
+	drawFaces(call, blendModes[particles.blendFunction]);
 }
 
 void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop) {

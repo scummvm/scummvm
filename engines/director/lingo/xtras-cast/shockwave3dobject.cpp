@@ -77,7 +77,7 @@ enum Shockwave3DObject::Prop : int {
 	kVertexList, kNormalList, kColorList, kTexCoordList, kFace, kMeshTextureLayer, kDeformedMesh,
 	kFaceVertices, kFaceNormals, kFaceColors, kFaceTexCoords, kFaceShader, kNeighbor,
 	// Particles
-	kLifetime, kGravity, kWind, kDrag, kParticleTexture, kTweenMode, kPaused, kFaceCamera, kUseUpVector, kUpVector,
+	kLifetime, kGravity, kWind, kDrag, kParticleTexture, kParticleBlend, kTweenMode, kPaused, kFaceCamera, kUseUpVector, kUpVector,
 	kEmitterProp, kColorRangeProp, kSizeRangeProp, kBlendRangeProp, kRangeStart, kRangeEnd,
 	kEmitterMode, kLoop, kNumParticles, kDirection, kRegion, kDistribution, kAngle, kPath, kPathStrength, kMinSpeed, kMaxSpeed,
 	// Motions
@@ -274,6 +274,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kParticle),			"wind",					kWind, false },
 	{ TYPE(kParticle),			"drag",					kDrag, false },
 	{ TYPE(kParticle),			"texture",				kParticleTexture, false },
+	{ TYPE(kParticle),			"blendFunction",		kParticleBlend, false },	// D11.5
 	{ TYPE(kParticle),			"tweenMode",			kTweenMode, false },
 	{ TYPE(kParticle),			"paused",				kPaused, false },
 	{ TYPE(kParticle),			"faceCamera",			kFaceCamera, false },
@@ -637,7 +638,7 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 	for (const PropProto *p = _props; p->name; p++)
 		if ((p->types & ((uint64)1 << type)) && (type != kShader || isShaderProp(p->prop, static_cast<const W3DShader &>(*_item).type)) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
-			return p;
+			return p->prop == kParticleBlend && g_director->getVersion() < 1150 ? nullptr : p;
 	return nullptr;
 }
 
@@ -802,6 +803,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kWind:
 	case kDrag:
 	case kParticleTexture:
+	case kParticleBlend:
 	case kTweenMode:
 	case kPaused:
 	case kFaceCamera:
@@ -1383,6 +1385,8 @@ Datum Shockwave3DObject::getParticleProp(int prop) {
 	}
 	case kTweenMode:
 		return makeSymbol(tweenModeNames[p.tweenBySpeed]);
+	case kParticleBlend:
+		return makeSymbol(blendFunctionNames[p.blendFunction]);
 	case kEmitterMode:
 		return makeSymbol(emitterModeNames[p.isBurst]);
 	case kDistribution:
@@ -1459,6 +1463,10 @@ void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
 			p.texture = isNone ? Common::String() : texture->_item->name;
 		break;
 	}
+	case kParticleBlend:
+		if ((symbol = getSymbol(value, blendFunctionNames)) >= 0)
+			p.blendFunction = symbol;
+		break;
 	case kTweenMode:
 		if ((symbol = getSymbol(value, tweenModeNames)) >= 0)
 			p.tweenBySpeed = symbol;

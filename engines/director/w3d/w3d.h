@@ -649,6 +649,7 @@ struct W3DParticles {
 	bool isGaussian = false;	// Only kept for Lingo, Director does not use it either
 	bool paused = false;
 	bool faceCamera = true, useUpVector = false;
+	byte blendFunction = kW3DLayerBlend;
 	int loop = 1;			// Emits the dead ones again
 	float lifetime = 10;
 	float angle = 180;		// Between the direction and the ones farthest from it
