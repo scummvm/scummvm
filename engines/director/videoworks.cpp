@@ -418,7 +418,7 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 
 Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 	Common::ScopedPtr<Common::SeekableReadStream> stream(_castArchive->getDataFork());
-	if (!stream)
+	if (!stream || stream->size() < kVWHeaderPos + kVWRecordSize)
 		return nullptr;
 
 	const uint16 vwVersion = getVWVersion(*stream, _version);
@@ -1455,7 +1455,7 @@ static Common::String convertFirstVWAction(const Common::String &text, bool isMe
 void Score::loadActionsVW() {
 	Cast *cast = _movie->getCast();
 	Common::ScopedPtr<Common::SeekableReadStream> data(cast->getArchive()->getDataFork());
-	if (!data)
+	if (!data || data->size() < kVWHeaderPos + kVWRecordSize)
 		return;
 	Common::SeekableReadStream &stream = *data;
 
