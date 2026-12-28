@@ -415,6 +415,7 @@ MODULE_OBJS = \
 	tnbt/actor.o \
 	tnbt/audio.o \
 	tnbt/dialogue.o \
+	tnbt/engine.o \
 	tnbt/font.o \
 	tnbt/room.o \
 	tnbt/statistics.o \
