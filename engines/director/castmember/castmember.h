@@ -249,6 +249,7 @@ struct CastMemberInfo {
 	uint32 imageQuality;		// 21: the compression in the highest byte, the quality in the next one
 	Common::Array<Common::Array<byte> > entries;	// All of them, as they were in the file
 	Common::Array<byte> header;	// Its unknown end
+	bool isImported = false;	// Scripts see it as a part of the movie, although the file is still used
 
 	CastMemberInfo() : flags(0), count(0), isExternal(false), autoHilite(false), scriptId(0) {
 		memset(xtraGuid, 0, 16);
@@ -259,6 +260,7 @@ struct CastMemberInfo {
 		imageQuality = kDefaultImageQuality;
 	}
 
+	bool isLinked() const { return !fileName.empty() && !isImported; }
 	bool isUncompiled() const { return !scriptId && (flags & kCastInfoScriptChanged) && !script.empty(); }
 };
 

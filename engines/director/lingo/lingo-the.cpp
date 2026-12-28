@@ -2867,7 +2867,15 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 static bool setMemberFile(const CastMemberID &id, const Datum &file) {
 	Movie *movie = g_director->getCurrentMovie();
 	Cast *cast = movie->getCast(id);
-	if (!cast || !cast->setMemberFile(id.member, file.asString()))
+	if (!cast)
+		return false;
+	// 0 is for a member without a link, and an empty name is ignored
+	if (g_director->getVersion() >= 500 && (file.type == INT || (file.type == STRING && file.u.s->empty()))) {
+		if (file.type == INT)
+			cast->unlinkMember(id.member);
+		return true;
+	}
+	if (!cast->setMemberFile(id.member, file.asString()))
 		return false;
 	movie->getScore()->refreshPointersForCastMemberID(id);
 	return true;

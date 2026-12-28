@@ -146,7 +146,7 @@ bool CastMember::hasProp(const Common::String &propName) {
 Datum CastMember::getProp(const Common::String &propName) {
 	if (g_director->getVersion() >= 700 && propName.equalsIgnoreCase("linked")) {
 		CastMemberInfo *info = _cast ? getInfo() : nullptr;
-		return Datum(info && !info->fileName.empty() ? 1 : 0);
+		return Datum(info && info->isLinked() ? 1 : 0);
 	}
 	if (g_director->getVersion() >= 700 && propName.equalsIgnoreCase("regPoint") && !hasField(kTheRegPoint))
 		return Datum(getRegistrationOffset());
@@ -227,7 +227,7 @@ Datum CastMember::getField(int field) {
 		break;
 	case kTheFileName:
 		if (castInfo)
-			d = castInfo->fileName.empty() ? Common::String() : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
+			d = castInfo->isLinked() ? castInfo->directory + g_director->_dirSeparator + castInfo->fileName : Common::String();
 		break;
 	case kTheForeColor:
 		d = g_director->getColorIndex(getForeColor());
@@ -327,6 +327,7 @@ void CastMember::setField(int field, const Datum &d) {
 			Common::String rawPath = d.asString();
 			Common::String filename = getFileName(rawPath);
 			castInfo->fileName = filename;
+			castInfo->isImported = false;
 			castInfo->directory = rawPath.substr(0, MAX((uint)0, rawPath.size() - filename.size() - 1));
 			_needsReload = true;
 			setModified(true);

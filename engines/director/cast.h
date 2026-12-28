@@ -142,6 +142,7 @@ public:
 	void loadSord(Common::SeekableReadStreamEndian &stream);
 	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false, const CastMember *kept = nullptr);
 	bool setMemberFile(int castId, const Common::String &file);
+	void unlinkMember(int castId);
 	void setLinkedFile(int castId, const Common::String &file);
 
 	// Saving

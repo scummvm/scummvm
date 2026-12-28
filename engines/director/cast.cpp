@@ -2239,6 +2239,24 @@ void Cast::setLinkedFile(int castId, const Common::String &file) {
 	getCastMember(castId)->setField(kTheFileName, folder + file);
 }
 
+// It becomes a part of the movie. Videos are always linked.
+// shortcut: it still uses its file and is saved as linked. Matters when the file is removed.
+void Cast::unlinkMember(int castId) {
+	CastMember *member = getCastMember(castId);
+	CastMemberInfo *info = getCastMemberInfo(castId);
+	if (member && info && (member->_type == kCastSound || member->_type == kCastBitmap))
+		info->isImported = true;
+}
+
+// Empty if the member does not get the name of its file
+static Common::String getNameOfFile(const CastMember &member, const Common::Path &path) {
+	const int version = g_director->getVersion();
+	const Common::String fileName = path.baseName();
+	if (version >= 700 || (version >= 600 && member._type != kCastBitmap))
+		return fileName.substr(0, fileName.findLastOf('.'));
+	return version >= 500 && member._type == kCastDigitalVideo ? fileName : Common::String();
+}
+
 static bool isMediaType(CastType type) {
 	return type == kCastBitmap || type == kCastSound || type == kCastDigitalVideo;
 }
@@ -2248,7 +2266,7 @@ static bool isMediaType(CastType type) {
 bool Cast::setMemberFile(int castId, const Common::String &file) {
 	CastMember *member = getCastMember(castId);
 	const CastMemberInfo *info = getCastMemberInfo(castId);
-	if (g_director->getVersion() < 500 || !member || (info && !info->fileName.empty()))
+	if (g_director->getVersion() < 500 || !member || (info && info->isLinked()))
 		return false;
 
 	// shortcut: the other Xtras, film loops and movies always keep their type
@@ -2262,8 +2280,14 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	const bool isMedia = isMediaType(member->_type);
 	if (path.empty())
 		return true;
-	if (!importFileInto(castId, path, true, true, member))
+	if (!importFileInto(castId, path, true, true, member)) {
+		CastMemberInfo *oldInfo = getCastMemberInfo(castId);
+		if (isMedia && name.empty() && oldInfo) {
+			oldInfo->name = getNameOfFile(*member, path);
+			rebuildCastNameCache();
+		}
 		return !isMedia;
+	}
 
 	CastMemberInfo *newInfo = getCastMemberInfo(castId);
 	if (!name.empty())
@@ -2371,14 +2395,14 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 		delete getCastMemberInfo(castId);
 		CastMemberInfo *info = new CastMemberInfo();
 		const Common::String fileName = path.baseName();
-		if (isText || (_vm->getVersion() >= 700 && member->_type == kCastBitmap))
-			info->name = fileName.substr(0, fileName.findLastOf('.'));
+		info->name = isText ? fileName.substr(0, fileName.findLastOf('.')) : getNameOfFile(*member, path);
 		if (!isText && (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked))
 			info->fileName = path.toString(g_director->_dirSeparator);
 		info->count = _version >= kFileVer600 ? 16 : 5;
 		// shortcut: in Director it is a copy of the file, sounds and videos are saved as linked instead
 		if (isLinked || member->_type == kCastSound || member->_type == kCastDigitalVideo)
 			info->flags |= kCastInfoLinked;
+		info->isImported = !isLinked && member->_type == kCastSound;
 		_castsInfo[castId] = info;
 		if (!info->name.empty())
 			rebuildCastNameCache();
