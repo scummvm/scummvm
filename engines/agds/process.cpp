@@ -227,6 +227,7 @@ void Process::done() {
 
 void Process::fail() {
 	_status = kStatusError;
+	warning("process %s failed", getName().c_str());
 }
 
 void Process::run() {
@@ -448,7 +449,7 @@ ProcessExitCode Process::resume() {
 	}
 
 	const Object::CodeType &code = _object->getCode();
-	while (!_exited && _ip < code.size()) {
+	while (!_exited && _status != kStatusError && _ip < code.size()) {
 		if (_timer) {
 			return kExitCodeSuspend;
 		}
