@@ -355,13 +355,14 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// Sprite (score) script
 			ScriptContext *script = getScriptContext(kScoreScript, scriptId);
 			if (script) {
-				if (script->_eventHandlers.contains(event.event)) {
+				if (script->_eventHandlers.contains(event.event) && _vm->getVersion() >= 400) {
 					// D4-style event handler
 					event.scriptType = kScoreScript;
 					event.scriptId = scriptId;
-				} else if (script->_eventHandlers.contains(kEventGeneric) || (_vm->getVersion() < 400 && script->_eventHandlers.empty())) {
+				} else if (script->_eventHandlers.contains(kEventGeneric) || _vm->getVersion() < 400) {
 					// D3-style sprite script, not contained in a handler
-					// Before D4, one with only a comment also keeps the script of the cast member from running
+					// Before D4, handlers in it are ignored, and one without statements
+					// also keeps the script of the cast member from running
 					if (event.event == kEventMouseUp) {
 						event.event = kEventGeneric;
 						event.scriptType = kScoreScript;
@@ -447,7 +448,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			if (!script)
 				return;
 
-			if (script->_eventHandlers.contains(event.event)) {
+			if (script->_eventHandlers.contains(event.event) && _vm->getVersion() >= 400) {
 				event.scriptType = kScoreScript;
 				event.scriptId = scriptId;
 				return;
@@ -455,10 +456,11 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 
 			// Scopeless statements (ie one lined lingo commands) are executed at exitFrame
 			// A score script can have both scopeless and scoped lingo. (eg. porting from D3.1 to D4)
-			// In the event of both being specified in the ScoreScript, the scopeless handler is ignored.
+			// In the event of both being specified in the ScoreScript, the scopeless handler is ignored,
+			// before D4 the handlers are.
 
 			if (event.event == kEventExitFrame && script->_eventHandlers.contains(kEventGeneric) &&
-				!(script->_eventHandlers.contains(kEventExitFrame) || script->_eventHandlers.contains(kEventEnterFrame))) {
+				(_vm->getVersion() < 400 || !(script->_eventHandlers.contains(kEventExitFrame) || script->_eventHandlers.contains(kEventEnterFrame)))) {
 				event.event = kEventGeneric;
 				event.scriptType = kScoreScript;
 				event.scriptId = scriptId;
