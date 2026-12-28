@@ -547,7 +547,7 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 			const Graphics::WinFont *winfont = (const Graphics::WinFont *)font;
 
 			if (winfont->getFontSizeInPointsAtDPI(72) != macFont->getSize()) {
-				Common::String fullFontName = Common::String::format("%s-%d-%d", winfont->getName().c_str(), winfont->getStyle(), winfont->getFontSizeInPointsAtDPI(72));
+				Common::String fullFontName = Common::String::format("%s-%d-%d", winfont->getName().c_str(), winfont->getStyle(), macFont->getSize());
 
 				if (_winFontRegistry.contains(fullFontName)) {
 					font = _winFontRegistry.getVal(fullFontName);
