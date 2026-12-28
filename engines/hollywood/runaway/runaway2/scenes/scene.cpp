@@ -455,6 +455,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	if (!loadWalkMap(*source, maskChunk))
 		return false;
 	_smallPassageMask.clear();
+	_coliseumMask.clear();
 	if (_room->id == kPassage)
 		loadPassageMap();
 	if (_room->id == kTemple)
@@ -556,6 +557,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_templeActions.slot = 0;
 	if (_room->id == kColiseum) {
 		memset(_coliseumActors, 0, sizeof(_coliseumActors));
+		memset(_spiders, 0, sizeof(_spiders));
 		_soldierPause = _tarantulaReply = 0;
 		_npcFrame = 191;
 	}
@@ -666,6 +668,16 @@ void RunawayEngine::updateCamera() {
 		_camera.y = limits.bottom;
 	else
 		_camera.y = CLIP<int>(_position.y - (_room->id == kBronco && flag(kKnifeRiding) ? 580 : 400), limits.top, limits.bottom);
+}
+
+int RunawayEngine::viewY() const {
+	if (_room->id != kColiseum)
+		return _camera.y;
+
+	// Each frame of the opening covers a specific view. Reproduce the original
+	// scroll table (0, 5, 11, 16, ..., 271) while keeping the pan continuous.
+	const uint frame = coliseumFrame();
+	return frame ? (frame * _room->cameraLimits.bottom - 1) / 48 : 0;
 }
 
 byte RunawayEngine::walkZone(Common::Point p) const {
@@ -987,19 +999,54 @@ const Hotspot *RunawayEngine::hotspot(byte id) const {
 }
 
 byte RunawayEngine::hotspotAt(Common::Point mouse) const {
+	int right = mouse.x + 1;
+	return hotspotRun(mouse, right);
+}
+
+byte RunawayEngine::hotspotRun(Common::Point mouse, int &right) const {
 	if (!_room || _inventory || _dialogue || mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight)
 		return 0;
-	const int x = mouse.x + _camera.x, y = mouse.y + _camera.y - kRunawayViewportTop;
+	const int x = mouse.x + _camera.x, y = mouse.y + viewY() - kRunawayViewportTop;
 	if (x < 0 || y < 0 || x >= (int)_room->width || y >= (int)_room->height)
 		return 0;
-	if (_room->id == kColiseum && _graphics[3].covers(coliseumFrame(), x, y)) {
-		const int row = mouse.y - kRunawayViewportTop;
-		return row >= 560 ? (x < 512 ? 12 : 13) : row < 300 ? 10 : 11;
+	const uint pixel = y * _room->width + x;
+	const byte *run = _mask.data() + pixel;
+	const byte *opening = nullptr;
+	if (_room->id == kColiseum) {
+		// Cache the opening's coverage for both mouse clicks and hotspot highlighting.
+		const uint frame = coliseumFrame();
+		if (_coliseumMask.empty() || _coliseumMaskFrame != frame) {
+			_graphics[3].getCoverageMask(frame, _coliseumMask, _room->width, _room->height);
+			_coliseumMaskFrame = frame;
+		}
+		opening = _coliseumMask.data() + pixel;
 	}
-	const byte id = _maps[256 + _mask[y * _room->width + x]];
+
+	const int length = MIN<int>(right - mouse.x, _room->width - x);
+	int i = 1;
+	while (i < length && run[i] == *run && (!opening || opening[i] == *opening))
+		++i;
+	right = mouse.x + i;
+	if (opening && *opening) {
+		const int row = mouse.y - kRunawayViewportTop;
+		if (row < 560)
+			return row < 300 ? 10 : 11;
+		if (x < 512) {
+			right = MIN(right, 512 - _camera.x);
+			return 12;
+		}
+		return 13;
+	}
+	const byte id = _maps[256 + *run];
 	// The tapped barrel beside Hound is part of the background.
-	if (!id && _restoredContent && _room->id == kOffice && Common::Rect(300, 128, 386, 192).contains(x, y))
-		return 10;
+	if (!id && _restoredContent && _room->id == kOffice && y >= 128 && y < 192) {
+		if (x < 300)
+			right = MIN(right, 300 - _camera.x);
+		else if (x < 386) {
+			right = MIN(right, 386 - _camera.x);
+			return 10;
+		}
+	}
 	if (chapterTwo())
 		return chapterTwoHotspot(id);
 	if (chapterThree())
@@ -1276,7 +1323,7 @@ void RunawayEngine::perform(uint action) {
 void RunawayEngine::drawGraphic(uint chunk, uint frame, int offsetX, int offsetY) {
 	const RoomGraphic &graphic = _graphics[chunk];
 	if (graphic.frameCount())
-		graphic.draw(_screen, Common::Point(offsetX - _camera.x, kRunawayViewportTop + offsetY - _camera.y), frame % graphic.frameCount(), &_background);
+		graphic.draw(_screen, Common::Point(offsetX - _camera.x, kRunawayViewportTop + offsetY - viewY()), frame % graphic.frameCount(), &_background);
 }
 
 void RunawayEngine::drawTalkingPose(uint chunk, uint pose, uint mouth, bool blink) {
@@ -1297,7 +1344,8 @@ void RunawayEngine::drawRoom() {
 		_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, _background.getBounds());
 		return;
 	}
-	const Common::Rect view(_camera.x, _camera.y, _camera.x + kRunawayScreenWidth, _camera.y + kRunawayViewportHeight);
+	const int y = viewY();
+	const Common::Rect view(_camera.x, y, _camera.x + kRunawayScreenWidth, y + kRunawayViewportHeight);
 	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, view);
 	if (!_footprints.empty() && _room->id != kLookout)
 		drawFootprints();

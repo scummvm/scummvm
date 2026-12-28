@@ -173,6 +173,21 @@ bool RoomGraphic::covers(uint frame, int x, int y) const {
 	return false;
 }
 
+void RoomGraphic::getCoverageMask(uint frame, Common::Array<byte> &mask, uint width, uint height) const {
+	mask.resize(width * height);
+	memset(mask.data(), 0, mask.size());
+	if (_format != kAnimation || frame >= frameCount())
+		return;
+	uint at = _offsets[frame];
+	for (uint i = 0; i < _runs[frame]; ++i) {
+		const byte *span = &_data[at];
+		const uint x = READ_LE_UINT16(span), y = READ_LE_UINT16(span + 2);
+		if (x < width && y < height)
+			memset(mask.data() + y * width + x, 1, MIN<uint>(span[5], width - x));
+		at += 6 + span[5] * (2 + span[4]);
+	}
+}
+
 // Player frames are composed before scaling. Keep the edges and the
 // projected shadow translucent until the finished actor is drawn.
 static void drawSpriteSpan(uint32 *dst, const Graphics::PixelFormat &format, const byte *src, uint count, byte mode) {

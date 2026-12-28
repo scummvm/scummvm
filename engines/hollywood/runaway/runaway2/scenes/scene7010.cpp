@@ -352,6 +352,28 @@ void RunawayEngine::advanceColiseum() {
 	}
 }
 
+void RunawayEngine::advanceSpiders() {
+	for (uint i = 0; i < ARRAYSIZE(_spiders); ++i) {
+		Spider &spider = _spiders[i];
+		const uint count = _graphics[23 + 2 * i].frameCount();
+		if (count < 2)
+			continue;
+
+		// The first spider can repeat its full cycle. The others rest at
+		// either end of their path before retracing their steps.
+		if (i == 0 && spider.frame + 1 == count) {
+			spider.frame = randomVariant(5) ? 0 : 1;
+			continue;
+		}
+		if (!spider.frame || spider.frame + 1 == count) {
+			if (randomVariant(30))
+				continue;
+			spider.reverse = spider.frame != 0;
+		}
+		spider.frame += spider.reverse ? -1 : 1;
+	}
+}
+
 void RunawayEngine::advanceTarantula() {
 	if (_entry != 7010 || flag(kSwappedSpider) || (_backgroundLine >= 0 && _backgroundColor == 28))
 		return;
@@ -456,7 +478,6 @@ void RunawayEngine::advanceTarantula() {
 }
 
 void RunawayEngine::drawColiseum() {
-	const uint tick = _roomTime / 80;
 	drawGraphic(5, _coliseumActors[0]);
 	drawGraphic(7, _coliseumActors[1]);
 	drawGraphic(17);
@@ -465,8 +486,8 @@ void RunawayEngine::drawColiseum() {
 	if (_coliseumActors[1] > 405 && _coliseumActors[1] < 441)
 		drawGraphic(18);
 	drawGraphic(21, 1);
-	for (uint bank = 23; bank <= 29; bank += 2)
-		drawGraphic(bank, tick);
+	for (uint i = 0; i < ARRAYSIZE(_spiders); ++i)
+		drawGraphic(23 + 2 * i, _spiders[i].frame);
 
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;

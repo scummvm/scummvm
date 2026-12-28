@@ -40,6 +40,7 @@ public:
 	bool loadWideFrame(Common::Array<byte> data, uint runs);
 	Common::Rect bounds(uint frame) const;
 	bool covers(uint frame, int x, int y) const;
+	void getCoverageMask(uint frame, Common::Array<byte> &mask, uint width, uint height) const;
 	uint frameCount() const { return _offsets.size(); }
 	void draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame = 0,
 			const Graphics::ManagedSurface *background = nullptr) const;

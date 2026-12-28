@@ -74,6 +74,8 @@ void RunawayEngine::updateChapterThree(uint elapsed) {
 		// Tarantula walks at 60 ms per frame, the soldiers at 80 ms.
 		for (uint tick = _roomTime % 60; tick < elapsed; tick += 60)
 			advanceTarantula();
+		for (uint tick = _roomTime % 100; tick < elapsed; tick += 100)
+			advanceSpiders();
 	} else if (_room->id == kTemple && _overlayFrame) {
 		for (uint tick = _roomTime % 40; tick < elapsed; tick += 40) {
 			if (++_overlayFrame > 45) {

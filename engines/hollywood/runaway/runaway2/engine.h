@@ -279,6 +279,7 @@ private:
 	void enterColiseum(uint entry);
 	void drawColiseum();
 	void advanceColiseum();
+	void advanceSpiders();
 	void advanceTarantula();
 	void tarantulaFootsteps(uint first, uint last);
 	uint coliseumFrame() const { return (_camera.y * 48 + 135) / 271; }
@@ -576,6 +577,7 @@ private:
 	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0, int offsetY = 0);
 	void drawTalkingPose(uint chunk, uint pose, uint mouth, bool blink);
 	byte hotspotAt(Common::Point mouse) const override;
+	byte hotspotRun(Common::Point mouse, int &right) const override;
 	Common::U32String hotspotName(byte id) const override;
 	const Hotspot *hotspot(byte id) const;
 	Combination itemAction(byte id) const;
@@ -583,6 +585,7 @@ private:
 	byte walkZone(Common::Point p) const;
 	int actorHeight(Common::Point p) const;
 	void updateCamera();
+	int viewY() const;
 	void updateListener();
 	void updateCursor();
 	Common::U32String caption(byte id) const;
@@ -644,6 +647,11 @@ private:
 	RunawayIdleBody _idleBody;
 	bool _bodyIdle = false;
 	uint _coliseumActors[6] = {};
+	struct Spider {
+		uint frame;
+		bool reverse;
+	};
+	Spider _spiders[4] = {};
 	uint _bridgeFrames[4] = {};
 	uint _soldierPause = 0;
 	uint32 _tarantulaReply = 0;
@@ -679,6 +687,8 @@ private:
 	TurtleMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes;
 	Common::Array<byte> _smallPassageMask;
+	mutable Common::Array<byte> _coliseumMask;
+	mutable uint _coliseumMaskFrame = 0;
 	byte _quicksandZones[256] = {};
 	ChunkArchive _archive;
 	Common::Array<RoomGraphic> _graphics;
