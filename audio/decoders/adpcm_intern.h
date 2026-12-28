@@ -182,21 +182,21 @@ public:
 		if (blockAlign % (_channels * 4))
 			error("MSIma_ADPCMStream(): invalid blockAlign");
 
-		_samplesLeft[0] = 0;
-		_samplesLeft[1] = 0;
+		_samplesLeft = 0;
 	}
+
+	bool endOfData() const override { return Ima_ADPCMStream::endOfData() && _samplesLeft == 0; }
 
 	int readBuffer(int16 *buffer, const int numSamples) override;
 
 	void reset() override {
 		Ima_ADPCMStream::reset();
-		_samplesLeft[0] = 0;
-		_samplesLeft[1] = 0;
+		_samplesLeft = 0;
 	}
 
 private:
 	int16 _buffer[2][8];
-	int _samplesLeft[2];
+	int _samplesLeft;	// Per channel
 };
 
 class MS_ADPCMStream : public ADPCMStream {

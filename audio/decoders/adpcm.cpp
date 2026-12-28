@@ -317,35 +317,37 @@ int MSIma_ADPCMStream::readBuffer(int16 *buffer, const int numSamples) {
 
 	int samples = 0;
 
-	while (samples < numSamples && !_stream->eos() && _stream->pos() < _endpos) {
-		if (_blockPos[0] == _blockAlign) {
+	while (samples < numSamples && !endOfData()) {
+		if (_samplesLeft == 0 && _blockPos[0] == _blockAlign) {
 			for (int i = 0; i < _channels; i++) {
-				// read block header
+				// read block header, its predictor is the first sample
 				_status.ima_ch[i].last = _stream->readSint16LE();
-				_status.ima_ch[i].stepIndex = _stream->readSint16LE();
+				_status.ima_ch[i].stepIndex = CLIP<int32>(_stream->readSint16LE(), 0, ARRAYSIZE(_imaTable) - 1);
+				_buffer[i][7] = _status.ima_ch[i].last;
 			}
 
 			_blockPos[0] = _channels * 4;
-		}
-
-		// Decode a set of samples
-		for (int i = 0; i < _channels; i++) {
-			// The stream encodes four bytes per channel at a time
-			for (int j = 0; j < 4; j++) {
-				byte data = _stream->readByte();
-				_blockPos[0]++;
-				_buffer[i][j * 2] = decodeIMA(data & 0x0f, i);
-				_buffer[i][j * 2 + 1] = decodeIMA((data >> 4) & 0x0f, i);
-				_samplesLeft[i] += 2;
-			}
-		}
-
-		while (samples < numSamples && _samplesLeft[0] != 0) {
+			_samplesLeft = 1;
+		} else if (_samplesLeft == 0) {
+			// Decode a set of samples
 			for (int i = 0; i < _channels; i++) {
-				buffer[samples + i] = _buffer[i][8 - _samplesLeft[i]];
-				_samplesLeft[i]--;
+				// The stream encodes four bytes per channel at a time
+				for (int j = 0; j < 4; j++) {
+					byte data = _stream->readByte();
+					_blockPos[0]++;
+					_buffer[i][j * 2] = decodeIMA(data & 0x0f, i);
+					_buffer[i][j * 2 + 1] = decodeIMA((data >> 4) & 0x0f, i);
+				}
 			}
 
+			_samplesLeft = 8;
+		}
+
+		while (samples < numSamples && _samplesLeft != 0) {
+			for (int i = 0; i < _channels; i++)
+				buffer[samples + i] = _buffer[i][8 - _samplesLeft];
+
+			_samplesLeft--;
 			samples += _channels;
 		}
 	}
