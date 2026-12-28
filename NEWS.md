@@ -47,6 +47,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Fix prisoner speech line count in Rex Nebular room 307.
    - Fix crash entering the elevator in Rex Nebular room 701.
    - Fix text spacing on platforms where char is unsigned.
+   - Add upper bound check for save slots.
 
  MM:
    - Integrated Dragoo84's M&M1 Bugfix and Enhanced Mode improvements pack

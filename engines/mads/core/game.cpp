@@ -1954,7 +1954,7 @@ static void game_read_save_directory() {
 	memset(game_save_directory, 0, GAME_MAX_SAVE_SLOTS * (GAME_MAX_SAVE_LENGTH + 1));
 
 	for (auto it = list.begin(); it != list.end(); ++it) {
-		if (it->getSaveSlot() > 0) {
+		if (it->getSaveSlot() > 0 && it->getSaveSlot() <= GAME_MAX_SAVE_SLOTS) {
 			char *slot = game_menu_save_string(it->getSaveSlot() - 1);
 			Common::strcpy_s(slot, GAME_MAX_SAVE_LENGTH + 1, it->getDescription().c_str());
 		}
