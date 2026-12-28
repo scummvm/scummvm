@@ -1094,15 +1094,17 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		}
 	}
 
-	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
-		_xtraData = Datum();
-	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
-		_xtraState.reset();
-
+	const CastMemberID oldCastId = _sprite->_castId;
 	if (_sprite->_castId.member && !nextSprite->_castId.member)
 		_lastPosition = _sprite->getPosition();
 
 	_sprite->replaceFrom(nextSprite);
+
+	// The member may be the one of a script, which stays
+	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != oldCastId) {
+		_xtraData = Datum();
+		_xtraState.reset();
+	}
 
 	// TODO: auto expand text size is meaning less for us, not all text
 	// since we are using initialRect for the text cast member now, then the sprite size is meaning less for us.
