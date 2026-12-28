@@ -23,7 +23,8 @@
 
 namespace MagicTurn {
 
-Game::Game(Common::RandomSource &rnd) : _player(_world, rnd), _invertY(false), _stepCount(0) {
+Game::Game(Common::RandomSource &rnd, Audio::Mixer &mixer) : _player(_world, rnd), _soundManager(_world, mixer),
+		_invertY(false), _stepCount(0) {
 	// In the living room, until there are the scripts
 	_world.getObject(World::kPlayer)->position.set(-4200.0f, -1400.0f, 3400.0f);
 	moveCamera();
@@ -39,6 +40,7 @@ void Game::step(const Input &input) {
 void Game::prepareFrame() {
 	_world.updateRooms();
 	_camera.update(*_world.getObject(World::kCamera));
+	_soundManager.update();
 }
 
 void Game::moveCamera() {

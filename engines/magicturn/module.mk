@@ -19,6 +19,7 @@ MODULE_OBJS := \
 	pathmanager.o \
 	player.o \
 	scene.o \
+	soundmanager.o \
 	world.o
 
 ifdef USE_TINYGL

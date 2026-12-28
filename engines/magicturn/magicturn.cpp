@@ -19,6 +19,8 @@
  *
  */
 
+#include "backends/audiocd/audiocd.h"
+
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/system.h"
@@ -59,7 +61,7 @@ bool MagicTurnEngine::hasFeature(EngineFeature f) const {
 
 void MagicTurnEngine::createGame() {
 	_materialManager.reset(new MaterialManager(*_gfx));
-	_game.reset(new Game(_rnd));
+	_game.reset(new Game(_rnd, *_mixer));
 	_scene.reset(new Scene(*_gfx, _game->_world, *_materialManager));
 }
 
@@ -69,7 +71,11 @@ Common::Error MagicTurnEngine::run() {
 	_gfx->clear();
 	createGame();
 
+	if (!existExtractedCDAudioFiles() && !isDataAndCDAudioReadFromSameCD())
+		warnMissingExtractedCDAudio();
+	_system->getAudioCDManager()->open();
 	_system->lockMouse(true);
+	syncSoundSettings();
 	applyGameSettings();
 
 	mainLoop();

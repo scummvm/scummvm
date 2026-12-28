@@ -26,6 +26,7 @@
 #include "magicturn/input.h"
 #include "magicturn/pathmanager.h"
 #include "magicturn/player.h"
+#include "magicturn/soundmanager.h"
 #include "magicturn/world.h"
 
 namespace MagicTurn {
@@ -35,7 +36,7 @@ class Game {
 public:
 	static const int kStepMillis = 5;
 
-	explicit Game(Common::RandomSource &rnd);
+	Game(Common::RandomSource &rnd, Audio::Mixer &mixer);
 
 	/** Run a game step, which lasts kStepMillis */
 	void step(const Input &input);
@@ -49,6 +50,7 @@ public:
 	PathManager _pathManager;
 	ReadPathManager _readPathManager;
 	Camera _camera;
+	SoundManager _soundManager;
 
 	bool _invertY;
 	uint _stepCount;
