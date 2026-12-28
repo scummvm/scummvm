@@ -349,6 +349,8 @@ void RunawayEngine::updateTimedCommands() {
 			flags[kIronAction] = _random.getRandomNumber(3);
 		if (hasItem(kBucket) || flags[kBucketOnWindow])
 			flags[kBucketAction] = _random.getRandomNumber(3);
+		if (flags[kTriedScarf] && !flags[kMarkedScarf])
+			flags[kScarfAction] = _random.getRandomBit();
 		flags[kSwitchAction] = flags[kChapter6Phase] && (!flags[kSeenSwitchJoke] || !_random.getRandomNumber(9));
 	} else if (_state.room == kTreatment) {
 		if (flags[kTriedTreatmentTable])
@@ -532,11 +534,26 @@ Common::U32String RunawayEngine::command() const {
 				return expandCommand(_strings.caption(6, 0, 21, 21), target, item);
 			}
 		}
+		if (_inventory && (_bank == 5 || _bank == 7) && custom.empty()) {
+			const byte action = _bank == 5 && _held == kGrenade && _state.flags[kGrenadeUSB] ? 10 : _held;
+			custom = _strings.caption(6, 0, 20, action);
+		}
 		if (!_inventory && _state.room == kTent) {
-			if (_spot == 7 && _held == kGrenade && _state.flags[kGrenadeUSB])
-				custom = _strings.caption(3, roomNumber(kTent), 11, 5);
-			else if (custom.empty())
-				custom = _strings.caption(3, roomNumber(kTent), _spot, 10);
+			const uint room = roomNumber(kTent);
+			if (_spot == 1 || (_spot == 5 && custom.empty())) {
+				custom = _strings.caption(3, room, _spot, 10);
+			} else if (_held == kGrenade && _state.flags[kGrenadeUSB]) {
+				custom = _strings.caption(3, room, 11, 5);
+			} else if (_held == kGrenade && _spot != 5 && _spot != 7) {
+				custom = _strings.caption(3, room, 10, 5);
+			} else if (_spot >= 2 && _spot <= 4) {
+				if (_held == kGlue)
+					return expandCommand(_strings.caption(3, room, 12, 12), target, item);
+				if (_held == kTrantonite || _held == kCoconut)
+					custom = _strings.caption(3, room, 11, 11);
+				else if (_held != kCigar)
+					custom = _strings.caption(3, room, 10, 10);
+			}
 		}
 		if (_inventory && _bank == 6 && custom.empty()) {
 			const byte a = MIN(_held, _spot);
@@ -554,8 +571,10 @@ Common::U32String RunawayEngine::command() const {
 			else if (_held == kHammer || _spot == kHammer)
 				custom = _strings.caption(6, 0, 31, _held == kHammer ? 37 : 38);
 		}
-		if (!_inventory && _state.flags[kChapter6Phase] && custom.empty() &&
-				(_state.room == kScaffold || _state.room == kLadder || _state.room == kLaundry))
+		if (!_inventory && _state.room == kLadder && _held == kSpray && (_spot == 2 || _spot == 4 || _spot == 6))
+			custom = _strings.caption(3, roomNumber(kLadder), 20, kSpray);
+		if (!_inventory && custom.empty() && (_state.room == kLadder ||
+				(_state.flags[kChapter6Phase] && (_state.room == kScaffold || _state.room == kLaundry))))
 			custom = _strings.caption(3, roomNumber(_state.room), _spot, 20);
 		if (!_inventory && _state.room == kConstruction && _held != kTray && custom.empty()) {
 			uint action = 20;
@@ -586,17 +605,49 @@ Common::U32String RunawayEngine::command() const {
 		}
 		if (!_inventory && (_state.room == kAlley || (_state.room == kAwning && _held != kPlan && _held != kTray)) && custom.empty())
 			custom = _strings.caption(3, roomNumber(_state.room), _spot, 0);
-		if (!_inventory && _state.room == kCamp && custom.empty())
-			custom = _strings.caption(3, roomNumber(kCamp), _spot, 1);
+		if (!_inventory && _state.room == kCamp) {
+			uint action = _held;
+			uint spot = _spot;
+			if (spot == 1) {
+				action = _held == kTrantonite ? 1 : 2;
+			} else if (spot == 2) {
+				if (_held == kArmyMachete || _held == kKnife || _held == kBootGun)
+					action = 7;
+				else if (_held == kCoconut || _held == kCigar || (_held == kGrenade && _state.flags[kGrenadeUSB]))
+					action = 1;
+			} else if (spot == 6) {
+				action = 1;
+			} else if (_held == kCigar) {
+				if (spot == 5) {
+					spot = 4;
+					action = 2;
+				}
+			} else if (_held == kTrantonite || _held == kCoconut) {
+				action = _held == kTrantonite || spot == 5 || _state.flags[kCoconutState] >= 2 ? 1 : 2;
+				spot = MIN<uint>(spot, 4);
+			} else {
+				spot = 3;
+				if (_held == kBootGun)
+					action = 7;
+				else if (_held == kKnife)
+					action = 3;
+			}
+			custom = _strings.caption(3, roomNumber(kCamp), spot, action);
+		}
 		if (!_inventory && _state.room == kIroningRoom && custom.empty()) {
 			uint action = 20;
-			if (_spot == 1 && _held == kBucket && _state.flags[kFullBucket])
+			uint spot = _spot;
+			if (spot == 1 && _state.flags[kWindowOpen]) {
+				if (_held == kBucket && _state.flags[kFullBucket])
+					action = 21;
+				if (_held == kScarf)
+					action = _state.flags[kMarkedScarf] ? 23 : _state.flags[kScarfAction] ? 22 : 20;
+			} else if ((spot == 2 && _state.flags[kChapter6Phase] && _held == kIron) || (spot == 13 && _held == kIron)) {
 				action = 21;
-			if (_spot == 1 && _held == kScarf)
-				action = _state.flags[kMarkedScarf] ? 23 : 22;
-			if (_spot == 13 && _held == kIron)
-				action = 21;
-			custom = _strings.caption(3, roomNumber(kIroningRoom), _spot, action);
+			} else if (spot == 5 || spot == 7) {
+				spot = 3;
+			}
+			custom = _strings.caption(3, roomNumber(kIroningRoom), spot, action);
 		}
 		if (!_inventory && _state.room == kCasino) {
 			if (_spot == 3 && (_held == kWeight || _held == kForceps || _held == kIronBar || _held == kShackles))
@@ -852,10 +903,10 @@ Common::U32String RunawayEngine::command() const {
 			if (_spot == 5)
 				id = hasItem(kBucket) || flags[kBucketOnWindow] ? 21 + flags[kBucketAction] : 20;
 			if (_spot == 7)
-				id = hasItem(kJuice) || _state.flags[kFullBucket] ? 26 : 25;
+				id = hasItem(kJuice) || flags[kTakenCans] ? 26 : 25;
 		}
 		if (_verb == kUse && _state.room == kTent && _spot == 7)
-			id = _state.flags[kGrenadeUSB] && !_state.flags[kEvidence] ? 11 : 10;
+			id = flags[kUsedLaptop] || flags[kEvidence] ? 11 : 10;
 		if (_verb == kUse && _state.room == kCamp) {
 			if (_spot == 4)
 				id = flags[kSeenCoconuts] ? 20 + (hasItem(kCoconut) || flags[kGaveCoconut]) : 4;

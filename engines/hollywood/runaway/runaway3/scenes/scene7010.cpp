@@ -97,11 +97,17 @@ void RunawayEngine::useCommunicator() {
 }
 
 void RunawayEngine::drawIroningRoom() {
+	if (_animation == 29) {
+		const uint frame = _frame + (_speaking && !_npc ? mouthFrame() : 0);
+		drawAnimation(30, frame);
+		drawAnimation(29, frame);
+		return;
+	}
 	// The lower half is the view from the window and has no walk mask.
 	if (_camera.y) {
 		drawAnimation(26, 0);
 		drawAnimation(_state.flags[kChapter6Phase] ? 34 : 28, 0);
-		drawAnimation(27, _animation == 27 ? _frame : 8);
+		drawAnimation(27, _animation == 27 ? _frame : 8 + (_speaking ? mouthFrame() : 0));
 		return;
 	}
 	// The shelf is painted into the background. These patches erase objects.
@@ -110,7 +116,9 @@ void RunawayEngine::drawIroningRoom() {
 	if (hasItem(kBucket) || _state.flags[kBucketOnWindow])
 		drawAnimation(6, 0);
 	const bool secondVisit = _state.flags[kChapter6Phase] != 0;
-	drawAnimation(7, _state.flags[kTakenCans] ? 3 : _state.flags[kFullBucket] ? 2 : hasItem(kJuice) ? 1 : 0);
+	// Gina puts the empty cans back on the shelf as she finishes pouring the juice.
+	const bool emptyShelf = _state.flags[kTakenCans] || (_animation == 12 && _frame < 28);
+	drawAnimation(7, emptyShelf ? 3 : _state.flags[kFullBucket] ? 2 : hasItem(kJuice) ? 1 : 0);
 	if (secondVisit) {
 		if (!_state.flags[kTakenCord])
 			drawAnimation(8, 1);
@@ -120,7 +128,7 @@ void RunawayEngine::drawIroningRoom() {
 	drawAnimation(18, _animation == 17 && _frame <= 21 ? _frame : _state.flags[kWindowOpen] ? 21 : 0);
 	if (_state.flags[kBucketOnWindow] && !secondVisit)
 		drawAnimation(24, 1);
-	if (_state.flags[kMarkedScarf] && !secondVisit && _animation != 19)
+	if (_state.flags[kMarkedScarf] && !hasItem(kIron))
 		drawAnimation(25, 1);
 	if (_animation == 32) {
 		drawAnimation(10, 11 + MIN<uint>(_frame, 3));
@@ -155,8 +163,11 @@ void RunawayEngine::lookOutside() {
 		say(1, 1);
 		say(1, 2);
 		_state.flags[kSeenStreet] = 1;
+	} else if (_state.flags[kSeenStreet] == 1 || _random.getRandomBit()) {
+		say(1, 3);
+		_state.flags[kSeenStreet] = 2;
 	} else {
-		say(1, _random.getRandomBit() ? 3 : 4);
+		say(1, _random.getRandomBit() ? 1 : 4);
 	}
 	animate(27, 8, 0);
 	_camera.y = 0;
@@ -165,15 +176,19 @@ void RunawayEngine::lookOutside() {
 
 void RunawayEngine::tryWindow(byte item) {
 	byte *flags = _state.flags;
+	const bool heavy = item == kBucket || item == kJuice || item == kIron || item == kCuffs;
 	if (!flags[kWindowOpen]) {
-		say(item == kBucket || item == kJuice ? 3 : 4, 0);
+		say(heavy ? 3 : 4, 0);
 		return;
 	}
-	if (item == kBucket || item == kJuice) {
-		if (!flags[kFullBucket]) {
+	if (flags[kChapter6Phase]) {
+		tryEmptyShelf(0);
+	} else if (heavy) {
+		if (item != kBucket || !flags[kFullBucket]) {
 			say(3, 1);
 			return;
 		}
+		speak(7000);
 		say(3, 2);
 		removeItem(kBucket);
 		walkTo(537, 366, 0);
@@ -189,16 +204,20 @@ void RunawayEngine::tryWindow(byte item) {
 		animate(27, 8, 0);
 		_camera.y = 0;
 		animate(17, 28, 23);
+		walkInView(_state.position, 4);
 		say(3, 4);
 	} else if (item == kScarf) {
-		if (!flags[kMarkedScarf]) {
+		if (!flags[kMarkedScarf] && flags[kScarfAction]) {
+			say(4, 3);
+		} else if (!flags[kMarkedScarf]) {
 			say(4, 1);
-			if (!flags[kTriedScarf])
+			if (!flags[kTriedScarf] || !_random.getRandomNumber(3))
 				say(4, 2);
 			flags[kTriedScarf] = 1;
 		} else if (!flags[kBucketOnWindow]) {
 			say(4, 4);
 		} else {
+			speak(7000);
 			walkTo(537, 366, 0);
 			animate(17, 23, 28);
 			_camera.y = kHeight;
@@ -229,50 +248,108 @@ void RunawayEngine::tryEmptyShelf(byte action) {
 	}
 }
 
+void RunawayEngine::openLaundryChute() {
+	byte *flags = _state.flags;
+	walkTo(890, 574, 1);
+	animate(21, 0, 26, 22);
+	// The view from inside the chute has its own background and two synchronized tracks.
+	Common::Array<byte> pixels;
+	Graphics::ManagedSurface inside;
+	if (!_archive.readVariableChunk(35, pixels) || !decodeRunawaySurface(pixels, kWidth, kHeight, inside)) {
+		fail("Cannot load the Runaway 3 laundry chute");
+		return;
+	}
+	Graphics::ManagedSurface room = Common::move(_background);
+	_background = Common::move(inside);
+	animate(29, 0, 9);
+	_animation = 29;
+	_frame = 9;
+	if (!flags[kSeenChute]) {
+		say(44, 0);
+	} else if (flags[kChapter6Phase]) {
+		say(44, 4);
+	} else {
+		say(44, flags[kCheckedChute] && _random.getRandomBit() ? 3 : 2);
+		flags[kCheckedChute] = 1;
+	}
+	animate(29, 9, 0);
+	_background = Common::move(room);
+	animate(21, 26, 0, 22);
+	if (!flags[kSeenChute]) {
+		say(44, 1);
+		flags[kSeenChute] = 1;
+	} else if (flags[kChapter6Phase]) {
+		say(44, flags[kCheckedChute] == 2 && _random.getRandomNumber(3) ? 6 : 5);
+		flags[kCheckedChute] = 2;
+	}
+}
+
 void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	const bool secondVisit = flags[kChapter6Phase] != 0;
 	if (item) {
-		if (secondVisit) {
-			if (spot == 11 && item == kCommunicator)
-				useCommunicator();
-			else if (spot == 11)
-				say(item == kCord ? 45 : item == kCans ? 46 : 48, item != kCord && item != kCans);
-			else if (spot == 10 && item == kCommunicator)
-				say(39, 1);
-			else if (spot == 8 && item == kCans)
-				say(30, 0);
-			else if (spot == 10)
-				say(41, 0);
-			else
-				refuse();
-			return;
-		}
-		if (spot == 1 || spot == 6)
+		if (spot == 1) {
 			tryWindow(item);
-		else if (spot == 11)
-			say(48, 0);
-		else if (spot == 13 && item == kIron)
+		} else if (spot == 11 && item == kCommunicator) {
+			useCommunicator();
+		} else if (spot == 11 && (item == kCord || item == kCans)) {
+			say(item == kCord ? 45 : 46, 0);
+		} else if (spot == 11 && secondVisit) {
+			say(48, 1);
+		} else if (spot == 10 && item == kCommunicator) {
+			say(39, 1);
+		} else if (spot == 10 && (item == kCuffs || item == kCord)) {
+			say(41, 0);
+		} else if (spot == 6) {
+			say(22, 0);
+		} else if (spot == 8 && item == kCans) {
+			say(30, 0);
+		} else if (spot == 8 || spot == 9 || spot == 14) {
+			tryEmptyShelf(2);
+		} else if ((spot == 2 || spot == 13) && item == kIron && secondVisit) {
+			say(58, 0);
+			if (!flags[kTriedIronMessage] || !_random.getRandomNumber(3))
+				say(58, _restoredContent ? 1 : 0);
+			flags[kTriedIronMessage] = 1;
+		} else if (spot == 13 && item == kIron) {
 			say(53, 0);
-		else if (spot == 2)
-			say(9, 0);
-		else if (spot == 3 || spot == 5 || spot == 7)
-			say(13, 0);
-		else
+		} else if (_restoredContent && spot == 13 && item == kScarf && flags[kMarkedScarf]) {
+			// The original checks for the iron here, but marking the scarf removes it.
+			say(53, 1);
+		} else if (spot == 10 || (spot == 3 && item == kIron) || (spot == 5 && item == kBucket) ||
+				(spot == 7 && (item == kJuice || item == kCans))) {
+			tryEmptyShelf(0);
+		} else if (spot == 2 || spot == 3 || spot == 5 || spot == 7 || spot == 11) {
+			const uint roll = _random.getRandomNumber(3);
+			if (roll < 2)
+				say(spot == 2 ? 9 : spot == 11 ? 48 : 13, 0);
+			else if (roll == 2)
+				speak(17000);
+			else
+				tryEmptyShelf(0);
+		} else {
 			refuse();
+		}
 		return;
 	}
 
 	switch (spot) {
 	case 1:
-		if (verb == kGo)
-			say(2, _random.getRandomBit());
-		else
+		if (verb == kGo) {
+			const uint roll = flags[kTriedJump] ? _random.getRandomNumber(99) : 0;
+			if (roll < 35)
+				say(0, 4);
+			else
+				say(2, roll >= 65);
+			flags[kTriedJump] = 1;
+		} else {
 			lookOutside();
+		}
 		break;
 	case 2:
-		walkTo(795, 480, 1);
+		if (!look && !secondVisit && !hasItem(kScarf))
+			walkTo(795, 480, 1);
 		if (look || !flags[kSeenBasket]) {
 			say(7, flags[kSeenBasket] ? _random.getRandomBit() : 0);
 			flags[kSeenBasket] = 1;
@@ -299,11 +376,24 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 4:
-		say(look ? 14 : 15, 0);
+		if (look) {
+			say(flags[kSeenHotIron] && _random.getRandomBit() ? 11 : 14, 0);
+			flags[kSeenHotIron] = 1;
+		} else if (secondVisit) {
+			walkTo(818, 503, 1);
+			takeFromShelf(kIron, lineId(15, 1));
+		} else {
+			say(15, 0);
+		}
 		break;
 	case 5:
 		if (look) {
-			say(16, hasItem(kBucket) || flags[kBucketOnWindow]);
+			if (!hasItem(kBucket) && !flags[kBucketOnWindow])
+				say(16, 0);
+			else if (_random.getRandomBit())
+				say(16, 1);
+			else
+				say(10, 2);
 		} else if (hasItem(kBucket) || flags[kBucketOnWindow]) {
 			tryEmptyShelf(flags[kBucketAction]);
 		} else {
@@ -313,12 +403,18 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 6:
-		if (look)
-			say(20, 0);
-		else if (flags[kMarkedScarf])
+		if (look) {
+			if (flags[kSeenWindowBucket] && _random.getRandomBit())
+				inventoryLine(5, 2);
+			else
+				say(20, 0);
+			flags[kSeenWindowBucket] = 1;
+		} else if (flags[kMarkedScarf]) {
+			say(3, 2);
 			tryWindow(kScarf);
-		else
+		} else {
 			say(21, 0);
+		}
 		break;
 	case 7:
 		if (look) {
@@ -328,7 +424,7 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 			say(24, 3);
 			takeFromShelf(kCans, lineId(24, 4), kTakenCans);
 		} else if (flags[kFullBucket]) {
-			refuse();
+			speak((secondVisit ? 14000 : 19000) + 10 * _random.getRandomBit());
 		} else if (hasItem(kJuice)) {
 			say(24, 2);
 		} else {
@@ -341,25 +437,21 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 	case 9:
 		if (look) {
 			say(spot == 8 ? 28 : 32, 0);
+		} else if (spot == 8) {
+			walkTo(396, 451, 5);
+			takeFromShelf(kCord, lineId(29, 0), kTakenCord);
 		} else {
-			if (spot == 8) {
-				walkTo(396, 451, 7);
-				takeFromShelf(kCord, lineId(29, 0), kTakenCord);
-			} else {
-				walkTo(655, 360, 1);
-				takeFromShelf(kLaundryFunnel, lineId(33, 0), kTakenFunnel);
-			}
+			walkTo(655, 360, 1);
+			takeFromShelf(kLaundryFunnel, lineId(33, 0), kTakenFunnel);
 		}
 		break;
 	case 10:
-		if (secondVisit) {
-			if (look)
-				say(37, 2 + _random.getRandomBit());
-			else
-				say(39, _random.getRandomBit());
-		} else if (look) {
-			say(37, 0);
-			say(37, 1);
+		if (look) {
+			const byte seen = secondVisit ? 2 : 1;
+			say(37, (secondVisit ? 2 : 0) + (flags[kSeenIroningDoor] == seen && _random.getRandomBit()));
+			flags[kSeenIroningDoor] = seen;
+		} else if (secondVisit) {
+			say(39, _random.getRandomBit());
 		} else {
 			if (!flags[kListened] || !_random.getRandomNumber(3)) {
 				walkTo(773, 401, 1);
@@ -381,32 +473,33 @@ void RunawayEngine::ironingAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(43, secondVisit ? 3 + _random.getRandomBit() : flags[kSeenChute] ? 1 + _random.getRandomBit() : 0);
 		} else {
-			walkTo(890, 574, 1);
-			animate(21, 0, 26, 22);
-			animate(29, 0, 9, 30);
-			_animation = 29;
-			_companion = 30;
-			_frame = 9;
-			say(44, secondVisit ? 4 : flags[kSeenChute] ? 2 + _random.getRandomBit() : 0);
-			animate(29, 9, 0, 30);
-			animate(21, 26, 0, 22);
-			if (secondVisit) {
-				say(44, flags[kCheckedChute] ? 6 : 5);
-				flags[kCheckedChute] = 1;
-			} else if (!flags[kSeenChute]) {
-				say(44, 1);
-			}
-			flags[kSeenChute] = 1;
+			openLaundryChute();
 		}
 		break;
 	case 12:
-		say(look ? 49 : 50, secondVisit ? (look ? 2 : 1) : look ? _random.getRandomBit() : 0);
+		if (look)
+			say(49, secondVisit && _random.getRandomBit() ? 2 : _random.getRandomBit());
+		else if (secondVisit && _random.getRandomBit())
+			say(50, 1);
+		else if (_random.getRandomBit())
+			say(50, 0);
+		else
+			speak(16000);
 		break;
 	case 13:
-		if (look)
+		if (look) {
 			say(51, _random.getRandomBit());
-		else
-			say(52, flags[kMarkedScarf] ? 2 : _random.getRandomBit());
+		} else if (!flags[kMarkedScarf]) {
+			say(52, flags[kTriedClothes] && _random.getRandomBit());
+			flags[kTriedClothes] = 1;
+		} else {
+			const uint roll = flags[kTriedClothes] < 2 ? 0 : _random.getRandomNumber(3);
+			if (roll == 3)
+				tryEmptyShelf(0);
+			else
+				say(52, (roll + 2) % 3);
+			flags[kTriedClothes] = 2;
+		}
 		break;
 	case 14:
 		if (look) {

@@ -257,7 +257,11 @@ void RunawayEngine::advanceScene(uint elapsed) {
 				advanceSheriff();
 			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
-			if (_state.room == kAwning)
+			if (_state.room == kSession)
+				advanceSession();
+			else if (_state.room == kCamp)
+				advanceOConnor();
+			else if (_state.room == kAwning)
 				advanceBull();
 			else if (_state.room == kGoldenChicken) {
 				_npcFrame = (_npcFrame + 1) % 55;

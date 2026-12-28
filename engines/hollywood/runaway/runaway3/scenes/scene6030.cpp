@@ -57,12 +57,8 @@ void RunawayEngine::ladderAction(byte spot, Verb verb, byte item) {
 		return;
 	}
 	const bool look = verb == kLook;
-	if (item == kAlleyFunnel) {
-		inventoryLine(51, _random.getRandomBit());
-		return;
-	}
 	if (item) {
-		refuse();
+		useAlleyItem(spot, item);
 		return;
 	}
 
@@ -88,7 +84,12 @@ void RunawayEngine::ladderAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 3:
-		say(look ? 9 : 10, 0);
+		if (look)
+			say(9, _random.getRandomBit() ? 1 + _state.flags[kAskedCans] : 0);
+		else if (_random.getRandomBit())
+			say(10, 0);
+		else
+			speak(1011000 + 10 * _random.getRandomNumber(3));
 		break;
 	case 4:
 		if (look)

@@ -168,6 +168,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		setCameraX(position.x - kWidth / 2);
 	_idleFrame = _idleWait = 0;
 	_npcFrame = _actorTime = 0;
+	if (id == kCamp)
+		_npcFrame = 56;
 	if (id == kGrave)
 		_ravenDelay = _random.getRandomNumberRng(16, 34) * 12;
 	if (id == kWorkshop) {
@@ -620,12 +622,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 		if (spot == 5 && (hasItem(kTube) || _state.flags[kVacuumState]))
 			return 8;
 	}
-	if (_state.room == kTent) {
-		if (spot == 8)
-			return 0;
-		if (spot == 5 && _state.flags[kGrenadeUSB])
-			return 4;
-	}
+	if (_state.room == kTent && spot == 8)
+		return 0;
 	if (_state.room == kLadder) {
 		if (_camera.y && spot >= 7)
 			return 0;
@@ -688,8 +686,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 			return 0;
 		if (spot == 9 && (!_state.flags[kChapter6Phase] || _state.flags[kTakenFunnel]))
 			return 0;
-		if (spot == 4 && (!_state.flags[kMarkedScarf] || _state.flags[kChapter6Phase]))
-			return 2;
+		if (spot == 4 && (!_state.flags[kMarkedScarf] || hasItem(kIron)))
+			return 0;
 		if (spot == 6 && (!_state.flags[kBucketOnWindow] || _state.flags[kChapter6Phase]))
 			return 1;
 	}

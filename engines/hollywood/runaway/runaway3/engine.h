@@ -470,12 +470,16 @@ private:
 	void examineChapter5(byte item);
 	uint chapter5ItemFrame(byte item) const;
 	void showChapter5Item(byte item, uint row, uint variant);
+	void useAlleyItem(byte spot, byte item);
 	void alleyAction(byte spot, Verb verb, byte item);
 	void ladderAction(byte spot, Verb verb, byte item);
 	void startSession();
 	void finishSession();
 	void drawSession();
-	void recallEvents();
+	void advanceSession();
+	void setSessionPosture(bool leaning);
+	int sessionChoice(const Common::Array<Choice> &options, bool &interrupted);
+	void recallEvents(bool &interrupted);
 	void tentAction(byte spot, Verb verb, byte item);
 	void drawTent();
 	void turnInTent();
@@ -483,9 +487,11 @@ private:
 	void useLaptop(bool grenade);
 	void enterCamp();
 	void drawCamp();
+	void advanceOConnor();
+	void startCampSound();
 	void campAction(byte spot, Verb verb, byte item);
 	void talkToOConnor();
-	void askOConnor(uint topic);
+	bool askOConnor(uint topic);
 	void giveCoconut();
 	void enterIroningRoom();
 	void takeFromShelf(byte item, uint32 speech, Flag taken = kFlagCount);
@@ -493,6 +499,7 @@ private:
 	void drawIroningRoom();
 	void ironingAction(byte spot, Verb verb, byte item);
 	void lookOutside();
+	void openLaundryChute();
 	void tryWindow(byte item);
 	void finishChapter5();
 	const char *soundBank() const;
@@ -603,6 +610,7 @@ private:
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;
 	uint _palmerDelay = 0, _palmerLookDelay = 0;
+	byte _campSound = 0, _campWait = 0;
 	byte _guardAction = 0;
 	byte _palmerFrame = 0, _palmerWindow = 7, _palmerWait = 0;
 	bool _palmerTalking = false, _palmerReverse = false;

@@ -72,7 +72,9 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		return;
 	}
 	if (item) {
-		if (item == kAlleyFunnel)
+		if (!flags[kChapter6Phase])
+			useAlleyItem(spot, item);
+		else if (item == kAlleyFunnel)
 			inventoryLine(51, _random.getRandomBit());
 		else if (spot == 7)
 			say(28, 0);
@@ -99,40 +101,42 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		break;
 	case 4:
 		if (look) {
-			say(11, _random.getRandomNumber(2));
+			say(11, MIN<uint>(2, _random.getRandomNumber(3)));
 		} else if (flags[kChapter6Phase] == 3) {
 			walkTo(826, 379, 0);
 			enterAwning();
 		} else {
-			say(10, flags[kTriedAvenue] ? _random.getRandomNumber(2) : 0);
+			say(10, _random.getRandomNumber(2));
 			flags[kTriedAvenue] = 1;
 		}
 		break;
 	case 5:
-		if (look || !flags[kTriedDoors]) {
-			if (!look)
-				walkTo(1481, 492, 7);
-			if (!flags[kSeenDoors] || look) {
-				say(15, flags[kSeenDoors] ? _random.getRandomBit() : 0);
-				flags[kSeenDoors] = 1;
-			}
-			if (!look) {
-				animate(9, 0, 23);
-				say(13, 0);
-				flags[kTriedDoors] = 1;
-			}
-		} else {
+		if (look || !flags[kSeenDoors]) {
+			say(15, _random.getRandomBit());
+			flags[kSeenDoors] = 1;
+		}
+		if (look)
+			break;
+		if (flags[kTriedDoors] && _random.getRandomNumber(3)) {
 			say(13, 1 + _random.getRandomBit());
+		} else {
+			walkTo(1481, 492, 7);
+			animate(9, 0, 23);
+			say(13, 0);
+			flags[kTriedDoors] = 1;
 		}
 		break;
 	case 6:
 		if (look) {
-			say(20, 0);
-		} else if (flags[kSewer]) {
+			say(20, flags[kSewer]);
+			if (flags[kSewer] && !_random.getRandomNumber(3))
+				say(20, 2);
+		} else if (flags[kSewer] && _random.getRandomNumber(3)) {
 			say(21, 1);
 		} else {
 			walkTo(1725, 579, 3);
-			say(21, 0);
+			if (!flags[kSewer])
+				say(21, 0);
 			animate(11, 0, 36, 10);
 			say(20, 1);
 			say(20, 2);
@@ -141,9 +145,13 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		break;
 	case 7:
 		if (look) {
-			say(26, flags[kDumpster] ? 1 + _random.getRandomBit() : 0);
+			const uint roll = flags[kDumpster] ? _random.getRandomNumber(9) : 9;
+			say(26, roll < 4 ? 1 : (roll < 7 ? 2 : 0));
 		} else if (flags[kDumpster]) {
-			say(27, 2);
+			if (_random.getRandomBit())
+				say(27, 2);
+			else
+				speak(1014000 + 10 * _random.getRandomBit());
 		} else {
 			walkTo(941, 424, 1);
 			animate(13, 0, 14, 12);
@@ -158,26 +166,33 @@ void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 8:
-		if (look) {
-			say(29, 0);
-			if (!flags[kPosters]) {
-				say(29, 1);
-				say(29, 2);
-				flags[kPosters] = 1;
-			}
+		if (!look) {
+			speak(1011000 + 10 * _random.getRandomNumber(3));
+		} else if (flags[kPosters]) {
+			say(29, 1 + _random.getRandomBit());
 		} else {
-			refuse();
+			say(29, 0);
+			say(29, 1);
+			say(29, 2);
+			flags[kPosters] = 1;
 		}
 		break;
 	case 9:
-		if (look && flags[kTestedRubble] == 2) {
-			say(41, 4);
+		if (look && flags[kAlleyWindow] && flags[kTestedRubble] == 2) {
+			if (_random.getRandomBit()) {
+				say(8, 3);
+				if (flags[kTakenBills])
+					say(8, 4);
+			} else {
+				say(41, 4);
+			}
 		} else if (look) {
-			say(41, 0);
+			if (!flags[kAlleyWindow] || !flags[kKnowsWinner])
+				say(41, 0);
 			if (!flags[kAlleyWindow])
 				say(41, 1);
 			say(41, 2);
-			if (!flags[kAlleyWindow])
+			if (flags[kKnowsWinner] && flags[kTestedRubble] != 2)
 				say(41, 3);
 			flags[kAlleyWindow] = 1;
 		} else {

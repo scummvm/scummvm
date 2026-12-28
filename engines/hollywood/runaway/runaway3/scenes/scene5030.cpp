@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/file.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -77,8 +78,11 @@ void RunawayEngine::tentAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const bool look = verb == kLook;
 	if (spot == 1) {
-		if (item) {
-			inventoryLine(50, item == kTrantonite || (item == kCoconut && flags[kCoconutState] >= 2) ? 36 : 3);
+		if (item == kTrantonite || (item == kCoconut && flags[kCoconutState] >= 2)) {
+			inventoryLine(50, 36);
+		} else if (item) {
+			const uint roll = _random.getRandomNumber(99);
+			inventoryLine(50, item == kCoconut ? 3 : roll < 33 ? 0 : roll < 66 ? 2 : 3);
 		} else if (look) {
 			say(2, _random.getRandomBit());
 		} else {
@@ -92,74 +96,128 @@ void RunawayEngine::tentAction(byte spot, Verb verb, byte item) {
 	} else if (spot >= 2 && spot <= 4) {
 		static const int x[] = {492, 457, 469};
 		static const byte facing[] = {1, 7, 0};
-		walkTo(x[spot - 2], 587, facing[spot - 2]);
-		if (item == kGrenade && flags[kGrenadeUSB]) {
-			say(10, 1);
-		} else if (item == kGrenade || item == kBootGun || item == kBeltGun || item == kKnife || item == kArmyMachete) {
-			say(10 + 4 * (spot - 2), 0);
+		if (!item)
+			walkTo(x[spot - 2], 587, facing[spot - 2]);
+		if (item == kGrenade) {
+			if (flags[kGrenadeUSB])
+				say(10, 1);
+			else
+				say(10 + 4 * (spot - 2), 0);
+		} else if (item == kBootGun || item == kBeltGun || item == kKnife || item == kArmyMachete) {
+			if (spot == 2 && flags[kTriedWeaponOnGina] && _random.getRandomBit())
+				inventoryLine(50, 10);
+			else if (spot == 3 && _random.getRandomBit())
+				inventoryLine(50, 15);
+			else
+				say(10 + 4 * (spot - 2), 0);
+			if (spot == 2)
+				flags[kTriedWeaponOnGina] = 1;
 		} else if (item == kCoconut && flags[kCoconutState] < 2) {
 			say(13 + 4 * (spot - 2), 0);
 		} else if (item == kTrantonite || item == kCoconut) {
 			say(spot == 3 ? 16 : 12, 0);
-		} else if (item) {
+		} else if (item == kGlue) {
 			say(22, 0);
+		} else if (item) {
+			refuse();
 		} else if (!look) {
-			const Flag flag = spot == 2 ? kTalkGina : spot == 3 ? kTalkTarantula : kTalkBrian;
-			say(2 * spot + 1, flags[flag] ? _random.getRandomNumber(2) : 0);
-			flags[flag] = 1;
+			static const Flag talked[] = {kTalkGina, kTalkTarantula, kTalkBrian};
+			static const byte first[] = {25, 20, 30};
+			static const byte second[] = {85, 60, 70};
+			byte &seen = flags[talked[spot - 2]];
+			const uint roll = seen ? _random.getRandomNumber(99) : 0;
+			say(2 * spot + 1, roll < first[spot - 2] ? 0 : roll < second[spot - 2] ? 1 : 2);
+			seen = 1;
 		} else if (spot == 4) {
-			// The Spanish release has the lines but no DATAVD28 movie.
 			const uint progress = flags[kOpenedCapsule] + flags[kAskedMission] + flags[kAskedGlue] +
 				(hasItem(kCoconut) || flags[kGaveCoconut]) + flags[kCoconutState] + flags[kGaveCoconut] +
 				flags[kGrenadeUSB] + flags[kEvidence];
-			say(8, progress ? (progress - 1) / 2 : 0);
+			const uint variant = progress ? (progress - 1) / 2 : 0;
+			// DATAVD28 is missing from the Spanish release, but all five voice lines exist.
+			if (Common::File::exists("DATAVD28.000"))
+				playMovie("DATAVD28.000", 1 + variant * 76, lineId(8, variant), 75, 75);
+			else
+				say(8, variant);
+		} else if (spot == 2) {
+			const uint roll = flags[kSeenGina] ? _random.getRandomNumber(99) : 0;
+			playMovie("DATAVD26.000", 0, lineId(4, roll < 40 ? 0 : roll < 80 ? 1 : 2));
+			flags[kSeenGina] = 1;
 		} else {
-			const Flag flag = spot == 2 ? kSeenGina : kSeenTarantula;
-			const uint variant = flags[flag] ? _random.getRandomNumber(spot == 2 ? 2 : 1) : 0;
-			playMovie(spot == 2 ? "DATAVD26.000" : "DATAVD27.000", 0, lineId(2 * spot, variant));
-			flags[flag] = 1;
+			const uint roll = flags[kSeenTarantula] ? _random.getRandomNumber(99) : 0;
+			// The remark about waking up is shared with Gina's close-up.
+			playMovie("DATAVD27.000", 0, roll < 20 ? lineId(4, 2) : lineId(6, roll >= 60));
+			flags[kSeenTarantula] = 1;
 		}
 	} else if (spot == 5) {
-		walkTo(469, 587, 0);
 		if (item == kGrenade) {
 			if (!flags[kOpenedCapsule]) {
 				say(25, 0);
 				return;
 			}
+			if (flags[kGrenadeUSB]) {
+				say(25, 4);
+				return;
+			}
 			say(25, 1);
+			walkTo(469, 587, 0);
 			playMovie("DATAVD23.000");
 			flags[kGrenadeUSB] = 1;
 			playMovie("DATAVF00.000", 883, lineId(25, 3));
 		} else if (item == kTrantonite) {
-			say(35, 0);
+			inventoryLine(50, 35);
 		} else if (item) {
 			inventoryLine(50, 25 + _random.getRandomBit());
-		} else if (!flags[kOpenedCapsule]) {
-			say(23, 0);
-			animate(11);
-			playMovie("DATAVD25.000", 1, lineId(24, 0), 98, 133);
-			take(kTrantonite, lineId(24, 1));
-			flags[kOpenedCapsule] = 1;
-		} else if (look) {
-			animate(11);
-			playMovie("DATAVD25.000", 134, lineId(23, 1 + _random.getRandomBit()), 46, 92);
+		} else if (look || !flags[kOpenedCapsule]) {
+			walkTo(469, 587, 0);
+			if (!flags[kOpenedCapsule])
+				say(23, 0);
+			animate(11, 0, 7);
+			if (!flags[kOpenedCapsule]) {
+				playMovie("DATAVD25.000", 1, lineId(24, 0), 133, 133);
+				take(kTrantonite, lineId(24, 1));
+				flags[kOpenedCapsule] = 1;
+			} else {
+				playMovie("DATAVD25.000", 134, lineId(23, 1 + flags[kGrenadeUSB]), 92, 92);
+			}
+			animate(11, 7, 0);
 		} else {
 			inventoryLine(50, 20);
 		}
 	} else if (spot == 6) {
-		if (item)
-			inventoryLine(50, 3);
-		else if (look)
-			say(27, flags[kUsedPhone] ? _random.getRandomBit() : 0);
-		else
+		if (item) {
+			refuse();
+		} else if (look) {
+			say(27, flags[kUsedPhone] && (!flags[kSeenPhone] || _random.getRandomBit()));
+			flags[kSeenPhone] = flags[kUsedPhone];
+		} else {
 			usePhone();
+		}
 	} else if (spot == 7) {
-		if (item && item != kGrenade)
-			say(33, _random.getRandomBit());
-		else if (!item && look)
+		if (item == kGlue) {
+			say(22, 0);
+		} else if (item == kBeltGun || item == kBootGun) {
+			if (_random.getRandomBit()) {
+				say(31, 0);
+				if (_random.getRandomBit())
+					say(33, 0);
+			} else {
+				say(33, 1);
+			}
+		} else if (item == kKnife || item == kArmyMachete) {
+			if (_random.getRandomBit())
+				say(31, 0);
+			else
+				inventoryLine(50, 30);
+		} else if (_restoredContent && item == kTrantonite) {
+			// Action 335 has a line and a laptop command, but no item binding.
+			say(35, 0);
+		} else if (item && item != kGrenade) {
+			refuse();
+		} else if (!item && look) {
 			say(29, flags[kEvidence] ? 2 : flags[kUsedLaptop]);
-		else
+		} else {
 			useLaptop(item == kGrenade);
+		}
 	}
 }
 
@@ -173,8 +231,8 @@ void RunawayEngine::useLaptop(bool grenade) {
 		say(grenade ? 31 : 30, flags[kEvidence] ? 3 : 2);
 		return;
 	}
-	walkTo(942, 1255, 3);
 	say(grenade ? 31 : 30, grenade ? 1 : 0);
+	walkTo(942, 1255, 3);
 	animate(12, 0, 18);
 	animate(12, 37, 56);
 	animate(12, 58, 62);
@@ -207,14 +265,25 @@ void RunawayEngine::usePhone() {
 	_companion = 10;
 	_frame = 16;
 
+	auto connectCall = [&]() {
+		_audio.play(soundBank(), 33, Audio::Mixer::kSFXSoundType, _effect, 230, true);
+		const uint32 start = _system->getMillis();
+		const uint delay = 3000 + _random.getRandomNumber(2999);
+		while (running() && _system->getMillis() - start < delay && !poll(false))
+			tick();
+		_effect.stop();
+	};
+
 	// Calling Chapman ends the memory only after both objectives are met.
 	if (flags[kGaveCoconut] && flags[kEvidence]) {
 		say(92, 0);
 		say(93, 0, true);
+		connectCall();
 		say(93, 1, true);
 		say(99, 50);
 		say(99, 51);
-		_music.stop();
+		for (SoundChannel &channel : _ambience)
+			channel.stop();
 		playMovie("DATAVD04.000");
 		_animation = _companion = -1;
 		finishSession();
@@ -234,11 +303,12 @@ void RunawayEngine::usePhone() {
 	const int answer = choose(options);
 	if (answer == 0) {
 		say(93, 0, true);
+		connectCall();
 		say(93, 1, true);
 		Common::Array<Choice> questions = {{94, 0}, {94, 2}, {94, 3}, {94, 6}};
-		while (running() && !questions.empty()) {
+		while (running() && questions.size() > 1) {
 			const int selected = choose(questions);
-			if (selected < 0 || questions[selected].variant == 6)
+			if (selected < 0 || questions[selected].variant >= 5)
 				break;
 			const uint topic = questions[selected].variant;
 			questions.remove_at(selected);
@@ -252,10 +322,15 @@ void RunawayEngine::usePhone() {
 					say(95, 3, true);
 				flags[kAskedChapman] = 1;
 				say(95, 4, true);
+				if (_restoredContent)
+					questions.back().variant = 5;
 			}
 		}
+		if (questions.size() == 1)
+			say(94, questions[0].variant);
 	} else if (answer == 1) {
 		say(93, 13, true);
+		connectCall();
 		for (uint i = flags[kAskedPresident]; i <= 2; ++i)
 			say(93, 10 + i, true);
 		if (flags[kAskedPresident] < 2)

@@ -302,6 +302,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenWreath:
 		case kSeenGraves:
 		case kFoodStandAction:
+		case kExaminedCoconut:
+		case kTriedCampGrenade:
+		case kAskedOrders:
+		case kAskedIntelligence:
+		case kSeenStreet:
+		case kSeenIroningDoor:
+		case kTriedClothes:
+		case kCheckedChute:
 		case kSeenCoconuts:
 		case kSeenCigars:
 		case kBookmanAction:

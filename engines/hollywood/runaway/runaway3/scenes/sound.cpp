@@ -244,6 +244,11 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		if (frame == 4)
 			playFootstep();
 	}
+	if (_state.room == kTent && ((chunk == 11 && reverse && frame == 1) ||
+			(chunk == 12 && !reverse && frame == 3) || (chunk == 9 && frame == (reverse ? 0U : 5U))))
+		playFootstep();
+	if (reverse && _state.room == kIroningRoom && chunk == 21 && frame == 17)
+		playEffect(11);
 	if (reverse && _state.room == kIroningRoom && chunk == 32 && frame == 6)
 		playEffect(20);
 	if (reverse && _state.room == kIroningRoom && chunk == 14 && (frame == 62 || frame == 20))
@@ -494,8 +499,8 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kIroningRoom, 14, 7, 14}, {kIroningRoom, 14, 18, 19}, {kIroningRoom, 14, 49, 0},
 		{kIroningRoom, 14, 55, 0}, {kIroningRoom, 14, 61, 20}, {kIroningRoom, 14, 71, 0},
 		{kIroningRoom, 14, 76, 0}, {kIroningRoom, 14, 80, 0}, {kIroningRoom, 21, 8, 11},
-		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13},
-		{kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
+		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 13, 0}, {kIroningRoom, 19, 29, 15},
+		{kIroningRoom, 27, 32, 13}, {kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
 	};
 	if (_state.room == kKurgan && chunk == 14 && frame == 117)
 		_audio.play(soundBank(), 139, Audio::Mixer::kSFXSoundType, _ambientVoice, 150, true);
@@ -537,6 +542,11 @@ void RunawayEngine::inventoryLine(uint row, uint variant, bool npc) {
 }
 
 void RunawayEngine::refuse() {
+	if (_bank == 5) {
+		static const byte variants[] = {0, 2, 30, 3};
+		inventoryLine(50, variants[_random.getRandomNumber(3)]);
+		return;
+	}
 	// Gina and Brian have matching sets of generic replies in different banks.
 	const uint32 base = isChapter1(_state.room) || isChapter3(_state.room) || _state.room == kIroningRoom ? 0 : 1000000;
 	const uint roll = _random.getRandomNumber(31);
