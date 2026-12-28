@@ -422,7 +422,8 @@ MODULE_OBJS = \
 	tnbt/statistics.o \
 	tnbt/text.o \
 	tnbt/walk.o \
-	tnbt/scenes/scene.o
+	tnbt/scenes/scene.o \
+	tnbt/scenes/sound.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_HOLLYWOOD), DYNAMIC_PLUGIN)
