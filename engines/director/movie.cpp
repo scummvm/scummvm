@@ -230,10 +230,7 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 		bool isExternal = !path.empty();
 		if (isExternal) {
 			Common::Path archivePath = findMoviePath(path);
-			castArchive = loadExternalCastFrom(archivePath);
-			if (!castArchive) {
-				continue;	// couldn't load external cast
-			}
+			castArchive = loadExternalCastFrom(archivePath);	// Without its file, the library is empty
 		}
 
 		Cast *cast = nullptr;
@@ -252,7 +249,12 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 		}
 		_castNames[name] = libId;
 		cast->_preLoadMode = preLoadMode;
-		cast->setArchive(castArchive);
+
+		if (castArchive)
+			cast->setArchive(castArchive);
+		else if (_vm->getVersion() < 700)
+			cast->_fileName = path;
+
 		// For multiple internal casts, inject the cast array start and end indexes,
 		// as the single pair in the config chunk won't be correct.
 		if (!isExternal) {
@@ -339,7 +341,7 @@ bool Movie::loadArchive() {
 
 	// Cast
 	for (auto &it : _casts) {
-		if (it._value != _cast)
+		if (it._value != _cast && it._value->getArchive())
 			it._value->loadConfig();
 		it._value->loadCast();
 	}
@@ -983,7 +985,7 @@ Common::String Movie::formatMovieInfo() {
 		getMacName().c_str(), getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str(),
 		_sharedCast ? _sharedCast->getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str() : "<none>");
 	for (auto &it : _casts) {
-		res += Common::String::format("\n  castLib %d: '%s' archive: '%s'", it._key, it._value->getCastName().c_str(), it._value->getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str());
+		res += Common::String::format("\n  castLib %d: '%s' archive: '%s'", it._key, it._value->getCastName().c_str(), it._value->getArchive() ? it._value->getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str() : "<none>");
 	}
 	return res;
 }

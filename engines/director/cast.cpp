@@ -897,6 +897,12 @@ int Cast::castLibToReference(int castLib) const {
 void Cast::loadCast() {
 	Common::SeekableReadStreamEndian *r = nullptr;
 
+	if (!_castArchive) {	// The file of the cast library is missing
+		_version = _movie->getCast()->_version;
+		_loadedCast = new Common::HashMap<int, CastMember *>();
+		return;
+	}
+
 	// Font Directory
 	_vm->_wm->_fontMan->loadFonts(_castArchive->getPathName());
 
