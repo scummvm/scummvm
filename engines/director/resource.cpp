@@ -654,6 +654,11 @@ void Window::loadXtrasFromPath() {
 	Common::ArchiveMemberList targets;
 	SearchMan.listMatchingMembers(targets, Common::Path("xtras/*"), true);
 	SearchMan.listMatchingMembers(targets, Common::Path("*/xtras/*"), false);
+
+	const Common::Path folder = Common::Path(g_director->getEXEName(), g_director->_dirSeparator).getParent();
+	if (folder.numComponents() > 1)
+		SearchMan.listMatchingMembers(targets, folder.join("xtras/*"), true);
+
 	for (auto &it : targets) {
 		if (it->isDirectory())
 			continue;
