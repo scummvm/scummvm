@@ -1689,6 +1689,8 @@ Datum Shockwave3DObject::getMeshProp(int prop) {
 	Datum list = makeList();
 	if (_type >= kMeshDeform && (prop == kFace || prop == kMeshTextureLayer))
 		return _type == kDeformMesh ? getMeshElement(prop, 0) : Datum();
+	if (prop == kDeformedMesh)	// The first one, without an index
+		return getMeshElement(prop, 0);
 	if (prop < kFaceVertices) {
 		if (prop == kTexCoordList && _type < kMeshDeform && !getMeshCount(prop)) {
 			g_lingo->lingoError("Index out of range");
