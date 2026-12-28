@@ -276,12 +276,7 @@ void Cursor::readFromResource(Datum resourceId) {
 		}
 
 		for (auto &it : g_director->_allOpenResFiles) {
-			readSuccessful = readFromArchive(g_director->_allSeenResFiles[it].get(), resourceId.asInt());
-			// Since Director 4 the movie is in the data fork, the file can still have resources
-			if (!readSuccessful && g_director->getVersion() >= 400 && g_director->getPlatform() == Common::kPlatformMacintosh) {
-				MacArchive resFork;
-				readSuccessful = resFork.openFile(it) && readFromArchive(&resFork, resourceId.asInt());
-			}
+			readSuccessful = readFromArchive(g_director->_allSeenResFiles[it].get(), resourceId.asInt()) || readFromResFork(it, resourceId.asInt());
 			if (readSuccessful)
 				break;
 		}
@@ -289,7 +284,8 @@ void Cursor::readFromResource(Datum resourceId) {
 		// Cursors can be located in the main archive, which may not
 		// be in _allOpenResFiles
 		if (!readSuccessful && g_director->getPlatform() == Common::kPlatformMacintosh) {
-			readSuccessful = readFromArchive(g_director->getMainArchive().get(), resourceId.asInt());
+			Archive *projector = g_director->getMainArchive().get();
+			readSuccessful = readFromArchive(projector, resourceId.asInt()) || readFromResFork(projector->getPathName(), resourceId.asInt());
 		}
 
 		// TODO: figure out where to read custom cursor in windows platform
@@ -317,6 +313,14 @@ void Cursor::readFromResource(Datum resourceId) {
 		if (!readSuccessful)
 			readBuiltinType(resourceId.asInt() & 0x7f);
 	}
+}
+
+// Since Director 4 the movie is in the data fork, the file can still have resources
+bool Cursor::readFromResFork(const Common::Path &path, uint16 resourceId) {
+	if (g_director->getVersion() < 400 || g_director->getPlatform() != Common::kPlatformMacintosh)
+		return false;
+	MacArchive resFork;
+	return resFork.openFile(path) && readFromArchive(&resFork, resourceId);
 }
 
 bool Cursor::readFromArchive(Archive *archive, uint16 resourceId) {
