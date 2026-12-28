@@ -280,7 +280,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 
 	// With outdated Lingo mouseUp goes no further than the sprite, since the
 	// frame script would run its statements outside of handlers
-	if (_vm->getVersion() >= 600 && _allowOutdatedLingo && (event.event == kEventMouseUp || event.event == kEventRightMouseUp)
+	if (_vm->getVersion() >= 400 && _allowOutdatedLingo && (event.event == kEventMouseUp || event.event == kEventRightMouseUp)
 			&& (event.eventHandlerSourceType == kFrameHandler || event.eventHandlerSourceType == kMovieHandler))
 		return;
 
