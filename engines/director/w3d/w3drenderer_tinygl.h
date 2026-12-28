@@ -34,6 +34,7 @@ protected:
 	bool start(uint faces, int width, int height) override;
 	Graphics::Surface *finish() override;
 	void fill(const Common::Rect &rect, const Math::Vector3d &color) override;
+	void drawPicture(const Graphics::Surface &picture) override;
 	void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) override;
 	void finishCamera() override;
 	void setLights(const Common::Array<Light> &lights, const Math::Vector3d &ambient) override;
@@ -43,7 +44,10 @@ protected:
 	void deleteTexture(uint id) override;
 
 private:
+	Graphics::Surface getScreen() const;	// The part which is used
+
 	void *_context = nullptr;
+	int _contextWidth = 0, _contextHeight = 0;
 	uint _faces = 0;
 };
 

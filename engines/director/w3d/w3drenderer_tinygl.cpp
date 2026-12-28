@@ -44,8 +44,9 @@ W3DRendererTinyGL::~W3DRendererTinyGL() {
 }
 
 bool W3DRendererTinyGL::start(uint faces, int width, int height) {
-	// Lingo can change the number of particles all the time
-	if (_context && width == _width && height == _height && faces <= _faces) {
+	// Lingo can change the number of particles all the time, and draw textures of
+	// other sizes for each picture
+	if (_context && width <= _contextWidth && height <= _contextHeight && faces <= _faces) {
 		TinyGL::setContext((TinyGL::ContextHandle *)_context);
 		return true;
 	}
@@ -53,22 +54,40 @@ bool W3DRendererTinyGL::start(uint faces, int width, int height) {
 	if (_context)
 		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
 	forgetTextures();
-	_faces = faces;
+	_faces = MAX(faces, _faces);
+	_contextWidth = MAX(width, _contextWidth);
+	_contextHeight = MAX(height, _contextHeight);
 
 	// All the vertices of a frame are stored until it is finished
-	uint32 memory = MIN<uint32>(faces, 200000) * 3 * 512 + 5 * 1024 * 1024;
-	_context = TinyGL::createContext(width, height, Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0), kTextureSize, false, false, memory);
+	uint32 memory = MIN<uint32>(_faces, 200000) * 3 * 512 + 5 * 1024 * 1024;
+	_context = TinyGL::createContext(_contextWidth, _contextHeight, Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0), kTextureSize, false, false, memory);
 	return true;
 }
 
+Graphics::Surface W3DRendererTinyGL::getScreen() const {
+	Graphics::Surface screen;
+	TinyGL::getSurfaceRef(screen);
+	// The first line of TinyGL is the bottom
+	return screen.getSubArea(Common::Rect(0, _contextHeight - _height, _width, _contextHeight));
+}
+
 Graphics::Surface *W3DRendererTinyGL::finish() {
-	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
+	Graphics::Surface *result = new Graphics::Surface();
+	result->copyFrom(getScreen());
+	return result;
 }
 
 void W3DRendererTinyGL::fill(const Common::Rect &rect, const Math::Vector3d &color) {
-	Graphics::Surface screen;
-	TinyGL::getSurfaceRef(screen);
+	Graphics::Surface screen = getScreen();
 	screen.fillRect(rect, screen.format.RGBToColor(color.x() * 255, color.y() * 255, color.z() * 255));
+}
+
+void W3DRendererTinyGL::drawPicture(const Graphics::Surface &picture) {
+	Graphics::Surface screen = getScreen();
+	Graphics::Surface *converted = picture.convertTo(screen.format);
+	screen.copyRectToSurface(*converted, 0, 0, Common::Rect(_width, _height));
+	converted->free();
+	delete converted;
 }
 
 uint W3DRendererTinyGL::createTexture(const byte *pixels, int width, int height, bool isSmooth) {
@@ -92,7 +111,7 @@ void W3DRendererTinyGL::startCamera(const W3DNode &camera, const Common::Rect &v
 	tglViewport(camera.rect.left, _height - camera.rect.bottom, camera.rect.width(), camera.rect.height());
 	// Nothing may be drawn outside of the screen
 	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
-	if (visible == camera.rect)
+	if (visible == camera.rect && _width == _contextWidth && _height == _contextHeight)
 		tglDisable(TGL_SCISSOR_TEST);
 	else
 		tglEnable(TGL_SCISSOR_TEST);
@@ -236,8 +255,7 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 }
 
 void W3DRendererTinyGL::drawOverlay(const W3DOverlay &overlay, const Graphics::Surface &image, bool hasAlpha, const Common::Rect &cameraRect) {
-	Graphics::Surface screen;
-	TinyGL::getSurfaceRef(screen);
+	Graphics::Surface screen = getScreen();
 
 	const float scale = overlay.scale, angle = Math::deg2rad(overlay.rotation);
 	const float cosine = cosf(angle), sine = sinf(angle);

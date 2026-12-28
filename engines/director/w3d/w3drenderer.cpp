@@ -95,6 +95,8 @@ void W3DTexture::setImage(W3DTextureSource newSource, Graphics::Surface *newImag
 	}
 	image = newImage;
 	source = newSource;
+	isRendered = false;
+	lingoImage.reset();
 	id = getNextTextureId();
 }
 
@@ -143,6 +145,8 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	result->nearFiltering = nearFiltering;
 	result->quality = quality;
 	result->renderFormat = renderFormat;
+	result->isImageUpdated = isImageUpdated;
+	result->isRendered = isRendered;
 	result->defaultFormat = defaultFormat;
 	result->type = type;
 	result->data = data;
@@ -162,7 +166,8 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	if (image) {
 		Graphics::Surface *copy = new Graphics::Surface();
 		copy->copyFrom(*image);
-		reduceAlpha(*copy, usedFormat, hasAlpha);
+		if (!isRendered)	// These have none
+			reduceAlpha(*copy, usedFormat, hasAlpha);
 		return copy;
 	}
 	Graphics::Surface *result = nullptr;
@@ -865,6 +870,37 @@ Graphics::Surface *W3DRenderer::render(const Common::Array<W3DView> &views, int 
 
 	Graphics::Surface *result = finish();
 	return _samples > 1 ? shrink(result, _samples) : result;
+}
+
+bool W3DRenderer::renderToTexture(const W3DView &view, W3DTexture &texture) {
+	const int width = texture.image ? texture.image->w : 0, height = texture.image ? texture.image->h : 0;
+	if (!width || !height || !start(getFaceCount(*view.world), width, height))
+		return false;
+	_samples = 1;
+	_width = width;
+	_height = height;
+
+	// The camera gets the whole texture, wherever it is in the sprite
+	W3DNode &camera = *view.camera;
+	const Common::Rect rect = camera.rect;
+	_overlayScale[0] = rect.width() > 0 ? (float)width / rect.width() : 1;
+	_overlayScale[1] = rect.height() > 0 ? (float)height / rect.height() : 1;
+	camera.rect = Common::Rect(width, height);
+	const bool isKept = !camera.clearAtRender && texture.isRendered;
+	if (isKept)
+		drawPicture(*texture.image);
+	drawCamera(*view.world, camera, !isKept);
+	camera.rect = rect;
+
+	Graphics::Surface *image = finish();
+	if (!image)
+		return false;
+	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
+	if (image->format != format)
+		image->convertToInPlace(format);
+	texture.setImage(kW3DTextureRendered, image);
+	texture.isRendered = true;
+	return true;
 }
 
 void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {

@@ -77,6 +77,8 @@ public:
 
 	// What the first camera of the world shows, in the size of the member
 	Graphics::Surface *getRGBImage() override;
+	// Draws what the camera sees
+	void renderToTexture(const W3DView &view, W3DTexture &texture);
 
 	// The ones which are saved with the member
 	static bool isWorldProp(const Common::String &propName);
@@ -111,6 +113,7 @@ public:
 
 private:
 	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased = false);
+	bool prepareRenderer(const CameraList &cameras);
 	bool loadWorld(const Common::Array<byte> &data);
 	void setDefaultProps();
 	bool readProps(const Common::Array<byte> &data);

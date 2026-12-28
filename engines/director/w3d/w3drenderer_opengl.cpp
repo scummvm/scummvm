@@ -168,6 +168,14 @@ void W3DRendererOpenGL::fill(const Common::Rect &rect, const Math::Vector3d &col
 	glClear(GL_COLOR_BUFFER_BIT);
 }
 
+void W3DRendererOpenGL::drawPicture(const Graphics::Surface &picture) {
+	const float scale[2] = { _overlayScale[0], _overlayScale[1] };
+	_overlayScale[0] = _overlayScale[1] = 1;
+	drawOverlay(W3DOverlay(), picture, false, Common::Rect(_width, _height));
+	_overlayScale[0] = scale[0];
+	_overlayScale[1] = scale[1];
+}
+
 uint W3DRendererOpenGL::createTexture(const byte *pixels, int width, int height, bool isSmooth) {
 	GLuint id;
 	glGenTextures(1, &id);

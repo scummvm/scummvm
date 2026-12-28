@@ -57,6 +57,8 @@ public:
 	// With isAntiAliased the edges are smooth, which takes about four times as long.
 	// The result is 32-bit and belongs to the caller. It is nullptr on errors.
 	Graphics::Surface *render(const Common::Array<W3DView> &views, int width, int height, bool isScaled = false, bool isAntiAliased = false);
+	// Draws what the camera sees into a texture made for this. False on errors.
+	bool renderToTexture(const W3DView &view, W3DTexture &texture);
 
 protected:
 	struct Light {
@@ -106,6 +108,7 @@ protected:
 	virtual bool start(uint faces, int width, int height) = 0;
 	virtual Graphics::Surface *finish() = 0;
 	virtual void fill(const Common::Rect &rect, const Math::Vector3d &color) = 0;
+	virtual void drawPicture(const Graphics::Surface &picture) = 0;	// Of the whole size
 	// Only the visible part of the camera may be changed
 	virtual void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) = 0;
 	virtual void finishCamera() {}

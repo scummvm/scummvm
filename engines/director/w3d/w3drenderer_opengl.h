@@ -40,6 +40,7 @@ protected:
 	bool start(uint faces, int width, int height) override;
 	Graphics::Surface *finish() override;
 	void fill(const Common::Rect &rect, const Math::Vector3d &color) override;
+	void drawPicture(const Graphics::Surface &picture) override;
 	void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) override;
 	void setLights(const Common::Array<Light> &lights, const Math::Vector3d &ambient) override;
 	void draw(const DrawCall &call) override;

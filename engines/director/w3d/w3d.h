@@ -72,7 +72,8 @@ enum W3DTextureSource {
 	kW3DTextureEmpty,
 	kW3DTextureFromFile,
 	kW3DTextureFromCastMember,
-	kW3DTextureFromImage
+	kW3DTextureFromImage,
+	kW3DTextureRendered		// D11.5: what a camera sees
 };
 
 struct W3DTexture : public W3DItem {
@@ -92,6 +93,10 @@ struct W3DTexture : public W3DItem {
 	bool compressed = true;
 	Common::String quality = "medium", renderFormat = "default";
 	Common::String defaultFormat = "rgba5551";	// What "default" is, the same for all textures
+
+	// Of rendered ones. Lingo gets a copy, which only changes if isImageUpdated is set.
+	bool isImageUpdated = true, isRendered = false;
+	Common::SharedPtr<Datum> lingoImage;	// Made when it is needed
 
 	// The encoded image, and its optional alpha channel
 	byte type = 0;

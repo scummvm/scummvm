@@ -200,7 +200,7 @@ void Shockwave3DXtraCastMember::runEvents() {
 	W3DEvents::run(world);
 }
 
-Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
+bool Shockwave3DXtraCastMember::prepareRenderer(const CameraList &cameras) {
 	_world->updateMotions(g_system->getMillis());
 	const Common::String format = RendererServicesObject::get()->getTextureRenderFormat();
 	for (auto &camera : cameras) {
@@ -211,7 +211,16 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 	}
 	if (!_renderer)
 		_renderer.reset(W3DRenderer::create(debugChannelSet(-1, kDebugOpenGL)));
-	if (!_renderer)
+	return _renderer.get() != nullptr;
+}
+
+void Shockwave3DXtraCastMember::renderToTexture(const W3DView &view, W3DTexture &texture) {
+	if (prepareRenderer(CameraList(1, view)))
+		_renderer->renderToTexture(view, texture);
+}
+
+Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
+	if (!prepareRenderer(cameras))
 		return nullptr;
 	return _renderer->render(cameras, width, height, isScaled, isAntiAliased);
 }
@@ -416,7 +425,7 @@ static const MethodProto methods[] = {
 	{ "newModelResource", m_new<Shockwave3DObject::kModelResource>,	2, 3, 850 },
 	{ "newMotion",		m_new<Shockwave3DObject::kMotion>,			1, 1, 850 },
 	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },
-	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 3, 850 },
+	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 4, 850 },
 	{ "registerForEvent", m_registerForEvent,						3, 6, 850 },
 	{ "resetWorld",		m_resetWorld,								0, 0, 850 },
 	{ "revertToWorldDefaults", m_revertToWorldDefaults,			0, 0, 850 },
@@ -432,7 +441,7 @@ static const MethodProto methods[] = {
 static Symbol findMethod(const MethodProto *protos, const Common::String &methodName) {
 	Symbol sym;
 	for (const MethodProto *m = protos; m->name; m++) {
-		if (!methodName.equalsIgnoreCase(m->name))
+		if (!methodName.equalsIgnoreCase(m->name) || g_director->getVersion() < m->version)
 			continue;
 
 		sym.name = new Common::String(m->name);
@@ -656,11 +665,23 @@ static void m_spriteDeleteCamera(int nargs) {
 		member->setFirstCamera(*channel, next);
 }
 
+// sprite.renderToTexture(camera, texture), D11.5
+static void m_spriteRenderToTexture(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->pushVoid();
+	Channel *channel;
+	Shockwave3DXtraCastMember *member = getSpriteMember(args[0], channel);
+	const W3DView camera = member->toCamera(args[1]);
+	if (camera.camera && !Shockwave3DObject::renderToTexture(*member, camera, args[2]))
+		g_lingo->lingoError("Invalid parameter");
+}
+
 static const MethodProto spriteMethods[] = {
 	{ "addCamera",		m_spriteAddCamera,		2, 3, 850 },
 	{ "camera",			m_spriteCamera,			2, 2, 850 },
 	{ "cameraCount",	m_spriteCameraCount,	1, 1, 850 },
 	{ "deleteCamera",	m_spriteDeleteCamera,	2, 2, 850 },
+	{ "renderToTexture", m_spriteRenderToTexture, 3, 3, 1150 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 

@@ -24,6 +24,7 @@
 #include "director/castmember/bitmap.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
+#include "director/lingo/xtras-cast/shockwave3dxtra.h"
 
 namespace Director {
 
@@ -85,7 +86,8 @@ enum Shockwave3DObject::Prop : int {
 	kAutoBlend, kBlendFactor, kBlendTime, kCurrentLoopState, kCurrentTime, kLockTranslation, kPlayList,
 	kPlayRate, kPlaying, kPositionReset, kRootLock, kRotationReset, kScaleReset,
 	// Textures
-	kTextureType, kTextureMember, kTextureImage, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
+	kTextureType, kTextureMember, kTextureImage, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat,
+	kImageUpdated
 };
 
 struct Shockwave3DObject::PropProto {
@@ -131,6 +133,7 @@ struct Shockwave3DObject::ResourceProp {
 static const float kMaxSize = 1e30f;
 // More is accepted by Director, but it would only take all the memory
 static const float kMaxVertices = 200;
+static const int kMaxRenderedSize = 8192;	// Of textures
 static const int kMaxMeshSize = 1 << 20;
 
 #define TYPE(x) ((uint64)1 << Shockwave3DObject::x)
@@ -299,6 +302,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kTexture),			"nearFiltering",		kNearFiltering, false },
 	{ TYPE(kTexture),			"quality",				kQuality, false },
 	{ TYPE(kTexture),			"renderFormat",			kRenderFormat, false },
+	{ TYPE(kTexture),			"updateRTImageOnRender", kImageUpdated, false },
 	{ TYPE(kTexture),			"width",				kTextureWidth, false },
 	{ TYPE(kTexture),			"height",				kTextureHeight, false },
 	{ TYPE(kMotion),			"duration",				kDuration, false },
@@ -640,6 +644,16 @@ bool Shockwave3DObject::hasProp(const Common::String &propName) {
 	return findProp(propName) || findResourceProp(propName) || (_type == kModelResource && findBoxSide(*_item, propName) >= 0);
 }
 
+static Datum getRenderedImage(W3DTexture &texture) {
+	if (!texture.lingoImage && texture.image) {
+		ImageObject *image = new ImageObject(*texture.image);
+		image->setAlpha(255);
+		image->setUseAlpha(texture.isRendered);
+		texture.lingoImage = Common::SharedPtr<Datum>(new Datum(image));
+	}
+	return texture.lingoImage ? *texture.lingoImage : Datum();
+}
+
 Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	if (_type == kModelResource) {
 		const W3DModelResource &resource = static_cast<const W3DModelResource &>(*_item);
@@ -930,7 +944,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return getPlayerProp(proto->prop);
 
 	case kTextureType: {
-		static const char *const names[] = { "", "importedFromFile", "fromCastMember", "fromImageObject" };
+		static const char *const names[] = { "", "importedFromFile", "fromCastMember", "fromImageObject", "renderTexture" };
 		W3DTextureSource source = static_cast<const W3DTexture &>(*_item).source;
 		return source == kW3DTextureEmpty ? Datum() : makeSymbol(names[source]);
 	}
@@ -939,7 +953,14 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return texture.member ? Datum(CastMemberID(texture.member, texture.castLib)) : Datum();	// Also after an image was set
 	}
 	case kTextureImage:
+		if (static_cast<const W3DTexture &>(*_item).source == kW3DTextureRendered)
+			return getRenderedImage(static_cast<W3DTexture &>(*_item));
 		g_lingo->lingoError("Three parameters expected");
+		return Datum();
+	case kImageUpdated:
+		if (static_cast<const W3DTexture &>(*_item).source == kW3DTextureRendered)
+			return Datum((int)static_cast<const W3DTexture &>(*_item).isImageUpdated);
+		g_lingo->lingoError("Property not found");
 		return Datum();
 	case kCompressed:
 		return Datum((int)(static_cast<const W3DTexture &>(*_item).source != kW3DTextureEmpty && static_cast<const W3DTexture &>(*_item).compressed));
@@ -2013,6 +2034,19 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 	}
 }
 
+bool Shockwave3DObject::renderToTexture(Shockwave3DXtraCastMember &member, const W3DView &view, const Datum &texture) {
+	Shockwave3DObject *obj = texture.type == OBJECT ? dynamic_cast<Shockwave3DObject *>(texture.u.obj) : nullptr;
+	if (!obj || obj->_type != kTexture || static_cast<W3DTexture &>(*obj->_item).source != kW3DTextureRendered)
+		return false;
+
+	W3DTexture &result = static_cast<W3DTexture &>(*obj->_item);
+	const Datum oldImage = result.isImageUpdated ? Datum() : getRenderedImage(result);
+	member.renderToTexture(view, result);
+	if (!oldImage.isVoid())
+		result.lingoImage = Common::SharedPtr<Datum>(new Datum(oldImage));
+	return true;
+}
+
 // A cast member without an image is only a warning
 static Graphics::Surface *getMemberImage(const Datum &member) {
 	CastMember *castMember = member.isCastRef() ? g_director->getCurrentMovie()->getCastMember(*member.u.cast) : nullptr;
@@ -2366,6 +2400,12 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	case kNearFiltering:
 		static_cast<W3DTexture &>(*_item).nearFiltering = value.asInt() != 0;
 		return;
+	case kImageUpdated:
+		if (static_cast<const W3DTexture &>(*_item).source == kW3DTextureRendered)
+			static_cast<W3DTexture &>(*_item).isImageUpdated = value.asInt() != 0;
+		else
+			g_lingo->lingoError("Property not found");
+		return;
 	case kQuality:
 	case kRenderFormat:
 		if (value.type != SYMBOL)
@@ -2384,8 +2424,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			setTextureMember(static_cast<W3DTexture &>(*_item), value);
 		return;
 	case kTextureImage:
-		if (const ImageObject *image = LingoValues::toImage(value))
-			static_cast<W3DTexture &>(*_item).setImage(kW3DTextureFromImage, makeTextureImage(image->getRGBImage()));
+		if (const ImageObject *image = LingoValues::toImage(value)) {
+			W3DTexture &texture = static_cast<W3DTexture &>(*_item);
+			texture.setImage(texture.source == kW3DTextureRendered ? kW3DTextureRendered : kW3DTextureFromImage, makeTextureImage(image->getRGBImage()));
+		}
 		else
 			g_lingo->lingoError(value.isVoid() ? "Invalid parameter" : "Property not found");
 		return;
@@ -2605,11 +2647,19 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	case kTexture: {
 		Common::SharedPtr<W3DTexture> texture(new W3DTexture());
 		if (args.size() > 1) {
-			static const char *const names[] = { "fromCastMember", "fromImageObject", nullptr };
+			static const char *const names[] = { "fromCastMember", "fromImageObject", "renderTexture", "cubemapTexture", nullptr };
 			const int textureType = getSymbol(args[1], names);
 			if (textureType < 0)
 				return Datum();
-			if (args.size() < 3) {
+			if (textureType >= 2 && g_director->getVersion() < 1150) {
+				g_lingo->lingoError("Value out of range");
+				return Datum();
+			}
+			if (textureType == 3) {
+				warning("STUB: Shockwave3DObject: Textures of the type #cubemapTexture");
+				return Datum();
+			}
+			if (args.size() < (textureType == 2 ? 4 : 3) || (args.size() > 3 && g_director->getVersion() < 1150)) {
 				g_lingo->lingoError("Wrong number of parameters");
 				return Datum();
 			}
@@ -2617,6 +2667,20 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 				setTextureMember(*texture, args[2]);
 				if (!texture->image && !args[2].isCastRef())
 					return Datum();
+			} else if (textureType == 2) {
+				if ((args[2].type != INT && args[2].type != FLOAT) || (args[3].type != INT && args[3].type != FLOAT)) {
+					g_lingo->lingoError("Integer expected");
+					return Datum();
+				}
+				const int width = args[2].asInt(), height = args[3].asInt();
+				if (width < 0 || height < 0 || width > kMaxRenderedSize || height > kMaxRenderedSize) {
+					g_lingo->lingoError("Image expected");
+					return Datum();
+				}
+				Graphics::Surface *image = new Graphics::Surface();
+				image->create(width, height, Graphics::PixelFormat::createFormatRGBA32());
+				image->fillRect(Common::Rect(width, height), 0xffffffff);
+				texture->setImage(kW3DTextureRendered, image);
 			} else {
 				const ImageObject *image = LingoValues::toImage(args[2]);
 				if (!image) {

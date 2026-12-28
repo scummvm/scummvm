@@ -26,6 +26,8 @@
 
 namespace Director {
 
+class Shockwave3DXtraCastMember;
+
 // Something in a 3D world, for example model("Logo"). Every access makes a new
 // object, they are equal if they stand for the same item.
 class Shockwave3DObject : public ValueObject<Shockwave3DObject> {
@@ -84,6 +86,8 @@ public:
 	static Datum find(const Common::SharedPtr<W3DWorld> &world, Type type, const Datum &id);
 	// An element of a list or another value with parts
 	static Datum getElement(const Datum &list, const Datum &index);
+	// Of a texture made for this. Returns false on errors.
+	static bool renderToTexture(Shockwave3DXtraCastMember &member, const W3DView &view, const Datum &texture);
 
 	// These report an error, and return VOID, if it is not possible
 	static Datum create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args);
