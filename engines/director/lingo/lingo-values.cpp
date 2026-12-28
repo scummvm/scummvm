@@ -30,6 +30,7 @@
 #include "director/util.h"
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 
@@ -1642,6 +1643,7 @@ static const MethodProto transformMethods[] = {
 };
 
 static const MethodProto imageMethods[] = {
+	{ "applyFilter",		LingoFilter::m_imageApplyFilter,		0, -1, 1100 },
 	{ "copyPixels",			m_imageCopyPixels,						0, -1, 800 },
 	{ "createMask",			m_imageCreateMask,						0, -1, 800 },
 	{ "createMatte",		m_imageCreateMatte,						0, -1, 800 },

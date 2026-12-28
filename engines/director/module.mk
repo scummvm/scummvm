@@ -64,6 +64,8 @@ MODULE_OBJS = \
 	lingo/lingo-code.o \
 	lingo/lingo-codegen.o \
 	lingo/lingo-events.o \
+	lingo/lingo-filter.o \
+	lingo/lingo-filter-image.o \
 	lingo/lingo-funcs.o \
 	lingo/lingo-gr.o \
 	lingo/lingo-image.o \

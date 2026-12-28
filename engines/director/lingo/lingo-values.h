@@ -146,6 +146,7 @@ private:
 	Math::Matrix4 *_matrix;
 };
 
+class FilterObject;
 class ImageObject;
 
 // The optional parameters of image.copyPixels()
@@ -232,6 +233,8 @@ public:
 	// Everything but the white which is connected to the edges
 	Datum createMatte(byte alphaThreshold) const;
 	Datum trimWhiteSpace() const;
+	// D11+
+	void applyFilter(const FilterObject &filter, const Common::Rect &rect);
 
 	// Between colors and pixels, which are palette indexes or ARGB
 	Datum getColor(uint32 pixel) const;

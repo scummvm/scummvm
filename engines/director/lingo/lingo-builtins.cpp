@@ -53,6 +53,7 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-codegen.h"
+#include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-matrix.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/lingo-sound.h"
@@ -101,11 +102,13 @@ static const BuiltinProto builtins[] = {
 	{ "randomVector",	LingoValues::b_randomVector,	0, 4, 850, FBLTIN },	//					D8.5 f
 	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f
 	{ "vector",			LingoValues::b_vector,			0, 3, 850, FBLTIN },	//					D8.5 f
-	// Matrices
+	// Bitmap filters and matrices
+	{ "filter",			LingoFilter::b_filter,			-1, 0, 1100, FBLTIN },	//						D11 f
 	{ "matrixAddition",	LingoMatrix::b_matrixAddition,	2, 2, 1100, FBLTIN },	//						D11 f
 	{ "matrixMultiply",	LingoMatrix::b_matrixMultiply,	2, 2, 1100, FBLTIN },	//						D11 f
 	{ "matrixMultiplyScalar", LingoMatrix::b_matrixMultiplyScalar, 2, 2, 1100, FBLTIN }, //					D11 f
 	{ "matrixTranspose", LingoMatrix::b_matrixTranspose, 1, 1, 1100, FBLTIN },	//						D11 f
+	{ "newColorRatio",	LingoFilter::b_newColorRatio,	-1, 0, 1100, FBLTIN },	//						D11 f
 	{ "newMatrix",		LingoMatrix::b_newMatrix,		-1, 0, 1100, FBLTIN },	//						D11 f
 	// String
 	{ "chars",			LB::b_chars,		3, 3, 200, FBLTIN },	// D2 f
