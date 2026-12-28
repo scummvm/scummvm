@@ -23,6 +23,7 @@
 
 #include "engines/advancedDetector.h"
 
+#include "common/config-manager.h"
 #include "common/file.h"
 #include "common/translation.h"
 
@@ -55,6 +56,9 @@ uint16 DirectorEngine::getDescriptionVersion() const {
 }
 
 Common::Language DirectorEngine::getLanguage() const {
+	// Unknown games have only what the user has set
+	if (_gameDescription->desc.language == Common::UNK_LANG && ConfMan.hasKey("language", ConfMan.getActiveDomainName()))
+		return Common::parseLanguage(ConfMan.get("language"));
 	return _gameDescription->desc.language;
 }
 

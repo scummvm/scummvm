@@ -927,7 +927,7 @@ ScriptContext *Movie::getScriptContext(ScriptType type, CastMemberID id) {
 			result = _sharedCast->_lingoArchive->getScriptContext(type, id.member);
 		}
 	} else if (!id.isNull()) {
-		warning("Movie::getScriptContext: Unknown castLib %d", id.castLib);
+		warning("Movie::getScriptContext: Unknown castLib in %s", id.asString().c_str());
 	}
 	return result;
 }

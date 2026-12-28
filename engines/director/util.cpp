@@ -2229,7 +2229,10 @@ static int getCharEquality(Common::u32char_type_t ch) {
 	if (pl == Common::kPlatformWindows && lang != Common::JA_JPN)
 		return equalityTableD6win[num];
 
-	warning("BUILDBOT: No equality table for Director version: %d-%s", version, Common::getLanguageCode(lang));
+	static bool isWarned = false;
+	if (!isWarned)
+		warning("BUILDBOT: No equality table for Director version: %d-%s", version, Common::getLanguageCode(lang));
+	isWarned = true;
 	return num >= 'a' && num <= 'z' ? num - 'a' + 'A' : num;
 }
 
