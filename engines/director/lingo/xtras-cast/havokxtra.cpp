@@ -57,6 +57,7 @@ struct HavokCorrector {
 };
 
 struct HavokBody : public PhysicsBody {
+	Vec restPosition;
 	HavokCorrector corrector;
 };
 
@@ -138,7 +139,7 @@ struct HavokWorld : public PhysicsSpace {
 
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
-	void applyDashpots(float step) override;
+	void applyActions(float step) override;
 	void applyForces() override;
 	bool isResting(PhysicsBody &body, float step) override;
 };
@@ -211,7 +212,8 @@ static bool isMoving(const PhysicsBodyPtr &body) {
 	return body && body->canMove() && body->isActive;
 }
 
-void HavokWorld::applyDashpots(float step) {
+void HavokWorld::applyActions(float step) {
+	applyForces();
 	for (auto &it : actions) {
 		const bool moves[2] = { isMoving(it->bodies[0]), isMoving(it->bodies[1]) };
 		if (it->type == kHavokLinearDashpot) {
@@ -272,8 +274,9 @@ void HavokWorld::applyForces() {
 // shortcut: in Director the time varies, this is what it needs most of the time. It
 // also depends a little on the second of the deactivationParameters.
 bool HavokWorld::isResting(PhysicsBody &body, float step) {
-	if ((body.position - body.restPosition).length() > _tolerance * 0.01f || body.angularVelocity.length() > 0.05f) {
-		body.restPosition = body.position;
+	Vec &restPosition = static_cast<HavokBody &>(body).restPosition;
+	if ((body.position - restPosition).length() > _tolerance * 0.01f || body.angularVelocity.length() > 0.05f) {
+		restPosition = body.position;
 		body.restTime = 0;
 		return false;
 	}
