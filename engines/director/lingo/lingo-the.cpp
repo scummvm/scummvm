@@ -572,6 +572,12 @@ static Common::String decodeMenuName(const Common::String &name) {
 	return name.decode(g_director->_wm->getMenu()->getMenuEncoding()).encode(Common::kUtf8);
 }
 
+// The last release of each version. Director MX (9) says 8.5.1.
+static const char *getProductVersion(uint16 version) {
+	return version >= 1200 ? "12.0" : version >= 1150 ? "11.5.9" : version >= 1100 ? "11.0.3" : version >= 1000 ? "10.1" :
+		version >= 850 ? "8.5.1" : version >= 800 ? "8.0" : version >= 700 ? "7.0.2" : version >= 650 ? "6.5" : version >= 600 ? "6.0" : "5.0.1";
+}
+
 Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	debugC(3, kDebugLingoThe, "Lingo::getTheEntity(%s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field));
 	debugC(3, kDebugLingoExec, "Lingo::getTheEntity(%s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field));
@@ -1165,8 +1171,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = Common::String("Director");
 		break;
 	case kTheProductVersion:
-		d = Common::String::format("%d.%d.%d",
-				g_director->getVersion() / 100, (g_director->getVersion() / 10) % 10, g_director->getVersion() % 10);
+		d = Common::String(getProductVersion(g_director->getVersion()));
 		break;
 	case kTheQuickTimePresent:
 		// QuickTime is always present for ScummVM
@@ -3785,7 +3790,8 @@ Datum Lingo::getTheEnvironment() {
 	add("uiLanguage", Common::String("English"));
 	if (version >= 800)
 		add("osLanguage", Common::String("English"));
-	add("productBuildVersion", Common::String(version >= 1100 ? "466" : version >= 850 ? "102" : version >= 800 ? "178" : "85"));
+
+	add("productBuildVersion", Common::String(version >= 1200 ? "111" : version >= 1150 ? "629" : version >= 1100 ? "466" : version >= 1000 ? "11" : version >= 850 ? "102" : version >= 800 ? "178" : "85"));
 	if (version >= 850) {
 		add("productVersion", getTheEntity(kTheProductVersion, none, kTheNOField));
 		add("osVersion", Common::String(isWindows ? "Windows 98,4,10,2222,1," : "Macintosh OS,9,2,2"));
