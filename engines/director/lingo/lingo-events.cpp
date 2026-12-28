@@ -697,6 +697,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 					// We have no sprite under the mouse, no SpriteHandler to queue.
 				}
 			} else if (!isReleaseOnly) {
+				if (_vm->getVersion() >= 500 && (event == kEventMouseDown || event == kEventMouseUp))
+					queue.push(LingoEvent(event, eventId, kXtraHandler, true, pos, channelId));
 				queue.push(LingoEvent(event, eventId, kSpriteHandler, false, pos, channelId));
 			}
 
