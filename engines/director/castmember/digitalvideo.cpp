@@ -644,6 +644,12 @@ void DigitalVideoCastMember::stopVideo() {
 
 	if (_channel) {
 		_channel->_movieRate = 0.0;
+
+		// Other sprites with this member share the playback, and scripts may wait for any of them
+		for (auto &it : _cast->getMovie()->getScore()->_channels) {
+			if (it->_sprite && it->_sprite->_cast == this)
+				it->_movieRate = 0.0;
+		}
 	}
 
 	debugC(2, kDebugImages, "STOPPING VIDEO %s", _filename.c_str());
@@ -713,10 +719,12 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 		widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false);
 	}
 
-	_channel = channel;
+	// A sprite which only shows the member does not take the playback from the one which runs it
+	if (!_channel || _channel->_movieRate == 0.0 || !_channel->_sprite || _channel->_sprite->_cast != this)
+		_channel = channel;
 
 	// Do not render stopped videos
-	if (_channel->_movieRate == 0.0 && !_getFirstFrame && _lastFrame) {
+	if (channel->_movieRate == 0.0 && !_getFirstFrame && _lastFrame) {
 		drawLastFrame(widget->getSurface(), bbox);
 
 		return widget;
