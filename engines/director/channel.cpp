@@ -1270,9 +1270,9 @@ void Channel::updateGlobalAttr() {
 		((Graphics::MacText *)_widget)->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 
 	// update button info, including checkBoxType
-	if ((_sprite->_cast->_type == kCastButton || isButtonSprite(_sprite->_spriteType)) && _widget) {
-		((Graphics::MacButton *)_widget)->setCheckBoxType(g_director->getCurrentMovie()->_checkBoxType);
-		((Graphics::MacButton *)_widget)->setCheckBoxAccess(g_director->getCurrentMovie()->_checkBoxAccess);
+	if (Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(_widget)) {	// The sprite can show a button as a text
+		button->setCheckBoxType(g_director->getCurrentMovie()->_checkBoxType);
+		button->setCheckBoxAccess(g_director->getCurrentMovie()->_checkBoxAccess);
 	}
 }
 
