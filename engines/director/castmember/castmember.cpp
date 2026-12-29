@@ -245,8 +245,7 @@ Datum CastMember::getField(int field) {
 		d.type = SYMBOL;
 		break;
 	case kTheFileName:
-		if (castInfo)
-			d = !castInfo->isLinked() ? Common::String() : castInfo->directory.empty() ? castInfo->fileName : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
+		d = !castInfo || !castInfo->isLinked() ? Common::String() : castInfo->directory.empty() ? castInfo->fileName : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
 		break;
 	case kTheForeColor:
 		d = g_director->getColorIndex(getForeColor());
@@ -285,8 +284,7 @@ Datum CastMember::getField(int field) {
 		break;
 
 	case kTheName:
-		if (castInfo)
-			d = Datum(castInfo->name);
+		d = castInfo ? castInfo->name : Common::String();
 		break;
 	case kTheMemberNum:
 		d = _castId;
@@ -315,8 +313,7 @@ Datum CastMember::getField(int field) {
 		d = _purgePriority;
 		break;
 	case kTheScriptText:
-		if (castInfo)
-			d = Datum(castInfo->script);
+		d = castInfo ? castInfo->script : Common::String();
 		break;
 	case kTheSize:
 		d = (int)_size;
