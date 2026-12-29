@@ -746,6 +746,8 @@ struct W3DPick {
 	uint mesh = 0, face = 0;
 	Math::Vector3d vertices[3];		// Of the face
 	float u = 0, v = 0;				// From the first vertex to the other ones
+
+	Math::Vector3d getPosition() const;
 };
 
 // Two models which touch each other

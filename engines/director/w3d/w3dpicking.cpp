@@ -80,32 +80,67 @@ Common::Array<W3DPick> W3DWorld::pick(const W3DNode &camera, int x, int y) const
 	return root ? pick(origin, target - origin, root.get()) : Common::Array<W3DPick>();
 }
 
+// Only the result is a float, like in Director: scripts steer with these distances
+static double dotProduct(const Math::Vector3d &a, const Math::Vector3d &b) {
+	return (double)a.z() * b.z() + (double)a.y() * b.y() + (double)a.x() * b.x();
+}
+
+static Math::Vector3d crossProduct(const Math::Vector3d &a, const Math::Vector3d &b, double bx) {
+	return Math::Vector3d((double)a.y() * b.z() - (double)a.z() * b.y(), a.z() * bx - (double)a.x() * b.z(), (double)a.x() * b.y() - a.y() * bx);
+}
+
+// Each product is rounded, with every compiler
+static Math::Vector3d getWorldPosition(const Math::Matrix4 &matrix, const Math::Vector3d &point) {
+	Math::Vector3d result;
+	for (int row = 0; row < 3; row++) {
+		const float x = (double)matrix(row, 0) * point.x(), y = (double)matrix(row, 1) * point.y(), z = (double)matrix(row, 2) * point.z();
+		result.setValue(row, x + y + z + matrix(row, 3));
+	}
+	return result;
+}
+
 // The front of the triangle a, b, c. The distance is only changed if there is a closer hit.
 static bool hitTriangle(const Math::Vector3d *points, const Math::Vector3d &origin, const Math::Vector3d &direction, W3DPick &pick) {
 	const Math::Vector3d edge1 = points[1] - points[0], edge2 = points[2] - points[0];
-	const Math::Vector3d p = Math::Vector3d::crossProduct(direction, edge2);
-	const float determinant = Math::Vector3d::dotProduct(edge1, p);
+	const Math::Vector3d p = crossProduct(direction, edge2, (double)points[2].x() - points[0].x());
+	const float determinant = dotProduct(edge1, p);
 	if (!(determinant >= 1e-6f))
 		return false;
 
-	const Math::Vector3d s = origin - points[0], q = Math::Vector3d::crossProduct(s, edge1);
-	const float u = Math::Vector3d::dotProduct(s, p), v = Math::Vector3d::dotProduct(direction, q);
-	const float distance = Math::Vector3d::dotProduct(edge2, q) / determinant;
-	if (u < 0 || v < 0 || u + v > determinant || distance < 0 || distance >= pick.distance)
+	const Math::Vector3d s = origin - points[0], q = crossProduct(s, edge1, edge1.x());
+	const float u = dotProduct(s, p), v = dotProduct(direction, q);
+	const double inverse = 1.0 / determinant, height = dotProduct(edge2, q);
+	const float distance = height * inverse;
+	if (u < 0 || v < 0 || (double)u + v > determinant || height < 0 || distance >= pick.distance)
 		return false;
 
-	pick.u = u / determinant;
-	pick.v = v / determinant;
+	pick.u = u * inverse;
+	pick.v = v * inverse;
 	pick.distance = distance;
 	for (int i = 0; i < 3; i++)
 		pick.vertices[i] = points[i];
 	return true;
 }
 
+// The parts are rounded, but not the first sum of the X coordinate
+Math::Vector3d W3DPick::getPosition() const {
+	Math::Vector3d result;
+	const float rest = 1.0 - u - v;
+	for (int i = 0; i < 3; i++) {
+		const float first = (double)rest * vertices[0].getValue(i), second = (double)u * vertices[1].getValue(i), third = (double)v * vertices[2].getValue(i);
+		const double sum = (double)first + second;
+		result.setValue(i, (i ? (float)sum : sum) + third);
+	}
+
+	return result;
+}
+
 // Only what is below the root node is found, not the node itself
 Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector3d direction, const W3DNode *root) const {
 	Common::Array<W3DPick> result;
-	direction.normalize();
+	const double length = sqrt(dotProduct(direction, direction));
+	for (int i = 0; i < 3 && length != 0; i++)
+		direction.setValue(i, direction.getValue(i) * (1.0 / length));
 
 	for (auto &node : _nodes) {
 		const int index = node->type == kW3DNodeModel ? find(_modelResources, node->resource, node->resourceIndex) : -1;
@@ -129,7 +164,7 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 			const W3DMesh &mesh = resource.meshes[i];
 			Common::Array<Math::Vector3d> positions = node->bonesPlayer.getPositions(mesh);
 			for (auto &position : positions)
-				matrix.transform(&position, true);
+				position = getWorldPosition(matrix, position);
 
 			for (uint j = 0; j < mesh.faces.size(); j++) {
 				Math::Vector3d points[3];

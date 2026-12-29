@@ -3861,7 +3861,7 @@ Datum Shockwave3DObject::makePicks(const Common::SharedPtr<W3DWorld> &world, con
 
 		addProp(hit, "model", model);
 		addProp(hit, "distance", makeFloat(pick.distance));
-		addProp(hit, "isectPosition", makeVector(pick.vertices[0] + edge1 * pick.u + edge2 * pick.v));
+		addProp(hit, "isectPosition", makeVector(pick.getPosition()));
 		addProp(hit, "isectNormal", makeVector(normal));
 		addProp(hit, "meshID", Datum((int)pick.mesh + 1));
 		addProp(hit, "faceID", Datum((int)pick.face + 1));
