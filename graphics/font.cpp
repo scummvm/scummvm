@@ -52,6 +52,94 @@ Common::Rect Font::getBoundingBox(uint32 chr) const {
 	return Common::Rect(getCharWidth(chr), getFontHeight());
 }
 
+enum LineBreakClass {
+	kBreakLetter,		// A part of a word
+	kBreakIdeograph,	// Can start and end a line
+	kBreakSign,			// Stays with the word before it
+	kBreakCantStart,
+	kBreakCantEnd,
+	kBreakBlank
+};
+
+static bool isOneOf(const uint16 *list, uint32 c) {
+	while (*list && *list != c)
+		list++;
+	return *list != 0;
+}
+
+static LineBreakClass getLineBreakClass(uint32 c, uint32 mode) {
+	static const uint16 cantStart[] = {
+		0x2019, 0x201D, 0x3001, 0x3002, 0x3005, 0x3009, 0x300B, 0x300D, 0x300F, 0x3011, 0x3015,
+		0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087, 0x308E,
+		0x309B, 0x309C, 0x309D, 0x309E,
+		0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30C3, 0x30E3, 0x30E5, 0x30E7, 0x30EE,
+		0x30FB, 0x30FC, 0x30FD, 0x30FE,
+		0xFF01, 0xFF09, 0xFF0C, 0xFF0E, 0xFF1A, 0xFF1B, 0xFF1F, 0xFF3D, 0xFF5D,
+		0xFF61, 0xFF63, 0xFF67, 0xFF68, 0xFF69, 0xFF6A, 0xFF6B, 0xFF6C, 0xFF6D, 0xFF6E, 0xFF6F, 0xFF70, 0xFF9E, 0xFF9F, 0
+	};
+
+	static const uint16 cantEnd[] = {
+		0x2018, 0x201C, 0x3008, 0x300A, 0x300C, 0x300E, 0x3010, 0x3014, 0xFF08, 0xFF3B, 0xFF5B, 0xFF62, 0
+	};
+
+	static const uint16 cantStartWindows[] = { 0x00B0, 0x2030, 0x2032, 0x2033, 0x2103, 0x30F5, 0x30F6, 0xFF05, 0xFFE0, 0 };
+	static const uint16 cantEndWindows[] = { 0xFF04, 0xFF64, 0xFFE1, 0xFFE5, 0 };
+	static const uint16 cantStartMacOS[] = {
+		'!', ')', ',', '.', ':', ';', '?', ']', '}', 0x2010, 0x2015, 0x3003, 0x4EDD, 0xFF64, 0xFF65, 0
+	};
+
+	static const uint16 cantEndMacOS[] = { '(', '[', '{', 0 };
+	static const uint16 signsMacOS[] = {
+		'&', '*', '+', '-', '/', '<', '=', '>', '^', '|', 0x00B1, 0x00D7, 0x00F7, 0x2208, 0x2212, 0x2260, 0x2261, 0x2266, 0x2267,
+		0xFF06, 0xFF0B, 0xFF0D, 0xFF1C, 0xFF1D, 0xFF1E, 0xFF3E, 0
+	};
+
+	const bool isMacOS = mode & kWordWrapJapaneseMacOS;
+
+	if (Common::isSpace(c) || c == 0x3000)
+		return kBreakBlank;
+	if (isOneOf(cantStart, c) || isOneOf(isMacOS ? cantStartMacOS : cantStartWindows, c))
+		return kBreakCantStart;
+	if (isOneOf(cantEnd, c) || isOneOf(isMacOS ? cantEndMacOS : cantEndWindows, c))
+		return kBreakCantEnd;
+
+	if (isMacOS) {
+		if (isOneOf(signsMacOS, c))
+			return kBreakSign;
+
+		// Full-width digits, letters and currency signs
+		if ((c >= 0xFF10 && c <= 0xFF19) || (c >= 0xFF21 && c <= 0xFF3A) || (c >= 0xFF41 && c <= 0xFF5A) || c == 0xFF04 || c == 0xFFE1 || c == 0xFFE5)
+			return kBreakLetter;
+	}
+
+	if (c < 0x80)
+		return kBreakLetter;
+
+	if ((mode & kWordWrapJapaneseNoKanji) && !(c >= 0xFF61 && c <= 0xFF9F)) {
+		// The symbols, the kana and the first row of the kanji in Shift JIS
+		const Common::String encoded = Common::U32String(c).encode(Common::kWindows932);
+		const byte lead = encoded.size() == 2 ? encoded[0] : 0;
+		return (lead >= 0x81 && lead <= 0x83) || lead == 0x88 ? kBreakIdeograph : kBreakLetter;
+	}
+
+	return kBreakIdeograph;
+}
+
+bool canBreakLine(uint32 last, uint32 next, uint32 mode) {
+	if (!(mode & (kWordWrapJapanese | kWordWrapJapaneseMacOS)) || !last)
+		return false;
+
+	const LineBreakClass before = getLineBreakClass(last, mode), after = getLineBreakClass(next, mode);
+	if (before == kBreakBlank || after == kBreakBlank)
+		return true;
+	if (before == kBreakCantEnd)
+		return false;
+	if (before == kBreakLetter)
+		return after == kBreakIdeograph || (after == kBreakCantStart && !(mode & kWordWrapJapaneseMacOS));
+
+	return after != kBreakCantStart;
+}
+
 namespace {
 
 template<class StringType>
@@ -153,6 +241,15 @@ void drawStringImpl(const Font &font, SurfaceType *dst, const StringType &str, i
 
 		x += font.getCharWidth(cur);
 	}
+}
+
+// The half-width katakana of Shift JIS are the only ones with one byte
+static uint32 getUnicode(byte c) {
+	return c >= 0xA1 && c <= 0xDF ? c - 0xA1 + 0xFF61 : c;
+}
+
+static uint32 getUnicode(uint32 c) {
+	return c;
 }
 
 template<class StringType>
@@ -283,6 +380,16 @@ int wordWrapTextImpl(const Font &font, const StringType &str, int maxWidth, Comm
 
 			const int currentCharWidth = font.getCharWidth(c);
 			const int w = currentCharWidth + font.getKerningOffset(last, c);
+
+			// The line can be broken here too, without a blank
+			if (!tmpStr.empty() && !Common::isSpace(last) && !Common::isSpace(c) && canBreakLine(getUnicode(last), getUnicode(c), mode)) {
+				line += tmpStr;
+				lineWidth += tmpWidth;
+
+				tmpStr.clear();
+				tmpWidth = 0;
+			}
+
 			last = c;
 			const bool wouldExceedWidth =
 				(lineWidth + tmpWidth + w >= targetMaxLineWidth) &&
@@ -314,6 +421,9 @@ int wordWrapTextImpl(const Font &font, const StringType &str, int maxWidth, Comm
 				// If line is empty, then we are looking at a word
 				// which exceeds the maximum line width.
 				if (lineWidth > 0) {
+					if (!line.empty() && (tmpStr.empty() || !Common::isSpace(tmpStr[0])))
+						wordContinuation = true;
+
 					wrapper.add(line, wordContinuation, lineWidth);
 					// Trim left side
 					while (tmpStr.size() && Common::isSpace(tmpStr[0])) {

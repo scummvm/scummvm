@@ -60,8 +60,22 @@ enum WordWrapMode {
 	kWordWrapDefault				 = 0,		///< Default wrapping mode.
 	kWordWrapEvenWidthLines 		 = 1 << 0,	///< Make the resulting line segments close to the same width.
 	kWordWrapOnExplicitNewLines		 = 1 << 1,	///< Text is wrapped on new lines. Otherwise, treats them as single whitespace.
-	kWordWrapAllowTrailingWhitespace = 1 << 2 	///< Allow any amount of trailing whitespace before wrapping as it won't be drawn.
+	kWordWrapAllowTrailingWhitespace = 1 << 2,	///< Allow any amount of trailing whitespace before wrapping as it won't be drawn.
+	kWordWrapJapanese				 = 1 << 3,	///< Break lines between Japanese characters too, see canBreakLine(). Bytes are half-width characters.
+	kWordWrapJapaneseMacOS			 = 1 << 4,	///< The same, but with the classes of characters of the classic Mac OS.
+	kWordWrapJapaneseNoKanji		 = 1 << 5	///< Together with one of the above: only kana and symbols are not letters of words, most kanji are.
 };
+
+/**
+ * Whether a line of Japanese text can be broken between two characters (Kinsoku Shori).
+ *
+ * Punctuation, closing brackets and small kana cannot start a line, opening brackets cannot end it.
+ *
+ * @param last  The last character of the upper line, 0 if there is none.
+ * @param next  The first character of the lower line.
+ * @param mode  A bitfield of @c WordWrapMode values. The result is false without kWordWrapJapanese and kWordWrapJapaneseMacOS.
+ */
+bool canBreakLine(uint32 last, uint32 next, uint32 mode);
 
 /**
  * Convert virtual text alignments (start + end)
