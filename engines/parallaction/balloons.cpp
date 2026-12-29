@@ -461,7 +461,7 @@ int BalloonManager_ns::setLocationBalloon(const Common::String &text, bool endGa
 	w = _se.width() + 14;
 	h = _se.height() + 20;
 
-	int id = createBalloon(w+(endGame ? 5 : 10), h+5, -1, BALLOON_TRANSPARENT_COLOR_NS);
+	int id = createBalloon(w+(endGame ? 0 : 5), h, -1, BALLOON_TRANSPARENT_COLOR_NS);
 	Balloon *balloon = &_intBalloons[id];
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[kNormalColor], balloon->surface);
 
