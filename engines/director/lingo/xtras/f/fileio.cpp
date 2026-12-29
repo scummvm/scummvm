@@ -528,14 +528,19 @@ void FileIOXtra::sortNames(Common::StringArray &names) {
 	Common::sort(names.begin(), names.end(), CompareNames());
 }
 
+// "Macintosh HD:", without the separator it is no path
+static bool isMacVolume(const Common::String &path) {
+	return g_director->_dirSeparator == ':' && path.size() > 1 && path.findFirstOf(':') == path.size() - 1;
+}
+
 static bool isDriveRoot(const Common::String &path) {
-	return path.size() <= 3 && path.size() >= 2 && path[1] == ':';
+	return isMacVolume(path) || (path.size() <= 3 && path.size() >= 2 && path[1] == ':');
 }
 
 // Without the separator at the end
 static Common::String trimFolder(const Common::String &path) {
 	Common::String folder = path;
-	while (folder.size() > 1 && folder.lastChar() == g_director->_dirSeparator)
+	while (folder.size() > 1 && folder.lastChar() == g_director->_dirSeparator && !isMacVolume(folder))
 		folder.deleteLastChar();
 	return folder;
 }
@@ -545,6 +550,8 @@ bool FileIOXtra::isVirtualFolder(const Common::String &path) {
 	const Common::String folder = trimFolder(path);
 	if (isCreatedFolder(folder))
 		return true;
+	if (g_director->_dirSeparator == ':')
+		return FileIOXtra::addSeparator(folder).hasPrefixIgnoreCase("Macintosh HD:System Folder:");
 	for (auto &it : specialFolders)
 		if (Common::String(it.path).hasPrefixIgnoreCase(FileIOXtra::addSeparator(folder)))
 			return folder.size() > 2;
@@ -555,6 +562,8 @@ bool FileIOXtra::folderExists(const Common::String &path) {
 	const Common::String folder = trimFolder(path);
 	if (folder.empty() || (isOnDrive(folder, 'A') && isDriveRoot(folder)))
 		return getDriveType(folder) != kDriveMissing;
+	if (isMacVolume(folder))
+		return true;
 	if (isOnDrive(folder, 'F'))
 		return false;
 	if (FileIOXtra::isVirtualFolder(folder))
