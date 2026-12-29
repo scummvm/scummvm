@@ -2313,6 +2313,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	// Changed looks show up with the next updateStage, not only in the next frame
 	if (channel->_widgetDirty)
 		channel->setNeedsDraw();
+
+	if (score->_updatesSprites)
+		channel->updateDrawnBbox();
 }
 
 Datum Lingo::getTheCast(Datum &id1, int field) {

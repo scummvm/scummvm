@@ -800,7 +800,9 @@ void Score::update() {
 			bool prevDis = _disableGoPlayUpdateStage;
 			_disableGoPlayUpdateStage = true;
 
+			_updatesSprites++;
 			_movie->broadcastEvent(kEventPrepareFrame);
+			_updatesSprites--;
 
 			if (!_window->_playbackPaused)
 				runMemberEvents();

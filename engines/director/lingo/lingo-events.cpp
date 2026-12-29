@@ -1109,9 +1109,11 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 				debugC(1, kDebugLingoExec, "Score::createScriptInstances(): Creating script instances for script channel, frames [%d-%d]",
 					_currentFrame->_mainChannels.scriptSpriteInfo.startFrame,
 					_currentFrame->_mainChannels.scriptSpriteInfo.endFrame);
+				_updatesSprites++;
 				_scriptChannelScriptInstance = createScriptInstance(&_currentFrame->_mainChannels.behaviors[0], 0);
 				if (_scriptChannelScriptInstance.type == OBJECT)
 					sendScriptChannelEvent(kEventBeginSprite);
+				_updatesSprites--;
 			}
 		}
 	}
@@ -1141,6 +1143,7 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 		debugC(1, kDebugLingoExec, "Score::createScriptInstances(): Creating script instances for channel %d, %d behaviors, frames [%d-%d]",
 			i + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
 
+		_updatesSprites++;
 		for (uint j = 0; j < sprite->_behaviors.size(); j++) {
 			Datum instance = createScriptInstance(&sprite->_behaviors[j], i);
 
@@ -1158,6 +1161,7 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 		_disableGoPlayUpdateStage = true;
 		_movie->processEvent(kEventBeginSprite, i);
 		_disableGoPlayUpdateStage = prevDis;
+		_updatesSprites--;
 	}
 }
 

@@ -156,6 +156,10 @@ public:
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	Datum createScriptInstance(BehaviorElement *behavior, int channelId);
 
+	// Inside of new, beginSprite and prepareFrame: what Lingo changes counts at once for the
+	// place where a sprite was drawn last
+	int _updatesSprites = 0;
+
 private:
 	bool isWaitingForNextFrame();
 	void updateCurrentFrame();
