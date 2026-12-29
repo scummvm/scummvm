@@ -367,6 +367,11 @@ void InverseTable::fillQuickDraw() {
 		_table[i] = cells[(i >> 11 & 15) << 8 | (i >> 6 & 15) << 4 | (i >> 1 & 15)];
 }
 
+// Director for Windows rounds the colors to 5 bits before version 7
+static inline int roundColor(int value, bool isRounded) {
+	return isRounded ? MIN(value + 4, 255) : value;
+}
+
 const byte *InverseTable::update(const byte *palette, int size, bool isQuickDraw) {
 	if (size == _size && !memcmp(palette, _palette, size * 3))
 		return _table;
@@ -380,7 +385,8 @@ const byte *InverseTable::update(const byte *palette, int size, bool isQuickDraw
 
 	// The one which comes first has an advantage. Later versions for Windows have the
 	// palette the other way around.
-	const bool isReversed = g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 800;
+	const bool isReversed = g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 700;
+	const bool isOldWindows = g_director->hasOldWindowsInks();
 
 	struct Box {
 		int low[3], high[3];
@@ -404,11 +410,12 @@ const byte *InverseTable::update(const byte *palette, int size, bool isQuickDraw
 		return isPainted;
 	};
 
-	for (int i = 0; i < size; i++) {
-		const byte index = isReversed ? size - 1 - i : i;
-		Box &box = boxes[i];
+	for (int i = isOldWindows ? -1 : 0; i < size; i++) {
+		// Before Director 7 the last color comes first, but it doesn't grow first
+		const byte index = i < 0 ? size - 1 : isReversed ? size - 1 - i : i;
+		Box &box = boxes[i < 0 ? size - 1 : i];
 		for (int axis = 0; axis < 3; axis++) {
-			box.low[axis] = box.high[axis] = _palette[index * 3 + axis] >> 3;
+			box.low[axis] = box.high[axis] = roundColor(_palette[index * 3 + axis], isOldWindows) >> 3;
 			box.isLowActive[axis] = box.isHighActive[axis] = true;
 		}
 		paint(box.low, box.high, index);
@@ -462,7 +469,8 @@ uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
 		return d->_wm->findBestColor(r, g, b);
 	if (!inverseTable)
 		inverseTable = d->getInverseTable();
-	return inverseTable[r >> 3 << 10 | g >> 3 << 5 | b >> 3];
+	const bool isRounded = d->hasOldWindowsInks();
+	return inverseTable[roundColor(r, isRounded) >> 3 << 10 | roundColor(g, isRounded) >> 3 << 5 | roundColor(b, isRounded) >> 3];
 }
 
 template <typename T>
@@ -597,9 +605,18 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		decomposeColor(wm, src, rSrc, gSrc, bSrc);
 		decomposeColor(wm, *dst, rDst, gDst, bDst);
 
-		rDst = lerpByte(rSrc, rDst, p->alpha, 255);
-		gDst = lerpByte(gSrc, gDst, p->alpha, 255);
-		bDst = lerpByte(bSrc, bDst, p->alpha, 255);
+		if (p->d->hasOldWindowsInks()) {
+			// The blend has only 7 bits
+			const int blend = (255 - p->alpha) * 128 / 255;
+			rDst = (rSrc * blend + rDst * (128 - blend)) >> 7;
+			gDst = (gSrc * blend + gDst * (128 - blend)) >> 7;
+			bDst = (bSrc * blend + bDst * (128 - blend)) >> 7;
+		} else {
+			rDst = lerpByte(rSrc, rDst, p->alpha, 255);
+			gDst = lerpByte(gSrc, gDst, p->alpha, 255);
+			bDst = lerpByte(bSrc, bDst, p->alpha, 255);
+		}
+
 		*dst = p->findColor(rDst, gDst, bDst);
 		return;
 	}

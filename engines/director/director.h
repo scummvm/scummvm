@@ -257,7 +257,8 @@ public:
 
 	Graphics::Primitives *getInkPrimitives();
 	const byte *getInverseTable();	// For the current palette
-	bool hasQuickDrawInks() const;	// Do the inks calculate like QuickDraw?
+	bool hasQuickDrawInks() const;
+	bool hasOldWindowsInks() const { return getVersion() < 700 && !hasQuickDrawInks(); }	// Do the inks calculate like QuickDraw?
 	uint32 getColorBlack();
 	uint32 getColorWhite();
 
