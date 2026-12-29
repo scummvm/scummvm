@@ -1351,7 +1351,7 @@ static const char *getCoreReadOnly(const Common::String &object) {
 	if (object == "_touches")
 		return " alltouches ";
 	if (object == "_movie")
-		return " fileVersion markerList ";
+		return " fileVersion image markerList ";
 	if (object == "_player")
 		return " scriptingXtraList mediaXtraList toolXtraList transitionXtraList ";
 
@@ -1382,6 +1382,8 @@ Datum CoreObject::getProp(const Common::String &propName) {
 		Movie *movie = g_director->getCurrentMovie();
 		if (propName.equalsIgnoreCase("fileVersion"))
 			return Common::String::format("%d", humanVersion(movie->getCast()->_version));
+		if (propName.equalsIgnoreCase("image"))
+			return g_director->getCurrentWindow()->getProp(propName);
 		if (propName.size() == 1)	// x, y and z of the sensors
 			return Datum(0.0);
 
