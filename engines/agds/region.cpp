@@ -183,9 +183,9 @@ static inline double cross2(double ax, double ay, double bx, double by) {
 // Intersect edge a1->a2 with segment b1->b2.
 // Returns 1 on a proper intersection, 0 when none, -2 when collinear.
 static int segIntersect(Common::Point a1, Common::Point a2,
-                        Common::Point b1, Common::Point b2,
-                        double &tSegOut, double &tEdgeOut,
-                        Common::Point &hit) {
+						Common::Point b1, Common::Point b2,
+						double &tSegOut, double &tEdgeOut,
+						Common::Point &hit) {
 	double rx = a2.x - a1.x, ry = a2.y - a1.y;
 	double sx = b2.x - b1.x, sy = b2.y - b1.y;
 	double denom = cross2(rx, ry, sx, sy);
@@ -257,15 +257,27 @@ bool Region::snapSpiral(Common::Point &p, int maxRadius) const {
 	for (int radius = 1; radius <= maxRadius; ++radius) {
 		for (int dx = -radius; dx <= radius; ++dx) {
 			Common::Point c(p.x + dx, p.y + radius);
-			if (walkPointInside(c) > 0) { p = c; return true; }
+			if (walkPointInside(c) > 0) {
+				p = c;
+				return true;
+			}
 			c = Common::Point(p.x + dx, p.y - radius);
-			if (walkPointInside(c) > 0) { p = c; return true; }
+			if (walkPointInside(c) > 0) {
+				p = c;
+				return true;
+			}
 		}
 		for (int dy = -radius + 1; dy <= radius - 1; ++dy) {
 			Common::Point c(p.x + radius, p.y + dy);
-			if (walkPointInside(c) > 0) { p = c; return true; }
+			if (walkPointInside(c) > 0) {
+				p = c;
+				return true;
+			}
 			c = Common::Point(p.x - radius, p.y + dy);
-			if (walkPointInside(c) > 0) { p = c; return true; }
+			if (walkPointInside(c) > 0) {
+				p = c;
+				return true;
+			}
 		}
 	}
 	return false;
@@ -280,8 +292,14 @@ bool Region::lineStepUntilInside(Common::Point &p, int dx, int dy) const {
 	int err = (adx > ady ? adx : -ady) / 2;
 	for (int i = 0; i < 200; ++i) {
 		int e = err;
-		if (e > -adx) { err -= ady; x += sx; }
-		if (e < ady)  { err += adx; y += sy; }
+		if (e > -adx) {
+			err -= ady;
+			x += sx;
+		}
+		if (e < ady) {
+			err += adx;
+			y += sy;
+		}
 		if (walkPointInside(Common::Point(x, y)) > 0) {
 			p = Common::Point(x, y);
 			return true;
@@ -305,8 +323,10 @@ bool Region::snapToNearestEdge(Common::Point &p, bool &onVertex) const {
 			double ex = v1.x - v0.x, ey = v1.y - v0.y;
 			double len2 = ex * ex + ey * ey;
 			double t = len2 > 0 ? ((p.x - v0.x) * ex + (p.y - v0.y) * ey) / len2 : 0.0;
-			if (t > 0.95) t = 1.0;
-			if (t < 0.05) t = 0.0;
+			if (t > 0.95)
+				t = 1.0;
+			if (t < 0.05)
+				t = 0.0;
 			Common::Point cand((int16)(v0.x + t * ex + 0.5), (int16)(v0.y + t * ey + 0.5));
 			double d = distSq(p, cand);
 			if (d < best) {
@@ -350,7 +370,7 @@ static bool grazeIsWalkable(const Region &rgn, Common::Point hit, Common::Point 
 }
 
 static void collectCrossings(const Region &rgn, Common::Point from, Common::Point to,
-                             Common::Array<WalkCrossing> &out) {
+							 Common::Array<WalkCrossing> &out) {
 	for (uint r = 0; r < rgn.regions.size(); ++r) {
 		const Region::PointsType &poly = rgn.regions[r];
 		uint n = poly.size();
@@ -405,8 +425,14 @@ static bool bresenhamInside(const Region &rgn, Common::Point a, Common::Point b)
 	int err = (adx > ady ? adx : -ady) / 2;
 	while (x != b.x || y != b.y) {
 		int e = err;
-		if (e > -adx) { err -= ady; x += sx; }
-		if (e < ady)  { err += adx; y += sy; }
+		if (e > -adx) {
+			err -= ady;
+			x += sx;
+		}
+		if (e < ady) {
+			err += adx;
+			y += sy;
+		}
 		if (rgn.walkPointInside(Common::Point(x, y)) < 0)
 			return false;
 	}
@@ -425,7 +451,7 @@ static bool anyCrossing(const Region &rgn, Common::Point a, Common::Point b) {
 			if (segIntersect(poly[i], poly[(i + 1) % n], a, b, tSeg, tEdge, hit) != 1)
 				continue;
 			if ((distSq(hit, poly[i]) < 4.0 || distSq(hit, poly[(i + 1) % n]) < 4.0) &&
-			    grazeIsWalkable(rgn, hit, b))
+				grazeIsWalkable(rgn, hit, b))
 				continue;
 			return true;
 		}
@@ -444,8 +470,8 @@ static void straightenPath(const Region &rgn, Common::Array<Common::Point> &path
 		for (uint i = 1; i + 1 < path.size(); ++i) {
 			Common::Point a = path[i - 1], b = path[i], c = path[i + 1];
 			bool drop = distSq(a, b) < 4.0 || distSq(b, c) < 4.0 || distSq(a, c) < 4.0 ||
-			            collinear(a, b, c) ||
-			            (!anyCrossing(rgn, a, c) && bresenhamInside(rgn, a, c));
+						collinear(a, b, c) ||
+						(!anyCrossing(rgn, a, c) && bresenhamInside(rgn, a, c));
 			if (drop) {
 				path.remove_at(i);
 				changed = true;
@@ -456,8 +482,7 @@ static void straightenPath(const Region &rgn, Common::Array<Common::Point> &path
 }
 
 static const int kDirStep[8][2] = {
-	{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}
-};
+	{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
 
 static void nudgeCornersInside(const Region &rgn, Common::Array<Common::Point> &path) {
 	for (uint i = 0; i < path.size(); ++i) {
@@ -467,7 +492,7 @@ static void nudgeCornersInside(const Region &rgn, Common::Array<Common::Point> &
 		int count = 0;
 		for (int k = 0; k < 8; ++k) {
 			inside[k] = rgn.walkPointInside(
-			                Common::Point(path[i].x + kDirStep[k][0], path[i].y + kDirStep[k][1])) > 0;
+							Common::Point(path[i].x + kDirStep[k][0], path[i].y + kDirStep[k][1])) > 0;
 			if (inside[k])
 				count++;
 		}
@@ -499,8 +524,8 @@ static double pathLength(const Common::Array<Common::Point> &path) {
 }
 
 static void detourAroundPolygon(const Region &rgn, const WalkCrossing &entry,
-                                const WalkCrossing &exit,
-                                Common::Array<Common::Point> &path) {
+								const WalkCrossing &exit,
+								Common::Array<Common::Point> &path) {
 	const Region::PointsType &poly = rgn.regions[entry.poly];
 	int n = poly.size();
 
@@ -541,7 +566,7 @@ static void detourAroundPolygon(const Region &rgn, const WalkCrossing &entry,
 } // anonymous namespace
 
 bool Region::buildWalkPath(Common::Array<Common::Point> &path,
-                           Common::Point from, Common::Point to) const {
+						   Common::Point from, Common::Point to) const {
 	path.clear();
 	if (walkPointInside(from) < 1 || walkPointInside(to) < 1)
 		return false;
