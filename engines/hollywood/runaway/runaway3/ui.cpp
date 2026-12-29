@@ -565,7 +565,7 @@ Common::U32String RunawayEngine::command() const {
 			const byte a = MIN(_held, _spot);
 			const byte b = MAX(_held, _spot);
 			// The hammer overrides the torch caption but not its response.
-			const byte tool = _held == kHammer && _spot == kBlowtorch ? kHammer : chapter6CombinationItem(_spot);
+			const byte tool = _held == kHammer && _spot == kBlowtorch ? _held : chapter6CombinationItem(_spot);
 			const bool held = tool == _held;
 			if (a == kRubble && b == kHammer && _state.flags[kTestedRubble])
 				custom = _strings.caption(6, 0, 30, 38);
