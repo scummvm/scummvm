@@ -1114,11 +1114,13 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			nargs = 1;
 		}
 
+		// Only the handler, not the rest of a script which caused the event
+		const int frame = state->callstack.size();
 		for (uint i = 0; args && i < args->size(); i++, nargs++)
 			push((*args)[i]);
 
 		LC::call(script->_eventHandlers[event], nargs, false);
-		bool res = execute();
+		bool res = execute(frame);
 
 		if (_state == state) {
 			state->currentChannelId = prevChannelId;
