@@ -33,8 +33,8 @@
  * - It has no crashes: Director ends if the deactivationParameters or the
  *   dragParameters are set before initialize().
  *
- * The data of a member can be a HKE file, then initialize() makes its bodies. The movement was
- * only compared with Director for files made for the tests.
+ * The data of a member can be a HKE file, then initialize() makes its bodies. They move like in
+ * Director up to the last bit, apart from the difference above.
  *
  *************************************/
 
@@ -110,6 +110,22 @@ struct HavokAction {
 
 typedef Common::SharedPtr<HavokAction> HavokActionPtr;
 
+// What is done in each step, one after the other, so each one sees what the ones before it did
+struct HavokTask {
+	enum Type {
+		kAction,
+		kDrag,
+		kHandlers,		// The ones of registerStepCallback()
+		kCorrector,
+		kNothing		// Every world has such a one, it counts for the order
+	};
+	Type type;
+	HavokActionPtr action;
+	const HavokBody *body = nullptr;	// Of a kCorrector
+
+	HavokTask(Type t = kNothing) : type(t) {}
+};
+
 // A handler which wants to know about collisions of a body
 struct HavokInterest {
 	Common::String name, other;	// Without the other one it is for all
@@ -130,7 +146,7 @@ struct HavokCollision {
 // Everything in it is in meters, only Lingo has the units of the 3D world. The rounding of this
 // already decides which corner of a box touches first.
 struct HavokWorld : public PhysicsSpace {
-	HavokWorld(HavokXtraCastMember *owner, double unit) : PhysicsSpace(kPhysicsExplicit), scale(unit), member(owner) {}
+	HavokWorld(HavokXtraCastMember *owner, double unit) : PhysicsSpace(kPhysicsExplicit), scale(unit), member(owner) { tasks.resize(1); }
 
 	const double scale;		// The meters of a unit
 	Vec toMeters(const Vec &vector) const { return Vec(vector.x() * scale, vector.y() * scale, vector.z() * scale); }
@@ -141,7 +157,7 @@ struct HavokWorld : public PhysicsSpace {
 	CastMemberID modelsID;	// The member which has them
 	Common::Array<HavokBodyPtr> bodies;	// The ones Lingo knows, in its order. The ones without a model are missing.
 	Common::Array<HavokActionPtr> actions;
-	uint actionsBeforeDrag = 0;	// The order of a file matters, as each action sees what the ones before it did
+	Common::Array<Common::Array<HavokTask>> tasks;	// For each collection, the ones of Lingo are in the first one
 	Common::Array<HavokInterest> interests;	// Who is told
 	Common::Array<HavokInterest> filters;	// Which contacts are reported, can outlive the interest
 	Common::Array<HavokCollision> collisions;	// Of the last step() from Lingo
@@ -159,7 +175,11 @@ struct HavokWorld : public PhysicsSpace {
 	void addBody(const HavokBodyPtr &body);
 	void addFile(const HavokFile &file);
 	void removeBody(const PhysicsBodyPtr &body);
+	void addAction(const HavokActionPtr &action, uint collection = 0);
 	void removeAction(uint index);
+	void addTask(const HavokTask &task, uint collection = 0);
+	void addLastTasks(bool hasDrag);
+	void enableCorrector(HavokBody &body, bool isEnabled);
 	void removeInterest(uint index, const Common::String &name);
 	void removeAll();
 	void setCollision(const PhysicsBody &a, const PhysicsBody &b, bool isEnabled);
@@ -168,9 +188,8 @@ struct HavokWorld : public PhysicsSpace {
 
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
-	void applyActions(float step) override;
-	void applyForces(float step) override;
-	void pull(uint first, uint end, float step);	// Springs and dashpots
+	void applyActions(uint collection, float step) override;
+	void callHandlers(float now);
 	void applyDrag();
 	void applySpring(HavokAction &action);
 
@@ -291,7 +310,13 @@ static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::B
 }
 
 void HavokWorld::addFile(const HavokFile &file) {
-	_isRungeKutta = file.isRungeKutta;
+	if (!file.collections.empty()) {
+		tasks.resize(file.collections.size());
+		_areRungeKutta.clear();
+		for (auto &it : file.collections)
+			_areRungeKutta.push_back(it.isRungeKutta);
+	}
+
 	for (auto &it : file.bodies) {
 		HavokBodyPtr body(new HavokBody());
 		setShapes(*body, file, it);
@@ -300,6 +325,7 @@ void HavokWorld::addFile(const HavokFile &file) {
 		if (node >= 0 && models->_nodes[node]->type == kW3DNodeModel)
 			body->model = models->_nodes[node];
 		body->name = it.name;
+		body->collection = it.collection;
 		body->friction = it.friction;
 		body->restitution = it.restitution;
 		body->linearVelocity = it.linearVelocity;
@@ -332,8 +358,13 @@ void HavokWorld::addFile(const HavokFile &file) {
 			setCollision(*a, *b, false);
 	}
 
-	for (uint n = 0; n < file.actions.size(); n++) {
-		const HavokFile::Action &it = file.actions[n];
+	for (auto &it : file.actions) {
+		if (it.type == HavokFile::Action::kDrag) {
+			for (uint i = 0; i < tasks.size(); i++)
+				addTask(HavokTask(HavokTask::kDrag), i);
+			continue;
+		}
+
 		static const HavokActionType types[] = { kHavokSpring, kHavokLinearDashpot, kHavokAngularDashpot };
 		HavokActionPtr action(new HavokAction());
 		action->type = types[it.type];
@@ -350,13 +381,67 @@ void HavokWorld::addFile(const HavokFile &file) {
 		action->restLength = it.restLength;
 		action->onCompression = it.onCompression;
 		action->onExtension = it.onExtension;
-		if (!action->bodies[0])
-			continue;
 
-		actions.push_back(action);
-		if (n < file.actionsBeforeDrag)
-			actionsBeforeDrag++;
+		if (action->bodies[0])
+			addAction(action, it.collection);
 	}
+
+	addLastTasks(!file.hasDrag);
+}
+
+// Director sorts them by a priority which is always the same. A short list keeps its order, but parts
+// of a longer one are turned around each time.
+static void sortTasks(Common::Array<HavokTask> &tasks, uint start, uint end) {
+	if (end - start <= 16)
+		return;
+	uint middle = start;
+	for (uint last = end - 1; last > middle; last--)
+		SWAP(tasks[middle++], tasks[last]);
+	sortTasks(tasks, start, middle);
+	sortTasks(tasks, middle, end);
+}
+
+void HavokWorld::addTask(const HavokTask &task, uint collection) {
+	tasks[collection].push_back(task);
+	sortTasks(tasks[collection], 0, tasks[collection].size());
+}
+
+// Without a drag in the file there is one which does nothing until Lingo changes it
+void HavokWorld::addLastTasks(bool hasDrag) {
+	addTask(HavokTask(HavokTask::kNothing));
+	if (hasDrag)
+		addTask(HavokTask(HavokTask::kDrag));
+	addTask(HavokTask(HavokTask::kHandlers));
+}
+
+void HavokWorld::addAction(const HavokActionPtr &action, uint collection) {
+	actions.push_back(action);
+	HavokTask task(HavokTask::kAction);
+	task.action = action;
+	addTask(task, collection);
+}
+
+void HavokWorld::enableCorrector(HavokBody &body, bool isEnabled) {
+	if (body.corrector.isEnabled == isEnabled)
+		return;
+
+	body.corrector.isEnabled = isEnabled;
+
+	if (isEnabled) {
+		HavokTask task(HavokTask::kCorrector);
+		task.body = &body;
+		addTask(task);
+		return;
+	}
+
+	for (uint i = 0; i < tasks[0].size(); i++) {
+		if (tasks[0][i].type == HavokTask::kCorrector && tasks[0][i].body == &body) {
+			tasks[0].remove_at(i);
+			break;
+		}
+	}
+
+	sortTasks(tasks[0], 0, tasks[0].size());
 }
 
 int HavokWorld::findAction(HavokActionType type, const Common::String &name) const {
@@ -378,13 +463,22 @@ void HavokWorld::removeInterest(uint index, const Common::String &name) {
 }
 
 void HavokWorld::removeAction(uint index) {
+	for (auto &list : tasks) {
+		for (uint i = 0; i < list.size(); i++) {
+			if (list[i].action == actions[index]) {
+				list.remove_at(i);
+				sortTasks(list, 0, list.size());
+				break;
+			}
+		}
+	}
+
 	actions[index]->isRemoved = true;
 	actions.remove_at(index);
-	if (index < actionsBeforeDrag)
-		actionsBeforeDrag--;
 }
 
 void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
+	enableCorrector(*body.staticCast<HavokBody>(), false);
 	body->isRemoved = true;
 	for (int i = _bodies.size() - 1; i >= 0; i--)
 		if (_bodies[i] == body)
@@ -587,33 +681,49 @@ static void callScript(const Common::String &handler, const Datum &script, const
 	g_lingo->executeHandler(handler, 2);
 }
 
-void HavokWorld::applyActions(float step) {
-	applyForces(step);
-	for (auto &it : _bodies)
-		applyCorrector(*it.staticCast<HavokBody>());
-}
-
-// Also at the places which the method of Runge and Kutta tries
-void HavokWorld::applyForces(float step) {
-	pull(0, actionsBeforeDrag, step);
-	applyDrag();
+void HavokWorld::applyActions(uint collection, float step) {
+	const float now = time + step;
+	step = now - time;	// The rounding of the time makes it a bit longer or shorter
 
 	// The handlers can do anything, also end this world
+	const Common::Array<HavokTask> list = tasks[collection];
+	for (auto &task : list) {
+		switch (task.type) {
+		case HavokTask::kAction:
+			if (task.action->isRemoved)
+				break;
+
+			if (task.action->type == kHavokSpring)
+				applySpring(*task.action);
+			else
+				applyDashpot(*task.action, step);
+			break;
+
+		case HavokTask::kDrag:
+			applyDrag();
+			break;
+
+		case HavokTask::kHandlers:
+			callHandlers(now);
+			break;
+
+		case HavokTask::kCorrector:
+			for (auto &it : _bodies)
+				if (it.get() == task.body)
+					applyCorrector(*it.staticCast<HavokBody>());
+			break;
+
+		default:
+			break;
+		}
+	}
+}
+
+void HavokWorld::callHandlers(float now) {
 	const Common::Array<HavokCallback> callbacks = member->_stepCallbacks;
 	for (auto &it : callbacks)
 		if (!member->_isEnding)
-			callScript(it.handler, it.script, Datum(time + step));
-
-	pull(actionsBeforeDrag, actions.size(), step);
-}
-
-void HavokWorld::pull(uint first, uint end, float step) {
-	for (uint i = first; i < end; i++) {
-		if (actions[i]->type == kHavokSpring)
-			applySpring(*actions[i]);
-		else
-			applyDashpot(*actions[i], step);
-	}
+			callScript(it.handler, it.script, Datum(now));
 }
 
 void HavokWorld::applyDrag() {
@@ -1078,7 +1188,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 				if (integer == 0)
 					corrector.hasTarget = false;
 				if (integer == 0 || integer == 1)
-					corrector.isEnabled = integer == 1;
+					_world->enableCorrector(body, integer == 1);
 			} else {
 				(prop == kCorrectorLevel ? corrector.level : corrector.maxTries) = integer;
 			}
@@ -1634,6 +1744,8 @@ void HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models, 
 	_world->models = models;
 	_world->_tolerance = tolerance * scale;
 	_world->_gravity = Vec(0, 0, -9.81f);
+	if (!hasFile())
+		_world->addLastTasks(true);
 }
 
 bool HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models) {
@@ -1918,7 +2030,7 @@ static void m_makeAction(int nargs) {
 		action->type = type;
 		if (type == kHavokSpring)
 			action->damping = 0.5f;
-		world->actions.push_back(action);
+		world->addAction(action);
 		result = Datum(new HavokActionObject(world, action));
 	}
 

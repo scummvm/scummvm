@@ -318,6 +318,7 @@ static void readBody(HavokReader &reader, int version, HavokFile &file) {
 	reader.expect("END_RIGID_BODY");
 	if (body.primitives.empty())
 		reader.fail();
+	body.collection = file.collections.size() - 1;
 	file.bodies.push_back(body);
 }
 
@@ -335,9 +336,11 @@ static void readCollection(HavokReader &reader, int version, HavokFile &file) {
 		return;
 	}
 
-	reader.readString();
+	HavokFile::Collection collection;
+	collection.name = reader.readString();
 	reader.expect("ODE_SOLVER");
-	file.isRungeKutta = reader.readKeyword(solvers) == solvers[1];
+	collection.isRungeKutta = reader.readKeyword(solvers) == solvers[1];
+	file.collections.push_back(collection);
 	reader.readFloat("REFRESH_RATE");
 
 	while (reader.accept("BEGIN_RIGID_BODY"))
@@ -360,15 +363,19 @@ static void readAction(HavokReader &reader, int version, HavokFile &file) {
 
 	if (type == types[3]) {
 		file.hasDrag = true;
-		file.actionsBeforeDrag = file.actions.size();
+		action.type = HavokFile::Action::kDrag;
 		file.drag[0] = reader.readFloat("LINEAR_DRAG");
 		file.drag[1] = reader.readFloat("ANGULAR_DRAG");
 
 		reader.expect("END_ACTION");
+		file.actions.push_back(action);
 		return;
 	}
 
-	reader.readString("COLLECTION");
+	const Common::String collection = reader.readString("COLLECTION");
+	for (uint i = 0; i < file.collections.size(); i++)
+		if (file.collections[i].name == collection)
+			action.collection = i;
 
 	if (type == types[4]) {	// Director does not use the values
 		reader.readFloat("ENERGY");

@@ -1372,6 +1372,7 @@ void PhysicsBody::updateWorld() {
 PhysicsSpace::PhysicsSpace(PhysicsMethod method) : _method(method) {
 	if (method == kPhysicsExplicit)
 		_finder.reset(new ContactFinder(*this));
+	_areRungeKutta.push_back(false);
 }
 
 PhysicsSpace::~PhysicsSpace() {
@@ -2213,18 +2214,17 @@ void PhysicsSpace::updateActivity() {
 	_finder->updateActivity();
 }
 
-void PhysicsSpace::resetForces() {
-	for (auto &body : _bodies) {
-		if (body->canMove() && body->isActive) {
-			body->force = _gravity * body->mass;
-			body->torque = Vec();
-		}
-	}
+// The bodies have lost their forces when they moved
+void PhysicsSpace::addForces(uint collection, float time) {
+	for (auto &body : _bodies)
+		if (body->collection == collection && body->isMoving && body->isActive)
+			body->force += _gravity * body->mass;
+	applyActions(collection, time);
 }
 
-void PhysicsSpace::moveBodies(float time) {
+void PhysicsSpace::moveBodies(uint collection, float time) {
 	for (auto &body : _bodies) {
-		if (!body->canMove() || !body->isActive)
+		if (body->collection != collection || !body->isMoving)
 			continue;
 
 		body->turn(body->linearVelocity, body->angularVelocity, time);
@@ -2233,6 +2233,7 @@ void PhysicsSpace::moveBodies(float time) {
 
 		// The Xtra does not turn the torque into the space of the body
 		body->angularVelocity += body->applyLocalInverseInertia(body->torque) * time;
+		body->force = body->torque = Vec();
 	}
 }
 
@@ -2274,16 +2275,21 @@ void PhysicsBody::getStateChange(float *change) const {
 	}
 }
 
-// The method of Runge and Kutta: looks at the forces of four places
-void PhysicsSpace::moveBodiesExactly(float time) {
+// The method of Runge and Kutta: looks at the forces of four places. Here a pinned body never moves.
+void PhysicsSpace::moveBodiesExactly(uint collection, float time) {
 	struct Move {
 		PhysicsBody *body;
 		float start[PhysicsBody::kStateSize], changes[4][PhysicsBody::kStateSize];
 	};
 
 	Common::Array<Move> moves;
+	bool isAsleep = true;
 	for (auto &body : _bodies) {
-		if (!body->canMove() || !body->isActive || body->mass == 0)
+		if (body->collection != collection || !body->isMoving)
+			continue;
+
+		isAsleep = false;
+		if (body->isPinned || body->mass == 0)
 			continue;
 
 		Move move;
@@ -2292,6 +2298,9 @@ void PhysicsSpace::moveBodiesExactly(float time) {
 		body->getStateChange(move.changes[0]);
 		moves.push_back(move);
 	}
+
+	if (isAsleep)
+		return;	// Without looking at the forces, the handlers of the steps notice it
 
 	const float times[3] = { time * 0.5f, time * 0.5f, time }, third = time * 0.33333334f;
 	float state[PhysicsBody::kStateSize];
@@ -2302,8 +2311,7 @@ void PhysicsSpace::moveBodiesExactly(float time) {
 			move.body->setState(state);
 		}
 
-		resetForces();
-		applyForces(times[step]);
+		addForces(collection, times[step]);
 		for (auto &move : moves)
 			move.body->getStateChange(move.changes[step + 1]);
 	}
@@ -2323,27 +2331,29 @@ void PhysicsSpace::stepExplicit(float time) {
 	_finder->updateActivity();
 
 	for (auto &body : _bodies) {
-		const bool isMoving = body->canMove() && body->isActive;
+		body->isMoving = !body->isFixed && body->isActive;
 		body->fromPosition = body->position;
 		body->fromRotation = body->rotation;
 		body->fromMassPoint = body->getMassPoint();
-		body->fromLinearVelocity = isMoving ? body->linearVelocity : Vec();
-		body->fromAngularVelocity = isMoving ? body->angularVelocity : Vec();
+		body->fromLinearVelocity = body->isMoving ? body->linearVelocity : Vec();
+		body->fromAngularVelocity = body->isMoving ? body->angularVelocity : Vec();
 		body->duration = time;
 		body->moved = 1;
 	}
 
-	if (_isRungeKutta)
-		moveBodiesExactly(time);
-	else
-		moveBodies(time);
+	for (uint i = 0; i < _areRungeKutta.size(); i++) {
+		if (_areRungeKutta[i])
+			moveBodiesExactly(i, time);
+		else
+			moveBodies(i, time);
+	}
 
-	resetForces();
 	_finder->updateActivity();
 	_finder->find(_contacts);
 
-	// They see the bodies where they touch
-	applyActions(time);
+	// The actions see the bodies where they touch
+	for (uint i = 0; i < _areRungeKutta.size(); i++)
+		addForces(i, time);
 	bounce();
 }
 

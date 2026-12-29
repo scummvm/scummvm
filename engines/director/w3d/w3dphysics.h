@@ -106,6 +106,7 @@ struct PhysicsBody {
 	bool isPinned = false;
 	bool isActive = true;
 	bool isRemoved = false;		// Lingo may still have it
+	uint collection = 0;		// Only for Havok
 
 	Math::Vector3d position;	// Of the model, not of the center of mass
 	Math::Quaternion rotation;
@@ -127,7 +128,8 @@ struct PhysicsBody {
 	Math::Quaternion fromRotation;
 	float duration = 0;
 	float moved = 1;		// The part of it which is done
-	bool isKnown = false, wasActive = false;	// By the ContactFinder
+	bool isKnown = false, wasActive = true;	// By the ContactFinder
+	bool isMoving = false;	// Was active when the step began
 
 	void setShape(const Common::SharedPtr<PhysicsShape> &newShape);
 	void setInertia(const Math::Matrix3 &newInertia);
@@ -250,7 +252,8 @@ public:
 	Common::Array<PhysicsBodyPtr> _bodies;
 	Math::Vector3d _gravity;
 	float _tolerance = 0;	// Only used by kPhysicsExplicit
-	bool _isRungeKutta = false;	// The same: the more exact way to move the bodies
+	// The same: which collections of bodies are moved in the more exact way
+	Common::Array<bool> _areRungeKutta;
 	Common::Array<PhysicsContact> _contacts;	// Of the last step
 
 	void step(float time);
@@ -266,10 +269,9 @@ protected:
 	virtual bool canCollide(const PhysicsBody &a, const PhysicsBody &b) { return true; }
 	// Changes the velocities and the forces of the next step when the bodies are where they
 	// want to go, only used by kPhysicsExplicit
-	virtual void applyActions(float time) {}
-	// Adds to the forces of the next step
+	virtual void applyActions(uint collection, float time) {}
+	// Adds to the forces of the next step, this and the next one are only used by kPhysicsImplicit
 	virtual void applyForces(float step) {}
-	// Only used by kPhysicsImplicit
 	virtual bool isResting(PhysicsBody &body, float time) { return false; }
 
 private:
@@ -283,9 +285,9 @@ private:
 
 	// Of kPhysicsExplicit
 	void stepExplicit(float time);
-	void moveBodies(float time);
-	void moveBodiesExactly(float time);
-	void resetForces();
+	void moveBodies(uint collection, float time);
+	void moveBodiesExactly(uint collection, float time);
+	void addForces(uint collection, float time);
 	void bounce();
 
 	const PhysicsMethod _method;

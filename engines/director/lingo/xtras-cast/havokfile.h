@@ -58,6 +58,7 @@ struct HavokFile {
 		Math::Quaternion rotation;
 		Math::Vector3d translation, linearVelocity, angularVelocity;
 		bool hasNoCollisions, isActive;
+		uint collection;
 		Math::Vector3d displacement;	// From the place of the model to the center of mass
 		Common::Array<Primitive> primitives;
 	};
@@ -65,9 +66,11 @@ struct HavokFile {
 		enum Type {
 			kSpring,
 			kDashpot,
-			kAngularDashpot
+			kAngularDashpot,
+			kDrag			// Of all bodies
 		};
 		Type type;
+		uint collection = 0;
 		Common::String name;
 		Common::String bodies[2];		// The second one can be missing
 		Math::Vector3d points[2];		// From the center of mass, or of the world if there is no body
@@ -82,9 +85,7 @@ struct HavokFile {
 	float scale = 1;	// The meters of a unit
 	Math::Vector3d gravity;
 	float tolerance = 0.1f;
-	bool isRungeKutta = false;
 	bool hasDrag = false;
-	uint actionsBeforeDrag = 0;
 	float drag[2] = { 0, 0 };	// Linear and angular
 	struct Geometry {
 		Common::Array<Math::Vector3d> points;
@@ -92,6 +93,11 @@ struct HavokFile {
 	};
 	Common::Array<Geometry> geometries;
 	Common::Array<Common::String> geometryNames;
+	struct Collection {
+		Common::String name;
+		bool isRungeKutta = false;
+	};
+	Common::Array<Collection> collections;	// The bodies of each one are moved in the same way
 	Common::Array<Body> bodies;
 	Common::Array<Action> actions;
 	Common::Array<Pair> disabledPairs;
