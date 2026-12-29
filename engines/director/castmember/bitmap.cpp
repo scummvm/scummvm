@@ -477,14 +477,9 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		if (dstBpp == 1) {
 			// ScummVM using 8-bit video
 
-			if (srcBpp > 1) {
-
-				_ditheredImg = _picture->_surface.convertTo(g_director->_wm->_pixelformat, nullptr, 0, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
-
+			_ditheredImg = getDitherImg();
+			if (srcBpp > 1)
 				pal = g_director->_wm->getPalette();
-			} else if (srcBpp == 1) {
-				_ditheredImg = getDitherImg();
-			}
 		} else {
 			// ScummVM using RGB video
 			if (srcBpp > 1 && srcFmt != dstFmt) {
@@ -596,6 +591,15 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 	const byte *dstPalette = targetBpp == 1 ? currentPalette->palette : nullptr;
 	int dstPaletteCount = targetBpp == 1 ? currentPalette->length : 0;
 
+	const auto convert = [&](const byte *palette, int count) {
+		if (targetBpp > 1)
+			return _picture->_surface.convertTo(g_director->_wm->_pixelformat, palette, count);
+
+		// Linked pictures are converted when they are loaded
+		const bool isDithered = (_updateFlags & kFlagDither) && !_external && g_director->getVersion() >= 700;
+		return g_director->mapToPalette(_picture->_surface, palette, count, dstPalette, dstPaletteCount, isDithered);
+	};
+
 	// First, check if the palettes are different
 	switch (_bitsPerPixel) {
 	// 1bpp - this is preconverted to 0x00 and 0xff, change nothing.
@@ -607,7 +611,7 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 	case 4:
 		{
 			const PaletteV4 srcPal = g_director->getSmallPalette(_bitsPerPixel, castPaletteId);
-			dither = _picture->_surface.convertTo(g_director->_wm->_pixelformat, srcPal.palette, srcPal.length, dstPalette, dstPaletteCount, Graphics::kDitherNaive);
+			dither = convert(srcPal.palette, srcPal.length);
 		}
 		break;
 	// 8bpp - if using a different palette, and we're not doing a color cycling operation, convert using nearest colour matching
@@ -623,7 +627,7 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 			// use the score palette
 			const byte *palPtr = currentPalette->palette;
 			int palCount = currentPalette->length;
-			dither = _picture->_surface.convertTo(g_director->_wm->_pixelformat, palPtr, palCount, dstPalette, dstPaletteCount, Graphics::kDitherNaive);
+			dither = convert(palPtr, palCount);
 			break;
 		}
 		if (_external || (targetBpp != 1) || (castPaletteId != currentPaletteId && !isColorCycling)) {
@@ -636,10 +640,12 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 			// but in the wrong palette order.
 			const byte *palPtr = _external ? _picture->_palette : srcPal.palette;
 			int palCount = _external ? _picture->getPaletteCount() : srcPal.length;
-			dither = _picture->_surface.convertTo(g_director->_wm->_pixelformat, palPtr, palCount, dstPalette, dstPaletteCount, Graphics::kDitherNaive);
+			dither = convert(palPtr, palCount);
 		}
 		break;
 	default:
+		if (targetBpp == 1)
+			dither = convert(nullptr, 0);
 		break;
 	}
 
@@ -647,8 +653,8 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 		// Save the palette ID so we can check if a redraw is required
 		_ditheredTargetClut = currentPaletteId;
 
-		if (!_external && targetBpp == 1) {
-			// Finally, the first and last colours in the palette are special. No matter what the palette remap
+		if (!_external && targetBpp == 1 && _picture->_surface.format.bytesPerPixel == 1 && g_director->getVersion() < 700) {
+			// Finally, before Director 7 the first and last colours in the palette are special. No matter what the palette remap
 			// does, we need to scrub those to be the same.
 			const Graphics::Surface *src = &_picture->_surface;
 			for (int y = 0; y < src->h; y++) {

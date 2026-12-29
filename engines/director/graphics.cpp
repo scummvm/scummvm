@@ -522,6 +522,34 @@ const byte *DirectorEngine::getInverseTable() {
 	return _inverseTable.update(_currentPalette, _currentPaletteLength, hasQuickDrawInks());
 }
 
+Graphics::Surface *DirectorEngine::mapToPalette(const Graphics::Surface &source, const byte *sourcePalette, int sourceCount, const byte *palette, int count, bool isDithered) {
+	static InverseTable inverseTable;
+	const byte *table = inverseTable.update(palette, count, hasQuickDrawInks());
+	const bool isRounded = hasOldWindowsInks();
+	ColorDither dither(source.w, table, palette);
+
+	Graphics::Surface *result = new Graphics::Surface();
+	result->create(source.w, source.h, Graphics::PixelFormat::createFormatCLUT8());
+
+	for (int y = 0; y < source.h; y++) {
+		for (int x = 0; x < source.w; x++) {
+			const uint32 pixel = source.getPixel(x, y);
+			byte color[3] = {};
+			if (source.format.bytesPerPixel > 1)
+				source.format.colorToRGB(pixel, color[0], color[1], color[2]);
+			else if ((int)pixel < sourceCount)
+				memcpy(color, sourcePalette + pixel * 3, 3);
+
+			if (isDithered)
+				result->setPixel(x, y, dither.convert(x, color[0] << 16 | color[1] << 8 | color[2]));
+			else
+				result->setPixel(x, y, table[roundColor(color[0], isRounded) >> 3 << 10 | roundColor(color[1], isRounded) >> 3 << 5 | roundColor(color[2], isRounded) >> 3]);
+		}
+	}
+
+	return result;
+}
+
 // Later versions draw all inks themselves
 bool DirectorEngine::hasQuickDrawInks() const {
 	return getVersion() < 700 && (getPlatform() == Common::kPlatformMacintosh || getPlatform() == Common::kPlatformPippin);

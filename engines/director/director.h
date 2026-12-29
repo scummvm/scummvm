@@ -275,6 +275,8 @@ public:
 
 	Graphics::Primitives *getInkPrimitives();
 	const byte *getInverseTable();	// For the current palette
+	// Pictures get the colors of this palette when they are drawn at 8 bits. The caller deletes the surface.
+	Graphics::Surface *mapToPalette(const Graphics::Surface &source, const byte *sourcePalette, int sourceCount, const byte *palette, int count, bool isDithered);
 	bool hasQuickDrawInks() const;
 	bool hasOldWindowsInks() const { return getVersion() < 700 && !hasQuickDrawInks(); }	// Do the inks calculate like QuickDraw?
 	uint32 getColorBlack();
