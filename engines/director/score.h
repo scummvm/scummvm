@@ -208,6 +208,7 @@ public:
 	// Inside of new, beginSprite and prepareFrame: what Lingo changes counts at once for the
 	// place where a sprite was drawn last
 	int _updatesSprites = 0;
+	LEvent _frameEvent = kEventNone;	// enterFrame or exitFrame while it is being sent
 
 private:
 	void enterNextFrame(bool isInEvent = false);

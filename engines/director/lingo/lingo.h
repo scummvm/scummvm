@@ -372,7 +372,6 @@ struct LingoState {
 	Datum me;								// current me object
 	StackData stack;
 	int currentChannelId = 0;
-	ScriptType currentScriptType = kNoneScript;
 	uint currentSpriteNum = 0;				// the currentSpriteNum while this is frozen
 	MovieReference playReturn;				// where "play done" returned to, reused by further "play" calls
 

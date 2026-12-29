@@ -918,12 +918,16 @@ void Score::update() {
 		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
 			const uint32 enteredFrames = _enteredFrames;
+			_frameEvent = kEventExitFrame;
+
 			if (_version >= kFileVer800)
 				LingoTimeout::sendEvent("exitFrame");
 			if (_version >= kFileVer600)
 				_movie->broadcastEvent(kEventExitFrame);
 			else
 				_movie->processEvent(kEventExitFrame);
+
+			_frameEvent = kEventNone;
 
 			// VideoWorks also waits in a frame with a button to go on
 			if (_version < kFileVer100 && !_window->_skipFrameAdvance && hasContinueButtonVW())
@@ -965,14 +969,15 @@ void Score::update() {
 	enterNextFrame();
 }
 
-// Since Director 6 "go" in a frame event shows the new frame at once. The handler goes on after
-// that, and then the other sprites get the event.
+// Since Director 6 "go" and "play" in a frame event show the new frame at once. A handler with "go" goes
+// on after that, and then the other sprites get the event.
 void Score::finishJump(uint32 frozenCount) {
 	while (_version >= kFileVer600 && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
-			_window->frozenLingoStateCount() > frozenCount && g_system->getMillis() >= _nextFrameDelay) {
+			g_system->getMillis() >= _nextFrameDelay) {
 		_enteredFrames++;
 		enterNextFrame(true);
-		processFrozenScripts(false, 1);
+		if (_window->frozenLingoStateCount() > frozenCount)
+			processFrozenScripts(false, 1);
 	}
 }
 
@@ -1140,6 +1145,9 @@ void Score::enterNextFrame(bool isInEvent) {
 	// then call the enterFrame hook (if one exists)
 	count = _window->frozenLingoStateCount();
 	if (!_window->_playbackPaused) {
+		const LEvent frameEvent = _frameEvent;
+
+		_frameEvent = kEventEnterFrame;
 		_exitFrameCalled = false;
 		if (_version >= kFileVer600) {
 			// "go" in enterFrame sends it once more, but not again and again
@@ -1151,6 +1159,8 @@ void Score::enterNextFrame(bool isInEvent) {
 		} else if (_version >= kFileVer400) {
 			_movie->processEvent(kEventEnterFrame);
 		}
+
+		_frameEvent = frameEvent;
 	}
 
 	if (_window->frozenLingoStateCount() > count || isInEvent)

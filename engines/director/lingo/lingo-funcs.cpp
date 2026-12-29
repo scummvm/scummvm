@@ -262,10 +262,11 @@ void Lingo::func_play(Datum &frame, Datum &movie) {
 		ref.frameI = _vm->getCurrentMovie()->getScore()->getCurrentFrameNum();
 	}
 
-	// If play is issued from the script channel (not a primary event or menu
-	// handler), play done should return to the next frame.
+	// If play is issued while a frame ends, play done returns to the next frame.
+	// Before Director 7 also while it is entered.
 	// In VideoWorks this depends on how it returns, see b_vwReturn().
-	if (_state->currentChannelId == 0 && _state->currentScriptType != kEventScript && _vm->getCurrentMovie()->getScore()->_version >= kFileVer100)
+	const Score *score = _vm->getCurrentMovie()->getScore();
+	if (score->_version >= kFileVer100 && (score->_frameEvent == kEventExitFrame || (score->_frameEvent == kEventEnterFrame && _vm->getVersion() < 700)))
 		ref.frameI++;
 
 	if (movie.type != VOID && ref.movie.empty()) {

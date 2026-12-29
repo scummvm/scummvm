@@ -1082,9 +1082,7 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 		if (obj->getMethod(_eventHandlerTypes[event]).type != VOIDSYM) {
 			LingoState *state = _state;
 			int prevChannelId = state->currentChannelId;
-			ScriptType prevScriptType = state->currentScriptType;
 			state->currentChannelId = channelId;
-			state->currentScriptType = st;
 
 			g_director->getCurrentMovie()->_currentSpriteNum = channelId;
 
@@ -1103,7 +1101,6 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 
 			if (_state == state) {
 				state->currentChannelId = prevChannelId;
-				state->currentScriptType = prevScriptType;
 			}
 			return res;
 		} else {
@@ -1117,9 +1114,7 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 	if (script && script->_eventHandlers.contains(event)) {
 		LingoState *state = _state;
 		int prevChannelId = state->currentChannelId;
-		ScriptType prevScriptType = state->currentScriptType;
 		state->currentChannelId = channelId;
-		state->currentScriptType = st;
 
 		debugC(1, kDebugEvents, "Lingo::processEvent(%s, %s, %s): executing event handler", _eventHandlerTypes[event], scriptType2str(st), scriptId.asString().c_str());
 		g_debugger->eventHook(event);
@@ -1142,7 +1137,6 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 
 		if (_state == state) {
 			state->currentChannelId = prevChannelId;
-			state->currentScriptType = prevScriptType;
 		}
 		return res;
 	} else {
