@@ -209,7 +209,7 @@ public:
 	void setDrawRect(const Common::Rect &rect);
 	void setModal(bool modal);
 	void setMinimized(bool minimized);
-	bool isMinimized() const { return _minimized; }
+	bool isMinimized() const;
 	void setMaximized(bool maximized);
 	bool isShown() const;	// Also when it is minimized
 	bool getModal() { return _isModal; };
@@ -263,6 +263,7 @@ public:
 	bool processSysEvent(Common::Event &event);
 	bool processWMEvent(Graphics::WindowClick click, Common::Event &event);
 	void sendWindowEvent(LEvent event);
+	void sendSizeEvents();
 	void show();	// by Lingo
 	void hide();
 
@@ -346,7 +347,8 @@ private:
 	Common::Array<LingoState *> _frozenLingoStates;
 	LingoState *_lingoPlayState;
 	bool _isStage;
-	bool _minimized = false;
+	bool _isHiddenMinimized = false;	// Minimized without a bar
+	bool _wasMinimized = false;	// At the last events about its size
 	Movie *_currentMovie;
 	Common::String _currentPath;
 	Common::StringArray _movieQueue;

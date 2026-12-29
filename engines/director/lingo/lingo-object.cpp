@@ -2036,11 +2036,16 @@ Datum Window::getField(int field) {
 	case kTheWindowType:
 		return getWindowType();
 	case kTheRect:
-		if (_minimized)		// Where Windows puts it
+		if (_window->isMinimized()) {
+			const Common::Rect &bar = _window->getDimensions();
+			return Common::Rect(bar.left, bar.top, bar.left, bar.top);
+		}
+
+		if (_isHiddenMinimized)
 			return Common::Rect(-32000, -32000, -32000, -32000);
 		return getStageRect();
 	case kTheSizeState: {
-		Datum d(_minimized ? "minimized" : _window->isZoomed() ? "maximized" : "normal");
+		Datum d(isMinimized() ? "minimized" : _window->isZoomed() ? "maximized" : "normal");
 		d.type = SYMBOL;
 		return d;
 	}

@@ -603,10 +603,17 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		return true;	// Not for the movie
 
 	case Graphics::kBorderCollapseButton:
+		if (event.type == Common::EVENT_LBUTTONUP && _vm->getPlatform() == Common::kPlatformWindows)
+			sendSizeEvents();
 		return true;	// Not for the movie
 
 	case Graphics::kBorderResized:
-		sendWindowEvent(kEventResizeWindow);
+		// Only Windows can move the upper left corner
+		if (_window->getPressedPos() != Common::Point(_window->getDimensions().left, _window->getDimensions().top))
+			sendSizeEvents();
+		else
+			sendWindowEvent(kEventResizeWindow);
+
 		flag = true;
 		break;
 
@@ -614,12 +621,9 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		if (event.type == Common::EVENT_LBUTTONUP) {
 			reset();
 			render(true);
-			// Windows also reports the new place and size, and the way back only as those
-			if (_vm->getPlatform() == Common::kPlatformWindows) {
-				sendWindowEvent(kEventMoveWindow);
-				sendWindowEvent(kEventResizeWindow);
-			}
-			if (_vm->getPlatform() != Common::kPlatformWindows || _window->isZoomed())
+			if (_vm->getPlatform() == Common::kPlatformWindows)
+				sendSizeEvents();
+			else
 				sendWindowEvent(kEventZoomWindow);
 
 			flag = true;
@@ -651,6 +655,36 @@ void Window::hide() {
 	if (_vm->getVersion() >= 700)
 		_currentMovie->processEvent(kEventDeactivateWindow);
 	_currentMovie->processEvent(kEventCloseWindow);
+}
+
+// Windows also reports the new place, and the way back only as a new place and size
+void Window::sendSizeEvents() {
+	const bool isMinimized = _window->isMinimized();
+	const bool isBig = _window->isZoomed() && !isMinimized;
+
+	const bool isOld = _vm->getVersion() < 700;
+	if (isOld)
+		sendWindowEvent(kEventResizeWindow);
+	sendWindowEvent(kEventMoveWindow);
+	if (!isOld && !isMinimized && !isBig)
+		sendWindowEvent(kEventResizeWindow);
+	if (isMinimized || isBig)
+		sendWindowEvent(kEventZoomWindow);
+
+	if (isMinimized) {
+		// The next window gets active, which sends the event
+		const Common::List<Graphics::BaseMacWindow *> &windows = _wm->getWindowStack();
+		for (auto it = windows.reverse_begin(); it != windows.end(); --it) {
+			if ((*it)->isVisible() && *it != _window) {
+				_wm->setActiveWindow((*it)->getId(), false);
+				break;
+			}
+		}
+	} else if (_wasMinimized) {
+		sendWindowEvent(kEventActivateWindow);
+	}
+
+	_wasMinimized = isMinimized;
 }
 
 void Window::sendWindowEvent(LEvent event) {

@@ -479,7 +479,8 @@ static const int kSizeBoxSize = 15;
 
 bool Window::hasSizeBox() const {
 	const Common::Platform platform = g_director->getPlatform();
-	return (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 && isResizable();
+	const int version = g_director->getVersion();
+	return (platform == Common::kPlatformMacintosh || (platform == Common::kPlatformWindows && version < 700)) && version >= 500 && isResizable();
 }
 
 bool Window::isMacDirector7() const {
@@ -835,7 +836,11 @@ void Window::setVisible(bool visible, bool silent) {
 	if (!visible && _isModal)
 		setModal(false);
 
-	_minimized = false;
+	_isHiddenMinimized = false;
+	if (visible && _window->isMinimized()) {
+		_window->toggleMinimize();
+		_wasMinimized = false;
+	}
 	_window->setVisible(visible);
 
 	if (visible)
@@ -843,18 +848,34 @@ void Window::setVisible(bool visible, bool silent) {
 }
 
 bool Window::isShown() const {
-	return _minimized || _window->isVisible();
+	return _isHiddenMinimized || _window->isVisible();
 }
 
-// shortcut: there is no taskbar, only a script can bring the window back
+bool Window::isMinimized() const {
+	return _isHiddenMinimized || _window->isMinimized();
+}
+
 void Window::setMinimized(bool minimized) {
 	if (_isStage)
 		return;
+
+	if (g_director->getPlatform() == Common::kPlatformWindows && _window->getBorderOffsets().titleTop >= 0) {
+		if (minimized && !_window->isVisible())
+			setVisible(true);
+		if (_window->isMinimized() != minimized) {
+			_window->toggleMinimize();
+			sendSizeEvents();
+		}
+
+		return;
+	}
+
+	// shortcut: without a title bar there is nothing to click, only a script can bring the window back
 	if (minimized)
 		setVisible(false);
-	else if (_minimized)
+	else if (_isHiddenMinimized)
 		setVisible(true);
-	_minimized = minimized;
+	_isHiddenMinimized = minimized;
 }
 
 void Window::setMaximized(bool maximized) {
@@ -968,12 +989,14 @@ void Window::updateBorderType() {
 		_window->setBorderType(type);
 	}
 
-	// shortcut: the frames of Windows can only be resized with the size box
+	_window->setSizingFrame(isResizable());
+
 	// Director 4 for Mac does not draw the size box, but its place works
 	const bool isMac4 = g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500;
 	_window->setSizeBox(hasSizeBox() || (isMac4 && isResizable()) ? kSizeBoxSize : 0);
 	_window->setResizeDistance(isMacDirector7() ? 3 : -1);
 	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
+	_window->setMinimizable(!_isStage && ((g_director->getVersion() >= 700 && (_windowType == 8 || _windowType == 12)) || getOption("minimizebox")));
 }
 
 void Window::loadNewSharedCast(Cast *previousSharedCast) {
