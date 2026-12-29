@@ -24,6 +24,7 @@
 
 #include "director/director.h"
 #include "director/movie.h"
+#include "director/score.h"
 #include "director/window.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
@@ -234,9 +235,17 @@ void sendEvent(const Common::String &event) {
 		if (!timeout || timeout->_target.type != OBJECT)
 			continue;
 
-		const Symbol method = timeout->_target.u.obj->getMethod(event);
-		if (method.type != VOIDSYM)
-			callTarget(method, timeout->_target, d);
+		Symbol method = timeout->_target.u.obj->getMethod(event);
+		if (method.type == VOIDSYM)
+			method = g_lingo->getHandler(event);
+		if (method.type == VOIDSYM)
+			continue;
+
+		Window *window = g_director->getCurrentWindow();
+		const uint32 frozenCount = window->frozenLingoStateCount();
+		callTarget(method, timeout->_target, d);
+		if (event == "exitFrame")
+			window->getCurrentMovie()->getScore()->finishJump(frozenCount);
 	}
 }
 
