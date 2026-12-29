@@ -569,6 +569,7 @@ void NetLingoXtra::m_netAbort(int nargs) {
 			net->_operations.remove_at(i);
 	}
 
+	g_lingo->_theResult = Datum();
 	g_lingo->push(Datum());
 }
 
@@ -692,6 +693,7 @@ XOBJSTUB(NetLingoXtra::m_netPresent, 0)
 // Settings which movies can only read back, as nothing comes from a network
 void NetLingoXtra::m_clearCache(int nargs) {
 	g_lingo->dropStack(nargs);
+	g_lingo->_theResult = Datum();
 	g_lingo->push(Datum());
 }
 

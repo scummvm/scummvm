@@ -57,6 +57,7 @@
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 
@@ -2115,6 +2116,8 @@ static bool callAssetMethod(const Common::String &name, int nargs, bool allowRet
 
 	if (funcSym.type == VOIDSYM)
 		return false;
+	if (!allowRetVal)
+		g_lingo->_theResult = Datum();	// Like for other Xtras
 	LC::call(funcSym, nargs, allowRetVal);
 	return true;
 }
@@ -2437,6 +2440,10 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 		g_debugger->builtinHook(funcSym);
 		uint stackSizeBefore = g_lingo->_state->stack.size() - nargs;
 		uint callstackSizeBefore = g_lingo->_state->callstack.size();
+
+		// Methods of Xtras, and sound channels are one, set the result even if they have no value
+		if (!allowRetVal && target.type == OBJECT && (target.u.obj->getObjType() == kXtraObj || dynamic_cast<SoundChannelObject *>(target.u.obj)))
+			g_lingo->_theResult = Datum();
 
 		if (target.type != VOID) {
 			// Only need to update the me obj
