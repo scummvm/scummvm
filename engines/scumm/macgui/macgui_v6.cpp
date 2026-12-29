@@ -724,10 +724,10 @@ void MacV6Gui::updateThumbnail(MacDialogWindow *window, Common::Rect drawArea, i
 	Common::Rect thumbnailRect(0, yMin, drawArea.width(), yMax);
 
 	// We don't know in advance how many colors the thumbnail is going to
-	// use. Reduce the image to a smaller palette. We reserve 10 colors for
+	// use. Reduce the image to a smaller palette. We reserve 22 colors for
 	// the Mac GUI itself.
 
-	Graphics::ColorQuantizer quantizer(245);
+	Graphics::ColorQuantizer quantizer(233);
 
 	for (int y = yMin; y < yMax; y++) {
 		for (int x = 0; x < thumbnail->w; x++) {

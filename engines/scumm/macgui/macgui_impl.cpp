@@ -256,6 +256,7 @@ bool MacGuiImpl::initialize() {
 				addMenu(menu, menuId);
 			}
 			delete mbar;
+			menu->setGrayItems(true);
 		} else {
 			Common::String aboutMenuDef = _strsStrings[kMSIAboutGameName].c_str();
 			int maxMenu = -1;
@@ -727,7 +728,23 @@ void MacGuiImpl::setMacGuiColors(Graphics::Palette &palette) {
 	palette.set(247, 0xBB, 0xBB, 0xBB);
 	palette.set(246, 0x66, 0x66, 0x99);
 
-	for (int i = 0; i < 246; i++)
+	// Colors used by the Apple symbol
+	palette.set(245, 0x00, 0xBB, 0x00);
+	palette.set(244, 0xFF, 0xFF, 0x00);
+	palette.set(243, 0xFF, 0x66, 0x00);
+	palette.set(242, 0xDD, 0x00, 0x00);
+	palette.set(241, 0xFF, 0x00, 0x99);
+	palette.set(240, 0x00, 0x00, 0xDD);
+
+	// Colors used by the dimmed Apple symbol
+	palette.set(239, 0x66, 0xCC, 0x66);
+	palette.set(238, 0xFF, 0xFF, 0x66);
+	palette.set(237, 0xFF, 0xCC, 0x66);
+	palette.set(236, 0xFF, 0x66, 0x66);
+	palette.set(235, 0xFF, 0x66, 0xCC);
+	palette.set(234, 0x66, 0x66, 0xFF);
+
+	for (int i = 0; i < 234; i++)
 		palette.set(i, 0x00, 0x00, 0x00);
 }
 
