@@ -980,6 +980,8 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 			wDistSq(_path[_path.size() - 1], _path[_path.size() - 2]) < 169.0) // < 13 px
 			_path.pop_back();
 		if (!ok || _path.size() < 2) {
+			debug("character move failed: from %d,%d to %d,%d, fallback %d,%d, path size %u",
+				  _pos.x, _pos.y, clickPos.x, clickPos.y, p.x, p.y, _path.size());
 			_path.clear();
 			if (!processName.empty())
 				_processName.clear(); // nothing to wait for
