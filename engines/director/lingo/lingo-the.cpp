@@ -1411,7 +1411,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 
 	case kThePaletteMapping:
-		d = _paletteMapping;
+		d = movie->_remapPalettesWhenNeeded;
 		break;
 
 	case kTheSafePlayer:
@@ -2013,8 +2013,15 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 
 	case kThePaletteMapping:
-		// shortcut: colors are not mapped, add this if a movie looks wrong without it
-		_paletteMapping = d.asInt() != 0;
+		if (movie->_remapPalettesWhenNeeded != (d.asInt() != 0)) {
+			movie->_remapPalettesWhenNeeded = !movie->_remapPalettesWhenNeeded;
+
+			for (auto &cast : *movie->getCasts())
+				if (cast._value->_loadedCast)
+					for (auto &member : *cast._value->_loadedCast)
+						if (member._value->_type == kCastBitmap)
+							member._value->setModified(true);
+		}
 		break;
 
 	case kTheSafePlayer:

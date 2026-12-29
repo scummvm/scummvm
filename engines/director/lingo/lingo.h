@@ -585,7 +585,6 @@ public:
 	Common::HashMap<int, int> _settings;	// Of "the", by the entity
 	Common::HashMap<Common::String, double> _coreSettings;	// Of the core objects of D10+
 	bool _switchColorDepth = false;
-	bool _paletteMapping = false;
 	bool _safePlayer = false;
 	bool _fullColorPermit = true;
 	bool _soundKeepDevice = true;
