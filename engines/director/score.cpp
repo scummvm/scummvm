@@ -911,8 +911,15 @@ void Score::update() {
 
 	// Kill behaviors if they are going to expire next frame.
 	// A movie which has just started stays in its first frame.
-	if (!_window->_playbackPaused && (_nextFrame || !_window->_newMovieStarted))
-		killScriptInstances(_nextFrame ? _nextFrame : _curFrameNumber + 1);
+	if (!_window->_playbackPaused && (_nextFrame || !_window->_newMovieStarted)) {
+		uint32 nextFrame = _nextFrame ? _nextFrame : _curFrameNumber + 1;
+
+		// Sprites which are also in the first frame go on when the movie starts over
+		if (!_nextFrame && nextFrame >= getFramesNum() && _window->_movieStack.empty() && !debugChannelSet(-1, kDebugNoLoop))
+			nextFrame = 1;
+
+		killScriptInstances(nextFrame);
+	}
 
 	CastMemberID oldSound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID oldSound2 = _currentFrame->_mainChannels.sound2;
