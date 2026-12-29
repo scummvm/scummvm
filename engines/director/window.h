@@ -266,6 +266,7 @@ public:
 	void sendSizeEvents();
 	void show();	// by Lingo
 	void hide();
+	void moveToBack();
 
 	// tests.cpp
 	Common::HashMap<Common::String, Movie *> *scanMovies(const Common::Path &folder);
@@ -349,6 +350,9 @@ private:
 	bool _isStage;
 	bool _isHiddenMinimized = false;	// Minimized without a bar
 	bool _wasMinimized = false;	// At the last events about its size
+	bool _wasOpened = false;
+	bool _isActivationIgnored = false;
+	bool _isActiveBehind = false;	// Moved to the back while it was active
 	Movie *_currentMovie;
 	Common::String _currentPath;
 	Common::StringArray _movieQueue;
@@ -382,6 +386,8 @@ private:
 	bool hasSizeBox() const;
 	bool isResizable() const;
 	bool isMacDirector7() const;	// Some details of its windows are its own
+	bool isWindowsDirector6() const;	// Every window which appears gets active, the event comes later
+	bool isWindowsDirector7() const;	// And later: more events, at once
 	void drawSizeBox();
 
 

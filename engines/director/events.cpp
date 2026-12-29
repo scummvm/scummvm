@@ -580,13 +580,15 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 
 	case Graphics::kBorderActivate:
 		drawSizeBox();
-		sendWindowEvent(kEventActivateWindow);
+		if (!_isActivationIgnored)
+			sendWindowEvent(kEventActivateWindow);
 		flag = true;
 		break;
 
 	case Graphics::kBorderDeactivate:
 		drawSizeBox();
-		sendWindowEvent(kEventDeactivateWindow);
+		if (!_isActivationIgnored)
+			sendWindowEvent(kEventDeactivateWindow);
 		flag = true;
 		break;
 
@@ -641,20 +643,52 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 // The handlers of these events run at once, in the middle of the script which shows or hides the window
 void Window::show() {
 	const bool wasShown = isShown();
+	_isActivationIgnored = _isActiveBehind || (!wasShown && (isWindowsDirector6() || isWindowsDirector7()));
 	setVisible(true);
-	if (!wasShown && _currentMovie && !_isStage && _vm->getVersion() >= 500)
-		_currentMovie->processEvent(kEventOpenWindow);
+	_isActiveBehind = false;
+	_isActivationIgnored = false;
+	if (wasShown || !_currentMovie || _isStage || _vm->getVersion() < 500)
+		return;
+
+	if (isWindowsDirector7()) {
+		_currentMovie->processEvent(kEventActivateWindow);
+
+		if (!_wasOpened) {
+			_wasOpened = true;
+			_currentMovie->processEvent(kEventResizeWindow);
+			_currentMovie->processEvent(kEventMoveWindow);
+		}
+	}
+
+	_currentMovie->processEvent(kEventOpenWindow);
+	if (isWindowsDirector6())
+		sendWindowEvent(kEventActivateWindow);
 }
 
 void Window::hide() {
 	const bool wasShown = isShown();
+	const bool wasActive = _window->isActive();
 	setVisible(false);
 	if (!wasShown || !_currentMovie || _isStage || _vm->getVersion() < 500)
 		return;
 
+	// Windows tells an active window about it as well
+	if (isWindowsDirector7() && wasActive)
+		_currentMovie->processEvent(kEventDeactivateWindow);
 	if (_vm->getVersion() >= 700)
 		_currentMovie->processEvent(kEventDeactivateWindow);
 	_currentMovie->processEvent(kEventCloseWindow);
+	if (isWindowsDirector6() && wasActive)
+		_currentMovie->queueInputEvent(kEventDeactivateWindow, 0, Common::Point(-1, -1));
+}
+
+// The order of the windows doesn't change the active one in the later versions for Windows
+void Window::moveToBack() {
+	if (isWindowsDirector7() && _window->isActive())
+		_isActiveBehind = true;
+	_isActivationIgnored = _isActiveBehind;
+	_wm->moveWindowToBack(getId());
+	_isActivationIgnored = false;
 }
 
 // Windows also reports the new place, and the way back only as a new place and size

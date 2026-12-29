@@ -487,6 +487,14 @@ bool Window::isMacDirector7() const {
 	return g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() >= 700 && g_director->getVersion() < 800;
 }
 
+bool Window::isWindowsDirector6() const {
+	return g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 600 && g_director->getVersion() < 700;
+}
+
+bool Window::isWindowsDirector7() const {
+	return g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 700;
+}
+
 bool Window::isResizable() const {
 	return !_isStage && _window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
 			(_options.empty() || getOption("resizable"));
@@ -578,10 +586,16 @@ void Window::reopenWithNewBorder() {
 	if (_isStage)
 		return;
 	_resetScreen = true;
+	_isActivationIgnored = isWindowsDirector6() || isWindowsDirector7();
 	if (_window->isVisible())
 		_wm->setActiveWindow(getId());
-	if (isShown() && _currentMovie && _vm->getVersion() >= 500)
+	_isActivationIgnored = false;
+
+	if (isShown() && _currentMovie && _vm->getVersion() >= 500) {
 		_currentMovie->processEvent(kEventOpenWindow);
+		if (isWindowsDirector6())
+			sendWindowEvent(kEventActivateWindow);
+	}
 }
 
 Graphics::ManagedSurface *Window::getSurface() {
@@ -695,6 +709,13 @@ void Window::setStageRect(Datum datum) {
 	// The new surface is empty
 	if (_currentMovie && (old.width() != rect.width() || old.height() != rect.height()))
 		reset();
+
+	if (!isWindowsDirector7() || !_currentMovie || _isStage)
+		return;
+	if (old.left != rect.left || old.top != rect.top)
+		_currentMovie->processEvent(kEventMoveWindow);
+	if (old.width() != rect.width() || old.height() != rect.height())
+		_currentMovie->processEvent(kEventResizeWindow);
 }
 
 Common::Rect Window::getDrawRect() const {

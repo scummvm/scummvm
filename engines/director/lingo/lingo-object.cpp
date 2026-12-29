@@ -2223,7 +2223,7 @@ void LM::m_moveToBack(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
 	g_lingo->dropStack(nargs);
 	// Behind the stage as well
-	g_director->_wm->moveWindowToBack(me->getId());
+	me->moveToBack();
 }
 
 void LM::m_moveToFront(int nargs) {
