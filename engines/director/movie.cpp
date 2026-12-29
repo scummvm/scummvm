@@ -780,13 +780,18 @@ bool Movie::eraseCastMember(CastMemberID memberID) {
 	return false;
 }
 
+static bool hasMember(Cast *cast, int id) {
+	const CastMember *member = cast ? cast->getCastMember(id) : nullptr;
+	return member && !member->_erase;
+}
+
 bool Movie::duplicateCastMember(CastMemberID source, CastMemberID target) {
 	Cast *sourceCast = nullptr;
 	Cast *targetCast = nullptr;
 	if (_casts.contains(source.castLib)) {
-		if (_casts[source.castLib]->getCastMember(source.member)) {
+		if (hasMember(_casts[source.castLib], source.member)) {
 			sourceCast = _casts[source.castLib];
-		} else if (_sharedCast && _sharedCast->getCastMember(source.member)) {
+		} else if (hasMember(_sharedCast, source.member)) {
 			sourceCast = _sharedCast;
 		}
 	}
