@@ -341,7 +341,7 @@ void HavokWorld::addFile(const HavokFile &file) {
 		body->angularVelocity = it.angularVelocity;
 
 		addBody(body);
-		body->isActive = it.isActive && !body->isFixed;
+		body->isActive = body->wasActive = it.isActive && !body->isFixed;
 		body->skippedTests = 0;
 
 		if (body->model && !body->isFixed)

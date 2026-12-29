@@ -939,13 +939,19 @@ void ContactFinder::addPrimitives(PhysicsBody &body) {
 
 		primitive->updateBounds(_space._tolerance);
 		_primitives.push_back(primitive);
-		(body.isFixed ? _fixed : (body.isActive ? _active : _inactive)).push_back(primitive.get());
+		(body.isFixed ? _fixed : _active).push_back(primitive.get());
 	};
 
 	if (body.parts.empty())
 		add(body);
 	for (auto &part : body.parts)
 		add(*part);
+}
+
+template<class T>
+static void addNew(Common::Array<T> &list, const T &item) {
+	if (Common::find(list.begin(), list.end(), item) == list.end())
+		list.push_back(item);
 }
 
 template<class T, class F>
@@ -970,6 +976,7 @@ void ContactFinder::remove(const PhysicsBody &body) {
 		removeIf(*list, [&](const Primitive *it) { return it->body == &body; });
 	for (BodyPairs *list : { &_asleep, &_ignored })
 		removeIf(*list, [&](const BodyPair &it) { return it.has(&body); });
+	removeIf(_fellAsleep, [&](const PhysicsBody *it) { return it == &body; });
 	removeIf(_caches, [&](const Cache &it) { return it.pair.a->body == &body || it.pair.b->body == &body; });
 	_pairs.clear();
 	removeIf(_primitives, [&](const Common::SharedPtr<Primitive> &it) { return it->body == &body; });
@@ -1000,6 +1007,10 @@ void ContactFinder::updateActivity() {
 		PhysicsBody &body = *it;
 		if (!body.isKnown) {
 			body.isKnown = true;
+
+			// One which slept in its file is not here, it stays with the active ones until another falls asleep
+			if (body.wasActive && !body.isActive && !body.isFixed)
+				_fellAsleep.push_back(&body);
 			body.wasActive = body.isActive && !body.isFixed;
 			addPrimitives(body);
 		} else if (!body.isFixed && body.isActive != body.wasActive) {
@@ -1046,6 +1057,7 @@ void ContactFinder::wake(PhysicsBody &body) {
 
 void ContactFinder::sleep(PhysicsBody &body) {
 	body.wasActive = false;
+	addNew(_fellAsleep, &body);
 	BodyPairs known;
 	for (auto &contact : _space._contacts) {
 		const BodyPair pair = { contact.bodies[0], contact.bodies[1] };
@@ -1117,7 +1129,11 @@ void ContactFinder::findPairs(const Common::Array<PhysicsBody *> *bodies) {
 				moved.push_back(it.get());
 
 	const PrimitiveList first = sortedByPlace(bodies ? moved : _active);
-	const PrimitiveList active = bodies ? sortedByPlace(_active) : PrimitiveList();
+
+	// Later searches use the ones which were active at the first one
+	const PrimitiveList active = bodies ? _searched : PrimitiveList();
+	if (!bodies)
+		_searched = first;
 	const PrimitiveList inactive = sortedByPlace(_inactive), fixed = sortedByPlace(_fixed);
 
 	auto test = [&](Primitive *a, Primitive *b) {
@@ -1440,12 +1456,6 @@ bool ContactFinder::areTooClose(const PhysicsContact &contact) const {
 	return contact.gap < MAX(contact.bodies[0]->moved, contact.bodies[1]->moved) * (_space._tolerance * 0.5f);
 }
 
-template<class T>
-static void addNew(Common::Array<T> &list, const T &item) {
-	if (Common::find(list.begin(), list.end(), item) == list.end())
-		list.push_back(item);
-}
-
 void ContactFinder::testPairs(const Common::Array<Pair> &pairs, BodyPairs &overlapped, Common::Array<PhysicsContact> &contacts) {
 	for (auto &pair : pairs) {
 		const BodyPair bodies = { pair.a->body, pair.b->body };
@@ -1636,7 +1646,11 @@ void ContactFinder::find(Common::Array<PhysicsContact> &contacts) {
 		}
 	}
 
-	sortLists(true, true);
+	bool isAsleep = false;
+	for (auto &it : _fellAsleep)
+		isAsleep |= !it->wasActive;
+	_fellAsleep.clear();
+	sortLists(true, isAsleep);
 	testPairs(_pairs, overlapped, contacts);
 
 	if (overlapped.empty())

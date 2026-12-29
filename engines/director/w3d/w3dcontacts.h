@@ -131,6 +131,8 @@ private:
 	PhysicsSpace &_space;
 	Common::Array<Common::SharedPtr<Primitive>> _primitives;
 	PrimitiveList _active, _inactive, _fixed;
+	PrimitiveList _searched;	// The active ones of this step, by their place
+	Common::Array<PhysicsBody *> _fellAsleep;	// Since the last search
 	uint _nextId = 0;
 	Common::Array<Pair> _pairs;
 	Common::Array<Cache> _caches;	// The last one was used last
