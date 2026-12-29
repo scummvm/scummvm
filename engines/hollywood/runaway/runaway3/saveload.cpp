@@ -118,7 +118,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			limit = 4;
 			break;
 		case kReadNotices:
+		case kPalmerTopics:
 			limit = 255;
+			break;
+		case kPalmerRepeats:
+			limit = 127;
+			break;
+		case kJonahTopics:
+			limit = 63;
 			break;
 		case kRavenFrame:
 			limit = 237;

@@ -144,6 +144,15 @@ enum LaundryItem {
 
 enum Verb { kLook = 1, kUse, kTalk, kGo };
 
+enum JonahTopic {
+	kJonahActing = 1 << 0,
+	kJonahSmallTalk = 1 << 1,
+	kJonahJob = 1 << 2,
+	kJonahDeal = 1 << 3,
+	kJonahHealth = 1 << 4,
+	kJonahBreath = 1 << 5
+};
+
 enum Flag {
 	kCheckedPillow, kEnteredBedroom, kMetGabbo, kAskedGabboHatch, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
 	kMarceloState, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
@@ -158,7 +167,7 @@ enum Flag {
 	kBoardState, kTalkedToNice, kNiceApproaches,
 	kSeenBookman, kTalkedToBookman, kTriedBookman, kBookmanAction, kSeenChairs, kChairAction, kPingPongAction,
 	kSeenRecreationHatch, kTriedRecreationHatch, kTriedWeapon,
-	kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kMetPalmer,
+	kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kPalmerRepeats,
 	kExaminedImaginaryBox, kExaminedMachete, kExaminedBoard, kExaminedWeight, kExaminedTube, kTriedFlower,
 	kTriedBoardSwap, kTriedCutElastics, kTriedErniePhoto, kSeenRepairedRadiator, kTriedRepairedRadiator, kSeenChucksRadiator,
 	kCasinoUnlocked, kCasinoHatch, kSeenScales, kSeenCopier, kSeenCasinoExit, kTriedCasinoPoster,
@@ -262,13 +271,13 @@ enum Flag {
 	kSeenBust, kSeenCamera, kSeenFilingCabinet, kTriedCabinet, kSeenTreatmentBed, kMime, kPlayedMimes, kSeenMime, kGuessedMovie,
 	kAskedErnieChuck, kAskedErnieBennett, kAskedOfficeColor, kLookedAtCopy,
 	kMetMickey, kAskedMickey, kAskedExam, kAskedShow, kAskedFuture, kKnowsPill, kAskedAboutPill,
-	kCanGiveChips, kAskedAboutErnie, kAskedElvis, kAskedPayment, kMetGuard, kSeenBasketInBedroom,
+	kCanGiveChips, kAskedAboutErnie, kAskedElvis, kPalmerTopics, kMetGuard, kSeenBasketInBedroom,
 	kTriedMeltingWax, kOfferedVacuum, kTriedBedroomRadiator, kBennettPhoto, kPalmerPhoto, kPalmerPhotoAfterQuiz,
 	kFanAction, kTriedChecklist, kTableAction, kPaintingAction, kTriedPainting, kBennettAction, kTriedBennett,
 	kChapter6Phase, kCalledFinnegan, kPitchedStory, kAskedAppointment, kAskedSign, kAskedRoof, kAskedIdeas, kMetFinnegan,
 	kStoryProgress, kAskedAboutJob, kAskedAboutTrophy, kAskedAboutTheft, kKnowsWinner, kAskedCans, kGotScript,
 	kSeenUpperAlley, kSeenShutter, kSeenScaffold, kSeenAlleyEnd, kTriedAlleyEnd, kSeenIronHook, kTakenIronHook,
-	kMetJonah, kAskedActing, kImitatedBrian, kNeedsScript, kAskedChicken, kAskedHunger,
+	kMetJonah, kJonahTopics, kImitatedBrian, kNeedsScript, kAskedChicken, kAskedHunger,
 	kVisitedBar, kSeenBarExit, kSeenTrophy, kTriedTrophy, kTriedSwap, kTestedRubble, kTakenBills,
 	kFoundScarf, kTakenFlyers, kTakenSuit, kSeenBuckets, kSeenLaundryIron, kTriedLaundryIron,
 	kOpenedLaundryDoor, kSeenLaundryDoor, kTriedLaundryDoor, kSeenLaundryChute, kCheckedLaundryTank,

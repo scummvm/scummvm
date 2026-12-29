@@ -91,7 +91,8 @@ void RunawayEngine::startChapter6(int boot) {
 	case kGoldenChicken:
 	case kAwning:
 		flags[kFoundScarf] = flags[kLaundryUnlocked] = 1;
-		flags[kMetJonah] = flags[kAskedActing] = flags[kImitatedBrian] = flags[kNeedsScript] = 1;
+		flags[kMetJonah] = flags[kImitatedBrian] = flags[kNeedsScript] = 1;
+		flags[kJonahTopics] = kJonahActing;
 		flags[kAskedAboutJob] = flags[kAskedAboutTrophy] = flags[kAskedAboutTheft] = flags[kKnowsWinner] = 1;
 		_state.items.push_back(kPlan);
 		if (boot == kAwning) {

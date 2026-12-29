@@ -189,6 +189,19 @@ void RunawayEngine::talkToBiker() {
 			if (question == 36 || question == 44)
 				break;
 			say(95, question == 31 ? 30 : question, true);
+			if (question == 13) {
+				say(94, 14);
+				say(95, 14, true);
+			}
+			// Ernie hands over the photo before Gina can ask a follow-up.
+			if ((topic == 10 || topic == 11) && !flags[kGotPhoto]) {
+				say(95, 20, true);
+				animate(11, 194, 210);
+				playMovie("DATAVA06.000");
+				take(kPhoto, lineId(94, 23));
+				say(95, 24, true);
+				flags[kGotPhoto] = 1;
+			}
 			switch (question) {
 			case 1:
 				if (_random.getRandomBit())
@@ -222,10 +235,6 @@ void RunawayEngine::talkToBiker() {
 				}
 				break;
 			}
-			case 13:
-				say(94, 14);
-				say(95, 14, true);
-				break;
 			case 30:
 				flags[kAskedPhoto] = 1;
 				break;
@@ -242,14 +251,6 @@ void RunawayEngine::talkToBiker() {
 				say(94, 52);
 				say(95, 52, true);
 				break;
-			}
-			if ((topic == 10 || topic == 11) && !flags[kGotPhoto]) {
-				say(95, 20, true);
-				animate(11, 194, 210);
-				playMovie("DATAVA06.000");
-				take(kPhoto, lineId(94, 23));
-				say(95, 24, true);
-				flags[kGotPhoto] = 1;
 			}
 			if (cancelled || question == 5 || question == 15 || question == 54)
 				break;

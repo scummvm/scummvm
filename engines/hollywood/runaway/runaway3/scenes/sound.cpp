@@ -203,6 +203,8 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 	}
 	if (_state.room == kAlley && chunk == 13 && frame == 9)
 		playEffect(reverse ? 46 : 45);
+	if (_state.room == kScaffold && chunk == 12 && (frame == (reverse ? 47 : 50) || frame == (reverse ? 73 : 79)))
+		playFootstep();
 	if (_state.room == kLaundry && chunk == 12 && frame == (reverse ? 51 : 1))
 		playEffect(81);
 	if (_state.room == kLaundry && chunk == 16 && frame == 4 && reverse)

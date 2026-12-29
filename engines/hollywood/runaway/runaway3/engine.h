@@ -94,7 +94,8 @@ private:
 	bool poll(bool interactive);
 	// Chapter 2 advances the scene animations every eight 10 ms timer ticks.
 	uint animationFrameTime() const {
-		if ((_state.room == kGrave && _animation == 17) || (_state.room == kAlley && _animation == 18))
+		if ((_state.room == kGrave && _animation == 17) || (_state.room == kAlley && _animation == 18) ||
+				(_state.room == kScaffold && _camera.y))
 			return 80;
 		return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime;
 	}
@@ -276,6 +277,8 @@ private:
 	void moveNice();
 	void talkToPalmer();
 	void drawPalmer();
+	void advancePalmerDialogue();
+	void palmerDismissal(bool timedOut);
 	void drawTelevision();
 	void televisionAction(byte spot, Verb verb, byte item);
 	void changeChannels();
@@ -350,7 +353,7 @@ private:
 	void tryCabinWindow();
 	void drawBennett();
 	void talkToBennett();
-	void askBennett(uint topic);
+	bool askBennett(uint topic, bool knowsPalmer);
 	void drawCabinHallway();
 	void cabinHallwayAction(byte spot, Verb verb, byte item);
 	void drawBackPorch();
@@ -440,13 +443,14 @@ private:
 	void scaffoldAction(byte spot, Verb verb, byte item);
 	void ringDoorbell();
 	void talkToJonah();
+	void advanceJonah();
 	void callFinnegan();
 	void visitFinnegan();
 	void drawFinnegan();
 	void showFinneganMovie(const char *file, bool intro = false);
 	void waitForScript();
 	void talkToFinnegan();
-	void pitchSequel();
+	bool pitchSequel();
 	void enterLaundry(bool intro);
 	void turnInLaundry();
 	void rideFreightLift(bool up);
@@ -617,7 +621,7 @@ private:
 	uint _officeCoffee = 0, _officeTurn = 0, _officeIdle = 0;
 	uint _officeSequence = 0, _officeStep = 0, _officePause = 0;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
-	byte _finneganTrophyFrame = 0;
+	byte _finneganTrophyFrame = 0, _jonahWait = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	enum QuicklePhase { kQuiet, kComplaint, kFirstKnocks, kChant, kLastKnocks, kStriking };
 	QuicklePhase _quicklePhase = kQuiet;
@@ -630,6 +634,7 @@ private:
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;
 	uint _palmerDelay = 0, _palmerLookDelay = 0;
+	uint32 _palmerBackgroundTime = 0, _palmerGestureTime = 0;
 	byte _campSound = 0, _campWait = 0;
 	byte _guardAction = 0;
 	byte _palmerFrame = 0, _palmerWindow = 7, _palmerWait = 0;

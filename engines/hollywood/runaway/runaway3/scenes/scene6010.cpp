@@ -33,14 +33,14 @@ void RunawayEngine::drawScaffold() {
 			drawAnimation(11, MIN<uint>(_frame, 7));
 			drawAnimation(12, MIN<uint>(_frame, 26));
 			drawAnimation(13, _frame);
-		} else if (_animation == 12) {
+		} else if (_animation == 12 && _frame >= 125) {
 			// Jonah is still closing the door after Brian has stopped moving.
 			drawAnimation(11, _frame < 148 ? 7 : 8 + _frame - 148);
 			drawAnimation(12, _frame);
 			drawAnimation(13, _frame <= 144 ? 33 + _frame - 125 : 0);
 		} else {
 			drawAnimation(11, 7);
-			drawAnimation(12, _npcFrame + (_npc && _speaking ? mouthFrame() : 0));
+			drawAnimation(12, _animation == 12 ? _frame : _npcFrame + (_npc && _speaking ? mouthFrame() : 0));
 			drawPlayer();
 		}
 		return;
@@ -182,6 +182,10 @@ void RunawayEngine::ringDoorbell() {
 	if (first)
 		say(8, 0);
 	walkTo(1032, 556, 1);
+	if (flags[kChapter6Phase] == 3) {
+		_music.setVolume(0);
+		_audio.play(soundBank(), 13, Audio::Mixer::kMusicSoundType, _musicCue, 100, true, _random.getRandomNumberRng(5000, 14999));
+	}
 	animate(9, 0, 20);
 	if (flags[kChapter6Phase] == 3) {
 		_animation = 9;
@@ -194,10 +198,13 @@ void RunawayEngine::ringDoorbell() {
 		say(8, 12);
 		say(8, 13, true);
 		animate(15, 32, 41);
+		_musicCue.stop();
+		_music.setVolume(100);
 		animate(9, 39, 47);
 		return;
 	}
 	waitMovie(2000);
+	_music.setVolume(0);
 	animate(14, 0, 25);
 	animate(8, 0, 5);
 	if (first)
@@ -218,7 +225,9 @@ void RunawayEngine::ringDoorbell() {
 		say(91, 20 + _random.getRandomNumber(9), true);
 	}
 	talkToJonah();
+	_musicCue.stop();
 	animate(12, 125, 152);
+	_music.setVolume(100);
 	_camera = alley;
 	_npcFrame = 0;
 	_state.position = door;
@@ -228,108 +237,172 @@ void RunawayEngine::ringDoorbell() {
 		say(94, 24);
 }
 
+void RunawayEngine::advanceJonah() {
+	if (_npcFrame == 27) {
+		if (!_choices.empty() && _random.getRandomNumber(99) > 95) {
+			_npcFrame = _random.getRandomBit() ? 102 : 111;
+			_npcReverse = false;
+		}
+	} else if (_npcFrame >= 102 && _npcFrame <= 110) {
+		_npcFrame = _npcFrame == 110 ? 27 : _npcFrame + 1;
+	} else if (_npcFrame == 116) {
+		if (_jonahWait) {
+			--_jonahWait;
+		} else {
+			_npcReverse = true;
+			--_npcFrame;
+		}
+	} else if (_npcFrame >= 111 && _npcFrame < 116) {
+		if (_npcReverse)
+			_npcFrame = _npcFrame == 111 ? 27 : _npcFrame - 1;
+		else if (++_npcFrame == 116)
+			_jonahWait = _random.getRandomNumberRng(5, 12);
+	}
+}
+
 void RunawayEngine::talkToJonah() {
 	byte *flags = _state.flags;
-	bool askedJob = false;
-	uint smallTalk = 0;
-	while (running()) {
-		Common::Array<Choice> options;
-		if (smallTalk <= 10)
-			options.push_back({92, smallTalk});
-		if (!flags[kAskedChicken])
-			options.push_back({92, 15});
-		else
-			options.push_back({92, flags[kGotScript] ? 19U : flags[kKnowsWinner] ? 18U : 17U});
-		if (!flags[kAskedActing])
-			options.push_back({94, 0});
-		else if (!flags[kImitatedBrian])
+	byte &asked = flags[kJonahTopics];
+	Common::Array<Choice> options;
+	if (!(asked & kJonahSmallTalk) || !_random.getRandomNumber(3))
+		options.push_back({92, 0});
+	else if (_random.getRandomBit())
+		options.push_back({92, 5});
+	else if (!_random.getRandomNumber(3))
+		options.push_back({92, 10});
+
+	if (!flags[kAskedChicken])
+		options.push_back({92, 15});
+	else
+		options.push_back({92, !flags[kKnowsWinner] ? 17U : flags[kGotScript] ? 19U : 18U});
+
+	if (flags[kChapter6Phase] == 1) {
+		options.push_back({94, (asked & kJonahActing) && !flags[kImitatedBrian] ? 5U : 0U});
+		options.push_back({94, _random.getRandomBit() ? 45U : 47U});
+	} else {
+		if (!flags[kImitatedBrian])
 			options.push_back({94, 5});
-		else if (flags[kChapter6Phase] == 2) {
-			if (!flags[kNeedsScript])
-				options.push_back({94, 20});
-			else if (flags[kGotScript])
-				options.push_back({94, 42});
-			else {
-				options.push_back({94, askedJob ? 40U : 30U});
-				options.push_back({94, 60});
-			}
-		}
-		if (!flags[kAskedHunger])
-			options.push_back({94, 45});
-		options.push_back({94, 47});
-		options.push_back({94, 49});
-		options.push_back({94, 70});
-		const int answer = choose(options);
+		else if (!flags[kNeedsScript])
+			options.push_back({94, 20});
+		else if (flags[kGotScript])
+			options.push_back({94, 42});
+		else
+			options.push_back({94, asked & kJonahJob ? 40U : 30U});
+		options.push_back({94, (asked & kJonahHealth) && _random.getRandomBit() ? 47U : 49U});
+	}
+	if (flags[kAskedChicken] && !flags[kNeedsScript])
+		options.push_back({92, 15});
+	if (flags[kNeedsScript] && !flags[kGotScript])
+		options.push_back({94, 60});
+	options.push_back({94, 70});
+
+	while (running() && !options.empty()) {
+		const int answer = options.size() == 1 ? 0 : choose(options, false, false);
+		// Finish the idle gesture before switching to a speaking pose.
+		while (running() && _npcFrame >= 102 && !poll(false))
+			tick();
 		if (answer < 0) {
+			_npcFrame = 27;
 			say(98, 0);
 			say(99, _random.getRandomNumber(3), true);
-			break;
+			return;
 		}
-		const Choice &choice = options[answer];
+		const Choice choice = options.remove_at(answer);
 		const uint topic = choice.variant;
+		say(choice.row, topic);
+		_npcFrame = 27;
 		if (choice.row == 92) {
-			if (topic <= 10)
-				smallTalk += 5;
-			if (topic == 5) {
-				say(93, 1, true);
-				say(93, 2, true);
+			if (topic == 15) {
+				if (!flags[kAskedChicken] || !_random.getRandomNumber(3))
+					say(93, 15, true);
+				say(93, 16, true);
+				if (!flags[kAskedChicken])
+					options.insert_at(answer, Choice(92, 17));
+				flags[kAskedChicken] = 1;
 			} else {
-				say(93, topic, true);
-				if (topic == 15) {
-					say(93, 16, true);
-					flags[kAskedChicken] = 1;
+				say(93, topic == 5 ? 1 : topic, true);
+				if (topic == 0) {
+					say(93, 1, true);
+					say(93, 2, true);
+					asked |= kJonahSmallTalk;
 				}
 			}
 			continue;
 		}
-		if (topic == 70) {
-			say(95, 70 + _random.getRandomNumber(9), true);
-			break;
-		}
-		_npcFrame = topic == 5 ? 52 : topic == 20 ? 81 : 27;
-		say(95, topic == 60 ? 22 : topic, true);
 		switch (topic) {
 		case 0:
+			say(95, 0, true);
 			say(94, 1);
 			say(95, 1, true);
-			flags[kAskedActing] = 1;
+			asked |= kJonahActing;
 			break;
 		case 5:
-			for (uint i = 6; i <= 11; ++i) {
+			animate(12, 46, 51);
+			_npcFrame = 52;
+			say(95, 5, true);
+			for (uint i = 6; i <= 10; ++i) {
 				say(94, i);
 				say(95, i, true);
 			}
+			say(94, 11);
+			animate(12, 51, 46);
+			_npcFrame = 27;
+			say(95, 11, true);
 			flags[kImitatedBrian] = 1;
 			break;
 		case 20:
-			say(94, 21);
-			say(95, 21, true);
-			say(95, 22, true);
-			say(94, 23);
-			say(95, 23, true);
+			_audio.play(soundBank(), 13, Audio::Mixer::kMusicSoundType, _musicCue, 100, true, 6800);
+			for (uint i : {20, 21, 23}) {
+				animate(12, 72, 80);
+				_npcFrame = 81;
+				say(95, i, true);
+				if (i == 21)
+					say(95, 22, true);
+				animate(12, 80, 72, -1, i == 23 ? 0 : lineId(94, i == 20 ? 21 : 23));
+				_npcFrame = 27;
+			}
 			flags[kNeedsScript] = 1;
-			break;
+			return;
 		case 30:
-			say(94, 31);
-			say(95, 31, true);
-			say(94, 32);
-			say(95, 32, true);
-			say(94, 33);
-			askedJob = true;
+			for (uint i = 30; i <= 32; ++i) {
+				say(95, i, true);
+				say(94, i + 1);
+			}
+			asked |= kJonahJob;
 			break;
 		case 40:
-			say(95, 41, true);
+			say(95, 40, true);
+			if (!(asked & kJonahDeal) || !_random.getRandomNumber(3))
+				say(95, 41, true);
+			asked |= kJonahDeal;
+			break;
+		case 42:
+			say(95, 42, true);
 			break;
 		case 45:
+			say(95, 45, true);
 			say(94, 46);
 			say(95, 46, true);
 			flags[kAskedHunger] = 1;
 			break;
+		case 47:
+			say(95, (asked & kJonahBreath) && _random.getRandomNumber(3) ? 48 : 47, true);
+			asked |= kJonahBreath;
+			break;
+		case 49:
+			say(95, 49, true);
+			asked |= kJonahHealth;
+			break;
 		case 60:
+			animate(12, 72, 80);
+			_npcFrame = 81;
+			say(95, 22, true);
 			say(94, 61);
 			break;
+		case 70:
+			say(95, 70 + _random.getRandomNumber(9), true);
+			return;
 		}
-		_npcFrame = 27;
 	}
 }
 

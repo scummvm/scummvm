@@ -143,7 +143,7 @@ void RunawayEngine::visitFinnegan() {
 	walkTo(811, 561, 5);
 }
 
-void RunawayEngine::pitchSequel() {
+bool RunawayEngine::pitchSequel() {
 	byte &progress = _state.flags[kStoryProgress];
 	inventoryLine(93, 8, true);
 	while (running() && progress < 2) {
@@ -153,88 +153,80 @@ void RunawayEngine::pitchSequel() {
 		options.push_back({94, progress ? 12U : 2U});
 		options.push_back({94, progress ? 15U : 4U});
 		options.push_back({94, 5});
-		const int answer = choose(options);
-		if (answer < 0)
-			return;
-		switch (options[answer].variant) {
-		case 2:
-			say(95, 2, true);
-			showFinneganMovie("DATAVD71.000");
-			say(95, 3, true);
-			progress = 1;
-			break;
-		case 12:
-			say(95, 13, true);
-			showFinneganMovie("DATAVD72.000");
-			say(95, 14, true);
-			progress = 2;
-			break;
-		case 5:
-			say(95, 5, true);
-			return;
-		default:
+		while (running() && !options.empty()) {
+			const int idea = chooseTopic(options);
+			if (idea < 0)
+				return false;
+			if (idea == 5) {
+				say(95, 5, true);
+				return true;
+			}
+			if (idea == 2 || idea == 12) {
+				say(95, progress ? 13 : 2, true);
+				showFinneganMovie(progress ? "DATAVD72.000" : "DATAVD71.000");
+				say(95, progress ? 14 : 3, true);
+				++progress;
+				break;
+			}
 			inventoryLine(93, 17, true);
-			break;
 		}
 	}
+	return true;
 }
 
 void RunawayEngine::talkToFinnegan() {
 	byte *flags = _state.flags;
-	while (running()) {
-		Common::Array<Choice> options;
-		if (flags[kStoryProgress] < 2)
-			options.push_back({92, 10});
-		options.push_back({92, 11});
-		if (flags[kChapter6Phase] == 1) {
-			options.push_back({92, 12U + _random.getRandomBit()});
-		} else if (flags[kGotScript]) {
-			options.push_back({92, 34});
-		} else if (!flags[kNeedsScript]) {
+	const byte phase = flags[kChapter6Phase];
+	// Tom offers the recap on the next visit after both pitches succeed.
+	Common::Array<Choice> options;
+	options.push_back({92, flags[kStoryProgress] < 2 ? 10U : 11U});
+	if (phase == 1) {
+		options.push_back({92, 12U + _random.getRandomBit()});
+	} else if (phase == 2 && !flags[kGotScript]) {
+		if (!flags[kNeedsScript])
 			options.push_back({92, 14});
-		} else if (!flags[kAskedAboutJob]) {
+		else if (!flags[kAskedAboutJob])
 			options.push_back({92, 20});
-		} else if (!flags[kAskedAboutTrophy]) {
+		else if (!flags[kAskedAboutTrophy])
 			options.push_back({92, 30});
-		} else if (!flags[kAskedAboutTheft]) {
-			options.push_back({92, 32});
-		} else if (!flags[kKnowsWinner]) {
-			options.push_back({92, 33});
-		}
-		if (flags[kChapter6Phase] == 1)
-			options.push_back({92, 40});
 		else
-			options.push_back({92, flags[kAskedAboutTheft] && !flags[kGotScript] ? 42U : 41U});
-		if (!flags[kAskedCans])
-			options.push_back({92, 43});
-		if (flags[kBullOffice] && !flags[kAskedTomAboutBull])
-			options.push_back({92, 45});
-		options.push_back({92, 50});
-		options.push_back({92, 60});
-		const int answer = choose(options);
-		if (answer < 0) {
-			say(98, 0);
-			say(99, 1, true);
+			options.push_back({92, flags[kAskedAboutTheft] ? 33U : 32U});
+	}
+	if (phase == 1)
+		options.push_back({92, 40});
+	else
+		options.push_back({92, phase == 2 && flags[kAskedAboutTheft] && !flags[kGotScript] ? 42U : 41U});
+	if (phase < 3)
+		options.push_back({92, _random.getRandomBit() ? 43U : 50U});
+	else
+		options.push_back({92, 45});
+	if (phase == 2 && flags[kGotScript])
+		options.push_back({92, 34});
+	options.push_back({92, 60});
+
+	while (running() && !options.empty()) {
+		const int selected = options.size() == 1 ? 0 : choose(options, false, false);
+		if (selected < 0)
 			break;
-		}
-		const uint topic = options[answer].variant;
+		const uint topic = options.remove_at(selected).variant;
+		say(92, topic);
 		if (topic == 10) {
-			pitchSequel();
+			if (!pitchSequel())
+				break;
 		} else if (topic == 11) {
 			say(93, 11, true);
-			Common::Array<Choice> recap;
-			recap.push_back({94, 20});
-			if (flags[kStoryProgress])
-				recap.push_back({94, 22});
-			if (flags[kStoryProgress] == 2)
-				recap.push_back({94, 23});
-			recap.push_back({94, 24});
-			const int movie = choose(recap);
-			if (movie >= 0 && recap[movie].variant != 24) {
+			Common::Array<Choice> recap = {{94, 20}, {94, 22}, {94, 23}, {94, 24}};
+			int movie = 0;
+			while (running() && !recap.empty()) {
+				movie = chooseTopic(recap);
+				if (movie < 0 || movie == 24)
+					break;
 				say(95, 20, true);
-				showFinneganMovie(movie == 0 ? "DATAVD70.000" : movie == 1 ? "DATAVD71.000" : "DATAVD72.000");
+				showFinneganMovie(movie == 20 ? "DATAVD70.000" : movie == 22 ? "DATAVD71.000" : "DATAVD72.000");
 				say(95, 21, true);
 			}
+			if (movie < 0)
+				break;
 		} else if (topic == 43) {
 			say(93, 43 + _random.getRandomBit(), true);
 			flags[kAskedCans] = 1;
@@ -248,21 +240,26 @@ void RunawayEngine::talkToFinnegan() {
 					say(93, i, true);
 				}
 				flags[kAskedAboutJob] = 1;
+				options.insert_at(selected, Choice(92, 30));
 			} else if (topic == 30) {
 				say(92, 31);
 				say(93, 31, true);
 				flags[kAskedAboutTrophy] = 1;
+				options.insert_at(selected, Choice(92, 32));
 			} else if (topic == 32) {
 				flags[kAskedAboutTheft] = 1;
+				options.insert_at(selected, Choice(92, 33));
 			} else if (topic == 33) {
 				flags[kKnowsWinner] = 1;
 			} else if (topic == 45) {
 				flags[kAskedTomAboutBull] = 1;
 			} else if (topic == 60) {
-				break;
+				return;
 			}
 		}
 	}
+	say(98, 0);
+	say(99, 1, true);
 }
 
 } // End of namespace Runaway3

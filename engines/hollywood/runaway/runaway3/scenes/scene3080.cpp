@@ -76,15 +76,9 @@ void RunawayEngine::talkToBennett() {
 	topics.push_back(Choice(92, 8));
 	topics.push_back(Choice(92, flags[kBennettGoodbye] && _random.getRandomBit() ? 10 : 9));
 
+	const bool knowsPalmer = flags[kAskedAboutGabbo];
 	while (running() && !topics.empty()) {
 		const int topic = chooseTopic(topics);
-		if (topic < 0) {
-			if (_random.getRandomBit())
-				say(98, 0);
-			else
-				say(92, 9);
-			break;
-		}
 		switch (topic) {
 		case 2:
 		case 3:
@@ -123,14 +117,20 @@ void RunawayEngine::talkToBennett() {
 			enterCabin(3156);
 			return;
 		default:
-			askBennett(topic);
-			break;
+			if (topic >= 0 && askBennett(topic, knowsPalmer))
+				break;
+			if (_random.getRandomBit())
+				say(98, 0);
+			else
+				say(92, 9);
+			enterCabin(3156);
+			return;
 		}
 	}
 	enterCabin(3156);
 }
 
-void RunawayEngine::askBennett(uint topic) {
+bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 	byte *flags = _state.flags;
 	Common::Array<Choice> questions;
 	switch (topic) {
@@ -153,6 +153,8 @@ void RunawayEngine::askBennett(uint topic) {
 		questions.push_back(Choice(94, 50));
 		questions.push_back(Choice(94, 52));
 		questions.push_back(Choice(94, 53));
+		if (knowsPalmer)
+			questions.push_back(Choice(94, 54));
 		questions.push_back(Choice(94, 55));
 		questions.push_back(Choice(94, 43));
 		break;
@@ -170,11 +172,12 @@ void RunawayEngine::askBennett(uint topic) {
 		break;
 	}
 
-	bool addedPalmer = false;
 	while (running() && !questions.empty()) {
 		const int question = chooseTopic(questions);
-		if (question < 0 || question == 28 || (question == 43 && topic == 7))
-			return;
+		if (question < 0)
+			return false;
+		if (question == 28 || (question == 43 && topic == 7))
+			return true;
 		switch (question) {
 		case 0:
 		case 1:
@@ -192,6 +195,13 @@ void RunawayEngine::askBennett(uint topic) {
 			say(95, 11, true);
 			flags[kChapmanHistory] = 1;
 			break;
+		case 12:
+			if (flags[kChapmanHistory] == 1)
+				say(95, 12, true);
+			else
+				say(95, _random.getRandomNumber(99) < 30 ? 10 : 11 + _random.getRandomBit(), true);
+			flags[kChapmanHistory] = 2;
+			break;
 		case 13:
 			say(95, 13, true);
 			if (flags[kAskedAboutCleaning] == 1)
@@ -205,6 +215,10 @@ void RunawayEngine::askBennett(uint topic) {
 			if (!flags[kAskedAboutCleaning])
 				flags[kAskedAboutCleaning] = 1;
 			break;
+		case 18:
+		case 43:
+			say(95, question, true);
+			return true;
 		case 21:
 			if (flags[kAskedAboutClues]) {
 				say(95, 24, true);
@@ -253,9 +267,14 @@ void RunawayEngine::askBennett(uint topic) {
 				say(94, 51);
 				say(95, 51, true);
 			}
-			if (!addedPalmer) {
-				questions.insert_at(questions.size() - 1, Choice(94, 54));
-				addedPalmer = true;
+			// Either answer reopens the Palmer question in its original slot.
+			for (uint i = 0; i < questions.size(); ++i) {
+				if (questions[i].variant == 54)
+					break;
+				if (questions[i].variant == 55 || questions[i].variant == 43) {
+					questions.insert_at(i, Choice(94, 54));
+					break;
+				}
 			}
 			break;
 		default:
@@ -263,6 +282,7 @@ void RunawayEngine::askBennett(uint topic) {
 			break;
 		}
 	}
+	return true;
 }
 
 } // End of namespace Runaway3
