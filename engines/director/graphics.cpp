@@ -488,6 +488,36 @@ const byte *InverseTable::update(const byte *palette, int size, bool isQuickDraw
 	return _table;
 }
 
+ColorDither::ColorDither(int width, const byte *inverseTable, const byte *palette) :
+		_inverseTable(inverseTable), _palette(palette), _errors((width + 1) * 3, 0) {
+}
+
+uint32 ColorDither::convert(int x, uint32 color) {
+	int *left = &_errors[x * 3], *above = left + 3;
+	int wanted[3], index = 0;
+	for (int i = 0; i < 3; i++) {
+		wanted[i] = (color >> (16 - i * 8) & 0xff) + left[i] + above[i];
+		index = index << 5 | CLIP(wanted[i], 0, 255) >> 3;
+	}
+
+	if (_inverseTable)
+		index = _inverseTable[index];
+
+	uint32 result = 0;
+	for (int i = 0; i < 3; i++) {
+		int actual;
+		if (_inverseTable) {
+			actual = _palette[index * 3 + i];
+		} else {
+			actual = index >> (10 - i * 5) & 0x1f;
+			actual = actual << 3 | actual >> 2;
+		}
+		above[i] = (wanted[i] - actual) >> 1;
+		result = result << 8 | actual;
+	}
+	return _inverseTable ? index : result;
+}
+
 const byte *DirectorEngine::getInverseTable() {
 	return _inverseTable.update(_currentPalette, _currentPaletteLength, hasQuickDrawInks());
 }

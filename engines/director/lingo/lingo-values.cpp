@@ -1646,7 +1646,6 @@ static void getCopyColor(const ImageObject *image, const Datum &d, uint32 &color
 		color = image->getPaletteColor(index);
 }
 
-// shortcut: dither is ignored, it is only for images of 8 and 16 bits
 static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyArray &props) {
 	ImageCopyOptions options;
 	for (const PCell &it : props) {
@@ -1667,6 +1666,8 @@ static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyA
 			options.blend = blend < 0 || blend > full ? 256 : (256 * blend + (full + 1) / 2) / full;
 		} else if (name.equalsIgnoreCase("useFastQuads")) {
 			options.useFastQuads = value.asInt() != 0;
+		} else if (name.equalsIgnoreCase("dither")) {
+			options.isDithered = value.asInt() != 0;
 		} else if (name.equalsIgnoreCase("maskImage")) {
 			const MaskObject *mask = toValue<MaskObject>(value);
 			options.mask = mask ? &mask->_image : toImage(value);

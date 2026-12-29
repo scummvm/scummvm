@@ -165,6 +165,7 @@ struct ImageCopyOptions {
 	int foreIndex = -1;	// If the color was given as one
 	int backIndex = -1;
 	bool useFastQuads = false;
+	bool isDithered = false;	// For images with 8 and 16 bits
 	const ImageObject *mask = nullptr;
 	int maskOffsetX = 0;
 	int maskOffsetY = 0;

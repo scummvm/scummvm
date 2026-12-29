@@ -45,6 +45,7 @@ private:
 	uint32 combineColors(uint32 s, uint32 d) const;
 	bool useIndexes(bool isAveraging) const;
 	void setup(bool isAveraging);
+	void setupDither(int left, int right);
 
 	uint32 getColor(const ImageObject &image, int x, int y) const;
 	uint32 getSourceIndex(const ImageSpan &column, int y);
@@ -69,11 +70,13 @@ private:
 	uint32 _fore, _back;		// Indexes or colors
 	uint32 _transparent;
 	const byte *_indexes = nullptr;
+	byte _palette[256 * 3];			// Of the destination, when it is dithered
+	Common::ScopedPtr<ColorDither> _dither;
+	int _ditherLeft = 0;
 };
 
 // The last table is kept, as it takes a while to make one
-static const byte *getInverseTable(const ImageObject &image) {
-	byte palette[256 * 3];
+static const byte *getInverseTable(const ImageObject &image, byte *palette) {
 	const int size = 1 << image.getDepth();
 	for (int i = 0; i < size; i++) {
 		const uint32 color = image.getPaletteColor(i);
@@ -223,6 +226,8 @@ uint32 ImageCopier::combineColors(uint32 s, uint32 d) const {
 bool ImageCopier::useIndexes(bool isAveraging) const {
 	if (_dst.getDepth() != 8 || _src.getUseAlpha() || isAveraging || (_options.mask && _options.mask->getDepth() > 1))
 		return false;
+	if (_options.isDithered && !_src.hasSamePalette(_dst))
+		return false;
 
 	switch (_ink) {
 	case kInkTypeCopy:
@@ -253,6 +258,15 @@ void ImageCopier::setup(bool isAveraging) {
 	} else if (_src.getDepth() == 16) {
 		_transparent = (_back & 0xf8f8f8) | (_back >> 5 & 0x070707);
 	}
+}
+
+void ImageCopier::setupDither(int left, int right) {
+	if (!_options.isDithered || !(_dst.getDepth() == 8 || (_dst.getDepth() == 16 && _src.getDepth() != 16)))
+		return;
+	if (_dst.isIndexed())
+		_indexes = getInverseTable(_dst, _palette);
+	_dither.reset(new ColorDither(right - left, _indexes, _palette));
+	_ditherLeft = left;
 }
 
 uint32 ImageCopier::getColor(const ImageObject &image, int x, int y) const {
@@ -329,12 +343,15 @@ uint32 ImageCopier::findIndex(uint32 color) {
 	if (_dst.getDepth() == 1)
 		return r + g + b < 47;
 	if (!_indexes)
-		_indexes = getInverseTable(_dst);
+		_indexes = getInverseTable(_dst, _palette);
 	return _indexes[r << 10 | g << 5 | b];
 }
 
 void ImageCopier::store(int x, int y, uint32 color) {
-	_dst.storePixel(x, y, _dst.isIndexed() ? findIndex(roundColor(color)) : color);
+	if (_dither)
+		_dst.storePixel(x, y, _dither->convert(x - _ditherLeft, color));
+	else
+		_dst.storePixel(x, y, _dst.isIndexed() ? findIndex(roundColor(color)) : color);
 }
 
 void ImageCopier::drawPixel(int x, int y, const ImageSpan &column, const ImageSpan &row) {
@@ -386,6 +403,12 @@ void ImageCopier::drawPixel(int x, int y, const ImageSpan &column, const ImageSp
 		for (int shift = 0; shift < (_options.mask->isIndexed() ? 32 : 24); shift += 8)
 			result |= mix(component(old, shift), component(color, shift), component(mask, shift)) << shift;
 		store(x, y, result);
+	} else if (_dither) {
+		// The hidden pixels pass on their error as well, with a soft mask that of what is there
+		if (_options.mask->getDepth() == 1)
+			_dither->convert(x - _ditherLeft, color);
+		else
+			store(x, y, old);
 	}
 }
 
@@ -466,6 +489,8 @@ void ImageCopier::copyRect(const int *dstRect, const int *srcRect) {
 	_averageColumns = _shrinkColumns && !(fullSrc[1] > fullDst[1] && isSharp);
 	setup(_averageRows);
 
+	setupDither(clipped[0], clipped[2]);
+
 	const ImageSpans columns = getSpans(src[0], src[2], clipped[2] - clipped[0], fullSrc[0], fullDst[0], clipped[0] - dst[0]);
 	const ImageSpans rows = getSpans(src[1], src[3], clipped[3] - clipped[1], fullSrc[1], fullDst[1], clipped[1] - dst[1]);
 
@@ -494,6 +519,7 @@ void ImageCopier::copyQuad(const double *quad, const int *srcRect) {
 	}
 
 	setup(false);
+	setupDither(0, _dst.getSurface().w);
 
 	drawQuad(quad, src, _dst.getSurface().w, _dst.getSurface().h, _options.useFastQuads);
 }

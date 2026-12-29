@@ -176,6 +176,20 @@ private:
 	int _size = 0;
 };
 
+// Converts colors to 8 or 16 bits. Half of the error goes to the next pixel, the other half to the one below.
+class ColorDither {
+public:
+	// Without a table the colors get 16 bits. The palette has RGB triplets.
+	ColorDither(int width, const byte *inverseTable, const byte *palette);
+
+	uint32 convert(int x, uint32 color);	// For each row from the left. Returns an index or a color
+
+private:
+	const byte *_inverseTable;
+	const byte *_palette;
+	Common::Array<int> _errors;	// Three for each pixel, the ones of the last row are replaced from the left
+};
+
 class DirectorEngine : public ::Engine {
 public:
 	DirectorEngine(OSystem *syst, const DirectorGameDescription *gameDesc);
