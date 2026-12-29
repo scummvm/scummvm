@@ -584,6 +584,7 @@ public:
 	bool _switchColorDepth = false;
 	bool _paletteMapping = false;
 	bool _safePlayer = false;
+	bool _fullColorPermit = true;
 	bool _soundKeepDevice = true;
 	bool _soundMixMedia = true;
 	TheEntityFieldHash _theEntityFields;

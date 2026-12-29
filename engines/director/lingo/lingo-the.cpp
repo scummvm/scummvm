@@ -508,6 +508,15 @@ const TheEntityField fields[] = {
 	{ kTheNOEntity, nullptr, kTheNOField, 0 }
 };
 
+// Later versions do not know these properties any more
+static const struct {
+	const char *name;
+	int removed;	// The first version without it
+} removedEntities[] = {
+	{ "fullColorPermit",	700 },
+	{ "imageDirect",		700 }
+};
+
 void Lingo::initTheEntities() {
 	// The actions of older movies are run with the commands of Director 2
 	const uint16 version = MAX<uint16>(_vm->getVersion(), 200);
@@ -524,6 +533,11 @@ void Lingo::initTheEntities() {
 		}
 
 		e++;
+	}
+
+	for (auto &it : removedEntities) {
+		if (version >= it.removed)
+			_theEntities.erase(it.name);
 	}
 
 	const TheEntityField *f = fields;
@@ -845,7 +859,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = Datum(new GlobalsObject());
 		break;
 	case kTheFullColorPermit:
-		d = 1;					// We always allow it in ScummVM
+		d = _fullColorPermit ? 1 : 0;
 		break;
 	case kTheIdleHandlerPeriod:
 		d = g_director->getCurrentWindow()->getIdleHandlerPeriod();
@@ -863,7 +877,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = _idleReadChunkSize;
 		break;
 	case kTheImageDirect:
-		d = 1;					// We always allow it in ScummVM
+		d = 0;					// Setting it changes nothing
 		break;
 	case kTheItemDelimiter:
 		{
@@ -1678,7 +1692,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			setTheEntityReadOnly(kTheFrameTransition);
 		break;
 	case kTheFullColorPermit:
-		// No op in ScummVM. We always allow it
+		_fullColorPermit = d.asInt() != 0;		// We always draw in full color
 		break;
 	case kTheIdleHandlerPeriod:
 		g_director->getCurrentWindow()->setIdleHandlerPeriod(d.asInt());
@@ -1696,7 +1710,6 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		_idleReadChunkSize = d.asInt();
 		break;
 	case kTheImageDirect:
-		// No op in ScummVM. We always allow it
 		break;
 	case kTheKeyboardFocusSprite:
 		TextXtra::setKeyboardFocus(d.asInt(), true);
