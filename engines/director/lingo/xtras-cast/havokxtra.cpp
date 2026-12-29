@@ -588,6 +588,13 @@ static void callScript(const Common::String &handler, const Datum &script, const
 }
 
 void HavokWorld::applyActions(float step) {
+	applyForces(step);
+	for (auto &it : _bodies)
+		applyCorrector(*it.staticCast<HavokBody>());
+}
+
+// Also at the places which the method of Runge and Kutta tries
+void HavokWorld::applyForces(float step) {
 	pull(0, actionsBeforeDrag, step);
 	applyDrag();
 
@@ -596,14 +603,7 @@ void HavokWorld::applyActions(float step) {
 	for (auto &it : callbacks)
 		if (!member->_isEnding)
 			callScript(it.handler, it.script, Datum(time + step));
-	pull(actionsBeforeDrag, actions.size(), step);
-	for (auto &it : _bodies)
-		applyCorrector(*it.staticCast<HavokBody>());
-}
 
-void HavokWorld::applyForces(float step) {
-	pull(0, actionsBeforeDrag, step);
-	applyDrag();
 	pull(actionsBeforeDrag, actions.size(), step);
 }
 
