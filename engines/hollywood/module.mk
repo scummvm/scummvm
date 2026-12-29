@@ -422,6 +422,7 @@ MODULE_OBJS = \
 	tnbt/hotspots.o \
 	tnbt/menu.o \
 	tnbt/room.o \
+	tnbt/saveload.o \
 	tnbt/statistics.o \
 	tnbt/summary.o \
 	tnbt/text.o \
