@@ -211,7 +211,8 @@ void RunawayEngine::gabboDialogue() {
 			options.push_back({10, 10});
 		if (_state.flags[kCasinoHatch])
 			options.push_back({10, 20});
-		options.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
+		// In the demo Gabbo never gives Brian the casino chips (topic 30).
+		options.push_back({10, 30 + 5 * _random.getRandomNumberRng(_demo ? 1 : 0, 5)});
 		options.push_back({10, _random.getRandomBit() ? 60u : 65u});
 	}
 	while (running() && !options.empty()) {
@@ -221,6 +222,11 @@ void RunawayEngine::gabboDialogue() {
 			break;
 		}
 		const uint topic = options.remove_at(choice).variant;
+		if (_demo && topic == 0) {
+			// Keep Gabbo's demo reply when asked for the whole escape plan.
+			say(50, 7, true);
+			break;
+		}
 		gabboReply(topic);
 		if (topic <= 1) {
 			if (!topic)
@@ -272,7 +278,8 @@ void RunawayEngine::talkToGabbo() {
 	animate(15, 0, 29, 16);
 	enter(kGabbo, Common::Point(), 0);
 	animate(7, 117, 124);
-	if (!_demo) {
+	// The first visit has its own introduction in the demo.
+	if (!_demo || (_restoredContent && _state.flags[kGabboState])) {
 		_npcFrame = 33;
 		_gabboDelay = 1;
 		say(0, 89 + _random.getRandomBit());

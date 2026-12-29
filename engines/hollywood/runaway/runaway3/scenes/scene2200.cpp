@@ -106,7 +106,7 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 				variant = !seen || _random.getRandomNumber(99) < 70 ? (asked ? 4 : 3) : 2;
 				seen = 1;
 			} else {
-				variant = _demo ? _random.getRandomBit() * 2 : roll < 40 ? 0 : roll < 80 ? 1 : 2;
+				variant = !useFullHospitalActions() ? _random.getRandomBit() * 2 : roll < 40 ? 0 : roll < 80 ? 1 : 2;
 			}
 			break;
 		case 6:
@@ -123,7 +123,7 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		case 9:
 		case 10:
 			variant = _random.getRandomBit();
-			if (!_demo && _random.getRandomNumber(99) < 40) {
+			if (useFullHospitalActions() && _random.getRandomNumber(99) < 40) {
 				if (spot == 9 ? _state.flags[kGaveMint] : _state.flags[kBoardState] == 3) {
 					row = 18;
 					variant = 3;
@@ -139,7 +139,10 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 				variant = (_demo ? 10 : 0) + _random.getRandomBit();
 			break;
 		case 14:
-			variant = _demo ? (_random.getRandomBit() ? 2 : 10) : _random.getRandomNumber(2);
+			if (_demo && (!_restoredContent || !_state.flags[kQuickleState]))
+				variant = _random.getRandomBit() ? 2 : 10;
+			else
+				variant = _random.getRandomNumber(2);
 			break;
 		default:
 			variant = _random.getRandomNumber(2);

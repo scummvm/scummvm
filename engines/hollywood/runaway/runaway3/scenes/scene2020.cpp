@@ -438,7 +438,8 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 	case 16:
 		if (_demo || look) {
 			faceCorridorSpot(spot);
-			const uint variant = _restoredContent && flags[kRecreationState] ? _random.getRandomNumber(3) : 0;
+			const bool describe = _demo ? look : flags[kRecreationState] != 0;
+			const uint variant = _restoredContent && describe ? _random.getRandomNumber(3) : 0;
 			// The group therapy remark continues the description of the room.
 			if (variant == 1)
 				say(6, 0);
@@ -539,7 +540,11 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		} else {
 			faceCorridorSpot(spot);
 			if (_demo) {
-				say(24, 2 + _random.getRandomBit());
+				// Moving the board in the full game reveals who took the key.
+				if (_restoredContent)
+					say(24, _photoBoardAction ? 1 + _random.getRandomBit() : 3);
+				else
+					say(24, 2 + _random.getRandomBit());
 			} else if (!flags[kCasinoUnlocked] && flags[kUsedPhotoBoard] < 2) {
 				say(24, flags[kUsedPhotoBoard]);
 				++flags[kUsedPhotoBoard];
@@ -555,7 +560,7 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		faceCorridorSpot(spot);
 		if (!look) {
 			say(29, _random.getRandomNumber(2));
-		} else if (_demo) {
+		} else if (!useFullHospitalActions()) {
 			say(28, 2 + _random.getRandomBit());
 		} else if (flags[kSeenSecurityDoor] < 4) {
 			say(28, flags[kSeenSecurityDoor]);
@@ -609,7 +614,9 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 17:
-		if (_demo) {
+		// In the released demo room 305 stays empty. The questions,
+		// protests and door animation are all still in the archives.
+		if (!useFullHospitalActions()) {
 			say(look ? 17 : 18, look ? 10 + _random.getRandomBit() : 10);
 		} else if (look) {
 			say(17, _random.getRandomNumber(2));

@@ -31,7 +31,7 @@
 		Common::ES_ESP,
 		Common::kPlatformWindows,
 		ADGF_DEMO | ADGF_UNSTABLE,
-		GUIO1(GUIO_NOMIDI)
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
 
 	{

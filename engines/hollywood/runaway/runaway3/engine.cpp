@@ -30,7 +30,7 @@ namespace Hollywood {
 namespace Runaway3 {
 
 RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayMenuEngine(system, "runaway3", 0),
-		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
+		_demo(demo), _restoredContent(ConfMan.getBool("restored_content")),
 		_random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
 }
 

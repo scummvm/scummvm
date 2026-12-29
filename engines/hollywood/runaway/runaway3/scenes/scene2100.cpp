@@ -586,20 +586,22 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 7:
 		if (look) {
-			if (_demo || flags[kHospitalPhase])
+			if (_demo && _restoredContent)
+				say(21, _random.getRandomNumber(2));
+			else if (_demo || flags[kHospitalPhase])
 				say(21, 1 + _random.getRandomBit());
 			else
 				say(21, flags[kSeenBedroomShelves] && roll >= 50);
 			flags[kSeenBedroomShelves] = 1;
-		} else if (!_demo) {
-			// The original never sets the flag that enables the reply about real boxes.
-			say(22, _restoredContent || flags[kHospitalPhase] ? roll / 25 : roll < 40 ? 1 : roll < 70 ? 2 : 3);
-		} else if (!hasItem(kClips)) {
+		} else if (_demo && !hasItem(kClips)) {
 			say(22, 20);
 			walkTo(963, 410, 1);
 			reachForItem(false);
 			take(kClips, lineId(22, 21));
 			reachForItem(true);
+		} else if (useFullHospitalActions()) {
+			// The original never sets the flag that enables the reply about real boxes.
+			say(22, _restoredContent || flags[kHospitalPhase] ? roll / 25 : roll < 40 ? 1 : roll < 70 ? 2 : 3);
 		} else {
 			say(22, 3);
 		}
@@ -668,6 +670,8 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			if (!flags[kTriedHatch])
 				say(11, flags[kSeenHatch]);
+			else if (_demo && _restoredContent && !flags[kAskedGabboHatch])
+				say(11, 2);
 			else if (!flags[kCasinoUnlocked])
 				say(11, 2 + _random.getRandomBit());
 			else
@@ -766,7 +770,9 @@ void RunawayEngine::talkToMarcelo() {
 		options.push_back({92, flags[kAskedRope] ? 25u : 20u});
 	else
 		options.push_back({92, 26});
-	if (!_demo)
+	// Keep the apology available if a restored demo save is loaded
+	// with the option disabled. Otherwise Marcelo refuses both gifts.
+	if (useFullHospitalActions() || flags[kMarceloState] == kOffendedMarcelo)
 		options.push_back({92, flags[kMarceloState] == kOffendedMarcelo ? 33u : 30 + _random.getRandomNumber(2)});
 	options.push_back({92, 34});
 	while (running()) {
@@ -813,7 +819,7 @@ int RunawayEngine::chooseMarcelo(Common::Array<Choice> &options) {
 	while (running()) {
 		const int choice = choose(options);
 		if (choice < 0) {
-			if (!_demo) {
+			if (useFullHospitalActions()) {
 				const bool offended = state == kOffendedMarcelo;
 				say(98, offended ? 1 : 0);
 				if (offended)
@@ -850,7 +856,7 @@ bool RunawayEngine::askAboutAct() {
 		options.push_back({94, 2});
 	if (hasItem(kBox))
 		options.push_back({94, _state.flags[kAskedRetirement] ? 11u : 10u});
-	if (!_demo)
+	if (useFullHospitalActions())
 		options.push_back({94, 20});
 	options.push_back({94, 22});
 	while (running()) {
@@ -884,7 +890,7 @@ bool RunawayEngine::askAboutAct() {
 
 bool RunawayEngine::askAboutFlower() {
 	Common::Array<Choice> options = {{94, 30}, {94, 31}};
-	if (!_demo)
+	if (useFullHospitalActions())
 		options.push_back({94, 35});
 	options.push_back({94, 36});
 	while (running()) {

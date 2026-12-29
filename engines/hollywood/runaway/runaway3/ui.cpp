@@ -174,7 +174,7 @@ uint RunawayEngine::itemFrame(byte item) const {
 	case kBoard: return _state.flags[kBoardState] == 3 ? 42 : _state.flags[kBoardState] == 2 ? 48 : 36;
 	case kMarker: return 54;
 	case kElastics: return _state.flags[kMadeBraces] ? 66 : 60;
-	case kClips: return _state.flags[kMadeBraces] && !_demo ? 78 : 72;
+	case kClips: return _state.flags[kMadeBraces] && useFullHospitalActions() ? 78 : 72;
 	case kWeight: return 84;
 	case kPlans: return 90;
 	case kFlashlight: return 96;
@@ -263,7 +263,7 @@ void RunawayEngine::toggleMenuInventory() {
 }
 
 void RunawayEngine::openGuide(bool hints) {
-	if (_demo || _busy || _inventory || _state.room == kEnd)
+	if (_busy || _inventory || _state.room == kEnd)
 		return;
 	stopFightDialogue();
 	_busy = true;
@@ -291,7 +291,7 @@ void RunawayEngine::updateTimedCommands() {
 		return;
 	}
 	byte *flags = _state.flags;
-	if (!_demo && (_state.room == kCorridor || _state.room == kBedroom || _state.room == kRecreation) &&
+	if (useFullHospitalActions() && (_state.room == kCorridor || _state.room == kBedroom || _state.room == kRecreation) &&
 			_time - _radiatorTime >= 6000) {
 		// All the hospital radiators share one verb, on a separate timer.
 		static const byte variants[] = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10};
@@ -319,8 +319,8 @@ void RunawayEngine::updateTimedCommands() {
 		updateCabinCommands();
 	} else if (_state.room == kBedroom) {
 		updateBedroomCommands();
-	} else if (_state.room == kCorridor && !_demo) {
-		_photoBoardAction = flags[kCasinoUnlocked] || flags[kUsedPhotoBoard] >= 2 ? _random.getRandomBit() : flags[kUsedPhotoBoard];
+	} else if (_state.room == kCorridor && useFullHospitalActions()) {
+		_photoBoardAction = _demo || flags[kCasinoUnlocked] || flags[kUsedPhotoBoard] >= 2 ? _random.getRandomBit() : flags[kUsedPhotoBoard];
 	} else if (_state.room == kPhotos && !_demo) {
 		_markerActions ^= 0x7fff;
 	} else if (_state.room == kCasino && !_demo) {
@@ -492,7 +492,7 @@ Common::U32String RunawayEngine::command() const {
 		Common::U32String custom;
 		if (_inventory && _bank == 3)
 			custom = cabinInventoryCommand(_spot);
-		else if (_inventory && _bank == 2 && !_demo) {
+		else if (_inventory && _bank == 2 && useFullHospitalActions()) {
 			// The pen has its own captions. The marker uses the same reply
 			// for either drawing, with the drawing first in the template.
 			if (_restoredContent && ((_held == kMarker && (_spot == kPlans || _spot == kPhotocopy)) ||
@@ -881,7 +881,7 @@ Common::U32String RunawayEngine::command() const {
 			if (_spot == 7 && _restoredContent && !flags[kHospitalPhase])
 				id = 12 + _pokerTableAction;
 		}
-		if (!_demo && _verb == kUse && ((_state.room == kBedroom && _spot == 20) ||
+		if (useFullHospitalActions() && _verb == kUse && ((_state.room == kBedroom && _spot == 20) ||
 				(_state.room == kCorridor && (_spot == 8 || _spot == 11)) ||
 				(_state.room == kRecreation && isRecreationRadiator(_spot)))) {
 			if (_state.room == kCorridor && _spot == 8 && flags[kChuckState] == 1)

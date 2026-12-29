@@ -77,7 +77,7 @@ void RunawayEngine::drawHelp() {
 	const uint elapsed = (_time - _helpStart) / kChapter2FrameTime;
 	const uint frame = (_helpFrame + elapsed) % 621;
 	updateHelpSound(_effect, frame);
-	if (_hintImage >= 0 && _time - _hintStart >= kHintDelay) {
+	if (_hintImage >= 0 && (_demo || _time - _hintStart >= kHintDelay)) {
 		if (!_hintShown) {
 			if (!loadBackground(kHelp, 1)) {
 				fail("Cannot load the Runaway 3 hint display");
@@ -89,7 +89,7 @@ void RunawayEngine::drawHelp() {
 		drawAnimation(11, elapsed % 42);
 		// Chapters 5 and 6 share the last set of illustrations.
 		const uint chunk = _state.flags[kHospitalPhase] ? 9 : _bank <= 3 ? 5 + _bank : 10;
-		drawAnimation(chunk, _hintImage);
+		drawAnimation(_demo ? 6 : chunk, _hintImage);
 		return;
 	}
 
@@ -188,7 +188,17 @@ void RunawayEngine::showHelp() {
 		giveHint(chapter1Hint());
 		break;
 	case 2:
-		giveHint(chapter2Hint());
+		if (_demo && !_restoredContent) {
+			// The demo shows a single notice immediately after the greeting.
+			_hintImage = 0;
+			_hintStart = _system->getMillis();
+			while (running() && _system->getMillis() - _hintStart < 30000 && !poll(false))
+				tick();
+			_hintImage = -1;
+			_hintShown = false;
+		} else {
+			giveHint(_demo ? demoHint() : chapter2Hint());
+		}
 		break;
 	case 3:
 		giveHint(chapter3Hint());

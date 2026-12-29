@@ -32,6 +32,29 @@ void RunawayEngine::startChapter2() {
 	gabboIntroduction();
 }
 
+RunawayEngine::Hint RunawayEngine::demoHint() const {
+	// The demo includes the voices but no illustrations. Both parts of
+	// the braces are in the bedroom and either gift can come first.
+	const byte *flags = _state.flags;
+	if (!flags[kBedroomState])
+		return Hint(295400);
+	if (!flags[kTriedHatch])
+		return Hint(295410);
+	if (!hasItem(kBox) || flags[kMarceloState] == kOffendedMarcelo)
+		return Hint(295420);
+	if (!flags[kOfferedBox])
+		return Hint(295430);
+	if (!hasItem(kMachete))
+		return Hint(295440);
+	if (!flags[kCutElastics])
+		return Hint(295540);
+	if (!hasItem(kClips))
+		return Hint(295550);
+	if (!flags[kMadeBraces])
+		return Hint(2050020);
+	return Hint(295560);
+}
+
 RunawayEngine::Hint RunawayEngine::chapter2Hint() {
 	byte *flags = _state.flags;
 	byte &image = flags[kHintImage];
@@ -212,13 +235,13 @@ void RunawayEngine::combineChapter2(byte item) {
 		if (_state.flags[kMadeBraces]) {
 			speak(226000);
 		} else {
-			if (!_demo)
+			if (useFullHospitalActions())
 				speak(1005000 + 10 * _random.getRandomNumber(2));
 			_state.flags[kMadeBraces] = 1;
 			_held = 0;
 			showItem(kElastics, 1006000 + _random.getRandomNumber(1) * 10);
 		}
-	} else if (!_demo && _held == kFlower) {
+	} else if (useFullHospitalActions() && _held == kFlower) {
 		// The imaginary objects only have special replies when selected first.
 		byte &tried = _state.flags[kTriedFlower];
 		if (tried < 2)
@@ -226,10 +249,10 @@ void RunawayEngine::combineChapter2(byte item) {
 		inventoryLine(32, 0);
 		if (tried == 2 && !_random.getRandomNumber(3))
 			inventoryLine(32, 1);
-	} else if (!_demo && _held == kBox) {
+	} else if (useFullHospitalActions() && _held == kBox) {
 		inventoryLine(33, 0);
 	} else {
-		switch (_demo ? kUsePair : hospitalVerb(_held, item)) {
+		switch (useFullHospitalActions() ? hospitalVerb(_held, item) : kUsePair) {
 		case kIlluminate:
 			inventoryLine(35, 0);
 			break;
@@ -262,7 +285,7 @@ void RunawayEngine::combineChapter2(byte item) {
 			if (_held == kKurganBody)
 				inventoryLine(88, 1 + _random.getRandomBit());
 			else if (_held == kFunnel || item == kFunnel)
-				inventoryLine(_demo || _random.getRandomBit() ? 44 : 79, 0);
+				inventoryLine(!useFullHospitalActions() || _random.getRandomBit() ? 44 : 79, 0);
 			else
 				refuse();
 			break;
@@ -461,7 +484,9 @@ void RunawayEngine::examineChapter2(byte item) {
 		break;
 	}
 	case kClips:
-		if (_demo)
+		if (_demo && _restoredContent && roll < 33)
+			showItem(item, 208020);
+		else if (_demo)
 			showItem(item, flags[kMadeBraces] ? 208010 : 208000);
 		else if (!flags[kMadeBraces])
 			showItem(item, roll < 50 ? 208000 : 208020);

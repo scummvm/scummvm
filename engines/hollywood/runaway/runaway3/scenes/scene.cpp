@@ -28,7 +28,10 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room *findRoom(uint id) {
+const Room *RunawayEngine::findRoom(uint id) const {
+	if (_demo && id == kBedroom)
+		return &kDemoBedroom;
+
 	static const Room *const rooms[] = {
 		&kScene1010, &kScene1020, &kScene1030, &kScene1040, &kScene1050, &kScene1060,
 		&kScene1070, &kScene1080, &kScene1090, &kScene1100, &kScene1110, &kScene1120,
@@ -124,7 +127,7 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 void RunawayEngine::enter(SceneId id, Common::Point position, byte facing, bool startAmbience) {
 	if (!running())
 		return;
-	const Room *room = _demo && id == kBedroom ? &kDemoBedroom : findRoom(id);
+	const Room *room = findRoom(id);
 	if (!room || !loadBank(id) || !loadRoom(*room)) {
 		fail("Cannot load a Runaway 3 scene");
 		return;
@@ -772,7 +775,7 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 		default: break;
 		}
 	}
-	if (_state.room == kCorridor && spot == 9 && !_state.flags[kQuickleState])
+	if (_state.room == kCorridor && spot == 9 && (!useFullHospitalActions() || !_state.flags[kQuickleState]))
 		return 17;
 	return spot;
 }
@@ -791,7 +794,7 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 	if (id == kTurnAround)
 		return _strings.caption(2, roomNumber(_state.room), 0);
 	if (id >= kHelpButton && id <= kMenuButton) {
-		if (!_demo)
+		if (!_demo || (id == kHelpButton && _restoredContent))
 			return _strings.caption(7, 0, 154 + id - kHelpButton);
 		static const uint labels[] = {189, 155, 156, 190, 158};
 		return _strings.caption(7, 0, labels[id - kHelpButton]);

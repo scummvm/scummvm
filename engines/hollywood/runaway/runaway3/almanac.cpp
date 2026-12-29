@@ -138,6 +138,21 @@ void RunawayEngine::showAlmanac() {
 	};
 	Common::File file;
 	Common::Array<byte> buttons, data;
+	if (_demo) {
+		// The demo's three panels and all its controls are a single still.
+		if (!file.open("RESOURCE.000") || !readRunawayIndexedChunk(file, 24, 319, 40, data) ||
+				!decodeRunawaySurface(data, kWidth, kHeight, _screen)) {
+			fail("Cannot load the Runaway 3 demo almanac");
+			return;
+		}
+		setCursorTile(0);
+		CursorMan.showMouse(true);
+		present(_screen);
+		while (running() && !poll(false))
+			_system->delayMillis(10);
+		return;
+	}
+
 	RoomGraphic left, right, numbers, play, pictures;
 	auto load = [&](uint chunk, RoomGraphic &graphic) {
 		return readRunawayIndexedChunk(file, 24, 319, chunk, data) && graphic.loadPackedAnimation(Common::move(data), true);

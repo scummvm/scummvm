@@ -324,8 +324,6 @@ extern const Room kScene5010, kScene5030, kScene5040;
 extern const Room kScene6010, kScene6020, kScene6030, kScene6040, kScene6050, kScene6060;
 extern const Room kScene6070, kScene6100, kScene6110, kScene7010;
 
-const Room *findRoom(uint id);
-
 } // End of namespace Runaway3
 } // End of namespace Hollywood
 

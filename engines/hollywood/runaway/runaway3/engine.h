@@ -192,10 +192,13 @@ private:
 	void graveAction(byte spot, Verb verb, byte item);
 
 	void startChapter2();
+	bool useFullHospitalActions() const { return !_demo || _restoredContent; }
+	Hint demoHint() const;
 	Hint chapter2Hint();
 	void openCasino(uint row);
 	void finishChapter2();
 
+	const Room *findRoom(uint id) const;
 	bool loadRoom(const Room &room);
 	bool loadWalkMap(const Room &room);
 	bool loadBackground(const Room &room, uint chunk);
