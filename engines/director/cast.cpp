@@ -462,8 +462,13 @@ bool Cast::eraseCastMember(int castId) {
 
 		if (_castsInfo.contains(castId)) {
 			CastMemberInfo *info = _castsInfo.getVal(castId);
+			const bool hadName = !info->name.empty();
 			delete info;
 			_castsInfo.erase(castId);
+
+			// Another member can have the same name
+			if (hadName)
+				rebuildCastNameCache();
 		}
 		return true;
 	}
@@ -2644,7 +2649,9 @@ void Cast::rebuildCastNameCache() {
 			}
 
 			// Store name with type
-			CastMember *member = _loadedCast->getVal(it._key);
+			CastMember *member = _loadedCast->getValOrDefault(it._key, nullptr);
+			if (!member)
+				continue;
 			Common::String cname = Common::String::format("%s:%d", it._value->name.c_str(), member->_type);
 			if (!_castsNames.contains(cname) || (_castsNames.getVal(cname) > it._key)) {
 				_castsNames[cname] = it._key;
