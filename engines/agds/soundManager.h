@@ -40,27 +40,31 @@ namespace AGDS {
 class AGDSEngine;
 class Process;
 
-struct Sound {
-	int id;
-	Process *process;
+struct SoundDescriptor {
+	Process *process = nullptr;
 	Common::String resource;
 	Common::String filename;
 	Common::String phaseVar;
+	bool startPlaying = true;
+	int volume = 100;
+	int pan = 0;
+	int id = -1;
+	bool ambient = false;
+	Audio::Mixer::SoundType sampleType = Audio::Mixer::kSFXSoundType;
+};
+
+struct Sound {
+	SoundDescriptor desc;
 	Audio::SoundHandle handle;
-	int volume;
-	int pan;
-	int group;
-	bool paused;
-	Audio::Mixer::SoundType sampleType;
-	Sound(int id_, Process *process_, const Common::String &res, const Common::String &filename_, const Common::String &var, int volume_, int pan_, int group_ = 0, Audio::Mixer::SoundType sampleType_ = Audio::Mixer::kSFXSoundType) : id(id_), process(process_), resource(res), filename(filename_), phaseVar(var), handle(), volume(volume_), pan(pan_), group(group_), paused(false), sampleType(sampleType_) {
+	Sound(const SoundDescriptor &desc_) : desc(desc_), handle() {
 	}
 
 	int leftVolume() const {
-		return pan < 0 ? volume : volume * (100 - pan) / 100;
+		return desc.pan < 0 ? desc.volume : desc.volume * (100 - desc.pan) / 100;
 	}
 
 	int rightVolume() const {
-		return pan < 0 ? volume * (100 + pan) / 100 : volume;
+		return desc.pan < 0 ? desc.volume * (100 + desc.pan) / 100 : desc.volume;
 	}
 };
 
@@ -77,7 +81,7 @@ class SoundManager {
 public:
 	SoundManager(AGDSEngine *engine, Audio::Mixer *mixer) : _nextId(1), _engine(engine), _mixer(mixer) {}
 	void tick();
-	int play(Process *process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id = -1, bool ambient = false, Audio::Mixer::SoundType sampleType = Audio::Mixer::kSFXSoundType);
+	int play(SoundDescriptor desc);
 	void setVolumeAndPan(Sound &sound, int volume, int pan);
 	bool playing(int id) const;
 	void stopAll();

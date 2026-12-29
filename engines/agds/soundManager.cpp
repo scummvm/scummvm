@@ -35,34 +35,34 @@ namespace AGDS {
 void SoundManager::tick() {
 	for (auto it = _sounds.begin(); it != _sounds.end();) {
 		Sound &sound = *it;
-		auto &phaseVar = sound.phaseVar;
+		auto &phaseVar = sound.desc.phaseVar;
 
-		bool active = playing(sound.id);
-		if (!sound.phaseVar.empty()) {
-			int value = _engine->getGlobal(sound.phaseVar);
+		bool active = playing(sound.desc.id);
+		if (!sound.desc.phaseVar.empty()) {
+			int value = _engine->getGlobal(sound.desc.phaseVar);
 			if (value <= 1) {
 				if (value == 1 && !active) {
-					debug("sample %s:%s resets phase var to 0", sound.resource.c_str(), sound.filename.c_str());
+					debug("sample %s:%s resets phase var to 0", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 					_engine->setGlobal(phaseVar, 0);
 				}
 			} else if (value & 2) {
-				debug("sample %s:%s restarts (via phase var)", sound.resource.c_str(), sound.filename.c_str());
+				debug("sample %s:%s restarts (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 				_engine->setGlobal(phaseVar, 1);
-				_mixer->stopID(sound.id);
-				if (auto *stream = openStream(sound.filename))
+				_mixer->stopID(sound.desc.id);
+				if (auto *stream = openStream(sound.desc.filename))
 					start(sound, stream);
 			} else if (value & 4) {
-				debug("sample %s:%s stops (via phase var)", sound.resource.c_str(), sound.filename.c_str());
-				_mixer->stopID(sound.id);
+				debug("sample %s:%s stops (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+				_mixer->stopID(sound.desc.id);
 				_engine->setGlobal(phaseVar, 0);
 				it = _sounds.erase(it);
 				continue;
 			}
 			++it;
 		} else if (!active) {
-			if (sound.process && sound.process->passive()) {
-				debug("sample %s:%s finished, waking %s", sound.resource.c_str(), sound.filename.c_str(), sound.process->getName().c_str());
-				sound.process->activate();
+			if (sound.desc.process && sound.desc.process->passive()) {
+				debug("sample %s:%s finished, waking %s", sound.desc.resource.c_str(), sound.desc.filename.c_str(), sound.desc.process->getName().c_str());
+				sound.desc.process->activate();
 			}
 			it = _sounds.erase(it);
 		} else
@@ -74,7 +74,7 @@ void SoundManager::tick() {
 const Sound *SoundManager::find(int id) const {
 	for (auto i = _sounds.begin(); i != _sounds.end(); ++i) {
 		auto &sound = *i;
-		if (sound.id == id)
+		if (sound.desc.id == id)
 			return &sound;
 	}
 	return nullptr;
@@ -86,7 +86,7 @@ Sound *SoundManager::findSampleByPhaseVar(const Common::String &phaseVar) {
 
 	for (auto i = _sounds.begin(); i != _sounds.end(); ++i) {
 		auto &sound = *i;
-		if (sound.phaseVar == phaseVar) {
+		if (sound.desc.phaseVar == phaseVar) {
 			return &sound;
 		}
 	}
@@ -97,8 +97,8 @@ void SoundManager::stopAll() {
 	_mixer->stopAll();
 	for (auto i = _sounds.begin(); i != _sounds.end(); ++i) {
 		auto &sound = *i;
-		if (!sound.phaseVar.empty())
-			_engine->setGlobal(sound.phaseVar, 0);
+		if (!sound.desc.phaseVar.empty())
+			_engine->setGlobal(sound.desc.phaseVar, 0);
 	}
 	_sounds.clear();
 }
@@ -106,11 +106,11 @@ void SoundManager::stopAll() {
 void SoundManager::stopScreenSounds(int ambientId, int syncId) {
 	for (auto i = _sounds.begin(); i != _sounds.end();) {
 		auto &sound = *i;
-		if (sound.id != ambientId && sound.id != syncId) {
-			debug("stopping screen sound %s:%s", sound.resource.c_str(), sound.filename.c_str());
-			_mixer->stopID(sound.id);
-			if (!sound.phaseVar.empty())
-				_engine->setGlobal(sound.phaseVar, 0);
+		if (sound.desc.id != ambientId && sound.desc.id != syncId) {
+			debug("stopping screen sound %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+			_mixer->stopID(sound.desc.id);
+			if (!sound.desc.phaseVar.empty())
+				_engine->setGlobal(sound.desc.phaseVar, 0);
 			i = _sounds.erase(i);
 		} else {
 			++i;
@@ -120,7 +120,7 @@ void SoundManager::stopScreenSounds(int ambientId, int syncId) {
 
 void SoundManager::stop(int id) {
 	for (auto i = _sounds.begin(); i != _sounds.end(); ++i) {
-		if (i->id == id) {
+		if (i->desc.id == id) {
 			_mixer->stopID(id);
 			_sounds.erase(i);
 			return;
@@ -130,8 +130,8 @@ void SoundManager::stop(int id) {
 
 void SoundManager::stopAllFrom(const Process *process) {
 	for (auto i = _sounds.begin(); i != _sounds.end();) {
-		if (i->process == process) {
-			_mixer->stopID(i->id);
+		if (i->desc.process == process) {
+			_mixer->stopID(i->desc.id);
 			i = _sounds.erase(i);
 		} else {
 			++i;
@@ -157,61 +157,61 @@ Audio::SeekableAudioStream *SoundManager::openStream(const Common::String &filen
 
 void SoundManager::start(Sound &sound, Audio::SeekableAudioStream *stream) {
 	_mixer->playStream(
-		sound.sampleType,
-		&sound.handle, stream, sound.id,
-		sound.volume * Audio::Mixer::kMaxChannelVolume / 100, sound.pan * 127 / 100);
+		sound.desc.sampleType,
+		&sound.handle, stream, sound.desc.id,
+		sound.desc.volume * Audio::Mixer::kMaxChannelVolume / 100, sound.desc.pan * 127 / 100);
 }
 
-int SoundManager::play(Process *process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id, bool ambient, Audio::Mixer::SoundType sampleType) {
-	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", process ? process->getName().c_str() : "", resource.c_str(), filename.c_str(), phaseVar.c_str(), startPlaying, volume, pan, id, ambient);
-	if (filename.empty())
+int SoundManager::play(SoundDescriptor desc) {
+	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient);
+	if (desc.filename.empty())
 		return -1;
 
 	// a new ambient track always replaces the old one, even on a shared phase var
-	if (!ambient) {
-		auto sample = findSampleByPhaseVar(phaseVar);
-		if (sample && playing(sample->id)) {
+	if (!desc.ambient) {
+		auto sample = findSampleByPhaseVar(desc.phaseVar);
+		if (sample && playing(sample->desc.id)) {
 			debug("already playing");
-			return sample->id;
+			return sample->desc.id;
 		}
 	}
-	if (!Common::File::exists(Common::Path{filename})) {
-		if (!phaseVar.empty())
-			_engine->setGlobal(phaseVar, 1);
-		warning("no sound %s", filename.c_str());
+	if (!Common::File::exists(Common::Path{desc.filename})) {
+		if (!desc.phaseVar.empty())
+			_engine->setGlobal(desc.phaseVar, 1);
+		warning("no sound %s", desc.filename.c_str());
 		return -1;
 	}
-	if (ambient) {
-		process = nullptr;
-		sampleType = Audio::Mixer::kMusicSoundType;
+	if (desc.ambient) {
+		desc.process = nullptr;
+		desc.sampleType = Audio::Mixer::kMusicSoundType;
 	}
 
-	auto *stream = openStream(filename);
+	auto *stream = openStream(desc.filename);
 	if (!stream) {
-		warning("could not play sound %s", filename.c_str());
-		if (!phaseVar.empty())
-			_engine->setGlobal(phaseVar, _engine->getGlobal(phaseVar) ? 1 : 0);
+		warning("could not play sound %s", desc.filename.c_str());
+		if (!desc.phaseVar.empty())
+			_engine->setGlobal(desc.phaseVar, _engine->getGlobal(desc.phaseVar) ? 1 : 0);
 		return -1;
 	}
-	if (id == -1)
-		id = _nextId++;
+	if (desc.id == -1)
+		desc.id = _nextId++;
 
-	_sounds.push_back(Sound(id, process, resource, filename, phaseVar, volume, pan, 0, sampleType));
+	_sounds.push_back(Sound(desc));
 	Sound &sound = _sounds.back();
-	if (startPlaying)
+	if (desc.startPlaying)
 		start(sound, stream);
 	else
 		delete stream;
-	if (ambient)
+	if (desc.ambient)
 		_mixer->loopChannel(sound.handle);
 	// if (sound_off)
 	//	setPhaseVar(_sounds.back(), 1);
-	return id;
+	return desc.id;
 }
 
 void SoundManager::setVolumeAndPan(Sound &sound, int volume, int pan) {
-	sound.volume = volume;
-	sound.pan = pan;
+	sound.desc.volume = volume;
+	sound.desc.pan = pan;
 	_mixer->setChannelVolume(sound.handle, volume * Audio::Mixer::kMaxChannelVolume / 100);
 	_mixer->setChannelBalance(sound.handle, pan * 127 / 100);
 }

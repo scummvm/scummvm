@@ -907,7 +907,10 @@ void AGDSEngine::playFilm(Process &process, const Common::String &video, const C
 	_mjpgPlayer.reset(new MJPGPlayer(_resourceManager.getResource(video), subtitles));
 	_soundManager.stopAll();
 	_filmStarted = _system->getMillis();
-	_syncSoundId = _soundManager.play(nullptr, Common::String(), audio, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
+	SoundDescriptor desc;
+	desc.filename = audio;
+	desc.sampleType = Audio::Mixer::kPlainSoundType;
+	_syncSoundId = _soundManager.play(desc);
 }
 
 void AGDSEngine::skipFilm() {
@@ -1120,7 +1123,10 @@ void AGDSEngine::tell(Process &process, const Common::String &regionName, Common
 	_tellTextTimer = _dialog.textDelay(text);
 	_textLayout.layout(*this, process, text, pos, font_id, npc);
 	if (!sound.empty()) {
-		int id = _soundManager.play(nullptr, Common::String(), sound, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
+		SoundDescriptor desc;
+		desc.filename = sound;
+		desc.sampleType = Audio::Mixer::kPlainSoundType;
+		int id = _soundManager.play(desc);
 		playSoundSync(id);
 	}
 }
@@ -1304,8 +1310,13 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 		uint type = agds_a->readUint32LE();
 		debug("saved audio state: sample: '%s:%s', var: '%s' %u %u", resource.c_str(), filename.c_str(), phaseVar.c_str(), volume, type);
 		debug("phase var for sample -> %d", getGlobal(phaseVar));
-		_ambientSoundId = _soundManager.play(nullptr, resource, filename, phaseVar, true,
-											 volume, /*pan=*/0, /*id=*/-1, /*ambient=*/true);
+		SoundDescriptor desc;
+		desc.resource = resource;
+		desc.filename = filename;
+		desc.phaseVar = phaseVar;
+		desc.volume = volume;
+		desc.ambient = true;
+		_ambientSoundId = _soundManager.play(desc);
 		debug("ambient sound id = %d", _ambientSoundId);
 	}
 
@@ -1446,8 +1457,8 @@ Common::Error AGDSEngine::saveGameState(int slot, const Common::String &desc, bo
 		debug("ambient sound id: %d", _ambientSoundId);
 		auto sound = _soundManager.find(_ambientSoundId);
 		if (sound) {
-			writeString(stream, sound->resource);
-			writeString(stream, sound->phaseVar);
+			writeString(stream, sound->desc.resource);
+			writeString(stream, sound->desc.phaseVar);
 		} else {
 			writeString(stream, Common::String());
 			writeString(stream, Common::String());

@@ -173,8 +173,17 @@ void Process::loadSample() {
 	Common::String name = popString();
 	debug("loadSample %s, phaseVar: %s, ambient: %d, volume: %d, pan: %d, type: %d", name.c_str(), _phaseVar.c_str(), _sampleAmbient, _sampleVolume, _samplePan, _sampleType);
 	bool playNow = _sampleAmbient || !_phaseVarControlled || _phaseVar.empty();
-	int id = _engine->soundManager().play(this, name, _engine->loadText(name), _phaseVar, playNow, _sampleVolume,
-										  _sampleAmbient ? 0 : _samplePan, -1, _sampleAmbient, _sampleType);
+	SoundDescriptor desc;
+	desc.process = this;
+	desc.resource = name;
+	desc.filename = _engine->loadText(name);
+	desc.phaseVar = _phaseVar;
+	desc.startPlaying = playNow;
+	desc.volume = _sampleVolume;
+	desc.pan = _sampleAmbient ? 0 : _samplePan;
+	desc.ambient = _sampleAmbient;
+	desc.sampleType = _sampleType;
+	int id = _engine->soundManager().play(desc);
 	if (_sampleAmbient)
 		_engine->setAmbientSoundId(id);
 	// original engine sets timer to 24 * bitrate / 44100 / 4
@@ -239,7 +248,7 @@ void Process::restartSample() {
 	debug("restartSample %s", name.c_str());
 	auto sound = _engine->soundManager().findSampleByPhaseVar(name);
 	if (sound) {
-		debug("sample found (%s:%s)", sound->resource.c_str(), sound->filename.c_str());
+		debug("sample found (%s:%s)", sound->desc.resource.c_str(), sound->desc.filename.c_str());
 		int value = _engine->getGlobal(name);
 		_engine->setGlobal(name, value | 2);
 	} else {
@@ -252,7 +261,7 @@ void Process::stopSample() {
 	debug("restartSample %s", name.c_str());
 	auto sound = _engine->soundManager().findSampleByPhaseVar(name);
 	if (sound) {
-		debug("sample found (%s:%s)", sound->resource.c_str(), sound->filename.c_str());
+		debug("sample found (%s:%s)", sound->desc.resource.c_str(), sound->desc.filename.c_str());
 		int value = _engine->getGlobal(name);
 		_engine->setGlobal(name, value | 4);
 	} else {
