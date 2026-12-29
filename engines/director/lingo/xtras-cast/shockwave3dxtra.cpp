@@ -249,23 +249,75 @@ Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
 	return picture;
 }
 
+// Renders over black and over white. The more they differ, the more is visible of what is behind the sprite
+Graphics::Surface *Shockwave3DXtraCastMember::renderTransparent(const CameraList &cameras, Graphics::ManagedSurface &mask, bool isAntiAliased) {
+	Common::Array<Math::Vector3d> colors;
+	for (auto &view : cameras)
+		colors.push_back(view.camera->clearColor);
+
+	Graphics::Surface *pictures[2];
+	for (int i = 0; i < 2; i++) {
+		for (auto &view : cameras)
+			view.camera->clearColor = Math::Vector3d(i, i, i);
+		pictures[i] = render(cameras, mask.w, mask.h, false, isAntiAliased);
+	}
+
+	for (uint i = 0; i < cameras.size(); i++)
+		cameras[i].camera->clearColor = colors[i];
+
+	Graphics::Surface *result = pictures[0], *white = pictures[1];
+	if (result && white) {
+		for (int y = 0; y < mask.h; y++) {
+			for (int x = 0; x < mask.w; x++) {
+				byte r, g, b, r2, g2, b2;
+				result->format.colorToRGB(result->getPixel(x, y), r, g, b);
+				white->format.colorToRGB(white->getPixel(x, y), r2, g2, b2);
+
+				// shortcut: one value for all colors, those of textures which multiply the background differ
+				const int alpha = CLIP(255 - (r2 - r + g2 - g + b2 - b) / 3, 0, 255);
+				mask.setPixel(x, y, alpha);
+				if (alpha > 0 && alpha < 255)
+					result->setPixel(x, y, result->format.RGBToColor(MIN(r * 255 / alpha, 255), MIN(g * 255 / alpha, 255), MIN(b * 255 / alpha, 255)));
+			}
+		}
+	}
+
+	if (white) {
+		white->free();
+		delete white;
+	}
+
+	return result;
+}
+
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	load();
 
-	Graphics::Surface *picture = render(getCameras(*channel), bbox.width(), bbox.height(), false, _spriteProps["antiAliasingEnabled"].asInt() != 0);
+	// Copy and all other inks draw the background, too
+	const InkType ink = channel->_sprite->_ink;
+	const bool isTransparent = (ink == kInkTypeTransparent || ink == kInkTypeBackgndTrans || ink == kInkTypeBlend) &&
+			!channel->_sprite->_cast->isDirectToStage();
+	const bool isAntiAliased = _spriteProps["antiAliasingEnabled"].asInt() != 0;
+	Common::ScopedPtr<XtraWidget> widget(new XtraWidget(bbox));
+	widget->_ink = ink;
+	widget->_ignoresBlend = true;
+	if (isTransparent)
+		widget->createMask();
+
+	Graphics::Surface *picture = isTransparent ? renderTransparent(getCameras(*channel), *widget->_mask, isAntiAliased) :
+			render(getCameras(*channel), bbox.width(), bbox.height(), false, isAntiAliased);
 	if (!picture)
 		return nullptr;
 
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Graphics::Surface *converted = picture->convertTo(wm->_pixelformat, nullptr, 0, wm->getPalette(), wm->getPaletteSize(), Graphics::kDitherNaive);
-	Graphics::MacWidget *widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), wm, false);
 	widget->getSurface()->blitFrom(*converted);
 
 	converted->free();
 	delete converted;
 	picture->free();
 	delete picture;
-	return widget;
+	return widget.release();
 }
 
 Datum Shockwave3DXtraCastMember::getField(int field) {

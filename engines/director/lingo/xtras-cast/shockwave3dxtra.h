@@ -113,6 +113,7 @@ public:
 
 private:
 	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased = false);
+	Graphics::Surface *renderTransparent(const CameraList &cameras, Graphics::ManagedSurface &mask, bool isAntiAliased);
 	bool prepareRenderer(const CameraList &cameras);
 	bool loadWorld(const Common::Array<byte> &data);
 	void setDefaultProps();

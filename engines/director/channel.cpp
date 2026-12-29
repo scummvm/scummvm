@@ -241,6 +241,8 @@ DirectorPlotData Channel::getPlotData() {
 		// Only the mask decides what is drawn then, white parts of a text are visible
 		if (usesInk && xtraWidget->_mask && !xtraWidget->_hasTransparentColor && ink == kInkTypeBackgndTrans)
 			ink = kInkTypeCopy;
+	} else if (xtraWidget && xtraWidget->_ignoresBlend) {
+		blend = 0;
 	} else if (_sprite->hasTintInk()) {
 		ink = kInkTypeMatte;
 	}
