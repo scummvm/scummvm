@@ -308,19 +308,21 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	CastMember *member;
 	const bool isButton = type.equalsIgnoreCase("button");
 	if (isButton || type.equalsIgnoreCase("field")) {
+		const bool isOld = g_director->getVersion() < 700;	// Of the player, not of the file
+
 		// White. Before D7 centered, and without a height until there is some text
 		byte data[30] = {};
-		WRITE_BE_UINT16(&data[4], _version < kFileVer700 ? 1 : 0);
+		WRITE_BE_UINT16(&data[4], isOld ? 1 : 0);
 		memset(&data[6], 0xff, 6);
-		WRITE_BE_UINT16(&data[18], _version < kFileVer700 ? 0 : 16);
-		WRITE_BE_UINT16(&data[20], _version < kFileVer700 ? 328 : 200);
+		WRITE_BE_UINT16(&data[18], isOld ? 0 : 16);
+		WRITE_BE_UINT16(&data[20], isOld && g_director->getPlatform() == Common::kPlatformMacintosh ? 328 : 200);
 
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		data[29] = 1;	// Only read for buttons, a push button
 		TextCastMember *text = new TextCastMember(this, castId, stream, _version, 0, isButton);
 		if (g_director->getPlatform() == Common::kPlatformWindows)
 			text->setTextFont("Arial");
-		if (_version < kFileVer700)
+		if (isOld)
 			text->_initialRect.setHeight(0);
 
 		member = text;

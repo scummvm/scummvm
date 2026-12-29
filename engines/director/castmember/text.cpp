@@ -839,7 +839,8 @@ bool TextCastMember::hasFixedHeight() const {
 
 // shortcut: not measured before Director 4
 void TextCastMember::updateHeight() {
-	if (_type == kCastText && _textType == kTextTypeAdjustToFit && g_director->getVersion() >= 400) {
+	// A new button has no height before D7
+	if ((_type == kCastText || !_initialRect.height()) && _textType == kTextTypeAdjustToFit && g_director->getVersion() >= 400) {
 		_initialRect.setHeight(getFullHeight());
 		_maxHeight = _initialRect.height();	// Stays when the type of the box changes
 	}
