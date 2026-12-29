@@ -419,6 +419,7 @@ MODULE_OBJS = \
 	tnbt/font.o \
 	tnbt/graphics.o \
 	tnbt/hints.o \
+	tnbt/hotspots.o \
 	tnbt/room.o \
 	tnbt/statistics.o \
 	tnbt/summary.o \
