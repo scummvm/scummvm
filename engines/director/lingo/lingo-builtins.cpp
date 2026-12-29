@@ -4126,6 +4126,15 @@ void LB::b_erase(int nargs) {
 	}
 
 	g_lingo->push(Datum(0));
+	bool isShown = false;
+	for (auto &it : movie->getScore()->_channels)
+		isShown |= it->_sprite->_castId == id;
+	if (!isShown) {
+		movie->eraseCastMember(id);
+		return;
+	}
+
+	// The sprites are drawn without it first
 	member->_erase = true;
 	member->getCast()->removeMemberScript(member->getID());
 

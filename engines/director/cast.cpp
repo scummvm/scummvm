@@ -261,7 +261,8 @@ int Cast::getCastSize() {
 int Cast::getCastMaxID() {
 	int result = 0;
 	for (auto &it : *_loadedCast) {
-		result = MAX(result, it._key);
+		if (!it._value->_erase)
+			result = MAX(result, it._key);
 	}
 	return result;
 }
