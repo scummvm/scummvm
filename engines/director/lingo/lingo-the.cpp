@@ -3611,6 +3611,12 @@ static bool isMemberChunk(const Datum &obj) {
 	return obj.type == CHUNKREF && getChunkMember(obj).isCastRef();
 }
 
+static int findListProp(const Datum &list, const Common::String &propName) {
+	Datum prop(propName);
+	prop.type = SYMBOL;
+	return LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
+}
+
 // Whether the value has the property itself
 static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	Movie *movie = g_director->getCurrentMovie();
@@ -3620,7 +3626,7 @@ static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	case OBJECT:
 		return obj.u.obj->hasProp(propName);
 	case PARRAY:
-		return propName.equalsIgnoreCase("count") || LC::compareArrays(LC::eqData, obj, propName, true).u.i > 0;
+		return propName.equalsIgnoreCase("count") || findListProp(obj, propName) > 0;
 	case POINT:
 		return propName.equalsIgnoreCase("locH") || propName.equalsIgnoreCase("locV");
 	case RECT:
@@ -3703,7 +3709,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		g_debugger->propReadHook(propName);
 		return;
 	} else if (obj.type == PARRAY) {
-		int index = LC::compareArrays(LC::eqData, obj, propName, true).u.i;
+		int index = findListProp(obj, propName);
 		if (index > 0) {
 			d = obj.u.parr->arr[index - 1].v;
 		} else if (propName.equalsIgnoreCase("count")) {
@@ -3933,12 +3939,16 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			g_lingo->lingoError("Lingo::setObjectProp: Object <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
 		}
 	} else if (obj.type == PARRAY) {
-		int index = LC::compareArrays(LC::eqData, obj, propName, true).u.i;
+		int index = findListProp(obj, propName);
+		Datum prop(propName);
+		prop.type = SYMBOL;
+
 		if (index > 0) {
-			obj.u.parr->arr[index - 1].v = val;
+			obj.u.parr->arr[index - 1] = PCell(prop, val);
+		} else if (g_director->getVersion() >= 700) {
+			g_lingo->lingoError("Property not found");
 		} else {
-			PCell cell = PCell(propName, val);
-			obj.u.parr->arr.push_back(cell);
+			obj.u.parr->arr.push_back(PCell(prop, val));
 		}
 		g_debugger->propWriteHook(propName);
 	} else if (obj.type == POINT) {

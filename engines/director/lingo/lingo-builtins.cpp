@@ -1440,13 +1440,7 @@ void LB::b_addAt(int nargs) {
 	updateBehaviorSpriteNums(list, value);
 }
 
-void LB::b_addProp(int nargs) {
-	Datum value = g_lingo->pop();
-	Datum prop = g_lingo->pop();
-	Datum list = g_lingo->pop();
-
-	TYPECHECK(list, PARRAY);
-
+static void addPropEntry(Datum &list, const Datum &prop, const Datum &value) {
 	PCell cell = PCell(prop, value);
 
 	if (list.u.parr->_sorted) {
@@ -1454,6 +1448,15 @@ void LB::b_addProp(int nargs) {
 	} else {
 		list.u.parr->arr.push_back(cell);
 	}
+}
+
+void LB::b_addProp(int nargs) {
+	Datum value = g_lingo->pop();
+	Datum prop = g_lingo->pop();
+	Datum list = g_lingo->pop();
+
+	TYPECHECK(list, PARRAY);
+	addPropEntry(list, prop, value);
 }
 
 void LB::b_append(int nargs) {
@@ -1549,7 +1552,7 @@ void LB::b_deleteOne(int nargs) {
 		break;
 	}
 	case PARRAY: {
-		index = LC::compareArrays(LC::eqData, list, val, true, true).u.i;
+		index = LC::compareArrays(LC::eqDataStrict, list, val, true, true).u.i;
 		if (index > 0) {
 			list.u.parr->arr.remove_at(index - 1);
 		}
@@ -1575,7 +1578,7 @@ void LB::b_deleteProp(int nargs) {
 		b_deleteAt(nargs);
 		break;
 	case PARRAY: {
-		int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
 			list.u.parr->arr.remove_at(index - 1);
 		}
@@ -1621,7 +1624,7 @@ void LB::b_findPos(int nargs) {
 
 	if (list.type == ARRAY) {
 		if (list.u.farr->_sorted) {
-			int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+			int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 			if (index > 0)
 				d = index;
 			else
@@ -1633,7 +1636,7 @@ void LB::b_findPos(int nargs) {
 				d = 0;
 		}
 	} else {
-		int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
 			d = index;
 		}
@@ -1652,7 +1655,7 @@ void LB::b_findPosNear(int nargs) {
 	// Others need an exact match.
 	if (list.type == PARRAY) {
 		res = Datum((int)list.u.parr->arr.size() + 1); // Set it to the end of array by default
-		int index = list.u.parr->_sorted ? findSortedPos(list.u.parr->arr, prop) + 1 : LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = list.u.parr->_sorted ? findSortedPos(list.u.parr->arr, prop) + 1 : LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
 			res = index;
 		}
@@ -1661,7 +1664,7 @@ void LB::b_findPosNear(int nargs) {
 			if (g_director->getVersion() < 700)
 				res = prop;	// Not a position, even if there is one
 			else
-				res = MAX(LC::compareArrays(LC::eqData, list, prop, true).u.i, 0);
+				res = MAX(LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i, 0);
 		} else {
 			uint index = findSortedPos(list.u.farr->arr, prop);
 			// Director 4 gives the entry before that
@@ -1730,7 +1733,7 @@ void LB::b_getaProp(int nargs) {
 		break;
 	case PARRAY: {
 		Datum d;
-		int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
 			d = list.u.parr->arr[index - 1].v;
 		}
@@ -1841,8 +1844,8 @@ void LB::b_getOne(int nargs) {
 		b_getPos(nargs);
 		break;
 	case PARRAY: {
-		Datum d;
-		int index = LC::compareArrays(LC::eqData, list, val, true, true).u.i;
+		Datum d(0);
+		int index = LC::compareArrays(LC::eqDataStrict, list, val, true, true).u.i;
 		if (index > 0) {
 			d = list.u.parr->arr[index - 1].p;
 		}
@@ -1909,7 +1912,7 @@ void LB::b_getProp(int nargs) {
 		}
 		break;
 	case PARRAY: {
-		int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
 			g_lingo->push(list.u.parr->arr[index - 1].v);
 		} else {
@@ -2180,12 +2183,11 @@ void LB::b_setaProp(int nargs) {
 		b_setAt(nargs);
 		break;
 	case PARRAY: {
-		int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 		if (index > 0) {
-			list.u.parr->arr[index - 1].v = value;
+			list.u.parr->arr[index - 1] = PCell(prop, value);	// #a can replace "a"
 		} else {
-			PCell cell = PCell(prop, value);
-			list.u.parr->arr.push_back(cell);
+			addPropEntry(list, prop, value);
 		}
 		break;
 	}
@@ -2301,9 +2303,9 @@ void LB::b_setProp(int nargs) {
 	switch (list.type) {
 	case PARRAY:
 		{
-			int index = LC::compareArrays(LC::eqData, list, prop, true).u.i;
+			int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 			if (index > 0) {
-				list.u.parr->arr[index - 1].v = value;
+				list.u.parr->arr[index - 1] = PCell(prop, value);
 			} else {
 				g_lingo->lingoError("b_setProp: Property not found");
 			}

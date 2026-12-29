@@ -1660,6 +1660,10 @@ Datum LC::eqDataStrict(Datum d1, Datum d2) {
 	if ((d1.type == STRING && d2.type == SYMBOL) || (d1.type == SYMBOL && d2.type == STRING))
 		return Datum(d1.asString() == d2.asString() ? 1 : 0);
 
+	// A number and a string are compared as strings: 1.0 is "1.0000"
+	if ((d1.isNumeric() && d2.type == STRING) || (d1.type == STRING && d2.isNumeric()))
+		return Datum(d1.asString() == d2.asString() ? 1 : 0);
+
 	// Unlike for the operator, VOID is not 0
 	if (d1.isVoid() || d2.isVoid())
 		return Datum(d1.isVoid() && d2.isVoid() ? 1 : 0);
