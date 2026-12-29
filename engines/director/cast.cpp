@@ -2268,7 +2268,7 @@ void Cast::createTextMember(int castId, Common::SeekableReadStream &file) {
 	if (member->_type == kCastRichText) {
 		TextXtra::Document document;
 		TextXtra::readFile(data, document);
-		member->setField(kTheText, Datum(document.text.encode(Common::kUtf8)));
+		((RichTextCastMember *)member)->_plainText = document.text;
 	} else {
 		((TextXtraCastMember *)member)->importFile(data);
 	}

@@ -439,30 +439,11 @@ void drawRichTextCMprops(RichTextCastMember *member) {
 		if (ImGui::CollapsingHeader("Layout Properties")) {
 			if (ImGui::BeginTable("##RichTextLayoutProperties", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders)) {
 
-				showProperty("scrollPos", "%u", member->_scrollPos);
+				showProperty("scrollPos", "%d", member->_scrollPos);
 
 				showProperty("displayHeight", "%u", member->_displayHeight);
 
-				// Not using showProperty() here because we want to show the binary representation of the cropFlags value
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
-				ImGui::Text("cropFlags");
-				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("0x%02X (", member->_cropFlags);
-				ImGui::SameLine();
-				for (int i = 7; i >= 0; i--) {
-					bool bitSet = (member->_cropFlags & (1 << i)) != 0;
-					if (bitSet) {
-						ImGui::TextColored(_state->theme->var_color, "1");
-					} else {
-						ImGui::TextDisabled("0");
-					}
-					if (i > 0) {
-						ImGui::SameLine();
-					}
-				}
-				ImGui::SameLine();
-				ImGui::Text(")");
+				showProperty("framing", "%u", member->_framing);
 
 				ImGui::EndTable();
 			}
