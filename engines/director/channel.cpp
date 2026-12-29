@@ -1078,6 +1078,8 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 			previousCastId = _sprite->_castId;
 			replaceSprite(nextSprite);
 		}
+
+		_sprite->updateOwnPosition();
 	}
 
 	// FIXME: organize the logic here.

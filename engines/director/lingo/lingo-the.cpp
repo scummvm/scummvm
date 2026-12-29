@@ -2784,6 +2784,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		// Based on Director in a Nutshell, page 15
 		sprite->setAutoPuppet(kAPMoveable, true);
+		sprite->updateOwnPosition();
 
 		break;
 	case kTheMovieRate:

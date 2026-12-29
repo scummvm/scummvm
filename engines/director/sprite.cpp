@@ -83,6 +83,7 @@ void Sprite::reset() {
 	_hasTextDims = false;
 	_textMemberHeight = 0;
 	_moveable = false;
+	_hasOwnPosition = false;
 	_isDragged = false;
 	_editable = false;
 	_immediate = false;
@@ -151,6 +152,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_scoreWidth = sprite._scoreWidth;
 	_scoreHeight = sprite._scoreHeight;
 	_moveable = sprite._moveable;
+	_hasOwnPosition = sprite._hasOwnPosition;
 	_isDragged = sprite._isDragged;
 	_scorePoint = sprite._scorePoint;
 	_editable = sprite._editable;
@@ -963,14 +965,22 @@ void Sprite::setColor(bool isBack, const ColorObject &color) {
 
 // Whether the position of a moveable sprite takes precedence over the score
 bool Sprite::keepsPosition(const Sprite *nextSprite) {
+	// Also while the channel is empty
+	if (g_director->getVersion() >= 700)
+		return _hasOwnPosition && (nextSprite->_spriteType == kInactiveSprite || (getAutoPuppet(kAPMoveable) ? _moveable : nextSprite->_moveable));
 	if (!_moveable || !(nextSprite->_moveable || getAutoPuppet(kAPMoveable)))
 		return false;
 	// VideoWorks looks at the score only when the sprite becomes moveable
 	if (g_director->getVersion() < 100)
 		return true;
 	// Up to D6.5 only dragged sprites keep it, until the score has another position
-	// shortcut: D7+ also remembers it while the channel is empty
-	return g_director->getVersion() >= 700 || (_isDragged && nextSprite->_startPoint == _scorePoint);
+	return _isDragged && nextSprite->_startPoint == _scorePoint;
+}
+
+// Called for each frame which is played. An empty channel changes nothing, a sprite without a member does
+void Sprite::updateOwnPosition() {
+	if (_spriteType != kInactiveSprite)
+		_hasOwnPosition = _moveable && (_castId.member || isQDShape());
 }
 
 // The span and its behaviors belong to the score, also for puppets

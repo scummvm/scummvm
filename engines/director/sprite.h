@@ -162,6 +162,7 @@ public:
 	bool getAutoPuppet(AutoPuppetProperty property);
 	void replaceSpan(Sprite *nextSprite);
 	bool keepsPosition(const Sprite *nextSprite);
+	void updateOwnPosition();
 
 	inline int getWidth() { return _width; }
 	void setWidth(int w);
@@ -236,6 +237,7 @@ public:
 	int _textMemberHeight;	// Of the cast member at that time
 
 	bool _moveable;
+	bool _hasOwnPosition;	// D7+: a moveable sprite was played here, its position replaces the one of the score
 	bool _isDragged;
 	Common::Point _scorePoint; // The last position from the score
 	bool _editable;
