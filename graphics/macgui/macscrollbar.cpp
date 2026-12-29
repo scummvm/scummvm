@@ -51,11 +51,11 @@ int MacScrollBar::getWay() const {
 
 Common::Rect MacScrollBar::getThumb() const {
 	const int way = getWay();
-	if (!way || !_range)
+	if (!way || (!_range && !_isWindows))	// Director for Windows always shows one
 		return Common::Rect();
 
-	const int top = _bar.top + getStart() + (way * CLIP(_pos, 0, _range) + _range / 2) / _range;
-	return Common::Rect(_bar.left, top, _bar.right, top + (isMacOS9() ? kMacOS9ThumbHeight : kWidth));
+	const int top = _bar.top + getStart() + (_range ? (way * CLIP(_pos, 0, _range) + _range / 2) / _range : 0);
+	return Common::Rect(_bar.left, top, _bar.right, top + (isMacOS9() ? (int)kMacOS9ThumbHeight : (int)kWidth));
 }
 
 bool MacScrollBar::draw(ManagedSurface *g, const Common::Point &origin) const {
