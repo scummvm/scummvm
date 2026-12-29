@@ -104,7 +104,16 @@ Common::Error Window::loadInitialMovie() {
 
 	// Load multiple-resources based executable file (Projector)
 	Common::String rawEXE = _vm->getRawEXEName();
-	ProjectorArchive *multiArchive = new ProjectorArchive(findProjector(rawEXE));
+	ProjectorArchive *multiArchive = new ProjectorArchive(path);
+	if (multiArchive->isProjector()) {
+		if (_vm->getGameGID() != GID_TESTALL)
+			g_director->setPlayList(multiArchive->getPlayList());
+	} else {
+		// The start movie was given, the projector can still have others
+		delete multiArchive;
+		multiArchive = new ProjectorArchive(findProjector(rawEXE));
+	}
+
 	if (multiArchive->isLoaded()) {
 		// A valid projector archive, add to SearchMan
 		SearchMan.add(_vm->getRawEXEName(), multiArchive);
@@ -282,6 +291,17 @@ void Window::probeResources(Archive *archive) {
 		}
 		delete resFork;
 	}
+}
+
+void DirectorEngine::setPlayList(const Common::StringArray &movies) {
+	_isProjector = true;
+	_playList = movies;
+	if (!_playList.empty())
+		_playList.remove_at(0);
+}
+
+Common::String DirectorEngine::getNextProjectorMovie() {
+	return _playList.empty() ? Common::String() : _playList.remove_at(0);
 }
 
 void DirectorEngine::addArchiveToOpenList(const Common::Path &path) {
@@ -741,6 +761,12 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 
 	// Check whether we got a 'PJ' tag while ignoring the version and accounting for endianness
 	if (((tag & 0xffff0000) != MKTAG('P','J', 0, 0)) && ((tag & 0x0000ffff) != MKTAG(0, 0, 'J','P'))) {
+		// The projectors for 68k begin with the container
+		if (tag == MKTAG('R', 'I', 'F', 'X')) {
+			stream->skip(4);
+			_isProjector = stream->readUint32BE() == MKTAG('A', 'P', 'P', 'L');
+		}
+
 		debugC(5, kDebugLoading, "ProjectorArchive::loadArchive(): Projector Tag not found");
 		return false;
 	}
@@ -752,6 +778,15 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 		bigEndian = true;
 		rifxOffset = SWAP_BYTES_32(rifxOffset);
 	}
+
+	_isProjector = true;
+	const bool isDirector4 = tag == MKTAG('P', 'J', '9', '3') || tag == MKTAG('3', '9', 'J', 'P');
+	stream->seek(off + (isDirector4 ? 32 : 8));
+	const uint32 flags = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
+
+	// The Mac projectors before version 7 have the flags in a resource, their header has 0 here
+	const bool isOldMac = off == 0 && (isDirector4 || tag == MKTAG('P', 'J', '9', '5'));
+	const bool playsEveryMovie = !isOldMac && (flags & 1);
 
 	stream->seek(rifxOffset);
 	tag = stream->readUint32BE();
@@ -873,6 +908,15 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 		entry.offset = static_cast<uint32>(stream->pos() - 8);
 		entry.size = size + 8;
 		_files[path] = entry;
+
+		const uint32 type = stream->readUint32BE();
+		stream->seek(-4, SEEK_CUR);
+		if (type == MKTAG('M', 'V', '9', '3') || type == MKTAG('3', '9', 'V', 'M') || type == MKTAG('F', 'G', 'D', 'M') || type == MKTAG('M', 'D', 'G', 'F')) {
+			if (_playList.empty() || playsEveryMovie)
+				_playList.push_back(path.toString(g_director->_dirSeparator));
+			else if (isOldMac && _playList.size() == 1)
+				warning("STUB: ProjectorArchive::loadArchive(): The option to play every movie is in the resource 'PJst'");
+		}
 
 		// The map has the place of the next one, and the last one can be without its padding
 		if (found || i == cnt - 1)

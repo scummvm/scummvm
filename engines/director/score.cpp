@@ -607,6 +607,18 @@ void Score::updateCurrentFrame() {
 				return;
 			}
 
+			// An empty score is already here at the start, before the scripts of the movie
+			if (nextFrameNumberToLoad != _curFrameNumber && window == g_director->getStage() && g_director->isProjector()) {
+				_playState = kPlayStopped;
+				processFrozenScripts();
+
+				Common::String movie = g_director->getNextProjectorMovie();
+				debugC(1, kDebugLoading, "Score::step(): End of the movie in a projector, next: '%s'", movie.c_str());
+				if (!movie.empty())
+					window->setNextMovie(movie);
+				return;
+			}
+
 			// The player of VideoWorks goes on in its first movie, behind the frame which started this one
 			if (_version < kFileVer100 && !window->_startMovieVW.empty() && window->_startMovieVW != _movie->_movieArchive->getPathName().toString(g_director->_dirSeparator)) {
 				_playState = kPlayStopped;
@@ -915,7 +927,8 @@ void Score::update() {
 		uint32 nextFrame = _nextFrame ? _nextFrame : _curFrameNumber + 1;
 
 		// Sprites which are also in the first frame go on when the movie starts over
-		if (!_nextFrame && nextFrame >= getFramesNum() && _window->_movieStack.empty() && !debugChannelSet(-1, kDebugNoLoop))
+		if (!_nextFrame && nextFrame >= getFramesNum() && _window->_movieStack.empty() && !debugChannelSet(-1, kDebugNoLoop) &&
+				!(_window == g_director->getStage() && g_director->isProjector()))
 			nextFrame = 1;
 
 		killScriptInstances(nextFrame);

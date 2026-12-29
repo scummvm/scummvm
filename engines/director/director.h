@@ -218,6 +218,10 @@ public:
 	void setCurrentMovie(Movie *movie);
 	Common::SharedPtr<Archive> getMainArchive() const { return _mainArchive; }
 	void setMainArchive(Common::SharedPtr<Archive> archive) { _mainArchive = archive; }
+	// A projector plays the movies of its list once and quits
+	bool isProjector() const { return _isProjector; }
+	void setPlayList(const Common::StringArray &movies);
+	Common::String getNextProjectorMovie();
 	Common::String getCurrentPath() const;
 	Common::String getRootPrefix() const;	// What scripts see as the folder of the game
 	Common::String getCurrentAbsolutePath();
@@ -311,6 +315,8 @@ public:
 	char _dirSeparator;
 	bool _fixStageSize;
 	Common::SharedPtr<Archive> _mainArchive;
+	bool _isProjector = false;
+	Common::StringArray _playList;	// The movies which come after the present one
 	Common::Rect _fixStageRect;
 	Common::List<Common::String> _extraSearchPath;
 	bool _emulateMultiButtonMouse;

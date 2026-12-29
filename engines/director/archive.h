@@ -291,6 +291,8 @@ public:
 	const Common::ArchiveMemberPtr getMember(const Common::Path &path) const override;
 	Common::SeekableReadStream *createReadStreamForMember(const Common::Path &path) const override;
 	bool isLoaded() { return _isLoaded; }
+	bool isProjector() const { return _isProjector; }
+	const Common::StringArray &getPlayList() const { return _playList; }
 private:
 	Common::SeekableReadStream *createBufferedReadStream();
 	bool loadArchive(Common::SeekableReadStream *stream);
@@ -304,6 +306,8 @@ private:
 	Common::Path _path;
 
 	bool _isLoaded;
+	bool _isProjector = false;
+	Common::StringArray _playList;	// All movies, or only the first one
 };
 
 class SavedArchive : public Common::Archive {
