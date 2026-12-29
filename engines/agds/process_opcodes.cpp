@@ -1683,7 +1683,9 @@ void Process::loadPreviousScreen() {
 
 void Process::disableInventory() {
 	debug("disableInventory");
+	_object->lock();
 	_engine->inventory().enable(false);
+	_object->unlock();
 }
 
 void Process::enableInventory() {
