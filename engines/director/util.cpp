@@ -1760,6 +1760,22 @@ Common::String encodePathForDump(const Common::String &path) {
 	return Common::Path(path, g_director->_dirSeparator).punycodeEncode().toString();
 }
 
+// What the first byte of a character of UTF-8 says
+uint getUTF8Length(byte c) {
+	return c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+}
+
+// Whether a complete character starts there
+bool isUTF8Char(const byte *data, uint size) {
+	const uint length = getUTF8Length(data[0]);
+	if (length > size || (data[0] >= 0x80 && length == 1))
+		return false;
+	for (uint i = 1; i < length; i++)
+		if ((data[i] & 0xC0) != 0x80)
+			return false;
+	return true;
+}
+
 Common::String utf8ToPrintable(const Common::String &str) {
 	return Common::toPrintable(Common::U32String(str));
 }

@@ -155,6 +155,8 @@ bool compareStringEquality(const Common::String &s1, const Common::String &s2);
 
 Common::String encodePathForDump(const Common::String &path);
 
+uint getUTF8Length(byte c);
+bool isUTF8Char(const byte *data, uint size);
 Common::String utf8ToPrintable(const Common::String &str);
 
 Common::String decodePlatformEncoding(Common::String input);
