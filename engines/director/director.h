@@ -202,6 +202,7 @@ public:
 	uint16 getDescriptionVersion() const;
 	uint16 getVersion() const { return _version; }
 	void setVersion(uint16 version);
+	void updateWordWrapMode();
 	Common::Platform getPlatform() const;
 	Common::Language getLanguage() const;
 	uint32 getGameFlags() const;

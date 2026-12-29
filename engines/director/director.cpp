@@ -288,12 +288,25 @@ void DirectorEngine::setCurrentWindow(Window *window) {
 	_currentWindow = window;
 }
 
+// Director 7 brought its own classes of characters to the Mac.
+// Director 11 uses them on all systems, but lost those of most kanji
+void DirectorEngine::updateWordWrapMode() {
+	_wm->_wordWrapMode = Graphics::kWordWrapOnExplicitNewLines;
+	if (_version >= 1100 || (getLanguage() == Common::JA_JPN && (_version >= 700 || getPlatform() == Common::kPlatformWindows)))
+		_wm->_wordWrapMode |= Graphics::kWordWrapJapanese;
+	else if (getLanguage() == Common::JA_JPN)
+		_wm->_wordWrapMode |= Graphics::kWordWrapJapaneseMacOS;
+	if (_version >= 1100)
+		_wm->_wordWrapMode |= Graphics::kWordWrapJapaneseNoKanji;
+}
+
 void DirectorEngine::setVersion(uint16 version) {
 	if (version == _version)
 		return;
 
 	debug("Switching to Director v%d", version);
 	_version = version;
+	updateWordWrapMode();
 
 	// The version of the first movie can be known only now. The result starts with 0 before Director 6
 	if (_lingo->_theResult.type == VOID || (_lingo->_theResult.type == INT && _lingo->_theResult.u.i == 0))
@@ -356,6 +369,7 @@ Common::Error DirectorEngine::run() {
 	}
 
 	_wm = new Graphics::MacWindowManager(_wmMode, &_director3QuickDrawPatterns, getLanguage(), _pixelformat);
+	updateWordWrapMode();
 	_wm->setEngine(this);
 
 	gameQuirks(_gameDescription->desc.gameId, _gameDescription->desc.platform);
