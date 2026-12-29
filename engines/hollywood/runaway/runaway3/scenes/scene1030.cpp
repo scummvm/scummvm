@@ -207,7 +207,7 @@ void RunawayEngine::askAboutManual(bool usingItem) {
 		turnAgatha(false);
 }
 
-void RunawayEngine::talkAboutCable() {
+bool RunawayEngine::talkAboutCable() {
 	byte *flags = _state.flags;
 	flags[kAskedCable] = 1;
 	say(93, 2, true);
@@ -222,7 +222,7 @@ void RunawayEngine::talkAboutCable() {
 		options.push_back({94, 24});
 		const int choice = choose(options);
 		if (choice < 0 || options[choice].variant == 24)
-			return;
+			return choice >= 0;
 		const uint question = options[choice].variant;
 		say(95, question, true);
 		if (question == 20)
@@ -232,9 +232,10 @@ void RunawayEngine::talkAboutCable() {
 		else
 			flags[kAskedSpirits] = 1;
 	}
+	return false;
 }
 
-void RunawayEngine::talkAboutCrypt() {
+bool RunawayEngine::talkAboutCrypt() {
 	byte *flags = _state.flags;
 	say(93, flags[kAskedAgatha] ? 1 : 0, true);
 	flags[kAskedAgatha] = 1;
@@ -249,7 +250,7 @@ void RunawayEngine::talkAboutCrypt() {
 		options.push_back({94, 16});
 		const int selected = choose(options);
 		if (selected < 0)
-			return;
+			return false;
 		switch (options[selected].variant) {
 		case 0:
 			say(95, 0, true);
@@ -277,8 +278,10 @@ void RunawayEngine::talkAboutCrypt() {
 				replies.push_back(questions[i][0]);
 				replies.push_back(questions[i][1]);
 				const int choice = choose(replies);
-				if (choice != 0) {
-					if (choice == 1 && i == 7) {
+				if (choice < 0)
+					return false;
+				if (choice == 1) {
+					if (i == 7) {
 						say(97, 46, true);
 						say(96, 47);
 					}
@@ -307,9 +310,10 @@ void RunawayEngine::talkAboutCrypt() {
 			say(95, 15, true);
 			break;
 		default:
-			return;
+			return true;
 		}
 	}
+	return false;
 }
 
 void RunawayEngine::talkToAgatha() {
@@ -336,12 +340,16 @@ void RunawayEngine::talkToAgatha() {
 			options.push_back({92, manualQuestion(), true});
 		options.push_back({92, 35});
 		const int selected = choose(options);
-		if (selected < 0)
+		if (selected < 0) {
+			sayGoodbyeToAgatha();
 			break;
-		if (selected == 0) {
-			talkAboutCrypt();
-		} else if (selected == 1) {
-			talkAboutCable();
+		}
+		if (selected < 2) {
+			const bool back = selected == 0 ? talkAboutCrypt() : talkAboutCable();
+			if (!back) {
+				sayGoodbyeToAgatha();
+				break;
+			}
 		} else if (options[selected].inventory) {
 			askAboutManual(false);
 		} else if (options[selected].variant != 35) {

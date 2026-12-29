@@ -142,15 +142,20 @@ void RunawayEngine::talkOutside() {
 			options.push_back({92, manualQuestion(), true});
 		options.push_back({92, 10});
 		const int selected = choose(options);
-		if (selected < 0)
+		if (selected < 0) {
+			sayGoodbyeToAgatha();
 			break;
+		}
 		if (selected == 0) {
 			byte &results = flags[kOutsideResults];
 			say(93, results < 3 ? results : 1 + _random.getRandomBit(), true);
-			if (results)
-				talkAboutGhosts();
+			const bool cancelled = results && !talkAboutGhosts();
 			if (results < 3)
 				++results;
+			if (cancelled) {
+				sayGoodbyeToAgatha();
+				break;
+			}
 		} else if (options[selected].inventory) {
 			askAboutManual(false);
 			if (_state.room != kCryptExterior)
@@ -165,14 +170,20 @@ void RunawayEngine::talkOutside() {
 	turnAgatha(false);
 }
 
-void RunawayEngine::talkAboutGhosts() {
+void RunawayEngine::sayGoodbyeToAgatha() {
+	const uint variant = _random.getRandomBit();
+	say(98, variant);
+	say(99, variant, true);
+}
+
+bool RunawayEngine::talkAboutGhosts() {
 	while (running()) {
 		Common::Array<Choice> options;
 		for (uint variant : {0, 1, 4, 6})
 			options.push_back({94, variant});
 		const int choice = choose(options);
 		if (choice < 0 || choice == 3)
-			return;
+			return choice >= 0;
 		say(95, options[choice].variant, true);
 		if (choice == 2) {
 			say(94, 5);
@@ -195,10 +206,11 @@ void RunawayEngine::talkAboutGhosts() {
 			if (round >= 3)
 				options.push_back({96, 40 + round % 4});
 			if (choose(options) < 0)
-				return;
+				return false;
 			say(97, variant, true);
 		}
 	}
+	return false;
 }
 
 void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {

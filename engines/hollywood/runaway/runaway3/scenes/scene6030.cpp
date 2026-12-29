@@ -133,6 +133,13 @@ void RunawayEngine::callFinnegan() {
 		_frame = out ? 25 : 0;
 	};
 
+	auto reject = [&]() {
+		animate(8, 45, 49);
+		_animation = 8;
+		_frame = 0;
+		inventoryLine(93, 17, true);
+	};
+
 	// Tom leans out as the camera travels from Brian to the office.
 	auto pan = [&](bool up) {
 		const int bottom = kScene6030.height - kHeight;
@@ -163,36 +170,38 @@ void RunawayEngine::callFinnegan() {
 	say(91, first ? 2 : 6, true);
 	lean(false);
 
-	bool ideas = false;
+	const bool appointment = !flags[kAskedAppointment] || (flags[kAskedAppointment] == 2 && _random.getRandomBit());
+	const uint sign = flags[kAskedSign] == 2 ? _random.getRandomBit() : flags[kAskedSign];
+	Common::Array<Choice> topics;
+	if (!appointment)
+		topics.push_back({92, 0});
+	static const byte ideas[] = {5, 6, 8};
+	topics.push_back({92, ideas[flags[kAskedIdeas]]});
+	topics.push_back({92, 15 + sign});
+	topics.push_back({92, flags[kAskedRoof] && _random.getRandomNumber(3) ? 19U : 18U});
+	if (appointment)
+		topics.push_back({92, 2});
+	topics.push_back({92, 25, true});
+
+	Common::Array<Choice> pitches;
 	while (running() && !flags[kPitchedStory]) {
-		Common::Array<Choice> options;
-		if (ideas) {
-			// Four decoys and Brian's real story make up each pitch.
-			const uint start = _random.getRandomNumber(6);
-			for (uint i = 0; i < 4; ++i) {
-				const uint pitch = (start + i) % 7;
-				options.push_back({94, pitch < 3 ? pitch : pitch + 1});
-			}
-			options.insert_at(_random.getRandomNumber(4), Choice(94, 3));
-			options.push_back({94, 20});
-		} else {
-			options.push_back({92, flags[kAskedAppointment] ? 0U : 2U});
-			options.push_back({92, 5});
-			options.push_back({92, flags[kAskedIdeas] ? 8U : 6U});
-			options.push_back({92, flags[kAskedSign] ? 16U : 15U});
-			options.push_back({92, flags[kAskedRoof] ? 19U : 18U});
-			options.push_back({92, 25, true});
+		Common::Array<Choice> &options = pitches.empty() ? topics : pitches;
+		const int answer = choose(options, false, false);
+		if (_frame >= 51) {
+			animate(8, _frame, 95);
+			_animation = 8;
+			_frame = 0;
 		}
-		const int answer = choose(options);
 		if (answer < 0 || options[answer].variant == 25) {
-			if (answer < 0)
-				inventoryLine(92, 25);
+			inventoryLine(92, 25);
 			lean(true);
 			inventoryLine(93, 25, true);
 			break;
 		}
-		const uint topic = options[answer].variant;
-		if (ideas) {
+		const Choice choice = options.remove_at(answer);
+		const uint topic = choice.variant;
+		say(choice.row, topic);
+		if (choice.row == 94) {
 			if (topic == 3) {
 				say(95, 3, true);
 				lean(true);
@@ -201,35 +210,55 @@ void RunawayEngine::callFinnegan() {
 				animate(8, 118, 169, -1, lineId(95, 4), true);
 				flags[kPitchedStory] = 1;
 			} else if (topic == 20) {
-				ideas = false;
+				pitches.clear();
 			} else {
-				inventoryLine(93, 17, true);
+				reject();
 			}
 			continue;
 		}
-		if (topic != 8)
-			say(93, topic, true);
-		if (topic == 2) {
-			flags[kAskedAppointment] = 1;
+		if (topic == 0 || topic == 2) {
+			if (!topic)
+				lean(true);
+			say(93, topic + (flags[kAskedAppointment] == 2 ? _random.getRandomBit() : 0), true);
+			if (!topic)
+				lean(false);
+			if (flags[kAskedAppointment] < 2)
+				++flags[kAskedAppointment];
+		} else if (topic == 5) {
+			say(93, 5, true);
+			flags[kAskedIdeas] = 1;
+			topics.insert_at(answer, Choice(92, 6));
 		} else if (topic == 6 || topic == 8) {
 			if (topic == 6) {
+				say(93, 6, true);
 				say(92, 7);
 				lean(true);
 				say(93, 7, true);
 				lean(false);
 			}
 			inventoryLine(93, 8, true);
-			flags[kAskedIdeas] = 1;
-			ideas = true;
+			flags[kAskedIdeas] = 2;
+			topics.insert_at(answer, Choice(92, 8));
+			// Shuffle the seven decoys once per pitch, then show the selected stories in script order.
+			byte decoys[] = {0, 1, 2, 4, 5, 6, 7};
+			for (byte &decoy : decoys)
+				SWAP(decoy, decoys[_random.getRandomNumber(ARRAYSIZE(decoys) - 1)]);
+			for (uint i = 0; i < 8; ++i) {
+				if (i == 3 || Common::find(decoys, decoys + 4, i) != decoys + 4)
+					pitches.push_back({94, i});
+			}
+			pitches.push_back({94, 20});
 		} else if (topic == 15) {
-			flags[kAskedSign] = 1;
+			say(93, 15, true);
+			if (!flags[kAskedSign])
+				flags[kAskedSign] = 1;
 		} else if (topic == 16) {
+			say(93, 16, true);
 			say(92, 17);
-			animate(8, 45, 49);
-			_animation = 8;
-			_frame = 0;
-			inventoryLine(93, 17, true);
-		} else if (topic == 18) {
+			reject();
+			flags[kAskedSign] = 2;
+		} else {
+			say(93, topic, true);
 			flags[kAskedRoof] = 1;
 		}
 	}

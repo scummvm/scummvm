@@ -259,6 +259,11 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{91, 4373, 91, 27}, {91, 4470, -1, 0}, {91, 4482, 91, 28}, {91, 4589, 91, 29},
 		{91, 4691, 91, 30}, {91, 4740, -1, 0}
 	};
+	static const MovieLine laundryReplay[] = {
+		{31, 12, 0, 80}, {31, 64, 0, 89}, {31, 183, 0, 81}, {31, 250, 0, 82}, {31, 316, 0, 83},
+		{31, 400, 0, 84}, {31, 431, 0, 85}, {31, 479, 0, 86}, {31, 503, 0, 87}, {31, 570, 0, 88},
+		{31, 620, -1, 0}
+	};
 	if (!strcmp(file, "DATAVH00.000")) {
 		if (frame == 75)
 			_audio.play("RESOURCE.S00", 17, Audio::Mixer::kSFXSoundType, _effect, 128, true);
@@ -291,6 +296,8 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 			playEffect(60);
 	} else if (cemetery && movie == 8 && frame == 380) {
 		_audio.play(soundBank(), 40, Audio::Mixer::kSFXSoundType, _ambientVoice, 75, true);
+	} else if (cemetery && movie == 12 && frame == 893) {
+		_audio.play(soundBank(), 125, Audio::Mixer::kSFXSoundType, _effect, 153);
 	} else if (cemetery && movie == 20) {
 		openingCue(frame);
 	} else if (cemetery && movie == 21 && frame == 1) {
@@ -308,6 +315,13 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 			playEffect(182);
 		if (_speaking && _system->getMillis() - _speechStart >= _audio.lineDuration())
 			finishSpeech();
+	} else if (hospital && movie == 23) {
+		if (frame == 740)
+			_audio.play(soundBank(), 200, Audio::Mixer::kMusicSoundType, _music, 179);
+		if (frame == 1100)
+			_audio.play(soundBank(), 4, Audio::Mixer::kSFXSoundType, _ambience[0], 0, true);
+		if (frame > 1100 && frame <= 1124)
+			_ambience[0].setVolume(kTreatmentVolume * (frame - 1100) / 24);
 	} else if (cabin && movie == 5) {
 		if (frame == 51 || frame == 74 || frame == 116)
 			playEffect(frame == 51 ? 60 : frame == 74 ? 61 : 59);
@@ -347,8 +361,12 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 	}
 
 	const MovieLine *cues = cemetery ? chapter1 : hospital ? chapter2 : cabin ? chapter3 : chapterD;
-	const uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) :
+	uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) :
 		cabin ? ARRAYSIZE(chapter3) : ARRAYSIZE(chapterD);
+	if (ending && movie == 31 && _state.flags[kTalkedToGina]) {
+		cues = laundryReplay;
+		count = ARRAYSIZE(laundryReplay);
+	}
 	for (uint i = 0; i < count; ++i) {
 		const MovieLine &cue = cues[i];
 		if (cue.movie != movie || cue.frame != frame)

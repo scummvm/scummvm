@@ -46,7 +46,6 @@ void RunawayEngine::dialPhone(bool redial) {
 }
 
 void RunawayEngine::hangUpPhone() {
-	_effect.stop();
 	if (_npcFrame == 248)
 		animate(4, 247, 245);
 	else if (_npcFrame == 274)
@@ -113,9 +112,12 @@ void RunawayEngine::phoneCall() {
 			break;
 		case 40:
 			dialPhone(false);
+			_audio.play(soundBank(), 71, Audio::Mixer::kSFXSoundType, _ambientVoice, 190, true, _random.getRandomNumber(19999));
 			say(93, 41, true);
 			say(92, 41);
 			say(93, 42, true);
+			_ambientVoice.stop();
+			playEffect(65);
 			hangUpPhone();
 			say(92, 42);
 			break;
@@ -288,23 +290,21 @@ void RunawayEngine::callBennett() {
 
 void RunawayEngine::callPhoneCompany() {
 	dialPhone(false);
-	static const byte prompts[][4] = {
-		{40, 41, 42, 43}, {60, 61, 62, 63}, {65, 66, 63, 0},
-		{67, 68, 63, 0}, {70, 71, 63, 0}, {72, 73, 63, 0}
+	say(95, 40, true);
+	// The keypad is live while WinquiPhone reads out the options.
+	const Common::Array<Choice> prompts[] = {
+		{{95, 41}, {95, 42}, {95, 43}, {95, 44}, {95, 45}},
+		{{95, 60}, {95, 61}, {95, 62}, {95, 63}},
+		{{95, 65}, {95, 66}, {95, 63}},
+		{{95, 67}, {95, 68}, {95, 63}},
+		{{95, 70}, {95, 71}, {95, 63}},
+		{{95, 72}, {95, 73}, {95, 63}}
 	};
 	for (uint level = 0; level < ARRAYSIZE(prompts) && running(); ++level) {
-		for (byte line : prompts[level]) {
-			if (line)
-				say(95, line, true);
-		}
-		if (!level) {
-			say(95, 44, true);
-			say(95, 45, true);
-		}
 		Common::Array<Choice> keys;
 		for (uint i = 0; i < (level ? 3U : 5U); ++i)
 			keys.push_back(Choice(94, 50 + i));
-		const int key = choose(keys, false, false);
+		const int key = choose(keys, false, false, 0, prompts[level]);
 		if (key < 0)
 			return;
 		animate(4, 225, 217);
@@ -327,6 +327,7 @@ void RunawayEngine::callPhoneCompany() {
 		}
 		if (level == 5) {
 			say(95, 74, true);
+			waitMovie(5000);
 			say(95, 75, true);
 		}
 	}

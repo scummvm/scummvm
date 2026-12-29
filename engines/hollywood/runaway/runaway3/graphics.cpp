@@ -92,10 +92,10 @@ bool RunawayEngine::loadPlayerFrame(uint facing, uint frame) {
 	return _frames[key].loadWideFrame(Common::move(pixels), body + shadow);
 }
 
-uint RunawayEngine::mouthFrame() const {
+uint RunawayEngine::mouthFrame(bool background) const {
 	// Each mouth shape has two consecutive cels, with eyes open and shut.
-	const byte mouth = _audio.faceFrame(_time - _speechStart, false);
-	return mouth <= 16 ? mouth + ((_time - _speechStart) % 3100 >= 2950) : 0;
+	const uint32 elapsed = background ? _ambientVoice.elapsed() : _time - _speechStart;
+	return _audio.mouth(elapsed, background, 16) + (elapsed % 3100 >= 2950);
 }
 
 void RunawayEngine::advancePlayerIdle() {

@@ -29,21 +29,29 @@ const Room kScene6010 = {kScaffold, 1508, 1540, 16, "RESOURCE.D01", 0, 1, 3};
 void RunawayEngine::drawScaffold() {
 	if (_camera.y) {
 		// The door conversation occupies the lower screen in D01.
-		drawAnimation(11, _animation == 11 ? _frame : 12);
 		if (_animation == 13) {
-			drawAnimation(12, _frame < 33 ? MIN<uint>(_frame, 26) : 125 + _frame - 33);
+			drawAnimation(11, MIN<uint>(_frame, 7));
+			drawAnimation(12, MIN<uint>(_frame, 26));
 			drawAnimation(13, _frame);
-		} else if (_animation != 11) {
+		} else if (_animation == 12) {
+			// Jonah is still closing the door after Brian has stopped moving.
+			drawAnimation(11, _frame < 148 ? 7 : 8 + _frame - 148);
+			drawAnimation(12, _frame);
+			drawAnimation(13, _frame <= 144 ? 33 + _frame - 125 : 0);
+		} else {
+			drawAnimation(11, 7);
 			drawAnimation(12, _npcFrame + (_npc && _speaking ? mouthFrame() : 0));
 			drawPlayer();
 		}
 		return;
 	}
 	drawAnimation(7, (_time / kFrameTime) % 19);
-	drawAnimation(8, (_time / kFrameTime) % 6);
+	drawAnimation(8, _animation == 8 ? _frame : 0);
 	if (_state.flags[kTakenIronHook])
 		drawAnimation(10, 0);
-	if (_animation == 14 || _animation == 15) {
+	if (_animation == 8) {
+		drawAnimation(9, 19);
+	} else if (_animation == 14 || _animation == 15) {
 		// Brian and Jonah speak on opposite sides of the little door window.
 		drawAnimation(9, 20 + (_speaking && !_npc ? mouthFrame() : 0));
 		drawAnimation(_animation, _frame + (_animation == 15 && _frame == 13 && _speaking && _npc ? mouthFrame() : 0));
@@ -189,7 +197,9 @@ void RunawayEngine::ringDoorbell() {
 		animate(9, 39, 47);
 		return;
 	}
+	waitMovie(2000);
 	animate(14, 0, 25);
+	animate(8, 0, 5);
 	if (first)
 		playMovie("DATAVD09.000");
 	const Common::Point alley = _camera;
@@ -198,7 +208,6 @@ void RunawayEngine::ringDoorbell() {
 	_state.position = Common::Point(899, 1489);
 	_state.facing = 5;
 	_npcFrame = 27;
-	animate(11, 0, 7);
 	animate(13, 0, 33);
 	if (first) {
 		flags[kMetJonah] = 1;
@@ -209,11 +218,12 @@ void RunawayEngine::ringDoorbell() {
 		say(91, 20 + _random.getRandomNumber(9), true);
 	}
 	talkToJonah();
-	animate(13, 33, 52);
+	animate(12, 125, 152);
 	_camera = alley;
 	_npcFrame = 0;
 	_state.position = door;
 	_state.facing = 4;
+	animate(9, 39, 47);
 	if (flags[kNeedsScript] && !hadJob)
 		say(94, 24);
 }

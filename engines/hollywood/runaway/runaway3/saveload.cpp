@@ -45,6 +45,9 @@ static bool isSaveRoom(SceneId id, bool demo) {
 }
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
+	// The remaining distraction time determines whether Brian can hit the radiator.
+	if (_quicklePhase != kQuiet && _state.flags[kCasinoHatch] && !_state.flags[kChuckState])
+		return false;
 	return !_busy && !_inventory && !_held && !_done && isSaveRoom(_state.room, _demo);
 }
 
@@ -100,6 +103,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		switch (i) {
 		case kMime:
 			limit = 10;
+			break;
+		case kQuickleState:
+			limit = 9;
 			break;
 		case kRaincoatVisits:
 		case kSeenOfficeBennett:
@@ -331,11 +337,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenCasino:
 		case kErnieState:
 		case kUsedPhotoBoard:
-		case kQuickleState:
+		case kAskedAppointment:
+		case kAskedIdeas:
+		case kAskedSign:
 		case kTalkedToChuck:
 		case kChuckState:
 		case kPhoneTopic:
 		case kAskedPresident:
+		case kMarceloState:
 		case kSeenMarcelo:
 		case kSeenSleepingMarcelo:
 		case kTalkedToSleepingMarcelo:

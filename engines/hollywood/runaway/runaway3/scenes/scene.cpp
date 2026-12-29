@@ -121,7 +121,7 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 		_archive.readVariableChunk(routes, _routes));
 }
 
-void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
+void RunawayEngine::enter(SceneId id, Common::Point position, byte facing, bool startAmbience) {
 	if (!running())
 		return;
 	const Room *room = _demo && id == kBedroom ? &kDemoBedroom : findRoom(id);
@@ -149,6 +149,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		_music.stop();
 	stopFightDialogue();
 	stopAmbientSpeech();
+	_quicklePhase = kQuiet;
+	_quickleFrame = 0;
 	if (!stayOutside && !stayInCrypt)
 		_musicCue.stop();
 	if (changeScore || id / 1000 != _state.room / 1000 || id == kSession || (!_demo && id / 1000 == 2)) {
@@ -156,7 +158,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 			channel.stop();
 	}
 	_state.room = id;
-	if (!stayInCrypt)
+	if (startAmbience && !stayInCrypt)
 		updateAmbience();
 	_state.position = position;
 	_state.facing = facing;
@@ -885,7 +887,7 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 
 	const byte item = _held;
 	_held = 0;
-	if (_state.room == kWorkshop && _ambientLine >= 0)
+	if (_ambientLine >= 0 && (_state.room == kWorkshop || (_state.room == kCorridor && _quicklePhase == kQuiet)))
 		stopAmbientSpeech();
 	if (_bank == 1 && canAskForDonation(spot, item)) {
 		// The collection basket has replies about both Gina and the recipient.

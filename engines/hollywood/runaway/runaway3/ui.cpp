@@ -1067,7 +1067,8 @@ void RunawayEngine::click(bool right) {
 	_spot = 0;
 }
 
-int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc, bool speakChoice, uint timeout) {
+int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc, bool speakChoice, uint timeout,
+                          const Common::Array<Choice> &prompts) {
 	Common::Array<Common::U32String> labels;
 	for (const Choice &choice : options) {
 		Common::U32String label;
@@ -1079,12 +1080,17 @@ int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc, bool s
 		labels.push_back(label);
 	}
 	_choices.set(_font, labels, 30, kWidth, kHeight);
+	uint prompt = 0;
 	int selected = -1;
 	bool cancel = false;
 	const uint32 start = _system->getMillis();
 	while (running() && !cancel && selected < 0) {
 		if (timeout && _system->getMillis() - start >= timeout)
 			break;
+		if (prompt < prompts.size() && _ambientLine < 0) {
+			const Choice &line = prompts[prompt++];
+			startAmbientSpeech(line.row, line.variant);
+		}
 		tick();
 		Common::Event event;
 		while (_eventMan->pollEvent(event)) {
@@ -1103,6 +1109,8 @@ int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc, bool s
 		}
 	}
 	_choices = RunawayDialogueChoices();
+	if (!prompts.empty())
+		stopAmbientSpeech();
 	if (selected >= 0 && speakChoice) {
 		const Choice &choice = options[selected];
 		speak(lineId(choice.row, choice.variant, choice.inventory), npc);
@@ -1127,7 +1135,7 @@ void RunawayEngine::drawSubtitle() {
 		return;
 	Common::Array<Common::U32String> lines;
 	_font.wordWrapText(subtitle, kWidth - 80, lines);
-	int y = kHeight - 12 - (int)lines.size() * 30;
+	int y = (_choices.empty() ? kHeight : _choices.top()) - 12 - (int)lines.size() * 30;
 	_screen.fillRect(Common::Rect(0, MAX(0, y - 4), kWidth, kHeight), 0);
 	for (const Common::U32String &line : lines) {
 		if (y >= 0)
@@ -1155,9 +1163,11 @@ void RunawayEngine::draw() {
 		for (uint i = 1; i < ARRAYSIZE(_toolbar); ++i)
 			_toolbar[i].draw(_screen, Common::Point(), frame == 10 && _spot == kHelpButton + i - 1 ? 11 : frame);
 	}
-	if (!_choices.empty())
+	if (!_choices.empty()) {
+		if (_state.room == kPhoneCall && _ambientLine >= 0)
+			drawSubtitle();
 		_choices.draw(_screen, _font, _mouse);
-	else if (_speaking || (!_inventory && _ambientLine >= 0))
+	} else if (_speaking || (!_inventory && _ambientLine >= 0))
 		drawSubtitle();
 	else if (!_busy && _state.room != kEnd)
 		drawCommand(command());

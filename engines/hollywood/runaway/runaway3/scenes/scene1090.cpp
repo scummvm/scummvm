@@ -47,12 +47,6 @@ void RunawayEngine::resetLuanneDelay() {
 	_luanneDelay = (20 + (_random.getRandomBit() ? offset : -offset)) * 1000;
 }
 
-void RunawayEngine::playLuanneRemark(uint row, uint variant) {
-	_ambientLine = _audio.findLine(lineId(row, variant));
-	if (_ambientLine >= 0)
-		advanceAmbientSpeech(0);
-}
-
 void RunawayEngine::advanceWorkshop() {
 	const bool lit = _state.flags[kStoveLit];
 	if (lit) {
@@ -76,13 +70,13 @@ void RunawayEngine::advanceWorkshop() {
 				static const byte variants[] = {0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7};
 				const uint roll = _random.getRandomNumber(19);
 				if (roll < 3)
-					playLuanneRemark(35, roll);
+					startAmbientSpeech(35, roll);
 				else
-					playLuanneRemark(36, variants[roll - 3]);
+					startAmbientSpeech(36, variants[roll - 3]);
 			} else if (_npcFrame >= 47 && _npcFrame <= 49) {
-				playLuanneRemark(35, _random.getRandomNumber(2));
+				startAmbientSpeech(35, _random.getRandomNumber(2));
 			} else {
-				playLuanneRemark(36, _random.getRandomNumber(7));
+				startAmbientSpeech(36, _random.getRandomNumber(7));
 			}
 			resetLuanneDelay();
 		}
@@ -133,7 +127,7 @@ void RunawayEngine::advanceWorkshop() {
 		break;
 	case 84:
 		if (canSpeak)
-			playLuanneRemark(34, 1 + _random.getRandomNumber(5));
+			startAmbientSpeech(34, 1 + _random.getRandomNumber(5));
 		_luanneShivered = true;
 		_luanneDelay = (_luanneDelay + 20000) / 2;
 		_npcFrame = 0;

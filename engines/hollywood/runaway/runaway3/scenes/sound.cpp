@@ -97,7 +97,7 @@ void RunawayEngine::updateAmbience() {
 		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
 		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[1], 70, true);
 	} else if (_state.room == kTreatment || _state.room == kGrille) {
-		_audio.play(soundBank(), _state.room == kTreatment ? 4 : 18, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
+		_audio.play(soundBank(), _state.room == kTreatment ? 4 : 18, Audio::Mixer::kSFXSoundType, _ambience[0], kTreatmentVolume, true);
 	} else if (_state.room == kKurgan || _state.room == kIncinerator || _state.room == kBars) {
 		_audio.play(soundBank(), 2, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
 		if (_state.room != kIncinerator)
@@ -370,6 +370,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kIncinerator, 18, 8, 145}, {kIncinerator, 18, 49, 146}, {kIncinerator, 18, 69, 0}, {kIncinerator, 18, 70, 148},
 		{kIncinerator, 18, 74, 0}, {kIncinerator, 18, 80, 146}, {kIncinerator, 18, 87, 147}, {kIncinerator, 18, 134, 145},
 		{kIncinerator, 18, 147, 0}, {kIncinerator, 18, 163, 0},
+		{kBars, 4, 100, 140},
 		{kGabbo, 3, 97, 0}, {kGabbo, 3, 107, 0}, {kGabbo, 3, 114, 0},
 		{kGabbo, 5, 104, 0}, {kGabbo, 5, 109, 0}, {kGabbo, 5, 115, 0}, {kGabbo, 7, 122, 0},
 		{kRecreation, 11, 44, 125}, {kRecreation, 11, 45, 126}, {kRecreation, 11, 71, 127},
@@ -444,7 +445,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kCabinInterior, 32, 39, 25}, {kCabinInterior, 32, 70, 28}, {kCabinInterior, 32, 78, 0}, {kCabinInterior, 32, 82, 0},
 		{kScaffold, 9, 5, 0}, {kScaffold, 9, 7, 22}, {kScaffold, 9, 16, 0},
 		{kScaffold, 9, 42, 0}, {kScaffold, 9, 47, 0},
-		{kScaffold, 11, 3, 23}, {kScaffold, 13, 42, 0}, {kScaffold, 13, 47, 0},
+		{kScaffold, 8, 2, 23}, {kScaffold, 12, 150, 24},
 		{kAlley, 9, 35, 54}, {kAlley, 9, 69, 0}, {kAlley, 9, 74, 0}, {kAlley, 9, 79, 55}, {kAlley, 9, 98, 0},
 		{kAlley, 11, 53, 48}, {kAlley, 11, 65, 0}, {kAlley, 11, 78, 49}, {kAlley, 11, 90, 51},
 		{kAlley, 11, 134, 50}, {kAlley, 11, 139, 51}, {kAlley, 11, 142, 0}, {kAlley, 11, 146, 0},
@@ -507,6 +508,11 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 13, 0}, {kIroningRoom, 19, 29, 15},
 		{kIroningRoom, 27, 32, 13}, {kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
 	};
+	// These sounds overlap the door effects on the main channel.
+	if (_state.room == kGallery && chunk == 7 && frame == 3)
+		_audio.play(soundBank(), 84, Audio::Mixer::kSFXSoundType, _footstep, 204);
+	if (_state.room == kScaffold && ((chunk == 13 && frame == 3) || (chunk == 12 && frame == 130)))
+		_audio.play(soundBank(), chunk == 13 ? 20 : 21, Audio::Mixer::kSFXSoundType, _ambientVoice, 190);
 	if (_state.room == kKurgan && chunk == 14 && frame == 117)
 		_audio.play(soundBank(), 139, Audio::Mixer::kSFXSoundType, _ambientVoice, 150, true);
 	if (_state.room == kOffice && chunk == 8 && frame == 74)
@@ -527,10 +533,16 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 	if (_state.room == kRecreation && chunk == 12 && frame == 171)
 		playEffect(119 + _random.getRandomBit());
 	if (_state.room == kCorridor && chunk == 22 && (frame == 20 || frame == 29 || frame == 38 || frame == 49)) {
+		if (_quicklePhase == kStriking) {
+			_audio.play(soundBank(), 45 + _random.getRandomBit(), Audio::Mixer::kSFXSoundType, _footstep, 190);
+			_quickleFrame = 1;
+		}
 		playEffect(47 + _random.getRandomBit());
 		if (frame == 49 && _steamFrame)
 			_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
 	}
+	if (_state.room == kCorridor && chunk == 22 && frame == 56 && _quicklePhase == kStriking && !_quickleChant)
+		startAmbientSpeech(95, 40 + _random.getRandomNumber(6));
 	if (_state.room == kCorridor && chunk == 45 && (frame == 9 || frame == 14 || frame == 19 || frame == 25))
 		playEffect(70 + _random.getRandomNumber(3));
 }
@@ -571,6 +583,13 @@ void RunawayEngine::say(uint row, uint variant, bool npc) {
 	speak(lineId(row, variant), npc);
 }
 
+void RunawayEngine::startAmbientSpeech(uint row, uint variant) {
+	stopAmbientSpeech();
+	_ambientLine = _audio.findLine(lineId(row, variant));
+	if (_ambientLine >= 0)
+		advanceAmbientSpeech(0);
+}
+
 void RunawayEngine::stopAmbientSpeech() {
 	_ambientVoice.stop();
 	_ambientLine = -1;
@@ -594,6 +613,8 @@ void RunawayEngine::advanceAmbientSpeech(uint elapsed) {
 		}
 	}
 	_audio.readLine(_ambientLine, _ambientText);
+	if (_state.room == kCorridor && _quicklePhase == kQuiet)
+		_audio.loadBackgroundLipSync(_ambientLine);
 	_ambientLineTime = _audio.play("DATAAA.000", _ambientLine, Audio::Mixer::kSpeechSoundType, _ambientVoice, 190);
 	if (!_ambientLineTime)
 		_ambientLineTime = MAX<uint32>(1100, _ambientText.size() * 50);
@@ -613,18 +634,26 @@ void RunawayEngine::speak(uint32 id, bool npc) {
 			break;
 		_speaking = true;
 		_speechStart = _system->getMillis();
-		finishSpeech();
+		finishSpeech(id);
 		++index;
 	}
 }
 
-void RunawayEngine::finishSpeech() {
+void RunawayEngine::finishSpeech(uint32 id) {
 	if (!_speaking)
 		return;
 	const uint32 duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint32>(1100, _subtitle.size() * 50);
+	const bool kilgore = _state.room == kCrypt && id == lineId(91, 35);
+	uint cue = 0;
 	while (running() && _system->getMillis() - _speechStart < duration) {
 		if (poll(false))
 			break;
+		// The two voices in Agatha's story overlap the end of her line.
+		if (kilgore && cue < 2 && _system->getMillis() - _speechStart + (cue ? 3000 : 5000) >= duration) {
+			const Common::Point pan(cue ? 1 : -1, 0);
+			_audio.play(soundBank(), 146 + cue, Audio::Mixer::kSFXSoundType, cue ? _effect : _ambientVoice, 204, false, 0, &pan);
+			++cue;
+		}
 		tick();
 	}
 	_audio.stopSpeech();

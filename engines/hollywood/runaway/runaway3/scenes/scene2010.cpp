@@ -28,8 +28,13 @@ const Room kScene2010 = {kTreatment, 1784, 1080, 31, "RESOURCE.B01", 0, 1, 3};
 
 void RunawayEngine::enterTreatment(bool first) {
 	if (first) {
-		enter(kTreatment, Common::Point(535, 234), 4);
+		enter(kTreatment, Common::Point(535, 234), 4, false);
 		playMovie("DATAVB23.000");
+		// Skipping the movie can bypass or interrupt the fade-in.
+		if (_ambience[0].isPlaying())
+			_ambience[0].setVolume(kTreatmentVolume);
+		else
+			updateAmbience();
 		say(0, 11);
 		say(0, 12);
 	} else {

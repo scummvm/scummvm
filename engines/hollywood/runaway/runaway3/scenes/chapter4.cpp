@@ -30,7 +30,8 @@ void RunawayEngine::startChapter4() {
 		// Direct starts in chapters 3 and 4 have no hospital inventory.
 		_state.items = {kChips, kFunnel, kFlower, kMachete, kMints, kPill, kBoard, kClips,
 			kKey, kWeight, kPlans, kFlashlight};
-		flags[kMetGabbo] = flags[kEnteredBedroom] = flags[kMetMarcelo] = flags[kCheckedPillow] = 1;
+		flags[kMetGabbo] = flags[kEnteredBedroom] = flags[kCheckedPillow] = 1;
+		flags[kMarceloState] = kMetMarcelo;
 		flags[kTriedHatch] = flags[kCutElastics] = flags[kMadeBraces] = flags[kGaveMint] = 1;
 		flags[kSeenRecreation] = flags[kSeenHollister] = flags[kSeenScales] = flags[kSeenPhotos] = 1;
 		flags[kCasinoUnlocked] = flags[kCasinoHatch] = flags[kOfferedBox] = flags[kOfferedBraces] = 1;

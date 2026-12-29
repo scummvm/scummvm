@@ -117,9 +117,9 @@ static byte lipSyncFrame(const Common::Array<byte> &track, uint32 elapsed) {
 	return i < track.size() ? track[i] : 0;
 }
 
-byte RunawayAudio::mouth(uint32 elapsed, bool background) const {
+byte RunawayAudio::mouth(uint32 elapsed, bool background, byte maxFrame) const {
 	const byte frame = lipSyncFrame(background ? _backgroundMouth : _mouth, elapsed);
-	return frame <= 8 ? frame : 0;
+	return frame <= maxFrame ? frame : 0;
 }
 
 byte RunawayAudio::faceFrame(uint32 elapsed, bool eyes) const {

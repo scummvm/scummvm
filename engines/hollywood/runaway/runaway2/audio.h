@@ -51,7 +51,8 @@ public:
 	bool backgroundSpeaking() const { return _backgroundSpeech.channel.isPlaying(); }
 	void stopBackgroundSpeech() { _backgroundSpeech.channel.stop(); }
 	bool playLine(uint index, Common::U32String &subtitle);
-	byte mouth(uint32 elapsed, bool background = false) const;
+	void loadBackgroundLipSync(uint index) { loadLipSync(index, _backgroundMouth); }
+	byte mouth(uint32 elapsed, bool background = false, byte maxFrame = 8) const;
 	byte faceFrame(uint32 elapsed, bool eyes) const;
 	uint32 lineDuration() const { return _lineDuration; }
 	void stopRoomSound();

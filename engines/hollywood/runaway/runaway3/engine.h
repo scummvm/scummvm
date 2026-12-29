@@ -54,6 +54,7 @@ public:
 private:
 	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
 	static const byte kCemeteryVolume = 95;
+	static const byte kTreatmentVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton, kSheriffButton };
 
 	struct State {
@@ -133,9 +134,10 @@ private:
 	void turnAgatha(bool talking);
 	void drawAgatha();
 	void askAboutManual(bool usingItem);
-	void talkAboutCrypt();
-	void talkAboutCable();
-	void talkAboutGhosts();
+	bool talkAboutCrypt();
+	bool talkAboutCable();
+	bool talkAboutGhosts();
+	void sayGoodbyeToAgatha();
 	void talkOutside();
 	void endRigging();
 	void describeKilgore(bool painting);
@@ -164,7 +166,6 @@ private:
 	void enterWorkshop();
 	void advanceWorkshop();
 	void resetLuanneDelay();
-	void playLuanneRemark(uint row, uint variant);
 	void talkToLuanne();
 	void giveManual();
 	void takeManual();
@@ -194,7 +195,7 @@ private:
 	bool loadRoom(const Room &room);
 	bool loadWalkMap(const Room &room);
 	bool loadBackground(const Room &room, uint chunk);
-	void enter(SceneId id, Common::Point position, byte facing);
+	void enter(SceneId id, Common::Point position, byte facing, bool startAmbience = true);
 	void setCameraX(int x);
 	void updateCamera();
 	float playerScale(Common::Point position) const;
@@ -235,6 +236,8 @@ private:
 	void askAboutPatients();
 
 	void talkToQuickle();
+	void advanceQuickle();
+	void askQuickle(uint visit);
 	void watchRepairs();
 	void advanceRepairs();
 	void talkToChuck();
@@ -291,8 +294,9 @@ private:
 	void playPlayerFrames(uint first, uint last);
 	void tryHatch();
 	void talkToMarcelo();
-	void askAboutAct();
-	void askAboutFlower();
+	int chooseMarcelo(Common::Array<Choice> &options);
+	bool askAboutAct();
+	bool askAboutFlower();
 	void useOnMarcelo(byte item);
 	void performAct(uint row);
 
@@ -305,7 +309,7 @@ private:
 	void fanAction(Verb verb);
 	void showHospitalHints();
 	Hint chapter4Hint(uint topic);
-	void gabboReturnDialogue();
+	bool gabboReturnDialogue();
 	void enterDucts(byte entrance);
 	void drawDucts();
 	void ductsAction(byte spot, Verb verb, byte item);
@@ -517,7 +521,7 @@ private:
 	bool loadPlayer(SceneId id);
 	bool loadGraphic(uint index, bool patch = false);
 	bool loadPlayerFrame(uint facing, uint frame);
-	uint mouthFrame() const;
+	uint mouthFrame(bool background = false) const;
 	void drawAnimation(uint chunk, uint frame, bool patch = false, int offsetX = 0);
 	void advancePlayerIdle();
 	void drawPlayer();
@@ -542,7 +546,8 @@ private:
 	void setCursorTile(int tile);
 	void updatePointer();
 	void click(bool right);
-	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true, uint timeout = 0);
+	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true, uint timeout = 0,
+	           const Common::Array<Choice> &prompts = {});
 	void drawInventory();
 	void drawSubtitle();
 	void drawCommand(const Common::U32String &text);
@@ -558,10 +563,11 @@ private:
 	uint32 lineId(uint row, uint variant, bool inventory = false) const;
 	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
+	void startAmbientSpeech(uint row, uint variant);
 	void advanceAmbientSpeech(uint elapsed);
 	void stopAmbientSpeech();
 	void speak(uint32 id, bool npc = false);
-	void finishSpeech();
+	void finishSpeech(uint32 id = 0);
 
 	bool waitMovie(uint ms);
 	bool fadeMovie(uint duration, bool fadeIn);
@@ -613,6 +619,9 @@ private:
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _finneganTrophyFrame = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
+	enum QuicklePhase { kQuiet, kComplaint, kFirstKnocks, kChant, kLastKnocks, kStriking };
+	QuicklePhase _quicklePhase = kQuiet;
+	byte _quickleFrame = 0, _quickleChant = 0;
 	bool _chuckReverse = false;
 	uint _ravenDelay = 0, _stoveFrame = 0;
 	uint _luanneDelay = 0;

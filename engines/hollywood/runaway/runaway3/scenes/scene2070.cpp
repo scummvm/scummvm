@@ -86,7 +86,7 @@ void RunawayEngine::gabboIntroduction() {
 	gabboDialogue();
 }
 
-void RunawayEngine::gabboReturnDialogue() {
+bool RunawayEngine::gabboReturnDialogue() {
 	byte *flags = _state.flags;
 	Common::Array<Choice> topics;
 	if (flags[kHospitalPhase] == kPlanningEscape) {
@@ -106,7 +106,7 @@ void RunawayEngine::gabboReturnDialogue() {
 	while (running() && !topics.empty()) {
 		const int choice = choose(topics);
 		if (choice < 0)
-			break;
+			return false;
 		const Choice topic = topics.remove_at(choice);
 		const uint variant = topic.variant;
 		if (topic.row == 10) {
@@ -119,7 +119,8 @@ void RunawayEngine::gabboReturnDialogue() {
 			if (variant == 10) {
 				const uint answer = _random.getRandomBit();
 				say(31, 10 + answer, true);
-				choose({{30, 20 + answer}, {30, 22 + answer}});
+				if (choose({{30, 20 + answer}, {30, 22 + answer}}) < 0)
+					return false;
 			} else {
 				say(31, variant, true);
 				flags[kAskedAboutPill] = 1;
@@ -130,7 +131,7 @@ void RunawayEngine::gabboReturnDialogue() {
 			while (running() && !tattoo.empty()) {
 				const int next = choose(tattoo);
 				if (next < 0)
-					break;
+					return false;
 				const uint offer = tattoo.remove_at(next).variant;
 				say(21, offer == 32 ? 31 : offer, true);
 				if (offer == 41)
@@ -148,7 +149,7 @@ void RunawayEngine::gabboReturnDialogue() {
 					}
 					const int bribe = choose({{20, 50}, {20, 52}, {20, 54}, {20, 55}, {20, 56}, {20, 57}, {20, 60}});
 					if (bribe < 0)
-						continue;
+						return false;
 					static const byte replies[] = {50, 52, 54, 55, 56, 57, 60};
 					say(21, replies[bribe], true);
 					if (bribe == 5) {
@@ -180,13 +181,15 @@ void RunawayEngine::gabboReturnDialogue() {
 			say(21, variant, true);
 		}
 	}
+	return true;
 }
 
 void RunawayEngine::gabboDialogue() {
 	const bool first = !_state.flags[kHospitalPhase] && !_state.flags[kMetGabbo];
+	bool cancelled = false;
 	Common::Array<Choice> options;
 	if (_state.flags[kHospitalPhase]) {
-		gabboReturnDialogue();
+		cancelled = !gabboReturnDialogue();
 	} else {
 		options.push_back({10, _state.flags[kCasinoUnlocked] ? 1u : 0u});
 		if (!_state.flags[kCasinoUnlocked])
@@ -197,9 +200,11 @@ void RunawayEngine::gabboDialogue() {
 		options.push_back({10, _random.getRandomBit() ? 60u : 65u});
 	}
 	while (running() && !options.empty()) {
-		int choice = choose(options);
-		if (choice < 0)
+		const int choice = choose(options);
+		if (choice < 0) {
+			cancelled = true;
 			break;
+		}
 		const uint topic = options.remove_at(choice).variant;
 		say(11, topic, true);
 		if (topic <= 1) {
@@ -221,11 +226,18 @@ void RunawayEngine::gabboDialogue() {
 	if (first) {
 		say(0, 91);
 		say(0, 92, true);
-		if (choose({{0, 93}, {0, 96}}) == 0) {
+		const int choice = choose({{0, 93}, {0, 96}});
+		if (choice < 0) {
+			say(0, 96);
+		} else if (choice == 0) {
 			say(0, 94);
 			playMovie("DATAVB29.000");
 			say(0, 95, true);
 		}
+	} else if (cancelled) {
+		const uint variant = 70 + _random.getRandomBit();
+		say(10, variant);
+		say(11, variant, true);
 	}
 	_state.flags[kMetGabbo] = 1;
 	_gabboDelay = 0;

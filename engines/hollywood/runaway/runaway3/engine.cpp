@@ -263,7 +263,12 @@ void RunawayEngine::advanceScene(uint elapsed) {
 				advanceOConnor();
 			else if (_state.room == kAwning)
 				advanceBull();
-			else if (_state.room == kGoldenChicken) {
+			else if (_state.room == kLadder && _animation == 8 && !_choices.empty()) {
+				if (_frame >= 51)
+					_frame = _frame == 95 ? 0 : _frame + 1;
+				else if (!_frame && !_random.getRandomNumber(399))
+					_frame = 51;
+			} else if (_state.room == kGoldenChicken) {
 				_npcFrame = (_npcFrame + 1) % 55;
 				if (_state.flags[kTestedRubble] != 2 && (_animation != 4 || _frame < 55 || _frame > 172)) {
 					if (_npcFrame == 0 || _npcFrame == 27)

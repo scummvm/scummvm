@@ -300,7 +300,13 @@ void RunawayEngine::usePhone() {
 		say(91, _random.getRandomBit() ? 2 : 10, true);
 	}
 	Common::Array<Choice> options = {{92, 0}, {92, 10}, {92, 20u + flags[kPhoneTopic]}, {92, 30}};
-	const int answer = choose(options);
+	int answer = choose(options);
+	if (answer == 2) {
+		say(93, 20 + flags[kPhoneTopic], true);
+		flags[kPhoneTopic] = (flags[kPhoneTopic] + 1) % 3;
+		options.remove_at(2);
+		answer = choose(options);
+	}
 	if (answer == 0) {
 		say(93, 0, true);
 		connectCall();
@@ -347,9 +353,6 @@ void RunawayEngine::usePhone() {
 		const int selected = choose(callers);
 		if (selected >= 0)
 			say(95, callers[selected].variant, true);
-	} else if (answer == 2) {
-		say(93, 20 + flags[kPhoneTopic], true);
-		flags[kPhoneTopic] = (flags[kPhoneTopic] + 1) % 3;
 	}
 	animate(9, 16, 0, 10);
 }

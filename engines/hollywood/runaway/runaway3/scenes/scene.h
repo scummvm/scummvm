@@ -97,6 +97,10 @@ enum HospitalPhase {
 	kFirstVisit, kPlanningEscape, kMedicated
 };
 
+enum MarceloState {
+	kNotMetMarcelo, kMetMarcelo, kOffendedMarcelo
+};
+
 enum Item {
 	kNone, kFlower, kBox, kMachete, kMints, kBoard, kMarker, kElastics, kClips,
 	kWeight, kPlans, kFlashlight, kForceps, kIronBar, kHose, kBowl, kCandles, kVacuum, kTube,
@@ -142,7 +146,7 @@ enum Verb { kLook = 1, kUse, kTalk, kGo };
 
 enum Flag {
 	kCheckedPillow, kEnteredBedroom, kMetGabbo, kAskedGabboHatch, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
-	kMetMarcelo, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
+	kMarceloState, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
 	kErnieState, kAskedDoctors, kSeenPoster, kSeenWindow,
 	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
 	kSeenRoom303, kSeenRoom301, kSeenRoom302, kSeenCasino, kTriedCasino, kSeenKeypad,

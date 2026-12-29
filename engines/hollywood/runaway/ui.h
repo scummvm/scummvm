@@ -35,6 +35,7 @@ class RunawayDialogueChoices {
 public:
 	void set(const RunawayFont &font, const Common::Array<Common::U32String> &texts, int lineHeight, int width = 1024, int height = 768);
 	bool empty() const { return _choices.empty(); }
+	int top() const { return _choices.front().rect.top; }
 	int choiceAt(Common::Point mouse) const;
 	void draw(Graphics::ManagedSurface &screen, const RunawayFont &font, Common::Point mouse, bool pointerEnabled = true) const;
 
