@@ -41,7 +41,7 @@ Object::Object(const Common::String &name, Common::SeekableReadStream &stream, i
 																							  _clickHandler(0), _examineHandler(0), _userUseHandler(0),
 																							  _throwHandler(0), _useOnHandler(0),
 																							  _handlerBD(0), _handlerC1(0),
-																							  _alpha(255), _scale(100), _locked(0), _alive(true),
+																							  _alpha(255), _scale(100), _locked(0), _refCount(0), _alive(true),
 																							  _persistent(true), _allowInitialise(true),
 																							  _ignoreRegion(false), _version(version) {
 	uint16 id = stream.readUint16LE();

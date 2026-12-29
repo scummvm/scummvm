@@ -198,9 +198,18 @@ ObjectPtr Screen::find(const Common::String &name) {
 	return ObjectPtr();
 }
 
+void Screen::update(const ObjectPtr &object) {
+	const int refs = object->refCount();
+	if (remove(object)) {
+		add(object);
+		object->addRef(refs);
+	}
+}
+
 bool Screen::remove(const ObjectPtr &object) {
 	for (auto i = _children.begin(); i != _children.end(); ++i) {
 		if (*i == object) {
+			object->resetRefs();
 			if (object->locked())
 				object->alive(false);
 			else
@@ -215,6 +224,7 @@ bool Screen::remove(const Common::String &name) {
 	for (auto i = _children.begin(); i != _children.end(); ++i) {
 		const ObjectPtr &object = *i;
 		if (object->getName() == name) {
+			object->resetRefs();
 			if (object->locked())
 				object->alive(false);
 			else
@@ -377,10 +387,15 @@ void Screen::load(const PatchPtr &patch) {
 		debug("patch object %s %d", object.name.c_str(), object.flag);
 		if (object.name == _name)
 			continue;
-		else if (object.flag <= 0)
-			remove(object.name);
-		else
-			_engine->runObject(object.name, Common::String(), false);
+		else if (object.flag <= 0) {
+			ObjectPtr loaded = find(object.name);
+			if (loaded && loaded->release() <= 0)
+				remove(object.name);
+		} else {
+			ObjectPtr loaded = _engine->runObject(object.name, Common::String(), false);
+			if (loaded->alive())
+				loaded->addRef(object.flag - 1);
+		}
 	}
 	if (!patch->screenRegionName.empty())
 		_region = _engine->loadRegion(patch->screenRegionName);
@@ -397,10 +412,10 @@ void Screen::save(const PatchPtr &patch) {
 	patch->objects.clear();
 	for (auto i = _children.begin(); i != _children.end(); ++i) {
 		const auto &object = *i;
-		if (!object->persistent() || !object->alive() || object->getName() == _name)
+		if (!object->persistent() || !object->alive() || object->refCount() <= 0 || object->getName() == _name)
 			continue;
 		debug("saving patch object %s %d", object->getName().c_str(), object->alive());
-		patch->objects.push_back(Patch::Object(object->getName(), 1));
+		patch->objects.push_back(Patch::Object(object->getName(), object->refCount()));
 	}
 }
 

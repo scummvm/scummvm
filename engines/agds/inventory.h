@@ -82,7 +82,7 @@ public:
 	void removeGaps();
 
 	bool has(int index) const;
-	ObjectPtr get(int index);
+	Common::String name(int index) const;
 	int find(const Common::String &name) const;
 	ObjectPtr find(const Common::Point pos) const;
 

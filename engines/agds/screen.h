@@ -155,11 +155,7 @@ public:
 	void add(AnimationPtr animation);
 	bool remove(const AnimationPtr &animation);
 
-	void update(const ObjectPtr &object) {
-		bool found = remove(object);
-		if (found)
-			add(object);
-	}
+	void update(const ObjectPtr &object);
 
 	void setBackground(Object *object);
 

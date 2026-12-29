@@ -81,16 +81,8 @@ bool Inventory::has(int index) const {
 	return {};
 }
 
-ObjectPtr Inventory::get(int index) {
-	if (index >= 0 && index < kMaxSize) {
-		auto &entry = _entries[index];
-		if (entry.hasObject && !entry.object) {
-			entry.object = _engine->runObject(entry.name);
-			entry.object->persistent(false);
-		}
-		return entry.object;
-	}
-	return {};
+Common::String Inventory::name(int index) const {
+	return has(index) ? _entries[index].name : Common::String();
 }
 
 int Inventory::add(const Common::String &name) {

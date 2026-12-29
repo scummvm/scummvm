@@ -91,6 +91,7 @@ private:
 	int _alpha;
 	int _scale;
 	uint _locked;
+	int _refCount;
 	bool _alive;
 	bool _persistent;
 	bool _allowInitialise;
@@ -105,6 +106,20 @@ private:
 public:
 	Object(const Common::String &name, Common::SeekableReadStream &stream, int version);
 	~Object();
+
+	int refCount() const {
+		return _refCount;
+	}
+	void addRef(int count = 1) {
+		_refCount += count;
+	}
+	// returns the number of references left
+	int release() {
+		return --_refCount;
+	}
+	void resetRefs() {
+		_refCount = 0;
+	}
 
 	bool allowInitialise() const {
 		return _allowInitialise;

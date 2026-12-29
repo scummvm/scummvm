@@ -300,6 +300,11 @@ void Process::removeScreenObject(const Common::String &name) {
 		return;
 	}
 
+	if (object->alive() && object->release() > 0) {
+		debug("removeScreenObject: %s has %d references left", name.c_str(), object->refCount());
+		return;
+	}
+
 	_object->lock();
 	screen->remove(object);
 	if (!object->locked()) {
@@ -589,10 +594,10 @@ void Process::checkScreenPatch() {
 	}
 
 	if (!screenName.empty() && screenName != screen->getName()) {
-		if (objectName != _engine->getSystemVariable("inventory_scr")->getString()) {
+		if (screenName != inventoryScr) {
 			debug("checkScreenPatch for object %s %s", screenName.c_str(), objectName.c_str());
 			auto patch = _engine->getPatch(screenName);
-			push((int32)(patch ? patch->getFlag(objectName) : 0));
+			push((int32)(patch && patch->getFlag(objectName) > 0));
 		} else {
 			push(_engine->inventory().find(objectName) >= 0);
 		}
@@ -1656,8 +1661,7 @@ void Process::getInventoryFreeSpace() {
 void Process::appendInventoryObjectNameToSharedSpace() {
 	int index = pop();
 	debug("appendInventoryObjectNameToSharedSpace %d", index);
-	ObjectPtr object = _engine->inventory().get(index);
-	push((int32)_engine->appendToSharedStorage(object ? object->getName() : Common::String()));
+	push((int32)_engine->appendToSharedStorage(_engine->inventory().name(index)));
 }
 
 void Process::setNextScreen() {

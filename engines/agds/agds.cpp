@@ -218,6 +218,7 @@ ObjectPtr AGDSEngine::loadObject(const Common::String &name, const Common::Strin
 
 void AGDSEngine::runObject(const ObjectPtr &object) {
 	if (_currentScreen) {
+		object->addRef();
 		if (_currentScreen->add(object)) {
 			runProcess(object);
 
