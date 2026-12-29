@@ -70,6 +70,7 @@ struct StyleRun {
 	uint32 slant = 0;	// kStyle..., the first ones are the MacFont style bits
 	uint16 color[3] = { 0, 0, 0 };
 	int charSpacing = 0;
+	int namedStyle = 0;	// Like "HTML Code", only kept for saving
 
 	bool isSame(const StyleRun &other) const;
 };

@@ -153,7 +153,8 @@ static StyleRun readStyle(XMEDReader &reader, const Common::Array<Common::String
 	for (int i = 0; i < 32; i++)
 		if (reader.readNumber() && i < kStyleCount)
 			style.slant |= 1 << i;
-	reader.skipNumbers(6);
+	reader.skipNumbers(5);
+	style.namedStyle = reader.readNumber();
 	return style;
 }
 
@@ -439,7 +440,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 
 	const auto getStyle = [&](const StyleRun &style) {
 		for (uint i = 0; i < styles.size(); i++)
-			if (styles[i].isSame(style))
+			if (styleNumbers[i][8] <= 0 && styles[i].namedStyle == style.namedStyle && styles[i].isSame(style))	// Not the definition of a named style
 				return i;
 
 		uint font = 0;
@@ -468,6 +469,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		for (int i = 0; i < kStyleCount; i++)
 			numbers[39 + i] = style.slant >> i & 1;
 
+		numbers[76] = style.namedStyle;
 		styles.push_back(style);
 		styleNumbers.push_back(numbers);
 		return styles.size() - 1;
