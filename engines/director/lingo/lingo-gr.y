@@ -271,7 +271,7 @@ static Node *dotCmd(Node *node) {
 %token<f> tFLOAT
 %token<s> tVARID tSTRING tSYMBOL
 %token<s> tENDCLAUSE
-%token tCAST tFIELD tSCRIPT tWINDOW tMEMBER tCASTLIB
+%token tCAST tFIELD tSCRIPT tWINDOW tMEMBER tCASTLIB tXTRA
 %token tDELETE tDOWN tELSE tEXIT tFRAME tGLOBAL tGO tHILITE tIF tIN tINTO tMACRO tRETURN
 %token tMOVIE tNEXT tOF tPREVIOUS tPUT tREPEAT tSET tTHEN tTO tWHEN
 %token tWITH tWHILE tFACTORY tOPEN tPLAY tINSTANCE
@@ -329,7 +329,7 @@ static Node *dotCmd(Node *node) {
 %type<node> chunk object
 %type<node> primary dotbase dotted cmdbase cmddotted
 %type<nodelist> dotargs
-%type<nodelist> refargs proplist exprlist nonemptyexprlist
+%type<nodelist> refargs wordargs parenargs proplist exprlist nonemptyexprlist
 
 %left tAND tOR
 %left '<' tLE '>' tGE tEQ tNEQ tCONTAINS tSTARTS
@@ -502,6 +502,7 @@ CMDID: tVARID
 	| tTO			{ $$ = new Common::String("to"); }
 	| tWHILE		{ $$ = new Common::String("while"); }
 	| tWINDOW		{ $$ = new Common::String("window"); }
+	| tXTRA			{ $$ = new Common::String("xtra"); }
 	| tWITH			{ $$ = new Common::String("with"); }
 	| tWITHIN		{ $$ = new Common::String("within"); }
 	| tWORD			{ $$ = new Common::String("word"); }
@@ -949,19 +950,19 @@ chunk: tFIELD simpleexpr[m] tOF tCASTLIB simpleexpr[l] {
 		args->push_back($l);
 		$$ = new FuncNode(new Common::String("field"), args);	}
 	| tFIELD refargs		{ $$ = new FuncNode(new Common::String("field"), $refargs); }
-	| tCAST simpleexpr[m] tOF tCASTLIB simpleexpr[l] {
+	| tCAST simpleexpr_nounarymath[m] tOF tCASTLIB simpleexpr[l] {
 		NodeList *args = new NodeList;
 		args->push_back($m);
 		args->push_back($l);
 		$$ = new FuncNode(new Common::String("cast"), args);	}
-	| tCAST refargs			{ $$ = new FuncNode(new Common::String("cast"), $refargs); }
-	| tMEMBER simpleexpr[m] tOF tCASTLIB simpleexpr[l] {
+	| tCAST wordargs			{ $$ = new FuncNode(new Common::String("cast"), $wordargs); }
+	| tMEMBER simpleexpr_nounarymath[m] tOF tCASTLIB simpleexpr[l] {
 		NodeList *args = new NodeList;
 		args->push_back($m);
 		args->push_back($l);
 		$$ = new FuncNode(new Common::String("member"), args);	}
-	| tMEMBER refargs		{ $$ = new FuncNode(new Common::String("member"), $refargs); }
-	| tCASTLIB refargs		{ $$ = new FuncNode(new Common::String("castLib"), $refargs); }
+	| tMEMBER wordargs		{ $$ = new FuncNode(new Common::String("member"), $wordargs); }
+	| tCASTLIB wordargs		{ $$ = new FuncNode(new Common::String("castLib"), $wordargs); }
 	| tCHAR expr[idx] tOF simpleexpr[src]	{
 		$$ = new ChunkExprNode(kChunkChar, $idx, nullptr, $src); }
 	| tCHAR expr[start] tTO expr[end] tOF simpleexpr[src]	{
@@ -987,8 +988,18 @@ chunktype: tCHAR				{ $$ = kChunkChar; }
 	| tLINE						{ $$ = kChunkLine; }
 	;
 
-object: tSCRIPT refargs		{ $$ = new FuncNode(new Common::String("script"), $refargs); }
-	| tWINDOW refargs		{ $$ = new FuncNode(new Common::String("window"), $refargs); }
+object: tSCRIPT wordargs		{ $$ = new FuncNode(new Common::String("script"), $wordargs); }
+	| tWINDOW wordargs		{ $$ = new FuncNode(new Common::String("window"), $wordargs); }
+	| tXTRA wordargs			{ $$ = new FuncNode(new Common::String("xtra"), $wordargs); }	// D5
+	;
+
+// The arguments of a word which is a variable if an operator follows:
+// `member - 1` is a subtraction, but `field -1` a reference
+wordargs: simpleexpr_nounarymath				{
+		NodeList *args = new NodeList;
+		args->push_back($simpleexpr_nounarymath);
+		$$ = args; }
+	| parenargs
 	;
 
 refargs: simpleexpr								{
@@ -996,7 +1007,10 @@ refargs: simpleexpr								{
 		NodeList *args = new NodeList;
 		args->push_back($simpleexpr);
 		$$ = args; }
-	| '(' ')'									{
+	| parenargs
+	;
+
+parenargs: '(' ')'									{
 		// This matches `ref()`
 		$$ = new NodeList; }
 	| '(' expr ',' ')' {

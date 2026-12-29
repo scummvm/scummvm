@@ -306,6 +306,7 @@ with		{ count(); return tWITH; }
 within		{ count(); return tWITHIN; }
 word		{ count(); return tWORD; }
 words		{ count(); return tWORDS; }
+xtra		{ count(); return tXTRA; }  // D5
 xtras		{ count(); return tXTRAS; } // D5
 
 [<][>]			{ count(); return tNEQ; }
@@ -500,6 +501,7 @@ int yylex() {
 		case tSOUND:
 		case tSPRITE:
 		case tWINDOW:
+		case tXTRA:
 			if (isMember || isParenFollowed(inputbuffer + g_lingo->_compiler->_bytenumber, lastToken == tSPRITE && tokenBefore != tOF))
 				token = tREFPAREN;
 			break;

@@ -404,8 +404,8 @@ static void yynoreturn yy_fatal_error ( const char* msg  );
 	(yy_hold_char) = *yy_cp; \
 	*yy_cp = '\0'; \
 	(yy_c_buf_p) = yy_cp;
-#define YY_NUM_RULES 96
-#define YY_END_OF_BUFFER 97
+#define YY_NUM_RULES 97
+#define YY_END_OF_BUFFER 98
 /* This struct is not used in this scanner,
    but its presence is necessary. */
 struct yy_trans_info
@@ -415,47 +415,47 @@ struct yy_trans_info
 	};
 static const flex_int16_t yy_accept[375] =
     {   0,
-        0,    0,   97,   95,    1,   93,   93,   95,   95,   92,
-       92,   88,   91,   92,   84,   92,   85,   85,   85,   85,
-       85,   85,   85,   85,   85,   85,   85,   85,   85,   85,
-       85,   85,   85,   85,   85,   85,   95,    1,   85,   95,
-        1,   93,    0,    0,   94,    2,   83,   87,   89,   89,
-       91,    0,   82,   80,   81,   85,   85,   85,   85,   85,
-       85,   85,   85,   85,   85,   85,   85,   85,   85,   85,
-       85,   85,   25,   85,   27,   31,   85,   85,   85,   85,
-       85,   85,   85,   85,   85,   85,   50,   51,   85,   53,
-       85,   85,   85,   85,   85,   85,   85,   85,   85,   85,
+        0,    0,   98,   96,    1,   94,   94,   96,   96,   93,
+       93,   89,   92,   93,   85,   93,   86,   86,   86,   86,
+       86,   86,   86,   86,   86,   86,   86,   86,   86,   86,
+       86,   86,   86,   86,   86,   86,   96,    1,   86,   96,
+        1,   94,    0,    0,   95,    2,   84,   88,   90,   90,
+       92,    0,   83,   81,   82,   86,   86,   86,   86,   86,
+       86,   86,   86,   86,   86,   86,   86,   86,   86,   86,
+       86,   86,   25,   86,   27,   31,   86,   86,   86,   86,
+       86,   86,   86,   86,   86,   86,   50,   51,   86,   53,
+       86,   86,   86,   86,   86,   86,   86,   86,   86,   86,
 
-       85,   85,   85,   71,   85,   85,   85,   85,    1,    0,
-        0,   85,    2,   86,   89,    0,   90,   85,   85,    7,
-       85,   85,   85,   85,   85,   85,   85,   85,   19,   85,
-       85,   85,   85,    0,    0,   85,   85,   85,   85,   85,
-       85,   85,   85,   85,   85,   85,   45,   85,   85,   48,
-       85,   85,   85,   85,   85,   57,   85,   85,   85,   85,
-       62,   85,   85,   85,   85,   85,   68,   85,   85,   85,
-       85,   85,   85,   85,    0,   85,    5,   85,   85,    9,
-       12,   85,   15,   85,   17,   18,    0,    0,   20,   85,
-       85,   85,    0,   85,   85,   85,   30,   32,   34,   35,
+       86,   86,   86,   71,   86,   86,   86,   86,    1,    0,
+        0,   86,    2,   87,   90,    0,   91,   86,   86,    7,
+       86,   86,   86,   86,   86,   86,   86,   86,   19,   86,
+       86,   86,   86,    0,    0,   86,   86,   86,   86,   86,
+       86,   86,   86,   86,   86,   86,   45,   86,   86,   48,
+       86,   86,   86,   86,   86,   57,   86,   86,   86,   86,
+       62,   86,   86,   86,   86,   86,   68,   86,   86,   86,
+       86,   86,   86,   86,    0,   86,    5,   86,   86,    9,
+       12,   86,   15,   86,   17,   18,    0,    0,   20,   86,
+       86,   86,    0,   86,   86,   86,   30,   32,   34,   35,
 
-       37,   85,   85,   40,   85,   85,   47,   85,   52,   54,
-       85,   85,   85,   85,   85,   85,   85,   85,   85,   85,
-       67,   69,   70,   85,   85,   85,   75,   77,   85,    0,
-       85,   85,    6,   85,   85,   13,   85,   85,   19,   22,
-       23,   85,   25,   85,   85,   85,   33,   36,   38,   85,
-       85,   41,   85,   46,   85,   85,   85,   85,   85,   85,
-       85,   63,   64,   85,   85,    0,    0,   73,   85,   85,
-       78,   79,    0,   85,    4,    8,   85,   85,   16,   19,
-       24,   26,   85,   85,   39,   85,   44,   49,   85,   85,
-       58,   59,   60,   85,   65,   66,    0,    0,    0,   74,
+       37,   86,   86,   40,   86,   86,   47,   86,   52,   54,
+       86,   86,   86,   86,   86,   86,   86,   86,   86,   86,
+       67,   69,   70,   86,   86,   86,   75,   77,   79,    0,
+       86,   86,    6,   86,   86,   13,   86,   86,   19,   22,
+       23,   86,   25,   86,   86,   86,   33,   36,   38,   86,
+       86,   41,   86,   46,   86,   86,   86,   86,   86,   86,
+       86,   63,   64,   86,   86,    0,    0,   73,   86,   86,
+       78,   80,    0,   86,    4,    8,   86,   86,   16,   19,
+       24,   26,   86,   86,   39,   86,   44,   49,   86,   86,
+       58,   59,   60,   86,   65,   66,    0,    0,    0,   74,
 
-       76,    0,   85,   85,   10,   85,   85,   85,   85,   85,
-       85,   85,    0,    0,    0,    0,   21,   85,   11,   14,
-       28,   85,   42,   55,   56,   85,    0,    0,    0,   21,
-       85,   85,   43,   85,    0,    0,    0,    0,   85,   29,
-       85,    0,    0,    0,    0,    3,   85,    0,    0,    0,
-        0,    0,    0,   85,    0,    0,    0,    0,    0,   85,
-        0,    0,   85,    0,    0,   85,   72,   85,   72,   72,
-       72,   85,   61,    0
+       76,    0,   86,   86,   10,   86,   86,   86,   86,   86,
+       86,   86,    0,    0,    0,    0,   21,   86,   11,   14,
+       28,   86,   42,   55,   56,   86,    0,    0,    0,   21,
+       86,   86,   43,   86,    0,    0,    0,    0,   86,   29,
+       86,    0,    0,    0,    0,    3,   86,    0,    0,    0,
+        0,    0,    0,   86,    0,    0,    0,    0,    0,   86,
+        0,    0,   86,    0,    0,   86,   72,   86,   72,   72,
+       72,   86,   61,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -1641,36 +1641,41 @@ YY_RULE_SETUP
 case 79:
 YY_RULE_SETUP
 #line 309 "engines/director/lingo/lingo-lex.l"
-{ count(); return tXTRAS; } // D5
+{ count(); return tXTRA; }  // D5
 	YY_BREAK
 case 80:
 YY_RULE_SETUP
-#line 311 "engines/director/lingo/lingo-lex.l"
-{ count(); return tNEQ; }
+#line 310 "engines/director/lingo/lingo-lex.l"
+{ count(); return tXTRAS; } // D5
 	YY_BREAK
 case 81:
 YY_RULE_SETUP
 #line 312 "engines/director/lingo/lingo-lex.l"
-{ count(); return tGE; }
+{ count(); return tNEQ; }
 	YY_BREAK
 case 82:
 YY_RULE_SETUP
 #line 313 "engines/director/lingo/lingo-lex.l"
-{ count(); return tLE; }
+{ count(); return tGE; }
 	YY_BREAK
 case 83:
 YY_RULE_SETUP
 #line 314 "engines/director/lingo/lingo-lex.l"
-{ count(); return tCONCAT; }
+{ count(); return tLE; }
 	YY_BREAK
 case 84:
 YY_RULE_SETUP
 #line 315 "engines/director/lingo/lingo-lex.l"
-{ count(); return tEQ; }
+{ count(); return tCONCAT; }
 	YY_BREAK
 case 85:
 YY_RULE_SETUP
-#line 317 "engines/director/lingo/lingo-lex.l"
+#line 316 "engines/director/lingo/lingo-lex.l"
+{ count(); return tEQ; }
+	YY_BREAK
+case 86:
+YY_RULE_SETUP
+#line 318 "engines/director/lingo/lingo-lex.l"
 {
 		CUT_AT_DOT();
 		count();
@@ -1679,9 +1684,9 @@ YY_RULE_SETUP
 		return tVARID;
 	}
 	YY_BREAK
-case 86:
+case 87:
 YY_RULE_SETUP
-#line 324 "engines/director/lingo/lingo-lex.l"
+#line 325 "engines/director/lingo/lingo-lex.l"
 {	// D7, 1..2
 		if (hasDotSyntax()) {
 			yyless(yyleng - 2);
@@ -1695,9 +1700,9 @@ YY_RULE_SETUP
 		return tFLOAT;
 	}
 	YY_BREAK
-case 87:
+case 88:
 YY_RULE_SETUP
-#line 336 "engines/director/lingo/lingo-lex.l"
+#line 337 "engines/director/lingo/lingo-lex.l"
 {	// D7
 		if (!hasDotSyntax())
 			yyless(1);
@@ -1706,15 +1711,10 @@ YY_RULE_SETUP
 		return hasDotSyntax() ? tRANGE : tFLOAT;
 	}
 	YY_BREAK
-case 88:
-YY_RULE_SETUP
-#line 343 "engines/director/lingo/lingo-lex.l"
-{ count(); yylval.f = 0; return hasDotSyntax() ? tDOT : tFLOAT; }
-	YY_BREAK
 case 89:
 YY_RULE_SETUP
 #line 344 "engines/director/lingo/lingo-lex.l"
-{ count(); yylval.f = atof(yytext); return tFLOAT; }
+{ count(); yylval.f = 0; return hasDotSyntax() ? tDOT : tFLOAT; }
 	YY_BREAK
 case 90:
 YY_RULE_SETUP
@@ -1724,6 +1724,11 @@ YY_RULE_SETUP
 case 91:
 YY_RULE_SETUP
 #line 346 "engines/director/lingo/lingo-lex.l"
+{ count(); yylval.f = atof(yytext); return tFLOAT; }
+	YY_BREAK
+case 92:
+YY_RULE_SETUP
+#line 347 "engines/director/lingo/lingo-lex.l"
 {
 		count();
 		// Too large for an integer
@@ -1735,33 +1740,33 @@ YY_RULE_SETUP
 		return tINT;
 	}
 	YY_BREAK
-case 92:
-YY_RULE_SETUP
-#line 356 "engines/director/lingo/lingo-lex.l"
-{ count(); return *yytext; }
-	YY_BREAK
 case 93:
-/* rule 93 can match eol */
 YY_RULE_SETUP
 #line 357 "engines/director/lingo/lingo-lex.l"
-{ count(); return '\n'; }
+{ count(); return *yytext; }
 	YY_BREAK
 case 94:
+/* rule 94 can match eol */
 YY_RULE_SETUP
 #line 358 "engines/director/lingo/lingo-lex.l"
-{ count(); yylval.s = cleanupString(&yytext[1]); yylval.s->deleteLastChar(); return tSTRING; }
+{ count(); return '\n'; }
 	YY_BREAK
 case 95:
 YY_RULE_SETUP
 #line 359 "engines/director/lingo/lingo-lex.l"
-{ count(); }
+{ count(); yylval.s = cleanupString(&yytext[1]); yylval.s->deleteLastChar(); return tSTRING; }
 	YY_BREAK
 case 96:
 YY_RULE_SETUP
-#line 361 "engines/director/lingo/lingo-lex.l"
+#line 360 "engines/director/lingo/lingo-lex.l"
+{ count(); }
+	YY_BREAK
+case 97:
+YY_RULE_SETUP
+#line 362 "engines/director/lingo/lingo-lex.l"
 ECHO;
 	YY_BREAK
-#line 1764 "engines/director/lingo/lingo-lex.cpp"
+#line 1769 "engines/director/lingo/lingo-lex.cpp"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -2734,7 +2739,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 361 "engines/director/lingo/lingo-lex.l"
+#line 362 "engines/director/lingo/lingo-lex.l"
 
 
 // The last two tokens, and how many parentheses and cases are open
@@ -2877,6 +2882,7 @@ int yylex() {
 		case tSOUND:
 		case tSPRITE:
 		case tWINDOW:
+		case tXTRA:
 			if (isMember || isParenFollowed(inputbuffer + g_lingo->_compiler->_bytenumber, lastToken == tSPRITE && tokenBefore != tOF))
 				token = tREFPAREN;
 			break;
