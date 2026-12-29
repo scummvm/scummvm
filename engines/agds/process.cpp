@@ -34,7 +34,7 @@ Process::Process(AGDSEngine *engine, const ObjectPtr &object, unsigned ip, int v
 																													 _timer(0),
 																													 _animationCycles(1), _animationLoop(false), _animationZ(0), _animationDelay(-1), _animationRandom(0),
 																													 _phaseVarControlled(false), _animationSpeed(100),
-																													 _samplePeriodic(false), _sampleAmbient(false), _sampleVolume(100), _samplePan(0), _sampleType(Audio::Mixer::kSFXSoundType), _npcTell(false),
+																													 _samplePeriodic(0), _sampleAmbient(false), _sampleVolume(100), _samplePan(0), _sampleType(Audio::Mixer::kSFXSoundType), _npcTell(false),
 																													 _filmSubtitlesResource(-1), _version(version), _language(language) {
 	updateWithCurrentMousePosition();
 }

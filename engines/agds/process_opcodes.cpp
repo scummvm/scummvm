@@ -183,6 +183,10 @@ void Process::loadSample() {
 	desc.pan = _sampleAmbient ? 0 : _samplePan;
 	desc.ambient = _sampleAmbient;
 	desc.sampleType = _sampleType;
+	desc.delay = _animationDelay;
+	desc.periodic = _samplePeriodic;
+	desc.random = _animationRandom;
+	desc.cycles = _animationLoop ? 1000000000 : _animationCycles;
 	int id = _engine->soundManager().play(desc);
 	if (_sampleAmbient)
 		_engine->setAmbientSoundId(id);
@@ -742,7 +746,7 @@ void Process::resetState() {
 	_animationRandom = 0;
 	_animationDelay = -1;
 	_animationSpeed = 100;
-	_samplePeriodic = false;
+	_samplePeriodic = 0;
 	_sampleAmbient = false;
 	_sampleVolume = 100;
 	_samplePan = 0;

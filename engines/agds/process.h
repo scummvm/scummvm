@@ -72,7 +72,7 @@ private:
 	int _animationRandom;
 	bool _phaseVarControlled;
 	int _animationSpeed;
-	bool _samplePeriodic;
+	int _samplePeriodic;
 	bool _sampleAmbient;
 	int32 _sampleVolume;
 	int32 _samplePan;

@@ -38,7 +38,7 @@ void SoundManager::tick() {
 		auto &phaseVar = sound.desc.phaseVar;
 
 		bool active = playing(sound.desc.id);
-		if (!sound.desc.phaseVar.empty()) {
+		if (!phaseVar.empty() && (!sound.desc.startPlaying || sound.desc.ambient)) {
 			int value = _engine->getGlobal(sound.desc.phaseVar);
 			if (value <= 1) {
 				if (value == 1 && !active) {
@@ -49,8 +49,7 @@ void SoundManager::tick() {
 				debug("sample %s:%s restarts (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 				_engine->setGlobal(phaseVar, 1);
 				_mixer->stopID(sound.desc.id);
-				if (auto *stream = openStream(sound.desc.filename))
-					start(sound, stream);
+				restart(sound);
 			} else if (value & 4) {
 				debug("sample %s:%s stops (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 				_mixer->stopID(sound.desc.id);
@@ -59,14 +58,26 @@ void SoundManager::tick() {
 				continue;
 			}
 			++it;
-		} else if (!active) {
-			if (sound.desc.process && sound.desc.process->passive()) {
+		} else if (active) {
+			++it;
+		} else if (sound.wait > 0) {
+			--sound.wait;
+			if (sound.wait == 0)
+				debug("wait finished for sample %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+			++it;
+		} else if (--sound.desc.cycles > 0 || sound.desc.periodic > 0 || sound.desc.random > 0) {
+			sound.wait = pause(sound.desc);
+			restart(sound);
+			++it;
+		} else {
+			if (!phaseVar.empty()) {
+				_engine->setGlobal(phaseVar, 0);
+			} else if (sound.desc.process && sound.desc.process->passive()) {
 				debug("sample %s:%s finished, waking %s", sound.desc.resource.c_str(), sound.desc.filename.c_str(), sound.desc.process->getName().c_str());
 				sound.desc.process->activate();
 			}
 			it = _sounds.erase(it);
-		} else
-			++it;
+		}
 	}
 	_engine->runPendingReactivatedProcesses();
 }
@@ -162,8 +173,17 @@ void SoundManager::start(Sound &sound, Audio::SeekableAudioStream *stream) {
 		sound.desc.volume * Audio::Mixer::kMaxChannelVolume / 100, sound.desc.pan * 127 / 100);
 }
 
+void SoundManager::restart(Sound &sound) {
+	if (auto *stream = openStream(sound.desc.filename))
+		start(sound, stream);
+}
+
+int SoundManager::pause(const SoundDescriptor &desc) const {
+	return desc.periodic + _engine->getRandomNumber(desc.random);
+}
+
 int SoundManager::play(SoundDescriptor desc) {
-	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient);
+	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d, delay: %d, periodic: %d, random: %d, cycles: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient, desc.delay, desc.periodic, desc.random, desc.cycles);
 	if (desc.filename.empty())
 		return -1;
 
@@ -198,7 +218,18 @@ int SoundManager::play(SoundDescriptor desc) {
 
 	_sounds.push_back(Sound(desc));
 	Sound &sound = _sounds.back();
-	if (desc.startPlaying)
+	bool startNow = desc.startPlaying;
+	if (startNow && !desc.ambient) {
+		if (desc.delay > 0) {
+			++sound.desc.cycles;
+			sound.wait = desc.delay;
+			startNow = false;
+		} else if (desc.periodic != 0) {
+			sound.wait = pause(desc);
+			startNow = desc.delay == 0;
+		}
+	}
+	if (startNow)
 		start(sound, stream);
 	else
 		delete stream;

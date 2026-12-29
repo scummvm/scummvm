@@ -51,12 +51,17 @@ struct SoundDescriptor {
 	int id = -1;
 	bool ambient = false;
 	Audio::Mixer::SoundType sampleType = Audio::Mixer::kSFXSoundType;
+	int delay = -1;
+	int periodic = 0;
+	int random = 0;
+	int cycles = 1;
 };
 
 struct Sound {
 	SoundDescriptor desc;
 	Audio::SoundHandle handle;
-	Sound(const SoundDescriptor &desc_) : desc(desc_), handle() {
+	int wait;
+	Sound(const SoundDescriptor &desc_) : desc(desc_), handle(), wait(0) {
 	}
 
 	int leftVolume() const {
@@ -77,6 +82,8 @@ class SoundManager {
 
 	static Audio::SeekableAudioStream *openStream(const Common::String &filename);
 	void start(Sound &sound, Audio::SeekableAudioStream *stream);
+	void restart(Sound &sound);
+	int pause(const SoundDescriptor &desc) const;
 
 public:
 	SoundManager(AGDSEngine *engine, Audio::Mixer *mixer) : _nextId(1), _engine(engine), _mixer(mixer) {}
