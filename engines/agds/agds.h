@@ -181,7 +181,7 @@ public:
 	}
 	Console *getConsole();
 
-	Common::String &getCurrentScreenName() {
+	const Common::String &getCurrentScreenName() const {
 		return _currentScreenName;
 	}
 	ObjectPtr getCurrentScreenObject(const Common::String &name);
@@ -264,9 +264,7 @@ public:
 
 	void tell(Process &process, const Common::String &region, Common::String text, Common::String sound, bool npc);
 
-	bool fastMode() const {
-		return _fastMode;
-	}
+	bool fastMode() const;
 
 	Common::Point mousePosition() const {
 		return _mouse;

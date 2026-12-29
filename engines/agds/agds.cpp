@@ -878,7 +878,7 @@ Common::Error AGDSEngine::run() {
 		_system->unlockScreen();
 		_system->updateScreen();
 
-		if (!_fastMode) {
+		if (!fastMode()) {
 			uint32 ts = _system->getMillis();
 			if (_mjpgPlayer) {
 				uint32 elapsed = ts - _filmStarted;
@@ -1577,6 +1577,14 @@ bool AGDSEngine::versionAtLeast(int target) const {
 
 Common::Language AGDSEngine::language() const {
 	return _gameDescription->language;
+}
+
+bool AGDSEngine::fastMode() const {
+	// Black Mirror column puzzle: sounds play in real time, but its timer counts frames,
+	// so fast mode can leave the game frozen after finishing a column.
+	if (!versionAtLeast(kAGDSVersionNibiru2511) && _currentScreenName == "1175")
+		return false;
+	return _fastMode;
 }
 
 } // End of namespace AGDS
