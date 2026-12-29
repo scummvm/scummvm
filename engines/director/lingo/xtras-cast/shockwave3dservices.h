@@ -55,6 +55,7 @@ private:
 namespace LingoValues {
 
 void b_getRendererServices(int nargs);
+void b_bumpMapToNormalMap(int nargs);
 
 } // End of namespace LingoValues
 

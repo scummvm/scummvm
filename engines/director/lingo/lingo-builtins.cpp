@@ -104,6 +104,7 @@ static const BuiltinProto builtins[] = {
 	{ "date",			LingoValues::b_date,			-1, 0, 700, FBLTIN },	//					D7 f
 	{ "getPixel",		LingoValues::b_getPixel,		3, 4, 800, FBLTIN },	//					D8 f
 #ifdef USE_DIRECTOR_3D
+	{ "bumpMapToNormalMap",	LingoValues::b_bumpMapToNormalMap, -1, 0, 1150, FBLTIN }, //						D11.5 f
 	{ "getRendererServices", LingoValues::b_getRendererServices, 0, 0, 850, FBLTIN }, //				D8.5 f
 #endif
 	{ "image",			LingoValues::b_image,			3, 5, 800, FBLTIN },	//					D8 f

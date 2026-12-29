@@ -194,4 +194,61 @@ void LingoValues::b_getRendererServices(int nargs) {
 	g_lingo->push(g_lingo->_rendererServices);
 }
 
+// The byte of the pixel which is the first one in Windows
+static int getHeight(const ImageObject &image, int x, int y) {
+	const Graphics::Surface &surface = image.getSurface();
+	if (x >= surface.w || y >= surface.h)
+		return 0;
+
+	const int depth = image.getDepth();
+	if (depth > 16)
+		return image.getColorAt(x, y) & 255;
+	if (depth == 16)
+		return ((image.getColorAt(x, y) >> 11 & 31) << 5 & 255) | (image.getColorAt(x, y) >> 3 & 31);
+
+	// These are inverted, and up to eight of them are in one byte
+	const int count = 8 / depth;
+	int value = 0;
+	for (int i = 0; i < count; i++) {
+		uint32 pixel = 0;
+		image.getPixel(x / count * count + i, y, pixel);
+		value = value << depth | (pixel & ((1 << depth) - 1));
+	}
+
+	return 255 - value;
+}
+
+// bumpMapToNormalMap(image, bumpiness): the direction of the surface as a color
+void LingoValues::b_bumpMapToNormalMap(int nargs) {
+	Common::Array<Datum> args(nargs);
+	for (int i = nargs - 1; i >= 0; i--)
+		args[i] = g_lingo->pop();
+	const ImageObject *source = nargs ? toImage(args[0]) : nullptr;
+	if (nargs != 2 || !source || args[1].type != INT) {
+		g_lingo->lingoError(nargs != 2 ? "Wrong number of parameters" : source ? "Integer expected" : "Object expected");
+		return;
+	}
+
+	Graphics::Surface surface;
+	surface.create(source->getSurface().w, source->getSurface().h, Graphics::PixelFormat::createFormatRGBA32());
+
+	for (int y = 0; y < surface.h; y++) {
+		for (int x = 0; x < surface.w; x++) {
+			const int height = getHeight(*source, x, y);
+			Math::Vector3d normal((height - getHeight(*source, x, y + 1)) * args[1].u.i / 255.0f, (height - getHeight(*source, x + 1, y)) * args[1].u.i / 255.0f, 1);
+			normal.normalize();
+			byte color[3];
+			for (int i = 0; i < 3; i++)
+				color[i] = (byte)((normal.getValue(i) + 1) * 127.5f);
+
+			surface.setPixel(x, y, surface.format.RGBToColor(color[0], color[1], color[2]));
+		}
+	}
+
+	ImageObject *image = new ImageObject(surface);
+	image->setUseAlpha(true);
+	surface.free();
+	g_lingo->push(Datum(image));
+}
+
 } // End of namespace Director
