@@ -1772,6 +1772,10 @@ void PelrockEngine::magicFormula(int inventoryObject, HotSpot *hotspot) {
 	_state->removeInventoryItem(inventoryObject);
 	if (inventoryObject == 86) {
 		addInventoryItem(76);
+		// Water only counts as an ingredient the first time
+		if (_state->getFlag(FLAG_USED_WATER))
+			return;
+		_state->setFlag(FLAG_USED_WATER, true);
 	}
 	_state->setFlag(FLAG_MAGIC_FORMULA, _state->getFlag(FLAG_MAGIC_FORMULA) + 1);
 	if (_state->getFlag(FLAG_MAGIC_FORMULA) == 4) {
