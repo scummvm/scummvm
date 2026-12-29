@@ -1018,7 +1018,7 @@ void LC::c_ampersand() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Datum res(d1.asString() + d2.asString());
+	Datum res(joinStrings(d1.asString(), d2.asString()));
 	g_lingo->push(res);
 }
 
@@ -1044,7 +1044,7 @@ void LC::c_putbefore() {
 
 	Datum b = g_lingo->varFetch(var);
 
-	Datum res(a.asString() + b.asString());
+	Datum res(joinStrings(a.asString(), b.asString()));
 	g_lingo->varAssign(var, res);
 }
 
@@ -1066,7 +1066,7 @@ void LC::c_putafter() {
 	const bool isMissingWord = var.type == CHUNKREF && var.u.cref->type == kChunkWord && var.u.cref->start < 0;
 	const char *space = isMissingWord && g_lingo->isTextXtraRef(var) ? " " : "";
 
-	Datum res(space + b.asString() + a.asString());
+	Datum res(joinStrings(space + b.asString(), a.asString()));
 	g_lingo->varAssign(var, res);
 }
 

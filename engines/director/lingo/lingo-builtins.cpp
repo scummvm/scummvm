@@ -1030,7 +1030,7 @@ void LB::b_numToChar(int nargs) {
 	}
 
 	int num = d.asInt();
-	g_lingo->push(Common::U32String(numToChar(num)).encode(Common::kUtf8));
+	g_lingo->push(numToChar(num));
 }
 
 void LB::b_offset(int nargs) {

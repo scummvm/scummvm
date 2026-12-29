@@ -134,7 +134,10 @@ Common::CodePage getEncoding(Common::Platform platform, Common::Language languag
 Common::CodePage detectFontEncoding(Common::Platform platform, uint16 fontId);
 
 int charToNum(Common::u32char_type_t ch);
-Common::u32char_type_t numToChar(int num);
+// The character in UTF-8, some codes are two characters in Japanese
+Common::String numToChar(int num);
+// A string can end with the first half of a Japanese character and the next one start with the other
+Common::String joinStrings(const Common::String &s1, const Common::String &s2);
 int compareStringOrder(const Common::String &s1, const Common::String &s2);
 // The ASCII character for full-width letters, digits and some signs, others are unchanged
 Common::u32char_type_t foldFullWidth(Common::u32char_type_t ch);

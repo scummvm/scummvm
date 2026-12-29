@@ -1662,6 +1662,9 @@ Common::CodePage detectFontEncoding(Common::Platform platform, uint16 fontId) {
 	return getEncoding(platform, g_director->_wm->_fontMan->getFontLanguage(fontId));
 }
 
+// Half of a Japanese character, and codes without a character, are kept as this plus the code
+static const uint32 kInvalidJapanese = 0xF0000;
+
 static bool isJapaneseSystem() {
 	return g_director->getLanguage() == Common::JA_JPN && g_director->getVersion() < 1100;
 }
@@ -1669,6 +1672,8 @@ static bool isJapaneseSystem() {
 int charToNum(Common::u32char_type_t ch) {
 	if (ch < 0x80 || g_director->getVersion() >= 1100)	// Same in all encodings, D11 and later use Unicode
 		return ch;
+	if (ch >= kInvalidJapanese && isJapaneseSystem())
+		return ch - kInvalidJapanese;
 
 	Common::String encodedCh = Common::U32String(ch).encode(g_director->getPlatformEncoding());
 	int res = 0;
@@ -1679,22 +1684,76 @@ int charToNum(Common::u32char_type_t ch) {
 	return res;
 }
 
-Common::u32char_type_t numToChar(int num) {
-	// Director uses only the lowest bits
-	if (g_director->getVersion() >= 1100)
-		return num & 0xFFFF;
+static bool isJapaneseLeadByte(byte b) {
+	return (b >= 0x81 && b <= 0x9F) || (b >= 0xE0 && b <= 0xFC);
+}
 
-	uint32 code = num & (g_director->getLanguage() == Common::JA_JPN ? 0xFFFF : 0xFF);
-	if (!code)
-		return 0;
+static Common::U32String decodeJapanese(const Common::String &bytes) {
+	Common::U32String res;
+	for (uint i = 0; i < bytes.size(); i++) {
+		const byte lead = bytes[i], trail = i + 1 < bytes.size() ? bytes[i + 1] : 0;
+		if (!isJapaneseLeadByte(lead)) {
+			if (lead <= 0x80 || lead == 0xA0 || lead > 0xFC)
+				res += (Common::u32char_type_t)(lead < 0x80 ? lead : kInvalidJapanese + lead);
+			else
+				res += Common::String(bytes[i]).decode(Common::kWindows932);
 
-	Common::String encodedCh;
-	while (code) {
-		encodedCh.insertChar((char)(code & 0xFF), 0);
-		code >>= 8;
+			continue;
+		}
+
+		const bool isPair = trail >= 0x40 && trail != 0x7F && trail <= 0xFC;
+		const Common::U32String ch = isPair ? bytes.substr(i, 2).decode(Common::kWindows932) : Common::U32String();
+		if (ch.size() == 1 && ch[0] != '?' && ch[0] != 0xFFFD)
+			res += ch;
+		else
+			res += (Common::u32char_type_t)(kInvalidJapanese + (lead << 8) + (isPair ? trail : 0));
+		if (isPair)
+			i++;
 	}
-	Common::U32String str = encodedCh.decode(g_director->getPlatformEncoding());
-	return str.lastChar();
+
+	return res;
+}
+
+Common::String numToChar(int num) {
+	// Director uses only the lowest bits
+	if (isJapaneseSystem()) {
+		Common::String bytes((char)(num & 0xFF));
+		if ((num >> 8) & 0xFF) {
+			bytes = Common::String((char)((num >> 8) & 0xFF));
+			if ((num & 0xFF) || !isJapaneseLeadByte(bytes[0]))
+				bytes += (char)(num & 0xFF);
+		}
+
+		return decodeJapanese(bytes).encode(Common::kUtf8);
+	}
+
+	Common::u32char_type_t ch = num & 0xFFFF;
+	if (g_director->getVersion() < 1100 && (num & 0xFF))
+		ch = Common::String((char)(num & 0xFF)).decode(g_director->getPlatformEncoding()).lastChar();
+	else if (g_director->getVersion() < 1100)
+		ch = 0;
+	return Common::U32String(ch).encode(Common::kUtf8);
+}
+
+Common::String joinStrings(const Common::String &s1, const Common::String &s2) {
+	if (s2.empty() || s1.size() < 4 || !isJapaneseSystem())
+		return s1 + s2;
+	// Four bytes in UTF-8
+	const Common::u32char_type_t last = s1.substr(s1.size() - 4).decode(Common::kUtf8).lastChar();
+	if (last <= kInvalidJapanese || (last & 0xFF))
+		return s1 + s2;
+
+	Common::String bytes((char)((last >> 8) & 0xFF));
+	const Common::U32String rest = s2.decode(Common::kUtf8);
+	for (auto ch : rest) {
+		const int code = charToNum(ch);
+		if (code > 0xFF)
+			bytes += (char)(code >> 8);
+		if (code <= 0xFF || (code & 0xFF))
+			bytes += (char)(code & 0xFF);
+	}
+
+	return s1.substr(0, s1.size() - 4) + decodeJapanese(bytes).encode(Common::kUtf8);
 }
 
 Common::String encodePathForDump(const Common::String &path) {
