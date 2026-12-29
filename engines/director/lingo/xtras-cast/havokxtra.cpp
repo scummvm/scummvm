@@ -138,6 +138,7 @@ struct HavokWorld : public PhysicsSpace {
 
 	HavokXtraCastMember *member;
 	Common::SharedPtr<W3DWorld> models;
+	CastMemberID modelsID;	// The member which has them
 	Common::Array<HavokBodyPtr> bodies;	// The ones Lingo knows, in its order. The ones without a model are missing.
 	Common::Array<HavokActionPtr> actions;
 	uint actionsBeforeDrag = 0;	// The order of a file matters, as each action sees what the ones before it did
@@ -1665,6 +1666,7 @@ void HavokXtraCastMember::shutdown() {
 
 void HavokXtraCastMember::reset() {
 	const Common::SharedPtr<W3DWorld> models = _world->models;
+	const CastMemberID modelsID = _world->modelsID;
 	shutdown();
 	if (_isEnding)
 		return;
@@ -1673,6 +1675,8 @@ void HavokXtraCastMember::reset() {
 		initialize(models);
 	else
 		initialize(models, _tolerance, _scale);
+	if (_world)
+		_world->modelsID = modelsID;
 }
 
 void HavokXtraCastMember::step() {
@@ -1700,9 +1704,19 @@ void HavokXtraCastMember::step() {
 		shutdown();
 		return;
 	}
-	for (auto &it : world->bodies)
-		if (!it->isFixed)
-			it->updateModel(*world->models, world->scale);
+
+	for (auto &it : world->bodies) {
+		if (it->isFixed)
+			continue;
+
+		const auto &nodes = world->models->_nodes;
+		if (Common::find(nodes.begin(), nodes.end(), it->model) == nodes.end()) {
+			g_lingo->lingoError("Object has been deleted");
+			return;
+		}
+
+		it->updateModel(*world->models, world->scale);
+	}
 }
 
 static HavokXtraCastMember *getMember() {
@@ -1711,9 +1725,17 @@ static HavokXtraCastMember *getMember() {
 
 // Reports an error, and returns nullptr, if the member is not initialized
 static HavokWorldPtr getWorld() {
-	if (!getMember()->_world)
+	const HavokWorldPtr world = getMember()->_world;
+	if (!world) {
 		g_lingo->lingoError("Invalid parameter");
-	return getMember()->_world;
+	} else if (world->models->_isReplaced) {
+		// By resetWorld() or loadFile(). The bodies keep their models, new ones get the ones of the new world.
+		Shockwave3DXtraCastMember *models = Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(world->modelsID));
+		if (models)
+			world->models = models->_world;
+	}
+
+	return world;
 }
 
 static void m_initialize(int nargs) {
@@ -1739,6 +1761,8 @@ static void m_initialize(int nargs) {
 				getMember()->initialize(models->_world, args[1].asFloat(), args[2].asFloat());
 			else if (!getMember()->initialize(models->_world))
 				fail("Invalid parameter");
+			if (getMember()->_world)
+				getMember()->_world->modelsID = args[0].asMemberID();
 		}
 	}
 	g_lingo->pushVoid();
