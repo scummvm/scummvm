@@ -47,6 +47,20 @@ public:
 		}
 	}
 
+	void test_true_color() {
+		// A red bitmap of 2x1 pixels, then a rectangle beside it
+		static const byte opcodes[] = { 0x9a, 0, 0, 0, 0xff, 0x80, 8, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 72, 0, 0, 0, 72, 0, 0,
+			0, 16, 0, 32, 0, 3, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0,
+			0, 0xff, 0, 0, 0, 0xff, 0, 0, 0x31, 0, 4, 0, 4, 0, 6, 0, 6, 0xff };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		const Graphics::Surface *surface = decoder.getSurface();
+		TS_ASSERT_EQUALS(surface->w, 16);
+		TS_ASSERT_EQUALS(surface->getPixel(1, 0), surface->format.RGBToColor(0xff, 0, 0));
+		TS_ASSERT_EQUALS(surface->getPixel(2, 0), surface->format.RGBToColor(0xff, 0xff, 0xff));
+		TS_ASSERT_EQUALS(surface->getPixel(5, 5), surface->format.RGBToColor(0, 0, 0));
+	}
+
 	void test_color() {
 		static const byte opcodes[] = { 0x0e, 0, 0, 0, 205, 0x31, 0, 0, 0, 0, 0, 4, 0, 4, 0xff };
 		Image::PICTDecoder decoder;

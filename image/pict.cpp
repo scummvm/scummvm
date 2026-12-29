@@ -881,7 +881,11 @@ bool PICTDecoder::prepareSurface() {
 	_outputSurface->create(width, height, hadPixMap ? pixMap->format : Graphics::PixelFormat::createFormatCLUT8());
 
 	if (hadPixMap) {
-		_outputSurface->fillRect(all, findColor({ 0xff, 0xff, 0xff }));
+		// Not fillRect(), it does not know 24 bits
+		const uint32 white = findColor({ 0xff, 0xff, 0xff });
+		for (int y = 0; y < height; y++)
+			for (int x = 0; x < width; x++)
+				_outputSurface->setPixel(x, y, white);
 		drawPixMap(*pixMap, palette, _pixMapRect, _pixMapMode, _pixMapClip);
 		pixMap->free();
 		delete pixMap;
