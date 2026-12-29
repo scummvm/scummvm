@@ -115,6 +115,8 @@ struct PhysicsBody {
 	Math::Vector3d centerOfMass;	// In the space of the model
 	// Havok: the shapes have their own space, this is its origin seen from the center of mass
 	bool isHavok = false;
+	bool isPlaced = false;				// A part whose shape has a place of its own in the body
+	Math::Matrix3 shapeAxes;
 	Math::Vector3d shapeOrigin;
 	Math::Matrix3 inertia;			// The same, for a mass of 1
 	float mass = 0;
@@ -137,6 +139,7 @@ struct PhysicsBody {
 	void setHavokMass(const Common::Array<Common::SharedPtr<PhysicsShape>> &shapes, const Common::Array<float> &masses);
 	void shiftCenterOfMass(const Math::Vector3d &offset);	// Only for Havok
 	void addPart(const Common::SharedPtr<PhysicsShape> &partShape);
+	void addPart(const Common::SharedPtr<PhysicsShape> &partShape, const Math::Quaternion &partRotation, const Math::Vector3d &partPosition);
 	// The body starts where the model is, its size is multiplied with the scale. Returns false if the
 	// model has no meshes.
 	bool setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped = false, double scale = 1);

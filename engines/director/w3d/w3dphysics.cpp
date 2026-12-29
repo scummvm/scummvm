@@ -126,6 +126,48 @@ static Vec exactProduct(const Math::Matrix3 &m, const Vec &v) {
 			sumProducts(m(2, 1), v.y(), m(2, 2), v.z(), m(2, 0), v.x()));
 }
 
+static Math::Matrix3 exactProduct(const Math::Matrix3 &a, const Math::Matrix3 &b) {
+	Math::Matrix3 result;
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = sumProducts(a(i, 0), b(0, j), a(i, 1), b(1, j), a(i, 2), b(2, j));
+	return result;
+}
+
+static Math::Matrix3 transposed(const Math::Matrix3 &m) {
+	Math::Matrix3 result;
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = m(j, i);
+	return result;
+}
+
+static Math::Matrix3 getAxes(const Math::Quaternion &rotation) {
+	const double x = rotation.x(), y = rotation.y(), z = rotation.z(), w = rotation.w();
+	const float xx = x * (x + x), yy = y * (y + y), zz = z * (z + z), xy = x * (y + y), xz = x * (z + z), yz = y * (z + z);
+	const double wx = (x + x) * w, wy = (y + y) * w, wz = (z + z) * w;
+	Math::Matrix3 m;
+	m(0, 0) = 1.0 - ((double)zz + yy);
+	m(0, 1) = xy - wz;
+	m(0, 2) = wy + xz;
+	m(1, 0) = wz + xy;
+	m(1, 1) = 1.0 - ((double)zz + xx);
+	m(1, 2) = yz - wx;
+	m(2, 0) = xz - wy;
+	m(2, 1) = wx + yz;
+	m(2, 2) = 1.0 - ((double)yy + xx);
+
+	return m;
+}
+
+// Of the inverted transform
+static Vec getInverseOrigin(const Math::Matrix3 &axes, const Vec &origin) {
+	Vec result;
+	for (int i = 0; i < 3; i++)
+		result.setValue(i, -sumProducts(axes(1, i), origin.y(), axes(2, i), origin.z(), axes(0, i), origin.x()));
+	return result;
+}
+
 // The last number is either rounded twice or only once
 static Vec exactRotated(const Math::Quaternion &q, const Vec &v, bool roundsZ) {
 	const Vec axis(q.x(), q.y(), q.z()), turn = exactCross(axis, v);
@@ -1060,6 +1102,9 @@ void PhysicsBody::setHavokMass(const Common::Array<Common::SharedPtr<PhysicsShap
 		centerOfMass.setValue(i, inverseMass * sum.getValue(i));
 
 	shapeOrigin = -centerOfMass;
+	for (auto &part : parts)
+		part->shapeOrigin -= centerOfMass;
+
 	Math::Matrix3 whole;
 	for (uint part = 0; part < shapes.size(); part++) {
 		const Vec arm = centers[part] - centerOfMass;
@@ -1106,6 +1151,8 @@ void PhysicsBody::setInertia(const Math::Matrix3 &newInertia) {
 void PhysicsBody::shiftCenterOfMass(const Vec &offset) {
 	centerOfMass += offset;
 	shapeOrigin -= offset;
+	for (auto &part : parts)
+		part->shapeOrigin -= offset;
 	_hasFrame = false;
 }
 
@@ -1113,6 +1160,14 @@ void PhysicsBody::addPart(const Common::SharedPtr<PhysicsShape> &partShape) {
 	PhysicsBodyPtr part(new PhysicsBody());
 	part->setShape(partShape);
 	parts.push_back(part);
+}
+
+void PhysicsBody::addPart(const Common::SharedPtr<PhysicsShape> &partShape, const Math::Quaternion &partRotation, const Vec &partPosition) {
+	addPart(partShape);
+	PhysicsBody &part = *parts.back();
+	part.isPlaced = true;
+	part.shapeAxes = getAxes(partRotation);
+	part.shapeOrigin = partPosition;
 }
 
 bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped, double scale) {
@@ -1229,7 +1284,28 @@ void PhysicsBody::follow(const PhysicsBody &whole) {
 	friction = whole.friction;
 	centerOfMass = whole.centerOfMass;
 	isHavok = whole.isHavok;
-	shapeOrigin = whole.shapeOrigin;
+
+	if (!isPlaced)
+		shapeOrigin = whole.shapeOrigin;
+	if (!isHavok)
+		return;
+
+	_frame = whole.getFrame();
+	_frame.mass = mass;
+	_hasFrame = true;
+
+	if (isPlaced) {
+		const Vec inverse = getInverseOrigin(_frame.axes, _frame.massPoint);
+		_frame.origin = exactProduct(_frame.axes, shapeOrigin) + _frame.massPoint;
+		_frame.inverseOrigin = exactProduct(transposed(shapeAxes), inverse) + getInverseOrigin(shapeAxes, shapeOrigin);
+
+		const Math::Matrix3 axes = _frame.axes;
+		for (int i = 0; i < 3; i++) {
+			const Vec axis = exactProduct(axes, Vec(shapeAxes(0, i), shapeAxes(1, i), shapeAxes(2, i)));
+			for (int j = 0; j < 3; j++)
+				_frame.axes(j, i) = axis.getValue(j);
+		}
+	}
 }
 
 // How a rotation changes, with few multiplications and in the order in which Havok rounds. One of
@@ -1279,22 +1355,6 @@ const PhysicsBody::Frame &PhysicsBody::getFrame() const {
 	return _frame;
 }
 
-static Math::Matrix3 exactProduct(const Math::Matrix3 &a, const Math::Matrix3 &b) {
-	Math::Matrix3 result;
-	for (int i = 0; i < 3; i++)
-		for (int j = 0; j < 3; j++)
-			result(i, j) = sumProducts(a(i, 0), b(0, j), a(i, 1), b(1, j), a(i, 2), b(2, j));
-	return result;
-}
-
-static Math::Matrix3 transposed(const Math::Matrix3 &m) {
-	Math::Matrix3 result;
-	for (int i = 0; i < 3; i++)
-		for (int j = 0; j < 3; j++)
-			result(i, j) = m(j, i);
-	return result;
-}
-
 void PhysicsBody::updateFrame(const Vec *massPoint) const {
 	Frame &f = _frame;
 	if (!_hasInertia || f.mass != mass) {
@@ -1312,20 +1372,7 @@ void PhysicsBody::updateFrame(const Vec *massPoint) const {
 	f.position = position;
 	f.rotation = rotation;
 
-	const double x = rotation.x(), y = rotation.y(), z = rotation.z(), w = rotation.w();
-	const float xx = x * (x + x), yy = y * (y + y), zz = z * (z + z), xy = x * (y + y), xz = x * (z + z), yz = y * (z + z);
-	const double wx = (x + x) * w, wy = (y + y) * w, wz = (z + z) * w;
-	Math::Matrix3 &m = f.axes;
-	m(0, 0) = 1.0 - ((double)zz + yy);
-	m(0, 1) = xy - wz;
-	m(0, 2) = wy + xz;
-	m(1, 0) = wz + xy;
-	m(1, 1) = 1.0 - ((double)zz + xx);
-	m(1, 2) = yz - wx;
-	m(2, 0) = xz - wy;
-	m(2, 1) = wx + yz;
-	m(2, 2) = 1.0 - ((double)yy + xx);
-
+	const Math::Matrix3 &m = f.axes = getAxes(rotation);
 	if (massPoint) {
 		f.massPoint = *massPoint;
 	} else if (isHavok) {
@@ -1337,8 +1384,7 @@ void PhysicsBody::updateFrame(const Vec *massPoint) const {
 
 	f.origin = isHavok ? exactProduct(m, shapeOrigin) + f.massPoint : position;
 	const Vec &start = isHavok ? f.massPoint : f.origin;
-	for (int i = 0; i < 3; i++)
-		f.inverseOrigin.setValue(i, -sumProducts(m(1, i), start.y(), m(2, i), start.z(), m(0, i), start.x()));
+	f.inverseOrigin = getInverseOrigin(m, start);
 	if (isHavok)
 		f.inverseOrigin -= shapeOrigin;
 

@@ -648,7 +648,7 @@ void ContactFinder::addTrees(Primitive &primitive) {
 		for (int j = 0; j < 3; j++)
 			sum += shape.supports[shape.supportTriangles[i + j]].point;
 		centers.push_back(sum * (1 / 3.0f));
-		worldCenters.push_back(primitive.body->toWorld(centers.back()));
+		worldCenters.push_back(primitive.part->toWorld(centers.back()));
 		all.push_back(i / 3);
 	}
 
@@ -857,8 +857,8 @@ void ContactFinder::Primitive::setBounds(float tolerance) {
 		bounds.low = Vec(-kMax, -kMax, -kMax);
 		bounds.high = Vec(kMax, kMax, kMax);
 
-		const Vec normal = body->turnToWorld(shape.planeNormal);
-		const Vec point = body->toWorld(shape.planeNormal * shape.planeDistance);
+		const Vec normal = part->turnToWorld(shape.planeNormal);
+		const Vec point = part->toWorld(shape.planeNormal * shape.planeDistance);
 		for (int i = 0; i < 3; i++) {
 			if (normal.getValue(i) == 1)
 				bounds.high.setValue(i, point.getValue(i) + margin);
@@ -887,7 +887,7 @@ void ContactFinder::Primitive::setBounds(float tolerance) {
 	}
 
 	boundsMiddle = (bounds.low + bounds.high) * 0.5f;
-	boundsCenter = body->toLocal(boundsMiddle);
+	boundsCenter = part->toLocal(boundsMiddle);
 	hasBounds = true;
 }
 
@@ -902,7 +902,7 @@ void ContactFinder::Primitive::updateBounds(float tolerance) {
 
 	// They are only moved, also if the body turns. The size is taken from the last ones, its
 	// rounding can decide whether two bodies touch in this step or in the next one.
-	const Vec middle = body->toWorld(boundsCenter);
+	const Vec middle = part->toWorld(boundsCenter);
 	if (!(fabs(middle.x()) <= std::numeric_limits<float>::max())) {	// Also if it is no number
 		body->isActive = false;
 		return;
@@ -1162,7 +1162,11 @@ Common::Array<ContactFinder::Kept> &ContactFinder::getKept(const Pair &pair) {
 }
 
 bool ContactFinder::collide(const Pair &pair, Common::Array<PhysicsContact> &contacts) {
-	PhysicsBody &a = *pair.a->body, &b = *pair.b->body;
+	for (Primitive *it : { pair.a, pair.b })
+		if (it->part != it->body)
+			it->part->follow(*it->body);
+
+	const PhysicsBody &a = *pair.a->part, &b = *pair.b->part;
 	const PhysicsShape::Type typeA = pair.a->part->shape->type, typeB = pair.b->part->shape->type;
 	const float tolerance = _space._tolerance;
 	if (typeB == PhysicsShape::kConcave)
@@ -1179,8 +1183,8 @@ bool ContactFinder::collide(const Pair &pair, Common::Array<PhysicsContact> &con
 
 	// A mesh and a plane are reported the other way around
 	const bool isMesh = typeA == PhysicsShape::kConcave;
-	contact.bodies[0] = isMesh ? &b : &a;
-	contact.bodies[1] = isMesh ? &a : &b;
+	contact.bodies[0] = (isMesh ? pair.b : pair.a)->body;
+	contact.bodies[1] = (isMesh ? pair.a : pair.b)->body;
 	contact.friction = MAX(MIN(a.friction, b.friction), 0.0f);
 	contact.normal = isMesh ? -closest.normal : closest.normal;
 	contact.gap = closest.gap;
@@ -1237,7 +1241,7 @@ bool ContactFinder::isHidden(const Primitive &mesh, const Common::Array<uint> &t
 	for (uint i = 0; i < closest.corners.size(); i++)
 		corners[i] = shape.supportTriangles[triangle * 3 + closest.corners[i]];
 	auto isAhead = [&](const Vec &offset) {
-		return dot(mesh.body->turnToWorld(offset), closest.normal) > kSlope;
+		return dot(mesh.part->turnToWorld(offset), closest.normal) > kSlope;
 	};
 
 	for (uint other : triangles) {
@@ -1263,7 +1267,7 @@ bool ContactFinder::isHidden(const Primitive &mesh, const Common::Array<uint> &t
 
 void ContactFinder::findTriangles(const Primitive &a, int nodeA, const Primitive &b, int nodeB, Common::Array<uint> &triangles) const {
 	const Tree::Node &first = a.tree.nodes[nodeA], &second = b.tree.nodes[nodeB];
-	if ((a.body->toWorld(first.center) - b.body->toWorld(second.center)).length() > first.reach + second.reach + _space._tolerance)
+	if ((a.part->toWorld(first.center) - b.part->toWorld(second.center)).length() > first.reach + second.reach + _space._tolerance)
 		return;
 
 	const bool isLeafA = first.children[0] < 0, isLeafB = second.children[0] < 0;
@@ -1296,7 +1300,7 @@ bool ContactFinder::collideMeshes(const Pair &pair, Common::Array<PhysicsContact
 			const Primitive &primitive = side ? b : a;
 			const PhysicsShape &shape = *primitive.part->shape;
 			for (int j = 0; j < 3; j++)
-				corners[side][j] = primitive.body->toWorld(shape.supports[shape.supportTriangles[triangles[i + side] * 3 + j]].point);
+				corners[side][j] = primitive.part->toWorld(shape.supports[shape.supportTriangles[triangles[i + side] * 3 + j]].point);
 		}
 
 		Vec pointB;
@@ -1325,21 +1329,21 @@ bool ContactFinder::collideMeshes(const Pair &pair, Common::Array<PhysicsContact
 }
 
 bool ContactFinder::collideMesh(const Pair &pair, Common::Array<PhysicsContact> &contacts) {
-	PhysicsBody &a = *pair.a->body, &b = *pair.b->body;
+	const PhysicsBody &a = *pair.a->part, &b = *pair.b->part;
 	const PhysicsShape &shapeA = *pair.a->part->shape, &mesh = *pair.b->part->shape;
 	const float tolerance = _space._tolerance;
 	const bool isSphere = shapeA.type == PhysicsShape::kSphere;
-	if (!isSphere && (!b.isFixed || shapeA.type == PhysicsShape::kConcave))
+	if (!isSphere && (!pair.b->body->isFixed || shapeA.type == PhysicsShape::kConcave))
 		return collideMeshes(pair, contacts);
 
 	Common::Array<uint> triangles;
-	(b.isFixed ? pair.b->worldTree : pair.b->tree).find(b.toLocal(a.toWorld(pair.a->center)), (pair.a->reach + tolerance) * 1.001f, triangles);
+	(pair.b->body->isFixed ? pair.b->worldTree : pair.b->tree).find(b.toLocal(a.toWorld(pair.a->center)), (pair.a->reach + tolerance) * 1.001f, triangles);
 	if (triangles.empty())
 		return true;
 
 	PhysicsContact contact;
-	contact.bodies[0] = &a;
-	contact.bodies[1] = &b;
+	contact.bodies[0] = pair.a->body;
+	contact.bodies[1] = pair.b->body;
 	contact.friction = MAX(MIN(a.friction, b.friction), 0.0f);
 
 	Common::Array<Kept> *kept = nullptr;

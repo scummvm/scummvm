@@ -220,7 +220,10 @@ static Vec rotated(const Math::Quaternion &rotation, Vec vector) {
 	return vector;
 }
 
-static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const HavokFile::Primitive &primitive, const Vec &center) {
+// Either in the place where it is in the body, or alone
+static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const HavokFile::Primitive &primitive, bool isLocal) {
+	const Vec center = isLocal ? Vec() : primitive.translation;
+	const Math::Quaternion rotation = isLocal ? Math::Quaternion() : primitive.rotation;
 	Common::Array<Vec> points;
 	if (primitive.type == HavokFile::Primitive::kSphere) {
 		Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(PhysicsShape::kSphere, points));
@@ -238,19 +241,21 @@ static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const Ha
 
 		const Vec y = Vec::crossProduct(normal, x), middle = normal * primitive.distance;
 		for (int i = 0; i < 8; i++)
-			points.push_back(rotated(primitive.rotation, middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize) + center);
+			points.push_back(rotated(rotation, middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize) + center);
 
 		Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(PhysicsShape::kConvex, points));
 		shape->type = PhysicsShape::kPlane;
-		shape->planeNormal = rotated(primitive.rotation, normal);
+		shape->planeNormal = rotated(rotation, normal);
 		shape->planeDistance = primitive.distance + Vec::dotProduct(shape->planeNormal, center);
 		return shape;
 	}
 
 	const HavokFile::Geometry &geometry = file.geometries[primitive.geometry];
 	Common::Array<Vec> triangles;
+	PhysicsBody space;	// Has the rounding of Havok
+	space.rotation = rotation;
 	for (auto &it : geometry.points)
-		points.push_back(rotated(primitive.rotation, it) + center);
+		points.push_back(space.turnToWorld(it) + center);
 	for (uint index : geometry.triangles)
 		triangles.push_back(points[index]);
 
@@ -273,25 +278,29 @@ static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::B
 	Common::Array<Common::SharedPtr<PhysicsShape>> solids, shapes;
 	Common::Array<float> masses;
 	Common::Array<Vec> points;
-
-	// The points of a single shape stay as they are in the file, then they are rounded like there
 	const bool isSingle = source.primitives.size() == 1 && source.primitives[0].rotation == Math::Quaternion();
 	for (auto &it : source.primitives) {
-		solids.push_back(makeShape(file, it, it.translation));
+		solids.push_back(makeShape(file, it, false));
 		masses.push_back(it.mass);
-		const Common::SharedPtr<PhysicsShape> shape = isSingle ? makeShape(file, it, Vec()) : solids.back();
-		addPoints(*shape, points);
+		const Common::SharedPtr<PhysicsShape> shape = makeShape(file, it, true);
+		addPoints(isSingle ? *shape : *solids.back(), points);
 		if (!it.hasNoCollisions)
 			shapes.push_back(shape);
 	}
 
 	body.hasNoCollisions = source.hasNoCollisions || shapes.empty();
-	if (shapes.size() == 1 && source.primitives.size() == 1 && (masses[0] <= 0 || shapes[0]->type != PhysicsShape::kConcave)) {
-		body.setShape(shapes[0]);
-	} else {
+	if (shapes.size() == 1 && source.primitives.size() == 1 && (masses[0] <= 0 || shapes[0]->type != PhysicsShape::kConcave))
+		body.setShape(isSingle ? shapes[0] : solids[0]);
+	else
 		body.setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(PhysicsShape::kConvex, points)));
-		for (auto &it : shapes)
-			body.addPart(it);
+
+	if (!isSingle) {
+		uint next = 0;
+		for (auto &it : source.primitives)
+			if (!it.hasNoCollisions)
+				body.addPart(shapes[next++], it.rotation, it.translation);
+	} else if (!shapes.empty() && body.shape != shapes[0]) {
+		body.addPart(shapes[0]);
 	}
 
 	body.centerOfMass = Vec();
