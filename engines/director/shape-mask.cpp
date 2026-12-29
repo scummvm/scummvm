@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 
 #include "director/director.h"
 #include "director/shape-mask.h"
@@ -228,6 +229,153 @@ void ShapeMask::addCrossings(int x1, int y1, int x2, int y2) {
 		const int64 x = (int64)x1 * (y2 - y1) + (int64)(x2 - x1) * (row * kUnit - y1);
 		_crossings[row].push_back((int)(x > 0 ? (x + size - 1) / size : -(-x / size)));
 	}
+}
+
+typedef Common::Array<Common::Point> Polygon;
+
+// The table of the original has a quarter of a circle, so 180 degrees are really 0
+static double getSine(int angle) {
+	angle %= 360;
+	if (angle > 180)
+		return -getSine(angle - 180);
+	return angle == 180 ? 0.0 : sin((angle > 90 ? 180 - angle : angle) * (M_PI / 180));
+}
+
+static double getCosine(int angle) {
+	angle %= 360;
+	if (angle > 180)
+		angle = 360 - angle;
+	if (angle == 90)
+		return 0.0;
+	return angle < 90 ? cos(angle * (M_PI / 180)) : -cos((180 - angle) * (M_PI / 180));
+}
+
+static int getCornerPosition(double center, double radius, double factor) {
+	// Halves depend on the last bit. A combined multiplication and addition would be too exact.
+	const volatile double distance = radius * factor;
+	const volatile double pos = center + distance;
+	return (int)(pos + 0.5);
+}
+
+static Polygon getOvalPolygon(int left, int top, int right, int bottom, int inset = 0) {
+	const double radiusX = (right - left) * 0.5, radiusY = (bottom - top) * 0.5;
+	const double x = left + radiusX, y = top + radiusY;
+	Polygon polygon;
+	for (int angle = 0; angle <= 360; angle += 4)
+		polygon.push_back(Common::Point(getCornerPosition(x, radiusX - inset, getSine(angle)), getCornerPosition(y, radiusY - inset, -getCosine(angle))));
+	return polygon;
+}
+
+static Polygon getRoundRectPolygon(int left, int top, int right, int bottom, int cornerWidth, int cornerHeight, int inset = 0) {
+	const double radiusX = cornerWidth * 0.5, radiusY = cornerHeight * 0.5;
+	Polygon polygon;
+	for (int quarter = 0; quarter < 4; quarter++) {
+		const double x = (quarter == 0 || quarter == 3) ? right - radiusX : left + radiusX;
+		const double y = quarter < 2 ? bottom - radiusY : top + radiusY;
+		for (int i = 0; i <= 92; i += 4) {
+			const int angle = quarter * 90 + MIN(i, 90);
+			polygon.push_back(Common::Point(getCornerPosition(x, radiusX - inset, getCosine(angle)), getCornerPosition(y, radiusY - inset, getSine(angle))));
+		}
+	}
+
+	polygon.push_back(polygon[0]);
+
+	return polygon;
+}
+
+// GDI goes down the edges. Halves are rounded to the right, or away from the start in flat edges
+static void addPolygonCrossings(const Polygon &polygon, int top, Common::Array<Common::Array<int> > &rows) {
+	for (uint i = 1; i < polygon.size(); i++) {
+		Common::Point from = polygon[i - 1], to = polygon[i];
+		if (from.y > to.y)
+			SWAP(from, to);
+
+		const int width = to.x - from.x, height = to.y - from.y;
+		for (int y = 0; y < height; y++) {
+			int x;
+			if (width >= 0)
+				x = (2 * y * width + height) / (2 * height);
+			else if (-width > height)
+				x = -((2 * y * -width + height) / (2 * height));
+			else
+				x = -((2 * y * -width + height - 1) / (2 * height));
+
+			const int row = from.y + y - top;
+			if (row >= 0 && row < (int)rows.size())
+				rows[row].push_back(from.x + x);
+		}
+	}
+}
+
+// Without the right and the bottom edge. The second polygon is a hole
+static Common::Array<Common::Rect> fillPolygons(const Polygon &polygon, const Polygon &hole, const Common::Rect &rect) {
+	Common::Array<Common::Array<int> > rows;
+	rows.resize(MAX<int>(rect.height(), 0));
+	addPolygonCrossings(polygon, rect.top, rows);
+	addPolygonCrossings(hole, rect.top, rows);
+
+	Common::Array<Common::Rect> pieces;
+	for (uint i = 0; i < rows.size(); i++) {
+		Common::sort(rows[i].begin(), rows[i].end());
+		for (uint j = 0; j + 1 < rows[i].size(); j += 2) {
+			if (rows[i][j] < rows[i][j + 1])
+				pieces.push_back(Common::Rect(rows[i][j], rect.top + i, rows[i][j + 1], rect.top + i + 1));
+		}
+	}
+
+	return pieces;
+}
+
+// Lines are drawn downwards, halves belong to the pixel nearer to the start
+static Common::Array<Common::Rect> drawPolygon(const Polygon &polygon) {
+	Common::Array<Common::Rect> pieces;
+	for (uint i = 1; i < polygon.size(); i++) {
+		Common::Point from = polygon[i - 1], to = polygon[i];
+		if (from.y > to.y)
+			SWAP(from, to);
+
+		const int width = ABS(to.x - from.x), height = to.y - from.y;
+		const int length = MAX(MAX(width, height), 1);
+		for (int j = 0; j <= length; j++) {
+			const int x = (2 * j * width + length - 1) / (2 * length), y = (2 * j * height + length - 1) / (2 * length);
+			const Common::Point pos(to.x < from.x ? from.x - x : from.x + x, from.y + y);
+			pieces.push_back(Common::Rect(pos.x, pos.y, pos.x + 1, pos.y + 1));
+		}
+	}
+
+	return pieces;
+}
+
+Common::Array<Common::Rect> getPolygonInterior(ImageShapeType type, const Common::Rect &rect, int lineSize) {
+	if (rect.width() - lineSize * 2 <= 1 || rect.height() - lineSize * 2 <= 1)
+		return Common::Array<Common::Rect>();
+
+	const int left = rect.left + lineSize, top = rect.top + lineSize, right = rect.right - lineSize, bottom = rect.bottom - lineSize;
+	if (type == kImageShapeOval)
+		return fillPolygons(getOvalPolygon(left, top, right - 1, bottom - 1), Polygon(), rect);
+	return fillPolygons(getRoundRectPolygon(left, top, right, bottom, MIN(16, right - left - 1), MIN(16, bottom - top - 1)), Polygon(), rect);
+}
+
+Common::Array<Common::Rect> getPolygonBorder(ImageShapeType type, const Common::Rect &rect, int lineSize, bool isOutline) {
+	if (rect.width() <= 1 || rect.height() <= 1)
+		return Common::Array<Common::Rect>();
+
+	const int width = rect.width(), height = rect.height();
+
+	// Without space for a hole
+	const bool isSolid = MIN(width, height) - 1 < lineSize * 2;
+	if (type == kImageShapeOval) {
+		if (lineSize == 1 && isOutline)
+			return drawPolygon(getOvalPolygon(rect.left, rect.top, rect.right - 2, rect.bottom - 2));
+
+		return fillPolygons(getOvalPolygon(rect.left, rect.top, rect.right - 1, rect.bottom - 1),
+				isSolid ? Polygon() : getOvalPolygon(rect.left, rect.top, rect.right - 1, rect.bottom - 1, lineSize), rect);
+	}
+
+	if (lineSize == 1)
+		return drawPolygon(getRoundRectPolygon(rect.left, rect.top, rect.right - 1, rect.bottom - 1, MIN(24, width - 1), MIN(24, height - 1)));
+	return fillPolygons(getRoundRectPolygon(rect.left, rect.top, rect.right, rect.bottom, MIN(24, width), MIN(24, height)),
+			isSolid ? Polygon() : getRoundRectPolygon(rect.left, rect.top, rect.right, rect.bottom, MIN(24, width), MIN(24, height), lineSize), rect);
 }
 
 } // End of namespace Director

@@ -24,6 +24,7 @@
 #define DIRECTOR_SHAPE_MASK_H
 
 #include "common/array.h"
+#include "common/rect.h"
 
 namespace Director {
 
@@ -75,6 +76,15 @@ private:
 	double _maxBend = 0;
 	int _x = 0, _y = 0;
 };
+
+/**
+ * The pixels of the round shapes of Director 4 to 6 for Windows, as pieces of rows.
+ * They are polygons with a corner every four degrees, so the position on the stage
+ * has an influence on the rounding.
+ * @param isOutline	A shape which only has a border
+ */
+Common::Array<Common::Rect> getPolygonInterior(ImageShapeType type, const Common::Rect &rect, int lineSize);
+Common::Array<Common::Rect> getPolygonBorder(ImageShapeType type, const Common::Rect &rect, int lineSize, bool isOutline);
 
 } // End of namespace Director
 

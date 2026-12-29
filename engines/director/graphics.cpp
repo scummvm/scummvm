@@ -983,6 +983,12 @@ static void drawRound(Graphics::Primitives *primitives, ImageShapeType type, con
 	}
 }
 
+static void drawPieces(Graphics::Primitives *primitives, const Common::Array<Common::Rect> &pieces, uint32 color, DirectorPlotData *data) {
+	data->ms->pd->thickness = Common::Point(1, 1);
+	for (auto &it : pieces)
+		primitives->drawHLine(it.left, it.right - 1, it.top, color, data);
+}
+
 void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	if (!ms)
 		return;
@@ -1049,6 +1055,8 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		fillColor = dst->format.RGBToColor((r & 0xf8) | (r >> 5), (g & 0xf8) | (g >> 5), (b & 0xf8) | (b >> 5));
 	}
 
+	const bool isPolygon = !isMac && g_director->getVersion() >= 400 && g_director->getVersion() < 700;
+
 	// if we have lineSize <= 0, there is no border
 	ms->pd = &plotStroke;
 	switch (ms->spriteType) {
@@ -1059,12 +1067,16 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		break;
 	case kRoundedRectangleSprite:
 	case kOutlinedRoundedRectangleSprite:
-		if (ms->lineSize > 0)
+		if (ms->lineSize > 0 && isPolygon)
+			drawPieces(primitives, getPolygonBorder(kImageShapeRoundRect, srcRect, ms->lineSize, outline), ms->foreColor, this);
+		else if (ms->lineSize > 0)
 			drawRound(primitives, kImageShapeRoundRect, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kOvalSprite:
 	case kOutlinedOvalSprite:
-		if (ms->lineSize > 0)
+		if (ms->lineSize > 0 && isPolygon)
+			drawPieces(primitives, getPolygonBorder(kImageShapeOval, srcRect, ms->lineSize, outline), ms->foreColor, this);
+		else if (ms->lineSize > 0)
 			drawRound(primitives, kImageShapeOval, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kLineTopBottomSprite:
@@ -1094,7 +1106,11 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		primitives->drawFilledRect1(fillAreaRect, fillColor, this);
 		break;
 	case kRoundedRectangleSprite:
-		if (isMac) {
+		if (isPolygon) {
+			// The interior also covers the corners of the border here
+			drawn.clear();
+			drawPieces(primitives, getPolygonInterior(kImageShapeRoundRect, srcRect, MAX(ms->lineSize, 0)), fillColor, this);
+		} else if (isMac) {
 			// The interior has smaller corners than the border
 			fillAreaRect.grow(-MAX(ms->lineSize, 0));
 			// and covers it in the corners from Director 4 to 6
@@ -1106,7 +1122,12 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		}
 		break;
 	case kOvalSprite:
-		drawRound(primitives, kImageShapeOval, srcRect, 0, !isBrushOnly, fillColor, this);
+		if (isPolygon) {
+			drawn.clear();
+			drawPieces(primitives, getPolygonInterior(kImageShapeOval, srcRect, MAX(ms->lineSize, 0)), fillColor, this);
+		} else {
+			drawRound(primitives, kImageShapeOval, srcRect, 0, !isBrushOnly, fillColor, this);
+		}
 		break;
 	default:
 		break;
