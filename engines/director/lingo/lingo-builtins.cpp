@@ -1003,6 +1003,13 @@ void LB::b_length(int nargs) {
 
 	Common::U32String src = d.asString().decode(Common::kUtf8);
 	int res = src.size();
+
+	// Counts the bytes, though all chunks consist of characters
+	if (g_director->getVersion() < 500 && g_director->getLanguage() == Common::JA_JPN) {
+		for (auto ch : src)
+			res += charToNum(ch) > 0xFF && (charToNum(ch) & 0xFF);
+	}
+
 	g_lingo->push(res);
 }
 
@@ -1028,7 +1035,7 @@ void LB::b_offset(int nargs) {
 	const Datum d2 = g_lingo->pop();
 	const Datum d1 = g_lingo->pop();
 	const Common::String source = d2.asString();
-	const Common::U32String target = foldString(d1.asString());
+	const Common::String target = d1.asString();
 
 	// VideoWorks does not find an empty string
 	if (!d1.isText() || !d2.isText() || (target.empty() && g_director->getVersion() < 200)) {
@@ -1036,9 +1043,14 @@ void LB::b_offset(int nargs) {
 		return;
 	}
 
-	const size_t pos = target.empty() ? 0 : foldString(source).find(target);
+	const size_t pos = target.empty() ? 0 : findString(source, target, false);
 	if (pos == Common::U32String::npos) {
 		g_lingo->push(Datum(0));
+		return;
+	}
+
+	if (g_director->getVersion() >= 1100 || g_director->getLanguage() == Common::JA_JPN) {
+		g_lingo->push(Datum((int)pos + 1));
 		return;
 	}
 

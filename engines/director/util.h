@@ -144,6 +144,8 @@ Common::U32String foldString(const Common::String &str, bool foldsWidth = true);
 // The same for names of cast members, which differ in some versions
 // isLoose: for the second search, which also finds other forms of kana
 Common::String foldMemberName(const Common::String &name, bool isLoose = false);
+// The position in characters, or U32String::npos
+size_t findString(const Common::String &str, const Common::String &substr, bool foldsWidth = true);
 bool compareStringEquality(const Common::String &s1, const Common::String &s2);
 
 // Our implementation of strstr() with Director character order

@@ -2345,6 +2345,28 @@ Common::String foldMemberName(const Common::String &name, bool isLoose) {
 	return "\x01" + foldString(res.encode(Common::kUtf8), !isMac).encode(Common::kUtf8);
 }
 
+size_t findString(const Common::String &str, const Common::String &substr, bool foldsWidth) {
+	if (!isJapaneseSystem() || g_director->getVersion() >= 500 || g_director->getPlatform() == Common::kPlatformWindows)
+		return foldString(str, foldsWidth).find(foldString(substr, foldsWidth));
+
+	// Compares pieces with the same number of bytes. The first half of a character at the end does not count
+	const Common::U32String source = str.decode(Common::kUtf8), target = foldString(substr);
+	const uint targetBytes = substr.decode(Common::kUtf8).encode(Common::kWindows932).size();
+	for (uint i = 0; i < source.size(); i++) {
+		uint length = 0, bytes = 0;
+		for (; i + length < source.size(); length++) {
+			bytes += charToNum(source[i + length]) > 255 ? 2 : 1;
+			if (bytes > targetBytes)
+				break;
+		}
+
+		if (foldString(source.substr(i, length).encode(Common::kUtf8)) == target)
+			return i;
+	}
+
+	return Common::U32String::npos;
+}
+
 bool compareStringEquality(const Common::String &s1, const Common::String &s2) {
 	// Most strings are names in ASCII: decide without decoding them
 	const char *c1 = s1.c_str(), *c2 = s2.c_str();

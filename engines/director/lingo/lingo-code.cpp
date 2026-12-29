@@ -1085,8 +1085,8 @@ void LC::c_contains() {
 
 	int res = 0;
 	if (d1.isText() && d2.isText()) {
-		const Common::U32String s2 = foldString(d2.asString());
-		res = s2.empty() || foldString(d1.asString()).contains(s2);
+		const Common::String s2 = d2.asString();
+		res = s2.empty() || findString(d1.asString(), s2) != Common::U32String::npos;
 	}
 
 	g_lingo->push(Datum(res));
