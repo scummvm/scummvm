@@ -1168,7 +1168,7 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 				}
 
 				_composeSurface->fillRect(hbox, _wm->_colorBlack);
-				color = _wm->_colorWhite;
+				color = (_hasGrayItems && !it->enabled) ? _wm->_colorGray80 : _wm->_colorWhite;
 			}
 
 			int y = it->bbox.top + (_wm->_fontMan->hasBuiltInFonts() ? 2 : 1);
@@ -1211,12 +1211,13 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 			}
 
 			if (!it->enabled) {
+				const int pattern = ((uint)_activeItem == i && _hasGrayItems) ? kPatternSolid : kPatternCheckers2;
 				if (_wm->_pixelformat.bytesPerPixel == 1) {
-					drawMenuPattern<byte>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, it->bbox.width(), _wm->_colorGreen);
+					drawMenuPattern<byte>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
 				} else if (_wm->_pixelformat.bytesPerPixel == 2) {
-					drawMenuPattern<uint16>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, it->bbox.width(), _wm->_colorGreen);
+					drawMenuPattern<uint16>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
 				} else {
-					drawMenuPattern<uint32>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, it->bbox.width(), _wm->_colorGreen);
+					drawMenuPattern<uint32>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
 				}
 			}
 		}
