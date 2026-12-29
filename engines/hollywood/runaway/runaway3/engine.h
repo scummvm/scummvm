@@ -258,8 +258,10 @@ private:
 	void talkToGabbo();
 
 	void gabboIntroduction();
+	void gabboReply(uint topic);
 	void gabboDialogue();
 	void enterRecreation(bool left);
+	void visitWashroom();
 	void drawRecreation();
 	void initRecreation();
 	byte recreationSpot(byte spot) const;
@@ -410,6 +412,7 @@ private:
 	void enterBathroom();
 
 	bool showChapterTitle(uint chapter);
+	bool playChapter4Title(ChunkArchive &titles);
 	void openGuide(bool hints);
 	void showHelp();
 	bool playHelpIntro();

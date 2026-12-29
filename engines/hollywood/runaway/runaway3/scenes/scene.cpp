@@ -1045,6 +1045,7 @@ void RunawayEngine::drawActor() {
 			 (_state.room == kChapel && ((_animation == 10 && _frame == 12) ||
 			  (_animation == 14 && (_frame == 11 || _frame == 35 || _frame == 59)))) ||
 			 (_state.room == kWorkshop && _animation == 16 && _frame == 14) ||
+			 (_state.room == kRecreation && _animation == 26 && _frame == 6) ||
 			 (_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
 			 (_state.room == kCabinExterior && _animation == 17 && _frame == 11) ||
 			 (_state.room == kCabinBedroom && _animation == 9 && _frame == 29) ||

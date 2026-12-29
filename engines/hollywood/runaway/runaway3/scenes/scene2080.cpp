@@ -29,10 +29,10 @@ const Room kScene2080 = {kRecreation, 1852, 1440, 28, "RESOURCE.B08", 0, 1, 3};
 void RunawayEngine::enterRecreation(bool left) {
 	enter(kRecreation, left ? Common::Point(1424, 510) : Common::Point(1560, 615), 5);
 	walkTo(left ? 1414 : 1500, left ? 514 : 615, 5);
-	if (_state.flags[kSeenRecreation])
+	if (_state.flags[kRecreationState])
 		return;
 
-	_state.flags[kSeenRecreation] = 1;
+	_state.flags[kRecreationState] = kSeenRecreation;
 	_palmerFrame = 1;
 	_palmerTalking = true;
 	walkTo(650, 625, 1);
@@ -585,6 +585,41 @@ void RunawayEngine::bookmanAction(Verb verb) {
 	}
 }
 
+void RunawayEngine::visitWashroom() {
+	byte &state = _state.flags[kRecreationState];
+	const bool medicated = _state.flags[kHospitalPhase] == kMedicated;
+	const bool first = state == kSeenRecreation;
+	const bool repeat = state == kDeclinedWashroom;
+	const uint roll = repeat && !medicated ? _random.getRandomNumber(99) : 0;
+	if (!medicated && (first || (repeat && roll < 40))) {
+		walkTo(680, 480, 1);
+		// Frames 6-23 are Brian's mouth shapes as he addresses Palmer.
+		animate(26, 0, 5, 25);
+		animate(26, 6, 6, 25, lineId(34, 0));
+		animate(26, 24, 58, 25);
+		const uint remark = first && !_state.flags[kCasinoUnlocked] ? 1 : _random.getRandomNumberRng(2, 5);
+		animate(26, 59, 59, 25, lineId(34, remark));
+		animate(26, 59, 24, 25);
+		animate(26, 6, 0, 25);
+		walkTo(737, 505, 4);
+		if (first)
+			state = kVisitedWashroom;
+		return;
+	}
+
+	walkInView(_state.position, runawayFacingTo(_state.position, Common::Point(695, 470)));
+	const bool later = medicated ? !_random.getRandomBit() : repeat && roll < 70;
+	if (later) {
+		say(34, 8);
+	} else {
+		say(34, 6);
+		if (roll < 85)
+			say(34, 7);
+	}
+	if (!medicated)
+		state = kDeclinedWashroom;
+}
+
 void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 	const bool look = verb == kLook;
 	byte *flags = _state.flags;
@@ -822,15 +857,10 @@ void RunawayEngine::recreationAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 10:
-		if (look) {
+		if (look)
 			say(35, _random.getRandomNumber(2));
-		} else if (flags[kHospitalPhase] == kMedicated) {
-			say(34, 8);
-		} else {
-			walkTo(680, 480, 0);
-			animate(25, 0, 59, 26);
-			say(34, 6 + _random.getRandomBit());
-		}
+		else
+			visitWashroom();
 		break;
 	case 11: say(look ? 36 : 37, look ? _random.getRandomNumber(2) : _random.getRandomBit()); break;
 	case 12: say(look ? 38 : 39, _random.getRandomNumber(2)); break;

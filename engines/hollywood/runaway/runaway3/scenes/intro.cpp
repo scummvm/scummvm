@@ -19,6 +19,7 @@
  *
  */
 
+#include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -115,6 +116,13 @@ bool RunawayEngine::showChapterTitle(uint chapter) {
 		fail("Cannot open the Runaway 3 chapter titles");
 		return false;
 	}
+	if (chapter == 4) {
+		const bool played = playChapter4Title(titles);
+		_audio.stopSpeech();
+		_subtitle.clear();
+		_npc = false;
+		return played;
+	}
 	_screen.clear(0);
 	for (uint i = 0; i < 2; ++i) {
 		if (!part.load(titles, (chapter - 1) * 2 + i, RoomGraphic::kWideAnimation)) {
@@ -134,6 +142,57 @@ bool RunawayEngine::showChapterTitle(uint chapter) {
 		}
 	}
 	return true;
+}
+
+bool RunawayEngine::playChapter4Title(ChunkArchive &titles) {
+	RoomGraphic number, title;
+	if (!number.load(titles, 6, RoomGraphic::kWideAnimation) || !title.load(titles, 7, RoomGraphic::kWideAnimation)) {
+		fail("Cannot load the Runaway 3 chapter title");
+		return false;
+	}
+
+	// The number appears during Gabbo's first reply. The card fades out during his last.
+	const uint numberDelay = 1500, fadeDelay = 1000, fadeTime = 1280;
+	const uint animationTimes[] = {
+		0, numberDelay + number.frameCount() * kFrameTime, title.frameCount() * kFrameTime, 0, fadeDelay + fadeTime
+	};
+	uint numberFrame = 0, titleFrame = 0;
+	for (uint line = 90; line <= 94 && running(); ++line) {
+		// Gina and Gabbo are still using the cabin bedroom's dialogue bank.
+		const int index = _audio.findLine(30270000 + 10 * line);
+		if (index < 0 || !_audio.playLine(index, _subtitle)) {
+			fail("Cannot load the Runaway 3 chapter 4 dialogue");
+			return false;
+		}
+		_npc = line == 91 || line == 94;
+		const uint32 start = _system->getMillis();
+		const uint duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint>(1100, _subtitle.size() * 50);
+		const uint end = MAX(duration, animationTimes[line - 90]);
+		while (running()) {
+			const uint elapsed = _system->getMillis() - start;
+			if (line == 91 && elapsed >= numberDelay)
+				numberFrame = MIN((elapsed - numberDelay) / kFrameTime, number.frameCount() - 1);
+			if (line == 92)
+				titleFrame = MIN(elapsed / kFrameTime, title.frameCount() - 1);
+
+			_screen.clear(0);
+			number.draw(_screen, Common::Point(), numberFrame);
+			title.draw(_screen, Common::Point(), titleFrame);
+			if (line == 94 && elapsed >= fadeDelay)
+				dimRunawaySurface(*_screen.surfacePtr(), fadeTime - MIN(elapsed - fadeDelay, fadeTime), fadeTime);
+			if (elapsed < duration)
+				drawSubtitle();
+			present(_screen);
+			if (elapsed >= end)
+				break;
+			const uint interval = line == 94 ? 10 : kFrameTime;
+			if (!waitMovie(MIN(end - elapsed, interval - elapsed % interval)))
+				return false;
+		}
+		if (line == 90 && !waitMovie(500))
+			return false;
+	}
+	return running();
 }
 
 void RunawayEngine::startDemo() {

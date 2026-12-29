@@ -496,7 +496,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			if (_demo) {
 				say(13, hasItem(kMachete) ? 11 : 10);
-			} else if (!hasItem(kMachete) || !flags[kSeenRecreation]) {
+			} else if (!hasItem(kMachete) || !flags[kRecreationState]) {
 				say(13, hasItem(kMachete));
 			} else if (flags[kAskedMickey]) {
 				say(13, 3);
@@ -509,7 +509,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 			if (!_demo) {
 				if (!flags[kCheckedPillow])
 					say(13, 0);
-				say(14, flags[kCheckedPillow] ? 1 : flags[kSeenRecreation] ? 5 : 0);
+				say(14, flags[kCheckedPillow] ? 1 : flags[kRecreationState] ? 5 : 0);
 			}
 			walkTo(963, 410, 1);
 			_music.pause(true);
@@ -521,11 +521,11 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 				playMusicCue(12);
 				animate(13, 41, -1, -1, lineId(14, 2));
 			}
-			take(kMachete, _demo ? lineId(13, 11) : lineId(14, flags[kSeenRecreation] ? 6 : 3));
+			take(kMachete, _demo ? lineId(13, 11) : lineId(14, flags[kRecreationState] ? 6 : 3));
 			_musicCue.stop();
 			_music.pause(false);
 			if (!_demo)
-				take(kMints, lineId(14, flags[kSeenRecreation] ? 7 : 4));
+				take(kMints, lineId(14, flags[kRecreationState] ? 7 : 4));
 		} else {
 			say(14, _demo ? 11 + _random.getRandomBit() : roll < 40 ? 10 : roll < 80 ? 11 : 12);
 		}

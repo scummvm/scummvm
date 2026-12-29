@@ -86,6 +86,23 @@ void RunawayEngine::gabboIntroduction() {
 	gabboDialogue();
 }
 
+void RunawayEngine::gabboReply(uint topic) {
+	byte &state = _state.flags[kGabboState];
+	if (topic == 35) {
+		say(11, state == kAskedEscapeCount && _random.getRandomNumber(99) >= 25 ? 36 : 35, true);
+		// Only the first hospital chapter sets the flag and adds Gabbo's afterthought.
+		if (_state.flags[kHospitalPhase] == kFirstVisit) {
+			state = kAskedEscapeCount;
+			if (!_random.getRandomNumber(2))
+				say(11, 37, true);
+		}
+	} else {
+		say(11, topic, true);
+		if (topic == 60)
+			say(11, 61, true);
+	}
+}
+
 bool RunawayEngine::gabboReturnDialogue() {
 	byte *flags = _state.flags;
 	Common::Array<Choice> topics;
@@ -100,8 +117,8 @@ bool RunawayEngine::gabboReturnDialogue() {
 		}
 		topics.push_back({30, 10});
 		topics.push_back({30, flags[kKnowsPill] ? 14u : flags[kAskedAboutPill] ? 13u : 12u});
+		topics.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
 	}
-	topics.push_back({10, 30 + 5 * _random.getRandomNumber(5)});
 	topics.push_back({10, _random.getRandomBit() ? 60u : 65u});
 	while (running() && !topics.empty()) {
 		const int choice = choose(topics);
@@ -110,9 +127,7 @@ bool RunawayEngine::gabboReturnDialogue() {
 		const Choice topic = topics.remove_at(choice);
 		const uint variant = topic.variant;
 		if (topic.row == 10) {
-			say(11, variant, true);
-			if (variant == 60)
-				say(11, 61, true);
+			gabboReply(variant);
 			if (variant >= 60)
 				break;
 		} else if (topic.row == 30) {
@@ -185,7 +200,7 @@ bool RunawayEngine::gabboReturnDialogue() {
 }
 
 void RunawayEngine::gabboDialogue() {
-	const bool first = !_state.flags[kHospitalPhase] && !_state.flags[kMetGabbo];
+	const bool first = !_state.flags[kHospitalPhase] && !_state.flags[kGabboState];
 	bool cancelled = false;
 	Common::Array<Choice> options;
 	if (_state.flags[kHospitalPhase]) {
@@ -206,7 +221,7 @@ void RunawayEngine::gabboDialogue() {
 			break;
 		}
 		const uint topic = options.remove_at(choice).variant;
-		say(11, topic, true);
+		gabboReply(topic);
 		if (topic <= 1) {
 			if (!topic)
 				say(11, 1, true);
@@ -218,8 +233,6 @@ void RunawayEngine::gabboDialogue() {
 			say(11, 11, true);
 			say(11, 12, true);
 		} else if (topic >= 60) {
-			if (topic == 60)
-				say(11, 61, true);
 			break;
 		}
 	}
@@ -239,7 +252,8 @@ void RunawayEngine::gabboDialogue() {
 		say(10, variant);
 		say(11, variant, true);
 	}
-	_state.flags[kMetGabbo] = 1;
+	if (!_state.flags[kGabboState])
+		_state.flags[kGabboState] = kMetGabbo;
 	_gabboDelay = 0;
 	_gabboView = 2;
 	if (running() && !loadBackground(kScene2070, 1)) {
@@ -269,7 +283,7 @@ void RunawayEngine::talkToGabbo() {
 	while (running() && _npcFrame < 33 && !poll(false))
 		tick();
 	_npcFrame = 33;
-	if (!_state.flags[kMetGabbo] || !_random.getRandomNumber(3)) {
+	if (!_state.flags[kGabboState] || !_random.getRandomNumber(3)) {
 		say(50, 1, true);
 		say(50, 2);
 		say(50, 3, true);
@@ -286,9 +300,9 @@ void RunawayEngine::talkToGabbo() {
 	animate(3 + 2 * angle, 91, 116);
 	enter(kCorridor, Common::Point(127, 587), 3);
 	animate(17, 0, 13, 18);
-	if (!_state.flags[kMetGabbo])
+	if (!_state.flags[kGabboState])
 		say(0, 0);
-	_state.flags[kMetGabbo] = 1;
+	_state.flags[kGabboState] = kMetGabbo;
 }
 
 } // End of namespace Runaway3

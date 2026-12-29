@@ -261,12 +261,15 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kCallsMade:
 		case kExaminedVacuum:
 		case kExaminedCopy:
+		case kRecreationState:
 		case kChapter6Phase:
 		case kCaseContents:
 		case kExaminedSpray:
 			limit = 3;
 			break;
 		case kHospitalPhase:
+		case kBedroomState:
+		case kGabboState:
 		case kExaminedPen:
 		case kExaminedForceps:
 		case kFoundTreatment:

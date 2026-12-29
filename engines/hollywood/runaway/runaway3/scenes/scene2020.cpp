@@ -412,8 +412,8 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		}
 		walkTo(324, 520, 7);
 		animate(4, 0, 22, 5);
-		if (!flags[kEnteredBedroom]) {
-			flags[kEnteredBedroom] = 1;
+		if (!flags[kBedroomState]) {
+			flags[kBedroomState] = kEnteredBedroom;
 			enter(kBedroom, Common::Point(523, 535), 7);
 			playMovie("DATAVB04.000");
 			animate(12);
@@ -427,6 +427,11 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 				_npcFrame = poses[_random.getRandomNumber(ARRAYSIZE(poses) - 1)];
 			}
 			animate(8);
+			if (flags[kHospitalPhase] && flags[kBedroomState] == kEnteredBedroom) {
+				walkTo(570, 1356, 7);
+				say(0, 0);
+				flags[kBedroomState] = kIntroducedMime;
+			}
 		}
 		break;
 	case 3:
@@ -990,7 +995,7 @@ void RunawayEngine::askAboutPatients() {
 	Common::Array<Choice> topics[2];
 	topics[0] = {{86, 0}, {86, 3}, {86, 4 + _random.getRandomNumber(2)}};
 	topics[1] = {{86, 20}, {86, 21}};
-	if (_state.flags[kEnteredBedroom])
+	if (_state.flags[kBedroomState])
 		topics[1].push_back({86, 22});
 	if (_state.flags[kSeenRoom302])
 		topics[1].push_back({86, 26});

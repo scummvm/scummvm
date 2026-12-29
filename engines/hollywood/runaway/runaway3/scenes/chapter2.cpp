@@ -38,7 +38,7 @@ RunawayEngine::Hint RunawayEngine::chapter2Hint() {
 	auto hint = [&](byte step, uint32 speech, int first, int repeat) {
 		return Hint(speech, repeatedHint(step) ? repeat : first);
 	};
-	if (!flags[kEnteredBedroom])
+	if (!flags[kBedroomState])
 		return hint(2, 295400, 0, 0);
 	if (!flags[kTriedHatch])
 		return hint(3, 295410, -1, 1);
@@ -330,7 +330,7 @@ void RunawayEngine::examineChapter2(byte item) {
 	case kMachete:
 		if (_demo)
 			showItem(item, 203100);
-		else if (!flags[kSeenRecreation])
+		else if (!flags[kRecreationState])
 			showItem(item, 203030);
 		else if (!flags[kCasinoUnlocked])
 			showItem(item, 203000);

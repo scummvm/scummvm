@@ -282,6 +282,12 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 			playEffect(frame == 10 ? 35 : 37);
 		if (_state.room == kCasino && chunk == 15 && frame == 36)
 			playFootstep();
+		if (_state.room == kRecreation && chunk == 26) {
+			if (frame == 59 || frame == 29)
+				playEffect(frame == 59 ? 77 : 78);
+			if (frame == 47 || frame == 42 || frame == 37 || frame == 32 || frame == 2)
+				playFootstep();
+		}
 		if (_state.room == kIroningRoom && chunk == 19 && frame == 9)
 			playEffect(18);
 		return;
@@ -382,6 +388,9 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kRecreation, 12, 201, 123}, {kRecreation, 12, 218, 124},
 		{kRecreation, 23, 9, 0}, {kRecreation, 23, 15, 125}, {kRecreation, 23, 23, 0},
 		{kRecreation, 20, 7, 112}, {kRecreation, 20, 17, 113}, {kRecreation, 20, 40, 114},
+		{kRecreation, 26, 6, 0}, {kRecreation, 26, 25, 115}, {kRecreation, 26, 30, 77},
+		{kRecreation, 26, 38, 0}, {kRecreation, 26, 43, 0}, {kRecreation, 26, 48, 0},
+		{kRecreation, 26, 53, 0}, {kRecreation, 26, 58, 0},
 		{kTelevision, 5, 4, 38}, {kTelevision, 5, 124, 39},
 		{kBedroom, 7, 7, 77}, {kBedroom, 7, 11, 0}, {kBedroom, 7, 19, 0},
 		{kBedroom, 7, 22, 0}, {kBedroom, 8, 4, 78}, {kBedroom, 8, 5, 0},
@@ -510,6 +519,12 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 13, 0}, {kIroningRoom, 19, 29, 15},
 		{kIroningRoom, 27, 32, 13}, {kIroningRoom, 32, 1, 19}, {kIroningRoom, 32, 12, 0}
 	};
+	if (_state.room == kRecreation && chunk == 26 && frame == 59) {
+		// Approximate the muffled voice behind the closed washroom door.
+		_audio.setSpeechVolume(128);
+		playEffect(78);
+		return;
+	}
 	// These sounds overlap the door effects on the main channel.
 	if (_state.room == kGallery && chunk == 7 && frame == 3)
 		_audio.play(soundBank(), 84, Audio::Mixer::kSFXSoundType, _footstep, 204);

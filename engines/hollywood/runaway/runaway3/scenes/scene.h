@@ -97,6 +97,18 @@ enum HospitalPhase {
 	kFirstVisit, kPlanningEscape, kMedicated
 };
 
+enum GabboState {
+	kNotMetGabbo, kMetGabbo, kAskedEscapeCount
+};
+
+enum BedroomState {
+	kNotEnteredBedroom, kEnteredBedroom, kIntroducedMime
+};
+
+enum RecreationState {
+	kNotSeenRecreation, kSeenRecreation, kVisitedWashroom, kDeclinedWashroom
+};
+
 enum MarceloState {
 	kNotMetMarcelo, kMetMarcelo, kOffendedMarcelo
 };
@@ -154,7 +166,7 @@ enum JonahTopic {
 };
 
 enum Flag {
-	kCheckedPillow, kEnteredBedroom, kMetGabbo, kAskedGabboHatch, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
+	kCheckedPillow, kBedroomState, kGabboState, kAskedGabboHatch, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
 	kMarceloState, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
 	kErnieState, kAskedDoctors, kSeenPoster, kSeenWindow,
 	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
@@ -163,7 +175,7 @@ enum Flag {
 	kBedroomTableAction, kMarceloTableAction, kMarceloBookAction, kBedAction, kWardrobeAction,
 	kSeenWardrobe, kSeenMachetePillow, kSeenBedroomShelves, kPutDownItem,
 	kSeenSleepingMarcelo, kTalkedToSleepingMarcelo,
-	kSeenRecreation, kSeenHollister, kTalkedToHollister, kTalkedToDriver, kGaveMint,
+	kRecreationState, kSeenHollister, kTalkedToHollister, kTalkedToDriver, kGaveMint,
 	kBoardState, kTalkedToNice, kNiceApproaches,
 	kSeenBookman, kTalkedToBookman, kTriedBookman, kBookmanAction, kSeenChairs, kChairAction, kPingPongAction,
 	kSeenRecreationHatch, kTriedRecreationHatch, kTriedWeapon,
