@@ -1656,6 +1656,11 @@ static bool isKernedWith(const TextXtra::StyleRun &style, const TextXtra::StyleR
 	return style.font == next.font && (style.slant & mask) == (next.slant & mask);
 }
 
+// Director 11 ignores a negative space above and below a paragraph
+static int getSpacing(int spacing) {
+	return g_director->getVersion() < 1100 ? spacing : MAX(spacing, 0);
+}
+
 Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
 	Common::Array<const Graphics::Font *> runFonts, widthFonts;
@@ -1686,6 +1691,9 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		runs.push_back(run);
 		fonts.push_back(runFonts[run]);
 		int width = TextXtra::isLineBreak(_text[i]) ? 0 : widthFonts[run]->getCharWidth(getDrawnChar(_text[i], _styles[run])) + _styles[run].charSpacing;
+		if (g_director->getVersion() >= 1100)
+			width = MAX(width, 0);
+
 		int exactKerning = 0;
 		if (_settings[TextXtra::kKerning] && i + 1 < _text.size()) {
 			const int threshold = _settings[TextXtra::kKerningThreshold];
@@ -1833,13 +1841,13 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		const bool isEnd = next == _text.size() && isLast;
 		const bool isEmptyEnd = isEnd && i == next && (i || !isDirector110);
 		if (isFirst && (!isEmptyEnd || (!i && g_director->getVersion() < 1100)))
-			bottom += format.topSpacing;
+			bottom += getSpacing(format.topSpacing);
 
 		bottom += format.lineHeight && !isEmptyEnd ? format.lineHeight : ascent + descent;
 		line.baseline = bottom - descent;
 		line.baseline3D = bottom - descent3D;
 		if (isEnd ? isDirector110 && !isEmptyEnd : isLast)
-			bottom += format.bottomSpacing;
+			bottom += getSpacing(format.bottomSpacing);
 		line.bottom = bottom;
 		lines.push_back(line);
 
@@ -1877,7 +1885,7 @@ Common::Point TextXtraCastMember::getCharLocation(int position) {
 
 	// Director 11.5 does not count the space below the paragraph
 	if (g_director->getVersion() >= 1150 && lines[line].end < _text.size() && TextXtra::isLineBreak(_text[lines[line].end]))
-		bottom -= _paragraphs[MIN<uint>(getParagraph(lines[line].start), _paragraphs.size() - 1)].bottomSpacing;
+		bottom -= getSpacing(_paragraphs[MIN<uint>(getParagraph(lines[line].start), _paragraphs.size() - 1)].bottomSpacing);
 
 	return Common::Point(lines[line].positions[i - lines[line].start], bottom - 1);
 }
