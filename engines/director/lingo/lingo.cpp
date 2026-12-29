@@ -365,7 +365,7 @@ Symbol Lingo::getHandler(const Common::String &name) {
 
 
 // Since Director 5, other scripts can only call the handlers of movie scripts.
-// Before, the ones of movie scripts have precedence.
+// Before, the ones of movie scripts have precedence. Of several movie scripts it is the one with the lowest number.
 void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
 	if (context->_scriptType != kMovieScript && g_director->getVersion() >= 500)
 		return;
@@ -373,7 +373,7 @@ void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
 	for (auto &it : context->_functionHandlers) {
 		if (functionHandlers.contains(it._key)) {
 			const ScriptContext *other = functionHandlers[it._key].ctx;
-			if (context->_scriptType != kMovieScript || (other && other->_scriptType == kMovieScript))
+			if (context->_scriptType != kMovieScript || (other && other->_scriptType == kMovieScript && other->_id < context->_id))
 				continue;
 		}
 
