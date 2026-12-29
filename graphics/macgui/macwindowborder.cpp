@@ -376,7 +376,8 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	const uint32 light = _wm->findBestColor(0xdf, 0xdf, 0xdf), blue = _wm->findBestColor(0, 0, 0x80);
 
 	// Nothing to frame, for example when the movie of a window was not found
-	if (g.w <= _borderOffsets.left + _borderOffsets.right || g.h <= _borderOffsets.top + _borderOffsets.bottom)
+	const bool isMinimized = _window && _window->isMinimized();
+	if (!isMinimized && (g.w <= _borderOffsets.left + _borderOffsets.right || g.h <= _borderOffsets.top + _borderOffsets.bottom))
 		return;
 
 	// Light comes from the upper left
@@ -396,7 +397,9 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	drawEdge(r, light, black);
 	r.grow(-1);
 	drawEdge(r, white, shadow);
-	for (int i = 2; i < _borderOffsets.left; i++) {
+
+	const int frame = isMinimized ? 3 : _borderOffsets.left;
+	for (int i = 2; i < frame; i++) {
 		r.grow(-1);
 		g.frameRect(r, face);
 	}
@@ -405,9 +408,10 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 
 	r.grow(-1);
 	const bool active = flags & kWindowBorderActive;
-	const Common::Rect caption(r.left, r.top, r.right, _borderOffsets.top - 1);
+	const Common::Rect caption(r.left, r.top, r.right, isMinimized ? r.bottom : _borderOffsets.top - 1);
 	g.fillRect(caption, active ? blue : shadow);
-	g.hLine(r.left, caption.bottom, r.right - 1, face);
+	if (!isMinimized)
+		g.hLine(r.left, caption.bottom, r.right - 1, face);
 
 	const int backR = active ? 0 : 0x80, backG = backR, backB = 0x80;
 	for (int i = 0; i < ARRAYSIZE(windowIcon); i++) {
@@ -440,33 +444,48 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		}
 	}
 
-	if (_window && _window->isZoomable()) {
+	// Both buttons are there if the window has one of them, the other one is disabled
+	if (_window && (_window->isZoomable() || _window->isMinimizable())) {
 		Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
 		drawButton(button);
 
-		auto drawPane = [&](int x, int y, int w, int h) {
+		auto drawPane = [&](int x, int y, int w, int h, uint32 color) {
 			const Common::Rect pane(Common::Point(button.left + x, button.top + y), w, h);
-			g.fillRect(pane, face);
-			g.frameRect(pane, black);
-			g.hLine(pane.left, pane.top + 1, pane.right - 1, black);
+			if (color == black)
+				g.fillRect(pane, face);
+			g.frameRect(pane, color);
+			g.hLine(pane.left, pane.top + 1, pane.right - 1, color);
 		};
-		if (_window->isZoomed()) {
-			drawPane(5, 2, 6, 6);
-			drawPane(3, 5, 6, 6);
+
+		auto drawRestore = [&]() {
+			drawPane(5, 2, 6, 6, black);
+			drawPane(3, 5, 6, 6, black);
+		};
+
+		if (!_window->isZoomable()) {
+			drawPane(4, 3, 9, 9, white);
+			drawPane(3, 2, 9, 9, shadow);
+		} else if (_window->isZoomed() && !isMinimized) {
+			drawRestore();
 		} else {
-			drawPane(3, 2, 9, 9);
+			drawPane(3, 2, 9, 9, black);
 		}
 
 		button.translate(-_borderOffsets.closeButtonWidth, 0);
 		right = button.left - 2;
 		drawButton(button);
 
-		// shortcut: the button to minimize does nothing, it is always the disabled one
 		const Common::Rect bar(Common::Point(button.left + 4, button.top + 9), 6, 2);
-		Common::Rect barLight(bar);
-		barLight.translate(1, 1);
-		g.fillRect(barLight, white);
-		g.fillRect(bar, shadow);
+		if (isMinimized) {
+			drawRestore();
+		} else if (_window->isMinimizable()) {
+			g.fillRect(bar, black);
+		} else {
+			Common::Rect barLight(bar);
+			barLight.translate(1, 1);
+			g.fillRect(barLight, white);
+			g.fillRect(bar, shadow);
+		}
 	}
 
 	const int fontId = _wm->_fontMan->registerWindowsFont("MS Sans Serif");
@@ -474,7 +493,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		return;
 	const Font *font = _wm->_fontMan->getFont(MacFont(fontId, 11, kMacFontBold));
 	if (font && right > caption.left + 20)
-		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop, right - caption.left - 20,
+		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop - _borderOffsets.left + frame, right - caption.left - 20,
 			active ? white : face, kTextAlignLeft, 0, true);
 }
 

@@ -277,12 +277,26 @@ public:
 	void setResizeDistance(int distance) { _resizeDistance = distance; }
 
 	/**
+	 * Let the edges and corners of a border of Windows resize the window.
+	 */
+	void setSizingFrame(bool hasSizingFrame) { _hasSizingFrame = hasSizingFrame; }
+
+	/**
 	 * Set whether the border has a zoom box, which switches between the size of the window and the whole screen.
 	 */
 	void setZoomable(bool zoomable) { _borderIsDirty |= zoomable != _zoomable; _zoomable = zoomable; }
 	bool isZoomable() const { return _zoomable; }
 	bool isZoomed() const { return !_unzoomedDims.isEmpty(); }
 	void toggleZoom();
+
+	/**
+	 * Set whether the border of Windows has a button which turns the window into a small bar at the bottom of the screen.
+	 */
+	void setMinimizable(bool minimizable) { _borderIsDirty |= minimizable != _minimizable; _minimizable = minimizable; }
+	bool isMinimizable() const { return _minimizable; }
+	const Common::Point &getPressedPos() const { return _pressedPos; }
+	bool isMinimized() const { return _isCollapsed && _macBorder.isWindowsBorder(); }
+	void toggleMinimize();
 
 	/**
 	 * Set a background pattern for the window.
@@ -441,6 +455,9 @@ private:
 	bool isInZoomButton(int x, int y) const;
 	static bool isTitleBox(WindowClick part) { return part == kBorderCloseButton || part == kBorderMaximizeButton || part == kBorderCollapseButton; }
 	Common::Rect getTitleBox(WindowClick part) const;
+	Common::Rect getWindowsButton(int index) const;
+	uint getFrameEdges(int x, int y) const;
+	void dragFrame(const Common::Point &mouse);
 	void toggleCollapse();
 	bool isInResizeButton(int x, int y) const;
 	WindowClick isInScroll(int x, int y) const;
@@ -469,7 +486,10 @@ private:
 	bool _resizable;
 	int _sizeBox = 0;
 	int _resizeDistance = -1;
+	bool _hasSizingFrame = false;
+	uint _frameEdges = 0;	// The ones which move with the mouse
 	bool _zoomable = false;
+	bool _minimizable = false;
 	Common::Rect _unzoomedDims;	// Inner dimensions, empty if the window is not zoomed
 
 	bool _closeable;
@@ -479,10 +499,12 @@ private:
 
 	bool _beingDragged, _beingResized;
 	int _draggedX, _draggedY;
+	Common::Point _pressedPos;	// Where the window was when its border was pressed
+	uint32 _lastBarClick = 0;
 
 	WindowClick _highlightedPart;
 	bool _isBoxPressed = false;	// The mouse is above the box which it holds down
-	bool _isCollapsed = false;	// Only the title bar is visible
+	bool _isCollapsed = false;	// Only the title bar is visible, or the bar of a minimized window
 
 	Common::String _title;
 	Common::String _shadowedTitle;
