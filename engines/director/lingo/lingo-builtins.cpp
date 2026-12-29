@@ -251,6 +251,7 @@ static const BuiltinProto builtins[] = {
 	{ "erase",			LB::b_erase,		1, 1, 400, CBLTIN },	//			D4 c
 	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, FBLTIN },	//			D4 f
 		// go															// D2
+	{ "importByteArrayInto",LB::b_importByteArrayInto,-1,0,1150,HBLTIN },	//									D11.5 c (also usable as function)
 	{ "importFileInto",	LB::b_importFileInto,2,3, 400, HBLTIN },	//			D4 c (also usable as function)
 	{ "installMenu",	LB::b_installMenu,	1, 1, 200, CBLTIN },	// D2 c
 	{ "label",			LB::b_label,		1, 1, 200, FBLTIN },	// D2 f
@@ -3897,6 +3898,24 @@ void LB::b_findEmpty(int nargs) {
 			break;
 	}
 	g_lingo->push(num);
+}
+
+// importByteArrayInto(member, byte array, type). The type is a file name or only its ending
+void LB::b_importByteArrayInto(int nargs) {
+	Common::Array<Datum> args(nargs);
+	for (int i = nargs - 1; i >= 0; i--)
+		args[i] = g_lingo->pop();
+	if (nargs < 3 || args[2].type != STRING) {
+		g_lingo->lingoError(nargs < 3 ? "At least 2 parameters expected" : "String expected");
+		return;
+	}
+
+	const ByteArrayObject *data = LingoByteArray::toByteArray(args[1]);
+	Cast *cast = args[0].isCastRef() ? g_director->getCurrentMovie()->getCast(*args[0].u.cast) : nullptr;
+	const bool isImported = data && cast && cast->importData(args[0].u.cast->member, data->_data, *args[2].u.s);
+	if (isImported)
+		g_director->getCurrentMovie()->getScore()->refreshPointersForCastMemberID(args[0].asMemberID());
+	g_lingo->push(isImported);
 }
 
 void LB::b_importFileInto(int nargs) {

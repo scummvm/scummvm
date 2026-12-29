@@ -1876,6 +1876,16 @@ Common::String decodeCuePointName(const Common::String &name) {
 	return Common::U32String(result, g_director->getPlatformEncoding()).encode(Common::kUtf8);
 }
 
+// Returns nullptr without a file
+Common::SeekableReadStream *AudioFileDecoder::openFile() const {
+	if (_data.empty())
+		return _path.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(findAudioPath(_path));
+	// The stream can live longer than the member
+	byte *data = (byte *)malloc(_data.size());
+	memcpy(data, _data.data(), _data.size());
+	return new Common::MemoryReadStream(data, _data.size(), DisposeAfterUse::YES);
+}
+
 bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
 	struct Marker {
 		uint32 id;
@@ -1885,9 +1895,7 @@ bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
 	};
 
 	cuePoints.clear();
-	if (_path.empty())
-		return true;
-	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(findAudioPath(_path)));
+	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile());
 	if (!stream)
 		return true;
 
@@ -2011,7 +2019,7 @@ bool AudioFileDecoder::readCuePoints(Common::Array<CuePoint> &cuePoints) {
 }
 
 int AudioFileDecoder::getSampleSize() {
-	Common::ScopedPtr<Common::SeekableReadStream> stream(_path.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(findAudioPath(_path)));
+	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile());
 	if (!stream)
 		return 16;
 
@@ -2036,11 +2044,10 @@ int AudioFileDecoder::getSampleSize() {
 }
 
 Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppet, DisposeAfterUse::Flag disposeAfterUse) {
-	if (_path.empty())
+	if (_path.empty() && _data.empty())
 		return nullptr;
 
-	Common::Path newPath = findAudioPath(_path);
-	Common::SeekableReadStream *copiedStream = Common::MacResManager::openFileOrDataFork(newPath);
+	Common::SeekableReadStream *copiedStream = openFile();
 	if (!copiedStream) {
 		warning("Failed to open %s", _path.c_str());
 		return nullptr;

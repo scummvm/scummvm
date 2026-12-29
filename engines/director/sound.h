@@ -563,6 +563,8 @@ struct SWAHeader {
 class AudioFileDecoder : public AudioDecoder {
 public:
 	AudioFileDecoder(Common::String &path);
+	// The content of a file
+	explicit AudioFileDecoder(const Common::Array<byte> &data) : _data(data), _macresman(nullptr) {}
 	~AudioFileDecoder();
 
 	void setPath(Common::String &path);
@@ -574,7 +576,10 @@ public:
 	int getSampleSize() override;
 
 private:
+	Common::SeekableReadStream *openFile() const;
+
 	Common::String _path;
+	Common::Array<byte> _data;
 	Common::MacResManager *_macresman;
 };
 

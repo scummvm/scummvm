@@ -2351,6 +2351,19 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	return true;
 }
 
+// WAV and AIFF. The stream is left at its start
+static bool isSoundFile(Common::SeekableReadStream &file) {
+	const uint32 magic = file.readUint32BE();
+	file.skip(4);
+	const uint32 type = file.readUint32BE();
+	file.seek(0);
+	if (magic == MKTAG('R', 'I', 'F', 'F'))
+		return type == MKTAG('W', 'A', 'V', 'E');
+	if (magic == MKTAG('F', 'O', 'R', 'M'))
+		return type == MKTAG('A', 'I', 'F', 'F') || type == MKTAG('A', 'I', 'F', 'C');
+	return false;
+}
+
 bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {
 	// hold off on overwriting the target until we're sure it is loaded
 	Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(path);
@@ -2358,15 +2371,55 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 		warning("Cast::importFileInto: file not found");
 		return false;
 	}
+
+	const bool isImported = importStream(castId, *file, path, isTrimmed, isLinked, kept);
+	delete file;
+	return isImported;
+}
+
+bool Cast::importData(int castId, const Common::Array<byte> &data, const Common::String &type) {
+	Common::String ending = type.contains('.') ? type.substr(type.findLastOf('.') + 1) : type;
+	ending.toLowercase();
+	const Common::Path path("data." + ending);
+	const bool isPicture = Common::String(" gif jfif jpe jpeg jpg pct pic pict png tga ").contains(" " + ending + " ");
+	const bool isBitmap = (ending == "bmp" || ending == "dib") && data.size() > 2 && READ_BE_UINT16(data.data()) == MKTAG16('B', 'M');
+	const bool isSound = Common::String(" aif aifc aiff mp3 swa wav wave ").contains(" " + ending + " ");
+	if (!isPicture && !isBitmap && !isSound && !isTextFile(path)) {
+		warning("Cast::importData(): Cannot import data of the type '%s'", type.c_str());
+		return false;
+	}
+
+	Common::MemoryReadStream stream(data.data(), data.size());
+	if ((isPicture || isSound) && isSound != isSoundFile(stream))
+		return false;
+	if (!importStream(castId, stream, path, true, false, nullptr))
+		return false;
+
+	CastMemberInfo *info = getCastMemberInfo(castId);
+	info->name.clear();
+	info->fileName.clear();
+	info->flags &= ~kCastInfoLinked;
+	info->isImported = false;
+	rebuildCastNameCache();
+
+	CastMember *member = getCastMember(castId);
+	if (member->_type == kCastSound)
+		((SoundCastMember *)member)->setFileData(data);
+
+	return true;
+}
+
+bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {
 	CastMember *member = nullptr;
-	uint32 magic1 = file->readUint32BE();
-	uint32 magic2 = file->readUint32BE();
-	uint32 magic3 = file->readUint32BE();
-	file->seek(522, SEEK_SET);
-	uint16 pictOpcode = file->readUint16BE();	// Behind the 512 byte header, the size and the frame
-	file->seek(528, SEEK_SET);
-	uint32 magic4 = file->readUint16BE();
-	file->seek(0, SEEK_SET);
+	uint32 magic1 = file.readUint32BE();
+	uint32 magic2 = file.readUint32BE();
+	uint32 magic3 = file.readUint32BE();
+	file.seek(522, SEEK_SET);
+
+	uint16 pictOpcode = file.readUint16BE();	// Behind the 512 byte header, the size and the frame
+	file.seek(528, SEEK_SET);
+	uint32 magic4 = file.readUint16BE();
+	file.seek(0, SEEK_SET);
 
 	Common::ScopedPtr<Image::ImageDecoder> picture(BitmapCastMember::createWebDecoder(magic1, path));
 	if (!picture && (magic1 >> 16) == MKTAG16('B', 'M'))
@@ -2376,22 +2429,15 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 	if (isText) {
 		if (!kept)
 			removeMemberScript(castId);
-		createTextMember(castId, *file);
+		createTextMember(castId, file);
 		member = getCastMember(castId);
 		isLinked = false;
 	} else if (picture) {
-		if (picture->loadStream(*file) && picture->getSurface())
+		if (picture->loadStream(file) && picture->getSurface())
 			member = new BitmapCastMember(this, castId, picture.get());
 		else
 			warning("Cast::importFileInto(): Cannot read the picture '%s'", path.toString().c_str());
-	} else if (magic1 == MKTAG('R', 'I', 'F', 'F') &&
-		magic3 == MKTAG('W', 'A', 'V', 'E')) {
-		// WAV file
-		member = new SoundCastMember(this, castId);
-	} else if (magic1 == MKTAG('F', 'O', 'R', 'M') &&
-		(magic3 == MKTAG('A', 'I', 'F', 'F') ||
-		 magic3 == MKTAG('A', 'I', 'F', 'C'))) {
-		// AIFF file
+	} else if (isSoundFile(file)) {
 		member = new SoundCastMember(this, castId);
 	} else if (magic2 == MKTAG('m', 'o', 'o', 'v') ||
 		magic2 == MKTAG('m', 'd', 'a', 't')) {
@@ -2408,12 +2454,11 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 		picture.reset(pict);
 		setupPictDecoder(*pict);
 
-		if (pict->loadStream(*file) && pict->getSurface())
+		if (pict->loadStream(file) && pict->getSurface())
 			member = new BitmapCastMember(this, castId, pict);
 		else
 			warning("Cast::importFile(): Cannot read PICT '%s'", path.toString().c_str());
 	}
-	delete file;
 
 	// Members of the same type can load the file by themselves
 	if (member && !isText && kept && isMediaType(kept->_type) && member->_type == kept->_type) {

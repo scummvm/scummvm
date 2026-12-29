@@ -47,6 +47,9 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
+	// The content of a sound file, for sounds which are neither in the movie nor in a file
+	void setFileData(const Common::Array<byte> &data);
+
 	// Damaged loop bounds can switch the loop off, the property does not show it
 	bool isLooping() const { return _looping && !_playsOnce; }
 
@@ -59,6 +62,8 @@ public:
 
 private:
 	void cleanLoop();
+
+	Common::Array<byte> _fileData;
 };
 
 } // End of namespace Director
