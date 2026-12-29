@@ -1205,7 +1205,7 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 					font = getMenuFont(it->style);
 				}
 
-				const bool isColorApple = _hasGrayItems && it->enabled && it->text == "\xf0" && drawColorApple(x - 1, it->bbox.top + 1);
+				const bool isColorApple = _hasGrayItems && it->enabled && (it->text == "\xf0" || it->text == "\x14") && drawColorApple(x - 1, it->bbox.top + 1);
 				if (!isColorApple)
 					font->drawString(s, text, tx, ty, it->bbox.width(), color, Graphics::kTextAlignLeft, 0, true);
 			}
