@@ -115,12 +115,13 @@ void RunawayEngine::clearChapterState() {
 void RunawayEngine::take(byte item, uint32 speech) {
 	if (!hasItem(item))
 		_state.items.push_back(item);
+	const bool wasOpen = _inventory;
 	_inventory = true;
 	_spot = item;
 	_audio.play("RESOURCE.S00", 1, Audio::Mixer::kSFXSoundType, _effect, 190);
 	if (speech)
 		speak(speech);
-	_inventory = false;
+	_inventory = wasOpen;
 	_spot = 0;
 }
 
@@ -163,11 +164,14 @@ bool RunawayEngine::poll(bool interactive) {
 			case kSkip:
 				if (!interactive) {
 					advance = true;
+				} else if (_walk.active()) {
+					_walk.finish(_state.position, _state.facing);
+					updateCamera();
 				} else if (event.customType == kCancelAction) {
-					if (_held)
-						_held = 0;
-					else if (_inventory)
+					if (_inventory)
 						toggleMenuInventory();
+					else if (_held)
+						_held = 0;
 					else if (_state.room == kPhotos)
 						enter(kCorridor, Common::Point(1081, 546), 1);
 					else if (_state.room == kEnd)
@@ -245,7 +249,8 @@ void RunawayEngine::advanceScene(uint elapsed) {
 	}
 	if (!_inventory) {
 		updateTimedCommands();
-		if (_busy && _choices.empty()) {
+		const bool idle = !_walk.active() && (!_busy || !_choices.empty());
+		if (!idle) {
 			_idleFrame = _idleWait = 0;
 			_idleReverse = false;
 		}
@@ -257,7 +262,7 @@ void RunawayEngine::advanceScene(uint elapsed) {
 				advanceSheriff();
 			else if (_state.room == kPalmer)
 				advancePalmerDialogue();
-			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
+			else if (idle && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
 			if (_state.room == kSession)
 				advanceSession();

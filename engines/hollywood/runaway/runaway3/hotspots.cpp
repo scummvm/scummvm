@@ -91,6 +91,8 @@ void RunawayEngine::showHotspotMarkers() {
 		return nearest;
 	};
 
+	// The overlay suspends the scene clock, including Quickle's distraction.
+	_ambientVoice.pause(true);
 	drawRoom();
 	_busy = true;
 	_scrollLeft = _scrollRight = false;
@@ -160,6 +162,7 @@ void RunawayEngine::showHotspotMarkers() {
 		}
 		_system->delayMillis(10);
 	}
+	_ambientVoice.pause(false);
 	_time = _cursorStart = _system->getMillis();
 	if (selected && running()) {
 		stopFightDialogue();

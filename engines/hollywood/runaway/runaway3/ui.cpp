@@ -256,6 +256,7 @@ void RunawayEngine::toggleMenuInventory() {
 		stopAmbientSpeech();
 	if (_demo && _state.room != kBedroom && _state.room != kCorridor)
 		return;
+	stopWalk();
 	_inventory = !_inventory;
 	_spot = 0;
 	_toolbarTime = 0;
@@ -486,6 +487,8 @@ Common::U32String RunawayEngine::command() const {
 		return _held ? _strings.caption(7, 0, 3) + item : Common::U32String();
 	const Common::U32String target = _inventory ? _strings.caption(4, 0, itemLabel(_spot)) : hotspotName(_spot);
 	if (_held) {
+		if (_inventory && _spot == _held)
+			return _strings.caption(7, 0, 6) + item;
 		Common::U32String custom;
 		if (_inventory && _bank == 3)
 			custom = cabinInventoryCommand(_spot);
@@ -950,6 +953,7 @@ void RunawayEngine::click(bool right) {
 	if (!_inventory && _spot >= kHelpButton) {
 		if (_spot == kSheriffButton) {
 			_busy = true;
+			stopWalk();
 			talkToSheriff();
 			_busy = false;
 		} else if (_spot == kMenuButton)
@@ -963,7 +967,8 @@ void RunawayEngine::click(bool right) {
 		return;
 	}
 	if (_inventory && !_spot) {
-		toggleMenuInventory();
+		if (!right && _mouse.y == 0)
+			toggleMenuInventory();
 		return;
 	}
 	if (right) {
@@ -984,7 +989,6 @@ void RunawayEngine::click(bool right) {
 			examine(_spot);
 		} else {
 			_held = _spot;
-			toggleMenuInventory();
 		}
 	} else if (_spot) {
 		doAction(_spot, _verb, _mouse);
@@ -1118,6 +1122,8 @@ uint RunawayEngine::crossCursorTile(uint frame) {
 
 uint RunawayEngine::cursorTile(byte spot) const {
 	const uint frame = (_time - _cursorStart) / kFrameTime;
+	if (_inventory && _mouse.y == 0)
+		return actionCursorTile(0, kGo, frame + 1);
 	if (_held) {
 		// Each row contains eight normal and seven highlighted item cels.
 		const uint highlight = frame % 12;

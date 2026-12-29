@@ -152,7 +152,6 @@ void RunawayEngine::examineChapter6(byte item) {
 		if (!contents) {
 			flags[kCaseContents] = 1;
 			take(kBlowtorch, 1008000 + 10 * _random.getRandomBit());
-			_inventory = true;
 		} else if (variant == 4 && !flags[kIronedSuit]) {
 			inventoryLine(4, 5);
 		} else if (contents == 3 && !flags[kPaintedCase]) {
@@ -519,7 +518,6 @@ void RunawayEngine::combineChapter6(byte item) {
 		} else {
 			speak(1007000);
 			take(kTenMillion, lineId(17, 0, true));
-			_inventory = true;
 		}
 	} else if ((a == kFlyers || a == kBills) && b == kTenMillion) {
 		inventoryLine(17, 1);

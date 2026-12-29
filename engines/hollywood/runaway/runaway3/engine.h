@@ -204,7 +204,9 @@ private:
 	void updateCamera();
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
-	void walkInView(Common::Point target, byte facing, uint32 speech = 0, bool projectToFloor = false);
+	void walkInView(Common::Point target, byte facing, uint32 speech = 0, bool freeWalk = false);
+	void startWalk(const RunawayWalkMap &map, Common::Point target, byte facing);
+	void stopWalk();
 	void walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech, bool npc = false);
 	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0, bool npc = false);
 	void drawRoom();

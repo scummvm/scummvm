@@ -48,7 +48,7 @@ bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
 	// The remaining distraction time determines whether Brian can hit the radiator.
 	if (_quicklePhase != kQuiet && _state.flags[kCasinoHatch] && !_state.flags[kChuckState])
 		return false;
-	return !_busy && !_inventory && !_held && !_done && isSaveRoom(_state.room, _demo);
+	return !_busy && !_walk.active() && !_inventory && !_held && !_done && isSaveRoom(_state.room, _demo);
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
