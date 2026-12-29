@@ -30,8 +30,19 @@
 
 namespace AGDS {
 
-Inventory::Inventory(AGDSEngine *engine) : _engine(engine), _entries(kMaxSize), _enabled(false), _visible(false) {}
+Inventory::Inventory(AGDSEngine *engine) : _engine(engine), _entries(kMaxSize), _enableCounter(1), _visible(false) {}
 Inventory::~Inventory() {}
+
+void Inventory::enable(bool enabled) {
+	if (enabled) {
+		if (_enableCounter < 1)
+			++_enableCounter;
+		else
+			_enableCounter = 1;
+	} else if (--_enableCounter < 1) {
+		visible(false);
+	}
+}
 
 void Inventory::visible(bool visible) {
 	if (_visible == visible)
@@ -158,7 +169,7 @@ int Inventory::find(const Common::String &name) const {
 }
 
 ObjectPtr Inventory::find(const Common::Point pos) const {
-	if (!_enabled)
+	if (!enabled())
 		return {};
 
 	for (uint i = 0; i < _entries.size(); ++i) {

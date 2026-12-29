@@ -1299,8 +1299,8 @@ void Process::tell(bool npc, const Common::String &sound) {
 	_engine->tell(*this, region, text, sound, npc);
 
 	// close inventory here if close flag was set
-	Common::String inventoryClose = _engine->getSystemVariable("inv_close")->getString();
-	suspend(!inventoryClose.empty() ? kExitCodeCloseInventory : kExitCodeSuspend);
+	bool closeInventory = _engine->getSystemVariable("tell_close_inv")->getInteger();
+	suspend(closeInventory ? kExitCodeCloseInventory : kExitCodeSuspend);
 }
 
 void Process::npcSay() {

@@ -53,7 +53,7 @@ class Inventory {
 	};
 	using EntriesType = Common::Array<Entry>;
 	EntriesType _entries;
-	bool _enabled;
+	int _enableCounter;
 	bool _visible;
 
 public:
@@ -66,11 +66,9 @@ public:
 	void save(Common::WriteStream &stream) const;
 
 	bool enabled() const {
-		return _enabled;
+		return _enableCounter > 0;
 	}
-	void enable(bool enabled) {
-		_enabled = enabled;
-	}
+	void enable(bool enabled);
 
 	bool visible() const {
 		return _visible;
