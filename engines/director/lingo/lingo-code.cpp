@@ -1737,7 +1737,15 @@ static bool haveOrder(Datum &d1, Datum &d2) {
 	return (LingoValues::toVector(d1) && LingoValues::toVector(d2)) || (LingoValues::toDate(d1) && LingoValues::toDate(d2));
 }
 
+// A list has no order with an object behind it
+static bool isListBeforeObject(const Datum &d1, const Datum &d2) {
+	return isList(d1) && (d2.type == OBJECT || d2.type == SPRITEREF || d2.isCastRef()) && g_director->getVersion() >= 600;
+}
+
 Datum LC::gtData(Datum d1, Datum d2) {
+	if (isListBeforeObject(d1, d2))
+		return Datum(0);
+
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		if (g_director->getVersion() >= 700)
 			return Datum(LC::compareOrder(d1, d2) > 0 ? 1 : 0);
@@ -1756,6 +1764,9 @@ void LC::c_gt() {
 }
 
 Datum LC::ltData(Datum d1, Datum d2) {
+	if (isListBeforeObject(d1, d2))
+		return Datum(0);
+
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		if (g_director->getVersion() >= 700)
 			return Datum(LC::compareOrder(d1, d2) < 0 ? 1 : 0);
@@ -1774,6 +1785,9 @@ void LC::c_lt() {
 }
 
 Datum LC::geData(Datum d1, Datum d2) {
+	if (isListBeforeObject(d1, d2))
+		return Datum(0);
+
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		if (g_director->getVersion() >= 700)
 			return Datum(LC::compareOrder(d1, d2) >= 0 ? 1 : 0);
@@ -1792,6 +1806,9 @@ void LC::c_ge() {
 }
 
 Datum LC::leData(Datum d1, Datum d2) {
+	if (isListBeforeObject(d1, d2))
+		return Datum(0);
+
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		if (g_director->getVersion() >= 700)
 			return Datum(LC::compareOrder(d1, d2) <= 0 ? 1 : 0);
