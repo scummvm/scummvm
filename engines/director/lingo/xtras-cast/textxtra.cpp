@@ -1389,7 +1389,11 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 			const TextXtra::StyleRun style = getDrawnStyle(i);
 			byte r, g, b;
 			drawn.format.colorToRGB(drawn.getPixel(x, y), r, g, b);
-			image->setPixel(x, y, image->format.ARGBToColor(255 - g, style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
+
+			if (g == 255 && g_director->getVersion() >= 1100)
+				image->setPixel(x, y, image->format.ARGBToColor(0, _bgColor[0], _bgColor[1], _bgColor[2]));
+			else
+				image->setPixel(x, y, image->format.ARGBToColor(255 - g, style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
 		}
 	}
 	return image;
