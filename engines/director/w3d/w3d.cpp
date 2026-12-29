@@ -179,10 +179,11 @@ static uint32 readUniform(CIFXBitStreamX &stream, uint32 limit) {
 	return value ? value - 1 : stream.ReadU32X();
 }
 
-static void readSignedDiff(CIFXBitStreamX &stream, uint32 signContext, uint32 diffContext, float quant, float *result, int count) {
+template<typename T>
+static void readSignedDiff(CIFXBitStreamX &stream, uint32 signContext, uint32 diffContext, float quant, T *result, int count) {
 	byte sign = stream.ReadCompressedU8X(signContext);
 	for (int i = 0; i < count; i++) {
-		result[i] = stream.ReadCompressedU32X(diffContext) * quant;
+		result[i] = stream.ReadCompressedU32X(diffContext) * (T)quant;
 		if (sign & (1 << i))
 			result[i] = -result[i];
 	}
@@ -787,7 +788,12 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 				return false;
 			if (hasVertex)
 				position = mesh.positions[vertex];
-			position += readVectorDiff(stream, kContextPositionSign, kContextPositionDiff, model.positionQuant);
+
+			// Only the sum is rounded, pointing at a model shows the difference
+			double diff[3];
+			readSignedDiff(stream, kContextPositionSign, kContextPositionDiff, model.positionQuant, diff, 3);
+			for (int j = 0; j < 3; j++)
+				position.setValue(j, position.getValue(j) + diff[j]);
 		}
 
 		if (state.hasNormals) {
@@ -804,9 +810,9 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 				return false;
 
 			Math::Vector2d texCoord = hasVertex ? layer[vertex] : Math::Vector2d(0.5f, 0.5f);
-			float diff[2];
+			double diff[2];
 			readSignedDiff(stream, kContextTexCoordSign, kContextTexCoordDiff, model.texCoordQuant, diff, 2);
-			layer.push_back(texCoord + Math::Vector2d(diff[0], diff[1]));
+			layer.push_back(Math::Vector2d(texCoord.getX() + diff[0], texCoord.getY() + diff[1]));
 		}
 
 		uint32 numBones = stream.ReadCompressedU32X(kContextNumBones);
