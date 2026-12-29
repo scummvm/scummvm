@@ -52,6 +52,8 @@ public:
 	bool isPlaying() const;
 	uint32 elapsed() const { return _mixer ? _mixer->getSoundElapsedTime(_handle) : 0; }
 	void setVolume(byte volume);
+	// The pitch changes with the speed.
+	void setRate(uint32 rate);
 	void setPosition(const Common::Point &position, byte volume);
 	void setListenerPosition(int x);
 
