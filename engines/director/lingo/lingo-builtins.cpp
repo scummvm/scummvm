@@ -5498,6 +5498,8 @@ void LB::b_map(int nargs) {
 		return;
 	}
 
+	// Up to D6 the Mac rounds, all others cut the fraction
+	const bool rounds = g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh;
 	const Common::Array<Datum> &src = srcArr.u.farr->arr, &from = fromRect.u.farr->arr, &to = toRect.u.farr->arr;
 	Datum d;
 	d.type = src.size() == 4 ? RECT : POINT;
@@ -5509,8 +5511,8 @@ void LB::b_map(int nargs) {
 		const int toSize = to[axis + 2].asInt() - to[axis].asInt();
 		const int scaled = (src[i].asInt() - from[axis].asInt()) * toSize;
 		int res = 0;
-		if (fromSize) // Up to D6 this is rounded, D7+ cuts the fraction
-			res = to[axis].asInt() + (g_director->getVersion() < 700 ? (int)round((double)scaled / fromSize) : scaled / fromSize);
+		if (fromSize)
+			res = to[axis].asInt() + (rounds ? (int)round((double)scaled / fromSize) : scaled / fromSize);
 		d.u.farr->arr.push_back(res);
 	}
 
