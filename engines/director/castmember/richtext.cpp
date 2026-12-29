@@ -111,9 +111,24 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, RichTextCastMe
 	_pf32 = source._pf32;
 	_foreColor = source._foreColor;
 	_bgColor = source._bgColor;
-	if (cast == source._cast)
-		_children = source._children;
+	_antialiasFlag = source._antialiasFlag;
+	_framing = source._framing;
+	_scrollPos = source._scrollPos;
+	_antialiasFontSize = source._antialiasFontSize;
+	_displayHeight = source._displayHeight;
 
+	if (cast == source._cast) {
+		_children = source._children;
+	} else {
+		source.load();
+		_plainText = source._plainText;
+
+		if (source._picture)
+			_picture = new Picture(*source._picture);
+		if (source._pictureWithBg)
+			_pictureWithBg = new Picture(*source._pictureWithBg);
+		_loaded = true;
+	}
 }
 
 RichTextCastMember::~RichTextCastMember() {
