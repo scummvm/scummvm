@@ -62,6 +62,7 @@ void Sprite::reset() {
 
 	_spriteType = kInactiveSprite;
 	_isTypeOfCast = false;
+	_lingoType = kInactiveSprite;
 	_inkData = 0;
 	_ink = kInkTypeCopy;
 	_trails = false;
@@ -127,6 +128,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 
 	_spriteType = sprite._spriteType;
 	_isTypeOfCast = sprite._isTypeOfCast;
+	_lingoType = sprite._lingoType;
 	_inkData = sprite._inkData;
 	_ink = sprite._ink;
 	_trails = sprite._trails;
@@ -218,7 +220,7 @@ Sprite::~Sprite() {
 	}
 }
 
-bool Sprite::isQDShape() {
+bool Sprite::isQDShape() const {
 	return _spriteType == kRectangleSprite ||
 		_spriteType == kRoundedRectangleSprite ||
 		_spriteType == kOvalSprite ||
@@ -498,27 +500,23 @@ uint16 Sprite::getPattern() {
 	return 0;
 }
 
-void Sprite::setPattern(uint16 pattern) {
-	switch (_spriteType) {
-	case kRectangleSprite:
-	case kRoundedRectangleSprite:
-	case kOvalSprite:
-	case kLineTopBottomSprite:
-	case kLineBottomTopSprite:
-	case kOutlinedRectangleSprite:
-	case kOutlinedRoundedRectangleSprite:
-	case kOutlinedOvalSprite:
-		_pattern = pattern;
-		break;
+void Sprite::setType(SpriteType type) {
+	const CastMemberID id = getMemberOrPattern();
+	_spriteType = type;
 
-	case kCastMemberSprite:
-		// TODO
-		warning("Sprite::setPattern(): kCastMemberSprite");
-		return;
-
-	default:
-		return;
+	if (isQDShape()) {
+		_pattern = id.member;
+		_castId = CastMemberID(0, 0);
+	} else {
+		_pattern = 0;
+		_castId = id;
 	}
+}
+
+CastMemberID Sprite::getMemberOrPattern() const {
+	if (!isQDShape())
+		return _castId;
+	return _pattern ? CastMemberID(_pattern, DEFAULT_CAST_LIB) : CastMemberID(0, 0);
 }
 
 void Sprite::setAutoPuppet(AutoPuppetProperty property, bool value) {
@@ -622,6 +620,11 @@ Common::Rect Sprite::getBbox(bool unstretched) {
 
 Common::Rect Sprite::getUndistortedBbox() const {
 	Common::Rect result(_width, _height);
+
+	// Since D7 the size in the score counts only with the stretch, and there is no member to take it from
+	if (g_director->getVersion() >= 700 && !_stretch && isQDShape())
+		result = Common::Rect();
+
 	// If this is a cast member, use the cast member's getBbox function
 	// so we start with a rect containing the correct registration offset.
 	if (_cast)
@@ -858,12 +861,21 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	 * with its castNum.
 	 *
 	 * Starting in D4, setting a sprite's castNum also set its type
-	 * to an appropriate default.
+	 * to an appropriate default. In D4 itself not if the type is 0,
+	 * so a puppet in an empty channel stays invisible.
 	 */
 
 	// D4 still draws by the type in the score, D5 does not
 	const bool keepsType = g_director->getVersion() < 500 && memberID == _castId && !_isTypeOfCast &&
 		(_spriteType == kBitmapSprite || _spriteType == kTextSprite || isButtonSprite(_spriteType));
+	const bool isOff = g_director->getVersion() < 500 && _spriteType == kInactiveSprite;
+
+	// Since D5 only an existing member changes the type
+	const bool isNew = memberID != _castId;
+	if (g_director->getVersion() >= 500 && _isTypeOfCast) {
+		_spriteType = _lingoType;
+		_isTypeOfCast = false;
+	}
 
 	_castId = memberID;
 	if (_cast) {
@@ -873,12 +885,14 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	_cast = _movie->getCastMember(_castId);
 
 	//As QDShapes don't have an associated cast, we must not change their _SpriteType.
-	if (g_director->getVersion() >= 400 && !isQDShape() && _castId != CastMemberID(0, 0) && !keepsType)
+	if (_cast)
+		_lingoType = isNew ? kCastMemberSprite : _spriteType;
+	if (g_director->getVersion() >= 400 && !isQDShape() && _castId.member && !keepsType && !isOff && (_cast || g_director->getVersion() < 500))
 		_spriteType = kCastMemberSprite;
 
 	if (_cast) {
 		_cast->incRefCount();
-		if (g_director->getVersion() >= 400 && !keepsType)
+		if (g_director->getVersion() >= 400 && !keepsType && !isOff)
 			setTypeOfCast();
 
 		if (replaceDims) {
@@ -1031,10 +1045,11 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (nextSprite->_copyBackMask & kSCBSpriteType) {
 		_spriteType = nextSprite->_spriteType;
 		_isTypeOfCast = nextSprite->_isTypeOfCast;
+		_lingoType = nextSprite->_lingoType;
 
 		// The score only says whether there is a sprite, the member can be another one than there
 		if (getAutoPuppet(kAPCast) && _spriteType != kInactiveSprite && _cast) {
-			_spriteType = kCastMemberSprite;
+			_spriteType = _lingoType = kCastMemberSprite;
 			setTypeOfCast();
 		}
 	}
@@ -1110,7 +1125,7 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		_angleRot = nextSprite->_angleRot;
 	if (!getAutoPuppet(kAPSkew) && (nextSprite->_copyBackMask & kSCBAngle))
 		_angleSkew = nextSprite->_angleSkew;
-	if (!getAutoPuppet(kAPPattern) && (nextSprite->_copyBackMask & kSCBPattern))
+	if (!getAutoPuppet(kAPPattern) && !getAutoPuppet(kAPCast) && (nextSprite->_copyBackMask & kSCBPattern))
 		_pattern = nextSprite->_pattern;
 
 	// Persist the immediate flag

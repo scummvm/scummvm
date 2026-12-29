@@ -328,21 +328,29 @@ void Frame::readSpriteD2(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 	}
 }
 
-// Up to Director 4 pattern and cast number are the same field: it stays when only the type changes
-static void setSpriteType(Sprite &sprite, SpriteType type) {
-	const bool wasShape = sprite.isQDShape();
-	sprite._spriteType = type;
-
-	if (wasShape && !sprite.isQDShape()) {
-		sprite._castId = CastMemberID(sprite._pattern, DEFAULT_CAST_LIB);
-		sprite._pattern = 0;
-		sprite._copyBackMask |= kSCBCastId;
-	} else if (!wasShape && sprite.isQDShape()) {
-		sprite._pattern = sprite._castId.member;
-		sprite._castId = CastMemberID(0, 0);
+static void setSpriteMember(Sprite &sprite, uint16 member) {
+	if (sprite.isQDShape()) {
+		sprite._pattern = member;
+		sprite._copyBackMask |= kSCBPattern;
+	} else {
+		sprite._castId = CastMemberID(member, sprite._castId.castLib);  // Inherit castLib from previous frame
 		sprite._copyBackMask |= kSCBCastId;
 	}
+}
 
+static void setSpriteCastLib(Sprite &sprite, int castLib) {
+	if (sprite.isQDShape())
+		return;
+	sprite._castId = CastMemberID(sprite._castId.member, castLib);
+	sprite._copyBackMask |= kSCBCastId;
+}
+
+// Pattern and cast number are the same field: it stays when only the type changes
+static void setSpriteType(Sprite &sprite, SpriteType type) {
+	const bool wasShape = sprite.isQDShape();
+	sprite.setType(type);
+	if (wasShape != sprite.isQDShape())
+		sprite._copyBackMask |= kSCBCastId | kSCBPattern;
 	sprite._enabled = type != kInactiveSprite;
 	sprite._copyBackMask |= kSCBSpriteType;
 	sprite._copyBackMask |= kSCBEnabled;
@@ -391,8 +399,7 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			break;
 		case 6:
 			if (sprite.isQDShape()) {
-				sprite._pattern = stream.readUint16();
-				sprite._castId = CastMemberID(0, 0);
+				setSpriteMember(sprite, stream.readUint16());
 			} else {
 				sprite._pattern = 0;
 				sprite._castId = CastMemberID(stream.readUint16(), DEFAULT_CAST_LIB);
@@ -946,7 +953,7 @@ void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 	while (stream.pos() < finishPosition) {
 		switch (stream.pos() - startPosition) {
 		case 0:
-			sprite._spriteType = (SpriteType)stream.readByte();
+			setSpriteType(sprite, (SpriteType)stream.readByte());
 			sprite._isTypeOfCast = false;
 			sprite._copyBackMask |= kSCBSpriteType;
 			break;
@@ -959,15 +966,11 @@ void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBInk;
 			break;
 		case 2: {
-				int castLib = stream.readSint16();
-				sprite._castId = CastMemberID(sprite._castId.member, castLib);
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteCastLib(sprite, stream.readSint16());
 			}
 			break;
 		case 4: {
-				uint16 memberID = stream.readUint16();
-				sprite._castId = CastMemberID(memberID, sprite._castId.castLib);  // Inherit castLib from previous frame
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteMember(sprite, stream.readUint16());
 			}
 			break;
 		case 6: {
@@ -1054,8 +1057,8 @@ static byte getColorCode(const Sprite &sprite) {
 void writeSpriteDataD5(Common::SeekableWriteStream *writeStream, Sprite &sprite) {
 	writeStream->writeByte(getSavedType(sprite));				// 0
 	writeStream->writeByte(getInkData(sprite));				// 1
-	writeStream->writeSint16BE(sprite._castId.castLib);		// 2, 3
-	writeStream->writeUint16BE(sprite._castId.member);		// 4, 5
+	writeStream->writeSint16BE(sprite.getMemberOrPattern().castLib);		// 2, 3
+	writeStream->writeUint16BE(sprite.getMemberOrPattern().member);		// 4, 5
 	writeStream->writeSint16BE(sprite._scriptId.castLib);	// 6, 7
 	writeStream->writeUint16BE(sprite._scriptId.member);	// 8, 9
 	writeStream->writeByte(sprite.getColorIndex(false));				// 10
@@ -1391,7 +1394,7 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 	while (stream.pos() < finishPosition) {
 		switch (stream.pos() - startPosition) {
 		case 0:
-			sprite._spriteType = (SpriteType)stream.readByte();
+			setSpriteType(sprite, (SpriteType)stream.readByte());
 			sprite._isTypeOfCast = false;
 			debugC(6, kDebugLoading, "    sprite._spriteType: %d", sprite._spriteType);
 			sprite._copyBackMask |= kSCBSpriteType;
@@ -1421,16 +1424,12 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			debugC(6, kDebugLoading, "    sprite._backColor: 0x%02x", sprite._backColor);
 			break;
 		case 4: {
-				int castLib = stream.readSint16();
-				sprite._castId = CastMemberID(sprite._castId.member, castLib);
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteCastLib(sprite, stream.readSint16());
 				debugC(6, kDebugLoading, "    sprite._castId: %d", sprite._castId.member);
 			}
 			break;
 		case 6: {
-				uint16 memberID = stream.readUint16();
-				sprite._castId = CastMemberID(memberID, sprite._castId.castLib);  // Inherit castLib from previous frame
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteMember(sprite, stream.readUint16());
 				debugC(6, kDebugLoading, "    sprite._castId: %d", sprite._castId.member);
 			}
 			break;
@@ -1507,8 +1506,8 @@ void writeSpriteDataD6(Common::SeekableWriteStream *writeStream, Sprite &sprite)
 	writeStream->writeByte(getInkData(sprite));				// 1
 	writeStream->writeByte(sprite.getColorIndex(false));				// 2
 	writeStream->writeByte(sprite.getColorIndex(true));				// 3
-	writeStream->writeSint16BE(sprite._castId.castLib);		// 4, 5
-	writeStream->writeUint16BE(sprite._castId.member);		// 6, 7
+	writeStream->writeSint16BE(sprite.getMemberOrPattern().castLib);		// 4, 5
+	writeStream->writeUint16BE(sprite.getMemberOrPattern().member);		// 6, 7
 	writeStream->writeUint32BE(sprite._spriteListIdx);		// 8, 9, 10, 11
 	writeStream->writeUint16BE(sprite._startPoint.y);		// 12, 13
 	writeStream->writeUint16BE(sprite._startPoint.x);		// 14, 15
@@ -1845,7 +1844,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 	while (stream.pos() < finishPosition) {
 		switch (stream.pos() - startPosition) {
 		case 0:
-			sprite._spriteType = (SpriteType)stream.readByte();
+			setSpriteType(sprite, (SpriteType)stream.readByte());
 			sprite._isTypeOfCast = false;
 			sprite._copyBackMask |= kSCBSpriteType;
 			break;
@@ -1867,16 +1866,12 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			break;
 		case 4:
 			{
-				int castLib = stream.readSint16();
-				sprite._castId = CastMemberID(sprite._castId.member, castLib);
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteCastLib(sprite, stream.readSint16());
 			}
 			break;
 		case 6:
 			{
-				uint16 memberID = stream.readUint16();
-				sprite._castId = CastMemberID(memberID, sprite._castId.castLib);  // Inherit castLib from previous frame
-				sprite._copyBackMask |= kSCBCastId;
+				setSpriteMember(sprite, stream.readUint16());
 			}
 			break;
 		case 8:
@@ -1994,8 +1989,8 @@ void writeSpriteDataD7(Common::SeekableWriteStream *writeStream, Sprite &sprite)
 	writeStream->writeByte(getInkData(sprite));				// 1
 	writeStream->writeByte(sprite._fgColorR);				// 2
 	writeStream->writeByte(sprite._bgColorR);				// 3
-	writeStream->writeSint16BE(sprite._castId.castLib);		// 4, 5
-	writeStream->writeUint16BE(sprite._castId.member);		// 6, 7
+	writeStream->writeSint16BE(sprite.getMemberOrPattern().castLib);		// 4, 5
+	writeStream->writeUint16BE(sprite.getMemberOrPattern().member);		// 6, 7
 	writeStream->writeUint32BE(sprite._spriteListIdx);		// 8, 9, 10, 11
 	writeStream->writeUint16BE(sprite._startPoint.y);		// 12, 13
 	writeStream->writeUint16BE(sprite._startPoint.x);		// 14, 15

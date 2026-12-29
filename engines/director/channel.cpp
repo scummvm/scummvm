@@ -599,7 +599,7 @@ bool Channel::isDirty(Sprite *nextSprite) {
 		// modified. The same goes for each property which Lingo has set in D6+.
 		auto isFree = [this](AutoPuppetProperty property) { return !_sprite->getAutoPuppet(property); };
 
-		isDirtyFlag |= (isFree(kAPCast) && _sprite->_castId != nextSprite->_castId) ||
+		isDirtyFlag |= (isFree(kAPCast) && isFree(kAPPattern) && _sprite->getMemberOrPattern() != nextSprite->getMemberOrPattern()) ||
 			(isFree(kAPInk) && _sprite->_ink != nextSprite->_ink) ||
 			(isFree(kAPBackColor) && _sprite->_backColor != nextSprite->_backColor) ||
 			(isFree(kAPForeColor) && _sprite->_foreColor != nextSprite->_foreColor) ||
@@ -964,6 +964,19 @@ static void updateVideoSize(Sprite *sprite) {
 }
 
 void Channel::setCast(CastMemberID memberID) {
+	// Of a shape without a member this is the pattern. Director 4 leaves it at that, since D5 the sprite
+	// shows the member if there is one with this number.
+	if (_sprite->isQDShape()) {
+		if (g_director->getVersion() < 500 || !g_director->getCurrentMovie()->getCastMember(memberID)) {
+			_sprite->_pattern = MAX(memberID.member, 0);
+			_sprite->setAutoPuppet(kAPCast, true);
+			setDirty();
+			return;
+		}
+
+		_sprite->setType(kCastMemberSprite);
+	}
+
 	_drawnBbox = getDrawnBbox();
 
 	// release previous widget

@@ -2301,22 +2301,23 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = channel->getDrawnBbox().bottom;
 		break;
 	case kTheMember:
-		d = sprite->_castId.member < 0 ? CastMemberID(sprite->_castId.member, -1) : sprite->_castId;
+		d = sprite->_castId.member < 0 ? CastMemberID(sprite->_castId.member, -1) : sprite->getMemberOrPattern();
 		break;
 	case kTheCastNum:
+	case kThePattern:	// The same field
 		if (g_director->getVersion() >= 500) {
 			// For the castNum, D5 will multiplex the castLib ID into the result.
 			// the memberNum will just give you the member ID.
-			d = sprite->_castId.toMultiplex();
+			d = sprite->getMemberOrPattern().toMultiplex();
 		} else {
-			d = sprite->_castId.member;
+			d = sprite->getMemberOrPattern().member;
 		}
 		break;
 	case kTheCastLibNum:
-		d = sprite->_castId.castLib;
+		d = sprite->getMemberOrPattern().castLib;
 		break;
 	case kTheMemberNum:
-		d = sprite->_castId.member;
+		d = sprite->getMemberOrPattern().member;
 		break;
 	case kTheConstraint:
 		d = (int)channel->_constraint;
@@ -2391,7 +2392,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 			d = sprite->_setDims.height();
 
 		// Later the size in the score counts only with the stretch
-		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member && !sprite->isQDShape())
+		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member)
 			d = 0;
 
 		// Fields and buttons whose size was not set: the text without its frame
@@ -2461,9 +2462,6 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheMovieTime:
 		d = channel->_movieTime;
-		break;
-	case kThePattern:
-		d = sprite->getPattern();
 		break;
 	case kThePuppet:
 		d = sprite->_puppet;
@@ -2548,6 +2546,10 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheType:
 		d = sprite->_spriteType;
+
+		// The more special types only exist in the score
+		if (g_director->getVersion() >= 500 && sprite->_isTypeOfCast)
+			d = sprite->_lingoType;
 		break;
 	case kTheTweened:	// D6
 		d = (sprite->_thickness & kTTweened) ? 1 : 0;
@@ -2572,7 +2574,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 			d = sprite->_setDims.width();
 
 		// Later the size in the score counts only with the stretch
-		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member && !sprite->isQDShape())
+		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member)
 			d = 0;
 
 		// Fields and buttons whose size was not set: the text without its frame
@@ -2596,6 +2598,12 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 static void setRecordedLineSize(const Score *score, Sprite *sprite) {
 	if (score->isRecording() && g_director->getVersion() < 700 && sprite->_cast && sprite->_cast->_type == kCastShape)
 		sprite->_thickness = (sprite->_thickness & ~kTThickness) | (((ShapeCastMember *)sprite->_cast)->_lineThickness & kTThickness);
+}
+
+// The type of the score only stays when there is no such member
+static void setSpriteTypeOfMember(Sprite *sprite) {
+	if (g_director->getVersion() >= 500 && sprite->_cast)
+		sprite->_lingoType = kCastMemberSprite;
 }
 
 void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
@@ -2707,13 +2715,27 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		{
 			CastMemberID targetMember = d.asMemberID();
 
-			if (targetMember != sprite->_castId || channel->isCleared()) {
+			if (targetMember != sprite->getMemberOrPattern() || channel->isCleared() || sprite->_spriteType == kInactiveSprite) {
 				channel->setCast(targetMember);
 				// Ensure the new sprite, whether larger or smaller, appears correctly on the screen
 				setRecordedLineSize(score, sprite);
 			}
+
+			setSpriteTypeOfMember(sprite);
 		}
 		break;
+
+	case kThePattern:
+		// Since D7 a shape stays one
+		if (g_director->getVersion() >= 700 && sprite->isQDShape()) {
+			sprite->_pattern = MAX(d.asMemberID().member, 0);
+			sprite->setAutoPuppet(kAPPattern, true);
+			channel->setDirty();
+			break;
+		}
+
+		// Else it is the same field
+		// fall through
 	case kTheCastNum:
 	case kTheCastLibNum:
 	case kTheMemberNum:
@@ -2729,7 +2751,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 				else if (castId.castLib == 1 && sprite->_castId.member && oldLib > 0)
 					castId.castLib = oldLib;
 			} else if (field == kTheCastLibNum) {
-				castId = CastMemberID(sprite->_castId.member, d.asInt());
+				castId = CastMemberID(sprite->getMemberOrPattern().member, d.asInt());
 				// An unknown one empties the sprite
 				if (g_director->getVersion() >= 700 && castId.castLib > 0 && !movie->getCasts()->contains(castId.castLib))
 					castId = CastMemberID(0, 0);
@@ -2749,10 +2771,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 			// Since Digital Video dimensions get clarified after loading,
 			// we enforce them here
-			if (castId != sprite->_castId || channel->isCleared() || (castMember && castMember->_type == kCastDigitalVideo)) {
+			if (castId != sprite->getMemberOrPattern() || channel->isCleared() || sprite->_spriteType == kInactiveSprite || (castMember && castMember->_type == kCastDigitalVideo)) {
 				channel->setCast(castId);
 				setRecordedLineSize(score, sprite);
 			}
+
+			setSpriteTypeOfMember(sprite);
 		}
 		break;
 	case kTheConstraint:
@@ -2964,14 +2988,6 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		} else
 			warning("Setting movieTime for non-digital video");
 		break;
-	case kThePattern:
-		if (d.asInt() != sprite->getPattern()) {
-			sprite->setPattern(d.asInt());
-			channel->setDirty();
-		}
-
-		sprite->setAutoPuppet(kAPPattern, true);
-		break;
 	case kThePuppet:
 		sprite->_puppet = (bool)d.asInt();
 		if (!d.asInt()) {
@@ -3054,8 +3070,18 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->setAutoPuppet(kAPTrails, true);
 		break;
 	case kTheType:
-		if (d.asInt() != sprite->_spriteType) {
-			sprite->_spriteType = static_cast<SpriteType>(d.asInt());
+		{
+			const bool isOfCast = g_director->getVersion() >= 500 && (sprite->_isTypeOfCast ? sprite->_lingoType : sprite->_spriteType) == kCastMemberSprite;
+
+			// Director 5 and 6 can only empty a sprite with a member
+			if (isOfCast ? d.asInt() == kCastMemberSprite || (d.asInt() && g_director->getVersion() < 700) : d.asInt() == sprite->_spriteType)
+				break;
+
+			const CastMemberID oldId = sprite->_castId;
+			sprite->setType(static_cast<SpriteType>(d.asInt()));
+			if (sprite->_castId != oldId)
+				sprite->setCast(sprite->_castId, false);
+
 			sprite->_isTypeOfCast = false;
 			channel->setDirty();
 		}

@@ -138,7 +138,9 @@ public:
 	bool checkSpriteType();
 
 	uint16 getPattern();
-	void setPattern(uint16 pattern);
+	// The original has one field for the member and the pattern of a shape without a member
+	void setType(SpriteType type);
+	CastMemberID getMemberOrPattern() const;
 
 	void setCast(CastMemberID memberID, bool replaceDims = true);
 	void setTypeOfCast();
@@ -151,7 +153,7 @@ public:
 	int getColorIndex(bool isBack) const;
 	Datum getColor(bool isBack) const;
 	void setColor(bool isBack, const ColorObject &color);
-	bool isQDShape();
+	bool isQDShape() const;
 	Graphics::Surface *getQDMatte();
 	void createQDMatte();
 	MacShape *getShape();
@@ -212,6 +214,7 @@ public:
 	bool _enabled;
 	SpriteType _spriteType;
 	bool _isTypeOfCast;	// The type comes from the member, not from the score
+	SpriteType _lingoType;	// In this case, the type for Lingo since D5: that of the score, or 16 after a change
 	byte _inkData;
 	InkType _ink;
 	bool _trails;
