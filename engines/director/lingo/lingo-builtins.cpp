@@ -2194,12 +2194,34 @@ void LB::b_sort(int nargs) {
 ///////////////////
 // Files
 ///////////////////
+// Desk accessories and resource files are for the Mac, up to Director 6
+static bool isRemovedCommand(int nargs) {
+	if (g_director->getVersion() < 700)
+		return false;
+	g_lingo->dropStack(nargs);
+	g_lingo->lingoError("Handler not defined");
+	return true;
+}
+
+// These two are still known afterwards: an error in Director 7, without any effect since 8
+static bool isRemovedResCommand(int nargs) {
+	if (g_director->getVersion() < 700 && g_director->getPlatform() != Common::kPlatformWindows)
+		return false;
+	g_lingo->dropStack(nargs);
+	if (g_director->getVersion() >= 700 && g_director->getVersion() < 800)
+		g_lingo->lingoError("Use of unsupported Lingo command");
+	return true;
+}
+
 void LB::b_closeDA(int nargs) {
 	// Ours end by themselves
+	isRemovedCommand(nargs);
 }
 
 void LB::b_closeResFile(int nargs) {
 	// closeResFile closes only resource files that were opened with openResFile.
+	if (isRemovedResCommand(nargs))
+		return;
 
 	if (nargs == 0) { // Close all open resource files
 		for (auto &it : g_director->_openResFiles)
@@ -2271,17 +2293,16 @@ void LB::b_open(int nargs) {
 }
 
 void LB::b_openDA(int nargs) {
+	if (isRemovedCommand(nargs))
+		return;
 	openDeskAccessory(g_lingo->pop().asString());
 }
 
 void LB::b_openResFile(int nargs) {
+	if (isRemovedResCommand(nargs))
+		return;
 	Datum d = g_lingo->pop();
 	Common::Path resPath(g_director->getCurrentWindow()->getCurrentPath() + d.asString(), g_director->_dirSeparator);
-
-	if (g_director->getPlatform() == Common::kPlatformWindows) {
- 		warning("STUB: BUILDBOT: b_openResFile(%s) on Windows", d.asString().c_str());
- 		return;
- 	}
 
 	if (!g_director->_allSeenResFiles.contains(resPath)) {
 		Common::SharedPtr<Archive> arch(new MacArchive());
@@ -2362,6 +2383,8 @@ void LB::b_setCallBack(int nargs) {
 }
 
 void LB::b_showResFile(int nargs) {
+	if (isRemovedCommand(nargs))
+		return;
 	if (nargs)
 		g_lingo->pop();
 	Common::String out;
