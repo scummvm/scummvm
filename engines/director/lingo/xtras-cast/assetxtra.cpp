@@ -1738,8 +1738,21 @@ void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &prop
 
 	Datum result;
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
-	if (!channel || !checkValue(propName, value, result))
+	if (!channel)
 		return;
+
+	const PropInfo *prop = findProp(_asset, propName);
+	const bool isShapeQuality = _asset->props == vectorShapeProps && prop->choices == qualities;	// Can only be read
+	if (isShapeQuality)
+		g_lingo->lingoError("Property not found: %s", propName.c_str());
+
+	if (isShapeQuality || !checkValue(propName, value, result)) {
+		// The old value is forgotten
+		if (prop->type != kPropSymbol)
+			return;
+
+		result = makeSymbol(prop->choices[0]);
+	}
 
 	getState(channel)->props[propName] = result;
 	if (propName.equalsIgnoreCase("originH") || propName.equalsIgnoreCase("originV"))
