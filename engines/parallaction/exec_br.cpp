@@ -302,11 +302,6 @@ static void swapZoneCommands(ZonePtr z, Location &loc,
 }
 
 DECLARE_COMMAND_OPCODE(swap) {
-	/*
-		TODO:
-		- change mouse pointer
-	*/
-
 	const char *newCharacterName = ctxt._cmd->_string.c_str();
 	AnimationPtr newCharacterAnimation = _vm->_location.findAnimation(newCharacterName);
 	if (!newCharacterAnimation) {
