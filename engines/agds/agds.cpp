@@ -611,7 +611,7 @@ Common::Error AGDSEngine::run() {
 				case Common::KEYCODE_TAB:
 					key = "tab";
 					break;
-				case Common::KEYCODE_f:
+				case Common::KEYCODE_g:
 					if (event.kbd.flags & Common::KBD_CTRL) {
 						_fastMode = !_fastMode;
 					}
