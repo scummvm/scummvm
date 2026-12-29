@@ -1099,19 +1099,33 @@ Common::String ScriptContext::formatFunctionList(const char *prefix) {
 static const struct {
 	const char *object;
 	const char *methods;
+	const char *props;	// Those which "the" has as well. Older ones are not here
 	uint16 version;
 } coreObjects[] = {
-	{ "_movie", nullptr, 1000 },
-	{ "_player", " windowPresent externalParamName externalParamValue flushInputEvents updateStage quit alert open setPref getPref appMinimize cursor installMenu ", 1000 },
-	{ "_sound", " channel beep puppetSound soundBusy ", 1000 },
-	{ "_mouse", "", 1000 },
-	{ "_key", " keyPressed ", 1000 },
-	{ "_system", " date getInstalledCharSets getSystemCharSet isCharSetInstalled restart shutDown ticks time ", 1000 },
-	{ "_global", " clearGlobals showGlobals ", 1000 },
+	{ "_movie", nullptr, " aboutInfo active3dRenderer activeCastLib actorList allowCustomCaching allowGraphicMenu allowSaveLocal allowTransportControl "
+		"allowVolumeControl allowZooming beepOn buttonStyle centerStage checkBoxAccess checkBoxType copyrightInfo displayTemplate editShortCutsEnabled "
+		"enableInkmodeLimitations exitLock fileFreeSize fileSize fixStageSize frame frameLabel framePalette frameScript frameSound1 frameSound2 "
+		"frameTempo frameTransition idleHandlerPeriod idleLoadMode idleLoadPeriod idleLoadTag idleReadChunkSize imageCompression imageQuality "
+		"keyboardFocusSprite lastChannel lastFrame movieAboutInfo movieCopyrightInfo movieFileFreeSize movieFileSize movieFileVersion "
+		"movieImageCompression movieImageQuality movieName moviePath movieXtraList name paletteMapping path pauseState preferred3dRenderer "
+		"preloadEventAbort score scoreSelection scriptExecutionStyle selection selEnd selStart stage timeoutList timer trace traceLoad traceLogFile "
+		"traceScript updateLock updateMovieEnabled useFastQuads window xtraList ", 1000 },
+	{ "_player", " windowPresent externalParamName externalParamValue flushInputEvents updateStage quit alert open setPref getPref appMinimize cursor installMenu ",
+		" activeWindow alertHook applicationName applicationPath currentSpriteNum digitalVideoTimeScale disableImagingTransformation "
+		"emulateMultiButtonMouse externalParamCount frontWindow inlineImeEnabled itemDelimiter lastClick lastEvent lastKey lastRoll netPresent "
+		"netThrottleTicks organizationName productName productVersion runMode safePlayer searchCurrentFolder searchPath searchPathList searchPaths "
+		"serialNumber switchColorDepth traceScript userName windowList xtraList xtras ", 1000 },
+	{ "_sound", " channel beep puppetSound soundBusy ", " soundDevice soundDeviceList soundEnabled soundKeepDevice soundLevel soundMixMedia ", 1000 },
+	{ "_mouse", "", " clickLoc clickOn doubleClick mouseChar mouseDown mouseH mouseItem mouseLine mouseLoc mouseMember mouseUp mouseV mouseWord "
+		"rightMouseDown rightMouseUp stillDown ", 1000 },
+	{ "_key", " keyPressed ", " commandDown controlDown key keyCode optionDown shiftDown ", 1000 },
+	{ "_system", " date getInstalledCharSets getSystemCharSet isCharSetInstalled restart shutDown ticks time ",
+		" colorDepth deskTopRectList environment environmentPropList freeBlock freeBytes memorySize milliSeconds randomSeed ", 1000 },
+	{ "_global", " clearGlobals showGlobals ", "", 1000 },
 	// For phones: without these sensors Director has zeros. registerGesture() of _touches is an error there
-	{ "_accelerometer", "", 1200 },
-	{ "_gyroscope", "", 1200 },
-	{ "_touches", "", 1200 }
+	{ "_accelerometer", "", "", 1200 },
+	{ "_gyroscope", "", "", 1200 },
+	{ "_touches", "", "", 1200 }
 };
 
 static bool isInList(const char *list, const Common::String &name) {
@@ -1318,7 +1332,7 @@ static const struct {
 	uint16 version;
 } coreSettings[] = {
 	{ "_movie", "enableFlashLingo", 1, false, 1000 },
-	{ "_movie", "enableSecurityDialog", 0, false, 1000 },
+	{ "_movie", "enableSecurityDialog", 0, false, 1150 },
 	{ "_movie", "stereoscopyParallaxDiff", 0, true, 1200 },
 	{ "_player", "debugPlaybackEnabled", 0, false, 1000 }
 };
@@ -1345,8 +1359,12 @@ static const char *getCoreReadOnly(const Common::String &object) {
 }
 
 bool CoreObject::hasProp(const Common::String &propName) {
-	return _name == "_global" || findCoreSetting(_name, propName) != -1 || isInList(getCoreReadOnly(_name), propName) ||
-		g_lingo->_theEntities.contains(getCoreEntity(_name, propName));
+	if (_name == "_global" || findCoreSetting(_name, propName) != -1 || isInList(getCoreReadOnly(_name), propName))
+		return true;
+	for (const auto &it : coreObjects)
+		if (_name == it.object)
+			return isInList(it.props, propName) && g_lingo->_theEntities.contains(getCoreEntity(_name, propName));
+	return false;
 }
 
 Datum CoreObject::getProp(const Common::String &propName) {
