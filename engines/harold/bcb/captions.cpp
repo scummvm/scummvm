@@ -37,9 +37,10 @@
 
 namespace BCB {
 
-static const StaticRect kTitleCaptionTextRect = {120, 308, 520, 384};
-static const StaticRect kMainSceneCaptionTextRect = {16, 256, 416, 332};
-static const StaticRect kMapSubmodeCaptionTextRect = {120, 256, 520, 320};
+static const StaticRect kTitleCaptionTextRect = {120, 312, 520, 352};
+static const StaticRect kTitleCaptionBackingRect = {120, 312, 520, 362};
+static const StaticRect kMainSceneCaptionTextRect = {48, 260, 384, 300};
+static const StaticRect kMapSubmodeCaptionTextRect = {152, 268, 488, 308};
 
 
 void BCBEngine::initializeSubtitleSearchPaths() {
@@ -399,6 +400,11 @@ Common::Rect BCBEngine::drawCaption(Graphics::ManagedSurface &target, const Comm
 	if (!font && !_sjisFont)
 		return Common::Rect();
 
+	const int kMinSrtWidth = 352;
+	if (srt && rect.width() < kMinSrtWidth) {
+		rect.left -= (kMinSrtWidth - rect.width()) / 2;
+		rect.right = rect.left + kMinSrtWidth;
+	}
 	Graphics::Surface screen = target.surfacePtr()->getSubArea(rect);
 	if (font && large) {
 		_captionRenderer.draw(screen, text, *font, *large, shadow, !_cinematicFrame.isEmpty());
@@ -480,6 +486,8 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 			rect = kMapSubmodeCaptionTextRect;
 		if (!rect.isEmpty()) {
 			_activeCaptionBackingRect = drawCaption(*_screen, _timedCaptionTextSjis, _timedCaptionText, rect, _movieSrtLoaded, shadow);
+			if (_currentDisplayState == kDisplayTitle)
+				_activeCaptionBackingRect.extend(kTitleCaptionBackingRect);
 		}
 	}
 
@@ -502,7 +510,7 @@ void BCBEngine::restoreActiveCaptionBackingRect() {
 	}
 
 	if (_currentDisplayState == kDisplayTitle) {
-		restoreCaptionBackingRect(kTitleCaptionTextRect);
+		restoreCaptionBackingRect(kTitleCaptionBackingRect);
 	} else if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) {
 		restoreCaptionBackingRect(kMainSceneCaptionTextRect);
 	} else if (_currentDisplayState == kDisplayMapReplay) {

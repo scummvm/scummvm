@@ -683,36 +683,39 @@ void alphaCompositeRgbaLayer(Graphics::Surface &target, const Graphics::Surface 
 
 void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow, bool cinematic) {
 	const int scale = 4;
-	const int margin = 3;
-	const int availableWidth = target.w - 2 * margin;
-	const int availableHeight = target.h - 2 * margin;
-	const int step = MAX(large.getFontHeight(), font.getFontHeight() * scale);
+	int width = target.w * scale;
+	int height = target.h * scale;
+	int lineStep = MAX<int>(font.getFontHeight() - 2, 1) * scale;
+	int y = 0;
 	Common::Array<Common::U32String> lines;
-	int textWidth = 0;
 	for (uint start = 0; start < text.size();) {
 		uint end = start;
 		while (end < text.size() && text[end] != '\n')
 			++end;
 		lines.push_back(text.substr(start, end - start));
-		textWidth = MAX(textWidth, large.getStringWidth(lines.back()));
 		start = end + 1;
 	}
 	if (lines.empty())
 		return;
-	const int textHeight = large.getFontHeight() + (lines.size() - 1) * step;
-	const int fitWidth = (textWidth * target.h + availableWidth - 1) / availableWidth;
-	const int fitHeight = (textHeight * target.h + availableHeight - 1) / availableHeight;
-	int height = MAX<int>(target.h * scale, fitHeight);
+
 	if (cinematic) {
+		const int margin = 3;
+		const int availableWidth = target.w - 2 * margin;
+		int textWidth = 0;
+		for (const auto &line : lines)
+			textWidth = MAX(textWidth, large.getStringWidth(line));
+		const int fitWidth = (textWidth * target.h + availableWidth - 1) / availableWidth;
+		const int step = MAX(large.getFontHeight(), font.getFontHeight() * scale);
 		// Share the two-line caption's padding equally between rows.
 		const int rowHeight = target.h / lines.size();
 		const int typeHeight = MAX(1, rowHeight - margin);
 		height = ((step * rowHeight + typeHeight / 2) / typeHeight) * lines.size();
+		height = MIN<int>(target.h * scale * 2, MAX(height, fitWidth));
+		width = (target.w * height + target.h - 1) / target.h;
+		lineStep = height / lines.size();
+		y = MAX(0, (height - large.getFontHeight() - ((int)lines.size() - 1) * lineStep) / 2);
 	}
-	height = MIN<int>(target.h * scale * 2, MAX(height, fitWidth));
-	const int width = (target.w * height + target.h - 1) / target.h;
-	const int lineStep = cinematic ? height / lines.size() : step;
-	int y = MAX(0, (height - large.getFontHeight() - ((int)lines.size() - 1) * lineStep) / 2);
+
 	if (_scaled.w != target.w || _scaled.h != target.h || _layer.w != width || _layer.h != height) {
 		const Graphics::PixelFormat rgba = Graphics::PixelFormat::createFormatRGBA32();
 		_layer.create(width, height, rgba);
@@ -724,6 +727,8 @@ void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &t
 
 	_layer.clear(0);
 	for (const auto &line : lines) {
+		if (y >= height)
+			break;
 		large.drawAlphaString(_layer.surfacePtr(), line, 0, y, _layer.w, 0xffffffff, Graphics::kTextAlignCenter);
 		y += lineStep;
 	}

@@ -226,9 +226,10 @@ bool CinemaViewer::drawCaptions() {
 	if (text.empty())
 		return true;
 	const Common::Point movie = movieOrigin();
-	const int left = movie.x;
+	const int left = movie.x + (400 - 336) / 2;
 	const int top = movie.y + 208;
-	const Common::Rect rect(left, top, left + 400, top + 76);
+	// Leave room below the original text origin for Korean glyphs and shadows.
+	const Common::Rect rect(left, top, left + 336, top + 76);
 	_captionBackingRect = _engine.drawCaption(_canvas, Common::String(), text, rect, _srtLoaded, true);
 	return true;
 }

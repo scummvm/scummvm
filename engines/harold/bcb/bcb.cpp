@@ -40,7 +40,8 @@
 namespace BCB {
 
 GameScreen::GameScreen() {
-	_display.clear(_display.format.RGBToColor(0, 0, 0));
+	if (_display.w > 640)
+		_display.clear(_display.format.RGBToColor(0, 0, 0));
 	setWide(false);
 }
 
