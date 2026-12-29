@@ -78,6 +78,49 @@ public:
 		TS_ASSERT(!decoder.hasPalette());
 	}
 
+
+
+
+
+	void test_line() {
+		// From 0,0 to 10,4. The step belongs to the lower row. Then one with 45 degrees
+		static const byte opcodes[] = { 0x20, 0, 0, 0, 0, 0, 4, 0, 10, 0xff };
+		static const int ends[] = { 0, 3, 5, 8, 10 };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(count(decoder, 1), 11);
+		for (int y = 0; y < 5; y++) {
+			TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(ends[y], y), 1u);
+			TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(ends[y] + 1, y), 0u);
+		}
+
+		static const byte diagonal[] = { 0x20, 0, 0, 0, 4, 0, 4, 0, 0, 0xff };
+		Image::PICTDecoder other;
+		TS_ASSERT(decode(other, diagonal, sizeof(diagonal)));
+		TS_ASSERT_EQUALS(count(other, 1), 5);
+		for (int y = 0; y < 5; y++)
+			TS_ASSERT_EQUALS(other.getSurface()->getPixel(4 - y, y), 1u);
+	}
+
+	void test_arc() {
+		// The first quarter of a circle, then the one after it
+		static const byte opcodes[] = { 0x61, 0, 0, 0, 0, 0, 10, 0, 10, 0, 0, 0, 90, 0xff };
+		static const byte second[] = { 0x61, 0, 0, 0, 0, 0, 10, 0, 10, 0, 90, 0, 90, 0xff };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(5, 4), 1u);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(4, 4), 0u);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(5, 5), 0u);
+		const int quarter = count(decoder, 1);
+
+		Image::PICTDecoder next;
+		TS_ASSERT(decode(next, second, sizeof(second)));
+		TS_ASSERT_EQUALS(next.getSurface()->getPixel(5, 5), 1u);
+		TS_ASSERT_EQUALS(next.getSurface()->getPixel(5, 4), 0u);
+		TS_ASSERT_EQUALS(count(next, 1), quarter);
+	}
+
+
 	void test_broken() {
 		static const byte opcodes[] = { 0x71, 0xff, 0xff, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 0, 0, 0xa1, 0, 0, 0xff, 0xff };
 		for (uint i = 0; i <= sizeof(opcodes); i++) {

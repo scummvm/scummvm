@@ -29,7 +29,6 @@
 #include "common/substream.h"
 #include "common/textconsole.h"
 #include "graphics/macgui/macfontmanager.h"
-#include "graphics/primitives.h"
 #include "graphics/surface.h"
 
 namespace Image {
@@ -1091,21 +1090,34 @@ void PICTDecoder::paintMask(const Pattern &pattern, uint mode) {
 	_maskRect = Common::Rect();
 }
 
-// The pen hangs to the right and below the points of a line
-class PICTDecoder::Pen : public Graphics::Primitives {
-public:
-	Pen(PICTDecoder &decoder) : _decoder(decoder) {}
-
-	void drawPoint(int x, int y, uint32 color, void *data) override {
-		_decoder.fillMask(x, y, x + _decoder._penSize.x, y + _decoder._penSize.y);
+// The pen hangs to the right and below the points of a line. Like in QuickDraw a row gets the pixel at the middle
+// of its part of the line. In flat lines it gets the pixels up to the step, which belongs to the lower row
+void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end) {
+	int x1 = start.x - _frame.left, y1 = start.y - _frame.top, x2 = end.x - _frame.left, y2 = end.y - _frame.top;
+	if (y1 > y2) {
+		SWAP(x1, x2);
+		SWAP(y1, y2);
+	}
+	const int left = MIN(x1, x2), right = MAX(x1, x2);
+	if (y1 == y2) {
+		fillMask(left, y1, right + _penSize.x, y1 + _penSize.y);
+		return;
 	}
 
-private:
-	PICTDecoder &_decoder;
-};
-
-void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end) {
-	Pen(*this).drawLine(start.x - _frame.left, start.y - _frame.top, end.x - _frame.left, end.y - _frame.top, 0, nullptr);
+	const int64 slope = (int64)(x2 - x1) * 65536 / (y2 - y1);
+	const int64 half = slope >> 1;
+	for (int y = MAX(y1, -_penSize.y); y <= MIN<int>(y2, _outputSurface->h - 1); y++) {
+		const int64 middle = (int64)x1 * 65536 + 32768 + slope * (y - y1);
+		int from = (middle + half) >> 16, to = from;
+		if (slope >= 65536) {
+			from = (middle - half) >> 16;
+			to--;
+		} else if (slope < -65536) {
+			from++;
+			to = (middle - half) >> 16;
+		}
+		fillMask(MAX(from, left), y, MIN(to, right) + _penSize.x, y + _penSize.y);
+	}
 }
 
 // Draws the last rectangle with corners of an oval of the given size. If this is as large as the rectangle, it is an oval.
@@ -1119,9 +1131,19 @@ void PICTDecoder::drawRoundRect(const Common::Point &ovalSize, bool isFrame) {
 	// A frame is what the pen leaves when the inside is cut out
 	for (int i = 0; i < (isFrame ? 2 : 1); i++) {
 		for (int y = MAX(top, 0); y < MIN<int>(bottom, _outputSurface->h); y++) {
-			// Distance of the middle of the row to the straight part, from 0 to 1
-			const double distance = (ovalWidth > 0 && ovalHeight > 0) ? 1 - 2 * MIN(y - top + 0.5, bottom - y - 0.5) / ovalHeight : 0;
-			const int inset = (distance > 0) ? (int)(ovalWidth / 2.0 * (1 - sqrt(1 - distance * distance)) + 0.5) : 0;
+			// Twice the distance of the middle of the row to the middle of the oval, if the row has corners
+			const int row = MIN(y - top, bottom - 1 - y);
+			const double distance = ovalHeight - 1 - 2 * row;
+			int inset = 0;
+			if (ovalWidth > 0 && distance > 0) {
+				// QuickDraw takes the pixels whose middle is in the oval, and a little more
+				const double limit = ((double)ovalHeight * ovalHeight - distance * distance + 1) * ovalWidth * ovalWidth;
+				inset = (int)(ovalWidth / 2.0 * (1 - sqrt(1 - distance * distance / ((double)ovalHeight * ovalHeight))));
+				inset = MAX(inset - 1, 0);
+				for (double x = ovalWidth - 1 - 2 * inset; x > 0 && x * x * ovalHeight * ovalHeight > limit; x -= 2)
+					inset++;
+			}
+
 			fillMask(left + inset, y, right - inset, y + 1, !i);
 		}
 
@@ -1136,22 +1158,52 @@ void PICTDecoder::drawRoundRect(const Common::Point &ovalSize, bool isFrame) {
 
 // Leaves only the part of an oval between two angles, which start at the top and go clockwise.
 // 45 degrees are always at the corner of the rectangle
+// and the edges go through its middle in whole pixels
 void PICTDecoder::cutArc() {
 	const Common::Rect rect = toSurface(_lastRect);
-	const int start = (_arcAngle < 0) ? _startAngle + _arcAngle : _startAngle;
-	const int angle = ABS<int>(_arcAngle);
-	if (angle >= 360)
+	int start = ((_arcAngle < 0) ? _startAngle + _arcAngle : _startAngle) % 360;
+	if (start < 0)
+		start += 360;
+	const int end = start + ABS<int>(_arcAngle);
+	if (end - start >= 360 || rect.isEmpty())
 		return;
 
+	const int middleX = rect.left + (rect.right - rect.left) / 2;
+	const int middleY = rect.top + (rect.bottom - rect.top) / 2;
+	const int64 ratio = (int64)(rect.right - rect.left) * 65536 / (rect.bottom - rect.top);	// 16.16 like in QuickDraw
 	for (int y = _maskRect.top; y < _maskRect.bottom; y++) {
+		byte *mask = &_mask[y * _outputSurface->w];
+
+		// Half of the oval, 180 degrees around the top or the bottom. The arc can begin and end in the same one.
+		// Clockwise is to the left in the lower half
+		const bool isUpper = y < middleY;
+		int left[3], right[3], count = 0;
+		for (int center = isUpper ? 0 : 180; center - 90 < end; center += 360) {
+			const int from = MAX(start, center - 90) - center, to = MIN(end, center + 90) - center;
+			if (from >= to)
+				continue;
+
+			int edges[2];
+			for (int i = 0; i < 2; i++) {
+				const int angle = i ? to : from;
+				if (ABS(angle) == 90) {
+					edges[i] = (angle < 0) == isUpper ? _maskRect.left : _maskRect.right;
+				} else {
+					const int64 slope = ((int64)floor(tan(angle * M_PI / 180) * 65536 + 0.5) * ratio + 0x8000) >> 16;
+					edges[i] = (int)CLIP<int64>(middleX + ((slope * (middleY - y)) >> 16), _maskRect.left, _maskRect.right);
+				}
+			}
+
+			left[count] = edges[isUpper ? 0 : 1];
+			right[count++] = edges[isUpper ? 1 : 0];
+		}
+
 		for (int x = _maskRect.left; x < _maskRect.right; x++) {
-			const double dx = (2 * (x - rect.left) + 1.0) / (rect.right - rect.left) - 1;
-			const double dy = (2 * (y - rect.top) + 1.0) / (rect.bottom - rect.top) - 1;
-			double offset = fmod(atan2(dx, -dy) * 180 / M_PI - start, 360);
-			if (offset < 0)
-				offset += 360;
-			if (offset >= angle)
-				_mask[y * _outputSurface->w + x] = 0;
+			bool isInside = false;
+			for (int i = 0; i < count; i++)
+				isInside |= x >= left[i] && x < right[i];
+			if (!isInside)
+				mask[x] = 0;
 		}
 	}
 }
@@ -1168,15 +1220,25 @@ void PICTDecoder::drawPolygon(bool isFrame) {
 
 	// The edges are at the middle of the rows. Unlike in Graphics::Primitives,
 	// the pixels to the right and below of the last point do not belong to the polygon
+	Common::Array<Common::Point> points;
+	for (const Common::Point &point : _lastPolygon)
+		points.push_back(Common::Point(point.x - _frame.left, point.y - _frame.top));
+
 	Common::Array<int> nodes;
 	for (int y = 0; y < _outputSurface->h; y++) {
 		nodes.clear();
-		for (uint i = 0; i < _lastPolygon.size(); i++) {
-			const Common::Point &a = _lastPolygon[i];
-			const Common::Point &b = _lastPolygon[(i + 1) % _lastPolygon.size()];
-			const int row = y + _frame.top;
-			if ((a.y <= row) != (b.y <= row))
-				nodes.push_back((int)floor(a.x + (row + 0.5 - a.y) * (b.x - a.x) / (b.y - a.y) + 0.5) - _frame.left);
+
+		for (uint i = 0; i < points.size(); i++) {
+			Common::Point a = points[i], b = points[(i + 1) % points.size()];
+			if (a.y > b.y)
+				SWAP(a, b);
+			if (y < a.y || y >= b.y)
+				continue;
+
+			// QuickDraw takes the next row for the steep edges which go to the right, and one more pixel for the flat ones to the left
+			const int64 slope = (int64)(b.x - a.x) * 65536 / (b.y - a.y);
+			const int64 offset = (slope >> 1) + ((slope > 0 && slope < 65536) ? slope : (slope < -65536) ? 65536 : 0);
+			nodes.push_back((int)(((int64)a.x * 65536 + 32768 + slope * (y - a.y) + offset) >> 16));
 		}
 
 		Common::sort(nodes.begin(), nodes.end());

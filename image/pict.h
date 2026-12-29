@@ -163,7 +163,6 @@ private:
 	void decodeCompressedQuickTime(Common::SeekableReadStream &stream);
 
 	// Drawing
-	class Pen;
 	Common::Rect toSurface(const Common::Rect &rect) const;
 	bool prepareSurface();
 	void createPalette();
