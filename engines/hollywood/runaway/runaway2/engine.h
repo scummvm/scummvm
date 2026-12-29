@@ -352,6 +352,7 @@ private:
 	void endHandover();
 	void advanceArchibald();
 	void advanceTowerRoof();
+	void updateTowerRoofBackground();
 	void updateTowerDialogue(uint elapsed);
 	void inspectChapterFour(Item item);
 	void tryChainsawItem(Flag tried, uint line, uint variant = 0);

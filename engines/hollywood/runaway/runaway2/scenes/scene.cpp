@@ -128,7 +128,7 @@ bool RunawayEngine::loadGraphics() {
 	static const Bank tower[] = {{4, patch}, {5, mask}, {7, mask}, {8, mask}, {15, anim},
 		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}, {27, packed}, {28, packed},
 		{29, packed}, {30, packed}, {31, packed}};
-	static const Bank roof[] = {{4, mask}, {5, mask}, {6, anim}, {12, mask}, {13, patch}, {16, patch},
+	static const Bank roof[] = {{4, mask}, {5, mask}, {6, anim}, {8, anim}, {12, mask}, {13, patch}, {16, patch},
 		{17, patch}, {18, patch}, {19, mask}, {20, patch}, {21, patch}};
 	static const Bank towerCabin[] = {{6, anim}, {15, mask}, {16, patch}, {17, patch},
 		{18, patch}, {19, mask}, {20, anim}, {24, patch}, {25, patch}, {26, mask}, {29, anim}, {31, patch}};
@@ -592,6 +592,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_audio.roomSound();
 	if (_room->id == kBeach)
 		initBeach();
+	if (_room->id == kTowerRoof)
+		updateTowerRoofBackground();
 	if (_room->id == kBronco && (flag(kKnifeRiding) || flag(kJoshuaHelping)))
 		_audio.playMusic(flag(kKnifeRiding) ? 13 : 20);
 	if (!restore)
@@ -627,7 +629,8 @@ void RunawayEngine::enter(uint entry) {
 		enterChapterFour(entry);
 	else
 		enterChapterOne(entry);
-	_walk.reset(_position, frame);
+	if (!_walk.active())
+		_walk.reset(_position, frame);
 	updateCamera();
 }
 

@@ -67,6 +67,7 @@ public:
 	static const uint kFrameDuration = 60;
 	explicit RunawayWalkPath(Common::Point position = Common::Point()) : _position(position) {}
 	void reset(Common::Point position, byte frame = 0);
+	void startInPlace(Common::Point position, byte facing, const byte *frames, uint count);
 	void clear();
 	void findPath(const RunawayWalkMap &map, Common::Point target);
 	void setTarget(Common::Point target);

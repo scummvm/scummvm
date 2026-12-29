@@ -688,6 +688,8 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
+	if (_room->id == kTowerRoof && (index == 62 || index == 64))
+		return playAt(index, 400, 0, 400, index == 62 ? 179 : 255);
 	if (_room->id == kTank && index == 61)
 		return playAt(index, _listener.x, _listener.y, 0, 230);
 	if (_room->id == kLaunch && (index == 97 || index == 98 || index == 100)) {

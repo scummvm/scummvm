@@ -380,9 +380,13 @@ void RunawayEngine::enterTowerCabin(uint entry) {
 			setFlag(kEnteredTower);
 		}
 	} else if (entry == 2052) {
+		static const byte steps[] = {3, 15, 16, 0, 0, 0, 0};
 		_position = Common::Point(648, 469);
 		_facing = 5;
-		effect(64);
+		_overlayFrame = 20;
+		_audio.playEffect(64);
+		_walk.startInPlace(_position, _facing, steps, ARRAYSIZE(steps));
+		waitForWalk();
 	}
 }
 
@@ -392,11 +396,12 @@ void RunawayEngine::drawTowerCabin() {
 	const bool mat = has(kBambooMat) || flag(kDeliveredMat);
 	if (flag(kTookSaw)) drawGraphic(17);
 	if (flag(kTookStick)) drawGraphic(18);
-	if (flag(kTookBottle)) drawGraphic(16);
 	const bool closing = anim == 6 || anim == 20;
-	uint door = 0;
-	if (anim == 12 || closing)
-		door = MIN<uint>(26, frame);
+	uint door = _overlayFrame;
+	if (anim == 12)
+		door = frame > 9 ? frame - 9 : 0;
+	else if (closing)
+		door = frame;
 	else if (anim == 22 && frame > 20)
 		door = MIN<uint>(19, frame - 20);
 	drawGraphic(mat ? 20 : 6, door);
@@ -429,11 +434,17 @@ void RunawayEngine::drawTowerCabin() {
 		drawGraphic(24);
 		drawActor();
 	}
-	if (anim != 8 && anim != 10) {
+	const bool ladder = anim == 8 || anim == 10;
+	if (!ladder)
 		drawGraphic(31);
-		drawGraphic(flag(kTookBottle) ? 26 : 19);
+	if (anim == 27 || anim == 22 || closing)
+		drawGraphic(26);
+	// The trunk mask also restores the bottle shelf from the background.
+	drawGraphic(19);
+	if (flag(kTookBottle))
+		drawGraphic(16);
+	if (!ladder)
 		drawGraphic(15);
-	}
 }
 
 } // End of namespace Runaway2

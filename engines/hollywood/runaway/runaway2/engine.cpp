@@ -536,6 +536,8 @@ void RunawayEngine::nextCommand() {
 				_roomTimer = 0;
 			if (cmd.value == kTookLeaf)
 				_graphics[18].draw(_background, Common::Point());
+			if (_room->id == kTowerRoof && (cmd.value == kTriedLamp || cmd.value == kTookTube || cmd.value == kTookBleach))
+				updateTowerRoofBackground();
 			if ((cmd.value == kCubeOpen || cmd.value == kPlacedMarbles) && _room->id == kBallRoom) {
 				if (!loadBackground(backgroundChunk()) || (cmd.value == kCubeOpen && !loadWalkMap(_archive, flag(kCubeOpen) ? 5 : 1))) {
 					_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 ball room");
@@ -677,6 +679,11 @@ void RunawayEngine::nextCommand() {
 		case kEnter:
 			if (!enterScene(cmd.value)) {
 				_error = Common::Error(Common::kReadingFailed, Common::String::format("Cannot load Runaway 2 scene %u", cmd.value));
+				return;
+			}
+			if (_walk.active()) {
+				// Don't count the room load against the first steps of an entrance.
+				_lastTick = _system->getMillis();
 				return;
 			}
 			break;
@@ -846,7 +853,13 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		case kRiver: advanceRiver(); break;
 		case kLake: advanceLake(); break;
 		case kTower: advanceArchibald(); break;
-		case kTowerRoof: advanceTowerRoof(); break;
+		case kTowerRoof: case kTowerCabin:
+			if (_room->id == kTowerRoof)
+				advanceTowerRoof();
+			// The door closes on the room timer while Brian finishes his stride.
+			if (_overlayFrame)
+				_overlayFrame = (_overlayFrame + 1) % (_room->id == kTowerRoof ? 30 : 27);
+			break;
 		case kSimonsHouse: advanceHouseCamera(); break;
 		case kOutside:
 			if (_overlayFrame && ++_overlayFrame >= 40)

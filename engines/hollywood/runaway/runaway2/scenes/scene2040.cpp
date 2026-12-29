@@ -188,8 +188,9 @@ bool performRoofAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kTriedLamp)) {
 			vm.say(17);
 			vm.approach(487, 428, 0);
-			vm.animate(14, 0, 39);
+			vm.animate(14, 0, 24);
 			vm.changeFlag(kTriedLamp);
+			vm.animate(14, 25, 39);
 			vm.say(17, 1);
 		} else {
 			vm.say(17, vm.flag(kTriedLamp) == 1 ? 2 : 3);
@@ -305,13 +306,18 @@ void RunawayEngine::enterTower(uint entry) {
 		_facing = 7;
 		approach(568, 835, 7);
 		break;
-	case 2049:
+	case 2049: {
+		static const byte steps[] = {1, 2, 3, 15, 16, 0, 0, 0, 0};
 		setFlag(kVisitedRoof);
 		_position = Common::Point(381, 465);
 		_facing = 5;
-		effect(64);
-		animate(8, 0, 29);
+		_npcFrame = 66;
+		_overlayFrame = 21;
+		_audio.playEffect(64);
+		_walk.startInPlace(_position, _facing, steps, ARRAYSIZE(steps));
+		waitForWalk();
 		break;
+	}
 	}
 }
 
@@ -500,17 +506,17 @@ void RunawayEngine::talkToArchibald(const Topic &topic) {
 }
 
 void RunawayEngine::advanceTowerRoof() {
-	if (!_overlayFrame) {
+	if (!_npcFrame) {
 		if (!randomVariant(30)) {
 			_audio.playEffect(65);
-			_overlayFrame = 1;
+			_npcFrame = 1;
 		}
-	} else if (_overlayFrame == 75 && randomVariant(10)) {
-		_overlayFrame = 61;
+	} else if (_npcFrame == 75 && randomVariant(10)) {
+		_npcFrame = 61;
 	} else {
-		if (_overlayFrame == 120)
+		if (_npcFrame == 120)
 			_audio.playEffect(66);
-		_overlayFrame = (_overlayFrame + 1) % 136;
+		_npcFrame = (_npcFrame + 1) % 136;
 	}
 }
 
@@ -570,24 +576,32 @@ void RunawayEngine::advanceArchibald() {
 	}
 }
 
+void RunawayEngine::updateTowerRoofBackground() {
+	// The doorframe and railing masks copy their pixels from the room background.
+	if (flag(kTookTube))
+		_graphics[13].draw(_background, Common::Point());
+	if (flag(kTriedLamp)) {
+		_graphics[16].draw(_background, Common::Point());
+		if (!flag(kTookTube))
+			_graphics[17].draw(_background, Common::Point());
+		_graphics[flag(kTookBleach) ? 20 : 21].draw(_background, Common::Point());
+	} else if (flag(kTookBleach)) {
+		_graphics[18].draw(_background, Common::Point());
+	}
+}
+
 void RunawayEngine::drawTower() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (_room->id == kTowerRoof) {
-		drawGraphic(6, _overlayFrame);
-		if (flag(kTookTube))
-			drawGraphic(13);
-		if (flag(kTriedLamp) || (anim == 14 && frame >= 25)) {
-			drawGraphic(16);
-			if (!flag(kTookTube))
-				drawGraphic(17);
-			drawGraphic(flag(kTookBleach) ? 20 : 21);
-		} else if (flag(kTookBleach)) {
-			drawGraphic(18);
-		}
+		const uint door = anim == 10 ? MAX<int>(0, (int)frame - 5) : _overlayFrame;
+		drawGraphic(8, door);
+		drawGraphic(6, _npcFrame);
 		drawActor();
+		if (anim == 10 && frame >= 8)
+			drawGraphic(12);
 		drawGraphic(5);
-		if (!flag(kTookBleach))
+		if (anim != 10 && anim != 14 && !flag(kTookBleach))
 			drawGraphic(19);
 		return;
 	}

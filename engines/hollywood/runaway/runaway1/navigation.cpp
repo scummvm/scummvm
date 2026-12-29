@@ -224,6 +224,13 @@ void RunawayWalkPath::reset(Common::Point position, byte frame) {
 	_frame = frame;
 }
 
+void RunawayWalkPath::startInPlace(Common::Point position, byte facing, const byte *frames, uint count) {
+	assert(count);
+	reset(position, frames[0]);
+	for (uint i = 1; i < count; ++i)
+		_steps.push_back(Step(position, facing, frames[i]));
+}
+
 void RunawayWalkPath::clear() {
 	_waypoints.clear();
 	_steps.clear();
