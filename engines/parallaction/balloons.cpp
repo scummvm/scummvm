@@ -254,6 +254,7 @@ class BalloonManager_ns : public BalloonManager {
 	struct Balloon {
 		Common::Rect outerBox;
 		Common::Rect innerBox;
+		Common::Rect textBox;	// cleared to change the text
 		Graphics::Surface *surface;
 		GfxObj	*obj;
 	} _intBalloons[5];
@@ -261,6 +262,7 @@ class BalloonManager_ns : public BalloonManager {
 	uint	_numBalloons;
 
 	int createBalloon(int16 w, int16 h, int16 winding, uint16 borderThickness);
+	void drawAmigaBalloon(Balloon *balloon, int16 w, int16 h, int16 winding);
 	Balloon *getBalloon(uint id);
 
 	StringWriter_NS _sw;
@@ -296,12 +298,63 @@ BalloonManager_ns::Balloon* BalloonManager_ns::getBalloon(uint id) {
 	return &_intBalloons[id];
 }
 
+// Balloons of the Amiga version: a polygon with cut corners, the tail is part
+// of its outline (Adventure at 0x11cb6)
+static const int kAmigaCornerSize = 5;
+static const int kAmigaTailLeft = 25;
+static const int kAmigaTailRight = 35;
+static const int kAmigaTailHeight = 10;
+static const int kAmigaTailTipLeft = 15;
+static const int kAmigaTailTipRight = 45;
+
+void BalloonManager_ns::drawAmigaBalloon(Balloon *balloon, int16 w, int16 h, int16 winding) {
+	// the questions told by the narrator (winding 16) have no tail
+	const bool hasTail = winding == 0 || winding == 1;
+	const int tipX = !hasTail ? kAmigaTailLeft : winding ? kAmigaTailTipLeft : kAmigaTailTipRight;
+	const int tipY = hasTail ? h + kAmigaTailHeight : h;
+
+	const int x[] = {
+		kAmigaCornerSize, w - kAmigaCornerSize, w, w, w - kAmigaCornerSize,
+		kAmigaTailRight, tipX, kAmigaTailLeft, kAmigaCornerSize, 0, 0
+	};
+	const int y[] = {
+		0, 0, kAmigaCornerSize, h - kAmigaCornerSize, h,
+		h, tipY, h, h, h - kAmigaCornerSize, kAmigaCornerSize
+	};
+
+	// the tail can be wider than a short text
+	Common::Rect box(MAX<int>(w, kAmigaTailTipRight) + 1, h + kAmigaTailHeight + 1);
+	balloon->surface = new Graphics::Surface;
+	balloon->surface->create(box.width(), box.height(), Graphics::PixelFormat::createFormatCLUT8());
+	balloon->surface->fillRect(box, BALLOON_TRANSPARENT_COLOR_NS);
+
+	balloon->surface->drawPolygonScan(x, y, ARRAYSIZE(x), box, 1);
+	for (uint i = 0, j = ARRAYSIZE(x) - 1; i < ARRAYSIZE(x); j = i++)
+		balloon->surface->drawLine(x[j], y[j], x[i], y[i], 0);
+
+	balloon->outerBox = Common::Rect(w, h);
+	balloon->innerBox = Common::Rect(1, 1, w, h);
+	balloon->textBox = Common::Rect(kAmigaCornerSize, 1, w - kAmigaCornerSize, h);
+}
+
+// added by the DOS version only (ADV.EXE at 0xeb61)
+static const int kDosExtraWidth = 5;
+
 int BalloonManager_ns::createBalloon(int16 w, int16 h, int16 winding, uint16 borderThickness) {
 	assert(_numBalloons < 5);
 
 	int id = _numBalloons;
 
 	Balloon *balloon = &_intBalloons[id];
+
+	if (_vm->getPlatform() == Common::kPlatformAmiga && winding != -1) {
+		drawAmigaBalloon(balloon, w, h, winding);
+		_numBalloons++;
+		return id;
+	}
+
+	if (winding != -1)
+		w += kDosExtraWidth;
 
 	int16 real_h = (winding == -1) ? h : h + 9;
 	balloon->surface = new Graphics::Surface;
@@ -315,10 +368,10 @@ int BalloonManager_ns::createBalloon(int16 w, int16 h, int16 winding, uint16 bor
 	r.grow(-borderThickness);
 	balloon->surface->fillRect(r, 1);
 	balloon->innerBox = r;
+	balloon->textBox = r;
 
 	if (winding != -1) {
 		// draws tail
-		// TODO: this bitmap tail should only be used for Dos games. Amiga should use a polygon fill.
 		winding = (winding == 0 ? 1 : 0);
 		Common::Rect s(BALLOON_TAIL_WIDTH, BALLOON_TAIL_HEIGHT);
 		s.moveTo(r.width()/2 - 5, r.bottom - 1);
@@ -341,7 +394,7 @@ int BalloonManager_ns::setSingleBalloon(const Common::String &text, uint16 x, ui
 
 	_vm->sayText(text, Common::TextToSpeechManager::INTERRUPT);
 
-	int id = createBalloon(w+5, h, winding, 1);
+	int id = createBalloon(w, h, winding, 1);
 	Balloon *balloon = &_intBalloons[id];
 
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[textColor], balloon->surface);
@@ -364,7 +417,7 @@ int BalloonManager_ns::setDialogueBalloon(const Common::String &text, uint16 win
 	h = _se.height() + 20;
 
 
-	int id = createBalloon(w+5, h, winding, 1);
+	int id = createBalloon(w, h, winding, 1);
 	Balloon *balloon = &_intBalloons[id];
 
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[textColor], balloon->surface);
@@ -385,7 +438,7 @@ int BalloonManager_ns::setDialogueBalloon(const Common::String &text, uint16 win
 
 void BalloonManager_ns::setBalloonText(uint id, const Common::String &text, TextColor textColor) {
 	Balloon *balloon = getBalloon(id);
-	balloon->surface->fillRect(balloon->innerBox, 1);
+	balloon->surface->fillRect(balloon->textBox, 1);
 
 	if (textColor != kUnselectedColor && !text.contains("%P")) {
 		_vm->sayText(text, Common::TextToSpeechManager::INTERRUPT);
