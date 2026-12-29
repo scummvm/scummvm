@@ -27,7 +27,7 @@
  * keywords and values in a fixed order. In a text they are separated by white space, and a
  * space inside a name is 0x80. In a binary file a keyword is its hash, after a mark if it
  * begins or ends a section, a string ends with a zero, a bool has one byte, and all other
- * values have 32 bits, little endian.
+ * values have 32 bits, little endian. Older binary files do not have the marks.
  *
  * What only belongs to the preview (cameras, materials, lights, display bodies) and the
  * markers are skipped.
@@ -347,10 +347,9 @@ static void readCollection(HavokReader &reader, int version, HavokFile &file) {
 }
 
 static void readAction(HavokReader &reader, int version, HavokFile &file) {
-	static const char *const types[] = { "Spring", "Dashpot", "AngularDashpot", "Drag", nullptr };
+	static const char *const types[] = { "Spring", "Dashpot", "AngularDashpot", "Drag", "Deactivator", nullptr };
 	const Common::String type = reader.readKeyword(types);
 	if (type.empty()) {
-		// The values of a Deactivator are not used by Director
 		reader.skipTo("END_ACTION");
 		return;
 	}
@@ -368,6 +367,16 @@ static void readAction(HavokReader &reader, int version, HavokFile &file) {
 	}
 
 	reader.readString("COLLECTION");
+
+	if (type == types[4]) {	// Director does not use the values
+		reader.readFloat("ENERGY");
+		reader.readFloat("PERIOD");
+		reader.expect("SAMPLES");
+		reader.readInt();
+		reader.expect("END_ACTION");
+		return;
+	}
+
 	if (type == types[0]) {
 		action.type = HavokFile::Action::kSpring;
 		action.bodies[0] = reader.readString("BODY_A");

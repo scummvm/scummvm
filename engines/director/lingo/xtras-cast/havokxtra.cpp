@@ -34,7 +34,7 @@
  *   dragParameters are set before initialize().
  *
  * The data of a member can be a HKE file, then initialize() makes its bodies. This was only
- * compared with Director for files made for the tests, no title with one is known.
+ * compared with Director for files made for the tests.
  *
  *************************************/
 
