@@ -585,6 +585,10 @@ Datum Shockwave3DObject::getElement(const Datum &list, const Datum &index) {
 		if (i >= 0 && i < 3)
 			return makeFloat(vector->_vector.getValue(i));
 
+	if (TransformObject *transform = LingoValues::toTransform(list))
+		if (i >= 0 && i < 16)
+			return makeFloat(transform->matrix()(i % 4, i / 4));
+
 	g_lingo->lingoError("List expected");
 	return Datum();
 }
