@@ -71,7 +71,7 @@ struct HavokBody : public PhysicsBody {
 
 	// Where it was at the last tests whether it moves, for a short and a long time
 	struct Rest {
-		Vec position;
+		Vec point;
 		Math::Quaternion rotation;
 	};
 	Rest rests[2];
@@ -80,7 +80,7 @@ struct HavokBody : public PhysicsBody {
 	bool hasNoCollisions = false;
 
 	void wake();
-	bool isResting(bool isShort, bool isLong);
+	bool isResting(const PhysicsSpace &space, bool isShort, bool isLong);
 };
 
 typedef Common::SharedPtr<HavokBody> HavokBodyPtr;
@@ -305,6 +305,8 @@ void HavokWorld::addFile(const HavokFile &file) {
 
 		addBody(body);
 		body->isActive = it.isActive && !body->isFixed;
+		body->skippedTests = 0;
+
 		if (body->model && !body->isFixed)
 			body->updateModel(*models, scale);
 	}
@@ -647,12 +649,13 @@ void HavokWorld::applySpring(HavokAction &action) {
 	}
 }
 
-// Whether it has not moved since the last test.
-bool HavokBody::isResting(bool isShort, bool isLong) {
-	const Rest now = { position, rotation };
+// Whether it has not moved since the last test
+bool HavokBody::isResting(const PhysicsSpace &space, bool isShort, bool isLong) {
+	const Rest now = { getMassPoint(), rotation };
 	if (reach < 0) {
-		updateWorld();
-		reach = (bounds.high - bounds.low).getSquareMagnitude() * 0.25f;
+		const Bounds box = space.getBounds(*this);
+		const Vec half = (box.low + box.high) * 0.5f - box.low;
+		reach = exactDot(half, half);
 		rests[0] = rests[1] = now;
 		return false;
 	}
@@ -667,8 +670,12 @@ bool HavokBody::isResting(bool isShort, bool isLong) {
 		if (!(i ? isLong : isShort))
 			continue;
 
-		const Math::Quaternion turn = rests[i].rotation - rotation;
-		if ((rests[i].position - position).getSquareMagnitude() < limits[i] && turn.dotProduct(turn) * reach < turnLimits[i])
+		const Vec distance = rests[i].point - now.point;
+		const Math::Quaternion &from = rests[i].rotation;
+		const Vec turn(from.x() - rotation.x(), from.y() - rotation.y(), from.z() - rotation.z());
+		const float turnW = from.w() - rotation.w();
+		const double size = exactDot(turn, turn) + (double)turnW * turnW;
+		if (exactDot(distance, distance) < limits[i] && size * reach < turnLimits[i])
 			return true;
 
 		rests[i] = now;
@@ -689,7 +696,7 @@ void HavokWorld::deactivate() {
 	if (!isTime[0] && !isTime[1])
 		return;
 	for (auto &it : _bodies)
-		if (!it->isFixed && it->isActive && it.staticCast<HavokBody>()->isResting(isTime[0], isTime[1]))
+		if (!it->isFixed && it->isActive && it.staticCast<HavokBody>()->isResting(*this, isTime[0], isTime[1]))
 			it->isActive = false;	// It keeps its velocity for the next time
 
 	updateActivity();
