@@ -36,6 +36,7 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
+#include "director/castmember/richtext.h"
 #include "director/castmember/text.h"
 #include "director/lingo/lingo-filter.h"
 
@@ -213,7 +214,12 @@ DirectorPlotData Channel::getPlotData() {
 	InkType ink = _sprite->_ink;
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	const bool usesInk = xtraWidget && xtraWidget->_usesInk;
-	if (_sprite->_cast && (_sprite->_cast->_type == kCastBitmap || usesInk)) {
+	const bool isRichText = _sprite->_cast && _sprite->_cast->_type == kCastRichText;
+	if (isRichText) {
+		// Background transparent and blend only need the mask, all other inks draw the text on its background
+		ink = kInkTypeCopy;
+		blend = 0;
+	} else if (_sprite->_cast && (_sprite->_cast->_type == kCastBitmap || usesInk)) {
 		const BitmapInk bitmapInk = getBitmapInk();
 		ink = bitmapInk.ink;
 		if (!bitmapInk.blend)
@@ -253,7 +259,8 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
-	pd.isMaskAlpha = (xtraWidget && xtraWidget->_mask) ||
+
+	pd.isMaskAlpha = isRichText || (xtraWidget && xtraWidget->_mask) ||
 		(_sprite->_cast && _sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha());
 	if (xtraWidget && xtraWidget->_isShape)
 		pd.alpha = 0;
@@ -283,7 +290,7 @@ DirectorPlotData Channel::getPlotData() {
 			pd.ms->backColor = tintShapeColor(_sprite, 255);
 		}
 	// Disable custom fgColor/bgColor blits for them
-	} else if (isOverlay) {
+	} else if (isOverlay || isRichText) {
 		pd.applyColor = false;
 	} else {
 		pd.setApplyColor();
@@ -384,6 +391,12 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	if (xtraWidget && (xtraWidget->_mask || !xtraWidget->_usesInk))
 		return xtraWidget->_mask ? &xtraWidget->_mask->rawSurface() : nullptr;
+
+	if (_sprite->_cast && _sprite->_cast->_type == kCastRichText) {
+		delete _mask;
+		_mask = ((RichTextCastMember *)_sprite->_cast)->createMask(this);
+		return _mask ? &_mask->rawSurface() : nullptr;
+	}
 
 	if (!_sprite->isDistorted())
 		return getUndistortedMask(getBbox(), forceMatte);
@@ -783,6 +796,7 @@ Common::Rect Channel::getDrawnBbox() {
 
 void Channel::updateDrawnBbox() {
 	_drawnType = _sprite->_cast ? _sprite->_cast->_type : kCastTypeNull;
+	_drawnInk = _sprite->_ink;
 	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
 	if (!_drawnEmpty) {
 		_drawnBbox = _rollOverBbox = getBbox();
@@ -1451,6 +1465,8 @@ bool Channel::needsNewWidget() {
 	}
 
 	// Text is drawn differently for some inks
+	if (_widget && _sprite->_cast && _sprite->_cast->_type == kCastRichText)
+		return RichTextCastMember::isTransparent(_sprite->_ink) != RichTextCastMember::isTransparent(_drawnInk);
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	return xtraWidget && xtraWidget->_ink >= 0 && xtraWidget->_ink != _sprite->_ink;
 }

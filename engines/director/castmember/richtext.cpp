@@ -219,14 +219,22 @@ Graphics::MacWidget *RichTextCastMember::createWidget(Common::Rect &bbox, Channe
 	int dstBpp = g_director->_wm->_pixelformat.bytesPerPixel;
 
 	const bool isScrolling = _framing == kFramingScroll;
-	const bool isTransparent = channel->_sprite->_ink == kInkTypeBackgndTrans;
-	const Graphics::Surface &picture = (isTransparent ? _picture : _pictureWithBg)->_surface;
+	const bool hasMask = isTransparent(channel->_sprite->_ink);
+	const Graphics::Surface &picture = (hasMask ? _picture : _pictureWithBg)->_surface;
 
 	// The part of the picture which is visible, it is never stretched
 	const int top = isScrolling ? 0 : MIN<int>(ABS(_scrollPos), picture.h);
 	Graphics::ManagedSurface visible(isScrolling ? picture.w : bbox.width(), isScrolling ? picture.h : bbox.height(), picture.format);
-	visible.clear(isTransparent ? 0 : _bgColor);
+	visible.clear(hasMask ? 0 : _bgColor);
 	visible.simpleBlitFrom(picture, Common::Rect(0, top, MIN<int>(picture.w, visible.w), MIN<int>(picture.h, top + visible.h)), Common::Point());
+
+	if (hasMask) {
+		// The mask makes the smooth edges
+		const uint32 opaque = _pf32.ARGBToColor(255, 0, 0, 0);
+		for (int y = 0; y < visible.h; y++)
+			for (int x = 0; x < visible.w; x++)
+				*(uint32 *)visible.getBasePtr(x, y) |= opaque;
+	}
 
 	Graphics::Surface *dithered = nullptr;
 	if (dstBpp == 1)
@@ -263,6 +271,32 @@ Graphics::MacWidget *RichTextCastMember::createWidget(Common::Rect &bbox, Channe
 	}
 
 	return widget;
+}
+
+Graphics::ManagedSurface *RichTextCastMember::createMask(Channel *channel) {
+	if (!_picture || !channel->_widget || !isTransparent(channel->_sprite->_ink))
+		return nullptr;
+
+	const Common::Rect dims = channel->_widget->getDimensions();
+	Graphics::ManagedSurface *mask = new Graphics::ManagedSurface(dims.width(), dims.height(), Graphics::PixelFormat::createFormatCLUT8());
+	const bool isScrolling = _framing == kFramingScroll;
+	const int top = isScrolling ? ((Graphics::MacText *)channel->_widget)->getScrollPos() : ABS(_scrollPos);
+	const Graphics::Surface &picture = _picture->_surface;
+
+	// The edges have 16 levels. A blend is subtracted from them, the lightest ones vanish first
+	const int visible = channel->_sprite->_ink == kInkTypeBlend ? (255 - channel->_sprite->_blendAmount) >> 4 : 15;
+	for (int y = 0; y < mask->h && y + top < picture.h; y++) {
+		for (int x = 0; x < mask->w && x < picture.w; x++) {
+			byte a, r, g, b;
+			_pf32.colorToARGB(picture.getPixel(x, y + top), a, r, g, b);
+			mask->setPixel(x, y, MAX(a / 17 - (15 - visible), 0) * 17);
+		}
+	}
+
+	if (isScrolling)
+		mask->fillRect(Common::Rect(dims.width() - kScrollBarWidth, 0, dims.width(), dims.height()), 255);
+
+	return mask;
 }
 
 void RichTextCastMember::updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {

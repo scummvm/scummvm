@@ -43,6 +43,10 @@ public:
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 	void updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) override;
 	CollisionTest isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) override;
+	// The inks which do not draw the background
+	static bool isTransparent(InkType ink) { return ink == kInkTypeBackgndTrans || ink == kInkTypeBlend; }
+	// How much of each pixel of the widget is visible. Returns nullptr for the other inks
+	Graphics::ManagedSurface *createMask(Channel *channel);
 	// The size in the score does not count
 	Common::Rect getBbox() override;
 	Common::Rect getBbox(int16 currentWidth, int16 currentHeight) override { return getBbox(); }

@@ -174,6 +174,7 @@ public:
 	bool _isWaiting = false;	// In a new frame, for the sprites before to begin
 	bool _drawnDistorted = false;
 	int _drawnType = kCastTypeNull;	// Of the member
+	InkType _drawnInk = kInkTypeCopy;
 	double _drawnQuad[8] = {};
 	bool _isTyped = false; // The widget needs an update because of a typed text
 	bool _lastTrail;
