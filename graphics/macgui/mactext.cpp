@@ -1495,8 +1495,10 @@ void MacText::setSelection(int pos, bool start) {
 				}
 
 				// With the end of the line also the space beside it is selected
-				if (pos > 0)
+				if (pos > 0) {
 					colX = _canvas._surface->w;
+					col += pos;
+				}
 				break;
 			} else {
 				pos -= length;
@@ -2384,6 +2386,12 @@ void MacText::deleteSelection() {
 	}
 
 	int row = s.endRow, col = s.endCol;
+
+	// The end of the line is selected too
+	if (row + 1 < (int)_canvas._text.size() && col > _canvas.getLineCharWidth(row)) {
+		row++;
+		col = 0;
+	}
 
 	while (row != s.startRow || col != s.startCol) {
 		if (row == 0 && col == 0)

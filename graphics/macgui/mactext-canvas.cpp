@@ -1329,6 +1329,8 @@ Common::U32String MacTextCanvas::getTextChunk(int startRow, int startCol, int en
 	startRow = CLIP(startRow, 0, (int)_text.size() - 1);
 	endRow = CLIP(endRow, 0, (int)_text.size() - 1);
 
+	// Whether the last line is requested with the character that ends it
+	const bool withEnd = endCol > getLineCharWidth(endRow) && getLineLength(endRow) > getLineCharWidth(endRow);
 	Common::U32String formatting(""), prevformatting("");
 
 	for (int i = startRow; i <= endRow; i++) {
@@ -1442,6 +1444,9 @@ Common::U32String MacTextCanvas::getTextChunk(int startRow, int startCol, int en
 				res += ' '; // The line was wrapped here
 		}
 	}
+
+	if (withEnd)
+		res += Common::U32String(_text[endRow].paragraphEnd ? (newlines ? "\n" : "") : " ");
 
 	return res;
 }
