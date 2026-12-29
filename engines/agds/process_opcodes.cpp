@@ -1109,6 +1109,7 @@ void Process::restartAnimation() {
 		if (_engine->getGlobal(phaseVar) == -1 && !animation->paused()) {
 			debug("restartAnimation: rewind");
 			animation->rewind();
+			animation->decodeNextFrame();
 		}
 		animation->resume();
 		animation->onScreen(true);
@@ -1175,6 +1176,7 @@ void Process::pauseAnimation() {
 			animation->onScreen(false);
 			if (arg == 2) {
 				animation->rewind();
+				animation->decodeNextFrame();
 				_engine->setGlobal(phaseVar, 0);
 			}
 		}

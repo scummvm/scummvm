@@ -170,7 +170,8 @@ void Process::setupAnimation(const AnimationPtr &animation) {
 	animation->phaseVar(_phaseVar);
 	animation->loop(_animationLoop);
 	animation->cycles(_animationCycles);
-	animation->delay(_animationDelay);
+	animation->speed(_animationSpeed);
+	animation->delay(MAX(_animationDelay, 0) + animation->frameDelay());
 	animation->setRandom(_animationRandom);
 	animation->phaseVarControlled(_phaseVarControlled);
 	if (!_phaseVar.empty() && _phaseVarControlled)

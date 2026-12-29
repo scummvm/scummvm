@@ -145,6 +145,8 @@ public:
 
 	void rewind();
 
+	int frameDelay() const;
+
 	void speed(int speed) {
 		_speed = speed;
 	}

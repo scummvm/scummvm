@@ -146,6 +146,20 @@ void Animation::rescaleCurrentFrame() {
 	}
 }
 
+int Animation::frameDelay() const {
+	if (!_flic)
+		return 0;
+
+	const int delay = _flic->getCurFrameDelay();
+	// no process set in animation: 25 fps.
+	if (_process.empty())
+		return delay * _speed / 4000; // 40 == 1000 / 25, 25 fps
+
+	// scripted animations: 35 fps.
+	const int ticks = delay * 35 / 1000;
+	return ticks ? ticks * _speed / 100 : MAX(_speed / 100 - 1, 0);
+}
+
 void Animation::decodeNextFrame() {
 	if (ended()) {
 		_phase = 0;
@@ -160,7 +174,7 @@ void Animation::decodeNextFrame() {
 	}
 
 	freeFrame();
-	_delay = _flic->getCurFrameDelay() * _speed / 4000; // 40 == 1000 / 25, 25 fps
+	_delay = frameDelay();
 	_frame.reset(_engine->convertToTransparent(frame->convertTo(_engine->pixelFormat(), _flic->getPalette())));
 	rescaleCurrentFrame();
 	++_phase;
