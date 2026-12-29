@@ -330,6 +330,12 @@ void CastMember::setField(int field, const Datum &d) {
 	if (!castInfo)
 		castInfo = _cast->addCastMemberInfo(_castId);
 
+	// Numbers and symbols are not turned into a string
+	if ((field == kTheFileName || field == kTheName || field == kTheScriptText || field == kTheComments) && !d.isText()) {
+		g_lingo->lingoError("String expected");
+		return;
+	}
+
 	switch (field) {
 	case kTheAutoHilite:
 		g_lingo->lingoError("Cannot set this property");
@@ -390,7 +396,7 @@ void CastMember::setField(int field, const Datum &d) {
 			ScriptType scriptType = kCastScript;
 			if (_type == kCastLingoScript)
 				scriptType = static_cast<ScriptCastMember *>(this)->_scriptType;
-			_cast->_lingoArchive->replaceCode(*d.u.s, scriptType, _castId);
+			_cast->_lingoArchive->replaceCode(d.asString(), scriptType, _castId);
 		}
 		castInfo->script = d.asString();
 		// The compiled one in the file is of the old text
@@ -399,9 +405,7 @@ void CastMember::setField(int field, const Datum &d) {
 		setModified(true);
 		return;
 	case kTheComments:
-		if (d.type != STRING)
-			g_lingo->lingoError("CastMember::setField(): String expected");
-		else if (castInfo)
+		if (castInfo)
 			castInfo->comments = d.asString();
 		return;
 	case kTheCreationDate:

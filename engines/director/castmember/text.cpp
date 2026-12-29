@@ -1135,7 +1135,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kTheText:
-		setRawText(d.asString());
+		if (!d.isText())
+			g_lingo->lingoError("String expected");
+		else
+			setRawText(d.asString());
+
 		return;
 	case kTheTextAlign:
 		{
