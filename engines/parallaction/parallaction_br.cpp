@@ -270,7 +270,7 @@ void Parallaction_br::freeFonts() {
 	delete _dialogueFont;
 	_dialogueFont = nullptr;
 
-	// no need to delete _labelFont, since it is using the same buffer as _menuFont
+	delete _labelFont;
 	_labelFont = nullptr;
 }
 

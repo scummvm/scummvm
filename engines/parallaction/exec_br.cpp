@@ -85,9 +85,6 @@ void Parallaction_br::setupSubtitles(const char *s, const char *s2, int y) {
 		_subtitleY = y;
 	}
 
-	// FIXME: render subtitles using the right color (10 instead of 0).
-	// The original game features a nasty hack, having the font rendering routine
-	// replacing color 12 of font RUSSIA with 10 when preparing subtitles.
 	uint8 color = (getPlatform() == Common::kPlatformAmiga) ? 11 : 0;
 	_subtitle[0] = _gfx->createLabel(_labelFont, s, color);
 	_gfx->showLabel(_subtitle[0], CENTER_LABEL_HORIZONTAL, _subtitleY);

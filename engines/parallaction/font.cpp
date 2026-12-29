@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
@@ -42,6 +43,7 @@ protected:
 	uint	*_offsets;
 
 	byte	*_data;
+	uint	_dataSize;
 	const byte	*_charMap;
 
 	byte mapChar(byte c) {
@@ -63,10 +65,10 @@ public:
 		for (uint i = 1; i < _numGlyphs; i++)
 			_offsets[i] = _offsets[i-1] + _widths[i-1] * _height;
 
-		uint size = _offsets[_numGlyphs-1] + _widths[_numGlyphs-1] * _height;
+		_dataSize = _offsets[_numGlyphs-1] + _widths[_numGlyphs-1] * _height;
 
-		_data = (byte *)malloc(size);
-		stream.read(_data, size);
+		_data = (byte *)malloc(_dataSize);
+		stream.read(_data, _dataSize);
 
 		_cp = nullptr;
 		_bufPitch = 0;
@@ -78,6 +80,9 @@ public:
 		free(_data);
 	}
 
+	void replaceColor(byte from, byte to) override {
+		Common::replace(_data, _data + _dataSize, from, to);
+	}
 
 	uint32 getStringWidth(const char *s) override {
 		uint32 len = 0;
@@ -526,18 +531,24 @@ void Parallaction_ns::initFonts() {
 	}
 }
 
+// fill of the RUSSIA font: dark red in the menus, light pink in labels
+// and subtitles (ADV.EXE at 0x1ddcc)
+static const byte kMenuFillColor = 12;
+static const byte kLabelFillColor = 10;
+
 void Parallaction_br::initFonts() {
 	if (getPlatform() == Common::kPlatformDOS) {
 		_menuFont = _disk->loadFont("russia");
 		_dialogueFont = _disk->loadFont("comic");
-		_labelFont = _menuFont;
+		_labelFont = _disk->loadFont("russia");
+		_labelFont->replaceColor(kMenuFillColor, kLabelFillColor);
 	} else {
 		// TODO: Where is vanya used?
 		// fonts/vanya/16
 
 		_menuFont = _disk->loadFont("sonya");
 		_dialogueFont = _disk->loadFont("natasha");
-		_labelFont = _menuFont;
+		_labelFont = _disk->loadFont("sonya");
 	}
 }
 

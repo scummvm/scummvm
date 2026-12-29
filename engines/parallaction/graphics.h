@@ -63,6 +63,7 @@ public:
 	virtual void setColor(byte color) {
 		_color = color;
 	}
+	virtual void replaceColor(byte from, byte to) {}
 	virtual uint32 getStringWidth(const char *s) = 0;
 	virtual uint16 height() = 0;
 
