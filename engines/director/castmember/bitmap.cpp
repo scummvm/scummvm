@@ -947,6 +947,7 @@ void BitmapCastMember::load() {
 		_ditheredImg = nullptr;
 	}
 
+	const bool isNewFile = _needsReload;
 	_needsReload = false;
 
 	uint32 tag = _tag;
@@ -1007,9 +1008,22 @@ void BitmapCastMember::load() {
 					_isPictureChanged = wasPictureChanged;
 					_external = true;
 
-					trimToMember();
-
 					const Graphics::Surface *surf = decoder->getSurface();
+					if (isNewFile) {
+						const int regX = _regX, regY = _regY;
+						if (!keepsBorder(*surf, fileType))
+							trimPicture();
+						fitToPicture();
+
+						// The registration point stays, projectors since Director 7 can center it
+						if (g_director->getVersion() < 700 || !(_updateFlags & kFlagCenterRegPoint)) {
+							_regX = regX;
+							_regY = regY;
+						}
+					} else {
+						trimToMember();
+					}
+
 					if (decoder->hasPalette()) {
 						// For BMPs this sometimes gets set to 16 in the cast record,
 						// we should go with what the target image has.
@@ -1294,6 +1308,12 @@ void BitmapCastMember::trimToMember() {
 	const Common::Rect trimmed = getNonWhiteRect(_picture->_surface);
 	if (trimmed.width() == _initialRect.width() && trimmed.height() == _initialRect.height())
 		trimPicture(trimmed);
+}
+
+// Of pictures with a palette Director 7 cuts only GIFs and Targas, there the first color is the white
+bool BitmapCastMember::keepsBorder(const Graphics::Surface &surface, uint32 fileType) {
+	return g_director->getVersion() >= 700 && surface.format.isCLUT8() &&
+		(fileType == MKTAG(0x89, 'P', 'N', 'G') || (fileType >> 16) == MKTAG16('B', 'M'));
 }
 
 void BitmapCastMember::trimPicture() {

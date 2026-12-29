@@ -2369,8 +2369,10 @@ static bool isMediaType(CastType type) {
 bool Cast::setMemberFile(int castId, const Common::String &file) {
 	CastMember *member = getCastMember(castId);
 	const CastMemberInfo *info = getCastMemberInfo(castId);
-	if (g_director->getVersion() < 500 || !member || (info && info->isLinked()))
+	if (!member || (info && info->isLinked()))
 		return false;
+	if (g_director->getVersion() < 500)	// Members inside of the movie stay there
+		return isMediaType(member->_type) && member->_type != kCastDigitalVideo;
 
 	// shortcut: the other Xtras, film loops and movies always keep their type
 	if (member->_type == kCastMovie || member->_type == kCastFilmLoop ||
@@ -2524,8 +2526,8 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 			warning("Cast::importFile(): Cannot read PICT '%s'", path.toString().c_str());
 	}
 
-	// Members of the same type can load the file by themselves
-	if (member && !isText && kept && isMediaType(kept->_type) && member->_type == kept->_type) {
+	// Sounds and videos can load the file by themselves
+	if (member && !isText && kept && isMediaType(kept->_type) && member->_type != kCastBitmap && member->_type == kept->_type) {
 		delete member;
 		return false;
 	}
@@ -2538,13 +2540,12 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 					bitmap->trimPicture();
 			} else {
 				const Graphics::Surface &surface = *picture->getSurface();
-
-				// Of pictures with a palette it cuts only GIFs and Targas, there the first color is the white
-				const bool isKept = surface.format.isCLUT8() && (magic1 == MKTAG(0x89, 'P', 'N', 'G') || (magic1 >> 16) == MKTAG16('B', 'M'));
-				if (isTrimmed && !isKept)
+				if (isTrimmed && !BitmapCastMember::keepsBorder(surface, magic1))
 					bitmap->trimPicture(BitmapCastMember::getNonWhiteRect(surface));
 
 				bitmap->convertToStage(isDithered);
+				bitmap->setProp("centerRegPoint", Datum(1));
+				bitmap->setProp("trimWhiteSpace", Datum((int)isTrimmed));
 				if (surface.format.aBits()) {
 					bitmap->setProp("useAlpha", Datum(1));
 					bitmap->setProp("alphaThreshold", Datum(1));

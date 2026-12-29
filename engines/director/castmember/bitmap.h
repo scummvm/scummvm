@@ -72,6 +72,7 @@ public:
 	PictureReference *getPicture();
 	void setPicture(PictureReference &picture);
 	void trimToMember();
+	static bool keepsBorder(const Graphics::Surface &surface, uint32 fileType);
 	void trimPicture();
 	void trimPicture(const Common::Rect &rect);
 	// For the types of files which Xtras read, by their first bytes
