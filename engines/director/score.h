@@ -198,6 +198,7 @@ public:
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);
 	void setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors);
+	void finishJump(uint32 frozenCount);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	void createChannelInstances(int channelId, int frameNum);
@@ -209,6 +210,7 @@ public:
 	int _updatesSprites = 0;
 
 private:
+	void enterNextFrame(bool isInEvent = false);
 	void updateCurrentFrame();
 	void updateNextFrameTime();
 	void updateJumpTempo(uint32 prevFrameNumber);
@@ -353,6 +355,8 @@ private:
 	int _previousBuildBotBuild = -1;
 	bool _firstRun = true;
 	bool _needsStartMovie = false;	///< Sent after the first frame has been drawn
+	int _enterFrameLevel = 0;	// How many enterFrame events are being sent
+	uint32 _enteredFrames = 0;	// By "go" in frame events
 	bool _enterFrameAgain = false;	// startMovie went to another frame
 };
 

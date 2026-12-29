@@ -917,6 +917,7 @@ void Score::update() {
 		// exitFrame is not called in this case.
 		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
+			const uint32 enteredFrames = _enteredFrames;
 			if (_version >= kFileVer800)
 				LingoTimeout::sendEvent("exitFrame");
 			if (_version >= kFileVer600)
@@ -927,8 +928,13 @@ void Score::update() {
 			// VideoWorks also waits in a frame with a button to go on
 			if (_version < kFileVer100 && !_window->_skipFrameAdvance && hasContinueButtonVW())
 				_window->_playbackPaused = true;
-			_exitFrameCalled = true;
 			_skipIdle = false;
+
+			// The scripts have gone to the next frame already
+			if (_enteredFrames != enteredFrames && !_nextFrame && _window->_nextMovie.movie.empty())
+				return;
+
+			_exitFrameCalled = true;
 		}
 	}
 
@@ -956,6 +962,21 @@ void Score::update() {
 		return;
 	}
 
+	enterNextFrame();
+}
+
+// Since Director 6 "go" in a frame event shows the new frame at once. The handler goes on after
+// that, and then the other sprites get the event.
+void Score::finishJump(uint32 frozenCount) {
+	while (_version >= kFileVer600 && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
+			_window->frozenLingoStateCount() > frozenCount && g_system->getMillis() >= _nextFrameDelay) {
+		_enteredFrames++;
+		enterNextFrame(true);
+		processFrozenScripts(false, 1);
+	}
+}
+
+void Score::enterNextFrame(bool isInEvent) {
 	// Kill behaviors if they are going to expire next frame.
 	// A movie which has just started stays in its first frame.
 	if (!_window->_playbackPaused && (_nextFrame || !_window->_newMovieStarted)) {
@@ -1010,7 +1031,7 @@ void Score::update() {
 		}
 
 		// Check to see if we've hit the recursion limit
-		if (_version >= kFileVer400 && _window->frozenLingoRecursionCount() >= 2) {
+		if (_version >= kFileVer400 && !isInEvent && _window->frozenLingoRecursionCount() >= 2) {
 			debugC(1, kDebugEvents, "Score::update(): hitting D4 recursion depth limit, defrosting");
 			processFrozenScripts(true);
 			return;
@@ -1089,9 +1110,9 @@ void Score::update() {
 		count = _window->frozenLingoStateCount();
 		if (_version >= kFileVer800)
 			LingoTimeout::sendEvent("startMovie");
-
 		_movie->processEvent(kEventStartMovie);
 		_window->sendFirstActivation();
+
 		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped) {
 			_enterFrameAgain = _version >= kFileVer600 && _nextFrame;
 			return;
@@ -1111,7 +1132,7 @@ void Score::update() {
 		return;
 
 	// If we've hit the recursion limit, don't enterFrame
-	if (_version >= kFileVer400 && _window->frozenLingoRecursionCount() >= 2) {
+	if (_version >= kFileVer400 && !isInEvent && _window->frozenLingoRecursionCount() >= 2) {
 		debugC(1, kDebugEvents, "Score::update: exiting early due to recursion depth limit");
 		return;
 	}
@@ -1120,14 +1141,19 @@ void Score::update() {
 	count = _window->frozenLingoStateCount();
 	if (!_window->_playbackPaused) {
 		_exitFrameCalled = false;
-
 		if (_version >= kFileVer600) {
-			_movie->broadcastEvent(kEventEnterFrame);
+			// "go" in enterFrame sends it once more, but not again and again
+			if (_enterFrameLevel < 2) {
+				_enterFrameLevel++;
+				_movie->broadcastEvent(kEventEnterFrame);
+				_enterFrameLevel--;
+			}
 		} else if (_version >= kFileVer400) {
 			_movie->processEvent(kEventEnterFrame);
 		}
 	}
-	if (_window->frozenLingoStateCount() > count)
+
+	if (_window->frozenLingoStateCount() > count || isInEvent)
 		return;
 
 	// Attempt to thaw and continue any frozen execution after startMovie and enterFrame.

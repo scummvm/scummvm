@@ -896,18 +896,6 @@ void Movie::processEvent(LEvent event, int targetId, const DatumArray *args) {
 }
 
 void Movie::broadcastEvent(LEvent event) {
-	Common::Queue<LingoEvent> queue;
-
-	for (uint i = 1; i < _score->_channels.size(); i++) {
-		if (_score->_channels[i] && _score->_channels[i]->_sprite) {
-			queueEvent(queue, event, i);
-		}
-	}
-
-	// Each sprite is an independent recipient; the frame and movie scripts get
-	// the event exactly once, after every behavior.
-	queueEvent(queue, event, 0);
-
 	// Restore the current window after dispatching, holding a reference across
 	// it for the same reason as in processEvent() above.
 	Window *savedWindow = _vm->getCurrentWindow();
@@ -916,7 +904,21 @@ void Movie::broadcastEvent(LEvent event) {
 	_vm->setCurrentWindow(this->getWindow());
 
 	_lingo->switchStateFromWindow();
+
+	// Each sprite is an independent recipient. A script can go to another frame,
+	// then the event goes on with the sprites in there.
+	Common::Queue<LingoEvent> queue;
+	for (uint i = 1; i < _score->_channels.size(); i++) {
+		if (_score->_channels[i] && _score->_channels[i]->_sprite) {
+			queueEvent(queue, event, i);
+			_lingo->processEvents(queue, false);
+		}
+	}
+
+	// The frame and movie scripts get the event exactly once, after every behavior.
+	queueEvent(queue, event, 0);
 	_lingo->processEvents(queue, false);
+
 	if (savedWindow) {
 		_vm->setCurrentWindow(savedWindow);
 		_lingo->switchStateFromWindow();
@@ -1012,8 +1014,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		if (isInputEvent)
 			movie->_inputEventId = el.eventId;
 		const uint prevSpriteNum = movie->_currentSpriteNum;
+		const uint32 frozenCount = window->frozenLingoStateCount();
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
 		movie->_lastEventId[queuedEvent] = el.eventId;
+
+		const int consumedEventId = movie->_consumedEventId;
 		if (isBehavior && !_passCalled)
 			movie->_consumedEventId = el.eventId;
 
@@ -1022,6 +1027,19 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			if (window->_skipFrameAdvance)
 				_passEvent = false;
 			window->_skipFrameAdvance |= prevSkipFrameAdvance;
+		}
+
+		if (el.event == kEventEnterFrame || el.event == kEventExitFrame) {
+			const bool passEvent = _passEvent;
+			sc->finishJump(frozenCount);
+
+			// The handler can call "pass" after "go"
+			if (spriteFrameEvent || !_passCalled)
+				_passEvent = passEvent;
+			else
+				movie->_consumedEventId = consumedEventId;
+
+			movie->_lastEventId[queuedEvent] = el.eventId;
 		}
 
 		if (_vm->getVersion() >= 600) {
