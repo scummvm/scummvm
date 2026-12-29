@@ -156,7 +156,12 @@ Common::StringArray *MacMenu::readMenuFromResource(Common::SeekableReadStream *r
 		if ((enableFlags & (1 << menuItemNumber)) == 0) {
 			menu += '(';
 		}
-		menu += menuItem;
+		// Only texts for appendMarkedItems() have marks, "About ^3..." has no icon
+		for (uint i = 0; i < menuItem.size(); i++) {
+			if (strchr(";\r(/!^<", menuItem[i]))
+				menu += kMenuLiteral;
+			menu += menuItem[i];
+		}
 		res->read(itemData, 4);
 		static const char styles[] = {'B', 'I', 'U', 'O', 'S', 'C', 'E', 0};
 		for (int i = 0; styles[i] != 0; i++) {
@@ -766,6 +771,10 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 				break;
 			}
 			i += next != 0;
+			break;
+		case kMenuLiteral:
+			text += next;
+			i++;
 			break;
 		default:
 			text += items[i];

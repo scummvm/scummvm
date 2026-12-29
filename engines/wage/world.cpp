@@ -359,8 +359,11 @@ bool World::loadWorld(Common::MacResManager *resMan) {
 		_aboutMenuItemName.clear();
 		Common::String string = menu->operator[](1);
 
-		for (uint i = 0; i < string.size() && string[i] != ';'; i++) // Read token
+		for (uint i = 0; i < string.size() && string[i] != ';'; i++) { // Read token
+			if (string[i] == Graphics::MacMenu::kMenuLiteral && i + 1 < string.size())
+				i++;
 			_aboutMenuItemName += string[i];
+		}
 
 		_aboutMenuItemName.trim();
 

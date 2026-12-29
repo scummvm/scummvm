@@ -109,6 +109,7 @@ public:
 	const Common::Rect &getInnerDimensions() override { return _dims; }
 	bool isDirty() override { return _contentIsDirty || _dimensionsDirty; }
 
+	static const char kMenuLiteral = '\x01';	// The next character belongs to the text of the item
 	static Common::StringArray *readMenuFromResource(Common::SeekableReadStream *res);
 	static MacMenu *createMenuFromPEexe(Common::PEResources *exe, MacWindowManager *wm);
 
