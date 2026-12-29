@@ -19,6 +19,7 @@
  *
  */
 
+#include "director/director.h"
 #include "director/w3d/w3d.h"
 
 namespace Director {
@@ -505,7 +506,9 @@ void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
 
 W3DMotionPlayer W3DMotionPlayer::clone() const {
 	W3DMotionPlayer result(*this);
-	result.blendFactor = 0;
+	if (g_director->getVersion() < 1100)
+		result.blendFactor = 0;
+
 	result.events.clear();
 	result.playList.clear();
 	result.posedMeshes.clear();
