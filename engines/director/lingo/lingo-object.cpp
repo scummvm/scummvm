@@ -2072,24 +2072,28 @@ void Window::setProp(const Common::String &propName, const Datum &value, bool fo
 }
 
 bool Window::hasField(int field) {
+	const int version = g_director->getVersion();
 	switch (field) {
 	case kTheBgColor:
 	case kTheColor:
 	case kTheDrawRect:
 	case kTheFileName:
-	case kTheModal:
 	case kTheName:
 	case kThePicture:
 	case kTheRect:
 	case kTheSizeState:
 	case kTheSourceRect:
 	case kTheTitle:
-	case kTheTitleVisible:
 	case kTheVisible:
 	case kTheWindowBehind:
 	case kTheWindowInFront:
-	case kTheWindowType:
 		return true;
+	case kTheModal:
+	case kTheTitleVisible:
+		return version < 1000;
+	case kTheWindowType:
+		// Without any effect in older movies
+		return version < 1000 || g_director->getCurrentMovie()->_version < kFileVer1000;
 	default:
 		break;
 	}
@@ -2129,7 +2133,8 @@ Datum Window::getField(int field) {
 		return Datum(this);	// A bug of Director, the order of the windows makes no difference
 
 	case kTheWindowType:
-		return getWindowType();
+		return g_director->getVersion() >= 1000 ? -1 : getWindowType();
+
 	case kTheRect:
 		if (_window->isMinimized()) {
 			const Common::Rect &bar = _window->getDimensions();
@@ -2150,7 +2155,8 @@ Datum Window::getField(int field) {
 	case kTheModal:
 		return getModal();
 	case kTheFileName:
-		return getFileName();
+		return _fileName.empty() && !_isStage ? getName() : getFileName();
+
 	case kTheDrawRect:
 		ensureMovieIsLoaded();
 		return Datum(getDrawRect());
@@ -2215,7 +2221,8 @@ void Window::setField(int field, const Datum &value) {
 			hide();
 		break;
 	case kTheWindowType:
-		setWindowType(value.asInt());
+		if (g_director->getVersion() < 1000)
+			setWindowType(value.asInt());
 		break;
 	case kTheDrawRect:
 		if (value.type == RECT) {

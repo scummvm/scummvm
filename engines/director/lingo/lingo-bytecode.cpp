@@ -646,6 +646,12 @@ void LC::cb_newobject() {
 
 // new TYPE(arguments): the first argument is the one of TYPE, all others go to new()
 void LC::cb_construct(const Common::String &type, int count) {
+	if (!count && type.equalsIgnoreCase("window")) {
+		g_lingo->lingoError("One parameter expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
 	// Constructors create what is missing in every execution style
 	Movie *movie = g_director->getCurrentMovie();
 	const bool style10 = movie->_executionStyle10;

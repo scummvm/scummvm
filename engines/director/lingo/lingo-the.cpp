@@ -1547,7 +1547,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		LB::b_window(1);
 		{
 			const Datum window = g_lingo->pop();
-			if (window.type == OBJECT)
+			if (window.type == OBJECT && !window.u.obj->hasField(field))
+				g_lingo->lingoError("Property not found: %s", field2str(field));
+			else if (window.type == OBJECT)
 				d = window.u.obj->getField(field);
 			else
 				g_lingo->lingoError("Window not found: %s", id.asString(true).c_str());
@@ -1563,6 +1565,13 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 				found |= it.type == OBJECT && it.u.obj == stage;
 			if (!found)
 				d.u.farr->arr.push_back(Datum(stage));
+		} else {
+			// The style has changed
+			Common::Array<Datum> &windows = d.u.farr->arr;
+			for (uint i = 0; i < windows.size(); i++) {
+				if (windows[i].type == OBJECT && windows[i].u.obj == g_director->getStage())
+					windows.remove_at(i--);
+			}
 		}
 		break;
 
@@ -2150,7 +2159,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		LB::b_window(1);
 		{
 			Datum window = g_lingo->pop();
-			if (window.type == OBJECT)
+			if (window.type == OBJECT && !window.u.obj->hasField(field))
+				g_lingo->lingoError("Property not found: %s", field2str(field));
+			else if (window.type == OBJECT)
 				window.u.obj->setField(field, d);
 			else
 				g_lingo->lingoError("Window not found: %s", id.asString(true).c_str());
