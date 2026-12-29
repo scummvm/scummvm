@@ -150,6 +150,15 @@ enum {
 	kSettingCount
 };
 
+// The values of antiAlias. Before Director 11 there are only the first two
+enum {
+	kAliasNone,
+	kAliasLargerThan,	// Smooth from the threshold on
+	kAliasAuto,			// Smooth where the font asks for it
+	kAliasSubpixel = 9,
+	kAliasGrayscale
+};
+
 enum {
 	kBoxAdjust,		// The height follows the text
 	kBoxScroll,
@@ -326,6 +335,7 @@ private:
 	Datum getPicture(bool isShape);
 	Datum getMissingFonts() const;
 	void drawText(Graphics::ManagedSurface &surface, bool isBlack) const;
+	const Graphics::Font *getOutlineFont(const TextXtra::StyleRun &style, bool isSmooth = true) const;
 	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;
 
@@ -354,6 +364,8 @@ private:
 	TextXtra::StyleRun _appendedStyle;	// Of text put after the member: the style of the last text which was set as a whole
 	byte _bgColor[3] = { 255, 255, 255 };
 	int32 _settings[TextXtra::kSettingCount] = { 0, 0, 0, 0, 0, 1, 14, 0, 0, 0, 0, 1, 14, 1, 0, 0, 0, 0, 0 };
+	// D11.5+: a number of its own behind the settings, without it the outlines of the letters are not fitted to the pixels
+	bool _isHinted = true;
 	bool _wordWrap = true;		// Not in the files
 	Common::Rect _spriteRect;	// What the sprites know
 	// The caret is one of the ends, the other one stays when it is extended

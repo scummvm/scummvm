@@ -602,15 +602,28 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 		_defaultStyle = _styles[0];
 		_appendedStyle = _defaultStyle;
 		_paragraphs.resize(1);
-		if (g_director->getVersion() >= 1100)
+
+		if (g_director->getVersion() >= 1100) {
+			_settings[TextXtra::kAntiAlias] = TextXtra::kAliasAuto;
 			_settings[TextXtra::kAntiAliasThreshold] = 0;
+		}
+
 		_loaded = true;
 		return;
 	}
-	const Common::Array<byte> &data = source.getXtraData();
+
+	_data3D = source.getXtraData();
+
+	// Movies of Director 11.5 have the hinting before the 3D mode
+	const uint hintingStart = TextXtra::k3DDataStart;
+	if (cast->_version >= kFileVer1150 && _data3D.size() >= hintingStart + 4 && READ_BE_UINT32(&_data3D[hintingStart]) != MKTAG('3', 'T', 'E', 'X')) {
+		_isHinted = READ_BE_UINT32(&_data3D[hintingStart]) != 0;
+		_data3D.erase(_data3D.begin() + hintingStart, _data3D.begin() + hintingStart + 4);
+	}
+
+	const Common::Array<byte> &data = _data3D;
 	const bool is3D = data.size() >= TextXtra::k3DDataSize && READ_BE_UINT32(&data[TextXtra::k3DDataStart]) == MKTAG('3', 'T', 'E', 'X') &&
 		READ_BE_UINT32(&data[TextXtra::k3DDisplayMode]) == 1;
-	_data3D = data;
 #ifdef USE_DIRECTOR_3D
 	_is3D = is3D;
 #else
@@ -618,7 +631,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 		warning("TextXtraCastMember::TextXtraCastMember(): The text of member %d is shown without its 3D mode, this build has neither TinyGL nor OpenGL", castId);
 #endif
 
-	TextXtra::parseXtraData(source.getXtraData(), _settings);
+	TextXtra::parseXtraData(_data3D, _settings);
 	const int width = _settings[TextXtra::kTextRight] - _settings[TextXtra::kTextLeft], height = _settings[TextXtra::kTextBottom] - _settings[TextXtra::kTextTop];
 	if (width > 0 && height > 0 && width <= 0x4000 && height <= 0x4000)
 		_initialRect = Common::Rect(width, height);
@@ -638,6 +651,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	memcpy(_bgColor, source._bgColor, sizeof(_bgColor));
 	for (int i = 0; i < TextXtra::kSettingCount; i++)
 		_settings[i] = source._settings[i];
+	_isHinted = source._isHinted;
 	_wordWrap = source._wordWrap;
 	_loaded = source._loaded;
 	_isUndecoded = source._isUndecoded;
@@ -681,6 +695,11 @@ void TextXtraCastMember::writeCastData(Common::SeekableWriteStream *writeStream)
 	for (int i = 0; i < TextXtra::kSettingCount; i++) {
 		if (_settings[i] != settings[i] || _data3D.empty())
 			WRITE_BE_UINT32(&data[i * 4], _settings[i]);
+	}
+
+	if (_cast->_version >= kFileVer1150) {
+		byte hinting[4] = { 0, 0, 0, _isHinted };
+		data.insert_at(TextXtra::k3DDataStart, Common::Array<byte>(hinting, 4));
 	}
 #ifdef USE_DIRECTOR_3D
 	if (_member3D && isEdited())
@@ -1234,18 +1253,48 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	return widget;
 }
 
+const Graphics::Font *TextXtraCastMember::getOutlineFont(const TextXtra::StyleRun &style, bool isSmooth) const {
+#ifdef USE_FREETYPE2
+	const Common::String file = getFontFile(style.font, style.slant & Graphics::kMacFontBold, style.slant & Graphics::kMacFontItalic);
+	Common::SharedPtr<Graphics::Font> &font = _smoothFonts[Common::String::format("%s %d %d %d", file.c_str(), style.size, _isHinted, isSmooth)];
+
+	// Since Director 11 the hinting works in both directions
+	if (!font)
+		font.reset(Graphics::loadTTFFontFromArchive(file, style.size, _isHinted ? Graphics::kTTFSizeModeCharacter : Graphics::kTTFSizeModeCharacterUnhintedKerned,
+			0, 0, !isSmooth ? Graphics::kTTFRenderModeMonochrome : _isHinted && g_director->getVersion() >= 1100 ? Graphics::kTTFRenderModeNormalWithGridFitting : Graphics::kTTFRenderModeNormal));
+
+	return font.get();
+#else
+	return nullptr;
+#endif
+}
+
+// The fonts of Windows tell which sizes look better without smooth edges: those between 8 and these ones
+static bool isRoughSize(const TextXtra::StyleRun &style) {
+	static const int maxSizes[][4] = {	// Regular, bold, italic, both
+		{ 17, 10, 17, 11 },		// Arial
+		{ 17, 13, 20, 17 },		// Times New Roman
+		{ 36, 15, 36, 16 }		// Courier New
+	};
+
+	const int family = getFontFamily(style.font);
+	const int look = (style.slant & Graphics::kMacFontBold ? 1 : 0) + (style.slant & Graphics::kMacFontItalic ? 2 : 0);
+	return family < ARRAYSIZE(maxSizes) && style.size > 8 && style.size <= maxSizes[family][look];
+}
+
 // nullptr if it has no smooth edges
 const Graphics::Font *TextXtraCastMember::getSmoothFont(const TextXtra::StyleRun &style) const {
 #ifdef USE_FREETYPE2
-	if (!_settings[TextXtra::kAntiAlias] || style.size < _settings[TextXtra::kAntiAliasThreshold] || style.size < 1)
+	const int type = _settings[TextXtra::kAntiAlias];
+	const int threshold = type == TextXtra::kAliasLargerThan ? _settings[TextXtra::kAntiAliasThreshold] : 0;
+	if (type == TextXtra::kAliasNone || style.size < threshold || style.size < 1)
 		return nullptr;
 	if (const Graphics::Font *embedded = getEmbeddedFont(style, true))
-		return style.size > _settings[TextXtra::kAntiAliasThreshold] ? embedded : nullptr;
-	const Common::String file = getFontFile(style.font, style.slant & Graphics::kMacFontBold, style.slant & Graphics::kMacFontItalic);
-	Common::SharedPtr<Graphics::Font> &font = _smoothFonts[Common::String::format("%s %d", file.c_str(), style.size)];
-	if (!font)
-		font.reset(Graphics::loadTTFFontFromArchive(file, style.size, Graphics::kTTFSizeModeCharacter, 0, 0, Graphics::kTTFRenderModeNormal));
-	return font.get();
+		return style.size > threshold ? embedded : nullptr;
+	if (type == TextXtra::kAliasAuto && _isHinted && isRoughSize(style))
+		return nullptr;
+
+	return getOutlineFont(style);
 #else
 	return nullptr;
 #endif
@@ -1396,6 +1445,8 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 	for (auto &style : _styles) {
 		const int slant = style.slant & (Graphics::kMacFontBold | Graphics::kMacFontItalic);
 		const Graphics::Font *font = getEmbeddedFont(style, false), *embeddedFont = font;
+		if (!font && !_isHinted)
+			font = getOutlineFont(style, false);
 		if (!font)
 			font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), slant));
 		Common::Array<Graphics::GlyphContour> outline;
@@ -1403,7 +1454,8 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 			font = fontMan->getFont(Graphics::MacFont(getFontId("Arial"), MAX(style.size, 1), slant));
 		runFonts.push_back(font);
 		// Characters with smooth edges have other widths, also if they are drawn without, but not in Director 11
-		const Graphics::Font *smoothFont = g_director->getVersion() < 1100 ? getSmoothFont(style) : nullptr;
+		// There the ones without hinting do
+		const Graphics::Font *smoothFont = g_director->getVersion() < 1100 ? getSmoothFont(style) : _isHinted ? nullptr : getOutlineFont(style);
 		widthFonts.push_back(embeddedFont ? embeddedFont : smoothFont ? smoothFont : font);
 	}
 
@@ -1988,6 +2040,17 @@ static int findSetting(const Common::String &propName) {
 }
 
 static const char *const preRenderNames[] = { "none", "CopyInk", "OtherInk" };
+
+static const struct {
+	const char *name;
+	int type;
+} aliasNames[] = {
+	{ "NoneAlias",					TextXtra::kAliasNone },
+	{ "GrayscaleLargerThanAlias",	TextXtra::kAliasLargerThan },
+	{ "AutoAlias",					TextXtra::kAliasAuto },
+	{ "GrayscaleAllAlias",			TextXtra::kAliasGrayscale },
+	{ "SubpixelAllAlias",			TextXtra::kAliasSubpixel }	// Looks like GrayscaleAllAlias
+};
 
 bool TextXtraCastMember::isStyleProp(const Common::String &propName) {
 	for (const char *name : { "font", "fontSize", "fontStyle", "color", "charSpacing", "alignment", "tabs", "tabCount", "hyperlink", "hyperlinkRange", "hyperlinkState" })
@@ -2678,6 +2741,7 @@ bool TextXtraCastMember::hasProp(const Common::String &propName) {
 		propName.equalsIgnoreCase("selection") || propName.equalsIgnoreCase("selectedText") ||
 		propName.equalsIgnoreCase("regPoint") || propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha") || propName.equalsIgnoreCase("missingFonts") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
+		(g_director->getVersion() >= 1100 && propName.equalsIgnoreCase("antiAliasType")) || (g_director->getVersion() >= 1150 && propName.equalsIgnoreCase("hinting")) ||
 		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
 
@@ -2730,9 +2794,20 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	}
 	const int setting = findSetting(propName);
 	if (setting >= 0)
-		return (int)_settings[settingNames[setting].setting];
+		return settingNames[setting].setting == TextXtra::kAntiAlias ? _settings[TextXtra::kAntiAlias] != 0 : (int)_settings[settingNames[setting].setting];
 	if (propName.equalsIgnoreCase("wordWrap"))
 		return (int)_wordWrap;
+
+	if (propName.equalsIgnoreCase("antiAliasType")) {
+		for (auto &it : aliasNames)
+			if (_settings[TextXtra::kAntiAlias] == it.type)
+				return makeSymbol(it.name);
+
+		return makeSymbol("GrayscaleAllAlias");
+	}
+
+	if (propName.equalsIgnoreCase("hinting"))
+		return makeSymbol(_isHinted ? "auto" : "none");
 	if (propName.equalsIgnoreCase("preRender"))
 		return makeSymbol(preRenderNames[CLIP<int32>(_settings[TextXtra::kPreRender], 0, ARRAYSIZE(preRenderNames) - 1)]);
 	if (propName.equalsIgnoreCase("boxType"))
@@ -3033,6 +3108,34 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		setTextModified();
 		return;
 	}
+
+	if (hasProp(propName) && (propName.equalsIgnoreCase("antiAliasType") || propName.equalsIgnoreCase("hinting"))) {
+		load();
+
+		if (propName.equalsIgnoreCase("hinting")) {
+			if (value.type == SYMBOL && (value.u.s->equalsIgnoreCase("none") || value.u.s->equalsIgnoreCase("auto")))
+				_isHinted = value.u.s->equalsIgnoreCase("auto");
+			else
+				g_lingo->lingoError("Invalid parameter");
+		} else if (value.type == SYMBOL || value.type == INT) {
+			int type = TextXtra::kAliasGrayscale;
+			for (int i = 0; i < ARRAYSIZE(aliasNames); i++)
+				if (value.type == SYMBOL ? value.u.s->equalsIgnoreCase(aliasNames[i].name) : value.u.i == i && i < 3)
+					type = aliasNames[i].type;
+
+			_settings[TextXtra::kAntiAlias] = type;
+			if (value.type == INT)
+				return;
+
+			if (type == TextXtra::kAliasLargerThan && !_settings[TextXtra::kAntiAliasThreshold])
+				_settings[TextXtra::kAntiAliasThreshold] = 14;
+			else if (type != TextXtra::kAliasLargerThan)
+				_settings[TextXtra::kAntiAliasThreshold] = 0;
+		}
+
+		return;
+	}
+
 	const int setting = findSetting(propName);
 	const bool isPreRender = propName.equalsIgnoreCase("preRender");
 	if (isPreRender ? value.type != SYMBOL : (setting >= 0 || propName.equalsIgnoreCase("wordWrap")) && !value.isNumeric()) {
