@@ -217,6 +217,7 @@ public:
 	Window *getStage() const { return _stage; }
 	Window *getCurrentWindow() const { return _currentWindow; }
 	Window *getFrontWindow() const;
+	Window *getActiveWindow() const;
 	WindowVW *getWindowVW();
 	Window *getOrCreateWindow(Common::String &name);
 	void forgetWindow(Window *window);

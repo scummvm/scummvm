@@ -266,6 +266,8 @@ public:
 	void sendSizeEvents();
 	void show();	// by Lingo
 	void hide();
+	void activateNext();
+	void sendFirstActivation();
 	void moveToBack();
 
 	// tests.cpp

@@ -608,7 +608,8 @@ void Window::reopenWithNewBorder() {
 		_wm->setActiveWindow(getId());
 	_isActivationIgnored = false;
 
-	if (isShown() && _currentMovie && _vm->getVersion() >= 500) {
+	// Since version 10 it is the same window
+	if (isShown() && _currentMovie && _vm->getVersion() >= 500 && _vm->getVersion() < 1000) {
 		_currentMovie->processEvent(kEventOpenWindow);
 		if (isWindowsDirector6())
 			sendWindowEvent(kEventActivateWindow);

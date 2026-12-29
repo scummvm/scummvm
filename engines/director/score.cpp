@@ -1074,6 +1074,8 @@ void Score::update() {
 			LingoTimeout::sendEvent("startMovie");
 
 		_movie->processEvent(kEventStartMovie);
+		_window->sendFirstActivation();
+
 		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped)
 			return;
 	}

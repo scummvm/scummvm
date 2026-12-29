@@ -652,9 +652,23 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 void Window::show() {
 	const bool wasShown = isShown();
 	_isActivationIgnored = _isActiveBehind || (!wasShown && (isWindowsDirector6() || isWindowsDirector7()));
+	Window *previous = !wasShown && isWindowsDirector7() && _vm->getVersion() >= 1000 ? _vm->getActiveWindow() : nullptr;
+	if (previous && previous != this)
+		previous->_isActivationIgnored = true;
+	else if (_isActiveBehind)
+		_vm->getStage()->_isActivationIgnored = true;
+
 	setVisible(true);
 	_isActiveBehind = false;
 	_isActivationIgnored = false;
+	_vm->getStage()->_isActivationIgnored = false;
+
+	if (previous && previous != this) {
+		previous->_isActivationIgnored = false;
+		if (previous->_currentMovie)
+			previous->_currentMovie->processEvent(kEventDeactivateWindow);
+	}
+
 	if (wasShown || !_currentMovie || _isStage || _vm->getVersion() < 500)
 		return;
 
@@ -681,13 +695,42 @@ void Window::hide() {
 		return;
 
 	// Windows tells an active window about it as well
-	if (isWindowsDirector7() && wasActive)
+	const bool hasNext = wasActive && _vm->getVersion() >= 1000;
+	if (isWindowsDirector7() && wasActive) {
 		_currentMovie->processEvent(kEventDeactivateWindow);
+		if (hasNext)
+			activateNext();
+	}
+
 	if (_vm->getVersion() >= 700)
 		_currentMovie->processEvent(kEventDeactivateWindow);
 	_currentMovie->processEvent(kEventCloseWindow);
 	if (isWindowsDirector6() && wasActive)
 		_currentMovie->queueInputEvent(kEventDeactivateWindow, 0, Common::Point(-1, -1));
+
+	if (hasNext && !isWindowsDirector7()) {
+		_currentMovie->queueInputEvent(kEventDeactivateWindow, 0, Common::Point(-1, -1));
+		activateNext();
+	}
+}
+
+// On the Mac the window of the player gets active when the movie is there already
+void Window::sendFirstActivation() {
+	if (!_wasOpened && _isStage && _vm->getVersion() >= 1000 && _vm->getPlatform() == Common::kPlatformMacintosh)
+		sendWindowEvent(kEventActivateWindow);
+	_wasOpened |= _isStage;
+}
+
+// Since version 10 the window in front, or the stage, takes the place of an active one which is gone
+void Window::activateNext() {
+	Window *next = _vm->getFrontWindow();
+	_isActivationIgnored = true;
+	next->_isActivationIgnored = isWindowsDirector7();
+	_wm->setActiveWindow(next->getId(), false);
+	_isActivationIgnored = false;
+	next->_isActivationIgnored = false;
+	if (isWindowsDirector7() && next->_currentMovie)
+		next->_currentMovie->processEvent(kEventActivateWindow);
 }
 
 // The order of the windows doesn't change the active one in the later versions for Windows
@@ -695,8 +738,10 @@ void Window::moveToBack() {
 	if (isWindowsDirector7() && _window->isActive())
 		_isActiveBehind = true;
 	_isActivationIgnored = _isActiveBehind;
+	_vm->getStage()->_isActivationIgnored = _isActiveBehind;
 	_wm->moveWindowToBack(getId());
 	_isActivationIgnored = false;
+	_vm->getStage()->_isActivationIgnored = false;
 }
 
 // Windows also reports the new place, and the way back only as a new place and size
@@ -735,7 +780,8 @@ void Window::sendWindowEvent(LEvent event) {
 	if (_vm->getVersion() < 500)
 		return;
 
-	if (_currentMovie && _window->isVisible() && !_isStage) {
+	// The one on the stage gets them since version 10
+	if (_currentMovie && _window->isVisible() && (!_isStage || _vm->getVersion() >= 1000)) {
 		// We cannot call processEvent here directly because it might
 		// be called from within another event processing (like 'on startMovie'	)
 		// which would mess up the Lingo state.

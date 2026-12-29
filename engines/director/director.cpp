@@ -237,12 +237,24 @@ Window *DirectorEngine::getFrontWindow() const {
 	return front;
 }
 
+Window *DirectorEngine::getActiveWindow() const {
+	for (auto &it : _windowList) {
+		if (it->getMacWindow()->isActive())
+			return it;
+	}
+	return _stage->getMacWindow()->isActive() ? _stage : nullptr;
+}
+
 void DirectorEngine::forgetWindow(Window *window) {
 	for (auto &it : _windowsToForget) {
 		if (it == window)
 			return;
 	}
+
+	const bool wasActive = window->isShown() && window->getMacWindow()->isActive();
 	window->setVisible(false, true);
+	if (wasActive && getVersion() >= 1000)
+		window->activateNext();
 	window->getSoundManager()->stopSoundsOf(window);
 	_windowsToForget.push_back(window);
 }
@@ -425,6 +437,13 @@ Common::Error DirectorEngine::run() {
 		setCurrentWindow(_stage);
 		g_lingo->switchStateFromWindow();
 		loop = _currentWindow->step();
+
+		// The stage hears that it is not active any more before the window which took its place
+		if (loop && getVersion() >= 1000 && _stage->getCurrentMovie() && !_stage->frozenLingoStateCount()) {
+			Common::Queue<LingoEvent> &events = _stage->getCurrentMovie()->_inputEventQueue;
+			if (!events.empty() && events.front().event == kEventDeactivateWindow)
+				g_lingo->processEvents(events, true);
+		}
 
 		if (loop) {
 			for (auto &it : _windowList) {
