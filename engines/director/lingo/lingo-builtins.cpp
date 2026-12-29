@@ -2020,8 +2020,9 @@ static void pushExtreme(int nargs, int sign) {
 	for (int i = 0; i < nargs; i++)
 		args.insert_at(0, g_lingo->pop());
 
-	// D8 and later ignore everything after a list
-	if (args[0].type == ARRAY && (nargs == 1 || g_director->getVersion() >= 800)) {
+	// D8 and later ignore everything after a list. An empty one is only a value there
+	const bool isOld = g_director->getVersion() < 800;
+	if (args[0].type == ARRAY && (isOld ? nargs == 1 : !args[0].u.farr->arr.empty())) {
 		const Common::Array<Datum> values = args[0].u.farr->arr;
 		args = values;
 	}
