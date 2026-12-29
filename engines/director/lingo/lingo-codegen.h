@@ -138,6 +138,8 @@ private:
 
 public:
 	// lingo-preprocessor.cpp
+	// Whether names in scripts can have Japanese characters
+	static bool hasJapaneseNames();
 	Common::U32String codePreprocessor(const Common::U32String &code, LingoArchive *archive, ScriptType type, CastMemberID id, uint32 flags);
 	MethodHash prescanMethods(const Common::U32String &code);
 

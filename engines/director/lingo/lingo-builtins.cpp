@@ -836,6 +836,13 @@ void LB::b_integer(int nargs) {
 		}
 	} else if (d.type == STRING) {
 		Common::String src = d.asString();
+		if (!g_lingo->_romanLingo && g_director->getVersion() < 1100) {
+			Common::U32String digits = src.decode(Common::kUtf8);
+			for (uint i = 0; i < digits.size(); i++)
+				digits.setChar(foldFullWidth(digits[i]), i);
+			src = digits.encode(Common::kUtf8);
+		}
+
 		char *endPtr = nullptr;
 		int result = (int)strtol(src.c_str(), &endPtr, 10);
 

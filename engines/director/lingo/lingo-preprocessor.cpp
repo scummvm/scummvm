@@ -23,6 +23,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/util.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/types.h"
 
@@ -35,7 +36,31 @@ bool isspec(Common::u32char_type_t c) {
 	return strchr("-+*/%^:,()><&[]=", (char)c) != nullptr;
 }
 
+// The same characters as in lingo-lex.l
+static bool isJapaneseNameChar(Common::u32char_type_t c) {
+	static const uint16 ranges[][2] = {
+		{ 0x0391, 0x03C9 }, { 0x0401, 0x0401 }, { 0x0410, 0x044F }, { 0x0451, 0x0451 }, { 0x2160, 0x217F }, { 0x2460, 0x2473 },
+		{ 0x3005, 0x3005 }, { 0x3007, 0x3007 }, { 0x301C, 0x301C }, { 0x3041, 0x3096 }, { 0x30A1, 0x30FA }, { 0x30FC, 0x30FC },
+		{ 0x3231, 0x3239 }, { 0x4E00, 0x9FFF }, { 0xF900, 0xFAFF }, { 0xFF10, 0xFF19 }, { 0xFF21, 0xFF3A }, { 0xFF41, 0xFF5A },
+		{ 0xFF66, 0xFF9F }
+	};
+
+	for (auto &range : ranges) {
+		if (c >= range[0] && c <= range[1])
+			return true;
+	}
+
+	return false;
+}
+
+bool LingoCompiler::hasJapaneseNames() {
+	const int version = g_director->getVersion();
+	return !g_lingo->_romanLingo || version >= 1100 ||
+		(g_director->getLanguage() == Common::JA_JPN && g_director->getPlatform() != Common::kPlatformWindows && version < 700);
+}
+
 static Common::U32String nexttok(const Common::u32char_type_t *s, const Common::u32char_type_t **newP = nullptr) {
+	const bool hasJapaneseNames = LingoCompiler::hasJapaneseNames();
 	Common::U32String res;
 
 	// Scan first non-whitespace
@@ -50,9 +75,9 @@ static Common::U32String nexttok(const Common::u32char_type_t *s, const Common::
 
 		if (*s == '"')
 			res += *s++;
-	} else if (Common::isAlnum(*s) || *s == '#' || *s == '.') {
+	} else if (Common::isAlnum(*s) || *s == '#' || *s == '.' || (hasJapaneseNames && isJapaneseNameChar(*s))) {
 		// Now copy everything till whitespace
-		while (*s && (Common::isAlnum(*s) || *s == '.' || *s == '#' || *s == '_'))
+		while (*s && (Common::isAlnum(*s) || *s == '.' || *s == '#' || *s == '_' || (hasJapaneseNames && isJapaneseNameChar(*s))))
 			res += *s++;
 	} else {
 		while (*s && isspec(*s))
@@ -93,7 +118,7 @@ Common::U32String LingoCompiler::codePreprocessor(const Common::U32String &code,
 				break;
 			s++;
 			continue;
-		} else if (*s == 0xFF82 && version < 850) {	// Misparsed Japanese continuation
+		} else if ((*s == 0xFF82 || (*s == 0xFF6C && version >= 700 && g_director->getPlatform() == Common::kPlatformWindows)) && version < 850) {	// Misparsed Japanese continuation
 			if (!*(s+1)) { // EOS - write as is and finish up
 				res += *s++;
 				break;
@@ -123,11 +148,26 @@ Common::U32String LingoCompiler::codePreprocessor(const Common::U32String &code,
 	}
 
 	Common::U32String tmp(res);
+	bool inString = false;
+
+	// Japanese scripts can be written with full-width characters
+	if (!g_lingo->_romanLingo && version < 1100) {
+		for (uint i = 0; i < tmp.size(); i++) {
+			const Common::u32char_type_t c = tmp[i];
+			if (c == '"')
+				inString = !inString;
+			else if (c == '\r' || c == '\n')
+				inString = false;
+			else if (!inString)
+				tmp.setChar(c == 0x3000 ? ' ' : foldFullWidth(c), i);
+		}
+	}
+
 	res.clear();
 	s = tmp.c_str();
 
 	// Strip comments
-	bool inString = false;
+	inString = false;
 	while (*s) {
 		if (*s == '"')
 			inString = !inString;

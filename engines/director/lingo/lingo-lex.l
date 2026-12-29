@@ -173,6 +173,13 @@ static Common::String *readUntilNewline(const char **ptr) {
 %}
 
 identifier [_[:alpha:]][_\.[:alnum:]]*
+greek (\xCE[\x91-\xBF]|\xCF[\x80-\x89]|\xD0[\x81\x90-\xBF]|\xD1[\x80-\x8F\x91])
+number \xE2(\x85[\xA0-\xBF]|\x91[\xA0-\xB3])
+kana \xE3(\x80[\x85\x87\x9C]|\x81[\x81-\xBF]|\x82[\x80-\x96\xA1-\xBF]|\x83[\x80-\xBA\xBC]|\x88[\xB1-\xB9])
+kanji ((\xE4[\xB8-\xBF]|[\xE5-\xE9][\x80-\xBF])[\x80-\xBF]|\xEF[\xA4-\xAB][\x80-\xBF])
+wide \xEF(\xBC[\x90-\x99\xA1-\xBA]|\xBD[\x81-\x9A\xA6-\xBF]|\xBE[\x80-\x9F])
+japanese ({greek}|{number}|{kana}|{kanji}|{wide})
+japanesename ([_[:alpha:]]|{japanese})([_\.[:alnum:]]|{japanese})*
 exponent [eE][+-]?[[:digit:]]+
 constfloat [[:digit:]]*\.[[:digit:]]*
 constexponent ([[:digit:]]+\.?[[:digit:]]*|\.[[:digit:]]+){exponent}
@@ -184,10 +191,13 @@ spc (" "|\t|\xC2\xAC)
 eventname (keyDown|keyUp|mouseDown|mouseUp|timeOut)
 unparsedstmt [^\r\n]*
 
+%s JAPANESE
+
 %%
 
 {spc}+		{ count(); }
 
+<JAPANESE>[#]{japanesename}	|
 [#]{identifier}	{ CUT_AT_DOT(); count(); yylval.s = new Common::String(yytext + 1); return tSYMBOL; }	// D3, skip '#'
 
 abbreviated	{ count(); return tABBREVIATED; }
@@ -206,6 +216,7 @@ date		{ count(); return tDATE; }
 delete		{ count(); return tDELETE; }
 down		{ count(); return tDOWN; }
 else		{ count(); return tELSE; }
+<JAPANESE>end{spc}+{japanesename}	|
 end({spc}+{identifier})?	{
 		count();
 
@@ -315,6 +326,7 @@ xtras		{ count(); return tXTRAS; } // D5
 [&][&]			{ count(); return tCONCAT; }
 [=]				{ count(); return tEQ; }
 
+<JAPANESE>{japanesename}	|
 {identifier}		{
 		CUT_AT_DOT();
 		count();
@@ -536,6 +548,10 @@ int LingoCompiler::parse(const char *code) {
 
 	bp = yy_scan_string(code);
 	yy_switch_to_buffer(bp);
+	if (hasJapaneseNames())
+		BEGIN(JAPANESE);
+	else
+		BEGIN(INITIAL);
 	yyparse();
 	yy_delete_buffer(bp);
 
