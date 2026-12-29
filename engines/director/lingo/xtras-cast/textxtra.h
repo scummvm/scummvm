@@ -326,7 +326,7 @@ private:
 	int getLineDistance(int edge, bool isBottom, bool isInside) const;
 	void scrollToCaret();
 	void findWord(uint position, uint &start, uint &end) const;
-	void drawSelection(Graphics::ManagedSurface &surface) const;
+	void drawCaret(Graphics::ManagedSurface &surface) const;
 	void drawScrollBar(Graphics::ManagedSurface &surface) const;
 	Common::Rect getThumb() const;	// Empty without one
 
@@ -334,7 +334,7 @@ private:
 	// All of the text, or its shape in black
 	Datum getPicture(bool isShape);
 	Datum getMissingFonts() const;
-	void drawText(Graphics::ManagedSurface &surface, bool isBlack) const;
+	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool showsSelection = false) const;
 	const Graphics::Font *getOutlineFont(const TextXtra::StyleRun &style, bool isSmooth = true) const;
 	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;

@@ -1322,9 +1322,9 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 			Graphics::ManagedSurface text(_initialRect.width(), top + surface->h, surface->format);
 			text.clear(surface->getPixel(0, 0));
 
-			drawText(text, false);
+			drawText(text, false, hasFocus);
 			if (hasFocus)
-				drawSelection(text);
+				drawCaret(text);
 
 			surface->simpleBlitFrom(text, Common::Rect(0, top, MIN<int>(text.w, surface->w), top + surface->h), Common::Point(0, 0));
 		}
@@ -1395,21 +1395,34 @@ const Graphics::Font *TextXtraCastMember::getSmoothFont(const TextXtra::StyleRun
 #endif
 }
 
-void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlack) const {
+// A selection is painted in the color of the system. On Windows its characters are white then
+void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlack, bool showsSelection) const {
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Common::Array<const Graphics::Font *> fonts, smoothFonts;
 	for (auto &style : _styles)
 		smoothFonts.push_back(getSmoothFont(style));
 
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+	const bool isWindows = g_director->getPlatform() == Common::kPlatformWindows;
 	for (auto &line : lines) {
+		const uint next = line.end < _text.size() && TextXtra::isLineBreak(_text[line.end]) ? line.end + 1 : line.end;
+		if (showsSelection && _selectionStart < _selectionEnd && _selectionStart < next && _selectionEnd > line.start) {
+			// Also the space beside the line, if the selection goes on in the next one or to the end of the text
+			const int first = _selectionStart > line.start ? line.positions[_selectionStart - line.start] : 0;
+			const int last = _selectionEnd >= next ? _initialRect.width() : line.positions[_selectionEnd - line.start];
+			Common::Rect rect(first, line.top, MAX(first, last), line.bottom);
+			rect.clip(Common::Rect(_initialRect.width(), surface.h));
+			surface.fillRect(rect, isWindows ? wm->findBestColor(10, 36, 106) : wm->findBestColor(204, 204, 255));
+		}
+
 		int left = 0;	// How far the characters are away from their places
 
 		for (uint i = line.start; i < line.end; i++) {
 			const uint run = findStyle(i);
 			const TextXtra::StyleRun style = getDrawnStyle(i);
 			const Graphics::Font *font = smoothFonts[run] ? smoothFonts[run] : fonts[i];
-			const uint32 color = isBlack ? wm->findBestColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
+			const bool isWhite = showsSelection && isWindows && i >= _selectionStart && i < _selectionEnd;
+			const uint32 color = isWhite ? wm->_colorWhite : isBlack ? wm->findBestColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 			const int baseline = line.baseline + getBaselineShift(style);
 			const int x = line.positions[i - line.start], right = MAX(x, line.positions[i - line.start + 1]);	// The spacing can be negative
 
@@ -2912,41 +2925,17 @@ void TextXtraCastMember::drawScrollBar(Graphics::ManagedSurface &surface) const 
 	}
 }
 
-// The selection is inverted, the caret is a line
-void TextXtraCastMember::drawSelection(Graphics::ManagedSurface &surface) const {
+void TextXtraCastMember::drawCaret(Graphics::ManagedSurface &surface) const {
+	if (_selectionStart != _selectionEnd || !_isCaretShown)
+		return;
+
 	Common::Array<const Graphics::Font *> fonts;
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
-	if (_selectionStart == _selectionEnd) {
-		const TextXtra::Line &line = lines[findLine(lines, _caret)];
+	const TextXtra::Line &line = lines[findLine(lines, _caret)];
 
-		// At the right border it would be outside
-		const int x = MIN<int>(line.positions[_caret - line.start], _initialRect.width() - 1);
-		if (_isCaretShown)
-			surface.vLine(x, line.top, line.bottom - 1, g_director->_wm->_colorBlack);
-		return;
-	}
-
-	for (auto &line : lines) {
-		const uint start = MAX(line.start, _selectionStart), end = MIN(line.end, _selectionEnd);
-		if (start >= end)
-			continue;
-
-		const int left = line.positions[start - line.start];
-		Common::Rect rect(left, line.top, MAX(left, line.positions[end - line.start]), line.bottom);
-		rect.clip(Common::Rect(_initialRect.width(), surface.h));
-
-		for (int y = rect.top; y < rect.bottom; y++) {
-			for (int x = rect.left; x < rect.right; x++) {
-				if (surface.format.bytesPerPixel == 1) {
-					surface.setPixel(x, y, 0xff - surface.getPixel(x, y));
-				} else {
-					byte red, green, blue;
-					surface.format.colorToRGB(surface.getPixel(x, y), red, green, blue);
-					surface.setPixel(x, y, surface.format.RGBToColor(~red, ~green, ~blue));
-				}
-			}
-		}
-	}
+	// At the right border it would be outside
+	const int x = MIN<int>(line.positions[_caret - line.start], _initialRect.width() - 1);
+	surface.vLine(x, line.top, line.bottom - 1, g_director->_wm->_colorBlack);
 }
 
 bool TextXtraCastMember::hasProp(const Common::String &propName) {
