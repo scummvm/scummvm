@@ -1685,12 +1685,16 @@ Datum LB::getLastAncestor(Datum obj) {
 	return obj;
 }
 
+static AbstractObject *getGlobals(const Datum &obj) {
+	return obj.type == OBJECT ? dynamic_cast<GlobalsObject *>(obj.u.obj) : nullptr;
+}
+
 // The name of the property for a symbol or a number, empty with an error
-static Common::String getScriptPropName(ScriptContext *script, const Datum &prop) {
+static Common::String getPropName(AbstractObject *object, const Datum &prop) {
 	if (prop.isNumeric()) {
 		const int index = prop.asInt();
-		if (index > 0 && index <= (int)script->getPropCount())
-			return script->getPropAt(index);
+		if (index > 0 && index <= (int)object->getPropCount())
+			return object->getPropAt(index);
 
 		g_lingo->lingoError("Index out of range");
 	} else if (prop.type == SYMBOL || (prop.type == STRING && g_director->getVersion() >= 1000)) {
@@ -1698,7 +1702,6 @@ static Common::String getScriptPropName(ScriptContext *script, const Datum &prop
 	} else {
 		g_lingo->lingoError("Symbol expected");
 	}
-
 	return Common::String();
 }
 
@@ -1729,7 +1732,12 @@ void LB::b_getaProp(int nargs) {
 			Datum d;
 
 			if (ScriptContext *script = getScript(list)) {
-				g_lingo->push(script->getOwnProp(getScriptPropName(script, prop)));
+				g_lingo->push(script->getOwnProp(getPropName(script, prop)));
+				return;
+			}
+
+			if (AbstractObject *globals = getGlobals(list)) {
+				g_lingo->push(globals->getProp(getPropName(globals, prop)));
 				return;
 			}
 
@@ -1764,7 +1772,7 @@ void LB::b_getAt(int nargs) {
 		return;
 	}
 
-	if (isPropIndex(g_lingo->peek(0), indexD)) {
+	if (getGlobals(g_lingo->peek(0)) || isPropIndex(g_lingo->peek(0), indexD)) {
 		g_lingo->push(indexD);
 		b_getaProp(nargs);
 		return;
@@ -1773,11 +1781,6 @@ void LB::b_getAt(int nargs) {
 	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
 	int index = indexD.asInt();
-
-	if (list.type == OBJECT && dynamic_cast<GlobalsObject *>(list.u.obj) && index > 0 && index <= (int)list.u.obj->getPropCount()) {
-		g_lingo->push(list.u.obj->getProp(list.u.obj->getPropAt(index)));
-		return;
-	}
 
 	switch (list.type) {
 	case ARRAY:
@@ -2179,9 +2182,16 @@ void LB::b_setaProp(int nargs) {
 	case OBJECT:
 		{
 			if (ScriptContext *script = getScript(list)) {
-				const Common::String name = getScriptPropName(script, prop);
+				const Common::String name = getPropName(script, prop);
 				if (!name.empty())
 					script->addProp(name, value);
+				return;
+			}
+
+			if (AbstractObject *globals = getGlobals(list)) {
+				const Common::String name = getPropName(globals, prop);
+				if (!name.empty())
+					globals->setProp(name, value);
 				return;
 			}
 
@@ -2213,7 +2223,7 @@ void LB::b_setAt(int nargs) {
 		return;
 	}
 
-	if (isPropIndex(list, indexD)) {
+	if (getGlobals(list) || isPropIndex(list, indexD)) {
 		g_lingo->push(list);
 		g_lingo->push(indexD);
 		g_lingo->push(value);
