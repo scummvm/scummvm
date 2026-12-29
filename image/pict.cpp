@@ -60,7 +60,7 @@ enum {
 // https://developer.apple.com/library/archive/documentation/mac/QuickDraw/QuickDraw-461.html
 // https://developer.apple.com/library/archive/documentation/mac/QuickDraw/QuickDraw-269.html
 
-PICTDecoder::PICTDecoder() : _outputSurface(nullptr), _palette(0), _opcode(0), _isQuickTime(false), _version(2),
+PICTDecoder::PICTDecoder() : _outputSurface(nullptr), _drawn(nullptr), _onlyBitmaps(false), _palette(0), _opcode(0), _isQuickTime(false), _version(2),
 		_isPixMapOnly(false), _pixMapMode(0), _penMode(kModePatCopy), _startAngle(0), _arcAngle(0),
 		_fontManager(nullptr), _textFont(0), _textFace(0), _textSize(0), _textMode(kModeOr), _spaceExtra(0), _charExtra(0) {
 }
@@ -78,6 +78,12 @@ void PICTDecoder::destroy() {
 
 	_palette.clear();
 	_mask.clear();
+	if (_drawn) {
+		_drawn->free();
+		delete _drawn;
+		_drawn = nullptr;
+	}
+
 	_isPixMapOnly = false;
 }
 
@@ -594,6 +600,9 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 			skip(stream, (stream.pos() - startPos) & 1);
 	}
 
+	if (_isPixMapOnly && !_outputRect.isEmpty())
+		prepareSurface();
+
 	return _outputSurface;
 }
 
@@ -668,7 +677,7 @@ void PICTDecoder::readRegion(Common::SeekableReadStream &stream, Region &region)
 	region = Region();
 	region.bounds = toSurface(readRect(stream));
 
-	if (size > 10 && isValidSize(width, height)) {
+	if (size > 10 && isValidSize(width, height) && isValidSize(getOutputWidth(), getOutputHeight())) {
 		Common::Array<byte> row(width);
 		region.width = width;
 		region.mask.resize(width * height);
@@ -689,6 +698,18 @@ void PICTDecoder::readRegion(Common::SeekableReadStream &stream, Region &region)
 				for (int x = MAX(left - _frame.left, 0); x < right; x++)
 					row[x] ^= 1;
 			}
+		}
+
+		const int outputWidth = getOutputWidth();
+		const int outputHeight = getOutputHeight();
+		if (outputWidth != width || outputHeight != height) {
+			Common::Array<byte> scaled(outputWidth * outputHeight);
+			for (int y = 0; y < outputHeight; y++)
+				for (int x = 0; x < outputWidth; x++)
+					scaled[y * outputWidth + x] = region.mask[y * height / outputHeight * width + x * width / outputWidth];
+
+			region.mask = scaled;
+			region.width = outputWidth;
 		}
 	}
 
@@ -839,14 +860,43 @@ Graphics::Surface *PICTDecoder::readPixels(Common::SeekableReadStream &stream, c
 	return surface;
 }
 
-// From the coordinates of the picture to those of the surface. Broken rectangles are empty
+double PICTDecoder::getScaleX() const {
+	const int width = _frame.right - _frame.left;
+	return width > 0 ? getOutputWidth() / (double)width : 1;
+}
+
+double PICTDecoder::getScaleY() const {
+	const int height = _frame.bottom - _frame.top;
+	return height > 0 ? getOutputHeight() / (double)height : 1;
+}
+
+// From the coordinates of the picture to those of the surface
+int PICTDecoder::toSurfaceX(int x) const {
+	return CLIP<int>((int)floor((x - _frame.left) * getScaleX() + 0.5), -0x8000, 0x7fff);
+}
+
+int PICTDecoder::toSurfaceY(int y) const {
+	return CLIP<int>((int)floor((y - _frame.top) * getScaleY() + 0.5), -0x8000, 0x7fff);
+}
+
+// The size of the pen or of a corner. A pen does not vanish when it gets smaller
+Common::Point PICTDecoder::toSurface(const Common::Point &size, bool isPen) const {
+	Common::Point result(MIN<int>((int)floor(size.x * getScaleX() + 0.5), 0x7fff), MIN<int>((int)floor(size.y * getScaleY() + 0.5), 0x7fff));
+	if (isPen && size.x > 0)
+		result.x = MAX<int>(result.x, 1);
+	if (isPen && size.y > 0)
+		result.y = MAX<int>(result.y, 1);
+	return result;
+}
+
+// Broken rectangles are empty
 Common::Rect PICTDecoder::toSurface(const Common::Rect &rect) const {
 	Common::Rect result;
 	if (rect.isValidRect()) {
-		result.left = CLIP<int>(rect.left - _frame.left, -0x8000, 0x7fff);
-		result.top = CLIP<int>(rect.top - _frame.top, -0x8000, 0x7fff);
-		result.right = CLIP<int>(rect.right - _frame.left, -0x8000, 0x7fff);
-		result.bottom = CLIP<int>(rect.bottom - _frame.top, -0x8000, 0x7fff);
+		result.left = toSurfaceX(rect.left);
+		result.top = toSurfaceY(rect.top);
+		result.right = toSurfaceX(rect.right);
+		result.bottom = toSurfaceY(rect.bottom);
 	}
 	return result;
 }
@@ -859,8 +909,8 @@ bool PICTDecoder::prepareSurface() {
 	if (_outputSurface && !_isPixMapOnly)
 		return true;
 
-	const int width = _frame.right - _frame.left;
-	const int height = _frame.bottom - _frame.top;
+	const int width = getOutputWidth();
+	const int height = getOutputHeight();
 	if (!isValidSize(width, height)) {
 		warning("PICTDecoder: Invalid size of the picture: %dx%d", width, height);
 		return false;
@@ -871,13 +921,15 @@ bool PICTDecoder::prepareSurface() {
 	_isPixMapOnly = false;
 	if (hadPixMap && _outputSurface->w == width && _outputSurface->h == height && _pixMapRect == all &&
 			_pixMapMode == kModeCopy && _pixMapClip.isRect() && _pixMapClip.bounds.contains(all))
-		return true;
+		return true;	// Everything is drawn
 
 	Graphics::Surface *pixMap = _outputSurface;
 	const Graphics::Palette palette = _palette;
 
 	_outputSurface = new Graphics::Surface();
 	_outputSurface->create(width, height, hadPixMap ? pixMap->format : Graphics::PixelFormat::createFormatCLUT8());
+	_drawn = new Graphics::Surface();
+	_drawn->create(width, height, Graphics::PixelFormat::createFormatCLUT8());
 
 	if (hadPixMap) {
 		// Not fillRect(), it does not know 24 bits
@@ -949,6 +1001,8 @@ uint32 PICTDecoder::findColor(const Color &color) {
 void PICTDecoder::setColor(int x, int y, const Color &color) {
 	const uint32 pixel = findColor(color);	// May change the surface
 	_outputSurface->setPixel(x, y, pixel);
+	if (_drawn)
+		_drawn->setPixel(x, y, 0xff);
 }
 
 static byte transfer(uint mode, byte src, byte dst, byte op) {
@@ -1054,10 +1108,13 @@ void PICTDecoder::drawPixMap(const Graphics::Surface &pixMap, const Graphics::Pa
 
 			const int srcX = (x - dst.left) * pixMap.w / width;
 			const int srcY = (y - dst.top) * pixMap.h / height;
-			if (isSame)
+			if (isSame) {
 				_outputSurface->setPixel(x, y, pixMap.getPixel(srcX, srcY));
-			else
+				if (_drawn)
+					_drawn->setPixel(x, y, 0xff);
+			} else {
 				drawColor(x, y, getColor(pixMap, palette, srcX, srcY), mode);
+			}
 		}
 	}
 }
@@ -1089,8 +1146,8 @@ void PICTDecoder::paintMask(const Pattern &pattern, uint mode) {
 	for (int y = _maskRect.top; y < _maskRect.bottom; y++) {
 		byte *mask = &_mask[y * _outputSurface->w];
 		for (int x = _maskRect.left; x < _maskRect.right; x++) {
-			if (mask[x] && _clip.contains(x, y))
-				drawBit(x, y, pattern.data[y & 7] & (0x80 >> (x & 7)), mode);
+			if (mask[x] && !_onlyBitmaps && _clip.contains(x, y))
+				drawBit(x, y, pattern.data[(y + _outputRect.top) & 7] & (0x80 >> ((x + _outputRect.left) & 7)), mode);
 			mask[x] = 0;
 		}
 	}
@@ -1101,20 +1158,22 @@ void PICTDecoder::paintMask(const Pattern &pattern, uint mode) {
 // The pen hangs to the right and below the points of a line. Like in QuickDraw a row gets the pixel at the middle
 // of its part of the line. In flat lines it gets the pixels up to the step, which belongs to the lower row
 void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end) {
-	int x1 = start.x - _frame.left, y1 = start.y - _frame.top, x2 = end.x - _frame.left, y2 = end.y - _frame.top;
+	int x1 = toSurfaceX(start.x), y1 = toSurfaceY(start.y), x2 = toSurfaceX(end.x), y2 = toSurfaceY(end.y);
 	if (y1 > y2) {
 		SWAP(x1, x2);
 		SWAP(y1, y2);
 	}
+
+	const Common::Point pen = toSurface(_penSize, true);
 	const int left = MIN(x1, x2), right = MAX(x1, x2);
 	if (y1 == y2) {
-		fillMask(left, y1, right + _penSize.x, y1 + _penSize.y);
+		fillMask(left, y1, right + pen.x, y1 + pen.y);
 		return;
 	}
 
 	const int64 slope = (int64)(x2 - x1) * 65536 / (y2 - y1);
 	const int64 half = slope >> 1;
-	for (int y = MAX(y1, -_penSize.y); y <= MIN<int>(y2, _outputSurface->h - 1); y++) {
+	for (int y = MAX(y1, -pen.y); y <= MIN<int>(y2, _outputSurface->h - 1); y++) {
 		const int64 middle = (int64)x1 * 65536 + 32768 + slope * (y - y1);
 		int from = (middle + half) >> 16, to = from;
 		if (slope >= 65536) {
@@ -1124,7 +1183,8 @@ void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end)
 			from++;
 			to = (middle - half) >> 16;
 		}
-		fillMask(MAX(from, left), y, MIN(to, right) + _penSize.x, y + _penSize.y);
+
+		fillMask(MAX(from, left), y, MIN(to, right) + pen.x, y + pen.y);
 	}
 }
 
@@ -1133,8 +1193,9 @@ void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end)
 void PICTDecoder::drawRoundRect(const Common::Point &ovalSize, bool isFrame) {
 	const Common::Rect rect = toSurface(_lastRect);
 	int left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
-	int ovalWidth = MIN<int>(ovalSize.x, right - left);
-	int ovalHeight = MIN<int>(ovalSize.y, bottom - top);
+	const Common::Point corner = toSurface(ovalSize, false), pen = toSurface(_penSize, true);
+	int ovalWidth = MIN<int>(corner.x, right - left);
+	int ovalHeight = MIN<int>(corner.y, bottom - top);
 
 	// A frame is what the pen leaves when the inside is cut out
 	for (int i = 0; i < (isFrame ? 2 : 1); i++) {
@@ -1155,12 +1216,12 @@ void PICTDecoder::drawRoundRect(const Common::Point &ovalSize, bool isFrame) {
 			fillMask(left + inset, y, right - inset, y + 1, !i);
 		}
 
-		left += _penSize.x;
-		top += _penSize.y;
-		right -= _penSize.x;
-		bottom -= _penSize.y;
-		ovalWidth -= 2 * _penSize.x;
-		ovalHeight -= 2 * _penSize.y;
+		left += pen.x;
+		top += pen.y;
+		right -= pen.x;
+		bottom -= pen.y;
+		ovalWidth -= 2 * pen.x;
+		ovalHeight -= 2 * pen.y;
 	}
 }
 
@@ -1230,7 +1291,7 @@ void PICTDecoder::drawPolygon(bool isFrame) {
 	// the pixels to the right and below of the last point do not belong to the polygon
 	Common::Array<Common::Point> points;
 	for (const Common::Point &point : _lastPolygon)
-		points.push_back(Common::Point(point.x - _frame.left, point.y - _frame.top));
+		points.push_back(Common::Point(toSurfaceX(point.x), toSurfaceY(point.y)));
 
 	Common::Array<int> nodes;
 	for (int y = 0; y < _outputSurface->h; y++) {
@@ -1257,8 +1318,9 @@ void PICTDecoder::drawPolygon(bool isFrame) {
 
 void PICTDecoder::drawRegion(bool isFrame) {
 	// shortcut: the frame of a region is at most 16 pixels thick, use the distance to the edge if there are thicker ones
-	const int penWidth = isFrame ? CLIP<int>(_penSize.x, 0, 16) : 0;
-	const int penHeight = isFrame ? CLIP<int>(_penSize.y, 0, 16) : 0;
+	const Common::Point pen = toSurface(_penSize, true);
+	const int penWidth = isFrame ? CLIP<int>(pen.x, 0, 16) : 0;
+	const int penHeight = isFrame ? CLIP<int>(pen.y, 0, 16) : 0;
 
 	for (int y = 0; y < _outputSurface->h; y++) {
 		for (int x = 0; x < _outputSurface->w; x++) {
@@ -1277,11 +1339,18 @@ void PICTDecoder::drawRegion(bool isFrame) {
 }
 
 void PICTDecoder::drawText(const Common::String &text) {
-	// shortcut: a ratio changes only the size, stretch the text if the width has another ratio than the height
-	int size = _textSize ? _textSize : 12;
+	if (_onlyBitmaps)
+		return;
+
+	double scaleX = getScaleX(), scaleY = getScaleY();
+	if (_textNumerator.x > 0 && _textDenominator.x > 0)
+		scaleX = scaleX * _textNumerator.x / _textDenominator.x;
 	if (_textNumerator.y > 0 && _textDenominator.y > 0)
-		size = size * _textNumerator.y / _textDenominator.y;
-	size = CLIP(size, 1, 512);
+		scaleY = scaleY * _textNumerator.y / _textDenominator.y;
+	const int size = CLIP((int)((_textSize ? _textSize : 12) * scaleY), 1, 512);
+
+	// The height makes the size of the font, for another ratio of the width the text is stretched
+	const double stretch = CLIP(scaleX / scaleY, 0.01, 100.0);
 
 	const int id = _fontIds.getValOrDefault(_textFont, _textFont);
 	const Graphics::Font *font = _fontManager->getFont(Graphics::MacFont(id, size, _textFace & ~Graphics::kMacFontUnderline));
@@ -1290,8 +1359,9 @@ void PICTDecoder::drawText(const Common::String &text) {
 
 	const Common::U32String chars = text.decode(Common::kMacRoman);
 	const bool isUnicode = _fontManager->isUnicodeFont(font);
-	const int left = _textPosition.x - _frame.left;
-	const int top = _textPosition.y - _frame.top - font->getFontAscent();
+	const int left = toSurfaceX(_textPosition.x);
+	const int baseLine = toSurfaceY(_textPosition.y);
+	const int top = baseLine - font->getFontAscent();
 	const int bottom = top + font->getFontHeight();
 	if (bottom <= 0 || top >= _outputSurface->h)
 		return;
@@ -1301,20 +1371,35 @@ void PICTDecoder::drawText(const Common::String &text) {
 	Graphics::Surface mask;
 	mask.init(_outputSurface->w, _outputSurface->h, _outputSurface->w, _mask.data(), Graphics::PixelFormat::createFormatCLUT8());
 
-	double x = left;
+	const bool isStretched = fabs(stretch - 1) > 0.001;
+	Graphics::Surface unstretched;
+	if (isStretched)
+		unstretched.create(CLIP((int)ceil(mask.w / stretch), 1, 0x7fff), mask.h, mask.format);
+	Graphics::Surface *target = isStretched ? &unstretched : &mask;
+
+	double x = left / stretch;
 	uint32 last = 0;
 	for (uint i = 0; i < text.size(); i++) {
 		const uint32 c = isUnicode ? (uint32)chars[i] : (byte)text[i];
 		x += font->getKerningOffset(last, c);
-		if (x > -0x4000 && x < mask.w)
-			font->drawChar(&mask, c, (int)floor(x), top, 1);
-		x += font->getCharWidth(c) + ((text[i] == ' ') ? _spaceExtra : _charExtra * size);
+		if (x > -0x4000 && x < target->w)
+			font->drawChar(target, c, (int)floor(x), top, 1);
+		x += font->getCharWidth(c) + ((text[i] == ' ') ? _spaceExtra * scaleY : _charExtra * size);
 		last = c;
+	}
+
+	if (isStretched) {
+		x *= stretch;
+		for (int y = MAX(top - size, 0); y < MIN<int>(bottom + size, mask.h); y++)
+			for (int col = 0; col < mask.w; col++)
+				mask.setPixel(col, y, unstretched.getPixel(MIN<int>((int)(col / stretch), unstretched.w - 1), y));
+
+		unstretched.free();
 	}
 
 	// The line goes through the extra space too, which the font does not know
 	if (_textFace & Graphics::kMacFontUnderline)
-		fillMask(left, _textPosition.y - _frame.top + 1, (int)CLIP<double>(x, 0, mask.w), _textPosition.y - _frame.top + 2);
+		fillMask(left, baseLine + 1, (int)CLIP<double>(x, 0, mask.w), baseLine + 2);
 
 	// These two modes draw the background of the text too
 	if (_textMode == kModeCopy || _textMode == (kModeCopy | 4)) {

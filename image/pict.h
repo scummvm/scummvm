@@ -68,12 +68,28 @@ public:
 	void destroy() override;
 	const Graphics::Surface *getSurface() const override { return _outputSurface; }
 	const Graphics::Palette &getPalette() const override { return _palette; }
+	/**
+	 * The pixels which were drawn, the others show what is behind the picture.
+	 * There is no mask if all of them are drawn by a single bitmap.
+	 */
+	const Graphics::Surface *getMask() const override { return _drawn; }
 
 	/**
 	 * Sets the source of the fonts for text. Without one, text is left out.
 	 * It is not owned by the decoder.
 	 */
 	void setFontManager(Graphics::MacFontManager *fontManager) { _fontManager = fontManager; }
+
+	/**
+	 * Draws the next pictures for this place instead of in their own size. Lines
+	 * and text are not stretched, they are drawn for this size. Patterns start at
+	 * the origin of the window. A picture which only QuickTime can decode keeps
+	 * its size.
+	 */
+	void setOutputRect(const Common::Rect &rect) { _outputRect = rect; }
+
+	/** Leaves out the lines, shapes and text, like programs which only know bitmaps. */
+	void setOnlyBitmaps(bool onlyBitmaps) { _onlyBitmaps = onlyBitmaps; }
 
 	struct PixMap {
 		uint32 baseAddr;
@@ -151,6 +167,10 @@ private:
 
 	Common::Array<byte> _mask;
 	Common::Rect _maskRect;
+	Graphics::Surface *_drawn;
+
+	Common::Rect _outputRect;	// Empty for the size of the picture
+	bool _onlyBitmaps;
 
 	// Utility Functions
 	static Common::Rect readRect(Common::SeekableReadStream &stream);
@@ -163,7 +183,14 @@ private:
 	void decodeCompressedQuickTime(Common::SeekableReadStream &stream);
 
 	// Drawing
+	int getOutputWidth() const { return !_outputRect.isEmpty() ? _outputRect.width() : _frame.right - _frame.left; }
+	int getOutputHeight() const { return !_outputRect.isEmpty() ? _outputRect.height() : _frame.bottom - _frame.top; }
+	double getScaleX() const;
+	double getScaleY() const;
+	int toSurfaceX(int x) const;
+	int toSurfaceY(int y) const;
 	Common::Rect toSurface(const Common::Rect &rect) const;
+	Common::Point toSurface(const Common::Point &size, bool isPen) const;
 	bool prepareSurface();
 	void createPalette();
 	void convertToTrueColor();

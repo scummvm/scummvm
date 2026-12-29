@@ -107,8 +107,48 @@ public:
 		TS_ASSERT_EQUALS(b, 20);
 	}
 
+	void test_output_size() {
+		// A rectangle in the middle, drawn twice as wide and three times as high
+		static const byte opcodes[] = { 0x31, 0, 2, 0, 2, 0, 12, 0, 12, 0xff };
+		Image::PICTDecoder own;
+		TS_ASSERT(decode(own, opcodes, sizeof(opcodes)));
+		const int width = own.getSurface()->w, height = own.getSurface()->h;
 
+		Image::PICTDecoder decoder;
+		decoder.setOutputRect(Common::Rect(width * 2, height * 3));
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(decoder.getSurface()->w, width * 2);
+		TS_ASSERT_EQUALS(decoder.getSurface()->h, height * 3);
+		TS_ASSERT_EQUALS(count(decoder, 1), 600);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(4, 6), 1u);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(3, 6), 0u);
+	}
 
+	void test_mask() {
+		// Erasing draws, too. The rest is not drawn
+		static const byte opcodes[] = { 0x32, 0, 2, 0, 2, 0, 12, 0, 12, 0xff };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		const Graphics::Surface *mask = decoder.getMask();
+		TS_ASSERT(mask);
+		int drawn = 0;
+		for (int y = 0; mask && y < mask->h; y++)
+			for (int x = 0; x < mask->w; x++)
+				drawn += mask->getPixel(x, y) == 0xff;
+		TS_ASSERT_EQUALS(drawn, 100);
+		TS_ASSERT_EQUALS(count(decoder, 1), 0);
+	}
+
+	void test_only_bitmaps() {
+		static const byte opcodes[] = { 0x31, 0, 2, 0, 2, 0, 12, 0, 12, 0xff };
+		Image::PICTDecoder decoder;
+		decoder.setOnlyBitmaps(true);
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(count(decoder, 1), 0);
+		const Graphics::Surface *mask = decoder.getMask();
+		TS_ASSERT(mask);
+		TS_ASSERT_EQUALS(mask ? mask->getPixel(5, 5) : 1, (uint32)0);
+	}
 
 	void test_line() {
 		// From 0,0 to 10,4. The step belongs to the lower row. Then one with 45 degrees
@@ -148,6 +188,21 @@ public:
 		TS_ASSERT_EQUALS(count(next, 1), quarter);
 	}
 
+	void test_pattern_origin() {
+		// Vertical lines, 3 pixels to the right in the window
+		static const byte opcodes[] = { 0x09, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x31, 0, 0, 0, 0, 0, 1, 0, 8, 0xff };
+		Image::PICTDecoder own;
+		TS_ASSERT(decode(own, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(own.getSurface()->getPixel(0, 0), 1u);
+
+		Image::PICTDecoder decoder;
+		Common::Rect place(own.getSurface()->w, own.getSurface()->h);
+		place.translate(3, 0);
+		decoder.setOutputRect(place);
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(count(decoder, 1), 1);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(5, 0), 1u);
+	}
 
 	void test_broken() {
 		static const byte opcodes[] = { 0x71, 0xff, 0xff, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 0, 0, 0xa1, 0, 0, 0xff, 0xff };
