@@ -292,6 +292,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"scriptInstanceList",kTheScriptInstanceList,600 },//			D6 p
 	{ kTheSprite,	"scriptList",	kTheScriptList,	700 },//						D7 p
 	{ kTheSprite,	"scriptNum",	kTheScriptNum,	400 },//				D4 p
+	{ kTheSprite,	"spriteNum",	kTheSpriteNum,	600 },//						D6 p, read-only
 	{ kTheSprite,	"startFrame",	kTheStartFrame,	700 },//						D7 p, read-only
 	{ kTheSprite,	"stretch",		kTheStretch,	200 },// D2 p
 	{ kTheSprite,	"top",			kTheTop,		200 },// D2 p
@@ -432,7 +433,6 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"mediaBusy",	kTheMediaBusy,	600 },//						D6 p
 
 	// Behavior (me) fields
-	{ kTheCast,		"spriteNum",	kTheSpriteNum,	600 },//						D6 p
 
 	// Field fields
 	{ kTheField,	"alignment",	kTheTextAlign,	500 },//					D5 p
@@ -2526,8 +2526,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		}
 		break;
 	case kTheSpriteNum:
-		warning("STUB: Getting the spriteNum");
-		d = 0;
+		d = id;
 		break;
 	case kTheStartTime:
 		d = channel->_startTime;
@@ -2638,6 +2637,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	switch (field) {
 	case kTheScriptList:
+	case kTheSpriteNum:
 	case kTheStartFrame: // D7
 	case kTheEndFrame: // D7
 		lingoError("Cannot set this property");
