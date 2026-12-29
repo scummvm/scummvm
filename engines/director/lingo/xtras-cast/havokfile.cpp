@@ -207,6 +207,11 @@ bool HavokReader::readBool() {
 	return *_pos++ != 0;
 }
 
+Math::Quaternion getHavokRotation(const Math::Vector3d &axis, float angle) {
+	const double part = sin(angle * 0.5);
+	return Math::Quaternion(part * axis.x(), part * axis.y(), part * axis.z(), cos(angle * 0.5));
+}
+
 Math::Vector3d HavokReader::readVector() {
 	const float x = readFloat(), y = readFloat(), z = readFloat();
 	return Math::Vector3d(x, y, z);
@@ -215,11 +220,7 @@ Math::Vector3d HavokReader::readVector() {
 Math::Quaternion HavokReader::readRotation() {
 	const float angle = readFloat();
 	const Math::Vector3d axis = readVector();
-	const float length = axis.length();
-	if (length == 0)
-		return Math::Quaternion();
-	const Math::Vector3d part = axis * (sinf(angle * 0.5f) / length);
-	return Math::Quaternion(part.x(), part.y(), part.z(), cosf(angle * 0.5f));
+	return getHavokRotation(axis, angle);
 }
 
 static void readGeometry(HavokReader &reader, HavokFile &file) {

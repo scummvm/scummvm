@@ -440,6 +440,11 @@ static bool isMoving(const PhysicsBodyPtr &body) {
 	return body && body->canMove() && body->isActive;
 }
 
+static double exactDot(const Vec &a, const Vec &b) {
+	const double yz = (double)a.z() * b.z() + (double)a.y() * b.y();
+	return yz + (double)a.x() * b.x();
+}
+
 // Neither a fixed nor a pinned one
 static bool isFree(const PhysicsBodyPtr &body) {
 	return body && !body->isFixed && !body->isPinned;
@@ -745,7 +750,8 @@ static bool checkInt(const Datum &value, int &result) {
 	return true;
 }
 
-static bool checkFloat(const Datum &value, float &result) {
+template<class T>
+static bool checkFloat(const Datum &value, T &result) {
 	if (!isNumber(value))
 		return fail("Floating point number expected");
 	result = value.asFloat();
@@ -768,8 +774,26 @@ static bool checkSymbol(const Datum &value, Common::String &result) {
 
 // A list with an axis, which does not have to be normalized, and an angle
 // The angle is never more than 180 degrees
-static Datum makeTurn(const Math::Quaternion &rotation) {
-	return makeRotation(rotation.w() < 0 ? Math::Quaternion(-rotation.x(), -rotation.y(), -rotation.z(), -rotation.w()) : rotation);
+// Without a rotation there is no axis, which only the ones of bodies look for
+static Datum makeTurn(const Math::Quaternion &rotation, bool isBody = true) {
+	const double w = rotation.w();
+	double angle = 2 * acos(fabs(w)) * 180.0 / (float)M_PI;
+	Vec axis(1, 0, 0);
+	if (isBody && angle <= 0.001f) {
+		angle = 0;
+	} else {
+		const double scale = (w < 0 ? -1 : 1) / sqrt(1 - w * w);
+		axis = Vec(scale * rotation.x(), scale * rotation.y(), scale * rotation.z());
+		const double length = sqrt(exactDot(axis, axis));
+		if (length > 0)
+			axis = Vec(1 / length * axis.x(), 1 / length * axis.y(), 1 / length * axis.z());
+	}
+
+	Datum result = makeList();
+	result.u.farr->arr.push_back(makeVector(axis));
+	result.u.farr->arr.push_back(Datum(angle));
+
+	return result;
 }
 
 static bool checkRotation(const Datum &value, Math::Quaternion &rotation) {
@@ -778,7 +802,7 @@ static bool checkRotation(const Datum &value, Math::Quaternion &rotation) {
 
 	const Common::Array<Datum> &list = value.u.farr->arr;
 	Vec axis;
-	float angle;
+	double angle;
 
 	if (list.empty())
 		return fail("Value out of range");
@@ -786,8 +810,12 @@ static bool checkRotation(const Datum &value, Math::Quaternion &rotation) {
 		return false;
 	if (list.size() < 2)
 		return fail("Value out of range");
+	if (!checkFloat(list[1], angle))
+		return false;
 
-	return checkFloat(list[1], angle) && getRotation(value, rotation);
+	rotation = getHavokRotation(axis, (double)(float)M_PI * (1 / 180.0f) * angle);
+
+	return true;
 }
 
 // object.vector[1] is getProp(object, #vector, 1), and so on for the elements of a list
@@ -1262,7 +1290,8 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 	case kActionElasticity:
 		return Datum(_action->strength);
 	case kActionRotation:	// Director has no numbers in it as long as it was not set
-		return makeTurn(_action->rotation);
+		return makeTurn(_action->rotation, false);
+
 	case kActionRestLength:
 		return Datum(_action->restLength);
 	case kActionOnCompression:

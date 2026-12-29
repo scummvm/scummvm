@@ -30,6 +30,9 @@
 
 namespace Director {
 
+// The axis is taken as it is, also if its length is not 1
+Math::Quaternion getHavokRotation(const Math::Vector3d &axis, float angle);
+
 // What a HKE file has, the scene of a HAVOK world. All lengths are in meters.
 struct HavokFile {
 	struct Primitive {
