@@ -1277,15 +1277,18 @@ static const struct {
 	const char *object;
 	const char *name;
 	int value;
+	bool isFloat;
+	uint16 version;
 } coreSettings[] = {
-	{ "_movie", "enableFlashLingo", 1 },
-	{ "_movie", "enableSecurityDialog", 0 },
-	{ "_player", "debugPlaybackEnabled", 0 }
+	{ "_movie", "enableFlashLingo", 1, false, 1000 },
+	{ "_movie", "enableSecurityDialog", 0, false, 1000 },
+	{ "_movie", "stereoscopyParallaxDiff", 0, true, 1200 },
+	{ "_player", "debugPlaybackEnabled", 0, false, 1000 }
 };
 
 static int findCoreSetting(const Common::String &object, const Common::String &propName) {
 	for (int i = 0; i < ARRAYSIZE(coreSettings); i++)
-		if (object == coreSettings[i].object && propName.equalsIgnoreCase(coreSettings[i].name))
+		if (object == coreSettings[i].object && propName.equalsIgnoreCase(coreSettings[i].name) && g_director->getVersion() >= coreSettings[i].version)
 			return i;
 	return -1;
 }
@@ -1309,8 +1312,11 @@ Datum CoreObject::getProp(const Common::String &propName) {
 	if (_name == "_global")
 		return g_lingo->_globalvars.getValOrDefault(propName);
 	const int setting = findCoreSetting(_name, propName);
-	if (setting != -1)
-		return g_lingo->_coreSettings.getValOrDefault(coreSettings[setting].name, coreSettings[setting].value);
+	if (setting != -1) {
+		const double value = g_lingo->_coreSettings.getValOrDefault(coreSettings[setting].name, coreSettings[setting].value);
+		return coreSettings[setting].isFloat ? Datum(value) : Datum((int)value);
+	}
+
 	if (isInList(getCoreReadOnly(_name), propName)) {
 		Movie *movie = g_director->getCurrentMovie();
 		if (propName.equalsIgnoreCase("fileVersion"))
@@ -1341,7 +1347,11 @@ void CoreObject::setProp(const Common::String &propName, const Datum &value, boo
 	}
 	const int setting = findCoreSetting(_name, propName);
 	if (setting != -1) {
-		g_lingo->_coreSettings[coreSettings[setting].name] = value.asInt() != 0;
+		if (!coreSettings[setting].isFloat)
+			g_lingo->_coreSettings[coreSettings[setting].name] = value.asInt() != 0;
+		else if (value.isNumeric())
+			g_lingo->_coreSettings[coreSettings[setting].name] = value.asFloat();
+
 		return;
 	}
 	if (isInList(getCoreReadOnly(_name), propName)) {
