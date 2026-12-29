@@ -272,7 +272,7 @@ Graphics::Surface *Sprite::getQDMatte() {
 }
 
 MacShape *Sprite::getShape() {
-	if (!isQDShape() && (_cast && _cast->_type != kCastShape))
+	if (!isQDShape() && (_spriteType != kCastMemberSprite || !_cast || _cast->_type != kCastShape))
 		return nullptr;
 
 	MacShape *shape = new MacShape();
@@ -304,12 +304,6 @@ MacShape *Sprite::getShape() {
 		shape->pattern = 1;
 
 	if (g_director->getVersion() >= 300 && shape->spriteType == kCastMemberSprite) {
-		if (!_cast) {
-			// Lingo can take the member away, nothing is drawn then
-			delete shape;
-			return nullptr;
-		}
-
 		ShapeCastMember *sc = (ShapeCastMember *)_cast;
 		switch (sc->_shapeType) {
 		case kShapeRectangle:
