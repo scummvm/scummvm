@@ -406,7 +406,7 @@ bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld) {
 		layer.mode = stream.ReadU8X();
 		layer.textureTransform = readMatrix(stream);
 		layer.wrapTransform = readMatrix(stream);
-		layer.repeat = stream.ReadU8X() != 0;
+		layer.repeatU = layer.repeatV = stream.ReadU8X() != 0;
 		shader.layers.push_back(layer);
 	}
 

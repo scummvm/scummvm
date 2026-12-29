@@ -713,6 +713,34 @@ static bool isStandard(const W3DShader &shader) {
 	return !strcmp(shader.type, "standard") || !strcmp(shader.type, "inker");
 }
 
+// The indices of the vertices, the farthest face is the first one
+static Common::Array<uint32> sortFaces(const W3DMesh &mesh, const Math::Matrix4 &modelView) {
+	struct Face {
+		float depth;
+		uint index;
+		bool operator<(const Face &other) const { return depth != other.depth ? depth < other.depth : index < other.index; }
+	};
+
+	Common::Array<Face> faces;
+	for (uint i = 0; i < mesh.faces.size(); i++) {
+		float depth = 0;
+		for (uint vertex : mesh.faces[i].vertices) {
+			const Math::Vector3d &p = mesh.positions[vertex];
+			depth += modelView(2, 0) * p.x() + modelView(2, 1) * p.y() + modelView(2, 2) * p.z();
+		}
+
+		faces.push_back({ depth, i });
+	}
+
+	Common::sort(faces.begin(), faces.end());
+
+	Common::Array<uint32> indices;
+	for (auto &it : faces)
+		for (uint vertex : mesh.faces[it.index].vertices)
+			indices.push_back(vertex);
+	return indices;
+}
+
 // Returns whether the depth was written
 bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
 	const W3DMesh &mesh = *part.mesh;
@@ -780,6 +808,12 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		return true;
 	}
 
+	Common::Array<uint32> sorted;
+	if (isTransparent && part.shader->alphaSort) {
+		sorted = sortFaces(mesh, call.modelView);
+		call.indices = sorted.data();
+	}
+
 	// Only one texture is used at a time. The first layer is drawn together with
 	// the light if possible, and the others on top.
 	bool isFirstOnTop = !layers.empty() && (layers[0]->blendFunction == kW3DLayerAdd || layers[0]->blendFunction == kW3DLayerBlend);
@@ -811,7 +845,8 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 			transformCoords(layer.textureTransform, coords, isUnlit);
 
 		call.texture = getTexture(world, layer.texture).id;
-		call.isRepeatedS = call.isRepeatedT = layer.repeat && !isLightMap;
+		call.isRepeatedS = layer.repeatU && !isLightMap;
+		call.isRepeatedT = layer.repeatV && !isLightMap;
 		call.coords = coords.data();
 
 		if (i == 0 && !isFirstOnTop) {
@@ -842,6 +877,13 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		call.ambient = call.diffuse = call.emission = Math::Vector4d(0, 0, 0, material->opacity);
 		call.specular = specular;
 		drawFaces(call, isTransparent ? kW3DDrawAddedAlpha : kW3DDrawAdded);
+	}
+
+	// Director draws the front of sorted faces a second time
+	if (!sorted.empty() && part.visibility == 3) {
+		Part front = part;
+		front.visibility = 1;
+		drawPart(world, front, view);
 	}
 	return !isTransparent;
 }

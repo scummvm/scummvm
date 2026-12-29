@@ -66,10 +66,10 @@ enum Shockwave3DObject::Prop : int {
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
 	// Shaders
 	kAmbient, kBlend, kDiffuse, kEmissive, kFlat, kRenderStyle, kShininess, kSpecular,
-	kTransparent, kShaderType, kUseDiffuseWithTexture, kMultiTexturing,
+	kTransparent, kShaderType, kUseDiffuseWithTexture, kMultiTexturing, kAlphaSort,
 	kDiffuseLightMap, kReflectionMap, kGlossMap, kSpecularLightMap,	// In the order of their layers
 	// Texture layers, each also with "List" added to the name
-	kTextureProp, kTextureMode, kTextureRepeat, kTextureTransform, kWrapTransform,
+	kTextureProp, kTextureMode, kTextureRepeat, kTextureRepeatU, kTextureRepeatV, kTextureCoordGenMode, kTextureTransform, kWrapTransform,
 	kBlendFunction, kBlendSource, kBlendConstant,
 	// Model resources
 	kResourceType,
@@ -210,6 +210,9 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"texture",				kTextureProp, true },
 	{ TYPE(kShader),			"textureMode",			kTextureMode, true },
 	{ TYPE(kShader),			"textureRepeat",		kTextureRepeat, true },
+	{ TYPE(kShader),			"textureRepeatU",		kTextureRepeatU, true },
+	{ TYPE(kShader),			"textureRepeatV",		kTextureRepeatV, true },
+	{ TYPE(kShader),			"textureCoordGenMode",	kTextureCoordGenMode, true },
 	{ TYPE(kShader),			"textureTransform",		kTextureTransform, true },
 	{ TYPE(kShader),			"wrapTransform",		kWrapTransform, true },
 	{ TYPE(kShader),			"blendFunction",		kBlendFunction, true },
@@ -222,6 +225,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"transparent",			kTransparent, false },
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
+	{ TYPE(kShader),			"alphaSort",			kAlphaSort, false },
 	{ TYPE(kShader),			"multiTexturing",		kMultiTexturing, false },
 	{ TYPE(kModelResource) | TYPE(kParticle) | TYPE(kMesh), "type",	kResourceType, false },
 	{ TYPE(kModel),				"meshDeform",			kMeshDeformProp, false },
@@ -623,7 +627,7 @@ bool Shockwave3DObject::isShaderProp(int prop, const Common::String &type) {
 		return type == "painter";
 	if (prop == kHatchRotation)
 		return type == "engraver";
-	if (prop == kMultiTexturing)
+	if (prop == kMultiTexturing || prop == kAlphaSort || (prop >= kTextureRepeatU && prop <= kTextureCoordGenMode))
 		return g_director->getVersion() >= 1150;
 	return (prop != kBrightness && prop != kDensity) || type == "engraver" || type == "newsprint";
 }
@@ -1039,6 +1043,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return Datum((int)shader.useDiffuseWithTexture);
 	case kMultiTexturing:
 		return Datum((int)shader.multiTexturing);
+	case kAlphaSort:
+		return Datum(shader.alphaSort);
 	case kBlend:
 		return makeFloat(material ? material->opacity * 100 : 100);
 	case kShininess:
@@ -1930,7 +1936,13 @@ Datum Shockwave3DObject::getLayerProp(int prop, uint index) {
 	case kTextureMode:
 		return makeSymbol(textureModeNames[MIN<uint>(layer.mode, ARRAYSIZE(textureModeNames) - 2)]);
 	case kTextureRepeat:
-		return Datum((int)layer.repeat);
+		return Datum((int)(layer.repeatU && layer.repeatV));
+	case kTextureRepeatU:
+		return Datum((int)layer.repeatU);
+	case kTextureRepeatV:
+		return Datum((int)layer.repeatV);
+	case kTextureCoordGenMode:
+		return makeSymbol(layer.isNormalMapped ? "normal" : "reflection");
 	case kTextureTransform:
 		return Datum(new TransformObject(&layer.textureTransform, Datum(this)));
 	case kWrapTransform:
@@ -1979,10 +1991,24 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 			layer.mode = symbol;
 		break;
 	case kTextureRepeat:
-		if (value.type == ARRAY)
+	case kTextureRepeatU:
+	case kTextureRepeatV:
+		if (value.type == ARRAY || (prop != kTextureRepeat && !value.isNumeric() && !value.isVoid())) {
 			g_lingo->lingoError("Wrong type");
+			break;
+		}
+
+		if (prop != kTextureRepeatV)
+			layer.repeatU = value.asInt() != 0;
+		if (prop != kTextureRepeatU)
+			layer.repeatV = value.asInt() != 0;
+		break;
+
+	case kTextureCoordGenMode:
+		if (value.type == SYMBOL && (value.u.s->equalsIgnoreCase("normal") || value.u.s->equalsIgnoreCase("reflection")))
+			layer.isNormalMapped = value.u.s->equalsIgnoreCase("normal");
 		else
-			layer.repeat = value.asInt() != 0;
+			g_lingo->lingoError(value.type == SYMBOL ? "Wrong type" : "Symbol expected");
 		break;
 	case kTextureTransform:
 	case kWrapTransform:
@@ -2494,6 +2520,14 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	case kUseDiffuseWithTexture:
 		static_cast<W3DShader &>(*_item).useDiffuseWithTexture = value.asInt() != 0;
+		return;
+
+	case kAlphaSort:
+		if (value.isNumeric() || value.isVoid())
+			static_cast<W3DShader &>(*_item).alphaSort = value.isVoid() ? 0 : (int)round(value.asFloat());
+		else
+			g_lingo->lingoError("Wrong type");
+
 		return;
 	case kMultiTexturing:
 		if (value.isNumeric() || value.isVoid())

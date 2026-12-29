@@ -155,7 +155,8 @@ struct W3DTextureLayer {
 	float blendConstant = 0.5f;
 	byte mode = kW3DModeNone;
 	Math::Matrix4 textureTransform, wrapTransform;
-	bool repeat = true;
+	bool repeatU = true, repeatV = true;
+	bool isNormalMapped = false;	// Only kept, reflections look the same with it
 };
 
 enum W3DRenderStyle {
@@ -191,6 +192,7 @@ struct W3DShader : public W3DItem {
 	bool flat = false;
 	bool useDiffuseWithTexture = false;
 	byte multiTexturing = 1;	// Only kept, all layers are drawn in one pass
+	int alphaSort = 0;			// Whether to draw the transparent faces from back to front
 	W3DRenderStyle renderStyle = kW3DRenderFill;
 };
 
