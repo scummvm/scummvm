@@ -2515,8 +2515,12 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		member = new SoundCastMember(this, castId);
 	} else if (magic2 == MKTAG('m', 'o', 'o', 'v') ||
 		magic2 == MKTAG('m', 'd', 'a', 't')) {
-		// QuickTime file
-		member = new DigitalVideoCastMember(this, castId);
+		// QuickTime file. Members which only get another file keep their type
+		if (g_director->getVersion() >= 700)
+			member = XtraCastMember::create(this, castId, "quickTimeMedia");
+		else
+			member = new DigitalVideoCastMember(this, castId);
+
 		((DigitalVideoCastMember *)member)->_qtmovie = true;
 	} else if (magic1 == MKTAG('R', 'I', 'F', 'F') && (magic3 == MKTAG('A', 'V', 'I', ' '))) {
 		// AVI file
@@ -2585,6 +2589,8 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		_castsInfo[castId] = info;
 		if (!info->name.empty())
 			rebuildCastNameCache();
+		if (member->_type == kCastDigitalVideo)
+			((DigitalVideoCastMember *)member)->loadVideoFromCast();	// For its size
 		return true;
 	}
 
