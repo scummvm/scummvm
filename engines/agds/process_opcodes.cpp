@@ -173,12 +173,12 @@ void Process::loadSample() {
 	Common::String name = popString();
 	debug("loadSample %s, phaseVar: %s, ambient: %d, volume: %d, pan: %d, type: %d", name.c_str(), _phaseVar.c_str(), _sampleAmbient, _sampleVolume, _samplePan, _sampleType);
 	bool playNow = _sampleAmbient || !_phaseVarControlled || _phaseVar.empty();
-	int id = _engine->soundManager().play(getName(), name, _engine->loadText(name), _phaseVar, playNow, _sampleVolume,
+	int id = _engine->soundManager().play(this, name, _engine->loadText(name), _phaseVar, playNow, _sampleVolume,
 										  _sampleAmbient ? 0 : _samplePan, -1, _sampleAmbient, _sampleType);
 	if (_sampleAmbient)
 		_engine->setAmbientSoundId(id);
 	// original engine sets timer to 24 * bitrate / 44100 / 4
-	if (playNow && _phaseVar.empty()) {
+	if (playNow && _phaseVar.empty() && id >= 0) {
 		deactivate();
 	}
 	suspendIfPassive();

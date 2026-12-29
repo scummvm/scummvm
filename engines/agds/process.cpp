@@ -238,6 +238,7 @@ void Process::run() {
 		case kExitCodeDestroy:
 			debug("process %s returned destroy exit code", getName().c_str());
 			done();
+			_engine->soundManager().stopAllFrom(this);
 			if (!getObject()->alive() && !_engine->hasActiveProcesses(getName())) {
 				removeScreenObject(getName());
 			}
@@ -265,6 +266,7 @@ void Process::run() {
 		case kExitCodeSetNextScreen:
 		case kExitCodeSetNextScreenSaveOrLoad:
 			done();
+			_engine->soundManager().stopAllFrom(this);
 			debug("process %s launches screen: %s, saveorload: ", getName().c_str(), getExitArg1().c_str(), code == kExitCodeSetNextScreenSaveOrLoad);
 			_engine->setNextScreenName(getExitArg1(), code == kExitCodeSetNextScreenSaveOrLoad ? ScreenLoadingType::SaveOrLoad : ScreenLoadingType::Normal);
 			break;

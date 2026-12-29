@@ -22,6 +22,7 @@
 #include "agds/soundManager.h"
 #include "agds/agds.h"
 #include "agds/object.h"
+#include "agds/process.h"
 #include "audio/audiostream.h"
 #include "audio/decoders/vorbis.h"
 #include "audio/decoders/wave.h"
@@ -48,15 +49,21 @@ void SoundManager::tick() {
 				debug("sample %s:%s restarts (via phase var)", sound.resource.c_str(), sound.filename.c_str());
 				_engine->setGlobal(phaseVar, 1);
 				_mixer->stopID(sound.id);
-				play(sound.process, sound.resource, sound.filename, sound.phaseVar, true, sound.volume, sound.pan, sound.id, false, sound.sampleType);
+				if (auto *stream = openStream(sound.filename))
+					start(sound, stream);
 			} else if (value & 4) {
 				debug("sample %s:%s stops (via phase var)", sound.resource.c_str(), sound.filename.c_str());
 				_mixer->stopID(sound.id);
 				_engine->setGlobal(phaseVar, 0);
+				it = _sounds.erase(it);
+				continue;
 			}
 			++it;
 		} else if (!active) {
-			_engine->reactivate(sound.process, "sound " + sound.resource + " inactive", true);
+			if (sound.process && sound.process->passive()) {
+				debug("sample %s:%s finished, waking %s", sound.resource.c_str(), sound.filename.c_str(), sound.process->getName().c_str());
+				sound.process->activate();
+			}
 			it = _sounds.erase(it);
 		} else
 			++it;
@@ -121,13 +128,10 @@ void SoundManager::stop(int id) {
 	}
 }
 
-void SoundManager::stopAllFrom(const Common::String &process) {
+void SoundManager::stopAllFrom(const Process *process) {
 	for (auto i = _sounds.begin(); i != _sounds.end();) {
-		auto &sound = *i;
-		if (sound.process == process) {
-			_mixer->stopID(sound.id);
-			if (!sound.phaseVar.empty())
-				_engine->setGlobal(sound.phaseVar, 0);
+		if (i->process == process) {
+			_mixer->stopID(i->id);
 			i = _sounds.erase(i);
 		} else {
 			++i;
@@ -135,8 +139,31 @@ void SoundManager::stopAllFrom(const Common::String &process) {
 	}
 }
 
-int SoundManager::play(Common::String process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id, bool ambient, Audio::Mixer::SoundType sampleType) {
-	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", process.c_str(), resource.c_str(), filename.c_str(), phaseVar.c_str(), startPlaying, volume, pan, id, ambient);
+Audio::SeekableAudioStream *SoundManager::openStream(const Common::String &filename) {
+	Common::ScopedPtr<Common::File> file(new Common::File());
+	if (!file->open(Common::Path{filename}))
+		return nullptr;
+
+	Common::String lname(filename);
+	lname.toLowercase();
+#ifdef USE_VORBIS
+	if (lname.hasSuffix(".ogg"))
+		return Audio::makeVorbisStream(file.release(), DisposeAfterUse::YES);
+#endif
+	if (lname.hasSuffix(".wav"))
+		return Audio::makeWAVStream(file.release(), DisposeAfterUse::YES);
+	return nullptr;
+}
+
+void SoundManager::start(Sound &sound, Audio::SeekableAudioStream *stream) {
+	_mixer->playStream(
+		sound.sampleType,
+		&sound.handle, stream, sound.id,
+		sound.volume * Audio::Mixer::kMaxChannelVolume / 100, sound.pan * 127 / 100);
+}
+
+int SoundManager::play(Process *process, const Common::String &resource, const Common::String &filename, const Common::String &phaseVar, bool startPlaying, int volume, int pan, int id, bool ambient, Audio::Mixer::SoundType sampleType) {
+	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d", process ? process->getName().c_str() : "", resource.c_str(), filename.c_str(), phaseVar.c_str(), startPlaying, volume, pan, id, ambient);
 	if (filename.empty())
 		return -1;
 
@@ -148,49 +175,35 @@ int SoundManager::play(Common::String process, const Common::String &resource, c
 			return sample->id;
 		}
 	}
-	Common::ScopedPtr<Common::File> file(new Common::File());
-	if (!file->open(Common::Path{filename})) {
+	if (!Common::File::exists(Common::Path{filename})) {
 		if (!phaseVar.empty())
 			_engine->setGlobal(phaseVar, 1);
 		warning("no sound %s", filename.c_str());
 		return -1;
 	}
 	if (ambient) {
-		process.clear();
+		process = nullptr;
 		sampleType = Audio::Mixer::kMusicSoundType;
 	}
 
-	Common::String lname(filename);
-	lname.toLowercase();
-
-	Audio::SeekableAudioStream *stream = NULL;
-	if (lname.hasSuffix(".ogg")) {
-#ifdef USE_VORBIS
-		stream = Audio::makeVorbisStream(file.release(), DisposeAfterUse::YES);
-#endif
-	} else if (lname.hasSuffix(".wav")) {
-		stream = Audio::makeWAVStream(file.release(), DisposeAfterUse::YES);
-	}
+	auto *stream = openStream(filename);
 	if (!stream) {
 		warning("could not play sound %s", filename.c_str());
 		if (!phaseVar.empty())
 			_engine->setGlobal(phaseVar, _engine->getGlobal(phaseVar) ? 1 : 0);
-		else
-			_engine->reactivate(process, "no sound");
 		return -1;
 	}
 	if (id == -1)
 		id = _nextId++;
 
 	_sounds.push_back(Sound(id, process, resource, filename, phaseVar, volume, pan, 0, sampleType));
-	auto handle = &_sounds.back().handle;
+	Sound &sound = _sounds.back();
 	if (startPlaying)
-		_mixer->playStream(
-			sampleType,
-			&_sounds.back().handle, stream, id,
-			volume * Audio::Mixer::kMaxChannelVolume / 100, pan * 127 / 100);
+		start(sound, stream);
+	else
+		delete stream;
 	if (ambient)
-		_mixer->loopChannel(*handle);
+		_mixer->loopChannel(sound.handle);
 	// if (sound_off)
 	//	setPhaseVar(_sounds.back(), 1);
 	return id;

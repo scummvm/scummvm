@@ -279,6 +279,7 @@ bool AGDSEngine::skipPreviousUserAction() {
 			return false;
 		}
 		debug("skipping process %s:%04x", name.c_str(), process->entryPoint());
+		_soundManager.stopAllFrom(process.get());
 		process.reset();
 	}
 	return true;
@@ -289,9 +290,10 @@ void AGDSEngine::resetUserActionOrReactivate(const Common::String &name) {
 		if (!process || process->getName() != name || process->active())
 			continue;
 
-		if (process->getObject()->isUserActionHandler(process->entryPoint()))
+		if (process->getObject()->isUserActionHandler(process->entryPoint())) {
+			_soundManager.stopAllFrom(process.get());
 			process.reset();
-		else
+		} else
 			process->activate();
 	}
 }
@@ -313,8 +315,8 @@ void AGDSEngine::removeScreenObject(const ObjectPtr &object) {
 	while (ProcessPtr process = findProcess(name)) {
 		process->removeProcessAnimation();
 		process->done();
+		_soundManager.stopAllFrom(process.get());
 	}
-	_soundManager.stopAllFrom(name);
 }
 
 ObjectPtr AGDSEngine::getCurrentScreenObject(const Common::String &name) {
@@ -460,6 +462,7 @@ void AGDSEngine::runProcesses() {
 		}
 		if (process->finished()) {
 			debug("deleting process %s", process->getName().c_str());
+			_soundManager.stopAllFrom(process.get());
 			_processes[i].reset();
 		} else {
 			// debug("suspended process %s", process->getName().c_str());
@@ -904,7 +907,7 @@ void AGDSEngine::playFilm(Process &process, const Common::String &video, const C
 	_mjpgPlayer.reset(new MJPGPlayer(_resourceManager.getResource(video), subtitles));
 	_soundManager.stopAll();
 	_filmStarted = _system->getMillis();
-	_syncSoundId = _soundManager.play(process.getName(), Common::String(), audio, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
+	_syncSoundId = _soundManager.play(nullptr, Common::String(), audio, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
 }
 
 void AGDSEngine::skipFilm() {
@@ -1117,7 +1120,7 @@ void AGDSEngine::tell(Process &process, const Common::String &regionName, Common
 	_tellTextTimer = _dialog.textDelay(text);
 	_textLayout.layout(*this, process, text, pos, font_id, npc);
 	if (!sound.empty()) {
-		int id = _soundManager.play(Common::String(), Common::String(), sound, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
+		int id = _soundManager.play(nullptr, Common::String(), sound, Common::String(), true, 100, 0, -1, false, Audio::Mixer::kPlainSoundType);
 		playSoundSync(id);
 	}
 }
@@ -1301,7 +1304,7 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 		uint type = agds_a->readUint32LE();
 		debug("saved audio state: sample: '%s:%s', var: '%s' %u %u", resource.c_str(), filename.c_str(), phaseVar.c_str(), volume, type);
 		debug("phase var for sample -> %d", getGlobal(phaseVar));
-		_ambientSoundId = _soundManager.play(Common::String(), resource, filename, phaseVar, true,
+		_ambientSoundId = _soundManager.play(nullptr, resource, filename, phaseVar, true,
 											 volume, /*pan=*/0, /*id=*/-1, /*ambient=*/true);
 		debug("ambient sound id = %d", _ambientSoundId);
 	}
