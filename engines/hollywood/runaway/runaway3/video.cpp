@@ -118,7 +118,6 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{5, 767, 5, 32}, {5, 882, 5, 31}, {5, 908, -1, 0}, {5, 983, 5, 33}, {5, 1024, -1, 0},
 		{5, 1104, 56, 34}, {5, 1258, 56, 35}, {5, 1342, 56, 36}, {5, 1431, 56, 37}, {5, 1466, -1, 0},
 		{5, 1528, 56, 38}, {5, 1570, 56, 39}, {5, 1644, 56, 40}, {5, 1696, 56, 41}, {5, 1848, -1, 0},
-		{7, 20, 7, 1},
 		{9, 29, 0, 30}, {9, 80, 0, 31}, {9, 159, 0, 32}, {9, 168, -1, 0}, {9, 201, 0, 33},
 		{9, 331, 0, 34}, {9, 384, 0, 35}, {9, 448, 0, 36}, {9, 520, -1, 0}, {9, 536, 0, 37},
 		{9, 635, 0, 38}, {9, 758, 0, 39}, {9, 800, -1, 0},
@@ -386,7 +385,7 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 			// These lines continue past the last frame of their movies.
 			// The voices are in the speech archive.
 			if ((cemetery && ((movie == 1 && frame == 730) || (movie == 3 && frame == 600))) ||
-					(hospital && (movie == 7 || (movie == 16 && frame == 334)))) {
+					(hospital && movie == 16 && frame == 334)) {
 				_npc = movie == 1;
 				_speaking = _audio.playLine(index, _subtitle);
 				_speechStart = _system->getMillis();
@@ -429,6 +428,7 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	// The tent close-ups loop for the duration of a spoken line. Brian's
 	// five close-ups occupy separate ranges of the same movie.
 	const bool loopVoice = speech && (!first || !strcmp(file, "DATAVD28.000"));
+	uint loopEnd = first ? first + last : decoder.getFrameCount();
 	const bool inventoryCues = !strcmp(file, "DATAVD00.000");
 	if (loopVoice && voice >= 0 && _audio.playLine(voice, _subtitle))
 		voiceStart = _system->getMillis();
@@ -479,6 +479,9 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 				decoder.start();
 			const uint frame = decoder.getCurFrame() + 1;
 			if (image) {
+				// Tarantula occasionally restarts her close-up before the sound on frame 80.
+				if (frame == 1 && !strcmp(file, "DATAVD27.000"))
+					loopEnd = _random.getRandomNumber(7) ? 100 : 76;
 				if (loopVoice || !first || !speech || inventoryCues)
 					movieCue(file, frame);
 				if (first && speech && !loopVoice && frame == first + speechDelay) {
@@ -506,7 +509,7 @@ bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 						break;
 					}
 				}
-				if (loopVoice && voiceStart && frame == (first ? first + last : decoder.getFrameCount())) {
+				if (loopVoice && voiceStart && frame == loopEnd) {
 					if (!decoder.seekToFrame(first ? first - 1 : 0))
 						break;
 				} else if (first && frame >= first + last && !still) {

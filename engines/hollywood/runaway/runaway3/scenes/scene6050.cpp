@@ -52,7 +52,7 @@ void RunawayEngine::enterLaundry(bool intro) {
 	animate(26, 43, 47, 27);
 	say(0, 4, true);
 	say(0, 5, true);
-	playMovie("DATAVD31.000");
+	playMovieRange("DATAVD31.000", 1, 639);
 	say(0, 10);
 	listenToGina(0, 11);
 	say(0, 12);
@@ -533,7 +533,7 @@ void RunawayEngine::talkThroughChute() {
 					break;
 				listenToGina(95, memory);
 				if (memory == 0)
-					playMovie("DATAVD31.000");
+					playMovieRange("DATAVD31.000", 1, 642);
 				else if (memory == 4)
 					say(94, 5);
 			}

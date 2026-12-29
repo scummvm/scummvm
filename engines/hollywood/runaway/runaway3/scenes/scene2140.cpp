@@ -49,8 +49,8 @@ void RunawayEngine::lookAtCable() {
 	animate(6);
 	if (flags[kRiggedCable])
 		say(7, _random.getRandomNumber(3) ? 4 : 3);
-	playMovie("DATAVB07.000");
-	finishSpeech();
+	// Brian starts on frame 20. Hold the billboard at frame 120 until he finishes.
+	playMovie("DATAVB07.000", 1, lineId(7, 1), 119, 119, 19);
 	if (!flags[kRiggedCable])
 		say(7, flags[kSeenCable] ? 3 : 2);
 	flags[kSeenCable] = 1;

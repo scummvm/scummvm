@@ -245,7 +245,7 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 		case 30:
 			say(95, 31, true);
 			say(95, 32, true);
-			playMovie("DATAVC10.000");
+			playMovieRange("DATAVC10.000", 1, 516);
 			say(94, 35);
 			say(95, 33, true);
 			questions.insert_at(0, Choice(94, 41));
@@ -255,7 +255,7 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 			break;
 		case 37:
 			say(95, 32, true);
-			playMovie("DATAVC10.000");
+			playMovieRange("DATAVC10.000", 1, 516);
 			break;
 		case 38:
 			say(95, 34, true);

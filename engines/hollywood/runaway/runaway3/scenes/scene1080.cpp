@@ -307,7 +307,7 @@ void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
 		} else {
 			closeTrapdoor();
 			animate(16, 96, 127);
-			playMovie("DATAVA07.000");
+			playMovieRange("DATAVA07.000", 1, 415);
 			flags[kRangBell] = 1;
 			enterGallery(true);
 		}

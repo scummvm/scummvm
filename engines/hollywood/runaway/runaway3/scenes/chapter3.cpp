@@ -213,7 +213,7 @@ void RunawayEngine::enterChapter3(uint entrance) {
 	case 3111:
 		enter(kShed, Common::Point(), 0);
 		if (!flags[kVisitedShed] && entrance == 3111) {
-			playMovie("DATAVC12.000");
+			playMovieRange("DATAVC12.000", 1, 175);
 			say(0, 0);
 		} else {
 			animate(4, 0, 17);
