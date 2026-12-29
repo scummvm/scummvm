@@ -872,9 +872,16 @@ void ContactFinder::Primitive::setBounds(float tolerance) {
 	if (body->isFixed && shape.type != PhysicsShape::kSphere) {
 		bounds.low = part->bounds.low - Vec(margin, margin, margin);
 		bounds.high = part->bounds.high + Vec(margin, margin, margin);
+	} else if (shape.type != PhysicsShape::kSphere) {
+		// Not rounded everywhere
+		const Vec middle = part->toWorld(center);
+		const double exact = (double)margin + reach;
+		const float size = exact;
+		bounds.low = Vec(middle.x() - size, middle.y() - size, middle.z() - exact);
+		bounds.high = Vec(middle.x() + exact, middle.y() + size, middle.z() + size);
 	} else {
-		const float size = shape.type == PhysicsShape::kSphere ? (float)((double)reach + reach + margin) * 0.5f : reach + margin;
-		const Vec middle = body->toWorld(center);
+		const float size = (float)((double)reach + reach + margin) * 0.5f;
+		const Vec middle = part->toWorld(center);
 		bounds.low = middle - Vec(size, size, size);
 		bounds.high = middle + Vec(size, size, size);
 	}
@@ -921,10 +928,12 @@ void ContactFinder::addPrimitives(PhysicsBody &body) {
 		primitive->center = shape.center;
 		primitive->reach = shape.radius;
 
-		if (shape.type != PhysicsShape::kSphere)
-			shape.getSphere(primitive->center, primitive->reach);
 		if (shape.supports.empty())
 			shape.setSupports();
+		if (shape.type != PhysicsShape::kSphere)
+			shape.getSphere(primitive->center, primitive->reach);
+		if (&part != &body)
+			part.follow(body);
 		if (shape.type == PhysicsShape::kConcave)
 			addTrees(*primitive);
 

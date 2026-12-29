@@ -111,6 +111,10 @@ static double sumProducts(double a, double b, double c, double d, double e, doub
 	return a * b + c * d + e * f;
 }
 
+static double exactDot(const Vec &a, const Vec &b) {
+	return sumProducts(a.x(), b.x(), a.y(), b.y(), a.z(), b.z());
+}
+
 // Has more bits than Vec::crossProduct() in between
 static Vec exactCross(const Vec &a, const Vec &b) {
 	return Vec((double)a.y() * b.z() - (double)a.z() * b.y(), (double)a.z() * b.x() - (double)a.x() * b.z(), (double)a.x() * b.y() - (double)a.y() * b.x());
@@ -422,39 +426,168 @@ void PhysicsShape::setHavokSupports(const Common::Array<Vec> &points) {
 		setSupports(merged, triangles);
 }
 
-void PhysicsShape::getSphere(Vec &middle, float &reach) const {
-	auto measure = [&](const Vec &point, Vec &farthest) {
-		float result = 0;
-		for (auto &it : vertices) {
-			const float distance = (it - point).length();
-			if (distance > result) {
-				result = distance;
-				farthest = it;
-			}
+// The smallest ball around points. The bodies are sorted by its bounds, and many of them are nearly
+// at the same place, so the rounding has to be the one of Havok.
+static double getSum(double a, double b, double c = 0) {	// Of products, no compiler fuses them here
+	return a + b + c;
+}
+
+struct Ball {
+	Vec center;
+	float radius;
+
+	bool has(const Vec &point) const {
+		const double x = (double)point.x() - center.x(), y = (double)point.y() - center.y(), z = (double)point.z() - center.z();
+		return (double)radius * radius >= getSum(z * z, y * y, x * x);
+	}
+	void use(const Ball &other, const Vec &last) {
+		if (other.has(last) && other.radius < radius)
+			*this = other;
+	}
+};
+
+static Ball getBall(const Vec &a, const Vec &b) {
+	const double x = (double)b.x() - a.x(), y = (double)b.y() - a.y(), z = (double)b.z() - a.z();
+	return { Vec(((double)a.x() + b.x()) * 0.5, ((double)a.y() + b.y()) * 0.5, ((double)a.z() + b.z()) * 0.5), (float)(sqrt(getSum(z * z, y * y, x * x)) * 0.5) };
+}
+
+static Ball getBall(const Vec &a, const Vec &b, const Vec &c) {
+	static const float kFlat = 0.0001f, kMax = std::numeric_limits<float>::max();
+	const double x = (double)a.x() - c.x(), y = (double)a.y() - c.y(), z = (double)a.z() - c.z();
+	const Vec toA(x, y, z), toB = b - c;
+	const float squareA = getSum(x * x, y * y, z * z);
+	const float squareB = (double)toB.x() * toB.x() + (double)toB.y() * toB.y() + (double)toB.z() * toB.z();
+	const double both = getSum(z * toB.z(), y * toB.y(), x * toB.x()), square = both * both;
+	const float rounded = both, area = (double)squareB * squareA - square;
+	Ball result = { Vec(kMax, kMax, kMax), kMax };
+	if (fabsf(area) > kFlat) {
+		const float scale = 0.5 / area;
+		const double partA = ((double)squareA - rounded) * scale * squareB, partB = ((double)squareB - rounded) * scale * squareA, partC = 1 - partA - partB;
+		const float armX = getSum(toB.x() * partB, toA.x() * partA), armY = getSum(toB.y() * partB, toA.y() * partA), armZ = getSum(toB.z() * partB, toA.z() * partA);
+		result.center = Vec(getSum(a.x() * partA, b.x() * partB, c.x() * partC), getSum(c.y() * partC, a.y() * partA, b.y() * partB),
+				getSum(b.z() * partB, c.z() * partC, a.z() * partA));
+		result.radius = sqrt((double)armX * armX + (double)armZ * armZ + (double)armY * armY);
+	}
+
+	result.use(getBall(a, b), c);
+	result.use(getBall(a, c), b);
+	result.use(getBall(b, c), a);
+
+	return result;
+}
+
+static Ball getBall(const Vec &a, const Vec &b, const Vec &c, const Vec &d) {
+	static const float kFlat = 0.0001f;
+	double to[2][3];
+	float last[3], halves[3];
+	for (int i = 0; i < 3; i++) {
+		to[0][i] = (double)b.getValue(i) - a.getValue(i);
+		to[1][i] = (double)c.getValue(i) - a.getValue(i);
+		last[i] = d.getValue(i) - a.getValue(i);
+	}
+
+	for (int i = 0; i < 2; i++) {
+		const float x = to[i][0], y = to[i][1], z = to[i][2];
+		halves[i] = getSum(to[i][0] * x, (double)z * z, (double)y * y) * 0.5;
+	}
+
+	halves[2] = ((double)last[0] * last[0] + (double)last[2] * last[2] + (double)last[1] * last[1]) * 0.5;
+
+	const double *p = to[0], *q = to[1];
+	float inverse[3][3];
+	for (int i = 0; i < 3; i++) {
+		const int j = (i + 1) % 3, k = (i + 2) % 3;
+		inverse[i][0] = getSum(q[j] * last[k], -q[k] * last[j]);
+		inverse[i][1] = getSum(p[k] * last[j], -p[j] * last[k]);
+		inverse[i][2] = getSum(p[j] * q[k], -p[k] * q[j]);
+	}
+
+	const float volume = getSum(p[2] * inverse[2][0], p[1] * inverse[1][0], p[0] * inverse[0][0]);
+	Ball result;
+	if (fabsf(volume) > kFlat) {
+		const double scale = 1.0 / volume;
+		float arm[3];
+		for (int i = 0; i < 3; i++) {
+			double sum = 0;
+			for (int j = 0; j < 3; j++)
+				sum += (double)halves[j] * (float)(scale * inverse[i][j]);
+			arm[i] = sum;
+			result.center.setValue(i, (double)a.getValue(i) + arm[i]);
 		}
 
-		return result;
-	};
+		result.radius = sqrt((double)arm[2] * arm[2] + (double)arm[1] * arm[1] + (double)arm[0] * arm[0]);
+	} else {
+		const double x = (double)a.x() + b.x() + c.x() + d.x();
+		const Vec sum = a + b + c + d;
+		result.center = Vec(x * 0.25, sum.y() * 0.25f, sum.z() * 0.25f);
+		result.radius = 0;
 
-	// shortcut: goes towards the farthest point as long as it helps, that is only exact enough
-	// for the order in which bodies are tested
-	PhysicsBody::Bounds bounds;
-	for (uint i = 0; i < vertices.size(); i++)
-		extend(bounds, vertices[i], i == 0);
-	middle = (bounds.low + bounds.high) * 0.5f;
-	Vec farthest;
-	reach = measure(middle, farthest);
-
-	for (float part = 0.25f; part > 0.0001f; part *= 0.8f) {
-		const Vec next = middle + (farthest - middle) * part;
-		Vec nextFarthest;
-		const float nextReach = measure(next, nextFarthest);
-		if (nextReach < reach) {
-			middle = next;
-			reach = nextReach;
-			farthest = nextFarthest;
+		for (const Vec *it : { &a, &b, &c, &d }) {
+			const Vec arm = *it - result.center;
+			const double length = sqrt((double)arm.x() * arm.x() + (double)arm.y() * arm.y() + (double)arm.z() * arm.z());
+			if (length > result.radius)
+				result.radius = length;
 		}
 	}
+
+	result.use(getBall(a, b, c), d);
+	result.use(getBall(a, b, d), c);
+	result.use(getBall(a, c, d), b);
+	result.use(getBall(b, c, d), a);
+
+	return result;
+}
+
+void PhysicsShape::getSphere(Vec &middle, float &reach) const {
+	Common::Array<Vec> points;
+	for (auto &it : supports)
+		points.push_back(it.point);
+
+	const int count = points.size();
+	Ball ball = { Vec(), 0 };
+	if (count == 3) {
+		ball = getBall(points[0], points[1], points[2]);
+	} else if (count == 2) {
+		ball = getBall(points[0], points[1]);
+	} else if (count == 1) {
+		ball.center = points[0];
+	} else if (count > 3) {
+		uint32 random = 237123;
+		for (int i = count - 1; i > 0; i--) {
+			random = random * 1664525 + 1013904223;
+			SWAP(points[i], points[(random & 0x7fff) % (i + 1)]);
+		}
+
+		// Each point which is outside is on the surface of the ball around those before it
+		ball = getBall(points[0], points[1], points[2], points[3]);
+
+		for (int i = 4; i < count; i++) {
+			if (ball.has(points[i]))
+				continue;
+
+			ball = getBall(points[0], points[1], points[2], points[i]);
+
+			for (int j = 3; j < i; j++) {
+				if (ball.has(points[j]))
+					continue;
+
+				ball = getBall(points[0], points[1], points[j], points[i]);
+
+				for (int k = 2; k < j; k++) {
+					if (ball.has(points[k]))
+						continue;
+
+					ball = getBall(points[0], points[k], points[j], points[i]);
+					for (int l = 1; l < k; l++)
+						if (!ball.has(points[l]))
+							ball = getBall(points[l], points[k], points[j], points[i]);
+				}
+			}
+		}
+	}
+
+	middle = ball.center;
+	reach = ball.radius;
 }
 
 void PhysicsShape::setBox(const Vec &low, const Vec &high) {
@@ -2038,10 +2171,6 @@ void Impact::bounce(float restitution) {
 // The speeds of contacts which are as fast as they should be, in meters per second
 static const float kNoImpact = 0.001f;
 static const float kStillSpeed = 0.1f;
-
-static double exactDot(const Vec &a, const Vec &b) {
-	return sumProducts(a.x(), b.x(), a.y(), b.y(), a.z(), b.z());
-}
 
 static Vec exactNormalized(const Vec &v) {
 	const double length = sqrt(exactDot(v, v));
