@@ -1438,6 +1438,8 @@ Common::String Datum::asString(bool printonly) const {
 		} else {
 			if (g_director->getVersion() < 400) {
 				s = "<NoValue>";
+			} else if (g_director->getVersion() >= 600 && g_director->getVersion() < 700) {
+				s = "Void";
 			} else {
 				s = "<Void>";
 			}
