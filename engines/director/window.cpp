@@ -382,7 +382,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			// Still at its old place, even if a script has moved it
 			const Common::Point pos = chan->getPosition();
 			const Common::Rect bbox = chan->getDrawRect();
-			chan->setPosition(pos.x + chan->_lastRenderedBbox.left - bbox.left, pos.y + chan->_lastRenderedBbox.top - bbox.top);
+			chan->setPosition(chan->_lastRenderedPos.x, chan->_lastRenderedPos.y);
+
 			const Common::Rect drawn = chan->getDrawRect();
 			if (!chan->_lastTrail)
 				renderChannel(chan, chan->_lastRenderedBbox, blitTo, chan == hiliteChannel);
@@ -417,6 +418,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		chan->_isChanged = false;
 		chan->_isDirtyDrawn = true;
 		chan->_lastRenderedBbox = bbox;
+		chan->_lastRenderedPos = chan->getPosition();
 		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();
 	}

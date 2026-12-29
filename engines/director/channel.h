@@ -164,6 +164,7 @@ public:
 	uint _filmLoopFrame;
 
 	Common::Rect _lastRenderedBbox;
+	Common::Point _lastRenderedPos;	// Of the registration point
 	Common::Rect _fieldFrameVW;			// Around a text field of VideoWorks
 	CastMemberID _lastRenderedCastId;
 	// For Lingo, which gets the place of a sprite from the last time the stage was updated.
