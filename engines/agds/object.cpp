@@ -287,7 +287,7 @@ void Object::paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Po
 		engine.getFont(engine.getSystemVariable("objtext_font")->getInteger())->drawString(&backbuffer, _text, pos.x, pos.y, w, 0);
 	}
 
-	if (engine.showHints() && !_title.empty()) {
+	if (engine.showHints() && engine.userEnabled() && !_title.empty()) {
 		pos += _region ? _region->center : _pos;
 		int w = backbuffer.w - pos.x;
 		auto font = engine.getFont(engine.getSystemVariable("tell_font")->getInteger());
