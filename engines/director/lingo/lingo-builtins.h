@@ -134,6 +134,7 @@ void b_ramNeeded(int nargs);
 void b_rollOver(int nargs);
 bool callBehaviors(const Common::String &name, int nargs, bool allowRetVal);
 Channel *getBehaviorChannel(const Datum &sprite);
+bool isSymbolChar(Common::u32char_type_t c);
 void b_sendAllSprites(int nargs);
 void b_sendSprite(int nargs);
 void sendXtraMessage(int spriteId, const CastMemberID &memberId, const Common::String &name, const Common::Array<Datum> &args);	// "me" is the sprite
