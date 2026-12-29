@@ -149,6 +149,13 @@ private:
 class FilterObject;
 class ImageObject;
 
+// The bytes of a pixel for image.getPixels() and setPixels(), D11.5+. The offsets are the ones of the colors, alpha is -1 without one
+struct ImageByteOrder {
+	const char *name;
+	int size;
+	int red, green, blue, alpha;
+};
+
 // The optional parameters of image.copyPixels()
 struct ImageCopyOptions {
 	int ink = kInkTypeCopy;
@@ -201,6 +208,8 @@ public:
 	// Return false outside of the image
 	bool getPixel(int x, int y, uint32 &pixel) const;
 	bool setPixel(int x, int y, uint32 pixel);
+	// For the ones of getPixels(), 32-bit images only. Missing pixels at the end stay as they are.
+	void setPixels(const byte *data, uint size, const ImageByteOrder &order);
 	bool fill(int left, int top, int right, int bottom, uint32 pixel);
 	void floodFill(int x, int y, uint32 pixel);
 	// The lines are inside of the rectangle. They are left, top, right and bottom.

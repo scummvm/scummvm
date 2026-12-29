@@ -30,6 +30,7 @@
 #include "director/util.h"
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
@@ -730,6 +731,15 @@ bool ImageObject::setPixel(int x, int y, uint32 pixel) {
 	return fill(x, y, x + 1, y + 1, pixel);
 }
 
+void ImageObject::setPixels(const byte *data, uint size, const ImageByteOrder &order) {
+	const uint count = MIN<uint>(size / order.size, _surface->w * _surface->h);
+	for (uint i = 0; i < count; i++, data += order.size) {
+		const uint32 alpha = order.alpha < 0 ? 0xff : data[order.alpha];
+		storePixel(i % _surface->w, i / _surface->w, alpha << 24 | data[order.red] << 16 | data[order.green] << 8 | data[order.blue]);
+	}
+	setModified();
+}
+
 bool ImageObject::fill(int left, int top, int right, int bottom, uint32 pixel) {
 	left = MAX(left, 0);
 	top = MAX(top, 0);
@@ -1267,6 +1277,79 @@ static void m_imageSetPixel(int nargs) {
 	g_lingo->push(Datum((int)isSet));
 }
 
+static const ImageByteOrder *getByteOrder(const Datum &d) {
+	static const ImageByteOrder orders[] = {
+		{ "rgb888", 3, 0, 1, 2, -1 },
+		{ "bgr888", 3, 2, 1, 0, -1 },
+		{ "argb8888", 4, 1, 2, 3, 0 },
+		{ "bgra8888", 4, 2, 1, 0, 3 }
+	};
+
+	if (d.type == SYMBOL) {
+		for (auto &order : orders)
+			if (d.u.s->equalsIgnoreCase(order.name))
+				return &order;
+	}
+
+	g_lingo->lingoError(d.type == SYMBOL ? "Invalid parameter" : "Symbol expected");
+
+	return nullptr;
+}
+
+// getPixels(order), a byte array
+static void m_imageGetPixels(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	if (nargs != 1) {
+		g_lingo->lingoError("One parameter expected");
+		return;
+	}
+
+	const ImageByteOrder *order = getByteOrder(args[0]);
+	if (!order)
+		return;
+
+	const ImageObject *me = getImage();
+	if (me->getDepth() != 32) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	const Graphics::Surface &surface = me->getSurface();
+	ByteArrayObject *pixels = new ByteArrayObject(surface.w * surface.h * order->size);
+	byte *dst = pixels->_data.data();
+	for (int y = 0; y < surface.h; y++) {
+		for (int x = 0; x < surface.w; x++, dst += order->size) {
+			const uint32 color = me->getColorAt(x, y);
+			dst[order->red] = color >> 16;
+			dst[order->green] = color >> 8;
+			dst[order->blue] = color;
+			if (order->alpha >= 0)
+				dst[order->alpha] = color >> 24;
+		}
+	}
+
+	g_lingo->push(Datum(pixels));
+}
+
+// setPixels(byte array, order)
+static void m_imageSetPixels(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	if (nargs != 2) {
+		g_lingo->lingoError("Two parameters expected");
+		return;
+	}
+
+	if (const ByteArrayObject *pixels = LingoByteArray::toByteArray(args[0])) {
+		const ImageByteOrder *order = getByteOrder(args[1]);
+		if (!order)
+			return;
+		if (getImage()->getDepth() == 32)
+			getImage()->setPixels(pixels->_data.data(), pixels->_data.size(), *order);
+	}
+
+	g_lingo->push(Datum(0));
+}
+
 static int roundToInt(const Datum &d) {
 	return d.type == FLOAT ? (int)floor(d.asFloat() + 0.5) : d.asInt();
 }
@@ -1655,8 +1738,10 @@ static const MethodProto imageMethods[] = {
 	{ "fill",				m_imageFill,							0, -1, 800 },
 	{ "floodFill",			m_imageFloodFill,						0, -1, 850 },
 	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
+	{ "getPixels",			m_imageGetPixels,						0, -1, 1150 },
 	{ "setAlpha",			m_imageSetAlpha,						1, 1, 800 },
 	{ "setPixel",			m_imageSetPixel,						2, 3, 800 },
+	{ "setPixels",			m_imageSetPixels,						0, -1, 1150 },
 	{ "trimWhiteSpace",		m_imageTrimWhiteSpace,					0, -1, 800 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
