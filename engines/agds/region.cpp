@@ -383,14 +383,10 @@ static void collectCrossings(const Region &rgn, Common::Point from, Common::Poin
 			Common::Point hit;
 			if (segIntersect(v0, v1, from, to, tSeg, tEdge, hit) != 1)
 				continue;
-			// vertex graze filter: hits within 2 px of an edge endpoint that
-			// remain walkable are ignored
-			if ((distSq(hit, v0) < 4.0 || distSq(hit, v1) < 4.0) && grazeIsWalkable(rgn, hit, to))
-				continue;
-			// endpoints resting on a boundary edge (frequent after an
-			// earlier walk ended near a wall) are not real crossings either
-			if ((distSq(hit, from) < 4.0 || distSq(hit, to) < 4.0) && grazeIsWalkable(rgn, hit, to))
-				continue;
+			// every hit counts, grazed corners included: filtering them here
+			// could leave an entry without its exit
+			hit.x = (int16)(v0.x + tEdge * (v1.x - v0.x) + 0.5);
+			hit.y = (int16)(v0.y + tEdge * (v1.y - v0.y) + 0.5);
 
 			bool merged = false;
 			for (uint k = 0; k < out.size(); ++k) {
