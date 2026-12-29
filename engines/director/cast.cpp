@@ -2428,7 +2428,7 @@ static bool isSoundFile(Common::SeekableReadStream &file) {
 	return version <= 2 ? magic == 36 : swaTag == MKTAG('M', 'A', 'C', 'R');
 }
 
-bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {
+bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept, bool isDithered) {
 	// hold off on overwriting the target until we're sure it is loaded
 	Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(path);
 	if (!file) {
@@ -2436,7 +2436,7 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 		return false;
 	}
 
-	const bool isImported = importStream(castId, *file, path, isTrimmed, isLinked, kept);
+	const bool isImported = importStream(castId, *file, path, isTrimmed, isLinked, kept, isDithered);
 	delete file;
 	return isImported;
 }
@@ -2473,7 +2473,7 @@ bool Cast::importData(int castId, const Common::Array<byte> &data, const Common:
 	return true;
 }
 
-bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {
+bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept, bool isDithered) {
 	CastMember *member = nullptr;
 	uint32 magic1 = file.readUint32BE();
 	uint32 magic2 = file.readUint32BE();
@@ -2544,7 +2544,7 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 				if (isTrimmed && !isKept)
 					bitmap->trimPicture(BitmapCastMember::getNonWhiteRect(surface));
 
-				bitmap->convertToStage();
+				bitmap->convertToStage(isDithered);
 				if (surface.format.aBits()) {
 					bitmap->setProp("useAlpha", Datum(1));
 					bitmap->setProp("alphaThreshold", Datum(1));

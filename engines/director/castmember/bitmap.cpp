@@ -1186,8 +1186,49 @@ Common::Rect BitmapCastMember::getNonWhiteRect(const Graphics::Surface &surface)
 	return right ? Common::Rect(left, top, right, bottom) : Common::Rect();
 }
 
-// Assigned pictures get the depth and the palette of the stage
-void BitmapCastMember::convertToStage() {
+// The dithering of imported pictures. A part of the error goes to the next pixel and a smaller part
+// to the one below, which alternates in a grid of 4 x 4 pixels.
+static void ditherToPalette(const Graphics::Surface &source, const byte *sourcePalette, Graphics::Surface &target, const byte *palette, Graphics::PaletteLookup &lookup) {
+	static const int kGrid[16] = { 6, 0, -6, 0, 0, 0, 0, 0, -6, 0, 6, 0, 0, 0, 0, 0 };
+	Common::Array<int> above(source.w * 3, 0);
+	for (int y = 0; y < source.h; y++) {
+		int left[3] = { 0, 0, 0 };
+
+		for (int x = 0; x < source.w; x++) {
+			byte color[3];
+			const uint32 pixel = source.getPixel(x, y);
+			if (source.format.bytesPerPixel == 1)
+				memcpy(color, sourcePalette + pixel * 3, 3);
+			else
+				source.format.colorToRGB(pixel, color[0], color[1], color[2]);
+
+			const int factor = kGrid[(g_director->_ditheredRows & 3) * 4 + (x & 3)];
+			for (int i = 0; i < 3; i++) {
+				const int error = (above[x * 3 + i] * 86 + left[i] * 170) >> 8;
+				color[i] = CLIP(color[i] + error + error * factor / 10, 0, 255);
+			}
+
+			const byte index = lookup.findBestColor(color[0], color[1], color[2], Graphics::kColorDistanceEuclidean);
+			target.setPixel(x, y, index);
+
+			for (int i = 0; i < 3; i++) {
+				const int error = color[i] - palette[index * 3 + i];
+				left[i] = error - left[i] + left[i] / 2;
+				if (ABS(error) < ABS(left[i]))
+					left[i] = error;
+				if (ABS(left[i]) < 2)
+					left[i] = 0;
+
+				above[x * 3 + i] = left[i];
+			}
+		}
+
+		g_director->_ditheredRows++;
+	}
+}
+
+// Assigned and imported pictures get the depth and the palette of the stage
+void BitmapCastMember::convertToStage(bool isDithered) {
 	Movie *movie = g_director->getCurrentMovie();
 	const bool isIndexed = g_director->_pixelformat.bytesPerPixel == 1;
 	_bitsPerPixel = isIndexed ? 8 : 32;
@@ -1201,19 +1242,37 @@ void BitmapCastMember::convertToStage() {
 	if (!surface.getPixels())
 		return;
 
-	const Graphics::PixelFormat format = isIndexed ? Graphics::PixelFormat::createFormatCLUT8() : Graphics::PixelFormat::createFormatRGBA32();
 	const byte *palette = g_director->getPalette();
 	const int count = g_director->getPaletteColorCount();
 	const bool hasPalette = _picture->getPaletteCount() > 0;
-	Graphics::Surface *converted = surface.convertTo(format, hasPalette ? _picture->_palette : palette, hasPalette ? _picture->getPaletteCount() : count,
-		isIndexed ? palette : nullptr, isIndexed ? count : 0, Graphics::kDitherNaive);
-	if (isIndexed && surface.format.bytesPerPixel == 1) {
-		// White and black stay the first and the last color
-		for (int y = 0; y < surface.h; y++) {
-			for (int x = 0; x < surface.w; x++) {
-				const uint32 color = surface.getPixel(x, y);
-				if (color == 0 || color == 255)
-					converted->setPixel(x, y, color);
+	const int sourceCount = MIN<int>(hasPalette ? _picture->getPaletteCount() : count, 256);
+	byte sourcePalette[256 * 3] = {};	// Pictures can have pixels without a color
+	memcpy(sourcePalette, hasPalette ? _picture->_palette : palette, sourceCount * 3);
+
+	Graphics::Surface *converted;
+	if (!isIndexed) {
+		converted = surface.convertTo(Graphics::PixelFormat::createFormatRGBA32(), sourcePalette, sourceCount);
+	} else {
+		if (surface.format.bytesPerPixel == 1 && sourceCount <= count && !memcmp(sourcePalette, palette, sourceCount * 3))
+			return;
+
+		converted = new Graphics::Surface();
+		converted->create(surface.w, surface.h, Graphics::PixelFormat::createFormatCLUT8());
+		Graphics::PaletteLookup lookup(palette, count);
+		if (isDithered) {
+			ditherToPalette(surface, sourcePalette, *converted, palette, lookup);
+		} else {
+			for (int y = 0; y < surface.h; y++) {
+				for (int x = 0; x < surface.w; x++) {
+					byte r, g, b;
+					const uint32 pixel = surface.getPixel(x, y);
+					if (surface.format.bytesPerPixel == 1)
+						r = sourcePalette[pixel * 3], g = sourcePalette[pixel * 3 + 1], b = sourcePalette[pixel * 3 + 2];
+					else
+						surface.format.colorToRGB(pixel, r, g, b);
+
+					converted->setPixel(x, y, lookup.findBestColor(r, g, b, Graphics::kColorDistanceEuclidean));
+				}
 			}
 		}
 	}

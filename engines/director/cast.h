@@ -140,7 +140,7 @@ public:
 	void loadLingoContext(Common::SeekableReadStreamEndian &stream);
 	void loadExternalSound(Common::SeekableReadStreamEndian &stream);
 	void loadSord(Common::SeekableReadStreamEndian &stream);
-	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false, const CastMember *kept = nullptr);
+	bool importFileInto(int castId, const Common::Path &path, bool isTrimmed = true, bool isLinked = false, const CastMember *kept = nullptr, bool isDithered = false);
 	// The content of a file. The type is a file name or only its ending
 	bool importData(int castId, const Common::Array<byte> &data, const Common::String &type);
 	bool setMemberFile(int castId, const Common::String &file);
@@ -324,7 +324,7 @@ public:
 	/* 100 */ // End of config
 
 private:
-	bool importStream(int castId, Common::SeekableReadStream &file, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept);
+	bool importStream(int castId, Common::SeekableReadStream &file, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept, bool isDithered = false);
 
 	DirectorEngine *_vm;
 	Lingo *_lingo;

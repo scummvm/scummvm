@@ -318,6 +318,7 @@ public:
 	Graphics::MacWindowManager *_wm;
 	Graphics::PixelFormat _pixelformat;
 	InverseTable _imageInverseTable;	// The last one of an image
+	uint _ditheredRows = 0;	// Of imported pictures, the pattern goes on with the next picture
 
 	uint32 _debugDraw = 0;
 

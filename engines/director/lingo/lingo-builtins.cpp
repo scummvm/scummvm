@@ -4081,7 +4081,7 @@ void LB::b_importByteArrayInto(int nargs) {
 
 void LB::b_importFileInto(int nargs) {
 	// D8+: member, file, [#dither: 0, #trimWhiteSpace: 1, #linked: 0]
-	bool isTrimmed = true, isLinked = false;
+	bool isTrimmed = true, isLinked = false, isDithered = false;
 	if (nargs > 3) {
 		g_lingo->dropStack(nargs - 3);
 		nargs = 3;
@@ -4101,8 +4101,8 @@ void LB::b_importFileInto(int nargs) {
 				isTrimmed = it.v.asInt();
 			else if (name.equalsIgnoreCase("linked"))
 				isLinked = it.v.asInt();
-			else if (name.equalsIgnoreCase("dither") && it.v.asInt())
-				warning("STUB: LB::b_importFileInto(): Pictures are not dithered");
+			else if (name.equalsIgnoreCase("dither"))
+				isDithered = it.v.asInt();
 		}
 	}
 
@@ -4132,7 +4132,7 @@ void LB::b_importFileInto(int nargs) {
 		return;
 	}
 
-	const bool isImported = cast->importFileInto(memberID.member, path, isTrimmed, isLinked);
+	const bool isImported = cast->importFileInto(memberID.member, path, isTrimmed, isLinked, nullptr, isDithered);
 
 	if (isImported && isLinked)
 		cast->setLinkedFile(memberID.member, file);

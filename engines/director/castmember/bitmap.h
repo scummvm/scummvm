@@ -77,7 +77,7 @@ public:
 	// For the types of files which Xtras read, by their first bytes
 	static Image::ImageDecoder *createWebDecoder(uint32 fileType, const Common::Path &path);
 	void fitToPicture();
-	void convertToStage();
+	void convertToStage(bool isDithered = false);
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);
 
 	// For image objects, which read and change it. It has either 8 bits or is
