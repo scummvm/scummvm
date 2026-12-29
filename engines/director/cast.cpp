@@ -49,6 +49,7 @@
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
 #include "director/castmember/palette.h"
+#include "director/castmember/picture.h"
 #include "director/castmember/richtext.h"
 #include "director/castmember/script.h"
 #include "director/castmember/shape.h"
@@ -302,9 +303,11 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		member = text;
 	} else if (type.equalsIgnoreCase("bitmap")) {
 		member = new BitmapCastMember(this, castId);
-	} else if (type.equalsIgnoreCase("picture") || type.equalsIgnoreCase("ole")) {
+	} else if (type.equalsIgnoreCase("picture")) {
+		member = new PictureCastMember(this, castId);
+	} else if (type.equalsIgnoreCase("ole")) {
 		member = new BitmapCastMember(this, castId);
-		member->_sourceType = type.equalsIgnoreCase("ole") ? kCastOLE : kCastPicture;
+		member->_sourceType = kCastOLE;
 	} else if (type.equalsIgnoreCase("richText")) {
 		member = new RichTextCastMember(this, castId);
 	} else if (type.equalsIgnoreCase("palette")) {
@@ -1098,11 +1101,6 @@ void Cast::loadCast() {
 		}
 	}
 
-	// PICT resources
-	if (_castArchive->hasResource(MKTAG('P', 'I', 'C', 'T'), -1)) {
-		debug("STUB: Unhandled 'PICT' resource");
-	}
-
 	// External Cast Reference resources
 	// Used only by authoring tools for referring to the external casts
 	if (_castArchive->hasResource(MKTAG('S', 'C', 'R', 'F'), -1)) {
@@ -1498,6 +1496,12 @@ void Cast::loadCastDataVWCR(Common::SeekableReadStreamEndian &stream) {
 			debugC(3, kDebugLoading, "Cast::loadCastDataVWCR(): CastTypes id: %d(%s) FilmLoopCastMember", id, numToCastNum(id));
 			target = new FilmLoopCastMember(this, id, stream, _version);
 			break;
+
+		case kCastPicture:
+			debugC(3, kDebugLoading, "Cast::loadCastDataVWCR(): CastTypes id: %d(%s) PictureCastMember", id, numToCastNum(id));
+			target = new PictureCastMember(this, id);
+			break;
+
 		default:
 			warning("Cast::loadCastDataVWCR(): Unhandled cast id: %d(%s), type: %d, %d bytes", id, numToCastNum(id), castType, size);
 			break;
@@ -1514,6 +1518,8 @@ void Cast::loadCastDataVWCR(Common::SeekableReadStreamEndian &stream) {
 					target->_children.push_back(_castArchive->getResourceDetail(type, resourceId));
 			}
 
+			if (castType == kCastPicture)
+				((PictureCastMember *)target)->readFrame();
 			if (target->canWriteCastData())
 				target->keepCastData(data.data(), data.size());
 			setCastMember(id, target);
@@ -1645,8 +1651,8 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 		target = new PaletteCastMember(this, id, castStream, _version);
 		break;
 	case kCastPicture:
-		warning("BUILDBOT: STUB: Cast::loadCastData(): kCastPicture (id=%d, %d children)! This will be missing from the movie and may cause problems", id, res->children.size());
-		castInfoSize = 0;
+		debugC(3, kDebugLoading, "Cast::loadCastData(): loading kCastPicture (id=%d, %d children)", id, res->children.size());
+		target = new PictureCastMember(this, id);
 		break;
 	case kCastMovie:
 		debugC(3, kDebugLoading, "Cast::loadCastData(): loading kCastMovie (id=%d, %d children)",  id, res->children.size());
@@ -1692,6 +1698,9 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 			target->_children.push_back(res->children[child]);
 		}
 		debugCN(3, kDebugLoading, "\n");
+
+		if (castType == kCastPicture)
+			((PictureCastMember *)target)->readFrame();
 
 		// The texts of the movie need its fonts, but do not know the members
 		if (dynamic_cast<FontXtraCastMember *>(target))

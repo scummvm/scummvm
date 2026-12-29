@@ -494,7 +494,7 @@ Common::Array<byte> CastMember::getSavedCastData() {
 void CastMember::writeVWCREntry(Common::SeekableWriteStream *writeStream) {
 	const Common::Array<byte> data = getSavedCastData();
 	writeStream->writeByte(data.empty() ? 1 : 2 + data.size());
-	writeStream->writeByte(_type);
+	writeStream->writeByte(_sourceType != kCastTypeNull ? _sourceType : _type);
 	if (data.empty())
 		return;
 	writeStream->writeByte(_flags1);

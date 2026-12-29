@@ -22,6 +22,8 @@
 #ifndef DIRECTOR_PICTURE_H
 #define DIRECTOR_PICTURE_H
 
+#include "common/array.h"
+#include "common/ptr.h"
 #include "graphics/managed_surface.h"
 
 namespace Image {
@@ -34,6 +36,8 @@ struct Picture {
 	Graphics::Surface _surface;
 	byte _palette[256*3];
 	int _paletteColors = 0;
+	Common::SharedPtr<Common::Array<byte> > _pict;	// The commands of QuickDraw, only for picture members
+	Common::Point _origin;	// Where the picture of a bitmap member was in the paint window before 7
 
 	int getPaletteSize() const {
 		return _paletteColors * 3;

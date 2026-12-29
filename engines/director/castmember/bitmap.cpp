@@ -1140,6 +1140,9 @@ PictureReference *BitmapCastMember::getPicture() {
 	// BitmapCastMember will live as long as any reference,
 	// so we'll make a copy of the Picture.
 	picture->_picture = new Picture(*_picture);
+	if (g_director->getVersion() < 700)
+		picture->_picture->_origin = Common::Point(_initialRect.left, _initialRect.top);
+
 	if (!_external && _picture->_surface.format.bytesPerPixel == 1) {
 		const byte *colors;
 		uint count;
@@ -1246,8 +1249,10 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 	_alphaMask.reset();
 	convertToStage();
 
-	if (_sourceType != kCastPicture)
+	if (_sourceType != kCastPicture) {
+		_picture->_pict.reset();
 		trimPicture();
+	}
 
 	// Force redither
 	if (_ditheredImg) {
@@ -1521,7 +1526,7 @@ bool BitmapCastMember::hasField(int field) {
 
 // The file has the places in the paint window. Since D5 Lingo counts from the corner of the picture.
 Common::Point BitmapCastMember::getLingoOrigin() const {
-	return g_director->getVersion() >= 500 ? Common::Point(_initialRect.left, _initialRect.top) : Common::Point();
+	return g_director->getVersion() >= 500 && _sourceType != kCastPicture ? Common::Point(_initialRect.left, _initialRect.top) : Common::Point();
 }
 
 Datum BitmapCastMember::getField(int field) {

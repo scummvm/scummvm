@@ -774,7 +774,8 @@ bool Sprite::checkSpriteType() {
 	// check whether the sprite type match the cast type
 	// if it doesn't match, then we treat it as transparent
 	// this happens in warlock-mac data/stambul/c up
-	if (_spriteType == kBitmapSprite && !(_cast->_type == kCastBitmap || _cast->_type == kCastFilmLoop)) {
+	const bool isPicture = _cast->_sourceType == kCastPicture && g_director->getVersion() < 500;
+	if (_spriteType == kBitmapSprite && (isPicture || !(_cast->_type == kCastBitmap || _cast->_type == kCastFilmLoop))) {
 		if (debugChannelSet(4, kDebugImages))
 			warning("Sprite::checkSpriteType: Didn't render sprite due to the sprite type mismatch with cast type");
 		return false;
@@ -806,7 +807,8 @@ void Sprite::setTypeOfCast() {
 	// Others just use the generic kCastMemberSprite in D4.
 	switch (_cast->_type) {
 	case kCastBitmap:
-		_spriteType = kBitmapSprite;
+		if (_cast->_sourceType != kCastPicture)
+			_spriteType = kBitmapSprite;
 		break;
 	case kCastText:
 		_spriteType = kTextSprite;

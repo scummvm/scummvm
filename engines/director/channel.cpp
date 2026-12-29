@@ -215,8 +215,10 @@ DirectorPlotData Channel::getPlotData() {
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	const bool usesInk = xtraWidget && xtraWidget->_usesInk;
 	const bool isRichText = _sprite->_cast && _sprite->_cast->_type == kCastRichText;
-	if (isRichText) {
-		// Background transparent and blend only need the mask, all other inks draw the text on its background
+	const bool isPicture = _sprite->_cast && _sprite->_cast->_sourceType == kCastPicture;
+	if (isRichText || isPicture) {
+		// Background transparent and blend only need the mask of rich text, all other inks draw it on its background.
+		// Pictures have no inks
 		ink = kInkTypeCopy;
 		blend = 0;
 	} else if (_sprite->_cast && (_sprite->_cast->_type == kCastBitmap || usesInk)) {
@@ -246,7 +248,7 @@ DirectorPlotData Channel::getPlotData() {
 	if (usesInk && xtraWidget->_hasTransparentColor && ink == kInkTypeBackgndTrans)
 		backColor = xtraWidget->_transparentColor;
 	DirectorPlotData pd(g_director, usesInk ? kBitmapSprite : _sprite->_spriteType, ink, blend, backColor, foreColor);
-	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend)
+	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend && !isPicture)
 		pd.alpha = 127;	// Always 50%
 	pd.colorWhite = g_director->getColorWhite();
 	pd.colorBlack = g_director->getColorBlack();
@@ -290,7 +292,7 @@ DirectorPlotData Channel::getPlotData() {
 			pd.ms->backColor = tintShapeColor(_sprite, 255);
 		}
 	// Disable custom fgColor/bgColor blits for them
-	} else if (isOverlay || isRichText) {
+	} else if (isOverlay || isRichText || isPicture) {
 		pd.applyColor = false;
 	} else {
 		pd.setApplyColor();
@@ -391,6 +393,9 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	if (xtraWidget && (xtraWidget->_mask || !xtraWidget->_usesInk))
 		return xtraWidget->_mask ? &xtraWidget->_mask->rawSurface() : nullptr;
+
+	if (_sprite->_cast && _sprite->_cast->_sourceType == kCastPicture)
+		return nullptr;
 
 	if (_sprite->_cast && _sprite->_cast->_type == kCastRichText) {
 		delete _mask;
@@ -1467,6 +1472,13 @@ bool Channel::needsNewWidget() {
 	// Text is drawn differently for some inks
 	if (_widget && _sprite->_cast && _sprite->_cast->_type == kCastRichText)
 		return RichTextCastMember::isTransparent(_sprite->_ink) != RichTextCastMember::isTransparent(_drawnInk);
+
+	// The patterns of a picture stay where they are when it moves
+	if (_widget && _sprite->_cast && _sprite->_cast->_sourceType == kCastPicture) {
+		const Common::Rect bbox = getBbox(true);
+		return ((bbox.left ^ _widget->_dims.left) | (bbox.top ^ _widget->_dims.top)) & 7;
+	}
+
 	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
 	return xtraWidget && xtraWidget->_ink >= 0 && xtraWidget->_ink != _sprite->_ink;
 }

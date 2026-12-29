@@ -29,12 +29,18 @@ namespace Director {
 
 Picture::Picture(Image::ImageDecoder &img) {
 	_surface.copyFrom(*img.getSurface());
-	copyPalette(img.getPalette().data(), img.getPalette().size());
+	static const byte blackAndWhite[] = { 0xff, 0xff, 0xff, 0, 0, 0 };
+	if (_surface.format.isCLUT8() && img.getPalette().empty())	// PICT with 1 bit
+		copyPalette(blackAndWhite, 2);
+	else
+		copyPalette(img.getPalette().data(), img.getPalette().size());
 }
 
 Picture::Picture(Picture &picture) {
 	_surface.copyFrom(picture._surface);
 	copyPalette(picture._palette, picture._paletteColors);
+	_pict = picture._pict;
+	_origin = picture._origin;
 }
 
 Picture::Picture(const Graphics::ManagedSurface &surface) {
