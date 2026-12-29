@@ -71,6 +71,7 @@ public:
 	void getPaletteColors(const byte *&colors, uint &count);
 	PictureReference *getPicture();
 	void setPicture(PictureReference &picture);
+	void trimToMember();
 	void trimPicture();
 	void trimPicture(const Common::Rect &rect);
 	// For the types of files which Xtras read, by their first bytes

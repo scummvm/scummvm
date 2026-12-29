@@ -906,6 +906,7 @@ bool BitmapCastMember::loadJPEG() {
 	setPicture(decoder, true);
 	_isChanged = wasChanged;
 	_isPictureChanged = wasPictureChanged;
+	trimToMember();
 
 	Graphics::Surface &surface = _picture->_surface;
 	surface.convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
@@ -1000,10 +1001,7 @@ void BitmapCastMember::load() {
 					_isPictureChanged = wasPictureChanged;
 					_external = true;
 
-					// The size of the member may be without the white border
-					const Common::Rect trimmed = getNonWhiteRect(_picture->_surface);
-					if (trimmed.width() == _initialRect.width() && trimmed.height() == _initialRect.height())
-						trimPicture();
+					trimToMember();
 
 					const Graphics::Surface *surf = decoder->getSurface();
 					if (decoder->hasPalette()) {
@@ -1226,6 +1224,13 @@ void BitmapCastMember::convertToStage() {
 }
 
 // Director cuts off the white border of assigned and imported pictures
+// The size of the member may be without the white border of the file
+void BitmapCastMember::trimToMember() {
+	const Common::Rect trimmed = getNonWhiteRect(_picture->_surface);
+	if (trimmed.width() == _initialRect.width() && trimmed.height() == _initialRect.height())
+		trimPicture(trimmed);
+}
+
 void BitmapCastMember::trimPicture() {
 	trimPicture(getNonWhiteRect(_picture->_surface));
 }
