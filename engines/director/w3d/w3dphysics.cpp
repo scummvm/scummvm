@@ -395,7 +395,6 @@ static Common::Array<uint> getHullTriangles(const Common::Array<Vec> &points) {
 }
 
 void PhysicsShape::setHavokSupports(const Common::Array<Vec> &points) {
-	static const float kSame = 0.01f;
 	Common::Array<Vec> corners;
 	if (type == kBox) {
 		PhysicsBody::Bounds bounds;
@@ -409,10 +408,11 @@ void PhysicsShape::setHavokSupports(const Common::Array<Vec> &points) {
 	}
 
 	Common::Array<Vec> merged;
+	auto isSame = [](float a, float b) { return fabs((double)a - b) < 0.01f; };
 	for (auto &it : corners) {
 		bool isNew = true;
 		for (auto &other : merged)
-			isNew = isNew && (fabsf(it.x() - other.x()) >= kSame || fabsf(it.y() - other.y()) >= kSame || fabsf(it.z() - other.z()) >= kSame);
+			isNew = isNew && !(isSame(it.x(), other.x()) && isSame(it.y(), other.y()) && isSame(it.z(), other.z()));
 		if (isNew)
 			merged.push_back(it);
 	}
@@ -486,9 +486,7 @@ struct HullTriangle {
 	uint vertices[3];
 	Vec normal;
 	float distance;
-	bool isVisible = false;
 
-	HullTriangle() {}
 	HullTriangle(const Common::Array<Vec> &points, uint a, uint b, uint c) {
 		vertices[0] = a;
 		vertices[1] = b;
@@ -529,72 +527,35 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 	if (points.size() < 4)
 		return false;
 
-	// Starts with four points which are far apart
-	uint first[4] = {};
-	for (int step = 1; step < 4; step++) {
-		const Vec origin = points[first[0]];
-		const Vec line = normalized(points[first[1]] - origin);
-		const Vec normal = normalized(cross(line, points[first[2]] - origin));
-		float best = epsilon;
-		for (uint i = 0; i < points.size(); i++) {
-			const Vec offset = points[i] - origin;
-			const float distance = step == 1 ? offset.length() : (step == 2 ? cross(line, offset).length() : fabsf(dot(normal, offset)));
-			if (distance > best) {
-				best = distance;
-				first[step] = i;
-			}
-		}
-
-		if (first[step] == 0 && best == epsilon)
-			return false;
-	}
-
 	Common::Array<HullTriangle> hull;
-	const Vec inside = (points[first[0]] + points[first[1]] + points[first[2]] + points[first[3]]) * 0.25f;
-	for (int i = 0; i < 4; i++) {
-		const uint a = first[i], b = first[(i + 1) % 4], c = first[(i + 2) % 4];
-		HullTriangle triangle(points, a, b, c);
-		hull.push_back(dot(triangle.normal, inside) > triangle.distance ? HullTriangle(points, a, c, b) : triangle);
-	}
-
-	for (uint i = 0; i < points.size(); i++) {
-		bool isOutside = false;
-		for (auto &it : hull) {
-			it.isVisible = dot(it.normal, points[i]) > it.distance + epsilon;
-			isOutside |= it.isVisible;
-		}
-
-		if (!isOutside)
+	const Common::Array<uint> triangles = getHullTriangles(points);
+	for (uint i = 0; i < triangles.size(); i += 3) {
+		const HullTriangle triangle(points, triangles[i], triangles[i + 1], triangles[i + 2]);
+		if (triangle.normal.length() < 0.5f)
 			continue;
 
-		// The edges between what is visible from the point and the rest are connected to it
-		Common::Array<HullTriangle> next;
-		for (auto &it : hull) {
-			if (!it.isVisible) {
-				next.push_back(it);
-				continue;
-			}
-
-			for (int j = 0; j < 3; j++) {
-				const uint a = it.vertices[j], b = it.vertices[(j + 1) % 3];
-				bool isBorder = true;
-				for (auto &other : hull)
-					if (other.isVisible)
-						for (int k = 0; k < 3; k++)
-							if (other.vertices[k] == b && other.vertices[(k + 1) % 3] == a)
-								isBorder = false;
-				if (isBorder)
-					next.push_back(HullTriangle(points, a, b, i));
-			}
+		float lowest = 0, highest = 0;
+		for (auto &it : points) {
+			const float height = dot(triangle.normal, it) - triangle.distance;
+			lowest = MIN(lowest, height);
+			highest = MAX(highest, height);
 		}
 
-		hull = next;
+		if (MAX(-lowest, highest) <= epsilon)
+			return false;
+
+		// Three points in a line can have any normal
+		if (highest <= epsilon * 2)
+			hull.push_back(triangle);
 	}
+
+	if (hull.empty())
+		return false;
 
 	// Triangles in the same plane are one face
 	Common::Array<int> indexes(points.size(), -1);
 	for (auto &triangle : hull) {
-		bool isKnown = triangle.normal.length() < 0.5f;
+		bool isKnown = false;
 		for (auto &face : faces)
 			isKnown |= dot(face.normal, triangle.normal) > 0.9999f && fabsf(dot(face.normal, points[triangle.vertices[0]]) - dot(face.normal, vertices[face.vertices[0]])) <= epsilon * 2;
 		if (isKnown)
