@@ -1184,6 +1184,12 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 	// The script channel has the number -5
 	const Datum spriteNum(channelId ? channelId : -5);
 	Datum instance;
+
+	// Only Director 6 sets it for the new handler
+	const uint previousSpriteNum = _movie->_currentSpriteNum;
+	if (_version < kFileVer700 && channelId)
+		_movie->_currentSpriteNum = channelId;
+
 	if (scr->getMethod("new").type == HANDLER) {
 		// The handler has to finish before the behavior gets its parameters.
 		// What it returns does not matter.
@@ -1200,6 +1206,8 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 		if (instance.type == OBJECT && instance.u.obj->getObjType() == kScriptObj)
 			setBehaviorProp(instance, "spriteNum", spriteNum);
 	}
+
+	_movie->_currentSpriteNum = previousSpriteNum;
 
 	if (instance.type != OBJECT || instance.u.obj->getObjType() != kScriptObj) {
 		warning("Score::createScriptInstance(): Could not instantiate behavior %s", behavior->toString().c_str());
@@ -1254,6 +1262,12 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 	if (_version < kFileVer600) // No-op for early Directors
 		return;
 
+	// From D7 on the sprites get their new places one after the other, and the frame script comes first
+	if (isNewFrame && _version >= kFileVer700) {
+		for (auto &it : _channels)
+			it->_isWaiting = true;
+	}
+
 	if (frameNum >= _currentFrame->_mainChannels.scriptSpriteInfo.startFrame &&
 	    frameNum <= _currentFrame->_mainChannels.scriptSpriteInfo.endFrame) {
 
@@ -1272,55 +1286,58 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 		}
 	}
 
-	// From D7 on the frame script still gets the places of the last frame when it begins
-	if (isNewFrame && _version >= kFileVer700) {
-		for (auto &it : _channels)
-			it->updateDrawnBbox();
+	for (int i = 0; i < (int)_channels.size(); i++)
+		createChannelInstances(i, frameNum);
+}
+
+// Also called when a script changes a sprite which has not begun yet
+void Score::createChannelInstances(int channelId, int frameNum) {
+	Channel *channel = _channels[channelId];
+	Sprite *sprite = channel->_sprite;
+
+	if (channel->_isWaiting) {
+		channel->_isWaiting = false;
+		channel->updateDrawnBbox();
 	}
 
-	for (int i = 0; i < (int)_channels.size(); i++) {
-		Channel *channel = _channels[i];
-		Sprite *sprite = channel->_sprite;
+	// The frame does not belong to the range
+	if (frameNum < channel->_startFrame || frameNum > channel->_endFrame)
+		return;
 
-		// The frame does not belong to the range
-		if (frameNum < channel->_startFrame || frameNum > channel->_endFrame)
+	// We create scriptInstance only for new sprites
+	if (!channel->_scriptInstanceList.isVoid())
+		return;
+
+	// No behaviors, nothing to do
+	if (sprite->_behaviors.size() == 0)
+		return;
+
+	debugC(1, kDebugLingoExec, "Score::createChannelInstances(): Creating script instances for channel %d, %d behaviors, frames [%d-%d]",
+		channelId + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
+
+	channel->_scriptInstanceList.type = ARRAY;
+	channel->_scriptInstanceList.u.farr = new FArray;
+
+	_updatesSprites++;
+	for (uint j = 0; j < sprite->_behaviors.size(); j++) {
+		Datum instance = createScriptInstance(&sprite->_behaviors[j], channelId);
+
+		if (instance.type != OBJECT) {
+			if (!instance.isVoid())
+				warning("Score::createChannelInstances(): Could not instantiate behavior %s", sprite->_behaviors[j].toString().c_str());
+
 			continue;
-
-		// We create scriptInstance only for new sprites
-		if (!channel->_scriptInstanceList.isVoid())
-			continue;
-
-		// No behaviors, nothing to do
-		if (sprite->_behaviors.size() == 0)
-			continue;
-
-		debugC(1, kDebugLingoExec, "Score::createScriptInstances(): Creating script instances for channel %d, %d behaviors, frames [%d-%d]",
-			i + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
-
-		channel->_scriptInstanceList.type = ARRAY;
-		channel->_scriptInstanceList.u.farr = new FArray;
-
-		_updatesSprites++;
-		for (uint j = 0; j < sprite->_behaviors.size(); j++) {
-			Datum instance = createScriptInstance(&sprite->_behaviors[j], i);
-
-			if (instance.type != OBJECT) {
-				if (!instance.isVoid())
-					warning("Score::createScriptInstances(): Could not instantiate behavior %s", sprite->_behaviors[j].toString().c_str());
-
-				continue;
-			}
-
-			if (channel->_scriptInstanceList.type == ARRAY)
-				channel->_scriptInstanceList.u.farr->arr.push_back(instance);
 		}
 
-		bool prevDis = _disableGoPlayUpdateStage;
-		_disableGoPlayUpdateStage = true;
-		_movie->processEvent(kEventBeginSprite, i);
-		_disableGoPlayUpdateStage = prevDis;
-		_updatesSprites--;
+		if (channel->_scriptInstanceList.type == ARRAY)
+			channel->_scriptInstanceList.u.farr->arr.push_back(instance);
 	}
+
+	bool prevDis = _disableGoPlayUpdateStage;
+	_disableGoPlayUpdateStage = true;
+	_movie->processEvent(kEventBeginSprite, channelId);
+	_disableGoPlayUpdateStage = prevDis;
+	_updatesSprites--;
 }
 
 } // End of namespace Director

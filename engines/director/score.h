@@ -200,6 +200,7 @@ public:
 	void setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
+	void createChannelInstances(int channelId, int frameNum);
 	void updateBehaviorSpriteNums(const Datum &list);
 	Datum createScriptInstance(BehaviorElement *behavior, int channelId);
 

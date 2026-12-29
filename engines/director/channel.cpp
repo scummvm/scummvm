@@ -770,6 +770,17 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	return kCollisionYes;
 }
 
+// A text which was changed since then has its new size, still at the old place
+Common::Rect Channel::getDrawnBbox() {
+	CastMember *cast = _sprite->_cast;
+	if (_drawnEmpty || !cast || !cast->isTextMember() || (!cast->isModified() && !_sprite->_hasTextDims))
+		return _drawnBbox;
+	Common::Rect bbox = getBbox();
+	if (_sprite->_hasTextDims)	// Of the old text
+		bbox.bottom += cast->_initialRect.height() - _sprite->_textMemberHeight;
+	return Common::Rect(_drawnBbox.left, _drawnBbox.top, _drawnBbox.left + bbox.width(), _drawnBbox.top + bbox.height());
+}
+
 void Channel::updateDrawnBbox() {
 	_drawnType = _sprite->_cast ? _sprite->_cast->_type : kCastTypeNull;
 	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
@@ -896,6 +907,8 @@ static void updateVideoSize(Sprite *sprite) {
 }
 
 void Channel::setCast(CastMemberID memberID) {
+	_drawnBbox = getDrawnBbox();
+
 	// release previous widget
 	if (_sprite->_cast)
 		_sprite->_cast->releaseWidget();
@@ -1122,6 +1135,8 @@ void Channel::updateTextCast() {
 				_sprite->_hasTextDims = true;
 				setDirty();
 			}
+
+			_sprite->_textMemberHeight = _sprite->_cast->_initialRect.height();
 		} else if (isSizedByText(_sprite->_cast, textWidget) && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
 			_sprite->_width = _widget->_dims.width();
 			_sprite->_height = _widget->_dims.height();
@@ -1417,6 +1432,7 @@ void Channel::updateWidgetDims() {
 	if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
 		_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
 		_sprite->_hasTextDims = true;
+		_sprite->_textMemberHeight = _sprite->_cast->_initialRect.height();
 	} else if (_sprite->_cast->_type == kCastButton || (g_director->getVersion() >= 100 && isButtonSprite(_sprite->_spriteType)) ||
 			(isText && isSizedByText(_sprite->_cast, (Graphics::MacText *)_widget))) {
 		// Below Director 4 text members become buttons by the type of the sprite

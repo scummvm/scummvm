@@ -65,6 +65,7 @@ public:
 	virtual bool isEditable() { return false; }
 	virtual void setEditable(bool editable) {}
 	virtual bool isModified() { return _modified; }
+	virtual bool isTextMember() const { return false; }	// Its size depends on the text
 	// Drawn in front of the other sprites, whatever its channel is
 	virtual bool isDirectToStage() { return false; }
 	// Goes on while the movie waits for the next frame

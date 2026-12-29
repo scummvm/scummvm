@@ -78,6 +78,7 @@ void Sprite::reset() {
 	_height = 0;
 	_hasSetDims = false;
 	_hasTextDims = false;
+	_textMemberHeight = 0;
 	_moveable = false;
 	_isDragged = false;
 	_editable = false;
@@ -141,6 +142,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_hasSetDims = sprite._hasSetDims;
 	_textDims = sprite._textDims;
 	_hasTextDims = sprite._hasTextDims;
+	_textMemberHeight = sprite._textMemberHeight;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
 	_isDragged = sprite._isDragged;

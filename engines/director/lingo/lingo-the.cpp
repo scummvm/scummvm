@@ -2066,7 +2066,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = 255 - sprite->_blendAmount;
 		break;
 	case kTheBottom:
-		d = channel->_drawnBbox.bottom;
+		d = channel->getDrawnBbox().bottom;
 		break;
 	case kTheMember:
 		d = sprite->_castId.member < 0 ? CastMemberID(sprite->_castId.member, -1) : sprite->_castId;
@@ -2224,7 +2224,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheRect:
 		// let compiler to optimize this
 		{
-			const Common::Rect &bbox = channel->_drawnBbox;
+			const Common::Rect bbox = channel->getDrawnBbox();
+
 			d.type = RECT;
 			d.u.farr = new FArray;
 			d.u.farr->arr.push_back(bbox.left);
@@ -2234,7 +2235,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		}
 		break;
 	case kTheRight:
-		d = channel->_drawnBbox.right;
+		d = channel->getDrawnBbox().right;
 		break;
 	case kTheScoreColor:
 		//Check the last 3 bits of the _colorcode byte as value lies in 0 to 5
@@ -2709,7 +2710,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheBottom:
 		{
 			// The other edges are the ones drawn last, even if they have been set since then
-			Common::Rect bbox = channel->_drawnBbox;
+			Common::Rect bbox = channel->getDrawnBbox();
 			(field == kTheLeft ? bbox.left : field == kTheTop ? bbox.top : field == kTheRight ? bbox.right : bbox.bottom) = d.asInt();
 			channel->setBbox(bbox.left, bbox.top, bbox.right, bbox.bottom);
 			channel->setDirty();
@@ -2817,8 +2818,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	if (channel->_widgetDirty)
 		channel->setNeedsDraw();
 
-	if (score->_updatesSprites)
-		channel->updateDrawnBbox();
+	if (score->_updatesSprites) {
+		if (channel->_isWaiting)
+			score->createChannelInstances(id, score->getCurrentFrameNum());
+		else
+			channel->updateDrawnBbox();
+	}
 }
 
 Datum Lingo::getTheCast(Datum &id1, int field) {

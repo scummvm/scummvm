@@ -76,6 +76,7 @@ public:
 	bool isDirty(Sprite *nextSprite = nullptr);
 	bool isEmpty();
 	void updateDrawnBbox();
+	Common::Rect getDrawnBbox();
 	bool isActiveText();
 	CollisionTest isMouseIn(const Common::Point &pos);
 	bool isMatteIntersect(Channel *channel);
@@ -170,6 +171,7 @@ public:
 	Common::Rect _drawnBbox;
 	Common::Rect _rollOverBbox; // The same for rollOver
 	bool _drawnEmpty = true;
+	bool _isWaiting = false;	// In a new frame, for the sprites before to begin
 	bool _drawnDistorted = false;
 	int _drawnType = kCastTypeNull;	// Of the member
 	double _drawnQuad[8] = {};

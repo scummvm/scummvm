@@ -222,6 +222,7 @@ public:
 	void start3D();
 
 	bool isModified() override { return _is3D || CastMember::isModified(); }
+	bool isTextMember() const override { return !_is3D; }
 	bool isDirectToStage() override;
 #endif
 	bool isEditable() override { return _settings[TextXtra::kEditable] && !_is3D; }

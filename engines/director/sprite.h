@@ -228,6 +228,7 @@ public:
 	bool _hasSetDims;	// It can be 0 x 0
 	Common::Rect _textDims;	// The drawn size of fields and buttons in D4+, _width and _height do not change it
 	bool _hasTextDims;	// It can be 0 x 0
+	int _textMemberHeight;	// Of the cast member at that time
 
 	bool _moveable;
 	bool _isDragged;
