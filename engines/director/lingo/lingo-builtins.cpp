@@ -4035,7 +4035,7 @@ void LB::b_duplicate(int nargs) {
 	Datum from;
 	Movie *movie = g_director->getCurrentMovie();
 
-	if (nargs < 1 || g_lingo->peek(MIN(nargs, 2) - 1).type != CASTREF) {
+	if (nargs < 1 || g_lingo->peek(nargs - 1).type != CASTREF) {
 		g_lingo->lingoError("Cast member name expected");
 		g_lingo->dropStack(nargs);
 		g_lingo->pushVoid();
