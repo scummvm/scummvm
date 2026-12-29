@@ -981,6 +981,19 @@ Common::Array<Datum> popArgs(int nargs) {
 	return args;
 }
 
+void m_setProp(int nargs) {
+	const Datum value = g_lingo->pop(), prop = g_lingo->pop();
+	AbstractObject *object = g_lingo->_state->me.u.obj;
+	if (prop.type != SYMBOL)
+		g_lingo->lingoError("Symbol expected");
+	else if (!object->hasProp(*prop.u.s))
+		g_lingo->lingoError("Handler not found in object");
+	else
+		object->setProp(*prop.u.s, value);
+
+	g_lingo->pushVoid();
+}
+
 static bool getVector(const Common::Array<Datum> &args, Math::Vector3d &vector) {
 	if (args.size() == 1 && toVector(args[0])) {
 		vector = toVector(args[0])->_vector;
@@ -1722,6 +1735,8 @@ static const MethodProto transformMethods[] = {
 	{ "rotate",				m_transformApply<getRotation>,			1, 3, 850 },
 	{ "scale",				m_transformApply<getScale>,				1, 3, 850 },
 	{ "setAt",				m_transformSetAt,						2, 2, 850 },
+	{ "setaProp",			m_setProp,								2, 2, 850 },
+	{ "setProp",			m_setProp,								2, 2, 850 },
 	{ "translate",			m_transformApply<getTranslation>,		1, 3, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };

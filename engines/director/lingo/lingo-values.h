@@ -293,6 +293,9 @@ ImageObject *toImage(const Datum &d);
 
 Common::Array<Datum> popArgs(int nargs);
 
+// The method setProp(#name, value) of an object
+void m_setProp(int nargs);
+
 // The arguments of translate(), rotate() and scale() as a matrix. They are three
 // numbers or a vector, and also a point, an axis and an angle for rotate().
 bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);

@@ -3068,9 +3068,21 @@ static void m_child(int nargs) {
 	g_lingo->pushVoid();
 }
 
-// getProp(#child, 1)
+// getProp(#child, 1), getProp(#name)
 template<bool isRef>
 static void m_getProp(int nargs) {
+	if (nargs == 1) {
+		const Datum prop = g_lingo->pop();
+		if (isRef || prop.type != SYMBOL) {
+			g_lingo->lingoError(isRef ? "Three parameters expected" : "Symbol expected");
+			g_lingo->pushVoid();
+		} else {
+			g_lingo->push(getMe()->getProp(*prop.u.s));
+		}
+
+		return;
+	}
+
 	Datum index = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum result;
@@ -3084,8 +3096,12 @@ static void m_getProp(int nargs) {
 	g_lingo->push(result);
 }
 
-// setProp(#shaderList, 1, value)
+// setProp(#shaderList, 1, value), setProp(#name, value)
 static void m_setProp(int nargs) {
+	if (nargs == 2) {
+		LingoValues::m_setProp(nargs);
+		return;
+	}
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	getMe()->setPropElement(args[0].asString(), args[1], args[2]);
 	g_lingo->pushVoid();
@@ -3638,8 +3654,8 @@ static const MethodProto methods[] = {
 	{ "count",				m_count,									1, 1, 850 },
 	{ "generateNormals",	m_generateNormals,							1, 1, 850 },
 	{ "getBoneID",			m_getBoneID,								1, 1, 850 },
-	{ "getProp",			m_getProp<false>,							2, 2, 850 },
-	{ "getPropRef",			m_getProp<true>,							2, 2, 850 },
+	{ "getProp",			m_getProp<false>,							1, 2, 850 },
+	{ "getPropRef",			m_getProp<true>,							1, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },
 	{ "isInWorld",			m_isInWorld,								0, 0, 850 },
 	{ "map",				m_map,										0, 2, 850 },
@@ -3660,7 +3676,8 @@ static const MethodProto methods[] = {
 	{ "rotate",				m_move<LingoValues::getRotation>,			1, 4, 850 },
 	{ "setCollisionCallback", m_setCollisionCallback,				2, 2, 850 },
 	{ "scale",				m_scale,									1, 3, 850 },
-	{ "setProp",			m_setProp,									3, 3, 850 },
+	{ "setaProp",			LingoValues::m_setProp,						2, 2, 850 },
+	{ "setProp",			m_setProp,									2, 3, 850 },
 	{ "spriteSpaceToWorldSpace", m_spriteToWorld,						1, 1, 850 },
 	{ "translate",			m_move<LingoValues::getTranslation>,		1, 4, 850 },
 	{ "update",				m_update,									0, 1, 850 },

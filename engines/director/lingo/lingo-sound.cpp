@@ -28,6 +28,7 @@
 #include "director/window.h"
 #include "director/castmember/castmember.h"
 #include "director/lingo/lingo-sound.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -398,7 +399,9 @@ static const MethodProto soundMethods[] = {
 	{ "queue",			m_queue,			1, 1, 700 },
 	{ "resume",			m_resume,			0, 0, 700 },
 	{ "rewind",			m_rewind,			0, 0, 700 },
+	{ "setaProp",		LingoValues::m_setProp, 2, 2, 700 },
 	{ "setPlayList",	m_setPlayList,		1, 1, 700 },
+	{ "setProp",		LingoValues::m_setProp, 2, 2, 700 },
 	{ "showProps",		m_showProps,		0, 0, 700 },
 	{ "stop",			m_stop,				0, 0, 700 },
 	{ "suspend",		m_suspend,			0, 0, 700 },

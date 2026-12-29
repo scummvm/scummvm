@@ -2023,6 +2023,38 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 	return true;
 }
 
+// The properties of the style of texts, and since Director 11.5 those of fields, are
+// also got with member.getProp(#fontSize) and set with member.setProp(#fontSize, 12)
+static bool callStyleProp(CastMember *member, const Common::String &name, int nargs, bool allowRetVal) {
+	const bool isSet = nargs == 3 && name.equalsIgnoreCase("setProp");
+	if (!isSet && !(nargs == 2 && name.equalsIgnoreCase("getProp")))
+		return false;
+	const Datum value = isSet ? g_lingo->pop() : Datum();
+	const Datum prop = g_lingo->pop();
+	g_lingo->dropStack(1);
+
+	Datum result;
+	bool isKnown = false;
+	if (prop.type == SYMBOL) {
+		if (member->isField())
+			isKnown = g_director->getVersion() >= 1150 && (prop.u.s->equalsIgnoreCase("font") || prop.u.s->equalsIgnoreCase("fontSize") ||
+				prop.u.s->equalsIgnoreCase("fontStyle") || prop.u.s->equalsIgnoreCase("color") || prop.u.s->equalsIgnoreCase("foreColor"));
+		else if (member->_type == kCastXtra && member->hasField(kTheText))
+			isKnown = TextXtraCastMember::isStyleProp(*prop.u.s) || (!isSet && (prop.u.s->equalsIgnoreCase("text") || prop.u.s->equalsIgnoreCase("hyperlinks")));
+	}
+
+	if (!isKnown)
+		g_lingo->lingoError(prop.type == SYMBOL ? "Handler not found in object" : "Symbol expected");
+	else if (isSet)
+		member->setProp(*prop.u.s, value);
+	else
+		result = member->getProp(*prop.u.s);
+	if (allowRetVal)
+		g_lingo->push(result);
+
+	return true;
+}
+
 // Method call on a cast member or sprite, provided by an Asset Xtra
 static bool callAssetMethod(const Common::String &name, int nargs, bool allowRetVal) {
 	const Datum target = g_lingo->peek(nargs - 1);
@@ -2031,6 +2063,8 @@ static bool callAssetMethod(const Common::String &name, int nargs, bool allowRet
 		CastMember *member = g_director->getCurrentMovie()->getCastMember(*target.u.cast);
 		if (member)
 			funcSym = member->getMethod(name);
+		if (member && funcSym.type == VOIDSYM && callStyleProp(member, name, nargs, allowRetVal))
+			return true;
 	} else if (target.type == SPRITEREF) {
 		if (LB::callSpriteFunction(name, nargs, allowRetVal))
 			return true;
