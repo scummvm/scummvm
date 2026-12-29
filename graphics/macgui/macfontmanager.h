@@ -294,7 +294,7 @@ private:
 	void generateFONTFont(MacFont &toFont, MacFont &fromFont);
 
 #ifdef USE_FREETYPE2
-	void generateTTFFont(MacFont &toFront, Common::SeekableReadStream *stream, bool fakeBold = false);
+	void generateTTFFont(MacFont &toFront, Common::SeekableReadStream *stream, bool fakeBold = false, bool fakeItalic = false);
 	TTFRenderMode _ttfRenderMode = Graphics::kTTFRenderModeMonochrome;
 #endif
 

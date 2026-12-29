@@ -1265,6 +1265,14 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 		}
 
 		if (sizes.empty()) {
+#ifdef USE_FREETYPE2
+			// All styles are made from the regular outlines
+			name = getFontName(macFont.getId(), 0, kMacFontRegular);
+			if (!(_mode & MacGUIConstants::kWMModeForceMacFonts) && _ttfData.contains(name)) {
+				generateTTFFont(macFont, _ttfData[name], macFont.getSlant() & kMacFontBold, macFont.getSlant() & kMacFontItalic);
+				return;
+			}
+#endif
 			debugC(1, kDebugLevelMacGUI, "No viable substitute found (2) for font %s", toPrintable(getFontName(macFont)).c_str());
 			return;
 		}
@@ -1297,13 +1305,13 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 }
 
 #ifdef USE_FREETYPE2
-void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream *stream, bool fakeBold) {
+void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream *stream, bool fakeBold, bool fakeItalic) {
 	debugC(1, kDebugLevelMacGUI, "Generating TTF font '%s'", toPrintable(getFontName(toFont)).c_str());
 
 	// TODO: Handle getSlant() flags
 
 	stream->seek(0);
-	Font *font = Graphics::loadTTFFont(stream, DisposeAfterUse::NO, toFont.getSize(), Graphics::kTTFSizeModeCharacterMac, 0, 0, _ttfRenderMode, 0, false, fakeBold);
+	Font *font = Graphics::loadTTFFont(stream, DisposeAfterUse::NO, toFont.getSize(), Graphics::kTTFSizeModeCharacterMac, 0, 0, _ttfRenderMode, 0, false, fakeBold, fakeItalic);
 
 	if (!font) {
 		warning("Failed to generate font '%s'", toPrintable(getFontName(toFont)).c_str());
