@@ -163,8 +163,9 @@ void Process::loadAnimation() {
 		setupAnimation(animation);
 		_processAnimation = animation;
 		_engine->getCurrentScreen()->add(animation);
+		// wait until the animation ends, a looped one keeps the process (and is removed with it)
 		if (_phaseVar.empty())
-			suspend();
+			deactivate();
 	}
 	suspendIfPassive();
 }

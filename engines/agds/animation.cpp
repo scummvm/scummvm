@@ -239,7 +239,6 @@ bool Animation::tick() {
 			_engine->setGlobal(_phaseVar, _phase - 1);
 		} else {
 			_engine->reactivate(_process, "animation end", true);
-			_engine->runPendingReactivatedProcesses();
 		}
 
 		return false;

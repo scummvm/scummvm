@@ -256,6 +256,8 @@ void Screen::tick() {
 			_animations.erase(_animations.begin() + i);
 		}
 	}
+	// resumed processes may add animations, so they can't run inside the loop
+	_engine->runPendingReactivatedProcesses();
 }
 
 void Screen::paint(Graphics::Surface &backbuffer) const {
