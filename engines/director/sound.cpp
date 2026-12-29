@@ -1851,6 +1851,31 @@ bool SWAHeader::load(Common::SeekableReadStream &stream) {
 	return isValid;
 }
 
+// The length which Director shows for MP3 and SWA files, in milliseconds. The other one is of the decoded sound
+static int getMPEGDuration(Common::SeekableReadStream &stream, int duration, int rate) {
+	SWAHeader header;
+	if (header.load(stream))
+		return header.sampleRate ? (uint64)header.sampleCount * 1000 / header.sampleRate : duration;
+
+	// The first frame of a file can have only information, but it counts
+	byte data[64];
+	stream.seek(0);
+
+	if (stream.read(data, 10) == 10 && READ_BE_UINT24(data) == MKTAG('\0', 'I', 'D', '3'))
+		stream.seek(10 + (data[6] << 21 | data[7] << 14 | data[8] << 7 | data[9]));
+	else
+		stream.seek(0);
+	if (stream.read(data, sizeof(data)) != sizeof(data) || !rate)
+		return duration;
+
+	const bool isMPEG1 = (data[1] >> 3 & 3) == 3, isMono = data[3] >> 6 == 3;
+	const uint32 tag = READ_BE_UINT32(data + 4 + (isMPEG1 ? isMono ? 17 : 32 : isMono ? 9 : 17));
+	if (tag == MKTAG('I', 'n', 'f', 'o') || tag == MKTAG('X', 'i', 'n', 'g'))
+		duration += ((isMPEG1 ? 1152 : 576) * 1000 + rate / 2) / rate;
+
+	return duration;
+}
+
 #ifdef USE_MAD
 // MP3 or Shockwave Audio
 static Audio::RewindableAudioStream *makeMPEGStream(Common::SeekableReadStream *stream) {
@@ -2085,6 +2110,13 @@ Audio::AudioStream *AudioFileDecoder::getAudioStream(bool looping, bool forPuppe
 	return nullptr;
 }
 
+int AudioFileDecoder::getDuration() {
+	const int duration = AudioDecoder::getDuration();
+	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile());
+	const uint32 magic = stream ? stream->readUint32BE() : 0;
+	return !stream || magic == MKTAG('R', 'I', 'F', 'F') || magic == MKTAG('F', 'O', 'R', 'M') ? duration : getMPEGDuration(*stream, duration, getSampleRate());
+}
+
 MoaStreamDecoder::MoaStreamDecoder(Common::String &format, Common::SeekableReadStreamEndian *stream)
 		: AudioDecoder() {
 	_format = format;
@@ -2104,6 +2136,11 @@ bool MoaStreamDecoder::isSupported(const Common::String &format) {
 		|| format.equalsIgnoreCase("kMoaCfFormat_MPEG3") || format.equalsIgnoreCase("kMoaCfFormat_SWA")
 #endif
 		;
+}
+
+int MoaStreamDecoder::getDuration() {
+	const int duration = AudioDecoder::getDuration();
+	return !_stream || _format.equalsIgnoreCase("kMoaCfFormat_AIFF") || _format.equalsIgnoreCase("kMoaCfFormat_WAVE") ? duration : getMPEGDuration(*_stream, duration, getSampleRate());
 }
 
 // Each player gets a stream of its own

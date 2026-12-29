@@ -2351,17 +2351,27 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	return true;
 }
 
-// WAV and AIFF. The stream is left at its start
+// WAV, AIFF and since Director 7 MP3 and SWA. The stream is left at its start
 static bool isSoundFile(Common::SeekableReadStream &file) {
-	const uint32 magic = file.readUint32BE();
-	file.skip(4);
-	const uint32 type = file.readUint32BE();
+	const uint32 magic = file.readUint32BE(), version = file.readUint32BE(), type = file.readUint32BE();
+	uint32 swaTag = 0;
+	if (file.size() >= 40) {
+		file.seek(36);
+		swaTag = file.readUint32BE();
+	}
+
 	file.seek(0);
 	if (magic == MKTAG('R', 'I', 'F', 'F'))
 		return type == MKTAG('W', 'A', 'V', 'E');
 	if (magic == MKTAG('F', 'O', 'R', 'M'))
 		return type == MKTAG('A', 'I', 'F', 'F') || type == MKTAG('A', 'I', 'F', 'C');
-	return false;
+	if (g_director->getVersion() < 700)
+		return false;
+	if ((magic >> 8) == MKTAG('\0', 'I', 'D', '3') || (magic >> 21) == 0x7ff)
+		return true;
+
+	// SWA begins with the length of the header, QuickTime files with a length too
+	return version <= 2 ? magic == 36 : swaTag == MKTAG('M', 'A', 'C', 'R');
 }
 
 bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, bool isLinked, const CastMember *kept) {

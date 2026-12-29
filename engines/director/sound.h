@@ -506,7 +506,7 @@ public:
 	virtual int getSampleRate();
 	// shortcut: files with 8 bits tell 16 too, the audio streams do not know it
 	virtual int getSampleSize() { return 16; }
-	int getDuration();	// In milliseconds
+	virtual int getDuration();	// In milliseconds
 	// Of looping streams, in milliseconds. Returns false if all of it is repeated
 	virtual bool getLoopTimes(int &start, int &end) { return false; }
 	// Corrects missing and wrong loop bounds. Returns false if the sound plays only once with them
@@ -573,6 +573,7 @@ public:
 	bool readCuePoints(Common::Array<CuePoint> &cuePoints);
 
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
+	int getDuration() override;
 	int getSampleSize() override;
 
 private:
@@ -591,6 +592,7 @@ public:
 	static bool isSupported(const Common::String &format);
 
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
+	int getDuration() override;
 
 private:
 	Audio::RewindableAudioStream *createStream();
