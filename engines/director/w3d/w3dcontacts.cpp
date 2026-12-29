@@ -407,7 +407,8 @@ ContactFinder::Closest ContactFinder::findClosest(const PhysicsBody &a, const Ph
 		result.gap = distance;
 		if (length >= distance)
 			break;
-		if (length < kTouching) {
+
+		if (!(length >= kTouching)) {	// Also if it is NAN
 			result.isOverlapped = true;
 			return result;
 		}

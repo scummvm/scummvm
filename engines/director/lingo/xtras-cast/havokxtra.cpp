@@ -489,7 +489,7 @@ static Math::Quaternion multiply(const Math::Quaternion &p, const Math::Quaterni
 static Vec getTurn(const Math::Quaternion &from, const Math::Quaternion &to, bool roundsMore = false) {
 	const Math::Quaternion rotation = multiply(to, Math::Quaternion(-from.x(), -from.y(), -from.z(), from.w()), roundsMore);
 	const double w = rotation.w(), angle = 2 * acos(fabs(w));
-	if (angle <= 0.001f)
+	if (!(angle > 0.001f))	// It is NAN if w is rounded to more than 1
 		return Vec();
 	const double scale = (w < 0 ? -1 : 1) / sqrt(1 - w * w);
 	return Vec(scale * rotation.x(), scale * rotation.y(), scale * rotation.z()) * (float)angle;
@@ -846,7 +846,7 @@ static Datum makeTurn(const Math::Quaternion &rotation, bool isBody = true) {
 	const double w = rotation.w();
 	double angle = 2 * acos(fabs(w)) * 180.0 / (float)M_PI;
 	Vec axis(1, 0, 0);
-	if (isBody && angle <= 0.001f) {
+	if (isBody && !(angle > 0.001f)) {	// It is NAN if w is rounded to more than 1
 		angle = 0;
 	} else {
 		const double scale = (w < 0 ? -1 : 1) / sqrt(1 - w * w);
