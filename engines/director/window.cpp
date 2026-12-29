@@ -580,6 +580,8 @@ void Window::reopenWithNewBorder() {
 	_resetScreen = true;
 	if (_window->isVisible())
 		_wm->setActiveWindow(getId());
+	if (isShown() && _currentMovie && _vm->getVersion() >= 500)
+		_currentMovie->processEvent(kEventOpenWindow);
 }
 
 Graphics::ManagedSurface *Window::getSurface() {

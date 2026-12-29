@@ -2108,7 +2108,7 @@ void Window::setField(int field, const Datum &value) {
 		break;
 	case kTheVisible:
 		if (value.asInt())
-			setVisible(true);
+			show();
 		else
 			hide();
 		break;
