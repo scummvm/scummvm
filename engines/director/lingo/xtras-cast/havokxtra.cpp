@@ -316,6 +316,7 @@ static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::B
 	const Vec point = body.getMassPoint();
 	body.centerOfMass = source.displacement;
 	body.placeMassPoint(point);
+	body.keepStart();
 }
 
 void HavokWorld::addFile(const HavokFile &file) {

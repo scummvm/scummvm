@@ -125,7 +125,7 @@ struct PhysicsBody {
 	float tolerance = 0;							// The same
 	float restTime = 0;								// The same
 
-	// The movement of the current step, only used by kPhysicsExplicit
+	// The movement of the last step where the body was awake, only used by kPhysicsExplicit
 	Math::Vector3d fromPosition, fromMassPoint, fromLinearVelocity, fromAngularVelocity;
 	Math::Quaternion fromRotation;
 	float duration = 0;
@@ -149,6 +149,7 @@ struct PhysicsBody {
 	void updateModel(const W3DWorld &world, double scale = 1) const;
 	// One which is pinned can be moved by Lingo, if it becomes active
 	bool canMove() const { return !isFixed && (!isPinned || isActive); }
+	void keepStart();
 	void moveTo(float part);
 	void placeMassPoint(const Math::Vector3d &point);
 	void place(const Math::Vector3d &newPosition, const Math::Quaternion &newRotation);	// Only for Havok

@@ -1184,6 +1184,7 @@ void PhysicsBody::shiftCenterOfMass(const Vec &offset) {
 	for (auto &part : parts)
 		part->shapeOrigin -= offset;
 	_hasFrame = false;
+	keepStart();
 }
 
 void PhysicsBody::addPart(const Common::SharedPtr<PhysicsShape> &partShape) {
@@ -1295,6 +1296,12 @@ void PhysicsBody::activate() {
 	restTime = 0;
 }
 
+void PhysicsBody::keepStart() {
+	fromPosition = position;
+	fromRotation = rotation;
+	fromMassPoint = getMassPoint();
+}
+
 void PhysicsBody::moveTo(float part) {
 	moved = part;
 
@@ -1330,6 +1337,7 @@ void PhysicsBody::place(const Vec &newPosition, const Math::Quaternion &newRotat
 	rotation = newRotation;
 	_hasFrame = false;	// Also if the position is the same, its center of mass can have another rounding
 	placeMassPoint(getMassPoint());	// Which gives the position another rounding
+	keepStart();
 }
 
 void PhysicsBody::follow(const PhysicsBody &whole) {
@@ -2528,11 +2536,15 @@ void PhysicsSpace::stepExplicit(float time) {
 
 	for (auto &body : _bodies) {
 		body->isMoving = !body->isFixed && body->isActive;
-		body->fromPosition = body->position;
-		body->fromRotation = body->rotation;
-		body->fromMassPoint = body->getMassPoint();
-		body->fromLinearVelocity = body->isMoving ? body->linearVelocity : Vec();
-		body->fromAngularVelocity = body->isMoving ? body->angularVelocity : Vec();
+
+		// One which is asleep keeps its last movement. It goes back along that one if it is woken up
+		// by a body which overlaps it.
+		if (!body->isMoving)
+			continue;
+
+		body->keepStart();
+		body->fromLinearVelocity = body->linearVelocity;
+		body->fromAngularVelocity = body->angularVelocity;
 		body->duration = time;
 		body->moved = 1;
 	}
