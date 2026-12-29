@@ -271,8 +271,8 @@ void RunawayEngine::enterChapterFour(uint entry) {
 			setFlag(kWazowskiAway, 0);
 		if (!_demo && entry == 2082) {
 			_position = Common::Point(288, 545);
-			_facing = 7;
-			approach(170, 450, 7);
+			_facing = 4;
+			approach(170, 450, 3);
 			break;
 		}
 		_position = entry == 2080 ? Common::Point(418, 531) : entry == 2081 ? Common::Point(0, 540) : Common::Point(1465, 749);

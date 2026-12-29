@@ -612,6 +612,7 @@ void RunawayEngine::enter(uint entry) {
 	else if (entry == 7031)
 		frame = 6;
 	else if (entry == 3030 || entry == 7021 || entry == 7051 || entry == 7052 || entry == 7061 ||
+			(_room->id == kLookout && entry != 2080) ||
 			(_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
 		frame = 4;
 	if (chapterTwo())
@@ -901,6 +902,19 @@ static byte templeWalkFacing(byte zone, int fromY, int targetY) {
 	}
 }
 
+static byte lookoutWalkFacing(byte fromZone, byte toZone) {
+	// On both slopes Brian approaches the camera as screen Y decreases.
+	if (fromZone == 13 && toZone == 12)
+		return 4;
+	if (fromZone == 15 && toZone == 14)
+		return 5;
+	if (fromZone == 13 && toZone == 13)
+		return 0;
+	if (fromZone == 15 && toZone == 15)
+		return 1;
+	return 0xff;
+}
+
 void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool stop) {
 	// Restrict clicks to the accessible floor. Scripted entrances and exits also
 	// use the zones behind the scenery, which determine the actor's draw order.
@@ -945,6 +959,8 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 	for (auto &point : _walk.waypoints()) {
 		if (_room->id == kTemple)
 			point.facing = templeWalkFacing(point.fromZone, from.y, target.y);
+		else if (_room->id == kLookout)
+			point.facing = lookoutWalkFacing(point.fromZone, point.toZone);
 		if (_room->id == kBeach && point.fromZone) {
 			// The road and the sand use different perspective at the same boundary.
 			point.fromScale = beachHeight(from.y, point.fromZone) / 455.0f;
