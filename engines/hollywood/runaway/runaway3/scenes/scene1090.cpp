@@ -377,7 +377,8 @@ void RunawayEngine::talkToLuanne() {
 	if (cancelled) {
 		const uint farewell = _random.getRandomBit() * 2;
 		say(98, farewell);
-		say(99, farewell, true);
+		const bool polite = hasRestoredLines(lineId(99, 1)) && !_random.getRandomNumber(2);
+		say(99, polite ? 1 : farewell, true);
 	}
 	animate(14, 113, 104);
 	_npcFrame = 0;

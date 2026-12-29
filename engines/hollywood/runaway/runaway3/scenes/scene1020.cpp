@@ -240,7 +240,7 @@ void RunawayEngine::cryptExteriorAction(byte spot, Verb verb, byte item) {
 			say(28, 0);
 		else if (item == kUrn && spot == 7) {
 			if (flags[kUrnState] == 3)
-				inventoryLine(52, 1);
+				inventoryLine(52, hasRestoredLines(lineId(52, 0, true)) ? _random.getRandomBit() : 1);
 			else
 				speak(22000);
 		} else if (item == kUrn && spot == 11) {

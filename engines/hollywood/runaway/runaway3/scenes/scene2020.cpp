@@ -678,8 +678,11 @@ void RunawayEngine::talkToQuickle() {
 		say(90, 0);
 		say(91, 0, true);
 		const int choice = choose({{90, 1}, {92, 0}, {92, 1}});
-		if (choice < 0)
+		if (choice < 0) {
+			if (hasRestoredLines(lineId(98, 0)))
+				say(98, 0);
 			return;
+		}
 		if (choice == 2) {
 			say(93, 1, true);
 			return;
@@ -730,8 +733,11 @@ void RunawayEngine::askQuickle(uint visit) {
 	topics.push_back(goodbye == 2 ? Choice(92, 1) : Choice(94, 37 + goodbye));
 	while (running()) {
 		const int choice = choose(topics);
-		if (choice < 0)
+		if (choice < 0) {
+			if (hasRestoredLines(lineId(98, 0)))
+				say(98, 0);
 			return;
+		}
 		const Choice topic = topics.remove_at(choice);
 		if (topic.row == 92 || topic.variant >= 37) {
 			say(93, 1, true);
@@ -905,8 +911,8 @@ void RunawayEngine::talkToErnie() {
 	byte &ernie = _state.flags[kErnieState];
 	_npcFrame = 0;
 	_npcReverse = false;
-	say(80, 0);
 	if (!_demo && !ernie) {
+		say(80, 0);
 		say(81, 0, true);
 		turnErnie(true);
 		say(81, 1, true);
@@ -915,7 +921,9 @@ void RunawayEngine::talkToErnie() {
 		say(81, 2, true);
 		say(81, 3, true);
 	} else {
-		say(81, _random.getRandomBit() ? 5 : 3, true);
+		const bool shortGreeting = _random.getRandomBit();
+		say(80, shortGreeting && hasRestoredLines(lineId(80, 5)) ? 5 : 0);
+		say(81, shortGreeting ? 5 : 3, true);
 	}
 	if (!ernie)
 		ernie = 1;

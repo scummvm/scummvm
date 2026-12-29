@@ -119,12 +119,18 @@ void RunawayEngine::useWell(Verb verb, byte item) {
 			return;
 		}
 		_animation = lit ? 31 : 30;
-		if (firstLook)
+		if (firstLook) {
 			say(8, 2);
-		else if (!lit)
+		} else if (!lit) {
 			say(7, 2 + _random.getRandomBit());
-		else
-			repeatLine(empty ? kSeenWellBottom : kSeenBoot, 7, 2, empty ? 6 : 4);
+		} else if (empty) {
+			repeatLine(kSeenWellBottom, 7, 2, 6);
+		} else if (!flags[kSeenBoot] && hasRestoredLines(lineId(9, 2)) && _random.getRandomBit()) {
+			say(9, 2);
+			flags[kSeenBoot] = 1;
+		} else {
+			repeatLine(kSeenBoot, 7, 2, 4);
+		}
 		_animation = -1;
 		if (!loadBackground(kScene3100, 0)) {
 			fail("Cannot restore the Runaway 3 back porch");

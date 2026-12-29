@@ -280,6 +280,10 @@ void RunawayEngine::cabinInteriorAction(byte spot, Verb verb, byte item) {
 			if (!flags[kCabinStairs]) {
 				say(9, 0);
 				say(9, 1);
+				if (hasRestoredLines(lineId(90, 0)) && hasRestoredLines(lineId(91, 0))) {
+					say(90, 0);
+					say(91, 0, true);
+				}
 				walkTo(644, 511, 4);
 				animate(13, 0, 14);
 				talkToBennett();

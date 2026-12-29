@@ -252,7 +252,8 @@ void RunawayEngine::giveChips() {
 	animate(7, 28, 35);
 	_npcFrame = 36;
 	say(1, 5, true);
-	playMovie("DATAVB27.000");
+	// The narrator asks where Basco is just before he runs into view.
+	playNarratedMovie("DATAVB27.000", 2041, 50, 50);
 	if (running())
 		startChapter5();
 }
@@ -263,6 +264,11 @@ void RunawayEngine::palmerReturnDialogue() {
 		playMovie("DATAVB25.000");
 	animate(7, 1, 3);
 	_npcFrame = 4;
+	if (!flags[kMetGuard] && hasRestoredLines(lineId(0, 50), 4)) {
+		// Ernie confirms that Palmer gave Brian two identical pills.
+		for (uint i = 50; i <= 53; ++i)
+			say(0, i, i % 2 == 0);
+	}
 
 	Common::Array<Choice> topics = {{82, 0}, {82, !flags[kKnowsPill] ? 10u : flags[kCanGiveChips] ? 30u : 20u},
 		{82, flags[kAskedAboutErnie] ? 50u : 40u}, {82, 90}};

@@ -568,6 +568,7 @@ private:
 	void updateAmbience();
 	void animationSound(uint chunk, uint frame, bool reverse);
 	uint32 lineId(uint row, uint variant, bool inventory = false) const;
+	bool hasRestoredLines(uint32 first, uint count = 1) const;
 	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
 	void startAmbientSpeech(uint row, uint variant);
@@ -581,6 +582,7 @@ private:
 	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97,
 	               uint speechDelay = 0, const Common::Array<uint32> &following = {});
 	bool playMovieRange(const char *file, uint first, uint last);
+	void playNarratedMovie(const char *file, uint frame, uint row, uint variant);
 	void movieCue(const char *file, uint frame);
 
 	const bool _demo;

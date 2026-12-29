@@ -32,7 +32,8 @@ void RunawayEngine::enterGrille() {
 	if (!_state.flags[kBentBars]) {
 		_state.flags[kBentBars] = 1;
 		walkTo(268, 500, 7);
-		playMovie("DATAVB14.000");
+		// Brian can see the grounds once the camera pulls back from the tower.
+		playNarratedMovie("DATAVB14.000", 121, 0, 0);
 	}
 }
 

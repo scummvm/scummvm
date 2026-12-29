@@ -571,6 +571,17 @@ uint32 RunawayEngine::lineId(uint row, uint variant, bool inventory) const {
 	return group * 100000 + row * 1000 + variant * 10;
 }
 
+bool RunawayEngine::hasRestoredLines(uint32 first, uint count) const {
+	if (!_restoredContent)
+		return false;
+	// Keep the original reply if this release lacks part of the exchange.
+	for (uint i = 0; i < count; ++i) {
+		if (_audio.findLine(first + i * 10) < 0)
+			return false;
+	}
+	return true;
+}
+
 void RunawayEngine::inventoryLine(uint row, uint variant, bool npc) {
 	speak(lineId(row, variant, true), npc);
 }
