@@ -28,6 +28,10 @@ namespace Graphics {
 struct MacMenuItem;
 }
 
+namespace Image {
+class PICTDecoder;
+}
+
 namespace Director {
 
 int castNumToNum(const char *str);
@@ -145,6 +149,9 @@ Common::String utf8ToPrintable(const Common::String &str);
 Common::String decodePlatformEncoding(Common::String input);
 
 Common::String formatStringForDump(const Common::String &str);
+
+// Sets how this Director draws the pictures of members and files
+void setupPictDecoder(Image::PICTDecoder &decoder);
 
 inline byte lerpByte(byte a, byte b, int alpha, int span) {
 	int ai = static_cast<int>(a);

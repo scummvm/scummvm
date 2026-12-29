@@ -35,6 +35,7 @@
 #include "director/types.h"
 #include "graphics/macgui/macmenu.h"
 #include "graphics/macgui/macwindowmanager.h"
+#include "image/pict.h"
 #include "gui/filebrowser-dialog.h"
 #include "gui/message.h"
 
@@ -2268,6 +2269,12 @@ void DirectorEngine::delayMillis(uint32 delay) {
 		return;
 
 	_system->delayMillis(delay);
+}
+
+void setupPictDecoder(Image::PICTDecoder &decoder) {
+	decoder.setFontManager(g_director->_wm->_fontMan);
+	// Since 7 only the Mac draws the lines, shapes and text
+	decoder.setOnlyBitmaps(g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 700);
 }
 
 } // End of namespace Director

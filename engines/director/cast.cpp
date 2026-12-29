@@ -2404,13 +2404,14 @@ bool Cast::importFileInto(int castId, const Common::Path &path, bool isTrimmed, 
 		((DigitalVideoCastMember *)member)->_avimovie = true;
 	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictOpcode == 0x1101) {
 		// Apple PICT file
-		Image::PICTDecoder img;
-		img.setFontManager(_vm->_wm->_fontMan);
-		if (img.loadStream(*file) && img.getSurface()) {
-			member = new BitmapCastMember(this, castId, &img);
-		} else {
+		Image::PICTDecoder *pict = new Image::PICTDecoder();
+		picture.reset(pict);
+		setupPictDecoder(*pict);
+
+		if (pict->loadStream(*file) && pict->getSurface())
+			member = new BitmapCastMember(this, castId, pict);
+		else
 			warning("Cast::importFile(): Cannot read PICT '%s'", path.toString().c_str());
-		}
 	}
 	delete file;
 

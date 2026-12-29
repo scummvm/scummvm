@@ -67,7 +67,7 @@ void PictureCastMember::readFrame() {
 bool PictureCastMember::draw(Image::PICTDecoder &decoder) {
 	const Common::Array<byte> &pict = *_picture->_pict;
 	Common::MemoryReadStream stream(pict.data(), pict.size());
-	decoder.setFontManager(g_director->_wm->_fontMan);
+	setupPictDecoder(decoder);
 	return decoder.loadStream(stream) && decoder.getSurface()->w > 0 && decoder.getSurface()->h > 0;
 }
 

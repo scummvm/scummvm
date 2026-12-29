@@ -975,7 +975,7 @@ void BitmapCastMember::load() {
 				} else if ((decoder = createWebDecoder(fileType, location)) == nullptr) {
 					// Well... Director allowed someone to add it, so it must be a PICT. No further questions!
 					Image::PICTDecoder *pict = new Image::PICTDecoder();
-					pict->setFontManager(g_director->_wm->_fontMan);
+					setupPictDecoder(*pict);
 					decoder = pict;
 				}
 
