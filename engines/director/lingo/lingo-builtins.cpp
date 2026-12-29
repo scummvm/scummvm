@@ -2599,6 +2599,9 @@ static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, cons
 	const uint savedSpriteNum = movie->_currentSpriteNum;
 	const uint count = channel->getScriptInstances().size();
 
+	// Before Director 7 the result of a method is that of the last behavior, even if it has none
+	const bool isOnlyLast = isMethod && g_director->getVersion() < 700;
+
 	// The handlers can change the list
 	for (uint i = 0; i < count && i < channel->getScriptInstances().size() && !stopped; i++) {
 		Datum instance = channel->getScriptInstances()[i];
@@ -2606,6 +2609,8 @@ static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, cons
 			continue;
 
 		Symbol sym = instance.u.obj->getMethod(msgName);
+		if (isOnlyLast)
+			result = sym.type == VOIDSYM ? getNull() : Datum();
 		if (sym.type == VOIDSYM)
 			continue;
 

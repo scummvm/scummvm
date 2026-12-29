@@ -3623,7 +3623,7 @@ static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 
 // The properties of its behaviors are also properties of a sprite, the first one which has it counts
 static AbstractObject *getBehaviorWithProp(const Datum &sprite, const Common::String &propName) {
-	const Channel *channel = g_director->getVersion() >= 700 ? LB::getBehaviorChannel(sprite) : nullptr;
+	const Channel *channel = g_director->getVersion() >= 600 ? LB::getBehaviorChannel(sprite) : nullptr;
 	if (!channel)
 		return nullptr;
 

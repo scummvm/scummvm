@@ -2247,6 +2247,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 
 	if (nargs > 0 && (g_director->getVersion() >= 700 || (g_director->getVersion() >= 500 && g_lingo->peek(nargs - 1).type == CASTREF)) && callAssetMethod(name, nargs, allowRetVal))
 		return;
+	if (nargs > 0 && g_director->getVersion() >= 600 && g_director->getVersion() < 700 && g_lingo->peek(nargs - 1).type == SPRITEREF &&
+			LB::callBehaviors(name, nargs, allowRetVal))
+		return;
 
 	// These commands of a member also have a result
 	if (allowRetVal && nargs == 1 && g_director->getVersion() >= 700 && g_lingo->peek(0).type == CASTREF &&
