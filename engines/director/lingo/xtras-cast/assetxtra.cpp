@@ -1524,8 +1524,15 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		return;
 	}
 
-	if (_asset->props == videoProps && propName.equalsIgnoreCase("regPoint"))
-		return;
+	if (_asset->props == videoProps) {
+		if (propName.equalsIgnoreCase("regPoint"))
+			return;
+
+		if (propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") || propName.equalsIgnoreCase("image")) {
+			g_lingo->lingoError("Cannot set property: %s", propName.c_str());
+			return;
+		}
+	}
 
 	if (!findProp(_asset, propName)) {
 		XtraCastMember::setProp(propName, value, force);
