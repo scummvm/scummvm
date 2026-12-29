@@ -341,7 +341,7 @@ struct Room {
 	const NextBigThingScene &scene;
 };
 
-extern const Room kScene101, kScene102, kScene103;
+extern const Room kScene101, kScene102, kScene103, kScene104, kScene105;
 
 } // End of namespace NextBigThing
 } // End of namespace Hollywood
