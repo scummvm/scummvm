@@ -228,7 +228,9 @@ static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const Ha
 		for (int i = 0; i < 8; i++)
 			points.push_back(middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize);
 	} else {
-		points = file.geometries[primitive.geometry];
+		const HavokFile::Geometry &geometry = file.geometries[primitive.geometry];
+		for (uint index : geometry.triangles)
+			points.push_back(geometry.points[index]);
 	}
 
 	for (auto &it : points)

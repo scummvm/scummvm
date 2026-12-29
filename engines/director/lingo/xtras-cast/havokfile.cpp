@@ -229,24 +229,24 @@ static void readGeometry(HavokReader &reader, HavokFile &file) {
 	}
 
 	file.geometryNames.push_back(reader.readString());
-	Common::Array<Math::Vector3d> points, triangles;
+	HavokFile::Geometry geometry;
 	for (int i = reader.readInt(); i > 0 && reader.isGood(); i--)
-		points.push_back(reader.readVector());
+		geometry.points.push_back(reader.readVector());
 
 	for (int i = reader.readInt(); i > 0 && reader.isGood(); i--) {
 		for (int j = 0; j < 3; j++) {
 			const uint index = reader.readInt();
-			if (index < points.size())
-				triangles.push_back(points[index]);
+			if (index < geometry.points.size())
+				geometry.triangles.push_back(index);
 			else
 				reader.fail();
 		}
 	}
 
 	reader.expect("END_GEOMETRY");
-	if (triangles.empty())
+	if (geometry.triangles.empty())
 		reader.fail();
-	file.geometries.push_back(triangles);
+	file.geometries.push_back(geometry);
 }
 
 static void readPrimitive(HavokReader &reader, int version, const HavokFile &file, HavokFile::Body &body) {

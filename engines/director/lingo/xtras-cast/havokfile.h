@@ -82,7 +82,11 @@ struct HavokFile {
 	bool isRungeKutta = false;
 	bool hasDrag = false;
 	float drag[2] = { 0, 0 };	// Linear and angular
-	Common::Array<Common::Array<Math::Vector3d>> geometries;	// Three points for each triangle
+	struct Geometry {
+		Common::Array<Math::Vector3d> points;
+		Common::Array<uint> triangles;	// The indexes of three points for each
+	};
+	Common::Array<Geometry> geometries;
 	Common::Array<Common::String> geometryNames;
 	Common::Array<Body> bodies;
 	Common::Array<Action> actions;
