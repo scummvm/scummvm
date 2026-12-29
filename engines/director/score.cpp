@@ -1092,9 +1092,10 @@ void Score::update() {
 
 		_movie->processEvent(kEventStartMovie);
 		_window->sendFirstActivation();
-
-		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped)
+		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped) {
+			_enterFrameAgain = _version >= kFileVer600 && _nextFrame;
 			return;
+		}
 	}
 
 	runDeskAccessory();
@@ -1134,6 +1135,12 @@ void Score::update() {
 	// force another cycle of Score::update().
 	if (!_nextFrame && _window->_nextMovie.movie.empty() && !processFrozenScripts())
 		return;
+
+	// The frame startMovie went to had its events in there, now the first frame goes on
+	if (_enterFrameAgain && !_nextFrame && _window->_nextMovie.movie.empty()) {
+		_enterFrameAgain = false;
+		_movie->broadcastEvent(kEventEnterFrame);
+	}
 
 	if (!_window->_playbackPaused) {
 		if (_movie->_timeOutPlay)
