@@ -246,11 +246,11 @@ static const BuiltinProto builtins[] = {
 	// Score
 	{ "constrainH",		LB::b_constrainH,	2, 2, 200, FBLTIN },	// D2 f
 	{ "constrainV",		LB::b_constrainV,	2, 2, 200, FBLTIN },	// D2 f
-	{ "copyToClipBoard",LB::b_copyToClipBoard,1,1,400, CBLTIN }, 	//			D4 c
-	{ "duplicate",		LB::b_duplicate,	1, 2, 400, CBLTIN },	//			D4 c
+	{ "copyToClipBoard",LB::b_copyToClipBoard,1,1,400, HBLTIN }, 	//			D4 c
+	{ "duplicate",		LB::b_duplicate,	1, 2, 400, HBLTIN },	//			D4 c (also usable as function)
 	{ "editableSprite",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2, undocumented
 	{ "editableText",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2
-	{ "erase",			LB::b_erase,		1, 1, 400, CBLTIN },	//			D4 c
+	{ "erase",			LB::b_erase,		1, 1, 400, HBLTIN },	//			D4 c
 	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, FBLTIN },	//			D4 f
 		// go															// D2
 	{ "importByteArrayInto",LB::b_importByteArrayInto,-1,0,1150,HBLTIN },	//									D11.5 c (also usable as function)
@@ -258,10 +258,10 @@ static const BuiltinProto builtins[] = {
 	{ "installMenu",	LB::b_installMenu,	1, 1, 200, CBLTIN },	// D2 c
 	{ "label",			LB::b_label,		1, 1, 200, FBLTIN },	// D2 f
 	{ "marker",			LB::b_marker,		1, 1, 200, FBLTIN },	// D2 f
-	{ "move",			LB::b_move,			1, 2, 400, CBLTIN },	//			D4 c
+	{ "move",			LB::b_move,			1, 2, 400, HBLTIN },	//			D4 c
 	{ "new",			LB::b_new,			1, 20, 500, FBLTIN },	//				D5 f
 	{ "moveableSprite",	LB::b_moveableSprite,0, 0, 200, CBLTIN },	// D2, FIXME: the field in D4+
-	{ "pasteClipBoardInto",LB::b_pasteClipBoardInto,1,1,400,CBLTIN },//			D4 c
+	{ "pasteClipBoardInto",LB::b_pasteClipBoardInto,1,1,400,HBLTIN },//			D4 c
 	{ "puppetPalette",	LB::b_puppetPalette, -1,0, 200, CBLTIN },	// D2 c
 	{ "puppetSound",	LB::b_puppetSound,	-1,0, 200, CBLTIN },	// D2 c
 	{ "puppetSprite",	LB::b_puppetSprite,	-1,0, 200, CBLTIN },	// D2 c
@@ -3989,9 +3989,28 @@ void LB::b_constrainV(int nargs) {
 	g_lingo->push(Datum(res));
 }
 
+int LB::getEmptyMemberResult(const CastMemberID &id, int target) {
+	const int version = g_director->getVersion();
+	const bool isBehindLast = id.member < 1 || id.member > g_lingo->getMembersNum(id.castLib);
+	if (isBehindLast) {
+		if (version < 700)
+			return 0;
+
+		return version < 800 ? -1 : (target ? -2147483646 : -2147483647);
+	}
+
+	return version < 700 || version >= 850 ? target : -1;
+}
+
+static bool isMember(const CastMemberID &id) {
+	const CastMember *member = g_director->getCurrentMovie()->getCastMember(id);
+	return member && !member->_erase;
+}
+
 void LB::b_copyToClipBoard(int nargs) {
 	Datum d = g_lingo->pop();
 	g_director->_clipBoard = new CastMemberID(d.asMemberID());
+	g_lingo->push(Datum(0));
 }
 
 void LB::b_duplicate(int nargs) {
@@ -3999,13 +4018,18 @@ void LB::b_duplicate(int nargs) {
 	Datum from;
 	Movie *movie = g_director->getCurrentMovie();
 
+	if (nargs < 1 || g_lingo->peek(MIN(nargs, 2) - 1).type != CASTREF) {
+		g_lingo->lingoError("Cast member name expected");
+		g_lingo->dropStack(nargs);
+		g_lingo->pushVoid();
+		return;
+	}
+
 	if (nargs >= 2) {
 		nargs -= 2;
 		g_lingo->dropStack(nargs);
 		to = g_lingo->pop();
 		from = g_lingo->pop();
-		if (from.type != CASTREF)
-			error("b_duplicate(): expected CASTREF for from, got %s", from.type2str());
 		if (to.type == INT)
 			to = Datum(CastMemberID(to.asInt(), DEFAULT_CAST_LIB));
 		else if (to.type != CASTREF) {
@@ -4013,20 +4037,29 @@ void LB::b_duplicate(int nargs) {
 			g_lingo->pushVoid();
 			return;
 		}
-	} else if (nargs == 1) {
+	} else {
 		// use next available slot in the same cast library
 		from = g_lingo->pop();
-		if (from.type != CASTREF)
-			error("b_duplicate(): expected CASTREF for from, got %s", from.type2str());
-		if (!movie->getCasts()->contains(from.u.cast->castLib))
-			error("b_duplicate(): couldn't find cast lib %d", from.u.cast->castLib);
+
+		if (!movie->getCasts()->contains(from.u.cast->castLib)) {
+			g_lingo->lingoError("duplicate: No castLib %d", from.u.cast->castLib);
+			g_lingo->pushVoid();
+			return;
+		}
 
 		Cast *cast = movie->getCasts()->getVal(from.u.cast->castLib);
+		if (!isMember(*from.u.cast)) {
+			// Before the last member it is the number of the place, although nothing is copied
+			const int result = getEmptyMemberResult(*from.u.cast, 0);
+			const bool isBehindLast = from.u.cast->member > g_lingo->getMembersNum(from.u.cast->castLib);
+			g_lingo->push(Datum(result || isBehindLast ? result : cast->getNextUnusedID()));
+			return;
+		}
+
 		to = Datum(CastMemberID(cast->getNextUnusedID(), from.u.cast->castLib));
-	} else {
-		error("b_duplicate(): expected at least 1 argument");
 	}
 
+	const int result = isMember(*from.u.cast) ? to.u.cast->member : getEmptyMemberResult(*from.u.cast, to.u.cast->member);
 	if (!movie->duplicateCastMember(*from.u.cast, *to.u.cast)) {
 		warning("b_duplicate(): failed to copy cast member %s to %s", from.u.cast->asString().c_str(), to.u.cast->asString().c_str());
 	}
@@ -4035,7 +4068,7 @@ void LB::b_duplicate(int nargs) {
 	// Since Director 7, it shows with the next frame or with updateStage
 	if (g_director->getVersion() < 700)
 		movie->getWindow()->drawChangedMembers();
-	g_lingo->push(Datum(to.u.cast->member));
+	g_lingo->push(Datum(result));
 }
 
 void LB::b_editableText(int nargs) {
@@ -4073,24 +4106,36 @@ void LB::b_editableText(int nargs) {
 }
 
 void LB::b_erase(int nargs) {
-	Datum d = g_lingo->pop();
+	const CastMemberID id = g_lingo->pop().asMemberID();
 	Movie *movie = g_director->getCurrentMovie();
-	CastMember *eraseCast = movie->getCastMember(d.asMemberID());
+	CastMember *member = movie->getCastMember(id);
 
-	if (eraseCast) {
-		eraseCast->_erase = true;
-		eraseCast->getCast()->removeMemberScript(eraseCast->getID());
+	if (!member || member->_erase) {
+		const int version = g_director->getVersion();
+		const Cast *cast = movie->getCasts()->getValOrDefault(id.castLib, nullptr);
 
-		// Director 5 and 6 do not redraw the sprites
-		if (g_director->getVersion() >= 500 && g_director->getVersion() < 700)
-			return;
+		// Behind the last member it is always an error since Director 8
+		if (cast && cast->_erasedMembers.contains(id.member) && (version < 800 || id.member <= g_lingo->getMembersNum(id.castLib)))
+			g_lingo->push(Datum(0));
+		else if (version >= 850 && id.member > 0 && id.member <= g_lingo->getMembersNum(id.castLib))
+			g_lingo->push(Datum(-1));
+		else
+			g_lingo->push(Datum(getEmptyMemberResult(id, 0)));
 
-		Common::Array<Channel *> channels = movie->getScore()->_channels;
-		for (uint i = 0; i < channels.size(); i++) {
-			if (channels[i]->_sprite->_castId == d.asMemberID()) {
-				channels[i]->setDirty();
-			}
-		}
+		return;
+	}
+
+	g_lingo->push(Datum(0));
+	member->_erase = true;
+	member->getCast()->removeMemberScript(member->getID());
+
+	// Director 5 and 6 do not redraw the sprites
+	if (g_director->getVersion() >= 500 && g_director->getVersion() < 700)
+		return;
+
+	for (auto &it : movie->getScore()->_channels) {
+		if (it->_sprite->_castId == id)
+			it->setDirty();
 	}
 }
 
@@ -4457,11 +4502,17 @@ void LB::b_move(int nargs) {
 	}
 
 	// No need to move if src and dest are same
-	if (src == dest) {
-		return;
+	const int target = dest.asMemberID().member;
+	if (isMember(src.asMemberID()) || g_director->getVersion() < 500) {
+		g_lingo->push(Datum(target));
+	} else {
+		const int result = getEmptyMemberResult(src.asMemberID(), target);
+		g_lingo->push(Datum(result ? result : -1));
 	}
 
-	g_lingo->push(dest);
+	if (src == dest)
+		return;
+
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie->getScore();
 	uint16 frame = score->getCurrentFrameNum();
@@ -4549,6 +4600,7 @@ void LB::b_moveableSprite(int nargs) {
 
 void LB::b_pasteClipBoardInto(int nargs) {
 	Datum to = g_lingo->pop();
+	g_lingo->push(Datum(g_director->_clipBoard ? 0 : 1));
 	if (!g_director->_clipBoard) {
 		warning("LB::b_pasteClipBoardInto(): Nothing to paste from clipboard, skipping paste..");
 		return;

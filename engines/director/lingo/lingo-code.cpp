@@ -2254,8 +2254,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	// These commands of a member also have a result
 	if (allowRetVal && nargs == 1 && g_director->getVersion() >= 700 && g_lingo->peek(0).type == CASTREF &&
 			(name.equalsIgnoreCase("preload") || name.equalsIgnoreCase("unload"))) {
-		g_lingo->dropStack(1);
-		g_lingo->push(Datum(0));
+		const CastMemberID id = g_lingo->pop().asMemberID();
+		const CastMember *member = g_director->getCurrentMovie()->getCastMember(id);
+		g_lingo->push(Datum(member && !member->_erase ? 0 : LB::getEmptyMemberResult(id, 0)));
 		return;
 	}
 
