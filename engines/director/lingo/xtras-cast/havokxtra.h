@@ -59,7 +59,7 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	Symbol getMethod(const Common::String &methodName) override;
 
-	void initialize(const Common::SharedPtr<W3DWorld> &models, float tolerance, float scale);
+	void initialize(const Common::SharedPtr<W3DWorld> &models, double tolerance, double scale);
 	bool hasFile() const;
 	// With the bodies of the HKE file. Returns false if it is damaged.
 	bool initialize(const Common::SharedPtr<W3DWorld> &models);
@@ -68,9 +68,9 @@ public:
 	void step();
 
 	Common::SharedPtr<HavokWorld> _world;	// nullptr if it is not initialized
-	float _tolerance = 0.1f;
-	float _scale = 0;
-	float _timeStep = 0.025f;
+	double _tolerance = 0.1;
+	double _scale = 0;
+	double _timeStep = 0.025f;
 	int _subSteps = 5;
 	float _deactivation[2] = { 2.0f, 0.1f };
 	float _drag[2] = { 0, 0 };

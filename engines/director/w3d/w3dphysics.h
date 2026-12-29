@@ -124,9 +124,11 @@ struct PhysicsBody {
 	float restTime = 0;								// The same
 
 	// The movement of the current step, only used by kPhysicsExplicit
-	Math::Vector3d fromPosition, toPosition;
-	Math::Quaternion fromRotation, toRotation;
+	Math::Vector3d fromPosition, fromMassPoint, fromLinearVelocity, fromAngularVelocity;
+	Math::Quaternion fromRotation;
+	float duration = 0;
 	float moved = 1;		// The part of it which is done
+	bool isKnown = false, wasActive = false;	// By the ContactFinder
 
 	void setShape(const Common::SharedPtr<PhysicsShape> &newShape);
 	void setInertia(const Math::Matrix3 &newInertia);
@@ -152,6 +154,11 @@ struct PhysicsBody {
 	// Without the rotation of the body
 	Math::Vector3d applyLocalInertia(const Math::Vector3d &vector) const;
 	Math::Vector3d applyLocalInverseInertia(const Math::Vector3d &vector) const;
+	// The center of mass, the rotation and both momentums, and how fast they change
+	enum { kStateSize = 13 };
+	void getState(float *state) const;
+	void getStateChange(float *change) const;
+	void setState(const float *state);
 	Math::Vector3d modelToWorld(const Math::Vector3d &point) const { return turnToWorld(point) + position; }
 	// The other ones are for the shapes
 	Math::Vector3d toWorld(const Math::Vector3d &point) const { return turnToWorld(point) + getFrame().origin; }
@@ -215,7 +222,6 @@ struct PhysicsContact {
 	Math::Vector3d point;
 	Math::Vector3d normal;	// Towards the first body
 	float gap;				// Negative if they overlap
-	float margin = 0;		// The gap from which on it counts, only of kPhysicsExplicit
 	float speed;			// With which they came together, for kPhysicsExplicit the one afterwards
 	float impulse = 0;
 	Math::Vector3d frictionImpulse;
@@ -229,6 +235,8 @@ struct PhysicsHit {
 	float distance;
 };
 
+class ContactFinder;
+
 // The two physics Xtras do not calculate a movement in the same way
 enum PhysicsMethod {
 	kPhysicsExplicit,	// Havok: the bodies keep a distance of the tolerance
@@ -237,18 +245,19 @@ enum PhysicsMethod {
 
 class PhysicsSpace {
 public:
-	PhysicsSpace(PhysicsMethod method) : _method(method) {}
-	virtual ~PhysicsSpace() {}
+	PhysicsSpace(PhysicsMethod method);
+	virtual ~PhysicsSpace();
 
 	Common::Array<PhysicsBodyPtr> _bodies;
 	Math::Vector3d _gravity;
 	float _tolerance = 0;	// Only used by kPhysicsExplicit
-	float _scale = 1;		// The same: the meters of a unit
 	bool _isRungeKutta = false;	// The same: the more exact way to move the bodies
 	Common::Array<PhysicsContact> _contacts;	// Of the last step
 
 	void step(float time);
-	void removeContacts();	// If a body is removed
+	void removeContacts(const PhysicsBody &body);	// If it is removed
+	void updateActivity();	// If bodies fell asleep, only used by kPhysicsExplicit
+	PhysicsBody::Bounds getBounds(const PhysicsBody &body) const;	// The same
 	// Whether the body would touch another one there
 	bool isBlocked(const PhysicsBody &body, const Math::Vector3d &position, const Math::Quaternion &rotation);
 	// All hits in no special order, or only the closest one
@@ -260,7 +269,7 @@ protected:
 	// want to go, only used by kPhysicsExplicit
 	virtual void applyActions(float time) {}
 	// Adds to the forces of the next step
-	virtual void applyForces() {}
+	virtual void applyForces(float step) {}
 	// Only used by kPhysicsImplicit
 	virtual bool isResting(PhysicsBody &body, float time) { return false; }
 
@@ -278,24 +287,11 @@ private:
 	void moveBodies(float time);
 	void moveBodiesExactly(float time);
 	void resetForces();
-	void keepContacts();
-
-	// Where two shapes have touched. Only one new contact is found in a step.
-	struct Kept {
-		const PhysicsBody *bodies[2];
-		const PhysicsShape *shapes[2];
-		struct Points {
-			Math::Vector3d points[2];	// In the spaces of the bodies
-			Math::Vector3d normal;
-		};
-		Common::Array<Points> contacts;
-	};
-	Common::Array<Kept> _kept;
-	void findContacts();
-	bool goBack(PhysicsBody &a, PhysicsBody &b);
 	void bounce();
 
 	const PhysicsMethod _method;
+	Common::ScopedPtr<ContactFinder> _finder;	// Only of kPhysicsExplicit
+	friend class ContactFinder;
 };
 
 } // End of namespace Director

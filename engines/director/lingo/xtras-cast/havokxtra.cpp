@@ -59,7 +59,7 @@ namespace {
 // Moves a body to a place with its velocity
 struct HavokCorrector {
 	bool isEnabled = false;
-	float threshold = 0, multiplier = 5, maxDistance = 0;
+	float threshold = 0.1f, multiplier = 5, maxDistance = 1;
 	int level = 2, maxTries = 6;
 	bool hasTarget = false;
 	Vec point;		// For the center of mass
@@ -77,11 +77,10 @@ struct HavokBody : public PhysicsBody {
 	Rest rests[2];
 	float reach = -1;	// The square of the half of its size, -1 before the first test
 	int skippedTests = 0;
-	bool isHidden = false;		// From a file, but there is no model for it
 	bool hasNoCollisions = false;
 
 	void wake();
-	bool isResting(bool isShort, bool isLong, float scale);
+	bool isResting(bool isShort, bool isLong);
 };
 
 typedef Common::SharedPtr<HavokBody> HavokBodyPtr;
@@ -98,7 +97,7 @@ struct HavokAction {
 	HavokActionType type;
 	Common::String name;
 	PhysicsBodyPtr bodies[2];	// The second one can be missing
-	Vec points[2];				// In the space of the body
+	Vec points[2];				// From the center of mass, if there is a body
 	Math::Quaternion rotation;	// Of a kHavokAngularDashpot
 	float strength = 1;			// The elasticity of a spring
 	float damping = 0.1f;
@@ -106,8 +105,7 @@ struct HavokAction {
 	bool onCompression = true, onExtension = true;
 	bool isRemoved = false;
 
-	Vec getPoint(int i) const { return bodies[i] ? bodies[i]->toWorld(points[i]) : points[i]; }
-	Vec getPointVelocity(int i) const;
+	Vec getPoint(int i) const { return bodies[i] ? bodies[i]->massToWorld(points[i]) : points[i]; }
 };
 
 typedef Common::SharedPtr<HavokAction> HavokActionPtr;
@@ -129,11 +127,18 @@ struct HavokCollision {
 
 } // End of anonymous namespace
 
+// Everything in it is in meters, only Lingo has the units of the 3D world. The rounding of this
+// already decides which corner of a box touches first.
 struct HavokWorld : public PhysicsSpace {
-	HavokWorld(HavokXtraCastMember *owner) : PhysicsSpace(kPhysicsExplicit), member(owner) {}
+	HavokWorld(HavokXtraCastMember *owner, double unit) : PhysicsSpace(kPhysicsExplicit), scale(unit), member(owner) {}
+
+	const double scale;		// The meters of a unit
+	Vec toMeters(const Vec &vector) const { return Vec(vector.x() * scale, vector.y() * scale, vector.z() * scale); }
+	Vec toUnits(const Vec &vector) const { return Vec(vector.x() * (1 / scale), vector.y() * (1 / scale), vector.z() * (1 / scale)); }
 
 	HavokXtraCastMember *member;
 	Common::SharedPtr<W3DWorld> models;
+	Common::Array<HavokBodyPtr> bodies;	// The ones Lingo knows, in its order. The ones without a model are missing.
 	Common::Array<HavokActionPtr> actions;
 	Common::Array<HavokInterest> interests;
 	Common::Array<HavokCollision> collisions;	// Of the last step() from Lingo
@@ -147,7 +152,6 @@ struct HavokWorld : public PhysicsSpace {
 	float lastTests[2] = { 0, 0 };		// For bodies at rest
 
 	HavokBodyPtr findBody(const Common::String &name) const;
-	Common::Array<HavokBodyPtr> getBodies() const;	// The ones Lingo knows
 	int findAction(HavokActionType type, const Common::String &name) const;
 	void addBody(const HavokBodyPtr &body);
 	void addFile(const HavokFile &file);
@@ -161,7 +165,8 @@ struct HavokWorld : public PhysicsSpace {
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
 	void applyActions(float step) override;
-	void applyForces() override;
+	void applyForces(float step) override;
+	void pull(float step);	// Springs and dashpots
 	void applyDrag();
 	void applySpring(HavokAction &action);
 
@@ -174,30 +179,15 @@ private:
 
 typedef Common::SharedPtr<HavokWorld> HavokWorldPtr;
 
-Vec HavokAction::getPointVelocity(int i) const {
-	if (!bodies[i])
-		return Vec();
-	return bodies[i]->linearVelocity + Vec::crossProduct(bodies[i]->angularVelocity, getPoint(i) - bodies[i]->getMassPoint());
-}
-
 HavokBodyPtr HavokWorld::findBody(const Common::String &name) const {
-	for (auto &it : getBodies())
+	for (auto &it : bodies)
 		if (it->name.equalsIgnoreCase(name))
 			return it;
 	return HavokBodyPtr();
 }
 
-Common::Array<HavokBodyPtr> HavokWorld::getBodies() const {
-	Common::Array<HavokBodyPtr> result;
-	for (auto &it : _bodies)
-		if (!it.staticCast<HavokBody>()->isHidden)
-			result.push_back(it.staticCast<HavokBody>());
-	return result;
-}
-
 void HavokWorld::addBody(const HavokBodyPtr &body) {
-	body->corrector.threshold = 0.1f / _scale;
-	body->corrector.maxDistance = 1 / _scale;
+	body->isHavok = true;
 	body->wake();
 	_bodies.push_back(body);
 }
@@ -207,18 +197,17 @@ static Vec rotated(const Math::Quaternion &rotation, Vec vector) {
 	return vector;
 }
 
-static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const HavokFile::Primitive &primitive, const Vec &offset) {
-	const Vec center = primitive.translation * (1 / file.scale) + offset;
+static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const HavokFile::Primitive &primitive, const Vec &center) {
 	Common::Array<Vec> points;
 	if (primitive.type == HavokFile::Primitive::kSphere) {
 		Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(PhysicsShape::kSphere, points));
 		shape->center = center;
-		shape->radius = primitive.radius / file.scale;
+		shape->radius = primitive.radius;
 		return shape;
 	}
 
 	if (primitive.type == HavokFile::Primitive::kPlane) {
-		// shortcut: a box of 2 km, needs an own shape if a file has a larger world
+		// For rays it is a box of 2 km
 		static const float kSize = 1000;
 		const Vec normal = primitive.normal * (1 / primitive.normal.length());
 		Vec x = Vec::crossProduct(normal, fabsf(normal.x()) < 0.7f ? Vec(1, 0, 0) : Vec(0, 1, 0));
@@ -226,17 +215,27 @@ static Common::SharedPtr<PhysicsShape> makeShape(const HavokFile &file, const Ha
 
 		const Vec y = Vec::crossProduct(normal, x), middle = normal * primitive.distance;
 		for (int i = 0; i < 8; i++)
-			points.push_back(middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize);
-	} else {
-		const HavokFile::Geometry &geometry = file.geometries[primitive.geometry];
-		for (uint index : geometry.triangles)
-			points.push_back(geometry.points[index]);
+			points.push_back(rotated(primitive.rotation, middle + (x * (i & 1 ? 1 : -1) + y * (i & 2 ? 1 : -1) - normal * (i & 4 ? 2 : 0)) * kSize) + center);
+
+		Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(PhysicsShape::kConvex, points));
+		shape->type = PhysicsShape::kPlane;
+		shape->planeNormal = rotated(primitive.rotation, normal);
+		shape->planeDistance = primitive.distance + Vec::dotProduct(shape->planeNormal, center);
+		return shape;
 	}
 
-	for (auto &it : points)
-		it = rotated(primitive.rotation, it) * (1 / file.scale) + center;
+	const HavokFile::Geometry &geometry = file.geometries[primitive.geometry];
+	Common::Array<Vec> triangles;
+	for (auto &it : geometry.points)
+		points.push_back(rotated(primitive.rotation, it) + center);
+	for (uint index : geometry.triangles)
+		triangles.push_back(points[index]);
 
-	return Common::SharedPtr<PhysicsShape>(new PhysicsShape(primitive.isConvex ? PhysicsShape::kConvex : PhysicsShape::kConcave, points));
+	Common::SharedPtr<PhysicsShape> shape(new PhysicsShape(primitive.isConvex ? PhysicsShape::kConvex : PhysicsShape::kConcave, triangles));
+	shape->setSupports(points, geometry.triangles);
+	shape->searchOrigin = center;
+
+	return shape;
 }
 
 // Points which show how far the shape reaches
@@ -248,39 +247,23 @@ static void addPoints(const PhysicsShape &shape, Common::Array<Vec> &points) {
 }
 
 static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::Body &source) {
-	Common::Array<Vec> centers;
-	Common::Array<Math::Matrix3> inertias;
-	Vec center;
-	body.mass = 0;
-
-	for (auto &it : source.primitives) {
-		Vec partCenter;
-		Math::Matrix3 inertia;
-		makeShape(file, it, Vec())->getMassProperties(partCenter, inertia, true);
-
-		centers.push_back(partCenter);
-		inertias.push_back(inertia);
-		center += partCenter * it.mass;
-		body.mass += it.mass;
-	}
-
-	body.isFixed = body.mass <= 0;
-	center = body.isFixed ? Vec() : center * (1 / body.mass);
-
-	// The displacement moves the shape, not the center of mass
-	const Vec displacement = source.displacement * (1 / file.scale), offset = displacement - center;
+	Common::Array<Common::SharedPtr<PhysicsShape>> solids, shapes;
+	Common::Array<float> masses;
 	Common::Array<Vec> points;
-	Common::Array<Common::SharedPtr<PhysicsShape>> shapes;
+
+	// The points of a single shape stay as they are in the file, then they are rounded like there
+	const bool isSingle = source.primitives.size() == 1 && source.primitives[0].rotation == Math::Quaternion();
 	for (auto &it : source.primitives) {
-		const Common::SharedPtr<PhysicsShape> shape = makeShape(file, it, offset);
+		solids.push_back(makeShape(file, it, it.translation));
+		masses.push_back(it.mass);
+		const Common::SharedPtr<PhysicsShape> shape = isSingle ? makeShape(file, it, Vec()) : solids.back();
 		addPoints(*shape, points);
 		if (!it.hasNoCollisions)
 			shapes.push_back(shape);
 	}
 
 	body.hasNoCollisions = source.hasNoCollisions || shapes.empty();
-	const bool isSimple = shapes.size() == 1 && source.primitives.size() == 1 && (body.isFixed || shapes[0]->type != PhysicsShape::kConcave);
-	if (isSimple) {
+	if (shapes.size() == 1 && source.primitives.size() == 1 && (masses[0] <= 0 || shapes[0]->type != PhysicsShape::kConcave)) {
 		body.setShape(shapes[0]);
 	} else {
 		body.setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(PhysicsShape::kConvex, points)));
@@ -288,27 +271,19 @@ static void setShapes(HavokBody &body, const HavokFile &file, const HavokFile::B
 			body.addPart(it);
 	}
 
-	if (!body.isFixed) {
-		Math::Matrix3 inertia;
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 3; j++) {
-				float sum = 0;
-				for (uint k = 0; k < centers.size(); k++) {
-					const Vec arm = centers[k] - center;
-					const float share = source.primitives[k].mass / body.mass;
-					sum += share * (inertias[k](i, j) + (i == j ? Vec::dotProduct(arm, arm) : 0) - arm.getValue(i) * arm.getValue(j));
-				}
+	body.centerOfMass = Vec();
+	body.setHavokMass(solids, masses);
+	body.isFixed = body.mass <= 0;
+	if (isSingle)
+		body.shapeOrigin += source.primitives[0].translation;
 
-				inertia(i, j) = sum;
-			}
-		}
-
-		body.setInertia(inertia);
-	}
-
-	body.centerOfMass = displacement;
+	// The displacement moves the model, not the center of mass
+	body.isHavok = true;
+	body.position = source.translation;
 	body.rotation = source.rotation;
-	body.position = source.translation * (1 / file.scale) - rotated(body.rotation, offset);
+	const Vec point = body.getMassPoint();
+	body.centerOfMass = source.displacement;
+	body.placeMassPoint(point);
 }
 
 void HavokWorld::addFile(const HavokFile &file) {
@@ -318,20 +293,24 @@ void HavokWorld::addFile(const HavokFile &file) {
 		setShapes(*body, file, it);
 
 		const int node = W3DWorld::find(models->_nodes, it.name);
-		body->isHidden = node < 0 || models->_nodes[node]->type != kW3DNodeModel;
-		if (!body->isHidden)
+		if (node >= 0 && models->_nodes[node]->type == kW3DNodeModel)
 			body->model = models->_nodes[node];
 		body->name = it.name;
 		body->friction = it.friction;
 		body->restitution = it.restitution;
-		body->linearVelocity = it.linearVelocity * (1 / _scale);
+		body->linearVelocity = it.linearVelocity;
 		body->angularVelocity = it.angularVelocity;
 
 		addBody(body);
 		body->isActive = it.isActive && !body->isFixed;
-		if (!body->isHidden && !body->isFixed)
-			body->updateModel(*models);
+		if (body->model && !body->isFixed)
+			body->updateModel(*models, scale);
 	}
+
+	for (auto &node : models->_nodes)
+		for (auto &it : _bodies)
+			if (it->model == node)
+				bodies.push_back(it.staticCast<HavokBody>());
 
 	auto find = [&](const Common::String &name) {
 		for (auto &it : _bodies)
@@ -355,15 +334,13 @@ void HavokWorld::addFile(const HavokFile &file) {
 
 		for (int i = 0; i < 2; i++) {
 			action->bodies[i] = find(it.bodies[i]);
-			action->points[i] = it.points[i] * (1 / _scale);
-			if (action->bodies[i])
-				action->points[i] += action->bodies[i]->centerOfMass;
+			action->points[i] = it.points[i];
 		}
 
 		action->rotation = it.rotation;
 		action->strength = it.strength;
 		action->damping = it.damping;
-		action->restLength = it.restLength / _scale;
+		action->restLength = it.restLength;
 		action->onCompression = it.onCompression;
 		action->onExtension = it.onExtension;
 
@@ -389,6 +366,9 @@ void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
 	for (int i = _bodies.size() - 1; i >= 0; i--)
 		if (_bodies[i] == body)
 			_bodies.remove_at(i);
+	for (int i = bodies.size() - 1; i >= 0; i--)
+		if (bodies[i] == body)
+			bodies.remove_at(i);
 	for (auto &it : actions)
 		for (int i = 0; i < 2; i++)
 			if (it->bodies[i] == body)
@@ -400,7 +380,7 @@ void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
 		if (disabledPairs[i].bodies[0] == body.get() || disabledPairs[i].bodies[1] == body.get())
 			disabledPairs.remove_at(i);
 
-	removeContacts();	// They may be of this body
+	removeContacts(*body);
 }
 
 // Lingo may still have some of it
@@ -436,6 +416,11 @@ void HavokBody::wake() {
 	skippedTests = 5;
 }
 
+static void wakeUp(const PhysicsBodyPtr &body) {
+	if (body && !body->isActive)
+		body.staticCast<HavokBody>()->wake();
+}
+
 static bool isMoving(const PhysicsBodyPtr &body) {
 	return body && body->canMove() && body->isActive;
 }
@@ -445,20 +430,44 @@ static double exactDot(const Vec &a, const Vec &b) {
 	return yz + (double)a.x() * b.x();
 }
 
+static Vec exactCross(const Vec &a, const Vec &b) {
+	return Vec((double)a.y() * b.z() - (double)a.z() * b.y(), (double)a.z() * b.x() - (double)a.x() * b.z(), (double)a.x() * b.y() - (double)a.y() * b.x());
+}
+
 // Neither a fixed nor a pinned one
 static bool isFree(const PhysicsBodyPtr &body) {
 	return body && !body->isFixed && !body->isPinned;
 }
 
-// The angle and the axis from a rotation to another one
-static Vec getTurn(const Math::Quaternion &from, const Math::Quaternion &to) {
-	const Math::Quaternion missing = to * from.inverse();
-	const Vec turn(missing.x(), missing.y(), missing.z());
-	const float length = turn.length();
-	float angle = 2 * atan2f(length, missing.w());
-	if (angle > (float)M_PI)
-		angle -= 2 * (float)M_PI;
-	return length > 0 ? turn * (angle / length) : Vec();
+// The product of two rotations with few multiplications. Director rounds more in between if there are
+// two bodies, and near no rotation the angle consists of little else.
+static Math::Quaternion multiply(const Math::Quaternion &p, const Math::Quaternion &q, bool roundsMore) {
+	const double pw = p.w(), px = p.x(), py = p.y(), pz = p.z(), qw = q.w(), qx = q.x(), qy = q.y(), qz = q.z();
+	const double a = (qx + qy) * (pz + px), c = (qw + qz) * (pw - py);
+	double b = (pw + py) * (qw - qz);
+	if (roundsMore)
+		b = (float)b;
+
+	const float sum = c + b + a;
+	const double parts[5] = {	// Apart from the sums, so that no compiler fuses them
+		(qx - qy) * (pz - px), (qw + qx) * (px + pw), (qy + qz) * (pw - px), (pz + py) * (qw - qx), (pz - py) * (qy - qz)
+	};
+
+	double half = (parts[0] + sum) * 0.5;
+	if (roundsMore)
+		half = (float)half;
+
+	return Math::Quaternion(parts[1] + half - sum, parts[2] + half - (float)c, parts[3] + half - b, parts[4] + half - a);
+}
+
+// From a rotation to another one: the axis times the angle
+static Vec getTurn(const Math::Quaternion &from, const Math::Quaternion &to, bool roundsMore = false) {
+	const Math::Quaternion rotation = multiply(to, Math::Quaternion(-from.x(), -from.y(), -from.z(), from.w()), roundsMore);
+	const double w = rotation.w(), angle = 2 * acos(fabs(w));
+	if (angle <= 0.001f)
+		return Vec();
+	const double scale = (w < 0 ? -1 : 1) / sqrt(1 - w * w);
+	return Vec(scale * rotation.x(), scale * rotation.y(), scale * rotation.z()) * (float)angle;
 }
 
 void HavokWorld::applyDashpot(HavokAction &action, float step) {
@@ -469,28 +478,41 @@ void HavokWorld::applyDashpot(HavokAction &action, float step) {
 	if (!a || action.strength == 0 || !(isMoving(a) || isMoving(b) || (isLinear && !b)))
 		return;
 
-	a->activate();
-	if (b)
-		b->activate();
+	wakeUp(a);
+	wakeUp(b);
+	const float factor = step * (isLinear ? 151.0 : 200.0), strength = factor * action.strength, damping = factor * action.damping;
 
 	if (isLinear) {
-		const Vec distance = action.getPoint(0) - action.getPoint(1);
-		const Vec velocity = a->linearVelocity - (b ? b->linearVelocity : Vec());
-		const Vec impulse = (distance * action.strength + velocity * action.damping) * (-151 * step);
-		for (int i = 0; i < 2; i++) {
-			if (isFree(action.bodies[i])) {
-				action.bodies[i]->applyImpulse(i ? -impulse : impulse, action.getPoint(i));
-				action.bodies[i]->linearVelocity *= 0.999f;
-				action.bodies[i]->angularVelocity *= 0.999f;
-			}
+		const Vec points[2] = { action.getPoint(0), action.getPoint(1) };
+		const Vec speed = b ? b->linearVelocity : Vec();
+		const Vec distance = (points[0] - points[1]) * strength, change = (a->linearVelocity - speed) * damping;
+		Vec impulse = distance + change;
+
+		// This one is not rounded in between
+		const double pull = ((double)points[0].x() - points[1].x()) * strength;
+		const double loss = ((double)a->linearVelocity.x() - speed.x()) * damping;
+		impulse.x() = pull + loss;
+		if (isFree(a))
+			a->applyImpulse(-impulse, points[0]);
+		if (isFree(b))
+			b->applyUnroundedImpulse(impulse, points[1]);
+
+		for (auto &it : action.bodies) {
+			if (!isFree(it))
+				continue;
+
+			const double rest = 1.0 - 0.001f;
+			for (Vec *v : { &it->linearVelocity, &it->angularVelocity })
+				*v = Vec(rest * v->x(), rest * v->y(), rest * v->z());
 		}
 	} else {
-		const Vec turn = getTurn(a->rotation, b ? Math::Quaternion(b->rotation * action.rotation) : action.rotation);
+		const Math::Quaternion target = b ? multiply(b->rotation, action.rotation, true) : action.rotation;
 		const Vec velocity = a->angularVelocity - (b ? b->angularVelocity : Vec());
-		const Vec impulse = (turn * action.strength - velocity * action.damping) * (200 * step / (_scale * _scale));
-		for (int i = 0; i < 2; i++)
-			if (isFree(action.bodies[i]))
-				action.bodies[i]->applyAngularImpulse(i ? -impulse : impulse);
+		const Vec impulse = getTurn(target, a->rotation, (bool)b) * strength + velocity * damping;
+		if (isFree(a))
+			a->applyAngularImpulse(-impulse);
+		if (isFree(b))
+			b->applyAngularImpulse(impulse);
 	}
 }
 
@@ -503,8 +525,7 @@ bool HavokWorld::jump(HavokBody &body) {
 		const Math::Quaternion rotation = i == 0 ? corrector.rotation : body.rotation.slerpQuat(corrector.rotation, 1 - i * (corrector.maxTries - 1));
 		const Vec position = corrector.point - distance * ((float)i / corrector.maxTries) - rotated(rotation, body.centerOfMass);
 		if (!isBlocked(body, position, rotation)) {
-			body.position = position;
-			body.rotation = rotation;
+			body.place(position, rotation);
 			return true;
 		}
 	}
@@ -521,8 +542,7 @@ void HavokWorld::applyCorrector(HavokBody &body) {
 	if (distance.length() <= corrector.maxDistance) {
 		distance *= corrector.multiplier;
 		body.linearVelocity = distance;
-		const Vec turn = getTurn(body.rotation, corrector.rotation);
-		body.angularVelocity = turn.length() > 0.001f ? turn * corrector.multiplier : Vec();
+		body.angularVelocity = getTurn(body.rotation, corrector.rotation) * corrector.multiplier;
 	} else {
 		jump(body);
 	}
@@ -549,23 +569,23 @@ void HavokWorld::applyActions(float step) {
 	for (auto &it : callbacks)
 		if (!member->_isEnding)
 			callScript(it.handler, it.script, Datum(time + step));
+	pull(step);
+	for (auto &it : _bodies)
+		applyCorrector(*it.staticCast<HavokBody>());
+}
 
+void HavokWorld::applyForces(float step) {
+	applyDrag();
+	pull(step);
+}
+
+void HavokWorld::pull(float step) {
 	for (uint i = 0; i < actions.size(); i++) {
 		if (actions[i]->type == kHavokSpring)
 			applySpring(*actions[i]);
 		else
 			applyDashpot(*actions[i], step);
 	}
-
-	for (auto &it : _bodies)
-		applyCorrector(*it.staticCast<HavokBody>());
-}
-
-void HavokWorld::applyForces() {
-	applyDrag();
-	for (auto &it : actions)
-		if (it->type == kHavokSpring)
-			applySpring(*it);
 }
 
 void HavokWorld::applyDrag() {
@@ -575,8 +595,13 @@ void HavokWorld::applyDrag() {
 	for (auto &body : _bodies) {
 		if (!isMoving(body))
 			continue;
-		body->force -= body->linearVelocity * member->_drag[0];
-		body->torque -= body->angularVelocity * (member->_drag[1] / (_scale * _scale));
+
+		const double drag[2] = { -member->_drag[0], -member->_drag[1] };
+		const double z = body->force.z() + drag[0] * body->linearVelocity.z(), turnZ = body->torque.z() + drag[1] * body->angularVelocity.z();
+		body->force += body->linearVelocity * (float)drag[0];
+		body->torque += body->angularVelocity * (float)drag[1];
+		body->force.z() = z;	// Not rounded in between
+		body->torque.z() = turnZ;
 	}
 }
 
@@ -584,30 +609,34 @@ void HavokWorld::applySpring(HavokAction &action) {
 	if (action.strength == 0 || !action.bodies[0])
 		return;
 
-	const Vec offset = action.getPoint(1) - action.getPoint(0);
-	const float length = offset.length();
+	const Vec points[2] = { action.getPoint(0), action.getPoint(1) }, offset = points[1] - points[0];
+	const float length = sqrt(exactDot(offset, offset));
 	if (length == 0 || (length < action.restLength && !action.onCompression) || (length > action.restLength && !action.onExtension))
 		return;
 
-	const Vec direction = offset * (1 / length);
-	const float speed = Vec::dotProduct(action.getPointVelocity(0) - action.getPointVelocity(1), direction);
-	const Vec force = direction * ((length - action.restLength) * action.strength - speed * action.damping);
+	const double inverse = 1.0 / length;
+	const Vec direction(inverse * offset.x(), inverse * offset.y(), inverse * offset.z());
+	const Vec speed = action.bodies[0]->getVelocity(points[0]) - (action.bodies[1] ? action.bodies[1]->getVelocity(points[1]) : Vec());
+	const double pull = ((double)length - action.restLength) * action.strength;
+	const double loss = exactDot(direction, speed) * action.damping, size = pull - loss;
+	const Vec force(direction.x() * size, direction.y() * size, direction.z() * size);
+
 	for (int i = 0; i < 2; i++) {
 		if (!action.bodies[i] || action.bodies[i]->isFixed)
 			continue;
 
-		action.bodies[i]->activate();
+		wakeUp(action.bodies[i]);
 		action.bodies[i]->force += i ? -force : force;
-		action.bodies[i]->torque += Vec::crossProduct(action.getPoint(i) - action.bodies[i]->getMassPoint(), i ? -force : force);
+		action.bodies[i]->torque += exactCross(points[i] - action.bodies[i]->getMassPoint(), i ? -force : force);
 	}
 }
 
-// Whether it has not moved since the last test. All limits are in meters.
-bool HavokBody::isResting(bool isShort, bool isLong, float scale) {
+// Whether it has not moved since the last test.
+bool HavokBody::isResting(bool isShort, bool isLong) {
 	const Rest now = { position, rotation };
 	if (reach < 0) {
 		updateWorld();
-		reach = (bounds.high - bounds.low).getSquareMagnitude() * 0.25f * scale * scale;
+		reach = (bounds.high - bounds.low).getSquareMagnitude() * 0.25f;
 		rests[0] = rests[1] = now;
 		return false;
 	}
@@ -623,7 +652,7 @@ bool HavokBody::isResting(bool isShort, bool isLong, float scale) {
 			continue;
 
 		const Math::Quaternion turn = rests[i].rotation - rotation;
-		if ((rests[i].position - position).getSquareMagnitude() * scale * scale < limits[i] && turn.dotProduct(turn) * reach < turnLimits[i])
+		if ((rests[i].position - position).getSquareMagnitude() < limits[i] && turn.dotProduct(turn) * reach < turnLimits[i])
 			return true;
 
 		rests[i] = now;
@@ -644,8 +673,10 @@ void HavokWorld::deactivate() {
 	if (!isTime[0] && !isTime[1])
 		return;
 	for (auto &it : _bodies)
-		if (!it->isFixed && it->isActive && it.staticCast<HavokBody>()->isResting(isTime[0], isTime[1], _scale))
+		if (!it->isFixed && it->isActive && it.staticCast<HavokBody>()->isResting(isTime[0], isTime[1]))
 			it->isActive = false;	// It keeps its velocity for the next time
+
+	updateActivity();
 }
 
 static Datum makeCollision(const HavokCollision &collision) {
@@ -661,7 +692,7 @@ static Datum makeCollision(const HavokCollision &collision) {
 // All interests in the two bodies are told about it
 void HavokWorld::reportCollision(const Common::String *names, const Vec &point, const Vec &normal, float speed) {
 	const Common::Array<HavokInterest> called = interests;
-	float unit = 1;
+	double unit = 1 / scale;
 	for (auto &it : called) {
 		if (member->_isEnding)
 			return;
@@ -672,10 +703,12 @@ void HavokWorld::reportCollision(const Common::String *names, const Vec &point, 
 			isWanted |= it.name.equalsIgnoreCase(names[i]) && (isAll || it.other.equalsIgnoreCase(names[1 - i]));
 		if (!isWanted)
 			continue;
+		if (isAll && !findBody(names[1]))
+			return;
 
 		// Director converts the same point again for each of them
-		const HavokCollision collision = { { it.name, isAll ? names[1] : it.other }, point * unit, normal, speed };
-		unit /= _scale;
+		const HavokCollision collision = { { it.name, isAll ? names[1] : it.other }, Vec(point.x() * unit, point.y() * unit, point.z() * unit), normal, speed };
+		unit /= scale;
 		collisions.push_back(collision);
 		if (!it.handler.empty())
 			callScript(it.handler, it.script, makeCollision(collision));
@@ -692,7 +725,7 @@ void HavokWorld::reportCollisions() {
 
 	Common::Array<Event> events;
 	for (auto &contact : _contacts) {
-		const float speed = contact.speed * _scale;
+		const float speed = contact.speed;
 		int first = -1;
 		for (int i = 0; i < 2 && first < 0; i++) {
 			const Common::String &name = contact.bodies[i]->name, &other = contact.bodies[1 - i]->name;
@@ -935,7 +968,7 @@ Datum HavokBodyObject::getProp(const Common::String &propName) {
 		case kCorrectorEnabled:
 			return Datum(body.corrector.isEnabled);
 		case kCorrectorThreshold:
-			return Datum(body.corrector.threshold);
+			return Datum(body.corrector.threshold / _world->scale);
 		case kCorrectorMultiplier:
 			return Datum(body.corrector.multiplier);
 		case kCorrectorLevel:
@@ -943,16 +976,15 @@ Datum HavokBodyObject::getProp(const Common::String &propName) {
 		case kCorrectorMaxTries:
 			return Datum(body.corrector.maxTries);
 		default:
-			return Datum(body.corrector.maxDistance);
+			return Datum(body.corrector.maxDistance / _world->scale);
 		}
 	}
 
-	const float unit = _world->_scale * _world->_scale;
 	switch (findName(havokBodyProps, propName)) {
 	case kHavokName:
 		return Datum(body.name);
 	case kHavokPosition:
-		return makeVector(body.position);
+		return makeVector(_world->toUnits(body.position));
 	case kHavokRotation:
 		return makeTurn(body.rotation);
 	case kHavokMass:
@@ -966,19 +998,19 @@ Datum HavokBodyObject::getProp(const Common::String &propName) {
 	case kHavokPinned:
 		return Datum(body.isPinned || body.isFixed);
 	case kHavokLinearVelocity:
-		return makeVector(body.linearVelocity);
+		return makeVector(_world->toUnits(body.linearVelocity));
 	case kHavokAngularVelocity:
 		return makeVector(body.angularVelocity);
 	case kHavokLinearMomentum:
-		return makeVector(body.linearVelocity * body.mass);
+		return makeVector(_world->toUnits(body.linearVelocity * body.mass));
 	case kHavokAngularMomentum:
-		return makeVector(body.getAngularMomentum() * unit);
+		return makeVector(body.applyLocalInertia(body.angularVelocity));	// Director forgets the rotation here
 	case kHavokForce:
-		return makeVector(body.force);
+		return makeVector(_world->toUnits(body.force));
 	case kHavokTorque:
-		return makeVector(body.torque * unit);
+		return makeVector(body.torque);
 	case kHavokCenterOfMass:
-		return makeVector(body.centerOfMass);
+		return makeVector(_world->toUnits(body.centerOfMass));
 	case kHavokCorrectorProp:
 		g_lingo->lingoError("Access not supported");
 		return Datum();
@@ -1018,8 +1050,10 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		} else if (checkFloat(value, number)) {
 			if (number < kSmallestValue)
 				fail("Value out of range");
+			else if (prop == kCorrectorMultiplier)
+				corrector.multiplier = number;
 			else
-				(prop == kCorrectorThreshold ? corrector.threshold : (prop == kCorrectorMultiplier ? corrector.multiplier : corrector.maxDistance)) = number;
+				(prop == kCorrectorThreshold ? corrector.threshold : corrector.maxDistance) = number * _world->scale;
 		}
 
 		return;
@@ -1029,7 +1063,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 	switch (prop) {
 	case kHavokPosition:
 		if (checkVector(value, vector) && !body.isFixed)
-			body.position = vector;
+			body.place(_world->toMeters(vector), body.rotation);
 		break;
 
 	case kHavokRotation: {
@@ -1037,7 +1071,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		if (value.type != ARRAY)
 			fail("Value out of range");
 		else if (checkRotation(value, rotation) && !body.isFixed)
-			body.rotation = rotation;
+			body.place(body.position, rotation);
 		break;
 	}
 
@@ -1081,13 +1115,13 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 			return;
 
 		if (prop == kHavokLinearVelocity)
-			body.linearVelocity = vector;
+			body.linearVelocity = _world->toMeters(vector);
 		else if (prop == kHavokAngularVelocity)
 			body.angularVelocity = vector;
 		else if (prop == kHavokLinearMomentum && !body.isFixed)
-			body.linearVelocity = vector * (1 / body.mass);
+			body.linearVelocity = _world->toMeters(vector) * (1 / body.mass);
 		else if (prop == kHavokAngularMomentum)
-			body.setAngularMomentum(vector * (1 / (_world->_scale * _world->_scale)));
+			body.setAngularMomentum(vector);
 
 		body.wake();
 		break;
@@ -1132,9 +1166,10 @@ static void m_push(int nargs) {
 	Common::Array<Datum> args;
 	Vec vectors[2];
 	HavokBody *body = getBodyVectors(nargs, type == kPushForceAtPoint || type == kPushImpulseAtPoint ? 2 : 1, args, vectors);
-	const float scale = getBodyObject()->_world->_scale;
-
+	const HavokWorld &world = *getBodyObject()->_world;
 	if (body) {
+		const Vec push = world.toMeters(vectors[0]), point = world.toMeters(vectors[1]);
+
 		// A fixed body keeps the force, but an impulse stops it
 		if (!body->isFixed)
 			body->wake();
@@ -1145,22 +1180,22 @@ static void m_push(int nargs) {
 
 		switch (type) {
 		case kPushForceAtPoint:
-			body->torque += Vec::crossProduct(body->toWorld(vectors[1]) - body->getMassPoint(), vectors[0]);
+			body->torque += Vec::crossProduct(body->modelToWorld(point) - body->getMassPoint(), push);
 			// fall through
 		case kPushForce:
-			body->force += vectors[0];
+			body->force += push;
 			break;
 		case kPushTorque:
-			body->torque += vectors[0] * (1 / (scale * scale));
+			body->torque += vectors[0];
 			break;
 		case kPushImpulse:
-			body->applyImpulse(vectors[0]);
+			body->applyImpulse(push);
 			break;
 		case kPushImpulseAtPoint:
-			body->applyImpulse(vectors[0], body->toWorld(vectors[1]));
+			body->applyImpulse(push, body->modelToWorld(point));
 			break;
 		default:
-			body->applyAngularImpulse(vectors[0] * (1 / (scale * scale)));
+			body->applyAngularImpulse(vectors[0]);
 			break;
 		}
 	}
@@ -1172,7 +1207,7 @@ static void m_shiftCenterOfMass(int nargs) {
 	Vec offset;
 	HavokBody *body = getBodyVectors(nargs, 1, args, &offset);
 	if (body && !body->isFixed)
-		body->centerOfMass += offset;
+		body->shiftCenterOfMass(getBodyObject()->_world->toMeters(offset));
 	g_lingo->pushVoid();
 }
 
@@ -1181,7 +1216,7 @@ template<bool isInterpolating>
 static void m_moveTo(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	HavokBody &body = *getBodyObject()->_body;
-	PhysicsSpace &world = *getBodyObject()->_world;
+	HavokWorld &world = *getBodyObject()->_world;
 	Vec position;
 	Math::Quaternion rotation;
 
@@ -1192,6 +1227,7 @@ static void m_moveTo(int nargs) {
 		return;
 	}
 
+	position = world.toMeters(position);
 	const Vec from = body.position;
 	const Math::Quaternion fromRotation = body.rotation;
 	float part = 0;
@@ -1208,8 +1244,8 @@ static void m_moveTo(int nargs) {
 
 	// A pinned one only has the result
 	if (part > 0 && !body.isPinned) {
-		body.position = part == 1 ? position : from + (position - from) * part;
-		body.rotation = part == 1 ? rotation : fromRotation.slerpQuat(rotation, part);
+		const Vec reached = part == 1 ? position : from + (position - from) * part;
+		body.place(reached, part == 1 ? rotation : fromRotation.slerpQuat(rotation, part));
 	}
 
 	g_lingo->push(isInterpolating ? Datum(part) : Datum(part == 1));
@@ -1239,7 +1275,7 @@ static void m_correctorMoveTo(int nargs) {
 		return;
 	}
 
-	body.corrector.point = position + rotated(rotation, body.centerOfMass);
+	body.corrector.point = getBodyObject()->_world->toMeters(position) + rotated(rotation, body.centerOfMass);
 	body.corrector.rotation = rotation;
 	body.corrector.hasTarget = true;
 	body.wake();
@@ -1273,19 +1309,20 @@ bool HavokActionObject::hasProp(const Common::String &propName) {
 }
 
 Datum HavokActionObject::getProp(const Common::String &propName) {
-	switch (findName(havokActionProps, propName)) {
+	const int prop = findName(havokActionProps, propName);
+	switch (prop) {
 	case kActionName:
 		return Datum(_action->name);
 	case kActionDamping:
 		return Datum(_action->damping);
 	case kActionPointA:
-		return makeVector(_action->points[0]);
-	case kActionPointB:
+	case kActionPointB: {
+		const int i = prop - kActionPointA;
 		// For a spring Director adds the center of mass of the wrong body
-		if (_action->type == kHavokSpring && _action->bodies[0] && _action->bodies[1])
-			return makeVector(_action->points[1] + _action->bodies[0]->centerOfMass - _action->bodies[1]->centerOfMass);
+		const PhysicsBodyPtr &body = _action->bodies[_action->bodies[i] && _action->type == kHavokSpring ? 0 : i];
+		return makeVector(_world->toUnits(_action->points[i] + (body ? body->centerOfMass : Vec())));
+	}
 
-		return makeVector(_action->points[1]);
 	case kActionStrength:
 	case kActionElasticity:
 		return Datum(_action->strength);
@@ -1293,7 +1330,8 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 		return makeTurn(_action->rotation, false);
 
 	case kActionRestLength:
-		return Datum(_action->restLength);
+		return Datum(_action->restLength / _world->scale);
+
 	case kActionOnCompression:
 		return Datum(_action->onCompression);
 	case kActionOnExtension:
@@ -1305,13 +1343,17 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 
 void HavokActionObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	const int prop = findName(havokActionProps, propName);
+	Vec vector;
 	float number;
 	int integer;
 
 	switch (prop) {
 	case kActionPointA:
 	case kActionPointB:
-		checkVector(value, _action->points[prop - kActionPointA]);
+		if (checkVector(value, vector)) {
+			const PhysicsBodyPtr &body = _action->bodies[prop - kActionPointA];
+			_action->points[prop - kActionPointA] = _world->toMeters(vector) - (body ? body->centerOfMass : Vec());
+		}
 		break;
 
 	case kActionRotation:
@@ -1327,8 +1369,10 @@ void HavokActionObject::setProp(const Common::String &propName, const Datum &val
 
 		if (prop == kActionRestLength && number < 0)
 			fail("Value out of range");
+		else if (prop == kActionRestLength)
+			_action->restLength = number * _world->scale;
 		else
-			(prop == kActionDamping ? _action->damping : (prop == kActionRestLength ? _action->restLength : _action->strength)) = number;
+			(prop == kActionDamping ? _action->damping : _action->strength) = number;
 		break;
 	case kActionOnCompression:
 	case kActionOnExtension:
@@ -1453,7 +1497,8 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 	case kMemberSimTime:
 		return Datum(_world ? _world->time : 0.0);
 	case kMemberGravity:
-		return makeVector(_world ? _world->_gravity : Vec());
+		return makeVector(_world ? _world->toUnits(_world->_gravity) : Vec());
+
 	case kMemberDeactivation:
 		return makePair(_deactivation);
 
@@ -1472,7 +1517,7 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 			for (auto &it : _world->collisions)
 				list.u.farr->arr.push_back(makeCollision(it));
 		} else if (prop == kMemberBodies) {
-			for (auto &it : _world->getBodies())
+			for (auto &it : _world->bodies)
 				list.u.farr->arr.push_back(Datum(new HavokBodyObject(_world, it)));
 		} else {
 			for (auto &it : _world->actions)
@@ -1509,7 +1554,7 @@ void HavokXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		break;
 	case kMemberGravity:
 		if (checkVector(value, vector) && _world)
-			_world->_gravity = vector;
+			_world->_gravity = _world->toMeters(vector);
 		break;
 	case kMemberDeactivation:
 		setPair(value, _deactivation);
@@ -1523,15 +1568,15 @@ void HavokXtraCastMember::setProp(const Common::String &propName, const Datum &v
 	}
 }
 
-void HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models, float tolerance, float scale) {
+void HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models, double tolerance, double scale) {
 	shutdown();
 	_tolerance = tolerance;
 	_scale = scale;
-	_world = HavokWorldPtr(new HavokWorld(this));
+
+	_world = HavokWorldPtr(new HavokWorld(this, scale));
 	_world->models = models;
-	_world->_tolerance = tolerance;
-	_world->_scale = scale;
-	_world->_gravity = Vec(0, 0, -9.81f / scale);
+	_world->_tolerance = tolerance * scale;
+	_world->_gravity = Vec(0, 0, -9.81f);
 }
 
 bool HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models) {
@@ -1553,8 +1598,9 @@ bool HavokXtraCastMember::initialize(const Common::SharedPtr<W3DWorld> &models) 
 		return false;
 	}
 
-	initialize(models, file.tolerance / file.scale, file.scale);
-	_world->_gravity = file.gravity * (1 / file.scale);
+	initialize(models, (double)file.tolerance / file.scale, file.scale);
+	_world->_tolerance = file.tolerance;
+	_world->_gravity = file.gravity;
 
 	if (file.hasDrag) {
 		_hasDrag = true;
@@ -1620,10 +1666,9 @@ void HavokXtraCastMember::step() {
 		shutdown();
 		return;
 	}
-
-	for (auto &it : world->getBodies())
+	for (auto &it : world->bodies)
 		if (!it->isFixed)
-			it->updateModel(*world->models);
+			it->updateModel(*world->models, world->scale);
 }
 
 static HavokXtraCastMember *getMember() {
@@ -1657,7 +1702,7 @@ static void m_initialize(int nargs) {
 			models->load();
 
 			if (!hasFile)
-				getMember()->initialize(models->_world, tolerance, scale);
+				getMember()->initialize(models->_world, args[1].asFloat(), args[2].asFloat());
 			else if (!getMember()->initialize(models->_world))
 				fail("Invalid parameter");
 		}
@@ -1730,35 +1775,29 @@ static void m_makeRigidBody(int nargs) {
 	const W3DModelResource *resource = isValid ? world->models->getModelResource(*world->models->_nodes[node]) : nullptr;
 	if (resource && resource->hasMeshDeform) {
 		HavokBodyPtr body(new HavokBody());
-		if (!body->setModel(*world->models, world->models->_nodes[node], type)) {
+		if (!body->setModel(*world->models, world->models->_nodes[node], type, false, world->scale)) {
 			// It has no meshes
 		} else if (isConvex && type != PhysicsShape::kSphere && body->shape->isFlat) {
 			fail("Invalid parameter");
 		} else {
 			PhysicsBody part;
-			if (!isFixed && !isConvex && part.setModel(*world->models, world->models->_nodes[node], PhysicsShape::kConcave)) {
-				Vec center;
-				Math::Matrix3 inertia;
+			if (!isFixed && !isConvex && part.setModel(*world->models, world->models->_nodes[node], PhysicsShape::kConcave, false, world->scale))
 				body->addPart(part.shape);
 
-				if (part.shape->getMassProperties(center, inertia, true)) {
-					body->centerOfMass = center;
-					body->setInertia(inertia);
-				}
-			}
-
-			if (type == PhysicsShape::kSphere)
-				body->setHavokShape(*world->models, 1);
+			body->setHavokShape(*world->models, world->scale);
 			body->name = world->models->_nodes[node]->name;
 			if (isFixed)
 				body->centerOfMass = Vec();
 
 			body->isFixed = isFixed;
-			body->mass = mass;
+			if (!isFixed)
+				body->setHavokMass({ body->parts.empty() ? body->shape : body->parts[0]->shape }, { (float)mass });
 			body->friction = 0.5f;
 			body->restitution = 0.2f;
 
 			world->addBody(body);
+			world->bodies.push_back(body);
+
 			result = Datum(new HavokBodyObject(world, body));
 		}
 	}
@@ -1787,6 +1826,7 @@ static void m_makeAction(int nargs) {
 			isValid = fail("Value out of range");
 	} else if (isValid && nargs == 3) {
 		isValid = checkVector(args[2], action->points[1]);
+		action->points[1] = world->toMeters(action->points[1]);
 	}
 
 	if (isValid && (!(action->bodies[0] = world->findBody(names[0])) || action->bodies[0].get() == action->bodies[1].get()))
@@ -1795,15 +1835,8 @@ static void m_makeAction(int nargs) {
 	Datum result;
 	if (isValid) {
 		action->type = type;
-		if (type == kHavokSpring) {
+		if (type == kHavokSpring)
 			action->damping = 0.5f;
-			action->restLength = 1 / world->_scale;
-		}
-
-		for (int i = 0; i < 2; i++)
-			if (action->bodies[i])
-				action->points[i] = action->bodies[i]->centerOfMass;
-
 		world->actions.push_back(action);
 		result = Datum(new HavokActionObject(world, action));
 	}
@@ -1840,7 +1873,7 @@ static void m_deleteRigidBody(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	const HavokWorldPtr world = getWorld();
 	if (world && checkCount(args, 1)) {
-		const Common::Array<HavokBodyPtr> bodies = world->getBodies();
+		const Common::Array<HavokBodyPtr> bodies = world->bodies;
 		HavokBodyPtr body;
 		if (args[0].type == STRING)
 			body = world->findBody(args[0].asString());

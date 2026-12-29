@@ -21,6 +21,7 @@
 
 #include "common/algorithm.h"
 
+#include "director/w3d/w3dcontacts.h"
 #include "director/w3d/w3dphysics.h"
 
 namespace Director {
@@ -48,11 +49,6 @@ static Vec cross(const Vec &a, const Vec &b) {
 static Vec normalized(Vec v) {
 	const float length = v.length();
 	return length > 0 ? v * (1 / length) : Vec();
-}
-
-static Vec rotated(const Math::Quaternion &rotation, Vec v) {
-	rotation.transform(v);
-	return v;
 }
 
 static Vec scaled(const Vec &v, double scale) {
@@ -1068,8 +1064,19 @@ void PhysicsBody::activate() {
 
 void PhysicsBody::moveTo(float part) {
 	moved = part;
-	position = part == 1 ? toPosition : fromPosition + (toPosition - fromPosition) * part;
-	rotation = part == 1 ? toRotation : fromRotation.slerpQuat(toRotation, part);
+
+	if (part == 0) {
+		position = fromPosition;
+		rotation = fromRotation;
+		updateFrame(&fromMassPoint);
+	} else {
+		const float time = duration * part;
+		Vec point;
+		for (int i = 0; i < 3; i++)
+			point.setValue(i, (double)time * fromLinearVelocity.getValue(i) + fromMassPoint.getValue(i));
+		turn(point, fromRotation, fromAngularVelocity, time);
+	}
+
 	updateWorld();
 }
 
@@ -1145,6 +1152,14 @@ const PhysicsBody::Frame &PhysicsBody::getFrame() const {
 	if (!_hasFrame || !(_frame.position == position) || !isSame(_frame.rotation, rotation) || _frame.mass != mass)
 		updateFrame(nullptr);
 	return _frame;
+}
+
+static Math::Matrix3 exactProduct(const Math::Matrix3 &a, const Math::Matrix3 &b) {
+	Math::Matrix3 result;
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = sumProducts(a(i, 0), b(0, j), a(i, 1), b(1, j), a(i, 2), b(2, j));
+	return result;
 }
 
 static Math::Matrix3 transposed(const Math::Matrix3 &m) {
@@ -1319,6 +1334,14 @@ void PhysicsBody::updateWorld() {
 			for (uint j = 0; j < 3; j++)
 				extend(faceBounds[i], vertices[shape->faces[i].vertices[j]], j == 0);
 	}
+}
+
+PhysicsSpace::PhysicsSpace(PhysicsMethod method) : _method(method) {
+	if (method == kPhysicsExplicit)
+		_finder.reset(new ContactFinder(*this));
+}
+
+PhysicsSpace::~PhysicsSpace() {
 }
 
 // Collisions
@@ -1693,7 +1716,6 @@ void PhysicsSpace::collideShapes(PhysicsBody &a, PhysicsBody &b, float margin, C
 		friction = (a.friction + b.friction) * (contacts.size() == first + 1 ? 0.5f : 1.0f);
 	for (uint i = first; i < contacts.size(); i++) {
 		contacts[i].friction = MAX(friction, 0.0f);
-		contacts[i].margin = margin;
 	}
 }
 
@@ -1872,77 +1894,107 @@ struct Impact {
 	Vec velocity;
 	float work = 0;
 
-	bool isStill() const { return hypotf(velocity.x(), velocity.y()) < still; }
-	Vec getSliding() const;
-	void finish(float target);
+	double getSlidingSpeed() const { return sqrt((double)velocity.x() * velocity.x() + (double)velocity.y() * velocity.y()); }
+	bool isStuck() const;
+	double getChange(int row, double x, double y) const { return change(1, row) * y + change(0, row) * x + change(2, row); }
 	void slide(float target, int steps);
 	void bounce(float restitution);
 };
 
 } // End of anonymous namespace
 
-// The change of the velocity for an impulse of 1 along the normal with its friction
-Vec Impact::getSliding() const {
-	const float speed = hypotf(velocity.x(), velocity.y());
-	const float part = speed > 0 ? friction / speed : 0;
-	const Vec result = product(change, Vec(-velocity.x() * part, -velocity.y() * part, 1));
-	return result.z() > 0 ? result : product(change, Vec(0, 0, 1));	// It would be jammed
-}
-
-// The rest in one step: it sticks if the friction is strong enough
-void Impact::finish(float target) {
-	const float energy = (target * target - velocity.z() * velocity.z()) * 0.5f;
-	if (hypotf(inverse(2, 0), inverse(2, 1)) <= friction * inverse(2, 2)) {
-		work += energy * inverse(2, 2);
-		velocity = Vec(0, 0, target);
-	} else {
-		const Vec sliding = getSliding();
-		work += energy / sliding.z();
-		velocity += sliding * ((target - velocity.z()) / sliding.z());
-	}
+// Whether the friction is strong enough
+bool Impact::isStuck() const {
+	const double x = inverse(2, 0), y = inverse(2, 1), limit = (double)friction * inverse(2, 2);
+	return limit * limit >= x * x + y * y;
 }
 
 // Until the speed along the normal is the target
 void Impact::slide(float target, int steps) {
-	const float part = (target - velocity.z()) / steps;
+	double normalSpeed = velocity.z();
+	const float part = (target - normalSpeed) / steps;
+	float stored = normalSpeed;
+
 	for (int i = 0; i < steps; i++) {
-		if (isStill()) {
-			finish(target);
-			return;
+		const double speed = getSlidingSpeed();
+		if (speed < still) {
+			// The rest in one step
+			const double energy = (double)target * target - normalSpeed * normalSpeed;
+			if (isStuck()) {
+				work += energy * inverse(2, 2) * 0.5;
+				velocity = Vec();
+			} else {
+				const float x = -((double)velocity.x() * friction / (speed == 0 ? 1 : speed));
+				const double y = -((double)velocity.y() * friction / (speed == 0 ? 1 : speed));
+				const float slope = getChange(2, x, y);
+				const double missing = target - normalSpeed;
+				velocity.x() = getChange(0, x, y) / slope * missing + velocity.x();
+				velocity.y() = getChange(1, x, y) / slope * missing + velocity.y();
+				work += energy / ((double)slope + slope);
+			}
+
+			normalSpeed = target;
+			break;
 		}
 
-		const Vec sliding = getSliding();
-		work += velocity.z() * part / sliding.z();
-		velocity += sliding * (part / sliding.z());
+		const float divisor = speed;
+		const double x = -((double)velocity.x() * friction / divisor), y = -((double)velocity.y() * friction / divisor);
+		const float impulse = part / getChange(2, x, y);
+		const float changeX = getChange(0, x, y), changeY = getChange(1, x, y);
+		velocity += Vec(changeX, changeY, 0) * impulse;
+
+		work += (float)(impulse * normalSpeed);
+		normalSpeed = (double)part + stored;
+		stored = normalSpeed;
 	}
+
+	velocity.z() = normalSpeed;
 }
 
 void Impact::bounce(float restitution) {
 	static const int kSteps = 10;
 	slide(0, 20);
-	velocity.z() = 0;
-	const float wanted = -work * restitution * restitution;
-	const float square = 2 * wanted * (change(2, 2) - hypotf(change(0, 2), change(1, 2)) * friction);
-	if (square <= 1e-10f)
+	const float wanted = -((double)work * restitution * restitution);
+	const double square = (change(2, 2) - sqrt((double)change(0, 2) * change(0, 2) + (double)change(1, 2) * change(1, 2)) * friction) * wanted;
+	const double target = sqrt(square + square);
+	if (!(target > 0.00001f))
 		return;
 
 	work = 0;
-	slide(sqrtf(square), 5);
+	slide(target, 5);
 
 	// This was only a guess
-	const float part = (wanted - work) / kSteps;
+	const float part = ((double)wanted - work) * 0.1f;
 	for (int i = 0; i < kSteps; i++) {
-		if (isStill()) {
-			const bool isStuck = hypotf(inverse(2, 0), inverse(2, 1)) <= friction * inverse(2, 2);
-			const float slope = isStuck ? 1 / inverse(2, 2) : getSliding().z();
-			finish(sqrtf(MAX(velocity.z() * velocity.z() + 2 * slope * (wanted - work), 0.0f)));
+		const double speed = getSlidingSpeed();
+		if (speed < still) {
+			const double missing = (double)wanted - work, already = (double)velocity.z() * velocity.z();
+			if (isStuck()) {
+				velocity = Vec(0, 0, sqrt(missing * (2.0 / inverse(2, 2)) + already));
+				return;
+			}
+
+			const float x = -((double)velocity.x() * friction / speed), y = -((double)velocity.y() * friction / speed);
+			auto along = [&](int column) { return (double)change(0, column) * x + (double)change(1, column) * y + change(2, column); };
+			const double slope = along(2);
+			const double end = sqrt(slope * missing * 2 + already);
+			const float gained = end - velocity.z();
+			const float impulse = gained / slope;
+
+			// The Xtra stores what belongs to y in x, and does not change y
+			velocity.x() = along(1) * impulse;
+			velocity.z() = end;
 			return;
 		}
 
-		if (velocity.z() <= 0)
-			return;
+		const float x = -((double)velocity.x() * friction / speed), y = -((double)velocity.y() * friction / speed);
+		const float impulse = part / velocity.z();
+		Math::Matrix3 changes;
+		for (int row = 0; row < 3; row++)
+			for (int column = 0; column < 3; column++)
+				changes(row, column) = change(column, row) * impulse;
 
-		velocity += getSliding() * (part / velocity.z());
+		velocity += exactProduct(changes, Vec(x, y, 1));
 		work += part;
 	}
 }
@@ -1951,30 +2003,62 @@ void Impact::bounce(float restitution) {
 static const float kNoImpact = 0.001f;
 static const float kStillSpeed = 0.1f;
 
+static double exactDot(const Vec &a, const Vec &b) {
+	return sumProducts(a.x(), b.x(), a.y(), b.y(), a.z(), b.z());
+}
+
+static Vec exactNormalized(const Vec &v) {
+	const double length = sqrt(exactDot(v, v));
+	return length > 0 ? Vec(v.x() * (1 / length), v.y() * (1 / length), v.z() * (1 / length)) : v;
+}
+
 // How the first body moves for the second one
 static Vec getContactVelocity(const PhysicsContact &contact) {
 	Vec velocity;
 	for (int i = 0; i < 2; i++) {
 		const PhysicsBody &body = *contact.bodies[i];
-		if (!body.isFixed)
-			velocity += (body.linearVelocity + cross(body.angularVelocity, contact.point - body.getMassPoint())) * (i ? -1 : 1);
+		if (body.isFixed)
+			continue;
+
+		const Vec speed = body.getVelocity(contact.point);
+		velocity = i ? velocity - speed : speed;
 	}
 
 	return velocity;
 }
 
+// How much an impulse of 1 changes the velocity of a point of the body
+static Math::Matrix3 getChange(const PhysicsBody &body, const Vec &point) {
+	const Vec arm = point - body.getMassPoint();
+	Math::Matrix3 result, across;
+	across(0, 1) = -arm.z();
+	across(0, 2) = arm.y();
+	across(1, 0) = arm.z();
+	across(1, 2) = -arm.x();
+	across(2, 0) = -arm.y();
+	across(2, 1) = arm.x();
+	across(0, 0) = across(1, 1) = across(2, 2) = 0;
+
+	const Math::Matrix3 turned = exactProduct(across, exactProduct(body.getInverseInertia(), across));
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = (i == j ? 1 / body.mass : 0) - turned(i, j);
+
+	return result;
+}
+
 void PhysicsSpace::bounce() {
-	static const uint kMaxImpacts = 400, kMaxBounces = 100;
-	const float distance = _tolerance * 0.9f;
+	static const uint kMaxImpacts = 400, kMaxBounces = 101;
+	const double distance = (double)_tolerance * 0.9f;
 	uint checked = 0, impacts = 0;
 	for (uint index = 0; checked < _contacts.size() && impacts < kMaxImpacts; index = (index + 1) % _contacts.size()) {
 		PhysicsContact &contact = _contacts[index];
 		PhysicsBody *const *bodies = contact.bodies;
 
-		const Vec arms[2] = { contact.point - bodies[0]->getMassPoint(), contact.point - bodies[1]->getMassPoint() };
+		const Vec &normal = contact.normal;
 		const Vec velocity = getContactVelocity(contact);
-		const bool isMovable = (!bodies[0]->isFixed && !bodies[0]->isPinned) || (!bodies[1]->isFixed && !bodies[1]->isPinned);
-		if (!isMovable || dot(velocity, contact.normal) >= -kNoImpact / _scale) {
+		const bool isMovable[2] = { !bodies[0]->isFixed && !bodies[0]->isPinned, !bodies[1]->isFixed && !bodies[1]->isPinned };
+		if ((!isMovable[0] && !isMovable[1]) || exactDot(velocity, normal) >= -kNoImpact) {
 			checked++;
 			continue;
 		}
@@ -1982,47 +2066,56 @@ void PhysicsSpace::bounce() {
 		checked = 0;
 		impacts++;
 
-		Vec axes[3];
-		const Vec &normal = contact.normal;
-		axes[0] = normalized(cross(fabsf(normal.x()) < 0.57f ? Vec(1, 0, 0) : Vec(0, 1, 0), normal));
-		axes[1] = cross(normal, axes[0]);
-		axes[2] = normal;
-
-		Impact impact;
-		for (int column = 0; column < 3; column++) {
-			Vec change;
-			for (int i = 0; i < 2; i++)
-				if (!bodies[i]->isFixed && !bodies[i]->isPinned)
-					change += axes[column] * (1 / bodies[i]->mass) + cross(bodies[i]->applyInertia(cross(arms[i], axes[column]), true), arms[i]);
+		const Vec second = exactNormalized(exactCross(normal, fabsf(normal.x()) < 0.57f ? Vec(1, 0, 0) : Vec(0, 1, 0)));
+		const Vec axes[3] = { exactNormalized(exactCross(second, normal)), second, normal };
+		Math::Matrix3 toWorld;
+		for (int column = 0; column < 3; column++)
 			for (int row = 0; row < 3; row++)
-				impact.change(row, column) = dot(axes[row], change);
+				toWorld(row, column) = axes[column].getValue(row);
+
+		const Math::Matrix3 toContact = transposed(toWorld);
+		Impact impact;
+		bool hasChange = false;
+		for (int i = 0; i < 2; i++) {
+			if (!isMovable[i])
+				continue;
+
+			const Math::Matrix3 change = exactProduct(toContact, exactProduct(getChange(*bodies[i], contact.point), toWorld));
+			for (int row = 0; row < 3; row++)
+				for (int column = 0; column < 3; column++)
+					impact.change(row, column) = hasChange ? impact.change(row, column) + change(row, column) : change(row, column);
+
+			hasChange = true;
 		}
 
-		impact.inverse = inverted(impact.change);
+		impact.inverse = inverted(impact.change, true);
 		impact.friction = contact.friction;
-		impact.still = kStillSpeed / _scale;
-
-		const Vec before(dot(velocity, axes[0]), dot(velocity, axes[1]), dot(velocity, axes[2]));
+		impact.still = kStillSpeed;
+		const Vec before = exactProduct(toContact, velocity);
 		impact.velocity = before;
-		if (impacts > kMaxBounces)
-			impact.velocity = Vec(before.x() * (1 - contact.friction), before.y() * (1 - contact.friction), 0);
-		else
-			impact.bounce(bodies[0]->restitution * bodies[1]->restitution);
 
-		const Vec impulse = product(impact.inverse, impact.velocity - before);
-		const Vec sum = axes[0] * impulse.x() + axes[1] * impulse.y() + axes[2] * impulse.z();
+		Vec wanted;
+		if (impacts > kMaxBounces) {
+			wanted = Vec(-((double)before.x() * contact.friction), -((double)before.y() * contact.friction), -before.z());
+		} else {
+			impact.bounce(bodies[0]->restitution * bodies[1]->restitution);
+			wanted = impact.velocity - before;
+		}
+
+		const Vec impulse = exactProduct(transposed(impact.inverse), wanted), sum = exactProduct(toWorld, impulse);
 		for (int i = 0; i < 2; i++)
-			if (!bodies[i]->isFixed && !bodies[i]->isPinned)
+			if (isMovable[i])
 				bodies[i]->applyImpulse(i ? -sum : sum, contact.point);
 
 		// If they are too close, they are also pushed apart. Without a restitution the rounding of
 		// the speed decides about it, as in Director.
-		const float close = distance > 0 ? 1 - contact.gap / distance : 0;
-		if (close > 0 && close < 1 && dot(getContactVelocity(contact), normal) > 0) {
-			const Vec push = normal * (10 * _tolerance * close * close);
+		const float close = distance > 0 ? (distance - contact.gap) / distance : 0;
+		if (close > 0 && close < 1 && exactDot(getContactVelocity(contact), normal) > 0) {
+			const double speed = (double)_tolerance * 10 * close * close;
+			const Vec push(speed * normal.x(), speed * normal.y(), speed * normal.z());
 			for (int i = 0; i < 2; i++)
-				if (!bodies[i]->isFixed && !bodies[i]->isPinned)
-					bodies[i]->applyImpulse(push * (i ? -bodies[i]->mass : bodies[i]->mass), contact.point);
+				if (isMovable[i])
+					bodies[i]->applyUnroundedImpulse(push * (i ? -bodies[i]->mass : bodies[i]->mass), contact.point);
 		}
 
 		contact.impulse += impulse.z();
@@ -2032,242 +2125,18 @@ void PhysicsSpace::bounce() {
 		contact.speed = fabsf(dot(getContactVelocity(contact), contact.normal));
 }
 
-// Exactly the half of the margin is too close in Director
-static bool areTooClose(const Common::Array<PhysicsContact> &contacts, float part = 0.5002f, uint first = 0) {
-	for (uint i = first; i < contacts.size(); i++)
-		if (contacts[i].gap < contacts[i].margin * part)
-			return true;
-	return false;
-}
-
-// Havok looks for the time at which bodies that are too close now have been at the right
-// distance, and lets them there. Returns false if there is none.
-bool PhysicsSpace::goBack(PhysicsBody &a, PhysicsBody &b) {
-	static const float kSmallest = 0.0001f;
-	const float margin = _tolerance, movedA = a.moved, movedB = b.moved;
-	Common::Array<PhysicsContact> contacts;
-	float step = MIN(movedA, movedB);
-	if (movedA != movedB) {
-		// One of them was already moved back
-		PhysicsBody &later = movedA > movedB ? a : b;
-		const float start = step;
-		later.moveTo(start);
-		collide(a, b, margin, contacts);
-
-		if (!areTooClose(contacts)) {
-			if (!contacts.empty())
-				return true;
-
-			step = fabsf(movedA - movedB) * 0.5f;
-			bool isTooClose = false;
-			for (float part = start + step; step > kSmallest; part += isTooClose ? -step : step) {
-				contacts.clear();
-
-				later.moveTo(part);
-				collide(a, b, margin, contacts);
-				isTooClose = areTooClose(contacts);
-				if (!isTooClose && !contacts.empty())
-					return true;
-
-				step *= 0.5f;
-			}
-
-			if (!isTooClose) {
-				later.moveTo(start);
-				return true;
-			}
-		}
-	}
-
-	step = MIN(a.moved, b.moved) * 0.5f;
-	float part = step;
-	bool isOverlapped = true;
-	for (; step > kSmallest; part += isOverlapped ? -step : step) {
-		contacts.clear();
-
-		a.moveTo(part);
-		b.moveTo(part);
-		collide(a, b, margin, contacts);
-		isOverlapped = areTooClose(contacts);
-		if (!isOverlapped && !contacts.empty())
-			return true;
-
-		step *= 0.5f;
-	}
-
-	if (isOverlapped) {
-		a.moveTo(movedA);
-		b.moveTo(movedB);
-	}
-
-	return !isOverlapped;
-}
-
-void PhysicsSpace::removeContacts() {
+void PhysicsSpace::removeContacts(const PhysicsBody &body) {
 	_contacts.clear();
-	_kept.clear();
+	if (_finder)
+		_finder->remove(body);
 }
 
-// Havok only looks for the closest points of two shapes, and keeps the ones of the steps
-// before as long as they are close enough. So a box which falls on its face first touches with
-// one corner.
-void PhysicsSpace::keepContacts() {
-	static const uint kMaxKept = 128;
-	const float margin = _tolerance;
-	Common::Array<PhysicsContact> result;
-	for (uint start = 0, end; start < _contacts.size(); start = end) {
-		const PhysicsContact &first = _contacts[start];
-		for (end = start + 1; end < _contacts.size(); end++)
-			if (_contacts[end].shapes[0] != first.shapes[0] || _contacts[end].shapes[1] != first.shapes[1])
-				break;
-
-		if (first.shapes[0]->type == PhysicsShape::kSphere || first.shapes[1]->type == PhysicsShape::kSphere) {
-			for (uint i = start; i < end; i++)
-				result.push_back(_contacts[i]);
-			continue;
-		}
-
-		Kept kept = { { first.bodies[0], first.bodies[1] }, { first.shapes[0], first.shapes[1] }, {} };
-		for (uint i = 0; i < _kept.size(); i++) {
-			if (_kept[i].shapes[0] == kept.shapes[0] && _kept[i].shapes[1] == kept.shapes[1]) {
-				kept = _kept[i];
-				_kept.remove_at(i);
-				break;
-			}
-		}
-
-		Common::Array<PhysicsContact> old;
-		for (int i = kept.contacts.size() - 1; i >= 0; i--) {
-			const Vec a = first.bodies[0]->toWorld(kept.contacts[i].points[0]), b = first.bodies[1]->toWorld(kept.contacts[i].points[1]);
-			PhysicsContact contact = first;
-			contact.gap = (a - b).length();
-			contact.point = (a + b) * 0.5f;
-
-			if (contact.gap >= margin) {
-				kept.contacts.remove_at(i);
-				continue;
-			}
-
-			contact.normal = kept.contacts[i].normal;
-			old.push_back(contact);
-		}
-
-		auto keep = [&](const PhysicsContact &contact) {
-			Kept::Points points;
-			for (int i = 0; i < 2; i++) {
-				const PhysicsBody &body = *contact.bodies[i];
-				points.points[i] = rotated(body.rotation.inverse(), contact.point + contact.normal * (contact.gap * (i ? -0.5f : 0.5f)) - body.position);
-			}
-
-			points.normal = contact.normal;
-			return points;
-		};
-
-		if (first.triangle < 0) {
-			uint best = start;
-			for (uint i = start + 1; i < end; i++)
-				if (_contacts[i].gap < _contacts[best].gap)
-					best = i;
-
-			result.push_back(_contacts[best]);
-			bool isNew = true;
-			for (auto &it : old) {
-				it.normal = _contacts[best].normal;
-				if ((it.point - _contacts[best].point).length() >= margin * 4)
-					result.push_back(it);
-				else
-					isNew = false;
-			}
-
-			if (isNew)
-				kept.contacts.push_back(keep(_contacts[best]));
-		} else {
-			// The closest one of each triangle
-			for (int i = old.size() - 1; i >= 0; i--)
-				result.push_back(old[i]);
-			const uint oldCount = old.size(), oldStart = result.size() - oldCount;
-
-			for (uint i = start, next; i < end; i = next) {
-				uint best = i;
-				for (next = i + 1; next < end && _contacts[next].triangle == _contacts[i].triangle; next++)
-					if (_contacts[next].gap < _contacts[best].gap)
-						best = next;
-
-				const PhysicsContact &contact = _contacts[best];
-				uint place = oldStart;
-				while (place < result.size() && !((result[place].point - contact.point).length() < margin && dot(result[place].normal, contact.normal) > 0.8f))
-					place++;
-
-				if (place == result.size()) {
-					result.push_back(contact);
-					kept.contacts.push_back(keep(contact));
-				} else {
-					result[place] = contact;
-					kept.contacts[place - oldStart] = keep(contact);
-				}
-			}
-		}
-
-		_kept.push_back(kept);
-		if (_kept.size() > kMaxKept)
-			_kept.remove_at(0);
-	}
-
-	_contacts = result;
+PhysicsBody::Bounds PhysicsSpace::getBounds(const PhysicsBody &body) const {
+	return _finder->getBounds(body);
 }
 
-static int getRank(const PhysicsBody &body) {
-	return body.shape->type == PhysicsShape::kSphere ? 2 : (body.shape->type == PhysicsShape::kConcave ? 0 : 1);
-}
-
-void PhysicsSpace::findContacts() {
-	static const int kMaxPasses = 20;
-	const float margin = _tolerance;
-	struct Pair {
-		PhysicsBody *a, *b;
-	};
-
-	Common::Array<Pair> ignored;
-	bool isDone = false;
-	for (int pass = 0; pass < kMaxPasses && !isDone; pass++) {
-		Common::Array<Pair> overlapped;
-		_contacts.clear();
-
-		for (uint i = 0; i < _bodies.size(); i++) {
-			for (uint j = i + 1; j < _bodies.size(); j++) {
-				// The order can be seen in the reports
-				const bool isLaterFirst = getRank(*_bodies[j]) >= getRank(*_bodies[i]);
-				PhysicsBody &a = *_bodies[isLaterFirst ? j : i], &b = *_bodies[isLaterFirst ? i : j];
-				const bool isActiveA = a.canMove() && a.isActive, isActiveB = b.canMove() && b.isActive;
-				if ((!isActiveA && !isActiveB) || !canCollide(a, b))
-					continue;
-
-				const uint first = _contacts.size();
-				collide(a, b, margin, _contacts);
-				bool isIgnored = false;
-				for (auto &it : ignored)
-					isIgnored |= it.a == &a && it.b == &b;
-
-				if (areTooClose(_contacts, isIgnored ? 0 : 0.5002f, first)) {
-					_contacts.resize(first);
-					if (!isIgnored)
-						overlapped.push_back({ &a, &b });
-				} else if (_contacts.size() > first && isActiveA != isActiveB) {
-					// Something which moves wakes up the other one
-					PhysicsBody &other = isActiveA ? b : a;
-					if (!other.isPinned)
-						other.activate();
-				}
-			}
-		}
-
-		isDone = overlapped.empty();
-		for (auto &it : overlapped)
-			if (!goBack(*it.a, *it.b))
-				ignored.push_back(it);
-	}
-
-	keepContacts();
+void PhysicsSpace::updateActivity() {
+	_finder->updateActivity();
 }
 
 void PhysicsSpace::resetForces() {
@@ -2286,71 +2155,108 @@ void PhysicsSpace::moveBodies(float time) {
 
 		body->turn(body->linearVelocity, body->angularVelocity, time);
 		if (body->mass != 0)
-			body->linearVelocity += body->force * (time / body->mass);
-		body->angularVelocity += body->applyInertia(body->torque, true) * time;
+			body->linearVelocity += body->force * time * (1 / body->mass);
+
+		// The Xtra does not turn the torque into the space of the body
+		body->angularVelocity += body->applyLocalInverseInertia(body->torque) * time;
+	}
+}
+
+void PhysicsBody::getState(float *state) const {
+	const Vec momentum = linearVelocity * mass, turning = applyLocalInertia(angularVelocity);
+	for (int i = 0; i < 3; i++) {
+		state[i] = _frame.massPoint.getValue(i);
+		state[7 + i] = momentum.getValue(i);
+		state[10 + i] = turning.getValue(i);
+	}
+
+	state[3] = rotation.x();
+	state[4] = rotation.y();
+	state[5] = rotation.z();
+	state[6] = rotation.w();
+}
+
+void PhysicsBody::setState(const float *state) {
+	const double x = state[3], y = state[4], z = state[5], w = state[6];
+	const float length = sqrt(sumProducts(z, z, y, y, x, x) + w * w);
+	const double scale = 1.0 / length;
+	rotation = Math::Quaternion(scale * x, scale * y, scale * z, w / length);
+	placeMassPoint(Vec(state[0], state[1], state[2]));
+	linearVelocity = Vec(state[7], state[8], state[9]) * (1 / mass);
+
+	// Havok forgets to rotate the inertia
+	angularVelocity = exactProduct(transposed(_frame.localInverseInertia), Vec(state[10], state[11], state[12]));
+	force = torque = Vec();
+}
+
+void PhysicsBody::getStateChange(float *change) const {
+	getSpin(rotation, angularVelocity, true, change + 3);
+	for (int i = 0; i < 4; i++)
+		change[3 + i] *= 0.5f;
+	for (int i = 0; i < 3; i++) {
+		change[i] = linearVelocity.getValue(i);
+		change[7 + i] = force.getValue(i);
+		change[10 + i] = torque.getValue(i);
 	}
 }
 
 // The method of Runge and Kutta: looks at the forces of four places
 void PhysicsSpace::moveBodiesExactly(float time) {
-	struct State {
-		Vec point, linearVelocity, angularVelocity;
-		Math::Quaternion rotation;
+	struct Move {
+		PhysicsBody *body;
+		float start[PhysicsBody::kStateSize], changes[4][PhysicsBody::kStateSize];
 	};
 
-	static const float parts[4] = { 0, 0.5f, 0.5f, 1 }, weights[4] = { 1 / 6.0f, 1 / 3.0f, 1 / 3.0f, 1 / 6.0f };
-	Common::Array<State> starts(_bodies.size()), changes(_bodies.size()), sums(_bodies.size());
-	for (uint i = 0; i < _bodies.size(); i++) {
-		const PhysicsBody &body = *_bodies[i];
-		starts[i] = sums[i] = { body.getMassPoint(), body.linearVelocity, body.angularVelocity, body.rotation };
+	Common::Array<Move> moves;
+	for (auto &body : _bodies) {
+		if (!body->canMove() || !body->isActive || body->mass == 0)
+			continue;
+
+		Move move;
+		move.body = body.get();
+		body->getState(move.start);
+		body->getStateChange(move.changes[0]);
+		moves.push_back(move);
 	}
 
-	auto put = [&](const State &state, const State &change, float part, PhysicsBody &body) {
-		const Math::Quaternion &q = state.rotation, &d = change.rotation;
-		body.rotation = Math::Quaternion(q.x() + d.x() * part, q.y() + d.y() * part, q.z() + d.z() * part, q.w() + d.w() * part);
-		body.rotation.normalize();
-		body.position = state.point + change.point * part - rotated(body.rotation, body.centerOfMass);
-		body.linearVelocity = state.linearVelocity + change.linearVelocity * part;
-		body.angularVelocity = state.angularVelocity + change.angularVelocity * part;
-	};
-
-	for (int step = 0; step < 4; step++) {
-		if (step > 0) {
-			for (uint i = 0; i < _bodies.size(); i++)
-				if (_bodies[i]->canMove() && _bodies[i]->isActive)
-					put(starts[i], changes[i], parts[step], *_bodies[i]);
-
-			resetForces();
-			applyForces();
+	const float times[3] = { time * 0.5f, time * 0.5f, time }, third = time * 0.33333334f;
+	float state[PhysicsBody::kStateSize];
+	for (int step = 0; step < 3; step++) {
+		for (auto &move : moves) {
+			for (int i = 0; i < PhysicsBody::kStateSize; i++)
+				state[i] = (double)move.changes[step][i] * times[step] + move.start[i];
+			move.body->setState(state);
 		}
 
-		for (uint i = 0; i < _bodies.size(); i++) {
-			const PhysicsBody &body = *_bodies[i];
-			const Vec w = body.angularVelocity * (time * 0.5f), axis(body.rotation.x(), body.rotation.y(), body.rotation.z());
-			const Vec turned = w * body.rotation.w() + cross(w, axis);
-
-			changes[i].point = body.linearVelocity * time;
-			changes[i].linearVelocity = body.mass != 0 ? body.force * (time / body.mass) : Vec();
-			changes[i].angularVelocity = body.applyInertia(body.torque, true) * time;
-			changes[i].rotation = Math::Quaternion(turned.x(), turned.y(), turned.z(), -dot(w, axis));
-			sums[i].point += changes[i].point * weights[step];
-			sums[i].linearVelocity += changes[i].linearVelocity * weights[step];
-			sums[i].angularVelocity += changes[i].angularVelocity * weights[step];
-
-			const Math::Quaternion &q = sums[i].rotation, &d = changes[i].rotation;
-			sums[i].rotation = Math::Quaternion(q.x() + d.x() * weights[step], q.y() + d.y() * weights[step], q.z() + d.z() * weights[step], q.w() + d.w() * weights[step]);
-		}
+		resetForces();
+		applyForces(times[step]);
+		for (auto &move : moves)
+			move.body->getStateChange(move.changes[step + 1]);
 	}
 
-	for (uint i = 0; i < _bodies.size(); i++)
-		if (_bodies[i]->canMove() && _bodies[i]->isActive)
-			put(sums[i], State(), 0, *_bodies[i]);
+	for (auto &move : moves) {
+		for (int i = 0; i < PhysicsBody::kStateSize; i++) {
+			const double outer = ((double)move.changes[3][i] + move.changes[0][i]) * 0.5;
+			const double sum = (outer + move.changes[1][i] + move.changes[2][i]) * third;
+			state[i] = sum + move.start[i];
+		}
+
+		move.body->setState(state);
+	}
 }
 
 void PhysicsSpace::stepExplicit(float time) {
+	_finder->updateActivity();
+
 	for (auto &body : _bodies) {
+		const bool isMoving = body->canMove() && body->isActive;
 		body->fromPosition = body->position;
 		body->fromRotation = body->rotation;
+		body->fromMassPoint = body->getMassPoint();
+		body->fromLinearVelocity = isMoving ? body->linearVelocity : Vec();
+		body->fromAngularVelocity = isMoving ? body->angularVelocity : Vec();
+		body->duration = time;
+		body->moved = 1;
 	}
 
 	if (_isRungeKutta)
@@ -2358,18 +2264,12 @@ void PhysicsSpace::stepExplicit(float time) {
 	else
 		moveBodies(time);
 
-	_contacts.clear();
 	resetForces();
+	_finder->updateActivity();
+	_finder->find(_contacts);
+
+	// They see the bodies where they touch
 	applyActions(time);
-
-	for (auto &body : _bodies) {
-		body->toPosition = body->position;
-		body->toRotation = body->rotation;
-		body->moved = 1;
-		body->updateWorld();
-	}
-
-	findContacts();
 	bounce();
 }
 
@@ -2417,7 +2317,7 @@ void PhysicsSpace::step(float time) {
 	for (auto &body : _bodies)
 		if (body->canMove() && body->isActive)
 			body->turn(body->linearVelocity, body->angularVelocity, time);
-	applyForces();
+	applyForces(time);
 
 	for (auto &body : _bodies) {
 		if (body->canMove() && body->isActive && isResting(*body, time)) {
