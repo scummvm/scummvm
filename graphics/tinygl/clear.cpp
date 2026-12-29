@@ -35,7 +35,7 @@ void GLContext::glopClearColor(GLParam *p) {
 }
 
 void GLContext::glopClearDepth(GLParam *p) {
-	clear_depth = p[1].f;
+	clear_depth = clampf(p[1].f, 0.0f, 1.0f);
 }
 
 void GLContext::glopClearStencil(GLParam *p) {
@@ -44,7 +44,9 @@ void GLContext::glopClearStencil(GLParam *p) {
 
 void GLContext::glopClear(GLParam *p) {
 	int mask = p[1].i;
-	int z = (int)(clear_depth * ((1 << ZB_Z_BITS) - 1));
+
+	// The buffer has the fraction, too, and its highest values are the nearest
+	int z = (int)((1.0 - clear_depth) * ((1 << (ZB_Z_BITS + ZB_POINT_Z_FRAC_BITS)) - 1));
 	int r = (int)(clear_color.X * 255);
 	int g = (int)(clear_color.Y * 255);
 	int b = (int)(clear_color.Z * 255);
