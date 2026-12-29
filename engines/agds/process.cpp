@@ -252,9 +252,14 @@ void Process::run() {
 			break;
 		case kExitCodeRunDialog:
 			deactivate();
-			_object->lock();
-			_engine->runObject(getExitArg1());
-			_object->unlock();
+			{
+				auto object = _engine->getCurrentScreenObject(getExitArg1());
+				if (!object || !object->alive()) {
+					_object->lock();
+					_engine->runObject(getExitArg1());
+					_object->unlock();
+				}
+			}
 			break;
 		case kExitCodeSetNextScreen:
 		case kExitCodeSetNextScreenSaveOrLoad:
