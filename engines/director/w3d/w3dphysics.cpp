@@ -156,6 +156,251 @@ void PhysicsShape::setSphere(const Common::Array<Vec> &points) {
 		radius = MAX(radius, (it - mean).length());
 }
 
+void PhysicsShape::setSupports(const Common::Array<Vec> &points, const Common::Array<uint> &triangles) {
+	supports.clear();
+	supports.resize(points.size());
+	firstSupport = triangles.empty() ? 0 : triangles[0];
+	supportTriangles = triangles;
+	for (uint i = 0; i < points.size(); i++)
+		supports[i].point = points[i];
+
+	for (uint i = 0; i < triangles.size(); i++) {
+		const uint start = i - i % 3;
+		Common::Array<uint> &neighbors = supports[triangles[i]].neighbors;
+		for (uint step = 2; step > 0; step--) {
+			const uint next = triangles[start + (i + step) % 3];
+			if (Common::find(neighbors.begin(), neighbors.end(), next) == neighbors.end())
+				neighbors.push_back(next);
+		}
+	}
+}
+
+void PhysicsShape::setSupports() {
+	Common::Array<uint> triangles;
+	for (auto &face : faces)
+		for (uint i = 1; i + 1 < face.vertices.size(); i++)
+			for (uint corner : { 0u, i, i + 1 })
+				triangles.push_back(face.vertices[corner]);
+	setSupports(vertices, triangles);
+}
+
+// The triangles of the convex shape around the points, by the method of Watson: each new point
+// replaces the tetrahedra which have it in their sphere. The first one is around all points, and
+// only those which still have a corner of it are kept. All points of a box are on one sphere, so
+// they are moved a little at random. The order of the triangles must be the one of the Xtra,
+// that is why the kind of the numbers and the order of the calculations matter here.
+static Common::Array<uint> getHullTriangles(const Common::Array<Vec> &points) {
+	struct Tetrahedron {
+		int corners[4];	// The first one is -1 if it is unused
+		float center[3];
+		float square;	// Of the radius
+	};
+	struct Face {
+		int corners[3];
+		bool operator==(const Face &other) const { return corners[0] == other.corners[0] && corners[1] == other.corners[1] && corners[2] == other.corners[2]; }
+	};
+
+	const int count = points.size();
+	Common::Array<uint> result;
+	if (count < 4)
+		return result;
+
+	PhysicsBody::Bounds bounds;
+	Vec middle;
+	for (int i = 0; i < count; i++) {
+		middle += points[i];
+		extend(bounds, points[i], i == 0);
+	}
+
+	middle *= 1.0f / count;
+	double size[3], largest = 0;
+	for (int axis = 0; axis < 3; axis++) {
+		size[axis] = (double)bounds.high.getValue(axis) - bounds.low.getValue(axis);
+		largest = MAX(largest, size[axis]);
+	}
+
+	Common::Array<Vec> moved(points);
+	uint32 random = 4572341;
+	for (auto &it : moved) {
+		for (int axis = 0; axis < 3; axis++) {
+			random = random * 1664525 + 1013904223;
+			it.setValue(axis, (float)((0.5 - (random & 0x7fff) * (double)(1 / 32767.0f)) * (largest * 0.00001f) + it.getValue(axis)));
+		}
+	}
+
+	for (int i = 0; i < 4; i++) {
+		Vec corner;
+		for (int axis = 0; axis < 3; axis++)
+			corner.setValue(axis, (float)(size[axis] * (i == axis ? 80 : -10) + bounds.low.getValue(axis)));
+		moved.push_back(corner);
+	}
+
+	Common::Array<Tetrahedron> all;
+	Common::Array<uint> slots;	// The first ones are used, but may have changed their order
+	all.push_back({ { count, count + 1, count + 2, count + 3 }, { 0, 0, 0 }, std::numeric_limits<float>::max() });
+	slots.push_back(0);
+
+	uint used = 1;
+	for (int point = 0; point < count; point++) {
+		const Vec &p = moved[point];
+		Common::Array<Face> faces;
+		for (uint slot = 0; slot < all.size(); slot++) {
+			Tetrahedron &it = all[slot];
+			if (it.corners[0] < 0)
+				continue;
+
+			double left = it.square;
+			for (int axis = 0; axis < 3 && left >= 0; axis++) {
+				const double offset = (double)p.getValue(axis) - it.center[axis];
+				left -= offset * offset;
+			}
+
+			if (!(left >= 0))
+				continue;
+
+			slots[--used] = slot;
+
+			for (int without = 0; without < 4; without++) {
+				Face face;
+				for (int i = 0; i < 3; i++)
+					face.corners[i] = it.corners[i < without ? i : i + 1];
+
+				auto same = Common::find(faces.begin(), faces.end(), face);
+				if (same == faces.end()) {
+					faces.push_back(face);
+				} else {
+					*same = faces.back();
+					faces.pop_back();
+				}
+			}
+
+			it.corners[0] = -1;
+		}
+
+		for (auto &face : faces) {
+			if (face.corners[0] < count)
+				continue;
+
+			// The center has the same distance from all four
+			float m[3][3], sums[3];
+			for (int i = 0; i < 3; i++) {
+				sums[i] = 0;
+
+				for (int axis = 0; axis < 3; axis++) {
+					const double from = p.getValue(axis), to = moved[face.corners[i]].getValue(axis), offset = to - from;
+					m[i][axis] = (float)offset;
+					sums[i] = (float)((to + from) * offset * 0.5 + sums[i]);
+				}
+			}
+
+			const float a = (float)((double)m[2][2] * m[1][1] - (double)m[2][1] * m[1][2]);
+			const double b = (double)m[2][2] * m[1][0] - (double)m[2][0] * m[1][2];
+			const double c = (double)m[2][1] * m[1][0] - (double)m[2][0] * m[1][1];
+			const double whole = (double)a * m[0][0] - b * m[0][1] + c * m[0][2];
+			const double d = (double)m[2][2] * sums[1] - (double)sums[2] * m[1][2];
+			const float e = (float)((double)m[2][1] * sums[1]), f = (float)((double)sums[2] * m[1][1]);
+			const float g = (float)((double)sums[2] * m[1][0] - (double)m[2][0] * sums[1]);
+			Tetrahedron next;
+			next.center[0] = (float)(((double)a * sums[0] - d * m[0][1] + ((double)e - f) * m[0][2]) / whole);
+			next.center[1] = (float)((d * m[0][0] - b * sums[0] + (double)g * m[0][2]) / whole);
+			next.center[2] = (float)((((double)f - e) * m[0][0] - (double)g * m[0][1] + c * sums[0]) / whole);
+			next.square = 0;
+
+			for (int axis = 0; axis < 3; axis++) {
+				const double offset = (double)p.getValue(axis) - next.center[axis];
+				next.square = (float)(offset * offset + next.square);
+				next.corners[axis] = face.corners[axis];
+			}
+
+			next.corners[3] = point;
+			if (used == slots.size()) {
+				slots.push_back(used);
+				all.push_back(next);
+			}
+
+			all[slots[used++]] = next;
+		}
+	}
+
+	for (auto &it : all) {
+		if (it.corners[0] < 0 || it.corners[1] >= count)
+			continue;
+
+		uint a = it.corners[1], b = it.corners[2];
+		const uint c = it.corners[3];
+		if (dot(cross(points[c] - points[b], points[a] - points[b]), points[c] - middle) <= 0)
+			SWAP(a, b);
+		result.push_back(a);
+		result.push_back(b);
+		result.push_back(c);
+	}
+
+	return result;
+}
+
+void PhysicsShape::setHavokSupports(const Common::Array<Vec> &points) {
+	static const float kSame = 0.01f;
+	Common::Array<Vec> corners;
+	if (type == kBox) {
+		PhysicsBody::Bounds bounds;
+		for (uint i = 0; i < points.size(); i++)
+			extend(bounds, points[i], i == 0);
+		const Vec &low = bounds.low, &high = bounds.high;
+		for (int i = 0; i < 8; i++)
+			corners.push_back(Vec(i & 4 ? low.x() : high.x(), i & 2 ? low.y() : high.y(), i & 1 ? low.z() : high.z()));
+	} else {
+		corners = points;
+	}
+
+	Common::Array<Vec> merged;
+	for (auto &it : corners) {
+		bool isNew = true;
+		for (auto &other : merged)
+			isNew = isNew && (fabsf(it.x() - other.x()) >= kSame || fabsf(it.y() - other.y()) >= kSame || fabsf(it.z() - other.z()) >= kSame);
+		if (isNew)
+			merged.push_back(it);
+	}
+
+	const Common::Array<uint> triangles = getHullTriangles(merged);
+	if (!triangles.empty())
+		setSupports(merged, triangles);
+}
+
+void PhysicsShape::getSphere(Vec &middle, float &reach) const {
+	auto measure = [&](const Vec &point, Vec &farthest) {
+		float result = 0;
+		for (auto &it : vertices) {
+			const float distance = (it - point).length();
+			if (distance > result) {
+				result = distance;
+				farthest = it;
+			}
+		}
+
+		return result;
+	};
+
+	// shortcut: goes towards the farthest point as long as it helps, that is only exact enough
+	// for the order in which bodies are tested
+	PhysicsBody::Bounds bounds;
+	for (uint i = 0; i < vertices.size(); i++)
+		extend(bounds, vertices[i], i == 0);
+	middle = (bounds.low + bounds.high) * 0.5f;
+	Vec farthest;
+	reach = measure(middle, farthest);
+
+	for (float part = 0.25f; part > 0.0001f; part *= 0.8f) {
+		const Vec next = middle + (farthest - middle) * part;
+		Vec nextFarthest;
+		const float nextReach = measure(next, nextFarthest);
+		if (nextReach < reach) {
+			middle = next;
+			reach = nextReach;
+			farthest = nextFarthest;
+		}
+	}
+}
+
 void PhysicsShape::setBox(const Vec &low, const Vec &high) {
 	static const byte sides[6][4] = { { 0, 4, 6, 2 }, { 1, 3, 7, 5 }, { 0, 1, 5, 4 }, { 2, 6, 7, 3 }, { 0, 2, 3, 1 }, { 4, 5, 7, 6 } };
 

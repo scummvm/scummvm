@@ -38,7 +38,8 @@ struct PhysicsShape {
 		kBox,
 		kSphere,
 		kConvex,
-		kConcave	// The triangles themselves, for bodies which do not move or as a part of them
+		kConcave,	// The triangles themselves, for bodies which do not move or as a part of them
+		kPlane		// Without an end, only Havok has it. For rays it is a large box.
 	};
 	struct Face {
 		Math::Vector3d normal;		// To the outside
@@ -60,10 +61,31 @@ struct PhysicsShape {
 	uint directionCount = 0;
 	Common::Array<bool> hasEdges;	// Of kConcave: whether a face has an edge something can hit
 
+	Math::Vector3d planeNormal;	// Of kPlane, with its distance from the origin
+	float planeDistance = 0;
+
+	// What Havok looks for the closest points with. If some are equally far away, their order
+	// decides which one is found.
+	struct Support {
+		Math::Vector3d point;
+		Common::Array<uint> neighbors;
+	};
+	Common::Array<Support> supports;
+	uint firstSupport = 0;		// The first corner of the first triangle
+	Common::Array<uint> supportTriangles;	// Three supports for each one
+	Math::Vector3d searchOrigin;	// The search starts from the direction between those of both shapes
+
 	// Three points for each triangle
 	PhysicsShape(Type type, const Common::Array<Math::Vector3d> &triangles);
 	// A sphere around the origin which reaches as far as the points do from their mean
 	void setSphere(const Common::Array<Math::Vector3d> &points);
+	// With the indexes of three points for each triangle
+	void setSupports(const Common::Array<Math::Vector3d> &points, const Common::Array<uint> &triangles);
+	void setSupports();	// From the faces
+	// From the points of a model in meters, as Havok does it
+	void setHavokSupports(const Common::Array<Math::Vector3d> &points);
+	// The smallest one around the vertices
+	void getSphere(Math::Vector3d &middle, float &reach) const;
 
 	// For a mass of 1, around the center of mass. Returns false if they are not known, a
 	// kConcave which is solid must be closed.
