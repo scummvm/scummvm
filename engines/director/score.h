@@ -77,6 +77,7 @@ public:
 	~Score();
 
 	Movie *getMovie() const { return _movie; }
+	void setMovie(Movie *movie);
 
 	void loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version, bool loadSprites = false);
 	bool loadFrame(int frame, bool loadCast);

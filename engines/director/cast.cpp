@@ -105,6 +105,17 @@ Cast::Cast(Movie *movie, uint16 castLibID, bool isShared, bool isExternal, uint3
 	_frameTicks = 0;
 }
 
+// A shared cast can stay for the next movie
+void Cast::setMovie(Movie *movie) {
+	_movie = movie;
+	if (!movie || !_loadedCast)
+		return;
+	for (auto &it : *_loadedCast) {
+		if (it._value && it._value->_type == kCastFilmLoop && ((FilmLoopCastMember *)it._value)->_score)
+			((FilmLoopCastMember *)it._value)->_score->setMovie(movie);
+	}
+}
+
 Cast::~Cast() {
 	for (auto &it : _liveScriptContexts) {
 		it._key->_cast = nullptr;

@@ -94,14 +94,14 @@ FilmLoopCastMember::FilmLoopCastMember(Cast *cast, uint16 castId)
 	_loaded = true;
 	const bool isD7 = cast->_version >= kFileVer700;
 	if (isD7)
-		_initialRect = g_director->getCurrentMovie()->_movieRect;
+		_initialRect = cast->getMovie()->_movieRect;
 
 	_flags = 0;
 	_looping = true;
 	_enableSound = isD7;
 	_crop = !isD7;
 	_center = false;
-	_score = new Score(g_director->getCurrentMovie(), false);
+	_score = new Score(_cast->getMovie(), false);
 }
 
 FilmLoopCastMember::~FilmLoopCastMember() {
@@ -348,7 +348,7 @@ void FilmLoopCastMember::load() {
 
 	if (loop) {
 		debugC(2, kDebugLoading, "****** FilmLoopCastMember::load(): Loading '%s' id: %d, %d bytes", tag2str(tag), filmLoopId, (int)loop->size());
-		_score = new Score(g_director->getCurrentMovie(), false);
+		_score = new Score(_cast->getMovie(), false);
 		_score->loadFrames(*loop, _cast->_version, true);
 
 		for (auto &frame : _score->_scoreCache) {

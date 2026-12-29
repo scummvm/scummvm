@@ -108,6 +108,22 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_disableGoPlayUpdateStage = false;
 }
 
+void Score::setMovie(Movie *movie) {
+	_movie = movie;
+	for (auto &frame : _scoreCache) {
+		for (auto &sprite : frame->_sprites)
+			sprite->_movie = movie;
+	}
+
+	if (_currentFrame) {
+		for (auto &sprite : _currentFrame->_sprites)
+			sprite->_movie = movie;
+	}
+
+	for (auto &channel : _channels)
+		channel->_sprite->_movie = movie;
+}
+
 Score::~Score() {
 	for (uint i = 0; i < _channels.size(); i++)
 		delete _channels[i];
