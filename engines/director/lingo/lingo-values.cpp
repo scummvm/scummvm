@@ -319,6 +319,25 @@ bool DateObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &resu
 	return true;
 }
 
+// Only the results are floats
+static double dotProduct(const Math::Vector3d &a, const Math::Vector3d &b) {
+	return (double)a.x() * b.x() + (double)a.y() * b.y() + (double)a.z() * b.z();
+}
+
+static Math::Vector3d scaled(const Math::Vector3d &v, double scale) {
+	return Math::Vector3d(v.x() * scale, v.y() * scale, v.z() * scale);
+}
+
+static Math::Vector3d crossProduct(const Math::Vector3d &a, const Math::Vector3d &b) {
+	return Math::Vector3d((double)a.y() * b.z() - (double)a.z() * b.y(), (double)a.z() * b.x() - (double)a.x() * b.z(),
+		(double)a.x() * b.y() - (double)a.y() * b.x());
+}
+
+static Math::Vector3d normalized(const Math::Vector3d &vector) {
+	const double length = sqrt(dotProduct(vector, vector));
+	return length != 0 ? scaled(vector, 1.0 / length) : vector;
+}
+
 VectorObject::VectorObject(const Math::Vector3d &vector) : ValueObject("vector"), _vector(vector) {
 }
 
@@ -355,7 +374,7 @@ bool VectorObject::hasProp(const Common::String &propName) {
 
 Datum VectorObject::getProp(const Common::String &propName) {
 	int component = getVectorComponent(propName);
-	return Datum((double)(component >= 0 ? _vector.getValue(component) : _vector.getMagnitude()));
+	return Datum(component >= 0 ? (double)_vector.getValue(component) : sqrt(dotProduct(_vector, _vector)));
 }
 
 void VectorObject::setProp(const Common::String &propName, const Datum &value, bool force) {
@@ -384,7 +403,7 @@ bool VectorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &re
 		return true;
 
 	if (op == '*' && v1 && v2) {
-		result = Datum((double)Math::Vector3d::dotProduct(v1->_vector, v2->_vector));
+		result = Datum((double)(float)dotProduct(v1->_vector, v2->_vector));
 		return true;
 	} else if (op == '/' && v2) {
 		if (!v1)
@@ -396,8 +415,9 @@ bool VectorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &re
 	}
 
 	Math::Vector3d vector;
+	const float number = v1 && v2 ? 0 : v1 ? d2.asFloat() : d1.asFloat();
 	for (int i = 0; i < 3; i++)
-		vector.setValue(i, calculate(op, v1 ? v1->_vector.getValue(i) : d1.asFloat(), v2 ? v2->_vector.getValue(i) : d2.asFloat()));
+		vector.setValue(i, calculate(op, v1 ? v1->_vector.getValue(i) : number, v2 ? v2->_vector.getValue(i) : number));
 	result = Datum(new VectorObject(vector));
 	return true;
 }
@@ -413,89 +433,227 @@ static void setColumn(Math::Matrix4 &matrix, int col, const Math::Vector3d &vect
 		matrix(row, col) = vector.getValue(row);
 }
 
-static Math::Vector3d getMatrixScale(const Math::Matrix4 &matrix) {
-	Math::Vector3d x = getColumn(matrix, 0), y = getColumn(matrix, 1), z = getColumn(matrix, 2);
-	bool mirrored = Math::Vector3d::dotProduct(Math::Vector3d::crossProduct(x, y), z) < 0;
-	return Math::Vector3d(x.getMagnitude(), y.getMagnitude(), mirrored ? -z.getMagnitude() : z.getMagnitude());
+// Everything is stored as a float after each step like in Director. A matrix which is changed in
+// each frame collects these last bits, and they decide about what a ray hits.
+static double matrixDotProduct(const Math::Vector3d &a, const Math::Vector3d &b) {
+	return (double)a.z() * b.z() + (double)a.y() * b.y() + (double)a.x() * b.x();
+}
+
+// The other axes are turned until they are at right angles to the first one. The lengths are used
+// rounded, only setting the scale uses the exact ones.
+static bool decomposeMatrix(const Math::Matrix4 &matrix, Math::Vector3d *axes, Math::Vector3d &scale, bool isExact = false) {
+	const Math::Vector3d columns[] = { getColumn(matrix, 0), getColumn(matrix, 1), getColumn(matrix, 2) };
+	if (matrixDotProduct(crossProduct(columns[0], columns[1]), columns[2]) == 0)
+		return false;
+
+	for (int i = 0; i < 3; i++) {
+		Math::Vector3d axis = columns[i];
+		for (int j = 0; j < i; j++)
+			axis -= scaled(axes[j], (float)matrixDotProduct(columns[i], axes[j]));
+
+		const double length = sqrt(matrixDotProduct(axis, axis));
+		const float size = length;
+		axes[i] = scaled(axis, 1 / (isExact ? length : size));
+		scale.setValue(i, fabsf(size - 1) < 0.0001f ? 1 : size);	// Director does not see small changes
+	}
+
+	if (matrixDotProduct(crossProduct(axes[0], axes[1]), axes[2]) < 0) {
+		scale.z() = -scale.z();
+		axes[2] = -axes[2];
+	}
+
+	return true;
+}
+
+Math::Vector3d LingoValues::getMatrixScale(const Math::Matrix4 &matrix) {
+	Math::Vector3d axes[3], scale;
+	if (!decomposeMatrix(matrix, axes, scale))
+		for (int i = 0; i < 3; i++)
+			scale.setValue(i, getColumn(matrix, i).getMagnitude());
+	return scale;
 }
 
 // The rotation without the scale and the position
 static Math::Matrix4 getMatrixRotation(const Math::Matrix4 &matrix) {
 	Math::Matrix4 rotation;
-	Math::Vector3d scale = getMatrixScale(matrix);
-	for (int i = 0; i < 3; i++)
-		if (scale.getValue(i) != 0)
-			setColumn(rotation, i, getColumn(matrix, i) / scale.getValue(i));
+	Math::Vector3d axes[3], scale;
+	if (decomposeMatrix(matrix, axes, scale))
+		for (int i = 0; i < 3; i++)
+			setColumn(rotation, i, axes[i]);
 	return rotation;
 }
 
-static void setMatrixRotation(Math::Matrix4 &matrix, const Math::Matrix4 &rotation, const Math::Vector3d &scale) {
+static void setMatrixScale(Math::Matrix4 &matrix, const Math::Vector3d &newScale) {
+	Math::Vector3d axes[3], scale;
+	const bool isScaled = decomposeMatrix(matrix, axes, scale, true);
 	for (int i = 0; i < 3; i++)
-		setColumn(matrix, i, getColumn(rotation, i) * scale.getValue(i));
+		setColumn(matrix, i, scaled(isScaled ? scaled(getColumn(matrix, i), 1.0 / scale.getValue(i)) : getColumn(matrix, i), newScale.getValue(i)));
+}
+
+static Math::Matrix4 multiplied(const Math::Matrix4 &a, const Math::Matrix4 &b) {
+	Math::Matrix4 result;
+	for (int i = 0; i < 4; i++) {
+		Math::Vector3d column = scaled(getColumn(a, 0), b(0, i)) + scaled(getColumn(a, 1), b(1, i)) + scaled(getColumn(a, 2), b(2, i));
+		setColumn(result, i, i == 3 ? column + getColumn(a, 3) : column);
+	}
+	return result;
+}
+
+// Not each of the products is rounded
+static Math::Vector3d transformed(const Math::Matrix4 &matrix, const Math::Vector3d &v) {
+	Math::Vector3d result;
+	for (int row = 0; row < 3; row++) {
+		const double y = (double)matrix(row, 1) * v.y(), z = (double)matrix(row, 2) * v.z();
+		const float x = (double)matrix(row, 0) * v.x(), xy = x + (row ? (float)y : y), xyz = xy + z;
+		result.setValue(row, xyz + matrix(row, 3));
+	}
+	return result;
+}
+
+static void invertMatrix(Math::Matrix4 &matrix) {
+	Math::Matrix4 result;
+	const Math::Vector3d columns[] = { getColumn(matrix, 0), getColumn(matrix, 1), getColumn(matrix, 2) };
+	const float determinant = matrixDotProduct(crossProduct(columns[1], columns[2]), columns[0]), scale = 1.0 / determinant;
+	if (fabsf(determinant) > 1e-36f) {
+		for (int row = 0; row < 3; row++) {
+			const Math::Vector3d minors = crossProduct(columns[(row + 1) % 3], columns[(row + 2) % 3]);
+			for (int col = 0; col < 3; col++)
+				result(row, col) = (double)minors.getValue(col) * scale;
+		}
+	}
+
+	Math::Matrix4 back;
+	setColumn(back, 3, -getColumn(matrix, 3));
+	matrix = multiplied(result, back);
 }
 
 static Math::Matrix4 rotationAroundAxis(Math::Vector3d axis, float degrees) {
+	const float angle = degrees * (double)(float)(M_PI / 180), cosine = cos(-(double)angle), sine = sin(-(double)angle);
+	const double length = sqrt(matrixDotProduct(axis, axis)), rest = 1.0 - cosine;
 	Math::Matrix4 matrix;
-	if (axis.getMagnitude() == 0)
+	if (length < 0.0001f)
 		return matrix;
 
-	axis.normalize();
-	float s = sinf(Math::deg2rad(degrees)), c = cosf(Math::deg2rad(degrees));
-	for (int row = 0; row < 3; row++)
-		for (int col = 0; col < 3; col++)
-			matrix(row, col) = axis.getValue(row) * axis.getValue(col) * (1 - c) + (row == col ? c : 0);
+	axis = scaled(axis, 1 / length);
+	float squares[3];
+	for (int i = 0; i < 3; i++)
+		squares[i] = axis.getValue(i) * axis.getValue(i);
 
-	matrix(2, 1) += axis.x() * s;
-	matrix(1, 2) -= axis.x() * s;
-	matrix(0, 2) += axis.y() * s;
-	matrix(2, 0) -= axis.y() * s;
-	matrix(1, 0) += axis.z() * s;
-	matrix(0, 1) -= axis.z() * s;
+	for (int i = 0; i < 3; i++) {
+		const int j = (i + 1) % 3, k = (i + 2) % 3;
+		matrix(i, i) = 1 - rest * ((double)squares[j] + squares[k]);
+		const float product = axis.getValue(i) * axis.getValue(j);
+		const double both = rest * product, turned = (double)sine * axis.getValue(k), part = k ? turned : (float)turned;
+		matrix(j, i) = (i > j ? (float)both : both) - part;
+		matrix(i, j) = (j > i ? (float)both : both) + part;
+	}
 
 	return matrix;
 }
 
+// Around one of the axes, before what the matrix already does. Only the sine is rounded.
+static void turnMatrix(Math::Matrix4 &matrix, int axis, float degrees) {
+	const float angle = degrees * (double)(float)(M_PI / 180), sine = sin((double)angle);
+	const double cosine = cos((double)angle);
+	const int cols[] = { (axis + 1) % 3, (axis + 2) % 3 };
+	const Math::Vector3d a = getColumn(matrix, cols[0]), b = getColumn(matrix, cols[1]);
+	Math::Vector3d first = scaled(a, cosine) + scaled(b, sine);
+	first.x() = a.x() * cosine + (double)b.x() * sine;
+	setColumn(matrix, cols[0], first);
+	setColumn(matrix, cols[1], scaled(b, cosine) + scaled(-a, sine));
+}
+
+// The matrix keeps its scale, and also the tiny angles the rounding left between its axes.
+// Without rotations it keeps its own one, and only the larger of these angles.
+static void setMatrixRotation(Math::Matrix4 &matrix, const Math::Matrix4 *newRotation, const Math::Vector3d *angles = nullptr) {
+	Math::Vector3d axes[3], scale;
+	if (!decomposeMatrix(matrix, axes, scale))
+		return;
+
+	auto getShear = [&](const Math::Vector3d &a, const Math::Vector3d &b, float size) {
+		Math::Matrix4 shear;
+		bool isTiny = !newRotation && !angles;
+		for (int col = 0; col < 3; col++) {
+			Math::Vector3d column = scaled(scaled(a, b.getValue(col)), size);
+			for (int row = 0; row < 3; row++)
+				isTiny &= fabsf(column.getValue(row)) < 0.0001f;
+			column.setValue(col, column.getValue(col) + 1);
+			setColumn(shear, col, column);
+		}
+
+		return isTiny ? Math::Matrix4() : shear;
+	};
+
+	Math::Matrix4 result = getShear(axes[0], axes[1], matrixDotProduct(getColumn(matrix, 1), axes[0]) / scale.y());
+	const Math::Vector3d last = getColumn(matrix, 2);
+	const double second = matrixDotProduct(last, axes[1]);
+	const float first = matrixDotProduct(last, axes[0]);
+	const float size = sqrt(second * (float)second + (double)first * first) / scale.z();
+	if (size != 0) {
+		const float length = (double)scale.z() * size;
+		result = multiplied(getShear(scaled(scaled(axes[0], first) + scaled(axes[1], (float)second), 1.0 / length), axes[2], size), result);
+	}
+
+	if (newRotation) {
+		result = multiplied(result, *newRotation);
+	} else if (angles) {
+		for (int i = 2; i >= 0; i--)
+			turnMatrix(result, i, angles->getValue(i));
+	} else {
+		Math::Matrix4 rotation;
+		for (int i = 0; i < 3; i++)
+			setColumn(rotation, i, axes[i]);
+		result = multiplied(result, rotation);
+	}
+
+	for (int i = 0; i < 3; i++)
+		setColumn(matrix, i, scaled(getColumn(result, i), scale.getValue(i)));
+}
+
 // First around the X axis, then Y, then Z
 static Math::Matrix4 rotationFromAngles(const Math::Vector3d &angles) {
-	return rotationAroundAxis(Math::Vector3d(0, 0, 1), angles.z()) *
-		rotationAroundAxis(Math::Vector3d(0, 1, 0), angles.y()) *
-		rotationAroundAxis(Math::Vector3d(1, 0, 0), angles.x());
+	Math::Matrix4 result;
+	for (int i = 2; i >= 0; i--)
+		turnMatrix(result, i, angles.getValue(i));
+	return result;
+}
+
+static float toDegrees(float radians) {
+	return radians * (double)(float)(180 / M_PI);
 }
 
 static Math::Vector3d getRotationAngles(const Math::Matrix4 &m) {
-	return Math::Vector3d(
-		Math::rad2deg(atan2f(m(2, 1), m(2, 2))),
-		Math::rad2deg(-asinf(CLIP<float>(m(2, 0), -1, 1))),
-		Math::rad2deg(atan2f(m(1, 0), m(0, 0))));
+	const double y = -asin(CLIP<double>(m(2, 0), -1, 1));
+	if (fabs(cos(y)) < 0.0001f)	// X and Z turn around the same axis
+		return Math::Vector3d(toDegrees(atan2((double)m(0, 1), (double)m(1, 1))), toDegrees(y), 0);
+	return Math::Vector3d(toDegrees(atan2((double)m(2, 1), (double)m(2, 2))), toDegrees(y), toDegrees(atan2((double)m(1, 0), (double)m(0, 0))));
 }
 
 // Director returns both the axis and the angle negated
-static Datum getAxisAngle(const Math::Matrix4 &m) {
-	float angle = acosf(CLIP<float>((m(0, 0) + m(1, 1) + m(2, 2) - 1) / 2, -1, 1));
-	Math::Vector3d axis(m(1, 2) - m(2, 1), m(2, 0) - m(0, 2), m(0, 1) - m(1, 0));
+float LingoValues::getAxisAngle(const Math::Matrix4 &matrix, Math::Vector3d &axis) {
+	const Math::Matrix4 m = getMatrixRotation(matrix);
+	const float cosine = ((double)m(2, 2) + m(1, 1) + m(0, 0) - 1) * 0.5, angle = acos(CLIP<double>(cosine, -1, 1));
+	axis = Math::Vector3d(m(1, 2) - m(2, 1), m(2, 0) - m(0, 2), m(0, 1) - m(1, 0));
 
-	if (angle < 1e-4f) {
+	if (matrixDotProduct(axis, axis) >= 0.0001f) {
+		axis = scaled(axis, 1.0 / (float)sqrt(matrixDotProduct(axis, axis)));
+	} else if (angle > 1) {
+		// Half a turn, the signs are tried
+		for (int i = 0; i < 3; i++)
+			axis.setValue(i, sqrt(MAX((m(i, i) + 1.0) * 0.5, 0.0)));
+
+		for (int i = 0; i < 3; i++) {
+			const Math::Vector3d diff = transformed(m, axis) - axis;
+			if (matrixDotProduct(diff, diff) < 0.0001f)
+				break;
+
+			axis.setValue(1 + i % 2, -axis.getValue(1 + i % 2));
+		}
+	} else {
 		axis = Math::Vector3d(1, 0, 0);
-	} else if (axis.getMagnitude() < 1e-3f) {
-		// Half a turn, the matrix is symmetric
-		int col = 0;
-		for (int i = 1; i < 3; i++)
-			if (m(i, i) > m(col, col))
-				col = i;
-
-		axis = getColumn(m, col);
-		axis.setValue(col, axis.getValue(col) + 1);
-		axis = -axis;
 	}
 
-	axis.normalize();
-
-	Datum result;
-	result.type = ARRAY;
-	result.u.farr = new FArray;
-	result.u.farr->arr.push_back(Datum(new VectorObject(axis)));
-	result.u.farr->arr.push_back(Datum((double)-Math::rad2deg(angle)));
-	return result;
+	return toDegrees(-angle);
 }
 
 TransformObject::TransformObject(const Math::Matrix4 &matrix) : ValueObject("transform"), _value(matrix), _matrix(&_value) {
@@ -535,14 +693,24 @@ Datum TransformObject::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("position"))
 		return Datum(new VectorObject(getColumn(matrix(), 3)));
 	if (propName.equalsIgnoreCase("scale"))
-		return Datum(new VectorObject(getMatrixScale(matrix())));
+		return Datum(new VectorObject(LingoValues::getMatrixScale(matrix())));
+
+	if (propName.equalsIgnoreCase("axisAngle")) {
+		Math::Vector3d axis;
+		const float angle = LingoValues::getAxisAngle(matrix(), axis);
+		Datum result;
+		result.type = ARRAY;
+		result.u.farr = new FArray;
+		result.u.farr->arr.push_back(Datum(new VectorObject(axis)));
+		result.u.farr->arr.push_back(Datum((double)angle));
+		return result;
+	}
 
 	Math::Matrix4 rotation = getMatrixRotation(matrix());
 	if (propName.equalsIgnoreCase("rotation"))
 		return Datum(new VectorObject(getRotationAngles(rotation)));
-	if (propName.equalsIgnoreCase("axisAngle"))
-		return getAxisAngle(rotation);
-	return Datum(new VectorObject(getColumn(rotation, tolower(propName[0]) - 'x')));
+
+	return Datum(new VectorObject(normalized(getColumn(matrix(), tolower(propName[0]) - 'x'))));
 }
 
 Datum TransformObject::getPropRef(const Common::String &propName) {
@@ -558,7 +726,7 @@ void TransformObject::setProp(const Common::String &propName, const Datum &value
 		if (value.type == ARRAY && value.u.farr->arr.size() == 2 && isNumber(value.u.farr->arr[1]))
 			axis = LingoValues::toVector(value.u.farr->arr[0]);
 		if (axis)
-			setMatrixRotation(matrix(), rotationAroundAxis(axis->_vector, value.u.farr->arr[1].asFloat()), getMatrixScale(matrix()));
+			LingoValues::setRotation(matrix(), axis->_vector, value.u.farr->arr[1].asFloat());
 		else
 			g_lingo->lingoError("transform: List of a vector and an angle expected");
 
@@ -576,9 +744,9 @@ void TransformObject::setProp(const Common::String &propName, const Datum &value
 	else if (propName.equalsIgnoreCase("position"))
 		setColumn(matrix(), 3, vector->_vector);
 	else if (propName.equalsIgnoreCase("rotation"))
-		setMatrixRotation(matrix(), rotationFromAngles(vector->_vector), getMatrixScale(matrix()));
+		setMatrixRotation(matrix(), nullptr, &vector->_vector);
 	else if (propName.equalsIgnoreCase("scale"))
-		setMatrixRotation(matrix(), getMatrixRotation(matrix()), vector->_vector);
+		setMatrixScale(matrix(), vector->_vector);
 }
 
 bool TransformObject::equals(const AbstractObject *obj) const {
@@ -595,11 +763,9 @@ bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum 
 	const TransformObject *t2 = LingoValues::toTransform(d2);
 	const VectorObject *v2 = LingoValues::toVector(d2);
 	if (t1 && t2) {
-		result = Datum(new TransformObject(t1->matrix() * t2->matrix()));
+		result = Datum(new TransformObject(multiplied(t1->matrix(), t2->matrix())));
 	} else if (t1 && v2) {
-		Math::Vector3d vector = v2->_vector;
-		t1->matrix().transform(&vector, true);
-		result = Datum(new VectorObject(vector));
+		result = Datum(new VectorObject(transformed(t1->matrix(), v2->_vector)));
 	} else {
 		g_lingo->lingoError("transform: Vector expected");
 	}
@@ -1055,6 +1221,15 @@ static bool getVector(const Common::Array<Datum> &args, Math::Vector3d &vector) 
 	return false;
 }
 
+void setRotation(Math::Matrix4 &matrix, const Math::Vector3d &axis, float degrees) {
+	const Math::Matrix4 rotation = rotationAroundAxis(axis, degrees);
+	setMatrixRotation(matrix, &rotation);
+}
+
+void removeShear(Math::Matrix4 &matrix) {
+	setMatrixRotation(matrix, nullptr);
+}
+
 bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 	Math::Vector3d vector;
 	if (!getVector(args, vector))
@@ -1071,9 +1246,12 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 		Math::Vector3d point = toVector(args[0])->_vector;
 		matrix = rotationAroundAxis(toVector(args[1])->_vector, args[2].asFloat());
 
-		Math::Vector3d moved = point;
-		matrix.transform(&moved, false);
-		setColumn(matrix, 3, point - moved);
+		for (int row = 0; row < 3; row++) {
+			const double x = (double)matrix(row, 0) * point.x(), y = (double)matrix(row, 1) * point.y(), z = (double)matrix(row, 2) * point.z();
+			const double moved = row == 0 ? y + z + x : row == 1 ? x + z + y : x + y + z;
+			matrix(row, 3) = point.getValue(row) - moved;
+		}
+
 		return true;
 	}
 
@@ -1146,8 +1324,7 @@ static void m_vectorSetAt(int nargs) {
 
 static void m_vectorNormalize(int nargs) {
 	VectorObject *me = getMe<VectorObject>();
-	if (me->_vector.getMagnitude() != 0)
-		me->set(me->_vector.getNormalized());
+	me->set(normalized(me->_vector));
 	g_lingo->pushVoid();
 }
 
@@ -1156,8 +1333,7 @@ static void m_vectorLength(int nargs) {
 }
 
 static void m_vectorGetNormalized(int nargs) {
-	const Math::Vector3d &vector = getMe<VectorObject>()->_vector;
-	g_lingo->push(Datum(new VectorObject(vector.getMagnitude() != 0 ? vector.getNormalized() : vector)));
+	g_lingo->push(Datum(new VectorObject(normalized(getMe<VectorObject>()->_vector))));
 }
 
 static bool popVector(Math::Vector3d &vector) {
@@ -1171,13 +1347,13 @@ static bool popVector(Math::Vector3d &vector) {
 static void m_vectorDot(int nargs) {
 	Math::Vector3d v;
 	if (popVector(v))
-		g_lingo->push(Datum((double)Math::Vector3d::dotProduct(getMe<VectorObject>()->_vector, v)));
+		g_lingo->push(Datum((double)(float)dotProduct(getMe<VectorObject>()->_vector, v)));
 }
 
 static void m_vectorCross(int nargs) {
 	Math::Vector3d v;
 	if (popVector(v))
-		g_lingo->push(Datum(new VectorObject(Math::Vector3d::crossProduct(getMe<VectorObject>()->_vector, v))));
+		g_lingo->push(Datum(new VectorObject(crossProduct(getMe<VectorObject>()->_vector, v))));
 }
 
 static void m_vectorDistanceTo(int nargs) {
@@ -1192,7 +1368,7 @@ static void m_vectorAngleBetween(int nargs) {
 		return;
 
 	const Math::Vector3d &me = getMe<VectorObject>()->_vector;
-	const float sine = Math::Vector3d::crossProduct(me, v).getMagnitude(), cosine = Math::Vector3d::dotProduct(me, v);
+	const float sine = crossProduct(me, v).getMagnitude(), cosine = dotProduct(me, v);
 	g_lingo->push(Datum(sine == 0 && cosine == 0 ? 90.0 : (double)Math::rad2deg(atan2f(sine, cosine))));	// One of them has no length
 }
 
@@ -1217,13 +1393,17 @@ static void m_transformIdentity(int nargs) {
 }
 
 static void m_transformInvert(int nargs) {
-	getMe<TransformObject>()->matrix().inverse();
+	invertMatrix(getMe<TransformObject>()->matrix());
 	g_lingo->pushVoid();
 }
 
 static void m_transformInverse(int nargs) {
 	Math::Matrix4 matrix = getMe<TransformObject>()->matrix();
-	matrix.inverse();
+	const Math::Vector3d back = -getColumn(matrix, 3);
+	invertMatrix(matrix);
+	// Unlike in invert(), the sum for x is only rounded at the end
+	const float x = matrix(0, 0) * back.x(), y = matrix(0, 1) * back.y(), z = matrix(0, 2) * back.z();
+	matrix(0, 3) = (double)x + y + z;
 	g_lingo->push(Datum(new TransformObject(matrix)));
 }
 
@@ -1244,7 +1424,7 @@ template<GetMatrixFunc func>
 static void m_transformApply(int nargs) {
 	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
 	if (func(popArgs(nargs), matrix))
-		me = matrix * me;
+		me = multiplied(matrix, me);
 	g_lingo->pushVoid();
 }
 
@@ -1253,8 +1433,60 @@ template<GetMatrixFunc func>
 static void m_transformPreApply(int nargs) {
 	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
 	if (func(popArgs(nargs), matrix))
-		me = me * matrix;
+		me = multiplied(me, matrix);
 	g_lingo->pushVoid();
+}
+
+static void m_transformPreTranslate(int nargs) {
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	if (getTranslation(popArgs(nargs), matrix)) {
+		// The sum for x is only rounded at the end
+		const double x = (double)me(0, 0) * matrix(0, 3), y = (double)me(0, 1) * matrix(1, 3);
+		const float z = me(0, 2) * matrix(2, 3), sum = x + y + z + me(0, 3);
+		me = multiplied(me, matrix);
+		me(0, 3) = sum;
+	}
+
+	g_lingo->pushVoid();
+}
+
+// The three angles are applied one after the other, each time everything is rounded
+template<bool isOwnSpace>
+static void m_transformRotate(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	g_lingo->pushVoid();
+	if (args.size() == 3 && toVector(args[0])) {
+		if (getRotation(args, matrix))
+			me = isOwnSpace ? multiplied(me, matrix) : multiplied(matrix, me);
+		return;
+	}
+
+	Math::Vector3d angles;
+	if (!getVector(args, angles))
+		return;
+
+	for (int i = 0; i < 3; i++) {
+		const int axis = isOwnSpace ? 2 - i : i, a = (axis + 1) % 3, b = (axis + 2) % 3;
+		const float angle = angles.getValue(axis) * (double)(float)(M_PI / 180);
+		matrix = Math::Matrix4();
+		matrix(a, a) = matrix(b, b) = cos((double)angle);
+		matrix(b, a) = sin((double)angle);
+		matrix(a, b) = -matrix(b, a);
+
+		if (isOwnSpace) {
+			me = multiplied(me, matrix);
+			continue;
+		}
+
+		const Math::Matrix4 old = me;
+		for (int col = 0; col < 4; col++) {
+			Math::Vector3d column = transformed(matrix, getColumn(old, col));
+			if (i == 0 && col == 0)
+				column = getColumn(multiplied(matrix, old), 0);
+			setColumn(me, col, column);
+		}
+	}
 }
 
 // The result has no scale
@@ -1798,10 +2030,10 @@ static const MethodProto transformMethods[] = {
 	{ "invert",				m_transformInvert,						0, 0, 850 },
 	{ "multiply",			m_transformApply<getOtherTransform>,	1, 1, 850 },
 	{ "preMultiply",		m_transformPreApply<getOtherTransform>,	1, 1, 850 },
-	{ "preRotate",			m_transformPreApply<getRotation>,		1, 3, 850 },
+	{ "preRotate",			m_transformRotate<true>,				1, 3, 850 },
 	{ "preScale",			m_transformPreApply<getScale>,			1, 3, 850 },
-	{ "preTranslate",		m_transformPreApply<getTranslation>,	1, 3, 850 },
-	{ "rotate",				m_transformApply<getRotation>,			1, 3, 850 },
+	{ "preTranslate",		m_transformPreTranslate,				1, 3, 850 },
+	{ "rotate",				m_transformRotate<false>,				1, 3, 850 },
 	{ "scale",				m_transformApply<getScale>,				1, 3, 850 },
 	{ "setAt",				m_transformSetAt,						2, 2, 850 },
 	{ "setaProp",			m_setProp,								2, 2, 850 },

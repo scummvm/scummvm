@@ -297,6 +297,14 @@ Common::Array<Datum> popArgs(int nargs);
 // The method setProp(#name, value) of an object
 void m_setProp(int nargs);
 
+Math::Vector3d getMatrixScale(const Math::Matrix4 &matrix);
+// In degrees
+float getAxisAngle(const Math::Matrix4 &matrix, Math::Vector3d &axis);
+// Keeps the position and the scale
+void setRotation(Math::Matrix4 &matrix, const Math::Vector3d &axis, float degrees);
+// The tiny angles the rounding left between the axes. Director does it for each node it shows.
+void removeShear(Math::Matrix4 &matrix);
+
 // The arguments of translate(), rotate() and scale() as a matrix. They are three
 // numbers or a vector, and also a point, an axis and an angle for rotate().
 bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
