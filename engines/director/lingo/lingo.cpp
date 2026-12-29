@@ -1872,6 +1872,10 @@ uint32 Datum::compareTo(const Datum &d) const {
 			return kCompareGreater | kCompareGreaterEqual;
 		}
 	} else if (alignType == STRING || alignType == SYMBOL) {
+		// Two spellings of a symbol are the same symbol
+		if (type == SYMBOL && d.type == SYMBOL && asString().equalsIgnoreCase(d.asString()))
+			return kCompareEqual | kCompareLessEqual | kCompareGreaterEqual;
+
 		uint32 result = 0;
 		// Strings can be equal and less/greater than at the same time.
 		// Equality is determined by whether the characters

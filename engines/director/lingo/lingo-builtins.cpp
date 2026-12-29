@@ -1224,6 +1224,8 @@ static int compareSortOrder(const Datum &d1, const Datum &d2) {
 	};
 
 	if (isPlain(d1) && isPlain(d2)) {
+		if (d1.type == SYMBOL && d2.type == SYMBOL)
+			return LC::compareOrder(d1, d2);
 		if (!d1.isNumeric() || !d2.isNumeric())
 			return compareStringOrder(d1.asString(), d2.asString());
 
