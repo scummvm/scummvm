@@ -724,7 +724,7 @@ static bool popBits(int nargs, uint32 *bits) {
 	for (int i = nargs - 1; i >= 0; i--) {
 		Datum d = g_lingo->pop();
 		if (d.type == FLOAT)
-			bits[i] = (uint32)(int64)d.u.f;
+			bits[i] = Datum::floatToInt(d.u.f);
 		else if (d.type == INT)
 			bits[i] = d.u.i;
 		else
@@ -874,11 +874,11 @@ void LB::b_integer(int nargs) {
 	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
 			if (g_director->getPlatform() == Common::kPlatformWindows)
-				res = (int)(d.u.f + 0.5);       // Yes, +0.5 even for negative numbers
+				res = Datum::floatToInt(d.u.f + 0.5);	// Yes, +0.5 even for negative numbers
 			else
-				res = (int)nearbyint(d.u.f);    // Halves go to the even number
+				res = Datum::floatToInt(nearbyint(d.u.f));	// Halves go to the even number
 		} else {
-			res = (int)round(d.u.f);
+			res = Datum::floatToInt(round(d.u.f));
 		}
 	} else if (d.type == STRING) {
 		const int version = g_director->getVersion();

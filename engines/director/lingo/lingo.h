@@ -175,6 +175,7 @@ struct Datum {	/* interpreter stack type */
 	Datum eval() const;
 	double asFloat() const;
 	int asInt() const;
+	static int floatToInt(double value);
 	Common::String asString(bool printonly = false) const;
 	CastMemberID asMemberID(CastType castType = kCastTypeAny, int castLib = 0) const;
 	Common::Point asPoint() const;

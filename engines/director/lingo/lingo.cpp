@@ -1258,6 +1258,13 @@ Datum Datum::eval() const {
 	return Datum(*this);
 }
 
+int Datum::floatToInt(double value) {
+	// Numbers out of range lose their upper bits, D12 does not know them at all
+	if (g_director->getVersion() >= 1200)
+		return value > -2147483649.0 && value < 2147483648.0 ? (int)value : (int)0x80000000;
+	return fabs(value) < 9223372036854775808.0 ? (int)(uint32)(int64)value : 0;
+}
+
 int Datum::asInt() const {
 	int res = 0;
 
@@ -1286,9 +1293,9 @@ int Datum::asInt() const {
 	case FLOAT:
 		// D4 to D6 cut the fraction
 		if (g_director->getVersion() < 400 || g_director->getVersion() >= 700) {
-			res = round(u.f);
+			res = floatToInt(round(u.f));
 		} else {
-			res = (int)u.f;
+			res = floatToInt(u.f);
 		}
 		break;
 	default:
