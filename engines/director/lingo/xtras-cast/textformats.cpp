@@ -1682,14 +1682,31 @@ static bool isHTMLFile(const Common::String &text) {
 	}
 }
 
+// Since D11 a file is UTF-8 if all of its characters are. One which is not complete at the end is always left out
+static Common::U32String decodeFile(Common::String text) {
+	if (g_director->getVersion() < 1100 || text.empty())
+		return Common::U32String(text, g_director->getPlatformEncoding());
+
+	uint pos = text.size() - 1;
+	while (pos && ((byte)text[pos] & 0xC0) == 0x80)
+		pos--;
+	if (getUTF8Length(text[pos]) != text.size() - pos)
+		text = text.substr(0, pos);
+
+	const byte *data = (const byte *)text.c_str();
+	for (pos = 0; pos < text.size(); pos += getUTF8Length(data[pos]))
+		if (!isUTF8Char(data + pos, text.size() - pos))
+			return Common::U32String(text, g_director->getPlatformEncoding());
+	return Common::U32String(text.hasPrefix("\xEF\xBB\xBF") ? text.substr(3) : text, Common::kUtf8);
+}
+
 // The contents decide on the format, not the name of the file
 void readFile(const Common::Array<byte> &data, Document &document) {
 	const Common::String text = data.empty() ? Common::String() : Common::String((const char *)data.data(), data.size());
-	const Common::CodePage encoding = g_director->getPlatformEncoding();
 	if (text.hasPrefix("{\\rtf")) {
 		RTFReader(text, document).read();
 	} else if (g_director->getVersion() >= 700 && isHTMLFile(text.substr(0, 1024))) {
-		HTMLReader(Common::U32String(text, encoding), document).read();
+		HTMLReader(decodeFile(text), document).read();
 	} else {
 		Common::String lines;
 		for (uint i = 0; i < text.size(); i++)
@@ -1698,7 +1715,7 @@ void readFile(const Common::Array<byte> &data, Document &document) {
 			else if (!i || text[i - 1] != '\r')
 				lines += '\r';
 
-		readPlainText(Common::U32String(lines, encoding), document);
+		readPlainText(decodeFile(lines), document);
 	}
 }
 
