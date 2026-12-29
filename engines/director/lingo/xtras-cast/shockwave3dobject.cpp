@@ -3395,6 +3395,11 @@ static bool checkNode() {
 	return false;
 }
 
+// The commands which change a node also have a value, but only for models
+static void pushNodeResult() {
+	g_lingo->push(getMe()->isModel() ? Datum(0) : Datum());
+}
+
 // count(#child)
 static void m_count(int nargs) {
 	Datum prop = g_lingo->pop();
@@ -3492,7 +3497,7 @@ static void m_clone(int nargs) {
 
 static void m_pointAt(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	g_lingo->pushVoid();
+	pushNodeResult();
 	if (!checkNode())
 		return;
 
@@ -3509,7 +3514,10 @@ static void m_pointAt(int nargs) {
 template<bool (*func)(const Common::Array<Datum> &args, Math::Matrix4 &matrix)>
 static void m_move(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	g_lingo->pushVoid();
+	if (func == LingoValues::getRotation)
+		pushNodeResult();
+	else
+		g_lingo->pushVoid();
 	if (!checkNode())
 		return;
 
@@ -3527,7 +3535,7 @@ static void m_move(int nargs) {
 
 static void m_scale(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	g_lingo->pushVoid();
+	pushNodeResult();
 	if (!checkNode())
 		return;
 
@@ -3555,7 +3563,7 @@ static bool checkPlayer() {
 template<bool isPlay>
 static void m_play(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 	if (!checkPlayer())
 		return;
 
@@ -3617,19 +3625,19 @@ static void m_play(int nargs) {
 static void m_playNext(int nargs) {
 	if (checkPlayer())
 		getMe()->player().removeFirst(getMe()->node().transform);
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 static void m_pause(int nargs) {
 	if (checkPlayer())
 		getMe()->player().playing = false;
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 static void m_removeLast(int nargs) {
 	if (checkPlayer())
 		getMe()->player().removeLast();
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 // addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform, #collision, #sds, #inker or #toon), returns if the list of modifiers was changed
@@ -3701,7 +3709,7 @@ static void m_changeModifier(int nargs) {
 // addChild(node, #preserveWorld or #preserveParent), which transform of the child stays
 static void m_addChild(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	g_lingo->pushVoid();
+	pushNodeResult();
 	if (!checkNode())
 		return;
 
@@ -3733,13 +3741,13 @@ static void m_addChild(int nargs) {
 static void m_addToWorld(int nargs) {
 	if (checkNode() && !getMe()->world().isInWorld(getMe()->node()))
 		getMe()->world().setParent(getMe()->node(), "World");
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(1));
 }
 
 static void m_removeFromWorld(int nargs) {
 	if (checkNode() && getMe()->world().isInWorld(getMe()->node()))
 		getMe()->world().setParent(getMe()->node(), Common::String());
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(1));
 }
 
 // Finding models
@@ -3993,7 +4001,7 @@ static void m_build(int nargs) {
 	g_lingo->dropStack(nargs);
 	if (!getMe()->buildMesh())
 		g_lingo->lingoError("build: Handler not defined for %s", getMe()->asString().c_str());
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 // generateNormals(#flat) or #smooth
@@ -4003,7 +4011,7 @@ static void m_generateNormals(int nargs) {
 	const bool isFlat = style.type == SYMBOL && style.u.s->equalsIgnoreCase("flat");
 	if ((!isSmooth && !isFlat) || !getMe()->generateNormals(isSmooth))
 		g_lingo->lingoError("generateNormals: Handler not found in object");
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 // camera.addOverlay(texture, point(10, 20), rotation)

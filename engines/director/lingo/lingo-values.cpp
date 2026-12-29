@@ -1319,13 +1319,14 @@ static void m_vectorSetAt(int nargs) {
 	int index;
 	if (getIndex(d, 3, index))
 		getMe<VectorObject>()->set(index, value.asFloat());
-	g_lingo->pushVoid();
+
+	g_lingo->push(Datum(0));
 }
 
 static void m_vectorNormalize(int nargs) {
 	VectorObject *me = getMe<VectorObject>();
 	me->set(normalized(me->_vector));
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 static void m_vectorLength(int nargs) {
@@ -1384,17 +1385,18 @@ static void m_transformSetAt(int nargs) {
 	int index;
 	if (getIndex(d, 16, index))
 		getMe<TransformObject>()->matrix()(index % 4, index / 4) = value.asFloat();
-	g_lingo->pushVoid();
+
+	g_lingo->push(Datum(0));
 }
 
 static void m_transformIdentity(int nargs) {
 	getMe<TransformObject>()->matrix() = Math::Matrix4();
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(1));
 }
 
 static void m_transformInvert(int nargs) {
 	invertMatrix(getMe<TransformObject>()->matrix());
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 }
 
 static void m_transformInverse(int nargs) {
@@ -1425,7 +1427,7 @@ static void m_transformApply(int nargs) {
 	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
 	if (func(popArgs(nargs), matrix))
 		me = multiplied(matrix, me);
-	g_lingo->pushVoid();
+	g_lingo->push(func == getScale ? Datum() : Datum(1));
 }
 
 // In the space of the object itself
@@ -1434,7 +1436,7 @@ static void m_transformPreApply(int nargs) {
 	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
 	if (func(popArgs(nargs), matrix))
 		me = multiplied(me, matrix);
-	g_lingo->pushVoid();
+	g_lingo->push(func == getScale ? Datum() : Datum(1));
 }
 
 static void m_transformPreTranslate(int nargs) {
@@ -1447,7 +1449,7 @@ static void m_transformPreTranslate(int nargs) {
 		me(0, 3) = sum;
 	}
 
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(1));
 }
 
 // The three angles are applied one after the other, each time everything is rounded
@@ -1455,7 +1457,7 @@ template<bool isOwnSpace>
 static void m_transformRotate(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(0));
 	if (args.size() == 3 && toVector(args[0])) {
 		if (getRotation(args, matrix))
 			me = isOwnSpace ? multiplied(me, matrix) : multiplied(matrix, me);
@@ -1519,7 +1521,7 @@ static void m_transformInterpolateTo(int nargs) {
 	Math::Matrix4 result;
 	if (interpolate(popArgs(nargs), result))
 		getMe<TransformObject>()->matrix() = result;
-	g_lingo->pushVoid();
+	g_lingo->push(Datum(1));
 }
 
 // The coordinates of a point or a rect, or as many numbers. They are removed from the arguments.
