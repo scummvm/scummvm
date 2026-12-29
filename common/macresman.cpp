@@ -589,6 +589,7 @@ bool MacResManager::exists(const Path &fileName) {
 	File tempFile;
 	if (tempFile.open(fileName.append(".bin")) && isMacBinary(tempFile))
 		return true;
+	tempFile.close();
 
 	// Check if we have an AppleDouble file
 	if (tempFile.open(constructAppleDoubleName(fileName)) && tempFile.readUint32BE() == 0x00051607)
