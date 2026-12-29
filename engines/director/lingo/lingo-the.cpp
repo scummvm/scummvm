@@ -662,7 +662,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheInlineImeEnabled:
 		// These have no effect here
 		d = _settings.getValOrDefault(entity, entity != kTheAllowTransportControl && entity != kTheDisableImagingTransformation &&
-			(entity != kTheInlineImeEnabled || g_director->getVersion() >= 1150));
+			(entity != kTheInlineImeEnabled || g_director->getVersion() >= 1100));
 		break;
 
 	case kTheBgStageColor:
