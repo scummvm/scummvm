@@ -780,19 +780,6 @@ bool RIFXArchive::openStream(Common::SeekableReadStream *stream, uint32 startOff
 		delete keyStream;
 	}
 
-	// Parse the CAS* for each library, if present
-	uint32 casTag = MKTAG('C', 'A', 'S', '*');
-	if (_keyData.contains(casTag)) {
-		for (auto &it : _keyData[casTag]) {
-			for (auto &jt : it._value) {
-				if (Common::SeekableReadStreamEndian *casStream = getResource(casTag, jt)) {
-					readCast(*casStream, it._key);
-					delete casStream;
-				}
-			}
-		}
-	}
-
 	return true;
 }
 
@@ -1066,25 +1053,32 @@ bool RIFXArchive::readAfterburnerMap(Common::SeekableReadStreamEndian &stream, u
 	return true;
 }
 
-void RIFXArchive::readCast(Common::SeekableReadStreamEndian &casStream, uint32 libResourceId) {
-	int castTag = MKTAG('C', 'A', 'S', 't');
+Common::Array<uint32> RIFXArchive::getCastList(uint32 libResourceId) {
+	Common::Array<uint32> result;
+	const uint32 casTag = MKTAG('C', 'A', 'S', '*');
+	if (!_keyData.contains(casTag) || !_keyData[casTag].contains(libResourceId))
+		return result;
 
-	uint casSize = casStream.size() / 4;
+	for (auto &it : _keyData[casTag][libResourceId]) {
+		if (Common::SeekableReadStreamEndian *casStream = getResource(casTag, it)) {
+			const uint casSize = casStream->size() / 4;
+			debugCN(2, kDebugLoading, "CAS*: libResourceId %d, %d members [", libResourceId, casSize);
+			if (result.size() < casSize)
+				result.resize(casSize);
 
-	debugCN(2, kDebugLoading, "CAS*: libResourceId %d, %d members [", libResourceId, casSize);
+			for (uint i = 0; i < casSize; i++) {
+				const uint32 castIndex = casStream->readUint32BE();
+				debugCN(2, kDebugLoading, "%d ", castIndex);
+				if (castIndex)
+					result[i] = castIndex;
+			}
 
-	for (uint i = 0; i < casSize; i++) {
-		uint32 castIndex = casStream.readUint32BE();
-		debugCN(2, kDebugLoading, "%d ", castIndex);
-
-		if (castIndex == 0) {
-			continue;
+			debugC(2, kDebugLoading, "]");
+			delete casStream;
 		}
-		Resource &res = _types[castTag][castIndex];
-		res.castId = i;
-		res.libResourceId = libResourceId;
 	}
-	debugC(2, kDebugLoading, "]");
+
+	return result;
 }
 
 void RIFXArchive::readKeyTable(Common::SeekableReadStreamEndian &keyStream) {

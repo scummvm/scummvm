@@ -1028,27 +1028,25 @@ void Cast::loadCast() {
 		}
 	}
 
-	Common::Array<uint32> cast = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', 't'));
 	if (!_loadedCast)
 		_loadedCast = new Common::HashMap<int, CastMember *>();
 
 	const uint32 libResourceId = getFileLibResourceId();
+	const Common::Array<uint32> cast = _castArchive->getCastList(libResourceId);
 
 	if (cast.size() > 0) {
 		debugC(2, kDebugLoading, "****** Loading CASt resources for libId %d (%s), resourceId %d", _castLibID, _castName.c_str(), libResourceId);
 
 		int idx = 0;
 
-		for (auto &iterator : cast) {
-			Resource res = _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', 't'), iterator);
-			// Only load cast members which belong to the requested library ID.
-			if (res.libResourceId != libResourceId) {
-				debugC(5, kDebugLoading, "SKIPPED - CASt: resource %d, castId %d, libResourceId %d", iterator, res.castId, res.libResourceId);
+		for (uint castId = 0; castId < cast.size(); castId++) {
+			if (!cast[castId] || !_castArchive->hasResource(MKTAG('C', 'A', 'S', 't'), cast[castId]))
 				continue;
-			}
-			debugC(2, kDebugLoading, "CASt: resource %d, castId %d, libResourceId %d", iterator, res.castId, res.libResourceId);
-			Common::SeekableReadStreamEndian *stream = _castArchive->getResource(MKTAG('C', 'A', 'S', 't'), iterator);
-			loadCastData(*stream, res.castId, &res);
+
+			Resource res = _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', 't'), cast[castId]);
+			debugC(2, kDebugLoading, "CASt: resource %d, castId %d, libResourceId %d", cast[castId], castId, libResourceId);
+			Common::SeekableReadStreamEndian *stream = _castArchive->getResource(MKTAG('C', 'A', 'S', 't'), cast[castId]);
+			loadCastData(*stream, castId, &res);
 			delete stream;
 
 			if (debugChannelSet(-1, kDebugFewFramesOnly) && idx++ > 0 && !(idx % 200))

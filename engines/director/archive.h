@@ -47,7 +47,6 @@ struct Resource {
 	uint32 size;
 	uint32 uncompSize;
 	uint32 compressionType;
-	uint32 castId;
 	uint32 libResourceId;
 	uint32 tag;
 	uint16 flags;
@@ -64,7 +63,6 @@ struct Resource {
 		size = original->size;
 		uncompSize = original->uncompSize;
 		compressionType = original->compressionType;
-		castId = original->castId;
 		libResourceId = original->libResourceId;
 		tag = original->tag;
 		flags = original->flags;
@@ -135,6 +133,8 @@ public:
 
 	Common::Array<uint32> getResourceTypeList() const;
 	Common::Array<uint32> getResourceIDList(uint32 type) const;
+	// The 'CASt' resources of a cast by member, 0 for an empty one. The file may still have lists of deleted casts
+	virtual Common::Array<uint32> getCastList(uint32 libResourceId) { return Common::Array<uint32>(); }
 	bool _isBigEndian;
 	static uint32 convertTagToUppercase(uint32 tag);
 
@@ -215,6 +215,7 @@ public:
 	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id) override;
 	virtual Common::SeekableReadStreamEndian *getResource(uint32 tag, uint32 id, bool fileEndianness);
 	Resource getResourceDetail(uint32 tag, uint32 id) override;
+	Common::Array<uint32> getCastList(uint32 libResourceId) override;
 	Common::String formatArchiveInfo() override;
 
 private:
@@ -228,7 +229,6 @@ private:
 
 	bool readMemoryMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset, Common::SeekableMemoryWriteStream *dumpStream, uint32 movieStartOffset);
 	bool readAfterburnerMap(Common::SeekableReadStreamEndian &stream, uint32 moreOffset);
-	void readCast(Common::SeekableReadStreamEndian &casStream, uint32 libResourceId);
 	void readKeyTable(Common::SeekableReadStreamEndian &keyStream);
 
 	/* Memory Map data to save the file */
