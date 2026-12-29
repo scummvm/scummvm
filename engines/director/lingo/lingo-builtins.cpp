@@ -821,6 +821,49 @@ bool LB::isSymbolChar(Common::u32char_type_t c) {
 	return c >= 0xc0 && c != 0xd7 && c != 0xf7 && c != 0x192 && (c < 0x2b0 || c > 0x36f) && (c < 0x2000 || c > 0x3040);
 }
 
+// The next word as in a script: behind white space, a sign is a word on its own
+static Common::U32String scanWord(const Common::U32String &text, uint &pos) {
+	while (pos < text.size() && text[pos] <= ' ' && text[pos] != '\r')
+		pos++;
+	const uint start = pos;
+	const uint32 first = start < text.size() ? text[start] : '\r';
+	const uint32 second = start + 1 < text.size() ? text[start + 1] : 0;
+	if (first == '\r' || (first == '-' && second == '-'))
+		return Common::U32String();
+
+	pos++;
+
+	if (LB::isSymbolChar(first) || (first == '.' && Common::isDigit(second))) {
+		for (; pos < text.size(); pos++) {
+			const uint32 c = text[pos], last = text[pos - 1];
+			const bool isDecimalPoint = c == '.' && !(pos + 1 < text.size() && text[pos + 1] == '.');
+			const bool isExponent = (c == '-' || c == '+') && (last == 'e' || (last == 'E' && g_director->getVersion() < 1100));
+			if (!LB::isSymbolChar(c) && !(Common::isDigit(first) && (isDecimalPoint || isExponent)))
+				break;
+		}
+	} else if (first == '.' && second == '.') {
+		pos++;
+	}
+
+	return text.substr(start, pos - start);
+}
+
+// Texts of digits, which can be too large
+static int digitsToInt(const Common::U32String &digits, bool isNegative) {
+	uint32 result = 0;
+	for (uint i = 0; i < digits.size(); i++) {
+		const uint32 digit = digits[i] - '0';
+		if (g_director->getVersion() >= 1100 && result > (0x7fffffff - digit) / 10) {
+			result = 0x7fffffff;
+			break;
+		}
+
+		result = result * 10 + digit;
+	}
+
+	return (int)(isNegative ? 0 - result : result);
+}
+
 void LB::b_integer(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res;
@@ -838,26 +881,38 @@ void LB::b_integer(int nargs) {
 			res = (int)round(d.u.f);
 		}
 	} else if (d.type == STRING) {
-		Common::String src = d.asString();
-		if (!g_lingo->_romanLingo && g_director->getVersion() < 1100) {
-			Common::U32String digits = src.decode(Common::kUtf8);
-			for (uint i = 0; i < digits.size(); i++)
-				digits.setChar(foldFullWidth(digits[i]), i);
-			src = digits.encode(Common::kUtf8);
+		const int version = g_director->getVersion();
+		Common::U32String src(d.asString(), Common::kUtf8);
+		if (!g_lingo->_romanLingo && version < 1100) {
+			for (uint i = 0; i < src.size(); i++)
+				src.setChar(foldFullWidth(src[i]), i);
 		}
 
-		char *endPtr = nullptr;
-		int result = (int)strtol(src.c_str(), &endPtr, 10);
+		if (version >= 850) {
+			uint pos = 0;
+			Common::U32String word = scanWord(src, pos);
+			const bool isNegative = word == Common::U32String("-");
+			if (isNegative)
+				word = scanWord(src, pos);
 
-		// The number can end before every character which is not a letter, a digit, an underscore or a full stop.
-		// D4 does not know the letters with accents, and D4 for Windows does not take a hyphen
-		const Common::U32String rest(endPtr, Common::kUtf8);
-		const Common::u32char_type_t next = rest.empty() ? 0 : rest[0];
-		const int version = g_director->getVersion();
-		const bool isLetter = next < 0x80 || version >= 500 ? isSymbolChar(next) : false;
-		const bool isHyphen = next == '-' && version < 500 && g_director->getPlatform() == Common::kPlatformWindows;
-		if (endPtr != src.c_str() && !isLetter && !isHyphen && next != '.') {
-			res = result;
+			bool isNumber = !src.empty();
+			for (uint i = 0; i < word.size(); i++)
+				isNumber = isNumber && Common::isDigit(word[i]);
+			if (isNumber)
+				res = digitsToInt(word, isNegative);
+		} else {
+			const Common::String text = src.encode(Common::kUtf8);
+			char *endPtr = nullptr;
+			int result = (int)strtol(text.c_str(), &endPtr, 10);
+
+			// The number can end before every character which is not a letter, a digit, an underscore or a full stop.
+			// D4 does not know the letters with accents, and D4 for Windows does not take a hyphen
+			const Common::U32String rest(endPtr, Common::kUtf8);
+			const Common::u32char_type_t next = rest.empty() ? 0 : rest[0];
+			const bool isLetter = next < 0x80 || version >= 500 ? LB::isSymbolChar(next) : false;
+			const bool isHyphen = next == '-' && version < 500 && g_director->getPlatform() == Common::kPlatformWindows;
+			if (endPtr != text.c_str() && !isLetter && !isHyphen && next != '.')
+				res = result;
 		}
 	} else {
 		res = d.asInt();
@@ -3705,33 +3760,8 @@ void LB::b_symbol(int nargs) {
 	case STRING:
 		{
 			Common::U32String payload(d.asString(), Common::kUtf8);
-
-			// The first word as in a script: behind white space, a sign is a word on its own
-			uint start = 0;
-			while (start < payload.size() && payload[start] <= ' ' && payload[start] != '\r')
-				start++;
-			payload = payload.substr(start);
-
-			if (payload.empty() || payload[0] == '\r' || (payload.size() > 1 && payload[0] == '-' && payload[1] == '-')) {
-				payload.clear();
-			} else {
-				const bool isNumber = Common::isDigit(payload[0]);
-				const uint32 second = payload.size() > 1 ? payload[1] : 0;
-				uint end = 1;
-				if (isSymbolChar(payload[0]) || (payload[0] == '.' && Common::isDigit(second))) {
-					for (; end < payload.size(); end++) {
-						const uint32 c = payload[end];
-						const bool isDecimalPoint = c == '.' && !(end + 1 < payload.size() && payload[end + 1] == '.');
-						const bool isExponent = (c == '-' || c == '+') && (payload[end - 1] == 'e' || payload[end - 1] == 'E');
-						if (!isSymbolChar(c) && !(isNumber && (isDecimalPoint || isExponent)))
-							break;
-					}
-				} else if (payload[0] == '.' && second == '.') {
-					end = 2;
-				}
-
-				payload = payload.substr(0, end);
-			}
+			uint pos = 0;
+			payload = scanWord(payload, pos);
 
 			Datum result(payload.encode(Common::kUtf8));
 			result.type = SYMBOL;
