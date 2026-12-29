@@ -1977,12 +1977,15 @@ static void m_makeRigidBody(int nargs) {
 	const W3DModelResource *resource = isValid ? world->models->getModelResource(*world->models->_nodes[node]) : nullptr;
 	if (resource && resource->hasMeshDeform) {
 		HavokBodyPtr body(new HavokBody());
+		body->isHavok = true;
+
 		if (!body->setModel(*world->models, world->models->_nodes[node], type, false, world->scale)) {
 			// It has no meshes
 		} else if (isConvex && type != PhysicsShape::kSphere && body->shape->isFlat) {
 			fail("Invalid parameter");
 		} else {
 			PhysicsBody part;
+			part.isHavok = true;
 			if (!isFixed && !isConvex && part.setModel(*world->models, world->models->_nodes[node], PhysicsShape::kConcave, false, world->scale))
 				body->addPart(part.shape);
 
@@ -1994,6 +1997,8 @@ static void m_makeRigidBody(int nargs) {
 			body->isFixed = isFixed;
 			if (!isFixed)
 				body->setHavokMass({ body->parts.empty() ? body->shape : body->parts[0]->shape }, { (float)mass });
+
+			body->place(body->position, body->rotation);
 			body->friction = 0.5f;
 			body->restitution = 0.2f;
 

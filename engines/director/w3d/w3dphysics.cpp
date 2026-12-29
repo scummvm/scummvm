@@ -21,6 +21,8 @@
 
 #include "common/algorithm.h"
 
+#include "director/director.h"
+#include "director/lingo/lingo-values.h"
 #include "director/w3d/w3dcontacts.h"
 #include "director/w3d/w3dphysics.h"
 
@@ -57,6 +59,32 @@ static Vec scaled(const Vec &v, double scale) {
 
 static Vec scaled(const Vec &v, const Vec &scale) {
 	return Vec(v.x() * scale.x(), v.y() * scale.y(), v.z() * scale.z());
+}
+
+// The scale is the one which Lingo sees as well
+static W3DPose getPose(const W3DWorld &world, const W3DNode &node) {
+	W3DPose pose = W3DPose::fromMatrix(world.getWorldTransform(node));
+	for (int i = 0; i < 3; i++)
+		if (fabsf(pose.scale.getValue(i) - 1) < 0.0001f)
+			pose.scale.setValue(i, 1);
+	return pose;
+}
+
+// Havok gets them in the way Lingo does
+static W3DPose getHavokPose(const W3DWorld &world, const W3DNode &node) {
+	const Math::Matrix4 transform = world.getWorldTransform(node);
+	W3DPose pose;
+	pose.position = transform.getPosition();
+	pose.scale = LingoValues::getMatrixScale(transform);
+
+	Vec axis;
+	const float angle = (double)LingoValues::getAxisAngle(transform, axis) * (float)M_PI * (1 / 180.0f);
+	const double part = sin(angle * 0.5);
+	const float w = cos(angle * 0.5), x = part * axis.x(), y = part * axis.y(), z = part * axis.z();
+	const double length = sqrt((double)z * z + (double)y * y + (double)x * x + (double)w * w);
+	pose.rotation = Math::Quaternion(1 / length * x, 1 / length * y, 1 / length * z, w / length);
+
+	return pose;
 }
 
 static Vec product(const Math::Matrix3 &m, const Vec &v) {
@@ -1089,8 +1117,10 @@ void PhysicsBody::setHavokMass(const Common::Array<Common::SharedPtr<PhysicsShap
 
 		centers.push_back(middle);
 		tensors.push_back(tensor);
-		const Vec weighted = middle * partMass;
-		sum += weighted;
+
+		// The last product is not rounded
+		const float weightedX = (double)middle.x() * partMass, weightedY = (double)middle.y() * partMass;
+		sum = Vec(weightedX + sum.x(), weightedY + sum.y(), (double)middle.z() * partMass + sum.z());
 		mass += partMass;
 	}
 
@@ -1175,7 +1205,7 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 	if (index < 0)
 		return false;
 
-	const W3DPose pose = W3DPose::fromMatrix(world.getWorldTransform(*node));
+	const W3DPose pose = isHavok ? getHavokPose(world, *node) : getPose(world, *node);
 	Common::Array<Vec> triangles;
 	for (auto &mesh : world._modelResources[index]->meshes) {
 		const Common::Array<Vec> positions = node->bonesPlayer.getPositions(mesh);
@@ -1199,10 +1229,15 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 }
 
 void PhysicsBody::setHavokShape(const W3DWorld &world, double scale) {
-	const Vec modelScale = W3DPose::fromMatrix(world.getWorldTransform(*model)).scale;
+	const Vec modelScale = getHavokPose(world, *model).scale;
 	Common::Array<Vec> points;
+	Common::Array<uint> triangles;
 	Vec sum;
 	for (auto &mesh : world._modelResources[W3DWorld::find(world._modelResources, model->resource, model->resourceIndex)]->meshes) {
+		for (auto &face : mesh.faces)
+			for (uint vertex : face.vertices)
+				triangles.push_back(points.size() + vertex);
+
 		for (auto &it : model->bonesPlayer.getPositions(mesh)) {
 			const double z = (double)it.z() * modelScale.z() * scale;	// Not rounded in between
 			points.push_back(scaled(scaled(it, modelScale), scale));
@@ -1215,13 +1250,15 @@ void PhysicsBody::setHavokShape(const W3DWorld &world, double scale) {
 		const double part = 1.0 / points.size();
 		shape->setSphere(points, Vec(part * sum.x(), part * sum.y(), part * sum.z()));
 		setShape(shape);
-	} else if (shape->type != PhysicsShape::kConcave) {
+	} else if (parts.empty() && shape->type != PhysicsShape::kConcave) {
 		shape->setHavokSupports(points);
+	} else {
+		(parts.empty() ? shape : parts[0]->shape)->setSupports(points, triangles);
 	}
 }
 
 void PhysicsBody::updateModel(const W3DWorld &world, double scale) const {
-	W3DPose pose = W3DPose::fromMatrix(world.getWorldTransform(*model));
+	W3DPose pose = getPose(world, *model);
 	pose.position = scaled(position, 1 / scale);
 	pose.rotation = rotation;
 
@@ -1230,6 +1267,22 @@ void PhysicsBody::updateModel(const W3DWorld &world, double scale) const {
 		toParent = world.getWorldTransform(*parent);
 		if (!toParent.inverse())
 			return;
+	}
+
+	if (isHavok && toParent == Math::Matrix4()) {
+		// In degrees, so there is less left of the angle than in the quaternion
+		const double angle = (float)(2 * acos((double)fabsf(rotation.w())));
+		const double part = 1 / (sqrt(1 - (double)rotation.w() * rotation.w()) * (rotation.w() < 0 ? -1 : 1));
+		Vec axis(0, 0, 1);
+		if (angle != 0) {
+			axis = Vec(part * rotation.x(), part * rotation.y(), part * rotation.z());
+			axis = scaled(axis, 1.0 / (float)sqrt(exactDot(axis, axis)));
+		}
+
+		model->transform.setPosition(pose.position);
+		LingoValues::setRotation(model->transform, axis, angle * 180.0 / (float)M_PI);
+		LingoValues::removeShear(model->transform);
+		return;
 	}
 
 	model->transform = toParent * pose.toMatrix();
@@ -1275,6 +1328,7 @@ void PhysicsBody::placeMassPoint(const Vec &point) {
 void PhysicsBody::place(const Vec &newPosition, const Math::Quaternion &newRotation) {
 	position = newPosition;
 	rotation = newRotation;
+	_hasFrame = false;	// Also if the position is the same, its center of mass can have another rounding
 	placeMassPoint(getMassPoint());	// Which gives the position another rounding
 }
 
