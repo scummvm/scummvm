@@ -1023,7 +1023,7 @@ void Process::objectIgnoreRegion() {
 	debug("objectIgnoreRegion: %s %d", objectName.c_str(), value);
 	auto object = _engine->getCurrentScreenObject(objectName);
 	if (object)
-		object->ignoreRegion(value > 0);
+		object->activeWhenMouseDisabled(value > 0);
 	else
 		warning("objectIgnoreRegion: object %s not found", objectName.c_str());
 }

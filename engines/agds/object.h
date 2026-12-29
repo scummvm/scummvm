@@ -95,7 +95,7 @@ private:
 	bool _alive;
 	bool _persistent;
 	bool _allowInitialise;
-	bool _ignoreRegion;
+	bool _activeWhenMouseDisabled;
 	int _version;
 
 private:
@@ -135,11 +135,11 @@ public:
 		return _persistent;
 	}
 
-	void ignoreRegion(bool ignoreRegion) {
-		_ignoreRegion = ignoreRegion;
+	void activeWhenMouseDisabled(bool active) {
+		_activeWhenMouseDisabled = active;
 	}
-	bool ignoreRegion() const {
-		return _ignoreRegion;
+	bool activeWhenMouseDisabled() const {
+		return _activeWhenMouseDisabled;
 	}
 
 	void readStringTable(unsigned resOffset, uint16 resCount);

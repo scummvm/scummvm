@@ -43,7 +43,7 @@ Object::Object(const Common::String &name, Common::SeekableReadStream &stream, i
 																							  _handlerBD(0), _handlerC1(0),
 																							  _alpha(255), _scale(100), _locked(0), _refCount(0), _alive(true),
 																							  _persistent(true), _allowInitialise(true),
-																							  _ignoreRegion(false), _version(version) {
+																							  _activeWhenMouseDisabled(false), _version(version) {
 	uint16 id = stream.readUint16LE();
 	debug("id: 0x%02x %u", id, id);
 
@@ -255,7 +255,7 @@ bool Object::pointIn(Common::Point pos) {
 	if (_trapRegion && _trapRegion->pointIn(pos))
 		return true;
 
-	if (!_ignoreRegion && _region && _region->pointIn(pos))
+	if (_region && _region->pointIn(pos))
 		return true;
 
 	return false;
