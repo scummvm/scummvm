@@ -146,6 +146,10 @@ public:
 	uint height() const { return _height; }
 };
 
+// First row of the text in a balloon (ADV.EXE at 0xc64a). The Amiga version puts
+// the baseline on row 12 (Adventure at 0x9ef4), 6 pixels below the font top
+static const int kDosTextTop = 4;
+static const int kAmigaTextTop = 12 - 6;
 
 class StringWriter_NS : public WrappedLineFormatter {
 	Parallaction_ns *_vm;
@@ -181,7 +185,8 @@ protected:
 			return;
 		}
 		uint16 rx = 10;
-		uint16 ry = 4 + _lines * _font->height();	// y
+		uint16 ry = _vm->getPlatform() == Common::kPlatformAmiga ? kAmigaTextTop : kDosTextTop;
+		ry += _lines * _font->height();
 
 		_font->setColor(_color);
 		_font->drawString(_surf, rx, ry, _line.c_str());

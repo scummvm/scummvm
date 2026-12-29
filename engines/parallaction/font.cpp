@@ -445,9 +445,11 @@ public:
 
 class AmigaFont : public Font {
 	Graphics::AmigaFont *_font;
+	uint16 _lineSpacing;
 
 public:
-	AmigaFont(Common::SeekableReadStream *stream = nullptr) {
+	AmigaFont(Common::SeekableReadStream *stream = nullptr, uint16 lineSpacing = 0) :
+		_lineSpacing(lineSpacing) {
 		_font = new Graphics::AmigaFont(stream);
 	}
 	~AmigaFont() override {
@@ -463,7 +465,7 @@ public:
 
 protected:
 	uint16 height() override {
-		return _font->getFontHeight();
+		return _font->getFontHeight() + _lineSpacing;
 	}
 };
 
@@ -484,9 +486,13 @@ Font *DosDisk_ns::createFont(const char *name, Cnv* cnv) {
 	return f;
 }
 
+// The lines of the balloons are 10 pixels apart (Adventure at 0x3b8e and
+// 0x9f62), 1 more than the height of the font
+static const uint16 kAmigaBalloonLineSpacing = 1;
+
 Font *AmigaDisk_ns::createFont(const char *name, Common::SeekableReadStream &stream) {
 	// TODO: implement AmigaLabelFont for labels
-	return new AmigaFont(&stream);
+	return new AmigaFont(&stream, scumm_stricmp(name, "comic") ? 0 : kAmigaBalloonLineSpacing);
 }
 
 Font *DosDisk_br::createFont(const char *name, Common::ReadStream &stream) {
