@@ -1778,12 +1778,17 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			return;
 		}
 
+		if (d.type == PICTUREREF && d.u.picture && !d.u.picture->_picture)
+			return;	// An empty thumbnail changes nothing
+
 		if (d.type == PICTUREREF && d.u.picture != nullptr) {
 			setPicture(*d.u.picture);
 			_pitch = _picture->_surface.pitch;
 			fitToPicture();
 			if (_sourceType == kCastPicture)
 				_regX = _regY = 0;
+		} else if (g_director->getVersion() >= 850) {
+			g_lingo->lingoError("Picture expected");
 		} else {
 			warning("BitmapCastMember::setField(): Wrong Datum type %d for kThePicture (or nullptr)", d.type);
 		}
