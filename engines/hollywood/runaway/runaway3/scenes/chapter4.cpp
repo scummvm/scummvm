@@ -68,7 +68,17 @@ void RunawayEngine::startChapter4() {
 	gabboDialogue();
 }
 
-void RunawayEngine::fanAction(Verb verb) {
+void RunawayEngine::fanAction(Verb verb, byte item) {
+	if (item) {
+		// The original flower and plans actions play unrelated inventory rows 16 and 17.
+		if (_restoredContent && item == kFlower)
+			inventoryLine(86, 0);
+		else if (_restoredContent && item == kPlans && _state.room == kKurgan)
+			inventoryLine(87, 0);
+		else
+			refuse();
+		return;
+	}
 	if (verb == kLook) {
 		const uint roll = _random.getRandomNumber(99);
 		inventoryLine(90, roll < 40 ? roll / 20 : 2 + (roll - 40) / 15);

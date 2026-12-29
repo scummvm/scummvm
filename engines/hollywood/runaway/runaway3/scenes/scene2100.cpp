@@ -289,10 +289,11 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 			refuse();
 		break;
 	case 1:
-		useOnMarcelo(item);
-		break;
 	case 22:
-		if (item == kBox || item == kElastics)
+		if (_restoredContent && item == kClips && !_state.flags[kMadeBraces] &&
+				_state.flags[kMarceloState] != kOffendedMarcelo)
+			say(57, 0);
+		else if (spot == 1 || item == kBox || item == kElastics)
 			useOnMarcelo(item);
 		else
 			refuse();
@@ -356,6 +357,12 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 		} else {
 			say(40, 1);
 		}
+		break;
+	case 26:
+		if (_restoredContent)
+			say(10, _random.getRandomNumber(2));
+		else
+			refuse();
 		break;
 	case 27:
 		if (item == kMachete)
@@ -461,8 +468,15 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 26:
 		if (look) {
-			say(8, !flags[kSeenMime] || roll < 35 ? 0 : roll < 65 ? 1 : 3);
-			flags[kSeenMime] = 1;
+			if (!flags[kSeenMime]) {
+				say(8, 0);
+				flags[kSeenMime] = 1;
+			} else if (_restoredContent && flags[kOfferedBox]) {
+				static const byte variants[] = {0, 1, 3, 4};
+				say(8, variants[roll / 25]);
+			} else {
+				say(8, roll < 35 ? 0 : roll < 65 ? 1 : 3);
+			}
 		} else {
 			say(79, !flags[kGuessedMovie] || roll < 35 ? 0 : roll < 65 ? 1 : 2);
 			flags[kGuessedMovie] = 1;
@@ -499,7 +513,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 			} else if (!hasItem(kMachete) || !flags[kRecreationState]) {
 				say(13, hasItem(kMachete));
 			} else if (flags[kAskedMickey]) {
-				say(13, 3);
+				say(13, _restoredContent && flags[kKnowsPill] ? 5 : 3);
 			} else {
 				say(13, flags[kSeenMachetePillow] && roll >= 60 ? 2 : 1);
 				flags[kSeenMachetePillow] = 1;

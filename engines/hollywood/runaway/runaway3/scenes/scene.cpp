@@ -897,15 +897,15 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 			inventoryLine(55, _random.getRandomBit());
 		return;
 	}
-	if (!item && isVentilationFan(_state.room, spot)) {
-		fanAction(verb);
-		return;
-	}
 	if (_state.room == kOffice)
 		_officeIdle = 0;
 	if (_bank == 2 && item == kKurganBody && !(_state.room == kOffice && spot == 2) && _state.room != kTelevision) {
 		inventoryLine(88, _state.flags[kTriedChecklist] ? _random.getRandomNumber(3) : 0);
 		_state.flags[kTriedChecklist] = 1;
+		return;
+	}
+	if (isVentilationFan(_state.room, spot)) {
+		fanAction(verb, item);
 		return;
 	}
 	switch (_state.room) {

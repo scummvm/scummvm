@@ -311,7 +311,7 @@ private:
 	void endAction(byte spot);
 
 	void startChapter4();
-	void fanAction(Verb verb);
+	void fanAction(Verb verb, byte item);
 	void showHospitalHints();
 	Hint chapter4Hint(uint topic);
 	bool gabboReturnDialogue();

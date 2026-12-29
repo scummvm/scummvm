@@ -368,7 +368,7 @@ void RunawayEngine::cemeteryEntranceAction(byte spot, Verb verb, byte item) {
 			} else {
 				_animation = 13;
 				_frame = 24;
-				say(8, 6 + _random.getRandomBit());
+				say(8, 6 + _random.getRandomNumber(_restoredContent ? 2 : 1));
 			}
 			animate(13, 24, 0);
 			walkTo(987, 246, 4);

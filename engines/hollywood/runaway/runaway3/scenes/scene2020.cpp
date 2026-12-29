@@ -438,7 +438,11 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 	case 16:
 		if (_demo || look) {
 			faceCorridorSpot(spot);
-			say(6, 0);
+			const uint variant = _restoredContent && flags[kRecreationState] ? _random.getRandomNumber(3) : 0;
+			// The group therapy remark continues the description of the room.
+			if (variant == 1)
+				say(6, 0);
+			say(6, variant);
 		} else {
 			walkTo(690, 454, 7);
 			enterRecreation(spot == 16);

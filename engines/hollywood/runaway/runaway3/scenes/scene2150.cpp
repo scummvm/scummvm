@@ -190,9 +190,12 @@ void RunawayEngine::talkToPalmer() {
 				palmerDismissal(false);
 				break;
 			}
-			if (topic != 25 && topic != 33)
-				reply(95, topic, topic == 30 ? kPalmerTherapyReason : 0, topic == 0 || topic == 20);
-			if (topic == 2 || topic == 13 || topic == 25 || topic == 33 || topic == 42)
+			if (topic == 25 || topic == 33 || topic == 43) {
+				questions.clear();
+				continue;
+			}
+			reply(95, topic, topic == 30 ? kPalmerTherapyReason : 0, topic == 0 || topic == 20);
+			if (topic == 2 || topic == 13 || topic == 42)
 				questions.clear();
 			else if (topic == 12)
 				accident = {{96, 0}, {96, 1}, {96, 2}, {96, 4}};
@@ -222,6 +225,8 @@ void RunawayEngine::talkToPalmer() {
 			break;
 		case 12:
 			questions = {{94, 40}, {94, 41}, {94, 42}};
+			if (_restoredContent)
+				questions.push_back({94, 43});
 			break;
 		case 15:
 			question = kPalmerWork;
@@ -274,7 +279,7 @@ void RunawayEngine::palmerReturnDialogue() {
 			say(83, variant, true);
 			if (variant == 20) {
 				say(82, 21);
-				say(83, 31, true);
+				say(83, _restoredContent ? 21 : 31, true);
 				flags[kCanGiveChips] = 1;
 			} else if (variant == 30) {
 				if (flags[kPalmerTopics] & kPalmerPayment)
