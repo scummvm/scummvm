@@ -786,7 +786,7 @@ void LB::b_float(int nargs) {
 		Common::String src = d.asString();
 		char *endPtr = nullptr;
 		double result = strtod(src.c_str(), &endPtr);
-		if (*endPtr == 0) {
+		if (*endPtr == 0 && !src.empty()) {
 			res = result;
 		} else {
 			// for some reason, float(str) will return str if it doesn't work
@@ -869,7 +869,8 @@ void LB::b_integer(int nargs) {
 	Datum res;
 
 	const ChannelObject *channel = d.type == OBJECT ? dynamic_cast<ChannelObject *>(d.u.obj) : nullptr;
-	if (channel) {
+	DateObject *date = d.type == OBJECT ? dynamic_cast<DateObject *>(d.u.obj) : nullptr;
+	if (channel && g_director->getVersion() >= 700) {
 		res = channel->_channelId;
 	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
@@ -914,7 +915,16 @@ void LB::b_integer(int nargs) {
 			if (endPtr != text.c_str() && !isLetter && !isHyphen && next != '.')
 				res = result;
 		}
-	} else {
+	} else if (d.type == INT || d.isText()) {
+		res = d.asInt();
+	} else if (g_director->getVersion() < 700) {
+		// Everything else has no number
+	} else if (d.type == CASTREF) {
+		res = d.u.cast->castLib * 0x10000 + d.u.cast->member;
+	} else if (date) {
+		res = date->getProp("year").asInt() * 10000 + date->getProp("month").asInt() * 100 + date->getProp("day").asInt();
+	} else if (d.type != VOID && d.type != SYMBOL) {
+		// Most other values give any number in the original
 		res = d.asInt();
 	}
 
