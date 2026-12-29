@@ -2496,6 +2496,24 @@ static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName,
 }
 
 // Helper: call a handler for a message to sprites. Returns false if it passed the message on.
+static Datum getNull() {
+	Datum d;
+	d.type = NULLVALUE;
+	return d;
+}
+
+// The result of a message without a handler
+static Datum getNoAnswer() {
+	return g_director->getVersion() < 700 ? getNull() : Datum();
+}
+
+// The last answer counts. In movies before Director 7 a handler which returns nothing answers, too,
+// unless it is one of a behavior (6.0 itself has no such exception, 6.0.2 and 6.5 do)
+static void setAnswer(Datum &result, const Datum &answer, bool isBehavior) {
+	if (!answer.isVoid() || (g_director->getVersion() < 700 && !isBehavior))
+		result = answer;
+}
+
 static bool sendMessage(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs, Datum &result, bool *stopped = nullptr) {
 	// The event which is being processed has its own flags
 	const bool passEvent = g_lingo->_passEvent;
@@ -2503,9 +2521,7 @@ static bool sendMessage(const Symbol &sym, const Datum &me, const Common::Array<
 	g_lingo->_passEvent = true;
 	g_lingo->_passCalled = false;
 
-	Datum res = callMessageHandler(sym, me, extraArgs);
-	if (!res.isVoid())
-		result = res;
+	setAnswer(result, callMessageHandler(sym, me, extraArgs), me.type == OBJECT);
 	const bool consumed = !g_lingo->_passCalled;
 	if (stopped)
 		*stopped = !g_lingo->_passEvent;
@@ -2570,7 +2586,7 @@ bool LB::callBehaviors(const Common::String &name, int nargs, bool allowRetVal) 
 }
 
 // Helper: send a message to the script of the sprite's cast member.
-static bool sendToCastScript(Movie *movie, const CastMemberID &memberId, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = Datum()) {
+static bool sendToCastScript(Movie *movie, const CastMemberID &memberId, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = getNull()) {
 	if (memberId.isNull())
 		return false;
 	ScriptContext *script = movie->getScriptContext(kCastScript, memberId);
@@ -2636,16 +2652,16 @@ bool LB::callSpriteFunction(const Common::String &name, int nargs, bool allowRet
 
 // Helper: send a message, which no sprite has handled, to the frame script, and then
 // to the movie scripts. Behaviors of other sprites do not get it.
-static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = Datum()) {
+static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = getNull()) {
 	Datum frameScript = movie->getScore()->_scriptChannelScriptInstance;
 	if (frameScript.type == OBJECT && frameScript.u.obj->getMethod(msgName).type != VOIDSYM) {
-		result = callBehaviorHandler(frameScript, msgName, extraArgs);
+		setAnswer(result, callBehaviorHandler(frameScript, msgName, extraArgs), true);
 		return;
 	}
 
 	Symbol sym = movie->getMovieScriptHandler(msgName);
 	if (sym.type != VOIDSYM)
-		result = callMessageHandler(sym, me, extraArgs);
+		setAnswer(result, callMessageHandler(sym, me, extraArgs), false);
 }
 
 void LB::sendXtraMessage(int spriteId, const CastMemberID &memberId, const Common::String &name, const Common::Array<Datum> &args) {
@@ -2731,7 +2747,7 @@ static void callObjects(int nargs, bool ancestor) {
 	}
 
 	MessageCall messageCall(allowRetVal);
-	Datum result;
+	Datum result = getNull();
 	for (auto &target : targets) {
 		if (target.type != OBJECT || getMessageHandler(target.u.obj, msgName, ancestor).type == VOIDSYM) {
 			if (!hasMethods || ancestor || !isObject(target))
@@ -2758,7 +2774,7 @@ static void callObjects(int nargs, bool ancestor) {
 
 	if (allowRetVal)
 		g_lingo->push(result);
-	else if (!result.isVoid())
+	else if (!result.isVoid() && (result.type != NULLVALUE || g_director->getVersion() < 700))
 		g_lingo->_theResult = result;
 }
 
@@ -3355,6 +3371,8 @@ void LB::b_return(int nargs) {
 	Datum retVal;
 	if (nargs > 0) {
 		retVal = g_lingo->pop();
+		if (retVal.type == NULLVALUE)
+			retVal = Datum();
 	}
 
 	// clear any temp values from loops
@@ -4749,7 +4767,7 @@ void LB::b_sendAllSprites(int nargs) {
 	Common::String msgName = message.asString();
 
 	MessageCall messageCall(allowRetVal);
-	Datum result;
+	Datum result = getNoAnswer();
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie ? movie->getScore() : nullptr;
 	if (score) {
@@ -4796,7 +4814,7 @@ void LB::b_sendSprite(int nargs) {
 	Common::String msgName = message.asString();
 
 	MessageCall messageCall(allowRetVal);
-	Datum result;
+	Datum result = getNoAnswer();
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie ? movie->getScore() : nullptr;
 	if (score && (spriteNum < 1 || spriteNum >= (int)score->_channels.size())) {

@@ -1454,6 +1454,7 @@ void LC::c_wordToOf() {
 static bool isTrue(const Datum &d) {
 	switch (d.type) {
 	case VOID:
+	case NULLVALUE:
 		return false;
 	case INT:
 	case SPRITEREF:

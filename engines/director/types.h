@@ -412,6 +412,7 @@ enum DatumType {
 	LOCALREF,
 	MEDIA,
 	MENUREF,
+	NULLVALUE,	// Where nothing has answered. Not the same as VOID
 	OBJECT,
 	PARRAY,
 	PICTUREREF,

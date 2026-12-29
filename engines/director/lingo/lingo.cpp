@@ -1179,6 +1179,7 @@ void Datum::reset() {
 	if (*refCount <= 0) {
 		switch (type) {
 		case VOID:
+		case NULLVALUE:
 		case INT:
 		case FLOAT:
 		case ARGC:
@@ -1266,7 +1267,7 @@ int Datum::asInt() const {
 		}
 		break;
 	case VOID:
-		// no-op
+	case NULLVALUE:	// Can be any number in the original
 		break;
 	case INT:
 	case SPRITEREF:	// It counts as its number
@@ -1304,7 +1305,7 @@ double Datum::asFloat() const {
 		}
 		break;
 	case VOID:
-		// no-op
+	case NULLVALUE:
 		break;
 	case INT:
 	case SPRITEREF:
@@ -1444,6 +1445,10 @@ Common::String Datum::asString(bool printonly) const {
 				s = "<Void>";
 			}
 		}
+		break;
+
+	case NULLVALUE:
+		s = "<Null>";
 		break;
 	case VARREF:
 		s = Common::String::format("var: #%s", u.s->c_str());
@@ -1685,6 +1690,8 @@ const char *Datum::type2str(bool ilk) const {
 		return "VARREF";
 	case VOID:
 		return ilk ? "void" : "VOID";
+	case NULLVALUE:
+		return ilk ? "void" : "NULLVALUE";
 	default:
 		snprintf(res, 20, "-- (%d) --", type);
 		return res;
@@ -1692,6 +1699,9 @@ const char *Datum::type2str(bool ilk) const {
 }
 
 int Datum::equalTo(const Datum &d) const {
+	if (type == NULLVALUE || d.type == NULLVALUE)
+		return type == d.type;
+
 	// VOID can only be equal to VOID and 0. Before D6 this has to be an integer on the right,
 	// since D8.5 it can be 0.0.
 	if (type == VOID && d.type == VOID) {
@@ -1773,6 +1783,9 @@ bool Datum::operator<=(const Datum &d) const {
 }
 
 uint32 Datum::compareTo(const Datum &d) const {
+	if (type == NULLVALUE || d.type == NULLVALUE)
+		return type == d.type ? kCompareEqual | kCompareLessEqual | kCompareGreaterEqual : 0;
+
 	// VOID will always be treated as:
 	// - equal to VOID
 	// - less than -and- equal to INT 0 (yes, really)
