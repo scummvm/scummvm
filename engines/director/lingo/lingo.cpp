@@ -2230,6 +2230,10 @@ Datum Lingo::varFetch(const Datum &var, bool silent) {
 			if (_globalvars.contains(name)) {
 				return _globalvars[name];
 			}
+
+			if (g_director->getVersion() >= 1000 && CoreObject::isCoreObject(name))
+				return Datum(new CoreObject(name));
+
 			debugC(1, kDebugLingoExec, "varFetch: global variable %s not defined", name.c_str());
 			return result;
 		}

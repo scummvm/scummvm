@@ -498,9 +498,11 @@ void LC::cb_objectcall() {
 
 	if (nargs.u.i > 0) {
 		Datum &firstArg = g_lingo->_state->stack[g_lingo->_state->stack.size() - nargs.u.i];
-		// The first arg could be either a method name or a variable name
+
+		// The first arg could be either a method name or a variable name.
+		// The handler has not set the variable before, so it means the global one
 		if (firstArg.type == SYMBOL) {
-			firstArg.type = VARREF;
+			firstArg.type = GLOBALREF;
 		}
 	}
 
