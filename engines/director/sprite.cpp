@@ -77,6 +77,8 @@ void Sprite::reset() {
 	_thickness = 0;
 	_width = 0;
 	_height = 0;
+	_scoreWidth = 0;
+	_scoreHeight = 0;
 	_hasSetDims = false;
 	_hasTextDims = false;
 	_textMemberHeight = 0;
@@ -146,6 +148,8 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_hasTextDims = sprite._hasTextDims;
 	_textMemberHeight = sprite._textMemberHeight;
 	_height = sprite._height;
+	_scoreWidth = sprite._scoreWidth;
+	_scoreHeight = sprite._scoreHeight;
 	_moveable = sprite._moveable;
 	_isDragged = sprite._isDragged;
 	_scorePoint = sprite._scorePoint;
@@ -781,6 +785,18 @@ bool Sprite::checkSpriteType() {
 		return _cast->_type == kCastText || _cast->_type == kCastButton;
 
 	return true;
+}
+
+void Sprite::setScoreWidth(int16 width) {
+	_scoreWidth = width;
+	const bool isRemoved = _scoreWidth <= 0 || _scoreHeight <= 0;
+	_width = isRemoved ? 0 : _scoreWidth;
+	_height = isRemoved ? 0 : _scoreHeight;
+}
+
+void Sprite::setScoreHeight(int16 height) {
+	_scoreHeight = height;
+	setScoreWidth(_scoreWidth);
 }
 
 void Sprite::setTypeOfCast() {

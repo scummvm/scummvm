@@ -166,6 +166,8 @@ public:
 	inline int getWidth() { return _width; }
 	void setWidth(int w);
 	inline int getHeight() { return _height; }
+	void setScoreWidth(int16 width);
+	void setScoreHeight(int16 height);
 	void setHeight(int h);
 	void restoreSetDims();
 
@@ -225,6 +227,8 @@ public:
 	Common::Point _startPoint;
 	int16 _width;
 	int16 _height;
+	int16 _scoreWidth;	// As read from the score, which only stores what has changed. Removed sprites leave one of them
+	int16 _scoreHeight;
 	Common::Rect _setDims;	// The size set by Lingo or the score while the stretch is off, _width and _height are those of the member then
 	bool _hasSetDims;	// It can be 0 x 0
 	Common::Rect _textDims;	// The drawn size of fields and buttons in D4+, _width and _height do not change it

@@ -402,11 +402,11 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBStartPoint;
 			break;
 		case 12:
-			sprite._height = (int16)stream.readUint16();
+			sprite.setScoreHeight((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBHeight;
 			break;
 		case 14:
-			sprite._width = (int16)stream.readUint16();
+			sprite.setScoreWidth((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBWidth;
 			break;
 		default:
@@ -414,11 +414,6 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			error("readSpriteDataD2(): Miscomputed field position: %" PRId64, stream.pos() - startPosition);
 		}
 	}
-
-	// Sometimes removed sprites leave garbage in the channel
-	// We set it to zero, so then could skip
-	if (sprite._width <= 0 || sprite._height <= 0)
-		sprite._width = sprite._height = 0;
 }
 
 
@@ -679,11 +674,11 @@ void readSpriteDataD4(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBStartPoint;
 			break;
 		case 12:
-			sprite._height = (int16)stream.readUint16();
+			sprite.setScoreHeight((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBHeight;
 			break;
 		case 14:
-			sprite._width = (int16)stream.readUint16();
+			sprite.setScoreWidth((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBWidth;
 			break;
 		case 16:
@@ -711,11 +706,6 @@ void readSpriteDataD4(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			error("readSpriteDataD4(): Miscomputed field position: %" PRId64, stream.pos() - startPosition);
 		}
 	}
-
-	// Sometimes removed sprites leave garbage in the channel
-	// We set it to zero, so then could skip
-	if (sprite._width <= 0 || sprite._height <= 0)
-		sprite._width = sprite._height = 0;
 }
 
 /**************************
@@ -944,11 +934,6 @@ void Frame::readSpriteD5(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 		// This means that the relevant `case` label reads too many bytes and must be split
 		error("Frame::readSpriteD5(): Read %" PRId64 " extra bytes", stream.pos() - finishPosition);
 	}
-
-	// Sometimes removed sprites leave garbage in the channel
-	// We set it to zero, so then could skip
-	if (sprite._width <= 0 || sprite._height <= 0)
-		sprite._width = sprite._height = 0;
 }
 
 void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
@@ -1008,11 +993,11 @@ void readSpriteDataD5(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBStartPoint;
 			break;
 		case 16:
-			sprite._height = (int16)stream.readUint16();
+			sprite.setScoreHeight((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBHeight;
 			break;
 		case 18:
-			sprite._width = (int16)stream.readUint16();
+			sprite.setScoreWidth((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBWidth;
 			break;
 		case 20:
@@ -1394,11 +1379,6 @@ void Frame::readSpriteD6(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 		// This means that the relevant `case` label reads too many bytes and must be split
 		error("Frame::readSpriteD6(): Read %" PRId64 " extra bytes", stream.pos() - finishPosition);
 	}
-
-	// Sometimes removed sprites leave garbage in the channel
-	// We set it to zero, so then could skip
-	if (sprite._width <= 0 || sprite._height <= 0)
-		sprite._width = sprite._height = 0;
 }
 
 void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
@@ -1469,12 +1449,12 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			debugC(6, kDebugLoading, "    sprite._startPoint.x: %d", sprite._startPoint.x);
 			break;
 		case 16:
-			sprite._height = (int16)stream.readUint16();
+			sprite.setScoreHeight((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBHeight;
 			debugC(6, kDebugLoading, "    sprite._height: %d", sprite._height);
 			break;
 		case 18:
-			sprite._width = (int16)stream.readUint16();
+			sprite.setScoreWidth((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBWidth;
 			debugC(6, kDebugLoading, "    sprite._width: %d", sprite._width);
 			break;
@@ -1849,11 +1829,6 @@ void Frame::readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 		// This means that the relevant `case` label reads too many bytes and must be split
 		error("Frame::readSpriteD7(): Read %" PRId64 " extra bytes", stream.pos() - finishPosition);
 	}
-
-	// Sometimes removed sprites leave garbage in the channel
-	// We set it to zero, so then could skip
-	if (sprite._width <= 0 || sprite._height <= 0)
-		sprite._width = sprite._height = 0;
 }
 
 void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
@@ -1914,11 +1889,11 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBStartPoint;
 			break;
 		case 16:
-			sprite._height = (int16)stream.readUint16();
+			sprite.setScoreHeight((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBHeight;
 			break;
 		case 18:
-			sprite._width = (int16)stream.readUint16();
+			sprite.setScoreWidth((int16)stream.readUint16());
 			sprite._copyBackMask |= kSCBWidth;
 			break;
 		case 20:
