@@ -110,7 +110,8 @@ static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
 static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
 static const char *const distributionNames[] = { "linear", "gaussian", nullptr };
 static const char *const collisionModeNames[] = { "sphere", "box", "mesh", nullptr };
-static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", "inker", nullptr };
+static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", "inker", "normalMap", "parallaxMap", nullptr };
+static const int kFirstNewShaderType = 5;	// Of Director 11.5
 static const char *const paintStyleNames[] = { "toon", "gradient", "blackAndWhite", nullptr };
 
 // The parameters of the generated shapes
@@ -2529,6 +2530,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			g_lingo->lingoError("Wrong type");
 
 		return;
+
 	case kMultiTexturing:
 		if (value.isNumeric() || value.isVoid())
 			static_cast<W3DShader &>(*_item).multiTexturing = value.isVoid() ? 0 : (byte)(int)round(value.asFloat());
@@ -2718,6 +2720,8 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	}
 	case kShader: {
 		int shaderType = getSymbol(args[1], shaderTypeNames);
+		if (shaderType >= kFirstNewShaderType && g_director->getVersion() < 1150)
+			shaderType = -1;
 		if (shaderType < 0)
 			return Datum();
 		Common::SharedPtr<W3DShader> shader = world->newShader(name);

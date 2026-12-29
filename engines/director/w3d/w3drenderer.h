@@ -142,7 +142,9 @@ private:
 		uint32 source = 0;
 		uint id = 0;
 		bool hasAlpha = false;
+		Common::SharedPtr<Graphics::Surface> image;	// Only for shaders with normal maps
 	};
+	struct Sampler;
 
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop);
@@ -150,15 +152,19 @@ private:
 	bool drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	void drawPainted(DrawCall &call, const Part &part, const W3DPainter &painter, const W3DMaterial &material);
 	void drawHatched(DrawCall &call, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
+	void drawNormalMapped(DrawCall &call, const W3DWorld &world, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
+	bool getCoords(const W3DMesh &mesh, const W3DTextureLayer &layer, const Math::Matrix4 &modelView, Common::Array<Math::Vector2d> &coords) const;
 	void drawFaces(DrawCall &call, W3DBlendMode blend);
 	void drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth);
 	void useImage(DrawCall &call, const Common::Array<byte> &pixels, int width, int height);
 	bool getLight(const Part &part, Common::Array<float> &amounts) const;
 	void drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
-	const Texture &getTexture(const W3DWorld &world, const Common::String &name);
+	Texture &getTexture(const W3DWorld &world, const Common::String &name);
 
 	int _samples = 1;		// Pixels drawn for one of the result, in each direction
 	Common::Array<Math::Matrix4> _lightTransforms;	// Without the ambient ones
+	Common::Array<Light> _lights;					// The same ones
+	uint _smallFaces = 0;	// How many the shaders with normal maps can still use
 	Math::Matrix4 _projection;
 	Common::Array<uint> _images;	// Textures which are only used until the end of the frame
 

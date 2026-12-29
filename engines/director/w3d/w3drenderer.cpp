@@ -431,8 +431,21 @@ W3DRenderer *W3DRenderer::create(bool useOpenGL) {
 #endif
 }
 
+static bool isNormalMapped(const W3DShader &shader) {
+	return !strcmp(shader.type, "normalMap") || !strcmp(shader.type, "parallaxMap");
+}
+
+static const uint kSmallFaces = 40000;
+
 uint W3DRenderer::getFaceCount(const W3DWorld &world) {
 	uint faces = 0;
+	for (auto &shader : world._shaders) {
+		if (isNormalMapped(*shader)) {
+			faces += kSmallFaces;
+			break;
+		}
+	}
+
 	for (auto &model : world._modelResources) {
 		for (auto &mesh : model->meshes)
 			faces += mesh.faces.size();
@@ -451,7 +464,7 @@ uint W3DRenderer::getFaceCount(const W3DWorld &world) {
 	return faces;
 }
 
-const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const Common::String &name) {
+W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const Common::String &name) {
 	Texture &result = _textures[name];
 	int index = W3DWorld::find(world._textures, name);
 	uint32 source = index >= 0 ? world._textures[index]->id : 0;
@@ -499,7 +512,8 @@ static bool isLightUsed(const W3DWorld &world, const W3DNode &light, const W3DNo
 void W3DRenderer::findLights(const W3DWorld &world, const W3DNode *root) {
 	Math::Vector3d ambient;
 	bool hasOtherLight = false;	// Than ambient ones
-	Common::Array<Light> lights;
+	Common::Array<Light> &lights = _lights;
+	lights.clear();
 	_lightTransforms.clear();
 	_hasLight = false;
 
@@ -680,6 +694,246 @@ void W3DRenderer::drawHatched(DrawCall &call, const Part &part, const Math::Matr
 	}
 }
 
+bool W3DRenderer::getCoords(const W3DMesh &mesh, const W3DTextureLayer &layer, const Math::Matrix4 &modelView, Common::Array<Math::Vector2d> &coords) const {
+	if (layer.mode == kW3DModeReflection)
+		mapReflection(mesh, modelView, coords);
+	else if (layer.mode != kW3DModeNone)
+		mapWrapped(mesh, layer, coords);
+	else if (!mesh.texCoords.empty())
+		coords = mesh.texCoords[layer.index < mesh.texCoords.size() ? layer.index : 0];
+	return coords.size() == mesh.positions.size();
+}
+
+// Reads the colors of a layer
+struct W3DRenderer::Sampler {
+	const W3DTextureLayer *layer = nullptr;
+	const Graphics::Surface *image = nullptr;
+	bool isSmooth = false;
+	Common::Array<Math::Vector2d> coords;
+
+	Math::Vector3d getTexel(int x, int y) const {
+		x = layer->repeatU ? ((x % image->w) + image->w) % image->w : CLIP<int>(x, 0, image->w - 1);
+		y = layer->repeatV ? ((y % image->h) + image->h) % image->h : CLIP<int>(y, 0, image->h - 1);
+		byte r, g, b;
+		image->format.colorToRGB(image->getPixel(x, y), r, g, b);
+		return Math::Vector3d(r, g, b) / 255;
+	}
+
+	Math::Vector3d getColor(const uint32 *vertices, const float *weights) const {
+		float u = 0, v = 0;
+		for (int i = 0; i < 3; i++) {
+			u += coords[vertices[i]].getX() * weights[i];
+			v += coords[vertices[i]].getY() * weights[i];
+		}
+
+		u *= image->w;
+		v *= image->h;
+		if (!isSmooth)
+			return getTexel(floorf(u), floorf(v));
+
+		const int x = floorf(u - 0.5f), y = floorf(v - 0.5f);
+		const float right = u - 0.5f - x, up = v - 0.5f - y;
+
+		return (getTexel(x, y) * (1 - right) + getTexel(x + 1, y) * right) * (1 - up) + (getTexel(x, y + 1) * (1 - right) + getTexel(x + 1, y + 1) * right) * up;
+	}
+};
+
+static Math::Vector3d interpolate(const Common::Array<Math::Vector3d> &values, const uint32 *vertices, const float *weights) {
+	return values[vertices[0]] * weights[0] + values[vertices[1]] * weights[1] + values[vertices[2]] * weights[2];
+}
+
+static Math::Vector3d normalized(Math::Vector3d v) {
+	v.normalize();
+	return v;
+}
+
+// The layers are the normal map, the picture, the color of the highlights, and
+// up to three which are blended with the picture. Ambient lights and the blend
+// of the shader have no effect. The heights for #parallaxMap would be layer 7,
+// but Director ignores them here.
+// The colors are calculated for the corners of small faces.
+// shortcut: these are larger than some pixels if there are too many of them, textures look blurred then
+void W3DRenderer::drawNormalMapped(DrawCall &call, const W3DWorld &world, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material) {
+	const W3DMesh &mesh = *part.mesh;
+	Sampler samplers[6];
+	for (auto &layer : part.shader->layers) {
+		if (layer.index >= ARRAYSIZE(samplers))
+			continue;
+
+		Sampler &sampler = samplers[layer.index];
+		Texture &texture = getTexture(world, layer.texture);
+		if (!texture.id || !getCoords(mesh, layer, call.modelView, sampler.coords))
+			continue;
+
+		if (!texture.image) {
+			bool hasAlpha;
+			texture.image = Common::SharedPtr<Graphics::Surface>(world._textures[W3DWorld::find(world._textures, layer.texture)]->decode(hasAlpha), Graphics::SurfaceDeleter());
+			texture.image->flipVertical(Common::Rect(texture.image->w, texture.image->h));
+		}
+
+		if (!(layer.textureTransform == Math::Matrix4()))
+			transformCoords(layer.textureTransform, sampler.coords, Common::Array<bool>());
+		sampler.layer = &layer;
+		sampler.image = texture.image.get();
+		sampler.isSmooth = texture.isSmooth;
+	}
+
+	const Sampler &normalMap = samplers[0];
+
+	// The directions of the normal map at each vertex
+	const uint count = mesh.positions.size();
+	Common::Array<Math::Vector3d> tangents(count), binormals(count);
+
+	for (uint i = 0; normalMap.image && i < mesh.faces.size(); i++) {
+		const uint32 *v = mesh.faces[i].vertices;
+		const Math::Vector3d a = mesh.positions[v[1]] - mesh.positions[v[0]], b = mesh.positions[v[2]] - mesh.positions[v[0]];
+		const Math::Vector2d s = normalMap.coords[v[1]] - normalMap.coords[v[0]], t = normalMap.coords[v[2]] - normalMap.coords[v[0]];
+		const float area = s.getX() * t.getY() - t.getX() * s.getY();
+		if (area == 0)
+			continue;
+
+		const Math::Vector3d tangent = normalized((a * t.getY() - b * s.getY()) / area), binormal = normalized((b * s.getX() - a * t.getX()) / area);
+		for (int j = 0; j < 3; j++) {
+			tangents[v[j]] += tangent;
+			binormals[v[j]] += binormal;
+		}
+	}
+
+	// Like Director does it, some of the vectors are only exact at the vertices
+	Math::Matrix4 toWorld = view;
+	toWorld.inverse();
+
+	const Math::Vector3d eye = toWorld.getPosition();
+	Common::Array<Math::Vector3d> eyeDirections(count);
+	Common::Array<Common::Array<Math::Vector3d> > lightDirections(_lights.size()), halfAngles(_lights.size());
+	Common::Array<Common::Array<float> > amounts(_lights.size());
+
+	for (uint i = 0; i < count; i++) {
+		const Math::Vector3d position = transformed(part.transform, mesh.positions[i], true);
+		const Math::Vector3d axes[] = { normalized(transformed(part.transform, tangents[i], false)), normalized(transformed(part.transform, binormals[i], false)), normalized(transformed(part.transform, mesh.normals[i], false)) };
+		Math::Vector3d toEye = eye - position;
+		eyeDirections[i] = normalized(Math::Vector3d(Math::Vector3d::dotProduct(axes[0], toEye), Math::Vector3d::dotProduct(axes[1], toEye), Math::Vector3d::dotProduct(axes[2], toEye)));
+
+		for (uint j = 0; j < _lights.size(); j++) {
+			const Light &light = _lights[j];
+			Math::Vector3d toLight(light.position.x(), light.position.y(), light.position.z());
+			float amount = 1;
+			if (light.position.w() != 0) {
+				toLight -= position;
+
+				const float distance = toLight.getMagnitude();
+				const float divisor = light.attenuation.x() + light.attenuation.y() * distance + light.attenuation.z() * distance * distance;
+				amount = divisor > 0 ? MIN<float>(1 / divisor, 10) : 10;
+				if (light.angle < 180) {
+					const float cosine = Math::Vector3d::dotProduct(normalized(toLight), -normalized(light.direction));
+					amount = cosine < cosf(Math::deg2rad(light.angle)) ? 0 : amount * powf(cosine, light.exponent);
+				}
+			}
+
+			const Math::Vector3d direction = normalized(Math::Vector3d(Math::Vector3d::dotProduct(axes[0], toLight), Math::Vector3d::dotProduct(axes[1], toLight), Math::Vector3d::dotProduct(axes[2], toLight)));
+			lightDirections[j].push_back(direction);
+			halfAngles[j].push_back(normalized(direction + eyeDirections[i]));
+			amounts[j].push_back(amount);
+		}
+	}
+
+	// All faces are divided in the same way, so that there are no gaps between them
+	const Math::Matrix4 toScreen = _projection * call.modelView;
+	Common::Array<Math::Vector2d> points;
+	for (auto &it : mesh.positions) {
+		const Math::Vector4d point = toScreen * Math::Vector4d(it.x(), it.y(), it.z(), 1);
+		const float w = MAX<float>(point.w(), 0.001f);
+		points.push_back(Math::Vector2d(CLIP<float>(point.x() / w, -2, 2) * _width / 2, CLIP<float>(point.y() / w, -2, 2) * _height / 2));
+	}
+
+	float length = 0;
+	for (auto &it : mesh.faces)
+		for (int i = 0; i < 3; i++)
+			length = MAX<float>(length, (points[it.vertices[i]] - points[it.vertices[(i + 1) % 3]]).getMagnitude());
+
+	const uint limit = MAX<int>(sqrtf(_smallFaces / mesh.faces.size()), 1);
+	const uint steps = part.shader->renderStyle == kW3DRenderFill ? CLIP<uint>(ceilf(length / 2), 1, limit) : 1;
+	_smallFaces -= MIN<uint>(_smallFaces, mesh.faces.size() * steps * steps);
+
+	const float exponent = CLIP<float>(material.reflectivity, 0, 1) * 64;
+	Common::Array<Math::Vector3d> positions;
+	Common::Array<Math::Vector4d> colors;
+	Common::Array<uint32> indices;
+	for (auto &face : mesh.faces) {
+		const uint32 *v = face.vertices;
+
+		for (uint row = 0; row <= steps; row++) {
+			for (uint col = 0; col <= steps - row; col++) {
+				if (row < steps - col) {
+					const uint32 first = positions.size(), next = first + steps - row + 1;
+					indices.push_back(first);
+					indices.push_back(first + 1);
+					indices.push_back(next);
+
+					if (row + 1 < steps - col) {
+						indices.push_back(first + 1);
+						indices.push_back(next + 1);
+						indices.push_back(next);
+					}
+				}
+
+				const float weights[] = { 1 - (row + col) / (float)steps, col / (float)steps, row / (float)steps };
+				positions.push_back(interpolate(mesh.positions, v, weights));
+
+				Math::Vector3d base;
+				if (samplers[1].image)
+					base = samplers[1].getColor(v, weights);
+
+				for (int i = 3; i < ARRAYSIZE(samplers); i++) {
+					if (!samplers[i].image)
+						continue;
+
+					const Math::Vector3d color = samplers[i].getColor(v, weights);
+					const W3DTextureLayer &layer = *samplers[i].layer;
+					if (layer.blendFunction == kW3DLayerMultiply)
+						base = Math::Vector3d(base.x() * color.x(), base.y() * color.y(), base.z() * color.z());
+					else if (layer.blendFunction == kW3DLayerAdd)
+						base += color;
+					else
+						base = layer.blendFunction == kW3DLayerBlend ? base * (1 - layer.blendConstant) + color * layer.blendConstant : color;
+				}
+
+				Math::Vector3d normal(0, 0, 1);
+				if (normalMap.image)
+					normal = normalized(normalMap.getColor(v, weights) * 2 - Math::Vector3d(1, 1, 1));
+				const float eyeZ = interpolate(eyeDirections, v, weights).z();
+				Math::Vector3d diffuse(material.ambient.x(), material.ambient.y(), material.ambient.z()), highlight;
+				for (uint i = 0; i < _lights.size(); i++) {
+					const float amount = amounts[i][v[0]] * weights[0] + amounts[i][v[1]] * weights[1] + amounts[i][v[2]] * weights[2];
+
+					// Director normalizes the direction together with that of the eye
+					const Math::Vector3d direction = interpolate(lightDirections[i], v, weights);
+					const float size = sqrtf(Math::Vector3d::dotProduct(direction, direction) + eyeZ * eyeZ);
+					if (size > 0)
+						diffuse += _lights[i].color * amount * MAX<float>(Math::Vector3d::dotProduct(normal, direction) / size, 0);
+					if (samplers[2].image && _lights[i].hasSpecular)
+						highlight += _lights[i].color * amount * powf(MAX<float>(Math::Vector3d::dotProduct(normal, normalized(interpolate(halfAngles[i], v, weights))), 0), exponent);
+				}
+
+				if (samplers[2].image) {
+					const Math::Vector3d color = samplers[2].getColor(v, weights);
+					highlight = getProduct(Math::Vector3d(highlight.x() * color.x(), highlight.y() * color.y(), highlight.z() * color.z()), material.specular);
+				}
+
+				const Math::Vector3d color = clipColor(Math::Vector3d(diffuse.x() * base.x(), diffuse.y() * base.y(), diffuse.z() * base.z()) + highlight + Math::Vector3d(material.emissive.x(), material.emissive.y(), material.emissive.z()));
+				colors.push_back(Math::Vector4d(color.x(), color.y(), color.z(), 1));
+			}
+		}
+	}
+
+	call.isLit = false;
+	call.positions = positions.data();
+	call.colors = colors.data();
+	call.indices = indices.data();
+	call.count = indices.size();
+	drawFaces(call, kW3DDrawOpaque);
+}
+
 void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth) {
 	const Math::Matrix4 modelView = view * part.transform;
 	Math::Matrix4 toModel = modelView;
@@ -801,7 +1055,10 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 
 	if (!isPlain) {
 		call.diffuseColors = nullptr;
-		if (isPainted || !strcmp(part.shader->type, "painter"))
+
+		if (!isPainted && isNormalMapped(*part.shader))
+			drawNormalMapped(call, world, part, view, *material);
+		else if (isPainted || !strcmp(part.shader->type, "painter"))
 			drawPainted(call, part, isPainted ? part.inker->painter : part.shader->painter, *material);
 		else
 			drawHatched(call, part, view, *material);
@@ -827,19 +1084,14 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		const bool isLightMap = layer.mode == kW3DModeDiffuseLight || layer.mode == kW3DModeSpecularLight;
 		Common::Array<Math::Vector2d> coords;
 		Common::Array<bool> isUnlit;
-		if (layer.mode == kW3DModeReflection) {
-			mapReflection(mesh, call.modelView, coords);
-		} else if (isLightMap) {
+		if (isLightMap) {
 			// Each one is for the next light
 			if (light >= _lightTransforms.size())
 				continue;
 			mapLight(mesh, _lightTransforms[light++], part.transform, view, MIN<float>(material->reflectivity, 1), layer.mode == kW3DModeSpecularLight, coords, isUnlit);
-		} else if (layer.mode != kW3DModeNone) {
-			mapWrapped(mesh, layer, coords);
-		} else {
-			coords = mesh.texCoords[layer.index < mesh.texCoords.size() ? layer.index : 0];
 		}
-		if (coords.size() != mesh.positions.size())
+
+		if (isLightMap ? coords.size() != mesh.positions.size() : !getCoords(mesh, layer, call.modelView, coords))
 			continue;
 		if (!(layer.textureTransform == Math::Matrix4()))
 			transformCoords(layer.textureTransform, coords, isUnlit);
@@ -948,6 +1200,7 @@ Graphics::Surface *W3DRenderer::render(const Common::Array<W3DView> &views, int 
 		rect = Common::Rect(rect.left * _overlayScale[0], rect.top * _overlayScale[1], rect.right * _overlayScale[0], rect.bottom * _overlayScale[1]);
 	}
 
+	_smallFaces = kSmallFaces;
 	for (uint i = 0; i < views.size(); i++)
 		drawCamera(*views[i].world, *views[i].camera, i == 0);
 
@@ -965,6 +1218,7 @@ bool W3DRenderer::renderToTexture(const W3DView &view, W3DTexture &texture) {
 	if (!width || !height || !start(getFaceCount(*view.world), width, height))
 		return false;
 	_samples = 1;
+	_smallFaces = kSmallFaces;
 	_width = width;
 	_height = height;
 

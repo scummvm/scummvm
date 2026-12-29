@@ -180,7 +180,7 @@ struct W3DPainter {
 };
 
 struct W3DShader : public W3DItem {
-	const char *type = "standard";	// Or painter, engraver, newsprint, inker
+	const char *type = "standard";	// Or painter, engraver, newsprint, inker, normalMap, parallaxMap
 	Common::String material;
 	Common::Array<W3DTextureLayer> layers;
 
