@@ -1370,6 +1370,9 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 			// Only clean out the channel if we're moving to a different frame
 			if (withClean)
 				channel->setClean(nextSprite);
+			else if (currentSprite->_cast && (currentSprite->_cast->_type == kCastXtra || currentSprite->_cast->_type == kCastBitmap) && currentSprite->_cast->isModified())
+				channel->replaceWidget();	// Changed by prepareFrame, nothing has drawn it yet
+
 			bool invalidCastMember = currentSprite ? (currentSprite->_spriteType == kCastMemberSprite && currentSprite->_cast == nullptr) : false;
 			// Check again to see if a video has just been started by setClean.
 			if (channel->isActiveVideo())
@@ -1928,8 +1931,9 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 		if (hasVideoPlayback)
 			channel->updateVideoTime();
 
-		// Asset Xtras are drawn once per frame, or by updateStage
-		if (isScriptRunning && cast && cast->_type == kCastXtra)
+		// Asset Xtras and pictures are drawn once per frame, or by updateStage. Changed texts and pictures also when a field is written
+		if (isScriptRunning && cast && (cast->_type == kCastXtra || cast->_type == kCastBitmap) &&
+				(hasVideoPlayback || (cast->_type == kCastXtra && !cast->isTextMember())))
 			continue;
 
 		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback)) {
@@ -2289,6 +2293,9 @@ bool Score::refreshPointersForCastMemberID(CastMemberID id) {
 				it->_isChanged = isChanged;
 			}
 
+			// It is not on the stage yet
+			if (it->_sprite->_cast && it->_sprite->_cast->isTextOrPicture())
+				it->_sprite->_cast->setModified(true);
 			hit = true;
 		}
 	}

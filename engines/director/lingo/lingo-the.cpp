@@ -3251,11 +3251,15 @@ void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 		return;
 	}
 
-	if (field == kTheFileName && setMemberFile(id, d))
-		return;
-	member->setField(field, d);
-	member->setEdited();
-	redrawField(member);
+	if (field != kTheFileName || !setMemberFile(id, d)) {
+		member->setField(field, d);
+		member->setEdited();
+	}
+
+	if (field == kTheFileName || field == kThePicture)
+		movie->getWindow()->drawChangedMembers();
+	else
+		redrawField(member);
 }
 
 Datum Lingo::getTheCastLib(Datum &id1, int field) {
@@ -4007,13 +4011,18 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			return;
 		}
 
-		if (propName.equalsIgnoreCase("fileName") && setMemberFile(id, val))
+		if (propName.equalsIgnoreCase("fileName") && setMemberFile(id, val)) {
+			movie->getWindow()->drawChangedMembers();
 			return;
+		}
 
 		if (member->hasProp(propName)) {
 			member->setProp(propName, val);
 			member->setEdited();
-			g_lingo->redrawField(member);
+			if (propName.equalsIgnoreCase("fileName") || propName.equalsIgnoreCase("picture"))
+				movie->getWindow()->drawChangedMembers();
+			else
+				g_lingo->redrawField(member);
 		} else {
 			g_lingo->lingoError("Lingo::setObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
 		}

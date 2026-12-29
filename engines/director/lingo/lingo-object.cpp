@@ -2174,8 +2174,6 @@ void Window::setField(int field, const Datum &value) {
 			break;
 
 		setBgColor(*color);
-		_currentMovie->getScore()->updateSprites(kRenderForceUpdate);
-		render();
 		break;
 	}
 

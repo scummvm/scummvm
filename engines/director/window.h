@@ -135,6 +135,7 @@ public:
 	void drawMember(CastMember *member);
 	bool canDrawMember(CastMember *member);
 	void redrawMember(CastMember *member);
+	void drawChangedMembers();
 	Common::Array<Channel *> getStageChannels() const;
 	void drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rect);
 	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false);
@@ -342,6 +343,7 @@ public:
 private:
 	uint32 _stageColor;
 	bool _isStageColorRGB = false;
+	bool _isStageColorChanged = false;	// Shown with the next drawing
 	byte _stageColorRGB[3] = {};	// As it was given to Lingo
 
 	DirectorEngine *_vm;

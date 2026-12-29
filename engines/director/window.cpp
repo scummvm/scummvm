@@ -253,14 +253,38 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	addDirtyRect(r);
 }
 
-// Shows the changes of a member which is on the stage, while changes of sprites wait for updateStage
-// shortcut: sprites which overlap it are drawn with their changes, only matters if they were moved here
 void Window::redrawMember(CastMember *member) {
-	if (!canDrawMember(member) || !member->isModified())
+	if (canDrawMember(member) && member->isModified())
+		drawChangedMembers();
+}
+
+// Shows the changes of all texts and pictures, while changes of sprites wait for updateStage
+// shortcut: sprites which overlap them are drawn with their changes, only matters if they were moved here
+void Window::drawChangedMembers() {
+	if (!_currentMovie)
 		return;
 
-	_currentMovie->getScore()->updateWidgets(false, true);
-	drawMember(member);
+	Score *score = _currentMovie->getScore();
+	if (_isStageColorChanged) {
+		score->updateWidgets(false, true);
+		if (render())
+			g_lingo->_needsWindowDraw = true;
+		return;
+	}
+
+	Common::Array<CastMember *> changed;
+	for (auto &it : score->_channels) {
+		CastMember *member = it->_sprite->_cast;
+		if (member && member->isTextOrPicture() && member->isModified())
+			changed.push_back(member);
+	}
+
+	if (changed.empty() || !canDrawMember(changed[0]))
+		return;
+
+	score->updateWidgets(false, true);
+	for (auto &it : changed)
+		drawMember(it);
 }
 
 bool Window::canDrawMember(CastMember *member) {
@@ -319,8 +343,9 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 
 	Channel *hiliteChannel = score->getChannelById(_currentMovie->_currentHiliteChannelId);
 
-	if (_resetScreen) {
+	if (_resetScreen || _isStageColorChanged) {
 		_resetScreen = false;
+		_isStageColorChanged = false;
 		forceRedraw = true;
 	}
 	if (_newMovieFirstDraw) {
@@ -562,11 +587,14 @@ void Window::drawSizeBox() {
 }
 
 void Window::setStageColor(uint32 stageColor, bool forceReset) {
-	if (stageColor != _stageColor || forceReset) {
-		_stageColor = stageColor;
+	if (forceReset) {
 		reset();
 		_window->markAllDirty();
+	} else if (stageColor != _stageColor) {
+		_isStageColorChanged = true;
 	}
+
+	_stageColor = stageColor;
 	_isStageColorRGB = false;
 }
 
