@@ -191,12 +191,16 @@ void Cast::releaseCastMemberWidget() {
 }
 
 CastMember *Cast::getCastMemberByNameAndType(const Common::String &name, CastType type) {
+	Common::String key = foldMemberName(name);
+	if (!_castsNames.contains(key))
+		key = foldMemberName(name, true);
+
 	if (type == kCastTypeAny) {
-		if (_castsNames.contains(name)) {
-			return getCastMember(_castsNames[name]);
+		if (_castsNames.contains(key)) {
+			return getCastMember(_castsNames[key]);
 		}
 	} else {
-		Common::String cname = Common::String::format("%s:%d", name.c_str(), type);
+		Common::String cname = Common::String::format("%s:%d", key.c_str(), type);
 
 		CastMember *member = _castsNames.contains(cname) ? getCastMember(_castsNames[cname]) : nullptr;
 
@@ -2652,21 +2656,24 @@ Common::String Cast::formatCastSummary(int castId = -1) {
 void Cast::rebuildCastNameCache() {
 	_castsNames.clear();
 	for (auto &it : _castsInfo) {
-		if (!it._value->name.empty()) {
+		const Common::String keys[] = { foldMemberName(it._value->name), foldMemberName(it._value->name, true) };
+		for (int i = 0; i < (keys[0] == keys[1] ? 1 : 2) && !it._value->name.empty(); i++) {
 			// Multiple casts can have the same name. In director only the earliest one is used for lookups.
-			if (!_castsNames.contains(it._value->name) || (_castsNames.getVal(it._value->name) > it._key)) {
-				_castsNames[it._value->name] = it._key;
+			const Common::String &key = keys[i];
+			if (!_castsNames.contains(key) || (_castsNames.getVal(key) > it._key)) {
+				_castsNames[key] = it._key;
 			}
 
 			// Store name with type
 			CastMember *member = _loadedCast->getValOrDefault(it._key, nullptr);
 			if (!member)
 				continue;
-			Common::String cname = Common::String::format("%s:%d", it._value->name.c_str(), member->_type);
+
+			Common::String cname = Common::String::format("%s:%d", key.c_str(), member->_type);
 			if (!_castsNames.contains(cname) || (_castsNames.getVal(cname) > it._key)) {
 				_castsNames[cname] = it._key;
 			} else {
-				debugC(4, kDebugLoading, "Cast::rebuildCastNameCache(): duplicate cast name: %s for castIDs: %d %d ", cname.c_str(), it._key, _castsNames[it._value->name]);
+				debugC(4, kDebugLoading, "Cast::rebuildCastNameCache(): duplicate cast name: %s for castIDs: %d %d ", cname.c_str(), it._key, _castsNames[key]);
 			}
 		}
 	}

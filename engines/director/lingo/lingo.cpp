@@ -1717,6 +1717,14 @@ const char *Datum::type2str(bool ilk) const {
 	}
 }
 
+static bool equalStrings(const Datum &d1, const Datum &d2) {
+	const Common::String s1 = d1.asString(), s2 = d2.asString();
+	if (!compareStringEquality(s1, s2))
+		return false;
+	// A number is not equal to full-width digits
+	return !(d1.isNumeric() || d2.isNumeric()) || s1 == s2 || foldString(s1, false) == foldString(s2, false);
+}
+
 int Datum::equalTo(const Datum &d) const {
 	if (type == NULLVALUE || d.type == NULLVALUE)
 		return type == d.type;
@@ -1755,7 +1763,8 @@ int Datum::equalTo(const Datum &d) const {
 		return asInt() == d.asInt();
 	case STRING:
 	case SYMBOL:
-		return compareStringEquality(asString(), d.asString());
+		return equalStrings(*this, d);
+
 	case ARRAY:
 	case POINT:
 	case RECT:
@@ -1862,7 +1871,7 @@ uint32 Datum::compareTo(const Datum &d) const {
 		// match based on the equality table, whereas less/greater
 		// than status is determined by the order of the characters
 		// in the order table.
-		bool eq = compareStringEquality(asString(), d.asString());
+		bool eq = equalStrings(*this, d);
 		int res = compareStringOrder(asString(), d.asString());
 		if (res < 0) {
 			result = kCompareLess | kCompareLessEqual;

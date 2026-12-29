@@ -136,8 +136,14 @@ Common::CodePage detectFontEncoding(Common::Platform platform, uint16 fontId);
 int charToNum(Common::u32char_type_t ch);
 Common::u32char_type_t numToChar(int num);
 int compareStringOrder(const Common::String &s1, const Common::String &s2);
+// The ASCII character for full-width letters, digits and some signs, others are unchanged
+Common::u32char_type_t foldFullWidth(Common::u32char_type_t ch);
 // Characters which are equal in Lingo become the same one
-Common::U32String foldString(const Common::String &str);
+// foldsWidth: also the full-width and half-width letters of Japanese
+Common::U32String foldString(const Common::String &str, bool foldsWidth = true);
+// The same for names of cast members, which differ in some versions
+// isLoose: for the second search, which also finds other forms of kana
+Common::String foldMemberName(const Common::String &name, bool isLoose = false);
 bool compareStringEquality(const Common::String &s1, const Common::String &s2);
 
 // Our implementation of strstr() with Director character order

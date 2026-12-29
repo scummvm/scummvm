@@ -260,8 +260,9 @@ uint16 Score::getLabel(Common::String &label) {
 		return 0;
 	}
 
+	const bool isJapanese = g_director->getLanguage() == Common::JA_JPN;
 	for (auto &i : *_labels) {
-		if (i->name.equalsIgnoreCase(label)) {
+		if (isJapanese ? foldString(i->name, false) == foldString(label, false) : i->name.equalsIgnoreCase(label)) {
 			return i->number;
 		}
 	}
