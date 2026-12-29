@@ -365,7 +365,8 @@ ContactFinder::Closest ContactFinder::findClosest(const PhysicsBody &a, const Ph
 	if (isSphere && shapeB.type == PhysicsShape::kSphere) {
 		const Vec center = b.toWorld(shapeB.center), offset = a.toWorld(shapeA.center) - center;
 		const float distance = sqrt(dot(offset, offset));
-		result.normal = distance > 0 ? offset * (1 / distance) : offset;
+		const double scale = distance > 0 ? 1.0 / distance : 0;
+		result.normal = Vec(offset.x() * scale, offset.y() * scale, offset.z() * scale);
 		result.gap = distance - (shapeA.radius + shapeB.radius);
 		result.isOverlapped = result.gap < 0;
 
@@ -659,54 +660,88 @@ void ContactFinder::addTrees(Primitive &primitive) {
 		primitive.worldTree.add(shape, worldCenters, all, true);
 }
 
-// Returns the gap, 0 if they overlap
+// The part of a difference along a direction, the difference is not rounded
+static double getAlong(const Vec &to, const Vec &from, const Vec &direction) {
+	return ((double)to.z() - from.z()) * direction.z() + ((double)to.y() - from.y()) * direction.y() + ((double)to.x() - from.x()) * direction.x();
+}
+
+// The square of the length, the last coordinate is only half rounded
+static double getSquare(double x, double y, double z, Vec &rounded) {
+	rounded = Vec(x, y, z);
+	return z * rounded.z() + (double)rounded.y() * rounded.y() + (double)rounded.x() * rounded.x();
+}
+
+static double getDistance(const Vec &a, const Vec &b) {
+	const double x = (double)a.x() - b.x(), y = (double)a.y() - b.y(), z = (double)a.z() - b.z();
+	return sqrt(x * x + y * y + z * z);
+}
+
+static Vec addPart(const Vec &from, const Vec &edge, double part) {
+	return Vec(part * edge.x() + from.x(), part * edge.y() + from.y(), part * edge.z() + from.z());
+}
+
+static double getNormal(const Vec &a, const Vec &b, Vec &normal) {
+	return getSquare((double)b.z() * a.y() - (double)b.y() * a.z(), (double)b.x() * a.z() - (double)b.z() * a.x(), (double)b.y() * a.x() - (double)b.x() * a.y(), normal);
+}
+
+// Returns the gap, 0 if they overlap. Nearly parallel triangles depend on the rounding, so
+// what Director stores as a float is one here as well.
 static double getClosestOfTriangles(const Vec *a, const Vec *b, Vec &pointA, Vec &pointB) {
-	static const double kFlat = 1e-10;
+	static const float kFlat = 1e-10f;
 	double shortest = std::numeric_limits<double>::max();
 	bool isApart = false;
+	Vec edgesA[3], edgesB[3];
+	for (int i = 0; i < 3; i++) {
+		edgesA[i] = a[(i + 1) % 3] - a[i];
+		edgesB[i] = b[(i + 1) % 3] - b[i];
+	}
 
 	// Two edges, unless the other corners are between them
 	for (int i = 0; i < 3; i++) {
-		const Vec edgeA = a[(i + 1) % 3] - a[i];
+		const Vec &edgeA = edgesA[i];
 		for (int j = 0; j < 3; j++) {
-			const Vec edgeB = b[(j + 1) % 3] - b[j], offset = b[j] - a[i];
-			const double squareA = dot(edgeA, edgeA), squareB = dot(edgeB, edgeB), both = dot(edgeA, edgeB);
-			const double alongA = dot(offset, edgeA), alongB = dot(offset, edgeB), slope = squareA * squareB - both * both;
-			double partA = slope != 0 ? CLIP((squareB * alongA - alongB * both) / slope, 0.0, 1.0) : 0;
-			double partB = squareB != 0 ? (partA * both - alongB) / squareB : -1;
-			if (partB < 0 || partB > 1) {
-				partB = partB < 0 ? 0 : 1;
-				partA = squareA != 0 ? CLIP((partB * both + alongA) / squareA, 0.0, 1.0) : 0;
+			const Vec &edgeB = edgesB[j];
+			const float squareA = dot(edgeA, edgeA), squareB = dot(edgeB, edgeB), both = dot(edgeA, edgeB);
+			const float alongA = getAlong(b[j], a[i], edgeA), alongB = getAlong(b[j], a[i], edgeB);
+			const double slope = (double)squareB * squareA - (double)both * both;
+			double partA = slope != 0 ? CLIP(((double)squareB * alongA - (double)alongB * both) / (float)slope, 0.0, 1.0) : 0;
+			const double part = squareB != 0 ? (partA * both - alongB) / squareB : -1;
+			float partB = part;
+			if (part < 0 || partB > 1) {
+				partB = part < 0 ? 0 : 1;
+				partA = squareA != 0 ? CLIP(((double)partB * both + alongA) / squareA, 0.0, 1.0) : 0;
 			}
 
-			const Vec onA = a[i] + edgeA * partA, onB = b[j] + edgeB * partB, gap = onB - onA;
-			const double square = dot(gap, gap);
+			const Vec onA = addPart(a[i], edgeA, partA), onB = addPart(b[j], edgeB, partB);
+			Vec gap;
+			const double square = getSquare((double)onB.x() - onA.x(), (double)onB.y() - onA.y(), (double)onB.z() - onA.z(), gap);
 			if (square >= shortest)
 				continue;
 
-			shortest = square;
+			shortest = (float)square;
 			pointA = onA;
 			pointB = onB;
 
-			const double beyondA = dot(a[(i + 2) % 3] - onA, gap), beyondB = -dot(b[(j + 2) % 3] - onB, gap);
+			const double beyondA = getAlong(a[(i + 2) % 3], onA, gap);
+			const float beyondB = -getAlong(b[(j + 2) % 3], onB, gap);
 			if (beyondA <= 0 && beyondB <= 0)
-				return sqrt(square);
-			if (MAX(beyondA, 0.0) + MAX(beyondB, 0.0) < square)
+				return sqrt(shortest);
+			if (MAX<double>(beyondA, 0) + MAX<double>(beyondB, 0) < shortest)
 				isApart = true;
 		}
 	}
 
 	// A corner over the other triangle
 	for (int side = 0; side < 2; side++) {
-		const Vec *face = side ? b : a, *other = side ? a : b;
-		const Vec normal = Vec::crossProduct(face[1] - face[0], face[2] - face[1]);
-		const double square = dot(normal, normal);
+		const Vec *face = side ? b : a, *other = side ? a : b, *edges = side ? edgesB : edgesA;
+		Vec normal;
+		const double square = getNormal(edges[0], edges[1], normal);
 		if (square <= kFlat)
 			continue;
 
-		double heights[3];
+		float heights[3];
 		for (int i = 0; i < 3; i++)
-			heights[i] = dot(face[0] - other[i], normal);
+			heights[i] = getAlong(face[0], other[i], normal);
 
 		int nearest = -1;
 		if (heights[0] < 0 && heights[1] < 0 && heights[2] < 0) {
@@ -723,18 +758,24 @@ static double getClosestOfTriangles(const Vec *a, const Vec *b, Vec &pointA, Vec
 			continue;
 
 		isApart = true;
+		const Vec &corner = other[nearest];
 		bool isOver = true;
-		for (int i = 0; i < 3; i++)
-			isOver = isOver && dot(other[nearest] - face[i], Vec::crossProduct(normal, face[(i + 1) % 3] - face[i])) > 0;
+		for (int i = 0; i < 3; i++) {
+			const Vec &edge = edges[i];
+			const double x = (double)normal.y() * edge.z() - (double)normal.z() * edge.y(), y = (double)normal.z() * edge.x() - (double)normal.x() * edge.z(), z = (double)normal.x() * edge.y() - (double)normal.y() * edge.x();
+			isOver = isOver && ((double)corner.x() - face[i].x()) * x + ((double)corner.y() - face[i].y()) * y + ((double)corner.z() - face[i].z()) * z > 0;
+		}
+
 		if (!isOver)
 			continue;
 
-		(side ? pointA : pointB) = other[nearest];
-		(side ? pointB : pointA) = other[nearest] + normal * (heights[nearest] / square);
-		return sqrt(dot(pointA - pointB, pointA - pointB));
+		const double height = heights[nearest], part = 1.0 / (float)square;
+		(side ? pointA : pointB) = corner;
+		(side ? pointB : pointA) = Vec((float)((float)(height * normal.x()) * part) + (double)corner.x(), (float)((float)(height * normal.y()) * part) + (double)corner.y(), height * normal.z() * part + corner.z());
+		return getDistance(pointA, pointB);
 	}
 
-	return isApart ? sqrt(shortest) : 0;
+	return isApart ? getDistance(pointA, pointB) : 0;
 }
 
 // Returns the distance of the point. The corners are the ones the closest place is between.
@@ -745,43 +786,52 @@ static double getClosestOnTriangle(const Vec &point, const Vec *triangle, Vec &c
 
 	for (uint i = 0; i < 3; i++) {
 		const uint next = (i + 1) % 3;
-		const Vec edge = triangle[next] - triangle[i];
-		const double square = dot(edge, edge);
-		const double part = square != 0 ? dot(point - triangle[i], edge) / square : 0;
-		const Vec place = triangle[i] + edge * CLIP(part, 0.0, 1.0), gap = place - point;
-		const double distance = dot(gap, gap);
+		const Vec edge = triangle[next] - triangle[i], start = triangle[i] - point;
+		const float square = getAlong(edge, Vec(), edge);
+		const double part = square != 0 ? -getAlong(start, Vec(), edge) / square : 0;
+		const Vec place = addPart(triangle[i], edge, CLIP(part, 0.0, 1.0));
+		Vec gap;
+		const double distance = getSquare((double)place.x() - point.x(), (double)place.y() - point.y(), (double)place.z() - point.z(), gap);
 		if (distance >= shortest)
 			continue;
 
-		shortest = distance;
+		const float rounded = distance;
+		shortest = rounded;
 		closest = place;
-		const double beyond = -dot(triangle[(i + 2) % 3] - place, gap);
+
+		const double beyond = -getAlong(triangle[(i + 2) % 3], place, gap);
 		if (beyond < 0) {
 			corners.clear();
 			if (part <= 1)
 				corners.push_back(i);
 			if (part >= 0 && square != 0)
 				corners.push_back(next);
-			return sqrt(distance);
+			return sqrt(shortest);
 		}
 
-		if (beyond < distance)
+		if (beyond < shortest)
 			isApart = true;
 	}
 
 	corners = { 0, 1, 2 };
-	const Vec normal = Vec::crossProduct(triangle[1] - triangle[0], triangle[2] - triangle[1]);
-	const double square = dot(normal, normal);
-	if (square <= kFlat)
-		return isApart ? sqrt(shortest) : 0;
+	Vec normal;
+	const double exactSquare = getNormal(triangle[1] - triangle[0], triangle[2] - triangle[1], normal);
+	const float square = exactSquare;
+	if (exactSquare <= kFlat)
+		return isApart ? getDistance(point, closest) : 0;
 
 	bool isOver = true;
 	for (int i = 0; i < 3; i++)
-		isOver = isOver && dot(point - triangle[i], Vec::crossProduct(normal, triangle[(i + 1) % 3] - triangle[i])) > 0;
-	if (isOver)
-		closest = point + normal * (dot(triangle[0] - point, normal) / square);
+		isOver = isOver && getAlong(point, triangle[i], Vec::crossProduct(normal, triangle[(i + 1) % 3] - triangle[i])) > 0;
 
-	return sqrt(dot(point - closest, point - closest));
+	if (isOver) {
+		const float height = getAlong(triangle[0], point, normal), scale = 1.0 / square;
+		const float partY = (double)height * normal.y(), partZ = (double)height * normal.z();
+		const float stepY = (double)partY * scale, stepZ = (double)partZ * scale;
+		closest = Vec((double)height * normal.x() * scale + point.x(), stepY + point.y(), stepZ + point.z());
+	}
+
+	return getDistance(point, closest);
 }
 
 // The bodies
@@ -1317,11 +1367,19 @@ bool ContactFinder::collideMesh(const Pair &pair, Common::Array<PhysicsContact> 
 		Closest closest;
 		if (isSphere) {
 			const Vec center = a.toWorld(shapeA.center);
-			closest.gap = getClosestOnTriangle(center, corners, closest.points[1], closest.corners) - shapeA.radius;
-			closest.isOverlapped = closest.gap < kTouching;
-			closest.normal = center - closest.points[1];
-			normalize(closest.normal);
-			closest.middle = (center - closest.normal * shapeA.radius + closest.points[1]) * 0.5f;
+			const double gap = getClosestOnTriangle(center, corners, closest.points[1], closest.corners) - shapeA.radius;
+			closest.gap = gap;
+			closest.isOverlapped = gap < kTouching;
+
+			const Vec &place = closest.points[1];
+			closest.normal = center - place;
+			const double length = sqrt(getAlong(closest.normal, Vec(), closest.normal));
+			if (length != 0)
+				closest.normal = addPart(Vec(), closest.normal, 1.0 / length);
+
+			const float armY = (double)closest.normal.y() * shapeA.radius, armZ = (double)closest.normal.z() * shapeA.radius;
+			const Vec surface(center.x() - (double)closest.normal.x() * shapeA.radius, center.y() - armY, center.z() - armZ);
+			closest.middle = Vec(((double)surface.x() + place.x()) * 0.5, (surface.y() + place.y()) * 0.5f, (surface.z() + place.z()) * 0.5f);
 		} else {
 			for (int i = 0; i < 3; i++)
 				shape.searchOrigin.setValue(i, ((double)corners[0].getValue(i) + corners[1].getValue(i) + corners[2].getValue(i)) * (1 / 3.0f));
