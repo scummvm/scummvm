@@ -697,7 +697,15 @@ uint16 getTextFontId(const Cast *cast, const Common::String &fontName) {
 	// Only the name is mapped, not the size and the letters
 	FontMapEntry entry;
 	const Common::String name = g_director->getVersion() >= 700 ? cast->mapFontName(Common::kPlatformUnknown, fontName, entry) : fontName;
+	const bool isJapanese = g_director->getLanguage() == Common::JA_JPN;
 	if (g_director->getPlatform() == Common::kPlatformWindows) {
+		// There are no fonts of Windows with Japanese letters, those of the Mac are the nearest
+		if (isJapanese && !fontMan->hasFont(fontName, true) && (name.equalsIgnoreCase("System") || !fontMan->hasFont(name, true))) {
+			// MS Gothic and MS Mincho have a fixed width, the ones with a P in the name do not
+			const bool isMono = fontName == "\xef\xbc\xad\xef\xbc\xb3 \xe3\x82\xb4\xe3\x82\xb7\xe3\x83\x83\xe3\x82\xaf" || fontName == "\xef\xbc\xad\xef\xbc\xb3 \xe6\x98\x8e\xe6\x9c\x9d";
+			return isMono ? Graphics::kMacFontOsakaMono : Graphics::kMacFontOsaka;
+		}
+
 		int id = fontMan->registerWindowsFont(name, "System");	// Unlike in the font map
 		return id != -1 ? id : fontMan->getFontIdByName(name);
 	}
@@ -707,7 +715,7 @@ uint16 getTextFontId(const Cast *cast, const Common::String &fontName) {
 
 	const int macFont = getMacFont(name);
 
-	return macFont != -1 ? macFont : Graphics::kMacFontChicago;
+	return macFont != -1 ? macFont : isJapanese ? Graphics::kMacFontOsaka : Graphics::kMacFontChicago;
 }
 
 void TextCastMember::setTextFont(const Common::String &fontName) {
