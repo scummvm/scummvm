@@ -4134,8 +4134,13 @@ void LB::b_importFileInto(int nargs) {
 
 	const bool isImported = cast->importFileInto(memberID.member, path, isTrimmed, isLinked, nullptr, isDithered);
 
-	if (isImported && isLinked)
+	if (isImported && isLinked) {
 		cast->setLinkedFile(memberID.member, file);
+		CastMember *member = cast->getCastMember(memberID.member, false);
+		if (member && member->_type == kCastBitmap)	// It has the picture already, with the options of the import
+			member->skipReload();
+	}
+
 	score->refreshPointersForCastMemberID(dst.asMemberID());
 	g_lingo->push(isImported);
 }

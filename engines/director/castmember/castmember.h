@@ -80,6 +80,7 @@ public:
 	// Its sprites can be turned, skewed and flipped. Bitmaps always can
 	virtual bool canBeTurned() { return false; }
 	virtual bool needsReload() { return _needsReload; }
+	void skipReload() { _needsReload = false; }
 	bool isChanged() const { return _isChanged; }
 	bool isField() const { return _type == kCastText || _type == kCastButton; }	// Has a text, a TextCastMember
 	void setModified(bool modified);
