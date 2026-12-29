@@ -8,7 +8,8 @@ class PICTTestSuite : public CxxTest::TestSuite {
 	// Decodes the opcodes of a version 1 picture of 16x16 pixels, which may be cut off
 	static bool decode(Image::PICTDecoder &decoder, const byte *opcodes, uint size) {
 		static const byte header[] = { 0, 1, 0, 0, 0, 0, 0, 16, 0, 16, 0x11, 1 };
-		byte data[256];
+		byte data[4096];
+		TS_ASSERT_LESS_THAN(size, sizeof(data) - sizeof(header));
 		memcpy(data, header, sizeof(header));
 		memcpy(data + sizeof(header), opcodes, size);
 		Common::MemoryReadStream stream(data, sizeof(header) + size);
@@ -78,6 +79,33 @@ public:
 		TS_ASSERT(!decoder.hasPalette());
 	}
 
+	void test_full_palette() {
+		// A bitmap with 256 grays, then a blue rectangle beside it
+		static const byte pixMap[] = { 0x90, 0x80, 2, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 72, 0, 0,
+			0, 0, 0, 8, 0, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255 };
+		static const byte rest[] = { 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 10, 20,
+			0x0e, 0, 0, 1, 0x99, 0x31, 0, 4, 0, 4, 0, 6, 0, 6, 0xff };
+		byte opcodes[sizeof(pixMap) + 256 * 8 + sizeof(rest)];
+		memcpy(opcodes, pixMap, sizeof(pixMap));
+		for (int i = 0; i < 256; i++) {
+			byte *entry = opcodes + sizeof(pixMap) + i * 8;
+			memset(entry, i, 8);
+			entry[0] = 0;
+		}
+		memcpy(opcodes + sizeof(pixMap) + 256 * 8, rest, sizeof(rest));
+
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		const Graphics::Surface *surface = decoder.getSurface();
+		TS_ASSERT(!surface->format.isCLUT8());
+		byte r, g, b;
+		surface->format.colorToRGB(surface->getPixel(5, 5), r, g, b);
+		TS_ASSERT_EQUALS(r, 0);
+		TS_ASSERT_EQUALS(b, 0xd4);
+		surface->format.colorToRGB(surface->getPixel(1, 0), r, g, b);
+		TS_ASSERT_EQUALS(r, 20);
+		TS_ASSERT_EQUALS(b, 20);
+	}
 
 
 

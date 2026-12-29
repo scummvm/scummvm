@@ -166,6 +166,7 @@ private:
 	Common::Rect toSurface(const Common::Rect &rect) const;
 	bool prepareSurface();
 	void createPalette();
+	void convertToTrueColor();
 	static Color getColor(const Graphics::Surface &surface, const Graphics::Palette &palette, int x, int y);
 	uint32 findColor(const Color &color);
 	void setColor(int x, int y, const Color &color);

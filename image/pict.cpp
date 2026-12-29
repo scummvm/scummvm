@@ -881,7 +881,9 @@ bool PICTDecoder::prepareSurface() {
 
 	if (hadPixMap) {
 		// Not fillRect(), it does not know 24 bits
-		const uint32 white = findColor({ 0xff, 0xff, 0xff });
+		// Without a white in a full palette the nearest one is enough, nothing is drawn there
+		const bool isFull = _outputSurface->format.isCLUT8() && _palette.size() >= Graphics::PALETTE_COUNT;
+		const uint32 white = isFull ? _palette.findBestColor(0xff, 0xff, 0xff) : findColor({ 0xff, 0xff, 0xff });
 		for (int y = 0; y < height; y++)
 			for (int x = 0; x < width; x++)
 				_outputSurface->setPixel(x, y, white);
@@ -901,6 +903,12 @@ void PICTDecoder::createPalette() {
 	}
 }
 
+void PICTDecoder::convertToTrueColor() {
+	createPalette();
+	_outputSurface->convertToInPlace(Graphics::PixelFormat::createFormatRGB24(), _palette.data(), _palette.size());
+	_palette.clear();
+}
+
 PICTDecoder::Color PICTDecoder::getColor(const Graphics::Surface &surface, const Graphics::Palette &palette, int x, int y) {
 	const uint32 pixel = surface.getPixel(x, y);
 	Color color;
@@ -915,7 +923,7 @@ PICTDecoder::Color PICTDecoder::getColor(const Graphics::Surface &surface, const
 	return color;
 }
 
-// Returns the pixel for a color. The palette gets new colors if it has space for them
+// Returns the pixel for a color. The palette gets new colors, if it is full the picture becomes a true color one
 uint32 PICTDecoder::findColor(const Color &color) {
 	if (!_outputSurface->format.isCLUT8())
 		return _outputSurface->format.RGBToColor(color.r, color.g, color.b);
@@ -928,8 +936,10 @@ uint32 PICTDecoder::findColor(const Color &color) {
 		return pixel;
 
 	const uint size = _palette.size();
-	if (size >= Graphics::PALETTE_COUNT)
-		return _palette.findBestColor(color.r, color.g, color.b);
+	if (size >= Graphics::PALETTE_COUNT) {
+		convertToTrueColor();
+		return _outputSurface->format.RGBToColor(color.r, color.g, color.b);
+	}
 
 	_palette.resize(size + 1, true);
 	_palette.set(size, color.r, color.g, color.b);
@@ -937,7 +947,8 @@ uint32 PICTDecoder::findColor(const Color &color) {
 }
 
 void PICTDecoder::setColor(int x, int y, const Color &color) {
-	_outputSurface->setPixel(x, y, findColor(color));
+	const uint32 pixel = findColor(color);	// May change the surface
+	_outputSurface->setPixel(x, y, pixel);
 }
 
 static byte transfer(uint mode, byte src, byte dst, byte op) {
@@ -1030,11 +1041,8 @@ void PICTDecoder::drawPixMap(const Graphics::Surface &pixMap, const Graphics::Pa
 	const int width = dst.right - dst.left;
 	const int height = dst.bottom - dst.top;
 
-	if (!pixMap.format.isCLUT8() && _outputSurface->format != pixMap.format) {
-		createPalette();
-		_outputSurface->convertToInPlace(Graphics::PixelFormat::createFormatRGB24(), _palette.data(), _palette.size());
-		_palette.clear();
-	}
+	if (!pixMap.format.isCLUT8() && _outputSurface->format != pixMap.format)
+		convertToTrueColor();
 
 	// Strips of the same picture keep the pixels as they are
 	const bool isSame = mode == kModeCopy && pixMap.format == _outputSurface->format && palette == _palette;
