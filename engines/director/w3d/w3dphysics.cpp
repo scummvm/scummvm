@@ -698,10 +698,10 @@ void PhysicsShape::setMesh(const Common::Array<Vec> &triangles) {
 	}
 }
 
-bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia, bool isSolid) const {
+bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia) const {
 	inertia = Math::Matrix3();
 	centerOfMass = center;
-	if (type == kConcave && !isSolid)
+	if (type == kConcave)
 		return false;
 
 	if (type == kSphere) {
@@ -730,10 +730,6 @@ bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia, 
 			}
 		}
 	}
-
-	if (type == kConcave && volume <= 0)
-		return false;
-
 	const Vec offset = Vec(first[0], first[1], first[2]) * (1 / volume);
 	centerOfMass = center + offset;
 	double squares[3][3];

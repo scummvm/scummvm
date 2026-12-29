@@ -86,9 +86,8 @@ struct PhysicsShape {
 	// The smallest one around the vertices
 	void getSphere(Math::Vector3d &middle, float &reach) const;
 
-	// For a mass of 1, around the center of mass. Returns false if they are not known, a
-	// kConcave which is solid must be closed.
-	bool getMassProperties(Math::Vector3d &centerOfMass, Math::Matrix3 &inertia, bool isSolid = false) const;
+	// For a mass of 1, around the center of mass. Returns false for a kConcave, see setHavokMass().
+	bool getMassProperties(Math::Vector3d &centerOfMass, Math::Matrix3 &inertia) const;
 
 private:
 	void setBox(const Math::Vector3d &low, const Math::Vector3d &high);

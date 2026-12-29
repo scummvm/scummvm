@@ -28,13 +28,13 @@
  * Differences to Director:
  * - Every member has its own bodies and its own scale, in Director there is only
  *   one world, and a second member which is initialized disturbs the first one.
- * - A body with a concave shape which can move has a convex one for other concave bodies.
- * - The angular momentum follows the rotation at once, not with the next step.
+ * - The numbers have the 53 bits of a double while it calculates, in Director they can have 64.
+ *   Sooner or later this turns a box which tumbles to another side.
  * - It has no crashes: Director ends if the deactivationParameters or the
  *   dragParameters are set before initialize().
  *
- * The data of a member can be a HKE file, then initialize() makes its bodies. This was only
- * compared with Director for files made for the tests.
+ * The data of a member can be a HKE file, then initialize() makes its bodies. The movement was
+ * only compared with Director for files made for the tests.
  *
  *************************************/
 
