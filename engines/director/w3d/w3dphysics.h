@@ -163,7 +163,6 @@ struct PhysicsBody {
 	void getState(float *state) const;
 	void getStateChange(float *change) const;
 	void setState(const float *state);
-	Math::Vector3d modelToWorld(const Math::Vector3d &point) const { return turnToWorld(point) + position; }
 	// The other ones are for the shapes
 	Math::Vector3d toWorld(const Math::Vector3d &point) const { return turnToWorld(point) + getFrame().origin; }
 	Math::Vector3d toLocal(const Math::Vector3d &point) const { return turnToLocal(point) + getFrame().inverseOrigin; }
@@ -175,6 +174,7 @@ struct PhysicsBody {
 	void setAngularMomentum(const Math::Vector3d &momentum);
 	Math::Vector3d applyInertia(const Math::Vector3d &vector, bool isInverse) const;
 	const Math::Matrix3 &getInverseInertia() const { return getFrame().inverseInertia; }	// In the world
+	void applyForce(const Math::Vector3d &push, const Math::Vector3d &point);	// In the world
 	void applyImpulse(const Math::Vector3d &impulse);
 	void applyImpulse(const Math::Vector3d &impulse, const Math::Vector3d &point);	// In the world
 	// Havok does not round the last number in between for some of them

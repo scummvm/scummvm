@@ -1327,7 +1327,7 @@ static void m_push(int nargs) {
 	HavokBody *body = getBodyVectors(nargs, type == kPushForceAtPoint || type == kPushImpulseAtPoint ? 2 : 1, args, vectors);
 	const HavokWorld &world = *getBodyObject()->_world;
 	if (body) {
-		const Vec push = world.toMeters(vectors[0]), point = world.toMeters(vectors[1]);
+		const Vec push = world.toMeters(vectors[0]), point = body->massToWorld(world.toMeters(vectors[1]) - body->centerOfMass);
 
 		// A fixed body keeps the force, but an impulse stops it
 		if (!body->isFixed)
@@ -1339,8 +1339,8 @@ static void m_push(int nargs) {
 
 		switch (type) {
 		case kPushForceAtPoint:
-			body->torque += Vec::crossProduct(body->modelToWorld(point) - body->getMassPoint(), push);
-			// fall through
+			body->applyForce(push, point);
+			break;
 		case kPushForce:
 			body->force += push;
 			break;
@@ -1351,7 +1351,7 @@ static void m_push(int nargs) {
 			body->applyImpulse(push);
 			break;
 		case kPushImpulseAtPoint:
-			body->applyImpulse(push, body->modelToWorld(point));
+			body->applyImpulse(push, point);
 			break;
 		default:
 			body->applyAngularImpulse(vectors[0]);

@@ -1493,7 +1493,13 @@ Vec PhysicsBody::getAngularMomentum() const {
 }
 
 void PhysicsBody::setAngularMomentum(const Vec &momentum) {
-	angularVelocity = applyInertia(momentum, true);
+	// Havok forgets the rotation here
+	angularVelocity = isHavok ? applyLocalInverseInertia(momentum) : applyInertia(momentum, true);
+}
+
+void PhysicsBody::applyForce(const Vec &push, const Vec &point) {
+	force += push;
+	torque += exactCross(point - getMassPoint(), push);
 }
 
 void PhysicsBody::applyImpulse(const Vec &impulse) {
