@@ -1037,8 +1037,10 @@ void LB::b_chars(int nargs) {
 		return;
 	}
 
-	int to = d3.asInt();
-	int from = d2.asInt();
+	// D7 rounds everywhere else, but not here
+	const bool cut = g_director->getVersion() >= 700 && g_director->getVersion() < 800;
+	int to = cut ? (int)d3.asFloat() : d3.asInt();
+	int from = cut ? (int)d2.asFloat() : d2.asInt();
 
 	Common::U32String src = s.asString().decode(Common::kUtf8);
 
