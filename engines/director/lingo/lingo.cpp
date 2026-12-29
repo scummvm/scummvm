@@ -67,6 +67,7 @@ Symbol::Symbol() {
 	targetType = kNoneObj;
 	argNames = nullptr;
 	varNames = nullptr;
+	globalNames = nullptr;
 	ctx = nullptr;
 	target = nullptr;
 	anonymous = false;
@@ -83,6 +84,7 @@ Symbol::Symbol(const Symbol &s) {
 	targetType = s.targetType;
 	argNames = s.argNames;
 	varNames = s.varNames;
+	globalNames = s.globalNames;
 	ctx = s.ctx;
 	target = s.target;
 	anonymous = s.anonymous;
@@ -103,6 +105,7 @@ Symbol& Symbol::operator=(const Symbol &s) {
 	targetType = s.targetType;
 	argNames = s.argNames;
 	varNames = s.varNames;
+	globalNames = s.globalNames;
 	ctx = s.ctx;
 	target = s.target;
 	anonymous = s.anonymous;
@@ -135,6 +138,7 @@ void Symbol::reset() {
 			delete argNames;
 		if (varNames)
 			delete varNames;
+		delete globalNames;
 		delete refCount;
 	}
 #endif
@@ -2005,6 +2009,25 @@ void Lingo::redrawField(CastMember *member) {
 		_vm->getCurrentMovie()->getWindow()->redrawMember(member);
 }
 
+// A new variable in the text of `do` lives as long as this text,
+// if the handler which calls it does not declare it as global
+bool Lingo::isTemporaryVar(const Common::String &name) {
+	const Common::Array<CFrame *> &callstack = _state->callstack;
+	if (callstack.size() < 2 || !callstack.back()->sp.anonymous)
+		return false;
+
+	const Symbol &caller = callstack[callstack.size() - 2]->sp;
+	if (caller.anonymous)
+		return true;
+	if (!caller.globalNames)
+		return false;
+	for (const Common::String &it : *caller.globalNames)
+		if (it.equalsIgnoreCase(name))
+			return false;
+
+	return true;
+}
+
 void Lingo::varAssign(const Datum &var, const Datum &value) {
 	switch (var.type) {
 	case VARREF:
@@ -2020,7 +2043,12 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				g_debugger->varWriteHook(name);
 				return;
 			}
-			_globalvars[name] = value;
+
+			if (isTemporaryVar(name))
+				(*_state->localVars)[name] = value;
+			else
+				_globalvars[name] = value;
+
 			g_debugger->varWriteHook(name);
 		}
 		break;

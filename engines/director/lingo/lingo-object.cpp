@@ -899,7 +899,7 @@ Common::String ScriptContext::asString() {
 	return Common::String::format("script: %d \"%s\" %d %p", _id, _name.c_str(), _inheritanceLevel, (void *)this);
 }
 
-Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Common::Array<Common::String> *argNames, Common::Array<Common::String> *varNames) {
+Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Common::Array<Common::String> *argNames, Common::Array<Common::String> *varNames, Common::Array<Common::String> *globalNames) {
 	Symbol sym;
 	sym.name = new Common::String(name);
 	sym.type = HANDLER;
@@ -908,6 +908,7 @@ Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Commo
 	sym.maxArgs = argNames->size();
 	sym.argNames = argNames;
 	sym.varNames = varNames;
+	sym.globalNames = globalNames;
 	sym.ctx = this;
 
 	if (debugChannelSet(1, kDebugCompile)) {

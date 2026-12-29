@@ -356,7 +356,7 @@ public:
 	uint32 getPropCount() override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 
-	Symbol define(const Common::String &name, ScriptData *code, Common::Array<Common::String> *argNames, Common::Array<Common::String> *varNames);
+	Symbol define(const Common::String &name, ScriptData *code, Common::Array<Common::String> *argNames, Common::Array<Common::String> *varNames, Common::Array<Common::String> *globalNames);
 	void defineGenericHandlers();
 
 	Common::String formatFunctionList(const char *prefix);

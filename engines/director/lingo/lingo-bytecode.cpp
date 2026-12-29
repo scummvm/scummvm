@@ -1434,9 +1434,9 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		uint32 argOffset = stream.readUint32();
 		uint16 varCount = stream.readUint16();
 		uint32 varOffset = stream.readUint32();
-		stream.readUint16();
-		stream.readUint16();
-		stream.readUint16();
+		uint16 globalCount = stream.readUint16();
+		uint32 globalOffset = stream.readUint32();
+
 		stream.readUint16();
 		stream.readUint16();
 		stream.readUint16();
@@ -1515,6 +1515,24 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 				}
 				debugC(5, kDebugLoading, "%d: %s", j, name.c_str());
 				varNames->push_back(name);
+			}
+		}
+
+		// Fetch the globals declared in the handler
+		Common::Array<Common::String> *globalNames = nullptr;
+		if (!(scriptFlags & kScriptFlagVarsGlobal)) {
+			globalNames = new Common::Array<Common::String>;
+
+			if (globalOffset < codeStoreOffset || globalOffset + globalCount * 2 > codeStoreOffset + codeStoreSize) {
+				if (globalCount)
+					warning("Function %d global names offset is out of bounds!", i);
+				globalCount = 0;
+			}
+
+			for (int j = 0; j < globalCount; j++) {
+				uint16 index = READ_BE_UINT16(&codeStore[globalOffset - codeStoreOffset + j * 2]);
+				if (index < archive->names.size())
+					globalNames->push_back(archive->names[index]);
 			}
 		}
 
@@ -1787,7 +1805,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		Symbol sym;
 		if (!functionName.empty()) {
 			debugC(5, kDebugLoading, "Function %d binding: %s()", i, functionName.c_str());
-			sym = _assemblyContext->define(functionName, _currentAssembly, argNames, varNames);
+			sym = _assemblyContext->define(functionName, _currentAssembly, argNames, varNames, globalNames);
 		} else {
 			warning("Function has unknown name id %d, skipping define", nameIndex);
 			sym.name = new Common::String();
@@ -1797,6 +1815,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 			sym.maxArgs = argCount;
 			sym.argNames = argNames;
 			sym.varNames = varNames;
+			sym.globalNames = globalNames;
 		}
 
 		_assemblyContext->_functionByteOffsets[functionName] = byteOffsets;

@@ -98,6 +98,7 @@ struct Symbol {	/* symbol table entry */
 
 	Common::Array<Common::String> *argNames;
 	Common::Array<Common::String> *varNames;
+	Common::Array<Common::String> *globalNames;	// Declared in the handler; null for a script without handlers, all its variables are global
 	ScriptContext *ctx;		/* optional script context to execute with */
 	AbstractObject *target;			/* optional method target */
 	bool anonymous;
@@ -451,6 +452,7 @@ public:
 	void pushContext(const Symbol funcSym, bool allowRetVal, Datum defaultRetVal, int paramCount, int nargs);
 	void popContext(bool aborting = false);
 	void cleanLocalVars();
+	bool isTemporaryVar(const Common::String &name);
 	void varAssign(const Datum &var, const Datum &value);
 	void redrawField(CastMember *member);
 	Datum varFetch(const Datum &var, bool silent = false);

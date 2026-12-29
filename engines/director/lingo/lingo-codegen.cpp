@@ -111,6 +111,7 @@ LingoCompiler::LingoCompiler() {
 
 	_indef = false;
 	_methodVars = nullptr;
+	_methodGlobals = nullptr;
 
 	_linenumber = _colnumber = _bytenumber = 0;
 	_lines[0] = _lines[1] = _lines[2] = nullptr;
@@ -141,6 +142,11 @@ ScriptContext *LingoCompiler::compileLingo(const Common::U32String &code, LingoA
 	_currentAssembly = new ScriptData;
 
 	_methodVars = new VarTypeHash;
+
+	// An error may have left them behind
+	delete _methodGlobals;
+	_methodGlobals = nullptr;
+	_indef = false;
 	_linenumber = _colnumber = 1;
 	_hadError = false;
 	_trimGarbage = (bool)(preprocFlags & kLPPTrimGarbage);
@@ -403,6 +409,9 @@ void LingoCompiler::codeVarGet(const Common::String &name) {
 }
 
 void LingoCompiler::registerMethodVar(const Common::String &name, VarType type) {
+	if (_methodGlobals && type == kVarGlobal)
+		_methodGlobals->push_back(name);
+
 	if (!_methodVars->contains(name)) {
 		if (_indef && type == kVarGeneric) {
 			type = kVarLocal;
@@ -507,6 +516,7 @@ bool LingoCompiler::visitHandlerNode(HandlerNode *node) {
 		registerMethodVar(_assemblyContext->getPropAt(i), _inFactory ? kVarInstance : kVarProperty);
 	}
 
+	_methodGlobals = new Common::Array<Common::String>;
 	COMPILE_LIST(node->stmts);
 	code1(LC::c_procret);
 
@@ -540,7 +550,8 @@ bool LingoCompiler::visitHandlerNode(HandlerNode *node) {
 		debugN("\n");
 	}
 
-	_assemblyContext->define(*node->name, _currentAssembly, argNames, varNames);
+	_assemblyContext->define(*node->name, _currentAssembly, argNames, varNames, _methodGlobals);
+	_methodGlobals = nullptr;
 
 	_indef = false;
 	_currentAssembly = mainAssembly;

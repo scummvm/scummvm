@@ -279,7 +279,10 @@ void Lingo::pushContext(const Symbol funcSym, bool allowRetVal, Datum defaultRet
 	}
 
 	DatumHash *localvars = new DatumHash;
-	if (funcSym.anonymous && _state->localVars) {
+
+	// Since 4, `do` in the text of `do` does not see the variables of the first caller
+	const bool isNested = g_director->getVersion() >= 400 && !callstack.empty() && callstack.back()->sp.anonymous;
+	if (funcSym.anonymous && _state->localVars && !isNested) {
 		// Execute anonymous functions within the current var frame.
 		for (auto it = _state->localVars->begin(); it != _state->localVars->end(); ++it) {
 			localvars->setVal(it->_key, it->_value);
@@ -364,9 +367,12 @@ void Lingo::popContext(bool aborting) {
 	_state->me = fp->retMe;
 
 	// For anonymous functions, copy the local var state back to the parent
-	if (fp->sp.anonymous && fp->retLocalVars) {
+	const bool isNested = g_director->getVersion() >= 400 && !callstack.empty() && callstack.back()->sp.anonymous;
+	if (fp->sp.anonymous && fp->retLocalVars && !isNested) {
 		for (auto it = _state->localVars->begin(); it != _state->localVars->end(); ++it) {
-			fp->retLocalVars->setVal(it->_key, it->_value);
+			// New variables stayed with the caller before 4
+			if (g_director->getVersion() < 400 || fp->retLocalVars->contains(it->_key))
+				fp->retLocalVars->setVal(it->_key, it->_value);
 		}
 	}
 	cleanLocalVars();
