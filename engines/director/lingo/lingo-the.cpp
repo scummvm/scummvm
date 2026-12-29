@@ -686,7 +686,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.u.farr = new FArray();
 
 		for (auto &it : movie->_xtraNames) {
-			Datum name("name"), entry;
+			Datum name(movie->_executionStyle10 ? "fileName" : "name"), entry;
 			name.type = SYMBOL;
 			entry.type = PARRAY;
 			entry.u.parr = new PArray;
