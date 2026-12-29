@@ -19,8 +19,10 @@
  *
  */
 
+#include "common/archive.h"
 #include "common/endian.h"
 #include "common/memstream.h"
+#include "common/compression/unzip.h"
 
 #include "graphics/fonts/ttf.h"
 #include "graphics/macgui/macfontmanager.h"
@@ -942,6 +944,22 @@ static Common::String getFontFile(const Common::String &name, bool isBold, bool 
 
 	static const char *const files[] = { "LiberationSans", "LiberationSerif", "LiberationMono" };
 	return Common::String::format("%s-%s.ttf", files[getFontFamily(name)], isBold ? isItalic ? "BoldItalic" : "Bold" : isItalic ? "Italic" : "Regular");
+}
+
+Common::SeekableReadStream *openSystemFont(const Common::String &name, int slant) {
+	for (const char *font : systemFonts) {
+		if (name != font)
+			continue;
+
+		const Common::Path file(getFontFile(name, slant & Graphics::kMacFontBold, slant & Graphics::kMacFontItalic));
+		if (Common::SeekableReadStream *stream = SearchMan.createReadStreamForMember(file))
+			return stream;
+
+		Common::ScopedPtr<Common::Archive> fonts(Common::makeZipArchive("fonts.dat"));
+		return fonts ? fonts->createReadStreamForMember(file) : nullptr;
+	}
+
+	return nullptr;
 }
 
 // Also a font which an embedded one was made from is replaced by it, if the system does not have it

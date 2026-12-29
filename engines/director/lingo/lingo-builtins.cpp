@@ -63,6 +63,7 @@
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-timeout.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/fontxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/physicsxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
@@ -267,6 +268,7 @@ static const BuiltinProto builtins[] = {
 	{ "puppetTransition",LB::b_puppetTransition,-1,0,200, CBLTIN },	// D2 c
 	{ "ramNeeded",		LB::b_ramNeeded,	2, 2, 300, FBLTIN },	//		D3.1 f
 	{ "rollOver",		LB::b_rollOver,		0, 1, 200, FBLTIN },	// D2 f
+	{ "recordFont",		FontXtra::b_recordFont,-1,0,700, HBLTIN },	//							D7 c (also usable as function)
 	{ "sendAllSprites",	LB::b_sendAllSprites,-1,0,600, HBLTIN },	// 					D6 c (also usable as function)
 	{ "sendSprite",		LB::b_sendSprite,	-1,0, 600, HBLTIN },	// 					D6 c (also usable as function)
 	{ "spriteBox",		LB::b_spriteBox,	5, 5, 200, CBLTIN },	// D2 c

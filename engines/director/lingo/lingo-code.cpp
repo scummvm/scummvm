@@ -2088,7 +2088,7 @@ bool LC::callOwnMethod(const Common::String &name, int nargs, bool allowRetVal) 
 static bool isObjectCommand(const Datum &object, const Common::String &name) {
 	static const char *const memberCommands[] = {
 		"copyToClipBoard", "duplicate", "erase", "findEmpty", "importByteArrayInto", "importFileInto",
-		"move", "pasteClipBoardInto", "preLoad", "puppetTransition", "unLoad"
+		"move", "pasteClipBoardInto", "preLoad", "puppetTransition", "recordFont", "unLoad"
 	};
 	if (object.type == CASTLIBREF)
 		return name.equalsIgnoreCase("save");

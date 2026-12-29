@@ -43,6 +43,7 @@ struct Info {
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool parseXtraData(const Common::Array<byte> &data, Info &info);
+void b_recordFont(int nargs);
 
 } // End of namespace FontXtra
 
@@ -55,8 +56,13 @@ public:
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new FontXtraCastMember(cast, castId, *this)); }
 
+	// Makes it from a font of the system. Returns false if there is none of this name
+	bool record(const FontXtra::Info &info);
+
 	void load() override;
 	void unload() override {}	// The texts still need it
+
+	bool canWriteCastData() override;
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
@@ -74,6 +80,7 @@ private:
 
 	FontXtra::Info _info;
 	Common::SharedPtr<Common::Array<byte>> _data;	// The font, also for the copies of the member
+	bool _isRecorded = false;
 	int _fontNumber = -1;	// Of the font manager
 };
 
