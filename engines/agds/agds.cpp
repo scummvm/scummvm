@@ -699,6 +699,8 @@ Common::Error AGDSEngine::run() {
 
 						for (auto &object : objects) {
 							debug("found object %s", object->getName().c_str());
+							if (_mouseMap.disabled() && !object->ignoreRegion())
+								continue;
 							if (lclick) {
 								if (_currentInventoryObject) {
 									ip = object->getUseHandler(_currentInventoryObject->getName());
@@ -743,11 +745,10 @@ Common::Error AGDSEngine::run() {
 						}
 					} else {
 						debug("no handler found");
-						if (lclick) {
+						if (lclick && !_currentInventoryObject && !_inventory.visible() && !_mouseMap.disabled()) {
 							if (_currentCharacter && _currentCharacter->active() && _currentScreen && _currentScreen->region()) {
-								auto &region = _currentScreen->region();
 								Common::Point target = _mouse + _currentScreen->scrollPosition();
-								if (region->walkPointInside(target) > 0 && skipPreviousUserAction()) {
+								if (skipPreviousUserAction()) {
 									_currentCharacter->moveTo(Common::String(), target, -1, true);
 								}
 							}
