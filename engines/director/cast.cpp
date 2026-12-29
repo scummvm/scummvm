@@ -307,8 +307,9 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	CastMember *member;
 	const bool isButton = type.equalsIgnoreCase("button");
 	if (isButton || type.equalsIgnoreCase("field")) {
-		// White, left aligned. Before D7 without a height until there is some text
+		// White. Before D7 centered, and without a height until there is some text
 		byte data[30] = {};
+		WRITE_BE_UINT16(&data[4], _version < kFileVer700 ? 1 : 0);
 		memset(&data[6], 0xff, 6);
 		WRITE_BE_UINT16(&data[18], _version < kFileVer700 ? 0 : 16);
 		WRITE_BE_UINT16(&data[20], _version < kFileVer700 ? 328 : 200);
@@ -318,6 +319,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		TextCastMember *text = new TextCastMember(this, castId, stream, _version, 0, isButton);
 		if (g_director->getPlatform() == Common::kPlatformWindows)
 			text->setTextFont("Arial");
+		if (_version < kFileVer700)
+			text->_initialRect.setHeight(0);
 
 		member = text;
 	} else if (type.equalsIgnoreCase("bitmap")) {
