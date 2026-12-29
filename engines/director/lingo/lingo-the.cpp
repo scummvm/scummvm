@@ -4050,6 +4050,31 @@ static const char *wday[] = {
 	"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 };
 
+static const char *wdayJapanese[] = { "日", "月", "火", "水", "木", "金", "土" };
+
+// The form of the date and the time is the one of the system
+static Common::String getJapaneseDate(const TimeDate &t, int field) {
+	const int year = t.tm_year + 1900, month = t.tm_mon + 1;
+	if (g_director->getPlatform() == Common::kPlatformWindows)
+		return Common::String::format(field == kTheAbbr || field == kTheLong ? "%d年%d月%d日" : "%d/%02d/%02d", year, month, t.tm_mday);
+
+	const char *w = wdayJapanese[t.tm_wday];
+	if (field == kTheAbbr)
+		return Common::String::format("%d年 %d月 %d日 (%s)", year, month, t.tm_mday, w);
+	if (field == kTheLong)
+		return Common::String::format("%d年 %d月 %d日 %s曜日", year, month, t.tm_mday, w);
+	return Common::String::format("%02d.%d.%d", t.tm_year % 100, month, t.tm_mday);
+}
+
+static Common::String getJapaneseTime(const TimeDate &t, int field) {
+	const bool isWindows = g_director->getPlatform() == Common::kPlatformWindows;
+	const char *half = isWindows ? "" : t.tm_hour < 12 ? "AM" : "PM";
+	const int hour = isWindows ? t.tm_hour : t.tm_hour % 12;
+	if (field == kTheLong)
+		return Common::String::format("%d:%02d:%02d %s", hour, t.tm_min, t.tm_sec, half);
+	return Common::String::format("%d:%02d %s", hour, t.tm_min, half);
+}
+
 Datum Lingo::getTheDate(int field) {
 	TimeDate t;
 	g_system->getTimeAndDate(t);
@@ -4066,6 +4091,11 @@ Datum Lingo::getTheDate(int field) {
 
 	Datum d;
 	d.type = STRING;
+
+	if (g_director->getLanguage() == Common::JA_JPN) {
+		d.u.s = new Common::String(getJapaneseDate(t, field));
+		return d;
+	}
 
 	const char *m = mfull[t.tm_mon];
 	const char *w = wday[t.tm_wday];
@@ -4135,6 +4165,11 @@ Datum Lingo::getTheTime(int field) {
 
 	Datum d;
 	d.type = STRING;
+
+	if (g_director->getLanguage() == Common::JA_JPN) {
+		d.u.s = new Common::String(getJapaneseTime(t, field));
+		return d;
+	}
 
 	switch (field) {
 	case kTheLong:
