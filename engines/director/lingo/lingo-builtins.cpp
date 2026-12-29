@@ -3988,10 +3988,10 @@ void LB::b_duplicate(int nargs) {
 		warning("b_duplicate(): failed to copy cast member %s to %s", from.u.cast->asString().c_str(), to.u.cast->asString().c_str());
 	}
 
-	Score *score = movie->getScore();
-	// force redraw any sprites
-	score->refreshPointersForCastMemberID(*to.u.cast);
-	b_updateStage(0);
+	movie->getScore()->refreshPointersForCastMemberID(*to.u.cast);
+	// Since Director 7, it shows with the next frame or with updateStage
+	if (g_director->getVersion() < 700)
+		movie->getWindow()->drawChangedMembers();
 	g_lingo->push(Datum(to.u.cast->member));
 }
 
@@ -4161,6 +4161,8 @@ void LB::b_importFileInto(int nargs) {
 	}
 
 	score->refreshPointersForCastMemberID(dst.asMemberID());
+	if (isImported && g_director->getVersion() < 700)
+		movie->getWindow()->drawChangedMembers();
 	g_lingo->push(isImported);
 }
 

@@ -4008,6 +4008,9 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 
 			Score *score = movie->getScore();
 			score->refreshPointersForCastMemberID(id);
+
+			if (g_director->getVersion() < 700)
+				movie->getWindow()->drawChangedMembers();
 			return;
 		}
 
