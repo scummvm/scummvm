@@ -157,24 +157,58 @@ static Common::Array<Block> getBlocks(const Document &document) {
 	return blocks;
 }
 
-// Fonts which every Windows has, and embedded ones
+static bool isMac() {
+	return g_director->getPlatform() == Common::kPlatformMacintosh;
+}
+
+// The one of texts without a format
+static const char *getPlainFont() {
+	return isMac() ? "Geneva" : "Arial";
+}
+
+// Its number for the original, which ignores \deff with it
+static int getPlainFontId() {
+	return isMac() ? 3 : 0;
+}
+
+static const char *getSerifFont() {
+	return isMac() ? "Times" : "Times New Roman";
+}
+
+static const char *getMonospacedFont() {
+	return isMac() ? "Monaco" : "Courier New";
+}
+
 static bool isKnownFont(const Common::String &name) {
-	static const char *const names[] = {
-		"Arial", "Arial Black", "Arial Narrow", "Comic Sans MS", "Courier", "Courier New", "Georgia", "Impact", "Lucida Console", "MS Sans Serif",
-		"MS Serif", "Palatino Linotype", "Symbol", "System", "Tahoma", "Terminal", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings"
+	return hasSystemFont(name) || name.contains('*') || g_director->_wm->_fontMan->hasEmbeddedFont(name);
+}
+
+// What stands for a font of the one system on the other
+static Common::String getOtherFont(const Common::String &name, bool isForMac) {
+	static const struct {
+		const char *pattern, *other;
+	} macFonts[] = {
+		{ "Arial*", "Helvetica" }, { "Book*", "Bookman" }, { "Century Gothic", "Avant Garde" }, { "Century Sch*", "New Century Schoolbook" },
+		{ "Courie*", "Courier" }, { "FixedSys", "Chicago" }, { "Helvetic*", "Helvetica" }, { "Monotype Cors*", "Zapf Chancery" }, { "MS S*", "Geneva" },
+		{ "Roman", "New York" }, { "Script", "Zapf Chancery" }, { "Small Fonts", "Monaco" }, { "Terminal", "Monaco" }, { "Times*", "Times" },
+		{ "Tms Rmn", "Times" }, { "WingDings", "Zapf Dingbats" }, { nullptr, nullptr }
+	}, windowsFonts[] = {
+		{ "Avant Garde", "Arial" }, { "Bookman", "Times New Roman" }, { "Chicago", "FixedSys" }, { "Courier", "Courier New" }, { "Geneva", "MS Sans Serif" },
+		{ "Helvetica", "Arial" }, { "Monaco", "Courier New" }, { "N Helvetic*", "Arial" }, { "New York", "MS Serif" }, { "Palatino", "Arial" },
+		{ "Symbol", "WingDings" }, { "Times", "Times New Roman" }, { "Zapf Chancery", "Script" }, { "Zapf Dingbats", "WingDings" }, { nullptr, nullptr }
 	};
 
-	for (const char *known : names)
-		if (name.equalsIgnoreCase(known))
-			return true;
+	for (auto it = isForMac ? macFonts : windowsFonts; it->pattern; it++)
+		if (name.matchString(it->pattern))
+			return it->other;
 
-	return name.contains('*') || g_director->_wm->_fontMan->hasEmbeddedFont(name);
+	return Common::String();
 }
 
 class HTMLReader {
 public:
 	HTMLReader(const Common::U32String &html, Document &document) : _html(html), _document(document) {
-		_style.font = "Times New Roman";
+		_style.font = getSerifFont();
 		_document = Document();
 		_document.defaultStyle = _style;
 		for (auto &it : _document.bgColor)
@@ -579,7 +613,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 				applyFormat();
 		} else {
 			pushStyle();
-			_style.font = tag == "tt" || tag == "code" || tag == "dfn" ? "Courier New" : "Times New Roman";
+			_style.font = tag == "tt" || tag == "code" || tag == "dfn" ? getMonospacedFont() : getSerifFont();
 		}
 	} else if (tag == "pre" || tag == "listing") {
 		if (isEnd && !_isPreformatted)
@@ -592,7 +626,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 			popStyle();
 		} else {
 			pushStyle();
-			setWholeStyle("Courier New", 10, 0);
+			setWholeStyle(getMonospacedFont(), 10, 0);
 		}
 
 		isNewBlock = true;
@@ -609,7 +643,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 				breakLine(false, true);
 			pushStyle();
 			pushAlignment();
-			setWholeStyle("Times New Roman", fontSizeLevels['6' - tag[1]], 1 << kStyleBold);
+			setWholeStyle(getSerifFont(), fontSizeLevels['6' - tag[1]], 1 << kStyleBold);
 		}
 	} else if (tag == "blockquote") {
 		if (isEnd) {
@@ -795,7 +829,7 @@ class RTFReader {
 public:
 	RTFReader(const Common::String &rtf, Document &document) : _rtf(rtf), _document(document) {
 		_document = Document();
-		_style.font = "Arial";
+		_style.font = getPlainFont();
 		_document.defaultStyle = _style;
 	}
 
@@ -839,7 +873,7 @@ private:
 	uint _tableLevel = 0;
 	Font _font = { 0, Common::String() };
 	uint32 _color = 0;
-	int _defaultFont = 0, _tabType = kTabLeft;
+	int _defaultFont = getPlainFontId(), _tabType = kTabLeft;
 };
 
 void RTFReader::addChar(uint32 c) {
@@ -867,6 +901,13 @@ void RTFReader::endTableEntry() {
 		_color = 0;
 	} else {
 		_font.name.trim();
+
+		if (!isKnownFont(_font.name)) {
+			_font.name = getOtherFont(_font.name, isMac());
+			if (!isKnownFont(_font.name))
+				_font.name = getPlainFont();
+		}
+
 		_fonts.push_back(_font);
 		_font.name.clear();
 	}
@@ -901,11 +942,13 @@ void RTFReader::read() {
 			_states.pop_back();
 			if (_table == kTableNone || _states.size() >= _tableLevel)
 				continue;
-			if (_table == kTableFonts)
+
+			if (_table == kTableFonts && _defaultFont != getPlainFontId()) {
 				doCommand("f", true, _defaultFont);
+				_document.defaultStyle.font = _style.font;
+			}
 
 			_table = kTableNone;
-			_document.defaultStyle.font = _style.font;
 		} else if (c == ';' && _table != kTableNone) {
 			endTableEntry();
 		} else if ((byte)c >= ' ') {
@@ -1187,21 +1230,10 @@ void HTMLWriter::endStyles(const StyleRun &style) {
 void HTMLWriter::beginStyles(const StyleRun &style) {
 	Common::String font;
 	if (style.font != _style.font && style.font != _document.defaultStyle.font) {
-		static const struct {
-			const char *name, *other;
-		} otherFonts[] = {
-			{ "arial", "Helvetica" },
-			{ "courie", "Courier" },
-			{ "helvetic", "Helvetica" },
-			{ "ms s", "Geneva" },
-			{ "times", "Times" }
-		};
-
 		Common::String name = style.font;
-		for (auto &it : otherFonts)
-			if (style.font.hasPrefixIgnoreCase(it.name))
-				name += Common::String::format(", %s", it.other);
-
+		const Common::String other = getOtherFont(name, !isMac());
+		if (!other.empty())
+			name += ", " + other;
 		font += Common::String::format(" face=\"%s\"", name.c_str());
 	}
 
@@ -1610,7 +1642,7 @@ Common::String RTFWriter::write() {
 
 static void readPlainText(const Common::U32String &text, Document &document) {
 	document = Document();
-	document.defaultStyle.font = "Arial";
+	document.defaultStyle.font = getPlainFont();
 	document.text = text;
 	document.styles.push_back(document.defaultStyle);
 	document.paragraphs.resize(1);

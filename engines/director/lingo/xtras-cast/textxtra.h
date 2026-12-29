@@ -390,6 +390,8 @@ private:
 #endif
 };
 
+// If it comes with the system of the movie
+bool hasSystemFont(const Common::String &name);
 // With the names of Windows, also on the Mac. slant is a MacFont one
 const Graphics::Font *getSystemFont(const Common::String &name, int size, int slant);
 // nullptr if the system does not have it

@@ -1047,7 +1047,7 @@ static const struct {
 	{ "Osaka\xef\xbc\x8d\xe7\xad\x89\xe5\xb9\x85", kJapaneseFamily }
 };
 
-// What comes with Windows, for missingFonts
+// What comes with Windows
 static const char *const systemFonts[] = {
 	"Arial", "Arial Black", "Comic Sans MS", "Courier", "Courier New", "Georgia", "Helvetica", "Impact", "Lucida Console", "MS Sans Serif", "MS Serif",
 	"Symbol", "System", "Tahoma", "Times", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings"
@@ -1059,6 +1059,28 @@ static int getFontFamily(const Common::String &name) {
 		if (name.equalsIgnoreCase(it.name))
 			return it.family;
 	return 0;
+}
+
+bool hasSystemFont(const Common::String &name) {
+	// With those of the browsers
+	static const char *const macFonts[] = {
+		"Apple Chancery", "Arial", "Capitals", "Charcoal", "Chicago", "Courier", "Gadget", "Geneva", "Georgia", "Helvetica", "Hoefler Text",
+		"Monaco", "New York", "Palatino", "Sand", "Skia", "Symbol", "Techno", "Textile", "Times", "Zapf Dingbats", nullptr
+	};
+
+	// The first three have only bitmaps, which the text engine of Director 11.5 does not use
+	static const char *const windowsFonts[] = {
+		"FixedSys", "MS Serif", "Terminal", "Arial", "Arial Black", "Arial Narrow", "Comic Sans MS", "Courier", "Courier New", "Georgia", "Helv",
+		"Helvetica", "Impact", "Lucida Console", "Modern", "MS Sans Serif", "Palatino Linotype", "Small Fonts", "Symbol", "System", "Tahoma", "Times",
+		"Times New Roman", "Tms Rmn", "Trebuchet MS", "Verdana", "Webdings", "Wingdings", nullptr
+	};
+
+	const char *const *font = g_director->getPlatform() == Common::kPlatformMacintosh ? macFonts : windowsFonts + (g_director->getVersion() < 1150 ? 0 : 3);
+	for (; *font; font++)
+		if (name.equalsIgnoreCase(*font))
+			return true;
+
+	return g_director->getLanguage() == Common::JA_JPN && getFontFamily(name) == kJapaneseFamily;
 }
 
 static Common::String getFontFile(const Common::String &name, bool isBold, bool isItalic) {
@@ -1539,9 +1561,7 @@ Datum TextXtraCastMember::getMissingFonts() const {
 	fonts.u.farr = new FArray;
 
 	for (auto &style : _styles) {
-		bool isKnown = g_director->_wm->_fontMan->hasEmbeddedFont(style.font);
-		for (const char *name : systemFonts)
-			isKnown |= style.font.equalsIgnoreCase(name);
+		bool isKnown = hasSystemFont(style.font) || g_director->_wm->_fontMan->hasEmbeddedFont(style.font);
 		for (auto &font : fonts.u.farr->arr)
 			isKnown |= style.font.equalsIgnoreCase(font.asString());
 		if (!isKnown)
