@@ -246,7 +246,7 @@ Common::Error CometEngine::run() {
 
 	_itemInSight = false;
 
-	_sceneDecorationSprite = NULL;
+	_sceneDecorationSprite = nullptr;
 	_loadgameRequested = false;
 
 	_verbs.clear();

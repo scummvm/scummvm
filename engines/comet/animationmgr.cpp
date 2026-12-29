@@ -42,7 +42,7 @@ AnimationManager::AnimationManager(CometEngine *vm) : _vm(vm) {
 	for (uint slotIndex = 0; slotIndex < kAnimationSlotCount; slotIndex++) {
 		_animationSlots[slotIndex].animationType = -1;
 		_animationSlots[slotIndex].fileIndex = -1;
-		_animationSlots[slotIndex].anim = NULL;
+		_animationSlots[slotIndex].anim = nullptr;
 	}
 }
 
@@ -53,7 +53,7 @@ AnimationManager::~AnimationManager() {
 		// and are deallocated there.
 		if (_animationSlots[slotIndex].animationType == 0) {
 			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = NULL;
+			_animationSlots[slotIndex].anim = nullptr;
 		}
 	}
 }
@@ -75,7 +75,7 @@ void AnimationManager::purgeUnusedAnimationSlots() {
 		if (_animationSlots[slotIndex].anim && _animationSlots[slotIndex].animationType == 0 && !_vm->_actors->isAnimationSlotUsed(slotIndex)) {
 			_vm->_actors->clearAnimationSlotByIndex(slotIndex);
 			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = NULL;
+			_animationSlots[slotIndex].anim = nullptr;
 		}
 }
 
@@ -84,7 +84,7 @@ void AnimationManager::purgeAnimationSlots() {
 		if (_animationSlots[slotIndex].anim && _animationSlots[slotIndex].animationType == 0 && _vm->_actors->getActor(0)->_animationSlot != (int)slotIndex) {
 			_vm->_actors->clearAnimationSlotByIndex(slotIndex);
 			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = NULL;
+			_animationSlots[slotIndex].anim = nullptr;
 		}
 }
 
@@ -111,10 +111,10 @@ int AnimationManager::getAnimationResource(int16 animationType, int16 fileIndex)
 void AnimationManager::restoreAnimationSlots() {
 	for (uint slotIndex = 0; slotIndex < kAnimationSlotCount; slotIndex++) {
 		if (_animationSlots[slotIndex].fileIndex < 0) {
-			_animationSlots[slotIndex].anim = NULL;
+			_animationSlots[slotIndex].anim = nullptr;
 		} else if (_animationSlots[slotIndex].animationType == 0) {
 			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = NULL;
+			_animationSlots[slotIndex].anim = nullptr;
 			// Purged slots still carry their old file number, possibly from another module's pak.
 			// Reload only the slots an actor points to; getAnimationResource loads the rest on demand.
 			if (_vm->_actors->holdsAnimationSlot(slotIndex))
@@ -140,7 +140,7 @@ int AnimationManager::findAnimationSlot(int16 animationType, int16 fileIndex) {
 
 int AnimationManager::findFreeAnimationSlot() {
 	for (uint slotIndex = 0; slotIndex < kAnimationSlotCount; slotIndex++)
-		if (_animationSlots[slotIndex].anim == NULL)
+		if (_animationSlots[slotIndex].anim == nullptr)
 			return slotIndex;
 	return -1;
 }

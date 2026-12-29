@@ -460,7 +460,7 @@ void CometEngine::loadAndRunScript(bool loadingGame) {
 void CometEngine::freeAnimationsAndSceneDecoration() {
 	_animationMan->purgeAnimationSlots();
 	delete _sceneDecorationSprite;
-	_sceneDecorationSprite = NULL;
+	_sceneDecorationSprite = nullptr;
 }
 
 AnimationFrame *CometEngine::getAnimationFrame(int animationSlot, int animIndex, int animFrameIndex) {

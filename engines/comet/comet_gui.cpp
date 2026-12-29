@@ -47,7 +47,7 @@ Gui::Gui(CometEngine *vm) : _vm(vm) {
 	_guiPuzzle = new GuiPuzzle(_vm);
 	_guiSaveLoadMenu = new GuiSaveLoadMenu(_vm);
 	_gameScreen = new byte[64000];
-	_currPage = NULL;
+	_currPage = nullptr;
 }
 
 Gui::~Gui() {
@@ -115,7 +115,7 @@ int Gui::run(GuiPageIdent page) {
 		for (Common::Array<GuiPage*>::iterator it = _stack.begin(); it != _stack.end(); it++)
 			(*it)->draw();
 	} else
-		_currPage = NULL;
+		_currPage = nullptr;
 	_vm->_saveBlocked = wasBlocked;
 	return result;
 }
@@ -2018,7 +2018,7 @@ int GuiPuzzle::runPuzzle() {
 		}
 	}
 
-	_fingerBackground = NULL;
+	_fingerBackground = nullptr;
 	_puzzleTableRow = 0;
 	_puzzleTableColumn = 0;
 

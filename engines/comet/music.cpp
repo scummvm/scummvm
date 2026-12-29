@@ -107,13 +107,13 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm), _channelTable(channelTableM
 	_attenuation = 0;
 	_playing = false;
 
-	_musicData = NULL;
+	_musicData = nullptr;
 
 	_musicVolume = 0x7F;
 	_musicParam1 = 0;
-	_currentMusicPtr = NULL;
-	_currentMusicPtr2 = NULL;
-	_currentMusicPtr3 = NULL;
+	_currentMusicPtr = nullptr;
+	_currentMusicPtr2 = nullptr;
+	_currentMusicPtr3 = nullptr;
 	_generalVolume = 0;
 	_regBDConf = 0xC0;
 
@@ -191,8 +191,8 @@ void MusicPlayer::initTables() {
 		_channelTable2[i].index = i;
 		_channelTable2[i].var2 = &_channelTable3[i];
 		_channelTable2[i].var4 = 0x40;
-		_channelTable2[i].dataPtr = NULL;
-		_channelTable2[i].commandPtr = NULL;
+		_channelTable2[i].dataPtr = nullptr;
+		_channelTable2[i].commandPtr = nullptr;
 		_channelTable2[i].varE = 0;
 		_channelTable2[i].var10 = 0;
 		_channelTable2[i].var12 = 0;
@@ -208,8 +208,8 @@ void MusicPlayer::initTables() {
 		_channelTable3[i].index = i;
 		_channelTable3[i].var2 = &_channelTable2[i];
 		_channelTable3[i].var4 = 0x8040;
-		_channelTable3[i].dataPtr = NULL;
-		_channelTable3[i].commandPtr = NULL;
+		_channelTable3[i].dataPtr = nullptr;
+		_channelTable3[i].commandPtr = nullptr;
 		_channelTable3[i].varE = 0;
 		_channelTable3[i].var10 = 0;
 		_channelTable3[i].var12 = 0;
@@ -317,7 +317,7 @@ int MusicPlayer::musicLoad(void *ptr) {
 		if (offset) {
 			_channelTable2[i].dataPtr = musicPtr + offset;
 		} else {
-			_channelTable2[i].dataPtr = NULL;
+			_channelTable2[i].dataPtr = nullptr;
 		}
 		_channelTable2[i].var4 |= 0x40;
 	}

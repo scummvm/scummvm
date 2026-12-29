@@ -425,7 +425,7 @@ void Actor::unloadSprite() {
 		if (animationSlot->anim && animationSlot->animationType == 0 && !_vm->_actors->isAnimationSlotUsed(_animationSlot)) {
 			_vm->_actors->clearAnimationSlotByIndex(_animationSlot);
 			delete animationSlot->anim;
-			animationSlot->anim = NULL;
+			animationSlot->anim = nullptr;
 		}
 	}
 }
@@ -704,7 +704,7 @@ AnimationResource *CometEngine::getGlobalAnimationResource(int16 animationType) 
 	// The original also has a case 3, but nothing ever fills its buffer
 	default:
 		warning("CometEngine::getGlobalAnimationResource() Invalid animationType (%d)", animationType);
-		return NULL;
+		return nullptr;
 	}
 }
 

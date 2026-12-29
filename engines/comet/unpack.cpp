@@ -92,7 +92,7 @@ void DecompressImplode::recreateTree(HufNode *&currentTree, const HufNode *treeE
 		}
 		if (flens[fpos[len]] == len) {
 			curplace->b1 = fpos[len]++;
-			curplace->jump = NULL;
+			curplace->jump = nullptr;
 			break;
 		}
 		fpos[len]++;

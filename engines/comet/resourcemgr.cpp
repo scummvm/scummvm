@@ -48,7 +48,7 @@ byte *PakResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	Common::File fd;
 	PakEntry pakEntry;
 	uint32 offset;
-	byte *data = NULL;
+	byte *data = nullptr;
 
 	debugC(1, kDebugResource, "load('%s', %d)", filename, index);
 
@@ -118,7 +118,7 @@ byte *CC4ResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 
 	Common::File fd;
 	uint32 offset, nextOffset, firstOffset;
-	byte *data = NULL;
+	byte *data = nullptr;
 
 	if (!fd.open(filename))
 		error("CC4ResourceLoader::load() Could not open %s", filename);
@@ -158,7 +158,7 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 
 	Common::File fd;
 	uint32 offset, nextOffset = 0, firstOffset;
-	byte *data = NULL;
+	byte *data = nullptr;
 	dataSize = 0;
 
 	if (!fd.open(filename))
@@ -171,7 +171,7 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	// A missing line is silent
 	if (index < 0 || (uint32)index >= firstOffset / 4) {
 		warning("NarResourceLoader::load() No entry %d in %s", index, filename);
-		return NULL;
+		return nullptr;
 	}
 
 	fd.seek(index * 4);
@@ -190,7 +190,7 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 
 		if (nextOffset <= offset || nextOffset > (uint32)fd.size()) {
 			warning("NarResourceLoader::load() Invalid offset of entry %d in %s", index, filename);
-			return NULL;
+			return nullptr;
 		}
 
 		dataSize = nextOffset - offset - 1;
@@ -243,7 +243,7 @@ void ResourceManager::loadFromRaw(BaseResource *resource, const byte *rawData, u
 // TextReader
 
 TextReader::TextReader(CometEngine *vm)
-	: _vm(vm), _cachedTextResource(NULL), _cachedTextResourceTableIndex(-1) {
+	: _vm(vm), _cachedTextResource(nullptr), _cachedTextResourceTableIndex(-1) {
 }
 
 TextReader::~TextReader() {
@@ -254,7 +254,7 @@ void TextReader::setTextFilename(const char *filename) {
 	_textFilename = filename;
 	_cachedTextResourceTableIndex = -1;
 	delete _cachedTextResource;
-	_cachedTextResource = NULL;
+	_cachedTextResource = nullptr;
 }
 
 TextResource *TextReader::loadTextResource(uint tableIndex) {

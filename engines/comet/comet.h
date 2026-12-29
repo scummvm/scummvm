@@ -229,7 +229,7 @@ public:
 
 	AnimationFrame *getAnimationFrame(int animationSlot, int animIndex, int animFrameIndex);
 
-	// cursorSprite = NULL uses the engine's system cursor
+	// cursorSprite = nullptr uses the engine's system cursor
 	void setMouseCursor(int cursorNum);
 	void setMouseCursorSprite(const AnimationCel *cursorSprite);
 

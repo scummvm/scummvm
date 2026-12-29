@@ -31,7 +31,7 @@ namespace Comet {
 
 // TextResource
 
-TextResource::TextResource() : _data(NULL), _stringCount(0), _textSize(0), _stringOffsets(NULL) {
+TextResource::TextResource() : _data(nullptr), _stringCount(0), _textSize(0), _stringOffsets(nullptr) {
 }
 
 TextResource::~TextResource() {
@@ -105,7 +105,7 @@ void TextResource::loadString(uint stringIndex, byte *buffer, uint bufferSize) {
 
 // FontResource
 
-FontResource::FontResource() : _fontData(NULL) {
+FontResource::FontResource() : _fontData(nullptr) {
 }
 
 FontResource::~FontResource() {
@@ -466,7 +466,7 @@ void AnimationResource::loadOffsets(Common::SeekableReadStream &sourceS, OffsetA
 
 // ScreenResource
 
-ScreenResource::ScreenResource() : _screen(NULL) {
+ScreenResource::ScreenResource() : _screen(nullptr) {
 }
 
 ScreenResource::~ScreenResource() {
@@ -486,7 +486,7 @@ void ScreenResource::internalLoad(Common::MemoryReadStream &stream) {
 
 // SoundResource
 
-SoundResource::SoundResource() : _data(NULL), _dataSize(0) {
+SoundResource::SoundResource() : _data(nullptr), _dataSize(0) {
 }
 
 SoundResource::~SoundResource() {
@@ -495,7 +495,7 @@ SoundResource::~SoundResource() {
 
 void SoundResource::free() {
 	delete[] _data;
-	_data = NULL;
+	_data = nullptr;
 }
 
 void SoundResource::internalLoad(Common::MemoryReadStream &stream) {
@@ -511,7 +511,7 @@ void SoundResource::internalLoad(Common::MemoryReadStream &stream) {
 Audio::SeekableAudioStream *SoundResource::makeAudioStream() {
 	// A spoken line can be several VOC files one after the other, they are joined into one sample here.
 	if (!_data)
-		return NULL;
+		return nullptr;
 	const uint kHeaderSize = 26, kBlockHeaderSize = 4;
 	if (_dataSize > (int32)(kHeaderSize + kBlockHeaderSize + 2) && _data[0] == 'C' && _data[kHeaderSize] == 1) {
 		uint pos = 0, pieces = 0, pcmSize = 0;
@@ -545,7 +545,7 @@ Audio::SeekableAudioStream *SoundResource::makeAudioStream() {
 
 // ScriptResource
 
-ScriptResource::ScriptResource() : _scriptData(NULL), _scriptSize(0) {
+ScriptResource::ScriptResource() : _scriptData(nullptr), _scriptSize(0) {
 }
 
 ScriptResource::~ScriptResource() {

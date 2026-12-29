@@ -82,7 +82,7 @@ public:
 	void loadFromPak(BaseResource *resource, const char *filename, int index) {
 		loadFrom<PakResourceLoader>(resource, filename, index);
 	}
-	byte *loadRawFromPak(const char *filename, int index, uint32 *outDataSize = NULL) {
+	byte *loadRawFromPak(const char *filename, int index, uint32 *outDataSize = nullptr) {
 		return loadRawFrom<PakResourceLoader>(filename, index, outDataSize);
 	}
 	void loadFromCC4(BaseResource *resource, const char *filename, int index) {
@@ -102,7 +102,7 @@ protected:
 		resource->load(stream);
 	}
 	template<typename T>
-	byte *loadRawFrom(const char *filename, int index, uint32 *outDataSize = NULL) {
+	byte *loadRawFrom(const char *filename, int index, uint32 *outDataSize = nullptr) {
 		T loader;
 		uint32 dataSize;
 		byte *data = loader.load(filename, index, dataSize);
