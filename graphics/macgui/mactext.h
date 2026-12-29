@@ -22,6 +22,7 @@
 #ifndef GRAPHICS_MACGUI_MACTEXT_H
 #define GRAPHICS_MACGUI_MACTEXT_H
 
+#include "graphics/macgui/macscrollbar.h"
 #include "graphics/macgui/mactext-canvas.h"
 
 namespace Graphics {
@@ -65,11 +66,11 @@ public:
 	virtual void resize(int w, int h);
 	bool processEvent(Common::Event &event) override;
 	/** Draw the scroll bar like the control of Windows 95. */
-	void setWindowsScrollBar(bool isWindows) { _isWindowsScrollBar = isWindows; }
+	void setWindowsScrollBar(bool isWindows) { _bar.setWindowsStyle(isWindows); }
 	/** Scroll like System 7: an outline of the thumb follows the mouse, the text moves when the button is released. */
-	void setScrollOnRelease(bool isOnRelease) { _isScrolledOnRelease = isOnRelease; }
+	void setScrollOnRelease(bool isOnRelease) { _bar.setScrollOnRelease(isOnRelease); }
 
-	bool isTrackingMouse() const override { return _inTextSelection || _thumbOffset != -1 || _pressedArrow; }
+	bool isTrackingMouse() const override { return _inTextSelection || _bar.isPressed(); }
 
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
 
@@ -241,10 +242,7 @@ public:
 	uint getLineAt(int y) const;
 	int getScrollRange() const;
 	Common::Rect getScrollBar() const;
-	Common::Rect getThumb() const;
-	void drawScrollBar(ManagedSurface *g, uint32 black, uint32 white);
-	void drawWindowsScrollBar(ManagedSurface *g);
-	void drawMacOS9ScrollBar(ManagedSurface *g);
+	void updateScrollBar();
 	bool clickScrollBar(int x, int y);
 
 	// Markdown
@@ -289,13 +287,9 @@ protected:
 
 	bool _fixedDims;
 	bool _scrollBar;
-	bool _isWindowsScrollBar = false;
-	bool _isScrolledOnRelease = false;
+	MacScrollBar _bar;
 	bool _scrollToLastLine = false;
 	bool _cursorBehindBlank = false;
-	int _thumbOffset = -1; // Where the thumb is dragged at
-	int _dragPos = -1; // Mac OS 9: where a dragged thumb will go, in pixels from the top of the bar
-	int _pressedArrow = 0; // Mac OS 9: -1 up, 1 down
 
 	int _selEnd;
 	int _selStart;

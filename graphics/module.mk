@@ -36,6 +36,7 @@ MODULE_OBJS := \
 	macgui/macfontmanager.o \
 	macgui/macmenu.o \
 	macgui/macpopupmenu.o \
+	macgui/macscrollbar.o \
 	macgui/mactext.o \
 	macgui/mactext-canvas.o \
 	macgui/mactext-md.o \
