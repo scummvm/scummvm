@@ -890,7 +890,7 @@ Common::Error AGDSEngine::run() {
 				if (dt < kMaxTick)
 					_system->delayMillis(kMaxTick - dt);
 			}
-			frameStarted = ts;
+			frameStarted = _system->getMillis();
 		}
 	}
 
