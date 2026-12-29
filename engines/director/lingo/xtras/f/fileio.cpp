@@ -889,13 +889,13 @@ void FileIOXtraObject::write(const Common::String &text) {
 	_position += text.size();
 }
 
-// The number of bytes of the character at a position
+// The number of bytes of the character at a position. Broken ones count as single bytes
 static uint getCharLength(const byte *data, uint size, Common::CodePage encoding) {
 	uint length = 1;
 	const byte c = data[0];
 	switch (encoding) {
 	case Common::kUtf8:
-		length = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+		length = isUTF8Char(data, size) ? getUTF8Length(c) : 1;
 		break;
 	case Common::kWindows932:
 		length = (c >= 0x81 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC) ? 2 : 1;
@@ -932,13 +932,26 @@ Common::String FileIOXtraObject::readChar() {
 		return result;
 	}
 
-	const uint length = getCharLength(&_data[_position], _data.size() - _position, _encoding);
-	result = Common::String((const char *)&_data[_position], length);
-	_position += length;
-	if (result[0] == '\n' && _convertNewlines)
+	const byte *data = &_data[_position];
+	if (_encoding == Common::kUtf8 && g_director->getVersion() < 1150) {
+		// Bytes, not characters
+		result = Common::String((const char *)data, 1).decode(g_director->getPlatformEncoding()).encode(Common::kUtf8);
+		_position++;
+	} else if (_encoding == Common::kUtf8) {
+		const uint length = getUTF8Length(data[0]);
+		if (isUTF8Char(data, _data.size() - _position))
+			result = Common::String((const char *)data, length);
+		_position += length;	// Also beyond the end of the file
+	} else {
+		const uint length = getCharLength(data, _data.size() - _position, _encoding);
+		result = Common::String((const char *)data, length);
+		_position += length;
+	}
+
+	if (result.hasPrefix("\n") && _convertNewlines)
 		result = "\r";
 
-	return result[0] ? result : Common::String();
+	return result.empty() || result[0] ? result : Common::String();
 }
 
 // The character at which reading stops belongs to the result only if nothing is skipped
@@ -990,8 +1003,14 @@ Common::String FileIOXtraObject::readFile() {
 	}
 
 	uint end = _position;
-	while (end < _data.size() && _data[end])
-		end++;
+	const bool stopsAtBroken = _encoding == Common::kUtf8 && g_director->getVersion() >= 1150;
+	while (end < _data.size() && _data[end]) {
+		if (stopsAtBroken && !isUTF8Char(&_data[end], _data.size() - end))
+			break;
+
+		end += stopsAtBroken ? getUTF8Length(_data[end]) : 1;
+	}
+
 	result = Common::String((const char *)&_data[_position], end - _position);
 	if (_convertNewlines)
 		result.replace('\n', '\r');
@@ -1159,6 +1178,8 @@ void FileIOXtra::m_writeChar(int nargs) {
 		return;
 
 	text = Common::U32String(text, Common::kUtf8).substr(0, 1).encode(me->_encoding);
+	if (g_director->getVersion() >= 1100 && g_director->getVersion() < 1150)
+		text = text.substr(0, 1);	// One byte
 
 	// Up to D11 an empty string is the character 0
 	if (text.empty() && g_director->getVersion() < 1150)
