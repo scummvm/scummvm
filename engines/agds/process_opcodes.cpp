@@ -830,6 +830,10 @@ void Process::screenPatchSetRegionName() {
 		debug("region: %s", region->toString().c_str());
 		screen->region(region);
 	}
+	if (screen->getName() != screenName && screen->applyingPatch()) {
+		warning("attempt to change screen patch (%s) in patching process", screenName.c_str());
+		return;
+	}
 	auto patch = _engine->createPatch(screenName);
 	patch->screenRegionName = regionName;
 }
