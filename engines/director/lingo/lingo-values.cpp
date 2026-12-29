@@ -311,7 +311,10 @@ VectorObject::VectorObject(const VectorObject &src) : ValueObject(src), _vector(
 }
 
 Common::String VectorObject::asString() {
-	return Common::String::format("vector( %.4f, %.4f, %.4f )", _vector.x(), _vector.y(), _vector.z());
+	Common::String numbers[3];
+	for (int i = 0; i < 3; i++)
+		numbers[i] = formatFloat(_vector.getValue(i), g_lingo->_floatPrecision, 6);
+	return Common::String::format("vector( %s, %s, %s )", numbers[0].c_str(), numbers[1].c_str(), numbers[2].c_str());
 }
 
 void VectorObject::set(int index, float value) {

@@ -58,6 +58,9 @@ typedef void (*inst)(void);
 int calcStringAlignment(const char *s);
 int calcCodeAlignment(int l);
 
+// As strings show it, a vector has fewer significant digits
+Common::String formatFloat(double f, int precision, int maxDigits = 15);
+
 typedef Common::Array<inst> ScriptData;
 
 struct FuncDesc {

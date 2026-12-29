@@ -1326,8 +1326,7 @@ static void trimZeros(Common::String &s) {
 		s.deleteLastChar();
 }
 
-static Common::String formatFloat(double f, int precision) {
-	const int kMaxDigits = 15;	// Significant digits of a float
+Common::String formatFloat(double f, int precision, int maxDigits) {
 	int version = g_director->getVersion();
 	Common::String s = Common::String::format("%.0e", f);
 	size_t pos = s.findFirstOf('e');
@@ -1359,7 +1358,7 @@ static Common::String formatFloat(double f, int precision) {
 	precision = ABS(precision);
 
 	if (version < 700) {
-		int known = CLIP(kMaxDigits - 1 - exponent, 0, precision);
+		int known = CLIP(maxDigits - 1 - exponent, 0, precision);
 		s = Common::String::format("%.*f", known, f);
 		if (known == 0 && precision > 0)
 			s += '.';
@@ -1373,7 +1372,7 @@ static Common::String formatFloat(double f, int precision) {
 		return s;
 	}
 
-	if (precision < kMaxDigits && exponent + precision <= kMaxDigits) {
+	if (precision < maxDigits && exponent + precision <= maxDigits) {
 		s = Common::String::format("%.*f", precision, f);
 		if (trim)
 			trimZeros(s);
@@ -1382,7 +1381,8 @@ static Common::String formatFloat(double f, int precision) {
 
 	if (f == 0.0)
 		return "0.";
-	s = Common::String::format("%.*e", kMaxDigits - 1, f);
+
+	s = Common::String::format("%.*e", maxDigits - 1, f);
 	pos = s.findFirstOf('e');
 	exponent = atoi(s.c_str() + pos + 1);
 	s = s.substr(0, pos);
