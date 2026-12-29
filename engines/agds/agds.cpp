@@ -1463,8 +1463,8 @@ Common::Error AGDSEngine::saveGameState(int slot, const Common::String &desc, bo
 			writeString(stream, Common::String());
 			writeString(stream, Common::String());
 		}
-		stream.writeUint32LE(70); // volume
-		stream.writeUint32LE(30); // type
+		stream.writeUint32LE(sound ? sound->leftVolume() : 0);
+		stream.writeUint32LE(0); // sample type, ambient always plays as music
 
 		entries["__agds_a"].assign(stream.getData(), stream.getData() + stream.size());
 	}
