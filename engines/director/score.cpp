@@ -1310,6 +1310,8 @@ private:
 };
 
 void Score::updateSprites(RenderMode mode, bool withClean) {
+	// A new color of the stage redraws it, but new sprites wait for the next frame or updateStage
+	const bool startsSprites = mode != kRenderForceUpdate;
 	if (_window->_newMovieStarted)
 		mode = kRenderForceUpdate;
 
@@ -1334,6 +1336,9 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		const bool isShared = modified.begin(i);
 		Sprite *currentSprite = channel->_sprite;
 		Sprite *nextSprite = _currentFrame->_sprites[i];
+
+		if (startsSprites && currentSprite->_cast)
+			currentSprite->_cast->startSprite(channel);
 
 		// widget content has changed and needs a redraw.
 		// this doesn't include changes in dimension or position!
@@ -1927,6 +1932,8 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 			continue;
 
 		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback)) {
+			cast->startSprite(channel);
+
 			const bool isShared = modified.begin(i);
 
 			if (cast->isModified() || channel->hasOldShape() || channel->needsNewWidget()) {

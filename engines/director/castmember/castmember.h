@@ -91,6 +91,8 @@ public:
 	virtual void updateWidget(Graphics::MacWidget *widget, Channel *channel) {}
 	virtual void updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {}
 	virtual Common::Rect getInitialRect() { return _initialRect; }
+	// A new sprite of the score, before its scripts run. Or the first drawing after a script has set the member
+	virtual void startSprite(Channel *channel) {}
 	// A copy of the picture as 32-bit RGBA, or nullptr. The caller has to free it.
 	virtual Graphics::Surface *getRGBImage() { return nullptr; }
 

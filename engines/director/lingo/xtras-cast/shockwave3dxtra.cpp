@@ -290,6 +290,20 @@ Graphics::Surface *Shockwave3DXtraCastMember::renderTransparent(const CameraList
 	return result;
 }
 
+// The first camera of a new sprite clears with the color of the member, whatever it had before
+void Shockwave3DXtraCastMember::startSprite(Channel *channel) {
+	if (channel->_xtraState)
+		return;
+	channel->_xtraState.reset(new XtraSpriteState());
+	if (!_loaded)
+		return;	// Loading sets the same color
+
+	const CameraList cameras = getCameras(*channel);
+	if (!cameras.empty())
+		setCameraBackColor(*cameras[0].camera, _props["bgColor"]);
+	setModified(true);
+}
+
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	load();
 

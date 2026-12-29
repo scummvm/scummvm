@@ -92,6 +92,7 @@ public:
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
 	void runEvents() override;
+	void startSprite(Channel *channel) override;
 
 	// The cameras which a sprite shows
 	typedef Common::Array<W3DView> CameraList;

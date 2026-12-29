@@ -1349,6 +1349,8 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != oldCastId) {
 		_xtraData = Datum();
 		_xtraState.reset();
+		if (_sprite->_cast)
+			_sprite->_cast->startSprite(this);
 	}
 
 	// TODO: auto expand text size is meaning less for us, not all text
