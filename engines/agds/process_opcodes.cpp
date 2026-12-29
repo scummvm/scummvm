@@ -841,8 +841,9 @@ void Process::screenObjectPatchIncRef() {
 	if (!screenName.empty() && screenName != _engine->getCurrentScreenName()) {
 		if (_engine->getCurrentScreen()->applyingPatch()) {
 			warning("attempt to change screen patch (%s) in patching process (%s)", objectName.c_str(), screenName.c_str());
+		} else if (!_engine->isScreen(screenName)) {
+			warning("screen %s does not exist", screenName.c_str());
 		} else {
-			// fixme: add non-existent screen check?
 			auto patch = _engine->createPatch(screenName);
 			int refs = patch->incRef(objectName);
 			debug("increment refcount for object %s, result: %d", objectName.c_str(), refs);
@@ -860,8 +861,9 @@ void Process::screenObjectPatchDecRef() {
 	if (!screenName.empty() && screenName != _engine->getCurrentScreenName()) {
 		if (_engine->getCurrentScreen()->applyingPatch()) {
 			warning("attempt to change screen patch (%s) in patching process (%s)", objectName.c_str(), screenName.c_str());
+		} else if (!_engine->isScreen(screenName)) {
+			warning("screen %s does not exist", screenName.c_str());
 		} else {
-			// fixme: add non-existent screen check?
 			auto patch = _engine->createPatch(screenName);
 			int refs = patch->decRef(objectName);
 			debug("decrement refcount for object %s, result: %d", objectName.c_str(), refs);

@@ -317,6 +317,18 @@ ObjectPtr AGDSEngine::runObject(const Common::String &name, const Common::String
 	return object;
 }
 
+bool AGDSEngine::isScreen(const Common::String &name) const {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(_data.getEntry(name));
+	if (!stream)
+		return false;
+
+	stream->skip(2); // id
+	uint16 dataSize = stream->readUint16LE();
+	// the first argument of the resource block is 0 for screens
+	stream->seek(0x0c + dataSize);
+	return stream->readByte() == 0 && !stream->eos();
+}
+
 PatchPtr AGDSEngine::getPatch(const Common::String &screenName) const {
 	auto it = _patches.find(screenName);
 	return it != _patches.end() ? it->_value : PatchPtr();
