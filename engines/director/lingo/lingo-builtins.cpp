@@ -558,11 +558,31 @@ static Common::String getVersionString() {
 	return Common::String::format("%d.%d", major, minor);
 }
 
+// Built-ins which later versions don't know any more
+static const struct {
+	const char *name;
+	int removed;	// The first version without it
+} removedBuiltins[] = {
+	{ "closeDA",		700 },
+	{ "mciwait",		400 },	// mci is still there
+	{ "openDA",			700 },
+	{ "playAccel",		400 },
+	{ "setCallBack",	700 },
+	{ "showResFile",	700 }	// openResFile and closeResFile are still known, see b_openResFile()
+};
+
 void Lingo::initBuiltIns() {
 	// Every movie has this global, scripts only declare it
 	exposeXObject("version", getVersionString());
 
 	initBuiltIns(builtins);
+
+	for (auto &it : removedBuiltins) {
+		if (_vm->getVersion() >= it.removed) {
+			_builtinCmds.erase(it.name);
+			_builtinFuncs.erase(it.name);
+		}
+	}
 }
 
 void Lingo::initBuiltIns(const BuiltinProto protos[]) {
@@ -2194,16 +2214,8 @@ void LB::b_sort(int nargs) {
 ///////////////////
 // Files
 ///////////////////
-// Desk accessories and resource files are for the Mac, up to Director 6
-static bool isRemovedCommand(int nargs) {
-	if (g_director->getVersion() < 700)
-		return false;
-	g_lingo->dropStack(nargs);
-	g_lingo->lingoError("Handler not defined");
-	return true;
-}
-
-// These two are still known afterwards: an error in Director 7, without any effect since 8
+// Resource files are for the Mac, up to Director 6. The commands are still known afterwards:
+// an error in Director 7, without any effect since 8
 static bool isRemovedResCommand(int nargs) {
 	if (g_director->getVersion() < 700 && g_director->getPlatform() != Common::kPlatformWindows)
 		return false;
@@ -2215,7 +2227,6 @@ static bool isRemovedResCommand(int nargs) {
 
 void LB::b_closeDA(int nargs) {
 	// Ours end by themselves
-	isRemovedCommand(nargs);
 }
 
 void LB::b_closeResFile(int nargs) {
@@ -2293,8 +2304,6 @@ void LB::b_open(int nargs) {
 }
 
 void LB::b_openDA(int nargs) {
-	if (isRemovedCommand(nargs))
-		return;
 	openDeskAccessory(g_lingo->pop().asString());
 }
 
@@ -2383,8 +2392,6 @@ void LB::b_setCallBack(int nargs) {
 }
 
 void LB::b_showResFile(int nargs) {
-	if (isRemovedCommand(nargs))
-		return;
 	if (nargs)
 		g_lingo->pop();
 	Common::String out;
