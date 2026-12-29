@@ -112,7 +112,7 @@ static const BuiltinProto builtins[] = {
 	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f
 	{ "randomVector",	LingoValues::b_randomVector,	0, 4, 850, FBLTIN },	//					D8.5 f
-	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f
+	{ "transform",		LingoValues::b_transform,		0, 0, 850, HBLTIN },	//					D8.5 f
 	{ "vector",			LingoValues::b_vector,			0, 3, 850, FBLTIN },	//					D8.5 f
 	// Bitmap filters and matrices
 	{ "getInstalledCharSets", LingoByteArray::b_getInstalledCharSets, 0, 0, 1150, FBLTIN }, //				D11.5 f
@@ -220,7 +220,7 @@ static const BuiltinProto builtins[] = {
 	// Types
 	{ "factory",		LB::b_factory,		1, 1, 300, FBLTIN },	//		D3
 	{ "floatP",			LB::b_floatP,		1, 1, 300, FBLTIN },	//		D3
-	{ "ilk",	 		LB::b_ilk,			1, 2, 400, FBLTIN },	//			D4 f
+	{ "ilk",	 		LB::b_ilk,			1, 2, 400, HBLTIN },	//			D4 f
 	{ "integerp",		LB::b_integerp,		1, 1, 200, FBLTIN },	// D2 f
 	{ "objectp",		LB::b_objectp,		1, 1, 200, FBLTIN },	// D2 f
 	{ "pictureP",		LB::b_pictureP,		1, 1, 400, FBLTIN },	//			D4 f
@@ -251,7 +251,7 @@ static const BuiltinProto builtins[] = {
 	{ "editableSprite",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2, undocumented
 	{ "editableText",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2
 	{ "erase",			LB::b_erase,		1, 1, 400, HBLTIN },	//			D4 c
-	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, FBLTIN },	//			D4 f
+	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, HBLTIN },	//			D4 f
 		// go															// D2
 	{ "importByteArrayInto",LB::b_importByteArrayInto,-1,0,1150,HBLTIN },	//									D11.5 c (also usable as function)
 	{ "importFileInto",	LB::b_importFileInto,2,3, 400, HBLTIN },	//			D4 c (also usable as function)
@@ -306,11 +306,11 @@ static const BuiltinProto builtins[] = {
 	{ "point",			LB::b_point,		2, 2, 400, FBLTIN },	//			D4 f
 	// Rect
 	{ "inflate",        LB::b_inflate,      2, 3, 400, FBLTIN },    //			D4 f
-	{ "inside",			LB::b_inside,		2, 2, 400, FBLTIN },	//			D4 f
-	{ "intersect",		LB::b_intersect,	2, 2, 400, FBLTIN },	//			D4 f
-	{ "map",			LB::b_map,			3, 3, 400, FBLTIN },	//			D4 f
+	{ "inside",			LB::b_inside,		2, 2, 400, HBLTIN },	//			D4 f
+	{ "intersect",		LB::b_intersect,	2, 2, 400, HBLTIN },	//			D4 f
+	{ "map",			LB::b_map,			3, 3, 400, HBLTIN },	//			D4 f
 	{ "rect",			LB::b_rect,			2, 4, 400, FBLTIN },	//			D4 f
-	{ "union",			LB::b_union,		2, 2, 400, FBLTIN },	//			D4 f
+	{ "union",			LB::b_union,		2, 2, 400, HBLTIN },	//			D4 f
 	// Sound
 	{ "beep",	 		LB::b_beep,			0, 1, 200, CBLTIN },	// D2
 	{ "isPastCuePoint",LB::b_isPastCuePoint,-1,0, 600, FBLTIN },	// 					D6 f
