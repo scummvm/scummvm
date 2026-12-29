@@ -210,6 +210,8 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	XMEDReader records[kXMEDFonts + 1] = { {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0} };
 	uint counts[kXMEDFonts + 1] = {};
 	XMEDReader reader(data.data(), data.size());
+	XMEDReader links(nullptr, 0);
+	uint linkCount = 0;
 	Common::String text;
 
 	while (reader._end - reader._data >= 20) {
@@ -226,6 +228,9 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 		} else if (key <= kXMEDFonts && !records[key]._data) {
 			records[key] = XMEDReader(reader._data, size);
 			counts[key] = MIN(count, size);
+		} else if (key == kXMEDLinks) {
+			links = XMEDReader(reader._data, size);
+			linkCount = MIN(count, size);
 		}
 
 		reader._data += size;
@@ -290,6 +295,26 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 			paragraph++;
 		for (uint j = paragraph; j < starts.size(); j++)
 			document.paragraphs[j] = formats[index];
+	}
+
+	document.links.clear();
+
+	// The last one is only the end of the text
+	for (uint i = 1; i < linkCount; i++) {
+		Link link;
+		link.start = getPosition(links.readNumber());
+		link.end = MIN<uint>(getPosition(links.readNumber()), document.text.size());
+
+		const int32 style = links.readNumber();
+		links.readNumber();		// Style of the state #normal
+		link.state = style == links.readNumber() ? kLinkActive : kLinkNormal;
+		if (style == links.readNumber())
+			link.state = kLinkVisited;
+
+		links.skipNumbers(5);	// Number, type, target, value of the program, length
+		link.data = links.readString().decode(encoding).encode(Common::kUtf8);
+		if (link.start < link.end)
+			document.links.push_back(link);
 	}
 
 	return true;
@@ -509,6 +534,53 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 
 	addRun(paragraphRuns, paragraphRunCount, end, 0);
 
+	// The states of a link have styles with a number, which only change the color and the underline
+	XMEDWriter links;
+	int32 linkStyles[3];
+
+	if (!document.links.empty()) {
+		for (int i = 0; i < 3; i++) {
+			const int32 red = i == kLinkNormal ? 0 : 0xe000, blue = i == kLinkActive ? 0 : 0xe000;
+			int32 number = 0, lastNumber = 0;
+			for (const auto &it : styleNumbers) {
+				if (it[8] > 0 && it[9] == red && !it[10] && it[11] == blue && it[42] == -1)
+					number = it[8];
+				lastNumber = MAX(lastNumber, it[8]);
+			}
+
+			if (!number) {
+				number = lastNumber + 1;
+				Common::Array<int32> numbers(kXMEDStyleSize);
+				numbers[3] = 12;
+				numbers[4] = 3;
+				numbers[5] = 1;
+				numbers[8] = number;
+				numbers[9] = red;
+				numbers[11] = blue;
+				numbers[30] = 1;
+				numbers[42] = -1;
+
+				styles.push_back(StyleRun());
+				styleNumbers.push_back(numbers);
+			}
+
+			linkStyles[i] = number;
+		}
+	}
+
+	for (uint i = 0; i < document.links.size(); i++) {
+		const Link &link = document.links[i];
+		const Common::String url = Common::U32String(link.data, Common::kUtf8).encode(encoding);
+		const int32 values[] = { (int32)getOffset(link.start), (int32)getOffset(link.end), linkStyles[link.state], linkStyles[0], linkStyles[1], linkStyles[2],
+			(int32)i + 1, 0x40000001, 0, 0, (int32)url.size() };
+		links.writeNumbers(Common::Array<int32>(values, ARRAYSIZE(values)));
+		links.writeString(url);
+	}
+
+	Common::Array<int32> linkEnd(11);
+	linkEnd[0] = linkEnd[1] = end;
+	links.writeNumbers(linkEnd);
+
 	Common::Array<int32> numbers(44);
 	if (oldDocument.count || !oldDocument.data.empty()) {
 		numbers = readNumbers(oldDocument.reader, 44);
@@ -574,6 +646,8 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 
 	for (const auto &it : records)
 		data.push_back(it.data);
+	if (!document.links.empty())
+		links.addRecord(data, kXMEDLinks, document.links.size() + 1);
 	return data;
 }
 
@@ -774,10 +848,6 @@ void TextXtraCastMember::writeMedia(Common::Array<SavedChunk> &media) {
 		stream->read(original.data(), original.size());
 		delete stream;
 	}
-
-	if (!_links.empty())
-		warning("STUB: TextXtraCastMember::writeMedia(): The hyperlinks of cast member %d are not saved", _castId);
-
 	SavedChunk chunk;
 	chunk.tag = MKTAG('X', 'M', 'E', 'D');
 	const Common::CodePage encoding = _cast->getFileEncoding() == Common::kUtf8 ? Common::kUtf8 : g_director->getPlatformEncoding();
