@@ -839,6 +839,18 @@ Common::Rect Channel::getDrawnBbox() {
 void Channel::updateDrawnBbox() {
 	_drawnType = _sprite->_cast ? _sprite->_cast->_type : kCastTypeNull;
 	_drawnInk = _sprite->_ink;
+
+	// It stays when the sprite is gone
+	if (!isEmpty() && (_sprite->_cast || _sprite->isQDShape())) {
+		Common::Rect dims(_sprite->_width, _sprite->_height);
+		if (!_sprite->_cast)
+			dims = Common::Rect();
+		else if (_sprite->_stretch && _sprite->_cast->_type != kCastShape)
+			dims = _sprite->_cast->getInitialRect();
+
+		_drawnSize = Common::Point(dims.width(), dims.height());
+	}
+
 	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
 
 	if (!_drawnEmpty) {

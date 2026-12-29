@@ -171,6 +171,7 @@ public:
 	Common::Rect _drawnBbox;
 	Common::Rect _rollOverBbox; // The same for rollOver
 	bool _drawnEmpty = true;
+	Common::Point _drawnSize;	// Of the member, without the stretch
 	bool _isWaiting = false;	// In a new frame, for the sprites before to begin
 	bool _drawnDistorted = false;
 	int _drawnType = kCastTypeNull;	// Of the member

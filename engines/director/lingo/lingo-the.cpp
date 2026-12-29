@@ -2391,9 +2391,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		if (g_director->getVersion() < 800 && sprite->_hasSetDims)
 			d = sprite->_setDims.height();
 
-		// Later the size in the score counts only with the stretch
-		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member)
-			d = 0;
+		// Later the size in the score counts only with the stretch, else it is the last known one of the member
+		if (g_director->getVersion() >= 800 && !sprite->_stretch)
+			d = channel->_drawnSize.y;
 
 		// Fields and buttons whose size was not set: the text without its frame
 		if (g_director->getVersion() >= 800 && !sprite->_stretch && sprite->_hasTextDims && sprite->_cast)
@@ -2573,9 +2573,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		if (g_director->getVersion() < 800 && sprite->_hasSetDims)
 			d = sprite->_setDims.width();
 
-		// Later the size in the score counts only with the stretch
-		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_castId.member)
-			d = 0;
+		// Later the size in the score counts only with the stretch, else it is the last known one of the member
+		if (g_director->getVersion() >= 800 && !sprite->_stretch)
+			d = channel->_drawnSize.x;
 
 		// Fields and buttons whose size was not set: the text without its frame
 		if (g_director->getVersion() >= 800 && !sprite->_stretch && sprite->_hasTextDims && sprite->_cast)
