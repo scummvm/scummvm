@@ -426,6 +426,7 @@ public:
 	MacFontManager *_fontMan;
 	uint32 _mode;
 	Common::Language _language;
+	uint32 _wordWrapMode;	// For the texts, a bitfield of WordWrapMode
 
 	Common::Point _lastClickPos;
 	Common::Point _lastMousePos;

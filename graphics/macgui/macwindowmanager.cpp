@@ -263,6 +263,7 @@ MacWindowManager::MacWindowManager(uint32 mode, MacPatterns *patterns, Common::L
 
 	_mode = 0;
 	_language = language;
+	_wordWrapMode = kWordWrapOnExplicitNewLines;
 
 	_menu = 0;
 	_menuDelay = 0;

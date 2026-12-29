@@ -56,7 +56,7 @@ static int getOverhang(MacFontRun &run) {
 }
 
 // Adds the lines to the ones which are there already
-static void wrapRun(MacFontRun &run, const Common::U32String &str, int maxWidth, Common::Array<Common::U32String> &lines, Common::Array<bool> &lineContinuations, int initWidth) {
+static void wrapRun(MacFontRun &run, const Common::U32String &str, int maxWidth, Common::Array<Common::U32String> &lines, Common::Array<bool> &lineContinuations, int initWidth, uint32 mode) {
 	// The fonts are indexed by the bytes of the encoded text
 	Common::String encoded;
 	if (run.plainByteMode())
@@ -64,11 +64,11 @@ static void wrapRun(MacFontRun &run, const Common::U32String &str, int maxWidth,
 
 	if (!encoded.empty() && encoded.size() == str.size() && Common::convertToU32String(encoded.c_str(), run.getEncoding()) == str) {
 		Common::Array<Common::String> encodedLines;
-		run.getFont()->wordWrapText(encoded, maxWidth, encodedLines, lineContinuations, initWidth);
+		run.getFont()->wordWrapText(encoded, maxWidth, encodedLines, lineContinuations, initWidth, mode);
 		for (auto &line : encodedLines)
 			lines.push_back(Common::convertToU32String(line.c_str(), run.getEncoding()));
 	} else {
-		run.getFont()->wordWrapText(str, maxWidth, lines, lineContinuations, initWidth);
+		run.getFont()->wordWrapText(str, maxWidth, lines, lineContinuations, initWidth, mode);
 	}
 }
 
@@ -117,7 +117,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 	const int runWidth = maxWidth - getOverhang(added);
 	D(9, "** chopChunk before wrap \"%s\"", Common::toPrintable(str.encode()).c_str());
 
-	wrapRun(*chunk, str, runWidth, text, lineContinuations, w);
+	wrapRun(*chunk, str, runWidth, text, lineContinuations, w, _wm->_wordWrapMode);
 
 	// All blanks at a line break belong to the upper line, so the rest is wrapped again without them
 	for (uint i = 1; i < text.size(); i++) {
@@ -143,7 +143,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 			text.push_back(rest);
 			lineContinuations.push_back(false);
 		} else {
-			wrapRun(*chunk, rest, runWidth, text, lineContinuations, 0);
+			wrapRun(*chunk, rest, runWidth, text, lineContinuations, 0, _wm->_wordWrapMode);
 		}
 	}
 
@@ -175,11 +175,12 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		Common::Array<MacFontRun> &chunks = _text[curLine].chunks;
 		Common::Array<MacFontRun> word;
 		uint wordLength = 0;
+		uint32 next = str[0];
 
 		for (int i = (int)chunks.size() - 1; i >= 0; i--) {
 			int start = chunks[i].text.size();
-			while (start > 0 && !Common::isSpace(chunks[i].text[start - 1]))
-				start--;
+			while (start > 0 && !Common::isSpace(chunks[i].text[start - 1]) && !canBreakLine(chunks[i].text[start - 1], next, _wm->_wordWrapMode))
+				next = chunks[i].text[--start];
 
 			word.insert_at(0, chunks[i]);
 			word[0].text = chunks[i].text.substr(start);
@@ -190,7 +191,13 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 			if (wordLength == 0)
 				break;
 
-			chunks[i].text = chunks[i].text.substr(0, start - 1);
+			if (Common::isSpace(chunks[i].text[start - 1]))
+				chunks[i].text = chunks[i].text.substr(0, start - 1);
+			else {
+				chunks[i].text = chunks[i].text.substr(0, start);
+				_text[curLine].wordContinuation = true;
+			}
+
 			chunks.resize(i + 1);
 			getLineWidth(curLine, true);
 
@@ -214,7 +221,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 			lineContinuations.clear();
 			text.push_back(str.substr(0, fitting));
 			lineContinuations.push_back(true);
-			wrapRun(*chunk, str.substr(fitting), runWidth, text, lineContinuations, 0);
+			wrapRun(*chunk, str.substr(fitting), runWidth, text, lineContinuations, 0, _wm->_wordWrapMode);
 		}
 	}
 
@@ -235,7 +242,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		int last = (int)chunks.size() - 1;
 		while (last > 0 && chunks[last].text.empty())
 			last--;
-		if (last >= 0 && !chunks[last].text.empty() && Common::isSpace(chunks[last].text.lastChar()))
+		if (last >= 0 && !chunks[last].text.empty() && (Common::isSpace(chunks[last].text.lastChar()) || canBreakLine(chunks[last].text.lastChar(), str[0], _wm->_wordWrapMode)))
 			_text[curLine].wordContinuation = true;
 	}
 
