@@ -1553,7 +1553,7 @@ void MacText::drawSelection(int xoff, int yoff) {
 	int maxSelectionHeight = getDimensions().height() - _border - _gutter / 2;
 	int maxSelectionWidth = getDimensions().width() - _border - _gutter;
 
-	// Behind the last character of the text it goes to the edge, in other lines only the characters are inverted
+	// Behind the last character of the text it goes to the edge
 	if ((uint)s.endRow == _canvas._text.size() - 1 && s.endCol == _canvas.getLineCharWidth(s.endRow))
 		s.endX = maxSelectionWidth;
 
@@ -1718,6 +1718,10 @@ void MacText::setSelection(int pos, bool start) {
 						col += _canvas._text[row].chunks[i].text.size();
 					}
 				}
+
+				// With the end of the line also the space beside it is selected
+				if (pos > 0)
+					colX = _canvas._surface->w;
 				break;
 			} else {
 				pos -= length;
