@@ -333,6 +333,13 @@ Common::Rect MacText::getScrollBar() const {
 	return Common::Rect(right - kConScrollBarWidth, _border, right, _dims.height() - _shadow - _border);
 }
 
+void MacText::setPicture(const Surface &picture) {
+	render();
+	_canvas._surface->clear(_canvas._tbgcolor);
+	_canvas._surface->simpleBlitFrom(picture);
+	_contentIsDirty = true;
+}
+
 bool MacText::isInScrollBar(int x, int y) const {
 	return getScrollBar().contains(x - _dims.left, y - _dims.top);
 }

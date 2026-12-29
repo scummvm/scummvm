@@ -74,6 +74,8 @@ public:
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
 
 	bool isInScrollBar(int x, int y) const;
+	/** Show a picture in the place of the text, whose lines are only used for scrolling. */
+	void setPicture(const Surface &picture);
 	int getScrollPos() const { return _scrollPos; }
 	void setScrollPos(int pos);
 	/**
