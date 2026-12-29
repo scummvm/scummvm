@@ -171,6 +171,8 @@ Common::U32String RunawayEngine::hospitalInventoryCommand(byte item) const {
 	const HospitalVerb verb = hospitalVerb(_held, item);
 	if (verb != kUsePair)
 		return _strings.caption(6, 0, verb, 30);
+	if (_held == kFlower || _held == kBox || _held == kKurganBody)
+		return _strings.caption(6, 0, 30, 30);
 	return _strings.caption(6, 0, _held, item);
 }
 

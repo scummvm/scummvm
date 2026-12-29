@@ -176,8 +176,11 @@ void RunawayEngine::urnChamberAction(byte spot, Verb verb, byte item) {
 			flags[kMovedPainting] = 1;
 			say(6, 1);
 			say(6, 2);
-		} else
+		} else if (_cemeteryCommands.painting == 0) {
 			say(8, 0);
+		} else {
+			speak(_cemeteryCommands.painting == 1 ? 19010 : 24000);
+		}
 		break;
 	case 5:
 		if (look) {

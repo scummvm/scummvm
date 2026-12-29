@@ -143,6 +143,7 @@ void RunawayEngine::lookUnderBridge() {
 }
 
 void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
+	const byte sinkholeAction = _sinkholeAction;
 	static const Common::Point targets[] = {
 		{1368, 238}, {1596, 230}, {1158, 252}, {1500, 231}, {892, 720}, {1515, 263}, {1643, 234},
 		{10, 563}, {0, 0}, {0, 0}, {1596, 230}, {892, 720}, {1706, 273}
@@ -261,7 +262,7 @@ void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
 	case 13:
 		if (look) {
 			say(32, _random.getRandomBit());
-		} else if (_random.getRandomBit()) {
+		} else if (sinkholeAction) {
 			say(33, 2);
 		} else {
 			say(33, 0);

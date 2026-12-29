@@ -376,17 +376,19 @@ uint RunawayEngine::chapter3Command(byte spot, Verb verb) const {
 		if (verb == kUse && (spot == 6 || spot == 7))
 			return 20;
 		if (verb == kUse && spot == 13)
-			return 22;
+			return 21 + _sinkholeAction;
 		if (spot == 4 && verb == kGo)
 			return 3;
 		break;
 	case kCabinBedroom:
-		if (spot == 3 && verb == kGo)
+		if ((spot == 2 || spot == 3) && verb == kGo)
 			return 20;
 		if (spot == 11 && verb == kLook)
 			return 26 + flags[kCabinWindowAction];
 		if (verb == kUse) {
 			switch (spot) {
+			case 6:
+			case 16: return 21;
 			case 7: return flags[kNoticedPendant] && !flags[kTakenPendant] ? 23 : 22;
 			case 10: return 24 + flags[kCabinBedAction];
 			case 12: return 28 + flags[kCabinWardrobeAction];
@@ -448,6 +450,12 @@ Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
 	// item/target pairs. A command can change after the first interaction.
 	const byte *flags = _state.flags;
 	const uint room = roomNumber(_state.room);
+	Common::U32String custom = _strings.caption(3, room, spot, item);
+	if (!custom.empty()) {
+		if (_state.room == kCabinBedroom && spot == 15 && item == kBoot)
+			custom.replace('#', '@');
+		return custom;
+	}
 	uint command = 0;
 	switch (_state.room) {
 	case kCabinExterior:
@@ -468,11 +476,15 @@ Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
 		break;
 	case kCabinBedroom:
 		command = bedroomItemCommand(spot, item);
+		if (!command)
+			return Common::U32String();
 		if (command == 25 && item == kPaddle && spot != 11)
 			return _strings.caption(3, room, command, item);
-		if (command == 30 && item == kBoxingGloves)
-			return _strings.caption(3, room, command, item);
-		break;
+		custom = _strings.caption(3, room, command, command == 30 && item == kBoxingGloves ? item : 25);
+		// In these one-argument templates # names the object in the room.
+		if (command == 27 || (command == 30 && item == kBoxingGloves) || (command >= 32 && command <= 34))
+			custom.replace('#', '@');
+		return custom;
 	case kCabinHallway:
 		if (spot <= 3)
 			command = 15;
@@ -509,14 +521,16 @@ Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
 	case kShed:
 		return _strings.caption(3, room, spot, 20);
 	case kCabinInterior:
-		if (spot <= 3 || spot == 22 || spot == 28 || spot == 29)
+		if (spot == 1 || spot == 3 || spot == 22 || spot == 28)
 			return _strings.caption(3, room, spot, 20);
-		if (isCabinFurniture(spot))
-			return _strings.caption(3, room, 31, 20);
-		if (spot == 15 || spot == 16 || spot == 30)
+		if (spot >= 8 && spot <= 10)
 			return _strings.caption(3, room, 32, 20);
-		if (spot == 23)
-			return _strings.caption(3, room, 33, 20);
+		if (isCabinFurniture(spot) || spot == 19)
+			return _strings.caption(3, room, 31, 20);
+		if (spot == 20 || spot == 21 || spot == 27)
+			return Common::U32String();
+		if ((spot == 2 || spot == 29) && item != kGlowStick && item != kBoot && item != kDivingMask && item != kBoxingGloves)
+			return _strings.caption(3, room, spot, 20);
 		switch (item) {
 		case kPaddle: command = 34; break;
 		case kBoxingGloves: command = 35; break;
@@ -526,7 +540,12 @@ Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
 		case kArrow: command = 39; break;
 		case kHook:
 		case kDivingMask: command = 40; break;
-		default: return Common::U32String();
+		default:
+			if (spot == 15 || spot == 16 || spot == 30)
+				return _strings.caption(3, room, 32, 20);
+			if (spot == 23)
+				return _strings.caption(3, room, 33, 20);
+			return Common::U32String();
 		}
 		return _strings.caption(3, room, command, item);
 	case kUnderCabinet:

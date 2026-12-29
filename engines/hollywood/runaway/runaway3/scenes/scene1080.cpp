@@ -399,7 +399,7 @@ void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
 			say(33, _random.getRandomBit());
 		else if (!flags[kReadNotices])
 			repeatLine(kTriedNotices, 34, 2);
-		else if ((flags[kAskedManual] || flags[kAskedManualOutside]) && !flags[kKnowsHolmgren])
+		else if (lookingForSwede())
 			say(34, 2);
 		else
 			say(34, _random.getRandomBit() ? 3 : 4);

@@ -164,7 +164,7 @@ uint RunawayEngine::bedroomItemCommand(byte spot, byte item) const {
 			return 25;
 		break;
 	case kBoxingGloves:
-		if (spot != 4 && spot != 10)
+		if (spot != 10)
 			return 30;
 		break;
 	case kEnvelope:

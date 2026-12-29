@@ -332,10 +332,84 @@ byte RunawayEngine::chapter1Spot(byte spot) const {
 	return spot;
 }
 
+bool RunawayEngine::lookingForSwede() const {
+	const byte *flags = _state.flags;
+	return (flags[kAskedManual] || flags[kAskedManualOutside]) && !flags[kKnowsHolmgren];
+}
+
+void RunawayEngine::updateCemeteryCommands() {
+	byte *flags = _state.flags;
+	CemeteryCommands &actions = _cemeteryCommands;
+	const SceneId room = _state.room;
+	const bool crypt = room == kCrypt || room == kAngel || room == kBasement;
+	if (_time - _commandTime < (crypt || room == kUrnChamber ? 4000u : 3000u))
+		return;
+	_commandTime = _time;
+	if (crypt) {
+		// In the original the cable action stops changing as soon as Gina learns its name.
+		if (!flags[kAskedCable] || _restoredContent)
+			flags[kCableAction] = (flags[kCableAction] + 1 + _random.getRandomNumber(2)) % 4;
+	}
+	switch (room) {
+	case kCryptExterior:
+		if (flags[kSeenAtlas])
+			flags[kBallAction] = _random.getRandomBit();
+		flags[kAtlasAction] = _random.getRandomNumber(2);
+		flags[kMachineAction] = flags[kAgathaOutside] || _random.getRandomBit();
+		flags[kOutsideCableAction] = flags[kAskedCable] && _random.getRandomNumber(2) != 0;
+		break;
+	case kCrypt:
+		flags[kTombAction] ^= 1;
+		break;
+	case kAngel:
+		flags[kStatueAction] ^= 1;
+		break;
+	case kBasement:
+		if (!flags[kAngelFell] && flags[kRiggedAngel] && !flags[kRiggedStone])
+			actions.angel = actions.angel == 2 ? 3 : 2;
+		else if (!flags[kRiggedAngel] && flags[kRiggedStone])
+			actions.angel = 1;
+		else
+			actions.angel = !actions.angel;
+		if (actions.vase)
+			actions.vase = 3 - actions.vase;
+		actions.statue = (actions.statue + 1 + _random.getRandomNumber(2)) % 4;
+		if (actions.triedBook)
+			actions.book = (actions.book + 1 + _random.getRandomNumber(2)) % 4;
+		break;
+	case kUrnChamber:
+		actions.painting = (actions.painting + 1 + _random.getRandomBit()) % 3;
+		break;
+	case kWorkshop:
+		if (flags[kAskedCoffins])
+			actions.coffins = _random.getRandomBit();
+		break;
+	case kGrave:
+		// These verbs and the ones at the gate stay fixed under the pointer.
+		if (_spot != 5)
+			actions.slab = _random.getRandomBit();
+		if (_spot != 6) {
+			static const byte variants[] = {0, 0, 1, 2, 3};
+			actions.graves = variants[_random.getRandomNumber(ARRAYSIZE(variants) - 1)];
+		}
+		break;
+	case kCemeteryEntrance:
+		if (_spot != 3 && flags[kTakenProp])
+			actions.scaffold = _random.getRandomNumber(2);
+		if (_spot != 6)
+			actions.motorcycle = _random.getRandomBit();
+		break;
+	default:
+		break;
+	}
+}
+
 uint RunawayEngine::chapter1Label(byte spot) const {
 	// Both exits return to the gallery, but their arrows face opposite ways.
 	if (_state.room == kCrack && spot == 4)
 		return 1;
+	if (_state.room == kGallery && spot == 4 && !_state.flags[kSeenCrack] && !_state.flags[kVisitedWorkshop])
+		return 3;
 	if (_state.room == kChapel) {
 		if (spot == 7 && !_state.flags[kSeenBox])
 			return 19;
@@ -376,6 +450,114 @@ bool RunawayEngine::canAskForDonation(byte spot, byte item) const {
 		return false;
 	return ((_state.room == kCrypt || _state.room == kCryptExterior) && spot == 4) ||
 			((_state.room == kWorkshop || _state.room == kCemeteryEntrance) && spot == 2);
+}
+
+uint RunawayEngine::chapter1Command(byte spot, Verb verb) const {
+	const byte *flags = _state.flags;
+	const CemeteryCommands &actions = _cemeteryCommands;
+	// The same cable can be reached from three rooms.
+	const uint cable = !flags[kAskedCable] ? 0 : flags[kCableAction] < 2 ? 1 : flags[kCableAction] == 2 ? 0 : 2;
+	switch (_state.room) {
+	case kGallery:
+		if (spot == 5 && verb == kUse && flags[kTookHearseStrap])
+			return 9;
+		if (spot == 4 && chapter1Label(spot) == 4 && verb == kLook)
+			return 20;
+		if (spot == 4 && chapter1Label(spot) == 3 && verb == kGo)
+			return 21;
+		break;
+	case kChapel:
+		if (verb == kUse) {
+			if (spot == 8)
+				return flags[kLatticeOpen] ? 22 : 32;
+			if (spot == 10 && flags[kRangBell])
+				return 31;
+			if (spot == 11 && flags[kReadRegister])
+				return flags[kKnowsHolmgren] ? 27 : 26;
+			if (spot == 16)
+				return 23 + flags[kTriedRose];
+			if (spot == 18)
+				return flags[kReadNotices] ? 30 : 28 + flags[kTriedNotices] % 2;
+		} else if (spot == 17)
+			return flags[kSeenPosterInChapel] ? 23 : 22;
+		else if (spot == 18 && flags[kReadNotices])
+			return 30;
+		break;
+	case kWorkshop:
+		if (verb == kUse && spot == 9)
+			return flags[kStoveLit] ? 22 : 21;
+		if (verb == kUse && spot == 3)
+			return flags[kGloveState] == 2 ? 20 : 25;
+		if (spot == 11 && flags[kAskedCoffins])
+			return verb == kLook ? 26 : 23 + actions.coffins;
+		break;
+	case kCemeteryEntrance:
+		if (verb == kUse && spot == 3 && flags[kTakenProp])
+			return 20 + actions.scaffold;
+		if (verb == kUse && spot == 6)
+			return 23 + actions.motorcycle;
+		break;
+	case kGrave:
+		if (spot == 2 && verb == kGo)
+			return flags[kSeenPath] ? 28 : 29;
+		if (spot == 5 && verb == kUse)
+			return actions.slab ? 20 : 27;
+		if (spot == 6 && verb == kLook && lookingForSwede())
+			return 21;
+		if (spot == 6 && verb == kUse)
+			return actions.graves ? 21 + actions.graves : 25;
+		if ((spot == 7 || spot == 8) && verb != kLook)
+			return verb == kUse ? 31 : 30;
+		break;
+	case kCryptExterior:
+		if (verb == kUse && spot == 5 && flags[kSeenAtlas])
+			return 20 + flags[kBallAction];
+		if (verb == kUse && spot == 6)
+			return 29;
+		if (verb == kUse && spot == 7)
+			return 22 + flags[kAtlasAction];
+		if (spot == 11) {
+			if (verb == kUse)
+				return (flags[kAskedMachine] ? 30 : 25) + flags[kMachineAction];
+			if (flags[kAskedMachine])
+				return 34;
+		}
+		if (verb == kUse && spot == 13)
+			return flags[kAskedCable] ? (flags[kOutsideCableAction] ? 32 : 33) : 28;
+		break;
+	case kCrypt:
+		if (verb == kUse && spot == 11)
+			return cable == 1 ? 12 : cable == 2 ? 14 : 13;
+		break;
+	case kAngel:
+		if (verb == kUse && spot == 5)
+			return 4;
+		if (verb == kUse && (spot == 6 || spot == 7))
+			return spot == 6 ? 30 + cable : 33 + flags[kStatueAction];
+		break;
+	case kBasement:
+		if (verb == kUse) {
+			static const byte angel[] = {35, 33, 36, 36};
+			static const byte statue[] = {21, 21, 22, 23};
+			static const byte book[] = {24, 25, 26, 24};
+			switch (spot) {
+			case 3: return 30 + cable;
+			case 4: return flags[kAngelFell] ? (actions.angel ? 34 : 33) : angel[actions.angel];
+			case 7: return actions.vase == 2 ? 20 : 19;
+			case 8: return statue[actions.statue];
+			case 9: return book[actions.book];
+			default: return chapter1Label(spot);
+			}
+		}
+		break;
+	case kUrnChamber:
+		if (verb == kUse && spot == 4)
+			return actions.painting == 2 ? 21 : 20;
+		break;
+	default:
+		break;
+	}
+	return spot;
 }
 
 Common::U32String RunawayEngine::chapter1ItemCommand(byte spot, byte item) const {

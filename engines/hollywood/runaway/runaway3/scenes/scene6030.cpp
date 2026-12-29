@@ -109,13 +109,15 @@ void RunawayEngine::ladderAction(byte spot, Verb verb, byte item) {
 	case 5:
 		if (look) {
 			say(16, _random.getRandomBit());
-		} else if (_random.getRandomBit()) {
+		} else if (!_phoneAction) {
 			say(17, 0);
 		} else {
 			say(17, 1);
 			walkInView(_state.position, 4);
 			say(17, 2);
 		}
+		if (!look)
+			_phoneAction = _random.getRandomBit();
 		break;
 	case 6:
 		say(look ? 19 : 20, _random.getRandomBit());

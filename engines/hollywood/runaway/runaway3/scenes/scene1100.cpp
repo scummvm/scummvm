@@ -300,12 +300,22 @@ void RunawayEngine::graveAction(byte spot, Verb verb, byte item) {
 		break;
 	case 6:
 		if (look) {
-			if (flags[kSeenPath])
+			if (lookingForSwede())
 				repeatLine(kSeenGraves, 11, 2);
 			else
 				say(11, 2 + _random.getRandomNumber(5));
+		} else if (!_cemeteryCommands.graves) {
+			const uint roll = _random.getRandomNumber(58);
+			if (roll < 20)
+				speak(13000 + _random.getRandomNumber(2) * 10);
+			else if (roll < 45)
+				speak(12000 + _random.getRandomNumber(3) * 10);
+			else
+				say(12, 0);
+		} else if (_cemeteryCommands.graves == 3 && !flags[kAgathaOutside]) {
+			speak(11010);
 		} else {
-			repeatLine(kTriedGraves, 12, 4);
+			say(12, _cemeteryCommands.graves);
 		}
 		break;
 	case 7:

@@ -624,8 +624,12 @@ void RunawayEngine::workshopAction(byte spot, Verb verb, byte item) {
 	case 11:
 		if (look)
 			say(23, flags[kLuanneLeft] ? 2 + _random.getRandomBit() : flags[kAskedCoffins]);
+		else if (!flags[kAskedCoffins])
+			say(24, 0);
+		else if (_cemeteryCommands.coffins)
+			say(24, flags[kLuanneLeft] || _random.getRandomBit() ? 3 : 0);
 		else
-			say(24, flags[kAskedCoffins] ? 1 + _random.getRandomNumber(2) : 0);
+			say(24, 1 + _random.getRandomBit());
 		break;
 	}
 }

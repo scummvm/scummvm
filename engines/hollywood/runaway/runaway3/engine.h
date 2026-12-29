@@ -127,6 +127,9 @@ private:
 	Hint chapter1Hint();
 	byte chapter1Spot(byte spot) const;
 	uint chapter1Label(byte spot) const;
+	uint chapter1Command(byte spot, Verb verb) const;
+	void updateCemeteryCommands();
+	bool lookingForSwede() const;
 	bool canAskForDonation(byte spot, byte item) const;
 	Common::U32String chapter1ItemCommand(byte spot, byte item) const;
 	byte walkZone() const;
@@ -472,6 +475,7 @@ private:
 	uint chapter6ItemFrame(byte item) const;
 	void showBriefcase(uint32 speech, uint delay = 0);
 	void examineChapter6(byte item);
+	Common::U32String chapter6ItemCommand(byte spot, byte item) const;
 	byte chapter6CombinationItem(byte item) const;
 	void rejectChapter6Item(byte item);
 	void rejectThrow();
@@ -621,7 +625,13 @@ private:
 	uint32 _ambientLineTime = 0;
 	Common::U32String _ambientText;
 	uint32 _commandTime = 0, _radiatorTime = 0;
+	struct CemeteryCommands {
+		byte slab = 0, graves = 0, scaffold = 0, motorcycle = 0, coffins = 0;
+		byte angel = 0, vase = 0, statue = 0, book = 0, painting = 0;
+		bool triedBook = false;
+	} _cemeteryCommands;
 	byte _radiatorAction = 0, _photoBoardAction = 0, _scalesAction = 0, _pokerTableAction = 0;
+	byte _sinkholeAction = 0, _phoneAction = 0, _washerAction = 0;
 	uint16 _markerActions = 0;
 	uint _officeCoffee = 0, _officeTurn = 0, _officeIdle = 0;
 	uint _officeSequence = 0, _officeStep = 0, _officePause = 0;

@@ -333,7 +333,7 @@ void RunawayEngine::cemeteryEntranceAction(byte spot, Verb verb, byte item) {
 		if (look) {
 			say(5, _random.getRandomNumber(2));
 		} else if (flags[kTakenProp]) {
-			say(6, 3 + _random.getRandomNumber(2));
+			say(6, 3 + _cemeteryCommands.scaffold);
 		} else {
 			say(6, 0);
 			walkTo(1248, 270, 0);
@@ -403,7 +403,7 @@ void RunawayEngine::cemeteryEntranceAction(byte spot, Verb verb, byte item) {
 		if (look)
 			say(15, _random.getRandomNumber(2));
 		else
-			say(16, _random.getRandomNumber(2));
+			say(16, _cemeteryCommands.motorcycle ? 1 : 2 * _random.getRandomBit());
 		break;
 	case 7:
 		if (look)

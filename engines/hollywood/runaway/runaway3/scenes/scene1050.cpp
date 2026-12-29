@@ -124,6 +124,7 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 			refuse();
 		return;
 	}
+	CemeteryCommands &actions = _cemeteryCommands;
 	switch (spot) {
 	case 1:
 		if (look)
@@ -146,10 +147,21 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 		cableAction(verb);
 		break;
 	case 4:
-		if (fallen)
-			say(look ? 9 : 10, look ? _random.getRandomBit() : 0);
-		else if (!look)
-			say(8, _random.getRandomBit());
+		if (!look) {
+			if (fallen) {
+				if (actions.angel)
+					say(10, 0);
+				else
+					speak(12000 + _random.getRandomNumber(3) * 10);
+			} else if (actions.angel == 1) {
+				speak(24000);
+			} else if (actions.angel == 3) {
+				speak(11000 + _random.getRandomNumber(3) * 10);
+			} else {
+				say(8, actions.angel == 2);
+			}
+		} else if (fallen)
+			say(9, _random.getRandomBit());
 		else if (flags[kRiggedAngel])
 			say(7, flags[kRiggedStone] ? 4 : 3);
 		else
@@ -164,14 +176,23 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 		say(look ? 13 : 14, look ? _random.getRandomBit() : 0);
 		break;
 	case 7:
-		say(look ? 15 : 16, look && flags[kSeenVase] ? 2 : 0);
-		if (look && !flags[kSeenVase])
-			say(15, 1);
-		flags[kSeenVase] = 1;
+		if (look) {
+			say(15, flags[kSeenVase] ? 2 : 0);
+			if (!flags[kSeenVase])
+				say(15, 1);
+			flags[kSeenVase] = 1;
+		} else {
+			say(16, actions.vase == 2);
+			if (!actions.vase)
+				actions.vase = 1;
+		}
 		break;
 	case 8:
 		if (!look) {
-			say(20, _random.getRandomBit());
+			if (actions.statue == 1 || actions.statue == 3)
+				speak(actions.statue == 1 ? 27000 : 16000);
+			else
+				say(20, actions.statue == 2);
 		} else {
 			if (!flags[kSeenStatue]) {
 				say(19, 0);
@@ -181,11 +202,13 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 			describeKilgore(false);
 		}
 		break;
-	case 9:
+	case 9: {
+		const byte action = actions.book;
 		walkTo(424, 544, 1);
-		if (!look)
-			say(22, _random.getRandomNumber(3));
-		else if (!flags[kSeenBook]) {
+		if (!look) {
+			say(22, action);
+			actions.triedBook = true;
+		} else if (!flags[kSeenBook]) {
 			say(21, 0);
 			walkTo(462, 570, 1);
 			say(21, 1);
@@ -193,6 +216,7 @@ void RunawayEngine::basementAction(byte spot, Verb verb, byte item) {
 		} else
 			say(21, 2);
 		break;
+	}
 	case 10:
 	case 16:
 	case 17:

@@ -195,9 +195,16 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing, bool 
 	if (!_speaking)
 		_subtitle.clear();
 	_time = _commandTime = _radiatorTime = _system->getMillis();
+	if (isChapter1(id))
+		_cemeteryCommands = CemeteryCommands();
 	_radiatorAction = _scalesAction = _pokerTableAction = 0;
+	_sinkholeAction = 0;
 	_markerActions = 0;
 	_photoBoardAction = _demo || (!_state.flags[kCasinoUnlocked] && _state.flags[kUsedPhotoBoard] == 1);
+	if (id == kLadder)
+		_phoneAction = _random.getRandomBit();
+	if (id == kLaundry)
+		_washerAction = _random.getRandomBit();
 	if (id == kOffice) {
 		_officeCoffee = _random.getRandomNumberRng(21, 49) * 1000;
 		_officeTurn = _random.getRandomNumberRng(16, 74) * 1000;
