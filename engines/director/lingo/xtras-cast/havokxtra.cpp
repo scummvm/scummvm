@@ -140,6 +140,7 @@ struct HavokWorld : public PhysicsSpace {
 	Common::SharedPtr<W3DWorld> models;
 	Common::Array<HavokBodyPtr> bodies;	// The ones Lingo knows, in its order. The ones without a model are missing.
 	Common::Array<HavokActionPtr> actions;
+	uint actionsBeforeDrag = 0;	// The order of a file matters, as each action sees what the ones before it did
 	Common::Array<HavokInterest> interests;	// Who is told
 	Common::Array<HavokInterest> filters;	// Which contacts are reported, can outlive the interest
 	Common::Array<HavokCollision> collisions;	// Of the last step() from Lingo
@@ -168,7 +169,7 @@ protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
 	void applyActions(float step) override;
 	void applyForces(float step) override;
-	void pull(float step);	// Springs and dashpots
+	void pull(uint first, uint end, float step);	// Springs and dashpots
 	void applyDrag();
 	void applySpring(HavokAction &action);
 
@@ -330,7 +331,8 @@ void HavokWorld::addFile(const HavokFile &file) {
 			setCollision(*a, *b, false);
 	}
 
-	for (auto &it : file.actions) {
+	for (uint n = 0; n < file.actions.size(); n++) {
+		const HavokFile::Action &it = file.actions[n];
 		static const HavokActionType types[] = { kHavokSpring, kHavokLinearDashpot, kHavokAngularDashpot };
 		HavokActionPtr action(new HavokAction());
 		action->type = types[it.type];
@@ -347,9 +349,12 @@ void HavokWorld::addFile(const HavokFile &file) {
 		action->restLength = it.restLength;
 		action->onCompression = it.onCompression;
 		action->onExtension = it.onExtension;
+		if (!action->bodies[0])
+			continue;
 
-		if (action->bodies[0])
-			actions.push_back(action);
+		actions.push_back(action);
+		if (n < file.actionsBeforeDrag)
+			actionsBeforeDrag++;
 	}
 }
 
@@ -374,6 +379,8 @@ void HavokWorld::removeInterest(uint index, const Common::String &name) {
 void HavokWorld::removeAction(uint index) {
 	actions[index]->isRemoved = true;
 	actions.remove_at(index);
+	if (index < actionsBeforeDrag)
+		actionsBeforeDrag--;
 }
 
 void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
@@ -580,6 +587,7 @@ static void callScript(const Common::String &handler, const Datum &script, const
 }
 
 void HavokWorld::applyActions(float step) {
+	pull(0, actionsBeforeDrag, step);
 	applyDrag();
 
 	// The handlers can do anything, also end this world
@@ -587,18 +595,19 @@ void HavokWorld::applyActions(float step) {
 	for (auto &it : callbacks)
 		if (!member->_isEnding)
 			callScript(it.handler, it.script, Datum(time + step));
-	pull(step);
+	pull(actionsBeforeDrag, actions.size(), step);
 	for (auto &it : _bodies)
 		applyCorrector(*it.staticCast<HavokBody>());
 }
 
 void HavokWorld::applyForces(float step) {
+	pull(0, actionsBeforeDrag, step);
 	applyDrag();
-	pull(step);
+	pull(actionsBeforeDrag, actions.size(), step);
 }
 
-void HavokWorld::pull(float step) {
-	for (uint i = 0; i < actions.size(); i++) {
+void HavokWorld::pull(uint first, uint end, float step) {
+	for (uint i = first; i < end; i++) {
 		if (actions[i]->type == kHavokSpring)
 			applySpring(*actions[i]);
 		else
@@ -611,7 +620,8 @@ void HavokWorld::applyDrag() {
 		return;
 
 	for (auto &body : _bodies) {
-		if (!isMoving(body))
+		// In Director it adds up while a body sleeps, and is felt when it wakes up
+		if (body->isFixed)
 			continue;
 
 		const double drag[2] = { -member->_drag[0], -member->_drag[1] };

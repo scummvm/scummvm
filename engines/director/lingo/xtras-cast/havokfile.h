@@ -84,6 +84,7 @@ struct HavokFile {
 	float tolerance = 0.1f;
 	bool isRungeKutta = false;
 	bool hasDrag = false;
+	uint actionsBeforeDrag = 0;
 	float drag[2] = { 0, 0 };	// Linear and angular
 	struct Geometry {
 		Common::Array<Math::Vector3d> points;

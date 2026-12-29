@@ -360,6 +360,7 @@ static void readAction(HavokReader &reader, int version, HavokFile &file) {
 
 	if (type == types[3]) {
 		file.hasDrag = true;
+		file.actionsBeforeDrag = file.actions.size();
 		file.drag[0] = reader.readFloat("LINEAR_DRAG");
 		file.drag[1] = reader.readFloat("ANGULAR_DRAG");
 
