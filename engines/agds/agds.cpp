@@ -60,8 +60,8 @@ AGDSEngine::AGDSEngine(OSystem *system, const ADGameDescription *gameDesc) : Eng
 																			 _currentCharacter(),
 																			 _nextScreenType(ScreenLoadingType::Normal),
 																			 _defaultMouseCursor(),
-																			 _mouse(400, 300), _userEnabled(true),
-																			 _systemUserEnabled(true),
+																			 _mouse(400, 300), _userEnabled(1),
+																			 _systemUserEnabled(1),
 																			 _random("agds"),
 																			 _inventory(this),
 																			 _inventoryRegion(),
@@ -396,8 +396,8 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 
 	resetCurrentInventoryObject();
 	{
-		bool userEnabled = _userEnabled;
-		_userEnabled = false;
+		const int userEnabled = _userEnabled;
+		_userEnabled = 0;
 		debug("loadScreen: hiding all mouse areas");
 		_mouseMap.hideAll(this);
 		_inventory.visible(false);
@@ -505,6 +505,7 @@ bool AGDSEngine::curtain(const Common::String &process, int screen, int sound, i
 		return false;
 
 	if (activeCurtain()) {
+		enableSystemUser(true);
 		if (_currentScreen)
 			_currentScreen->fade(_oldScreenFade);
 	} else if (screen >= 0 && sound >= 0 && music >= 0) {
@@ -1197,9 +1198,7 @@ void AGDSEngine::tickInventory() {
 		if (_mouseMap.disabled()) {
 			_inventory.visible(false);
 		} else {
-			if (_userEnabled) {
-				_inventory.visible(_inventoryRegion->pointIn(_mouse));
-			}
+			_inventory.visible(_inventoryRegion->pointIn(_mouse));
 		}
 	}
 }
@@ -1255,6 +1254,8 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 	stopAmbientSound();
 	_syncSoundId = -1;
 	_soundManager.stopAll();
+
+	_userEnabled = 1;
 
 	{
 		// Compiled version (should be 2)

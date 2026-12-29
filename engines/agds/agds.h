@@ -223,15 +223,23 @@ public:
 
 	void changeMouseArea(int id, int enabled);
 
+	static void updateUserCounter(int &counter, bool enabled) {
+		if (!enabled)
+			--counter;
+		else if (counter < 1)
+			++counter;
+		else
+			counter = 1;
+	}
 	void enableUser(bool enabled) {
-		_userEnabled = enabled;
+		updateUserCounter(_userEnabled, enabled);
 	}
 	void enableSystemUser(bool enabled) {
-		_systemUserEnabled = enabled;
+		updateUserCounter(_systemUserEnabled, enabled);
 	}
 
 	bool userEnabled() const {
-		return _userEnabled && _systemUserEnabled && !_mjpgPlayer;
+		return _userEnabled == 1 && _systemUserEnabled == 1 && !_mjpgPlayer;
 	}
 
 	void newGame();
@@ -344,8 +352,8 @@ private:
 	Common::String _defaultMouseCursorName;
 	AnimationPtr _defaultMouseCursor;
 	Common::Point _mouse;
-	bool _userEnabled;
-	bool _systemUserEnabled;
+	int _userEnabled;
+	int _systemUserEnabled;
 	MouseMap _mouseMap;
 	Common::RandomSource _random;
 
