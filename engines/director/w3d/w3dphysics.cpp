@@ -55,22 +55,44 @@ static Vec rotated(const Math::Quaternion &rotation, Vec v) {
 	return v;
 }
 
+static Vec scaled(const Vec &v, double scale) {
+	return Vec(v.x() * scale, v.y() * scale, v.z() * scale);
+}
+
+static Vec scaled(const Vec &v, const Vec &scale) {
+	return Vec(v.x() * scale.x(), v.y() * scale.y(), v.z() * scale.z());
+}
+
 static Vec product(const Math::Matrix3 &m, const Vec &v) {
 	return Vec(m(0, 0) * v.x() + m(0, 1) * v.y() + m(0, 2) * v.z(),
 			m(1, 0) * v.x() + m(1, 1) * v.y() + m(1, 2) * v.z(),
 			m(2, 0) * v.x() + m(2, 1) * v.y() + m(2, 2) * v.z());
 }
 
-// Of a symmetric matrix. The result is 0 if there is none.
-static Math::Matrix3 inverted(const Math::Matrix3 &m) {
-	const Vec rows[3] = { Vec(m(0, 0), m(0, 1), m(0, 2)), Vec(m(1, 0), m(1, 1), m(1, 2)), Vec(m(2, 0), m(2, 1), m(2, 2)) };
-	const float determinant = dot(rows[0], cross(rows[1], rows[2]));
-	Math::Matrix3 result;
+// The result is 0 if there is none. Havok stores some of the numbers in between if it is for a contact.
+static Math::Matrix3 inverted(const Math::Matrix3 &m, bool isRounded = false) {
+	double cofactors[3][3];
 	for (int i = 0; i < 3; i++) {
-		const Vec row = cross(rows[(i + 1) % 3], rows[(i + 2) % 3]);
-		for (int j = 0; j < 3; j++)
-			result(i, j) = determinant > 0 ? row.getValue(j) / determinant : 0;
+		for (int j = 0; j < 3; j++) {
+			const int row = (i + 1) % 3, otherRow = (i + 2) % 3, column = (j + 1) % 3, otherColumn = (j + 2) % 3;
+			cofactors[i][j] = (double)m(row, column) * m(otherRow, otherColumn) - (double)m(row, otherColumn) * m(otherRow, column);
+		}
 	}
+
+	if (isRounded) {
+		cofactors[1][0] = (float)cofactors[1][0];
+		cofactors[2][0] = (float)cofactors[2][0];
+	}
+
+	const double determinant = m(0, 0) * cofactors[0][0] + m(1, 0) * cofactors[1][0] + m(2, 0) * cofactors[2][0];
+	double scale = determinant != 0 ? 1 / determinant : 0;
+	if (isRounded)
+		scale = (float)scale;
+	Math::Matrix3 result;
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = cofactors[j][i] * scale;
+
 	return result;
 }
 
@@ -86,6 +108,35 @@ static bool overlaps(const PhysicsBody::Bounds &a, const PhysicsBody::Bounds &b,
 		if (a.low.getValue(i) > b.high.getValue(i) + margin || b.low.getValue(i) > a.high.getValue(i) + margin)
 			return false;
 	return true;
+}
+
+// The products are made with more bits, what is stored has the ones of a float
+static double sumProducts(double a, double b, double c, double d, double e, double f) {
+	return a * b + c * d + e * f;
+}
+
+// Has more bits than Vec::crossProduct() in between
+static Vec exactCross(const Vec &a, const Vec &b) {
+	return Vec((double)a.y() * b.z() - (double)a.z() * b.y(), (double)a.z() * b.x() - (double)a.x() * b.z(), (double)a.x() * b.y() - (double)a.y() * b.x());
+}
+
+static Vec exactProduct(const Math::Matrix3 &m, const Vec &v) {
+	return Vec(sumProducts(m(0, 1), v.y(), m(0, 2), v.z(), m(0, 0), v.x()),
+			sumProducts(m(1, 1), v.y(), m(1, 2), v.z(), m(1, 0), v.x()),
+			sumProducts(m(2, 1), v.y(), m(2, 2), v.z(), m(2, 0), v.x()));
+}
+
+// The last number is either rounded twice or only once
+static Vec exactRotated(const Math::Quaternion &q, const Vec &v, bool roundsZ) {
+	const Vec axis(q.x(), q.y(), q.z()), turn = exactCross(axis, v);
+	const double w = q.w(), part = w * w + w * w - 1.0, along = sumProducts(q.z(), v.z(), q.y(), v.y(), q.x(), v.x());
+	const Vec rest(part * v.x(), part * v.y(), part * v.z());
+	const float turnX = w * turn.x(), turnY = w * turn.y(), alongX = along * q.x(), alongY = along * q.y();
+	const float x = alongX + turnX, y = alongY + turnY;
+	const double alongZ = along * q.z(), turnZ = w * turn.z();
+	const double z = roundsZ ? (float)((double)(float)alongZ + (float)turnZ) : alongZ + turnZ;
+	const Vec twice(x + x, y + y, z + z);
+	return twice + rest;
 }
 
 // Shapes
@@ -145,15 +196,17 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 	}
 }
 
-void PhysicsShape::setSphere(const Common::Array<Vec> &points) {
-	Vec mean;
-	for (auto &it : points)
-		mean += it * (1.0f / points.size());
+void PhysicsShape::setSphere(const Common::Array<Vec> &points, const Vec &mean) {
 	type = kSphere;
 	center = Vec();
-	radius = 0;
-	for (auto &it : points)
-		radius = MAX(radius, (it - mean).length());
+	float squares = 0;
+	for (auto &it : points) {
+		const double x = (double)it.x() - mean.x(), y = (double)it.y() - mean.y(), z = (double)it.z() - mean.z();
+		const double squareX = x * x, squareY = y * y, squareZ = z * z;
+		squares = MAX(squares, (float)(squareX + squareZ + squareY));
+	}
+
+	radius = sqrt(squares);
 }
 
 void PhysicsShape::setSupports(const Common::Array<Vec> &points, const Common::Array<uint> &triangles) {
@@ -699,6 +752,224 @@ bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia, 
 	return true;
 }
 
+// The integrals over a solid between triangles, by the method of Mirtich: they are turned into
+// integrals over the triangles, and those into integrals along the edges of their projections.
+// The order of the calculations is the one of Havok, see PhysicsBody::Frame.
+struct SolidIntegrals {
+	float volume = 0;
+	float first[3] = {}, second[3] = {}, mixed[3] = {};	// Of x, x * x, x * y
+
+	void add(const Vec corners[3]);
+	void finish();
+};
+
+void SolidIntegrals::add(const Vec corners[3]) {
+	double from[3], to[3];
+	for (int i = 0; i < 3; i++) {
+		from[i] = (double)corners[1].getValue(i) - corners[0].getValue(i);
+		to[i] = (double)corners[2].getValue(i) - corners[1].getValue(i);
+	}
+
+	const float toX = to[0], toY = to[1];
+	float normal[3] = {
+		(float)(to[2] * from[1] - toY * from[2]),
+		(float)(toX * from[2] - to[2] * from[0]),
+		(float)(toY * from[0] - toX * from[1])
+	};
+
+	const float length = sqrt((double)normal[2] * normal[2] + (double)normal[1] * normal[1] + (double)normal[0] * normal[0]);
+	if (length == 0)
+		return;
+
+	double exact[3];
+	for (int i = 0; i < 3; i++)
+		normal[i] = exact[i] = (double)normal[i] / length;
+	const float offset = -(exact[0] * corners[0].x()) - exact[1] * corners[0].y() - exact[2] * corners[0].z();
+
+	// The projection along the largest part of the normal
+	const float sizes[3] = { fabsf(normal[0]), fabsf(normal[1]), fabsf(normal[2]) };
+	const int c = sizes[0] > sizes[1] && sizes[0] > sizes[2] ? 0 : sizes[1] > sizes[2] ? 1 : 2;
+	const int a = (c + 1) % 3, b = (a + 1) % 3;
+	float p = 0, pa = 0, pb = 0, paa = 0, pab = 0, pbb = 0, paaa = 0, paab = 0, pabb = 0, pbbb = 0;
+
+	for (int i = 0; i < 3; i++) {
+		const float a1 = corners[(i + 1) % 3].getValue(a), b1 = corners[(i + 1) % 3].getValue(b);
+		const double a0 = corners[i].getValue(a), b0 = corners[i].getValue(b);
+		const float stepA = a1 - a0;
+		const double stepB = b1 - b0;
+		const double a0a0 = a0 * a0, b0b0 = b0 * b0, b1b1 = (double)b1 * b1;
+		const float a0Cube = a0a0 * a0, b0Square = b0b0, b0Cube = b0b0 * b0;
+		const float a1Square = (double)a1 * a1, b1Square = b1b1, b1Cube = b1b1 * b1;
+		const double a2 = a1 + a0, a3 = a2 * a1 + a0a0, b3 = (b1 + b0) * b1 + b0Square;
+		const float sumA = a2, sumAA = a3, sumAAA = a3 * a1 + a0Cube;
+		const float sumBB = b3, sumBBB = b3 * b1 + b0Cube;
+		const double twice = a0 * a1 + a0 * a1;
+		const float last = a1Square * 3.0 + twice + a0a0;
+		const double start = a0a0 * 3.0 + twice + a1Square;
+
+		p = sumA * stepB + p;
+		pa = sumAA * stepB + pa;
+		paa = sumAAA * stepB + paa;
+		paaa = (a0Cube * a0 + (double)sumAAA * a1) * stepB + paaa;
+
+		pb = (double)sumBB * stepA + pb;
+		pbb = (double)sumBBB * stepA + pbb;
+		pbbb = (b0Cube * b0 + (double)sumBBB * b1) * stepA + pbbb;
+		pab = ((double)last * b1 + start * b0) * stepB + pab;
+		paab = (((double)a1Square * a1 * 4.0 + last * a0) * b1 + (start * a1 + a0Cube * 4.0) * b0) * stepB + paab;
+
+		const double b0b0b1 = (double)b0Square * b1, b0b1b1 = b0 * b1Square;
+		pabb = ((b0b0b1 * 3.0 + (b0b1b1 + b0b1b1) + b0Cube * 4.0 + b1Cube) * a0
+			+ (b0b0b1 + b0b0b1 + b0b1b1 * 3.0 + b1Cube * 4.0 + b0Cube) * a1) * stepA + pabb;
+	}
+
+	p *= 0.5f;
+	pa *= 1 / 6.0f;
+	paa *= 1 / 12.0f;
+	paaa *= 1 / 20.0f;
+	pb *= -1 / 6.0f;
+
+	pbb *= -1 / 12.0f;
+	pbbb *= -1 / 20.0f;
+	pab *= 1 / 24.0f;
+	paab *= 1 / 60.0f;
+	pabb *= -1 / 60.0f;
+
+	const double na = normal[a], nb = normal[b], w = offset;
+	const double k = 1.0 / normal[c];
+	const float k2 = k * k, k3 = k * k * k;
+	const double pw = p * w, linear = pa * na + pb * nb;
+	const double nab = na * nb, naa = na * na, nbb = nb * nb;
+	const float fa = pa * k, fb = pb * k, fc = -((linear + pw) * k2);
+	const float faa = paa * k, fbb = pbb * k;
+	const float fcc = ((linear + linear + pw) * w + naa * paa + nbb * pbb + (nab * pab + nab * pab)) * k3;
+	const float faaa = paaa * k, fbbb = pbbb * k;
+	const float fccc = -((((linear * 3.0 + pw) * w + (nab * pab + nab * pab + naa * paa + nbb * pbb) * 3.0) * w
+		+ (nbb * na * pabb + naa * nb * paab) * 3.0 + na * naa * paaa + nb * nbb * pbbb) * (k3 * k));
+	const float faab = paab * k, fbbc = -((pabb * na + pbbb * nb + pbb * w) * k2);
+	const double mixedLinear = paa * na + pab * nb;
+	const float fcca = ((mixedLinear + mixedLinear + pa * w) * w + naa * paaa + nbb * pabb + (nab * paab + nab * paab)) * k3;
+
+	volume = (double)(a == 0 ? fa : b == 0 ? fb : fc) * normal[0] + volume;
+	first[a] = faa * na + first[a];
+	first[b] = fbb * nb + first[b];
+	first[c] = (double)fcc * normal[c] + first[c];
+
+	second[a] = faaa * na + second[a];
+	second[b] = fbbb * nb + second[b];
+	second[c] = (double)fccc * normal[c] + second[c];
+	mixed[a] = faab * na + mixed[a];
+	mixed[b] = fbbc * nb + mixed[b];
+	mixed[c] = (double)fcca * normal[c] + mixed[c];
+}
+
+void SolidIntegrals::finish() {
+	for (int i = 0; i < 3; i++) {
+		first[i] *= 0.5f;
+		second[i] *= 1 / 3.0f;
+		mixed[i] *= 0.5f;
+	}
+}
+
+void PhysicsBody::setHavokMass(const Common::Array<Common::SharedPtr<PhysicsShape>> &shapes, const Common::Array<float> &masses) {
+	Common::Array<Vec> centers;
+	Common::Array<Math::Matrix3> tensors;
+	Vec sum;
+	mass = 0;
+
+	for (uint part = 0; part < shapes.size(); part++) {
+		const PhysicsShape &it = *shapes[part];
+		const float partMass = masses[part];
+		Vec middle;
+		Math::Matrix3 tensor;
+		if (it.type == PhysicsShape::kSphere) {
+			const double r = it.radius;
+			const float volume = (double)(float)M_PI * 4.0 * r * r * r * (1 / 3.0f);
+			const float value = (r * r + r * r) * (float)M_PI * r * r * r * (4 / 15.0f) * (partMass / (double)volume);
+			for (int i = 0; i < 3; i++)
+				tensor(i, i) = value;
+			middle = it.center;
+		} else {
+			SolidIntegrals solid;
+			Vec corners[3];
+			for (uint i = 0; i < it.supportTriangles.size(); i++) {
+				corners[i % 3] = it.supports[it.supportTriangles[i]].point;
+				if (i % 3 == 2)
+					solid.add(corners);
+			}
+
+			if (it.supportTriangles.empty()) {
+				for (auto &face : it.faces) {
+					for (uint i = 1; i + 1 < face.vertices.size(); i++) {
+						corners[0] = it.vertices[face.vertices[0]];
+						corners[1] = it.vertices[face.vertices[i]];
+						corners[2] = it.vertices[face.vertices[i + 1]];
+						solid.add(corners);
+					}
+				}
+			}
+
+			solid.finish();
+
+			if (solid.volume != 0) {
+				const float density = (double)partMass / solid.volume;
+				for (int i = 0; i < 3; i++)
+					middle.setValue(i, (double)solid.first[i] / solid.volume);
+
+				for (int i = 0; i < 3; i++) {
+					const int j = (i + 1) % 3, k = (i + 2) % 3;
+					const double x = middle.getValue(i), y = middle.getValue(j), z = middle.getValue(k);
+					tensor(i, i) = ((double)solid.second[j] + solid.second[k]) * density;
+					tensor(i, i) = tensor(i, i) - (y * y + z * z) * partMass;
+					const float product = -((double)solid.mixed[i] * density);
+					tensor(i, j) = tensor(j, i) = x * y * partMass + product;
+				}
+			}
+		}
+
+		centers.push_back(middle);
+		tensors.push_back(tensor);
+		const Vec weighted = middle * partMass;
+		sum += weighted;
+		mass += partMass;
+	}
+
+	if (mass == 0)
+		return;
+
+	const double inverseMass = 1.0 / mass;
+	for (int i = 0; i < 3; i++)
+		centerOfMass.setValue(i, inverseMass * sum.getValue(i));
+
+	shapeOrigin = -centerOfMass;
+	Math::Matrix3 whole;
+	for (uint part = 0; part < shapes.size(); part++) {
+		const Vec arm = centers[part] - centerOfMass;
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) {
+				double share = (double)arm.getValue(i) * arm.getValue(j);
+				if (i == j) {
+					const double y = arm.getValue((i + 1) % 3), z = arm.getValue((i + 2) % 3);
+					share = -(y * y + z * z);
+				}
+
+				const float value = tensors[part](i, j) - share * masses[part];
+				whole(i, j) = part ? whole(i, j) + value : value;
+			}
+		}
+	}
+
+	_frame.localInverseInertia = inverted(whole);
+	_frame.mass = mass;
+	const Math::Matrix3 again = _frame.localInertia = inverted(_frame.localInverseInertia);
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			inertia(i, j) = inverseMass * again(i, j);
+
+	_hasInertia = true;
+	_hasFrame = false;
+}
+
 // Bodies
 
 void PhysicsBody::setShape(const Common::SharedPtr<PhysicsShape> &newShape) {
@@ -711,7 +982,13 @@ void PhysicsBody::setShape(const Common::SharedPtr<PhysicsShape> &newShape) {
 
 void PhysicsBody::setInertia(const Math::Matrix3 &newInertia) {
 	inertia = newInertia;
-	_inverseInertia = inverted(inertia);
+	_hasInertia = _hasFrame = false;
+}
+
+void PhysicsBody::shiftCenterOfMass(const Vec &offset) {
+	centerOfMass += offset;
+	shapeOrigin -= offset;
+	_hasFrame = false;
 }
 
 void PhysicsBody::addPart(const Common::SharedPtr<PhysicsShape> &partShape) {
@@ -720,7 +997,7 @@ void PhysicsBody::addPart(const Common::SharedPtr<PhysicsShape> &partShape) {
 	parts.push_back(part);
 }
 
-bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped) {
+bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped, double scale) {
 	const int index = W3DWorld::find(world._modelResources, node->resource, node->resourceIndex);
 	if (index < 0)
 		return false;
@@ -732,7 +1009,8 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 		for (auto &face : mesh.faces) {
 			for (int i = 0; i < 3; i++) {
 				const Vec &point = positions[face.vertices[isFlipped ? 2 - i : i]];
-				triangles.push_back(Vec(point.x() * pose.scale.x(), point.y() * pose.scale.y(), point.z() * pose.scale.z()));
+				triangles.push_back(scaled(scaled(point, pose.scale), scale));
+				triangles.back().z() = (double)point.z() * pose.scale.z() * scale;	// Not rounded in between
 			}
 		}
 	}
@@ -740,25 +1018,37 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 		return false;
 
 	model = node;
-	position = pose.position;
+	position = scaled(pose.position, scale);
 	rotation = pose.rotation;
 	setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(type, triangles)));
 	return true;
 }
 
-void PhysicsBody::setSphere(const W3DWorld &world) {
-	const Vec scale = W3DPose::fromMatrix(world.getWorldTransform(*model)).scale;
+void PhysicsBody::setHavokShape(const W3DWorld &world, double scale) {
+	const Vec modelScale = W3DPose::fromMatrix(world.getWorldTransform(*model)).scale;
 	Common::Array<Vec> points;
-	for (auto &mesh : world._modelResources[W3DWorld::find(world._modelResources, model->resource, model->resourceIndex)]->meshes)
-		for (auto &it : model->bonesPlayer.getPositions(mesh))
-			points.push_back(Vec(it.x() * scale.x(), it.y() * scale.y(), it.z() * scale.z()));
-	shape->setSphere(points);
-	setShape(shape);
+	Vec sum;
+	for (auto &mesh : world._modelResources[W3DWorld::find(world._modelResources, model->resource, model->resourceIndex)]->meshes) {
+		for (auto &it : model->bonesPlayer.getPositions(mesh)) {
+			const double z = (double)it.z() * modelScale.z() * scale;	// Not rounded in between
+			points.push_back(scaled(scaled(it, modelScale), scale));
+			points.back().z() = z;
+			sum = Vec(sum.x() + points.back().x(), sum.y() + points.back().y(), sum.z() + z);
+		}
+	}
+
+	if (shape->type == PhysicsShape::kSphere) {
+		const double part = 1.0 / points.size();
+		shape->setSphere(points, Vec(part * sum.x(), part * sum.y(), part * sum.z()));
+		setShape(shape);
+	} else if (shape->type != PhysicsShape::kConcave) {
+		shape->setHavokSupports(points);
+	}
 }
 
-void PhysicsBody::updateModel(const W3DWorld &world) const {
+void PhysicsBody::updateModel(const W3DWorld &world, double scale) const {
 	W3DPose pose = W3DPose::fromMatrix(world.getWorldTransform(*model));
-	pose.position = position;
+	pose.position = scaled(position, 1 / scale);
 	pose.rotation = rotation;
 	Math::Matrix4 toParent;
 	if (const W3DNode *parent = world.getParent(*model)) {
@@ -783,14 +1073,179 @@ void PhysicsBody::moveTo(float part) {
 	updateWorld();
 }
 
-Vec PhysicsBody::toWorld(Vec point) const {
-	return rotated(rotation, point) + position;
+void PhysicsBody::turn(const Vec &linear, const Vec &angular, float time) {
+	turn(getMassPoint() + linear * time, rotation, angular, time);
 }
 
-Vec PhysicsBody::applyInertia(Vec vector, bool isInverse) const {
+void PhysicsBody::placeMassPoint(const Vec &point) {
+	updateFrame(&point);
+	if (isHavok)
+		position = _frame.position = point - exactRotated(rotation, centerOfMass, true);
+	else
+		position = exactProduct(_frame.axes, -centerOfMass) + point;	// The frame follows the next time
+}
+
+void PhysicsBody::place(const Vec &newPosition, const Math::Quaternion &newRotation) {
+	position = newPosition;
+	rotation = newRotation;
+	placeMassPoint(getMassPoint());	// Which gives the position another rounding
+}
+
+void PhysicsBody::follow(const PhysicsBody &whole) {
+	position = whole.position;
+	rotation = whole.rotation;
+	friction = whole.friction;
+	centerOfMass = whole.centerOfMass;
+	isHavok = whole.isHavok;
+	shapeOrigin = whole.shapeOrigin;
+}
+
+// How a rotation changes, with few multiplications and in the order in which Havok rounds. One of
+// its two ways to move bodies rounds once more.
+static void getSpin(const Math::Quaternion &rotation, const Vec &angular, bool roundsMore, float *result) {
+	const double w = rotation.w(), x = rotation.x(), y = rotation.y(), z = rotation.z();
+	const double turnX = angular.x(), turnY = angular.y(), turnZ = angular.z();
+	const double a = (turnZ + turnX) * (y + x), c = (z + w) * -turnY;
+	const float b = (w - z) * turnY;
+	const float sum = c + b + a;
+	const float half = ((turnZ - turnX) * (x - y) + sum) * 0.5;
+	double second = (z + y) * -turnX;
+	if (roundsMore)
+		second = (float)second;
+
+	result[0] = half + (x + w) * turnX - sum;
+	result[1] = half + second - (float)c;
+	result[2] = (w - x) * (turnZ + turnY) + half - b;
+	result[3] = (y - z) * (turnZ - turnY) + half - a;
+}
+
+void PhysicsBody::turn(const Vec &point, const Math::Quaternion &from, const Vec &angular, float time) {
+	float changes[4];
+	getSpin(from, angular, false, changes);
+	float result[3];
+	for (int i = 0; i < 3; i++) {
+		const float part = changes[i] * 0.5f;
+		result[i] = part * time;
+		result[i] += i == 0 ? from.x() : i == 1 ? from.y() : from.z();
+	}
+
+	const float resultW = (double)changes[3] * time * 0.5 + from.w();
+	const float length = sqrt((double)result[2] * result[2] + (double)result[1] * result[1] + (double)result[0] * result[0] + (double)resultW * resultW);
+	const double scale = 1.0 / length;
+	rotation = Math::Quaternion(scale * result[0], scale * result[1], scale * result[2], (double)resultW / length);
+	placeMassPoint(point);
+}
+
+// The operator of the quaternions ignores small differences
+static bool isSame(const Math::Quaternion &a, const Math::Quaternion &b) {
+	return a.x() == b.x() && a.y() == b.y() && a.z() == b.z() && a.w() == b.w();
+}
+
+const PhysicsBody::Frame &PhysicsBody::getFrame() const {
+	if (!_hasFrame || !(_frame.position == position) || !isSame(_frame.rotation, rotation) || _frame.mass != mass)
+		updateFrame(nullptr);
+	return _frame;
+}
+
+static Math::Matrix3 transposed(const Math::Matrix3 &m) {
+	Math::Matrix3 result;
+	for (int i = 0; i < 3; i++)
+		for (int j = 0; j < 3; j++)
+			result(i, j) = m(j, i);
+	return result;
+}
+
+void PhysicsBody::updateFrame(const Vec *massPoint) const {
+	Frame &f = _frame;
+	if (!_hasInertia || f.mass != mass) {
+		Math::Matrix3 tensor;
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				tensor(i, j) = inertia(i, j) * mass;
+
+		f.localInverseInertia = inverted(tensor);
+		f.localInertia = tensor;
+	}
+
+	_hasInertia = _hasFrame = true;
+	f.mass = mass;
+	f.position = position;
+	f.rotation = rotation;
+
+	const double x = rotation.x(), y = rotation.y(), z = rotation.z(), w = rotation.w();
+	const float xx = x * (x + x), yy = y * (y + y), zz = z * (z + z), xy = x * (y + y), xz = x * (z + z), yz = y * (z + z);
+	const double wx = (x + x) * w, wy = (y + y) * w, wz = (z + z) * w;
+	Math::Matrix3 &m = f.axes;
+	m(0, 0) = 1.0 - ((double)zz + yy);
+	m(0, 1) = xy - wz;
+	m(0, 2) = wy + xz;
+	m(1, 0) = wz + xy;
+	m(1, 1) = 1.0 - ((double)zz + xx);
+	m(1, 2) = yz - wx;
+	m(2, 0) = xz - wy;
+	m(2, 1) = wx + yz;
+	m(2, 2) = 1.0 - ((double)yy + xx);
+
+	if (massPoint) {
+		f.massPoint = *massPoint;
+	} else if (isHavok) {
+		const Vec sum = position + centerOfMass, arm = sum - position;
+		f.massPoint = sum + (exactRotated(rotation, arm, false) - arm);
+	} else {
+		f.massPoint = exactProduct(m, centerOfMass) + position;
+	}
+
+	f.origin = isHavok ? exactProduct(m, shapeOrigin) + f.massPoint : position;
+	const Vec &start = isHavok ? f.massPoint : f.origin;
+	for (int i = 0; i < 3; i++)
+		f.inverseOrigin.setValue(i, -sumProducts(m(1, i), start.y(), m(2, i), start.z(), m(0, i), start.x()));
+	if (isHavok)
+		f.inverseOrigin -= shapeOrigin;
+
+	// Which of the products is added last matters if they are nearly 0 together. The first one is
+	// not rounded for its own element.
+	static const byte last[3][3] = { { 2, 1, 1 }, { 0, 0, 0 }, { 0, 1, 1 } }, lastTurned[3] = { 1, 1, 0 };
+	auto sum = [](const double *products, int end) { return products[(end + 1) % 3] + products[(end + 2) % 3] + products[end]; };
+	double turned[3][3];
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 3; j++) {
+			double products[3];
+			for (int k = 0; k < 3; k++)
+				products[k] = (double)m(i, k) * f.localInverseInertia(k, j);
+			turned[i][j] = sum(products, last[i][j]);
+		}
+	}
+
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 3; j++) {
+			double products[3];
+			for (int k = 0; k < 3; k++)
+				products[k] = (i || j || k ? (float)turned[i][k] : turned[i][k]) * m(j, k);
+			f.inverseInertia(i, j) = sum(products, lastTurned[j]);
+		}
+	}
+}
+
+Vec PhysicsBody::turnToWorld(const Vec &vector) const {
+	return exactProduct(getFrame().axes, vector);
+}
+
+Vec PhysicsBody::turnToLocal(const Vec &vector) const {
+	return exactProduct(transposed(getFrame().axes), vector);
+}
+
+Vec PhysicsBody::applyLocalInertia(const Vec &vector) const {
+	return isFixed || mass == 0 ? Vec() : exactProduct(transposed(getFrame().localInertia), vector);
+}
+
+Vec PhysicsBody::applyLocalInverseInertia(const Vec &vector) const {
+	return isFixed || mass == 0 ? Vec() : exactProduct(transposed(getFrame().localInverseInertia), vector);
+}
+
+Vec PhysicsBody::applyInertia(const Vec &vector, bool isInverse) const {
 	if (isFixed || (isInverse && mass == 0))
 		return Vec();
-	return rotated(rotation, product(isInverse ? _inverseInertia : inertia, rotated(rotation.inverse(), vector))) * (isInverse ? 1 / mass : mass);
+	return isInverse ? exactProduct(transposed(getFrame().inverseInertia), vector) : turnToWorld(product(inertia, turnToLocal(vector))) * mass;
 }
 
 Vec PhysicsBody::getAngularMomentum() const {
@@ -808,7 +1263,21 @@ void PhysicsBody::applyImpulse(const Vec &impulse) {
 
 void PhysicsBody::applyImpulse(const Vec &impulse, const Vec &point) {
 	applyImpulse(impulse);
-	applyAngularImpulse(cross(point - getMassPoint(), impulse));
+	applyAngularImpulse(exactCross(point - getMassPoint(), impulse));
+}
+
+void PhysicsBody::applyUnroundedImpulse(const Vec &impulse, const Vec &point) {
+	const float inverseMass = 1 / mass;
+	const double z = (double)impulse.z() * inverseMass + linearVelocity.z();
+	applyImpulse(impulse, point);
+	linearVelocity.z() = z;
+}
+
+Vec PhysicsBody::getVelocity(const Vec &point) const {
+	const Vec middle = getMassPoint(), &w = angularVelocity, &v = linearVelocity;
+	const double x = (double)point.x() - middle.x(), y = (double)point.y() - middle.y(), z = (double)point.z() - middle.z();
+	const float turnX = z * w.y() - y * w.z(), turnY = x * w.z() - z * w.x();
+	return Vec(turnX + v.x(), turnY + v.y(), y * w.x() - x * w.y() + v.z());
 }
 
 void PhysicsBody::stop() {
@@ -839,7 +1308,8 @@ void PhysicsBody::updateWorld() {
 	center = (bounds.low + bounds.high) * 0.5f;
 	normals.resize(shape->faces.size());
 	for (uint i = 0; i < normals.size(); i++)
-		normals[i] = rotated(rotation, shape->faces[i].normal);
+		normals[i] = turnToWorld(shape->faces[i].normal);
+
 	directions.resize(shape->directionCount);
 	for (auto &edge : shape->edges)
 		directions[edge.direction] = normalized(vertices[edge.vertices[1]] - vertices[edge.vertices[0]]);
@@ -1155,9 +1625,7 @@ void PhysicsSpace::collide(PhysicsBody &a, PhysicsBody &b, float margin, Common:
 			continue;
 		}
 
-		part->position = whole.position;
-		part->rotation = whole.rotation;
-		part->friction = whole.friction;
+		part->follow(whole);
 		part->updateWorld();
 		const uint first = contacts.size();
 
@@ -1302,17 +1770,6 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 }
 
 // Movement
-
-static void turn(PhysicsBody &body, float time) {
-	const Vec center = body.getMassPoint() + body.linearVelocity * time;
-	const Vec w = body.angularVelocity * (time * 0.5f);
-	const Math::Quaternion q = body.rotation;
-	const Vec axis(q.x(), q.y(), q.z());
-	const Vec change = w * q.w() + cross(w, axis);
-	body.rotation = Math::Quaternion(q.x() + change.x(), q.y() + change.y(), q.z() + change.z(), q.w() - dot(w, axis));
-	body.rotation.normalize();
-	body.position = center - rotated(body.rotation, body.centerOfMass);
-}
 
 static Vec getVelocity(const PhysicsBody &body, const Vec &arm) {
 	return body.canMove() ? body.linearVelocity + cross(body.angularVelocity, arm) : Vec();
@@ -1827,7 +2284,7 @@ void PhysicsSpace::moveBodies(float time) {
 		if (!body->canMove() || !body->isActive)
 			continue;
 
-		turn(*body, time);
+		body->turn(body->linearVelocity, body->angularVelocity, time);
 		if (body->mass != 0)
 			body->linearVelocity += body->force * (time / body->mass);
 		body->angularVelocity += body->applyInertia(body->torque, true) * time;
@@ -1959,7 +2416,7 @@ void PhysicsSpace::step(float time) {
 
 	for (auto &body : _bodies)
 		if (body->canMove() && body->isActive)
-			turn(*body, time);
+			body->turn(body->linearVelocity, body->angularVelocity, time);
 	applyForces();
 
 	for (auto &body : _bodies) {

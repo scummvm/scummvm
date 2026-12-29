@@ -1748,7 +1748,7 @@ static void m_makeRigidBody(int nargs) {
 			}
 
 			if (type == PhysicsShape::kSphere)
-				body->setSphere(*world->models);
+				body->setHavokShape(*world->models, 1);
 			body->name = world->models->_nodes[node]->name;
 			if (isFixed)
 				body->centerOfMass = Vec();

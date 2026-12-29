@@ -60,7 +60,6 @@ struct PhysicsShape {
 	Common::Array<Edge> edges;	// Not for kConcave
 	uint directionCount = 0;
 	Common::Array<bool> hasEdges;	// Of kConcave: whether a face has an edge something can hit
-
 	Math::Vector3d planeNormal;	// Of kPlane, with its distance from the origin
 	float planeDistance = 0;
 
@@ -78,7 +77,7 @@ struct PhysicsShape {
 	// Three points for each triangle
 	PhysicsShape(Type type, const Common::Array<Math::Vector3d> &triangles);
 	// A sphere around the origin which reaches as far as the points do from their mean
-	void setSphere(const Common::Array<Math::Vector3d> &points);
+	void setSphere(const Common::Array<Math::Vector3d> &points, const Math::Vector3d &mean);
 	// With the indexes of three points for each triangle
 	void setSupports(const Common::Array<Math::Vector3d> &points, const Common::Array<uint> &triangles);
 	void setSupports();	// From the faces
@@ -113,7 +112,10 @@ struct PhysicsBody {
 	Math::Quaternion rotation;
 	Math::Vector3d linearVelocity, angularVelocity;
 	Math::Vector3d force, torque;
-	Math::Vector3d centerOfMass;	// In the space of the body
+	Math::Vector3d centerOfMass;	// In the space of the model
+	// Havok: the shapes have their own space, this is its origin seen from the center of mass
+	bool isHavok = false;
+	Math::Vector3d shapeOrigin;
 	Math::Matrix3 inertia;			// The same, for a mass of 1
 	float mass = 0;
 	float friction = 0, restitution = 0;
@@ -128,23 +130,45 @@ struct PhysicsBody {
 
 	void setShape(const Common::SharedPtr<PhysicsShape> &newShape);
 	void setInertia(const Math::Matrix3 &newInertia);
+	// The mass and what belongs to it from solid shapes in the space of the body, for Havok
+	void setHavokMass(const Common::Array<Common::SharedPtr<PhysicsShape>> &shapes, const Common::Array<float> &masses);
+	void shiftCenterOfMass(const Math::Vector3d &offset);	// Only for Havok
 	void addPart(const Common::SharedPtr<PhysicsShape> &partShape);
-	// The body starts where the model is. Returns false if the model has no meshes.
-	bool setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped = false);
-	// Havok has its own sphere for the model
-	void setSphere(const W3DWorld &world);
+	// The body starts where the model is, its size is multiplied with the scale. Returns false if the
+	// model has no meshes.
+	bool setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped = false, double scale = 1);
+	// Havok has its own sphere for the model, and searches the points of other shapes in its own order
+	void setHavokShape(const W3DWorld &world, double scale);
 	// Moves the model to the body
-	void updateModel(const W3DWorld &world) const;
+	void updateModel(const W3DWorld &world, double scale = 1) const;
 	// One which is pinned can be moved by Lingo, if it becomes active
 	bool canMove() const { return !isFixed && (!isPinned || isActive); }
 	void moveTo(float part);
-	Math::Vector3d toWorld(Math::Vector3d point) const;
-	Math::Vector3d getMassPoint() const { return toWorld(centerOfMass); }
+	void placeMassPoint(const Math::Vector3d &point);
+	void place(const Math::Vector3d &newPosition, const Math::Quaternion &newRotation);	// Only for Havok
+	void follow(const PhysicsBody &whole);	// For a part
+	// One step with these velocities
+	void turn(const Math::Vector3d &linear, const Math::Vector3d &angular, float time);
+	// Without the rotation of the body
+	Math::Vector3d applyLocalInertia(const Math::Vector3d &vector) const;
+	Math::Vector3d applyLocalInverseInertia(const Math::Vector3d &vector) const;
+	Math::Vector3d modelToWorld(const Math::Vector3d &point) const { return turnToWorld(point) + position; }
+	// The other ones are for the shapes
+	Math::Vector3d toWorld(const Math::Vector3d &point) const { return turnToWorld(point) + getFrame().origin; }
+	Math::Vector3d toLocal(const Math::Vector3d &point) const { return turnToLocal(point) + getFrame().inverseOrigin; }
+	Math::Vector3d turnToWorld(const Math::Vector3d &vector) const;
+	Math::Vector3d turnToLocal(const Math::Vector3d &vector) const;
+	Math::Vector3d massToWorld(const Math::Vector3d &arm) const { return turnToWorld(arm) + getMassPoint(); }
+	Math::Vector3d getMassPoint() const { return getFrame().massPoint; }
 	Math::Vector3d getAngularMomentum() const;
 	void setAngularMomentum(const Math::Vector3d &momentum);
-	Math::Vector3d applyInertia(Math::Vector3d vector, bool isInverse) const;
+	Math::Vector3d applyInertia(const Math::Vector3d &vector, bool isInverse) const;
+	const Math::Matrix3 &getInverseInertia() const { return getFrame().inverseInertia; }	// In the world
 	void applyImpulse(const Math::Vector3d &impulse);
 	void applyImpulse(const Math::Vector3d &impulse, const Math::Vector3d &point);	// In the world
+	// Havok does not round the last number in between for some of them
+	void applyUnroundedImpulse(const Math::Vector3d &impulse, const Math::Vector3d &point);
+	Math::Vector3d getVelocity(const Math::Vector3d &point) const;	// Of a point in the world
 	void activate();
 	void applyAngularImpulse(const Math::Vector3d &impulse) { angularVelocity += applyInertia(impulse, true); }
 	void stop();
@@ -160,7 +184,22 @@ struct PhysicsBody {
 	void updateWorld();
 
 private:
-	Math::Matrix3 _inverseInertia;
+	// What belongs to the position and rotation. Havok's search for contacts depends on the rounding
+	// of these numbers if two sides are parallel.
+	struct Frame {
+		Math::Vector3d position;
+		Math::Quaternion rotation;
+		float mass;
+		Math::Vector3d massPoint, origin, inverseOrigin;
+		Math::Matrix3 axes, localInertia, localInverseInertia, inverseInertia;
+	};
+	mutable Frame _frame;
+	mutable bool _hasFrame = false;
+	mutable bool _hasInertia = false;	// The local one of the frame
+	const Frame &getFrame() const;
+	void updateFrame(const Math::Vector3d *massPoint) const;
+	void turn(const Math::Vector3d &point, const Math::Quaternion &from, const Math::Vector3d &angular, float time);
+
 	Math::Vector3d _worldPosition;
 	Math::Quaternion _worldRotation;
 	bool _hasWorld = false;
