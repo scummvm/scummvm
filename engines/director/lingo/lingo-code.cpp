@@ -1522,6 +1522,10 @@ static int compareListOrder(const Datum &d1, const Datum &d2) {
 	if (isPair && size1 != size2)
 		return size1 < size2 ? -1 : 1;
 
+	// Since D11 an empty list is greater than any other value, and the other way around
+	if (!isPair && g_director->getVersion() >= 1100 && (isList1 ? d1 : d2).isArray() && !(size1 + size2))
+		return 1;
+
 	for (int i = 0; i < MAX(size1, size2); i++) {
 		const Datum a = !isList1 ? d1 : isProp1 ? d1.u.parr->arr[i].v : d1.u.farr->arr[i];
 		const Datum b = !isList2 ? d2 : isProp2 ? d2.u.parr->arr[i].v : d2.u.farr->arr[i];
