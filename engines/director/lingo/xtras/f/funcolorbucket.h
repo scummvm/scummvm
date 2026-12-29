@@ -24,6 +24,8 @@
 
 namespace Director {
 
+class ImageObject;
+
 class FunColorBucketXtraObject : public Object<FunColorBucketXtraObject> {
 public:
 	FunColorBucketXtraObject(ObjectType objType);
@@ -39,6 +41,13 @@ extern const XlibFileDesc fileNames[];
 
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
+
+// For the other Xtras which take pictures of the stage. The rectangle is left, top, right and bottom,
+// what is outside of the stage is black. Returns a null pointer for impossible sizes.
+ImageObject *grabStage(const int *rect, int width, int height);
+bool writePicture(const Common::String &path, const ImageObject &image);
+// Replaces the member
+bool putPicture(const CastMemberID &id, const ImageObject &image);
 
 void m_fbiPaintBucket(int nargs);
 void m_fbiScreenGrab(int nargs);

@@ -108,10 +108,10 @@ void FunColorBucketXtra::close(ObjectType type) {
 
 }
 
-// A copy of a part of the stage. What is outside of it is black.
-static ImageObject *grabStage(const int *rect) {
+// shortcut: pixels are repeated or left out, Windows also combines the lines it leaves out. Change it once a title makes pictures smaller.
+ImageObject *FunColorBucketXtra::grabStage(const int *rect, int width, int height) {
 	const ImageObject stage(g_director->getCurrentWindow());
-	const int width = rect[2] - rect[0], height = rect[3] - rect[1];
+	const int fullWidth = rect[2] - rect[0], fullHeight = rect[3] - rect[1];
 	if (width <= 0 || height <= 0 || width > kMaxGrabSize || height > kMaxGrabSize)
 		return nullptr;
 
@@ -121,12 +121,28 @@ static ImageObject *grabStage(const int *rect) {
 	for (int y = 0; y < height; y++) {
 		for (int x = 0; x < width; x++) {
 			uint32 pixel;
-			if (stage.getPixel(rect[0] + x, rect[1] + y, pixel))
+			if (stage.getPixel(rect[0] + (int64)x * fullWidth / width, rect[1] + (int64)y * fullHeight / height, pixel))
 				image->storePixel(x, y, pixel);
 		}
 	}
 
 	return image;
+}
+
+bool FunColorBucketXtra::writePicture(const Common::String &path, const ImageObject &image) {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> picture(image.getRGBImage());
+	return Image::writeBMP(stream, *picture) && FileIOXtra::writeFile(path, Common::Array<byte>(stream.getData(), stream.size()));
+}
+
+bool FunColorBucketXtra::putPicture(const CastMemberID &id, const ImageObject &image) {
+	Movie *movie = g_director->getCurrentMovie();
+	Cast *cast = movie->getCast(id);
+	if (!cast || id.member < 1 || !cast->createCastMember(id.member, "bitmap"))
+		return false;
+	static_cast<BitmapCastMember *>(cast->getCastMember(id.member))->setImage(image);
+	movie->getScore()->refreshPointersForCastMemberID(id);
+	return true;
 }
 
 static void popNumbers(int *numbers, int count) {
@@ -167,13 +183,8 @@ void FunColorBucketXtra::m_fbiScreenGrab(int nargs) {
 	popNumbers(rect, 4);
 	g_lingo->pushVoid();
 
-	Common::ScopedPtr<ImageObject> image(grabStage(rect));
-	if (!image)
-		return;
-
-	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
-	Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> picture(image->getRGBImage());
-	if (!Image::writeBMP(stream, *picture) || !FileIOXtra::writeFile(path, Common::Array<byte>(stream.getData(), stream.size())))
+	Common::ScopedPtr<ImageObject> image(grabStage(rect, rect[2] - rect[0], rect[3] - rect[1]));
+	if (image && !writePicture(path, *image))
 		warning("FunColorBucketXtra::m_fbiScreenGrab(): Cannot write '%s'", path.c_str());
 }
 
@@ -183,17 +194,10 @@ void FunColorBucketXtra::m_fbiScreenGrabCast(int nargs) {
 	popNumbers(args, 6);
 	g_lingo->pushVoid();
 
-	Movie *movie = g_director->getCurrentMovie();
 	const CastMemberID id(args[4], args[5]);
-	Cast *cast = movie->getCast(id);
-	Common::ScopedPtr<ImageObject> image(grabStage(args));
-	if (!cast || !image || id.member < 1 || !cast->createCastMember(id.member, "bitmap")) {
+	Common::ScopedPtr<ImageObject> image(grabStage(args, args[2] - args[0], args[3] - args[1]));
+	if (!image || !putPicture(id, *image))
 		warning("FunColorBucketXtra::m_fbiScreenGrabCast(): Cannot put the picture into %s", id.asString().c_str());
-		return;
-	}
-
-	static_cast<BitmapCastMember *>(cast->getCastMember(id.member))->setImage(*image);
-	movie->getScore()->refreshPointersForCastMemberID(id);
 }
 
 } // End of namespace Director
