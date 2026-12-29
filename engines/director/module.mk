@@ -292,6 +292,7 @@ MODULE_OBJS = \
 	lingo/xtras/n/netlingo.o \
 	lingo/xtras/o/openurl.o \
 	lingo/xtras/o/oscheck.o \
+	lingo/xtras/o/osutil.o \
 	lingo/xtras/p/paintx.o \
 	lingo/xtras/p/propsave.o \
 	lingo/xtras/q/qtvrxtra.o \

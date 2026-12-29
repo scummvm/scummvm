@@ -227,6 +227,7 @@
 #include "director/lingo/xtras/n/netlingo.h"
 #include "director/lingo/xtras/o/openurl.h"
 #include "director/lingo/xtras/o/oscheck.h"
+#include "director/lingo/xtras/o/osutil.h"
 #include "director/lingo/xtras/p/paintx.h"
 #include "director/lingo/xtras/p/propsave.h"
 #include "director/lingo/xtras/q/qtvrxtra.h"
@@ -498,6 +499,7 @@ static const struct XLibProto {
 	XLIBDEF(GetUInfoXObj,			kXObj,					400),	// D4
 	XLIBDEF(GpidXObj,			kXObj,			400),	// D4
 	XLIBDEF(HavasFileXtra,				kXtraObj,					500),	// D5
+	XLIBDEF(OSUtilXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(ResolutionXtra,			kXtraObj,					700),	// D7
