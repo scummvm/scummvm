@@ -22,6 +22,7 @@
 #include "hollywood/runaway/runaway2/cutscene.h"
 
 #include "common/system.h"
+#include "hollywood/runaway/runaway1/presentation.h"
 
 #ifdef USE_BINK
 
@@ -116,168 +117,357 @@ bool RunawayEngine::Cutscene::intro(uint entry) {
 	return flight();
 }
 
+bool RunawayEngine::Cutscene::Chat::open() {
+	return _scene.openScene("RESOURCE.I02", 12) && _scene.loadLayer(kHands) && _scene.loadLayer(kSide) &&
+			_scene.loadLayer(kFront) && _scene.loadLayer(9, RoomGraphic::kPatch) &&
+			_scene.loadLayer(10, RoomGraphic::kPatch) && _scene.loadLayer(11, RoomGraphic::kPatch);
+}
+
+bool RunawayEngine::Cutscene::Chat::view(View view, uint frame) {
+	if (!_scene.playing() || !_scene.loadBackground(view - 1))
+		return false;
+	_view = view;
+	_frame = frame;
+	_nextFrame = _scene._system->getMillis();
+	return true;
+}
+
+void RunawayEngine::Cutscene::Chat::render(uint frame) {
+	_scene.background();
+	if (_view == kFront) {
+		_scene.layer(9);
+		_scene.layer(10);
+	} else if (_view == kSide) {
+		_scene.layer(11);
+	}
+	_scene.layer(_view, frame);
+}
+
+void RunawayEngine::Cutscene::Chat::draw(uint frame) {
+	// Resume at normal speed after a pause between messages.
+	const uint32 now = _scene._system->getMillis();
+	if ((int32)(now - _nextFrame) > 80)
+		_nextFrame = now;
+	render(frame);
+	_scene.showFrame(_nextFrame, 80);
+}
+
+void RunawayEngine::Cutscene::Chat::sound(uint sample, byte volume) {
+	if (!_scene._skipped)
+		_scene._audio.playMenuSample(sample, Audio::Mixer::kSFXSoundType, _scene._effect, volume);
+}
+
+// The camera cuts during some sentences. Count the fragments left in the
+// current line so the cut follows the dub, even when skipping speech.
+void RunawayEngine::Cutscene::Chat::loop(uint first, uint last, uint fragmentsLeft, uint limit, bool typing) {
+	const RunawayEngine &vm = _scene._vm;
+	const RunawayAudio &audio = _scene._audio;
+	const int start = vm._speechIndex;
+	while (_scene.playing() && vm._speechIndex >= 0) {
+		if (fragmentsLeft && audio.lineId(vm._speechIndex + fragmentsLeft) / 10 != audio.lineId(vm._speechIndex) / 10)
+			break;
+		if (limit && (vm._speechIndex != start || _scene._system->getMillis() - vm._speechStart >= limit))
+			break;
+		if (typing && !_scene._effect.isPlaying()) {
+			_key = 129 + (_key - 129 + 1 + _scene._vm.randomVariant(4)) % 5;
+			sound(_key);
+		}
+		// Finish the motion into the new pose before looping its idle frames.
+		if (_frame > last)
+			_frame = first;
+		draw(_frame++);
+	}
+}
+
+void RunawayEngine::Cutscene::Chat::type(uint fragmentsLeft, uint limit) {
+	switch (_view) {
+	case kHands: loop(0, 20, fragmentsLeft, limit, true); break;
+	case kSide:  loop(48, 70, fragmentsLeft, limit, true); break;
+	case kFront: loop(0, 29, fragmentsLeft, limit, true); break;
+	}
+}
+
+void RunawayEngine::Cutscene::Chat::read(uint fragmentsLeft) {
+	if (_view == kSide)
+		loop(0, 32, fragmentsLeft, 0, false);
+	else if (_frame >= 73)
+		loop(73, 107, fragmentsLeft, 0, false);
+	else
+		loop(30, 64, fragmentsLeft, 0, false);
+}
+
+void RunawayEngine::Cutscene::Chat::reply(uint line, uint fragmentsLeft) {
+	if (_scene.playing()) {
+		sound(128, 204);
+		_scene.startLine(line, 30);
+		read(fragmentsLeft);
+	}
+}
+
+void RunawayEngine::Cutscene::Chat::send() {
+	sound(134 + _scene._vm.randomVariant(2));
+}
+
+void RunawayEngine::Cutscene::Chat::pressEnter() {
+	_scene._effect.stop();
+	for (uint i = 21; i <= 30 && _scene.playing(); ++i) {
+		if (i == 25)
+			send();
+		draw(i);
+	}
+	if (_scene.playing())
+		draw(0);
+}
+
+void RunawayEngine::Cutscene::Chat::leanBack(bool hold) {
+	if (_view == kSide) {
+		for (uint i = 46; i >= 32 && _scene.playing(); --i)
+			draw(i);
+		if (_scene.playing())
+			draw(0);
+		_frame = 1;
+	} else {
+		for (uint i = 0; i < (hold ? 49U : 8U) && _scene.playing(); ++i)
+			draw(MIN(65 + i, 72U));
+		_frame = 73;
+	}
+}
+
+void RunawayEngine::Cutscene::Chat::leanForward() {
+	if (_view == kSide) {
+		while (_frame <= 47 && _scene.playing())
+			draw(_frame++);
+	} else {
+		for (uint i = 72; i >= 65 && _scene.playing(); --i)
+			draw(i);
+		_frame = 0;
+	}
+}
+
+void RunawayEngine::Cutscene::Chat::fadeHands(uint duration, bool fadeIn) {
+	sound(133);
+	for (uint i = 0; i < duration && _scene.playing(); i += 80) {
+		render(_frame++ % 21);
+		dimRunawayViewport(_scene._screen, fadeIn ? i : duration - i, duration);
+		_scene.showFrame(_nextFrame, 80);
+	}
+	_frame %= 21;
+}
+
+void RunawayEngine::Cutscene::Chat::fadeIn() {
+	if (_view == kHands) {
+		fadeHands(2000, true);
+	} else {
+		render(_frame);
+		_scene.fade(2000, true);
+	}
+}
+
+bool RunawayEngine::Cutscene::Chat::finish(uint duration) {
+	if (!view(kHands))
+		return false;
+	type(1);
+	type(0, _scene._audio.lineDuration() / 6);
+	fadeHands(duration, false);
+	if (!_scene.playing())
+		return false;
+	_scene.black();
+	_scene.waitLine();
+	return !_scene._skipped;
+}
+
+bool RunawayEngine::Cutscene::Chat::firstMessage(uint line) {
+	if (!view(kFront))
+		return false;
+	draw(_frame++);
+	_scene.waitLine();
+	if (!_scene.playing())
+		return false;
+	_scene.startLine(line);
+	sound(129);
+	type();
+	send();
+	while (_frame <= 28 && _scene.playing())
+		draw(_frame++);
+	leanBack();
+	sound(128, 204);
+	return !_scene._skipped;
+}
+
 bool RunawayEngine::Cutscene::chat(uint scene) {
 	_scene = scene;
-	const bool interlude = scene != 9020;
 	_effectsBank = "RESOURCE.S00";
-	_audio.play("RESOURCE.S00", 111, Audio::Mixer::kMusicSoundType, _music, 102, false, interlude ? 50000 : 0);
+	_audio.play("RESOURCE.S00", 111, Audio::Mixer::kMusicSoundType, _music, 102, false, (scene - 9020) * 50000);
 	ambient(110, 76);
-	if (!interlude)
+	if (scene == 9020)
 		wait(8000);
-	if (!openScene("RESOURCE.I02", 12) || !loadLayer(1) || !loadLayer(4) || !loadLayer(7) ||
-			!loadLayer(9, RoomGraphic::kPatch) || !loadLayer(10, RoomGraphic::kPatch) || !loadLayer(11, RoomGraphic::kPatch))
+	Chat chat(*this);
+	if (!chat.open())
 		return false;
 
-	// Each view of the computer has its own background and foreground animation.
-	auto draw = [&](uint chunk, uint frame) {
-		background();
-		if (chunk == 7) {
-			layer(9);
-			layer(10);
-		} else if (chunk == 4) {
-			layer(11);
-		}
-		layer(chunk, frame);
-		show();
-		wait(80);
-	};
-	uint key = 133;
-	auto typing = [&](uint chunk, uint first, uint last, uint limit) {
-		const uint32 start = _system->getMillis();
-		uint frame = first;
-		while (playing() && _vm._speechIndex >= 0 && (!limit || _system->getMillis() - start < limit)) {
-			if ((chunk == 1 || first == 48 || (chunk == 7 && first == 0)) && !_effect.isPlaying()) {
-				key = 129 + (key - 129 + 1 + _vm.randomVariant(4)) % 5;
-				effect(key, 153);
-			}
-			draw(chunk, frame);
-			frame = frame == last ? first : frame + 1;
-		}
-		return frame;
-	};
-
-	if (scene == 9022 || scene == 9023) {
-		if (!loadBackground(6))
-			return false;
-		const uint count = scene == 9022 ? 8 : 10;
-		for (uint line = 0; line < count && playing(); ++line) {
-			if (line % 2 == (scene == 9022 ? 1U : 0U)) {
-				effect(128, 204);
-				startLine(line, 30);
-				typing(7, 73, 107, 0);
-			} else {
-				startLine(line);
-				typing(7, 0, 29, 0);
-				effect(134 + _vm.randomVariant(2), 153);
-			}
-		}
-		fade(1500, false);
-		return !_skipped;
-	}
-	if (!loadBackground(0))
-		return false;
-	effect(133, 153);
-	if (interlude) {
-		startLine(0);
-		typing(1, 0, 20, 0);
-	} else {
-		background();
-		layer(1);
-		fade(2000, true);
-	}
-	for (uint i = 21; i <= 30 && playing(); ++i) {
-		if (i == 25)
-			effect(134 + _vm.randomVariant(2), 153);
-		draw(1, i);
-	}
-	if (interlude) {
-		wait(2000);
-		if (!playing() || !loadBackground(3))
-			return false;
-		effect(128, 204);
-		startLine(1, 30);
-		uint frame = typing(4, 0, 32, 0);
-		for (; frame <= 47 && playing(); ++frame)
-			draw(4, frame);
-		for (uint line = 2; line <= 5 && playing(); ++line) {
+	auto message = [&](uint line) {
+		if (playing()) {
 			startLine(line);
-			typing(4, 48, 70, 0);
-			effect(134 + _vm.randomVariant(2), 153);
+			chat.type();
+			chat.send();
+		}
+	};
+
+	if (scene == 9023) {
+		if (!chat.view(Chat::kFront, 30))
+			return false;
+		chat.fadeIn();
+		chat.reply(0);
+		message(1);
+		wait(3000);
+		chat.reply(2);
+		message(3);
+		chat.leanBack();
+		wait(1000);
+		chat.reply(4);
+		chat.leanForward();
+		if (!playing())
+			return false;
+		startLine(5);
+		chat.type(1);
+		if (!chat.view(Chat::kSide))
+			return false;
+		chat.type();
+		chat.send();
+		wait(3000);
+		if (!chat.view(Chat::kFront, 30))
+			return false;
+		chat.reply(6);
+		message(7);
+		wait(3000);
+		chat.reply(8);
+		if (!playing())
+			return false;
+		startLine(9);
+		chat.type(2);
+		return chat.finish(1500);
+	}
+
+	if (!chat.view(Chat::kHands))
+		return false;
+	if (scene != 9020)
+		startLine(0);
+	chat.fadeIn();
+	if (scene == 9022) {
+		const uint duration = _audio.lineDuration();
+		chat.type(0, duration - duration / 6);
+		if (!chat.view(Chat::kFront))
+			return false;
+		chat.type();
+		chat.send();
+		chat.leanBack();
+		chat.reply(1);
+		chat.leanForward();
+		message(2);
+		wait(2000);
+		chat.reply(3);
+		chat.leanBack(false);
+		say(4);
+		chat.leanForward();
+		if (!playing())
+			return false;
+		startLine(5);
+		chat.type(1);
+		if (!chat.view(Chat::kSide, 48))
+			return false;
+		chat.type();
+		chat.send();
+		chat.leanBack(false);
+		wait(3000);
+		chat.reply(6, 1);
+		if (!chat.view(Chat::kFront, 30))
+			return false;
+		chat.read();
+		chat.leanBack();
+		wait(1000);
+		chat.leanForward();
+		if (!playing())
+			return false;
+		startLine(7);
+		chat.type(5);
+		if (!chat.view(Chat::kSide, 48))
+			return false;
+		chat.type(2);
+		return chat.finish(1500);
+	}
+
+	if (scene == 9021)
+		chat.type();
+	chat.pressEnter();
+	if (scene == 9021) {
+		wait(2000);
+		if (!chat.view(Chat::kSide))
+			return false;
+		chat.reply(1);
+		chat.leanForward();
+		for (uint line = 2; line <= 5 && playing(); ++line) {
+			message(line);
 			wait(200);
 		}
-		if (!playing() || !loadBackground(6))
+		if (!chat.view(Chat::kFront))
 			return false;
-		draw(7, 65);
-		say(6);
-		wait(1000);
-		say(7);
-		if (!playing() || !loadBackground(3))
+		// The same reaction continues across both lines, pausing between them.
+		int tick = 0;
+		for (uint line = 6; line <= 7 && playing(); ++line) {
+			if (line == 7) {
+				wait(1000);
+				if (!playing())
+					return false;
+			}
+			startLine(line);
+			while (playing() && (_vm._speechIndex >= 0 || (line == 7 && tick < 49))) {
+				const int lean = tick < 100 ? CLIP(tick - 51, 0, 7) : MAX(108 - tick, 0);
+				chat.draw(65 + lean);
+				++tick;
+			}
+		}
+		if (!chat.view(Chat::kSide))
 			return false;
 		startLine(8);
 		const int first = _vm._speechIndex;
-		frame = 71;
+		uint frame = 71;
 		while (playing() && _vm._speechIndex >= 0) {
-			draw(4, frame);
+			chat.draw(frame);
 			if (_vm._speechIndex != first && frame < 84)
 				++frame;
 		}
 		fade(1500, false);
 		return !_skipped;
 	}
-	if (!playing() || !loadBackground(6))
+
+	if (!chat.firstMessage(0))
 		return false;
-	startLine(0);
-	effect(129, 153);
-	uint frame = typing(7, 0, 29, 0);
-	for (; frame <= 28 && playing(); ++frame)
-		draw(7, frame);
-	effect(134 + _vm.randomVariant(2), 153);
-	for (uint i = 0; i < 49 && playing(); ++i)
-		draw(7, MIN(65 + i, 72U));
-	if (!playing())
-		return false;
-	effect(128, 204);
 	startLine(100, 30);
-	typing(7, 73, 107, 0);
-	for (uint i = 72; i >= 65 && playing(); --i)
-		draw(7, i);
+	chat.read();
+	chat.leanForward();
 
 	// The exchange in the middle of I18 cuts back to the computer.
 	static const Cue conversation[] = {{6, 1, 12}, {358, 101, 30}, {416, 2, 12}, {753, 102, 30}};
-	if (!openMovie("I18.001") || !play(1, 800, conversation, ARRAYSIZE(conversation)) || !loadBackground(3))
+	if (!openMovie("I18.001") || !play(1, 800, conversation, ARRAYSIZE(conversation)) || !chat.view(Chat::kSide))
 		return false;
-	frame = typing(4, 0, 32, 0);
-	for (; frame <= 47 && playing(); ++frame)
-		draw(4, frame);
+	chat.read();
+	chat.leanForward();
 	static const Cue answer[] = {{817, 3, 12}};
-	if (!play(816, 1030, answer, ARRAYSIZE(answer)) || !loadBackground(0))
+	if (!play(816, 1030, answer, ARRAYSIZE(answer)) || !chat.view(Chat::kHands))
 		return false;
 
 	startLine(300);
-	typing(1, 0, 20, _audio.lineDuration() / 2);
-	if (!playing() || !loadBackground(6))
+	chat.type(0, _audio.lineDuration() / 2);
+	if (!chat.view(Chat::kFront))
 		return false;
-	typing(7, 0, 29, 0);
-	effect(129, 153);
-	startLine(301);
-	typing(7, 0, 29, 0);
-	if (!playing() || !loadBackground(3))
+	chat.type();
+	chat.send();
+	message(301);
+	if (!chat.view(Chat::kSide, 48))
 		return false;
 	startLine(302);
-	typing(4, 48, 70, _audio.lineDuration() / 2);
-	if (!playing() || !loadBackground(0))
-		return false;
-	const int first = _vm._speechIndex;
-	uint keys = 0;
-	while (playing() && _vm._speechIndex == first && first >= 0) {
-		draw(1, keys);
-		keys = (keys + 1) % 21;
-	}
-	typing(1, 0, 20, _audio.lineDuration() / 6);
-	effect(133, 153);
-	fade(2500, false);
-	waitLine();
-	return !_skipped;
+	chat.type(0, _audio.lineDuration() / 2);
+	return chat.finish(2500);
 }
 
 bool RunawayEngine::Cutscene::airport() {

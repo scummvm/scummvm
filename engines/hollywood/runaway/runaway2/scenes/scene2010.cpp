@@ -434,9 +434,10 @@ bool RunawayEngine::Cutscene::professorSimon() {
 
 	static const Cue computer[] = {{3594, 4711, 12}, {3658, 4712, 29}};
 	static const Cue reply[] = {{1, 4801, 27}, {1, 4802, 29}};
-	if (!clip("B26.001", 3557, 3712, computer, ARRAYSIZE(computer)))
+	Chat chat(*this);
+	if (!openMovie("B26.001") || !play(3557, 3712, computer, ARRAYSIZE(computer)) ||
+			!chat.open() || !chat.firstMessage(4800))
 		return false;
-	say(4800);
 	if (!clip("I18.001", 1, 195, reply, ARRAYSIZE(reply)) || !speak(4900, 10) || !speak(4901, 11))
 		return false;
 
@@ -444,12 +445,27 @@ bool RunawayEngine::Cutscene::professorSimon() {
 	static const Cue call[] = {
 		{2, 5000, 28}, {2, 5001, 36}, {2, 5002, 28}, {2, 5003, 36}, {2, 5004, 28}, {2, 5005, 36}
 	};
-	static const Cue visitors[] = {
-		{3714, 5100, 27}, {3714, 5101, 29}, {3714, 5102, 27},
-		{4064, 6000, 20}, {4064, 6001, 34}, {4064, 6002, 20}, {4064, 6003, 34}
-	};
+	static const Cue books[] = {{3714, 5100, 27}, {3714, 5101, 29}, {3714, 5102, 27}};
 	if (!clip("B26.008", 1, 750, call, ARRAYSIZE(call)) ||
-			!clip("B26.001", 3713, 4427, visitors, ARRAYSIZE(visitors)) || !speak(6004, 12))
+			!clip("B26.001", 3713, 4062, books, ARRAYSIZE(books)) || !chat.view(Chat::kHands))
+		return false;
+	startLine(5200);
+	chat.type();
+	chat.pressEnter();
+	if (!chat.view(Chat::kFront))
+		return false;
+	chat.draw(0);
+	chat.leanBack();
+	chat.reply(5201);
+	chat.leanForward();
+	if (!chat.view(Chat::kHands))
+		return false;
+	startLine(5202, 20);
+	chat.type();
+	_effect.stop();
+
+	static const Cue visitors[] = {{4064, 6000, 20}, {4064, 6001, 34}, {4064, 6002, 20}, {4064, 6003, 34}};
+	if (!clip("B26.001", 4063, 4427, visitors, ARRAYSIZE(visitors)) || !speak(6004, 12))
 		return false;
 	say(6005, 20);
 	if (!clip("B26.001", 4428, 4448, nullptr, 0) || !speak(6006, 13))

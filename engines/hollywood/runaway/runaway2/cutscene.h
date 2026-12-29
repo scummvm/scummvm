@@ -65,6 +65,38 @@ private:
 		byte color;
 	};
 
+	class Chat {
+	public:
+		enum View { kHands = 1, kSide = 4, kFront = 7 };
+
+		explicit Chat(Cutscene &scene) : _scene(scene) {}
+		bool open();
+		bool view(View view, uint frame = 0);
+		void draw(uint frame);
+		void type(uint fragmentsLeft = 0, uint limit = 0);
+		void read(uint fragmentsLeft = 0);
+		void reply(uint line, uint fragmentsLeft = 0);
+		void send();
+		void pressEnter();
+		void leanBack(bool hold = true);
+		void leanForward();
+		void fadeIn();
+		bool finish(uint duration);
+		bool firstMessage(uint line);
+
+	private:
+		void loop(uint first, uint last, uint fragmentsLeft, uint limit, bool typing);
+		void render(uint frame);
+		void fadeHands(uint duration, bool fadeIn);
+		void sound(uint sample, byte volume = 153);
+
+		Cutscene &_scene;
+		View _view = kHands;
+		uint _frame = 0;
+		uint _key = 133;
+		uint32 _nextFrame = 0;
+	};
+
 	bool playing();
 	void show();
 	void showFrame(uint32 &nextFrame, uint interval);
