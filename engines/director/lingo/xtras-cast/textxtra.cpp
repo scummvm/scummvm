@@ -714,7 +714,7 @@ static uint32 parseStyleNames(const FArray &names) {
 }
 
 TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
-		: CastMember(cast, castId) {
+		: CastMember(cast, castId), _scrollBar(g_director->_wm) {
 	// Not kCastText: the engine casts kCastText members to TextCastMember
 	_type = kCastXtra;
 
@@ -762,7 +762,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 }
 
 TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMember &source)
-		: CastMember(cast, castId) {
+		: CastMember(cast, castId), _scrollBar(g_director->_wm) {
 	_type = kCastXtra;
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
@@ -1425,7 +1425,8 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	}
 
 	if (hasScrollBar()) {
-		drawScrollBar(*surface);
+		updateScrollBar();
+		_scrollBar.draw(surface, Common::Point(bbox.left, bbox.top));
 		if (mask)
 			mask->fillRect(Common::Rect(_initialRect.width(), 0, box.right, box.bottom), 255);
 	}
@@ -2037,7 +2038,6 @@ static TextXtraCastMember *getTextMember(Channel *channel) {
 }
 
 enum {
-	kScrollBarWidth = 16,
 	kCaretBlinkTime = 530	// In milliseconds
 };
 
@@ -2123,7 +2123,7 @@ void TextXtra::handleMouse(uint16 spriteId, const Common::Point &location, bool 
 			member->clickText(getTextLocation(channel, location), channel->_sprite->getEditable(), isDoubleClick, g_director->_keyFlags & Common::KBD_SHIFT);
 		}
 	} else if (member) {
-		member->releaseMouse();
+		member->releaseMouse(getTextLocation(channel, location));
 	}
 
 	clickHyperlink(spriteId, location, isDown);
@@ -2666,7 +2666,7 @@ void TextXtraCastMember::runEvents() {
 Common::Rect TextXtraCastMember::getInitialRect() {
 	Common::Rect rect = _initialRect;
 	if (hasScrollBar())
-		rect.right += kScrollBarWidth;
+		rect.right += Graphics::MacScrollBar::kWidth;
 	return rect;
 }
 
@@ -2934,18 +2934,26 @@ void TextXtraCastMember::clickText(const Common::Point &location, bool isEditabl
 	_mouseMode = kMouseNone;
 
 	if (hasScrollBar() && location.x >= _initialRect.width()) {
-		const Common::Rect thumb = getThumb();
-		if (location.y < kScrollBarWidth) {
+		updateScrollBar();
+
+		switch (_scrollBar.press(location.y)) {
+		case Graphics::MacScrollBar::kPartUp:
 			scrollByLine(-1);
-		} else if (location.y >= _initialRect.height() - kScrollBarWidth) {
+			break;
+		case Graphics::MacScrollBar::kPartDown:
 			scrollByLine(1);
-		} else if (!thumb.isEmpty() && location.y >= thumb.top && location.y < thumb.bottom) {
-			_mouseMode = kMouseThumb;
-			_thumbOffset = location.y - thumb.top;
-		} else if (!thumb.isEmpty()) {
-			scrollByPage(location.y < thumb.top ? -1 : 1);
+			break;
+		case Graphics::MacScrollBar::kPartPageUp:
+			scrollByPage(-1);
+			break;
+		case Graphics::MacScrollBar::kPartPageDown:
+			scrollByPage(1);
+			break;
+		default:
+			break;
 		}
 
+		setModified(true);
 		return;
 	}
 
@@ -2965,9 +2973,8 @@ void TextXtraCastMember::clickText(const Common::Point &location, bool isEditabl
 }
 
 void TextXtraCastMember::dragText(const Common::Point &location) {
-	if (_mouseMode == kMouseThumb) {
-		const int range = _initialRect.height() - 3 * kScrollBarWidth;
-		setScrollTop((location.y - _thumbOffset - kScrollBarWidth) * getMaxScroll() / range);
+	if (_scrollBar.isDragged()) {
+		dragThumb(location, false);
 	} else if (_mouseMode != kMouseNone) {
 		uint start, end;
 		start = end = getCaretAt(location + Common::Point(0, getScrollTop()));
@@ -2980,41 +2987,26 @@ void TextXtraCastMember::dragText(const Common::Point &location) {
 	}
 }
 
-void TextXtraCastMember::releaseMouse() {
+void TextXtraCastMember::releaseMouse(const Common::Point &location) {
 	_mouseMode = kMouseNone;
+	if (_scrollBar.isDragged())
+		dragThumb(location, true);
+	else if (_scrollBar.releaseArrow())
+		setModified(true);
 }
 
-Common::Rect TextXtraCastMember::getThumb() const {
-	const int range = _initialRect.height() - 3 * kScrollBarWidth, maximum = getMaxScroll();
-	if (range <= 0 || !maximum)
-		return Common::Rect();
-	const int left = _initialRect.width(), top = kScrollBarWidth + range * getScrollTop() / maximum;
-	return Common::Rect(left, top, left + kScrollBarWidth, top + kScrollBarWidth);
+void TextXtraCastMember::dragThumb(const Common::Point &location, bool isReleased) {
+	updateScrollBar();
+	const int top = _scrollBar.drag(location.y, isReleased);
+	if (top != -1)
+		setScrollTop(top);
+	setModified(true);
 }
 
-void TextXtraCastMember::drawScrollBar(Graphics::ManagedSurface &surface) const {
-	Graphics::MacWindowManager *wm = g_director->_wm;
-	const uint32 light = wm->findBestColor(255, 255, 255), face = wm->findBestColor(192, 192, 192), dark = wm->findBestColor(128, 128, 128), black = wm->findBestColor(0, 0, 0);
-	const int left = _initialRect.width(), right = left + kScrollBarWidth, bottom = _initialRect.height();
-	surface.fillRect(Common::Rect(left, 0, right, bottom), wm->findBestColor(224, 224, 224));
-
-	const int arrow = MIN<int>(kScrollBarWidth, bottom / 2);
-	const Common::Rect buttons[3] = { Common::Rect(left, 0, right, arrow), Common::Rect(left, bottom - arrow, right, bottom), getThumb() };
-	for (int i = 0; i < 3; i++) {
-		const Common::Rect &button = buttons[i];
-		if (button.isEmpty())
-			continue;
-
-		surface.fillRect(button, face);
-		surface.hLine(button.left, button.top, button.right - 1, light);
-		surface.vLine(button.left, button.top, button.bottom - 1, light);
-		surface.hLine(button.left, button.bottom - 1, button.right - 1, dark);
-		surface.vLine(button.right - 1, button.top, button.bottom - 1, dark);
-
-		const int x = left + kScrollBarWidth / 2 - 1, y = (button.top + button.bottom) / 2;
-		for (int j = 0; i < 2 && j < 4; j++)
-			surface.hLine(x - j, i ? y + 1 - j : y - 2 + j, x + j, buttons[2].isEmpty() ? dark : black);
-	}
+void TextXtraCastMember::updateScrollBar() {
+	const int left = _initialRect.width();
+	_scrollBar.setWindowsStyle(g_director->getPlatform() == Common::kPlatformWindows);
+	_scrollBar.update(Common::Rect(left, 0, left + Graphics::MacScrollBar::kWidth, _initialRect.height()), getScrollTop(), getMaxScroll());
 }
 
 void TextXtraCastMember::drawCaret(Graphics::ManagedSurface &surface) const {

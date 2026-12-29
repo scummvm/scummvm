@@ -30,6 +30,8 @@
 #include "common/str.h"
 #include "common/ustr.h"
 
+#include "graphics/macgui/macscrollbar.h"
+
 #include "director/castmember/castmember.h"
 #include "director/lingo/lingo.h"
 #include "director/types.h"
@@ -316,7 +318,7 @@ public:
 	// For the left button, the location is that in the sprite
 	void clickText(const Common::Point &location, bool isEditable, bool isDoubleClick, bool isExtended);
 	void dragText(const Common::Point &location);
-	void releaseMouse();
+	void releaseMouse(const Common::Point &location);
 
 	Common::U32String _text;
 	Common::Array<TextXtra::Link> _links;	// Sorted
@@ -328,8 +330,8 @@ private:
 	void scrollToCaret();
 	void findWord(uint position, uint &start, uint &end) const;
 	void drawCaret(Graphics::ManagedSurface &surface) const;
-	void drawScrollBar(Graphics::ManagedSurface &surface) const;
-	Common::Rect getThumb() const;	// Empty without one
+	void updateScrollBar();
+	void dragThumb(const Common::Point &location, bool isReleased);
 
 	void centerRegPoint();
 	// All of the text, or its shape in black
@@ -372,10 +374,10 @@ private:
 	// The caret is one of the ends, the other one stays when it is extended
 	uint _selectionStart = 0, _selectionEnd = 0, _caret = 0;
 	bool _isCaretShown = false;
-	enum MouseMode { kMouseNone, kMouseSelect, kMouseSelectWords, kMouseThumb };
+	enum MouseMode { kMouseNone, kMouseSelect, kMouseSelectWords };
 	MouseMode _mouseMode = kMouseNone;
 	uint _dragStart = 0, _dragEnd = 0;
-	int _thumbOffset = 0;
+	Graphics::MacScrollBar _scrollBar;
 	mutable Common::HashMap<Common::String, Common::SharedPtr<Graphics::Font> > _smoothFonts;
 
 	bool _is3D = false;				// Never without a renderer
