@@ -371,9 +371,9 @@ properties are stored, playing is a stub. A sprite has the same properties and m
   playRate 1.0 (0 to 4, others are ignored), currentTime 0.0 (ms, setting it seeks), filename,
   authorName "", which is read as "********"
 - Read only: duration (ms), width, height, regPoint, always the center, setting it is ignored, image, linked,
-  mediaStatus #stopped (#playing #paused #seeking #error), connectionStatus #idle, percentStreamed 0, frameRate 0.0,
+  isPlayable 0, mediaStatus #stopped (#playing #paused #seeking #error), connectionStatus #idle, percentStreamed 0, frameRate 0.0,
   numChannels 0, sampFreq 0, trackInfo [], or a list of [#trackNum: 1, #trackType: #video], mixer 0, soundObjects []
-- play([start [, stop]]) in ms, pause(), stop(), rewind(), seek(ms) (stubs), isEmpty(): 1 if there is no file
+- play([start [, stop]]) in ms, pause(), stop(), rewind(), seek(ms), enableSoundTrack(track, on), only of the member (stubs), isEmpty(): 1 if there is no file
 Not implemented: what only the file knows, like trackInfo.
 */
 
@@ -393,6 +393,7 @@ static const PropInfo videoProps[] = {
 	{ "currentTime",		kPropFloat,		kNotSaved, 0, kMin, kMax, nullptr },
 	{ "mediaStatus",		kPropSymbol,	kReadOnly | kNotSaved, 0, 0, 0, videoStates },
 	{ "connectionStatus",	kPropSymbol,	kReadOnly | kNotSaved, 0, 0, 0, connectionStates },
+	{ "isPlayable",			kPropBool,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "percentStreamed",	kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "frameRate",			kPropFloat,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
 	{ "numChannels",		kPropInt,		kReadOnly | kNotSaved, 0, 0, 0, nullptr },
@@ -644,6 +645,7 @@ static const MethodInfo windowsMediaMethods[] = {
 };
 
 static const MethodInfo videoMethods[] = {
+	{ "enableSoundTrack", m_play,			0, -1, false },
 	{ "isEmpty",		m_isEmpty,			0, 0, false },
 	{ "pause",			m_play,				0, -1, false },
 	{ "play",			m_play,				0, -1, false },

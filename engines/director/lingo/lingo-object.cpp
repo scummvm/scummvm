@@ -1077,14 +1077,19 @@ Common::String ScriptContext::formatFunctionList(const char *prefix) {
 static const struct {
 	const char *object;
 	const char *methods;
+	uint16 version;
 } coreObjects[] = {
-	{ "_movie", nullptr },
-	{ "_player", " windowPresent externalParamName externalParamValue flushInputEvents updateStage quit alert open setPref getPref appMinimize cursor installMenu " },
-	{ "_sound", " channel beep puppetSound soundBusy " },
-	{ "_mouse", "" },
-	{ "_key", " keyPressed " },
-	{ "_system", " date getInstalledCharSets getSystemCharSet isCharSetInstalled restart shutDown ticks time " },
-	{ "_global", " clearGlobals showGlobals " }
+	{ "_movie", nullptr, 1000 },
+	{ "_player", " windowPresent externalParamName externalParamValue flushInputEvents updateStage quit alert open setPref getPref appMinimize cursor installMenu ", 1000 },
+	{ "_sound", " channel beep puppetSound soundBusy ", 1000 },
+	{ "_mouse", "", 1000 },
+	{ "_key", " keyPressed ", 1000 },
+	{ "_system", " date getInstalledCharSets getSystemCharSet isCharSetInstalled restart shutDown ticks time ", 1000 },
+	{ "_global", " clearGlobals showGlobals ", 1000 },
+	// For phones: without these sensors Director has zeros. registerGesture() of _touches is an error there
+	{ "_accelerometer", "", 1200 },
+	{ "_gyroscope", "", 1200 },
+	{ "_touches", "", 1200 }
 };
 
 static bool isInList(const char *list, const Common::String &name) {
@@ -1133,7 +1138,7 @@ bool CoreObject::equals(const AbstractObject *obj) const {
 bool CoreObject::isCoreObject(const Common::String &name) {
 	for (const auto &it : coreObjects)
 		if (name.equalsIgnoreCase(it.object))
-			return true;
+			return g_director->getVersion() >= it.version;
 	return false;
 }
 
@@ -1295,6 +1300,10 @@ static int findCoreSetting(const Common::String &object, const Common::String &p
 
 // Properties which no "the" has, and which cannot be set
 static const char *getCoreReadOnly(const Common::String &object) {
+	if (object == "_accelerometer" || object == "_gyroscope")
+		return " x y z ";
+	if (object == "_touches")
+		return " alltouches ";
 	if (object == "_movie")
 		return " fileVersion markerList ";
 	if (object == "_player")
@@ -1321,6 +1330,8 @@ Datum CoreObject::getProp(const Common::String &propName) {
 		Movie *movie = g_director->getCurrentMovie();
 		if (propName.equalsIgnoreCase("fileVersion"))
 			return Common::String::format("%d", humanVersion(movie->getCast()->_version));
+		if (propName.size() == 1)	// x, y and z of the sensors
+			return Datum(0.0);
 
 		Datum list;
 		if (propName.equalsIgnoreCase("markerList")) {
@@ -1328,7 +1339,8 @@ Datum CoreObject::getProp(const Common::String &propName) {
 		} else if (propName.equalsIgnoreCase("scriptingXtraList")) {
 			list = g_lingo->getXtraList();
 		} else {
-			// shortcut: we don't tell the xtras for members and transitions from the others
+			// shortcut: we don't tell the xtras for members and transitions from the others.
+			// There are also never any touches.
 			list.type = ARRAY;
 			list.u.farr = new FArray;
 		}
