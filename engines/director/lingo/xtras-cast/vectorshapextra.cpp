@@ -454,7 +454,7 @@ Datum VectorShapeCastMember::convertPoint(Channel *channel, const Datum &point, 
 	const Common::Rect bbox = channel->getBbox();
 	// Points are counted from the corner of the picture
 	const Common::Rect32 bounds = getRoundBounds();
-	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), Common::Rect32(bounds.width(), bounds.height()), bbox, point, isToStage, 1);
+	return convertShapePoint(getView(channel, bbox.width(), bbox.height()), Common::Rect32(bounds.width(), bounds.height()), bbox, point, isToStage, g_director->getVersion() < 1150 ? 1 : 0);
 }
 
 void VectorShapeCastMember::fitToContent() {
