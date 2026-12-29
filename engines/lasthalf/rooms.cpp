@@ -2172,6 +2172,12 @@ public:
 	) {}
 
 	bool examine(int x, int y, ExamineResult &r) override {
+		// computer (access-code dialog)
+		if (_gs->commandMode == 2 && Common::Rect(153, 69, 210, 110).contains(x, y)) {
+			_gs->commandMode = 0;
+			r.special = kExSpecialAccessCode;
+			return true;
+		}
 		POI(240, 91, 272, 109, "The filer is empty.")
 		POI(210, 31, 290, 91, "This white lab coat is covered with blood.")
 		POI(193, 32, 210, 41, "A white lab coat hangs from this coat rack.")
@@ -2189,12 +2195,6 @@ public:
 		if (_gs->room49Ttube == 1) POI(68, 120, 80, 147, "The testtube contains a green liquid.")
 		if (_gs->room49Candle == 0) POI(68, 147, 86, 169, "The candle is unlit.")
 		if (_gs->room49Candle != 0) POI(67, 147, 86, 169, "The candle is lit.")
-		// computer (access-code dialog)
-		if (_gs->commandMode == 2 && Common::Rect(153, 69, 210, 110).contains(x, y)) {
-			_gs->commandMode = 0;
-			r.special = kExSpecialAccessCode;
-			return true;
-		}
 		return false;
 	}
 
