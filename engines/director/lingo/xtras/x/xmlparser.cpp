@@ -55,6 +55,7 @@ makePropList object me -- make a lingo property list based on the XML document
 - getError: VOID, or a text with the line and the column. The texts are in xmlErrors below.
 - makeList: ["ROOT OF XML DOCUMENT": ["!ATTRIBUTES": [:], "name": ["!ATTRIBUTES": ["name": "value"], ...]]]. Texts are
   "!CHARDATA": "text", instructions "!PROCINST": ["NAME": "name", "TEXT": "text"]. [:] after an error.
+- makeSubList: the same list for a node. The Xtra does not list this handler.
 - makePropList, since D10: [#name: "name", #attributes: [#name: "value"], #child: [...]]. Texts are [#chardata: "text"],
   instructions [#procinst: [#name: "name", #text: "text"]].
 - The parser is the root of the document, its nodes are objects too. All their properties are read only:
@@ -84,6 +85,7 @@ static MethodProto xlibMethods[] = {
 	{ "getError",			XmlParserXtra::m_getError,			0, 0,	700 },
 	{ "makeList",			XmlParserXtra::m_makeList,			0, 0,	700 },
 	{ "makePropList",		XmlParserXtra::m_makePropList,		0, 0,	1000 },
+	{ "makeSubList",		XmlParserXtra::m_makeSubList,		0, 0,	700 },
 	{ "getProp",			XmlParserXtra::m_getProp,			-1, 0,	700 },
 	{ "getPropRef",			XmlParserXtra::m_getProp,			-1, 0,	700 },
 	{ "count",				XmlParserXtra::m_count,				-1, 0,	700 },
@@ -1092,6 +1094,19 @@ void XmlParserXtra::m_makeList(int nargs) {
 	XmlParserXtraObject *me = getParser(nargs);
 	if (!me)
 		return;
+	Datum list = newPropList();
+	if (me->_node)
+		addToList(list, *me->_node, me->_ignoreWhitespace);
+	g_lingo->push(list);
+}
+
+void XmlParserXtra::m_makeSubList(int nargs) {
+	XmlParserXtraObject *me = getMe();
+	if (!me->_isNode) {
+		g_lingo->lingoError("Handler not found in object");
+		return;
+	}
+
 	Datum list = newPropList();
 	if (me->_node)
 		addToList(list, *me->_node, me->_ignoreWhitespace);

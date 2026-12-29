@@ -84,6 +84,7 @@ void m_ignoreWhitespace(int nargs);
 void m_getError(int nargs);
 void m_makeList(int nargs);
 void m_makePropList(int nargs);
+void m_makeSubList(int nargs);
 
 } // End of namespace XmlParserXtra
 
