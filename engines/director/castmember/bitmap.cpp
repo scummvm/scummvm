@@ -1011,7 +1011,7 @@ void BitmapCastMember::load() {
 					const Graphics::Surface *surf = decoder->getSurface();
 					if (isNewFile) {
 						const int regX = _regX, regY = _regY;
-						if (!keepsBorder(*surf, fileType))
+						if (!keepsBorder(*surf, fileType) && (g_director->getVersion() < 700 || !(_updateFlags & kFlagNoAutoCrop)))
 							trimPicture();
 						fitToPicture();
 
@@ -1622,6 +1622,13 @@ void BitmapCastMember::setProp(const Common::String &propName, const Datum &valu
 					setAlphaModified();
 				else
 					setModified(true);
+
+				if (it.flag == kFlagCenterRegPoint && (_updateFlags & kFlagCenterRegPoint)) {
+					load();
+					g_director->getCurrentMovie()->getScore()->invalidateRectsForMember(this);
+					_regX = _initialRect.left + _initialRect.width() / 2;
+					_regY = _initialRect.top + _initialRect.height() / 2;
+				}
 
 				return;
 			}

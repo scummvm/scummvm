@@ -2546,10 +2546,10 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 				bitmap->convertToStage(isDithered);
 				bitmap->setProp("centerRegPoint", Datum(1));
 				bitmap->setProp("trimWhiteSpace", Datum((int)isTrimmed));
-				if (surface.format.aBits()) {
+				bitmap->setProp("alphaThreshold", Datum(1));
+
+				if (surface.format.aBits())
 					bitmap->setProp("useAlpha", Datum(1));
-					bitmap->setProp("alphaThreshold", Datum(1));
-				}
 			}
 
 			bitmap->fitToPicture();
