@@ -164,20 +164,6 @@ void DirectorEngine::loadDefaultPalettes() {
 	_loadedPalettes[CastMemberID(kClutVGA, -1)] = PaletteV4(CastMemberID(kClutVGA, -1), vgaPalette, 256);
 	_loadedPalettes[CastMemberID(kClutSystemWin, -1)] = PaletteV4(CastMemberID(kClutSystemWin, -1), winPalette, 256);
 	_loadedPalettes[CastMemberID(kClutSystemWinD5, -1)] = PaletteV4(CastMemberID(kClutSystemWinD5, -1), winD5Palette, 256);
-
-	setMac16Palette(nullptr);
-	_loaded16Palettes[CastMemberID(kClutRainbow, -1)] = PaletteV4(CastMemberID(kClutRainbow, -1), rainbow16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutGrayscale, -1)] = PaletteV4(CastMemberID(kClutGrayscale, -1), grayscale16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutPastels, -1)] = PaletteV4(CastMemberID(kClutPastels, -1), pastels16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutVivid, -1)] = PaletteV4(CastMemberID(kClutVivid, -1), vivid16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutNTSC, -1)] = PaletteV4(CastMemberID(kClutNTSC, -1), ntsc16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutMetallic, -1)] = PaletteV4(CastMemberID(kClutMetallic, -1), metallic16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutSystemWin, -1)] = PaletteV4(CastMemberID(kClutSystemWin, -1), win16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutSystemWinD5, -1)] = PaletteV4(CastMemberID(kClutSystemWinD5, -1), winD516Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutWeb216, -1)] = PaletteV4(CastMemberID(kClutWeb216, -1), web216_16Palette, 16);
-	_loaded16Palettes[CastMemberID(kClutVGA, -1)] = PaletteV4(CastMemberID(kClutVGA, -1), vga16Palette, 16);
-
-	_loaded4Palette = PaletteV4(CastMemberID(kClutGrayscale, -1), grayscale4Palette, 4);
 }
 
 PaletteV4 *DirectorEngine::getPalette(CastMemberID id) {
@@ -219,13 +205,57 @@ void DirectorEngine::addPalette(CastMemberID &id, const byte *palette, int lengt
 	_loadedPalettes[id] = PaletteV4(id, palCopy, length);
 }
 
-// The colors of 4-bit bitmaps, nullptr: the default ones
+// Other colors for the 4-bit bitmaps of the Mac, nullptr: the default ones
 void DirectorEngine::setMac16Palette(const byte *palette) {
+	_hasCustomMac16Palette = palette != nullptr;
 	if (palette)
 		memcpy(_customMac16Palette, palette, sizeof(_customMac16Palette));
-	const byte *defaultPalette = getPlatform() == Common::kPlatformWindows && getVersion() < 500 ? mac16PaletteWinD4 : mac16Palette;
-	const CastMemberID id(kClutSystemMac, -1);
-	_loaded16Palettes[id] = PaletteV4(id, palette ? _customMac16Palette : defaultPalette, 16);
+}
+
+// The colors of bitmaps with 2 or 4 bits, only the built-in palettes have some of their own
+PaletteV4 DirectorEngine::getSmallPalette(uint bitsPerPixel, const CastMemberID &id) const {
+	const bool isOld = getVersion() < 700;
+	if (bitsPerPixel == 2)
+		return PaletteV4(CastMemberID(kClutGrayscale, -1), isOld ? grayscale4PaletteD6 : grayscale4Palette, 4);
+
+	const byte *palette = mac16Palette;
+	if (_hasCustomMac16Palette)
+		palette = _customMac16Palette;
+	else if (getPlatform() == Common::kPlatformWindows && getVersion() < 500)
+		palette = mac16PaletteWinD4;
+
+	switch (id.castLib == -1 ? id.member : (int)kClutSystemMac) {
+	case kClutRainbow:
+		palette = isOld ? rainbow16PaletteD6 : rainbow16Palette;
+		break;
+	case kClutGrayscale:
+		palette = isOld ? grayscale16PaletteD6 : grayscale16Palette;
+		break;
+	case kClutPastels:
+		palette = isOld ? pastels16PaletteD6 : pastels16Palette;
+		break;
+	case kClutVivid:
+		palette = isOld ? vivid16PaletteD6 : vivid16Palette;
+		break;
+	case kClutNTSC:
+		palette = isOld ? ntsc16PaletteD6 : ntsc16Palette;
+		break;
+	case kClutMetallic:
+		if (!isOld)
+			palette = pastels16Palette;
+		break;
+	case kClutSystemWin:
+	case kClutSystemWinD5:
+		palette = isOld ? win16PaletteD6 : win16Palette;
+		break;
+	case kClutVGA:
+		palette = vga16Palette;
+		break;
+	default:
+		break;
+	}
+
+	return PaletteV4(id, palette, 16);
 }
 
 bool DirectorEngine::setPalette(const CastMemberID &id) {

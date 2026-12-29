@@ -702,12 +702,11 @@ void ImageObject::setClut(const CastMemberID &clut) {
 	static const byte blackAndWhite[] = { 255, 255, 255, 0, 0, 0 };
 	_clut = clut;
 	const PaletteV4 *entry = clut.isNull() ? nullptr : g_director->getPalette(clut);
-	if (_depth == 2) {
-		entry = &g_director->getLoaded4Palette();
-	} else if (_depth == 4) {
+	PaletteV4 smallPalette;
+	if (_depth == 2 || _depth == 4) {
 		// The same ones as for drawing bitmaps
-		const auto &palettes = g_director->getLoaded16Palettes();
-		entry = &palettes.getVal(palettes.contains(clut) ? clut : CastMemberID(kClutSystemMac, -1));
+		smallPalette = g_director->getSmallPalette(_depth, clut);
+		entry = &smallPalette;
 	}
 
 	const byte *palette = entry ? entry->palette : g_director->getPalette();

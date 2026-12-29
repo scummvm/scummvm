@@ -601,21 +601,12 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 	// 1bpp - this is preconverted to 0x00 and 0xff, change nothing.
 	case 1:
 		break;
-	// 2bpp - convert to nearest using the standard 2-bit palette.
+
+	// Convert to nearest using the fixed colors of these depths, there are no custom palettes for them
 	case 2:
-		{
-			const PaletteV4 &srcPal = g_director->getLoaded4Palette();
-			dither = _picture->_surface.convertTo(g_director->_wm->_pixelformat, srcPal.palette, srcPal.length, dstPalette, dstPaletteCount, Graphics::kDitherNaive);
-		}
-		break;
-	// 4bpp - if using a builtin palette, use one of the corresponding 4-bit ones.
 	case 4:
 		{
-			const auto pals = g_director->getLoaded16Palettes();
-			// in D4 you aren't allowed to use custom palettes for 4-bit images, so uh...
-			// I guess default to the mac palette?
-			CastMemberID palIndex = pals.contains(castPaletteId) ? castPaletteId : CastMemberID(kClutSystemMac, -1);
-			const PaletteV4 &srcPal = pals.getVal(palIndex);
+			const PaletteV4 srcPal = g_director->getSmallPalette(_bitsPerPixel, castPaletteId);
 			dither = _picture->_surface.convertTo(g_director->_wm->_pixelformat, srcPal.palette, srcPal.length, dstPalette, dstPaletteCount, Graphics::kDitherNaive);
 		}
 		break;
@@ -1414,13 +1405,11 @@ void BitmapCastMember::setImageModified() {
 
 void BitmapCastMember::getPaletteColors(const byte *&colors, uint &count) {
 	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
-	if (_bitsPerPixel == 2)
-		palette = &g_director->getLoaded4Palette();
-
-	if (_bitsPerPixel == 4) {
+	PaletteV4 smallPalette;
+	if (_bitsPerPixel == 2 || _bitsPerPixel == 4) {
 		// The same ones as for drawing
-		const auto &palettes = g_director->getLoaded16Palettes();
-		palette = &palettes.getVal(palettes.contains(_clut) ? _clut : CastMemberID(kClutSystemMac, -1));
+		smallPalette = g_director->getSmallPalette(_bitsPerPixel, _clut);
+		palette = &smallPalette;
 	}
 
 	colors = palette ? palette->palette : g_director->_wm->getPalette();

@@ -242,8 +242,7 @@ public:
 	void loadDefaultPalettes();
 
 	const Common::HashMap<CastMemberID, PaletteV4> &getLoadedPalettes() { return _loadedPalettes; }
-	const Common::HashMap<CastMemberID, PaletteV4> &getLoaded16Palettes() { return _loaded16Palettes; }
-	const PaletteV4 &getLoaded4Palette() { return _loaded4Palette; }
+	PaletteV4 getSmallPalette(uint bitsPerPixel, const CastMemberID &id) const;
 
 	const Common::FSNode *getGameDataDir() const { return &_gameDataDir; }
 	const byte *getPalette() const { return _currentPalette; }
@@ -384,9 +383,8 @@ private:
 	PatternTile _builtinTiles[kNumBuiltinTiles];
 
 	Common::HashMap<CastMemberID, PaletteV4> _loadedPalettes;
-	Common::HashMap<CastMemberID, PaletteV4> _loaded16Palettes;
 	byte _customMac16Palette[16 * 3];
-	PaletteV4 _loaded4Palette;
+	bool _hasCustomMac16Palette = false;
 
 	Graphics::ManagedSurface *_surface;
 	Graphics::Primitives *_primitives;
