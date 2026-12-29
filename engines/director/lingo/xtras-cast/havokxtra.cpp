@@ -116,7 +116,7 @@ struct HavokInterest {
 	float period, threshold;
 	Common::String handler;		// Can be missing
 	Datum script;
-	double lastTime = 0;
+	float lastTime = 0;
 };
 
 struct HavokCollision {
@@ -140,7 +140,8 @@ struct HavokWorld : public PhysicsSpace {
 	Common::SharedPtr<W3DWorld> models;
 	Common::Array<HavokBodyPtr> bodies;	// The ones Lingo knows, in its order. The ones without a model are missing.
 	Common::Array<HavokActionPtr> actions;
-	Common::Array<HavokInterest> interests;
+	Common::Array<HavokInterest> interests;	// Who is told
+	Common::Array<HavokInterest> filters;	// Which contacts are reported, can outlive the interest
 	Common::Array<HavokCollision> collisions;	// Of the last step() from Lingo
 	struct Pair {
 		const PhysicsBody *bodies[2];
@@ -157,6 +158,7 @@ struct HavokWorld : public PhysicsSpace {
 	void addFile(const HavokFile &file);
 	void removeBody(const PhysicsBodyPtr &body);
 	void removeAction(uint index);
+	void removeInterest(uint index, const Common::String &name);
 	void removeAll();
 	void setCollision(const PhysicsBody &a, const PhysicsBody &b, bool isEnabled);
 	void reportCollisions();
@@ -356,6 +358,17 @@ int HavokWorld::findAction(HavokActionType type, const Common::String &name) con
 	return -1;
 }
 
+// The first filter of the named body goes, in Director as well if it is not the one of the interest
+void HavokWorld::removeInterest(uint index, const Common::String &name) {
+	interests.remove_at(index);
+	for (uint i = 0; i < filters.size(); i++) {
+		if (filters[i].name.equalsIgnoreCase(name)) {
+			filters.remove_at(i);
+			break;
+		}
+	}
+}
+
 void HavokWorld::removeAction(uint index) {
 	actions[index]->isRemoved = true;
 	actions.remove_at(index);
@@ -376,6 +389,9 @@ void HavokWorld::removeBody(const PhysicsBodyPtr &body) {
 	for (int i = interests.size() - 1; i >= 0; i--)
 		if (interests[i].name.equalsIgnoreCase(body->name) || interests[i].other.equalsIgnoreCase(body->name))
 			interests.remove_at(i);
+	for (int i = filters.size() - 1; i >= 0; i--)
+		if (filters[i].name.equalsIgnoreCase(body->name) || filters[i].other.equalsIgnoreCase(body->name))
+			filters.remove_at(i);
 	for (int i = disabledPairs.size() - 1; i >= 0; i--)
 		if (disabledPairs[i].bodies[0] == body.get() || disabledPairs[i].bodies[1] == body.get())
 			disabledPairs.remove_at(i);
@@ -724,18 +740,19 @@ void HavokWorld::reportCollisions() {
 	};
 
 	Common::Array<Event> events;
+	const float now = targetTime;	// The rounding decides whether the period is over
 	for (auto &contact : _contacts) {
 		const float speed = contact.speed;
 		int first = -1;
 		for (int i = 0; i < 2 && first < 0; i++) {
 			const Common::String &name = contact.bodies[i]->name, &other = contact.bodies[1 - i]->name;
-			for (auto &it : interests) {
+			for (auto &it : filters) {
 				if (!it.name.equalsIgnoreCase(name) || !(it.other.empty() || it.other.equalsIgnoreCase(other)) || speed < it.threshold)
 					continue;
 
-				const double passed = targetTime - it.lastTime;
+				const double passed = (double)now - it.lastTime;
 				if (i ? passed > it.period : passed >= it.period) {
-					it.lastTime = targetTime;
+					it.lastTime = now;
 					first = i;
 					break;
 				}
@@ -1959,6 +1976,7 @@ static void m_registerInterest(int nargs) {
 		if (nargs == 6)
 			interest.script = args[5];
 		world->interests.push_back(interest);
+		world->filters.push_back(interest);
 	}
 	g_lingo->pushVoid();
 }
@@ -1970,7 +1988,8 @@ static void m_removeInterest(int nargs) {
 	if (world && checkCount(args, 1) && checkString(args[0], name))
 		for (int i = world->interests.size() - 1; i >= 0; i--)
 			if (world->interests[i].name.equalsIgnoreCase(name) || world->interests[i].other.equalsIgnoreCase(name))
-				world->interests.remove_at(i);
+				world->removeInterest(i, name);
+
 	g_lingo->pushVoid();
 }
 
