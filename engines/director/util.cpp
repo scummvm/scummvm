@@ -840,7 +840,7 @@ Common::Path resolvePathInner(const Common::String &path, const Common::Path &ba
 		Common::ArchiveMemberList list;
 		SearchMan.listMembers(list);
 		for (auto &it : list) {
-			Common::Path test(it->getName());
+			Common::Path test(it->getPathInArchive());
 			Common::Path testParent = test.getParent();
 			Common::StringArray destComponents = testParent.splitComponents();
 			if (destComponents[destComponents.size() - 1].empty()) {
