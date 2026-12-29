@@ -304,6 +304,19 @@ bool AGDSEngine::hasActiveProcesses(const Common::String &name) const {
 	return false;
 }
 
+void AGDSEngine::removeScreenObject(const ObjectPtr &object) {
+	_currentScreen->remove(object);
+	if (object->locked())
+		return;
+
+	const Common::String &name = object->getName();
+	while (ProcessPtr process = findProcess(name)) {
+		process->removeProcessAnimation();
+		process->done();
+	}
+	_soundManager.stopAllFrom(name);
+}
+
 ObjectPtr AGDSEngine::getCurrentScreenObject(const Common::String &name) {
 	return _currentScreen ? _currentScreen->find(name) : ObjectPtr();
 }

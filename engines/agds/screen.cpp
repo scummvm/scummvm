@@ -390,7 +390,7 @@ void Screen::load(const PatchPtr &patch) {
 		else if (object.flag <= 0) {
 			ObjectPtr loaded = find(object.name);
 			if (loaded && loaded->release() <= 0)
-				remove(object.name);
+				_engine->removeScreenObject(loaded);
 		} else {
 			ObjectPtr loaded = _engine->runObject(object.name, Common::String(), false);
 			if (loaded->alive())

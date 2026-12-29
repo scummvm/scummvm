@@ -126,6 +126,7 @@ public:
 	ObjectPtr loadObject(const Common::String &name, const Common::String &prototype = Common::String(), bool allowInitialise = true);
 	ObjectPtr runObject(const Common::String &name, const Common::String &prototype = Common::String(), bool allowInitialise = true);
 	void runObject(const ObjectPtr &object);
+	void removeScreenObject(const ObjectPtr &object);
 	bool isScreen(const Common::String &name) const;
 	void runProcess(const ObjectPtr &object, uint ip = 0);
 	bool hasProcess(const Common::String &name, uint ip) const;
