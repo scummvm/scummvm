@@ -206,6 +206,7 @@
 #include "director/lingo/xtras/d/dmwaves.h"
 #include "director/lingo/xtras/d/dmxtremepack.h"
 #include "director/lingo/xtras/d/draccess.h"
+#include "director/lingo/xtras/d/driveletter.h"
 #include "director/lingo/xtras/f/fileflex.h"
 #include "director/lingo/xtras/f/fileio.h"
 #include "director/lingo/xtras/f/fileutil.h"
@@ -458,6 +459,7 @@ static const struct XLibProto {
 	XLIBDEF(DisplayResXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(DrAccessXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(DrawXObj,			kXObj,			400),	// D4
+	XLIBDEF(DriveLetterXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(ECDCtrlXObj,			kXObj,					400),	// D4
 	XLIBDEF(Ednox,				kXObj,			300),	// D3
 	XLIBDEF(EuclidXObj,			kXObj,					400),	// D4
