@@ -618,7 +618,7 @@ void LC::c_theentitypush() {
 	int entity = g_lingo->readInt();
 	int field  = g_lingo->readInt();
 
-	if (entity == kTheMenu && id.type != MENUREF) {
+	if ((entity == kTheMenu || entity == kTheMenuItems) && id.type != MENUREF) {
 		Datum menuRef;
 		menuRef.type = MENUREF;
 		menuRef.u.menu = new MenuReference();
