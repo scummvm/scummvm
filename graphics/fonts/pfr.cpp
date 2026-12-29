@@ -523,6 +523,15 @@ void PFRConverter::readKerning(PFRData data) {
 	}
 }
 
+// The characters of symbol fonts are at 0xF000 and used like those of the code page
+static uint16 getUnicode(uint16 code) {
+	if (code < 0xF020 || code > 0xF0FF)
+		return code;
+	const char character = code & 0xFF;
+	const Common::U32String text(&character, 1, Common::kWindows1252);
+	return text.size() == 1 ? text[0] : code;
+}
+
 void PFRConverter::readChars(PFRData &font, uint count, byte format, int standardWidth) {
 	PFRChar chr = { 0xFFFF, 0, 0, 0 };
 	int last = -1;
@@ -582,7 +591,10 @@ void PFRConverter::readChars(PFRData &font, uint count, byte format, int standar
 			break;
 		last = chr.code;
 		_chars.push_back(chr);
+		_chars.back().code = getUnicode(chr.code);
 	}
+
+	Common::sort(_chars.begin(), _chars.end(), [](const PFRChar &a, const PFRChar &b) { return a.code < b.code; });
 }
 
 void PFRConverter::readStrikes(PFRData items, uint32 fontEnd, byte flags) {
@@ -602,7 +614,7 @@ void PFRConverter::readStrikes(PFRData items, uint32 fontEnd, byte flags) {
 
 		for (; chars > 0 && !table.failed(); chars--) {
 			PFRBitmap bitmap;
-			bitmap.glyph = table.readNumber(charFormat & 1);	// The code of the character until the glyphs are known
+			bitmap.glyph = getUnicode(table.readNumber(charFormat & 1));	// The code of the character until the glyphs are known
 			const uint32 glyphSize = table.readNumber(charFormat & 2), glyphOffset = table.readOffset(charFormat & 4);
 			if (readBitmap(_glyphData.part(glyphOffset, glyphSize), flags, bitmap))
 				strike.bitmaps.push_back(bitmap);
@@ -1476,6 +1488,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 				bitmap.advance = divide((int64)_chars[bitmap.glyph - 1].width * strike.xppem, _metricsResolution);
 		}
 
+		Common::sort(strike.bitmaps.begin(), strike.bitmaps.end(), [](const PFRBitmap &a, const PFRBitmap &b) { return a.glyph < b.glyph; });
 		if (strike.bitmaps.empty())
 			_strikes.remove_at(i);
 	}
