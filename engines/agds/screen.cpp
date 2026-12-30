@@ -199,10 +199,14 @@ ObjectPtr Screen::find(const Common::String &name) {
 }
 
 void Screen::update(const ObjectPtr &object) {
-	const int refs = object->refCount();
-	if (remove(object)) {
-		add(object);
-		object->addRef(refs);
+	for (auto i = _children.begin(); i != _children.end(); ++i) {
+		if (*i == object) {
+			// not remove(): it keeps a locked object at its old position
+			ObjectPtr moved = *i;
+			_children.erase(i);
+			_children.insert(moved);
+			return;
+		}
 	}
 }
 

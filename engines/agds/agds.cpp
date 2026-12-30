@@ -237,7 +237,10 @@ void AGDSEngine::runObject(const ObjectPtr &object) {
 					debug(kScriptDebugLevel, "runObject: patch title: %s -> %s", patch.text.c_str(), text.c_str());
 					object->title(text);
 				}
-				object->z(patch.z);
+				if (patch.z != 0) {
+					object->z(patch.z);
+					_currentScreen->update(object);
+				}
 			}
 		} else
 			debug(kScriptDebugLevel, "object %s is in scene, skip run", object->getName().c_str());
