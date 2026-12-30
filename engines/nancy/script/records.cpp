@@ -3834,8 +3834,12 @@ bool MovieRecord::setField(const Common::String &key) {
 	} else if (key == "visible") {
 		_isVisible = lua_toboolean(L, 3) != 0;
 	} else if (key == "frame") {
-		_player.seekInRange(clipFrame(luaL_checkint(L, 3)));
-		drawFrame();
+		// The fidgets of Nancy26 set the frame every time they run, mostly to the
+		// one that shows. Drawing it again each time made the game slow under
+		// the phone: Dylan's fidget in scene 2930.
+		if (_player.seekInRange(clipFrame(luaL_checkint(L, 3)))) {
+			drawFrame();
+		}
 	} else {
 		return false;
 	}

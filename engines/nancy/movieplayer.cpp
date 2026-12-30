@@ -390,17 +390,21 @@ void MoviePlayer::playRange(int first, int last) {
 // The games only move a movie that is playing to the frame, and it plays on
 // from there. Nancy25's fidgets set the frame of a movie that plays every
 // frame, and stopping it would end the movie.
-void MoviePlayer::seekInRange(int frameNr) {
+bool MoviePlayer::seekInRange(int frameNr) {
 	const bool isPlayingForward = _rangePlaying && _step > 0 && frameNr <= _rangeLast;
+	const Graphics::Surface *shownSurface = _currentSurface;
+	const int shownFrame = _currentFrame;
 	goToFrame(frameNr);
+	const bool hasChanged = _currentSurface != shownSurface || _currentFrame != shownFrame;
 	if (!isPlayingForward) {
-		return;
+		return hasChanged;
 	}
 
 	_rangePlaying = true;
 	_nextFrameTime = g_system->getMillis() + _frameMillis;
 	_playedMillis = 0.0;
 	_nextPlayedFrame = _frameMillis;
+	return hasChanged;
 }
 
 bool MoviePlayer::update() {
