@@ -22,6 +22,7 @@
 #ifndef OBJECT_H
 #define OBJECT_H
 
+#include "agds/walkSounds.h"
 #include "common/array.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
@@ -96,6 +97,7 @@ private:
 	bool _persistent;
 	bool _allowInitialise;
 	bool _activeWhenMouseDisabled;
+	WalkSounds _walkSounds;
 	int _version;
 
 private:
@@ -141,6 +143,15 @@ public:
 	bool activeWhenMouseDisabled() const {
 		return _activeWhenMouseDisabled;
 	}
+
+	WalkSounds &walkSounds() {
+		return _walkSounds;
+	}
+	const WalkSounds &walkSounds() const {
+		return _walkSounds;
+	}
+
+	bool pointInRegion(Common::Point pos) const;
 
 	void readStringTable(unsigned resOffset, uint16 resCount);
 	const StringEntry &getString(uint16 index) const;

@@ -364,6 +364,23 @@ Common::Array<ObjectPtr> Screen::find(Common::Point pos) const {
 	return objects;
 }
 
+ObjectPtr Screen::findWalkSurface(Common::Point pos) const {
+	ObjectPtr surface;
+	for (auto i = _children.begin(); i != _children.end(); ++i) {
+		const auto &object = *i;
+		if (!object->alive() || object->walkSounds().empty() || object == _engine->currentInventoryObject())
+			continue;
+		if (_engine->mouseAreasDisabled() && !object->activeWhenMouseDisabled())
+			continue;
+		if (surface && object->z() >= surface->z())
+			continue;
+		auto objectPos = (object->scale() >= 0) ? pos : pos - _scroll;
+		if (object->pointInRegion(objectPos))
+			surface = object;
+	}
+	return surface;
+}
+
 Screen::KeyHandler Screen::findKeyHandler(const Common::String &keyName) {
 	KeyHandler keyHandler;
 	for (auto i = _children.begin(); i != _children.end(); ++i) {

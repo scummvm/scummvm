@@ -182,6 +182,60 @@ int SoundManager::pause(const SoundDescriptor &desc) const {
 	return desc.periodic + _engine->getRandomNumber(desc.random);
 }
 
+bool SoundManager::validGroup(int group) {
+	if (group >= 0 && group < kSoundGroupCount)
+		return true;
+
+	warning("invalid sound group %d", group);
+	return false;
+}
+
+void SoundManager::addToGroup(int group, const Common::String &filename) {
+	if (!validGroup(group))
+		return;
+
+	if (_groups[group].size() >= kSoundGroupSize) {
+		warning("sound group %d is full, skipping %s", group, filename.c_str());
+		return;
+	}
+	GroupSample sample;
+	sample.filename = filename;
+	_groups[group].push_back(sample);
+}
+
+void SoundManager::clearGroup(int group) {
+	if (!validGroup(group))
+		return;
+
+	for (auto &sample : _groups[group]) {
+		if (sample.id >= 0)
+			stop(sample.id);
+	}
+	_groups[group].clear();
+}
+
+void SoundManager::playRandomFromGroup(int group, int left, int right) {
+	if (!validGroup(group) || _groups[group].empty())
+		return;
+
+	auto &samples = _groups[group];
+	uint first = _engine->getRandomNumber(samples.size());
+	for (uint i = 0; i < samples.size(); ++i) {
+		auto &sample = samples[(first + i) % samples.size()];
+		if (sample.id >= 0 && playing(sample.id))
+			continue;
+
+		SoundDescriptor desc;
+		desc.resource = sample.filename;
+		desc.filename = sample.filename;
+		desc.volume = MAX(left, right);
+		if (desc.volume > 0)
+			desc.pan = left > right ? right * 100 / left - 100 : 100 - left * 100 / right;
+		sample.id = play(desc);
+		return;
+	}
+}
+
 int SoundManager::play(SoundDescriptor desc) {
 	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d, delay: %d, periodic: %d, random: %d, cycles: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient, desc.delay, desc.periodic, desc.random, desc.cycles);
 	if (desc.filename.empty())

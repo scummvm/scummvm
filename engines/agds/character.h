@@ -22,6 +22,7 @@
 #ifndef CHARACTER_H
 #define CHARACTER_H
 
+#include "agds/walkSounds.h"
 #include "common/hashmap.h"
 #include "common/ptr.h"
 #include "common/rect.h"
@@ -85,6 +86,7 @@ class Character {
 	Common::HashMap<uint, AnimationDescription> _animations;
 	const AnimationDescription *_description;
 	bool _standing;
+	WalkSounds _walkSounds;
 
 	// Phased characters (Black Mirror main cast) store 5 animations per
 	// facing direction: start(0), cycle A(1), cycle B(2), stop from A(3),
@@ -156,6 +158,7 @@ class Character {
 	void setupSegmentPhased(int dx, int dy);
 	int advanceWalkPhase(bool cont);
 	void advanceWalkFrame();
+	void playStepSound();
 	bool walkTickAdvance();
 	void stepErrorCorrection();
 	void walkingTick();
@@ -186,6 +189,10 @@ public:
 
 	const ObjectPtr &object() const {
 		return _object;
+	}
+
+	WalkSounds &walkSounds() {
+		return _walkSounds;
 	}
 
 	void load(Common::SeekableReadStream &stream);

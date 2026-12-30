@@ -23,6 +23,7 @@
 #define SOUND_MANAGER_H
 
 #include "audio/mixer.h"
+#include "common/array.h"
 #include "common/hashmap.h"
 #include "common/list.h"
 #include "common/scummsys.h"
@@ -80,14 +81,34 @@ class SoundManager {
 	Audio::Mixer *_mixer;
 	SoundList _sounds;
 
+	static const int kSoundGroupCount = 11;
+	static const uint kSoundGroupSize = 10;
+	struct GroupSample {
+		Common::String filename;
+		int id = -1; // last playback
+	};
+	Common::Array<GroupSample> _groups[kSoundGroupCount];
+	int _stepVolume;
+
+	static bool validGroup(int group);
+
 	static Audio::SeekableAudioStream *openStream(const Common::String &filename);
 	void start(Sound &sound, Audio::SeekableAudioStream *stream);
 	void restart(Sound &sound);
 	int pause(const SoundDescriptor &desc) const;
 
 public:
-	SoundManager(AGDSEngine *engine, Audio::Mixer *mixer) : _nextId(1), _engine(engine), _mixer(mixer) {}
+	SoundManager(AGDSEngine *engine, Audio::Mixer *mixer) : _nextId(1), _engine(engine), _mixer(mixer), _stepVolume(100) {}
 	void tick();
+	void addToGroup(int group, const Common::String &filename);
+	void clearGroup(int group);
+	void playRandomFromGroup(int group, int left, int right);
+	int stepVolume() const {
+		return _stepVolume;
+	}
+	void stepVolume(int volume) {
+		_stepVolume = volume;
+	}
 	int play(SoundDescriptor desc);
 	void setVolumeAndPan(Sound &sound, int volume, int pan);
 	bool playing(int id) const;

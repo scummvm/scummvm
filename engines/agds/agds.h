@@ -273,6 +273,10 @@ public:
 	void currentInventoryObject(const ObjectPtr &object);
 	void resetCurrentInventoryObject();
 	ObjectPtr popCurrentInventoryObject();
+	bool mouseAreasDisabled() const {
+		return _mouseMap.disabled();
+	}
+
 	const ObjectPtr &currentInventoryObject() const {
 		return _currentInventoryObject;
 	}

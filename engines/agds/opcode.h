@@ -234,8 +234,8 @@ enum Opcode : uint16 {
 	kStub213 = 213,
 	kAddSampleToSoundGroup = 214,
 	kClearSoundGroup = 215,
-	kStub216 = 216,
-	kStub217 = 217,
+	kSetCharacterWalkSound = 216,
+	kSetObjectWalkSound = 217,
 	kSetRainDensity = 218,
 	kLeaveCharacterEx = 219,
 	kStopCharacter = 220,
@@ -264,7 +264,7 @@ enum Opcode : uint16 {
 	kStub243 = 243,
 	kSetCharacterNotifyVars = 244,
 	kAttachInventoryObjectToMouse1 = 245,
-	kStub246 = 246,
+	kSetStepVolume = 246,
 	kSetDialogForNextFilm = 247,
 	kSetCamera = 252,
 	kStub251 = 251,
@@ -325,7 +325,7 @@ enum Opcode : uint16 {
 	OP(kStub232, stub232)                                                               \
 	OP(kStub239, stub239)                                                               \
 	OP(kStub243, stub243)                                                               \
-	OP(kStub246, stub246)                                                               \
+	OP(kSetStepVolume, setStepVolume)                                                   \
 	OP(kPostIncrementGlobal, postIncrementGlobal)                                       \
 	OP(kPostDecrementGlobal, postDecrementGlobal)                                       \
 	OP(kIncrementGlobalByTop, incrementGlobalByTop)                                     \
@@ -488,8 +488,8 @@ enum Opcode : uint16 {
 	OP(kSetSampleVolumeAndPan, setSampleVolumeAndPan)                                   \
 	OP(kAddSampleToSoundGroup, addSampleToSoundGroup)                                   \
 	OP(kClearSoundGroup, clearSoundGroup)                                               \
-	OP(kStub216, stub216)                                                               \
-	OP(kStub217, stub217)                                                               \
+	OP(kSetCharacterWalkSound, setCharacterWalkSound)                                   \
+	OP(kSetObjectWalkSound, setObjectWalkSound)                                         \
 	OP(kStopCharacter, stopCharacter)                                                   \
 	OP(kLeaveCharacterEx, leaveCharacterEx)                                             \
 	OP(kRestartAnimation, restartAnimation)                                             \

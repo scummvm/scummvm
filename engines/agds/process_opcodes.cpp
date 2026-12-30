@@ -245,7 +245,8 @@ void Process::setSampleVolumeAndPan() {
 void Process::addSampleToSoundGroup() {
 	Common::String name = popText();
 	int arg = pop();
-	debug("addSampleToSoundGroup stub: %s sound group: %d", name.c_str(), arg);
+	debug("addSampleToSoundGroup: %s sound group: %d", name.c_str(), arg);
+	_engine->soundManager().addToGroup(arg, name);
 }
 
 void Process::restartSample() {
@@ -628,6 +629,9 @@ void Process::attachInventoryObjectToMouse(bool keepGraphics) {
 	Common::String name = popString();
 	debug("attachInventoryObjectToMouse %s, keepGraphics: %d", name.c_str(), keepGraphics);
 	auto object = _engine->getCurrentScreenObject(name);
+	// the object attaching itself may be gone from the screen already
+	if (!object && name == _object->getName())
+		object = _object;
 	if (!object) {
 		warning("cannot find object %s", name.c_str());
 		return;
@@ -1094,21 +1098,28 @@ void Process::modifyMouseArea() {
 
 void Process::clearSoundGroup() {
 	int id = pop();
-	debug("clearSoundGroup stub: %d", id);
+	debug("clearSoundGroup: %d", id);
+	_engine->soundManager().clearGroup(id);
 }
 
-void Process::stub216() {
+void Process::setCharacterWalkSound() {
 	int soundGroup = pop();
 	int frame = pop();
 	int id = pop();
-	debug("stub216: setCharacterWalkSound? id: %d, frame: %d, soundGroup: %d", id, frame, soundGroup);
+	debug("setCharacterWalkSound: animation: %d, frame: %d, soundGroup: %d", id, frame, soundGroup);
+	Character *character = _engine->currentCharacter();
+	if (character)
+		character->walkSounds().set(id, frame, soundGroup);
+	else
+		warning("setCharacterWalkSound: no character");
 }
 
-void Process::stub217() {
+void Process::setObjectWalkSound() {
 	int soundGroup = pop();
 	int frame = pop();
 	int id = pop();
-	debug("stub217: animation? id: %d, frame: %d, soundGroup: %d", id, frame, soundGroup);
+	debug("setObjectWalkSound: animation: %d, frame: %d, soundGroup: %d", id, frame, soundGroup);
+	_object->walkSounds().set(id, frame, soundGroup);
 }
 
 void Process::restartAnimation() {
@@ -1433,9 +1444,13 @@ void Process::stub243() {
 	debug("stub243: %s", name.c_str());
 }
 
-void Process::stub246() {
+void Process::setStepVolume() {
 	int value = pop();
-	debug("stub246: step volume %d", value);
+	debug("setStepVolume %d", value);
+	if (value >= 0 && value <= 100)
+		_engine->soundManager().stepVolume(value);
+	else
+		warning("step volume %d out of range", value);
 }
 
 void Process::stub241() {

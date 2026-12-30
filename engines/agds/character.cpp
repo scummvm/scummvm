@@ -646,6 +646,42 @@ void Character::advanceWalkFrame() {
 		}
 		_phase = 1;
 	}
+	if (_walkPhase >= 0)
+		playStepSound();
+}
+
+static int distanceVolume(int distance, int range, int divisor) {
+	range = MAX(range, 0);
+	if (distance <= range)
+		return 100;
+	auto d = (distance - range);
+	return MAX(100 - d * d / divisor, 0);
+}
+
+void Character::playStepSound() {
+	auto screen = _engine->getCurrentScreen();
+	if (!screen)
+		return;
+
+	ObjectPtr surface = screen->findWalkSurface(_pos);
+	const WalkSounds &sounds = surface ? surface->walkSounds() : _walkSounds;
+	int group = sounds.get(animIndexFor(_direction, _walkPhase), _phase);
+	if (group < 0)
+		return;
+
+	RegionPtr region = screen->region();
+	int nearZ = screen->characterNear();
+	if (region)
+		nearZ = MAX<int>(nearZ, region->topLeft().y);
+
+	SoundManager &soundManager = _engine->soundManager();
+	int volume = distanceVolume(screen->height() - _pos.y, nearZ, 400);
+	volume = volume * perspectiveScalePermyriad(_pos.y) / 10000 * soundManager.stepVolume() / 100;
+
+	int x = _pos.x - screen->scrollPosition().x;
+	int left = distanceVolume(x, 400, 1000) * volume / 100;
+	int right = distanceVolume(g_system->getWidth() - x, 400, 2000) * volume / 100;
+	soundManager.playRandomFromGroup(group, left, right);
 }
 
 bool Character::walkTickAdvance() {

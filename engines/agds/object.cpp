@@ -229,6 +229,10 @@ Common::Rect Object::getRect() const {
 	return rect;
 }
 
+bool Object::pointInRegion(Common::Point pos) const {
+	return _region && _region->pointIn(pos - _regionOffset);
+}
+
 bool Object::pointIn(Common::Point pos) {
 	if (!_alive)
 		return false;
@@ -249,16 +253,10 @@ bool Object::pointIn(Common::Point pos) {
 		}
 	}
 
-	// pos -= _pos;
-	pos -= _regionOffset;
-
-	if (_trapRegion && _trapRegion->pointIn(pos))
+	if (_trapRegion && _trapRegion->pointIn(pos - _regionOffset))
 		return true;
 
-	if (_region && _region->pointIn(pos))
-		return true;
-
-	return false;
+	return pointInRegion(pos);
 }
 
 void Object::paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point pos) const {
