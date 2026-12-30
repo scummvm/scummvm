@@ -119,14 +119,14 @@ void Resource::readEntries() {
 	switch (_dataType) {
 	case DT_15TH_EDITION:
 		_numMemList = ENTRIES_COUNT;
-		_nth = ResourceNth::create(15);
+		_nth = ResourceNth::create(15, _useRemasteredAudio);
 		if (_nth && _nth->init()) {
 			return;
 		}
 		break;
 	case DT_20TH_EDITION:
 		_numMemList = ENTRIES_COUNT_20TH;
-		_nth = ResourceNth::create(20);
+		_nth = ResourceNth::create(20, _useRemasteredAudio);
 		if (_nth && _nth->init()) {
 			return;
 		}

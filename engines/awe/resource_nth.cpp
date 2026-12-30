@@ -22,7 +22,6 @@
 #include "common/fs.h"
 #include "awe/pak.h"
 #include "awe/resource_nth.h"
-#include "awe/script.h"
 #include "awe/awe.h"
 
 namespace Awe {
@@ -49,7 +48,7 @@ struct Resource15th : ResourceNth {
 	const char *_stringsTable[157];
 	bool _hasRemasteredMusic;
 
-	Resource15th() {
+	Resource15th(bool useRemasteredAudio) : ResourceNth(useRemasteredAudio) {
 		_hasRemasteredMusic = Common::FSNode("Music/AW/RmSnd").isDirectory();
 		_textBuf = nullptr;
 		memset(_stringsTable, 0, sizeof(_stringsTable));
@@ -106,7 +105,7 @@ struct Resource15th : ResourceNth {
 	virtual uint8 *loadWav(int num, uint8 *dst, uint32 *size) {
 		char name[32];
 		const PakEntry *e = nullptr;
-		if (Script::_useRemasteredAudio) {
+		if (_useRemasteredAudio) {
 			snprintf(name, sizeof(name), "rmsnd/file%03d.wav", num);
 			e = _pak.find(name);
 		}
@@ -201,14 +200,14 @@ struct Resource15th : ResourceNth {
 		const char *path = nullptr;
 		switch (num) {
 		case 7:
-			if (_hasRemasteredMusic && Script::_useRemasteredAudio) {
+			if (_hasRemasteredMusic && _useRemasteredAudio) {
 				path = "Music/AW/RmSnd/Intro2004.wav";
 			} else {
 				path = "Music/AW/Intro2004.wav";
 			}
 			break;
 		case 138:
-			if (_hasRemasteredMusic && Script::_useRemasteredAudio) {
+			if (_hasRemasteredMusic && _useRemasteredAudio) {
 				path = "Music/AW/RmSnd/End2004.wav";
 			} else {
 				path = "Music/AW/End2004.wav";
@@ -284,7 +283,7 @@ struct Resource20th : ResourceNth {
 	char _datName[32];
 	const char *_bitmapSize;
 
-	Resource20th() : _textBuf(nullptr), _bitmapSize(nullptr) {
+	Resource20th(bool useRemasteredAudio) : ResourceNth(useRemasteredAudio), _textBuf(nullptr), _bitmapSize(nullptr) {
 		memset(_stringsTable, 0, sizeof(_stringsTable));
 		_musicType = 0;
 		_datName[0] = 0;
@@ -403,7 +402,7 @@ struct Resource20th : ResourceNth {
 
 	virtual uint8 *loadWav(int num, uint8 *dst, uint32 *size) {
 		char path[MAXPATHLEN];
-		if (!Script::_useRemasteredAudio) {
+		if (!_useRemasteredAudio) {
 			snprintf(path, sizeof(path), "game/WGZ/original/file%03d.wgz", num);
 
 			if (!Common::File::exists(path)) {
@@ -527,7 +526,7 @@ struct Resource20th : ResourceNth {
 	}
 
 	virtual const char *getMusicName(int num) {
-		if (num >= 5000 && Script::_useRemasteredAudio) {
+		if (num >= 5000 && _useRemasteredAudio) {
 			snprintf(_musicName, sizeof(_musicName), "game/OGG/amb%d.ogg", num);
 			switch (num) {
 			case 5005:
@@ -543,14 +542,14 @@ struct Resource20th : ResourceNth {
 		} else {
 			switch (num) {
 			case 7:
-				if (Script::_useRemasteredAudio) {
+				if (_useRemasteredAudio) {
 					Common::strcpy_s(_musicName, "game/OGG/Intro_20th.ogg");
 				} else {
 					Common::strcpy_s(_musicName, "game/OGG/original/intro.ogg");
 				}
 				break;
 			case 138:
-				if (!Script::_useRemasteredAudio) {
+				if (!_useRemasteredAudio) {
 					Common::strcpy_s(_musicName, "game/OGG/original/ending.ogg");
 					break;
 				}
@@ -571,12 +570,12 @@ struct Resource20th : ResourceNth {
 	}
 };
 
-ResourceNth *ResourceNth::create(int edition) {
+ResourceNth *ResourceNth::create(int edition, bool useRemasteredAudio) {
 	switch (edition) {
 	case 15:
-		return new Resource15th();
+		return new Resource15th(useRemasteredAudio);
 	case 20:
-		return new Resource20th();
+		return new Resource20th(useRemasteredAudio);
 	default:
 		break;
 	}

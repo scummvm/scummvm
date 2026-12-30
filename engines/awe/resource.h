@@ -138,6 +138,7 @@ struct Resource {
 	const AmigaMemEntry *_amigaMemList;
 	DemoJoy _demo3Joy;
 	bool _copyProtection = false;
+	bool _useRemasteredAudio = true;
 
 	Resource(Video *vid, DataType dataType);
 	~Resource();

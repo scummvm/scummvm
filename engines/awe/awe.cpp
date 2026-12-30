@@ -58,20 +58,15 @@ static const struct {
 };
 */
 
-bool Gfx::_is1991;
-Graphics::PixelFormat Gfx::_format;
-bool Video::_useEGA;
-Difficulty Script::_difficulty;
-bool Script::_useRemasteredAudio;
-
 static Gfx *createGraphics(int type) {
 	switch (type) {
 	case GRAPHICS_ORIGINAL:
-		Gfx::_is1991 = true;
-		// fall-through
-	case GRAPHICS_SOFTWARE:
+	case GRAPHICS_SOFTWARE: {
 		debugC(kDebugInfo, "Using software graphics");
-		return GraphicsSoft_create();
+		Gfx *graphics = GraphicsSoft_create();
+		graphics->_is1991 = (type == GRAPHICS_ORIGINAL);
+		return graphics;
+	}
 	case GRAPHICS_GL:
 		debugC(kDebugInfo, "Using GL graphics");
 #ifdef USE_GL
@@ -103,17 +98,6 @@ AweEngine::AweEngine(OSystem *syst, const Awe::AweGameDescription *gameDesc)
 		: Engine(syst), _gameDescription(gameDesc),
 		_random("Awe") {
 	g_engine = this;
-
-	Gfx::_is1991 = false;
-	Gfx::_format = Graphics::PixelFormat::createFormatCLUT8();
-
-	if (ConfMan.hasKey("render_mode") && !ConfMan.get("render_mode").empty())
-		Video::_useEGA = (Common::parseRenderMode(ConfMan.get("render_mode")) == Common::kRenderEGA) ? true : false;
-	else
-		Video::_useEGA = false;
-
-	Script::_difficulty = DIFFICULTY_NORMAL;
-	Script::_useRemasteredAudio = true;
 }
 
 AweEngine::~AweEngine() {
@@ -142,6 +126,9 @@ Common::Error AweEngine::run() {
 	Sound snd(_mixer);
 	Awe::Engine *e = new Awe::Engine(&snd, dataType, part);
 
+	if (ConfMan.hasKey("render_mode") && !ConfMan.get("render_mode").empty())
+		e->_vid._useEGA = Common::parseRenderMode(ConfMan.get("render_mode")) == Common::kRenderEGA;
+
 	if (defaultGraphics) {
 		// if not set, use original software graphics for 199x editions and GL for the anniversary and 3DO versions
 		graphicsType = getGraphicsType(dataType);
@@ -150,8 +137,6 @@ Common::Error AweEngine::run() {
 
 	if (graphicsType != GRAPHICS_GL && dataType == DT_3DO) {
 		graphicsType = GRAPHICS_SOFTWARE;
-		// TODO: Select the best pixel format at runtime
-		Gfx::_format = Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0);
 	}
 
 	Gfx *graphics = createGraphics(graphicsType);
@@ -159,8 +144,13 @@ Common::Error AweEngine::run() {
 	if (!graphics)
 		error("The Anniversary versions graphics is not currently supported");
 
+	if (graphicsType != GRAPHICS_GL && dataType == DT_3DO) {
+		// TODO: Select the best pixel format at runtime
+		graphics->_format = Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0);
+	}
+
 	if (dataType == DT_20TH_EDITION) {
-		switch (Script::_difficulty) {
+		switch (e->_script._difficulty) {
 		case DIFFICULTY_EASY:
 			debugC(kDebugInfo, "Using easy difficulty");
 			break;
@@ -174,7 +164,7 @@ Common::Error AweEngine::run() {
 	}
 
 	if (dataType == DT_15TH_EDITION || dataType == DT_20TH_EDITION) {
-		if (Script::_useRemasteredAudio) {
+		if (e->_res._useRemasteredAudio) {
 			debugC(kDebugInfo, "Using remastered audio");
 		} else {
 			debugC(kDebugInfo, "Using original audio");
@@ -185,7 +175,7 @@ Common::Error AweEngine::run() {
 		dataType == DT_15TH_EDITION ||
 		dataType == DT_20TH_EDITION
 	);
-	stub->init(dm);
+	stub->init(dm, graphics->_format);
 	e->setSystemStub(stub, graphics);
 
 	if (demo3JoyInputs && dataType == DT_DOS) {

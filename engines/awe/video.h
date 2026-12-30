@@ -56,12 +56,11 @@ struct Video {
 	static const uint8 *VERTICES_3DO[201];
 	static const uint8 PALETTE_EGA[];
 
-	static bool _useEGA;
-
 	Resource *_res;
 	Gfx *_graphics = nullptr;
 	bool _hasHeadSprites = false;
 	bool _displayHead = true;
+	bool _useEGA = false;
 
 	uint8 _nextPal = 0, _currentPal = 0;
 	uint8 _buffers[3] = { 0 };

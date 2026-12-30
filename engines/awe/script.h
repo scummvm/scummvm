@@ -64,8 +64,6 @@ struct Script {
 
 	static const OpcodeStub OPCODE_TABLE[];
 	static const uint16 PERIOD_TABLE[];
-	static Difficulty _difficulty;
-	static bool _useRemasteredAudio;
 
 	Sound *_sound;
 	Resource *_res;
@@ -81,6 +79,7 @@ struct Script {
 	uint8 _stackPtr = 0;
 	bool _scriptPaused = false;
 	bool _fastMode = false;
+	Difficulty _difficulty = DIFFICULTY_NORMAL;
 	int _screenNum = 0;
 	bool _is3DO = false;
 	uint32 _startTime = 0, _timeStamp = 0;

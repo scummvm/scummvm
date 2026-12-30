@@ -61,12 +61,12 @@ struct SystemStub;
 
 struct Gfx {
 	static const uint8 FONT[];
-	static bool _is1991; // draw graphics as in the original 1991 game release
-	static Graphics::PixelFormat _format;
 	static const uint16 SHAPES_MASK_OFFSET[];
 	static const int SHAPES_MASK_COUNT;
 	static const uint8 SHAPES_MASK_DATA[];
 
+	bool _is1991 = false; // draw graphics as in the original 1991 game release
+	Graphics::PixelFormat _format = Graphics::PixelFormat::createFormatCLUT8();
 	int _fixUpPalette = 0;
 
 	virtual ~Gfx() {};

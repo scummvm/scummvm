@@ -27,6 +27,10 @@
 namespace Awe {
 
 struct ResourceNth {
+	const bool _useRemasteredAudio;
+
+	ResourceNth(bool useRemasteredAudio) : _useRemasteredAudio(useRemasteredAudio) {
+	}
 	virtual ~ResourceNth() {
 	}
 
@@ -40,7 +44,7 @@ struct ResourceNth {
 	virtual const char *getMusicName(int num) = 0;
 	virtual void getBitmapSize(int *w, int *h) = 0;
 
-	static ResourceNth *create(int edition);
+	static ResourceNth *create(int edition, bool useRemasteredAudio);
 };
 
 } // namespace Awe

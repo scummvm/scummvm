@@ -22,6 +22,7 @@
 #ifndef AWE_SYSTEM_STUB_H
 #define AWE_SYSTEM_STUB_H
 
+#include "graphics/pixelformat.h"
 #include "awe/intern.h"
 
 namespace Awe {
@@ -64,7 +65,7 @@ struct SystemStub {
 	SystemStub() {}
 	virtual ~SystemStub() {}
 
-	virtual void init(const DisplayMode &dm) = 0;
+	virtual void init(const DisplayMode &dm, const Graphics::PixelFormat &format) = 0;
 	virtual void fini() = 0;
 
 	// GL rendering

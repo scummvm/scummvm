@@ -47,7 +47,7 @@ public:
 		_isAnniversaryEdition(isAnniversaryEdition) {}
 	~SystemStubScummVM() override;
 
-	void init(const DisplayMode &dm) override;
+	void init(const DisplayMode &dm, const Graphics::PixelFormat &format) override;
 	void fini() override;
 
 	void prepareScreen(int &w, int &h, float ar[4]) override;
@@ -68,9 +68,9 @@ SystemStubScummVM::~SystemStubScummVM() {
 	delete _screen;
 }
 
-void SystemStubScummVM::init(const DisplayMode &dm) {
+void SystemStubScummVM::init(const DisplayMode &dm, const Graphics::PixelFormat &format) {
 	// Initialize backend
-	initGraphics(dm.width, dm.height, &Gfx::_format);
+	initGraphics(dm.width, dm.height, &format);
 	_screen = new Graphics::Screen();
 
 	_screenshot = 1;

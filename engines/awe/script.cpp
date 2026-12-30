@@ -412,7 +412,7 @@ void Script::restartAt(int part, int pos) {
 	if (_res->getDataType() == DT_20TH_EDITION) {
 		_scriptVars[0xBF] = _difficulty; // difficulty (0 to 2)
 		// _scriptVars[0xDB] = 1; // preload sounds (resnum >= 2000)
-		_scriptVars[0xDE] = _useRemasteredAudio ? 1 : 0; // playback remastered sounds (resnum >= 146)
+		_scriptVars[0xDE] = _res->_useRemasteredAudio ? 1 : 0; // playback remastered sounds (resnum >= 146)
 	}
 	if (_res->getDataType() == DT_DOS && part == kPartCopyProtection) {
 		// VAR(0x54) indicates if the "Out of this World" title screen should be presented
