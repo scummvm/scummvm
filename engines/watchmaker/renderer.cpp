@@ -29,6 +29,7 @@
 #include "math/glmath.h"
 #include "watchmaker/3d/geometry.h"
 #include "watchmaker/3d/math/llmath.h"
+#include "watchmaker/3d/render/opengl_renderer.h"
 #include "watchmaker/fonts.h"
 #include "watchmaker/game.h"
 #include "watchmaker/globvar.h"
@@ -43,6 +44,12 @@ namespace Watchmaker {
 Renderer::Renderer(WGame *game, sdl_wrapper *wrapper) : _2dStuff(this), sdl(wrapper), _game(game) {
 	_workDirs = &game->workDirs;
 	_fonts = &game->_fonts;
+	g_renderer = new OpenGLRenderer();
+}
+
+Renderer::~Renderer() {
+	delete g_renderer;
+	g_renderer = nullptr;
 }
 
 // blitter info
