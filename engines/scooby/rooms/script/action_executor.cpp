@@ -339,7 +339,7 @@ void RoomScriptActionExecutor::scriptAction04WaitForButtonPress() {
 //
 // Ghidra: executeRoomScriptAction06 (0x0000481A).
 void RoomScriptActionExecutor::executeRoomScriptAction06() {
-	if ((_state.progressStateBytes[0] & 0x02) == 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) == 0) {
 		return;
 	}
 

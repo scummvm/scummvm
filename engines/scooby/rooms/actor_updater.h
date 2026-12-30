@@ -80,7 +80,6 @@ private:
 	static const int kLowerInterfaceStartRow = 21;
 	static const int kLowerInterfaceClosingCellsOffset = 0x3034C;
 	static const int kLowerInterfaceOpeningCellsOffset = 0x3004C;
-	static const uint8 kProgressInterfaceSuppressionMask = 0x02;
 	static const int kRoomObjectFirstInteraction = 3;
 
 	void updateShaggyActorPath();

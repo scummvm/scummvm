@@ -113,7 +113,7 @@ bool RoomActorUpdater::updateInterfaceTransitionAndCursor() {
 			return (_state.actorMovementFlags & kShaggyActorMask) == 0;
 		}
 
-		if ((_state.progressStateBytes[0] & kProgressInterfaceSuppressionMask) != 0) {
+		if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
 			return false;
 		}
 
@@ -157,7 +157,7 @@ void RoomActorUpdater::advanceRoomInterfaceTransition() {
 	}
 
 	if ((_state.interactionFlags & kInteractionMenuActiveMask) == 0) {
-		if ((_state.progressStateBytes[0] & kProgressInterfaceSuppressionMask) == 0) {
+		if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) == 0) {
 			publishLowerInterfaceCells(kLowerInterfaceOpeningCellsOffset);
 		}
 	}
@@ -859,7 +859,7 @@ void RoomActorUpdater::tryOpenInteractionInterface() {
 		return;
 	}
 
-	if ((_state.progressStateBytes[0] & kProgressInterfaceSuppressionMask) != 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
 		return;
 	}
 

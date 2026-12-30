@@ -28,7 +28,7 @@ namespace Scooby {
 
 void RoomInterfaceTransitionExecutor::executeRoomScriptAction1D() {
 	// Ghidra 0x0000482E-0x00004835: set only progress bit one and preserve every other authored bit.
-	_state.progressStateBytes[0] |= 0x02;
+	_state.progressStateBytes[0] |= kProgressInterfaceHiddenMask;
 
 	// Ghidra 0x00004836-0x0000483F: retain the signed nonnegative back edge. The original interrupt advances
 	// this countdown asynchronously, so service one callback-aware clocked frame per continuation.
@@ -104,7 +104,7 @@ void RoomInterfaceTransitionExecutor::finishRoomStartup() {
 	_scene.loadTilesAt(makeSpan(binaryMaskTiles), firstMaskTileIndex);
 
 	// Ghidra 0x000048AC-0x000048B5: clear only progress byte-zero bit one after every restoration side effect.
-	_state.progressStateBytes[0] &= 0xFD;
+	_state.progressStateBytes[0] &= static_cast<uint8>(~kProgressInterfaceHiddenMask);
 }
 
 bool RoomInterfaceTransitionExecutor::saveAndClearInteractionTileBlock() {

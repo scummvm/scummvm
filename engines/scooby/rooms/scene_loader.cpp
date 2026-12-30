@@ -166,7 +166,7 @@ void RoomSceneLoader::loadRoomScene() {
 	// terms around the temporary display-bit-four inversion and interface save/clear boundary.
 	_actionMenu.composeInventoryGrid();
 	_actionMenu.commitActionPromptTiles();
-	if ((_state.progressStateBytes[0] & 0x02) != 0 || (_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0 || (_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
 		_state.displayFlags ^= kDisplayInventoryShownMask;
 		_roomInterfaceTransitions.saveAndClearInteractionTileBlock();
 		_state.displayFlags ^= kDisplayInventoryShownMask;

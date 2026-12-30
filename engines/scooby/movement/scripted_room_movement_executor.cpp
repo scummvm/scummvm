@@ -192,7 +192,7 @@ bool ScriptedRoomMovementExecutor::planActorRoute(int actorSlot, int16 targetX, 
 	firstDestination = Common::Point(targetX, targetY);
 
 	// progress bit four, a clear path to the target, or no visible waypoint all mean moving straight there.
-	if ((_state.progressStateBytes[0] & 0x10) != 0 || !traceActorPathToTarget(actorSlot, targetX, targetY)) {
+	if ((_state.progressStateBytes[0] & kProgressDirectMovementMask) != 0 || !traceActorPathToTarget(actorSlot, targetX, targetY)) {
 		return false;
 	}
 

@@ -43,10 +43,6 @@ const int kEpisodeCount = 2;
 const uint16 kMaxRoomObjects = 1024;
 const uint16 kMaxInventoryObjects = 256;
 
-// Progress byte zero: bit one marks a room/interface transition in progress (Action 0x1D sets it,
-// FinishRoomStartup clears it); bits two and three are the command 0x1C/0x1D actor holds.
-const uint8 kEngineOwnedByteZeroMask = 0x0E;
-
 } // namespace
 
 void SaveGameData::capture(const RuntimeState &state) {
@@ -157,8 +153,8 @@ bool SaveGameData::applyWorldState(RuntimeState &state) const {
 	// Byte zero bits one to three are engine-owned flags, not progress: the room/interface transition the
 	// resume scripts started (cleared by FinishRoomStartup) and the command 0x1C/0x1D actor holds. They are
 	// always clear in a save made at idle, but the resume path is still mid-transition here, so keep them.
-	state.progressStateBytes[0] = static_cast<uint8>((progressBytes[0] & ~kEngineOwnedByteZeroMask) |
-													 (state.progressStateBytes[0] & kEngineOwnedByteZeroMask));
+	state.progressStateBytes[0] = static_cast<uint8>((progressBytes[0] & ~kProgressEngineOwnedMask) |
+													 (state.progressStateBytes[0] & kProgressEngineOwnedMask));
 	for (int i = 1; i < kProgressByteCount; i++) {
 		state.progressStateBytes[i] = progressBytes[i];
 	}

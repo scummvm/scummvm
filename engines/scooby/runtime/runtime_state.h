@@ -51,6 +51,26 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::progressStateBytes[0] bits used by the engine. Bits 0 and 5 to 7 are ordinary script progress.
+
+// Bit 1: the lower interface has been put away for a scripted sequence. Action 0x1D's interface save and the
+// shared action 0x05/0x0C gate set it; FinishRoomStartup (action 0x06) clears it. While it is set, action
+// prompts and interface toggles are held and room reloads keep the interface cleared.
+const uint8 kProgressInterfaceHiddenMask = 0x02;
+
+// Bit 2: result of command 0x1C, set when the tested actor is moving.
+const uint8 kProgressActorMovingMask = 0x04;
+
+// Bit 3: result of command 0x1D, set when the tested actor's animation is holding.
+const uint8 kProgressActorHoldingMask = 0x08;
+
+// Bit 4: scripted moves go straight to their target instead of routing round obstacles via the room's
+// waypoints. Scripts set it for the hallway door chase and the Bungee Jump ladders.
+const uint8 kProgressDirectMovementMask = 0x10;
+
+// Bits 1 to 3 are engine state rather than progress, so restoring a save keeps the live values.
+const uint8 kProgressEngineOwnedMask = kProgressInterfaceHiddenMask | kProgressActorMovingMask | kProgressActorHoldingMask;
+
 // RuntimeState::automaticInteractionFlags bits. These steer how room-script dispatch scans and stops.
 
 // Bit 0: stop the current script dispatch. Set when a scan finds the block it is looking for (command 0x01's

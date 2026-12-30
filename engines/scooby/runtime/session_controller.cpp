@@ -111,7 +111,7 @@ Optional<SessionExit> SessionController::resetRoomStateForReload() {
 	_roomVBlank.handleRoomVBlank();
 
 	// Ghidra 0x00002168-0x00002177: progress byte-zero bit one independently skips prompt refresh.
-	if ((_state.progressStateBytes[0] & 0x02) == 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) == 0) {
 		_actionMenu.refreshActionPrompts();
 	}
 

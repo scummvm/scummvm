@@ -233,7 +233,7 @@ void RoomVBlankHandler::updateActionPromptTimers() {
 		return;
 	}
 
-	if ((_state.progressStateBytes[0] & 0x02) != 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
 		return;
 	}
 

@@ -33,13 +33,13 @@ const Common::Array<PaletteColor> RoomScriptAction05Or0CExecutor::kBlankPalette(
 
 void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggyScaredCloseUpAnim() {
 	// Ghidra 0x000045A4-0x000045B1: preserve the progress-bit-one early-return branch.
-	if ((_state.progressStateBytes[0] & 0x02) != 0) {
+	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
 		return;
 	}
 
 	// set progress bit one, then preserve Action0C's direct branch to the
 	// separate Action1D owner instead of showing the Action05 scared close-up.
-	_state.progressStateBytes[0] |= 0x02;
+	_state.progressStateBytes[0] |= kProgressInterfaceHiddenMask;
 	if (_rom.readUInt16(_state.roomScriptCurrentOffset + static_cast<int>(sizeof(uint16))) ==
 		kShortcutAction) {
 		_roomInterfaceTransitions.executeRoomScriptAction1D();
