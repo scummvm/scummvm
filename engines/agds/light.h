@@ -32,6 +32,11 @@ namespace AGDS {
 
 class Region;
 
+// neither fog nor lights affect the transparent and shadow pixels of a sprite
+inline bool isTintable(uint8 a, uint8 r, uint8 g, uint8 b) {
+	return a != 0 && (a == 255 || r != 0 || g != 0 || b != 0);
+}
+
 // A light source in a room which tints the character standing behind it
 class Light {
 	int32 _color; // 0xRRGGBB to blend with, or negated brightening factor

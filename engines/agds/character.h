@@ -121,7 +121,8 @@ class Character {
 	Common::Point scrollStep() const;
 	void releaseWaiting();
 	float perspectiveScale() const;
-	bool applyLights(Graphics::ManagedSurface &lit) const;
+	int fogAlpha() const;
+	bool tintFrame(Graphics::ManagedSurface &tinted) const;
 	Common::Point animationPosition() const;
 
 	// --- Walk state machine (mirrors the original engine) ---

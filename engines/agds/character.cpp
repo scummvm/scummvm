@@ -1249,40 +1249,66 @@ void Character::paint(Graphics::Surface &backbuffer, Common::Point pos) const {
 
 	pos += animationPosition();
 
-	int fogAlpha = 0;
-	if (_fog) {
-		auto z = this->z();
-		if (z >= _fogMinZ && z < _fogMaxZ) {
-			fogAlpha = 255 * (z - _fogMinZ) / (_fogMaxZ - _fogMinZ);
-		} else if (z >= _fogMaxZ) {
-			fogAlpha = 255;
-		}
-	}
-	Graphics::ManagedSurface lit;
-	const bool isLit = applyLights(lit);
-	_animation->paint(backbuffer, pos, _fog.get(), fogAlpha, isLit ? &lit : nullptr);
+	Graphics::ManagedSurface tinted;
+	const bool isTinted = tintFrame(tinted);
+	_animation->paint(backbuffer, pos, isTinted ? &tinted : nullptr);
 }
 
-bool Character::applyLights(Graphics::ManagedSurface &lit) const {
+int Character::fogAlpha() const {
+	const int z = this->z();
+	if (!_fog || z < _fogMinZ)
+		return 0;
+	return z < _fogMaxZ ? 255 * (z - _fogMinZ) / (_fogMaxZ - _fogMinZ) : 255;
+}
+
+static void applyFog(Graphics::ManagedSurface &frame, const Graphics::ManagedSurface &fog, Common::Point origin, int alpha) {
+	const int width = MIN<int>(frame.w, fog.w - origin.x);
+	const int height = MIN<int>(frame.h, fog.h - origin.y);
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			uint32 *pixel = static_cast<uint32 *>(frame.getBasePtr(x, y));
+			uint8 a, r, g, b;
+			frame.format.colorToARGB(*pixel, a, r, g, b);
+			if (!isTintable(a, r, g, b))
+				continue;
+
+			uint8 fogR, fogG, fogB;
+			fog.format.colorToRGB(fog.getPixel(origin.x + x, origin.y + y), fogR, fogG, fogB);
+			r = (r * (255 - alpha) + fogR * alpha) / 255;
+			g = (g * (255 - alpha) + fogG * alpha) / 255;
+			b = (b * (255 - alpha) + fogB * alpha) / 255;
+			*pixel = frame.format.ARGBToColor(a, r, g, b);
+		}
+	}
+}
+
+bool Character::tintFrame(Graphics::ManagedSurface &tinted) const {
 	auto screen = _engine->getCurrentScreen();
 	auto frame = _animation->currentFrame();
 	if (!screen || !frame)
 		return false;
 
+	bool copied = false;
+	const int alpha = fogAlpha();
+	if (alpha > 0) {
+		tinted.copyFrom(*frame);
+		copied = true;
+		applyFog(tinted, *_fog, screen->scrollPosition(), alpha);
+	}
+
 	const int characterZ = z();
-	bool applied = false;
 	for (const auto &object : screen->children()) {
 		const Light &light = object->light();
 		if (!object->alive() || !light.affects(characterZ))
 			continue;
 
-		if (!applied) {
-			lit.copyFrom(*frame);
-			applied = true;
+		if (!copied) {
+			tinted.copyFrom(*frame);
+			copied = true;
 		}
-		light.apply(lit, _pos, characterZ, object->region().get());
+		light.apply(tinted, _pos, characterZ, object->region().get());
 	}
-	return applied;
+	return copied;
 }
 
 int Character::z() const {

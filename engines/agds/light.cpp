@@ -38,8 +38,7 @@ void Light::apply(Graphics::ManagedSurface &frame, Common::Point feet, int chara
 			uint32 *pixel = static_cast<uint32 *>(frame.getBasePtr(x, y));
 			uint8 a, r, g, b;
 			frame.format.colorToARGB(*pixel, a, r, g, b);
-			// skip transparent and shadow pixels
-			if (a == 0 || (r == 0 && g == 0 && b == 0 && a != 255))
+			if (!isTintable(a, r, g, b))
 				continue;
 
 			// the original doubles the height above the feet and compares it
