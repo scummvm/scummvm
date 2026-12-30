@@ -496,7 +496,7 @@ void Script::executeTask() {
 			if (_is3DO) {
 				_vid->drawShape3DO(0xFF, 64, &pt);
 			} else {
-				_vid->drawShape(0xFF, 64, &pt);
+				_vid->drawScriptShape(64, &pt);
 			}
 		} else if (opcode & 0x40) {
 			Point pt;
@@ -540,7 +540,7 @@ void Script::executeTask() {
 			if (_is3DO) {
 				_vid->drawShape3DO(0xFF, zoom, &pt);
 			} else {
-				_vid->drawShape(0xFF, zoom, &pt);
+				_vid->drawScriptShape(zoom, &pt);
 			}
 		} else {
 			if (_is3DO) {

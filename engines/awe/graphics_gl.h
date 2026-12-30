@@ -41,7 +41,7 @@ struct GLTexture {
 	GLuint _id = 0;
 	int _w = 0, _h = 0;
 
-	void upload(const void *data, int w, int h, GLenum format, GLenum type);
+	void upload(const void *data, int w, int h, GLenum format, GLenum type, GLint filter = GL_LINEAR);
 	void clear();
 };
 
@@ -110,6 +110,7 @@ private:
 	GLTexture _backgroundTex;
 	GLTexture _fontTex;
 	GLTexture _spritesTex;
+	GLTexture _overlayTex;
 	bool _hasBitmapFont = false;
 	int _spritesSizeX = 0, _spritesSizeY = 0;
 	GLint _screenFbo = 0;
@@ -123,6 +124,7 @@ private:
 	void resetState();
 	void clearPage(uint8 color);
 	void getColor(uint8 color, float rgba[4]) const;
+	void drawScreen(GLuint texture, SystemStub *stub);
 
 	// These draw on the bound page, using the original 320x200 coordinates
 	void drawVertices(int listNum, uint8 color, int count, const Point *vertices);

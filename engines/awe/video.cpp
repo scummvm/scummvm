@@ -68,6 +68,18 @@ void Video::setDataBuffer(uint8 *dataBuf, uint16 offset) {
 	_pData.pc = dataBuf + offset;
 }
 
+void Video::drawScriptShape(uint16 zoom, const Point *pt) {
+	uint8 *shape = _pData.pc;
+	drawShape(0xFF, zoom, pt);
+
+	if (_dosGraphics) {
+		_pData.pc = shape;
+		SWAP(_graphics, _dosGraphics);
+		drawShape(0xFF, zoom, pt);
+		SWAP(_graphics, _dosGraphics);
+	}
+}
+
 void Video::drawShape(uint8 color, uint16 zoom, const Point *pt) {
 	uint8 i = _pData.fetchByte();
 	if (i >= 0xC0) {
@@ -254,7 +266,7 @@ void Video::drawShapeParts(uint16 zoom, const Point *pgc) {
 			color = _pData.fetchByte();
 			const int num = _pData.fetchByte();
 			if (_graphics->_is1991) {
-				if (!_hasHeadSprites && (color & 0x80) != 0) {
+				if ((color & 0x80) != 0) {
 					_graphics->drawSprite(_buffers[0], num, &po, color & 0x7F);
 					continue;
 				}
@@ -370,6 +382,9 @@ void Video::drawString(uint8 color, uint16 x, uint16 y, uint16 strId) {
 		} else {
 			Point pt(x * 8, y);
 			_graphics->drawStringChar(_buffers[0], color, str[i], &pt);
+			if (_dosGraphics) {
+				_dosGraphics->drawStringChar(_buffers[0], color, str[i], &pt);
+			}
 			++x;
 		}
 	}
@@ -404,17 +419,26 @@ void Video::setWorkPagePtr(uint8 page) {
 void Video::fillPage(uint8 page, uint8 color) {
 	debugC(kDebugVideo, "Video::fillPage(%d, %d)", page, color);
 	_graphics->clearBuffer(getPagePtr(page), color);
+	if (_dosGraphics) {
+		_dosGraphics->clearBuffer(getPagePtr(page), color);
+	}
 }
 
 void Video::copyPage(uint8 src, uint8 dst, int16 vscroll) {
 	debugC(kDebugVideo, "Video::copyPage(%d, %d)", src, dst);
 	if (src >= 0xFE || ((src &= ~0x40) & 0x80) == 0) { // no vscroll
 		_graphics->copyBuffer(getPagePtr(dst), getPagePtr(src));
+		if (_dosGraphics) {
+			_dosGraphics->copyBuffer(getPagePtr(dst), getPagePtr(src));
+		}
 	} else {
 		const uint8 sl = getPagePtr(src & 3);
 		const uint8 dl = getPagePtr(dst);
 		if (sl != dl && vscroll >= -199 && vscroll <= 199) {
 			_graphics->copyBuffer(dl, sl, vscroll);
+			if (_dosGraphics) {
+				_dosGraphics->copyBuffer(dl, sl, vscroll);
+			}
 		}
 	}
 }
@@ -477,6 +501,25 @@ void Video::scaleBitmap(const uint8 *src, int fmt) {
 	_graphics->drawBitmap(0, src, BITMAP_W, BITMAP_H, fmt);
 }
 
+void Video::drawBmp(const uint8 *src) {
+	if (_graphics->_is1991) {
+		const int w = READ_LE_UINT32(src + 0x12);
+		const int h = READ_LE_UINT32(src + 0x16);
+		if (w == BITMAP_W && h == BITMAP_H) {
+			const uint8 *data = src + READ_LE_UINT32(src + 0xA);
+			yflip(data, w, h, _tempBitmap);
+			scaleBitmap(_tempBitmap, FMT_CLUT);
+		}
+	} else {
+		int w, h;
+		uint8 *buf = decode_bitmap(src, false, -1, &w, &h);
+		if (buf) {
+			_graphics->drawBitmap(_buffers[0], buf, w, h, FMT_RGB);
+			free(buf);
+		}
+	}
+}
+
 void Video::copyBitmapPtr(const uint8 *src, uint32 size) {
 	if (_res->getDataType() == DT_DOS || _res->getDataType() == DT_AMIGA) {
 		decode_amiga(src, _tempBitmap);
@@ -491,21 +534,11 @@ void Video::copyBitmapPtr(const uint8 *src, uint32 size) {
 		deinterlace555(src, BITMAP_W, BITMAP_H, _bitmap555);
 		scaleBitmap((const uint8 *)_bitmap555, FMT_RGB555);
 	} else { // .BMP
-		if (_graphics->_is1991) {
-			const int w = READ_LE_UINT32(src + 0x12);
-			const int h = READ_LE_UINT32(src + 0x16);
-			if (w == BITMAP_W && h == BITMAP_H) {
-				const uint8 *data = src + READ_LE_UINT32(src + 0xA);
-				yflip(data, w, h, _tempBitmap);
-				scaleBitmap(_tempBitmap, FMT_CLUT);
-			}
-		} else {
-			int w, h;
-			uint8 *buf = decode_bitmap(src, false, -1, &w, &h);
-			if (buf) {
-				_graphics->drawBitmap(_buffers[0], buf, w, h, FMT_RGB);
-				free(buf);
-			}
+		drawBmp(src);
+		if (_dosGraphics) {
+			SWAP(_graphics, _dosGraphics);
+			drawBmp(src);
+			SWAP(_graphics, _dosGraphics);
 		}
 	}
 }
@@ -581,6 +614,9 @@ void Video::changePal(uint8 palNum) {
 			readPaletteAmiga(_res->_segVideoPal, palNum, pal);
 		}
 		_graphics->setPalette(pal, 16);
+		if (_dosGraphics) {
+			_dosGraphics->setPalette(pal, 16);
+		}
 		_currentPal = palNum;
 	}
 }
@@ -598,7 +634,19 @@ void Video::updateDisplay(uint8 page, SystemStub *stub) {
 		changePal(_nextPal);
 		_nextPal = 0xFF;
 	}
-	_graphics->drawBuffer(_buffers[1], stub);
+	if (_dosGraphics && _showDosGraphics) {
+		drawDosPage(stub);
+	} else {
+		_graphics->drawBuffer(_buffers[1], stub);
+	}
+}
+
+void Video::drawDosPage(SystemStub *stub) {
+	Graphics::Surface page;
+	page.create(GFX_W, GFX_H, Graphics::PixelFormat::createFormatRGBA32());
+	_dosGraphics->getBuffer(_buffers[1], page);
+	_graphics->drawBitmapOverlay(page, FMT_RGBA, stub);
+	page.free();
 }
 
 void Video::setPaletteColor(uint8 color, int r, int g, int b) {

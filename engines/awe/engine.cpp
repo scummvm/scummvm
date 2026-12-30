@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "awe/engine.h"
 #include "awe/gfx.h"
 #include "awe/resource_nth.h"
@@ -42,6 +43,10 @@ Engine::Engine(Sound *sound, DataType dataType, int partNum) :
 		_res(&_vid, dataType), _ply(&_res), _vid(&_res),
 		_partNum(partNum) {
 	sound->setPlayer(&_ply);
+}
+
+Engine::~Engine() {
+	delete _dosGraphics;
 }
 
 void Engine::setSystemStub(SystemStub *stub, Gfx *graphics) {
@@ -115,6 +120,13 @@ void Engine::setup(Language lang, int graphicsType) {
 	}
 	_script.init();
 
+	if (isNth && _res.getDataType() == DT_20TH_EDITION) {
+		_dosGraphics = GraphicsSoft_create();
+		_dosGraphics->_is1991 = true;
+		_dosGraphics->init(GFX_W, GFX_H);
+		_vid._dosGraphics = _dosGraphics;
+	}
+
 	switch (_res.getDataType()) {
 	case DT_DOS:
 	case DT_AMIGA:
@@ -182,6 +194,17 @@ void Engine::processInput() {
 		_script._fastMode = !_script._fastMode;
 		_stub->_pi.fastMode = false;
 	}
+	if (_stub->_pi.toggleGraphics) {
+		_stub->_pi.toggleGraphics = false;
+		if (_dosGraphics) {
+			ConfMan.setBool("dos_graphics", !ConfMan.getBool("dos_graphics"));
+			applySettings();
+		}
+	}
+}
+
+void Engine::applySettings() {
+	_vid._showDosGraphics = ConfMan.getBool("dos_graphics");
 }
 
 void Engine::doThreeScreens() {

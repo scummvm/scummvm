@@ -74,6 +74,7 @@ struct GraphicsSoft : public Gfx {
 	void clearBuffer(int num, uint8 color) override;
 	void copyBuffer(int dst, int src, int vscroll = 0) override;
 	void drawBuffer(int num, SystemStub *stub) override;
+	void getBuffer(int num, Graphics::Surface &dst) const override;
 	void drawRect(int num, uint8 color, const Point *pt, int w, int h) override;
 	void drawBitmapOverlay(const Graphics::Surface &src, int fmt, SystemStub *stub) override;
 };
@@ -469,6 +470,24 @@ void GraphicsSoft::drawBuffer(int num, SystemStub *stub) {
 
 	stub->setScreenPixels(s);
 	stub->updateScreen();
+}
+
+void GraphicsSoft::getBuffer(int num, Graphics::Surface &dst) const {
+	assert(num >= 0 && num < 4 && _byteDepth == 1);
+	assert(dst.w == _w && dst.h == _h && dst.format.bytesPerPixel == 4);
+
+	uint32 colors[16];
+	for (int i = 0; i < 16; ++i) {
+		colors[i] = dst.format.RGBToColor(_pal[i].r, _pal[i].g, _pal[i].b);
+	}
+
+	const uint8 *src = _pagePtrs[num];
+	for (int y = 0; y < _h; ++y) {
+		uint32 *p = (uint32 *)dst.getBasePtr(0, y);
+		for (int x = 0; x < _w; ++x) {
+			*p++ = colors[*src++ & 15];
+		}
+	}
 }
 
 void GraphicsSoft::drawRect(int num, uint8 color, const Point *pt, int w, int h) {

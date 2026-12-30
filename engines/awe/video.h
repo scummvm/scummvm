@@ -58,6 +58,10 @@ struct Video {
 
 	Resource *_res;
 	Gfx *_graphics = nullptr;
+	// The 20th anniversary edition also draws everything with the DOS
+	// graphics, so that it's possible to switch between them at any time
+	Gfx *_dosGraphics = nullptr;
+	bool _showDosGraphics = false;
 	bool _hasHeadSprites = false;
 	bool _displayHead = true;
 	bool _useEGA = false;
@@ -78,6 +82,7 @@ struct Video {
 	void setFont(const uint8 *font);
 	void setHeads(const uint8 *src);
 	void setDataBuffer(uint8 *dataBuf, uint16 offset);
+	void drawScriptShape(uint16 zoom, const Point *pt);
 	void drawShape(uint8 color, uint16 zoom, const Point *pt);
 	void drawShapePart3DO(int color, int part, const Point *pt);
 	void drawShape3DO(int color, int zoom, const Point *pt);
@@ -89,9 +94,11 @@ struct Video {
 	void fillPage(uint8 page, uint8 color);
 	void copyPage(uint8 src, uint8 dst, int16 vscroll);
 	void scaleBitmap(const uint8 *src, int fmt);
+	void drawBmp(const uint8 *src);
 	void copyBitmapPtr(const uint8 *src, uint32 size = 0);
 	void changePal(uint8 pal);
 	void updateDisplay(uint8 page, SystemStub *stub);
+	void drawDosPage(SystemStub *stub);
 	void setPaletteColor(uint8 color, int r, int g, int b);
 	void drawRect(uint8 page, uint8 color, int x1, int y1, int x2, int y2);
 	void drawBitmap3DO(const char *name, SystemStub *stub);

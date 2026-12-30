@@ -190,6 +190,10 @@ void SystemStubScummVM::processEvents() {
 			case KEYBIND_CODE:
 				_pi.code = false;
 				break;
+			// This is handled on release, as held keys are repeated
+			case KEYBIND_GRAPHICS:
+				_pi.toggleGraphics = true;
+				break;
 			default:
 				break;
 			}

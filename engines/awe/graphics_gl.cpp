@@ -40,7 +40,7 @@ static const float FULL_TEXTURE[4] = { 0.f, 0.f, 1.f, 1.f };
 static const int FONT_FIRST_CHAR = 0x20;
 static const int FONT_NUM_CHARS = 96;
 
-void GLTexture::upload(const void *data, int w, int h, GLenum format, GLenum type) {
+void GLTexture::upload(const void *data, int w, int h, GLenum format, GLenum type, GLint filter) {
 	if (!_id) {
 		glGenTextures(1, &_id);
 	}
@@ -48,8 +48,8 @@ void GLTexture::upload(const void *data, int w, int h, GLenum format, GLenum typ
 	_h = h;
 
 	glBindTexture(GL_TEXTURE_2D, _id);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
@@ -117,6 +117,7 @@ void GraphicsGL::fini() {
 	_backgroundTex.clear();
 	_fontTex.clear();
 	_spritesTex.clear();
+	_overlayTex.clear();
 	glDeleteFramebuffers(NUM_LISTS, _pageFbo);
 	glDeleteTextures(NUM_LISTS, _pageTex);
 	finiRenderer();
@@ -465,7 +466,10 @@ void GraphicsGL::copyBuffer(int dstListNum, int srcListNum, int vscroll) {
 
 void GraphicsGL::drawBuffer(int listNum, SystemStub *stub) {
 	assert(listNum >= 0 && listNum < NUM_LISTS);
+	drawScreen(_pageTex[listNum], stub);
+}
 
+void GraphicsGL::drawScreen(GLuint texture, SystemStub *stub) {
 	int w, h;
 	float ar[4];
 	stub->prepareScreen(w, h, ar);
@@ -476,9 +480,9 @@ void GraphicsGL::drawBuffer(int listNum, SystemStub *stub) {
 	glClear(GL_COLOR_BUFFER_BIT);
 	glViewport((int)(ar[0] * w), (int)(ar[1] * h), (int)(ar[2] * w), (int)(ar[3] * h));
 
-	// Pages have their first line at the bottom, while the screen has it at the top
+	// Textures have their first line at the bottom, while the screen has it at the top
 	static const float FLIPPED_TEXTURE[4] = { 0.f, 1.f, 1.f, 0.f };
-	drawQuad(0, 0, GFX_W, GFX_H, FLIPPED_TEXTURE, WHITE, _pageTex[listNum], false);
+	drawQuad(0, 0, GFX_W, GFX_H, FLIPPED_TEXTURE, WHITE, texture, false);
 
 	stub->updateScreen();
 }
@@ -498,8 +502,17 @@ void GraphicsGL::drawRect(int listNum, uint8 color, const Point *pt, int w, int 
 }
 
 void GraphicsGL::drawBitmapOverlay(const Graphics::Surface &src, int fmt, SystemStub *stub) {
-	// Only used by the 3DO version
-	warning("STUB: GraphicsGL::drawBitmapOverlay()");
+	if (fmt != FMT_RGBA) {
+		// Only used by the 3DO version
+		warning("STUB: GraphicsGL::drawBitmapOverlay() fmt %d", fmt);
+		return;
+	}
+
+	assert(src.pitch == src.w * 4);
+	// Keep the pixels of the original graphics sharp
+	const GLint filter = (src.w == GFX_W) ? GL_NEAREST : GL_LINEAR;
+	_overlayTex.upload(src.getPixels(), src.w, src.h, GL_RGBA, GL_UNSIGNED_BYTE, filter);
+	drawScreen(_overlayTex._id, stub);
 }
 
 Gfx *GraphicsGL_create() {

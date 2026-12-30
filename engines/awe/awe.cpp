@@ -174,6 +174,9 @@ Common::Error AweEngine::run() {
 	}
 
 	if (dataType == DT_20TH_EDITION) {
+		ConfMan.registerDefault("dos_graphics", false);
+		e->applySettings();
+
 		switch (e->_script._difficulty) {
 		case DIFFICULTY_EASY:
 			debugC(kDebugInfo, "Using easy difficulty");

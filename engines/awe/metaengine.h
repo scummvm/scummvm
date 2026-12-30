@@ -35,7 +35,8 @@ enum KeybindingAction {
 	KEYBIND_RIGHT,
 	KEYBIND_SELECT,
 	KEYBIND_JUMP,
-	KEYBIND_CODE
+	KEYBIND_CODE,
+	KEYBIND_GRAPHICS
 };
 
 } // namespace Awe

@@ -53,8 +53,10 @@ struct Engine {
 	SfxPlayer _ply;
 	Video _vid;
 	int _partNum = 0;
+	Gfx *_dosGraphics = nullptr; // only used by the 20th anniversary edition
 
 	Engine(Sound *sound, DataType dataType, int partNum);
+	~Engine();
 
 	void setSystemStub(SystemStub *, Gfx *);
 
@@ -66,6 +68,9 @@ struct Engine {
 	void setup(Language lang, int graphicsType);
 	void finish();
 	void processInput();
+
+	// 20th anniversary edition
+	void applySettings();
 
 	// 3DO
 	void doThreeScreens();

@@ -88,6 +88,8 @@ struct Gfx {
 	virtual void clearBuffer(int num, uint8 color) = 0;
 	virtual void copyBuffer(int dst, int src, int vscroll = 0) = 0;
 	virtual void drawBuffer(int num, SystemStub *) = 0;
+	// Get a page in RGBA32 format. Only supported by the software renderer
+	virtual void getBuffer(int num, Graphics::Surface &dst) const {}
 	virtual void drawRect(int num, uint8 color, const Point *pt, int w, int h) = 0;
 	virtual void drawBitmapOverlay(const Graphics::Surface &src, int fmt, SystemStub *stub) = 0;
 };
