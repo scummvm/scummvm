@@ -51,6 +51,17 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::shaggyActorWalkingAnimationLatchFlags bits. Bit n matches Shaggy's facing n (0 right, 1 left,
+// 2 up, 3 down). When the player presses a direction, Shaggy first plays the turn animation towards it and that
+// bit is set; the turn then finishes even if the button is released, and the bit clears once he is on that
+// direction's walking animation. Room actor setup clears the byte.
+const uint8 kShaggyTurningRightMask = 0x01;
+const uint8 kShaggyTurningLeftMask = 0x02;
+const uint8 kShaggyTurningUpMask = 0x04;
+const uint8 kShaggyTurningDownMask = 0x08;
+const uint8 kShaggyTurningHorizontalMask = kShaggyTurningRightMask | kShaggyTurningLeftMask;
+const uint8 kShaggyTurningVerticalMask = kShaggyTurningUpMask | kShaggyTurningDownMask;
+
 // RuntimeState::progressStateBytes[0] bits used by the engine. Bits 0 and 5 to 7 are ordinary script progress.
 
 // Bit 1: the lower interface has been put away for a scripted sequence. Action 0x1D's interface save and the

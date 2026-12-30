@@ -419,15 +419,15 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 	}
 
 	if (noDirection) {
-		if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x02) != 0) {
+		if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningLeftMask) != 0) {
 			moveShaggyLeft(candidateX, stepMagnitude);
-		} else if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x01) != 0) {
+		} else if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningRightMask) != 0) {
 			moveShaggyRight(candidateX, stepMagnitude, maximumX);
 		} else {
 			uint32 verticalStep = stepMagnitude >> 1;
-			if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x04) != 0) {
+			if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningUpMask) != 0) {
 				moveShaggyUp(candidateY, verticalStep, maximumY, false);
-			} else if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x08) != 0) {
+			} else if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningDownMask) != 0) {
 				moveShaggyDown(candidateY, verticalStep, maximumY, false);
 			} else {
 				if ((_state.actorMovementFlags & kShaggyActorMask) != 0) {
@@ -443,9 +443,9 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 	} else if (_state.isButtonDown(ControllerButtons::Left)) {
 		moveShaggyLeft(candidateX, stepMagnitude);
 	} else {
-		if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x02) != 0 &&
+		if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningLeftMask) != 0 &&
 			_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
-			_state.shaggyActorWalkingAnimationLatchFlags &= 0xFD;
+			_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningLeftMask);
 		}
 
 		if (_state.isButtonDown(ControllerButtons::Right)) {
@@ -453,12 +453,12 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 		}
 	}
 
-	if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x01) != 0 &&
+	if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningRightMask) != 0 &&
 		_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
-		_state.shaggyActorWalkingAnimationLatchFlags &= 0xFE;
+		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningRightMask);
 	}
 
-	if ((_state.shaggyActorWalkingAnimationLatchFlags & 0x03) != 0) {
+	if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningHorizontalMask) != 0) {
 		return false;
 	}
 
@@ -489,7 +489,7 @@ void RoomActorUpdater::moveShaggyLeft(int &candidateX, uint32 stepMagnitude) {
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= 0xFD;
+		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningLeftMask);
 		movementMagnitude = stepMagnitude;
 	} else {
 		movementMagnitude = stepMagnitude >> 1;
@@ -497,7 +497,7 @@ void RoomActorUpdater::moveShaggyLeft(int &candidateX, uint32 stepMagnitude) {
 			_state.actorPositionIndices[kShaggyActorSlot], 1);
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= 0x02;
+			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningLeftMask;
 			return;
 		}
 	}
@@ -516,7 +516,7 @@ void RoomActorUpdater::moveShaggyRight(int &candidateX, uint32 stepMagnitude, in
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= 0xFE;
+		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningRightMask);
 		movementMagnitude = stepMagnitude;
 	} else {
 		movementMagnitude = stepMagnitude >> 1;
@@ -524,7 +524,7 @@ void RoomActorUpdater::moveShaggyRight(int &candidateX, uint32 stepMagnitude, in
 			_state.actorPositionIndices[kShaggyActorSlot], 0);
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= 0x01;
+			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningRightMask;
 			return;
 		}
 	}
@@ -543,14 +543,14 @@ bool RoomActorUpdater::moveShaggyUp(int &candidateY, uint32 movementMagnitude, i
 			return true;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= 0xF3;
+		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningVerticalMask);
 	} else {
 		int16 animationOffset = resolveShaggyWalkingAnimation(
 			_state.actorPositionIndices[kShaggyActorSlot], 2);
 		movementMagnitude >>= 1;
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= 0x04;
+			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningUpMask;
 			return false;
 		}
 	}
@@ -580,14 +580,14 @@ void RoomActorUpdater::moveShaggyDown(int &candidateY, uint32 movementMagnitude,
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= 0xF3;
+		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningVerticalMask);
 	} else {
 		int16 animationOffset = resolveShaggyWalkingAnimation(
 			_state.actorPositionIndices[kShaggyActorSlot], 3);
 		movementMagnitude >>= 1;
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= 0x08;
+			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningDownMask;
 			return;
 		}
 	}
