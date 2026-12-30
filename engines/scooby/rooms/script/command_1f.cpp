@@ -23,18 +23,14 @@
 
 #include "common/scummsys.h"
 
-// Owns command 0x1F's combined actor movement and path-completion wait.
+// Wait for actor to finish moving and animating
 
 namespace Scooby {
 
 void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x00004F70-0x00004F73: scan mode bypasses actor resolution and the complete wait loop.
 	if (mode != 0) {
-		// Ghidra 0x00004F74-0x00004F9F: identities one and two select actor bits zero and one; every other
-		// word retains the wrapped signed object-record offset, zero-extends byte +0x19, adds two, and uses
-		// the low three bits as the actor bit number.
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		int actorSlot;
 		if (objectId == 1) {
@@ -48,8 +44,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		while (true) {
-			// Ghidra 0x00004FA0-0x00004FAD: advance every stream at least once. An active selected movement
-			// bit takes the back edge immediately without consulting path state.
 			_actorAnimator.updateActorAnimationFrames();
 			if ((_state.actorMovementFlags & actorMask) != 0) {
 				if (!waitForRoomVerticalBlank()) {
@@ -59,8 +53,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 				continue;
 			}
 
-			// Ghidra 0x00004FAE-0x00004FB7: with movement clear, an active selected path bit takes the same
-			// back edge; only the distinct both-clear outcome exits.
 			if ((_state.actorPathActiveFlags & actorMask) == 0) {
 				break;
 			}
@@ -71,7 +63,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 		}
 	}
 
-	// Ghidra 0x00004FB8-0x00004FBD: every mode, identity, and wait outcome consumes four bytes.
 	_state.roomScriptCurrentOffset = commandOffset + 4;
 }
 

@@ -243,7 +243,7 @@ private:
 	// interactionMode: stable D7 interaction-mode snapshot retained by the scan dispatcher.
 	//
 	// Ghidra: executeRoomScriptCommand01 (0x0000246A).
-	void executeRoomScriptCommand01(int mode, int16 interactionMode);
+	void executeRoomScriptCommand01VerbBlockStart(int mode, int16 interactionMode);
 
 	static const uint8 kAlternateInteractionMask = 0x01;
 	static const uint8 kConditionEvaluationMask = 0x02;
@@ -448,7 +448,7 @@ private:
 	//
 	// Ghidra: executeRoomScriptCommand1A (0x00002626). The selector comparison is signed, and the disable
 	// transfer retains its exclusive end and word-width arithmetic.
-	void executeRoomScriptCommand1A(int mode);
+	void executeRoomScriptCommand1ASetupPaletteRotation(int mode);
 
 	// ---- Command 0x1C, implemented in command_1c.cpp ----
 
@@ -457,7 +457,7 @@ private:
 	//
 	// Ghidra: executeRoomScriptCommand1C (0x0000255E). Object-selected actors retain the signed low word of
 	// the native record offset and the fixed-position byte's unsigned modulo-eight bit.
-	void executeRoomScriptCommand1C(int mode);
+	void executeRoomScriptCommand1CTestIfActorIsMoving(int mode);
 
 	// ---- Command 0x1D, implemented in command_1d.cpp ----
 

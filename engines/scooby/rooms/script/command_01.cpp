@@ -21,14 +21,13 @@
 
 #include "scooby/rooms/script/command_executor.h"
 
-// Owns the conditional interaction scan and cursor control selected by room-script command 0x01.
+// Starts a verb block
 
 namespace Scooby {
 
-void RoomScriptCommandExecutor::executeRoomScriptCommand01(int mode, int16 interactionMode) {
+void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mode, int16 interactionMode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x0000246A-0x0000246D: execution mode bypasses every condition branch.
 	if (mode != 0) {
 		goto AdvanceCursor;
 	}

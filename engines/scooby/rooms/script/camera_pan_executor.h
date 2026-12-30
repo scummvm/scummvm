@@ -34,10 +34,6 @@
 namespace Scooby {
 class RoomScriptCameraPanExecutor {
 public:
-	// Binds the camera-pan actions to their shared state and asynchronous room-update boundary.
-	// state: shared camera, room-behavior, and transition state.
-	// actorAnimator: owner of the recovered animation update called while a pan remains active.
-	// waitForRoomVerticalBlank: callback-aware clocked frame whose scrolling owner advances the pan.
 	RoomScriptCameraPanExecutor(RuntimeState &state, RoomActorAnimator &actorAnimator,
 								Common::Functor0<bool> &waitForRoomVerticalBlank)
 		: _state(state), _actorAnimator(actorAnimator),
@@ -45,25 +41,15 @@ public:
 	}
 
 	// Locks the current camera origin by disabling automatic following.
-	//
-	// Ghidra: executeRoomScriptAction0D (0x00004482).
 	void scriptAction0DLockCamera();
 
 	// Restores automatic horizontal and vertical camera following.
-	//
-	// Ghidra: executeRoomScriptAction0E (0x0000448C).
 	void scriptAction0EUnlockCamera();
 
 	// Locks automatic following and pans the camera to the room's right edge.
-	//
-	// Ghidra: executeRoomScriptAction0F (0x000043C0). The installed room callback retains
-	// UpdateScrollingAndStreamTiles as the owner that advances the pan and clears its active flag.
 	void scriptAction0FCameraPanRight();
 
 	// Locks automatic following and pans the camera to the room's left edge.
-	//
-	// Ghidra: executeRoomScriptAction10 (0x00004428). The installed room callback retains
-	// UpdateScrollingAndStreamTiles as the owner that advances the pan and clears its active flag.
 	void scriptAction10CameraPanLeft();
 
 private:

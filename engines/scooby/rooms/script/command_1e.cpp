@@ -23,30 +23,22 @@
 
 #include "scooby/rooms/actor_facing_animation.h"
 
-// Owns command 0x1E's actor-position transition selection and optional hold wait.
+// turn actor to face another position
 
 namespace Scooby {
 
 void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x0000268E-0x00002691: scan mode bypasses every selector, position, animation, and wait effect.
 	if (mode != 0) {
-		// Ghidra 0x00002692-0x000026A3: clear selector bit fifteen only for actor selection, retain the
-		// original sign for the independent wait branch, and preserve the signed next-position word.
 		uint16 selector = _rom.readUInt16(commandOffset + 2);
 		int16 nextPositionIndex = _rom.readInt16(commandOffset + 4);
 		if ((selector & 0x7FFF) == 1) {
-			// Ghidra 0x000026A4-0x000026C5: slot zero writes its new position before selecting the row-major
-			// lead matrix entry from the prior and next signed words.
 			int16 previousPositionIndex = _state.actorPositionIndices[kShaggyActorSlot];
 			_state.actorPositionIndices[kShaggyActorSlot] = nextPositionIndex;
 			_state.actorAnimationOffsets[kShaggyActorSlot] =
 				resolveShaggyTurnAnimation(previousPositionIndex, nextPositionIndex);
 
-			// Ghidra 0x000026C6-0x000026E5: slot zero always requests restart. A negative selector also
-			// advances all animation streams at least once until hold bit zero is set; nonnegative selectors
-			// retain the immediate exit.
 			_state.actorAnimationRestartFlags |= kShaggyActorMask;
 			if (static_cast<int16>(selector) < 0) {
 				while (true) {
@@ -61,17 +53,12 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 				}
 			}
 		} else {
-			// Ghidra 0x000026E6-0x00002707: every other masked selector chooses slot one, writes its new
-			// position, and selects the row-major companion matrix entry from the prior and next words.
 			int16 previousPositionIndex = _state.actorPositionIndices[kScoobyActorSlot];
 			_state.actorPositionIndices[kScoobyActorSlot] = nextPositionIndex;
 			_state.actorAnimationOffsets[kScoobyActorSlot] =
 				resolveScoobyTurnAnimation(
 					previousPositionIndex, nextPositionIndex);
 
-			// Ghidra 0x00002708-0x0000272B: nonnegative selectors exit without requesting a slot-one restart.
-			// Negative selectors set it, advance animation at least once until hold bit one is set, then
-			// retain the native final rewrite of the preserved next-position word.
 			if (static_cast<int16>(selector) < 0) {
 				_state.actorAnimationRestartFlags |= kScoobyActorMask;
 				while (true) {
@@ -89,7 +76,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 		}
 	}
 
-	// Ghidra 0x0000272C-0x00002731: every mode, actor, sign, and hold outcome consumes six bytes.
 	_state.roomScriptCurrentOffset = commandOffset + 6;
 }
 

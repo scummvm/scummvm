@@ -23,21 +23,16 @@
 
 #include "common/scummsys.h"
 
-// Owns command 0x1D's actor-animation hold projection into episode progress state.
+// checks if actor animation is holding and if so then sets bit 3 on progress byte 0
 
 namespace Scooby {
 
 void RoomScriptCommandExecutor::executeRoomScriptCommand1D(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x00002510-0x00002513: scan mode skips all progress, identity, and hold-state effects.
 	if (mode != 0) {
-		// Ghidra 0x00002514-0x0000251B: execution clears the projected progress bit before selection.
 		_state.progressStateBytes[0] &= 0xF7;
 
-		// Ghidra 0x0000251C-0x00002545: identities one and two select actor bits zero and one; every other
-		// word retains the wrapped signed object-record offset, zero-extends byte +0x19, adds two, and uses
-		// the low three bits as the actor bit number.
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		int actorSlot;
 		if (objectId == 1) {
@@ -49,15 +44,12 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1D(int mode) {
 			actorSlot = (static_cast<uint8>(roomObject.fixedPositionIndex) + 2) & 0x07;
 		}
 
-		// Ghidra 0x00002546-0x00002557: both hold-bit outcomes remain explicit; only an active selected actor
-		// restores progress byte-zero bit three.
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		if ((_state.actorAnimationHoldFlags & actorMask) != 0) {
 			_state.progressStateBytes[0] |= 0x08;
 		}
 	}
 
-	// Ghidra 0x00002558-0x0000255D: every mode and identity branch consumes the four-byte command.
 	_state.roomScriptCurrentOffset = commandOffset + 4;
 }
 } // namespace Scooby

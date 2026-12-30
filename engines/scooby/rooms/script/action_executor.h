@@ -47,32 +47,12 @@
 #include "scooby/rooms/vblank/handler.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Owns the executable nested room-script action mapping and its recovered function boundaries.
-//
-// Ghidra g_apRoomScriptActionHandlers at ROM 0x00002EB4-0x00002FAB contains 62 pointer entries. The switch
-// in execute() preserves all indices, the shared target selected by 0x05 and 0x0C, and the existing
-// FinishRoomStartup owner at 0x1C.
+// Script Action handler
 
 namespace Scooby {
 
 class RoomScriptActionExecutor {
 public:
-	// Builds the exact recovered action-index mapping once for this runtime session.
-	// rom: verified cartridge containing authored room-action assets.
-	// scene: logical tile scene receiving nested action presentation updates.
-	// state: shared runtime flags mutated by nested actions.
-	// collisionProbe: shared owner of decoded room collision queries.
-	// random: shared deterministic sequence advanced by random selections and duel impacts.
-	// presenter: shared retrace and palette-transition owner used by dedicated actions.
-	// actorAnimator: owner of the recovered actor-animation update called by action handlers.
-	// roomVBlank: owner of the installed room callback that advances state during busy waits.
-	// presentRoom: canonical room-presentation owner called by Action02.
-	// interactions: owner of the automatic-interaction update called by Action04 and the
-	//     interaction-display refresh called by Action05.
-	// roomInterfaceTransitions: owner of Ghidra FinishRoomStartup at 0x00004862 (action 0x1C, also called
-	//     directly during room startup) and of the transition selected by action-table index 0x1D.
-	// tileStreamer: owner of room-plane restoration called by Action05.
-	// restartApplication: managed owner of Ghidra RestartApplication.
 	RoomScriptActionExecutor(const ScoobyDooRom &rom, TileScene &scene,
 							 RuntimeState &state,
 							 const RoomCollisionProbe &collisionProbe, DeterministicRandom &random,
@@ -85,9 +65,6 @@ public:
 							 RoomTileStreamer &tileStreamer,
 							 Common::Functor1<const Common::Functor0<void> *, bool> &restartApplication);
 
-	// Dispatches one nested action through its original table index.
-	// action: unsigned action word read from the current command record.
-	// Returns the managed handover from an original non-returning action, otherwise no value.
 	Optional<SessionExit> execute(uint16 action);
 
 private:
@@ -125,11 +102,11 @@ private:
 	void executeRoomScriptAction2FQueueTalkInteration();
 	void executeRoomScriptAction30StopIdleAnim();
 	void executeRoomScriptAction31AllowIdleAnim();
-	void executeRoomScriptAction33();
-	void executeRoomScriptAction34();
-	void executeRoomScriptAction35();
-	void executeRoomScriptAction36();
-	void executeRoomScriptAction37();
+	void executeRoomScriptAction33StartDirectTilePatching();
+	void executeRoomScriptAction34StopDirectTilePatching();
+	void executeRoomScriptAction35ClimbIntoMineCart();
+	void executeRoomScriptAction36UnfreezeScooby();
+	void executeRoomScriptAction37MineCartReturnUnused();
 	void executeRoomScriptAction38();
 	void executeRoomScriptAction39();
 	void executeRoomScriptAction3A();

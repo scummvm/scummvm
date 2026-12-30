@@ -63,7 +63,7 @@ Optional<SessionExit> RoomScriptCommandExecutor::execute(uint16 command, int mod
 		scriptCommand00NoOp(mode);
 		break;
 	case 0x01:
-		executeRoomScriptCommand01(mode, _interactionModeSnapshot);
+		executeRoomScriptCommand01VerbBlockStart(mode, _interactionModeSnapshot);
 		break;
 	case 0x02:
 		scriptCommand02AddPlayerChoiceInteractionLine(mode);
@@ -139,10 +139,10 @@ Optional<SessionExit> RoomScriptCommandExecutor::execute(uint16 command, int mod
 		scriptCommand19ShowActor(mode);
 		break;
 	case 0x1A:
-		executeRoomScriptCommand1A(mode);
+		executeRoomScriptCommand1ASetupPaletteRotation(mode);
 		break;
 	case 0x1C:
-		executeRoomScriptCommand1C(mode);
+		executeRoomScriptCommand1CTestIfActorIsMoving(mode);
 		break;
 	case 0x1D:
 		executeRoomScriptCommand1D(mode);

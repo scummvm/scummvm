@@ -25,25 +25,19 @@
 
 #include "scooby/common/span_utils.h"
 
-// Owns command 0x1A's animated palette-range configuration and publication.
+// Setup palette cycling effect
 
 namespace Scooby {
 
-void RoomScriptCommandExecutor::executeRoomScriptCommand1A(int mode) {
+void RoomScriptCommandExecutor::executeRoomScriptCommand1ASetupPaletteRotation(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x00002626-0x00002629: scan mode skips every selector, configuration, and palette effect.
 	if (mode != 0) {
-		// Ghidra 0x0000262A-0x00002635: the signed comparison skips only selectors greater than four; negative
-		// selectors retain the native disable or configuration path without a lower-bound guard.
 		int16 rangeIndex = _rom.readInt16(commandOffset + 2);
 		if (rangeIndex <= 4) {
 			int16 interval = _rom.readInt16(commandOffset + 8);
 			uint8 rangeMask = static_cast<uint8>(1 << (rangeIndex & 0x07));
 			if (interval < 0) {
-				// Ghidra 0x00002636-0x0000265F: disable the modulo-eight selector bit, retain the doubled-word
-				// source offset and unsigned end-minus-start count, and replace CRAM DMA with publication of
-				// the same logical target-palette slice.
 				_state.animatedPaletteRangeFlags &= static_cast<uint8>(~rangeMask);
 				uint16 startIndex = _rom.readUInt16(commandOffset + 4);
 				int16 paletteIndexShifted = static_cast<int16>(startIndex << 1);
@@ -55,8 +49,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1A(int mode) {
 													  static_cast<size_t>(colorCount)),
 										   paletteIndex);
 			} else {
-				// Ghidra 0x00002660-0x00002687: write the selected start and end, initialize the live
-				// countdown before its identical reload interval, then enable the bit after every field.
 				_state.animatedPaletteRangeStartIndices[static_cast<size_t>(rangeIndex)] =
 					_rom.readUInt16(commandOffset + 4);
 				_state.animatedPaletteRangeEndIndices[static_cast<size_t>(rangeIndex)] =
@@ -68,7 +60,6 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1A(int mode) {
 		}
 	}
 
-	// Ghidra 0x00002688-0x0000268D: every native mode, selector, and control branch consumes ten bytes.
 	_state.roomScriptCurrentOffset = commandOffset + 10;
 }
 } // namespace Scooby
