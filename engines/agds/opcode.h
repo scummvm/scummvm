@@ -217,7 +217,7 @@ enum Opcode : uint16 {
 	kGetObjectPictureHeight = 196,
 	kSetRotation = 197,
 	kLoadPicture = 198,
-	kStub199 = 199,
+	kFreePicture = 199,
 	kSetTileIndex = 200,
 	kSetThrowHandler = 201,
 	kSetUseOnHandler = 202,
@@ -484,7 +484,7 @@ enum Opcode : uint16 {
 	OP(kGetObjectPictureHeight, getObjectPictureHeight)                                 \
 	OP(kLoadPicture, loadPicture)                                                       \
 	OP(kSetRotation, setRotation)                                                       \
-	OP(kStub199, stub199)                                                               \
+	OP(kFreePicture, freePicture)                                                       \
 	OP(kSetSampleVolumeAndPan, setSampleVolumeAndPan)                                   \
 	OP(kAddSampleToSoundGroup, addSampleToSoundGroup)                                   \
 	OP(kClearSoundGroup, clearSoundGroup)                                               \

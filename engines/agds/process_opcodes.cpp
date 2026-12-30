@@ -1066,9 +1066,9 @@ void Process::setRotation() {
 		warning("setRotation: object: %s not found in scene", objectName.c_str());
 }
 
-void Process::stub199() {
+void Process::freePicture() {
 	int value = pop();
-	debug("stub199: (free cached surface?) %d", value);
+	debug("freePicture: %d stub", value);
 }
 
 void Process::setTileIndex() {
