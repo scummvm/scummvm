@@ -78,6 +78,7 @@ public:
 
 	int add(const Common::String &name);
 	int add(const ObjectPtr &object);
+	void update(const ObjectPtr &object);
 	bool remove(const Common::String &name);
 	void removeGaps();
 

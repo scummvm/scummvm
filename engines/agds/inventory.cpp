@@ -124,6 +124,13 @@ int Inventory::add(const ObjectPtr &object) {
 	error("inventory overflow");
 }
 
+void Inventory::update(const ObjectPtr &object) {
+	for (auto &entry : _entries) {
+		if (entry.hasObject && entry.name == object->getName())
+			entry.object = object;
+	}
+}
+
 bool Inventory::remove(const Common::String &name) {
 	bool removed = false;
 	for (uint i = 0; i < _entries.size(); ++i) {

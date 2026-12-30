@@ -220,6 +220,8 @@ void AGDSEngine::runObject(const ObjectPtr &object) {
 	if (_currentScreen) {
 		object->addRef();
 		if (_currentScreen->add(object)) {
+			// an inventory screen loads a new copy of the object, clicks must not get the old one
+			_inventory.update(object);
 			runProcess(object);
 
 			auto it = _objectPatches.find(object->getName());
