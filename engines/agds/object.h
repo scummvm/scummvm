@@ -306,7 +306,7 @@ public:
 
 	uint getTrapHandler() const { return _trapHandler; }
 
-	void paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point pos) const;
+	void paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point origin) const;
 
 	void moveTo(Common::Point pos);
 

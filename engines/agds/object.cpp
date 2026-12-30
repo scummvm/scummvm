@@ -259,7 +259,8 @@ bool Object::pointIn(Common::Point pos) {
 	return pointInRegion(pos);
 }
 
-void Object::paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point pos) const {
+void Object::paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point origin) const {
+	auto pos = origin;
 	auto picture = getPicture();
 	if (picture) {
 		Common::Point dst = pos + getPosition();
@@ -286,11 +287,21 @@ void Object::paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Po
 	}
 
 	if (engine.showHints() && engine.userEnabled() && !_title.empty()) {
-		pos += _region ? _pos + _region->center : _pos;
-		int w = backbuffer.w - pos.x;
+		// regions from generateRegion are relative to the object, so prefer the picture
+		auto hint = origin;
+		if (picture) {
+			Common::Rect bounds = _srcRect.isEmpty() ? picture->getBounds() : _srcRect;
+			hint += getPosition() + Common::Point(bounds.width() / 2, bounds.height() / 2);
+		} else if (_region)
+			hint += _region->center + _regionOffset;
+		else
+			hint += _pos;
+
+		int w = backbuffer.w - hint.x;
 		auto font = engine.getFont(engine.getSystemVariable("tell_font")->getInteger());
-		pos.x -= font->getStringWidth(_title) / 2;
-		font->drawString(&backbuffer, _title, pos.x, pos.y, w, 0);
+		hint.x -= font->getStringWidth(_title) / 2;
+		hint.y -= font->getFontHeight() / 2;
+		font->drawString(&backbuffer, _title, hint.x, hint.y, w, 0);
 	}
 }
 
