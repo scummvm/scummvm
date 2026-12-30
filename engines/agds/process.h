@@ -88,6 +88,7 @@ private:
 private:
 	void debug(const char *str, ...);
 	void error(const char *str, ...);
+	void warnStub(const char *str, ...);
 
 	void push(bool);
 

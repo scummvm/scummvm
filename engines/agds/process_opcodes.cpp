@@ -727,7 +727,7 @@ void Process::setPeriodic() {
 
 void Process::stub102() {
 	Common::String name = popString();
-	debug("stub102: load picture? %s", name.c_str());
+	warnStub("stub102: load picture? %s", name.c_str());
 }
 
 void Process::setPhaseVarControlledFlag() {
@@ -949,7 +949,7 @@ void Process::saveGame() {
 void Process::getSaveGameName() {
 	int flag = pop();
 	int saveSlot = pop();
-	debug("getSaveGameName stub %d %d", saveSlot, flag);
+	debug("getSaveGameName %d %d stub - using default name", saveSlot, flag);
 	push((int32)1);
 	suspendIfPassive();
 }
@@ -1010,11 +1010,11 @@ void Process::setSampleType() {
 }
 
 void Process::stub173() {
-	debug("stub173: remove currentCursor");
+	warnStub("stub173: remove currentCursor");
 }
 
 void Process::stub174() {
-	debug("stub174: set mouse relative mode");
+	warnStub("stub174: set mouse relative mode");
 }
 
 void Process::objectIgnoreRegion() {
@@ -1287,7 +1287,7 @@ void Process::startNewGame() {
 }
 
 void Process::clearScreen() {
-	debug("clearScreen");
+	debug("clearScreen stub");
 }
 
 void Process::moveScreenObject() {
@@ -1368,50 +1368,50 @@ void Process::endFilm() {
 
 void Process::stub103() {
 	Common::String name = popString();
-	debug("stub103: load palette %s", name.c_str());
+	warnStub("stub103: load palette %s", name.c_str());
 }
 
 void Process::stub104() {
-	debug("stub104");
+	warnStub("stub104");
 }
 
 void Process::stub107() {
-	debug("stub107");
+	warnStub("stub107");
 }
 
 void Process::stub113() {
 	int arg = pop();
-	debug("stub113 %d", arg);
+	warnStub("stub113 %d", arg);
 }
 
 void Process::stub114() {
-	debug("stub114");
+	warnStub("stub114");
 }
 
 void Process::stub115() {
-	debug("stub115");
+	warnStub("stub115");
 }
 
 void Process::stub116() {
-	debug("stub116");
+	warnStub("stub116");
 }
 
 void Process::stub181() {
-	debug("stub181");
+	warnStub("stub181");
 }
 
 void Process::stub210(uint16 size) {
-	debug("stub210 [handler], %u instructions", size);
+	warnStub("stub210 [handler], %u instructions", size);
 	_ip += size;
 }
 
 void Process::stub211(uint16 size) {
-	debug("stub211 [handler], %u instructions", size);
+	warnStub("stub211 [handler], %u instructions", size);
 	_ip += size;
 }
 
 void Process::stub213() {
-	debug("stub213: test character movement");
+	warnStub("stub213: test character movement");
 }
 
 void Process::setScreenFade() {
@@ -1426,17 +1426,17 @@ void Process::setScreenFade() {
 void Process::stub232() {
 	int value = pop();
 	Common::String name = popString();
-	debug("stub232: scene filter %s %d", name.c_str(), value);
+	warnStub("stub232: scene filter %s %d", name.c_str(), value);
 }
 
 void Process::stub239() {
 	Common::String name = popText();
-	debug("stub239: load picture from screen %s", name.c_str());
+	warnStub("stub239: load picture from screen %s", name.c_str());
 }
 
 void Process::stub243() {
 	Common::String name = popString();
-	debug("stub243: %s", name.c_str());
+	warnStub("stub243: %s", name.c_str());
 }
 
 void Process::setStepVolume() {
@@ -1450,106 +1450,106 @@ void Process::setStepVolume() {
 
 void Process::stub241() {
 	auto color = popColor();
-	debug("stub241 #%08x", color);
+	warnStub("stub241 #%08x", color);
 }
 
 void Process::stub276() {
 	auto color = popColor();
-	debug("stub276 #%08x", color);
+	warnStub("stub276 #%08x", color);
 }
 
 void Process::stub275() {
 	auto x = pop();
-	debug("stub275: %d", x);
+	warnStub("stub275: %d", x);
 }
 
 void Process::setCamera() {
 	auto lens = pop();
 	auto unk = pop();
 	auto camera = pop();
-	debug("setCamera %d %d %d", camera, unk, lens);
+	warnStub("setCamera %d %d %d", camera, unk, lens);
 }
 
 void Process::setFog() {
 	auto unk2 = pop();
 	auto unk1 = pop();
-	debug("setFog %d %d: stub", unk1, unk2);
+	warnStub("setFog %d %d", unk1, unk2);
 }
 
 void Process::stub251() {
 	auto arg3 = popString();
 	auto arg2 = popString();
 	auto arg1 = popString();
-	debug("stub251 %s %s %s", arg1.c_str(), arg2.c_str(), arg3.c_str());
+	warnStub("stub251 %s %s %s", arg1.c_str(), arg2.c_str(), arg3.c_str());
 }
 
 void Process::stub257() {
 	auto arg2 = pop();
 	auto arg1 = pop();
-	debug("stub257 %d %d", arg1, arg2);
+	warnStub("stub257 %d %d", arg1, arg2);
 }
 
 void Process::stub258() {
 	auto arg = pop();
-	debug("stub258 %d - rotation?", arg);
+	warnStub("stub258 %d - rotation?", arg);
 }
 
 void Process::stub264() {
 	auto color = popColor();
-	debug("stub264: %08x", color);
+	warnStub("stub264: %08x", color);
 }
 
 void Process::stub265() {
 	auto color = popColor();
-	debug("stub265: %08x", color);
+	warnStub("stub265: %08x", color);
 }
 
 void Process::stub266() {
 	auto color = popColor();
-	debug("stub265: %08x", color);
+	warnStub("stub266: %08x", color);
 }
 
 void Process::stub267() {
 	auto color = popColor();
-	debug("stub267: %08x", color);
+	warnStub("stub267: %08x", color);
 }
 
 void Process::stub278() {
 	auto arg = popString();
-	debug("stub278 %s", arg.c_str());
+	warnStub("stub278 %s", arg.c_str());
 }
 
 void Process::stub279() {
 	auto arg = popString();
-	debug("stub279 %s", arg.c_str());
+	warnStub("stub279 %s", arg.c_str());
 }
 
 void Process::stub280() {
 	auto arg2 = pop();
 	auto arg1 = popString();
-	debug("stub280 %s %d", arg1.c_str(), arg2);
+	warnStub("stub280 %s %d", arg1.c_str(), arg2);
 }
 
 void Process::stub284() {
-	debug("stub284");
+	warnStub("stub284");
 }
 
 void Process::characterStub253() {
 	auto arg3 = pop();
 	auto arg2 = popString();
 	auto arg1 = popString();
-	debug("characterStub253: %s %s %d", arg1.c_str(), arg2.c_str(), arg3);
+	warnStub("characterStub253: %s %s %d", arg1.c_str(), arg2.c_str(), arg3);
 }
 
 void Process::stub291() {
 	auto arg = popString();
-	debug("stub291: %s @ignore @ignore", arg.c_str());
+	warnStub("stub291: %s @ignore @ignore", arg.c_str());
 }
 
 void Process::stub292() {
 	auto arg2 = popString();
 	auto arg1 = popString();
-	debug("stub292: %s %s", arg1.c_str(), arg2.c_str());
+	warnStub("stub292: %s %s", arg1.c_str(), arg2.c_str());
 }
 
 void Process::loadDialog() {
@@ -1770,7 +1770,7 @@ void Process::onCharacterTrap(uint16 size) {
 }
 
 void Process::onObjectBD(uint16 size) {
-	debug("onObject(+BD) [handler] stub, %u instructions, ip: 0x%04x", size, _ip);
+	warnStub("onObject(+BD) [handler], %u instructions, ip: 0x%04x", size, _ip);
 	_object->setHandlerBD(_ip);
 	_ip += size;
 }

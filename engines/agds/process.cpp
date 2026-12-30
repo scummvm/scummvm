@@ -58,6 +58,21 @@ void Process::debug(const char *str, ...) {
 }
 
 // fixme: remove copy-paste
+void Process::warnStub(const char *str, ...) {
+	va_list va;
+	va_start(va, str);
+
+	Common::String format = Common::String::format("WARNING: %s %04x[%u]: unimplemented: %s", _object->getName().c_str(), _lastIp, _stack.size(), str);
+	Common::String buf = Common::String::vformat(format.c_str(), va);
+
+	buf += '\n';
+
+	if (g_system)
+		g_system->logMessage(LogMessageType::kWarning, buf.c_str());
+
+	va_end(va);
+}
+
 void Process::error(const char *str, ...) {
 	va_list va;
 	va_start(va, str);
