@@ -678,6 +678,21 @@ static const ADGameDescription gameDescriptions[] = {
 	NANCY_ENTRY_LF("nancy15", "68a88d2f43d2da0e883ba454f76e3b3d", 13598320, Common::EN_ANY, ADGF_DEMO | ADGF_TESTING, NANCY_GUIOPTIONS), // Steam demo, MD5 by tunnelsociety from bug #17348
 	NANCY_COMMON_ENTRY_TESTING("nancy16", "4014eba84276281456cdba1fa9c03389", 45713842), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING_L("nancy16", "20a2ae279d8e846d5ab11b82ff94a75f", 86862652, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17571
+	{ // MD5 by bluegr
+		"nancy16", nullptr,
+		{
+			{ "data1.hdr", 0, "c01cf0a5f1156e0095e9276b263c44ee", 510756 },
+			{ "data1.cab", 0, "77878bbbe34cc14d9687427ba03d41ed", 11505469 },
+			{ "data2.cab", 0, "26f073d8e6144eebef5091e787f652f9", 452055040 },
+			{ "data3.cab", 0, "a4d102a00f7323d4412f4610478d9459", 530835851 },
+			{ "is:data1.cab:ciftree.dat", 0, "A:20a2ae279d8e846d5ab11b82ff94a75f", 86862652 },
+			AD_LISTEND
+		},
+		Common::RU_RUS,
+		Common::kPlatformWindows,
+		ADGF_TESTING | ADGF_DROPPLATFORM,
+		NANCY_GUIOPTIONS
+	},
 	{ // MD5 by eientei95
 		"nancy16", nullptr,
 		AD_ENTRY1s("ciftree.dat", "dcc8ab339061dbd855ff158548543dcc", 1257169),
@@ -695,6 +710,21 @@ static const ADGameDescription gameDescriptions[] = {
 	NANCY_ENTRY_LF("nancy18", "f414a802b64d3a9e28ba8e69e953a2b8", 8393635, Common::EN_ANY, ADGF_DEMO | ADGF_TESTING, NANCY_GUIOPTIONS), // Steam demo, MD5 by tunnelsociety from bug #17383
 	NANCY_COMMON_ENTRY_TESTING("nancy19", "e1d50b6fc3b72335863a45fdaf6f3da7", 53613856), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING_L("nancy19", "e1d50b6fc3b72335863a45fdaf6f3da7", 52736088, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17574
+	{ // MD5 by bluegr
+		"nancy19", nullptr,
+		{
+			{ "data1.hdr", 0, "d7d10c308fc6f99f512bbfd28cb4d245", 368251 },
+			{ "data1.cab", 0, "93a5c01818e093c75b2132f4c961b056", 14402375 },
+			{ "data2.cab", 0, "16e26adbd64187f631960a79e46865b0", 449298432 },
+			{ "data3.cab", 0, "ef2aef2f1d1bce7bd47a415444cfc1b7", 531510746 },
+			{ "is:data1.cab:ciftree.dat", 0, "A:e1d50b6fc3b72335863a45fdaf6f3da7", 52736088 },
+			AD_LISTEND
+		},
+		Common::RU_RUS,
+		Common::kPlatformWindows,
+		ADGF_TESTING | ADGF_DROPPLATFORM,
+		NANCY_GUIOPTIONS
+	},
 	NANCY_COMMON_ENTRY_TESTING("nancydossier1", "a5b3d086cbb73a7dbaefcff8a35461d5", 114106816), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING("nancy20", "02d56eb098f317a02ed9a675f40a4468", 91315479), // MD5 by bluegr
 	NANCY_COMMON_ENTRY_TESTING_L("nancy20", "fe867586426f003ea8b9868eb61b2650", 92269667, Common::RU_RUS), // MD5 by BacchusEmperor from bug #17575
