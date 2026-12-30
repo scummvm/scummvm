@@ -103,6 +103,10 @@ AweEngine::AweEngine(OSystem *syst, const Awe::AweGameDescription *gameDesc)
 AweEngine::~AweEngine() {
 }
 
+bool AweEngine::hasFeature(EngineFeature f) const {
+	return f == kSupportsReturnToLauncher;
+}
+
 Common::Error AweEngine::run() {
 	// Setup mixer
 	if (!_mixer->isReady()) {
