@@ -90,8 +90,10 @@ bool PCXDecoder::loadStream(Common::SeekableReadStream &stream) {
 		_palette.set(i, r, g, b);
 	}
 
-	if (stream.readByte() != 0)	// reserved, should be set to 0
-		return false;
+	// Reserved, should be set to 0. Older format versions stored the video mode here,
+	// version 5 readers ignore it, and some game files do have it set, so don't reject them.
+	// https://jacobfilipp.com/DrDobbs/articles/CUJ/1991/9108/ashdown/ashdown.htm
+	stream.skip(1);
 
 	byte nPlanes = stream.readByte();
 	uint16 bytesPerLine = stream.readUint16LE();
