@@ -643,12 +643,19 @@ bool iOS7_fetchEvent(InternalEvent *event) {
 	[_menuButton setFrame:CGRectMake(self.frame.size.width - _menuButton.imageView.image.size.width - margin, _toggleTouchModeButton.imageView.image.size.height + margin, _menuButton.imageView.image.size.width, _menuButton.imageView.image.size.height)];
 
 	[self addEvent:InternalEvent(kInputOrientationChanged, screenOrientation, 0)];
-	if (UIInterfaceOrientationIsLandscape(orientation)) {
-		[self hideKeyboard];
-	} else {
-		// Automatically open the keyboard if changing orientation in a game
-		if ([self isInGame])
+
+	if ([self isInGame]) {
+		if (UIInterfaceOrientationIsLandscape(orientation)) {
+			[self hideKeyboard];
+		} else {
+			// Automatically open the keyboard if changing orientation to portrait when in a game
 			[self showKeyboard];
+		}
+	} else if ([_keyboardView isKeyboardShown]) {
+		// If keyboard is shown when rotating the device, toggle the keyboard to update the
+		// game screen size accordingly.
+		[self hideKeyboard];
+		[self showKeyboard];
 	}
 }
 #endif
