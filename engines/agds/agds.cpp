@@ -391,15 +391,6 @@ void AGDSEngine::saveScreenPatch() {
 
 void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadingType, bool savePatch) {
 	debug("loadScreen %s [type: %d, save patch: %d, previous: %s]", name.c_str(), static_cast<int>(loadingType), savePatch, _currentScreenName.c_str());
-	if (savePatch)
-		saveScreenPatch();
-
-	if (_currentCharacter) {
-		_currentCharacter->reset();
-		if (_currentCharacter->visible() && loadingType != ScreenLoadingType::Normal)
-			_currentCharacter->visible(false);
-	}
-
 	resetCurrentInventoryObject();
 	{
 		const int userEnabled = _userEnabled;
@@ -408,6 +399,15 @@ void AGDSEngine::loadScreen(const Common::String &name, ScreenLoadingType loadin
 		_mouseMap.hideAll(this);
 		_inventory.visible(false);
 		_userEnabled = userEnabled;
+	}
+
+	if (savePatch)
+		saveScreenPatch();
+
+	if (_currentCharacter) {
+		_currentCharacter->reset();
+		if (_currentCharacter->visible() && loadingType != ScreenLoadingType::Normal)
+			_currentCharacter->visible(false);
 	}
 
 	auto previousScreenName = _currentScreenName;
