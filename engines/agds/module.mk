@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	dialog.o \
 	font.o \
 	inventory.o \
+	light.o \
 	metaengine.o \
 	mjpgPlayer.o \
 	mouseMap.o \

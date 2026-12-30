@@ -22,6 +22,7 @@
 #ifndef OBJECT_H
 #define OBJECT_H
 
+#include "agds/light.h"
 #include "agds/walkSounds.h"
 #include "common/array.h"
 #include "common/hash-str.h"
@@ -73,6 +74,7 @@ private:
 	RegionPtr _region;
 	RegionPtr _trapRegion;
 	Common::Rect _rainArea;
+	Light _light;
 	AnimationPtr _animation;
 	AnimationPtr _mouseCursor;
 	Common::Point _pos, _animationPos, _offset;
@@ -306,6 +308,13 @@ public:
 	RegionPtr getTrapRegion() const { return _trapRegion; }
 
 	uint getTrapHandler() const { return _trapHandler; }
+
+	void light(const Light &light) {
+		_light = light;
+	}
+	const Light &light() const {
+		return _light;
+	}
 
 	void rainArea(const Common::Rect &area) {
 		_rainArea = area;

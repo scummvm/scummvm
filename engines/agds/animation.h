@@ -179,7 +179,10 @@ public:
 	void onScreen(bool onScreen);
 
 	bool load(Common::SeekableReadStream *stream, const Common::String &fname);
-	void paint(Graphics::Surface &backbuffer, Common::Point dst, Graphics::ManagedSurface *mask = nullptr, int maskAlpha = 0) const;
+
+	Graphics::ManagedSurface *currentFrame() const;
+	// replacement is painted instead of the current frame
+	void paint(Graphics::Surface &backbuffer, Common::Point dst, Graphics::ManagedSurface *mask = nullptr, int maskAlpha = 0, Graphics::ManagedSurface *replacement = nullptr) const;
 	uint width() const;
 	uint height() const;
 	uint visibleHeight() const {

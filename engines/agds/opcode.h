@@ -249,7 +249,7 @@ enum Opcode : uint16 {
 	kMoveCharacterNoUserMove = 228,
 	kOnKey = 229,
 	kSetScreenFade = 230,
-	kStub231 = 231,
+	kSetCharacterLight = 231,
 	kStub232 = 232,
 	kObjectFreePictureAndAnimation = 233,
 	kGetSampleVolume = 234,
@@ -513,7 +513,7 @@ enum Opcode : uint16 {
 	OP(kMoveCharacterNoUserMove, moveCharacterNoUserMove)                               \
 	OP_U(kOnKey, onKey)                                                                 \
 	OP(kGetSampleVolume, getSampleVolume)                                               \
-	OP(kStub231, stub231)                                                               \
+	OP(kSetCharacterLight, setCharacterLight)                                           \
 	OP(kObjectFreePictureAndAnimation, objectFreePictureAndAnimation)                   \
 	OP(kFadeScreen, fadeScreen)                                                         \
 	OP(kUserEnabled, userEnabled)                                                       \

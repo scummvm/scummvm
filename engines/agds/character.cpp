@@ -1258,7 +1258,31 @@ void Character::paint(Graphics::Surface &backbuffer, Common::Point pos) const {
 			fogAlpha = 255;
 		}
 	}
-	_animation->paint(backbuffer, pos, _fog.get(), fogAlpha);
+	Graphics::ManagedSurface lit;
+	const bool isLit = applyLights(lit);
+	_animation->paint(backbuffer, pos, _fog.get(), fogAlpha, isLit ? &lit : nullptr);
+}
+
+bool Character::applyLights(Graphics::ManagedSurface &lit) const {
+	auto screen = _engine->getCurrentScreen();
+	auto frame = _animation->currentFrame();
+	if (!screen || !frame)
+		return false;
+
+	const int characterZ = z();
+	bool applied = false;
+	for (const auto &object : screen->children()) {
+		const Light &light = object->light();
+		if (!object->alive() || !light.affects(characterZ))
+			continue;
+
+		if (!applied) {
+			lit.copyFrom(*frame);
+			applied = true;
+		}
+		light.apply(lit, _pos, characterZ, object->region().get());
+	}
+	return applied;
 }
 
 int Character::z() const {

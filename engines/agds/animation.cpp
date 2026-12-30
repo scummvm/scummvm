@@ -248,9 +248,13 @@ bool Animation::tick() {
 	return true;
 }
 
-void Animation::paint(Graphics::Surface &backbuffer, Common::Point dst, Graphics::ManagedSurface *mask, int maskAlpha) const {
+Graphics::ManagedSurface *Animation::currentFrame() const {
+	return _scaledFrame ? _scaledFrame.get() : _frame.get();
+}
+
+void Animation::paint(Graphics::Surface &backbuffer, Common::Point dst, Graphics::ManagedSurface *mask, int maskAlpha, Graphics::ManagedSurface *replacement) const {
 	dst += _position;
-	auto *frame = _scaledFrame ? _scaledFrame.get() : _frame.get();
+	auto *frame = replacement ? replacement : currentFrame();
 	if (!frame || !_onScreen)
 		return;
 

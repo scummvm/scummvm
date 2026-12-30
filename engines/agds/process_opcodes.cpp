@@ -2121,10 +2121,14 @@ void Process::setTimer() {
 		suspend();
 }
 
-void Process::stub231() {
-	int arg2 = pop();
-	int arg1 = pop();
-	debug("stub231 %d %d", arg1, arg2);
+void Process::setCharacterLight() {
+	int reach = pop();
+	int32 color = pop();
+	debug("setCharacterLight %d %d", color, reach);
+	// the tile size sets how depth compares to the distance on screen
+	int depthScale = _tileHeight ? _tileHeight : 100;
+	int depthDivisor = _tileWidth ? _tileWidth : 100;
+	_object->light(Light(color, reach, _animationPosition, _animationZ, depthScale, depthDivisor));
 }
 
 void Process::objectFreePictureAndAnimation() {
