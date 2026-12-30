@@ -126,6 +126,19 @@ const AweGameDescription gameDescriptions[] = {
 	{
 		{
 			"anotherworld",
+			"15th Anniversary",
+			AD_ENTRY1s("Data/Pak01.pak", "a441aa1949d3d211613a9123e3fff2de", 112704009),
+			Common::EN_ANY,
+			Common::kPlatformWindows,
+			ADGF_NO_FLAGS,
+			GUIO1(GUIO_NONE)
+		},
+		DT_15TH_EDITION
+	},
+
+	{
+		{
+			"anotherworld",
 			"20th Anniversary",
 			AD_ENTRY1s("game/dat/file017.dat", "3c3e73a77d2cab00324c1affd3f2ef8c", 25108),
 			Common::EN_ANY,
