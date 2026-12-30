@@ -140,8 +140,8 @@ public:
 	void activeWhenMouseDisabled(bool active) {
 		_activeWhenMouseDisabled = active;
 	}
-	bool activeWhenMouseDisabled() const {
-		return _activeWhenMouseDisabled;
+	bool acceptsMouse(bool mouseAreasDisabled) const {
+		return !mouseAreasDisabled || _activeWhenMouseDisabled;
 	}
 
 	WalkSounds &walkSounds() {

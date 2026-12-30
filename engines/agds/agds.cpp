@@ -720,7 +720,7 @@ Common::Error AGDSEngine::run() {
 
 						for (auto &object : objects) {
 							debug("found object %s", object->getName().c_str());
-							if (_mouseMap.disabled() && !object->activeWhenMouseDisabled())
+							if (!object->acceptsMouse(_mouseMap.disabled()))
 								continue;
 							if (lclick) {
 								if (_currentInventoryObject) {

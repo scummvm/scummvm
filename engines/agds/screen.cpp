@@ -364,15 +364,18 @@ Common::Array<ObjectPtr> Screen::find(Common::Point pos) const {
 	return objects;
 }
 
+bool Screen::isBetterHit(const ObjectPtr &object, const ObjectPtr &best) const {
+	return object->alive() &&
+		   object != _engine->currentInventoryObject() &&
+		   object->acceptsMouse(_engine->mouseAreasDisabled()) &&
+		   (!best || object->z() < best->z());
+}
+
 ObjectPtr Screen::findWalkSurface(Common::Point pos) const {
 	ObjectPtr surface;
 	for (auto i = _children.begin(); i != _children.end(); ++i) {
 		const auto &object = *i;
-		if (!object->alive() || object->walkSounds().empty() || object == _engine->currentInventoryObject())
-			continue;
-		if (_engine->mouseAreasDisabled() && !object->activeWhenMouseDisabled())
-			continue;
-		if (surface && object->z() >= surface->z())
+		if (!isBetterHit(object, surface) || object->walkSounds().empty())
 			continue;
 		auto objectPos = (object->scale() >= 0) ? pos : pos - _scroll;
 		if (object->pointInRegion(objectPos))
@@ -389,11 +392,7 @@ ObjectPtr Screen::findTrap(Common::Point pos) const {
 	ObjectPtr trap;
 	for (auto i = _children.begin(); i != _children.end(); ++i) {
 		const auto &object = *i;
-		if (!object->alive() || object == _engine->currentInventoryObject())
-			continue;
-		if (_engine->mouseAreasDisabled() && !object->activeWhenMouseDisabled())
-			continue;
-		if (trap && object->z() >= trap->z())
+		if (!isBetterHit(object, trap))
 			continue;
 		auto region = object->getTrapRegion();
 		if (region && region->walkPointInside(pos) > 0)

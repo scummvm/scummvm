@@ -76,6 +76,8 @@ class Screen {
 	int _fade;
 	int _height;
 
+	bool isBetterHit(const ObjectPtr &object, const ObjectPtr &best) const;
+
 public:
 	struct KeyHandler {
 		ObjectPtr object;
