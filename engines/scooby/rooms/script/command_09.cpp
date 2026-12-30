@@ -30,33 +30,24 @@ namespace Scooby {
 void RoomScriptCommandExecutor::executeRoomScriptCommand09(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x00002D5E-0x00002D61: inherited Z from dispatcher mode zero skips every state mutation.
 	if (mode != 0) {
-		// Ghidra 0x00002D62-0x00002D7F: retain the unsigned word identity multiply, low-word wrapping add,
-		// signed field +5 displacement, and the independent +0x16 base before resolving the typed byte.
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		RoomObjectByteLocation location =
 			resolveRoomObjectByte(objectId, static_cast<int8>(_rom.readByte(commandOffset + 5)));
 
-		// Ghidra 0x00002D80-0x00002D99: both identity outcomes retain the same resolved byte. A match
-		// sign-extends its old value into the pending icon and draws mode zero before the replacement.
 		if (objectId == static_cast<uint16>(_state.currentInteraction)) {
 			_state.pendingVerbIcon =
 				static_cast<VerbEnum>(location.targetRoomObject.readCommandByte(location.byteOffset));
 			_actionMenu.drawSelectedActionIcon(0);
 		}
 
-		// Ghidra 0x00002D9A-0x00002DA7: replace the resolved byte, then retain both outcomes of the
-		// active-icon test rather than narrowing the displacement to the authored action-icon field.
 		location.targetRoomObject.writeCommandByte(location.byteOffset, _rom.readByte(commandOffset + 4));
 		if (_state.activeVerbIcon != 0) {
-			// Ghidra 0x00002DA8-0x00002DB9: queue the complete active word and clear it without drawing.
 			_state.pendingVerbIcon = _state.activeVerbIcon;
 			_state.activeVerbIcon = NONE;
 		}
 	}
 
-	// Ghidra 0x00002DBA-0x00002DBF: every mode and state branch consumes the six-byte command.
 	_state.roomScriptCurrentOffset = commandOffset + 6;
 }
 

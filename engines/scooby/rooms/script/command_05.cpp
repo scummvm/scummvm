@@ -30,14 +30,10 @@ namespace Scooby {
 void RoomScriptCommandExecutor::scriptCommand05MoveObject(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x000028A0-0x000028C3: scan mode and masked identities zero, one, and two each take their own
-	// branch to the common epilogue; every other identity retains the original word-width table offset.
 	if (mode != 0) {
 		uint16 encodedObjectId = _rom.readUInt16(commandOffset + 2);
 		uint16 objectId = static_cast<uint16>(encodedObjectId & 0x7FFF);
 		if (objectId > 2) {
-			// Ghidra 0x000028C4-0x000028DD: resolve the 0x1A-byte record through the original low-word
-			// multiply and select its fixed-position or portable-object ecosystem from flag bit one.
 			int objectIndex = objectId - 3;
 			RoomObject &roomObject = _state.roomObjects[static_cast<size_t>(objectIndex)];
 			int16 newRoomId = _rom.readInt16(commandOffset + 4);
@@ -51,14 +47,13 @@ void RoomScriptCommandExecutor::scriptCommand05MoveObject(int mode) {
 		}
 	}
 
-	// Ghidra 0x00002ACA-0x00002ACF: every native return path consumes the command and its two arguments.
 	_state.roomScriptCurrentOffset = commandOffset + 6;
 }
 
 bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int16 newRoomId) {
 	int16 currentRoomId = _state.roomId;
 
-	// Ghidra 0x000028DE-0x00002907: detach an actor only when its object belongs to the active room. Dynamic
+	// detach an actor only when its object belongs to the active room. Dynamic
 	// byte-bit selection is modulo eight, including the stored-index branch, before the index returns to -1.
 	if (roomObject.roomId == currentRoomId) {
 		uint8 previousActorMask =
@@ -69,7 +64,7 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 		roomObject.fixedPositionIndex = -1;
 	}
 
-	// Ghidra 0x00002908-0x0000292F: publish the new room, return when it is not active, or choose the first
+	// publish the new room, return when it is not active, or choose the first
 	// inactive actor slot from two through five; reaching sentinel slot six is a distinct no-slot exit.
 	roomObject.roomId = newRoomId;
 	if (newRoomId != currentRoomId) {
@@ -84,8 +79,6 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 		}
 	}
 
-	// Ghidra 0x00002930-0x0000294B: scan all 36 descriptor pointers by their leading shape word. Exhausting
-	// the DBF catalog without a match is a separate return and does not activate the selected free slot.
 	int descriptorOffset = 0;
 	int descriptorCatalogIndex = -1;
 	if (!_actorDescriptorCatalog.tryResolve(roomObject.shapeIndex, descriptorOffset, descriptorCatalogIndex)) {
@@ -94,8 +87,6 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 
 	uint32 horizontalStep = _actorDescriptorCatalog.readHorizontalStep(descriptorCatalogIndex);
 
-	// Ghidra 0x0000294C-0x000029E3: initialize the selected slot, replacing the original overlapping step
-	// aliases and preallocated graphics-work pointers with typed movement state and on-demand tile storage.
 	int dynamicActorIndex = actorSlot - kDynamicActorFirstSlot;
 	uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 	_state.roomObjectActorHorizontalSteps[static_cast<size_t>(dynamicActorIndex)] =
@@ -123,9 +114,6 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 	_state.actorAnimationRestartFlags |= actorMask;
 	_state.activeActorFlags |= actorMask;
 
-	// Ghidra 0x000029E4-0x000029FD: advance at least once and retain the graphics-ready back edge. The
-	// original interrupt publishes pending graphics asynchronously, so service the room callback before each
-	// managed continuation and repeat the final room assignment after publication.
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
 		if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
@@ -146,8 +134,6 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 														 int16 newRoomId) {
 	int16 previousRoomId = roomObject.roomId;
 
-	// Ghidra 0x000029FE-0x00002A2B: when a positive-identity visible patch leaves the active room, mark its
-	// tile index and object flags before waiting one retrace. Each room, sign, and zero-patch branch remains.
 	if (previousRoomId == _state.roomId) {
 		if (static_cast<int16>(encodedObjectId) >= 0) {
 			if (roomObject.tilePatchIndex != 0) {
@@ -161,8 +147,6 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 		}
 	}
 
-	// Ghidra 0x00002A2C-0x00002A43: publish the new room and mark a positive-identity object entering the
-	// active room. A different room or negative identity independently skips the flag update.
 	roomObject.roomId = newRoomId;
 	if (newRoomId == _state.roomId) {
 		if (static_cast<int16>(encodedObjectId) >= 0) {
@@ -170,8 +154,6 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 		}
 	}
 
-	// Ghidra 0x00002A44-0x00002A69: inventory departure scans until the exact object index, then shifts every
-	// later entry left through the original sentinel position. The typed list removes that sentinel.
 	if (previousRoomId == kInventoryRoomId) {
 		size_t inventoryIndex = 0;
 		while (_state.inventoryObjectIndices[inventoryIndex] != objectIndex) {
@@ -189,8 +171,6 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 		}
 	}
 
-	// Ghidra 0x00002A6A-0x00002AA5: a non-inventory destination skips insertion. Otherwise append after the
-	// sentinel scan and preserve the original unusual page update comparison against MenuPage + 1.
 	if (newRoomId != kInventoryRoomId) {
 		return false;
 	}
@@ -206,8 +186,6 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 }
 
 bool RoomScriptCommandExecutor::refreshActionPromptsAfterRelocation(uint16 encodedObjectId) {
-	// Ghidra 0x00002AA6-0x00002AC9: interaction bit two and a negative encoded identity independently skip
-	// all three calls. Otherwise preserve WaitForVerticalBlank, CommitActionPromptUpdate, then refresh.
 	if ((_state.interactionFlags & kSuppressActionPromptRefreshMask) != 0) {
 		return false;
 	}

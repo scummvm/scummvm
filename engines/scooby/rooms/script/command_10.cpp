@@ -34,13 +34,9 @@ namespace Scooby {
 void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 	int commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x00004D80-0x00004D83: scan mode bypasses the complete stateful body and joins the common
-	// eight-byte cursor advance.
 	if (mode != 0) {
 		uint16 commandFlags = _rom.readUInt16(commandOffset + 2);
 
-		// Ghidra 0x00004D84-0x00004DA1: retain the caller's interaction snapshot and both bit-12 outcomes.
-		// The managed caller already owns D7; only the hold and interaction bits survive as runtime state.
 		if ((commandFlags & 0x1000) != 0) {
 			_state.actorAnimationHoldFlags |= kShaggyActorMask;
 			_state.interactionFlags |= 0x10;
@@ -48,8 +44,6 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 
 		int16 previousPositionIndex = 0;
 
-		// Ghidra 0x00004DA2-0x00004E11: preserve the first independent bit-13 branch. Rotating the command
-		// word left by two and masking with three selects original bits 14-15 without consuming other flags.
 		if ((commandFlags & 0x2000) != 0) {
 			int16 temporaryPositionIndex = static_cast<int16>(commandFlags >> 14);
 			previousPositionIndex = _state.actorPositionIndices[kShaggyActorSlot];
@@ -59,16 +53,12 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 			}
 		}
 
-		// Ghidra 0x00004E12-0x00004E41: clear existing dialogue, save the complete tile attributes, replace
-		// only palette bits 13-14, and regenerate every mask pattern with the encoded low-nibble color.
 		_dialogue.clearDialogueText();
 		uint16 savedTileAttributes = _state.interfaceTileAttributes;
 		_state.interfaceTileAttributes = static_cast<uint16>(
 			(savedTileAttributes & kPaletteAttributePreservationMask) | ((commandFlags & 0x0030) << 9));
 		generateDialogueMaskTiles(static_cast<uint8>(commandFlags & 0x000F));
 
-		// Ghidra 0x00004E42-0x00004E53: add the command's complete 32-bit displacement to the episode's
-		// dialogue base with original longword wrapping, then preserve the presentation boundary.
 		uint32 dialogueBaseOffset =
 			_rom.readUInt32(_state.activeEpisodeDescriptorOffset + kDialogueBaseField);
 		int dialogueOffset = static_cast<int>(dialogueBaseOffset + _rom.readUInt32(commandOffset + 4));
@@ -79,8 +69,6 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 			return;
 		}
 
-		// Ghidra 0x00004E54-0x00004E6D: always clear interaction bit four, restore the exact saved tile
-		// attributes, and regenerate all mask patterns with the fixed nonzero palette index 15.
 		_state.interactionFlags &= 0xEF;
 		_state.interfaceTileAttributes = savedTileAttributes;
 		generateDialogueMaskTiles(0x0F);
