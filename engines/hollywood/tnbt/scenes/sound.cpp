@@ -96,6 +96,7 @@ void NextBigThingEngine::updateSounds() {
 	switch (chapter()) {
 	case 1: updateChapter1Sounds(); break;
 	case 2: updateChapter2Sounds(); break;
+	case 3: updateChapter3Sounds(); break;
 	default: break;
 	}
 	_scene->startRoomSound(*this);
@@ -128,6 +129,10 @@ void NextBigThingEngine::advanceSounds(uint elapsed) {
 	for (_soundTime += elapsed; _soundTime >= kStep; _soundTime -= kStep) {
 		if (!_room.id || _movie)
 			continue;
+		switch (chapter()) {
+		case 3: advanceChapter3Sounds(kStep); break;
+		default: break;
+		}
 		_scene->advanceRoomSound(*this, kStep);
 	}
 }

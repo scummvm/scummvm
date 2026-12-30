@@ -81,6 +81,7 @@ private:
 	friend class Scene204;
 	friend class Scene206;
 	friend class Scene208;
+	friend class Scene301;
 
 	enum { kWidth = 1920, kHeight = 1080, kFrameTime = 80, kDoubleClickTime = 500 };
 	enum { kCursorSize = 96, kCursorColumns = 16 };
@@ -354,6 +355,7 @@ private:
 	void combineChapter1(byte item);
 	void endChapter1();
 	void startChapter2();
+	void startChapter3();
 	void chapter2Goals(byte *goals) const;
 	void chapter2Hint();
 	void updateChapter2Sounds();
@@ -363,10 +365,18 @@ private:
 	void leaveTheme();
 	void examineChapter2(byte item);
 	void combineChapter2(byte item);
+	void chapter3Goals(byte *goals) const;
+	void chapter3Hint();
+	void updateChapter3Sounds();
+	void advanceChapter3Sounds(uint elapsed);
+	void chapter3MovieCue(const Common::String &name, uint frame);
+	void examineChapter3(byte item);
+	void combineChapter3(byte item);
 	void addToKit(Flag part);
 	bool isKitComplete() const;
 	ItemInfo chapter1Item(byte item) const;
 	ItemInfo chapter2Item(byte item) const;
+	ItemInfo chapter3Item(byte item) const;
 	void admireKit();
 
 	Common::RandomSource _random;

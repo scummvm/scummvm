@@ -71,6 +71,8 @@ void NextBigThingEngine::movieCue(const Common::String &name, uint frame) {
 		startLine(_texts.find(TextStore::textId(kCoatCheck, 95, frame == 12 ? 10 : frame == 27 ? 11 : 12)));
 	} else if (chapter() == 2) {
 		chapter2MovieCue(name, frame);
+	} else if (chapter() == 3) {
+		chapter3MovieCue(name, frame);
 	}
 }
 

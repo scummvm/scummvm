@@ -431,6 +431,7 @@ MODULE_OBJS = \
 	tnbt/walk.o \
 	tnbt/scenes/chapter1.o \
 	tnbt/scenes/chapter2.o \
+	tnbt/scenes/chapter3.o \
 	tnbt/scenes/scene.o \
 	tnbt/scenes/scene101.o \
 	tnbt/scenes/scene102.o \
@@ -447,6 +448,7 @@ MODULE_OBJS = \
 	tnbt/scenes/scene204.o \
 	tnbt/scenes/scene206.o \
 	tnbt/scenes/scene208.o \
+	tnbt/scenes/scene301.o \
 	tnbt/scenes/sound.o
 
 # This module can be built as a plugin

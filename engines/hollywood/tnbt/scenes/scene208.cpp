@@ -492,6 +492,7 @@ void Scene208::backyardReply(NextBigThingEngine &vm, uint menu, uint option) {
 		vm.playMovie("VB18");
 		vm.stopSounds();
 		vm._quiet = false;
+		vm.startChapter3();
 		break;
 	case 100:
 		vm.say(94, 1);
