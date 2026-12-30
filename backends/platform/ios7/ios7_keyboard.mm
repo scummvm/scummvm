@@ -625,10 +625,7 @@
 @end
 
 
-@implementation SoftKeyboard {
-	BOOL _keyboardVisible;
-	CGFloat _inputAccessoryHeight;
-}
+@implementation SoftKeyboard
 
 #if TARGET_OS_IOS
 - (void)resizeParentFrame:(NSNotification*)notification keyboardDidShow:(BOOL)didShow
@@ -637,26 +634,28 @@
 	CGRect keyboardFrame = [[userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
 	keyboardFrame = [self.superview convertRect:keyboardFrame fromView:nil];
 
-	// Base the new frame size on the current parent frame size
-	CGRect newFrame = self.superview.frame;
+	// Base the new frame size on the container frame size
+	UIView *parent = self.superview;
+	CGRect newFrame = parent.superview.frame;
+
+	if (didShow) {
 #ifdef __IPHONE_14_0
-	if (@available(iOS 14.0, tvOS 14.0, *)) {
-		if (GCKeyboard.coalescedKeyboard != nil) {
-			if (didShow) {
-				// The inputAccessoryView is hidden by setting it to nil. Then when
-				// receiving the UIKeyboardDidHideNotification the height will be 0.
-				// Remember the height of the inputAccessoryView when it's presented
-				// so the main frame can be resized back to the proper size.
-				_inputAccessoryHeight = inputView.inputAccessoryView.frame.size.height;
+		if (@available(iOS 14.0, tvOS 14.0, *)) {
+			if (GCKeyboard.coalescedKeyboard != nil) {
+				// A keyboard is connected, keyboard height is 0. Account only for
+				// accessory view height.
+				newFrame.size.height -= inputView.inputAccessoryView.frame.size.height;
+			} else {
+				// Software keyboard connected. Accessory view height is in included
+				// in the keyboard frame height.
+				newFrame.size.height -= keyboardFrame.size.height;
 			}
-			newFrame.size.height += (_inputAccessoryHeight) * (didShow ? -1 : 1);
 		} else {
-			newFrame.size.height += (keyboardFrame.size.height) * (didShow ? -1 : 1);
+			newFrame.size.height -= keyboardFrame.size.height;
 		}
-	} else {
-		newFrame.size.height += (keyboardFrame.size.height) * (didShow ? -1 : 1);
-	}
 #endif
+	}
+
 	// Resize with a fancy animation
 	NSNumber *rate = notification.userInfo[UIKeyboardAnimationDurationUserInfoKey];
 	[UIView animateWithDuration:rate.floatValue animations:^{
@@ -668,14 +667,8 @@
 {
 	// NotificationCenter might notify multiple times
 	// when keyboard did show because the accessoryView
-	// affect the keyboard height. However since we use
-	// UIKeyboardFrameEndUserInfoKey to get the keyboard
-	// it will always have the same value. Make sure to
-	// only handle one notification.
-	if (!_keyboardVisible) {
-		[self resizeParentFrame:notification keyboardDidShow:YES];
-		_keyboardVisible = YES;
-	}
+	// affect the keyboard height.
+	[self resizeParentFrame:notification keyboardDidShow:YES];
 }
 
 - (void)keyboardDidHide:(NSNotification*)notification
@@ -683,7 +676,6 @@
 	// NotificationCenter will only call this once
 	// when keyboard did hide.
 	[self resizeParentFrame:notification keyboardDidShow:NO];
-	_keyboardVisible = NO;
 }
 
 - (void)keyboardDidConnect:(NSNotification*)notification
@@ -737,8 +729,6 @@
 	inputView.clearsOnBeginEditing = YES;
 	inputView.keyboardType = UIKeyboardTypeDefault;
 	[inputView layoutIfNeeded];
-	_keyboardVisible = NO;
-	_inputAccessoryHeight = 0.0f;
 
 #ifdef __IPHONE_14_0
 	if (@available(iOS 14.0, tvOS 14.0, *)) {
