@@ -458,8 +458,8 @@ enum Opcode : uint16 {
 	OP(kSetObjectRegionOffset, setObjectRegionOffset)                                   \
 	OP(kSetDelay, setDelay)                                                             \
 	OP(kSetSampleType, setSampleType)                                                   \
-	OP(kStub173, stub173)                                                               \
-	OP(kStub174, stub174)                                                               \
+	OP(kStub173, hideCursor)                                                            \
+	OP(kStub174, showCursor)                                                            \
 	OP(kObjectIgnoreRegion, objectIgnoreRegion)                                         \
 	OP(kQuit, quit)                                                                     \
 	OP(kStartNewGame, startNewGame)                                                     \

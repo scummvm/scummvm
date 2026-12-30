@@ -62,6 +62,7 @@ AGDSEngine::AGDSEngine(OSystem *system, const ADGameDescription *gameDesc) : Eng
 																			 _defaultMouseCursor(),
 																			 _mouse(400, 300), _userEnabled(1),
 																			 _systemUserEnabled(1),
+																			 _cursorHideCounter(0),
 																			 _random("agds"),
 																			 _inventory(this),
 																			 _inventoryRegion(),
@@ -837,7 +838,7 @@ Common::Error AGDSEngine::run() {
 		if (!mouseCursor)
 			mouseCursor = _defaultMouseCursor;
 
-		if (userEnabled()) {
+		if (userEnabled() && _cursorHideCounter == 0) {
 			if (auto *picture = _currentInventoryObject ? _currentInventoryObject->getPicture() : nullptr) {
 				Common::Rect srcRect = picture->getBounds();
 				Common::Point dst = _mouse;
@@ -917,6 +918,19 @@ void AGDSEngine::playFilm(Process &process, const Common::String &video, const C
 	desc.filename = audio;
 	desc.sampleType = Audio::Mixer::kPlainSoundType;
 	_syncSoundId = _soundManager.play(desc);
+}
+
+void AGDSEngine::hideCursor() {
+	if (_cursorHideCounter++ == 0)
+		_cursorHidePos = _mouse;
+}
+
+void AGDSEngine::showCursor() {
+	if (_cursorHideCounter == 0 || --_cursorHideCounter > 0)
+		return;
+
+	_mouse = _cursorHidePos;
+	_system->warpMouse(_mouse.x, _mouse.y);
 }
 
 void AGDSEngine::skipFilm() {
@@ -1273,6 +1287,7 @@ Common::Error AGDSEngine::loadGameState(int slot) {
 	_soundManager.stopAll();
 
 	_userEnabled = 1;
+	_cursorHideCounter = 0;
 
 	{
 		// Compiled version (should be 2)

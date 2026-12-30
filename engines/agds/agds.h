@@ -244,6 +244,9 @@ public:
 		updateUserCounter(_systemUserEnabled, enabled);
 	}
 
+	void hideCursor();
+	void showCursor();
+
 	bool userEnabled() const {
 		return _userEnabled == 1 && _systemUserEnabled == 1 && !_mjpgPlayer;
 	}
@@ -362,6 +365,8 @@ private:
 	Common::Point _mouse;
 	int _userEnabled;
 	int _systemUserEnabled;
+	int _cursorHideCounter;
+	Common::Point _cursorHidePos;
 	MouseMap _mouseMap;
 	Common::RandomSource _random;
 

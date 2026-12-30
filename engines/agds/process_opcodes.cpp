@@ -571,6 +571,7 @@ void Process::cloneName() {
 void Process::disableUser() {
 	debug("disableUser");
 	_engine->enableUser(false);
+	_engine->hideCursor();
 }
 
 void Process::userEnabled() {
@@ -1009,12 +1010,14 @@ void Process::setSampleType() {
 	}
 }
 
-void Process::stub173() {
-	warnStub("stub173: remove currentCursor");
+void Process::hideCursor() {
+	debug("hideCursor");
+	_engine->hideCursor();
 }
 
-void Process::stub174() {
-	warnStub("stub174: set mouse relative mode");
+void Process::showCursor() {
+	debug("showCursor");
+	_engine->showCursor();
 }
 
 void Process::objectIgnoreRegion() {
@@ -1782,6 +1785,7 @@ void Process::enableUser() {
 	// screen loading block user interaction until this instruction
 	debug("enableUser");
 	_engine->enableUser(true);
+	_engine->showCursor();
 }
 
 void Process::addMouseArea() {
