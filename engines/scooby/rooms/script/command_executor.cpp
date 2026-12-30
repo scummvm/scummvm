@@ -50,12 +50,12 @@ RoomScriptCommandExecutor::RoomScriptCommandExecutor(
 	  _actions(rom, scene, state, collisionProbe, random, presenter, actorAnimator,
 			   roomVBlank, presentRoom, interactions, roomInterfaceTransitions, tileStreamer,
 			   restartApplication),
-	  _conditionEvaluator(rom, state), _interactionModeSnapshot(0) {
+	  _conditionEvaluator(rom, state), _verbModeSnapshot(0) {
 }
 
 Optional<SessionExit> RoomScriptCommandExecutor::execute(uint16 command, int mode,
-														 int16 interactionModeSnapshot) {
-	_interactionModeSnapshot = interactionModeSnapshot;
+														 int16 verbModeSnapshot) {
+	_verbModeSnapshot = verbModeSnapshot;
 
 	// Ghidra g_apRoomScriptCommandHandlers (ROM 0x00002354-0x000023DB): 34 entries in original index order.
 	switch (command) {
@@ -63,7 +63,7 @@ Optional<SessionExit> RoomScriptCommandExecutor::execute(uint16 command, int mod
 		scriptCommand00NoOp(mode);
 		break;
 	case 0x01:
-		executeRoomScriptCommand01VerbBlockStart(mode, _interactionModeSnapshot);
+		executeRoomScriptCommand01VerbBlockStart(mode, _verbModeSnapshot);
 		break;
 	case 0x02:
 		scriptCommand02AddPlayerChoiceInteractionLine(mode);

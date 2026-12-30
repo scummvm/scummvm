@@ -95,10 +95,10 @@ public:
 	// Dispatches one command through its original table index.
 	// command: unsigned command word read from the current script cursor.
 	// mode: original D0 mode selected by the calling script loop.
-	// interactionModeSnapshot: original D7 word retained across scan-mode command dispatch.
+	// verbModeSnapshot: the selected verb (VerbEnum), snapshotted before scan-mode command dispatch.
 	// Returns the managed handover from an original non-returning nested action, otherwise no value.
 	Optional<SessionExit> execute(uint16 command, int mode,
-								  int16 interactionModeSnapshot);
+								  int16 verbModeSnapshot);
 
 private:
 	// Consumes the one-word command record without changing command-specific state.
@@ -240,10 +240,10 @@ private:
 
 	// Evaluates the interaction condition in scan mode or follows its signed record displacement.
 	// mode: zero evaluates the condition; nonzero skips directly by the record displacement.
-	// interactionMode: stable D7 interaction-mode snapshot retained by the scan dispatcher.
+	// verbMode: the selected verb (VerbEnum) snapshotted by the scan dispatcher.
 	//
 	// Ghidra: executeRoomScriptCommand01 (0x0000246A).
-	void executeRoomScriptCommand01VerbBlockStart(int mode, int16 interactionMode);
+	void executeRoomScriptCommand01VerbBlockStart(int mode, int16 verbMode);
 
 	static const uint8 kAlternateInteractionMask = 0x01;
 	static const uint8 kConditionEvaluationMask = 0x02;
@@ -526,7 +526,7 @@ private:
 	RoomScriptActionExecutor _actions;
 	RoomScriptConditionEvaluator _conditionEvaluator;
 
-	int16 _interactionModeSnapshot;
+	int16 _verbModeSnapshot;
 	Optional<SessionExit> _requestedSessionExit;
 };
 } // namespace Scooby

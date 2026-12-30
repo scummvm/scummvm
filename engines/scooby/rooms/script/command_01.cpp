@@ -25,88 +25,48 @@
 
 namespace Scooby {
 
-void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mode, int16 interactionMode) {
+void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mode, int16 verbMode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	if (mode != 0) {
-		goto AdvanceCursor;
+	// Only a scan with the condition-evaluation gate open, for the verb this block handles, can stop here.
+	// Execution mode and every other case jump over the block.
+	bool stopDispatch = false;
+	if (mode == 0 && (_state.automaticInteractionFlags & kConditionEvaluationMask) != 0 &&
+		verbMode == _rom.readInt16(commandOffset + 2)) {
+		if (verbMode == USE || verbMode == GIVE) {
+			// USE clears and GIVE sets the "to" connector bit, so the prompt reads "with" or "to".
+			if (verbMode == USE) {
+				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
+			} else {
+				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
+			}
+
+			int16 secondObject = _rom.readInt16(commandOffset + 4);
+			if (secondObject == 0) {
+				// A plain USE or GIVE block matches straight away.
+				stopDispatch = true;
+			} else if (_state.secondaryInteraction == 0) {
+				// The block needs a second object and none is chosen yet: start "with what?" targeting (if it is
+				// not already active) and keep scanning.
+				_state.automaticInteractionFlags |= kSecondaryInteractionLatchMask;
+				_state.interactionFlags |= kAlternateInteractionMask;
+			} else {
+				// A second object is chosen: only the block for that object matches.
+				stopDispatch = _state.secondaryInteraction == secondObject;
+			}
+		} else {
+			// Every other verb matches on the verb alone.
+			stopDispatch = true;
+		}
 	}
 
-	// Ghidra 0x0000246E-0x00002479: a clear condition-evaluation gate takes the shared cursor branch.
-	if ((_state.automaticInteractionFlags & kConditionEvaluationMask) == 0) {
-		goto AdvanceCursor;
+	if (stopDispatch) {
+		// Latch the stop and leave the cursor on this header so the caller runs this block.
+		_state.automaticInteractionFlags |= kStopDispatchMask;
+		return;
 	}
 
-	// Ghidra 0x0000247A-0x00002481: a different interaction mode also takes the shared cursor branch.
-	if (interactionMode != _rom.readInt16(commandOffset + 2)) {
-		goto AdvanceCursor;
-	}
-
-	// Ghidra 0x00002482-0x00002491: mode five clears room-behavior bit zero and branches past the independent
-	// mode-six test to the secondary-selector field.
-	if (interactionMode == 5) {
-		_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
-		goto TestSecondarySelector;
-	}
-
-	// Ghidra 0x00002492-0x000024A1: mode six sets room-behavior bit zero; every other matching mode latches
-	// the dispatch stop immediately without consulting the secondary-selector field.
-	if (interactionMode != 6) {
-		goto StopDispatch;
-	}
-
-	_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
-
-TestSecondarySelector:
-	// Ghidra 0x000024A2-0x000024A9: a zero secondary-selector field latches the dispatch stop.
-	if (_rom.readInt16(commandOffset + 4) == 0) {
-		goto StopDispatch;
-	}
-
-	// Ghidra 0x000024AA-0x000024B1: a nonzero current secondary interaction skips its zero-only setup.
-	if (_state.secondaryInteraction != 0) {
-		goto RecheckInteractionMode;
-	}
-
-	// Ghidra 0x000024B2-0x000024C5: latch the zero-secondary path, then preserve both independent
-	// interaction-bit-zero outcomes instead of assuming the second secondary read remains zero.
-	_state.automaticInteractionFlags |= kSecondaryInteractionLatchMask;
-	if ((_state.interactionFlags & kAlternateInteractionMask) != 0) {
-		goto RetestSecondaryInteraction;
-	}
-
-	// Ghidra 0x000024C6-0x000024D7: set alternate targeting, clear the complete secondary word, and take the
-	// same signed cursor branch used by every failed condition.
-	_state.interactionFlags |= kAlternateInteractionMask;
-	_state.secondaryInteraction = 0;
-	goto AdvanceCursor;
-
-RetestSecondaryInteraction:
-	// Ghidra 0x000024D8-0x000024E1: re-read the secondary word; zero advances, while nonzero continues.
-	if (_state.secondaryInteraction == 0) {
-		goto AdvanceCursor;
-	}
-
-RecheckInteractionMode:
-	// Ghidra 0x000024E2-0x000024E9: independently repeat the interaction-mode comparison.
-	if (interactionMode != _rom.readInt16(commandOffset + 2)) {
-		goto AdvanceCursor;
-	}
-
-	// Ghidra 0x000024EA-0x000024F7: independently re-read and compare the secondary interaction with record
-	// field +4; a mismatch advances and an exact match falls through to the stop latch.
-	if (_state.secondaryInteraction != _rom.readInt16(commandOffset + 4)) {
-		goto AdvanceCursor;
-	}
-
-StopDispatch:
-	// Ghidra 0x000024F8-0x00002501: latch bit zero and return without advancing the command cursor.
-	_state.automaticInteractionFlags |= kStopDispatchMask;
-	return;
-
-AdvanceCursor:
-	// Ghidra 0x00002502-0x0000250B: sign-extend record field +6, add it to the original command start, and
-	// return without adding a defensive progress check for zero or backward authored displacements.
+	// Jump over the block: field +6 is its signed length from this header.
 	_state.roomScriptCurrentOffset = commandOffset + _rom.readInt16(commandOffset + 6);
 }
 } // namespace Scooby
