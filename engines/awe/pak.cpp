@@ -55,7 +55,7 @@ Pak::~Pak() {
 }
 
 void Pak::open(const char *dataPath) {
-	_f.open(Common::Path(FILENAME));
+	_f.open(Common::Path(dataPath).appendComponent(FILENAME));
 }
 
 void Pak::close() {

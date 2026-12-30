@@ -19,7 +19,9 @@
  *
  */
 
+#include "common/compression/deflate.h"
 #include "common/fs.h"
+#include "common/ptr.h"
 #include "awe/pak.h"
 #include "awe/resource_nth.h"
 #include "awe/awe.h"
@@ -226,53 +228,35 @@ struct Resource15th : ResourceNth {
 	}
 };
 
+// Loads a file, decompressing it if it's in gzip format
 static uint8 *inflateGzip(const char *filepath) {
-	Common::File f;
-	if (!f.open(filepath)) {
+	Common::File *f = new Common::File();
+	if (!f->open(filepath)) {
 		warning("Unable to open '%s'", filepath);
+		delete f;
 		return nullptr;
 	}
-	const uint16 sig = f.readUint16LE();
-	if (sig != 0x8B1F) {
-		warning("Unexpected file signature 0x%x for '%s'", sig, filepath);
+
+	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::wrapCompressedReadStream(f));
+	if (!stream) {
+		warning("Unable to decompress '%s'", filepath);
 		return nullptr;
 	}
-	f.seek(-4, SEEK_END);
-	const uint32 dataSize = f.readUint32LE();
+
+	const uint32 dataSize = stream->size();
 	uint8 *out = (uint8 *)malloc(dataSize);
 	if (!out) {
 		warning("Failed to allocate %d bytes", dataSize);
 		return nullptr;
 	}
-	f.seek(0);
 
-#ifdef TODO
-	z_stream str;
-	memset(&str, 0, sizeof(str));
-	int err = inflateInit2(&str, MAX_WBITS + 16);
-	if (err == Z_OK) {
-		Bytef buf[1 << MAX_WBITS];
-		str.next_in = buf;
-		str.avail_in = 0;
-		str.next_out = out;
-		str.avail_out = dataSize;
-		while (err == Z_OK && str.avail_out != 0) {
-			if (str.avail_in == 0 && !f.err()) {
-				str.next_in = buf;
-				str.avail_in = f.read(buf, sizeof(buf));
-			}
-			err = inflate(&str, Z_NO_FLUSH);
-		}
-		inflateEnd(&str);
-		if (err == Z_STREAM_END) {
-			return out;
-		}
+	if (stream->read(out, dataSize) != dataSize) {
+		warning("Failed to read %d bytes from '%s'", dataSize, filepath);
+		free(out);
+		return nullptr;
 	}
-	free(out);
-#else
-	error("TODO: inflateGzip");
-#endif
-	return nullptr;
+
+	return out;
 }
 
 struct Resource20th : ResourceNth {
@@ -282,8 +266,9 @@ struct Resource20th : ResourceNth {
 	uint8 _musicType;
 	char _datName[32];
 	const char *_bitmapSize;
+	bool _hasRawBitmaps; // uncompressed bitmaps, as in the Steam release
 
-	Resource20th(bool useRemasteredAudio) : ResourceNth(useRemasteredAudio), _textBuf(nullptr), _bitmapSize(nullptr) {
+	Resource20th(bool useRemasteredAudio) : ResourceNth(useRemasteredAudio), _textBuf(nullptr), _bitmapSize(nullptr), _hasRawBitmaps(false) {
 		memset(_stringsTable, 0, sizeof(_stringsTable));
 		_musicType = 0;
 		_datName[0] = 0;
@@ -294,17 +279,19 @@ struct Resource20th : ResourceNth {
 		free(_textBuf);
 	}
 
-	virtual bool init() {
-		static const char *dirs[] = { "BGZ", "DAT", "WGZ", nullptr };
-		for (int i = 0; dirs[i]; ++i) {
-			char path[MAXPATHLEN];
-			snprintf(path, sizeof(path), "game/%s", dirs[i]);
-			Common::FSNode f(path);
+	void getHDBitmapPath(char *path, size_t size, const char *bitmapSize, int num) const {
+		if (_hasRawBitmaps) {
+			snprintf(path, size, "game/BMP/data%s/e%04d.bmp", bitmapSize, num);
+		} else {
+			snprintf(path, size, "game/BGZ/data%s/%s_e%04d.bgz", bitmapSize, bitmapSize, num);
+		}
+	}
 
-			if (f.exists() && !f.isDirectory()) {
-				warning("'%s' is not a directory", path);
-				return false;
-			}
+	virtual bool init() {
+		_hasRawBitmaps = !Common::File::exists("game/BGZ/Font.bgz");
+		if (_hasRawBitmaps && !Common::File::exists("game/BMP/Font.bmp")) {
+			warning("Unable to find the game bitmaps");
+			return false;
 		}
 		static const char *bmps[] = {
 			"1728x1080",
@@ -320,10 +307,9 @@ struct Resource20th : ResourceNth {
 		_bitmapSize = nullptr;
 		for (int i = 0; bmps[i]; ++i) {
 			char path[MAXPATHLEN];
-			snprintf(path, sizeof(path), "game/BGZ/data%s", bmps[i]);
-			Common::FSNode f(path);
+			getHDBitmapPath(path, sizeof(path), bmps[i], 3000);
 
-			if (f.isDirectory()) {
+			if (Common::File::exists(path)) {
 				_bitmapSize = bmps[i];
 				break;
 			}
@@ -333,9 +319,9 @@ struct Resource20th : ResourceNth {
 
 	virtual uint8 *load(const char *name) {
 		if (strcmp(name, "font.bmp") == 0) {
-			return inflateGzip("game/BGZ/Font.bgz");
+			return inflateGzip(_hasRawBitmaps ? "game/BMP/Font.bmp" : "game/BGZ/Font.bgz");
 		} else if (strcmp(name, "heads.bmp") == 0) {
-			return inflateGzip("game/BGZ/Heads.bgz");
+			return inflateGzip(_hasRawBitmaps ? "game/BMP/Heads.bmp" : "game/BGZ/Heads.bgz");
 		}
 
 		return nullptr;
@@ -344,9 +330,9 @@ struct Resource20th : ResourceNth {
 	virtual uint8 *loadBmp(int num) {
 		char path[MAXPATHLEN];
 		if (num >= 3000 && _bitmapSize) {
-			snprintf(path, sizeof(path), "game/BGZ/data%s/%s_e%04d.bgz", _bitmapSize, _bitmapSize, num);
+			getHDBitmapPath(path, sizeof(path), _bitmapSize, num);
 		} else {
-			snprintf(path, sizeof(path), "game/BGZ/file%03d.bgz", num);
+			snprintf(path, sizeof(path), _hasRawBitmaps ? "game/BMP/file%03d.bmp" : "game/BGZ/file%03d.bgz", num);
 		}
 
 		return inflateGzip(path);
@@ -375,15 +361,14 @@ struct Resource20th : ResourceNth {
 	virtual uint8 *loadDat(int num, uint8 *dst, uint32 *size) {
 		bool datOpen = false;
 		char path[MAXPATHLEN];
-		Common::strcpy_s(path, "game/DAT");
-
 		Common::File f;
 		if (_datName[0]) {
-			datOpen = f.open(_datName);
+			snprintf(path, sizeof(path), "game/DAT/%s", _datName);
+			datOpen = f.open(path);
 		}
 		if (!datOpen) {
-			snprintf(_datName, sizeof(_datName), "FILE%03d.DAT", num);
-			datOpen = f.open(_datName);
+			snprintf(path, sizeof(path), "game/DAT/FILE%03d.DAT", num);
+			datOpen = f.open(path);
 		}
 		if (datOpen) {
 			const uint32 dataSize = f.size();
@@ -393,7 +378,7 @@ struct Resource20th : ResourceNth {
 			}
 			*size = dataSize;
 		} else {
-			warning("Unable to open '%s/%s'", path, _datName);
+			warning("Unable to open '%s'", path);
 			dst = nullptr;
 		}
 		_datName[0] = 0;
@@ -491,6 +476,7 @@ struct Resource20th : ResourceNth {
 			static const char *fmt[] = {
 				"game/TXT/%s.txt",
 				"game/TXT/Linux/%s.txt",
+				"game/TXT/Win32/%s.txt",
 				nullptr
 			};
 			bool isOpen = false;
