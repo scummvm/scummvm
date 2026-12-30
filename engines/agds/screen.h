@@ -77,6 +77,8 @@ class Screen {
 	int _height;
 
 	bool isBetterHit(const ObjectPtr &object, const ObjectPtr &best) const;
+	// on-screen part of the rain, empty if it is not raining here
+	Common::Rect visibleRainArea() const;
 
 public:
 	struct KeyHandler {
@@ -172,6 +174,9 @@ public:
 	Common::Array<ObjectPtr> find(Common::Point pos) const;
 	ObjectPtr findWalkSurface(Common::Point pos) const;
 	ObjectPtr findTrap(Common::Point pos) const;
+	bool hasRain() const {
+		return !visibleRainArea().isEmpty();
+	}
 	ObjectPtr find(const Common::String &name);
 	KeyHandler findKeyHandler(const Common::String &keyName);
 	AnimationPtr findAnimationByPhaseVar(const Common::String &phaseVar);

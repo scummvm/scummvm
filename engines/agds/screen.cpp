@@ -249,7 +249,22 @@ AnimationPtr Screen::findAnimationByPhaseVar(const Common::String &phaseVar) {
 	return NULL;
 }
 
+Common::Rect Screen::visibleRainArea() const {
+	for (auto i = _children.begin(); i != _children.end(); ++i) {
+		const auto &object = *i;
+		if (object->alive() && !object->rainArea().isEmpty()) {
+			Common::Rect area = object->rainArea();
+			area.translate(-_scroll.x, -_scroll.y);
+			area.clip(g_system->getWidth(), g_system->getHeight());
+			return area;
+		}
+	}
+	return Common::Rect();
+}
+
 void Screen::tick() {
+	_engine->rain().tick(*_engine, visibleRainArea());
+
 	for (uint i = 0; i < _animations.size();) {
 		const auto &desc = _animations.data()[i];
 		const auto &animation = desc.animation;
@@ -331,6 +346,11 @@ void Screen::paint(Graphics::Surface &backbuffer) const {
 			error("invalid logic in z-sort");
 		}
 	}
+	// rain is in front of everything
+	const Common::Rect rain = visibleRainArea();
+	if (!rain.isEmpty())
+		_engine->rain().paint(backbuffer, rain);
+
 	if (_fade > 0) {
 		auto alpha = (100 - _fade) * 256 / 100;
 		auto &format = backbuffer.format;

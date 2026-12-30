@@ -72,6 +72,7 @@ private:
 	ManagedSurfacePtr _rotatedPicture;
 	RegionPtr _region;
 	RegionPtr _trapRegion;
+	Common::Rect _rainArea;
 	AnimationPtr _animation;
 	AnimationPtr _mouseCursor;
 	Common::Point _pos, _animationPos, _offset;
@@ -305,6 +306,14 @@ public:
 	RegionPtr getTrapRegion() const { return _trapRegion; }
 
 	uint getTrapHandler() const { return _trapHandler; }
+
+	void rainArea(const Common::Rect &area) {
+		_rainArea = area;
+	}
+
+	const Common::Rect &rainArea() const {
+		return _rainArea;
+	}
 
 	void paint(AGDSEngine &engine, Graphics::Surface &backbuffer, Common::Point origin) const;
 

@@ -16,6 +16,7 @@ MODULE_OBJS := \
 	patch.o \
 	process.o \
 	process_opcodes.o \
+	rain.o \
 	region.o \
 	resourceManager.o \
 	screen.o \

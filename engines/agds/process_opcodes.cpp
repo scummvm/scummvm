@@ -2051,14 +2051,28 @@ void Process::fogOnCharacter() {
 }
 
 void Process::setRain() {
-	Common::String name = popString();
-	debug("setRain stub: %s", name.c_str());
+	popString(); // unused by the original as well
+	debug("setRain %d %d %dx%d", _animationPosition.x, _animationPosition.y, _tileWidth, _tileHeight);
+	_object->setPicture(nullptr);
+	_object->setAnimation(nullptr);
+	_object->rainArea(Common::Rect());
+
+	if (_engine->getCurrentScreen()->hasRain()) {
+		warning("cannot add a second rain to the screen");
+		return;
+	}
+	if (_tileWidth > 0 && _tileHeight > 0) {
+		Common::Rect area(_tileWidth, _tileHeight);
+		area.translate(_animationPosition.x, _animationPosition.y);
+		_object->rainArea(area);
+	}
 }
 
 void Process::setRainDensity() {
 	int change = pop();
 	int density = pop();
-	debug("setRainDensity stub: %d (change: %d)", density, change);
+	debug("setRainDensity %d (change: %d)", density, change);
+	_engine->rain().setDensity(density, change);
 }
 
 void Process::loadRegionFromObject() {

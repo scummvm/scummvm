@@ -28,6 +28,7 @@
 #include "agds/inventory.h"
 #include "agds/mouseMap.h"
 #include "agds/processExitCode.h"
+#include "agds/rain.h"
 #include "agds/resourceManager.h"
 #include "agds/screen.h"
 #include "agds/soundManager.h"
@@ -162,6 +163,9 @@ public:
 		return _soundManager;
 	}
 
+	Rain &rain() {
+		return _rain;
+	}
 	Inventory &inventory() {
 		return _inventory;
 	}
@@ -361,6 +365,7 @@ private:
 	MouseMap _mouseMap;
 	Common::RandomSource _random;
 
+	Rain _rain;
 	Inventory _inventory;
 	Common::String _inventoryRegionName;
 	RegionPtr _inventoryRegion;
