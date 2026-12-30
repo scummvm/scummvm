@@ -122,6 +122,12 @@ void FlicDecoder::FlicVideoTrack::readHeader() {
 	if (_offsetFrame1 == 0)
 		_offsetFrame1 = 0x80; //length of FLIC header
 
+	// Provide a valid offset for the second frame if it is zero.
+	if (_offsetFrame2 == 0) {
+		_fileStream->seek(_offsetFrame1);
+		_offsetFrame2 = _offsetFrame1 + _fileStream->readUint32LE();
+	}
+
 	// Seek to the first frame
 	_fileStream->seek(_offsetFrame1);
 }
