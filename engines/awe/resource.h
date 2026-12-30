@@ -164,6 +164,7 @@ struct Resource {
 	void loadHeads();
 	uint8 *loadWav(int num, uint32 *size);
 	const char *getString(int num);
+	const char *getMenuString(const char *name);
 	const char *getMusicPath(int num, char *buf, int bufSize, uint32 *offset = nullptr);
 	void setupPart(int part);
 	void allocMemBlock();

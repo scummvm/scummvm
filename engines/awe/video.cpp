@@ -291,6 +291,9 @@ void Video::drawShapeParts(uint16 zoom, const Point *pgc) {
 
 static const int NTH_EDITION_STRINGS_COUNT = 157;
 
+// Shown when the player has to press a key to restart from the last checkpoint
+static const int STR_CONTINUE = 0x13C;
+
 static const char *findString(const StrEntry *stringsTable, int id) {
 	for (const StrEntry *se = stringsTable; se->id != 0xFFFF; ++se) {
 		if (se->id == id) {
@@ -331,6 +334,14 @@ void Video::drawString(uint8 color, uint16 x, uint16 y, uint16 strId) {
 		if (!str && _res->getDataType() == DT_DOS) {
 			str = findString(STRINGS_TABLE_DEMO, strId);
 		}
+	}
+	if (_res->getDataType() == DT_20TH_EDITION && strId == STR_CONTINUE) {
+		// This string is blank, as the executable shows its own prompt
+		str = _res->getMenuString("continue_text");
+		if (!str) {
+			str = "Press action to continue";
+		}
+		x = MAX<int>(0, (GFX_W / 8 - (int)strlen(str)) / 2);
 	}
 	if (!str) {
 		warning("Unknown string id %d", strId);

@@ -563,6 +563,10 @@ const char *Resource::getString(int num) {
 	return nullptr;
 }
 
+const char *Resource::getMenuString(const char *name) {
+	return _nth ? _nth->getMenuString(_lang, name) : nullptr;
+}
+
 const char *Resource::getMusicPath(int num, char *buf, int bufSize, uint32 *offset) {
 	const char *name = nullptr;
 	switch (_dataType) {

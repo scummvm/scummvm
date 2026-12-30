@@ -21,6 +21,7 @@
 
 #include "common/compression/deflate.h"
 #include "common/fs.h"
+#include "common/hash-str.h"
 #include "common/ptr.h"
 #include "awe/pak.h"
 #include "awe/resource_nth.h"
@@ -267,6 +268,7 @@ struct Resource20th : ResourceNth {
 	uint8 _musicType;
 	char _datName[32];
 	const char *_bitmapSize;
+	Common::StringMap _menuStrings;
 	bool _hasRawBitmaps; // uncompressed bitmaps, as in the Steam release
 
 	Resource20th(bool useRemasteredAudio) : ResourceNth(useRemasteredAudio), _textBuf(nullptr), _bitmapSize(nullptr), _hasRawBitmaps(false) {
@@ -386,6 +388,56 @@ struct Resource20th : ResourceNth {
 		return dst;
 	}
 
+	static const char *getLanguageName(Language lang) {
+		switch (lang) {
+		case Common::FR_FRA:
+			return "FR";
+		case Common::EN_ANY:
+			return "EN";
+		case Common::DE_DEU:
+			return "DE";
+		case Common::ES_ESP:
+			return "ES";
+		case Common::IT_ITA:
+			return "IT";
+		default:
+			return nullptr;
+		}
+	}
+
+	// The strings of the menus are stored as <string name="NAME">TEXT</string>
+	void loadMenuStrings(Language lang) {
+		const char *name = getLanguageName(lang);
+		Common::File f;
+		if (!name || !f.open(Common::Path(Common::String::format("ressources/strings/aw_strings_%s.xml", name)))) {
+			return;
+		}
+
+		static const char *const START = "<string name=\"";
+		while (!f.eos() && !f.err()) {
+			const Common::String line = f.readLine();
+			const size_t start = line.find(START);
+			if (start == Common::String::npos) {
+				continue;
+			}
+			const size_t nameStart = start + strlen(START);
+			const size_t nameEnd = line.find("\">", nameStart);
+			const size_t textEnd = line.find("</string>", nameStart);
+			if (nameEnd == Common::String::npos || textEnd == Common::String::npos || textEnd < nameEnd + 2) {
+				continue;
+			}
+			_menuStrings[line.substr(nameStart, nameEnd - nameStart)] = line.substr(nameEnd + 2, textEnd - nameEnd - 2);
+		}
+	}
+
+	const char *getMenuString(Language lang, const char *name) override {
+		if (_menuStrings.empty()) {
+			loadMenuStrings(lang);
+		}
+		Common::StringMap::const_iterator i = _menuStrings.find(name);
+		return (i != _menuStrings.end()) ? i->_value.c_str() : nullptr;
+	}
+
 	virtual uint8 *loadWav(int num, uint32 *size) {
 		char path[MAXPATHLEN];
 		if (!_useRemasteredAudio) {
@@ -451,24 +503,8 @@ struct Resource20th : ResourceNth {
 
 	void loadStrings(Language lang) {
 		if (!_textBuf) {
-			const char *name = nullptr;
-			switch (lang) {
-			case Common::FR_FRA:
-				name = "FR";
-				break;
-			case Common::EN_ANY:
-				name = "EN";
-				break;
-			case Common::DE_DEU:
-				name = "DE";
-				break;
-			case Common::ES_ESP:
-				name = "ES";
-				break;
-			case Common::IT_ITA:
-				name = "IT";
-				break;
-			default:
+			const char *name = getLanguageName(lang);
+			if (!name) {
 				return;
 			}
 			char path[MAXPATHLEN];

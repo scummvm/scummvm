@@ -41,6 +41,8 @@ struct ResourceNth {
 	virtual uint8 *loadDat(int num, uint8 *dst, uint32 *size) = 0;
 	virtual uint8 *loadWav(int num, uint32 *size) = 0;
 	virtual const char *getString(Language lang, int num) = 0;
+	// Returns nullptr if there is no such string
+	virtual const char *getMenuString(Language lang, const char *name) { return nullptr; }
 	virtual const char *getMusicName(int num) = 0;
 	virtual void getBitmapSize(int *w, int *h) = 0;
 
