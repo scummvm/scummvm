@@ -28,8 +28,11 @@ void RunawayEngine::startChapter2() {
 	showChapterTitle(2);
 	_state.items.push_back(kChips);
 	_state.items.push_back(kFunnel);
-	enter(kGabbo, Common::Point(), 0);
-	gabboIntroduction();
+	enter(kGabbo, kChapterOpening);
+}
+
+bool RunawayEngine::hasTakenMarker() const {
+	return hasItem(kMarker) || _state.flags[kChuckState] == 2;
 }
 
 RunawayEngine::Hint RunawayEngine::demoHint() const {
@@ -227,7 +230,7 @@ void RunawayEngine::combineChapter2(byte item) {
 	} else if (pair(kMarker, kBoard)) {
 		if (_state.flags[kBoardState] == 1) {
 			speak(1005000 + 10 * _random.getRandomNumber(2));
-			writeBoard();
+			enter(kBlackboard);
 		} else {
 			speak(1014000 + 10 * _random.getRandomBit());
 		}
@@ -499,21 +502,41 @@ void RunawayEngine::examineChapter2(byte item) {
 	}
 }
 
-void RunawayEngine::openCasino(uint row) {
-	performAct(row);
-	_state.flags[kCasinoUnlocked] = 1;
-	_state.flags[kBedroomTableAction] = _state.flags[kMarceloTableAction] = 0;
-	_state.flags[kOfferedBox] = _state.flags[kOfferedBraces] = 1;
-	removeItem(kBox);
-	removeItem(kElastics);
-	enter(kCorridor, Common::Point(798, 496), 5);
-	take(kKey, lineId(0, _demo ? 90 : 99));
-	animate(8);
-	playCasinoSequence();
-	if (_demo) {
-		playMovie("DATAVZ04.000");
-		enter(kEnd, Common::Point(), 0);
+void RunawayEngine::finishChapter2() {
+	enter(kCasino, Common::Point(363, 544), 0);
+	animate(13);
+	enter(kIncinerator, Common::Point(), 0);
+	playMovie("DATAVB10.000");
+	animate(14, 0, 67);
+	_animation = 14;
+	_frame = 67;
+	say(0, 10);
+	animate(14, 86);
+	_state.position = Common::Point(1260, 760);
+	_state.facing = 7;
+	walkInView(Common::Point(451, 629), 7, lineId(0, 11));
+	enter(kKurgan, kFindKurgan);
+	enter(kIncinerator, Common::Point(), 0);
+	animate(15);
+	_animation = 15;
+	_frame = 11;
+	say(0, 20);
+	_animation = -1;
+	playMovieRange("DATAVB16.000", 1, 142);
+	animate(16, 0, 22, 17);
+	playMovieRange("DATAVB16.000", 143, 342);
+	// Hold the last frame for Gina's question before Bennett answers
+	// over the next chapter's title.
+	if (_speaking) {
+		const uint elapsed = _system->getMillis() - _speechStart;
+		if (elapsed < _audio.lineDuration())
+			waitMovie(_audio.lineDuration() - elapsed);
+		_audio.stopSpeech();
+		_speaking = false;
+		_subtitle.clear();
 	}
+	if (running())
+		startChapter3(3);
 }
 
 } // End of namespace Runaway3

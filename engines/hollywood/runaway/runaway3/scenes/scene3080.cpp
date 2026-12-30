@@ -24,39 +24,38 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+class Scene3080 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void prepareDraw(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
+
+private:
+	static bool askBennett(RunawayEngine &vm, uint topic, bool knowsPalmer);
+};
+
+static const Scene3080 kBennettScene;
+
 // The conversation uses two views of the cabin and the C15 dialogue bank.
-const Room kScene3080 = {kBennett, 1280, 1440, 9, "RESOURCE.C08", 0, 0, 0};
+const Room kScene3080 = {kBennett, 1280, 1440, 9, "RESOURCE.C08", 0, 0, 0, kBennettScene};
 
-void RunawayEngine::drawBennett() {
-	if (_camera.y) {
-		if (_state.flags[kTakenGloves])
-			drawAnimation(7, 0);
-		if (_animation == 8)
-			drawAnimation(8, _frame + (_speaking && _frame == 41 ? mouthFrame() : 0));
-		else
-			drawAnimation(4, _npcFrame + (_speaking ? mouthFrame() : 0));
-	} else {
-		const uint frame = _animation == 5 ? _frame : _speaking ? mouthFrame() : 0;
-		drawAnimation(5, frame);
-		drawAnimation(6, frame);
-	}
-}
-
-void RunawayEngine::talkToBennett() {
-	enter(kBennett, Common::Point(), 0);
-	byte *flags = _state.flags;
+void Scene3080::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kBennett, Common::Point(), 0);
+	byte *flags = vm._state.flags;
 	if (!flags[kCabinStairs])
 		flags[kSeenArmchair] = 0;
 	flags[kCabinStairs] = 1;
-	_npcFrame = 34;
-	const uint greeting = flags[kBennettGreeting] < 2 ? flags[kBennettGreeting]++ : _random.getRandomBit();
-	say(91, greeting ? 11 : 1, true);
+	vm._npcFrame = 34;
+	const uint greeting = flags[kBennettGreeting] < 2 ? flags[kBennettGreeting]++ : vm._random.getRandomBit();
+	vm.say(91, greeting ? 11 : 1, true);
 	if (flags[kSeenCoffeeMaker] && !flags[kOfferedCoffee]) {
-		say(90, 20);
-		say(91, 20, true);
-		say(90, 21);
-		say(91, 21, true);
-		say(90, 22);
+		vm.say(90, 20);
+		vm.say(91, 20, true);
+		vm.say(90, 21);
+		vm.say(91, 21, true);
+		vm.say(90, 22);
 		flags[kOfferedCoffee] = 1;
 	}
 
@@ -74,64 +73,93 @@ void RunawayEngine::talkToBennett() {
 	else
 		topics.push_back(Choice(92, 7));
 	topics.push_back(Choice(92, 8));
-	topics.push_back(Choice(92, flags[kBennettGoodbye] && _random.getRandomBit() ? 10 : 9));
+	topics.push_back(Choice(92, flags[kBennettGoodbye] && vm._random.getRandomBit() ? 10 : 9));
 
 	const bool knowsPalmer = flags[kAskedAboutGabbo];
-	while (running() && !topics.empty()) {
-		const int topic = chooseTopic(topics);
+	while (vm.running() && !topics.empty()) {
+		const int topic = vm.chooseTopic(topics);
 		switch (topic) {
 		case 2:
 		case 3:
-			say(92, 20);
-			say(93, 20, true);
-			animate(5, 74, 87);
-			say(93, 21, true);
-			animate(5, 51, 72);
-			animate(8, 0, 40);
-			_animation = 8;
-			_frame = 41;
-			say(92, 21);
-			animate(8, 60, 85);
-			enterChapter3(3061);
+			vm.say(92, 20);
+			vm.say(93, 20, true);
+			vm.animate(5, 74, 87);
+			vm.say(93, 21, true);
+			vm.animate(5, 51, 72);
+			vm.animate(8, 0, 40);
+			vm._animation = 8;
+			vm._frame = 41;
+			vm.say(92, 21);
+			vm.animate(8, 60, 85);
+			vm.enterChapter3(3061);
 			return;
 		case 4:
-			say(93, 4, true);
-			say(92, 5);
-			say(93, 5, true);
+			vm.say(93, 4, true);
+			vm.say(92, 5);
+			vm.say(93, 5, true);
 			break;
 		case 6:
-			removeItem(kEnvelope);
-			say(93, 40, true);
-			say(92, 40);
-			say(93, 41, true);
-			say(92, 41);
-			playMovie("DATAVC03.000");
+			vm.removeItem(kEnvelope);
+			vm.say(93, 40, true);
+			vm.say(92, 40);
+			vm.say(93, 41, true);
+			vm.say(92, 41);
+			vm.playMovie("DATAVC03.000");
 			flags[kBennettAway] = 1;
-			enterCabin(3158);
+			vm.enter(kCabinInterior, 3158);
 			return;
 		case 9:
 		case 10:
-			say(93, 9, true);
+			vm.say(93, 9, true);
 			flags[kBennettGoodbye] = 1;
-			animate(5, 74, 87);
-			enterCabin(3156);
+			vm.animate(5, 74, 87);
+			vm.enter(kCabinInterior, 3156);
 			return;
 		default:
-			if (topic >= 0 && askBennett(topic, knowsPalmer))
+			if (topic >= 0 && askBennett(vm, topic, knowsPalmer))
 				break;
-			if (_random.getRandomBit())
-				say(98, 0);
+			if (vm._random.getRandomBit())
+				vm.say(98, 0);
 			else
-				say(92, 9);
-			enterCabin(3156);
+				vm.say(92, 9);
+			vm.enter(kCabinInterior, 3156);
 			return;
 		}
 	}
-	enterCabin(3156);
+	vm.enter(kCabinInterior, 3156);
 }
 
-bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
-	byte *flags = _state.flags;
+void Scene3080::prepareDraw(RunawayEngine &vm) const {
+	vm._camera.y = vm._animation == 8 || (vm._animation < 0 && vm._speaking && !vm._npc) ? RunawayEngine::kHeight : 0;
+}
+
+void Scene3080::draw(RunawayEngine &vm) const {
+	if (vm._camera.y) {
+		if (vm._state.flags[kTakenGloves])
+			vm.drawAnimation(7, 0);
+		if (vm._animation == 8)
+			vm.drawAnimation(8, vm._frame + (vm._speaking && vm._frame == 41 ? vm.mouthFrame() : 0));
+		else
+			vm.drawAnimation(4, vm._npcFrame + (vm._speaking ? vm.mouthFrame() : 0));
+	} else {
+		const uint frame = vm._animation == 5 ? vm._frame : vm._speaking ? vm.mouthFrame() : 0;
+		vm.drawAnimation(5, frame);
+		vm.drawAnimation(6, frame);
+	}
+}
+
+void Scene3080::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{8, 10, 31}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+bool Scene3080::askBennett(RunawayEngine &vm, uint topic, bool knowsPalmer) {
+	byte *flags = vm._state.flags;
 	Common::Array<Choice> questions;
 	switch (topic) {
 	case 0:
@@ -140,7 +168,7 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 		if (!flags[kVisitedShed] || flags[kAskedAboutCleaning] == 1)
 			questions.push_back(Choice(94, 13));
 		else
-			questions.push_back(Choice(94, flags[kAskedAboutCleaning] == 2 && _random.getRandomBit() ? 13 : 14));
+			questions.push_back(Choice(94, flags[kAskedAboutCleaning] == 2 && vm._random.getRandomBit() ? 13 : 14));
 		questions.push_back(Choice(94, 18));
 		break;
 	case 1:
@@ -172,8 +200,8 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 		break;
 	}
 
-	while (running() && !questions.empty()) {
-		const int question = chooseTopic(questions);
+	while (vm.running() && !questions.empty()) {
+		const int question = vm.chooseTopic(questions);
 		if (question < 0)
 			return false;
 		if (question == 28 || (question == 43 && topic == 7))
@@ -183,7 +211,7 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 		case 1:
 		case 2:
 		case 3:
-			say(95, question, true);
+			vm.say(95, question, true);
 			questions.insert_at(0, Choice(94, question + 1));
 			if (!question)
 				flags[kAskedAboutFishing] = 1;
@@ -191,81 +219,81 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 				flags[kKnowsKeySource] = 1;
 			break;
 		case 10:
-			say(95, 10, true);
-			say(95, 11, true);
+			vm.say(95, 10, true);
+			vm.say(95, 11, true);
 			flags[kChapmanHistory] = 1;
 			break;
 		case 12:
 			if (flags[kChapmanHistory] == 1)
-				say(95, 12, true);
+				vm.say(95, 12, true);
 			else
-				say(95, _random.getRandomNumber(99) < 30 ? 10 : 11 + _random.getRandomBit(), true);
+				vm.say(95, vm._random.getRandomNumber(99) < 30 ? 10 : 11 + vm._random.getRandomBit(), true);
 			flags[kChapmanHistory] = 2;
 			break;
 		case 13:
-			say(95, 13, true);
+			vm.say(95, 13, true);
 			if (flags[kAskedAboutCleaning] == 1)
 				flags[kAskedAboutCleaning] = 2;
 			break;
 		case 14:
 			for (uint i = 14; i <= 16; ++i)
-				say(95, i, true);
-			say(94, 17);
-			say(95, 17, true);
+				vm.say(95, i, true);
+			vm.say(94, 17);
+			vm.say(95, 17, true);
 			if (!flags[kAskedAboutCleaning])
 				flags[kAskedAboutCleaning] = 1;
 			break;
 		case 18:
 		case 43:
-			say(95, question, true);
+			vm.say(95, question, true);
 			return true;
 		case 21:
 			if (flags[kAskedAboutClues]) {
-				say(95, 24, true);
+				vm.say(95, 24, true);
 			} else {
-				say(95, 21, true);
-				say(94, 22);
-				say(95, 22, true);
-				say(94, 23);
-				say(95, 23, true);
+				vm.say(95, 21, true);
+				vm.say(94, 22);
+				vm.say(95, 22, true);
+				vm.say(94, 23);
+				vm.say(95, 23, true);
 				flags[kAskedAboutClues] = 1;
 			}
 			break;
 		case 25:
 			flags[kKnowsKeySource] = 1;
-			if (!flags[kAskedAboutFBI] || !_random.getRandomNumber(3)) {
-				say(95, 25, true);
-				say(95, 26, true);
-				say(95, 27, true);
+			if (!flags[kAskedAboutFBI] || !vm._random.getRandomNumber(3)) {
+				vm.say(95, 25, true);
+				vm.say(95, 26, true);
+				vm.say(95, 27, true);
 				flags[kAskedAboutFBI] = 1;
 			} else {
-				say(95, 26, true);
+				vm.say(95, 26, true);
 			}
 			break;
 		case 30:
-			say(95, 31, true);
-			say(95, 32, true);
-			playMovieRange("DATAVC10.000", 1, 516);
-			say(94, 35);
-			say(95, 33, true);
+			vm.say(95, 31, true);
+			vm.say(95, 32, true);
+			vm.playMovieRange("DATAVC10.000", 1, 516);
+			vm.say(94, 35);
+			vm.say(95, 33, true);
 			questions.insert_at(0, Choice(94, 41));
 			questions.insert_at(0, Choice(94, 40));
 			questions.insert_at(0, Choice(94, 38));
 			flags[kAskedAboutGabbo] = 1;
 			break;
 		case 37:
-			say(95, 32, true);
-			playMovieRange("DATAVC10.000", 1, 516);
+			vm.say(95, 32, true);
+			vm.playMovieRange("DATAVC10.000", 1, 516);
 			break;
 		case 38:
-			say(95, 34, true);
+			vm.say(95, 34, true);
 			break;
 		case 50:
 		case 53:
-			say(95, question, true);
+			vm.say(95, question, true);
 			if (question == 50) {
-				say(94, 51);
-				say(95, 51, true);
+				vm.say(94, 51);
+				vm.say(95, 51, true);
 			}
 			// Either answer reopens the Palmer question in its original slot.
 			for (uint i = 0; i < questions.size(); ++i) {
@@ -278,7 +306,7 @@ bool RunawayEngine::askBennett(uint topic, bool knowsPalmer) {
 			}
 			break;
 		default:
-			say(95, question, true);
+			vm.say(95, question, true);
 			break;
 		}
 	}

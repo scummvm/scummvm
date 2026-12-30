@@ -74,19 +74,19 @@ void RunawayEngine::startChapter6(int boot) {
 		break;
 	case kFinnegan:
 		flags[kPitchedStory] = 1;
-		visitFinnegan();
+		enter(kFinnegan);
 		break;
 	case kConstruction:
-		enterConstruction();
+		enter(kConstruction);
 		break;
 	case kRooftop:
-		enterRooftop();
+		enter(kRooftop);
 		break;
 	case 7013:
-		returnToIroningRoom();
+		enter(kIroningRoom, 7013);
 		break;
 	case kLaundry:
-		enterLaundry(true);
+		enter(kLaundry, kLaundryIntro);
 		break;
 	case kGoldenChicken:
 	case kAwning:
@@ -108,9 +108,9 @@ void RunawayEngine::startChapter6(int boot) {
 			_state.items.push_back(kTray);
 			_state.items.push_back(kBills);
 			_state.items.push_back(kFlyers);
-			enterAwning();
+			enter(kAwning);
 		} else {
-			enterBar();
+			enter(kGoldenChicken);
 		}
 		break;
 	}
@@ -339,126 +339,6 @@ void RunawayEngine::rejectChapter6Item(byte item) {
 	}
 }
 
-Common::U32String RunawayEngine::chapter6ItemCommand(byte spot, byte item) const {
-	const uint room = roomNumber(_state.room);
-	auto caption = [&](uint object, uint action) {
-		return _strings.caption(3, room, object, action);
-	};
-
-	// Once opened, the window and the manhole no longer need their tools.
-	if (_state.room == kLaundry && spot == 4 && item == kBlowtorch && _state.flags[kLaundryUnlocked])
-		return caption(4, 20);
-	if (_state.room == kAlley && spot == 6 && item == kIronHook && hasItem(kGasMask))
-		return _strings.caption(2, room, 6, kUse);
-
-	const Common::U32String custom = caption(spot, item);
-	if (!custom.empty())
-		return custom;
-
-	// The room setup copies shared templates into the remaining item slots.
-	const bool money = item == kBills || item == kTenMillion;
-	const bool tool = item == kIronHook || item == kRubble || item == kHammer;
-	switch (_state.room) {
-	case kScaffold:
-		if (spot == 6 && item == kTenMillion)
-			return caption(6, kBills);
-		if (spot == 5 && (item == kBriefcase || item == kTrophy || item == kFlyers || item == kSuit || item == kGasMask))
-			return caption(spot, 20);
-		if (spot == 6 && (item == kBriefcase || item == kTrophy || item == kScript || item == kSuit || item == kGasMask))
-			return caption(spot, 20);
-		if ((spot == 1 || spot == 2 || spot == 7) && item != kTray)
-			return caption(spot, 20);
-		break;
-	case kAlley:
-		if (item == kAlleyFunnel || item == kPlan || item == kTray)
-			break;
-		if (spot == 5 && item == kHammer)
-			return caption(5, kRubble);
-		if (spot == 6 && (item == kBlowtorch || item == kSpray || money))
-			break;
-		if (spot == 9 && (item == kBriefcase || item == kTrophy || item == kGasMask || item == kRubble || item == kHammer))
-			return caption(9, kBlowtorch);
-		return caption(spot, 0);
-	case kLadder:
-		if ((spot == 2 || spot == 4 || spot >= 6) && (item == kBlowtorch || item == kSpray || tool))
-			return caption(20, item);
-		return caption(spot, 20);
-	case kLaundry:
-		if ((spot >= 7 && spot <= 9) || spot == 11 || spot == 12 || spot >= 16)
-			return caption(spot, 20);
-		if (item == kTray)
-			break;
-		if (item == kPlan) {
-			// The Spanish template omits the space before the target.
-			Common::U32String plan = caption(20, kPlan);
-			if (plan.size() >= 2 && plan.lastChar() == '@' && Common::isAlpha(plan[plan.size() - 2]))
-				plan.insertChar(' ', plan.size() - 1);
-			return plan;
-		}
-		if (spot == 1 || spot == 5 || spot == 10 || spot == 15) {
-			if (money)
-				return caption(22, 20);
-			if (item == kSpray)
-				return caption(22, kSpray);
-			if (spot == 15) {
-				if (item == kBriefcase)
-					return caption(24, 20);
-				if (tool || item == kBlowtorch)
-					return caption(15, 20);
-				break;
-			}
-			if (spot == 10 && (tool || item == kBlowtorch))
-				return caption(10, 20);
-			if (item == kBlowtorch)
-				return caption(20, kBlowtorch);
-			return caption(spot == 5 ? 5 : 23, 20);
-		}
-		if (spot == 4)
-			return caption(4, 20);
-		return caption(24, 20);
-	case kGoldenChicken:
-		if (item != kPlan && item != kTray)
-			return spot == 1 ? caption(1, kAlleyFunnel) : caption(2, kRubble);
-		break;
-	case kConstruction:
-		if (item == kTray)
-			break;
-		if (spot == 3 && item != kIronHook)
-			return caption(3, item == kBlowtorch ? 21 : tool ? 22 : 23);
-		return caption(spot, 20);
-	case kAwning:
-		if (item == kPlan || item == kTray)
-			break;
-		if (spot == 2 && tool)
-			return caption(2, kIronHook);
-		return caption(spot, 0);
-	case kRooftop:
-		if (item == kAlleyFunnel || item == kPlan || item == kTray)
-			break;
-		if (spot >= 6)
-			return caption(20, item == kIronHook ? 27 : 28);
-		if (spot == 5)
-			return caption(20, item == kIronHook ? 36 : 35);
-		if (spot == 1 || (spot == 4 && item != kSpray && item != kRubble))
-			return caption(spot, 20);
-		switch (item) {
-		case kGasMask:
-		case kSuit: return caption(20, 26);
-		case kSpray: return caption(20, 30);
-		case kRubble: return caption(20, 31);
-		case kBills:
-		case kTenMillion: return caption(20, 32);
-		case kHammer: return caption(20, 33);
-		case kIronHook: return caption(20, 34);
-		default: break;
-		}
-		break;
-	default:
-		break;
-	}
-	return Common::U32String();
-}
-
 byte RunawayEngine::chapter6CombinationItem(byte item) const {
 	// When both objects have a special verb, the order can matter.
 	const byte a = MIN(_held, item);
@@ -539,7 +419,7 @@ void RunawayEngine::combineChapter6(byte item) {
 		if (flags[kTestedRubble]) {
 			inventoryLine(21, 2);
 			_inventory = false;
-			swapTrophy();
+			enter(kGoldenChicken, kSwapTrophy);
 		} else {
 			inventoryLine(21, 0);
 			if (!flags[kLightRubble])
@@ -596,7 +476,7 @@ bool RunawayEngine::checkPlan() {
 	say(0, 6);
 	walkTo(1180, 700, 3);
 	flags[kChapter6Phase] = 3;
-	enterAwning();
+	enter(kAwning);
 	return true;
 }
 

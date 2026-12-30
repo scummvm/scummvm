@@ -24,94 +24,142 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2140 = {kGrille, 1280, 720, 7, "RESOURCE.B14", 0, 1, 3};
+class Scene2140 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 2 ? kGo : kLook; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : 2; }
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void startRoomSound(RunawayEngine &vm) const override;
+	int musicTrack(RunawayEngine &vm) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterGrille() {
-	enter(kGrille, Common::Point(1111, 635), 5);
-	animate(4, 0, 12);
-	if (!_state.flags[kBentBars]) {
-		_state.flags[kBentBars] = 1;
-		walkTo(268, 500, 7);
+private:
+	static void lookAtCable(RunawayEngine &vm);
+};
+
+static const Scene2140 kGrilleScene;
+
+const Room kScene2140 = {kGrille, 1280, 720, 7, "RESOURCE.B14", 0, 1, 3, kGrilleScene};
+
+void Scene2140::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kGrille, Common::Point(1111, 635), 5);
+	vm.animate(4, 0, 12);
+	if (!vm._state.flags[kBentBars]) {
+		vm._state.flags[kBentBars] = 1;
+		vm.walkTo(268, 500, 7);
 		// Brian can see the grounds once the camera pulls back from the tower.
-		playNarratedMovie("DATAVB14.000", 121, 0, 0);
+		vm.playNarratedMovie("DATAVB14.000", 121, 0, 0);
 	}
 }
 
-void RunawayEngine::drawGrille() {
-	drawActor();
-	drawAnimation(5, 0, true);
+void Scene2140::draw(RunawayEngine &vm) const {
+	vm.drawActor();
+	vm.drawAnimation(5, 0, true);
 }
 
-void RunawayEngine::lookAtCable() {
-	byte *flags = _state.flags;
-	if (!flags[kSeenCable])
-		say(7, 0);
-	walkTo(1007, 253, 7);
-	animate(6);
-	if (flags[kRiggedCable])
-		say(7, _random.getRandomNumber(3) ? 4 : 3);
-	// Brian starts on frame 20. Hold the billboard at frame 120 until he finishes.
-	playMovie("DATAVB07.000", 1, lineId(7, 1), 119, 119, 19);
-	if (!flags[kRiggedCable])
-		say(7, flags[kSeenCable] ? 3 : 2);
-	flags[kSeenCable] = 1;
+float Scene2140::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = 2.1771f * pos.y + 0.019f * pos.x - 403.57f;
+	return CLIP(scale, 160.0f, 1000.0f) / 1000;
 }
 
-void RunawayEngine::grilleAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+void Scene2140::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (spot == 3 && item == kForceps) {
 		if (flags[kRiggedCable])
-			say(8, 3);
+			vm.say(8, 3);
 		else if (!flags[kSeenCable])
-			lookAtCable();
+			lookAtCable(vm);
 		else
-			say(9, 1);
-		walkInView(_state.position, 4);
-		playMovie("DATAVB26.000");
+			vm.say(9, 1);
+		vm.walkInView(vm._state.position, 4);
+		vm.playMovie("DATAVB26.000");
 		if (flags[kRiggedCable])
 			return;
 		flags[kRiggedCable] = 1;
-		checkKurgan();
+		vm.checkKurgan();
 		if (flags[kHospitalPhase] == kPlanningEscape)
-			say(9, 2);
+			vm.say(9, 2);
 	} else if (spot == 3 && item == kMachete) {
-		speak(1021000);
+		vm.speak(1021000);
 	} else if (item && spot <= 2 && item != kKey) {
-		speak(_random.getRandomBit() ? 1017000 : 1011000 + 10 * _random.getRandomNumber(3));
+		vm.speak(vm._random.getRandomBit() ? 1017000 : 1011000 + 10 * vm._random.getRandomNumber(3));
 	} else if (item) {
-		refuse();
+		vm.refuse();
 	} else if (spot == 1) {
 		if (look)
-			say(4, _random.getRandomBit());
-		else if (_random.getRandomBit())
-			say(5, 0);
+			vm.say(4, vm._random.getRandomBit());
+		else if (vm._random.getRandomBit())
+			vm.say(5, 0);
 		else
-			speak(1012000 + 10 * _random.getRandomNumber(3));
+			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
 	} else if (spot == 2) {
 		if (look) {
-			say(2, _random.getRandomBit());
+			vm.say(2, vm._random.getRandomBit());
 		} else {
-			walkTo(1111, 635, 1);
-			animate(4, 14, 33);
-			enterKurgan(true);
+			vm.walkTo(1111, 635, 1);
+			vm.animate(4, 14, 33);
+			vm.enter(kKurgan, kFromLadder);
 		}
 	} else if (look) {
-		lookAtCable();
+		lookAtCable(vm);
 	} else if (flags[kRiggedCable]) {
-		say(8, 3);
+		vm.say(8, 3);
 		// The Spanish release lacks the follow-up requested by the game.
-		if (_audio.findLine(lineId(8, 4)) >= 0)
-			say(8, 4);
+		if (vm._audio.findLine(vm.lineId(8, 4)) >= 0)
+			vm.say(8, 4);
 	} else {
 		const bool first = !flags[kSeenCable];
 		if (first) {
-			lookAtCable();
-			walkInView(_state.position, 4);
+			lookAtCable(vm);
+			vm.walkInView(vm._state.position, 4);
 		}
-		say(8, 0);
-		say(8, first ? 1 : 2);
+		vm.say(8, 0);
+		vm.say(8, first ? 1 : 2);
 	}
+}
+
+ItemCaption Scene2140::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
+	return custom.empty() ? vm._strings.caption(3, roomNumber(kGrille), spot, 30) : custom;
+}
+
+void Scene2140::startRoomSound(RunawayEngine &vm) const {
+	vm._audio.play(vm.soundBank(), 18, Audio::Mixer::kSFXSoundType, vm._ambience[0], RunawayEngine::kTreatmentVolume, true);
+}
+
+int Scene2140::musicTrack(RunawayEngine &vm) const {
+	return 28 + vm._random.getRandomBit();
+}
+
+void Scene2140::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{4, 1, 0}, {4, 7, 0}, {4, 12, 0}, {4, 20, 0},
+		{4, 27, 0}, {4, 33, 0}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene2140::lookAtCable(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
+	if (!flags[kSeenCable])
+		vm.say(7, 0);
+	vm.walkTo(1007, 253, 7);
+	vm.animate(6);
+	if (flags[kRiggedCable])
+		vm.say(7, vm._random.getRandomNumber(3) ? 4 : 3);
+	// Brian starts on frame 20. Hold the billboard at frame 120 until he finishes.
+	vm.playMovie("DATAVB07.000", 1, vm.lineId(7, 1), 119, 119, 19);
+	if (!flags[kRiggedCable])
+		vm.say(7, flags[kSeenCable] ? 3 : 2);
+	flags[kSeenCable] = 1;
 }
 
 } // End of namespace Runaway3

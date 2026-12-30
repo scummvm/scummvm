@@ -24,34 +24,59 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2200 = {kPhotos, 1280, 720, 6, "RESOURCE.B20", 0, 3, 0};
+class Scene2200 final : public RunawayScene {
+public:
+	uint backgroundChunk(const RunawayEngine &vm, uint chunk) const override;
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 15 ? kGo : kLook; }
+	bool takeCursor(const RunawayEngine &, byte) const override { return true; }
+	uint exitDirection(const RunawayEngine &vm, byte spot, bool left, bool &turn) const override;
+	void updateCommands(RunawayEngine &vm) const override;
+	uint exitCaption(byte spot) const override { return spot == 15 ? 15 : 0; }
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+};
 
-void RunawayEngine::drawPhotos() {
-	if (_animation == 5)
-		drawAnimation(5, _frame);
+static const Scene2200 kPhotosScene;
+
+const Room kScene2200 = {kPhotos, 1280, 720, 6, "RESOURCE.B20", 0, 3, 0, kPhotosScene};
+
+uint Scene2200::backgroundChunk(const RunawayEngine &vm, uint chunk) const {
+	return vm._state.flags[kHospitalPhase] ? 2 : chunk;
 }
 
-void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
+void Scene2200::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kPhotos, Common::Point(), 0);
+}
+
+void Scene2200::draw(RunawayEngine &vm) const {
+	if (vm._animation == 5)
+		vm.drawAnimation(5, vm._frame);
+}
+
+void Scene2200::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	if (spot == 15) {
-		enter(kCorridor, Common::Point(1081, 546), 1);
+		vm.enter(kCorridor);
 		return;
 	}
 	if (!spot || spot > 14)
 		return;
-	const uint roll = _random.getRandomNumber(99);
+	const uint roll = vm._random.getRandomNumber(99);
 	if (item == kMarker) {
-		_markerActions &= ~(1 << spot);
+		vm._markerActions &= ~(1 << spot);
 		if (spot == 4) {
-			if (_state.flags[kChuckState] == 1) {
-				say(30, 10);
-				markPortrait();
-			} else if (!_state.flags[kChuckState]) {
-				say(30, _state.flags[kTriedErniePhoto] && roll >= 20);
-				_state.flags[kTriedErniePhoto] = 1;
+			if (vm._state.flags[kChuckState] == 1) {
+				vm.say(30, 10);
+				vm.enter(kCorridor, kMarkPortrait);
+			} else if (!vm._state.flags[kChuckState]) {
+				vm.say(30, vm._state.flags[kTriedErniePhoto] && roll >= 20);
+				vm._state.flags[kTriedErniePhoto] = 1;
 			} else if (roll < 60) {
-				speak(1014000 + 10 * _random.getRandomBit());
+				vm.speak(1014000 + 10 * vm._random.getRandomBit());
 			} else {
-				say(30, 30);
+				vm.say(30, 30);
 			}
 			return;
 		}
@@ -59,72 +84,72 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		// Several original handlers clear the caption flag before testing it,
 		// leaving the portrait-specific replies unreachable.
 		static const byte rows[] = {0, 33, 34, 35, 0, 36, 40, 29, 43, 42, 45, 42, 39, 41, 38};
-		if (spot == 8 && !_restoredContent) {
-			refuse();
-		} else if (((spot <= 3 || spot == 14) && !_restoredContent) ||
+		if (spot == 8 && !vm._restoredContent) {
+			vm.refuse();
+		} else if (((spot <= 3 || spot == 14) && !vm._restoredContent) ||
 				((spot == 5 || spot == 7) && roll >= 50) || (spot == 6 && roll < 33)) {
-			speak(1011000 + 10 * _random.getRandomNumber(3));
-		} else if (spot == 12 && _state.flags[kHospitalPhase]) {
-			say(39, _state.flags[kCopiedTattoo] ? 2 : 1);
+			vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
+		} else if (spot == 12 && vm._state.flags[kHospitalPhase]) {
+			vm.say(39, vm._state.flags[kCopiedTattoo] ? 2 : 1);
 		} else {
-			say(rows[spot], spot == 6 && roll >= 66);
+			vm.say(rows[spot], spot == 6 && roll >= 66);
 		}
 		return;
 	}
 	if (item == kPen) {
-		say(32, _random.getRandomBit());
+		vm.say(32, vm._random.getRandomBit());
 		return;
 	}
 	if (item) {
-		refuse();
+		vm.refuse();
 		return;
 	}
 	if (verb == kLook) {
 		// The close-ups are stored in board order.
 		static const byte portraits[] = {0, 0, 1, 6, 2, 7, 10, 9, 11, 12, 5, 4, 3, 8, 13};
-		_animation = 5;
-		_frame = portraits[spot];
-		if (spot == 4 && _state.flags[kChuckState] == 2)
-			_frame = 14;
-		if (_state.flags[kHospitalPhase] && (spot == 4 || spot == 12))
-			_frame = spot == 4 ? 15 : 17;
+		vm._animation = 5;
+		vm._frame = portraits[spot];
+		if (spot == 4 && vm._state.flags[kChuckState] == 2)
+			vm._frame = 14;
+		if (vm._state.flags[kHospitalPhase] && (spot == 4 || spot == 12))
+			vm._frame = spot == 4 ? 15 : 17;
 		uint row = 2 * spot;
 		uint variant = 0;
 		switch (spot) {
 		case 1:
-			if (_state.flags[kSeenOffice]) {
-				variant = !_state.flags[kBennettPhoto] || roll >= 60 ? 2 : roll < 35 ? 0 : 1;
-				_state.flags[kBennettPhoto] = 1;
+			if (vm._state.flags[kSeenOffice]) {
+				variant = !vm._state.flags[kBennettPhoto] || roll >= 60 ? 2 : roll < 35 ? 0 : 1;
+				vm._state.flags[kBennettPhoto] = 1;
 			} else {
-				variant = _random.getRandomBit() * (_demo ? 2 : 1);
+				variant = vm._random.getRandomBit() * (vm._demo ? 2 : 1);
 			}
 			break;
 		case 2:
-			if (_state.flags[kHospitalPhase] == kMedicated) {
-				const bool asked = _state.flags[kAskedMickey];
-				byte &seen = _state.flags[asked ? kPalmerPhotoAfterQuiz : kPalmerPhoto];
-				variant = !seen || _random.getRandomNumber(99) < 70 ? (asked ? 4 : 3) : 2;
+			if (vm._state.flags[kHospitalPhase] == kMedicated) {
+				const bool asked = vm._state.flags[kAskedMickey];
+				byte &seen = vm._state.flags[asked ? kPalmerPhotoAfterQuiz : kPalmerPhoto];
+				variant = !seen || vm._random.getRandomNumber(99) < 70 ? (asked ? 4 : 3) : 2;
 				seen = 1;
 			} else {
-				variant = !useFullHospitalActions() ? _random.getRandomBit() * 2 : roll < 40 ? 0 : roll < 80 ? 1 : 2;
+				variant = !vm.useFullHospitalActions() ? vm._random.getRandomBit() * 2 : roll < 40 ? 0 : roll < 80 ? 1 : 2;
 			}
 			break;
 		case 6:
-			if (_state.flags[kBrianPortrait] < 3)
-				variant = _state.flags[kBrianPortrait]++;
+			if (vm._state.flags[kBrianPortrait] < 3)
+				variant = vm._state.flags[kBrianPortrait]++;
 			else
 				variant = roll < 20 ? 0 : roll < 40 ? 1 : roll < 55 ? 2 : roll < 70 ? 3 : roll < 85 ? 4 : 5;
 			break;
 		case 7:
-			variant = _random.getRandomNumber(_demo ? 2 : 3);
-			if (_demo && variant)
+			variant = vm._random.getRandomNumber(vm._demo ? 2 : 3);
+			if (vm._demo && variant)
 				++variant;
 			break;
 		case 9:
 		case 10:
-			variant = _random.getRandomBit();
-			if (useFullHospitalActions() && _random.getRandomNumber(99) < 40) {
-				if (spot == 9 ? _state.flags[kGaveMint] : _state.flags[kBoardState] == 3) {
+			variant = vm._random.getRandomBit();
+			if (vm.useFullHospitalActions() && vm._random.getRandomNumber(99) < 40) {
+				if (spot == 9 ? vm._state.flags[kGaveMint] : vm._state.flags[kBoardState] == 3) {
 					row = 18;
 					variant = 3;
 				} else {
@@ -133,22 +158,22 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 			}
 			break;
 		case 12:
-			if (_state.flags[kHospitalPhase])
-				variant = _state.flags[kHospitalPhase] == kMedicated ? 4 : 2 + _random.getRandomBit();
+			if (vm._state.flags[kHospitalPhase])
+				variant = vm._state.flags[kHospitalPhase] == kMedicated ? 4 : 2 + vm._random.getRandomBit();
 			else
-				variant = (_demo ? 10 : 0) + _random.getRandomBit();
+				variant = (vm._demo ? 10 : 0) + vm._random.getRandomBit();
 			break;
 		case 14:
-			if (_demo && (!_restoredContent || !_state.flags[kQuickleState]))
-				variant = _random.getRandomBit() ? 2 : 10;
+			if (vm._demo && (!vm._restoredContent || !vm._state.flags[kQuickleState]))
+				variant = vm._random.getRandomBit() ? 2 : 10;
 			else
-				variant = _random.getRandomNumber(2);
+				variant = vm._random.getRandomNumber(2);
 			break;
 		default:
-			variant = _random.getRandomNumber(2);
+			variant = vm._random.getRandomNumber(2);
 		}
-		say(row, variant);
-		_animation = -1;
+		vm.say(row, variant);
+		vm._animation = -1;
 	} else {
 		// The same response can apply to several portraits. Row zero
 		// selects one of Brian's standard refusals.
@@ -172,25 +197,53 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 			{{75, 27, 0}, {100, 0, 0}},
 			{{50, 29, 0}, {75, 3, 0}, {100, 0, 0}}
 		};
-		if (spot == 4 && _state.flags[kChuckState] == 2) {
+		if (spot == 4 && vm._state.flags[kChuckState] == 2) {
 			if (roll < 20)
-				say(3, 0);
+				vm.say(3, 0);
 			else if (roll < 35)
-				speak(1011000 + 10 * _random.getRandomNumber(3));
+				vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
 			else
-				say(9, roll >= 65);
+				vm.say(9, roll >= 65);
 			return;
 		}
 		for (const Response &response : responses[spot - 1]) {
 			if (roll >= response.threshold)
 				continue;
-			if (response.row && !(_demo && response.row == 25 && response.variant))
-				say(response.row, response.variant);
+			if (response.row && !(vm._demo && response.row == 25 && response.variant))
+				vm.say(response.row, response.variant);
 			else
-				speak(1011000 + _random.getRandomNumber(3) * 10);
+				vm.speak(1011000 + vm._random.getRandomNumber(3) * 10);
 			break;
 		}
 	}
+}
+
+uint Scene2200::exitDirection(const RunawayEngine &, byte, bool left, bool &turn) const {
+	turn = true;
+	return left ? 2 : 14;
+}
+
+void Scene2200::updateCommands(RunawayEngine &vm) const {
+	if (!vm._demo) {
+		vm._markerActions ^= 0x7fff;
+	}
+}
+
+ItemCaption Scene2200::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
+	if (vm._demo || spot > 14)
+		return custom;
+	if (item == kMarker && spot != 6) {
+		// The three staff portraits and Quickle start with their own captions.
+		static const byte captions[] = {0, 17, 18, 19, 16, 16, 6, 16, 23, 24, 25, 22, 16, 21, 20};
+		const bool alternate = (vm._markerActions & (1 << spot)) != 0;
+		const bool specific = spot <= 3 || spot == 14;
+		const byte id = specific != alternate ? captions[spot] : 16;
+		custom = vm._strings.caption(3, roomNumber(kPhotos), id, kMarker);
+	} else if (item == kPen) {
+		custom = vm._strings.caption(3, roomNumber(kPhotos), 1, kPen);
+	}
+	return custom;
 }
 
 } // End of namespace Runaway3

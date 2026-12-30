@@ -24,144 +24,198 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene1080 = {kChapel, 1280, 720, 18, "RESOURCE.A08", 0, 1, 3};
+class Scene1080 final : public RunawayScene {
+public:
+	uint maskHeight(uint) const override { return 900; }
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool speechPose(int animation, uint frame) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	bool adjustWalkTarget(RunawayEngine &vm, Common::Point &target) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	uint hotspotLabel(const RunawayEngine &vm, byte spot) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 6 || spot == 7 || spot == 9; }
+	uint exitDirection(const RunawayEngine &, byte, bool, bool &) const override { return 4; }
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterChapel() {
-	enter(kChapel, Common::Point(737, 899), 0);
-	walkTo(674, 719, 0);
-	if (!_state.flags[kVisitedChapel]) {
-		say(0, 0);
-		_state.flags[kVisitedChapel] = 1;
+private:
+	static void closeTrapdoor(RunawayEngine &vm);
+	static void readNotices(RunawayEngine &vm);
+};
+
+static const Scene1080 kChapelScene;
+
+const Room kScene1080 = {kChapel, 1280, 720, 18, "RESOURCE.A08", 0, 1, 3, kChapelScene};
+
+void Scene1080::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kChapel, Common::Point(737, 899), 0);
+	vm.walkTo(674, 719, 0);
+	if (!vm._state.flags[kVisitedChapel]) {
+		vm.say(0, 0);
+		vm._state.flags[kVisitedChapel] = 1;
 	}
 }
 
-void RunawayEngine::drawChapel() {
-	const byte *flags = _state.flags;
+void Scene1080::draw(RunawayEngine &vm) const {
+	const byte *flags = vm._state.flags;
 	// Gina and the trapdoor share a frame counter, but the glove has its own layer.
 	uint mat = flags[kMatLifted] ? (flags[kTakenGlove] ? 6 : 5) : 4;
 	uint frame = flags[kMatLifted] ? (flags[kTrapdoorOpen] ? 43 : 63) : 9;
-	if (_animation == 7) {
-		if (_frame <= 19)
-			frame = CLIP<uint>(_frame, 9, 17);
-		else if (_frame >= 33 && _frame <= 46)
-			frame = MIN<uint>(_frame, 43);
-		else if (_frame >= 56 && _frame <= 64)
-			frame = MIN<uint>(_frame, 63);
+	if (vm._animation == 7) {
+		if (vm._frame <= 19)
+			frame = CLIP<uint>(vm._frame, 9, 17);
+		else if (vm._frame >= 33 && vm._frame <= 46)
+			frame = MIN<uint>(vm._frame, 43);
+		else if (vm._frame >= 56 && vm._frame <= 64)
+			frame = MIN<uint>(vm._frame, 63);
 	}
-	drawAnimation(mat, frame);
+	vm.drawAnimation(mat, frame);
 	if (flags[kTakenBox])
-		drawAnimation(11, 0);
+		vm.drawAnimation(11, 0);
 	if (flags[kTakenBasket])
-		drawAnimation(15, 0);
+		vm.drawAnimation(15, 0);
 	uint lattice = flags[kLatticeOpen] ? 71 : 0;
-	if (_animation == 16 && ((_frame > 40 && _frame <= 70) || (_frame >= 72 && _frame < 95)))
-		lattice = _frame;
-	drawAnimation(17, lattice);
-	drawActor();
+	if (vm._animation == 16 && ((vm._frame > 40 && vm._frame <= 70) || (vm._frame >= 72 && vm._frame < 95)))
+		lattice = vm._frame;
+	vm.drawAnimation(17, lattice);
+	vm.drawActor();
 }
 
-void RunawayEngine::closeTrapdoor() {
-	if (_state.flags[kTrapdoorOpen]) {
-		walkTo(879, 652, 1);
-		animate(7, 48, 64);
-		_state.flags[kTrapdoorOpen] = 0;
+bool Scene1080::speechPose(int animation, uint frame) const {
+	return (animation == 10 && frame == 12) || (animation == 14 && (frame == 11 || frame == 35 || frame == 59));
+}
+
+float Scene1080::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = -0.00161f * pos.x + 0.824997f * pos.y + 130.26346f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+bool Scene1080::adjustWalkTarget(RunawayEngine &vm, Common::Point &target) const {
+	target.x = CLIP<int>(target.x, 350, vm._state.flags[kTrapdoorOpen] ? 912 : 1005);
+	return true;
+}
+
+byte Scene1080::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	const byte *flags = vm._state.flags;
+	// The tilted mat, both trapdoor positions and the glove share a mask.
+	if (!flags[kMatLifted]) {
+		if (spot == 3 || spot == 5)
+			return 0;
+		if (spot == 4 || spot == 6 || (spot >= 19 && spot <= 21))
+			return 2;
+	} else {
+		if (spot == 2)
+			return 0;
+		if (spot == 21)
+			return 3;
+		if (spot == 19 || spot == 20)
+			return flags[kTrapdoorOpen] ? 5 : 4;
+		if (spot == 4 && flags[kTrapdoorOpen])
+			return 0;
+		if (spot == 5 && !flags[kTrapdoorOpen])
+			return 3;
+		if (spot == 6 && (!flags[kTrapdoorOpen] || flags[kTakenGlove]))
+			return flags[kTrapdoorOpen] ? 0 : 4;
 	}
-	walkTo(970, 665, 1);
+	if (spot == 7 && flags[kTakenBox])
+		return 0;
+	if (!flags[kLatticeOpen]) {
+		if (spot == 9 || spot == 10 || spot == 22)
+			return 8;
+		if (spot == 23 || spot == 24)
+			return spot == 24 ? 13 : 0;
+	} else {
+		if (spot == 22 || (spot == 9 && flags[kTakenBasket]))
+			return 0;
+		if (spot == 23 || spot == 24)
+			return 8;
+	}
+	return spot;
 }
 
-void RunawayEngine::readNotices() {
-	walkTo(368, 697, 7);
-	byte &seen = _state.flags[kReadNotices];
-	if (seen == 0xff)
-		seen = 0;
-	uint notice;
-	do {
-		notice = _random.getRandomNumber(7);
-	} while (seen & (1 << notice));
-	seen |= 1 << notice;
-
-	// Each group of notices has a different aim for the torch.
-	static const byte poses[] = {35, 11, 59, 11, 59, 11, 35, 35};
-	const uint pose = poses[notice];
-	animate(14, 0, 6, 13);
-	animate(14, pose - 4, pose, 13);
-	_animation = 14;
-	_companion = 13;
-	_frame = pose;
-	say(47, notice);
-	animate(14, pose, pose - 4, 13);
-	animate(14, 6, 0, 13);
+uint Scene1080::hotspotLabel(const RunawayEngine &vm, byte spot) const {
+	if (spot == 7 && !vm._state.flags[kSeenBox])
+		return 19;
+	if (spot == 11 && vm._state.flags[kReadRegister])
+		return 21;
+	if (spot == 13 && vm._state.flags[kSeenMailbox])
+		return 20;
+	return spot;
 }
 
-void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
 		if (item == kCryptKey && spot == 8 && !flags[kLatticeOpen]) {
-			closeTrapdoor();
+			closeTrapdoor(vm);
 			if (!flags[kTriedLatticeKey])
-				say(35, 0);
-			animate(16, 33, 70);
+				vm.say(35, 0);
+			vm.animate(16, 33, 70);
 			if (!flags[kTriedLatticeKey])
-				say(35, 1);
+				vm.say(35, 1);
 			flags[kTriedLatticeKey] = flags[kTriedLatticeKey] ? 2 : 1;
 			flags[kLatticeOpen] = 1;
-		} else if (_restoredContent && item == kCarKey && (spot == 8 || spot == 13 || spot == 14 || spot == 15)) {
-			inventoryLine(70, _random.getRandomBit() ? 10 : 0);
+		} else if (vm._restoredContent && item == kCarKey && (spot == 8 || spot == 13 || spot == 14 || spot == 15)) {
+			vm.inventoryLine(70, vm._random.getRandomBit() ? 10 : 0);
 		} else if (item == kTorch && spot == 11) {
-			walkTo(350, 644, 1);
+			vm.walkTo(350, 644, 1);
 			byte &read = flags[kReadRegister];
-			if (read == 3 && _random.getRandomBit()) {
-				say(36, 3);
+			if (read == 3 && vm._random.getRandomBit()) {
+				vm.say(36, 3);
 				return;
 			}
 			if (!read)
-				say(36, 0);
-			animate(10, 0, 12, 12);
-			_animation = 10;
-			_companion = 12;
-			_frame = 12;
+				vm.say(36, 0);
+			vm.animate(10, 0, 12, 12);
+			vm._animation = 10;
+			vm._companion = 12;
+			vm._frame = 12;
 			if (!read)
-				say(36, 4);
+				vm.say(36, 4);
 			else
-				say(36, read == 1 ? 1 : 2);
-			animate(10, 12, 0, 12);
+				vm.say(36, read == 1 ? 1 : 2);
+			vm.animate(10, 12, 0, 12);
 			if (!read)
-				say(36, 1);
+				vm.say(36, 1);
 			if (read < 3)
 				++read;
 		} else if (item == kManual && spot == 11) {
 			if (!flags[kReadRegister]) {
-				say(37, 0);
+				vm.say(37, 0);
 			} else if (!flags[kKnowsHolmgren]) {
-				say(37, 1);
-				walkTo(350, 644, 1);
-				playMovie("DATAVA03.000");
+				vm.say(37, 1);
+				vm.walkTo(350, 644, 1);
+				vm.playMovie("DATAVA03.000");
 				flags[kKnowsHolmgren] = 1;
-				enter(kCemeteryPath, Common::Point(1315, 422), 1);
-				finishSpeech();
+				vm.enter(kCemeteryPath, Common::Point(1315, 422), 1);
+				vm.finishSpeech();
 			} else {
-				refuse();
+				vm.refuse();
 			}
 		} else if (item == kCryptKey && spot == 11) {
-			say(38, flags[kReadRegister] ? 1 : 0);
+			vm.say(38, flags[kReadRegister] ? 1 : 0);
 		} else if (item == kCryptKey && spot == 13) {
-			say(39, 0);
+			vm.say(39, 0);
 		} else if (item == kCryptKey && (spot == 14 || spot == 15)) {
-			walkTo(634, 605, 0);
+			vm.walkTo(634, 605, 0);
 			if (!flags[kTriedKey])
-				say(40, 0);
-			animate(8, 0, 25);
-			say(40, flags[kTriedKey] ? 2 + _random.getRandomBit() : 1);
+				vm.say(40, 0);
+			vm.animate(8, 0, 25);
+			vm.say(40, flags[kTriedKey] ? 2 + vm._random.getRandomBit() : 1);
 			flags[kTriedKey] = 1;
 		} else if (item == kFile && (spot == 11 || spot == 13 || spot == 8)) {
-			say(spot == 8 ? 48 : 41, 0);
+			vm.say(spot == 8 ? 48 : 41, 0);
 		} else if (spot == 4 || spot == 5) {
-			say(42, 0);
+			vm.say(42, 0);
 		} else if (item == kTorch && spot == 18) {
-			readNotices();
+			readNotices(vm);
 		} else {
-			refuse();
+			vm.refuse();
 		}
 		return;
 	}
@@ -169,242 +223,331 @@ void RunawayEngine::chapelAction(byte spot, Verb verb, byte item) {
 	switch (spot) {
 	case 1:
 		if (look)
-			say(2, flags[kVisitedWorkshop] ? _random.getRandomBit() : 0);
+			vm.say(2, flags[kVisitedWorkshop] ? vm._random.getRandomBit() : 0);
 		else {
-			walkTo(640, 899, 4);
-			enterGallery();
+			vm.walkTo(640, 899, 4);
+			vm.enter(kGallery);
 		}
 		break;
 	case 2:
-		walkTo(879, 652, 1);
+		vm.walkTo(879, 652, 1);
 		if (look) {
-			say(3, _random.getRandomBit() * 2);
+			vm.say(3, vm._random.getRandomBit() * 2);
 		} else {
-			say(4, 0);
-			animate(7, 0, 19);
+			vm.say(4, 0);
+			vm.animate(7, 0, 19);
 			flags[kMatLifted] = 1;
-			say(4, 1);
+			vm.say(4, 1);
 		}
 		break;
 	case 3:
 		if (!look)
-			say(6, _restoredContent && _random.getRandomBit());
-		else if (_random.getRandomNumber(2) == 0)
-			say(3, 1);
+			vm.say(6, vm._restoredContent && vm._random.getRandomBit());
+		else if (vm._random.getRandomNumber(2) == 0)
+			vm.say(3, 1);
 		else
-			say(5, _random.getRandomBit());
+			vm.say(5, vm._random.getRandomBit());
 		break;
 	case 4:
-		walkTo(879, 652, 1);
+		vm.walkTo(879, 652, 1);
 		if (look) {
-			say(7, flags[kOpenedTrapdoor] ? 1 + _random.getRandomNumber(2) : 0);
+			vm.say(7, flags[kOpenedTrapdoor] ? 1 + vm._random.getRandomNumber(2) : 0);
 		} else {
-			if (!flags[kOpenedTrapdoor] || _random.getRandomBit())
-				say(8, flags[kOpenedTrapdoor]);
-			animate(7, 21, 46);
+			if (!flags[kOpenedTrapdoor] || vm._random.getRandomBit())
+				vm.say(8, flags[kOpenedTrapdoor]);
+			vm.animate(7, 21, 46);
 			flags[kOpenedTrapdoor] = flags[kTrapdoorOpen] = 1;
 		}
 		break;
 	case 5:
-		walkTo(879, 652, 1);
+		vm.walkTo(879, 652, 1);
 		if (look) {
 			if (flags[kTakenGlove] && !flags[kSeenEmptyTrapdoor]) {
-				say(9, 1);
+				vm.say(9, 1);
 				flags[kSeenEmptyTrapdoor] = 1;
-			} else if (_random.getRandomBit()) {
-				say(7, 2);
+			} else if (vm._random.getRandomBit()) {
+				vm.say(7, 2);
 			} else {
-				say(9, flags[kTakenGlove] ? _random.getRandomBit() : 0);
+				vm.say(9, flags[kTakenGlove] ? vm._random.getRandomBit() : 0);
 			}
 		} else {
-			if (!flags[kClosedTrapdoor] || _random.getRandomBit())
-				say(10, 1);
-			animate(7, 48, 64);
+			if (!flags[kClosedTrapdoor] || vm._random.getRandomBit())
+				vm.say(10, 1);
+			vm.animate(7, 48, 64);
 			flags[kTrapdoorOpen] = 0;
 			flags[kClosedTrapdoor] = 1;
 		}
 		break;
 	case 6:
-		walkTo(879, 652, 1);
+		vm.walkTo(879, 652, 1);
 		if (look) {
-			say(11, 0);
+			vm.say(11, 0);
 		} else {
-			reachForItem(false);
+			vm.reachForItem(false);
 			flags[kTakenGlove] = 1;
-			take(kGlove, lineId(12, 0));
-			reachForItem(true);
+			vm.take(kGlove, vm.lineId(12, 0));
+			vm.reachForItem(true);
 		}
 		break;
 	case 7:
-		walkTo(879, 652, 1);
+		vm.walkTo(879, 652, 1);
 		if (look) {
-			say(13, flags[kSeenBox] ? 1 + _random.getRandomBit() : 0);
+			vm.say(13, flags[kSeenBox] ? 1 + vm._random.getRandomBit() : 0);
 			flags[kSeenBox] = 1;
 		} else if (!flags[kTrapdoorOpen]) {
-			repeatLine(kTriedBox, 14, 3);
+			vm.repeatLine(kTriedBox, 14, 3);
 		} else {
-			say(14, 3);
-			animate(7, 66, 76);
+			vm.say(14, 3);
+			vm.animate(7, 66, 76);
 			flags[kTakenBox] = 1;
-			take(kWoodenBox, lineId(14, 4));
+			vm.take(kWoodenBox, vm.lineId(14, 4));
 		}
 		break;
 	case 8:
 		if (look) {
 			if (flags[kLatticeOpen])
-				say(45, _random.getRandomBit());
+				vm.say(45, vm._random.getRandomBit());
 			else if (flags[kTriedLatticeKey])
-				repeatLine(kSeenLattice, 43, 2, 1);
+				vm.repeatLine(kSeenLattice, 43, 2, 1);
 			else
-				say(43, 0);
+				vm.say(43, 0);
 			break;
 		}
-		closeTrapdoor();
+		closeTrapdoor(vm);
 		if (flags[kLatticeOpen]) {
 			if (!flags[kTriedClosingLattice])
-				say(46, 0);
+				vm.say(46, 0);
 			flags[kTriedClosingLattice] = 1;
-			animate(16, 72, 94);
+			vm.animate(16, 72, 94);
 			flags[kLatticeOpen] = 0;
 		} else if (flags[kTriedLatticeKey]) {
 			if (flags[kTriedLatticeKey] == 1)
-				say(44, 5);
+				vm.say(44, 5);
 			flags[kTriedLatticeKey] = 2;
-			animate(16, 33, 70);
+			vm.animate(16, 33, 70);
 			flags[kLatticeOpen] = 1;
-		} else if (flags[kTriedLattice] == 2 && _random.getRandomBit()) {
-			say(44, 4);
+		} else if (flags[kTriedLattice] == 2 && vm._random.getRandomBit()) {
+			vm.say(44, 4);
 		} else {
 			const uint variant = flags[kTriedLattice] ? 2 : 0;
-			say(44, variant);
-			animate(16, 0, 31);
-			say(44, variant + 1);
+			vm.say(44, variant);
+			vm.animate(16, 0, 31);
+			vm.say(44, variant + 1);
 			if (flags[kTriedLattice] < 2)
 				++flags[kTriedLattice];
 		}
 		break;
 	case 9:
 		if (look) {
-			say(15, 0);
+			vm.say(15, 0);
 		} else {
-			say(16, 0);
-			closeTrapdoor();
-			reachForItem(false);
+			vm.say(16, 0);
+			closeTrapdoor(vm);
+			vm.reachForItem(false);
 			flags[kTakenBasket] = 1;
-			take(kBasket, lineId(16, 1));
-			reachForItem(true);
+			vm.take(kBasket, vm.lineId(16, 1));
+			vm.reachForItem(true);
 		}
 		break;
 	case 10:
 		if (look) {
-			say(17, flags[kRangBell]);
+			vm.say(17, flags[kRangBell]);
 		} else if (flags[kRangBell]) {
-			if (flags[kTriedBell] && _random.getRandomBit())
-				refuse();
+			if (flags[kTriedBell] && vm._random.getRandomBit())
+				vm.refuse();
 			else
-				say(18, 10);
+				vm.say(18, 10);
 			flags[kTriedBell] = 1;
 		} else {
-			closeTrapdoor();
-			animate(16, 96, 127);
-			playMovieRange("DATAVA07.000", 1, 415);
+			closeTrapdoor(vm);
+			vm.animate(16, 96, 127);
+			vm.playMovieRange("DATAVA07.000", 1, 415);
 			flags[kRangBell] = 1;
-			enterGallery(true);
+			vm.enter(kGallery, kAfterBell);
 		}
 		break;
 	case 11:
 		if (look) {
 			if (!flags[kReadRegister])
-				repeatLine(kSeenRegister, 19, 2);
+				vm.repeatLine(kSeenRegister, 19, 2);
 			else
-				repeatLine(kSeenNames, 19, 2, flags[kKnowsHolmgren] ? 4 : 2);
+				vm.repeatLine(kSeenNames, 19, 2, flags[kKnowsHolmgren] ? 4 : 2);
 		} else {
-			say(20, !flags[kReadRegister] ? _random.getRandomBit() : !flags[kKnowsHolmgren] ? 2 : 3 + _random.getRandomBit());
+			vm.say(20, !flags[kReadRegister] ? vm._random.getRandomBit() : !flags[kKnowsHolmgren] ? 2 : 3 + vm._random.getRandomBit());
 		}
 		break;
 	case 12:
 		if (look) {
-			say(21, flags[kTriedLamp] ? 1 + _random.getRandomBit() : 0);
-		} else if (flags[kTriedLamp] && _random.getRandomBit()) {
-			say(22, 2);
+			vm.say(21, flags[kTriedLamp] ? 1 + vm._random.getRandomBit() : 0);
+		} else if (flags[kTriedLamp] && vm._random.getRandomBit()) {
+			vm.say(22, 2);
 		} else {
-			walkTo(350, 644, 1);
-			say(22, flags[kTriedLamp] ? 3 : 0);
-			animate(10, 33, 58);
-			walkTo(350, 644, 4);
-			say(22, flags[kTriedLamp] ? 4 : 1);
+			vm.walkTo(350, 644, 1);
+			vm.say(22, flags[kTriedLamp] ? 3 : 0);
+			vm.animate(10, 33, 58);
+			vm.walkTo(350, 644, 4);
+			vm.say(22, flags[kTriedLamp] ? 4 : 1);
 			flags[kTriedLamp] = 1;
 		}
 		break;
 	case 13:
 		if (look) {
-			say(23, flags[kSeenMailbox] ? 1 + _random.getRandomBit() : 0);
+			vm.say(23, flags[kSeenMailbox] ? 1 + vm._random.getRandomBit() : 0);
 			flags[kSeenMailbox] = 1;
 		} else {
-			say(24, _random.getRandomBit());
+			vm.say(24, vm._random.getRandomBit());
 		}
 		break;
 	case 14:
 		if (!look) {
-			repeatLine(kTriedLock, 26, 3);
-		} else if (flags[kSeenLock] && _random.getRandomBit()) {
-			say(25, 2 + _random.getRandomBit());
+			vm.repeatLine(kTriedLock, 26, 3);
+		} else if (flags[kSeenLock] && vm._random.getRandomBit()) {
+			vm.say(25, 2 + vm._random.getRandomBit());
 		} else {
-			walkTo(634, 605, 0);
-			animate(8, 27, 37);
-			_animation = 8;
-			_frame = 37;
-			say(25, flags[kSeenLock] ? _random.getRandomBit() : 0);
-			animate(8, 37, 27);
+			vm.walkTo(634, 605, 0);
+			vm.animate(8, 27, 37);
+			vm._animation = 8;
+			vm._frame = 37;
+			vm.say(25, flags[kSeenLock] ? vm._random.getRandomBit() : 0);
+			vm.animate(8, 37, 27);
 			flags[kSeenLock] = 1;
 		}
 		break;
 	case 15:
 		if (look) {
-			say(27, flags[kTriedDoor] ? _random.getRandomBit() : 0);
-		} else if (flags[kTriedDoor] && _random.getRandomBit()) {
-			say(28, 3);
+			vm.say(27, flags[kTriedDoor] ? vm._random.getRandomBit() : 0);
+		} else if (flags[kTriedDoor] && vm._random.getRandomBit()) {
+			vm.say(28, 3);
 		} else {
-			walkTo(711, 595, 0);
-			animate(9);
-			say(28, flags[kTriedDoor] ? 2 : 1);
+			vm.walkTo(711, 595, 0);
+			vm.animate(9);
+			vm.say(28, flags[kTriedDoor] ? 2 : 1);
 			flags[kTriedDoor] = 1;
 		}
 		break;
 	case 16:
 		if (look)
-			repeatLine(kSeenRose, 29, 3);
+			vm.repeatLine(kSeenRose, 29, 3);
 		else {
-			say(30, flags[kTriedRose]);
+			vm.say(30, flags[kTriedRose]);
 			if (flags[kTriedRose] < 2)
 				++flags[kTriedRose];
 		}
 		break;
 	case 17:
-		walkTo(361, 717, 5);
+		vm.walkTo(361, 717, 5);
 		if (!flags[kSeenPosterInChapel]) {
-			say(31, 1);
-			say(31, 2);
+			vm.say(31, 1);
+			vm.say(31, 2);
 			flags[kSeenPosterInChapel] = 1;
 		} else if (look) {
-			say(31, _random.getRandomNumber(3));
+			vm.say(31, vm._random.getRandomNumber(3));
 		}
 		if (!look)
-			repeatLine(kTriedPoster, 32, 2);
+			vm.repeatLine(kTriedPoster, 32, 2);
 		break;
 	case 18:
 		if (look && flags[kReadNotices])
-			readNotices();
+			readNotices(vm);
 		else if (look)
-			say(33, _random.getRandomBit());
+			vm.say(33, vm._random.getRandomBit());
 		else if (!flags[kReadNotices])
-			repeatLine(kTriedNotices, 34, 2);
-		else if (lookingForSwede())
-			say(34, 2);
+			vm.repeatLine(kTriedNotices, 34, 2);
+		else if (vm.lookingForSwede())
+			vm.say(34, 2);
 		else
-			say(34, _random.getRandomBit() ? 3 : 4);
+			vm.say(34, vm._random.getRandomBit() ? 3 : 4);
 		break;
 	}
+}
+
+ActionCaption Scene1080::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	if (verb == kUse) {
+		if (spot == 8)
+			return ActionCaption(flags[kLatticeOpen] ? 22 : 32, verb);
+		if (spot == 10 && flags[kRangBell])
+			return ActionCaption(31, verb);
+		if (spot == 11 && flags[kReadRegister])
+			return ActionCaption(flags[kKnowsHolmgren] ? 27 : 26, verb);
+		if (spot == 16)
+			return ActionCaption(23 + flags[kTriedRose], verb);
+		if (spot == 18)
+			return ActionCaption(flags[kReadNotices] ? 30 : 28 + flags[kTriedNotices] % 2, verb);
+	} else if (spot == 17)
+		return ActionCaption(flags[kSeenPosterInChapel] ? 23 : 22, verb);
+	else if (spot == 18 && flags[kReadNotices])
+		return ActionCaption(30, verb);
+	return ActionCaption(spot, verb);
+}
+
+ItemCaption Scene1080::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const byte *flags = vm._state.flags;
+	uint target = spot;
+	uint action = item;
+	if (spot == 4 || spot == 5) {
+		target = 19;
+		action = 20;
+	} else if (spot == 8 && item == kCryptKey) {
+		target = 20;
+	} else if (spot == 11 && item == kManual) {
+		target = 20;
+		if (flags[kReadRegister] && !flags[kKnowsHolmgren])
+			action = 20;
+	}
+	return vm._strings.caption(3, roomNumber(kChapel), target, action);
+}
+
+void Scene1080::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse) {
+		if ((chunk == 10 && frame == 11) || (chunk == 14 && frame == 1))
+			vm.playEffect(99);
+		if (chunk == 8 && frame == 27)
+			vm.playFootstep();
+		return;
+	}
+
+	static const AnimationCue cues[] = {
+		{7, 5, 0}, {7, 12, 95}, {7, 18, 0}, {7, 35, 93},
+		{7, 43, 94}, {7, 60, 91}, {7, 71, 0},
+		{8, 11, 97}, {8, 17, 98}, {8, 31, 0},
+		{10, 12, 99}, {14, 8, 99}, {16, 10, 96},
+		{16, 45, 90}, {16, 83, 92}, {16, 105, 61}, {16, 116, 62}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene1080::closeTrapdoor(RunawayEngine &vm) {
+	if (vm._state.flags[kTrapdoorOpen]) {
+		vm.walkTo(879, 652, 1);
+		vm.animate(7, 48, 64);
+		vm._state.flags[kTrapdoorOpen] = 0;
+	}
+	vm.walkTo(970, 665, 1);
+}
+
+void Scene1080::readNotices(RunawayEngine &vm) {
+	vm.walkTo(368, 697, 7);
+	byte &seen = vm._state.flags[kReadNotices];
+	if (seen == 0xff)
+		seen = 0;
+	uint notice;
+	do {
+		notice = vm._random.getRandomNumber(7);
+	} while (seen & (1 << notice));
+	seen |= 1 << notice;
+
+	// Each group of notices has a different aim for the torch.
+	static const byte poses[] = {35, 11, 59, 11, 59, 11, 35, 35};
+	const uint pose = poses[notice];
+	vm.animate(14, 0, 6, 13);
+	vm.animate(14, pose - 4, pose, 13);
+	vm._animation = 14;
+	vm._companion = 13;
+	vm._frame = pose;
+	vm.say(47, notice);
+	vm.animate(14, pose, pose - 4, 13);
+	vm.animate(14, 6, 0, 13);
 }
 
 } // End of namespace Runaway3

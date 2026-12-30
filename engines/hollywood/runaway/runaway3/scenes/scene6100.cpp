@@ -24,105 +24,238 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene6100 = {kAwning, 1280, 720, 5, "RESOURCE.D10", 0, 1, 0};
+class Scene6100 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void advance(RunawayEngine &vm, bool idle) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 1 : 0; }
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterAwning() {
-	enter(kAwning, Common::Point(), 0);
-	animate(3, 0, 14);
-	if (!_state.flags[kVisitedAwning]) {
-		say(0, 0);
-		say(0, 1);
-		_state.flags[kVisitedAwning] = 1;
+private:
+	static void distractBull(RunawayEngine &vm);
+};
+
+static const Scene6100 kAwningScene;
+
+const Room kScene6100 = {kAwning, 1280, 720, 5, "RESOURCE.D10", 0, 1, 0, kAwningScene};
+
+void Scene6100::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kAwning, Common::Point(), 0);
+	vm.animate(3, 0, 14);
+	if (!vm._state.flags[kVisitedAwning]) {
+		vm.say(0, 0);
+		vm.say(0, 1);
+		vm._state.flags[kVisitedAwning] = 1;
 	}
 }
 
-void RunawayEngine::advanceBull() {
+void Scene6100::advance(RunawayEngine &vm, bool idle) const {
+	RunawayScene::advance(vm, idle);
 	// Bull alternates between two stances, each with its own gestures.
-	if (_animation == 3 && _frame >= 72)
+	if (vm._animation == 3 && vm._frame >= 72)
 		return;
-	if (_npcReverse) {
-		--_npcFrame;
-		if (_npcFrame == 28 || _npcFrame == 37) {
-			_npcFrame = _npcFrame == 28 ? 0 : 32;
-			_npcReverse = false;
+	if (vm._npcReverse) {
+		--vm._npcFrame;
+		if (vm._npcFrame == 28 || vm._npcFrame == 37) {
+			vm._npcFrame = vm._npcFrame == 28 ? 0 : 32;
+			vm._npcReverse = false;
 		}
 		return;
 	}
-	switch (_npcFrame) {
+	switch (vm._npcFrame) {
 	case 0: {
-		const uint roll = _random.getRandomNumber(99);
-		_npcFrame = roll < 35 ? 1 : roll < 60 ? 13 : roll < 80 ? 28 : 0;
+		const uint roll = vm._random.getRandomNumber(99);
+		vm._npcFrame = roll < 35 ? 1 : roll < 60 ? 13 : roll < 80 ? 28 : 0;
 		break;
 	}
 	case 12:
 	case 27:
-		_npcFrame = 0;
+		vm._npcFrame = 0;
 		break;
 	case 32: {
-		const uint roll = _random.getRandomNumber(99);
+		const uint roll = vm._random.getRandomNumber(99);
 		if (roll < 20) {
-			_npcFrame = 31;
-			_npcReverse = true;
+			vm._npcFrame = 31;
+			vm._npcReverse = true;
 		} else if (roll < 65) {
-			_npcFrame = roll < 35 ? 37 : roll < 50 ? 42 : 51;
+			vm._npcFrame = roll < 35 ? 37 : roll < 50 ? 42 : 51;
 		}
 		break;
 	}
 	case 39:
-		if (!_random.getRandomNumber(19))
-			_npcReverse = true;
+		if (!vm._random.getRandomNumber(19))
+			vm._npcReverse = true;
 		break;
 	case 46:
-		if (!_random.getRandomNumber(19))
-			++_npcFrame;
+		if (!vm._random.getRandomNumber(19))
+			++vm._npcFrame;
 		break;
 	case 50:
 	case 70:
-		_npcFrame = 32;
+		vm._npcFrame = 32;
 		break;
 	case 55:
-		if (!_random.getRandomNumber(9))
-			_npcFrame = 67;
-		else if (_random.getRandomBit())
-			++_npcFrame;
+		if (!vm._random.getRandomNumber(9))
+			vm._npcFrame = 67;
+		else if (vm._random.getRandomBit())
+			++vm._npcFrame;
 		break;
 	case 66:
-		_npcFrame = 55;
+		vm._npcFrame = 55;
 		break;
 	default:
-		++_npcFrame;
+		++vm._npcFrame;
 		break;
 	}
-	if (_npcFrame == 3 || _npcFrame == 21)
-		playEffect(97);
-	else if (_npcFrame == 22 || _npcFrame == 62)
-		playEffect(98);
-	else if (_npcFrame == 19)
-		playEffect(99 + _random.getRandomBit());
+	if (vm._npcFrame == 3 || vm._npcFrame == 21)
+		vm.playEffect(97);
+	else if (vm._npcFrame == 22 || vm._npcFrame == 62)
+		vm.playEffect(98);
+	else if (vm._npcFrame == 19)
+		vm.playEffect(99 + vm._random.getRandomBit());
 }
 
-void RunawayEngine::drawAwning() {
-	uint brian = _animation == 3 ? _frame : 15;
-	if (_speaking && (brian == 15 || brian == 81))
-		brian += mouthFrame();
-	drawAnimation(3, brian);
-	if (_animation == 3 && _frame >= 100)
-		drawAnimation(4, MIN<uint>(98, 83 + _frame - 100));
-	else if (_animation == 3 && _frame >= 72)
-		drawAnimation(4, 73 + _frame - 72);
+void Scene6100::draw(RunawayEngine &vm) const {
+	uint brian = vm._animation == 3 ? vm._frame : 15;
+	if (vm._speaking && (brian == 15 || brian == 81))
+		brian += vm.mouthFrame();
+	vm.drawAnimation(3, brian);
+	if (vm._animation == 3 && vm._frame >= 100)
+		vm.drawAnimation(4, MIN<uint>(98, 83 + vm._frame - 100));
+	else if (vm._animation == 3 && vm._frame >= 72)
+		vm.drawAnimation(4, 73 + vm._frame - 72);
 	else
-		drawAnimation(4, _npcFrame);
+		vm.drawAnimation(4, vm._npcFrame);
 }
 
-void RunawayEngine::distractBull() {
-	byte *flags = _state.flags;
+void Scene6100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
+	const bool look = verb == kLook;
+	if (item) {
+		if (item == kPlan || item == kTray)
+			vm.rejectChapter6Item(item);
+		else if (spot == 1)
+			vm.rejectThrow();
+		else if (spot == 4)
+			vm.say(17, 0);
+		else if (spot == 3 || item == kSpray || item == kBlowtorch)
+			vm.say(6, 0);
+		else if (item == kBills) {
+			vm.inventoryLine(58, 0);
+			vm.say(9, 0);
+		} else if (item == kFlyers)
+			vm.say(10, 0);
+		else if (item == kIronHook || item == kHammer || item == kRubble)
+			vm.say(8, 0);
+		else
+			vm.speak(1022000);
+		return;
+	}
+	switch (spot) {
+	case 1:
+		if (look) {
+			vm.say(2, 0);
+		} else {
+			vm.animate(3, 14, 0);
+			vm.enter(kAlley);
+		}
+		break;
+	case 2:
+		if (!look)
+			distractBull(vm);
+		else if (vm._random.getRandomBit())
+			vm.say(4, 1);
+		else
+			vm.say(0, 1);
+		break;
+	case 3:
+		if (look) {
+			vm.say(12, flags[kSeenEntrance] ? vm._random.getRandomNumber(2) : 0);
+			if (!flags[kSeenEntrance])
+				vm.say(12, 1);
+			flags[kSeenEntrance] = 1;
+		} else if (!flags[kTriedEntrance]) {
+			vm.say(13, 0);
+			vm.say(13, 1);
+			flags[kTriedEntrance] = 1;
+		} else {
+			vm.say(13, vm._random.getRandomBit() ? 2 : 0);
+		}
+		break;
+	case 4:
+		if (look) {
+			vm.say(15, 0);
+			if (!flags[kSeenAwning])
+				vm.say(15, 1);
+			flags[kSeenAwning] = 1;
+		} else {
+			vm.say(16, flags[kTriedAwning] ? vm._random.getRandomBit() : 0);
+			flags[kTriedAwning] = 1;
+		}
+		break;
+	}
+}
+
+Verb Scene6100::nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (verb == kLook && (spot == 3 || spot == 4))
+		return kGo;
+	if (verb == kLook && spot == 2)
+		return kTalk;
+	return RunawayScene::nextVerb(vm, spot, verb);
+}
+
+ActionCaption Scene6100::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	uint id = spot;
+	if (verb == kTalk && spot == 2 && flags[kTriedBull])
+		id = 5;
+	return ActionCaption(id, verb);
+}
+
+ItemCaption Scene6100::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const uint room = roomNumber(kAwning);
+	const Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+
+	const bool tool = item == kIronHook || item == kRubble || item == kHammer;
+	if (item == kPlan || item == kTray)
+		return Common::U32String();
+	if (spot == 2 && tool)
+		return vm._strings.caption(3, room, 2, kIronHook);
+	return vm._strings.caption(3, room, spot, 0);
+}
+
+void Scene6100::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (chunk == 3 && (frame == 4 || frame == 14 || frame == 40 ||
+			frame == 50 || frame == 55 || frame == 61 || frame == 64 || frame == 104 ||
+			frame == 109 || frame == 113 || frame == 116))
+		vm.playFootstep();
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{3, 41, 95}, {3, 49, 96}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene6100::distractBull(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
 	if (!flags[kTriedBull]) {
-		say(5, 0);
+		vm.say(5, 0);
 		flags[kTriedBull] = 1;
 	}
-	say(5, 1);
+	vm.say(5, 1);
 	bool tried[4] = {};
-	while (running()) {
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		if (!tried[0] && (flags[kBullOffice] || flags[kBullLaundry] || flags[kBullTrench]))
 			options.push_back({91, 0});
@@ -132,116 +265,47 @@ void RunawayEngine::distractBull() {
 		}
 		if (options.empty())
 			return;
-		const int answer = options.size() == 1 ? 0 : choose(options, false, false);
+		const int answer = options.size() == 1 ? 0 : vm.choose(options, false, false);
 		if (answer < 0) {
-			say(90, 40);
+			vm.say(90, 40);
 			return;
 		}
 		const uint choice = options[answer].variant / 10;
 		tried[choice] = true;
 		switch (choice) {
 		case 0:
-			say(90, flags[kBullRoof] == 2 ? 1 : 0);
+			vm.say(90, flags[kBullRoof] == 2 ? 1 : 0);
 			if (!flags[kBullRoof])
 				flags[kBullRoof] = 1;
 			break;
 		case 1:
-			say(90, flags[kAskedTomAboutBull] ? 11 : 10);
+			vm.say(90, flags[kAskedTomAboutBull] ? 11 : 10);
 			flags[kBullOffice] = 1;
 			break;
 		case 2:
-			say(90, flags[kBullLaundry] == 2 ? 21 : 20);
+			vm.say(90, flags[kBullLaundry] == 2 ? 21 : 20);
 			if (!flags[kBullLaundry])
 				flags[kBullLaundry] = 1;
 			break;
 		case 3:
 			if (!flags[kPlateRaised]) {
-				say(90, flags[kBullTrench] ? 31 : 30);
+				vm.say(90, flags[kBullTrench] ? 31 : 30);
 				flags[kBullTrench] = 1;
 				break;
 			}
-			say(90, 32);
-			_music.stop();
-			playMusicCue(14);
-			animate(3, 34, 80);
-			_animation = 3;
-			_frame = 81;
-			say(90, 35);
-			playEffect(101);
-			animate(3, 100, 117);
-			if (running())
-				playEnding();
+			vm.say(90, 32);
+			vm._music.stop();
+			vm.playMusicCue(14);
+			vm.animate(3, 34, 80);
+			vm._animation = 3;
+			vm._frame = 81;
+			vm.say(90, 35);
+			vm.playEffect(101);
+			vm.animate(3, 100, 117);
+			if (vm.running())
+				vm.playEnding();
 			return;
 		}
-	}
-}
-
-void RunawayEngine::awningAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
-	const bool look = verb == kLook;
-	if (item) {
-		if (item == kPlan || item == kTray)
-			rejectChapter6Item(item);
-		else if (spot == 1)
-			rejectThrow();
-		else if (spot == 4)
-			say(17, 0);
-		else if (spot == 3 || item == kSpray || item == kBlowtorch)
-			say(6, 0);
-		else if (item == kBills) {
-			inventoryLine(58, 0);
-			say(9, 0);
-		} else if (item == kFlyers)
-			say(10, 0);
-		else if (item == kIronHook || item == kHammer || item == kRubble)
-			say(8, 0);
-		else
-			speak(1022000);
-		return;
-	}
-	switch (spot) {
-	case 1:
-		if (look) {
-			say(2, 0);
-		} else {
-			animate(3, 14, 0);
-			enter(kAlley, Common::Point(826, 379), 4);
-			walkTo(822, 415, 4);
-		}
-		break;
-	case 2:
-		if (!look)
-			distractBull();
-		else if (_random.getRandomBit())
-			say(4, 1);
-		else
-			say(0, 1);
-		break;
-	case 3:
-		if (look) {
-			say(12, flags[kSeenEntrance] ? _random.getRandomNumber(2) : 0);
-			if (!flags[kSeenEntrance])
-				say(12, 1);
-			flags[kSeenEntrance] = 1;
-		} else if (!flags[kTriedEntrance]) {
-			say(13, 0);
-			say(13, 1);
-			flags[kTriedEntrance] = 1;
-		} else {
-			say(13, _random.getRandomBit() ? 2 : 0);
-		}
-		break;
-	case 4:
-		if (look) {
-			say(15, 0);
-			if (!flags[kSeenAwning])
-				say(15, 1);
-			flags[kSeenAwning] = 1;
-		} else {
-			say(16, flags[kTriedAwning] ? _random.getRandomBit() : 0);
-			flags[kTriedAwning] = 1;
-		}
-		break;
 	}
 }
 

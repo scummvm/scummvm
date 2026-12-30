@@ -24,234 +24,335 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene6070 = {kConstruction, 1280, 720, 16, "RESOURCE.D07", 0, 1, 3};
+class Scene6070 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool speechPose(int animation, uint frame) const override { return animation == 8 && frame == 130; }
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	bool canWalkToZone(const RunawayEngine &vm, byte zone) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 || spot == 2 ? kGo : kLook; }
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 6 || spot == 7; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 1 : 0; }
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterConstruction() {
-	byte *flags = _state.flags;
-	enter(kConstruction, Common::Point(1046, 472), 5);
+private:
+	static void operateCrane(RunawayEngine &vm);
+};
+
+static const Scene6070 kConstructionScene;
+
+const Room kScene6070 = {kConstruction, 1280, 720, 16, "RESOURCE.D07", 0, 1, 3, kConstructionScene};
+
+void Scene6070::enter(RunawayEngine &vm, uint) const {
+	byte *flags = vm._state.flags;
+	vm.enter(kConstruction, Common::Point(1046, 472), 5);
 	if (flags[kPlateRaised]) {
-		walkTo(946, 480, 5);
+		vm.walkTo(946, 480, 5);
 		if (!flags[kCrossedTrench]) {
-			animate(13, 1, 51);
+			vm.animate(13, 1, 51);
 			flags[kCrossedTrench] = 1;
 		} else {
-			animate(13, 101, 114);
-			animate(13, 28, 51);
+			vm.animate(13, 101, 114);
+			vm.animate(13, 28, 51);
 		}
-		_state.position = Common::Point(766, 466);
-		_walk.reset(_state.position);
+		vm._state.position = Common::Point(766, 466);
+		vm._walk.reset(vm._state.position);
 	} else {
-		walkTo(850, 500, 5);
+		vm.walkTo(850, 500, 5);
 		if (!flags[kVisitedConstruction])
-			say(0, 0);
+			vm.say(0, 0);
 	}
 	flags[kVisitedConstruction] = 1;
 }
 
-void RunawayEngine::drawConstruction() {
-	const byte *flags = _state.flags;
-	drawAnimation(10, (flags[kChapter6Phase] < 2 ? 0 : 2) + flags[kPlateRaised]);
+void Scene6070::draw(RunawayEngine &vm) const {
+	const byte *flags = vm._state.flags;
+	vm.drawAnimation(10, (flags[kChapter6Phase] < 2 ? 0 : 2) + flags[kPlateRaised]);
 	if (!flags[kTakenHammer])
-		drawAnimation(11, 0);
+		vm.drawAnimation(11, 0);
 	if (!flags[kTakenRubble])
-		drawAnimation(12, 0);
+		vm.drawAnimation(12, 0);
 	if (flags[kChapter6Phase] < 2)
-		drawAnimation(15, 0);
+		vm.drawAnimation(15, 0);
 	// In zone 8 Brian walks in front of the cab. From the far side the
 	// crane and its door both cover him, with the door above the cab.
-	const byte zone = walkZone();
-	const uint door = _animation == 8 ? _frame : flags[kCraneOpen] ? 84 : 0;
+	const byte zone = vm.walkZone();
+	const uint door = vm._animation == 8 ? vm._frame : flags[kCraneOpen] ? 84 : 0;
 	if (zone == 8)
-		drawAnimation(9, door);
-	drawActor();
+		vm.drawAnimation(9, door);
+	vm.drawActor();
 	if (zone == 5 || zone == 6)
-		drawAnimation(6, 0, true);
+		vm.drawAnimation(6, 0, true);
 	if (zone != 8) {
-		drawAnimation(5, 0, true);
-		drawAnimation(9, door);
+		vm.drawAnimation(5, 0, true);
+		vm.drawAnimation(9, door);
 	}
-	drawAnimation(4, 0, true);
+	vm.drawAnimation(4, 0, true);
 }
 
-void RunawayEngine::operateCrane() {
-	byte *flags = _state.flags;
-	const bool first = !flags[kCraneOpen];
-	walkTo(390, 581, 7);
-	if (first) {
-		animate(8, 32, 84);
-		flags[kCraneOpen] = 1;
-		say(11, 2);
-	}
-	animate(8, 86, 130);
-	if (first) {
-		_animation = 8;
-		_frame = 130;
-		say(11, 3);
-	}
-	animate(8, 149, 166);
-	const bool raise = !flags[kPlateRaised];
-	flags[kPlateRaised] = raise;
-	const uint firstFrame = (flags[kChapter6Phase] < 2 ? 303 : 1) + (raise ? 0 : 152);
-	playMovieRange("DATAVD14.000", firstFrame, firstFrame + (raise ? 151 : 149));
-	playEffect(31);
-	if (first) {
-		_animation = 8;
-		_frame = 130;
-		say(11, 4);
-	}
-	animate(8, 130, 86);
+float Scene6070::playerScale(const RunawayEngine &, Common::Point pos) const {
+	float scale;
+	if (pos.x >= 887 && pos.y <= 484)
+		scale = -0.22619f * pos.x + 518.631f;
+	else
+		scale = MIN(1000.0f, 0.072072f * pos.x + 2.029279f * pos.y - 727.119f);
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
 }
 
-void RunawayEngine::constructionAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+bool Scene6070::canWalkToZone(const RunawayEngine &vm, byte zone) const {
+	return zone < 2 || zone > 6 || (zone == 4 && !vm._state.flags[kPlateRaised]);
+}
+
+byte Scene6070::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	if (spot == 2 && !vm._state.flags[kPlateRaised])
+		return 0;
+	if (spot == 4 || spot == 5)
+		return vm._state.flags[kPlateRaised] ? 5 : spot == 4 ? 4 : 0;
+	if (spot == 7 && vm._state.flags[kTakenHammer])
+		return 0;
+	if (spot == 8)
+		return vm._state.flags[kTakenRubble] ? 0 : 6;
+	return spot;
+}
+
+void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
 		if (item == kTray) {
-			rejectChapter6Item(item);
+			vm.rejectChapter6Item(item);
 		} else if (spot == 1) {
-			rejectThrow();
+			vm.rejectThrow();
 		} else if (spot == 3 && item == kIronHook && !flags[kCraneOpen]) {
-			say(11, flags[kTriedCrane]);
-			operateCrane();
+			vm.say(11, flags[kTriedCrane]);
+			operateCrane(vm);
 		} else if (spot == 3 && item == kBlowtorch) {
 			if (flags[kCraneOpen])
-				speak(1014000 + 10 * _random.getRandomBit());
+				vm.speak(1014000 + 10 * vm._random.getRandomBit());
 			else
-				say(12, 0);
+				vm.say(12, 0);
 		} else if (spot == 3 && (item == kHammer || item == kRubble)) {
-			say(13, flags[kTriedCraneGlass] ? _random.getRandomBit() : 0);
+			vm.say(13, flags[kTriedCraneGlass] ? vm._random.getRandomBit() : 0);
 			flags[kTriedCraneGlass] = 1;
 		} else if (spot == 3 && item != kIronHook && item != kBlowtorch) {
-			rejectThrow();
+			vm.rejectThrow();
 		} else if (spot == 2 && item == kSpray) {
-			say(8, 0);
+			vm.say(8, 0);
 		} else if (spot == 2) {
 			const bool valuable = item == kBills || item == kTenMillion || item == kSuit || item == kTrophy;
-			if (_random.getRandomNumber(9) < 7)
-				say(valuable ? 7 : 6, 0);
+			if (vm._random.getRandomNumber(9) < 7)
+				vm.say(valuable ? 7 : 6, 0);
 			else
-				say(6, 1);
+				vm.say(6, 1);
 		} else if (spot == 4 || spot == 5) {
 			if (item == kIronHook || item == kBlowtorch || item == kTrophy || item == kSpray || item == kRubble || item == kGasMask)
-				inventoryLine(60, 3 + _random.getRandomBit());
+				vm.inventoryLine(60, 3 + vm._random.getRandomBit());
 			else
-				say(18, 0);
+				vm.say(18, 0);
 		} else if (spot == 6 && item == kRubble) {
-			say(25, 0);
+			vm.say(25, 0);
 		} else if (spot == 6) {
-			rejectPlacement(false);
+			vm.rejectPlacement(false);
 		} else {
-			refuse();
+			vm.refuse();
 		}
 		return;
 	}
 	switch (spot) {
 	case 1:
 		if (look) {
-			say(2, _random.getRandomBit());
+			vm.say(2, vm._random.getRandomBit());
 			break;
 		}
 		if (flags[kPlateRaised]) {
 			// The lower crossing is selected below the line (0, 602) to (1279, 443).
-			if (1279 * (_state.position.y - 602) + 159 * _state.position.x >= 0) {
-				walkTo(958, 531, 7);
-				animate(14, 0, 26);
+			if (1279 * (vm._state.position.y - 602) + 159 * vm._state.position.x >= 0) {
+				vm.walkTo(958, 531, 7);
+				vm.animate(14, 0, 26);
 			} else {
-				walkTo(766, 466, 3);
-				animate(13, 56, 96);
+				vm.walkTo(766, 466, 3);
+				vm.animate(13, 56, 96);
 			}
-			_state.position = Common::Point(946, 480);
-			_walk.reset(_state.position);
+			vm._state.position = Common::Point(946, 480);
+			vm._walk.reset(vm._state.position);
 		}
-		walkTo(1046, 472, 1);
-		enter(kScaffold, Common::Point(708, 496), 3);
-		animate(5, 0, 22);
+		vm.walkTo(1046, 472, 1);
+		vm.enter(kScaffold);
 		break;
 	case 2:
 		if (!flags[kTakenCase])
-			walkTo(674, 519, 1);
+			vm.walkTo(674, 519, 1);
 		if (look) {
-			say(4, flags[kTakenCase]);
+			vm.say(4, flags[kTakenCase]);
 		} else {
 			const bool repeat = flags[kTakenCase];
-			const bool dismiss = repeat && _random.getRandomBit();
+			const bool dismiss = repeat && vm._random.getRandomBit();
 			if (dismiss)
-				refuse();
+				vm.refuse();
 			else
-				say(5, repeat ? 2 : 0);
+				vm.say(5, repeat ? 2 : 0);
 			if (repeat)
-				walkTo(674, 519, 1);
-			animate(7, 0, 27);
-			_animation = 7;
-			_frame = 28;
+				vm.walkTo(674, 519, 1);
+			vm.animate(7, 0, 27);
+			vm._animation = 7;
+			vm._frame = 28;
 			if (repeat) {
-				say(5, dismiss ? 4 : 3);
+				vm.say(5, dismiss ? 4 : 3);
 			} else {
 				flags[kTakenCase] = 1;
-				take(kBriefcase, lineId(5, 1));
+				vm.take(kBriefcase, vm.lineId(5, 1));
 			}
-			animate(7, 28, 89);
+			vm.animate(7, 28, 89);
 		}
 		break;
 	case 3:
 		if (look) {
-			say(9, flags[kCraneOpen] ? 2 : flags[kTriedCrane]);
+			vm.say(9, flags[kCraneOpen] ? 2 : flags[kTriedCrane]);
 		} else if (flags[kCraneOpen]) {
-			operateCrane();
+			operateCrane(vm);
 		} else {
-			walkTo(390, 581, 7);
-			animate(8, 0, 30);
-			say(10, flags[kTriedCrane]);
+			vm.walkTo(390, 581, 7);
+			vm.animate(8, 0, 30);
+			vm.say(10, flags[kTriedCrane]);
 			flags[kTriedCrane] = 1;
 		}
 		break;
 	case 4:
 	case 5:
 		if (look) {
-			say(spot == 4 ? 15 : 19, flags[kCraneOpen] ? _random.getRandomBit() : 0);
+			vm.say(spot == 4 ? 15 : 19, flags[kCraneOpen] ? vm._random.getRandomBit() : 0);
 		} else {
-			say(16, (_time / (4 * kFrameTime)) % 3);
+			vm.say(16, (vm._time / (4 * RunawayEngine::kFrameTime)) % 3);
 		}
 		break;
 	case 6:
 		if (flags[kTakenRubble]) {
 			if (look) {
-				say(23, 3);
-				say(23, 1);
+				vm.say(23, 3);
+				vm.say(23, 1);
 			} else {
-				say(24, flags[kTestedRubble] == 2 ? 3 : 1 + _random.getRandomBit());
+				vm.say(24, flags[kTestedRubble] == 2 ? 3 : 1 + vm._random.getRandomBit());
 			}
 			break;
 		}
 		if (look || !flags[kSeenRubble]) {
-			say(23, 0);
-			walkTo(962, 595, 3);
-			say(23, 1);
-			say(23, 2);
+			vm.say(23, 0);
+			vm.walkTo(962, 595, 3);
+			vm.say(23, 1);
+			vm.say(23, 2);
 			flags[kSeenRubble] = 1;
 		}
 		if (!look) {
-			walkTo(962, 595, 3);
-			reachForItem(false);
+			vm.walkTo(962, 595, 3);
+			vm.reachForItem(false);
 			flags[kTakenRubble] = 1;
-			take(kRubble, lineId(24, 0));
-			reachForItem(true);
+			vm.take(kRubble, vm.lineId(24, 0));
+			vm.reachForItem(true);
 		}
 		break;
 	case 7:
 		if (look || !flags[kSeenHammer]) {
-			say(27, 0);
+			vm.say(27, 0);
 			flags[kSeenHammer] = 1;
 		}
 		if (!look) {
-			walkTo(700, 688, 5);
-			reachForItem(false);
+			vm.walkTo(700, 688, 5);
+			vm.reachForItem(false);
 			flags[kTakenHammer] = 1;
-			take(kHammer, lineId(28, 0));
-			reachForItem(true);
+			vm.take(kHammer, vm.lineId(28, 0));
+			vm.reachForItem(true);
 		}
 		break;
 	}
+}
+
+ActionCaption Scene6070::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	uint id = spot;
+	if (verb == kUse) {
+		if (spot == 3)
+			id = flags[kCraneOpen] ? 22 : 21 + flags[kTriedCrane];
+		if (spot == 4 || spot == 5)
+			id = (spot == 4 ? 23 : 26) + (vm._time / (4 * RunawayEngine::kFrameTime)) % 3;
+		if (spot == 6 && flags[kTakenRubble])
+			id = 20;
+	}
+	return ActionCaption(id, verb);
+}
+
+ItemCaption Scene6070::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const uint room = roomNumber(kConstruction);
+	const Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+
+	const bool tool = item == kIronHook || item == kRubble || item == kHammer;
+	if (item == kTray)
+		return Common::U32String();
+	if (spot == 3 && item != kIronHook)
+		return vm._strings.caption(3, room, 3, item == kBlowtorch ? 21 : tool ? 22 : 23);
+	return vm._strings.caption(3, room, spot, 20);
+}
+
+void Scene6070::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse && chunk == 8) {
+		if (frame == 125 || frame == 100)
+			vm.playEffect(frame == 125 ? 32 : 33);
+		if (frame == 108 || frame == 92 || frame == 89)
+			vm.playFootstep();
+	}
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{7, 18, 0}, {7, 26, 0}, {7, 40, 0}, {7, 55, 0},
+		{7, 72, 0}, {7, 81, 0}, {7, 86, 0},
+		{8, 8, 0}, {8, 15, 35}, {8, 25, 0}, {8, 30, 0},
+		{8, 46, 36}, {8, 50, 37}, {8, 68, 38}, {8, 71, 39},
+		{8, 94, 0}, {8, 99, 32}, {8, 110, 0},
+		{8, 117, 34}, {8, 126, 33}, {8, 155, 30},
+		{13, 3, 0}, {13, 10, 40}, {13, 21, 0}, {13, 33, 41},
+		{13, 34, 0}, {13, 41, 41}, {13, 49, 0}, {13, 50, 41},
+		{13, 61, 0}, {13, 62, 41}, {13, 68, 0}, {13, 70, 41},
+		{13, 77, 0}, {13, 78, 41}, {13, 88, 0}, {13, 93, 0},
+		{13, 102, 0}, {13, 110, 0}, {13, 113, 0},
+		{14, 7, 0}, {14, 8, 41}, {14, 16, 41}, {14, 24, 0}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene6070::operateCrane(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
+	const bool first = !flags[kCraneOpen];
+	vm.walkTo(390, 581, 7);
+	if (first) {
+		vm.animate(8, 32, 84);
+		flags[kCraneOpen] = 1;
+		vm.say(11, 2);
+	}
+	vm.animate(8, 86, 130);
+	if (first) {
+		vm._animation = 8;
+		vm._frame = 130;
+		vm.say(11, 3);
+	}
+	vm.animate(8, 149, 166);
+	const bool raise = !flags[kPlateRaised];
+	flags[kPlateRaised] = raise;
+	const uint firstFrame = (flags[kChapter6Phase] < 2 ? 303 : 1) + (raise ? 0 : 152);
+	vm.playMovieRange("DATAVD14.000", firstFrame, firstFrame + (raise ? 151 : 149));
+	vm.playEffect(31);
+	if (first) {
+		vm._animation = 8;
+		vm._frame = 130;
+		vm.say(11, 4);
+	}
+	vm.animate(8, 130, 86);
 }
 
 } // End of namespace Runaway3

@@ -24,146 +24,171 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene3070 = {kCabinBathroom, 1380, 720, 14, "RESOURCE.C07", 0, 1, 3};
+class Scene3070 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	bool adjustWalkTarget(RunawayEngine &vm, Common::Point &target) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	bool takeCursor(const RunawayEngine &vm, byte spot) const override;
+	uint exitDirection(const RunawayEngine &, byte, bool, bool &) const override { return 2; }
+	void updateCommands(RunawayEngine &vm) const override;
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterBathroom() {
-	enter(kCabinBathroom, Common::Point(868, 455), 4);
-	playMusicCue(14);
-	animate(13, 0, 5);
-	_animation = 13;
-	_frame = 5;
-	say(0, 0);
-	animate(13, 39, 49, -1, lineId(0, 1), true);
-	animate(13, 50, 58);
-	animate(12, 24, 50);
-	animate(13, 60, 63);
-	_animation = 13;
-	_frame = 63;
-	say(0, 2);
-	animate(13, 63, 60, -1, lineId(0, 3), true);
-	_animation = 13;
-	_frame = 58;
-	say(0, 4);
-	animate(13, 82, 98);
-	playMovie("DATAVC13.000", 1, lineId(0, 5), 0, 0);
-	playEffect(41);
-	playMovieRange("DATAVC13.000", 1, 72);
-	animate(9, 0, 9);
-	_animation = 9;
-	_frame = 9;
-	say(0, 6);
-	say(0, 7, true);
-	animate(9, 28);
-}
+private:
+	static void enterBathroom(RunawayEngine &vm);
+};
 
-void RunawayEngine::drawCabinBathroom() {
-	if (_state.flags[kGabboAtBridge])
-		drawAnimation(11, 0);
-	else
-		drawAnimation(5, 0);
-	drawAnimation(7, _animation == 6 ? _frame : 0);
-	if (_animation == 12) {
-		drawAnimation(13, 58);
-		drawAnimation(12, _frame);
-	} else if (_animation == 13) {
-		const bool talking = _speaking && !_npc && (_frame == 5 || _frame == 63);
-		drawAnimation(13, _frame + (talking ? mouthFrame() : 0));
-		if (_frame <= 49)
-			drawAnimation(12, _speaking && _npc ? mouthFrame() : 0);
-	} else if (_animation == 9 && _frame == 9 && _speaking && !_npc) {
-		drawAnimation(9, 9 + mouthFrame());
-	} else {
-		drawActor();
+static const Scene3070 kCabinBathroomScene;
+
+const Room kScene3070 = {kCabinBathroom, 1380, 720, 14, "RESOURCE.C07", 0, 1, 3, kCabinBathroomScene};
+
+void Scene3070::enter(RunawayEngine &vm, uint entrance) const {
+	switch (entrance) {
+	case 3070:
+		vm.enter(kCabinBathroom, Common::Point(868, 455), 3);
+		break;
+	case 3071:
+		vm.enter(kCabinBathroom, Common::Point(1345, 575), 5);
+		vm.walkTo(1065, 535, 7);
+		break;
+	case 3072:
+		enterBathroom(vm);
+		break;
 	}
-	drawAnimation(4, 0, true);
 }
 
-void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
+void Scene3070::draw(RunawayEngine &vm) const {
+	if (vm._state.flags[kGabboAtBridge])
+		vm.drawAnimation(11, 0);
+	else
+		vm.drawAnimation(5, 0);
+	vm.drawAnimation(7, vm._animation == 6 ? vm._frame : 0);
+	if (vm._animation == 12) {
+		vm.drawAnimation(13, 58);
+		vm.drawAnimation(12, vm._frame);
+	} else if (vm._animation == 13) {
+		const bool talking = vm._speaking && !vm._npc && (vm._frame == 5 || vm._frame == 63);
+		vm.drawAnimation(13, vm._frame + (talking ? vm.mouthFrame() : 0));
+		if (vm._frame <= 49)
+			vm.drawAnimation(12, vm._speaking && vm._npc ? vm.mouthFrame() : 0);
+	} else if (vm._animation == 9 && vm._frame == 9 && vm._speaking && !vm._npc) {
+		vm.drawAnimation(9, 9 + vm.mouthFrame());
+	} else {
+		vm.drawActor();
+	}
+	vm.drawAnimation(4, 0, true);
+}
+
+float Scene3070::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = 0.2607f * pos.x + 3.26537f * pos.y - 950.94251f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+bool Scene3070::adjustWalkTarget(RunawayEngine &, Common::Point &target) const {
+	target.x = MAX<int>(target.x, 146);
+	return true;
+}
+
+byte Scene3070::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	const byte *flags = vm._state.flags;
+	if (!flags[kGabboAtBridge] && (spot == 2 || spot == 5 || spot == 10))
+		return 0;
+	return spot;
+}
+
+void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	static const Common::Point targets[] = {
 		{1340, 550}, {895, 450}, {580, 290}, {1120, 465}, {515, 460}, {220, 465}, {1078, 480},
 		{850, 250}, {160, 585}, {805, 410}
 	};
 	if (spot && spot <= ARRAYSIZE(targets) && (item || verb != kGo))
-		walkInView(_state.position, runawayFacingTo(_state.position, targets[spot - 1]));
+		vm.walkInView(vm._state.position, runawayFacingTo(vm._state.position, targets[spot - 1]));
 
-	byte *flags = _state.flags;
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
 		const bool tool = item == kArrow || item == kHook || item == kWireCutters;
 		const bool mask = item == kDivingMask;
 		switch (spot) {
 		case 1:
-			refuseDiscard();
+			vm.refuseDiscard();
 			return;
 		case 2:
 		case 7:
-			refuseInsert();
+			vm.refuseInsert();
 			return;
 		case 3:
 			if (item == kHook || mask || item == kPaddle)
-				say(item == kHook ? 10 : mask ? 11 : 12, 0);
+				vm.say(item == kHook ? 10 : mask ? 11 : 12, 0);
 			else
-				say(13, _random.getRandomBit());
+				vm.say(13, vm._random.getRandomBit());
 			return;
 		case 4:
 			if (mask || item == kCabinKeys)
-				say(mask ? 16 : 17, 0);
+				vm.say(mask ? 16 : 17, 0);
 			else if (tool || item == kBoot || item == kBoxingGloves) {
-				if (_random.getRandomNumber(4))
-					say(18, _random.getRandomBit());
+				if (vm._random.getRandomNumber(4))
+					vm.say(18, vm._random.getRandomBit());
 				else
-					speak(12000 + _random.getRandomNumber(3) * 10);
+					vm.speak(12000 + vm._random.getRandomNumber(3) * 10);
 			} else if (item == kGlowStick || item == kRope)
-				say(item == kGlowStick ? 22 : 23, 0);
+				vm.say(item == kGlowStick ? 22 : 23, 0);
 			else
-				refuseInsert();
+				vm.refuseInsert();
 			return;
 		case 5:
 		case 10:
 			if (item == kWireCutters)
-				say(28, 0);
+				vm.say(28, 0);
 			else if (tool)
-				say(spot == 5 ? 27 : 54, 0);
+				vm.say(spot == 5 ? 27 : 54, 0);
 			else if (mask || item == kGlowStick)
-				say(29, 0);
+				vm.say(29, 0);
 			else
-				refuseDiscard();
+				vm.refuseDiscard();
 			return;
 		case 6:
 			if (mask)
-				say(34, 0);
+				vm.say(34, 0);
 			else
-				refuseInsert();
+				vm.refuseInsert();
 			return;
 		case 8:
 			if (mask || item == kGlowStick)
-				say(41, 0);
+				vm.say(41, 0);
 			else if (tool || item == kBoot || item == kBoxingGloves) {
-				if (_random.getRandomNumber(29) < 14)
-					say(43, 0);
+				if (vm._random.getRandomNumber(29) < 14)
+					vm.say(43, 0);
 				else
-					speak(15000 + _random.getRandomBit() * 10);
-			} else if (_random.getRandomNumber(29) < 14)
-				speak(13000 + _random.getRandomNumber(2) * 10);
+					vm.speak(15000 + vm._random.getRandomBit() * 10);
+			} else if (vm._random.getRandomNumber(29) < 14)
+				vm.speak(13000 + vm._random.getRandomNumber(2) * 10);
 			else
-				speak(11000 + _random.getRandomNumber(3) * 10);
+				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 			return;
 		case 9:
 			if (!flags[kSeenToilet]) {
-				say(47, 0);
+				vm.say(47, 0);
 				flags[kSeenToilet] = 1;
 				if (!mask) {
-					refuseDiscard();
+					vm.refuseDiscard();
 					return;
 				}
 			}
 			if (mask) {
-				say(49, 0);
+				vm.say(49, 0);
 			} else {
-				if (flags[kDiscardAction] && flags[kTriedDiscarding] == 2 && _random.getRandomBit())
-					refuseDiscard();
+				if (flags[kDiscardAction] && flags[kTriedDiscarding] == 2 && vm._random.getRandomBit())
+					vm.refuseDiscard();
 				else
-					say(50, flags[kDiscardAction]);
+					vm.say(50, flags[kDiscardAction]);
 				if (flags[kTriedDiscarding] < 2) {
 					++flags[kTriedDiscarding];
 					flags[kDiscardAction] = 1;
@@ -171,83 +196,83 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 			}
 			return;
 		}
-		refuse();
+		vm.refuse();
 		return;
 	}
 
 	switch (spot) {
 	case 1:
 		if (verb == kGo) {
-			walkTo(1366, 578, 3);
-			enterChapter3(3154);
+			vm.walkTo(1366, 578, 3);
+			vm.enterChapter3(3154);
 		} else if (look) {
 			// The fly is gone once Gina has used the kitchen paddle.
 			byte &seen = flags[kSeenBathDoor];
 			if (flags[kTakenPaddle]) {
-				say(2, 1);
+				vm.say(2, 1);
 			} else if (seen < 2) {
-				say(2, 0);
+				vm.say(2, 0);
 				++seen;
 			} else {
-				say(2, _random.getRandomBit());
+				vm.say(2, vm._random.getRandomBit());
 			}
 		} else {
-			say(3, _random.getRandomBit());
+			vm.say(3, vm._random.getRandomBit());
 		}
 		break;
 	case 2:
 		if (!look && flags[kTakenLight]) {
 			const byte attempt = flags[kArmyChestAction];
 			if (attempt == 2)
-				speak(11000);
+				vm.speak(11000);
 			else
-				say(6, 2 + attempt);
-			advanceCabinCommand(kTriedArmyChest, kArmyChestAction, 3);
+				vm.say(6, 2 + attempt);
+			vm.advanceCabinCommand(kTriedArmyChest, kArmyChestAction, 3);
 			break;
 		}
-		walkTo(868, 455, 1);
-		animate(8);
+		vm.walkTo(868, 455, 1);
+		vm.animate(8);
 		if (look) {
 			byte &seen = flags[kSeenArmyChest];
-			const uint variant = seen < 2 ? seen++ : _random.getRandomBit();
-			playMovie("DATAVC13.000", 1, lineId(5, variant), 0, 0);
+			const uint variant = seen < 2 ? seen++ : vm._random.getRandomBit();
+			vm.playMovie("DATAVC13.000", 1, vm.lineId(5, variant), 0, 0);
 		} else {
-			playMovie("DATAVC13.000", 1, lineId(6, 0), 0, 0);
+			vm.playMovie("DATAVC13.000", 1, vm.lineId(6, 0), 0, 0);
 			flags[kTakenLight] = 1;
-			take(kGlowStick, lineId(6, 1));
+			vm.take(kGlowStick, vm.lineId(6, 1));
 		}
-		animate(8, 12, 0);
+		vm.animate(8, 12, 0);
 		break;
 	case 3:
 	case 6:
 		if (!look) {
 			byte &attempt = flags[kTriedShower];
-			const uint answer = attempt < 2 ? attempt++ : MIN<uint>(2, _random.getRandomNumber(10) / 3);
+			const uint answer = attempt < 2 ? attempt++ : MIN<uint>(2, vm._random.getRandomNumber(10) / 3);
 			if (answer == 0) {
-				say(9, 0);
+				vm.say(9, 0);
 			} else if (answer == 1) {
-				say(9, 1);
-				say(9, 2);
+				vm.say(9, 1);
+				vm.say(9, 2);
 			} else if (spot == 3) {
-				say(9, 3);
+				vm.say(9, 3);
 			} else {
-				say(33, 0);
+				vm.say(33, 0);
 			}
 		} else if (spot == 3) {
-			say(8, flags[kSeenBathtub] ? _random.getRandomNumber(3) : 0);
+			vm.say(8, flags[kSeenBathtub] ? vm._random.getRandomNumber(3) : 0);
 			flags[kSeenBathtub] = 1;
 		} else {
-			walkTo(254, 470, 0);
-			animate(6);
-			_animation = 6;
-			_frame = 20;
+			vm.walkTo(254, 470, 0);
+			vm.animate(6);
+			vm._animation = 6;
+			vm._frame = 20;
 			byte &seen = flags[kSeenShower];
-			const uint variant = seen < 3 ? seen++ : _random.getRandomBit() ? 0 : 1 + _random.getRandomBit();
-			say(32, variant == 2 ? 3 : variant);
-			animate(6, 20, 0);
+			const uint variant = seen < 3 ? seen++ : vm._random.getRandomBit() ? 0 : 1 + vm._random.getRandomBit();
+			vm.say(32, variant == 2 ? 3 : variant);
+			vm.animate(6, 20, 0);
 			if (seen == 2) {
-				_state.facing = 4;
-				say(32, 2);
+				vm._state.facing = 4;
+				vm.say(32, 2);
 			}
 		}
 		break;
@@ -255,16 +280,16 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 		if (!look) {
 			const byte attempt = flags[kGinaSuitcaseAction];
 			if (attempt == 2)
-				speak(15000 + _random.getRandomBit() * 10);
+				vm.speak(15000 + vm._random.getRandomBit() * 10);
 			else
-				say(15, attempt);
-			advanceCabinCommand(kTriedGinaSuitcase, kGinaSuitcaseAction, 2);
+				vm.say(15, attempt);
+			vm.advanceCabinCommand(kTriedGinaSuitcase, kGinaSuitcaseAction, 2);
 		} else if (!flags[kSeenGinaSuitcase]) {
 			for (uint i = 0; i <= 2; ++i)
-				say(14, i);
+				vm.say(14, i);
 			flags[kSeenGinaSuitcase] = 1;
 		} else {
-			say(14, _random.getRandomBit());
+			vm.say(14, vm._random.getRandomBit());
 		}
 		break;
 	case 5:
@@ -272,83 +297,198 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 		if (!look) {
 			byte &tried = flags[kSearchedHoles];
 			if (tried < 3)
-				say(26, tried++);
+				vm.say(26, tried++);
 			else
-				say(26, _random.getRandomNumber(9) < 6 ? 0 : 1 + _random.getRandomBit());
+				vm.say(26, vm._random.getRandomNumber(9) < 6 ? 0 : 1 + vm._random.getRandomBit());
 		} else if (spot == 5) {
 			byte &seen = flags[kSeenBathHole];
-			say(25, seen < 2 ? seen++ : _random.getRandomNumber(9) >= 6);
+			vm.say(25, seen < 2 ? seen++ : vm._random.getRandomNumber(9) >= 6);
 		} else if (!flags[kLookedInHole]) {
-			walkTo(774, 446, 0);
-			animate(10);
-			_animation = 10;
-			_frame = 12;
-			say(52, 0);
-			say(52, 1);
-			animate(10, 12, 0);
+			vm.walkTo(774, 446, 0);
+			vm.animate(10);
+			vm._animation = 10;
+			vm._frame = 12;
+			vm.say(52, 0);
+			vm.say(52, 1);
+			vm.animate(10, 12, 0);
 			flags[kLookedInHole] = 1;
 		} else if (flags[kLookedInHole] == 1) {
-			say(53, 0);
+			vm.say(53, 0);
 			flags[kLookedInHole] = 2;
-		} else if (_random.getRandomNumber(9) < 4) {
-			if (_restoredContent && _random.getRandomBit())
-				say(52, 2);
+		} else if (vm._random.getRandomNumber(9) < 4) {
+			if (vm._restoredContent && vm._random.getRandomBit())
+				vm.say(52, 2);
 			else
-				say(53, 0);
+				vm.say(53, 0);
 		} else {
-			say(26, _random.getRandomNumber(2));
+			vm.say(26, vm._random.getRandomNumber(2));
 		}
 		break;
 	case 7:
 		if (look) {
-			repeatLine(kSeenBathStove, 36, 3);
+			vm.repeatLine(kSeenBathStove, 36, 3);
 		} else {
-			say(37, flags[kTriedBathStove] && _random.getRandomBit());
+			vm.say(37, flags[kTriedBathStove] && vm._random.getRandomBit());
 			flags[kTriedBathStove] = 1;
 		}
 		break;
 	case 8:
 		if (look) {
-			say(39, flags[kPicturesAction]);
-			advanceCabinCommand(kSeenPictures, kPicturesAction, 4);
-		} else if (_random.getRandomBit()) {
-			say(40, _random.getRandomBit());
+			vm.say(39, flags[kPicturesAction]);
+			vm.advanceCabinCommand(kSeenPictures, kPicturesAction, 4);
+		} else if (vm._random.getRandomBit()) {
+			vm.say(40, vm._random.getRandomBit());
 		} else {
-			speak(15000 + _random.getRandomBit() * 10);
+			vm.speak(15000 + vm._random.getRandomBit() * 10);
 		}
 		break;
 	case 9:
 		if (!flags[kSeenToilet]) {
-			say(47, 0);
+			vm.say(47, 0);
 			flags[kSeenToilet] = 1;
 			if (look) {
-				say(47, 1);
+				vm.say(47, 1);
 				break;
 			}
 		}
 		if (look && flags[kSeenToilet] == 1) {
 			for (uint i = 2; i <= 4; ++i)
-				say(47, i);
+				vm.say(47, i);
 			flags[kSeenToilet] = 2;
 		} else if (look) {
-			if (_random.getRandomBit()) {
-				say(47, 5 + _random.getRandomBit());
+			if (vm._random.getRandomBit()) {
+				vm.say(47, 5 + vm._random.getRandomBit());
 			} else {
-				say(47, 2);
-				if (_random.getRandomBit()) {
-					say(47, 3);
-					say(47, 4);
+				vm.say(47, 2);
+				if (vm._random.getRandomBit()) {
+					vm.say(47, 3);
+					vm.say(47, 4);
 				}
 			}
 		} else if (flags[kSeenToilet] == 2) {
-			say(48, (flags[kToiletAction] + 2) % 3);
-			advanceCabinCommand(kTriedToilet, kToiletAction, 3);
+			vm.say(48, (flags[kToiletAction] + 2) % 3);
+			vm.advanceCabinCommand(kTriedToilet, kToiletAction, 3);
 		} else {
-			say(48, flags[kTriedToiletLid] && _random.getRandomBit());
+			vm.say(48, flags[kTriedToiletLid] && vm._random.getRandomBit());
 			flags[kTriedToiletLid] = 1;
 		}
 		break;
 	}
+}
+
+Verb Scene3070::nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (spot == 1 && vm._state.flags[kTriedShower] >= 2)
+		return verb == kGo ? kUse : kGo;
+	return RunawayScene::nextVerb(vm, spot, verb);
+}
+
+bool Scene3070::takeCursor(const RunawayEngine &vm, byte spot) const {
+	return spot == 2 && !vm._state.flags[kTakenLight];
+}
+
+void Scene3070::updateCommands(RunawayEngine &vm) const {
+	byte *flags = vm._state.flags;
+	if (flags[kTriedGinaSuitcase] == 2)
+		flags[kGinaSuitcaseAction] = (flags[kGinaSuitcaseAction] + 1) % 3;
+	if (flags[kSeenPictures] == 4)
+		flags[kPicturesAction] = (flags[kPicturesAction] + 1) % 4;
+	if (flags[kTriedArmyChest] == 3)
+		flags[kArmyChestAction] = (flags[kArmyChestAction] + 1) % 3;
+	if (flags[kTriedToilet] == 3)
+		flags[kToiletAction] = (flags[kToiletAction] + 1) % 3;
+	if (flags[kTriedDiscarding] == 2)
+		flags[kDiscardAction] ^= 1;
+}
+
+ActionCaption Scene3070::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	if (spot == 8 && verb == kLook)
+		return ActionCaption(23 + flags[kPicturesAction], verb);
+	if (verb == kUse) {
+		switch (spot) {
+		case 2: return ActionCaption(32 + flags[kArmyChestAction], verb);
+		case 4: return ActionCaption(20 + flags[kGinaSuitcaseAction], verb);
+		case 9: return ActionCaption(flags[kSeenToilet] == 2 ? 29 + flags[kToiletAction] : 27 + flags[kSeenToilet], verb);
+		}
+	}
+	return ActionCaption(spot, verb);
+}
+
+ItemCaption Scene3070::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const byte *flags = vm._state.flags;
+	const uint room = roomNumber(kCabinBathroom);
+	Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+	uint command = 0;
+	if (item == kDivingMask && (spot == 4 || spot == 5 || spot == 6 || spot >= 8))
+		command = 22;
+	else if (item == kGlowStick && (spot == 4 || spot == 5 || spot == 6 || spot == 8 || spot == 10))
+		command = 29;
+	else if (spot == 4 || spot == 8) {
+		switch (item) {
+		case kBoot: command = 26; break;
+		case kBoxingGloves: command = 27; break;
+		case kWireCutters: command = 28; break;
+		case kHook:
+		case kArrow: command = 28; break;
+		case kRope: command = spot == 4 ? 30 : 0; break;
+		default: command = spot == 4 ? 24 : 0; break;
+		}
+	} else {
+		static const byte commands[] = {0, 31, 24, 23, 24, 25, 32, 33, 0, 21, 25};
+		if (spot < ARRAYSIZE(commands))
+			command = commands[spot];
+		if (spot == 9 && flags[kSeenToilet])
+			command = 20 + flags[kDiscardAction];
+	}
+	return command ? vm._strings.caption(3, room, command, 25) : Common::U32String();
+}
+
+void Scene3070::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse) {
+		if (chunk == 6 && frame == 6)
+			vm.playEffect(43);
+		return;
+	}
+
+	static const AnimationCue cues[] = {
+		{6, 10, 42},
+		{8, 5, 0},
+		{10, 5, 0},
+		{12, 32, 0}, {12, 41, 0}, {12, 47, 0}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene3070::enterBathroom(RunawayEngine &vm) {
+	vm.enter(kCabinBathroom, Common::Point(868, 455), 4);
+	vm.playMusicCue(14);
+	vm.animate(13, 0, 5);
+	vm._animation = 13;
+	vm._frame = 5;
+	vm.say(0, 0);
+	vm.animate(13, 39, 49, -1, vm.lineId(0, 1), true);
+	vm.animate(13, 50, 58);
+	vm.animate(12, 24, 50);
+	vm.animate(13, 60, 63);
+	vm._animation = 13;
+	vm._frame = 63;
+	vm.say(0, 2);
+	vm.animate(13, 63, 60, -1, vm.lineId(0, 3), true);
+	vm._animation = 13;
+	vm._frame = 58;
+	vm.say(0, 4);
+	vm.animate(13, 82, 98);
+	vm.playMovie("DATAVC13.000", 1, vm.lineId(0, 5), 0, 0);
+	vm.playEffect(41);
+	vm.playMovieRange("DATAVC13.000", 1, 72);
+	vm.animate(9, 0, 9);
+	vm._animation = 9;
+	vm._frame = 9;
+	vm.say(0, 6);
+	vm.say(0, 7, true);
+	vm.animate(9, 28);
 }
 
 } // End of namespace Runaway3

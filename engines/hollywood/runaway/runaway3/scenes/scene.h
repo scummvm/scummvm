@@ -22,10 +22,16 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY3_SCENES_SCENE_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY3_SCENES_SCENE_H
 
-#include "common/scummsys.h"
+#include "common/rect.h"
+#include "common/ustr.h"
 
 namespace Hollywood {
+
+class RunawayWalkMap;
+
 namespace Runaway3 {
+
+class RunawayEngine;
 
 enum SceneId {
 	kCemeteryPath = 1010, kCryptExterior = 1020, kCrypt = 1030, kAngel = 1040,
@@ -41,6 +47,15 @@ enum SceneId {
 	kScaffold = 6010, kAlley = 6020, kLadder = 6030, kFinnegan = 6040, kLaundry = 6050, kGoldenChicken = 6060,
 	kConstruction = 6070, kAwning = 6100, kRooftop = 6110,
 	kIroningRoom = 7010, kHelpRoom = 8010
+};
+
+// Scripted transitions that share a destination. The cabin uses the
+// original numbered entrances and the ducts use the selected opening.
+enum SceneEntry {
+	kDefaultEntry, kChapterOpening, kAfterBell, kJoinStraps, kTranslateManual,
+	kMarkPortrait, kOpenCasino, kWatchRepairs, kFindKurgan, kFromLadder,
+	kFromDucts, kFirstTreatment, kLeftDoor, kGiveChips, kFinishSession,
+	kSwapTrophy, kAlleyEnding, kLaundryIntro
 };
 
 // Scene numbers, speech banks and caption banks have different orders.
@@ -305,11 +320,91 @@ enum Flag {
 	kFlagCount
 };
 
+struct Choice {
+	uint row, variant;
+	bool inventory;
+
+	Choice() : row(0), variant(0), inventory(false) {}
+	Choice(uint r, uint v, bool inv = false) : row(r), variant(v), inventory(inv) {}
+};
+
+struct AnimationCue {
+	byte animation, frame, sound;
+};
+
+struct ActionCaption {
+	uint object, action, fallback;
+
+	ActionCaption(uint id, uint verb, uint prefix = 0) : object(id), action(verb), fallback(prefix) {}
+};
+
+struct ItemCaption {
+	Common::U32String pattern;
+	bool targetFirst;
+
+	ItemCaption(const Common::U32String &text, bool reverse = false) : pattern(text), targetFirst(reverse) {}
+};
+
+// Room descriptors share immutable scene handlers. The engine owns the runtime state.
+class RunawayScene {
+protected:
+	~RunawayScene() = default;
+
+public:
+	virtual uint backgroundChunk(const RunawayEngine &vm, uint chunk) const { return chunk; }
+	virtual bool loadExtraGraphics(RunawayEngine &vm) const { return true; }
+	virtual void mapChunks(const RunawayEngine &vm, uint &mask, uint &routes) const {}
+	virtual uint maskHeight(uint height) const { return height; }
+
+	// Scripted entrances call the coordinate overload of enter. Save restores
+	// use the coordinates directly and run only init.
+	virtual void enter(RunawayEngine &vm, uint entrance) const = 0;
+	virtual void init(RunawayEngine &vm) const {}
+	virtual int cameraX(const RunawayEngine &vm, int x) const;
+	virtual void updateCamera(RunawayEngine &vm, bool initial) const;
+
+	virtual uint frameTime(const RunawayEngine &vm) const;
+	virtual void advance(RunawayEngine &vm, bool idle) const;
+	virtual void prepareDraw(RunawayEngine &vm) const {}
+	virtual void draw(RunawayEngine &vm) const {}
+	virtual bool speechPose(int animation, uint frame) const { return false; }
+
+	// Perspective planes use the room reference points in thousandths.
+	virtual float playerScale(const RunawayEngine &vm, Common::Point pos) const { return 0.8f; }
+	virtual bool adjustWalkTarget(RunawayEngine &vm, Common::Point &target) const { return true; }
+	virtual bool canWalkToZone(const RunawayEngine &vm, byte zone) const { return true; }
+	virtual void beforeWalk(RunawayEngine &vm, const RunawayWalkMap &map, Common::Point target) const {}
+
+	virtual byte hotspotAt(const RunawayEngine &vm, Common::Point pos, int &right) const { return 0; }
+	virtual byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const { return spot; }
+	virtual uint hotspotLabel(const RunawayEngine &vm, byte spot) const { return spot; }
+
+	virtual void changeView(RunawayEngine &vm) const {}
+	virtual void turnAround(RunawayEngine &vm, Common::Point target) const;
+	virtual void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {}
+
+	virtual Verb defaultVerb(const RunawayEngine &vm, byte spot) const { return kLook; }
+	virtual Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const;
+	virtual bool takeCursor(const RunawayEngine &vm, byte spot) const { return false; }
+	virtual uint exitDirection(const RunawayEngine &vm, byte spot, bool left, bool &turn) const { return 0; }
+
+	virtual void updateCommands(RunawayEngine &vm) const {}
+	// Some close-ups keep their exit caption even while holding an item.
+	virtual uint exitCaption(byte spot) const { return 0; }
+	virtual ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const { return {spot, verb}; }
+	virtual ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const;
+
+	virtual void startRoomSound(RunawayEngine &vm) const {}
+	virtual int musicTrack(RunawayEngine &vm) const { return -1; }
+	virtual void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {}
+};
+
 struct Room {
 	SceneId id;
 	uint width, height, chunkCount;
 	const char *archive;
 	uint backgroundChunk, maskChunk, routeChunk;
+	const RunawayScene &scene;
 };
 
 extern const Room kScene1010, kScene1020, kScene1030, kScene1040, kScene1050, kScene1060;
@@ -322,7 +417,7 @@ extern const Room kScene3010, kScene3020, kScene3030, kScene3060, kScene3070;
 extern const Room kScene3080, kScene3090, kScene3100, kScene3110, kScene3120, kScene3150;
 extern const Room kScene5010, kScene5030, kScene5040;
 extern const Room kScene6010, kScene6020, kScene6030, kScene6040, kScene6050, kScene6060;
-extern const Room kScene6070, kScene6100, kScene6110, kScene7010;
+extern const Room kScene6070, kScene6100, kScene6110, kScene7010, kScene8010;
 
 } // End of namespace Runaway3
 } // End of namespace Hollywood

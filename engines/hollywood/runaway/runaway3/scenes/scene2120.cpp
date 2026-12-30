@@ -24,67 +24,92 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2120 = {kDucts, 1280, 720, 11, "RESOURCE.B12", 0, 4, 0};
+class Scene2120 final : public RunawayScene {
+public:
+	uint backgroundChunk(const RunawayEngine &vm, uint chunk) const override;
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte) const override { return kGo; }
+	Verb nextVerb(const RunawayEngine &, byte, Verb) const override { return kGo; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 0 : spot == 2 ? 4 : spot == 3 ? 6 : 2; }
+};
 
-void RunawayEngine::enterDucts(byte entrance) {
-	_state.flags[kDuctEntrance] = entrance;
-	enter(kDucts, Common::Point(), 0);
-	if (!_state.flags[kSeenDucts]) {
-		say(0, 10);
+static const Scene2120 kDuctsScene;
+
+const Room kScene2120 = {kDucts, 1280, 720, 11, "RESOURCE.B12", 0, 4, 0, kDuctsScene};
+
+uint Scene2120::backgroundChunk(const RunawayEngine &vm, uint) const {
+	return vm._state.flags[kDuctEntrance];
+}
+
+void Scene2120::enter(RunawayEngine &vm, uint entrance) const {
+	vm._state.flags[kDuctEntrance] = entrance;
+	vm.enter(kDucts, Common::Point(), 0);
+	if (!vm._state.flags[kSeenDucts]) {
+		vm.say(0, 10);
 		for (uint i = 0; i < 3; ++i) {
-			_npcFrame = i + 1;
-			animate(7 + i, 0, 5, -1, lineId(0, 11 + i));
+			vm._npcFrame = i + 1;
+			vm.animate(7 + i, 0, 5, -1, vm.lineId(0, 11 + i));
 		}
-		say(0, 14);
-		_state.flags[kSeenDucts] = 1;
-		_npcFrame = 0;
+		vm.say(0, 14);
+		vm._state.flags[kSeenDucts] = 1;
+		vm._npcFrame = 0;
 	}
 }
 
-void RunawayEngine::drawDucts() {
+void Scene2120::draw(RunawayEngine &vm) const {
 	for (uint i = 1; i <= 4; ++i) {
-		if (!_state.flags[kSeenDucts] && i > _npcFrame)
+		if (!vm._state.flags[kSeenDucts] && i > vm._npcFrame)
 			break;
-		if (i == 4 && !_state.flags[kFoundTreatment])
+		if (i == 4 && !vm._state.flags[kFoundTreatment])
 			break;
-		const uint frame = _animation == (int)i + 6 ? _frame : (!_inventory && _spot == i ? 5 : 0);
-		drawAnimation(6 + i, frame);
+		const uint frame = vm._animation == (int)i + 6 ? vm._frame : (!vm._inventory && vm._spot == i ? 5 : 0);
+		vm.drawAnimation(6 + i, frame);
 	}
 }
 
-void RunawayEngine::ductsAction(byte spot, Verb verb, byte item) {
+byte Scene2120::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	if (spot > 4)
+		return spot == vm._spot + 4 ? vm._spot : 0;
+	if (spot == 4 && !vm._state.flags[kFoundTreatment])
+		return 0;
+	return spot;
+}
+
+void Scene2120::performAction(RunawayEngine &vm, byte spot, Verb, byte item) const {
 	if (item) {
-		refuse();
+		vm.refuse();
 		return;
 	}
 	switch (spot) {
 	case 1:
-		enter(kCasino, Common::Point(363, 544), 4);
-		animate(14);
+		vm.enter(kCasino, Common::Point(363, 544), 4);
+		vm.animate(14);
 		break;
 	case 2:
-		enter(kIncinerator, Common::Point(1260, 760), 7);
-		animate(12);
-		walkTo(918, 638, 7);
+		vm.enter(kIncinerator, kFromDucts);
 		break;
 	case 3: {
 		// The first shortcut to Bennett drops Brian into the morgue.
-		byte &visits = _state.flags[kFoundTreatment];
+		byte &visits = vm._state.flags[kFoundTreatment];
 		if (!visits) {
-			say(3, 0);
+			vm.say(3, 0);
 			visits = 1;
-			enterTreatment(true);
+			vm.enter(kTreatment, kFirstTreatment);
 		} else {
 			if (visits == 1) {
-				say(3, 20);
+				vm.say(3, 20);
 				visits = 2;
 			}
-			enterOffice();
+			vm.enter(kOffice);
 		}
 		break;
 	}
 	case 4:
-		enterTreatment(false);
+		vm.enter(kTreatment);
 		break;
 	}
 }

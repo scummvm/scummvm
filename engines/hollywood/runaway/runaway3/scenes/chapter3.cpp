@@ -85,157 +85,8 @@ void RunawayEngine::startChapter3(int boot) {
 void RunawayEngine::enterChapter3(uint entrance) {
 	if (!running())
 		return;
-	byte *flags = _state.flags;
-	if (entrance >= 3020 && entrance <= 3025)
-		flags[kEnteredCabinBedroom] = 1;
-	switch (entrance) {
-	case 3021:
-		enter(kCabinBedroom, Common::Point(220, 245), 7);
-		animate(9, 0, 28);
-		_animation = 9;
-		_frame = 29;
-		say(0, 0);
-		animate(9, 47, 55);
-		walkInView(_state.position, 4);
-		say(0, 1);
-		say(0, 2);
-		break;
-	case 3022:
-		enter(kCabinBedroom, Common::Point(1231, 400), 0);
-		animate(8, 16);
-		break;
-	case 3023:
-		enter(kCabinBedroom, Common::Point(35, 268), 3);
-		walkTo(155, 280, 3);
-		break;
-	case 3024:
-		enter(kCabinBedroom, Common::Point(780, 585), 0);
-		walkTo(765, 550, 0);
-		break;
-	case 3025:
-		enter(kCabinBedroom, Common::Point(537, 565), 5);
-		break;
-	case 3020:
-		enter(kCabinBedroom, Common::Point(650, 545), 4);
-		break;
-	case 3030:
-		phoneCall();
-		break;
-	case 3060:
-	case 3061:
-	case 3062:
-	case 3063:
-		enter(kUnderCabinet, Common::Point(), 0);
-		if (entrance == 3061 && !flags[kAskedForKeys]) {
-			flags[kAskedForKeys] = 1;
-			playMusicCue(11);
-			animate(5, 0, 22);
-			_animation = 5;
-			_frame = 23;
-			say(0, 0);
-			animate(5, 27);
-			playMovieRange("DATAVC02.000", 1, 99);
-			say(0, 1);
-			animate(5, 10, 0);
-			enterCabin(3157);
-		} else if (entrance != 3060) {
-			animate(5, 0, 10);
-			if (entrance == 3062 || entrance == 3063)
-				_held = entrance == 3062 ? kHook : kPaddle;
-		}
-		break;
-	case 3070:
-		enter(kCabinBathroom, Common::Point(868, 455), 3);
-		break;
-	case 3071:
-		enter(kCabinBathroom, Common::Point(1345, 575), 5);
-		walkTo(1065, 535, 7);
-		break;
-	case 3072:
-		enterBathroom();
-		break;
-	case 3012:
-	case 3013:
-		flags[kSeenBackPorch] = 1;
-		if (entrance == 3012) {
-			enter(kCabinExterior, Common::Point(1160, 264), 3);
-			walkTo(1219, 282, 4);
-		} else {
-			enter(kCabinExterior, Common::Point(1500, 231), 3);
-			walkTo(1547, 236, 3);
-		}
-		break;
-	case 3014:
-		enter(kCabinExterior, Common::Point(1596, 230), 5);
-		walkTo(1582, 233, 5);
-		break;
-	case 3010:
-	case 3011:
-		enter(kCabinExterior, Common::Point(1434, 268), entrance == 3010 ? 7 : 3);
-		if (entrance == 3011) {
-			animate(16);
-			walkTo(1462, 278, 3);
-		}
-		break;
-	case 3080:
-		talkToBennett();
-		break;
-	case 3090:
-		enter(kCabinHallway, Common::Point(900, 540), 0);
-		break;
-	case 3091:
-		enter(kCabinHallway, Common::Point(88, 574), 1);
-		walkTo(395, 522, 3);
-		break;
-	case 3092:
-		enter(kCabinHallway, Common::Point(1528, 585), 7);
-		walkTo(1362, 554, 5);
-		break;
-	case 3100:
-	case 3101:
-	case 3102:
-	case 3103:
-		flags[kSeenBackPorch] = 1;
-		if (entrance == 3101) {
-			enter(kBackPorch, Common::Point(751, 340), 5);
-			animate(12);
-		} else if (entrance == 3102) {
-			enter(kBackPorch, Common::Point(1379, 381), 5);
-			walkTo(1080, 411, 5);
-		} else if (entrance == 3103) {
-			enter(kBackPorch, Common::Point(560, 347), 5);
-			walkTo(391, 380, 3);
-		} else {
-			enter(kBackPorch, Common::Point(220, 515), 3);
-		}
-		break;
-	case 3110:
-	case 3111:
-		enter(kShed, Common::Point(), 0);
-		if (!flags[kVisitedShed] && entrance == 3111) {
-			playMovieRange("DATAVC12.000", 1, 175);
-			say(0, 0);
-		} else {
-			animate(4, 0, 17);
-			animate(4, 18, 30);
-			if (flags[kSeenRaincoat] && !flags[kAskedConference]) {
-				byte &visits = flags[kRaincoatVisits];
-				if (!visits || visits == 2 || visits == 5)
-					say(0, !visits ? 10 : visits == 2 ? 11 : 12);
-				if (++visits == 6)
-					visits = 3;
-			}
-		}
-		flags[kVisitedShed] = 1;
-		break;
-	case 3120:
-	case 3121:
-		talkToSheriff();
-		break;
-	default:
-		enterCabin(entrance);
-		break;
-	}
+	const uint room = entrance / 10 * 10;
+	enter((SceneId)room, entrance);
 }
 
 void RunawayEngine::finishChapter3() {
@@ -247,175 +98,12 @@ bool RunawayEngine::sheriffAvailable() const {
 	return isChapter3(_state.room) && _state.flags[kEnteredCabinBedroom] && !_state.flags[kGabboAtBridge];
 }
 
-byte RunawayEngine::chapter3Spot(byte spot) const {
-	const byte *flags = _state.flags;
-	if (_state.room == kCabinInterior) {
-		if (((spot == 2 || spot == 29) && !flags[kAskedForKeys]) || (spot == 5 && flags[kTakenGloves]) ||
-				(spot == 7 && flags[kGabboAtBridge]))
-			return 0;
-	} else if (_state.room == kCabinHallway) {
-		if (spot == 9 || (spot == 6 && flags[kTakenBow]))
-			return 0;
-	} else if (_state.room == kBackPorch) {
-		if (spot == 8)
-			return flags[kTakenHook] ? 0 : 5;
-	} else if (_state.room == kShed) {
-		if (spot == 2 && flags[kTakenMask])
-			return 0;
-		if (spot == 3 && flags[kTakenRope])
-			return 12;
-	} else if (_state.room == kCabinExterior) {
-		const bool gabbo = flags[kGabboAtBridge];
-		switch (spot) {
-		case 2: return flags[kSeenPadlock] && !flags[kTakenCabinKeys] ? 11 : 2;
-		case 3:
-		case 4: return flags[kSeenBackPorch] ? spot : 0;
-		case 5: return gabbo ? 12 : 5;
-		case 6: return gabbo ? 6 : flags[kSeenBackPorch] ? 4 : 0;
-		case 7: return flags[kBennettAway] ? 0 : 7;
-		case 9: return 0;
-		case 13: return gabbo ? 13 : 0;
-		case 14: return gabbo ? 6 : 1;
-		case 15: return flags[kBennettAway] ? 2 : 7;
-		}
-	} else if (_state.room == kCabinBedroom) {
-		if ((spot == 4 && !flags[kLaptopConnected]) || (spot == 6 && flags[kLaptopConnected]))
-			return 0;
-	} else if (_state.room == kUnderCabinet) {
-		if (spot == 3 && flags[kTakenEnvelope])
-			return 0;
-	} else if (_state.room == kCabinBathroom) {
-		if (!flags[kGabboAtBridge] && (spot == 2 || spot == 5 || spot == 10))
-			return 0;
-	}
-	return spot;
-}
-
 // These commands initially advance on each click. After the last reply
 // the room timer takes over, even while the cursor is over another object.
 void RunawayEngine::advanceCabinCommand(Flag tried, Flag action, byte count) {
 	byte *flags = _state.flags;
 	if (flags[tried] < count)
 		flags[action] = ++flags[tried] % count;
-}
-
-void RunawayEngine::updateCabinCommands() {
-	byte *flags = _state.flags;
-	if (_state.room == kCabinBedroom) {
-		if (flags[kTriedMakingBed] == 2)
-			flags[kCabinBedAction] ^= 1;
-		if (flags[kSeenCabinWindow])
-			flags[kCabinWindowAction] ^= 1;
-		if (flags[kTriedCabinWardrobe] == 3)
-			flags[kCabinWardrobeAction] ^= 1;
-		if (flags[kTriedDresser] == 5)
-			flags[kDresserAction] = (flags[kDresserAction] + 1) % 5;
-		if (flags[kTriedBoxes] == 2)
-			flags[kBoxesAction] ^= 1;
-	} else if (_state.room == kCabinBathroom) {
-		if (flags[kTriedGinaSuitcase] == 2)
-			flags[kGinaSuitcaseAction] = (flags[kGinaSuitcaseAction] + 1) % 3;
-		if (flags[kSeenPictures] == 4)
-			flags[kPicturesAction] = (flags[kPicturesAction] + 1) % 4;
-		if (flags[kTriedArmyChest] == 3)
-			flags[kArmyChestAction] = (flags[kArmyChestAction] + 1) % 3;
-		if (flags[kTriedToilet] == 3)
-			flags[kToiletAction] = (flags[kToiletAction] + 1) % 3;
-		if (flags[kTriedDiscarding] == 2)
-			flags[kDiscardAction] ^= 1;
-	} else if (_state.room == kCabinInterior) {
-		if (flags[kPaperAlternatives]) {
-			static const byte alternatives[] = {0, 1, 1, 2, 3};
-			flags[kTriedPaper] = alternatives[_random.getRandomNumber(4)];
-		}
-		flags[kCoffeeAction] = _random.getRandomNumber(2);
-	}
-}
-
-uint RunawayEngine::chapter3Command(byte spot, Verb verb) const {
-	const byte *flags = _state.flags;
-	switch (_state.room) {
-	case kCabinHallway:
-		if ((spot == 1 || spot == 2) && verb == kGo)
-			return 15;
-		if (spot == 4 || spot == 5)
-			return verb == kLook ? 18 : 16;
-		if (spot == 7 && verb == kUse && flags[kTakenArrows])
-			return 17;
-		break;
-	case kBackPorch:
-		if (spot == 4)
-			return flags[kWellLid] == 2 ? 11 : 10;
-		break;
-	case kShed:
-		if (spot == 4 && verb == kUse)
-			return 20 + flags[kShedCrate];
-		break;
-	case kCabinInterior:
-		if (verb == kUse) {
-			if (spot == 16)
-				return !flags[kBennettAway] && flags[kCabinStairs] ? 31 : 40;
-			if (spot == 17 || spot == 18) {
-				static const byte commands[] = {39, 39, 32, 33};
-				return commands[flags[kTriedPaper]];
-			}
-			if (spot == 23 && flags[kTakenPaddle])
-				return 34;
-			if (spot == 26) {
-				if (!flags[kBennettAway] && !flags[kOfferedCoffee])
-					return 38;
-				const bool away = flags[kBennettAway];
-				const byte tried = flags[away ? kTriedMakingCoffee : kTriedCoffee];
-				if (tried == 1 || (tried == 2 && flags[kCoffeeAction] != (away ? 2 : 0)))
-					return 36;
-				return away ? 37 : 35;
-			}
-		}
-		break;
-	case kCabinExterior:
-		if (verb == kUse && (spot == 6 || spot == 7))
-			return 20;
-		if (verb == kUse && spot == 13)
-			return 21 + _sinkholeAction;
-		if (spot == 4 && verb == kGo)
-			return 3;
-		break;
-	case kCabinBedroom:
-		if ((spot == 2 || spot == 3) && verb == kGo)
-			return 20;
-		if (spot == 11 && verb == kLook)
-			return 26 + flags[kCabinWindowAction];
-		if (verb == kUse) {
-			switch (spot) {
-			case 6:
-			case 16: return 21;
-			case 7: return flags[kNoticedPendant] && !flags[kTakenPendant] ? 23 : 22;
-			case 10: return 24 + flags[kCabinBedAction];
-			case 12: return 28 + flags[kCabinWardrobeAction];
-			case 13: return 32 + (flags[kSeenDresser] != 0) + flags[kDresserAction];
-			case 14: return 30 + flags[kBoxesAction];
-			}
-		}
-		break;
-	case kUnderCabinet:
-		if (spot == 2 && verb == kUse && flags[kTakenCabinKeys])
-			return 10;
-		break;
-	case kCabinBathroom:
-		if (spot == 8 && verb == kLook)
-			return 23 + flags[kPicturesAction];
-		if (verb == kUse) {
-			switch (spot) {
-			case 2: return 32 + flags[kArmyChestAction];
-			case 4: return 20 + flags[kGinaSuitcaseAction];
-			case 9: return flags[kSeenToilet] == 2 ? 29 + flags[kToiletAction] : 27 + flags[kSeenToilet];
-			}
-		}
-		break;
-	default:
-		break;
-	}
-	return spot;
 }
 
 Common::U32String RunawayEngine::cabinInventoryCommand(byte item) const {
@@ -443,142 +131,6 @@ Common::U32String RunawayEngine::cabinInventoryCommand(byte item) const {
 
 	static const byte verbs[] = {0, 29, 0, 32, 33, 33, 0, 35, 36, 0, 38, 26, 25, 28, 29, 30, 31, 32};
 	return _strings.caption(6, 0, _held >= kBoot && _held != kDivingMask ? 26 : 25, verbs[_held]);
-}
-
-Common::U32String RunawayEngine::cabinItemCommand(byte spot, byte item) const {
-	// The archive stores reusable commands separately from the exact
-	// item/target pairs. A command can change after the first interaction.
-	const byte *flags = _state.flags;
-	const uint room = roomNumber(_state.room);
-	Common::U32String custom = _strings.caption(3, room, spot, item);
-	if (!custom.empty()) {
-		if (_state.room == kCabinBedroom && spot == 15 && item == kBoot)
-			custom.replace('#', '@');
-		return custom;
-	}
-	uint command = 0;
-	switch (_state.room) {
-	case kCabinExterior:
-		switch (spot) {
-		case 2:
-		case 11:
-			if (item == kWireCutters && !flags[kVisitedShed])
-				return _strings.caption(3, room, 20, item);
-			return _strings.caption(3, room, 2, (item == kCabinKeys ? 27 : 25) + flags[kVisitedShed]);
-		case 3:
-		case 4: command = 26; break;
-		case 5:
-		case 12: command = flags[kTalkedUnderBridge] ? 28 : 27; break;
-		case 6:
-		case 7: command = 25; break;
-		default: command = spot; break;
-		}
-		break;
-	case kCabinBedroom:
-		command = bedroomItemCommand(spot, item);
-		if (!command)
-			return Common::U32String();
-		if (command == 25 && item == kPaddle && spot != 11)
-			return _strings.caption(3, room, command, item);
-		custom = _strings.caption(3, room, command, command == 30 && item == kBoxingGloves ? item : 25);
-		// In these one-argument templates # names the object in the room.
-		if (command == 27 || (command == 30 && item == kBoxingGloves) || (command >= 32 && command <= 34))
-			custom.replace('#', '@');
-		return custom;
-	case kCabinHallway:
-		if (spot <= 3)
-			command = 15;
-		else if (spot == 4 || spot == 5)
-			command = 16;
-		else if (spot == 7 && item != kBow)
-			command = 17;
-		else if (spot == 8 && (item == kArrow || item == kHook || item == kWireCutters))
-			command = 8;
-		break;
-	case kBackPorch: {
-		uint action = 20;
-		if (spot == 4) {
-			const bool open = flags[kWellLid] == 2;
-			if (item == kGlowStick && open)
-				action = 21;
-			else if (item == kArrow || item == kHook)
-				action = open ? (item == kArrow ? 23 : 24) : 22;
-			else if (item == kCabinKeys)
-				action = open ? 26 : 25;
-			else if (item == kDivingMask)
-				action = open ? 28 : 27;
-			else if (!flags[kWellLid] && item == kWireCutters)
-				action = 29;
-			else if (!open && item == kBoxingGloves)
-				action = 30;
-			else if (!open && item == kPaddle)
-				action = 31;
-			else if (open)
-				action = 24;
-		}
-		return _strings.caption(3, room, spot == 3 ? 2 : spot, action);
-	}
-	case kShed:
-		return _strings.caption(3, room, spot, 20);
-	case kCabinInterior:
-		if (spot == 1 || spot == 3 || spot == 22 || spot == 28)
-			return _strings.caption(3, room, spot, 20);
-		if (spot >= 8 && spot <= 10)
-			return _strings.caption(3, room, 32, 20);
-		if (isCabinFurniture(spot) || spot == 19)
-			return _strings.caption(3, room, 31, 20);
-		if (spot == 20 || spot == 21 || spot == 27)
-			return Common::U32String();
-		if ((spot == 2 || spot == 29) && item != kGlowStick && item != kBoot && item != kDivingMask && item != kBoxingGloves)
-			return _strings.caption(3, room, spot, 20);
-		switch (item) {
-		case kPaddle: command = 34; break;
-		case kBoxingGloves: command = 35; break;
-		case kBoot: command = 36; break;
-		case kGlowStick: command = 37; break;
-		case kRope: command = 38; break;
-		case kArrow: command = 39; break;
-		case kHook:
-		case kDivingMask: command = 40; break;
-		default:
-			if (spot == 15 || spot == 16 || spot == 30)
-				return _strings.caption(3, room, 32, 20);
-			if (spot == 23)
-				return _strings.caption(3, room, 33, 20);
-			return Common::U32String();
-		}
-		return _strings.caption(3, room, command, item);
-	case kUnderCabinet:
-		if (spot == 2)
-			return _strings.caption(3, room, spot, flags[kTakenCabinKeys] ? 21 : item == kPaddle ? 20 : 22);
-		return _strings.caption(3, room, spot, 20);
-	case kCabinBathroom:
-		if (item == kDivingMask && (spot == 4 || spot == 5 || spot == 6 || spot >= 8))
-			command = 22;
-		else if (item == kGlowStick && (spot == 4 || spot == 5 || spot == 6 || spot == 8 || spot == 10))
-			command = 29;
-		else if (spot == 4 || spot == 8) {
-			switch (item) {
-			case kBoot: command = 26; break;
-			case kBoxingGloves: command = 27; break;
-			case kWireCutters: command = 28; break;
-			case kHook:
-			case kArrow: command = 28; break;
-			case kRope: command = spot == 4 ? 30 : 0; break;
-			default: command = spot == 4 ? 24 : 0; break;
-			}
-		} else {
-			static const byte commands[] = {0, 31, 24, 23, 24, 25, 32, 33, 0, 21, 25};
-			if (spot < ARRAYSIZE(commands))
-				command = commands[spot];
-			if (spot == 9 && flags[kSeenToilet])
-				command = 20 + flags[kDiscardAction];
-		}
-		break;
-	default:
-		break;
-	}
-	return command ? _strings.caption(3, room, command, 25) : Common::U32String();
 }
 
 RunawayEngine::Hint RunawayEngine::chapter3Hint() {
@@ -707,6 +259,67 @@ void RunawayEngine::tryCabinWindow() {
 		const uint remark = _random.getRandomNumber(4);
 		inventoryLine(64, remark == 4 ? 6 : remark + 1);
 	}
+}
+
+void RunawayEngine::bedroomItemAction(uint command) {
+	const uint roll = _random.getRandomNumber(9);
+	switch (command) {
+	case 25: // Swat a fly with the paddle.
+		if (roll < 7)
+			inventoryLine(52, _random.getRandomBit());
+		else
+			speak(10000 + _random.getRandomBit() * 10);
+		return;
+	case 30:
+		if (roll < 6) {
+			inventoryLine(53, _random.getRandomNumber(_restoredContent ? 2 : 1));
+			return;
+		}
+		break;
+	case 31:
+		if (roll >= 8) {
+			inventoryLine(55, 0);
+			if (!_state.flags[kTriedKicking] || _random.getRandomBit())
+				inventoryLine(55, 1);
+			_state.flags[kTriedKicking] = 1;
+			return;
+		}
+		if (roll >= 5) {
+			inventoryLine(53, 0);
+			return;
+		}
+		break;
+	case 32:
+		if (roll < 5) {
+			speak(10000 + _random.getRandomBit() * 10);
+			return;
+		}
+		break;
+	case 33:
+	case 35:
+		inventoryLine(command == 33 ? 57 : 59, _random.getRandomBit());
+		return;
+	case 34:
+		if (roll < 6) {
+			inventoryLine(58, 0);
+			return;
+		}
+		break;
+	case 36:
+		if (roll < 5) {
+			inventoryLine(60, 1 + _random.getRandomBit());
+			return;
+		}
+		if (roll >= 8) {
+			inventoryLine(60, 0);
+			return;
+		}
+		break;
+	default:
+		refuse();
+		return;
+	}
+	speak(11000 + _random.getRandomNumber(3) * 10);
 }
 
 void RunawayEngine::useCabinItem(byte item) {

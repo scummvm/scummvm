@@ -25,16 +25,29 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2990 = {kEnd, 1280, 720, 6, "RESOURCE.B99", 0, 1, 0};
+class Scene2990 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+};
 
-void RunawayEngine::drawEnd() {
-	for (int i = 1; i <= 3; ++i)
-		drawAnimation(i + 2, _spot == i);
+static const Scene2990 kEndScene;
+
+const Room kScene2990 = {kEnd, 1280, 720, 6, "RESOURCE.B99", 0, 1, 0, kEndScene};
+
+void Scene2990::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kEnd, Common::Point(), 0);
 }
 
-void RunawayEngine::endAction(byte spot) {
+void Scene2990::draw(RunawayEngine &vm) const {
+	for (int i = 1; i <= 3; ++i)
+		vm.drawAnimation(i + 2, vm._spot == i);
+}
+
+void Scene2990::performAction(RunawayEngine &vm, byte spot, Verb, byte) const {
 	if (spot == 3) {
-		_done = true;
+		vm._done = true;
 	} else if (spot == 1 || spot == 2) {
 		const char *url = spot == 1 ? "https://www.runaway-thegame.com/" : "https://www.pendulostudios.com/";
 		GUI::MessageDialogWithURL dialog(Common::String(url), url);

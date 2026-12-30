@@ -108,6 +108,7 @@ void RunawayEngine::clearChapterState() {
 	const byte greeting = _state.flags[kHintGreeting];
 	const byte next = _state.flags[kNextHintGreeting];
 	_state = State();
+	_scene = &kScene2020.scene;
 	_state.flags[kHintGreeting] = greeting;
 	_state.flags[kNextHintGreeting] = next;
 }
@@ -173,7 +174,7 @@ bool RunawayEngine::poll(bool interactive) {
 					else if (_held)
 						_held = 0;
 					else if (_state.room == kPhotos)
-						enter(kCorridor, Common::Point(1081, 546), 1);
+						enter(kCorridor);
 					else if (_state.room == kEnd)
 						_done = true;
 					else
@@ -229,6 +230,16 @@ void RunawayEngine::tick() {
 	_system->delayMillis(10);
 }
 
+uint RunawayScene::frameTime(const RunawayEngine &vm) const {
+	// Chapter 2 advances the scene animations every eight 10 ms timer ticks.
+	return vm._state.room / 1000 == 2 ? RunawayEngine::kChapter2FrameTime : RunawayEngine::kFrameTime;
+}
+
+void RunawayScene::advance(RunawayEngine &vm, bool idle) const {
+	if (idle && !vm._demo)
+		vm.advancePlayerIdle();
+}
+
 void RunawayEngine::advanceScene(uint elapsed) {
 	if (_ambientLine >= 0)
 		advanceAmbientSpeech(elapsed);
@@ -258,64 +269,7 @@ void RunawayEngine::advanceScene(uint elapsed) {
 		const uint frameTime = animationFrameTime();
 		while (_actorTime >= frameTime) {
 			_actorTime -= frameTime;
-			if (_state.room == kSheriff)
-				advanceSheriff();
-			else if (_state.room == kPalmer)
-				advancePalmerDialogue();
-			else if (idle && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
-				advancePlayerIdle();
-			if (_state.room == kSession)
-				advanceSession();
-			else if (_state.room == kCamp)
-				advanceOConnor();
-			else if (_state.room == kAwning)
-				advanceBull();
-			else if (_state.room == kScaffold && _camera.y && _animation < 0)
-				advanceJonah();
-			else if (_state.room == kLadder && _animation == 8 && !_choices.empty()) {
-				if (_frame >= 51)
-					_frame = _frame == 95 ? 0 : _frame + 1;
-				else if (!_frame && !_random.getRandomNumber(399))
-					_frame = 51;
-			} else if (_state.room == kGoldenChicken) {
-				_npcFrame = (_npcFrame + 1) % 55;
-				if (_state.flags[kTestedRubble] != 2 && (_animation != 4 || _frame < 55 || _frame > 172)) {
-					if (_npcFrame == 0 || _npcFrame == 27)
-						playEffect((_npcFrame ? 107 : 105) + _random.getRandomBit());
-				}
-			} else if (_state.room == kGrave && (!_busy || _animation == 14))
-				advanceRaven();
-			else if (!_busy && (_state.room == kCrypt || _state.room == kCryptExterior))
-				advanceAgatha();
-			else if (_state.room == kCemeteryPath && _state.flags[kRavenFrame])
-				advanceCemeteryPath();
-			else if (_state.room == kAngel && _animation < 0 && !_speaking)
-				advanceAngel();
-			else if (_state.room == kWorkshop)
-				advanceWorkshop();
-			else if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft])
-				advanceBiker();
-			else if (_state.room == kCabinExterior && _npcFrame)
-				advanceBridge();
-			else if (_state.room == kCorridor)
-				advanceCorridor();
-			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)
-				advanceRepairs();
-			else if (_state.room == kBedroom)
-				advanceMarcelo();
-			else if (_state.room == kOffice)
-				advanceOffice();
-			else if (_state.room == kGabbo)
-				advanceGabbo();
-			else if (_state.room == kRecreation) {
-				if (_state.flags[kHospitalPhase] == kMedicated) {
-					advanceGuard();
-				} else {
-					advancePalmer();
-					advanceNice();
-					advanceHollister();
-				}
-			}
+			_scene->advance(*this, idle);
 		}
 	}
 	updateMusic();

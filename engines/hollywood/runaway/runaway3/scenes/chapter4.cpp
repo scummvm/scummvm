@@ -48,24 +48,7 @@ void RunawayEngine::startChapter4() {
 	flags[kHospitalPhase] = kPlanningEscape;
 	stopRoomAudio();
 	showChapterTitle(4);
-	enter(kGabbo, Common::Point(), 0);
-	playMovie("DATAVB30.000");
-	_gabboView = 2;
-	_npcFrame = 33;
-	_gabboDelay = 1;
-	for (uint i = 0; i <= 5; ++i) {
-		say(20, i);
-		say(21, i, true);
-		if (i == 1)
-			say(21, 29, true);
-	}
-	for (uint i = 6; i <= 12; ++i)
-		say(20, i);
-	say(21, 13, true);
-	say(21, 14, true);
-	if (!hasItem(kKurganBody))
-		_state.items.push_back(kKurganBody);
-	gabboDialogue();
+	enter(kGabbo, kChapterOpening);
 }
 
 void RunawayEngine::fanAction(Verb verb, byte item) {
@@ -182,7 +165,7 @@ void RunawayEngine::checkKurgan() {
 	playMovie("DATAVB24.000");
 	_state.flags[kHospitalPhase] = kMedicated;
 	_state.flags[kPingPongAction] = 1;
-	talkToPalmer();
+	enter(kPalmer);
 }
 
 void RunawayEngine::showHospitalHints() {

@@ -24,164 +24,200 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene6040 = {kFinnegan, 1280, 720, 15, "RESOURCE.D04", 0, 1, 3};
+class Scene6040 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	int musicTrack(RunawayEngine &vm) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::drawFinnegan() {
-	const uint tom = _npcFrame + (_npc && _speaking ? mouthFrame() : 0);
-	drawAnimation(4, _animation == 4 ? _frame : tom);
-	drawAnimation(9, 0, true);
-	drawAnimation(7, _finneganTrophyFrame);
-	if (_state.flags[kGotScript] && _animation != 13)
-		drawAnimation(11, 20);
-	if (_animation == 13)
-		drawAnimation(11, _frame);
-	if (_animation == 14)
-		drawAnimation(12, _frame);
-	else if (_finneganTrophyFrame == 4 && !hasItem(kScript))
-		drawAnimation(12, 0);
-	if (_animation == 4)
-		drawPlayer();
-	else if (_animation == 10 && !_frame)
-		drawAnimation(10, _speaking && !_npc ? mouthFrame() : 0);
-	else
-		drawActor();
-}
+private:
+	static void showFinneganMovie(RunawayEngine &vm, const char *file, bool intro = false);
+	static void waitForScript(RunawayEngine &vm);
+	static bool pitchSequel(RunawayEngine &vm);
+	static void talkToFinnegan(RunawayEngine &vm);
+};
 
-void RunawayEngine::showFinneganMovie(const char *file, bool intro) {
-	if (intro) {
-		animate(4, 66, 78);
-		_npcFrame = 79;
-	} else {
-		animate(4, 32, 46);
-		_npcFrame = 47;
-	}
-	say(91, 1, true);
-	if (!intro)
-		animate(4, 66, 78);
-	playMovie(file);
-	animate(4, 98, 109);
-	_npcFrame = 13;
-}
+static const Scene6040 kFinneganScene;
 
-void RunawayEngine::waitForScript() {
-	// Tom writes in the dark. The second office background lights the seat on the right.
-	drawRoom();
-	_music.setVolume(0);
-	if (fadeMovie(1300, false)) {
-		playEffect(77);
-		waitMovie(10000);
-		_effect.stop();
-	}
-	_music.setVolume(100);
-	_blackout = true;
-	say(91, 22, true);
-	_blackout = false;
-	if (!running())
+const Room kScene6040 = {kFinnegan, 1280, 720, 15, "RESOURCE.D04", 0, 1, 3, kFinneganScene};
+
+void Scene6040::enter(RunawayEngine &vm, uint) const {
+	byte *flags = vm._state.flags;
+	vm.enter(kFinnegan, Common::Point(1175, 695), 7);
+	if (!vm.running())
 		return;
-	if (!loadBackground(kScene6040, 8)) {
-		fail("Cannot load the Runaway 3 office after Tom writes the script");
-		return;
-	}
-	_finneganTrophyFrame = 4;
-	_animation = 10;
-	_frame = 0;
-	drawRoom();
-	fadeMovie(800, true);
-	say(90, 26);
-	animate(10, 23, 24);
-	animate(10, 25, 49, -1, lineId(90, 27));
-	_state.position = Common::Point(857, 584);
-	_state.facing = 5;
-	_walk.reset(_state.position);
-}
-
-void RunawayEngine::visitFinnegan() {
-	byte *flags = _state.flags;
-	enter(kFinnegan, Common::Point(1175, 695), 7);
-	if (!running())
-		return;
-	_finneganTrophyFrame = _random.getRandomNumber(3);
-	_npcFrame = flags[kMetFinnegan] ? 13 : 47;
-	const RunawayWalkMap map(_background.w, _background.h, _mask, _maps, &_routes, 51);
-	if (hasItem(kTrophy)) {
-		walkSegment(map, Common::Point(543, 612), 7, lineId(91, 5), true);
-		say(90, 20);
-		animate(13, 0, 20);
-		removeItem(kTrophy);
+	vm._finneganTrophyFrame = vm._random.getRandomNumber(3);
+	vm._npcFrame = flags[kMetFinnegan] ? 13 : 47;
+	const RunawayWalkMap map(vm._background.w, vm._background.h, vm._mask, vm._maps, &vm._routes, 51);
+	if (vm.hasItem(kTrophy)) {
+		vm.walkSegment(map, Common::Point(543, 612), 7, vm.lineId(91, 5), true);
+		vm.say(90, 20);
+		vm.animate(13, 0, 20);
+		vm.removeItem(kTrophy);
 		flags[kGotScript] = 1;
-		say(91, 20, true);
-		say(91, 21, true);
-		waitForScript();
-		if (!running())
+		vm.say(91, 20, true);
+		vm.say(91, 21, true);
+		waitForScript(vm);
+		if (!vm.running())
 			return;
-		walkTo(543, 612, 7);
-		say(90, 23);
-		animate(14, 0, 12);
-		take(kScript, lineId(90, 24));
-		_state.facing = 4;
-		if (checkPlan())
+		vm.walkTo(543, 612, 7);
+		vm.say(90, 23);
+		vm.animate(14, 0, 12);
+		vm.take(kScript, vm.lineId(90, 24));
+		vm._state.facing = 4;
+		if (vm.checkPlan())
 			return;
-		say(90, 25);
+		vm.say(90, 25);
 	} else {
 		if (!flags[kMetFinnegan]) {
-			walkSegment(map, Common::Point(543, 612), 7, lineId(91, 0), true);
-			showFinneganMovie("DATAVD70.000", true);
-			say(91, 2, true);
-			say(91, 3, true);
-			say(91, 4, true);
+			vm.walkSegment(map, Common::Point(543, 612), 7, vm.lineId(91, 0), true);
+			showFinneganMovie(vm, "DATAVD70.000", true);
+			vm.say(91, 2, true);
+			vm.say(91, 3, true);
+			vm.say(91, 4, true);
 			flags[kMetFinnegan] = 1;
 		} else {
-			animate(4, 0, 12);
-			walkTo(543, 612, 7);
-			say(92, 5);
-			say(91, 5, true);
+			vm.animate(4, 0, 12);
+			vm.walkTo(543, 612, 7);
+			vm.say(92, 5);
+			vm.say(91, 5, true);
 		}
-		talkToFinnegan();
-		walkTo(1175, 695, 3);
+		talkToFinnegan(vm);
+		vm.walkTo(1175, 695, 3);
 	}
-	enter(kLadder, Common::Point(784, 584), 3);
-	walkTo(811, 561, 5);
+	vm.enter(kLadder);
 }
 
-bool RunawayEngine::pitchSequel() {
-	byte &progress = _state.flags[kStoryProgress];
-	inventoryLine(93, 8, true);
-	while (running() && progress < 2) {
-		say(94, progress ? 10 : 0);
+void Scene6040::draw(RunawayEngine &vm) const {
+	const uint tom = vm._npcFrame + (vm._npc && vm._speaking ? vm.mouthFrame() : 0);
+	vm.drawAnimation(4, vm._animation == 4 ? vm._frame : tom);
+	vm.drawAnimation(9, 0, true);
+	vm.drawAnimation(7, vm._finneganTrophyFrame);
+	if (vm._state.flags[kGotScript] && vm._animation != 13)
+		vm.drawAnimation(11, 20);
+	if (vm._animation == 13)
+		vm.drawAnimation(11, vm._frame);
+	if (vm._animation == 14)
+		vm.drawAnimation(12, vm._frame);
+	else if (vm._finneganTrophyFrame == 4 && !vm.hasItem(kScript))
+		vm.drawAnimation(12, 0);
+	if (vm._animation == 4)
+		vm.drawPlayer();
+	else if (vm._animation == 10 && !vm._frame)
+		vm.drawAnimation(10, vm._speaking && !vm._npc ? vm.mouthFrame() : 0);
+	else
+		vm.drawActor();
+}
+
+float Scene6040::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = 0.316456f * pos.x + 628.165f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+int Scene6040::musicTrack(RunawayEngine &vm) const {
+	return 8 + vm._random.getRandomBit();
+}
+
+void Scene6040::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{10, 40, 0}, {10, 48, 0}, {13, 11, 75},
+		{14, 6, 0}, {14, 8, 76}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene6040::showFinneganMovie(RunawayEngine &vm, const char *file, bool intro) {
+	if (intro) {
+		vm.animate(4, 66, 78);
+		vm._npcFrame = 79;
+	} else {
+		vm.animate(4, 32, 46);
+		vm._npcFrame = 47;
+	}
+	vm.say(91, 1, true);
+	if (!intro)
+		vm.animate(4, 66, 78);
+	vm.playMovie(file);
+	vm.animate(4, 98, 109);
+	vm._npcFrame = 13;
+}
+
+void Scene6040::waitForScript(RunawayEngine &vm) {
+	// Tom writes in the dark. The second office background lights the seat on the right.
+	vm.drawRoom();
+	vm._music.setVolume(0);
+	if (vm.fadeMovie(1300, false)) {
+		vm.playEffect(77);
+		vm.waitMovie(10000);
+		vm._effect.stop();
+	}
+	vm._music.setVolume(100);
+	vm._blackout = true;
+	vm.say(91, 22, true);
+	vm._blackout = false;
+	if (!vm.running())
+		return;
+	if (!vm.loadBackground(kScene6040, 8)) {
+		vm.fail("Cannot load the Runaway 3 office after Tom writes the script");
+		return;
+	}
+	vm._finneganTrophyFrame = 4;
+	vm._animation = 10;
+	vm._frame = 0;
+	vm.drawRoom();
+	vm.fadeMovie(800, true);
+	vm.say(90, 26);
+	vm.animate(10, 23, 24);
+	vm.animate(10, 25, 49, -1, vm.lineId(90, 27));
+	vm._state.position = Common::Point(857, 584);
+	vm._state.facing = 5;
+	vm._walk.reset(vm._state.position);
+}
+
+bool Scene6040::pitchSequel(RunawayEngine &vm) {
+	byte &progress = vm._state.flags[kStoryProgress];
+	vm.inventoryLine(93, 8, true);
+	while (vm.running() && progress < 2) {
+		vm.say(94, progress ? 10 : 0);
 		Common::Array<Choice> options;
 		options.push_back({94, progress ? 11U : 1U});
 		options.push_back({94, progress ? 12U : 2U});
 		options.push_back({94, progress ? 15U : 4U});
 		options.push_back({94, 5});
-		while (running() && !options.empty()) {
-			const int idea = chooseTopic(options);
+		while (vm.running() && !options.empty()) {
+			const int idea = vm.chooseTopic(options);
 			if (idea < 0)
 				return false;
 			if (idea == 5) {
-				say(95, 5, true);
+				vm.say(95, 5, true);
 				return true;
 			}
 			if (idea == 2 || idea == 12) {
-				say(95, progress ? 13 : 2, true);
-				showFinneganMovie(progress ? "DATAVD72.000" : "DATAVD71.000");
-				say(95, progress ? 14 : 3, true);
+				vm.say(95, progress ? 13 : 2, true);
+				showFinneganMovie(vm, progress ? "DATAVD72.000" : "DATAVD71.000");
+				vm.say(95, progress ? 14 : 3, true);
 				++progress;
 				break;
 			}
-			inventoryLine(93, 17, true);
+			vm.inventoryLine(93, 17, true);
 		}
 	}
 	return true;
 }
 
-void RunawayEngine::talkToFinnegan() {
-	byte *flags = _state.flags;
+void Scene6040::talkToFinnegan(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
 	const byte phase = flags[kChapter6Phase];
 	// Tom offers the recap on the next visit after both pitches succeed.
 	Common::Array<Choice> options;
 	options.push_back({92, flags[kStoryProgress] < 2 ? 10U : 11U});
 	if (phase == 1) {
-		options.push_back({92, 12U + _random.getRandomBit()});
+		options.push_back({92, 12U + vm._random.getRandomBit()});
 	} else if (phase == 2 && !flags[kGotScript]) {
 		if (!flags[kNeedsScript])
 			options.push_back({92, 14});
@@ -197,53 +233,53 @@ void RunawayEngine::talkToFinnegan() {
 	else
 		options.push_back({92, phase == 2 && flags[kAskedAboutTheft] && !flags[kGotScript] ? 42U : 41U});
 	if (phase < 3)
-		options.push_back({92, _random.getRandomBit() ? 43U : 50U});
+		options.push_back({92, vm._random.getRandomBit() ? 43U : 50U});
 	else
 		options.push_back({92, 45});
 	if (phase == 2 && flags[kGotScript])
 		options.push_back({92, 34});
 	options.push_back({92, 60});
 
-	while (running() && !options.empty()) {
-		const int selected = options.size() == 1 ? 0 : choose(options, false, false);
+	while (vm.running() && !options.empty()) {
+		const int selected = options.size() == 1 ? 0 : vm.choose(options, false, false);
 		if (selected < 0)
 			break;
 		const uint topic = options.remove_at(selected).variant;
-		say(92, topic);
+		vm.say(92, topic);
 		if (topic == 10) {
-			if (!pitchSequel())
+			if (!pitchSequel(vm))
 				break;
 		} else if (topic == 11) {
-			say(93, 11, true);
+			vm.say(93, 11, true);
 			Common::Array<Choice> recap = {{94, 20}, {94, 22}, {94, 23}, {94, 24}};
 			int movie = 0;
-			while (running() && !recap.empty()) {
-				movie = chooseTopic(recap);
+			while (vm.running() && !recap.empty()) {
+				movie = vm.chooseTopic(recap);
 				if (movie < 0 || movie == 24)
 					break;
-				say(95, 20, true);
-				showFinneganMovie(movie == 20 ? "DATAVD70.000" : movie == 22 ? "DATAVD71.000" : "DATAVD72.000");
-				say(95, 21, true);
+				vm.say(95, 20, true);
+				showFinneganMovie(vm, movie == 20 ? "DATAVD70.000" : movie == 22 ? "DATAVD71.000" : "DATAVD72.000");
+				vm.say(95, 21, true);
 			}
 			if (movie < 0)
 				break;
 		} else if (topic == 43) {
-			say(93, 43 + _random.getRandomBit(), true);
+			vm.say(93, 43 + vm._random.getRandomBit(), true);
 			flags[kAskedCans] = 1;
 		} else if (topic == 50) {
-			say(93, 50 + _random.getRandomNumber(3), true);
+			vm.say(93, 50 + vm._random.getRandomNumber(3), true);
 		} else {
-			say(93, topic, true);
+			vm.say(93, topic, true);
 			if (topic == 20) {
 				for (uint i = 21; i <= 25; ++i) {
-					say(92, i);
-					say(93, i, true);
+					vm.say(92, i);
+					vm.say(93, i, true);
 				}
 				flags[kAskedAboutJob] = 1;
 				options.insert_at(selected, Choice(92, 30));
 			} else if (topic == 30) {
-				say(92, 31);
-				say(93, 31, true);
+				vm.say(92, 31);
+				vm.say(93, 31, true);
 				flags[kAskedAboutTrophy] = 1;
 				options.insert_at(selected, Choice(92, 32));
 			} else if (topic == 32) {
@@ -258,8 +294,8 @@ void RunawayEngine::talkToFinnegan() {
 			}
 		}
 	}
-	say(98, 0);
-	say(99, 1, true);
+	vm.say(98, 0);
+	vm.say(99, 1, true);
 }
 
 } // End of namespace Runaway3

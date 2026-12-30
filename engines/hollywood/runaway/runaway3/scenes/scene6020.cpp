@@ -25,194 +25,324 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene6020 = {kAlley, 2048, 720, 25, "RESOURCE.D02", 0, 1, 3};
+class Scene6020 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	uint frameTime(const RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool speechPose(int animation, uint frame) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &vm, byte spot) const override;
+	Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : spot == 2 ? 2 : spot == 3 ? 1 : 0; }
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::playAlleyEnding() {
-	enter(kAlley, Common::Point(1084, 640), 7);
-	if (!running())
-		return;
-	_animation = 18;
-	_frame = 26;
-	say(0, 20, true);
-	say(0, 21);
-	say(0, 22, true);
-	// Jonah's last line and footsteps carry on over black.
-	animate(18, 45, 51);
-	animate(18, 52, 75, -1, lineId(0, 23));
-}
+private:
+	static void playAlleyEnding(RunawayEngine &vm);
+	static void chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byte item);
+};
 
-void RunawayEngine::drawAlley() {
-	if (_animation == 18 && _frame >= 49) {
-		_screen.clear(0);
+static const Scene6020 kAlleyScene;
+
+const Room kScene6020 = {kAlley, 2048, 720, 25, "RESOURCE.D02", 0, 1, 3, kAlleyScene};
+
+void Scene6020::enter(RunawayEngine &vm, uint entrance) const {
+	if (entrance == kAlleyEnding) {
+		playAlleyEnding(vm);
 		return;
 	}
-	drawAnimation(7, _state.flags[kLaundryUnlocked] ? 46 : 0);
-	drawAnimation(6, (_time / kFrameTime) % 48);
-	if (_animation == 15) {
-		drawAnimation(14, MIN<uint>(_frame, 20));
-		drawAnimation(15, _frame, false, -340);
-	} else if (_animation == 18) {
-		drawAnimation(18, _frame + (_npc && _speaking ? mouthFrame() : 0));
-		drawPlayer();
+	switch (vm._state.room) {
+	case kScaffold:
+		vm.enter(kAlley, Common::Point(0, 453), 3);
+		vm.walkTo(184, 519, 3);
+		break;
+	case kLadder:
+		vm.enter(kAlley, Common::Point(2047, 460), 5);
+		vm.walkTo(1740, 565, 5);
+		break;
+	case kGoldenChicken:
+		vm.enter(kAlley, Common::Point(265, 476), 1);
+		break;
+	case kLaundry:
+		vm.enter(kAlley, Common::Point(1566, 488), 3);
+		break;
+	case kAwning:
+		vm.enter(kAlley, Common::Point(826, 379), 4);
+		vm.walkTo(822, 415, 4);
+		break;
+	default:
+		vm.enter(kAlley, Common::Point(989, 442), 4);
+		break;
+	}
+}
+
+uint Scene6020::frameTime(const RunawayEngine &vm) const {
+	return vm._animation == 18 ? 80 : RunawayEngine::kFrameTime;
+}
+
+void Scene6020::draw(RunawayEngine &vm) const {
+	if (vm._animation == 18 && vm._frame >= 49) {
+		vm._screen.clear(0);
+		return;
+	}
+	vm.drawAnimation(7, vm._state.flags[kLaundryUnlocked] ? 46 : 0);
+	vm.drawAnimation(6, (vm._time / RunawayEngine::kFrameTime) % 48);
+	if (vm._animation == 15) {
+		vm.drawAnimation(14, MIN<uint>(vm._frame, 20));
+		vm.drawAnimation(15, vm._frame, false, -340);
+	} else if (vm._animation == 18) {
+		vm.drawAnimation(18, vm._frame + (vm._npc && vm._speaking ? vm.mouthFrame() : 0));
+		vm.drawPlayer();
 	} else {
-		drawActor();
+		vm.drawActor();
 	}
-	drawAnimation(4, 0);
-	drawAnimation(5, 0);
-	if (_animation == 18 && _frame >= 45)
-		dimRunawaySurface(*_screen.surfacePtr(), 49 - _frame, 4);
+	vm.drawAnimation(4, 0);
+	vm.drawAnimation(5, 0);
+	if (vm._animation == 18 && vm._frame >= 45)
+		dimRunawaySurface(*vm._screen.surfacePtr(), 49 - vm._frame, 4);
 }
 
-void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+bool Scene6020::speechPose(int animation, uint frame) const {
+	return (animation == 17 && frame == 9) || (animation == 13 && frame == 14);
+}
+
+float Scene6020::playerScale(const RunawayEngine &, Common::Point pos) const {
+	float scale;
+	if (pos.y < 436)
+		scale = 4.84127f * pos.y - 1690.794f;
+	else if (pos.y < 486)
+		scale = 4 * pos.y - 1324;
+	else
+		scale = 2.06522f * pos.y - 383.696f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (flags[kChapter6Phase] && (item || spot == 1 || spot == 3 || (spot == 5 && flags[kLaundryUnlocked]) ||
-			(spot == 6 && hasItem(kGasMask)))) {
-		chapter6AlleyAction(spot, verb, item);
+			(spot == 6 && vm.hasItem(kGasMask)))) {
+		chapter6AlleyAction(vm, spot, verb, item);
 		return;
 	}
 	if (item) {
-		useAlleyItem(spot, item);
+		vm.useAlleyItem(spot, item);
 		return;
 	}
 
 	switch (spot) {
 	case 1:
-		say(look ? 2 : 1, 0);
+		vm.say(look ? 2 : 1, 0);
 		break;
 	case 2:
 		if (look) {
-			say(5, 0);
+			vm.say(5, 0);
 		} else {
-			walkTo(2047, 460, 1);
-			enter(kLadder, Common::Point(751, 1351), 7);
-			walkTo(650, 1288, 7);
+			vm.walkTo(2047, 460, 1);
+			vm.enter(kLadder);
 		}
 		break;
 	case 3:
-		say(look ? 8 : 7, 0);
+		vm.say(look ? 8 : 7, 0);
 		break;
 	case 4:
 		if (look) {
-			say(11, MIN<uint>(2, _random.getRandomNumber(3)));
+			vm.say(11, MIN<uint>(2, vm._random.getRandomNumber(3)));
 		} else if (flags[kChapter6Phase] == 3) {
-			walkTo(826, 379, 0);
-			enterAwning();
+			vm.walkTo(826, 379, 0);
+			vm.enter(kAwning);
 		} else {
-			say(10, _random.getRandomNumber(2));
+			vm.say(10, vm._random.getRandomNumber(2));
 			flags[kTriedAvenue] = 1;
 		}
 		break;
 	case 5:
 		if (look || !flags[kSeenDoors]) {
-			say(15, _random.getRandomBit());
+			vm.say(15, vm._random.getRandomBit());
 			flags[kSeenDoors] = 1;
 		}
 		if (look)
 			break;
-		if (flags[kTriedDoors] && _random.getRandomNumber(3)) {
-			say(13, 1 + _random.getRandomBit());
+		if (flags[kTriedDoors] && vm._random.getRandomNumber(3)) {
+			vm.say(13, 1 + vm._random.getRandomBit());
 		} else {
-			walkTo(1481, 492, 7);
-			animate(9, 0, 23);
-			say(13, 0);
+			vm.walkTo(1481, 492, 7);
+			vm.animate(9, 0, 23);
+			vm.say(13, 0);
 			flags[kTriedDoors] = 1;
 		}
 		break;
 	case 6:
 		if (look) {
-			say(20, flags[kSewer]);
-			if (flags[kSewer] && !_random.getRandomNumber(3))
-				say(20, 2);
-		} else if (flags[kSewer] && _random.getRandomNumber(3)) {
-			say(21, 1);
+			vm.say(20, flags[kSewer]);
+			if (flags[kSewer] && !vm._random.getRandomNumber(3))
+				vm.say(20, 2);
+		} else if (flags[kSewer] && vm._random.getRandomNumber(3)) {
+			vm.say(21, 1);
 		} else {
-			walkTo(1725, 579, 3);
+			vm.walkTo(1725, 579, 3);
 			if (!flags[kSewer])
-				say(21, 0);
-			animate(11, 0, 36, 10);
-			say(20, 1);
-			say(20, 2);
+				vm.say(21, 0);
+			vm.animate(11, 0, 36, 10);
+			vm.say(20, 1);
+			vm.say(20, 2);
 			flags[kSewer] = 1;
 		}
 		break;
 	case 7:
 		if (look) {
-			const uint roll = flags[kDumpster] ? _random.getRandomNumber(9) : 9;
-			say(26, roll < 4 ? 1 : (roll < 7 ? 2 : 0));
+			const uint roll = flags[kDumpster] ? vm._random.getRandomNumber(9) : 9;
+			vm.say(26, roll < 4 ? 1 : (roll < 7 ? 2 : 0));
 		} else if (flags[kDumpster]) {
-			if (_random.getRandomBit())
-				say(27, 2);
+			if (vm._random.getRandomBit())
+				vm.say(27, 2);
 			else
-				speak(1014000 + 10 * _random.getRandomBit());
+				vm.speak(1014000 + 10 * vm._random.getRandomBit());
 		} else {
-			walkTo(941, 424, 1);
-			animate(13, 0, 14, 12);
-			_animation = 13;
-			_companion = 12;
-			_frame = 14;
-			say(27, 0);
-			animate(13, 33, 37, 12);
-			take(kSpray, lineId(27, 1));
-			animate(13, 13, 1, 12);
+			vm.walkTo(941, 424, 1);
+			vm.animate(13, 0, 14, 12);
+			vm._animation = 13;
+			vm._companion = 12;
+			vm._frame = 14;
+			vm.say(27, 0);
+			vm.animate(13, 33, 37, 12);
+			vm.take(kSpray, vm.lineId(27, 1));
+			vm.animate(13, 13, 1, 12);
 			flags[kDumpster] = 1;
 		}
 		break;
 	case 8:
 		if (!look) {
-			speak(1011000 + 10 * _random.getRandomNumber(3));
+			vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
 		} else if (flags[kPosters]) {
-			say(29, 1 + _random.getRandomBit());
+			vm.say(29, 1 + vm._random.getRandomBit());
 		} else {
-			say(29, 0);
-			say(29, 1);
-			say(29, 2);
+			vm.say(29, 0);
+			vm.say(29, 1);
+			vm.say(29, 2);
 			flags[kPosters] = 1;
 		}
 		break;
 	case 9:
 		if (look && flags[kAlleyWindow] && flags[kTestedRubble] == 2) {
-			if (_random.getRandomBit()) {
-				say(8, 3);
+			if (vm._random.getRandomBit()) {
+				vm.say(8, 3);
 				if (flags[kTakenBills])
-					say(8, 4);
+					vm.say(8, 4);
 			} else {
-				say(41, 4);
+				vm.say(41, 4);
 			}
 		} else if (look) {
 			if (!flags[kAlleyWindow] || !flags[kKnowsWinner])
-				say(41, 0);
+				vm.say(41, 0);
 			if (!flags[kAlleyWindow])
-				say(41, 1);
-			say(41, 2);
+				vm.say(41, 1);
+			vm.say(41, 2);
 			if (flags[kKnowsWinner] && flags[kTestedRubble] != 2)
-				say(41, 3);
+				vm.say(41, 3);
 			flags[kAlleyWindow] = 1;
 		} else {
-			say(42, flags[kTriedAlleyWindow]);
+			vm.say(42, flags[kTriedAlleyWindow]);
 			flags[kTriedAlleyWindow] = 1;
 		}
 		break;
 	}
 }
 
-void RunawayEngine::chapter6AlleyAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+Verb Scene6020::defaultVerb(const RunawayEngine &vm, byte spot) const {
+	if (spot == 4 && vm._state.flags[kTriedAvenue] && vm._state.flags[kChapter6Phase] < 3)
+		return kLook;
+	return spot >= 1 && spot <= (vm._state.flags[kLaundryUnlocked] ? 5 : 4) ? kGo : kLook;
+}
+
+Verb Scene6020::nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (verb == kLook && spot == 4)
+		return kGo;
+	return RunawayScene::nextVerb(vm, spot, verb);
+}
+
+ActionCaption Scene6020::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	uint id = spot;
+	if (verb == kUse && spot == 9)
+		id = 20 + flags[kTriedAlleyWindow];
+	return ActionCaption(id, verb);
+}
+
+ItemCaption Scene6020::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const uint room = roomNumber(kAlley);
+	if (spot == 6 && item == kIronHook && vm.hasItem(kGasMask))
+		return vm._strings.caption(2, room, 6, kUse);
+	const Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+
+	const bool money = item == kBills || item == kTenMillion;
+	if (item == kAlleyFunnel || item == kPlan || item == kTray)
+		return Common::U32String();
+	if (spot == 5 && item == kHammer)
+		return vm._strings.caption(3, room, 5, kRubble);
+	if (spot == 6 && (item == kBlowtorch || item == kSpray || money))
+		return Common::U32String();
+	if (spot == 9 && (item == kBriefcase || item == kTrophy || item == kGasMask || item == kRubble || item == kHammer))
+		return vm._strings.caption(3, room, 9, kBlowtorch);
+	return vm._strings.caption(3, room, spot, 0);
+}
+
+void Scene6020::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (chunk == 13 && frame == 9)
+		vm.playEffect(reverse ? 46 : 45);
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{9, 35, 54}, {9, 69, 0}, {9, 74, 0}, {9, 79, 55}, {9, 98, 0},
+		{11, 53, 48}, {11, 65, 0}, {11, 78, 49}, {11, 90, 51},
+		{11, 134, 50}, {11, 139, 51}, {11, 142, 0}, {11, 146, 0},
+		{15, 6, 0}, {15, 15, 56},
+		{9, 8, 52}, {9, 13, 53}, {11, 8, 47},
+		{17, 4, 0}, {17, 35, 0}, {17, 44, 0},
+		{17, 49, 0}, {17, 54, 0}, {17, 58, 0},
+		{17, 81, 0}, {17, 84, 0},
+		{18, 25, 0}, {18, 51, 0}, {18, 59, 0}, {18, 65, 0}, {18, 71, 0}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene6020::playAlleyEnding(RunawayEngine &vm) {
+	vm.enter(kAlley, Common::Point(1084, 640), 7);
+	if (!vm.running())
+		return;
+	vm._animation = 18;
+	vm._frame = 26;
+	vm.say(0, 20, true);
+	vm.say(0, 21);
+	vm.say(0, 22, true);
+	// Jonah's last line and footsteps carry on over black.
+	vm.animate(18, 45, 51);
+	vm.animate(18, 52, 75, -1, vm.lineId(0, 23));
+}
+
+void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item == kPlan || item == kTray || item == kAlleyFunnel) {
-		rejectChapter6Item(item);
+		vm.rejectChapter6Item(item);
 		return;
 	}
 	if (item && spot != 5 && spot != 6) {
 		if (spot == 8) {
-			rejectChapter6Item(item);
+			vm.rejectChapter6Item(item);
 		} else if (spot == 9) {
 			if (item == kBlowtorch || item == kBriefcase || item == kTrophy || item == kGasMask || item == kRubble || item == kHammer)
-				say(42, 1);
+				vm.say(42, 1);
 			else
-				rejectThrow();
+				vm.rejectThrow();
 		} else {
-			useAlleyItem(spot, item);
+			vm.useAlleyItem(spot, item);
 		}
 		return;
 	}
@@ -220,77 +350,76 @@ void RunawayEngine::chapter6AlleyAction(byte spot, Verb verb, byte item) {
 	switch (spot) {
 	case 1:
 		if (look || !flags[kSeenUpperAlley]) {
-			say(2, flags[kSeenUpperAlley] ? 2 + _random.getRandomBit() : 1);
+			vm.say(2, flags[kSeenUpperAlley] ? 2 + vm._random.getRandomBit() : 1);
 			flags[kSeenUpperAlley] = 1;
 		}
 		if (!look) {
-			walkTo(0, 453, 7);
-			enter(kScaffold, Common::Point(1033, 719), 7);
-			walkTo(907, 629, 7);
+			vm.walkTo(0, 453, 7);
+			vm.enter(kScaffold);
 		}
 		break;
 	case 3:
 		if (!flags[kMetJonah] || !flags[kKnowsWinner]) {
-			say(look ? 8 : 7, flags[kMetJonah] ? _random.getRandomBit() : 0);
+			vm.say(look ? 8 : 7, flags[kMetJonah] ? vm._random.getRandomBit() : 0);
 		} else if (look) {
-			const uint variant = flags[kVisitedBar] ? 1 + 2 * _random.getRandomBit() : 2;
-			say(8, variant);
+			const uint variant = flags[kVisitedBar] ? 1 + 2 * vm._random.getRandomBit() : 2;
+			vm.say(8, variant);
 			if (variant == 3 && flags[kTakenBills])
-				say(8, 4);
+				vm.say(8, 4);
 		} else if (flags[kTakenBills]) {
-			say(7, 3 + _random.getRandomBit());
+			vm.say(7, 3 + vm._random.getRandomBit());
 		} else {
 			if (!flags[kVisitedBar])
-				say(7, 2);
-			walkTo(265, 476, 1);
-			animate(15, flags[kVisitedBar] ? 31 : 1, 40);
-			enterBar();
+				vm.say(7, 2);
+			vm.walkTo(265, 476, 1);
+			vm.animate(15, flags[kVisitedBar] ? 31 : 1, 40);
+			vm.enter(kGoldenChicken);
 		}
 		break;
 	case 5:
 		if (item && item != kIronHook && item != kBlowtorch && item != kHammer && item != kRubble) {
-			rejectThrow();
+			vm.rejectThrow();
 		} else if (item && flags[kChapter6Phase] >= 2) {
-			say(16, 2);
+			vm.say(16, 2);
 		} else if (item == kIronHook) {
 			if (!flags[kTriedHookOnDoors]) {
-				say(16, 0);
-				walkTo(1481, 492, 7);
-				animate(9, 24, 64);
-				_state.facing = 4;
+				vm.say(16, 0);
+				vm.walkTo(1481, 492, 7);
+				vm.animate(9, 24, 64);
+				vm._state.facing = 4;
 				flags[kTriedHookOnDoors] = 1;
 			}
-			say(16, 1);
+			vm.say(16, 1);
 		} else if (item) {
-			say(item == kBlowtorch ? 17 : 18, 0);
+			vm.say(item == kBlowtorch ? 17 : 18, 0);
 		} else if (look) {
-			say(15, 1 + _random.getRandomNumber(2));
+			vm.say(15, 1 + vm._random.getRandomNumber(2));
 		} else {
-			walkTo(1481, 492, 7);
+			vm.walkTo(1481, 492, 7);
 			if (!flags[kEnteredLaundry])
-				say(14, 0);
-			animate(9, 65, 99);
-			enterLaundry(false);
+				vm.say(14, 0);
+			vm.animate(9, 65, 99);
+			vm.enter(kLaundry);
 		}
 		break;
 	case 6:
 		if (item == kBlowtorch || item == kSpray || item == kRubble || item == kBills || item == kTenMillion) {
-			rejectChapter6Item(item);
-		} else if (hasItem(kGasMask) && (!item || item == kIronHook)) {
-			say(look ? 20 : 21, look ? 3 * _random.getRandomBit() : 2);
+			vm.rejectChapter6Item(item);
+		} else if (vm.hasItem(kGasMask) && (!item || item == kIronHook)) {
+			vm.say(look ? 20 : 21, look ? 3 * vm._random.getRandomBit() : 2);
 		} else if (item == kIronHook) {
-			speak(1007000 + 10 * _random.getRandomBit());
-			walkTo(1725, 579, 3);
-			animate(11, 39, 117, 10);
-			say(22, 0);
-			animate(11, 118, 125, 10);
-			take(kGasMask, lineId(22, 1));
-			animate(11, 130, 147, 10);
+			vm.speak(1007000 + 10 * vm._random.getRandomBit());
+			vm.walkTo(1725, 579, 3);
+			vm.animate(11, 39, 117, 10);
+			vm.say(22, 0);
+			vm.animate(11, 118, 125, 10);
+			vm.take(kGasMask, vm.lineId(22, 1));
+			vm.animate(11, 130, 147, 10);
 		} else {
 			if (item == kHammer) {
-				say(24, 0);
+				vm.say(24, 0);
 			} else {
-				say(25, flags[kTriedSewerItem] ? _random.getRandomBit() : 0);
+				vm.say(25, flags[kTriedSewerItem] ? vm._random.getRandomBit() : 0);
 				flags[kTriedSewerItem] = 1;
 			}
 		}

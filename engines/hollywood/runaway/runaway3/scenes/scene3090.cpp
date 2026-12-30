@@ -24,50 +24,101 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene3090 = {kCabinHallway, 1612, 720, 14, "RESOURCE.C09", 0, 1, 3};
+class Scene3090 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	bool adjustWalkTarget(RunawayEngine &vm, Common::Point &target) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	uint hotspotLabel(const RunawayEngine &, byte spot) const override { return spot == 4 || spot == 5 ? 15 : spot; }
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 || spot == 2 || spot == 3 ? kGo : kLook; }
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 6 || spot == 7; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : spot == 2 ? 2 : 4; }
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+};
 
-void RunawayEngine::drawCabinHallway() {
-	if (_animation == 8 || _animation == 9) {
-		// The close-ups have one cel per mouth shape, without blink variants.
-		drawAnimation(_animation, _frame + (_speaking ? mouthFrame() / 2 : 0));
-		return;
+static const Scene3090 kCabinHallwayScene;
+
+const Room kScene3090 = {kCabinHallway, 1612, 720, 14, "RESOURCE.C09", 0, 1, 3, kCabinHallwayScene};
+
+void Scene3090::enter(RunawayEngine &vm, uint entrance) const {
+	switch (entrance) {
+	case 3090:
+		vm.enter(kCabinHallway, Common::Point(900, 540), 0);
+		break;
+	case 3091:
+		vm.enter(kCabinHallway, Common::Point(88, 574), 1);
+		vm.walkTo(395, 522, 3);
+		break;
+	case 3092:
+		vm.enter(kCabinHallway, Common::Point(1528, 585), 7);
+		vm.walkTo(1362, 554, 5);
+		break;
 	}
-	if (_state.flags[kTakenBow])
-		drawAnimation(6, 0);
-	drawAnimation(7, _state.flags[kTakenArrows]);
-	drawActor();
-	drawAnimation(4, 0, true);
-	drawAnimation(5, 0, false, _camera.x);
 }
 
-void RunawayEngine::cabinHallwayAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+void Scene3090::draw(RunawayEngine &vm) const {
+	if (vm._animation == 8 || vm._animation == 9) {
+		// The close-ups have one cel per mouth shape, without blink variants.
+		vm.drawAnimation(vm._animation, vm._frame + (vm._speaking ? vm.mouthFrame() / 2 : 0));
+		return;
+	}
+	if (vm._state.flags[kTakenBow])
+		vm.drawAnimation(6, 0);
+	vm.drawAnimation(7, vm._state.flags[kTakenArrows]);
+	vm.drawActor();
+	vm.drawAnimation(4, 0, true);
+	vm.drawAnimation(5, 0, false, vm._camera.x);
+}
+
+float Scene3090::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = -0.01092f * pos.x + 2.38121f * pos.y - 541.12507f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+bool Scene3090::adjustWalkTarget(RunawayEngine &, Common::Point &target) const {
+	target.x = CLIP<int>(target.x, 341, 1466);
+	return true;
+}
+
+byte Scene3090::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	const byte *flags = vm._state.flags;
+	if (spot == 9 || (spot == 6 && flags[kTakenBow]))
+		return 0;
+	return spot;
+}
+
+void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
 		if (spot <= 5) {
 			if (spot == 3)
-				walkInView(_state.position, 4);
-			refuseDiscard();
+				vm.walkInView(vm._state.position, 4);
+			vm.refuseDiscard();
 		} else if (spot == 6) {
-			refuse();
+			vm.refuse();
 		} else if (spot == 7) {
 			if (item == kArrow)
-				say(14, 0);
+				vm.say(14, 0);
 			else if (item == kLaptop || item == kBoot || item == kDivingMask || item == kBoxingGloves)
-				say(16, 0);
+				vm.say(16, 0);
 			else if (item == kBow)
-				refuse();
+				vm.refuse();
 			else
-				refuseInsert();
+				vm.refuseInsert();
 		} else if (spot == 8 && (item == kArrow || item == kHook || item == kWireCutters)) {
-			say(19, 0);
+			vm.say(19, 0);
 		} else if (spot == 8 && item == kBoot) {
-			if (_random.getRandomBit())
-				inventoryLine(62, 2);
+			if (vm._random.getRandomBit())
+				vm.inventoryLine(62, 2);
 			else
-				speak(11000 + _random.getRandomNumber(3) * 10);
+				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 		} else {
-			useCabinItem(item);
+			vm.useCabinItem(item);
 		}
 		return;
 	}
@@ -76,100 +127,128 @@ void RunawayEngine::cabinHallwayAction(byte spot, Verb verb, byte item) {
 	case 1:
 	case 2:
 		if (look) {
-			repeatLine(kSeenHallway, 2, 4);
+			vm.repeatLine(kSeenHallway, 2, 4);
 		} else {
 			if (spot == 1)
-				walkTo(4, 588, 7);
+				vm.walkTo(4, 588, 7);
 			else
-				walkTo(1528, 585, 1);
-			enterChapter3(spot == 1 ? 3024 : 3023);
+				vm.walkTo(1528, 585, 1);
+			vm.enterChapter3(spot == 1 ? 3024 : 3023);
 		}
 		break;
 	case 3:
 		if (look) {
-			walkInView(_state.position, 4);
-			repeatLine(kSeenDownstairs, 5, 3);
+			vm.walkInView(vm._state.position, 4);
+			vm.repeatLine(kSeenDownstairs, 5, 3);
 		} else {
-			if (_state.position.x < 848)
-				walkTo(4, 588, 7);
+			if (vm._state.position.x < 848)
+				vm.walkTo(4, 588, 7);
 			else
-				walkTo(1528, 585, 1);
-			enterChapter3(3153);
+				vm.walkTo(1528, 585, 1);
+			vm.enterChapter3(3153);
 		}
 		break;
 	case 4:
 	case 5: {
 		if (!look) {
-			tryCabinWindow();
+			vm.tryCabinWindow();
 			break;
 		}
 		const bool left = spot == 5;
-		walkTo(left ? 694 : 1174, left ? 505 : 535, 0);
-		animate(left ? 10 : 11);
-		const int scroll = _camera.x;
-		_camera.x = 0;
+		vm.walkTo(left ? 694 : 1174, left ? 505 : 535, 0);
+		vm.animate(left ? 10 : 11);
+		const int scroll = vm._camera.x;
+		vm._camera.x = 0;
 		Room view = kScene3090;
-		view.width = kWidth;
-		if (!loadBackground(view, left ? 12 : 13)) {
-			fail("Cannot load the Runaway 3 cabin window");
+		view.width = RunawayEngine::kWidth;
+		if (!vm.loadBackground(view, left ? 12 : 13)) {
+			vm.fail("Cannot load the Runaway 3 cabin window");
 			return;
 		}
-		const uint roll = _random.getRandomNumber(8);
+		const uint roll = vm._random.getRandomNumber(8);
 		const int frame = roll < 4 ? 15 : roll < 7 ? 31 : 0;
 		const int chunk = left ? 9 : 8;
 		const int start = frame == 15 ? 10 : 26;
 		if (frame)
-			animate(chunk, start, frame);
-		_animation = chunk;
-		_frame = frame;
+			vm.animate(chunk, start, frame);
+		vm._animation = chunk;
+		vm._frame = frame;
 		if (frame == 15)
-			repeatLine(flags[kGabboAtBridge] ? kSeenBridgeWindow : kSeenHallWindow, 7, 2, flags[kGabboAtBridge] ? 2 : 0);
+			vm.repeatLine(flags[kGabboAtBridge] ? kSeenBridgeWindow : kSeenHallWindow, 7, 2, flags[kGabboAtBridge] ? 2 : 0);
 		else
-			repeatLine(frame ? kSeenForestWindow : kSeenRiverWindow, 7, 2, frame ? 6 : 4);
+			vm.repeatLine(frame ? kSeenForestWindow : kSeenRiverWindow, 7, 2, frame ? 6 : 4);
 		if (frame)
-			animate(chunk, frame, start);
-		_animation = -1;
-		_camera.x = scroll;
-		if (!loadBackground(kScene3090, 0)) {
-			fail("Cannot restore the Runaway 3 hallway");
+			vm.animate(chunk, frame, start);
+		vm._animation = -1;
+		vm._camera.x = scroll;
+		if (!vm.loadBackground(kScene3090, 0)) {
+			vm.fail("Cannot restore the Runaway 3 hallway");
 			return;
 		}
-		animate(left ? 10 : 11, 6, 0);
+		vm.animate(left ? 10 : 11, 6, 0);
 		break;
 	}
 	case 6:
 		if (look) {
-			inventoryLine(kBow, 1);
+			vm.inventoryLine(kBow, 1);
 		} else {
-			walkTo(465, 519, 0);
-			reachForItem(false);
+			vm.walkTo(465, 519, 0);
+			vm.reachForItem(false);
 			flags[kTakenBow] = 1;
-			take(kBow, lineId(11, 0));
-			reachForItem(true);
+			vm.take(kBow, vm.lineId(11, 0));
+			vm.reachForItem(true);
 		}
 		break;
 	case 7:
 		if (look) {
-			repeatLine(kSeenQuiver, 12, 2);
+			vm.repeatLine(kSeenQuiver, 12, 2);
 		} else if (flags[kTakenArrows] && (!flags[kRetrievedBoot] || flags[kTakenArrows] == 2)) {
-			say(13, 1);
+			vm.say(13, 1);
 		} else {
-			walkTo(1350, 550, 0);
+			vm.walkTo(1350, 550, 0);
 			if (flags[kTakenArrows])
-				speak(5000);
-			reachForItem(false);
+				vm.speak(5000);
+			vm.reachForItem(false);
 			++flags[kTakenArrows];
-			take(kArrow, lineId(13, flags[kRetrievedBoot] ? 2 : 0));
-			reachForItem(true);
+			vm.take(kArrow, vm.lineId(13, flags[kRetrievedBoot] ? 2 : 0));
+			vm.reachForItem(true);
 		}
 		break;
 	case 8:
 		if (look)
-			repeatLine(kSeenTapestry, 17, 2);
+			vm.repeatLine(kSeenTapestry, 17, 2);
 		else
-			speak(_random.getRandomBit() ? 11010 : 13010);
+			vm.speak(vm._random.getRandomBit() ? 11010 : 13010);
 		break;
 	}
+}
+
+ActionCaption Scene3090::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	if ((spot == 1 || spot == 2) && verb == kGo)
+		return ActionCaption(15, verb);
+	if (spot == 4 || spot == 5)
+		return ActionCaption(verb == kLook ? 18 : 16, verb);
+	if (spot == 7 && verb == kUse && flags[kTakenArrows])
+		return ActionCaption(17, verb);
+	return ActionCaption(spot, verb);
+}
+
+ItemCaption Scene3090::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const uint room = roomNumber(kCabinHallway);
+	Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+	uint command = 0;
+	if (spot <= 3)
+		command = 15;
+	else if (spot == 4 || spot == 5)
+		command = 16;
+	else if (spot == 7 && item != kBow)
+		command = 17;
+	else if (spot == 8 && (item == kArrow || item == kHook || item == kWireCutters))
+		command = 8;
+	return command ? vm._strings.caption(3, room, command, 25) : Common::U32String();
 }
 
 } // End of namespace Runaway3

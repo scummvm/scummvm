@@ -24,299 +24,423 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2030 = {kCasino, 1280, 720, 20, "RESOURCE.B03", 0, 1, 3};
+class Scene2030 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void advance(RunawayEngine &vm, bool idle) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 || spot == 2 ? kGo : kLook; }
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 5 || spot == 9; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : 0; }
+	void updateCommands(RunawayEngine &vm) const override;
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	int musicTrack(RunawayEngine &vm) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::drawCasino() {
-	if (hasItem(kTube) || _state.flags[kVacuumState])
-		drawAnimation(6, 0);
-	if (hasItem(kWeight))
-		drawAnimation(7, 0);
-	uint door = 0;
-	if (_animation == 11)
-		door = _frame;
-	else if (_animation == 12)
-		door = _frame + 34;
-	else if (_animation == 15 && _frame < 10)
-		door = 47 + CLIP<int>((int)_frame - 4, 0, 4);
-	drawAnimation(8, door);
-	uint hatch = 0;
-	if (_animation == 13)
-		hatch = _frame > 29 ? MIN<uint>(10, _frame - 29) : 0;
-	else if (_animation == 14 && _frame < 5)
-		hatch = 5 - _frame;
-	drawAnimation(9, hatch);
-	if (_animation == 16 || _animation == 18 || _animation == 19)
-		drawAnimation(10, _animation == 16 ? MIN<uint>(_frame, 21) : 21);
-	if (_animation == 18 || _animation == 19) {
-		// Brian imagines a curtain in front of the copier.
-		drawAnimation(16, 46);
-		drawAnimation(18, _animation == 18 ? _frame : 24);
-		if (_animation == 19)
-			drawAnimation(19, _frame);
-	} else if (_animation == 16 && _frame == 46 && _speaking)
-		drawAnimation(16, 46 + mouthFrame());
-	else if (_animation == 15 && _frame == 42 && _speaking && !_npc)
-		drawAnimation(15, 42 + mouthFrame());
+private:
+	static void playCasinoSequence(RunawayEngine &vm);
+	static void advanceRepairs(RunawayEngine &vm);
+	static void watchRepairs(RunawayEngine &vm);
+	static void tryCasinoHatch(RunawayEngine &vm);
+	static void copyTattoo(RunawayEngine &vm);
+};
+
+static const Scene2030 kCasinoScene;
+
+const Room kScene2030 = {kCasino, 1280, 720, 20, "RESOURCE.B03", 0, 1, 3, kCasinoScene};
+
+void Scene2030::enter(RunawayEngine &vm, uint entrance) const {
+	if (entrance == kOpenCasino)
+		playCasinoSequence(vm);
+	else if (entrance == kWatchRepairs)
+		watchRepairs(vm);
 	else
-		drawActor();
-	drawAnimation(5, 0, true);
+		vm.enter(kCasino, Common::Point(199, 581), 3);
 }
 
-void RunawayEngine::playCasinoSequence() {
-	enter(kCasino, Common::Point(199, 581), 3);
-	animate(12);
-	if (!_demo) {
-		say(0, 0);
-		return;
-	}
-	walkTo(363, 544, 0);
-	animate(13);
-	playMovie("DATAVB15.000");
-	_blackout = true;
-	for (uint variant = 71; variant <= 75; ++variant)
-		say(3, variant);
-	_blackout = false;
+void Scene2030::advance(RunawayEngine &vm, bool idle) const {
+	RunawayScene::advance(vm, idle);
+	if (vm._animation == 15 && vm._speaking && vm._npc && !vm._blackout)
+		advanceRepairs(vm);
 }
 
-void RunawayEngine::advanceRepairs() {
-	// Brian closes the door and then listens to the voices in the corridor.
-	if (_frame < 42) {
-		++_frame;
-		animationSound(15, _frame, false);
-	} else if (_frame >= 71) {
-		_frame = _frame == 101 ? 77 : _frame + 1;
-	}
+void Scene2030::draw(RunawayEngine &vm) const {
+	if (vm.hasItem(kTube) || vm._state.flags[kVacuumState])
+		vm.drawAnimation(6, 0);
+	if (vm.hasItem(kWeight))
+		vm.drawAnimation(7, 0);
+	uint door = 0;
+	if (vm._animation == 11)
+		door = vm._frame;
+	else if (vm._animation == 12)
+		door = vm._frame + 34;
+	else if (vm._animation == 15 && vm._frame < 10)
+		door = 47 + CLIP<int>((int)vm._frame - 4, 0, 4);
+	vm.drawAnimation(8, door);
+	uint hatch = 0;
+	if (vm._animation == 13)
+		hatch = vm._frame > 29 ? MIN<uint>(10, vm._frame - 29) : 0;
+	else if (vm._animation == 14 && vm._frame < 5)
+		hatch = 5 - vm._frame;
+	vm.drawAnimation(9, hatch);
+	if (vm._animation == 16 || vm._animation == 18 || vm._animation == 19)
+		vm.drawAnimation(10, vm._animation == 16 ? MIN<uint>(vm._frame, 21) : 21);
+	if (vm._animation == 18 || vm._animation == 19) {
+		// Brian imagines a curtain in front of the copier.
+		vm.drawAnimation(16, 46);
+		vm.drawAnimation(18, vm._animation == 18 ? vm._frame : 24);
+		if (vm._animation == 19)
+			vm.drawAnimation(19, vm._frame);
+	} else if (vm._animation == 16 && vm._frame == 46 && vm._speaking)
+		vm.drawAnimation(16, 46 + vm.mouthFrame());
+	else if (vm._animation == 15 && vm._frame == 42 && vm._speaking && !vm._npc)
+		vm.drawAnimation(15, 42 + vm.mouthFrame());
+	else
+		vm.drawActor();
+	vm.drawAnimation(5, 0, true);
 }
 
-void RunawayEngine::watchRepairs() {
-	enter(kCasino, Common::Point(199, 581), 3);
-	_animation = 15;
-	_frame = 0;
-	_blackout = true;
-	say(22, 50, true);
-	_blackout = false;
-	say(22, 51);
-	say(22, 52, true);
-	if (_frame < 42)
-		animate(15, _frame + 1, 42);
-	_animation = 15;
-	_frame = 42;
-	say(22, 53);
-	say(22, 54, true);
-	for (uint i = 60; i <= 66; ++i) {
-		if (i == 63)
-			_frame = 71;
-		say(22, i, true);
-	}
-	if (_frame > 75) {
-		animate(15, _frame, 101);
-		_frame = 75;
-	}
-	animate(15, _frame, 71);
-	_animation = 15;
-	_frame = 42;
-	say(22, 67);
-	animate(15, 42, 16);
-	animate(15, 61, 70);
+float Scene2030::playerScale(const RunawayEngine &, Common::Point pos) const {
+	float scale;
+	if (pos.y < 581)
+		scale = 2.64151f * pos.y - 674.717f;
+	else if (pos.y < 613)
+		scale = 4.375f * pos.y - 1681.875f;
+	else
+		scale = 1.14943f * pos.y + 295.402f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
 }
 
-void RunawayEngine::tryCasinoHatch() {
-	if (_state.flags[kHospitalPhase] == kPlanningEscape) {
-		walkTo(363, 544, 0);
-		animate(13);
-		enterDucts(1);
-		return;
-	}
-	if (_state.flags[kHospitalPhase] == kMedicated) {
-		say(3, 7);
-		say(3, _state.flags[kAskedMickey] ? 9 : 8);
-		return;
-	}
-	byte &hatch = _state.flags[kCasinoHatch];
-	if (hatch) {
-		say(3, hatch == 1 ? 5 : hatch == 2 ? 6 : 5 + _random.getRandomBit());
-		if (hatch < 3)
-			++hatch;
-		return;
-	}
-	say(3, 0);
-	say(3, 1, true);
-	say(3, 2);
-	walkTo(363, 544, 0);
-	animate(13);
-	playMovie("DATAVB15.000");
-	animate(14);
-	_state.facing = 4;
-	hatch = 1;
-	say(3, 20);
+byte Scene2030::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	if (spot == 9 && (!vm._state.flags[kSeenScales] || vm.hasItem(kWeight)))
+		return 4;
+	if (spot == 5 && (vm.hasItem(kTube) || vm._state.flags[kVacuumState]))
+		return 8;
+	return spot;
 }
 
-void RunawayEngine::copyTattoo() {
-	say(6, 1);
-	walkTo(363, 544, 0);
-	animate(16, 0, 46);
-	_animation = 16;
-	_frame = 46;
-	say(6, 10);
-	say(6, 11);
-	animate(18, 0, 11);
-	animate(18, 12, 24, -1, lineId(6, 12));
-	_animation = 18;
-	_frame = 24;
-	say(6, 13);
-	animate(19);
-	playEffect(106);
-	_animation = 18;
-	_frame = 24;
-	say(6, 14);
-	take(kPhotocopy, lineId(6, 15));
-	playEffect(103);
-	say(6, 16);
-	say(6, 17);
-	say(6, 18);
-	animate(17);
-	_state.facing = 4;
-	say(6, 19);
-}
-
-void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
+void Scene2030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	const bool look = verb == kLook;
-	byte *flags = _state.flags;
-	const uint roll = _random.getRandomNumber(99);
+	byte *flags = vm._state.flags;
+	const uint roll = vm._random.getRandomNumber(99);
 	if (item) {
 		if (spot == 3 && (item == kWeight || item == kForceps || item == kIronBar || item == kShackles)) {
-			say(27, 0);
-		} else if (!_restoredContent || flags[kHospitalPhase]) {
-			refuse();
+			vm.say(27, 0);
+		} else if (!vm._restoredContent || flags[kHospitalPhase]) {
+			vm.refuse();
 		} else if (spot == 4 && item == kWeight) {
-			say(30, 0);
+			vm.say(30, 0);
 		} else if (spot == 6 && item == kMachete) {
-			say(28, 0);
+			vm.say(28, 0);
 		} else if (spot == 1) {
-			inventoryLine(77, 2 + _random.getRandomBit());
+			vm.inventoryLine(77, 2 + vm._random.getRandomBit());
 		} else if (spot == 2) {
 			if (roll < 30) {
-				inventoryLine(77, 0);
+				vm.inventoryLine(77, 0);
 				if (item == kFlower || item == kBox)
-					inventoryLine(77, 1);
+					vm.inventoryLine(77, 1);
 			} else {
-				inventoryLine(77, roll < 60 ? 4 : 5);
+				vm.inventoryLine(77, roll < 60 ? 4 : 5);
 			}
 		} else if (item == kChips || item == kFunnel) {
-			inventoryLine(item == kChips ? 78 : 79, _random.getRandomBit());
+			vm.inventoryLine(item == kChips ? 78 : 79, vm._random.getRandomBit());
 		} else {
-			refuse();
+			vm.refuse();
 		}
 		return;
 	}
 	switch (spot) {
 	case 1:
 		if (look) {
-			say(2, flags[kSeenCasinoExit] && roll >= 40);
+			vm.say(2, flags[kSeenCasinoExit] && roll >= 40);
 			flags[kSeenCasinoExit] = 1;
 		} else {
-			walkTo(199, 581, 7);
-			animate(11);
-			enter(kCorridor, Common::Point(798, 496), 5);
-			animate(10, 0, 13, 11);
+			vm.walkTo(199, 581, 7);
+			vm.animate(11);
+			vm.enter(kCorridor, Common::Point(798, 496), 5);
+			vm.animate(10, 0, 13, 11);
 		}
 		break;
 	case 2:
 		if (!look) {
-			tryCasinoHatch();
+			tryCasinoHatch(vm);
 		} else if (flags[kCasinoHatch]) {
-			say(4, 1);
-			say(4, 0);
-			say(4, 2);
+			vm.say(4, 1);
+			vm.say(4, 0);
+			vm.say(4, 2);
 		} else {
-			say(4, 0);
+			vm.say(4, 0);
 		}
 		break;
 	case 3:
 		if (look) {
-			if (!hasItem(kPhotocopy)) {
-				say(5, !flags[kSeenCopier] || roll < 50 ? 0 : roll < 75 ? 1 : 2);
+			if (!vm.hasItem(kPhotocopy)) {
+				vm.say(5, !flags[kSeenCopier] || roll < 50 ? 0 : roll < 75 ? 1 : 2);
 				flags[kSeenCopier] = 1;
 			} else if (!flags[kLookedAtCopy]) {
-				say(5, 3);
+				vm.say(5, 3);
 				flags[kLookedAtCopy] = 1;
 			} else {
-				say(5, 0);
-				say(5, 4);
+				vm.say(5, 0);
+				vm.say(5, 4);
 			}
 		} else if (!flags[kHospitalPhase]) {
 			if (roll < 50)
-				speak(1019000 + 10 * _random.getRandomBit());
+				vm.speak(1019000 + 10 * vm._random.getRandomBit());
 			else
-				say(6, 0);
-		} else if (hasItem(kPhotocopy)) {
-			say(6, 2);
+				vm.say(6, 0);
+		} else if (vm.hasItem(kPhotocopy)) {
+			vm.say(6, 2);
 		} else {
-			copyTattoo();
+			copyTattoo(vm);
 		}
 		break;
 	case 4:
 		if (!flags[kSeenScales]) {
-			say(7, 0);
-			say(7, 1);
+			vm.say(7, 0);
+			vm.say(7, 1);
 			flags[kSeenScales] = 1;
 		} else if (look) {
-			say(7, roll < 30 ? 0 : roll < 65 ? 2 : 3);
-		} else if (_scalesAction) {
-			say(8, 0);
+			vm.say(7, roll < 30 ? 0 : roll < 65 ? 2 : 3);
+		} else if (vm._scalesAction) {
+			vm.say(8, 0);
 		} else {
-			say(7, 1);
+			vm.say(7, 1);
 		}
 		break;
 	case 5:
 	case 9:
 		if (look) {
-			say(spot == 5 ? 11 : 9, 0);
+			vm.say(spot == 5 ? 11 : 9, 0);
 		} else {
 			if (spot == 5)
-				walkTo(820, 602, 3);
+				vm.walkTo(820, 602, 3);
 			else {
-				speak(1005000 + 10 * _random.getRandomNumber(2));
-				walkTo(783, 558, 0);
+				vm.speak(1005000 + 10 * vm._random.getRandomNumber(2));
+				vm.walkTo(783, 558, 0);
 			}
-			reachForItem(false);
-			take(spot == 5 ? kTube : kWeight, lineId(spot == 5 ? 12 : 10, 0));
-			reachForItem(true);
+			vm.reachForItem(false);
+			vm.take(spot == 5 ? kTube : kWeight, vm.lineId(spot == 5 ? 12 : 10, 0));
+			vm.reachForItem(true);
 		}
 		break;
 	case 6:
 		if (look) {
-			say(13, roll < 25 ? 0 : roll < 60 ? 1 : 2);
+			vm.say(13, roll < 25 ? 0 : roll < 60 ? 1 : 2);
 		} else if (!flags[kTriedCasinoPoster] || roll < 50) {
-			say(14, 0);
+			vm.say(14, 0);
 			if (!flags[kTriedCasinoPoster] || roll < 25)
-				say(14, 1);
+				vm.say(14, 1);
 			flags[kTriedCasinoPoster] = 1;
 		} else {
-			say(14, 2);
+			vm.say(14, 2);
 		}
 		break;
 	case 7:
 		if (look) {
-			say(15, _random.getRandomNumber(3));
+			vm.say(15, vm._random.getRandomNumber(3));
 		} else {
 			// The original picks a reply but never displays the matching table command.
-			const uint action = _restoredContent && !flags[kHospitalPhase] ? _pokerTableAction : _random.getRandomNumber(2);
+			const uint action = vm._restoredContent && !flags[kHospitalPhase] ? vm._pokerTableAction : vm._random.getRandomNumber(2);
 			if (action < 2)
-				say(16, action);
+				vm.say(16, action);
 			else
-				speak(1024000);
+				vm.speak(1024000);
 		}
 		break;
 	case 8:
 		if (look)
-			say(17, _random.getRandomNumber(2));
+			vm.say(17, vm._random.getRandomNumber(2));
 		else if (roll < 80)
-			say(18, roll >= 40);
+			vm.say(18, roll >= 40);
 		else
-			speak(1011000 + 10 * _random.getRandomNumber(3));
+			vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
 		break;
 	}
+}
+
+void Scene2030::updateCommands(RunawayEngine &vm) const {
+	byte *flags = vm._state.flags;
+	if (!vm._demo) {
+		if (flags[kSeenScales])
+			vm._scalesAction = vm._random.getRandomBit();
+		if (vm._restoredContent && !flags[kHospitalPhase])
+			vm._pokerTableAction = vm._random.getRandomNumber(2);
+	}
+}
+
+ActionCaption Scene2030::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	uint action = verb;
+	uint id = spot;
+	if (verb == kUse) {
+		if (flags[kHospitalPhase] && spot == 5)
+			return ActionCaption(spot, verb, 2);
+		if (spot == 4)
+			id = vm._scalesAction ? 10 : 11;
+		if (spot == 7 && vm._restoredContent && !flags[kHospitalPhase])
+			id = 12 + vm._pokerTableAction;
+	}
+	if (spot == 2 && verb == kGo && vm._restoredContent && !flags[kHospitalPhase] && !flags[kCasinoHatch])
+		action = kUse;
+	return ActionCaption(id, action);
+}
+
+ItemCaption Scene2030::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
+	if (spot == 3 && (item == kWeight || item == kForceps || item == kIronBar || item == kShackles))
+		custom = vm._strings.caption(3, roomNumber(kCasino), 3, 30);
+	else if (vm._restoredContent && !vm._state.flags[kHospitalPhase] && spot <= 2 && custom.empty())
+		custom = vm._strings.caption(3, roomNumber(kCasino), 10, 29 + spot);
+	else if (vm._restoredContent && item == kVacuum && custom.empty())
+		custom = vm._strings.caption(3, roomNumber(kCasino), 10, kVacuum);
+	else if (vm._restoredContent && !vm._state.flags[kHospitalPhase] && custom.empty() && (item == kChips || item == kFunnel))
+		custom = vm._strings.caption(3, roomNumber(kCasino), 10, item);
+	return custom;
+}
+
+int Scene2030::musicTrack(RunawayEngine &vm) const {
+	return vm._demo ? -1 : 11;
+}
+
+void Scene2030::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse) {
+		if (chunk == 15 && frame == 36)
+			vm.playFootstep();
+		return;
+	}
+
+	static const AnimationCue cues[] = {
+		{11, 7, 0}, {11, 9, 79}, {11, 20, 0}, {11, 25, 0}, {11, 30, 0},
+		{12, 6, 78}, {12, 8, 0}, {13, 11, 96},
+		{13, 17, 97}, {13, 22, 96}, {13, 32, 100},
+		{13, 39, 0}, {14, 1, 96}, {14, 4, 101}, {14, 10, 97},
+		{14, 18, 0}, {14, 19, 0},
+		{15, 6, 0}, {15, 7, 78}, {15, 12, 0},
+		{16, 10, 102}, {16, 17, 0}, {16, 23, 0}, {18, 12, 105}, {19, 3, 104}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+void Scene2030::playCasinoSequence(RunawayEngine &vm) {
+	vm.enter(kCasino, Common::Point(199, 581), 3);
+	vm.animate(12);
+	if (!vm._demo) {
+		vm.say(0, 0);
+		return;
+	}
+	vm.walkTo(363, 544, 0);
+	vm.animate(13);
+	vm.playMovie("DATAVB15.000");
+	vm._blackout = true;
+	for (uint variant = 71; variant <= 75; ++variant)
+		vm.say(3, variant);
+	vm._blackout = false;
+}
+
+void Scene2030::advanceRepairs(RunawayEngine &vm) {
+	// Brian closes the door and then listens to the voices in the corridor.
+	if (vm._frame < 42) {
+		++vm._frame;
+		vm.animationSound(15, vm._frame, false);
+	} else if (vm._frame >= 71) {
+		vm._frame = vm._frame == 101 ? 77 : vm._frame + 1;
+	}
+}
+
+void Scene2030::watchRepairs(RunawayEngine &vm) {
+	vm.enter(kCasino, Common::Point(199, 581), 3);
+	vm._animation = 15;
+	vm._frame = 0;
+	vm._blackout = true;
+	vm.say(22, 50, true);
+	vm._blackout = false;
+	vm.say(22, 51);
+	vm.say(22, 52, true);
+	if (vm._frame < 42)
+		vm.animate(15, vm._frame + 1, 42);
+	vm._animation = 15;
+	vm._frame = 42;
+	vm.say(22, 53);
+	vm.say(22, 54, true);
+	for (uint i = 60; i <= 66; ++i) {
+		if (i == 63)
+			vm._frame = 71;
+		vm.say(22, i, true);
+	}
+	if (vm._frame > 75) {
+		vm.animate(15, vm._frame, 101);
+		vm._frame = 75;
+	}
+	vm.animate(15, vm._frame, 71);
+	vm._animation = 15;
+	vm._frame = 42;
+	vm.say(22, 67);
+	vm.animate(15, 42, 16);
+	vm.animate(15, 61, 70);
+}
+
+void Scene2030::tryCasinoHatch(RunawayEngine &vm) {
+	if (vm._state.flags[kHospitalPhase] == kPlanningEscape) {
+		vm.walkTo(363, 544, 0);
+		vm.animate(13);
+		vm.enter(kDucts, 1);
+		return;
+	}
+	if (vm._state.flags[kHospitalPhase] == kMedicated) {
+		vm.say(3, 7);
+		vm.say(3, vm._state.flags[kAskedMickey] ? 9 : 8);
+		return;
+	}
+	byte &hatch = vm._state.flags[kCasinoHatch];
+	if (hatch) {
+		vm.say(3, hatch == 1 ? 5 : hatch == 2 ? 6 : 5 + vm._random.getRandomBit());
+		if (hatch < 3)
+			++hatch;
+		return;
+	}
+	vm.say(3, 0);
+	vm.say(3, 1, true);
+	vm.say(3, 2);
+	vm.walkTo(363, 544, 0);
+	vm.animate(13);
+	vm.playMovie("DATAVB15.000");
+	vm.animate(14);
+	vm._state.facing = 4;
+	hatch = 1;
+	vm.say(3, 20);
+}
+
+void Scene2030::copyTattoo(RunawayEngine &vm) {
+	vm.say(6, 1);
+	vm.walkTo(363, 544, 0);
+	vm.animate(16, 0, 46);
+	vm._animation = 16;
+	vm._frame = 46;
+	vm.say(6, 10);
+	vm.say(6, 11);
+	vm.animate(18, 0, 11);
+	vm.animate(18, 12, 24, -1, vm.lineId(6, 12));
+	vm._animation = 18;
+	vm._frame = 24;
+	vm.say(6, 13);
+	vm.animate(19);
+	vm.playEffect(106);
+	vm._animation = 18;
+	vm._frame = 24;
+	vm.say(6, 14);
+	vm.take(kPhotocopy, vm.lineId(6, 15));
+	vm.playEffect(103);
+	vm.say(6, 16);
+	vm.say(6, 17);
+	vm.say(6, 18);
+	vm.animate(17);
+	vm._state.facing = 4;
+	vm.say(6, 19);
 }
 
 } // End of namespace Runaway3

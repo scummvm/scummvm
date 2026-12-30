@@ -24,48 +24,69 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene5040 = {kCamp, 2048, 720, 12, "RESOURCE.F04", 0, 1, 3};
+class Scene5040 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void init(RunawayEngine &vm) const override;
+	void advance(RunawayEngine &vm, bool idle) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 4 || spot == 5; }
+	uint exitDirection(const RunawayEngine &vm, byte spot, bool left, bool &turn) const override;
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
 
-void RunawayEngine::enterCamp() {
-	if (!_state.flags[kSeenCamp]) {
-		enter(kCamp, Common::Point(729, 624), 7);
-		playMovie("DATAVD22.000");
-		talkToOConnor();
+private:
+	static void startCampSound(RunawayEngine &vm);
+	static void giveCoconut(RunawayEngine &vm);
+	static void talkToOConnor(RunawayEngine &vm);
+	static bool askOConnor(RunawayEngine &vm, uint topic);
+};
+
+static const Scene5040 kCampScene;
+
+const Room kScene5040 = {kCamp, 2048, 720, 12, "RESOURCE.F04", 0, 1, 3, kCampScene};
+
+void Scene5040::enter(RunawayEngine &vm, uint) const {
+	if (!vm._state.flags[kSeenCamp]) {
+		vm.enter(kCamp, Common::Point(729, 624), 7);
+		vm.playMovie("DATAVD22.000");
+		talkToOConnor(vm);
 	} else {
-		enter(kCamp, Common::Point(1419, 545), 3);
-		startCampSound();
-		walkTo(1577, 590, 3);
+		vm.enter(kCamp, Common::Point(1419, 545), 3);
+		startCampSound(vm);
+		vm.walkTo(1577, 590, 3);
 	}
 }
 
-void RunawayEngine::startCampSound() {
-	if (!_campSound || _campSound == 54 || _campSound == 56)
-		_campSound = _random.getRandomBit() ? 50 : 54;
-	_audio.play(soundBank(), _campSound++, Audio::Mixer::kSFXSoundType, _ambientVoice, 77);
-	_npcFrame = 67 + _random.getRandomNumber(4);
-	_campWait = 2 + _random.getRandomNumber(7);
+void Scene5040::init(RunawayEngine &vm) const {
+	vm._npcFrame = 56;
 }
 
-void RunawayEngine::advanceOConnor() {
+void Scene5040::advance(RunawayEngine &vm, bool idle) const {
+	RunawayScene::advance(vm, idle);
 	// O'Connor stops when the colonel comes within 250 pixels of him.
-	const int x = _state.position.x - 643;
-	const int y = _state.position.y - 602;
+	const int x = vm._state.position.x - 643;
+	const int y = vm._state.position.y - 602;
 	const bool near = x * x + y * y < 250 * 250;
-	if (_animation == 10 || (_speaking && _npc) || _playerFrame >= 94) {
-		_ambientVoice.stop();
-		_npcFrame = 56;
+	if (vm._animation == 10 || (vm._speaking && vm._npc) || vm._playerFrame >= 94) {
+		vm._ambientVoice.stop();
+		vm._npcFrame = 56;
 		return;
 	}
-	switch (_npcFrame) {
+	switch (vm._npcFrame) {
 	case 56:
-		if (_random.getRandomNumber(99) < 30)
-			_npcFrame = 110;
-		else if (!near && _random.getRandomNumber(99) < 30)
-			_npcFrame = 57;
+		if (vm._random.getRandomNumber(99) < 30)
+			vm._npcFrame = 110;
+		else if (!near && vm._random.getRandomNumber(99) < 30)
+			vm._npcFrame = 57;
 		break;
 	case 66:
 	case 87:
-		startCampSound();
+		startCampSound(vm);
 		break;
 	case 67:
 	case 68:
@@ -73,166 +94,170 @@ void RunawayEngine::advanceOConnor() {
 	case 70:
 	case 71:
 		if (near) {
-			_ambientVoice.stop();
-			_npcFrame = 88;
-		} else if (!_ambientVoice.isPlaying()) {
-			_audio.play(soundBank(), 56, Audio::Mixer::kSFXSoundType, _ambientVoice, 102);
-			_npcFrame = 73;
-		} else if (!--_campWait) {
-			_npcFrame = 67 + (_npcFrame - 67 + 1 + _random.getRandomNumber(3)) % 5;
-			_campWait = 2 + _random.getRandomNumber(7);
+			vm._ambientVoice.stop();
+			vm._npcFrame = 88;
+		} else if (!vm._ambientVoice.isPlaying()) {
+			vm._audio.play(vm.soundBank(), 56, Audio::Mixer::kSFXSoundType, vm._ambientVoice, 102);
+			vm._npcFrame = 73;
+		} else if (!--vm._campWait) {
+			vm._npcFrame = 67 + (vm._npcFrame - 67 + 1 + vm._random.getRandomNumber(3)) % 5;
+			vm._campWait = 2 + vm._random.getRandomNumber(7);
 		}
 		break;
 	case 82:
-		_npcFrame = near ? 176 : 83;
+		vm._npcFrame = near ? 176 : 83;
 		break;
 	case 94:
 	case 132:
 	case 181:
-		_npcFrame = 56;
+		vm._npcFrame = 56;
 		break;
 	default:
-		++_npcFrame;
+		++vm._npcFrame;
 	}
 }
 
-void RunawayEngine::drawCamp() {
-	drawAnimation(9, (_time / kFrameTime) % 97);
-	const bool behindHummer = _state.position.x <= 783 && _state.position.y <= 534;
-	if (_animation == 11)
-		drawAnimation(11, _frame);
+void Scene5040::draw(RunawayEngine &vm) const {
+	vm.drawAnimation(9, (vm._time / RunawayEngine::kFrameTime) % 97);
+	const bool behindHummer = vm._state.position.x <= 783 && vm._state.position.y <= 534;
+	if (vm._animation == 11)
+		vm.drawAnimation(11, vm._frame);
 	else if (behindHummer)
-		drawActor();
-	drawAnimation(7, 0, true);
-	if (_animation == 10 && _frame < 175)
-		drawAnimation(8, _frame);
-	else if (_playerFrame >= 94 && _playerFrame <= 103)
-		drawAnimation(8, MIN<uint>(102, 96 + _playerFrame - 94));
+		vm.drawActor();
+	vm.drawAnimation(7, 0, true);
+	if (vm._animation == 10 && vm._frame < 175)
+		vm.drawAnimation(8, vm._frame);
+	else if (vm._playerFrame >= 94 && vm._playerFrame <= 103)
+		vm.drawAnimation(8, MIN<uint>(102, 96 + vm._playerFrame - 94));
 	else
-		drawAnimation(8, _speaking && _npc ? 134 + mouthFrame() : _npcFrame);
-	if (!behindHummer && _animation != 11)
-		drawActor();
-	drawAnimation(6, 0, true);
-	drawAnimation(4, 0, true);
-	drawAnimation(5, 0);
+		vm.drawAnimation(8, vm._speaking && vm._npc ? 134 + vm.mouthFrame() : vm._npcFrame);
+	if (!behindHummer && vm._animation != 11)
+		vm.drawActor();
+	vm.drawAnimation(6, 0, true);
+	vm.drawAnimation(4, 0, true);
+	vm.drawAnimation(5, 0);
 }
 
-void RunawayEngine::campAction(byte spot, Verb verb, byte item) {
+float Scene5040::playerScale(const RunawayEngine &, Common::Point pos) const {
+	const float scale = 1.23457f * pos.y - 270.370f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
+}
+
+void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	const bool look = verb == kLook;
-	byte *flags = _state.flags;
+	byte *flags = vm._state.flags;
 	const bool stone = item == kTrantonite || (item == kCoconut && flags[kCoconutState] >= 2);
 	if (item && spot != 2) {
 		if (spot == 1) {
 			if (stone)
-				say(3, 0);
+				vm.say(3, 0);
 			else
-				inventoryLine(50, 26);
+				vm.inventoryLine(50, 26);
 		} else if (spot == 6) {
 			if (item == kTrantonite)
-				inventoryLine(50, 0);
+				vm.inventoryLine(50, 0);
 			else if (stone)
-				inventoryLine(50, 36);
+				vm.inventoryLine(50, 36);
 			else if (item == kCoconut)
-				say(20, 0);
+				vm.say(20, 0);
 			else if (item == kGrenade && !flags[kGrenadeUSB])
-				say(29, 0);
+				vm.say(29, 0);
 			else if (item == kGrenade)
-				inventoryLine(16, 0);
+				vm.inventoryLine(16, 0);
 			else
-				inventoryLine(50, _random.getRandomBit() ? 3 : 35);
+				vm.inventoryLine(50, vm._random.getRandomBit() ? 3 : 35);
 		} else if (stone) {
-			say(spot == 3 ? 15 : 19, 0);
+			vm.say(spot == 3 ? 15 : 19, 0);
 		} else if (item == kCoconut && spot == 3) {
-			inventoryLine(50, 35);
+			vm.inventoryLine(50, 35);
 		} else if (item == kCoconut || (item == kCigar && spot == 5)) {
-			say(20, 0);
+			vm.say(20, 0);
 		} else if (item == kGlue) {
-			inventoryLine(13, _random.getRandomBit());
+			vm.inventoryLine(13, vm._random.getRandomBit());
 		} else if (item == kGrenade) {
-			inventoryLine(16, _random.getRandomBit());
+			vm.inventoryLine(16, vm._random.getRandomBit());
 		} else if (item == kBeltGun || item == kBootGun) {
-			inventoryLine(14, _random.getRandomBit());
+			vm.inventoryLine(14, vm._random.getRandomBit());
 		} else if (item == kArmyMachete || item == kKnife) {
-			if (_random.getRandomBit())
-				say(39, 0);
+			if (vm._random.getRandomBit())
+				vm.say(39, 0);
 			else
-				inventoryLine(50, 3);
-		} else if (_restoredContent) {
+				vm.inventoryLine(50, 3);
+		} else if (vm._restoredContent) {
 			// The three consecutive 25% tests in the cigar action use the same threshold.
-			refuse();
+			vm.refuse();
 		} else {
-			inventoryLine(50, _random.getRandomNumber(3) ? 3 : 0);
+			vm.inventoryLine(50, vm._random.getRandomNumber(3) ? 3 : 0);
 		}
 		return;
 	}
 	switch (spot) {
 	case 1:
 		if (look) {
-			say(2, flags[kSeenTent] && _random.getRandomNumber(3));
+			vm.say(2, flags[kSeenTent] && vm._random.getRandomNumber(3));
 			flags[kSeenTent] = 1;
 		} else {
-			walkTo(1419, 545, 7);
-			enter(kTent, Common::Point(62, 606), 3);
-			walkTo(140, 606, 3);
+			vm.walkTo(1419, 545, 7);
+			vm.enter(kTent);
 		}
 		break;
 	case 2:
 		if (item == kCoconut) {
-			giveCoconut();
+			giveCoconut(vm);
 		} else if (item == kTrantonite) {
 			if (!flags[kOfferedStone]) {
-				say(8, 0);
-				say(8, 1);
-				say(8, 2);
+				vm.say(8, 0);
+				vm.say(8, 1);
+				vm.say(8, 2);
 				flags[kOfferedStone] = 1;
 			} else {
-				say(8, 3);
+				vm.say(8, 3);
 			}
 		} else if (item == kCigar) {
-			walkTo(729, 624, 7);
-			say(90, 10);
-			say(42, 0);
-			say(42, 1, true);
-			say(42, 2);
-			animate(10, 175, 185);
-			removeItem(kCigar);
-			playMovie("DATAVD29.000");
-			say(42, 5);
-			say(42, 6, true);
-			walkTo(800, 690, 4);
-			say(42, 7);
+			vm.walkTo(729, 624, 7);
+			vm.say(90, 10);
+			vm.say(42, 0);
+			vm.say(42, 1, true);
+			vm.say(42, 2);
+			vm.animate(10, 175, 185);
+			vm.removeItem(kCigar);
+			vm.playMovie("DATAVD29.000");
+			vm.say(42, 5);
+			vm.say(42, 6, true);
+			vm.walkTo(800, 690, 4);
+			vm.say(42, 7);
 		} else if (item == kGrenade) {
-			say(11, flags[kGrenadeUSB]);
+			vm.say(11, flags[kGrenadeUSB]);
 			if (flags[kGrenadeUSB] && !flags[kTriedGrenade]) {
-				say(11, 2);
+				vm.say(11, 2);
 				flags[kTriedGrenade] = 1;
 			}
 		} else if (item == kGlue) {
-			say(12, 0);
+			vm.say(12, 0);
 		} else if (item) {
-			inventoryLine(50, _random.getRandomBit() ? 15 : 30);
+			vm.inventoryLine(50, vm._random.getRandomBit() ? 15 : 30);
 		} else if (look) {
 			if (flags[kGaveCoconut])
-				say(6, 3);
+				vm.say(6, 3);
 			else if (flags[kOfferedStone])
-				say(6, flags[kCoconutState] < 3 ? 2 : 1);
+				vm.say(6, flags[kCoconutState] < 3 ? 2 : 1);
 			else {
-				say(6, flags[kSeenOConnor] && _random.getRandomBit());
+				vm.say(6, flags[kSeenOConnor] && vm._random.getRandomBit());
 				flags[kSeenOConnor] = 1;
 			}
 		} else {
-			walkTo(729, 624, 7);
-			talkToOConnor();
+			vm.walkTo(729, 624, 7);
+			talkToOConnor(vm);
 		}
 		break;
 	case 3:
 		if (!look) {
-			say(14, flags[kTriedHummer] && _random.getRandomBit());
+			vm.say(14, flags[kTriedHummer] && vm._random.getRandomBit());
 			flags[kTriedHummer] = 1;
-		} else if (!hasItem(kCoconut) && !flags[kGaveCoconut]) {
-			say(13, 0);
+		} else if (!vm.hasItem(kCoconut) && !flags[kGaveCoconut]) {
+			vm.say(13, 0);
 		} else {
-			say(13, flags[kSeenHummer] && _random.getRandomBit() ? 2 * _random.getRandomBit() : 1);
+			vm.say(13, flags[kSeenHummer] && vm._random.getRandomBit() ? 2 * vm._random.getRandomBit() : 1);
 			flags[kSeenHummer] = 1;
 		}
 		break;
@@ -240,26 +265,26 @@ void RunawayEngine::campAction(byte spot, Verb verb, byte item) {
 	case 5: {
 		const bool large = spot == 4;
 		byte &seen = flags[large ? kSeenCoconuts : kSeenCigars];
-		const bool taken = large ? (hasItem(kCoconut) || flags[kGaveCoconut]) : flags[kTakenCigar];
+		const bool taken = large ? (vm.hasItem(kCoconut) || flags[kGaveCoconut]) : flags[kTakenCigar];
 		if (look || !seen) {
 			// O'Connor identifies the cigars during the briefing.
 			const bool known = large ? taken : flags[kMissionTopic] >= 2;
-			say(large ? 17 : 21, known && (seen < 2 || _random.getRandomBit()));
+			vm.say(large ? 17 : 21, known && (seen < 2 || vm._random.getRandomBit()));
 			seen = known ? 2 : 1;
 		}
 		if (look)
 			break;
 		if (taken) {
 			if (large)
-				inventoryLine(50, 0);
+				vm.inventoryLine(50, 0);
 			else
-				say(22, 2);
+				vm.say(22, 2);
 			break;
 		}
-		say(large ? 18 : 22, 0);
-		walkTo(666, 518, 5);
-		animate(11, large ? 1 : 33, large ? 28 : 62);
-		take(large ? kCoconut : kCigar, lineId(large ? 18 : 22, 1));
+		vm.say(large ? 18 : 22, 0);
+		vm.walkTo(666, 518, 5);
+		vm.animate(11, large ? 1 : 33, large ? 28 : 62);
+		vm.take(large ? kCoconut : kCigar, vm.lineId(large ? 18 : 22, 1));
 		if (!large)
 			flags[kTakenCigar] = 1;
 		break;
@@ -267,65 +292,127 @@ void RunawayEngine::campAction(byte spot, Verb verb, byte item) {
 	case 6:
 		if (look) {
 			if (!flags[kSeenRuins]) {
-				say(25, 0);
-				say(25, 1);
+				vm.say(25, 0);
+				vm.say(25, 1);
 				flags[kSeenRuins] = 1;
 			} else {
-				say(25, _random.getRandomBit() * 2);
+				vm.say(25, vm._random.getRandomBit() * 2);
 			}
 		} else {
-			say(26, _random.getRandomBit());
+			vm.say(26, vm._random.getRandomBit());
 		}
 		break;
 	}
 }
 
-void RunawayEngine::giveCoconut() {
-	byte *flags = _state.flags;
+Verb Scene5040::nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (verb == kLook && spot == 6)
+		return kGo;
+	if (verb == kLook && spot == 2)
+		return kTalk;
+	return RunawayScene::nextVerb(vm, spot, verb);
+}
+
+uint Scene5040::exitDirection(const RunawayEngine &, byte spot, bool, bool &turn) const {
+	turn = spot == 1;
+	return spot == 1 ? 11 : 1;
+}
+
+ActionCaption Scene5040::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	uint id = spot;
+	if (verb == kUse) {
+		if (spot == 4)
+			id = flags[kSeenCoconuts] ? 20 + (vm.hasItem(kCoconut) || flags[kGaveCoconut]) : 4;
+		if (spot == 5)
+			id = flags[kSeenCigars] ? 22 + flags[kTakenCigar] : 4;
+	}
+	return ActionCaption(id, verb);
+}
+
+ItemCaption Scene5040::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	uint action = item;
+	if (spot == 1) {
+		action = item == kTrantonite ? 1 : 2;
+	} else if (spot == 2) {
+		if (item == kArmyMachete || item == kKnife || item == kBootGun)
+			action = 7;
+		else if (item == kCoconut || item == kCigar || (item == kGrenade && vm._state.flags[kGrenadeUSB]))
+			action = 1;
+	} else if (spot == 6) {
+		action = 1;
+	} else if (item == kCigar) {
+		if (spot == 5) {
+			spot = 4;
+			action = 2;
+		}
+	} else if (item == kTrantonite || item == kCoconut) {
+		action = item == kTrantonite || spot == 5 || vm._state.flags[kCoconutState] >= 2 ? 1 : 2;
+		spot = MIN<uint>(spot, 4);
+	} else {
+		spot = 3;
+		if (item == kBootGun)
+			action = 7;
+		else if (item == kKnife)
+			action = 3;
+	}
+	return vm._strings.caption(3, roomNumber(kCamp), spot, action);
+}
+
+void Scene5040::startCampSound(RunawayEngine &vm) {
+	if (!vm._campSound || vm._campSound == 54 || vm._campSound == 56)
+		vm._campSound = vm._random.getRandomBit() ? 50 : 54;
+	vm._audio.play(vm.soundBank(), vm._campSound++, Audio::Mixer::kSFXSoundType, vm._ambientVoice, 77);
+	vm._npcFrame = 67 + vm._random.getRandomNumber(4);
+	vm._campWait = 2 + vm._random.getRandomNumber(7);
+}
+
+void Scene5040::giveCoconut(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
 	if (flags[kCoconutState] < 3) {
-		say(9, flags[kCoconutState] == 2 ? 1 : 0);
+		vm.say(9, flags[kCoconutState] == 2 ? 1 : 0);
 		flags[kTriedCoconut] = 1;
 		return;
 	}
-	say(9, 10);
+	vm.say(9, 10);
 	if (flags[kTriedCoconut])
-		say(9, 11);
-	walkTo(729, 624, 7);
-	say(90, 10);
-	say(91, 10, true);
+		vm.say(9, 11);
+	vm.walkTo(729, 624, 7);
+	vm.say(90, 10);
+	vm.say(91, 10, true);
 	for (uint i = 14; i <= 18; ++i)
-		say(9, i, i % 2);
-	animate(10, 153, 174);
-	removeItem(kCoconut);
+		vm.say(9, i, i % 2);
+	vm.animate(10, 153, 174);
+	vm.removeItem(kCoconut);
 	flags[kGaveCoconut] = 1;
 	for (uint i = 19; i <= 21; ++i)
-		say(9, i, i % 2);
-	walkTo(940, 660, 4);
-	say(9, 22);
-	say(6, 3);
+		vm.say(9, i, i % 2);
+	vm.walkTo(940, 660, 4);
+	vm.say(9, 22);
+	vm.say(6, 3);
 }
 
-void RunawayEngine::talkToOConnor() {
-	byte *flags = _state.flags;
+void Scene5040::talkToOConnor(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
 	if (!flags[kSeenCamp]) {
 		for (uint i = 1; i <= 3; ++i) {
-			say(90, i);
-			say(91, i, true);
+			vm.say(90, i);
+			vm.say(91, i, true);
 		}
-		say(90, 4);
+		vm.say(90, 4);
 	}
 
 	// Questions about the mission persist across conversations. O'Connor
 	// reveals the glue when he explains how he fought off the monkeys.
 	static const byte mission[] = {20, 21, 22, 25, 26, 27};
 	bool asked[41] = {};
-	bool orders = flags[kAskedOrders] == 1 || (flags[kAskedOrders] && _random.getRandomBit());
+	bool orders = flags[kAskedOrders] == 1 || (flags[kAskedOrders] && vm._random.getRandomBit());
 	const bool repeat = flags[kMissionTopic] == ARRAYSIZE(mission);
 	// The Windows dialogue table writes the alternate intelligence reply
 	// into the mission report slot. Keep it with its own question when restoring.
-	const bool intelligenceReply = flags[kAskedIntelligence] == 2 && _random.getRandomBit();
+	const bool intelligenceReply = flags[kAskedIntelligence] == 2 && vm._random.getRandomBit();
 	uint next = repeat ? 1 : flags[kMissionTopic];
-	while (running()) {
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		if (!flags[kAskedMission]) {
 			const uint question = orders ? 2 : 0;
@@ -344,22 +431,22 @@ void RunawayEngine::talkToOConnor() {
 		if (flags[kSeenCamp] && !asked[30] && !asked[32])
 			options.push_back({92, flags[kAskedIntelligence] ? 32u : 30u});
 		options.push_back({92, 40});
-		const int answer = options.size() == 1 ? -1 : choose(options, false, false);
+		const int answer = options.size() == 1 ? -1 : vm.choose(options, false, false);
 		const uint topic = answer < 0 ? 40 : options[answer].variant;
 		if (topic == 40)
 			break;
-		say(92, topic);
+		vm.say(92, topic);
 		asked[topic] = true;
 		uint response = topic;
 		if (topic == 8)
 			response = 6;
-		else if (intelligenceReply && topic == (_restoredContent ? 32U : 22U))
+		else if (intelligenceReply && topic == (vm._restoredContent ? 32U : 22U))
 			response = 31;
 		else if (topic == 22 && repeat)
 			response = 24;
-		else if (_restoredContent && topic == 0 && flags[kAskedOrders])
+		else if (vm._restoredContent && topic == 0 && flags[kAskedOrders])
 			response = 1;
-		say(93, response, true);
+		vm.say(93, response, true);
 		if (topic == 0 || topic == 2) {
 			orders = true;
 			if (topic == 2)
@@ -367,29 +454,29 @@ void RunawayEngine::talkToOConnor() {
 			else if (!flags[kAskedOrders])
 				flags[kAskedOrders] = 1;
 		} else if (topic == 3) {
-			playPlayerFrames(94, 103);
+			vm.playPlayerFrames(94, 103);
 			flags[kAskedGlue] = 1;
-			take(kGlue, lineId(92, 4));
+			vm.take(kGlue, vm.lineId(92, 4));
 			flags[kSeenCamp] = 1;
 			return;
 		} else if (topic == 5 || topic == 8) {
 			flags[kAskedSupplies] = 1;
 			if (topic == 5) {
-				say(93, 6, true);
-				say(93, 7, true);
+				vm.say(93, 6, true);
+				vm.say(93, 7, true);
 			}
 		} else if (topic == 10) {
-			say(92, 11);
+			vm.say(92, 11);
 		} else if (topic == 30 || topic == 32) {
 			flags[kAskedIntelligence] = topic == 30 ? 1 : 2;
 			if (topic == 30)
-				say(93, 31, true);
+				vm.say(93, 31, true);
 		} else {
 			if (topic == 22 && !repeat) {
-				say(92, 23);
-				say(93, 23, true);
-				say(92, 24);
-				say(93, 24, true);
+				vm.say(92, 23);
+				vm.say(93, 23, true);
+				vm.say(92, 24);
+				vm.say(93, 24, true);
 			}
 			if (topic == 26)
 				flags[kAskedMission] = 1;
@@ -397,15 +484,15 @@ void RunawayEngine::talkToOConnor() {
 			if (!repeat)
 				flags[kMissionTopic] = next;
 		}
-		if ((topic == 5 || topic == 8 || topic == 10 || topic == 30 || topic == 32) && !askOConnor(topic))
+		if ((topic == 5 || topic == 8 || topic == 10 || topic == 30 || topic == 32) && !askOConnor(vm, topic))
 			break;
 	}
-	say(92, 40);
-	say(93, 40 + _random.getRandomBit(), true);
+	vm.say(92, 40);
+	vm.say(93, 40 + vm._random.getRandomBit(), true);
 	flags[kSeenCamp] = 1;
 }
 
-bool RunawayEngine::askOConnor(uint topic) {
+bool Scene5040::askOConnor(RunawayEngine &vm, uint topic) {
 	Common::Array<Choice> options;
 	if (topic == 10)
 		options = {{94, 0}, {94, 1}, {94, 2}, {94, 4}, {94, 5}, {94, 6}};
@@ -413,16 +500,16 @@ bool RunawayEngine::askOConnor(uint topic) {
 		options = {{94, 10}, {94, 12}, {94, 13}};
 	else
 		options = {{94, 20}, {94, 21}, {94, 22}};
-	while (running() && options.size() > 1) {
-		const int choice = choose(options);
+	while (vm.running() && options.size() > 1) {
+		const int choice = vm.choose(options);
 		if (choice < 0)
 			return false;
 		const uint variant = options[choice].variant;
 		if (variant == 6 || variant == 13 || variant == 22)
 			return true;
-		say(95, variant, true);
+		vm.say(95, variant, true);
 		if (variant == 2) {
-			say(94, 3);
+			vm.say(94, 3);
 			return true;
 		}
 		if (variant == 10)
@@ -430,8 +517,8 @@ bool RunawayEngine::askOConnor(uint topic) {
 		else
 			options.remove_at(choice);
 	}
-	if (running())
-		say(94, options[0].variant);
+	if (vm.running())
+		vm.say(94, options[0].variant);
 	return true;
 }
 

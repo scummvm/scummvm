@@ -24,194 +24,300 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene1030 = {kCrypt, 1280, 720, 13, "RESOURCE.A03", 0, 1, 3};
+class Scene1030 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void advance(RunawayEngine &vm, bool idle) const override;
+	void draw(RunawayEngine &vm) const override;
+	float playerScale(const RunawayEngine &vm, Common::Point pos) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	uint hotspotLabel(const RunawayEngine &vm, byte spot) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &vm, byte spot) const override;
+	bool takeCursor(const RunawayEngine &, byte spot) const override { return spot == 6; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 3 : 4; }
+	void updateCommands(RunawayEngine &vm) const override;
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
 
-void RunawayEngine::enterCrypt() {
-	byte *flags = _state.flags;
-	if (_state.room == kBasement || _state.room == kAngel) {
-		const bool stairs = _state.room == kBasement;
-		enter(kCrypt, stairs ? Common::Point(1028, 431) : Common::Point(721, 450), stairs ? 5 : 0);
+private:
+	static bool talkAboutCable(RunawayEngine &vm);
+	static bool talkAboutCrypt(RunawayEngine &vm);
+	static void talkToAgatha(RunawayEngine &vm);
+};
+
+static const Scene1030 kCryptScene;
+
+const Room kScene1030 = {kCrypt, 1280, 720, 13, "RESOURCE.A03", 0, 1, 3, kCryptScene};
+
+void Scene1030::enter(RunawayEngine &vm, uint) const {
+	byte *flags = vm._state.flags;
+	if (vm._state.room == kBasement || vm._state.room == kAngel) {
+		const bool stairs = vm._state.room == kBasement;
+		vm.enter(kCrypt, stairs ? Common::Point(1028, 431) : Common::Point(721, 450), stairs ? 5 : 0);
 		if (stairs)
-			animate(9);
+			vm.animate(9);
 		else
-			animate(7, 3, 0);
+			vm.animate(7, 3, 0);
 		if (stairs && flags[kAgathaLeft]) {
-			say(0, 1);
+			vm.say(0, 1);
 			flags[kAgathaLeft] = 0;
 		}
-		if (flags[kAngelFell] && !hasItem(kBollard)) {
-			say(0, 10);
-			walkTo(650, 495, 5);
-			reachForItem(false);
-			take(kBollard, lineId(0, 11));
-			reachForItem(true);
+		if (flags[kAngelFell] && !vm.hasItem(kBollard)) {
+			vm.say(0, 10);
+			vm.walkTo(650, 495, 5);
+			vm.reachForItem(false);
+			vm.take(kBollard, vm.lineId(0, 11));
+			vm.reachForItem(true);
 		}
 		return;
 	}
-	enter(kCrypt, Common::Point(650, 719), 0);
+	vm.enter(kCrypt, Common::Point(650, 719), 0);
 	if (flags[kMetAgatha] && !flags[kTalkedAgatha] && !flags[kAgathaOutside]) {
-		walkTo(477, 592, 7);
-		talkToAgatha();
+		vm.walkTo(477, 592, 7);
+		talkToAgatha(vm);
 	} else {
-		walkTo(668, 585, 0);
+		vm.walkTo(668, 585, 0);
 		if (!flags[kVisitedCrypt] && !flags[kMetAgatha]) {
-			say(0, 0);
-			say(0, 2);
-			say(0, 3);
+			vm.say(0, 0);
+			vm.say(0, 2);
+			vm.say(0, 3);
 			flags[kVisitedCrypt] = 1;
-			enterExterior();
+			vm.enter(kCryptExterior);
 			return;
 		}
 	}
 	flags[kVisitedCrypt] = 1;
 }
 
-void RunawayEngine::drawCrypt() {
-	const byte *flags = _state.flags;
+void Scene1030::advance(RunawayEngine &vm, bool idle) const {
+	RunawayScene::advance(vm, idle);
+	if (!vm._busy)
+		vm.advanceAgatha();
+}
+
+void Scene1030::draw(RunawayEngine &vm) const {
+	const byte *flags = vm._state.flags;
 	const bool agatha = flags[kMetAgatha] && !flags[kAgathaOutside];
 	if (flags[kAngelFell])
-		drawAnimation(10, hasItem(kBollard) ? 1 : 0);
+		vm.drawAnimation(10, vm.hasItem(kBollard) ? 1 : 0);
 	if (flags[kTakenTorch])
-		drawAnimation(6, 0);
-	drawActor();
+		vm.drawAnimation(6, 0);
+	if (vm._animation == 11)
+		vm.drawPlayer();
+	else
+		vm.drawActor();
 	if (agatha)
-		drawAgatha();
-	drawAnimation(4, 0, true);
-	drawAnimation(5, 0, true);
+		vm.drawAgatha();
+	vm.drawAnimation(4, 0, true);
+	vm.drawAnimation(5, 0, true);
 }
 
-void RunawayEngine::drawAgatha() {
-	const bool outside = _state.room == kCryptExterior;
-	const int chunk = outside ? 18 : 11;
-	uint frame = _npcFrame;
-	if (_animation == chunk)
-		frame = _frame;
-	else if (_animation == (outside ? 20 : 12)) {
-		// Agatha leans in as Gina holds up the manual.
-		if (outside)
-			frame = _frame < 9 ? 112 : 156 + _frame - 9;
-		else
-			frame = 250 + MAX<int>(0, (int)_frame - 10);
-	}
-	drawAnimation(chunk, frame + (_speaking && _npc ? mouthFrame() : 0));
+float Scene1030::playerScale(const RunawayEngine &, Common::Point pos) const {
+	float scale;
+	if (pos.y < 451)
+		scale = 2.89474f * pos.y - 697.63159f;
+	else if (pos.y < 629)
+		scale = 2.13483f * pos.y - 355.67416f;
+	else
+		scale = 1.875f * pos.y - 192.5f;
+	return CLIP(scale, 280.0f, 1100.0f) / 1000;
 }
 
-void RunawayEngine::advanceAgatha() {
-	if (!_state.flags[kMetAgatha] || (_state.room == kCryptExterior) != (bool)_state.flags[kAgathaOutside])
-		return;
-
-	// Each search animation returns to one of two resting poses.
-	if (_state.room == kCryptExterior) {
-		switch (_npcFrame) {
-		case 0: _npcFrame = _random.getRandomBit() ? 1 : (_random.getRandomBit() ? 26 : 46); break;
-		case 24:
-		case 44: _npcFrame = 0; break;
-		case 49: _npcFrame = _random.getRandomBit() ? 50 : (_random.getRandomBit() ? 54 : 74); break;
-		case 52:
-		case 72:
-		case 92: _npcFrame = 0; break;
-		default: ++_npcFrame; break;
-		}
+byte Scene1030::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	const byte *flags = vm._state.flags;
+	if (flags[kMetAgatha] && !flags[kAgathaOutside]) {
+		if (spot == 12 || spot == 13)
+			return 4;
+		if (spot == 7)
+			return 0;
 	} else {
-		switch (_npcFrame) {
-		case 0: _npcFrame = _random.getRandomBit() ? 86 : 1; break;
-		case 16: _npcFrame = _random.getRandomBit() ? 72 : 17; break;
-		case 45:
-		case 124:
-			if (!_random.getRandomNumber(4))
-				_npcFrame = _npcFrame == 45 ? 56 : 130;
-			break;
-		case 70: _npcFrame = 16; break;
-		case 84:
-		case 143: _npcFrame = 0; break;
-		default: ++_npcFrame; break;
-		}
+		if (spot == 4)
+			return 0;
+		if (spot == 12 || spot == 13)
+			return spot == 12 ? 7 : 8;
 	}
+	return spot;
 }
 
-void RunawayEngine::turnAgatha(bool talking) {
-	if (_state.room == kCryptExterior) {
-		animate(18, talking ? 97 : 111, talking ? 111 : 97);
-		_npcFrame = talking ? 112 : 0;
-		return;
-	}
-	// The crypt has a different turn for each side of the sarcophagus.
-	if (talking)
-		_npcReverse = _npcFrame >= 16 && _npcFrame <= 70;
-	const uint first = _npcReverse ? 220 : 145;
-	animate(11, talking ? first : first + 28, talking ? first + 28 : first);
-	_npcFrame = talking ? 174 : (_npcReverse ? 16 : 0);
+uint Scene1030::hotspotLabel(const RunawayEngine &vm, byte spot) const {
+	if (vm._state.flags[kAskedCable] && spot == 11)
+		return 12;
+	return spot;
 }
 
-uint RunawayEngine::manualQuestion() const {
-	const byte *flags = _state.flags;
-	if (!flags[kAskedManual] && !flags[kAskedManualOutside])
-		return 16;
-	if (!flags[kKnowsHolmgren])
-		return 30;
-	if (flags[kAgathaOutside])
-		return flags[kAskedManual] ? 40 : 25;
-	return flags[kDiscussedHolmgren] ? 30 : 25;
-}
-
-void RunawayEngine::askAboutManual(bool usingItem) {
-	byte *flags = _state.flags;
-	const bool outside = _state.room == kCryptExterior;
-	if (flags[kTranslatedManual]) {
-		speak(14000);
-		return;
-	}
-	if (usingItem) {
-		if (outside)
-			walkTo(909, 1162, 1);
+void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
+	const bool look = verb == kLook;
+	if (item) {
+		if (spot == 4 && item == kTorch)
+			vm.say(22, 0);
+		else if (spot == 4 && item == kManual)
+			vm.askAboutManual(true);
+		else if (spot == 4 && (item == kStrap || item == kOtherStrap || item == kGrinder || item == kLongGrinder))
+			vm.say(21, 0);
+		else if (spot == 4)
+			vm.speak(vm._random.getRandomBit() ? 22010 : 17000);
+		else if (vm._restoredContent && spot == 6 && item == kTorch)
+			vm.say(73, 0);
+		else if ((spot == 8 || spot == 9) && item == kTorch)
+			vm.say(26, 0);
+		else if ((spot == 8 || spot == 9) && (item == kBollard || item == kProp)) {
+			if (flags[kTombAction])
+				vm.say(27, 0);
+			else
+				vm.speak(21000);
+		} else if ((spot == 8 || spot == 9) && (item == kBasket || item == kLongGrinder))
+			vm.say(28, 0);
+		else if (spot == 11 && item == kUrn && flags[kUrnState] == 3)
+			vm.inventoryLine(51, vm._random.getRandomBit());
 		else
-			walkTo(477, 592, 7);
-		turnAgatha(true);
-		inventoryLine(92, manualQuestion());
-	}
-	const uint question = manualQuestion();
-	if (!outside && flags[kDiscussedHolmgren]) {
-		inventoryLine(93, 20, true);
-		if (usingItem)
-			turnAgatha(false);
+			vm.refuse();
 		return;
 	}
-	if (question == 16) {
-		const uint chunk = outside ? 20 : 12;
-		animate(chunk, 0, 14);
-		_animation = chunk;
-		_frame = 14;
-		inventoryLine(93, 16, true);
-		inventoryLine(92, 17);
-		inventoryLine(93, 17, true);
-		animate(chunk, 14, 0);
-		flags[outside ? kAskedManualOutside : kAskedManual] = 1;
-	}
-	if (question == 16 || question == 30)
-		inventoryLine(93, 18, true);
-	if (flags[kKnowsHolmgren]) {
-		if (question == 16)
-			inventoryLine(92, 25);
-		inventoryLine(93, question == 40 ? 40 : 25, true);
-		if (outside) {
-			translateManual();
-			return;
+	switch (spot) {
+	case 1:
+		if (look)
+			vm.say(2, flags[kVisitedBasement] ? 1 + vm._random.getRandomBit() : 0);
+		else {
+			vm.walkTo(1028, 431, 1);
+			vm.animate(8);
+			vm.enter(kBasement);
 		}
-		flags[kDiscussedHolmgren] = 1;
+		break;
+	case 2:
+		if (look)
+			vm.say(4, vm._random.getRandomBit());
+		else {
+			vm.walkTo(650, 719, 4);
+			vm.enter(kCemeteryPath);
+		}
+		break;
+	case 3:
+		if (look) {
+			vm.say(31, flags[kVisitedBasement] ? vm._random.getRandomBit() : 0);
+		} else {
+			vm.walkTo(721, 450, 0);
+			vm.animate(7);
+			vm.enter(kAngel);
+			vm.animate(3, 0, 10);
+			if (!flags[kSeenAngel]) {
+				vm.say(0, flags[kVisitedBasement] ? 1 : 0);
+				flags[kSeenAngel] = 1;
+			}
+		}
+		break;
+	case 4:
+		if (look)
+			vm.repeatLine(kSeenAgatha, 5, 3);
+		else {
+			vm.walkTo(477, 592, 7);
+			talkToAgatha(vm);
+		}
+		break;
+	case 6:
+		if (look) {
+			vm.say(9, flags[kTakenTorch] ? 1 : 0);
+		} else if (flags[kTakenTorch]) {
+			vm.say(10, 4);
+		} else {
+			vm.say(10, 0);
+			if (flags[kMetAgatha] && !flags[kAgathaOutside]) {
+				vm.walkTo(477, 592, 7);
+				vm.say(10, 2);
+				vm.turnAgatha(true);
+				vm.say(10, 3, true);
+				vm.turnAgatha(false);
+			}
+			vm.walkTo(392, 636, 7);
+			vm.reachForItem(false);
+			flags[kTakenTorch] = 1;
+			vm.take(kTorch, vm.lineId(10, 1));
+			vm.reachForItem(true);
+		}
+		break;
+	case 7:
+		vm.walkTo(333, 553, 0);
+		if (!look)
+			vm.say(14, 0);
+		else if (!flags[kSeenInscription]) {
+			vm.say(13, 0);
+			flags[kSeenInscription] = 1;
+		} else {
+			vm.say(13, flags[kSeenInscription] == 1 ? 2 : 3 + vm._random.getRandomBit());
+			flags[kSeenInscription] = 2;
+		}
+		break;
+	case 8:
+	case 9:
+		if (!look)
+			vm.say(16, vm._random.getRandomNumber(2));
+		else if (spot == 9 && vm._random.getRandomBit())
+			vm.say(17, vm._random.getRandomBit());
+		else
+			vm.say(15, vm._random.getRandomNumber(2));
+		break;
+	case 11:
+		vm.cableAction(verb);
+		break;
 	}
-	if (!outside) {
-		inventoryLine(93, 19, true);
-		inventoryLine(93, 20, true);
-	}
-	if (usingItem)
-		turnAgatha(false);
 }
 
-bool RunawayEngine::talkAboutCable() {
-	byte *flags = _state.flags;
+Verb Scene1030::defaultVerb(const RunawayEngine &, byte spot) const {
+	if (spot == 4)
+		return kTalk;
+	return spot == 1 || spot == 2 || spot == 3 ? kGo : kLook;
+}
+
+void Scene1030::updateCommands(RunawayEngine &vm) const {
+	byte *flags = vm._state.flags;
+	flags[kTombAction] ^= 1;
+}
+
+ActionCaption Scene1030::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (verb == kUse && spot == 11) {
+		const uint command = vm.cableCommand();
+		return ActionCaption(command == 1 ? 12 : command == 2 ? 14 : 13, verb);
+	}
+	return ActionCaption(spot, verb);
+}
+
+ItemCaption Scene1030::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const byte *flags = vm._state.flags;
+	const bool strap = item == kStrap || item == kOtherStrap;
+	const bool grinder = item == kGrinder || item == kLongGrinder;
+	uint target = spot;
+	uint action = item;
+	if (spot == 4 && item != kManual && item != kTorch)
+		action = strap ? kStrap : grinder ? kGrinder : 20;
+	if (spot == 8 || spot == 9) {
+		if (item == kTorch)
+			target = 8;
+		else if (item == kProp || item == kBollard) {
+			target = flags[kTombAction] ? 13 : 12;
+			action = 20;
+		}
+	}
+	return vm._strings.caption(3, roomNumber(kCrypt), target, action);
+}
+
+void Scene1030::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{8, 6, 0}, {8, 12, 0}, {8, 17, 0},
+		{9, 2, 0}, {9, 10, 0}, {9, 16, 0}, {9, 21, 0}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
+}
+
+bool Scene1030::talkAboutCable(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
 	flags[kAskedCable] = 1;
-	say(93, 2, true);
-	while (running()) {
+	vm.say(93, 2, true);
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		if (!flags[kAskedGhost])
 			options.push_back({94, 20});
@@ -220,11 +326,11 @@ bool RunawayEngine::talkAboutCable() {
 		if (!flags[kAskedSpirits])
 			options.push_back({94, 23});
 		options.push_back({94, 24});
-		const int choice = choose(options);
+		const int choice = vm.choose(options);
 		if (choice < 0 || options[choice].variant == 24)
 			return choice >= 0;
 		const uint question = options[choice].variant;
-		say(95, question, true);
+		vm.say(95, question, true);
 		if (question == 20)
 			flags[kAskedGhost] = 1;
 		else if (question == 21)
@@ -235,11 +341,11 @@ bool RunawayEngine::talkAboutCable() {
 	return false;
 }
 
-bool RunawayEngine::talkAboutCrypt() {
-	byte *flags = _state.flags;
-	say(93, flags[kAskedAgatha] ? 1 : 0, true);
+bool Scene1030::talkAboutCrypt(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
+	vm.say(93, flags[kAskedAgatha] ? 1 : 0, true);
 	flags[kAskedAgatha] = 1;
-	while (running()) {
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		if (!flags[kAskedHistory])
 			options.push_back({94, 0});
@@ -248,22 +354,22 @@ bool RunawayEngine::talkAboutCrypt() {
 			options.push_back({94, 10});
 		options.push_back({94, 15});
 		options.push_back({94, 16});
-		const int selected = choose(options);
+		const int selected = vm.choose(options);
 		if (selected < 0)
 			return false;
 		switch (options[selected].variant) {
 		case 0:
-			say(95, 0, true);
-			say(95, 1, true);
-			say(94, 2);
-			say(95, 2, true);
+			vm.say(95, 0, true);
+			vm.say(95, 1, true);
+			vm.say(94, 2);
+			vm.say(95, 2, true);
 			flags[kAskedHistory] = 1;
 			break;
 		case 3:
 		case 5: {
 			if (!flags[kAskedBrothers])
-				say(95, 3, true);
-			say(95, 4, true);
+				vm.say(95, 3, true);
+			vm.say(95, 4, true);
 			flags[kAskedBrothers] = 1;
 			// Gina can interrupt the story of the Kilgore brothers at each pause.
 			static const Choice questions[][2] = {
@@ -273,41 +379,41 @@ bool RunawayEngine::talkAboutCrypt() {
 			static const Choice answers[] = {
 				{97, 0}, {97, 11}, {97, 20}, {97, 25}, {97, 30}, {91, 35}, {97, 40}, {97, 45}
 			};
-			for (uint i = 0; i < ARRAYSIZE(questions) && running(); ++i) {
+			for (uint i = 0; i < ARRAYSIZE(questions) && vm.running(); ++i) {
 				Common::Array<Choice> replies;
 				replies.push_back(questions[i][0]);
 				replies.push_back(questions[i][1]);
-				const int choice = choose(replies);
+				const int choice = vm.choose(replies);
 				if (choice < 0)
 					return false;
 				if (choice == 1) {
 					if (i == 7) {
-						say(97, 46, true);
-						say(96, 47);
+						vm.say(97, 46, true);
+						vm.say(96, 47);
 					}
 					break;
 				}
-				say(answers[i].row, answers[i].variant, true);
+				vm.say(answers[i].row, answers[i].variant, true);
 				if (i == 0) {
-					say(97, 1, true);
+					vm.say(97, 1, true);
 					flags[kHeardHistory] = 1;
 				} else if (i == 1) {
-					playMusicCue(141);
-					say(97, 12, true);
+					vm.playMusicCue(141);
+					vm.say(97, 12, true);
 				} else if (i == 2) {
 					flags[kHeardMurder] = 1;
 				} else if (i == 3) {
-					playMusicCue(145);
+					vm.playMusicCue(145);
 				}
 			}
 			break;
 		}
 		case 10:
-			say(95, 10, true);
-			say(95, 11, true);
+			vm.say(95, 10, true);
+			vm.say(95, 11, true);
 			break;
 		case 15:
-			say(95, 15, true);
+			vm.say(95, 15, true);
 			break;
 		default:
 			return true;
@@ -316,213 +422,64 @@ bool RunawayEngine::talkAboutCrypt() {
 	return false;
 }
 
-void RunawayEngine::talkToAgatha() {
-	byte *flags = _state.flags;
-	const uint greeting = flags[kTalkedAgatha] ? 10 + _random.getRandomBit() : 0;
-	say(90, greeting);
-	turnAgatha(true);
-	say(91, greeting, true);
+void Scene1030::talkToAgatha(RunawayEngine &vm) {
+	byte *flags = vm._state.flags;
+	const uint greeting = flags[kTalkedAgatha] ? 10 + vm._random.getRandomBit() : 0;
+	vm.say(90, greeting);
+	vm.turnAgatha(true);
+	vm.say(91, greeting, true);
 	if (!flags[kTalkedAgatha]) {
-		animate(11, 193, 197, -1, lineId(90, 1));
-		_npcFrame = 198;
-		say(91, 1, true);
-		animate(11, 197, 193, -1, lineId(90, 2));
-		_npcFrame = 174;
-		say(91, 2, true);
+		vm.animate(11, 193, 197, -1, vm.lineId(90, 1));
+		vm._npcFrame = 198;
+		vm.say(91, 1, true);
+		vm.animate(11, 197, 193, -1, vm.lineId(90, 2));
+		vm._npcFrame = 174;
+		vm.say(91, 2, true);
 	}
-	while (running()) {
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		options.push_back({92, 0});
 		options.push_back({92, 2});
 		if (flags[kTalkedAgatha])
 			options.push_back({92, flags[kAskedResults] ? 5U : 3U});
-		if (hasItem(kManual) && !flags[kTranslatedManual])
-			options.push_back({92, manualQuestion(), true});
+		if (vm.hasItem(kManual) && !flags[kTranslatedManual])
+			options.push_back({92, vm.manualQuestion(), true});
 		options.push_back({92, 35});
-		const int selected = choose(options);
+		const int selected = vm.choose(options);
 		if (selected < 0) {
-			sayGoodbyeToAgatha();
+			vm.sayGoodbyeToAgatha();
 			break;
 		}
 		if (selected < 2) {
-			const bool back = selected == 0 ? talkAboutCrypt() : talkAboutCable();
+			const bool back = selected == 0 ? talkAboutCrypt(vm) : talkAboutCable(vm);
 			if (!back) {
-				sayGoodbyeToAgatha();
+				vm.sayGoodbyeToAgatha();
 				break;
 			}
 		} else if (options[selected].inventory) {
-			askAboutManual(false);
+			vm.askAboutManual(false);
 		} else if (options[selected].variant != 35) {
 			if (!flags[kAskedResults]) {
-				say(93, 3, true);
-				say(92, 4);
-				say(93, 4, true);
+				vm.say(93, 3, true);
+				vm.say(92, 4);
+				vm.say(93, 4, true);
 				flags[kAskedResults] = 1;
 			} else {
-				const uint response = flags[kAskedResults] == 1 ? 5 : 5 + _random.getRandomNumber(3);
-				say(93, response, true);
+				const uint response = flags[kAskedResults] == 1 ? 5 : 5 + vm._random.getRandomNumber(3);
+				vm.say(93, response, true);
 				if (response == 8) {
-					say(92, 15);
-					say(93, 15, true);
+					vm.say(92, 15);
+					vm.say(93, 15, true);
 				}
 				flags[kAskedResults] = 2;
 			}
 		} else {
-			say(93, 35, true);
+			vm.say(93, 35, true);
 			break;
 		}
 	}
 	flags[kTalkedAgatha] = 1;
-	turnAgatha(false);
-}
-
-void RunawayEngine::cableAction(Verb verb) {
-	const byte *flags = _state.flags;
-	if (verb == kLook) {
-		const bool seen = flags[_state.room == kCrypt ? kTakenTorch : kSeenMachine];
-		const uint roll = _random.getRandomNumber(_state.room == kCryptExterior ? 69 : 99);
-		const bool first = roll < (_state.room == kCryptExterior ? 40U : 60U);
-		if (flags[kAgathaOutside])
-			inventoryLine(25, first ? 3 : 4);
-		else if (!flags[kAskedCable])
-			inventoryLine(25, 0);
-		else if (!seen || first)
-			inventoryLine(25, 1);
-		else if (_state.room == kBasement)
-			say(5, roll < 80 ? 0 : 1);
-		else
-			inventoryLine(25, 2);
-	} else if (_state.room == kCryptExterior && flags[kAskedCable] && flags[kOutsideCableAction]) {
-		if (!_random.getRandomNumber(2))
-			inventoryLine(72, 1);
-		else
-			speak(13000 + _random.getRandomNumber(2) * 10);
-	} else if (!flags[kAskedCable]) {
-		inventoryLine(72, 0);
-	} else if (_state.room == kCryptExterior) {
-		inventoryLine(72, 2);
-	} else if (flags[kCableAction] == 1) {
-		speak(13000 + _random.getRandomNumber(2) * 10);
-	} else {
-		inventoryLine(72, flags[kCableAction] ? flags[kCableAction] : 1);
-	}
-}
-
-void RunawayEngine::cryptAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
-	const bool look = verb == kLook;
-	if (item) {
-		if (spot == 4 && item == kTorch)
-			say(22, 0);
-		else if (spot == 4 && item == kManual)
-			askAboutManual(true);
-		else if (spot == 4 && (item == kStrap || item == kOtherStrap || item == kGrinder || item == kLongGrinder))
-			say(21, 0);
-		else if (spot == 4)
-			speak(_random.getRandomBit() ? 22010 : 17000);
-		else if (_restoredContent && spot == 6 && item == kTorch)
-			say(73, 0);
-		else if ((spot == 8 || spot == 9) && item == kTorch)
-			say(26, 0);
-		else if ((spot == 8 || spot == 9) && (item == kBollard || item == kProp)) {
-			if (flags[kTombAction])
-				say(27, 0);
-			else
-				speak(21000);
-		} else if ((spot == 8 || spot == 9) && (item == kBasket || item == kLongGrinder))
-			say(28, 0);
-		else if (spot == 11 && item == kUrn && flags[kUrnState] == 3)
-			inventoryLine(51, _random.getRandomBit());
-		else
-			refuse();
-		return;
-	}
-	switch (spot) {
-	case 1:
-		if (look)
-			say(2, flags[kVisitedBasement] ? 1 + _random.getRandomBit() : 0);
-		else {
-			walkTo(1028, 431, 1);
-			animate(8);
-			enterBasement();
-		}
-		break;
-	case 2:
-		if (look)
-			say(4, _random.getRandomBit());
-		else {
-			walkTo(650, 719, 4);
-			enterPath();
-		}
-		break;
-	case 3:
-		if (look) {
-			say(31, flags[kVisitedBasement] ? _random.getRandomBit() : 0);
-		} else {
-			walkTo(721, 450, 0);
-			animate(7);
-			enter(kAngel, Common::Point(), 0);
-			animate(3, 0, 10);
-			if (!flags[kSeenAngel]) {
-				say(0, flags[kVisitedBasement] ? 1 : 0);
-				flags[kSeenAngel] = 1;
-			}
-		}
-		break;
-	case 4:
-		if (look)
-			repeatLine(kSeenAgatha, 5, 3);
-		else {
-			walkTo(477, 592, 7);
-			talkToAgatha();
-		}
-		break;
-	case 6:
-		if (look) {
-			say(9, flags[kTakenTorch] ? 1 : 0);
-		} else if (flags[kTakenTorch]) {
-			say(10, 4);
-		} else {
-			say(10, 0);
-			if (flags[kMetAgatha] && !flags[kAgathaOutside]) {
-				walkTo(477, 592, 7);
-				say(10, 2);
-				turnAgatha(true);
-				say(10, 3, true);
-				turnAgatha(false);
-			}
-			walkTo(392, 636, 7);
-			reachForItem(false);
-			flags[kTakenTorch] = 1;
-			take(kTorch, lineId(10, 1));
-			reachForItem(true);
-		}
-		break;
-	case 7:
-		walkTo(333, 553, 0);
-		if (!look)
-			say(14, 0);
-		else if (!flags[kSeenInscription]) {
-			say(13, 0);
-			flags[kSeenInscription] = 1;
-		} else {
-			say(13, flags[kSeenInscription] == 1 ? 2 : 3 + _random.getRandomBit());
-			flags[kSeenInscription] = 2;
-		}
-		break;
-	case 8:
-	case 9:
-		if (!look)
-			say(16, _random.getRandomNumber(2));
-		else if (spot == 9 && _random.getRandomBit())
-			say(17, _random.getRandomBit());
-		else
-			say(15, _random.getRandomNumber(2));
-		break;
-	case 11:
-		cableAction(verb);
-		break;
-	}
+	vm.turnAgatha(false);
 }
 
 } // End of namespace Runaway3

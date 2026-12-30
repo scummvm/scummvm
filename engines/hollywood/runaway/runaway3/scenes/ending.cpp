@@ -26,7 +26,7 @@ namespace Runaway3 {
 
 void RunawayEngine::playEnding() {
 	playMovie("DATAVD90.000");
-	playAlleyEnding();
+	enter(kAlley, kAlleyEnding);
 	if (!running())
 		return;
 

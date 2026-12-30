@@ -24,105 +24,172 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene3060 = {kUnderCabinet, 1280, 720, 6, "RESOURCE.C06", 0, 1, 0};
+class Scene3060 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 ? kGo : kLook; }
+	uint exitDirection(const RunawayEngine &vm, byte spot, bool left, bool &turn) const override;
+	ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+};
 
-void RunawayEngine::drawUnderCabinet() {
-	if (_state.flags[kTakenEnvelope])
-		drawAnimation(4, 0);
-	drawAnimation(5, _animation == 5 ? _frame : 10);
+static const Scene3060 kUnderCabinetScene;
+
+const Room kScene3060 = {kUnderCabinet, 1280, 720, 6, "RESOURCE.C06", 0, 1, 0, kUnderCabinetScene};
+
+void Scene3060::enter(RunawayEngine &vm, uint entrance) const {
+	byte *flags = vm._state.flags;
+	vm.enter(kUnderCabinet, Common::Point(), 0);
+	if (entrance == 3061 && !flags[kAskedForKeys]) {
+		flags[kAskedForKeys] = 1;
+		vm.playMusicCue(11);
+		vm.animate(5, 0, 22);
+		vm._animation = 5;
+		vm._frame = 23;
+		vm.say(0, 0);
+		vm.animate(5, 27);
+		vm.playMovieRange("DATAVC02.000", 1, 99);
+		vm.say(0, 1);
+		vm.animate(5, 10, 0);
+		vm.enter(kCabinInterior, 3157);
+	} else if (entrance != 3060) {
+		vm.animate(5, 0, 10);
+		if (entrance == 3062 || entrance == 3063)
+			vm._held = entrance == 3062 ? kHook : kPaddle;
+	}
 }
 
-void RunawayEngine::underCabinetAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+void Scene3060::draw(RunawayEngine &vm) const {
+	if (vm._state.flags[kTakenEnvelope])
+		vm.drawAnimation(4, 0);
+	vm.drawAnimation(5, vm._animation == 5 ? vm._frame : 10);
+}
+
+byte Scene3060::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	const byte *flags = vm._state.flags;
+	if (spot == 3 && flags[kTakenEnvelope])
+		return 0;
+	return spot;
+}
+
+void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool keys = flags[kTakenCabinKeys];
 	if (spot == 1) {
 		if (item) {
-			refuseDiscard();
+			vm.refuseDiscard();
 		} else if (verb == kLook) {
-			say(2, _random.getRandomBit());
+			vm.say(2, vm._random.getRandomBit());
 		} else {
-			animate(5, 10, 0);
-			enterChapter3(3155);
+			vm.animate(5, 10, 0);
+			vm.enterChapter3(3155);
 		}
 		return;
 	}
 
 	if (spot == 2 && item == kHook && !keys) {
-		speak(7000 + _random.getRandomBit() * 10);
+		vm.speak(7000 + vm._random.getRandomBit() * 10);
 		if (flags[kTakenEnvelope])
-			playMovieRange("DATAVC02.000", 187, 273);
+			vm.playMovieRange("DATAVC02.000", 187, 273);
 		else
-			playMovieRange("DATAVC02.000", 100, 186);
+			vm.playMovieRange("DATAVC02.000", 100, 186);
 		flags[kTakenCabinKeys] = 1;
-		take(kCabinKeys, lineId(6, 1));
-		enterChapter3(3155);
+		vm.take(kCabinKeys, vm.lineId(6, 1));
+		vm.enterChapter3(3155);
 		return;
 	}
 	if (spot == 3 && item == kPaddle) {
-		say(12, 0);
-		playMovieRange("DATAVC02.000", 274, 363);
+		vm.say(12, 0);
+		vm.playMovieRange("DATAVC02.000", 274, 363);
 		flags[kTakenEnvelope] = 1;
-		_state.items.push_back(kEnvelope);
-		enterChapter3(3155);
+		vm._state.items.push_back(kEnvelope);
+		vm.enterChapter3(3155);
 		return;
 	}
 	if (item && (spot != 2 || item != kHook)) {
 		if (spot == 2) {
 			if (keys)
-				say(7, 1);
+				vm.say(7, 1);
 			else
-				say(item == kPaddle ? 7 : item == kNote ? 8 : 9, 0);
+				vm.say(item == kPaddle ? 7 : item == kNote ? 8 : 9, 0);
 		} else if (item == kNote) {
-			say(13, 0);
+			vm.say(13, 0);
 		} else if (item == kArrow || item == kBow) {
-			say(14, 0);
+			vm.say(14, 0);
 		} else {
-			if (flags[kTriedThinItem] && _random.getRandomBit())
-				say(5, 2);
+			if (flags[kTriedThinItem] && vm._random.getRandomBit())
+				vm.say(5, 2);
 			else
-				say(15, 0);
+				vm.say(15, 0);
 			flags[kTriedThinItem] = 1;
 		}
 		return;
 	}
 
-	animate(5, 11, 22);
-	_animation = 5;
-	_frame = 23;
+	vm.animate(5, 11, 22);
+	vm._animation = 5;
+	vm._frame = 23;
 	if (spot == 3) {
 		if (item) {
-			refuseDiscard();
+			vm.refuseDiscard();
 		} else if (verb == kLook) {
-			say(10, flags[kSeenEnvelope]);
+			vm.say(10, flags[kSeenEnvelope]);
 			flags[kSeenEnvelope] = 1;
 		} else {
-			say(5, flags[kTriedEnvelope] && _random.getRandomBit());
+			vm.say(5, flags[kTriedEnvelope] && vm._random.getRandomBit());
 			flags[kTriedEnvelope] = 1;
 		}
 	} else if (item == kHook) {
-		say(6, 2);
+		vm.say(6, 2);
 	} else if (verb == kLook) {
 		if (keys) {
 			byte &seen = flags[kSeenEmptyHole];
-			say(4, (seen < 2 ? seen++ == 0 : _random.getRandomBit()) ? 3 : 1);
+			vm.say(4, (seen < 2 ? seen++ == 0 : vm._random.getRandomBit()) ? 3 : 1);
 		} else {
 			byte &seen = flags[kSeenCabinetHole];
-			if (!seen || (seen > 1 && _random.getRandomBit())) {
-				say(4, 0);
-				if (!seen || _random.getRandomBit())
-					say(4, 1);
+			if (!seen || (seen > 1 && vm._random.getRandomBit())) {
+				vm.say(4, 0);
+				if (!seen || vm._random.getRandomBit())
+					vm.say(4, 1);
 			} else {
-				say(4, 2);
+				vm.say(4, 2);
 			}
 			if (seen < 2)
 				++seen;
 		}
 	} else if (!keys) {
-		repeatLine(kTriedCabinetHole, 5, 2);
+		vm.repeatLine(kTriedCabinetHole, 5, 2);
 	} else {
-		say(5, 2);
+		vm.say(5, 2);
 	}
-	animate(5, 27);
+	vm.animate(5, 27);
+}
+
+uint Scene3060::exitDirection(const RunawayEngine &, byte spot, bool, bool &turn) const {
+	turn = true;
+	return spot == 3 ? 5 : 4;
+}
+
+ActionCaption Scene3060::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
+	const byte *flags = vm._state.flags;
+	if (spot == 2 && verb == kUse && flags[kTakenCabinKeys])
+		return ActionCaption(10, verb);
+	return ActionCaption(spot, verb);
+}
+
+ItemCaption Scene3060::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const byte *flags = vm._state.flags;
+	const uint room = roomNumber(kUnderCabinet);
+	Common::U32String custom = vm._strings.caption(3, room, spot, item);
+	if (!custom.empty())
+		return custom;
+	if (spot == 2)
+		return vm._strings.caption(3, room, spot, flags[kTakenCabinKeys] ? 21 : item == kPaddle ? 20 : 22);
+	return vm._strings.caption(3, room, spot, 20);
 }
 
 } // End of namespace Runaway3

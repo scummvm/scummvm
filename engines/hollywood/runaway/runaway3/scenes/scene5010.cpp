@@ -24,105 +24,49 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene5010 = {kSession, 1280, 720, 7, "RESOURCE.F01", 0, 1, 3};
+class Scene5010 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void advance(RunawayEngine &vm, bool idle) const override;
+	void draw(RunawayEngine &vm) const override;
 
-void RunawayEngine::advanceSession() {
-	if (_animation == 6)
+private:
+	static void setSessionPosture(RunawayEngine &vm, bool leaning);
+	static int sessionChoice(RunawayEngine &vm, const Common::Array<Choice> &options, bool &interrupted);
+	static void recallEvents(RunawayEngine &vm, bool &interrupted);
+	static void finishSession(RunawayEngine &vm);
+};
+
+static const Scene5010 kSessionScene;
+
+const Room kScene5010 = {kSession, 1280, 720, 7, "RESOURCE.F01", 0, 1, 3, kSessionScene};
+
+void Scene5010::enter(RunawayEngine &vm, uint entrance) const {
+	if (entrance == kFinishSession) {
+		finishSession(vm);
 		return;
-
-	// Bennett can change posture while listening or waiting for a question.
-	if (_npcFrame == 0) {
-		if (_speaking && !_npc && _random.getRandomBit()) {
-			const uint roll = _random.getRandomNumber(99);
-			_npcFrame = roll < 50 ? 1 : (roll < 80 ? 106 : 122);
-		} else if (!_choices.empty() && _random.getRandomNumber(4) == 0) {
-			_npcFrame = _random.getRandomNumber(9) < 7 ? 122 : 69;
-			_npcReverse = false;
-		}
-	} else if (_npcFrame == 75) {
-		const bool listening = _speaking && !_npc;
-		if ((listening || !_choices.empty()) && _random.getRandomNumber(99) < (listening ? 40U : 10U)) {
-			_npcReverse = _random.getRandomNumber(9) >= (listening ? 4U : 5U);
-			_npcFrame = _npcReverse ? 74 : 94;
-		}
-	} else if (_npcFrame == 49 || _npcFrame == 121 || _npcFrame == 138) {
-		_npcFrame = 0;
-	} else if (_npcFrame == 102) {
-		_npcFrame = 75;
-	} else if (_npcReverse && _npcFrame >= 69 && _npcFrame <= 74) {
-		_npcFrame = _npcFrame == 69 ? 0 : _npcFrame - 1;
-	} else {
-		++_npcFrame;
 	}
-}
-
-void RunawayEngine::setSessionPosture(bool leaning) {
-	// Finish the listening gesture before switching to a speaking pose.
-	while (running() && _npcFrame != 0 && _npcFrame != 75 && !poll(false))
-		tick();
-	if (leaning && _npcFrame != 75)
-		animate(6, 69, 74);
-	else if (!leaning && _npcFrame == 75)
-		animate(6, 74, 69);
-	_npcFrame = leaning ? 75 : 0;
-}
-
-void RunawayEngine::drawSession() {
-	// Brian's first idle pose has synchronized body and head tracks.
-	const uint body = (_time / kFrameTime) % 50;
-	uint head = _playerFrame ? _playerFrame : body;
-	if (_speaking && !_npc)
-		head = (_playerFrame ? _playerFrame : 50) + mouthFrame();
-	drawAnimation(4, body);
-	drawAnimation(5, _animation == 5 ? _frame : head);
-	const bool leaning = _npcFrame >= 75 && _npcFrame <= 102;
-	const uint bennett = _speaking && _npc ? (leaning ? 75 : 50) + mouthFrame() : _npcFrame;
-	drawAnimation(6, _animation == 6 ? _frame : bennett);
-}
-
-int RunawayEngine::sessionChoice(const Common::Array<Choice> &options, bool &interrupted) {
-	const int answer = choose(options, true, false);
-	if (!running())
-		return -1;
-
-	// Cancelling a question prompts Bennett to insist on continuing.
-	if (answer < 0) {
-		setSessionPosture(true);
-		say(9, 10, true);
-		if (!interrupted || _random.getRandomNumber(3) == 0)
-			say(9, 11, true);
-		interrupted = true;
-	} else {
-		const Choice &question = options[answer];
-		const bool leaning = _npcFrame >= 69 && _npcFrame <= 102 && (_npcFrame >= 75 || !_npcReverse);
-		setSessionPosture(leaning && question.row != 7 && question.row != 8);
-		say(question.row, question.variant, true);
-	}
-	return answer;
-}
-
-void RunawayEngine::startSession() {
-	_state.items.clear();
-	enter(kSession, Common::Point(), 0);
-	playMovie("DATAVD03.000");
-	say(0, 0, true);
-	say(0, 1, true);
-	say(0, 2);
-	setSessionPosture(false);
-	say(0, 3, true);
+	vm._state.items.clear();
+	vm.enter(kSession, Common::Point(), 0);
+	vm.playMovie("DATAVD03.000");
+	vm.say(0, 0, true);
+	vm.say(0, 1, true);
+	vm.say(0, 2);
+	setSessionPosture(vm, false);
+	vm.say(0, 3, true);
 	bool interrupted = false;
-	recallEvents(interrupted);
-	_playerFrame = 92;
-	_npcFrame = 0;
-	say(10, 0);
-	setSessionPosture(false);
-	say(10, 1, true);
-	say(10, 2, true);
+	recallEvents(vm, interrupted);
+	vm._playerFrame = 92;
+	vm._npcFrame = 0;
+	vm.say(10, 0);
+	setSessionPosture(vm, false);
+	vm.say(10, 1, true);
+	vm.say(10, 2, true);
 
 	// The second interview converges once Brian has explained both
 	// what happened to the Trantorians and what became of the stone.
 	bool asked[17] = {};
-	while (running() && !(asked[15] && asked[16])) {
+	while (vm.running() && !(asked[15] && asked[16])) {
 		Common::Array<Choice> options;
 		for (uint row = 11; row <= 16; ++row) {
 			if ((row <= 12 && asked[13]) || ((row == 13 || row == 14) && !asked[12]) ||
@@ -130,56 +74,131 @@ void RunawayEngine::startSession() {
 				continue;
 			options.push_back({row, (uint)asked[row]});
 		}
-		const int answer = sessionChoice(options, interrupted);
+		const int answer = sessionChoice(vm, options, interrupted);
 		if (answer < 0)
 			continue;
 		const uint row = options[answer].row;
 		asked[row] = true;
-		say(row, 10);
+		vm.say(row, 10);
 		if (row == 11) {
-			say(row, 11);
+			vm.say(row, 11);
 		} else {
 			// The movie starts with Alpha's warning, skipping how Brian got the stone back.
-			if (_restoredContent && row == 16)
-				say(16, 11);
+			if (vm._restoredContent && row == 16)
+				vm.say(16, 11);
 			const Common::String movie = Common::String::format("DATAVD%u.000", row + 48);
-			playMovie(movie.c_str());
-			if (row == 13 && _playerFrame == 92) {
-				animate(5, 91, 90);
-				_playerFrame = 71;
+			vm.playMovie(movie.c_str());
+			if (row == 13 && vm._playerFrame == 92) {
+				vm.animate(5, 91, 90);
+				vm._playerFrame = 71;
 			}
 			if (row == 13 || row == 14)
-				say(row, row == 13 ? 14 : 12);
+				vm.say(row, row == 13 ? 14 : 12);
 		}
 	}
-	setSessionPosture(false);
-	say(17, 0, true);
-	say(17, 1, true);
-	animate(5, 90, 91);
-	_playerFrame = 92;
-	say(17, 2);
-	say(17, 3);
-	animate(5, 111, 112);
-	_playerFrame = 0;
+	setSessionPosture(vm, false);
+	vm.say(17, 0, true);
+	vm.say(17, 1, true);
+	vm.animate(5, 90, 91);
+	vm._playerFrame = 92;
+	vm.say(17, 2);
+	vm.say(17, 3);
+	vm.animate(5, 111, 112);
+	vm._playerFrame = 0;
 	for (uint i = 4; i <= 6; ++i)
-		say(17, i);
-	animate(5, 69, 70);
-	_playerFrame = 71;
-	say(17, 7);
-	say(17, 8);
-	_playerFrame = 0;
+		vm.say(17, i);
+	vm.animate(5, 69, 70);
+	vm._playerFrame = 71;
+	vm.say(17, 7);
+	vm.say(17, 8);
+	vm._playerFrame = 0;
 
-	enter(kTent, Common::Point(530, 606), 4);
+	vm.enter(kTent, kChapterOpening);
 	for (byte item : {kArmyMachete, kGrenade, kKnife, kBeltGun, kBootGun})
-		_state.items.push_back(item);
-	say(0, 0);
-	say(0, 1);
+		vm._state.items.push_back(item);
+	vm.say(0, 0);
+	vm.say(0, 1);
 }
 
-void RunawayEngine::recallEvents(bool &interrupted) {
+void Scene5010::advance(RunawayEngine &vm, bool) const {
+	if (vm._animation == 6)
+		return;
+
+	// Bennett can change posture while listening or waiting for a question.
+	if (vm._npcFrame == 0) {
+		if (vm._speaking && !vm._npc && vm._random.getRandomBit()) {
+			const uint roll = vm._random.getRandomNumber(99);
+			vm._npcFrame = roll < 50 ? 1 : (roll < 80 ? 106 : 122);
+		} else if (!vm._choices.empty() && vm._random.getRandomNumber(4) == 0) {
+			vm._npcFrame = vm._random.getRandomNumber(9) < 7 ? 122 : 69;
+			vm._npcReverse = false;
+		}
+	} else if (vm._npcFrame == 75) {
+		const bool listening = vm._speaking && !vm._npc;
+		if ((listening || !vm._choices.empty()) && vm._random.getRandomNumber(99) < (listening ? 40U : 10U)) {
+			vm._npcReverse = vm._random.getRandomNumber(9) >= (listening ? 4U : 5U);
+			vm._npcFrame = vm._npcReverse ? 74 : 94;
+		}
+	} else if (vm._npcFrame == 49 || vm._npcFrame == 121 || vm._npcFrame == 138) {
+		vm._npcFrame = 0;
+	} else if (vm._npcFrame == 102) {
+		vm._npcFrame = 75;
+	} else if (vm._npcReverse && vm._npcFrame >= 69 && vm._npcFrame <= 74) {
+		vm._npcFrame = vm._npcFrame == 69 ? 0 : vm._npcFrame - 1;
+	} else {
+		++vm._npcFrame;
+	}
+}
+
+void Scene5010::draw(RunawayEngine &vm) const {
+	// Brian's first idle pose has synchronized body and head tracks.
+	const uint body = (vm._time / RunawayEngine::kFrameTime) % 50;
+	uint head = vm._playerFrame ? vm._playerFrame : body;
+	if (vm._speaking && !vm._npc)
+		head = (vm._playerFrame ? vm._playerFrame : 50) + vm.mouthFrame();
+	vm.drawAnimation(4, body);
+	vm.drawAnimation(5, vm._animation == 5 ? vm._frame : head);
+	const bool leaning = vm._npcFrame >= 75 && vm._npcFrame <= 102;
+	const uint bennett = vm._speaking && vm._npc ? (leaning ? 75 : 50) + vm.mouthFrame() : vm._npcFrame;
+	vm.drawAnimation(6, vm._animation == 6 ? vm._frame : bennett);
+}
+
+void Scene5010::setSessionPosture(RunawayEngine &vm, bool leaning) {
+	// Finish the listening gesture before switching to a speaking pose.
+	while (vm.running() && vm._npcFrame != 0 && vm._npcFrame != 75 && !vm.poll(false))
+		vm.tick();
+	if (leaning && vm._npcFrame != 75)
+		vm.animate(6, 69, 74);
+	else if (!leaning && vm._npcFrame == 75)
+		vm.animate(6, 74, 69);
+	vm._npcFrame = leaning ? 75 : 0;
+}
+
+int Scene5010::sessionChoice(RunawayEngine &vm, const Common::Array<Choice> &options, bool &interrupted) {
+	const int answer = vm.choose(options, true, false);
+	if (!vm.running())
+		return -1;
+
+	// Cancelling a question prompts Bennett to insist on continuing.
+	if (answer < 0) {
+		setSessionPosture(vm, true);
+		vm.say(9, 10, true);
+		if (!interrupted || vm._random.getRandomNumber(3) == 0)
+			vm.say(9, 11, true);
+		interrupted = true;
+	} else {
+		const Choice &question = options[answer];
+		const bool leaning = vm._npcFrame >= 69 && vm._npcFrame <= 102 && (vm._npcFrame >= 75 || !vm._npcReverse);
+		setSessionPosture(vm, leaning && question.row != 7 && question.row != 8);
+		vm.say(question.row, question.variant, true);
+	}
+	return answer;
+}
+
+void Scene5010::recallEvents(RunawayEngine &vm, bool &interrupted) {
 	bool asked[7] = {};
 	uint song = 0;
-	while (running()) {
+	while (vm.running()) {
 		Common::Array<Choice> options;
 		for (uint row = 1; row <= 6; ++row) {
 			if ((row <= 2 && asked[row] && asked[3]) || (row == 3 && (asked[4] || asked[5])) ||
@@ -190,72 +209,72 @@ void RunawayEngine::recallEvents(bool &interrupted) {
 		if ((asked[1] || asked[2]) && (asked[4] || asked[5]))
 			options.push_back({7, song});
 		options.push_back({8, 0});
-		const int answer = sessionChoice(options, interrupted);
+		const int answer = sessionChoice(vm, options, interrupted);
 		if (answer < 0)
 			continue;
 		const uint row = options[answer].row;
 		if (row == 8) {
-			say(8, 1);
+			vm.say(8, 1);
 			break;
 		}
 		if (row == 7) {
-			say(7, song == 8 ? 3 + _random.getRandomBit() * 2 : song + 1);
+			vm.say(7, song == 8 ? 3 + vm._random.getRandomBit() * 2 : song + 1);
 			if (song < 8)
 				song += 2;
 			continue;
 		}
 		asked[row] = true;
-		say(row, 10);
+		vm.say(row, 10);
 		const Common::String movie = Common::String::format("DATAVD%u.000", row + 49);
-		playMovie(movie.c_str());
+		vm.playMovie(movie.c_str());
 		if (asked[1] && asked[2] && asked[3] && asked[4] && asked[5] && asked[6]) {
-			setSessionPosture(false);
-			say(9, 0, true);
-			say(9, 1, true);
+			setSessionPosture(vm, false);
+			vm.say(9, 0, true);
+			vm.say(9, 1, true);
 			break;
 		}
 	}
-	setSessionPosture(false);
-	say(9, 2, true);
-	say(9, 3, true);
-	animate(5, 69, 70);
-	_playerFrame = 71;
-	say(9, 4);
-	setSessionPosture(false);
-	say(9, 5, true);
-	say(9, 6);
+	setSessionPosture(vm, false);
+	vm.say(9, 2, true);
+	vm.say(9, 3, true);
+	vm.animate(5, 69, 70);
+	vm._playerFrame = 71;
+	vm.say(9, 4);
+	setSessionPosture(vm, false);
+	vm.say(9, 5, true);
+	vm.say(9, 6);
 	// The next movie opens with Brian following one of the turtles into the lake.
-	if (_restoredContent)
-		say(0, 6);
-	playMovie("DATAVD13.000");
+	if (vm._restoredContent)
+		vm.say(0, 6);
+	vm.playMovie("DATAVD13.000");
 }
 
-void RunawayEngine::finishSession() {
-	_state.items.clear();
-	enter(kSession, Common::Point(), 0);
+void Scene5010::finishSession(RunawayEngine &vm) {
+	vm._state.items.clear();
+	vm.enter(kSession, Common::Point(), 0);
 	// Two loops under Bennett's narration, with the accents timed to his gestures.
-	_audio.play(soundBank(), 5, Audio::Mixer::kMusicSoundType, _music, 153, true);
-	_audio.play(soundBank(), 6, Audio::Mixer::kMusicSoundType, _musicCue, 179, true);
-	_playerFrame = 92;
-	_npcFrame = 75;
-	say(20, 0, true);
+	vm._audio.play(vm.soundBank(), 5, Audio::Mixer::kMusicSoundType, vm._music, 153, true);
+	vm._audio.play(vm.soundBank(), 6, Audio::Mixer::kMusicSoundType, vm._musicCue, 179, true);
+	vm._playerFrame = 92;
+	vm._npcFrame = 75;
+	vm.say(20, 0, true);
 	for (uint i = 1; i <= 6; ++i) {
 		if (i == 3)
-			_audio.play(soundBank(), 7, Audio::Mixer::kMusicSoundType, _ambience[0], 204);
+			vm._audio.play(vm.soundBank(), 7, Audio::Mixer::kMusicSoundType, vm._ambience[0], 204);
 		else if (i == 5)
-			_audio.play(soundBank(), 8, Audio::Mixer::kMusicSoundType, _ambience[1], 204);
+			vm._audio.play(vm.soundBank(), 8, Audio::Mixer::kMusicSoundType, vm._ambience[1], 204);
 		else if (i == 6)
-			_audio.play(soundBank(), 9, Audio::Mixer::kMusicSoundType, _ambience[0], 204);
+			vm._audio.play(vm.soundBank(), 9, Audio::Mixer::kMusicSoundType, vm._ambience[0], 204);
 		if (i == 1 || i == 2 || i == 5)
-			animate(6, 94, 102);
+			vm.animate(6, 94, 102);
 		else
-			animate(6, 139, 187);
-		say(20, i, true);
+			vm.animate(6, 139, 187);
+		vm.say(20, i, true);
 	}
-	_playerFrame = 0;
-	playMovie("DATAVD32.000");
-	stopRoomAudio();
-	enterIroningRoom();
+	vm._playerFrame = 0;
+	vm.playMovie("DATAVD32.000");
+	vm.stopRoomAudio();
+	vm.enter(kIroningRoom);
 }
 
 } // End of namespace Runaway3

@@ -24,29 +24,72 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene1120 = {kCrack, 1280, 720, 3, "RESOURCE.A12", 0, 1, 0};
+class Scene1120 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	uint hotspotLabel(const RunawayEngine &vm, byte spot) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 || spot == 4 ? kGo : kLook; }
+	Verb nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const override;
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : 2; }
+	uint exitCaption(byte spot) const override { return spot == 1 || spot == 4 ? 1 : 0; }
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void startRoomSound(RunawayEngine &vm) const override;
+};
 
-void RunawayEngine::crackAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+static const Scene1120 kCrackScene;
+
+const Room kScene1120 = {kCrack, 1280, 720, 3, "RESOURCE.A12", 0, 1, 0, kCrackScene};
+
+void Scene1120::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kCrack, Common::Point(), 0);
+}
+
+uint Scene1120::hotspotLabel(const RunawayEngine &, byte spot) const {
+	if (spot == 4)
+		return 1;
+	return spot;
+}
+
+void Scene1120::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	if (spot == 1 || spot == 4) {
-		enterGallery();
+		vm.enter(kGallery);
 	} else if (item && spot == 2) {
-		say(5, _random.getRandomBit());
+		vm.say(5, vm._random.getRandomBit());
 	} else if (item) {
-		refuse();
+		vm.refuse();
 	} else if (verb != kLook) {
 		if (spot == 2)
-			speak(11000 + _random.getRandomNumber(3) * 10);
+			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 		else
-			speak(10000 + _random.getRandomBit() * 10);
+			vm.speak(10000 + vm._random.getRandomBit() * 10);
 	} else if (spot == 2) {
-		const uint roll = _random.getRandomNumber(99);
-		const uint variant = chapter1Variant(kSeenCrack, 3, roll < 35 ? 0 : roll < 70 ? 1 : 2);
-		playMovie("DATAVA04.000", 53, lineId(2, variant), 30, 61);
+		const uint roll = vm._random.getRandomNumber(99);
+		const uint variant = vm.chapter1Variant(kSeenCrack, 3, roll < 35 ? 0 : roll < 70 ? 1 : 2);
+		vm.playMovie("DATAVA04.000", 53, vm.lineId(2, variant), 30, 61);
 	} else {
-		playMovie("DATAVA04.000", 1, lineId(4, flags[kReadNote] && _random.getRandomNumber(99) >= 40), 25, 51);
+		vm.playMovie("DATAVA04.000", 1, vm.lineId(4, flags[kReadNote] && vm._random.getRandomNumber(99) >= 40), 25, 51);
 		flags[kReadNote] = 1;
 	}
+}
+
+Verb Scene1120::nextVerb(const RunawayEngine &vm, byte spot, Verb verb) const {
+	if (spot == 1 || spot == 4)
+		return kGo;
+	return RunawayScene::nextVerb(vm, spot, verb);
+}
+
+ItemCaption Scene1120::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	uint action = item;
+	if (spot == 2)
+		action = 1;
+	return vm._strings.caption(3, roomNumber(kCrack), spot, action);
+}
+
+void Scene1120::startRoomSound(RunawayEngine &vm) const {
+	vm._audio.play(vm.soundBank(), 40, Audio::Mixer::kSFXSoundType, vm._ambientVoice, 40, true);
 }
 
 } // End of namespace Runaway3

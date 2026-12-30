@@ -24,79 +24,127 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-const Room kScene2130 = {kBars, 1280, 720, 6, "RESOURCE.B13", 0, 1, 0};
+class Scene2130 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entrance) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool adjustWalkTarget(RunawayEngine &, Common::Point &) const override { return false; }
+	byte resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Common::Point pos) const override;
+	void performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const override;
+	Verb defaultVerb(const RunawayEngine &, byte spot) const override { return spot == 1 || spot == 4 ? kGo : kLook; }
+	uint exitDirection(const RunawayEngine &, byte spot, bool, bool &) const override { return spot == 1 ? 6 : 2; }
+	ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const override;
+	void startRoomSound(RunawayEngine &vm) const override;
+	void animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const override;
+};
 
-void RunawayEngine::drawBars() {
-	const uint frame = _animation == 4 ? _frame : 12 + (_speaking && !_npc ? mouthFrame() : 0);
-	drawAnimation(4, frame);
-	if (_animation == 4 && _frame >= 82 && _frame <= 119)
-		drawAnimation(5, _frame);
-	else if (_state.flags[kAttachedShackles])
-		drawAnimation(5, 119);
+static const Scene2130 kBarsScene;
+
+const Room kScene2130 = {kBars, 1280, 720, 6, "RESOURCE.B13", 0, 1, 0, kBarsScene};
+
+void Scene2130::enter(RunawayEngine &vm, uint) const {
+	vm.enter(kBars, Common::Point(), 0);
 }
 
-void RunawayEngine::barsAction(byte spot, Verb verb, byte item) {
-	byte *flags = _state.flags;
+void Scene2130::draw(RunawayEngine &vm) const {
+	const uint frame = vm._animation == 4 ? vm._frame : 12 + (vm._speaking && !vm._npc ? vm.mouthFrame() : 0);
+	vm.drawAnimation(4, frame);
+	if (vm._animation == 4 && vm._frame >= 82 && vm._frame <= 119)
+		vm.drawAnimation(5, vm._frame);
+	else if (vm._state.flags[kAttachedShackles])
+		vm.drawAnimation(5, 119);
+}
+
+byte Scene2130::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common::Point) const {
+	if (spot == 3 && !vm._state.flags[kAttachedShackles])
+		return 0;
+	if (spot == 6)
+		return vm._state.flags[kAttachedShackles] ? 3 : 2;
+	return spot;
+}
+
+void Scene2130::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
+	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
 		if (spot == 2 && item == kShackles) {
-			say(5, 0);
-			animate(4, 82, 119);
+			vm.say(5, 0);
+			vm.animate(4, 82, 119);
 			flags[kAttachedShackles] = 1;
-			removeItem(kShackles);
-			speak(1006000);
+			vm.removeItem(kShackles);
+			vm.speak(1006000);
 		} else if (spot == 3 && item == kIronBar) {
-			say(8, 0);
-			playMovie("DATAVB21.000");
-			enterGrille();
+			vm.say(8, 0);
+			vm.playMovie("DATAVB21.000");
+			vm.enter(kGrille);
 		} else if (spot == 2 || spot == 3) {
 			switch (item) {
-			case kMachete: say(9, 0); break;
-			case kForceps: say(10, 0); break;
-			case kWeight: say(11, 1); break;
-			case kIronBar: say(12, 0); break;
-			default: speak(1012000 + 10 * _random.getRandomNumber(3)); break;
+			case kMachete: vm.say(9, 0); break;
+			case kForceps: vm.say(10, 0); break;
+			case kWeight: vm.say(11, 1); break;
+			case kIronBar: vm.say(12, 0); break;
+			default: vm.speak(1012000 + 10 * vm._random.getRandomNumber(3)); break;
 			}
 		} else if (spot == 5 && (item == kKey || item == kForceps || item == kIronBar || item == kMachete)) {
-			say(19, 0);
+			vm.say(19, 0);
 		} else if (spot == 5) {
-			speak(1012000 + 10 * _random.getRandomNumber(3));
+			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
 		} else if (spot == 4) {
-			speak(1017000);
+			vm.speak(1017000);
 		} else if (spot == 1) {
-			say(13, 0);
+			vm.say(13, 0);
 		} else {
-			refuse();
+			vm.refuse();
 		}
 		return;
 	}
 	switch (spot) {
 	case 1:
 		if (look) {
-			say(2, _random.getRandomBit());
+			vm.say(2, vm._random.getRandomBit());
 		} else {
-			animate(4, 221, 232);
-			enterKurgan(true);
+			vm.animate(4, 221, 232);
+			vm.enter(kKurgan, kFromLadder);
 		}
 		break;
 	case 2:
 		if (!look)
-			animate(4, 191, 219);
-		say(look ? 3 : 4, _random.getRandomBit());
+			vm.animate(4, 191, 219);
+		vm.say(look ? 3 : 4, vm._random.getRandomBit());
 		break;
-	case 3: say(look ? 6 : 7, look ? _random.getRandomBit() : 0); break;
-	case 4: say(look ? 15 : 14, _random.getRandomBit()); break;
+	case 3: vm.say(look ? 6 : 7, look ? vm._random.getRandomBit() : 0); break;
+	case 4: vm.say(look ? 15 : 14, vm._random.getRandomBit()); break;
 	case 5:
 		if (look)
-			say(17, flags[kSeenBarLock] ? 2 : 0);
-		animate(4, 43, 80);
+			vm.say(17, flags[kSeenBarLock] ? 2 : 0);
+		vm.animate(4, 43, 80);
 		if (!flags[kSeenBarLock])
-			say(17, 1);
+			vm.say(17, 1);
 		else if (!look)
-			say(18, 0);
+			vm.say(18, 0);
 		flags[kSeenBarLock] = 1;
 		break;
 	}
+}
+
+ItemCaption Scene2130::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
+	const Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
+	return custom.empty() ? vm._strings.caption(3, roomNumber(kBars), spot, 30) : custom;
+}
+
+void Scene2130::startRoomSound(RunawayEngine &vm) const {
+	vm._audio.play(vm.soundBank(), 2, Audio::Mixer::kSFXSoundType, vm._ambience[0], 95, true);
+	vm._audio.play(vm.soundBank(), 3, Audio::Mixer::kSFXSoundType, vm._ambience[1], 110, true);
+}
+
+void Scene2130::animationSound(RunawayEngine &vm, uint chunk, uint frame, bool reverse) const {
+	if (reverse)
+		return;
+
+	static const AnimationCue cues[] = {
+		{4, 100, 140}
+	};
+	vm.playAnimationCue(cues, ARRAYSIZE(cues), chunk, frame);
 }
 
 } // End of namespace Runaway3
