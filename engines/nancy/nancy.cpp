@@ -173,6 +173,13 @@ Common::Error NancyEngine::saveGameState(int slot, const Common::String &desc, b
 	_saveName = desc;
 	const Common::Error result = Engine::saveGameState(slot, desc, isAutosave);
 	_saveName.clear();
+
+	if (result.getCode() == Common::kNoError) {
+		_saveNames[slot] = desc;
+	} else {
+		forgetSaveNames();
+	}
+
 	return result;
 }
 
@@ -592,21 +599,40 @@ void NancyEngine::updateCheatSheet() {
 #endif
 }
 
+// The saved games are compressed, and their names are at their ends. Nancy26
+// saves its second chances in scenes the player keeps coming back to, e.g.
+// scene 2302, where the game stopped for a while with many saved games.
+const Common::HashMap<int, Common::String> &NancyEngine::getSaveNames() const {
+	if (!_hasSaveNames) {
+		_saveNames.clear();
+		const SaveStateList saves = getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
+		for (const SaveStateDescriptor &save : saves) {
+			_saveNames[save.getSaveSlot()] = save.getDescription();
+		}
+
+		_hasSaveNames = true;
+	}
+
+	return _saveNames;
+}
+
+// The lowest slot, when several saved games have the name
 int NancyEngine::findSaveSlot(const Common::String &name) const {
-	SaveStateList saves = getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
-	for (const SaveStateDescriptor &save : saves) {
-		if (save.getSaveSlot() != getMetaEngine()->getMaximumSaveSlot() && save.getSaveSlot() != getAutosaveSlot() &&
-				save.getDescription().equalsIgnoreCase(name)) {
-			return save.getSaveSlot();
+	int slot = -1;
+	for (const auto &save : getSaveNames()) {
+		if (save._key != getMetaEngine()->getMaximumSaveSlot() && save._key != getAutosaveSlot() &&
+				save._value.equalsIgnoreCase(name) && (slot == -1 || save._key < slot)) {
+			slot = save._key;
 		}
 	}
 
-	return -1;
+	return slot;
 }
 
 int NancyEngine::findFreeSaveSlot() const {
+	const Common::HashMap<int, Common::String> &names = getSaveNames();
 	for (int i = 1; i < getMetaEngine()->getMaximumSaveSlot(); ++i) {
-		if (i != getAutosaveSlot() && !getMetaEngine()->querySaveMetaInfos(ConfMan.getActiveDomainName().c_str(), i).isValid()) {
+		if (i != getAutosaveSlot() && !names.contains(i)) {
 			return i;
 		}
 	}
@@ -861,6 +887,11 @@ Common::Error NancyEngine::run() {
 }
 
 void NancyEngine::pauseEngineIntern(bool pause) {
+	// ScummVM's menus and dialogs pause the game, and can delete saved games
+	if (pause) {
+		forgetSaveNames();
+	}
+
 	State::State *s = getStateObject(_gameFlow.curState);
 
 	if (s) {

@@ -164,6 +164,9 @@ public:
 	int findSaveSlot(const Common::String &name) const;
 	// The first slot that is neither used nor the autosave, or -1
 	int findFreeSaveSlot() const;
+	// The names of the saved games are kept once read, as reading one reads the
+	// whole saved game. Whatever removes or renames a saved game forgets them.
+	void forgetSaveNames() { _hasSaveNames = false; }
 	// Saves the game under this name, over the save that has it or in a free slot.
 	// Returns false when the game can't be saved now, or no slot is free.
 	bool saveGameByName(const Common::String &name);
@@ -295,6 +298,11 @@ private:
 	Common::String _playerCharacterDesigns[kMaxPlayerCharacters];
 
 	Common::String _saveName;
+
+	// The names of the saved games by their slots
+	const Common::HashMap<int, Common::String> &getSaveNames() const;
+	mutable Common::HashMap<int, Common::String> _saveNames;
+	mutable bool _hasSaveNames = false;
 
 #ifdef USE_IMGUI
 	CheatSheet *_cheatSheet = nullptr;

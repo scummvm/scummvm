@@ -1564,33 +1564,26 @@ static const int kSavePictureWidth = 184;
 static const int kSavePictureHeight = 124;
 
 static bool loadSavePicture(const Common::String &name, Graphics::ManagedSurface &image) {
-	const MetaEngine *metaEngine = g_nancy->getMetaEngine();
-	const Common::String target = ConfMan.getActiveDomainName();
-	const SaveStateList saves = metaEngine->listSaves(target.c_str());
-	for (const SaveStateDescriptor &save : saves) {
-		if (save.getSaveSlot() == metaEngine->getMaximumSaveSlot() || save.getSaveSlot() == g_nancy->getAutosaveSlot() ||
-				!save.getDescription().equalsIgnoreCase(name)) {
-			continue;
-		}
-
-		const SaveStateDescriptor info = metaEngine->querySaveMetaInfos(target.c_str(), save.getSaveSlot());
-		const Graphics::Surface *thumbnail = info.getThumbnail();
-		if (!thumbnail) {
-			return false;
-		}
-
-		Graphics::Surface *scaled = thumbnail->scale(kSavePictureWidth, kSavePictureHeight, true);
-		Graphics::Surface *converted = scaled->convertTo(g_nancy->_graphics->getInputPixelFormat(32));
-		GraphicsManager::copyToManaged(*converted, image);
-		converted->free();
-		delete converted;
-		scaled->free();
-		delete scaled;
-		return true;
+	const int slot = g_nancy->findSaveSlot(name);
+	if (slot == -1) {
+		warning("There is no saved game named %s", name.c_str());
+		return false;
 	}
 
-	warning("There is no saved game named %s", name.c_str());
-	return false;
+	const SaveStateDescriptor info = g_nancy->getMetaEngine()->querySaveMetaInfos(ConfMan.getActiveDomainName().c_str(), slot);
+	const Graphics::Surface *thumbnail = info.getThumbnail();
+	if (!thumbnail) {
+		return false;
+	}
+
+	Graphics::Surface *scaled = thumbnail->scale(kSavePictureWidth, kSavePictureHeight, true);
+	Graphics::Surface *converted = scaled->convertTo(g_nancy->_graphics->getInputPixelFormat(32));
+	GraphicsManager::copyToManaged(*converted, image);
+	converted->free();
+	delete converted;
+	scaled->free();
+	delete scaled;
+	return true;
 }
 
 bool loadTreeImage(const Common::String &name, const Common::String &treeName, Graphics::ManagedSurface &image) {

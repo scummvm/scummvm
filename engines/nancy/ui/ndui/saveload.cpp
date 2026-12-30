@@ -186,6 +186,7 @@ int Manager::findSaveSlot(const Common::String &name) const {
 
 bool Manager::deleteSave(const Common::String &name) {
 	const int slot = findSaveSlot(name);
+	g_nancy->forgetSaveNames();
 	return slot != -1 && g_nancy->getMetaEngine()->removeSaveState(ConfMan.getActiveDomainName().c_str(), slot);
 }
 
@@ -228,6 +229,7 @@ bool Manager::renameSave(const Common::String &oldName, const Common::String &ne
 	}
 
 	const Common::String description = newName.substr(0, 0xFF);
+	g_nancy->forgetSaveNames();
 
 	Common::OutSaveFile *out = g_system->getSavefileManager()->openForSaving(fileName);
 	if (!out) {
@@ -574,6 +576,7 @@ void Manager::onProfileLoaderAction(const Action &action) {
 	case kActionCollapse: {
 		// Deletes the profile that was named, which the player isn't anymore
 		const int slot = _pickedProfile.empty() ? -1 : findSaveSlot(_pickedProfile);
+		g_nancy->forgetSaveNames();
 		if (slot != -1 && g_nancy->getMetaEngine()->removeSaveState(ConfMan.getActiveDomainName().c_str(), slot)) {
 			_pickedProfile.clear();
 			ScriptSavedData *saved = (ScriptSavedData *)NancySceneState.getPuzzleData(ScriptSavedData::getTag());
