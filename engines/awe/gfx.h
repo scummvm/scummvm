@@ -71,6 +71,9 @@ struct Gfx {
 
 	virtual ~Gfx() {};
 
+	// Only valid after the screen has been set up
+	virtual bool isSupported() const { return true; }
+
 	virtual void init(int targetW, int targetH) {}
 	virtual void fini() {}
 
@@ -90,6 +93,8 @@ struct Gfx {
 };
 
 Gfx *GraphicsSoft_create();
+// Returns nullptr if OpenGL isn't available
+Gfx *GraphicsGL_create();
 
 } // namespace Awe
 

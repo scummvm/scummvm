@@ -70,8 +70,12 @@ SystemStubScummVM::~SystemStubScummVM() {
 
 void SystemStubScummVM::init(const DisplayMode &dm, const Graphics::PixelFormat &format) {
 	// Initialize backend
-	initGraphics(dm.width, dm.height, &format);
-	_screen = new Graphics::Screen();
+	if (dm.opengl) {
+		initGraphics3d(dm.width, dm.height);
+	} else {
+		initGraphics(dm.width, dm.height, &format);
+		_screen = new Graphics::Screen();
+	}
 
 	_screenshot = 1;
 	_dm = dm;
@@ -83,8 +87,15 @@ void SystemStubScummVM::fini() {
 }
 
 void SystemStubScummVM::prepareScreen(int &w, int &h, float ar[4]) {
-	w = _screen->w;
-	h = _screen->h;
+	if (_dm.opengl) {
+		// The window can be resized at any time
+		w = g_system->getWidth();
+		h = g_system->getHeight();
+		setAspectRatio(w, h);
+	} else {
+		w = _screen->w;
+		h = _screen->h;
+	}
 
 	ar[0] = _aspectRatio[0];
 	ar[1] = _aspectRatio[1];
@@ -93,7 +104,10 @@ void SystemStubScummVM::prepareScreen(int &w, int &h, float ar[4]) {
 }
 
 void SystemStubScummVM::updateScreen() {
-	_screen->update();
+	if (_dm.opengl)
+		g_system->updateScreen();
+	else
+		_screen->update();
 }
 
 void SystemStubScummVM::setScreenPixels(

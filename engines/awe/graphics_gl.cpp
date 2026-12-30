@@ -1,4 +1,4 @@
-/* ScummVM - Graphic Adventure AweEngine
+/* ScummVM - Graphic Adventure Engine
  *
  * ScummVM is the legal property of its developers, whose names
  * are too numerous to list here. Please refer to the COPYRIGHT
@@ -19,223 +19,66 @@
  *
  */
 
+#include "awe/graphics_gl.h"
 #include "awe/gfx.h"
+
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+
+#include "common/config-manager.h"
+#include "common/system.h"
+#include "common/textconsole.h"
+#include "graphics/renderer.h"
+#include "graphics/opengl/context.h"
 #include "awe/system_stub.h"
 
 namespace Awe {
 
-#ifdef TODO
-static struct {
-	PFNGLBINDFRAMEBUFFERPROC glBindFramebuffer;
-	PFNGLGENFRAMEBUFFERSPROC glGenFramebuffers;
-	PFNGLFRAMEBUFFERTEXTURE2DPROC glFramebufferTexture2D;
-	PFNGLCHECKFRAMEBUFFERSTATUSPROC glCheckFramebufferStatus;
-} _fptr;
+static const float WHITE[4] = { 1.f, 1.f, 1.f, 1.f };
+static const float FULL_TEXTURE[4] = { 0.f, 0.f, 1.f, 1.f };
 
-static void setupFboFuncs() {
-#ifdef _WIN32
-	_fptr.glBindFramebuffer = (PFNGLBINDFRAMEBUFFERPROC)SDL_GL_GetProcAddress("glBindFramebuffer");
-	_fptr.glGenFramebuffers = (PFNGLGENFRAMEBUFFERSPROC)SDL_GL_GetProcAddress("glGenFramebuffers");
-	_fptr.glFramebufferTexture2D = (PFNGLFRAMEBUFFERTEXTURE2DPROC)SDL_GL_GetProcAddress("glFramebufferTexture2D");
-	_fptr.glCheckFramebufferStatus = (PFNGLCHECKFRAMEBUFFERSTATUSPROC)SDL_GL_GetProcAddress("glCheckFramebufferStatus");
-#else
-	_fptr.glBindFramebuffer = glBindFramebuffer;
-	_fptr.glGenFramebuffers = glGenFramebuffers;
-	_fptr.glFramebufferTexture2D = glFramebufferTexture2D;
-	_fptr.glCheckFramebufferStatus = glCheckFramebufferStatus;
-#endif
-}
+// The first and last characters of the original 8x8 font
+static const int FONT_FIRST_CHAR = 0x20;
+static const int FONT_NUM_CHARS = 96;
 
-static GLuint kNoTextureId = (GLuint)-1;
-
-static bool hasExtension(const char *exts, const char *name) {
-	const char *p = strstr(exts, name);
-	if (p) {
-		p += strlen(name);
-		return *p == ' ' || *p == 0;
-	}
-	return false;
-}
-
-static int roundPow2(int sz) {
-	if (sz != 0 && (sz & (sz - 1)) == 0) {
-		return sz;
-	}
-	int textureSize = 1;
-	while (textureSize < sz) {
-		textureSize <<= 1;
-	}
-	return textureSize;
-}
-
-struct Texture {
-	bool _npotTex;
-	GLuint _id;
-	int _w, _h;
-	float _u, _v;
-	uint8 *_rgbData;
-	const uint8 *_raw16Data;
-	int _fmt;
-
-	void init();
-	void uploadDataCLUT(const uint8 *data, int srcPitch, int w, int h, const Color *pal);
-	void uploadDataRGB(const void *data, int srcPitch, int w, int h, int fmt, int type);
-	void draw(int w, int h);
-	void clear();
-	void readRaw16(const uint8 *src, const Color *pal, int w, int h);
-	void readFont(const uint8 *src);
-	void readRGB555(const uint16 *src, int w, int h);
-};
-
-void Texture::init() {
-	_npotTex = false;
-	_id = kNoTextureId;
-	_w = _h = 0;
-	_u = _v = 0.f;
-	_rgbData = 0;
-	_raw16Data = 0;
-	_fmt = -1;
-}
-
-static void convertTextureCLUT(const uint8 *src, const int srcPitch, int w, int h, uint8 *dst, int dstPitch, const Color *pal, bool alpha) {
-	for (int y = 0; y < h; ++y) {
-		int offset = 0;
-		for (int x = 0; x < w; ++x) {
-			const uint8 color = src[x];
-			dst[offset++] = pal[color].r;
-			dst[offset++] = pal[color].g;
-			dst[offset++] = pal[color].b;
-			if (alpha) {
-				if (color == 0) {
-					dst[offset++] = 0;
-				} else {
-					dst[offset++] = 255;
-				}
-			}
-		}
-		dst += dstPitch;
-		src += srcPitch;
-	}
-}
-
-void Texture::uploadDataCLUT(const uint8 *data, int srcPitch, int w, int h, const Color *pal) {
-	if (w != _w || h != _h) {
-		free(_rgbData);
-		_rgbData = 0;
-	}
-	int depth = 1;
-	int fmt = GL_RGB;
-	int type = GL_UNSIGNED_BYTE;
-	switch (_fmt) {
-	case FMT_CLUT:
-		depth = 3;
-		fmt = GL_RGB;
-		break;
-	case FMT_RGB:
-		depth = 3;
-		fmt = GL_RGB;
-		break;
-	case FMT_RGBA:
-		depth = 4;
-		fmt = GL_RGBA;
-		break;
-	default:
-		return;
-	}
-	const bool alpha = (_fmt == FMT_RGBA);
-	if (!_rgbData) {
-		_w = _npotTex ? w : roundPow2(w);
-		_h = _npotTex ? h : roundPow2(h);
-		_rgbData = (uint8 *)malloc(_w * _h * depth);
-		if (!_rgbData) {
-			return;
-		}
-		_u = w / (float)_w;
-		_v = h / (float)_h;
-		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+void GLTexture::upload(const void *data, int w, int h, GLenum format, GLenum type) {
+	if (!_id) {
 		glGenTextures(1, &_id);
-		glBindTexture(GL_TEXTURE_2D, _id);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, (fmt == GL_RED) ? GL_NEAREST : GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, (fmt == GL_RED) ? GL_NEAREST : GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-		convertTextureCLUT(data, srcPitch, w, h, _rgbData, _w * depth, pal, alpha);
-		glTexImage2D(GL_TEXTURE_2D, 0, fmt, _w, _h, 0, fmt, type, _rgbData);
-	} else {
-		glBindTexture(GL_TEXTURE_2D, _id);
-		convertTextureCLUT(data, srcPitch, w, h, _rgbData, _w * depth, pal, alpha);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _w, _h, fmt, type, _rgbData);
 	}
-}
-
-void Texture::uploadDataRGB(const void *data, int srcPitch, int w, int h, int fmt, int type) {
 	_w = w;
 	_h = h;
-	_u = 1.f;
-	_v = 1.f;
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	glGenTextures(1, &_id);
+
 	glBindTexture(GL_TEXTURE_2D, _id);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-	glTexImage2D(GL_TEXTURE_2D, 0, fmt, _w, _h, 0, fmt, type, data);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format, type, data);
+	glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void Texture::draw(int w, int h) {
-	if (_id != kNoTextureId) {
-		glEnable(GL_TEXTURE_2D);
-		glColor4ub(255, 255, 255, 255);
-		glBindTexture(GL_TEXTURE_2D, _id);
-		glBegin(GL_QUADS);
-		glTexCoord2f(0.f, 0.f);
-		glVertex2i(0, 0);
-		glTexCoord2f(_u, 0.f);
-		glVertex2i(w, 0);
-		glTexCoord2f(_u, _v);
-		glVertex2i(w, h);
-		glTexCoord2f(0.f, _v);
-		glVertex2i(0, h);
-		glEnd();
-		glDisable(GL_TEXTURE_2D);
-	}
-}
-
-void Texture::clear() {
-	if (_id != kNoTextureId) {
+void GLTexture::clear() {
+	if (_id) {
 		glDeleteTextures(1, &_id);
-		_id = kNoTextureId;
+		_id = 0;
 	}
-	free(_rgbData);
-	_rgbData = 0;
-	_raw16Data = 0;
 }
 
-void Texture::readRaw16(const uint8 *src, const Color *pal, int w, int h) {
-	_raw16Data = src;
-	uploadDataCLUT(_raw16Data, w, w, h, pal);
+void DrawList::clear(uint8 color) {
+	fillColor = color;
+	entries.clear();
 }
 
-void Texture::readFont(const uint8 *src) {
-	_fmt = FMT_RGBA;
-	const int W = 96 * 8 * 2;
-	const int H = 8;
-	uint8 *out = (uint8 *)calloc(1, W * H);
-	if (out) {
-		for (int i = 0; i < 96; ++i) {
-			for (int y = 0; y < 8; ++y) {
-				uint8 mask = *src++;
-				for (int x = 0; x < 8; ++x) {
-					out[y * W + i * 16 + x] = (mask >> (7 - x)) & 1;
-				}
-			}
-		}
-		Color pal[2];
-		pal[0].r = pal[0].g = pal[0].b = 0;
-		pal[1].r = pal[1].g = pal[1].b = 255;
-		uploadDataCLUT(out, W, W, H, pal);
-		free(out);
+void DrawList::append(uint8 color, int count, const Point *vertices) {
+	assert(count <= QuadStrip::MAX_VERTICES);
+
+	entries.push_back(DrawListEntry());
+	DrawListEntry &e = entries.back();
+	e.color = color;
+	e.numVertices = count;
+	for (int i = 0; i < count; ++i) {
+		e.vertices[i].x = vertices[i].x;
+		e.vertices[i].y = vertices[i].y;
 	}
 }
 
@@ -246,594 +89,458 @@ static uint16 rgb555_to_565(const uint16 color) {
 	return (r << 11) | (g << 6) | b;
 }
 
-void Texture::readRGB555(const uint16 *src, int w, int h) {
-	_rgbData = (uint8 *)malloc(w * h * sizeof(uint16));
-	if (!_rgbData) {
-		return;
-	}
-	for (int i = 0; i < w * h; ++i) {
-		((uint16 *)_rgbData)[i] = rgb555_to_565(src[i]);
-	}
-	uploadDataRGB(_rgbData, w * sizeof(uint16), w, h, GL_RGB, GL_UNSIGNED_SHORT_5_6_5);
+static void setVertex(GLVertex &vertex, float x, float y, float u, float v) {
+	vertex.x = x * 2.f / GFX_W - 1.f;
+	vertex.y = y * 2.f / GFX_H - 1.f;
+	vertex.u = u;
+	vertex.v = v;
 }
-
-struct DrawListEntry {
-	static const int NUM_VERTICES = 1024;
-
-	int color;
-	int numVertices;
-	Point vertices[NUM_VERTICES];
-};
-
-struct DrawList {
-	typedef std::vector<DrawListEntry> Entries;
-
-	int fillColor;
-	Entries entries;
-	int yOffset;
-
-	DrawList()
-		: fillColor(0), yOffset(0) {
-	}
-
-	void clear(uint8 color) {
-		fillColor = color;
-		entries.clear();
-	}
-
-	void append(uint8 color, int count, const Point *vertices) {
-		if (count <= DrawListEntry::NUM_VERTICES) {
-			DrawListEntry e;
-			e.color = color;
-			e.numVertices = count;
-			memcpy(e.vertices, vertices, count * sizeof(Point));
-			entries.push_back(e);
-		}
-	}
-};
-
-static const int SCREEN_W = 320;
-static const int SCREEN_H = 200;
-
-static const int DEFAULT_FB_W = 1280;
-static const int DEFAULT_FB_H = 800;
-
-static const int NUM_LISTS = 4;
-
-struct GraphicsGL : Graphics {
-	int _w, _h;
-	int _fbW, _fbH;
-	Color _pal[16];
-	Color *_alphaColor;
-	Texture _backgroundTex;
-	Texture _fontTex;
-	Texture _spritesTex;
-	int _spritesSizeX, _spritesSizeY;
-	GLuint _fbPage0;
-	GLuint _pageTex[NUM_LISTS];
-	DrawList _drawLists[NUM_LISTS];
-	struct {
-		int num;
-		Point pos;
-	} _sprite;
-
-	GraphicsGL();
-	virtual ~GraphicsGL() {
-	}
-
-	virtual void init(int targetW, int targetH);
-	virtual void setFont(const uint8 *src, int w, int h);
-	virtual void setPalette(const Color *colors, int count);
-	virtual void setSpriteAtlas(const uint8 *src, int w, int h, int xSize, int ySize);
-	virtual void drawSprite(int listNum, int num, const Point *pt, uint8 color);
-	virtual void drawBitmap(int listNum, const uint8 *data, int w, int h, int fmt);
-	virtual void drawPoint(int listNum, uint8 color, const Point *pt);
-	virtual void drawQuadStrip(int listNum, uint8 color, const QuadStrip *qs);
-	virtual void drawStringChar(int listNum, uint8 color, char c, const Point *pt);
-	virtual void clearBuffer(int listNum, uint8 color);
-	virtual void copyBuffer(int dstListNum, int srcListNum, int vscroll = 0);
-	virtual void drawBuffer(int listNum, SystemStub *stub);
-	virtual void drawRect(int num, uint8 color, const Point *pt, int w, int h);
-	virtual void drawBitmapOverlay(const Graphics::Surface &src, int fmt, SystemStub *stub);
-
-	void initFbo();
-	void drawVerticesFlat(int count, const Point *vertices);
-	void drawVerticesTex(int count, const Point *vertices);
-	void drawVerticesToFb(uint8 color, int count, const Point *vertices);
-};
 
 GraphicsGL::GraphicsGL() {
 	_fixUpPalette = FIXUP_PALETTE_NONE;
-	memset(_pal, 0, sizeof(_pal));
-	_alphaColor = &_pal[ALPHA_COLOR_INDEX];
-	_spritesSizeX = _spritesSizeY = 0;
-	_sprite.num = -1;
+}
+
+bool GraphicsGL::isSupported() const {
+	return OpenGLContext.framebufferObjectSupported;
 }
 
 void GraphicsGL::init(int targetW, int targetH) {
-	Graphics::init(targetW, targetH);
-	_fbW = (targetW <= 0) ? DEFAULT_FB_W : targetW;
-	_fbH = (targetH <= 0) ? DEFAULT_FB_H : targetH;
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	glEnable(GL_BLEND);
-	glDisable(GL_DEPTH_TEST);
-	glShadeModel(GL_SMOOTH);
-	const char *exts = (const char *)glGetString(GL_EXTENSIONS);
-	const bool npotTex = hasExtension(exts, "GL_ARB_texture_non_power_of_two");
-	const bool hasFbo = hasExtension(exts, "GL_ARB_framebuffer_object");
-	_backgroundTex.init();
-	_backgroundTex._npotTex = npotTex;
-	_fontTex.init();
-	_fontTex._npotTex = npotTex;
-	_spritesTex.init();
-	_spritesTex._npotTex = npotTex;
-	if (hasFbo) {
-		setupFboFuncs();
-		initFbo();
-		_fptr.glBindFramebuffer(GL_FRAMEBUFFER, 0);
-	} else {
-		error("GL_ARB_framebuffer_object is not supported");
-	}
+	Gfx::init(targetW, targetH);
+	_fbW = (targetW <= 0) ? (int)DEFAULT_FB_W : targetW;
+	_fbH = (targetH <= 0) ? (int)DEFAULT_FB_H : targetH;
+
+	initRenderer();
+	initPages();
 }
 
-void GraphicsGL::initFbo() {
-	GLint buffersCount;
-	glGetIntegerv(GL_MAX_COLOR_ATTACHMENTS, &buffersCount);
-	if (buffersCount < NUM_LISTS) {
-		error("GL_MAX_COLOR_ATTACHMENTS is %d", buffersCount);
-		return;
-	}
+void GraphicsGL::fini() {
+	_backgroundTex.clear();
+	_fontTex.clear();
+	_spritesTex.clear();
+	glDeleteFramebuffers(NUM_LISTS, _pageFbo);
+	glDeleteTextures(NUM_LISTS, _pageTex);
+	finiRenderer();
+}
 
-	_fptr.glGenFramebuffers(1, &_fbPage0);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-
+void GraphicsGL::initPages() {
+	glGenFramebuffers(NUM_LISTS, _pageFbo);
 	glGenTextures(NUM_LISTS, _pageTex);
+
 	for (int i = 0; i < NUM_LISTS; ++i) {
 		glBindTexture(GL_TEXTURE_2D, _pageTex[i]);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, _fbW, _fbH, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, _fbW, _fbH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		glBindTexture(GL_TEXTURE_2D, 0);
-		_fptr.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, _pageTex[i], 0);
-		int status = _fptr.glCheckFramebufferStatus(GL_FRAMEBUFFER);
+
+		bindPage(i);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _pageTex[i], 0);
+		const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 		if (status != GL_FRAMEBUFFER_COMPLETE) {
-			error("glCheckFramebufferStatus failed, ret %d", status);
-			return;
+			error("GraphicsGL::initPages() glCheckFramebufferStatus failed, ret %d", (int)status);
 		}
+		clearPage(0);
+		unbindPage();
 	}
+}
 
+void GraphicsGL::bindPage(int listNum) {
+	assert(listNum >= 0 && listNum < NUM_LISTS);
+
+	// The backend may use its own framebuffer for the screen, and may replace it
+	// when the window changes, so it has to be restored after drawing on a page
+	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &_screenFbo);
+	glBindFramebuffer(GL_FRAMEBUFFER, _pageFbo[listNum]);
 	glViewport(0, 0, _fbW, _fbH);
+	resetState();
+}
 
-	const float r = (float)_fbW / SCREEN_W;
-	glLineWidth(r);
-	glPointSize(r);
+void GraphicsGL::unbindPage() {
+	glBindFramebuffer(GL_FRAMEBUFFER, _screenFbo);
+}
+
+void GraphicsGL::resetState() {
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_SCISSOR_TEST);
+	glDisable(GL_BLEND);
+	// Keep the destination opaque, as pages are used as textures later on
+	glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void GraphicsGL::clearPage(uint8 color) {
+	float rgba[4];
+	getColor(color, rgba);
+	glClearColor(rgba[0], rgba[1], rgba[2], 1.f);
+	glClear(GL_COLOR_BUFFER_BIT);
+}
+
+void GraphicsGL::getColor(uint8 color, float rgba[4]) const {
+	const bool transparent = (color == COL_ALPHA);
+	if (transparent) {
+		color = ALPHA_COLOR_INDEX;
+	}
+	assert(color < 16);
+	rgba[0] = _pal[color].r / 255.f;
+	rgba[1] = _pal[color].g / 255.f;
+	rgba[2] = _pal[color].b / 255.f;
+	rgba[3] = transparent ? 192 / 255.f : 1.f;
 }
 
 void GraphicsGL::setFont(const uint8 *src, int w, int h) {
-	if (src == 0) {
-		_fontTex.readFont(_font);
-	} else {
-		_fontTex.uploadDataRGB(src, w * 4, w, h, GL_RGBA, GL_UNSIGNED_BYTE);
+	_hasBitmapFont = (src != nullptr);
+	if (_hasBitmapFont) {
+		_fontTex.upload(src, w, h, GL_RGBA, GL_UNSIGNED_BYTE);
+		return;
 	}
-}
 
-void GraphicsGL::setPalette(const Color *colors, int n) {
-	assert(n <= 16);
-	for (int i = 0; i < n; ++i) {
-		_pal[i] = colors[i];
-	}
-	if (_fixUpPalette == FIXUP_PALETTE_REDRAW) {
-		for (int i = 0; i < NUM_LISTS; ++i) {
-			_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-			glDrawBuffer(GL_COLOR_ATTACHMENT0 + i);
-
-			glMatrixMode(GL_PROJECTION);
-			glLoadIdentity();
-			glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-			const int color = _drawLists[i].fillColor;
-			if (color != COL_BMP) {
-				assert(color < 16);
-				glClearColor(_pal[color].r / 255.f, _pal[color].g / 255.f, _pal[color].b / 255.f, 1.f);
-				glClear(GL_COLOR_BUFFER_BIT);
-			}
-
-			glScalef((float)_fbW / SCREEN_W, (float)_fbH / SCREEN_H, 1);
-
-			DrawList::Entries::const_iterator it = _drawLists[i].entries.begin();
-			for (; it != _drawLists[i].entries.end(); ++it) {
-				DrawListEntry e = *it;
-				if (e.color < 16) {
-					glColor4ub(_pal[e.color].r, _pal[e.color].g, _pal[e.color].b, 255);
-					drawVerticesFlat(e.numVertices, e.vertices);
-				} else if (e.color == COL_ALPHA) {
-					glColor4ub(_alphaColor->r, _alphaColor->g, _alphaColor->b, 192);
-					drawVerticesFlat(e.numVertices, e.vertices);
+	// Leave an empty cell between characters, so that filtering doesn't mix them
+	const int fontW = FONT_NUM_CHARS * 16;
+	const int fontH = 8;
+	Common::Array<uint8> out(fontW * fontH * 4, 0);
+	const uint8 *ft = FONT;
+	for (int i = 0; i < FONT_NUM_CHARS; ++i) {
+		for (int y = 0; y < 8; ++y) {
+			const uint8 mask = *ft++;
+			for (int x = 0; x < 8; ++x) {
+				if (mask & (1 << (7 - x))) {
+					memset(&out[(y * fontW + i * 16 + x) * 4], 255, 4);
 				}
 			}
-
-			glLoadIdentity();
-			glScalef(1., 1., 1.);
 		}
+	}
+	_fontTex.upload(out.data(), fontW, fontH, GL_RGBA, GL_UNSIGNED_BYTE);
+}
+
+void GraphicsGL::setPalette(const Color *colors, int count) {
+	assert(count <= 16);
+	for (int i = 0; i < count; ++i) {
+		_pal[i].r = colors[i].r;
+		_pal[i].g = colors[i].g;
+		_pal[i].b = colors[i].b;
+	}
+
+	if (_fixUpPalette != FIXUP_PALETTE_REDRAW) {
+		return;
+	}
+
+	for (int i = 0; i < NUM_LISTS; ++i) {
+		const DrawList &list = _drawLists[i];
+		bindPage(i);
+		if (list.fillColor != COL_BMP) {
+			clearPage(list.fillColor);
+		}
+		for (uint j = 0; j < list.entries.size(); ++j) {
+			const DrawListEntry &e = list.entries[j];
+			if (e.color != COL_PAGE) {
+				drawVertices(i, e.color, e.numVertices, e.vertices);
+			}
+		}
+		unbindPage();
 	}
 }
 
 void GraphicsGL::setSpriteAtlas(const uint8 *src, int w, int h, int xSize, int ySize) {
-	_spritesTex.uploadDataRGB(src, w * 4, w, h, GL_RGBA, GL_UNSIGNED_BYTE);
+	_spritesTex.upload(src, w, h, GL_RGBA, GL_UNSIGNED_BYTE);
 	_spritesSizeX = xSize;
 	_spritesSizeY = ySize;
 }
 
-static void drawTexQuad(const int *pos, const float *uv, GLuint tex) {
-	glEnable(GL_TEXTURE_2D);
-	glBindTexture(GL_TEXTURE_2D, tex);
-	glBegin(GL_QUADS);
-	glTexCoord2f(uv[0], uv[1]);
-	glVertex2i(pos[0], pos[1]);
-	glTexCoord2f(uv[2], uv[1]);
-	glVertex2i(pos[2], pos[1]);
-	glTexCoord2f(uv[2], uv[3]);
-	glVertex2i(pos[2], pos[3]);
-	glTexCoord2f(uv[0], uv[3]);
-	glVertex2i(pos[0], pos[3]);
-	glEnd();
-	glDisable(GL_TEXTURE_2D);
-}
-
-static void drawSpriteHelper(const Point *pt, int num, int xSize, int ySize, int texId) {
-	const int wSize = 18;
-	const int hSize = 18;
-	const int pos[4] = {
-		pt->x, pt->y,
-		pt->x + wSize, pt->y + hSize
-	};
-	int u = num % xSize;
-	int v = num / ySize;
-	const float uv[4] = {
-		u * 1.f / xSize, v * 1.f / ySize,
-		(u + 1) * 1.f / xSize, (v + 1) * 1.f / ySize
-	};
-	glColor4ub(255, 255, 255, 255);
-	drawTexQuad(pos, uv, texId);
-}
-
 void GraphicsGL::drawSprite(int listNum, int num, const Point *pt, uint8 color) {
-	assert(listNum < NUM_LISTS);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
+	if (!_spritesTex._id) {
+		return;
+	}
 
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	glScalef((float)_fbW / SCREEN_W, (float)_fbH / SCREEN_H, 1);
-
-	drawSpriteHelper(pt, num, _spritesSizeX, _spritesSizeY, _spritesTex._id);
-
-	glLoadIdentity();
-	glScalef(1., 1., 1.);
+	const int u = num % _spritesSizeX;
+	const int v = num / _spritesSizeX;
+	const float uv[4] = {
+		(float)u / _spritesSizeX, (float)v / _spritesSizeY,
+		(float)(u + 1) / _spritesSizeX, (float)(v + 1) / _spritesSizeY
+	};
+	bindPage(listNum);
+	drawQuad(pt->x, pt->y, 18, 18, uv, WHITE, _spritesTex._id, true);
+	unbindPage();
 }
 
 void GraphicsGL::drawBitmap(int listNum, const uint8 *data, int w, int h, int fmt) {
-	_backgroundTex._fmt = fmt;
 	switch (fmt) {
-	case FMT_CLUT:
-		_backgroundTex.readRaw16(data, _pal, w, h);
-		break;
-	case FMT_RGB:
-		_backgroundTex.clear();
-		_backgroundTex.uploadDataRGB(data, w * 3, w, h, GL_RGB, GL_UNSIGNED_BYTE);
-		break;
-	case FMT_RGB555:
-		_backgroundTex.clear();
-		_backgroundTex.readRGB555((const uint16 *)data, w, h);
-		break;
-	default:
+	case FMT_CLUT: {
+		Common::Array<uint8> rgb(w * h * 3);
+		for (int i = 0; i < w * h; ++i) {
+			const Color &c = _pal[data[i] & 15];
+			rgb[i * 3] = c.r;
+			rgb[i * 3 + 1] = c.g;
+			rgb[i * 3 + 2] = c.b;
+		}
+		_backgroundTex.upload(rgb.data(), w, h, GL_RGB, GL_UNSIGNED_BYTE);
 		break;
 	}
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
+	case FMT_RGB:
+		_backgroundTex.upload(data, w, h, GL_RGB, GL_UNSIGNED_BYTE);
+		break;
+	case FMT_RGB555: {
+		Common::Array<uint16> rgb565(w * h);
+		for (int i = 0; i < w * h; ++i) {
+			rgb565[i] = rgb555_to_565(((const uint16 *)data)[i]);
+		}
+		_backgroundTex.upload(rgb565.data(), w, h, GL_RGB, GL_UNSIGNED_SHORT_5_6_5);
+		break;
+	}
+	default:
+		warning("GraphicsGL::drawBitmap() unhandled fmt %d w %d h %d", fmt, w, h);
+		return;
+	}
 
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	_backgroundTex.draw(_fbW, _fbH);
+	bindPage(listNum);
+	drawQuad(0, 0, GFX_W, GFX_H, FULL_TEXTURE, WHITE, _backgroundTex._id, false);
+	unbindPage();
 
 	_drawLists[listNum].clear(COL_BMP);
 }
 
-void GraphicsGL::drawVerticesToFb(uint8 color, int count, const Point *vertices) {
-	glScalef((float)_fbW / SCREEN_W, (float)_fbH / SCREEN_H, 1);
-
-	if (color == COL_PAGE) {
-		glEnable(GL_TEXTURE_2D);
-		glBindTexture(GL_TEXTURE_2D, _pageTex[0]);
-		glColor4f(1., 1., 1., 1.);
-		drawVerticesTex(count, vertices);
-		glDisable(GL_TEXTURE_2D);
-	} else {
-		if (color == COL_ALPHA) {
-			glColor4ub(_alphaColor->r, _alphaColor->g, _alphaColor->b, 192);
-		} else {
-			assert(color < 16);
-			glColor4ub(_pal[color].r, _pal[color].g, _pal[color].b, 255);
-		}
-		drawVerticesFlat(count, vertices);
-	}
-
-	glLoadIdentity();
-	glScalef(1., 1., 1.);
-}
-
 void GraphicsGL::drawPoint(int listNum, uint8 color, const Point *pt) {
-	assert(listNum < NUM_LISTS);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
+	bindPage(listNum);
+	drawVertices(listNum, color, 1, pt);
+	unbindPage();
 
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	drawVerticesToFb(color, 1, pt);
 	if (_fixUpPalette != FIXUP_PALETTE_NONE) {
 		_drawLists[listNum].append(color, 1, pt);
 	}
 }
 
 void GraphicsGL::drawQuadStrip(int listNum, uint8 color, const QuadStrip *qs) {
-	assert(listNum < NUM_LISTS);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
+	bindPage(listNum);
+	drawVertices(listNum, color, qs->numVertices, qs->vertices);
+	unbindPage();
 
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	drawVerticesToFb(color, qs->numVertices, qs->vertices);
 	if (_fixUpPalette != FIXUP_PALETTE_NONE) {
 		_drawLists[listNum].append(color, qs->numVertices, qs->vertices);
 	}
 }
 
 void GraphicsGL::drawStringChar(int listNum, uint8 color, char c, const Point *pt) {
-	assert(listNum < NUM_LISTS);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
+	const uint8 chr = (uint8)c;
+	float uv[4];
+	int x = pt->x;
 
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	glScalef((float)_fbW / SCREEN_W, (float)_fbH / SCREEN_H, 1);
-
-	glColor4ub(_pal[color].r, _pal[color].g, _pal[color].b, 255);
-	if (_fontTex._h == 8) {
-		const int pos[4] = {
-			pt->x, pt->y,
-			pt->x + 8, pt->y + 8
-		};
-		const float uv[4] = {
-			(c - 0x20) * 16.f / _fontTex._w, 0.f,
-			(c - 0x20) * 16.f / _fontTex._w + 1 * 8.f / _fontTex._w, 1.f
-		};
-		drawTexQuad(pos, uv, _fontTex._id);
+	if (_hasBitmapFont) {
+		// 16x16 characters
+		uv[0] = (chr % 16) / 16.f;
+		uv[1] = (chr / 16) / 16.f;
+		uv[2] = uv[0] + 1 / 16.f;
+		uv[3] = uv[1] + 1 / 16.f;
+		x -= 8;
 	} else {
-		const int pos[4] = {
-			pt->x - 8, pt->y,
-			pt->x, pt->y + 8
-		};
-		float uv[4];
-		uv[0] = (c % 16) * 16 / 256.f;
-		uv[2] = uv[0] + 16 / 256.f;
-		uv[1] = (c / 16) * 16 / 256.f;
-		uv[3] = uv[1] + 16 / 256.f;
-		drawTexQuad(pos, uv, _fontTex._id);
+		if (chr < FONT_FIRST_CHAR || chr >= FONT_FIRST_CHAR + FONT_NUM_CHARS) {
+			return;
+		}
+		uv[0] = (float)(chr - FONT_FIRST_CHAR) / FONT_NUM_CHARS;
+		uv[1] = 0.f;
+		uv[2] = uv[0] + .5f / FONT_NUM_CHARS;
+		uv[3] = 1.f;
 	}
 
-	glLoadIdentity();
-	glScalef(1., 1., 1.);
+	float rgba[4];
+	getColor(color, rgba);
+	bindPage(listNum);
+	drawQuad(x, pt->y, 8, 8, uv, rgba, _fontTex._id, true);
+	unbindPage();
 }
 
-void GraphicsGL::drawVerticesFlat(int count, const Point *vertices) {
-	switch (count) {
-	case 1:
-		glBegin(GL_POINTS);
-		glVertex2i(vertices[0].x, vertices[0].y);
-		glEnd();
-		break;
-	case 2:
-		glBegin(GL_LINES);
-		if (vertices[1].x > vertices[0].x) {
-			glVertex2i(vertices[0].x, vertices[0].y);
-			glVertex2i(vertices[1].x + 1, vertices[1].y);
-		} else {
-			glVertex2i(vertices[1].x, vertices[1].y);
-			glVertex2i(vertices[0].x + 1, vertices[0].y);
-		}
-		glEnd();
-		break;
-	default:
-		glBegin(GL_QUAD_STRIP);
-		for (int i = 0; i < count / 2; ++i) {
-			const int j = count - 1 - i;
-			if (vertices[j].x > vertices[i].x) {
-				glVertex2i(vertices[i].x, vertices[i].y);
-				glVertex2i(vertices[j].x + 1, vertices[j].y);
-			} else {
-				glVertex2i(vertices[j].x, vertices[j].y);
-				glVertex2i(vertices[i].x + 1, vertices[i].y);
-			}
-		}
-		glEnd();
-		break;
-	}
-}
-
-void GraphicsGL::drawVerticesTex(int count, const Point *vertices) {
-	if (count < 4) {
-		warning("Invalid vertices count for drawing mode 0x11", count);
+void GraphicsGL::drawVertices(int listNum, uint8 color, int count, const Point *vertices) {
+	if (count <= 0) {
 		return;
 	}
-	glBegin(GL_QUAD_STRIP);
-	for (int i = 0; i < count / 2; ++i) {
-		const int j = count - 1 - i;
-		if (vertices[j].x > vertices[i].y) {
-			glTexCoord2f(vertices[i].x / 320., vertices[i].y / 200.);
-			glVertex2i(vertices[i].x, vertices[i].y);
-			glTexCoord2f((vertices[j].x + 1) / 320., vertices[j].y / 200.);
-			glVertex2i((vertices[j].x + 1), vertices[j].y);
-		} else {
-			glTexCoord2f(vertices[j].x / 320., vertices[j].y / 200.);
-			glVertex2i(vertices[j].x, vertices[j].y);
-			glTexCoord2f((vertices[i].x + 1) / 320., vertices[i].y / 200.);
-			glVertex2i((vertices[i].x + 1), vertices[i].y);
+	assert(count <= QuadStrip::MAX_VERTICES);
+
+	float rgba[4] = { 1.f, 1.f, 1.f, 1.f };
+	GLuint texture = 0;
+	if (color == COL_PAGE) {
+		if (listNum == 0) {
+			// Page 0 can't be copied over itself
+			return;
+		}
+		if (count < 4) {
+			warning("GraphicsGL::drawVertices() invalid vertices count %d for drawing mode 0x11", count);
+			return;
+		}
+		texture = _pageTex[0];
+	} else {
+		getColor(color, rgba);
+	}
+
+	GLVertex strip[QuadStrip::MAX_VERTICES];
+	int stripSize = 0;
+
+	// OpenGL ES 2 has no quad strips, and may not support wide points and lines,
+	// so everything is drawn with triangle strips
+	if (count == 1) {
+		const float x = vertices[0].x;
+		const float y = vertices[0].y;
+		setVertex(strip[0], x - .5f, y - .5f, 0.f, 0.f);
+		setVertex(strip[1], x + .5f, y - .5f, 0.f, 0.f);
+		setVertex(strip[2], x - .5f, y + .5f, 0.f, 0.f);
+		setVertex(strip[3], x + .5f, y + .5f, 0.f, 0.f);
+		stripSize = 4;
+	} else if (count == 2) {
+		const int left = (vertices[1].x > vertices[0].x) ? 0 : 1;
+		const float x1 = vertices[left].x;
+		const float y1 = vertices[left].y;
+		const float x2 = vertices[1 - left].x + 1;
+		const float y2 = vertices[1 - left].y;
+		// Lines are widened along the axis they advance the least on
+		const bool horizontal = (x2 - x1) >= ABS(y2 - y1);
+		const float dx = horizontal ? 0.f : .5f;
+		const float dy = horizontal ? .5f : 0.f;
+		setVertex(strip[0], x1 - dx, y1 - dy, 0.f, 0.f);
+		setVertex(strip[1], x1 + dx, y1 + dy, 0.f, 0.f);
+		setVertex(strip[2], x2 - dx, y2 - dy, 0.f, 0.f);
+		setVertex(strip[3], x2 + dx, y2 + dy, 0.f, 0.f);
+		stripSize = 4;
+	} else {
+		// The first half of the vertices is one side of the shape, going down,
+		// and the second half is the other side, going up
+		for (int i = 0; i < count / 2; ++i) {
+			const Point *l = &vertices[i];
+			const Point *r = &vertices[count - 1 - i];
+			if (r->x <= l->x) {
+				SWAP(l, r);
+			}
+			const float rx = r->x + 1;
+			setVertex(strip[stripSize++], l->x, l->y, (float)l->x / GFX_W, (float)l->y / GFX_H);
+			setVertex(strip[stripSize++], rx, r->y, rx / GFX_W, (float)r->y / GFX_H);
 		}
 	}
-	glEnd();
+
+	if (color == COL_ALPHA) {
+		glEnable(GL_BLEND);
+	} else {
+		glDisable(GL_BLEND);
+	}
+	drawStrip(strip, stripSize, rgba, texture);
+}
+
+void GraphicsGL::drawQuad(float x, float y, float w, float h, const float uv[4], const float rgba[4], GLuint texture, bool blend) {
+	GLVertex strip[4];
+	setVertex(strip[0], x, y, uv[0], uv[1]);
+	setVertex(strip[1], x + w, y, uv[2], uv[1]);
+	setVertex(strip[2], x, y + h, uv[0], uv[3]);
+	setVertex(strip[3], x + w, y + h, uv[2], uv[3]);
+
+	if (blend) {
+		glEnable(GL_BLEND);
+	} else {
+		glDisable(GL_BLEND);
+	}
+	drawStrip(strip, 4, rgba, texture);
+}
+
+void GraphicsGL::fillRect(int x, int y, int w, int h, const float rgba[4]) {
+	drawQuad(x, y, w, h, FULL_TEXTURE, rgba, 0, false);
 }
 
 void GraphicsGL::clearBuffer(int listNum, uint8 color) {
-	assert(listNum < NUM_LISTS);
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + listNum);
-
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	assert(color < 16);
-	glClearColor(_pal[color].r / 255.f, _pal[color].g / 255.f, _pal[color].b / 255.f, 1.f);
-	glClear(GL_COLOR_BUFFER_BIT);
+	bindPage(listNum);
+	clearPage(color);
+	unbindPage();
 
 	_drawLists[listNum].clear(color);
 }
 
-static void drawTextureFb(GLuint tex, int w, int h, int vscroll) {
-	glColor4ub(255, 255, 255, 255);
-	const int pos[] = {
-		0, vscroll,
-		w, h + vscroll
-	};
-	const float uv[] = {
-		0., 0.,
-		1., 1.
-	};
-	drawTexQuad(pos, uv, tex);
-}
-
 void GraphicsGL::copyBuffer(int dstListNum, int srcListNum, int vscroll) {
-	assert(dstListNum < NUM_LISTS && srcListNum < NUM_LISTS);
+	assert(srcListNum >= 0 && srcListNum < NUM_LISTS);
+	if (dstListNum == srcListNum) {
+		return;
+	}
 
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, _fbPage0);
-	glDrawBuffer(GL_COLOR_ATTACHMENT0 + dstListNum);
-
-	glViewport(0, 0, _fbW, _fbH);
-
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _fbW, 0, _fbH, 0, 1);
-
-	const int yoffset = vscroll * _fbH / (SCREEN_H - 1);
-	drawTextureFb(_pageTex[srcListNum], _fbW, _fbH, yoffset);
+	const float yOffset = (float)vscroll * GFX_H / (GFX_H - 1);
+	bindPage(dstListNum);
+	drawQuad(0, yOffset, GFX_W, GFX_H, FULL_TEXTURE, WHITE, _pageTex[srcListNum], false);
+	unbindPage();
 
 	_drawLists[dstListNum] = _drawLists[srcListNum];
-	_drawLists[dstListNum].yOffset = vscroll;
-}
-
-static void dumpPalette(const Color *pal) {
-	static const int SZ = 32;
-	int x2, x1 = 0;
-	for (int i = 0; i < 16; ++i) {
-		x2 = x1 + SZ;
-		glColor4ub(pal[i].r, pal[i].g, pal[i].b, 255);
-		glBegin(GL_QUADS);
-		glVertex2i(x1, 0);
-		glVertex2i(x2, 0);
-		glVertex2i(x2, SZ);
-		glVertex2i(x1, SZ);
-		glEnd();
-		x1 = x2;
-	}
 }
 
 void GraphicsGL::drawBuffer(int listNum, SystemStub *stub) {
-	assert(listNum < NUM_LISTS);
+	assert(listNum >= 0 && listNum < NUM_LISTS);
 
-	_fptr.glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
+	int w, h;
 	float ar[4];
-	stub->prepareScreen(_w, _h, ar);
+	stub->prepareScreen(w, h, ar);
 
-	glViewport(0, 0, _w, _h);
-
-	glClearColor(0., 0., 0., 1.);
+	resetState();
+	glViewport(0, 0, w, h);
+	glClearColor(0.f, 0.f, 0.f, 1.f);
 	glClear(GL_COLOR_BUFFER_BIT);
+	glViewport((int)(ar[0] * w), (int)(ar[1] * h), (int)(ar[2] * w), (int)(ar[3] * h));
 
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	glOrtho(0, _w, _h, 0, 0, 1);
+	// Pages have their first line at the bottom, while the screen has it at the top
+	static const float FLIPPED_TEXTURE[4] = { 0.f, 1.f, 1.f, 0.f };
+	drawQuad(0, 0, GFX_W, GFX_H, FLIPPED_TEXTURE, WHITE, _pageTex[listNum], false);
 
-	glPushMatrix();
-	glTranslatef(ar[0] * _w, ar[1] * _h, 0.);
-	glScalef(ar[2], ar[3], 1.);
-
-	drawTextureFb(_pageTex[listNum], _w, _h, 0);
-	if (0) {
-		glDisable(GL_TEXTURE_2D);
-		dumpPalette(_pal);
-	}
-
-	glPopMatrix();
 	stub->updateScreen();
 }
 
-void GraphicsGL::drawRect(int num, uint8 color, const Point *pt, int w, int h) {
+void GraphicsGL::drawRect(int listNum, uint8 color, const Point *pt, int w, int h) {
+	float rgba[4];
+	getColor(color, rgba);
 
-	// ignore 'num' target framebuffer as this is only used for the title screen with the 3DO version
-	assert(color < 16);
-	glColor4ub(_pal[color].r, _pal[color].g, _pal[color].b, 255);
-
-	glScalef((float)_fbW / SCREEN_W, (float)_fbH / SCREEN_H, 1);
-	const int x1 = pt->x;
-	const int y1 = pt->y;
-	const int x2 = x1 + w - 1;
-	const int y2 = y1 + h - 1;
-	glBegin(GL_LINES);
+	bindPage(listNum);
 	// horizontal
-	glVertex2i(x1, y1);
-	glVertex2i(x2, y1);
-	glVertex2i(x1, y2);
-	glVertex2i(x2, y2);
+	fillRect(pt->x, pt->y, w, 1, rgba);
+	fillRect(pt->x, pt->y + h - 1, w, 1, rgba);
 	// vertical
-	glVertex2i(x1, y1);
-	glVertex2i(x1, y2);
-	glVertex2i(x2, y1);
-	glVertex2i(x2, y2);
-	glEnd();
+	fillRect(pt->x, pt->y, 1, h, rgba);
+	fillRect(pt->x + w - 1, pt->y, 1, h, rgba);
+	unbindPage();
 }
 
 void GraphicsGL::drawBitmapOverlay(const Graphics::Surface &src, int fmt, SystemStub *stub) {
-	if (fmt == FMT_RGB555) {
-	}
+	// Only used by the 3DO version
+	warning("STUB: GraphicsGL::drawBitmapOverlay()");
 }
 
-Graphics *GraphicsGL_create() {
-	return new GraphicsGL();
-}
-
+Gfx *GraphicsGL_create() {
+	const uint32 available = Graphics::Renderer::getAvailableTypes() & (
+#ifdef USE_OPENGL_GAME
+		Graphics::kRendererTypeOpenGL |
 #endif
+#ifdef USE_OPENGL_SHADERS
+		Graphics::kRendererTypeOpenGLShaders |
+#endif
+		0);
+	if (!available) {
+		return nullptr;
+	}
+
+	const Graphics::RendererType desired = Graphics::Renderer::parseTypeCode(ConfMan.get("renderer"));
+	const Graphics::RendererType type = Graphics::Renderer::getBestMatchingType(desired, available);
+
+#ifdef USE_OPENGL_SHADERS
+	if (type == Graphics::kRendererTypeOpenGLShaders) {
+		return GraphicsGLShaders_create();
+	}
+#endif
+#ifdef USE_OPENGL_GAME
+	if (type == Graphics::kRendererTypeOpenGL) {
+		return GraphicsGLClassic_create();
+	}
+#endif
+	return nullptr;
+}
 
 } // namespace Awe
+
+#else
+
+namespace Awe {
+
+Gfx *GraphicsGL_create() {
+	return nullptr;
+}
+
+} // namespace Awe
+
+#endif

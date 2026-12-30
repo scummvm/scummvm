@@ -7,6 +7,8 @@ MODULE_OBJS = \
 	bitmap.o \
 	engine.o \
 	graphics_gl.o \
+	graphics_gl_classic.o \
+	graphics_gl_shaders.o \
 	graphics_soft.o \
 	pak.o \
 	resource.o \

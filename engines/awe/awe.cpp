@@ -23,6 +23,7 @@
 #include "common/config-manager.h"
 #include "common/rendermode.h"
 #include "common/stream.h"
+#include "common/translation.h"
 #include "awe/awe.h"
 #include "awe/engine.h"
 #include "awe/gfx.h"
@@ -58,6 +59,10 @@ static const struct {
 };
 */
 
+// Initial window size when using OpenGL
+static const int GL_WINDOW_W = 1280;
+static const int GL_WINDOW_H = 800;
+
 static Gfx *createGraphics(int type) {
 	switch (type) {
 	case GRAPHICS_ORIGINAL:
@@ -69,12 +74,7 @@ static Gfx *createGraphics(int type) {
 	}
 	case GRAPHICS_GL:
 		debugC(kDebugInfo, "Using GL graphics");
-#ifdef USE_GL
 		return GraphicsGL_create();
-#else
-		break;
-#endif
-
 	default:
 		break;
 
@@ -104,7 +104,8 @@ AweEngine::~AweEngine() {
 }
 
 bool AweEngine::hasFeature(EngineFeature f) const {
-	return f == kSupportsReturnToLauncher;
+	return f == kSupportsReturnToLauncher ||
+		(f == kSupportsArbitraryResolutions && getGraphicsType(getDataType()) == GRAPHICS_GL);
 }
 
 void AweEngine::pauseEngineIntern(bool pause) {
@@ -151,14 +152,21 @@ Common::Error AweEngine::run() {
 		dm.opengl = (graphicsType == GRAPHICS_GL);
 	}
 
+	if (dm.opengl) {
+		dm.width = GL_WINDOW_W;
+		dm.height = GL_WINDOW_H;
+	}
+
 	if (graphicsType != GRAPHICS_GL && dataType == DT_3DO) {
 		graphicsType = GRAPHICS_SOFTWARE;
 	}
 
 	Gfx *graphics = createGraphics(graphicsType);
 
-	if (!graphics)
-		error("The Anniversary versions graphics is not currently supported");
+	if (!graphics) {
+		delete e;
+		return Common::Error(Common::kUnknownError, _s("This game requires OpenGL, which is not supported on your system"));
+	}
 
 	if (graphicsType != GRAPHICS_GL && dataType == DT_3DO) {
 		// TODO: Select the best pixel format at runtime
@@ -192,6 +200,14 @@ Common::Error AweEngine::run() {
 		dataType == DT_20TH_EDITION
 	);
 	stub->init(dm, graphics->_format);
+
+	if (!graphics->isSupported()) {
+		delete e;
+		stub->fini();
+		delete stub;
+		delete graphics;
+		return Common::Error(Common::kUnknownError, _s("This game requires OpenGL Framebuffer Objects, which are not supported on your system"));
+	}
 
 	_sound = &snd;
 	e->setSystemStub(stub, graphics);
