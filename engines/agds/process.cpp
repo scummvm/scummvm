@@ -181,13 +181,26 @@ void Process::setupAnimation(const AnimationPtr &animation) {
 		_engine->setGlobal(_phaseVar, 0);
 }
 
-void Process::removeProcessAnimation() {
-	if (_processAnimation) {
-		auto *screen = _engine->getCurrentScreen();
-		if (screen)
-			screen->remove(_processAnimation);
-		_processAnimation = nullptr;
+void Process::addProcessAnimation(const AnimationPtr &animation) {
+	auto *screen = _engine->getCurrentScreen();
+	// forget the ones which have already ended
+	for (uint i = 0; i < _animations.size();) {
+		if (screen->contains(_animations[i]))
+			++i;
+		else
+			_animations.remove_at(i);
 	}
+	screen->add(animation);
+	_animations.push_back(animation);
+}
+
+void Process::removeProcessAnimations() {
+	auto *screen = _engine->getCurrentScreen();
+	if (screen) {
+		for (const auto &animation : _animations)
+			screen->remove(animation);
+	}
+	_animations.clear();
 }
 
 void Process::activate() {
@@ -222,6 +235,7 @@ void Process::done() {
 	if (_status != kStatusDone) {
 		debug("done");
 		_status = kStatusDone;
+		removeProcessAnimations();
 		if (!_stack.empty())
 			warning("process %s finished with non-empty stack", getName().c_str());
 	}

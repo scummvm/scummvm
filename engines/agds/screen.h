@@ -160,7 +160,8 @@ public:
 
 	bool add(ObjectPtr object);
 	void add(AnimationPtr animation);
-	bool remove(const AnimationPtr &animation);
+	bool contains(const AnimationPtr &animation) const;
+	void remove(const AnimationPtr &animation);
 
 	void update(const ObjectPtr &object);
 

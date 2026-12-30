@@ -318,7 +318,6 @@ void AGDSEngine::removeScreenObject(const ObjectPtr &object) {
 
 	const Common::String &name = object->getName();
 	while (ProcessPtr process = findProcess(name)) {
-		process->removeProcessAnimation();
 		process->done();
 		_soundManager.stopAllFrom(process.get());
 	}

@@ -174,19 +174,21 @@ void Screen::add(AnimationPtr animation) {
 		warning("Screen: skipping null animation");
 }
 
-bool Screen::remove(const AnimationPtr &animation) {
-	if (!animation)
-		return false;
-
-	bool removed = false;
+bool Screen::contains(const AnimationPtr &animation) const {
 	for (auto i = _animations.begin(); i != _animations.end(); ++i) {
-		if (i->animation == animation) {
+		if (i->animation == animation && !i->removed)
+			return true;
+	}
+	return false;
+}
+
+void Screen::remove(const AnimationPtr &animation) {
+	for (auto i = _animations.begin(); i != _animations.end(); ++i) {
+		if (i->animation == animation && !i->removed) {
 			debug("removing animation %s:%s", animation->process().c_str(), animation->phaseVar().c_str());
 			i->removed = true;
-			removed = true;
 		}
 	}
-	return removed;
 }
 
 ObjectPtr Screen::find(const Common::String &name) {

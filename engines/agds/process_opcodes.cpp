@@ -156,13 +156,8 @@ void Process::loadAnimation() {
 	debug("loadAnimation %s (phase: %s) %s", name.c_str(), _phaseVar.c_str(), _phaseVarControlled ? "(phase-var)" : "");
 	auto animation = _engine->loadAnimation(name);
 	if (animation) {
-		if (animation == _processAnimation) {
-			warning("double adding animation, skipped.");
-			return;
-		}
 		setupAnimation(animation);
-		_processAnimation = animation;
-		_engine->getCurrentScreen()->add(animation);
+		addProcessAnimation(animation);
 		// wait until the animation ends, a looped one keeps the process (and is removed with it)
 		if (_phaseVar.empty())
 			deactivate();

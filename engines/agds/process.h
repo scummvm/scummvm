@@ -26,6 +26,7 @@
 #include "agds/opcode.h"
 #include "agds/processExitCode.h"
 #include "audio/mixer.h"
+#include "common/array.h"
 #include "common/debug.h"
 #include "common/language.h"
 #include "common/scummsys.h"
@@ -80,7 +81,7 @@ private:
 	bool _npcTell;
 	Common::Point _mousePosition;
 	int _filmSubtitlesResource;
-	AnimationPtr _processAnimation;
+	Common::Array<AnimationPtr> _animations;
 	int _version;
 	Common::Language _language;
 
@@ -218,11 +219,8 @@ public:
 		return _phaseVar;
 	}
 
-	const AnimationPtr &processAnimation() const {
-		return _processAnimation;
-	}
-
-	void removeProcessAnimation();
+	void addProcessAnimation(const AnimationPtr &animation);
+	void removeProcessAnimations();
 };
 
 } // End of namespace AGDS
