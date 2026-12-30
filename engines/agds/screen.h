@@ -169,6 +169,7 @@ public:
 	void paint(Graphics::Surface &backbuffer) const;
 	Common::Array<ObjectPtr> find(Common::Point pos) const;
 	ObjectPtr findWalkSurface(Common::Point pos) const;
+	ObjectPtr findTrap(Common::Point pos) const;
 	ObjectPtr find(const Common::String &name);
 	KeyHandler findKeyHandler(const Common::String &keyName);
 	AnimationPtr findAnimationByPhaseVar(const Common::String &phaseVar);

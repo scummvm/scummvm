@@ -343,18 +343,21 @@ Common::Point Character::totalDisp(int dir, int phase) const {
 	return Common::Point(f.x, f.y);
 }
 
-void Character::checkTrapRegions() {
+void Character::checkTrapRegion() {
 	auto *screen = _engine->getCurrentScreen();
 	if (!screen)
 		return;
-	auto objects = screen->find(_pos);
-	for (auto &object : objects) {
-		auto region = object->getTrapRegion();
-		if (region && region->pointIn(_pos) &&
-			!_engine->hasProcess(object->getName(), object->getTrapHandler())) {
-			debug("starting trap process");
-			_engine->runProcess(object, object->getTrapHandler());
-		}
+
+	ObjectPtr previous = _trapObject;
+	_trapObject.reset();
+	auto object = screen->findTrap(_pos);
+	if (!object || !object->getTrapHandler())
+		return;
+
+	_trapObject = object;
+	if (object != previous && !_engine->hasProcess(object->getName(), object->getTrapHandler())) {
+		debug("starting trap process");
+		_engine->runProcess(object, object->getTrapHandler());
 	}
 }
 
@@ -750,8 +753,6 @@ void Character::arrive(int prevState) {
 	_walkPhase = 0;
 	_phase = 0;
 	direction(_direction); // reload the standing pose
-	checkTrapRegions();
-	// the waiting process is reactivated by tick() now that we are idle
 }
 
 void Character::restartWalk(const Common::String &processName, Common::Point dst, int dir, bool userMove, bool leave) {
@@ -941,9 +942,7 @@ bool Character::moveTo(const Common::String &processName, Common::Point dst, int
 	if (!region || region->empty()) {
 		// no walk region on this screen: legacy teleport
 		_pos = dst;
-		bool r = direction(dir);
-		checkTrapRegions();
-		return r;
+		return direction(dir);
 	}
 
 	Common::Point clickPos = dst;

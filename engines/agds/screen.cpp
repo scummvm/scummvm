@@ -381,6 +381,27 @@ ObjectPtr Screen::findWalkSurface(Common::Point pos) const {
 	return surface;
 }
 
+ObjectPtr Screen::findTrap(Common::Point pos) const {
+	// a character walking off the screen still hits the exits at its edges
+	pos.x = CLIP<int>(pos.x, _scroll.x + 1, _scroll.x + g_system->getWidth() - 2);
+	pos.y = CLIP<int>(pos.y, _scroll.y + 1, _scroll.y + g_system->getHeight() - 2);
+
+	ObjectPtr trap;
+	for (auto i = _children.begin(); i != _children.end(); ++i) {
+		const auto &object = *i;
+		if (!object->alive() || object == _engine->currentInventoryObject())
+			continue;
+		if (_engine->mouseAreasDisabled() && !object->activeWhenMouseDisabled())
+			continue;
+		if (trap && object->z() >= trap->z())
+			continue;
+		auto region = object->getTrapRegion();
+		if (region && region->walkPointInside(pos) > 0)
+			trap = object;
+	}
+	return trap;
+}
+
 Screen::KeyHandler Screen::findKeyHandler(const Common::String &keyName) {
 	KeyHandler keyHandler;
 	for (auto i = _children.begin(); i != _children.end(); ++i) {

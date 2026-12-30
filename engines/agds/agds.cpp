@@ -568,6 +568,8 @@ void AGDSEngine::tick() {
 		if (_currentCharacter)
 			_currentCharacter->tick(!_textLayout.valid());
 	}
+	if (_currentCharacter)
+		_currentCharacter->checkTrapRegion();
 	runProcesses();
 }
 

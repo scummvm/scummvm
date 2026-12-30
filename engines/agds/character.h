@@ -50,6 +50,7 @@ class Character {
 	using FogPtr = Common::ScopedPtr<Graphics::ManagedSurface>;
 	AGDSEngine *_engine;
 	ObjectPtr _object;
+	ObjectPtr _trapObject;
 	AnimationPtr _animation;
 	FogPtr _fog;
 	bool _jokes;
@@ -170,7 +171,6 @@ class Character {
 	int perspectiveScalePermyriad(int y) const;
 	int scaleForSegmentY(int simY, int targetY) const;
 	static double scalePermyriad(int v, int scale);
-	void checkTrapRegions();
 
 public:
 	Character(AGDSEngine *engine, const Common::String &name);
@@ -279,6 +279,7 @@ public:
 	}
 
 	void tick(bool reactivate);
+	void checkTrapRegion();
 	void paint(Graphics::Surface &backbuffer, Common::Point pos) const;
 
 	int getDirectionForMovement(Common::Point delta);
