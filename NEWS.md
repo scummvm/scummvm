@@ -31,6 +31,9 @@ For a more comprehensive changelog of the latest experimental code, see:
  AGI:
    - Added Macintosh B&W render mode.
 
+ Director:
+   - Added support for VideoWorks, VideoWorks II and Director 1.
+
  GRIM:
    - Rewrote iMUSE to match the original, adding 3D speech positioning.
    - Rewrote SMUSH video playback to match the original.
