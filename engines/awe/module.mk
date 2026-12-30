@@ -10,6 +10,7 @@ MODULE_OBJS = \
 	graphics_gl_classic.o \
 	graphics_gl_shaders.o \
 	graphics_soft.o \
+	menu.o \
 	pak.o \
 	resource.o \
 	resource_3do.o \

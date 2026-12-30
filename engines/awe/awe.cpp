@@ -175,6 +175,8 @@ Common::Error AweEngine::run() {
 
 	if (dataType == DT_20TH_EDITION) {
 		ConfMan.registerDefault("dos_graphics", false);
+		ConfMan.registerDefault("reached_checkpoints", "");
+		ConfMan.registerDefault("last_checkpoint", 0);
 		e->applySettings();
 
 		switch (e->_script._difficulty) {

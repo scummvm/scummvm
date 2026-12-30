@@ -238,6 +238,21 @@ void Sound::stopAll() {
 	_preloads.clear();
 }
 
+void Sound::playMenuSound(const char *path) {
+	Audio::SeekableAudioStream *stream = Audio::SeekableAudioStream::openStreamFile(path);
+	if (stream) {
+		_mixer->stopHandle(_menuHandle);
+		_mixer->playStream(Audio::Mixer::kSFXSoundType, &_menuHandle, stream);
+	}
+}
+
+void Sound::pauseGameSounds(bool pause) {
+	_mixer->pauseHandle(_musicHandle, pause);
+	for (int i = 0; i < MAX_CHANNELS; ++i)
+		_mixer->pauseHandle(_channels[i], pause);
+	pauseMidi(pause);
+}
+
 void Sound::pauseMidi(bool pause) {
 	if (_midi)
 		_midi->setPaused(pause);

@@ -46,6 +46,7 @@ private:
 
 	Audio::Mixer *_mixer;
 	Audio::SoundHandle _musicHandle;
+	Audio::SoundHandle _menuHandle;
 	Audio::SoundHandle _channels[MAX_CHANNELS];
 	SfxPlayer *_sfx = nullptr;
 	MidiMusicPlayer *_midi = nullptr; // only created when there is MIDI music to play
@@ -65,6 +66,9 @@ public:
 	void playAifcMusic(const char *path, uint32 offset);
 	void playSfxMusic();
 	void stopMusic();
+	void playMenuSound(const char *path);
+	// Pause everything but the sounds of the menus
+	void pauseGameSounds(bool pause);
 
 	// The mixer takes care of everything but the MIDI music
 	void pauseMidi(bool pause);

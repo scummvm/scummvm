@@ -61,6 +61,7 @@ static const KeybindingRecord GAME_KEYS[] = {
 	{ KEYBIND_SELECT, "SELECT", _s("Select / Kick / Run"), "SPACE", "RETURN", "JOY_A" },
 	{ KEYBIND_JUMP, "JUMP", _s("Jump"), "LSHIFT", "RSHIFT", "JOY_B" },
 	{ KEYBIND_CODE, "CODE", _s("Enter level code"), "c", nullptr, "JOY_X" },
+	{ KEYBIND_MENU, "MENU", _s("Menu (3DO and 20th Anniversary Edition)"), "ESCAPE", nullptr, "JOY_BACK" },
 	{ KEYBIND_GRAPHICS, "GRAPHICS", _s("Switch between the DOS and the new graphics (20th Anniversary Edition)"), "TAB", nullptr, "JOY_Y" },
 	{ KEYBIND_NONE, nullptr, nullptr, nullptr, nullptr, nullptr }
 };

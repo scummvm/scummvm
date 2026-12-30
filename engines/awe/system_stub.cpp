@@ -60,6 +60,7 @@ public:
 	virtual uint32 getTimeStamp() override;
 
 	void setAspectRatio(int w, int h);
+	void setMousePosition(const Common::Point &pos);
 };
 
 const float SystemStubScummVM::kAspectRatio = 16.f / 10.f;
@@ -122,6 +123,18 @@ void SystemStubScummVM::setPalette(const Color pal[16]) {
 		g_system->getPaletteManager()->setPalette(pal[i].rgb, i, 1);
 }
 
+
+void SystemStubScummVM::setMousePosition(const Common::Point &pos) {
+	int w, h;
+	float ar[4];
+	prepareScreen(w, h, ar);
+	if (!_dm.opengl) {
+		ar[0] = ar[1] = 0.f;
+		ar[2] = ar[3] = 1.f;
+	}
+	_pi.mouseX = (pos.x - ar[0] * w) / (ar[2] * w);
+	_pi.mouseY = (pos.y - ar[1] * h) / (ar[3] * h);
+}
 
 void SystemStubScummVM::processEvents() {
 	Common::Event ev;
@@ -190,7 +203,10 @@ void SystemStubScummVM::processEvents() {
 			case KEYBIND_CODE:
 				_pi.code = false;
 				break;
-			// This is handled on release, as held keys are repeated
+			// These are handled on release, as held keys are repeated
+			case KEYBIND_MENU:
+				_pi.back = true;
+				break;
 			case KEYBIND_GRAPHICS:
 				_pi.toggleGraphics = true;
 				break;
@@ -199,12 +215,21 @@ void SystemStubScummVM::processEvents() {
 			}
 			break;
 
+		case Common::EVENT_MOUSEMOVE:
+			setMousePosition(ev.mouse);
+			_pi.mouseMoved = true;
+			break;
+
+		case Common::EVENT_LBUTTONDOWN:
+			setMousePosition(ev.mouse);
+			_pi.mouseClicked = true;
+			break;
+
 		case Common::EVENT_KEYUP:
 			switch (ev.kbd.keycode) {
 			case Common::KEYCODE_p:
 				_pi.pause = true;
 				break;
-			case Common::KEYCODE_ESCAPE:
 			case Common::KEYCODE_AC_BACK:
 				_pi.back = true;
 				break;
