@@ -930,6 +930,8 @@ void AGDSEngine::skipFilm() {
 	_tellTextTimer = 0;
 	_textLayout.reset(*this);
 	reactivate(_filmProcess, "skipFilm");
+	// skip keys also get here with no film playing
+	_filmProcess.clear();
 }
 
 int AGDSEngine::appendToSharedStorage(const Common::String &value) {

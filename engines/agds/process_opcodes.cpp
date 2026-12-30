@@ -1610,6 +1610,9 @@ void Process::playFilm() {
 
 	debug("playFilm %s %s %s", video.c_str(), audio.c_str(), subtitles.c_str());
 	_engine->playFilm(*this, video, audio, subtitles);
+	// with a phase var attached the script runs on while the film plays
+	if (_phaseVar.empty())
+		deactivate();
 	suspendIfPassive();
 }
 
