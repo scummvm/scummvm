@@ -34,8 +34,11 @@ void NextBigThingEngine::startChapter1(uint boot) {
 	}
 	_busy = true;
 	if (boot) {
-		// The number of a room can have the one of a way in after it.
-		enter(boot > 999 ? boot / 10 : boot, boot > 999 ? boot % 10 : 1);
+		// The number of a room can have the one of a way in after it. 200 is the beginning of chapter 2, and so on.
+		if (boot == 200)
+			startChapter2();
+		else
+			enter(boot > 999 ? boot / 10 : boot, boot > 999 ? boot % 10 : 1);
 		_busy = false;
 		return;
 	}
@@ -402,6 +405,7 @@ void NextBigThingEngine::endChapter1() {
 	showGoal(5, TextStore::textId(100, 21, 2));
 	playMovie("VA14");
 	_quiet = false;
+	startChapter2();
 }
 
 bool NextBigThingEngine::isKitComplete() const {

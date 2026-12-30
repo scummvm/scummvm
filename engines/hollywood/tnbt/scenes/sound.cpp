@@ -95,6 +95,7 @@ void NextBigThingEngine::playTheme(uint sample, float volume, uint fadeIn, uint3
 void NextBigThingEngine::updateSounds() {
 	switch (chapter()) {
 	case 1: updateChapter1Sounds(); break;
+	case 2: updateChapter2Sounds(); break;
 	default: break;
 	}
 	_scene->startRoomSound(*this);

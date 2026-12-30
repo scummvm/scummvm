@@ -77,6 +77,7 @@ bool NextBigThingEngine::loadGoalPage(uint chapter) {
 	// Each goal is unknown, to do or done.
 	byte goals[kGoalCount + 1] = {};
 	chapter1Goals(goals);
+	chapter2Goals(goals);
 	const GoalPage &page = goalPages[chapter - 1];
 	uint count = 0;
 	while (count < kPageGoals && page.places[count].goal)

@@ -69,6 +69,8 @@ void NextBigThingEngine::movieCue(const Common::String &name, uint frame) {
 	} else if (name == "VA05" && (frame == 12 || frame == 27 || frame == 51)) {
 		// Edgar tells where he was born.
 		startLine(_texts.find(TextStore::textId(kCoatCheck, 95, frame == 12 ? 10 : frame == 27 ? 11 : 12)));
+	} else if (chapter() == 2) {
+		chapter2MovieCue(name, frame);
 	}
 }
 
