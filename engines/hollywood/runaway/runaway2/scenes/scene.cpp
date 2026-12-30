@@ -779,7 +779,7 @@ int RunawayEngine::actorHeight(Common::Point p) const {
 	case kMonitor: return MIN(455, 415 + (p.y - 510) * 40 / 43);
 	case kSimonsHouse: return 317 + (p.y - 519) * 28 / 81;
 	case kTower: return 260 + (p.y - 779) * 40 / 84;
-	case kTowerRoof: return MIN(265, 195 + (p.y - 300) * 70 / 171);
+	case kTowerRoof: return MIN(265, 195 + (p.x - 300) * 70 / 171);
 	case kTowerCabin: return MIN(455, 340 + (p.y - 470) * 115 / 110);
 	case kSeaLock:
 		if (p.y < 266)
@@ -964,6 +964,13 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool 
 			point.facing = templeWalkFacing(point.fromZone, from.y, target.y);
 		else if (_room->id == kLookout)
 			point.facing = lookoutWalkFacing(point.fromZone, point.toZone);
+		else if (_room->id == kTowerRoof && point.fromZone == 1) {
+			// Brian walks towards the camera from the door despite moving up on screen.
+			if (point.toZone != 1 || point.position.x > from.x)
+				point.facing = 3;
+			else if (point.position.x < from.x)
+				point.facing = 7;
+		}
 		if (_room->id == kBeach && point.fromZone) {
 			// The road and the sand use different perspective at the same boundary.
 			point.fromScale = beachHeight(from.y, point.fromZone) / 455.0f;
