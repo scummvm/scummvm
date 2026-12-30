@@ -28,8 +28,6 @@
 #include "common/rect.h"
 #include "common/str.h"
 
-#include <initializer_list>
-
 #include "lasthalf/command.h"
 
 namespace Lasthalf {
