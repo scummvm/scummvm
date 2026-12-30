@@ -536,6 +536,8 @@ void RunawayEngine::nextCommand() {
 				_roomTimer = 0;
 			if (cmd.value == kTookLeaf)
 				_graphics[18].draw(_background, Common::Point());
+			if (cmd.value == kCutHead)
+				_graphics[39].draw(_background, Common::Point());
 			if (_room->id == kTowerRoof && (cmd.value == kTriedLamp || cmd.value == kTookTube || cmd.value == kTookBleach))
 				updateTowerRoofBackground();
 			if ((cmd.value == kCubeOpen || cmd.value == kPlacedMarbles) && _room->id == kBallRoom) {

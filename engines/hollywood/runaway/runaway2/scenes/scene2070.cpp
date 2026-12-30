@@ -475,8 +475,8 @@ const Room kDemoOutside = {
 
 void RunawayEngine::drawTruck(uint animation) {
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (_overlayFrame)
-		drawGraphic(44, _overlayFrame);
+	// Frame zero shows the engine at rest.
+	drawGraphic(44, _overlayFrame);
 	// The hood pauses while Brian changes his grip. Its cels are in a
 	// separate bank shared by the three attempts to open or close it.
 	uint hood = flag(kHoodOpen) ? 49 : 0;
@@ -504,7 +504,8 @@ void RunawayEngine::drawTruck(uint animation) {
 	}
 	drawGraphic(12, hood);
 	if (animation == 52) {
-		if (flag(kFixedTruck))
+		// Brian can still test the winch after repairing the engine, until he starts it.
+		if (_overlayFrame)
 			drawGraphic(53, frame);
 		else
 			drawGraphic(51, frame < 93 ? frame : frame - 67);
@@ -514,6 +515,8 @@ void RunawayEngine::drawTruck(uint animation) {
 		drawGraphic(57, winch);
 		if (animation == 56)
 			drawGraphic(55, MIN<uint>(frame, 49));
+	} else {
+		drawGraphic(51);
 	}
 }
 

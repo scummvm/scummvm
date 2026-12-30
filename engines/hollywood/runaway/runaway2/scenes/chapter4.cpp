@@ -825,7 +825,7 @@ void RunawayEngine::chapterFourCues(uint first, uint last) {
 				{kOutside, 52, 14, 157, 1}, {kOutside, 52, 22, 159, 1},
 				{kOutside, 52, 76, 156, 1}
 			};
-			if (flag(kFixedTruck)) {
+			if (_overlayFrame) {
 				static const FootstepCue towSteps[] = {
 					{kOutside, 52, 3, -1, 0, {33, 39, 45, 55, 64, 87, 92}},
 					{kOutside, 52, 1, -1, 0, {71, 78}}

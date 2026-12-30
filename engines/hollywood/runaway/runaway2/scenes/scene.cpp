@@ -345,8 +345,12 @@ bool RunawayEngine::loadGraphics() {
 		return loadBanks(arrival, ARRAYSIZE(arrival));
 	if (_entry == 2014)
 		return loadBanks(departure, ARRAYSIZE(departure));
-	if (_room->id == kOutside)
+	if (_room->id == kOutside) {
+		// The mask behind the pickup reads the moose from the background.
+		if (flag(kCutHead))
+			_graphics[39].draw(_background, Common::Point());
 		return _demo ? _graphics[38].load(_archive, 38, patch) : loadBanks(truck, ARRAYSIZE(truck));
+	}
 	if (_room->id == kShelter)
 		return _graphics[15].load(_archive, 15, _demo ? patch : packed) &&
 			(_demo || _graphics[11].load(_archive, 11, patch));
@@ -1433,6 +1437,12 @@ void RunawayEngine::drawRoom() {
 		const uint animation = _animation ? _animation : _heldAnimation;
 		const bool roomAnimation = animation && animation != kReachAnimation;
 		const bool behindTruck = _position.y < (roomAnimation ? 470 : 471);
+		const bool usingDoor = !_demo && (animation == 16 || animation == 18);
+		if (behindTruck && !roomAnimation) {
+			// The moose mask also restores the bare truck beneath the hood and winch.
+			drawActor();
+			drawGraphic(flag(kCutHead) ? 43 : 34);
+		}
 		drawGraphic(6, tick);
 		drawGraphic(4, tick);
 		if (_animation == 22)
@@ -1441,28 +1451,27 @@ void RunawayEngine::drawRoom() {
 			drawGraphic(8, MAX<int>(0, 26 - _animationFrame));
 		else
 			drawGraphic(8);
-		if (!behindTruck && (_demo || (animation != 16 && animation != 18))) drawGraphic(14);
-		if (flag(kCutHead)) drawGraphic(39);
 		if (_demo && flag(kTookSaw)) drawGraphic(38);
 		if (flag(_demo ? kTookBleach : kTookGasTank)) drawGraphic(42);
 		if (!_demo)
 			drawTruck(animation);
-		if (animation != 56)
-			drawActor();
-		if (!_demo && (animation == 16 || animation == 18)) {
+		uint doorFrame = 0;
+		if (usingDoor) {
 			const uint frame = _animation ? _animationFrame : _heldFrame;
+			drawActor();
 			drawGraphic(33);
-			drawGraphic(14, animation == 18 ? frame + 1 : 69 + frame);
+			doorFrame = animation == 18 ? frame + 1 : 69 + frame;
+		} else if (behindTruck && roomAnimation) {
+			// The chainsaw cels include the moose. Only the truck is in front of them.
+			drawActor();
+			drawGraphic(11);
 		}
-		// The chainsaw cels include the moose. Only the truck is in front of them.
-		if (behindTruck && !roomAnimation) drawGraphic(flag(kCutHead) ? 43 : 34);
+		drawGraphic(14, doorFrame);
+		drawGraphic(28);
+		if (!behindTruck && !usingDoor && animation != 56)
+			drawActor();
 		if (_position.y < 550) drawGraphic(10);
 		if (_position.x < 641 && _position.y < 526) drawGraphic(24);
-		if (behindTruck) {
-			if (roomAnimation) drawGraphic(11);
-			drawGraphic(14);
-			drawGraphic(28);
-		}
 		drawGraphic(40, 0, -25 - _camera.x / 2);
 		drawGraphic(41, 0, 140 - _camera.x / 5);
 		break;
