@@ -47,6 +47,12 @@ public:
 	Common::Rect getPaperDimensions() const override;
 
 private:
+	// Windows 9x lacks GetDefaultPrinter and PRINTER_INFO_4
+	typedef BOOL (WINAPI *GetDefaultPrinterFunc)(LPTSTR, LPDWORD);
+	const GetDefaultPrinterFunc _getDefaultPrinter = (GetDefaultPrinterFunc)(void *)GetProcAddress(
+		GetModuleHandle(TEXT("winspool.drv")), sizeof(TCHAR) == 1 ? "GetDefaultPrinterA" : "GetDefaultPrinterW");
+
+	Common::StringArray listPrinterNames(DWORD flags) const;
 	HDC createDefaultPrinterContext() const;
 	HDC createPrinterContext(LPTSTR devName) const;
 	HDC createPrinterContext() const;
@@ -111,7 +117,7 @@ HDC Win32PrintingManager::createDefaultPrinterContext() const {
 	BOOL success;
 	DWORD cchPrinter(ARRAYSIZE(szPrinter));
 
-	success = GetDefaultPrinter(szPrinter, &cchPrinter);
+	success = _getDefaultPrinter(szPrinter, &cchPrinter);
 	if (!success)
 		return NULL;
 
@@ -139,14 +145,22 @@ HDC Win32PrintingManager::createPrinterContext(LPTSTR devName) const {
 	ClosePrinter(handle);
 
 	HDC printerDC = CreateDC(TEXT("WINSPOOL"), devName, NULL, devmode);
+	free(devmode);
 	return printerDC;
 }
 
 HDC Win32PrintingManager::createPrinterContext() const {
-	if (_printerName.empty())
+	if (_printerName.empty() && _getDefaultPrinter)
 		return createDefaultPrinterContext();
-	else
-		return createPrinterContext(Win32::stringToTchar(_printerName));
+
+	const Common::String &name = _printerName.empty() ? getDefaultPrinterName() : _printerName;
+	if (name.empty())
+		return NULL;
+
+	TCHAR *devName = Win32::stringToTchar(name);
+	HDC printerDC = devName ? createPrinterContext(devName) : NULL;
+	free(devName);
+	return printerDC;
 }
 
 BITMAPINFO *Win32PrintingManager::buildBitmapInfo(const Graphics::ManagedSurface &surf) {
@@ -190,22 +204,32 @@ BITMAPINFO *Win32PrintingManager::buildBitmapInfo(const Graphics::ManagedSurface
 }
 
 Common::StringArray Win32PrintingManager::listPrinterNames() const {
-	DWORD size;
+	return listPrinterNames(PRINTER_ENUM_LOCAL);
+}
+
+Common::StringArray Win32PrintingManager::listPrinterNames(DWORD flags) const {
+	const DWORD level = _getDefaultPrinter ? 4 : 2;
+	DWORD size = 0;
 	DWORD numPrinterInfos;
 
 	// Get the required size
-	BOOL success = EnumPrinters(PRINTER_ENUM_LOCAL, NULL, 4, NULL, 0, &size, &numPrinterInfos);
+	EnumPrinters(flags, NULL, level, NULL, 0, &size, &numPrinterInfos);
+	if (!size)
+		return Common::StringArray();
 
 	Common::StringArray printerNames;
 	BYTE *printerInfos = new BYTE[size];
-	success = EnumPrinters(PRINTER_ENUM_LOCAL, NULL, 4, (LPBYTE)printerInfos, size, &size, &numPrinterInfos);
-	if (!success)
+	BOOL success = EnumPrinters(flags, NULL, level, printerInfos, size, &size, &numPrinterInfos);
+	if (!success) {
+		delete[] printerInfos;
 		return Common::StringArray();
+	}
 
 	for (uint i = 0; i < numPrinterInfos; i++) {
-		PRINTER_INFO_4 info = *((PRINTER_INFO_4 *)(printerInfos + i * sizeof(PRINTER_INFO_4)));
-		TCHAR *name = (TCHAR *)info.pPrinterName;
-		printerNames.push_back(Win32::tcharToString(name));
+		TCHAR *name = level == 4 ? ((PRINTER_INFO_4 *)printerInfos)[i].pPrinterName
+		                         : ((PRINTER_INFO_2 *)printerInfos)[i].pPrinterName;
+		if (name)
+			printerNames.push_back(Win32::tcharToString(name));
 	}
 
 	delete[] printerInfos;
@@ -214,13 +238,22 @@ Common::StringArray Win32PrintingManager::listPrinterNames() const {
 }
 
 Common::String Win32PrintingManager::getDefaultPrinterName() const {
-	DWORD size;
-	GetDefaultPrinter(NULL, &size);
+	if (!_getDefaultPrinter) {
+		Common::StringArray printerNames = listPrinterNames(PRINTER_ENUM_DEFAULT);
+		return printerNames.empty() ? Common::String() : printerNames[0];
+	}
+
+	DWORD size = 0;
+	_getDefaultPrinter(NULL, &size);
+	if (!size)
+		return Common::String();
 
 	TCHAR *str = new TCHAR[size];
-	BOOL success = GetDefaultPrinter(str, &size);
-	if (!success)
+	BOOL success = _getDefaultPrinter(str, &size);
+	if (!success) {
+		delete[] str;
 		return Common::String();
+	}
 
 	Common::String name = Win32::tcharToString(str);
 
