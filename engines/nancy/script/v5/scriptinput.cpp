@@ -504,16 +504,23 @@ void handleNancy26Input(NancyInput &input) {
 	updateHover(records);
 
 	// Overrides follow the mouse with OnMouseMove and get OnNewFrame every frame
+	// A Summary behind what the mouse is over doesn't turn the view: the phone
+	// of Nancy26 covers the screen with a Sink
 	const bool hasMoved = state.mouse.x != oldMouse.x || state.mouse.y != oldMouse.y;
+	bool isCovered = false;
 	for (Record *record : records) {
+		if (record == state.hovered) {
+			isCovered = true;
+		}
+
 		if (isOverride(record)) {
 			if (hasMoved) {
 				record->callFunction("OnMouseMove");
 			}
 
 			record->callFunction("OnNewFrame");
-		} else if (hasMoved && record->getType() == kRecordSummary) {
-			record->sendMouseMove(state.mouse, true);
+		} else if ((hasMoved || isCovered) && record->getType() == kRecordSummary) {
+			record->sendMouseMove(state.mouse, !isCovered);
 		} else if (hasMoved && record->getType() == kRecordHotspot) {
 			static_cast<HotspotRecord *>(record)->onMouseMoved(state.mouse);
 		}
