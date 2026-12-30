@@ -1,5 +1,6 @@
 {
     BasedOnStyle: LLVM,
+    AllowShortBlocksOnASingleLine: Empty,
     UseTab: ForContinuationAndIndentation,
     IndentWidth: 4,
     TabWidth: 4,
