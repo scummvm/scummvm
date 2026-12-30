@@ -50,15 +50,16 @@ void Control::read(Common::SeekableReadStream &stream) {
 	readFilename(stream, _text);
 	_autoHeight = _bounds.height() == 0;
 
+	// Texts and tooltips are autotext keys when an autotext entry by that name
+	// exists. Nancy25 has an entry for the empty key, which is never shown.
+	// In Nancy16, only the Russian version has texts as keys.
+	const CVTX *autotext = (const CVTX *)g_nancy->getEngineData("AUTOTEXT");
+	if (autotext && !_text.empty() && autotext->texts.contains(_text)) {
+		_text = autotext->texts[_text];
+	}
+
 	if (g_nancy->getGameType() >= kGameTypeNancy17) {
 		readFilename(stream, _tooltip);
-
-		// Texts and tooltips are autotext keys when an autotext entry by that name
-		// exists. Nancy25 has an entry for the empty key, which is never shown.
-		const CVTX *autotext = (const CVTX *)g_nancy->getEngineData("AUTOTEXT");
-		if (autotext && !_text.empty() && autotext->texts.contains(_text)) {
-			_text = autotext->texts[_text];
-		}
 
 		if (autotext && !_tooltip.empty() && autotext->texts.contains(_tooltip)) {
 			_tooltip = autotext->texts[_tooltip];

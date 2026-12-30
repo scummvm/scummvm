@@ -944,23 +944,21 @@ CVTX::CVTX(Common::SeekableReadStream *chunkStream) : EngineData(chunkStream) {
 	for (uint i = 0; i < numEntries; ++i) {
 		readFilename(*chunkStream, keyName);
 		uint16 stringSize = chunkStream->readUint16LE();
-		if (stringSize > bufSize) {
+
+		// Leave room for the terminating zero
+		if (stringSize >= bufSize) {
 			delete[] buf;
-			buf = new char[stringSize * 2];
-			bufSize = stringSize * 2;
+			bufSize = (stringSize + 1) * 2;
+			buf = new char[bufSize];
 		}
 
-		if (buf) {
-			chunkStream->read(buf, stringSize);
-			buf[stringSize] = '\0';
+		chunkStream->read(buf, stringSize);
+		buf[stringSize] = '\0';
 
-			// Text is stored as null-separated bits that must be concatenated
-			Common::String assembled;
-			assembleTextLine(buf, assembled, stringSize);
-			texts.setVal(keyName, assembled);
-		} else {
-			texts.setVal(keyName, Common::String());
-		}
+		// Text is stored as null-separated bits that must be concatenated
+		Common::String assembled;
+		assembleTextLine(buf, assembled, stringSize);
+		texts.setVal(keyName, assembled);
 	}
 
 	delete[] buf;
@@ -1608,6 +1606,11 @@ PUIH::PUIH(Common::SeekableReadStream *chunkStream) : EngineData(chunkStream) {
 	if (g_nancy->getGameType() == kGameTypeNancy16) {
 		readFilename(*chunkStream, journalPrepName);
 		readFilename(*chunkStream, tasklistPrepName);
+
+		// The Russian version adds the UI texts, which the English one has inline
+		if (chunkStream->pos() < chunkStream->size()) {
+			readFilename(*chunkStream, textsName);
+		}
 	} else if (g_nancy->getGameType() >= kGameTypeNancy17) {
 		readFilename(*chunkStream, becomeScriptName);
 		readFilename(*chunkStream, leaveScriptName);
