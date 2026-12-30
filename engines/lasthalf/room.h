@@ -122,8 +122,8 @@ public:
 protected:
 	Room(int gameID, int id, const char *name, const char *pix,
 	     const char *description,
-	     std::initializer_list<Common::Rect> exitGlyphs = {},
-	     std::initializer_list<Common::Rect> doorRects = {});
+	     const Common::Array<Common::Rect> &exitGlyphs = Common::Array<Common::Rect>(),
+	     const Common::Array<Common::Rect> &doorRects = Common::Array<Common::Rect>());
 
 	// Engine context (see setContext)
 	GameState *_gs = nullptr;

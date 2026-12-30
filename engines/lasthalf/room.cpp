@@ -51,8 +51,8 @@ void RoomGraphics::drawSlide(const char *file, int y) {
 
 // Copy constructor
 Room::Room(int gameID, int id, const char *name, const char *pix,
-           const char *description, std::initializer_list<Common::Rect> exitGlyphs,
-           std::initializer_list<Common::Rect> doorRects)
+           const char *description, const Common::Array<Common::Rect> &exitGlyphs,
+           const Common::Array<Common::Rect> &doorRects)
 	: _exitGlyphs(exitGlyphs), _doorRects(doorRects), _id(id), _name(name),
 	  _pix(pix), _description(description), _gameID(gameID) {
 }
