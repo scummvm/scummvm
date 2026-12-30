@@ -234,6 +234,20 @@ const AweGameDescription gameDescriptions[] = {
 		DT_AMIGA
 	},
 
+	{
+		{
+			"anotherworld",
+			nullptr,
+			AD_ENTRY2s("launchme", "a4c480f58460eba986909ad497d03bfd", 4152,
+					   "GameData/File17", "ca6db215b541ea7f2ea488d864a1925b", 25108),
+			Common::EN_ANY,
+			Common::kPlatform3DO,
+			ADGF_UNSTABLE,
+			GUIO1(GUIO_NONE)
+		},
+		DT_3DO
+	},
+
 	{ AD_TABLE_END_MARKER, 0 }
 };
 
