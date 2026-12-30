@@ -50,8 +50,8 @@ void RoomSceneLoader::loadRoomScene() {
 
 	for (RoomObject &roomObject : _state.roomObjects) {
 		roomObject.flags = roomObject.roomId == _state.roomId
-							   ? static_cast<uint8>(roomObject.flags | 0x01)
-							   : static_cast<uint8>(roomObject.flags & 0xFE);
+							   ? static_cast<uint8>(roomObject.flags | kRoomObjectPatchPendingMask)
+							   : static_cast<uint8>(roomObject.flags & ~kRoomObjectPatchPendingMask);
 	}
 
 	int16 roomIndex = static_cast<int16>(_state.roomId - 2);

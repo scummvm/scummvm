@@ -114,7 +114,7 @@ Common::Point RoomScriptCommandExecutor::resolveRelativeDestination(
 	RoomObject &sourceObject = resolveRoomObject(sourceIdentity);
 	int16 positionOffset = static_cast<int16>(relativeX + sourceObject.positionIndex);
 	Common::Point descriptor = findInteractionTypeTwoRecord(animationDescriptorOffset, positionOffset);
-	if ((sourceObject.flags & kFixedPositionMask) != 0) {
+	if ((sourceObject.flags & kRoomObjectFixedPositionMask) != 0) {
 		return Common::Point(static_cast<int16>((descriptor.x << 1) + sourceObject.fixedX),
 								   sourceObject.fixedY);
 	}

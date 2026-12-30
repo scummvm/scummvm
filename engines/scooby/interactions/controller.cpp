@@ -383,7 +383,7 @@ Optional<SessionExit> InteractionController::processAutomaticInteractions() {
 	for (size_t objectIndex = 0; objectIndex + 1 < _state.roomObjects.size(); objectIndex++) {
 		RoomObject &roomObject = _state.roomObjects[objectIndex];
 
-		if ((roomObject.flags & kAutomaticRoomObjectMask) == 0) {
+		if ((roomObject.flags & kRoomObjectAutomaticCodeDueMask) == 0) {
 			continue;
 		}
 
@@ -410,7 +410,7 @@ Optional<SessionExit> InteractionController::processAutomaticInteractions() {
 		}
 
 		_state.automaticInteractionFlags &= kAutomaticInteractionDoneMask;
-		roomObject.flags &= static_cast<uint8>(~kAutomaticRoomObjectMask);
+		roomObject.flags &= static_cast<uint8>(~kRoomObjectAutomaticCodeDueMask);
 
 		int nestedScriptHeaderOffset = _state.roomScriptCurrentOffset;
 		_state.roomScriptEndOffset =

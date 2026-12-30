@@ -101,7 +101,6 @@ private:
 	static const int kObjectLabelRecordShift = 3;
 	static const int kScoobyInteractionLabelOffset = 0x2FE57;
 	static const int kShaggyInteractionLabelOffset = 0x2FE50;
-	static const uint8 kAutomaticRoomObjectMask = 0x04;
 	static const uint8 kActorZeroRestartMask = 0x01;
 	static const uint16 kInteractionDescriptionFeminineMask = 0x0200;
 	static const uint16 kInteractionDescriptionPersonMask = 0x0100;

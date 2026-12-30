@@ -84,11 +84,8 @@ private:
 	static const int kActionPromptTemplateRowByteStride = 0x80;
 	static const int kLeftActionPromptStartRow = 21;
 	static const int kLeftActionPromptTemplateOffset = 0x3008C;
-	static const uint8 kRoomObjectAnimationExpiredMask = 0x04;
-	static const uint8 kRoomObjectFixedActorMask = 0x02;
 	static const uint16 kRoomObjectPatchClearAfterRestoreMask = 0x4000;
 	static const uint16 kRoomObjectPatchDescriptorMask = 0xBFFF;
-	static const uint8 kRoomObjectPatchPendingMask = 0x01;
 	static const uint16 kRoomObjectPatchRestoreMask = 0x8000;
 	static const int kRightActionPromptStartRow = 24;
 	static const int kRightActionPromptTemplateOffset = 0x3020C;

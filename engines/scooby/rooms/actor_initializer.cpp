@@ -63,7 +63,7 @@ void RoomActorInitializer::initializeRoomActors() {
 
 		// Ghidra 0x00007B42-0x00007B7B: only fixed-position objects enter activation, but every such object is
 		// first marked unassigned before the active-room test and complete 36-descriptor shape scan.
-		if ((roomObject.flags & kFixedPositionMask) == 0) {
+		if ((roomObject.flags & kRoomObjectFixedPositionMask) == 0) {
 			continue;
 		}
 
@@ -85,7 +85,7 @@ void RoomActorInitializer::initializeRoomActors() {
 		uint32 horizontalStep = _descriptorCatalog.readHorizontalStep(descriptorCatalogIndex);
 		activeActorFlags |= actorMask;
 		animationRestartFlags |= actorMask;
-		if ((roomObject.flags & kCompactActorMask) != 0) {
+		if ((roomObject.flags & kRoomObjectCompactActorMask) != 0) {
 			compactFrameFlags |= actorMask;
 		}
 

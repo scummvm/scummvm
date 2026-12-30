@@ -33,6 +33,27 @@
 
 namespace Scooby {
 
+// RoomObject::flags bits. The authored value is the high byte of the source record's flags word.
+
+// Bit 0: the object's tile patch needs publishing in the room VBlank, which clears the bit. Set for every object in
+// the room when it loads, and by commands 0x05, 0x07 and 0x0B.
+const uint8 kRoomObjectPatchPendingMask = 0x01;
+
+// Bit 1: the object is a sprite actor at an authored fixed position (fixedX/fixedY) instead of part of the
+// background tiles. Room setup gives it one of the dynamic actor slots 2-5, cursor hit-testing uses its sprite
+// position instead of its tile shape, and tile patches are only stored for it, never published.
+const uint8 kRoomObjectFixedPositionMask = 0x02;
+
+// Bit 2: the object's automatic code is due. The room VBlank sets it when the object's countdown runs out (and
+// clears it while the countdown is still running); the automatic-interaction scan then runs the object's
+// automatic code and clears the bit.
+const uint8 kRoomObjectAutomaticCodeDueMask = 0x04;
+
+// Bit 3: the object's actor uses compact sprite frames.
+const uint8 kRoomObjectCompactActorMask = 0x08;
+
+// Bits 4 to 7 are not read.
+
 class RoomObject {
 public:
 	// Size in bytes of one original room-object record (offsets +0x00 through +0x19).
@@ -80,7 +101,7 @@ public:
 	// Record offset +0x17. Adjacent authored action byte.
 	uint8 actionArgument;
 
-	// Record offset +0x18 high byte (g_bRoomObjectFlagsStart). Object behavior flags.
+	// Record offset +0x18 high byte (g_bRoomObjectFlagsStart). Object behavior flags (kRoomObject...Mask).
 	uint8 flags;
 
 	// Record offset +0x19 (g_sbRoomObjectFixedPositionIndexStart). Signed dynamic-actor index.

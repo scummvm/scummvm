@@ -149,7 +149,6 @@ private:
 	}
 
 	// Shared by the command implementations below.
-	static const uint8 kFixedPositionMask = 0x02;
 	static int replaceIntegerCoordinate(int coordinate, int16 integer);
 
 	// ---- Command 0x01, implemented in command_01.cpp ----
@@ -175,12 +174,10 @@ private:
 	// mode: zero scans the record; any nonzero value applies the relocation.
 	void scriptCommand05MoveObject(int mode);
 
-	static const uint8 kCompactActorMask = 0x08;
 	static const int kDynamicActorCount = 4;
 	static const int kDynamicActorFirstSlot = 2;
 	static const int kDynamicActorSlotLimit = kDynamicActorFirstSlot + kDynamicActorCount;
 	static const int16 kInventoryRoomId = 1;
-	static const uint8 kObjectTilePatchPendingMask = 0x01;
 
 	// Returns false when host closure interrupted a synchronous wait (the caller must abort without consuming
 	// the command record), true on normal completion.
@@ -238,7 +235,6 @@ private:
 	// mode: zero scans past the command; nonzero applies its complete object update.
 	void scriptCommand0BSetBackgroundGfx(int mode);
 
-	static const uint8 kTilePatchPendingMask = 0x01;
 	static const uint16 kTilePatchRetirementMask = 0xC000;
 
 	// ---- Command 0x0E/0x1B, implemented in command_0e_or_1b.cpp ----

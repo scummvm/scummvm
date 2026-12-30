@@ -49,10 +49,8 @@ public:
 
 private:
 	static const int kActorCount = 6;
-	static const uint8 kCompactActorMask = 0x08;
 	static const int kDynamicActorFirstSlot = 2;
 	static const int kDynamicActorSlotLimit = kActorCount;
-	static const uint8 kFixedPositionMask = 0x02;
 
 	ActorAnimationDescriptorCatalog _descriptorCatalog;
 	RuntimeState &_state;

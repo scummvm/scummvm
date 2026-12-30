@@ -53,7 +53,7 @@ int16 InteractionResolver::findAdjustedCursorInteraction() {
 			continue;
 		}
 
-		bool containsCursor = (roomObject.flags & 0x02) == 0
+		bool containsCursor = (roomObject.flags & kRoomObjectFixedPositionMask) == 0
 								  ? containsDynamicObject(roomObject, tileX, tileY, shapeOffsetTableOffset,
 														  shapeDataOffset)
 								  : containsFixedObject(
@@ -79,7 +79,7 @@ int16 InteractionResolver::findAutomaticInteraction() {
 	int16 selectedInteraction = 0;
 	for (size_t index = 0; index < _state.roomObjects.size(); index++) {
 		const RoomObject &roomObject = _state.roomObjects[index];
-		if (roomObject.roomId == _state.roomId && (roomObject.flags & 0x02) == 0 &&
+		if (roomObject.roomId == _state.roomId && (roomObject.flags & kRoomObjectFixedPositionMask) == 0 &&
 			containsDynamicObject(roomObject, tileX, tileY, shapeOffsetTableOffset, shapeDataOffset)) {
 			selectedInteraction = static_cast<int16>(index + 3);
 		}

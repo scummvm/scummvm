@@ -228,7 +228,7 @@ bool RoomMouseController::findWalkInTarget(RuntimeState &state, int16 interactio
 
 	const RoomObject &roomObject = state.roomObjects[static_cast<size_t>(index)];
 	Common::Rect tiles;
-	if ((roomObject.flags & kFixedRoomObjectMask) != 0 ||
+	if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0 ||
 		!InteractionResolver(*_rom, state).getDynamicObjectTileBounds(roomObject, tiles) || tiles.isEmpty()) {
 		return false;
 	}

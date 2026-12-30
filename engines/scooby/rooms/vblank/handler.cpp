@@ -293,9 +293,9 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 		if (roomObject.animationCountdown >= 0) {
 			roomObject.animationCountdown--;
 			if (roomObject.animationCountdown < 0) {
-				roomObject.flags |= kRoomObjectAnimationExpiredMask;
+				roomObject.flags |= kRoomObjectAutomaticCodeDueMask;
 			} else {
-				roomObject.flags &= static_cast<uint8>(~kRoomObjectAnimationExpiredMask);
+				roomObject.flags &= static_cast<uint8>(~kRoomObjectAutomaticCodeDueMask);
 			}
 		}
 
@@ -309,7 +309,7 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 			continue;
 		}
 
-		if ((roomObject.flags & kRoomObjectFixedActorMask) != 0) {
+		if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0) {
 			continue;
 		}
 

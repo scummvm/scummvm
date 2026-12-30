@@ -34,7 +34,7 @@ void RoomScriptCommandExecutor::scriptCommand0BSetBackgroundGfx(int mode) {
 		uint16 objectId = static_cast<uint16>(encodedObjectId & 0x7FFF);
 		RoomObject &roomObject = _state.roomObjects[objectId - 3];
 		int16 tilePatchIndex = _rom.readInt16(commandOffset + 4);
-		if ((roomObject.flags & kFixedPositionMask) != 0) {
+		if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0) {
 			// a fixed-position object replaces only its tile-patch word.
 			roomObject.tilePatchIndex = tilePatchIndex;
 		} else {
@@ -61,9 +61,9 @@ void RoomScriptCommandExecutor::scriptCommand0BSetBackgroundGfx(int mode) {
 				}
 
 				if (publishTilePatch) {
-					roomObject.flags |= kTilePatchPendingMask;
+					roomObject.flags |= kRoomObjectPatchPendingMask;
 					if (static_cast<int16>(encodedObjectId) < 0) {
-						while ((roomObject.flags & kTilePatchPendingMask) != 0) {
+						while ((roomObject.flags & kRoomObjectPatchPendingMask) != 0) {
 							if (!waitForRoomVerticalBlank()) {
 								return;
 							}

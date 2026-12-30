@@ -283,7 +283,7 @@ void RoomScriptCommandExecutor::scriptCommand07RefreshObject(int mode) {
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		RoomObject &roomObject = _state.roomObjects[objectId - 3];
 		if (roomObject.roomId == _state.roomId) {
-			roomObject.flags |= 0x01;
+			roomObject.flags |= kRoomObjectPatchPendingMask;
 		}
 		else if (roomObject.roomId == 1) {
 			uint16 inventoryCount = static_cast<uint16>(_state.inventoryObjectIndices.size());

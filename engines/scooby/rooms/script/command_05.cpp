@@ -37,7 +37,7 @@ void RoomScriptCommandExecutor::scriptCommand05MoveObject(int mode) {
 			int objectIndex = objectId - 3;
 			RoomObject &roomObject = _state.roomObjects[static_cast<size_t>(objectIndex)];
 			int16 newRoomId = _rom.readInt16(commandOffset + 4);
-			if ((roomObject.flags & kFixedPositionMask) != 0) {
+			if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0) {
 				if (!relocateFixedObject(roomObject, newRoomId)) {
 					return;
 				}
@@ -104,7 +104,7 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 	_state.actorTargetYCoordinates[static_cast<size_t>(actorSlot)] = roomObject.fixedY;
 	roomObject.fixedPositionIndex = static_cast<int8>(dynamicActorIndex);
 	_state.actorCompactFrameFlags &= static_cast<uint8>(~actorMask);
-	if ((roomObject.flags & kCompactActorMask) != 0) {
+	if ((roomObject.flags & kRoomObjectCompactActorMask) != 0) {
 		_state.actorCompactFrameFlags |= actorMask;
 	}
 
@@ -139,7 +139,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 			if (roomObject.tilePatchIndex != 0) {
 				roomObject.tilePatchIndex =
 					static_cast<int16>(static_cast<uint16>(roomObject.tilePatchIndex) | 0x8000);
-				roomObject.flags |= kObjectTilePatchPendingMask;
+				roomObject.flags |= kRoomObjectPatchPendingMask;
 				if (!waitForRoomVerticalBlank()) {
 					return true;
 				}
@@ -150,7 +150,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 	roomObject.roomId = newRoomId;
 	if (newRoomId == _state.roomId) {
 		if (static_cast<int16>(encodedObjectId) >= 0) {
-			roomObject.flags |= kObjectTilePatchPendingMask;
+			roomObject.flags |= kRoomObjectPatchPendingMask;
 		}
 	}
 
