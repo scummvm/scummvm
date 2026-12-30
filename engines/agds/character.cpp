@@ -72,7 +72,7 @@ void Character::load(Common::SeekableReadStream &stream) {
 	while (stream.pos() < stream.size()) {
 		uint size = stream.readUint32LE();
 		uint index = stream.readUint16LE();
-		debug("header size %u, index: %u", size, index);
+		debug(8, "header size %u, index: %u", size, index);
 
 		uint16 frames = stream.readUint16LE();
 		uint16 format = stream.readUint16LE();
@@ -80,7 +80,7 @@ void Character::load(Common::SeekableReadStream &stream) {
 
 		AnimationDescription animation;
 		animation.filename = filename;
-		debug("%s:%u: animation %s, frames: %d, format: %d", _name.c_str(), _animations.size(), animation.filename.c_str(), frames, format);
+		debug(8, "%s:%u: animation %s, frames: %d, format: %d", _name.c_str(), _animations.size(), animation.filename.c_str(), frames, format);
 		while (frames--) {
 			int x = stream.readSint16LE();
 			int y = stream.readSint16LE();
@@ -102,7 +102,7 @@ void Character::load(Common::SeekableReadStream &stream) {
 			stream.readUint32LE(); // CDCDCDCD
 			AnimationDescription::Frame frame = {x, y, w, h, canvasW, canvasH, offX, offY, cropX, cropY};
 			animation.frames.push_back(frame);
-			debug("frame %d, %d, %dx%d canvas %ux%u off %d,%d crop %d,%d (unk %u)",
+			debug(8, "frame %d, %d, %dx%d canvas %ux%u off %d,%d crop %d,%d (unk %u)",
 				  x, y, w, h, canvasW, canvasH, offX, offY, cropX, cropY, unk11);
 		}
 		_animations[index] = animation;
@@ -275,7 +275,7 @@ bool Character::turn(const Common::String &processName, int dir) {
 }
 
 void Character::notifyProcess(const Common::String &name) {
-	debug("%s:notifyProcess %s", _name.c_str(), name.c_str());
+	debug(AGDSEngine::kScriptDebugLevel, "%s:notifyProcess %s", _name.c_str(), name.c_str());
 	if (name.empty())
 		return;
 
@@ -1098,7 +1098,7 @@ bool Character::animate(int animIndex, int speed, bool jokes) {
 		_jokesDirection = animIndex;
 	// apply the perspective scale now: paint() can run before the next tick()
 	_animation->scale(perspectiveScale());
-	debug("character animation frames: %d, enabled: %d, visible: %d", _frames, _enabled, _visible);
+	debug(AGDSEngine::kScriptDebugLevel, "character animation frames: %d, enabled: %d, visible: %d", _frames, _enabled, _visible);
 	return true;
 }
 

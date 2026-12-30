@@ -104,7 +104,6 @@ bool Animation::load(Common::SeekableReadStream *stream, const Common::String &f
 
 void Animation::scale(float scale) {
 	if (scale != _scale) {
-		debug("changing scale to %g", scale);
 		_scale = scale;
 		rescaleCurrentFrame();
 	}

@@ -42,16 +42,16 @@ void SoundManager::tick() {
 			int value = _engine->getGlobal(sound.desc.phaseVar);
 			if (value <= 1) {
 				if (value == 1 && !active) {
-					debug("sample %s:%s resets phase var to 0", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+					debug(AGDSEngine::kScriptDebugLevel, "sample %s:%s resets phase var to 0", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 					_engine->setGlobal(phaseVar, 0);
 				}
 			} else if (value & 2) {
-				debug("sample %s:%s restarts (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+				debug(AGDSEngine::kScriptDebugLevel, "sample %s:%s restarts (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 				_engine->setGlobal(phaseVar, 1);
 				_mixer->stopID(sound.desc.id);
 				restart(sound);
 			} else if (value & 4) {
-				debug("sample %s:%s stops (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+				debug(AGDSEngine::kScriptDebugLevel, "sample %s:%s stops (via phase var)", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 				_mixer->stopID(sound.desc.id);
 				_engine->setGlobal(phaseVar, 0);
 				it = _sounds.erase(it);
@@ -63,7 +63,7 @@ void SoundManager::tick() {
 		} else if (sound.wait > 0) {
 			--sound.wait;
 			if (sound.wait == 0)
-				debug("wait finished for sample %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+				debug(AGDSEngine::kScriptDebugLevel, "wait finished for sample %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 			++it;
 		} else if (--sound.desc.cycles > 0 || sound.desc.periodic > 0 || sound.desc.random > 0) {
 			sound.wait = pause(sound.desc);
@@ -118,7 +118,7 @@ void SoundManager::stopScreenSounds(int ambientId, int syncId) {
 	for (auto i = _sounds.begin(); i != _sounds.end();) {
 		auto &sound = *i;
 		if (sound.desc.id != ambientId && sound.desc.id != syncId) {
-			debug("stopping screen sound %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
+			debug(AGDSEngine::kScriptDebugLevel, "stopping screen sound %s:%s", sound.desc.resource.c_str(), sound.desc.filename.c_str());
 			_mixer->stopID(sound.desc.id);
 			if (!sound.desc.phaseVar.empty())
 				_engine->setGlobal(sound.desc.phaseVar, 0);
@@ -237,7 +237,7 @@ void SoundManager::playRandomFromGroup(int group, int left, int right) {
 }
 
 int SoundManager::play(SoundDescriptor desc) {
-	debug("SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d, delay: %d, periodic: %d, random: %d, cycles: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient, desc.delay, desc.periodic, desc.random, desc.cycles);
+	debug(8, "SoundMan::play(process: '%s', resource: '%s', filename: '%s', phaseVar: '%s', start: %d, volume: %d, pan: %d, id: %d, ambient: %d, delay: %d, periodic: %d, random: %d, cycles: %d", desc.process ? desc.process->getName().c_str() : "", desc.resource.c_str(), desc.filename.c_str(), desc.phaseVar.c_str(), desc.startPlaying, desc.volume, desc.pan, desc.id, desc.ambient, desc.delay, desc.periodic, desc.random, desc.cycles);
 	if (desc.filename.empty())
 		return -1;
 
@@ -245,7 +245,7 @@ int SoundManager::play(SoundDescriptor desc) {
 	if (!desc.ambient) {
 		auto sample = findSampleByPhaseVar(desc.phaseVar);
 		if (sample && playing(sample->desc.id)) {
-			debug("already playing");
+			debug(8, "already playing");
 			return sample->desc.id;
 		}
 	}

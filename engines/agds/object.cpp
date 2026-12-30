@@ -45,7 +45,7 @@ Object::Object(const Common::String &name, Common::SeekableReadStream &stream, i
 																							  _persistent(true), _allowInitialise(true),
 																							  _activeWhenMouseDisabled(false), _version(version) {
 	uint16 id = stream.readUint16LE();
-	debug("id: 0x%02x %u", id, id);
+	debug(AGDSEngine::kScriptDebugLevel, "id: 0x%02x %u", id, id);
 
 	uint16 dataSize = stream.readUint16LE();
 	if (dataSize != 0)
@@ -55,7 +55,7 @@ Object::Object(const Common::String &name, Common::SeekableReadStream &stream, i
 	if (flags != 1)
 		error("implement me: no flags handling yet");
 
-	debug("object code size %u", codeSize);
+	debug(AGDSEngine::kScriptDebugLevel, "object code size %u", codeSize);
 	_code.resize(codeSize);
 	stream.read(_code.data(), _code.size());
 }
@@ -97,7 +97,6 @@ void Object::readStringTable(unsigned resOffset, uint16 resCount) {
 	if (resOffset >= _code.size())
 		error("invalid resource table offset %u/%u", resOffset, _code.size());
 
-	// debug("resource table at %04x", resOffset);
 	Common::MemoryReadStream stream(_code.data() + resOffset, _code.size() - resOffset);
 	_stringTable.resize(resCount);
 	for (uint16 i = 0; i < resCount; ++i) {
@@ -114,10 +113,9 @@ void Object::readStringTable(unsigned resOffset, uint16 resCount) {
 
 		Common::String name(nameBegin, nameEnd - nameBegin);
 
-		// debug("resource table 1[%04u]: 0x%04x %s", i, flags, name.c_str());
 		_stringTable[i] = StringEntry(name, flags);
 	}
-	debug("loaded %u strings", resCount);
+	debug(AGDSEngine::kScriptDebugLevel, "loaded %u strings", resCount);
 	_stringTableLoaded = true;
 }
 
@@ -194,6 +192,8 @@ void Object::alive(bool value) {
 	_alive = value;
 	if (!_alive)
 		_region.reset();
+	else
+		debug(AGDSEngine::kScriptDebugLevel, "recovering object %s", _name.c_str());
 }
 
 void Object::region(RegionPtr region) {
@@ -206,7 +206,7 @@ void Object::moveTo(Common::Point pos) {
 
 void Object::generateRegion(Common::Rect rect) {
 	_region = RegionPtr(new Region(rect));
-	debug("%s: generated region: %s", _name.c_str(), _region->toString().c_str());
+	debug(AGDSEngine::kScriptDebugLevel, "%s: generated region: %s", _name.c_str(), _region->toString().c_str());
 }
 
 void Object::generateRegion() {

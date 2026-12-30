@@ -184,7 +184,7 @@ bool AGDSEngine::load() {
 }
 
 RegionPtr AGDSEngine::loadRegion(const Common::String &name) {
-	debug("loading region %s", name.c_str());
+	debug(kScriptDebugLevel, "loading region %s", name.c_str());
 	Common::ScopedPtr<Common::SeekableReadStream> stream(_data.getEntry(name));
 	if (!stream) {
 		error("no database entry for %s\n", name.c_str());
@@ -202,7 +202,7 @@ Common::String AGDSEngine::loadText(const Common::String &entryName) {
 }
 
 ObjectPtr AGDSEngine::loadObject(const Common::String &name, const Common::String &prototype, bool allowInitialise) {
-	debug("loadObject %s %s, allow init: %d", name.c_str(), prototype.c_str(), allowInitialise);
+	debug(kScriptDebugLevel, "loadObject %s %s, allow init: %d", name.c_str(), prototype.c_str(), allowInitialise);
 	Common::String clone = prototype.empty() ? name : prototype;
 	Common::ScopedPtr<Common::SeekableReadStream> stream(_data.getEntry(clone));
 	if (!stream)
@@ -229,24 +229,24 @@ void AGDSEngine::runObject(const ObjectPtr &object) {
 				auto &patch = *it->_value;
 				if (!patch.region.empty()) {
 					RegionPtr region = loadRegion(patch.region);
-					debug("runObject: patch region: %s", region->toString().c_str());
+					debug(kScriptDebugLevel, "runObject: patch region: %s", region->toString().c_str());
 					object->region(region);
 				}
 				if (!patch.text.empty()) {
 					auto text = loadText(patch.text);
-					debug("runObject: patch title: %s -> %s", patch.text.c_str(), text.c_str());
+					debug(kScriptDebugLevel, "runObject: patch title: %s -> %s", patch.text.c_str(), text.c_str());
 					object->title(text);
 				}
 				object->z(patch.z);
 			}
 		} else
-			debug("object %s is in scene, skip run", object->getName().c_str());
+			debug(kScriptDebugLevel, "object %s is in scene, skip run", object->getName().c_str());
 	} else
 		warning("object %s has been loaded, but was not added to any screen", object->getName().c_str());
 }
 
 void AGDSEngine::runProcess(const ObjectPtr &object, uint ip) {
-	debug("starting process %s:%04x", object->getName().c_str(), ip);
+	debug(kScriptDebugLevel, "starting process %s:%04x", object->getName().c_str(), ip);
 	for (uint i = 0; i < _processes.size(); ++i) {
 		auto &process = _processes[i];
 		if (!process) {
@@ -326,7 +326,7 @@ ObjectPtr AGDSEngine::getCurrentScreenObject(const Common::String &name) {
 }
 
 ObjectPtr AGDSEngine::runObject(const Common::String &name, const Common::String &prototype, bool allowInitialise) {
-	debug("runObject %s %s", name.c_str(), prototype.c_str());
+	debug(kScriptDebugLevel, "runObject %s %s", name.c_str(), prototype.c_str());
 	ObjectPtr object = getCurrentScreenObject(name);
 	if (!object) {
 		object = loadObject(name, prototype, allowInitialise);
@@ -463,7 +463,7 @@ void AGDSEngine::runProcesses() {
 			process->run();
 		}
 		if (process->finished()) {
-			debug("deleting process %s", process->getName().c_str());
+			debug(kScriptDebugLevel, "deleting process %s", process->getName().c_str());
 			_soundManager.stopAllFrom(process.get());
 			_processes[i].reset();
 		} else {
@@ -946,7 +946,7 @@ const Common::String &AGDSEngine::getSharedStorage(int id) const {
 }
 
 void AGDSEngine::setGlobal(const Common::String &name, int value) {
-	debug("setting global %s -> %d", name.c_str(), value);
+	debug(kScriptDebugLevel, "setting global %s -> %d", name.c_str(), value);
 	bool create = !_globals.contains(name);
 	_globals.setVal(name, value);
 	if (create) {
@@ -967,7 +967,7 @@ int AGDSEngine::getGlobal(const Common::String &name) const {
 }
 
 AnimationPtr AGDSEngine::loadAnimation(const Common::String &name) {
-	debug("loadAnimation %s", name.c_str());
+	debug(kScriptDebugLevel, "loadAnimation %s", name.c_str());
 
 	Common::SharedPtr<Animation> animation(new Animation(this, name));
 	if (versionAtLeast(kAGDSVersionNibiru2511)) {

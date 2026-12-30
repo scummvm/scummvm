@@ -77,7 +77,8 @@ void Screen::scrollTo(Common::Point scroll) {
 	if (scroll.y < 0)
 		scroll.y = 0;
 
-	debug("setting scroll to %d,%d", scroll.x, scroll.y);
+	if (_scroll != scroll)
+		debug(9, "setting scroll to %d,%d", scroll.x, scroll.y);
 	_scroll = scroll;
 }
 
@@ -155,7 +156,6 @@ bool Screen::add(ObjectPtr object) {
 				debug("double adding object %s", object->getName().c_str());
 				return false;
 			} else {
-				debug("recovering object %s", object->getName().c_str());
 				object->alive(true);
 				object->allowInitialise(false);
 				return true;
@@ -419,11 +419,11 @@ Screen::KeyHandler Screen::findKeyHandler(const Common::String &keyName) {
 }
 
 void Screen::load(const PatchPtr &patch) {
-	debug("applying patch with %u objects", patch->objects.size());
+	debug(AGDSEngine::kScriptDebugLevel, "applying patch with %u objects", patch->objects.size());
 	_applyingPatch = true;
 	for (uint i = 0; i < patch->objects.size(); ++i) {
 		const Patch::Object &object = patch->objects[i];
-		debug("patch object %s %d", object.name.c_str(), object.flag);
+		debug(AGDSEngine::kScriptDebugLevel, "patch object %s %d", object.name.c_str(), object.flag);
 		if (object.name == _name)
 			continue;
 		else if (object.flag <= 0) {
@@ -453,7 +453,7 @@ void Screen::save(const PatchPtr &patch) {
 		const auto &object = *i;
 		if (!object->persistent() || !object->alive() || object->refCount() <= 0 || object->getName() == _name)
 			continue;
-		debug("saving patch object %s %d", object->getName().c_str(), object->alive());
+		debug(AGDSEngine::kScriptDebugLevel, "saving patch object %s %d", object->getName().c_str(), object->alive());
 		patch->objects.push_back(Patch::Object(object->getName(), object->refCount()));
 	}
 }

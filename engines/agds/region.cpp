@@ -35,11 +35,11 @@ Region::Region(const Common::String &resourceName, Common::SeekableReadStream &s
 	center.x = stream.readSint16LE();
 	center.y = stream.readSint16LE();
 	flags = stream.readUint16LE();
-	debug("region %s at (%d,%d) %04x", name.c_str(), center.x, center.y, flags);
+	debug(8, "region %s at (%d,%d) %04x", name.c_str(), center.x, center.y, flags);
 	while (stream.pos() + 2 <= size) {
 		uint16 ext = stream.readUint16LE();
 		if (ext)
-			debug("extended entries %u", ext);
+			debug(8, "extended entries %u", ext);
 
 		PointsType points;
 		while (ext--) {
@@ -47,9 +47,9 @@ Region::Region(const Common::String &resourceName, Common::SeekableReadStream &s
 			int16 b = stream.readSint16LE();
 			int16 c = stream.readUint16LE();
 			if (c != -12851) // 0xcdcd
-				debug("extended entry: %d %d %d", a, b, c);
+				debug(8, "extended entry: %d %d %d", a, b, c);
 			else
-				debug("extended entry: %d %d", a, b);
+				debug(8, "extended entry: %d %d", a, b);
 			points.push_back(Common::Point(a, b));
 		}
 		regions.push_back(points);

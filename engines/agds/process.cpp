@@ -40,6 +40,9 @@ Process::Process(AGDSEngine *engine, const ObjectPtr &object, unsigned ip, int v
 }
 
 void Process::debug(const char *str, ...) {
+	if (gDebugLevel < AGDSEngine::kScriptDebugLevel)
+		return;
+
 	va_list va;
 	va_start(va, str);
 

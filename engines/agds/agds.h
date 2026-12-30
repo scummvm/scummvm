@@ -85,6 +85,8 @@ class AGDSEngine : public Engine {
 	static constexpr uint MaxProcesses = 100;
 
 public:
+	static constexpr int kScriptDebugLevel = 9;
+
 	struct Color {
 		uint8 r = 0;
 		uint8 g = 0;
