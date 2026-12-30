@@ -50,6 +50,7 @@ Resource::Resource(Video *vid, DataType dataType) :
 }
 
 Resource::~Resource() {
+	freeWavBuffers();
 	free(_demo3Joy.bufPtr);
 	delete _nth;
 	delete _win31;
@@ -313,7 +314,15 @@ void Resource::load() {
 	}
 }
 
+void Resource::freeWavBuffers() {
+	for (uint i = 0; i < _wavBuffers.size(); ++i) {
+		free(_wavBuffers[i]);
+	}
+	_wavBuffers.clear();
+}
+
 void Resource::invalidateRes() {
+	freeWavBuffers();
 	for (int i = 0; i < _numMemList; ++i) {
 		MemEntry *me = &_memList[i];
 		if (me->type <= 2 || me->type > 6) {
@@ -325,6 +334,7 @@ void Resource::invalidateRes() {
 }
 
 void Resource::invalidateAll() {
+	freeWavBuffers();
 	for (int i = 0; i < _numMemList; ++i) {
 		_memList[i].status = STATUS_NULL;
 	}
@@ -509,27 +519,31 @@ void Resource::loadHeads() {
 
 uint8 *Resource::loadWav(int num, uint32 *size) {
 	if (_memList[num].status == STATUS_LOADED) {
+		*size = _memList[num].unpackedSize;
 		return _memList[num].bufPtr;
 	}
 
-	uint32 dummy = 0;
-	if (!size)
-		size = &dummy;
 	uint8 *p = nullptr;
 	switch (_dataType) {
 	case DT_15TH_EDITION:
 	case DT_20TH_EDITION:
-		p = _nth->loadWav(num, _scriptCurPtr, size);
+		p = _nth->loadWav(num, size);
+		if (p) {
+			_wavBuffers.push_back(p);
+		}
 		break;
 	case DT_WIN31:
 		p = _win31->loadFile(num, _scriptCurPtr, size);
+		if (p) {
+			_scriptCurPtr += *size;
+		}
 		break;
 	default:
 		break;
 	}
 	if (p) {
-		_scriptCurPtr += *size;
 		_memList[num].bufPtr = p;
+		_memList[num].unpackedSize = *size;
 		_memList[num].status = STATUS_LOADED;
 	}
 

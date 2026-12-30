@@ -23,99 +23,59 @@
 #define AWE_SOUND_H
 
 #include "audio/mixer.h"
-#include "audio/audiostream.h"
+#include "common/hashmap.h"
 #include "awe/intern.h"
-#include "awe/sfx_player.h"
+
+namespace Audio {
+class AudioStream;
+}
 
 namespace Awe {
 
-#define MAX_CHANNELS 8
+class MidiMusicPlayer;
+struct SfxPlayer;
 
-class SfxMusicStream : public Audio::AudioStream {
-private:
-	SfxPlayer *_player;
-
-public:
-	explicit SfxMusicStream(SfxPlayer *player) : _player(player) {}
-
-	bool isStereo() const override {
-		return true;
-	}
-
-	virtual int getRate() const override { return _player->_rate; }
-	virtual bool endOfData() const override { return false; }
-
-	int readBuffer(int16 *buffer, const int numSamples) override {
-		assert(_player != nullptr);
-		memset(buffer, 0, numSamples * sizeof(int16));
-		_player->readSamples(buffer, numSamples);
-
-		return numSamples;
-	}
-};
-
+/**
+ * Plays the music and the sound effects.
+ * The data of the sound effects isn't copied, so it has to stay valid
+ * until stopAll() is called.
+ */
 class Sound {
 private:
+	static const int MAX_CHANNELS = 4;
+
 	Audio::Mixer *_mixer;
 	Audio::SoundHandle _musicHandle;
-	SfxPlayer *_sfx = nullptr;
-	SfxMusicStream *_sfxStream = nullptr;
 	Audio::SoundHandle _channels[MAX_CHANNELS];
+	SfxPlayer *_sfx = nullptr;
+	MidiMusicPlayer *_midi = nullptr; // only created when there is MIDI music to play
+	Common::HashMap<int, const byte *> _preloads; // 3DO sounds
+
+	void playMusicStream(Audio::AudioStream *stream, byte volume = Audio::Mixer::kMaxChannelVolume);
+	void playSoundStream(byte channel, Audio::AudioStream *stream, byte volume);
 
 public:
-	explicit Sound(Audio::Mixer *mixer) : _mixer(mixer) {
-	}
+	explicit Sound(Audio::Mixer *mixer);
+	~Sound();
 
-	void setPlayer(SfxPlayer *player);
+	void setPlayer(SfxPlayer *player) { _sfx = player; }
 
 	void stopAll();
-	void playMusic(const char *path, int loops);
+	void playMusic(const char *path, bool loop);
 	void playAifcMusic(const char *path, uint32 offset);
-	void playSfxMusic(int num);
+	void playSfxMusic();
 	void stopMusic();
-	void stopAifcMusic();
-	void stopSfxMusic();
+
+	// The mixer takes care of everything but the MIDI music
+	void pauseMidi(bool pause);
+	void syncMidiVolume();
 
 	void preloadSoundAiff(byte num, const byte *data);
-	void playSoundRaw(byte channel, const byte *data, size_t size,
-		int freq, byte volume);
-	void playSoundWav(byte channel, const byte *data, size_t size,
-		uint16 freq, byte volume, byte loop);
+	void playSoundRaw(byte channel, const byte *data, uint32 size, int freq, byte volume);
+	void playSoundWav(byte channel, const byte *data, uint32 size, int freq, byte volume, bool loop);
 	void playSoundAiff(byte channel, byte num, byte volume);
 	void stopSound(byte channel);
 };
-
-#ifdef TODO
-
-struct AifcPlayer;
-struct SfxPlayer;
-struct Mixer_impl;
-
-struct Mixer {
-	AifcPlayer *_aifc;
-	SfxPlayer *_sfx;
-	Mixer_impl *_impl;
-
-	Mixer(SfxPlayer *sfx);
-	void init(MixerType mixerType);
-	void quit();
-	void update();
-
-	void playSoundRaw(byte channel, const byte *data, uint16 freq, byte volume);
-	void playSoundWav(byte channel, const byte *data, uint16 freq, byte volume, byte loop);
-	void stopSound(byte channel);
-	void setChannelVolume(byte channel, byte volume);
-	void playMusic(const char *path, byte loop);
-	void stopMusic();
-	void playAifcMusic(const char *path, uint32 offset);
-	void stopAifcMusic();
-	void playSfxMusic(int num);
-	void stopSfxMusic();
-	void stopAll();
-	void preloadSoundAiff(byte num, const byte *data);
-	void playSoundAiff(byte channel, byte num, byte volume);
-};
-#endif
 
 } // namespace Awe
 

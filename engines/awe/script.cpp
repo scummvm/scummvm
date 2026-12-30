@@ -757,7 +757,7 @@ void Script::inp_handleSpecialKeys() {
 	}
 }
 
-static uint8 getWavLooping(uint16 resNum) {
+static bool isWavLooping(uint16 resNum) {
 	switch (resNum) {
 	case 1:
 	case 3:
@@ -770,12 +770,12 @@ static uint8 getWavLooping(uint16 resNum) {
 	case 106:
 	case 132:
 	case 139:
-		return 1;
+		return true;
 
 	default:
 		break;
 	}
-	return 0;
+	return false;
 }
 
 static int getSoundFreq(uint8 period) {
@@ -821,7 +821,7 @@ void Script::snd_playSound(uint16 resNum, uint8 freq, uint8 vol, uint8 channel) 
 		uint8 *buf = _res->loadWav(resNum, &size);
 		if (buf) {
 			_sound->playSoundWav(channel, buf, size,
-				getSoundFreq(freq), vol, getWavLooping(resNum));
+				getSoundFreq(freq), vol, isWavLooping(resNum));
 		}
 		break;
 	}
@@ -846,7 +846,7 @@ void Script::snd_playSound(uint16 resNum, uint8 freq, uint8 vol, uint8 channel) 
 
 void Script::snd_playMusic(uint16 resNum, uint16 delay, uint8 pos) {
 	debugC(kDebugSound, "snd_playMusic(0x%X, %d, %d)", resNum, delay, pos);
-	uint8 loop = 0;
+	bool loop = false;
 
 	switch (_res->getDataType()) {
 	case DT_20TH_EDITION:
@@ -855,7 +855,7 @@ void Script::snd_playMusic(uint16 resNum, uint16 delay, uint8 pos) {
 			break;
 		}
 		if (resNum >= 5001 && resNum <= 5010) {
-			loop = 1;
+			loop = true;
 		}
 		// fall-through
 	case DT_15TH_EDITION:
@@ -870,7 +870,7 @@ void Script::snd_playMusic(uint16 resNum, uint16 delay, uint8 pos) {
 		break;
 	case DT_3DO:
 		if (resNum == 0) {
-			_sound->stopAifcMusic();
+			_sound->stopMusic();
 		} else {
 			uint32 offset = 0;
 			char path[MAXPATHLEN];
@@ -884,11 +884,11 @@ void Script::snd_playMusic(uint16 resNum, uint16 delay, uint8 pos) {
 		if (resNum != 0) {
 			_ply->loadSfxModule(resNum, delay, pos);
 			_ply->start();
-			_sound->playSfxMusic(resNum);
+			_sound->playSfxMusic();
 		} else if (delay != 0) {
 			_ply->setEventsDelay(delay);
 		} else {
-			_sound->stopSfxMusic();
+			_sound->stopMusic();
 		}
 		break;
 	}

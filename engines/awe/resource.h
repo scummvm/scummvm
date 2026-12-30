@@ -22,6 +22,7 @@
 #ifndef AWE_RESOURCE_H
 #define AWE_RESOURCE_H
 
+#include "common/array.h"
 #include "awe/detection.h"
 #include "awe/intern.h"
 
@@ -118,6 +119,7 @@ struct Resource {
 	Video *_vid;
 	DataType _dataType;
 	MemEntry _memList[ENTRIES_COUNT_20TH];
+	Common::Array<uint8 *> _wavBuffers; // sounds of the anniversary editions
 	uint16 _numMemList = 0;
 	uint16 _currentPart = 0, _nextPart = 0;
 	uint8 *_memPtrStart = nullptr,
@@ -154,12 +156,13 @@ struct Resource {
 	void load();
 	void invalidateAll();
 	void invalidateRes();
+	void freeWavBuffers();
 	void update(uint16 num, PreloadSoundProc, void *);
 	void loadBmp(int num);
 	uint8 *loadDat(int num);
 	void loadFont();
 	void loadHeads();
-	uint8 *loadWav(int num, uint32 *size = nullptr);
+	uint8 *loadWav(int num, uint32 *size);
 	const char *getString(int num);
 	const char *getMusicPath(int num, char *buf, int bufSize, uint32 *offset = nullptr);
 	void setupPart(int part);

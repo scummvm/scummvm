@@ -107,6 +107,18 @@ bool AweEngine::hasFeature(EngineFeature f) const {
 	return f == kSupportsReturnToLauncher;
 }
 
+void AweEngine::pauseEngineIntern(bool pause) {
+	::Engine::pauseEngineIntern(pause);
+	if (_sound)
+		_sound->pauseMidi(pause);
+}
+
+void AweEngine::syncSoundSettings() {
+	::Engine::syncSoundSettings();
+	if (_sound)
+		_sound->syncMidiVolume();
+}
+
 Common::Error AweEngine::run() {
 	// Setup mixer
 	if (!_mixer->isReady()) {
@@ -180,6 +192,8 @@ Common::Error AweEngine::run() {
 		dataType == DT_20TH_EDITION
 	);
 	stub->init(dm, graphics->_format);
+
+	_sound = &snd;
 	e->setSystemStub(stub, graphics);
 
 	if (demo3JoyInputs && dataType == DT_DOS) {
@@ -193,9 +207,8 @@ Common::Error AweEngine::run() {
 		e->run();
 	}
 
-	_mixer->stopAll();
-
 	e->finish();
+	_sound = nullptr;
 	delete e;
 	stub->fini();
 	delete stub;

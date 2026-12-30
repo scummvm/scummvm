@@ -104,7 +104,7 @@ struct Resource15th : ResourceNth {
 		return nullptr;
 	}
 
-	virtual uint8 *loadWav(int num, uint8 *dst, uint32 *size) {
+	virtual uint8 *loadWav(int num, uint32 *size) {
 		char name[32];
 		const PakEntry *e = nullptr;
 		if (_useRemasteredAudio) {
@@ -123,7 +123,6 @@ struct Resource15th : ResourceNth {
 			uint8 *p = (uint8 *)malloc(e->size);
 			if (p) {
 				_pak.loadData(e, p, size);
-				*size = 0;
 				return p;
 			}
 			warning("Failed to allocate %d bytes", e->size);
@@ -229,7 +228,7 @@ struct Resource15th : ResourceNth {
 };
 
 // Loads a file, decompressing it if it's in gzip format
-static uint8 *inflateGzip(const char *filepath) {
+static uint8 *inflateGzip(const char *filepath, uint32 *size = nullptr) {
 	Common::File *f = new Common::File();
 	if (!f->open(filepath)) {
 		warning("Unable to open '%s'", filepath);
@@ -256,6 +255,8 @@ static uint8 *inflateGzip(const char *filepath) {
 		return nullptr;
 	}
 
+	if (size)
+		*size = dataSize;
 	return out;
 }
 
@@ -385,7 +386,7 @@ struct Resource20th : ResourceNth {
 		return dst;
 	}
 
-	virtual uint8 *loadWav(int num, uint8 *dst, uint32 *size) {
+	virtual uint8 *loadWav(int num, uint32 *size) {
 		char path[MAXPATHLEN];
 		if (!_useRemasteredAudio) {
 			snprintf(path, sizeof(path), "game/WGZ/original/file%03d.wgz", num);
@@ -394,8 +395,7 @@ struct Resource20th : ResourceNth {
 				snprintf(path, sizeof(path), "game/WGZ/original/file%03dB.wgz", num);
 			}
 
-			*size = 0;
-			return inflateGzip(path);
+			return inflateGzip(path, size);
 		}
 
 		switch (num) {
@@ -446,8 +446,7 @@ struct Resource20th : ResourceNth {
 			}
 			break;
 		}
-		*size = 0;
-		return inflateGzip(path);
+		return inflateGzip(path, size);
 	}
 
 	void loadStrings(Language lang) {

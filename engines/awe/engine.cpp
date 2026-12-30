@@ -69,9 +69,6 @@ void Engine::run() {
 		_script.updateInput();
 		processInput();
 		_script.runTasks();
-#if 0
-		_mix.update();
-#endif
 		if (_res.getDataType() == DT_3DO) {
 			switch (_res._nextPart) {
 			case 16009:
