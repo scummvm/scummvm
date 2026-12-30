@@ -229,7 +229,7 @@ void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 void RoomVBlankHandler::updateActionPromptTimers() {
 	// Ghidra 0x0000A704-0x0000A71B: either independent suppression bit skips both countdowns and both
 	// publications. Preserve the two tests rather than combining their state domains.
-	if ((_state.interactionFlags & 0x04) != 0) {
+	if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
 		return;
 	}
 

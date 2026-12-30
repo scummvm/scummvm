@@ -245,7 +245,6 @@ private:
 	// Ghidra: executeRoomScriptCommand01 (0x0000246A).
 	void executeRoomScriptCommand01VerbBlockStart(int mode, int16 verbMode);
 
-	static const uint8 kAlternateInteractionMask = 0x01;
 	static const uint8 kConditionEvaluationMask = 0x02;
 	static const uint8 kSecondaryInteractionLatchMask = 0x20;
 	static const uint8 kStopDispatchMask = 0x01;
@@ -281,7 +280,6 @@ private:
 	static const int kDynamicActorSlotLimit = kDynamicActorFirstSlot + kDynamicActorCount;
 	static const int16 kInventoryRoomId = 1;
 	static const uint8 kObjectTilePatchPendingMask = 0x01;
-	static const uint8 kSuppressActionPromptRefreshMask = 0x04;
 
 	// Returns false when host closure interrupted a synchronous wait (the caller must abort without consuming
 	// the command record), true on normal completion.

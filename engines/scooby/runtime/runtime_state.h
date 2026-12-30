@@ -51,6 +51,43 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::interactionFlags bits.
+
+// Bit 0: the player is choosing the second object for "Use X with..." or "Give X to...", so the cursor's
+// target goes to secondaryInteraction. Command 0x01 sets it when a USE/GIVE block needs a second object.
+const uint8 kInteractionChoosingSecondObjectMask = 0x01;
+
+// Bit 1: redraw the whole interaction text line on the next refresh. Set by room presentation, dialogue and
+// action 0x05; RefreshInteractionDisplay clears it.
+const uint8 kInteractionRefreshMask = 0x02;
+
+// Bit 2: a dialogue/action menu is open. Its strip sprites are drawn, action-prompt timers stop, interface
+// transitions are held, and command 0x05 does not republish the action prompt. Set for the menu's whole
+// lifetime.
+const uint8 kInteractionMenuActiveMask = 0x04;
+
+// Bit 3: room loading leaves Shaggy and Scooby where they are instead of placing them at the room's entry
+// position. Nothing in the engine sets it.
+const uint8 kInteractionKeepActorPositionsMask = 0x08;
+
+// Bit 4: Shaggy plays random talking animations while dialogue is shown. Set by command 0x10's bit-12 option
+// and around action-menu label dismissal; cleared when the dialogue returns.
+const uint8 kInteractionTalkingAnimationMask = 0x10;
+
+// Bit 5: Scooby is turning to face the direction of a random wander move; once the turn holds he starts
+// walking and the bit is cleared. Also cleared by room actor setup and scripted Scooby moves.
+const uint8 kInteractionScoobyWanderTurnMask = 0x20;
+
+// Bit 6: the room uses an authored foreground override: the foreground scroll follows Shaggy relative to the
+// camera and the edge streamers skip normal foreground transfers. Action 0x07 sets it, action 0x08 and room
+// loading clear it, and the duel (action 0x32) sets it for its duration.
+const uint8 kInteractionForegroundOverrideMask = 0x40;
+
+// Bit 7: Scooby is hidden (not with Shaggy). Action 0x09 sets it and action 0x0A clears it. Room setup keeps
+// Scooby hidden, random wandering is skipped, and the mine-car actions 0x35/0x37 skip waiting for him and pick
+// the car animation without him.
+const uint8 kInteractionScoobyHiddenMask = 0x80;
+
 // RuntimeState::roomScriptFlags bits.
 
 // Bit 0: Start was pressed. The room and main-menu VBlanks set it while Start is held.

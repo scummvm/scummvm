@@ -43,7 +43,7 @@ void RoomScriptForegroundOverrideExecutor::scriptAction07FlashlightModeOn() { //
 
 	// Ghidra 0x000044C2-0x000044C9: select actor-zero-relative foreground scrolling and suppress all normal
 	// foreground edge-stream transfers until action 0x08, action 0x32, or room loading clears it.
-	_state.interactionFlags |= kForegroundOverrideMask;
+	_state.interactionFlags |= kInteractionForegroundOverrideMask;
 
 	// Ghidra 0x000044CA-0x000044F5: decode all 70 authored tiles and publish them at the packed base's low
 	// 11-bit tile index. The operation-owned array replaces the FF3000/FF4000 shared workspace.
@@ -76,7 +76,7 @@ void RoomScriptForegroundOverrideExecutor::scriptAction07FlashlightModeOn() { //
 
 void RoomScriptForegroundOverrideExecutor::scriptAction08FlashlightModeOff() {
 	// Ghidra 0x00004534-0x0000453B: clear only the authored foreground-override mode.
-	_state.interactionFlags &= static_cast<uint8>(~kForegroundOverrideMask);
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionForegroundOverrideMask);
 	// Ghidra 0x0000453C-0x0000453D: return with every other interaction flag preserved.
 }
 } // namespace Scooby

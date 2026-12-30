@@ -63,7 +63,7 @@ void RoomSceneLoader::loadRoomScene() {
 	Common::copy(roomPalette.begin(), roomPalette.end(), _state.targetPalette.begin() + 32);
 
 	// Ghidra 0x0000761C-0x0000762B: every room load clears the foreground override and all palette ranges.
-	_state.interactionFlags &= 0xBF;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionForegroundOverrideMask);
 	_state.animatedPaletteRangeFlags = 0;
 
 	// Ghidra 0x0000762C-0x00007675: select the 20-byte room record with unsigned word multiplication,
@@ -166,7 +166,7 @@ void RoomSceneLoader::loadRoomScene() {
 	// terms around the temporary display-bit-four inversion and interface save/clear boundary.
 	_actionMenu.composeInventoryGrid();
 	_actionMenu.commitActionPromptTiles();
-	if ((_state.progressStateBytes[0] & 0x02) != 0 || (_state.interactionFlags & 0x04) != 0) {
+	if ((_state.progressStateBytes[0] & 0x02) != 0 || (_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
 		_state.displayFlags ^= kDisplayInventoryShownMask;
 		_roomInterfaceTransitions.saveAndClearInteractionTileBlock();
 		_state.displayFlags ^= kDisplayInventoryShownMask;
@@ -216,7 +216,7 @@ void RoomSceneLoader::loadRoomScene() {
 
 	// Ghidra 0x000078A0-0x000078D9: the interaction-bit-three branch skips every coordinate read and write;
 	// otherwise replace only the integer halves of actor slots zero and one, retaining fractional halves.
-	if ((_state.interactionFlags & 0x08) == 0) {
+	if ((_state.interactionFlags & kInteractionKeepActorPositionsMask) == 0) {
 		int initialPositionOffset = _state.roomPositionCoordinateTableOffset + _state.initialRoomPositionCoordinateOffset;
 		int16 initialX = static_cast<int16>(_rom.readInt16(initialPositionOffset) << 3);
 		int16 initialY = static_cast<int16>(

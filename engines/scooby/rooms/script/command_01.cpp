@@ -49,7 +49,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 				// The block needs a second object and none is chosen yet: start "with what?" targeting (if it is
 				// not already active) and keep scanning.
 				_state.automaticInteractionFlags |= kSecondaryInteractionLatchMask;
-				_state.interactionFlags |= kAlternateInteractionMask;
+				_state.interactionFlags |= kInteractionChoosingSecondObjectMask;
 			} else {
 				// A second object is chosen: only the block for that object matches.
 				stopDispatch = _state.secondaryInteraction == secondObject;

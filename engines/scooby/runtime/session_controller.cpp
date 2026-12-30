@@ -159,7 +159,7 @@ Optional<SessionExit> SessionController::presentRoom() {
 
 	// Ghidra 0x0000219E-0x000021AB: request the complete interaction refresh, then invoke its distinct
 	// owner.
-	_state.interactionFlags |= kInteractionRefreshPendingMask;
+	_state.interactionFlags |= kInteractionRefreshMask;
 	_interactions.refreshInteractionDisplay();
 
 	// Ghidra 0x000021AC-0x000021AF: preserve one room VBlank before the palette transition. Host closure

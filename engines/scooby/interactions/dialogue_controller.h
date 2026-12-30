@@ -81,7 +81,6 @@ public:
 private:
 	static const uint8 kActorZeroHoldMask = 0x01;
 	static const int kCenteringWidth = 30;
-	static const uint8 kDialogueInteractionAnimationMask = 0x10;
 	static const int kFirstTextCellAddress = 0xD042;
 	static const uint8 kHyphen = 0x2D;
 	static const uint8 kInitialWindowRowCount = 2;
@@ -90,7 +89,6 @@ private:
 	static const int kInterfaceNameTableAddress = 0xA000;
 	static const int kInterfacePlaneColumnCount = 64;
 	static const int kInterfaceRowByteStride = 0x80;
-	static const uint8 kInteractionRefreshMask = 0x02;
 	static const uint8 kSpace = 0x20;
 	static const int kWindowNameTableAddress = 0xD000;
 	static const int kWindowRowByteStride = 0x40;

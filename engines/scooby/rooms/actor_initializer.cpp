@@ -31,7 +31,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	_state.actorAnimationLoopExitFlags = 0;
 	_state.actorPathActiveFlags = 0;
 	_state.randomMoveTimer = 100;
-	_state.interactionFlags &= 0xDF;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
 
 	// Ghidra 0x00007AB0-0x00007AC5: both six-word delay arrays are immediately due at signed value -1.
 	Common::fill(_state.actorStagedAnimationDelays.begin(), _state.actorStagedAnimationDelays.end(), -1);
@@ -46,7 +46,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	// Ghidra 0x00007ADE-0x00007B0D: derive both built-in steady offsets from slot zero's signed position.
 	// Interaction bit seven deliberately leaves slot one's previous animation offset unchanged.
 	_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
-	if ((_state.interactionFlags & 0x80) == 0) {
+	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
 		_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
 	}
 
@@ -114,7 +114,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	_state.actorCompactFrameFlags = compactFrameFlags;
 	_state.actorTileUploadPendingFlags = 0;
 	_state.actorCompactConversionPendingFlags = 0;
-	if ((_state.interactionFlags & 0x80) != 0) {
+	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
 		_state.actorVisibilityBlockFlags |= kScoobyActorMask;
 	}
 }

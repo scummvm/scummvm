@@ -275,13 +275,13 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		publishBinaryMaskTiles(6, 1, _state.interfaceTileAttributes);
 		_dialogue.drawDialogueText(DialogueTextSource(selectedAction.labelTextOffset));
 		_interactions.chooseRandomShaggyInteractionAnimation();
-		_state.interactionFlags |= kInteractionAnimationMask;
+		_state.interactionFlags |= kInteractionTalkingAnimationMask;
 		Optional<SessionExit> dismissalExit = _dialogue.waitForDialogueDismissal();
 		if (dismissalExit.hasValue()) {
 			return dismissalExit;
 		}
 
-		_state.interactionFlags &= static_cast<uint8>(~kInteractionAnimationMask);
+		_state.interactionFlags &= static_cast<uint8>(~kInteractionTalkingAnimationMask);
 		_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
 		_state.actorAnimationRestartFlags |= kShaggyActorMask;
 

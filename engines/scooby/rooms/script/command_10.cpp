@@ -39,7 +39,7 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 
 		if ((commandFlags & 0x1000) != 0) {
 			_state.actorAnimationHoldFlags |= kShaggyActorMask;
-			_state.interactionFlags |= 0x10;
+			_state.interactionFlags |= kInteractionTalkingAnimationMask;
 		}
 
 		int16 previousPositionIndex = 0;
@@ -69,7 +69,7 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 			return;
 		}
 
-		_state.interactionFlags &= 0xEF;
+		_state.interactionFlags &= static_cast<uint8>(~kInteractionTalkingAnimationMask);
 		_state.interfaceTileAttributes = savedTileAttributes;
 		generateDialogueMaskTiles(0x0F);
 

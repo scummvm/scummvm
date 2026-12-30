@@ -51,7 +51,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	// their Work RAM contents because this range does not clear them.
 	_state.duelStateFlags = 0x01;
 	_state.roomBehaviorFlags |= kRoomBehaviorSuspendShaggyMovementMask;
-	_state.interactionFlags |= 0x40;
+	_state.interactionFlags |= kInteractionForegroundOverrideMask;
 	_state.actorPositionIndices[kDuelFirstActorSlot] = 0;
 	Common::fill(_duelMomentum.begin(), _duelMomentum.end(), 0);
 	Common::fill(_duelKnockback.begin(), _duelKnockback.end(), 0);
@@ -423,7 +423,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	stopAudioPlayback(0x7B);
 	gemsStartSong(0x71);
 	_state.actorPositionIndices[kDuelFirstActorSlot] = savedFirstActorPositionIndex;
-	_state.interactionFlags &= 0xBF;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionForegroundOverrideMask);
 	_state.actorAnimationDescriptorOffsets[kDuelFirstActorSlot] = 0x32700;
 	_state.actorCompactFrameFlags |= kShaggyActorMask;
 	_state.duelStateFlags &= 0xFE;

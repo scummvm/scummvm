@@ -64,7 +64,6 @@ private:
 	static const int kBackgroundHalfMapOffset = 0x2F97A;
 	static const int kBackgroundHalfRowBytes = 64; // 32 * sizeof(ushort)
 	static const int kBackgroundMapRows = 19;
-	static const uint8 kInteractionRefreshMask = 0x02;
 	static const int kPaletteColorCount = 64;
 	static const int kPaletteOffset = 0x2F8FA;
 	static const int kPatternByteCount = 0x3C3E; // 0x1E1F * sizeof(ushort)

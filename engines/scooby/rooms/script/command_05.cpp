@@ -186,7 +186,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 }
 
 bool RoomScriptCommandExecutor::refreshActionPromptsAfterRelocation(uint16 encodedObjectId) {
-	if ((_state.interactionFlags & kSuppressActionPromptRefreshMask) != 0) {
+	if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
 		return false;
 	}
 

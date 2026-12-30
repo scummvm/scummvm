@@ -104,7 +104,7 @@ bool InteractionController::updateCursorInteraction() {
 	if (_state.cursorY < 168) {
 		if (_state.cursorY >= 8) {
 			int16 selectedInteraction = _resolver.findAdjustedCursorInteraction();
-			if ((_state.interactionFlags & kAlternateInteractionMask) == 0) {
+			if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
 				_state.currentInteraction = selectedInteraction;
 			} else {
 				_state.secondaryInteraction = selectedInteraction == _state.currentInteraction
@@ -202,27 +202,27 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 				applyInteractionToggle = (_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) == 0;
 				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
 				if (!applyInteractionToggle) {
-					_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
+					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				}
 			} else if (verb == GIVE) {
 				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
-				applyInteractionToggle = (interactionFlags & kAlternateInteractionMask) == 0;
+				applyInteractionToggle = (interactionFlags & kInteractionChoosingSecondObjectMask) == 0;
 				if (!applyInteractionToggle) {
-					_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
+					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				}
 			}
 
 			if (applyInteractionToggle && (_state.automaticInteractionFlags & kSuppressInteractionToggleMask) ==
 											  0) {
-				if ((_state.interactionFlags & kAlternateInteractionMask) != 0) {
-					_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
+				if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) != 0) {
+					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				} else {
 					_state.secondaryInteraction = 0;
-					_state.interactionFlags |= kAlternateInteractionMask;
+					_state.interactionFlags |= kInteractionChoosingSecondObjectMask;
 				}
 			}
 
-			if ((_state.interactionFlags & kAlternateInteractionMask) == 0 &&
+			if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0 &&
 				verb != NO_SUGGESTED_VERB) {
 				int16 templatePointerByteOffset = static_cast<int16>((verb - 1) << 2);
 				int templateOffset = static_cast<int>(
@@ -277,8 +277,8 @@ void InteractionController::refreshInteractionDisplay() {
 			return;
 		}
 
-		if ((_state.interactionFlags & kCompleteRefreshMask) != 0) {
-			_state.interactionFlags &= static_cast<uint8>(~kCompleteRefreshMask);
+		if ((_state.interactionFlags & kInteractionRefreshMask) != 0) {
+			_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
 		} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) == 0 &&
 				   _state.roomNameTextOffset == _state.previousRoomNameTextOffset) {
 			return;
@@ -288,14 +288,14 @@ void InteractionController::refreshInteractionDisplay() {
 		return;
 	}
 
-	if ((_state.interactionFlags & kCompleteRefreshMask) != 0) {
-		_state.interactionFlags &= static_cast<uint8>(~kCompleteRefreshMask);
+	if ((_state.interactionFlags & kInteractionRefreshMask) != 0) {
+		_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
 	} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) != 0 &&
 			   _state.currentInteraction == _state.previousInteraction &&
 			   _state.activeVerbIcon == _state.previousActionIcon &&
 			   _state.secondaryInteraction == _state.previousSecondaryInteraction &&
-			   (_state.interactionFlags & kAlternateInteractionMask) ==
-				   (_state.previousInteractionFlags & kAlternateInteractionMask)) {
+			   (_state.interactionFlags & kInteractionChoosingSecondObjectMask) ==
+				   (_state.previousInteractionFlags & kInteractionChoosingSecondObjectMask)) {
 		return;
 	}
 
@@ -318,7 +318,7 @@ void InteractionController::refreshInteractionDisplay() {
 
 		copyNullTerminatedString(resolveInteractionLabelAddress(_state.currentInteraction), interactionText);
 
-		if ((_state.interactionFlags & kAlternateInteractionMask) != 0) {
+		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) != 0) {
 			copyNullTerminatedString((_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) != 0
 										 ? kInteractionToConnectorOffset
 										 : kInteractionWithConnectorOffset,

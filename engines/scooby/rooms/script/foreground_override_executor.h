@@ -64,7 +64,6 @@ private:
 	static const int kForegroundMapColumnCount = 11;
 	static const int kForegroundMapOffset = 0x320CC;
 	static const int kForegroundMapRowCount = 11;
-	static const uint8 kForegroundOverrideMask = 0x40;
 	static const int kTileIndexMask = 0x07FF;
 	static const int kTileStreamOffset = 0x31DFA;
 

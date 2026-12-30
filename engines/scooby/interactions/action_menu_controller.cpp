@@ -86,7 +86,7 @@ bool ActionMenuController::updateActionMenu() {
 			if (selectedAction != _state.activeVerbIcon) {
 				_state.pendingVerbIcon = _state.activeVerbIcon;
 				drawSelectedActionIcon(0);
-				_state.interactionFlags &= static_cast<uint8>(~kAlternateInteractionMask);
+				_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				_state.activeVerbIcon = selectedAction;
 				_state.pendingVerbIcon = selectedAction;
 				drawSelectedActionIcon(1);
@@ -99,7 +99,7 @@ bool ActionMenuController::updateActionMenu() {
 
 	// inventory mode
 	if (command == 5 || command == 10) { // inventory page up/down buttons
-		if ((_state.interactionFlags & kAlternateInteractionMask) == 0) {
+		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
 			_state.currentInteraction = 0;
 		} else {
 			_state.secondaryInteraction = 0;
@@ -131,7 +131,7 @@ bool ActionMenuController::updateActionMenu() {
 								: static_cast<int16>(_state.inventoryObjectIndices[static_cast<size_t>(
 														 menuIndex - 1)] +
 													 3);
-		if ((_state.interactionFlags & kAlternateInteractionMask) == 0) {
+		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
 			_state.currentInteraction = interaction;
 		} else {
 			_state.secondaryInteraction =

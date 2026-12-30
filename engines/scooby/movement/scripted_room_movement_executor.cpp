@@ -145,7 +145,7 @@ MovementResult ScriptedRoomMovementExecutor::moveScoobyToRoomPosition(int16 targ
 																	  int16 movementScale,
 																	  int16 animationBias) {
 	_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
-	_state.interactionFlags &= 0xDF;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
 	if (getIntegerCoordinate(_state.actorXFixedCoordinates[kScoobyActorSlot]) == targetX &&
 		getIntegerCoordinate(_state.actorYFixedCoordinates[kScoobyActorSlot]) == targetY) {
 		return MovementResult(true, _state.actorPositionIndices[kScoobyActorSlot]);

@@ -109,7 +109,7 @@ void RoomActorUpdater::updateShaggyActorPath() {
 
 bool RoomActorUpdater::updateInterfaceTransitionAndCursor() {
 	if (_state.roomInterfaceTransitionCountdown < 0) {
-		if ((_state.interactionFlags & kInteractionMenuSuppressionMask) != 0) {
+		if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
 			return (_state.actorMovementFlags & kShaggyActorMask) == 0;
 		}
 
@@ -156,7 +156,7 @@ void RoomActorUpdater::advanceRoomInterfaceTransition() {
 		return;
 	}
 
-	if ((_state.interactionFlags & kInteractionMenuSuppressionMask) == 0) {
+	if ((_state.interactionFlags & kInteractionMenuActiveMask) == 0) {
 		if ((_state.progressStateBytes[0] & kProgressInterfaceSuppressionMask) == 0) {
 			publishLowerInterfaceCells(kLowerInterfaceOpeningCellsOffset);
 		}
@@ -879,7 +879,7 @@ void RoomActorUpdater::tryOpenInteractionInterface() {
 	}
 
 	_state.displayFlags |= kDisplayInteractionCursorMask;
-	_state.interactionFlags &= 0xFE;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 	_state.cursorHorizontalStep = 2;
 	_state.cursorVerticalStep = 2;
 	_state.activeVerbIcon = NONE;
@@ -956,7 +956,7 @@ void RoomActorUpdater::updateScoobyActor() {
 		return;
 	}
 
-	if ((_state.interactionFlags & 0x20) != 0) {
+	if ((_state.interactionFlags & kInteractionScoobyWanderTurnMask) != 0) {
 		if ((_state.actorAnimationRestartFlags & kScoobyActorMask) == 0) {
 			if ((_state.actorAnimationHoldFlags & kScoobyActorMask) != 0) {
 				_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(
@@ -965,7 +965,7 @@ void RoomActorUpdater::updateScoobyActor() {
 				_state.actorAnimationDelays[kScoobyActorSlot] = -1;
 				_state.actorAnimationRestartFlags |= kScoobyActorMask;
 				_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
-				_state.interactionFlags &= 0xDF;
+				_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
 			}
 		}
 
@@ -1032,7 +1032,7 @@ void RoomActorUpdater::advanceScoobyScriptedMovement() {
 		return;
 	}
 
-	_state.interactionFlags |= 0x20;
+	_state.interactionFlags |= kInteractionScoobyWanderTurnMask;
 	_state.actorAnimationOffsets[kScoobyActorSlot] =
 		resolveScoobyTurnAnimation(
 			_state.actorPositionIndices[kScoobyActorSlot], _state.randomMoveDirection);

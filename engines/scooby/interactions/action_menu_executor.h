@@ -68,8 +68,6 @@ private:
 	static const int kInterfaceMaskTileBaseDelta = 0x20;
 	static const uint16 kInterfacePaletteClearMask = 0x9FFF;
 	static const uint16 kInterfaceTileIndexMask = 0x07FF;
-	static const uint8 kInteractionAnimationMask = 0x10;
-	static const uint8 kInteractionMenuActiveMask = 0x04;
 	static const uint8 kUpDirectionMask = 0x01;
 
 	struct InteractionActionMenuFrame {

@@ -290,7 +290,7 @@ void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInst
 }
 
 void RoomSpriteRenderer::appendInteractionStripSprites(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.interactionFlags & 0x04) == 0) {
+	if ((_state.interactionFlags & kInteractionMenuActiveMask) == 0) {
 		return;
 	}
 

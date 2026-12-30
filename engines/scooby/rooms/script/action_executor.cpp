@@ -350,7 +350,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction06() {
 //
 // Ghidra: executeRoomScriptAction09 (0x00004496).
 void RoomScriptActionExecutor::scriptAction09HideScoobyDoo() {
-	_state.interactionFlags |= 0x80;
+	_state.interactionFlags |= kInteractionScoobyHiddenMask;
 	_state.actorVisibilityBlockFlags |= kScoobyActorMask;
 }
 
@@ -358,7 +358,7 @@ void RoomScriptActionExecutor::scriptAction09HideScoobyDoo() {
 //
 // Ghidra: executeRoomScriptAction0A (0x000044A8).
 void RoomScriptActionExecutor::scriptAction0AShowScoobyDoo() {
-	_state.interactionFlags &= 0x7F;
+	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyHiddenMask);
 	_state.actorVisibilityBlockFlags &= static_cast<uint8>(~kScoobyActorMask);
 }
 
@@ -699,7 +699,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 			continue;
 		}
 
-		if ((_state.interactionFlags & 0x80) != 0) {
+		if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
 			break;
 		}
 
@@ -712,7 +712,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 		}
 	}
 
-	if ((_state.interactionFlags & 0x80) == 0) {
+	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
 		_state.actorAnimationOffsets[2] = 0;
 	} else {
 		_state.actorAnimationOffsets[2] = 4;
@@ -758,7 +758,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 			continue;
 		}
 
-		if ((_state.interactionFlags & 0x80) != 0) {
+		if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
 			break;
 		}
 
@@ -771,7 +771,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 		}
 	}
 
-	if ((_state.interactionFlags & 0x80) == 0) {
+	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
 		_state.actorAnimationOffsets[2] = 1;
 	} else {
 		_state.actorAnimationOffsets[2] = 5;

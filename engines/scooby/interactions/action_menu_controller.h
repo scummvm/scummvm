@@ -75,7 +75,6 @@ public:
 	void commitActionPromptUpdate();
 
 private:
-	static const uint8 kAlternateInteractionMask = 0x01;
 	static const int kActionIconCellColumnCount = 4;
 	static const int kActionIconCellRowCount = 2;
 	static const int kActionIconColumnStride = 5;

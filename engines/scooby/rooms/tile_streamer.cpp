@@ -88,7 +88,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 		// normal-copy and actor-zero-relative foreground branches selected by interaction bit six.
 		_state.backgroundHorizontalScroll = static_cast<int16>(-(_state.cameraX & 0x03FF));
 		_state.foregroundHorizontalScroll = _state.backgroundHorizontalScroll;
-		if ((_state.interactionFlags & kForegroundOverrideMask) != 0) {
+		if ((_state.interactionFlags & kInteractionForegroundOverrideMask) != 0) {
 			int16 actorX = static_cast<int16>(_state.actorXFixedCoordinates[kShaggyActorSlot] >> 16);
 			_state.foregroundHorizontalScroll = static_cast<int16>(actorX - _state.cameraX - 0x2C);
 		}
@@ -97,7 +97,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 		// normal-copy and negated actor-zero-relative foreground branches.
 		_state.backgroundVerticalScroll = static_cast<int16>(_state.cameraY & 0x00FF);
 		_state.foregroundVerticalScroll = _state.backgroundVerticalScroll;
-		if ((_state.interactionFlags & kForegroundOverrideMask) != 0) {
+		if ((_state.interactionFlags & kInteractionForegroundOverrideMask) != 0) {
 			int16 actorY = static_cast<int16>(_state.actorYFixedCoordinates[kShaggyActorSlot] >> 16);
 			_state.foregroundVerticalScroll = static_cast<int16>(-(actorY - _state.cameraY - 0x30));
 		}
@@ -282,7 +282,7 @@ void RoomTileStreamer::publishHorizontalEdgeRow(uint16 sourceX, int sourceY, int
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishRow(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 			   destinationColumn, destinationRow, firstSegmentColumnCount);
-	if ((_state.interactionFlags & kForegroundOverrideMask) == 0) {
+	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
 		publishRow(makeSpan(room.foregroundCells), TileLayer::Foreground, sourceByteOffset,
 				   destinationColumn, destinationRow, firstSegmentColumnCount);
 	}
@@ -298,7 +298,7 @@ void RoomTileStreamer::publishHorizontalEdgeRow(uint16 sourceX, int sourceY, int
 	publishRow(makeSpan(room.backgroundCells), TileLayer::Background, secondSourceByteOffset,
 			   0,
 			   destinationRow, secondSegmentColumnCount);
-	if ((_state.interactionFlags & kForegroundOverrideMask) == 0) {
+	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
 		publishRow(makeSpan(room.foregroundCells), TileLayer::Foreground,
 				   secondSourceByteOffset,
 				   0, destinationRow, secondSegmentColumnCount);
@@ -342,7 +342,7 @@ void RoomTileStreamer::publishVerticalEdgeColumn(uint16 sourceX, int cameraTileY
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishColumn(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 				  sourceRowByteStride, destinationColumn, destinationStartRow, firstSegmentRowCount);
-	if ((_state.interactionFlags & kForegroundOverrideMask) == 0) {
+	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
 		publishColumn(makeSpan(room.foregroundCells), TileLayer::Foreground, sourceByteOffset,
 					  sourceRowByteStride, destinationColumn, destinationStartRow, firstSegmentRowCount);
 	}
@@ -357,7 +357,7 @@ void RoomTileStreamer::publishVerticalEdgeColumn(uint16 sourceX, int cameraTileY
 	publishColumn(makeSpan(room.backgroundCells), TileLayer::Background,
 				  secondSourceByteOffset,
 				  sourceRowByteStride, destinationColumn, 0, secondSegmentRowCount);
-	if ((_state.interactionFlags & kForegroundOverrideMask) == 0) {
+	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
 		publishColumn(makeSpan(room.foregroundCells), TileLayer::Foreground,
 					  secondSourceByteOffset, sourceRowByteStride, destinationColumn, 0, secondSegmentRowCount);
 	}

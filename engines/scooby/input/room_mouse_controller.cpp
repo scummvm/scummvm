@@ -173,7 +173,7 @@ void RoomMouseController::resolveClick(RuntimeState &state, MouseInput &mouse) {
 		return;
 	}
 
-	if ((state.interactionFlags & kAlternateInteractionMask) != 0) {
+	if ((state.interactionFlags & kInteractionChoosingSecondObjectMask) != 0) {
 		mouse.pulse(ControllerButtons::B);
 		return;
 	}

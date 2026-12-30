@@ -100,7 +100,6 @@ private:
 	static const int16 kInventoryRoomId = 1;
 	static const int kRoomScriptHeaderSize = 6;
 	static const int kSourceRecordSize = 14;
-	static const uint8 kInteractionRefreshPendingMask = 0x02;
 
 	Optional<SessionExit> runMainMenu();
 	bool waitForRoomVerticalBlank();

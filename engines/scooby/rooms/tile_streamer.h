@@ -63,7 +63,6 @@ private:
 	static const uint8 kBottomEdgeMask = 0x08;
 	static const int kEdgeColumnHeightTiles = 21;
 	static const int kEdgeRowWidthTiles = 34;
-	static const uint8 kForegroundOverrideMask = 0x40;
 	static const uint8 kLeftEdgeMask = 0x02;
 	static const int kNameTableColumnCount = 64;
 	static const int kNameTableRowCount = 32;

@@ -244,7 +244,7 @@ Optional<SessionExit> DialogueController::waitForDialogueDismissal() {
 		}
 
 		// Ghidra 0x0000A1CA-0x0000A1E7: retain both independent gates around random animation selection.
-		if ((_state.interactionFlags & kDialogueInteractionAnimationMask) != 0 &&
+		if ((_state.interactionFlags & kInteractionTalkingAnimationMask) != 0 &&
 			(_state.actorAnimationHoldFlags & kActorZeroHoldMask) != 0) {
 			_interactions.chooseRandomShaggyInteractionAnimation();
 		}
