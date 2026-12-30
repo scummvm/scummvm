@@ -375,12 +375,11 @@ private:
 	const bool _restoredContent;
 	const Room *_room = nullptr;
 	uint16 _entry = 0;
-	Common::Point _position, _camera, _mouse;
+	Common::Point _position, _camera;
 	bool _cameraLocked = false;
 	Common::Point _panStart, _panEnd;
 	uint _panDuration = 0;
 	byte _facing = 1, _selected = 0, _hovered = 0;
-	bool _scrollLeft = false, _scrollRight = false;
 	bool _alternate = false, _inventory = false, _done = false;
 	byte _shownItem = 0, _portraitFrame = 0, _portraitPose = 0;
 	int _portraitDirection = 0, _zoomDirection = 0, _zoomStep = 0;

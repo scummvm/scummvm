@@ -33,26 +33,16 @@
 namespace Hollywood {
 
 bool RunawayPresentation::handlePresentationEvent(const Common::Event &event) {
-	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN) {
-		if (clickSkipsPresentation()) {
+	const RunawayEngine::RunawayAction action = RunawayEngine::inputAction(event);
+	if (action == RunawayEngine::kPauseMenu) {
+		_skipRequested = _skipSpeechRequested = false;
+		return true;
+	}
+	if (RunawayEngine::isSkipInput(action)) {
+		if (action == RunawayEngine::kCancelAction || (RunawayEngine::isClick(action) && clickSkipsPresentation()))
 			_skipRequested = true;
-		} else {
+		else
 			_skipSpeechRequested = true;
-		}
-	} else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
-		switch (event.customType) {
-		case RunawayEngine::kCancelAction:
-			_skipRequested = true;
-			break;
-		case RunawayEngine::kSkip:
-			_skipSpeechRequested = true;
-			break;
-		case RunawayEngine::kPauseMenu:
-			_skipRequested = _skipSpeechRequested = false;
-			return true;
-		default:
-			break;
-		}
 	}
 	return false;
 }

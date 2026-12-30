@@ -136,39 +136,24 @@ void RunawayEngine::removeItem(byte item) {
 }
 
 bool RunawayEngine::poll(bool interactive) {
-	Common::Event event;
+	RunawayAction action;
 	bool advance = false;
-	while (_eventMan->pollEvent(event)) {
-		switch (event.type) {
-		case Common::EVENT_MOUSEMOVE:
-			_mouse = event.mouse;
-			break;
-		case Common::EVENT_LBUTTONDOWN:
-		case Common::EVENT_RBUTTONDOWN:
-			_mouse = event.mouse;
-			if (!interactive)
-				advance = true;
-			else
-				click(event.type == Common::EVENT_RBUTTONDOWN);
-			break;
-		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
-			if (event.customType == kScrollLeft || event.customType == kScrollRight) {
-				bool &scroll = event.customType == kScrollLeft ? _scrollLeft : _scrollRight;
-				scroll = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+	while (pollGameInput(action)) {
+		if (!interactive) {
+			advance |= isSkipInput(action);
+		} else {
+			switch (action) {
+			case kLeftClick:
+			case kRightClick:
+			case kCycleAction:
+				click(action != kLeftClick);
 				break;
-			}
-			if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END)
-				break;
-			switch (event.customType) {
 			case kCancelAction:
 			case kSkip:
-				if (!interactive) {
-					advance = true;
-				} else if (_walk.active()) {
+				if (_walk.active()) {
 					_walk.finish(_state.position, _state.facing);
 					updateCamera();
-				} else if (event.customType == kCancelAction) {
+				} else if (action == kCancelAction) {
 					if (_inventory)
 						toggleMenuInventory();
 					else if (_held)
@@ -182,35 +167,26 @@ bool RunawayEngine::poll(bool interactive) {
 				}
 				break;
 			case kPauseMenu:
-				if (interactive)
-					showMenu();
+				showMenu();
 				break;
 			case kShowHints:
 			case kShowAlmanac:
-				if (interactive)
-					openGuide(event.customType == kShowHints);
+				openGuide(action == kShowHints);
 				break;
 			case kToggleHotspots:
-				if (interactive)
-					showHotspotMarkers();
+				showHotspotMarkers();
 				break;
 			case kToggleInventory:
-				if (interactive)
-					toggleMenuInventory();
-				break;
-			case kCycleAction:
-				if (interactive)
-					click(true);
+				toggleMenuInventory();
 				break;
 			case kScrollStart:
 			case kScrollEnd:
-				if (interactive && _background.w > kWidth)
-					setCameraX(event.customType == kScrollStart ? 0 : _background.w - kWidth);
+				if (_background.w > kWidth)
+					setCameraX(action == kScrollStart ? 0 : _background.w - kWidth);
+				break;
+			default:
 				break;
 			}
-			break;
-		default:
-			break;
 		}
 		if (!running())
 			break;

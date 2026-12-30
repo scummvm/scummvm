@@ -292,8 +292,8 @@ bool RunawayEngine::playMovie(uint index) {
 	while (!shouldQuit() && !skipped && !decoder.endOfVideo()) {
 		Common::Event event;
 		while (_eventMan->pollEvent(event)) {
-			if ((event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && (event.customType == kSkip || event.customType == kCancelAction)) ||
-					event.type == Common::EVENT_RBUTTONDOWN) {
+			const RunawayAction action = inputAction(event);
+			if (action == kRightClick || action == kSkip || action == kCancelAction) {
 				skipped = true;
 				break;
 			}
@@ -358,13 +358,12 @@ bool RunawayEngine::playMovie(uint index) {
 bool RunawayEngine::skipPresentation(bool allowSkipLine) {
 	Common::Event event;
 	while (_eventMan->pollEvent(event)) {
-		if (allowSkipLine && _speechIndex >= 0 && event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kSkip) {
+		const RunawayAction action = inputAction(event);
+		if (allowSkipLine && _speechIndex >= 0 && action == kSkip) {
 			advanceSpeech();
 			continue;
 		}
-		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN ||
-				(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-				(event.customType == kCancelAction || event.customType == kSkip || event.customType == kPauseMenu)))
+		if (isSkipInput(action) || action == kPauseMenu)
 			return true;
 	}
 	return shouldQuit();

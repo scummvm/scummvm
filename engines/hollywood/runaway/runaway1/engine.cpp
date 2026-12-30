@@ -464,7 +464,6 @@ Common::Error RunawayEngine::run() {
 	CursorMan.showMouse(true);
 	_system->warpMouse(kRunawayScreenWidth / 2, kRunawayViewportTop + kRunawayViewportHeight / 2);
 
-	bool leftPressed = false, rightPressed = false;
 	RunawayUI::Command exitClick;
 	uint32 exitClickStarted = 0;
 	const uint doubleClickDelay = 500;
@@ -487,7 +486,7 @@ Common::Error RunawayEngine::run() {
 		}
 		updateUI(now);
 		if (_scene->playingVideo()) {
-			leftPressed = rightPressed = false;
+			resetScroll();
 		}
 		bool openMenu = false;
 		Common::Event event;
@@ -498,19 +497,20 @@ Common::Error RunawayEngine::run() {
 				openMenu = _scene->handlePresentationEvent(event);
 				continue;
 			}
-			if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN) {
+			const RunawayAction action = handleGameEvent(event);
+			if (isClick(action)) {
 				if (_pendingExitClick) {
 					_pendingExitClick = false;
-					if (event.type == Common::EVENT_LBUTTONDOWN &&
-							ABS(event.mouse.x - exitClick.mouse.x) <= 4 && ABS(event.mouse.y - exitClick.mouse.y) <= 4 &&
-							_scene->hotspotAt(event.mouse) == exitClick.target && _scene->canSkipExit(exitClick.target)) {
+					if (action == kLeftClick &&
+							ABS(_mouse.x - exitClick.mouse.x) <= 4 && ABS(_mouse.y - exitClick.mouse.y) <= 4 &&
+							_scene->hotspotAt(_mouse) == exitClick.target && _scene->canSkipExit(exitClick.target)) {
 						_scene->skipExit(exitClick.target);
 						continue;
 					}
 					_scene->click(exitClick.mouse, exitClick.verb, 0);
 				}
 				updateUI(now);
-				const RunawayUI::Command command = _ui->click(event.type == Common::EVENT_RBUTTONDOWN);
+				const RunawayUI::Command command = _ui->click(action == kRightClick);
 				switch (command.type) {
 				case RunawayUI::Command::kOpenMenu:
 					openMenu = true;
@@ -547,45 +547,32 @@ Common::Error RunawayEngine::run() {
 				}
 			} else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START || event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END) {
 				updateUI(now);
-				const bool pressed = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
-				switch (event.customType) {
+				switch (action) {
 				case kPauseMenu:
-					openMenu = pressed;
-					break;
-				case kScrollLeft:
-					leftPressed = pressed;
-					break;
-				case kScrollRight:
-					rightPressed = pressed;
+					openMenu = true;
 					break;
 				case kScrollStart:
-					if (pressed && canPan())
-						_scene->setCameraX(0);
-					break;
 				case kScrollEnd:
-					if (pressed && canPan())
-						_scene->setCameraX(_scene->roomWidth() - kRunawayScreenWidth);
+					if (canPan())
+						_scene->setCameraX(action == kScrollStart ? 0 : _scene->roomWidth() - kRunawayScreenWidth);
 					break;
 				case kCancelAction:
-					if (pressed) {
-						if (_scene->speaking())
-							_scene->skipSpeech();
-						else if (!_ui->cancel())
-							openMenu = true;
-					}
+					if (_scene->speaking())
+						_scene->skipSpeech();
+					else if (!_ui->cancel())
+						openMenu = true;
 					break;
 				case kToggleInventory:
-					if (pressed)
-						_ui->toggleInventory();
+					_ui->toggleInventory();
 					break;
 				case kCycleAction:
-					if (pressed && _ui->click(true).type == RunawayUI::Command::kSkipSpeech)
+					if (_ui->click(true).type == RunawayUI::Command::kSkipSpeech)
 						_scene->skipSpeech();
 					break;
 				case kSkip:
-					if (pressed) {
-						_scene->skipSpeech();
-					}
+					_scene->skipSpeech();
+					break;
+				default:
 					break;
 				}
 			}
@@ -595,7 +582,7 @@ Common::Error RunawayEngine::run() {
 		if (_loadedGame) {
 			_pendingExitClick = false;
 			_loadedGame = false;
-			leftPressed = rightPressed = false;
+			resetScroll();
 			continue;
 		}
 		if (openMenu) {
@@ -607,7 +594,7 @@ Common::Error RunawayEngine::run() {
 			_scene->draw();
 			pauseMenu(menu, _scene->screen());
 			_loadedGame = false;
-			leftPressed = rightPressed = false;
+			resetScroll();
 			// Refresh the engine clock and redraw the room after resuming.
 			// The input which closed the menu must not reach a room action.
 			continue;
@@ -617,16 +604,7 @@ Common::Error RunawayEngine::run() {
 		}
 		// A click may have started speech or an animation since the last UI update.
 		Common::Point mouse = updateUI(now);
-		int direction = 0;
-		if (canPan()) {
-			direction = (int)rightPressed - (int)leftPressed;
-			if (!direction && mouse.y >= kRunawayViewportTop && mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
-				if (mouse.x < 24)
-					direction = -1;
-				else if (mouse.x >= kRunawayScreenWidth - 24)
-					direction = 1;
-			}
-		}
+		const int direction = canPan() ? viewportScrollDirection(mouse) : 0;
 		// The engine clock excludes time spent in ScummVM dialogs, keeping
 		// animation frames and subtitle deadlines in sync with paused audio.
 		updateSoundListener();
@@ -638,7 +616,7 @@ Common::Error RunawayEngine::run() {
 			const Common::Error result = _state.scene == 8092 ? startChapter(menu, 6, true) : changeScene();
 			if (result.getCode() != Common::kNoError)
 				return result;
-			leftPressed = rightPressed = false;
+			resetScroll();
 			continue;
 		}
 		if (_scene->escaped()) {
@@ -648,7 +626,7 @@ Common::Error RunawayEngine::run() {
 				if (result.getCode() != Common::kNoError || shouldQuit())
 					return result;
 				_loadedGame = false;
-				leftPressed = rightPressed = false;
+				resetScroll();
 				continue;
 			}
 			// Each demo follows its final playable scene with its own presentation.
@@ -656,7 +634,7 @@ Common::Error RunawayEngine::run() {
 			if (!_loadedGame || result.getCode() != Common::kNoError || shouldQuit())
 				return result;
 			_loadedGame = false;
-			leftPressed = rightPressed = false;
+			resetScroll();
 			continue;
 		}
 		mouse = updateUI(now);

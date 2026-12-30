@@ -20,8 +20,6 @@
  */
 
 #include "audio/audiostream.h"
-#include "audio/decoders/mp3.h"
-#include "audio/decoders/wave.h"
 #include "common/algorithm.h"
 #include "common/archive.h"
 #include "common/debug.h"
@@ -31,6 +29,7 @@
 #include "common/stream.h"
 #include "image/png.h"
 #include "hollywood/debug.h"
+#include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/runaway1/detection.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/ios.h"
@@ -212,8 +211,7 @@ Audio::SeekableAudioStream *RunawayIOSResources::openSound(const char *archive, 
 		return nullptr;
 	const uint32 tag = file->readUint32BE();
 	file->seek(0);
-	Audio::SeekableAudioStream *stream = tag == MKTAG('R', 'I', 'F', 'F') ?
-		Audio::makeWAVStream(file, DisposeAfterUse::YES) : Audio::makeMP3Stream(file, DisposeAfterUse::YES);
+	Audio::SeekableAudioStream *stream = makeRunawayAudioStream(file, tag != MKTAG('R', 'I', 'F', 'F'));
 	if (stream)
 		debugC(1, kDebugResources, "Runaway iOS audio: %s, %d ms", path.toString('/').c_str(), stream->getLength().msecs());
 	if (stream && combined) {

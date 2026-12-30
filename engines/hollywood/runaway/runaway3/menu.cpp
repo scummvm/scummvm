@@ -88,7 +88,7 @@ void FateMenu::captureThumbnail(const Graphics::ManagedSurface &screen) {
 	_volume = false;
 	_creditsStart = 0;
 	_panelFrame = 0;
-	_gameAudio.play("RESOURCE.S00", 0, Audio::Mixer::kSFXSoundType, _preview, 190);
+	_gameAudio.playMenuSample(0, Audio::Mixer::kSFXSoundType, _preview, 190);
 }
 
 Common::U32String FateMenu::text(RunawayStrings::TextId id) const {
@@ -192,7 +192,7 @@ bool FateMenu::startCredits() {
 	_page = kCredits;
 	_creditsStart = _now;
 	_playing = true;
-	_gameAudio.play("RESOURCE.S00", 18, Audio::Mixer::kMusicSoundType, _preview, 190);
+	_gameAudio.playMenuSample(18, Audio::Mixer::kMusicSoundType, _preview, 190);
 	return true;
 }
 
@@ -333,7 +333,8 @@ void RunawayEngine::showMenu() {
 	_menu.stopPreview();
 	_time = _system->getMillis();
 	_mouse = _eventMan->getMousePos();
-	_loadedGame = _scrollLeft = _scrollRight = false;
+	_loadedGame = false;
+	resetScroll();
 	_toolbarTime = 0;
 	_spot = 0;
 	_cursor = -1;

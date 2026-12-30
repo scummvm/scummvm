@@ -267,7 +267,7 @@ void RunawayEngine::openGuide(bool hints) {
 		return;
 	stopFightDialogue();
 	_busy = true;
-	_scrollLeft = _scrollRight = false;
+	resetScroll();
 	_toolbarTime = _spot = 0;
 	const byte held = _held;
 	_held = 0;
@@ -574,15 +574,15 @@ int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc, bool s
 		tick();
 		Common::Event event;
 		while (_eventMan->pollEvent(event)) {
-			if (event.type == Common::EVENT_MOUSEMOVE)
+			const RunawayAction action = inputAction(event);
+			if (action == kMouseMove)
 				_mouse = event.mouse;
-			if (event.type == Common::EVENT_LBUTTONDOWN) {
+			if (action == kLeftClick) {
 				selected = _choices.choiceAt(event.mouse);
 				if (selected >= 0)
 					break;
 			}
-			if (event.type == Common::EVENT_RBUTTONDOWN ||
-					(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kCancelAction)) {
+			if (action == kRightClick || action == kCancelAction) {
 				cancel = true;
 				break;
 			}

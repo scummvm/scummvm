@@ -348,7 +348,7 @@ void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
 // Keep the large preview animations alive only while choosing a chapter.
 class ChapterMenu : public TurtleMenu {
 public:
-	ChapterMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
+	ChapterMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
 		TurtleMenu(mixer, strings, audio, buttons, random) {}
 	bool loadChapters(byte last);
 	void tick(uint32 now) override;
@@ -451,7 +451,7 @@ int RunawayEngine::selectChapter() {
 	_inMenu = true;
 	_loadedGame = false;
 	const int chapter = pauseMenu(menu, _screen, last);
-	_scrollLeft = _scrollRight = false;
+	resetScroll();
 	_loadedGame = _inMenu = false;
 	return chapter;
 }
@@ -482,7 +482,7 @@ void RunawayEngine::showPauseMenu() {
 	}
 	_lastTick = now;
 	_mouse = _eventMan->getMousePos();
-	_scrollLeft = _scrollRight = false;
+	resetScroll();
 	_loadedGame = _inMenu = false;
 }
 

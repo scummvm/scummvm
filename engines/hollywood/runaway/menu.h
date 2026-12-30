@@ -25,6 +25,10 @@
 #include "engines/engine.h"
 #include "hollywood/runaway/runaway1/menu.h"
 
+namespace Common {
+struct Event;
+}
+
 namespace Hollywood {
 
 class RunawayMenuEngine : public Engine {
@@ -45,8 +49,18 @@ public:
 		kPauseMenu,
 		kToggleHotspots,
 		kShowHints,
-		kShowAlmanac
+		kShowAlmanac,
+
+		// Mouse events are delivered directly, outside the custom keymap.
+		kMouseMove,
+		kLeftClick,
+		kRightClick,
+		kNoAction
 	};
+
+	static RunawayAction inputAction(const Common::Event &event);
+	static bool isClick(RunawayAction action) { return action == kLeftClick || action == kRightClick; }
+	static bool isSkipInput(RunawayAction action) { return isClick(action) || action == kSkip || action == kCancelAction; }
 
 protected:
 	RunawayMenuEngine(OSystem *system, const char *keymapId, byte maxChapter) :
@@ -62,6 +76,13 @@ protected:
 	virtual bool changeLanguage(Common::Language) { return false; }
 	virtual bool playMenuPresentation(RunawayMenu::Command) { return false; }
 	bool _loadedGame = false;
+
+	RunawayAction handleGameEvent(const Common::Event &event);
+	bool pollGameInput(RunawayAction &action);
+	void resetScroll() { _scrollLeft = _scrollRight = false; }
+	int viewportScrollDirection(Common::Point mouse) const;
+	Common::Point _mouse;
+	bool _scrollLeft = false, _scrollRight = false;
 
 private:
 	const char *_keymapId;

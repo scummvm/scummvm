@@ -22,43 +22,26 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_AUDIO_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY2_AUDIO_H
 
-#include "common/array.h"
-#include "common/file.h"
 #include "common/random.h"
-#include "common/ustr.h"
-#include "hollywood/sound.h"
+#include "hollywood/runaway/audio.h"
 
 namespace Hollywood {
-
-Common::U32String decodeRunawayText(byte *record, uint size, byte key, Common::CodePage codePage = Common::kWindows1252);
-
 namespace Runaway2 {
 
 struct Room;
 
-class RunawayAudio {
+class RunawayAudio : public RunawaySoundBank {
 public:
 	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random, Common::CodePage codePage = Common::kWindows1252) :
-		_mixer(mixer), _random(random), _codePage(codePage) {}
-	bool load(uint lipRecordSize = 7);
+		RunawaySoundBank(mixer, random, codePage) {}
+	bool readLine(uint index, Common::U32String &subtitle) override;
 	void setRoom(uint chapter, const Room &room, uint entry, bool restore);
 	void setListenerPosition(Common::Point listener);
 	void update(uint elapsed);
-	int findLine(uint32 id) const;
-	uint32 lineId(uint index) const { return index < _ids.size() ? _ids[index] : 0; }
-	bool readLine(uint index, Common::U32String &subtitle);
 	void playBackgroundSpeech(uint index);
 	bool backgroundSpeaking() const { return _backgroundSpeech.channel.isPlaying(); }
 	void stopBackgroundSpeech() { _backgroundSpeech.channel.stop(); }
-	bool playLine(uint index, Common::U32String &subtitle);
-	void loadBackgroundLipSync(uint index) { loadLipSync(index, _backgroundMouth); }
-	byte mouth(uint32 elapsed, bool background = false, byte maxFrame = 8) const;
-	byte faceFrame(uint32 elapsed, bool eyes) const;
-	uint32 lineDuration() const { return _lineDuration; }
 	void stopRoomSound();
-	bool speaking() const { return _speech.channel.isPlaying(); }
-	void setSpeechVolume(byte volume) { _speech.channel.setVolume(volume); }
-	void stopSpeech() { _speech.channel.stop(); }
 	void playMusic(uint index, bool loop = false);
 	void crossfadeMusic(uint index, uint fadeOut, uint fadeIn);
 	void updateChapterOneMovie(uint movie, uint frame);
@@ -75,26 +58,13 @@ public:
 	void playFootstep(byte surface, int x) { playFootstep(surface, x, _listener.y); }
 	void playFootstep(byte surface, int x, int y);
 	void playFootstepSample(uint index, int x, int y);
-	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _interface, 160); }
 	void playInventoryEffect(uint index, byte volume);
-	uint32 playMenuSample(uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	void roomSound();
 	void updateRadio(uint frame);
 	void playHouseSound(int x);
 	void stopEffects();
 
-	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false, uint startMs = 0,
-		const Common::Point *position = nullptr);
-
 private:
-	struct Effect {
-		SoundChannel channel;
-		int x, y, z;
-		byte volume = 0;
-		uint sample = 0;
-		Common::Point project(Common::Point listener, byte &level) const;
-		void update(Common::Point listener);
-	};
 	struct Ambience {
 		SoundChannel channel;
 		int sample = -1;
@@ -109,17 +79,13 @@ private:
 	};
 	uint32 playAt(Effect &effect, const char *archive, uint sample, int x, int y, int z, byte volume,
 		Audio::Mixer::SoundType type = Audio::Mixer::kSFXSoundType);
-	uint32 playSpeech(uint index);
+	uint32 playSpeech(uint index) override;
 	void randomEffect();
 	void ambience(uint channel, int sample, byte volume, uint startMs = 0);
-	void loadLipSync(uint index, Common::Array<byte> &mouth, Common::Array<byte> *eyes = nullptr);
 	void selectMusic(int first, uint count, bool loop, uint fade, uint start = 0);
 	void startMusic(int track, byte volume, bool loop, uint start);
 	void updateMusic(uint elapsed);
 
-	Audio::Mixer *_mixer;
-	Common::RandomSource &_random;
-	const Common::CodePage _codePage;
 	const Room *_room = nullptr;
 	uint _entry = 0;
 	uint _chapter = 1;
@@ -134,13 +100,7 @@ private:
 	Ambience _ambience[3];
 	Music _music[2];
 	uint _musicChannel = 0, _fadeTime = 0, _fadeDuration = 0, _fadeInDuration = 0;
-	uint32 _lineDuration = 0;
-	Common::File _text, _lipSync;
-	uint _lipRecordSize = 7;
-	Common::Array<uint32> _ids;
-	Common::Array<byte> _mouth, _eyes, _backgroundMouth;
-	Effect _speech, _backgroundSpeech;
-	SoundChannel _interface;
+	Effect _backgroundSpeech;
 };
 
 } // End of namespace Runaway2

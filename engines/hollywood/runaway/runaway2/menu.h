@@ -22,9 +22,9 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_MENU_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY2_MENU_H
 
+#include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway1/menu.h"
-#include "hollywood/runaway/runaway2/audio.h"
 
 namespace Hollywood {
 namespace Runaway2 {
@@ -46,7 +46,7 @@ private:
 
 class TurtleMenu : public RunawayMenu {
 public:
-	TurtleMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
+	TurtleMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
 		RunawayMenu(mixer, strings), _gameAudio(audio), _buttons(buttons), _random(random) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &captionFont);
 	void draw(Graphics::ManagedSurface &screen) override;
@@ -57,7 +57,7 @@ public:
 	Common::U32String text(RunawayStrings::TextId id) const override;
 
 protected:
-	RunawayAudio &_gameAudio;
+	RunawaySoundBank &_gameAudio;
 	MenuButtons &_buttons;
 
 private:

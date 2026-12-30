@@ -22,9 +22,9 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY3_MENU_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY3_MENU_H
 
+#include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway1/menu.h"
-#include "hollywood/runaway/runaway2/audio.h"
 
 namespace Hollywood {
 namespace Runaway3 {
@@ -49,7 +49,7 @@ private:
 
 class FateMenu : public RunawayMenu {
 public:
-	FateMenu(Audio::Mixer *mixer, const FateStrings &strings, Runaway2::RunawayAudio &audio) :
+	FateMenu(Audio::Mixer *mixer, const FateStrings &strings, RunawaySoundBank &audio) :
 		RunawayMenu(mixer, strings), _labels(strings), _gameAudio(audio) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &font);
 	bool isOpen() const { return _cursorPushed; }
@@ -73,7 +73,7 @@ private:
 	bool startCredits();
 
 	const FateStrings &_labels;
-	Runaway2::RunawayAudio &_gameAudio;
+	RunawaySoundBank &_gameAudio;
 	SoundChannel _preview;
 	RoomGraphic _sprites[16];
 	Graphics::ManagedSurface _roll;

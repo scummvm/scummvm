@@ -521,7 +521,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			(state.room == kIroningRoom && state.position.y >= kHeight) || (state.room == kLadder && !chapter6 && state.position.y < 632))
 		return Common::kReadingFailed;
 	stopRoomAudio();
-	_scrollLeft = _scrollRight = false;
+	resetScroll();
 	_cursor = -1;
 	_state = state;
 	_loadedGame = true;

@@ -95,7 +95,7 @@ void RunawayEngine::showHotspotMarkers() {
 	_ambientVoice.pause(true);
 	drawRoom();
 	_busy = true;
-	_scrollLeft = _scrollRight = false;
+	resetScroll();
 	Graphics::ManagedSurface background(kWidth, kHeight, _screen.format);
 	for (int y = 0; y < kHeight; ++y) {
 		const uint16 *in = (const uint16 *)_screen.getBasePtr(0, y);
@@ -118,17 +118,16 @@ void RunawayEngine::showHotspotMarkers() {
 		bool close = false;
 		Common::Event event;
 		while (!close && _eventMan->pollEvent(event)) {
+			const RunawayAction action = inputAction(event);
 			if (event.type == Common::EVENT_SCREEN_CHANGED)
 				redraw = true;
-			else if (event.type == Common::EVENT_MOUSEMOVE)
+			else if (action == kMouseMove)
 				_mouse = event.mouse;
-			else if (event.type == Common::EVENT_LBUTTONDOWN) {
+			else if (action == kLeftClick) {
 				_mouse = event.mouse;
 				selected = markerAt(_mouse);
 				close = selected || _mouse.y == 0;
-			} else if (event.type == Common::EVENT_RBUTTONDOWN ||
-					(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-					 (event.customType == kCancelAction || event.customType == kToggleHotspots))) {
+			} else if (action == kRightClick || action == kCancelAction || action == kToggleHotspots) {
 				close = true;
 			}
 		}

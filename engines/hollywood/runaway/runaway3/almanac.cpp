@@ -192,15 +192,14 @@ void RunawayEngine::showAlmanac() {
 		byte hit = 0;
 		bool close = false;
 		while (_eventMan->pollEvent(event)) {
-			if (event.type == Common::EVENT_MOUSEMOVE)
+			const RunawayAction action = inputAction(event);
+			if (action == kMouseMove)
 				_mouse = event.mouse;
-			if (event.type == Common::EVENT_RBUTTONDOWN ||
-					(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-					 (event.customType == kCancelAction || event.customType == kShowAlmanac))) {
+			if (action == kRightClick || action == kCancelAction || action == kShowAlmanac) {
 				close = true;
 				break;
 			}
-			if (event.type == Common::EVENT_LBUTTONDOWN) {
+			if (action == kLeftClick) {
 				_mouse = event.mouse;
 				hit = button(_mouse);
 				close = _mouse.y < 24 && !hit;

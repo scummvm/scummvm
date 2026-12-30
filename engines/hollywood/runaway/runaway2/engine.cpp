@@ -84,7 +84,7 @@ Common::Error RunawayEngine::run() {
 	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
 	if (!_strings.loadTurtleDemo())
 		return Common::Error(Common::kReadingFailed, "Cannot load Runaway 2 text. Please use the matching hollywood.dat file.");
-	if (!_audio.load() || !loadUI())
+	if (!_audio.load(7) || !loadUI())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 interface or dialogue");
 	_antialias = ConfMan.getBool("runaway_antialias");
 	syncSoundSettings();
@@ -120,83 +120,61 @@ Common::Error RunawayEngine::run() {
 			_lastTick = _system->getMillis();
 			continue;
 		}
-		Common::Event event;
-		while (_eventMan->pollEvent(event)) {
-			switch (event.type) {
-			case Common::EVENT_MOUSEMOVE:
-				_mouse = event.mouse;
+		RunawayAction action;
+		while (pollGameInput(action)) {
+			switch (action) {
+			case kLeftClick:
+			case kRightClick:
+			case kCycleAction:
+				click(_mouse, action != kLeftClick);
 				break;
-			case Common::EVENT_LBUTTONDOWN:
-			case Common::EVENT_RBUTTONDOWN:
-				_mouse = event.mouse;
-				click(_mouse, event.type == Common::EVENT_RBUTTONDOWN);
+			case kSkip:
+				if (_speechIndex >= 0)
+					skipSpeech();
+				else
+					skipWalk();
 				break;
-			case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-			case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
-				if (event.customType == kScrollLeft) {
-					_scrollLeft = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+			case kToggleInventory:
+				if (canSaveGameStateCurrently() && _room->id != kGlobe && _room->id != kIslandMap) {
+					_inventory = !_inventory;
+					_alternate = false;
+				}
+				break;
+			case kPauseMenu:
+				_menuRequested = true;
+				break;
+			case kCancelAction:
+				if (_entry == 3020 || (_entry == 3190 && !flag(kVisitedCamp) && !_dialogue)) {
+					_commands.clear();
+					if (!loadRoom(3191))
+						_error = Common::Error(Common::kReadingFailed, "Cannot load the military camp");
 					break;
 				}
-				if (event.customType == kScrollRight) {
-					_scrollRight = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+				if (chapterNumber() == 1 && !flag(kEnteredPlane)) {
+					skipChapterOneIntro();
 					break;
 				}
-				if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END)
+				if (_speechIndex >= 0)
+					skipSpeech();
+				else if (_commandDelay)
+					_commandDelay = 0;
+				else if (skipWalk())
 					break;
-				switch (event.customType) {
-				case kSkip:
-					if (_speechIndex >= 0)
-						skipSpeech();
-					else
-						skipWalk();
+				else if (_inventory && !_commands.empty())
 					break;
-				case kCycleAction:
-					click(_mouse, true);
-					break;
-				case kToggleInventory:
-					if (canSaveGameStateCurrently() && _room->id != kGlobe && _room->id != kIslandMap) {
-						_inventory = !_inventory;
-						_alternate = false;
-					}
-					break;
-				case kPauseMenu:
+				else if ((_inventory || _selected) && !_shownItem) {
+					_inventory = false;
+					_selected = 0;
+				} else if (_dialogue) {
+					cancelDialogue();
+				} else {
 					_menuRequested = true;
-					break;
-				case kCancelAction:
-					if (_entry == 3020 || (_entry == 3190 && !flag(kVisitedCamp) && !_dialogue)) {
-						_commands.clear();
-						if (!loadRoom(3191))
-							_error = Common::Error(Common::kReadingFailed, "Cannot load the military camp");
-						break;
-					}
-					if (chapterNumber() == 1 && !flag(kEnteredPlane)) {
-						skipChapterOneIntro();
-						break;
-					}
-					if (_speechIndex >= 0)
-						skipSpeech();
-					else if (_commandDelay)
-						_commandDelay = 0;
-					else if (skipWalk())
-						break;
-					else if (_inventory && !_commands.empty())
-						break;
-					else if ((_inventory || _selected) && !_shownItem) {
-						_inventory = false;
-						_selected = 0;
-					} else if (_dialogue) {
-						cancelDialogue();
-					} else {
-						_menuRequested = true;
-					}
-					break;
-				case kScrollStart:
-				case kScrollEnd: {
-					if (canSaveGameStateCurrently() && !_inventory && (_room->id != kCabin || flag(kFree)))
-						_camera.x = event.customType == kScrollStart ? _room->cameraLimits.left : _room->cameraLimits.right;
-					break;
 				}
-				}
+				break;
+			case kScrollStart:
+			case kScrollEnd:
+				if (canSaveGameStateCurrently() && !_inventory && (_room->id != kCabin || flag(kFree)))
+					_camera.x = action == kScrollStart ? _room->cameraLimits.left : _room->cameraLimits.right;
 				break;
 			default:
 				break;
@@ -831,9 +809,7 @@ void RunawayEngine::update(uint32 now) {
 			const int dy = _mouse.y < kRunawayViewportTop + 40 ? -1 : _mouse.y >= kRunawayViewportTop + kRunawayViewportHeight - 40 ? 1 : 0;
 			_camera.y = CLIP<int>(_camera.y + dy * MAX<int>(1, elapsed / 2), _room->cameraLimits.top, _room->cameraLimits.bottom);
 		}
-		int direction = (int)_scrollRight - (int)_scrollLeft;
-		if (!direction && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight)
-			direction = _mouse.x < 24 ? -1 : _mouse.x >= kRunawayScreenWidth - 24 ? 1 : 0;
+		const int direction = viewportScrollDirection(_mouse);
 		if (_room->id != kCabin || flag(kFree))
 			_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
 	}

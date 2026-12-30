@@ -25,12 +25,12 @@
 #include "common/hashmap.h"
 #include "common/random.h"
 #include "hollywood/hotspots.h"
+#include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/ui.h"
 #include "hollywood/runaway/runaway1/font.h"
-#include "hollywood/runaway/runaway2/audio.h"
 #include "hollywood/runaway/runaway3/menu.h"
 #include "hollywood/runaway/runaway3/scenes/scene.h"
 
@@ -345,7 +345,7 @@ private:
 	const bool _restoredContent;
 	uint _bank = 0, _spriteBank = 0;
 	Common::RandomSource _random;
-	Runaway2::RunawayAudio _audio;
+	RunawaySoundBank _audio;
 	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
 	SoundChannel _ambience[2];
 	Graphics::ManagedSurface _screen, _background, _actor, _closeup, _bag, _cursors, _itemCursors;
@@ -362,7 +362,7 @@ private:
 	const RunawayScene *_scene = &kScene2020.scene;
 	HotspotView _hotspotView;
 	RunawayWalkPath _walk;
-	Common::Point _camera, _mouse;
+	Common::Point _camera;
 	Common::U32String _subtitle;
 	Common::Error _error = Common::kNoError;
 	byte _spot = 0, _held = 0, _playerFrame = 0;
@@ -413,7 +413,6 @@ private:
 	bool _npcReverse = false, _idleReverse = false;
 	uint32 _time = 0, _speechStart = 0, _cursorStart = 0;
 	bool _blackout = false, _inventory = false, _busy = false, _done = false, _speaking = false, _npc = false;
-	bool _scrollLeft = false, _scrollRight = false;
 };
 
 } // End of namespace Runaway3
