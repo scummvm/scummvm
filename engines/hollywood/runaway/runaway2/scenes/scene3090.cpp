@@ -26,6 +26,27 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3090 final : public RunawayScene {
+public:
+	bool loadExtraGraphics(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -171,7 +192,255 @@ void speakToSoldier(RunawayEngine &vm) {
 	vm.converse();
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Scene3090 kBeachHummerScene;
+
+const Room kScene3090 = {
+	kBeachHummer, 1600, 700, 29, {0, 0, 576, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	nullptr, 0, 101, 80, kBeachHummerScene
+};
+
+bool Scene3090::loadExtraGraphics(RunawayEngine &vm) const {
+	static const SceneGraphic professor[] = {
+		{5, RoomGraphic::kAnimation}, {25, RoomGraphic::kAnimation}, {27, RoomGraphic::kAnimation}
+	};
+
+	static const SceneGraphic beachHummer[] = {
+		{4, RoomGraphic::kMask}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+		{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation},
+		{15, RoomGraphic::kAnimation}, {17, RoomGraphic::kAnimation}, {19, RoomGraphic::kAnimation},
+		{21, RoomGraphic::kAnimation}, {23, RoomGraphic::kAnimation}
+	};
+
+	if (vm._entry == 3092)
+		return vm.loadBanks(professor, ARRAYSIZE(professor));
+	return vm.loadBanks(beachHummer, ARRAYSIZE(beachHummer));
+}
+
+void Scene3090::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 3092) {
+		vm._position = Common::Point(450, 540);
+		vm._facing = 7;
+		vm.say(50);
+		vm.reply(50, 1, 18);
+		vm.animate(25, 10, 63, true);
+		vm.say(50, 2);
+		vm.animate(25, 64, 79, true);
+		vm.reply(50, 6, 18);
+		vm.reply(50, 3, 18);
+		vm.animate(27, 10, 45, true);
+		vm.say(50, 4);
+		vm.animate(27, 46, 56);
+		vm.movie(38);
+		vm.goTo(7000);
+		return;
+	}
+	vm._position = Common::Point(1090, 395);
+	vm._facing = 4;
+	if (vm.flag(kLostAolani) && !vm.flag(kRetrievedAolani)) {
+		vm.approach(1080, 470, 4);
+		vm.say(0, 1);
+		vm.approach(370, 568, 1);
+		vm.say(0, 2);
+		vm.animate(7, 128, 164);
+		vm.reply(0, 3, 18);
+		vm.animate(11, 46, 0);
+		vm.setPosition(370, 568, 1);
+		vm.queueTake(kDoctoredPhoto);
+		vm.animate(7, 374, 391);
+		vm.panTo(576, 0, 3000);
+		vm.animate(21, 5, 13);
+		vm.animate(21, 14, 46, true);
+		vm.say(0, 4);
+		vm.say(0, 5);
+		vm.receive(kAolani, 0, 6);
+		vm.animate(21, 69, 90);
+		vm.setPosition(1125, 483, 1);
+		vm.approach(1125, 483, 5);
+		vm.say(0, 7);
+		vm.animate(7, 164, 164);
+		vm.startWalk(564, 575, 7);
+		vm.reply(0, 8, 18);
+		vm.waitForWalk();
+		vm.say(0, 9);
+		for (uint i = 10; i <= 16; i += 2) {
+			vm.reply(0, i, 18);
+			if (i == 14)
+				vm.effect(242);
+			vm.say(0, i + 1);
+		}
+		resumeReading(vm);
+		vm.approach(564, 599, 4);
+		vm.say(0, 18);
+		vm.changeFlag(kRetrievedAolani);
+	} else if (vm.flag(kMetBeachSoldier)) {
+		vm.approach(1083, 428, 4);
+	} else {
+		vm.approach(1080, 470, 5);
+		vm.say(0);
+		vm.approach(564, 575, 5);
+		speakToSoldier(vm);
+	}
+}
+
+void Scene3090::advance(RunawayEngine &vm) const {
+	if (vm._entry == 3092)
+		return;
+	if (vm.flag(kSoldierInTree) && !vm._inventory && vm.canSaveGameStateCurrently()) {
+		vm._roomTimer -= MIN<uint32>(80, vm._roomTimer);
+		if (!vm._roomTimer)
+			returnFromPalm(vm, false);
+	}
+	if (vm._animation == 7 || vm._npcFrame >= 128 || vm.flag(kSoldierInTree))
+		return;
+
+	// O'Connor reverses the two short gestures, but plays the page turns through.
+	if (!vm._npcFrame) {
+		const uint pick = vm.randomVariant(100);
+		vm._npcFrame = pick < 25 ? 14 : pick < 40 ? 47 : pick < 50 ? 88 : pick < 60 ? 106 : 0;
+		vm._npcDirection = 1;
+		vm._npcHold = 0;
+	} else if (vm._npcHold) {
+		--vm._npcHold;
+	} else if (vm._npcFrame == 105 || vm._npcFrame == 127 || (vm._npcDirection < 0 && (vm._npcFrame == 15 || vm._npcFrame == 47))) {
+		vm._npcFrame = 0;
+	} else {
+		vm._npcFrame += vm._npcDirection;
+		if (vm._npcFrame == 20 || vm._npcFrame == 53)
+			vm._npcDirection = -1;
+		if (vm._npcFrame == 53)
+			vm._npcHold = 5 + vm.randomVariant(10);
+		if (vm._npcFrame == 97 || vm._npcFrame == 118)
+			vm._audio.playEffect(68 + vm.randomVariant(2));
+	}
+}
+
+void Scene3090::draw(RunawayEngine &vm) const {
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (vm._entry == 3092) {
+		// O'Connor advances to frame 90 as Brian starts moving on frame 10.
+		uint soldier = bank == 27 ? 80 + frame : bank == 25 ? frame : 0;
+		if (!vm._animation && vm._npcSpeaking && (soldier == 0 || soldier == 79))
+			soldier += mouth;
+		vm.drawGraphic(5, soldier < 21);
+		vm.drawGraphic(25, soldier);
+		vm.drawGraphic(27, bank == 27 ? frame : !vm._npcSpeaking ? mouth : 0);
+		return;
+	}
+	const bool away = vm.flag(kSoldierInTree) || bank == 23;
+	if (vm.flag(kCableOnBoard) && bank == 17)
+		vm.drawGraphic(19, 52);
+	const uint pose = vm._animation == 7 ? frame : vm._npcFrame;
+	vm.drawGraphic(5, away || (pose >= 143 && pose < 183) || (pose >= 189 && pose < 392) || pose >= 437);
+	if (bank == 11 && vm.flag(kLostAolani)) {
+		vm.drawGraphic(7, frame > 37 ? 164 : 373 - frame);
+	} else if (vm._animation == 7) {
+		vm.drawGraphic(7, frame);
+	} else if (bank == 9) {
+		vm.drawGraphic(7, frame < 468 ? frame : 468 + (vm._npcSpeaking ? mouth : 0));
+	} else if (!away) {
+		vm.drawGraphic(7, vm._npcFrame == 164 && vm._npcSpeaking ? 164 + mouth : vm._npcFrame);
+	}
+	if (bank == 23)
+		vm.drawGraphic(23, frame);
+	if (bank && bank != 7 && bank != 23)
+		vm.drawGraphic(bank, bank == 21 && frame == 46 && !vm._npcSpeaking ? 46 + mouth : frame);
+	else
+		vm.drawBrian();
+	if (vm.walkZone(vm._position) == 4)
+		vm.drawGraphic(4);
+}
+
+uint Scene3090::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 7 || vm._animation == 9 || vm._animation == 23 || vm._animation == 25 || vm._animation == 27)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene3090::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{25, 1, 359, 322, {17, 21, 30, 35}},
+		{27, 1, 359, 322, {25, 32, 38}},
+		{27, 1, 450, 540, {17, 21, 26, 30}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{7, 143, 240, 1}, {7, 419, 77, 1}, {7, 435, 77, 1},
+		{7, 500, 67, 1},
+		{13, 25, 241, 1}, {15, 22, 65, 1},
+		{17, 1, 66, 1}, {19, 12, 76, 1}, {21, 9, 72, 1},
+		{23, 5, 74, 2}, {23, 6, 73, 1}, {23, 6, 74, 2},
+		{23, 12, 43, 4}, {23, 17, 74, 2}, {23, 26, 74, 2},
+		{23, 29, 43, 4}, {23, 34, 74, 2}, {23, 48, 73, 1},
+		{23, 54, 43, 4}, {23, 59, 74, 2}, {23, 75, 73, 1},
+		{25, 49, 77, 1}, {27, 16, 78, 1}, {27, 17, 77, 1},
+		{27, 49, 43, 1}, {27, 50, 65, 1}, {27, 54, 79, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+void Scene3090::reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const {
+	if (vm._animation == 11) {
+		if (first <= 19 && last >= 19)
+			vm._audio.playEffect(70);
+		if (first <= 4 && last >= 4)
+			vm._audio.playEffect(71);
+	}
+}
+
+void Scene3090::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 7) {
+		switch (vm._animationLast) {
+		case 126: vm._npcFrame = 0; break;
+		case 335: case 512: vm._npcFrame = 164; break;
+		default: vm._npcFrame = vm._animationLast; break;
+		}
+	}
+}
+
+int Scene3090::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return p.y < 490 ? 335 + (p.y - 490) * 96 / 65 : 335 + (p.y - 490) * 3 / 10;
+}
+
+Common::U32String Scene3090::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 6 && vm.flag(kReadManual))
+		return vm._strings.translate("WEAPONRY MANUAL");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene3090::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 7)
+		return vm.flag(kSoldierInTree) ? 0 : 3;
+	if ((id == 6 && !vm.flag(kSoldierInTree)) || (id == 3 && vm.flag(kSoldierInTree)))
+		return 1;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene3090::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 4 || id == 5) && !vm.flag(kSoldierInTree);
+}
+
+const char *Scene3090::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (!use && (id == 4 || id == 5))
+		return "LOOK TOWARDS THE #";
+	if (use && id == 6 && vm.flag(kSawPignon) == 1)
+		return "TAKE A PHOTO OF THE SCIENTIST";
+	return nullptr;
+}
+
+const char *Scene3090::itemCaption(const RunawayEngine &vm, byte id) const {
+	if (id == 2 && vm._selected == kCigarHolder && vm.flag(kSawPalm))
+		return "PUT SAP INTO THE CIGAR HOLDER";
+	return nullptr;
+}
+
+bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: vm.say(1, vm.flag(kBrokeBoard) ? 2 : vm.randomVariant(2)); break;
 	case 302: useHummer(vm); break;
@@ -273,204 +542,75 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene3090 = {
-	kBeachHummer, 1600, 700, 29, {0, 0, 576, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterBeachHummer(uint entry) {
-	if (entry == 3092) {
-		_position = Common::Point(450, 540);
-		_facing = 7;
-		say(50);
-		reply(50, 1, 18);
-		animate(25, 10, 63, true);
-		say(50, 2);
-		animate(25, 64, 79, true);
-		reply(50, 6, 18);
-		reply(50, 3, 18);
-		animate(27, 10, 45, true);
-		say(50, 4);
-		animate(27, 46, 56);
-		movie(38);
-		goTo(7000);
-		return;
-	}
-	_position = Common::Point(1090, 395);
-	_facing = 4;
-	if (flag(kLostAolani) && !flag(kRetrievedAolani)) {
-		approach(1080, 470, 4);
-		say(0, 1);
-		approach(370, 568, 1);
-		say(0, 2);
-		animate(7, 128, 164);
-		reply(0, 3, 18);
-		animate(11, 46, 0);
-		setPosition(370, 568, 1);
-		queueTake(kDoctoredPhoto);
-		animate(7, 374, 391);
-		panTo(576, 0, 3000);
-		animate(21, 5, 13);
-		animate(21, 14, 46, true);
-		say(0, 4);
-		say(0, 5);
-		receive(kAolani, 0, 6);
-		animate(21, 69, 90);
-		setPosition(1125, 483, 1);
-		approach(1125, 483, 5);
-		say(0, 7);
-		animate(7, 164, 164);
-		startWalk(564, 575, 7);
-		reply(0, 8, 18);
-		waitForWalk();
-		say(0, 9);
-		for (uint i = 10; i <= 16; i += 2) {
-			reply(0, i, 18);
-			if (i == 14)
-				effect(242);
-			say(0, i + 1);
-		}
-		resumeReading(*this);
-		approach(564, 599, 4);
-		say(0, 18);
-		changeFlag(kRetrievedAolani);
-	} else if (flag(kMetBeachSoldier)) {
-		approach(1083, 428, 4);
-	} else {
-		approach(1080, 470, 5);
-		say(0);
-		approach(564, 575, 5);
-		speakToSoldier(*this);
-	}
+void Scene3090::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(10, !vm.flag(kKnowsLumberjack) && !vm.flag(kGaveRope));
+	vm.enableQuestion(11, vm.flag(kKnowsLumberjack) && !vm.flag(kGaveRope));
+	vm.enableQuestion(12, !vm.flag(kAskedPignon));
+	vm.enableQuestion(13, vm.flag(kAskedPignon));
+	vm.enableQuestion(14, vm.flag(kGaveRope));
+	if (vm.flag(kOutOfChalk) && !vm.has(kChalk) && !vm.flag(kGaveChalk))
+		vm.enableQuestion(vm.flag(kKnowsChalk) ? 19 : 15);
+	if (vm.has(kCoordinates) && !vm.has(kGPS))
+		vm.enableQuestion(vm.flag(kAskedGPS) ? 27 : 21);
+	vm.enableQuestion(60, !vm.flag(kSawPignon));
+	vm.enableQuestion(65, vm.flag(kSawPignon) == 1);
+	vm.enableQuestion(68, vm.flag(kSawPignon) == 1);
 }
 
-void RunawayEngine::talkToBeachSoldier(const Topic &topic) {
-	say(80, topic.question);
-	reply(90, topic.question == 19 ? 19 + randomVariant(2) : topic.answer, 18);
+void Scene3090::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(80, topic.question);
+	vm.reply(90, topic.question == 19 ? 19 + vm.randomVariant(2) : topic.answer, 18);
 	switch (topic.question) {
 	case 15:
-		reply(90, 16, 18);
-		say(80, 17);
-		reply(90, 17, 18);
-		say(80, 18);
-		setFlag(kKnowsChalk);
+		vm.reply(90, 16, 18);
+		vm.say(80, 17);
+		vm.reply(90, 17, 18);
+		vm.say(80, 18);
+		vm.setFlag(kKnowsChalk);
 		break;
 	case 21:
 		for (uint i = 22; i <= 26; ++i) {
-			say(80, i);
-			reply(90, i, 18);
+			vm.say(80, i);
+			vm.reply(90, i, 18);
 		}
-		setFlag(kAskedGPS);
+		vm.setFlag(kAskedGPS);
 		break;
-	case 28: resumeReading(*this); break;
+	case 28: resumeReading(vm); break;
 	case 36:
-		setFlag(kKnowsLumberjack);
-		enableQuestion(11);
+		vm.setFlag(kKnowsLumberjack);
+		vm.enableQuestion(11);
 		break;
 	case 38:
-		setFlag(kAskedPignon);
-		enableQuestion(13);
+		vm.setFlag(kAskedPignon);
+		vm.enableQuestion(13);
 		break;
 	case 45: case 46: case 48:
 		if (topic.question == 46)
-			say(80, 47);
-		climbPalm(*this);
+			vm.say(80, 47);
+		climbPalm(vm);
 		break;
 	case 56: case 63:
-		say(80, topic.question + 1);
-		reply(90, topic.question + 1, 18);
+		vm.say(80, topic.question + 1);
+		vm.reply(90, topic.question + 1, 18);
 		break;
 	case 60: case 68:
-		animate(7, 175, 188);
-		animate(7, 392, 420);
-		movie(36);
-		animate(7, 427, 436);
-		animate(7, 405, 392);
-		animate(7, 141, 164);
+		vm.animate(7, 175, 188);
+		vm.animate(7, 392, 420);
+		vm.movie(36);
+		vm.animate(7, 427, 436);
+		vm.animate(7, 405, 392);
+		vm.animate(7, 141, 164);
 		if (topic.question == 60) {
-			say(80, 61);
-			reply(90, 61, 18);
-			changeFlag(kSawPignon);
-			enableQuestion(65);
-			enableQuestion(68);
+			vm.say(80, 61);
+			vm.reply(90, 61, 18);
+			vm.changeFlag(kSawPignon);
+			vm.enableQuestion(65);
+			vm.enableQuestion(68);
 		}
 		break;
 	default:
 		break;
 	}
-}
-
-void RunawayEngine::advanceBeachHummer() {
-	if (_entry == 3092)
-		return;
-	if (flag(kSoldierInTree) && !_inventory && canSaveGameStateCurrently()) {
-		_roomTimer -= MIN<uint32>(80, _roomTimer);
-		if (!_roomTimer)
-			returnFromPalm(*this, false);
-	}
-	if (_animation == 7 || _npcFrame >= 128 || flag(kSoldierInTree))
-		return;
-
-	// O'Connor reverses the two short gestures, but plays the page turns through.
-	if (!_npcFrame) {
-		const uint pick = randomVariant(100);
-		_npcFrame = pick < 25 ? 14 : pick < 40 ? 47 : pick < 50 ? 88 : pick < 60 ? 106 : 0;
-		_npcDirection = 1;
-		_npcHold = 0;
-	} else if (_npcHold) {
-		--_npcHold;
-	} else if (_npcFrame == 105 || _npcFrame == 127 || (_npcDirection < 0 && (_npcFrame == 15 || _npcFrame == 47))) {
-		_npcFrame = 0;
-	} else {
-		_npcFrame += _npcDirection;
-		if (_npcFrame == 20 || _npcFrame == 53)
-			_npcDirection = -1;
-		if (_npcFrame == 53)
-			_npcHold = 5 + randomVariant(10);
-		if (_npcFrame == 97 || _npcFrame == 118)
-			_audio.playEffect(68 + randomVariant(2));
-	}
-}
-
-void RunawayEngine::drawBeachHummer() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (_entry == 3092) {
-		// O'Connor advances to frame 90 as Brian starts moving on frame 10.
-		uint soldier = bank == 27 ? 80 + frame : bank == 25 ? frame : 0;
-		if (!_animation && _npcSpeaking && (soldier == 0 || soldier == 79))
-			soldier += mouth;
-		drawGraphic(5, soldier < 21);
-		drawGraphic(25, soldier);
-		drawGraphic(27, bank == 27 ? frame : !_npcSpeaking ? mouth : 0);
-		return;
-	}
-	const bool away = flag(kSoldierInTree) || bank == 23;
-	if (flag(kCableOnBoard) && bank == 17)
-		drawGraphic(19, 52);
-	const uint pose = _animation == 7 ? frame : _npcFrame;
-	drawGraphic(5, away || (pose >= 143 && pose < 183) || (pose >= 189 && pose < 392) || pose >= 437);
-	if (bank == 11 && flag(kLostAolani)) {
-		drawGraphic(7, frame > 37 ? 164 : 373 - frame);
-	} else if (_animation == 7) {
-		drawGraphic(7, frame);
-	} else if (bank == 9) {
-		drawGraphic(7, frame < 468 ? frame : 468 + (_npcSpeaking ? mouth : 0));
-	} else if (!away) {
-		drawGraphic(7, _npcFrame == 164 && _npcSpeaking ? 164 + mouth : _npcFrame);
-	}
-	if (bank == 23)
-		drawGraphic(23, frame);
-	if (bank && bank != 7 && bank != 23)
-		drawGraphic(bank, bank == 21 && frame == 46 && !_npcSpeaking ? 46 + mouth : frame);
-	else
-		drawBrian();
-	if (walkZone(_position) == 4)
-		drawGraphic(4);
 }
 
 } // End of namespace Runaway2

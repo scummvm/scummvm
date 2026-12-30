@@ -26,6 +26,22 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene5070 final : public RunawayScene {
+public:
+	bool loadExtraGraphics(RunawayEngine &vm) const override { return loadGlobeFrames(vm); }
+	bool loadMap(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void onFlagChange(RunawayEngine &vm, Flag id) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	SceneId speechRoom(const RunawayEngine &vm) const override { return kCabin; }
+
+private:
+	static bool loadGlobeFrames(RunawayEngine &vm);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -35,7 +51,65 @@ const Hotspot kHotspots[] = {
 	{"LEAVE", {}, {}, 303, 303, 0, 0, 4, 4, "#"}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Scene5070 kGlobeScene;
+
+const Room kScene5070 = {
+	kGlobe, 1024, 600, 6, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, nullptr, 0,
+	nullptr, 0,
+	nullptr, 0, -1, 80, kGlobeScene
+};
+
+bool Scene5070::loadMap(RunawayEngine &vm) const {
+	return vm.loadWalkMap(vm._archive, 1, false);
+}
+
+void Scene5070::enter(RunawayEngine &vm, uint) const {
+	vm._position = Common::Point(512, 400);
+	vm.setFlag(kGlobeStep, 0);
+}
+
+void Scene5070::onFlagChange(RunawayEngine &vm, Flag id) const {
+	if (id == kGlobeAngle && !loadGlobeFrames(vm))
+		vm._error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 globe animation");
+}
+
+void Scene5070::draw(RunawayEngine &vm) const {
+	vm.drawGraphic(4, vm._animation ? vm._animationFrame : 0);
+	if (vm._animation)
+		return;
+	static const struct {
+		byte angle;
+		int y;
+		const char *name;
+	} labels[] = {
+		{0, 307, "SPAIN"}, {0, 201, "ENGLAND"}, {0, 378, "MAURITANIA"},
+		{1, 246, "FRANCE"}, {1, 428, "LIBYA"}, {2, 256, "GERMANY"},
+		{2, 170, "SCANDINAVIA"}, {2, 336, "ITALY"}, {3, 329, "GREECE"},
+		{3, 420, "EGYPT"}, {4, 239, "MUSCOVY"}, {5, 435, "ARABIAN PENINSULA"},
+		{6, 351, "PERSIA"}, {8, 435, "INDIA"}, {9, 180, "TARTARIA"},
+		{10, 275, "MONGOLIA"}, {11, 385, "CATHAY"}, {13, 252, "UPPER INDIA"},
+		{14, 314, "JAPAN"}, {17, 131, "ONE DRAGON HERE"}, {21, 456, "TARANTULAS HERE"},
+		{21, 180, "WAZOWSKILAND"}, {25, 225, "DOUGLASVILLE"}, {26, 407, "NEW SPAIN"},
+		{28, 446, "CUBA"}, {28, 310, "FLORIDA"}, {29, 190, "FRENCH AMERICA"},
+		{31, 263, "NEWFOUNDLAND"}, {35, 131, "ONE KRAKEN HERE"}
+	};
+	for (const auto &label : labels) {
+		if (label.angle == vm.flag(kGlobeAngle))
+			vm._font.drawMenuString(vm._screen.surfacePtr(), vm._strings.translate(label.name), 0, kRunawayViewportTop + label.y - 10,
+				vm._screen.w, RunawayFont::getColor(0), Graphics::kTextAlignCenter);
+	}
+}
+
+const char *Scene5070::actionCaption(const RunawayEngine &vm, byte id, bool) const {
+	if (vm.flag(kFedParrot) == 5)
+		return id == 1 ? "SPIN GLOBE TO THE EAST" : id == 2 ? "SPIN GLOBE TO THE WEST" : "GIVE UP";
+	return "#";
+}
+
+bool Scene5070::performAction(RunawayEngine &vm, uint action) const {
 	if (action == 303) {
 		vm.goTo(5016);
 		return true;
@@ -85,31 +159,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene5070 = {
-	kGlobe, 1024, 600, 6, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, nullptr, 0,
-	nullptr, 0, performAction
-};
-
-bool RunawayEngine::loadGlobeFrames() {
+bool Scene5070::loadGlobeFrames(RunawayEngine &vm) {
 	// E07 stores a frame per degree. Read just one ten-degree turn
 	// instead of keeping the entire 150 MiB pixel bank in memory.
-	const uint first = flag(kGlobeAngle) * 10;
+	const uint first = vm.flag(kGlobeAngle) * 10;
 	Common::Array<byte> index;
-	if (first >= 360 || !_archive.readVariableChunk(4, index) || index.size() != 2 + 360 * 14 ||
-			READ_LE_UINT16(index.data()) != 360 || !_archive.isValidChunk(5))
+	if (first >= 360 || !vm._archive.readVariableChunk(4, index) || index.size() != 2 + 360 * 14 ||
+			READ_LE_UINT16(index.data()) != 360 || !vm._archive.isValidChunk(5))
 		return false;
 	const byte *entries = index.data() + 2 + first * 14;
 	const uint32 start = READ_LE_UINT32(entries);
-	const uint32 end = first + 10 == 360 ? _archive.chunkSize(5) : READ_LE_UINT32(entries + 10 * 14);
-	if (end <= start || end > _archive.chunkSize(5))
+	const uint32 end = first + 10 == 360 ? vm._archive.chunkSize(5) : READ_LE_UINT32(entries + 10 * 14);
+	if (end <= start || end > vm._archive.chunkSize(5))
 		return false;
 
 	Common::File file;
-	const uint64 offset = (uint64)_archive.chunkTable().offsets[5] + start;
-	if (!file.open(_archive.fileName()) || offset + (end - start) > (uint64)file.size() || !file.seek(offset))
+	const uint64 offset = (uint64)vm._archive.chunkTable().offsets[5] + start;
+	if (!file.open(vm._archive.fileName()) || offset + (end - start) > (uint64)file.size() || !file.seek(offset))
 		return false;
 	Common::Array<byte> pixels;
 	pixels.resize(end - start);
@@ -125,34 +191,7 @@ bool RunawayEngine::loadGlobeFrames() {
 		byte *entry = descriptors.data() + 2 + i * 14;
 		WRITE_LE_UINT32(entry, READ_LE_UINT32(entry) - start);
 	}
-	return _graphics[4].loadAnimation(descriptors, Common::move(pixels));
-}
-
-void RunawayEngine::drawGlobe() {
-	drawGraphic(4, _animation ? _animationFrame : 0);
-	if (_animation)
-		return;
-	static const struct {
-		byte angle;
-		int y;
-		const char *name;
-	} labels[] = {
-		{0, 307, "SPAIN"}, {0, 201, "ENGLAND"}, {0, 378, "MAURITANIA"},
-		{1, 246, "FRANCE"}, {1, 428, "LIBYA"}, {2, 256, "GERMANY"},
-		{2, 170, "SCANDINAVIA"}, {2, 336, "ITALY"}, {3, 329, "GREECE"},
-		{3, 420, "EGYPT"}, {4, 239, "MUSCOVY"}, {5, 435, "ARABIAN PENINSULA"},
-		{6, 351, "PERSIA"}, {8, 435, "INDIA"}, {9, 180, "TARTARIA"},
-		{10, 275, "MONGOLIA"}, {11, 385, "CATHAY"}, {13, 252, "UPPER INDIA"},
-		{14, 314, "JAPAN"}, {17, 131, "ONE DRAGON HERE"}, {21, 456, "TARANTULAS HERE"},
-		{21, 180, "WAZOWSKILAND"}, {25, 225, "DOUGLASVILLE"}, {26, 407, "NEW SPAIN"},
-		{28, 446, "CUBA"}, {28, 310, "FLORIDA"}, {29, 190, "FRENCH AMERICA"},
-		{31, 263, "NEWFOUNDLAND"}, {35, 131, "ONE KRAKEN HERE"}
-	};
-	for (const auto &label : labels) {
-		if (label.angle == flag(kGlobeAngle))
-			_font.drawMenuString(_screen.surfacePtr(), _strings.translate(label.name), 0, kRunawayViewportTop + label.y - 10,
-				_screen.w, RunawayFont::getColor(0), Graphics::kTextAlignCenter);
-	}
+	return vm._graphics[4].loadAnimation(descriptors, Common::move(pixels));
 }
 
 } // End of namespace Runaway2

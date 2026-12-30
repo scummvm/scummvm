@@ -26,6 +26,29 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3190 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	uint topicRow(const RunawayEngine &vm, const Topic &topic) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+
+private:
+	static void leaveMilitaryCamp(RunawayEngine &vm);
+};
+
 namespace {
 
 enum CampEvent {
@@ -74,7 +97,212 @@ const Topic kTopics[] = {
 	{0, 6, 255, 8, 8, true, false}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kMask}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation}
+};
+
+static const Scene3190 kMilitaryCampScene;
+
+const Room kScene3190 = {
+	kMilitaryCamp, 1468, 700, 14, {0, 0, 344, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 0, 60, kMilitaryCampScene
+};
+
+void Scene3190::enter(RunawayEngine &vm, uint entry) const {
+	// Leslie reports each order on the visit after Brian writes it.
+	if (vm.flag(kWroteOrders) == 1)
+		vm.setFlag(kWroteOrders, 2);
+	if (vm.flag(kOrderedSearch) == 1)
+		vm.setFlag(kOrderedSearch, 2);
+	vm._roomTimer = (25 + vm.randomVariant(10)) * 1000;
+	vm._campPhoneCaption = vm.randomVariant(2);
+	vm.setFlag(kVisitedCamp, entry == 3191);
+	vm._position = Common::Point(790, 555);
+	vm._facing = 1;
+	if (entry == 3191)
+		return;
+
+	vm._position = Common::Point(1467, 699);
+	vm._facing = 7;
+	if (!vm.flag(kMetColonel)) {
+		vm.animate(6, 38, 76, true);
+		vm.reply(0, 0, 26);
+		vm.effect(174 + vm.randomVariant(5));
+		vm.delay(1000);
+		vm.reply(0, 1, 37);
+		vm.animate(6, 201, 206);
+		vm.reply(0, 2, 37);
+		vm.effect(174 + vm.randomVariant(5));
+		vm.delay(1000);
+		vm.animate(6, 205, 201);
+		vm.reply(0, 3, 37);
+		vm.startWalk(790, 555, 1);
+		vm.effect(174 + vm.randomVariant(5));
+		vm.delay(1000);
+		vm.animate(6, 11, 20);
+		vm.reply(0, 5, 37);
+		vm.effect(174 + vm.randomVariant(5));
+		vm.animate(6, 38, 76);
+		vm.reply(0, 6, 37);
+		vm.effect(174 + vm.randomVariant(5));
+		vm.animate(6, 38, 76);
+		vm.waitForWalk();
+		vm.animate(6, 77, 106);
+		vm.reply(0, 7, 37);
+		vm.say(0, 8);
+		vm.reply(0, 9, 37);
+		vm.animate(6, 149, 200);
+		vm.reply(0, 10, 37);
+		vm.reply(0, 11, 36);
+		vm.reply(0, 12, 37);
+		vm.reply(0, 13, 36);
+		vm.reply(0, 14, 37);
+		vm.reply(0, 15, 36);
+		vm.reply(0, 16, 36);
+	} else {
+		// On later visits Leslie can already be away from the telephone.
+		if (vm.randomVariant(100) < 70) {
+			vm.animate(6, 38, 76, true);
+			vm.reply(0, 22, 26);
+			vm.animate(6, 201, 206);
+			vm.reply(0, 23 + vm.randomVariant(2), 37);
+			const uint voice = vm.randomVariant(5);
+			vm.effect(174 + voice);
+			vm.delay(1000);
+			vm.animate(6, 205, 201);
+			vm.reply(0, 3, 37);
+			vm.startWalk(790, 555, 1);
+			vm.delay(500);
+			const uint gesture = vm.randomVariant(100);
+			if (gesture < 30) {
+				vm.animate(6, 11, 20);
+			} else if (gesture < 60) {
+				vm.animate(6, 21, 37);
+			} else {
+				vm.effect(174 + (voice + 1 + vm.randomVariant(4)) % 5);
+				vm.delay(1000);
+				vm.reply(0, gesture < 80 ? 4 : 5, 37);
+			}
+			const uint answer = vm.randomVariant(100);
+			vm.reply(0, answer < 35 ? 6 : answer < 70 ? 25 : 26, 37);
+			vm.animate(6, 38, 76);
+			vm.waitForWalk();
+			vm.animate(6, 77, 106);
+		} else {
+			vm._npcFrame = 110;
+			vm.reply(0, 22, 26);
+			vm.delay(500);
+			vm.startWalk(790, 555, 1);
+			vm.animate(6, 111, 129);
+			vm.waitForWalk();
+			vm.animate(6, 130, 138);
+		}
+		vm.reply(0, 27 + vm.randomVariant(3), 37);
+		vm.reply(0, 30, 37);
+		vm.animate(6, 149, 200);
+		vm.reply(0, 31, 37);
+		vm.reply(0, 32 + vm.randomVariant(4), 36);
+		vm.reply(0, 36, 37);
+		vm.reply(0, 37, 36);
+	}
+	vm.changeFlag(kVisitedCamp);
+}
+
+void Scene3190::advance(RunawayEngine &vm) const {
+	// Time passes during ordinary remarks. The notebook choices and
+	// writing sequence suspend the countdown until Brian is done.
+	if (vm.flag(kVisitedCamp) && !vm._dialogue && !vm._animation && vm._commands.empty()) {
+		vm._roomTimer -= MIN<uint32>(60, vm._roomTimer);
+		if (!vm._roomTimer && vm.canSaveGameStateCurrently())
+			leaveMilitaryCamp(vm);
+	}
+}
+
+void Scene3190::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	static const byte lights[][3] = {
+		{100, 100, 100}, {96, 100, 100}, {76, 80, 80}
+	};
+	if (light < ARRAYSIZE(lights))
+		memcpy(params.light, lights[light], 3);
+}
+
+void Scene3190::draw(RunawayEngine &vm) const {
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	uint soldier = bank == 10 || bank == 12 ? 218 : 217;
+	if (vm._animation == 6) {
+		soldier = frame;
+	} else if (!vm.flag(kVisitedCamp) && vm._npcFrame != 217) {
+		soldier = vm._npcFrame;
+		if (vm._npcSpeaking && vm._speechIndex >= 0 && vm._speechColor == 37)
+			soldier += vm._audio.mouth(vm._system->getMillis() - vm._speechStart);
+	}
+	vm.drawGraphic(6, soldier);
+	if (bank == 10 || bank == 12)
+		vm.drawGraphic(bank, frame);
+	else
+		vm.drawBrian();
+	vm.drawGraphic(4);
+	if (vm._position.y < 385)
+		vm.drawGraphic(5);
+}
+
+uint Scene3190::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 6)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene3190::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{6, 11, 650, 542, {156, 166, 172, 177, 184, 191}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{6, 42, 171, 2}, {6, 60, 171, 2},
+		{6, 81, 170, 1}, {6, 149, 173, 1},
+		{10, 27, 171, 2},
+		{12, 18, 179, 2}, {12, 33, 180, 2}, {12, 47, 171, 1},
+		{12, 85, 181, 2}, {12, 111, 179, 2}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+void Scene3190::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 6) {
+		switch (vm._animationLast) {
+		case 106: case 138: vm._npcFrame = 138; break;
+		case 129: vm._npcFrame = 110; break;
+		case 200: vm._npcFrame = 217; break;
+		case 206: vm._npcFrame = 206; break;
+		default: vm._npcFrame = 0; break;
+		}
+	}
+}
+
+int Scene3190::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return MIN(455, p.y > 438 ? 350 + (p.x - 228) * 15 / 146 : 350 + (p.y - 439) * 6 / 11);
+}
+
+byte Scene3190::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 11)
+		return id; // The unlabelled area around Brian has its own click response.
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+const char *Scene3190::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 4 && vm._campPhoneCaption)
+		return "MAKE A TELEPHONE CALL";
+	return nullptr;
+}
+
+bool Scene3190::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: vm.say(1, vm.flag(kSawBarrels) ? vm.randomVariant(2) : 0); break;
 	case 302: vm.say(2); break;
@@ -155,167 +383,71 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
+void Scene3190::beginDialogue(RunawayEngine &vm, uint) const {
+	// Once Brian knows about the hut its search replaces the order to free Gina.
+	vm.enableQuestion(0, !vm.flag(kWroteOrders) && !vm.flag(kAskedHut));
+	vm.enableQuestion(2, vm.flag(kAskedHut) && !vm.flag(kOrderedSearch));
+	vm.enableQuestion(4, vm.flag(kMetColonel));
+	vm.enableQuestion(7, vm.flag(kMetLokelani));
+}
 
-const Room kScene3190 = {
-	kMilitaryCamp, 1468, 700, 14, {0, 0, 344, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
+uint Scene3190::topicRow(const RunawayEngine &, const Topic &topic) const {
+	return topic.question != 8 ? 90 : 80;
+}
 
-void RunawayEngine::enterMilitaryCamp(uint entry) {
-	// Leslie reports each order on the visit after Brian writes it.
-	if (flag(kWroteOrders) == 1)
-		setFlag(kWroteOrders, 2);
-	if (flag(kOrderedSearch) == 1)
-		setFlag(kOrderedSearch, 2);
-	_roomTimer = (25 + randomVariant(10)) * 1000;
-	_campPhoneCaption = randomVariant(2);
-	setFlag(kVisitedCamp, entry == 3191);
-	_position = Common::Point(790, 555);
-	_facing = 1;
-	if (entry == 3191)
-		return;
-
-	_position = Common::Point(1467, 699);
-	_facing = 7;
-	if (!flag(kMetColonel)) {
-		animate(6, 38, 76, true);
-		reply(0, 0, 26);
-		effect(174 + randomVariant(5));
-		delay(1000);
-		reply(0, 1, 37);
-		animate(6, 201, 206);
-		reply(0, 2, 37);
-		effect(174 + randomVariant(5));
-		delay(1000);
-		animate(6, 205, 201);
-		reply(0, 3, 37);
-		startWalk(790, 555, 1);
-		effect(174 + randomVariant(5));
-		delay(1000);
-		animate(6, 11, 20);
-		reply(0, 5, 37);
-		effect(174 + randomVariant(5));
-		animate(6, 38, 76);
-		reply(0, 6, 37);
-		effect(174 + randomVariant(5));
-		animate(6, 38, 76);
-		waitForWalk();
-		animate(6, 77, 106);
-		reply(0, 7, 37);
-		say(0, 8);
-		reply(0, 9, 37);
-		animate(6, 149, 200);
-		reply(0, 10, 37);
-		reply(0, 11, 36);
-		reply(0, 12, 37);
-		reply(0, 13, 36);
-		reply(0, 14, 37);
-		reply(0, 15, 36);
-		reply(0, 16, 36);
-	} else {
-		// On later visits Leslie can already be away from the telephone.
-		if (randomVariant(100) < 70) {
-			animate(6, 38, 76, true);
-			reply(0, 22, 26);
-			animate(6, 201, 206);
-			reply(0, 23 + randomVariant(2), 37);
-			const uint voice = randomVariant(5);
-			effect(174 + voice);
-			delay(1000);
-			animate(6, 205, 201);
-			reply(0, 3, 37);
-			startWalk(790, 555, 1);
-			delay(500);
-			const uint gesture = randomVariant(100);
-			if (gesture < 30) {
-				animate(6, 11, 20);
-			} else if (gesture < 60) {
-				animate(6, 21, 37);
-			} else {
-				effect(174 + (voice + 1 + randomVariant(4)) % 5);
-				delay(1000);
-				reply(0, gesture < 80 ? 4 : 5, 37);
-			}
-			const uint answer = randomVariant(100);
-			reply(0, answer < 35 ? 6 : answer < 70 ? 25 : 26, 37);
-			animate(6, 38, 76);
-			waitForWalk();
-			animate(6, 77, 106);
+void Scene3190::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(80, topic.answer);
+	if (topic.question == 0 || topic.question == 2) {
+		vm.approach(831, 535, 1);
+		// The original writes silently. The recorded dictation is unused.
+		if (vm._restoredContent) {
+			vm.animate(10, 0, 26);
+			vm.animate(10, 27, 77, true);
+			vm.say(80, topic.answer + 1);
 		} else {
-			_npcFrame = 110;
-			reply(0, 22, 26);
-			delay(500);
-			startWalk(790, 555, 1);
-			animate(6, 111, 129);
-			waitForWalk();
-			animate(6, 130, 138);
+			vm.animate(10, 0, 77);
 		}
-		reply(0, 27 + randomVariant(3), 37);
-		reply(0, 30, 37);
-		animate(6, 149, 200);
-		reply(0, 31, 37);
-		reply(0, 32 + randomVariant(4), 36);
-		reply(0, 36, 37);
-		reply(0, 37, 36);
+		vm.setPosition(831, 535, 1);
+		vm.changeFlag(topic.question == 2 ? kOrderedSearch : kWroteOrders);
 	}
-	changeFlag(kVisitedCamp);
 }
 
-void RunawayEngine::leaveMilitaryCamp() {
-	approach(_position.x, _position.y, 7);
-	if (!flag(kMetColonel)) {
-		reply(0, 17, 37);
-		reply(0, 18, 37);
-		reply(0, 19, 36);
-		reply(0, 20, 37);
-		reply(0, 21, 36);
+void Scene3190::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell(8);
+}
+
+void Scene3190::leaveMilitaryCamp(RunawayEngine &vm) {
+	vm.approach(vm._position.x, vm._position.y, 7);
+	if (!vm.flag(kMetColonel)) {
+		vm.reply(0, 17, 37);
+		vm.reply(0, 18, 37);
+		vm.reply(0, 19, 36);
+		vm.reply(0, 20, 37);
+		vm.reply(0, 21, 36);
 	} else {
-		if (flag(kWroteOrders) == 2 && !(flag(kCampEvents) & kReturnedWithOrders)) {
-			reply(0, 38, 37);
-			reply(0, 39, 36);
-			changeFlag(kCampEvents, flag(kCampEvents) | kReturnedWithOrders);
+		if (vm.flag(kWroteOrders) == 2 && !(vm.flag(kCampEvents) & kReturnedWithOrders)) {
+			vm.reply(0, 38, 37);
+			vm.reply(0, 39, 36);
+			vm.changeFlag(kCampEvents, vm.flag(kCampEvents) | kReturnedWithOrders);
 		}
-		if (flag(kOrderedSearch) == 2 && !has(kCoordinates)) {
-			reply(0, 40, 37);
-			approach(_position.x, _position.y, 4);
-			say(0, 41);
-			startWalk(831, 535, 1);
-			reply(0, 42, 36);
-			waitForWalk();
-			animate(12, 0, 101);
-			receive(kCoordinates, 0, 45);
-			animate(12, 102, 127);
-			setPosition(831, 535, 1);
+		if (vm.flag(kOrderedSearch) == 2 && !vm.has(kCoordinates)) {
+			vm.reply(0, 40, 37);
+			vm.approach(vm._position.x, vm._position.y, 4);
+			vm.say(0, 41);
+			vm.startWalk(831, 535, 1);
+			vm.reply(0, 42, 36);
+			vm.waitForWalk();
+			vm.animate(12, 0, 101);
+			vm.receive(kCoordinates, 0, 45);
+			vm.animate(12, 102, 127);
+			vm.setPosition(831, 535, 1);
 		}
 	}
-	reply(0, 43, 36);
-	reply(0, 44, 37);
-	say(0, 46);
-	approach(375, 312, 0xff, false);
-	goTo(3010);
-}
-
-void RunawayEngine::drawMilitaryCamp() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	uint soldier = bank == 10 || bank == 12 ? 218 : 217;
-	if (_animation == 6) {
-		soldier = frame;
-	} else if (!flag(kVisitedCamp) && _npcFrame != 217) {
-		soldier = _npcFrame;
-		if (_npcSpeaking && _speechIndex >= 0 && _speechColor == 37)
-			soldier += _audio.mouth(_system->getMillis() - _speechStart);
-	}
-	drawGraphic(6, soldier);
-	if (bank == 10 || bank == 12)
-		drawGraphic(bank, frame);
-	else
-		drawBrian();
-	drawGraphic(4);
-	if (_position.y < 385)
-		drawGraphic(5);
+	vm.reply(0, 43, 36);
+	vm.reply(0, 44, 37);
+	vm.say(0, 46);
+	vm.approach(375, 312, 0xff, false);
+	vm.goTo(3010);
 }
 
 } // End of namespace Runaway2

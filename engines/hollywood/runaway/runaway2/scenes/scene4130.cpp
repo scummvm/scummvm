@@ -26,6 +26,31 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene4130 final : public RunawayScene {
+public:
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+
+private:
+	static void leaveCamille(RunawayEngine &vm, uint call);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -84,7 +109,231 @@ const Topic kTopics[] = {
 	{30, 3, 10, 64, 255, true, false}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "GO TOWARDS THE BOW"};
+static const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO HOLD"};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation},
+	{15, RoomGraphic::kAnimation}, {17, RoomGraphic::kAnimation}, {19, RoomGraphic::kAnimation},
+	{21, RoomGraphic::kAnimation}, {23, RoomGraphic::kAnimation}, {25, RoomGraphic::kAnimation},
+	{27, RoomGraphic::kAnimation}, {29, RoomGraphic::kAnimation}, {31, RoomGraphic::kAnimation},
+	{33, RoomGraphic::kAnimation}, {35, RoomGraphic::kAnimation}, {37, RoomGraphic::kPatch},
+	{38, RoomGraphic::kAnimation}
+};
+
+static const Scene4130 kStairwellScene;
+
+const Room kScene4130 = {
+	kStairwell, 1024, 600, 40, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kStairwellScene
+};
+
+void Scene4130::init(RunawayEngine &vm, bool) const {
+	vm._npcFrame = 49;
+	vm._seatedFrame = 0;
+}
+
+void Scene4130::enter(RunawayEngine &vm, uint entry) const {
+	const bool wine = vm.flag(kOfferedWine) && !vm.flag(kTookWine);
+	vm.setFlag(kCamilleAway, entry == 4132 || (!wine && (vm.flag(kGotArticle) || (vm.flag(kMetCamilleOnYacht) && vm.randomVariant(2)))));
+	vm.setFlag(kTriedPassing, 0);
+	if (entry == 4132) {
+		vm._position = Common::Point(776, 405);
+		vm._facing = 0;
+		vm.animate(31, 0, 31);
+		return;
+	}
+	vm._position = entry == 4130 ? Common::Point(275, 440) : Common::Point(718, 332);
+	vm._facing = entry == 4130 ? 3 : 4;
+	vm.moveDoor(entry == 4130 ? 5 : 7, false);
+	vm.animate(entry == 4130 ? 33 : 35, 0, 8);
+	vm.setPosition(vm._position.x, vm._position.y, vm._facing);
+	if (!vm.flag(kMetCamilleOnYacht)) {
+		vm.approach(687, 408, 2);
+		vm.say(80);
+		vm.reply(90);
+		vm.say(80, 1);
+		vm.animate(17, 0, 21, true);
+		vm.reply(90, 1);
+		vm.say(80, 2);
+		vm.animate(17, 32, 38);
+		vm.say(80, 3);
+		vm.reply(90, 3);
+		vm.reply(90, 4);
+		vm.animate(17, 37, 32);
+		vm.say(80, 5);
+		vm.reply(90, 5);
+		vm.reply(90, 6);
+		vm.setFlag(kMetCamilleOnYacht);
+		leaveCamille(vm, 0);
+		vm.reach(2, 0);
+		vm.animate(25, 0, 30);
+		vm.goTo(4080);
+	} else if (wine) {
+		vm.say(80, 10);
+		vm.reply(90, 10);
+		vm.approach(687, 408, 3);
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
+		vm.say(0);
+		vm.reply(0, 1);
+		vm.say(0, 2);
+		vm.reply(0, 3);
+		vm.delay(250);
+		vm.say(0, 4);
+		vm.reach(4, 2);
+		vm.changeFlag(kTookWine);
+		vm.showItem(kJugs, 1);
+		vm.say(0, 5);
+		vm.reply(0, 6);
+		vm.hideItem();
+		vm.reply(0, 7);
+		vm.say(0, 8);
+		vm.animate(15, 54, 49);
+		vm.animate(15, 72, 94, true);
+		vm.reply(70, 1, 46);
+		vm.changeFlag(kCamilleAway);
+	}
+}
+
+void Scene4130::advance(RunawayEngine &vm) const {
+	if (vm.flag(kCamilleAway))
+		return;
+	if (vm._npcTalking || vm._animation == 17) {
+		if (vm._npcFrame < 55)
+			++vm._npcFrame;
+	} else if (vm._npcFrame > 49) {
+		--vm._npcFrame;
+	}
+	vm._npcBlink = !vm._npcBlink && vm._npcFrame == 55 && vm._animation != 15 && !vm.randomVariant(15);
+}
+
+void Scene4130::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint hall = vm.doorFrame(5);
+	vm.drawGraphic(9, anim == 27 && frame >= 35);
+	uint panel = 0;
+	if (anim == 29 && frame < 31)
+		panel = (frame >= 9) + (frame >= 13) + (frame >= 18) + (frame >= 23);
+	vm.drawGraphic(11, panel);
+	vm.drawGraphic(5, hall);
+	vm.drawGraphic(13, anim == 21 ? 126 + frame : hall);
+	vm.drawGraphic(7, anim == 23 ? 126 : vm.doorFrame(7));
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (anim == 15)
+		vm.drawGraphic(15, frame);
+	else if (!vm.flag(kCamilleAway))
+		vm.drawTalkingPose(15, vm._npcFrame, vm._speechColor == RunawayEngine::kCamilleColor ? mouth : 0, vm._npcBlink);
+
+	// Brian stays on the steps through the menu and the entire conversation.
+	if (vm._seatedFrame && (!vm._animation || anim == 15))
+		vm.drawGraphic(17, vm._seatedFrame + (vm._npcSpeaking ? 0 : mouth));
+	else if (anim == 15)
+		vm.drawBrian();
+	else
+		vm.drawActor();
+	if (vm.flag(kOfferedWine) && !vm.flag(kTookWine))
+		vm.drawGraphic(38, 1);
+	if (vm.has(kCaseKey))
+		vm.drawGraphic(37);
+	vm.drawGraphic(4);
+}
+
+void Scene4130::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{15, 2, 877, 10, {89, 93}},
+		{17, 2, 777, 100, {7, 15, 19, 36, 54}},
+		{19, 2, 777, 100, {2, 7}},
+		{25, 2, 777, 100, {6, 12}},
+		{25, 12, 777, 100, {18, 24, 30}},
+		{27, 2, 275, 100, {51, 59}},
+		{29, 12, 718, 100, {5, 42, 48}},
+		{29, 2, 718, 100, {54, 65, 72}},
+		{31, 2, 777, 100, {3, 9, 15}},
+		{31, 12, 777, 100, {21, 27}},
+		{33, 2, 541, 100, {0, 6}},
+		{35, 2, 718, 100, {1, 6}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{27, 7, 25, 1},
+		{27, 13, 26, 1}, {27, 18, 27, 1}, {27, 23, 28, 1},
+		{27, 31, 29, 1},
+		{29, 9, 25, 1}, {29, 13, 26, 1},
+		{29, 18, 27, 1}, {29, 23, 28, 1}, {29, 27, 29, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+void Scene4130::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 17)
+		vm._seatedFrame = vm._animationLast == 38 ? 38 : 21;
+	if (vm._animation == 19)
+		vm._seatedFrame = 0;
+}
+
+bool Scene4130::turnToSpeak(RunawayEngine &vm) const {
+	if (!vm.flag(kCamilleAway) && vm._commands.front().x == RunawayEngine::kCamilleColor) {
+		vm._npcTalking = true;
+		return vm._npcFrame == 55;
+	}
+	return true;
+}
+
+int Scene4130::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.y < 406)
+		return 400 + (p.y - 405) * 85 / 38;
+	if (p.y < 444)
+		return 400 + (p.y - 405) * 20 / 38;
+	return 420 + (p.y - 443) * 35 / 38;
+}
+
+const Hotspot *Scene4130::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 1 && vm.flag(kHallDoor))
+		return &kDoorToHall;
+	if (id == 2 && vm.flag(kTankDoor))
+		return &kDoorToTank;
+	return RunawayScene::hotspot(vm, id);
+}
+
+byte Scene4130::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 10 && vm.flag(kCamilleAway)) return 0;
+	if (id == 11) return vm.flag(kCamilleAway) ? 5 : 10;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene4130::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 1 && vm.flag(kHallDoor)) || (id == 2 && vm.flag(kTankDoor) && vm.flag(kEnteredTank)) ||
+			(id == 5 && vm.flag(kCamilleAway));
+}
+
+Combination Scene4130::itemAction(const RunawayEngine &vm, byte id) const {
+	if ((id == 6 || id == 8) && vm.has(kCaseKey)) {
+		if (vm._selected == kTrident)
+			return {325, "FORCE OPEN THE GLASS CASE"};
+		if (vm._selected == kSaw)
+			return {325, "SMASH OPEN THE GLASS CASE"};
+	}
+	return RunawayScene::itemAction(vm, id);
+}
+
+const char *Scene4130::actionCaption(const RunawayEngine &, byte id, bool use) const {
+	if (use)
+		return nullptr;
+	if (id == 3 || id == 4)
+		return "LOOK AT NUMBER PAD";
+	if (id == 6 || id == 8)
+		return "LOOK AT GLASS CASE";
+	return nullptr;
+}
+
+bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 302: case 304: case 306: case 308: {
 		const bool tank = action == 304 || action == 308;
@@ -221,168 +470,67 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Hotspot kDoorToHall = {"DOOR", {275, 440}, {207, 397}, 301, 302, 1, 0, 4, 4, "GO TOWARDS THE BOW"};
-const Hotspot kDoorToTank = {"DOOR", {718, 332}, {718, 304}, 303, 304, 1, 0, 4, 4, "GO TO THE CARGO HOLD"};
-
-const Room kScene4130 = {
-	kStairwell, 1024, 600, 40, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterStairwell(uint entry) {
-	const bool wine = flag(kOfferedWine) && !flag(kTookWine);
-	setFlag(kCamilleAway, entry == 4132 || (!wine && (flag(kGotArticle) || (flag(kMetCamilleOnYacht) && randomVariant(2)))));
-	setFlag(kTriedPassing, 0);
-	if (entry == 4132) {
-		_position = Common::Point(776, 405);
-		_facing = 0;
-		animate(31, 0, 31);
-		return;
-	}
-	_position = entry == 4130 ? Common::Point(275, 440) : Common::Point(718, 332);
-	_facing = entry == 4130 ? 3 : 4;
-	moveDoor(entry == 4130 ? 5 : 7, false);
-	animate(entry == 4130 ? 33 : 35, 0, 8);
-	setPosition(_position.x, _position.y, _facing);
-	if (!flag(kMetCamilleOnYacht)) {
-		approach(687, 408, 2);
-		say(80);
-		reply(90);
-		say(80, 1);
-		animate(17, 0, 21, true);
-		reply(90, 1);
-		say(80, 2);
-		animate(17, 32, 38);
-		say(80, 3);
-		reply(90, 3);
-		reply(90, 4);
-		animate(17, 37, 32);
-		say(80, 5);
-		reply(90, 5);
-		reply(90, 6);
-		setFlag(kMetCamilleOnYacht);
-		leaveCamille(0);
-		reach(2, 0);
-		animate(25, 0, 30);
-		goTo(4080);
-	} else if (wine) {
-		say(80, 10);
-		reply(90, 10);
-		approach(687, 408, 3);
-		moveHead(RunawayHeadMovement::kDown, 1);
-		say(0);
-		reply(0, 1);
-		say(0, 2);
-		reply(0, 3);
-		delay(250);
-		say(0, 4);
-		reach(4, 2);
-		changeFlag(kTookWine);
-		showItem(kJugs, 1);
-		say(0, 5);
-		reply(0, 6);
-		hideItem();
-		reply(0, 7);
-		say(0, 8);
-		animate(15, 54, 49);
-		animate(15, 72, 94, true);
-		reply(70, 1, 46);
-		changeFlag(kCamilleAway);
-	}
+byte Scene4130::replyColor(uint row) const {
+	return RunawayEngine::kCamilleColor;
 }
 
-void RunawayEngine::leaveCamille(uint call) {
-	animate(15, 54, 49);
-	animate(15, 72, 94, true);
-	reply(70, call, 46);
-	changeFlag(kCamilleAway);
-	animate(17, 50, 55);
-	animate(19, 0, 9);
-	setPosition(776, 405, 4);
+void Scene4130::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(18, vm.flag(kDivePlan) && !vm.flag(kAskedPaper));
+	vm.enableQuestion(22, vm.flag(kAskedPaper) && !vm.flag(kAskedLunch));
+	vm.enableQuestion(23, vm.flag(kJugContents));
+	if (vm.flag(kThankedCamille))
+		vm.setAnswer(23, 25);
 }
 
-void RunawayEngine::talkToCamille(const Topic &topic) {
+void Scene4130::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
 	switch (topic.question) {
 	case 16:
-		if (flag(kAskedDean))
-			say(80, 17);
+		if (vm.flag(kAskedDean))
+			vm.say(80, 17);
 		break;
 	case 18:
-		say(80, 19);
-		reply(90, 19);
-		reply(90, 20);
-		say(80, 21);
-		setFlag(kAskedPaper);
+		vm.say(80, 19);
+		vm.reply(90, 19);
+		vm.reply(90, 20);
+		vm.say(80, 21);
+		vm.setFlag(kAskedPaper);
 		break;
-	case 22: reply(90, 20); break;
+	case 22: vm.reply(90, 20); break;
 	case 23:
-		say(80, flag(kThankedCamille) ? 26 : 24);
-		reply(90, flag(kThankedCamille) ? 26 : 24);
-		setFlag(kThankedCamille);
+		vm.say(80, vm.flag(kThankedCamille) ? 26 : 24);
+		vm.reply(90, vm.flag(kThankedCamille) ? 26 : 24);
+		vm.setFlag(kThankedCamille);
 		break;
-	case 27: leaveCamille(randomVariant(3)); break;
-	case 30: say(80, 31); break;
-	case 33: setFlag(kOfferedWine); break;
-	case 40: reply(90, 41); break;
-	case 43: say(80, 44); reply(90, 44); break;
+	case 27: leaveCamille(vm, vm.randomVariant(3)); break;
+	case 30: vm.say(80, 31); break;
+	case 33: vm.setFlag(kOfferedWine); break;
+	case 40: vm.reply(90, 41); break;
+	case 43: vm.say(80, 44); vm.reply(90, 44); break;
 	case 45:
-		say(80, 46);
-		animate(17, 32, 38);
-		say(80, 47);
-		animate(17, 37, 32, true);
-		reply(90, 47);
-		say(80, 48);
+		vm.say(80, 46);
+		vm.animate(17, 32, 38);
+		vm.say(80, 47);
+		vm.animate(17, 37, 32, true);
+		vm.reply(90, 47);
+		vm.say(80, 48);
 		break;
-	case 55: say(80, 56); break;
-	case 62: say(80, 63); break;
+	case 55: vm.say(80, 56); break;
+	case 62: vm.say(80, 63); break;
 	}
 }
 
-void RunawayEngine::advanceCamille() {
-	if (flag(kCamilleAway))
-		return;
-	if (_npcTalking || _animation == 17) {
-		if (_npcFrame < 55)
-			++_npcFrame;
-	} else if (_npcFrame > 49) {
-		--_npcFrame;
-	}
-	_npcBlink = !_npcBlink && _npcFrame == 55 && _animation != 15 && !randomVariant(15);
+void Scene4130::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell(27);
 }
 
-void RunawayEngine::drawStairwell() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint hall = doorFrame(5);
-	drawGraphic(9, anim == 27 && frame >= 35);
-	uint panel = 0;
-	if (anim == 29 && frame < 31)
-		panel = (frame >= 9) + (frame >= 13) + (frame >= 18) + (frame >= 23);
-	drawGraphic(11, panel);
-	drawGraphic(5, hall);
-	drawGraphic(13, anim == 21 ? 126 + frame : hall);
-	drawGraphic(7, anim == 23 ? 126 : doorFrame(7));
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (anim == 15)
-		drawGraphic(15, frame);
-	else if (!flag(kCamilleAway))
-		drawTalkingPose(15, _npcFrame, _speechColor == kCamilleColor ? mouth : 0, _npcBlink);
-
-	// Brian stays on the steps through the menu and the entire conversation.
-	if (_seatedFrame && (!_animation || anim == 15))
-		drawGraphic(17, _seatedFrame + (_npcSpeaking ? 0 : mouth));
-	else if (anim == 15)
-		drawBrian();
-	else
-		drawActor();
-	if (flag(kOfferedWine) && !flag(kTookWine))
-		drawGraphic(38, 1);
-	if (has(kCaseKey))
-		drawGraphic(37);
-	drawGraphic(4);
+void Scene4130::leaveCamille(RunawayEngine &vm, uint call) {
+	vm.animate(15, 54, 49);
+	vm.animate(15, 72, 94, true);
+	vm.reply(70, call, 46);
+	vm.changeFlag(kCamilleAway);
+	vm.animate(17, 50, 55);
+	vm.animate(19, 0, 9);
+	vm.setPosition(776, 405, 4);
 }
 
 } // End of namespace Runaway2

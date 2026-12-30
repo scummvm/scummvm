@@ -23,6 +23,19 @@
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene7080 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	int speechPose(uint animation, uint frame) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id >= 1 && id <= 4; }
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -82,7 +95,117 @@ void swapSpider(RunawayEngine &vm) {
 	vm.goTo(7012);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kAnimation}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation}, {14, RoomGraphic::kAnimation},
+	{16, RoomGraphic::kAnimation}
+};
+
+static const Scene7080 kOpeningScene;
+
+const Room kScene7080 = {
+	kOpening, 1024, 600, 18, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 202, 80, kOpeningScene
+};
+
+void Scene7080::enter(RunawayEngine &vm, uint entry) const {
+	vm.setPosition(470, 485, 0);
+	if (entry >= 7081 && entry <= 7084) {
+		vm.animate(16, 17, 31);
+		if (entry != 7083)
+			vm.approach(470, 485, 4);
+	}
+	switch (entry) {
+	case 7080:
+		if (!vm.flag(kVisitedOpening)) {
+			vm.animate(4, 0, 0);
+			vm.say(0);
+		}
+		vm.animate(4, 1, 65);
+		vm.setPosition(470, 485, 0);
+		if (!vm.flag(kVisitedOpening)) {
+			vm.reply(0, 1, 36);
+			vm.say(0, 2);
+			lookThroughOpening(vm);
+			vm.setFlag(kVisitedOpening);
+			vm.goTo(7011);
+		}
+		break;
+	case 7082:
+		vm.animate(12, 1, 1);
+		vm.animate(12, 1, 15);
+		vm.say(4, 25);
+		vm.animate(12, 15, 53);
+		for (uint i = 0; i < 4; ++i)
+			vm.animate(12, 54, 74);
+		vm.animate(12, 54, 88);
+		vm.say(4, 26);
+		vm.animate(12, 99, 104);
+		vm.say(4, 27);
+		vm.animate(12, 115, 130);
+		vm.setPosition(470, 485, 4);
+		vm.say(4, 28);
+		vm.reply(4, 29, 36);
+		vm.startWalk(470, 485, 0);
+		vm.reply(4, 30, 28);
+		vm.waitForWalk();
+		lookThroughOpening(vm);
+		vm.goTo(7010);
+		break;
+	case 7083:
+		swapSpider(vm);
+		break;
+	case 7084:
+		vm.sayGlobal(232, 9);
+		break;
+	case 7085:
+		vm.animate(8, 9, 9);
+		vm.say(8);
+		vm.animate(8, 10, 30);
+		vm.movie(52);
+		vm.animate(10, 0, 27);
+		vm.setPosition(470, 485, 4);
+		vm.receive(kWalkieTalkie, 8, 1);
+		vm.setFlag(kTookRadio);
+		break;
+	}
+}
+
+void Scene7080::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	if (!light)
+		return;
+	params.light[0] = params.light[2] = 30;
+	params.light[1] = 20;
+}
+
+int Scene7080::speechPose(uint animation, uint frame) const {
+	if ((animation == 12 && (frame == 15 || frame == 88 || frame == 104)) ||
+			(animation == 14 && frame == 49))
+		return frame;
+	return -1;
+}
+
+void Scene7080::draw(RunawayEngine &vm) const {
+	vm.drawActor();
+}
+
+void Scene7080::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{4, 1, 512, 100, {7, 13, 22, 29, 38, 45, 52, 58}},
+		{6, 1, 512, 100, {7, 12, 19, 27, 35, 43, 50}},
+		{8, 1, 512, 100, {7, 14, 23}},
+		{10, 1, 512, 100, {5, 14, 19, 25}},
+		{12, 1, 512, 100, {44, 124, 128}},
+		{16, 1, 512, 100, {9, 15, 26, 31}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+}
+
+bool Scene7080::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		vm.say(1);
@@ -116,81 +239,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene7080 = {
-	kOpening, 1024, 600, 18, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterOpening(uint entry) {
-	setPosition(470, 485, 0);
-	if (entry >= 7081 && entry <= 7084) {
-		animate(16, 17, 31);
-		if (entry != 7083)
-			approach(470, 485, 4);
-	}
-	switch (entry) {
-	case 7080:
-		if (!flag(kVisitedOpening)) {
-			animate(4, 0, 0);
-			say(0);
-		}
-		animate(4, 1, 65);
-		setPosition(470, 485, 0);
-		if (!flag(kVisitedOpening)) {
-			reply(0, 1, 36);
-			say(0, 2);
-			lookThroughOpening(*this);
-			setFlag(kVisitedOpening);
-			goTo(7011);
-		}
-		break;
-	case 7082:
-		animate(12, 1, 1);
-		animate(12, 1, 15);
-		say(4, 25);
-		animate(12, 15, 53);
-		for (uint i = 0; i < 4; ++i)
-			animate(12, 54, 74);
-		animate(12, 54, 88);
-		say(4, 26);
-		animate(12, 99, 104);
-		say(4, 27);
-		animate(12, 115, 130);
-		setPosition(470, 485, 4);
-		say(4, 28);
-		reply(4, 29, 36);
-		startWalk(470, 485, 0);
-		reply(4, 30, 28);
-		waitForWalk();
-		lookThroughOpening(*this);
-		goTo(7010);
-		break;
-	case 7083:
-		swapSpider(*this);
-		break;
-	case 7084:
-		sayGlobal(232, 9);
-		break;
-	case 7085:
-		animate(8, 9, 9);
-		say(8);
-		animate(8, 10, 30);
-		movie(52);
-		animate(10, 0, 27);
-		setPosition(470, 485, 4);
-		receive(kWalkieTalkie, 8, 1);
-		setFlag(kTookRadio);
-		break;
-	}
-}
-
-void RunawayEngine::drawOpening() {
-	drawActor();
 }
 
 } // End of namespace Runaway2

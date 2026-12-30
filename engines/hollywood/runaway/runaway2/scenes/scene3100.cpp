@@ -26,6 +26,24 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3100 final : public RunawayScene {
+public:
+	void init(RunawayEngine &vm, bool restore) const override;
+	void startRoomSound(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void adjustCamera(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1 || id == 2; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -115,7 +133,301 @@ void useTools(RunawayEngine &vm) {
 		vm.say(20);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kJoshuaAtBronco = {"JOSHUA", {169, 854}, {250, 855}, 306, 308, 0, 1, 1, 3, "SPEAK WITH JOSHUA"};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kPatch}, {8, RoomGraphic::kPatch},
+	{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kPatch}, {12, RoomGraphic::kAnimation},
+	{14, RoomGraphic::kAnimation}, {16, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation},
+	{20, RoomGraphic::kAnimation}, {22, RoomGraphic::kAnimation}, {24, RoomGraphic::kAnimation},
+	{26, RoomGraphic::kAnimation}, {28, RoomGraphic::kAnimation}, {30, RoomGraphic::kAnimation},
+	{32, RoomGraphic::kAnimation}, {34, RoomGraphic::kMask}, {35, RoomGraphic::kMask}
+};
+
+static const Scene3100 kBroncoScene;
+
+const Room kScene3100 = {
+	kBronco, 1024, 1364, 36, {0, 365, 0, 764},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kBroncoScene
+};
+
+void Scene3100::init(RunawayEngine &vm, bool) const {
+	vm._npcFrame = vm.flag(kKnifeRiding) ? 1 : vm.flag(kBroncoFixed) ? 92 : 0;
+}
+
+void Scene3100::startRoomSound(RunawayEngine &vm) const {
+	RunawayScene::startRoomSound(vm);
+	if (vm.flag(kKnifeRiding) || vm.flag(kJoshuaHelping))
+		vm._audio.playMusic(vm.flag(kKnifeRiding) ? 13 : 20);
+}
+
+void Scene3100::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 3104) {
+		vm._position = Common::Point(169, 854);
+		vm._facing = 3;
+		vm.setFlag(kJoshuaHelping);
+		vm._audio.playMusic(20);
+		vm.animate(26, 0, 0, true);
+		vm.reply(0, 1, 29);
+		vm.say(0, 2);
+		vm.reply(0, 3, 29);
+		vm.animate(26, 12, 82);
+		vm.setPosition(169, 854, 3);
+		vm.animate(18, 0, 17);
+		for (uint i = 4; i <= 8; i += 2) {
+			vm.say(0, i);
+			vm.reply(0, i + 1, 29);
+		}
+		vm.animate(18, 50, 70);
+		vm.approach(169, 854, 4);
+		vm.say(0, 10);
+		return;
+	}
+	if (entry == 3105) {
+		vm._position = Common::Point(460, 823);
+		vm._facing = 4;
+		vm.say(0, 33);
+		return;
+	}
+	if (entry == 3103) {
+		vm._position = Common::Point(70, 958);
+		vm._facing = 1;
+		vm.setFlag(kKnifeRiding);
+		vm._npcFrame = 66;
+		vm.movie(31);
+		vm.say(0, 17);
+		vm.reply(0, 18, 31);
+		vm.say(0, 19);
+		vm.reply(0, 20, 31);
+		vm.setPosition(70, 958, 4);
+		vm.say(0, 21);
+		return;
+	}
+	if (vm.flag(kJoshuaHelping) && vm.flag(kGaveButter) && vm.flag(kGaveTools)) {
+		vm.setFlag(kWaitingForPower);
+		if (vm.breakers() & kBroncoPower) {
+			vm._position = Common::Point(0, 1175);
+			vm._facing = 0;
+			vm.setFlag(kJoshuaHelping, 0);
+			vm.setFlag(kBroncoFixed);
+			vm.effect(56, true);
+			vm.startWalk(88, 973, 1);
+			vm.animate(30, 0, 0, true);
+			vm.reply(0, 22, 29);
+			vm.waitForWalk();
+			vm.say(0, 23);
+			vm.reply(0, 24, 29);
+			vm.say(0, 25);
+			vm.reply(0, 26, 29);
+			vm.animate(30, 10, 19);
+			vm.startWalk(88, 973, 7);
+			vm.animate(30, 20, 27);
+			vm.animate(30, 28, 37, true);
+			vm.say(0, 35);
+			vm.waitForWalk();
+			vm.reply(0, 36, 29);
+			vm.say(0, 37);
+			vm.reply(0, 38, 29);
+			vm.approach(88, 973, 4);
+			vm.say(0, 27);
+			vm.approach(88, 973, 1);
+			vm.say(0, 34);
+			vm.animate(32, 0, 19);
+			vm.animate(32, 20, 53, true);
+			vm.say(0, 28);
+			vm.say(0, 29);
+			vm.reply(0, vm.flag(kLostAolani) ? 31 : 30, 24);
+			vm.animate(32, 64, 79);
+			vm.animate(32, 80, 105, true);
+			vm.say(0, 32);
+			vm.movie(30);
+			vm.goTo(3032);
+			return;
+		}
+	}
+	if (entry == 3102) {
+		vm._position = Common::Point(1023, 1160);
+		vm._facing = 7;
+		vm.approach(815, 1060, 7);
+	} else {
+		vm._position = Common::Point(0, 1175);
+		vm._facing = 1;
+		vm.approach(195, 1120, 1);
+	}
+	if (!vm.flag(kVisitedBronco)) {
+		vm.say(0);
+		vm.setFlag(kVisitedBronco);
+	}
+}
+
+void Scene3100::advance(RunawayEngine &vm) const {
+	if (vm.flag(kJoshuaHelping)) {
+		const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+		const bool busy = bank == 14 || bank == 16 || bank == 18 || bank == 20 || bank == 22 || bank == 26;
+		vm._audio.updateRepairs(vm.flag(kGaveTools), busy || (vm._npcSpeaking && vm._speechIndex >= 0 && vm._speechColor == 29));
+	}
+	if (!vm.flag(kKnifeRiding)) {
+		if (vm._npcFrame >= 79 && vm._npcFrame < 92)
+			++vm._npcFrame;
+		return;
+	}
+
+	vm._npcFrame = vm._npcFrame % 78 + 1;
+	static const byte creaks[] = {2, 8, 24, 33, 46, 70};
+	for (uint i = 0; i < ARRAYSIZE(creaks); ++i) {
+		if (vm._npcFrame == creaks[i])
+			vm._audio.playEffect(30 + 2 * i + vm.randomVariant(2));
+	}
+	if ((vm._npcFrame == 10 || vm._npcFrame == 40 || vm._npcFrame == 65) && !vm.randomVariant(5))
+		vm._audio.playEffect(42);
+	if (vm._npcFrame == 9 || vm._npcFrame == 28 || vm._npcFrame == 40 || vm._npcFrame == 66)
+		vm._audio.playEffect(52 + vm.randomVariant(2));
+	if ((vm._npcFrame == 2 || vm._npcFrame == 20 || vm._npcFrame == 73) && !vm.randomVariant(5))
+		vm._audio.playEffect(47);
+	if ((vm._npcFrame == 14 || vm._npcFrame == 45 || vm._npcFrame == 70) && vm.randomVariant(2)) {
+		uint sample;
+		do {
+			sample = 43 + vm.randomVariant(4);
+		} while (sample == vm._npcHold);
+		vm._npcHold = sample;
+		vm._audio.playAt(sample, 461, 1285, 0, 204);
+	}
+	if (vm.randomVariant(100) < 3)
+		vm._audio.playAt(49 + vm.randomVariant(3), 200 + vm.randomVariant(500), 1285, 0, 204);
+	if (!vm.randomVariant(2000))
+		vm._audio.playEffect(48);
+}
+
+void Scene3100::adjustCamera(RunawayEngine &vm) const {
+	if (vm.flag(kKnifeRiding))
+		vm._camera.y = CLIP<int>(vm._position.y - 580, vm._room->cameraLimits.top, vm._room->cameraLimits.bottom);
+}
+
+void Scene3100::draw(RunawayEngine &vm) const {
+	// The sound of the final repair plays over black before Brian walks in.
+	if (vm.flag(kBroncoFixed) && vm._commandDelay) {
+		vm._screen.clear(0);
+		return;
+	}
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	const bool behindBull = vm._position.y < 895;
+	vm.drawGraphic(vm.flag(kBroncoFixed) ? 8 : 7);
+	if (!vm.flag(kDroppedButter))
+		vm.drawGraphic(11);
+	if (bank == 30)
+		vm.drawGraphic(30, frame == 0 && vm._npcSpeaking ? mouth : frame);
+	if (!bank || bank == 18 || bank == 30 || bank == RunawayEngine::kReachAnimation) {
+		vm.drawBrian();
+		if (behindBull)
+			vm.drawGraphic(vm.flag(kBroncoFixed) ? 35 : 4);
+	}
+	vm.drawGraphic(9, bank == 26 && frame > 25 && frame < 52 ? frame - 25 : 0);
+	uint prop = 0;
+	if (bank == 12)
+		vm.drawGraphic(bank, frame);
+	else if (bank == 32)
+		vm.drawGraphic(32, frame == 53 && !vm._npcSpeaking ? 53 + mouth : frame);
+	else if (bank == 26) {
+		vm.drawGraphic(26, !frame && !vm._npcSpeaking ? mouth : frame);
+		vm.drawGraphic(28, !frame && vm._npcSpeaking ? mouth : MIN<uint>(55, frame));
+		vm.drawGraphic(34);
+	} else if (bank == 14 || bank == 16 || bank == 20 || bank == 22) {
+		// Hold Joshua's speaking pose until his reply ends, then finish the handoff.
+		const bool butter = bank == 14 || bank == 20;
+		const uint brian = bank < 20 ? frame : butter ? 43 : 44;
+		const uint joshua = bank >= 20 ? frame : brian < 18 ? brian : 18 + (vm._npcSpeaking ? mouth : 0);
+		vm.drawGraphic(butter ? 14 : 16, brian);
+		vm.drawGraphic(butter ? 20 : 22, joshua);
+		if (brian >= (butter ? 26 : 30) && joshua < (butter ? 37 : 36))
+			prop = butter ? 2 : 1;
+		vm.drawGraphic(34);
+	} else if (bank == 18) {
+		vm.drawGraphic(18, !vm._animation && frame == 17 ? 18 + (vm._npcSpeaking ? mouth : 0) : frame);
+	}
+	vm.drawGraphic(5, vm._npcFrame);
+	if (prop)
+		vm.drawGraphic(24, prop);
+}
+
+void Scene3100::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{26, 8, 287, 830, {52, 53}},
+		{32, 8, 100, 973, {9, 15, 73, 80, 85}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{12, 8, 57, 1}, {12, 19, 58, 1}, {12, 25, 59, 1},
+		{12, 30, 60, 1}, {12, 80, 57, 1}, {12, 88, 58, 1},
+		{12, 96, 59, 1}, {12, 101, 60, 1}, {26, 32, 58, 1},
+		{16, 23, 190, 1}, {16, 23, 58, 1},
+		{22, 54, 191, 1}, {22, 54, 193, 1},
+		{26, 39, 57, 1}, {26, 51, 62, 1},
+		{32, 94, 58, 1}, {32, 105, 59, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+
+	if (vm._animation == 32) {
+		if (first <= 84 && last >= 84)
+			vm._npcFrame = 79;
+		if (first <= 85 && last >= 85)
+			vm._audio.crossfadeMusic(12, 2000, 0);
+	}
+}
+
+int Scene3100::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.x > 494 && p.y > 885)
+		return 242 + (p.y - 886) * 79 / 167;
+	if (p.x > 339 && p.y < 887)
+		return 242 + (p.y - 886) * 58 / 37;
+	if (p.x < 341 && p.y < 894)
+		return 205 + (p.y - 894) * 26 / 27;
+	return MIN(455, 205 + (p.y - 895) * 4 / 7);
+}
+
+const Hotspot *Scene3100::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 4 && vm.flag(kJoshuaHelping))
+		return &kJoshuaAtBronco;
+	return RunawayScene::hotspot(vm, id);
+}
+
+byte Scene3100::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 5 || (id == 3 && vm.flag(kKnifeRiding)))
+		return vm.flag(kKnifeRiding) ? 5 : 0;
+	if (id == 6 && !vm.flag(kDroppedButter))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+const char *Scene3100::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (!use && (id == 1 || id == 2))
+		return "LOOK AT THE BEACH";
+	if (!use && id == 4 && !vm.flag(kJoshuaHelping))
+		return "LOOK AT THE TRAP DOOR";
+	return nullptr;
+}
+
+const char *Scene3100::itemCaption(const RunawayEngine &vm, byte id) const {
+	if (id == 3 && vm._selected == kToolBox && !vm.flag(kBroncoFixed))
+		return "FIX THE BUCKING BRONCO";
+	if (id == 4 && vm.flag(kJoshuaHelping)) {
+		if (vm._selected == kButter)
+			return "GIVE BUTTER TO JOSHUA";
+		if (vm._selected == kToolBox)
+			return "GIVE JOSHUA THE TOOLBOX";
+		if (vm._selected == kLittleDemon)
+			return "GIVE JOSHUA AN ASSISTANT";
+	}
+	return nullptr;
+}
+
+bool Scene3100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 302: case 303:
 		if (action == 302)
@@ -199,201 +511,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	default: return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene3100 = {
-	kBronco, 1024, 1364, 36, {0, 365, 0, 764},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-const Hotspot kJoshuaAtBronco = {"JOSHUA", {169, 854}, {250, 855}, 306, 308, 0, 1, 1, 3, "SPEAK WITH JOSHUA"};
-
-void RunawayEngine::enterBronco(uint entry) {
-	if (entry == 3104) {
-		_position = Common::Point(169, 854);
-		_facing = 3;
-		setFlag(kJoshuaHelping);
-		_audio.playMusic(20);
-		animate(26, 0, 0, true);
-		reply(0, 1, 29);
-		say(0, 2);
-		reply(0, 3, 29);
-		animate(26, 12, 82);
-		setPosition(169, 854, 3);
-		animate(18, 0, 17);
-		for (uint i = 4; i <= 8; i += 2) {
-			say(0, i);
-			reply(0, i + 1, 29);
-		}
-		animate(18, 50, 70);
-		approach(169, 854, 4);
-		say(0, 10);
-		return;
-	}
-	if (entry == 3105) {
-		_position = Common::Point(460, 823);
-		_facing = 4;
-		say(0, 33);
-		return;
-	}
-	if (entry == 3103) {
-		_position = Common::Point(70, 958);
-		_facing = 1;
-		setFlag(kKnifeRiding);
-		_npcFrame = 66;
-		movie(31);
-		say(0, 17);
-		reply(0, 18, 31);
-		say(0, 19);
-		reply(0, 20, 31);
-		setPosition(70, 958, 4);
-		say(0, 21);
-		return;
-	}
-	if (flag(kJoshuaHelping) && flag(kGaveButter) && flag(kGaveTools)) {
-		setFlag(kWaitingForPower);
-		if (breakers() & kBroncoPower) {
-			_position = Common::Point(0, 1175);
-			_facing = 0;
-			setFlag(kJoshuaHelping, 0);
-			setFlag(kBroncoFixed);
-			effect(56, true);
-			startWalk(88, 973, 1);
-			animate(30, 0, 0, true);
-			reply(0, 22, 29);
-			waitForWalk();
-			say(0, 23);
-			reply(0, 24, 29);
-			say(0, 25);
-			reply(0, 26, 29);
-			animate(30, 10, 19);
-			startWalk(88, 973, 7);
-			animate(30, 20, 27);
-			animate(30, 28, 37, true);
-			say(0, 35);
-			waitForWalk();
-			reply(0, 36, 29);
-			say(0, 37);
-			reply(0, 38, 29);
-			approach(88, 973, 4);
-			say(0, 27);
-			approach(88, 973, 1);
-			say(0, 34);
-			animate(32, 0, 19);
-			animate(32, 20, 53, true);
-			say(0, 28);
-			say(0, 29);
-			reply(0, flag(kLostAolani) ? 31 : 30, 24);
-			animate(32, 64, 79);
-			animate(32, 80, 105, true);
-			say(0, 32);
-			movie(30);
-			goTo(3032);
-			return;
-		}
-	}
-	if (entry == 3102) {
-		_position = Common::Point(1023, 1160);
-		_facing = 7;
-		approach(815, 1060, 7);
-	} else {
-		_position = Common::Point(0, 1175);
-		_facing = 1;
-		approach(195, 1120, 1);
-	}
-	if (!flag(kVisitedBronco)) {
-		say(0);
-		setFlag(kVisitedBronco);
-	}
-}
-
-void RunawayEngine::advanceBronco() {
-	if (flag(kJoshuaHelping)) {
-		const uint bank = _animation ? _animation : _heldAnimation;
-		const bool busy = bank == 14 || bank == 16 || bank == 18 || bank == 20 || bank == 22 || bank == 26;
-		_audio.updateRepairs(flag(kGaveTools), busy || (_npcSpeaking && _speechIndex >= 0 && _speechColor == 29));
-	}
-	if (!flag(kKnifeRiding)) {
-		if (_npcFrame >= 79 && _npcFrame < 92)
-			++_npcFrame;
-		return;
-	}
-
-	_npcFrame = _npcFrame % 78 + 1;
-	static const byte creaks[] = {2, 8, 24, 33, 46, 70};
-	for (uint i = 0; i < ARRAYSIZE(creaks); ++i) {
-		if (_npcFrame == creaks[i])
-			_audio.playEffect(30 + 2 * i + randomVariant(2));
-	}
-	if ((_npcFrame == 10 || _npcFrame == 40 || _npcFrame == 65) && !randomVariant(5))
-		_audio.playEffect(42);
-	if (_npcFrame == 9 || _npcFrame == 28 || _npcFrame == 40 || _npcFrame == 66)
-		_audio.playEffect(52 + randomVariant(2));
-	if ((_npcFrame == 2 || _npcFrame == 20 || _npcFrame == 73) && !randomVariant(5))
-		_audio.playEffect(47);
-	if ((_npcFrame == 14 || _npcFrame == 45 || _npcFrame == 70) && randomVariant(2)) {
-		uint sample;
-		do {
-			sample = 43 + randomVariant(4);
-		} while (sample == _npcHold);
-		_npcHold = sample;
-		_audio.playAt(sample, 461, 1285, 0, 204);
-	}
-	if (randomVariant(100) < 3)
-		_audio.playAt(49 + randomVariant(3), 200 + randomVariant(500), 1285, 0, 204);
-	if (!randomVariant(2000))
-		_audio.playEffect(48);
-}
-
-void RunawayEngine::drawBronco() {
-	// The sound of the final repair plays over black before Brian walks in.
-	if (flag(kBroncoFixed) && _commandDelay) {
-		_screen.clear(0);
-		return;
-	}
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	const bool behindBull = _position.y < 895;
-	drawGraphic(flag(kBroncoFixed) ? 8 : 7);
-	if (!flag(kDroppedButter))
-		drawGraphic(11);
-	if (bank == 30)
-		drawGraphic(30, frame == 0 && _npcSpeaking ? mouth : frame);
-	if (!bank || bank == 18 || bank == 30 || bank == kReachAnimation) {
-		drawBrian();
-		if (behindBull)
-			drawGraphic(flag(kBroncoFixed) ? 35 : 4);
-	}
-	drawGraphic(9, bank == 26 && frame > 25 && frame < 52 ? frame - 25 : 0);
-	uint prop = 0;
-	if (bank == 12)
-		drawGraphic(bank, frame);
-	else if (bank == 32)
-		drawGraphic(32, frame == 53 && !_npcSpeaking ? 53 + mouth : frame);
-	else if (bank == 26) {
-		drawGraphic(26, !frame && !_npcSpeaking ? mouth : frame);
-		drawGraphic(28, !frame && _npcSpeaking ? mouth : MIN<uint>(55, frame));
-		drawGraphic(34);
-	} else if (bank == 14 || bank == 16 || bank == 20 || bank == 22) {
-		// Hold Joshua's speaking pose until his reply ends, then finish the handoff.
-		const bool butter = bank == 14 || bank == 20;
-		const uint brian = bank < 20 ? frame : butter ? 43 : 44;
-		const uint joshua = bank >= 20 ? frame : brian < 18 ? brian : 18 + (_npcSpeaking ? mouth : 0);
-		drawGraphic(butter ? 14 : 16, brian);
-		drawGraphic(butter ? 20 : 22, joshua);
-		if (brian >= (butter ? 26 : 30) && joshua < (butter ? 37 : 36))
-			prop = butter ? 2 : 1;
-		drawGraphic(34);
-	} else if (bank == 18) {
-		drawGraphic(18, !_animation && frame == 17 ? 18 + (_npcSpeaking ? mouth : 0) : frame);
-	}
-	drawGraphic(5, _npcFrame);
-	if (prop)
-		drawGraphic(24, prop);
 }
 
 } // End of namespace Runaway2

@@ -60,24 +60,18 @@ public:
 	void say(uint row, uint variant = 0);
 	void reply(uint row, uint variant = 0, byte color = 0);
 	void receive(Item item, uint row, uint variant, uint pose = 0);
-	void returnToHallway(bool wine);
 	void moveDoor(uint bank, bool opening);
 	void waitForDoor();
 	bool isDemo() const { return _demo; }
 	bool restoredContentEnabled() const { return _restoredContent; }
 	bool skippingExit() const { return _skippingExit; }
-	void summonArchibald();
 	void beginInventoryAction(uint sample, byte volume, uint ticks);
 	void endInventoryAction();
-	void panColiseum(bool up);
 	void tryYachtDoor(uint chunk, uint last);
 	byte yachtVerb() const { return _yachtVerb; }
 	void checkDive(Item acquired = kNoItem);
-	void checkPirateTests();
 	bool isHoundHumming() const { return !_npcTalking && _audio.humming(); }
-	void requestGrog();
 	void makeChalk();
-	void writeOnChalkboard(uint line, bool first = false);
 	byte breakers() const;
 	struct GraveActions {
 		bool lever = false;
@@ -105,8 +99,6 @@ public:
 	void continueAnimation(uint chunk, uint first, uint last) {
 		_commands.push({kContinueAnimation, chunk, (int)first, (int)last});
 	}
-	void lookInCockpit(uint pose);
-	void callLokelani();
 	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold, bool withSpeech = false) {
 		_commands.push({kMoveHead, (uint32)direction, hold, withSpeech});
 	}
@@ -123,8 +115,6 @@ public:
 	Common::Point position() const { return _position; }
 	Common::Point mousePosition() const { return _mouse; }
 	void changeFlag(Flag id, byte value = 1);
-	void askJoshuaHowHeFeels();
-	void sendWazowskiFishing();
 	void setRoomTimer(uint32 duration) { _roomTimer = duration; }
 	void goTo(uint entry);
 	void movie(uint number);
@@ -140,6 +130,73 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
+	friend class RunawayScene;
+	friend class Scene1050;
+	friend class Scene1080;
+	friend class Scene1090;
+	friend class Scene1100;
+	friend class Scene1110;
+	friend class Scene2010;
+	friend class Scene2030;
+	friend class Scene2040;
+	friend class Scene2049;
+	friend class Scene2050;
+	friend class Scene2060;
+	friend class Scene2070;
+	friend class Scene2080;
+	friend class Scene2090;
+	friend class Scene2200;
+	friend class Scene3010;
+	friend class Scene3020;
+	friend class Scene3030;
+	friend class Scene3040;
+	friend class Scene3050;
+	friend class Scene3060;
+	friend class Scene3065;
+	friend class Scene3090;
+	friend class Scene3100;
+	friend class Scene3110;
+	friend class Scene3120;
+	friend class Scene3130;
+	friend class Scene3140;
+	friend class Scene3150;
+	friend class Scene3160;
+	friend class Scene3170;
+	friend class Scene3180;
+	friend class Scene3190;
+	friend class Scene3200;
+	friend class Scene3210;
+	friend class Scene4060;
+	friend class Scene4080;
+	friend class Scene4090;
+	friend class Scene4100;
+	friend class Scene4110;
+	friend class Scene4120;
+	friend class Scene4130;
+	friend class Scene4140;
+	friend class Scene4150;
+	friend class Scene4160;
+	friend class Scene4170;
+	friend class Scene5010;
+	friend class Scene5020;
+	friend class Scene5030;
+	friend class Scene5040;
+	friend class Scene5050;
+	friend class Scene5070;
+	friend class Scene7010;
+	friend class Scene7020;
+	friend class Scene7030;
+	friend class Scene7039;
+	friend class Scene7040;
+	friend class Scene7050;
+	friend class Scene7060;
+	friend class Scene7070;
+	friend class Scene7080;
+	friend class Scene7100;
+	friend class Scene7110;
+	friend class Scene7120;
+	friend class Scene7130;
+
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kWalkThrough, kStartWalk, kWaitForWalk,
 		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
@@ -156,91 +213,13 @@ private:
 			type(t), value(v), x(a), y(b), duringSpeech(overlap) {}
 	};
 	bool loadRoom(uint entry, bool restore = false);
-	void enterChapterOne(uint entry);
-	void walkToChapterOneHotspot(byte id, uint action, int approach);
-	void chapterOneCues(uint first, uint last);
 	bool chapterTwo() const { return _room && _room->id >= kColonel && _room->id <= kKoala; }
-	void enterChapterTwo(uint entry);
-	void drawChapterTwo();
-	void advanceChapterTwo();
-	bool turnToSpeakInChapterTwo();
-	bool readyForChapterTwoAnimation() const;
-	void finishChapterTwoAnimation();
-	void chapterTwoCues(uint first, uint last);
-	void beginChapterTwoDialogue(uint page);
 	void chooseChapterTwoTopic(const Topic &topic);
-	void enterHighway(uint entry);
-	void advanceHighway(uint elapsed);
-	void advanceSoldier();
-	void escortToCamp(bool firstVisit);
-	void drawHighway();
-	void enterMilitaryCamp(uint entry);
-	void leaveMilitaryCamp();
-	void drawMilitaryCamp();
-	void enterColonel();
-	void drawColonel();
 	bool playChapterTwoMovie(uint number);
-	void initBeach();
-	void enterBeach(uint entry);
-	void advanceBeach();
-	void drawBeach();
-	void enterBeachBar(uint entry);
-	void advanceLokelani();
-	void advanceAolani();
-	void drawBeachBar();
-	void enterMonkShack();
-	void advanceMonk();
-	void finishMonkAnimation();
-	void drawMonkShack();
-	void enterSurferCove(uint entry);
-	void drawSurferCove();
-	void enterBeachHummer(uint entry);
-	void advanceBeachHummer();
-	void drawBeachHummer();
-	void enterBronco(uint entry);
-	void drawBronco();
-	void advanceBronco();
-	void enterPhotoStand(uint entry);
-	void drawPhotoStand();
-	void enterBasement(uint entry);
-	void drawBasement();
-	void enterMotorboat();
-	void drawMotorboat();
-	void enterBasementDoors(uint entry);
-	void drawBasementDoors();
-	void enterBreakers();
-	void advanceBreakers();
-	void breakerCues(uint first, uint last);
-	void drawBreakers();
-	void enterRitualHut(uint entry);
-	void drawRitualHut();
-	void advanceKai();
-	void talkToFigure(const Topic &topic);
-	void enterGraves(uint entry);
-	void drawGraves();
-	void enterKoala();
-	void koalaResponse(uint sound, uint row, uint line, bool first);
-	void advanceKoala();
-	void drawKoala();
-	void talkToKoala(const Topic &topic);
-	void talkToBeachSoldier(const Topic &topic);
-	void talkToColonel(const Topic &topic);
-	void talkToLokelani(const Topic &topic);
-	void talkToMonk(const Topic &topic);
-	void talkToSurfers(const Topic &topic);
-	void returnLegToKai();
 	void inspectChapterTwo(Item item);
 	void combineChapterTwo(Item first, Item second);
-	byte chapterTwoHotspot(byte id) const;
 	const char *chapterTwoItem(byte id) const;
-	const char *chapterTwoCaption(byte id, bool use) const;
-	const char *chapterTwoItemCaption(byte id) const;
-	void drawIslandMap();
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
-	void enterChapterThree(uint entry);
-	void drawChapterThree();
-	void advanceChapterThree();
-	void updateChapterThree(uint elapsed);
 	void startBackgroundDialogue(uint32 id, byte color, uint count = 1, byte replyColor = 0);
 	void playBackgroundLine();
 	void updateBackgroundDialogue();
@@ -257,227 +236,48 @@ private:
 		const uint frame = tick % (2 * last);
 		return frame <= last ? frame : 2 * last - frame;
 	}
-	void chapterThreeCues(uint first, uint last);
-	void finishChapterThreeAnimation();
 	bool playChapterThreeMovie(uint number);
-	void beginChapterThreeDialogue();
-	void chooseChapterThreeTopic(const Topic &topic);
-	void talkToOConnor(const Topic &topic);
-	void chooseDestination(const Topic &topic);
-	void talkAtCove(const Topic &topic);
-	void leaveCove(bool cancelled);
 	void inspectChapterThree(Item item);
 	void combineChapterThree(Item first, Item second);
-	byte chapterThreeHotspot(byte id) const;
-	void walkToChapterThreeHotspot(byte id, uint action, int approach);
-	const char *chapterThreeCaption(byte id, bool use) const;
-	const char *chapterThreeItemCaption(byte id) const;
 	const char *chapterThreeItem(byte id) const;
 	uint chapterThreeFrame(byte id) const;
-	void setTempleLevel(bool upper);
-	bool loadWalkMap(ChunkArchive &source, uint maskChunk);
-	void enterColiseum(uint entry);
-	void drawColiseum();
-	void advanceColiseum();
-	void advanceSpiders();
-	void advanceTarantula();
-	void tarantulaFootsteps(uint first, uint last);
+	bool loadWalkMap(ChunkArchive &source, uint maskChunk, bool hasRoutes = true);
 	uint coliseumFrame() const { return (_camera.y * 48 + 135) / 271; }
-	void enterTemple(uint entry);
-	void walkToTempleHotspot(byte id, uint action, int approach);
-	void drawTemple();
-	void advanceTemple();
-	void checkTempleTimer(uint elapsed);
-	void updateTempleCamera();
-	void enterHummers(uint entry);
-	void drawHummers();
-	void advanceHummers();
-	void startRadioReply();
-	void advanceOConnor();
-	void oConnorCues(uint first, uint last);
-	void enterStatueHead(uint entry);
-	void drawStatueHead();
-	void faceStatueHotspot(byte id);
-	void enterCrypt(uint entry);
-	void drawCrypt();
-	void enterBallRoom(uint entry);
-	void drawBallRoom();
 #ifdef USE_BINK
 	Common::SharedPtr<Video::BinkDecoder> _gloveMovie;
 	SoundChannel _gloveSound;
 	const Graphics::Surface *_gloveFrame = nullptr;
 #endif
-	void enterStatueMouth(uint entry);
-	void drawStatueMouth();
-	void enterOpening(uint entry);
-	void drawOpening();
-	void enterArrival();
-	void drawArrival();
-	void enterMonitor();
-	void advanceMonitor();
-	void drawMonitor();
-	void enterCove();
-	void drawCove();
-	void advanceCove();
-	void enterEscape();
-	void drawEscape();
 	bool chapterFour() const { return _demo || (_room && _room->id >= kSimonsHouse && _room->id <= kGhostTown); }
-	uint speechRoom() const;
-	void enterChapterFour(uint entry);
-	void walkToChapterFourHotspot(byte id, uint action, int approach);
-	const char *chapterFourCaption(byte id, bool use) const;
-	const char *chapterFourItemCaption(byte id) const;
-	void enterSimonsHouse(uint entry);
-	void drawSimonsHouse();
-	void advanceHouseCamera();
-	void finishDoorbell();
-	void enterTower(uint entry);
-	void drawTower();
-	void enterTowerCabin(uint entry);
-	void drawTowerCabin();
-	void enterLake(uint entry);
-	void drawLake();
-	void advanceLake();
-	void advanceLakeIdle();
-	void drawGhostTown();
-	void drawTruck(uint animation);
-	void beginChapterFourDialogue(uint variant);
-	void talkToWazowski(const Topic &topic);
+	uint speechRoom() const { return _room->scene.speechRoom(*this); }
 	byte chapterFourAnswer(const Topic &topic);
-	void chooseChapterFourTopic(const Topic &topic);
-	void talkToArchibald(const Topic &topic);
-	void checkSushiIngredients();
-	void beginHandover();
-	void handOverItem(Item item, uint frame);
-	void endHandover();
-	void advanceArchibald();
-	void advanceTowerRoof();
-	void updateTowerRoofBackground();
-	void updateTowerDialogue(uint elapsed);
 	void inspectChapterFour(Item item);
 	void tryChainsawItem(Flag tried, uint line, uint variant = 0);
 	void combineChapterFour(Item first, Item second);
-	bool readyForChapterFourAnimation() const;
-	void startChapterFourAnimation();
 	void startFootprints(uint bank, uint interval, uint first = 0, uint last = 0);
 	void drawFootprints();
-	void chapterFourCues(uint first, uint last);
 	bool playChapterFourMovie(uint number);
 	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
-	uint backgroundChunk() const;
-	void enterChapterFive(uint entry);
-	void drawChapterFive();
-	void chapterFiveCues(uint first, uint last);
-	bool turnToSpeakOnYacht();
-	void advanceChapterFive();
-	void updateYachtVerbs(uint elapsed);
 	uint openDoorFrame() const;
 	void updateYachtDoor(uint elapsed);
 	uint doorFrame(uint bank) const { return _overlay == bank ? _overlayFrame : 0; }
-	byte chapterFiveHotspot(byte id) const;
-	const char *chapterFiveCaption(byte id, bool use) const;
 	const char *chapterFiveItem(byte id) const;
 	uint chapterFiveFrame(byte id) const;
 	void inspectChapterFive(Item item);
 	void combineChapterFive(Item first, Item second);
-	void beginYachtDialogue();
 	void chooseYachtTopic(const Topic &topic, bool cancelled);
 	bool playYachtMovie(uint number);
-	void enterSeaLock(uint entry);
-	void advanceSeaLock();
-	void updateFilmCrewDialogue(uint elapsed);
 	uint _nextFilmLine = 0;
-	void drawFilmCrew(uint anim, uint frame, uint mouth);
-	void drawSeaLock();
-	void talkToDean(const Topic &topic);
-	void enterWheelhouse(uint entry);
-	void advanceWheelhouse();
-	void drawWheelhouse();
-	void talkToSushi(const Topic &topic);
-	void enterWorkshop(uint entry);
-	void advanceSaturn();
-	void drawWorkshop();
-	void talkToSaturn(const Topic &topic);
-	void enterDeck(uint entry);
-	void hearBanging();
-	void advanceRutger();
-	void drawDeck();
-	void talkToRutger(const Topic &topic);
-	void enterHallway(uint entry);
-	void advanceHallway();
-	void drawHallway();
-	void enterStairwell(uint entry);
-	void advanceCamille();
-	void leaveCamille(uint call);
-	void drawStairwell();
-	void talkToCamille(const Topic &topic);
-	void enterTank(uint entry);
-	void drawTank();
 	bool chapterSix() const { return _room && _room->id >= kCabin && _room->id < kColiseum; }
-	void enterChapterSix(uint entry);
-	void drawChapterSix();
-	void chapterSixCues(uint first, uint last);
-	void enterCabin(uint entry);
-	void enterBalcony(uint entry);
-	void initBalconyAnimations();
-	void advanceBalcony();
-	void updateBalconyDialogue(uint elapsed);
-	void enterPassage(uint entry);
-	void enterOffice();
-	void enterTreasure();
-	void drawCabin();
-	void advanceCabin();
-	void advanceHound();
-	void advanceOfficeCabinet();
 	void playHoundTune();
-	void drawBalcony();
-	void drawPassage();
-	void loadPassageMap();
-	void drawSmallPassageBrian(RunawayActor::RenderParams &params);
-	void expandPassage();
-	void startSwordTrap();
-	void advancePassage();
-	void drawOffice();
-	void drawTreasure();
-	bool loadGlobeFrames();
-	void drawGlobe();
 	bool loadBackground(uint chunk);
 	uint _backgroundChunk = 0;
-	byte chapterSixHotspot(byte id) const;
-	const char *chapterSixCaption(byte id, bool use) const;
-	const char *chapterSixItemCaption(byte id) const;
-	void updatePirateVerbs(uint elapsed);
 	const char *chapterSixItem(byte id) const;
 	uint chapterSixFrame(byte id) const;
 	void inspectChapterSix(Item item);
-	struct Combination {
-		uint action;
-		const char *caption;
-	};
 	Combination chapterSixCombination(Item first, Item second) const;
 	void chapterSixItemResponse(uint action);
-	void beginPirateDialogue();
-	void choosePirateTopic(const Topic &topic);
-	void talkToHound(const Topic &topic);
-	void pirateCrossing(const Topic &topic);
-	void talkInCabin(const Topic &topic);
 	bool playPirateMovie(uint number);
-	void enterPlane(uint entry);
-	void enterJungle(uint entry);
-	void enterCockpit(uint entry);
-	void enterQuicksand(uint entry);
-	void enterBridge();
-	void advanceBridge(bool entering);
-	void drawCockpit();
-	void updateCockpit(uint elapsed);
-	void cockpitCues(uint first, uint last);
-	void drawJungle();
-	void drawBridge();
-	void drawPlane();
-	void drawQuicksand();
-	void setQuicksandLevel(bool upper);
-	byte chapterOneHotspot(byte id) const;
-	const char *chapterOneCaption(byte id, bool use) const;
 	const char *chapterOneItem(byte id) const;
 	uint chapterOneFrame(byte id) const;
 	void inspectChapterOne(Item item);
@@ -490,15 +290,15 @@ private:
 	const ChapterData &chapterData() const;
 	bool loadUI();
 	bool loadGraphics();
+	bool loadBanks(const SceneGraphic *banks, uint count);
 	void enter(uint entry);
 	bool atBeach() const { return _room->id == kBeach || _room->id == kBeachBar; }
 	bool actionBlocksInput() const { return _pendingAction && (!atBeach() || !_walk.active()); }
-	bool canWalkInRoom() const;
-	bool canWalkToZone(byte zone) const;
+	bool canWalkInRoom() const { return _room->scene.canWalkInRoom(*this); }
 	void walk(Common::Point target, byte facing, bool scripted = false, bool stop = true);
 	bool skipWalk();
 	void click(Common::Point mouse, bool alternate);
-	bool canSkipExit(byte id) const;
+	bool canSkipExit(byte id) const { return _room->scene.canSkipExit(*this, id); }
 	void useHotspot(byte id, bool skip);
 	void perform(uint action);
 	void combine(Item a, Item b);
@@ -510,6 +310,7 @@ private:
 	void chooseTopic(uint index);
 	void runTopic(const Topic &topic, bool cancelled);
 	void cancelDialogue();
+	void farewell(int question = -1);
 	void listTopics();
 	uint itemFrame(byte id) const;
 	uint itemCursor(byte id) const;
@@ -517,37 +318,15 @@ private:
 	void update(uint32 now);
 	void updateRoomAnimations(uint elapsed);
 	void updateInventory();
-	void advanceJoshua();
-	void advanceWazowski();
 	struct Footprints {
 		uint bank, interval, first, last;
 		uint32 start;
 	};
-	struct FootstepCue {
-		SceneId room;
-		byte bank, surface;
-		int16 x, y; // A negative x follows the animation.
-		uint16 frames[18];
-	};
 	void playFootstepCues(const FootstepCue *cues, uint count, uint first, uint last);
-	struct AnimationCue {
-		SceneId room;
-		byte bank;
-		uint16 frame;
-		byte sample, variants;
-	};
 	void animationCues(uint first, uint last);
 	void startRoomFade(uint duration, bool fadeIn);
-	uint animationFrameTime() const;
 	void animationFootstep(byte surface, uint bank, uint frame);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
-	void wazowskiCues(uint first, uint last);
-	void drawLookout();
-	void drawRiver();
-	void advanceRiver();
-	void advanceBear();
-	bool turnToSpeak();
-	void drawShelterEnding();
 	void nextCommand();
 	bool startLine();
 	void skipSpeech();
@@ -579,12 +358,13 @@ private:
 	void drawTalkingPose(uint chunk, uint pose, uint mouth, bool blink);
 	byte hotspotAt(Common::Point mouse) const override;
 	byte hotspotRun(Common::Point mouse, int &right) const override;
-	Common::U32String hotspotName(byte id) const override;
-	const Hotspot *hotspot(byte id) const;
-	Combination itemAction(byte id) const;
+	Common::U32String hotspotName(byte id) const override { return _room->scene.hotspotName(*this, id); }
+	const Hotspot *hotspot(byte id) const { return _room->scene.hotspot(*this, id); }
+	Combination itemAction(byte id) const { return _room->scene.itemAction(*this, id); }
+	uint restoredAction(uint action) const { return _restoredContent ? action : 1u; }
 	const char *itemName(byte id) const;
 	byte walkZone(Common::Point p) const;
-	int actorHeight(Common::Point p) const;
+	int actorHeight(Common::Point p) const { return _room->scene.actorHeight(*this, p); }
 	void updateCamera();
 	int viewY() const;
 	void updateListener();

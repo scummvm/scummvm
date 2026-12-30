@@ -23,6 +23,26 @@
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene7070 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void updateAmbient(RunawayEngine &vm, uint elapsed) const override;
+	void adjustCamera(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	int speechPose(uint animation, uint frame) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -96,7 +116,176 @@ void catchSpider(RunawayEngine &vm) {
 	vm.changeFlag(kTriedHat, 0);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kPatch}, {7, RoomGraphic::kPatch},
+	{8, RoomGraphic::kPatch}, {9, RoomGraphic::kMask}, {10, RoomGraphic::kMask}, {11, RoomGraphic::kMask},
+	{12, RoomGraphic::kPatch}, {13, RoomGraphic::kAnimation}, {15, RoomGraphic::kAnimation},
+	{17, RoomGraphic::kAnimation}, {19, RoomGraphic::kAnimation}, {21, RoomGraphic::kAnimation},
+	{23, RoomGraphic::kAnimation}, {25, RoomGraphic::kAnimation}, {27, RoomGraphic::kMask},
+	{28, RoomGraphic::kAnimation}
+};
+
+static const Scene7070 kStatueMouthScene;
+
+const Room kScene7070 = {
+	kStatueMouth, 2616, 600, 30, {0, 0, 544, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 202, 80, kStatueMouthScene
+};
+
+void Scene7070::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 7071) {
+		vm._position = Common::Point(1471, 326);
+		vm._facing = 5;
+		vm.approach(1446, 336, 5);
+		return;
+	}
+	vm.setPosition(525, 467, 3);
+	if (!vm.flag(kEnteredMouth)) {
+		vm.animate(28, 0, 52);
+		vm.say(0);
+		vm.animate(28, 63, 68);
+		vm.animate(23, 3, 49);
+		vm.approach(525, 467, 5);
+		vm.say(0, 1);
+		vm.approach(457, 512, 7);
+		vm.say(0, 2);
+		vm.approach(457, 512, 4);
+		vm.say(0, 3);
+		vm.setFlag(kEnteredMouth);
+	} else {
+		vm.animate(23, 0, 49);
+	}
+}
+
+void Scene7070::updateAmbient(RunawayEngine &vm, uint elapsed) const {
+	if (!vm._inventory && vm._roomTime % 1000 < elapsed && !vm.randomVariant(5))
+		vm.setFlag(kSawArm, !vm.flag(kSawArm));
+}
+
+void Scene7070::adjustCamera(RunawayEngine &vm) const {
+	vm._camera = Common::Point(CLIP<int>(vm._position.x - 200, 0, 1164) * vm._room->cameraLimits.right / 1164, 0);
+}
+
+void Scene7070::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	if (!light)
+		return;
+	static const byte lights[][3] = {
+		{100, 100, 100}, {30, 26, 30}, {29, 25, 29}, {28, 24, 28}, {27, 23, 27},
+		{26, 22, 26}, {25, 21, 25}, {24, 21, 24}, {23, 20, 23}, {22, 19, 22},
+		{21, 18, 21}, {20, 17, 20}, {19, 16, 19}, {18, 15, 18}, {17, 15, 17},
+		{16, 14, 16}, {15, 13, 15}
+	};
+	if (light < ARRAYSIZE(lights))
+		memcpy(params.light, lights[light], 3);
+}
+
+int Scene7070::speechPose(uint animation, uint frame) const {
+	if (animation == 28 && frame == 52)
+		return frame;
+	return -1;
+}
+
+void Scene7070::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	if (vm.flag(kTookWhip))
+		vm.drawGraphic(12);
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const bool lifted = (anim == 19 && frame >= 13 && frame <= 23) ||
+			(anim == 21 && frame >= 19 && frame <= 30);
+	vm.drawGraphic(17, lifted);
+	vm.drawActor();
+	const byte zone = vm.walkZone(vm._position);
+	if (zone == 2)
+		vm.drawGraphic(9);
+	if (zone == 4)
+		vm.drawGraphic(11);
+	if (vm._position.x > 1145)
+		vm.drawGraphic(10);
+	if (vm._position.x > 1450)
+		vm.drawGraphic(27);
+	vm.drawGraphic(4, 0, (57 - vm._camera.x) * 2);
+	vm.drawGraphic(5, 0, 300 - vm._camera.x);
+	vm.drawGraphic(6, 0, (300 - vm._camera.x) * 2);
+	vm.drawGraphic(vm._heldAnimation == 25 ? 8 : 7, 0, (544 - vm._camera.x) * 2);
+}
+
+void Scene7070::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{15, 1, 329, 0, {17, 26, 36, 44, 48, 54}},
+		{23, 1, 329, 0, {7, 8, 17, 24, 32, 43, 44}},
+		{25, 1, 1250, 200, {10, 24, 40}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{13, 9, 72, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene7070::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return 315 - (p.x - 381) * 140 / 1060;
+}
+
+void Scene7070::adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const {
+	if (action == 304 && vm.flag(kVisitedGallery)) {
+		walk.mode = 1;
+		walk.facing = 1;
+	}
+	if ((action == 306 && (vm.flag(kLiftedHat) || vm.flag(kCaughtSpider))) ||
+			(action == 307 && vm.flag(kSawWhip)) || (action == 309 && vm.flag(kSawLeatherBag)))
+		walk.mode = 0;
+	if (id == 1 || id == 3 || id == 4)
+		walk.facing = 7;
+}
+
+byte Scene7070::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 4 && vm.flag(kTookWhip))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene7070::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return id == 1 || (id == 2 && vm.flag(kVisitedGallery));
+}
+
+Combination Scene7070::itemAction(const RunawayEngine &vm, byte id) const {
+	const Combination result = RunawayScene::itemAction(vm, id);
+	if (result.action != 1 || result.caption)
+		return result;
+
+	if (id == 5 && vm._selected == kStenchazol) {
+		return {vm.restoredAction(26), "RETURN SNAKE REPELLENT TO THE POOR WRETCH"};
+	}
+	return result;
+}
+
+const char *Scene7070::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (!use)
+		return nullptr;
+	if (id == 2 && vm.flag(kVisitedGallery) && vm.flag(kVisitedColiseum))
+		return "GO TO THE TIKI TEMPLE";
+	if (id == 3 && vm.flag(kLiftedHat) && !vm.flag(kCaughtSpider))
+		return "TAKE THE TARANTULA OUT OF THE HAT";
+	if (id == 5 && vm.flag(kTookStenchazol))
+		return "LOOK AROUND IN THE LEATHER BAG";
+	if (id == 8 && vm.flag(kSawArm))
+		return "ARM WRESTLE WITH THE GUY HOLDING THE LARGE BALL";
+	return nullptr;
+}
+
+const char *Scene7070::itemCaption(const RunawayEngine &vm, byte id) const {
+
+	if (id == 3 && vm._selected == kStrongBag && vm.flag(kLiftedHat) && !vm.flag(kCaughtSpider))
+		return "PUT THE SPIDER UNDER THE HAT INTO THE BAG";
+	return nullptr;
+}
+
+bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 26: vm.sayGlobal(21, vm.randomVariant(2)); break;
 	case 301:
@@ -199,63 +388,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene7070 = {
-	kStatueMouth, 2616, 600, 30, {0, 0, 544, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterStatueMouth(uint entry) {
-	if (entry == 7071) {
-		_position = Common::Point(1471, 326);
-		_facing = 5;
-		approach(1446, 336, 5);
-		return;
-	}
-	setPosition(525, 467, 3);
-	if (!flag(kEnteredMouth)) {
-		animate(28, 0, 52);
-		say(0);
-		animate(28, 63, 68);
-		animate(23, 3, 49);
-		approach(525, 467, 5);
-		say(0, 1);
-		approach(457, 512, 7);
-		say(0, 2);
-		approach(457, 512, 4);
-		say(0, 3);
-		setFlag(kEnteredMouth);
-	} else {
-		animate(23, 0, 49);
-	}
-}
-
-void RunawayEngine::drawStatueMouth() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	if (flag(kTookWhip))
-		drawGraphic(12);
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const bool lifted = (anim == 19 && frame >= 13 && frame <= 23) ||
-			(anim == 21 && frame >= 19 && frame <= 30);
-	drawGraphic(17, lifted);
-	drawActor();
-	const byte zone = walkZone(_position);
-	if (zone == 2)
-		drawGraphic(9);
-	if (zone == 4)
-		drawGraphic(11);
-	if (_position.x > 1145)
-		drawGraphic(10);
-	if (_position.x > 1450)
-		drawGraphic(27);
-	drawGraphic(4, 0, (57 - _camera.x) * 2);
-	drawGraphic(5, 0, 300 - _camera.x);
-	drawGraphic(6, 0, (300 - _camera.x) * 2);
-	drawGraphic(_heldAnimation == 25 ? 8 : 7, 0, (544 - _camera.x) * 2);
 }
 
 } // End of namespace Runaway2

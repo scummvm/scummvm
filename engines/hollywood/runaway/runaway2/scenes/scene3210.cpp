@@ -19,10 +19,32 @@
  *
  */
 
+#include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene3210 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool readyForAnimation(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 7 || id == 8; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+
+private:
+	static void koalaResponse(RunawayEngine &vm, uint sound, uint row, uint line, bool first);
+};
 
 namespace {
 
@@ -111,7 +133,167 @@ void useLittleDemon(RunawayEngine &vm) {
 	vm.goTo(3056);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kAnimation}, {6, RoomGraphic::kAnimation}
+};
+
+static const Scene3210 kKoalaScene;
+
+const Room kScene3210 = {
+	kKoala, 1024, 600, 8, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 0, 80, kKoalaScene
+};
+
+void Scene3210::enter(RunawayEngine &vm, uint) const {
+	vm._position = Common::Point(543, 567);
+	vm._facing = 0;
+	if (!vm.flag(kVisitedKoala))
+		vm.say(0);
+	vm.approach(555, 469, 1);
+	if (!vm.flag(kVisitedKoala)) {
+		vm.animate(4, 109, 120);
+		vm.say(0, 1);
+		koalaResponse(vm, 1, 0, 2, true);
+		koalaResponse(vm, 0, 0, 3, false);
+		vm.animate(4, 120, 109);
+		vm.approach(555, 469, 4);
+		vm.say(0, 4);
+		if (!vm.flag(kConsole))
+			vm.say(0, 5);
+		vm.setFlag(kVisitedKoala);
+	}
+}
+
+void Scene3210::advance(RunawayEngine &vm) const {
+	if (vm._animation == 6)
+		return;
+
+	vm._npcBlink = !vm._npcBlink && (vm._npcFrame == 80 || vm._npcFrame == 87) && !vm.randomVariant(15);
+	if (vm._npcFrame == 80 && vm._commandDelay)
+		return;
+	if (vm._npcFrame >= 80 && vm._npcFrame <= 97) {
+		if (vm._npcFrame == 87) {
+			if (!vm._npcBlink && !vm.randomVariant(50)) {
+				vm._npcFrame = 88;
+				vm._npcHold = vm._audio.playAt(112 + vm.randomVariant(3), 679, 0, 346, 153);
+			}
+		} else if (vm._npcFrame == 92) {
+			if (!vm._npcHold)
+				vm._npcFrame = 94;
+		} else {
+			vm._npcFrame = vm._npcFrame == 97 ? 87 : vm._npcFrame + 1;
+		}
+		vm._npcHold -= MIN<uint>(vm._npcHold, 80);
+		return;
+	}
+
+	switch (vm._npcFrame) {
+	case 0: case 32: {
+		const uint pick = vm.randomVariant(10);
+		vm._npcFrame = pick < 5 ? 1 : pick < 8 ? 33 : 43;
+		break;
+	}
+	case 31: case 41: case 59: case 130:
+		vm._npcFrame = vm.randomVariant(2) ? 32 : 0;
+		break;
+	default:
+		++vm._npcFrame;
+		if ((vm._npcFrame <= 31 && !vm.randomVariant(14)) || (vm._npcFrame >= 34 && vm._npcFrame <= 41 && !vm.randomVariant(16)))
+			vm._audio.playAt(221 + vm.randomVariant(9), 679, 0, 346, 128);
+		if (vm._npcFrame == 46)
+			vm._audio.playEffect(115 + vm.randomVariant(3));
+		break;
+	}
+}
+
+void Scene3210::draw(RunawayEngine &vm) const {
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (bank == 6 && frame >= 132) {
+		vm.drawGraphic(6, frame);
+		if (frame < 155 || frame >= 161)
+			vm.drawGraphic(4, MIN<uint>(205, frame));
+		else
+			vm.drawBrian();
+		return;
+	}
+
+	const uint koala = vm._animation == 6 ? frame : vm._npcFrame;
+	vm.drawGraphic(6, koala);
+	if (!vm._animation && vm._npcBlink)
+		vm.drawGraphic(6, koala == 87 ? 260 : 261);
+	if (bank == 4 || vm._npcTalking) {
+		const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+		vm.drawGraphic(4, vm._animation == 4 ? frame : 121 + mouth);
+	} else {
+		vm.drawBrian();
+	}
+}
+
+bool Scene3210::readyForAnimation(RunawayEngine &vm) const {
+	const RunawayEngine::Command &cmd = vm._commands.front();
+	if (cmd.value == 6) {
+		if (cmd.x == 61 || cmd.x == 132 || cmd.x == 161)
+			return vm._npcFrame == 0 || vm._npcFrame == 32;
+		if (cmd.x == 86)
+			return vm._npcFrame == 87;
+	}
+	return true;
+}
+
+uint Scene3210::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 6 && vm._animationLast < 132)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene3210::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const AnimationCue cues[] = {
+		{6, 140, 118, 2}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+void Scene3210::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 4) {
+		vm._npcTalking = vm._animationLast == 120;
+		if (!vm._npcTalking && vm._npcFrame >= 80)
+			vm._npcFrame = 122;
+	} else if (vm._animation == 6) {
+		vm._npcFrame = vm._animationLast == 160 ? 0 : vm._animationLast;
+		if (vm._animationLast >= 132)
+			vm._npcTalking = false;
+	}
+}
+
+int Scene3210::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return 375 + (p.y - 469) * 40 / 49;
+}
+
+Common::U32String Scene3210::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 6 && vm.flag(kConsole))
+		return vm._strings.translate("GPS");
+	if (id == 9 && vm.flag(kSawManatee))
+		return vm._strings.translate("MANATEE");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+const char *Scene3210::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 6 && vm.flag(kConsole))
+		return "TAKE GPS FROM KOALA";
+	if (id == 7 || id == 8) {
+		if (!use)
+			return "LOOK AT THE ENTRANCE CURTAIN";
+		return vm.flag(kConsole) > 1 ? "RUN FROM THE HUT" : "LEAVE THE HUT";
+	}
+	return nullptr;
+}
+
+bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: vm.say(1, vm.flag(kConsole) > 1); break;
 	case 302: {
@@ -191,132 +373,47 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene3210 = {
-	kKoala, 1024, 600, 8, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterKoala() {
-	_position = Common::Point(543, 567);
-	_facing = 0;
-	if (!flag(kVisitedKoala))
-		say(0);
-	approach(555, 469, 1);
-	if (!flag(kVisitedKoala)) {
-		animate(4, 109, 120);
-		say(0, 1);
-		koalaResponse(1, 0, 2, true);
-		koalaResponse(0, 0, 3, false);
-		animate(4, 120, 109);
-		approach(555, 469, 4);
-		say(0, 4);
-		if (!flag(kConsole))
-			say(0, 5);
-		setFlag(kVisitedKoala);
-	}
+void Scene3210::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(1, vm.flag(kKnowsToken) && !vm.flag(kGotToken));
+	vm.enableQuestion(5, vm.flag(kConsole));
+	vm.enableQuestion(12, vm.flag(kConsole) > 1);
+	vm.enableQuestion(18, vm.flag(kAskedHut));
+	vm.enableQuestion(22, vm.flag(kLostAolani));
+	vm.enableQuestion(24, vm.flag(kConsole));
 }
 
-void RunawayEngine::koalaResponse(uint sound, uint row, uint line, bool first) {
-	// Koala looks up from the console once, then turns back for each answer.
-	if (first)
-		animate(6, 61, 70);
-	else
-		animate(6, 86, 80);
-	animate(6, 71, 80, true);
-	effect(108 + sound, true);
-	animate(6, 80, 87, true);
-	say(row, line);
-}
-
-void RunawayEngine::talkToKoala(const Topic &topic) {
-	say(80, topic.question);
+void Scene3210::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(80, topic.question);
 	if (topic.question == 17) {
-		animate(4, 120, 109);
-		setPosition(555, 469, 1);
+		vm.animate(4, 120, 109);
+		vm.setPosition(555, 469, 1);
 		return;
 	}
 	if (topic.answer == 255)
 		return;
 
 	// Koala answers with the sounds of his game. Brian interprets them.
-	uint sound = randomVariant(4);
+	uint sound = vm.randomVariant(4);
 	switch (topic.question) {
 	case 3: sound = 1; break;
 	case 5: sound = 0; break;
 	case 12: sound = 4; break;
-	case 14: sound = 2 + randomVariant(2); break;
+	case 14: sound = 2 + vm.randomVariant(2); break;
 	default: break;
 	}
-	koalaResponse(sound, 80, topic.question == 14 ? 13 + sound : topic.answer, _npcFrame < 80 || _npcFrame >= 122);
+	koalaResponse(vm, sound, 80, topic.question == 14 ? 13 + sound : topic.answer, vm._npcFrame < 80 || vm._npcFrame >= 122);
 }
 
-void RunawayEngine::advanceKoala() {
-	if (_animation == 6)
-		return;
-
-	_npcBlink = !_npcBlink && (_npcFrame == 80 || _npcFrame == 87) && !randomVariant(15);
-	if (_npcFrame == 80 && _commandDelay)
-		return;
-	if (_npcFrame >= 80 && _npcFrame <= 97) {
-		if (_npcFrame == 87) {
-			if (!_npcBlink && !randomVariant(50)) {
-				_npcFrame = 88;
-				_npcHold = _audio.playAt(112 + randomVariant(3), 679, 0, 346, 153);
-			}
-		} else if (_npcFrame == 92) {
-			if (!_npcHold)
-				_npcFrame = 94;
-		} else {
-			_npcFrame = _npcFrame == 97 ? 87 : _npcFrame + 1;
-		}
-		_npcHold -= MIN<uint>(_npcHold, 80);
-		return;
-	}
-
-	switch (_npcFrame) {
-	case 0: case 32: {
-		const uint pick = randomVariant(10);
-		_npcFrame = pick < 5 ? 1 : pick < 8 ? 33 : 43;
-		break;
-	}
-	case 31: case 41: case 59: case 130:
-		_npcFrame = randomVariant(2) ? 32 : 0;
-		break;
-	default:
-		++_npcFrame;
-		if ((_npcFrame <= 31 && !randomVariant(14)) || (_npcFrame >= 34 && _npcFrame <= 41 && !randomVariant(16)))
-			_audio.playAt(221 + randomVariant(9), 679, 0, 346, 128);
-		if (_npcFrame == 46)
-			_audio.playEffect(115 + randomVariant(3));
-		break;
-	}
-}
-
-void RunawayEngine::drawKoala() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (bank == 6 && frame >= 132) {
-		drawGraphic(6, frame);
-		if (frame < 155 || frame >= 161)
-			drawGraphic(4, MIN<uint>(205, frame));
-		else
-			drawBrian();
-		return;
-	}
-
-	const uint koala = _animation == 6 ? frame : _npcFrame;
-	drawGraphic(6, koala);
-	if (!_animation && _npcBlink)
-		drawGraphic(6, koala == 87 ? 260 : 261);
-	if (bank == 4 || _npcTalking) {
-		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		drawGraphic(4, _animation == 4 ? frame : 121 + mouth);
-	} else {
-		drawBrian();
-	}
+void Scene3210::koalaResponse(RunawayEngine &vm, uint sound, uint row, uint line, bool first) {
+	// Koala looks up from the console once, then turns back for each answer.
+	if (first)
+		vm.animate(6, 61, 70);
+	else
+		vm.animate(6, 86, 80);
+	vm.animate(6, 71, 80, true);
+	vm.effect(108 + sound, true);
+	vm.animate(6, 80, 87, true);
+	vm.say(row, line);
 }
 
 } // End of namespace Runaway2

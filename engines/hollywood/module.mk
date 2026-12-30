@@ -278,16 +278,20 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene2010.o \
 	runaway/runaway2/scenes/scene2030.o \
 	runaway/runaway2/scenes/scene2040.o \
+	runaway/runaway2/scenes/scene2049.o \
 	runaway/runaway2/scenes/scene2050.o \
 	runaway/runaway2/scenes/scene2060.o \
 	runaway/runaway2/scenes/scene2070.o \
 	runaway/runaway2/scenes/scene2080.o \
 	runaway/runaway2/scenes/scene2090.o \
+	runaway/runaway2/scenes/scene2200.o \
 	runaway/runaway2/scenes/scene3010.o \
 	runaway/runaway2/scenes/scene3020.o \
 	runaway/runaway2/scenes/scene3030.o \
 	runaway/runaway2/scenes/scene3040.o \
 	runaway/runaway2/scenes/scene3050.o \
+	runaway/runaway2/scenes/scene3060.o \
+	runaway/runaway2/scenes/scene3065.o \
 	runaway/runaway2/scenes/scene3090.o \
 	runaway/runaway2/scenes/scene3100.o \
 	runaway/runaway2/scenes/scene3110.o \
@@ -295,11 +299,13 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene3130.o \
 	runaway/runaway2/scenes/scene3140.o \
 	runaway/runaway2/scenes/scene3150.o \
+	runaway/runaway2/scenes/scene3160.o \
 	runaway/runaway2/scenes/scene3170.o \
 	runaway/runaway2/scenes/scene3180.o \
 	runaway/runaway2/scenes/scene3190.o \
 	runaway/runaway2/scenes/scene3200.o \
 	runaway/runaway2/scenes/scene3210.o \
+	runaway/runaway2/scenes/scene4060.o \
 	runaway/runaway2/scenes/scene4080.o \
 	runaway/runaway2/scenes/scene4090.o \
 	runaway/runaway2/scenes/scene4100.o \
@@ -307,6 +313,9 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene4120.o \
 	runaway/runaway2/scenes/scene4130.o \
 	runaway/runaway2/scenes/scene4140.o \
+	runaway/runaway2/scenes/scene4150.o \
+	runaway/runaway2/scenes/scene4160.o \
+	runaway/runaway2/scenes/scene4170.o \
 	runaway/runaway2/scenes/scene5010.o \
 	runaway/runaway2/scenes/scene5020.o \
 	runaway/runaway2/scenes/scene5030.o \
@@ -316,12 +325,14 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene7010.o \
 	runaway/runaway2/scenes/scene7020.o \
 	runaway/runaway2/scenes/scene7030.o \
+	runaway/runaway2/scenes/scene7039.o \
 	runaway/runaway2/scenes/scene7040.o \
 	runaway/runaway2/scenes/scene7050.o \
 	runaway/runaway2/scenes/scene7060.o \
 	runaway/runaway2/scenes/scene7070.o \
 	runaway/runaway2/scenes/scene7080.o \
 	runaway/runaway2/scenes/scene7100.o \
+	runaway/runaway2/scenes/scene7110.o \
 	runaway/runaway2/scenes/scene7120.o \
 	runaway/runaway2/scenes/scene7130.o \
 	runaway/runaway3/almanac.o \

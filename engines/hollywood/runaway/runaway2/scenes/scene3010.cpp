@@ -26,6 +26,17 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3010 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+};
+
 namespace {
 
 const Topic kTopics[] = {
@@ -81,100 +92,125 @@ const Topic kTopics[] = {
 
 } // End of anonymous namespace
 
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kPatch}, {8, RoomGraphic::kAnimation}
+};
+
+static const Scene3010 kColonelScene;
+
 const Room kScene3010 = {
 	kColonel, 1024, 600, 10, {0, 0, 0, 0},
 	nullptr, 0, nullptr, 0, nullptr, 0,
-	kTopics, ARRAYSIZE(kTopics), nullptr
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 60, kColonelScene
 };
 
-void RunawayEngine::enterColonel() {
-	_npcFrame = 20;
-	_position = Common::Point(550, 370);
-	_facing = 4;
-	approach(640, 500, 4);
-	if (!flag(kMetColonel)) {
-		reply(90, 0, 36);
+void Scene3010::enter(RunawayEngine &vm, uint) const {
+	vm._npcFrame = 20;
+	vm._position = Common::Point(550, 370);
+	vm._facing = 4;
+	vm.approach(640, 500, 4);
+	if (!vm.flag(kMetColonel)) {
+		vm.reply(90, 0, 36);
 		for (uint i = 0; i < 4; ++i) {
-			say(80, i);
-			reply(90, i + 1, 36);
+			vm.say(80, i);
+			vm.reply(90, i + 1, 36);
 		}
-		animate(5, 19, 0);
-		say(80, 4);
-		reply(90, 5, 36);
-		reply(90, 6, 36);
+		vm.animate(5, 19, 0);
+		vm.say(80, 4);
+		vm.reply(90, 5, 36);
+		vm.reply(90, 6, 36);
 	} else {
-		const uint greeting = 7 + 2 * randomVariant(2);
-		reply(90, greeting, 36);
-		animate(5, 19, 0);
-		reply(90, greeting + 1, 36);
+		const uint greeting = 7 + 2 * vm.randomVariant(2);
+		vm.reply(90, greeting, 36);
+		vm.animate(5, 19, 0);
+		vm.reply(90, greeting + 1, 36);
 	}
-	converse();
+	vm.converse();
 }
 
-void RunawayEngine::talkToColonel(const Topic &topic) {
-	say(80, topic.question);
+void Scene3010::advance(RunawayEngine &vm) const {
+	if (vm._animation == 5)
+		vm._npcFrame = vm._animationLast;
+}
+
+void Scene3010::draw(RunawayEngine &vm) const {
+	vm.drawGraphic(8, vm._roomTime / 60);
+	if (vm._position.y >= 450)
+		vm.drawGraphic(7);
+	if (vm._position != Common::Point(438, 513))
+		vm.drawBrian();
+	if (vm._position.y < 450)
+		vm.drawGraphic(7);
+	vm.drawGraphic(4);
+	const bool talking = vm._npcSpeaking && vm._speechIndex >= 0 && vm._speechColor == 36;
+	const uint mouth = talking && vm._npcFrame == 20 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	vm.drawGraphic(5, vm._animation == 5 ? vm._animationFrame : vm._npcFrame + mouth);
+}
+
+int Scene3010::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return 265 + (p.y - 370) * 150 / 130;
+}
+
+void Scene3010::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(15, vm.flag(kAskedGina) < 2);
+	vm.enableQuestion(17, vm.flag(kAskedGina) == 2);
+	vm.enableQuestion(19, vm.flag(kMetLokelani));
+	vm.enableQuestion(21, vm.has(kPignonPhoto));
+	vm.enableQuestion(23, !vm.flag(kMetColonel));
+	vm.enableQuestion(27, vm.flag(kMetColonel));
+}
+
+void Scene3010::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(80, topic.question);
 	if (topic.page >= 10 && topic.page < 20 && topic.answer != 255)
-		movie(9000 + topic.answer);
+		vm.movie(9000 + topic.answer);
 	else if (topic.answer != 255)
-		reply(90, topic.answer, 36);
+		vm.reply(90, topic.answer, 36);
 	if (topic.page == 0 && topic.slot < 6) {
-		movie(9000 + topic.answer + 1);
+		vm.movie(9000 + topic.answer + 1);
 		if (topic.question == 15)
-			setFlag(kAskedGina, MIN<int>(2, flag(kAskedGina) + 1));
+			vm.setFlag(kAskedGina, MIN<int>(2, vm.flag(kAskedGina) + 1));
 	}
 	switch (topic.question) {
 	case 53:
-		say(80, 54);
+		vm.say(80, 54);
 		break;
 	case 65:
-		say(80, 66);
-		reply(90, 66, 36);
+		vm.say(80, 66);
+		vm.reply(90, 66, 36);
 		break;
 	case 85:
-		reply(90, 86, 36);
-		reply(90, 87, 36);
+		vm.reply(90, 86, 36);
+		vm.reply(90, 87, 36);
 		break;
 	case 23:
-		if (!_npcFrame)
-			animate(5, 1, 20);
-		say(80, 24);
-		reply(90, 24, 36);
-		animate(5, 30, 67, true);
-		reply(70, 24, 37);
-		reply(90, 25, 36);
-		movie(9026);
+		if (!vm._npcFrame)
+			vm.animate(5, 1, 20);
+		vm.say(80, 24);
+		vm.reply(90, 24, 36);
+		vm.animate(5, 30, 67, true);
+		vm.reply(70, 24, 37);
+		vm.reply(90, 25, 36);
+		vm.movie(9026);
 		break;
 	case 27:
-		movie(9028 + randomVariant(2));
+		vm.movie(9028 + vm.randomVariant(2));
 		break;
 	default:
 		break;
 	}
-	if (_page == 255) {
-		approach(550, 370, 0);
-		if (!flag(kMetColonel)) {
-			setPosition(438, 513, 4);
-			movie(9095);
-			animate(5, 67, 30);
-			animate(5, 19, 0);
-			movie(9096);
+	if (vm._page == 255) {
+		vm.approach(550, 370, 0);
+		if (!vm.flag(kMetColonel)) {
+			vm.setPosition(438, 513, 4);
+			vm.movie(9095);
+			vm.animate(5, 67, 30);
+			vm.animate(5, 19, 0);
+			vm.movie(9096);
 		}
-		goTo(3022);
+		vm.goTo(3022);
 	}
-}
-
-void RunawayEngine::drawColonel() {
-	drawGraphic(8, _roomTime / 60);
-	if (_position.y >= 450)
-		drawGraphic(7);
-	if (_position != Common::Point(438, 513))
-		drawBrian();
-	if (_position.y < 450)
-		drawGraphic(7);
-	drawGraphic(4);
-	const bool talking = _npcSpeaking && _speechIndex >= 0 && _speechColor == 36;
-	const uint mouth = talking && _npcFrame == 20 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	drawGraphic(5, _animation == 5 ? _animationFrame : _npcFrame + mouth);
 }
 
 #ifdef USE_BINK

@@ -19,10 +19,37 @@
  *
  */
 
+#include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene7010 final : public RunawayScene {
+public:
+	bool loadMap(RunawayEngine &vm) const override;
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void updateAmbient(RunawayEngine &vm, uint elapsed) const override;
+	void advance(RunawayEngine &vm) const override;
+	void adjustCamera(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	SceneId speechRoom(const RunawayEngine &vm) const override;
+
+private:
+	static void panColiseum(RunawayEngine &vm, bool up);
+	static void tarantulaFootsteps(RunawayEngine &vm, uint first, uint last);
+	static void advanceSpiders(RunawayEngine &vm);
+	static void advanceTarantula(RunawayEngine &vm);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -50,7 +77,350 @@ const ItemAction kItems[] = {
 	{kNoItem, 2, 325, "GIVE # TO TARANTULA"},
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{3, RoomGraphic::kAnimation}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation},
+	{15, RoomGraphic::kAnimation}, {17, RoomGraphic::kPatch}, {18, RoomGraphic::kPatch},
+	{19, RoomGraphic::kAnimation}, {21, RoomGraphic::kAnimation}, {23, RoomGraphic::kAnimation},
+	{25, RoomGraphic::kAnimation}, {27, RoomGraphic::kAnimation}, {29, RoomGraphic::kAnimation},
+	{31, RoomGraphic::kAnimation}, {33, RoomGraphic::kPatch}, {34, RoomGraphic::kPatch},
+	{35, RoomGraphic::kAnimation}, {37, RoomGraphic::kAnimation}
+};
+
+static const Scene7010 kColiseumScene;
+
+const Room kScene7010 = {
+	kColiseum, 1024, 872, 39, {0, 0, 0, 272},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), -1, 80, kColiseumScene
+};
+
+bool Scene7010::loadMap(RunawayEngine &vm) const {
+	return vm.loadWalkMap(vm._archive, 1, false);
+}
+
+void Scene7010::init(RunawayEngine &vm, bool) const {
+	memset(vm._coliseumActors, 0, sizeof(vm._coliseumActors));
+	memset(vm._spiders, 0, sizeof(vm._spiders));
+	vm._soldierPause = vm._tarantulaReply = 0;
+	vm._npcFrame = 191;
+}
+
+void Scene7010::enter(RunawayEngine &vm, uint entry) const {
+	vm.setPosition(512, 650, 1);
+	if (entry == 7011 || entry == 7012) {
+		if (entry == 7011) {
+			vm.movie(53);
+			vm.animate(35, 0, 66, true);
+			vm.reply(4, 9, 36);
+			vm.reply(4, 10, 28);
+			vm.reply(4, 11, 36);
+			vm.reply(4, 31, 36);
+			vm.animate(37, 78, 92, true);
+			vm.reply(4, 12, 28);
+			vm.animate(35, 127, 131, true);
+			vm.reply(4, 13, 36);
+			vm.reply(4, 14, 28);
+			vm.reply(4, 41, 36);
+			vm.animate(37, 92, 78, true);
+			vm.reply(4, 42, 28);
+			vm.reply(4, 43, 36);
+			vm.animate(37, 78, 92, true);
+			vm.reply(4, 44, 28);
+			vm.animate(35, 130, 127);
+			vm.animate(35, 66, 73);
+			vm.animate(35, 107, 110);
+			vm.effect(143);
+			vm.reply(4, 15, 44);
+			vm.reply(4, 16, 44);
+			vm.animate(35, 109, 107);
+			vm.animate(35, 73, 73);
+			vm.reply(4, 17, 36);
+			vm.effect(144);
+			vm.reply(4, 18, 28);
+			vm.effect(143);
+			vm.animate(35, 72, 66);
+			vm.animate(35, 127, 131);
+			vm.animate(37, 92, 78, true);
+			vm.reply(4, 19, 36);
+			vm.reply(4, 20, 12);
+			vm.reply(4, 21, 36);
+			vm.animate(37, 78, 92, true);
+			vm.reply(4, 22, 28);
+			vm.reply(4, 23, 36);
+			vm.reply(4, 24, 28);
+			vm.goTo(7082);
+		} else {
+			vm.animate(35, 0, 66, true);
+			vm.replyGlobal(232, 0, 36);
+			vm.animate(37, 78, 92, true);
+			vm.replyGlobal(232, 1, 28);
+			vm.animate(35, 127, 131, true);
+			vm.replyGlobal(232, 2, 36);
+			vm.replyGlobal(232, 3, 28);
+			vm.replyGlobal(232, 4, 36);
+			vm.animate(37, 92, 78, true);
+			vm.replyGlobal(232, 5, 28);
+			vm.replyGlobal(232, 6, 36);
+			vm.sayGlobal(235);
+			vm.movie(54);
+			vm.goTo(7084);
+		}
+	} else if (!vm.flag(kVisitedColiseum)) {
+		vm.animate(31, 0, 0);
+		vm.reply(0, 15, 28);
+		vm.animate(31, 10, 49);
+		for (uint i = 0; i < 5; ++i) {
+			vm.footstep(1, 1000, -10);
+			vm.delay(360);
+		}
+		vm.animate(19, 25, 25);
+		static const byte colors[] = {34, 28, 43, 34, 17, 43, 28};
+		for (uint i = 0; i < ARRAYSIZE(colors); ++i)
+			vm.reply(0, i, colors[i]);
+		vm.effect(90);
+		vm.delay(800);
+		vm.effect(91);
+		for (uint i = 0; i < 4; ++i) {
+			vm.footstep(1, 1000, -10);
+			vm.delay(600);
+		}
+		vm.animate(19, 26, 75, true);
+		vm.reply(0, 7, 34);
+		vm.animate(19, 76, 143, true);
+		vm.reply(0, 8, 17);
+		vm.effect(144);
+		vm.reply(0, 9, 28);
+		vm.effect(143);
+		vm.animate(19, 182, 191);
+		vm.animate(19, 221, 264);
+		vm.animate(19, 296, 304);
+		vm.effect(144);
+		vm.reply(0, 10, 28);
+		vm.effect(143);
+		vm.animate(19, 303, 296, true);
+		vm.reply(0, 11, 34);
+		vm.continueAnimation(19, 264, 264);
+		vm.reply(0, 12, 17);
+		vm.animate(19, 327, 332);
+		vm.reply(0, 13, 28);
+		vm.animate(19, 343, 349);
+		vm.animate(19, 264, 264);
+		vm.say(0, 14);
+		vm.setFlag(kVisitedColiseum);
+	} else if (!vm.flag(kSwappedSpider) && vm.flag(kVisitedColiseum) == 1) {
+		vm.animate(19, 327, 327);
+		vm.effect(92);
+		vm.delay(4000);
+		vm.animate(19, 328, 332);
+		vm.delay(3200);
+		vm.reply(0, 20, 28);
+		vm.reply(0, 21, 44);
+		vm.reply(0, 22, 28);
+		vm.reply(0, 23, 44);
+		vm.animate(19, 343, 349);
+		vm.animate(19, 264, 264);
+		vm.animate(19, 351, 390);
+		vm.animate(19, 191, 203);
+		vm.reply(0, 24, 28);
+		if (vm.flag(kDroveOffSoldiers) == 2)
+			vm.reply(0, 25, 28);
+		vm.animate(19, 204, 219);
+		vm.setFlag(kVisitedColiseum, 2);
+	}
+}
+
+void Scene7010::updateAmbient(RunawayEngine &vm, uint elapsed) const {
+	if (vm._inventory)
+		return;
+	// Tarantula's lip-sync frames also update her eyes, independently of her idle animation.
+	if ((vm._speechIndex >= 0 && vm._speechColor == 28) || (vm._backgroundLine >= 0 && vm._backgroundColor == 28)) {
+		for (uint tick = vm._roomTime % 50; tick < elapsed; tick += 50)
+			vm._npcBlink = !vm._npcBlink && !vm.randomVariant(25);
+	}
+	// Tarantula walks at 60 ms per frame, the soldiers at 80 ms.
+	for (uint tick = vm._roomTime % 60; tick < elapsed; tick += 60)
+		advanceTarantula(vm);
+	for (uint tick = vm._roomTime % 100; tick < elapsed; tick += 100)
+		advanceSpiders(vm);
+	if (vm._roomTime % 1000 < elapsed) {
+		if (!vm.randomVariant(5))
+			vm.setFlag(kCallSoldier, !vm.flag(kCallSoldier));
+		if (!vm.randomVariant(5))
+			vm.setFlag(kLookAtSpiders, !vm.flag(kLookAtSpiders));
+	}
+}
+
+void Scene7010::advance(RunawayEngine &vm) const {
+	if (vm._entry == 7011 || vm._entry == 7012) {
+		vm._npcBlink = !vm._npcBlink && vm._animation != 35 && !vm.randomVariant(25);
+		vm._otherNpcBlink = !vm._otherNpcBlink && vm._animation != 37 && !vm.randomVariant(25);
+	}
+
+	// The first two soldiers can leave together and reappear on opposite sides.
+	static const uint starts[] = {1, 52, 134, 227, 292};
+	for (uint i = 0; i < ARRAYSIZE(vm._coliseumActors); ++i) {
+		uint &frame = vm._coliseumActors[i];
+		if (!frame) {
+			if (vm.randomVariant(2))
+				continue;
+			const uint choice = vm.randomVariant(i < 2 ? 30 : 9);
+			if (choice < 9) {
+				frame = starts[choice / 2];
+			} else if (i < 2 && !vm._coliseumActors[1 - i]) {
+				vm._coliseumActors[0] = vm._coliseumActors[1] = 375;
+				vm._soldierPause = 200;
+				i = 1;
+			}
+		} else if (frame == 431) {
+			if (!i && vm._soldierPause)
+				--vm._soldierPause;
+			if (!vm._soldierPause)
+				frame = 440;
+		} else if (frame == 51 || frame == 291) {
+			frame = vm.randomVariant(5) ? 0 : (frame == 51 ? 1 : 227);
+		} else if ((frame == 117 || frame == 205) && !vm.randomVariant(5)) {
+			frame = frame == 117 ? 72 : 161;
+		} else if (frame == 133 || frame == 226 || frame == 374 ||
+				frame + 1 == vm._graphics[5 + i * 2].frameCount()) {
+			frame = 0;
+		} else {
+			++frame;
+		}
+	}
+}
+
+void Scene7010::adjustCamera(RunawayEngine &vm) const {
+	vm._camera.y = 272;
+}
+
+void Scene7010::draw(RunawayEngine &vm) const {
+	vm.drawGraphic(5, vm._coliseumActors[0]);
+	vm.drawGraphic(7, vm._coliseumActors[1]);
+	vm.drawGraphic(17);
+	for (uint i = 2; i < ARRAYSIZE(vm._coliseumActors); ++i)
+		vm.drawGraphic(5 + i * 2, vm._coliseumActors[i]);
+	if (vm._coliseumActors[1] > 405 && vm._coliseumActors[1] < 441)
+		vm.drawGraphic(18);
+	vm.drawGraphic(21, 1);
+	for (uint i = 0; i < ARRAYSIZE(vm._spiders); ++i)
+		vm.drawGraphic(23 + 2 * i, vm._spiders[i].frame);
+
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (vm._entry == 7011 || vm._entry == 7012) {
+		uint colonel = vm._npcFrame;
+		if (vm._animation == 35) {
+			vm.drawGraphic(35, frame);
+			if (frame <= 66 && vm._animationLast == 66 && !vm._reverseAnimation)
+				colonel = frame;
+		} else if (vm._overlayFrame == 116 || vm._overlayFrame == 131 || vm._overlayFrame == 73) {
+			vm.drawTalkingPose(35, vm._overlayFrame, vm._speechColor == 28 ? mouth : 0, vm._npcBlink);
+		} else {
+			vm.drawGraphic(35, vm._overlayFrame);
+		}
+		if (vm._animation == 37)
+			vm.drawGraphic(37, frame);
+		else if (colonel == 67 || colonel == 92)
+			vm.drawTalkingPose(37, colonel, vm._speechColor == 36 ? mouth : 0, vm._otherNpcBlink);
+		else
+			vm.drawGraphic(37, colonel);
+	} else if (vm.flag(kSwappedSpider)) {
+		vm.drawGraphic(33);
+		if (!vm.flag(kTookRadio))
+			vm.drawGraphic(34);
+	} else if (anim == 31) {
+		vm.drawGraphic(19, 25);
+		if (frame)
+			vm.drawGraphic(31, frame);
+		else
+			vm.drawTalkingPose(31, 0, mouth, vm._npcBlink);
+	} else if (anim == 19) {
+		if (frame == 332)
+			vm.drawTalkingPose(19, frame, vm._speechColor == 28 ? mouth : 0, vm._npcBlink);
+		else
+			vm.drawGraphic(19, frame);
+	} else if (vm._npcFrame == 332 && vm._backgroundLine >= 0 && vm._backgroundColor == 28) {
+		vm.drawTalkingPose(19, 332, vm._audio.mouth(vm._roomTime - vm._backgroundStart, true), vm._npcBlink);
+	} else {
+		vm.drawGraphic(19, vm._npcFrame);
+	}
+	vm.drawGraphic(3, vm.coliseumFrame());
+}
+
+uint Scene7010::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 35 || vm._animation == 37)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene7010::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{31, 1, 470, 0, {19, 26, 32, 38, 44}},
+		{35, 1, 470, 0, {9, 16, 23, 28, 34, 40, 46, 52, 58, 65}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	if (vm._animation == 31 && last >= 20)
+		vm._camera.y = 271 - (last - 20) * 170 / 29;
+	if (vm._animation == 19) {
+		tarantulaFootsteps(vm, first, last);
+		if (last >= 46 && last <= 143)
+			vm._camera.y = 101 + MIN<uint>(last - 46, 65) * 148 / 65;
+	}
+}
+
+void Scene7010::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 19 && (vm._animationLast == 264 || vm._animationLast == 219)) {
+		vm._npcFrame = vm._animationLast == 264 ? 264 : 191;
+		vm._npcDirection = vm._animationLast == 219 ? -1 : 1;
+	} else if (vm._animation == 35) {
+		if (vm._animationLast == 66 && !vm._reverseAnimation) {
+			vm._overlayFrame = 116;
+			vm._npcFrame = 67;
+		} else {
+			vm._overlayFrame = vm._animationLast;
+		}
+	} else if (vm._animation == 37) {
+		vm._npcFrame = vm._animationLast == 78 ? 67 : 92;
+	}
+}
+
+byte Scene7010::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 4 && vm._coliseumActors[0] >= 375)
+		return 0;
+	if (id == 2 || id == 5 || id == 14) {
+		if (vm.flag(kSwappedSpider))
+			return id == 5 && !vm.flag(kTookRadio) ? 5 : 0;
+		if (vm._npcFrame < 221)
+			return id == 14 ? 0 : 2;
+		return vm._npcFrame >= 264 && vm._npcFrame < 351 && id == 14 ? 2 : 0;
+	}
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+const char *Scene7010::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if ((id == 3 || id == 4) && use)
+		return vm.flag(kCallSoldier) ? "CALL THE SOLDIER" : "SPEAK WITH THE SOLDIER";
+	if (id == 6 && !use && vm.flag(kLookAtSpiders))
+		return "LOOK AT SPIDERS";
+	if (id == 7 && vm.flag(kSawCrate)) {
+		if (!vm.flag(kSwappedSpider))
+			return use ? "GET GLOVES" : "LOOK AT GLOVES";
+		return use ? "GET UNIFORM" : "LOOK AT UNIFORM";
+	}
+	if (id == 10 || id == 11)
+		return use ? "PEEK THROUGH SLOT" : id == 10 ? "LOOK HIGHER UP" : "LOOK LOWER DOWN";
+	if (id == 12 || id == 13)
+		return use ? "RETURN TO THE GALLERY" : "LOOK TOWARDS THE GALLERY";
+	return nullptr;
+}
+
+bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: case 303: case 313: case 325:
 		vm.say(action - 300, vm.randomVariant(3));
@@ -128,7 +498,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 318: case 319:
-		vm.panColiseum(action == 318);
+		panColiseum(vm, action == 318);
 		break;
 	case 320:
 		if (vm.flag(kSwappedSpider))
@@ -158,215 +528,48 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene7010 = {
-	kColiseum, 1024, 872, 39, {0, 0, 0, 272},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterColiseum(uint entry) {
-	setPosition(512, 650, 1);
-	if (entry == 7011 || entry == 7012) {
-		if (entry == 7011) {
-			movie(53);
-			animate(35, 0, 66, true);
-			reply(4, 9, 36);
-			reply(4, 10, 28);
-			reply(4, 11, 36);
-			reply(4, 31, 36);
-			animate(37, 78, 92, true);
-			reply(4, 12, 28);
-			animate(35, 127, 131, true);
-			reply(4, 13, 36);
-			reply(4, 14, 28);
-			reply(4, 41, 36);
-			animate(37, 92, 78, true);
-			reply(4, 42, 28);
-			reply(4, 43, 36);
-			animate(37, 78, 92, true);
-			reply(4, 44, 28);
-			animate(35, 130, 127);
-			animate(35, 66, 73);
-			animate(35, 107, 110);
-			effect(143);
-			reply(4, 15, 44);
-			reply(4, 16, 44);
-			animate(35, 109, 107);
-			animate(35, 73, 73);
-			reply(4, 17, 36);
-			effect(144);
-			reply(4, 18, 28);
-			effect(143);
-			animate(35, 72, 66);
-			animate(35, 127, 131);
-			animate(37, 92, 78, true);
-			reply(4, 19, 36);
-			reply(4, 20, 12);
-			reply(4, 21, 36);
-			animate(37, 78, 92, true);
-			reply(4, 22, 28);
-			reply(4, 23, 36);
-			reply(4, 24, 28);
-			goTo(7082);
-		} else {
-			animate(35, 0, 66, true);
-			replyGlobal(232, 0, 36);
-			animate(37, 78, 92, true);
-			replyGlobal(232, 1, 28);
-			animate(35, 127, 131, true);
-			replyGlobal(232, 2, 36);
-			replyGlobal(232, 3, 28);
-			replyGlobal(232, 4, 36);
-			animate(37, 92, 78, true);
-			replyGlobal(232, 5, 28);
-			replyGlobal(232, 6, 36);
-			sayGlobal(235);
-			movie(54);
-			goTo(7084);
-		}
-	} else if (!flag(kVisitedColiseum)) {
-		animate(31, 0, 0);
-		reply(0, 15, 28);
-		animate(31, 10, 49);
-		for (uint i = 0; i < 5; ++i) {
-			footstep(1, 1000, -10);
-			delay(360);
-		}
-		animate(19, 25, 25);
-		static const byte colors[] = {34, 28, 43, 34, 17, 43, 28};
-		for (uint i = 0; i < ARRAYSIZE(colors); ++i)
-			reply(0, i, colors[i]);
-		effect(90);
-		delay(800);
-		effect(91);
-		for (uint i = 0; i < 4; ++i) {
-			footstep(1, 1000, -10);
-			delay(600);
-		}
-		animate(19, 26, 75, true);
-		reply(0, 7, 34);
-		animate(19, 76, 143, true);
-		reply(0, 8, 17);
-		effect(144);
-		reply(0, 9, 28);
-		effect(143);
-		animate(19, 182, 191);
-		animate(19, 221, 264);
-		animate(19, 296, 304);
-		effect(144);
-		reply(0, 10, 28);
-		effect(143);
-		animate(19, 303, 296, true);
-		reply(0, 11, 34);
-		continueAnimation(19, 264, 264);
-		reply(0, 12, 17);
-		animate(19, 327, 332);
-		reply(0, 13, 28);
-		animate(19, 343, 349);
-		animate(19, 264, 264);
-		say(0, 14);
-		setFlag(kVisitedColiseum);
-	} else if (!flag(kSwappedSpider) && flag(kVisitedColiseum) == 1) {
-		animate(19, 327, 327);
-		effect(92);
-		delay(4000);
-		animate(19, 328, 332);
-		delay(3200);
-		reply(0, 20, 28);
-		reply(0, 21, 44);
-		reply(0, 22, 28);
-		reply(0, 23, 44);
-		animate(19, 343, 349);
-		animate(19, 264, 264);
-		animate(19, 351, 390);
-		animate(19, 191, 203);
-		reply(0, 24, 28);
-		if (flag(kDroveOffSoldiers) == 2)
-			reply(0, 25, 28);
-		animate(19, 204, 219);
-		setFlag(kVisitedColiseum, 2);
-	}
+SceneId Scene7010::speechRoom(const RunawayEngine &vm) const {
+	return vm._entry == 7011 ? kOpening : kColiseum;
 }
 
-void RunawayEngine::panColiseum(bool up) {
-	const int y = up ? _room->cameraLimits.top : _room->cameraLimits.bottom;
-	if (_camera.y != y) {
-		panTo(0, y, ABS(_camera.y - y) * 2);
+void Scene7010::panColiseum(RunawayEngine &vm, bool up) {
+	const int y = up ? vm._room->cameraLimits.top : vm._room->cameraLimits.bottom;
+	if (vm._camera.y != y) {
+		vm.panTo(0, y, ABS(vm._camera.y - y) * 2);
 		return;
 	}
-	const uint choice = flag(kSwappedSpider) ? 2 : randomVariant(5);
+	const uint choice = vm.flag(kSwappedSpider) ? 2 : vm.randomVariant(5);
 	if (choice < 3)
-		say(18, choice);
+		vm.say(18, choice);
 	else if (choice == 3)
-		sayGlobal(6, randomVariant(2));
+		vm.sayGlobal(6, vm.randomVariant(2));
 	else
-		sayGlobal(5);
+		vm.sayGlobal(5);
 }
 
-void RunawayEngine::tarantulaFootsteps(uint first, uint last) {
+void Scene7010::tarantulaFootsteps(RunawayEngine &vm, uint first, uint last) {
 	static const uint steps[] = {26, 36, 46, 56, 66, 76, 86, 96, 106, 116, 124, 198, 217, 236, 250, 263, 365, 378, 388};
 	for (uint step : steps) {
 		if (first <= step && step <= last)
-			_audio.playFootstep(1, 470, 0);
+			vm._audio.playFootstep(1, 470, 0);
 	}
 }
 
-void RunawayEngine::advanceColiseum() {
-	if (_entry == 7011 || _entry == 7012) {
-		_npcBlink = !_npcBlink && _animation != 35 && !randomVariant(25);
-		_otherNpcBlink = !_otherNpcBlink && _animation != 37 && !randomVariant(25);
-	}
-
-	// The first two soldiers can leave together and reappear on opposite sides.
-	static const uint starts[] = {1, 52, 134, 227, 292};
-	for (uint i = 0; i < ARRAYSIZE(_coliseumActors); ++i) {
-		uint &frame = _coliseumActors[i];
-		if (!frame) {
-			if (randomVariant(2))
-				continue;
-			const uint choice = randomVariant(i < 2 ? 30 : 9);
-			if (choice < 9) {
-				frame = starts[choice / 2];
-			} else if (i < 2 && !_coliseumActors[1 - i]) {
-				_coliseumActors[0] = _coliseumActors[1] = 375;
-				_soldierPause = 200;
-				i = 1;
-			}
-		} else if (frame == 431) {
-			if (!i && _soldierPause)
-				--_soldierPause;
-			if (!_soldierPause)
-				frame = 440;
-		} else if (frame == 51 || frame == 291) {
-			frame = randomVariant(5) ? 0 : (frame == 51 ? 1 : 227);
-		} else if ((frame == 117 || frame == 205) && !randomVariant(5)) {
-			frame = frame == 117 ? 72 : 161;
-		} else if (frame == 133 || frame == 226 || frame == 374 ||
-				frame + 1 == _graphics[5 + i * 2].frameCount()) {
-			frame = 0;
-		} else {
-			++frame;
-		}
-	}
-}
-
-void RunawayEngine::advanceSpiders() {
-	for (uint i = 0; i < ARRAYSIZE(_spiders); ++i) {
-		Spider &spider = _spiders[i];
-		const uint count = _graphics[23 + 2 * i].frameCount();
+void Scene7010::advanceSpiders(RunawayEngine &vm) {
+	for (uint i = 0; i < ARRAYSIZE(vm._spiders); ++i) {
+		RunawayEngine::Spider &spider = vm._spiders[i];
+		const uint count = vm._graphics[23 + 2 * i].frameCount();
 		if (count < 2)
 			continue;
 
 		// The first spider can repeat its full cycle. The others rest at
 		// either end of their path before retracing their steps.
 		if (i == 0 && spider.frame + 1 == count) {
-			spider.frame = randomVariant(5) ? 0 : 1;
+			spider.frame = vm.randomVariant(5) ? 0 : 1;
 			continue;
 		}
 		if (!spider.frame || spider.frame + 1 == count) {
-			if (randomVariant(30))
+			if (vm.randomVariant(30))
 				continue;
 			spider.reverse = spider.frame != 0;
 		}
@@ -374,162 +577,107 @@ void RunawayEngine::advanceSpiders() {
 	}
 }
 
-void RunawayEngine::advanceTarantula() {
-	if (_entry != 7010 || flag(kSwappedSpider) || (_backgroundLine >= 0 && _backgroundColor == 28))
+void Scene7010::advanceTarantula(RunawayEngine &vm) {
+	if (vm._entry != 7010 || vm.flag(kSwappedSpider) || (vm._backgroundLine >= 0 && vm._backgroundColor == 28))
 		return;
-	if (_speechIndex < 0 || _speechColor != 28)
-		_npcBlink = !_npcBlink && _heldAnimation == 19 && _heldFrame == 332 && !randomVariant(25);
-	if (_animation || _heldAnimation)
+	if (vm._speechIndex < 0 || vm._speechColor != 28)
+		vm._npcBlink = !vm._npcBlink && vm._heldAnimation == 19 && vm._heldFrame == 332 && !vm.randomVariant(25);
+	if (vm._animation || vm._heldAnimation)
 		return;
-	if (_npcHold) {
-		--_npcHold;
+	if (vm._npcHold) {
+		--vm._npcHold;
 		return;
 	}
-	const bool quiet = _backgroundLine < 0 && _speechIndex < 0 && _commands.empty();
+	const bool quiet = vm._backgroundLine < 0 && vm._speechIndex < 0 && vm._commands.empty();
 	// Tarantula makes the same gesture from either end of the room, between
 	// the two halves of her remark. The intervening frames are empty.
-	switch (_npcFrame) {
+	switch (vm._npcFrame) {
 	case 143: case 304:
-		if (_tarantulaReply) {
-			_npcDirection = 1;
-			_npcFrame = _npcFrame == 143 ? 172 : 305;
-		} else if (_npcFrame == 304 && _npcDirection < 0) {
-			--_npcFrame;
-		} else if (!randomVariant(_npcFrame == 143 ? 20 : 5)) {
-			if (_npcFrame == 143 && randomVariant(4)) {
-				_npcDirection = 1;
-				_npcFrame = 182;
+		if (vm._tarantulaReply) {
+			vm._npcDirection = 1;
+			vm._npcFrame = vm._npcFrame == 143 ? 172 : 305;
+		} else if (vm._npcFrame == 304 && vm._npcDirection < 0) {
+			--vm._npcFrame;
+		} else if (!vm.randomVariant(vm._npcFrame == 143 ? 20 : 5)) {
+			if (vm._npcFrame == 143 && vm.randomVariant(4)) {
+				vm._npcDirection = 1;
+				vm._npcFrame = 182;
 			} else if (quiet) {
-				const uint32 line = 70128000 + 20 * randomVariant(3);
-				startBackgroundDialogue(line, 28);
-				_tarantulaReply = line + 10;
+				const uint32 line = 70128000 + 20 * vm.randomVariant(3);
+				vm.startBackgroundDialogue(line, 28);
+				vm._tarantulaReply = line + 10;
 			}
 		}
 		break;
 	case 176: case 311:
-		_npcDirection = -1;
-		--_npcFrame;
+		vm._npcDirection = -1;
+		--vm._npcFrame;
 		break;
 	case 172: case 305:
-		if (_npcDirection > 0) {
-			++_npcFrame;
+		if (vm._npcDirection > 0) {
+			++vm._npcFrame;
 		} else if (quiet) {
-			_npcFrame = _npcFrame == 172 ? 143 : 304;
-			startBackgroundDialogue(_tarantulaReply, 28);
-			_tarantulaReply = 0;
+			vm._npcFrame = vm._npcFrame == 172 ? 143 : 304;
+			vm.startBackgroundDialogue(vm._tarantulaReply, 28);
+			vm._tarantulaReply = 0;
 		}
 		break;
 	case 191: case 202: {
-		const uint choice = _npcFrame == 191 ? randomVariant(7) : 0;
+		const uint choice = vm._npcFrame == 191 ? vm.randomVariant(7) : 0;
 		if (!choice && quiet) {
-			if (_npcFrame == 202)
-				_npcFrame = 203;
+			if (vm._npcFrame == 202)
+				vm._npcFrame = 203;
 			// Two remarks about the smell require the Stenchazol.
-			const bool smell = flag(kDroveOffSoldiers) == 2;
-			const uint line = randomVariant(smell ? 8 : 6);
-			startBackgroundDialogue(70128100 + 10 * (!smell && line == 5 ? 7 : line), 28);
+			const bool smell = vm.flag(kDroveOffSoldiers) == 2;
+			const uint line = vm.randomVariant(smell ? 8 : 6);
+			vm.startBackgroundDialogue(70128100 + 10 * (!smell && line == 5 ? 7 : line), 28);
 		} else if (choice == 1 || choice == 6) {
-			_npcFrame = 190;
-			_npcDirection = -1;
+			vm._npcFrame = 190;
+			vm._npcDirection = -1;
 		} else if (choice == 2 || choice == 3) {
-			_npcFrame = 221;
-			_npcDirection = 1;
+			vm._npcFrame = 221;
+			vm._npcDirection = 1;
 		} else if (choice && quiet) {
-			_npcFrame = 192;
-			_npcDirection = 1;
+			vm._npcFrame = 192;
+			vm._npcDirection = 1;
 		}
 		break;
 	}
 	case 219:
-		_npcFrame = 190;
-		_npcDirection = -1;
+		vm._npcFrame = 190;
+		vm._npcDirection = -1;
 		break;
 	case 264:
-		_npcDirection = 1;
-		if (!randomVariant(20)) {
+		vm._npcDirection = 1;
+		if (!vm.randomVariant(20)) {
 			static const uint right[] = {265, 296, 351, 327};
-			const uint next = right[randomVariant(ARRAYSIZE(right))];
-			if (next != 327 || (quiet && _guardTopics))
-				_npcFrame = next;
+			const uint next = right[vm.randomVariant(ARRAYSIZE(right))];
+			if (next != 327 || (quiet && vm._guardTopics))
+				vm._npcFrame = next;
 		}
 		break;
 	case 295: case 349:
-		_npcFrame = 264;
+		vm._npcFrame = 264;
 		break;
 	case 332:
-		_npcFrame = 343;
+		vm._npcFrame = 343;
 		break;
 	case 390:
-		_npcFrame = 191;
+		vm._npcFrame = 191;
 		break;
 	default:
-		_npcFrame += _npcDirection;
-		tarantulaFootsteps(_npcFrame, _npcFrame);
-		if (_npcFrame == 181)
-			_npcFrame = 143;
-		else if (_npcFrame == 295 && _npcDirection < 0)
-			_npcFrame = 264;
-		else if (_npcFrame == 176 || _npcFrame == 311)
-			_npcHold = 23;
-		else if (_npcFrame == 332 && quiet)
-			startBackgroundDialogue(randomVariant(2) ? 70128200 : 70100130, 28);
+		vm._npcFrame += vm._npcDirection;
+		tarantulaFootsteps(vm, vm._npcFrame, vm._npcFrame);
+		if (vm._npcFrame == 181)
+			vm._npcFrame = 143;
+		else if (vm._npcFrame == 295 && vm._npcDirection < 0)
+			vm._npcFrame = 264;
+		else if (vm._npcFrame == 176 || vm._npcFrame == 311)
+			vm._npcHold = 23;
+		else if (vm._npcFrame == 332 && quiet)
+			vm.startBackgroundDialogue(vm.randomVariant(2) ? 70128200 : 70100130, 28);
 		break;
 	}
-}
-
-void RunawayEngine::drawColiseum() {
-	drawGraphic(5, _coliseumActors[0]);
-	drawGraphic(7, _coliseumActors[1]);
-	drawGraphic(17);
-	for (uint i = 2; i < ARRAYSIZE(_coliseumActors); ++i)
-		drawGraphic(5 + i * 2, _coliseumActors[i]);
-	if (_coliseumActors[1] > 405 && _coliseumActors[1] < 441)
-		drawGraphic(18);
-	drawGraphic(21, 1);
-	for (uint i = 0; i < ARRAYSIZE(_spiders); ++i)
-		drawGraphic(23 + 2 * i, _spiders[i].frame);
-
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (_entry == 7011 || _entry == 7012) {
-		uint colonel = _npcFrame;
-		if (_animation == 35) {
-			drawGraphic(35, frame);
-			if (frame <= 66 && _animationLast == 66 && !_reverseAnimation)
-				colonel = frame;
-		} else if (_overlayFrame == 116 || _overlayFrame == 131 || _overlayFrame == 73) {
-			drawTalkingPose(35, _overlayFrame, _speechColor == 28 ? mouth : 0, _npcBlink);
-		} else {
-			drawGraphic(35, _overlayFrame);
-		}
-		if (_animation == 37)
-			drawGraphic(37, frame);
-		else if (colonel == 67 || colonel == 92)
-			drawTalkingPose(37, colonel, _speechColor == 36 ? mouth : 0, _otherNpcBlink);
-		else
-			drawGraphic(37, colonel);
-	} else if (flag(kSwappedSpider)) {
-		drawGraphic(33);
-		if (!flag(kTookRadio))
-			drawGraphic(34);
-	} else if (anim == 31) {
-		drawGraphic(19, 25);
-		if (frame)
-			drawGraphic(31, frame);
-		else
-			drawTalkingPose(31, 0, mouth, _npcBlink);
-	} else if (anim == 19) {
-		if (frame == 332)
-			drawTalkingPose(19, frame, _speechColor == 28 ? mouth : 0, _npcBlink);
-		else
-			drawGraphic(19, frame);
-	} else if (_npcFrame == 332 && _backgroundLine >= 0 && _backgroundColor == 28) {
-		drawTalkingPose(19, 332, _audio.mouth(_roomTime - _backgroundStart, true), _npcBlink);
-	} else {
-		drawGraphic(19, _npcFrame);
-	}
-	drawGraphic(3, coliseumFrame());
 }
 
 } // End of namespace Runaway2

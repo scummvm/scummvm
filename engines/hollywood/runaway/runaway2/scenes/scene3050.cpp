@@ -21,10 +21,26 @@
 
 #include "hollywood/runaway/runaway2/engine.h"
 
-#include "common/system.h"
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene3050 final : public RunawayScene {
+public:
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
 
 namespace {
 
@@ -69,7 +85,209 @@ const Response kResponses[] = {
 	{324, 24}, {326, 26}, {327, 27}, {330, 28}, {331, 29}, {334, 25}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation},
+	{15, RoomGraphic::kAnimation}, {17, RoomGraphic::kMask}, {18, RoomGraphic::kMask}, {19, RoomGraphic::kPatch},
+	{20, RoomGraphic::kPatch}, {21, RoomGraphic::kAnimation}, {23, RoomGraphic::kPatch},
+	{24, RoomGraphic::kAnimation}, {26, RoomGraphic::kMask}, {27, RoomGraphic::kPatch}, {28, RoomGraphic::kPatch}
+};
+
+static const Scene3050 kSurferCoveScene;
+
+const Room kScene3050 = {
+	kSurferCove, 1124, 728, 29, {100, 0, 100, 128},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 0, 80, kSurferCoveScene
+};
+
+void Scene3050::init(RunawayEngine &vm, bool) const {
+	if (!vm.flag(kKnifeRiding))
+		vm._npcFrame = 246;
+}
+
+void Scene3050::enter(RunawayEngine &vm, uint entry) const {
+	vm._facing = 5;
+	vm.setFlag(kVisitedSurfers);
+	switch (entry) {
+	case 3050:
+		vm._position = Common::Point(584, 580);
+		break;
+	case 3051:
+		if (!vm.flag(kMetKnife)) {
+			vm._position = Common::Point(526, 242);
+			vm.approach(481, 249, 4);
+			vm.say(0);
+			vm.approach(272, 441, 1);
+			vm.say(80);
+			vm.goTo(3060);
+		} else {
+			vm._position = Common::Point(413, 328);
+			vm._facing = 4;
+			vm.approach(580, 460, 3);
+		}
+		break;
+	case 3052:
+		vm._position = Common::Point(0, 394);
+		vm._facing = 3;
+		vm.approach(260, 480, 3);
+		break;
+	case 3054:
+		vm._position = Common::Point(272, 441);
+		vm._facing = 1;
+		if (vm.flag(kAskedMotorboat) && vm.flag(kHeardBroncoTrick) && !vm.flag(kKnowsTrap)) {
+			vm.say(80, 52);
+			vm.setFlag(kKnowsTrap);
+		}
+		break;
+	case 3055:
+		vm._position = Common::Point(1044, 432);
+		vm._facing = 7;
+		if (vm.flag(kAskedHut) == 1) {
+			vm.approach(995, 525, 4);
+			vm.say(30, 10);
+			vm.changeFlag(kAskedHut, 2);
+		}
+		break;
+	case 3053: case 3056:
+		vm._position = Common::Point(578, 427);
+		vm._facing = 7;
+		if (entry == 3056) {
+			vm.animate(13, 13, 13);
+			vm.say(0, 4);
+		}
+		vm.animate(13, 14, 74);
+		vm.setPosition(578, 427, 5);
+		if (entry == 3053)
+			break;
+		vm.say(0, 5);
+		vm.approach(787, 422, 1);
+		vm.say(0, 2);
+		vm.reach(4, 0);
+		vm.receive(kGPS, 0, 3);
+		vm.approach(787, 422, 4);
+		vm.say(0, 1);
+		break;
+	}
+}
+
+void Scene3050::advance(RunawayEngine &vm) const {
+	if (!vm.flag(kKnifeRiding) && ++vm._npcFrame == 412)
+		vm._npcFrame = 1;
+	if (vm._overlayFrame && ++vm._overlayFrame > 181)
+		vm._overlayFrame = 0;
+}
+
+void Scene3050::draw(RunawayEngine &vm) const {
+	const uint tick = vm._roomTime / 60;
+	const bool inFront = vm._position.y > 410;
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (vm._entry == 3056 && !vm.has(kGPS))
+		vm.drawGraphic(27);
+	else if (vm.has(kGPS))
+		vm.drawGraphic(28);
+	if (vm.flag(kTookTalc))
+		vm.drawGraphic(19);
+	if (vm.flag(kTookRope))
+		vm.drawGraphic(20);
+	if (inFront) {
+		vm.drawGraphic(9, vm.flag(kKnifeRiding));
+		vm.drawGraphic(7, vm._npcFrame);
+	}
+	vm.drawGraphic(5, vm.flag(kKaiInHut) ? 0 : 1 + tick % 33);
+	// The curtain keeps swinging after Brian steps out of the hut.
+	uint curtain = vm._overlayFrame;
+	if (bank == 11 && frame >= 18)
+		curtain = frame;
+	else if (bank == 13 && frame >= 14)
+		curtain = 81 + frame;
+	vm.drawGraphic(21, curtain);
+	vm.drawGraphic(23);
+	if (bank == 11 || bank == 13 || bank == 24)
+		vm.drawGraphic(bank, frame);
+	else
+		vm.drawBrian();
+	if (vm._position.y < 270)
+		vm.drawGraphic(18);
+	if (!inFront) {
+		vm.drawGraphic(9, vm.flag(kKnifeRiding));
+		vm.drawGraphic(7, vm._npcFrame);
+	}
+	vm.drawGraphic(15, tick);
+	vm.drawGraphic(4, 0, 0, 64 - vm._camera.y / 2);
+	if (vm.walkZone(vm._position) == 16)
+		vm.drawGraphic(26);
+}
+
+uint Scene3050::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 11 || vm._animation == 13)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene3050::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{11, 8, 578, 427, {6}},
+		{11, 4, 600, 427, {12, 20, 30, 38}},
+		{13, 4, 600, 427, {28, 35, 41, 45}},
+		{13, 8, 578, 427, {52, 58, 62}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{24, 75, 166, 1}, {24, 128, 167, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+void Scene3050::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 13 && vm._animationLast == 74)
+		vm._overlayFrame = 156;
+}
+
+int Scene3050::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return p.y < 450 ? 200 + (p.y - 427) * 15 / 23 : 215 + (p.y - 450) * 3 / 10;
+}
+
+Common::U32String Scene3050::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 7 && vm.flag(kSawPlasticBottle))
+		return vm._strings.translate("TALCUM POWDER");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene3050::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (vm.flag(kKnifeRiding) && id == 4)
+		return 0;
+	if (id == 5 || id == 9)
+		return vm.flag(kKaiInHut) ? 9 : 5;
+	if (id == 7 && vm.flag(kTookTalc))
+		return 1;
+	if (id == 10 && vm.flag(kTookRope))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene3050::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 1 && vm.flag(kKnifeRiding) && vm.flag(kVisitedKoala) && !vm.has(kGPS)) ||
+			id == 2 || (id == 6 && vm.flag(kVisitedBoat));
+}
+
+const char *Scene3050::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 6) {
+		if (vm.flag(kSawMotorboat))
+			return use ? "GO TO THE MINIATURE DOCK" : "LOOK TOWARDS THE MINIATURE DOCK";
+		return use ? "GO TO THE END OF THE COVE" : "LOOK TOWARDS THE END OF THE COVE";
+	}
+	if (use && id == 9 && vm.flag(kTriedHammock))
+		return "LIE DOWN FOR A SNOOZE";
+	return nullptr;
+}
+
+bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		// The original can mention Little Demon's new home before the GPS exchange.
@@ -248,382 +466,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	default: return false;
 	}
 	return true;
-}
-
-const Topic kKnifeTopics[] = {
-	{0, 0, 0, 15, 15, true, true},
-	{0, 1, 10, 17, 17, true, true},
-	{0, 2, 0, 18, 18, true, true},
-	{0, 3, 0, 19, 19, false, true},
-	{0, 4, 0, 20, 20, false, true},
-	{0, 5, 11, 22, 22, true, true},
-	{0, 6, 255, 23, 23, true, false},
-	{10, 0, 10, 30, 30, true, true},
-	{10, 1, 20, 31, 31, true, true},
-	{10, 2, 10, 32, 32, false, true},
-	{10, 3, 0, 34, 34, true, false},
-	{11, 0, 11, 40, 40, true, true},
-	{11, 1, 11, 41, 41, true, true},
-	{11, 2, 11, 42, 42, true, true},
-	{11, 3, 11, 43, 43, true, true},
-	{11, 4, 0, 44, 44, true, false},
-	{20, 0, 20, 50, 50, true, true},
-	{20, 1, 20, 53, 53, true, true},
-	{20, 2, 20, 55, 55, true, true},
-	{20, 3, 10, 56, 56, true, false}
-};
-
-const Topic kKaiTopics[] = {
-	{0, 0, 0, 15, 15, true, true},
-	{0, 1, 10, 16, 16, true, true},
-	{0, 2, 10, 17, 17, false, true},
-	{0, 3, 11, 18, 18, false, true},
-	{0, 4, 0, 19, 19, false, true},
-	{0, 5, 0, 21, 21, false, true},
-	{0, 6, 0, 22, 22, false, true},
-	{0, 7, 0, 26, 26, true, true},
-	{0, 8, 255, 32, 32, true, false},
-	{10, 0, 10, 40, 40, true, true},
-	{10, 1, 10, 41, 41, true, true},
-	{10, 2, 0, 43, 255, true, false},
-	{11, 0, 11, 50, 50, true, true},
-	{11, 1, 11, 51, 51, true, true},
-	{11, 2, 11, 52, 52, true, true},
-	{11, 3, 11, 53, 53, true, true},
-	{11, 4, 0, 56, 56, true, false}
-};
-
-} // End of anonymous namespace
-
-const Room kScene3050 = {
-	kSurferCove, 1124, 728, 29, {100, 0, 100, 128},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-const Room kScene3060 = {
-	kKnifeTalk, 1024, 600, 9, {0, 0, 0, 0},
-	nullptr, 0, nullptr, 0, nullptr, 0,
-	kKnifeTopics, ARRAYSIZE(kKnifeTopics), nullptr
-};
-
-const Room kScene3065 = {
-	kKaiTalk, 1024, 600, 9, {0, 0, 0, 0},
-	nullptr, 0, nullptr, 0, nullptr, 0,
-	kKaiTopics, ARRAYSIZE(kKaiTopics), nullptr
-};
-
-void RunawayEngine::enterSurferCove(uint entry) {
-	_facing = 5;
-	setFlag(kVisitedSurfers);
-	switch (entry) {
-	case 3050:
-		_position = Common::Point(584, 580);
-		break;
-	case 3051:
-		if (!flag(kMetKnife)) {
-			_position = Common::Point(526, 242);
-			approach(481, 249, 4);
-			say(0);
-			approach(272, 441, 1);
-			say(80);
-			goTo(3060);
-		} else {
-			_position = Common::Point(413, 328);
-			_facing = 4;
-			approach(580, 460, 3);
-		}
-		break;
-	case 3052:
-		_position = Common::Point(0, 394);
-		_facing = 3;
-		approach(260, 480, 3);
-		break;
-	case 3054:
-		_position = Common::Point(272, 441);
-		_facing = 1;
-		if (flag(kAskedMotorboat) && flag(kHeardBroncoTrick) && !flag(kKnowsTrap)) {
-			say(80, 52);
-			setFlag(kKnowsTrap);
-		}
-		break;
-	case 3055:
-		_position = Common::Point(1044, 432);
-		_facing = 7;
-		if (flag(kAskedHut) == 1) {
-			approach(995, 525, 4);
-			say(30, 10);
-			changeFlag(kAskedHut, 2);
-		}
-		break;
-	case 3053: case 3056:
-		_position = Common::Point(578, 427);
-		_facing = 7;
-		if (entry == 3056) {
-			animate(13, 13, 13);
-			say(0, 4);
-		}
-		animate(13, 14, 74);
-		setPosition(578, 427, 5);
-		if (entry == 3053)
-			break;
-		say(0, 5);
-		approach(787, 422, 1);
-		say(0, 2);
-		reach(4, 0);
-		receive(kGPS, 0, 3);
-		approach(787, 422, 4);
-		say(0, 1);
-		break;
-	case 3060:
-		_position = Common::Point(283, 490);
-		_facing = 1;
-		animate(7, 0, 11);
-		if (flag(kMetKnife)) {
-			reply(90, 10, 31);
-		} else {
-			reply(90, 0, 31);
-			for (uint i = 1; i <= 9; ++i) {
-				say(80, i);
-				if (i == 3)
-					reply(70, 3, 33);
-				reply(90, i, 31);
-			}
-		}
-		converse();
-		break;
-	case 3065: case 3066: case 3067:
-		_position = Common::Point(890, 469);
-		_facing = 7;
-		_npcFrame = 34;
-		animate(7, 1, 6);
-		if (entry == 3066) {
-			returnLegToKai();
-		} else if (entry == 3065) {
-			say(30, 1);
-			reply(30, 2, 33);
-			animate(7, 181, 201);
-			for (uint i = 3; i <= 7; i += 2) {
-				say(30, i);
-				reply(30, i + 1, 33);
-			}
-			reply(30, 9, 33);
-			animate(7, 213, 234);
-			if (!flag(kAskedHut))
-				changeFlag(kAskedHut);
-			goTo(3055);
-		} else {
-			if (!flag(kMetKai)) {
-				for (uint i = 0; i <= 6; ++i) {
-					say(81, i);
-					reply(91, i, 33);
-				}
-			} else {
-				say(81, 7);
-				reply(91, 7, 33);
-			}
-			converse();
-		}
-		break;
-	}
-}
-
-void RunawayEngine::talkToSurfers(const Topic &topic) {
-	if (_room->id == kKnifeTalk) {
-		say(80, topic.question);
-		const bool repeat = topic.question == 15 && flag(kAskedKnife) && randomVariant(4);
-		reply(90, repeat ? 16 : topic.answer, 31);
-		switch (topic.question) {
-		case 15:
-			setFlag(kAskedKnife);
-			break;
-		case 20:
-			if (flag(kBroncoFixed)) {
-				say(80, 57);
-				_page = 255;
-				goTo(3103);
-				return;
-			}
-			say(80, 21);
-			reply(90, 21, 31);
-			break;
-		case 32: case 53:
-			say(80, topic.question + 1);
-			reply(90, topic.answer + 1, 31);
-			break;
-		case 50:
-			setFlag(kAskedMotorboat);
-			if (flag(kHeardBroncoTrick) && !flag(kKnowsTrap)) {
-				say(80, 51);
-				reply(90, 51, 31);
-				_page = 255;
-			}
-			break;
-		default:
-			break;
-		}
-		if (_page == 255) {
-			if (!flag(kMetKnife))
-				reply(90, 24, 31);
-			animate(7, 22, 33);
-			changeFlag(kMetKnife);
-			goTo(3054);
-		}
-	} else {
-		say(81, topic.question);
-		if (topic.answer != 255)
-			reply(91, topic.answer, 33);
-		switch (topic.question) {
-		case 16:
-			setFlag(kAskedKai);
-			break;
-		case 18:
-			setFlag(kAskedAboutGrandpa);
-			break;
-		case 19:
-			reply(91, 20, 33);
-			break;
-		case 22:
-			say(81, 23);
-			reply(91, 23, 33);
-			say(81, 24);
-			reply(91, 24, 33);
-			if (has(kBogusLeg)) {
-				say(81, 25);
-				returnLegToKai();
-				_page = 255;
-			}
-			break;
-		case 26:
-			// Kai turns to Knife and Brian leans back during their exchange.
-			animate(5, 59, 65);
-			animate(7, 6, 1, true);
-			reply(91, 33, 33);
-			for (uint i = 26; i < 30; ++i) {
-				reply(71, i, 31);
-				reply(91, i + 1, 33);
-			}
-			reply(71, 30, 31);
-			animate(5, 65, 59);
-			animate(7, 1, 6, true);
-			reply(91, 31, 33);
-			break;
-		case 32:
-			animate(5, 48, 34);
-			changeFlag(kMetKai);
-			goTo(3055);
-			break;
-		case 41:
-			if (!has(kBogusLeg)) {
-				say(81, 42);
-				reply(91, 42, 33);
-				setFlag(kHeardAboutLeg);
-			}
-			break;
-		case 53:
-			say(81, 54);
-			reply(91, 54, 33);
-			say(81, 55);
-			reply(91, 55, 33);
-			break;
-		default:
-			break;
-		}
-	}
-}
-
-void RunawayEngine::returnLegToKai() {
-	say(22, 4);
-	animate(5, 81, 88);
-	animate(5, 89, 106, true);
-	reply(22, 5, 33);
-	animate(5, 107, 169, true);
-	say(22, 6);
-	reply(22, 7, 33);
-	say(22, 8);
-	reply(22, 9, 33);
-	say(22, 10);
-	queueTake(kBogusLeg);
-	goTo(3182);
-}
-
-void RunawayEngine::drawSurferCove() {
-	const uint tick = _roomTime / 60;
-	if (_room->id == kKnifeTalk || _room->id == kKaiTalk) {
-		if (flag(kTookRope))
-			drawGraphic(3);
-		if (flag(kTookTalc))
-			drawGraphic(4);
-		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		if (_room->id == kKnifeTalk) {
-			drawGraphic(5);
-			if (_animation == 7)
-				drawGraphic(7, _animationFrame);
-			else
-				drawTalkingPose(7, 11, _speechColor == 31 ? mouth : 0, _npcBlink);
-			drawBrian();
-		} else if (_animation == 5 || (_heldAnimation == 5 && _heldFrame == 106)) {
-			const uint kai = _animation ? _animationFrame : _heldFrame;
-			uint brian = _npcFrame == 65 ? 1 : 6;
-			if (kai >= 81) // Both actors use the same frame numbers for the handover.
-				brian = kai;
-			else if (_animationLast == 34)
-				brian = 6 - MIN<uint>(5, 48 - kai);
-			drawGraphic(5, kai);
-			drawGraphic(7, brian);
-		} else {
-			// Brian holds Aolani up while Kai explains where to find the hut.
-			const bool showingParrot = _heldAnimation == 7 && _heldFrame == 201;
-			const bool leaving = _animation == 7 && _animationFrame >= 213;
-			const uint kai = leaving ? 48 - MIN<uint>(14, _animationFrame - 213) : _npcFrame;
-			const uint brian = showingParrot ? 202 : kai == 170 ? 170 : kai == 65 ? 1 : 6;
-			if (kai < 48 || leaving)
-				drawGraphic(5, kai);
-			else
-				drawTalkingPose(5, kai, _speechColor == 33 ? mouth : 0, _npcBlink);
-			drawGraphic(7, _animation == 7 ? _animationFrame : brian + (!_npcSpeaking ? mouth : 0));
-		}
-		return;
-	}
-
-	const bool inFront = _position.y > 410;
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (_entry == 3056 && !has(kGPS))
-		drawGraphic(27);
-	else if (has(kGPS))
-		drawGraphic(28);
-	if (flag(kTookTalc))
-		drawGraphic(19);
-	if (flag(kTookRope))
-		drawGraphic(20);
-	if (inFront) {
-		drawGraphic(9, flag(kKnifeRiding));
-		drawGraphic(7, _npcFrame);
-	}
-	drawGraphic(5, flag(kKaiInHut) ? 0 : 1 + tick % 33);
-	// The curtain keeps swinging after Brian steps out of the hut.
-	uint curtain = _overlayFrame;
-	if (bank == 11 && frame >= 18)
-		curtain = frame;
-	else if (bank == 13 && frame >= 14)
-		curtain = 81 + frame;
-	drawGraphic(21, curtain);
-	drawGraphic(23);
-	if (bank == 11 || bank == 13 || bank == 24)
-		drawGraphic(bank, frame);
-	else
-		drawBrian();
-	if (_position.y < 270)
-		drawGraphic(18);
-	if (!inFront) {
-		drawGraphic(9, flag(kKnifeRiding));
-		drawGraphic(7, _npcFrame);
-	}
-	drawGraphic(15, tick);
-	drawGraphic(4, 0, 0, 64 - _camera.y / 2);
-	if (walkZone(_position) == 16)
-		drawGraphic(26);
 }
 
 } // End of namespace Runaway2

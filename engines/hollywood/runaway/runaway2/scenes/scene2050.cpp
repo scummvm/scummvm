@@ -24,6 +24,25 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene2050 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -164,7 +183,191 @@ void playGuitar(RunawayEngine &vm, bool bottle) {
 	vm.setFlag(kPlayedGuitar, played + 1);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kRoofDoor = {"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 1, 4, "OPEN DOOR"};
+
+static const SceneGraphic kGraphics[] = {
+	{6, RoomGraphic::kAnimation}, {15, RoomGraphic::kMask}, {16, RoomGraphic::kPatch}, {17, RoomGraphic::kPatch},
+	{18, RoomGraphic::kPatch}, {19, RoomGraphic::kMask}, {20, RoomGraphic::kAnimation}, {24, RoomGraphic::kPatch},
+	{25, RoomGraphic::kPatch}, {26, RoomGraphic::kMask}, {29, RoomGraphic::kAnimation}, {31, RoomGraphic::kPatch}
+};
+
+static const Scene2050 kTowerCabinScene;
+
+const Room kScene2050 = {
+	kTowerCabin, 1024, 600, 32, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kTowerCabinScene
+};
+
+void Scene2050::enter(RunawayEngine &vm, uint entry) const {
+	vm._position = Common::Point(594, 452);
+	vm._facing = 7;
+	if (entry == 2051) {
+		vm._position = Common::Point(360, 563);
+		vm._facing = 3;
+		vm.animate(8, 0, 25);
+		if (!vm.flag(kEnteredTower)) {
+			vm.say(0);
+			vm.approach(594, 452, 7);
+			vm.say(0, 1);
+			vm.setFlag(kEnteredTower);
+		}
+	} else if (entry == 2052) {
+		static const byte steps[] = {3, 15, 16, 0, 0, 0, 0};
+		vm._position = Common::Point(648, 469);
+		vm._facing = 5;
+		vm._overlayFrame = 20;
+		vm._audio.playEffect(64);
+		vm._walk.startInPlace(vm._position, vm._facing, steps, ARRAYSIZE(steps));
+		vm.waitForWalk();
+	}
+}
+
+void Scene2050::advance(RunawayEngine &vm) const {
+	// The door closes on the room timer while Brian finishes his stride.
+	if (vm._overlayFrame)
+		vm._overlayFrame = (vm._overlayFrame + 1) % 27;
+}
+
+void Scene2050::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	if (light)
+		memset(params.light, 70, 3);
+}
+
+void Scene2050::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const bool mat = vm.has(kBambooMat) || vm.flag(kDeliveredMat);
+	if (vm.flag(kTookSaw)) vm.drawGraphic(17);
+	if (vm.flag(kTookStick)) vm.drawGraphic(18);
+	const bool closing = anim == 6 || anim == 20;
+	uint door = vm._overlayFrame;
+	if (anim == 12)
+		door = frame > 9 ? frame - 9 : 0;
+	else if (closing)
+		door = frame;
+	else if (anim == 22 && frame > 20)
+		door = MIN<uint>(19, frame - 20);
+	vm.drawGraphic(mat ? 20 : 6, door);
+
+	if (anim == 27) {
+		// During tuning the guitar changes pose independently of Brian's hands.
+		uint guitar = frame + 2;
+		if (frame >= 257 && frame < 260) {
+			static const byte tuning[] = {20, 22, 21};
+			guitar = tuning[frame - 257];
+		} else if (frame >= 260) {
+			guitar = frame - 1;
+		} else if (vm._animationLast == 18 && frame >= 18 && frame <= 25) {
+			static const uint16 lowering[] = {23, 24, 25, 26, 27, 273, 273, 272};
+			guitar = lowering[frame - 18];
+		}
+		vm.drawGraphic(27, frame);
+		vm.drawGraphic(29, guitar);
+		if (frame <= (vm._reverseAnimation ? 12U : 13U))
+			vm.drawGraphic(24);
+	} else if (anim == 22 || closing) {
+		if (!closing)
+			vm.drawGraphic(22, frame);
+		vm.drawGraphic(29, 0);
+		if (anim == 22 && frame >= 34)
+			vm.drawGraphic(25);
+		vm.drawGraphic(24);
+	} else {
+		vm.drawGraphic(29, 1);
+		vm.drawGraphic(24);
+		vm.drawActor();
+	}
+	const bool ladder = anim == 8 || anim == 10;
+	if (!ladder)
+		vm.drawGraphic(31);
+	if (anim == 27 || anim == 22 || closing)
+		vm.drawGraphic(26);
+	// The trunk mask also restores the bottle shelf from the background.
+	vm.drawGraphic(19);
+	if (vm.flag(kTookBottle))
+		vm.drawGraphic(16);
+	if (!ladder)
+		vm.drawGraphic(15);
+}
+
+uint Scene2050::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 6 || vm._animation == 20)
+		return 40;
+	if (vm._animation == 27)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene2050::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{8, 4, 363, 0, {11, 23}},
+		{12, 4, 648, 0, {18, 26}},
+		{22, 4, -1, 0, {6, 21, 30, 35, 40}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{10, 9, 80, 1}, {12, 14, 62, 1},
+		{22, 20, 62, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene2050::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return MIN(455, 340 + (p.y - 470) * 115 / 110);
+}
+
+void Scene2050::adjustApproach(const RunawayEngine &, byte, uint action, HotspotApproach &walk) const {
+	if (action == 339)
+		walk.mode = 1;
+}
+
+const Hotspot *Scene2050::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 2 && !vm.flag(kVisitedRoof))
+		return &kRoofDoor;
+	return RunawayScene::hotspot(vm, id);
+}
+
+Common::U32String Scene2050::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 4 && vm.flag(kReadTowerSign))
+		return vm._strings.translate("ORIENTAL SIGN");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene2050::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 4 && (vm.has(kBambooMat) || vm.flag(kDeliveredMat))) return 2;
+	if (id == 6 && vm.flag(kTookStick)) return 0;
+	if (id == 7 && vm.flag(kTookSaw)) return 0;
+	if (id == 18) return vm.flag(kTookSaw) ? 15 : 7;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene2050::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return id == 1 || (id == 2 && vm.flag(kVisitedRoof));
+}
+
+const char *Scene2050::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (!use && id == 1)
+		return "LOOK DOWN";
+	if (use && id == 3 && vm.flag(kPlayedGuitar) == 1 && !vm.flag(kAskedGuitar))
+		return "TUNE THE GUITAR";
+	if (use && id == 8 && vm.flag(kTookBottle))
+		return "TAKE ANOTHER BOTTLE";
+	return nullptr;
+}
+
+const char *Scene2050::itemCaption(const RunawayEngine &vm, byte id) const {
+
+	if (id == 8 && vm._selected == kBottle && vm.flag(kSwitchedBottles))
+		return "LEAVE THE BOTTLE WITH THE OTHER BOTTLES";
+	return nullptr;
+}
+
+bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		vm.say(1, vm.randomVariant(3));
@@ -354,97 +557,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Hotspot kRoofDoor = {"DOOR", {648, 469}, {720, 450}, 303, 304, 0, -1, 1, 4, "OPEN DOOR"};
-
-const Room kScene2050 = {
-	kTowerCabin, 1024, 600, 32, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterTowerCabin(uint entry) {
-	_position = Common::Point(594, 452);
-	_facing = 7;
-	if (entry == 2051) {
-		_position = Common::Point(360, 563);
-		_facing = 3;
-		animate(8, 0, 25);
-		if (!flag(kEnteredTower)) {
-			say(0);
-			approach(594, 452, 7);
-			say(0, 1);
-			setFlag(kEnteredTower);
-		}
-	} else if (entry == 2052) {
-		static const byte steps[] = {3, 15, 16, 0, 0, 0, 0};
-		_position = Common::Point(648, 469);
-		_facing = 5;
-		_overlayFrame = 20;
-		_audio.playEffect(64);
-		_walk.startInPlace(_position, _facing, steps, ARRAYSIZE(steps));
-		waitForWalk();
-	}
-}
-
-void RunawayEngine::drawTowerCabin() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const bool mat = has(kBambooMat) || flag(kDeliveredMat);
-	if (flag(kTookSaw)) drawGraphic(17);
-	if (flag(kTookStick)) drawGraphic(18);
-	const bool closing = anim == 6 || anim == 20;
-	uint door = _overlayFrame;
-	if (anim == 12)
-		door = frame > 9 ? frame - 9 : 0;
-	else if (closing)
-		door = frame;
-	else if (anim == 22 && frame > 20)
-		door = MIN<uint>(19, frame - 20);
-	drawGraphic(mat ? 20 : 6, door);
-
-	if (anim == 27) {
-		// During tuning the guitar changes pose independently of Brian's hands.
-		uint guitar = frame + 2;
-		if (frame >= 257 && frame < 260) {
-			static const byte tuning[] = {20, 22, 21};
-			guitar = tuning[frame - 257];
-		} else if (frame >= 260) {
-			guitar = frame - 1;
-		} else if (_animationLast == 18 && frame >= 18 && frame <= 25) {
-			static const uint16 lowering[] = {23, 24, 25, 26, 27, 273, 273, 272};
-			guitar = lowering[frame - 18];
-		}
-		drawGraphic(27, frame);
-		drawGraphic(29, guitar);
-		if (frame <= (_reverseAnimation ? 12U : 13U))
-			drawGraphic(24);
-	} else if (anim == 22 || closing) {
-		if (!closing)
-			drawGraphic(22, frame);
-		drawGraphic(29, 0);
-		if (anim == 22 && frame >= 34)
-			drawGraphic(25);
-		drawGraphic(24);
-	} else {
-		drawGraphic(29, 1);
-		drawGraphic(24);
-		drawActor();
-	}
-	const bool ladder = anim == 8 || anim == 10;
-	if (!ladder)
-		drawGraphic(31);
-	if (anim == 27 || anim == 22 || closing)
-		drawGraphic(26);
-	// The trunk mask also restores the bottle shelf from the background.
-	drawGraphic(19);
-	if (flag(kTookBottle))
-		drawGraphic(16);
-	if (!ladder)
-		drawGraphic(15);
 }
 
 } // End of namespace Runaway2

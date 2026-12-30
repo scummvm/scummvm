@@ -26,6 +26,33 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene4080 final : public RunawayScene {
+public:
+	bool loadMap(RunawayEngine &vm) const override;
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void updateAmbient(RunawayEngine &vm, uint elapsed) const override;
+	void update(RunawayEngine &vm, uint elapsed) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override { return 46; }
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+
+private:
+	static void drawFilmCrew(RunawayEngine &vm, uint anim, uint frame, uint mouth);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -90,7 +117,399 @@ const Topic kTopics[] = {
 	{21, 3, 11, 73, 73, true, false}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+// Later takes run independently of Brian. Dean rehearses between takes and
+// interrupts his introduction at a different cue card each time.
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kMask}, {7, RoomGraphic::kMask},
+	{8, RoomGraphic::kPatch}, {9, RoomGraphic::kMask}, {10, RoomGraphic::kPackedAnimation},
+	{11, RoomGraphic::kPackedAnimation}, {12, RoomGraphic::kGlass}, {13, RoomGraphic::kAnimation},
+	{15, RoomGraphic::kAnimation}, {17, RoomGraphic::kAnimation}, {19, RoomGraphic::kAnimation},
+	{21, RoomGraphic::kAnimation}, {23, RoomGraphic::kAnimation}, {25, RoomGraphic::kAnimation},
+	{27, RoomGraphic::kPatch}, {28, RoomGraphic::kAnimation}, {37, RoomGraphic::kAnimation},
+	{39, RoomGraphic::kAnimation}, {41, RoomGraphic::kAnimation}, {43, RoomGraphic::kAnimation},
+	{45, RoomGraphic::kAnimation}
+};
+
+static const Scene4080 kSeaLockScene;
+
+const Room kScene4080 = {
+	kSeaLock, 1884, 600, 47, {0, 0, 860, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kSeaLockScene
+};
+
+bool Scene4080::loadMap(RunawayEngine &vm) const {
+	ChunkArchive maps;
+	return maps.open("RESOURCE.001", 14, true) && vm.loadWalkMap(maps, 8);
+}
+
+void Scene4080::init(RunawayEngine &vm, bool) const {
+	vm._nextFilmLine = 0;
+	vm._npcFrame = 81;
+	vm._overlayFrame = 62;
+}
+
+void Scene4080::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 4080) {
+		vm._position = Common::Point(382, 182);
+		vm._facing = 3;
+		vm._roomTimer = 0;
+		if (!vm.flag(kMetDean)) {
+			vm.approach(532, 282, 4);
+
+			// Brian watches the first take before interrupting the crew.
+			vm.animate(21, 105, 105);
+			vm.reply(50, vm.randomVariant(3));
+			vm.animate(21, 111, 116);
+			vm.animate(21, 0, 0);
+			vm.delay(3000);
+			vm.music(7, 1000, 0);
+			vm.reply(50, 10 + vm.randomVariant(3), RunawayEngine::kCamilleColor);
+			vm.delay(2000);
+			for (uint line = 20; line < 28; line += 2) {
+				vm.reply(50, line);
+				vm.animate(21, 11, 18, true);
+				vm.reply(50, line + 1);
+				vm.animate(21, 24, 28);
+				vm.animate(21, 0, 0);
+			}
+
+			const uint mistake = 30 + 2 * vm.randomVariant(4);
+			vm.reply(50, mistake);
+			vm.animate(21, 30, 38);
+			vm.music(1, 3000, 3000);
+			vm.reply(50, mistake + 1);
+			vm.animate(23, 21, 22);
+			vm.animate(23, 41, 44);
+			const uint question = 40 + 2 * vm.randomVariant(3);
+			vm.reply(50, question);
+			vm.reply(50, question + 1, RunawayEngine::kCamilleColor);
+			vm.animate(21, 49, 64, true);
+			vm.reply(50, 50 + vm.randomVariant(3));
+			vm.animate(21, 71, 81);
+			vm.reply(50, 60 + vm.randomVariant(3));
+			vm.animate(23, 55, 62);
+
+			vm.approach(455, 448, 3);
+			vm.say(0);
+			vm.reply(0, 1);
+			vm.approach(455, 448, 5);
+			for (uint i = 0; i <= 3; ++i) {
+				vm.say(80, i);
+				vm.reply(90, i);
+			}
+			vm._nextFilmLine = 80;
+			vm._roomTimer = 20000 + vm.randomVariant(10000);
+			vm.setFlag(kMetDean);
+			vm.converse();
+		} else {
+			vm.approach(483, 275, 4);
+		}
+		return;
+	}
+
+	vm._position = Common::Point(1460, 494);
+	vm._facing = 1;
+	if (entry == 4081) {
+		vm.fadeRoom(0, false);
+		vm.animate(45, 0, 0);
+		vm.reply(60, 0, 30);
+		vm.fadeRoom(500, true);
+		vm.reply(60, 1, 47);
+		vm.animate(45, 0, 45);
+		vm.animate(45, 46, 91, true);
+		vm.reply(60, 2);
+		vm.setPosition(512, 494, 1);
+		vm.animate(39, 7, 0, true);
+		vm.reply(60, 3);
+		vm.animate(39, 1, 7, true);
+		vm.say(60, 4);
+		vm.reply(60, 5);
+		vm.animate(43, 0, 34);
+		vm.setPosition(1460, 494, 1);
+		vm.animate(43, 35, 72, true);
+		vm.reply(60, 6, 30);
+		vm.animate(43, 73, 201, true);
+		vm.reply(60, 7);
+		vm.queueTake(kHelmet);
+		vm.queueTake(kArticle);
+		vm.setFlag(kMagnetRequest);
+	} else {
+		static const byte firstFrame[] = {35, 55, 65, 45};
+		vm.animate(43, firstFrame[entry - 4082], firstFrame[entry - 4082], true);
+		vm.fadeRoom(500, true);
+		vm.animate(43, firstFrame[entry - 4082], 201);
+	}
+	vm.fadeRoom(500, false);
+	switch (entry) {
+	case 4081: vm.goTo(4161); break;
+	case 4082: vm.goTo(4162); break;
+	case 4083: vm.goTo(vm.has(kBroomPiece) ? 4164 : 4163); break;
+	case 4084:
+		if (!vm.flag(kNeedMagnets)) {
+			vm.setFlag(kBlockedDoor, 0);
+			vm.setFlag(kHatchesOpen, 0);
+		}
+		vm.goTo(vm.flag(kNeedMagnets) ? 4166 : 4165);
+		break;
+	case 4085: vm.goTo(4167); break;
+	}
+}
+
+void Scene4080::updateAmbient(RunawayEngine &vm, uint elapsed) const {
+	if (vm._entry != 4080)
+		return;
+	if (vm.flag(kGotArticle) || vm._inventory)
+		return;
+	if (vm._npcTalking || vm._dialogue || vm._animation || vm._heldAnimation || !vm._commands.empty() || vm._speechIndex >= 0) {
+		if (vm._backgroundLine >= 0)
+			vm.stopBackgroundDialogue();
+		if (vm._nextFilmLine && vm._nextFilmLine != 80) {
+			if (vm._nextFilmLine >= 20 && vm._nextFilmLine <= 40)
+				vm._audio.crossfadeMusic(1, 3000, 3000);
+			vm._nextFilmLine = 80;
+			vm._roomTimer = 20000 + vm.randomVariant(10000);
+		}
+		return;
+	}
+	if (vm._backgroundLine >= 0)
+		return;
+	if (vm._roomTimer) {
+		vm._roomTimer -= MIN<uint32>(elapsed, vm._roomTimer);
+		if (vm._nextFilmLine == 80 && vm._roomTime % 80 < elapsed && !vm.randomVariant(150))
+			vm.startBackgroundDialogue(40850700 + 10 * vm.randomVariant(5), 46);
+		return;
+	}
+
+	switch (vm._nextFilmLine) {
+	case 0:
+		vm.startBackgroundDialogue(40850000 + 10 * vm.randomVariant(3), 46);
+		vm._roomTimer = 3000;
+		vm._nextFilmLine = 10;
+		break;
+	case 10:
+		vm._audio.crossfadeMusic(7, 1000, 0);
+		vm.startBackgroundDialogue(40850100 + 10 * vm.randomVariant(3), RunawayEngine::kCamilleColor);
+		vm._roomTimer = 2000;
+		vm._nextFilmLine = 20;
+		break;
+	case 20:
+		vm.startBackgroundDialogue(40850200, 46, 2 * (1 + vm.randomVariant(4)));
+		vm._nextFilmLine = 30;
+		break;
+	case 30:
+		vm.startBackgroundDialogue(40850300 + 20 * vm.randomVariant(4), 46, 2);
+		vm._nextFilmLine = 40;
+		break;
+	case 40:
+		vm._audio.crossfadeMusic(1, 3000, 3000);
+		vm.startBackgroundDialogue(40850400 + 20 * vm.randomVariant(3), 46, 2, RunawayEngine::kCamilleColor);
+		vm._nextFilmLine = 50;
+		break;
+	case 50:
+		vm.startBackgroundDialogue(40850500 + 10 * vm.randomVariant(3), 46);
+		vm._nextFilmLine = 60;
+		break;
+	case 60:
+		vm.startBackgroundDialogue(40850600 + 10 * vm.randomVariant(3), 46);
+		vm._roomTimer = 20000 + vm.randomVariant(10000);
+		vm._nextFilmLine = 80;
+		break;
+	case 80:
+		vm.startBackgroundDialogue(40850800 + 10 * vm.randomVariant(2), 46);
+		vm._nextFilmLine = 0;
+		break;
+	}
+}
+
+void Scene4080::update(RunawayEngine &vm, uint elapsed) const {
+	if (vm._roomTime % 1000 < elapsed && !vm.randomVariant(5))
+		vm.setFlag(kTearSign, !vm.flag(kTearSign));
+}
+
+void Scene4080::advance(RunawayEngine &vm) const {
+	// Follow the conversation from the capsules to Dean and back.
+	if (vm._entry == 4081) {
+		if (vm._animation == 45 && vm._animationFrame >= 46)
+			vm._camera.x = (91 - vm._animationFrame) * 860 / 45;
+		else if (vm._animation == 43 && vm._animationFrame < 35)
+			vm._camera.x = vm._animationFrame * 860 / 35;
+		return;
+	}
+	if (vm._entry != 4080 || vm.flag(kGotArticle) || vm._animation || vm._heldAnimation)
+		return;
+
+	// Dean turns away from the camera and Camille turns to listen to Brian.
+	if (vm._npcTalking) {
+		if (vm._npcFrame < 137)
+			vm._npcFrame = 165;
+		else if (vm._npcFrame == 148)
+			vm._npcFrame = 137;
+		else if (vm._npcFrame > 137)
+			--vm._npcFrame;
+
+		if (vm._overlayFrame < 89)
+			vm._overlayFrame = 89;
+		else if (vm._overlayFrame < 92)
+			++vm._overlayFrame;
+	} else {
+		if (vm._npcFrame == 137)
+			vm._npcFrame = 148;
+		else if (vm._npcFrame == 165 || vm._npcFrame == 94)
+			vm._npcFrame = 81;
+		else
+			++vm._npcFrame;
+
+		if (vm._overlayFrame > 89)
+			--vm._overlayFrame;
+		else if (vm._overlayFrame == 89 || vm._overlayFrame == 87 || vm._overlayFrame == 70)
+			vm._overlayFrame = 62;
+		else if (vm._overlayFrame == 62) {
+			if (!vm.randomVariant(30))
+				vm._overlayFrame = vm.randomVariant(2) ? 63 : 71;
+		} else {
+			++vm._overlayFrame;
+		}
+	}
+}
+
+void Scene4080::draw(RunawayEngine &vm) const {
+	vm.drawGraphic(17, vm._roomTime / 40);
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (vm._entry != 4080) {
+		// The left capsule stays at frame 35 until both doors start closing.
+		const uint capsule = anim == 43 ? frame : 0;
+		const uint light = capsule <= 35 ? 6 : capsule < 40 ? capsule - 29 : 1;
+		vm.drawGraphic(28, vm._roomTime / 80);
+		vm.drawGraphic(10, capsule > 72);
+		vm.drawGraphic(11, capsule > 72);
+		vm.drawGraphic(41, MAX(35U, capsule));
+		if (anim == 45)
+			vm.drawGraphic(45, frame);
+		else
+			vm.drawGraphic(43, capsule);
+		vm.drawGraphic(13, light);
+		vm.drawGraphic(15, light);
+		if (vm._entry == 4081) {
+			vm.drawGraphic(37, vm._npcSpeaking && vm._speechColor == 46 ? mouth : 0);
+			vm.drawGraphic(39, anim == 39 ? frame : 7);
+		}
+	} else {
+		const byte zone = vm.walkZone(vm._position);
+		const bool behindMonitor = zone >= 9 && zone <= 11;
+		const bool behindDoors = (!behindMonitor && vm._position.y < 467) ||
+			(vm._position.x > 1330 && vm._position.x < 1760 && vm._position.y < 463);
+		if (!behindMonitor)
+			vm.drawGraphic(28, vm._roomTime / 80);
+		if (!behindDoors) {
+			vm.drawGraphic(10);
+			vm.drawGraphic(11);
+		}
+		if (anim == 21 && frame >= 171)
+			vm.drawGraphic(25, 39 + (vm._npcSpeaking ? 0 : mouth));
+		else if (anim == 21 || anim == 23)
+			vm.drawBrian();
+		else
+			vm.drawActor();
+
+		// The railing masks Brian on the stairs, but the film crew is in front of it.
+		if (vm._position.x < 435 && vm._position.y < 268)
+			vm.drawGraphic(6);
+		if (vm._position.x < 690 && vm._position.y < 323)
+			vm.drawGraphic(7);
+		if (behindMonitor)
+			vm.drawGraphic(28, vm._roomTime / 80);
+		if (zone == 1 || (zone == 3 && vm._position.y < 362))
+			vm.drawGraphic(9);
+		if (behindDoors) {
+			vm.drawGraphic(10);
+			vm.drawGraphic(11);
+		}
+		if (zone != 7 && vm._position.x > 700 && vm._position.x < 1350)
+			vm.drawGraphic(12);
+		vm.drawGraphic(13);
+		vm.drawGraphic(15);
+		if (!vm.flag(kGotArticle))
+			drawFilmCrew(vm, anim, frame, mouth);
+	}
+	vm.drawGraphic(8, 0, -vm._camera.x);
+	vm.drawGraphic(4, 0, 900 - vm._camera.x);
+	vm.drawGraphic(5, 0, -vm._camera.x / 4);
+}
+
+uint Scene4080::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 21 || vm._animation == 23)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene4080::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{21, 7, -1, 0, {201, 207, 213}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{21, 178, 153, 1}, {21, 196, 154, 1},
+		{25, 57, 152, 1},
+		{43, 40, 105, 1}, {43, 42, 105, 1}, {43, 89, 107, 1},
+		{43, 90, 106, 1}, {43, 153, 109, 1}, {43, 165, 108, 1},
+		{45, 8, 157, 2}, {45, 18, 157, 2}, {45, 25, 157, 2},
+		{45, 33, 157, 2}, {45, 42, 157, 2}, {45, 52, 157, 2},
+		{45, 70, 157, 2}, {45, 78, 157, 2}, {45, 86, 157, 2}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+bool Scene4080::turnToSpeak(RunawayEngine &vm) const {
+	if (vm._entry == 4080 && !vm._animation && !vm._heldAnimation && !vm.flag(kGotArticle)) {
+		vm._npcTalking = true;
+		return vm._npcFrame == 137 && vm._overlayFrame == 92;
+	}
+	return true;
+}
+
+int Scene4080::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.y < 266)
+		return 62 + (p.y - 180) * 103 / 85;
+	if (p.y < 366)
+		return 165 + (p.y - 265) * 85 / 100;
+	if (p.y < 449)
+		return 250 + (p.y - 365) * 100 / 83;
+	return 350 + (p.y - 448) * 105 / 151;
+}
+
+Common::U32String Scene4080::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 14 && vm.flag(kSawBox))
+		return vm._strings.translate("DIVING TUBES");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene4080::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 15 && !vm.flag(kCleaning)) return 5;
+	if (id == 16) return vm.flag(kGotArticle) ? 10 : 8;
+	if (id == 17) return vm.flag(kGotArticle) ? 3 : 9;
+	if ((id == 8 || id == 9) && vm.flag(kGotArticle)) return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+const char *Scene4080::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+
+	if (!use)
+		return nullptr;
+	if (id == 10)
+		return vm.flag(kTearSign) ? "TEAR UP SIGN" : "GET SIGN";
+	if (id == 14 && (vm.has(kTube) || vm.has(kTubes) || vm.has(kHose)))
+		return "GET ANOTHER DIVING TUBE";
+	return nullptr;
+}
+
+bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 302: vm.approach(382, 182, 7); vm.goTo(4132); break;
 	case 303:
@@ -313,287 +732,74 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene4080 = {
-	kSeaLock, 1884, 600, 47, {0, 0, 860, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterSeaLock(uint entry) {
-	if (entry == 4080) {
-		_position = Common::Point(382, 182);
-		_facing = 3;
-		_roomTimer = 0;
-		if (!flag(kMetDean)) {
-			approach(532, 282, 4);
-
-			// Brian watches the first take before interrupting the crew.
-			animate(21, 105, 105);
-			reply(50, randomVariant(3));
-			animate(21, 111, 116);
-			animate(21, 0, 0);
-			delay(3000);
-			music(7, 1000, 0);
-			reply(50, 10 + randomVariant(3), kCamilleColor);
-			delay(2000);
-			for (uint line = 20; line < 28; line += 2) {
-				reply(50, line);
-				animate(21, 11, 18, true);
-				reply(50, line + 1);
-				animate(21, 24, 28);
-				animate(21, 0, 0);
-			}
-
-			const uint mistake = 30 + 2 * randomVariant(4);
-			reply(50, mistake);
-			animate(21, 30, 38);
-			music(1, 3000, 3000);
-			reply(50, mistake + 1);
-			animate(23, 21, 22);
-			animate(23, 41, 44);
-			const uint question = 40 + 2 * randomVariant(3);
-			reply(50, question);
-			reply(50, question + 1, kCamilleColor);
-			animate(21, 49, 64, true);
-			reply(50, 50 + randomVariant(3));
-			animate(21, 71, 81);
-			reply(50, 60 + randomVariant(3));
-			animate(23, 55, 62);
-
-			approach(455, 448, 3);
-			say(0);
-			reply(0, 1);
-			approach(455, 448, 5);
-			for (uint i = 0; i <= 3; ++i) {
-				say(80, i);
-				reply(90, i);
-			}
-			_nextFilmLine = 80;
-			_roomTimer = 20000 + randomVariant(10000);
-			setFlag(kMetDean);
-			converse();
-		} else {
-			approach(483, 275, 4);
-		}
-		return;
-	}
-
-	_position = Common::Point(1460, 494);
-	_facing = 1;
-	if (entry == 4081) {
-		fadeRoom(0, false);
-		animate(45, 0, 0);
-		reply(60, 0, 30);
-		fadeRoom(500, true);
-		reply(60, 1, 47);
-		animate(45, 0, 45);
-		animate(45, 46, 91, true);
-		reply(60, 2);
-		setPosition(512, 494, 1);
-		animate(39, 7, 0, true);
-		reply(60, 3);
-		animate(39, 1, 7, true);
-		say(60, 4);
-		reply(60, 5);
-		animate(43, 0, 34);
-		setPosition(1460, 494, 1);
-		animate(43, 35, 72, true);
-		reply(60, 6, 30);
-		animate(43, 73, 201, true);
-		reply(60, 7);
-		queueTake(kHelmet);
-		queueTake(kArticle);
-		setFlag(kMagnetRequest);
-	} else {
-		static const byte firstFrame[] = {35, 55, 65, 45};
-		animate(43, firstFrame[entry - 4082], firstFrame[entry - 4082], true);
-		fadeRoom(500, true);
-		animate(43, firstFrame[entry - 4082], 201);
-	}
-	fadeRoom(500, false);
-	switch (entry) {
-	case 4081: goTo(4161); break;
-	case 4082: goTo(4162); break;
-	case 4083: goTo(has(kBroomPiece) ? 4164 : 4163); break;
-	case 4084:
-		if (!flag(kNeedMagnets)) {
-			setFlag(kBlockedDoor, 0);
-			setFlag(kHatchesOpen, 0);
-		}
-		goTo(flag(kNeedMagnets) ? 4166 : 4165);
-		break;
-	case 4085: goTo(4167); break;
-	}
+void Scene4080::beginDialogue(RunawayEngine &vm, uint) const {
+	// After Dean's sales pitch, only one of these topics is offered per conversation.
+	const byte questions[] = {17, 25, 27};
+	const uint count = vm.flag(kDeanGreeting) == 2 ? 3 : 2;
+	vm.enableQuestion(vm.flag(kAskedGrassick) ? questions[vm.randomVariant(count)] : 17);
+	vm.enableQuestion(vm.flag(kDeanGreeting) ? 22 : 20);
+	vm.enableQuestion(vm.flag(kAskedArticle) ? 24 : 23, vm.flag(kAskedPaper));
+	vm.enableQuestion(vm.flag(kAskedLunch) ? 52 : 51);
 }
 
-void RunawayEngine::talkToDean(const Topic &topic) {
+void Scene4080::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
 	switch (topic.question) {
 	case 15:
-		if (flag(kAskedDeanAboutDive) && !randomVariant(4)) {
+		if (vm.flag(kAskedDeanAboutDive) && !vm.randomVariant(4)) {
 			// The English release files Dean's short reply under Brian's row.
-			reply(_audio.findLine(40890160) < 0 ? 80 : 90, 16);
+			vm.reply(vm._audio.findLine(40890160) < 0 ? 80 : 90, 16);
 		} else {
-			reply(90, 15);
+			vm.reply(90, 15);
 		}
-		setFlag(kAskedDeanAboutDive);
+		vm.setFlag(kAskedDeanAboutDive);
 		break;
 	case 17:
-		if (flag(kAskedGrassick) && randomVariant(4)) {
-			reply(90, 18);
+		if (vm.flag(kAskedGrassick) && vm.randomVariant(4)) {
+			vm.reply(90, 18);
 			break;
 		}
-		reply(90, 17);
-		reply(90, 18);
-		reply(90, 19);
-		setFlag(kAskedGrassick);
+		vm.reply(90, 17);
+		vm.reply(90, 18);
+		vm.reply(90, 19);
+		vm.setFlag(kAskedGrassick);
 		break;
 	case 20:
-		reply(70, 20, kCamilleColor);
-		reply(90, 21);
+		vm.reply(70, 20, RunawayEngine::kCamilleColor);
+		vm.reply(90, 21);
 		break;
-	case 23: setFlag(kAskedArticle); break;
+	case 23: vm.setFlag(kAskedArticle); break;
 	case 25:
-		reply(90, flag(kAskedDeanAboutJoshua) && randomVariant(4) ? 26 : 25);
-		setFlag(kAskedDeanAboutJoshua);
+		vm.reply(90, vm.flag(kAskedDeanAboutJoshua) && vm.randomVariant(4) ? 26 : 25);
+		vm.setFlag(kAskedDeanAboutJoshua);
 		break;
 	case 27:
-		say(80, 28);
-		reply(90, 20);
-		reply(70, 20, kCamilleColor);
-		reply(90, 28);
+		vm.say(80, 28);
+		vm.reply(90, 20);
+		vm.reply(70, 20, RunawayEngine::kCamilleColor);
+		vm.reply(90, 28);
 		break;
-	case 40: case 42: case 43: case 44: say(80, 41); break;
-	case 51: setFlag(kAskedLunch); break;
+	case 40: case 42: case 43: case 44: vm.say(80, 41); break;
+	case 51: vm.setFlag(kAskedLunch); break;
 	case 29:
-		if (flag(kAskedLunch) && !flag(kAskedAdventure)) {
-			approach(838, 505, 4);
-			say(80, 35);
-			setFlag(kAskedAdventure);
+		if (vm.flag(kAskedLunch) && !vm.flag(kAskedAdventure)) {
+			vm.approach(838, 505, 4);
+			vm.say(80, 35);
+			vm.setFlag(kAskedAdventure);
 		}
 		break;
 	}
 }
 
-// Later takes run independently of Brian. Dean rehearses between takes and
-// interrupts his introduction at a different cue card each time.
-void RunawayEngine::updateFilmCrewDialogue(uint elapsed) {
-	if (flag(kGotArticle) || _inventory)
-		return;
-	if (_npcTalking || _dialogue || _animation || _heldAnimation || !_commands.empty() || _speechIndex >= 0) {
-		if (_backgroundLine >= 0)
-			stopBackgroundDialogue();
-		if (_nextFilmLine && _nextFilmLine != 80) {
-			if (_nextFilmLine >= 20 && _nextFilmLine <= 40)
-				_audio.crossfadeMusic(1, 3000, 3000);
-			_nextFilmLine = 80;
-			_roomTimer = 20000 + randomVariant(10000);
-		}
-		return;
-	}
-	if (_backgroundLine >= 0)
-		return;
-	if (_roomTimer) {
-		_roomTimer -= MIN<uint32>(elapsed, _roomTimer);
-		if (_nextFilmLine == 80 && _roomTime % 80 < elapsed && !randomVariant(150))
-			startBackgroundDialogue(40850700 + 10 * randomVariant(5), 46);
-		return;
-	}
-
-	switch (_nextFilmLine) {
-	case 0:
-		startBackgroundDialogue(40850000 + 10 * randomVariant(3), 46);
-		_roomTimer = 3000;
-		_nextFilmLine = 10;
-		break;
-	case 10:
-		_audio.crossfadeMusic(7, 1000, 0);
-		startBackgroundDialogue(40850100 + 10 * randomVariant(3), kCamilleColor);
-		_roomTimer = 2000;
-		_nextFilmLine = 20;
-		break;
-	case 20:
-		startBackgroundDialogue(40850200, 46, 2 * (1 + randomVariant(4)));
-		_nextFilmLine = 30;
-		break;
-	case 30:
-		startBackgroundDialogue(40850300 + 20 * randomVariant(4), 46, 2);
-		_nextFilmLine = 40;
-		break;
-	case 40:
-		_audio.crossfadeMusic(1, 3000, 3000);
-		startBackgroundDialogue(40850400 + 20 * randomVariant(3), 46, 2, kCamilleColor);
-		_nextFilmLine = 50;
-		break;
-	case 50:
-		startBackgroundDialogue(40850500 + 10 * randomVariant(3), 46);
-		_nextFilmLine = 60;
-		break;
-	case 60:
-		startBackgroundDialogue(40850600 + 10 * randomVariant(3), 46);
-		_roomTimer = 20000 + randomVariant(10000);
-		_nextFilmLine = 80;
-		break;
-	case 80:
-		startBackgroundDialogue(40850800 + 10 * randomVariant(2), 46);
-		_nextFilmLine = 0;
-		break;
-	}
+void Scene4080::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell(29);
 }
 
-void RunawayEngine::advanceSeaLock() {
-	// Follow the conversation from the capsules to Dean and back.
-	if (_entry == 4081) {
-		if (_animation == 45 && _animationFrame >= 46)
-			_camera.x = (91 - _animationFrame) * 860 / 45;
-		else if (_animation == 43 && _animationFrame < 35)
-			_camera.x = _animationFrame * 860 / 35;
-		return;
-	}
-	if (_entry != 4080 || flag(kGotArticle) || _animation || _heldAnimation)
-		return;
-
-	// Dean turns away from the camera and Camille turns to listen to Brian.
-	if (_npcTalking) {
-		if (_npcFrame < 137)
-			_npcFrame = 165;
-		else if (_npcFrame == 148)
-			_npcFrame = 137;
-		else if (_npcFrame > 137)
-			--_npcFrame;
-
-		if (_overlayFrame < 89)
-			_overlayFrame = 89;
-		else if (_overlayFrame < 92)
-			++_overlayFrame;
-	} else {
-		if (_npcFrame == 137)
-			_npcFrame = 148;
-		else if (_npcFrame == 165 || _npcFrame == 94)
-			_npcFrame = 81;
-		else
-			++_npcFrame;
-
-		if (_overlayFrame > 89)
-			--_overlayFrame;
-		else if (_overlayFrame == 89 || _overlayFrame == 87 || _overlayFrame == 70)
-			_overlayFrame = 62;
-		else if (_overlayFrame == 62) {
-			if (!randomVariant(30))
-				_overlayFrame = randomVariant(2) ? 63 : 71;
-		} else {
-			++_overlayFrame;
-		}
-	}
-}
-
-void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
-	const bool filming = _backgroundLine >= 0 && _speechIndex < 0 && !_npcTalking && !anim;
-	const byte speaker = filming ? _backgroundColor : _npcSpeaking ? _speechColor : 0;
+void Scene4080::drawFilmCrew(RunawayEngine &vm, uint anim, uint frame, uint mouth) {
+	const bool filming = vm._backgroundLine >= 0 && vm._speechIndex < 0 && !vm._npcTalking && !anim;
+	const byte speaker = filming ? vm._backgroundColor : vm._npcSpeaking ? vm._speechColor : 0;
 	if (filming) {
-		mouth = _audio.mouth(_roomTime - _backgroundStart, true);
-		const uint line = (_audio.lineId(_backgroundLine) / 10) % 100;
+		mouth = vm._audio.mouth(vm._roomTime - vm._backgroundStart, true);
+		const uint line = (vm._audio.lineId(vm._backgroundLine) / 10) % 100;
 		if (line < 70) {
 			anim = 21;
 			if (line < 10)
@@ -608,10 +814,10 @@ void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
 		}
 	}
 	const uint deanMouth = speaker == 46 ? mouth : 0;
-	const uint camilleMouth = speaker == kCamilleColor ? mouth : 0;
-	uint body = _npcFrame;
+	const uint camilleMouth = speaker == RunawayEngine::kCamilleColor ? mouth : 0;
+	uint body = vm._npcFrame;
 	uint head = body == 137 ? body + deanMouth : body;
-	uint camille = _overlayFrame == 92 ? 92 + camilleMouth : _overlayFrame;
+	uint camille = vm._overlayFrame == 92 ? 92 + camilleMouth : vm._overlayFrame;
 
 	// The close-ups of Dean's head and torso only share frame numbers during turns.
 	static const byte lowerCamera[] = {21, 22, 41, 42, 43, 44};
@@ -655,75 +861,9 @@ void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
 			camille = 62;
 		}
 	}
-	drawGraphic(19, head);
-	drawGraphic(21, body);
-	drawGraphic(23, camille);
-}
-
-void RunawayEngine::drawSeaLock() {
-	drawGraphic(17, _roomTime / 40);
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (_entry != 4080) {
-		// The left capsule stays at frame 35 until both doors start closing.
-		const uint capsule = anim == 43 ? frame : 0;
-		const uint light = capsule <= 35 ? 6 : capsule < 40 ? capsule - 29 : 1;
-		drawGraphic(28, _roomTime / 80);
-		drawGraphic(10, capsule > 72);
-		drawGraphic(11, capsule > 72);
-		drawGraphic(41, MAX(35U, capsule));
-		if (anim == 45)
-			drawGraphic(45, frame);
-		else
-			drawGraphic(43, capsule);
-		drawGraphic(13, light);
-		drawGraphic(15, light);
-		if (_entry == 4081) {
-			drawGraphic(37, _npcSpeaking && _speechColor == 46 ? mouth : 0);
-			drawGraphic(39, anim == 39 ? frame : 7);
-		}
-	} else {
-		const byte zone = walkZone(_position);
-		const bool behindMonitor = zone >= 9 && zone <= 11;
-		const bool behindDoors = (!behindMonitor && _position.y < 467) ||
-			(_position.x > 1330 && _position.x < 1760 && _position.y < 463);
-		if (!behindMonitor)
-			drawGraphic(28, _roomTime / 80);
-		if (!behindDoors) {
-			drawGraphic(10);
-			drawGraphic(11);
-		}
-		if (anim == 21 && frame >= 171)
-			drawGraphic(25, 39 + (_npcSpeaking ? 0 : mouth));
-		else if (anim == 21 || anim == 23)
-			drawBrian();
-		else
-			drawActor();
-
-		// The railing masks Brian on the stairs, but the film crew is in front of it.
-		if (_position.x < 435 && _position.y < 268)
-			drawGraphic(6);
-		if (_position.x < 690 && _position.y < 323)
-			drawGraphic(7);
-		if (behindMonitor)
-			drawGraphic(28, _roomTime / 80);
-		if (zone == 1 || (zone == 3 && _position.y < 362))
-			drawGraphic(9);
-		if (behindDoors) {
-			drawGraphic(10);
-			drawGraphic(11);
-		}
-		if (zone != 7 && _position.x > 700 && _position.x < 1350)
-			drawGraphic(12);
-		drawGraphic(13);
-		drawGraphic(15);
-		if (!flag(kGotArticle))
-			drawFilmCrew(anim, frame, mouth);
-	}
-	drawGraphic(8, 0, -_camera.x);
-	drawGraphic(4, 0, 900 - _camera.x);
-	drawGraphic(5, 0, -_camera.x / 4);
+	vm.drawGraphic(19, head);
+	vm.drawGraphic(21, body);
+	vm.drawGraphic(23, camille);
 }
 
 } // End of namespace Runaway2

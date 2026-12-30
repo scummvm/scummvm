@@ -26,6 +26,25 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene4090 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void update(RunawayEngine &vm, uint elapsed) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override { return 30; }
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -100,7 +119,307 @@ const Topic kTopics[] = {
 	{81, 3, 70, 95, 255, true, false}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kMask}, {7, RoomGraphic::kPatch},
+	{8, RoomGraphic::kAnimation}, {10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation},
+	{14, RoomGraphic::kAnimation}, {16, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation},
+	{20, RoomGraphic::kAnimation}, {22, RoomGraphic::kAnimation}, {24, RoomGraphic::kAnimation},
+	{26, RoomGraphic::kMask}, {27, RoomGraphic::kPatch}, {28, RoomGraphic::kPatch}, {29, RoomGraphic::kAnimation},
+	{31, RoomGraphic::kAnimation}
+};
+
+static const Scene4090 kWheelhouseScene;
+
+const Room kScene4090 = {
+	kWheelhouse, 1540, 700, 33, {0, 0, 516, 100},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kWheelhouseScene
+};
+
+void Scene4090::enter(RunawayEngine &vm, uint entry) const {
+	vm._position = Common::Point(752, 523);
+	vm._facing = 1;
+	if (entry >= 4093) {
+		vm._npcFrame = 60;
+		vm._npcTalking = true;
+		vm.fadeRoom(500, true);
+	}
+	switch (entry) {
+	case 4091:
+		vm._position = Common::Point(462, 356);
+		vm._facing = 3;
+		vm.animate(14, 0, 76);
+		vm.setPosition(462, 356, 3);
+		if (!vm.flag(kMetSushi)) {
+			vm.say(80);
+			vm.approach(580, 404, 3);
+			vm.animate(24, 24, 42);
+			vm.animate(24, 43, 59, true);
+			vm.say(80, 1);
+			vm.animate(22, 60, 64);
+			vm.animate(22, 65, 94, true);
+			vm.reply(90, 1);
+			vm.animate(22, 95, 95);
+			vm.reply(90, 2);
+			vm.say(80, 2);
+			vm.reply(90, 3);
+			vm.say(80, 3);
+			vm.reply(90, 4);
+			vm.animate(22, 106, 119);
+			vm.say(80, 4);
+			vm.reply(90, 5);
+			vm.reply(90, 6);
+			vm.fadeRoom(500, false);
+			vm.goTo(4150);
+		}
+		break;
+	case 4092:
+		vm._position = Common::Point(470, 506);
+		vm._facing = 0;
+		vm.animate(16, 0, 21);
+		vm.setPosition(470, 506, 0);
+		if (vm.flag(kReturnedFromTank) && !vm.flag(kDeckDoor)) {
+			vm.approach(470, 506, 1);
+			vm.say(0, 25);
+			vm.reply(0, 26);
+			vm.say(0, 27);
+			vm.reply(0, 28);
+			vm.say(0, 29);
+			vm.setFlag(kDeckDoor);
+		}
+		break;
+	case 4093:
+		if (!vm.flag(kMetSushi)) {
+			vm.reply(90, 7);
+			vm.say(80, 7);
+			vm.reply(90, 8);
+			vm.fadeRoom(500, false);
+			vm.movie(21);
+			vm.fadeRoom(500, true);
+			for (uint i = 9; i <= 11; ++i) {
+				vm.reply(90, i);
+				vm.say(80, i);
+			}
+			vm.setFlag(kMetSushi);
+		}
+		vm.converse();
+		break;
+	case 4094: case 4095:
+		for (uint i = 0; i <= (entry == 4094 ? 8U : 4U); ++i) {
+			if (i & 1)
+				vm.say(entry == 4094 ? 50 : 51, i);
+			else
+				vm.reply(entry == 4094 ? 50 : 51, i);
+		}
+		vm.fadeRoom(500, false);
+		vm.goTo(entry == 4094 ? 4081 : 4082);
+		break;
+	case 4096:
+		if (vm.flag(kCleaning)) {
+			vm.say(0, 20);
+			vm.reply(0, 21);
+		} else {
+			vm.say(0, 10);
+			vm.reply(0, 11);
+			vm.say(0, 12);
+			vm.reply(0, 13);
+			vm.say(0, 14);
+			vm.setFlag(kCleaning);
+		}
+		break;
+	case 4097:
+		vm.reply(0, 35);
+		vm.reply(0, 36);
+		vm.say(0, 37);
+		vm.reply(0, 38);
+		vm.say(0, 39);
+		vm.approach(467, 350, 2);
+		vm.reply(0, 40);
+		vm.say(0, 41);
+		vm.fadeRoom(500, false);
+		vm.goTo(4084);
+		break;
+	case 4098: case 4099:
+		if (vm.flag(kNeedMagnets)) {
+			vm.reply(0, 60);
+			vm.say(0, 61);
+			if (vm._restoredContent) {
+				vm.reply(0, 62);
+				vm.say(0, 63);
+			}
+		} else {
+			vm.say(0, 45);
+			vm.reply(0, 46);
+			vm.say(0, 47);
+			vm.reply(0, 48);
+			vm.say(0, 49);
+			vm.setFlag(kNeedMagnets);
+		}
+		break;
+	}
+}
+
+void Scene4090::update(RunawayEngine &vm, uint elapsed) const {
+	if (vm._roomTime % 4000 < elapsed)
+		vm._yachtVerb = vm.randomVariant(2);
+}
+
+void Scene4090::advance(RunawayEngine &vm) const {
+	// The plasma screen switches from radar to the cleaning sequence.
+	const uint base = vm.flag(kCleaning) ? 72 : 0;
+	if (vm._overlayFrame < base || vm._overlayFrame >= base + 71)
+		vm._overlayFrame = base;
+	else
+		++vm._overlayFrame;
+	switch (vm._overlayFrame) {
+	case 1: case 35: case 73: case 108:
+		vm._audio.playEffect(131);
+		break;
+	case 6: case 18: case 30: case 42: case 54: case 67:
+	case 80: case 92: case 104: case 116: case 128: case 140:
+		vm._audio.playEffect(130);
+		break;
+	case 141:
+		vm._audio.playEffect(129);
+		break;
+	}
+
+	if (vm._entry == 4091 && !vm.flag(kMetSushi)) {
+		vm._npcFrame = (vm._npcFrame + 1) % 24;
+		return;
+	}
+
+	// Sushi works at the computer and turns to face Brian before replying.
+	if (!vm._npcFrame) {
+		vm._npcDirection = 1;
+		const uint choice = vm.randomVariant(100);
+		if (vm._npcTalking)
+			vm._npcFrame = 51;
+		else if (choice < 20)
+			vm._npcFrame = 1;
+		else if (choice < 35)
+			vm._npcFrame = 32;
+		else if (choice < 45)
+			vm._npcFrame = 128;
+	} else if (vm._npcFrame == 60) {
+		if (!vm._npcTalking) {
+			vm._npcDirection = -1;
+			--vm._npcFrame;
+		}
+	} else if (vm._npcDirection < 0) {
+		if (vm._npcFrame == 57)
+			vm._audio.playEffect(137);
+		if (vm._npcFrame == 32 || vm._npcFrame == 51 || vm._npcFrame == 128)
+			vm._npcFrame = 0;
+		else
+			--vm._npcFrame;
+	} else if (vm._npcFrame == 31) {
+		vm._npcFrame = 0;
+	} else if (vm._npcFrame == 46) {
+		vm._npcFrame = 35;
+		vm._npcDirection = -1;
+	} else if (vm._npcFrame == 142) {
+		vm._npcDirection = -1;
+	} else {
+		if (vm._npcFrame == 38)
+			vm._audio.playEffect(135);
+		if (vm._npcFrame == 51)
+			vm._audio.playEffect(136);
+		++vm._npcFrame;
+	}
+}
+
+void Scene4090::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	vm.drawGraphic(29, vm._overlayFrame);
+	vm.drawGraphic(31, vm._roomTime / 80);
+	uint lift = 60;
+	if (anim == 14)
+		lift = frame < 36 ? MIN(26U, frame) : MIN(60U, frame);
+	else if (anim == 12 && frame >= 31)
+		lift += frame - 30;
+	vm.drawGraphic(8, lift);
+	const bool speaking = vm._npcSpeaking && vm._speechIndex >= 0;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (!vm.flag(kMetSushi) && vm._entry == 4091) {
+		if (anim == 22) {
+			vm.drawGraphic(22, frame + (!speaking && !vm._animation ? mouth : 0));
+			vm.drawGraphic(24, frame + (speaking && !vm._animation ? mouth : 0));
+		} else {
+			vm.drawGraphic(24, anim == 24 ? frame : vm._npcFrame);
+			if (anim == 24)
+				vm.drawBrian();
+			else
+				vm.drawActor();
+		}
+	} else if (anim == 18) {
+		vm.drawGraphic(18, frame);
+		vm.drawBrian();
+	} else {
+		vm.drawGraphic(18, anim == 20 ? MIN(123U, 103 + frame) : speaking ? 60 + mouth : vm._npcFrame);
+		vm.drawActor();
+	}
+	if (anim && vm.walkZone(vm._position) == 4)
+		vm.drawGraphic(6);
+	if (!vm.flag(kMetSushi)) {
+		vm.drawGraphic(26);
+		vm.drawGraphic(27);
+	}
+	vm.drawGraphic(4, 0, 120 - vm._camera.x / 2);
+}
+
+uint Scene4090::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 18 || vm._animation == 20 || vm._animation == 22 || vm._animation == 24)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene4090::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{12, 10, 552, 100, {6, 12, 18, 24, 29}},
+		{14, 10, 552, 100, {66, 72, 76}},
+		{22, 10, 662, 100, {66, 70, 88, 93}},
+		{24, 10, 662, 100, {29, 43}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{12, 33, 133, 1},
+		{12, 56, 134, 1}, {12, 74, 132, 1},
+		{14, 2, 132, 1}, {14, 6, 134, 1}, {14, 10, 133, 1},
+		{24, 44, 139, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+bool Scene4090::turnToSpeak(RunawayEngine &vm) const {
+	if ((vm._entry != 4091 || vm.flag(kMetSushi))) {
+		vm._npcTalking = true;
+		return vm._npcFrame == 60;
+	}
+	return true;
+}
+
+int Scene4090::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return MIN(455, (int)(1.1147541f * p.y - 0.08852459f * p.x - 69.983604f));
+}
+
+bool Scene4090::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return id == 1 || (id == 2 && vm.flag(kMetRutger));
+}
+
+const char *Scene4090::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+
+	if (use && id == 5 && vm._yachtVerb)
+		return "DISMANTLE COMPUTER EQUIPMENT";
+	return nullptr;
+}
+
+bool Scene4090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: case 305: case 309: case 311: case 312: case 314:
 		vm.say(action - 300, vm.randomVariant(2));
@@ -145,321 +464,115 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene4090 = {
-	kWheelhouse, 1540, 700, 33, {0, 0, 516, 100},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterWheelhouse(uint entry) {
-	_position = Common::Point(752, 523);
-	_facing = 1;
-	if (entry >= 4093) {
-		_npcFrame = 60;
-		_npcTalking = true;
-		fadeRoom(500, true);
+void Scene4090::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(16, !vm.flag(kAskedDean));
+	vm.enableQuestion(17, vm.flag(kAskedDean));
+	vm.enableQuestion(18, vm.flag(kSawCase) && !vm.has(kCaseKey));
+	vm.enableQuestion(21, vm.flag(kTookHelmet) || !vm.flag(kAskedRutger) || vm.randomVariant(2));
+	vm.enableQuestion(22, vm.flag(kTriedPassword) && !vm.flag(kPassword));
+	if (vm.has(kCaseKey) && vm.randomVariant(2)) {
+		vm.enableQuestion(24);
+		vm.setAnswer(24, 24 + vm.randomVariant(3));
 	}
-	switch (entry) {
-	case 4091:
-		_position = Common::Point(462, 356);
-		_facing = 3;
-		animate(14, 0, 76);
-		setPosition(462, 356, 3);
-		if (!flag(kMetSushi)) {
-			say(80);
-			approach(580, 404, 3);
-			animate(24, 24, 42);
-			animate(24, 43, 59, true);
-			say(80, 1);
-			animate(22, 60, 64);
-			animate(22, 65, 94, true);
-			reply(90, 1);
-			animate(22, 95, 95);
-			reply(90, 2);
-			say(80, 2);
-			reply(90, 3);
-			say(80, 3);
-			reply(90, 4);
-			animate(22, 106, 119);
-			say(80, 4);
-			reply(90, 5);
-			reply(90, 6);
-			fadeRoom(500, false);
-			goTo(4150);
-		}
-		break;
-	case 4092:
-		_position = Common::Point(470, 506);
-		_facing = 0;
-		animate(16, 0, 21);
-		setPosition(470, 506, 0);
-		if (flag(kReturnedFromTank) && !flag(kDeckDoor)) {
-			approach(470, 506, 1);
-			say(0, 25);
-			reply(0, 26);
-			say(0, 27);
-			reply(0, 28);
-			say(0, 29);
-			setFlag(kDeckDoor);
-		}
-		break;
-	case 4093:
-		if (!flag(kMetSushi)) {
-			reply(90, 7);
-			say(80, 7);
-			reply(90, 8);
-			fadeRoom(500, false);
-			movie(21);
-			fadeRoom(500, true);
-			for (uint i = 9; i <= 11; ++i) {
-				reply(90, i);
-				say(80, i);
-			}
-			setFlag(kMetSushi);
-		}
-		converse();
-		break;
-	case 4094: case 4095:
-		for (uint i = 0; i <= (entry == 4094 ? 8U : 4U); ++i) {
-			if (i & 1)
-				say(entry == 4094 ? 50 : 51, i);
-			else
-				reply(entry == 4094 ? 50 : 51, i);
-		}
-		fadeRoom(500, false);
-		goTo(entry == 4094 ? 4081 : 4082);
-		break;
-	case 4096:
-		if (flag(kCleaning)) {
-			say(0, 20);
-			reply(0, 21);
-		} else {
-			say(0, 10);
-			reply(0, 11);
-			say(0, 12);
-			reply(0, 13);
-			say(0, 14);
-			setFlag(kCleaning);
-		}
-		break;
-	case 4097:
-		reply(0, 35);
-		reply(0, 36);
-		say(0, 37);
-		reply(0, 38);
-		say(0, 39);
-		approach(467, 350, 2);
-		reply(0, 40);
-		say(0, 41);
-		fadeRoom(500, false);
-		goTo(4084);
-		break;
-	case 4098: case 4099:
-		if (flag(kNeedMagnets)) {
-			reply(0, 60);
-			say(0, 61);
-			if (_restoredContent) {
-				reply(0, 62);
-				say(0, 63);
-			}
-		} else {
-			say(0, 45);
-			reply(0, 46);
-			say(0, 47);
-			reply(0, 48);
-			say(0, 49);
-			setFlag(kNeedMagnets);
-		}
-		break;
-	}
+	vm.enableQuestion(30, vm.has(kCaseKey) && vm.flag(kSawCommandPost) && vm.randomVariant(2));
+	vm.enableQuestion(43, !vm.flag(kMetDean));
+	vm.enableQuestion(46, vm.flag(kMetDean));
+	vm.enableQuestion(47, !vm.flag(kMetDean));
+	vm.enableQuestion(48, vm.flag(kMetDean));
+	vm.enableQuestion(56, vm.flag(kDivePlan) && !vm.flag(kTookHelmet));
+	vm.enableQuestion(57, vm.flag(kTookHelmet));
+	vm.enableQuestion(62, vm.flag(kAskedCrewSize));
+	vm.enableQuestion(77, vm.flag(kNeedMagnets));
+	vm.enableQuestion(94, vm.flag(kAskedDivas));
 }
 
-void RunawayEngine::talkToSushi(const Topic &topic) {
+void Scene4090::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
 	switch (topic.question) {
-	case 16: setFlag(kAskedDean); break;
+	case 16: vm.setFlag(kAskedDean); break;
 	case 18:
-		animate(18, 71, 102);
-		animate(20, 0, 21);
-		setPosition(752, 523, 1);
-		receive(kCaseKey, 80, 19);
-		say(80, 20);
+		vm.animate(18, 71, 102);
+		vm.animate(20, 0, 21);
+		vm.setPosition(752, 523, 1);
+		vm.receive(kCaseKey, 80, 19);
+		vm.say(80, 20);
 		break;
-	case 21: setFlag(kAskedRutger); break;
+	case 21: vm.setFlag(kAskedRutger); break;
 	case 22:
-		say(80, 23);
-		reply(90, 23);
-		setFlag(kPassword);
+		vm.say(80, 23);
+		vm.reply(90, 23);
+		vm.setFlag(kPassword);
 		break;
 	case 24:
-		if (!flag(kAskedJoshua) || !randomVariant(4)) {
-			reply(90, 27);
-			say(80, 28);
-			reply(90, 28);
-			setFlag(kAskedJoshua);
+		if (!vm.flag(kAskedJoshua) || !vm.randomVariant(4)) {
+			vm.reply(90, 27);
+			vm.say(80, 28);
+			vm.reply(90, 28);
+			vm.setFlag(kAskedJoshua);
 		}
 		break;
-	case 30: setFlag(kAskedCrewSize); break;
+	case 30: vm.setFlag(kAskedCrewSize); break;
 	case 31:
-		if (!flag(kSaidByeToSushi)) {
-			reply(90, 32);
-			setFlag(kSaidByeToSushi);
+		if (!vm.flag(kSaidByeToSushi)) {
+			vm.reply(90, 32);
+			vm.setFlag(kSaidByeToSushi);
 		}
-		if (_entry == 4093) {
-			approach(415, 492, 4);
-			say(80, 32);
+		if (vm._entry == 4093) {
+			vm.approach(415, 492, 4);
+			vm.say(80, 32);
 		}
 		break;
 	case 35:
-		fadeRoom(1000, false);
-		goTo(4150);
+		vm.fadeRoom(1000, false);
+		vm.goTo(4150);
 		break;
 	case 36:
-		fadeRoom(1000, false);
-		movie(21);
-		fadeRoom(500, true);
+		vm.fadeRoom(1000, false);
+		vm.movie(21);
+		vm.fadeRoom(500, true);
 		break;
 	case 40:
-		if (flag(kMetDean)) {
-			say(80, 41);
-			reply(90, flag(kAskedSushiAboutShow) && randomVariant(4) ? 42 : 41);
+		if (vm.flag(kMetDean)) {
+			vm.say(80, 41);
+			vm.reply(90, vm.flag(kAskedSushiAboutShow) && vm.randomVariant(4) ? 42 : 41);
 		}
-		setFlag(kAskedSushiAboutShow);
+		vm.setFlag(kAskedSushiAboutShow);
 		break;
 	case 43:
-		reply(90, flag(kAskedFriends) && randomVariant(4) ? 45 : 44);
-		setFlag(kAskedFriends);
+		vm.reply(90, vm.flag(kAskedFriends) && vm.randomVariant(4) ? 45 : 44);
+		vm.setFlag(kAskedFriends);
 		break;
 	case 49:
-		if (!flag(kMetDean))
-			reply(90, 50);
+		if (!vm.flag(kMetDean))
+			vm.reply(90, 50);
 		break;
 	case 70:
-		if (_restoredContent && flag(kNeedMagnets)) {
-			reply(90, 71);
-			say(80, 72);
+		if (vm._restoredContent && vm.flag(kNeedMagnets)) {
+			vm.reply(90, 71);
+			vm.say(80, 72);
 		}
-		reply(90, 70);
-		fadeRoom(1000, false);
-		goTo(flag(kNeedMagnets) ? 4084 : 4083);
+		vm.reply(90, 70);
+		vm.fadeRoom(1000, false);
+		vm.goTo(vm.flag(kNeedMagnets) ? 4084 : 4083);
 		break;
 	case 73:
-		say(80, 74);
-		reply(90, 74);
+		vm.say(80, 74);
+		vm.reply(90, 74);
 		break;
-	case 82: say(80, 83); break;
-	case 90: setFlag(kAskedDivas); break;
+	case 82: vm.say(80, 83); break;
+	case 90: vm.setFlag(kAskedDivas); break;
 	case 91:
-		reply(90, 92);
-		say(80, 92);
+		vm.reply(90, 92);
+		vm.say(80, 92);
 		break;
 	}
 }
 
-void RunawayEngine::advanceWheelhouse() {
-	// The plasma screen switches from radar to the cleaning sequence.
-	const uint base = flag(kCleaning) ? 72 : 0;
-	if (_overlayFrame < base || _overlayFrame >= base + 71)
-		_overlayFrame = base;
-	else
-		++_overlayFrame;
-	switch (_overlayFrame) {
-	case 1: case 35: case 73: case 108:
-		_audio.playEffect(131);
-		break;
-	case 6: case 18: case 30: case 42: case 54: case 67:
-	case 80: case 92: case 104: case 116: case 128: case 140:
-		_audio.playEffect(130);
-		break;
-	case 141:
-		_audio.playEffect(129);
-		break;
-	}
-
-	if (_entry == 4091 && !flag(kMetSushi)) {
-		_npcFrame = (_npcFrame + 1) % 24;
+void Scene4090::cancelDialogue(RunawayEngine &vm) const {
+	if (vm.flag(kCleaning)) {
+		vm.say(80, 31);
 		return;
 	}
-
-	// Sushi works at the computer and turns to face Brian before replying.
-	if (!_npcFrame) {
-		_npcDirection = 1;
-		const uint choice = randomVariant(100);
-		if (_npcTalking)
-			_npcFrame = 51;
-		else if (choice < 20)
-			_npcFrame = 1;
-		else if (choice < 35)
-			_npcFrame = 32;
-		else if (choice < 45)
-			_npcFrame = 128;
-	} else if (_npcFrame == 60) {
-		if (!_npcTalking) {
-			_npcDirection = -1;
-			--_npcFrame;
-		}
-	} else if (_npcDirection < 0) {
-		if (_npcFrame == 57)
-			_audio.playEffect(137);
-		if (_npcFrame == 32 || _npcFrame == 51 || _npcFrame == 128)
-			_npcFrame = 0;
-		else
-			--_npcFrame;
-	} else if (_npcFrame == 31) {
-		_npcFrame = 0;
-	} else if (_npcFrame == 46) {
-		_npcFrame = 35;
-		_npcDirection = -1;
-	} else if (_npcFrame == 142) {
-		_npcDirection = -1;
-	} else {
-		if (_npcFrame == 38)
-			_audio.playEffect(135);
-		if (_npcFrame == 51)
-			_audio.playEffect(136);
-		++_npcFrame;
-	}
-}
-
-void RunawayEngine::drawWheelhouse() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	drawGraphic(29, _overlayFrame);
-	drawGraphic(31, _roomTime / 80);
-	uint lift = 60;
-	if (anim == 14)
-		lift = frame < 36 ? MIN(26U, frame) : MIN(60U, frame);
-	else if (anim == 12 && frame >= 31)
-		lift += frame - 30;
-	drawGraphic(8, lift);
-	const bool speaking = _npcSpeaking && _speechIndex >= 0;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (!flag(kMetSushi) && _entry == 4091) {
-		if (anim == 22) {
-			drawGraphic(22, frame + (!speaking && !_animation ? mouth : 0));
-			drawGraphic(24, frame + (speaking && !_animation ? mouth : 0));
-		} else {
-			drawGraphic(24, anim == 24 ? frame : _npcFrame);
-			if (anim == 24)
-				drawBrian();
-			else
-				drawActor();
-		}
-	} else if (anim == 18) {
-		drawGraphic(18, frame);
-		drawBrian();
-	} else {
-		drawGraphic(18, anim == 20 ? MIN(123U, 103 + frame) : speaking ? 60 + mouth : _npcFrame);
-		drawActor();
-	}
-	if (anim && walkZone(_position) == 4)
-		drawGraphic(6);
-	if (!flag(kMetSushi)) {
-		drawGraphic(26);
-		drawGraphic(27);
-	}
-	drawGraphic(4, 0, 120 - _camera.x / 2);
+	vm.farewell(31);
 }
 
 } // End of namespace Runaway2

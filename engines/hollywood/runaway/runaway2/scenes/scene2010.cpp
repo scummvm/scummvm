@@ -24,6 +24,29 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene2010 final : public RunawayScene {
+public:
+	bool loadExtraGraphics(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void update(RunawayEngine &vm, uint elapsed) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	void startAnimation(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id >= 3 && id <= 5; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override { return 13; }
+	uint topicRow(const RunawayEngine &vm, const Topic &topic) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+
+private:
+	static void finishDoorbell(RunawayEngine &vm);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -72,7 +95,271 @@ const Topic kTopics[] = {
 	{10, 8, 255, 7, 0, true, false},
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kMask}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation}
+};
+
+static const Scene2010 kSimonsHouseScene;
+
+const Room kScene2010 = {
+	kSimonsHouse, 1924, 700, 36, {100, 0, 800, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kSimonsHouseScene
+};
+
+bool Scene2010::loadExtraGraphics(RunawayEngine &vm) const {
+	static const SceneGraphic arrival[] = {
+		{20, RoomGraphic::kAnimation}, {22, RoomGraphic::kAnimation}, {24, RoomGraphic::kAnimation},
+		{26, RoomGraphic::kAnimation}, {28, RoomGraphic::kAnimation}
+	};
+
+	static const SceneGraphic departure[] = {
+		{16, RoomGraphic::kAnimation}, {30, RoomGraphic::kAnimation}, {32, RoomGraphic::kAnimation},
+		{34, RoomGraphic::kAnimation}
+	};
+
+	if (vm._entry == 2010)
+		return vm.loadBanks(arrival, ARRAYSIZE(arrival));
+	if (vm._entry == 2014)
+		return vm.loadBanks(departure, ARRAYSIZE(departure));
+	return true;
+}
+
+void Scene2010::enter(RunawayEngine &vm, uint entry) const {
+	switch (entry) {
+	case 2010:
+		vm._position = Common::Point(1108, 519);
+		vm._facing = 7;
+		vm.movie(11);
+		vm.effect(43);
+		vm.animate(16, 12, 31);
+		vm.setPosition(1108, 519, 7);
+		vm.reply(3);
+		vm.say(2);
+		vm.reply(3, 1);
+		vm.say(2, 1);
+		vm.reply(90, 1);
+		vm.startWalk(1108, 519, 5);
+		vm.reply(0, 2, 29);
+		vm.waitForWalk();
+		vm.say(2, 2);
+		vm.approach(370, 484, 5);
+		vm.say(2, 5);
+		vm.animate(24, 13, 26);
+		vm.reply(0, 3, 29);
+		vm.animate(24, 37, 129);
+		vm.animate(24, 167, 167);
+		vm.reply(0, 4, 29);
+		vm.animate(24, 130, 166, true);
+		vm.say(2, 3);
+		vm.animate(24, 167, 167);
+		vm.reply(0, 5, 29);
+		vm.animate(24, 94, 94);
+		vm.animate(24, 167, 167);
+		vm.reply(0, 6, 29);
+		vm.animate(24, 178, 264);
+		vm.say(2, 4);
+		vm.animate(24, 265, 273);
+		vm.goTo(2061);
+		break;
+	case 2011:
+		vm._position = Common::Point(30, 560);
+		vm._facing = 3;
+		vm.approach(205, 560, 3);
+		break;
+	case 2012:
+		vm._position = Common::Point(799, 644);
+		vm._facing = 1;
+		vm.approach(900, 565, 1);
+		break;
+	case 2013:
+		vm._position = Common::Point(1890, 560);
+		vm._facing = 5;
+		vm.approach(1750, 550, 5);
+		break;
+	case 2014:
+		vm._position = Common::Point(1108, 519);
+		vm._facing = 7;
+		vm.effect(31);
+		vm.say(30);
+		vm.animate(32, 35, 54);
+		vm.animate(32, 0, 28);
+		vm.animate(32, 29, 85, true);
+		vm.reply(3, 1);
+		vm.reply(30, 2, 29);
+		vm.animate(32, 96, 97);
+		vm.animate(32, 98, 146, true);
+		vm.reply(30, 3);
+		vm.animate(32, 147, 178, true);
+		vm.say(30, 4);
+		vm.animate(32, 179, 188, true);
+		vm.reply(30, 5, 29);
+		vm.movie(10);
+		vm.movie(26);
+		vm.goTo(2200);
+		break;
+	}
+}
+
+void Scene2010::update(RunawayEngine &vm, uint elapsed) const {
+	if (vm._roomTime % 250 < elapsed)
+		vm._audio.playHouseSound(vm._position.x);
+}
+
+void Scene2010::advance(RunawayEngine &vm) const {
+	// The camera sweeps the gate until Brian rings, then turns towards him.
+	const bool ringing = vm._animation == 6 || (vm._animation == 14 && vm._animationFrame >= 17) ||
+		(vm._animation == 16 && vm._animationFrame >= 15) ||
+		(vm._animation == 32 && vm._animationLast == 85 && vm._animationFrame >= 16);
+	if (ringing)
+		vm._npcHold = 1;
+	else if ((vm._entry == 2014 && vm._animation == 32 && vm._animationLast == 146) ||
+			(vm._entry != 2014 && !vm._dialogue && vm._commands.empty()))
+		vm._npcHold = 0;
+
+	if (vm._npcHold) {
+		if (vm._npcFrame == 51)
+			vm._audio.playEffect(32);
+		if (vm._npcFrame < 73)
+			++vm._npcFrame;
+	} else {
+		if (vm._npcFrame >= 43)
+			vm._npcDirection = -1;
+		else if (!vm._npcFrame)
+			vm._npcDirection = 1;
+		if (vm._npcFrame == 40 && vm._npcDirection < 0)
+			vm._audio.playEffect(31);
+		vm._npcFrame += vm._npcDirection;
+	}
+}
+
+void Scene2010::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const bool departure = vm._entry == 2014 && anim == 32;
+	// Joshua turns first. His walk restarts at frame 0 and skips the mouth poses at 86-95.
+	uint time = 0;
+	if (departure) {
+		if (vm._animationLast == 54)
+			time = frame - 34;
+		else
+			time = frame < 86 ? frame + 21 : frame + 11;
+	}
+	if (time < 53)
+		vm.drawGraphic(8);
+	else
+		vm.drawGraphic(34, time > 160 ? time - 160 : 0);
+
+	// Brian holds his hand still while the doorbell completes its own movement.
+	int bell = 0;
+	if (departure)
+		bell = 12 - ABS((int)time - 48);
+	else if (anim == 6)
+		bell = frame;
+	else if (anim == 14)
+		bell = frame <= 21 ? (int)frame - 17 : 33 - (int)frame;
+	else if (anim == 16 && vm._entry == 2010)
+		bell = 12 - ABS((int)frame - 27);
+	else if (anim == 16)
+		bell = frame <= 18 ? (int)frame - 15 : 30 - (int)frame;
+	vm.drawGraphic(6, MAX(0, bell));
+	vm.drawGraphic(vm._roomTime / 80 % 10 < 3 ? 10 : 12, vm._npcFrame);
+	if (departure) {
+		if (time < 53)
+			vm.drawGraphic(16, time > 21 ? time - 21 : 0);
+		else
+			vm.drawGraphic(30, time < 156 ? CLIP<int>((int)time - 121, 0, 14) : time - 141);
+		vm.drawGraphic(32, frame == 85 && vm._speechColor == 29 && vm._speechIndex >= 0 ?
+			85 + vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : frame);
+	} else if (anim == 6) {
+		if (vm._position.x < 991)
+			vm.drawGraphic(14, 21);
+		else
+			vm.drawGraphic(16, 18);
+	} else {
+		if (vm._entry == 2010 && anim == 24 && frame >= 178) {
+			// Both actors walk away in sync. Brian pauses for his last line.
+			uint brian = frame <= 189 ? 0 : MIN<uint>(68, frame - 189);
+			if (frame >= 265)
+				brian = frame - 161;
+			else if (frame == 264 && vm._speechIndex >= 0)
+				brian += vm._audio.mouth(vm._system->getMillis() - vm._speechStart);
+			vm.drawGraphic(20, brian);
+			vm.drawGraphic(24, frame);
+		} else {
+			if (vm._entry == 2010) {
+				uint joshua = anim == 24 ? frame : (vm._roomTime / 80) % 13;
+				if (vm._speechIndex >= 0 && vm._npcSpeaking && vm._speechColor == 29)
+					joshua = (joshua == 167 ? 167 : 26) + vm._audio.mouth(vm._system->getMillis() - vm._speechStart);
+				vm.drawGraphic(24, joshua);
+			} else if (vm._entry == 2014) {
+				vm.drawGraphic(32, 35);
+			}
+			if (anim == 24)
+				vm.drawBrian();
+			else
+				vm.drawActor();
+		}
+	}
+	if (vm._position.y < 550)
+		vm.drawGraphic(5);
+	vm.drawGraphic(4, 0, 25 - vm._camera.x / 4);
+}
+
+void Scene2010::startAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 16 && vm._animationFrame < 15)
+		vm.startFootprints(18, 60);
+	else if (vm._animation == 24 && vm._animationFrame == 13)
+		vm.startFootprints(26, 80, 0, 199);
+}
+
+uint Scene2010::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 24)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene2010::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{16, 3, -1, 0, {10, 27}},
+		{24, 3, -1, 0, {21, 204, 207, 219, 225, 230}},
+		{32, 3, 1100, 519, {12, 27, 70, 75, 79, 125, 179, 184}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	if (vm._animation == 24) {
+		if (first <= 195 && last >= 195)
+			vm.startFootprints(26, 80, 311, 411);
+		if (first <= 201 && last >= 201)
+			vm.startFootprints(22, 60);
+	}
+
+	static const AnimationCue cues[] = {
+		{14, 17, 30, 1}, {16, 15, 30, 1},
+		{32, 16, 30, 1}, {32, 99, 44, 1}, {32, 165, 45, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene2010::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return 317 + (p.y - 519) * 28 / 81;
+}
+
+const char *Scene2010::actionCaption(const RunawayEngine &, byte id, bool use) const {
+	if (!use && id >= 3 && id <= 5)
+		return "LOOK AT MOUNTAINSIDE";
+	if (!use && id == 6)
+		return "LOOK AT HOUSE ENTRANCE";
+	if (!use && id == 7)
+		return "LOOK AT PATH";
+	return nullptr;
+}
+
+bool Scene2010::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		vm.say(10, vm.flag(kAteSushi) ? 2 : vm.randomVariant(2));
@@ -138,193 +425,30 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene2010 = {
-	kSimonsHouse, 1924, 700, 36, {100, 0, 800, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterSimonsHouse(uint entry) {
-	switch (entry) {
-	case 2010:
-		_position = Common::Point(1108, 519);
-		_facing = 7;
-		movie(11);
-		effect(43);
-		animate(16, 12, 31);
-		setPosition(1108, 519, 7);
-		reply(3);
-		say(2);
-		reply(3, 1);
-		say(2, 1);
-		reply(90, 1);
-		startWalk(1108, 519, 5);
-		reply(0, 2, 29);
-		waitForWalk();
-		say(2, 2);
-		approach(370, 484, 5);
-		say(2, 5);
-		animate(24, 13, 26);
-		reply(0, 3, 29);
-		animate(24, 37, 129);
-		animate(24, 167, 167);
-		reply(0, 4, 29);
-		animate(24, 130, 166, true);
-		say(2, 3);
-		animate(24, 167, 167);
-		reply(0, 5, 29);
-		animate(24, 94, 94);
-		animate(24, 167, 167);
-		reply(0, 6, 29);
-		animate(24, 178, 264);
-		say(2, 4);
-		animate(24, 265, 273);
-		goTo(2061);
-		break;
-	case 2011:
-		_position = Common::Point(30, 560);
-		_facing = 3;
-		approach(205, 560, 3);
-		break;
-	case 2012:
-		_position = Common::Point(799, 644);
-		_facing = 1;
-		approach(900, 565, 1);
-		break;
-	case 2013:
-		_position = Common::Point(1890, 560);
-		_facing = 5;
-		approach(1750, 550, 5);
-		break;
-	case 2014:
-		_position = Common::Point(1108, 519);
-		_facing = 7;
-		effect(31);
-		say(30);
-		animate(32, 35, 54);
-		animate(32, 0, 28);
-		animate(32, 29, 85, true);
-		reply(3, 1);
-		reply(30, 2, 29);
-		animate(32, 96, 97);
-		animate(32, 98, 146, true);
-		reply(30, 3);
-		animate(32, 147, 178, true);
-		say(30, 4);
-		animate(32, 179, 188, true);
-		reply(30, 5, 29);
-		movie(10);
-		movie(26);
-		goTo(2200);
-		break;
-	}
+uint Scene2010::topicRow(const RunawayEngine &vm, const Topic &topic) const {
+	return !vm._page && !topic.slot ? 2 : 80;
 }
 
-void RunawayEngine::finishDoorbell() {
-	approach(_position.x, _position.y, 4);
-	say(11, 2 + randomVariant(2));
-}
-
-void RunawayEngine::advanceHouseCamera() {
-	// The camera sweeps the gate until Brian rings, then turns towards him.
-	const bool ringing = _animation == 6 || (_animation == 14 && _animationFrame >= 17) ||
-		(_animation == 16 && _animationFrame >= 15) ||
-		(_animation == 32 && _animationLast == 85 && _animationFrame >= 16);
-	if (ringing)
-		_npcHold = 1;
-	else if ((_entry == 2014 && _animation == 32 && _animationLast == 146) ||
-			(_entry != 2014 && !_dialogue && _commands.empty()))
-		_npcHold = 0;
-
-	if (_npcHold) {
-		if (_npcFrame == 51)
-			_audio.playEffect(32);
-		if (_npcFrame < 73)
-			++_npcFrame;
-	} else {
-		if (_npcFrame >= 43)
-			_npcDirection = -1;
-		else if (!_npcFrame)
-			_npcDirection = 1;
-		if (_npcFrame == 40 && _npcDirection < 0)
-			_audio.playEffect(31);
-		_npcFrame += _npcDirection;
-	}
-}
-
-void RunawayEngine::drawSimonsHouse() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const bool departure = _entry == 2014 && anim == 32;
-	// Joshua turns first. His walk restarts at frame 0 and skips the mouth poses at 86-95.
-	uint time = 0;
-	if (departure) {
-		if (_animationLast == 54)
-			time = frame - 34;
-		else
-			time = frame < 86 ? frame + 21 : frame + 11;
-	}
-	if (time < 53)
-		drawGraphic(8);
+void Scene2010::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(!vm._page && !topic.slot ? 2 : 80, topic.question);
+	if (topic.question != 7)
+		vm.reply(!vm._page ? 3 : 90, topic.answer);
+	vm._page = topic.next;
+	if (vm._page != 255)
+		vm.converse(255);
 	else
-		drawGraphic(34, time > 160 ? time - 160 : 0);
+		finishDoorbell(vm);
+}
 
-	// Brian holds his hand still while the doorbell completes its own movement.
-	int bell = 0;
-	if (departure)
-		bell = 12 - ABS((int)time - 48);
-	else if (anim == 6)
-		bell = frame;
-	else if (anim == 14)
-		bell = frame <= 21 ? (int)frame - 17 : 33 - (int)frame;
-	else if (anim == 16 && _entry == 2010)
-		bell = 12 - ABS((int)frame - 27);
-	else if (anim == 16)
-		bell = frame <= 18 ? (int)frame - 15 : 30 - (int)frame;
-	drawGraphic(6, MAX(0, bell));
-	drawGraphic(_roomTime / 80 % 10 < 3 ? 10 : 12, _npcFrame);
-	if (departure) {
-		if (time < 53)
-			drawGraphic(16, time > 21 ? time - 21 : 0);
-		else
-			drawGraphic(30, time < 156 ? CLIP<int>((int)time - 121, 0, 14) : time - 141);
-		drawGraphic(32, frame == 85 && _speechColor == 29 && _speechIndex >= 0 ?
-			85 + _audio.mouth(_system->getMillis() - _speechStart) : frame);
-	} else if (anim == 6) {
-		if (_position.x < 991)
-			drawGraphic(14, 21);
-		else
-			drawGraphic(16, 18);
-	} else {
-		if (_entry == 2010 && anim == 24 && frame >= 178) {
-			// Both actors walk away in sync. Brian pauses for his last line.
-			uint brian = frame <= 189 ? 0 : MIN<uint>(68, frame - 189);
-			if (frame >= 265)
-				brian = frame - 161;
-			else if (frame == 264 && _speechIndex >= 0)
-				brian += _audio.mouth(_system->getMillis() - _speechStart);
-			drawGraphic(20, brian);
-			drawGraphic(24, frame);
-		} else {
-			if (_entry == 2010) {
-				uint joshua = anim == 24 ? frame : (_roomTime / 80) % 13;
-				if (_speechIndex >= 0 && _npcSpeaking && _speechColor == 29)
-					joshua = (joshua == 167 ? 167 : 26) + _audio.mouth(_system->getMillis() - _speechStart);
-				drawGraphic(24, joshua);
-			} else if (_entry == 2014) {
-				drawGraphic(32, 35);
-			}
-			if (anim == 24)
-				drawBrian();
-			else
-				drawActor();
-		}
-	}
-	if (_position.y < 550)
-		drawGraphic(5);
-	drawGraphic(4, 0, 25 - _camera.x / 4);
+void Scene2010::cancelDialogue(RunawayEngine &vm) const {
+	vm.say(80, 7);
+	vm.reply(90);
+	finishDoorbell(vm);
+}
+
+void Scene2010::finishDoorbell(RunawayEngine &vm) {
+	vm.approach(vm._position.x, vm._position.y, 4);
+	vm.say(11, 2 + vm.randomVariant(2));
 }
 
 #ifdef USE_BINK

@@ -19,10 +19,30 @@
  *
  */
 
+#include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene7040 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void updateAmbient(RunawayEngine &vm, uint elapsed) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override { return 88; }
+	bool canWalkInRoom(const RunawayEngine &vm) const override;
+	void faceHotspot(RunawayEngine &vm, byte id) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -46,7 +66,163 @@ const ItemAction kItems[] = {
 	{kWhip, 11, 323, nullptr},
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kLowerPlatform = {"CONTROL PANEL", {690, 517}, {708, 506}, 301, 302, 0, 1, 1, 4, "LOWER PLATFORM"};
+static const Hotspot kEnterStatueMouth = {"MOUTH", {463, 517}, {463, 429}, 303, 305, 0, 1, 4, 4, "GO INTO THE MOUTH"};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kAnimation}
+};
+
+static const Scene7040 kStatueHeadScene;
+
+const Room kScene7040 = {
+	kStatueHead, 1024, 600, 11, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kStatueHeadScene
+};
+
+void Scene7040::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 7043) {
+		vm.setPosition(505, 402, 5);
+		const byte visits = vm.flag(kOverheardTarantula);
+		switch (visits == 3 && vm.randomVariant(2) ? 1 + vm.randomVariant(2) : visits) {
+		case 0:
+			vm.reply(0, 1, 28);
+			vm.reply(0, 2, 36);
+			vm.reply(0, 3, 36);
+			vm.say(0, 4);
+			break;
+		case 1:
+			vm.reply(0, 5, 36);
+			vm.reply(0, 6, 28);
+			vm.reply(0, 7, 36);
+			break;
+		case 2:
+			vm.reply(0, 8, 28);
+			vm.reply(0, 9, 28);
+			vm.reply(0, 10, 36);
+			break;
+		default:
+			vm.say(0, 11);
+			return;
+		}
+		if (visits < 3)
+			vm.setFlag(kOverheardTarantula, visits + 1);
+	} else if (entry == 7042) {
+		vm.setPosition(463, 517, 5);
+		vm.animate(7, 0, 39);
+	} else {
+		if (entry == 7040)
+			vm.movie(421);
+		vm.setPosition(690, 517, 1);
+		if (!vm.flag(kVisitedHead))
+			vm.say(0);
+		vm.setFlag(kVisitedHead);
+	}
+}
+
+void Scene7040::updateAmbient(RunawayEngine &vm, uint elapsed) const {
+	if (vm._inventory || vm._roomTime % 1000 >= elapsed)
+		return;
+	if (!vm.randomVariant(5))
+		vm.setFlag(kClimbEarring, !vm.flag(kClimbEarring));
+	if (vm._backgroundLine < 0 && vm.flag(kRaisedCatwalk) &&
+			!vm._animation && vm._commands.empty() && vm._speechIndex < 0 && !vm.randomVariant(5)) {
+		static const uint32 lines[] = {70400030, 70400070, 70400090, 70421000, 70421010, 70421020, 70421030, 70421040};
+		vm.startBackgroundDialogue(lines[vm.randomVariant(ARRAYSIZE(lines))], 36);
+	}
+}
+
+void Scene7040::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	if (!light)
+		return;
+	params.light[0] = params.light[2] = 70;
+	params.light[1] = 60;
+	params.shadowStrength = 0;
+}
+
+void Scene7040::draw(RunawayEngine &vm) const {
+	if (vm.flag(kRaisedCatwalk)) {
+		const uint mouth = vm._speechIndex >= 0 && !vm._npcSpeaking ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+		vm.drawGraphic(9, vm._animation ? vm._animationFrame : vm._npcFrame + mouth);
+	} else {
+		vm.drawActor();
+		vm.drawGraphic(4);
+	}
+}
+
+void Scene7040::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{5, 1, 463, 100, {7, 14, 24, 29, 41, 47}},
+		{7, 1, 463, 800, {5, 10, 13}},
+		{7, 12, 463, 100, {30, 33}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+}
+
+bool Scene7040::canWalkInRoom(const RunawayEngine &vm) const {
+	return !vm.flag(kRaisedCatwalk);
+}
+
+void Scene7040::faceHotspot(RunawayEngine &vm, byte id) const {
+	// Only Brian's head is visible when the catwalk is raised.
+	const uint target = id == 8 || id == 10 ? 16 : id == 1 || id == 9 || id == 11 ? 35 : 0;
+	if (target == vm._npcFrame)
+		return;
+	if (!vm._npcFrame || !target) {
+		if (target == 16 || vm._npcFrame == 16)
+			vm.animate(9, target ? 11 : 15, target ? 15 : 11);
+		else
+			vm.animate(9, target ? 51 : 46, target ? 46 : 51);
+	} else {
+		vm.animate(9, target == 35 ? 27 : 34, target == 35 ? 34 : 27);
+	}
+	vm._npcFrame = target;
+}
+
+const Hotspot *Scene7040::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 1 && vm.flag(kReturnedFromHead) && !vm.flag(kRaisedCatwalk))
+		return &kLowerPlatform;
+	if (id == 2 && vm.flag(kEnteredMouth))
+		return &kEnterStatueMouth;
+	return RunawayScene::hotspot(vm, id);
+}
+
+Common::U32String Scene7040::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 7 && vm.flag(kSawCrown))
+		return vm._strings.translate("CROWN");
+	if ((id == 8 || id == 9) && vm.flag(kSawEar))
+		return vm._strings.translate("EAR-HORN");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene7040::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (vm.flag(kRaisedCatwalk) ? (id >= 4 && id <= 7) : id == 12)
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene7040::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 1 && !vm.flag(kRaisedCatwalk) && vm.flag(kReturnedFromHead)) || (id == 2 && vm.flag(kEnteredMouth));
+}
+
+const char *Scene7040::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 3 && !use)
+		return "LOOK DOWN";
+	if ((id == 10 || id == 11) && use)
+		return vm.flag(kClimbEarring) ? "CLIMB TO THE EARRING" : "SWING ON THE EARRING";
+	if (id == 7 && vm.flag(kSawCrown))
+		return use ? "CLIMB TO THE CROWN" : "LOOK AT CROWN";
+	if ((id == 8 || id == 9) && vm.flag(kSawEar))
+		return use ? "CLIMB TO THE EAR-HORN" : "LOOK AT EAR-HORN";
+	return nullptr;
+}
+
+bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 	const bool raised = vm.flag(kRaisedCatwalk);
 	switch (action) {
 	case 301:
@@ -171,83 +347,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene7040 = {
-	kStatueHead, 1024, 600, 11, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	nullptr, 0, performAction
-};
-
-const Hotspot kLowerPlatform = {"CONTROL PANEL", {690, 517}, {708, 506}, 301, 302, 0, 1, 1, 4, "LOWER PLATFORM"};
-const Hotspot kEnterStatueMouth = {"MOUTH", {463, 517}, {463, 429}, 303, 305, 0, 1, 4, 4, "GO INTO THE MOUTH"};
-
-void RunawayEngine::enterStatueHead(uint entry) {
-	if (entry == 7043) {
-		setPosition(505, 402, 5);
-		const byte visits = flag(kOverheardTarantula);
-		switch (visits == 3 && randomVariant(2) ? 1 + randomVariant(2) : visits) {
-		case 0:
-			reply(0, 1, 28);
-			reply(0, 2, 36);
-			reply(0, 3, 36);
-			say(0, 4);
-			break;
-		case 1:
-			reply(0, 5, 36);
-			reply(0, 6, 28);
-			reply(0, 7, 36);
-			break;
-		case 2:
-			reply(0, 8, 28);
-			reply(0, 9, 28);
-			reply(0, 10, 36);
-			break;
-		default:
-			say(0, 11);
-			return;
-		}
-		if (visits < 3)
-			setFlag(kOverheardTarantula, visits + 1);
-	} else if (entry == 7042) {
-		setPosition(463, 517, 5);
-		animate(7, 0, 39);
-	} else {
-		if (entry == 7040)
-			movie(421);
-		setPosition(690, 517, 1);
-		if (!flag(kVisitedHead))
-			say(0);
-		setFlag(kVisitedHead);
-	}
-}
-
-void RunawayEngine::faceStatueHotspot(byte id) {
-	// Only Brian's head is visible when the catwalk is raised.
-	const uint target = id == 8 || id == 10 ? 16 : id == 1 || id == 9 || id == 11 ? 35 : 0;
-	if (target == _npcFrame)
-		return;
-	if (!_npcFrame || !target) {
-		if (target == 16 || _npcFrame == 16)
-			animate(9, target ? 11 : 15, target ? 15 : 11);
-		else
-			animate(9, target ? 51 : 46, target ? 46 : 51);
-	} else {
-		animate(9, target == 35 ? 27 : 34, target == 35 ? 34 : 27);
-	}
-	_npcFrame = target;
-}
-
-void RunawayEngine::drawStatueHead() {
-	if (flag(kRaisedCatwalk)) {
-		const uint mouth = _speechIndex >= 0 && !_npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		drawGraphic(9, _animation ? _animationFrame : _npcFrame + mouth);
-	} else {
-		drawActor();
-		drawGraphic(4);
-	}
 }
 
 } // End of namespace Runaway2

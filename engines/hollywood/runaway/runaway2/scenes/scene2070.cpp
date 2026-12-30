@@ -24,8 +24,32 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-const Hotspot kDemoBleach = {"BOTTLE", {579, 533}, {580, 500}, 353, 354, 1, 0, 1, 2, nullptr};
-const Hotspot kDemoSaw = {"CHAINSAW", {693, 561}, {730, 535}, 351, 352, 0, 1, 1, 2, nullptr};
+class Scene2070 final : public RunawayScene {
+public:
+	bool loadExtraGraphics(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void onFlagChange(RunawayEngine &vm, Flag id) const override;
+	void advance(RunawayEngine &vm) const override;
+	int speechPose(uint animation, uint frame) const override;
+	void draw(RunawayEngine &vm) const override;
+	void startAnimation(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+
+private:
+	static void drawTruck(RunawayEngine &vm, uint animation);
+};
+
+static const Hotspot kDemoBleach = {"BOTTLE", {579, 533}, {580, 500}, 353, 354, 1, 0, 1, 2, nullptr};
+static const Hotspot kDemoSaw = {"CHAINSAW", {693, 561}, {730, 535}, 351, 352, 0, 1, 1, 2, nullptr};
 
 namespace {
 
@@ -147,7 +171,296 @@ void startTruck(RunawayEngine &vm) {
 	}
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kAnimation}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kMask}, {11, RoomGraphic::kMask}, {14, RoomGraphic::kAnimation}, {24, RoomGraphic::kMask},
+	{28, RoomGraphic::kMask}, {34, RoomGraphic::kMask}, {39, RoomGraphic::kPatch}, {40, RoomGraphic::kPatch},
+	{41, RoomGraphic::kPatch}, {42, RoomGraphic::kPatch}, {43, RoomGraphic::kMask},
+	{48, RoomGraphic::kPackedAnimation}, {49, RoomGraphic::kPackedAnimation}
+};
+
+static const Scene2070 kOutsideScene;
+
+const Room kScene2070 = {
+	kOutside, 1838, 620, 58, {10, 10, 714, 10},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kOutsideScene
+};
+
+const Room kDemoOutside = {
+	kOutside, 1838, 620, 53, {10, 10, 714, 10},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kOutsideScene
+};
+
+bool Scene2070::loadExtraGraphics(RunawayEngine &vm) const {
+	static const SceneGraphic truck[] = {
+		{12, RoomGraphic::kAnimation}, {16, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation},
+		{20, RoomGraphic::kAnimation}, {29, RoomGraphic::kAnimation}, {31, RoomGraphic::kAnimation},
+		{33, RoomGraphic::kMask}, {44, RoomGraphic::kPackedAnimation}, {45, RoomGraphic::kPackedAnimation},
+		{46, RoomGraphic::kPackedAnimation}, {47, RoomGraphic::kPackedAnimation}, {50, RoomGraphic::kPackedAnimation},
+		{51, RoomGraphic::kPackedAnimation}, {52, RoomGraphic::kPackedAnimation}, {53, RoomGraphic::kPackedAnimation},
+		{54, RoomGraphic::kPackedAnimation}, {55, RoomGraphic::kPackedAnimation}, {56, RoomGraphic::kPackedAnimation},
+		{57, RoomGraphic::kPackedAnimation}
+	};
+
+	// The mask behind the pickup reads the moose from the background.
+	if (vm.flag(kCutHead))
+		vm._graphics[39].draw(vm._background, Common::Point());
+	return vm._demo ? vm._graphics[38].load(vm._archive, 38, RoomGraphic::kPatch) : vm.loadBanks(truck, ARRAYSIZE(truck));
+}
+
+void Scene2070::enter(RunawayEngine &vm, uint entry) const {
+	switch (entry) {
+	case 2070:
+		vm._position = vm._demo ? Common::Point(600, 568) : Common::Point(1490, 470);
+		vm._facing = vm._demo ? 1 : 5;
+		break;
+	case 2071:
+		vm._position = Common::Point(585, 609);
+		vm._facing = 1;
+		if (vm._demo && !vm.flag(kBearGone))
+			vm.setFlag(kWazowskiAway, 0);
+		vm.approach(640, 570, 1);
+		break;
+	case 2072: case 2073: case 2074:
+		if (!vm._demo && entry == 2072) {
+			vm._position = Common::Point(221, 494);
+			vm._facing = 7;
+			vm.animate(37, 0, 36);
+			break;
+		}
+		vm._position = Common::Point(640, 524);
+		vm._facing = 5;
+		vm.effect(95);
+		vm.animate(25, 0, 31);
+		if (entry == 2074) {
+			vm.setPosition(640, 524, 5);
+			vm.say(0);
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
+			vm.say(0, 1);
+			vm.approach(590, 540, 5);
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
+			vm.say(0, 2);
+		}
+		break;
+	case 2075:
+		vm._position = Common::Point(1217, 522);
+		vm._facing = 1;
+		vm._overlayFrame = 33;
+		vm.say(6, 8);
+		vm.animate(56, 0, 80);
+		vm.movie(25);
+		vm.setPosition(1217, 522, 5);
+		vm.say(6, 9);
+		vm.delay(1000);
+		vm.say(6, 10);
+		vm.approach(550, 600, 0xff);
+		vm.delay(2500);
+		vm.say(6, 11);
+		vm.goTo(2092);
+		break;
+	}
+}
+
+void Scene2070::onFlagChange(RunawayEngine &vm, Flag id) const {
+	if (id == kCutHead)
+		vm._graphics[39].draw(vm._background, Common::Point());
+}
+
+void Scene2070::advance(RunawayEngine &vm) const {
+	if (vm._overlayFrame && ++vm._overlayFrame >= 40)
+		vm._overlayFrame = 33;
+}
+
+int Scene2070::speechPose(uint animation, uint frame) const {
+	if (animation == 18 && frame == 53)
+		return 54;
+	if (animation == 48 && frame == 64)
+		return frame;
+	return -1;
+}
+
+void Scene2070::draw(RunawayEngine &vm) const {
+	const uint tick = vm._roomTime / 80;
+	const uint animation = vm._animation ? vm._animation : vm._heldAnimation;
+	const bool roomAnimation = animation && animation != RunawayEngine::kReachAnimation;
+	const bool behindTruck = vm._position.y < (roomAnimation ? 470 : 471);
+	const bool usingDoor = !vm._demo && (animation == 16 || animation == 18);
+	if (behindTruck && !roomAnimation) {
+		// The moose mask also restores the bare truck beneath the hood and winch.
+		vm.drawActor();
+		vm.drawGraphic(vm.flag(kCutHead) ? 43 : 34);
+	}
+	vm.drawGraphic(6, tick);
+	vm.drawGraphic(4, tick);
+	if (vm._animation == 22)
+		vm.drawGraphic(8, CLIP<int>(vm._animationFrame - 8, 0, 26));
+	else if (vm._animation == 25)
+		vm.drawGraphic(8, MAX<int>(0, 26 - vm._animationFrame));
+	else
+		vm.drawGraphic(8);
+	if (vm._demo && vm.flag(kTookSaw)) vm.drawGraphic(38);
+	if (vm.flag(vm._demo ? kTookBleach : kTookGasTank)) vm.drawGraphic(42);
+	if (!vm._demo)
+		drawTruck(vm, animation);
+	uint doorFrame = 0;
+	if (usingDoor) {
+		const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+		vm.drawActor();
+		vm.drawGraphic(33);
+		doorFrame = animation == 18 ? frame + 1 : 69 + frame;
+	} else if (behindTruck && roomAnimation) {
+		// The chainsaw cels include the moose. Only the truck is in front of them.
+		vm.drawActor();
+		vm.drawGraphic(11);
+	}
+	vm.drawGraphic(14, doorFrame);
+	vm.drawGraphic(28);
+	if (!behindTruck && !usingDoor && animation != 56)
+		vm.drawActor();
+	if (vm._position.y < 550) vm.drawGraphic(10);
+	if (vm._position.x < 641 && vm._position.y < 526) vm.drawGraphic(24);
+	vm.drawGraphic(40, 0, -25 - vm._camera.x / 2);
+	vm.drawGraphic(41, 0, 140 - vm._camera.x / 5);
+}
+
+void Scene2070::startAnimation(RunawayEngine &vm) const {
+	if (!vm._demo && vm._animation == 18 && vm._animationFrame == 0)
+		vm.startFootprints(29, 60);
+	else if (!vm._demo && vm._animation == 16)
+		vm.startFootprints(31, 60);
+	else if (vm._animation == 18 && vm.flag(kFixedTruck) && vm._animationFrame == 67)
+		vm._overlayFrame = 1;
+}
+
+void Scene2070::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{48, 2, -1, 0, {10, 22, 29}},
+		{49, 3, -1, 0, {23}},
+		{56, 3, -1, 0, {25, 33, 40}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	if (vm._demo)
+		return;
+
+	if (vm._animation == 56 && first <= 16 && last >= 16)
+		vm._audio.playEffect(158);
+	if (vm._animation == 56 && last == 80)
+		vm._overlay = 40;
+	if (vm._animation == 52) {
+		static const AnimationCue pull[] = {{52, 16, 155, 1}, {52, 18, 155, 1}};
+		static const AnimationCue tow[] = {
+			{52, 14, 157, 1}, {52, 22, 159, 1},
+			{52, 76, 156, 1}
+		};
+		if (vm._overlayFrame) {
+			static const FootstepCue towSteps[] = {
+				{52, 3, -1, 0, {33, 39, 45, 55, 64, 87, 92}},
+				{52, 1, -1, 0, {71, 78}}
+			};
+			vm.playFootstepCues(towSteps, ARRAYSIZE(towSteps), first, last);
+			vm.playAnimationCues(tow, ARRAYSIZE(tow), first, last);
+		} else {
+			vm.playAnimationCues(pull, ARRAYSIZE(pull), first, last);
+		}
+	}
+
+	static const AnimationCue cues[] = {
+		{18, 9, 90, 1}, {18, 52, 91, 1},
+		{16, 0, 92, 1}, {16, 30, 93, 1},
+		{20, 15, 106, 1}, {20, 112, 100, 1},
+		{45, 8, 101, 1}, {46, 26, 103, 1}, {47, 25, 102, 1},
+		{56, 16, 155, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene2070::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.y < 475 && p.x < 360)
+		return 85 + (p.y - 408) * 83 / 67;
+	if (p.y < 522 && p.x < 308)
+		return 168 + (p.y - 475) * 12 / 35;
+	if (p.y < 522 && p.x < 420)
+		return p.y - 307;
+	if (p.y < 509)
+		return 203 + (p.y - 496) * 4 / 13;
+	if (p.y < 522)
+		return 207 + (p.y - 509) * 8 / 13;
+	return 215 + (p.y - 522) * 31 / 72;
+}
+
+void Scene2070::adjustApproach(const RunawayEngine &vm, byte, uint action, HotspotApproach &walk) const {
+	if ((action == 308 && !vm.flag(kMetWazowski)) || (action == 310 && !vm.flag(kSeenLake)))
+		walk.mode = 0;
+}
+
+const Hotspot *Scene2070::hotspot(const RunawayEngine &vm, byte id) const {
+	if (vm._demo && id == 8)
+		return &kDemoBleach;
+	if (vm._demo && id == 9)
+		return &kDemoSaw;
+	return RunawayScene::hotspot(vm, id);
+}
+
+Common::U32String Scene2070::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (vm._demo && id == 8 && vm.flag(kSawBleach))
+		id = 17;
+	else if (id == 6 && vm.flag(kCutHead))
+		id = 16;
+	else if (id == 7 && vm.flag(kCheckedWire))
+		id = 14;
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene2070::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 16) return vm.flag(kCutHead) ? 0 : 6;
+	if (vm._demo) {
+		if (id == 2 || id == 5) return 0;
+		if (id == 9 && vm.flag(kTookSaw)) return 11;
+		if (id == 8 && vm.flag(kTookBleach)) return 0;
+	} else {
+		if (id == 8 && vm.flag(kTookGasTank)) return 0;
+		if (id == 5 && !vm.flag(kAteSushi)) return 0;
+		if (vm.flag(kHoodOpen)) {
+			if (id == 2) return 0;
+			if (id == 14 || id == 15 || id == 17) return 2;
+			if (id == 18) return 10;
+		} else {
+			if (id == 2 || id == 9 || id == 14 || id == 18) return vm.flag(kTriedTruck) ? 2 : 10;
+			if (id == 15) return 0;
+			if (id == 17) return 10;
+		}
+	}
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene2070::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return id == 1 || (id == 4 && vm.flag(kMetWazowski)) || id == 5;
+}
+
+const char *Scene2070::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 2 && vm.flag(kHoodOpen))
+		return "TAKE AWAY HOCKEY STICK";
+	if (use && id == 7 && vm.flag(kCheckedWire))
+		return "START RUNNING THE WINCH";
+	return nullptr;
+}
+
+const char *Scene2070::itemCaption(const RunawayEngine &vm, byte id) const {
+
+	if (id == 6 && (vm._selected == kChainsaw || vm._selected == kKnife) &&
+			vm.flag(kNeedDisguise) && !vm.flag(kCutHead))
+		return "CUT MOOSE HEAD WITH #";
+	return nullptr;
+}
+
+bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		if (vm.isDemo())
@@ -459,27 +772,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene2070 = {
-	kOutside, 1838, 620, 58, {10, 10, 714, 10},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-const Room kDemoOutside = {
-	kOutside, 1838, 620, 53, {10, 10, 714, 10},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::drawTruck(uint animation) {
-	const uint frame = _animation ? _animationFrame : _heldFrame;
+void Scene2070::drawTruck(RunawayEngine &vm, uint animation) {
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
 	// Frame zero shows the engine at rest.
-	drawGraphic(44, _overlayFrame);
+	vm.drawGraphic(44, vm._overlayFrame);
 	// The hood pauses while Brian changes his grip. Its cels are in a
 	// separate bank shared by the three attempts to open or close it.
-	uint hood = flag(kHoodOpen) ? 49 : 0;
+	uint hood = vm.flag(kHoodOpen) ? 49 : 0;
 	if (animation == 20) {
 		if (frame < 13 || frame >= 115)
 			hood = 0;
@@ -502,21 +801,21 @@ void RunawayEngine::drawTruck(uint animation) {
 		else
 			hood = frame < 54 ? frame + 18 : 0;
 	}
-	drawGraphic(12, hood);
+	vm.drawGraphic(12, hood);
 	if (animation == 52) {
 		// Brian can still test the winch after repairing the engine, until he starts it.
-		if (_overlayFrame)
-			drawGraphic(53, frame);
+		if (vm._overlayFrame)
+			vm.drawGraphic(53, frame);
 		else
-			drawGraphic(51, frame < 93 ? frame : frame - 67);
-	} else if (animation == 56 || _entry == 2075) {
-		const uint winch = animation == 56 ? frame : _overlay;
-		drawGraphic(56, winch);
-		drawGraphic(57, winch);
+			vm.drawGraphic(51, frame < 93 ? frame : frame - 67);
+	} else if (animation == 56 || vm._entry == 2075) {
+		const uint winch = animation == 56 ? frame : vm._overlay;
+		vm.drawGraphic(56, winch);
+		vm.drawGraphic(57, winch);
 		if (animation == 56)
-			drawGraphic(55, MIN<uint>(frame, 49));
+			vm.drawGraphic(55, MIN<uint>(frame, 49));
 	} else {
-		drawGraphic(51);
+		vm.drawGraphic(51);
 	}
 }
 

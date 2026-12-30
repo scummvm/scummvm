@@ -26,6 +26,36 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene5040 final : public RunawayScene {
+public:
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void update(RunawayEngine &vm, uint elapsed) const override;
+	void advance(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 2; }
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+
+private:
+	static void requestGrog(RunawayEngine &vm);
+	static void checkPirateTests(RunawayEngine &vm);
+	static void pirateCrossing(RunawayEngine &vm, const Topic &topic);
+	static void advanceOfficeCabinet(RunawayEngine &vm);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -203,7 +233,225 @@ void signCertificate(RunawayEngine &vm) {
 	}
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+// The boat carries two pirates out and one back. The slower passenger
+// determines the duration of a crossing. Times are in tenths of a day.
+static const byte kTravelTimes[] = {10, 50, 5, 25};
+static const byte kPairs[][2] = {{3, 2}, {2, 0}, {1, 3}, {3, 0}, {2, 1}, {0, 1}};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kAnimation}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kMask}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation}
+};
+
+static const Scene5040 kOfficeScene;
+
+const Room kScene5040 = {
+	kOffice, 1236, 600, 15, {0, 0, 212, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kOfficeScene
+};
+
+void Scene5040::init(RunawayEngine &vm, bool) const {
+	vm._offerGrog = vm.randomVariant(2);
+}
+
+void Scene5040::enter(RunawayEngine &vm, uint entry) const {
+	vm._facing = 7;
+	if (!vm.flag(kMetHound)) {
+		vm._npcFrame = 66;
+		vm._npcTalking = true;
+		vm._position = Common::Point(689, 426);
+		vm.say(80, 1);
+		vm.reply(90, 1);
+		vm.approach(540, 393, 7);
+		for (uint i = 2; i <= 4; ++i) {
+			vm.say(80, i);
+			vm.reply(90, i);
+		}
+		vm.setFlag(kMetHound);
+		vm.converse();
+	} else {
+		// On entry the original estimates the line every 38 ticks, but
+		// spreads the reading pose across the whole tune.
+		const uint frame = vm._audio.hummingPosition() / 80;
+		vm._npcHold = MIN(3U, frame / 38);
+		vm._npcFrame = vm._npcHold == 3 ? 0 : frame / 3;
+		vm._position = Common::Point(741, 418);
+		vm.approach(575, 415, 7);
+	}
+}
+
+void Scene5040::update(RunawayEngine &vm, uint elapsed) const {
+	if (vm._roomTime % 1000 >= elapsed)
+		return;
+	if (!vm.randomVariant(5))
+		vm._pirateActions.notice = vm.randomVariant(4);
+}
+
+void Scene5040::advance(RunawayEngine &vm) const {
+	advanceOfficeCabinet(vm);
+	if (vm._animation == 11 && vm._animationFrame >= 53 && vm._animationFrame < 143)
+		vm._npcTalking = true;
+	if (vm._npcTalking) {
+		vm._audio.fadeHumming(100);
+		if (vm._npcFrame < 41)
+			vm._npcFrame = 41;
+		else if (vm._npcFrame < 66)
+			++vm._npcFrame;
+		vm._npcHold = 0;
+		vm._npcDirection = 1;
+	} else if (vm._npcFrame >= 41) {
+		vm._npcFrame = vm._npcFrame == 41 ? 0 : vm._npcFrame - 1;
+	} else {
+		// He reads three lines before turning the page.
+		if (!vm._npcHold && !vm._audio.humming())
+			vm.playHoundTune();
+		if (vm._npcHold == 3) {
+			if (vm._npcFrame == 7)
+				vm._npcDirection = -1;
+			vm._npcFrame += vm._npcDirection;
+			if (!vm._npcFrame) {
+				vm._npcHold = 0;
+				vm._npcDirection = 1;
+			}
+		} else if (++vm._npcFrame == 40) {
+			vm._npcFrame = 0;
+			++vm._npcHold;
+		}
+	}
+}
+
+void Scene5040::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	if (light)
+		memset(params.light, 70, 3);
+}
+
+void Scene5040::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const byte mouth = vm._npcSpeaking && vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	uint hound = vm._npcFrame == 66 ? 66 + mouth : vm._npcFrame;
+	uint prop = 0;
+	if (anim == 4) {
+		hound = frame;
+		if (frame < 92)
+			prop = 1;
+		else if (frame >= 181 && frame < 198)
+			prop = 2;
+		else if (frame >= 215 && frame <= 220)
+			prop = 4;
+		else if (frame == 378)
+			prop = 3;
+		if (frame == 220)
+			hound += mouth;
+		else if (frame == 254 && vm._npcSpeaking)
+			hound = 403 + mouth;
+		else if (frame == 378 || frame == 402)
+			hound = 66 + mouth;
+	} else if (anim == 11) {
+		if (frame >= 14 && frame <= 24)
+			prop = 1;
+		else if (frame >= 76 && frame <= 80)
+			prop = 4;
+		else if (frame >= 96 && frame <= 104)
+			prop = 2;
+		else if (frame >= 116 && frame <= 121)
+			hound = MIN<uint>(384, 380 + frame - 116) + mouth;
+	}
+	if (anim == RunawayEngine::kReachAnimation && vm.flag(kPassedTests) && !vm.flag(kSignedCertificate))
+		prop = 3;
+	vm.drawGraphic(4, hound);
+	vm.drawGraphic(13, prop);
+	// Brian continues to hold up the dog while Hound shields his eyes.
+	if ((anim == 11 && frame == 121) || (anim == 4 && frame >= 394))
+		vm.drawGraphic(11, 122 + ((vm._system->getMillis() - vm._animationTick) / 60) % 21);
+	else if (anim == 4 && frame >= 77 && frame <= 172)
+		vm.drawGraphic(11, 24);
+	else if (anim == 8 && !vm._animation && frame == 25)
+		vm.drawGraphic(8, vm._overlayFrame);
+	else if (anim == 4 || (anim == 11 && !vm._animation))
+		vm.drawBrian();
+	else
+		vm.drawActor();
+	if (vm._position.y < 366 && anim != 8)
+		vm.drawGraphic(10);
+	vm.drawGraphic(6, anim == 8 ? 1 : 0);
+	if (anim == 4 && frame >= 270 && frame <= 290)
+		dimRunawayViewport(vm._screen, 290 - frame, 20);
+	else if (anim == 4 && frame >= 291 && frame < 311)
+		dimRunawayViewport(vm._screen, frame - 291, 20);
+}
+
+uint Scene5040::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 4)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene5040::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	// Hound keeps signing as each shot fades to black. Brian's interjections
+	// play in the dark until the next shot starts.
+	if (vm._animation == 4) {
+		if (!vm._roomFadeIn && (first == 255 || first == 291))
+			vm.startRoomFade(500, true);
+		if (first <= 271 && last >= 271)
+			vm.startRoomFade(1500, false);
+	}
+
+	static const AnimationCue cues[] = {
+		{4, 100, 93, 1}, {4, 122, 94, 1}, {4, 125, 95, 1},
+		{4, 142, 94, 1}, {4, 321, 91, 1}, {4, 342, 90, 1},
+		{4, 363, 92, 1}, {8, 5, 161, 1}, {8, 61, 162, 1},
+		{8, 69, 92, 1}, {11, 14, 96, 1}, {11, 95, 92, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+bool Scene5040::turnToSpeak(RunawayEngine &vm) const {
+	vm._npcTalking = true;
+	return vm._npcFrame == 66;
+}
+
+int Scene5040::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.y < 393)
+		return 309 + (MAX<int>(339, p.y) - 339) * 72 / 54;
+	return 381 + (MIN<int>(409, p.y) - 393) * 45 / 16;
+}
+
+Common::U32String Scene5040::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 7 && vm.flag(kSawCabinet)) {
+		return vm._strings.translate("USELESS JUNK CABINET");
+	}
+	return RunawayScene::hotspotName(vm, id);
+}
+
+Combination Scene5040::itemAction(const RunawayEngine &vm, byte id) const {
+	const Combination result = RunawayScene::itemAction(vm, id);
+	if (result.action != 1 || result.caption)
+		return result;
+
+	if (id == 7 && vm.flag(kSawCabinet) && (vm._selected == kLetterOpener || vm._selected == kPaperweight)) {
+		return {vm.restoredAction(326), nullptr};
+	}
+	return result;
+}
+
+const char *Scene5040::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 3 && use && vm._pirateActions.notice)
+		return vm._pirateActions.notice == 1 ? "CORRECT SPELLING AND GRAMMAR MISTAKES ON ADVERTISEMENTS" : "WRITE AN ADVERTISEMENT";
+	return nullptr;
+}
+
+const char *Scene5040::itemCaption(const RunawayEngine &vm, byte id) const {
+	if (vm._selected == kGrog && id == 9 && vm.flag(kFullGrog))
+		return vm._offerGrog ? "INVITE @ TO SOME GROG" : "GIVE # TO @";
+	return nullptr;
+}
+
+bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: case 307: case 309: case 319: case 320: case 326:
 		vm.say(action - 300, vm.randomVariant(2));
@@ -300,7 +548,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reply(21, 2);
 		vm.animate(4, 181, 213);
 		vm.setFlag(kGaveIdol);
-		vm.checkPirateTests();
+		checkPirateTests(vm);
 		break;
 	case 322: signCertificate(vm); break;
 	case 323:
@@ -316,10 +564,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.reply(23, 4);
 			vm.animate(11, 143, 161);
 			vm.setFlag(kShowedDog);
-			vm.checkPirateTests();
+			checkPirateTests(vm);
 		}
 		break;
-	case 324: vm.requestGrog(); break;
+	case 324: requestGrog(vm); break;
 	case 325: case 327: case 328: case 329: case 330: case 331: case 332:
 		vm.say(action - 300);
 		break;
@@ -328,343 +576,243 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene5040 = {
-	kOffice, 1236, 600, 15, {0, 0, 212, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterOffice() {
-	_facing = 7;
-	if (!flag(kMetHound)) {
-		_npcFrame = 66;
-		_npcTalking = true;
-		_position = Common::Point(689, 426);
-		say(80, 1);
-		reply(90, 1);
-		approach(540, 393, 7);
-		for (uint i = 2; i <= 4; ++i) {
-			say(80, i);
-			reply(90, i);
-		}
-		setFlag(kMetHound);
-		converse();
-	} else {
-		// On entry the original estimates the line every 38 ticks, but
-		// spreads the reading pose across the whole tune.
-		const uint frame = _audio.hummingPosition() / 80;
-		_npcHold = MIN(3U, frame / 38);
-		_npcFrame = _npcHold == 3 ? 0 : frame / 3;
-		_position = Common::Point(741, 418);
-		approach(575, 415, 7);
-	}
+byte Scene5040::replyColor(uint row) const {
+	return RunawayEngine::kHoundColor;
 }
 
-void RunawayEngine::requestGrog() {
-	setFlag(kNeedCertificate);
-	if (!flag(kSignedCertificate)) {
-		const uint request = flag(kAskedGrog) ? randomVariant(5) / 2 : 0;
-		if (request == 2) {
-			say(80, 22);
-			reply(90, 25);
-		} else {
-			say(24, request);
-			reply(24, request + 2);
-		}
-		if (!flag(kAskedGrog) || !randomVariant(4)) {
-			say(24, 4);
-			reply(24, 5);
-			say(24, 6);
-			reply(24, 7);
-		}
-		setFlag(kAskedGrog);
-	} else if (!flag(kFullGrog)) {
-		approach(540, 393, 7);
-		say(24, 8);
-		reply(24, 9);
-		animate(11, 1, 24);
-		animate(4, 77, 172);
-		animate(11, 25, 52);
-		reply(24, 10);
-		say(24, 11);
-		reply(24, 12);
-		changeFlag(kFullGrog);
-	} else {
-		if (_offerGrog) {
-			say(24, 13);
-		} else if (flag(kAskedGrog) < 2) {
-			say(24);
-			reply(24, 14);
-			reply(24, 15);
-			reply(24, 16);
-			setFlag(kAskedGrog, 2);
-		} else {
-			const uint request = randomVariant(5) / 2;
-			if (request == 2)
-				say(80, 22);
-			else
-				say(24, request);
-			reply(24, 14 + randomVariant(3));
-		}
-		_offerGrog = randomVariant(2);
+void Scene5040::beginDialogue(RunawayEngine &vm, uint) const {
+	vm._crossedPirates = vm._crossingTime = 0;
+	// Only the introductory conversation starts with Brian choosing a pirate name.
+	vm._askAboutSong = vm._restoredContent && vm._page == 0;
+	vm.enableQuestion(20, !vm.flag(kAskedDuties));
+	vm.enableQuestion(21, vm.flag(kAskedDuties));
+	vm.enableQuestion(22, vm.flag(kAskedDuties) && !vm.flag(kSignedCertificate));
+	vm.enableQuestion(26, vm.flag(kHeardRules) && !vm.flag(kPassedQuiz));
+	vm.enableQuestion(28, vm.flag(kHeardRules) && !vm.flag(kPassedQuiz));
+	vm.enableQuestion(35, !vm.flag(kHeardRules));
+	vm.enableQuestion(36, vm.flag(kPassedThirdQuestion) && !vm.flag(kPassedQuiz));
+	vm.enableQuestion(49, !vm.flag(kSignedCertificate));
+	vm.enableQuestion(50, vm.flag(kAskedTests) && !vm.flag(kSignedCertificate));
+	if (vm.flag(kAskedDuties) && vm.flag(kAskedTests) && !vm.flag(kSignedCertificate)) {
+		vm.setAnswer(22, 25);
+		vm.setAnswer(49, 25);
 	}
+	if (vm.flag(kStartedPirateQuiz)) {
+		vm.setAnswer(28, 29);
+		vm.setAnswer(76, 29);
+	}
+	if (vm.flag(kAskedGrogRules) && vm.randomVariant(2))
+		vm.setAnswer(46, 47);
 }
 
-void RunawayEngine::checkPirateTests() {
-	if (flag(kShowedDog) && flag(kGaveIdol) && flag(kPassedQuiz) && !flag(kPassedTests)) {
-		setFlag(kPassedTests);
-		approach(540, 393, 4);
-		say(33);
-		approach(540, 393, 7);
-		reply(33, 1);
-	}
-}
-
-// The boat carries two pirates out and one back. The slower passenger
-// determines the duration of a crossing. Times are in tenths of a day.
-static const byte kTravelTimes[] = {10, 50, 5, 25};
-static const byte kPairs[][2] = {{3, 2}, {2, 0}, {1, 3}, {3, 0}, {2, 1}, {0, 1}};
-
-void RunawayEngine::pirateCrossing(const Topic &topic) {
-	const bool outbound = _page == 70;
-	const bool firstPair = !_crossedPirates;
-	if (outbound) {
-		const byte *pair = kPairs[topic.slot];
-		_crossedPirates |= (1 << pair[0]) | (1 << pair[1]);
-		_crossingTime += MAX(kTravelTimes[pair[0]], kTravelTimes[pair[1]]);
-	} else {
-		_crossedPirates &= ~(1 << topic.slot);
-		_crossingTime += kTravelTimes[topic.slot];
-	}
-	reply(91, 57 + _crossingTime / 5);
-	if (_crossingTime >= 85) {
-		reply(91, _crossingTime == 85 ? 47 : 44);
-		_page = 10;
-		_crossedPirates = _crossingTime = 0;
-		for (uint i = 0; i < ARRAYSIZE(kPairs); ++i)
-			enableQuestion(130 + i);
-		enableQuestion(28);
-	} else if (!outbound && _crossingTime == 75 && _crossedPirates == 10) {
-		// With the two slow pirates at the port, the last pair can
-		// reach it in exactly one day.
-		reply(91, 48);
-		setFlag(kPassedQuiz);
-		checkPirateTests();
-		_page = 255;
-	} else if (outbound) {
-		reply(91, firstPair ? 36 : 46);
-		for (uint i = 0; i < ARRAYSIZE(kTravelTimes); ++i)
-			enableQuestion(140 + i, _crossedPirates & (1 << i));
-		_page = 80;
-	} else {
-		// After the first return just one pirate remains at the port.
-		const bool firstReturn = (_crossedPirates & (_crossedPirates - 1)) == 0;
-		reply(91, firstReturn ? 45 : 49);
-		for (uint i = 0; i < ARRAYSIZE(kPairs); ++i) {
-			const byte mask = (1 << kPairs[i][0]) | (1 << kPairs[i][1]);
-			enableQuestion(130 + i, !(_crossedPirates & mask));
-		}
-		_page = 70;
-	}
-}
-
-void RunawayEngine::talkToHound(const Topic &topic) {
+void Scene5040::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
 	const uint q = topic.question;
-	say(80, q);
+	vm.say(80, q);
 	if (q == 37) {
-		reply(90, 37 + flag(kHoundGreeting));
-		if (_askAboutSong) {
-			reply(90, 41);
-			say(80, 41);
-			reply(90, 42);
-			say(80, 42);
+		vm.reply(90, 37 + vm.flag(kHoundGreeting));
+		if (vm._askAboutSong) {
+			vm.reply(90, 41);
+			vm.say(80, 41);
+			vm.reply(90, 42);
+			vm.say(80, 42);
 		}
-	} else if (_page == 70 && _crossedPirates)
-		reply(91, 43);
+	} else if (vm._page == 70 && vm._crossedPirates)
+		vm.reply(91, 43);
 	else if (topic.answer != 255)
-		reply(90, topic.answer);
-	if (_page == 70 || _page == 80) {
-		pirateCrossing(topic);
-	} else if (!_page) {
-		setFlag(kHoundGreeting, topic.slot);
-		reply(90, 11);
-		reply(90, 12 + topic.slot);
-		_page = 10;
+		vm.reply(90, topic.answer);
+	if (vm._page == 70 || vm._page == 80) {
+		pirateCrossing(vm, topic);
+	} else if (!vm._page) {
+		vm.setFlag(kHoundGreeting, topic.slot);
+		vm.reply(90, 11);
+		vm.reply(90, 12 + topic.slot);
+		vm._page = 10;
 	} else {
-		_page = topic.next;
+		vm._page = topic.next;
 		if (topic.next == 10 && q >= 100)
-			enableQuestion(28);
+			vm.enableQuestion(28);
 		switch (q) {
 		case 20:
-			setFlag(kAskedDuties);
-			enableQuestion(22);
+			vm.setFlag(kAskedDuties);
+			vm.enableQuestion(22);
 			break;
 		case 22: case 49:
-			setFlag(kNeedCertificate);
-			if (!flag(kAskedTests)) {
-				reply(90, 23);
-				say(80, 24);
-				reply(90, 24);
-				setFlag(kAskedTests);
+			vm.setFlag(kNeedCertificate);
+			if (!vm.flag(kAskedTests)) {
+				vm.reply(90, 23);
+				vm.say(80, 24);
+				vm.reply(90, 24);
+				vm.setFlag(kAskedTests);
 			}
-			enableQuestion(50);
+			vm.enableQuestion(50);
 			break;
 		case 26: case 50:
 			if (q == 50) {
-				reply(90, 51);
-				setFlag(kNeedCertificate);
-				setFlag(kHeardRules);
-				enableQuestion(26);
-				enableQuestion(28);
-				enableQuestion(78);
+				vm.reply(90, 51);
+				vm.setFlag(kNeedCertificate);
+				vm.setFlag(kHeardRules);
+				vm.enableQuestion(26);
+				vm.enableQuestion(28);
+				vm.enableQuestion(78);
 			} else {
-				enableQuestion(79);
+				vm.enableQuestion(79);
 			}
-			reply(90, 27);
+			vm.reply(90, 27);
 			break;
 		case 28: case 76:
-			setFlag(kStartedPirateQuiz);
-			_page = flag(kPassedThirdQuestion) ? 70 : flag(kPassedSecondQuestion) ? 60 : flag(kPassedFirstQuestion) ? 50 : 40;
-			reply(90, _page == 70 ? 34 : _page / 10 + 26);
+			vm.setFlag(kStartedPirateQuiz);
+			vm._page = vm.flag(kPassedThirdQuestion) ? 70 : vm.flag(kPassedSecondQuestion) ? 60 : vm.flag(kPassedFirstQuestion) ? 50 : 40;
+			vm.reply(90, vm._page == 70 ? 34 : vm._page / 10 + 26);
 			break;
 		case 46:
-			setFlag(kAskedGrogRules);
-			reply(90, 48);
+			vm.setFlag(kAskedGrogRules);
+			vm.reply(90, 48);
 			break;
-		case 65: reply(90, 66); break;
-		case 67: case 68: case 69: case 70: say(80, 72); break;
-		case 105: reply(90, 31); setFlag(kPassedFirstQuestion); break;
-		case 115: reply(90, 32); setFlag(kPassedSecondQuestion); break;
+		case 65: vm.reply(90, 66); break;
+		case 67: case 68: case 69: case 70: vm.say(80, 72); break;
+		case 105: vm.reply(90, 31); vm.setFlag(kPassedFirstQuestion); break;
+		case 115: vm.reply(90, 32); vm.setFlag(kPassedSecondQuestion); break;
 		case 125:
-			reply(91, 26);
-			say(81, 27);
-			reply(91, 27);
+			vm.reply(91, 26);
+			vm.say(81, 27);
+			vm.reply(91, 27);
 			for (uint i = 65; i <= 70; ++i)
-				reply(90, i);
-			reply(90, 34);
-			setFlag(kPassedThirdQuestion);
-			enableQuestion(36);
+				vm.reply(90, i);
+			vm.reply(90, 34);
+			vm.setFlag(kPassedThirdQuestion);
+			vm.enableQuestion(36);
 			break;
 		}
 	}
-	if (_page != 255)
-		converse(255);
+	if (vm._page != 255)
+		vm.converse(255);
 }
 
-void RunawayEngine::playHoundTune() {
-	// The first seven parts can also be heard from the passage. The eighth
-	// waits for Brian to enter the office. Later refrains never repeat in a row.
-	const uint part = flag(kHoundTune);
-	if (part < 7 || (part == 7 && _room->id == kOffice)) {
-		_audio.playHumming(20 + part);
-		setFlag(kHoundTune, part + 1);
-		setFlag(kHoundRefrain, 0);
-	} else {
-		const bool refrain = !flag(kHoundRefrain) && randomVariant(2);
-		_audio.playHumming(refrain ? 26 + randomVariant(3) : 20 + randomVariant(6));
-		setFlag(kHoundRefrain, refrain);
+void Scene5040::cancelDialogue(RunawayEngine &vm) const {
+	vm._askAboutSong = false;
+	if (!vm._page) {
+		const byte greeting = vm.randomVariant(4);
+		vm.setFlag(kHoundGreeting, greeting);
+		vm.say(80, greeting ? 12 + greeting : 10);
+		vm.reply(90, 10);
+		vm.reply(90, 11);
+		vm.reply(90, 12 + greeting);
 	}
+	vm.farewell(37);
 }
 
-void RunawayEngine::advanceOfficeCabinet() {
-	// Keep rummaging between the opening and closing animations, for as long as Brian talks.
-	if (_animation == 8) {
-		_overlayFrame = 26;
-	} else if (_heldAnimation == 8 && _heldFrame == 25) {
-		_overlayFrame = _overlayFrame < 26 || _overlayFrame == 47 ? 27 : _overlayFrame + 1;
-		if (!randomVariant(20))
-			_audio.playEffect(163 + randomVariant(3));
-	}
-}
-
-void RunawayEngine::advanceHound() {
-	if (_animation == 11 && _animationFrame >= 53 && _animationFrame < 143)
-		_npcTalking = true;
-	if (_npcTalking) {
-		_audio.fadeHumming(100);
-		if (_npcFrame < 41)
-			_npcFrame = 41;
-		else if (_npcFrame < 66)
-			++_npcFrame;
-		_npcHold = 0;
-		_npcDirection = 1;
-	} else if (_npcFrame >= 41) {
-		_npcFrame = _npcFrame == 41 ? 0 : _npcFrame - 1;
-	} else {
-		// He reads three lines before turning the page.
-		if (!_npcHold && !_audio.humming())
-			playHoundTune();
-		if (_npcHold == 3) {
-			if (_npcFrame == 7)
-				_npcDirection = -1;
-			_npcFrame += _npcDirection;
-			if (!_npcFrame) {
-				_npcHold = 0;
-				_npcDirection = 1;
-			}
-		} else if (++_npcFrame == 40) {
-			_npcFrame = 0;
-			++_npcHold;
+void Scene5040::requestGrog(RunawayEngine &vm) {
+	vm.setFlag(kNeedCertificate);
+	if (!vm.flag(kSignedCertificate)) {
+		const uint request = vm.flag(kAskedGrog) ? vm.randomVariant(5) / 2 : 0;
+		if (request == 2) {
+			vm.say(80, 22);
+			vm.reply(90, 25);
+		} else {
+			vm.say(24, request);
+			vm.reply(24, request + 2);
 		}
+		if (!vm.flag(kAskedGrog) || !vm.randomVariant(4)) {
+			vm.say(24, 4);
+			vm.reply(24, 5);
+			vm.say(24, 6);
+			vm.reply(24, 7);
+		}
+		vm.setFlag(kAskedGrog);
+	} else if (!vm.flag(kFullGrog)) {
+		vm.approach(540, 393, 7);
+		vm.say(24, 8);
+		vm.reply(24, 9);
+		vm.animate(11, 1, 24);
+		vm.animate(4, 77, 172);
+		vm.animate(11, 25, 52);
+		vm.reply(24, 10);
+		vm.say(24, 11);
+		vm.reply(24, 12);
+		vm.changeFlag(kFullGrog);
+	} else {
+		if (vm._offerGrog) {
+			vm.say(24, 13);
+		} else if (vm.flag(kAskedGrog) < 2) {
+			vm.say(24);
+			vm.reply(24, 14);
+			vm.reply(24, 15);
+			vm.reply(24, 16);
+			vm.setFlag(kAskedGrog, 2);
+		} else {
+			const uint request = vm.randomVariant(5) / 2;
+			if (request == 2)
+				vm.say(80, 22);
+			else
+				vm.say(24, request);
+			vm.reply(24, 14 + vm.randomVariant(3));
+		}
+		vm._offerGrog = vm.randomVariant(2);
 	}
 }
 
-void RunawayEngine::drawOffice() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const byte mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	uint hound = _npcFrame == 66 ? 66 + mouth : _npcFrame;
-	uint prop = 0;
-	if (anim == 4) {
-		hound = frame;
-		if (frame < 92)
-			prop = 1;
-		else if (frame >= 181 && frame < 198)
-			prop = 2;
-		else if (frame >= 215 && frame <= 220)
-			prop = 4;
-		else if (frame == 378)
-			prop = 3;
-		if (frame == 220)
-			hound += mouth;
-		else if (frame == 254 && _npcSpeaking)
-			hound = 403 + mouth;
-		else if (frame == 378 || frame == 402)
-			hound = 66 + mouth;
-	} else if (anim == 11) {
-		if (frame >= 14 && frame <= 24)
-			prop = 1;
-		else if (frame >= 76 && frame <= 80)
-			prop = 4;
-		else if (frame >= 96 && frame <= 104)
-			prop = 2;
-		else if (frame >= 116 && frame <= 121)
-			hound = MIN<uint>(384, 380 + frame - 116) + mouth;
+void Scene5040::checkPirateTests(RunawayEngine &vm) {
+	if (vm.flag(kShowedDog) && vm.flag(kGaveIdol) && vm.flag(kPassedQuiz) && !vm.flag(kPassedTests)) {
+		vm.setFlag(kPassedTests);
+		vm.approach(540, 393, 4);
+		vm.say(33);
+		vm.approach(540, 393, 7);
+		vm.reply(33, 1);
 	}
-	if (anim == kReachAnimation && flag(kPassedTests) && !flag(kSignedCertificate))
-		prop = 3;
-	drawGraphic(4, hound);
-	drawGraphic(13, prop);
-	// Brian continues to hold up the dog while Hound shields his eyes.
-	if ((anim == 11 && frame == 121) || (anim == 4 && frame >= 394))
-		drawGraphic(11, 122 + ((_system->getMillis() - _animationTick) / 60) % 21);
-	else if (anim == 4 && frame >= 77 && frame <= 172)
-		drawGraphic(11, 24);
-	else if (anim == 8 && !_animation && frame == 25)
-		drawGraphic(8, _overlayFrame);
-	else if (anim == 4 || (anim == 11 && !_animation))
-		drawBrian();
-	else
-		drawActor();
-	if (_position.y < 366 && anim != 8)
-		drawGraphic(10);
-	drawGraphic(6, anim == 8 ? 1 : 0);
-	if (anim == 4 && frame >= 270 && frame <= 290)
-		dimRunawayViewport(_screen, 290 - frame, 20);
-	else if (anim == 4 && frame >= 291 && frame < 311)
-		dimRunawayViewport(_screen, frame - 291, 20);
+}
+
+void Scene5040::pirateCrossing(RunawayEngine &vm, const Topic &topic) {
+	const bool outbound = vm._page == 70;
+	const bool firstPair = !vm._crossedPirates;
+	if (outbound) {
+		const byte *pair = kPairs[topic.slot];
+		vm._crossedPirates |= (1 << pair[0]) | (1 << pair[1]);
+		vm._crossingTime += MAX(kTravelTimes[pair[0]], kTravelTimes[pair[1]]);
+	} else {
+		vm._crossedPirates &= ~(1 << topic.slot);
+		vm._crossingTime += kTravelTimes[topic.slot];
+	}
+	vm.reply(91, 57 + vm._crossingTime / 5);
+	if (vm._crossingTime >= 85) {
+		vm.reply(91, vm._crossingTime == 85 ? 47 : 44);
+		vm._page = 10;
+		vm._crossedPirates = vm._crossingTime = 0;
+		for (uint i = 0; i < ARRAYSIZE(kPairs); ++i)
+			vm.enableQuestion(130 + i);
+		vm.enableQuestion(28);
+	} else if (!outbound && vm._crossingTime == 75 && vm._crossedPirates == 10) {
+		// With the two slow pirates at the port, the last pair can
+		// reach it in exactly one day.
+		vm.reply(91, 48);
+		vm.setFlag(kPassedQuiz);
+		checkPirateTests(vm);
+		vm._page = 255;
+	} else if (outbound) {
+		vm.reply(91, firstPair ? 36 : 46);
+		for (uint i = 0; i < ARRAYSIZE(kTravelTimes); ++i)
+			vm.enableQuestion(140 + i, vm._crossedPirates & (1 << i));
+		vm._page = 80;
+	} else {
+		// After the first return just one pirate remains at the port.
+		const bool firstReturn = (vm._crossedPirates & (vm._crossedPirates - 1)) == 0;
+		vm.reply(91, firstReturn ? 45 : 49);
+		for (uint i = 0; i < ARRAYSIZE(kPairs); ++i) {
+			const byte mask = (1 << kPairs[i][0]) | (1 << kPairs[i][1]);
+			vm.enableQuestion(130 + i, !(vm._crossedPirates & mask));
+		}
+		vm._page = 70;
+	}
+}
+
+void Scene5040::advanceOfficeCabinet(RunawayEngine &vm) {
+	// Keep rummaging between the opening and closing animations, for as long as Brian talks.
+	if (vm._animation == 8) {
+		vm._overlayFrame = 26;
+	} else if (vm._heldAnimation == 8 && vm._heldFrame == 25) {
+		vm._overlayFrame = vm._overlayFrame < 26 || vm._overlayFrame == 47 ? 27 : vm._overlayFrame + 1;
+		if (!vm.randomVariant(20))
+			vm._audio.playEffect(163 + vm.randomVariant(3));
+	}
 }
 
 } // End of namespace Runaway2

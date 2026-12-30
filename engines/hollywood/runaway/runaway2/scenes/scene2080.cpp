@@ -26,7 +26,41 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-const Hotspot kDemoBottle = {"BOTTLE", {350, 495}, {365, 455}, 303, 304, 0, 0, 1, 2, nullptr};
+class Scene2080 final : public RunawayScene {
+public:
+	bool loadExtraGraphics(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void onFlagChange(RunawayEngine &vm, Flag id) const override;
+	void advance(RunawayEngine &vm) const override;
+	void afterCommands(RunawayEngine &vm, uint elapsed) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool readyForAnimation(RunawayEngine &vm) const override;
+	void startAnimation(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const override { animationCues(vm, first, last); }
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canWalkToZone(const RunawayEngine &vm, byte zone) const override;
+	void adjustWaypoint(RunawayWalkWaypoint &point, Common::Point from, Common::Point target) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+
+private:
+	static void sendWazowskiFishing(RunawayEngine &vm);
+	static void advanceWazowski(RunawayEngine &vm);
+};
+
+static const Hotspot kDemoBottle = {"BOTTLE", {350, 495}, {365, 455}, 303, 304, 0, 0, 1, 2, nullptr};
 
 namespace {
 
@@ -117,7 +151,288 @@ const Topic kTopics[] = {
 	{40, 2, 40, 48, 48, true, true},
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+static byte lookoutWalkFacing(byte fromZone, byte toZone) {
+	// On both slopes Brian approaches the camera as screen Y decreases.
+	if (fromZone == 13 && toZone == 12)
+		return 4;
+	if (fromZone == 15 && toZone == 14)
+		return 5;
+	if (fromZone == 13 && toZone == 13)
+		return 0;
+	if (fromZone == 15 && toZone == 15)
+		return 1;
+	return 0xff;
+}
+
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kMask}, {7, RoomGraphic::kMask},
+	{10, RoomGraphic::kMask}, {11, RoomGraphic::kMask}, {12, RoomGraphic::kMask}, {13, RoomGraphic::kMask},
+	{20, RoomGraphic::kAnimation}, {22, RoomGraphic::kAnimation}, {24, RoomGraphic::kAnimation},
+	{30, RoomGraphic::kAnimation}, {32, RoomGraphic::kAnimation}, {34, RoomGraphic::kAnimation},
+	{36, RoomGraphic::kAnimation}, {38, RoomGraphic::kAnimation}, {40, RoomGraphic::kPackedAnimation},
+	{41, RoomGraphic::kPackedAnimation}, {42, RoomGraphic::kPackedAnimation}, {43, RoomGraphic::kPackedAnimation},
+	{44, RoomGraphic::kPackedAnimation}, {45, RoomGraphic::kAnimation}, {49, RoomGraphic::kPackedAnimation},
+	{50, RoomGraphic::kPackedAnimation}
+};
+
+static const Scene2080 kLookoutScene;
+
+const Room kScene2080 = {
+	kLookout, 1672, 750, 51, {110, 10, 638, 10},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kLookoutScene
+};
+
+bool Scene2080::loadExtraGraphics(RunawayEngine &vm) const {
+	static const SceneGraphic lookoutFull[] = {
+		{8, RoomGraphic::kAnimation}, {14, RoomGraphic::kMask}, {18, RoomGraphic::kPatch}
+	};
+
+	if (vm._demo)
+		return true;
+	if (!vm.loadBanks(lookoutFull, ARRAYSIZE(lookoutFull)))
+		return false;
+	// The foreground mask reads back the plant from the room background.
+	if (vm.flag(kTookLeaf))
+		vm._graphics[18].draw(vm._background, Common::Point());
+	return true;
+}
+
+void Scene2080::enter(RunawayEngine &vm, uint entry) const {
+	if (!vm._demo && entry != 2080)
+		vm.setFlag(kWazowskiAway, 0);
+	if (!vm._demo && entry == 2082) {
+		vm._position = Common::Point(288, 545);
+		vm._facing = 4;
+		vm.approach(170, 450, 3);
+		return;
+	}
+	vm._position = entry == 2080 ? Common::Point(418, 531) : entry == 2081 ? Common::Point(0, 540) : Common::Point(1465, 749);
+	vm._facing = entry == 2080 ? 7 : entry == 2081 ? 3 : 5;
+	if (entry == 2081) {
+		vm.approach(200, 590, 3);
+	} else if (entry != 2080 && !vm.flag(kMetWazowski)) {
+		vm.approach(418, 531, 7);
+		vm.perform(314);
+	} else if (entry != 2080) {
+		vm.approach(1345, 595, 5);
+	}
+}
+
+void Scene2080::onFlagChange(RunawayEngine &vm, Flag id) const {
+	if (id == kTookLeaf)
+		vm._graphics[18].draw(vm._background, Common::Point());
+}
+
+void Scene2080::advance(RunawayEngine &vm) const {
+	if (!vm.flag(kWazowskiAway) && vm._animation != 45 && vm._animation != 47 && vm._heldAnimation != 47 &&
+			!(vm._heldAnimation == 45 && vm._heldFrame == 220))
+		advanceWazowski(vm);
+}
+
+void Scene2080::afterCommands(RunawayEngine &vm, uint elapsed) const {
+	if (vm.canSaveGameStateCurrently() && !vm._inventory && vm.flag(kWazowskiAway) && !vm.flag(kBearGone)) {
+		if (elapsed >= vm._roomTimer) {
+			vm._npcFrame = 0;
+			vm._npcTalking = false;
+			vm.animate(47, 198, 297, true);
+			vm.reply(23, 14 + vm.randomVariant(3));
+			vm.setFlag(kWazowskiAway, 0);
+		} else {
+			vm._roomTimer -= elapsed;
+		}
+	}
+}
+
+void Scene2080::setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const {
+	RunawayScene::setupActor(vm, params, light);
+	if (light == 1) {
+		params.light[1] = 66;
+		params.light[2] = 75;
+	}
+}
+
+void Scene2080::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint tick = vm._roomTime / 80;
+	const byte zone = vm.walkZone(vm._position);
+	// The trail to Professor Simon's house runs behind the entire lookout.
+	const bool behindPack = zone == 13 || vm._position.y < 460;
+	const bool behindCamera = zone == 13 || vm._position.y < 496;
+
+	const auto drawBrian = [&vm, anim]() {
+		if (anim == 45 || anim == 47)
+			vm.drawBrian();
+		else
+			vm.drawActor();
+	};
+
+	vm.drawGraphic(6);
+	vm.drawGraphic(38, tick % 8);
+	vm.drawGraphic(36, tick);
+	if (!vm._demo && vm.flag(kAteSushi))
+		vm.drawGraphic(8, tick);
+	vm.drawFootprints();
+	if (behindPack) {
+		drawBrian();
+		if (zone == 13)
+			vm.drawGraphic(7);
+	}
+
+	vm.drawGraphic(12);
+	if (anim == 26 && frame >= 10 && frame < 31)
+		vm.drawGraphic(34, frame - 9);
+	else
+		vm.drawGraphic(30, (vm.flag(kGaveDisguise) && !vm.flag(kWazowskiAway)) || (anim == 26 && frame >= 31));
+	vm.drawGraphic(24, anim == 28 && frame >= 39 && frame <= 48 ? 0 : 1);
+	vm.drawGraphic(32, !vm.flag(kWazowskiAway));
+	if (vm._demo)
+		vm.drawGraphic(20, !vm.flag(kTookBottle));
+	if (!behindPack && behindCamera)
+		drawBrian();
+	if (vm._position.y < 495 || zone == 13)
+		vm.drawGraphic(vm.flag(kTookLeaf) ? 14 : 13);
+
+	// The camera masks Wazowski even when Brian is in front of both of them.
+	if (anim == 47 || vm._animation == 45 || (anim == 45 && frame == 220))
+		vm.drawGraphic(anim, frame);
+	else if (!vm.flag(kWazowskiAway)) {
+		const bool speaking = vm._npcFrame == 170 && vm._speechIndex >= 0 && vm._npcSpeaking;
+		vm.drawGraphic(45, speaking ? 248 + vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : vm._npcFrame);
+		if (vm._npcFrame == 170 && vm._npcBlink && !speaking)
+			vm.drawGraphic(45, 257);
+	}
+	vm.drawGraphic(22, vm._npcFrame >= 58 && vm._npcFrame <= 126 ? 0 : 1);
+	vm.drawGraphic(11);
+	if (!behindCamera)
+		drawBrian();
+	if (zone == 15)
+		vm.drawGraphic(10);
+	vm.drawGraphic(4, 0, 5 - vm._camera.x / 4);
+	vm.drawGraphic(5, 0, 25 - vm._camera.x / 4);
+}
+
+bool Scene2080::readyForAnimation(RunawayEngine &vm) const {
+	const RunawayEngine::Command &cmd = vm._commands.front();
+	if (cmd.value == 45 && cmd.x == 206)
+		return vm._npcFrame == 170;
+	return true;
+}
+
+void Scene2080::startAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 45 && vm._animationFrame == 221)
+		vm._npcHold = 10 + vm.randomVariant(5);
+}
+
+uint Scene2080::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 45 || vm._animation == 47)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene2080::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	if (vm._animation != 47) {
+		static const AnimationCue cues[] = {
+			{26, 12, 113, 1}, {28, 43, 111, 1},
+			{28, 45, 119, 1}, {28, 47, 111, 1}
+		};
+		vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+		return;
+	}
+	static const uint16 footsteps[] = {3, 11, 148, 154, 160, 165, 173, 180, 187, 194,
+		203, 210, 217, 224, 231, 238, 245, 250, 278, 284, 290, 295};
+	for (uint frame : footsteps) {
+		if (first <= frame && frame <= last)
+			vm.animationFootstep(3, 47, frame);
+	}
+	if (first <= 28 && last >= 28)
+		vm._audio.playEffect(117);
+	if (first <= 1 && last >= 1)
+		vm.startFootprints(49, 80);
+	if (first <= 216 && last >= 216)
+		vm.startFootprints(50, 80);
+}
+
+bool Scene2080::turnToSpeak(RunawayEngine &vm) const {
+	if (vm.flag(kWazowskiAway) || vm._animation == 47 || vm._heldAnimation == 47)
+		return true;
+	vm._npcTalking = true;
+	if (vm._npcFrame < 151)
+		vm._npcHold = 0;
+	return vm._npcFrame == 170;
+}
+
+int Scene2080::actorHeight(const RunawayEngine &vm, Common::Point p) const {
+	const byte zone = vm.walkZone(p);
+	if (zone < 12)
+		return 172.6667f + p.y * 0.2280702f;
+	return zone < 14 ? 441.8759f - p.y * 0.4413793f : 506.0976f - p.y * 0.3414634f;
+}
+
+bool Scene2080::canWalkToZone(const RunawayEngine &vm, byte zone) const {
+	return zone <= 11 && (vm.flag(kWazowskiAway) || (zone != 5 && zone != 6));
+}
+
+void Scene2080::adjustWaypoint(RunawayWalkWaypoint &point, Common::Point, Common::Point) const {
+	point.facing = lookoutWalkFacing(point.fromZone, point.toZone);
+}
+
+void Scene2080::adjustApproach(const RunawayEngine &vm, byte, uint action, HotspotApproach &walk) const {
+	if ((action == 302 && (!vm.flag(kVisitedRiver) || (vm.flag(kWazowskiAway) && !vm.flag(kBearGone)))) ||
+			(action == 306 && !vm.flag(kLeftLookout)))
+		walk.mode = 0;
+}
+
+const Hotspot *Scene2080::hotspot(const RunawayEngine &vm, byte id) const {
+	if (vm._demo && id == 2)
+		return &kDemoBottle;
+	return RunawayScene::hotspot(vm, id);
+}
+
+byte Scene2080::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (vm._demo && id == 2 && vm.flag(kTookBottle)) return 0;
+	if (vm._demo && id == 4) return 0;
+	if (id == 11 && !vm.flag(kAteSushi)) return 0;
+	if (id == 7 && vm.flag(kWazowskiAway)) return 0;
+	if (id == 14) return vm.flag(kWazowskiAway) ? 5 : 7;
+	if (id == 15 || id == 10) return vm.flag(kGaveDisguise) && !vm.flag(kWazowskiAway) ? 10 : id == 15 ? 5 : 0;
+	if (id == 8 && vm.flag(kWazowskiAway)) return 5;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene2080::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 1 && vm.flag(kVisitedRiver) && (vm._demo || !vm.flag(kWazowskiAway) || vm.flag(kBearGone))) ||
+			(id == 2 && !vm._demo) || (id == 3 && vm.flag(kLeftLookout));
+}
+
+Combination Scene2080::itemAction(const RunawayEngine &vm, byte id) const {
+	if (vm._demo) {
+		if (vm._selected == kStick && id == 7)
+			return {330, "GIVE # TO WAZOWSKI"};
+		if (vm._selected == kBottle && id == 5)
+			return {329, "PUT # IN THE BACKPACK"};
+	}
+	return RunawayScene::itemAction(vm, id);
+}
+
+const char *Scene2080::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 4 && vm.flag(kTookLeaf))
+		return "TEAR OFF ANOTHER LEAF FROM THE PLANT";
+	return nullptr;
+}
+
+const char *Scene2080::itemCaption(const RunawayEngine &vm, byte id) const {
+
+	if (id == 9 && vm._selected == kBottle && vm.flag(kSwitchedBottles))
+		return "MAKE THE TRADE AGAIN";
+	return nullptr;
+}
+
+bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 	if (!vm.isDemo()) {
 		if (action == 329)
 			action = 325;
@@ -300,7 +615,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (vm.flag(kMadeHole)) {
 				vm.say(23, 9);
 				vm.reply(23, 10);
-				vm.sendWazowskiFishing();
+				sendWazowskiFishing(vm);
 			} else {
 				vm.reply(23, 17);
 			}
@@ -322,229 +637,166 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-void RunawayEngine::talkToWazowski(const Topic &topic) {
-	say(80, topic.question);
-	if (_page == 0 && topic.slot == 9 && !flag(kDinnerInvitation)) {
-		if (_demo) {
-			reply(90, 71);
-			say(80, 71);
-			reply(90, 72);
-			say(80, 72);
-		} else {
-			reply(90, 54);
-			say(80, 54);
-		}
-		setFlag(kDinnerInvitation);
-	}
-	if (_page == 0 && topic.slot == 1 && !flag(kKnowsBearScent)) {
-		reply(90, 66);
-		say(80, 66);
-		reply(90, 67);
-		sendWazowskiFishing();
+void Scene2080::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(0, !vm.flag(kGaveDisguise));
+	vm.enableQuestion(1, vm.flag(kGaveDisguise) && vm.flag(kMadeHole) && !vm.flag(kBearGone));
+	vm.enableQuestion(5, vm.flag(kSawClaw));
+	if (vm._demo) {
+		vm.enableQuestion(2, false);
+		vm.enableQuestion(13, false);
 		return;
 	}
-	reply(90, chapterFourAnswer(topic));
-	if (!_demo) {
+	const bool knowsArchibald = vm.flag(kAskedArchibald) && vm.flag(kAskedLocation) && vm.flag(kAskedMusic);
+	vm.enableQuestion(2, !vm.flag(kAskedBears));
+	vm.enableQuestion(3, vm.flag(kAskedBears));
+	vm.enableQuestion(4, !vm.flag(kJoshuaTalks));
+	vm.enableQuestion(7, vm.flag(kJoshuaTalks) && !vm.flag(kAskedSushiRecipe));
+	vm.enableQuestion(8, knowsArchibald && !vm.flag(kAskedSushiRecipe));
+	vm.enableQuestion(6, vm.flag(kAskedSushiRecipe));
+	vm.enableQuestion(25, !vm.has(kChopsticks) && !vm.flag(kDeliveredSticks));
+	vm.enableQuestion(26, !vm.has(kBambooMat) && !vm.flag(kDeliveredMat));
+	vm.enableQuestion(27, !vm.has(kLeaf) && !vm.flag(kDeliveredLeaf));
+	vm.enableQuestion(28, !vm.has(kSalmon) && !vm.flag(kDeliveredSalmon));
+}
+
+void Scene2080::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	vm.say(80, topic.question);
+	if (vm._page == 0 && topic.slot == 9 && !vm.flag(kDinnerInvitation)) {
+		if (vm._demo) {
+			vm.reply(90, 71);
+			vm.say(80, 71);
+			vm.reply(90, 72);
+			vm.say(80, 72);
+		} else {
+			vm.reply(90, 54);
+			vm.say(80, 54);
+		}
+		vm.setFlag(kDinnerInvitation);
+	}
+	if (vm._page == 0 && topic.slot == 1 && !vm.flag(kKnowsBearScent)) {
+		vm.reply(90, 66);
+		vm.say(80, 66);
+		vm.reply(90, 67);
+		sendWazowskiFishing(vm);
+		return;
+	}
+	vm.reply(90, vm.chapterFourAnswer(topic));
+	if (!vm._demo) {
 		switch (topic.question) {
-		case 2: setFlag(kAskedBears); break;
-		case 34: setFlag(kAskedStick); break;
-		case 45: setFlag(kAskedArchibald); break;
+		case 2: vm.setFlag(kAskedBears); break;
+		case 34: vm.setFlag(kAskedStick); break;
+		case 45: vm.setFlag(kAskedArchibald); break;
 		case 46:
-			setFlag(kAskedLocation);
-			if (_restoredContent)
-				say(80, 47);
+			vm.setFlag(kAskedLocation);
+			if (vm._restoredContent)
+				vm.say(80, 47);
 			break;
-		case 48: setFlag(kAskedMusic); break;
-		case 50: setFlag(kAskedGuitar); break;
+		case 48: vm.setFlag(kAskedMusic); break;
+		case 50: vm.setFlag(kAskedGuitar); break;
 		default: break;
 		}
-		if (_page == 40 && flag(kAskedArchibald) && flag(kAskedLocation) && flag(kAskedMusic))
-			enableQuestion(8);
+		if (vm._page == 40 && vm.flag(kAskedArchibald) && vm.flag(kAskedLocation) && vm.flag(kAskedMusic))
+			vm.enableQuestion(8);
 	}
-	if (_page == 10 && topic.slot == 1) {
-		say(80, 12);
-		reply(90, 12);
-		setFlag(kNeedDisguise);
+	if (vm._page == 10 && topic.slot == 1) {
+		vm.say(80, 12);
+		vm.reply(90, 12);
+		vm.setFlag(kNeedDisguise);
 	}
-	if (_page == 10 && topic.slot == 4)
-		setFlag(kSawClaw);
-	if (_page == 15 && topic.slot < 3) {
+	if (vm._page == 10 && topic.slot == 4)
+		vm.setFlag(kSawClaw);
+	if (vm._page == 15 && topic.slot < 3) {
 		const byte last[] = {57, 61, 64};
 		for (uint j = topic.question + 1; j <= last[topic.slot]; ++j) {
-			say(80, j);
-			reply(90, j);
+			vm.say(80, j);
+			vm.reply(90, j);
 		}
-		sendWazowskiFishing();
+		sendWazowskiFishing(vm);
 	}
 	if (topic.next != 255) {
-		_page = topic.next;
-		converse(255);
+		vm._page = topic.next;
+		vm.converse(255);
 	}
 }
 
-void RunawayEngine::sendWazowskiFishing() {
-	_roomTimer = (30 + randomVariant(15)) * 1000;
-	animate(47, 0, 0);
-	changeFlag(kWazowskiAway);
-	animate(47, 1, 23, true);
-	say(23, 11);
-	animate(47, 24, 69, true);
-	reply(23, 12);
-	animate(47, 70, 197, true);
-	reply(23, 13);
-	changeFlag(kKnowsBearScent);
-	if (flag(kSwitchedBottles)) {
-		say(29, 1);
-		movie(19);
-		say(29);
-		changeFlag(kBearGone);
+void Scene2080::sendWazowskiFishing(RunawayEngine &vm) {
+	vm._roomTimer = (30 + vm.randomVariant(15)) * 1000;
+	vm.animate(47, 0, 0);
+	vm.changeFlag(kWazowskiAway);
+	vm.animate(47, 1, 23, true);
+	vm.say(23, 11);
+	vm.animate(47, 24, 69, true);
+	vm.reply(23, 12);
+	vm.animate(47, 70, 197, true);
+	vm.reply(23, 13);
+	vm.changeFlag(kKnowsBearScent);
+	if (vm.flag(kSwitchedBottles)) {
+		vm.say(29, 1);
+		vm.movie(19);
+		vm.say(29);
+		vm.changeFlag(kBearGone);
 	}
 }
 
-const Room kScene2080 = {
-	kLookout, 1672, 750, 51, {110, 10, 638, 10},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::wazowskiCues(uint first, uint last) {
-	if (_animation != 47) {
-		static const AnimationCue cues[] = {
-			{kLookout, 26, 12, 113, 1}, {kLookout, 28, 43, 111, 1},
-			{kLookout, 28, 45, 119, 1}, {kLookout, 28, 47, 111, 1}
-		};
-		playAnimationCues(cues, ARRAYSIZE(cues), first, last);
-		return;
-	}
-	static const uint16 footsteps[] = {3, 11, 148, 154, 160, 165, 173, 180, 187, 194,
-		203, 210, 217, 224, 231, 238, 245, 250, 278, 284, 290, 295};
-	for (uint frame : footsteps) {
-		if (first <= frame && frame <= last)
-			animationFootstep(3, 47, frame);
-	}
-	if (first <= 28 && last >= 28)
-		_audio.playEffect(117);
-	if (first <= 1 && last >= 1)
-		startFootprints(49, 80);
-	if (first <= 216 && last >= 216)
-		startFootprints(50, 80);
-}
-
-void RunawayEngine::advanceWazowski() {
-	const uint frame = _npcFrame;
+void Scene2080::advanceWazowski(RunawayEngine &vm) {
+	const uint frame = vm._npcFrame;
 	static const byte footprintFrames[] = { 61, 127, 142, 157, 230 };
 	for (uint i = 0; i < ARRAYSIZE(footprintFrames); ++i) {
 		if (frame == footprintFrames[i])
-			startFootprints(40 + i, 80);
+			vm.startFootprints(40 + i, 80);
 	}
 	if (frame == 30 || frame == 38 || frame == 66 || frame == 125 || frame == 163 || frame == 168 || frame == 235 || frame == 240)
-		animationFootstep(3, 45, frame);
+		vm.animationFootstep(3, 45, frame);
 	if (frame == 78)
-		_audio.playEffect(108 + randomVariant(3));
+		vm._audio.playEffect(108 + vm.randomVariant(3));
 	switch (frame) {
 	case 0: {
-		_npcDirection = 1;
-		if (_npcTalking) {
-			_npcFrame = 151;
+		vm._npcDirection = 1;
+		if (vm._npcTalking) {
+			vm._npcFrame = 151;
 			break;
 		}
-		const uint choice = randomVariant(100);
-		_npcFrame = choice < 50 ? 1 : choice < 70 ? 20 : choice < 80 ? 39 : choice < 90 ? 58 : choice < 95 ? 127 : 141;
-		if (_npcFrame >= 127)
-			_npcHold = 5 + randomVariant(_npcFrame == 127 ? 50 : 60);
+		const uint choice = vm.randomVariant(100);
+		vm._npcFrame = choice < 50 ? 1 : choice < 70 ? 20 : choice < 80 ? 39 : choice < 90 ? 58 : choice < 95 ? 127 : 141;
+		if (vm._npcFrame >= 127)
+			vm._npcHold = 5 + vm.randomVariant(vm._npcFrame == 127 ? 50 : 60);
 		break;
 	}
 	case 19: case 38: case 57: case 126: case 247:
-		_npcFrame = 0;
+		vm._npcFrame = 0;
 		break;
 	case 127: case 141:
-		_npcFrame = _npcDirection < 0 ? 0 : frame + 1;
+		vm._npcFrame = vm._npcDirection < 0 ? 0 : frame + 1;
 		break;
 	case 140: case 150:
-		if (_npcHold) {
-			--_npcHold;
+		if (vm._npcHold) {
+			--vm._npcHold;
 		} else {
-			_npcDirection = -1;
-			--_npcFrame;
+			vm._npcDirection = -1;
+			--vm._npcFrame;
 		}
 		break;
 	case 169: case 205:
-		_npcFrame = 170;
-		_npcHold = (frame == 169 ? 5 : 10) + randomVariant(5);
+		vm._npcFrame = 170;
+		vm._npcHold = (frame == 169 ? 5 : 10) + vm.randomVariant(5);
 		break;
 	case 170:
-		_npcBlink = !_npcBlink && !randomVariant(25);
-		if (!_npcTalking) {
-			_npcFrame = 229;
-		} else if (_roomTime % 1000 < 80) {
-			if (_npcHold)
-				--_npcHold;
-			else if (_speechIndex >= 0 && _npcSpeaking)
-				_npcHold = 5 + randomVariant(5);
+		vm._npcBlink = !vm._npcBlink && !vm.randomVariant(25);
+		if (!vm._npcTalking) {
+			vm._npcFrame = 229;
+		} else if (vm._roomTime % 1000 < 80) {
+			if (vm._npcHold)
+				--vm._npcHold;
+			else if (vm._speechIndex >= 0 && vm._npcSpeaking)
+				vm._npcHold = 5 + vm.randomVariant(5);
 			else
-				_npcFrame = 190;
+				vm._npcFrame = 190;
 		}
 		break;
 	default:
-		_npcFrame += _npcDirection;
+		vm._npcFrame += vm._npcDirection;
 		break;
 	}
-}
-
-void RunawayEngine::drawLookout() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint tick = _roomTime / 80;
-	const byte zone = walkZone(_position);
-	// The trail to Professor Simon's house runs behind the entire lookout.
-	const bool behindPack = zone == 13 || _position.y < 460;
-	const bool behindCamera = zone == 13 || _position.y < 496;
-
-	drawGraphic(6);
-	drawGraphic(38, tick % 8);
-	drawGraphic(36, tick);
-	if (!_demo && flag(kAteSushi))
-		drawGraphic(8, tick);
-	drawFootprints();
-	if (behindPack) {
-		drawActor();
-		if (zone == 13)
-			drawGraphic(7);
-	}
-
-	drawGraphic(12);
-	if (anim == 26 && frame >= 10 && frame < 31)
-		drawGraphic(34, frame - 9);
-	else
-		drawGraphic(30, (flag(kGaveDisguise) && !flag(kWazowskiAway)) || (anim == 26 && frame >= 31));
-	drawGraphic(24, anim == 28 && frame >= 39 && frame <= 48 ? 0 : 1);
-	drawGraphic(32, !flag(kWazowskiAway));
-	if (_demo)
-		drawGraphic(20, !flag(kTookBottle));
-	if (!behindPack && behindCamera)
-		drawActor();
-	if (_position.y < 495 || zone == 13)
-		drawGraphic(flag(kTookLeaf) ? 14 : 13);
-
-	// The camera masks Wazowski even when Brian is in front of both of them.
-	if (anim == 47 || _animation == 45 || (anim == 45 && frame == 220))
-		drawGraphic(anim, frame);
-	else if (!flag(kWazowskiAway)) {
-		const bool speaking = _npcFrame == 170 && _speechIndex >= 0 && _npcSpeaking;
-		drawGraphic(45, speaking ? 248 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
-		if (_npcFrame == 170 && _npcBlink && !speaking)
-			drawGraphic(45, 257);
-	}
-	drawGraphic(22, _npcFrame >= 58 && _npcFrame <= 126 ? 0 : 1);
-	drawGraphic(11);
-	if (!behindCamera)
-		drawActor();
-	if (zone == 15)
-		drawGraphic(10);
-	drawGraphic(4, 0, 5 - _camera.x / 4);
-	drawGraphic(5, 0, 25 - _camera.x / 4);
 }
 
 } // End of namespace Runaway2

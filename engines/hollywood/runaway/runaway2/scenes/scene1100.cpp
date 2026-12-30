@@ -24,6 +24,23 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene1100 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	void adjustWalkTarget(const RunawayEngine &vm, Common::Point &target) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1 || id == 2; }
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -98,7 +115,184 @@ void useKey(RunawayEngine &vm) {
 	vm.say(13, 7);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{18, RoomGraphic::kAnimation}, {24, RoomGraphic::kPatch}, {25, RoomGraphic::kPatch},
+	{28, RoomGraphic::kAnimation}
+};
+
+static const Scene1100 kPlaneScene;
+
+const Room kScene1100 = {
+	kPlane, 1688, 600, 30, {0, 0, 564, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 0, 80, kPlaneScene
+};
+
+void Scene1100::enter(RunawayEngine &vm, uint entry) const {
+	switch (entry) {
+	case 1103:
+		vm._position = Common::Point(1687, 546);
+		vm._facing = 4;
+		vm.movie(10);
+		vm.animate(22, 0, 0);
+		vm.say(0);
+		vm._commands.push({RunawayEngine::kRoomSound, 0});
+		vm.animate(22, 1, 114);
+		vm.animate(22, 115, 144, true);
+		vm.say(0, 1);
+		vm.setPosition(969, 513, 4);
+		vm.say(0, 2);
+		vm.approach(228, 281, 0);
+		vm.animate(14, 0, 27);
+		vm.goTo(1081);
+		break;
+	case 1101:
+		vm._position = Common::Point(948, 448);
+		vm._facing = 5;
+		vm.animate(10, 0, 19);
+		break;
+	case 1102:
+		vm._position = Common::Point(228, 281);
+		vm._facing = 4;
+		vm.animate(16, 0, 45);
+		vm.setPosition(228, 281, 4);
+		if (!vm.flag(kEnteredPlane)) {
+			vm.lookAround();
+			vm.say(0, 3);
+			vm.approach(348, 397, 3);
+			vm.lookAround();
+			vm.approach(729, 556, 3);
+			vm.lookAround();
+			vm.approach(1687, 546, 3);
+			vm.moveHead(RunawayHeadMovement::kLeft, 1);
+			vm.say(0, 4);
+			vm.approach(942, 546, 4);
+			vm.say(0, 5);
+			vm.changeFlag(kEnteredPlane);
+		}
+		break;
+	case 1104:
+		vm._position = Common::Point(942, 546);
+		vm._facing = 4;
+		vm.say(0, 5);
+		vm.setFlag(kEnteredPlane);
+		break;
+	}
+}
+
+void Scene1100::advance(RunawayEngine &vm) const {
+	if (vm._doorDirection && ++vm._overlayFrame == 38)
+		vm._doorDirection = 0;
+}
+
+void Scene1100::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	static const byte lights[][3] = {
+		{100, 100, 100}, {70, 60, 70}, {65, 55, 65}, {60, 50, 60}, {55, 45, 55}
+	};
+	if (light < ARRAYSIZE(lights))
+		memcpy(params.light, lights[light], 3);
+}
+
+void Scene1100::draw(RunawayEngine &vm) const {
+	const uint animation = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (vm.flag(kTookClip))
+		vm.drawGraphic(24);
+	if (vm.flag(kTookGlass))
+		vm.drawGraphic(25);
+	if (vm._position.y >= 356) {
+		vm.drawGraphic(6, vm._roomTime / 80);
+		vm.drawGraphic(8, vm._roomTime / 80);
+	}
+	vm.drawGraphic(18, vm.flag(kUnlocked) ? (vm.flag(kTookSnowshoes) ? 39 : 38) : vm._overlayFrame);
+	if (animation == 20) {
+		// Brian holds frame 44 for six ticks while the compartment opens independently.
+		vm.drawGraphic(20, frame <= 44 ? frame : MAX<uint>(44, frame - 5));
+	} else {
+		vm.drawActor();
+	}
+	vm.drawGraphic(4);
+	vm.drawGraphic(5, 0, 141 - vm._camera.x / 4);
+	if (vm._position.y < 356) {
+		vm.drawGraphic(6, vm._roomTime / 80);
+		vm.drawGraphic(8, vm._roomTime / 80);
+	}
+}
+
+void Scene1100::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{10, 2, 967, 364, {8}},
+		{14, 2, 228, 240, {10, 21, 29, 40, 51}},
+		{16, 2, 228, 240, {8, 19, 28, 36}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	if (vm._animation == 22) {
+		// Brian moves down the aisle while the camera follows the opening sequence.
+		static const byte frames[] = {9, 11, 18, 20, 22, 29, 61, 64, 68, 71, 78, 83, 90, 100};
+		for (uint i = 0; i < ARRAYSIZE(frames); ++i) {
+			if (first <= frames[i] && frames[i] <= last)
+				vm._audio.playFootstep(2, 1482 - 45 * MIN<uint>(i, 12), 546);
+		}
+	}
+}
+
+int Scene1100::actorHeight(const RunawayEngine &, Common::Point p) const {
+	if (p.x > 729 || p.y >= 556)
+		return 455;
+	if (p.y < 445)
+		return 405 + (p.y - 445) * 170 / 145;
+	return 405 + (p.y - 445) * 50 / 111;
+}
+
+void Scene1100::adjustWalkTarget(const RunawayEngine &vm, Common::Point &target) const {
+	// The thin strip behind the boxes is used for the scripted walk to the tail.
+	if (!vm.walkZone(target))
+		target.x = CLIP<int>(target.x, 200, 1130);
+}
+
+void Scene1100::adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const {
+	if (action == 301 && !vm.flag(kSawDoor))
+		walk.mode = -1;
+	else if (action == 307 && !vm.flag(kSawBoxes))
+		walk.mode = 1;
+	else if (action == 308 && vm.flag(kSearchedBoxes))
+		walk.mode = 0;
+	else if (action == 315)
+		walk.mode = 1;
+	else if (action == 319)
+		walk.mode = -1;
+	if (id == 2)
+		walk.facing = 0;
+}
+
+byte Scene1100::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if ((id == 5 && vm.flag(kTookGlass)) || (id == 6 && vm.flag(kTookClip) && !vm._restoredContent))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+Combination Scene1100::itemAction(const RunawayEngine &vm, byte id) const {
+	if (id == 3 && vm.flag(kUnlocked) && vm._selected != kSnowshoes)
+		return {vm._selected == kMonkey ? 70u : 317u, "PUT # IN @"};
+	return RunawayScene::itemAction(vm, id);
+}
+
+const char *Scene1100::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 1 && !use && (vm.flag(kSawDoor) || vm.flag(kEnteredJungle)))
+		return "LOOK AT THE JUNGLE";
+	if (id == 3 && vm.flag(kUnlocked))
+		return use ? "TAKE ITEMS OUT OF THE COMPARTMENT" : "LOOK INSIDE THE COMPARTMENT";
+	if (id == 4 && use && vm.flag(kSearchedBoxes))
+		return "GET CAPOTE THE PUPPY";
+	return nullptr;
+}
+
+bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		if (!vm.flag(kSawDoor) && !vm.flag(kEnteredJungle))
@@ -226,104 +420,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene1100 = {
-	kPlane, 1688, 600, 30, {0, 0, 564, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::skipChapterOneIntro() {
-	// The original skip destination is the cabin, after checking on Otto.
-	_commands.clear();
-	_animation = _heldAnimation = 0;
-	_headMovement = RunawayHeadMovement();
-	_walk.clear();
-	_audio.stopSpeech();
-	_speechIndex = -1;
-	_subtitle.clear();
-	goTo(1104);
-}
-
-void RunawayEngine::enterPlane(uint entry) {
-	switch (entry) {
-	case 1103:
-		_position = Common::Point(1687, 546);
-		_facing = 4;
-		movie(10);
-		animate(22, 0, 0);
-		say(0);
-		_commands.push({kRoomSound, 0});
-		animate(22, 1, 114);
-		animate(22, 115, 144, true);
-		say(0, 1);
-		setPosition(969, 513, 4);
-		say(0, 2);
-		approach(228, 281, 0);
-		animate(14, 0, 27);
-		goTo(1081);
-		break;
-	case 1101:
-		_position = Common::Point(948, 448);
-		_facing = 5;
-		animate(10, 0, 19);
-		break;
-	case 1102:
-		_position = Common::Point(228, 281);
-		_facing = 4;
-		animate(16, 0, 45);
-		setPosition(228, 281, 4);
-		if (!flag(kEnteredPlane)) {
-			lookAround();
-			say(0, 3);
-			approach(348, 397, 3);
-			lookAround();
-			approach(729, 556, 3);
-			lookAround();
-			approach(1687, 546, 3);
-			moveHead(RunawayHeadMovement::kLeft, 1);
-			say(0, 4);
-			approach(942, 546, 4);
-			say(0, 5);
-			changeFlag(kEnteredPlane);
-		}
-		break;
-	case 1104:
-		_position = Common::Point(942, 546);
-		_facing = 4;
-		say(0, 5);
-		setFlag(kEnteredPlane);
-		break;
-	}
-}
-
-void RunawayEngine::drawPlane() {
-	const uint animation = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (flag(kTookClip))
-		drawGraphic(24);
-	if (flag(kTookGlass))
-		drawGraphic(25);
-	if (_position.y >= 356) {
-		drawGraphic(6, _roomTime / 80);
-		drawGraphic(8, _roomTime / 80);
-	}
-	drawGraphic(18, flag(kUnlocked) ? (flag(kTookSnowshoes) ? 39 : 38) : _overlayFrame);
-	if (animation == 20) {
-		// Brian holds frame 44 for six ticks while the compartment opens independently.
-		drawGraphic(20, frame <= 44 ? frame : MAX<uint>(44, frame - 5));
-	} else {
-		drawActor();
-	}
-	drawGraphic(4);
-	drawGraphic(5, 0, 141 - _camera.x / 4);
-	if (_position.y < 356) {
-		drawGraphic(6, _roomTime / 80);
-		drawGraphic(8, _roomTime / 80);
-	}
 }
 
 } // End of namespace Runaway2

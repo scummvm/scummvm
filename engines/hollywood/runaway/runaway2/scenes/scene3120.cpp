@@ -24,6 +24,20 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3120 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -80,7 +94,135 @@ void searchStoreroom(RunawayEngine &vm) {
 	}
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kMask}, {6, RoomGraphic::kAnimation}, {8, RoomGraphic::kAnimation},
+	{10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation}, {14, RoomGraphic::kAnimation},
+	{16, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation}, {20, RoomGraphic::kAnimation},
+	{22, RoomGraphic::kPatch}, {23, RoomGraphic::kPatch}, {24, RoomGraphic::kPatch}, {25, RoomGraphic::kPatch},
+	{26, RoomGraphic::kPatch}, {27, RoomGraphic::kPatch}, {28, RoomGraphic::kPatch}, {29, RoomGraphic::kPatch},
+	{30, RoomGraphic::kPatch}, {31, RoomGraphic::kPatch}, {32, RoomGraphic::kMask}, {33, RoomGraphic::kAnimation},
+	{35, RoomGraphic::kAnimation}
+};
+
+static const Scene3120 kBasementScene;
+
+const Room kScene3120 = {
+	kBasement, 1024, 600, 37, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 60, kBasementScene
+};
+
+void Scene3120::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 3123) {
+		vm._position = Common::Point(640, 284);
+		vm._facing = 4;
+		vm.say(0, 2);
+		vm.approach(315, 332, 5);
+		vm.say(0, 3);
+		vm.animate(6, 0, 130);
+		vm.goTo(3250);
+		return;
+	}
+	if (entry == 3122) {
+		vm._position = Common::Point(210, 336);
+		vm._facing = 0;
+		return;
+	}
+	vm._position = Common::Point(315, 332);
+	vm._facing = 5;
+	vm.animate(10, 0, 132);
+	vm.setPosition(315, 332, 5);
+	if (!vm.flag(kVisitedBasement)) {
+		vm.delay(1000);
+		vm.moveHead(RunawayHeadMovement::kUp, 1);
+		vm.approach(315, 332, 3);
+		vm.say(0);
+		if (vm._restoredContent)
+			vm.say(0, 1);
+		vm.setFlag(kVisitedBasement);
+	}
+}
+
+void Scene3120::setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const {
+	static const byte levels[] = {100, 30, 40, 50, 45, 35, 25, 20, 35, 40};
+	const byte zone = !vm.flag(kLampOn) && light >= 2 && light <= 5 ? 1 : light;
+	if (zone < ARRAYSIZE(levels))
+		memset(params.light, levels[zone], 3);
+}
+
+void Scene3120::draw(RunawayEngine &vm) const {
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	static const byte switches[] = {kBroncoPower, kRestaurantPower, kPhotoPower, kHousePower, kShopPower};
+	for (uint i = 0; i < ARRAYSIZE(switches); ++i)
+		vm.drawGraphic(22 + i * 2 + ((vm.breakers() & switches[i]) != 0));
+	const bool lamp = bank == 16 || bank == 18;
+	if (lamp)
+		vm.drawGraphic(bank, frame);
+	else
+		vm.drawGraphic(16, vm.flag(kLampOn) ? 30 : 0);
+	const bool lit = lamp && frame >= 17 ? bank == 16 : vm.flag(kLampOn);
+	vm.drawGraphic(lit ? 35 : 33, vm._roomTime / 60);
+	if (lamp) {
+		vm.drawGraphic(bank == 16 ? 14 : 20, MIN<uint>(29, frame));
+	} else if (bank == 6 || bank == 10) {
+		vm.drawGraphic(bank, frame);
+		vm.drawGraphic(bank + 2, frame);
+	} else {
+		vm.drawBrian();
+	}
+	vm.drawGraphic(4);
+	if (!bank || bank == RunawayEngine::kReachAnimation) {
+		if (vm._position.y < 290 || (vm._position.y < 390 && vm._position.x < 670))
+			vm.drawGraphic(5);
+		if (vm.walkZone(vm._position) == 9)
+			vm.drawGraphic(32);
+	}
+}
+
+void Scene3120::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{10, 4, -1, 0, {7, 14, 18, 23, 27, 33, 38, 42, 47, 52, 59, 65, 72, 77, 81, 86, 91, 95}},
+		{10, 4, -1, 0, {100, 106, 110, 115, 121}},
+		{10, 9, 315, 332, {125}},
+		{6, 9, 315, 332, {6}},
+		{6, 4, -1, 0, {12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 73, 79, 85, 92, 98, 104, 110, 117}},
+		{6, 4, -1, 0, {122, 128}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{16, 14, 101, 1}, {18, 14, 101, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene3120::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return MIN(400, 204 + (p.y - 332) * 98 / 117);
+}
+
+Common::U32String Scene3120::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 5 && vm.flag(kSawStore))
+		return vm._strings.translate("SMALL DARK ROOM");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+const char *Scene3120::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 2)
+		return vm.flag(kLampOn) ? "TURN OFF LAMP" : "TURN ON LAMP";
+	return nullptr;
+}
+
+const char *Scene3120::itemCaption(const RunawayEngine &vm, byte id) const {
+	if (id == 7 && vm._selected == kCigarHolder && vm.flag(kSawBarrels))
+		return "FILL THE CIGAR HOLDER WITH FUEL";
+	return nullptr;
+}
+
+bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 		vm.moveHead(RunawayHeadMovement::kUp, 2);
@@ -171,75 +313,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	default: return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene3120 = {
-	kBasement, 1024, 600, 37, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterBasement(uint entry) {
-	if (entry == 3123) {
-		_position = Common::Point(640, 284);
-		_facing = 4;
-		say(0, 2);
-		approach(315, 332, 5);
-		say(0, 3);
-		animate(6, 0, 130);
-		goTo(3250);
-		return;
-	}
-	if (entry == 3122) {
-		_position = Common::Point(210, 336);
-		_facing = 0;
-		return;
-	}
-	_position = Common::Point(315, 332);
-	_facing = 5;
-	animate(10, 0, 132);
-	setPosition(315, 332, 5);
-	if (!flag(kVisitedBasement)) {
-		delay(1000);
-		moveHead(RunawayHeadMovement::kUp, 1);
-		approach(315, 332, 3);
-		say(0);
-		if (_restoredContent)
-			say(0, 1);
-		setFlag(kVisitedBasement);
-	}
-}
-
-void RunawayEngine::drawBasement() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	static const byte switches[] = {kBroncoPower, kRestaurantPower, kPhotoPower, kHousePower, kShopPower};
-	for (uint i = 0; i < ARRAYSIZE(switches); ++i)
-		drawGraphic(22 + i * 2 + ((breakers() & switches[i]) != 0));
-	const bool lamp = bank == 16 || bank == 18;
-	if (lamp)
-		drawGraphic(bank, frame);
-	else
-		drawGraphic(16, flag(kLampOn) ? 30 : 0);
-	const bool lit = lamp && frame >= 17 ? bank == 16 : flag(kLampOn);
-	drawGraphic(lit ? 35 : 33, _roomTime / 60);
-	if (lamp) {
-		drawGraphic(bank == 16 ? 14 : 20, MIN<uint>(29, frame));
-	} else if (bank == 6 || bank == 10) {
-		drawGraphic(bank, frame);
-		drawGraphic(bank + 2, frame);
-	} else {
-		drawBrian();
-	}
-	drawGraphic(4);
-	if (!bank || bank == kReachAnimation) {
-		if (_position.y < 290 || (_position.y < 390 && _position.x < 670))
-			drawGraphic(5);
-		if (walkZone(_position) == 9)
-			drawGraphic(32);
-	}
 }
 
 } // End of namespace Runaway2

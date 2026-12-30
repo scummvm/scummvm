@@ -19,10 +19,34 @@
  *
  */
 
+#include "common/system.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
 namespace Runaway2 {
+
+class Scene3180 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void adjustCamera(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	const char *itemCaption(const RunawayEngine &vm, byte id) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+};
 
 namespace {
 
@@ -83,7 +107,233 @@ void wakeKai(RunawayEngine &vm) {
 	vm.converse();
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kKaiAtHut = {"KAI", {644, 601}, {751, 532}, 304, 305, 0, 1, 3, 3, "SPEAK WITH KAI"};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kAnimation},
+	{8, RoomGraphic::kAnimation}, {10, RoomGraphic::kAnimation}, {12, RoomGraphic::kPatch},
+	{13, RoomGraphic::kAnimation}, {15, RoomGraphic::kAnimation}, {17, RoomGraphic::kAnimation}
+};
+
+static const Scene3180 kRitualHutScene;
+
+const Room kScene3180 = {
+	kRitualHut, 1024, 900, 19, {0, 0, 0, 116},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kRitualHutScene
+};
+
+void Scene3180::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 3182) {
+		vm.setFlag(kKaiInHut);
+		vm._position = Common::Point(416, 601);
+		vm._facing = 3;
+		vm.animate(15, 0, 0);
+		vm.reply(0, 1, 33);
+		vm.say(0, 2);
+		vm.reply(0, 3, 33);
+		vm.animate(15, 11, 67);
+		vm.say(0, 4);
+		vm.approach(519, 625, 3);
+		vm.say(0, 5);
+		vm.effect(147);
+		vm.animate(17, 0, 24);
+		vm.reply(0, 6, 33);
+		vm.setPosition(519, 625, 1);
+		for (uint i = 7; i <= 11; i += 2) {
+			vm.say(0, i);
+			vm.reply(0, i + 1, 33);
+		}
+		vm.animate(17, 123, 86);
+		vm.setPosition(519, 625, 4);
+		vm.say(0, 13);
+		return;
+	}
+
+	vm._position = Common::Point(181, 442);
+	vm._facing = 3;
+	vm.animate(8, 1, 51);
+	vm.setPosition(181, 442, 3);
+	if (entry == 3181) {
+		vm.approach(321, 567, 3);
+		vm.say(18);
+		vm.approach(644, 601, 1);
+		vm.reply(18, 1, 33);
+		for (uint i = 2; i <= 8; i += 2) {
+			vm.say(18, i);
+			vm.reply(18, i + 1, 33);
+		}
+		vm.animate(13, 1, 31);
+		vm.queueTake(kSpellBook);
+		vm.animate(17, 172, 172);
+		vm.reply(18, 10, 33);
+		vm.effect(146);
+		vm.animate(17, 183, 253);
+		vm.approach(185, 699, 5);
+		vm.movie(39);
+		vm.goTo(3035);
+	} else if (!vm.flag(kVisitedHut)) {
+		vm.say(0);
+		vm.setFlag(kVisitedHut);
+	}
+}
+
+void Scene3180::advance(RunawayEngine &vm) const {
+	if (vm._animation == 17) {
+		vm._npcBlink = false;
+		return;
+	}
+	// Kai comes out of the figure while Brian approaches with the book.
+	if (vm._entry == 3181 && vm._position.x > 525 && vm._npcFrame < 24) {
+		if (!vm._npcFrame)
+			vm._audio.playEffect(147);
+		++vm._npcFrame;
+		return;
+	}
+	vm._npcBlink = !vm._npcBlink && (vm._npcFrame == 24 || vm._npcFrame == 129 || vm._npcFrame == 172) && !vm.randomVariant(15);
+	// While the player reads the choices, Kai can lean to either side.
+	// He finishes the gesture once Brian asks the next question.
+	if (vm._npcFrame >= 35 && vm._npcFrame <= 77) {
+		if (vm._dialogue && (vm._npcFrame == 51 || vm._npcFrame == 74))
+			return;
+		if (vm._npcFrame == 53 || vm._npcFrame == 77)
+			vm._npcFrame = 24;
+		else
+			++vm._npcFrame;
+	} else if (vm._dialogue && vm._npcFrame == 24) {
+		vm._npcHold += 80;
+		if (vm._npcHold >= (11 + vm._topicIndices.size()) * 1000)
+			vm._npcFrame = vm.randomVariant(2) ? 35 : 55;
+	} else {
+		vm._npcHold = 0;
+	}
+}
+
+void Scene3180::adjustCamera(RunawayEngine &vm) const {
+	vm._camera = Common::Point(0, CLIP<int>(vm._position.y - 464, 0, 176) * vm._room->cameraLimits.bottom / 176);
+}
+
+void Scene3180::draw(RunawayEngine &vm) const {
+	const uint bank = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (vm.flag(kTookShell))
+		vm.drawGraphic(5);
+	const uint mouth = vm._npcSpeaking && vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	uint kai = vm._npcFrame;
+	if (vm._animation == 17)
+		kai = frame;
+	else if (bank == 13)
+		kai = 140 + frame;
+	if (kai == 24 || kai == 129 || kai == 172) {
+		vm.drawGraphic(17, kai + mouth);
+		if (vm._npcBlink)
+			vm.drawGraphic(17, kai + 9);
+	} else {
+		vm.drawGraphic(17, kai);
+	}
+	if (bank == 15)
+		vm.drawGraphic(15, !frame ? mouth : frame);
+	vm.drawGraphic(6, bank == 8 ? frame : bank == 10 ? 86 + frame : 0);
+	if (bank == 8 || bank == 10 || bank == 13) {
+		vm.drawGraphic(bank, frame);
+		if (bank == 8)
+			vm.drawGraphic(12);
+	} else {
+		vm.drawBrian();
+	}
+	vm.drawGraphic(4, 0, 0, 166 - vm._camera.y);
+}
+
+uint Scene3180::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 15 || vm._animation == 17)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene3180::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{8, 10, 181, 442, {5, 12, 22, 27, 33}},
+		{10, 10, 181, 442, {17, 23, 28}},
+		{15, 10, 890, 469, {22, 29, 35, 42, 49, 57, 63}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{8, 13, 148, 1}, {8, 30, 149, 1},
+		{10, 7, 148, 1}, {10, 30, 149, 1}, {15, 22, 142, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+
+	if (vm._animation == 17 && first == 125 && vm._animationLast == 129)
+		vm._commandDelay = vm._audio.playAt(140 + vm.randomVariant(4), 693, 0, 636, 255);
+}
+
+void Scene3180::reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const {
+	if (vm._animation == 17 && first <= 100 && last >= 100)
+		vm._audio.playEffect(147);
+	// During the handoff the soldier moves forward as Brian's photo strip runs backwards.
+}
+
+void Scene3180::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 17) {
+		switch (vm._animationLast) {
+		case 86: vm._npcFrame = 0; break;
+		case 123: case 125: vm._npcFrame = 24; break;
+		default: vm._npcFrame = vm._animationLast; break;
+		}
+	}
+}
+
+bool Scene3180::turnToSpeak(RunawayEngine &vm) const {
+	if (vm._entry == 3181 && vm._npcFrame < 24)
+		return false;
+	return vm._npcFrame < 35 || vm._npcFrame > 77;
+}
+
+int Scene3180::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return 230 + (p.y - 434) * 14 / 53 - (p.x - 850) * 3 / 500;
+}
+
+const Hotspot *Scene3180::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 2 && vm.flag(kKaiInHut))
+		return &kKaiAtHut;
+	return RunawayScene::hotspot(vm, id);
+}
+
+Common::U32String Scene3180::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 2 && vm.flag(kSawFigure) && !vm.flag(kKaiInHut))
+		return vm._strings.translate("MACABRE THRONE");
+	if (id == 4 && vm.flag(kSawStones))
+		return vm._strings.translate("CEREMONIAL BASIN");
+	if (id == 10 && vm.flag(kSawDressingTable))
+		return vm._strings.translate("SHRINE");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+const char *Scene3180::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id == 2 && !vm.flag(kKaiInHut) && vm.flag(kSawFigure))
+		return "SIT ON THE THRONE";
+	if (use && id == 3 && vm.flag(kTookShell))
+		return "TAKE ANOTHER TURTLE SHELL";
+	if (use && id == 10 && vm.flag(kSawDressingTable))
+		return "RANSACK THE SHRINE";
+	return nullptr;
+}
+
+const char *Scene3180::itemCaption(const RunawayEngine &vm, byte id) const {
+	if (id == 2 && vm.flag(kKaiInHut))
+		return "GIVE # TO KAI";
+	if (id == 2 && vm._selected == kAolani && vm.flag(kSawFigure))
+		return "STICK AOLANI ON THE MACABRE THRONE";
+	if (id == 4 && vm._selected == kAolani && vm.flag(kSawStones))
+		return "LEAVE AOLANI ON THE CEREMONIAL BASIN";
+	return nullptr;
+}
+
+bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301: vm.say(1, vm.randomVariant(2)); break;
 	case 302:
@@ -165,130 +415,71 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene3180 = {
-	kRitualHut, 1024, 900, 19, {0, 0, 0, 116},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-const Hotspot kKaiAtHut = {"KAI", {644, 601}, {751, 532}, 304, 305, 0, 1, 3, 3, "SPEAK WITH KAI"};
-
-void RunawayEngine::enterRitualHut(uint entry) {
-	if (entry == 3182) {
-		setFlag(kKaiInHut);
-		_position = Common::Point(416, 601);
-		_facing = 3;
-		animate(15, 0, 0);
-		reply(0, 1, 33);
-		say(0, 2);
-		reply(0, 3, 33);
-		animate(15, 11, 67);
-		say(0, 4);
-		approach(519, 625, 3);
-		say(0, 5);
-		effect(147);
-		animate(17, 0, 24);
-		reply(0, 6, 33);
-		setPosition(519, 625, 1);
-		for (uint i = 7; i <= 11; i += 2) {
-			say(0, i);
-			reply(0, i + 1, 33);
-		}
-		animate(17, 123, 86);
-		setPosition(519, 625, 4);
-		say(0, 13);
-		return;
-	}
-
-	_position = Common::Point(181, 442);
-	_facing = 3;
-	animate(8, 1, 51);
-	setPosition(181, 442, 3);
-	if (entry == 3181) {
-		approach(321, 567, 3);
-		say(18);
-		approach(644, 601, 1);
-		reply(18, 1, 33);
-		for (uint i = 2; i <= 8; i += 2) {
-			say(18, i);
-			reply(18, i + 1, 33);
-		}
-		animate(13, 1, 31);
-		queueTake(kSpellBook);
-		animate(17, 172, 172);
-		reply(18, 10, 33);
-		effect(146);
-		animate(17, 183, 253);
-		approach(185, 699, 5);
-		movie(39);
-		goTo(3035);
-	} else if (!flag(kVisitedHut)) {
-		say(0);
-		setFlag(kVisitedHut);
-	}
+void Scene3180::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(15, vm.flag(kMetFigure));
+	vm.enableQuestion(17, vm.flag(kHeardAboutBurial) && !vm.flag(kAskedGrave));
+	vm.enableQuestion(20, vm.flag(kAskedGrave) && !vm.flag(kFoundGrave));
 }
 
-void RunawayEngine::talkToFigure(const Topic &topic) {
-	auto gesture = [this](uint line, uint followUp) {
-		animate(17, 125, 129);
+void Scene3180::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
+	auto gesture = [&vm](uint line, uint followUp) {
+		vm.animate(17, 125, 129);
 		if (line)
-			reply(90, line, 33);
+			vm.reply(90, line, 33);
 		if (followUp)
-			reply(90, followUp, 33);
-		animate(17, 129, 125);
+			vm.reply(90, followUp, 33);
+		vm.animate(17, 129, 125);
 	};
-	say(80, topic.question);
+	vm.say(80, topic.question);
 	switch (topic.question) {
 	case 10:
-		reply(90, 10, 33);
+		vm.reply(90, 10, 33);
 		gesture(11, 12);
 		break;
 	case 13:
-		if (!flag(kAskedBook))
-			reply(90, 13, 33);
+		if (!vm.flag(kAskedBook))
+			vm.reply(90, 13, 33);
 		gesture(14, 0);
-		setFlag(kAskedBook);
+		vm.setFlag(kAskedBook);
 		break;
 	case 15:
-		reply(90, 15, 33);
-		say(80, 16);
-		animate(17, 123, 86);
+		vm.reply(90, 15, 33);
+		vm.say(80, 16);
+		vm.animate(17, 123, 86);
 		break;
 	case 17:
-		reply(90, 17, 33);
+		vm.reply(90, 17, 33);
 		gesture(18, 0);
-		reply(90, 19, 33);
-		setFlag(kAskedGrave);
-		enableQuestion(17, false);
-		enableQuestion(20, !flag(kFoundGrave));
+		vm.reply(90, 19, 33);
+		vm.setFlag(kAskedGrave);
+		vm.enableQuestion(17, false);
+		vm.enableQuestion(20, !vm.flag(kFoundGrave));
 		break;
 	case 20:
-		reply(90, 20, 33);
+		vm.reply(90, 20, 33);
 		gesture(18, 0);
 		break;
 	case 21: {
-		const bool wave = flag(kMetFigure) < 2 || randomVariant(2);
-		reply(90, _restoredContent && !wave ? topic.answer : 21, 33);
+		const bool wave = vm.flag(kMetFigure) < 2 || vm.randomVariant(2);
+		vm.reply(90, vm._restoredContent && !wave ? topic.answer : 21, 33);
 		if (wave)
 			gesture(0, 0);
-		setFlag(kMetFigure, 2);
-		animate(17, 123, 86);
+		vm.setFlag(kMetFigure, 2);
+		vm.animate(17, 123, 86);
 		break;
 	}
 	case 25:
-		reply(90, 25, 33);
+		vm.reply(90, 25, 33);
 		gesture(26, 0);
-		setFlag(kAskedGrimarium);
+		vm.setFlag(kAskedGrimarium);
 		break;
 	case 27:
-		reply(90, 27, 33);
-		if (!flag(kHeardAboutBurial)) {
-			say(80, 28);
-			reply(90, 28, 33);
-			setFlag(kHeardAboutBurial);
-			enableQuestion(17);
+		vm.reply(90, 27, 33);
+		if (!vm.flag(kHeardAboutBurial)) {
+			vm.say(80, 28);
+			vm.reply(90, 28, 33);
+			vm.setFlag(kHeardAboutBurial);
+			vm.enableQuestion(17);
 		}
 		break;
 	default:
@@ -296,66 +487,8 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 	}
 }
 
-void RunawayEngine::advanceKai() {
-	if (_animation == 17) {
-		_npcBlink = false;
-		return;
-	}
-	// Kai comes out of the figure while Brian approaches with the book.
-	if (_entry == 3181 && _position.x > 525 && _npcFrame < 24) {
-		if (!_npcFrame)
-			_audio.playEffect(147);
-		++_npcFrame;
-		return;
-	}
-	_npcBlink = !_npcBlink && (_npcFrame == 24 || _npcFrame == 129 || _npcFrame == 172) && !randomVariant(15);
-	// While the player reads the choices, Kai can lean to either side.
-	// He finishes the gesture once Brian asks the next question.
-	if (_npcFrame >= 35 && _npcFrame <= 77) {
-		if (_dialogue && (_npcFrame == 51 || _npcFrame == 74))
-			return;
-		if (_npcFrame == 53 || _npcFrame == 77)
-			_npcFrame = 24;
-		else
-			++_npcFrame;
-	} else if (_dialogue && _npcFrame == 24) {
-		_npcHold += 80;
-		if (_npcHold >= (11 + _topicIndices.size()) * 1000)
-			_npcFrame = randomVariant(2) ? 35 : 55;
-	} else {
-		_npcHold = 0;
-	}
-}
-
-void RunawayEngine::drawRitualHut() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (flag(kTookShell))
-		drawGraphic(5);
-	const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	uint kai = _npcFrame;
-	if (_animation == 17)
-		kai = frame;
-	else if (bank == 13)
-		kai = 140 + frame;
-	if (kai == 24 || kai == 129 || kai == 172) {
-		drawGraphic(17, kai + mouth);
-		if (_npcBlink)
-			drawGraphic(17, kai + 9);
-	} else {
-		drawGraphic(17, kai);
-	}
-	if (bank == 15)
-		drawGraphic(15, !frame ? mouth : frame);
-	drawGraphic(6, bank == 8 ? frame : bank == 10 ? 86 + frame : 0);
-	if (bank == 8 || bank == 10 || bank == 13) {
-		drawGraphic(bank, frame);
-		if (bank == 8)
-			drawGraphic(12);
-	} else {
-		drawBrian();
-	}
-	drawGraphic(4, 0, 0, 166 - _camera.y);
+void Scene3180::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell(21);
 }
 
 } // End of namespace Runaway2

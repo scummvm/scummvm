@@ -24,6 +24,28 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene1110 final : public RunawayScene {
+public:
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void onFlagChange(RunawayEngine &vm, Flag id) const override;
+	void adjustCamera(RunawayEngine &vm) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	int speechPose(uint animation, uint frame) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override { return 200; }
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override { walk.facing = id == 5 ? 5 : 7; }
+	const Hotspot *hotspot(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+
+private:
+	static void setQuicksandLevel(RunawayEngine &vm, bool upper);
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -186,7 +208,184 @@ void trapLemur(RunawayEngine &vm) {
 	vm.setFlag(kUsedPuppy);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const Hotspot kClimbedRock = {"ROCK", {317, 867}, {317, 867}, 304, 301, 0, -1, 4, 4, "CLIMB TO THE LEDGE"};
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kPatch}, {7, RoomGraphic::kPatch},
+	{8, RoomGraphic::kAnimation}, {10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation},
+	{14, RoomGraphic::kPatch}, {15, RoomGraphic::kMask}, {18, RoomGraphic::kAnimation},
+	{26, RoomGraphic::kAnimation}, {32, RoomGraphic::kPatch}, {33, RoomGraphic::kPatch}
+};
+
+static const Scene1110 kQuicksandScene;
+
+const Room kScene1110 = {
+	kQuicksand, 1644, 1000, 34, {100, 0, 520, 400},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 60, kQuicksandScene
+};
+
+void Scene1110::init(RunawayEngine &vm, bool restore) const {
+	memcpy(vm._quicksandZones, vm._maps.data(), sizeof(vm._quicksandZones));
+	setQuicksandLevel(vm, restore ? vm.flag(kUpperLevel) != 0 : vm._entry == 1112);
+}
+
+void Scene1110::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 1112) {
+		vm._position = Common::Point(1635, 437);
+		vm._facing = 5;
+		vm.approach(1480, 438, 5);
+		return;
+	}
+	vm._position = Common::Point(30, 925);
+	vm._facing = 1;
+	if (!vm.flag(kCaughtMonkey)) {
+		vm.startWalk(210, 925, 1);
+		vm.effect(90);
+		vm.animate(16, 0, 31);
+		vm.animate(16, 32, 90, true);
+		vm.say(0, !vm.flag(kEnteredQuicksand) ? 0 : vm.flag(kAttacked) ? 6 : 4);
+		vm.waitForWalk();
+	} else {
+		vm.approach(210, 925, 1);
+	}
+	if (!vm.flag(kEnteredQuicksand)) {
+		vm.say(0, 1);
+		vm.approach(400, 925, 1);
+		vm.moveHead(RunawayHeadMovement::kUp, 1);
+		vm.say(0, 2);
+		vm.approach(670, 945, 0);
+		vm.animate(20, 0, 38);
+		vm.effect(94);
+		vm.animate(20, 39, 69);
+		vm.effect(95);
+		vm.animate(20, 70, 93);
+		vm.approach(670, 945, 4);
+		vm.say(0, 3);
+	} else if (vm.flag(kAttacked) && !vm.flag(kCaughtMonkey)) {
+		vm.say(0, 7);
+	} else if (vm._restoredContent && !vm.flag(kCaughtMonkey)) {
+		vm.say(0, 5);
+	}
+}
+
+void Scene1110::onFlagChange(RunawayEngine &vm, Flag id) const {
+	if (id == kUpperLevel)
+		setQuicksandLevel(vm, vm.flag(kUpperLevel) != 0);
+}
+
+void Scene1110::adjustCamera(RunawayEngine &vm) const {
+	vm._camera.y = vm.flag(kUpperLevel) ? 0 : 400;
+}
+
+void Scene1110::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	static const byte lights[][3] = {
+		{100, 100, 100}, {60, 65, 65}, {70, 75, 75}, {72, 76, 76}, {74, 77, 77},
+		{76, 78, 78}, {78, 80, 80}, {83, 84, 84}, {87, 87, 87}, {90, 90, 90}
+	};
+	if (light < ARRAYSIZE(lights))
+		memcpy(params.light, lights[light], 3);
+}
+
+int Scene1110::speechPose(uint animation, uint frame) const {
+	if (animation == 30 && !frame)
+		return frame;
+	return -1;
+}
+
+void Scene1110::draw(RunawayEngine &vm) const {
+	const uint animation = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (!vm.flag(kTookGoggles) && animation != 18)
+		vm.drawGraphic(18);
+	if (vm.flag(kPuppyWhiskey) && !vm.has(kPuppy))
+		vm.drawGraphic(vm.flag(kCaughtMonkey) ? 33 : 32);
+	if (animation == 16) {
+		vm.drawBrian();
+		vm.drawGraphic(16, frame);
+	} else {
+		vm.drawActor();
+	}
+	if (animation == 28 && frame >= 40 && frame <= 90)
+		vm.drawGraphic(26, frame - 39);
+	vm.drawGraphic(4);
+	vm.drawGraphic(15);
+	vm.drawGraphic(5, 0, 55 - vm._camera.x / 8);
+	vm.drawGraphic(6, 0, 130 - vm._camera.x / 4, 200 - vm._camera.y / 2);
+	vm.drawGraphic(14, 0, -vm._camera.x / 3);
+	vm.drawGraphic(7, 0, 210 - vm._camera.x / 2);
+}
+
+void Scene1110::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{8, 1, -1, 0, {45, 47, 62, 70}},
+		{10, 1, -1, 0, {4, 10, 15, 17, 32, 40, 45}},
+		{12, 1, -1, 0, {0}},
+		{18, 1, -1, 0, {38, 41, 50, 53, 120, 132}},
+		{20, 1, 670, 0, {6, 16}},
+		{22, 1, -1, 0, {6, 14}},
+		{24, 1, -1, 0, {13}},
+		{28, 1, -1, 0, {50}},
+		{30, 1, -1, 0, {25, 38, 40, 49}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	if (vm._animation == 16) {
+		static const struct {
+			byte frame, sample, volume;
+		} calls[] = {
+			{6, 23, 77}, {32, 22, 77}, {53, 23, 77}, {58, 24, 77}, {74, 23, 51}, {82, 22, 26}
+		};
+		for (const auto &call : calls) {
+			if (first <= call.frame && call.frame <= last)
+				vm._audio.playAt(call.sample, 460, 912, 0, call.volume);
+		}
+	}
+}
+
+const Hotspot *Scene1110::hotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 1 && vm.flag(kCrossed))
+		return &kClimbedRock;
+	return RunawayScene::hotspot(vm, id);
+}
+
+byte Scene1110::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (vm.flag(kUpperLevel)) {
+		if (id == 1 || id == 11)
+			return 5;
+		if (id == 8 || id == 9)
+			return 0;
+	} else {
+		if (id == 5)
+			return 0;
+		if (id == 11)
+			return 8;
+	}
+	if (id == 6 && vm.flag(kTookGoggles))
+		return 2;
+	if (id == 7 && vm.flag(kCaughtMonkey) && !(vm._restoredContent && vm._selected == kPuppy))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+bool Scene1110::canSkipExit(const RunawayEngine &vm, byte id) const {
+	return (id == 1 && vm.flag(kCrossed)) || id == 3 || id == 4 || (id == 5 && vm.flag(kJumped) == 2);
+}
+
+const char *Scene1110::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 5 && !use)
+		return "LOOK DOWN";
+	if (id == 6 && !vm.flag(kSawGoggles))
+		return use ? "GRAB FLOATING OBJECT FROM THE QUICKSAND" : "LOOK AT FLOATING OBJECT IN QUICKSAND";
+	if (id == 6)
+		return use ? "GET OTTO'S GOGGLES" : "LOOK AT OTTO'S GOGGLES";
+	return nullptr;
+}
+
+bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 301:
 	case 302:
@@ -313,86 +512,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Hotspot kClimbedRock = {"ROCK", {317, 867}, {317, 867}, 304, 301, 0, -1, 4, 4, "CLIMB TO THE LEDGE"};
-
-const Room kScene1110 = {
-	kQuicksand, 1644, 1000, 34, {100, 0, 520, 400},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::setQuicksandLevel(bool upper) {
+void Scene1110::setQuicksandLevel(RunawayEngine &vm, bool upper) {
 	// The two paths overlap on screen. Only the current level participates in pathfinding.
-	setFlag(kUpperLevel, upper);
-	for (uint i = 0; i < ARRAYSIZE(_quicksandZones); ++i) {
-		const byte zone = _quicksandZones[i];
-		_maps[i] = (zone >= 4) == upper ? zone : 0;
+	vm.setFlag(kUpperLevel, upper);
+	for (uint i = 0; i < ARRAYSIZE(vm._quicksandZones); ++i) {
+		const byte zone = vm._quicksandZones[i];
+		vm._maps[i] = (zone >= 4) == upper ? zone : 0;
 	}
-	_camera = upper ? Common::Point(256, 0) : Common::Point(100, 400);
-}
-
-void RunawayEngine::enterQuicksand(uint entry) {
-	if (entry == 1112) {
-		_position = Common::Point(1635, 437);
-		_facing = 5;
-		approach(1480, 438, 5);
-		return;
-	}
-	_position = Common::Point(30, 925);
-	_facing = 1;
-	if (!flag(kCaughtMonkey)) {
-		startWalk(210, 925, 1);
-		effect(90);
-		animate(16, 0, 31);
-		animate(16, 32, 90, true);
-		say(0, !flag(kEnteredQuicksand) ? 0 : flag(kAttacked) ? 6 : 4);
-		waitForWalk();
-	} else {
-		approach(210, 925, 1);
-	}
-	if (!flag(kEnteredQuicksand)) {
-		say(0, 1);
-		approach(400, 925, 1);
-		moveHead(RunawayHeadMovement::kUp, 1);
-		say(0, 2);
-		approach(670, 945, 0);
-		animate(20, 0, 38);
-		effect(94);
-		animate(20, 39, 69);
-		effect(95);
-		animate(20, 70, 93);
-		approach(670, 945, 4);
-		say(0, 3);
-	} else if (flag(kAttacked) && !flag(kCaughtMonkey)) {
-		say(0, 7);
-	} else if (_restoredContent && !flag(kCaughtMonkey)) {
-		say(0, 5);
-	}
-}
-
-void RunawayEngine::drawQuicksand() {
-	const uint animation = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (!flag(kTookGoggles) && animation != 18)
-		drawGraphic(18);
-	if (flag(kPuppyWhiskey) && !has(kPuppy))
-		drawGraphic(flag(kCaughtMonkey) ? 33 : 32);
-	if (animation == 16) {
-		drawBrian();
-		drawGraphic(16, frame);
-	} else {
-		drawActor();
-	}
-	if (animation == 28 && frame >= 40 && frame <= 90)
-		drawGraphic(26, frame - 39);
-	drawGraphic(4);
-	drawGraphic(15);
-	drawGraphic(5, 0, 55 - _camera.x / 8);
-	drawGraphic(6, 0, 130 - _camera.x / 4, 200 - _camera.y / 2);
-	drawGraphic(14, 0, -_camera.x / 3);
-	drawGraphic(7, 0, 210 - _camera.x / 2);
+	vm._camera = upper ? Common::Point(256, 0) : Common::Point(100, 400);
 }
 
 } // End of namespace Runaway2

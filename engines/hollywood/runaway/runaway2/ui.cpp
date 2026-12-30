@@ -39,7 +39,6 @@ int MenuButtons::at(Common::Point mouse) {
 	return -1;
 }
 
-
 const char *RunawayEngine::itemName(byte id) const {
 	if (chapterTwo())
 		return chapterTwoItem(id);
@@ -275,16 +274,7 @@ void RunawayEngine::beginDialogue(uint variant) {
 		_page = useDemoTopics ? 0 : variant;
 		// Keep the chosen answers and enabled questions until this conversation ends.
 		_topics.assign(room.topics, room.topics + room.topicCount);
-		if (chapterTwo())
-			beginChapterTwoDialogue(variant);
-		else if (chapterThree())
-			beginChapterThreeDialogue();
-		else if (chapterFour())
-			beginChapterFourDialogue(variant);
-		else if (chapterFive())
-			beginYachtDialogue();
-		else if (chapterSix())
-			beginPirateDialogue();
+		_room->scene.beginDialogue(*this, variant);
 	}
 	listTopics();
 }
@@ -297,12 +287,7 @@ void RunawayEngine::listTopics() {
 		if (topic.available && topic.page == _page) {
 			_topicIndices.push_back(i);
 			texts.emplace_back();
-			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !topic.slot;
-			const bool notebook = _room->id == kMilitaryCamp && topic.question != 8;
-			const bool names = _room->id == kBeachBar && (_page == 15 || _page == 24 || _page == 32 || _page == 40);
-			const uint row = notebook || (_room->id == kBallRoom && topic.slot != 9) ? 90 :
-				_room->id == kShelter && topic.answer == 255 ? 62 :
-				_room->id == kKaiTalk || names ? 81 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
+			const uint row = _room->scene.topicRow(*this, topic);
 			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + topic.question * 10);
 			if (line >= 0)
 				_audio.readLine(line, texts.back());
@@ -321,59 +306,16 @@ void RunawayEngine::listTopics() {
 }
 
 void RunawayEngine::cancelDialogue() {
-	// Most conversations have a single farewell on the first page.
-	int question = -1;
 	_dialogue = false;
-	switch (_room->id) {
-	case kHighway: question = 7; break;
-	case kMonkShack: question = _page < 20 ? 16 : _page < 40 ? 48 : 82; break;
-	case kRitualHut: question = 21; break;
-	case kMilitaryCamp: question = 8; break;
-	case kBallRoom: question = 24; break;
-	case kCove:
-		leaveCove(true);
-		return;
-	case kSimonsHouse:
-		say(80, 7);
-		reply(90);
-		finishDoorbell();
-		return;
-	case kSeaLock: question = 29; break;
-	case kWheelhouse:
-		if (flag(kCleaning)) {
-			say(80, 31);
-			return;
-		}
-		question = 31;
-		break;
-	case kWorkshop: question = 21; break;
-	case kDeck:
-		if (_page != 90) {
-			say(80, 24);
-			reply(90, 25);
-			return;
-		}
-		question = 85;
-		break;
-	case kStairwell: question = 27; break;
-	case kCabin: question = _page == 30 ? 9 : 22; break;
-	case kPassage: question = 9; break;
-	case kOffice:
-		_askAboutSong = false;
-		if (!_page) {
-			const byte greeting = randomVariant(4);
-			setFlag(kHoundGreeting, greeting);
-			say(80, greeting ? 12 + greeting : 10);
-			reply(90, 10);
-			reply(90, 11);
-			reply(90, 12 + greeting);
-		}
-		question = 37;
-		break;
-	default:
-		break;
-	}
+	_room->scene.cancelDialogue(*this);
+}
 
+void RunawayScene::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell();
+}
+
+void RunawayEngine::farewell(int question) {
+	// Most conversations have a single farewell on the first page.
 	for (const Topic &topic : _topics) {
 		const bool farewell = question < 0 ? topic.page == 0 && topic.available : topic.question == question;
 		if (!farewell || topic.next != 255)
@@ -397,14 +339,10 @@ void RunawayEngine::chooseTopic(uint index) {
 void RunawayEngine::runTopic(const Topic &topic, bool cancelled) {
 	if (chapterTwo())
 		chooseChapterTwoTopic(topic);
-	else if (chapterThree())
-		chooseChapterThreeTopic(topic);
-	else if (chapterFour())
-		chooseChapterFourTopic(topic);
 	else if (chapterFive())
 		chooseYachtTopic(topic, cancelled);
-	else if (chapterSix())
-		choosePirateTopic(topic);
+	else
+		_room->scene.chooseTopic(*this, topic);
 }
 
 void RunawayEngine::click(Common::Point mouse, bool alternate) {
@@ -511,6 +449,12 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	}
 }
 
+void RunawayScene::faceHotspot(RunawayEngine &vm, byte id) const {
+	const Common::Point lookAt = hotspot(vm, id)->lookAt;
+	if (lookAt != Common::Point())
+		vm._facing = runawayFacingTo(vm._position, lookAt);
+}
+
 void RunawayEngine::useHotspot(byte id, bool skip) {
 	_exitHotspot = 0;
 	const Hotspot *spot = hotspot(id);
@@ -522,32 +466,34 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 			(_room->id == kBeach && action == 321 && flag(kLeftBeachByHighway));
 	const bool hasTarget = (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0;
 	// At the gallery opening Brian can turn on the spot but can't walk freely.
-	const bool approachSpot = _room->id == kOpening || (canWalkInRoom() &&
-			(_room->id < kSimonsHouse || chapterThree() || (chapterFour() && !_demo) || hasTarget));
+	const bool adjust = _room->id < kSimonsHouse || chapterThree() || (chapterFour() && !_demo);
+	const bool approachSpot = _room->id == kOpening || (canWalkInRoom() && (adjust || hasTarget));
 	_selected = 0;
 	_alternate = false;
 	if (skip) {
 		_walk.reset(_position);
-	} else if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
-		faceStatueHotspot(id);
 	} else if (approachSpot) {
 		_pendingAction = action;
+		HotspotApproach path = {spot->approach, spot->lookAt, approach, runawayFacingTo(spot->approach, spot->lookAt)};
 		if (_room->id < kSimonsHouse)
-			walkToChapterOneHotspot(id, action, approach);
-		else if (chapterThree())
-			walkToChapterThreeHotspot(id, action, approach);
-		else if (chapterFour() && !_demo)
-			walkToChapterFourHotspot(id, action, approach);
+			path.facing = 1;
+		if (adjust)
+			_room->scene.adjustApproach(*this, id, action, path);
 		else
-			walk(spot->approach, walkThrough ? 0xff : runawayFacingTo(spot->approach, spot->lookAt), true, !walkThrough);
+			path.mode = walkThrough ? 3 : 1;
+		if (path.mode == 3)
+			walk(path.target, 0xff, true, false);
+		else if (path.mode == 1)
+			walk(path.target, path.facing, true);
+		else
+			walk(_position, path.mode < 0 ? 0xff : runawayFacingTo(_position, path.lookAt), true);
 		if (_walk.active())
 			return;
 		_pendingAction = 0;
 	} else {
 		if (atBeach() && _walk.active())
 			_walk.reset(_position);
-		if (spot->lookAt != Common::Point())
-			_facing = runawayFacingTo(_position, spot->lookAt);
+		_room->scene.faceHotspot(*this, id);
 	}
 	// Run the same action so puzzle state and first-visit dialogue are preserved.
 	_skippingExit = skip;
@@ -582,14 +528,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		return _strings.translate(itemName(_selected));
 	const Common::U32String name = hotspotName(id);
 	if (_selected) {
-		const char *pattern = nullptr;
-		switch (chapterNumber()) {
-		case 2: pattern = chapterTwoItemCaption(id); break;
-		case 3: pattern = chapterThreeItemCaption(id); break;
-		case 4: pattern = chapterFourItemCaption(id); break;
-		case 6: pattern = chapterSixItemCaption(id); break;
-		default: break;
-		}
+		const char *pattern = _room->scene.itemCaption(*this, id);
 		if (!pattern)
 			pattern = itemAction(id).caption;
 		if (!pattern)
@@ -597,16 +536,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		return RunawayStrings::formatActionCaption(_strings.translate(pattern), _strings.translate(itemName(_selected)), name);
 	}
 	const bool use = spot->usingSecondary(_alternate);
-	const char *pattern = nullptr;
-	switch (chapterNumber()) {
-	case 1: pattern = chapterOneCaption(id, use); break;
-	case 2: pattern = chapterTwoCaption(id, use); break;
-	case 3: pattern = chapterThreeCaption(id, use); break;
-	case 4: pattern = chapterFourCaption(id, use); break;
-	case 5: pattern = chapterFiveCaption(id, use); break;
-	case 6: pattern = chapterSixCaption(id, use); break;
-	default: break;
-	}
+	const char *pattern = _room->scene.actionCaption(*this, id, use);
 	if (!pattern)
 		pattern = use ? spot->useCaption : "LOOK AT #";
 	if (!pattern)

@@ -24,6 +24,22 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3170 final : public RunawayScene {
+public:
+	bool loadMap(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	void reverseAnimationCues(RunawayEngine &vm, uint first, uint last) const override { animationCues(vm, first, last); }
+	bool canWalkInRoom(const RunawayEngine &vm) const override { return false; }
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 bool breakersOverloaded(byte switches) {
 	static const byte load[] = {20, 5, 10, 0, 5, 5, 10};
 	uint total = 0;
@@ -135,7 +151,111 @@ void toggleBreaker(RunawayEngine &vm, uint index) {
 	}
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{3, RoomGraphic::kAnimation}, {5, RoomGraphic::kAnimation}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation}, {13, RoomGraphic::kAnimation},
+	{15, RoomGraphic::kAnimation}
+};
+
+static const Scene3170 kBreakersScene;
+
+const Room kScene3170 = {
+	kBreakers, 1024, 600, 17, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), -1, 60, kBreakersScene
+};
+
+bool Scene3170::loadMap(RunawayEngine &vm) const {
+	return vm.loadWalkMap(vm._archive, 1, false);
+}
+
+void Scene3170::enter(RunawayEngine &vm, uint) const {
+	vm._position = Common::Point(512, 300);
+	if (!vm.flag(kSeenBreakers)) {
+		vm.setFlag(kBreakerSwitches, vm.breakers());
+		vm.setFlag(kSeenBreakers);
+		vm.say(0);
+	}
+}
+
+void Scene3170::advance(RunawayEngine &vm) const {
+	if (!vm._roomTimer || !vm.canSaveGameStateCurrently())
+		return;
+
+	// Lokelani calls every 15 seconds and Knife every 20 seconds during a blackout.
+	const uint32 next = vm._roomTimer - MIN<uint32>(60, vm._roomTimer);
+	const bool knife = vm.flag(kKnifeRiding) && !(vm.breakers() & kMainPower) && (vm.breakers() & kBroncoPower);
+	if (knife && next % 20000 < 60)
+		vm.reply(2, 5 + vm.randomVariant(2), 31);
+	if ((!knife || (vm.breakers() & kBarPower)) && next % 15000 < 60)
+		vm.reply(4, 6 + vm.randomVariant(3), 24);
+	vm._roomTimer = next ? next : 60000;
+}
+
+void Scene3170::draw(RunawayEngine &vm) const {
+	for (uint i = 0; i < 7; ++i) {
+		const uint bank = 3 + 2 * i;
+		vm.drawGraphic(bank, vm._animation == bank ? vm._animationFrame : (vm.breakers() & (1 << i)) ? 0 : 8);
+	}
+}
+
+void Scene3170::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	if (vm._reverseAnimation) {
+		if (first <= 7 && last >= 7)
+			vm._audio.playEffect(98 + vm.randomVariant(2));
+		if (!first)
+			vm._audio.playEffect(90 + vm.randomVariant(2));
+	} else if (vm._animation == 9 && breakersOverloaded(vm.breakers())) {
+		if (first <= 8 && last >= 8)
+			vm._audio.playEffect(95);
+	} else {
+		if (first <= 1 && last >= 1)
+			vm._audio.playEffect(92 + vm.randomVariant(2));
+		if (first <= 8 && last >= 8)
+			vm._audio.playEffect(96 + vm.randomVariant(2));
+	}
+}
+
+Common::U32String Scene3170::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 8 && vm.flag(kSawFuses))
+		return vm._strings.translate("FUSES");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene3170::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id >= 1 && id <= 7 && !(vm.breakers() & (1 << (id - 1))))
+		return 0;
+	if (id >= 10 && id <= 16)
+		return vm.breakers() & (1 << (id - 10)) ? 0 : id - 9;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+Combination Scene3170::itemAction(const RunawayEngine &vm, byte id) const {
+	const Combination result = RunawayScene::itemAction(vm, id);
+	if (result.action != 1 || result.caption)
+		return result;
+
+	if (id >= 1 && id <= 7) {
+		if (vm._selected == kSteelCable)
+			return {vm.restoredAction(318), nullptr};
+		if (vm._selected == kToolBox)
+			return {vm.restoredAction(319), "FIX CIRCUIT-BREAKER PANEL"};
+	}
+	return result;
+}
+
+const char *Scene3170::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (use && id >= 1 && id <= 7)
+		return (vm.breakers() & (1 << (id - 1))) ? "LOWER LEVER" : "RAISE LEVER";
+	if (use && id == 8 && vm.flag(kSawFuses))
+		return "REMOVE FUSES";
+	return nullptr;
+}
+
+bool Scene3170::performAction(RunawayEngine &vm, uint action) const {
 	if (action >= 302 && action <= 314 && !(action & 1)) {
 		toggleBreaker(vm, (action - 302) / 2);
 		return true;
@@ -164,67 +284,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	default: return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene3170 = {
-	kBreakers, 1024, 600, 17, {0, 0, 0, 0},
-	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-byte RunawayEngine::breakers() const {
-	if (!flag(kSeenBreakers))
-		return kBarPower | kRestaurantPower | kMainPower | kHousePower | kShopPower;
-	return flag(kBreakerSwitches);
-}
-
-void RunawayEngine::enterBreakers() {
-	_position = Common::Point(512, 300);
-	if (!flag(kSeenBreakers)) {
-		setFlag(kBreakerSwitches, breakers());
-		setFlag(kSeenBreakers);
-		say(0);
-	}
-}
-
-void RunawayEngine::advanceBreakers() {
-	if (!_roomTimer || !canSaveGameStateCurrently())
-		return;
-
-	// Lokelani calls every 15 seconds and Knife every 20 seconds during a blackout.
-	const uint32 next = _roomTimer - MIN<uint32>(60, _roomTimer);
-	const bool knife = flag(kKnifeRiding) && !(breakers() & kMainPower) && (breakers() & kBroncoPower);
-	if (knife && next % 20000 < 60)
-		reply(2, 5 + randomVariant(2), 31);
-	if ((!knife || (breakers() & kBarPower)) && next % 15000 < 60)
-		reply(4, 6 + randomVariant(3), 24);
-	_roomTimer = next ? next : 60000;
-}
-
-void RunawayEngine::breakerCues(uint first, uint last) {
-	if (_reverseAnimation) {
-		if (first <= 7 && last >= 7)
-			_audio.playEffect(98 + randomVariant(2));
-		if (!first)
-			_audio.playEffect(90 + randomVariant(2));
-	} else if (_animation == 9 && breakersOverloaded(breakers())) {
-		if (first <= 8 && last >= 8)
-			_audio.playEffect(95);
-	} else {
-		if (first <= 1 && last >= 1)
-			_audio.playEffect(92 + randomVariant(2));
-		if (first <= 8 && last >= 8)
-			_audio.playEffect(96 + randomVariant(2));
-	}
-}
-
-void RunawayEngine::drawBreakers() {
-	for (uint i = 0; i < 7; ++i) {
-		const uint bank = 3 + 2 * i;
-		drawGraphic(bank, _animation == bank ? _animationFrame : (breakers() & (1 << i)) ? 0 : 8);
-	}
 }
 
 } // End of namespace Runaway2

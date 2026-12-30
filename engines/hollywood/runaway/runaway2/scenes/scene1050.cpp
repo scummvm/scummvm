@@ -24,6 +24,22 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene1050 final : public RunawayScene {
+public:
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void setupActor(const RunawayEngine &vm, RunawayActor::RenderParams &params, byte light) const override;
+	void draw(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void animationCues(RunawayEngine &vm, uint first, uint last) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	void adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1 || id == 3; }
+	Combination itemAction(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -120,7 +136,161 @@ void shootBag(RunawayEngine &vm) {
 	vm.hideItem();
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kMask}, {5, RoomGraphic::kPatch}, {6, RoomGraphic::kPatch}, {7, RoomGraphic::kPatch},
+	{8, RoomGraphic::kPatch}, {9, RoomGraphic::kAnimation}, {11, RoomGraphic::kAnimation},
+	{13, RoomGraphic::kMask}, {14, RoomGraphic::kAnimation}, {18, RoomGraphic::kAnimation},
+	{22, RoomGraphic::kAnimation}, {26, RoomGraphic::kAnimation}, {28, RoomGraphic::kAnimation}
+};
+
+static const Scene1050 kJungleScene;
+
+const Room kScene1050 = {
+	kJungle, 1924, 600, 32, {100, 0, 800, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 60, kJungleScene
+};
+
+void Scene1050::enter(RunawayEngine &vm, uint entry) const {
+	if (entry == 1052) {
+		vm._position = Common::Point(1890, 450);
+		vm._facing = 5;
+		vm.approach(1690, 450, 5);
+		return;
+	}
+	vm._position = Common::Point(699, 408);
+	vm._facing = 5;
+	vm.animate(11, 0, 14);
+	Common::Point target = vm._position;
+	if (!vm.flag(kEnteredJungle)) {
+		vm.say(0);
+		target = Common::Point(689, 438);
+		vm.approach(target.x, target.y, 4);
+		vm.lookAround();
+		vm.approach(target.x, target.y, 0);
+		vm.lookAround();
+		vm.approach(target.x, target.y, 4);
+		vm.say(0, 1);
+		vm.changeFlag(kEnteredJungle);
+	} else if (!vm.has(kLicense)) {
+		vm.animate(22, 0, 24);
+		vm.changeFlag(kEnteredJungle, 2);
+		vm.say(0, 2);
+		target = Common::Point(600, 424);
+		vm.approach(target.x, target.y, 5);
+		vm.reach(4, 0);
+		vm.showItem(kLicense);
+		vm.say(0, 3);
+		vm.hideItem();
+		if (vm._restoredContent && !vm.flag(kSawBag))
+			vm.say(0, 4);
+	}
+	if (vm.flag(kLeverOpen) && vm.flag(kLeverSlips) == 1 && !vm.flag(kLeverFixed)) {
+		closeHatch(vm);
+		vm.approach(target.x, target.y, 1);
+		vm.say(0, 5);
+	}
+}
+
+void Scene1050::setupActor(const RunawayEngine &, RunawayActor::RenderParams &params, byte light) const {
+	static const byte lights[][3] = {
+		{100, 100, 100}, {80, 90, 90}, {70, 80, 80}, {60, 70, 70}, {55, 65, 65}
+	};
+	if (light < ARRAYSIZE(lights))
+		memcpy(params.light, lights[light], 3);
+}
+
+void Scene1050::draw(RunawayEngine &vm) const {
+	const uint animation = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	if (animation == 22)
+		vm.drawGraphic(22, frame);
+	else if (vm.flag(kEnteredJungle) == 2 && !vm.has(kLicense))
+		vm.drawGraphic(22, 24);
+	if (vm.flag(kPlacedLens) && animation != 20)
+		vm.drawGraphic(18, 86);
+	if (animation == 16 && frame >= 107)
+		vm.drawGraphic(26, MIN<uint>(21, frame - 106));
+	if (animation == 22 || animation == 28)
+		vm.drawBrian();
+	else
+		vm.drawActor();
+	vm.drawGraphic(vm._position.y < 390 && vm._position.x > 930 ? 13 : 4);
+	vm.drawGraphic(28, animation == 28 ? frame : vm.flag(kLeverOpen) ? 0 : 7);
+	vm.drawGraphic(5, 0, 25 - vm._camera.x / 4);
+	vm.drawGraphic(6, 0, 200 - vm._camera.x / 4);
+	vm.drawGraphic(7, 0, 100 - vm._camera.x / 8);
+	vm.drawGraphic(8, 0, 400 - vm._camera.x / 2);
+}
+
+uint Scene1050::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 28)
+		return 40;
+	return kAnimationFrameTime;
+}
+
+void Scene1050::animationCues(RunawayEngine &vm, uint first, uint last) const {
+	static const FootstepCue steps[] = {
+		{11, 1, -1, 0, {7}},
+		{16, 1, -1, 0, {18, 96, 110, 113, 138}},
+		{18, 1, -1, 0, {41, 54}},
+		{20, 1, -1, 0, {25, 34, 118, 122}},
+		{24, 1, -1, 0, {20, 42}}
+	};
+	vm.playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
+	static const AnimationCue cues[] = {
+		{16, 28, 22, 1}, {16, 93, 46, 1},
+		{16, 99, 40, 1}, {16, 116, 41, 1}
+	};
+	vm.playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+int Scene1050::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return p.y > 408 ? 111 + (p.y - 408) * 59 / 64 : 111 + (p.y - 408) * 36 / 83;
+}
+
+void Scene1050::adjustApproach(const RunawayEngine &vm, byte id, uint action, HotspotApproach &walk) const {
+	if (action == 323 || (action == 325 && !vm.flag(kWeldedKey)))
+		walk.mode = 1;
+	else if (action == 322 || action == 324 || action == 327 || action == 328)
+		walk.mode = -1;
+	if (id == 4 || id == 8)
+		walk.facing = 7;
+}
+
+byte Scene1050::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (id == 10)
+		return vm.has(kLicense) ? 4 : 7;
+	if ((id == 4 && !vm.has(kLicense)) || (id == 6 && !vm.flag(kLeverPulls)) ||
+			(id == 8 && !vm.flag(kPlacedLens)))
+		return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+Combination Scene1050::itemAction(const RunawayEngine &vm, byte id) const {
+	const Combination result = RunawayScene::itemAction(vm, id);
+	if (result.action != 1 || result.caption)
+		return result;
+
+	if (id == 8 && vm._selected == kLicense) {
+		return {vm.restoredAction(29), nullptr};
+	}
+	return result;
+}
+
+const char *Scene1050::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 3 && use && vm.flag(kTookRightPath))
+		return "GO TO THE QUICKSAND AREA";
+	if (id == 6 && vm.flag(kLeverOpen))
+		return use ? "CLOSE HATCH" : "LOOK INSIDE OF HATCH";
+	return nullptr;
+}
+
+bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 29: vm.sayGlobal(vm.randomVariant(5) ? 23 : 14); break;
 	case 301:
@@ -245,78 +415,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		return false;
 	}
 	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene1050 = {
-	kJungle, 1924, 600, 32, {100, 0, 800, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	nullptr, 0, performAction
-};
-
-void RunawayEngine::enterJungle(uint entry) {
-	if (entry == 1052) {
-		_position = Common::Point(1890, 450);
-		_facing = 5;
-		approach(1690, 450, 5);
-		return;
-	}
-	_position = Common::Point(699, 408);
-	_facing = 5;
-	animate(11, 0, 14);
-	Common::Point target = _position;
-	if (!flag(kEnteredJungle)) {
-		say(0);
-		target = Common::Point(689, 438);
-		approach(target.x, target.y, 4);
-		lookAround();
-		approach(target.x, target.y, 0);
-		lookAround();
-		approach(target.x, target.y, 4);
-		say(0, 1);
-		changeFlag(kEnteredJungle);
-	} else if (!has(kLicense)) {
-		animate(22, 0, 24);
-		changeFlag(kEnteredJungle, 2);
-		say(0, 2);
-		target = Common::Point(600, 424);
-		approach(target.x, target.y, 5);
-		reach(4, 0);
-		showItem(kLicense);
-		say(0, 3);
-		hideItem();
-		if (_restoredContent && !flag(kSawBag))
-			say(0, 4);
-	}
-	if (flag(kLeverOpen) && flag(kLeverSlips) == 1 && !flag(kLeverFixed)) {
-		closeHatch(*this);
-		approach(target.x, target.y, 1);
-		say(0, 5);
-	}
-}
-
-void RunawayEngine::drawJungle() {
-	const uint animation = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (animation == 22)
-		drawGraphic(22, frame);
-	else if (flag(kEnteredJungle) == 2 && !has(kLicense))
-		drawGraphic(22, 24);
-	if (flag(kPlacedLens) && animation != 20)
-		drawGraphic(18, 86);
-	if (animation == 16 && frame >= 107)
-		drawGraphic(26, MIN<uint>(21, frame - 106));
-	if (animation == 22 || animation == 28)
-		drawBrian();
-	else
-		drawActor();
-	drawGraphic(_position.y < 390 && _position.x > 930 ? 13 : 4);
-	drawGraphic(28, animation == 28 ? frame : flag(kLeverOpen) ? 0 : 7);
-	drawGraphic(5, 0, 25 - _camera.x / 4);
-	drawGraphic(6, 0, 200 - _camera.x / 4);
-	drawGraphic(7, 0, 100 - _camera.x / 8);
-	drawGraphic(8, 0, 400 - _camera.x / 2);
 }
 
 } // End of namespace Runaway2

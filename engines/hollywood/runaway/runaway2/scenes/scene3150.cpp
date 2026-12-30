@@ -24,6 +24,22 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene3150 final : public RunawayScene {
+public:
+	void startRoomSound(RunawayEngine &vm) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	bool canWalkToZone(const RunawayEngine &vm, byte zone) const override;
+	void adjustWalkTarget(const RunawayEngine &vm, Common::Point &target) const override;
+	void adjustWaypoint(RunawayWalkWaypoint &point, Common::Point from, Common::Point target) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override;
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -42,7 +58,220 @@ const Hotspot kHotspots[] = {
 	{"HIGHWAY", {460, 333}, {300, 85}, 320, 321, 0, -1, 4, 4, nullptr}
 };
 
-bool performAction(RunawayEngine &vm, uint action) {
+static int beachHeight(int y, byte zone) {
+	if (zone > 24)
+		return (y + 112) / 17;
+	if (y > 415)
+		return MIN(45, 31 + (y - 415) * 14 / 85);
+	if (y > 345)
+		return 21 + (y - 345) / 7;
+	return y > 295 ? 15 + (y - 295) * 3 / 25 : (y - 20) * 3 / 55;
+}
+
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kMask}, {6, RoomGraphic::kMask}, {7, RoomGraphic::kMask},
+	{8, RoomGraphic::kMask}, {9, RoomGraphic::kMask}, {10, RoomGraphic::kAnimation}, {12, RoomGraphic::kMask},
+	{13, RoomGraphic::kMask}, {14, RoomGraphic::kAnimation}, {16, RoomGraphic::kMask}, {17, RoomGraphic::kPatch},
+	{18, RoomGraphic::kPatch}, {19, RoomGraphic::kPatch}, {20, RoomGraphic::kPatch}, {21, RoomGraphic::kPatch},
+	{22, RoomGraphic::kPatch}, {23, RoomGraphic::kAnimation}
+};
+
+static const Scene3150 kBeachScene;
+
+const Room kScene3150 = {
+	kBeach, 1600, 600, 25, {0, 0, 576, 0},
+	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, nullptr, 0,
+	nullptr, 0,
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kBeachScene
+};
+
+void Scene3150::startRoomSound(RunawayEngine &vm) const {
+	RunawayScene::startRoomSound(vm);
+	// The foreground masks restore parts of the doors and bronco from the background.
+	const uint doors = vm.flag(kBasementOpen) ? 21 : vm.flag(kBrokeBoard) ? 20 : vm.flag(kCableOnBoard) ? 19 : 18;
+	vm._graphics[doors].draw(vm._background, Common::Point());
+	if (vm.flag(kBroncoFixed)) {
+		vm._graphics[22].draw(vm._background, Common::Point());
+		vm._graphics[17].draw(vm._background, Common::Point());
+		vm._npcFrame = 8;
+	}
+	// Frame 74 is the empty bronco, outside Knife's riding loop.
+	vm._overlayFrame = vm.flag(kKnifeRiding) ? vm.randomVariant(74) : 74;
+
+	// The surf keeps playing in neighbouring rooms, so resume at the same point in the wave.
+	const uint frames = vm._graphics[14].frameCount();
+	const uint phase = (vm._audio.surfPosition() / 80) % (2 * frames);
+	vm._npcDirection = phase < frames ? 1 : -1;
+	vm._splashFrame = phase < frames ? phase : 2 * frames - phase;
+	if (vm._splashFrame == frames)
+		vm._splashFrame = 1;
+}
+
+void Scene3150::enter(RunawayEngine &vm, uint entry) const {
+	vm._facing = 3;
+	switch (entry) {
+	case 3250:
+		vm._position = Common::Point(358, 484);
+		vm._facing = 5;
+		vm.approach(310, 507, 5);
+		vm.reply(0, 3, 24);
+		vm.say(0, 4);
+		vm.say(0, 5);
+		vm.approach(380, 500, 3);
+		vm.goTo(3034);
+		break;
+	case 3251:
+		vm._position = Common::Point(550, 510);
+		vm._facing = 5;
+		vm.approach(535, 520, 5);
+		vm.say(0, 6);
+		break;
+	case 3150:
+		if (vm.flag(kVisitedBeach)) {
+			vm._position = Common::Point(460, 333);
+			vm.approach(487, 435, 4);
+			break;
+		}
+		vm._position = Common::Point(134, 248);
+		vm.approach(160, 252, 3);
+		vm.say(0);
+		vm.approach(160, 252, 4);
+		vm.say(0, 1);
+		vm.approach(505, 283, 4);
+		vm.say(0, 2);
+		vm.approach(500, 454, 4);
+		vm.goTo(3030);
+		break;
+	case 3151:
+		vm._position = Common::Point(1066, 332);
+		vm._facing = 1;
+		vm.approach(1085, 320, 1);
+		break;
+	case 3152:
+		vm._position = Common::Point(1036, 367);
+		vm._facing = 5;
+		vm.approach(1020, 380, 5);
+		break;
+	case 3153:
+		vm._position = Common::Point(550, 510);
+		vm._facing = 5;
+		vm.approach(535, 520, 5);
+		break;
+	case 3154:
+		vm._position = Common::Point(775, 541);
+		vm._facing = 7;
+		vm.approach(767, 534, 7);
+		break;
+	case 3155:
+		vm._position = Common::Point(744, 590);
+		vm._facing = 5;
+		vm.approach(739, 592, 5);
+		break;
+	case 3156:
+		vm._position = Common::Point(358, 484);
+		vm.approach(380, 495, 3);
+		break;
+	case 3157:
+		vm._position = Common::Point(946, 426);
+		vm.approach(966, 445, 3);
+		break;
+	case 3158:
+		vm._position = Common::Point(732, 502);
+		vm.approach(742, 509, 3);
+		break;
+	case 3159:
+		vm._position = Common::Point(86, 397);
+		vm._facing = 5;
+		vm.approach(80, 405, 5);
+		break;
+	}
+	vm.setFlag(kVisitedBeach);
+}
+
+void Scene3150::advance(RunawayEngine &vm) const {
+	if (vm._splashFrame == 0)
+		vm._npcDirection = 1;
+	else if (vm._splashFrame + 1 == vm._graphics[14].frameCount())
+		vm._npcDirection = -1;
+	vm._splashFrame += vm._npcDirection;
+	if (vm.flag(kKnifeRiding))
+		vm._overlayFrame = (vm._overlayFrame + 1) % 74;
+
+	// Joshua returns to the shack after repairing the bronco.
+	if (vm._npcFrame == 8) {
+		const uint pick = vm.randomVariant(100);
+		if (pick < 50)
+			vm._npcFrame = 9;
+		else if (pick < 80)
+			vm._npcFrame = 43;
+	} else if (vm._npcFrame) {
+		vm._npcFrame = vm._npcFrame == 42 || vm._npcFrame == 79 ? 8 : vm._npcFrame + 1;
+	}
+}
+
+void Scene3150::draw(RunawayEngine &vm) const {
+	vm.drawGraphic(14, vm._splashFrame);
+	vm.drawBrian();
+	vm.drawGraphic(5);
+	if (vm.walkZone(vm._position) == 27)
+		vm.drawGraphic(16);
+	vm.drawGraphic(6);
+	if (vm._position.y < 392)
+		vm.drawGraphic(8);
+	vm.drawGraphic(12);
+	vm.drawGraphic(13);
+	vm.drawGraphic(10, vm._overlayFrame);
+	vm.drawGraphic(23, vm._npcFrame);
+	if (vm._position.y < 338 || (vm._position.y < 370 && vm._position.x < 1060))
+		vm.drawGraphic(7);
+	if (vm._position.y < 291)
+		vm.drawGraphic(9);
+	vm.drawGraphic(4, 0, -vm._camera.x / 2);
+}
+
+int Scene3150::actorHeight(const RunawayEngine &vm, Common::Point p) const {
+	return beachHeight(p.y, vm.walkZone(p));
+}
+
+bool Scene3150::canWalkToZone(const RunawayEngine &, byte zone) const {
+	// The road behind the buildings is reserved for arrivals and departures.
+	return zone < 25 || zone > 29;
+}
+
+void Scene3150::adjustWalkTarget(const RunawayEngine &, Common::Point &target) const {
+	target.x = CLIP<int>(target.x, 61, 1323);
+}
+
+void Scene3150::adjustWaypoint(RunawayWalkWaypoint &point, Common::Point from, Common::Point) const {
+	if (point.fromZone) {
+		// The road and the sand use different perspective at the same boundary.
+		point.fromScale = beachHeight(from.y, point.fromZone) / 455.0f;
+		point.scale = beachHeight(point.position.y, point.fromZone) / 455.0f;
+	}
+}
+
+Common::U32String Scene3150::hotspotName(const RunawayEngine &vm, byte id) const {
+	if ((id == 5 || id == 10) && vm.flag(kVisitedStand))
+		return vm._strings.translate("BEACHSIDE PHOTO STAND");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+bool Scene3150::canSkipExit(const RunawayEngine &, byte id) const {
+	return (id >= 1 && id <= 5) || (id >= 8 && id <= 12);
+}
+
+const char *Scene3150::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+	if (id == 11) {
+		if (vm.flag(kSawBeachCar))
+			return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
+		return use ? "GO AND SEE THE SOLDIER" : "LOOK AT THE SOLDIER";
+	}
+	return nullptr;
+}
+
+bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 	const byte events = vm.flag(kBeachEvents);
 	switch (action) {
 	case 301: case 302: {
@@ -151,208 +380,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	default: return false;
 	}
 	return true;
-}
-
-const Hotspot kMapHotspots[] = {
-	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"BEACH", {0, 0}, {0, 0}, 301, 301, 0, -1, 4, 4, nullptr},
-	{"MILITARY CAMP", {0, 0}, {0, 0}, 302, 302, 0, -1, 4, 4, nullptr},
-	{"SURFER COVE", {0, 0}, {0, 0}, 303, 303, 0, -1, 4, 4, nullptr},
-	{"RITUAL HUT", {0, 0}, {0, 0}, 304, 304, 0, -1, 4, 4, nullptr},
-	{"CRASHED HYDRO-PLANE", {0, 0}, {0, 0}, 305, 305, 0, -1, 4, 4, nullptr}
-};
-
-bool performMapAction(RunawayEngine &vm, uint action) {
-	switch (action) {
-	case 301: vm.goTo(3150); break;
-	case 302: vm.goTo(3021); break;
-	case 303: vm.goTo(3051); break;
-	case 304: vm.goTo(3200); break;
-	case 305: {
-		const byte events = vm.flag(kBeachEvents);
-		if (!(events & kTriedHydroplane)) {
-			vm.say(5);
-			vm.delay(300);
-			vm.say(5, 1);
-			vm.setFlag(kBeachEvents, events | kTriedHydroplane);
-			break;
-		}
-		const uint pick = vm.randomVariant(10);
-		if (pick < 4)
-			vm.sayGlobal(pick < 2 ? 4 : 11);
-		else if (pick < 8)
-			vm.say(5, pick < 6 ? 0 : pick - 5);
-		else
-			vm.sayGlobal(14, vm.randomVariant(3));
-		break;
-	}
-	default: return false;
-	}
-	return true;
-}
-
-} // End of anonymous namespace
-
-const Room kScene3150 = {
-	kBeach, 1600, 600, 25, {0, 0, 576, 0},
-	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, nullptr, 0,
-	nullptr, 0, performAction
-};
-
-const Room kScene3160 = {
-	kIslandMap, 1024, 600, 5, {0, 0, 0, 0},
-	kMapHotspots, ARRAYSIZE(kMapHotspots), nullptr, 0, nullptr, 0,
-	nullptr, 0, performMapAction
-};
-
-void RunawayEngine::initBeach() {
-	// The foreground masks restore parts of the doors and bronco from the background.
-	const uint doors = flag(kBasementOpen) ? 21 : flag(kBrokeBoard) ? 20 : flag(kCableOnBoard) ? 19 : 18;
-	_graphics[doors].draw(_background, Common::Point());
-	if (flag(kBroncoFixed)) {
-		_graphics[22].draw(_background, Common::Point());
-		_graphics[17].draw(_background, Common::Point());
-		_npcFrame = 8;
-	}
-	// Frame 74 is the empty bronco, outside Knife's riding loop.
-	_overlayFrame = flag(kKnifeRiding) ? randomVariant(74) : 74;
-
-	// The surf keeps playing in neighbouring rooms, so resume at the same point in the wave.
-	const uint frames = _graphics[14].frameCount();
-	const uint phase = (_audio.surfPosition() / 80) % (2 * frames);
-	_npcDirection = phase < frames ? 1 : -1;
-	_splashFrame = phase < frames ? phase : 2 * frames - phase;
-	if (_splashFrame == frames)
-		_splashFrame = 1;
-}
-
-void RunawayEngine::enterBeach(uint entry) {
-	_facing = 3;
-	switch (entry) {
-	case 3250:
-		_position = Common::Point(358, 484);
-		_facing = 5;
-		approach(310, 507, 5);
-		reply(0, 3, 24);
-		say(0, 4);
-		say(0, 5);
-		approach(380, 500, 3);
-		goTo(3034);
-		break;
-	case 3251:
-		_position = Common::Point(550, 510);
-		_facing = 5;
-		approach(535, 520, 5);
-		say(0, 6);
-		break;
-	case 3150:
-		if (flag(kVisitedBeach)) {
-			_position = Common::Point(460, 333);
-			approach(487, 435, 4);
-			break;
-		}
-		_position = Common::Point(134, 248);
-		approach(160, 252, 3);
-		say(0);
-		approach(160, 252, 4);
-		say(0, 1);
-		approach(505, 283, 4);
-		say(0, 2);
-		approach(500, 454, 4);
-		goTo(3030);
-		break;
-	case 3151:
-		_position = Common::Point(1066, 332);
-		_facing = 1;
-		approach(1085, 320, 1);
-		break;
-	case 3152:
-		_position = Common::Point(1036, 367);
-		_facing = 5;
-		approach(1020, 380, 5);
-		break;
-	case 3153:
-		_position = Common::Point(550, 510);
-		_facing = 5;
-		approach(535, 520, 5);
-		break;
-	case 3154:
-		_position = Common::Point(775, 541);
-		_facing = 7;
-		approach(767, 534, 7);
-		break;
-	case 3155:
-		_position = Common::Point(744, 590);
-		_facing = 5;
-		approach(739, 592, 5);
-		break;
-	case 3156:
-		_position = Common::Point(358, 484);
-		approach(380, 495, 3);
-		break;
-	case 3157:
-		_position = Common::Point(946, 426);
-		approach(966, 445, 3);
-		break;
-	case 3158:
-		_position = Common::Point(732, 502);
-		approach(742, 509, 3);
-		break;
-	case 3159:
-		_position = Common::Point(86, 397);
-		_facing = 5;
-		approach(80, 405, 5);
-		break;
-	}
-	setFlag(kVisitedBeach);
-}
-
-void RunawayEngine::advanceBeach() {
-	if (_splashFrame == 0)
-		_npcDirection = 1;
-	else if (_splashFrame + 1 == _graphics[14].frameCount())
-		_npcDirection = -1;
-	_splashFrame += _npcDirection;
-	if (flag(kKnifeRiding))
-		_overlayFrame = (_overlayFrame + 1) % 74;
-
-	// Joshua returns to the shack after repairing the bronco.
-	if (_npcFrame == 8) {
-		const uint pick = randomVariant(100);
-		if (pick < 50)
-			_npcFrame = 9;
-		else if (pick < 80)
-			_npcFrame = 43;
-	} else if (_npcFrame) {
-		_npcFrame = _npcFrame == 42 || _npcFrame == 79 ? 8 : _npcFrame + 1;
-	}
-}
-
-void RunawayEngine::drawBeach() {
-	drawGraphic(14, _splashFrame);
-	drawBrian();
-	drawGraphic(5);
-	if (walkZone(_position) == 27)
-		drawGraphic(16);
-	drawGraphic(6);
-	if (_position.y < 392)
-		drawGraphic(8);
-	drawGraphic(12);
-	drawGraphic(13);
-	drawGraphic(10, _overlayFrame);
-	drawGraphic(23, _npcFrame);
-	if (_position.y < 338 || (_position.y < 370 && _position.x < 1060))
-		drawGraphic(7);
-	if (_position.y < 291)
-		drawGraphic(9);
-	drawGraphic(4, 0, -_camera.x / 2);
-}
-
-void RunawayEngine::drawIslandMap() {
-	for (byte id = 3; id <= 4; ++id) {
-		if (chapterTwoHotspot(id))
-			drawGraphic(id);
-	}
 }
 
 } // End of namespace Runaway2

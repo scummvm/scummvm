@@ -24,114 +24,16 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-void RunawayEngine::walkToChapterOneHotspot(byte id, uint action, int approach) {
-	const Hotspot &spot = *hotspot(id);
-	byte facing = 1;
-	switch (_room->id) {
-	case kPlane:
-		if (action == 301 && !flag(kSawDoor))
-			approach = -1;
-		else if (action == 307 && !flag(kSawBoxes))
-			approach = 1;
-		else if (action == 308 && flag(kSearchedBoxes))
-			approach = 0;
-		else if (action == 315)
-			approach = 1;
-		else if (action == 319)
-			approach = -1;
-		if (id == 2)
-			facing = 0;
-		break;
-	case kJungle:
-		if (action == 323 || (action == 325 && !flag(kWeldedKey)))
-			approach = 1;
-		else if (action == 322 || action == 324 || action == 327 || action == 328)
-			approach = -1;
-		if (id == 4 || id == 8)
-			facing = 7;
-		break;
-	case kQuicksand:
-		facing = id == 5 ? 5 : 7;
-		break;
-	case kBridge:
-		if (action == 314)
-			approach = -1;
-		if (id == 5)
-			facing = 3;
-		break;
-	default:
-		break;
-	}
-
-	if (approach == 3)
-		walk(spot.approach, 0xff, true, false);
-	else if (approach == 1)
-		walk(spot.approach, facing, true);
-	else
-		walk(_position, approach < 0 ? 0xff : runawayFacingTo(_position, spot.lookAt), true);
-}
-
-void RunawayEngine::enterChapterOne(uint entry) {
-	switch (_room->id) {
-	case kPlane: enterPlane(entry); break;
-	case kCockpit: enterCockpit(entry); break;
-	case kJungle: enterJungle(entry); break;
-	case kQuicksand: enterQuicksand(entry); break;
-	case kBridge: enterBridge(); break;
-	default: break;
-	}
-}
-
-void RunawayEngine::chapterOneCues(uint first, uint last) {
-	static const FootstepCue steps[] = {
-		{kPlane, 10, 2, 967, 364, {8}},
-		{kPlane, 14, 2, 228, 240, {10, 21, 29, 40, 51}},
-		{kPlane, 16, 2, 228, 240, {8, 19, 28, 36}},
-		{kCockpit, 4, 2, -1, 0, {13, 15}},
-		{kCockpit, 32, 2, 512, 0, {6, 59, 65}},
-		{kJungle, 11, 1, -1, 0, {7}},
-		{kJungle, 16, 1, -1, 0, {18, 96, 110, 113, 138}},
-		{kJungle, 18, 1, -1, 0, {41, 54}},
-		{kJungle, 20, 1, -1, 0, {25, 34, 118, 122}},
-		{kJungle, 24, 1, -1, 0, {20, 42}},
-		{kQuicksand, 8, 1, -1, 0, {45, 47, 62, 70}},
-		{kQuicksand, 10, 1, -1, 0, {4, 10, 15, 17, 32, 40, 45}},
-		{kQuicksand, 12, 1, -1, 0, {0}},
-		{kQuicksand, 18, 1, -1, 0, {38, 41, 50, 53, 120, 132}},
-		{kQuicksand, 20, 1, 670, 0, {6, 16}},
-		{kQuicksand, 22, 1, -1, 0, {6, 14}},
-		{kQuicksand, 24, 1, -1, 0, {13}},
-		{kQuicksand, 28, 1, -1, 0, {50}},
-		{kQuicksand, 30, 1, -1, 0, {25, 38, 40, 49}},
-		{kBridge, 16, 1, -1, 0, {4, 38}},
-		{kBridge, 18, 1, -1, 0, {147, 155}},
-		{kBridge, 18, 4, -1, 0, {167, 189, 213}}
-	};
-	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
-	if (_room->id == kPlane && _animation == 22) {
-		// Brian moves down the aisle while the camera follows the opening sequence.
-		static const byte frames[] = {9, 11, 18, 20, 22, 29, 61, 64, 68, 71, 78, 83, 90, 100};
-		for (uint i = 0; i < ARRAYSIZE(frames); ++i) {
-			if (first <= frames[i] && frames[i] <= last)
-				_audio.playFootstep(2, 1482 - 45 * MIN<uint>(i, 12), 546);
-		}
-	}
-	static const AnimationCue shots[] = {
-		{kJungle, 16, 28, 22, 1}, {kJungle, 16, 93, 46, 1},
-		{kJungle, 16, 99, 40, 1}, {kJungle, 16, 116, 41, 1}
-	};
-	playAnimationCues(shots, ARRAYSIZE(shots), first, last);
-	if (_room->id == kQuicksand && _animation == 16) {
-		static const struct {
-			byte frame, sample, volume;
-		} calls[] = {
-			{6, 23, 77}, {32, 22, 77}, {53, 23, 77}, {58, 24, 77}, {74, 23, 51}, {82, 22, 26}
-		};
-		for (const auto &call : calls) {
-			if (first <= call.frame && call.frame <= last)
-				_audio.playAt(call.sample, 460, 912, 0, call.volume);
-		}
-	}
+void RunawayEngine::skipChapterOneIntro() {
+	// The original skip destination is the cabin, after checking on Otto.
+	_commands.clear();
+	_animation = _heldAnimation = 0;
+	_headMovement = RunawayHeadMovement();
+	_walk.clear();
+	_audio.stopSpeech();
+	_speechIndex = -1;
+	_subtitle.clear();
+	goTo(1104);
 }
 
 uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
@@ -157,97 +59,6 @@ uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
 			return base + cue.row * 1000 + cue.variant * 10;
 	}
 	return 0;
-}
-
-byte RunawayEngine::chapterOneHotspot(byte id) const {
-	switch (_room->id) {
-	case kPlane:
-		if ((id == 5 && flag(kTookGlass)) || (id == 6 && flag(kTookClip) && !_restoredContent))
-			return 0;
-		break;
-	case kCockpit:
-		if (id == 13)
-			return 6;
-		if (id == 8 || id == 9) {
-			if (!flag(kGloveOpen))
-				return 2;
-			if (flag(id == 8 ? kTookWhiskey : kTookBinoculars))
-				return 2;
-		}
-		break;
-	case kJungle:
-		if (id == 10)
-			return has(kLicense) ? 4 : 7;
-		if ((id == 4 && !has(kLicense)) || (id == 6 && !flag(kLeverPulls)) ||
-				(id == 8 && !flag(kPlacedLens)))
-			return 0;
-		break;
-	case kQuicksand:
-		if (flag(kUpperLevel)) {
-			if (id == 1 || id == 11)
-				return 5;
-			if (id == 8 || id == 9)
-				return 0;
-		} else {
-			if (id == 5)
-				return 0;
-			if (id == 11)
-				return 8;
-		}
-		if (id == 6 && flag(kTookGoggles))
-			return 2;
-		if (id == 7 && flag(kCaughtMonkey) && !(_restoredContent && _selected == kPuppy))
-			return 0;
-		break;
-	default:
-		break;
-	}
-	return hotspot(id) ? id : 0;
-}
-
-const char *RunawayEngine::chapterOneCaption(byte id, bool use) const {
-	switch (_room->id) {
-	case kPlane:
-		if (id == 1 && !use && (flag(kSawDoor) || flag(kEnteredJungle)))
-			return "LOOK AT THE JUNGLE";
-		if (id == 3 && flag(kUnlocked))
-			return use ? "TAKE ITEMS OUT OF THE COMPARTMENT" : "LOOK INSIDE THE COMPARTMENT";
-		if (id == 4 && use && flag(kSearchedBoxes))
-			return "GET CAPOTE THE PUPPY";
-		break;
-	case kCockpit:
-		if (id == 1 && !use)
-			return "LOOK AT PASSENGER CABIN";
-		if (id == 2 && use && flag(kGloveOpen))
-			return "CLOSE #";
-		if (id == 6 && use && flag(kLeverPulls)) {
-			if (flag(kLeverFixed))
-				return "REMOVE CLIP FROM LEVER";
-			return flag(kLeverOpen) ? "CLOSE FRONT HATCH OF THE HYDROPLANE" : "OPEN FRONT HATCH OF THE HYDROPLANE";
-		}
-		if (id == 11 && use && flag(kTookMagnifier))
-			return "GET THE MAPS";
-		if (id == 12 && use && flag(kSawGloveBox))
-			return "GET THE THERMOS";
-		break;
-	case kJungle:
-		if (id == 3 && use && flag(kTookRightPath))
-			return "GO TO THE QUICKSAND AREA";
-		if (id == 6 && flag(kLeverOpen))
-			return use ? "CLOSE HATCH" : "LOOK INSIDE OF HATCH";
-		break;
-	case kQuicksand:
-		if (id == 5 && !use)
-			return "LOOK DOWN";
-		if (id == 6 && !flag(kSawGoggles))
-			return use ? "GRAB FLOATING OBJECT FROM THE QUICKSAND" : "LOOK AT FLOATING OBJECT IN QUICKSAND";
-		if (id == 6)
-			return use ? "GET OTTO'S GOGGLES" : "LOOK AT OTTO'S GOGGLES";
-		break;
-	default:
-		break;
-	}
-	return nullptr;
 }
 
 const char *RunawayEngine::chapterOneItem(byte id) const {

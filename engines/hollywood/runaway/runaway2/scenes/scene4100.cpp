@@ -26,6 +26,29 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+class Scene4100 final : public RunawayScene {
+public:
+	bool loadMap(RunawayEngine &vm) const override;
+	void init(RunawayEngine &vm, bool restore) const override;
+	void enter(RunawayEngine &vm, uint entry) const override;
+	void advance(RunawayEngine &vm) const override;
+	void draw(RunawayEngine &vm) const override;
+	bool readyForAnimation(RunawayEngine &vm) const override;
+	uint animationFrameTime(const RunawayEngine &vm) const override;
+	void finishAnimation(RunawayEngine &vm) const override;
+	bool turnToSpeak(RunawayEngine &vm) const override;
+	int actorHeight(const RunawayEngine &vm, Common::Point p) const override;
+	Common::U32String hotspotName(const RunawayEngine &vm, byte id) const override;
+	byte resolveHotspot(const RunawayEngine &vm, byte id) const override;
+	bool canSkipExit(const RunawayEngine &vm, byte id) const override { return id == 1; }
+	const char *actionCaption(const RunawayEngine &vm, byte id, bool use) const override;
+	bool performAction(RunawayEngine &vm, uint action) const override;
+	byte replyColor(uint row) const override { return 48; }
+	void beginDialogue(RunawayEngine &vm, uint variant) const override;
+	void chooseTopic(RunawayEngine &vm, const Topic &topic) const override;
+	void cancelDialogue(RunawayEngine &vm) const override;
+};
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -127,7 +150,209 @@ void askAboutDevice(RunawayEngine &vm, bool alternateIntro = false) {
 	}
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+} // End of anonymous namespace
+
+static const SceneGraphic kGraphics[] = {
+	{4, RoomGraphic::kPatch}, {5, RoomGraphic::kMask}, {6, RoomGraphic::kPatch}, {7, RoomGraphic::kAnimation},
+	{9, RoomGraphic::kPatch}, {10, RoomGraphic::kAnimation}, {12, RoomGraphic::kAnimation},
+	{14, RoomGraphic::kAnimation}, {16, RoomGraphic::kAnimation}, {18, RoomGraphic::kMask},
+	{19, RoomGraphic::kAnimation}, {21, RoomGraphic::kAnimation}, {23, RoomGraphic::kAnimation}
+};
+
+static const Scene4100 kWorkshopScene;
+
+const Room kScene4100 = {
+	kWorkshop, 1828, 600, 25, {100, 0, 704, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics),
+	kGraphics, ARRAYSIZE(kGraphics), 101, 80, kWorkshopScene
+};
+
+bool Scene4100::loadMap(RunawayEngine &vm) const {
+	// RESOURCE.D10 is missing the magnets on Saturn's desk.
+	ChunkArchive maps;
+	return maps.open("RESOURCE.001", 14, true) && vm.loadWalkMap(maps, 11);
+}
+
+void Scene4100::init(RunawayEngine &vm, bool) const {
+	if (vm.flag(kCleaning))
+		vm._npcFrame = 220;
+}
+
+void Scene4100::enter(RunawayEngine &vm, uint entry) const {
+	vm._position = Common::Point(1115, 515);
+	vm._facing = 1;
+	if (entry == 4102) {
+		vm.fadeRoom(500, true);
+		vm.reply(0, 3);
+		vm.say(0, 4);
+		vm.reply(0, 5);
+	} else if (entry == 4101) {
+		vm._position = Common::Point(220, 480);
+		vm._facing = 3;
+		vm.effect(30);
+		vm.approach(320, 500, 3);
+		if (vm.flag(kMetRutger) && !vm.flag(kMetSaturn)) {
+			vm.say(80);
+			vm.approach(1115, 515, 1);
+			for (uint i = 1; i <= 4; ++i) {
+				vm.say(80, i);
+				vm.reply(90, i);
+			}
+			vm.setFlag(kMetSaturn);
+			vm.converse();
+		}
+	}
+}
+
+void Scene4100::advance(RunawayEngine &vm) const {
+	if (!vm.flag(kMetRutger) || vm._animation == 7 || vm._heldAnimation == 7)
+		return;
+
+	// Saturn works on the table, welds behind his mask, or prepares magnets.
+	// Each activity has its own transition to and from a speaking pose.
+	if (vm._npcFrame == 23 || vm._npcFrame == 89 || vm._npcFrame == 243) {
+		if (!vm._npcTalking) {
+			vm._npcDirection = -1;
+			--vm._npcFrame;
+		}
+	} else if (vm._npcDirection < 0) {
+		if (vm._npcFrame == 20 || vm._npcFrame == 86 || vm._npcFrame == 240) {
+			vm._npcFrame = vm._npcFrame == 20 ? 0 : vm._npcFrame == 86 ? 60 : 220;
+			vm._npcDirection = 1;
+		} else {
+			--vm._npcFrame;
+		}
+	} else if (vm._npcFrame == 0) {
+		if (vm._npcTalking)
+			vm._npcFrame = 20;
+		else if (vm.randomVariant(2))
+			vm._npcFrame = vm.randomVariant(5) < 2 ? 1 : 36;
+	} else if (vm._npcFrame == 60) {
+		if (vm._npcTalking)
+			vm._npcFrame = 86;
+		else if (vm.randomVariant(5) < 3)
+			vm._npcFrame = vm.randomVariant(3) ? 103 : 61;
+	} else if (vm._npcFrame == 220) {
+		vm._npcFrame = vm._npcTalking ? 240 : 221;
+	} else if (vm._npcFrame == 18 || vm._npcFrame == 126) {
+		vm._npcFrame = 0;
+	} else if (vm._npcFrame == 83) {
+		vm._npcFrame = 60;
+	} else if (vm._npcFrame == 239) {
+		vm._npcFrame = 220;
+	} else {
+		switch (vm._npcFrame) {
+		case 10: vm._audio.playEffect(76 + vm.randomVariant(2)); break;
+		case 5: case 13: if (vm.randomVariant(5)) vm._audio.playEffect(73); break;
+		case 61: vm._audio.playEffect(70 + vm.randomVariant(3)); break;
+		case 112: vm._audio.playEffect(79); break;
+		case 119: vm._audio.playEffect(78); break;
+		}
+		++vm._npcFrame;
+	}
+}
+
+void Scene4100::draw(RunawayEngine &vm) const {
+	const uint anim = vm._animation ? vm._animation : vm._heldAnimation;
+	const uint frame = vm._animation ? vm._animationFrame : vm._heldFrame;
+	const uint mouth = vm._speechIndex >= 0 ? vm._audio.mouth(vm._system->getMillis() - vm._speechStart) : 0;
+	if (vm._position.y < 440)
+		vm.drawActor();
+	vm.drawGraphic(5);
+	if (vm.flag(kTookTrident))
+		vm.drawGraphic(9);
+	if (vm.flag(kMetRutger)) {
+		uint saturn = anim == 7 ? frame : vm._npcFrame;
+		const bool fork = anim == 7 && (frame == 23 || (frame >= 177 && frame < 189));
+		const bool working = anim == 7 && frame >= 177;
+		if (vm._npcSpeaking && (saturn == 23 || saturn == 89 || saturn == 148 || saturn == 243))
+			saturn += mouth;
+		vm.drawGraphic(21, vm.flag(kTookMarker) ? 2 : 1);
+		vm.drawGraphic(7, saturn);
+		if (saturn >= 61 && saturn <= 83)
+			vm.drawGraphic(10, saturn - 60);
+		if (!vm.flag(kCleaning) && !working) {
+			vm.drawGraphic(14, 1);
+			if (!vm.flag(kTookPad))
+				vm.drawGraphic(12, 1);
+		}
+		if (fork)
+			vm.drawGraphic(16, 1);
+		if (vm.flag(kMagnetRequest) && !vm.flag(kTookMagnets))
+			vm.drawGraphic(19, vm.flag(kMagnetRequest));
+	}
+	vm.drawGraphic(18);
+	if (anim == 7)
+		vm.drawBrian();
+	else if (!vm._animation && anim == 23 && !vm._npcSpeaking && vm._speechIndex >= 0)
+		vm.drawGraphic(23, 14 + mouth);
+	else if (vm._position.y >= 440)
+		vm.drawActor();
+	vm.drawGraphic(4, 0, 50 - vm._camera.x / 2);
+}
+
+bool Scene4100::readyForAnimation(RunawayEngine &vm) const {
+	return vm._commands.front().value != 23 || vm._inventory || turnToSpeak(vm);
+}
+
+uint Scene4100::animationFrameTime(const RunawayEngine &vm) const {
+	if (vm._animation == 7)
+		return 80;
+	return kAnimationFrameTime;
+}
+
+void Scene4100::finishAnimation(RunawayEngine &vm) const {
+	if (vm._animation == 7 && vm._animationLast == 217)
+		vm._npcFrame = 23;
+}
+
+bool Scene4100::turnToSpeak(RunawayEngine &vm) const {
+	if (vm.flag(kMetRutger) && vm._heldAnimation != 7) {
+		vm._npcTalking = true;
+		return vm._npcFrame == 23 || vm._npcFrame == 89 || vm._npcFrame == 243;
+	}
+	return true;
+}
+
+int Scene4100::actorHeight(const RunawayEngine &, Common::Point p) const {
+	return MIN(455, 431 + (p.y > 504 ? (p.y - 504) * 12 / 35 : (p.y - 504) * 176 / 111) + MIN(0, p.x - 806) / 9);
+}
+
+Common::U32String Scene4100::hotspotName(const RunawayEngine &vm, byte id) const {
+	if (id == 5 && vm.flag(kSawStatue)) return vm._strings.translate("NEPTUNE");
+	if (id == 6 && vm.flag(kSawDevice)) return vm._strings.translate(vm.flag(kMagnetRequest) == 1 ? "ELECTRO-MAGNET" : "ELECTRO-MAGNETS");
+	if (id == 7 && vm.flag(kAskedSub)) return vm._strings.translate("MINI-SUB");
+	return RunawayScene::hotspotName(vm, id);
+}
+
+byte Scene4100::resolveHotspot(const RunawayEngine &vm, byte id) const {
+	if (!vm.flag(kMetRutger) && id != 1 && id != 5) return 0;
+	if (id == 8) return vm.flag(kMagnetRequest) ? 2 : 7;
+	if (id == 9 && !vm.flag(kMagnetRequest)) return vm.flag(kTookPad) ? 0 : 4;
+	if (id == 4 && (vm.flag(kTookPad) || vm.flag(kMagnetRequest))) return 0;
+	if (id == 10 && vm.flag(kMagnetRequest) != 2) return 0;
+	if (id == 6 || id == 9 || id == 10) return vm.flag(kMagnetRequest) && !vm.flag(kTookMagnets) ? 6 : 0;
+	if (id == 7 && vm.flag(kCleaning)) return 0;
+	return RunawayScene::resolveHotspot(vm, id);
+}
+
+const char *Scene4100::actionCaption(const RunawayEngine &vm, byte id, bool use) const {
+
+	if (!use)
+		return nullptr;
+	if (id == 3 && vm.flag(kTookMarker))
+		return "TAKE ANOTHER MARKER PEN";
+	if (id == 4 && vm.flag(kAskedPad))
+		return "ASK SATURN FOR THE SKETCH PAD";
+	if (id == 5 && vm.flag(kSawStatue) && !vm.flag(kTookTrident))
+		return "TAKE TRIDENT";
+	if (id == 6 && vm.flag(kMagnetRequest) == 1 && vm.flag(kAskedMagnets))
+		return "ASK SATURN FOR THE ELECTRO-MAGNET";
+	return nullptr;
+}
+
+bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
 	case 302:
 		vm.approach(250, 480, 6);
@@ -318,183 +543,79 @@ bool performAction(RunawayEngine &vm, uint action) {
 	return true;
 }
 
-} // End of anonymous namespace
-
-const Room kScene4100 = {
-	kWorkshop, 1828, 600, 25, {100, 0, 704, 0},
-	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
-	kTopics, ARRAYSIZE(kTopics), performAction
-};
-
-void RunawayEngine::enterWorkshop(uint entry) {
-	_position = Common::Point(1115, 515);
-	_facing = 1;
-	if (entry == 4102) {
-		fadeRoom(500, true);
-		reply(0, 3);
-		say(0, 4);
-		reply(0, 5);
-	} else if (entry == 4101) {
-		_position = Common::Point(220, 480);
-		_facing = 3;
-		effect(30);
-		approach(320, 500, 3);
-		if (flag(kMetRutger) && !flag(kMetSaturn)) {
-			say(80);
-			approach(1115, 515, 1);
-			for (uint i = 1; i <= 4; ++i) {
-				say(80, i);
-				reply(90, i);
-			}
-			setFlag(kMetSaturn);
-			converse();
-		}
-	}
+void Scene4100::beginDialogue(RunawayEngine &vm, uint) const {
+	vm.enableQuestion(10, !vm.flag(kTookHelmet));
+	vm.enableQuestion(12, !vm.flag(kDivePlan));
+	if (vm.flag(kAskedSaturnAboutJoshua) && vm.randomVariant(4))
+		vm.setAnswer(12, 14);
+	vm.setAnswer(52, 52 + vm.randomVariant(2));
+	vm.enableQuestion(16, vm.flag(kDivePlan));
+	vm.enableQuestion(31, vm.flag(kAskedHelmet));
+	if (vm.flag(kDivePlan) && !vm.flag(kTookHelmet))
+		vm.enableQuestion((vm.flag(kFirstReply) && !vm.flag(kFirstMessage)) ||
+			(vm.flag(kSecondReply) && !vm.flag(kSecondMessage)) ? 17 : 18);
 }
 
-void RunawayEngine::talkToSaturn(const Topic &topic) {
+void Scene4100::chooseTopic(RunawayEngine &vm, const Topic &topic) const {
 	switch (topic.question) {
 	case 12:
-		setFlag(kAskedSaturnAboutJoshua);
+		vm.setFlag(kAskedSaturnAboutJoshua);
 		if (topic.answer == 12) {
-			say(80, 13);
-			reply(90, 13);
+			vm.say(80, 13);
+			vm.reply(90, 13);
 		}
 		break;
-	case 15: setFlag(kAskedSub); break;
+	case 15: vm.setFlag(kAskedSub); break;
 	case 35:
-		say(80, 36);
-		delay(3000);
-		say(80, 37);
-		reply(90, 37);
-		say(80, 38);
-		animate(7, 128, 148);
-		reply(90, 38);
-		animate(7, 159, 168);
-		reply(90, 39);
-		reply(90, 40);
-		animate(7, 170, 175);
-		setPosition(1115, 515, 1);
-		reply(90, 41);
-		say(80, 42);
-		reply(90, 42);
-		say(80, 43);
-		reply(90, 43);
-		if (!flag(kDivePlan))
-			setFlag(kDivePlan);
+		vm.say(80, 36);
+		vm.delay(3000);
+		vm.say(80, 37);
+		vm.reply(90, 37);
+		vm.say(80, 38);
+		vm.animate(7, 128, 148);
+		vm.reply(90, 38);
+		vm.animate(7, 159, 168);
+		vm.reply(90, 39);
+		vm.reply(90, 40);
+		vm.animate(7, 170, 175);
+		vm.setPosition(1115, 515, 1);
+		vm.reply(90, 41);
+		vm.say(80, 42);
+		vm.reply(90, 42);
+		vm.say(80, 43);
+		vm.reply(90, 43);
+		if (!vm.flag(kDivePlan))
+			vm.setFlag(kDivePlan);
 		break;
 	case 45:
-		if (_restoredContent) {
-			say(80, 46);
-			reply(90, 46);
+		if (vm._restoredContent) {
+			vm.say(80, 46);
+			vm.reply(90, 46);
 		}
 		break;
-	case 70: case 75: case 80: case 84: say(80, 71); break;
+	case 70: case 75: case 80: case 84: vm.say(80, 71); break;
 	case 72:
-		say(80, 73);
-		approach(320, 500, 5);
-		say(80, 74);
-		setFlag(kFirstMessage);
+		vm.say(80, 73);
+		vm.approach(320, 500, 5);
+		vm.say(80, 74);
+		vm.setFlag(kFirstMessage);
 		break;
 	case 81:
-		say(80, 82);
-		reply(90, 82);
-		say(80, 83);
-		setFlag(kSecondMessage);
+		vm.say(80, 82);
+		vm.reply(90, 82);
+		vm.say(80, 83);
+		vm.setFlag(kSecondMessage);
 		break;
 	}
-	if (_page == 255 && flag(kDivePlan) == 1) {
-		say(80, 25);
-		reply(90, 25);
-		setFlag(kDivePlan, 2);
+	if (vm._page == 255 && vm.flag(kDivePlan) == 1) {
+		vm.say(80, 25);
+		vm.reply(90, 25);
+		vm.setFlag(kDivePlan, 2);
 	}
 }
 
-void RunawayEngine::advanceSaturn() {
-	if (!flag(kMetRutger) || _animation == 7 || _heldAnimation == 7)
-		return;
-
-	// Saturn works on the table, welds behind his mask, or prepares magnets.
-	// Each activity has its own transition to and from a speaking pose.
-	if (_npcFrame == 23 || _npcFrame == 89 || _npcFrame == 243) {
-		if (!_npcTalking) {
-			_npcDirection = -1;
-			--_npcFrame;
-		}
-	} else if (_npcDirection < 0) {
-		if (_npcFrame == 20 || _npcFrame == 86 || _npcFrame == 240) {
-			_npcFrame = _npcFrame == 20 ? 0 : _npcFrame == 86 ? 60 : 220;
-			_npcDirection = 1;
-		} else {
-			--_npcFrame;
-		}
-	} else if (_npcFrame == 0) {
-		if (_npcTalking)
-			_npcFrame = 20;
-		else if (randomVariant(2))
-			_npcFrame = randomVariant(5) < 2 ? 1 : 36;
-	} else if (_npcFrame == 60) {
-		if (_npcTalking)
-			_npcFrame = 86;
-		else if (randomVariant(5) < 3)
-			_npcFrame = randomVariant(3) ? 103 : 61;
-	} else if (_npcFrame == 220) {
-		_npcFrame = _npcTalking ? 240 : 221;
-	} else if (_npcFrame == 18 || _npcFrame == 126) {
-		_npcFrame = 0;
-	} else if (_npcFrame == 83) {
-		_npcFrame = 60;
-	} else if (_npcFrame == 239) {
-		_npcFrame = 220;
-	} else {
-		switch (_npcFrame) {
-		case 10: _audio.playEffect(76 + randomVariant(2)); break;
-		case 5: case 13: if (randomVariant(5)) _audio.playEffect(73); break;
-		case 61: _audio.playEffect(70 + randomVariant(3)); break;
-		case 112: _audio.playEffect(79); break;
-		case 119: _audio.playEffect(78); break;
-		}
-		++_npcFrame;
-	}
-}
-
-void RunawayEngine::drawWorkshop() {
-	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
-	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (_position.y < 440)
-		drawActor();
-	drawGraphic(5);
-	if (flag(kTookTrident))
-		drawGraphic(9);
-	if (flag(kMetRutger)) {
-		uint saturn = anim == 7 ? frame : _npcFrame;
-		const bool fork = anim == 7 && (frame == 23 || (frame >= 177 && frame < 189));
-		const bool working = anim == 7 && frame >= 177;
-		if (_npcSpeaking && (saturn == 23 || saturn == 89 || saturn == 148 || saturn == 243))
-			saturn += mouth;
-		drawGraphic(21, flag(kTookMarker) ? 2 : 1);
-		drawGraphic(7, saturn);
-		if (saturn >= 61 && saturn <= 83)
-			drawGraphic(10, saturn - 60);
-		if (!flag(kCleaning) && !working) {
-			drawGraphic(14, 1);
-			if (!flag(kTookPad))
-				drawGraphic(12, 1);
-		}
-		if (fork)
-			drawGraphic(16, 1);
-		if (flag(kMagnetRequest) && !flag(kTookMagnets))
-			drawGraphic(19, flag(kMagnetRequest));
-	}
-	drawGraphic(18);
-	if (anim == 7)
-		drawBrian();
-	else if (!_animation && anim == 23 && !_npcSpeaking && _speechIndex >= 0)
-		drawGraphic(23, 14 + mouth);
-	else if (_position.y >= 440)
-		drawActor();
-	drawGraphic(4, 0, 50 - _camera.x / 2);
+void Scene4100::cancelDialogue(RunawayEngine &vm) const {
+	vm.farewell(21);
 }
 
 } // End of namespace Runaway2
