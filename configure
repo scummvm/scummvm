@@ -1072,6 +1072,7 @@ Optional Features:
                            integration
   --disable-cloud          don't build cloud support
   --disable-system-dialogs don't build support for system dialogs
+  --disable-system-printing don't build support for system printer output
   --enable-mpeg4           build the MPEG-4 Part 2 Simple Profile decoder [auto]
   --enable-vkeybd          build virtual keyboard support
   --enable-dlc             build scummvm dlc downloading support
