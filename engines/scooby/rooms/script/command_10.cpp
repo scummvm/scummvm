@@ -73,9 +73,6 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 		_state.interfaceTileAttributes = savedTileAttributes;
 		generateDialogueMaskTiles(0x0F);
 
-		// Ghidra 0x00004E6E-0x00004EDD: preserve the second independent bit-13 test. Restore the saved
-		// position before selecting the reverse matrix entry, then repeat both hold-state waits and restart
-		// the restored position's steady animation. Original D7 restoration has no separate managed state.
 		if ((commandFlags & 0x2000) != 0) {
 			int16 temporaryPositionIndex = _state.actorPositionIndices[kShaggyActorSlot];
 			_state.actorPositionIndices[kShaggyActorSlot] = previousPositionIndex;
@@ -85,7 +82,6 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 		}
 	}
 
-	// Ghidra 0x00004EDE-0x00004EE3: both modes consume the command, flags, and longword displacement.
 	_state.roomScriptCurrentOffset = commandOffset + kCommand10RecordSize;
 }
 

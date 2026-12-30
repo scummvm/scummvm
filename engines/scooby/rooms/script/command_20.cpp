@@ -27,14 +27,10 @@
 
 namespace Scooby {
 
-void RoomScriptCommandExecutor::executeRoomScriptCommand20(int mode) {
+void RoomScriptCommandExecutor::executeRoomScriptCommand20StopActorMovement(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
-	// Ghidra 0x000048F8-0x000048FB: scan mode bypasses actor resolution and both state mutations.
 	if (mode != 0) {
-		// Ghidra 0x000048FC-0x00004927: identities one and two select actor bits zero and one; every other
-		// word retains the wrapped signed object-record offset, zero-extends byte +0x19, adds two, and uses
-		// the low three bits as the actor bit number.
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		int actorSlot;
 		if (objectId == 1) {
@@ -48,16 +44,12 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand20(int mode) {
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		if ((_state.actorMovementFlags & actorMask) != 0) {
-			// Ghidra 0x00004928-0x00004937: active movement clears only the selected movement bit and
-			// bypasses the one-shot animation-loop exit request.
 			_state.actorMovementFlags &= static_cast<uint8>(~actorMask);
 		} else {
-			// Ghidra 0x00004938-0x0000493D: movement already clear sets only the selected loop-exit bit.
 			_state.actorAnimationLoopExitFlags |= actorMask;
 		}
 	}
 
-	// Ghidra 0x0000493E-0x00004943: every mode, identity, and movement outcome consumes four bytes.
 	_state.roomScriptCurrentOffset = commandOffset + 4;
 }
 } // namespace Scooby
