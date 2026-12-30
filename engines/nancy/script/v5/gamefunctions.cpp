@@ -695,9 +695,11 @@ void updateEquippedItems() {
 	}
 }
 
-// Inventory:Add(name), and in Nancy29 Inventory:Add(name, "end" or "beginning")
+// Inventory:Add(name), and in Nancy29 Inventory:Add(name, "end" or "beginning").
+// Add, Remove and Contains ignore a name that isn't an item. Nancy26 scene
+// Disarm_SC adds items with a stray control character in their names.
 static int inventoryAdd(lua_State *L) {
-	const INVD::Item &item = checkItem(L, 2);
+	const INVD::Item *item = findItem(luaL_checkstring(L, 2));
 
 	bool isAddedToFront = false;
 	if (g_nancy->getGameType() >= kGameTypeNancy29 && lua_gettop(L) >= 3) {
@@ -709,27 +711,31 @@ static int inventoryAdd(lua_State *L) {
 		}
 	}
 
-	if (!NancySceneState.hasItem(item.id)) {
-		NancySceneState.addItemToInventory(item.id, isAddedToFront);
+	if (item && !NancySceneState.hasItem(item->id)) {
+		NancySceneState.addItemToInventory(item->id, isAddedToFront);
 	}
 
 	return 0;
 }
 
 static int inventoryRemove(lua_State *L) {
-	const INVD::Item &item = checkItem(L, 2);
+	const INVD::Item *item = findItem(luaL_checkstring(L, 2));
+	if (!item) {
+		return 0;
+	}
+
 	if (g_nancy->getGameType() >= kGameTypeNancy29) {
 		for (uint point = kEquipHand; point <= kEquipFace; ++point) {
-			if (getEquippedItem((EquipPoint)point) == item.id) {
+			if (getEquippedItem((EquipPoint)point) == item->id) {
 				setEquippedItem((EquipPoint)point, -1);
 			}
 		}
-	} else if (NancySceneState.getHeldItem() == item.id) {
+	} else if (NancySceneState.getHeldItem() == item->id) {
 		NancySceneState.setHeldItem(-1);
 	}
 
-	if (NancySceneState.hasItem(item.id)) {
-		NancySceneState.removeItemFromInventory(item.id, false);
+	if (NancySceneState.hasItem(item->id)) {
+		NancySceneState.removeItemFromInventory(item->id, false);
 	}
 
 	return 0;
@@ -749,7 +755,8 @@ static int inventoryClear(lua_State *L) {
 }
 
 static int inventoryContains(lua_State *L) {
-	lua_pushboolean(L, NancySceneState.hasItem(checkItem(L, 2).id) == g_nancy->_true);
+	const INVD::Item *item = findItem(luaL_checkstring(L, 2));
+	lua_pushboolean(L, item && NancySceneState.hasItem(item->id) == g_nancy->_true);
 	return 1;
 }
 
