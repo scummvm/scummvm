@@ -21,6 +21,7 @@
 
 #include "common/debug.h"
 #include "common/file.h"
+#include "common/ustr.h"
 
 #include "graphics/fontman.h"
 #include "graphics/fonts/ttf.h"
@@ -189,11 +190,24 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 	// Snapping the strokes to whole pixels, like Windows does, keeps small text from looking thin and faint
 	const Graphics::TTFRenderMode kRenderMode = Graphics::kTTFRenderModeNormalWithGridFitting;
 
+	// The font takes every byte of the text as a Latin-1 character, unless told
+	// otherwise. The Russian games keep their text in Windows-1251.
+	uint32 codePageMapping[256];
+	const uint32 *mapping = nullptr;
+	if (isCyrillicGame()) {
+		codePageMapping[0] = 0;
+		for (uint i = 1; i < 256; ++i) {
+			const char chr[2] = { (char)i, '\0' };
+			codePageMapping[i] = Common::U32String(chr, Common::kWindows1251)[0];
+		}
+		mapping = codePageMapping;
+	}
+
 	// A font file that comes with the game takes the place of the Windows font
 	if (!fileName.empty()) {
 		Common::File *file = new Common::File();
 		if (file->open(fileName)) {
-			_systemFont.reset(Graphics::loadTTFFont(file, DisposeAfterUse::YES, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode), DisposeAfterUse::YES);
+			_systemFont.reset(Graphics::loadTTFFont(file, DisposeAfterUse::YES, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode, mapping), DisposeAfterUse::YES);
 		} else {
 			delete file;
 		}
@@ -215,7 +229,7 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 	const char *style = isBold ? (isItalic ? "BoldItalic" : "Bold") : (isItalic ? "Italic" : "Regular");
 	const Common::String substitute = Common::String::format("Liberation%s-%s.ttf",
 		faceName.hasPrefixIgnoreCase("Courier") ? "Mono" : "Sans", style);
-	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode), DisposeAfterUse::YES);
+	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode, mapping), DisposeAfterUse::YES);
 
 	// The width of text in Tahoma, against Liberation Sans of the same height. Both
 	// round their letters to whole pixels, so this changes a lot between heights.

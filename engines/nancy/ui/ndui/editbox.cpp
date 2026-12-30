@@ -23,6 +23,7 @@
 
 #include "engines/nancy/font.h"
 #include "engines/nancy/graphics.h"
+#include "engines/nancy/util.h"
 
 #include "engines/nancy/ui/ndui/editbox.h"
 #include "engines/nancy/ui/ndui/panel.h"
@@ -136,7 +137,7 @@ void EditBox::handleKey(const Common::KeyState &key) {
 
 		break;
 	default:
-		if (key.ascii < 32 || key.ascii > 126) {
+		if ((key.ascii < 32 || key.ascii > 126) && !isCyrillicLetter(key.ascii)) {
 			return;
 		}
 
