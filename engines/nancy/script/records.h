@@ -639,6 +639,7 @@ private:
 	// The movie is at another frame, or shows another part of it
 	void drawFrame();
 	void applyPosition();
+	void stopOnLastFrame();
 
 	Common::String _name;
 	MoviePlayer _player;

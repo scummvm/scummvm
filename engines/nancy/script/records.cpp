@@ -3628,8 +3628,7 @@ void MovieRecord::run(double sceneTime, double elapsedTime) {
 			if (_pausesOnLastFrame) {
 				_player.goToFrame(_lastFrame);
 				drawFrame();
-				_hasCalledOnPause = true;
-				callFunction("OnPause");
+				stopOnLastFrame();
 			} else {
 				_endTime = sceneTime;
 				finish();
@@ -3678,10 +3677,22 @@ void MovieRecord::run(double sceneTime, double elapsedTime) {
 		_endTime = sceneTime;
 		finish();
 	} else if (!_hasCalledOnPause) {
-		// Nancy20 scripts can be told once that the movie stopped on its last frame
-		_hasCalledOnPause = true;
-		callFunction("OnPause");
+		stopOnLastFrame();
 	}
+}
+
+// Nancy20 scripts can be told once that the movie stopped on its last frame.
+// Nancy26 pauses the movie first, which a script can wait for: Nancy26 scene
+// WallsIntro_SC starts its talk once Abdullah's movie is paused.
+void MovieRecord::stopOnLastFrame() {
+	_hasCalledOnPause = true;
+#ifdef ENABLE_NANCY_V5
+	if (g_nancy->getGameType() >= kGameTypeNancy26) {
+		setLocalPaused(true);
+	}
+#endif
+
+	callFunction("OnPause");
 }
 
 bool MovieRecord::prepareReset() {
