@@ -159,7 +159,6 @@ MODULE_OBJS = \
 	runaway/runaway1/ios.o \
 	runaway/runaway1/menu.o \
 	runaway/runaway1/scenes/museum.o \
-	runaway/runaway1/navigation.o \
 	runaway/runaway1/scenes/oscar.o \
 	runaway/runaway1/presentation.o \
 	runaway/runaway1/scenes/saloon.o \
@@ -248,6 +247,7 @@ MODULE_OBJS = \
 	runaway/runaway1/video.o \
 	runaway/graphics.o \
 	runaway/menu.o \
+	runaway/navigation.o \
 	runaway/ui.o \
 	runaway/video.o \
 	runaway/runaway2/audio.o \

@@ -24,11 +24,11 @@
 
 #include "hollywood/hotspots.h"
 #include "hollywood/resource.h"
+#include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/runaway1/animation.h"
 #include "hollywood/runaway/runaway1/audio.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/inventory.h"
-#include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway1/saveload.h"
 #include "hollywood/runaway/runaway1/scenes/scene_data.h"

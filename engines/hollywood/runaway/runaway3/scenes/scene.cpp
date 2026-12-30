@@ -77,11 +77,8 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 	uint routes = room.routeChunk;
 	// These archives supply a new mask, colour tables and routes as a set.
 	room.scene.mapChunks(*this, mask, routes);
-	const uint maskHeight = room.scene.maskHeight(room.height);
-	if (mask && !loadRunawayMask(_archive, room.width, maskHeight, _mask, _maps, mask))
-		return false;
-	return !routes || (_archive.chunkSize(routes) == 51 * 51 * (80 + 49) &&
-		_archive.readVariableChunk(routes, _routes));
+	return loadRunawayWalkMap(_archive, room.width, room.scene.maskHeight(room.height), _mask, _maps, _routes,
+			mask, routes, RunawayWalkMap::kSequelZones);
 }
 
 void RunawayEngine::enter(SceneId id, uint entrance) {
@@ -188,25 +185,16 @@ float RunawayEngine::playerScale(Common::Point pos) const {
 void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech, bool freeWalk) {
 	if (!running())
 		return;
-	Common::Array<byte> floor;
+	if (freeWalk && (_maps.empty() || !_scene->adjustWalkTarget(*this, target)))
+		return;
+	RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, _maps, &_routes,
+			RunawayWalkMap::kSequelZones, _walk.active() ? _walk.zone() : 0);
 	if (freeWalk) {
-		if (_maps.empty() || !_scene->adjustWalkTarget(*this, target))
-			return;
-		// Exclude scripted exits from floor clicks without changing the saved map.
-		for (uint i = 0; i < 256; ++i) {
-			if (!_scene->canWalkToZone(*this, _maps[i])) {
-				if (floor.empty())
-					floor = _maps;
-				floor[i] = 0;
-			}
-		}
-	}
-	const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, floor.empty() ? _maps : floor, &_routes, 51,
-			_walk.active() ? _walk.zone() : 0);
-	if (freeWalk) {
+		// Free walks use the restricted zones for both the destination and the path.
+		map.restrictZones([this](byte zone) { return _scene->canWalkToZone(*this, zone); });
 		if (!map.projectToFloor(target) || target.y < _camera.y || target.y >= _camera.y + kHeight)
 			return;
-		if (_walk.active() && target == _walk.waypoints().back().position) {
+		if (_walk.isHeadingTo(target)) {
 			_walk.finish(_state.position, _state.facing);
 			updateCamera();
 			return;
@@ -224,9 +212,7 @@ void RunawayEngine::startWalk(const RunawayWalkMap &map, Common::Point target, b
 	// A new destination mid-stride continues from the current walking cel.
 	if (!_walk.active())
 		_walk.reset(_state.position);
-	_walk.findPath(map, target);
-	for (RunawayWalkWaypoint &waypoint : _walk.waypoints())
-		waypoint.scale = playerScale(waypoint.position);
+	_walk.findPath(map, target, [this](Common::Point pos) { return playerScale(pos); });
 	_walk.start(_state.facing, facing, playerScale(_state.position), RunawayWalkPath::kTurtle);
 }
 

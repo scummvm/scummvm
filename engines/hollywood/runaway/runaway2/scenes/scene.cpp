@@ -148,13 +148,8 @@ bool RunawayEngine::loadGraphics() {
 }
 
 bool RunawayEngine::loadWalkMap(ChunkArchive &source, uint maskChunk, bool hasRoutes) {
-	if (!loadRunawayMask(source, _room->width, _room->height, _mask, _maps, maskChunk))
-		return false;
-	if (!hasRoutes)
-		_routes.clear();
-	else if (!source.readVariableChunk(maskChunk + 2, _routes) || _routes.size() != 51 * 51 * (80 + 49))
-		return false;
-	return true;
+	return loadRunawayWalkMap(source, _room->width, _room->height, _mask, _maps, _routes,
+			maskChunk, hasRoutes ? maskChunk + 2 : 0, RunawayWalkMap::kSequelZones);
 }
 
 bool RunawayEngine::loadBackground(uint chunk) {
@@ -306,33 +301,25 @@ byte RunawayEngine::walkZone(Common::Point p) const {
 }
 
 void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool stop) {
-	// Restrict clicks to the accessible floor. Scripted entrances and exits also
-	// use the zones behind the scenery, which determine the actor's draw order.
+	const RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, RunawayWalkMap::kSequelZones, _walk.zone());
+	// Only the destination is restricted. Routes can pass through reserved zones.
 	if (!scripted) {
-		Common::Array<byte> floor;
-		for (uint i = 0; i < 256; ++i) {
-			if (_room->scene.canWalkToZone(*this, _maps[i]))
-				continue;
-			if (floor.empty())
-				floor.assign(_maps.begin(), _maps.begin() + 256);
-			floor[i] = 0;
-		}
+		RunawayWalkMap floor = map;
+		floor.restrictZones([this](byte zone) { return _room->scene.canWalkToZone(*this, zone); });
 		_room->scene.adjustWalkTarget(*this, target);
-		RunawayWalkMap map(_room->width, _room->height, _mask, floor.empty() ? _maps : floor);
-		if (!map.projectToFloor(target))
+		if (!floor.projectToFloor(target))
 			return;
-		if ((atBeach() || chapterThree()) && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
+		if ((atBeach() || chapterThree()) && !_pendingAction && _walk.isHeadingTo(target))
 			return;
 	}
-	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51, _walk.zone());
-	_walk.findPath(map, target);
+	auto scale = [this](Common::Point pos) { return MAX(1, actorHeight(pos)) / 455.0f; };
+	_walk.findPath(map, target, scale);
 	Common::Point from = _position;
 	for (auto &point : _walk.waypoints()) {
-		point.scale = MAX(1, actorHeight(point.position)) / 455.0f;
 		_room->scene.adjustWaypoint(point, from, target);
 		from = point.position;
 	}
-	_walk.start(_facing, facing, MAX(1, actorHeight(_position)) / 455.0f, RunawayWalkPath::kTurtle, stop);
+	_walk.start(_facing, facing, scale(_position), RunawayWalkPath::kTurtle, stop);
 }
 
 byte RunawayEngine::hotspotAt(Common::Point mouse) const {

@@ -23,6 +23,7 @@
 #include "engines/achievements.h"
 #include "hollywood/runaway/runaway1/scenes/scene4050.h"
 #include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/ui.h"
 
 namespace Hollywood {
 namespace {
@@ -136,7 +137,7 @@ const char *Scene4050::actionCaptionVariant(byte id, bool look, byte item) const
 Common::U32String Scene4050::actionCaption(byte id, RunawayVerb verb, byte item) const {
 	if (_game == kRunawayMuseumDemo && id == 11 && item) {
 		// Both sets of shelves use "place in" in the demo.
-		return RunawayStrings::formatActionCaption(_strings.sceneActionCaption(_room, 2, item, false), _inventory.name(item), hotspotName(id));
+		return formatRunawayActionCaption(_strings.sceneActionCaption(_room, 2, item, false), _inventory.name(item), hotspotName(id));
 	}
 	return RunawayRoomScene::actionCaption(id, verb, item);
 }

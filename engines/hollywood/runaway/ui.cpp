@@ -77,6 +77,19 @@ void RunawayDialogueChoices::draw(Graphics::ManagedSurface &screen, const Runawa
 	}
 }
 
+Common::U32String formatRunawayActionCaption(const Common::U32String &pattern, const Common::U32String &item, const Common::U32String &target) {
+	Common::U32String text;
+	for (uint32 ch : pattern) {
+		if (ch == '#')
+			text += item;
+		else if (ch == '@')
+			text += target;
+		else
+			text += ch;
+	}
+	return text;
+}
+
 void drawRunawayCaption(Graphics::ManagedSurface &screen, const RunawayFont &font, const Common::U32String &text,
 		uint16 color, int offset) {
 	font.drawString(screen.surfacePtr(), text, kTextMargin, kTextTop + offset,

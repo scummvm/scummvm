@@ -588,7 +588,7 @@ void Scene6050::rideFreightLift(RunawayEngine &vm, bool up) {
 	const Common::Point bottom(1180, 572);
 	const Common::Point top(944, 272);
 	// The platform is in zone 2 upstairs and zone 10 at floor level.
-	const RunawayWalkMap map(vm._background.w, vm._background.h, vm._mask, vm._maps, &vm._routes, 51);
+	const RunawayWalkMap map(vm._background.w, vm._background.h, vm._mask, vm._maps, &vm._routes, RunawayWalkMap::kSequelZones);
 	vm.walkSegment(map, up ? bottom : top, up ? 7 : 3, 0);
 	if (up)
 		vm.animate(15);

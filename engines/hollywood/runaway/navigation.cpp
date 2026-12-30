@@ -23,7 +23,8 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "hollywood/debug.h"
-#include "hollywood/runaway/runaway1/navigation.h"
+#include "hollywood/resource.h"
+#include "hollywood/runaway/navigation.h"
 
 namespace Hollywood {
 
@@ -32,6 +33,42 @@ namespace {
 const uint kZonePointCount = 20;
 
 } // End of anonymous namespace
+
+bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk) {
+	Common::Array<byte> packed;
+	return archive.readVariableChunk(chunk, packed) && archive.readVariableChunk(chunk + 1, maps) &&
+		maps.size() == 1536 && decodeRunawayMask(packed, width, height, mask);
+}
+
+bool decodeRunawayMask(const Common::Array<byte> &packed, int width, int height, Common::Array<byte> &mask) {
+	if (width <= 0 || height <= 0 || (uint64)width * height > 16 * 1024 * 1024 || packed.size() % 3)
+		return false;
+	mask.resize(width * height);
+	// Each run is (byte value, uint16 length). The first four 256-byte tables
+	// map these values to walking zones, hotspots, depth and lighting.
+	uint offset = 0;
+	for (uint i = 0; i < packed.size(); i += 3) {
+		const uint length = READ_LE_UINT16(packed.data() + i + 1);
+		if (!length || length > mask.size() - offset)
+			return false;
+		memset(mask.data() + offset, packed[i], length);
+		offset += length;
+	}
+	return offset == mask.size();
+}
+
+bool loadRunawayWalkMap(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps,
+		Common::Array<byte> &routes, uint maskChunk, uint routeChunk, RunawayWalkMap::ZoneCount zones) {
+	routes.clear();
+	if (maskChunk && !loadRunawayMask(archive, width, height, mask, maps, maskChunk))
+		return false;
+	if (!routeChunk)
+		return true;
+	// Runaway 1 probes for routes after the mask. Some close-ups have artwork there.
+	if (archive.chunkSize(routeChunk) != RunawayWalkMap::routeDataSize(zones))
+		return zones == RunawayWalkMap::kOriginalZones;
+	return archive.readVariableChunk(routeChunk, routes);
+}
 
 byte runawayFacingTo(Common::Point position, Common::Point target) {
 	const int dx = target.x - position.x;
@@ -43,8 +80,27 @@ byte runawayFacingTo(Common::Point position, Common::Point target) {
 	return dy < 0 ? (dx > 0 ? 1 : 7) : (dx > 0 ? 3 : 5);
 }
 
+uint RunawayWalkMap::pointDataSize(ZoneCount zones) {
+	return zones * zones * kZonePointCount * 4;
+}
+
+uint RunawayWalkMap::routeDataSize(ZoneCount zones) {
+	return pointDataSize(zones) + zones * zones * (zones - 2);
+}
+
+RunawayWalkMap::RunawayWalkMap(int width, int height, const Common::Array<byte> &mask, const Common::Array<byte> &maps,
+		const Common::Array<byte> *routes, ZoneCount zoneCount, byte fallbackZone) :
+		_width(width), _height(height), _mask(mask), _routes(routes), _zoneCount(zoneCount), _fallbackZone(fallbackZone) {
+	if (width <= 0 || height <= 0 || mask.size() != (uint64)width * height || maps.size() < sizeof(_zones)) {
+		_width = _height = 0;
+		memset(_zones, 0, sizeof(_zones));
+		return;
+	}
+	memcpy(_zones, maps.data(), sizeof(_zones));
+}
+
 bool RunawayWalkMap::walkable(int x, int y) const {
-	return x >= 0 && x < _width && y >= 0 && y < _height && _maps[_mask[y * _width + x]] != 0;
+	return x >= 0 && x < _width && y >= 0 && y < _height && _zones[_mask[y * _width + x]] != 0;
 }
 
 bool RunawayWalkMap::clearPath(Common::Point start, Common::Point end) const {
@@ -60,7 +116,7 @@ bool RunawayWalkMap::clearPath(Common::Point start, Common::Point end) const {
 }
 
 bool RunawayWalkMap::projectToFloor(Common::Point &target) const {
-	if (_width <= 0 || _height <= 0 || _mask.size() != (uint)(_width * _height) || _maps.size() < 256)
+	if (!_width)
 		return false;
 	target.x = CLIP<int>(target.x, 0, _width - 1);
 	target.y = CLIP<int>(target.y, 0, _height - 1);
@@ -90,14 +146,14 @@ bool RunawayWalkMap::projectToFloor(Common::Point &target) const {
 
 byte RunawayWalkMap::nearestZone(Common::Point position) const {
 	if (walkable(position.x, position.y))
-		return _maps[_mask[position.y * _width + position.x]];
+		return _zones[_mask[position.y * _width + position.x]];
 	// A walk can be interrupted in a gap within a zone, and some approach
 	// positions lie just outside the painted floor.
 	int bestDistance = 0x7fffffff;
 	byte zone = 0;
 	for (int y = 0; y < _height; ++y) {
 		for (int x = 0; x < _width; ++x) {
-			const byte candidate = _maps[_mask[y * _width + x]];
+			const byte candidate = _zones[_mask[y * _width + x]];
 			if (!candidate || candidate >= _zoneCount)
 				continue;
 			const int distance = (x - position.x) * (x - position.x) + (y - position.y) * (y - position.y);
@@ -112,8 +168,7 @@ byte RunawayWalkMap::nearestZone(Common::Point position) const {
 
 bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const {
 	const uint routeLength = _zoneCount - 2;
-	const uint pointBytes = _zoneCount * _zoneCount * kZonePointCount * 4;
-	if (_routes->size() != pointBytes + _zoneCount * _zoneCount * routeLength)
+	if (_routes->size() != routeDataSize(_zoneCount))
 		return false;
 	// When redirected in an unpainted gap, Brian is still on the current leg of the route.
 	byte zone = _fallbackZone && !walkable(position.x, position.y) ? _fallbackZone : nearestZone(position);
@@ -122,7 +177,7 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 		position.x, position.y, zone, target.x, target.y, targetZone);
 	if (!zone || zone >= _zoneCount || !targetZone || targetZone >= _zoneCount)
 		return false;
-	const byte *route = _routes->data() + pointBytes + (zone * _zoneCount + targetZone) * routeLength;
+	const byte *route = _routes->data() + pointDataSize(_zoneCount) + (zone * _zoneCount + targetZone) * routeLength;
 	for (uint step = 0; zone != targetZone && step < routeLength; ++step) {
 		const byte nextZone = route[step];
 		if (!nextZone || nextZone >= _zoneCount)
@@ -162,7 +217,7 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 
 void RunawayWalkMap::findPath(Common::Point position, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const {
 	path.clear();
-	if (_mask.size() != (uint)(_width * _height) || _maps.size() < 256)
+	if (!_width)
 		return;
 	// Original zone routes can cross intentional gaps in the floor mask.
 	if (_routes && findZonePath(position, target, path))

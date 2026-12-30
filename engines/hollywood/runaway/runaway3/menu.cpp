@@ -23,6 +23,7 @@
 #include "common/memstream.h"
 #include "common/system.h"
 #include "image/png.h"
+#include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {

@@ -512,7 +512,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		const Common::U32String target = _strings.translate(itemName(id));
 		if (_selected && _selected != id) {
 			const char *pattern = combinationCaption((Item)_selected, (Item)id);
-			return RunawayStrings::formatActionCaption(_strings.translate(pattern),
+			return formatRunawayActionCaption(_strings.translate(pattern),
 				_strings.translate(itemName(_selected)), target);
 		}
 		return target;
@@ -533,7 +533,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 			pattern = itemAction(id).caption;
 		if (!pattern)
 			pattern = "USE # WITH @";
-		return RunawayStrings::formatActionCaption(_strings.translate(pattern), _strings.translate(itemName(_selected)), name);
+		return formatRunawayActionCaption(_strings.translate(pattern), _strings.translate(itemName(_selected)), name);
 	}
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = _room->scene.actionCaption(*this, id, use);
@@ -541,7 +541,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		pattern = use ? spot->useCaption : "LOOK AT #";
 	if (!pattern)
 		pattern = spot->secondaryVerb == 4 ? "GO TO #" : spot->secondaryVerb == 3 ? "TALK TO #" : "GET #";
-	return RunawayStrings::formatActionCaption(_strings.translate(pattern), name, name);
+	return formatRunawayActionCaption(_strings.translate(pattern), name, name);
 }
 
 void MenuButtons::draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible, bool showInventory) {

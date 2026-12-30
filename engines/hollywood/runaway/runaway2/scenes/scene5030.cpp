@@ -197,7 +197,8 @@ void Scene5030::init(RunawayEngine &vm, bool) const {
 			vm._mask[y * width + x] = vm._smallPassageMask[row + passageCoordinate(x)];
 	}
 	// Each pair of zones has 20 waypoints, followed by the route table.
-	for (uint i = 0; i < 51 * 51 * 80; i += 2) {
+	const uint pointBytes = RunawayWalkMap::pointDataSize(RunawayWalkMap::kSequelZones);
+	for (uint i = 0; i < pointBytes; i += 2) {
 		byte *coord = &vm._routes[i];
 		const uint value = READ_LE_UINT16(coord);
 		if (value != 0xffff)

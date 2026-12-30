@@ -24,6 +24,7 @@
 #include "hollywood/runaway/runaway1/inventory.h"
 #include "hollywood/runaway/runaway1/saveload.h"
 #include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/ui.h"
 
 namespace Hollywood {
 namespace {
@@ -602,7 +603,7 @@ Common::U32String RunawayInventory::combinationCaption(byte item, byte target) c
 	if (!item || !target || item == target) {
 		return Common::U32String();
 	}
-	return RunawayStrings::formatActionCaption(_strings.combinationCaption(_chapter, item, target), name(item), name(target));
+	return formatRunawayActionCaption(_strings.combinationCaption(_chapter, item, target), name(item), name(target));
 }
 
 byte RunawayInventory::speechPose(uint16 cue, byte variation) {

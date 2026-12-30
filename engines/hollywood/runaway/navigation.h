@@ -19,13 +19,15 @@
  *
  */
 
-#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY1_NAVIGATION_H
-#define HOLLYWOOD_RUNAWAY_RUNAWAY1_NAVIGATION_H
+#ifndef HOLLYWOOD_RUNAWAY_NAVIGATION_H
+#define HOLLYWOOD_RUNAWAY_NAVIGATION_H
 
 #include "common/array.h"
 #include "common/rect.h"
 
 namespace Hollywood {
+
+class ChunkArchive;
 
 byte runawayFacingTo(Common::Point position, Common::Point target);
 
@@ -42,10 +44,23 @@ struct RunawayWalkWaypoint {
 
 class RunawayWalkMap {
 public:
-	static const uint kRouteDataSize = 21 * 21 * (20 * 4 + 19);
+	enum ZoneCount { kOriginalZones = 21, kSequelZones = 51 };
+	static uint pointDataSize(ZoneCount zones);
+	static uint routeDataSize(ZoneCount zones);
+
 	RunawayWalkMap(int width, int height, const Common::Array<byte> &mask, const Common::Array<byte> &maps,
-			const Common::Array<byte> *routes = nullptr, uint zoneCount = 21, byte fallbackZone = 0) :
-		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes), _zoneCount(zoneCount), _fallbackZone(fallbackZone) {}
+			const Common::Array<byte> *routes = nullptr, ZoneCount zoneCount = kOriginalZones, byte fallbackZone = 0);
+
+	// Only the first lookup table describes the floor. Keep the room's tables
+	// intact for scripted walks, hotspot tests and drawing.
+	template<class CanWalk>
+	void restrictZones(CanWalk canWalk) {
+		for (byte &zone : _zones) {
+			if (zone && !canWalk(zone))
+				zone = 0;
+		}
+	}
+
 	void findPath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	bool projectToFloor(Common::Point &target) const;
 
@@ -55,11 +70,18 @@ private:
 	byte nearestZone(Common::Point position) const;
 	bool findZonePath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	int _width, _height;
-	const Common::Array<byte> &_mask, &_maps;
+	const Common::Array<byte> &_mask;
+	byte _zones[256];
 	const Common::Array<byte> *_routes;
-	uint _zoneCount;
+	ZoneCount _zoneCount;
 	byte _fallbackZone;
 };
+
+bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk = 1);
+bool decodeRunawayMask(const Common::Array<byte> &packed, int width, int height, Common::Array<byte> &mask);
+bool loadRunawayWalkMap(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps,
+	Common::Array<byte> &routes, uint maskChunk = 1, uint routeChunk = 3,
+	RunawayWalkMap::ZoneCount zones = RunawayWalkMap::kOriginalZones);
 
 class RunawayWalkPath {
 public:
@@ -69,7 +91,15 @@ public:
 	void reset(Common::Point position, byte frame = 0);
 	void startInPlace(Common::Point position, byte facing, const byte *frames, uint count);
 	void clear();
+
 	void findPath(const RunawayWalkMap &map, Common::Point target);
+	template<class Scale>
+	void findPath(const RunawayWalkMap &map, Common::Point target, Scale scale) {
+		findPath(map, target);
+		for (RunawayWalkWaypoint &point : _waypoints)
+			point.scale = scale(point.position);
+	}
+
 	void setTarget(Common::Point target);
 	Common::Array<RunawayWalkWaypoint> &waypoints() { return _waypoints; }
 	void start(byte facing, byte arrivalFacing, float startScale, Style style = kRetail, bool stop = true);
@@ -77,6 +107,7 @@ public:
 	// Advance the original 60 ms cels and return the number of foot contacts.
 	uint advance(uint elapsed, Common::Point &position, byte &facing);
 	bool active() const { return _index < _steps.size(); }
+	bool isHeadingTo(Common::Point target) const { return active() && !_waypoints.empty() && _waypoints.back().position == target; }
 	bool isSingleStep() const;
 	byte frame() const { return _frame; }
 	byte zone() const { return _zone; }
@@ -110,4 +141,4 @@ private:
 
 } // End of namespace Hollywood
 
-#endif // HOLLYWOOD_RUNAWAY_RUNAWAY1_NAVIGATION_H
+#endif // HOLLYWOOD_RUNAWAY_NAVIGATION_H

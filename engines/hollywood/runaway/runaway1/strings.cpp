@@ -232,20 +232,6 @@ Common::U32String RunawayStrings::combinationCaption(byte chapter, byte item, by
 	return caption;
 }
 
-Common::U32String RunawayStrings::formatActionCaption(const Common::U32String &pattern, const Common::U32String &item, const Common::U32String &target) {
-	Common::U32String caption;
-	for (uint i = 0; i < pattern.size(); ++i) {
-		if (pattern[i] == '#') {
-			caption += item;
-		} else if (pattern[i] == '@') {
-			caption += target;
-		} else {
-			caption += pattern[i];
-		}
-	}
-	return caption;
-}
-
 Common::U32String RunawayStrings::shackHotspotName(byte hotspot) const {
 	return hotspotName(5030, hotspot);
 }

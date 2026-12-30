@@ -352,19 +352,6 @@ ItemCaption RunawayScene::itemCaption(const RunawayEngine &vm, byte spot, byte i
 	return vm._strings.caption(3, roomNumber(vm._state.room), spot, item);
 }
 
-static Common::U32String expandCommand(const Common::U32String &custom, const Common::U32String &item, const Common::U32String &target) {
-	Common::U32String text;
-	for (uint32 ch : custom) {
-		if (ch == '#')
-			text += item;
-		else if (ch == '@')
-			text += target;
-		else
-			text += ch;
-	}
-	return text;
-}
-
 Common::U32String RunawayEngine::command() const {
 	if (_spot >= kTurnAround)
 		return hotspotName(_spot);
@@ -390,7 +377,7 @@ Common::U32String RunawayEngine::command() const {
 					(_spot == kMarker && (_held == kPlans || _held == kPhotocopy)))) {
 				custom = _strings.caption(6, 0, 30, 31);
 				if (_held == kMarker && !custom.empty())
-					return expandCommand(custom, target, item);
+					return formatRunawayActionCaption(custom, target, item);
 			}
 			if (custom.empty())
 				custom = hospitalInventoryCommand(_spot);
@@ -401,7 +388,7 @@ Common::U32String RunawayEngine::command() const {
 		else {
 			const ItemCaption caption = _scene->itemCaption(*this, _spot, _held);
 			if (caption.targetFirst)
-				return expandCommand(caption.pattern, target, item);
+				return formatRunawayActionCaption(caption.pattern, target, item);
 			custom = caption.pattern;
 		}
 		if (_inventory && _bank == 1) {
@@ -426,9 +413,9 @@ Common::U32String RunawayEngine::command() const {
 			} else if (_restoredContent && container && _held != kUrn && _held != kWoodenBox) {
 				custom = _strings.caption(6, 0, 20, 25);
 			} else if (_restoredContent && (_spot == kBollard || _spot == kProp)) {
-				return expandCommand(_strings.caption(6, 0, 21, 20), target, item);
+				return formatRunawayActionCaption(_strings.caption(6, 0, 21, 20), target, item);
 			} else if (_restoredContent && (_spot == kGrinder || _spot == kLongGrinder) && _held != kBasket) {
-				return expandCommand(_strings.caption(6, 0, 21, 21), target, item);
+				return formatRunawayActionCaption(_strings.caption(6, 0, 21, 21), target, item);
 			}
 		}
 		if (_inventory && (_bank == 5 || _bank == 7) && custom.empty()) {
@@ -468,12 +455,12 @@ Common::U32String RunawayEngine::command() const {
 			return _strings.caption(7, 0, 3) + item;
 		if (custom.empty())
 			return _strings.caption(7, 0, 3) + item + _strings.caption(7, 0, 10) + target;
-		return expandCommand(custom, item, target);
+		return formatRunawayActionCaption(custom, item, target);
 	}
 	if (_inventory) {
 		const Common::U32String custom = _strings.caption(5, 0, _spot, _verb);
 		if (!custom.empty())
-			return expandCommand(custom, target, target);
+			return formatRunawayActionCaption(custom, target, target);
 	} else {
 		const byte *flags = _state.flags;
 		if (_verb == kUse && isVentilationFan(_state.room, _spot)) {
@@ -491,7 +478,7 @@ Common::U32String RunawayEngine::command() const {
 		const ActionCaption caption = _scene->actionCaption(*this, _spot, _verb);
 		const Common::U32String custom = _strings.caption(2, roomNumber(_state.room), caption.object, caption.action);
 		if (!custom.empty())
-			return expandCommand(custom, target, target);
+			return formatRunawayActionCaption(custom, target, target);
 		if (caption.fallback)
 			return _strings.caption(7, 0, caption.fallback) + target;
 	}

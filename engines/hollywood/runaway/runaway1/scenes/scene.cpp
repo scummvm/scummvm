@@ -26,11 +26,11 @@
 #include "common/util.h"
 #include "engines/achievements.h"
 #include "hollywood/debug.h"
-#include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway1/saveload.h"
 #include "hollywood/runaway/runaway1/scenes/scene.h"
 #include "hollywood/runaway/runaway1/scenes/scene_data.h"
 #include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/ui.h"
 
 namespace Hollywood {
 
@@ -431,7 +431,7 @@ Common::U32String RunawayRoomScene::actionCaption(byte id, RunawayVerb verb, byt
 		const bool look = verb == kVerbLook && !isWalkHotspot(id);
 		const Common::U32String pattern = _strings.sceneActionCaption(_room, id, item, look, actionCaptionVariant(id, look, item));
 		if (!pattern.empty()) {
-			return RunawayStrings::formatActionCaption(pattern, _inventory.name(item), name);
+			return formatRunawayActionCaption(pattern, _inventory.name(item), name);
 		}
 	}
 	if (item)

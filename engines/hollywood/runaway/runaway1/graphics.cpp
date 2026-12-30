@@ -27,7 +27,6 @@
 #include "hollywood/runaway/runaway1/engine.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/ios.h"
-#include "hollywood/runaway/runaway1/navigation.h"
 
 namespace Hollywood {
 
@@ -78,39 +77,6 @@ bool readRunawayArtwork(ChunkArchive &archive, uint chunk, Common::Array<byte> &
 bool loadRunawaySurface(ChunkArchive &archive, uint chunk, int width, int height, Graphics::ManagedSurface &surface) {
 	Common::Array<byte> pixels;
 	return readRunawayArtwork(archive, chunk, pixels) && decodeRunawaySurface(pixels, width, height, surface);
-}
-
-bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk) {
-	Common::Array<byte> packed;
-	return archive.readVariableChunk(chunk, packed) && archive.readVariableChunk(chunk + 1, maps) &&
-		maps.size() == 1536 && decodeRunawayMask(packed, width, height, mask);
-}
-
-bool decodeRunawayMask(const Common::Array<byte> &packed, int width, int height, Common::Array<byte> &mask) {
-	if (width <= 0 || height <= 0 || (uint64)width * height > 16 * 1024 * 1024 || packed.size() % 3)
-		return false;
-	mask.resize(width * height);
-	// Each run is (byte value, uint16 length). The first four 256-byte tables
-	// map these values to walking zones, hotspots, depth and lighting.
-	uint offset = 0;
-	for (uint i = 0; i < packed.size(); i += 3) {
-		const uint length = READ_LE_UINT16(packed.data() + i + 1);
-		if (!length || length > mask.size() - offset)
-			return false;
-		memset(mask.data() + offset, packed[i], length);
-		offset += length;
-	}
-	return offset == mask.size();
-}
-
-bool loadRunawayWalkMap(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps,
-		Common::Array<byte> &routes, uint maskChunk, uint routeChunk) {
-	routes.clear();
-	if (!loadRunawayMask(archive, width, height, mask, maps, maskChunk))
-		return false;
-	// Overviews and close-ups have masks but no routing table.
-	return archive.chunkSize(routeChunk) != RunawayWalkMap::kRouteDataSize ||
-		archive.readVariableChunk(routeChunk, routes);
 }
 
 byte findRunawayLight(Common::Point position, int width, const Common::Array<byte> &mask, const Common::Array<byte> &maps) {

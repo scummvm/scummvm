@@ -50,7 +50,7 @@ void Scene6040::enter(RunawayEngine &vm, uint) const {
 		return;
 	vm._finneganTrophyFrame = vm._random.getRandomNumber(3);
 	vm._npcFrame = flags[kMetFinnegan] ? 13 : 47;
-	const RunawayWalkMap map(vm._background.w, vm._background.h, vm._mask, vm._maps, &vm._routes, 51);
+	const RunawayWalkMap map(vm._background.w, vm._background.h, vm._mask, vm._maps, &vm._routes, RunawayWalkMap::kSequelZones);
 	if (vm.hasItem(kTrophy)) {
 		vm.walkSegment(map, Common::Point(543, 612), 7, vm.lineId(91, 5), true);
 		vm.say(90, 20);
