@@ -567,6 +567,13 @@ const char *Resource::getMenuString(const char *name) {
 	return _nth ? _nth->getMenuString(_lang, name) : nullptr;
 }
 
+void Resource::setRemasteredAudio(bool enabled) {
+	_useRemasteredAudio = enabled;
+	if (_nth) {
+		_nth->_useRemasteredAudio = enabled;
+	}
+}
+
 const char *Resource::getMusicPath(int num, char *buf, int bufSize, uint32 *offset) {
 	const char *name = nullptr;
 	switch (_dataType) {

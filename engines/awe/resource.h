@@ -165,6 +165,7 @@ struct Resource {
 	uint8 *loadWav(int num, uint32 *size);
 	const char *getString(int num);
 	const char *getMenuString(const char *name);
+	void setRemasteredAudio(bool enabled);
 	const char *getMusicPath(int num, char *buf, int bufSize, uint32 *offset = nullptr);
 	void setupPart(int part);
 	void allocMemBlock();

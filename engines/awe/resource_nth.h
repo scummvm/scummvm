@@ -27,7 +27,7 @@
 namespace Awe {
 
 struct ResourceNth {
-	const bool _useRemasteredAudio;
+	bool _useRemasteredAudio;
 
 	ResourceNth(bool useRemasteredAudio) : _useRemasteredAudio(useRemasteredAudio) {
 	}

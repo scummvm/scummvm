@@ -224,6 +224,9 @@ void Engine::processInput() {
 }
 
 void Engine::applySettings() {
+	// The scripts get the new difficulty the next time a part of the game starts
+	_script._difficulty = (Difficulty)CLIP<int>(ConfMan.getInt("difficulty"), DIFFICULTY_EASY, DIFFICULTY_HARD);
+	_res.setRemasteredAudio(ConfMan.getBool("remastered_audio"));
 	_vid._showDosGraphics = ConfMan.getBool("dos_graphics");
 }
 

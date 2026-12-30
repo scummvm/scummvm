@@ -174,6 +174,8 @@ Common::Error AweEngine::run() {
 	}
 
 	if (dataType == DT_20TH_EDITION) {
+		ConfMan.registerDefault("difficulty", (int)DIFFICULTY_NORMAL);
+		ConfMan.registerDefault("remastered_audio", true);
 		ConfMan.registerDefault("dos_graphics", false);
 		ConfMan.registerDefault("reached_checkpoints", "");
 		ConfMan.registerDefault("last_checkpoint", 0);

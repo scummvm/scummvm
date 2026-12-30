@@ -35,6 +35,7 @@ namespace Awe {
 
 static const char *const SOUND_CLICK = "game/OGG/menu_option_click";
 static const char *const SOUND_BACK = "game/OGG/menu_option_back";
+static const char *const SOUND_RESET = "game/OGG/menu_option_reset";
 static const char *const MUSIC_MENU = "game/OGG/menu";
 
 static const int FONT_SIZE = 22;
@@ -201,7 +202,8 @@ void Menu::drawItems() {
 				_screen.blendBlitFrom(*sprite, Common::Point(item.rect.left, item.rect.top));
 			}
 		}
-		if (!item.text.empty()) {
+		// The reset button shows a symbol instead of its text, until it's selected
+		if (!item.text.empty() && (selected || item.action != kActionReset)) {
 			drawText(_screen, item.text, (item.rect.left + item.rect.right) / 2, (item.rect.top + item.rect.bottom) / 2, selected ? yellow : white);
 		}
 	}
@@ -260,7 +262,13 @@ Menu::Action Menu::waitForAction(bool scrollSideways) {
 		return kActionQuit;
 	}
 
-	_engine->_sound->playMenuSound((action == kActionBack) ? SOUND_BACK : SOUND_CLICK);
+	const char *sound = SOUND_CLICK;
+	if (action == kActionBack || action == kActionNo) {
+		sound = SOUND_BACK;
+	} else if (action == kActionYes) {
+		sound = SOUND_RESET;
+	}
+	_engine->_sound->playMenuSound(sound);
 	return action;
 }
 
@@ -274,12 +282,17 @@ int Menu::runMainMenu() {
 		_page.simpleBlitFrom(_background);
 		_items.clear();
 		addItem(kActionPlay, "aw_main_button", "play", 760, 440, 266, 86);
+		addItem(kActionSettings, "aw_main_button", "settings_title", 760, 540, 266, 86);
 		addItem(kActionQuit, "aw_main_button", "quit_app_button", 760, 640, 266, 86);
 
 		switch (waitForAction()) {
 		case kActionPlay:
 			checkpoint = runLevelSelection();
 			_selected = 0;
+			break;
+		case kActionSettings:
+			runSettings();
+			_selected = 1;
 			break;
 		case kActionQuit:
 			_engine->_stub->_pi.quit = true;
@@ -295,15 +308,25 @@ int Menu::runMainMenu() {
 }
 
 bool Menu::runPauseMenu() {
-	setBackground("pause");
-	_page.simpleBlitFrom(_background);
-	drawText(_page, getText("desc_in_game_menu"), SCREEN_W / 2, 60, _screen.format.RGBToColor(255, 255, 255));
-	_items.clear();
-	addItem(kActionResume, "aw_button_pause", "resume_game_button", 890, 260, 316, 61);
-	addItem(kActionQuit, "aw_button_pause", "quit_game_button", 890, 450, 316, 61);
 	_selected = 0;
+	Action action = kActionNone;
 
-	const Action action = waitForAction();
+	while (action != kActionResume && action != kActionBack && action != kActionQuit) {
+		setBackground("pause");
+		_page.simpleBlitFrom(_background);
+		drawText(_page, getText("desc_in_game_menu"), SCREEN_W / 2, 60, _screen.format.RGBToColor(255, 255, 255));
+		_items.clear();
+		addItem(kActionResume, "aw_button_pause", "resume_game_button", 890, 260, 316, 61);
+		addItem(kActionSettings, "aw_button_pause", "settings_button", 890, 355, 316, 61);
+		addItem(kActionQuit, "aw_button_pause", "quit_game_button", 890, 450, 316, 61);
+
+		action = waitForAction();
+		if (action == kActionSettings) {
+			runSettings();
+			_selected = 1;
+		}
+	}
+
 	_engine->_stub->_pi.clear();
 	return action != kActionQuit;
 }
@@ -348,6 +371,60 @@ int Menu::runLevelSelection() {
 			_checkpoint = checkpoint;
 		}
 	}
+}
+
+void Menu::runSettings() {
+	static const char *const DIFFICULTIES[] = { "difficulty_easy", "difficulty_normal", "difficulty_hard" };
+
+	setBackground("settings");
+	_selected = 0;
+	bool done = false;
+	while (!done) {
+		const bool dosGraphics = ConfMan.getBool("dos_graphics");
+		const bool remasteredAudio = ConfMan.getBool("remastered_audio");
+		const int difficulty = _engine->_script._difficulty;
+
+		_page.simpleBlitFrom(_background);
+		_items.clear();
+		addItem(kActionDifficulty, "aw_btn_option", DIFFICULTIES[difficulty], 500, 230, 437, 102);
+		addItem(kActionGraphics, "aw_btn_option", dosGraphics ? "high_resolution_disabled" : "high_resolution_enabled", 500, 370, 437, 102);
+		addItem(kActionSound, "aw_btn_option", remasteredAudio ? "music_remastering_enabled" : "music_remastering_disabled", 500, 510, 437, 102);
+		addItem(kActionReset, "aw_btn_reset", "reset_save", 995, 552, 195, 248);
+		addItem(kActionBack, "aw_back", nullptr, 230, 680, 155, 47);
+
+		switch (waitForAction()) {
+		case kActionDifficulty:
+			ConfMan.setInt("difficulty", (difficulty + 1) % ARRAYSIZE(DIFFICULTIES));
+			break;
+		case kActionGraphics:
+			ConfMan.setBool("dos_graphics", !dosGraphics);
+			break;
+		case kActionSound:
+			ConfMan.setBool("remastered_audio", !remasteredAudio);
+			break;
+		case kActionReset:
+			if (confirmReset()) {
+				resetProgress();
+			}
+			_selected = 3;
+			break;
+		default:
+			done = true;
+			break;
+		}
+		_engine->applySettings();
+	}
+	ConfMan.flushToDisk();
+}
+
+bool Menu::confirmReset() {
+	_page.simpleBlitFrom(_background);
+	drawText(_page, getText("reset_save_question"), SCREEN_W / 2, 300, _screen.format.RGBToColor(255, 255, 255));
+	_items.clear();
+	addItem(kActionYes, "aw_btn_option", "yes", 400, 430, 437, 102);
+	addItem(kActionNo, "aw_btn_option", "no", 880, 430, 437, 102);
+	_selected = 1;
+	return waitForAction() == kActionYes;
 }
 
 int Menu::findCheckpoint(int start, int step) const {

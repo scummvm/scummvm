@@ -70,7 +70,14 @@ private:
 		kActionPrevious,
 		kActionNext,
 		kActionPlay,
-		kActionResume
+		kActionSettings,
+		kActionResume,
+		kActionGraphics,
+		kActionSound,
+		kActionDifficulty,
+		kActionReset,
+		kActionYes,
+		kActionNo
 	};
 
 	struct Item {
@@ -108,6 +115,8 @@ private:
 	Action waitForAction(bool scrollSideways = false);
 
 	int runLevelSelection();
+	void runSettings();
+	bool confirmReset();
 
 	bool isReached(int checkpoint) const { return _reachedCheckpoints[checkpoint] == '1'; }
 	int findCheckpoint(int start, int step) const;
