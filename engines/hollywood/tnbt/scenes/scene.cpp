@@ -75,7 +75,8 @@ bool NextBigThingEngine::loadChapter(uint chapter) {
 const Room *NextBigThingEngine::findRoom(uint id) {
 	static const Room *const rooms[] = {
 		&kScene101, &kScene102, &kScene103, &kScene104, &kScene105, &kScene106, &kScene107, &kScene108,
-		&kScene110, &kScene201, &kScene202, &kScene203, &kScene204, &kScene206, &kScene208, &kScene301
+		&kScene110, &kScene201, &kScene202, &kScene203, &kScene204, &kScene206, &kScene208, &kScene301,
+		&kScene302, &kScene303
 	};
 	for (const Room *room : rooms) {
 		if ((uint)room->id == id)
