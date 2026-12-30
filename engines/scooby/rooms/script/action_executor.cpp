@@ -260,7 +260,7 @@ void RoomScriptActionExecutor::scriptAction00NoOp() {
 //
 // Ghidra: executeRoomScriptAction01 (0x0000453E).
 void RoomScriptActionExecutor::executeRoomScriptAction01() {
-	_state.automaticInteractionFlags |= 0x01;
+	_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
 }
 
 // Calls the separate room-presentation owner without absorbing its original boundary.

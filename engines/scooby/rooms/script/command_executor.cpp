@@ -199,7 +199,7 @@ void RoomScriptCommandExecutor::scriptCommand04IfStatementNested(int mode) {
 		return;
 	}
 
-	if ((_state.automaticInteractionFlags & 0x01) != 0) {
+	if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
 		return;
 	}
 
@@ -394,8 +394,8 @@ void RoomScriptCommandExecutor::scriptCommand12SetObjShape(int mode) {
 void RoomScriptCommandExecutor::scriptCommand13Jump(int mode) {
 	int commandOffset = _state.roomScriptCurrentOffset;
 
-	if (mode == 0 && (_state.automaticInteractionFlags & 0x10) != 0) {
-		_state.automaticInteractionFlags |= 0x01;
+	if (mode == 0 && (_state.automaticInteractionFlags & kAutomaticInteractionScanMask) != 0) {
+		_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
 		return;
 	}
 

@@ -322,7 +322,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 
 		_state.roomScriptCurrentOffset = selectedScriptStartOffset;
 
-		if ((_state.automaticInteractionFlags & kAutomaticFrameUnwindMask) != 0) {
+		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
 			if (parentFrames.empty()) {
 				break;
 			}

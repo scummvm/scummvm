@@ -159,9 +159,6 @@ private:
 	// verbMode: the selected verb (VerbEnum) snapshotted by the scan dispatcher.
 	void executeRoomScriptCommand01VerbBlockStart(int mode, int16 verbMode);
 
-	static const uint8 kConditionEvaluationMask = 0x02;
-	static const uint8 kSecondaryInteractionLatchMask = 0x20;
-	static const uint8 kStopDispatchMask = 0x01;
 
 	// ---- Command 0x02, implemented in command_02.cpp ----
 
@@ -171,7 +168,6 @@ private:
 
 	static const int kInteractionTextBaseField = 0x20;
 	static const int kNestedScriptField = 0x0E;
-	static const uint8 kRegistrationEnabledMask = 0x04;
 
 	// ---- Command 0x05, implemented in command_05.cpp ----
 

@@ -101,16 +101,10 @@ private:
 	static const int kObjectLabelRecordShift = 3;
 	static const int kScoobyInteractionLabelOffset = 0x2FE57;
 	static const int kShaggyInteractionLabelOffset = 0x2FE50;
-	static const uint8 kAutomaticInteractionMarkerMask = 0x01;
-	static const uint8 kAutomaticInteractionLatchMask = 0x80;
-	static const uint8 kAutomaticInteractionScanMask = 0x10;
 	static const uint8 kAutomaticRoomObjectMask = 0x04;
 	static const uint8 kActorZeroRestartMask = 0x01;
 	static const uint16 kInteractionDescriptionFeminineMask = 0x0200;
 	static const uint16 kInteractionDescriptionPersonMask = 0x0100;
-	static const uint8 kMatchedSelectedInteractionMask = 0x40;
-	static const uint8 kSelectedInteractionScanMask = 0x02;
-	static const uint8 kSuppressInteractionToggleMask = 0x20;
 	static const int16 kInventoryRoomId = 1;
 
 	void copyNullTerminatedString(int sourceOffset, Common::String &destination);

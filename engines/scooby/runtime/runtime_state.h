@@ -51,6 +51,35 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::automaticInteractionFlags bits. These steer how room-script dispatch scans and stops.
+
+// Bit 0: stop the current script dispatch. Set when a scan finds the block it is looking for (command 0x01's
+// matching verb block, command 0x13's automatic-code marker) and by action 0x01 to end a script or unwind a
+// dialogue menu level.
+const uint8 kAutomaticInteractionStopMask = 0x01;
+
+// Bit 1: scanning an object's script for the verb block that matches the selected verb (command 0x01).
+const uint8 kAutomaticInteractionVerbScanMask = 0x02;
+
+// Bit 2: command 0x02 registers dialogue/action-menu entries while this is set.
+const uint8 kAutomaticInteractionMenuScanMask = 0x04;
+
+// Bit 3 is not used.
+
+// Bit 4: scanning an object's script for its automatic code; command 0x13 stops the scan there.
+const uint8 kAutomaticInteractionScanMask = 0x10;
+
+// Bit 5: during this scan, command 0x01 started "with..." targeting for a USE/GIVE block, so the generic
+// USE/GIVE targeting toggle afterwards is skipped.
+const uint8 kAutomaticInteractionSecondObjectStartedMask = 0x20;
+
+// Bit 6: a verb block or dialogue menu handled the selected interaction, so no generic response is given.
+const uint8 kAutomaticInteractionMatchedMask = 0x40;
+
+// Bit 7: the automatic interaction for the object under the cursor has already run; cleared when that object
+// changes. Preserved while automatic code is scanned.
+const uint8 kAutomaticInteractionDoneMask = 0x80;
+
 // RuntimeState::interactionFlags bits.
 
 // Bit 0: the player is choosing the second object for "Use X with..." or "Give X to...", so the cursor's

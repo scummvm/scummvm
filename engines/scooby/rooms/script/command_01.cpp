@@ -31,7 +31,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 	// Only a scan with the condition-evaluation gate open, for the verb this block handles, can stop here.
 	// Execution mode and every other case jump over the block.
 	bool stopDispatch = false;
-	if (mode == 0 && (_state.automaticInteractionFlags & kConditionEvaluationMask) != 0 &&
+	if (mode == 0 && (_state.automaticInteractionFlags & kAutomaticInteractionVerbScanMask) != 0 &&
 		verbMode == _rom.readInt16(commandOffset + 2)) {
 		if (verbMode == USE || verbMode == GIVE) {
 			// USE clears and GIVE sets the "to" connector bit, so the prompt reads "with" or "to".
@@ -48,7 +48,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 			} else if (_state.secondaryInteraction == 0) {
 				// The block needs a second object and none is chosen yet: start "with what?" targeting (if it is
 				// not already active) and keep scanning.
-				_state.automaticInteractionFlags |= kSecondaryInteractionLatchMask;
+				_state.automaticInteractionFlags |= kAutomaticInteractionSecondObjectStartedMask;
 				_state.interactionFlags |= kInteractionChoosingSecondObjectMask;
 			} else {
 				// A second object is chosen: only the block for that object matches.
@@ -62,7 +62,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 
 	if (stopDispatch) {
 		// Latch the stop and leave the cursor on this header so the caller runs this block.
-		_state.automaticInteractionFlags |= kStopDispatchMask;
+		_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
 		return;
 	}
 

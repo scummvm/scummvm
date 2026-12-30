@@ -45,7 +45,7 @@ RoomScriptController::RoomScriptController(
 Optional<SessionExit> RoomScriptController::runRoomScriptInitializationCommands() {
 	// Ghidra 0x00002320-0x0000232F: overwrite the complete automatic-interaction byte with initialization
 	// gate two and independently clear every registered action by resetting its signed count.
-	_state.automaticInteractionFlags = 0x04;
+	_state.automaticInteractionFlags = kAutomaticInteractionMenuScanMask;
 	_state.interactionActions.reset();
 
 	// Ghidra 0x00002330-0x00002343: preserve both script offsets. The explicit mode argument below replaces
@@ -86,7 +86,7 @@ Optional<SessionExit> RoomScriptController::dispatchRoomScriptCommands() {
 
 		// Ghidra 0x000023F4-0x00002405: marker bit zero returns immediately; its clear branch always
 		// repeats through the bound comparison without assuming that the selected handler advanced A5.
-		if ((_state.automaticInteractionFlags & 0x01) != 0) {
+		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
 			return Optional<SessionExit>();
 		}
 	}
@@ -191,7 +191,7 @@ Optional<SessionExit> RoomScriptController::runRoomScriptCommands() {
 
 		// Ghidra 0x00002432-0x00002445: an automatic-interaction latch yields immediately; otherwise
 		// repeat only while the handler-updated cursor remains below the exclusive script bound.
-		if ((_state.automaticInteractionFlags & 0x01) != 0 || _state.roomScriptCurrentOffset >= _state.roomScriptEndOffset) {
+		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0 || _state.roomScriptCurrentOffset >= _state.roomScriptEndOffset) {
 			return Optional<SessionExit>();
 		}
 	}
