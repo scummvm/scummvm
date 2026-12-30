@@ -1172,6 +1172,10 @@ void SceneStreamManager::clear() {
 	_environment.clear();
 #ifdef ENABLE_NANCY_V5
 	_isViewportLocked = false;
+
+	// The main stream starts over like the others. A popup of Nancy26 locks it,
+	// and a game loaded from a popup left it locked.
+	_mainNodeState = Script::StreamNodeState();
 #endif
 
 	if (g_nancy->getGameType() >= kGameTypeNancy17) {
