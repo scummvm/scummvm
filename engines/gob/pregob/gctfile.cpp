@@ -360,7 +360,14 @@ bool GCTFile::draw(Surface &dest, uint16 item, const Font &font, uint8 color,
 		} else {
 			_currentText.pop_front();
 		}
-		const int16 x = left + (width - line.size() * font.getCharWidth()) / 2;
+		uint centeredLength = line.size();
+		if (_nativeLayout) {
+			// Once Upon wraps as in the original, which also rounded x to a
+			// whole cell. Center its visible row in pixels, ignoring end padding.
+			while (centeredLength && line[centeredLength - 1] == ' ')
+				--centeredLength;
+		}
+		const int16 x = left + (width - centeredLength * font.getCharWidth()) / 2;
 
 		font.drawString(line, x, y, color, 0, true, dest);
 	}
