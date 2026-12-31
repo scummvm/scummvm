@@ -36,7 +36,12 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Disney's Animated Storybook: Hercules.
    - Added support for Disney's Animated Storybook: Pocahontas.
    - Added support for Magic Fairy Tales: Barbie as Rapunzel.
-
+   - Added support for Akalabeth: World of Doom
+   - Added support for Ultima I: The First Age of Darkness
+   - Added support for Ultima II: Revenge of the Enchantress
+   - Added support for Ultima III: Exodus
+   - Added support for Ultima V: Warriors of Destiny
+ 
  General:
    - Improved GUI accessibility.
 

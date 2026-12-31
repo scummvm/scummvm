@@ -81,7 +81,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("ak.dat", "f083346a49f450319a624d170a55d9e3", 17241),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA0
 		},
 		GAME_AKALABETH,
@@ -101,7 +101,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			},
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA1
 		},
 		GAME_ULTIMA1,
@@ -117,7 +117,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 					   "map.bin",		"f99633a0110ccf90837ab161be56cf1c", 13104),
 			Common::JA_JPN,
 			Common::kPlatformPC98,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA1
 		},
 		GAME_ULTIMA1,
@@ -132,7 +132,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("map.bin", "f99633a0110ccf90837ab161be56cf1c", 13104),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA1
 		},
 		GAME_ULTIMA1,
@@ -147,7 +147,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("monsters", "29160ad200758650d8a4a6af2474d075", 2176),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA2
 		},
 		GAME_ULTIMA2,
@@ -162,7 +162,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("monsters", "29160ad200758650d8a4a6af2474d075", 2176),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA2
 		},
 		GAME_ULTIMA2,
@@ -177,7 +177,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("exod.ibm", "525bbaf8dd45a9bf737852f7719ae864", 16384),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA3
 		},
 		GAME_ULTIMA3,
@@ -192,7 +192,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("exod.ibm", "525bbaf8dd45a9bf737852f7719ae864", 16384),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA3
 		},
 		GAME_ULTIMA3,
@@ -237,7 +237,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("britain.ult", "61b8f1f415e1bfb459ab3831eabd4899", 1280),
 			Common::FR_FRA,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA4
 		},
 		GAME_ULTIMA4,
@@ -252,7 +252,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("britain.ult", "61b8f1f415e1bfb459ab3831eabd4899", 1280),
 			Common::FR_FRA,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA4
 		},
 		GAME_ULTIMA4,
@@ -267,7 +267,7 @@ static const UltimaGameDescription GAME_DESCRIPTIONS[] = {
 			AD_ENTRY1s("under.dat", "772cd96388efe8cbc992969d761de3a8", 65536),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUI_OPTIONS_ULTIMA5
 		},
 		GAME_ULTIMA5,
