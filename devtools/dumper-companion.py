@@ -18,11 +18,14 @@
 from __future__ import annotations
 
 import argparse
+import bz2
 import hashlib
 import logging
 import os
+import plistlib
 import re
 import sys
+import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "contrib/pycdlib"))
 
@@ -1201,6 +1204,85 @@ def convert_track_to_iso(
             dst.write(chunk[offset : offset + CCD_DATA_SIZE])
 
 
+def convert_isz_to_iso(isz_path: Path, iso_path: Path) -> None:
+    """Unpack a compressed ISO image of UltraISO"""
+    os.makedirs(iso_path.parent, exist_ok=True)
+    with open(isz_path, "rb") as src, open(iso_path, "wb") as dst:
+        header = unpack("<4sBBIHIBqIIBBIII", src.read(47))
+        sector_size, sectors, encryption, segment_size = header[4:8]
+        blocks, block_size, pointer_size, _, pointers, _, data = header[8:]
+        if encryption:
+            raise ValueError(f"{isz_path} is encrypted")
+        if segment_size:
+            raise ValueError(f"{isz_path} is split into several files")
+        if not pointers:
+            raise ValueError(f"No table of blocks in {isz_path}")
+
+        src.seek(pointers)
+        table = src.read(blocks * pointer_size)
+        # The table is stored with an exclusive or
+        table = bytes(b ^ b"\xb6\x8c\xa5\xde"[i % 4] for i, b in enumerate(table))
+        left = sector_size * sectors
+        src.seek(data)
+        for i in range(blocks):
+            pointer = int.from_bytes(
+                table[i * pointer_size : (i + 1) * pointer_size], "little"
+            )
+            kind = pointer >> (pointer_size * 8 - 2)
+            length = pointer & ((1 << (pointer_size * 8 - 2)) - 1)
+            size = min(block_size, left)
+            block = src.read(length) if kind else bytes(size)
+            if kind == 2:
+                block = zlib.decompress(block)
+            elif kind == 3:
+                # The signature of bzip2 is changed
+                block = bz2.decompress(b"BZh" + block[3:])
+            if len(block) != size:
+                raise ValueError(f"Damaged block {i} in {isz_path}")
+            dst.write(block)
+            left -= size
+
+
+def is_dmg(path: Path) -> bool:
+    """Check for the trailer of Apple's compressed disk images"""
+    with open(path, "rb") as f:
+        if f.seek(0, 2) < SECTOR_SIZE:
+            return False
+        f.seek(-SECTOR_SIZE, 2)
+        return f.read(4) == b"koly"
+
+
+def convert_dmg_to_iso(dmg_path: Path, iso_path: Path) -> None:
+    """Unpack a disk image (UDIF) of Mac OS X"""
+    os.makedirs(iso_path.parent, exist_ok=True)
+    with open(dmg_path, "rb") as src, open(iso_path, "wb") as dst:
+        src.seek(-SECTOR_SIZE, 2)
+        trailer = src.read(SECTOR_SIZE)
+        data_fork = unpack(">Q", trailer[24:32])[0]
+        xml_offset, xml_size = unpack(">QQ", trailer[216:232])
+        if not xml_size:
+            raise ValueError(f"No table of blocks in {dmg_path}")
+        src.seek(xml_offset)
+        tables = plistlib.loads(src.read(xml_size))["resource-fork"]["blkx"]
+        for table in (entry["Data"] for entry in tables):
+            first_sector, _, data_offset = unpack(">QQQ", table[8:32])
+            for kind, sector, sectors, offset, size in struct.iter_unpack(
+                ">I4xQQQQ", table[204:]
+            ):
+                src.seek(data_fork + data_offset + offset)
+                dst.seek((first_sector + sector) * SECTOR_SIZE)
+                if kind in (0, 2):  # zeroes
+                    dst.write(bytes(sectors * SECTOR_SIZE))
+                elif kind == 1:
+                    dst.write(src.read(size))
+                elif kind == 0x80000005:
+                    dst.write(zlib.decompress(src.read(size)))
+                elif kind == 0x80000006:
+                    dst.write(bz2.decompress(src.read(size)))
+                elif kind not in (0x7FFFFFFE, 0xFFFFFFFF):  # comment, end
+                    raise ValueError(f"Unsupported compression {kind:x} in {dmg_path}")
+
+
 def extract_iso(args: argparse.Namespace) -> None:
     temp_iso = None
     try:
@@ -1234,6 +1316,24 @@ def extract_iso(args: argparse.Namespace) -> None:
             temp_iso = args.dir / f"{args.src.stem}.iso"
 
             convert_mds_to_iso(
+                args.src,
+                temp_iso
+            )
+
+            args.src = temp_iso
+        elif args.src.suffix.lower() == ".isz":
+            temp_iso = args.dir / f"{args.src.name}.iso"
+
+            convert_isz_to_iso(
+                args.src,
+                temp_iso
+            )
+
+            args.src = temp_iso
+        elif is_dmg(args.src):
+            temp_iso = args.dir / f"{args.src.name}.iso"
+
+            convert_dmg_to_iso(
                 args.src,
                 temp_iso
             )
@@ -2563,6 +2663,46 @@ def test_extract_images_without_description(tmp_path):
         call_test_parser(["iso", str(src), str(dest), "--silent"])
         assert [p.name for p in dest.iterdir()] == ["xn--A.-"], name
         assert (dest / "xn--A.-").read_bytes() == b"data", name
+
+
+def test_convert_compressed_images(tmp_path):
+    zeroes, plain, packed, last = [bytes([i]) * 4096 for i in range(4)]
+    data = zeroes + plain + packed + last
+    bzip = bz2.compress(last)
+    out = tmp_path / "out.iso"
+
+    blocks = [(0, b""), (1, plain), (2, zlib.compress(packed)), (3, b"xxx" + bzip[3:])]
+    table = b"".join(
+        (kind << 22 | len(block)).to_bytes(3, "little") for kind, block in blocks
+    )
+    header = pack(
+        "<4sBBIHIBqIIBBIII", b"IsZ!", 64, 1, 0, 2048, 8, 0, 0, 4, 4096, 3, 0, 64, 0, 76
+    )
+    src = tmp_path / "test.isz"
+    src.write_bytes(
+        header.ljust(64, b"\x00")
+        + bytes(b ^ b"\xb6\x8c\xa5\xde"[i % 4] for i, b in enumerate(table))
+        + b"".join(block for _, block in blocks)
+    )
+    convert_isz_to_iso(src, out)
+    assert out.read_bytes() == data
+
+    body = b""
+    table = bytes(204)
+    kinds = [(2, b""), (1, plain), (0x80000005, zlib.compress(packed)), (0x80000006, bzip)]
+    for i, (kind, block) in enumerate(kinds):
+        table += pack(">I4xQQQQ", kind, i * 8, 8, len(body), len(block))
+        body += block
+    table += pack(">I4xQQQQ", 0xFFFFFFFF, 32, 0, len(body), 0)
+    xml = plistlib.dumps({"resource-fork": {"blkx": [{"Data": table}]}})
+    trailer = bytearray(512)
+    trailer[:4] = b"koly"
+    trailer[216:232] = pack(">QQ", len(body), len(xml))
+    src = tmp_path / "test.dmg"
+    src.write_bytes(body + xml + trailer)
+    assert is_dmg(src)
+    convert_dmg_to_iso(src, out)
+    assert out.read_bytes() == data
 
 
 def test_extract_udf(tmp_path):
