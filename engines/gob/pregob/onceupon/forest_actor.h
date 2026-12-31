@@ -63,7 +63,7 @@ public:
 	void place(int16 x, int16 bottom, int16 animation, int16 frame = 0);
 	void setAnimation(int16 animation);
 	void advance();
-	void stepPlayer(uint32 heldKeys);
+	void stepPlayer(uint32 held);
 
 	bool lastFrame() const;
 	bool canChangeAction() const;
@@ -86,7 +86,7 @@ private:
 		kQueueJump, kCrouchLeft, kCrouchRight, kCrouchFacing,
 		kCastLeft, kCastRight, kCastFacing
 	};
-	static Action decodeInput(uint32 heldKeys);
+	static Action decodeInput(uint32 held);
 	void applyAction(Action action);
 	bool keepsPosition() const;
 };

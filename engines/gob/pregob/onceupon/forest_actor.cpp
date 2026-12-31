@@ -28,6 +28,7 @@
 #include "gob/anifile.h"
 
 #include "gob/pregob/onceupon/forest_actor.h"
+#include "gob/pregob/onceupon/input.h"
 
 namespace Gob {
 
@@ -100,28 +101,28 @@ void ForestActor::requestAction(int16 animation) {
 	setAnimation(animation);
 }
 
-ForestActor::Action ForestActor::decodeInput(uint32 heldKeys) {
+ForestActor::Action ForestActor::decodeInput(uint32 held) {
 	// Later directions take precedence in the native held-key scan.
 	Action action = kStop;
-	if (heldKeys & 0x8000)
+	if (held & kActionJumpLeft)
 		action = kJumpLeft;
-	if (heldKeys & 0x0001)
+	if (held & kActionUp)
 		action = kJumpFacing;
-	if (heldKeys & 0x10000)
+	if (held & kActionJumpRight)
 		action = kJumpRight;
-	if (heldKeys & 0x0008)
+	if (held & kActionLeft)
 		action = kWalkLeft;
-	if (heldKeys & 0x20000)
+	if (held & kActionCrouchLeft)
 		action = kCrouchLeft;
-	if (heldKeys & 0x0004)
+	if (held & kActionRight)
 		action = kWalkRight;
-	if (heldKeys & 0x0002)
+	if (held & kActionDown)
 		action = kCrouchFacing;
-	if (heldKeys & 0x40000)
+	if (held & kActionCrouchRight)
 		action = kCrouchRight;
-	if (heldKeys & 0x0080)
+	if (held & kActionStop)
 		return kStop;
-	if (!(heldKeys & 0x0020))
+	if (!(held & kActionCast))
 		return action;
 	switch (action) {
 	case kWalkLeft:
@@ -199,11 +200,11 @@ bool ForestActor::keepsPosition() const {
 		(_state.animation >= 10 && _state.animation <= 17);
 }
 
-void ForestActor::stepPlayer(uint32 heldKeys) {
+void ForestActor::stepPlayer(uint32 held) {
 	assert(_player);
 	// Native advancement samples the old animation before new input can replace it.
 	const uint16 count = _ani->getAnimationInfo(mappedAnimation()).frameCount;
-	applyAction(decodeInput(heldKeys));
+	applyAction(decodeInput(held));
 	++_state.frame;
 	switch (_state.animation) {
 	case 0: case 1: case 7: case 10: case 11: case 17:

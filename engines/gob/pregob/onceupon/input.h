@@ -37,6 +37,25 @@ namespace OnceUpon {
 enum InputContext { kPointerInput, kForestInput, kTextInput };
 const Common::CustomEventType kSkipLevel = 1;
 
+// Keep the forest's directional combinations in the native bit positions.
+enum GameAction {
+	kActionUp          = 1 << 0,
+	kActionDown        = 1 << 1,
+	kActionRight       = 1 << 2,
+	kActionLeft        = 1 << 3,
+	kActionConfirm     = 1 << 4,
+	kActionCast        = 1 << 5,
+	kActionMenu        = 1 << 6,
+	kActionStop        = 1 << 7,
+	kActionContinue    = 1 << 8,
+	kActionSkipLevel   = 1 << 9,
+	kActionJumpLeft    = 1 << 15,
+	kActionJumpRight   = 1 << 16,
+	kActionCrouchLeft  = 1 << 17,
+	kActionCrouchRight = 1 << 18,
+	kActionDirections  = kActionUp | kActionDown | kActionRight | kActionLeft
+};
+
 Common::KeymapArray createKeymaps();
 
 /** Held controls and literal text input for Abracadabra and Baba Yaga. */

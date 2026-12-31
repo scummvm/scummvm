@@ -185,13 +185,13 @@ void KeyboardInput::clampActionPointer(int16 &x, int16 &y) {
 }
 
 void KeyboardInput::moveActionPointer(int16 &x, int16 &y, uint32 heldKeys) {
-	if (heldKeys & 1)
+	if (heldKeys & kActionUp)
 		y -= 4;
-	if (heldKeys & 2)
+	if (heldKeys & kActionDown)
 		y += 4;
-	if (heldKeys & 4)
+	if (heldKeys & kActionRight)
 		x += 4;
-	if (heldKeys & 8)
+	if (heldKeys & kActionLeft)
 		x -= 4;
 }
 
