@@ -207,7 +207,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document) {
 		format.rightIndent = r.readNumber();
 		format.firstIndent = r.readNumber();
 		r.skipNumbers(2);
-		format.lineHeight = CLIP(r.readNumber(), 0, 1000);
+		format.lineHeight = CLIP<int32>(r.readNumber(), 0, 1000);
 		r.skipNumbers(1);
 		format.topSpacing = r.readNumber();
 		format.bottomSpacing = r.readNumber();
