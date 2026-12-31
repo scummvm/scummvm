@@ -101,6 +101,7 @@ CCD_DATA_SIZE = 2048
 CCD_MODE_OFFSET = 15
 CCD_MODE1_DATA_OFFSET = 16
 CCD_MODE2_DATA_OFFSET = 24
+RAW_SECTOR_SYNC = b"\x00" + b"\xff" * 10 + b"\x00"
 BUFFERLEN = 102400
 SIZE_OF_BLOCK = 2048
 DIR_HEAD_TYPE = ">IIIII"
@@ -1101,6 +1102,96 @@ def convert_mds_to_iso(mds_path: Path, iso_path: Path) -> None:
     print("Done")
 
 
+def find_nero_track(f: IOBase, size: int) -> Optional[tuple[int, int, int]]:
+    """
+    Start, end and sector size of the first data track in a Nero image
+
+    The chunks with the description of the tracks are at the end of the file.
+    """
+    f.seek(size - 12)
+    footer = f.read(12)
+    if footer[:4] == b"NER5":
+        f.seek(unpack(">Q", footer[4:])[0])
+    elif footer[4:8] == b"NERO":
+        f.seek(unpack(">I", footer[8:])[0])
+    else:
+        return None
+
+    while len(head := f.read(8)) == 8 and head[:4] != b"END!":
+        name, length = unpack(">4sI", head)
+        data = f.read(length)
+        if name in (b"DAOX", b"DAOI"):  # disc at once
+            layout = ">12xHB3xQQQ" if name == b"DAOX" else ">12xHB3xIII"
+            data = data[22:]
+        elif name in (b"ETN2", b"ETNF"):  # track at once
+            layout = ">QQ3xB12x" if name == b"ETN2" else ">II3xB8x"
+        else:
+            continue
+        record = struct.calcsize(layout)
+        for track in struct.iter_unpack(layout, data[: len(data) // record * record]):
+            if name in (b"DAOX", b"DAOI"):
+                sector_size, mode, _, start, end = track
+            else:
+                start, length, mode = track
+                sector_size = {0: 2048, 2: 2048, 3: 2336, 15: 2448, 17: 2448}.get(
+                    mode, 2352
+                )
+                end = start + length
+            if mode not in (7, 16):  # audio
+                return start, end, sector_size
+    raise ValueError("No data track found in the Nero image")
+
+
+def find_data_track(path: Path) -> Optional[tuple[int, int, int]]:
+    """
+    Start, end and sector size of the data in an image without a description
+
+    Returns None when the file is not an image with raw sectors or a header.
+    """
+    with open(path, "rb") as f:
+        size = f.seek(0, 2)
+        if size < SIZE_OF_BLOCK * 17:
+            return None
+        if track := find_nero_track(f, size):
+            return track
+
+        f.seek(0)
+        head = f.read(8192)
+        start = 0
+        if head[:17] == b"MEDIA DESCRIPTOR\x02":  # MDX, MDS and MDF in one file
+            start, size = 64, min(unpack("<Q", head[48:56])[0], size)
+        if head[start : start + 12] == RAW_SECTOR_SYNC:
+            # Subchannel data makes the sectors longer
+            sector_size = head.find(RAW_SECTOR_SYNC, start + 12) - start
+            if sector_size not in (2352, 2368, 2448):
+                raise ValueError(f"Unsupported size of raw sectors in {path}")
+            return start, size, sector_size
+        return (start, size, SIZE_OF_BLOCK) if start else None
+
+
+def convert_track_to_iso(
+    path: Path, iso_path: Path, start: int, end: int, sector_size: int
+) -> None:
+    """Write the 2048-byte payload of all sectors of a data track into an ISO image"""
+    os.makedirs(iso_path.parent, exist_ok=True)
+    with open(path, "rb") as src, open(iso_path, "wb") as dst:
+        src.seek(start)
+        for _ in range((end - start) // sector_size):
+            chunk = src.read(sector_size)
+            if len(chunk) < sector_size:
+                logging.warning(f"Reached early EOF on {path}")
+                break
+            if sector_size == SIZE_OF_BLOCK:
+                offset = 0
+            elif sector_size == 2336:
+                offset = CCD_MODE2_DATA_OFFSET - CCD_MODE1_DATA_OFFSET
+            elif chunk[CCD_MODE_OFFSET] == 2:
+                offset = CCD_MODE2_DATA_OFFSET
+            else:
+                offset = CCD_MODE1_DATA_OFFSET
+            dst.write(chunk[offset : offset + CCD_DATA_SIZE])
+
+
 def extract_iso(args: argparse.Namespace) -> None:
     temp_iso = None
     try:
@@ -1136,6 +1227,17 @@ def extract_iso(args: argparse.Namespace) -> None:
             convert_mds_to_iso(
                 args.src,
                 temp_iso
+            )
+
+            args.src = temp_iso
+        elif track := find_data_track(args.src):
+            # The image itself may end with .iso, so keep its extension
+            temp_iso = args.dir / f"{args.src.name}.iso"
+
+            convert_track_to_iso(
+                args.src,
+                temp_iso,
+                *track
             )
 
             args.src = temp_iso
@@ -2388,6 +2490,50 @@ def test_extract_iso_nopunycode(tmp_path, capsys):
     call_test_parser(args + ["--silent", "--nopunycode"])
     assert (tmp_path / "out" / "A?" / "B?").read_bytes() == b"data"
     assert [p.name for p in (tmp_path / "out").iterdir()] == ["A?"]
+
+
+def test_extract_images_without_description(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_fp(BytesIO(b"data"), 4, "/A.;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    data = out.getvalue()
+    sectors = [data[i : i + 2048] for i in range(0, len(data), 2048)]
+
+    def raw(mode, start, tail):
+        head = RAW_SECTOR_SYNC + bytes(3) + bytes([mode]) + bytes(start - 16)
+        return b"".join(head + sector + bytes(tail) for sector in sectors)
+
+    pregap = bytes(150 * 2048)
+    end = len(pregap) + len(data)
+    dao = bytes(22) + pack(">12xHB3xQQQ", 2048, 0, 0, len(pregap), end)
+    tao = pack(">II3xB8x", 0, len(sectors) * 2336, 3)
+    images = {
+        "mode1.bin": raw(1, 16, 288),
+        "mode2.img": raw(2, 24, 280),
+        "subchannel.mdf": raw(1, 16, 288 + 96),
+        "dao.nrg": pregap
+        + data
+        + pack(">4sI", b"DAOX", len(dao))
+        + dao
+        + pack(">4sI4sQ", b"END!", 0, b"NER5", end),
+        "tao.nrg": b"".join(bytes(8) + sector + bytes(280) for sector in sectors)
+        + pack(">4sI", b"ETNF", len(tao))
+        + tao
+        + pack(">4sI4sI", b"END!", 0, b"NERO", len(sectors) * 2336),
+        "test.mdx": pack("<17s31xQ8x", b"MEDIA DESCRIPTOR\x02", 64 + len(data))
+        + data
+        + b"description",
+    }
+    for name, image in images.items():
+        src = tmp_path / name
+        src.write_bytes(image)
+        dest = tmp_path / src.stem
+        call_test_parser(["iso", str(src), str(dest), "--silent"])
+        assert [p.name for p in dest.iterdir()] == ["xn--A.-"], name
+        assert (dest / "xn--A.-").read_bytes() == b"data", name
 
 
 def test_extract_udf(tmp_path):
