@@ -310,8 +310,20 @@ bool OnceUpon::finishPage(bool timedOut) {
 	return timedOut;
 }
 
+static void correctGCT(GCTFile &gct, const Common::String &name, GameType game,
+		const BrokenGCTString *fixes, uint count, bool wholeChunk) {
+	for (uint i = 0; i < count; ++i) {
+		const BrokenGCTString &fix = fixes[i];
+		if ((fix.game == kGameTypeNone || fix.game == game) && name.equalsIgnoreCase(fix.resource))
+			gct.replaceTextChunk(fix.item, fix.line, fix.wrong, fix.correct, wholeChunk);
+	}
+}
+
 GCTFile *OnceUpon::loadStoryGCT(const Common::String &name) const {
 	GCTFile *gct = loadGCT(name);
+	const GameType game = _vm->getGameType();
+	correctGCT(*gct, name, game, kBrokenGCTChunks, ARRAYSIZE(kBrokenGCTChunks), true);
+	correctGCT(*gct, name, game, kBrokenGCTPhrases, ARRAYSIZE(kBrokenGCTPhrases), false);
 	gct->enableNativeLayout();
 	gct->setArea(17, 18, 303, 41);
 	return gct;
@@ -319,19 +331,15 @@ GCTFile *OnceUpon::loadStoryGCT(const Common::String &name) const {
 
 void OnceUpon::fixTXTStrings(TXTFile &txt) const {
 	TXTFile::LineArray &lines = txt.getLines();
-	for (uint i = 0; i < lines.size(); i++)
-		lines[i].text = fixString(lines[i].text);
-}
-
-Common::String OnceUpon::fixString(const Common::String &str) const {
-	const BrokenStringLanguage &broken = kBrokenStrings[_vm->_global->_language];
-
-	for (uint i = 0; i < broken.count; i++) {
-		if (str == broken.strings[i].wrong)
-			return broken.strings[i].correct;
+	for (uint i = 0; i < lines.size(); ++i) {
+		for (uint j = 0; j < ARRAYSIZE(kBrokenTXTStrings); ++j) {
+			const BrokenString &fix = kBrokenTXTStrings[j];
+			if (lines[i].text == fix.wrong) {
+				lines[i].text = fix.correct;
+				break;
+			}
+		}
 	}
-
-	return str;
 }
 
 void OnceUpon::showWait(uint palette) {
