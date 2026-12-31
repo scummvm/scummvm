@@ -104,14 +104,14 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 			return;
 		}
 
-		_state.actorAnimationHoldFlags &= static_cast<uint8>(~actorMask);
-		_state.actorGraphicsReadyFlags &= static_cast<uint8>(~actorMask);
+		clearFlag(_state.actorAnimationHoldFlags, actorMask);
+		clearFlag(_state.actorGraphicsReadyFlags, actorMask);
 		int16 animationTableOffset = static_cast<int16>(
 			_rom.readUInt16(descriptorOffset + 2) +
 			_state.actorAnimationOffsets[actor] * static_cast<int>(sizeof(int16)));
 		_state.actorAnimationCommandOffsets[actor] = _rom.readInt16(descriptorOffset + animationTableOffset);
 		_state.actorAnimationDelays[actor] = -1;
-		_state.actorAnimationRestartFlags &= static_cast<uint8>(~actorMask);
+		clearFlag(_state.actorAnimationRestartFlags, actorMask);
 	}
 
 	if (flagIsSet(_state.actorAnimationHoldFlags, actorMask)) {
@@ -119,7 +119,7 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 			return;
 		}
 
-		_state.actorPositionUpdateFlags &= static_cast<uint8>(~actorMask);
+		clearFlag(_state.actorPositionUpdateFlags, actorMask);
 		stageActorFrame(actor, actorMask, descriptorOffset, _state.actorSelectedFrameOffsets[actor]);
 		return;
 	}
@@ -141,23 +141,23 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 				continue;
 			}
 
-			_state.actorAnimationLoopExitFlags &= static_cast<uint8>(~actorMask);
-			_state.actorGraphicsReadyFlags &= static_cast<uint8>(~actorMask);
+			clearFlag(_state.actorAnimationLoopExitFlags, actorMask);
+			clearFlag(_state.actorGraphicsReadyFlags, actorMask);
 			_state.actorAnimationOffsets[actor] = argument;
 			continue;
 		case 2:
 			_state.actorSelectedFrameOffsets[actor] = argument;
 			if (actor == 0 || actor == _state.transitionActorIndex) {
-				_state.actorTransitionFrameReadyFlags |= actorMask;
+				setFlag(_state.actorTransitionFrameReadyFlags, actorMask);
 			}
 
 			stageActorFrame(actor, actorMask, descriptorOffset, argument);
 			return;
 		case 9:
-			_state.actorAnimationHoldFlags |= actorMask;
+			setFlag(_state.actorAnimationHoldFlags, actorMask);
 			return;
 		case 13:
-			_state.actorGraphicsReadyFlags &= static_cast<uint8>(~actorMask);
+			clearFlag(_state.actorGraphicsReadyFlags, actorMask);
 			_state.actorAnimationOffsets[actor] = argument;
 			continue;
 		case 6:
@@ -195,10 +195,10 @@ void RoomActorAnimator::stageActorFrame(int actor, uint8 actorMask, int descript
 		}
 
 		_state.actorCompactFrameSourceOffsets[actor] = compressedSourceOffset;
-		_state.actorCompactConversionPendingFlags |= actorMask;
+		setFlag(_state.actorCompactConversionPendingFlags, actorMask);
 	} else {
 		_state.actorTileData[actor] = _rom.decompressByteRle(compressedSourceOffset);
-		_state.actorTileUploadPendingFlags |= actorMask;
+		setFlag(_state.actorTileUploadPendingFlags, actorMask);
 	}
 
 	_state.actorPendingFrameDataOffsets[actor] = frameDataOffset;
@@ -275,8 +275,8 @@ void RoomActorAnimator::convertCompactFrames() {
 		_state.actorCompactFrameSourceOffsets[actor].reset();
 		if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask) ||
 			(actor != 0 && actor != _state.transitionActorIndex)) {
-			_state.actorTileUploadPendingFlags |= actorMask;
-			_state.actorCompactConversionPendingFlags &= static_cast<uint8>(~actorMask);
+			setFlag(_state.actorTileUploadPendingFlags, actorMask);
+			clearFlag(_state.actorCompactConversionPendingFlags, actorMask);
 		}
 	}
 }
@@ -318,7 +318,7 @@ void RoomActorAnimator::publishTransitionPair() {
 
 	_state.actorCompactConversionPendingFlags &= static_cast<uint8>(~(0x01 | transitionActorMask));
 	uint8 transitionPairMask = static_cast<uint8>(0x01 | transitionActorMask);
-	_state.actorTileUploadPendingFlags |= transitionPairMask;
+	setFlag(_state.actorTileUploadPendingFlags, transitionPairMask);
 	do {
 		if (!_waitForRoomVerticalBlank()) {
 			return;

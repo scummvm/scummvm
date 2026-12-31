@@ -53,7 +53,7 @@ bool ScriptedRoomMovementExecutor::moveRoomObjectToPosition(uint16 objectId, int
 
 		_state.actorAnimationOffsets[actorSlot] = animationOffset;
 		_state.actorAnimationDelays[actorSlot] = -1;
-		_state.actorAnimationRestartFlags |= actorMask;
+		setFlag(_state.actorAnimationRestartFlags, actorMask);
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
 			if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
@@ -87,12 +87,12 @@ bool ScriptedRoomMovementExecutor::moveRoomObjectToPosition(uint16 objectId, int
 	if (animationOffset >= 0) {
 		_state.actorAnimationOffsets[actorSlot] = animationOffset;
 		_state.actorAnimationDelays[actorSlot] = -1;
-		_state.actorAnimationRestartFlags |= actorMask;
+		setFlag(_state.actorAnimationRestartFlags, actorMask);
 	}
 
 	// set movement active unconditionally. Encoded bit 15 returns without
 	// waiting, while preserving every movement and optional animation side effect above.
-	_state.actorMovementFlags |= actorMask;
+	setFlag(_state.actorMovementFlags, actorMask);
 	if (static_cast<int16>(encodedObjectId) < 0) {
 		return true;
 	}
@@ -113,7 +113,7 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorToRoomPosition(int16 targetX, 
 															   int16 movementScale,
 															   int16 animationBias,
 															   uint16 encodedObjectId) {
-	_state.actorMovementFlags &= static_cast<uint8>(~kShaggyActorMask);
+	clearFlag(_state.actorMovementFlags, kShaggyActorMask);
 	if (getIntegerCoordinate(_state.actorXFixedCoordinates[kShaggyActorSlot]) == targetX &&
 		getIntegerCoordinate(_state.actorYFixedCoordinates[kShaggyActorSlot]) == targetY) {
 		return true;
@@ -144,8 +144,8 @@ bool ScriptedRoomMovementExecutor::finishScoobyMovement(int16 targetX, int16 tar
 MovementResult ScriptedRoomMovementExecutor::moveScoobyToRoomPosition(int16 targetX, int16 targetY,
 																	  int16 movementScale,
 																	  int16 animationBias) {
-	_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
+	clearFlag(_state.actorMovementFlags, kScoobyActorMask);
+	clearFlag(_state.interactionFlags, kInteractionScoobyWanderTurnMask);
 	if (getIntegerCoordinate(_state.actorXFixedCoordinates[kScoobyActorSlot]) == targetX &&
 		getIntegerCoordinate(_state.actorYFixedCoordinates[kScoobyActorSlot]) == targetY) {
 		return MovementResult(true, _state.actorPositionIndices[kScoobyActorSlot]);
@@ -170,7 +170,7 @@ bool ScriptedRoomMovementExecutor::moveShaggyActorDirectly(int16 targetX, int16 
 														   bool resetMovementPointIndex) {
 	// display bit three is cleared while Shaggy's segment starts and moves, then put back.
 	uint8 savedDisplayBit = static_cast<uint8>(_state.displayFlags & kDisplayInteractionCursorMask);
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	MovementResult result = startActorMovementSegment(kShaggyActorSlot, targetX, targetY, movementScale,
 													  animationBias, resetMovementPointIndex);
 	if (!result.completed) {
@@ -286,7 +286,7 @@ MovementResult ScriptedRoomMovementExecutor::startActorMovementSegment(int actor
 	// published, then mark the actor as moving.
 	_state.actorPositionIndices[actorSlot] = positionIndex;
 	_state.actorAnimationDelays[actorSlot] = -1;
-	_state.actorAnimationRestartFlags |= actorMask;
+	setFlag(_state.actorAnimationRestartFlags, actorMask);
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsClear(_state.actorAnimationRestartFlags, actorMask) &&
@@ -299,7 +299,7 @@ MovementResult ScriptedRoomMovementExecutor::startActorMovementSegment(int actor
 		}
 	}
 
-	_state.actorMovementFlags |= actorMask;
+	setFlag(_state.actorMovementFlags, actorMask);
 	return MovementResult(true, positionIndex);
 }
 
@@ -321,7 +321,7 @@ bool ScriptedRoomMovementExecutor::waitForActorMovementAndStop(int actorSlot, in
 	// select position plus four, restart at delay -1, and wait only for the restart to be consumed.
 	_state.actorAnimationOffsets[actorSlot] = static_cast<int16>(positionIndex + 4);
 	_state.actorAnimationDelays[actorSlot] = -1;
-	_state.actorAnimationRestartFlags |= actorMask;
+	setFlag(_state.actorAnimationRestartFlags, actorMask);
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsClear(_state.actorAnimationRestartFlags, actorMask)) {

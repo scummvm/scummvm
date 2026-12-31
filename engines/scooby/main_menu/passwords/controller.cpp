@@ -284,7 +284,7 @@ Optional<MainMenuExit> EpisodePasswordMenuController::validatePasswordEntry() {
 		return Optional<MainMenuExit>(MainMenuExit::HostClosed);
 	}
 
-	_state.initializationFlags |= kInitPasswordResumeMask;
+	setFlag(_state.initializationFlags, kInitPasswordResumeMask);
 	Common::fill(_state.progressStateBytes.begin(), _state.progressStateBytes.end(), 0);
 	Common::copy(packedPassword.begin() + 2, packedPassword.begin() + 2 + kPasswordStateByteCount,
 			  _state.progressStateBytes.begin());

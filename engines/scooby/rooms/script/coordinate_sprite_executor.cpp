@@ -45,8 +45,8 @@ void RoomScriptCoordinateSpriteExecutor::scriptAction17ShowObjectSprite() {
 
 	// Ghidra 0x000042CE-0x000042DF: enable terminal coordinate clamping, then sprite publication, and return
 	// without changing the existing bit-six frame phase.
-	_state.roomBehaviorFlags |= kRoomBehaviorObjectSpriteStopAtEndMask;
-	_state.roomBehaviorFlags |= kRoomBehaviorObjectSpriteVisibleMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteStopAtEndMask);
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteVisibleMask);
 }
 
 void RoomScriptCoordinateSpriteExecutor::scriptAction18ShowObjectAltSprite() {
@@ -70,12 +70,12 @@ void RoomScriptCoordinateSpriteExecutor::scriptAction18ShowObjectAltSprite() {
 
 	// Ghidra 0x00004310-0x00004321: enable terminal coordinate clamping, then sprite publication, and return
 	// without changing the existing frame delay or bit-six phase.
-	_state.roomBehaviorFlags |= kRoomBehaviorObjectSpriteStopAtEndMask;
-	_state.roomBehaviorFlags |= kRoomBehaviorObjectSpriteVisibleMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteStopAtEndMask);
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteVisibleMask);
 }
 
 void RoomScriptCoordinateSpriteExecutor::scriptAction19HideObjectSprite() {
 	// Ghidra 0x00004322-0x0000432B: clear only room-behavior bit four and return.
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorObjectSpriteVisibleMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteVisibleMask);
 }
 } // namespace Scooby

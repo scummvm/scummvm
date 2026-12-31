@@ -59,8 +59,8 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 		uint8 previousActorMask =
 			static_cast<uint8>(1 << ((static_cast<uint8>(roomObject.fixedPositionIndex) + 2) &
 									 0x07));
-		_state.activeActorFlags &= static_cast<uint8>(~previousActorMask);
-		_state.actorTileUploadPendingFlags &= static_cast<uint8>(~previousActorMask);
+		clearFlag(_state.activeActorFlags, previousActorMask);
+		clearFlag(_state.actorTileUploadPendingFlags, previousActorMask);
 		roomObject.fixedPositionIndex = -1;
 	}
 
@@ -103,16 +103,16 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 	_state.actorTargetXCoordinates[static_cast<size_t>(actorSlot)] = roomObject.fixedX;
 	_state.actorTargetYCoordinates[static_cast<size_t>(actorSlot)] = roomObject.fixedY;
 	roomObject.fixedPositionIndex = static_cast<int8>(dynamicActorIndex);
-	_state.actorCompactFrameFlags &= static_cast<uint8>(~actorMask);
+	clearFlag(_state.actorCompactFrameFlags, actorMask);
 	if (flagIsSet(roomObject.flags, kRoomObjectCompactActorMask)) {
-		_state.actorCompactFrameFlags |= actorMask;
+		setFlag(_state.actorCompactFrameFlags, actorMask);
 	}
 
-	_state.actorTileUploadPendingFlags &= static_cast<uint8>(~actorMask);
-	_state.actorCompactConversionPendingFlags &= static_cast<uint8>(~actorMask);
-	_state.actorGraphicsReadyFlags &= static_cast<uint8>(~actorMask);
-	_state.actorAnimationRestartFlags |= actorMask;
-	_state.activeActorFlags |= actorMask;
+	clearFlag(_state.actorTileUploadPendingFlags, actorMask);
+	clearFlag(_state.actorCompactConversionPendingFlags, actorMask);
+	clearFlag(_state.actorGraphicsReadyFlags, actorMask);
+	setFlag(_state.actorAnimationRestartFlags, actorMask);
+	setFlag(_state.activeActorFlags, actorMask);
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -139,7 +139,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 			if (roomObject.tilePatchIndex != 0) {
 				roomObject.tilePatchIndex =
 					static_cast<int16>(static_cast<uint16>(roomObject.tilePatchIndex) | 0x8000);
-				roomObject.flags |= kRoomObjectPatchPendingMask;
+				setFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 				if (!waitForRoomVerticalBlank()) {
 					return true;
 				}
@@ -150,7 +150,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 	roomObject.roomId = newRoomId;
 	if (newRoomId == _state.roomId) {
 		if (static_cast<int16>(encodedObjectId) >= 0) {
-			roomObject.flags |= kRoomObjectPatchPendingMask;
+			setFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 		}
 	}
 

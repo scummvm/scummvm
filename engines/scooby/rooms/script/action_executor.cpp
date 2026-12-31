@@ -260,7 +260,7 @@ void RoomScriptActionExecutor::scriptAction00NoOp() {
 //
 // Ghidra: executeRoomScriptAction01 (0x0000453E).
 void RoomScriptActionExecutor::executeRoomScriptAction01() {
-	_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
+	setFlag(_state.automaticInteractionFlags, kAutomaticInteractionStopMask);
 }
 
 // Calls the separate room-presentation owner without absorbing its original boundary.
@@ -280,7 +280,7 @@ bool RoomScriptActionExecutor::tryExecuteScriptAction02PresentRoom() {
 // Ghidra: executeRoomScriptAction03 (0x0000454E).
 void RoomScriptActionExecutor::scriptAction03FadeOut() {
 	uint8 displayFlags = _state.displayFlags;
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
 	bool fadeCompleted = _presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback());
 	_state.displayFlags = displayFlags;
@@ -350,16 +350,16 @@ void RoomScriptActionExecutor::executeRoomScriptAction06() {
 //
 // Ghidra: executeRoomScriptAction09 (0x00004496).
 void RoomScriptActionExecutor::scriptAction09HideScoobyDoo() {
-	_state.interactionFlags |= kInteractionScoobyHiddenMask;
-	_state.actorVisibilityBlockFlags |= kScoobyActorMask;
+	setFlag(_state.interactionFlags, kInteractionScoobyHiddenMask);
+	setFlag(_state.actorVisibilityBlockFlags, kScoobyActorMask);
 }
 
 // Show Scooby
 //
 // Ghidra: executeRoomScriptAction0A (0x000044A8).
 void RoomScriptActionExecutor::scriptAction0AShowScoobyDoo() {
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyHiddenMask);
-	_state.actorVisibilityBlockFlags &= static_cast<uint8>(~kScoobyActorMask);
+	clearFlag(_state.interactionFlags, kInteractionScoobyHiddenMask);
+	clearFlag(_state.actorVisibilityBlockFlags, kScoobyActorMask);
 }
 
 // Set Scooby to standing animation pose and freeze.
@@ -368,21 +368,21 @@ void RoomScriptActionExecutor::scriptAction0AShowScoobyDoo() {
 void RoomScriptActionExecutor::scriptAction0BScoobyDooStartAnimation() {
 	_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kScoobyActorSlot] + 4);
 
-	_state.videoFlags |= kVideoSuspendScoobyMask;
+	setFlag(_state.videoFlags, kVideoSuspendScoobyMask);
 }
 
 // Suppresses normal Shaggy movement and automatic animation selection.
 //
 // Ghidra: executeRoomScriptAction11 (0x000043AC).
 void RoomScriptActionExecutor::scriptAction11StopShaggyLeadMode() {
-	_state.roomBehaviorFlags |= kRoomBehaviorSuspendShaggyMovementMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
 }
 
 // Restores normal Shaggy movement and automatic animation selection.
 //
 // Ghidra: executeRoomScriptAction12 (0x000043B6).
 void RoomScriptActionExecutor::scriptAction12StartShaggyLeadMode() {
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorSuspendShaggyMovementMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
 }
 
 // Play item use/take sound effect.
@@ -422,28 +422,28 @@ void RoomScriptActionExecutor::scriptAction1AStartVanBump() {
 
 	_state.scrollAnimationDelay = static_cast<int8>(_rom.readByte(0x3247C));
 
-	_state.roomBehaviorFlags |= kRoomBehaviorVanBumpMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask);
 }
 
 // Stop vertical screen bump.
 //
 // Ghidra: executeRoomScriptAction1B (0x00004298).
 void RoomScriptActionExecutor::scriptAction1BStopVanBump() {
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorVanBumpMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask);
 }
 
 // Reverses lead-actor vertical movement polarity.
 //
 // Ghidra: executeRoomScriptAction1F (0x000041A2).
 void RoomScriptActionExecutor::executeRoomScriptAction1F() {
-	_state.transitionFlags |= kTransitionReverseVerticalControlsMask;
+	setFlag(_state.transitionFlags, kTransitionReverseVerticalControlsMask);
 }
 
 // Restores normal lead-actor vertical movement polarity.
 //
 // Ghidra: executeRoomScriptAction20 (0x000041AC).
 void RoomScriptActionExecutor::executeRoomScriptAction20() {
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionReverseVerticalControlsMask);
+	clearFlag(_state.transitionFlags, kTransitionReverseVerticalControlsMask);
 }
 
 // Waits for a prioritized direction and publishes its scripted result. Used in Episode 2, Room 23
@@ -473,7 +473,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction21() {
 		}
 	}
 
-	_state.actorAnimationLoopExitFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationLoopExitFlags, kShaggyActorMask);
 }
 
 // Selects Shaggy's position-dependent animation and waits for its graphics publication.
@@ -487,7 +487,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction22() {
 	}
 
 	_state.actorAnimationDelays[kShaggyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -505,14 +505,14 @@ void RoomScriptActionExecutor::executeRoomScriptAction22() {
 //
 // Ghidra: executeRoomScriptAction23 (0x0000410C).
 void RoomScriptActionExecutor::executeRoomScriptAction23StopScalingActors() {
-	_state.transitionFlags |= kTransitionSkipCompactScaleMask;
+	setFlag(_state.transitionFlags, kTransitionSkipCompactScaleMask);
 }
 
 // Start scaling actors based on their position in the room.
 //
 // Ghidra: executeRoomScriptAction24 (0x00004116).
 void RoomScriptActionExecutor::executeRoomScriptAction24StartScalingActors() {
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionSkipCompactScaleMask);
+	clearFlag(_state.transitionFlags, kTransitionSkipCompactScaleMask);
 }
 
 // Advances actor animations until actor slot zero's path traversal finishes.
@@ -556,37 +556,37 @@ void RoomScriptActionExecutor::executeRoomScriptAction26IsShaggyNotWalking() {
 // Ghidra: executeRoomScriptAction28 (0x00003F4E).
 void RoomScriptActionExecutor::executeRoomScriptAction28() {
 	// set only the one-shot action-menu unwind flag and return.
-	_state.roomScriptFlags |= kRoomScriptUnwindActionMenuMask;
+	setFlag(_state.roomScriptFlags, kRoomScriptUnwindActionMenuMask);
 }
 
 // Enables paired actor-zero and actor-slot-two transition processing.
 //
 // Ghidra: executeRoomScriptAction29 (0x00003F3A).
 void RoomScriptActionExecutor::executeRoomScriptAction29() {
-	_state.transitionFlags |= kTransitionMirrorShaggyMask;
+	setFlag(_state.transitionFlags, kTransitionMirrorShaggyMask);
 }
 
 // Restores independent actor processing after the paired transition mode.
 //
 // Ghidra: executeRoomScriptAction2A (0x00003F44).
 void RoomScriptActionExecutor::executeRoomScriptAction2A() {
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionMirrorShaggyMask);
+	clearFlag(_state.transitionFlags, kTransitionMirrorShaggyMask);
 }
 
 // Installs Shaggy's alternate direct animation and waits for its graphics publication.
 //
 // Ghidra: executeRoomScriptAction2B (0x00003ED2).
 void RoomScriptActionExecutor::executeRoomScriptAction2B() {
-	_state.transitionFlags |= kTransitionShaggyAlternateModeMask;
+	setFlag(_state.transitionFlags, kTransitionShaggyAlternateModeMask);
 
 	// select direct rather than compact frame decoding for actor zero.
-	_state.actorCompactFrameFlags &= static_cast<uint8>(~kShaggyActorMask);
+	clearFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
 
 	// install the alternate descriptor and select animation 0x001E.
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0xB5D02;
 	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x1E;
 
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
@@ -598,7 +598,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 		}
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 }
 
 // Restores Shaggy's normal compact descriptor and leaves its alternate transition mode.
@@ -606,29 +606,29 @@ void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 // Ghidra: executeRoomScriptAction2C (0x00003F16).
 void RoomScriptActionExecutor::executeRoomScriptAction2C() {
 	// restore compact-frame conversion for actor slot zero.
-	_state.actorCompactFrameFlags |= kShaggyActorMask;
+	setFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
 
 	// restore actor zero's normal animation descriptor.
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0x32700;
 
 	// leave the alternate actor-zero transition mode.
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionShaggyAlternateModeMask);
+	clearFlag(_state.transitionFlags, kTransitionShaggyAlternateModeMask);
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 }
 
 // Suspends actor-zero animation synchronization and fixes the cursor at the transition position.
 //
 // Ghidra: executeRoomScriptAction2D (0x00003EBE).
 void RoomScriptActionExecutor::executeRoomScriptAction2D() {
-	_state.transitionFlags |= kTransitionCenteredCursorMask;
+	setFlag(_state.transitionFlags, kTransitionCenteredCursorMask);
 }
 
 // Restores normal actor-zero animation synchronization and cursor updates.
 //
 // Ghidra: executeRoomScriptAction2E (0x00003EC8).
 void RoomScriptActionExecutor::executeRoomScriptAction2E() {
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionCenteredCursorMask);
+	clearFlag(_state.transitionFlags, kTransitionCenteredCursorMask);
 }
 
 // Queues the first room object's script result as the next scripted interaction.
@@ -636,7 +636,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2E() {
 // Ghidra: executeRoomScriptAction2F (0x00003E96).
 void RoomScriptActionExecutor::executeRoomScriptAction2FQueueTalkInteration() {
 	// Ghidra 0x00003E96-0x00003E9D: set the selected-interaction loop's scripted-processing flag.
-	_state.roomScriptFlags |= kRoomScriptQueuedTalkMask;
+	setFlag(_state.roomScriptFlags, kRoomScriptQueuedTalkMask);
 
 	// snapshot the first room object's result word for that loop.
 	_state.scriptedInteraction = _state.roomObjects[0].scriptStateWords[0];
@@ -646,14 +646,14 @@ void RoomScriptActionExecutor::executeRoomScriptAction2FQueueTalkInteration() {
 //
 // Ghidra: executeRoomScriptAction30 (0x00003EAA).
 void RoomScriptActionExecutor::executeRoomScriptAction30StopIdleAnim() {
-	_state.transitionFlags |= kTransitionSuppressRandomAnimationMask;
+	setFlag(_state.transitionFlags, kTransitionSuppressRandomAnimationMask);
 }
 
 // Restores random interaction-animation selection suppressed by action 0x30.
 //
 // Ghidra: executeRoomScriptAction31 (0x00003EB4).
 void RoomScriptActionExecutor::executeRoomScriptAction31AllowIdleAnim() {
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionSuppressRandomAnimationMask);
+	clearFlag(_state.transitionFlags, kTransitionSuppressRandomAnimationMask);
 }
 
 // Selects direct room-object tile-patch transfers without changing other video state.
@@ -661,14 +661,14 @@ void RoomScriptActionExecutor::executeRoomScriptAction31AllowIdleAnim() {
 //
 // Ghidra: executeRoomScriptAction33 (0x0000312E).
 void RoomScriptActionExecutor::executeRoomScriptAction33StartDirectTilePatching() {
-	_state.videoFlags |= kVideoDirectTilePatchTransferMask;
+	setFlag(_state.videoFlags, kVideoDirectTilePatchTransferMask);
 }
 
 // Restores cached room-object tile-patch application after action 0x33.
 //
 // Ghidra: executeRoomScriptAction34 (0x00003138).
 void RoomScriptActionExecutor::executeRoomScriptAction34StopDirectTilePatching() {
-	_state.videoFlags &= static_cast<uint8>(~kVideoDirectTilePatchTransferMask);
+	clearFlag(_state.videoFlags, kVideoDirectTilePatchTransferMask);
 }
 
 // Used to transition Scooby and Shaggy into the mine cart.
@@ -683,7 +683,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 		}
 	}
 
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 	_actorAnimator.updateActorAnimationFrames();
 
 	_state.actorXFixedCoordinates[kShaggyActorSlot] = (_state.actorXFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0128 << 16);
@@ -721,14 +721,14 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 	_state.actorAnimationRestartFlags |= 0x04;
 	_actorAnimator.updateActorAnimationFrames();
 
-	_state.actorVisibilityBlockFlags |= kShaggyAndScoobyActorMask;
+	setFlag(_state.actorVisibilityBlockFlags, kShaggyAndScoobyActorMask);
 }
 
 // Restores normal actor-slot updates suspended by action 0x0B.
 //
 // Ghidra: executeRoomScriptAction36 (0x00003014).
 void RoomScriptActionExecutor::executeRoomScriptAction36UnfreezeScooby() {
-	_state.videoFlags &= static_cast<uint8>(~kVideoSuspendScoobyMask);
+	clearFlag(_state.videoFlags, kVideoSuspendScoobyMask);
 }
 
 // Seems to be unused. Potentially for mine cart return animation
@@ -742,7 +742,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 		}
 	}
 
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 	_actorAnimator.updateActorAnimationFrames();
 
 	_state.actorXFixedCoordinates[kShaggyActorSlot] = (_state.actorXFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0058 << 16);
@@ -780,24 +780,24 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 	_state.actorAnimationRestartFlags |= 0x04;
 	_actorAnimator.updateActorAnimationFrames();
 
-	_state.actorVisibilityBlockFlags |= kShaggyAndScoobyActorMask;
+	setFlag(_state.actorVisibilityBlockFlags, kShaggyAndScoobyActorMask);
 }
 
 // Disables the low-bit exit gate shared by room-script and dialogue processing.
 //
 // Ghidra: executeRoomScriptAction38 (0x00002FD6).
 void RoomScriptActionExecutor::executeRoomScriptAction38() {
-	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkippableMask);
+	clearFlag(_state.roomScriptFlags, kRoomScriptSkippableMask);
 }
 
 // Arms the low-bit exit gate, latching it immediately for password-restored startup.
 //
 // Ghidra: executeRoomScriptAction39 (0x00002FE0).
 void RoomScriptActionExecutor::executeRoomScriptAction39() {
-	_state.roomScriptFlags |= kRoomScriptSkippableMask;
+	setFlag(_state.roomScriptFlags, kRoomScriptSkippableMask);
 
 	if (flagIsSet(_state.initializationFlags, kInitPasswordResumeMask)) {
-		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
+		setFlag(_state.roomScriptFlags, kRoomScriptStartPressedMask);
 	}
 }
 
@@ -805,28 +805,28 @@ void RoomScriptActionExecutor::executeRoomScriptAction39() {
 //
 // Ghidra: executeRoomScriptAction3A (0x00002FC2).
 void RoomScriptActionExecutor::executeRoomScriptAction3A() {
-	_state.videoFlags |= kVideoSuppressRoomNameRefreshMask;
+	setFlag(_state.videoFlags, kVideoSuppressRoomNameRefreshMask);
 }
 
 // Restores interaction-display refreshes suppressed by action 0x3A.
 //
 // Ghidra: executeRoomScriptAction3B (0x00002FCC).
 void RoomScriptActionExecutor::executeRoomScriptAction3B() {
-	_state.videoFlags &= static_cast<uint8>(~kVideoSuppressRoomNameRefreshMask);
+	clearFlag(_state.videoFlags, kVideoSuppressRoomNameRefreshMask);
 }
 
 // Enables actor-slot-one synchronization until action 0x3D restores normal updates.
 //
 // Ghidra: executeRoomScriptAction3C (0x00002FAE).
 void RoomScriptActionExecutor::scriptAction3CEnableScoobyAndShaggyWalkingSideBySide() {
-	_state.videoFlags |= kVideoScoobyBesideShaggyMask;
+	setFlag(_state.videoFlags, kVideoScoobyBesideShaggyMask);
 }
 
 // Restores normal actor-slot-one updates after action 0x3C synchronization.
 //
 // Ghidra: executeRoomScriptAction3D (0x00002FB8).
 void RoomScriptActionExecutor::scriptAction3DDisableScoobyAndShaggyWalkingSideBySide() {
-	_state.videoFlags &= static_cast<uint8>(~kVideoScoobyBesideShaggyMask);
+	clearFlag(_state.videoFlags, kVideoScoobyBesideShaggyMask);
 }
 
 bool RoomScriptActionExecutor::waitForRoomVerticalBlank() {

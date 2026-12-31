@@ -54,14 +54,14 @@ MainMenuExit MainMenuController::runMainMenu(const Common::Functor0<void> &befor
 		return MainMenuExit::HostClosed;
 	}
 
-	_state.initializationFlags &= static_cast<uint8>(~(kInitPasswordResumeMask | kInitMenuRevealCompleteMask));
-	_state.videoFlags &= static_cast<uint8>(~kVideoMenuLightningMask);
+	clearFlag(_state.initializationFlags, kInitPasswordResumeMask | kInitMenuRevealCompleteMask);
+	clearFlag(_state.videoFlags, kVideoMenuLightningMask);
 	_selectedRoomId = _state.roomId;
 	_wideRevealOffset = 0xE0;
 	_narrowRevealOffset = 0xE0;
-	_state.videoFlags &= static_cast<uint8>(~kVideoUnusedBit3Mask);
-	_state.videoFlags |= kVideoUnusedBit4Mask;
-	_state.videoFlags |= kVideoScrollBypassMask;
+	clearFlag(_state.videoFlags, kVideoUnusedBit3Mask);
+	setFlag(_state.videoFlags, kVideoUnusedBit4Mask);
+	setFlag(_state.videoFlags, kVideoScrollBypassMask);
 	_menuVBlank.reset();
 	_baseTileIndex = _menuPresentation.loadInitialAssets();
 	_passwordDisplay.refresh(_state);
@@ -69,7 +69,7 @@ MainMenuExit MainMenuController::runMainMenu(const Common::Functor0<void> &befor
 		return MainMenuExit::HostClosed;
 	}
 
-	_state.videoFlags |= kVideoMenuLightningMask;
+	setFlag(_state.videoFlags, kVideoMenuLightningMask);
 	if (!waitForMainMenuVerticalBlank()) {
 		return MainMenuExit::HostClosed;
 	}
@@ -112,7 +112,7 @@ bool MainMenuController::runMenuReveal() {
 				narrowRowMaskOffset = _narrowRevealOffset;
 				narrowColumnMaskOffset = _narrowRevealOffset;
 				if (_narrowRevealOffset == 0) {
-					_state.initializationFlags |= kInitMenuRevealCompleteMask;
+					setFlag(_state.initializationFlags, kInitMenuRevealCompleteMask);
 				} else {
 					_narrowRevealOffset -= 0x20;
 				}
@@ -163,7 +163,7 @@ bool MainMenuController::waitForRevealCommit(bool &skipRemainingReveal) {
 MainMenuExit MainMenuController::prepareOptionsAndDispatch() {
 	_wideRevealOffset = 0;
 	_narrowRevealOffset = 0;
-	_state.initializationFlags |= kInitMenuRevealCompleteMask;
+	setFlag(_state.initializationFlags, kInitMenuRevealCompleteMask);
 	_menuPresentation.composeWideMenuRevealTiles(0, 0);
 	_menuPresentation.composeNarrowMenuRevealTiles(0, 0);
 	return presentOptionsAndDispatch();
@@ -297,7 +297,7 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 			uint8 currentInput = _state.controllerOneInput;
 			if (flagIsClear(_state.initializationFlags, kInitDebugMenuMask) &&
 				debugMenuUnlockSequence.checkCheatCode(currentInput)) {
-				_state.initializationFlags |= kInitDebugMenuMask;
+				setFlag(_state.initializationFlags, kInitDebugMenuMask);
 				gemsStartSong(3);
 			}
 
@@ -371,7 +371,7 @@ bool MainMenuController::waitForMainMenuVerticalBlank() {
 }
 
 void MainMenuController::invokeMainMenuVBlank() {
-	_state.displayFlags |= kDisplayWaitingForVBlankMask;
+	setFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 	_menuVBlank.handleMainMenuVBlank();
 }
 
@@ -384,14 +384,14 @@ MainMenuExit MainMenuController::commitSelectedRoom(int16 selectedRoomId) {
 		return MainMenuExit::HostClosed;
 	}
 
-	_state.initializationFlags |= kInitGameInProgressMask;
+	setFlag(_state.initializationFlags, kInitGameInProgressMask);
 	if (_state.roomId != selectedRoomId) {
 		_state.initialRoomPositionCoordinateOffset = 0;
 	}
 
 	_state.roomId = selectedRoomId;
 
-	_state.videoFlags &= static_cast<uint8>(~kVideoScrollBypassMask);
+	clearFlag(_state.videoFlags, kVideoScrollBypassMask);
 	return MainMenuExit::ContinueToRoom;
 }
 

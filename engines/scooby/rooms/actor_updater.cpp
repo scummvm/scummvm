@@ -89,7 +89,7 @@ void RoomActorUpdater::updateShaggyActorPath() {
 			if (_state.actorHorizontalScaleFactors[kShaggyActorSlot] != scale) {
 				_state.actorHorizontalScaleFactors[kShaggyActorSlot] = scale;
 				_state.actorVerticalScaleFactors[kShaggyActorSlot] = scale;
-				_state.actorPositionUpdateFlags |= kShaggyActorMask;
+				setFlag(_state.actorPositionUpdateFlags, kShaggyActorMask);
 			}
 
 			if (x == -5) {
@@ -273,7 +273,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 	}
 
 	if (_state.currentInteraction != 0) {
-		_state.displayFlags |= kDisplayInteractionPendingMask;
+		setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 		return;
 	}
 
@@ -323,7 +323,7 @@ void RoomActorUpdater::updateMenuCommandFromCursor() {
 }
 
 void RoomActorUpdater::closeInteractionInterface() {
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	_state.pendingVerbIcon = _state.activeVerbIcon;
 	_actionMenu.drawSelectedActionIcon(0);
 	if (_state.currentInteraction == 0) {
@@ -392,7 +392,7 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 		bool advancedScriptedMovement = updateShaggyControlledCandidate(candidateX, candidateY, stepMagnitude,
 																	  maximumX, maximumY);
 		if (!advancedScriptedMovement) {
-			_state.actorMovementFlags &= static_cast<uint8>(~kShaggyActorMask);
+			clearFlag(_state.actorMovementFlags, kShaggyActorMask);
 			RoomCollisionProbeResult probe = _collisionProbe.probeShaggyActorCollision(candidateX, candidateY,
 																					 maximumX, maximumY);
 			if (probe.isClear) {
@@ -444,7 +444,7 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 	} else {
 		if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask) &&
 			_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
-			_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningLeftMask);
+			clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask);
 		}
 
 		if (_state.isButtonDown(ControllerButtons::Right)) {
@@ -454,7 +454,7 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 
 	if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask) &&
 		_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
-		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningRightMask);
+		clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask);
 	}
 
 	if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningHorizontalMask)) {
@@ -488,7 +488,7 @@ void RoomActorUpdater::moveShaggyLeft(int &candidateX, uint32 stepMagnitude) {
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningLeftMask);
+		clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask);
 		movementMagnitude = stepMagnitude;
 	} else {
 		movementMagnitude = stepMagnitude >> 1;
@@ -496,7 +496,7 @@ void RoomActorUpdater::moveShaggyLeft(int &candidateX, uint32 stepMagnitude) {
 			_state.actorPositionIndices[kShaggyActorSlot], 1);
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningLeftMask;
+			setFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask);
 			return;
 		}
 	}
@@ -515,7 +515,7 @@ void RoomActorUpdater::moveShaggyRight(int &candidateX, uint32 stepMagnitude, in
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningRightMask);
+		clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask);
 		movementMagnitude = stepMagnitude;
 	} else {
 		movementMagnitude = stepMagnitude >> 1;
@@ -523,7 +523,7 @@ void RoomActorUpdater::moveShaggyRight(int &candidateX, uint32 stepMagnitude, in
 			_state.actorPositionIndices[kShaggyActorSlot], 0);
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningRightMask;
+			setFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask);
 			return;
 		}
 	}
@@ -542,14 +542,14 @@ bool RoomActorUpdater::moveShaggyUp(int &candidateY, uint32 movementMagnitude, i
 			return true;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningVerticalMask);
+		clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningVerticalMask);
 	} else {
 		int16 animationOffset = resolveShaggyWalkingAnimation(
 			_state.actorPositionIndices[kShaggyActorSlot], 2);
 		movementMagnitude >>= 1;
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningUpMask;
+			setFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningUpMask);
 			return false;
 		}
 	}
@@ -579,14 +579,14 @@ void RoomActorUpdater::moveShaggyDown(int &candidateY, uint32 movementMagnitude,
 			return;
 		}
 
-		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningVerticalMask);
+		clearFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningVerticalMask);
 	} else {
 		int16 animationOffset = resolveShaggyWalkingAnimation(
 			_state.actorPositionIndices[kShaggyActorSlot], 3);
 		movementMagnitude >>= 1;
 		if (_state.actorAnimationOffsets[kShaggyActorSlot] != animationOffset) {
 			requestActorAnimation(kShaggyActorSlot, animationOffset);
-			_state.shaggyActorWalkingAnimationLatchFlags |= kShaggyTurningDownMask;
+			setFlag(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningDownMask);
 			return;
 		}
 	}
@@ -693,7 +693,7 @@ void RoomActorUpdater::beginShaggyVerticalCollisionAdjustment(int candidateX, in
 	_state.shaggyActorHorizontalMovementStep = 0;
 	_state.actorXFixedCoordinates[kShaggyActorSlot] = candidateX;
 	_state.actorTargetXCoordinates[kShaggyActorSlot] = getIntegerCoordinate(candidateX);
-	_state.actorMovementFlags |= kShaggyActorMask;
+	setFlag(_state.actorMovementFlags, kShaggyActorMask);
 	_state.actorTargetYCoordinates[kShaggyActorSlot] = getIntegerCoordinate(candidateY);
 	advanceShaggyScriptedMovement();
 }
@@ -703,7 +703,7 @@ void RoomActorUpdater::beginShaggyHorizontalCollisionAdjustment(int candidateX, 
 	_state.shaggyActorHorizontalMovementStep = movementStep;
 	_state.shaggyActorVerticalMovementStep = 0;
 	_state.actorTargetXCoordinates[kShaggyActorSlot] = getIntegerCoordinate(candidateX);
-	_state.actorMovementFlags |= kShaggyActorMask;
+	setFlag(_state.actorMovementFlags, kShaggyActorMask);
 	_state.actorYFixedCoordinates[kShaggyActorSlot] = candidateY;
 	_state.actorTargetYCoordinates[kShaggyActorSlot] = getIntegerCoordinate(candidateY);
 	advanceShaggyScriptedMovement();
@@ -758,7 +758,7 @@ void RoomActorUpdater::advanceShaggyScriptedMovement() {
 		}
 	}
 
-	_state.actorMovementFlags &= static_cast<uint8>(~kShaggyActorMask);
+	clearFlag(_state.actorMovementFlags, kShaggyActorMask);
 	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
 												  _state.actorPositionIndices[kShaggyActorSlot] + 4));
@@ -779,7 +779,7 @@ void RoomActorUpdater::beginNextShaggyMovementPoint(const ActorMovementPoint &po
 													   : static_cast<int16>(point.positionIndex +
 																			relativeAnimation);
 	_state.actorPositionIndices[kShaggyActorSlot] = point.positionIndex;
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 }
 
 void RoomActorUpdater::updateCameraAndInteractionEntry(int16 maximumX, int16 maximumY) {
@@ -877,8 +877,8 @@ void RoomActorUpdater::tryOpenInteractionInterface() {
 		return;
 	}
 
-	_state.displayFlags |= kDisplayInteractionCursorMask;
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
+	setFlag(_state.displayFlags, kDisplayInteractionCursorMask);
+	clearFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 	_state.cursorHorizontalStep = 2;
 	_state.cursorVerticalStep = 2;
 	_state.activeVerbIcon = NONE;
@@ -962,9 +962,9 @@ void RoomActorUpdater::updateScoobyActor() {
 					_state.randomMoveAnimation + _state.randomMoveDirection);
 				_state.actorPositionIndices[kScoobyActorSlot] = _state.randomMoveDirection;
 				_state.actorAnimationDelays[kScoobyActorSlot] = -1;
-				_state.actorAnimationRestartFlags |= kScoobyActorMask;
-				_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
-				_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
+				setFlag(_state.actorAnimationRestartFlags, kScoobyActorMask);
+				clearFlag(_state.actorMovementFlags, kScoobyActorMask);
+				clearFlag(_state.interactionFlags, kInteractionScoobyWanderTurnMask);
 			}
 		}
 
@@ -1027,16 +1027,16 @@ void RoomActorUpdater::advanceScoobyScriptedMovement() {
 	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		requestActorAnimation(kScoobyActorSlot, static_cast<int16>(
 													   _state.actorPositionIndices[kScoobyActorSlot] + 4));
-		_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
+		clearFlag(_state.actorMovementFlags, kScoobyActorMask);
 		return;
 	}
 
-	_state.interactionFlags |= kInteractionScoobyWanderTurnMask;
+	setFlag(_state.interactionFlags, kInteractionScoobyWanderTurnMask);
 	_state.actorAnimationOffsets[kScoobyActorSlot] =
 		resolveScoobyTurnAnimation(
 			_state.actorPositionIndices[kScoobyActorSlot], _state.randomMoveDirection);
 	_state.actorAnimationDelays[kScoobyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kScoobyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kScoobyActorMask);
 }
 
 void RoomActorUpdater::beginNextScoobyMovementPoint(const ActorMovementPoint &point) {
@@ -1054,7 +1054,7 @@ void RoomActorUpdater::beginNextScoobyMovementPoint(const ActorMovementPoint &po
 																				 relativeAnimation);
 	_state.actorPositionIndices[kScoobyActorSlot] = point.positionIndex;
 	_state.actorAnimationDelays[kScoobyActorSlot] = -1;
-	_state.actorAnimationRestartFlags |= kScoobyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kScoobyActorMask);
 }
 
 void RoomActorUpdater::updateActorPrioritiesAndScales() {
@@ -1141,12 +1141,12 @@ void RoomActorUpdater::updateCompactActorScale(int actor, int16 &retainedPreviou
 	uint8 actorMask = this->actorMask(actor);
 	if (_state.actorHorizontalScaleFactors[actor] != static_cast<uint16>(interpolatedScale)) {
 		_state.actorHorizontalScaleFactors[actor] = static_cast<uint16>(interpolatedScale);
-		_state.actorPositionUpdateFlags |= actorMask;
+		setFlag(_state.actorPositionUpdateFlags, actorMask);
 	}
 
 	if (_state.actorVerticalScaleFactors[actor] != static_cast<uint16>(interpolatedScale)) {
 		_state.actorVerticalScaleFactors[actor] = static_cast<uint16>(interpolatedScale);
-		_state.actorPositionUpdateFlags |= actorMask;
+		setFlag(_state.actorPositionUpdateFlags, actorMask);
 	}
 }
 
@@ -1168,7 +1168,7 @@ void RoomActorUpdater::updateDynamicActors() {
 
 		if (getIntegerCoordinate(_state.actorXFixedCoordinates[actor]) == _state.actorTargetXCoordinates[actor] &&
 			getIntegerCoordinate(_state.actorYFixedCoordinates[actor]) == _state.actorTargetYCoordinates[actor]) {
-			_state.actorMovementFlags &= static_cast<uint8>(~actorMask(actor));
+			clearFlag(_state.actorMovementFlags, actorMask(actor));
 		}
 
 		if (!hasFlag(_state.actorPriorityUpdateBlockFlags, actor)) {
@@ -1285,8 +1285,8 @@ Common::Point RoomActorUpdater::readAndAdvancePathRecord(int actor) {
 
 void RoomActorUpdater::clearActorPath(int actor) {
 	uint8 actorMask = this->actorMask(actor);
-	_state.actorPathActiveFlags &= static_cast<uint8>(~actorMask);
-	_state.actorAnimationLoopExitFlags &= static_cast<uint8>(~actorMask);
+	clearFlag(_state.actorPathActiveFlags, actorMask);
+	clearFlag(_state.actorAnimationLoopExitFlags, actorMask);
 }
 
 void RoomActorUpdater::updateActorPriority(int actor) {
@@ -1310,15 +1310,15 @@ void RoomActorUpdater::updateActorPriority(int actor) {
 	int16 collisionCell = static_cast<int16>(READ_BE_UINT16(&collisionCells[byteOffset]));
 	uint8 actorMask = this->actorMask(actor);
 	if (collisionCell < 0) {
-		_state.actorHighPriorityFlags |= actorMask;
+		setFlag(_state.actorHighPriorityFlags, actorMask);
 	} else {
-		_state.actorHighPriorityFlags &= static_cast<uint8>(~actorMask);
+		clearFlag(_state.actorHighPriorityFlags, actorMask);
 	}
 }
 
 void RoomActorUpdater::requestActorAnimation(int actor, int16 animationOffset) {
 	_state.actorAnimationOffsets[actor] = animationOffset;
-	_state.actorAnimationRestartFlags |= actorMask(actor);
+	setFlag(_state.actorAnimationRestartFlags, actorMask(actor));
 }
 
 void RoomActorUpdater::setActorIntegerCoordinates(int actor, int16 x, int16 y) {

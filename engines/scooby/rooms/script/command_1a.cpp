@@ -38,7 +38,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1ASetupPaletteRotation(i
 			int16 interval = _rom.readInt16(commandOffset + 8);
 			uint8 rangeMask = static_cast<uint8>(1 << (rangeIndex & 0x07));
 			if (interval < 0) {
-				_state.animatedPaletteRangeFlags &= static_cast<uint8>(~rangeMask);
+				clearFlag(_state.animatedPaletteRangeFlags, rangeMask);
 				uint16 startIndex = _rom.readUInt16(commandOffset + 4);
 				int16 paletteIndexShifted = static_cast<int16>(startIndex << 1);
 				int paletteIndex = paletteIndexShifted / static_cast<int>(sizeof(uint16));
@@ -55,7 +55,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1ASetupPaletteRotation(i
 					_rom.readUInt16(commandOffset + 6);
 				_state.animatedPaletteRangeCountdowns[static_cast<size_t>(rangeIndex)] = interval;
 				_state.animatedPaletteRangeIntervals[static_cast<size_t>(rangeIndex)] = interval;
-				_state.animatedPaletteRangeFlags |= rangeMask;
+				setFlag(_state.animatedPaletteRangeFlags, rangeMask);
 			}
 		}
 	}

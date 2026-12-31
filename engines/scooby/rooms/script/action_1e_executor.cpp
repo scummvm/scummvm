@@ -41,7 +41,7 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1EEndCreditScroll() {
 	}
 
 	// suppress normal scroll derivation and edge streaming.
-	_state.videoFlags |= kVideoScrollBypassMask;
+	setFlag(_state.videoFlags, kVideoScrollBypassMask);
 
 	// decode 106 tiles and publish them at the packed base's tile index.
 	Common::Array<uint8> packedTiles = decompressRingLz(
@@ -104,7 +104,7 @@ void RoomScriptAction1EExecutor::executeRoomScriptAction1EEndCreditScroll() {
 	}
 
 	// disable complete room updates
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 		_requestSessionExit(SessionExit::HostClosed);
 		return;

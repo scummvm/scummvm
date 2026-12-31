@@ -31,7 +31,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1D(int mode) {
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
 	if (mode != 0) {
-		_state.progressStateBytes[0] &= static_cast<uint8>(~kProgressActorHoldingMask);
+		clearFlag(_state.progressStateBytes[0], kProgressActorHoldingMask);
 
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		int actorSlot;
@@ -46,7 +46,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1D(int mode) {
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		if (flagIsSet(_state.actorAnimationHoldFlags, actorMask)) {
-			_state.progressStateBytes[0] |= kProgressActorHoldingMask;
+			setFlag(_state.progressStateBytes[0], kProgressActorHoldingMask);
 		}
 	}
 

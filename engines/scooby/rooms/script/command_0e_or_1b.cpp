@@ -125,7 +125,7 @@ bool RoomScriptCommandExecutor::placeActorDirectly(int actorSlot, int16 targetX,
 
 	_state.actorAnimationOffsets[static_cast<size_t>(actorSlot)] = animationOffset;
 	_state.actorAnimationDelays[static_cast<size_t>(actorSlot)] = initialDelay;
-	_state.actorAnimationRestartFlags |= actorMask;
+	setFlag(_state.actorAnimationRestartFlags, actorMask);
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {

@@ -184,7 +184,7 @@ Optional<SessionExit> DialogueController::presentDialogueAndWait(
 
 	// Ghidra 0x0000A13C-0x0000A14F: clear that bit, then preserve all three distinct original boundaries
 	// in order. A managed non-returning dismissal bypasses every cleanup and restoration below.
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	drawDialogueText(source);
 	Optional<SessionExit> requestedExit = waitForDialogueDismissal();
 	if (requestedExit.hasValue()) {
@@ -202,7 +202,7 @@ Optional<SessionExit> DialogueController::presentDialogueAndWait(
 	_state.displayFlags |= dialogueDisplayFlag;
 
 	// Ghidra 0x0000A168-0x0000A171: request an interaction-display refresh and return normally.
-	_state.interactionFlags |= kInteractionRefreshMask;
+	setFlag(_state.interactionFlags, kInteractionRefreshMask);
 	return Optional<SessionExit>();
 }
 

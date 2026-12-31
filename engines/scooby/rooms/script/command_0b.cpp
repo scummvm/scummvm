@@ -61,7 +61,7 @@ void RoomScriptCommandExecutor::scriptCommand0BSetBackgroundGfx(int mode) {
 				}
 
 				if (publishTilePatch) {
-					roomObject.flags |= kRoomObjectPatchPendingMask;
+					setFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 					if (static_cast<int16>(encodedObjectId) < 0) {
 						while (flagIsSet(roomObject.flags, kRoomObjectPatchPendingMask)) {
 							if (!waitForRoomVerticalBlank()) {

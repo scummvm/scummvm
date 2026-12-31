@@ -36,9 +36,9 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 		if (verbMode == USE || verbMode == GIVE) {
 			// USE clears and GIVE sets the "to" connector bit, so the prompt reads "with" or "to".
 			if (verbMode == USE) {
-				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
+				clearFlag(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
 			} else {
-				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
+				setFlag(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
 			}
 
 			int16 secondObject = _rom.readInt16(commandOffset + 4);
@@ -48,8 +48,8 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 			} else if (_state.secondaryInteraction == 0) {
 				// The block needs a second object and none is chosen yet: start "with what?" targeting (if it is
 				// not already active) and keep scanning.
-				_state.automaticInteractionFlags |= kAutomaticInteractionSecondObjectStartedMask;
-				_state.interactionFlags |= kInteractionChoosingSecondObjectMask;
+				setFlag(_state.automaticInteractionFlags, kAutomaticInteractionSecondObjectStartedMask);
+				setFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 			} else {
 				// A second object is chosen: only the block for that object matches.
 				stopDispatch = _state.secondaryInteraction == secondObject;
@@ -62,7 +62,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 
 	if (stopDispatch) {
 		// Latch the stop and leave the cursor on this header so the caller runs this block.
-		_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
+		setFlag(_state.automaticInteractionFlags, kAutomaticInteractionStopMask);
 		return;
 	}
 

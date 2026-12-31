@@ -31,7 +31,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	_state.actorAnimationLoopExitFlags = 0;
 	_state.actorPathActiveFlags = 0;
 	_state.randomMoveTimer = 100;
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionScoobyWanderTurnMask);
+	clearFlag(_state.interactionFlags, kInteractionScoobyWanderTurnMask);
 
 	// Ghidra 0x00007AB0-0x00007AC5: both six-word delay arrays are immediately due at signed value -1.
 	Common::fill(_state.actorStagedAnimationDelays.begin(), _state.actorStagedAnimationDelays.end(), -1);
@@ -40,7 +40,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	// Ghidra 0x00007AC6-0x00007ADD: clear directional latches, preserve dynamic movement bits, and seed the
 	// lead actor's automatic idle-animation countdown.
 	_state.shaggyActorWalkingAnimationLatchFlags = 0;
-	_state.actorMovementFlags &= static_cast<uint8>(~kShaggyAndScoobyActorMask);
+	clearFlag(_state.actorMovementFlags, kShaggyAndScoobyActorMask);
 	_state.shaggyActorIdleAnimationTimer = 300;
 
 	// Ghidra 0x00007ADE-0x00007B0D: derive both built-in steady offsets from slot zero's signed position.
@@ -83,10 +83,10 @@ void RoomActorInitializer::initializeRoomActors() {
 		int dynamicActorIndex = actorSlot - kDynamicActorFirstSlot;
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		uint32 horizontalStep = _descriptorCatalog.readHorizontalStep(descriptorCatalogIndex);
-		activeActorFlags |= actorMask;
-		animationRestartFlags |= actorMask;
+		setFlag(activeActorFlags, actorMask);
+		setFlag(animationRestartFlags, actorMask);
 		if (flagIsSet(roomObject.flags, kRoomObjectCompactActorMask)) {
-			compactFrameFlags |= actorMask;
+			setFlag(compactFrameFlags, actorMask);
 		}
 
 		_state.roomObjectActorHorizontalSteps[dynamicActorIndex] = static_cast<int32>(horizontalStep);
@@ -115,7 +115,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	_state.actorTileUploadPendingFlags = 0;
 	_state.actorCompactConversionPendingFlags = 0;
 	if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
-		_state.actorVisibilityBlockFlags |= kScoobyActorMask;
+		setFlag(_state.actorVisibilityBlockFlags, kScoobyActorMask);
 	}
 }
 } // namespace Scooby

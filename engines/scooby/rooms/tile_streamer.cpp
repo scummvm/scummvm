@@ -73,14 +73,14 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			int crossingRemainder = static_cast<int16>(8 + _state.cameraPanStep) & 0x07;
 			if (cameraRemainder == crossingRemainder) {
 				if (_state.cameraPanStep < 0) {
-					_state.tileStreamingEdgeFlags |= kLeftEdgeMask;
+					setFlag(_state.tileStreamingEdgeFlags, kLeftEdgeMask);
 				} else {
-					_state.tileStreamingEdgeFlags |= kRightEdgeMask;
+					setFlag(_state.tileStreamingEdgeFlags, kRightEdgeMask);
 				}
 			}
 
 			if (_state.cameraX == _state.cameraPanTargetX) {
-				_state.transitionFlags &= static_cast<uint8>(~kTransitionCameraPanActiveMask);
+				clearFlag(_state.transitionFlags, kTransitionCameraPanActiveMask);
 			}
 		}
 

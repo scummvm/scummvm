@@ -47,7 +47,7 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 	}
 
 	if (_state.currentInteraction != _state.previousInteraction) {
-		_state.automaticInteractionFlags &= static_cast<uint8>(~kAutomaticInteractionDoneMask);
+		clearFlag(_state.automaticInteractionFlags, kAutomaticInteractionDoneMask);
 	}
 
 	if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionDoneMask)) {
@@ -55,14 +55,14 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 	}
 
 	_state.selectedVerb = NO_SUGGESTED_VERB;
-	_state.displayFlags |= kDisplayInteractionPendingMask;
+	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	Optional<SessionExit> requestedExit = runSelectedInteraction();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
-	_state.automaticInteractionFlags |= kAutomaticInteractionDoneMask;
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+	setFlag(_state.automaticInteractionFlags, kAutomaticInteractionDoneMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
@@ -97,7 +97,7 @@ void InteractionController::chooseRandomShaggyInteractionAnimation() {
 	int16 positionAnimationOffset = static_cast<int16>(positionIndex << 2);
 	_state.actorAnimationOffsets[kShaggyActorSlot] =
 		static_cast<int16>(positionAnimationOffset + randomAnimationOffset + 0x24);
-	_state.actorAnimationRestartFlags |= kActorZeroRestartMask;
+	setFlag(_state.actorAnimationRestartFlags, kActorZeroRestartMask);
 }
 
 bool InteractionController::updateCursorInteraction() {
@@ -123,7 +123,7 @@ bool InteractionController::updateCursorInteraction() {
 Optional<SessionExit> InteractionController::runSelectedInteraction() {
 	while (true) {
 		_state.interactionActions.reset();
-		_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptQueuedTalkMask);
+		clearFlag(_state.roomScriptFlags, kRoomScriptQueuedTalkMask);
 
 		int32 descriptorOffset = _state.activeEpisodeDescriptorOffset;
 		int interactionScriptBaseOffset =
@@ -168,12 +168,12 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 		}
 
 		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
-			_state.automaticInteractionFlags |= kAutomaticInteractionMatchedMask;
+			setFlag(_state.automaticInteractionFlags, kAutomaticInteractionMatchedMask);
 			int nestedScriptHeaderOffset = _state.roomScriptCurrentOffset;
 			_state.roomScriptEndOffset = nestedScriptHeaderOffset + _rom.readInt16(nestedScriptHeaderOffset + 6);
 			_state.roomScriptCurrentOffset =
 				nestedScriptHeaderOffset + kNestedSelectedInteractionScriptHeaderByteCount;
-			_state.automaticInteractionFlags &= static_cast<uint8>(~kAutomaticInteractionStopMask);
+			clearFlag(_state.automaticInteractionFlags, kAutomaticInteractionStopMask);
 			_actionMenu.refreshSelectedActionIcons();
 			Optional<SessionExit> executionExit = _roomScripts.invokeRoomScriptDispatchCallback(1);
 			if (executionExit.hasValue()) {
@@ -192,7 +192,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 
 			_state.automaticInteractionFlags = automaticInteractionFlags;
 			if (_state.interactionActions.count() != 0) {
-				_state.automaticInteractionFlags |= kAutomaticInteractionMatchedMask;
+				setFlag(_state.automaticInteractionFlags, kAutomaticInteractionMatchedMask);
 			}
 		}
 
@@ -200,24 +200,24 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 			bool applyInteractionToggle = false;
 			if (verb == USE) {
 				applyInteractionToggle = flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
-				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
+				clearFlag(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
 				if (!applyInteractionToggle) {
-					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
+					clearFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 				}
 			} else if (verb == GIVE) {
-				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
+				setFlag(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
 				applyInteractionToggle = flagIsClear(interactionFlags, kInteractionChoosingSecondObjectMask);
 				if (!applyInteractionToggle) {
-					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
+					clearFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 				}
 			}
 
 			if (applyInteractionToggle && flagIsClear(_state.automaticInteractionFlags, kAutomaticInteractionSecondObjectStartedMask)) {
 				if (flagIsSet(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
-					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
+					clearFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 				} else {
 					_state.secondaryInteraction = 0;
-					_state.interactionFlags |= kInteractionChoosingSecondObjectMask;
+					setFlag(_state.interactionFlags, kInteractionChoosingSecondObjectMask);
 				}
 			}
 
@@ -277,7 +277,7 @@ void InteractionController::refreshInteractionDisplay() {
 		}
 
 		if (flagIsSet(_state.interactionFlags, kInteractionRefreshMask)) {
-			_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
+			clearFlag(_state.interactionFlags, kInteractionRefreshMask);
 		} else if (flagIsClear(_state.previousDisplayFlags, kDisplayInteractionCursorMask) &&
 				   _state.roomNameTextOffset == _state.previousRoomNameTextOffset) {
 			return;
@@ -288,7 +288,7 @@ void InteractionController::refreshInteractionDisplay() {
 	}
 
 	if (flagIsSet(_state.interactionFlags, kInteractionRefreshMask)) {
-		_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
+		clearFlag(_state.interactionFlags, kInteractionRefreshMask);
 	} else if (flagIsSet(_state.previousDisplayFlags, kDisplayInteractionCursorMask) &&
 			   _state.currentInteraction == _state.previousInteraction &&
 			   _state.activeVerbIcon == _state.previousActionIcon &&
@@ -409,7 +409,7 @@ Optional<SessionExit> InteractionController::processAutomaticInteractions() {
 		}
 
 		_state.automaticInteractionFlags &= kAutomaticInteractionDoneMask;
-		roomObject.flags &= static_cast<uint8>(~kRoomObjectAutomaticCodeDueMask);
+		clearFlag(roomObject.flags, kRoomObjectAutomaticCodeDueMask);
 
 		int nestedScriptHeaderOffset = _state.roomScriptCurrentOffset;
 		_state.roomScriptEndOffset =

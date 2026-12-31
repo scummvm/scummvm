@@ -43,7 +43,7 @@ void RoomScriptCommandExecutor::scriptCommand19ShowActor(int mode) {
 		}
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
-		_state.actorPositionUpdateFlags |= actorMask;
+		setFlag(_state.actorPositionUpdateFlags, actorMask);
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
 			if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
@@ -55,7 +55,7 @@ void RoomScriptCommandExecutor::scriptCommand19ShowActor(int mode) {
 			}
 		}
 
-		_state.actorVisibilityBlockFlags &= static_cast<uint8>(~actorMask);
+		clearFlag(_state.actorVisibilityBlockFlags, actorMask);
 	}
 
 	_state.roomScriptCurrentOffset = commandOffset + 4;

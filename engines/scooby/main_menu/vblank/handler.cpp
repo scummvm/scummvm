@@ -38,14 +38,14 @@ void MainMenuVBlankHandler::handleInputVBlankTail() {
 	_input.pollControllers(_state, InputScreen::Menu);
 
 	if (_state.isButtonDown(ControllerButtons::Start)) {
-		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
+		setFlag(_state.roomScriptFlags, kRoomScriptStartPressedMask);
 	}
 
 	if (_state.auxiliaryRetraceCountdown >= 0) {
 		_state.auxiliaryRetraceCountdown--;
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayWaitingForVBlankMask);
+	clearFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 
 	if (_state.retraceCountdown >= 0) {
 		_state.retraceCountdown--;

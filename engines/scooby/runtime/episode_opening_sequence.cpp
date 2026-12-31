@@ -186,7 +186,7 @@ void EpisodeOpeningSequence::advanceVerticalPhase() {
 }
 
 void EpisodeOpeningSequence::invokeOpeningVBlank() {
-	_state.displayFlags |= kDisplayWaitingForVBlankMask;
+	setFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 	_inputVBlank.handleInputVBlankTail();
 }
 

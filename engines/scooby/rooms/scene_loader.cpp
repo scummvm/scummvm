@@ -63,7 +63,7 @@ void RoomSceneLoader::loadRoomScene() {
 	Common::copy(roomPalette.begin(), roomPalette.end(), _state.targetPalette.begin() + 32);
 
 	// Ghidra 0x0000761C-0x0000762B: every room load clears the foreground override and all palette ranges.
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionForegroundOverrideMask);
+	clearFlag(_state.interactionFlags, kInteractionForegroundOverrideMask);
 	_state.animatedPaletteRangeFlags = 0;
 
 	// Ghidra 0x0000762C-0x00007675: select the 20-byte room record with unsigned word multiplication,

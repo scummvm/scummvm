@@ -97,10 +97,10 @@ Optional<SessionExit> SessionController::resetRoomStateForReload() {
 	// display bit three, load the selected room, then set display bits two and six before restoring
 	// service.
 	_state.controllerOneInput = 0xFF;
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	_roomSceneLoader.loadRoomScene();
-	_state.displayFlags |= kDisplayObjectAnimationsMask;
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	setFlag(_state.displayFlags, kDisplayObjectAnimationsMask);
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
 	// Ghidra 0x00002164-0x00002167: MOVE #0x2000,SR re-enables interrupts after the masked load. Room
 	// loading spans many frames, so the VDP's latched vertical interrupt is always pending here and the
@@ -159,7 +159,7 @@ Optional<SessionExit> SessionController::presentRoom() {
 
 	// Ghidra 0x0000219E-0x000021AB: request the complete interaction refresh, then invoke its distinct
 	// owner.
-	_state.interactionFlags |= kInteractionRefreshMask;
+	setFlag(_state.interactionFlags, kInteractionRefreshMask);
 	_interactions.refreshInteractionDisplay();
 
 	// Ghidra 0x000021AC-0x000021AF: preserve one room VBlank before the palette transition. Host closure
@@ -170,12 +170,12 @@ Optional<SessionExit> SessionController::presentRoom() {
 
 	// Ghidra 0x000021B0-0x000021C9: g_awSharedPalette and its contiguous room half form the complete
 	// 64-color target. Gate normal room updates while FadePaletteIn services each native retrace.
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteIn(makeSpan(_state.targetPalette), _roomVBlank.beforeRetraceCallback())) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
 
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
 	// Ghidra 0x000021CA-0x0000220F: copy every current interaction/display field to its previous slot in
 	// exact order, including the second current-interaction write before the final icon and secondary
@@ -322,11 +322,11 @@ SessionExit SessionController::runGame() {
 					 _state._saveGameData.progressBytes.begin() + SaveGameData::kPasswordProgressByteCount,
 					 _state.progressStateBytes.begin());
 		_state.initialRoomId = _state._saveGameData.roomId;
-		_state.initializationFlags |= kInitGameInProgressMask;
-		_state.initializationFlags |= kInitPasswordResumeMask;
+		setFlag(_state.initializationFlags, kInitGameInProgressMask);
+		setFlag(_state.initializationFlags, kInitPasswordResumeMask);
 		_state.initialRoomPositionCoordinateOffset = 0;
 
-		_state.videoFlags &= static_cast<uint8>(~kVideoScrollBypassMask);
+		clearFlag(_state.videoFlags, kVideoScrollBypassMask);
 		_state._saveGameData.shouldLoadGameData = false;
 	} else {
 		if (!_studioLogos.run()) {
@@ -354,21 +354,21 @@ SessionExit SessionController::runGame() {
 	}
 
 	initializeRoomRuntimeState();
-	_state.displayFlags |= kDisplayInteractionPendingMask;
-	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkipMask);
+	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
+	clearFlag(_state.roomScriptFlags, kRoomScriptSkipMask);
 	Optional<SessionExit> initialScriptExit = _roomScripts.runRoomScriptCommands();
 	if (initialScriptExit.hasValue()) {
 		return initialScriptExit.value();
 	}
 
-	_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptSkipMask);
+	clearFlag(_state.roomScriptFlags, kRoomScriptSkipMask);
 	_state.advanceRoomScriptBlock(_rom);
 	Optional<SessionExit> entryScriptExit = _roomScripts.runRoomScriptCommands();
 	if (entryScriptExit.hasValue()) {
 		return entryScriptExit.value();
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	if (flagIsSet(_state.initializationFlags, kInitPasswordResumeMask)) {
 		_state.initialRoomPositionCoordinateOffset = 0;
 		_state.roomId = _state.initialRoomId;
@@ -429,7 +429,7 @@ SessionExit SessionController::runGame() {
 				return SessionExit::HostClosed;
 			}
 
-			_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+			clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 			if (!waitForRoomVerticalBlank()) {
 				return SessionExit::HostClosed;
 			}
@@ -438,7 +438,7 @@ SessionExit SessionController::runGame() {
 		}
 
 		if (_state.isButtonDown(ControllerButtons::Start) && flagIsClear(_state.transitionFlags, kTransitionShaggyAlternateModeMask)) {
-			_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+			clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 			if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 				return SessionExit::HostClosed;
 			}
@@ -453,7 +453,7 @@ SessionExit SessionController::runGame() {
 				return reloadExit.value();
 			}
 
-			_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
+			clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 			if (!waitForRoomVerticalBlank()) {
 				return SessionExit::HostClosed;
 			}

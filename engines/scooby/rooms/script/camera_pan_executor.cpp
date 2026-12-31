@@ -24,15 +24,15 @@
 namespace Scooby {
 
 void RoomScriptCameraPanExecutor::scriptAction0DLockCamera() {
-	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorCameraLockMask);
 }
 
 void RoomScriptCameraPanExecutor::scriptAction0EUnlockCamera() {
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorCameraLockMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorCameraLockMask);
 }
 
 void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
-	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorCameraLockMask);
 
 	_state.cameraX &= 0xFFFE;
 	int16 alignedNextTileX = static_cast<int16>((_state.cameraX + 8) & 0xFFF8);
@@ -46,7 +46,7 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 							   : static_cast<int16>(8);
 
 	_state.cameraPanTargetX = cameraTargetX;
-	_state.transitionFlags |= kTransitionCameraPanActiveMask;
+	setFlag(_state.transitionFlags, kTransitionCameraPanActiveMask);
 	do {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {
@@ -58,7 +58,7 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 }
 
 void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
-	_state.roomBehaviorFlags |= kRoomBehaviorCameraLockMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorCameraLockMask);
 
 	_state.cameraX &= 0xFFFE;
 	if (_state.cameraX == 0) {
@@ -70,7 +70,7 @@ void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
 							   ? static_cast<int16>(-2)
 							   : static_cast<int16>(-8);
 
-	_state.transitionFlags |= kTransitionCameraPanActiveMask;
+	setFlag(_state.transitionFlags, kTransitionCameraPanActiveMask);
 	do {
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {

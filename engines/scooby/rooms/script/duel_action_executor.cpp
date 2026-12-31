@@ -50,8 +50,8 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	// knockback, cooldown, health, and target-facing value. Prior snapshots and the cached turn step retain
 	// their Work RAM contents because this range does not clear them.
 	_state.duelStateFlags = kDuelActiveMask;
-	_state.roomBehaviorFlags |= kRoomBehaviorSuspendShaggyMovementMask;
-	_state.interactionFlags |= kInteractionForegroundOverrideMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
+	setFlag(_state.interactionFlags, kInteractionForegroundOverrideMask);
 	_state.actorPositionIndices[kDuelFirstActorSlot] = 0;
 	Common::fill(_duelMomentum.begin(), _duelMomentum.end(), 0);
 	Common::fill(_duelKnockback.begin(), _duelKnockback.end(), 0);
@@ -70,9 +70,9 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	// graphics-ready back edge. The original loop has no explicit retrace call but relies on asynchronous
 	// room VBlank publication, so service one callback and clocked host frame before each continuation.
 	_state.actorAnimationDescriptorOffsets[kDuelFirstActorSlot] = kDuelFirstActorDescriptorOffset;
-	_state.actorCompactFrameFlags &= static_cast<uint8>(~kShaggyActorMask);
+	clearFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
 	_state.actorAnimationOffsets[kDuelFirstActorSlot] = 2;
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 	_state.actorAnimationDelays[kDuelFirstActorSlot] = -1;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -180,7 +180,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 				_duelKnockback[kDuelSecondActor]--;
 			}
 		} else {
-			_state.duelStateFlags &= static_cast<uint8>(~kDuelSecondActorKnockbackMask);
+			clearFlag(_state.duelStateFlags, kDuelSecondActorKnockbackMask);
 		}
 
 		if (_duelKnockback[kDuelFirstActor] != 0) {
@@ -190,7 +190,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 				_duelKnockback[kDuelFirstActor]--;
 			}
 		} else {
-			_state.duelStateFlags &= static_cast<uint8>(~kDuelFirstActorKnockbackMask);
+			clearFlag(_state.duelStateFlags, kDuelFirstActorKnockbackMask);
 		}
 
 		// Ghidra 0x000034AE-0x00003561: accelerate the second actor whenever its cooldown permits;
@@ -288,7 +288,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 				}
 
 				_state.actorAnimationOffsets[kDuelFirstActorSlot] = candidateFacing;
-				_state.actorAnimationRestartFlags |= kShaggyActorMask;
+				setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 			}
 		}
 
@@ -366,7 +366,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 					_duelPreviousYCoordinates[kDuelFirstActor]);
 				_state.actorAnimationOffsets[kDuelFirstActorSlot] = _duelPreviousFacings[kDuelFirstActor];
 				_state.actorAnimationDelays[kDuelFirstActorSlot] = -1;
-				_state.actorAnimationRestartFlags |= kShaggyActorMask;
+				setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 			}
 
 			if ((_duelCollisionFlags & 0x02) != 0) {
@@ -423,11 +423,11 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	stopAudioPlayback(0x7B);
 	gemsStartSong(0x71);
 	_state.actorPositionIndices[kDuelFirstActorSlot] = savedFirstActorPositionIndex;
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionForegroundOverrideMask);
+	clearFlag(_state.interactionFlags, kInteractionForegroundOverrideMask);
 	_state.actorAnimationDescriptorOffsets[kDuelFirstActorSlot] = 0x32700;
-	_state.actorCompactFrameFlags |= kShaggyActorMask;
-	_state.duelStateFlags &= static_cast<uint8>(~kDuelActiveMask);
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorSuspendShaggyMovementMask);
+	setFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
+	clearFlag(_state.duelStateFlags, kDuelActiveMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
 }
 
 void DuelRoomScriptActionExecutor::initializeDuelPresentation() {
@@ -646,7 +646,7 @@ int16 DuelRoomScriptActionExecutor::computeDuelRelativeDirection() {
 void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 	// Ghidra 0x00003AF0-0x00003B13: arm both impact groups, issue collision sound 0x72, and resolve
 	// the relative and opposite directions used by both damage calculations.
-	_state.duelStateFlags |= kDuelFirstActorKnockedBackMask | kDuelSecondActorKnockedBackMask;
+	setFlag(_state.duelStateFlags, kDuelFirstActorKnockedBackMask | kDuelSecondActorKnockedBackMask);
 	gemsStartSong(0x72);
 	int16 relativeDirection = computeDuelRelativeDirection();
 	int16 oppositeDirection = kOppositeDuelFacingDirections[static_cast<size_t>(relativeDirection)];
@@ -694,7 +694,7 @@ void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 	_duelMomentum[kDuelSecondActor] = 0;
 	_duelMomentumCooldowns[kDuelSecondActor] = 8;
 	_duelKnockbackCooldowns[kDuelSecondActor] = 8;
-	_state.duelStateFlags |= _random.advanceDuelImpactFlagChoice() ? kDuelSecondActorSpinLeftMask : kDuelSecondActorSpinRightMask;
+	setFlag(_state.duelStateFlags, _random.advanceDuelImpactFlagChoice() ? kDuelSecondActorSpinLeftMask : kDuelSecondActorSpinRightMask);
 
 	// Ghidra 0x00003BEA-0x00003C61: publish the relative second-actor direction, convert it to the
 	// first direction, then preserve the cleared-momentum copy, clamp, cooldown, and random-flag order.
@@ -709,7 +709,7 @@ void DuelRoomScriptActionExecutor::resolveDuelActorCollision() {
 	_duelMomentum[kDuelFirstActor] = 0;
 	_duelMomentumCooldowns[kDuelFirstActor] = 8;
 	_duelKnockbackCooldowns[kDuelFirstActor] = 8;
-	_state.duelStateFlags |= _random.advanceDuelImpactFlagChoice() ? kDuelFirstActorSpinLeftMask : kDuelFirstActorSpinRightMask;
+	setFlag(_state.duelStateFlags, _random.advanceDuelImpactFlagChoice() ? kDuelFirstActorSpinLeftMask : kDuelFirstActorSpinRightMask);
 	_state.actorPositionIndices[kDuelFirstActorSlot] = firstActorDirection;
 
 	// Ghidra 0x00003C62-0x00003C6F: the final opposite-table read restores only D0 to the relative
@@ -723,7 +723,7 @@ void DuelRoomScriptActionExecutor::resolveDuelFirstActorImpact() {
 	// Ghidra 0x00003C7A-0x00003C97: consume an armed first-impact group by charging its prior knockback.
 	if (flagIsSet(_state.duelStateFlags, kDuelFirstActorKnockedBackMask)) {
 		_duelHealth[kDuelFirstActor] -= _duelKnockback[kDuelFirstActor];
-		_state.duelStateFlags &= static_cast<uint8>(~kDuelFirstActorKnockedBackMask);
+		clearFlag(_state.duelStateFlags, kDuelFirstActorKnockedBackMask);
 	}
 
 	// Ghidra 0x00003C98-0x00003CB9: transfer current momentum without a clamp, then arm both cooldowns.
@@ -733,7 +733,7 @@ void DuelRoomScriptActionExecutor::resolveDuelFirstActorImpact() {
 	_duelKnockbackCooldowns[kDuelFirstActor] = 8;
 
 	// Ghidra 0x00003CBA-0x00003CE5: advance shared random state and select one first-impact direction bit.
-	_state.duelStateFlags |= _random.advanceDuelImpactFlagChoice() ? kDuelFirstActorSpinLeftMask : kDuelFirstActorSpinRightMask;
+	setFlag(_state.duelStateFlags, _random.advanceDuelImpactFlagChoice() ? kDuelFirstActorSpinLeftMask : kDuelFirstActorSpinRightMask);
 
 	// Ghidra 0x00003CE6-0x00003CFD: publish the opposite of the first actor's current authored facing.
 	_state.actorPositionIndices[kDuelFirstActorSlot] =
@@ -747,7 +747,7 @@ void DuelRoomScriptActionExecutor::resolveDuelSecondActorImpact() {
 	// Ghidra 0x00003D08-0x00003D25: consume an armed second-impact group by charging its prior knockback.
 	if (flagIsSet(_state.duelStateFlags, kDuelSecondActorKnockedBackMask)) {
 		_duelHealth[kDuelSecondActor] -= _duelKnockback[kDuelSecondActor];
-		_state.duelStateFlags &= static_cast<uint8>(~kDuelSecondActorKnockedBackMask);
+		clearFlag(_state.duelStateFlags, kDuelSecondActorKnockedBackMask);
 	}
 
 	// Ghidra 0x00003D26-0x00003D47: transfer current momentum without a clamp, then arm both cooldowns.
@@ -757,7 +757,7 @@ void DuelRoomScriptActionExecutor::resolveDuelSecondActorImpact() {
 	_duelKnockbackCooldowns[kDuelSecondActor] = 8;
 
 	// Ghidra 0x00003D48-0x00003D73: advance shared random state and select one second-impact direction bit.
-	_state.duelStateFlags |= _random.advanceDuelImpactFlagChoice() ? kDuelSecondActorSpinLeftMask : kDuelSecondActorSpinRightMask;
+	setFlag(_state.duelStateFlags, _random.advanceDuelImpactFlagChoice() ? kDuelSecondActorSpinLeftMask : kDuelSecondActorSpinRightMask);
 
 	// Ghidra 0x00003D74-0x00003D85: publish the opposite of the second actor's current authored facing.
 	_state.actorPositionIndices[kDuelSecondActorSlot] =

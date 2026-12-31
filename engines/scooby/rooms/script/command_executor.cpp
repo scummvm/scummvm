@@ -218,7 +218,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 		case 1:
 			// Shaggy
 			_state.actorAnimationOffsets[kShaggyActorSlot] = animationOffset;
-			_state.actorAnimationRestartFlags |= kShaggyActorMask;
+			setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 			while (true) {
 				_actorAnimator.updateActorAnimationFrames();
 				if (flagIsClear(_state.actorAnimationRestartFlags, kShaggyActorMask)) {
@@ -234,7 +234,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 		case 2:
 			// Scooby
 			_state.actorAnimationOffsets[kScoobyActorSlot] = animationOffset;
-			_state.actorAnimationRestartFlags |= kScoobyActorMask;
+			setFlag(_state.actorAnimationRestartFlags, kScoobyActorMask);
 			while (true) {
 				_actorAnimator.updateActorAnimationFrames();
 				if (flagIsClear(_state.actorAnimationRestartFlags, kScoobyActorMask)) {
@@ -254,7 +254,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 				uint8 actorMask = static_cast<uint8>(1 << (actorSlot & 0x07));
 				_state.actorAnimationOffsets[actorSlot] = animationOffset;
 				_state.actorAnimationDelays[actorSlot] = -1;
-				_state.actorAnimationRestartFlags |= actorMask;
+				setFlag(_state.actorAnimationRestartFlags, actorMask);
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
 					if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
@@ -283,7 +283,7 @@ void RoomScriptCommandExecutor::scriptCommand07RefreshObject(int mode) {
 		uint16 objectId = _rom.readUInt16(commandOffset + 2);
 		RoomObject &roomObject = _state.roomObjects[objectId - 3];
 		if (roomObject.roomId == _state.roomId) {
-			roomObject.flags |= kRoomObjectPatchPendingMask;
+			setFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 		}
 		else if (roomObject.roomId == 1) {
 			uint16 inventoryCount = static_cast<uint16>(_state.inventoryObjectIndices.size());
@@ -360,7 +360,7 @@ void RoomScriptCommandExecutor::scriptCommand11ChangeRoom(int mode) {
 		_state.actorPositionIndices[kShaggyActorSlot] = _rom.readInt16(commandOffset + 6);
 
 		uint8 displayFlags = _state.displayFlags;
-		_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+		clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 		bool fadeCompleted = _presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback());
 		_state.displayFlags = displayFlags;
 		if (!fadeCompleted) {
@@ -395,7 +395,7 @@ void RoomScriptCommandExecutor::scriptCommand13Jump(int mode) {
 	int commandOffset = _state.roomScriptCurrentOffset;
 
 	if (mode == 0 && flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionScanMask)) {
-		_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
+		setFlag(_state.automaticInteractionFlags, kAutomaticInteractionStopMask);
 		return;
 	}
 

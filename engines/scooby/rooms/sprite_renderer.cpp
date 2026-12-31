@@ -85,9 +85,9 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 		Common::Array<uint8> &actorTileData = _state.actorTileData[static_cast<size_t>(actor)];
 		_scene.loadTilesAt(makeSpan(actorTileData).subspan(0, transferByteCount),
 						   kActorTileDestinationIndices[static_cast<size_t>(actor)]);
-		pendingFlags &= static_cast<uint8>(~actorMask);
-		_state.actorFramePublicationLatchFlags &= static_cast<uint8>(~actorMask);
-		readyFlags |= actorMask;
+		clearFlag(pendingFlags, actorMask);
+		clearFlag(_state.actorFramePublicationLatchFlags, actorMask);
+		setFlag(readyFlags, actorMask);
 		break;
 	}
 
@@ -169,14 +169,14 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 		// Ghidra 0x0000ACCA-0x0000AD13: consume the selected candidate, retain prior sprite state until
 		// replacement graphics are ready, mark appended actors, and delegate their complete expansion.
 		uint8 selectedActorMask = static_cast<uint8>(1 << selectedActor);
-		actorSpriteBuildCandidateFlags &= static_cast<uint8>(~selectedActorMask);
+		clearFlag(actorSpriteBuildCandidateFlags, selectedActorMask);
 		if (flagIsClear(previousActorSpritePresenceFlags, selectedActorMask)) {
 			if (flagIsClear(_state.actorGraphicsReadyFlags, selectedActorMask)) {
 				continue;
 			}
 		}
 
-		_state.actorSpritePresenceFlags |= selectedActorMask;
+		setFlag(_state.actorSpritePresenceFlags, selectedActorMask);
 		appendRoomActorSprites(sprites, selectedActor);
 	}
 
@@ -346,7 +346,7 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 	if (flagIsClear(_state.actorFramePublicationLatchFlags, actorMask)) {
 		if (flagIsClear(_state.actorCompactConversionPendingFlags, actorMask)) {
 			if (flagIsClear(_state.actorTileUploadPendingFlags, actorMask)) {
-				_state.actorFramePublicationLatchFlags |= actorMask;
+				setFlag(_state.actorFramePublicationLatchFlags, actorMask);
 				_state.actorCurrentFrameDataOffsets[static_cast<size_t>(actor)] =
 					_state.actorPendingFrameDataOffsets[static_cast<size_t>(actor)];
 				_state.actorPreviousHorizontalScales[static_cast<size_t>(actor)] =

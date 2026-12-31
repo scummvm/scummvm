@@ -51,7 +51,7 @@ void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction15() {
 	_state.transitionActorIndex = static_cast<uint16>(transitionActor);
 
 	// Ghidra 0x00004356-0x00004363: enable paired transition processing and discard all prior readiness.
-	_state.roomBehaviorFlags |= kRoomBehaviorPairedActorMask;
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask);
 	_state.actorTransitionFrameReadyFlags = 0;
 
 	// Ghidra 0x00004364-0x00004369: replace WaitForVerticalBlank's hardware handshake with one installed room
@@ -63,6 +63,6 @@ void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction15() {
 
 void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction16() {
 	// Ghidra 0x0000436A-0x00004373: clear only room-behavior bit three and return.
-	_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorPairedActorMask);
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask);
 }
 } // namespace Scooby

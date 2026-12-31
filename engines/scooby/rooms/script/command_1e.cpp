@@ -39,7 +39,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 			_state.actorAnimationOffsets[kShaggyActorSlot] =
 				resolveShaggyTurnAnimation(previousPositionIndex, nextPositionIndex);
 
-			_state.actorAnimationRestartFlags |= kShaggyActorMask;
+			setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 			if (static_cast<int16>(selector) < 0) {
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
@@ -60,7 +60,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 					previousPositionIndex, nextPositionIndex);
 
 			if (static_cast<int16>(selector) < 0) {
-				_state.actorAnimationRestartFlags |= kScoobyActorMask;
+				setFlag(_state.actorAnimationRestartFlags, kScoobyActorMask);
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
 					if (flagIsSet(_state.actorAnimationHoldFlags, kScoobyActorMask)) {

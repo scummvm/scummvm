@@ -39,7 +39,7 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 
 	// set progress bit one, then preserve Action0C's direct branch to the
 	// separate Action1D owner instead of showing the Action05 scared close-up.
-	_state.progressStateBytes[0] |= kProgressInterfaceHiddenMask;
+	setFlag(_state.progressStateBytes[0], kProgressInterfaceHiddenMask);
 	if (_rom.readUInt16(_state.roomScriptCurrentOffset + static_cast<int>(sizeof(uint16))) ==
 		kShortcutAction) {
 		_roomInterfaceTransitions.executeRoomScriptAction1D();
@@ -52,7 +52,7 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 		}
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return;
 	}
@@ -156,24 +156,24 @@ void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggySc
 
 	_tileStreamer.drawRoomViewport();
 
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
 	_actorAnimator.updateActorAnimationFrames();
-	_state.interactionFlags |= kInteractionRefreshMask;
+	setFlag(_state.interactionFlags, kInteractionRefreshMask);
 	_interactions.refreshInteractionDisplay();
 
 	if (!waitForFrames(5)) {
 		return;
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_waitForRoomVerticalBlank()) {
 		return;
 	}
 
 	_scene.replacePaletteRange(makeSpan(_state.targetPalette), 0);
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
 	_roomInterfaceTransitions.executeRoomScriptAction1D();
 }

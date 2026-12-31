@@ -22,8 +22,9 @@
 #ifndef SCOOBY_FLAG_UTILS_H
 #define SCOOBY_FLAG_UTILS_H
 
-// Readable bit-flag tests. flagIsSet is true when any bit of bitMask is set in flags; flagIsClear is true when
-// none of them are. Use an explicit comparison when every bit of a multi-bit mask must be set.
+// Readable bit-flag helpers. flagIsSet is true when any bit of bitMask is set in flags; flagIsClear is true when
+// none of them are. Use an explicit comparison when every bit of a multi-bit mask must be set. setFlag and
+// clearFlag set or clear every bit of bitMask in flags, leaving the other bits unchanged.
 
 namespace Scooby {
 
@@ -35,6 +36,16 @@ inline bool flagIsSet(Flags flags, Mask bitMask) {
 template<typename Flags, typename Mask>
 inline bool flagIsClear(Flags flags, Mask bitMask) {
 	return (flags & bitMask) == 0;
+}
+
+template<typename Flags, typename Mask>
+inline void setFlag(Flags &flags, Mask bitMask) {
+	flags = static_cast<Flags>(flags | bitMask);
+}
+
+template<typename Flags, typename Mask>
+inline void clearFlag(Flags &flags, Mask bitMask) {
+	flags = static_cast<Flags>(flags & ~bitMask);
 }
 } // namespace Scooby
 

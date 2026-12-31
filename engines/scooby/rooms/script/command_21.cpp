@@ -50,8 +50,8 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand21(int mode) {
 		_state.actorPathRecordOffsets[static_cast<size_t>(actorSlot)] = 0;
 
 		uint8 actorMask = static_cast<uint8>(1 << (actorSlot & 0x07));
-		_state.actorAnimationLoopExitFlags &= static_cast<uint8>(~actorMask);
-		_state.actorPathActiveFlags |= actorMask;
+		clearFlag(_state.actorAnimationLoopExitFlags, actorMask);
+		setFlag(_state.actorPathActiveFlags, actorMask);
 	}
 
 	_state.roomScriptCurrentOffset = commandOffset + 8 + _rom.readInt16(commandOffset + 2);

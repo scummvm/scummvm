@@ -96,7 +96,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 	// and set only interaction bit two before waiting for any existing transition.
 	_dialogue.drawDialogueText(DialogueTextSource(Common::String()));
 	_state.interactionStripColumn = -1;
-	_state.interactionFlags |= kInteractionMenuActiveMask;
+	setFlag(_state.interactionFlags, kInteractionMenuActiveMask);
 
 	while (_state.roomInterfaceTransitionCountdown >= 0) {
 		if (!waitForRoomRetrace()) {
@@ -104,7 +104,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		}
 	}
 
-	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
+	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	bool savedBlockOnRight = flagIsClear(_state.displayFlags, kDisplayInventoryShownMask);
 	int interfaceStartColumn = savedBlockOnRight ? kInterfaceBlockColumnCount : 0;
 
@@ -186,7 +186,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		MouseInput::Mode previousMouseMode = mouse.mode();
 		mouse.setMode(MouseInput::Mode::Handled);
 		while (true) {
-			_state.displayFlags |= kDisplayWaitingForVBlankMask;
+			setFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 			_actorAnimator.updateActorAnimationFrames();
 
 			// Managed-only mouse support: hovering an entry selects it; clicking it chooses it like B.
@@ -275,15 +275,15 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		publishBinaryMaskTiles(6, 1, _state.interfaceTileAttributes);
 		_dialogue.drawDialogueText(DialogueTextSource(selectedAction.labelTextOffset));
 		_interactions.chooseRandomShaggyInteractionAnimation();
-		_state.interactionFlags |= kInteractionTalkingAnimationMask;
+		setFlag(_state.interactionFlags, kInteractionTalkingAnimationMask);
 		Optional<SessionExit> dismissalExit = _dialogue.waitForDialogueDismissal();
 		if (dismissalExit.hasValue()) {
 			return dismissalExit;
 		}
 
-		_state.interactionFlags &= static_cast<uint8>(~kInteractionTalkingAnimationMask);
+		clearFlag(_state.interactionFlags, kInteractionTalkingAnimationMask);
 		_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
-		_state.actorAnimationRestartFlags |= kShaggyActorMask;
+		setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 
 		_state.selectedInteractionActionStateValue = selectedAction.roomObjectStateValue;
 		_state.roomScriptCurrentOffset = selectedAction.scriptStartOffset;
@@ -333,7 +333,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		}
 
 		if (flagIsSet(_state.roomScriptFlags, kRoomScriptUnwindActionMenuMask)) {
-			_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptUnwindActionMenuMask);
+			clearFlag(_state.roomScriptFlags, kRoomScriptUnwindActionMenuMask);
 			parentFrames.clear();
 			break;
 		}
@@ -355,7 +355,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 						   static_cast<uint16>(_state.interfaceTileAttributes &
 											   kInterfacePaletteClearMask));
 
-	_state.interactionFlags &= static_cast<uint8>(~kInteractionMenuActiveMask);
+	clearFlag(_state.interactionFlags, kInteractionMenuActiveMask);
 	if (!waitForRoomRetrace()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}

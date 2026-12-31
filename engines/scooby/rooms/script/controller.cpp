@@ -121,7 +121,7 @@ Optional<SessionExit> RoomScriptController::runRoomExitScript() {
 	_state.roomScriptEndOffset = _state.roomScriptCurrentOffset + scriptLength;
 
 	// Ghidra 0x00002258-0x00002263: force display bit seven during the complete execution-mode script.
-	_state.displayFlags |= kDisplayInteractionPendingMask;
+	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		// Original non-returning targets never reach native restoration; hand their managed exit outward.
@@ -156,7 +156,7 @@ Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
 
 	// Ghidra 0x000022B6-0x000022C1: force display bit seven and invoke the execution-mode dispatcher even
 	// for an empty script window. Managed non-returning handovers leave before the native restoration path.
-	_state.displayFlags |= kDisplayInteractionPendingMask;
+	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		return requestedExit;

@@ -38,8 +38,8 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 		uint16 commandFlags = _rom.readUInt16(commandOffset + 2);
 
 		if ((commandFlags & 0x1000) != 0) {
-			_state.actorAnimationHoldFlags |= kShaggyActorMask;
-			_state.interactionFlags |= kInteractionTalkingAnimationMask;
+			setFlag(_state.actorAnimationHoldFlags, kShaggyActorMask);
+			setFlag(_state.interactionFlags, kInteractionTalkingAnimationMask);
 		}
 
 		int16 previousPositionIndex = 0;
@@ -69,7 +69,7 @@ void RoomScriptCommandExecutor::scriptCommand10Dialog(int mode) {
 			return;
 		}
 
-		_state.interactionFlags &= static_cast<uint8>(~kInteractionTalkingAnimationMask);
+		clearFlag(_state.interactionFlags, kInteractionTalkingAnimationMask);
 		_state.interfaceTileAttributes = savedTileAttributes;
 		generateDialogueMaskTiles(0x0F);
 
@@ -96,7 +96,7 @@ bool RoomScriptCommandExecutor::playShaggyActorTurnAnimation(int16 previousPosit
 																  int16 nextPositionIndex) {
 	_state.actorAnimationOffsets[kShaggyActorSlot] =
 		resolveShaggyTurnAnimation(previousPositionIndex, nextPositionIndex);
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -121,7 +121,7 @@ bool RoomScriptCommandExecutor::playShaggyActorTurnAnimation(int16 previousPosit
 	}
 
 	_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
-	_state.actorAnimationRestartFlags |= kShaggyActorMask;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
 	return true;
 }
 } // namespace Scooby

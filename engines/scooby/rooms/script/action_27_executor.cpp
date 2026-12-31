@@ -31,7 +31,7 @@ namespace Scooby {
 void RoomScriptAction27Executor::executeRoomScriptAction27() {
 	// Ghidra 0x00003F58-0x00003F79: enter forced staged-actor selection, retain the signed horizontal
 	// step in D1 across input-loop iterations, seed no-input state, and clear inactive path slot two.
-	_state.transitionFlags |= kTransitionHighestActorFirstMask;
+	setFlag(_state.transitionFlags, kTransitionHighestActorFirstMask);
 	int16 horizontalStep = 0;
 	_state.controllerOneInput = 0xFF;
 	if ((_state.actorPathActiveFlags & 0x04) == 0) {
@@ -161,14 +161,14 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 
 	// Ghidra 0x000040BA-0x000040DF: leave forced actor selection, suppress the complete room-update
 	// block during FadePaletteOut, restore it afterward, reveal the companion on both outcomes, and return.
-	_state.transitionFlags &= static_cast<uint8>(~kTransitionHighestActorFirstMask);
-	_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+	clearFlag(_state.transitionFlags, kTransitionHighestActorFirstMask);
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {
 		_requestSessionExit(SessionExit::HostClosed);
 		return;
 	}
 
-	_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	_state.actorVisibilityBlockFlags &= 0xFB;
 }
 

@@ -49,7 +49,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 	// continues with controller polling, script latching, and countdown service.
 	if (flagIsSet(_state.displayFlags, kDisplayRoomUpdateEnabledMask)) {
 		// Ghidra 0x0000A684-0x0000A697: close the gate during palette, prompt, and sprite publication.
-		_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
+		clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 		rotateAnimatedPaletteRanges();
 		commitPendingActionPromptDuringVBlank();
 		_sprites.refreshRoomSprites();
@@ -66,14 +66,14 @@ void RoomVBlankHandler::handleRoomVBlank() {
 		// Ghidra 0x0000A6B0-0x0000A6BF: update room actors and interface state, reopen the gate, and
 		// replace the final interrupt-mask restoration with ordinary managed callback return semantics.
 		_roomActorUpdater.updateRoomActorsAndInterface();
-		_state.displayFlags |= kDisplayRoomUpdateEnabledMask;
+		setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	}
 
 	// Ghidra 0x0000A6C0-0x0000A6D7: sample active-low controls and latch room-script bit zero only
 	// while Start is held; the released branch leaves every script flag unchanged.
 	_input.pollControllers(_state, InputScreen::Room);
 	if (_state.isButtonDown(ControllerButtons::Start)) {
-		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
+		setFlag(_state.roomScriptFlags, kRoomScriptStartPressedMask);
 	}
 
 	// Ghidra 0x0000A6D8-0x0000A6E9: decrement a nonnegative signed byte through -1; preserve a
@@ -83,7 +83,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 	}
 
 	// Ghidra 0x0000A6EA-0x0000A6F1: release every WaitForVerticalBlank caller on this retrace.
-	_state.displayFlags &= static_cast<uint8>(~kDisplayWaitingForVBlankMask);
+	clearFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 
 	// Ghidra 0x0000A6F2-0x0000A703: decrement a nonnegative signed word through -1, preserve a
 	// previously negative countdown unchanged, and return.
@@ -222,7 +222,7 @@ void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 
 	// Ghidra 0x00005CAE-0x00005CB5: clear the pending latch and retain the deliberate fallthrough into the
 	// separately recovered 0x00005CB6 prompt-tile publication body.
-	_state.displayFlags &= static_cast<uint8>(~kDisplayActionPromptPendingMask);
+	clearFlag(_state.displayFlags, kDisplayActionPromptPendingMask);
 	_actionMenu.commitActionPromptTiles();
 }
 
@@ -293,9 +293,9 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 		if (roomObject.animationCountdown >= 0) {
 			roomObject.animationCountdown--;
 			if (roomObject.animationCountdown < 0) {
-				roomObject.flags |= kRoomObjectAutomaticCodeDueMask;
+				setFlag(roomObject.flags, kRoomObjectAutomaticCodeDueMask);
 			} else {
-				roomObject.flags &= static_cast<uint8>(~kRoomObjectAutomaticCodeDueMask);
+				clearFlag(roomObject.flags, kRoomObjectAutomaticCodeDueMask);
 			}
 		}
 
@@ -331,7 +331,7 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 		}
 
 		// Ghidra 0x00007C70-0x00007C75: every eligible call clears the pending bit after publication.
-		roomObject.flags &= static_cast<uint8>(~kRoomObjectPatchPendingMask);
+		clearFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 	}
 
 	// Ghidra 0x00007C76-0x00007C80: advance by one 0x1A-byte record through the inclusive DBF bound and return.
