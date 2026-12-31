@@ -175,28 +175,6 @@ int16 PreGob::checkInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButton
 	return _vm->_util->checkKey();
 }
 
-int16 PreGob::waitInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons) {
-	bool finished = false;
-
-	int16 key = 0;
-	while (!_vm->shouldQuit() && !finished) {
-		endFrame(true);
-
-		key = checkInput(mouseX, mouseY, mouseButtons);
-
-		finished = (mouseButtons != kMouseButtonsNone) || (key != 0);
-	}
-
-	return key;
-}
-
-int16 PreGob::waitInput() {
-	int16 mouseX, mouseY;
-	MouseButtons mouseButtons;
-
-	return waitInput(mouseX, mouseY, mouseButtons);
-}
-
 bool PreGob::hasInput() {
 	int16 mouseX, mouseY;
 	MouseButtons mouseButtons;
