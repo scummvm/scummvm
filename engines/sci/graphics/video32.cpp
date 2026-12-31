@@ -576,7 +576,7 @@ VMDPlayer::VMDPlayer(EventManager *eventMan, SegManager *segMan) :
 	_plane(nullptr),
 	_screenItem(nullptr),
 	_bitmapId(NULL_REG),
-	_planeIsOwned(true),
+	_planeIsOwnedByScript(false),
 	_priority(0),
 	_doublePixels(false),
 	_stretchVertical(false),
@@ -736,7 +736,7 @@ VMDPlayer::IOStatus VMDPlayer::close() {
 	_isInitialized = false;
 	_ignorePalettes = false;
 	_lastYieldedFrameNo = 0;
-	_planeIsOwned = true;
+	_planeIsOwnedByScript = false;
 	_priority = 0;
 	_drawRect = Common::Rect();
 	_blobs.clear();
@@ -811,7 +811,7 @@ VMDPlayer::EventFlags VMDPlayer::playUntilEvent(const EventFlags flags, const ui
 			g_sci->_gfxCursor32->hide();
 		}
 
-		if (!_blackoutRect.isEmpty() && _planeIsOwned) {
+		if (!_blackoutRect.isEmpty() && !_planeIsOwnedByScript) {
 			_blackoutPlane = new Plane(_blackoutRect);
 			if (getSciVersion() == SCI_VERSION_2_1_MIDDLE) {
 				// Adjust blackout plane priority if video priority was
@@ -915,7 +915,7 @@ void VMDPlayer::initOverlay() {
 	// submission of occluded screen items (e.g. leaving the lava room sphere in
 	// the volcano in Lighthouse, the pic after the video finishes playing will
 	// be rendered with the wrong palette)
-	if (isNormallyComposited() && _planeIsOwned) {
+	if (isNormallyComposited() && !_planeIsOwnedByScript) {
 		_plane = new Plane(_planeRect, kPlanePicColored);
 		if (_priority) {
 			_plane->_priority = _priority;
@@ -1013,7 +1013,7 @@ void VMDPlayer::submitPalette(const uint8 rawPalette[256 * 3]) const {
 }
 
 void VMDPlayer::closeOverlay() {
-	if (isNormallyComposited() && _planeIsOwned && _plane != nullptr) {
+	if (isNormallyComposited() && !_planeIsOwnedByScript && _plane != nullptr) {
 		g_sci->_gfxFrameout->deletePlane(*_plane);
 		_plane = nullptr;
 	}
@@ -1056,7 +1056,7 @@ void VMDPlayer::initComposited() {
 	assert(decoder);
 	decoder->setSurfaceMemory(vmdBitmap.getPixels(), vmdBitmap.getWidth(), vmdBitmap.getHeight(), 1);
 
-	if (_planeIsOwned) {
+	if (!_planeIsOwnedByScript) {
 		_plane = new Plane(_planeRect, kPlanePicColored);
 		if (_priority) {
 			_plane->_priority = _priority;
@@ -1098,7 +1098,7 @@ void VMDPlayer::closeComposited() {
 		_bitmapId = NULL_REG;
 	}
 
-	if (!_planeIsOwned) {
+	if (_planeIsOwnedByScript) {
 		if (_screenItem != nullptr) {
 			g_sci->_gfxFrameout->deleteScreenItem(*_screenItem);
 			_screenItem = nullptr;
@@ -1183,7 +1183,7 @@ void VMDPlayer::setPlane(const int16 priority, const reg_t planeId) {
 	if (planeId != NULL_REG) {
 		_plane = g_sci->_gfxFrameout->getPlanes().findByObject(planeId);
 		assert(_plane != nullptr);
-		_planeIsOwned = false;
+		_planeIsOwnedByScript = true;
 	}
 }
 
