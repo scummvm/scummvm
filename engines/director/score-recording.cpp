@@ -298,7 +298,7 @@ void Score::setSpriteBehaviors(int channelId, const Common::Array<BehaviorElemen
 
 	_playFromCache = true;
 	const SpriteInfo &span = _currentFrame->_sprites[channelId]->_spriteInfo;
-	for (int i = MAX(span.startFrame, 1); i <= span.endFrame && i <= (int)_scoreCache.size(); i++) {
+	for (int i = MAX<int>(span.startFrame, 1); i <= span.endFrame && i <= (int)_scoreCache.size(); i++) {
 		if (channelId < (int)_scoreCache[i - 1]->_sprites.size())
 			_scoreCache[i - 1]->_sprites[channelId]->_behaviors = behaviors;
 	}

@@ -812,7 +812,7 @@ public:
 		const int type = _in->readSint32BE();
 		switch (type) {
 		case kValueInt:
-			return Datum(_in->readSint32BE());
+			return Datum((int)_in->readSint32BE());
 		case kValueFloat:
 			return Datum((double)_in->readFloatBE());
 		case kValueSymbol: {
@@ -970,9 +970,9 @@ void AssetXtraCastMember::readProps() {
 		if (stream.readUint32BE() != kSWAMark)
 			return;
 		const uint32 length = stream.readUint32BE();
-		_props["volume"] = Datum(stream.readSint32BE());
-		_props["preLoadTime"] = Datum(stream.readSint32BE());
-		_props["soundChannel"] = Datum(stream.readSint32BE());
+		_props["volume"] = Datum((int)stream.readSint32BE());
+		_props["preLoadTime"] = Datum((int)stream.readSint32BE());
+		_props["soundChannel"] = Datum((int)stream.readSint32BE());
 		_props["URL"] = Datum(values.readString(length));
 	} else if (_asset->props == realMediaProps) {
 		const uint version = stream.readUint32LE();
@@ -1043,7 +1043,7 @@ void AssetXtraCastMember::readProps() {
 					value = getDefault(prop);
 				break;
 			default:
-				value = Datum(stream.readSint32BE());
+				value = Datum((int)stream.readSint32BE());
 				break;
 			}
 			// Older versions have less properties

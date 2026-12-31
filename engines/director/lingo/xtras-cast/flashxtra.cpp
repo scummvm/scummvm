@@ -394,9 +394,9 @@ void m_flashGetFlashProperty(int nargs) {
 		else if (name.equalsIgnoreCase("totalFrames") || name.equalsIgnoreCase("lastframeLoaded"))
 			result = Datum((int)movie.frames.size());
 		else if (name.equalsIgnoreCase("width"))
-			result = Datum(movie.rect.width() / kTwips);
+			result = Datum((int)(movie.rect.width() / kTwips));
 		else if (name.equalsIgnoreCase("height"))
-			result = Datum(movie.rect.height() / kTwips);
+			result = Datum((int)(movie.rect.height() / kTwips));
 		else if (name.equalsIgnoreCase("scaleX") || name.equalsIgnoreCase("scaleY") || name.equalsIgnoreCase("alpha"))
 			result = Datum(100);
 		else if (name.equalsIgnoreCase("visible") || name.equalsIgnoreCase("highQuality") || name.equalsIgnoreCase("focusRect"))
@@ -496,7 +496,7 @@ void FlashCastMember::fitToContent() {
 	}
 	if (_movie.frames.empty())
 		return;
-	_initialRect = Common::Rect(MIN(_movie.rect.width() / kTwips, 0x7fff), MIN(_movie.rect.height() / kTwips, 0x7fff));
+	_initialRect = Common::Rect(MIN<int>(_movie.rect.width() / kTwips, 0x7fff), MIN<int>(_movie.rect.height() / kTwips, 0x7fff));
 	_props["defaultRect"] = Datum(_initialRect);
 }
 
@@ -518,7 +518,7 @@ Datum FlashCastMember::getProp(const Common::String &propName) {
 	load();
 	const bool isComplete = _movie.size && _error.empty();
 	if (propName.equalsIgnoreCase("flashRect"))
-		return Datum(Common::Rect(MIN(_movie.rect.width() / kTwips, 0x7fff), MIN(_movie.rect.height() / kTwips, 0x7fff)));
+		return Datum(Common::Rect(MIN<int>(_movie.rect.width() / kTwips, 0x7fff), MIN<int>(_movie.rect.height() / kTwips, 0x7fff)));
 	if (propName.equalsIgnoreCase("bgColor"))
 		return Datum(new ColorObject(_movie.backgroundColor >> 16, _movie.backgroundColor >> 8, _movie.backgroundColor));
 	if (propName.equalsIgnoreCase("percentStreamed"))

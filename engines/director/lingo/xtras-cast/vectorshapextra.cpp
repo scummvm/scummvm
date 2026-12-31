@@ -475,7 +475,7 @@ Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, con
 	const double x = point.u.farr->arr[0].asFloat(), y = point.u.farr->arr[1].asFloat();
 	if (isToStage) {
 		const Common::Point32 result = transformPoint(matrix, limitPlace(x * kTwips, kMaxPlace), limitPlace(y * kTwips, kMaxPlace));
-		return Datum(Common::Point(CLIP(result.x + bbox.left, -0x8000, 0x7fff), CLIP(result.y + bbox.top, -0x8000, 0x7fff)));
+		return Datum(Common::Point(CLIP<int>(result.x + bbox.left, -0x8000, 0x7fff), CLIP<int>(result.y + bbox.top, -0x8000, 0x7fff)));
 	}
 	const double size = matrix[0] * matrix[3] - matrix[1] * matrix[2];
 	if (!size)
@@ -485,7 +485,7 @@ Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, con
 	inverse[4] = -offset.x;
 	inverse[5] = -offset.y;
 	const Common::Point32 result = transformPoint(inverse, x - bbox.left, y - bbox.top);
-	return Datum(Common::Point(CLIP(result.x / kTwips, -0x8000, 0x7fff), CLIP(result.y / kTwips, -0x8000, 0x7fff)));
+	return Datum(Common::Point(CLIP<int>(result.x / kTwips, -0x8000, 0x7fff), CLIP<int>(result.y / kTwips, -0x8000, 0x7fff)));
 }
 
 // The sprites have the methods of Flash movies
