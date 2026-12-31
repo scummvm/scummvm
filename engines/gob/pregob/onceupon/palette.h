@@ -42,6 +42,7 @@ static const uint kPaletteCount = 20;
 /** The selected native palette and the visible backend colors have distinct roles. */
 class Palette {
 public:
+	enum { kMenuFirstColor = 240, kMenuColorCount = 6 };
 	struct State {
 		bool holdingBlack;
 		byte target[768]; // Six-bit native components, projected into Draw.
@@ -60,6 +61,8 @@ public:
 	State snapshot() const;
 	// Adoption updates colors and fade caches only; it never publishes pixels.
 	void adopt(const State &state);
+	void showMenuColors();
+	void restoreMenuColors(const State &state);
 
 private:
 	friend class OnceUpon;
@@ -71,6 +74,7 @@ private:
 	void projectVisible();
 	byte displayComponent(byte component) const;
 	void publishNative();
+	void publishMenuColors();
 };
 
 } // End of namespace OnceUpon
