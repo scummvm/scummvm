@@ -29,16 +29,27 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+/**
+ * Consequences of advancing the game clock that the caller must handle.
+ */
 struct WorldTimeChanges {
-	bool redrawSidePanel;
-	bool redrawDate;
-	bool dayAdvanced;
+	bool redrawSidePanel; ///< Refresh the side panel after the time change.
+	bool redrawDate;      ///< Update the date shown to the player.
+	bool dayAdvanced;     ///< The advance crossed a day boundary.
 };
 
+/**
+ * Advance the subday clock and update the calendar and party ages on a day boundary. Report
+ * required panel and date redraws and propagate a failed light refresh.
+ */
 bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,
 		WorldTimeChanges &changes, const Common::Functor0<bool> *redrawLight = nullptr);
 
+/**
+ * Decrement Eagle Eye outdoors or Wizard Eye indoors and report whether the visible effects
+ * panel needs updating.
+ */
 bool tickMovementEffects(byte *resident, uint residentSize, bool &redrawSidePanel);
 
 } // namespace Game

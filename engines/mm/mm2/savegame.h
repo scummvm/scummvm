@@ -28,15 +28,26 @@
 namespace MM {
 namespace MM2 {
 
+/**
+ * ScummVM save data held until the play view can restore it.
+ * This is separate from the original roster file. The structure is not written as native bytes.
+ */
 struct SavePayload {
+	/**
+	 * Layout of the engine payload, excluding the ScummVM extended save header.
+	 */
 	enum : uint32 {
-		kMagic = MKTAG('M', 'M', '2', 'S'), kVersion = 2,
-		kResidentSize = 0x10000, kWidth = 320, kHeight = 200, kPageSize = kWidth * kHeight
+		kMagic = MKTAG('M', 'M', '2', 'S'), ///< Signature identifying an MM2 save.
+		kVersion = 2,                       ///< Version that includes the display pages.
+		kResidentSize = 0x10000,            ///< Size of the resident block in bytes.
+		kWidth = 320,                       ///< Pixels per row.
+		kHeight = 200,                      ///< Rows per page.
+		kPageSize = kWidth * kHeight        ///< Bytes per indexed page.
 	};
-	Common::Array<byte> resident;
-	Common::Array<byte> pages;
-	byte frame = 0;
-	byte renderMode = 0;
+	Common::Array<byte> resident; ///< Saved resident game state, exactly 64 KiB.
+	Common::Array<byte> pages;    ///< Two indexed display pages in version 2; empty for older saves.
+	byte frame = 0;               ///< Animation frame to resume, 1 to 3.
+	byte renderMode = 0;          ///< Page encoding: 0 for EGA, 1 for CGA. A mode change requires a redraw.
 };
 
 } // namespace MM2

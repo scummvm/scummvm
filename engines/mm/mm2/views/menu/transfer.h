@@ -30,33 +30,70 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Imports characters from an original Might and Magic I roster into the MM2 roster.
+ */
 class Transfer : public RosterMenu {
 public:
+	/**
+	 * Register the Might and Magic I roster import screen.
+	 */
 	Transfer() : RosterMenu("Transfer") {}
 
+	/**
+	 * Draw the current transfer image, blink effect and path or confirmation prompt.
+	 */
 	void draw() override;
 
+	/**
+	 * Load the walk frames if needed and restart the transfer animation.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Advance the animation, collect a path or process the import result.
+	 */
 	bool tick() override;
 
 private:
-	enum State { kWalk, kBlink, kGrowBlink, kPath, kNotFound, kSaveRoster };
-	Gfx::ImageResource _xfer;
-	State _state = kWalk;
-	uint _step = 0;
-	int _x = 0;
-	int _imageX = 0;
-	int _image = -1;
-	int _blinkWidth = 0;
-	Roster _candidate;
+	/**
+	 * Transfer animation and file prompts preceding replacement of the roster.
+	 */
+	enum State {
+		kWalk,      ///< Animate the walk across the transfer screen.
+		kBlink,     ///< Flash the transfer image.
+		kGrowBlink, ///< Flash the wider image.
+		kPath,      ///< Enter the path to the original roster.
+		kNotFound,  ///< Report an unreadable roster.
+		kSaveRoster ///< Confirm replacement with the imported roster.
+	};
+	Gfx::ImageResource _xfer; ///< Image resource for the character transfer sequence.
+	State _state = kWalk;     ///< Path entry, import confirmation or animation stage.
+	uint _step = 0;           ///< Progress through the current walk or blink sequence.
+	int _x = 0;               ///< Horizontal position in pixels for the next walk step.
+	int _imageX = 0;          ///< Horizontal position of the currently displayed frame.
+	int _image = -1;          ///< Frame to draw, or a negative value to hide the image.
+	int _blinkWidth = 0;      ///< Width in pixels to invert, zero between flashes.
+	Roster _candidate;        ///< Working copy of the roster until the player confirms the import.
 
+	/**
+	 * Close on empty input or import the chosen file into a candidate roster for confirmation.
+	 */
 	void finishPath(const Common::String &typed);
 
+	/**
+	 * Save the candidate on approval or return to path entry on rejection.
+	 */
 	void saveKey(int key);
 
+	/**
+	 * Start a fresh path entry line below the transfer animation.
+	 */
 	void showPathPrompt();
 
+	/**
+	 * Schedule the next walk or blink frame, opening path entry when the sequence ends.
+	 */
 	void stepAnimation();
 };
 

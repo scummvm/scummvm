@@ -28,13 +28,32 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
-enum AreaHit { kHitInvalid, kHitSkipped, kHitApplied };
+/**
+ * Whether a party member took the area hit, was skipped or could not be processed.
+ */
+enum AreaHit {
+	kHitInvalid, ///< Failed to resolve the target.
+	kHitSkipped, ///< Skip this member without applying damage.
+	kHitApplied  ///< The hit was processed for this member.
+};
 
+/**
+ * Resolve a party index into a character offset and apply shields and damage. Area attacks
+ * skip absent and terminal targets rather than treating them as invalid.
+ */
 AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 damage, uint16 &record);
 
+/**
+ * Apply optional magic, damage reduction and resistance checks before adjusting hit points and
+ * condition. Resisting the attack is a successful resolution.
+ */
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 			byte &reductionFlag, byte &magicFlag, byte &resistanceKind);
 
+/**
+ * Apply the trap variant to the whole party. A Ninja or Robber who triggered it receives an
+ * additional damage check first.
+ */
 bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember);
 
 } // namespace Game

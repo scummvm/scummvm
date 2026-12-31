@@ -30,48 +30,128 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Draws the first-person scene and automap from the party's current view of the map.
+ */
 class MapView : public Graphics::Views::UIElement {
 public:
+	/**
+	 * Attach the first-person scene to the supplied parent in the view tree.
+	 */
 	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
 
+	/**
+	 * Paint the queued sprites with the current animation frame, cycle frames one through three
+	 * and present the display.
+	 */
 	void advanceSprites();
 
+	/**
+	 * Release map-specific images and discard queued sprites and the cached floor frame, retaining
+	 * the shared sky.
+	 */
 	void clearSceneResources();
 
+	/**
+	 * Consume the pending paint request. A sprite pass reuses the queue; a scene pass rebuilds it
+	 * or displays darkness instead.
+	 */
 	void draw() override;
 
+	/**
+	 * Draw five by five cells around the party, revealing terrain with Eagle Eye outdoors or
+	 * Wizard Eye indoors.
+	 */
 	void drawAutomapPanel();
 
+	/**
+	 * Draw an indexed frame from the current automap resource at the given pixel position.
+	 */
 	void drawAutomapTile(int image, int x, int y);
 
+	/**
+	 * Release the previous monster display and show the script's picture and frame at pixel (64,
+	 * 32). Report load or drawing failure.
+	 */
 	bool drawTerrainImage(byte image, byte frame);
 
+	/**
+	 * Reuse matching terrain or load the map's outdoor image and update the resident resource
+	 * handle. Return false if the required image cannot be read.
+	 */
 	bool loadOutdoorTerrain();
 
+	/**
+	 * Load indoor or outdoor image sets for the given map type. Require a usable floor frame
+	 * before reporting success.
+	 */
 	bool loadSceneResources(byte type);
 
+	/**
+	 * Load the shared sky before acquiring the starting map's scene resources.
+	 */
 	bool loadStartingScene(byte type);
 
+	/**
+	 * Refresh the view state, select the back page and request a full scene pass.
+	 */
 	void prepareScene();
 
+	/**
+	 * Prepare and draw the first-person scene immediately on the back page.
+	 */
 	void redrawView();
 
+	/**
+	 * Reload the current map type's graphics and, for an outdoor map, its terrain set.
+	 */
 	bool reloadResources();
 
 private:
-	enum class Paint { none, scene, sprites };
-	Paint _paint = Paint::none;
-	byte _spriteFrame = 0;
-	struct QueuedSprite { int image, x, y; };
-	Common::Array<QueuedSprite> _spriteQueue;
-	Gfx::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
-	Gfx::ImageResource _outdoorImages[3];
-	const Gfx::ImageFrame *_floorFrame = nullptr;
+	/**
+	 * Amount of the first-person scene to repaint on the next draw.
+	 */
+	enum class Paint {
+		none,   ///< No scene repaint requested.
+		scene,  ///< Rebuild the first-person scene.
+		sprites ///< Update only the queued animated sprites.
+	};
+	Paint _paint = Paint::none; ///< Whether the next draw rebuilds the scene or just its sprites.
+	byte _spriteFrame = 0;      ///< Frame offset added to each queued animation image.
 
+	/**
+	 * One sprite awaiting the next paint of the first-person scene.
+	 */
+	struct QueuedSprite {
+		int image; ///< Sprite identifier.
+		int x;     ///< Horizontal drawing position.
+		int y;     ///< Vertical drawing position.
+	};
+	Common::Array<QueuedSprite> _spriteQueue;     ///< Sprites to repaint at their saved scene positions.
+	Gfx::ImageResource _sky;                      ///< Sky images for the current scene.
+	Gfx::ImageResource _floor;                    ///< Floor images for the current scene.
+	Gfx::ImageResource _walls;                    ///< Wall images selected from the visible cells.
+	Gfx::ImageResource _animation;                ///< Animated scene sprites.
+	Gfx::ImageResource _automap;                  ///< Tile and direction images used by the map displays.
+	Gfx::ImageResource _terrain;                  ///< Terrain graphics for the current outdoor area.
+	Gfx::ImageResource _outdoorImages[3];         ///< Additional outdoor image sets used when composing the view.
+	const Gfx::ImageFrame *_floorFrame = nullptr; ///< Borrowed floor image for the current scene, cleared when resources change.
+
+	/**
+	 * Clear the upper sky area and plot the facing-dependent pattern in alternating text colors.
+	 */
 	void drawDirection();
 
+	/**
+	 * Draw the requested frame at window-relative pixel coordinates. A missing first-person sprite
+	 * is fatal.
+	 */
 	void drawFrame(const Gfx::ImageResource &resource, int image, int x, int y);
 
+	/**
+	 * Compose outdoor sky, ground, terrain and overlapping objects by distance. Return false for
+	 * missing required frames or invalid object resources.
+	 */
 	bool drawOutdoorScene();
 };
 

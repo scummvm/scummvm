@@ -28,34 +28,71 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-/** Dismiss a hireling or exchange two party members, optionally during combat. */
+/**
+ * Dismiss a hireling or exchange two party members, optionally during combat.
+ */
 class PartyOrder : public ServiceDialog {
 public:
+	/**
+	 * Register the party dismissal and exchange prompts.
+	 */
 	PartyOrder() : ServiceDialog("PartyOrder") {}
 
+	/**
+	 * Ask which party member to dismiss.
+	 */
 	bool dismiss();
 
+	/**
+	 * Paint the dismissal question or the exchange window with the first choice when available.
+	 */
 	void draw() override;
 
+	/**
+	 * Return whether both positions were supplied, even if they are the same.
+	 */
 	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }
 
+	/**
+	 * Return the first zero-based position or Escape if not chosen.
+	 */
 	byte first() const { return _first; }
 
+	/**
+	 * Begin an exchange with a fixed combat position, or pass 0xff to ask for both positions
+	 * outside combat.
+	 */
 	bool reorder(byte first = 0xff);
 
+	/**
+	 * Return the second zero-based position or Escape if not chosen.
+	 */
 	byte second() const { return _second; }
 
 private:
-	enum Phase { kDismiss, kFirst, kSecond };
-	Phase _phase = kFirst;   ///< Selection currently requested.
-	byte _first = 0;         ///< Source slot, or Escape if no selection was made.
-	byte _second = 0;        ///< Destination slot, or Escape if cancelled.
-	byte _last = 0;          ///< Highest accepted party digit.
-	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
-	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
+	/**
+	 * Which member to select for dismissal or for one side of an exchange.
+	 */
+	enum Phase {
+		kDismiss, ///< Select a hireling to remove.
+		kFirst,   ///< Pick the first party position.
+		kSecond   ///< Pick the position to exchange with the first.
+	};
+	Phase _phase = kFirst;  ///< Selection currently requested.
+	byte _first = 0;        ///< Source slot, or Escape if no selection was made.
+	byte _second = 0;       ///< Destination slot, or Escape if cancelled.
+	byte _last = 0;         ///< Highest accepted party digit.
+	uint16 _window = 0;     ///< Exchange window whose background is restored on close.
+	bool _inCombat = false; ///< Combat supplies the source slot and performs the exchange.
 
+	/**
+	 * Validate the choice and dismiss or exchange members, leaving combat exchanges to the caller.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Set the upper party key and start the appropriate centered or window cursor.
+	 */
 	bool startDialog() override;
 };
 

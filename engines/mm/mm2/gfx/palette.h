@@ -29,6 +29,9 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+/**
+ * Install the CGA palette for CGA rendering or the EGA palette for every other mode.
+ */
 void setPalette(Common::RenderMode renderMode);
 
 } // namespace Gfx

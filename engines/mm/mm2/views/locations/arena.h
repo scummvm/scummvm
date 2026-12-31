@@ -31,29 +31,72 @@ class ScriptServices;
 
 namespace Views {
 
+/**
+ * Handles arena admission and the choices leading to a fight.
+ */
 class Arena : public ServiceDialog {
 public:
+	/**
+	 * Display ticket acceptance, refusal or the winner's reward when a notice is pending.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the ticketed arena encounter.
+	 */
 	Arena() : ServiceDialog("Arena") {}
+
+	/**
+	 * Expose the service entry point for an arena visit.
+	 */
 	using ServiceDialog::beginDialog;
 
 private:
-	enum Phase { kBattle, kMessage };
-	Phase _phase = kMessage;
-	enum Notice { kNoTicket, kAccepted, kWinner, kNone };
-	Notice _notice = kNone;
-	uint32 _reward = 0;
-	byte _ticket = 0;
+	/**
+	 * Whether the arena is waiting for combat to finish or for the player to dismiss a message.
+	 */
+	enum Phase {
+		kBattle, ///< Resume when the arena encounter ends.
+		kMessage ///< Wait for acknowledgement of the current notice.
+	};
+	Phase _phase = kMessage; ///< Admission or battle step to resume after input.
 
+	/**
+	 * Admission and victory messages drawn by the arena.
+	 */
+	enum Notice {
+		kNoTicket, ///< Admission requires a ticket.
+		kAccepted, ///< Ticket accepted; the battle can begin.
+		kWinner,   ///< Show the prize earned for winning.
+		kNone      ///< No admission or result message.
+	};
+	Notice _notice = kNone; ///< Ticket or victory message currently on screen.
+	uint32 _reward = 0;     ///< Gold awarded for winning the arena battle.
+	byte _ticket = 0;       ///< Item ID of the accepted ticket used to settle the battle.
+
+	/**
+	 * Settle the completed encounter against the ticket and present any winnings.
+	 */
 	bool finishBattle();
 
+	/**
+	 * Resume after combat or restore the play regions after acknowledging the result.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Apply the arena cell departure rules and close the service.
+	 */
 	bool leave();
 
+	/**
+	 * Wait for acknowledgement unless a pending play exit requires immediate departure.
+	 */
 	bool showResult();
 
+	/**
+	 * Check for and take a ticket, starting a child encounter only on admission.
+	 */
 	bool startDialog() override;
 };
 

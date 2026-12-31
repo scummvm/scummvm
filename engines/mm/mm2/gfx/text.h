@@ -28,22 +28,32 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+/**
+ * Character codes used to draw the edges and corners of text windows.
+ */
 enum BorderGlyph {
-	kBorderTop = 0x0e,
-	kBorderBottom = 0x0f,
-	kBorderTopLeft = 0x10,
-	kBorderTopRight = 0x11,
-	kBorderBottomLeft = 0x12,
-	kBorderBottomRight = 0x13,
-	kBorderLeft = 0x14,
-	kBorderRight = 0x15
+	kBorderTop = 0x0e,         ///< Horizontal edge above the contents.
+	kBorderBottom = 0x0f,      ///< Horizontal edge below the contents.
+	kBorderTopLeft = 0x10,     ///< Join the top and left edges.
+	kBorderTopRight = 0x11,    ///< Join the top and right edges.
+	kBorderBottomLeft = 0x12,  ///< Join the bottom and left edges.
+	kBorderBottomRight = 0x13, ///< Join the bottom and right edges.
+	kBorderLeft = 0x14,        ///< Vertical edge before each text row.
+	kBorderRight = 0x15        ///< Vertical edge after each text row.
 };
 
-constexpr uint kTextCellWidth = 8;
-constexpr uint kTextCellHeight = 8;
+constexpr uint kTextCellWidth = 8;  ///< Horizontal advance of a text cell in pixels.
+constexpr uint kTextCellHeight = 8; ///< Height of a text row in pixels.
 
+/**
+ * Format an unsigned value with the game's decimal divisor table. Left-pad to the requested
+ * minimum width, capped at 24.
+ */
 Common::String formatNativeDecimal(uint32 value, int minimumWidth = 1, char padding = ' ');
 
+/**
+ * Build a one-character string directly from a font glyph code.
+ */
 Common::String glyphString(byte glyph);
 
 } // namespace Gfx

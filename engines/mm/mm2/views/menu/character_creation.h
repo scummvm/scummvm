@@ -30,49 +30,108 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Rolls attributes and collects the choices for a new roster entry.
+ */
 class CharacterCreation : public RosterMenu {
 public:
+	/**
+	 * Register the attribute roll and character creation screen.
+	 */
 	CharacterCreation() : RosterMenu("CharacterCreation") {}
 
+	/**
+	 * Reconstruct the throw, rolled attributes and prompts through the current choice.
+	 */
 	void draw() override;
 
+	/**
+	 * Discard queued input and begin a fresh throw.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Advance timed throw frames, route choices and exchanges, or finish name entry.
+	 */
 	bool tick() override;
 
 private:
-	enum State { kThrowing, kChoose, kExchange, kRace, kAlignment, kSex, kName };
-	Gfx::ImageResource _throw;
-	State _state = kChoose;
-	uint _throwFrame = 0;
-	Data::CharacterRoll _roll;
-	bool _rolled = false;
-	byte _classId = 0;
-	byte _race = 0;
-	byte _alignment = 0;
-	byte _sex = 0;
-	uint _exchangeStat = 0;
+	/**
+	 * Stages of rolling and adjusting attributes before naming the new character.
+	 */
+	enum State {
+		kThrowing,  ///< Animate the attribute roll.
+		kChoose,    ///< Accept or adjust the rolled attributes.
+		kExchange,  ///< Choose the second attribute to swap.
+		kRace,      ///< Apply the selected race.
+		kAlignment, ///< Choose the new character's alignment.
+		kSex,       ///< Choose the new character's sex.
+		kName       ///< Edit the name before adding the character.
+	};
+	Gfx::ImageResource _throw; ///< Image resource for the attribute roll animation.
+	State _state = kChoose;    ///< Creation step waiting for input or animation.
+	uint _throwFrame = 0;      ///< Frame of the rolling animation.
+	Data::CharacterRoll _roll; ///< Attributes and class choices for the prospective character.
+	bool _rolled = false;      ///< An attribute roll is available to display and exchange.
+	byte _classId = 0;         ///< Class selected for the new character.
+	byte _race = 0;            ///< Race selected for attribute adjustments.
+	byte _alignment = 0;       ///< Alignment to write to the character record.
+	byte _sex = 0;             ///< Sex selected during creation.
+	uint _exchangeStat = 0;    ///< First attribute selected for exchange, A through G mapped to 0 through 6.
 
+	/**
+	 * Handle a reroll, first exchange selection, eligible class choice or cancellation.
+	 */
 	void choose(int key);
 
+	/**
+	 * Record an alignment and request sex, or return to class selection.
+	 */
 	void chooseAlignment(int key);
 
+	/**
+	 * Apply the race selection before asking for alignment, or back out to the class list.
+	 */
 	void chooseRace(int key);
 
+	/**
+	 * Record sex and open the name editor, or return to the class list.
+	 */
 	void chooseSex(int key);
 
+	/**
+	 * Draw the creation choices and indicate when the roster has no free slot.
+	 */
 	void drawOptions();
 
+	/**
+	 * Display the rolled attributes and corresponding class choices.
+	 */
 	void drawRolled();
 
+	/**
+	 * Draw the indexed throw image if available.
+	 */
 	void drawThrow(uint imageIndex);
 
+	/**
+	 * Cancel an empty name, retry a failed creation or start another roll after saving the new character.
+	 */
 	void finishName(const Common::String &name);
 
+	/**
+	 * Roll attributes using the engine's resident random seed.
+	 */
 	void rollAttributes();
 
+	/**
+	 * Reset the throw sequence and display its first available step.
+	 */
 	void startThrow();
 
+	/**
+	 * Schedule the next available frame or roll the attributes when the animation ends.
+	 */
 	void stepThrow();
 };
 

@@ -27,13 +27,25 @@
 namespace MM {
 namespace MM2 {
 
+/**
+ * Debugger commands for the running MM2 engine.
+ */
 class Console : public GUI::Debugger {
 public:
+	/**
+	 * Register the MM2 info command with the ScummVM debugger.
+	 */
 	Console();
 
+	/**
+	 * Leave command cleanup to the debugger base class.
+	 */
 	~Console() override {}
 
 private:
+	/**
+	 * Print the engine identification and return true to keep the console open.
+	 */
 	bool cmdInfo(int argc, const char **argv);
 };
 

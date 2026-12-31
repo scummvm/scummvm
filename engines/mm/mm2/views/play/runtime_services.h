@@ -32,44 +32,102 @@ namespace MM2 {
 
 class MM2Engine;
 
+/**
+ * Connects turn, movement and encounter rules to the play session that owns it.
+ */
 class RuntimeServices : public Game::PlayLoopServices, public Game::PlayEncounterServices,
 		public Game::PlayCommandServices, public Maps::MovementServices {
 public:
-	MM2Engine &engine;
-	const char *missing = nullptr;
+	MM2Engine &engine;             ///< Session supplying the active party, map and views.
+	const char *missing = nullptr; ///< Diagnostic for a failed play operation, or null when none was recorded.
 
+	/**
+	 * Borrow the current engine for the lifetime of the play turn services.
+	 */
 	explicit RuntimeServices(MM2Engine &owner);
 
+	/**
+	 * Show the indexed obstruction message on the front page and mark it visible. Unknown reasons
+	 * are fatal.
+	 */
 	void drawBlockedMessage(int16 reason);
 
+	/**
+	 * Defer the boundary check and scene refresh request until the movement sound finishes.
+	 */
 	void finishPartyTurn(byte *resident) override;
 
+	/**
+	 * Return the resident movement obstruction code or -1 for a clear path. Invalid map state is fatal.
+	 */
 	int16 getBlockReason() override;
 
+	/**
+	 * Defer command cleanup while another view has focus.
+	 */
 	bool isCommandPending() const override { return isTurnSuspended(); }
 
+	/**
+	 * Return whether focus has left the session's play view.
+	 */
 	bool isTurnSuspended() const override;
 
+	/**
+	 * Route a command and its key or action argument to the play view and propagate its result.
+	 */
 	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
 
+	/**
+	 * Dispatch a turn operation to the play view, passing through any display argument and failure.
+	 */
 	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
 
+	/**
+	 * Play the walking effect without scheduling an additional boundary check.
+	 */
 	void playMovementSound() override;
 
+	/**
+	 * Present the protection panel on page zero and return drawing to page one.
+	 */
 	void redrawEffectPanel() override;
 
+	/**
+	 * Present the updated protection panel after a light change, leaving the front page selected.
+	 */
 	bool redrawLightEffectPanel();
 
+	/**
+	 * Rebuild the full or partial scene after the lost party returns to the map entry point.
+	 */
 	bool redrawScreen() override;
 
+	/**
+	 * Refresh the lost party's surroundings. A failed transition raises an engine error instead of
+	 * returning false.
+	 */
 	bool refreshBoundary() override;
 
+	/**
+	 * Recompute sight lines or load a neighboring map at the wrapped coordinates. A failed refresh
+	 * or transition is fatal.
+	 */
 	void refreshMapBoundary() override;
 
+	/**
+	 * Display the obstruction and switch back to the drawing page after the blocked movement sound.
+	 */
 	void showBlockedMessage(int16 reason) override;
 
+	/**
+	 * Open the lost-party recovery view to await acknowledgement before relocation.
+	 */
 	bool showLostMessageAndWait() override;
 
+	/**
+	 * Start the encounter dialog. Preserve an existing failure reason or supply a combat
+	 * diagnostic if opening fails.
+	 */
 	bool startEncounter() override;
 };
 

@@ -29,21 +29,41 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+/**
+ * Owns the world data used to fetch map attributes, cell layers and event blocks.
+ */
 class MapData {
 public:
+	/**
+	 * Borrow the map's 64-byte attribute block or return null if it is not fully loaded.
+	 */
 	const byte *attributesForMap(byte mapIndex) const;
 
+	/**
+	 * Read the ceiling bit at a cell of the 16 by 16 map. Return false for invalid coordinates or
+	 * missing attributes.
+	 */
 	bool getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const;
 
+	/**
+	 * Load the compressed map archive and unpack the separate attribute table.
+	 */
 	bool load();
 
+	/**
+	 * Read and decompress the indexed indoor or outdoor event block, requiring its declared output size.
+	 */
 	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;
 
+	/**
+	 * Decode the map selected by the low six index bits and copy 256 bytes to the caller. Only
+	 * layer offsets 0 and 0x100 are valid.
+	 */
 	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
 
 private:
-	Common::Array<byte> _attributes;
-	Common::Array<byte> _mapFile;
+	Common::Array<byte> _attributes; ///< Per-map attributes backing the pointers returned by attributesForMap().
+	Common::Array<byte> _mapFile;    ///< Map data used to read the wall and tile layers.
 };
 
 } // namespace Maps

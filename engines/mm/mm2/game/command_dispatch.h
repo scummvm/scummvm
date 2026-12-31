@@ -28,25 +28,63 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+/**
+ * Operations dispatched by exploration keys and by commands that resume after a wait.
+ */
 enum PlayCommandAction {
-	kPlayRefreshStatus, kPlayQuitConfirmation, kPlayBashDoor, kPlayGameOptions,
-	kPlayDismissHireling, kPlayReorderParty, kPlayShowMap, kPlaySetPageZero,
-	kPlayShowOptions, kPlayShowProtection, kPlaySetPageOne,
-	kPlayCharacterDetails, kPlayDrawPartyList, kPlayRest, kPlayScreenReset,
-	kPlaySearch, kPlayUnlockDoor, kPlayTurn, kPlayMove, kPlayAdvanceTime
+	kPlayRefreshStatus,    ///< Update the status area.
+	kPlayQuitConfirmation, ///< Ask before leaving the game.
+	kPlayBashDoor,         ///< Try to force the door ahead.
+	kPlayGameOptions,      ///< Open the controls panel.
+	kPlayDismissHireling,  ///< Choose a hireling to dismiss.
+	kPlayReorderParty,     ///< Exchange party positions.
+	kPlayShowMap,          ///< Open the expanded map.
+	kPlaySetPageZero,      ///< Select the visible screen for drawing.
+	kPlayShowOptions,      ///< Show the command list.
+	kPlayShowProtection,   ///< Show active protections.
+	kPlaySetPageOne,       ///< Select the back page for drawing.
+	kPlayCharacterDetails, ///< Open the member sheet or quick reference.
+	kPlayDrawPartyList,    ///< Refresh the party rows.
+	kPlayRest,             ///< Ask to rest at the current location.
+	kPlayScreenReset,      ///< Restore the play screen.
+	kPlaySearch,           ///< Search the current square.
+	kPlayUnlockDoor,       ///< Attempt to pick the door lock.
+	kPlayTurn,             ///< Rotate the party.
+	kPlayMove,             ///< Step forward or backward.
+	kPlayAdvanceTime       ///< Advance game time after the command.
 };
 
+/**
+ * Operations requested by exploration commands that need the active session.
+ */
 class PlayCommandServices {
 public:
+	/**
+	 * Allow a play command provider to be destroyed through this interface.
+	 */
 	virtual ~PlayCommandServices() {}
 
+	/**
+	 * Return whether a view must finish the command before play can resume.
+	 */
 	virtual bool isCommandPending() const { return false; }
 
+	/**
+	 * Execute a command operation with its action-specific argument and report whether it was handled.
+	 */
 	virtual bool performPlayCommandAction(PlayCommandAction action, uint16 argument) = 0;
 };
 
+/**
+ * Dispatch a normalized play key to one or more services. Defer rest and character display
+ * cleanup while their views are pending.
+ */
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services);
 
+/**
+ * Restore the display after rest or a numbered character selection. Rest also requests a tile
+ * check and marks the status message visible.
+ */
 bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services);
 
 } // namespace Game

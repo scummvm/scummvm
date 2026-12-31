@@ -29,22 +29,43 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-/** In-game controls shared by exploration and combat. */
+/**
+ * In-game controls shared by exploration and combat.
+ */
 class GameOptions : public CommandDialog {
 public:
+	/**
+	 * Register the in-game settings overlay.
+	 */
 	GameOptions() : CommandDialog("GameOptions") {}
 
+	/**
+	 * Draw the option labels and highlight the current choices.
+	 */
 	void draw() override;
 
+	/**
+	 * Save the covered screen area before displaying the settings.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Apply option keys as they arrive and restore the covered area on Escape.
+	 */
 	bool tick() override;
 
 private:
 	Common::Array<byte> _background; ///< Screen pixels covered by the controls until dismissal.
 
+	/**
+	 * Redraw the values for one numbered option and report drawing success.
+	 */
 	bool drawSetting(byte key);
 
+	/**
+	 * Write wrapped text at the given cell, swapping the foreground and background for a
+	 * highlight. Return drawing success.
+	 */
 	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 };
 

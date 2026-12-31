@@ -27,34 +27,70 @@
 namespace MM {
 namespace MM2 {
 
+/**
+ * One tone decoded from an effect sequence.
+ */
 struct SoundEffectNote {
-	uint16 frequency;
-	uint16 ticks;
+	uint16 frequency; ///< Tone frequency in hertz.
+	uint16 ticks;     ///< Duration in game timer ticks, before conversion to milliseconds.
 };
 
+/**
+ * Position in a built-in effect sequence. Copies resume at the same note.
+ */
 class SoundEffectCursor {
 public:
+	/**
+	 * Decode one tone and advance. Return false at the terminator or for a silent effect.
+	 */
 	bool next(SoundEffectNote &note);
 
+	/**
+	 * Select an effect, using the walking option for effect zero. Negative IDs fail;
+	 * disabled effects and IDs above nine leave the cursor silent.
+	 */
 	bool start(int16 effect, byte effectsEnabled, byte walkingEnabled);
 
 private:
-	const byte *_next = nullptr;
+	const byte *_next = nullptr; ///< Next note or the 0xff terminator; null for silence.
 };
 
+/**
+ * Keyboard and timing operations used during blocking effect playback.
+ */
 class SoundEffectServices {
 public:
+	/**
+	 * Support cleanup through the blocking playback interface.
+	 */
 	virtual ~SoundEffectServices() {}
 
+	/**
+	 * Consume the pending key that interrupted an effect in combat.
+	 */
 	virtual void consumeKey() = 0;
 
+	/**
+	 * Return the panel mode used to decide whether to discard an interrupting key.
+	 */
 	virtual byte getDisplayMode() = 0;
 
+	/**
+	 * Test for an interrupting key without removing it from the input queue.
+	 */
 	virtual bool isKeyPending() = 0;
 
+	/**
+	 * Play the requested frequency in Hz according to the enable flag and wait for its duration in
+	 * game ticks.
+	 */
 	virtual void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) = 0;
 };
 
+/**
+ * Play until the sequence ends or a key interrupts it. Only combat consumes that key. Negative
+ * effect IDs fail; disabled effects are successful no-ops.
+ */
 bool playSoundEffect(int16 effect, byte effectsEnabled, byte walkingEnabled,
 	SoundEffectServices &services);
 

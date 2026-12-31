@@ -28,20 +28,37 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Displays the expanded map until the player returns to exploration.
+ */
 class FullMap : public CommandDialog {
 public:
+	/**
+	 * Register the full-screen automap.
+	 */
 	FullMap() : CommandDialog("FullMap") {}
 
+	/**
+	 * Draw explored cells and start the position indicator. Reject invalid party coordinates or facing.
+	 */
 	bool open();
 
+	/**
+	 * Blink the indicator until Escape, leaving screen restoration to the caster during a spell.
+	 */
 	bool tick() override;
 
 private:
-	int _left = 0, _top = 0;
-	byte _tile = 0, _facing = 0;
-	bool _showFacing = false;
-	uint32 _nextPoll = 0;
+	int _left = 0;            ///< Left edge of the party's map tile in pixels.
+	int _top = 0;             ///< Top edge of the party's map tile in pixels.
+	byte _tile = 0;           ///< Image beneath the party marker, or 0xff for a blank cell.
+	byte _facing = 0;         ///< Direction marker image, 0x20 through 0x23.
+	bool _showFacing = false; ///< Draw the direction marker instead of the underlying tile.
+	uint32 _nextPoll = 0;     ///< Next marker blink deadline in milliseconds.
 
+	/**
+	 * Alternate the facing marker with the underlying tile or blank unexplored cell.
+	 */
 	void drawPosition();
 };
 

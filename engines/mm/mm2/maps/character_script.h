@@ -28,33 +28,52 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+/**
+ * The part of a character record selected by a script operand.
+ */
 struct CharacterScriptField {
-	byte offset;
-	byte width;
-	bool isScratch;
-	byte scratchValue;
+	byte offset;       ///< Byte offset in the roster record, unless the operand selects scratch storage.
+	byte width;        ///< Number of bytes read or written at the offset.
+	bool isScratch;    ///< Use the script scratch byte instead of a roster field.
+	byte scratchValue; ///< Selector 0 returns the slot or 0xff; selector 1 substitutes 0x80 above slot 23.
 };
 
+/**
+ * Decode a field selector without modifying a character. Selectors 0 and 1 return
+ * a scratch byte derived from the roster slot; selector 1 maps slots above 23 to 0x80.
+ */
 bool getCharacterScriptField(byte selector, CharacterScriptField &field, int rosterIndex = -1);
 
+/**
+ * Cache the field address, width and value in resident memory. Reject slots outside 0 to 47
+ * and selectors or field ranges outside the available records.
+ */
 bool decodeCharacterField(byte *resident, uint residentSize, uint rosterIndex,
 	byte selector, CharacterScriptField &field);
 
+/**
+ * Character operands and results shared by successive event commands.
+ * The tile prompt keeps the party indices alive and borrows the roster from resident memory.
+ */
 struct CharacterScriptState {
-	byte *roster;
-	uint rosterSize;
-	const uint16 *partySlots;
-	uint partySlotCount;
-	uint16 partyCount;
-	byte condition;
-	byte selectedMember;
-	byte partyMemberSelector;
-	byte fieldSelector;
-	byte compareMask;
-	byte writeMask;
-	byte scratchValue;
+	byte *roster;             ///< First writable character record.
+	uint rosterSize;          ///< Bytes available from roster, not the number of characters.
+	const uint16 *partySlots; ///< Zero-based roster slots in party order.
+	uint partySlotCount;      ///< Number of entries available in partySlots.
+	uint16 partyCount;        ///< Number of occupied party positions.
+	byte condition;           ///< Result tested by a subsequent conditional command.
+	byte selectedMember;      ///< Previous condition, also used as the one-based member choice.
+	byte partyMemberSelector; ///< Member to use for selector 9; zero falls back to selectedMember.
+	byte fieldSelector;       ///< Operand identifying the field within a record.
+	byte compareMask;         ///< Bits tested on a read or retained on a masked write.
+	byte writeMask;           ///< Bits set after applying compareMask.
+	byte scratchValue;        ///< Temporary operand for operations that do not address a character.
 };
 
+/**
+ * Consume a member, field and mask at cursor. Mode zero accumulates matching bits;
+ * a write also consumes a replacement mask. Member zero visits the party in reverse order.
+ */
 bool processFieldMask(CharacterScriptState &state, const byte *script,
 	uint scriptSize, uint &cursor, byte operationMode, byte *resident = nullptr, uint residentSize = 0);
 

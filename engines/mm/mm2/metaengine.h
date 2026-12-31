@@ -28,93 +28,129 @@
 namespace MM {
 namespace MM2 {
 
+/**
+ * Commands used by the MM2 keymapper. The active mode determines how actions translate to
+ * game keys.
+ */
 enum KeybindingAction {
-	KEYBIND_NONE,
-	KEYBIND_ESCAPE,
-	KEYBIND_START_GAME,
-	KEYBIND_ABOUT,
-	KEYBIND_COPY_DISK,
-	KEYBIND_CREATE_CHARACTER,
-	KEYBIND_VIEW_CHARACTERS,
-	KEYBIND_TRANSFER_CHARACTERS,
-	KEYBIND_GOTO_TOWN,
-	KEYBIND_ENTER,
-	KEYBIND_YES,
-	KEYBIND_NO,
-	KEYBIND_CTRL_D,
-	KEYBIND_CTRL_N,
-	KEYBIND_RETINN_CTRL_M,
+	KEYBIND_NONE,                ///< No action bound.
+	KEYBIND_ESCAPE,              ///< Escape (default: ESCAPE).
+	KEYBIND_START_GAME,          ///< Start game (default: S).
+	KEYBIND_ABOUT,               ///< About Book Two (default: A).
+	KEYBIND_COPY_DISK,           ///< Copy player disk (default: C).
+	KEYBIND_CREATE_CHARACTER,    ///< Create character (default: C).
+	KEYBIND_VIEW_CHARACTERS,     ///< View characters (default: V).
+	KEYBIND_TRANSFER_CHARACTERS, ///< Transfer characters (default: T).
+	KEYBIND_GOTO_TOWN,           ///< Goto town (default: G).
+	KEYBIND_ENTER,               ///< Enter (default: RETURN).
+	KEYBIND_YES,                 ///< Yes (default: Y).
+	KEYBIND_NO,                  ///< No (default: N).
+	KEYBIND_CTRL_D,              ///< Delete character (default: CTRL+D).
+	KEYBIND_CTRL_N,              ///< Rename character (default: CTRL+N).
+	KEYBIND_RETINN_CTRL_M,       ///< Add/remove roster slot M (default: CTRL+M).
 
-	KEYBIND_FORWARD,
-	KEYBIND_BACKWARD,
-	KEYBIND_TURN_LEFT,
-	KEYBIND_TURN_RIGHT,
-	KEYBIND_BASH,
-	KEYBIND_CONTROLS,
-	KEYBIND_DISMISS,
-	KEYBIND_EXCHANGE,
-	KEYBIND_MAP,
-	KEYBIND_COMMANDS,
-	KEYBIND_PROTECT,
-	KEYBIND_QUICKREF,
-	KEYBIND_REST,
-	KEYBIND_SEARCH,
-	KEYBIND_UNLOCK,
-	KEYBIND_QUIT,
-	KEYBIND_VIEW_CHAR1,
-	KEYBIND_VIEW_CHAR2,
-	KEYBIND_VIEW_CHAR3,
-	KEYBIND_VIEW_CHAR4,
-	KEYBIND_VIEW_CHAR5,
-	KEYBIND_VIEW_CHAR6,
-	KEYBIND_VIEW_CHAR7,
-	KEYBIND_VIEW_CHAR8,
-	KEYBIND_ATTACK,
-	KEYBIND_FIGHT,
-	KEYBIND_SHOOT,
-	KEYBIND_CAST,
-	KEYBIND_USE,
-	KEYBIND_BLOCK,
-	KEYBIND_RUN,
-	KEYBIND_VIEW,
-	KEYBIND_DELAY,
-	KEYBIND_QUICK_COMBAT,
-	KEYBIND_BRIBE,
-	KEYBIND_HIDE,
-	KEYBIND_OTHER_CHAR
+	KEYBIND_FORWARD,      ///< Move forward (default: UP).
+	KEYBIND_BACKWARD,     ///< Move backward (default: DOWN).
+	KEYBIND_TURN_LEFT,    ///< Turn left (default: LEFT).
+	KEYBIND_TURN_RIGHT,   ///< Turn right (default: RIGHT).
+	KEYBIND_BASH,         ///< Bash (default: B).
+	KEYBIND_CONTROLS,     ///< Controls (default: C).
+	KEYBIND_DISMISS,      ///< Dismiss hireling (default: D).
+	KEYBIND_EXCHANGE,     ///< Exchange (default: E).
+	KEYBIND_MAP,          ///< Map and location (default: M).
+	KEYBIND_COMMANDS,     ///< Show commands (default: O).
+	KEYBIND_PROTECT,      ///< Protect (default: P).
+	KEYBIND_QUICKREF,     ///< Quick reference (default: Q).
+	KEYBIND_REST,         ///< Rest (default: R).
+	KEYBIND_SEARCH,       ///< Search (default: S).
+	KEYBIND_UNLOCK,       ///< Unlock (default: U).
+	KEYBIND_QUIT,         ///< Quit (default: CTRL+Q).
+	KEYBIND_VIEW_CHAR1,   ///< View character 1 (default: 1).
+	KEYBIND_VIEW_CHAR2,   ///< View character 2 (default: 2).
+	KEYBIND_VIEW_CHAR3,   ///< View character 3 (default: 3).
+	KEYBIND_VIEW_CHAR4,   ///< View character 4 (default: 4).
+	KEYBIND_VIEW_CHAR5,   ///< View character 5 (default: 5).
+	KEYBIND_VIEW_CHAR6,   ///< View character 6 (default: 6).
+	KEYBIND_VIEW_CHAR7,   ///< View character 7 (default: 7).
+	KEYBIND_VIEW_CHAR8,   ///< View character 8 (default: 8).
+	KEYBIND_ATTACK,       ///< Attack (default: A).
+	KEYBIND_FIGHT,        ///< Fight (default: F).
+	KEYBIND_SHOOT,        ///< Shoot (default: S).
+	KEYBIND_CAST,         ///< Cast (default: C).
+	KEYBIND_USE,          ///< Use (default: U).
+	KEYBIND_BLOCK,        ///< Block (default: B).
+	KEYBIND_RUN,          ///< Run (default: R).
+	KEYBIND_VIEW,         ///< View character (default: V).
+	KEYBIND_DELAY,        ///< Message delay (default: D).
+	KEYBIND_QUICK_COMBAT, ///< Quick combat (default: CTRL+A).
+	KEYBIND_BRIBE,        ///< Bribe (default: B).
+	KEYBIND_HIDE,         ///< Hide (default: H).
+	KEYBIND_OTHER_CHAR    ///< Other character (default: SHIFT+3).
 };
 
+/**
+ * Context in which a mapped input is interpreted.
+ */
 enum KeybindingMode {
-	KBMODE_NONE,
-	KBMODE_MENUS,
-	KBMODE_MENU2,
-	KBMODE_MENU2_RETINN,
-	KBMODE_PLAY,
-	KBMODE_COMBAT,
-	KBMODE_ENCOUNTER
+	KBMODE_NONE,         ///< No game keymap selected.
+	KBMODE_MENUS,        ///< Title and opening menu actions.
+	KBMODE_MENU2,        ///< Character management shortcuts.
+	KBMODE_MENU2_RETINN, ///< Inn roster selection including Ctrl+M.
+	KBMODE_PLAY,         ///< Movement and exploration commands.
+	KBMODE_COMBAT,       ///< Commands for the current fighter.
+	KBMODE_ENCOUNTER     ///< Choices before entering battle.
 };
 
+/**
+ * Defines the MM2 keymaps and translates mapped actions to game keys.
+ */
 class MetaEngine {
 public:
+	/**
+	 * Return the last keymap mode selected for the session.
+	 */
 	static KeybindingMode getKeybindingMode();
 
+	/**
+	 * Build initially disabled game keymaps with localized action descriptions and default bindings.
+	 */
 	static Common::KeymapArray initKeymaps();
 
+	/**
+	 * Remember the mode and enable only the registered MM2 keymaps belonging to it.
+	 */
 	static void setKeybindingMode(KeybindingMode mode);
 
+	/**
+	 * Translate an action into a synthetic keyboard state, returning KEYCODE_INVALID when no
+	 * equivalent is defined.
+	 */
 	static Common::KeyState getActionKeyState(KeybindingAction action);
 
+	/**
+	 * Search all MM2 keymaps for the first nonzero native code for this action. Return zero if no
+	 * code is assigned.
+	 */
 	static int getActionNativeKey(KeybindingAction action);
 };
 
+/**
+ * Temporarily changes the active key bindings and restores them on scope exit.
+ */
 class KeybindingModeScope {
 public:
+	/**
+	 * Remember the active keymaps and switch to the requested mode for this scope.
+	 */
 	KeybindingModeScope(KeybindingMode mode);
 
+	/**
+	 * Restore the keymap mode that was active on entry.
+	 */
 	~KeybindingModeScope();
 
 private:
-	KeybindingMode _previous;
+	KeybindingMode _previous; ///< Keymap mode to restore when the scope ends.
 };
 
 } // namespace MM2

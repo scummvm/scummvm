@@ -29,18 +29,36 @@ namespace MM2 {
 
 class ScriptServices;
 
+/**
+ * Draws monster animations into the play scene for encounters and dialogs.
+ */
 class MonsterAnimationServices : public Gfx::AnimationRenderer {
 public:
+	/**
+	 * Advance the supplied playback against live resident state and return its wait, completion or
+	 * error status.
+	 */
 	Gfx::AnimationResult advance(Gfx::AnimationPlayback &playback, uint16 &key);
 
+	/**
+	 * Present a prepared 96 by 96 frame on the front page. Reject missing frames or positions that
+	 * would clip the image.
+	 */
 	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) override;
 
+	/**
+	 * Capture the scene behind a one-based monster picture, using the visible page in CGA.
+	 * Composite its frames and install the sequence in resident memory.
+	 */
 	bool prepare(byte image, ScriptServices &scripts);
 
+	/**
+	 * Discard the cached picture, composited frames and playback metadata.
+	 */
 	void release();
 
 private:
-	Gfx::MonsterAnimationResource _frames;
+	Gfx::MonsterAnimationResource _frames; ///< Picture and animation data for the current monster.
 };
 
 } // namespace MM2

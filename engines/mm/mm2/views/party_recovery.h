@@ -28,24 +28,55 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Handles the return from a lost-party sequence.
+ */
 class PartyRecovery : public ServiceDialog {
 public:
+	/**
+	 * Draw the lost-party notice or death text, leaving the inn to draw its own screen.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the lost-party and death recovery view.
+	 */
 	PartyRecovery() : ServiceDialog("PartyRecovery") {}
 
+	/**
+	 * Start the death sequence leading to inn selection.
+	 */
 	bool died();
 
+	/**
+	 * Return whether recovery follows death, including the subsequent inn visit.
+	 */
 	bool isDeath() const { return _phase != kLost; }
 
+	/**
+	 * Start the lost-party acknowledgement.
+	 */
 	bool lost();
 
 private:
-	enum Phase { kLost, kDeath, kInn };
-	Phase _phase = kLost;
+	/**
+	 * Progress from party loss through the death sequence to the inn.
+	 */
+	enum Phase {
+		kLost,  ///< Show that the party was lost.
+		kDeath, ///< Advance the death sequence.
+		kInn    ///< Return to party selection at the inn.
+	};
+	Phase _phase = kLost; ///< Step of the party loss sequence awaiting input.
 
+	/**
+	 * Finish lost-party recovery or open the inn on Enter after death and process its selection on return.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Wait for a key immediately when lost or after the death sound has finished.
+	 */
 	bool startDialog() override;
 };
 

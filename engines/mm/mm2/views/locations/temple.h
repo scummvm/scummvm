@@ -32,37 +32,83 @@ class ScriptServices;
 
 namespace Views {
 
+/**
+ * Shares the character selection and service screens for temples and guilds.
+ */
 class Temple : public ServiceDialog {
 public:
+	/**
+	 * Paint the greeting, service offers or result for the active temple or guild visit.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the shared temple and guild view.
+	 */
 	Temple() : ServiceDialog("Temple") {}
 
+	/**
+	 * Start a guild visit when requested, otherwise offer temple services.
+	 */
 	bool visit(bool guild);
 
 private:
-	enum Phase { kGreeting, kMember, kResult };
-	Phase _phase = kGreeting;
-	uint _selected = 0;
-	bool _guild = false, _membership = false;
-	bool _blessing = false, _refreshName = false;
-	Game::TempleOffer _offer;
-	uint _message = 0;
+	/**
+	 * Shared temple and guild flow from greeting to the selected member's service result.
+	 */
+	enum Phase {
+		kGreeting, ///< Greet the party and check access.
+		kMember,   ///< Choose a service for the current member.
+		kResult    ///< Acknowledge the purchase or refusal.
+	};
+	Phase _phase = kGreeting;  ///< Service selection or response awaiting input.
+	uint _selected = 0;        ///< Zero-based party position of the customer.
+	bool _guild = false;       ///< Offer guild spells rather than temple services.
+	bool _membership = false;  ///< At least one party member belongs to the local guild.
+	bool _blessing = false;    ///< A blessing must be shown before returning to the menu.
+	bool _refreshName = false; ///< Refresh the name after changing customers.
+	Game::TempleOffer _offer;  ///< Spells and prices prepared for the selected customer.
+	uint _message = 0;         ///< Index of the service response to display.
 
+	/**
+	 * Show membership information or spells for the selected customer. Reject an invalid roster slot.
+	 */
 	bool drawGuild();
 
+	/**
+	 * Show temple offers and gold or the hireling response. Reject an invalid roster slot.
+	 */
 	bool drawMember();
 
+	/**
+	 * Dispatch admission, member changes, gold collection and purchases, refreshing offers after
+	 * each result.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Prepare the selected customer's offers and wait for a choice if preparation succeeds.
+	 */
 	bool selectCustomer();
 
+	/**
+	 * Load town prices and messages, checking party membership for a guild visit.
+	 */
 	bool startDialog() override;
 
+	/**
+	 * Update the displayed customer balance with the supplied gold amount.
+	 */
 	void drawGold(uint32 gold);
 
+	/**
+	 * Restore the play regions and select the protection panel after receiving temple blessings.
+	 */
 	bool leave();
 
+	/**
+	 * Present the indexed service response and wait for acknowledgement.
+	 */
 	bool showMessage(uint index);
 };
 

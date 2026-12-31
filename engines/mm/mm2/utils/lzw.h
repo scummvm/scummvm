@@ -28,6 +28,10 @@
 namespace MM {
 namespace MM2 {
 
+/**
+ * Expand a raw, least-significant-bit-first MM2 LZW stream without its length prefix. Codes
+ * grow from 9 to 12 bits. Invalid codes and premature end of input are fatal.
+ */
 Common::Array<byte> decompressLzw(const byte *src, uint32 size);
 
 } // namespace MM2

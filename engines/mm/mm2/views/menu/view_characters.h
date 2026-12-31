@@ -28,32 +28,73 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Browses stored characters without requiring them to be in the active party.
+ */
 class ViewCharacters : public RosterMenu {
 public:
+	/**
+	 * Register the roster inspection and editing screen.
+	 */
 	ViewCharacters() : RosterMenu("ViewCharacters") {}
 
+	/**
+	 * Draw the roster list or the selected record with its current editing prompt.
+	 */
 	void draw() override;
 
+	/**
+	 * Discard previous input and show the character bank.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Process queued list and detail commands or advance the active rename editor.
+	 */
 	bool tick() override;
 
 private:
-	enum State { kList, kDetail, kRename, kDelete };
-	State _state = kList;
-	uint _bank = 0;
-	uint _slot = 0;
+	/**
+	 * Roster browsing and the two operations that can change the selected entry.
+	 */
+	enum State {
+		kList,   ///< Browse characters or hirelings.
+		kDetail, ///< Inspect the selected character.
+		kRename, ///< Edit the selected name.
+		kDelete  ///< Confirm deletion of the selected record.
+	};
+	State _state = kList; ///< Roster page or individual character details.
+	uint _bank = 0;       ///< First slot of the character or hireling page.
+	uint _slot = 0;       ///< Selected entry in the roster.
 
+	/**
+	 * On confirmation, delete from a candidate roster and return to the list only after saving succeeds.
+	 */
 	void deleteKey(int key);
 
+	/**
+	 * Start renaming or deletion, or return to the current list.
+	 */
 	void detailKey(int key);
 
+	/**
+	 * Display the selected character or hireling bank.
+	 */
 	void drawList();
 
+	/**
+	 * Attempt to save the renamed record and return to its detail page.
+	 */
 	void finishRename(const Common::String &name);
 
+	/**
+	 * Switch banks, open a visible roster slot or close the list.
+	 */
 	void listKey(int key);
 
+	/**
+	 * Draw the commands available for the inspected roster bank.
+	 */
 	void showDetailPrompts();
 };
 

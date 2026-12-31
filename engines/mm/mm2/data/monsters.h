@@ -28,8 +28,15 @@ namespace MM {
 namespace MM2 {
 namespace Data {
 
+/**
+ * Expand a 26-byte monster entry into the resident work buffer using the stat and chance
+ * tables. Return false for a missing or undersized buffer.
+ */
 bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident, uint residentSize);
 
+/**
+ * Read up to 14 characters of the last decoded monster name, trimming trailing padding.
+ */
 Common::String monsterName(const byte *resident);
 
 } // namespace Data

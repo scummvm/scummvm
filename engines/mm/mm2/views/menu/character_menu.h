@@ -29,31 +29,61 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Dispatches the character management commands before play.
+ */
 class CharacterMenu : public RosterMenu {
 public:
+	/**
+	 * Register the character management menu.
+	 */
 	CharacterMenu() : RosterMenu("CharacterMenu") {}
 
+	/**
+	 * Draw the options and book animation unless about to enter play.
+	 */
 	void draw() override;
 
+	/**
+	 * Resume the books after a child closes or defer entry into play when the inn returned a party.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Enter play if pending, otherwise dispatch menu actions between animation frames.
+	 */
 	bool tick() override;
 
 private:
-	Gfx::ImageResource _book;
-	uint _bookFrame = 0;
-	bool _returning = false;
-	bool _townPending = false;
-	bool _enterPlay = false;
+	Gfx::ImageResource _book;  ///< Image resource for the animated book.
+	uint _bookFrame = 0;       ///< Book frame to draw on the menu.
+	bool _returning = false;   ///< Focus is returning from a character management screen.
+	bool _townPending = false; ///< A town selection remains to be handled on return.
+	bool _enterPlay = false;   ///< Leave character management for exploration.
 
+	/**
+	 * Draw the current book frame when present.
+	 */
 	void drawBooks();
 
+	/**
+	 * Paint the fixed character menu labels and background.
+	 */
 	void drawStatic();
 
+	/**
+	 * Open the inn and request a party check when focus returns.
+	 */
 	void goToTown();
 
+	/**
+	 * Cycle through five book frames and schedule the next update.
+	 */
 	void nextFrame();
 
+	/**
+	 * Push a roster screen and mark the next focus event as a return.
+	 */
 	void openChild(const char *name);
 };
 

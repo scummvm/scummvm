@@ -30,27 +30,59 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Shows each member's eligibility, training price and gains after advancement.
+ */
 class Training : public ServiceDialog {
 public:
+	/**
+	 * Display the greeting, experience deficit, training offer or advancement result.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the town training hall.
+	 */
 	Training() : ServiceDialog("Training") {}
+
+	/**
+	 * Allow the town service to open the training hall.
+	 */
 	using ServiceDialog::beginDialog;
 
 private:
-	enum Phase { kGreeting, kMember, kResult };
-	Phase _phase = kGreeting;
-	uint16 _selected = 0, _record = 0;
-	Game::TrainingResult _result;
-	uint32 _cost = 0;
-	uint32 _needed = 0;
-	bool _hireling = false;
-	bool _enoughExperience = false;
+	/**
+	 * Which training screen receives input before or after a level gain.
+	 */
+	enum Phase {
+		kGreeting, ///< Open the training hall.
+		kMember,   ///< Review a member's experience and fee.
+		kResult    ///< Show the gains or reason for refusal.
+	};
+	Phase _phase = kGreeting;       ///< Stage of selecting a trainee or reporting the result.
+	uint16 _selected = 0;           ///< Zero-based position of the trainee in the party.
+	uint16 _record = 0;             ///< Resident offset of the trainee's roster record.
+	Game::TrainingResult _result;   ///< Gains and balance to report after training.
+	uint32 _cost = 0;               ///< Gold needed to advance the selected character.
+	uint32 _needed = 0;             ///< Experience still needed for the next level, zero if eligible.
+	bool _hireling = false;         ///< The trainee occupies a hireling slot.
+	bool _enoughExperience = false; ///< The member has reached the next level's experience threshold.
 
+	/**
+	 * Handle admission, customer changes, gold collection and advancement, returning to the member
+	 * after a result.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Resolve the selected member and calculate missing experience or the cost of training before
+	 * presenting the offer.
+	 */
 	bool showMember();
 
+	/**
+	 * Validate the town and begin the greeting with the first party member selected.
+	 */
 	bool startDialog() override;
 };
 

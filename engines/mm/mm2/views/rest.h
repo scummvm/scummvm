@@ -31,22 +31,43 @@ class ScriptServices;
 
 namespace Views {
 
+/**
+ * Asks the party to rest and follows interruptions back into play.
+ */
 class Rest : public ServiceDialog {
 public:
+	/**
+	 * Show the rest question or danger warning unless a child encounter is active.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the rest confirmation view.
+	 */
 	Rest() : ServiceDialog("Rest") {}
 
+	/**
+	 * Check for a full resident buffer before starting the rest dialog.
+	 */
 	bool run();
 
 private:
-	bool _allowed = false;
-	bool _inEncounter = false;
+	bool _allowed = false;     ///< Whether the party may rest here.
+	bool _inEncounter = false; ///< An encounter interrupted rest and has not returned control yet.
 
+	/**
+	 * Complete a confirmed rest and wait for any resulting encounter before closing.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Test whether resting is safe and close after the warning if it is not.
+	 */
 	bool startDialog() override;
 
+	/**
+	 * Wait for a plain key outdoors or use the indoor scene wait.
+	 */
 	bool waitAnswer();
 };
 

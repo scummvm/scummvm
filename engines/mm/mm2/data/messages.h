@@ -26,22 +26,22 @@ namespace MM {
 namespace MM2 {
 namespace Data {
 
-extern const char kEscapePrompt[];
-extern const char kContinuePrompt[];
-extern const char kSearchPrompt[];
-extern const char *const kTrainingGreetings[5][4];
-extern const char *const kChestNames[5][8];
-extern const char *const kTrapMessages[5][4][2];
+extern const char kEscapePrompt[];                 ///< Hint for returning to the previous screen with Escape.
+extern const char kContinuePrompt[];               ///< Hint for acknowledging a message with Space.
+extern const char kSearchPrompt[];                 ///< Heading shown while searching a tile.
+extern const char *const kTrainingGreetings[5][4]; ///< Training hall welcome text by town and line.
+extern const char *const kChestNames[5][8];        ///< Chest descriptions by map reward group and zero-based quality.
+extern const char *const kTrapMessages[5][4][2];   ///< Trap text by map reward group, variant and line.
 
-extern const char *const kInnGreetings[5][4];
-extern const char *const kQuestGreetings[2][4];
-extern const char *const kFinalQuests[2][4];
-extern const char *const kQuestFarewells[2][2];
-extern const char *const kQuestDifficultyPrompt[3];
-extern const char *const kQuestRanks[4];
-extern const char *const kQuestReminder[2];
-extern const char *const kQuestReward[4];
-extern const char *const kDetoxGreeting[4];
+extern const char *const kInnGreetings[5][4];       ///< Inn welcome text by town and line.
+extern const char *const kQuestGreetings[2][4];     ///< Opening lines for each quest lord.
+extern const char *const kFinalQuests[2][4];        ///< Final assignment text by quest lord and line.
+extern const char *const kQuestFarewells[2][2];     ///< Closing lines for each quest lord.
+extern const char *const kQuestDifficultyPrompt[3]; ///< Lines introducing the quest difficulty choices.
+extern const char *const kQuestRanks[4];            ///< Rank labels in difficulty selection order.
+extern const char *const kQuestReminder[2];         ///< Lines shown when the previous assignment is still outstanding.
+extern const char *const kQuestReward[4];           ///< Lines shown when a quest lord grants a reward.
+extern const char *const kDetoxGreeting[4];         ///< Opening lines for the detox service.
 
 } // namespace Data
 } // namespace MM2

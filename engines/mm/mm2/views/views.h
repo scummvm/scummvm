@@ -55,42 +55,52 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-/** Persistent MM2 screens registered with the shared Views event manager. */
+/**
+ * Persistent MM2 screens registered with the shared Views event manager.
+ * The engine owns one instance of each view for the session.
+ * Focus can pass to a child without destroying its caller.
+ */
 struct Views {
+	/**
+	 * Report whether a registered view is advancing an animation.
+	 */
 	bool isAnimating() const;
 
+	/**
+	 * Choose the first screen for a new session or for a pending restore.
+	 */
 	void openStartingView(bool resume);
 
-	Training _training;
-	Rest _rest;
-	Caves _caves;
-	ControlRoom _controlRoom;
-	Temple _temple;
-	Detox _detox;
-	Arena _arena;
-	Blacksmith _blacksmith;
-	Tavern _tavern;
-	Search _search;
-	PartySheet _partySheet;
-	PartyOrder _partyOrder;
-	PartyRecovery _partyRecovery;
-	Encounter _encounter;
-	Combat _combat;
-	FullMap _fullMap;
-	GameOptions _gameOptions;
-	QuitPrompt _quitPrompt;
-	TilePrompt _tilePrompt;
-	Intro _intro;
-	MainMenu _mainMenu;
-	AboutBookTwo _aboutBookTwo;
-	CopyDisk _copyDisk;
-	CharacterMenu _characterMenu;
-	CharacterSheet _characterSheet;
-	CharacterCreation _characterCreation;
-	ViewCharacters _viewCharacters;
-	Transfer _transfer;
-	Inn _inn;
-	PlayView _play;
+	Training _training;                   ///< Level advancement and training fees.
+	Rest _rest;                           ///< Party rest and interruptions.
+	Caves _caves;                         ///< Cave quests, trades and special destinations.
+	ControlRoom _controlRoom;             ///< Control Room challenge and conclusion.
+	Temple _temple;                       ///< Temple services and guild spells.
+	Detox _detox;                         ///< Condition treatment at the detox service.
+	Arena _arena;                         ///< Arena admission and challenges.
+	Blacksmith _blacksmith;               ///< Equipment purchases, sales and identification.
+	Tavern _tavern;                       ///< Food, drinks and news.
+	Search _search;                       ///< Search and chest actions.
+	PartySheet _partySheet;               ///< Party member details and commands.
+	PartyOrder _partyOrder;               ///< Rearrange party positions.
+	PartyRecovery _partyRecovery;         ///< Recovery after losing the party.
+	Encounter _encounter;                 ///< Encounter choices before combat.
+	Combat _combat;                       ///< Turn and target selection in battle.
+	FullMap _fullMap;                     ///< Full-screen map.
+	GameOptions _gameOptions;             ///< In-game settings.
+	QuitPrompt _quitPrompt;               ///< Confirmation before leaving the game.
+	TilePrompt _tilePrompt;               ///< Continuation of a tile script waiting for input or services.
+	Intro _intro;                         ///< Opening sequence.
+	MainMenu _mainMenu;                   ///< Title menu.
+	AboutBookTwo _aboutBookTwo;           ///< Game information screen.
+	CopyDisk _copyDisk;                   ///< Disk copy menu entry.
+	CharacterMenu _characterMenu;         ///< Character management menu.
+	CharacterSheet _characterSheet;       ///< Details of one roster character.
+	CharacterCreation _characterCreation; ///< New character generation.
+	ViewCharacters _viewCharacters;       ///< Browse the roster.
+	Transfer _transfer;                   ///< Import characters from the first game.
+	Inn _inn;                             ///< Inn party selection.
+	PlayView _play;                       ///< Exploration, turn processing and the map view.
 };
 
 } // namespace Views

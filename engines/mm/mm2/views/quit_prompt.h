@@ -28,15 +28,29 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-/** Confirm quitting without checking the party into an inn. */
+/**
+ * Confirm quitting without checking the party into an inn.
+ */
 class QuitPrompt : public CommandDialog {
 public:
+	/**
+	 * Register the confirmation shown by the in-game quit command.
+	 */
 	QuitPrompt() : CommandDialog("QuitPrompt") {}
 
+	/**
+	 * Draw the quit question in the play message area.
+	 */
 	void draw() override;
 
+	/**
+	 * Start cursor polling immediately on focus.
+	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 
+	/**
+	 * Ignore unrelated keys, quit on Y and return to play on N or Escape.
+	 */
 	bool tick() override;
 
 private:

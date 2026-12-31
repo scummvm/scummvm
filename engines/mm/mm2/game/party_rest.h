@@ -28,23 +28,52 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+/**
+ * Return whether the current cell permits resting.
+ */
 bool canRestHere(const byte *resident);
 
+/**
+ * Provides time, travel and display operations needed when the party rests.
+ */
 class RestServices {
 public:
+	/**
+	 * Allow the rest handler to be destroyed through the service interface.
+	 */
 	virtual ~RestServices() {}
 
+	/**
+	 * Advance the game clock by the requested rest interval and report success.
+	 */
 	virtual bool advanceRestTime(int16 ticks) = 0;
 
+	/**
+	 * Show the rest result or a message explaining why the party cannot rest.
+	 */
 	virtual void drawCenteredMessage(const char *message) = 0;
 
+	/**
+	 * Refresh the party display after rest changes character statistics.
+	 */
 	virtual void redrawRestParty() = 0;
 
+	/**
+	 * Load the specified destination after resting. An X value of 0xff requests the default entry cell.
+	 */
 	virtual bool restMapTransition(byte map, byte x, byte y) = 0;
 
+	/**
+	 * Start the surprise encounter prepared when the party was disturbed.
+	 */
 	virtual bool startRestEncounter() = 0;
 };
 
+/**
+ * Pay hirelings before checking for an interruption. If undisturbed, expire protections,
+ * recover members and advance time. Insufficient pay displays a message and returns true
+ * without resting.
+ */
 bool completeRest(byte *resident, uint residentSize, RestServices &services);
 
 } // namespace Game

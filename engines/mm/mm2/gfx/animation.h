@@ -29,38 +29,95 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+/**
+ * Draws the frames selected by the animation player.
+ */
 class AnimationRenderer {
 public:
+	/**
+	 * Allow destruction of a frame renderer through the playback interface.
+	 */
 	virtual ~AnimationRenderer() {}
 
+	/**
+	 * Draw the selected frame at the animation origin and report whether the renderer accepted it.
+	 */
 	virtual bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) = 0;
 };
 
+/**
+ * Adds input and timing to a renderer for animations played to completion.
+ */
 class BlockingAnimationServices : public AnimationRenderer {
 public:
+	/**
+	 * Wait one animation interval and pass any input back in key. Return false to abort playback.
+	 */
 	virtual bool waitAnimationTick(uint16 &key) = 0;
 };
 
-enum AnimationResult { kAnimationInvalid, kAnimationWait, kAnimationDone };
+/**
+ * Whether the caller should schedule another animation tick, finish or report malformed data.
+ */
+enum AnimationResult {
+	kAnimationInvalid, ///< The sequence or a required frame could not be read.
+	kAnimationWait,    ///< Keep the playback state and resume on a later tick.
+	kAnimationDone     ///< No further frames are pending for this step.
+};
 
+/**
+ * Keeps the position in an animation between successive calls from the view.
+ */
 class AnimationPlayback {
 public:
+	/**
+	 * Run the resident sequence until a timed wait, completion or invalid command. Preserve the
+	 * playback phase for the next call and pass input through key.
+	 */
 	AnimationResult advance(byte *resident, uint size, uint16 &key, AnimationRenderer &renderer);
 
+	/**
+	 * Return whether playback has advanced beyond its initial phase.
+	 */
 	bool isWaiting() const { return _phase != kStart; }
 
 private:
-	enum Phase { kStart, kInitialDelay, kSelectSequence, kDrawFrame, kFrameDelay, kFinishSequence, kSequenceDelay };
-	Phase _phase = kStart;
-	uint16 _frameCursor = 0;
+	/**
+	 * Point at which the animation player resumes after a timed wait.
+	 */
+	enum Phase {
+		kStart,          ///< Initialize the playback state.
+		kInitialDelay,   ///< Count down the delay before selecting a sequence.
+		kSelectSequence, ///< Locate the sequence in the resident animation data.
+		kDrawFrame,      ///< Read and render the next frame.
+		kFrameDelay,     ///< Count down the delay encoded after the frame.
+		kFinishSequence, ///< Decide whether playback ends or repeats.
+		kSequenceDelay   ///< Wait between repetitions.
+	};
+	Phase _phase = kStart;   ///< Operation to resume after the next animation wait.
+	uint16 _frameCursor = 0; ///< Resident byte offset of the next frame or timing operand.
 };
 
+/**
+ * Return whether execution is inside a blocking animation step, including nested waits.
+ */
 bool isAnimationActive();
 
+/**
+ * Return the cumulative number of random sequence selections for replay diagnostics.
+ */
 uint32 getAnimationRandomDraws();
 
+/**
+ * Run the sequence through its timed waits, updating key at each interval. Return false on
+ * invalid playback or a failed wait.
+ */
 bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &ax, BlockingAnimationServices &services);
 
+/**
+ * Install frame metadata, picture-specific overrides and initial cursor state in resident
+ * memory. Reject an empty animation or short buffer.
+ */
 bool applyMonsterAnimation(const MonsterAnimationResource &animation, byte *resident, uint residentSize);
 
 } // namespace Gfx

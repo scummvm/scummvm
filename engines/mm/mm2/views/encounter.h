@@ -29,38 +29,96 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/**
+ * Presents the party's choices before combat and hands a fight to the combat view.
+ */
 class Encounter : public ServiceDialog {
 public:
+	/**
+	 * Register the encounter dialog that precedes combat.
+	 */
 	Encounter() : ServiceDialog("Encounter") {}
+
+	/**
+	 * Allow play services to begin an encounter.
+	 */
 	using ServiceDialog::beginDialog;
 
+	/**
+	 * Draw the monster roster, surprise notice, response options or bribe prompt for the active phase.
+	 */
 	void draw() override;
 
 private:
-	enum Phase { kOpening, kRoster, kSurprise, kOptions, kBribe, kAmount, kSuccess, kBattle };
-	Phase _phase = kOpening;
-	Common::String _names[11];
-	KeybindingMode _previousMode = KBMODE_PLAY;
-	byte _threshold = 0, _monster = 0;
-	byte _displayMode = 0;
-	uint16 _roll = 0, _choice = 0;
+	/**
+	 * Stages of meeting a monster group before combat, including surprise and bribery.
+	 */
+	enum Phase {
+		kOpening,  ///< Begin the encounter presentation.
+		kRoster,   ///< Show the monster group.
+		kSurprise, ///< Resolve which side has the advantage.
+		kOptions,  ///< Wait for the party's action.
+		kBribe,    ///< Choose what to offer the monsters.
+		kAmount,   ///< Enter the amount offered.
+		kSuccess,  ///< Acknowledge a successful negotiation.
+		kBattle    ///< Wait for the combat view to return.
+	};
+	Phase _phase = kOpening;                    ///< Stage of negotiation or entry into combat.
+	Common::String _names[11];                  ///< Cached encounter names, including the extra row at index 10.
+	KeybindingMode _previousMode = KBMODE_PLAY; ///< Keymap mode in effect before the encounter.
+	byte _threshold = 0;                        ///< Reaction threshold of the leading monster.
+	byte _monster = 0;                          ///< First monster ID used to select the encounter picture and record.
+	byte _displayMode = 0;                      ///< Panel mode saved for the return from the encounter.
+	uint16 _roll = 0;                           ///< Reaction roll retained while the player considers the options.
+	uint16 _choice = 0;                         ///< Action key retained across a bribe prompt.
 
+	/**
+	 * Decode the lead monster and enter battle on monster surprise, otherwise retain its reaction
+	 * threshold for negotiation.
+	 */
 	bool afterSurprise();
 
+	/**
+	 * Resolve a command against the reaction roll and continue with battle, another choice or the
+	 * success notice.
+	 */
 	bool chooseAction(uint16 key);
 
+	/**
+	 * Frame the visible monster names and indicate additional members of a large group.
+	 */
 	void drawRoster();
 
+	/**
+	 * Release encounter records, restore the party and panel mode and reload map resources before closing.
+	 */
 	bool finish();
 
+	/**
+	 * Process surprise acknowledgement, reaction choices and bribe amounts, resuming after the
+	 * combat child closes.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Save the party, load the monster group and prepare its reaction and surprise state before
+	 * offering actions.
+	 */
 	bool prepareEncounter();
 
+	/**
+	 * Present the encounter commands and wait with the monster animation running.
+	 */
 	bool showOptions();
 
+	/**
+	 * Suspend the encounter dialog while the combat view runs.
+	 */
 	bool startBattle();
 
+	/**
+	 * Switch to encounter bindings and play the opening effect before preparing the monster group.
+	 */
 	bool startDialog() override;
 };
 

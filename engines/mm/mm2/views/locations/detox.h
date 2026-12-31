@@ -31,21 +31,49 @@ class ScriptServices;
 
 namespace Views {
 
+/**
+ * Presents the detox service to the party.
+ */
 class Detox : public ServiceDialog {
 public:
+	/**
+	 * Display the detox greeting, customer selection, resistance prompt or service outcome.
+	 */
 	void draw() override;
 
+	/**
+	 * Register the shared detox and resistance service.
+	 */
 	Detox() : ServiceDialog("Detox") {}
+
+	/**
+	 * Let the map service start the appropriate treatment dialog.
+	 */
 	using ServiceDialog::beginDialog;
 
 private:
-	enum Phase { kGreeting, kDetox, kResistance, kResult };
-	uint16 _record = 0;
-	bool _insufficientGold = false;
-	Phase _phase = kGreeting;
+	/**
+	 * Which choice or treatment result is awaiting a reply.
+	 */
+	enum Phase {
+		kGreeting,   ///< Welcome the customer.
+		kDetox,      ///< Present the detox choice.
+		kResistance, ///< Show the available resistance choices.
+		kResult      ///< Acknowledge treatment or refusal.
+	};
+	uint16 _record = 0;             ///< Resident offset of the selected character.
+	bool _insufficientGold = false; ///< Show the refusal when the character cannot pay.
+	Phase _phase = kGreeting;       ///< Selection or result awaiting acknowledgement.
 
+	/**
+	 * Handle confirmation and member selection, applying the requested service before displaying
+	 * its result.
+	 */
 	bool handleInput(uint16 key) override;
 
+	/**
+	 * Start the detox greeting on map zero or the resistance prompt on other maps.
+	 */
 	bool startDialog() override;
 };
 
