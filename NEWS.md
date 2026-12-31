@@ -24,6 +24,18 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Nancy Drew Dossier: Lights, Camera, Curses!
    - Added support for Nancy Drew Dossier: Resorting to Danger.
    - Added support for Another World: 20th Anniversary Edition.
+   - Added support for If You Give a Mouse a Cookie Interactive Storybook.
+   - Added support for Disney's Animated Storybook: The Lion King.
+   - Added support for Jan Pieńkowski Haunted House.
+   - Added support for Lamb Chop Loves Music.
+   - Added support for Fractured Fairy Tales: The Frog Prince.
+   - Added support for Disney's Animated Storybook: Winnie the Pooh and the Honey Tree.
+   - Added support for Disney's Animated Storybook: The Hunchback of Notre Dame.
+   - Added support for Puzzle Castle.
+   - Added support for Disney's Animated Storybook: 101 Dalmatians.
+   - Added support for Disney's Animated Storybook: Hercules.
+   - Added support for Disney's Animated Storybook: Pocahontas.
+   - Added support for Magic Fairy Tales: Barbie as Rapunzel.
 
  General:
    - Improved GUI accessibility.
