@@ -644,7 +644,7 @@ void HTMLReader::doTag(const Common::String &tag, bool isEnd, const Attributes &
 			skipTo(tag == "title" ? "</title" : "</script");
 	} else if (tag == "body") {
 		// The text gets its color from the next block on
-		uint32 color;
+		uint32 color = 0;
 		if (!isEnd && parseColor(attributes.getValOrDefault("text"), color))
 			for (int i = 0; i < 3; i++)
 				_style.color[i] = (color >> (16 - i * 8) & 0xff) * 0x101;
