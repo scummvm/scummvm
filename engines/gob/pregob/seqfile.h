@@ -30,6 +30,7 @@
 
 #include "common/system.h"
 #include "common/array.h"
+#include "common/ptr.h"
 
 #include "gob/util.h"
 
@@ -152,8 +153,8 @@ private:
 
 	typedef Common::Array<Loop> Loops;
 
-	typedef Common::Array<DECFile *> Backgrounds;
-	typedef Common::Array<ANIFile *> Animations;
+	typedef Common::Array<Common::SharedPtr<const DECFile> > Backgrounds;
+	typedef Common::Array<Common::SharedPtr<const ANIFile> > Animations;
 
 	typedef Common::Array<BackgroundKey> BackgroundKeys;
 	typedef Common::Array<AnimationKey>  AnimationKeys;
