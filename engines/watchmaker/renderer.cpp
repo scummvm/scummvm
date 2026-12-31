@@ -160,12 +160,10 @@ void Renderer::setCurCameraViewport(t3dF32 fov, uint8 sup) {
 	t3dV3F v3(screenSpaceToCameraSpace(0.0f, (t3dF32)sy));
 	t3dV3F v4(screenSpaceToCameraSpace((t3dF32)sx, (t3dF32)sy));
 
-#if 0
 	t3dPlaneNormal(&ClipPlanes[LEFTCLIP],   &c0, &v1, &v3);
 	t3dPlaneNormal(&ClipPlanes[RIGHTCLIP],  &c0, &v4, &v2);
 	t3dPlaneNormal(&ClipPlanes[TOPCLIP],    &c0, &v2, &v1);
 	t3dPlaneNormal(&ClipPlanes[BOTTOMCLIP], &c0, &v3, &v4);
-#endif
 }
 
 void Renderer::showFrame() {
