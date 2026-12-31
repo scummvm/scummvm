@@ -531,7 +531,12 @@ def check_extension(args: argparse.Namespace) -> Extension:
         except Exception:
             return Extension.none
         udf = iso.has_udf()
-        rr = iso.has_rock_ridge()
+        # Discs written by Mac OS X are marked as Rock Ridge, but have no such names
+        rr = iso.has_rock_ridge() and all(
+            child.rock_ridge and child.rock_ridge.name()
+            for child in iso.list_children(iso_path="/")
+            if not child.is_dot() and not child.is_dotdot()
+        )
         joliet = iso.has_joliet()
         iso.close()
     if udf:
@@ -3241,6 +3246,25 @@ def test_probe(tmp_path, capsys):
     call_test_parser(["probe", str(src)])
     captured = capsys.readouterr()
     assert captured.out == "Detected file system: hfs\nJapanese detected: False\n"
+
+
+def test_check_extension_without_names(tmp_path):
+    src = tmp_path / "test.iso"
+    for is_damaged in (False, True):
+        iso = pycdlib.PyCdlib()
+        iso.new(rock_ridge="1.09", joliet=3)
+        iso.add_fp(BytesIO(b"data"), 4, "/A.DIR;1", rr_name="a.dir", joliet_path="/a.dir")
+        out = BytesIO()
+        iso.write_fp(out)
+        iso.close()
+        data = bytearray(out.getvalue())
+        if is_damaged:
+            # Only the root directory keeps its Rock Ridge fields
+            record = data.index(b"A.DIR;1") - 33
+            data[record + 40 : record + data[record]] = bytes(data[record] - 40)
+        src.write_bytes(data)
+        args = argparse.Namespace(src=src)
+        assert check_extension(args) == (Extension.joliet if is_damaged else Extension.rr)
 
 
 def test_extract_iso_nopunycode(tmp_path, capsys):
