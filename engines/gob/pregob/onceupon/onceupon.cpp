@@ -41,8 +41,8 @@
 #include "gob/util.h"
 #include "gob/video.h"
 
-#include "gob/pregob/onceupon/chargenchild.h"
-#include "gob/pregob/onceupon/palettes.h"
+#include "gob/pregob/onceupon/character_creation.h"
+#include "gob/pregob/onceupon/palette.h"
 #include "gob/pregob/onceupon/parents.h"
 #include "gob/pregob/onceupon/title.h"
 
@@ -385,7 +385,7 @@ void OnceUpon::fixTXTStrings(TXTFile &txt) const {
 		lines[i].text = fixString(lines[i].text);
 }
 
-#include "gob/pregob/onceupon/brokenstrings.h"
+#include "gob/pregob/onceupon/text_corrections.h"
 Common::String OnceUpon::fixString(const Common::String &str) const {
 	const BrokenStringLanguage &broken = kBrokenStrings[_vm->_global->_language];
 

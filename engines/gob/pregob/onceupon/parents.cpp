@@ -36,7 +36,7 @@
 #include "gob/sound/sound.h"
 #include "gob/video.h"
 
-#include "gob/pregob/onceupon/palettes.h"
+#include "gob/pregob/onceupon/palette.h"
 
 namespace Gob {
 

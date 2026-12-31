@@ -32,7 +32,7 @@
 #include "gob/anifile.h"
 #include "gob/video.h"
 
-#include "gob/pregob/onceupon/stork.h"
+#include "gob/pregob/onceupon/housechoice.h"
 
 enum Animation {
 	kAnimFlyNearWithBundle    =  9,
