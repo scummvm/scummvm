@@ -42,6 +42,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Ultima III: Exodus
    - Added support for Ultima V: Warriors of Destiny
    - Added support for Might and Magic II: Gates to Another World.
+   - Added support for J.B. Harold: Blue Chicago Blues.
  
  General:
    - Improved GUI accessibility.
