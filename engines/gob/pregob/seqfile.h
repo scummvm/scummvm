@@ -30,7 +30,6 @@
 
 #include "common/system.h"
 #include "common/array.h"
-#include "common/list.h"
 
 #include "gob/util.h"
 
@@ -99,6 +98,8 @@ protected:
 	/** Ends SEQ playback. */
 	void abortPlay();
 
+	virtual void waitFrame();
+
 	/** Callback for special frame events. */
 	virtual void handleFrameEvent();
 	/** Callback for special user input handling. */
@@ -118,7 +119,6 @@ private:
 
 	/** A key for playing an object animation. */
 	struct AnimationKey {
-		uint object; ///< The object this key belongs to.
 
 		uint16 frame; ///< Frame the change is to happen.
 
@@ -150,21 +150,19 @@ private:
 		bool empty;
 	};
 
+	typedef Common::Array<Loop> Loops;
+
 	typedef Common::Array<DECFile *> Backgrounds;
 	typedef Common::Array<ANIFile *> Animations;
 
 	typedef Common::Array<BackgroundKey> BackgroundKeys;
 	typedef Common::Array<AnimationKey>  AnimationKeys;
 
-	typedef Common::List<Object> Objects;
-
-	typedef Common::Array<Loop> Loops;
-
 
 	uint16 _frame;     ///< The current frame.
 	bool   _abortPlay; ///< Was the end of the playback requested?
 
-	uint16 _frameRate;
+	int16 _authoredFrameRate;
 	uint16 _endFrame;
 	int16 _savedFrameRate;
 	bool _playing;
@@ -176,15 +174,15 @@ private:
 	Animations  _animations;  ///< All animations in this SEQ.
 
 	BackgroundKeys _bgKeys;   ///< The background change keyframes.
-	AnimationKeys  _animKeys; ///< The animation change keyframes.
+	AnimationKeys _animKeys[kObjectCount]; ///< The keys in each original object track.
 
 	Object _objects[kObjectCount]; ///< The managed animation objects.
 
+
 	Loops _loops;
-
-	/** Whether the playback should be abortable by user input. */
 	bool _abortable;
-
+	void cleanLoops();
+	void resetKeyCursors(uint16 frame);
 
 	// -- Loading helpers --
 
@@ -195,16 +193,13 @@ private:
 	// -- Playback helpers --
 
 	void playFrame();
-	void resetKeyCursors(uint16 frame);
 
 	/** Get a list of objects ordered by drawing order. */
-	Objects getOrderedObjects();
+	uint getOrderedObjects(Object *objects[kObjectCount]);
 
 	void clearAnims(); ///< Remove all animation frames.
 	void drawAnims();  ///< Draw the animation frames.
 
-	/** Look if we can compact the loop array. */
-	void cleanLoops();
 };
 
 } // End of namespace Gob
