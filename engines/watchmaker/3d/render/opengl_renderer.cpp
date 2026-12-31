@@ -25,9 +25,6 @@
 #if defined(USE_OPENGL_GAME)
 
 #include "graphics/opengl/system_headers.h"
-#include "math/glmath.h"
-
-#include "math/glmath.h"
 
 namespace Watchmaker {
 
@@ -38,25 +35,9 @@ void OpenGLRenderer::drawIndexedPrimitivesVBO(PrimitiveType primitiveType, Commo
 
 	assert(primitiveType == PrimitiveType::TRIANGLE);
 
-	float fNearPlane = 1.0f;//5000.0f;
-	float fFarPlane = 15000.0f;
-	float width = 1024;
-	float height = 768;
-
 	glEnable(GL_ALPHA_TEST);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-	glMatrixMode(GL_PROJECTION);
-	glPushMatrix();
-	glLoadIdentity();
-
-	float fAspect = 60.0f;//curCamera->FovRad;
-	auto perspectiveMatrix = Math::makePerspectiveMatrix(fAspect, width / height, fNearPlane, fFarPlane);
-	glLoadMatrixf(perspectiveMatrix.getData());
-
-	glMatrixMode(GL_MODELVIEW);
-	glPushMatrix();
 
 	glEnable(GL_TEXTURE_2D);
 
@@ -74,10 +55,6 @@ void OpenGLRenderer::drawIndexedPrimitivesVBO(PrimitiveType primitiveType, Commo
 	glEnd();
 
 	glFlush();
-	glPopMatrix();
-	glMatrixMode(GL_PROJECTION);
-	glPopMatrix();
-	glMatrixMode(GL_MODELVIEW);
 }
 
 void OpenGLRenderer::drawPrimitives(PrimitiveType primitiveType, Vertex *vertices, int numPrimitives) {

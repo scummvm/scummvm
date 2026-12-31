@@ -89,7 +89,7 @@ public:
 	unsigned int getBitmapRealDimX(int32 id) const;
 	unsigned int getBitmapRealDimY(int32 id) const;
 
-	bool setProjectionMatrix(float width, float height, float fAspect, float fNearPlane, float fFarPlane);
+	bool setProjectionMatrix(float width, float height, float fov, float fNearPlane, float fFarPlane);
 	Math::Vector3d screenSpaceToCameraSpace(float x, float y);
 
 	void add2DStuff();
@@ -98,7 +98,6 @@ private:
 	// aspect correction
 	float gAspectX = 1, gAspectY = 1;
 	float gInvAspectX = 1, gInvAspectY = 1;
-	float _nearPlane = 0.0f;
 	Math::Matrix4 _projectionMatrix;
 };
 
