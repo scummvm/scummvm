@@ -1287,7 +1287,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
         arg["encoding"] = "shift_jis"
 
     for dirname, dirlist, filelist in iso.walk(**arg):
-        if punyencode:
+        if dopunycode:
             pwd = output_dir + punyencode_filename(dirname)
         else:
             pwd = output_dir + dirname
@@ -1331,11 +1331,12 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
                 os.utime(os.path.join(pwd, filename), (stamp, stamp))
 
-    print("Fixing directory timestamps...")
+    if not silent:
+        print("Fixing directory timestamps...")
 
     arg[path_type] = "/"
     for dirname, dirlist, filelist in iso.walk(**arg):
-        if punyencode:
+        if dopunycode:
             pwd = output_dir + punyencode_filename(dirname)
         else:
             pwd = output_dir + dirname
@@ -1347,7 +1348,8 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
             joined_path = os.path.join(pwd, dir)
             if not dryrun:
-                print(joined_path)
+                if not silent:
+                    print(joined_path)
                 arg[path_type] = os.path.join(dirname, dirorig)
                 rec = iso.get_record(**arg).date
                 stamp = datetime(rec.years_since_1900 + 1900, rec.month, rec.day_of_month,
@@ -2371,6 +2373,21 @@ def test_probe(tmp_path, capsys):
     call_test_parser(["probe", str(src)])
     captured = capsys.readouterr()
     assert captured.out == "Detected file system: hfs\nJapanese detected: False\n"
+
+
+def test_extract_iso_nopunycode(tmp_path, capsys):
+    iso = pycdlib.PyCdlib()
+    iso.new(interchange_level=4)
+    iso.add_directory("/A?")
+    iso.add_fp(BytesIO(b"data"), 4, "/A?/B?")
+    src = tmp_path / "test.iso"
+    iso.write(str(src))
+    iso.close()
+
+    args = ["iso", str(src), str(tmp_path / "out"), "--fs", "iso9660"]
+    call_test_parser(args + ["--silent", "--nopunycode"])
+    assert (tmp_path / "out" / "A?" / "B?").read_bytes() == b"data"
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["A?"]
 
 
 def test_extract_udf(tmp_path):
