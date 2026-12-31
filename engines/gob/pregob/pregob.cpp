@@ -152,55 +152,8 @@ bool PreGob::isCursorVisible() const {
 	return CursorMan.isVisible();
 }
 
-void PreGob::loadSounds(const char * const *sounds, uint soundCount) {
-	freeSounds();
-
-	_sounds.resize(soundCount);
-
-	for (uint i = 0; i < soundCount; i++)
-		loadSound(_sounds[i], sounds[i]);
-}
-
-void PreGob::freeSounds() {
-	_sounds.clear();
-}
-
-bool PreGob::loadSound(SoundDesc &sound, const Common::String &file) const {
-	return _vm->_sound->sampleLoad(&sound, SOUND_SND, file.c_str());
-}
-
-void PreGob::playSound(uint sound, int16 frequency, int16 repCount) {
-	if (sound >= _sounds.size())
-		return;
-
-	_vm->_sound->blasterPlay(&_sounds[sound], repCount, frequency);
-}
-
 void PreGob::stopSound() {
 	_vm->_sound->blasterStop(0);
-}
-
-void PreGob::playSoundFile(const Common::String &file, int16 frequency, int16 repCount, bool interruptible) {
-	stopSound();
-
-	SoundDesc sound;
-	if (!loadSound(sound, file))
-		return;
-
-	_vm->_sound->blasterPlay(&sound, repCount, frequency);
-
-	_vm->_util->forceMouseUp();
-
-	bool finished = false;
-	while (!_vm->shouldQuit() && !finished && _vm->_sound->blasterPlayingSound()) {
-		endFrame(true);
-
-		finished = hasInput();
-	}
-
-	_vm->_util->forceMouseUp();
-
-	stopSound();
 }
 
 void PreGob::beep(int16 frequency, int32 length) {
