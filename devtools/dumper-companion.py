@@ -1694,6 +1694,9 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
         for file in filelist:
             filename = file.split(";")[0]
+            if path_type in ("iso_path", "joliet_path"):
+                # The dot is always there, even without an extension
+                filename = filename.rstrip(".") or filename
             if dopunycode:
                 filename = punyencode(filename)
 
@@ -2952,8 +2955,8 @@ def test_extract_images_without_description(tmp_path):
         src.write_bytes(image)
         dest = tmp_path / src.stem
         call_test_parser(["iso", str(src), str(dest), "--silent"])
-        assert [p.name for p in dest.iterdir()] == ["xn--A.-"], name
-        assert (dest / "xn--A.-").read_bytes() == b"data", name
+        assert [p.name for p in dest.iterdir()] == ["A"], name
+        assert (dest / "A").read_bytes() == b"data", name
 
 
 def test_convert_compressed_images(tmp_path):
