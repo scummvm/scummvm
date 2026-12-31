@@ -573,6 +573,7 @@ def convert_ccd_to_iso(img_path: Path, iso_path: Path) -> None:
     The converter strips CloneCD sector headers and writes
     the 2048-byte sector payload expected by ISO9660 tools.
     """
+    os.makedirs(iso_path.parent, exist_ok=True)
     with open(img_path, "rb") as src, open(iso_path, "wb") as dst:
         while chunk := src.read(CCD_SECTOR_SIZE):
             if len(chunk) != CCD_SECTOR_SIZE:
@@ -2593,6 +2594,19 @@ def test_convert_renamed_cue(tmp_path):
     (tmp_path / "new name.bin").write_bytes(sector)
     convert_cue_to_iso(cue, tmp_path / "out.iso")
     assert (tmp_path / "out.iso").read_bytes() == b"data" * 512
+
+
+def test_convert_ccd(tmp_path):
+    img = tmp_path / "test.img"
+    img.write_bytes(
+        b"".join(
+            RAW_SECTOR_SYNC + bytes([0, 2, 0, mode]) + bytes(skip) + b"data" * 512 + bytes(tail)
+            for mode, skip, tail in [(1, 0, 288), (2, 8, 280)]
+        )
+    )
+    out = tmp_path / "new folder" / "test.iso"
+    convert_ccd_to_iso(img, out)
+    assert out.read_bytes() == b"data" * 1024
 
 
 def test_probe(tmp_path, capsys):
