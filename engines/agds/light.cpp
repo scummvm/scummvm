@@ -55,9 +55,9 @@ void Light::apply(Graphics::ManagedSurface &frame, Common::Point feet, int chara
 				add = intensity;
 			}
 
-			r = MIN((r * keep + ((_color >> 16) & 0xff) * add) / 100, 255);
-			g = MIN((g * keep + ((_color >> 8) & 0xff) * add) / 100, 255);
-			b = MIN((b * keep + (_color & 0xff) * add) / 100, 255);
+			r = MIN<int32>((r * keep + ((_color >> 16) & 0xff) * add) / 100, 255);
+			g = MIN<int32>((g * keep + ((_color >> 8) & 0xff) * add) / 100, 255);
+			b = MIN<int32>((b * keep + (_color & 0xff) * add) / 100, 255);
 			*pixel = frame.format.ARGBToColor(a, r, g, b);
 		}
 	}
