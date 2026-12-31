@@ -678,7 +678,7 @@ void Movie::setInkLimitations(bool isEnabled) {
 	Cast *cast = getCast();
 	// Older movies have the frame rate there
 	if (cast && cast->_version >= kFileVer700)
-		cast->_readRate = (cast->_readRate & ~1) | isEnabled;
+		cast->_readRate = (cast->_readRate & ~1) | (isEnabled ? 1 : 0);
 }
 
 bool Movie::eraseCastMember(CastMemberID memberID) {
