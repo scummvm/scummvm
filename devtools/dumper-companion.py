@@ -1166,6 +1166,106 @@ def convert_mds_to_iso(mds_path: Path, iso_path: Path) -> None:
     print("Done")
 
 
+def find_macbinary_forks(
+    head: bytes, size: int
+) -> Optional[tuple[tuple[int, int], tuple[int, int]]]:
+    """Start and end of the data and of the resource fork in a MacBinary file"""
+    if len(head) < 128 or head[0] or head[74] or head[82] or not 0 < head[1] < 64:
+        return None
+    data_size, rsrc_size = unpack(">II", head[83:91])
+    rsrc = 128 + data_size + -data_size % 128
+    if not data_size + rsrc_size or max(128 + data_size, rsrc + rsrc_size) > size:
+        return None
+    return (128, 128 + data_size), (rsrc, rsrc + rsrc_size)
+
+
+def find_ndif_table(path: Path) -> Optional[tuple[int, bytes]]:
+    """
+    Start of the data and table of blocks of a DiskCopy 6 image (NDIF)
+
+    The table is the resource 'bcem', in the resource fork of the file.
+    """
+    with open(path, "rb") as f:
+        size = f.seek(0, 2)
+        f.seek(0)
+        if forks := find_macbinary_forks(f.read(128), size):
+            start = forks[0][0]
+            f.seek(forks[1][0])
+            rsrc = f.read(forks[1][1] - forks[1][0])
+        elif has_resource_fork(os.fsencode(path.parent), os.fsencode(path.name)):
+            start = 0
+            rsrc = (path / "..namedfork/rsrc").read_bytes()
+        else:
+            return None
+    if len(rsrc) < 16:
+        return None
+    data_offset, map_offset = unpack(">II", rsrc[:8])
+    types = map_offset + unpack(">H", rsrc[map_offset + 24 : map_offset + 26])[0]
+    for i in range((unpack(">H", rsrc[types : types + 2])[0] + 1) & 0xFFFF):
+        kind, _, references = unpack(">4sHH", rsrc[types + 2 + 8 * i : types + 10 + 8 * i])
+        if kind == b"bcem":
+            reference = types + references
+            offset = unpack(">I", rsrc[reference + 4 : reference + 8])[0] & 0xFFFFFF
+            table = data_offset + offset
+            length = unpack(">I", rsrc[table : table + 4])[0]
+            return start, rsrc[table + 4 : table + 4 + length]
+    return None
+
+
+def decompress_adc(data: bytes) -> bytes:
+    """Apple Data Compression"""
+    out = bytearray()
+    i = 0
+    while i < len(data):
+        code = data[i]
+        if code & 0x80:
+            length = (code & 0x7F) + 1
+            out += data[i + 1 : i + 1 + length]
+            i += 1 + length
+            continue
+        if code & 0x40:
+            length = (code & 0x3F) + 4
+            start = len(out) - 1 - (data[i + 1] << 8 | data[i + 2])
+            i += 3
+        else:
+            length = (code >> 2) + 3
+            start = len(out) - 1 - ((code & 3) << 8 | data[i + 1])
+            i += 2
+        if start < 0:
+            raise ValueError("Damaged data in a compressed image")
+        # The copy may overlap with its own output
+        chunk = out[start : start + length]
+        while len(chunk) < length:
+            chunk += chunk[: length - len(chunk)]
+        out += chunk
+    return bytes(out)
+
+
+def convert_ndif_to_iso(
+    image_path: Path, iso_path: Path, start: int, table: bytes
+) -> None:
+    """Unpack a compressed image of DiskCopy 6"""
+    os.makedirs(iso_path.parent, exist_ok=True)
+    blocks = list(struct.iter_unpack(">IIi", table[128:]))
+    data_offset = unpack(">I", table[76:80])[0]
+    with open(image_path, "rb") as src, open(iso_path, "wb") as dst:
+        for (sector, offset, size), following in zip(blocks, blocks[1:]):
+            kind = sector & 0xFF
+            length = ((following[0] >> 8) - (sector >> 8)) * SECTOR_SIZE
+            src.seek(start + data_offset + offset)
+            if kind == 0:
+                data = bytes(length)
+            elif kind == 2:
+                data = src.read(length)
+            elif kind == 0x83:
+                data = decompress_adc(src.read(size))
+            else:
+                raise ValueError(f"Unsupported compression {kind:x} in {image_path}")
+            if len(data) != length:
+                raise ValueError(f"Damaged block at sector {sector >> 8} in {image_path}")
+            dst.write(data)
+
+
 def find_nero_track(f: IOBase, size: int) -> Optional[tuple[int, int, int]]:
     """
     Start, end and sector size of the first data track in a Nero image
@@ -1224,6 +1324,8 @@ def find_data_track(path: Path) -> Optional[tuple[int, int, int]]:
         start = 0
         if head[:17] == b"MEDIA DESCRIPTOR\x02":  # MDX, MDS and MDF in one file
             start, size = 64, min(unpack("<Q", head[48:56])[0], size)
+        elif forks := find_macbinary_forks(head, size):
+            start, size = forks[0]
         disk_copy = unpack(">II8x2xH", head[64:84])  # Apple DiskCopy 4.2
         if head[0] < 64 and disk_copy[2] == 0x100 and sum(disk_copy[:2]) + 84 == size:
             return 84, 84 + disk_copy[0], SIZE_OF_BLOCK
@@ -1243,14 +1345,16 @@ def convert_track_to_iso(
     os.makedirs(iso_path.parent, exist_ok=True)
     with open(path, "rb") as src, open(iso_path, "wb") as dst:
         src.seek(start)
+        if sector_size == SIZE_OF_BLOCK:
+            while chunk := src.read(min(BUFFERLEN, end - src.tell())):
+                dst.write(chunk)
+            return
         for _ in range((end - start) // sector_size):
             chunk = src.read(sector_size)
             if len(chunk) < sector_size:
                 logging.warning(f"Reached early EOF on {path}")
                 break
-            if sector_size == SIZE_OF_BLOCK:
-                offset = 0
-            elif sector_size == 2336:
+            if sector_size == 2336:
                 offset = CCD_MODE2_DATA_OFFSET - CCD_MODE1_DATA_OFFSET
             elif chunk[CCD_MODE_OFFSET] == 2:
                 offset = CCD_MODE2_DATA_OFFSET
@@ -1330,6 +1434,8 @@ def convert_dmg_to_iso(dmg_path: Path, iso_path: Path) -> None:
                     dst.write(bytes(sectors * SECTOR_SIZE))
                 elif kind == 1:
                     dst.write(src.read(size))
+                elif kind == 0x80000004:
+                    dst.write(decompress_adc(src.read(size)))
                 elif kind == 0x80000005:
                     dst.write(zlib.decompress(src.read(size)))
                 elif kind == 0x80000006:
@@ -1391,6 +1497,16 @@ def extract_iso(args: argparse.Namespace) -> None:
             convert_dmg_to_iso(
                 args.src,
                 temp_iso
+            )
+
+            args.src = temp_iso
+        elif ndif := find_ndif_table(args.src):
+            temp_iso = args.dir / f"{args.src.name}.iso"
+
+            convert_ndif_to_iso(
+                args.src,
+                temp_iso,
+                *ndif
             )
 
             args.src = temp_iso
@@ -2694,6 +2810,46 @@ def test_extract_disk_copy(tmp_path):
     )
     call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
     assert (tmp_path / "out" / "File").read_bytes() == b"data"
+
+
+def test_extract_macbinary_images(tmp_path):
+    vol = machfs.Volume()
+    vol["File"] = machfs.File()
+    vol["File"].data = b"data"
+    data = vol.write(800 * 1024)
+
+    file = machfs.File()
+    file.data = data
+    with open(tmp_path / "plain.bin", "wb") as f:
+        file_to_macbin(f, file, b"plain")
+
+    # Letters, then copies of 32 and 8 bytes
+    assert decompress_adc(b"\x83abcd\x5c\x00\x03\x14\x03") == b"abcd" * 11
+    literals = b"".join(
+        bytes([0x80 | len(part) - 1]) + part
+        for part in (data[i : i + 128] for i in range(1024, 4096, 128))
+    )
+    assert not any(data[:1024]) and any(data[4096:])
+    table = bytearray(128)
+    for sector, kind, offset, size in [
+        (0, 0, 0, 0),
+        (2, 0x83, 0, len(literals)),
+        (8, 2, len(literals), len(data) - 4096),
+        (len(data) // 512, 0xFF, 0, 0),
+    ]:
+        table += pack(">III", sector << 8 | kind, offset, size)
+    resource = pack(">I", len(table)) + table
+    rsrc = pack(">IIII", 16, 16 + len(resource), len(resource), 50) + resource
+    rsrc += bytes(24) + pack(">HHH4sHHhHII", 28, 50, 0, b"bcem", 0, 10, 128, 0xFFFF, 0, 0)
+    file.data = literals + data[4096:]
+    file.rsrc = rsrc
+    with open(tmp_path / "ndif.bin", "wb") as f:
+        file_to_macbin(f, file, b"ndif")
+
+    for name in ("plain", "ndif"):
+        dest = tmp_path / name
+        call_test_parser(["iso", str(tmp_path / f"{name}.bin"), str(dest), "--silent"])
+        assert (dest / "File").read_bytes() == b"data", name
 
 
 def test_convert_ccd(tmp_path):
