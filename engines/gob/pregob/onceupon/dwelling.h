@@ -89,7 +89,6 @@ private:
 	State _state;
 	const Hotspot *_hotspots;
 	int16 *_frames;
-	bool _mirrored;
 	Common::ScopedPtr<ANIFile> _ani;
 	Common::ScopedPtr<Surface> _background;
 	GCTFile *_text; // Borrowed from Parents for this visit.

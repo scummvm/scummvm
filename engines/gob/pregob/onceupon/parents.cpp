@@ -301,7 +301,6 @@ void Parents::enter() {
 	_game.fadeOut();
 	_game.hideCursor();
 	_cabin = _game._progress.house == 1 || _game._progress.house == 2;
-	_game._dwellingHotspots.enter(_cabin, _game._vm->getGameType() == kGameTypeAbracadabra);
 	_game.setGamePalette(_cabin ? 14 : 15);
 	_game.clearScreen();
 	_text.reset(_game.loadStoryGCT(_game.getLocFile("mefait.gc")));
