@@ -89,7 +89,7 @@ private:
 	Common::String _name;
 	int16 _head;
 	uint8 _hair, _jacket, _trousers, _revealFrame;
-	bool _previousPress, _awaitNameRelease, _acceptNameRepeat;
+	bool _clickPending, _awaitNameRelease, _acceptNameRepeat;
 
 	void render();
 	void resetChild();
