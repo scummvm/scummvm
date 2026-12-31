@@ -13761,12 +13761,122 @@ static const uint16 phant1HarrietWhinesPatch[] = {
 	PATCH_END
 };
 
+// Japanese Phantasmagoria's subtitles are broken in most videos when censorship
+//  is enabled, including the chapter 1 introduction. If there are no censorship
+//  blobs then no subtitles are displayed. This bug also occurs in the original.
+//
+// When playing a video with subtitles while censorship is enabled, movieScr
+//  attempts to determine if the next event is a subtitle or a censorship blob
+//  so that it can tell the VMD player to yield control when the event occurs.
+//  The initialization code fails to check if the video's censorship table is
+//  empty, causing it to use the sentinel value zero from the table's terminator
+//  and pass it to kPlayVMDPlayUntilEvent. Zero causes the VMD player to play
+//  the entire video without yielding back to the script, preventing the script
+//  from displaying any subtitles.
+//
+// We fix this by adding a check to prevent initializing the timestamp variable
+//  to the sentinel value zero from an empty censorship table. This code only
+//  executes when a video has subtitles.
+//
+// Applies to: Japanese CD
+// Responsible method: movieScr:changeState(1)
+static const uint16 phant1JapanVideoSubtitleSignature[] = {
+	0x7a,                               // push2
+	0x8b, 0x0c,                         // lsl 0c
+	0x39, SIG_SELECTOR8(at),            // pushi at
+	0x78,                               // push1
+	0x78,                               // push1
+	0x39, SIG_SELECTOR8(at),            // pushi at
+	0x78,                               // push1
+	0x8b, 0x04,                         // lsl 04
+	0x72, SIG_ADDTOOFFSET(+2),          // lofsa myList
+	0x4a, SIG_UINT16(0x0006),           // send 06 [ myList at: local4 ]
+	0x4a, SIG_UINT16(0x0006),           // send 06 [ (myList at: local4) at: 1 ]
+	SIG_MAGICDWORD,
+	0x36,                               // push
+	0x46, SIG_UINT16(0xfde7),           // calle proc64999_2 04 [ Min local12 censorship-timestamp ]
+	      SIG_UINT16(0x0002),
+	      SIG_UINT16(0x0004),
+	0xa5, 0x01,                         // sat temp1 [ temp1 = next timestamp ]
+	SIG_END
+};
+
+static const uint16 phant1JapanVideoSubtitlePatch[] = {
+	PATCH_GETORIGINALBYTES(3, 18),      // [ acc = (myList at: local4) at: 1 ]
+	0xa5, 0x01,                         // sat 01 [ temp1 = censorship timestamp ]
+	0x31, 0x05,                         // bnt 05 [ use local12 if no censorship timestamp ]
+	0x8b, 0x0c,                         // lsl 0c [ subtitle timestamp ]
+	0x22,                               // lt?    [ local12 < temp1 ]
+	0x31, 0x04,                         // bnt 04 [ use temp1 if earlier than subtitle timestamp ]
+	0x83, 0x0c,                         // lal 0c [ use local12, stored in temp1 on next instruction ]
+	PATCH_END
+};
+
+// Japanese Phantasmagoria truncates several videos when censorship is enabled.
+//  This is a script bug that also occurs in the original. If a video contains
+//  censorship blobs but does not contain subtitles, the video stops playing at
+//  the first blob's timestamp. This affects chapter 7 videos such as 1014.VMD.
+//  The code for playing a censored video without subtitles is missing a line to
+//  reinitialize a loop variable with the next timestamp from the censorship
+//  table. This causes all subsequent kPlayVMDPlayUntilEvent calls to complete
+//  immediately without playing video.
+//
+// We fix this by adding the missing code to reinitialize the loop variable.
+//  This patch uses a local variable for temporary storage, but the variable is
+//  never read by the game's script.
+//
+// Applies to: Japanese CD
+// Responsible method: movieScr:changeState(1)
+static const uint16 phant1JapanVideoCensorSignature[] = {
+	0x4a, SIG_UINT16(0x0006),           // send 06 [ (myList at: local4) at: 0 ]
+	0x36,                               // push
+	0x35, 0xff,                         // ldi ff
+	SIG_MAGICDWORD,
+	0x1c,                               // neq?
+	0x30, SIG_UINT16(0xfd7d),           // bnt fd7d [ exit loop ]
+	0x39, 0x06,                         // pushi 06
+	0x39, 0x13,                         // pushi 13 [ kPlayVMDAddBlob ]
+	0x39, 0x0a,                         // pushi 0a [ blob size ]
+	0x39, SIG_SELECTOR8(at),            // pushi at
+	0x78,                               // push1
+	0x78,                               // push1
+	0x39, SIG_SELECTOR8(at),            // pushi at
+	0x78,                               // push1
+	0x8b, 0x04,                         // lsl 04
+	0x72, SIG_ADDTOOFFSET(+2),          // lofsa myList
+	0x4a, SIG_UINT16(0x0006),           // send 06 [ myList at: local4 ]
+	0x4a, SIG_UINT16(0x0006),           // send 06 [ (myList at: local4) at: 1 ]
+	SIG_END
+};
+
+static const uint16 phant1JapanVideoCensorPatch[] = {
+	0xa3, 0x06,                         // sal 06 [ local6 = (myList at: local4) ]
+	0x39, PATCH_SELECTOR8(at),          // pushi at
+	0x78,                               // push1
+	0x78,                               // push1
+	0x4a, PATCH_UINT16(0x0006),         // send 06 [ (myList at: local4) at: 1 ]
+	0xa5, 0x01,                         // sat 01 [ temp1 = timestamp ]
+	0x83, 0x06,                         // lal 06
+	0x4a, PATCH_UINT16(0x0006),         // send 06 [ (myList at: local4) at: 0 ]
+	0x39, 0xff,                         // pushi ff
+	0x1c,                               // neq?
+	0x30, PATCH_UINT16(0xfd71),         // bnt fd71 [ exit loop ]
+	0x39, 0x06,                         // pushi 06
+	0x39, 0x13,                         // pushi 13 [ kPlayVMDAddBlob ]
+	0x39, 0x0a,                         // pushi 0a [ blob size ]
+	0x85, 0x01,                         // lat 01 [ (myList at: local4) at: 1 ]
+	0x33, 0x02,                         // jmp 02
+	PATCH_END
+};
+
 //          script, description,                                      signature                        patch
 static const SciScriptPatcherEntry phantasmagoriaSignatures[] = {
 	{  true,     0, "mac: set high video quality",                 1, phant1MacVideoQualitySignature,  phant1MacVideoQualityPatch },
 	{  true,    23, "make cursor red after clicking quit",         1, phant1RedQuitCursorSignature,    phant1RedQuitCursorPatch },
 	{  true,    26, "fix video 1920 censorship",                   1, phant1Video1920CensorSignature,  phant1Video1920CensorPatch },
 	{  true,    26, "fix video 2020 censorship",                   1, phant1Video2020CensorSignature,  phant1Video2020CensorPatch },
+	{  true,    26, "fix japan video subtitles",                   1, phant1JapanVideoSubtitleSignature, phant1JapanVideoSubtitlePatch },
+	{  true,    26, "fix japan video censorship",                  1, phant1JapanVideoCensorSignature, phant1JapanVideoCensorPatch },
 	{  true,    33, "disable video benchmarking",                  1, sci2BenchmarkSignature,          sci2BenchmarkPatch },
 	{  true,   901, "fix invalid array construction",              1, sci21IntArraySignature,          sci21IntArrayPatch },
 	{  true,   901, "fix delete save",                             1, phant1DeleteSaveSignature,       phant1DeleteSavePatch },
