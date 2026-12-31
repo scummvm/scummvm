@@ -46,7 +46,7 @@ void Light::apply(Graphics::ManagedSurface &frame, Common::Point feet, int chara
 			const int dy = 2 * (frame.h - 1 - y) - _pos.y;
 			const int intensity = static_cast<int>(100 * exp(-sqrt(static_cast<double>(dx * dx + dy * dy + dz * dz)) / _reach));
 
-			int keep, add;
+			int32 keep, add;
 			if (_color < 0) {
 				keep = 100 - _color * intensity;
 				add = 0;
