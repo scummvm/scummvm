@@ -76,7 +76,8 @@ protected:
 	void shake(int16 first, int16 second);
 	virtual void prepare() = 0;
 	virtual Event next(int16 x, int16 y, bool pressed, uint32 heldKeys) = 0;
-	virtual void filterFightTaps() {}
+	virtual bool searching() const = 0;
+	virtual bool acceptsFightTap() const = 0;
 
 	GobEngine *_vm;
 	OnceUpon &_game;
@@ -95,6 +96,7 @@ private:
 	void drawExterior(Surface &dest);
 	void beginExterior();
 	void beginFight();
+	void filterFightTaps();
 	void captureBackground();
 	void loadCues();
 	void drawCaption(const Event &caption);
@@ -124,8 +126,8 @@ public:
 private:
 	void prepare() override;
 	Event next(int16 x, int16 y, bool pressed, uint32 heldKeys) override;
-	bool searching() const { return _stage >= kSearchInput; }
-	bool acceptsFightTap() const { return _stage == kFightInput && !_spellActive && !_won; }
+	bool searching() const override { return _stage >= kSearchInput; }
+	bool acceptsFightTap() const override { return _stage == kFightInput && !_spellActive && !_won; }
 
 	enum Stage {
 		kFightInput, kVictoryChoice, kVictoryResume, kVictoryHold, kEnterSearch,
@@ -142,7 +144,6 @@ private:
 	bool _spellActive, _won, _alternate;
 
 	Event search(int16 x, int16 y, bool pressed, uint32 heldKeys);
-	void filterFightTaps() override;
 	void drawFrame(int16 animation, int16 frame, bool restore = false);
 	void publish();
 	void renderFight();
@@ -157,6 +158,8 @@ public:
 private:
 	void prepare() override;
 	Event next(int16 x, int16 y, bool pressed, uint32 heldKeys) override;
+	bool searching() const override { return _stage >= kSearchInput; }
+	bool acceptsFightTap() const override { return _stage == kFightInput && !_spellActive; }
 
 	enum Stage {
 		kFightInput, kVictoryText, kEnterSearch,
