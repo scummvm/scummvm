@@ -39,9 +39,6 @@ namespace Scooby {
 class RoomObjectTilePatchRenderer {
 public:
 	// Binds tile-patch decoding and publication to the active room's logical resources.
-	// rom: verified cartridge containing episode shape-offset tables and variable records.
-	// scene: logical ring-map destination replacing direct name-table writes.
-	// state: active episode, room map, camera, and video state.
 	RoomObjectTilePatchRenderer(const ScoobyDooRom &rom, TileScene &scene,
 								RuntimeState &state)
 		: _rom(rom), _scene(scene), _state(state) {

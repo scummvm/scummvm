@@ -38,13 +38,6 @@ namespace Scooby {
 
 class RoomInterfaceTransitionExecutor {
 public:
-	// Binds the transition lifecycle to shared room state and its asynchronous update owners.
-	// rom: verified cartridge containing the immutable binary-mask source tiles.
-	// scene: logical lower-interface layer saved, cleared, and restored by the transition.
-	// graphicsWorkspace: aliased packed bytes shared with inventory-pattern composition.
-	// state: progress, countdown, and saved tile-block state shared across the transition.
-	// actorAnimator: owner of the recovered actor-animation update retained during the wait.
-	// waitForRoomVerticalBlank: callback-aware room frame boundary advancing the countdown.
 	RoomInterfaceTransitionExecutor(const ScoobyDooRom &rom, TileScene &scene,
 									SharedGraphicsWorkspace &graphicsWorkspace,
 									RuntimeState &state,

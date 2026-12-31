@@ -36,7 +36,6 @@ namespace Scooby {
 class SoundTestCatalog {
 public:
 	// Decodes the 87 authored NUL-terminated labels at 0x001F7082-0x001F7491 once.
-	// rom: verified cartridge image containing the sound-test text asset.
 	explicit SoundTestCatalog(const ScoobyDooRom &rom);
 
 	// Returns the authored label for one normalized sound-test selection.

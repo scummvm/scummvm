@@ -35,11 +35,6 @@ namespace Scooby {
 
 class ApplicationLoop {
 public:
-	// Binds verified original data, the decoded tile scene, and the process-owned presentation host.
-	// rom: verified cartridge image.
-	// scene: high-level visual scene populated from decoded ROM assets.
-	// frame: shared logical presentation frame.
-	// host: process-global raylib owner.
 	ApplicationLoop(const ScoobyDooRom &rom, TileScene &scene, IndexedFrame &frame,
 					ControllerInput &input)
 		: _rom(rom), _scene(scene), _frame(frame), _input(input) {

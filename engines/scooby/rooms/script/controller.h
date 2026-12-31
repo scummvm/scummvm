@@ -48,26 +48,6 @@ namespace Scooby {
 
 class RoomScriptController {
 public:
-	// Binds shared script traversal to the verified ROM and runtime state.
-	// rom: verified cartridge containing the current authored script window.
-	// scene: logical tile scene updated by nested presentation actions.
-	// state: shared cursor, exclusive bound, and script control flags.
-	// collisionProbe: shared owner of decoded room collision queries.
-	// movement: session-owned movement boundaries shared with Scooby wander movement.
-	// random: shared deterministic sequence consumed by randomizing script commands.
-	// presenter: shared retrace and palette-transition owner used by dedicated actions.
-	// actorAnimator: owner of the recovered actor-animation update invoked by nested actions.
-	// roomVBlank: owner of the installed room callback that advances state during action busy waits.
-	// presentRoom: canonical room-presentation owner called by nested Action02.
-	// resetRoomStateForReload: canonical room-state reset owner called by command 0x18.
-	// reloadAndPresentRoom: canonical room reload and presentation owner called by command 0x11.
-	// interactions: interaction owner called by nested Action04 and Action05.
-	// roomInterfaceTransitions: owner of the nested action-table targets at indices 0x1C and 0x1D.
-	// dialogue: shared dialogue owner used by room-script dialogue commands.
-	// actionMenu: owner of the action-prompt commit (commands 0x05 and 0x07), action-prompt refresh
-	//     (command 0x05), and action-icon renderer (command 0x09).
-	// tileStreamer: owner of room-plane restoration called by nested Action05.
-	// restartApplication: managed owner of Ghidra RestartApplication.
 	RoomScriptController(const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state,
 						 const RoomCollisionProbe &collisionProbe, ScriptedRoomMovementExecutor &movement,
 						 DeterministicRandom &random, FramePresenter &presenter,

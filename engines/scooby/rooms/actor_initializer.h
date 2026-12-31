@@ -32,9 +32,6 @@ namespace Scooby {
 
 class RoomActorInitializer {
 public:
-	// Binds room actor initialization to the authored shape catalogs and shared actor state.
-	// rom: verified cartridge containing the parallel descriptor and movement-step catalogs.
-	// state: shared room-object and actor-slot state.
 	RoomActorInitializer(const ScoobyDooRom &rom, RuntimeState &state)
 		: _descriptorCatalog(rom), _state(state) {
 	}

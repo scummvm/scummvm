@@ -38,14 +38,6 @@ namespace Scooby {
 
 class RoomSceneLoader {
 public:
-	// Binds room loading to the verified cartridge, logical scene, and direct child owners.
-	// rom: verified cartridge data containing room descriptors and assets.
-	// scene: logical pattern and layer destination replacing VRAM publication.
-	// state: shared room, actor, palette, and interaction state.
-	// actionMenu: owner of inventory composition and action-prompt publication.
-	// actorInitializer: owner of built-in and object-backed room actor initialization.
-	// roomInterfaceTransitions: owner of lower-interface save and clear behavior.
-	// tileStreamer: owner of camera-relative room-plane publication.
 	RoomSceneLoader(const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state,
 					ActionMenuController &actionMenu, RoomActorInitializer &actorInitializer,
 					RoomInterfaceTransitionExecutor &roomInterfaceTransitions, RoomTileStreamer &tileStreamer)

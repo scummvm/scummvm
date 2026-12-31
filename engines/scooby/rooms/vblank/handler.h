@@ -46,16 +46,6 @@ namespace Scooby {
 
 class RoomVBlankHandler {
 public:
-	// Binds room retrace sequencing to the input and shared-state owners it updates.
-	// rom: verified cartridge data containing the immutable action-prompt cell templates.
-	// input: backend-neutral controller sampler invoked on every room retrace.
-	// objectTilePatches: owner of pending room-object tile-map mutations and publication.
-	// scene: logical scene containing the live palette published by room updates.
-	// sprites: owner of actor tile and room sprite publication.
-	// state: shared room flags and countdowns updated by the callback.
-	// tileStreamer: owner of scrolling publication and newly exposed room-edge tiles.
-	// actionMenu: owner of the staged action-prompt tile publication.
-	// roomActorUpdater: owner of the per-retrace actor and interactive interface update.
 	RoomVBlankHandler(const ScoobyDooRom &rom, ControllerInput &input,
 					  RoomObjectTilePatchRenderer &objectTilePatches, TileScene &scene,
 					  RoomSpriteRenderer &sprites, RuntimeState &state,

@@ -34,8 +34,6 @@ namespace Scooby {
 class RoomScriptConditionEvaluator {
 public:
 	// Binds condition records to verified cartridge data and their typed mutable state sources.
-	// rom: verified cartridge containing the current condition record.
-	// state: current script cursor, progress bytes, room objects, and active room identity.
 	RoomScriptConditionEvaluator(const ScoobyDooRom &rom, RuntimeState &state)
 		: _rom(rom), _state(state) {
 	}

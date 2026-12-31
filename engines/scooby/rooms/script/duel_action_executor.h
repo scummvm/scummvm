@@ -44,18 +44,6 @@ namespace Scooby {
 
 class DuelRoomScriptActionExecutor {
 public:
-	// Creates the persistent owner for action 0x32's distinct duel subsystem.
-	// rom: verified cartridge containing the authored duel graphics.
-	// scene: logical tile scene receiving duel presentation updates.
-	// state: shared actor, input, room, and lifecycle state.
-	// collisionProbe: shared owner of decoded room collision queries.
-	// random: shared deterministic state used for each actor's impact-direction choice.
-	// presenter: shared host presentation owner enforcing the room retrace cadence.
-	// actorAnimator: owner of the recovered actor-animation update used by the duel loop.
-	// roomVBlank: owner of the installed room callback used at every recovered retrace boundary.
-	// executeAction02: action-0x02 boundary; returns false for a managed session exit.
-	// executeAction03: canonical action-0x03 boundary called during duel teardown.
-	// requestSessionExit: parent handover used when the host closes during a wait.
 	DuelRoomScriptActionExecutor(const ScoobyDooRom &rom, TileScene &scene,
 								 RuntimeState &state, const RoomCollisionProbe &collisionProbe,
 								 DeterministicRandom &random,

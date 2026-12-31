@@ -42,8 +42,6 @@ namespace Scooby {
 
 class RoomObjectSelectionCatalog {
 public:
-	// Decodes both immutable room-object catalogs once from verified cartridge assets.
-	// rom: verified cartridge address space containing descriptors, records, and labels.
 	explicit RoomObjectSelectionCatalog(const ScoobyDooRom &rom);
 
 	// Gets every authored label indexed identically to the active managed room-object array.

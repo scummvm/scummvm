@@ -64,14 +64,6 @@ namespace Scooby {
 
 class SessionController {
 public:
-	// Binds the recovered runtime state to the verified ROM and the existing video presentation boundary.
-	// rom: verified cartridge address space.
-	// scene: logical tile scene populated from decoded ROM assets.
-	// frame: shared logical output frame.
-	// host: raylib window and input owner.
-	// limiter: continuous 60 Hz retrace cadence carried forward from the startup sequence.
-	// state: runtime state initialized before the startup presentations.
-	// random: deterministic random state initialized and warmed before the startup presentations.
 	SessionController(const ScoobyDooRom &rom, TileScene &scene,
 					  IndexedFrame &frame,
 					  ControllerInput &input, Graphics::FrameLimiter &limiter, RuntimeState &state,

@@ -36,11 +36,6 @@ namespace Scooby {
 
 class RoomScriptForegroundOverrideExecutor {
 public:
-	// Binds foreground-override actions to their authored assets and room publication owners.
-	// rom: verified cartridge containing the compressed tiles and foreground map.
-	// scene: logical tile scene receiving dynamic patterns and the replacement foreground.
-	// state: shared interaction flags controlling foreground scrolling and edge streaming.
-	// waitForRoomVerticalBlank: callback-aware clocked frame publishing pending actor tiles.
 	RoomScriptForegroundOverrideExecutor(const ScoobyDooRom &rom, TileScene &scene,
 										 RuntimeState &state,
 										 Common::Functor0<bool> &waitForRoomVerticalBlank)

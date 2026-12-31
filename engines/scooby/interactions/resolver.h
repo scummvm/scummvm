@@ -35,9 +35,6 @@ namespace Scooby {
 
 class InteractionResolver {
 public:
-	// Binds interaction hit testing to the verified ROM and current room state.
-	// rom: verified cartridge address space containing collision tables.
-	// state: shared runtime state carrying room objects and coordinates.
 	InteractionResolver(const ScoobyDooRom &rom,
 						RuntimeState &state) : _rom(rom), _state(state) {
 	}

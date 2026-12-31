@@ -42,11 +42,6 @@ namespace Scooby {
 class RoomActorUpdater {
 public:
 	// Binds the room actor state machine to its ROM tables, logical scene, and action-icon boundary.
-	// rom: verified cartridge containing path streams, interface cells, and coordinate data.
-	// scene: logical scene replacing direct interface name-table writes.
-	// state: shared six-slot actor, input, camera, and interaction state.
-	// collisionProbe: shared decoder for room collision cells and their per-pixel masks.
-	// actionMenu: owner of the distinct original action-icon renderer invoked in mode zero.
 	RoomActorUpdater(const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state,
 					 const RoomCollisionProbe &collisionProbe, ActionMenuController &actionMenu)
 		: _rom(rom), _scene(scene), _state(state), _collisionProbe(collisionProbe),

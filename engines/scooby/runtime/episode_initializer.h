@@ -31,9 +31,6 @@ namespace Scooby {
 
 class EpisodeInitializer {
 public:
-	// Binds episode initialization to the verified descriptor table and recovered runtime state.
-	// rom: verified cartridge address space containing both episode descriptors.
-	// state: runtime state that receives initial progress and room selection.
 	EpisodeInitializer(const ScoobyDooRom &rom, RuntimeState &state) : _rom(rom), _state(state) {
 	}
 

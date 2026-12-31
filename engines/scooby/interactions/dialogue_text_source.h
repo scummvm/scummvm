@@ -53,9 +53,6 @@ public:
 	const Optional<Common::String> &text() const { return _text; }
 
 	// Reads one original text byte while supplying the managed composition's implicit NUL terminator.
-	// rom: verified cartridge containing immutable text sources.
-	// index: signed byte displacement from the original A0 source.
-	// Returns the selected cartridge or composed-text byte.
 	uint8 readByte(const ScoobyDooRom &rom, int index) const {
 		if (_romOffset.hasValue()) {
 			return rom.readByte(_romOffset.value() + index);

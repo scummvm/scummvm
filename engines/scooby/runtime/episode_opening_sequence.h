@@ -41,12 +41,6 @@ namespace Scooby {
 
 class EpisodeOpeningSequence {
 public:
-	// Binds the episode handover to its authored assets, callback tail, and shared presentation.
-	// rom: verified cartridge asset source.
-	// scene: logical scene receiving complete opening assets.
-	// presenter: shared retrace and palette-transition owner.
-	// inputVBlank: recovered callback containing the opening's raw 0x0000A4A4 entry.
-	// state: shared episode, input, palette, and scroll-animation state.
 	EpisodeOpeningSequence(const ScoobyDooRom &rom, TileScene &scene,
 						   FramePresenter &presenter,
 						   MainMenuVBlankHandler &inputVBlank,

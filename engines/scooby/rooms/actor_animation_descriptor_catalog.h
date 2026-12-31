@@ -32,8 +32,6 @@ namespace Scooby {
 
 class ActorAnimationDescriptorCatalog {
 public:
-	// Binds the immutable descriptor and movement-step catalogs to the verified cartridge.
-	// rom: verified cartridge containing both parallel catalogs and their descriptors.
 	explicit ActorAnimationDescriptorCatalog(const ScoobyDooRom &rom) : _rom(rom) {
 	}
 
