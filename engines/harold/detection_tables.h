@@ -36,7 +36,7 @@ static const HaroldGameDescription gameDescriptions[] = {
 				"mov0007.avi", "c741f0039c45bd2a1f65646574bd0750", 7004700),
 			Common::JA_JPN,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO0()
 		},
 		kHaroldGameBCB
@@ -56,7 +56,7 @@ static const HaroldGameDescription gameDescriptions[] = {
 				"mov0007.avi", "50a709402803b73ebf98eb396f7783ea", 6034416),
 			Common::KO_KOR,
 			Common::kPlatformWindows,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO0()
 		},
 		kHaroldGameBCB
@@ -75,7 +75,7 @@ static const HaroldGameDescription gameDescriptions[] = {
 				"mov0007.avi", "d:c741f0039c45bd2a1f65646574bd0750", 7004700),
 			Common::JA_JPN,
 			Common::kPlatformMacintosh,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO0()
 		},
 		kHaroldGameBCB
