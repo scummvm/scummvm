@@ -611,7 +611,9 @@ def check_fs(iso: str) -> FileSystem:
 
     # ISO Primary Volume Descriptor
     f.seek(64 * SECTOR_SIZE)
-    if f.read(6) == b"\x01CD001":
+    descriptor = f.read(140)
+    # Some Macintosh discs have an empty volume without a path table
+    if descriptor[:6] == b"\x01CD001" and any(descriptor[132:140]):
         # print("Found ISO PVD")
         disk_formats.append(FileSystem.iso9660)
 
@@ -2866,6 +2868,18 @@ def test_extract_associated_files(tmp_path):
     assert macbin[slice(*data_fork)] == b"data"
     assert macbin[slice(*rsrc_fork)] == b"rsrc"
     assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
+
+
+def test_check_fs_empty_iso(tmp_path):
+    data = bytearray(40 * SIZE_OF_BLOCK)
+    data[1024:1026] = b"BD"
+    data[32768:32774] = b"\x01CD001"
+    src = tmp_path / "test.iso"
+    src.write_bytes(data)
+    assert check_fs(src) == FileSystem.hfs
+    data[32768 + 132] = 10
+    src.write_bytes(data)
+    assert check_fs(src) == FileSystem.hybrid
 
 
 def test_extract_later_session(tmp_path):
