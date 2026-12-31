@@ -391,7 +391,7 @@ public:
 	virtual void updateCommands(RunawayEngine &vm) const {}
 	// Some close-ups keep their exit caption even while holding an item.
 	virtual uint exitCaption(byte spot) const { return 0; }
-	virtual ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const { return {spot, verb}; }
+	virtual ActionCaption actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const { return {spot, (uint)verb}; }
 	virtual ItemCaption itemCaption(const RunawayEngine &vm, byte spot, byte item) const;
 
 	virtual void startRoomSound(RunawayEngine &vm) const {}
