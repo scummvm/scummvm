@@ -63,12 +63,16 @@ void OnceUpon::finishScene() {
 }
 
 void OnceUpon::runStory() {
+	// Adopt loads after the current step returns, before scene exit,
+	// story progression or further publication from the old scene.
 	while (!_vm->shouldQuit() && !_quit) {
+		if (_pendingRestore)
+			commitRestore();
 		if (_sceneKind == kSceneNone) {
 			if (_introStage != kIntroDone) {
 				switch (_introStage) {
 				case kIntroLoading:
-
+					captureChapterCheckpoint();
 					showWait(10);
 					break;
 				case kIntroQuote:
@@ -99,7 +103,7 @@ void OnceUpon::runStory() {
 			continue;
 		}
 		const SectionOutcome outcome = stepScene();
-		if (outcome != kSectionContinue)
+		if (outcome != kSectionContinue && outcome != kSectionRestore)
 			completeScene(outcome);
 	}
 	if (!_vm->shouldQuit())
@@ -123,7 +127,7 @@ void OnceUpon::beginStorySection() {
 		return;
 	}
 	const StoryEntry &section = sections[_progress.section];
-
+	captureChapterCheckpoint();
 	switch (section.kind) {
 	case kSceneHouse:
 		beginHouseChoice();
@@ -152,13 +156,17 @@ void OnceUpon::beginStorySection() {
 }
 
 SectionOutcome OnceUpon::stepScene() {
+	if (_pendingRestore)
+		return kSectionRestore;
 	if (!_scene || _vm->shouldQuit() || _quit)
 		return kSectionQuit;
 	const SectionOutcome outcome = _scene->step();
-	return outcome;
+	return _pendingRestore ? kSectionRestore : outcome;
 }
 
-void OnceUpon::leaveScene() {
+void OnceUpon::leaveScene(SectionOutcome outcome) {
+	if (outcome == kSectionRestore || _pendingRestore)
+		return;
 	const SceneKind kind = _sceneKind;
 	// Title music continues through its normal exit fade.
 	if (kind == kSceneTitle)
@@ -175,7 +183,9 @@ void OnceUpon::leaveScene() {
 
 void OnceUpon::completeScene(SectionOutcome outcome) {
 	const SceneKind kind = _sceneKind;
-	leaveScene();
+	leaveScene(outcome);
+	if (outcome == kSectionRestore || _pendingRestore)
+		return;
 	if (outcome == kSectionQuit) {
 		_quit = true;
 		return;

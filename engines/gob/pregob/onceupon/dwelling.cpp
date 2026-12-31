@@ -209,7 +209,7 @@ void DwellingSearch::begin() {
 	_game.drawScore();
 	_vm->_draw->forceBlit();
 	_game.fadeIn();
-	if (_vm->shouldQuit())
+	if (_game._pendingRestore || _vm->shouldQuit())
 		return;
 #ifdef USE_TTS
 	_game.publishCaptionNarration();
@@ -266,7 +266,12 @@ SectionOutcome DwellingSearch::step() {
 		_game.holdActionCursor();
 		_game._activations.clear();
 		_game.changeScore(1000);
+		// A load during the score flash must not publish the old result caption.
+		if (_game._pendingRestore)
+			return kSectionRestore;
 		drawCaption(15);
+		if (_game._pendingRestore)
+			return kSectionRestore;
 		_vm->_draw->blitInvalidated();
 		_game.publishPreparedPage();
 		return kSectionContinue;

@@ -87,10 +87,13 @@ bool GobMetaEngine::hasFeature(MetaEngineFeature f) const {
 }
 
 bool Gob::GobEngine::hasFeature(EngineFeature f) const {
+	const bool isPreGobGame = _gameType == kGameTypeAbracadabra || _gameType == kGameTypeBabaYaga;
 	// Only Woodruff reads the subtitles setting (Init_v4::updateConfig)
 	return
 		(f == kSupportsReturnToLauncher) ||
-		(f == kSupportsSubtitleOptions && _gameType == kGameTypeWoodruff);
+		(f == kSupportsSubtitleOptions && _gameType == kGameTypeWoodruff) ||
+		(isPreGobGame &&
+		(f == kSupportsLoadingDuringRuntime || f == kSupportsSavingDuringRuntime));
 }
 
 Common::Error GobMetaEngine::createInstance(OSystem *syst, Engine **engine, const Gob::GOBGameDescription *gd) const {

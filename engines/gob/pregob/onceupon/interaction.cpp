@@ -48,6 +48,8 @@ void OnceUpon::beginMenuInput() {
 #endif
 	_vm->_util->processInput();
 	discardCharacters();
+	if (_pendingRestore)
+		return;
 	_activations.clear();
 	_vm->_util->forceMouseButtonsSync();
 	int16 x, y;
@@ -68,6 +70,11 @@ void OnceUpon::endMenuInput() {
 }
 
 int16 OnceUpon::checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons) {
+	if (_pendingRestore) {
+		x = y = 0;
+		buttons = kMouseButtonsNone;
+		return 0;
+	}
 	_vm->_util->forceMouseButtonsSync();
 	MouseButtons held;
 	_vm->_util->getMouseState(&x, &y, &held);
@@ -168,7 +175,7 @@ void OnceUpon::publishPreparedPage() {
 		return;
 	// Assign queued presses to the old page before the new pixels reach the screen.
 	_vm->_util->processInput();
-	if (_vm->shouldQuit() || _paused || _menuInputActive)
+	if (_pendingRestore || _vm->shouldQuit() || _paused || _menuInputActive)
 		return;
 	openPreparedPage();
 	_vm->_video->retrace();
@@ -178,8 +185,10 @@ void OnceUpon::pollFreshInput() {
 	_page.clearPress();
 	_activations.clear();
 	_freshInput = true;
-	_vm->_util->processInput();
-	discardCharacters();
+	if (!_pendingRestore) {
+		_vm->_util->processInput();
+		discardCharacters();
+	}
 }
 
 void OnceUpon::pauseChanged(bool paused, uint32) {

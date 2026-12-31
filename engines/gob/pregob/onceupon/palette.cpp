@@ -139,7 +139,7 @@ bool OnceUpon::fadeDOS(bool toBlack, bool pollBeforeReveal) {
 		// The first DOS retrace has a delay while the old page is still black.
 		if (step == 1 && pollBeforeReveal) {
 			_vm->_util->processInput();
-			if (_vm->shouldQuit())
+			if (_pendingRestore || _vm->shouldQuit())
 				return false;
 		}
 		memcpy(state.current, nextColors, sizeof(state.current));
@@ -187,7 +187,7 @@ void OnceUpon::fadeToTarget(bool pollBeforeReveal) {
 	} else {
 		if (pollBeforeReveal) {
 			_vm->_util->processInput();
-			if (_vm->shouldQuit())
+			if (_pendingRestore || _vm->shouldQuit())
 				return;
 		}
 		fadeAmigaAtariST(false);

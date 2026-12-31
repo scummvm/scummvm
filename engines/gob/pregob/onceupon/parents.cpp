@@ -70,9 +70,7 @@ Parents::Movie::Movie(OnceUpon &game, const Common::String &seq, GCTFile &captio
 	SEQFile(game._vm, seq), _game(game), _house(game._progress.house), _gct(&caption),
 	_frameCounter(0), _finished(false),
 	_textItem(0), _textStart(0),
-	_textFramePending(false), _waitingText(false) {
-
-	// Load sounds
+	_sequenceUpdating(false), _textFramePending(false), _waitingText(false) {
 	for (int i = 0; i < kSoundCount; i++)
 		_game.loadSample(_sounds[i], kSound[i]);
 }
@@ -85,14 +83,14 @@ Parents::Movie::~Movie() {
 
 void Parents::Movie::waitFrame() {
 	_game.publishPreparedPage();
-	if (_vm->shouldQuit())
+	if (isSuspended() || _game._pendingRestore || _vm->shouldQuit())
 		return;
 	_game.waitFrame();
 }
 
 void Parents::Movie::begin() {
 	_frameCounter = 0;
-	_textFramePending = false;
+	_sequenceUpdating = _textFramePending = false;
 	_finished = false;
 	_waitingText = false;
 	_game._page.reset();
@@ -100,10 +98,16 @@ void Parents::Movie::begin() {
 }
 
 bool Parents::Movie::stepPlay() {
+	if (isSuspended())
+		return false;
 	if (_finished)
 		return false;
-	if (!_waitingText) {
+	if (!_waitingText || hasPublishedFrame()) {
+		_sequenceUpdating = true;
 		const bool playing = SEQFile::stepPlay();
+		_sequenceUpdating = false;
+		if (isSuspended())
+			return false;
 #ifdef USE_TTS
 		if (isAborted() || _vm->shouldQuit())
 			_game.cancelNarration();
@@ -118,6 +122,8 @@ bool Parents::Movie::stepPlay() {
 
 	// Native showTextItem finishes intermediate pages before the next SEQ frame.
 	_vm->_util->processInput();
+	if (isSuspended())
+		return false;
 	readMovieInput(0);
 	if (isAborted())
 		return false;
@@ -126,6 +132,8 @@ bool Parents::Movie::stepPlay() {
 	_vm->_draw->blitInvalidated();
 	_textFramePending = true;
 	waitFrame();
+	if (isSuspended())
+		return false;
 	_textFramePending = false;
 #ifdef USE_TTS
 	_game.publishCaptionNarration();
@@ -201,7 +209,7 @@ void Parents::Movie::handleFrameEvent() {
 	}
 }
 
-void Parents::Movie::handleInput(int16 key, int16 mouseX, int16 mouseY, MouseButtons mouseButtons) {
+void Parents::Movie::handleInput(int16 key, int16, int16, MouseButtons) {
 	// SEQ forces its mouse sample up; reading uses down edges, never that level.
 	_vm->_util->forceMouseButtonsSync();
 	readMovieInput(key);
@@ -308,14 +316,16 @@ Section::Outcome Parents::step() {
 	if (_dwelling)
 		return _dwelling->step();
 	const Outcome outcome = _movie->step();
+	if (_game._pendingRestore)
+		return kSectionRestore;
 	if (outcome != kSectionComplete)
 		return outcome;
 
 	// The SEQ update has unwound. Release its captures, art and borrowed
 	// samples before constructing the dwelling presentation.
 	releaseMovie(true);
-	if (_game._vm->shouldQuit())
-		return kSectionQuit;
+	if (_game._pendingRestore || _game._vm->shouldQuit())
+		return _game._pendingRestore ? kSectionRestore : kSectionQuit;
 	_game._page.reset();
 	// GCTFile::reset() preserves the old background capture. Discard it
 	// before the search caption captures its own background.
@@ -323,6 +333,15 @@ Section::Outcome Parents::step() {
 	_dwelling.reset(new DwellingSearch(_game, _cabin, *_text));
 	_dwelling->begin();
 	return kSectionContinue;
+}
+
+bool Parents::atSaveBoundary() const {
+	return _movie && _movie->atSaveBoundary();
+}
+
+void Parents::suspendMovie() {
+	if (_movie)
+		_movie->suspendPlay();
 }
 
 bool Parents::activateMovie(MouseButtons buttons) {
@@ -334,9 +353,11 @@ bool Parents::activateMovie(MouseButtons buttons) {
 }
 
 Section::Outcome Parents::Movie::step() {
-
+	_game._yield = OnceUpon::kMovieYield;
 	const bool playing = stepPlay();
-
+	_game._yield = OnceUpon::kNotYielded;
+	if (_game._pendingRestore)
+		return kSectionRestore;
 	if (playing)
 		return kSectionContinue;
 	if (_vm->shouldQuit())

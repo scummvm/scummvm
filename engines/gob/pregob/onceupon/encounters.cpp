@@ -202,7 +202,7 @@ void CastleEncounter::renderSearch() {
 }
 
 CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uint32 heldKeys) {
-	while (true) {
+	while (!_game._pendingRestore) {
 		switch (_stage) {
 		case kFightInput:
 			if (_animation < 19 || _animation > 24)
@@ -222,6 +222,8 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 				_animationFrame = 0;
 				++_damage;
 				_game.changeScore(-100);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 				copyScore();
 			} else if (_animation == 12 && animationEnded()) {
 				_animation = 17;
@@ -240,6 +242,8 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 				_animation = _animation == 20 ? 23 : 22;
 				_animationFrame = 0;
 				playCue(2);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 				return Event(kResultText, 7);
 			}
 			if ((_animation == 22 || _animation == 23) && animationEnded()) {
@@ -268,6 +272,8 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 			_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 0, 49, 319, 199);
 			_frame->blit(*_background);
 			_game.changeScore(1500);
+			if (_game._pendingRestore)
+				return Event(kRestore);
 			// The search reuses these surfaces after the second score award.
 			copyScore();
 			_cursorFrame = 0;
@@ -281,11 +287,15 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 				const int16 first = _vm->_util->getRandom(8);
 				const int16 second = _vm->_util->getRandom(8);
 				shake(first, second);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 			}
 			if (_animation >= 13 && _animation <= 15 && _animationFrame == 6)
 				flash(1, false);
 			if (_animation == 12 && _animationFrame == 5)
 				playCue(4);
+			if (_game._pendingRestore)
+				return Event(kRestore);
 			_stage = kEnemyAttack;
 			if (_spellActive && _animation != 19) {
 				if (++_spellFrame >= _ani->getAnimationInfo(_spell).frameCount) {
@@ -294,7 +304,11 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 					_animationFrame = 0;
 					if (++_hits == 10) {
 						playCue(5);
+						if (_game._pendingRestore)
+							return Event(kRestore);
 						_game.changeScore(1500);
+						if (_game._pendingRestore)
+							return Event(kRestore);
 						copyScore();
 						_animation = 19;
 						_animationFrame = 0;
@@ -321,6 +335,8 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 		case kEnemyAttack:
 			if (++_attackClock > 49 && (_animation == 16 || _animation == 17)) {
 				playCue(0);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 				_stage = kEnemyAnimation;
 				return Event(kText, 2, _vm->_util->getRandom(3));
 			}
@@ -341,6 +357,7 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 			return search(x, y, pressed, heldKeys);
 		}
 	}
+	return Event(kRestore);
 }
 
 CastleEncounter::Event CastleEncounter::search(int16 x, int16 y, bool pressed, uint32 heldKeys) {
@@ -354,7 +371,7 @@ CastleEncounter::Event CastleEncounter::search(int16 x, int16 y, bool pressed, u
 	}
 	if (_stage == kFinalScore) {
 		_game.changeScore(1500);
-		return Event(kComplete, 1);
+		return _game._pendingRestore ? Event(kRestore) : Event(kComplete, 1);
 	}
 
 	if (_stage == kSearchInput) {
@@ -392,6 +409,8 @@ CastleEncounter::Event CastleEncounter::search(int16 x, int16 y, bool pressed, u
 	} else {
 		assert(_stage == kSearchSample);
 		playCue(_animation == 24 ? 2 : 3);
+		if (_game._pendingRestore)
+			return Event(kRestore);
 	}
 	if (_pressed)
 		_cursorFrame = 1;
@@ -506,7 +525,7 @@ void BossEncounter::renderSearch() {
 }
 
 BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 heldKeys) {
-	while (true) {
+	while (!_game._pendingRestore) {
 		switch (_stage) {
 		case kFightInput:
 			readInput(x, y, pressed, heldKeys);
@@ -525,6 +544,8 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 				_animationFrame = 0;
 				++_damage;
 				_game.changeScore(-500);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 				copyScore();
 			}
 			if (_damage == 5) {
@@ -536,6 +557,8 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 				break;
 			}
 			flash(2, true);
+			if (_game._pendingRestore)
+				return Event(kRestore);
 			_vm->_draw->_backSurface->blit(*_background, 0, 0, 319, 150, 0, 49);
 			_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 0, 49, 319, 199);
 			_frame->blit(*_background);
@@ -557,13 +580,19 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 				const int16 first = _vm->_util->getRandom(8);
 				const int16 second = _vm->_util->getRandom(8);
 				shake(first, second);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 			}
 			if (_animation == 13 && _animationFrame == 13)
 				flash(1, false);
+			if (_game._pendingRestore)
+				return Event(kRestore);
 			_stage = kEnemyAttack;
 			if (_spellActive && _animation != 18) {
 				if (!_spellFrame) {
 					playCue(1);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 				}
 				if (++_spellFrame >= _ani->getAnimationInfo(_spell).frameCount) {
 					_spellActive = false;
@@ -571,11 +600,19 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 					_animationFrame = 0;
 					++_hits;
 					playCue(4);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 					flash(1, false);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 					if (_hits != 15)
 						return Event(kText, 3, _vm->_util->getRandom(4));
 					playCue(5);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 					_game.changeScore(2000);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 					copyScore();
 					_animation = 18;
 					_animationFrame = 0;
@@ -604,6 +641,8 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 		case kEnemyAttack:
 			if (++_attackClock > 49 && _animation == 12) {
 				playCue(0);
+				if (_game._pendingRestore)
+					return Event(kRestore);
 				_stage = kEnemyAnimation;
 				return Event(kText, 2, _vm->_util->getRandom(3));
 			}
@@ -624,6 +663,7 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 			return search(x, y, pressed, heldKeys);
 		}
 	}
+	return Event(kRestore);
 }
 
 BossEncounter::Event BossEncounter::search(int16 x, int16 y, bool pressed, uint32 heldKeys) {
@@ -633,7 +673,7 @@ BossEncounter::Event BossEncounter::search(int16 x, int16 y, bool pressed, uint3
 	}
 	if (_stage == kFinalScore) {
 		_game.changeScore(3000);
-		return Event(kComplete, 1);
+		return _game._pendingRestore ? Event(kRestore) : Event(kComplete, 1);
 	}
 
 	if (_stage == kSearchInput) {
@@ -664,6 +704,8 @@ BossEncounter::Event BossEncounter::search(int16 x, int16 y, bool pressed, uint3
 				if (_objects < 5 || _counted[i]) {
 					_counted[i] = true;
 					playCue(3);
+					if (_game._pendingRestore)
+						return Event(kRestore);
 					_stage = kSearchToggle;
 					return Event(kText, 7, _vm->_util->getRandom(5));
 				}
@@ -681,6 +723,8 @@ BossEncounter::Event BossEncounter::search(int16 x, int16 y, bool pressed, uint3
 	} else {
 		assert(_stage == kFinalSample);
 		playCue(2);
+		if (_game._pendingRestore)
+			return Event(kRestore);
 	}
 	if (_pressed && _cursorFrame >= 0)
 		_cursorFrame = 1;
@@ -761,6 +805,8 @@ void Encounter::beginFight() {
 	_vm->_util->setMousePos(160, 100);
 	_vm->_util->processInput();
 	_game.pollFreshInput();
+	if (_game._pendingRestore)
+		return;
 	_game._acceptActivations = true;
 	_needsFadeIn = true;
 	drawCaption(Event(kText, 0));
@@ -849,6 +895,8 @@ Section::Outcome Encounter::step() {
 		_vm->_util->processInput();
 		_game.discardCharacters();
 		_game._activations.clear();
+		if (_game._pendingRestore)
+			return kSectionRestore;
 		if (_vm->shouldQuit())
 			return kSectionQuit;
 		_phase = kPlaying;
@@ -896,6 +944,8 @@ Section::Outcome Encounter::step() {
 	bool pressed = input.activation || (input.buttons & kMouseButtonsLeft) || (input.keys & 0x0010) || input.key == kKeyReturn;
 	const uint32 keys = input.activation ? input.keys & ~0xFU : input.keys;
 	for (;;) {
+		if (_game._pendingRestore)
+			return kSectionRestore;
 		const Event event = next(input.x, input.y, pressed, keys);
 		switch (event.type) {
 		case Encounter::kText:
@@ -949,6 +999,8 @@ Section::Outcome Encounter::step() {
 			return kSectionContinue;
 		case Encounter::kComplete:
 			return event.value ? kSectionComplete : kSectionRetry;
+		case Encounter::kRestore:
+			return kSectionRestore;
 		}
 	}
 }
@@ -976,9 +1028,10 @@ void Encounter::shake(int16 first, int16 second) {
 	for (uint i = 0; i < ARRAYSIZE(offsets); ++i) {
 		_vm->_util->delay(20);
 		_vm->_util->processInput();
-		if (_vm->shouldQuit()) {
+		if (_vm->shouldQuit() || _game._pendingRestore) {
 			g_system->setShakePos(0, 0);
-			_vm->_video->retrace();
+			if (!_game._pendingRestore)
+				_vm->_video->retrace();
 			return;
 		}
 		g_system->setShakePos(0, -offsets[i]);

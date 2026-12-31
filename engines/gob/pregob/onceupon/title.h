@@ -45,7 +45,9 @@ public:
 
 	void begin();
 	Outcome step() override;
+	void suspendMovie() override { suspendPlay(); }
 	bool activateMovie(MouseButtons buttons) override;
+	bool atSaveBoundary() const override { return hasPublishedFrame(); }
 
 protected:
 	void waitFrame() override;
@@ -60,11 +62,11 @@ private:
 	bool _musicStarted;
 	bool _activated;
 
-	void playMusic();        ///< Play the title music.
-	void playMusicDOS();     ///< Play the title music of the DOS      version.
-	void playMusicAmiga();   ///< Play the title music of the Amiga    version.
-	void playMusicAtariST(); ///< Play the title music of the Atari ST version.
-	void stopMusic();        ///< Stop the title music.
+	void playMusic();
+	void playMusicDOS();
+	void playMusicAmiga();
+	void playMusicAtariST();
+	void stopMusic();
 };
 
 } // End of namespace OnceUpon

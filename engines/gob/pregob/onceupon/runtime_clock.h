@@ -45,6 +45,8 @@ public:
 	void resume();
 	bool paused() const { return _pauseDepth != 0; }
 	uint16 speed() const { return _speed; }
+	/** Begin a fresh scene epoch without changing an outer modal pause. */
+	void restart();
 
 private:
 	GobEngine *_vm;

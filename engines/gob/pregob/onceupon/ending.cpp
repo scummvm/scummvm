@@ -107,8 +107,12 @@ void Ending::begin() {
 	_text->setText(1, _game._progress.name);
 	_game.setFrameRate(12);
 	drawPage();
+	if (_game._pendingRestore)
+		return;
 	_vm->_draw->forceBlit();
 	_game.fadeIn();
+	if (_game._pendingRestore)
+		return;
 #ifdef USE_TTS
 	_game.publishCaptionNarration();
 #endif
@@ -129,6 +133,8 @@ SectionOutcome Ending::readPage() {
 		return _game.sceneMenu();
 	if (_game.captionReady(_captionStart))
 		drawPage();
+	if (_game._pendingRestore)
+		return kSectionRestore;
 #ifdef USE_TTS
 	_game.publishCaptionNarration();
 #endif
@@ -148,13 +154,13 @@ SectionOutcome Ending::animate() {
 SectionOutcome Ending::play() {
 	begin();
 	SectionOutcome outcome = kSectionContinue;
-	while (!_text->finished() && !_vm->shouldQuit() && outcome == kSectionContinue)
+	while (!_text->finished() && !_game._pendingRestore && !_vm->shouldQuit() && outcome == kSectionContinue)
 		outcome = readPage();
 	_text.reset();
 	_captionBackground.reset();
-	while (!_vm->shouldQuit() && outcome == kSectionContinue)
+	while (!_game._pendingRestore && !_vm->shouldQuit() && outcome == kSectionContinue)
 		outcome = animate();
-	return _vm->shouldQuit() ? kSectionQuit : outcome;
+	return _game._pendingRestore ? kSectionRestore : _vm->shouldQuit() ? kSectionQuit : outcome;
 }
 
 } // End of namespace OnceUpon
