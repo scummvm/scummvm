@@ -521,8 +521,22 @@ void Parallaction_br::changeLocation() {
 		if (edge > kMaxUnscrolledX)
 			_gfx->setScrollPosX(edge - _screenWidth / 2);
 
-		if (foot.y > 350)
+		if (foot.y > 350) {
 			_gfx->setScrollPosY(foot.y - 350);
+
+			// Z is relative to the visible part of the background (ADV.EXE at
+			// 0x1476d, bigred at 0xf794), and on DOS so is Y (0x147c9). Skip the
+			// animations kept across locations, or they would move at every visit
+			Common::Point scroll;
+			_gfx->getScrollPos(scroll);
+			for (auto &anim : _location._animations) {
+				if (anim == _char._ani || anim == _follower || (anim->_flags & kFlagsSelfuse))
+					continue;
+				anim->setZ(anim->getZ() + scroll.y);
+				if (getPlatform() != Common::kPlatformAmiga)
+					anim->setY(anim->getY() + scroll.y);
+			}
+		}
 	}
 
 	// kFlagsRemove is cleared because the character is visible by default.
