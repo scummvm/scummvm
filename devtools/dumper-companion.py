@@ -364,6 +364,7 @@ def probe_iso(args: argparse.Namespace) -> None:
     args.log = "INFO"
     args.nopunycode = False
     args.japanese = False
+    args.file = None
     if fs in [FileSystem.hybrid, FileSystem.iso9660]:
         args.extension = check_extension(args)
         print("Detected extension:", args.extension.value)
@@ -2359,6 +2360,17 @@ def test_extract_selected_files(tmp_path):
         b"Two/2",
     ]
     assert extract("Folder:Four") == 1
+
+
+def test_probe(tmp_path, capsys):
+    vol = machfs.Volume()
+    vol["File"] = machfs.File()
+    src = tmp_path / "hfs.img"
+    src.write_bytes(vol.write(800 * 1024))
+
+    call_test_parser(["probe", str(src)])
+    captured = capsys.readouterr()
+    assert captured.out == "Detected file system: hfs\nJapanese detected: False\n"
 
 
 def test_extract_udf(tmp_path):
