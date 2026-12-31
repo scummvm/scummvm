@@ -27,6 +27,7 @@
 
 #include "gob/anifile.h"
 #include "gob/aniobject.h"
+#include "gob/console.h"
 #include "gob/draw.h"
 #include "gob/global.h"
 #include "gob/gob.h"
@@ -148,6 +149,12 @@ static int8 findProtectionShape(int16 x, int16 y) {
 	return -1;
 }
 
+bool OnceUpon::cmd_cpSolve(int, const char **) {
+	static const char *const shapes[] = {"square", "diamond", "circle", "triangle", "arrow"};
+	_vm->_console->debugPrintf("%s\n", _protectionAnswer < 0 ? "no active question." : shapes[_protectionAnswer]);
+	return true;
+}
+
 bool OnceUpon::doCopyProtection() {
 	const bool abra = _vm->getGameType() == kGameTypeAbracadabra;
 	const uint8 *shapes = abra ? kAbracadabraCopyProtectionShapes : kBabaYagaCopyProtectionShapes;
@@ -174,7 +181,7 @@ bool OnceUpon::doCopyProtection() {
 	bool hasCorrect = false;
 	for (uint attempt = 0; attempt < 2 && !_vm->shouldQuit() && !_pendingRestore; ++attempt) {
 		clearAnim(clown);
-		const int8 answer = cpSetup(kCopyProtectionColors, shapes, obfuscate, sprites);
+		_protectionAnswer = cpSetup(kCopyProtectionColors, shapes, obfuscate, sprites);
 		setAnim(clown, kClownAnimations[kClownAnimationStand]);
 		// Keep short clicks at their press coordinates only while asking.
 		_freshInput = false;
@@ -192,13 +199,14 @@ bool OnceUpon::doCopyProtection() {
 		}
 		_acceptActivations = false;
 		_activations.clear();
+		hasCorrect = guess == _protectionAnswer;
+		_protectionAnswer = -1;
 		if (guess < 0)
 			break;
 
 #ifdef USE_TTS
 		cancelNarration();
 #endif
-		hasCorrect = guess == answer;
 		setAnim(clown, kClownAnimations[hasCorrect ? kClownAnimationCheer : kClownAnimationCry]);
 		while (clown.isVisible()) {
 			redrawAnim(clown);
