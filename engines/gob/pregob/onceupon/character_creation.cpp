@@ -308,13 +308,30 @@ bool CharacterCreation::editName(int16 key) {
 	return true;
 }
 
+static byte capitalizeInitial(byte c, GameType game) {
+	// Both originals capitalize only a-z. Add the CP850 capitals present
+	// in PLETTRE, keeping ç lowercase where Abracadabra's Ç is blank.
+	switch (c) {
+	case 0x81: return 0x9A; // ü
+	case 0x82: return 0x90; // é
+	case 0x84: return 0x8E; // ä
+	case 0x86: return 0x8F; // å
+	case 0x87: return game == kGameTypeBabaYaga ? 0x80 : c; // ç
+	case 0x91: return 0x92; // æ
+	case 0x94: return 0x99; // ö
+	case 0xA4: return 0xA5; // ñ
+	default:   return c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;
+	}
+}
+
 void CharacterCreation::prepareNameConfirmation(bool timedOut) {
 	if (timedOut)
 		_name.clear();
 	if (_name.empty())
 		_name = "Nemo";
-	if (_name[0] >= 'a' && _name[0] <= 'z')
-		_name.setChar(_name[0] - 'a' + 'A', 0);
+
+	_name.setChar(capitalizeInitial(_name[0], _vm->getGameType()), 0);
+
 	_background->fillRect(139, 144, 301, 174, 5);
 	_frame->blit(*_background);
 	_progress = kConfirmName;
