@@ -48,6 +48,9 @@ void OnceUpon::finishScene() {
 		return;
 	_page.reset();
 	removeSelectionCursor();
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	_acceptActivations = false;
 	_activations.clear();
 	const SceneKind kind = _sceneKind;

@@ -43,6 +43,9 @@ void OnceUpon::discardCharacters() {
 
 void OnceUpon::beginMenuInput() {
 	_page.clearPress();
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	_vm->_util->processInput();
 	discardCharacters();
 	_activations.clear();
@@ -56,6 +59,9 @@ void OnceUpon::beginMenuInput() {
 }
 
 void OnceUpon::endMenuInput() {
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	_menuInputActive = false;
 	_menuEscapePending = 0;
 	pollFreshInput();
@@ -143,10 +149,17 @@ void OnceUpon::readPagePresses(int16 key) {
 		if (key)
 			_page.keyDown(key);
 	} while (_vm->_util->checkKey(key));
+#ifdef USE_TTS
+	if (_page.advanceRequested())
+		_narration.cancel();
+#endif
 }
 
 void OnceUpon::openPreparedPage() {
 	readPagePresses();
+#ifdef USE_TTS
+	_narration.cancel();
+#endif
 	_page.publish();
 }
 
@@ -177,6 +190,9 @@ void OnceUpon::pauseChanged(bool paused, uint32) {
 	_page.clearPress();
 	if (paused) {
 		pauseGameplay();
+#ifdef USE_TTS
+		cancelNarration();
+#endif
 	} else {
 		_clock.resume();
 		pollFreshInput();

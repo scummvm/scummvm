@@ -82,7 +82,8 @@ public:
 	 * Scenes that restore the area themselves can omit the background capture.
 	 */
 	bool draw(Surface &dest, uint16 item, const Font &font, uint8 color,
-	          int16 &left, int16 &top, int16 &right, int16 &bottom, bool saveBackground = true);
+	          int16 &left, int16 &top, int16 &right, int16 &bottom, Common::String *drawnText = nullptr,
+	          bool saveBackground = true);
 
 	/** Did we draw all text? */
 	bool finished() const;

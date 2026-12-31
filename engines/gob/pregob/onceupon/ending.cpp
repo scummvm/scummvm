@@ -109,6 +109,9 @@ void Ending::begin() {
 	drawPage();
 	_vm->_draw->forceBlit();
 	_game.fadeIn();
+#ifdef USE_TTS
+	_game.publishCaptionNarration();
+#endif
 	_game._acceptActivations = true;
 }
 
@@ -126,6 +129,9 @@ SectionOutcome Ending::readPage() {
 		return _game.sceneMenu();
 	if (_game.captionReady(_captionStart))
 		drawPage();
+#ifdef USE_TTS
+	_game.publishCaptionNarration();
+#endif
 	if (!_text->finished())
 		_game.endFrame();
 	return kSectionContinue;

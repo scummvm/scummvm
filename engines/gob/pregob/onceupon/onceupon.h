@@ -42,6 +42,10 @@
 #include "gob/pregob/onceupon/runtime_clock.h"
 #include "gob/pregob/onceupon/scene.h"
 
+#ifdef USE_TTS
+#include "gob/pregob/onceupon/tts.h"
+#endif
+
 namespace Gob {
 
 class ANIFile;
@@ -233,9 +237,18 @@ private:
 	bool _menuInputActive, _menuIgnoreEscape;
 	uint _menuEscapePending;
 	MouseButtons _menuHeld, _menuIgnoredButtons;
+#ifdef USE_TTS
+	OnceUponTTS _narration;
+	// Publication requests are transient, never continuation state.
+	Common::String _menuWords;
+	bool _menuNarrationPending;
+#endif
 
 	// -- General helpers --
 
+#ifdef USE_TTS
+	void narrateText(const Common::String &text);
+#endif
 	void resetProgress();
 	void beginScene(SceneKind kind);
 	void beginMovie(SEQFile &movie);
@@ -245,6 +258,12 @@ private:
 	SectionOutcome stepScene();
 	void leaveScene();
 	void completeScene(SectionOutcome outcome);
+#ifdef USE_TTS
+	void cancelNarration();
+	void publishCaptionNarration();
+	void publishMenuNarration();
+	void waitMenuNarration();
+#endif
 	void pauseGameplay();
 	void setFrameRate(int16 rate);
 	void restartFrameTimer();

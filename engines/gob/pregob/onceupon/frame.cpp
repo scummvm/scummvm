@@ -48,6 +48,11 @@ bool OnceUpon::endFrame() {
 		_vm->_util->processInput();
 	if (!waited)
 		return false;
+#ifdef USE_TTS
+	publishCaptionNarration();
+	publishMenuNarration();
+	_narration.update(g_system->getMillis());
+#endif
 	return !_vm->shouldQuit();
 }
 
