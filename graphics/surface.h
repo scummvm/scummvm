@@ -220,7 +220,7 @@ public:
 	 * Set up a surface with user-specified data.
 	 *
 	 * This simply sets the 'internal' attributes of the surface. It
-	 * does free old data using @ref free or similar methods.
+	 * does not free old data using @ref free or similar methods.
 	 *
 	 * @param width   Width of the pixel data.
 	 * @param height  Height of the pixel data.
