@@ -80,14 +80,6 @@ public:
 	// Reimplements Ghidra RunAdventure at 0x00000BF4 from entry through its perpetual frame loop. Audio
 	// remains an explicitly deferred nonthrowing boundary.
 	// Returns the reset request or host-close condition that ended the recovered control loop.
-	//
-	// Ghidra: RunAdventure (0x00000BF4). The installed room callback at 0x0000A65C remains active
-	// throughout the steady loop at 0x00000D38-0x000013B9. Managed execution runs it before each clocked
-	// room frame rather than introducing a concurrent timer. Title-menu room continuation resumes the
-	// original post-menu path in this order: ResetRuntimeState, LoadRoomObjectTable,
-	// InitializeRoomRuntimeState, two room-script passes, room presentation, and the perpetual update
-	// loop. Runtime reset deliberately preserves g_wEpisodeIndex at 0xFF06AA, allowing room-object
-	// loading to consume the episode selected by the shared password prompt.
 	SessionExit runGame();
 
 private:
@@ -106,29 +98,14 @@ private:
 
 	// Loads the selected room state, publishes pending actor graphics, and runs its exit script.
 	// Returns a host or nested-script exit request, otherwise no value.
-	//
-	// Ghidra: resetRoomStateForReload (0x00002138). Managed callback execution is non-reentrant, so the
-	// interrupt-masked load section retains its exact state and call ordering without modeling the 68000
-	// status register. Typed script offsets preserve native A5/A6 across the nested exit script. The
-	// host-close result is the managed extension of the native wait.
 	Optional<SessionExit> resetRoomStateForReload();
 
 	// Reloads the selected room before entering its complete presentation sequence.
 	// Returns a host or nested-script exit request, otherwise no value.
-	//
-	// Ghidra: reloadAndPresentRoom (0x00002196). The complete body is 0x00002196-0x00002199; native
-	// control falls through into the distinct PresentRoom entry at 0x0000219A after the reset call
-	// returns.
 	Optional<SessionExit> reloadAndPresentRoom();
 
 	// Refreshes, fades in, and snapshots a loaded room before running its entry script.
 	// Returns a host or nested-script exit request, otherwise no value.
-	//
-	// Ghidra: presentRoom (0x0000219A). The complete body is 0x0000219A-0x00002219. The managed retrace
-	// callback replaces native interrupt progress during both the leading wait and the eight-step fade.
-	// Snapshot state retains the duplicate current-interaction write after the following three
-	// current-field copies in the original body. Typed script offsets preserve native A5/A6 across the
-	// nested entry script.
 	Optional<SessionExit> presentRoom();
 
 	// Binds RestartSequence::run to the recovered RoomScriptActionExecutor restart-application boundary.
@@ -139,25 +116,13 @@ private:
 
 	// Loads the selected episode's mutable object state, script window, and opening handover.
 	// Returns false when the host closes during the episode opening.
-	//
-	// Ghidra: loadRoomObjectTable (0x00007F66-0x00008019). Episode-zero source records occupy
-	// 0x000FCA86-0x000FD4AF and produce 181 objects; episode-one records occupy 0x001505A8-0x00150E95
-	// and produce 155. Each record has seven big-endian words plus optional fixed X/Y when flags mask
-	// 0x0200 is set, and becomes one 26-byte logical runtime record. Descriptor field +0x30 selects
-	// initial script headers 0x0014F5DC or 0x001BAD9C; the episode opening runs before the ordered
-	// stop-audio handover.
 	bool loadRoomObjectTable();
 
-	// Ghidra StopAudioPlayback (gemsStopSong, 0x00009776).
-	// command: original audio command supplied in D0.
 	static void stopAudioPlayback(int command) { gemsStopSong(command); }
 
 	// Initializes the six actor animation slots and publishes their first room frame.
-	//
-	// Ghidra: initializeRoomRuntimeState (0x0000801A).
 	void initializeRoomRuntimeState();
 
-	// Ghidra InitializeAudioDriver (gemsStopAll, 0x001F6F52).
 	void initializeAudioDriver() { gemsStopAll(); }
 
 	const ScoobyDooRom &_rom;

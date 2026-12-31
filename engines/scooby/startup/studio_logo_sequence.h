@@ -72,8 +72,6 @@ private:
 	StepResult waitForFrames(int frameCounter);
 	StepResult waitForFrame();
 
-	// Ghidra uploadStagedTilemapBand (0x00000BC8) as one logical layer
-	// update; its hardware-only DMA/Z80 bus path has no managed counterpart.
 	void uploadStagedTilemapBand(Span<const uint8> source, int band);
 
 	RoomVBlankHandler &_roomVBlank;

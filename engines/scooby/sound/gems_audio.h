@@ -29,22 +29,16 @@
 
 namespace Scooby {
 
-// Ghidra RunStartupSequence 0x000008E2-0x000008FF: gemsInit with the cartridge's four GEMS banks.
 void gemsInit();
 
-// Ghidra gemsStartSong (0x00009762), the game's PlayAudioCommand: starts sequence 'song' (low byte).
 void gemsStartSong(int song);
 
-// Ghidra gemsStopSong (0x00009776), the game's StopAudioPlayback: stops sequence 'song' (low byte).
 void gemsStopSong(int song);
 
-// Ghidra gemsStopAll (0x001F6F52), the game's InitializeAudioDriver: stops every sequence and voice.
 void gemsStopAll();
 
-// Ghidra gemsPauseAll (0x001F6F2A).
 void gemsPauseAll();
 
-// Ghidra gemsResumeAll (0x001F6F3E).
 void gemsResumeAll();
 
 } // namespace Scooby

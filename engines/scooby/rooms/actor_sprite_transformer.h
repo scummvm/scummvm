@@ -42,11 +42,6 @@ public:
 	// decodedPixels: complete byte-RLE output containing one byte per source pixel.
 	// sourceOffset: first source byte corresponding to the original fixed workspace window.
 	// Returns exactly sixty packed Genesis tiles in the primary actor publication order.
-	//
-	// Ghidra: expandCompactSprite48UsingPrimaryLayout (0x0000D3F0). Original
-	// g_abCompactSpritePixelWorkspace at RAM 0xFF6000-0xFF6EFF has no consumed image-backed value:
-	// UpdateActorAnimationFrames decodes all 3,840 source bytes before this call. The 480-word permutation at
-	// 0x0000BC70-0x0000C02F covers every four-byte output offset through 0x077C exactly once.
 	Common::Array<uint8> expandCompactSprite48UsingPrimaryLayout(
 		const Common::Array<uint8> &decodedPixels,
 		int sourceOffset) const;
@@ -55,11 +50,6 @@ public:
 	// decodedPixels: complete byte-RLE output containing one byte per source pixel.
 	// sourceOffset: first source byte corresponding to the original fixed workspace window.
 	// Returns exactly sixty packed Genesis tiles in the secondary actor publication order.
-	//
-	// Ghidra: expandCompactSprite80UsingSecondaryLayout (0x0000D42C). Original
-	// g_abCompactSpritePixelWorkspace at RAM 0xFF6000-0xFF6EFF has no consumed image-backed value. The
-	// 480-word permutation at 0x0000C030-0x0000C3EF covers every four-byte output offset through 0x077C
-	// exactly once.
 	Common::Array<uint8> expandCompactSprite80UsingSecondaryLayout(
 		const Common::Array<uint8> &decodedPixels, int sourceOffset) const;
 
@@ -70,10 +60,6 @@ public:
 	// horizontalScale: selection-record index controlling retained source columns.
 	// verticalScale: selection-record index controlling retained source rows.
 	// Returns exactly sixty packed Genesis tiles, including explicit zero padding after the scaled extent.
-	//
-	// Ghidra: scaleCompactSprite48 (0x0000D468). The 480-word permutation at 0x0000BC70-0x0000C02F maps rows
-	// 0-31 as row*4 + longword*0x80, rows 32-63 from base 0x300 with the same stride, and rows 64-79 from base
-	// 0x600 with longword stride 0x40; every call replaces or clears all 1,920 output bytes.
 	Common::Array<uint8> scaleCompactSprite48(const Common::Array<uint8> &decodedPixels,
 											  int sourceOffset,
 											  uint16 horizontalScale,
@@ -86,10 +72,6 @@ public:
 	// horizontalScale: selection-record index controlling retained source columns.
 	// verticalScale: selection-record index controlling retained source rows.
 	// Returns exactly sixty packed Genesis tiles, including explicit zero padding after the scaled extent.
-	//
-	// Ghidra: scaleCompactSprite80 (0x0000DA6A). The 480-word permutation at 0x0000C030-0x0000C3EF maps rows
-	// 0-31 as row*4 + longword*0x80 and rows 32-47 from base 0x500 with longword stride 0x40; every call
-	// replaces or clears all 1,920 output bytes.
 	Common::Array<uint8> scaleCompactSprite80(const Common::Array<uint8> &decodedPixels,
 											  int sourceOffset,
 											  uint16 horizontalScale,

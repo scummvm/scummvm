@@ -64,7 +64,6 @@ private:
 	static const int kLimboLabelOffset = 0x8A9C;
 	static const int kPlayerInventoryLabelOffset = 0x8AA2;
 
-	// Ghidra SelectRoomFromCatalog uses 20-byte records at 0x000088E8 and 0x00008956.
 	static const int kRoomRecordSize = 0x14;
 
 	static Common::Array<Common::String> decodeEpisode(const ScoobyDooRom &rom, int episodeIndex,

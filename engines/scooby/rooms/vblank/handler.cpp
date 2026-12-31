@@ -36,57 +36,38 @@
 namespace Scooby {
 
 void RoomVBlankHandler::handleRoomVBlank() {
-	// Ghidra 0x0000A65C-0x0000A673: restore foreground, background, and sprite-table VDP bases
-	// 0xC000, 0xE000, and 0xD800. The managed logical layer and sprite owners bind those destinations.
-
-	// Ghidra 0x0000A674-0x0000A677: publish scrolling and any newly exposed room-edge tiles.
 	_tileStreamer.updateScrollingAndStreamTiles();
 
 	// Managed-only debug overlay (Console "showWalkArea").
 	updateWalkAreaOverlay();
 
-	// Ghidra 0x0000A678-0x0000A683: a clear room-update gate skips the complete conditional block and
-	// continues with controller polling, script latching, and countdown service.
 	if (flagIsSet(_state.displayFlags, kDisplayRoomUpdateEnabledMask)) {
-		// Ghidra 0x0000A684-0x0000A697: close the gate during palette, prompt, and sprite publication.
 		clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 		rotateAnimatedPaletteRanges();
 		commitPendingActionPromptDuringVBlank();
 		_sprites.refreshRoomSprites();
 
-		// Ghidra 0x0000A698-0x0000A69F: lower the original interrupt mask and update prompt timers.
-		// Managed callback execution is already non-reentrant, so only the ordered timer call remains.
 		updateActionPromptTimers();
 
-		// Ghidra 0x0000A6A0-0x0000A6AF: preserve both object-animation branches.
 		if (flagIsSet(_state.displayFlags, kDisplayObjectAnimationsMask)) {
 			updateRoomObjectAnimations();
 		}
 
-		// Ghidra 0x0000A6B0-0x0000A6BF: update room actors and interface state, reopen the gate, and
-		// replace the final interrupt-mask restoration with ordinary managed callback return semantics.
 		_roomActorUpdater.updateRoomActorsAndInterface();
 		setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	}
 
-	// Ghidra 0x0000A6C0-0x0000A6D7: sample active-low controls and latch room-script bit zero only
-	// while Start is held; the released branch leaves every script flag unchanged.
 	_input.pollControllers(_state, InputScreen::Room);
 	if (_state.isButtonDown(ControllerButtons::Start)) {
 		setFlag(_state.roomScriptFlags, kRoomScriptStartPressedMask);
 	}
 
-	// Ghidra 0x0000A6D8-0x0000A6E9: decrement a nonnegative signed byte through -1; preserve a
-	// previously negative countdown unchanged.
 	if (_state.auxiliaryRetraceCountdown >= 0) {
 		_state.auxiliaryRetraceCountdown--;
 	}
 
-	// Ghidra 0x0000A6EA-0x0000A6F1: release every WaitForVerticalBlank caller on this retrace.
 	clearFlag(_state.displayFlags, kDisplayWaitingForVBlankMask);
 
-	// Ghidra 0x0000A6F2-0x0000A703: decrement a nonnegative signed word through -1, preserve a
-	// previously negative countdown unchanged, and return.
 	if (_state.retraceCountdown >= 0) {
 		_state.retraceCountdown--;
 	}
@@ -177,18 +158,14 @@ void RoomVBlankHandler::updateWalkAreaOverlay() {
 }
 
 void RoomVBlankHandler::rotateAnimatedPaletteRanges() {
-	// Ghidra 0x0000A7CE-0x0000A7D3: initialize the descending five-slot traversal at slot four.
 	for (int rangeIndex = static_cast<int>(_state.animatedPaletteRangeCountdowns.size()) - 1; rangeIndex >=
 																							  0;
 		 rangeIndex--) {
-		// Ghidra 0x0000A7D4-0x0000A7DD: retain the independent disabled and enabled paths for every slot.
 		uint8 rangeMask = static_cast<uint8>(1 << rangeIndex);
 		if (flagIsClear(_state.animatedPaletteRangeFlags, rangeMask)) {
 			continue;
 		}
 
-		// Ghidra 0x0000A7DE-0x0000A7F1: decrement with word wrapping, skip nonnegative results, and
-		// reload the matching interval only after the live countdown becomes negative.
 		_state.animatedPaletteRangeCountdowns[static_cast<size_t>(rangeIndex)]--;
 		if (_state.animatedPaletteRangeCountdowns[static_cast<size_t>(rangeIndex)] >= 0) {
 			continue;
@@ -197,38 +174,24 @@ void RoomVBlankHandler::rotateAnimatedPaletteRanges() {
 		_state.animatedPaletteRangeCountdowns[static_cast<size_t>(rangeIndex)] =
 			_state.animatedPaletteRangeIntervals[static_cast<size_t>(rangeIndex)];
 
-		// Ghidra 0x0000A7F2-0x0000A81F: rotate the inclusive unsigned start/end range left by one color.
-		// TileScene mutation replaces both the Work RAM copy loop and its exact-range CRAM publication.
 		uint16 startIndex = _state.animatedPaletteRangeStartIndices[static_cast<size_t>(
 			rangeIndex)];
 		uint16 colorCount = static_cast<uint16>(
 			_state.animatedPaletteRangeEndIndices[static_cast<size_t>(rangeIndex)] - startIndex + 1);
 		_scene.rotatePaletteRangeLeft(startIndex, colorCount);
 	}
-
-	// Ghidra 0x0000A820-0x0000A827: the managed loop performs the same descending slot step and returns
-	// after slot zero, including iterations skipped by either preceding branch.
 }
 
 void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
-	// Ghidra 0x00005C8E-0x00005C99: retain the clear-pending return and set-pending continuation.
 	if (flagIsClear(_state.displayFlags, kDisplayActionPromptPendingMask)) {
 		return;
 	}
 
-	// Ghidra 0x00005C9A-0x00005CAD: the native VDP-counter branches defer at scanlines <=0xE0 and >0xF6.
-	// Logical scene updates are atomic and have no unsafe scanline, so this installed managed retrace callback
-	// is the high-level accepted publication window rather than a VDP counter model.
-
-	// Ghidra 0x00005CAE-0x00005CB5: clear the pending latch and retain the deliberate fallthrough into the
-	// separately recovered 0x00005CB6 prompt-tile publication body.
 	clearFlag(_state.displayFlags, kDisplayActionPromptPendingMask);
 	_actionMenu.commitActionPromptTiles();
 }
 
 void RoomVBlankHandler::updateActionPromptTimers() {
-	// Ghidra 0x0000A704-0x0000A71B: either independent suppression bit skips both countdowns and both
-	// publications. Preserve the two tests rather than combining their state domains.
 	if (flagIsSet(_state.interactionFlags, kInteractionMenuActiveMask)) {
 		return;
 	}
@@ -237,26 +200,19 @@ void RoomVBlankHandler::updateActionPromptTimers() {
 		return;
 	}
 
-	// Ghidra 0x0000A71C-0x0000A72D: decrement a nonnegative signed left countdown through -1, while a
-	// previously negative value remains unchanged.
 	if (_state.leftActionPromptCountdown >= 0) {
 		_state.leftActionPromptCountdown--;
 	}
 
-	// Ghidra 0x0000A72E-0x0000A773: publish all six left cells even when its countdown was already negative.
 	publishActionPromptCells(_state.leftActionPromptIndex, kLeftActionPromptTemplateOffset,
 							 kLeftActionPromptStartRow);
 
-	// Ghidra 0x0000A774-0x0000A785: retain the separate signed right-countdown branch.
 	if (_state.rightActionPromptCountdown >= 0) {
 		_state.rightActionPromptCountdown--;
 	}
 
-	// Ghidra 0x0000A786-0x0000A7CB: publish the independent six-cell right block unconditionally.
 	publishActionPromptCells(_state.rightActionPromptIndex, kRightActionPromptTemplateOffset,
 							 kRightActionPromptStartRow);
-
-	// Ghidra 0x0000A7CC: return after both prompt paths.
 }
 
 void RoomVBlankHandler::publishActionPromptCells(int16 promptIndex, int templateOffset, int startRow) {
@@ -280,16 +236,12 @@ void RoomVBlankHandler::publishActionPromptCells(int16 promptIndex, int template
 }
 
 void RoomVBlankHandler::updateRoomObjectAnimations() {
-	// Ghidra 0x00007C04-0x00007C15: snapshot the room identity, first record, and inclusive final index.
-	// The typed array snapshot carries the same fixed traversal cardinality without a packed RAM table.
 	int16 roomIdSnapshot = _state.roomId;
 	Common::Array<RoomObject> &roomObjects = _state.roomObjects;
 
 	for (size_t objectIndex = 0; objectIndex < roomObjects.size(); objectIndex++) {
 		RoomObject &roomObject = roomObjects[objectIndex];
 
-		// Ghidra 0x00007C16-0x00007C31: leave a previously negative countdown and bit two unchanged.
-		// Otherwise decrement with word wrapping and set bit two only when the result becomes negative.
 		if (roomObject.animationCountdown >= 0) {
 			roomObject.animationCountdown--;
 			if (roomObject.animationCountdown < 0) {
@@ -299,8 +251,6 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 			}
 		}
 
-		// Ghidra 0x00007C32-0x00007C49: retain the pending-bit, unchanged-room, and fixed-actor gates as
-		// separate branches before touching the descriptor index or pending flag.
 		if (flagIsClear(roomObject.flags, kRoomObjectPatchPendingMask)) {
 			continue;
 		}
@@ -313,9 +263,6 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 			continue;
 		}
 
-		// Ghidra 0x00007C4A-0x00007C6F: clear bit 14 only in the descriptor passed to the patch owner.
-		// A set bit 15 selects the independent restore branch, whose original bit 14 can clear the whole
-		// record word before bit 15 is removed.
 		uint16 originalPatchIndex = static_cast<uint16>(roomObject.tilePatchIndex);
 		int16 publishedPatchIndex =
 			static_cast<int16>(originalPatchIndex & kRoomObjectPatchDescriptorMask);
@@ -330,11 +277,8 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 				static_cast<uint16>(~kRoomObjectPatchRestoreMask));
 		}
 
-		// Ghidra 0x00007C70-0x00007C75: every eligible call clears the pending bit after publication.
 		clearFlag(roomObject.flags, kRoomObjectPatchPendingMask);
 	}
-
-	// Ghidra 0x00007C76-0x00007C80: advance by one 0x1A-byte record through the inclusive DBF bound and return.
 }
 
 } // namespace Scooby

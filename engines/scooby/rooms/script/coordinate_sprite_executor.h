@@ -34,32 +34,18 @@ namespace Scooby {
 
 class RoomScriptCoordinateSpriteExecutor {
 public:
-	// Binds the scripted sprite lifecycle to its authored patterns, logical scene, and mutable state.
-	// rom: verified cartridge containing the coordinate sprite's authored patterns.
-	// scene: logical tile scene receiving the eight-tile pattern publication.
-	// state: shared behavior flags and scripted-sprite globals.
 	RoomScriptCoordinateSpriteExecutor(const ScoobyDooRom &rom, TileScene &scene,
 									   RuntimeState &state)
 		: _rom(rom), _scene(scene), _state(state) {
 	}
 
 	// Starts the primary coordinate-sprite presentation with its authored two-frame sequence.
-	//
-	// Ghidra: executeRoomScriptAction17 (0x000042A2). The first four packed tiles come from
-	// g_abScriptedSpritePrimaryPatternFrame at 0x000321BE-0x0003223D; the second four come from
-	// g_abScriptedSpriteSharedPatternFrame at 0x0003223E-0x000322BD.
 	void scriptAction17ShowObjectSprite();
 
 	// Starts the alternate coordinate-sprite presentation with two copies of its authored frame.
-	//
-	// Ghidra: executeRoomScriptAction18 (0x000042E0). Both four-tile slots come from
-	// g_abScriptedSpriteAlternatePatternFrame at 0x000322BE-0x0003233D: the first transfer advances A0 by
-	// 0x80 bytes, then LEA -0x80(A0),A0 restores the same source for the second transfer.
 	void scriptAction18ShowObjectAltSprite();
 
 	// Suppresses the optional scripted coordinate sprite while preserving its prepared state.
-	//
-	// Ghidra: executeRoomScriptAction19 (0x00004322).
 	void scriptAction19HideObjectSprite();
 
 private:

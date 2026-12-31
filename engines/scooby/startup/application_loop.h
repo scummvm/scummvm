@@ -62,10 +62,6 @@ private:
 	// Initializes the shared state lifecycle before any startup presentation can run.
 	// state: runtime state retained through the following adventure session.
 	// random: deterministic random owner retained through the following adventure session.
-	//
-	// Ghidra: initializeRuntimeState (0x0000A248). Its complete body is 0x0000A248-0x0000A279, followed
-	// by fallthrough into ResetRuntimeState at 0x0000A27A. The V-counter-scaled warm-up result is
-	// discarded, while its seed transition is independent of the sampled counter.
 	void initializeRuntimeState(RuntimeState &state, DeterministicRandom &random);
 
 	const ScoobyDooRom &_rom;

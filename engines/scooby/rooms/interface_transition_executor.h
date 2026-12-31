@@ -56,28 +56,13 @@ public:
 	}
 
 	// Starts the authored interface tile-block transition and retains its restoration side.
-	//
-	// Ghidra: executeRoomScriptAction1D (0x0000482E). The original encoded destinations 0xAA80 and 0xAAC0
-	// identify the left and right halves of a 6-row by 32-cell interface block; managed state retains that
-	// binary identity without exposing a VRAM address.
 	void executeRoomScriptAction1D();
 
 	// Completes the room/interface transition and publishes its shared-workspace transfer.
-	//
-	// Ghidra: finishRoomStartup (0x00004862). The complete body is 0x00004862-0x000048B5. Reset leaves the
-	// destination word at zero, so the six transfers target sparse pattern-memory rows until Action 0x1D
-	// selects an interface half. Both domains consume the current aliased workspace bytes. Binary mask tiles
-	// retain their immutable source, palette indices 15/1, 95-tile extent, and destination derived from
-	// g_wInterfaceTileAttributes. Signed countdown 16 consumes 17 callback-aware clocked frames before
-	// becoming negative.
 	void finishRoomStartup();
 
 	// Saves and clears the display-selected half of the lower-interface tile block.
 	// Returns true when the right half was selected; otherwise false.
-	//
-	// Ghidra: saveAndClearInteractionTileBlock (0x000047AC). Display bit four clear selects VRAM address
-	// 0xAAC0, the right half; set selects 0xAA80, the left half. The managed return value carries the selected
-	// address retained in original register D4 to its caller.
 	bool saveAndClearInteractionTileBlock();
 
 private:

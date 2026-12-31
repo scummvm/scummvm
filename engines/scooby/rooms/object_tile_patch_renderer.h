@@ -49,12 +49,6 @@ public:
 
 	// Mutates one room map patch or restores it, then republishes its visible cells.
 	// tilePatchIndex: original D0 descriptor index after its caller clears bit 14.
-	//
-	// Ghidra: applyRoomObjectTilePatch (0x00007D54). Episode-zero shape records occupy
-	// 0x0013E9B6-0x0014199B with 211 offsets at 0x00145EB8-0x00146203; episode-one records occupy
-	// 0x001A8934-0x001AF33B with 214 offsets at 0x001B3508-0x001B385F. Positive indices copy authored cells
-	// into a working map, while negative indices restore from its pristine snapshot. Logical ring-map writes
-	// replace the clipped single-word VDP publications.
 	void applyRoomObjectTilePatch(int16 tilePatchIndex);
 
 private:
@@ -99,12 +93,6 @@ private:
 
 	// Publishes one room-object tile patch directly without changing its working room map.
 	// tilePatchIndex: original D0 descriptor index selected by the tail edge at 0x00007D5C.
-	//
-	// Ghidra: transferRoomObjectTilePatch (0x00007C82). Positive indices stream contiguous authored cells
-	// from the selected episode shape record. Negative indices stream pristine room cells with the original
-	// fixed 32-cell source stride. Logical ring-map publication replaces DmaVramWordsWithSourceBankSplit; its
-	// unsigned row extent, source advancement, destination order, 64-cell name-table stride, and two-row table
-	// bias remain intact.
 	void transferRoomObjectTilePatch(int16 tilePatchIndex);
 
 	void publishDirectPatchRow(Span<const uint8> packedCells, TileLayer layer,

@@ -29,8 +29,6 @@
 namespace Scooby {
 
 void RoomScriptAction27Executor::executeRoomScriptAction27() {
-	// Ghidra 0x00003F58-0x00003F79: enter forced staged-actor selection, retain the signed horizontal
-	// step in D1 across input-loop iterations, seed no-input state, and clear inactive path slot two.
 	setFlag(_state.transitionFlags, kTransitionHighestActorFirstMask);
 	int16 horizontalStep = 0;
 	_state.controllerOneInput = 0xFF;
@@ -39,8 +37,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 	}
 
 	while (true) {
-		// Ghidra 0x00003F7A-0x00003FBD: advance animations, retain left/right's active-low signed
-		// step with right taking precedence, and move both actors only inside the inclusive X bounds.
 		_state.retraceCountdown = 0;
 		_actorAnimator.updateActorAnimationFrames();
 		if (_state.isButtonDown(ControllerButtons::Left)) {
@@ -57,8 +53,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 			setPairedActorX(candidateX);
 		}
 
-		// Ghidra 0x00003FBE-0x00003FDF: A has exit priority over B; with neither held, wait until the
-		// installed room callback decrements the zero retrace countdown through -1 and repeat.
 		ControllerButtons testedButton;
 		if (_state.isButtonDown(ControllerButtons::A)) {
 			testedButton = ControllerButtons::A;
@@ -74,9 +68,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 			continue;
 		}
 
-		// Ghidra 0x00003FE0-0x00004007: retain the raw Z-clear fallthrough in full. The incoming
-		// active-low button branches normally carry Z set and skip it, but that does not remove this body:
-		// if the tested state differs here, move the pair once per retrace until the next step is out of range.
 		if (!_state.isButtonDown(testedButton)) {
 			while (true) {
 				if (!waitForRoomVerticalBlank()) {
@@ -96,8 +87,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 		break;
 	}
 
-	// Ghidra 0x00004008-0x00004027: write slot three's current integer Y before each retrace, advance
-	// by signed word steps of two, and replace the final value with exactly 0x004A.
 	int16 movingActorY = getIntegerWord(_state.actorYFixedCoordinates[kMovingActorSlot]);
 	do {
 		setIntegerWord(_state.actorYFixedCoordinates, kMovingActorSlot, movingActorY);
@@ -109,15 +98,11 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 	} while (movingActorY < kTargetY);
 	setIntegerWord(_state.actorYFixedCoordinates, kMovingActorSlot, kTargetY);
 
-	// Ghidra 0x00004028-0x00004051: endpoint 0x0094 accepts unsigned path offsets 0x005C-0x0078;
-	// every other endpoint accepts 0x00F8-0x0114, retaining both inclusive comparison branches.
 	uint16 pathRecordOffset = _state.actorPathRecordOffsets[kPathActorSlot];
 	bool success = getIntegerWord(_state.actorXFixedCoordinates[kMovingActorSlot]) == kMaximumX
 					   ? (pathRecordOffset >= 0x005C && pathRecordOffset <= 0x0078)
 					   : (pathRecordOffset >= 0x00F8 && pathRecordOffset <= 0x0114);
 
-	// Ghidra 0x00004052-0x0000407D: publish success audio, animation 0x1C, and result one, or retain
-	// the independent failure branch selecting animation 0x1B and result zero.
 	if (success) {
 		gemsStartSong(0x63);
 		_state.actorAnimationOffsets[kMovingActorSlot] = 0x1C;
@@ -127,9 +112,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 		_state.roomObjects[0].scriptStateWords[0] = 0;
 	}
 
-	// Ghidra 0x0000407E-0x000040AD: restart slot three, advance every actor until its command stream
-	// holds, preserve audio command 0x62, and block companion visibility only for nonzero result. Native
-	// room VBlank can interrupt the hold loop, so wait for one callback-aware retrace before continuing.
 	_state.actorAnimationRestartFlags |= 0x08;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
@@ -147,8 +129,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 		_state.actorVisibilityBlockFlags |= 0x04;
 	}
 
-	// Ghidra 0x000040AE-0x000040B9: after each retrace, decrement only slot three's signed integer
-	// Y word with wrap until it is exactly zero, preserving its fractional low word.
 	do {
 		if (!waitForRoomVerticalBlank()) {
 			return;
@@ -159,8 +139,6 @@ void RoomScriptAction27Executor::executeRoomScriptAction27() {
 		setIntegerWord(_state.actorYFixedCoordinates, kMovingActorSlot, movingActorY);
 	} while (movingActorY != 0);
 
-	// Ghidra 0x000040BA-0x000040DF: leave forced actor selection, suppress the complete room-update
-	// block during FadePaletteOut, restore it afterward, reveal the companion on both outcomes, and return.
 	clearFlag(_state.transitionFlags, kTransitionHighestActorFirstMask);
 	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback())) {

@@ -30,29 +30,17 @@
 #include "scooby/rooms/actor_sprite_transformer.h"
 #include "scooby/runtime/runtime_state.h"
 
-// Advances the six recovered actor animation streams and stages their authored frame graphics.
-//
-// Ghidra UpdateActorAnimationFrames owns exactly six homogeneous slots. Four-byte command records preserve
-// delay, loop, frame-selection, hold, animation-switch, signed packed position-delta, and audio operations.
-// Compact source identity, decoded tile storage, pending publication, and transition-pair state remain
-// distinct typed lifecycles instead of sharing the original aliased pointer workspace. Transition-pair
-// publication waits use callback-aware clocked frames so pending tiles cannot be drained at host-CPU speed.
+// Advances the six actor animation streams
 
 namespace Scooby {
 
 class RoomActorAnimator {
 public:
-	// Binds actor animation interpretation to the verified ROM and shared room state.
-	// rom: verified cartridge address space containing actor descriptors and frame streams.
-	// state: shared actor state receiving command, graphics, and publication changes.
-	// waitForRoomVerticalBlank: callback-aware room frame boundary publishing transition frames.
 	RoomActorAnimator(const ScoobyDooRom &rom, RuntimeState &state,
 					  Common::Functor0<bool> &waitForRoomVerticalBlank)
 		: _rom(rom), _state(state), _spriteTransformer(rom), _waitForRoomVerticalBlank(waitForRoomVerticalBlank) {
 	}
 
-	// Advances every eligible actor command stream and converts newly selected compact frames.
-	// Ghidra: updateActorAnimationFrames (0x0000B0B8).
 	void updateActorAnimationFrames();
 
 private:

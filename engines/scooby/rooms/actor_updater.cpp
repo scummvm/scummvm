@@ -33,28 +33,18 @@
 
 namespace Scooby {
 void RoomActorUpdater::updateRoomActorsAndInterface() {
-	// Ghidra 0x00005E4A-0x00005EE9: service lead-actor path cadence and every path control record.
 	updateShaggyActorPath();
 
-	// Ghidra 0x00005EEA-0x0000600B: service the signed interface transition and both cell-table transfers.
-	// Ghidra 0x0000600C-0x0000632B: retain path termination, cursor movement, menu selection, and interface
-	// close branches. Some suppression paths deliberately bypass the complete lead-actor block.
 	bool skipShaggyActor = updateInterfaceTransitionAndCursor();
 
-	// Ghidra 0x0000632C-0x00006D23: update lead movement, camera following, priority, and interface entry.
 	if (!skipShaggyActor) {
 		updateShaggyActorAndCamera();
 	}
 
-	// Ghidra 0x00006D24-0x0000707D: update companion copy, path, wander, and queued movement branches.
 	updateScoobyActor();
 
-	// Ghidra 0x0000707E-0x00007239: sample companion priority, service the paired transition layout,
-	// interpolate compact scales, and propagate lead scale to the selected transition actor.
 	updateActorPrioritiesAndScales();
 
-	// Ghidra 0x0000723A-0x000073D5: service active actor slots two through five without omitting either
-	// the path, movement, stationary, transition-skip, or priority-inhibition branches.
 	updateDynamicActors();
 }
 
@@ -926,9 +916,6 @@ void RoomActorUpdater::updateScoobyActor() {
 		_state.actorYFixedCoordinates[kScoobyActorSlot] = replaceIntegerCoordinate(
 			_state.actorYFixedCoordinates[kScoobyActorSlot],
 			getIntegerCoordinate(_state.actorYFixedCoordinates[kShaggyActorSlot]));
-		// Ghidra 0x00006D4E-0x00006D8E: controller input is active-low, so all four direction bits set means no
-		// direction is held. With no direction held, or with the interaction display open, select the lead
-		// pose's steady animation (+4); otherwise select its walking animation (+0).
 		int16 animationOffset = _state.actorPositionIndices[kShaggyActorSlot];
 		if ((_state.controllerOneInput & kDirectionMask) == kDirectionMask ||
 			flagIsSet(_state.displayFlags, kDisplayInteractionCursorMask)) {
@@ -1365,7 +1352,6 @@ int32 RoomActorUpdater::replaceIntegerCoordinate(int32 fixedCoordinate,
 }
 
 int16 RoomActorUpdater::getControllerDirectionIndex(int16 retainedDataRegister) {
-	// Ghidra 0x0000750A-0x00007539: Left wins over every simultaneous Right input, then Up wins over Down.
 	if (_state.isButtonDown(ControllerButtons::Left)) {
 		if (_state.isButtonDown(ControllerButtons::Up)) {
 			return 1;
@@ -1378,7 +1364,6 @@ int16 RoomActorUpdater::getControllerDirectionIndex(int16 retainedDataRegister) 
 		return 4;
 	}
 
-	// Ghidra 0x0000753A-0x00007569: with Left released, preserve Right+Up, Right+Down, and Right-only.
 	if (_state.isButtonDown(ControllerButtons::Right)) {
 		if (_state.isButtonDown(ControllerButtons::Up)) {
 			return 2;
@@ -1391,8 +1376,6 @@ int16 RoomActorUpdater::getControllerDirectionIndex(int16 retainedDataRegister) 
 		return 5;
 	}
 
-	// Ghidra 0x0000756A-0x00007589: retain independent Up and Down results and the untouched incoming-D0
-	// return when all four direction bits are released.
 	if (_state.isButtonDown(ControllerButtons::Up)) {
 		return 6;
 	}

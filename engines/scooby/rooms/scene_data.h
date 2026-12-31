@@ -44,21 +44,14 @@ public:
 		  collisionCells(toArray(newCollisionCells)) {
 	}
 
-	// Ghidra g_awRoomBackgroundCells at 0xFF7000. Positive room-object tile
-	// patches replace rectangular cell ranges in place.
 	Common::Array<uint8> backgroundCells;
 
-	// Ghidra g_awRoomBackgroundCellSnapshot at 0xFFA800. Negative room-object
-	// tile patches restore rectangular ranges from this unchanged copy.
 	Common::Array<uint8> backgroundCellSnapshot;
 
-	// Ghidra g_awMenuRowShiftQueueOrRoomForegroundCells at 0xFF8C00 (room lifetime).
 	Common::Array<uint8> foregroundCells;
 
-	// Ghidra g_abNarrowRevealOrRoomForegroundSnapshotWorkspace at 0xFFC400 (room lifetime).
 	Common::Array<uint8> foregroundCellSnapshot;
 
-	// Ghidra g_abWideRevealOrRoomCollisionWorkspace at 0xFFE000 (room lifetime).
 	Common::Array<uint8> collisionCells;
 };
 } // namespace Scooby

@@ -36,27 +36,14 @@ namespace Scooby {
 
 class RoomTileStreamer {
 public:
-	// Binds active decoded room cells to their logical plane destination and camera state.
-	// rom: verified cartridge containing the authored room-scroll phase tables.
-	// scene: logical background and foreground planes replacing the two hardware name tables.
-	// state: active room dimensions, decoded cells, camera origin, and streaming flags.
 	RoomTileStreamer(const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state)
 		: _rom(rom), _scene(scene), _state(state) {
 	}
 
 	// Publishes the camera-selected room viewport and refreshes its four bordering edges.
-	//
-	// Ghidra: drawRoomViewport (0x00007950). The decoded maps remain width-strided while each plane
-	// destination retains the original 64-column, 32-row name-table ring. Plane B receives the background
-	// workspace and plane A receives the foreground workspace before all edge streamers run.
 	void drawRoomViewport();
 
 	// Advances room scrolling, streams every requested edge, and publishes all plane offsets.
-	//
-	// Ghidra: updateScrollingAndStreamTiles (0x0000FA78). The 23-word authored phase sequence
-	// g_awRoomScrollPhaseOffsets at 0x0003244E-0x0003247B supplies 22 adjacent foreground and background
-	// offset pairs. Video bit one bypasses all derivation and edge consumption while retaining final
-	// publication of the four existing scroll words.
 	void updateScrollingAndStreamTiles();
 
 private:

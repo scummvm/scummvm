@@ -56,16 +56,11 @@ const RoomSpriteRenderer::ActorSpriteLayout RoomSpriteRenderer::kActorSpriteLayo
 	0xFC978, 0xFC9D0);
 
 void RoomSpriteRenderer::refreshRoomSprites() {
-	// Ghidra 0x0000AF24-0x0000AF4D: initialize the ascending six-slot traversal and snapshot the active,
-	// pending-upload, and graphics-ready masks. The unused VDP command word has no managed state.
 	uint8 pendingFlags = _state.actorTileUploadPendingFlags;
 	uint8 readyFlags = _state.actorGraphicsReadyFlags;
 	for (int actor = 0; actor < kActorCount; actor++) {
 		uint8 actorMask = static_cast<uint8>(1 << actor);
 
-		// Ghidra 0x0000AF4E-0x0000AF79: inactive slots skip all work. In transition mode, the selected actor
-		// and the stale-D0-zero path bypass the VDP counter; all other paths require 0xE000-0xF000. The
-		// managed scene has no unsafe DMA interval, so every active path reaches the same logical check.
 		if (flagIsClear(_state.activeActorFlags, actorMask)) {
 			continue;
 		}
@@ -74,8 +69,6 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 		// retained in the contract above. They select only the replaced hardware timing gate; native D0 is an
 		// incidental prior-call clobber and is not promoted into managed state.
 
-		// Ghidra 0x0000AF7A-0x0000AF93: a clear pending bit continues to the next slot. Otherwise publish the
-		// exact staged extent, clear both publication latches, set ready, and terminate the actor scan.
 		if (flagIsClear(pendingFlags, actorMask)) {
 			continue;
 		}
@@ -91,21 +84,11 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 		break;
 	}
 
-	// Ghidra 0x0000AF94-0x0000AFA1: the managed loop performs the same pointer/table advance for every
-	// inactive or nonpending slot and exits after slot five when no upload was selected.
-
-	// Ghidra 0x0000AFA2-0x0000AFAD: commit the local pending and ready snapshots after either termination.
 	_state.actorTileUploadPendingFlags = pendingFlags;
 	_state.actorGraphicsReadyFlags = readyFlags;
 
-	// Ghidra 0x0000AFAE-0x0000AFB1: rebuild the complete room sprite table after tile publication.
 	buildRoomSpriteTable();
 
-	// Ghidra 0x0000AFB2-0x0000AFC3: replace the 0xC8-word scratch-to-VDP sprite-table transfer with the logical
-	// publication owned by BuildRoomSpriteTable; no shared Work RAM or VRAM table is retained here.
-
-	// Ghidra 0x0000AFC4-0x0000AFD9: visit all six signed delays independently, decrement only positive values,
-	// preserve zero and negative values, and return.
 	for (int actor = 0; actor < kActorCount; actor++) {
 		if (_state.actorAnimationDelays[static_cast<size_t>(actor)] > 0) {
 			_state.actorAnimationDelays[static_cast<size_t>(actor)]--;
@@ -114,35 +97,23 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 }
 
 void RoomSpriteRenderer::buildRoomSpriteTable() {
-	// Ghidra 0x0000A984-0x0000A99D: snapshot the preceding actor-presence mask, clear the current mask, start
-	// link numbering at one, and replace the shared sprite scratch cursor with an ordered list.
 	uint8 previousActorSpritePresenceFlags = _state.actorSpritePresenceFlags;
 	_state.actorSpritePresenceFlags = 0;
 	Common::Array<SpriteInstance> sprites;
 
-	// Ghidra 0x0000A99E-0x0000AAB5: retain the independent hidden, direct-cursor, transition-suppressed,
-	// short-interface, and tall-interface branches, including signed snapping and cursor-step updates.
 	appendCursorOrLowerInterfaceSprite(sprites);
 
-	// Ghidra 0x0000AAB6-0x0000AB3D: optionally append the coordinate-driven sprite, advance or clamp its
-	// authored cursor, and service its signed frame timer and two-frame phase.
 	appendScriptedCoordinateSprite(sprites);
 
-	// Ghidra 0x0000AB3E-0x0000AB91: independently gate and append all eight interaction-strip sprites.
 	appendInteractionStripSprites(sprites);
 
-	// Ghidra 0x0000AB92-0x0000AC09: independently gate and append all four duel-overlay sprites.
 	appendDuelOverlaySprites(sprites);
 
-	// Ghidra 0x0000AC0A-0x0000AC47: preserve the four fixed linked-table records in their authored order.
 	appendFixedTerminalSprites(sprites);
 
-	// Ghidra 0x0000AC48-0x0000AC67: derive the six-slot actor candidate mask from active and blocked flags.
 	uint8 actorSpriteBuildCandidateFlags =
 		static_cast<uint8>(_state.activeActorFlags & ~_state.actorVisibilityBlockFlags);
 	while (actorSpriteBuildCandidateFlags != 0) {
-		// Ghidra 0x0000AC94-0x0000ACC9: scan slots five through zero. Transition bit two selects the first
-		// candidate immediately; otherwise select greatest signed integer Y and retain the higher-slot tie.
 		int selectedActor = kActorCount - 1;
 		int16 greatestY = static_cast<int16>(-0x7FFF);
 		for (int actor = kActorCount - 1; actor >= 0; actor--) {
@@ -166,8 +137,6 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 			greatestY = actorY;
 		}
 
-		// Ghidra 0x0000ACCA-0x0000AD13: consume the selected candidate, retain prior sprite state until
-		// replacement graphics are ready, mark appended actors, and delegate their complete expansion.
 		uint8 selectedActorMask = static_cast<uint8>(1 << selectedActor);
 		clearFlag(actorSpriteBuildCandidateFlags, selectedActorMask);
 		if (flagIsClear(previousActorSpritePresenceFlags, selectedActorMask)) {
@@ -180,10 +149,6 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 		appendRoomActorSprites(sprites, selectedActor);
 	}
 
-	// Ghidra 0x0000AC68-0x0000AC93: every actor path returns to the candidate test. Terminate the preceding
-	// logical link when records exist, or clear the complete table through the separate empty-table branch.
-	// MakeSpan on an empty vector safely yields an empty span, so the empty and non-empty branches collapse
-	// into one publication call here.
 	_scene.replaceSprites(makeSpan(sprites));
 }
 
@@ -341,8 +306,6 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 	uint8 actorMask = static_cast<uint8>(1 << actor);
 	int baseTileIndex = kActorTileDestinationIndices[static_cast<size_t>(actor)];
 
-	// Ghidra 0x0000AD16-0x0000AD53: derive the actor's base tile. Preserve all three independent pending gates
-	// before latching and snapshotting pending frame identity, scale, and compact-frame anchors.
 	if (flagIsClear(_state.actorFramePublicationLatchFlags, actorMask)) {
 		if (flagIsClear(_state.actorCompactConversionPendingFlags, actorMask)) {
 			if (flagIsClear(_state.actorTileUploadPendingFlags, actorMask)) {
@@ -361,14 +324,11 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		}
 	}
 
-	// Ghidra 0x0000AD54-0x0000AD59: a negative frame-pointer high byte terminates this actor immediately.
 	if (!_state.actorCurrentFrameDataOffsets[static_cast<size_t>(actor)].hasValue()) {
 		return;
 	}
 	int32 frameDataOffset = _state.actorCurrentFrameDataOffsets[static_cast<size_t>(actor)].value();
 
-	// Ghidra 0x0000AD5A-0x0000AD8F: derive signed camera-relative coordinates and retain each of the four
-	// viewport rejection branches independently.
 	int16 relativeX = static_cast<int16>(
 		static_cast<int16>(_state.actorXFixedCoordinates[static_cast<size_t>(actor)] >> 16) -
 		_state.cameraX);
@@ -391,8 +351,6 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		return;
 	}
 
-	// Ghidra 0x0000AD90-0x0000ADAF: apply packed coordinate biases, then select published compact anchors or
-	// the direct frame record's authored X/Y anchors through separate branches.
 	int16 packedX = static_cast<int16>(relativeX + 0x80);
 	int16 packedY = static_cast<int16>(relativeY + 0x90);
 	if (flagIsSet(_state.actorCompactFrameFlags, actorMask)) {
@@ -403,8 +361,6 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		packedY -= _rom.readInt16(frameDataOffset + static_cast<int>(sizeof(int16)));
 	}
 
-	// Ghidra 0x0000ADB0-0x0000AEEB: preserve all six dimension families, including the nested 0x20 height split
-	// and its non-0x50-only vertical displacement. Each family retains both horizontal-flip tables.
 	uint8 frameWidth = _rom.readByte(frameDataOffset + 4);
 	uint8 frameHeight = _rom.readByte(frameDataOffset + 5);
 	const ActorSpriteLayout *layout;
@@ -440,8 +396,6 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		xOffsetTableOffset = layout->flippedXOffset;
 	}
 
-	// Ghidra 0x0000AEEC-0x0000AF21: consume every selected table entry with 16-bit cumulative arithmetic,
-	// combine slot tile base, authored tile offset, frame attributes, and actor priority, and append in order.
 	for (int part = 0; part < layout->partCount; part++) {
 		int tableByteOffset = part * static_cast<int>(sizeof(uint16));
 		packedX += _rom.readInt16(xOffsetTableOffset + tableByteOffset);
@@ -456,7 +410,5 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		addPackedSprite(sprites, static_cast<uint16>(packedX), static_cast<uint16>(packedY),
 						_rom.readUInt16(layout->shapeOffset + tableByteOffset), tileAttributes);
 	}
-
-	// Ghidra 0x0000AF22-0x0000AF23: return the advanced logical list to actor arbitration.
 }
 } // namespace Scooby

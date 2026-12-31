@@ -47,14 +47,9 @@ public:
 	}
 
 	// Selects the paired transition target and starts synchronized frame publication with actor zero.
-	//
-	// Ghidra: executeRoomScriptAction15 (0x0000432C). Slots two through five are tested in order; the
-	// original stores sentinel 6 without testing bit six when every candidate is active.
 	void executeRoomScriptAction15();
 
 	// Ends paired actor-transition processing while preserving its prepared state.
-	//
-	// Ghidra: executeRoomScriptAction16 (0x0000436A).
 	void executeRoomScriptAction16();
 
 private:

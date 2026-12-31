@@ -72,14 +72,6 @@ public:
 	}
 
 	// Runs the complete scripted two-actor duel from presentation setup through winner publication.
-	//
-	// Ghidra: executeRoomScriptAction32 (0x00003142). Packed pattern data at 0x0001900C-0x0001938B supplies
-	// 28 tiles loaded at logical tile index 0x49C. The five eight-word rows at 0x0001938C-0x000193DB supply
-	// relative frame-tile indices. Signed movement data at 0x00003D96-0x00003E95 contains eight facing
-	// blocks, each with eight X deltas followed by eight Y deltas. Managed scene publication replaces VDP
-	// transfers while retaining source extents, tile indices, plane positions, buffer reuse, and call
-	// ordering. The installed room callback and host clock supply interrupt-driven progress at every duel
-	// retrace.
 	void executeRoomScriptAction32();
 
 private:
@@ -105,8 +97,6 @@ private:
 	static const int kDuelSecondActorSlot = 2;
 	static const int kDuelStatusTileByteLength = 0x100;
 
-	// Ghidra g_awOppositeDuelFacingDirections at 0x00003D86-0x00003D95 maps each relative direction to its
-	// opposite facing. The eight immutable program-image words are 4, 5, 6, 7, 0, 1, 2, 3.
 	static const Common::Array<int16> kOppositeDuelFacingDirections;
 
 	// The 64 logical X/Y pairs from Ghidra g_aswDuelMovementDeltas at 0x00003D96-0x00003E95. Each facing

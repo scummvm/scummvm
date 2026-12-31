@@ -83,42 +83,18 @@ public:
 
 	// Scans the current script for initialization actions without consuming its window.
 	// Returns the managed handover from an original non-returning command path, otherwise no value.
-	//
-	// Ghidra: runRoomScriptInitializationCommands (0x00002320). The complete body is
-	// 0x00002320-0x00002353. The explicit mode dispatcher replaces the dynamically saved callback;
-	// typed script offsets preserve the native A5/A6 save and restore around the complete scan.
 	Optional<SessionExit> runRoomScriptInitializationCommands();
 
 	// Selects and runs the current room's exit-script window under execution-mode dispatch.
 	// Returns the managed handover from an original non-returning command path, otherwise no value.
-	//
-	// Ghidra: runRoomExitScript (0x0000221A). The complete body is
-	// 0x0000221A-0x00002277. g_pActiveEpisodeDescriptor at 0xFF068E-0xFF0691
-	// selects the room-record table at descriptor field +0x08 and script base at +0x2C.
-	// Room-record field +0x0C is relative to that base; its script header contains a signed length
-	// followed by an ignored word. The managed dispatch mode replaces dynamically writing executable
-	// RunRoomScriptCommands address 0x00002406 to g_pRoomScriptDispatchCallback at
-	// 0xFF0878-0xFF087B.
 	Optional<SessionExit> runRoomExitScript();
 
 	// Selects and runs the current room's entry-script window under execution-mode dispatch.
 	// Returns the managed handover from an original non-returning command path, otherwise no value.
-	//
-	// Ghidra: runRoomEntryScript (0x00002278). The complete body is
-	// 0x00002278-0x000022D5. g_pActiveEpisodeDescriptor at 0xFF068E-0xFF0691
-	// selects the room-record table at descriptor field +0x08 and script base at +0x2C.
-	// Room-record field +0x10 is relative to that base; its script header contains a signed length
-	// followed by an ignored word. Explicit managed execution mode replaces the dynamically scoped native
-	// RunRoomScriptCommands callback address at 0xFF0878-0xFF087B.
 	Optional<SessionExit> runRoomEntryScript();
 
 	// Runs the current room-script window until a command handler or state gate yields.
 	// Returns the managed handover from an original non-returning command path, otherwise no value.
-	//
-	// Ghidra: runRoomScriptCommands (0x00002406). Managed script offsets preserve the
-	// original A5 cursor and exclusive A6 bound. The 34-entry executable table at
-	// 0x00002354-0x000023DB is represented by RoomScriptCommandExecutor rather than
-	// read through the ROM asset owner; command slots 0x0E and 0x1B retain their shared target.
 	Optional<SessionExit> runRoomScriptCommands();
 
 	// Runs the current script window in scan mode (mode zero) or execution mode (any other value).
@@ -137,12 +113,6 @@ private:
 
 	// Scans the current room-script window until its bound or automatic marker yields.
 	// Returns the managed handover from an original non-returning command path, otherwise no value.
-	//
-	// Ghidra: dispatchRoomScriptCommands (0x000023DC). The complete body is
-	// 0x000023DC-0x00002405. The native 34-entry executable table at
-	// 0x00002354-0x000023DB is the existing RoomScriptCommandExecutor mapping;
-	// slots 0x0E and 0x1B retain their shared target. Handlers own cursor movement, so this
-	// scan deliberately adds no progress requirement before rechecking its exclusive bound.
 	Optional<SessionExit> dispatchRoomScriptCommands();
 
 	const ScoobyDooRom &_rom;

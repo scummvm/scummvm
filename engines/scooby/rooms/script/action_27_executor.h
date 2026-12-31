@@ -53,11 +53,6 @@ public:
 	}
 
 	// Runs the paired-actor sequence and publishes its path-dependent room-object outcome.
-	//
-	// Ghidra: executeRoomScriptAction27 (0x00003F58). Slot-three and slot-four X movement preserves both
-	// 16.16 fractional words. Slot-two's path-record byte offset selects the result after slot three reaches
-	// its authored endpoint. Room callbacks remain active at every recovered retrace, while FramePresenter
-	// replaces the original synchronous VBlank and palette-fade waits.
 	void executeRoomScriptAction27();
 
 private:

@@ -27,9 +27,6 @@
 #include "scooby/assets/rom.h"
 
 // Resolves the shared authored actor-shape catalog without duplicating its parallel table rules.
-//
-// Ghidra g_apActorAnimationDescriptorCatalog at 0x00032670-0x000326FF contains exactly 36 descriptor
-// pointers. The parallel signed 16.16 horizontal steps occupy 0x000325E0-0x0003266F with the same indices.
 
 namespace Scooby {
 

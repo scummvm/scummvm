@@ -40,11 +40,6 @@ public:
 	}
 
 	// Resets transient actor state and assigns active fixed-position objects to slots two through five.
-	//
-	// Ghidra: initializeRoomActors (0x00007A8C). The object-table loop is inclusive in the original and the
-	// descriptor lookup scans all 36 entries for each eligible object. Managed iteration covers the same
-	// complete decoded table, preserves every no-match branch, and stops only after all four dynamic slots have
-	// been assigned.
 	void initializeRoomActors();
 
 private:

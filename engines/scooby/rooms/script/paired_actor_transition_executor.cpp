@@ -25,9 +25,6 @@ namespace Scooby {
 
 void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction15() {
 	while (true) {
-		// Ghidra 0x0000432C-0x0000433B: advance all animations at least once and retain the back edge until
-		// actor zero reaches a hold command. Room VBlank remains asynchronous on the original, so service the
-		// installed callback before each managed continuation.
 		_actorAnimator.updateActorAnimationFrames();
 		if (flagIsSet(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			break;
@@ -38,8 +35,6 @@ void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction15() {
 		}
 	}
 
-	// Ghidra 0x0000433C-0x00004355: test slots two through five in order. A clear bit exits immediately; after
-	// active slot five, retain the terminal branch that selects six without testing active bit six.
 	int transitionActor = 2;
 	while ((_state.activeActorFlags & (1 << transitionActor)) != 0) {
 		transitionActor++;
@@ -50,19 +45,15 @@ void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction15() {
 
 	_state.transitionActorIndex = static_cast<uint16>(transitionActor);
 
-	// Ghidra 0x00004356-0x00004363: enable paired transition processing and discard all prior readiness.
 	setFlag(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask);
 	_state.actorTransitionFrameReadyFlags = 0;
 
-	// Ghidra 0x00004364-0x00004369: replace WaitForVerticalBlank's hardware handshake with one installed room
-	// callback followed by one host presentation, then return after that single retrace.
 	if (!_waitForRoomVerticalBlank()) {
 		return;
 	}
 }
 
 void RoomScriptPairedActorTransitionExecutor::executeRoomScriptAction16() {
-	// Ghidra 0x0000436A-0x00004373: clear only room-behavior bit three and return.
 	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask);
 }
 } // namespace Scooby

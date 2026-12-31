@@ -54,16 +54,6 @@ public:
 	}
 
 	// Services every room actor and the interactive lower interface once.
-	//
-	// Ghidra: updateRoomActorsAndInterface (0x00005E4A). The complete body is 0x00005E4A-0x000073D5. Actor
-	// coordinates remain signed 16.16 values, path streams retain every negative control record, and all
-	// active-low input branches remain independent. The two native 10-by-7 interface transfer loops become
-	// logical layer writes; collision and direction decoding remain distinct original functions. Work RAM
-	// scratch g_dwLeadActorScaleAdjustedStepMagnitude at 0xFF062A-0xFF062D,
-	// g_dwLeadActorScaledHorizontalStepScratch at 0xFF0632-0xFF0635, g_dwLeadActorScaledVerticalStepScratch
-	// at 0xFF0636-0xFF0639, and the signed 16.16 candidates g_dwLeadActorCandidateXCoordinate and
-	// g_dwLeadActorCandidateYCoordinate at 0xFF0642-0xFF0649 all start at zero. This function replaces each
-	// consumed value before reading it, so managed code keeps them operation-local.
 	void updateRoomActorsAndInterface();
 
 private:
@@ -137,11 +127,6 @@ private:
 	// Classifies active-low directional input after a blocked lead-actor move.
 	// retainedDataRegister: incoming D0 word returned unchanged when no direction is pressed.
 	// Returns the recovered direction index, or retainedDataRegister with no direction.
-	//
-	// Ghidra: getControllerDirectionIndex (0x0000750A). The complete body is 0x0000750A-0x00007589. The
-	// function reads active-low g_bControllerOneInput at 0xFF09E0. Left has priority over Right, and Up has
-	// priority over Down within each horizontal branch; the no-horizontal path retains distinct Up, Down, and
-	// no-direction outcomes.
 	int16 getControllerDirectionIndex(int16 retainedDataRegister);
 
 	const ScoobyDooRom &_rom;

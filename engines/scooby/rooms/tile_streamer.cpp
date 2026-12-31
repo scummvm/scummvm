@@ -34,7 +34,6 @@ const Common::Array<uint8> kEmptyPackedCell = {0, 0};
 } // namespace
 
 void RoomTileStreamer::drawRoomViewport() {
-	// Ghidra 0x00007950-0x000079A1: derive the width-strided source and camera-relative ring destination.
 	SCOOBY_ASSERT(_state.activeRoomScene, "DrawRoomViewport requires an active room scene.");
 	const RoomSceneData &room = *_state.activeRoomScene;
 	uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
@@ -46,15 +45,12 @@ void RoomTileStreamer::drawRoomViewport() {
 	int destinationColumn = cameraTileX & (kNameTableColumnCount - 1);
 	int destinationStartRow = (cameraTileY + 2) & (kNameTableRowCount - 1);
 
-	// Ghidra 0x000079A2-0x000079D9: publish all 19 rows and 32 columns from the background workspace.
 	publishViewport(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 					sourceRowByteStride, destinationColumn, destinationStartRow);
 
-	// Ghidra 0x000079DA-0x00007A0F: repeat the same source and destination traversal for the foreground.
 	publishViewport(makeSpan(room.foregroundCells), TileLayer::Foreground, sourceByteOffset,
 					sourceRowByteStride, destinationColumn, destinationStartRow);
 
-	// Ghidra 0x00007A10-0x00007A29: refresh every bordering edge in the original unconditional order.
 	streamRoomRightEdgeColumns();
 	streamRoomLeftEdgeColumns();
 	streamRoomTopEdgeRows();
@@ -62,11 +58,7 @@ void RoomTileStreamer::drawRoomViewport() {
 }
 
 void RoomTileStreamer::updateScrollingAndStreamTiles() {
-	// Ghidra 0x0000FA78-0x0000FA83: video bit one bypasses every update through edge-mask clearing but still
-	// reaches both final logical scroll publications.
 	if (flagIsClear(_state.videoFlags, kVideoScrollBypassMask)) {
-		// Ghidra 0x0000FA84-0x0000FAE3: retain both inactive-pan and active-pan paths, word wrapping, crossing
-		// detection, signed direction selection, and equality-only completion.
 		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {
 			_state.cameraX += _state.cameraPanStep;
 			int cameraRemainder = _state.cameraX & 0x07;
@@ -84,8 +76,6 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			}
 		}
 
-		// Ghidra 0x0000FAE4-0x0000FB17: derive the wrapped background X displacement, then retain both
-		// normal-copy and actor-zero-relative foreground branches selected by interaction bit six.
 		_state.backgroundHorizontalScroll = static_cast<int16>(-(_state.cameraX & 0x03FF));
 		_state.foregroundHorizontalScroll = _state.backgroundHorizontalScroll;
 		if (flagIsSet(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
@@ -93,8 +83,6 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			_state.foregroundHorizontalScroll = static_cast<int16>(actorX - _state.cameraX - 0x2C);
 		}
 
-		// Ghidra 0x0000FB18-0x0000FB49: derive the wrapped background Y displacement, then retain both
-		// normal-copy and negated actor-zero-relative foreground branches.
 		_state.backgroundVerticalScroll = static_cast<int16>(_state.cameraY & 0x00FF);
 		_state.foregroundVerticalScroll = _state.backgroundVerticalScroll;
 		if (flagIsSet(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
@@ -102,8 +90,6 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			_state.foregroundVerticalScroll = static_cast<int16>(-(actorY - _state.cameraY - 0x30));
 		}
 
-		// Ghidra 0x0000FB4A-0x0000FBCB: retain the disabled branch, signed delay branch, four-entry high-byte
-		// cursor cycle, all 22 adjacent phase pairs, and equality-only terminal offset.
 		if (flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask)) {
 			bool applyPhaseOffsets = true;
 			if (_state.scrollAnimationPhaseOffset < 0) {
@@ -140,8 +126,6 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 			}
 		}
 
-		// Ghidra 0x0000FBCC-0x0000FC09: test every edge independently in right, left, top, bottom order, then
-		// clear the complete byte including unconsumed high bits.
 		if (flagIsSet(_state.tileStreamingEdgeFlags, kRightEdgeMask)) {
 			streamRoomRightEdgeColumns();
 		}
@@ -161,87 +145,57 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 		_state.tileStreamingEdgeFlags = 0;
 	}
 
-	// Ghidra 0x0000FC0A-0x0000FC23: replace both WriteSingleVramWord horizontal-scroll transfers with logical
-	// foreground/background publication in the same order.
 	_scene.setHorizontalOffsets(_state.foregroundHorizontalScroll, _state.backgroundHorizontalScroll);
 
-	// Ghidra 0x0000FC24-0x0000FC39: replace the paired VSRAM longword write with logical vertical-scroll
-	// publication and return without retaining VDP command state.
 	_scene.setVerticalOffsets(_state.foregroundVerticalScroll, _state.backgroundVerticalScroll);
 }
 
 void RoomTileStreamer::streamRoomRightEdgeColumns() {
-	// Ghidra 0x0000FC3A-0x0000FC51: equality with width minus 32 alone skips the complete right edge.
 	uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
 	uint16 rightmostCameraTileX = static_cast<uint16>(_state.roomWidthTiles -
 													  kViewportWidthTiles);
 	if (cameraTileX != rightmostCameraTileX) {
-		// Ghidra 0x0000FC52-0x0000FCB1: select column X+32 from row Y-1 and derive its first segment.
 		uint16 cameraTileY = static_cast<uint16>(_state.cameraY) >> 3;
 		uint16 sourceX = static_cast<uint16>(cameraTileX + kViewportWidthTiles);
 
-		// Ghidra 0x0000FCB2-0x0000FCFB / 0x0000FCFC-0x0000FD05 / 0x0000FD06-0x0000FD53: publish the first
-		// segment and any wrapped remainder through the shared column publisher.
 		publishVerticalEdgeColumn(sourceX, cameraTileY);
 	}
-
-	// Ghidra 0x0000FD54-0x0000FD5D: restore two-byte VDP auto-increment and return. The logical scene has no
-	// persistent transfer-increment state to restore.
 }
 
 void RoomTileStreamer::streamRoomLeftEdgeColumns() {
-	// Ghidra 0x0000FD5E-0x0000FD69: column zero alone skips the complete left edge.
 	uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
 	if (cameraTileX != 0) {
-		// Ghidra 0x0000FD6A-0x0000FDC7: select column X-1 from row Y-1 and derive its first segment.
 		uint16 sourceX = static_cast<uint16>(cameraTileX - 1);
 		uint16 cameraTileY = static_cast<uint16>(_state.cameraY) >> 3;
 
-		// Ghidra 0x0000FDC8-0x0000FE11 / 0x0000FE12-0x0000FE1B / 0x0000FE1C-0x0000FE69: publish the first
-		// segment and any wrapped remainder through the shared column publisher.
 		publishVerticalEdgeColumn(sourceX, cameraTileY);
 	}
-
-	// Ghidra 0x0000FE6A-0x0000FE73: restore two-byte VDP auto-increment and return. The logical scene has no
-	// persistent transfer-increment state to restore.
 }
 
 void RoomTileStreamer::streamRoomTopEdgeRows() {
-	// Ghidra 0x0000FE74-0x0000FE7F: row zero alone skips the complete top edge.
 	uint16 cameraTileY = static_cast<uint16>(_state.cameraY) >> 3;
 	if (cameraTileY != 0) {
-		// Ghidra 0x0000FE80-0x0000FEDF: select row Y-1 from column X-1 and derive its first segment.
 		uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
 		uint16 sourceX = static_cast<uint16>(cameraTileX - 1);
 		uint16 sourceY = static_cast<uint16>(cameraTileY - 1);
 		int destinationRow = (cameraTileY + 1) & (kNameTableRowCount - 1);
 
-		// Ghidra 0x0000FEE0-0x0000FF17 / 0x0000FF18-0x0000FF21 / 0x0000FF22-0x0000FF65: publish the first
-		// segment and any wrapped remainder through the shared row publisher.
 		publishHorizontalEdgeRow(sourceX, sourceY, destinationRow);
 	}
-
-	// Ghidra 0x0000FF66-0x0000FF67: return with no persistent hardware-transfer state.
 }
 
 void RoomTileStreamer::streamRoomBottomEdgeRows() {
-	// Ghidra 0x0000FF68-0x0000FF7F: equality with height minus 19 alone skips the complete bottom edge.
 	uint16 cameraTileY = static_cast<uint16>(_state.cameraY) >> 3;
 	uint16 bottommostCameraTileY = static_cast<uint16>(_state.roomHeightTiles -
 													   kViewportHeightTiles);
 	if (cameraTileY != bottommostCameraTileY) {
-		// Ghidra 0x0000FF80-0x0000FFE1: select row Y+19 from column X-1 and derive its first segment.
 		uint16 sourceY = static_cast<uint16>(cameraTileY + kViewportHeightTiles);
 		uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
 		uint16 sourceX = static_cast<uint16>(cameraTileX - 1);
 		int destinationRow = (sourceY + 2) & (kNameTableRowCount - 1);
 
-		// Ghidra 0x0000FFE2-0x00010019 / 0x0001001A-0x00010023 / 0x00010024-0x00010067: publish the first
-		// segment and any wrapped remainder through the shared row publisher.
 		publishHorizontalEdgeRow(sourceX, sourceY, destinationRow);
 	}
-
-	// Ghidra 0x00010068-0x00010069: return with no persistent hardware-transfer state.
 }
 
 void RoomTileStreamer::publishViewport(Span<const uint8> packedCells, TileLayer layer,

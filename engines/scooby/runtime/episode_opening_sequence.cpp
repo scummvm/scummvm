@@ -37,12 +37,8 @@ const Common::Array<int8> EpisodeOpeningSequence::kScrollDelays{0};
 const Common::Array<int16> EpisodeOpeningSequence::kVerticalPhases{0, 1, 1, 1, 2, 2, 2, 1, 1, 1, 0};
 
 bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
-	// Ghidra 0x000013BA-0x0000140D: preserve machine state, install callback entry 0xA4A4, and retain the
-	// startup-selected 256-pixel H32 viewport over a 128-cell-wide logical plane without retaining VDP state.
 	int episodeAssetRecord = kEpisodeAssetTableOffset + _state.episodeIndex * kEpisodeAssetRecordSize;
 
-	// Ghidra 0x0000140E-0x00001475: decode the complete pattern set and both 128x28 plane maps; VRAM
-	// destinations E000 and C000 become logical background and foreground ownership.
 	_scene.loadTiles(makeSpan(
 		decompressRingLz(
 			_rom, static_cast<int>(_rom.readUInt32(episodeAssetRecord)))));
@@ -54,8 +50,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 								 kLayerColumns,
 								 kLayerRows);
 
-	// Ghidra 0x00001476-0x000014B7: follow six relative descriptors and publish each exact 60-tile
-	// byte-RLE animation bank at its authored pattern index.
 	int spriteOffsetTable =
 		kOpeningSpriteDescriptorOffset + _rom.readUInt16(
 											 kOpeningSpriteDescriptorOffset + kSpriteDescriptorOffsetTableField);
@@ -71,8 +65,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 						   kSpriteTileBankStart + streamIndex * kAnimationTileBankStride);
 	}
 
-	// Ghidra 0x000014B8-0x000014E1: publish the first sprite table, clear the two observable next-frame
-	// line-scroll projections within the larger workspace, and reset both plane displacements instead of VSRAM.
 	writeEpisodeOpeningSpriteTable();
 	Common::fill(_sequenceState.foregroundLineHorizontalOffsets.begin(),
 				 _sequenceState.foregroundLineHorizontalOffsets.end(), 0);
@@ -80,8 +72,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 				 _sequenceState.backgroundLineHorizontalOffsets.end(), 0);
 	_scene.setVerticalOffsets(0, 0);
 
-	// Ghidra 0x000014E2-0x0000152D: initialize every opening-only scroll and sprite global before the first
-	// logical per-line scroll update. Process-zeroed low words remain zero where the original writes only a word.
 	_sequenceState.scrollBandBase = 0;
 	_sequenceState.scrollAccumulators[1] = 0;
 	_sequenceState.scrollAccumulators[3] = 0;
@@ -95,8 +85,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 	_sequenceState.verticalPhase = 0;
 	updateEpisodeOpeningScene();
 
-	// Ghidra 0x0000152E-0x00001575: assemble the 64-color target, overlay default shared colors 1-30,
-	// force episode one's color zero black, and replace the hardware interrupt-level handover.
 	Common::Array<PaletteColor> openingPalette = readPalette(
 		_rom, static_cast<int>(_rom.readUInt32(episodeAssetRecord + kOpeningPaletteField)));
 	Common::copy(openingPalette.begin(), openingPalette.end(), _state.targetPalette.begin());
@@ -108,8 +96,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 		_state.targetPalette[0] = PaletteColor();
 	}
 
-	// Ghidra 0x00001576-0x000015A5: publish initial scroll and sprites, preserve both audio commands,
-	// and fade through callback-aware retraces.
 	updateEpisodeOpeningScene();
 	writeEpisodeOpeningSpriteTable();
 	gemsStartSong(0x7C);
@@ -118,8 +104,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 		return false;
 	}
 
-	// Ghidra 0x000015A6-0x00001629, including inline data at 0x0000160C-0x00001623: reset and advance
-	// the shared phase-table cursors and their one-entry zero-delay sequence.
 	_state.scrollAnimationPhaseOffset = 0;
 	_state.scrollAnimationDelayCursor = 0;
 	_state.scrollAnimationDelay = 0;
@@ -130,8 +114,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 
 		advanceVerticalPhase();
 
-		// Ghidra 0x0000162A-0x0000167B: update scroll and sprites, alternate 60-tile animation banks every
-		// two frames, advance horizontal travel, and exit on a changed active-low action or offset 0x10E.
 		updateEpisodeOpeningScene();
 		writeEpisodeOpeningSpriteTable();
 		_sequenceState.animationCountdown--;
@@ -149,8 +131,6 @@ bool EpisodeOpeningSequence::runEpisodeOpeningSequence() {
 		}
 	}
 
-	// Ghidra 0x0000167C-0x000016C3: fade to black, restore shared palette color zero, and collapse VDP and
-	// callback restoration into the next managed scene owner's handover.
 	if (!_presenter.fadePaletteOut(&_invokeOpeningVBlankFunctor)) {
 		return false;
 	}
@@ -191,13 +171,9 @@ void EpisodeOpeningSequence::invokeOpeningVBlank() {
 }
 
 void EpisodeOpeningSequence::updateEpisodeOpeningScene() {
-	// Ghidra 0x000017AE-0x000017E9: publish 224 prepared plane-A and plane-B words to the interleaved
-	// horizontal-scroll table; interrupt, VDP increment, DMA, and VRAM addresses become one logical copy.
 	_scene.setLineHorizontalOffsets(makeSpan(_sequenceState.foregroundLineHorizontalOffsets),
 									makeSpan(_sequenceState.backgroundLineHorizontalOffsets));
 
-	// Ghidra 0x000017EA-0x00001803: switch the background's static upper band to -256 once horizontal
-	// travel is nonnegative, then select the episode-specific accumulator and raster-band layout.
 	if (_sequenceState.horizontalOffset >= 0) {
 		_sequenceState.scrollBandBase = -0x100;
 	}
@@ -206,8 +182,6 @@ void EpisodeOpeningSequence::updateEpisodeOpeningScene() {
 	Span<int16> foreground = makeSpan(_sequenceState.foregroundLineHorizontalOffsets);
 	Span<int16> background = makeSpan(_sequenceState.backgroundLineHorizontalOffsets);
 	if (_state.episodeIndex != 0) {
-		// Ghidra 0x00001804-0x000018F1: advance eight signed 16.16 values and fill all 224 episode-two
-		// lines through the exact inclusive DBF extents before returning.
 		scrollAccumulators[7] -= 0x8000;
 		scrollAccumulators[0] -= 0xC000;
 		scrollAccumulators[1] -= 0x10000;
@@ -228,8 +202,6 @@ void EpisodeOpeningSequence::updateEpisodeOpeningScene() {
 		return;
 	}
 
-	// Ghidra 0x000018F2-0x0000197D: advance four signed 16.16 values and fill all 224 episode-one lines
-	// through its two background and three foreground inclusive DBF extents.
 	scrollAccumulators[0] -= 0x8000;
 	scrollAccumulators[1] -= 0x10000;
 	scrollAccumulators[2] -= 0x20000;
@@ -247,8 +219,6 @@ bool EpisodeOpeningSequence::waitForOpeningVerticalBlank() {
 }
 
 void EpisodeOpeningSequence::writeEpisodeOpeningSpriteTable() {
-	// Ghidra 0x000016C4-0x0000175B: replace interrupt masking and the FC00 VDP write cursor with one
-	// complete logical table, retain each packed word calculation, and terminate through the fixed extent.
 	Common::Array<SpriteInstance> sprites(kSpriteTableSize);
 	Span<SpriteInstance> spriteSpan = makeSpan(sprites);
 	writeEpisodeOpeningSpriteGroup(
@@ -273,8 +243,6 @@ void EpisodeOpeningSequence::writeEpisodeOpeningSpriteTable() {
 void EpisodeOpeningSequence::writeEpisodeOpeningSpriteGroup(Span<SpriteInstance> destination,
 															int16 packedX, int16 packedY,
 															int tileIndex) {
-	// Ghidra 0x0000175C-0x000017AD: replace four ROM cursors, linked-entry writes, and the fixed DBF loop
-	// with six decoded logical sprites while preserving cumulative word arithmetic and the packed-X zero case.
 	for (int index = 0; index < kSpriteGroupSize; index++) {
 		int sourceOffset = index * static_cast<int>(sizeof(int16));
 		packedY += _rom.readInt16(kSpriteGroupYOffsetTableOffset + sourceOffset);

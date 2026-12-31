@@ -54,13 +54,6 @@ public:
 	}
 
 	// Loads every logical resource and initial state required by the selected room.
-	//
-	// Ghidra: loadRoomScene (0x0000758A). Room ID minus two is sign-extended for the
-	// 128-byte palette stride but remains an unsigned word for the 20-byte room-record multiply. The three
-	// room streams decode to independent background, foreground, and collision resources; their relative
-	// prefixes locate the following stream and immutable coordinate tables. The cleared logical pattern set
-	// replaces the full VRAM clear, so undefined stale decompression-workspace bytes below the original
-	// 0x400-byte minimum are deliberately represented as blank patterns while retaining the allocation branch.
 	void loadRoomScene();
 
 private:

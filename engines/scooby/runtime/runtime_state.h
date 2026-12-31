@@ -1339,12 +1339,6 @@ public:
 	void xorProgressStateWord(int byteOffset, uint16 mask);
 
 	// Restores the shared runtime state while preserving the episode selected by the title menu.
-	//
-	// Ghidra: resetRuntimeState (0x0000A27A-0x0000A385). The reset preserves g_wEpisodeIndex at
-	// 0xFF06AA, initializes controller-one current and prior samples to active-low 0xFF, writes -1
-	// to queued movement indices and the room/interface transition countdown, and decodes all 32
-	// colors from g_awDefaultSharedPalette at 0x00032480-0x000324BF. Controller-two slots and the
-	// saved VDP-register byte have no managed runtime consumer.
 	void resetRuntimeState(const ScoobyDooRom &rom);
 
 	// Advances the recovered A5/A6 script window to the next length-prefixed block.

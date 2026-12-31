@@ -39,11 +39,6 @@ public:
 
 	// Clears prior progress, copies the selected authored defaults, and publishes its initial room.
 	// episodeIndex: zero-based episode index supplied by original word 0xFF06AA.
-	//
-	// Ghidra: InitializeEpisodeProgress (0x00007F22). Descriptor pointers 0x000FCA0C and 0x000FCA40
-	// select exact progress ranges of 18 bytes at 0x000FCA74 and 14 bytes at 0x0015059A; all 256
-	// managed progress bytes are cleared first. Descriptor field +0x30 supplies initial room 16 or
-	// 12 respectively.
 	void initialize(int episodeIndex);
 
 private:

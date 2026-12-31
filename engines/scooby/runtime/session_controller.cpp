@@ -88,61 +88,40 @@ bool SessionController::waitForRoomVerticalBlank() {
 }
 
 Optional<SessionExit> SessionController::resetRoomStateForReload() {
-	// Ghidra 0x00002138-0x0000213B: preserve all native registers. Managed locals retain the script cursor
-	// and exclusive bound represented by A5/A6; the remaining register preservation is intrinsic to calls.
 	int32 scriptStartOffset = _state.roomScriptCurrentOffset;
 	int32 scriptEndOffset = _state.roomScriptEndOffset;
 
-	// Ghidra 0x0000213C-0x00002167: while native interrupts are masked, reset controller input, clear
-	// display bit three, load the selected room, then set display bits two and six before restoring
-	// service.
 	_state.controllerOneInput = 0xFF;
 	clearFlag(_state.displayFlags, kDisplayInteractionCursorMask);
 	_roomSceneLoader.loadRoomScene();
 	setFlag(_state.displayFlags, kDisplayObjectAnimationsMask);
 	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
-	// Ghidra 0x00002164-0x00002167: MOVE #0x2000,SR re-enables interrupts after the masked load. Room
-	// loading spans many frames, so the VDP's latched vertical interrupt is always pending here and the
-	// room VBlank handler runs immediately, with the room-update gate just opened. Among other things it
-	// recomputes the compact actor scales for the new room positions, so the UpdateActorAnimationFrames
-	// call below stages and scales the first frames at the correct size. Service that handler once here
-	// (without presenting a frame); otherwise the actors are first drawn at the previous room's scale.
 	_roomVBlank.handleRoomVBlank();
 
-	// Ghidra 0x00002168-0x00002177: progress byte-zero bit one independently skips prompt refresh.
 	if (flagIsClear(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 		_actionMenu.refreshActionPrompts();
 	}
 
-	// Ghidra 0x00002178-0x0000217D: stage actor animation and tile state exactly once before waiting.
 	_actorAnimations.updateActorAnimationFrames();
 
-	// Ghidra 0x0000217E-0x0000218B: wait at least one retrace, then repeat only while any actor tile
-	// publication remains pending. The installed room callback supplies the original asynchronous work.
 	do {
 		if (!waitForRoomVerticalBlank()) {
 			return Optional<SessionExit>(SessionExit::HostClosed);
 		}
 	} while (_state.actorTileUploadPendingFlags != 0);
 
-	// Ghidra 0x0000218C-0x0000218F: hand the loaded room to its exit-script owner. A managed non-returning
-	// descendant bypasses the native restoration range just as its original target did.
 	Optional<SessionExit> requestedExit = _roomScripts.runRoomExitScript();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
-	// Ghidra 0x00002190-0x00002195: restore every preserved register, including A5/A6, then return.
 	_state.roomScriptCurrentOffset = scriptStartOffset;
 	_state.roomScriptEndOffset = scriptEndOffset;
 	return Optional<SessionExit>();
 }
 
 Optional<SessionExit> SessionController::reloadAndPresentRoom() {
-	// Ghidra 0x00002196-0x00002199: reload through the separate original owner, then reproduce the native
-	// fallthrough into PresentRoom with an explicit managed call. Non-returning handovers bypass
-	// fallthrough.
 	Optional<SessionExit> resetExit = resetRoomStateForReload();
 	if (resetExit.hasValue()) {
 		return resetExit;
@@ -152,24 +131,16 @@ Optional<SessionExit> SessionController::reloadAndPresentRoom() {
 }
 
 Optional<SessionExit> SessionController::presentRoom() {
-	// Ghidra 0x0000219A-0x0000219D: preserve all native registers. Managed locals retain the script cursor
-	// and exclusive bound represented by A5/A6; the remaining register preservation is intrinsic to calls.
 	int32 scriptStartOffset = _state.roomScriptCurrentOffset;
 	int32 scriptEndOffset = _state.roomScriptEndOffset;
 
-	// Ghidra 0x0000219E-0x000021AB: request the complete interaction refresh, then invoke its distinct
-	// owner.
 	setFlag(_state.interactionFlags, kInteractionRefreshMask);
 	_interactions.refreshInteractionDisplay();
 
-	// Ghidra 0x000021AC-0x000021AF: preserve one room VBlank before the palette transition. Host closure
-	// is a managed non-returning handover from the native wait boundary.
 	if (!waitForRoomVerticalBlank()) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
 	}
 
-	// Ghidra 0x000021B0-0x000021C9: g_awSharedPalette and its contiguous room half form the complete
-	// 64-color target. Gate normal room updates while FadePaletteIn services each native retrace.
 	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 	if (!_presenter.fadePaletteIn(makeSpan(_state.targetPalette), _roomVBlank.beforeRetraceCallback())) {
 		return Optional<SessionExit>(SessionExit::HostClosed);
@@ -177,9 +148,6 @@ Optional<SessionExit> SessionController::presentRoom() {
 
 	setFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 
-	// Ghidra 0x000021CA-0x0000220F: copy every current interaction/display field to its previous slot in
-	// exact order, including the second current-interaction write before the final icon and secondary
-	// words.
 	_state.previousInteraction = _state.currentInteraction;
 	_state.previousDisplayFlags = _state.displayFlags;
 	_state.previousInteractionFlags = _state.interactionFlags;
@@ -188,21 +156,17 @@ Optional<SessionExit> SessionController::presentRoom() {
 	_state.previousActionIcon = _state.activeVerbIcon;
 	_state.previousSecondaryInteraction = _state.secondaryInteraction;
 
-	// Ghidra 0x00002210-0x00002213: preserve the separate room-entry-script call. A managed non-returning
-	// descendant bypasses the native restoration range just as its original target did.
 	Optional<SessionExit> requestedExit = _roomScripts.runRoomEntryScript();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
-	// Ghidra 0x00002214-0x00002219: restore every preserved register, including A5/A6, then return.
 	_state.roomScriptCurrentOffset = scriptStartOffset;
 	_state.roomScriptEndOffset = scriptEndOffset;
 	return Optional<SessionExit>();
 }
 
 bool SessionController::loadRoomObjectTable() {
-	// Ghidra 0x00007F66-0x00007F91: select and publish the immutable descriptor, then reset typed tables.
 	_state.activeEpisodeDescriptorOffset = static_cast<int32>(
 		_rom.readUInt32(
 			kEpisodeDescriptorTableOffset + _state.episodeIndex * static_cast<int>(sizeof(uint32))));
@@ -212,7 +176,6 @@ bool SessionController::loadRoomObjectTable() {
 	Common::Array<RoomObject> roomObjects;
 	_state.inventoryObjectIndices.clear();
 
-	// Ghidra 0x00007F92-0x00007FEF: decode every variable-size source record and inventory index.
 	while (sourceOffset != sourceEndOffset) {
 		uint16 actionWord = _rom.readUInt16(sourceOffset + 10);
 		uint16 flagsWord = _rom.readUInt16(sourceOffset + 12);
@@ -246,8 +209,6 @@ bool SessionController::loadRoomObjectTable() {
 
 	_state.roomObjects = roomObjects;
 
-	// Ghidra 0x00007FF0-0x00008009: publish the initial room, resume-audio command, and A5/A6 script
-	// window.
 	int scriptHeaderOffset = static_cast<int>(_rom.readUInt32(
 		descriptorOffset + kDescriptorInitialRoomScriptField));
 	_state.roomId = _rom.readInt16(scriptHeaderOffset);
@@ -255,8 +216,6 @@ bool SessionController::loadRoomObjectTable() {
 	_state.roomScriptCurrentOffset = scriptHeaderOffset + kRoomScriptHeaderSize;
 	_state.roomScriptEndOffset = _state.roomScriptCurrentOffset + _rom.readInt16(scriptHeaderOffset + 4);
 
-	// Ghidra 0x0000800A-0x00008019: run the episode opening, then preserve its explicit audio-stop
-	// boundary.
 	if (!_episodeOpening.runEpisodeOpeningSequence()) {
 		return false;
 	}
@@ -266,15 +225,11 @@ bool SessionController::loadRoomObjectTable() {
 }
 
 void SessionController::initializeRoomRuntimeState() {
-	// Ghidra 0x0000801A-0x00008039: bind the first two actor slots to the shape-one and shape-two
-	// animation descriptors, then reset their selected descriptor-relative frame offsets.
 	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0x32700;
 	_state.actorAnimationDescriptorOffsets[kScoobyActorSlot] = 0x642D0;
 	_state.actorSelectedFrameOffsets[kShaggyActorSlot] = 0;
 	_state.actorSelectedFrameOffsets[kScoobyActorSlot] = 0;
 
-	// Ghidra 0x0000803A-0x0000807B: enable and restart the first two compact-frame actors, clear all
-	// pending frame, movement, priority, and visibility state, and omit write-only byte 0xFF0AC8.
 	_state.activeActorFlags = kShaggyAndScoobyActorMask;
 	_state.actorAnimationRestartFlags = kShaggyAndScoobyActorMask;
 	_state.actorCompactFrameFlags = kShaggyAndScoobyActorMask;
@@ -285,30 +240,20 @@ void SessionController::initializeRoomRuntimeState() {
 	_state.actorVisibilityBlockFlags = 0;
 	_state.actorPriorityUpdateBlockFlags = 0;
 
-	// Ghidra 0x0000807C-0x000080C7: select animation offset four for slots zero and one, zero the other
-	// four animation offsets, and clear every actor's authored room-position index.
 	Common::fill(_state.actorAnimationOffsets.begin(), _state.actorAnimationOffsets.end(), 0);
 	_state.actorAnimationOffsets[kShaggyActorSlot] = 4;
 	_state.actorAnimationOffsets[kScoobyActorSlot] = 4;
 	Common::fill(_state.actorPositionIndices.begin(), _state.actorPositionIndices.end(), 0);
 
-	// Ghidra 0x000080C8-0x00008157: make every animation delay immediately ready and replace both
-	// six-pointer frame histories' raw 0xFF000000 invalid markers with managed null entries.
 	Common::fill(_state.actorAnimationDelays.begin(), _state.actorAnimationDelays.end(), static_cast<int16>(-1));
 	Common::fill(_state.actorCurrentFrameDataOffsets.begin(), _state.actorCurrentFrameDataOffsets.end(), Optional<int32>());
 	Common::fill(_state.actorPendingFrameDataOffsets.begin(), _state.actorPendingFrameDataOffsets.end(), Optional<int32>());
 
-	// Ghidra 0x00008158-0x0000816F: clear the first two actors' cached horizontal and vertical
-	// interpolation values; later actor slots still carry the process-zeroed values consumed at creation.
 	_state.actorPreviousHorizontalScales[kShaggyActorSlot] = 0;
 	_state.actorPreviousHorizontalScales[kScoobyActorSlot] = 0;
 	_state.actorPreviousVerticalScales[kShaggyActorSlot] = 0;
 	_state.actorPreviousVerticalScales[kScoobyActorSlot] = 0;
 
-	// Ghidra 0x00008170-0x0000818F: visit every decoded object. The fixed-position-bit branch either
-	// executes a literal NOP or converges immediately, so the complete loop has no managed state effect.
-
-	// Ghidra 0x00008190-0x00008194: advance the initialized slots to their first authored frames.
 	_actorAnimations.updateActorAnimationFrames();
 }
 

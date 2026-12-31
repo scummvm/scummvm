@@ -45,19 +45,12 @@ public:
 	// reset state.
 	// beforeRetrace: optional installed callback invoked once before each faded frame.
 	// Returns true when reset should proceed; false after a host close.
-	//
-	// Ghidra: RestartApplication (0x00008F9A-0x00008FB7). Interrupt masking, stack-vector
-	// restoration, and the jump through reset vector four become a process-level handover: the
-	// application loop reconstructs intro, clock, runtime, menu, callbacks, and room owners without
-	// recreating the native window or emulating CPU control flow.
 	bool run(const Common::Functor0<void> *beforeRetrace = nullptr) {
-		// Ghidra 0x00008F9A-0x00008FA5: clear display bit 6 and complete the shared fade-out contract.
 		clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
 		if (!_presenter.fadePaletteOut(beforeRetrace)) {
 			return false;
 		}
 
-		// Ghidra 0x00008FA6-0x00008FB7: CPU interrupt, stack, and vector writes become a reset handover.
 		return true;
 	}
 

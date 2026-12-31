@@ -27,14 +27,11 @@
 namespace Scooby {
 
 void RoomObjectTilePatchRenderer::applyRoomObjectTilePatch(int16 tilePatchIndex) {
-	// Ghidra 0x00007D54-0x00007D5F: preserve the video-mode tail edge as a distinct original boundary.
 	if (flagIsSet(_state.videoFlags, kVideoDirectTilePatchTransferMask)) {
 		transferRoomObjectTilePatch(tilePatchIndex);
 		return;
 	}
 
-	// Ghidra 0x00007D60-0x00007D69: the normal path preserves registers, returns for zero, and selects
-	// independent positive-apply and negative-restore branches.
 	if (tilePatchIndex == 0) {
 		return;
 	}
@@ -52,28 +49,16 @@ void RoomObjectTilePatchRenderer::applyRoomObjectTilePatch(int16 tilePatchIndex)
 		static_cast<int16>(roomRowByteStride - patch.width * static_cast<int>(sizeof(uint16)));
 
 	if (tilePatchIndex > 0) {
-		// Ghidra 0x00007D6A-0x00007DBD / 0x00007DBE-0x00007DDD: resolve the positive descriptor and copy every
-		// authored word with the exact nested DBF lifecycles.
 		copyAuthoredPatch(patch, workingCells, patchByteOffset, rowGapByteCount);
 	} else {
-		// Ghidra 0x00007E9A-0x00007EF9: clear the index sign bit, resolve the same descriptor, and select the
-		// matching pristine snapshot independently for background and foreground records.
 		const Common::Array<uint8> &snapshotCells = patch.layer == TileLayer::Background
 														? room.backgroundCellSnapshot
 														: room.foregroundCellSnapshot;
 
-		// Ghidra 0x00007EFA-0x00007F1D: restore every word with equal source and destination row strides.
 		restorePatch(workingCells, snapshotCells, patchByteOffset, rowGapByteCount, patch.width, patch.height);
-
-		// Ghidra 0x00007F1E-0x00007F21: rejoin the common camera-relative publication path.
 	}
 
-	// Ghidra 0x00007DDE-0x00007E13: retain wrapped descriptor bounds, unsigned camera-tile origins, and the
-	// working-map row gap used by the publication traversal.
 	publishPatchCells(patch, workingCells, patchByteOffset, rowGapByteCount);
-
-	// Ghidra 0x00007E94-0x00007E99: restore preserved registers and return after either the zero or completed
-	// common path.
 }
 
 void RoomObjectTilePatchRenderer::copyAuthoredPatch(const RoomShapePatch &patch,
@@ -139,8 +124,6 @@ void RoomObjectTilePatchRenderer::publishPatchCells(const RoomShapePatch &patch,
 		do {
 			Span<const uint8> packedCell = makeSpan(workingCells).subspan(static_cast<size_t>(sourceByteOffset), sizeof(uint16));
 
-			// Ghidra 0x00007E14-0x00007E7D: read every affected working-map cell and retain all four
-			// independent signed clipping branches before replacing the single-word VDP write.
 			if (currentColumn >= kExpandedViewportMinimumCoordinate) {
 				if (currentRow >= kExpandedViewportMinimumCoordinate) {
 					if (currentColumn < kExpandedViewportMaximumColumn) {
@@ -161,8 +144,6 @@ void RoomObjectTilePatchRenderer::publishPatchCells(const RoomShapePatch &patch,
 			currentColumn++;
 		} while (currentColumn != endColumn);
 
-		// Ghidra 0x00007E7E-0x00007E93: advance through the complete width, apply the source row gap, reset
-		// the horizontal coordinate, and retain the wrapped exclusive vertical bound.
 		sourceByteOffset += rowGapByteCount;
 		currentRow++;
 	} while (currentRow != endRow);
@@ -191,8 +172,6 @@ RoomObjectTilePatchRenderer::RoomShapePatch RoomObjectTilePatchRenderer::readPat
 }
 
 void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchIndex) {
-	// Ghidra 0x00007C82-0x00007C8B: preserve registers and retain the independent zero, positive, and
-	// negative descriptor branches.
 	if (tilePatchIndex == 0) {
 		// Zero rejoins the shared positive-path epilogue documented below without publishing cells.
 		return;
@@ -208,11 +187,8 @@ void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchInd
 	int16 remainingRows = static_cast<int16>(patch.height - 1);
 
 	if (tilePatchIndex > 0) {
-		// Ghidra 0x00007C8C-0x00007CBF: resolve the positive record and its selected name-table address.
 		int sourceByteOffset = patch.recordOffset + kDescriptorTileCellsField;
 		do {
-			// Ghidra 0x00007CC0-0x00007CD9: publish one unsigned-width authored row, advance both cursors,
-			// and preserve the exact DBF height lifecycle.
 			publishDirectPatchRow(_rom.readBytes(sourceByteOffset, rowByteCount), patch.layer,
 								  destinationRowByteOffset, static_cast<uint16>(patch.width));
 			sourceByteOffset += rowByteCount;
@@ -220,12 +196,9 @@ void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchInd
 			remainingRows--;
 		} while (remainingRows != -1);
 
-		// Ghidra 0x00007CDA-0x00007CDF: restore preserved registers after the completed positive transfer.
 		return;
 	}
 
-	// Ghidra 0x00007CE0-0x00007D27: clear the descriptor sign bit, resolve the same record and plane, and
-	// derive the pristine snapshot source from x plus y times the fixed 32-cell row stride.
 	SCOOBY_ASSERT(_state.activeRoomScene, "TransferRoomObjectTilePatch requires an active room scene.");
 	const RoomSceneData &room = *_state.activeRoomScene;
 	const Common::Array<uint8> &snapshotCells =
@@ -236,8 +209,6 @@ void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchInd
 		patch.y * kDirectTransferSnapshotColumnCount * static_cast<int>(sizeof(uint16)) +
 		patch.x * static_cast<int>(sizeof(uint16)));
 	do {
-		// Ghidra 0x00007D28-0x00007D4D: publish one unsigned-width pristine row, retain the helper's source
-		// advancement plus explicit row gap as one 32-cell stride, and preserve the exact DBF lifecycle.
 		publishDirectPatchRow(
 			makeSpan(snapshotCells).subspan(static_cast<size_t>(snapshotByteOffset), rowByteCount),
 			patch.layer, destinationRowByteOffset, static_cast<uint16>(patch.width));
@@ -245,8 +216,6 @@ void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchInd
 		destinationRowByteOffset += (kLayerColumnMask + 1) * static_cast<int>(sizeof(uint16));
 		remainingRows--;
 	} while (remainingRows != -1);
-
-	// Ghidra 0x00007D4E-0x00007D53: restore preserved registers after the completed negative transfer.
 }
 
 void RoomObjectTilePatchRenderer::publishDirectPatchRow(Span<const uint8> packedCells,

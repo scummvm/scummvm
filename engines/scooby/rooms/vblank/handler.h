@@ -69,8 +69,6 @@ public:
 	}
 
 	// Services one room retrace in the original callback order.
-	//
-	// Ghidra: handleRoomVBlank (0x0000A65C).
 	void handleRoomVBlank();
 
 	// Returns handleRoomVBlank as the before-retrace callback taken by FramePresenter fades and waits.
@@ -91,10 +89,6 @@ private:
 	static const int kRightActionPromptTemplateOffset = 0x3020C;
 
 	// Advances every enabled palette-range timer and rotates each range whose timer expires.
-	//
-	// Ghidra: rotateAnimatedPaletteRanges (0x0000A7CE). The original mutates inclusive subranges of
-	// g_awCurrentPalette at 0xFF06F8-0xFF0777, then transfers only each changed range to CRAM. The logical
-	// scene owns both the live colors and their immediate publication.
 	void rotateAnimatedPaletteRanges();
 
 	// Managed-only debug overlay (Console "showWalkArea"): publishes the visible part of the room's walk area
@@ -102,28 +96,14 @@ private:
 	void updateWalkAreaOverlay();
 
 	// Publishes a staged action-prompt update when its pending latch is set.
-	//
-	// Ghidra: commitPendingActionPromptDuringVBlank (0x00005C8E). Native scanlines at or before 0xE0 and
-	// after 0xF6 defer the transfer without clearing display bit five. The logical scene has no unsafe DMA
-	// interval, so execution inside this installed retrace callback is the managed accepted window. Its
-	// direct call preserves the original fallthrough into CommitActionPromptTiles.
 	void commitPendingActionPromptDuringVBlank();
 
 	// Advances both prompt countdowns and publishes their current interface cells.
-	//
-	// Ghidra: updateActionPromptTimers (0x0000A704). ROM 0x00030016-0x00030915 contains three six-row,
-	// 64-cell modes. Each prompt selects its mode with a wrapping signed-word 0x300-byte stride; the left
-	// and right blocks publish columns 59-60 of rows 21-23 and 24-26 after adding the current prompt tile
-	// attributes.
 	void updateActionPromptTimers();
 
 	void publishActionPromptCells(int16 promptIndex, int templateOffset, int startRow);
 
 	// Advances every room-object countdown and services eligible pending tile patches.
-	//
-	// Ghidra: updateRoomObjectAnimations (0x00007C04). The decoded object array preserves the original
-	// inclusive g_wLastRoomObjectIndex traversal. Patch publication receives the index after bit 14 is
-	// cleared, while the record retains its original bit 14 for the post-publication clear branch.
 	void updateRoomObjectAnimations();
 
 	ActionMenuController &_actionMenu;

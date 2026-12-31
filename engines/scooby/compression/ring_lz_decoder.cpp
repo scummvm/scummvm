@@ -34,10 +34,6 @@ Common::Array<uint8> decompressRingLz(const ScoobyDooRom &rom, int sourceOffset)
 	Common::fill(window.begin(), window.end(), 0);
 	Common::Array<uint8> output;
 
-	// Ghidra: InitializeRingLzBlock (0x000098F8). The original loads the first descriptor longword eagerly and
-	// then refills one byte at a time; because that longword is big-endian and every field is consumed MSB
-	// first, the block is a single MSB-first bit stream over the bytes starting at sourceOffset. Fields are
-	// not byte-aligned. The ring cursor starts at index one.
 	Span<const uint8> source = rom.readBytes(sourceOffset, rom.size() - sourceOffset);
 	Common::BitStreamMemoryStream sourceStream(source.data(), static_cast<uint32>(source.size()));
 	Common::BitStreamMemory8MSB reader(&sourceStream);

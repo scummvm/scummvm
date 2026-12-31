@@ -58,16 +58,6 @@ public:
 	// Publishes and runs the selected episode's opening until an action edge or its authored
 	// endpoint.
 	// Returns false when the host requests shutdown during a recovered retrace.
-	//
-	// Ghidra: runEpisodeOpeningSequence (0x000013BA-0x0000160B, 0x00001624-0x000016C3). Episode-one
-	// patterns occupy compressed source 0x000193DC-0x0001C088 and expand to 894 tiles; episode-two
-	// patterns occupy 0x0001D60A-0x0002066D and expand to 948 tiles. Each episode supplies two
-	// exact 7,168-byte, 128x28 maps while H32 exposes a centered 256-pixel viewport over those
-	// complete 1024-pixel rows. Six byte-RLE sprite banks each expand to 60 tiles at indices 0x458,
-	// 0x494, 0x4D0, 0x50C, 0x548, and 0x584. Episode palettes at 0x0001D58A/0x00021940 receive
-	// shared colors 1-30 from 0x00032482; only episode one forces color zero black. Raw callback
-	// entry 0x0000A4A4 preserves input and countdown work while skipping menu-only lightning and
-	// animation.
 	bool runEpisodeOpeningSequence();
 
 private:

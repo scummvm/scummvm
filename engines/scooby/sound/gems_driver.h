@@ -51,18 +51,12 @@ public:
 	GemsDriver(const ScoobyDooRom &rom, Audio::Mixer *mixer);
 	~GemsDriver() override;
 
-	// Ghidra gemsInit (0x001F6EA8): resets the driver and sends the four bank pointers (cmd 11).
 	bool init(uint32 patchBank, uint32 envelopeBank, uint32 sequenceBank, uint32 sampleBank);
 
-	// Ghidra gemsStartSongInternal (0x001F6EF8): command 16.
 	void startSong(uint8 song);
-	// Ghidra gemsStopSongInternal (0x001F6F16): command 18. Song 255 stops every song.
 	void stopSong(uint8 song);
-	// Ghidra gemsPauseAll (0x001F6F2A): command 12.
 	void pauseAll();
-	// Ghidra gemsResumeAll (0x001F6F3E): command 13.
 	void resumeAll();
-	// Ghidra gemsStopAll (0x001F6F52): command 22.
 	void stopAll();
 
 	// Applies the ScummVM music volume (0-255) to all output.

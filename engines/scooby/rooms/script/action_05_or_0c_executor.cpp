@@ -32,7 +32,6 @@ const Common::Array<PaletteColor> RoomScriptAction05Or0CExecutor::kBlankPalette(
 	RoomScriptAction05Or0CExecutor::kPaletteColorCount);
 
 void RoomScriptAction05Or0CExecutor::executeRoomScriptAction05Or0CScoobyShaggyScaredCloseUpAnim() {
-	// Ghidra 0x000045A4-0x000045B1: preserve the progress-bit-one early-return branch.
 	if (flagIsSet(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 		return;
 	}

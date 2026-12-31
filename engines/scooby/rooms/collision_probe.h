@@ -38,15 +38,9 @@ public:
 	RoomCollisionProbe(const ScoobyDooRom &rom, RuntimeState &state) : _rom(rom), _state(state) {
 	}
 
-	// Ghidra: probeLeadActorCollision (0x000073D6). Tests a lead-actor candidate point and retains the
-	// original D0 word needed after a collision.
-	// candidateX/candidateY: signed 16.16 candidate coordinates. maximumX/maximumY: inclusive signed
-	// room-space bounds.
 	RoomCollisionProbeResult probeShaggyActorCollision(int candidateX, int candidateY, int16 maximumX,
 													 int16 maximumY) const;
 
-	// Ghidra: probeStagedCollision (0x00007476). Tests one staged integer point against the active room's
-	// per-pixel collision mask. Returns true when the point is negative or selects an occupied collision nibble.
 	bool probeStagedCollision(int16 x, int16 y) const;
 
 private:

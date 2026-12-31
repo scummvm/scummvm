@@ -57,7 +57,6 @@ Optional<SessionExit> RoomScriptCommandExecutor::execute(uint16 command, int mod
 														 int16 verbModeSnapshot) {
 	_verbModeSnapshot = verbModeSnapshot;
 
-	// Ghidra g_apRoomScriptCommandHandlers (ROM 0x00002354-0x000023DB): 34 entries in original index order.
 	switch (command) {
 	case 0x00:
 		scriptCommand00NoOp(mode);

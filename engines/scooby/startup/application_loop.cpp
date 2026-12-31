@@ -35,12 +35,7 @@ void ApplicationLoop::run() {
 		 _state = RuntimeState{};
 		DeterministicRandom random;
 		initializeRuntimeState(_state, random);
-		// Ghidra RunStartupSequence 0x000008E2-0x000008FF: every (re)start reloads and starts the
-		// GEMS Z80 driver with the cartridge's sound banks.
 		gemsInit();
-		// Ghidra RunStartupSequence 0x00000904-0x00000915: g_lResumeAudioCommand = 0x2F, then PlayAudioCommand
-		// starts that title song before the intro, so it plays under the logos and continues into the main menu.
-		// RunAdventure's InitializeAudioDriver stops it when a session (including a loaded save) begins.
 		_state.resumeAudioCommand = 0x2F;
 		gemsStartSong(_state.resumeAudioCommand);
 		Graphics::FrameLimiter limiter(g_system, kFramesPerSecond); // NTSC - 60Hz
@@ -102,18 +97,11 @@ Common::Error ApplicationLoop::syncGame(Common::Serializer &s) {
 
 void ApplicationLoop::initializeRuntimeState(RuntimeState &state,
 											 DeterministicRandom &random) {
-	// Ghidra 0x0000A248-0x0000A255: native execution waits until the VDP command port is ready. Logical
-	// scene operations complete synchronously, so there is no pending hardware state to poll here.
-
-	// Ghidra 0x0000A256-0x0000A267: clear the episode selection and install the startup random seed.
 	state.episodeIndex = 0;
 	random.initializeStartupSeed();
 
-	// Ghidra 0x0000A268-0x0000A271: preserve the distinct RNG call boundary. Zero replaces the hardware V
-	// counter because only the discarded scaled result depends on it; the persisted seed does not.
 	(void)random.scaleNextRandomValue(0);
 
-	// Ghidra 0x0000A272-0x0000A279: clear the mixed startup/menu flags.
 	state.initializationFlags = 0;
 
 	// Native control then falls through to the separately recovered ResetRuntimeState entry at

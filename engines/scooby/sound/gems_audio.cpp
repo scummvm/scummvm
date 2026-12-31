@@ -28,8 +28,6 @@ namespace Scooby {
 
 namespace {
 
-// Ghidra RunStartupSequence 0x000008E2-0x000008F9 pushes the bank pointers for gemsInit
-// (0x001F6EA8) in reverse argument order.
 const uint32 kPatchBank = 0x001BD1D0;
 const uint32 kEnvelopeBank = 0x001BE31F;
 const uint32 kSequenceBank = 0x001BE496;

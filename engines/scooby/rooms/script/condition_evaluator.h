@@ -42,11 +42,6 @@ public:
 
 	// Reads both selected signed operands and applies the record's prioritized comparison.
 	// Returns true when the recovered condition sets a nonzero result.
-	//
-	// Ghidra: evaluateRoomScriptCondition (0x00002796). Record field +0x0E selects each operand from an
-	// immediate word, one progress bit, or an aligned room-object word. The left object source alone maps
-	// identity one and field six to g_wRoomId. Comparison bits retain equality, signed greater-than, signed
-	// less-than, then inequality priority.
 	bool evaluateRoomScriptCondition();
 
 private:

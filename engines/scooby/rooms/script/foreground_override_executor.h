@@ -48,16 +48,9 @@ public:
 	}
 
 	// Installs the authored actor-relative foreground and suppresses normal edge replacement.
-	//
-	// Ghidra: executeRoomScriptAction07 (0x000044BA). Ring-LZ source 0x00031DFA-0x000320CB decodes to 70
-	// packed tiles. The 121 words at 0x000320CC-0x000321BD form an 11x11 map whose cells receive the packed
-	// dynamic-tile base with original word wrapping. The original shared output workspace at 0xFF4000 becomes
-	// an operation-owned decoded array.
 	void scriptAction07FlashlightModeOn();
 
 	// Restores camera-derived foreground scrolling and normal foreground edge streaming.
-	//
-	// Ghidra: executeRoomScriptAction08 (0x00004534).
 	void scriptAction08FlashlightModeOff();
 
 private:

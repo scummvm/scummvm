@@ -40,14 +40,8 @@ const Common::Array<int16> kTransitionAnimationByOffset = {
 } // namespace
 
 void RoomActorAnimator::updateActorAnimationFrames() {
-	// Ghidra 0x0000B0B8-0x0000B0F7: couple actor zero's restart to transition actor slot two.
 	coupleTransitionAnimation();
 
-	// Ghidra 0x0000B0F8-0x0000B1A5: visit active, due actors in reverse slot order and reject
-	// transition-ready or offscreen slots that have no explicit restart or position update.
-	// Ghidra 0x0000B1A6-0x0000B2E9: restart eligible streams and interpret their four-byte commands.
-	// Ghidra 0x0000B2EA-0x0000B37F: resolve selected frame records, decode direct tile streams, and stage
-	// compact sources with their complete transfer extents.
 	for (int actor = kActorCount - 1; actor >= 0; --actor) {
 		uint8 actorMask = static_cast<uint8>(1 << actor);
 		if (canAdvanceActor(actor, actorMask)) {
@@ -55,15 +49,9 @@ void RoomActorAnimator::updateActorAnimationFrames() {
 		}
 	}
 
-	// Ghidra 0x0000B380-0x0000B4F1: decode and dispatch every eligible compact frame while retaining a
-	// transition pair until both selected frames are ready.
 	convertCompactFrames();
 
-	// Ghidra 0x0000B4F2-0x0000B5B9: synchronize a completed transition pair, derive its paired position,
-	// publish both tile banks through the installed VBlank callback, and wait until both pending bits clear.
 	publishTransitionPair();
-
-	// Ghidra 0x0000B5BA-0x0000B5BE: the original restores all registers and returns without a result.
 }
 
 void RoomActorAnimator::coupleTransitionAnimation() {
@@ -339,7 +327,6 @@ int RoomActorAnimator::replaceIntegerCoordinate(int coordinate, int16 integer) {
 	return (coordinate & 0x0000FFFF) | (integer << 16);
 }
 
-// Ghidra StopAudioPlayback (gemsStopSong, 0x00009776).
 void RoomActorAnimator::stopAudioPlayback(int command) {
 	gemsStopSong(command);
 }

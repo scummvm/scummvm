@@ -62,11 +62,7 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 	uint16 flags = _rom.readUInt16(commandOffset + 14);
 	int16 left;
 
-	// Ghidra 0x00002796-0x000027A9: load the selector and give left progress-bit and object-word sources
-	// priority over the immediate field.
 	if ((flags & 0x01) != 0) {
-		// Ghidra 0x000027B2-0x000027CF: read the signed progress byte offset, test the selected bit modulo
-		// eight, and normalize both bit outcomes to signed word zero or one.
 		int16 byteOffset = _rom.readInt16(commandOffset + 6);
 		int bitMask = 1 << (_rom.readUInt16(commandOffset + 8) & 0x07);
 		left = 0;
@@ -74,8 +70,6 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 			left = 1;
 		}
 	} else if ((flags & 0x02) != 0) {
-		// Ghidra 0x000027D0-0x00002807: preserve both RoomId-special-case branches; every other
-		// identity/field pair uses the wrapped and aligned typed room-object projection.
 		uint16 fieldOffset = _rom.readUInt16(commandOffset + 6);
 		uint16 objectId = _rom.readUInt16(commandOffset + 8);
 		if (objectId == 1) {
@@ -88,16 +82,12 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 			left = readRoomObjectConditionWord(fieldOffset, objectId);
 		}
 	} else {
-		// Ghidra 0x000027AA-0x000027B1: the default left source is the signed immediate at +6.
 		left = _rom.readInt16(commandOffset + 6);
 	}
 
 	int16 right;
 
-	// Ghidra 0x00002808-0x00002817: give right progress-bit and object-word sources priority over the
-	// immediate field independently from the left selector.
 	if ((flags & 0x04) != 0) {
-		// Ghidra 0x00002820-0x0000283D: normalize both outcomes of the selected progress bit.
 		int16 byteOffset = _rom.readInt16(commandOffset + 10);
 		int bitMask = 1 << (_rom.readUInt16(commandOffset + 12) & 0x07);
 		right = 0;
@@ -105,16 +95,12 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 			right = 1;
 		}
 	} else if ((flags & 0x08) != 0) {
-		// Ghidra 0x0000283E-0x0000285B: the right object source always uses the wrapped table projection and
-		// has no RoomId special case.
 		right = readRoomObjectConditionWord(_rom.readUInt16(commandOffset + 10),
 											_rom.readUInt16(commandOffset + 12));
 	} else {
-		// Ghidra 0x00002818-0x0000281F: the default right source is the signed immediate at +0x0A.
 		right = _rom.readInt16(commandOffset + 10);
 	}
 
-	// Ghidra 0x0000285C-0x0000286F: comparison bit four has first priority and tests equality.
 	if ((flags & 0x10) != 0) {
 		if (right != left) {
 			return false;
@@ -123,7 +109,6 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 		return true;
 	}
 
-	// Ghidra 0x00002870-0x00002881: comparison bit five has second priority and tests signed left > right.
 	if ((flags & 0x20) != 0) {
 		if (left > right) {
 			return true;
@@ -132,7 +117,6 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 		return false;
 	}
 
-	// Ghidra 0x00002882-0x00002893: comparison bit six has third priority and tests signed left < right.
 	if ((flags & 0x40) != 0) {
 		if (left < right) {
 			return true;
@@ -141,8 +125,6 @@ bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 		return false;
 	}
 
-	// Ghidra 0x00002894-0x0000289F: no comparison bit selects inequality; direct managed returns replace the
-	// original shared D3 result, terminal TST.W, and RTS for every comparison branch.
 	if (right == left) {
 		return false;
 	}

@@ -33,7 +33,6 @@
 
 namespace Scooby {
 void RoomSceneLoader::loadRoomScene() {
-	// Ghidra 0x0000758A-0x000075AB: clear the complete pattern/layer destination and all four scroll words.
 	_scene.clearContent();
 	_state.cameraX = 0;
 	_state.cameraY = 0;
@@ -42,8 +41,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_state.foregroundVerticalScroll = 0;
 	_state.backgroundVerticalScroll = 0;
 
-	// Ghidra 0x000075AC-0x0000761B: restore shared colors, classify every object against the selected room,
-	// and copy that room's second 32-color palette through the signed room-index path.
 	Common::Array<PaletteColor> sharedPalette =
 		readPalette(_rom, kDefaultSharedPaletteOffset, 32);
 	Common::copy(sharedPalette.begin(), sharedPalette.end(), _state.targetPalette.begin());
@@ -62,12 +59,9 @@ void RoomSceneLoader::loadRoomScene() {
 		readPalette(_rom, paletteOffset, 32);
 	Common::copy(roomPalette.begin(), roomPalette.end(), _state.targetPalette.begin() + 32);
 
-	// Ghidra 0x0000761C-0x0000762B: every room load clears the foreground override and all palette ranges.
 	clearFlag(_state.interactionFlags, kInteractionForegroundOverrideMask);
 	_state.animatedPaletteRangeFlags = 0;
 
-	// Ghidra 0x0000762C-0x00007675: select the 20-byte room record with unsigned word multiplication,
-	// decode its pattern stream, and retain the distinct under-0x400 minimum-allocation branch.
 	int roomRecordOffset = static_cast<int>(_rom.readUInt32(descriptorOffset + kEpisodeRoomRecordTableField)) +
 						   static_cast<uint16>(roomIndex) * kRoomRecordSize;
 	int roomTileStreamOffset = static_cast<int>(_rom.readUInt32(descriptorOffset + kEpisodeAssetBaseField)) +
@@ -84,8 +78,6 @@ void RoomSceneLoader::loadRoomScene() {
 	Common::copy(roomTiles.begin(), roomTiles.begin() + copyByteCount, publishedRoomTiles.begin());
 	_scene.overwritePackedPatternBytes(makeSpan(publishedRoomTiles), 0);
 
-	// Ghidra 0x00007676-0x000076B1: derive the interface base, generate all 95 mask tiles, discard the
-	// write-only end-address value after accounting for it, and derive the following prompt destination.
 	uint16 patternByteOffset = static_cast<uint16>(reservedRoomTileByteCount);
 	_state.interfaceTileAttributes = static_cast<uint16>(((patternByteOffset >> 5) - 0x20) |
 														 kPriorityAttribute);
@@ -97,8 +89,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_state.actionPromptTileAttributes = static_cast<uint16>((patternByteOffset >> 5) |
 															kPriorityAttribute);
 
-	// Ghidra 0x000076B2-0x0000773B: publish the prompt stream and the deliberately overlapping cursor,
-	// tall-interface, and short-interface pattern assets while retaining each derived tile base.
 	Common::Array<uint8> actionPromptTiles =
 		decompressRingLz(_rom, kActionPromptTilesOffset);
 	uint16 actionPromptWordCount =
@@ -124,16 +114,12 @@ void RoomSceneLoader::loadRoomScene() {
 	patternByteOffset += kShortInterfaceSpriteTileByteCount;
 	_state.blankTileCell = static_cast<uint16>((patternByteOffset >> 5) | kPriorityAttribute);
 
-	// Ghidra 0x0000773C-0x00007759: materialize the all-one blank tile and reserve the following tile as
-	// the dynamic room-script pattern base.
 	Common::Array<uint8> blankTile(static_cast<size_t>(kBlankTileByteCount),
 								   static_cast<uint8>(0x11));
 	_scene.overwritePackedPatternBytes(makeSpan(blankTile), patternByteOffset);
 	_state.roomDynamicTileBaseAttribute = static_cast<uint16>(((patternByteOffset >> 5) + 1) |
 															  kPriorityAttribute);
 
-	// Ghidra 0x0000775A-0x000077AB: the cleared logical scene subsumes the 0xD000 name-table fill; build
-	// all six 64-cell lower-interface rows, including each row's 61-copy, 3-word skip, and 3-cell fill branch.
 	uint16 repeatedInterfaceCell =
 		static_cast<uint16>(_rom.readUInt16(kInterfaceTemplateOffset) + _state.actionPromptTileAttributes);
 	Common::Array<uint8> packedInterfaceCells(
@@ -162,8 +148,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_scene.loadLayerRows(makeSpan(packedInterfaceCells), TileLayer::Interface, 0,
 						 kInterfaceTemplateStartRow, kInterfaceTemplateColumnCount, kInterfaceTemplateRowCount);
 
-	// Ghidra 0x000077AC-0x000077E3: preserve both unconditional child calls and both independent condition
-	// terms around the temporary display-bit-four inversion and interface save/clear boundary.
 	_actionMenu.composeInventoryGrid();
 	_actionMenu.commitActionPromptTiles();
 	if (flagIsSet(_state.progressStateBytes[0], kProgressInterfaceHiddenMask) || flagIsSet(_state.interactionFlags, kInteractionMenuActiveMask)) {
@@ -172,7 +156,6 @@ void RoomSceneLoader::loadRoomScene() {
 		_state.displayFlags ^= kDisplayInventoryShownMask;
 	}
 
-	// Ghidra 0x000077E4-0x00007805: publish the room-name text and resolve the selected layout dimensions.
 	_state.roomNameTextOffset = static_cast<int>(_rom.readUInt32(descriptorOffset + kEpisodeRoomNameBaseField)) +
 								static_cast<int>(_rom.readUInt32(roomRecordOffset));
 	int roomLayoutOffset = static_cast<int>(_rom.readUInt32(descriptorOffset + kEpisodeLayoutBaseField)) +
@@ -180,8 +163,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_state.roomWidthTiles = _rom.readUInt16(roomLayoutOffset);
 	_state.roomHeightTiles = _rom.readUInt16(roomLayoutOffset + static_cast<int>(sizeof(uint16)));
 
-	// Ghidra 0x00007806-0x00007869: decode foreground, background, and collision sections through both
-	// relative-prefix jumps, then retain independent working maps and pristine snapshots.
 	int roomSectionBaseOffset = roomLayoutOffset + 8;
 	int foregroundSectionOffset = roomSectionBaseOffset + static_cast<int>(_rom.readUInt32(roomLayoutOffset + 4));
 	Common::Array<uint8> foregroundCells = decompressRingLz(
@@ -197,8 +178,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_state.roomCoordinateDataOffset = collisionSectionOffset + static_cast<int>(sizeof(uint32)) +
 									  static_cast<int>(_rom.readUInt32(collisionSectionOffset));
 
-	// Ghidra 0x0000786A-0x0000789F: locate the eight initial coordinate pairs and count every wander entry
-	// through the first all-one sentinel, retaining count eight when no earlier sentinel occurs.
 	_state.roomPositionCoordinateTableOffset =
 		_state.roomCoordinateDataOffset +
 		static_cast<int16>(_state.roomHeightTiles * static_cast<int>(sizeof(uint16)));
@@ -214,8 +193,6 @@ void RoomSceneLoader::loadRoomScene() {
 
 	_state.randomMoveCount = randomMoveCount;
 
-	// Ghidra 0x000078A0-0x000078D9: the interaction-bit-three branch skips every coordinate read and write;
-	// otherwise replace only the integer halves of actor slots zero and one, retaining fractional halves.
 	if (flagIsClear(_state.interactionFlags, kInteractionKeepActorPositionsMask)) {
 		int initialPositionOffset = _state.roomPositionCoordinateTableOffset + _state.initialRoomPositionCoordinateOffset;
 		int16 initialX = static_cast<int16>(_rom.readInt16(initialPositionOffset) << 3);
@@ -228,8 +205,6 @@ void RoomSceneLoader::loadRoomScene() {
 			(_state.actorYFixedCoordinates[kScoobyActorSlot] & 0xFFFF) | (static_cast<int16>(initialY - 1) << 16);
 	}
 
-	// Ghidra 0x000078DA-0x00007945: preserve logical word shifts, signed lower clamps, signed viewport-bound
-	// branches, and 16-bit scaling while selecting the initial camera from actor zero.
 	int16 actorX = static_cast<int16>(_state.actorXFixedCoordinates[kShaggyActorSlot] >> 16);
 	int16 actorY = static_cast<int16>(_state.actorYFixedCoordinates[kShaggyActorSlot] >> 16);
 	int16 cameraTileX = static_cast<int16>((static_cast<uint16>(actorX) >> 3) - 16);
@@ -257,7 +232,6 @@ void RoomSceneLoader::loadRoomScene() {
 	_state.cameraX = static_cast<int16>(cameraTileX << 3);
 	_state.cameraY = static_cast<int16>(cameraTileY << 3);
 
-	// Ghidra 0x00007946-0x0000794F: draw the initial room viewport, initialize room actors, and return.
 	_tileStreamer.drawRoomViewport();
 	_actorInitializer.initializeRoomActors();
 }

@@ -35,7 +35,6 @@ void RuntimeState::xorProgressStateWord(int byteOffset, uint16 mask) {
 }
 
 void RuntimeState::resetRuntimeState(const ScoobyDooRom &rom) {
-	// Ghidra 0x0000A27A-0x0000A385: restore runtime globals and the shared half of the fade target.
 	menuPage = 0;
 	initialRoomPositionCoordinateOffset = 0;
 	roomInterfaceHorizontalScroll = 0;

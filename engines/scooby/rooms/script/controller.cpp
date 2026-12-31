@@ -43,25 +43,17 @@ RoomScriptController::RoomScriptController(
 }
 
 Optional<SessionExit> RoomScriptController::runRoomScriptInitializationCommands() {
-	// Ghidra 0x00002320-0x0000232F: overwrite the complete automatic-interaction byte with initialization
-	// gate two and independently clear every registered action by resetting its signed count.
 	_state.automaticInteractionFlags = kAutomaticInteractionMenuScanMask;
 	_state.interactionActions.reset();
 
-	// Ghidra 0x00002330-0x00002343: preserve both script offsets. The explicit mode argument below replaces
-	// saving and installing the mutable native callback pointer without introducing code-address state.
 	int scriptStartOffset = _state.roomScriptCurrentOffset;
 	int scriptEndOffset = _state.roomScriptEndOffset;
 
-	// Ghidra 0x00002344-0x00002347: invoke the separate scan dispatcher exactly once. A managed
-	// non-returning descendant bypasses the native restoration range just as its original target did.
 	Optional<SessionExit> requestedExit = dispatchRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
-	// Ghidra 0x00002348-0x00002353: explicit mode needs no callback restoration; restore A5 and A6 in
-	// their native order and return while retaining every other handler update.
 	_state.roomScriptCurrentOffset = scriptStartOffset;
 	_state.roomScriptEndOffset = scriptEndOffset;
 	return Optional<SessionExit>();
@@ -69,14 +61,10 @@ Optional<SessionExit> RoomScriptController::runRoomScriptInitializationCommands(
 
 Optional<SessionExit> RoomScriptController::dispatchRoomScriptCommands() {
 	while (true) {
-		// Ghidra 0x000023DC-0x000023E1: compare the complete cursor addresses and return whenever the
-		// exclusive bound is at or below the current command, including on the first iteration.
 		if (_state.roomScriptEndOffset <= _state.roomScriptCurrentOffset) {
 			return Optional<SessionExit>();
 		}
 
-		// Ghidra 0x000023E2-0x000023F3: read the command without consuming it, select its original table
-		// entry, clear D0 to choose scan mode, and preserve a managed non-returning descendant handover.
 		uint16 command = _rom.readUInt16(_state.roomScriptCurrentOffset);
 		Optional<SessionExit> requestedExit = _commands.execute(
 			command, 0, _state.selectedVerb);
@@ -84,8 +72,6 @@ Optional<SessionExit> RoomScriptController::dispatchRoomScriptCommands() {
 			return requestedExit;
 		}
 
-		// Ghidra 0x000023F4-0x00002405: marker bit zero returns immediately; its clear branch always
-		// repeats through the bound comparison without assuming that the selected handler advanced A5.
 		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
 			return Optional<SessionExit>();
 		}
@@ -101,12 +87,8 @@ Optional<SessionExit> RoomScriptController::invokeRoomScriptDispatchCallback(int
 }
 
 Optional<SessionExit> RoomScriptController::runRoomExitScript() {
-	// Ghidra 0x0000221A-0x0000222F: retain the caller's display byte. Managed execution mode replaces
-	// saving and installing the mutable original callback pointer.
 	uint8 previousDisplayFlags = _state.displayFlags;
 
-	// Ghidra 0x00002230-0x00002257: preserve low-word room-index multiplication, signed indexed
-	// displacement, both descriptor fields, and the four-byte length-prefixed script header.
 	int16 roomRecordByteOffset =
 		static_cast<int16>(static_cast<uint16>(_state.roomId - 2) * kRoomRecordByteCount);
 	int roomRecordTableOffset =
@@ -120,7 +102,6 @@ Optional<SessionExit> RoomScriptController::runRoomExitScript() {
 	_state.roomScriptCurrentOffset = scriptHeaderOffset + kRoomScriptHeaderByteCount;
 	_state.roomScriptEndOffset = _state.roomScriptCurrentOffset + scriptLength;
 
-	// Ghidra 0x00002258-0x00002263: force display bit seven during the complete execution-mode script.
 	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
@@ -128,19 +109,13 @@ Optional<SessionExit> RoomScriptController::runRoomExitScript() {
 		return requestedExit;
 	}
 
-	// Ghidra 0x00002264-0x00002277: OR only the saved bit seven into the handler-updated display byte.
-	// The runtime-owned mode selection needs no executable callback-pointer restoration.
 	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & kDisplayInteractionPendingMask);
 	return Optional<SessionExit>();
 }
 
 Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
-	// Ghidra 0x00002278-0x0000228D: save the callback pointer and display byte, then install execution-mode
-	// dispatch. The managed call is already explicit, so only the observable display snapshot remains.
 	uint8 previousDisplayFlags = _state.displayFlags;
 
-	// Ghidra 0x0000228E-0x000022B5: preserve unsigned low-word room-index multiplication, signed indexed
-	// displacement, both descriptor fields, and the complete four-byte length-prefixed script header.
 	int16 roomRecordByteOffset =
 		static_cast<int16>(static_cast<uint16>(_state.roomId - 2) * kRoomRecordByteCount);
 	int roomRecordTableOffset =
@@ -154,29 +129,22 @@ Optional<SessionExit> RoomScriptController::runRoomEntryScript() {
 	_state.roomScriptCurrentOffset = scriptHeaderOffset + kRoomScriptHeaderByteCount;
 	_state.roomScriptEndOffset = _state.roomScriptCurrentOffset + scriptLength;
 
-	// Ghidra 0x000022B6-0x000022C1: force display bit seven and invoke the execution-mode dispatcher even
-	// for an empty script window. Managed non-returning handovers leave before the native restoration path.
 	setFlag(_state.displayFlags, kDisplayInteractionPendingMask);
 	Optional<SessionExit> requestedExit = runRoomScriptCommands();
 	if (requestedExit.hasValue()) {
 		return requestedExit;
 	}
 
-	// Ghidra 0x000022C2-0x000022D5: OR only the saved bit seven into handler-updated display state. The
-	// explicit managed dispatcher needs no callback-pointer restoration.
 	_state.displayFlags |= static_cast<uint8>(previousDisplayFlags & kDisplayInteractionPendingMask);
 	return Optional<SessionExit>();
 }
 
 Optional<SessionExit> RoomScriptController::runRoomScriptCommands() {
 	while (true) {
-		// Ghidra 0x00002406-0x00002419: yield when both low room-script control bits are set.
 		if ((_state.roomScriptFlags & kRoomScriptSkipMask) == kRoomScriptSkipMask) {
 			return Optional<SessionExit>();
 		}
 
-		// Ghidra 0x0000241A-0x00002431: stop at the exclusive bound, then dispatch the current
-		// big-endian command word with this loop's original D0 mode value one.
 		if (_state.roomScriptEndOffset <= _state.roomScriptCurrentOffset) {
 			return Optional<SessionExit>();
 		}
@@ -189,8 +157,6 @@ Optional<SessionExit> RoomScriptController::runRoomScriptCommands() {
 			return requestedExit;
 		}
 
-		// Ghidra 0x00002432-0x00002445: an automatic-interaction latch yields immediately; otherwise
-		// repeat only while the handler-updated cursor remains below the exclusive script bound.
 		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask) || _state.roomScriptCurrentOffset >= _state.roomScriptEndOffset) {
 			return Optional<SessionExit>();
 		}
