@@ -77,12 +77,6 @@ private:
 
 	Common::String getStr(Common::SeekableReadStream &txt);
 	int getInt(Common::SeekableReadStream &txt);
-
-
-	bool getArea(           int16 &left, int16 &top, int16 &right, int16 &bottom,
-	             const Font * const *fonts, uint fontCount) const;
-	bool getArea(uint line, int16 &left, int16 &top, int16 &right, int16 &bottom,
-	             const Font * const *fonts, uint fontCount) const;
 };
 
 } // End of namespace Gob
