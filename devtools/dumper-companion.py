@@ -513,7 +513,9 @@ def find_associated_files(
             file.rsrc = volume.read(size)
             system_use = record[33 + record[32] + (1 - record[32] % 2) :]
             if system_use[:4] == b"AA\x0e\x02":
-                file.type, file.creator, file.flags = unpack(">4s4sH", system_use[4:14])
+                # Some discs lack the last byte of the flags
+                info = system_use[4:14].ljust(10, b"\0")
+                file.type, file.creator, file.flags = unpack(">4s4sH", info)
             forks[name] = file
         previous = None
         if record[25] & 4 and not record[25] & 0x82:
@@ -3002,6 +3004,22 @@ def test_extract_associated_files(tmp_path):
     assert macbin[slice(*data_fork)] == b"data"
     assert macbin[slice(*rsrc_fork)] == b"rsrc"
     assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
+
+
+def test_associated_file_short_flags():
+    def record(flags: int, extent: int) -> bytes:
+        entry = pack("<BI4xI4x", 0, extent, 4) + bytes(7) + pack("B", flags) + bytes(6)
+        entry += b"\x02AB\x00AA\x0e\x02APPLPJ93\x01"
+        return bytes([len(entry) + 1]) + entry
+
+    class Directory:
+        extent_location = staticmethod(lambda: 0)
+        get_data_length = staticmethod(lambda: SIZE_OF_BLOCK)
+
+    records = record(4, 1) + record(0, 2)
+    volume = BytesIO(records.ljust(SIZE_OF_BLOCK, b"\0") + b"rsrc")
+    fork = find_associated_files(volume, Directory())[b"AB"]
+    assert (fork.rsrc, fork.type, fork.creator, fork.flags) == (b"rsrc", b"APPL", b"PJ93", 0x100)
 
 
 def test_extract_truncated_iso(tmp_path, caplog):
