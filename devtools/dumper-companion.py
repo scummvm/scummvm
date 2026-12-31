@@ -1822,8 +1822,16 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
     arg = {path_type: "/"}
 
     # Joliet and UDF have Unicode names
-    if japanese and path_type in ("iso_path", "rr_path"):
-        arg["encoding"] = "iso_japanese"
+    if path_type in ("iso_path", "rr_path"):
+        if japanese:
+            arg["encoding"] = "iso_japanese"
+        else:
+            try:
+                for _ in iso.walk(**arg):
+                    pass
+            except UnicodeDecodeError:
+                # Mastered on a Macintosh without converting the names
+                arg["encoding"] = "mac_roman"
 
     for dirname, dirlist, filelist in iso.walk(**arg):
         if dopunycode:
@@ -3079,6 +3087,27 @@ def test_extract_iso_japanese(tmp_path):
         dest = tmp_path / str(joliet)
         call_test_parser(["iso", str(src), str(dest), "--silent", "--nopunycode", "--japanese"])
         assert {p.name: p.read_bytes() for p in dest.iterdir()} == {expected: b"1"}
+
+
+def test_extract_iso_mac_names(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_directory("/BBBBB")
+    iso.add_fp(BytesIO(b"1"), 1, "/BBBBB/AAAAA.;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    for encoding in ("mac_roman", "utf-8"):
+        data = out.getvalue()
+        for old, new in ((b"BBBBB", "•é"), (b"AAAAA.", "é•")):
+            name = new.encode(encoding)
+            data = data.replace(old, name.ljust(len(old), b"-"))
+        src = tmp_path / f"{encoding}.iso"
+        src.write_bytes(data)
+        dest = tmp_path / encoding
+        call_test_parser(["iso", str(src), str(dest), "--silent", "--nopunycode"])
+        names = [str(p.relative_to(dest)).rstrip("-") for p in dest.rglob("*") if p.is_file()]
+        assert [n.replace("-", "") for n in names] == ["•é/é•"]
 
 
 def test_extract_mfs(tmp_path):
