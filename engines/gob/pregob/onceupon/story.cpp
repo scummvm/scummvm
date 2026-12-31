@@ -40,6 +40,7 @@ void OnceUpon::beginScene(SceneKind kind) {
 	if (_sceneKind != kSceneNone)
 		finishScene();
 	_sceneKind = kind;
+	_keyboard.setContext(kind == kSceneForest ? kForestInput : kPointerInput);
 	_sceneFrameRate = _vm->_util->getFrameRate();
 }
 
