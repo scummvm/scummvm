@@ -796,7 +796,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction38() {
 void RoomScriptActionExecutor::executeRoomScriptAction39() {
 	_state.roomScriptFlags |= kRoomScriptSkippableMask;
 
-	if ((_state.initializationFlags & 0x04) != 0) {
+	if ((_state.initializationFlags & kInitPasswordResumeMask) != 0) {
 		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
 	}
 }

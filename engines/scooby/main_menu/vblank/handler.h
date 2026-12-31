@@ -58,7 +58,6 @@ public:
 	void handleInputVBlankTail();
 
 private:
-	static const uint8 kMenuAnimationEnabledMask = 0x10;
 	static const int kLightningInitialPaletteOffset = 0xA558;
 	static const int16 kLightningFrameCadence = 2;
 	static const int16 kLightningInitialFrameByteOffset = 0x0C;

@@ -84,10 +84,7 @@ private:
 		Alternate
 	};
 
-	static const uint8 kAlternateMenuMask = 0x01;
-	static const uint8 kDebugMenuMask = 0x02;
 	static const int16 kInventoryRoomId = 1;
-	static const uint8 kRevealCompleteMask = 0x10;
 	static const uint8 kRevealInputMask = 0xF0;
 	static const int kMenuOptionSpacing = 0x18;
 	static const int kRevealCountdown = 4;
@@ -115,7 +112,7 @@ private:
 	Optional<int> selectMainMenuOption(int optionCount, int baseTileIndex);
 
 	void invokeMainMenuVBlank();
-	bool isRevealAnimationEnabled() const { return (_state.initializationFlags & kRevealCompleteMask) != 0; }
+	bool isRevealAnimationEnabled() const { return (_state.initializationFlags & kInitMenuRevealCompleteMask) != 0; }
 
 	// Runs the sound test and resumes the shared options phase at its original tail branch.
 	MainMenuExit runSoundTestMenu();

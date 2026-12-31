@@ -29,7 +29,7 @@ void MainMenuVBlankHandler::handleMainMenuVBlank() {
 		advanceLightning();
 	}
 
-	_presentation.advanceMenuAnimation((_state.initializationFlags & kMenuAnimationEnabledMask) != 0);
+	_presentation.advanceMenuAnimation((_state.initializationFlags & kInitMenuRevealCompleteMask) != 0);
 
 	handleInputVBlankTail();
 }

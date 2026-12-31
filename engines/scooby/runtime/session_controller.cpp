@@ -322,8 +322,8 @@ SessionExit SessionController::runGame() {
 					 _state._saveGameData.progressBytes.begin() + SaveGameData::kPasswordProgressByteCount,
 					 _state.progressStateBytes.begin());
 		_state.initialRoomId = _state._saveGameData.roomId;
-		_state.initializationFlags |= 0x01;
-		_state.initializationFlags |= 4; // resume game
+		_state.initializationFlags |= kInitGameInProgressMask;
+		_state.initializationFlags |= kInitPasswordResumeMask;
 		_state.initialRoomPositionCoordinateOffset = 0;
 
 		_state.videoFlags &= static_cast<uint8>(~kVideoScrollBypassMask);
@@ -369,7 +369,7 @@ SessionExit SessionController::runGame() {
 	}
 
 	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionPendingMask);
-	if ((_state.initializationFlags & 0x04) != 0) {
+	if ((_state.initializationFlags & kInitPasswordResumeMask) != 0) {
 		_state.initialRoomPositionCoordinateOffset = 0;
 		_state.roomId = _state.initialRoomId;
 		// Managed-only save games: replace the world the password resume scripts rebuilt with the saved one

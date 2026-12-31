@@ -51,6 +51,24 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::initializationFlags bits.
+
+// Bit 0: a game is in progress. The main menu then shows its in-game version (with the password rows) instead
+// of the first-time menu. Set when the menu commits a room and when a saved game is loaded.
+const uint8 kInitGameInProgressMask = 0x01;
+
+// Bit 1: the debug menu has been unlocked with the cheat sequence, adding its options to the in-game menu.
+const uint8 kInitDebugMenuMask = 0x02;
+
+// Bit 2: the game is resuming from a password (or a saved game). Action 0x39 then skips the opening scene, and
+// the session moves to the restored room after the start-up scripts. Cleared when the main menu opens.
+const uint8 kInitPasswordResumeMask = 0x04;
+
+// Bit 3 set up the VDP for the original byte-RLE decoder; the port does not use it.
+
+// Bit 4: the main menu's reveal has finished, which starts its animation. Cleared when the menu opens.
+const uint8 kInitMenuRevealCompleteMask = 0x10;
+
 // RuntimeState::duelStateFlags bits. The first duel actor is Shaggy, the second his opponent.
 
 // Bit 0: the duel is running. Action 0x32 sets it for the duel's duration.

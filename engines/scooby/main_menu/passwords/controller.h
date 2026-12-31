@@ -90,7 +90,6 @@ private:
 	static const int kDisplayPositionCount = kPasswordPositionCount + kPasswordPositionCount / 5 - 1;
 	static const int kPasswordRowCount = 2;
 	static const int kPasswordGridMenuPlaneOffset = 0x18E48;
-	static const uint8 kPasswordResumeMask = 0x04;
 	static const int kPasswordStateByteCount = 29;
 	static const int kPromptOptionCount = 3;
 	static const int16 kSelectionCommitCountdown = 4;
