@@ -224,39 +224,6 @@ void PreGob::redrawAnim(ANIObject &anim) {
 	drawAnim(anim);
 }
 
-void PreGob::clearAnim(const ANIList &anims) {
-	for (int i = (anims.size() - 1); i >= 0; i--)
-		clearAnim(*anims[i]);
-}
-
-void PreGob::drawAnim(const ANIList &anims) {
-	for (ANIList::const_iterator a = anims.begin(); a != anims.end(); ++a)
-		drawAnim(**a);
-}
-
-void PreGob::redrawAnim(const ANIList &anims) {
-	clearAnim(anims);
-	drawAnim(anims);
-}
-
-void PreGob::loadAnims(ANIList &anims, ANIFile &ani, uint count, const AnimProperties *props) const {
-	freeAnims(anims);
-
-	anims.resize(count);
-	for (uint i = 0; i < count; i++) {
-		anims[i] = new ANIObject(ani);
-
-		setAnim(*anims[i], props[i]);
-	}
-}
-
-void PreGob::freeAnims(ANIList &anims) const {
-	for (ANIList::iterator a = anims.begin(); a != anims.end(); ++a)
-		delete *a;
-
-	anims.clear();
-}
-
 void PreGob::setAnim(ANIObject &anim, const AnimProperties &props) const {
 	anim.setAnimation(props.animation);
 	anim.setFrame(props.frame);

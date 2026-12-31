@@ -29,7 +29,6 @@
 #define GOB_PREGOB_PREGOB_H
 
 #include "common/str.h"
-#include "common/array.h"
 
 #include "gob/util.h"
 #include "gob/aniobject.h"
@@ -39,7 +38,6 @@
 namespace Gob {
 
 class GobEngine;
-class ANIFile;
 class Surface;
 
 class GCTFile;
@@ -73,8 +71,6 @@ public:
 	};
 
 protected:
-	typedef Common::Array<ANIObject *> ANIList;
-
 	static const char  kLanguageSuffixShort[5];
 	static const char *kLanguageSuffixLong [5];
 
@@ -124,16 +120,6 @@ protected:
 	void drawAnim(ANIObject &anim);
 	/** Clear and draw an animation to the screen, advancing it. */
 	void redrawAnim(ANIObject &anim);
-
-	/** Remove animations from the screen. */
-	void clearAnim(const ANIList &anims);
-	/** Draw animations to the screen, advancing them. */
-	void drawAnim(const ANIList &anims);
-	/** Clear and draw animations to the screen, advancing them. */
-	void redrawAnim(const ANIList &anims);
-
-	void loadAnims(ANIList &anims, ANIFile &ani, uint count, const AnimProperties *props) const;
-	void freeAnims(ANIList &anims) const;
 
 	void setAnim(ANIObject &anim, const AnimProperties &props) const;
 
