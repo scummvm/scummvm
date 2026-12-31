@@ -684,9 +684,16 @@ def convert_cue_to_iso(cue_path: Path, iso_path: Path) -> None:
     print(f"Parsed {len(tracks)} tracks from CUE")
     os.makedirs(iso_path.parent, exist_ok=True)
     data_track_extracted = False
+    one_file = len({track.file for track in tracks}) == 1
 
     for i, track in enumerate(tracks):
         bin_path = cue_path.parent / track.file
+        if not bin_path.exists() and one_file:
+            # Both files were renamed, but not the name in the CUE sheet
+            for suffix in (bin_path.suffix, ".bin", ".img", ".iso"):
+                if cue_path.with_suffix(suffix).exists():
+                    bin_path = cue_path.with_suffix(suffix)
+                    break
 
         if not bin_path.exists():
             logging.warning(f"Associated BIN file not found: {bin_path}")
@@ -772,6 +779,8 @@ def convert_cue_to_iso(cue_path: Path, iso_path: Path) -> None:
 
                 payload = chunk[data_offset : data_offset + payload_size]
                 dst.write(payload)
+    if not data_track_extracted:
+        raise ValueError(f"No data track found with {cue_path}")
     print("Done")
 
 @dataclass
@@ -2471,6 +2480,19 @@ def test_check_pycdlib_version():
     for doc in [" encoding - The", "Args:\n         encoding - The"]:
         assert search_encoding_parameter(doc)
     assert not search_encoding_parameter("Args:\n         path - The encoding - ")
+
+
+def test_convert_renamed_cue(tmp_path):
+    import pytest
+
+    cue = tmp_path / "new name.cue"
+    cue.write_text('FILE "OLD.BIN" BINARY\n TRACK 01 MODE1/2352\n  INDEX 01 00:00:00\n')
+    with pytest.raises(ValueError):
+        convert_cue_to_iso(cue, tmp_path / "out.iso")
+    sector = RAW_SECTOR_SYNC + bytes(4) + b"data" * 512 + bytes(288)
+    (tmp_path / "new name.bin").write_bytes(sector)
+    convert_cue_to_iso(cue, tmp_path / "out.iso")
+    assert (tmp_path / "out.iso").read_bytes() == b"data" * 512
 
 
 def test_probe(tmp_path, capsys):
