@@ -426,10 +426,14 @@ Common::Error GobEngine::run() {
 void GobEngine::pauseEngineIntern(bool pause) {
 	if (pause) {
 		_pauseStart = _system->getMillis();
+		if (_preGob)
+			_preGob->pauseChanged(true, 0);
 	} else {
 		uint32 duration = _system->getMillis() - _pauseStart;
 
 		_util->notifyPaused(duration);
+		if (_preGob)
+			_preGob->pauseChanged(false, duration);
 
 		_game->_startTimeKey += duration;
 		_draw->_cursorTimeKey += duration;
