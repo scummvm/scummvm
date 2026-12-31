@@ -1210,7 +1210,9 @@ class PyCdlib:
         """
         self._seek_to_extent(extent)
         old = self._cdfp.tell()
-        data = self._cdfp.read(ptr_size)
+        # Old Apple discs give 6 bytes for the 10 of the root directory, so read
+        # enough for the whole last record.
+        data = self._cdfp.read(ptr_size + 256)
         offset = 0
         out = []
         extent_to_ptr = {}

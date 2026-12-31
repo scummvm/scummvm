@@ -3139,6 +3139,23 @@ def test_extract_iso_mac_names(tmp_path):
         assert [n.replace("-", "") for n in names] == ["•é/é•"]
 
 
+def test_extract_iso_short_path_table(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_fp(BytesIO(b"1"), 1, "/A.;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    data = bytearray(out.getvalue())
+    position = 16 * SIZE_OF_BLOCK + 132
+    assert data[position : position + 8] == pack("<I", 10) + pack(">I", 10)
+    data[position : position + 8] = pack("<I", 6) + pack(">I", 6)
+    src = tmp_path / "test.iso"
+    src.write_bytes(data)
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    assert (tmp_path / "out" / "A").read_bytes() == b"1"
+
+
 def test_extract_iso_slashes(tmp_path):
     iso = pycdlib.PyCdlib()
     iso.new()
