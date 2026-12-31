@@ -30,7 +30,7 @@ class ManagedSurface;
 
 namespace AGDS {
 
-class Region;
+struct Region;
 
 // neither fog nor lights affect the transparent and shadow pixels of a sprite
 inline bool isTintable(uint8 a, uint8 r, uint8 g, uint8 b) {
