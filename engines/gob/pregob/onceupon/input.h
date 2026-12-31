@@ -39,6 +39,7 @@ public:
 	~KeyboardInput() override;
 	void begin();
 	static void clampActionPointer(int16 &x, int16 &y);
+	static void moveActionPointer(int16 &x, int16 &y, uint32 heldKeys);
 	void end();
 	bool notifyEvent(const Common::Event &event) override;
 	uint32 heldKeys() const;

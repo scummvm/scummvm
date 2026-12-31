@@ -52,6 +52,7 @@ public:
 	typedef SectionOutcome Outcome;
 	virtual ~Section() {}
 	virtual Outcome step() = 0;
+	virtual void leave() {}
 	virtual bool acceptsKeyRepeat(const Common::KeyState &) const { return false; }
 	virtual bool activateMovie(MouseButtons) { return false; }
 };

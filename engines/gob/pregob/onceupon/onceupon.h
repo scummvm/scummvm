@@ -41,7 +41,6 @@
 #include "gob/pregob/onceupon/reading.h"
 #include "gob/pregob/onceupon/runtime_clock.h"
 #include "gob/pregob/onceupon/scene.h"
-#include "gob/pregob/onceupon/housechoice.h"
 
 namespace Gob {
 
@@ -53,7 +52,9 @@ class Surface;
 
 namespace OnceUpon {
 
+class CharacterCreation;
 class Ending;
+class HouseChoice;
 class StoryText;
 class Title;
 
@@ -69,7 +70,7 @@ public:
 	bool handleKeyEvent(const Common::Event &event) override;
 	void pauseChanged(bool paused, uint32 duration) override;
 
-protected:
+private:
 	struct MenuButton {
 		bool needDraw;
 
@@ -89,19 +90,6 @@ protected:
 		uint id;
 	};
 
-	/** Parameters for the stork section. */
-	struct StorkParam {
-		const char *backdrop; ///< Backdrop image file.
-
-		uint  houseCount;         ///< Number of houses.
-		const MenuButton *houses; ///< House button definitions.
-
-		const Stork::BundleDrop *drops; ///< The bundle drop parameters.
-	};
-
-	virtual const StorkParam &getStorkParameters() const = 0;
-
-private:
 	void init();
 	void deinit();
 
@@ -113,6 +101,8 @@ private:
 
 	friend class StoryText;
 	friend class Ending;
+	friend class HouseChoice;
+	friend class CharacterCreation;
 	friend class Title;
 
 	enum MenuAction {
@@ -204,6 +194,7 @@ private:
 	enum IntroStage { kIntroLoading, kIntroQuote, kIntroTitle, kIntroGameTitle, kIntroReady, kIntroDone };
 	IntroStage _introStage;
 	SoundDesc _commonSounds[kSoundCount];
+	ANIFile *loadCharacterAnimation(byte hair, byte jacket, byte trousers);
 	void drawFramedBackground(Surface &dest, bool ending);
 	void loadSample(SoundDesc &sample, const char *name);
 	void playSample(SoundDesc &sample, int16 repeats);
@@ -309,8 +300,7 @@ private:
 
 	int checkButton(const MenuButton *buttons, uint count, int16 x, int16 y) const;
 
-	void drawButton(Surface &dest, const Surface &src, const MenuButton &button, int transp = -1) const;
-	void drawButtons(Surface &dest, const Surface &src, const MenuButton *buttons, uint count, int transp = -1) const;
+	void drawButton(const Surface &src, const MenuButton &button);
 
 	void drawButtonBorder(const MenuButton &button, uint8 color);
 
@@ -322,27 +312,7 @@ private:
 
 	// -- Game sections --
 
-	enum CharGenAction {
-		kCharGenDone    = 0, ///< Created a character, move on.
-		kCharGenAbort,       ///< Aborted the character generation.
-		kCharGenRestart      ///< Restart the character generation.
-	};
-
-	static const MenuButton kCharGenHeadButtons[];
-	static const MenuButton kCharGenHeads[];
-	static const MenuButton kCharGenHairButtons[];
-	static const MenuButton kCharGenJacketButtons[];
-	static const MenuButton kCharGenTrousersButtons[];
-	static const MenuButton kCharGenNameEntry[];
-	static const AnimProperties kSectionStorkAnimations[];
-	MenuAction doIngameMenu(int16 &key, MouseButtons &mouseButtons);
-	bool sectionStork();
-	CharGenAction characterGenerator();
-	void charGenSetup(uint stage);
-	void charGenDrawName();
-	static bool enterString(Common::String &name, int16 key, uint maxLength, const Font &font);
-	int16 checkInput(int16 &x, int16 &y, MouseButtons &buttons);
-
+	void beginHouseChoice();
 	bool sectionParents();
 	void pollFreshInput();
 	void discardCharacters();
@@ -358,6 +328,7 @@ private:
 	bool sectionBossFight();
 	SectionOutcome playEnding();
 
+	void beginCharacterCreation();
 };
 
 } // End of namespace OnceUpon

@@ -301,7 +301,7 @@ void OnceUpon::drawStartMenu(const MenuButton &animalsButton) {
 		_vm->_video->drawPackedSprite("elemenu.cmp", elements);
 		_vm->_draw->_backSurface->fillRect(animalsButton.left, animalsButton.top,
 		                                   animalsButton.right, animalsButton.bottom, 0);
-		drawButton(*_vm->_draw->_backSurface, elements, animalsButton);
+		drawButton(elements, animalsButton);
 	}
 
 	drawMenuDifficulty();
@@ -324,7 +324,7 @@ void OnceUpon::drawMainMenu() {
 			continue;
 
 		if (_progress.maximumSection >= (int)button.id)
-			drawButton(*_vm->_draw->_backSurface, elements, button);
+			drawButton(elements, button);
 	}
 
 	_vm->_draw->forceBlit();
@@ -394,20 +394,6 @@ OnceUpon::MenuAction OnceUpon::doIngameMenu() {
 	return action;
 }
 
-OnceUpon::MenuAction OnceUpon::doIngameMenu(int16 &key, MouseButtons &mouseButtons) {
-	if ((key != kKeyEscape) && (mouseButtons != kMouseButtonsRight))
-		return kMenuActionNone;
-
-	key = 0;
-	mouseButtons = kMouseButtonsNone;
-
-	MenuAction action = doIngameMenu();
-	if (action == kMenuActionPlay)
-		action = kMenuActionNone;
-
-	return action;
-}
-
 SectionOutcome OnceUpon::sceneMenu(bool *resumePage) {
 	_acceptActivations = false;
 	const MenuAction action = doIngameMenu();
@@ -431,19 +417,9 @@ int OnceUpon::checkButton(const MenuButton *buttons, uint count, int16 x, int16 
 	return -1;
 }
 
-void OnceUpon::drawButton(Surface &dest, const Surface &src, const MenuButton &button, int transp) const {
-	dest.blit(src, button.srcLeft, button.srcTop, button.srcRight, button.srcBottom, button.dstX, button.dstY, transp);
-}
-
-void OnceUpon::drawButtons(Surface &dest, const Surface &src, const MenuButton *buttons, uint count, int transp) const {
-	for (uint i = 0; i < count; i++) {
-		const MenuButton &button = buttons[i];
-
-		if (!button.needDraw)
-			continue;
-
-		drawButton(dest, src, button, transp);
-	}
+void OnceUpon::drawButton(const Surface &src, const MenuButton &button) {
+	_vm->_draw->_backSurface->blit(src, button.srcLeft, button.srcTop, button.srcRight, button.srcBottom,
+	                              button.dstX, button.dstY);
 }
 
 void OnceUpon::drawButtonBorder(const MenuButton &button, uint8 color) {

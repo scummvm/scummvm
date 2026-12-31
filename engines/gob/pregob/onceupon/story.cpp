@@ -123,11 +123,7 @@ void OnceUpon::beginStorySection() {
 
 	switch (section.kind) {
 	case kSceneHouse:
-		_acceptActivations = true;
-		if (sectionStork())
-			++_progress.section;
-		_acceptActivations = false;
-		_activations.clear();
+		beginHouseChoice();
 		break;
 	case kSceneStory:
 		beginStoryText(section.argument);
@@ -168,6 +164,8 @@ void OnceUpon::leaveScene() {
 	// Title music continues through its normal exit fade.
 	if (kind == kSceneTitle)
 		fadeOut();
+	if (_scene)
+		_scene->leave();
 	finishScene();
 	if (kind == kSceneStory || kind == kSceneHouse ||
 		kind == kSceneCharacter || kind == kSceneEnding)
@@ -186,6 +184,11 @@ void OnceUpon::completeScene(SectionOutcome outcome) {
 	if (_introStage != kIntroDone) {
 		if (outcome == kSectionComplete)
 			_introStage = (IntroStage)(_introStage + 1);
+		return;
+	}
+	if ((kind == kSceneHouse && outcome == kSectionComplete) ||
+		(kind == kSceneCharacter && outcome == kSectionRetry)) {
+		beginCharacterCreation();
 		return;
 	}
 	if (outcome == kSectionComplete && kind != kSceneEnding)

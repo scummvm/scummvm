@@ -199,7 +199,7 @@ void OnceUpon::anSetupChooser() {
 	// Draw the back button
 	Surface menu(320, 34, 1);
 	_vm->_video->drawPackedSprite("icon.cmp", menu);
-	drawButton(*_vm->_draw->_backSurface, menu, kAnimalNamesBack);
+	drawButton(menu, kAnimalNamesBack);
 
 	// "Choose an animal"
 	TXTFile *choose = loadTXT(getLocFile("choisi.tx"), TXTFile::kFormatStringPosition);
@@ -223,15 +223,16 @@ void OnceUpon::anSetupNames(const MenuButton &animal) {
 	// Draw the back button
 	Surface menu(320, 34, 1);
 	_vm->_video->drawPackedSprite("icon.cmp", menu);
-	drawButton(*_vm->_draw->_backSurface, menu, kAnimalNamesBack);
+	drawButton(menu, kAnimalNamesBack);
 
 	// Draw the animal
-	drawButton(*_vm->_draw->_backSurface, background, animal);
+	drawButton(background, animal);
 
 	// Draw the language buttons
 	Surface elements(320, 91, 1);
 	_vm->_video->drawPackedSprite("elemenu.cmp", elements);
-	drawButtons(*_vm->_draw->_backSurface, elements, kLanguageButtons, ARRAYSIZE(kLanguageButtons));
+	for (uint i = 0; i < ARRAYSIZE(kLanguageButtons); ++i)
+		drawButton(elements, kLanguageButtons[i]);
 
 	// Draw the language names
 	struct LanguageLabel {

@@ -11,11 +11,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  *
  * This file is dual-licensed.
@@ -25,41 +25,89 @@
  *
  */
 
-#ifndef GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
-#define GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
+#ifndef GOB_PREGOB_ONCEUPON_CHARACTER_CREATION_H
+#define GOB_PREGOB_ONCEUPON_CHARACTER_CREATION_H
 
-#include "common/system.h"
+#include "common/ptr.h"
+#include "common/str.h"
 
-#include "gob/aniobject.h"
+#include "gob/pregob/onceupon/scene.h"
 
 namespace Gob {
 
-class Surface;
 class ANIFile;
+class GCTFile;
+class GobEngine;
+class Surface;
+class TXTFile;
 
 namespace OnceUpon {
 
-/** The child running around on the character generator screen. */
-class CharGenChild : public ANIObject {
+class OnceUpon;
+
+/** Shared character and name creation for Abracadabra and Baba Yaga. */
+class CharacterCreation : public Section {
 public:
-	enum Sound {
-		kSoundNone = 0,
-		kSoundWalk    ,
-		kSoundJump
+	enum Progress { kHead, kHair, kJacket, kTrousers, kNameReveal, kName, kConfirmName, kFinished };
+	explicit CharacterCreation(OnceUpon &game);
+	~CharacterCreation() override;
+	void enter();
+	Outcome step() override;
+	bool acceptsKeyRepeat(const Common::KeyState &key) const override;
+	static void drawPortrait(const Surface &heads, uint head, Surface &dest);
+
+private:
+	void leave() override;
+
+	void prepare();
+	/** Compose the immutable initial panel without changing live images or state. */
+	void composeInitialInterface(Surface &dest) const;
+	void drawInterface();
+	void drawPointer(Surface &cursor) const;
+	Surface &captionBackground() { return *_background; }
+	void syncCaption();
+	void drawCaption(uint item);
+	Outcome stepNameReveal();
+
+	struct Head {
+		int16 left, top, right, bottom, sourceLeft, sourceTop, sourceRight, sourceBottom, x, y;
 	};
+	static const Head kHeads[4];
+	static const int16 kColorAreas[3][2][4];
 
-	CharGenChild(const ANIFile &ani);
-	~CharGenChild() override;
+	GobEngine *_vm;
+	OnceUpon &_game;
+	Common::ScopedPtr<GCTFile> _text;
+	Common::ScopedPtr<TXTFile> _prompt;
+	uint32 _waitStart, _activityStart;
+	Common::ScopedPtr<ANIFile> _ani;
+	Common::ScopedPtr<Surface> _choices, _heads;
+	Common::ScopedPtr<Surface> _background, _frame;
+	uint16 _childAnimation, _childFrame;
+	int16 _childX, _childY;
+	Progress _progress;
+	Common::String _name;
+	int16 _head;
+	uint8 _hair, _jacket, _trousers, _revealFrame;
+	bool _previousPress, _awaitNameRelease, _acceptNameRepeat;
 
-	/** Advance the animation to the next frame. */
-	void advance() override;
-
-	/** Should we play a sound right now? */
-	Sound shouldPlaySound() const;
+	void render();
+	void resetChild();
+	void advanceChild();
+	bool chooseAppearance(int16 x, int16 y, bool pressed, bool timedOut);
+	void selectHead(int16 head);
+	void selectColor(uint part, bool secondary);
+	void redrawPaperDoll();
+	void prepareName();
+	void revealName();
+	void drawNameCursor(uint8 color);
+	bool editName(int16 key);
+	void prepareNameConfirmation(bool timedOut);
+	bool colorHit(uint part, uint choice, int16 x, int16 y) const;
 };
 
 } // End of namespace OnceUpon
 
 } // End of namespace Gob
 
-#endif // GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
+#endif // GOB_PREGOB_ONCEUPON_CHARACTER_CREATION_H
