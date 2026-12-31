@@ -823,6 +823,7 @@ Section::Outcome Encounter::step() {
 			_game._acceptActivations = true;
 			_phase = kExteriorHold;
 			_waitStart = _game._clock.now();
+			_game._page.prepare(ReadingPage::kReadingAny);
 		}
 		_game.endFrame();
 		return kSectionContinue;
@@ -880,7 +881,8 @@ Section::Outcome Encounter::step() {
 		return kSectionContinue;
 	}
 	if (_phase == kExteriorHold || _phase == kTimedWait) {
-		if (_game.finishPage(_game._clock.now() - _waitStart >= 14000)) {
+		const uint32 duration = _phase == kExteriorHold ? 2000 : 14000;
+		if (_game.finishPage(_game._clock.now() - _waitStart >= duration)) {
 			if (_phase == kExteriorHold) {
 				beginFight();
 			} else {
