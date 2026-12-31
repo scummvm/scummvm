@@ -745,6 +745,14 @@ VMDPlayer::IOStatus VMDPlayer::close() {
 	return kIOSuccess;
 }
 
+int VMDPlayer::getFrameCount() const {
+	return _decoder->getFrameCount();
+}
+
+int VMDPlayer::getCurFrame() const {
+	return _decoder->getCurFrame();
+}
+
 VMDPlayer::VMDStatus VMDPlayer::getStatus() const {
 	if (!_isOpen) {
 		return kVMDNotOpen;
