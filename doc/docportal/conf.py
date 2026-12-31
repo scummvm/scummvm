@@ -18,8 +18,8 @@
 # -- Project information -----------------------------------------------------
 
 project = 'ScummVM Documentation'
-copyright = '2020-2026, ScummVM'
-author = 'ScummVM'
+copyright = '2020-2027, The ScummVM Team'
+author = 'The ScummVM Team'
 
 
 # -- General configuration ---------------------------------------------------

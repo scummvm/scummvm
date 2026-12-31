@@ -31,7 +31,7 @@ RELEASES = [
 
 METAINFO_OUTPUT_FILE = 'dists/org.scummvm.scummvm.metainfo.xml'
 METAINFO_XML_TEMPLATE = '''<?xml version="1.0" encoding="UTF-8"?>
-<!-- Copyright 2020-2026 The ScummVM Team -->
+<!-- Copyright 2020-2027 The ScummVM Team -->
 <component type="desktop-application">
   <id>org.scummvm.scummvm</id>
   <metadata_license>CC0-1.0</metadata_license>
