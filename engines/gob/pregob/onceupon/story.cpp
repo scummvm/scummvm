@@ -132,8 +132,7 @@ void OnceUpon::beginStorySection() {
 		beginParents();
 		break;
 	case kSceneForest:
-		if (section.argument == 0 ? sectionForest0() : section.argument == 1 ? sectionForest1() : sectionForest2())
-			++_progress.section;
+		beginForest(section.argument);
 		break;
 	case kSceneCastle:
 		if (sectionEvilCastle())

@@ -373,21 +373,6 @@ void OnceUpon::run() {
 	runStory();
 }
 
-bool OnceUpon::sectionForest0() {
-	warning("OnceUpon::sectionForest0(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionForest1() {
-	warning("OnceUpon::sectionForest1(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionForest2() {
-	warning("OnceUpon::sectionForest2(): TODO");
-	return true;
-}
-
 bool OnceUpon::sectionEvilCastle() {
 	warning("OnceUpon::sectionEvilCastle(): TODO");
 	return true;
@@ -435,7 +420,7 @@ Surface *OnceUpon::captureSceneTextBackground(const Surface &source) const {
 	return background;
 }
 
-bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart) {
+bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal) {
 	_vm->_draw->_backSurface->blit(background, 0, 0, 286, 23, 17, 18);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 17, 18, 303, 41);
 	int16 left, top, right, bottom;
@@ -444,8 +429,8 @@ bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 it
 		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
 		if (!text.finished())
 			_page.prepare(ReadingPage::kReadingControls);
-		else if (_page.isReading())
-			_page.prepare(ReadingPage::kNoReading);
+		else if (terminal || _page.isReading())
+			_page.prepare(terminal ? ReadingPage::kReadingAny : ReadingPage::kNoReading);
 	}
 	_vm->_draw->blitInvalidated();
 	if (_page.hasPrepared() && !_palette.holdingBlack())

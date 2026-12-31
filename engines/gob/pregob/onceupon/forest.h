@@ -28,7 +28,12 @@
 #ifndef GOB_PREGOB_ONCEUPON_FOREST_H
 #define GOB_PREGOB_ONCEUPON_FOREST_H
 
-#include "common/scummsys.h"
+#include "common/ptr.h"
+
+#include "gob/sound/sounddesc.h"
+
+#include "gob/pregob/onceupon/forest_actor.h"
+#include "gob/pregob/onceupon/scene.h"
 
 namespace Common {
 class SeekableReadStream;
@@ -36,10 +41,97 @@ class SeekableReadStream;
 
 namespace Gob {
 
+class DECFile;
+class GCTFile;
+class GobEngine;
+class Surface;
+
 namespace OnceUpon {
 
-class Forest {
+class OnceUpon;
+
+/** Abracadabra and Baba Yaga forests, including the final return through both. */
+class Forest : public Section {
+public:
+	explicit Forest(OnceUpon &game);
+	~Forest() override;
+	void enter(uint variant);
+	Outcome step() override;
+
+private:
+	void prepare(uint initialVariant, uint difficulty, byte hair, byte jacket, byte trousers);
+	void drawInterface();
+	void begin();
+	void render();
+	bool usesBabaDosWipe() const;
+	void drawBabaDosWipePass(uint pass);
+	enum Route { kFirstOutward, kSecondOutward, kReturnSecond, kReturnFirst };
+	enum ResumePoint {
+		kFrameStart, kAfterComment, kCrossing, kDamage, kAdvance
+	};
+	enum Transition { kNextScene, kFirstForest, kEnd };
+	Transition roomExit() const;
+	enum { kPlayer = 5, kEnemy = 6, kEffect = 10, kSmoke = 11, kActorCount = 12 };
+	struct Enemy {
+		int16 lethal, animation, triggerX, y, x, destructible;
+	};
+
+	struct RouteDescription {
+		const char *terrain, *enemies;
+		char enemyPrefix;
+		int16 sceneStep;
+		uint terrainFamily, weaponTier;
+	};
+	static const RouteDescription kRoutes[4];
+	const RouteDescription &routeDescription() const { return kRoutes[_route]; }
+	bool returning() const { return routeDescription().sceneStep < 0; }
+
+	static const int16 kDecorationAnimations[2][6][5];
+	static const int16 kDecorationRates[2][6][5];
+	static const int16 kSceneScore[3], kEnemyScore[3], kDamageScore[3];
+
+	GobEngine *_vm;
+	OnceUpon &_game;
+	Common::ScopedPtr<ANIFile> _playerANI, _enemyANI, _decorationANI, _effectANI, _smokeANI;
+	Common::String _decorationName;
+	Common::ScopedPtr<DECFile> _dec;
+	Common::ScopedPtr<Surface> _energyIcons;
+	Common::ScopedPtr<Surface> _background, _frame;
+	ForestActor _actors[kActorCount];
+	Enemy _enemies[6][4];
+	bool _activated[4];
+	Route _route;
+	uint _difficulty, _sceneIndex, _energy, _comment;
+	uint _energyBlocks;
+	ResumePoint _resume;
+	bool _finished;
+	SoundDesc _sounds[4];
+	Common::ScopedPtr<GCTFile> _text;
+	Common::ScopedPtr<Surface> _captionBackground;
+	enum Phase { kPhasePlaying, kPhaseText, kPhaseWait };
+	Phase _phase;
+	uint16 _textItem;
+	uint32 _captionStart, _waitStart;
+
+	void loadSounds();
+	void loadText(bool firstForest);
+	void drawCaption(uint item, int selection = -1);
+	void drawPage();
+	Outcome showBabaDosWipe();
+
+	void loadRoute();
+	void loadEnemies();
+	void prepareDecorations();
+	void loadDecorations(uint scene, uint kind);
+	void stepDecorations();
+	void resetEnemies();
+	void activateEnemies();
+	void enterScene(bool resetPlayer, bool decorations, bool publish = true);
+	void crossScene();
+	void startProjectile();
+	bool attacking() const;
 	static bool readEnemyRow(Common::SeekableReadStream &stream, int16 values[6]);
+	void drawEnergy(bool redrawAll = false);
 };
 
 } // End of namespace OnceUpon
