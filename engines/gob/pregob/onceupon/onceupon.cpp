@@ -30,13 +30,14 @@
 #include "gob/pregob/onceupon/onceupon.h"
 
 #include "gob/anifile.h"
-#include "gob/aniobject.h"
 #include "gob/dataio.h"
 #include "gob/draw.h"
 #include "gob/global.h"
 #include "gob/gob.h"
 #include "gob/pregob/gctfile.h"
+#include "gob/pregob/seqfile.h"
 #include "gob/pregob/txtfile.h"
+#include "gob/sound/sound.h"
 #include "gob/surface.h"
 #include "gob/util.h"
 #include "gob/video.h"
@@ -44,156 +45,73 @@
 #include "gob/pregob/onceupon/character_creation.h"
 #include "gob/pregob/onceupon/palette.h"
 #include "gob/pregob/onceupon/parents.h"
-#include "gob/pregob/onceupon/title.h"
-
-static const uint kLanguageCount = 5;
-
-static const uint kCopyProtectionHelpStringCount = 3;
-
-static const char *kCopyProtectionHelpStrings[Gob::OnceUpon::OnceUpon::kLanguageCount][kCopyProtectionHelpStringCount] = {
-	{ // French
-		"Consulte le livret des animaux, rep\212re la",
-		"page correspondant \205 la couleur de l\'\202cran",
-		"et clique le symbole associ\202 \205 l\'animal affich\202.",
-	},
-	{ // German
-		"Suche im Tieralbum die Seite, die der Farbe auf",
-		"dem Bildschirm entspricht und klicke auf das",
-		"Tiersymbol.",
-	},
-	{ // English
-		"Consult the book of animals, find the page",
-		"corresponding to the colour of screen and click",
-		"the symbol associated with the animal displayed.",
-	},
-	{ // Spanish
-		"Consulta el libro de los animales, localiza la ",
-		"p\240gina que corresponde al color de la pantalla.",
-		"Cliquea el s\241mbolo asociado al animal que aparece.",
-	},
-	{ // Italian
-		"Guarda il libretto degli animali, trova la",
-		"pagina che corrisponde al colore dello schermo,",
-		"clicca il simbolo associato all\'animale presentato",
-	}
-};
-
-static const char *kCopyProtectionWrongStrings[Gob::OnceUpon::OnceUpon::kLanguageCount] = {
-	"Tu t\'es tromp\202, dommage...", // French
-	"Schade, du hast dich geirrt."  , // German
-	"You are wrong, what a pity!"   , // English
-	"Te equivocas, l\240stima..."   , // Spanish
-	"Sei Sbagliato, peccato..."       // Italian
-};
-
-static const uint kCopyProtectionShapeCount = 5;
-
-static const int16 kCopyProtectionShapeCoords[kCopyProtectionShapeCount][6] = {
-	{  0,  51,  26,  75,  60, 154},
-	{ 28,  51,  58,  81,  96, 151},
-	{ 60,  51,  94,  79, 136, 152},
-	{ 96,  51, 136,  71, 180, 155},
-	{140,  51, 170,  77, 228, 153}
-};
-
-enum ClownAnimation {
-	kClownAnimationClownCheer = 0,
-	kClownAnimationClownStand = 1,
-	kClownAnimationClownCry   = 6
-};
-
-// 12 seconds delay for one area full of GCT text
-static const uint32 kGCTDelay = 12000;
+#include "gob/pregob/onceupon/text_corrections.h"
 
 namespace Gob {
 
 namespace OnceUpon {
 
-const OnceUpon::MenuButton OnceUpon::kMainMenuDifficultyButton[] = {
-	{false,  32, 21,  74, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyBeginner},
-	{false, 136, 21, 178, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyIntermediate},
-	{false, 244, 21, 286, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyAdvanced},
-};
-
-const OnceUpon::MenuButton OnceUpon::kSectionButtons[] = {
-	{false,  33, 127,  86, 174,   0, 0,   0,  0,   0,   0,  0},
-	{ true, 100, 126, 152, 174,   4, 1,  56, 49, 100, 126,  2},
-	{ true, 168, 126, 224, 174,  64, 1, 120, 49, 168, 126,  6},
-	{ true, 236, 126, 292, 174, 128, 1, 184, 49, 236, 126, 10}
-};
-
-const OnceUpon::MenuButton OnceUpon::kIngameButtons[] = {
-	{true, 109, 84, 138, 115,   0,   0,  31,  34, 108,  83, 0},
-	{true, 145, 84, 174, 115,  36,   0,  67,  34, 144,  83, 1},
-	{true, 181, 84, 210, 115,  72,   0, 103,  34, 180,  83, 2}
-};
-
-const OnceUpon::MenuButton OnceUpon::kAnimalNamesBack = {
-	true, 19, 13, 50, 46, 36, 0, 67, 34, 19, 13, 1
-};
-
-const OnceUpon::MenuButton OnceUpon::kLanguageButtons[] = {
-	{true,  43,  80,  93, 115,   0, 55,  50, 90,  43,  80, 0},
-	{true, 132,  80, 182, 115,  53, 55, 103, 90, 132,  80, 1},
-	{true, 234,  80, 284, 115, 106, 55, 156, 90, 234,  80, 2},
-	{true,  43, 138,  93, 173, 159, 55, 209, 90,  43, 138, 3},
-	{true, 132, 138, 182, 173, 212, 55, 262, 90, 132, 138, 4},
-	{true, 234, 138, 284, 173, 265, 55, 315, 90, 234, 138, 2}
-};
-
 const char *OnceUpon::kSound[kSoundCount] = {
 	"diamant.snd", // kSoundClick
-	"cigogne.snd", // kSoundStork
-	"saute.snd"    // kSoundJump
+	"cigogne.snd", // kSoundCourier
+	"saute.snd",  // kSoundJump
+	"gagne.snd"   // kSoundReward
 };
 
-const OnceUpon::SectionFunc OnceUpon::kSectionFuncs[kSectionCount] = {
-	&OnceUpon::sectionStork,
-	&OnceUpon::sectionChapter1,
-	&OnceUpon::sectionParents,
-	&OnceUpon::sectionChapter2,
-	&OnceUpon::sectionForest0,
-	&OnceUpon::sectionChapter3,
-	&OnceUpon::sectionEvilCastle,
-	&OnceUpon::sectionChapter4,
-	&OnceUpon::sectionForest1,
-	&OnceUpon::sectionChapter5,
-	&OnceUpon::sectionBossFight,
-	&OnceUpon::sectionChapter6,
-	&OnceUpon::sectionForest2,
-	&OnceUpon::sectionChapter7,
-	&OnceUpon::sectionEnd
-};
-
-
-OnceUpon::ScreenBackup::ScreenBackup() : palette(-1), changedCursor(false), cursorVisible(false) {
-	screen = new Surface(320, 200, 1);
+void OnceUpon::beginMovie(SEQFile &movie) {
+	// Both games run the title and parents movies at 12 fps; their SEQs specify 10.
+	if (movie.beginPlay(true, 0xFFFF, 12))
+		restartFrameTimer();
 }
 
-OnceUpon::ScreenBackup::~ScreenBackup() {
-	delete screen;
+void OnceUpon::endMovie(SEQFile &movie) {
+	if (movie.endPlay())
+		restartFrameTimer();
 }
 
+OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
+	_plettre(nullptr), _glettre(nullptr), _palette(vm), _quit(false),
+	_clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _sceneKind(kSceneNone), _sceneFrameRate(15),
+	_introStage(kIntroLoading),
+	_paused(false),
+	_selectionCursor(false), _actionCursorANI(nullptr),
+	_actionCursorAnimation(0), _actionCursorFrame(0), _actionCursorX(0), _actionCursorY(0),
+	_acceptActivations(false), _freshInput(true), _rightPress(kRightUnqueued),
+	_menuInputActive(false), _menuIgnoreEscape(false), _menuEscapePending(0),
+	_menuHeld(kMouseButtonsNone), _menuIgnoredButtons(kMouseButtonsNone)
+{
+}
 
-OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _openedArchives(false),
-	_jeudak(nullptr), _lettre(nullptr), _plettre(nullptr), _glettre(nullptr) {
+void OnceUpon::drawFramedBackground(Surface &dest, bool ending) {
+	const uint16 height = ending ? 138 : 176;
+	const char *name = ending ? "fin.cmp" : _vm->getGameType() == kGameTypeBabaYaga ? "present2.cmp" : "present.cmp";
+	_vm->_video->drawPackedSprite("cadre.cmp", dest);
+	Surface scenery(320, height, 1);
+	_vm->_video->drawPackedSprite(name, scenery);
+	dest.blit(scenery, 0, 0, 288, height - 1, 16, ending ? 50 : 12);
+}
 
+void OnceUpon::playSample(SoundDesc &sample, int16 repeats) {
+	// Keep the current cue unless the caller requests replacement.
+	if (sample.empty() || _vm->_sound->blasterPlayingSound())
+		return;
+	_vm->_sound->blasterPlay(&sample, repeats, 0);
+}
+
+void OnceUpon::replaceSample(SoundDesc &sample, int16 repeats) {
+	stopSound();
+	// Only the Atari ST helper inserts a fixed gap before the replacement cue.
+	if (_vm->getPlatform() == Common::kPlatformAtariST)
+		_vm->_util->delay(50);
+	playSample(sample, repeats);
+}
+
+void OnceUpon::playSound(Sound sound) {
+	playSample(_commonSounds[sound], 0);
 }
 
 OnceUpon::~OnceUpon() {
 	deinit();
-}
-
-int16 OnceUpon::checkInput(int16 &x, int16 &y, MouseButtons &buttons) {
-	const int16 key = PreGob::checkInput(x, y, buttons);
-	if (!_activations.empty()) {
-		const Activation &click = _activations.front();
-		x = click.x;
-		y = click.y;
-		buttons = click.buttons;
-		_activations.remove_at(0);
-	}
-	return key;
 }
 
 void OnceUpon::init() {
@@ -204,67 +122,56 @@ void OnceUpon::init() {
 	bool hasSTK3 = _vm->_dataIO->openArchive("stk3.stk", true);
 
 	if (!hasSTK1 || !hasSTK2 || !hasSTK3)
-		error("OnceUpon::OnceUpon(): Failed to open archives");
+		error("Once Upon a Time: failed to open %s", !hasSTK1 ? "stk1.stk" : !hasSTK2 ? "stk2.stk" : "stk3.stk");
 
 	_openedArchives = true;
 
-	_jeudak  = _vm->_draw->loadFont("jeudak.let");
-	_lettre  = _vm->_draw->loadFont("lettre.let");
 	_plettre = _vm->_draw->loadFont("plettre.let");
 	_glettre = _vm->_draw->loadFont("glettre.let");
 
-	if (!_jeudak || !_lettre || !_plettre || !_glettre)
-		error("OnceUpon::OnceUpon(): Failed to fonts (%d, %d, %d, %d)",
-		      _jeudak != nullptr, _lettre != nullptr, _plettre != nullptr, _glettre != nullptr);
-
-	// Verify the language
+	if (!_plettre || !_glettre)
+		error("Once Upon a Time: failed to load %s", !_plettre ? "plettre.let" : "glettre.let");
 
 	if (_vm->_global->_language == kLanguageAmerican)
 		_vm->_global->_language = kLanguageBritish;
 
 	if (_vm->_global->_language >= kLanguageCount)
-		error("We do not support the language \"%s\".\n"
-		      "If you are certain that your game copy includes this language,\n"
-		      "please contact the ScummVM team with details about this version.\n"
-		      "Thanks", _vm->getLangDesc(_vm->_global->_language));
+		error("Once Upon a Time: unsupported language %s", _vm->getLangDesc(_vm->_global->_language));
 
-	// Load all our sounds and init the screen
-
-	loadSounds(kSound, kSoundCount);
+	for (uint i = 0; i < kSoundCount; ++i)
+		_vm->_sound->sampleLoad(&_commonSounds[i], SOUND_SND, kSound[i]);
 	initScreen();
 
-	// We start with an invalid palette
-	_palette = -1;
+	// Match the palette state to the black screen cleared by PreGob.
+	_palette.reset(true);
 
-	// No quit requested at start
 	_quit = false;
 
-	// We start with no selected difficulty and at section 0
-	_difficulty = kDifficultyCount;
-	_section    = 0;
+	resetProgress();
+	_introStage = kIntroLoading;
+	_keyboard.begin();
+}
 
-	// Default name
-	_name = "Nemo";
-
-	// Default character properties
-	_house         = 0;
-	_head          = 0;
-	_colorHair     = 0;
-	_colorJacket   = 0;
-	_colorTrousers = 0;
+void OnceUpon::resetProgress() {
+	_progress = Progress();
+	_progress.difficulty = Progress::kDifficultyCount;
+	_progress.name = "Nemo";
 }
 
 void OnceUpon::deinit() {
-	// Free sounds
-	freeSounds();
 
-	delete _jeudak;
-	delete _lettre;
+	_menuInputActive = false;
+	_activations.clear();
+	if (_vm->_sound)
+		stopSound();
+	finishScene();
+
+	for (uint i = 0; i < kSoundCount; ++i)
+		_commonSounds[i].free();
+
 	delete _plettre;
 	delete _glettre;
 
-	_jeudak  = nullptr;
-	_lettre  = nullptr;
 	_plettre = nullptr;
 	_glettre = nullptr;
 
@@ -275,108 +182,117 @@ void OnceUpon::deinit() {
 	}
 
 	_openedArchives = false;
+	_keyboard.end();
 }
 
 void OnceUpon::setGamePalette(uint palette) {
-	if (palette >= kPaletteCount)
+	if (palette < kPaletteCount)
+		_palette.selectTarget(_palette.gamePalette(palette), kPaletteSize);
+}
+
+void OnceUpon::showTemporaryPalette(uint palette) {
+	if (palette < kPaletteCount)
+		_palette.showTemporary(_palette.gamePalette(palette));
+}
+
+void OnceUpon::fadeIn() {
+	if (!_palette.holdingBlack() || _vm->shouldQuit())
 		return;
-
-	_palette = palette;
-
-	setPalette(kGamePalettes[palette], kPaletteSize);
+	_vm->_draw->blitInvalidated();
+	const bool newPage = _page.hasPrepared() && !_menuInputActive && !_paused;
+	fadeToTarget(newPage);
+	if (_vm->shouldQuit())
+		return;
+	if (newPage) {
+		openPreparedPage();
+		_vm->_util->processInput();
+		if (_page.isReading())
+			readPagePresses();
+	}
+	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 0, 0, 319, 199);
 }
 
 void OnceUpon::setGameCursor() {
-	Surface cursor(320, 16, 1);
-
-	// Set the default game cursor
-	_vm->_video->drawPackedSprite("icon.cmp", cursor);
-	setCursor(cursor, 105, 0, 120, 15, 0, 0);
+	Surface icons(320, 16, 1);
+	setGameCursor(icons);
 }
 
-void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 right, int16 bottom,
-							  int16 x, int16 y) const {
-
-	// A special way of drawing something:
-	// Draw every other line "downwards", wait a bit after each line
-	// Then, draw the remaining lines "upwards" and again wait a bit after each line.
-
-	if (_vm->shouldQuit())
-		return;
-
-	const int16 width  = right  - left + 1;
-	const int16 height = bottom - top  + 1;
-
-	if (width <= 0 || height <= 0)
-		return;
-
-	// Draw the even lines downwards
-	for (int16 i = 0; i < height; i += 2) {
-		if (_vm->shouldQuit())
-			return;
-
-		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
-
-		// Draw normalizes reversed bounds, so the bottom must follow this row.
-		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + i);
-		_vm->_draw->blitInvalidated();
-
-		_vm->_util->longDelay(1);
-	}
-
-	// Draw the odd lines upwards
-	for (int16 i = (height & 1) ? (height - 2) : (height - 1); i >= 0; i -= 2) {
-		if (_vm->shouldQuit())
-			return;
-
-		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
-
-		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + i);
-		_vm->_draw->blitInvalidated();
-
-		_vm->_util->longDelay(1);
-	}
+void OnceUpon::setGameCursor(Surface &icons) {
+	_vm->_video->drawPackedSprite("icon.cmp", icons);
+	setCursor(icons, 105, 0, 120, 15, 0, 0);
 }
 
-void OnceUpon::backupScreen(ScreenBackup &backup, bool setDefaultCursor) {
-	// Backup the screen and palette
-	backup.screen->blit(*_vm->_draw->_backSurface);
-	backup.palette = _palette;
-
-	// Backup the cursor
-
-	backup.cursorVisible = isCursorVisible();
-
-	backup.changedCursor = false;
-	if (setDefaultCursor) {
-		backup.changedCursor = true;
-
-		addCursor();
-		setGameCursor();
-	}
+void OnceUpon::showSelectionCursor(Surface &cursor) {
+	addCursor();
+	setCursor(cursor, 0, 0);
+	_vm->_util->setMousePos(160, 100);
+	showCursor();
+	_selectionCursor = true;
 }
 
-void OnceUpon::restoreScreen(ScreenBackup &backup) {
-	if (_vm->shouldQuit())
+void OnceUpon::removeSelectionCursor() {
+	if (!_selectionCursor)
 		return;
+	hideCursor();
+	removeCursor();
+	_selectionCursor = false;
+	_actionCursorANI = nullptr;
+}
 
-	// Restore the screen
-	_vm->_draw->_backSurface->blit(*backup.screen);
-	_vm->_draw->forceBlit();
+void OnceUpon::showActionCursor(const ANIFile &ani, uint16 animation, uint16 frame, int16 x, int16 y) {
+	if (_actionCursorANI != &ani || _actionCursorAnimation != animation || _actionCursorFrame != frame) {
+		const ANIFile::FrameArea &area = ani.getAnimationInfo(animation).frameAreas[frame];
+		const int16 left = MIN<int16>(area.left, 0), top = MIN<int16>(area.top, 0);
+		Surface cursor(MAX<int16>(area.right, 0) - left + 1, MAX<int16>(area.bottom, 0) - top + 1, 1);
+		ani.draw(cursor, animation, frame, -left, -top);
+		if (!_selectionCursor) {
+			addCursor();
+			_selectionCursor = true;
+		}
+		setCursor(cursor, -left, -top);
+		showCursor();
+		_actionCursorANI = &ani;
+		_actionCursorAnimation = animation;
+		_actionCursorFrame = frame;
+	}
+	_actionCursorX = x;
+	_actionCursorY = y;
+}
 
-	// Restore the palette
-	if (backup.palette >= 0)
-		setGamePalette(backup.palette);
+void OnceUpon::holdActionCursor() {
+	if (!_actionCursorANI)
+		return;
+	const ANIFile::FrameArea &area = _actionCursorANI->getAnimationInfo(_actionCursorAnimation).frameAreas[_actionCursorFrame];
+	_actionCursorANI->draw(*_vm->_draw->_backSurface, _actionCursorAnimation, _actionCursorFrame, _actionCursorX, _actionCursorY);
+	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, _actionCursorX + area.left, _actionCursorY + area.top,
+		_actionCursorX + area.right, _actionCursorY + area.bottom);
+	removeSelectionCursor();
+}
 
-	// Restore the cursor
+void OnceUpon::waitInputDelay(uint16 milliseconds) {
+	// Keep the scaled timing and retrace order of Util::longDelay.
+	const uint32 deadline = _vm->_util->getTimeKey() + milliseconds;
+	do {
+		_vm->_video->waitRetrace();
 
-	if (!backup.cursorVisible)
-		hideCursor();
+		_vm->_util->processInput();
 
-	if (backup.changedCursor)
-		removeCursor();
+		_vm->_util->delay(15);
+	} while (!_vm->shouldQuit() && _vm->_util->getTimeKey() < deadline);
+}
 
-	backup.changedCursor = false;
+bool OnceUpon::finishPage(bool timedOut) {
+	if (_page.takeAdvance()) {
+		return true;
+	}
+	return timedOut;
+}
+
+GCTFile *OnceUpon::loadStoryGCT(const Common::String &name) const {
+	GCTFile *gct = loadGCT(name);
+	gct->enableNativeLayout();
+	gct->setArea(17, 18, 303, 41);
+	return gct;
 }
 
 void OnceUpon::fixTXTStrings(TXTFile &txt) const {
@@ -385,7 +301,6 @@ void OnceUpon::fixTXTStrings(TXTFile &txt) const {
 		lines[i].text = fixString(lines[i].text);
 }
 
-#include "gob/pregob/onceupon/text_corrections.h"
 Common::String OnceUpon::fixString(const Common::String &str) const {
 	const BrokenStringLanguage &broken = kBrokenStrings[_vm->_global->_language];
 
@@ -395,234 +310,6 @@ Common::String OnceUpon::fixString(const Common::String &str) const {
 	}
 
 	return str;
-}
-
-enum ClownAnimation {
-	kClownAnimationStand = 0,
-	kClownAnimationCheer = 1,
-	kClownAnimationCry   = 2
-};
-
-const PreGob::AnimProperties OnceUpon::kClownAnimations[] = {
-	{ 1, 0, ANIObject::kModeContinuous, true, false, false, 0, 0},
-	{ 0, 0, ANIObject::kModeOnce      , true, false, false, 0, 0},
-	{ 6, 0, ANIObject::kModeOnce      , true, false, false, 0, 0}
-};
-
-enum CopyProtectionState {
-	kCPStateSetup,     // Set up the screen
-	kCPStateWaitUser,  // Waiting for the user to pick a shape
-	kCPStateWaitClown, // Waiting for the clown animation to finish
-	kCPStateFinish     // Finishing
-};
-
-bool OnceUpon::doCopyProtection(const uint8 colors[7], const uint8 shapes[7 * 20], const uint8 obfuscate[4]) {
-	fadeOut();
-	setPalette(kCopyProtectionPalette, kPaletteSize);
-
-	// Load the copy protection sprites
-	Surface sprites[2] = {Surface(320, 200, 1), Surface(320, 200, 1)};
-
-	_vm->_video->drawPackedSprite("grille1.cmp", sprites[0]);
-	_vm->_video->drawPackedSprite("grille2.cmp", sprites[1]);
-
-	// Load the clown animation
-	ANIFile ani  (_vm, "grille.ani", 320);
-	ANIList anims;
-
-	loadAnims(anims, ani, 1, &kClownAnimations[kClownAnimationStand]);
-
-	// Set the copy protection cursor
-	setCursor(sprites[1], 5, 110, 20, 134, 3, 0);
-
-	// We start with 2 tries left, not having a correct answer and the copy protection not set up yet
-	CopyProtectionState state = kCPStateSetup;
-
-	uint8 triesLeft   =  2;
-	int8  animalShape = -1;
-	bool  hasCorrect  = false;
-
-	while (!_vm->shouldQuit() && (state != kCPStateFinish)) {
-		clearAnim(anims);
-
-		// Set up the screen
-		if (state == kCPStateSetup) {
-			animalShape = cpSetup(colors, shapes, obfuscate, sprites);
-
-			setAnim(*anims[0], kClownAnimations[kClownAnimationStand]);
-			state = kCPStateWaitUser;
-		}
-
-		drawAnim(anims);
-
-		// If we're waiting for the clown and he finished, evaluate if we're finished
-		if (!anims[0]->isVisible() && (state == kCPStateWaitClown))
-			state = (hasCorrect || (--triesLeft == 0)) ? kCPStateFinish : kCPStateSetup;
-
-		showCursor();
-		fadeIn();
-
-		endFrame(true);
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		checkInput(mouseX, mouseY, mouseButtons);
-
-		if (state == kCPStateWaitUser) {
-			// Look if we clicked a shaped and got it right
-
-			int8 guessedShape = -1;
-			if (mouseButtons == kMouseButtonsLeft)
-				guessedShape = cpFindShape(mouseX, mouseY);
-
-			if (guessedShape >= 0) {
-				hasCorrect  = guessedShape == animalShape;
-				animalShape = -1;
-
-				setAnim(*anims[0], kClownAnimations[hasCorrect ? kClownAnimationCheer : kClownAnimationCry]);
-				state = kCPStateWaitClown;
-			}
-		}
-	}
-
-	freeAnims(anims);
-
-	fadeOut();
-	hideCursor();
-	clearScreen();
-
-	// Display the "You are wrong" screen
-	if (!hasCorrect)
-		cpWrong();
-
-	return hasCorrect;
-}
-
-int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const uint8 obfuscate[4],
-					   const Surface sprites[2]) {
-
-	fadeOut();
-	hideCursor();
-
-	// Get a random animal and animal color
-	int8 animalColor = _vm->_util->getRandom(7);
-	while ((colors[animalColor] == 1) || (colors[animalColor] == 7) || (colors[animalColor] == 11))
-		animalColor = _vm->_util->getRandom(7);
-
-	int8 animal = _vm->_util->getRandom(20);
-
-	int8 animalShape = shapes[animalColor * 20 + animal];
-	if (animal < 4)
-		animal = obfuscate[animal];
-
-	// Get the position of the animal sprite
-	int16 animalLeft = (animal % 4) * 80;
-	int16 animalTop  = (animal / 4) * 50;
-
-	uint8 sprite = 0;
-	if (animalTop >= 200) {
-		animalTop -= 200;
-		sprite = 1;
-	}
-
-	int16 animalRight  = animalLeft + 80 - 1;
-	int16 animalBottom = animalTop  + 50 - 1;
-
-	// Fill with the animal color
-	_vm->_draw->_backSurface->fill(colors[animalColor]);
-
-	// Print the help line strings
-	for (uint i = 0; i < kCopyProtectionHelpStringCount; i++) {
-		const char * const helpString = kCopyProtectionHelpStrings[_vm->_global->_language][i];
-
-		const int x = 160 - (strlen(helpString) * _plettre->getCharWidth()) / 2;
-		const int y = i * 10 + 5;
-
-		_plettre->drawString(helpString, x, y, 8, 0, true, *_vm->_draw->_backSurface);
-	}
-
-	// White rectangle with black border
-	_vm->_draw->_backSurface->fillRect( 93, 43, 226, 134, 15);
-	_vm->_draw->_backSurface->drawRect( 92, 42, 227, 135,  0);
-
-	// Draw the animal in the animal color
-	_vm->_draw->_backSurface->fillRect(120, 63, 199, 112, colors[animalColor]);
-	_vm->_draw->_backSurface->blit(sprites[sprite], animalLeft, animalTop, animalRight, animalBottom, 120, 63, 0);
-
-	// Draw the shapes
-	for (uint i = 0; i < kCopyProtectionShapeCount; i++) {
-		const int16 * const coords = kCopyProtectionShapeCoords[i];
-
-		_vm->_draw->_backSurface->blit(sprites[1], coords[0], coords[1], coords[2], coords[3], coords[4], coords[5], 0);
-	}
-
-	_vm->_draw->forceBlit();
-
-	return animalShape;
-}
-
-int8 OnceUpon::cpFindShape(int16 x, int16 y) const {
-	// Look through all shapes and check if the coordinates are inside one of them
-	for (uint i = 0; i < kCopyProtectionShapeCount; i++) {
-		const int16 * const coords = kCopyProtectionShapeCoords[i];
-
-		const int16 left   = coords[4];
-		const int16 top    = coords[5];
-		const int16 right  = coords[4] + (coords[2] - coords[0] + 1) - 1;
-		const int16 bottom = coords[5] + (coords[3] - coords[1] + 1) - 1;
-
-		if ((x >= left) && (x <= right) && (y >= top) && (y <= bottom))
-			return i;
-	}
-
-	return -1;
-}
-
-void OnceUpon::cpWrong() {
-	// Display the "You are wrong" string, centered
-
-	const char * const wrongString = kCopyProtectionWrongStrings[_vm->_global->_language];
-	const int          wrongX      = 160 - (strlen(wrongString) * _plettre->getCharWidth()) / 2;
-
-	_vm->_draw->_backSurface->clear();
-	_plettre->drawString(wrongString, wrongX, 100, 15, 0, true, *_vm->_draw->_backSurface);
-
-	_vm->_draw->forceBlit();
-
-	fadeIn();
-
-	waitInput();
-
-	fadeOut();
-	clearScreen();
-}
-
-void OnceUpon::showIntro() {
-	// Show all intro parts
-
-	// "Loading"
-	showWait(10);
-	if (_vm->shouldQuit())
-		return;
-
-	// Quote about fairy tales
-	showQuote();
-	if (_vm->shouldQuit())
-		return;
-
-	// Once Upon A Time title
-	showTitle();
-	if (_vm->shouldQuit())
-		return;
-
-	// Game title screen
-	showChapter(0);
-	if (_vm->shouldQuit())
-		return;
-
-	// "Loading"
-	showWait(17);
 }
 
 void OnceUpon::showWait(uint palette) {
@@ -638,67 +325,6 @@ void OnceUpon::showWait(uint palette) {
 	_vm->_draw->forceBlit();
 
 	fadeIn();
-}
-
-void OnceUpon::showQuote() {
-	// Show the quote about fairytales
-
-	fadeOut();
-	clearScreen();
-	setGamePalette(11);
-
-	static const Font *fonts[3] = { _plettre, _glettre, _plettre };
-
-	TXTFile *quote = loadTXT(getLocFile("gene.tx"), TXTFile::kFormatStringPositionColorFont);
-	quote->draw(*_vm->_draw->_backSurface, fonts, ARRAYSIZE(fonts));
-	delete quote;
-
-	_vm->_draw->forceBlit();
-
-	fadeIn();
-
-	waitInput();
-
-	fadeOut();
-}
-
-const PreGob::AnimProperties OnceUpon::kTitleAnimation = {
-	8, 0, ANIObject::kModeContinuous, true, false, false, 0, 0
-};
-
-void OnceUpon::showTitle() {
-	fadeOut();
-	setGamePalette(10);
-
-	Title title(_vm);
-	title.play();
-}
-
-void OnceUpon::showChapter(int chapter) {
-	// Display the intro text to a chapter
-
-	fadeOut();
-	clearScreen();
-	setGamePalette(11);
-
-	// Parchment background
-	_vm->_video->drawPackedSprite("parch.cmp", *_vm->_draw->_backSurface);
-
-	static const Font *fonts[3] = { _plettre, _glettre, _plettre };
-
-	const Common::String chapterFile = getLocFile(Common::String::format("gene%d.tx", chapter));
-
-	TXTFile *gameTitle = loadTXT(chapterFile, TXTFile::kFormatStringPositionColorFont);
-	gameTitle->draw(*_vm->_draw->_backSurface, fonts, ARRAYSIZE(fonts));
-	delete gameTitle;
-
-	_vm->_draw->forceBlit();
-
-	fadeIn();
-
-	waitInput();
-
-	fadeOut();
 }
 
 void OnceUpon::showByeBye() {
@@ -717,508 +343,24 @@ void OnceUpon::showByeBye() {
 	fadeOut();
 }
 
-void OnceUpon::doStartMenu(const MenuButton *animalsButton, uint animalCount,
-						   const MenuButton *animalButtons, const char * const *animalNames) {
-	clearScreen();
-
-	// Wait until we clicked on of the difficulty buttons and are ready to start playing
-	while (!_vm->shouldQuit()) {
-		MenuAction action = handleStartMenu(animalsButton);
-		if (action == kMenuActionPlay)
-			break;
-
-		// If we pressed the "listen to animal names" button, handle that screen
-		if (action == kMenuActionAnimals)
-			handleAnimalNames(animalCount, animalButtons, animalNames);
-	}
-}
-
-OnceUpon::MenuAction OnceUpon::handleStartMenu(const MenuButton *animalsButton) {
-	ScreenBackup screenBackup;
-	backupScreen(screenBackup, true);
-
-	fadeOut();
-	setGamePalette(17);
-	drawStartMenu(animalsButton);
-	showCursor();
-	fadeIn();
-
-	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
-		endFrame(true);
-
-		// Check user input
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		int16 key = checkInput(mouseX, mouseY, mouseButtons);
-		if (key == kKeyEscape)
-			// ESC -> Quit
-			return kMenuActionQuit;
-
-		if (mouseButtons != kMouseButtonsLeft)
-			continue;
-
-		playSound(kSoundClick);
-
-		int diff = checkButton(kMainMenuDifficultyButton, ARRAYSIZE(kMainMenuDifficultyButton), mouseX, mouseY);
-		if (diff >= 0) {
-			_difficulty = (Difficulty)diff;
-			action      = kMenuActionPlay;
-
-			drawStartMenu(animalsButton);
-			_vm->_util->longDelay(1000);
-		}
-
-		if (animalsButton && (checkButton(animalsButton, 1, mouseX, mouseY) != -1))
-			action = kMenuActionAnimals;
-	}
-
-	fadeOut();
-	restoreScreen(screenBackup);
-
-	return action;
-}
-
-OnceUpon::MenuAction OnceUpon::handleMainMenu() {
-	ScreenBackup screenBackup;
-	backupScreen(screenBackup, true);
-
-	fadeOut();
-	setGamePalette(17);
-	drawMainMenu();
-	showCursor();
-	fadeIn();
-
-	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
-		endFrame(true);
-
-		// Check user input
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		int16 key = checkInput(mouseX, mouseY, mouseButtons);
-		if (key == kKeyEscape)
-			// ESC -> Quit
-			return kMenuActionQuit;
-
-		if (mouseButtons != kMouseButtonsLeft)
-			continue;
-
-		playSound(kSoundClick);
-
-		// If we clicked on a difficulty button, change the current difficulty level
-		int diff = checkButton(kMainMenuDifficultyButton, ARRAYSIZE(kMainMenuDifficultyButton), mouseX, mouseY);
-		if ((diff >= 0) && (diff != (int)_difficulty)) {
-			_difficulty = (Difficulty)diff;
-
-			drawMainMenu();
-		}
-
-		// If we clicked on a section button, restart the game from this section
-		int section = checkButton(kSectionButtons, ARRAYSIZE(kSectionButtons), mouseX, mouseY);
-		if ((section >= 0) && (section <= _section)) {
-			_section = section;
-			action   = kMenuActionRestart;
-		}
-	}
-
-	fadeOut();
-	restoreScreen(screenBackup);
-
-	return action;
-}
-
-OnceUpon::MenuAction OnceUpon::handleIngameMenu() {
-	ScreenBackup screenBackup;
-	backupScreen(screenBackup, true);
-
-	drawIngameMenu();
-	showCursor();
-
-	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
-		endFrame(true);
-
-		// Check user input
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		int16 key = checkInput(mouseX, mouseY, mouseButtons);
-		if ((key == kKeyEscape) || (mouseButtons == kMouseButtonsRight))
-			// ESC or right mouse button -> Dismiss the menu
-			action = kMenuActionPlay;
-
-		if (mouseButtons != kMouseButtonsLeft)
-			continue;
-
-		int button = checkButton(kIngameButtons, ARRAYSIZE(kIngameButtons), mouseX, mouseY);
-		if (button == 0)
-			action = kMenuActionQuit;
-		else if (button == 1)
-			action = kMenuActionMainMenu;
-		else if (button == 2)
-			action = kMenuActionPlay;
-
-	}
-
-	clearIngameMenu(*screenBackup.screen);
-	restoreScreen(screenBackup);
-
-	return action;
-}
-
-void OnceUpon::drawStartMenu(const MenuButton *animalsButton) {
-	// Draw the background
-	_vm->_video->drawPackedSprite("menu2.cmp", *_vm->_draw->_backSurface);
-
-	// Draw the "Listen to animal names" button
-	if (animalsButton) {
-		Surface elements(320, 38, 1);
-		_vm->_video->drawPackedSprite("elemenu.cmp", elements);
-		_vm->_draw->_backSurface->fillRect(animalsButton->left , animalsButton->top,
-		                                   animalsButton->right, animalsButton->bottom, 0);
-		drawButton(*_vm->_draw->_backSurface, elements, *animalsButton);
-	}
-
-	// Highlight the current difficulty
-	drawMenuDifficulty();
-
-	_vm->_draw->forceBlit();
-}
-
-void OnceUpon::drawMainMenu() {
-	// Draw the background
-	_vm->_video->drawPackedSprite("menu.cmp", *_vm->_draw->_backSurface);
-
-	// Highlight the current difficulty
-	drawMenuDifficulty();
-
-	// Draw the section buttons
-	Surface elements(320, 200, 1);
-	_vm->_video->drawPackedSprite("elemenu.cmp", elements);
-
-	for (uint i = 0; i < ARRAYSIZE(kSectionButtons); i++) {
-		const MenuButton &button = kSectionButtons[i];
-
-		if (!button.needDraw)
-			continue;
-
-		if (_section >= (int)button.id)
-			drawButton(*_vm->_draw->_backSurface, elements, button);
-	}
-
-	_vm->_draw->forceBlit();
-}
-
-void OnceUpon::drawIngameMenu() {
-	Surface menu(320, 34, 1);
-	_vm->_video->drawPackedSprite("icon.cmp", menu);
-
-	for (uint i = 0; i < ARRAYSIZE(kIngameButtons); i++) {
-		const MenuButton &button = kIngameButtons[i];
-
-		drawLineByLine(menu, button.srcLeft, button.srcTop, button.srcRight, button.srcBottom,
-		               button.dstX, button.dstY);
-	}
-
-	_vm->_draw->forceBlit();
-	_vm->_video->retrace();
-}
-
-void OnceUpon::drawMenuDifficulty() {
-	if (_difficulty == kDifficultyCount)
+void OnceUpon::run() {
+	init();
+	const bool correct = doCopyProtection();
+	if (_vm->shouldQuit() || !correct)
 		return;
-
-	TXTFile *difficulties = loadTXT(getLocFile("diffic.tx"), TXTFile::kFormatStringPositionColor);
-
-	// Draw the difficulty name
-	difficulties->draw((uint) _difficulty, *_vm->_draw->_backSurface, &_plettre, 1);
-
-	// Draw a border around the current difficulty
-	// The native active area is inset from the difficulty's selection frame.
-	MenuButton border = kMainMenuDifficultyButton[_difficulty];
-	border.left -= 3;
-	border.top -= 3;
-	border.right += 3;
-	border.bottom += 3;
-	drawButtonBorder(border, difficulties->getLines()[_difficulty].color);
-
-	delete difficulties;
+	runStory();
 }
 
-void OnceUpon::clearIngameMenu(const Surface &background) {
-	if (_vm->shouldQuit())
-		return;
-
-	drawLineByLine(background, 80, 76, 240, 123, 80, 76);
-}
-
-OnceUpon::MenuAction OnceUpon::doIngameMenu() {
-	// Show the ingame menu
-	MenuAction action = handleIngameMenu();
-
-	if ((action == kMenuActionQuit) || _vm->shouldQuit()) {
-
-		// User pressed the quit button, or quit ScummVM
-		_quit  = true;
-		action = kMenuActionQuit;
-
-	} else if (action == kMenuActionPlay) {
-
-		// User pressed the return to game button
-		action = kMenuActionPlay;
-
-	} else if (action == kMenuActionMainMenu) {
-
-		// User pressed the return to main menu button
-		action = handleMainMenu();
+int16 OnceUpon::checkInput(int16 &x, int16 &y, MouseButtons &buttons) {
+	const int16 key = PreGob::checkInput(x, y, buttons);
+	if (!_activations.empty()) {
+		const Activation &click = _activations.front();
+		x = click.x;
+		y = click.y;
+		buttons = click.buttons;
+		_activations.pop_front();
 	}
-
-	return action;
-}
-
-OnceUpon::MenuAction OnceUpon::doIngameMenu(int16 &key, MouseButtons &mouseButtons) {
-	if ((key != kKeyEscape) && (mouseButtons != kMouseButtonsRight))
-		return kMenuActionNone;
-
-	key = 0;
-	mouseButtons = kMouseButtonsNone;
-
-	MenuAction action = doIngameMenu();
-	if (action == kMenuActionPlay)
-		action = kMenuActionNone;
-
-	return action;
-}
-
-int OnceUpon::checkButton(const MenuButton *buttons, uint count, int16 x, int16 y, int failValue) const {
-	// Look through all buttons, and return the ID of the button we're in
-
-	for (uint i = 0; i < count; i++) {
-		const MenuButton &button = buttons[i];
-
-		if (x >= button.left && x <= button.right && y >= button.top && y <= button.bottom)
-			return (int)button.id;
-	}
-
-	// We're in none of these buttons, return the fail value
-	return failValue;
-}
-
-void OnceUpon::drawButton(Surface &dest, const Surface &src, const MenuButton &button, int transp) const {
-	dest.blit(src, button.srcLeft, button.srcTop, button.srcRight, button.srcBottom, button.dstX, button.dstY, transp);
-}
-
-void OnceUpon::drawButtons(Surface &dest, const Surface &src, const MenuButton *buttons, uint count, int transp) const {
-	for (uint i = 0; i < count; i++) {
-		const MenuButton &button = buttons[i];
-
-		if (!button.needDraw)
-			continue;
-
-		drawButton(dest, src, button, transp);
-	}
-}
-
-void OnceUpon::drawButtonBorder(const MenuButton &button, uint8 color) {
-	_vm->_draw->_backSurface->drawRect(button.left, button.top, button.right, button.bottom, color);
-	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, button.left, button.top, button.right, button.bottom);
-}
-
-enum AnimalNamesState {
-	kANStateChoose, // We're in the animal chooser
-	kANStateNames,  // We're in the language chooser
-	kANStateFinish  // We're finished
-};
-
-void OnceUpon::handleAnimalNames(uint count, const MenuButton *buttons, const char * const *names) {
-	fadeOut();
-	clearScreen();
-	setGamePalette(19);
-
-	bool cursorVisible = isCursorVisible();
-
-	// Set the cursor
-	addCursor();
-	setGameCursor();
-
-	anSetupChooser();
-
-	int8 _animal = -1;
-
-	AnimalNamesState state = kANStateChoose;
-	while (!_vm->shouldQuit() && (state != kANStateFinish)) {
-		showCursor();
-		fadeIn();
-
-		endFrame(true);
-
-		// Check user input
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		checkInput(mouseX, mouseY, mouseButtons);
-
-		// If we moused over an animal button, draw a border around it
-		int animal = checkButton(buttons, count, mouseX, mouseY);
-		if ((state == kANStateChoose) && (animal != _animal)) {
-			// Erase the old border
-			if (_animal >= 0)
-				drawButtonBorder(buttons[_animal], 15);
-
-			_animal = animal;
-
-			// Draw the new border
-			if (_animal >= 0)
-				drawButtonBorder(buttons[_animal], 10);
-		}
-
-		if (mouseButtons != kMouseButtonsLeft)
-			continue;
-
-		playSound(kSoundClick);
-
-		// We clicked on a language button, play the animal name
-		int language = checkButton(kLanguageButtons, ARRAYSIZE(kLanguageButtons), mouseX, mouseY);
-		if ((state == kANStateNames) && (language >= 0))
-			anPlayAnimalName(names[_animal], language);
-
-		// We clicked on an animal
-		if ((state == kANStateChoose) && (_animal >= 0)) {
-			anSetupNames(buttons[_animal]);
-
-			state = kANStateNames;
-		}
-
-		// If we clicked on the back button, go back
-		if (checkButton(&kAnimalNamesBack, 1, mouseX, mouseY) != -1) {
-			if        (state == kANStateNames) {
-				anSetupChooser();
-
-				state = kANStateChoose;
-			} else if (state == kANStateChoose)
-				state = kANStateFinish;
-		}
-	}
-
-	fadeOut();
-
-	// Restore the cursor
-	if (!cursorVisible)
-		hideCursor();
-	removeCursor();
-}
-
-void OnceUpon::anSetupChooser() {
-	fadeOut();
-
-	_vm->_video->drawPackedSprite("dico.cmp", *_vm->_draw->_backSurface);
-
-	// Draw the back button
-	Surface menu(320, 34, 1);
-	_vm->_video->drawPackedSprite("icon.cmp", menu);
-	drawButton(*_vm->_draw->_backSurface, menu, kAnimalNamesBack);
-
-	// "Choose an animal"
-	TXTFile *choose = loadTXT(getLocFile("choisi.tx"), TXTFile::kFormatStringPosition);
-	choose->draw(*_vm->_draw->_backSurface, &_plettre, 1, 14);
-	delete choose;
-
-	_vm->_draw->forceBlit();
-}
-
-void OnceUpon::anSetupNames(const MenuButton &animal) {
-	fadeOut();
-
-	Surface background(320, 200, 1);
-
-	_vm->_video->drawPackedSprite("dico.cmp", background);
-
-	// Draw the background and clear what we don't need
-	_vm->_draw->_backSurface->blit(background);
-	_vm->_draw->_backSurface->fillRect(19, 19, 302, 186, 15);
-
-	// Draw the back button
-	Surface menu(320, 34, 1);
-	_vm->_video->drawPackedSprite("icon.cmp", menu);
-	drawButton(*_vm->_draw->_backSurface, menu, kAnimalNamesBack);
-
-	// Draw the animal
-	drawButton(*_vm->_draw->_backSurface, background, animal);
-
-	// Draw the language buttons
-	Surface elements(320, 200, 1);
-	_vm->_video->drawPackedSprite("elemenu.cmp", elements);
-	drawButtons(*_vm->_draw->_backSurface, elements, kLanguageButtons, ARRAYSIZE(kLanguageButtons));
-
-	// Draw the language names
-	_plettre->drawString("Fran\207ais",  43,  70, 10, 15, true, *_vm->_draw->_backSurface);
-	_plettre->drawString("Deutsch"    , 136,  70, 10, 15, true, *_vm->_draw->_backSurface);
-	_plettre->drawString("English"    , 238,  70, 10, 15, true, *_vm->_draw->_backSurface);
-	_plettre->drawString("Italiano"   ,  43, 128, 10, 15, true, *_vm->_draw->_backSurface);
-	_plettre->drawString("Espa\244ol" , 136, 128, 10, 15, true, *_vm->_draw->_backSurface);
-	_plettre->drawString("English"    , 238, 128, 10, 15, true, *_vm->_draw->_backSurface);
-
-	_vm->_draw->forceBlit();
-}
-
-void OnceUpon::anPlayAnimalName(const Common::String &animal, uint language) {
-	// Sound file to play
-	Common::String soundFile = animal + "_" + kLanguageSuffixLong[language] + ".snd";
-
-	// Get the name of the animal
-	TXTFile *names = loadTXT(animal + ".anm", TXTFile::kFormatString);
-	Common::String name = names->getLines()[language].text;
-	delete names;
-
-	// It should be centered on the screen
-	const int nameX = 160 - (name.size() * _plettre->getCharWidth()) / 2;
-
-	// Backup the screen surface
-	Surface backup(162, 23, 1);
-	backup.blit(*_vm->_draw->_backSurface, 78, 123, 239, 145, 0, 0);
-
-	// Draw the name border
-	Surface nameBorder(162, 23, 1);
-	_vm->_video->drawPackedSprite("mot.cmp", nameBorder);
-	_vm->_draw->_backSurface->blit(nameBorder, 0, 0, 161, 22, 78, 123);
-
-	// Print the animal name
-	_plettre->drawString(name, nameX, 129, 10, 0, true, *_vm->_draw->_backSurface);
-	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 78, 123, 239, 145);
-
-	playSoundFile(soundFile);
-
-	// Restore the screen
-	_vm->_draw->_backSurface->blit(backup, 0, 0, 161, 22, 78, 123);
-	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 78, 123, 239, 145);
-}
-
-void OnceUpon::playGame() {
-	while (!_vm->shouldQuit() && !_quit) {
-		// Play a section and advance to the next section if we finished it
-		if (playSection())
-			_section = MIN(_section + 1, kSectionCount - 1);
-	}
-
-	// If we quit through the game and not through ScummVM, show the "Bye Bye" screen
-	if (!_vm->shouldQuit())
-		showByeBye();
-}
-
-bool OnceUpon::playSection() {
-	if ((_section < 0) || (_section >= ARRAYSIZE(kSectionFuncs))) {
-		_quit = true;
-		return false;
-	}
-
-	return (this->*kSectionFuncs[_section])();
+	return key;
 }
 
 const PreGob::AnimProperties OnceUpon::kSectionStorkAnimations[] = {
@@ -1286,7 +428,7 @@ bool OnceUpon::sectionStork() {
 	while (!_vm->shouldQuit() && (state != kStorkStateFinish)) {
 		// Play the stork sound
 		if (--storkSoundWait == 0)
-			playSound(kSoundStork);
+			playSound(kSoundCourier);
 		if (storkSoundWait <= 0)
 			storkSoundWait = 50 - _vm->_util->getRandom(30);
 
@@ -1316,7 +458,7 @@ bool OnceUpon::sectionStork() {
 			int house = checkButton(param.houses, param.houseCount, mouseX, mouseY);
 			if ((state == kStorkStateWaitUser) && (house >= 0)) {
 
-				_house = house;
+				_progress.house = house;
 
 				stork->dropBundle(param.drops[house]);
 				state = kStorkStateWaitBundle;
@@ -1338,7 +480,7 @@ bool OnceUpon::sectionStork() {
 		showCursor();
 		fadeIn();
 
-		endFrame(true);
+		PreGob::endFrame(true);
 	}
 
 	freeAnims(anims);
@@ -1419,7 +561,7 @@ void OnceUpon::charGenSetup(uint stage) {
 
 	GCTFile *text = loadGCT(getLocFile("choix.gc"));
 	text->setArea(17, 18, 303, 41);
-	text->setText(9, _name);
+	text->setText(9, _progress.name);
 
 	// Background
 	_vm->_video->drawPackedSprite("cadre.cmp", *_vm->_draw->_backSurface);
@@ -1429,20 +571,20 @@ void OnceUpon::charGenSetup(uint stage) {
 	_vm->_draw->_backSurface->blit(choix, 0, 38, 159, 121, 140, 54);
 
 	// Recolor the paper doll parts
-	if (_colorHair != 0xFF)
-		elchoix.recolor(0x0C, _colorHair);
+	if (_progress.hair != 0xFF)
+		elchoix.recolor(0x0C, _progress.hair);
 
-	if (_colorJacket != 0xFF)
-		paperDoll.recolor(0x0A, _colorJacket);
+	if (_progress.jacket != 0xFF)
+		paperDoll.recolor(0x0A, _progress.jacket);
 
-	if (_colorTrousers != 0xFF)
-		paperDoll.recolor(0x09, _colorTrousers);
+	if (_progress.trousers != 0xFF)
+		paperDoll.recolor(0x09, _progress.trousers);
 
 	_vm->_draw->_backSurface->blit(paperDoll, 32, 51);
 
 	// Paper doll head
-	if (_head != 0xFF)
-		drawButton(*_vm->_draw->_backSurface, elchoix, kCharGenHeads[_head], 0);
+	if (_progress.head != 0xFF)
+		drawButton(*_vm->_draw->_backSurface, elchoix, kCharGenHeads[_progress.head], 0);
 
 	if (stage == kCharGenStateHead) {
 		// Head buttons
@@ -1537,9 +679,9 @@ void OnceUpon::charGenDrawName() {
 	const int16 nameY = 151 + ((166 - 151 + 1 -       _plettre->getCharHeight())  / 2);
 	const int16 nameX = 147 + ((243 - 147 + 1 - (15 * _plettre->getCharWidth ())) / 2);
 
-	_plettre->drawString(_name, nameX, nameY, 10, 0, true, *_vm->_draw->_backSurface);
+	_plettre->drawString(_progress.name, nameX, nameY, 10, 0, true, *_vm->_draw->_backSurface);
 
-	const int16 cursorLeft   = nameX + _name.size() * _plettre->getCharWidth();
+	const int16 cursorLeft   = nameX + _progress.name.size() * _plettre->getCharWidth();
 	const int16 cursorTop    = nameY;
 	const int16 cursorRight  = cursorLeft + _plettre->getCharWidth() - 1;
 	const int16 cursorBottom = cursorTop + _plettre->getCharHeight() - 1;
@@ -1556,12 +698,12 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 
 	showWait(1);
 
-	_name.clear();
+	_progress.name.clear();
 
-	_head          = 0xFF;
-	_colorHair     = 0xFF;
-	_colorJacket   = 0xFF;
-	_colorTrousers = 0xFF;
+	_progress.head          = 0xFF;
+	_progress.hair     = 0xFF;
+	_progress.jacket   = 0xFF;
+	_progress.trousers = 0xFF;
 
 	CharGenState state = kCharGenStateHead;
 	charGenSetup(state);
@@ -1626,15 +768,15 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 		}
 
 		if (state == kCharGenStateName) {
-			if (enterString(_name, key, 14, *_plettre)) {
+			if (enterString(_progress.name, key, 14, *_plettre)) {
 				_vm->_draw->_backSurface->fillRect(147, 151, 243, 166, 1);
 
 				const int16 nameY = 151 + ((166 - 151 + 1 -       _plettre->getCharHeight())  / 2);
 				const int16 nameX = 147 + ((243 - 147 + 1 - (15 * _plettre->getCharWidth ())) / 2);
 
-				_plettre->drawString(_name, nameX, nameY, 10, 0, true, *_vm->_draw->_backSurface);
+				_plettre->drawString(_progress.name, nameX, nameY, 10, 0, true, *_vm->_draw->_backSurface);
 
-				const int16 cursorLeft   = nameX + _name.size() * _plettre->getCharWidth();
+				const int16 cursorLeft   = nameX + _progress.name.size() * _plettre->getCharWidth();
 				const int16 cursorTop    = nameY;
 				const int16 cursorRight  = cursorLeft + _plettre->getCharWidth() - 1;
 				const int16 cursorBottom = cursorTop + _plettre->getCharHeight() - 1;
@@ -1644,9 +786,9 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 				_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 147, 151, 243, 166);
 			}
 
-			if ((key == kKeyReturn) && !_name.empty()) {
-				_name.trim();
-				_name.setChar(Util::toCP850Upper(_name[0]), 0);
+			if ((key == kKeyReturn) && !_progress.name.empty()) {
+				_progress.name.trim();
+				_progress.name.setChar(Util::toCP850Upper(_progress.name[0]), 0);
 
 				state = kCharGenStateSure;
 				charGenSetup(state);
@@ -1660,9 +802,9 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 
 			int trousers = checkButton(kCharGenTrousersButtons, ARRAYSIZE(kCharGenTrousersButtons), mouseX, mouseY);
 			if ((state == kCharGenStateTrousers) && (trousers >= 0)) {
-				_colorTrousers = trousers;
+				_progress.trousers = trousers;
 
-				ani.recolor(0x09, _colorTrousers);
+				ani.recolor(0x09, _progress.trousers);
 
 				state = kCharGenStateName;
 				charGenSetup(state);
@@ -1671,9 +813,9 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 
 			int jacket = checkButton(kCharGenJacketButtons, ARRAYSIZE(kCharGenJacketButtons), mouseX, mouseY);
 			if ((state == kCharGenStateJacket) && (jacket >= 0)) {
-				_colorJacket = jacket;
+				_progress.jacket = jacket;
 
-				ani.recolor(0x0A, _colorJacket);
+				ani.recolor(0x0A, _progress.jacket);
 
 				state = kCharGenStateTrousers;
 				charGenSetup(state);
@@ -1682,9 +824,9 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 
 			int hair = checkButton(kCharGenHairButtons, ARRAYSIZE(kCharGenHairButtons), mouseX, mouseY);
 			if ((state == kCharGenStateHair) && (hair >= 0)) {
-				_colorHair = hair;
+				_progress.hair = hair;
 
-				ani.recolor(0x0C, _colorHair);
+				ani.recolor(0x0C, _progress.hair);
 
 				state = kCharGenStateJacket;
 				charGenSetup(state);
@@ -1693,7 +835,7 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 
 			int head = checkButton(kCharGenHeadButtons, ARRAYSIZE(kCharGenHeadButtons), mouseX, mouseY);
 			if ((state == kCharGenStateHead) && (head >= 0)) {
-				_head = head;
+				_progress.head = head;
 
 				state = kCharGenStateHair;
 				charGenSetup(state);
@@ -1715,7 +857,7 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 		showCursor();
 		fadeIn();
 
-		endFrame(true);
+		PreGob::endFrame(true);
 	}
 
 	fadeOut();
@@ -1729,28 +871,18 @@ OnceUpon::CharGenAction OnceUpon::characterGenerator() {
 	return action;
 }
 
-bool OnceUpon::sectionChapter1() {
-	showChapter(1);
-	return true;
-}
-
 bool OnceUpon::sectionParents() {
 	fadeOut();
 	setGamePalette(14);
 	clearScreen();
 
-	const Common::String seq = ((_house == 1) || (_house == 2)) ? "parents.seq" : "parents2.seq";
+	const Common::String seq = ((_progress.house == 1) || (_progress.house == 2)) ? "parents.seq" : "parents2.seq";
 	const Common::String gct = getLocFile("mefait.gc");
 
-	Parents parents(_vm, seq, gct, _name, _house, *_plettre, kGamePalettes[14], kGamePalettes[13], kPaletteSize);
+	Parents parents(_vm, seq, gct, _progress.name, _progress.house, *_plettre, _palette.gamePalette(14), _palette.gamePalette(13), kPaletteSize);
 	parents.play();
 
 	warning("OnceUpon::sectionParents(): TODO: Item search");
-	return true;
-}
-
-bool OnceUpon::sectionChapter2() {
-	showChapter(2);
 	return true;
 }
 
@@ -1759,38 +891,8 @@ bool OnceUpon::sectionForest0() {
 	return true;
 }
 
-bool OnceUpon::sectionChapter3() {
-	showChapter(3);
-	return true;
-}
-
-bool OnceUpon::sectionEvilCastle() {
-	warning("OnceUpon::sectionEvilCastle(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionChapter4() {
-	showChapter(4);
-	return true;
-}
-
 bool OnceUpon::sectionForest1() {
 	warning("OnceUpon::sectionForest1(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionChapter5() {
-	showChapter(5);
-	return true;
-}
-
-bool OnceUpon::sectionBossFight() {
-	warning("OnceUpon::sectionBossFight(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionChapter6() {
-	showChapter(6);
 	return true;
 }
 
@@ -1799,91 +901,72 @@ bool OnceUpon::sectionForest2() {
 	return true;
 }
 
-bool OnceUpon::sectionChapter7() {
-	showChapter(7);
+bool OnceUpon::sectionEvilCastle() {
+	warning("OnceUpon::sectionEvilCastle(): TODO");
 	return true;
 }
 
-const PreGob::AnimProperties OnceUpon::kSectionEndAnimations[] = {
-	{ 0, 0, ANIObject::kModeContinuous, true, false, false, 0, 0},
-	{ 6, 0, ANIObject::kModeContinuous, true, false, false, 0, 0},
-	{ 9, 0, ANIObject::kModeContinuous, true, false, false, 0, 0},
-	{11, 0, ANIObject::kModeContinuous, true, false, false, 0, 0}
-};
+bool OnceUpon::sectionBossFight() {
+	warning("OnceUpon::sectionBossFight(): TODO");
+	return true;
+}
 
-bool OnceUpon::sectionEnd() {
-	fadeOut();
-	setGamePalette(9);
+void OnceUpon::drawScore(uint8 color) {
+	drawScore(*_vm->_draw->_backSurface, _progress.score, color);
+	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 119, 190, 185, 199);
+}
 
-	_vm->_video->drawPackedSprite("cadre.cmp", *_vm->_draw->_backSurface);
-
-	Surface endBackground(320, 200, 1);
-	_vm->_video->drawPackedSprite("fin.cmp", endBackground);
-
-	_vm->_draw->_backSurface->blit(endBackground, 0, 0, 288, 137, 16, 50);
-
-	GCTFile *endText = loadGCT(getLocFile("final.gc"));
-	endText->setArea(17, 18, 303, 41);
-	endText->setText(1, _name);
-
-	ANIFile ani(_vm, "fin.ani", 320);
-	ANIList anims;
-
-	loadAnims(anims, ani, ARRAYSIZE(kSectionEndAnimations), kSectionEndAnimations);
-	drawAnim(anims);
-
-	_vm->_draw->forceBlit();
-
-	uint32 textStartTime = 0;
-
-	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
-		// Check user input
-
-		int16 mouseX, mouseY;
-		MouseButtons mouseButtons;
-
-		int16 key = checkInput(mouseX, mouseY, mouseButtons);
-
-		action = doIngameMenu(key, mouseButtons);
-		if (action != kMenuActionNone)
-			break;
-
-		clearAnim(anims);
-
-		// Pressed a key or mouse button => Skip to next area-full of text
-		if ((mouseButtons == kMouseButtonsLeft) || (key != 0))
-			textStartTime = 0;
-
-		// Draw the next area-full of text
-		uint32 now = _clock.now();
-		if (!endText->finished() && ((textStartTime == 0) || (now >= (textStartTime + kGCTDelay)))) {
-			textStartTime = now;
-
-			int16 left, top, right, bottom;
-			if (endText->clear(*_vm->_draw->_backSurface, left, top, right, bottom))
-				_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
-
-			if (endText->draw(*_vm->_draw->_backSurface, 0, *_plettre, 10, left, top, right, bottom))
-				_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
-		}
-
-		drawAnim(anims);
-		fadeIn();
-
-		endFrame(true);
+void OnceUpon::drawScore(Surface &dest, int32 value, uint8 color) const {
+	Common::String score = Common::String::format("%ld", (long)value);
+	dest.fillRect(119, 190, 185, 197, 9);
+	int16 x = 153 - 4 * score.size();
+	// Baba Yaga's 12-pixel font extends past the screen. The native
+	// renderer clips its rows; drawString would reject the whole glyph.
+	for (uint i = 0; i < score.size(); ++i) {
+		_plettre->drawLetter(dest, score[i], x, 190, color, 0, true);
+		x += _plettre->getCharWidth(score[i]);
 	}
+}
 
-	freeAnims(anims);
-	delete endText;
+void OnceUpon::changeScore(int16 amount) {
+	const int32 delta = (amount / 100) * (_progress.difficulty + 1);
+	_progress.score += CLIP<int32>(delta, -_progress.score, 0x7fffffff - _progress.score);
+	drawScore(amount > 0 ? 12 : amount < 0 ? 14 : 10);
+	_vm->_draw->blitInvalidated();
+	_vm->_video->retrace();
+	if (amount != 0) {
+		_vm->_util->delay(100);
+		drawScore();
+		_vm->_draw->blitInvalidated();
+		_vm->_video->retrace();
+	}
+}
 
-	// Restart requested
-	if (action == kMenuActionRestart)
-		return false;
+Surface *OnceUpon::captureSceneTextBackground(const Surface &source) const {
+	Surface *background = new Surface(287, 24, 1);
+	background->blit(source, 17, 18, 303, 41, 0, 0);
+	return background;
+}
 
-	// Last scene. Even if we didn't explicitly request a quit, the game ends here
-	_quit = true;
-	return false;
+bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart) {
+	_vm->_draw->_backSurface->blit(background, 0, 0, 286, 23, 17, 18);
+	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 17, 18, 303, 41);
+	int16 left, top, right, bottom;
+	const bool drawn = text.draw(*_vm->_draw->_backSurface, item, *_plettre, 10, left, top, right, bottom, false);
+	if (drawn) {
+		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
+		if (!text.finished())
+			_page.prepare(ReadingPage::kReadingControls);
+		else if (_page.isReading())
+			_page.prepare(ReadingPage::kNoReading);
+	}
+	_vm->_draw->blitInvalidated();
+	if (_page.hasPrepared() && !_palette.holdingBlack())
+		publishPreparedPage();
+	else
+		_vm->_video->retrace();
+	captionStart = _clock.now();
+	return text.finished();
 }
 
 } // End of namespace OnceUpon

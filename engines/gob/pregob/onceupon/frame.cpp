@@ -28,15 +28,28 @@
 #include "common/system.h"
 #include "common/util.h"
 
+#include "gob/draw.h"
 #include "gob/gob.h"
 #include "gob/util.h"
 #include "gob/video.h"
 
+#include "gob/pregob/onceupon/input.h"
 #include "gob/pregob/onceupon/onceupon.h"
 
 namespace Gob {
 
 namespace OnceUpon {
+
+bool OnceUpon::endFrame() {
+	_vm->_draw->blitInvalidated();
+	publishPreparedPage();
+	const bool waited = waitFrame();
+	if (waited)
+		_vm->_util->processInput();
+	if (!waited)
+		return false;
+	return !_vm->shouldQuit();
+}
 
 void OnceUpon::pauseGameplay() {
 	const bool paused = _clock.paused();
@@ -75,6 +88,16 @@ bool OnceUpon::waitFrame() {
 			g_system->delayMillis(MAX<int32>(1, MIN<int32>(remaining, 10) / speed));
 		}
 		_vm->_util->processInput();
+		if (_actionCursorANI && !menu) {
+			int16 x = 0, y = 0;
+			_vm->_util->getMouseState(&x, &y, nullptr);
+			int16 boundedX = x, boundedY = y;
+			KeyboardInput::clampActionPointer(boundedX, boundedY);
+			if (x != boundedX || y != boundedY) {
+				_vm->_util->setMousePos(boundedX, boundedY);
+				_vm->_util->processInput();
+			}
+		}
 		_vm->_video->retrace();
 		current = menu ? g_system->getMillis() : _clock.now();
 		remaining = interval - (int32)(current - started);

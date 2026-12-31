@@ -284,8 +284,6 @@ void GCTFile::setArea(int16 left, int16 top, int16 right, int16 bottom) {
 	_areaBottom = bottom;
 
 	_hasArea = true;
-
-	resizeBuffer(width, height);
 }
 
 bool GCTFile::clear(Surface &dest, int16 &left, int16 &top, int16 &right, int16 &bottom) {
@@ -297,7 +295,7 @@ bool GCTFile::finished() const {
 }
 
 bool GCTFile::draw(Surface &dest, uint16 item, const Font &font, uint8 color,
-				   int16 &left, int16 &top, int16 &right, int16 &bottom) {
+				   int16 &left, int16 &top, int16 &right, int16 &bottom, bool saveBackground) {
 
 	if ((item >= _items.size()) || !_hasArea)
 		return false;
@@ -316,8 +314,10 @@ bool GCTFile::draw(Surface &dest, uint16 item, const Font &font, uint8 color,
 	if (lineCount == 0)
 		return false;
 
-	if (!hasSavedBackground())
+	if (saveBackground && !hasSavedBackground()) {
+		resizeBuffer(width, height);
 		saveScreen(dest, left, top, right, bottom);
+	}
 
 	if (item != _currentItem) {
 		_currentItem = item;

@@ -53,6 +53,7 @@ public:
 	virtual void run() = 0;
 	/** Retain the original mouse-down coordinates before held state changes. */
 	virtual void handleMouseDown(int16 x, int16 y, MouseButtons buttons) {}
+	virtual void handleFocusLost() {}
 	/** Duration is zero on entry and elapsed host milliseconds on resume. */
 	virtual void pauseChanged(bool paused, uint32 duration) {}
 	/** Return true to consume a key-down before it enters the shared buffer. */
