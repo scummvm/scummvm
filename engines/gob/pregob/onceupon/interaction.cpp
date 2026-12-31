@@ -109,7 +109,7 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 	input.confirmation = policy & kNameConfirmation ? _keyboard.confirmationKeys() : 0;
 	input.awaitingRelease = (policy & kWaitNameMouseRelease) && (input.buttons & kMouseButtonsLeft);
 	input.key = input.awaitingRelease ? 0 : _vm->_util->checkKey();
-	if (_page.isReading() || _page.menuRequested()) {
+	if (_page.blocksControls() || _page.menuRequested()) {
 		if (input.buttons == kMouseButtonsNone && input.keys == 0)
 			_freshInput = false;
 		readPagePresses(input.key);
@@ -165,7 +165,8 @@ void OnceUpon::readPagePresses(int16 key) {
 }
 
 void OnceUpon::openPreparedPage() {
-	readPagePresses();
+	if (_page.blocksControls() || _page.preparedBlocksControls())
+		readPagePresses();
 #ifdef USE_TTS
 	_narration.cancel();
 #endif
@@ -217,6 +218,15 @@ bool OnceUpon::handleKeyEvent(const Common::Event &event) {
 		if (event.type == Common::EVENT_KEYDOWN && event.kbdRepeat) {
 			return _menuInputActive || !_scene || !_scene->acceptsKeyRepeat(event.kbd);
 		}
+		if (event.type == Common::EVENT_KEYDOWN && _page.actionCaption() && !_paused && !_menuInputActive) {
+			const Common::KeyCode key = event.kbd.keycode;
+			const bool skip = _sceneKind == kSceneForest ?
+				(key == Common::KEYCODE_RETURN || key == Common::KEYCODE_KP_ENTER) : key == Common::KEYCODE_SPACE;
+			if (skip) {
+				_page.requestAdvance();
+				return true;
+			}
+		}
 		return false;
 	}
 	if (event.type == Common::EVENT_KEYUP) {
@@ -264,7 +274,8 @@ void OnceUpon::handleMouseDown(int16 x, int16 y, MouseButtons buttons) {
 		_menuIgnoredButtons = (MouseButtons)((uint32)_menuIgnoredButtons & (uint32)held);
 		if (_menuIgnoredButtons & buttons)
 			return;
-	} else if (_page.isReading()) {
+	} else if (_page.blocksControls() ||
+			(_page.actionCaption() && _sceneKind == kSceneForest && buttons == kMouseButtonsLeft)) {
 		if (!_paused)
 			_page.mouseDown(buttons);
 		return;

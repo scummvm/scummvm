@@ -246,7 +246,7 @@ void OnceUpon::fadeIn() {
 	if (newPage) {
 		openPreparedPage();
 		_vm->_util->processInput();
-		if (_page.isReading())
+		if (_page.blocksControls())
 			readPagePresses();
 	}
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 0, 0, 319, 199);
@@ -499,9 +499,27 @@ Surface *OnceUpon::captureSceneTextBackground(const Surface &source) const {
 	return background;
 }
 
-bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal) {
+void OnceUpon::clearSceneCaption(const Surface &background) {
 	_vm->_draw->_backSurface->blit(background, 0, 0, 286, 23, 17, 18);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 17, 18, 303, 41);
+}
+
+bool OnceUpon::keepActionCaption(const Surface &background, uint32 start) {
+	if (!_page.actionCaption())
+		return false;
+	if (_page.advanceRequested()) {
+		clearSceneCaption(background);
+		_page.finishReading();
+	}
+	// The originals let comments replace fight introductions and the
+	// Chapter 6 midpoint message immediately. Suppress comments during
+	// play until dismissal or a seven-second timeout. The timeout
+	// leaves the caption visible.
+	return !finishPage(_clock.now() - start >= 7000);
+}
+
+bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, ReadingPage::Mode lastPage) {
+	clearSceneCaption(background);
 	int16 left, top, right, bottom;
 	const bool drawn = text.draw(*_vm->_draw->_backSurface, item, *_plettre, 10, left, top, right, bottom, _page.captionText(), false);
 	_page.prepareCaption(drawn);
@@ -509,8 +527,8 @@ bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 it
 		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
 		if (!text.finished())
 			_page.prepare(ReadingPage::kReadingControls);
-		else if (terminal || _page.isReading())
-			_page.prepare(terminal ? ReadingPage::kReadingAny : ReadingPage::kNoReading);
+		else if (lastPage != ReadingPage::kNoReading || _page.isReading())
+			_page.prepare(lastPage);
 	}
 	_vm->_draw->blitInvalidated();
 	if (_page.hasPrepared() && !_palette.holdingBlack())
