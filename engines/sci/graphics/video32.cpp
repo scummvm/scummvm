@@ -1098,12 +1098,16 @@ void VMDPlayer::closeComposited() {
 		_bitmapId = NULL_REG;
 	}
 
-	if (!_planeIsOwned && _screenItem != nullptr) {
-		g_sci->_gfxFrameout->deleteScreenItem(*_screenItem);
-		_screenItem = nullptr;
-	} else if (_plane != nullptr) {
-		g_sci->_gfxFrameout->deletePlane(*_plane);
-		_plane = nullptr;
+	if (!_planeIsOwned) {
+		if (_screenItem != nullptr) {
+			g_sci->_gfxFrameout->deleteScreenItem(*_screenItem);
+			_screenItem = nullptr;
+		}
+	} else {
+		if (_plane != nullptr) {
+			g_sci->_gfxFrameout->deletePlane(*_plane);
+			_plane = nullptr;
+		}
 	}
 
 	if (!_leaveLastFrame && _leaveScreenBlack) {
