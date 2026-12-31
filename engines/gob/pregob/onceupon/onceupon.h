@@ -132,6 +132,7 @@ private:
 		kMenuActionPlay,
 		kMenuActionSave,
 		kMenuActionLoad,
+		kMenuActionSkipRoom,
 		kMenuActionRestart,
 		kMenuActionMainMenu,
 		kMenuActionQuit
