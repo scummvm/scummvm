@@ -240,6 +240,10 @@ public:
 		truncatedTest(22050, 11025, 2);
 	}
 
+	void test_truncated_interpolate() {
+		truncatedTest(33075, 22050, 2);
+	}
+
 	/**
 	 * A 1:1 conversion never groups, and must not hold anything back.
 	 */

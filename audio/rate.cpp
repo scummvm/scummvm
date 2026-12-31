@@ -382,12 +382,14 @@ int RateConverter_Impl<inStereo, outStereo, reverseStereo>::interpolateConvert(A
 		// Read enough input samples so that _outPosFrac < 0
 		while ((frac_t)FRAC_ONE_LOW <= _outPosFrac) {
 			// Check if we have to refill the buffer
-			if (_bufferSize == 0) {
+			if (_bufferSize < (inStereo ? 2 : 1)) {
 				_bufferPos = _buffer;
 				_bufferSize = input.readBuffer(_buffer, ARRAYSIZE(_buffer));
 
-				if (_bufferSize <= 0)
+				if (_bufferSize < (inStereo ? 2 : 1)) {
+					_bufferSize = 0;
 					return (outBuffer - outStart) / (outStereo ? 2 : 1);
+				}
 			}
 
 			_bufferSize -= (inStereo ? 2 : 1);
