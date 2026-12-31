@@ -83,10 +83,9 @@ bool TXTFile::draw(Surface &surface, int16 &left, int16 &top, int16 &right, int1
 	return true;
 }
 
-bool TXTFile::draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-				   const Font * const *fonts, uint fontCount, int color) {
+bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color) {
 
-	if (!getArea(line, left, top, right, bottom, fonts, fontCount))
+	if (line >= _lines.size() || _lines[line].font >= fontCount)
 		return false;
 
 	const Line &l = _lines[line];
@@ -100,12 +99,6 @@ bool TXTFile::draw(Surface &surface, const Font * const *fonts, uint fontCount, 
 	int16 left, top, right, bottom;
 
 	return draw(surface, left, top, right, bottom, fonts, fontCount, color);
-}
-
-bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color) {
-	int16 left, top, right, bottom;
-
-	return draw(line, surface, left, top, right, bottom, fonts, fontCount, color);
 }
 
 bool TXTFile::getArea(int16 &left, int16 &top, int16 &right, int16 &bottom,

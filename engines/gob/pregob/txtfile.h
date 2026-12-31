@@ -67,9 +67,7 @@ public:
 	bool draw(           Surface &surface, const Font * const *fonts, uint fontCount, int color = -1);
 	bool draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color = -1);
 
-	bool draw(           Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-	          const Font * const *fonts, uint fontCount, int color = -1);
-	bool draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
+	bool draw(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
 	          const Font * const *fonts, uint fontCount, int color = -1);
 
 private:
