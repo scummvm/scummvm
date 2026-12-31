@@ -35,11 +35,12 @@ import urllib.request
 import zipfile
 import struct
 from binascii import crc_hqx
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from enum import Enum
 from io import BytesIO, IOBase, StringIO
 from pathlib import Path
 from struct import pack, unpack
+from types import SimpleNamespace
 from typing import Any, Optional, Dict, List
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -1762,6 +1763,20 @@ def extract_volume_hfs(args: argparse.Namespace) -> None:
             extract_partition(args, vol)
 
 
+def get_record_time(record: Any) -> float:
+    """Modification time of a file or directory in ISO9660 or UDF"""
+    if hasattr(record, "mod_time"):  # UDF
+        date = record.mod_time
+        zone = 0 if date.tz == -2047 else date.tz  # not specified
+        fields = (date.year, date.month, date.day)
+    else:
+        date = record.date
+        zone = date.gmtoffset * 15
+        fields = (date.years_since_1900 + 1900, date.month, date.day_of_month)
+    stamp = datetime(*fields, date.hour, date.minute, date.second, tzinfo=timezone.utc)
+    return stamp.timestamp() - zone * 60
+
+
 def extract_volume_iso(args: argparse.Namespace) -> None:
     """Extract an ISO volume"""
     if not check_pycdlib_version():
@@ -1847,9 +1862,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                 arg[path_type] = iso_file_path
                 iso.get_file_from_iso_fp(outfp=f, **arg)
 
-                rec = iso.get_record(**arg).date
-                stamp = datetime(rec.years_since_1900 + 1900, rec.month, rec.day_of_month,
-                                 rec.hour, rec.minute, rec.second, tzinfo=timezone.utc).timestamp() - timedelta(minutes=rec.gmtoffset * 15).total_seconds()
+                stamp = get_record_time(iso.get_record(**arg))
 
                 f.close()
 
@@ -1886,9 +1899,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                 if not silent:
                     print(joined_path)
                 arg[path_type] = os.path.join(dirname, dirorig)
-                rec = iso.get_record(**arg).date
-                stamp = datetime(rec.years_since_1900 + 1900, rec.month, rec.day_of_month,
-                                 rec.hour, rec.minute, rec.second, tzinfo=timezone.utc).timestamp() - timedelta(minutes=rec.gmtoffset * 15).total_seconds()
+                stamp = get_record_time(iso.get_record(**arg))
                 os.utime(joined_path, (stamp, stamp))
 
     iso.close()
@@ -3223,6 +3234,16 @@ def test_convert_compressed_images(tmp_path):
     assert out.read_bytes() == data
 
 
+def test_get_record_time():
+    time = {"month": 1, "hour": 11, "minute": 0, "second": 5}
+    iso = SimpleNamespace(years_since_1900=70, day_of_month=1, gmtoffset=44, **time)
+    udf = SimpleNamespace(year=1970, day=1, tz=660, **time)
+    assert get_record_time(SimpleNamespace(date=iso)) == 5
+    assert get_record_time(SimpleNamespace(mod_time=udf)) == 5
+    udf.tz = -2047
+    assert get_record_time(SimpleNamespace(mod_time=udf)) == 11 * 3600 + 5
+
+
 def test_extract_udf(tmp_path):
     import pytest
 
@@ -3234,6 +3255,11 @@ def test_extract_udf(tmp_path):
     out = BytesIO()
     iso.write_fp(out)
     iso.close()
+
+    src = tmp_path / "bridge.iso"
+    src.write_bytes(out.getvalue())
+    call_test_parser(["iso", str(src), str(tmp_path / "bridge"), "--silent"])
+    assert (tmp_path / "bridge" / "dir" / "a file").read_bytes() == data
 
     # Without the ISO9660 descriptors, only UDF is left
     src = tmp_path / "udf.iso"
