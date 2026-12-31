@@ -50,7 +50,7 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 		_state.automaticInteractionFlags &= static_cast<uint8>(~kAutomaticInteractionDoneMask);
 	}
 
-	if ((_state.automaticInteractionFlags & kAutomaticInteractionDoneMask) != 0) {
+	if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionDoneMask)) {
 		return Optional<SessionExit>();
 	}
 
@@ -72,11 +72,11 @@ Optional<SessionExit> InteractionController::updateAutomaticInteraction(bool &re
 }
 
 void InteractionController::chooseRandomShaggyInteractionAnimation() {
-	if ((_state.transitionFlags & kTransitionSuppressRandomAnimationMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionSuppressRandomAnimationMask)) {
 		return;
 	}
 
-	if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionShaggyAlternateModeMask)) {
 		return;
 	}
 
@@ -104,7 +104,7 @@ bool InteractionController::updateCursorInteraction() {
 	if (_state.cursorY < 168) {
 		if (_state.cursorY >= 8) {
 			int16 selectedInteraction = _resolver.findAdjustedCursorInteraction();
-			if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
+			if (flagIsClear(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
 				_state.currentInteraction = selectedInteraction;
 			} else {
 				_state.secondaryInteraction = selectedInteraction == _state.currentInteraction
@@ -167,7 +167,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 			return scanExit;
 		}
 
-		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
+		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
 			_state.automaticInteractionFlags |= kAutomaticInteractionMatchedMask;
 			int nestedScriptHeaderOffset = _state.roomScriptCurrentOffset;
 			_state.roomScriptEndOffset = nestedScriptHeaderOffset + _rom.readInt16(nestedScriptHeaderOffset + 6);
@@ -196,25 +196,24 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 			}
 		}
 
-		if ((_state.automaticInteractionFlags & kAutomaticInteractionMatchedMask) == 0) {
+		if (flagIsClear(_state.automaticInteractionFlags, kAutomaticInteractionMatchedMask)) {
 			bool applyInteractionToggle = false;
 			if (verb == USE) {
-				applyInteractionToggle = (_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) == 0;
+				applyInteractionToggle = flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask);
 				_state.roomBehaviorFlags &= static_cast<uint8>(~kRoomBehaviorGiveInteractionMask);
 				if (!applyInteractionToggle) {
 					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				}
 			} else if (verb == GIVE) {
 				_state.roomBehaviorFlags |= kRoomBehaviorGiveInteractionMask;
-				applyInteractionToggle = (interactionFlags & kInteractionChoosingSecondObjectMask) == 0;
+				applyInteractionToggle = flagIsClear(interactionFlags, kInteractionChoosingSecondObjectMask);
 				if (!applyInteractionToggle) {
 					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				}
 			}
 
-			if (applyInteractionToggle && (_state.automaticInteractionFlags & kAutomaticInteractionSecondObjectStartedMask) ==
-											  0) {
-				if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) != 0) {
+			if (applyInteractionToggle && flagIsClear(_state.automaticInteractionFlags, kAutomaticInteractionSecondObjectStartedMask)) {
+				if (flagIsSet(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
 					_state.interactionFlags &= static_cast<uint8>(~kInteractionChoosingSecondObjectMask);
 				} else {
 					_state.secondaryInteraction = 0;
@@ -222,7 +221,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 				}
 			}
 
-			if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0 &&
+			if (flagIsClear(_state.interactionFlags, kInteractionChoosingSecondObjectMask) &&
 				verb != NO_SUGGESTED_VERB) {
 				int16 templatePointerByteOffset = static_cast<int16>((verb - 1) << 2);
 				int templateOffset = static_cast<int>(
@@ -240,9 +239,9 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 					}
 
 					int replacementOffset = kInteractionDescriptionNeutralOffset;
-					if ((_state.interactionDescriptionFlags & kInteractionDescriptionPersonMask) != 0) {
+					if (flagIsSet(_state.interactionDescriptionFlags, kInteractionDescriptionPersonMask)) {
 						replacementOffset =
-							(_state.interactionDescriptionFlags & kInteractionDescriptionFeminineMask) == 0
+							flagIsClear(_state.interactionDescriptionFlags, kInteractionDescriptionFeminineMask)
 								? kInteractionDescriptionMasculineOffset
 								: kInteractionDescriptionFeminineOffset;
 					}
@@ -262,7 +261,7 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 			_state.activeVerbIcon = NONE;
 		}
 
-		if ((_state.roomScriptFlags & kRoomScriptQueuedTalkMask) == 0) {
+		if (flagIsClear(_state.roomScriptFlags, kRoomScriptQueuedTalkMask)) {
 			return Optional<SessionExit>();
 		}
 
@@ -272,14 +271,14 @@ Optional<SessionExit> InteractionController::runSelectedInteraction() {
 }
 
 void InteractionController::refreshInteractionDisplay() {
-	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
-		if ((_state.videoFlags & kVideoSuppressRoomNameRefreshMask) != 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInteractionCursorMask)) {
+		if (flagIsSet(_state.videoFlags, kVideoSuppressRoomNameRefreshMask)) {
 			return;
 		}
 
-		if ((_state.interactionFlags & kInteractionRefreshMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionRefreshMask)) {
 			_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
-		} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) == 0 &&
+		} else if (flagIsClear(_state.previousDisplayFlags, kDisplayInteractionCursorMask) &&
 				   _state.roomNameTextOffset == _state.previousRoomNameTextOffset) {
 			return;
 		}
@@ -288,9 +287,9 @@ void InteractionController::refreshInteractionDisplay() {
 		return;
 	}
 
-	if ((_state.interactionFlags & kInteractionRefreshMask) != 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionRefreshMask)) {
 		_state.interactionFlags &= static_cast<uint8>(~kInteractionRefreshMask);
-	} else if ((_state.previousDisplayFlags & kDisplayInteractionCursorMask) != 0 &&
+	} else if (flagIsSet(_state.previousDisplayFlags, kDisplayInteractionCursorMask) &&
 			   _state.currentInteraction == _state.previousInteraction &&
 			   _state.activeVerbIcon == _state.previousActionIcon &&
 			   _state.secondaryInteraction == _state.previousSecondaryInteraction &&
@@ -318,8 +317,8 @@ void InteractionController::refreshInteractionDisplay() {
 
 		copyNullTerminatedString(resolveInteractionLabelAddress(_state.currentInteraction), interactionText);
 
-		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) != 0) {
-			copyNullTerminatedString((_state.roomBehaviorFlags & kRoomBehaviorGiveInteractionMask) != 0
+		if (flagIsSet(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
+			copyNullTerminatedString(flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorGiveInteractionMask)
 										 ? kInteractionToConnectorOffset
 										 : kInteractionWithConnectorOffset,
 									 interactionText);
@@ -383,7 +382,7 @@ Optional<SessionExit> InteractionController::processAutomaticInteractions() {
 	for (size_t objectIndex = 0; objectIndex + 1 < _state.roomObjects.size(); objectIndex++) {
 		RoomObject &roomObject = _state.roomObjects[objectIndex];
 
-		if ((roomObject.flags & kRoomObjectAutomaticCodeDueMask) == 0) {
+		if (flagIsClear(roomObject.flags, kRoomObjectAutomaticCodeDueMask)) {
 			continue;
 		}
 
@@ -405,7 +404,7 @@ Optional<SessionExit> InteractionController::processAutomaticInteractions() {
 			return scanExit;
 		}
 
-		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) == 0) {
+		if (flagIsClear(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
 			continue;
 		}
 

@@ -76,7 +76,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 	_state.actorAnimationDelays[kDuelFirstActorSlot] = -1;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorGraphicsReadyFlags & kShaggyActorMask) != 0) {
+		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
 			break;
 		}
 
@@ -220,11 +220,11 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 		if ((_duelKnockback[kDuelSecondActor] == 0 || _duelMomentum[kDuelSecondActor] == 0) &&
 			(_state.actorAnimationHoldFlags & 0x04) != 0) {
 			int16 candidateFacing = _state.actorAnimationOffsets[kDuelSecondActorSlot];
-			if ((_state.duelStateFlags & kDuelSecondActorSpinRightMask) != 0) {
+			if (flagIsSet(_state.duelStateFlags, kDuelSecondActorSpinRightMask)) {
 				candidateFacing++;
 			}
 
-			if ((_state.duelStateFlags & kDuelSecondActorSpinLeftMask) != 0) {
+			if (flagIsSet(_state.duelStateFlags, kDuelSecondActorSpinLeftMask)) {
 				candidateFacing--;
 			}
 
@@ -236,8 +236,8 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 					_duelLastTargetFacing = targetFacing;
 					int16 directionDifference =
 						static_cast<int16>((targetFacing - candidateFacing) & 0x07);
-					if ((directionDifference > 4 && (_state.duelStateFlags & kDuelSecondActorSpinRightMask) == 0) ||
-						(_state.duelStateFlags & kDuelSecondActorSpinLeftMask) != 0) {
+					if ((directionDifference > 4 && flagIsClear(_state.duelStateFlags, kDuelSecondActorSpinRightMask)) ||
+						flagIsSet(_state.duelStateFlags, kDuelSecondActorSpinLeftMask)) {
 						_duelTurnStep = -1;
 					} else {
 						_duelTurnStep = 1;
@@ -262,9 +262,9 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 		// combine both duel-state and active-low controller turn inputs, clamp momentum after a facing
 		// change, and restart actor zero.
 		if ((_duelKnockback[kDuelFirstActor] != 0 || _duelMomentum[kDuelFirstActor] != 0) &&
-			(_state.actorAnimationHoldFlags & kShaggyActorMask) != 0) {
+			flagIsSet(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			int16 candidateFacing = _state.actorAnimationOffsets[kDuelFirstActorSlot];
-			if ((_state.duelStateFlags & kDuelFirstActorSpinRightMask) != 0) {
+			if (flagIsSet(_state.duelStateFlags, kDuelFirstActorSpinRightMask)) {
 				candidateFacing++;
 			}
 
@@ -272,7 +272,7 @@ void DuelRoomScriptActionExecutor::executeRoomScriptAction32() {
 				candidateFacing++;
 			}
 
-			if ((_state.duelStateFlags & kDuelFirstActorSpinLeftMask) != 0) {
+			if (flagIsSet(_state.duelStateFlags, kDuelFirstActorSpinLeftMask)) {
 				candidateFacing--;
 			}
 
@@ -470,7 +470,7 @@ void DuelRoomScriptActionExecutor::initializeDuelPresentation() {
 		destinationOffset += static_cast<int>(sizeof(uint16));
 	}
 
-	int columnBank = (_state.displayFlags & kDisplayInventoryShownMask) != 0 ? 32 : 0;
+	int columnBank = flagIsSet(_state.displayFlags, kDisplayInventoryShownMask) ? 32 : 0;
 	_scene.loadLayerRows(firstTiles.subspan(0, 0x30), TileLayer::Foreground, columnBank + 5, 22, 24, 1);
 	_scene.loadTilesAt(_rom.readBytes(kDuelPatternTilesOffset, 0x380), kDuelPatternTileIndex);
 	for (int row = 0; row < 5; row++) {
@@ -721,7 +721,7 @@ void DuelRoomScriptActionExecutor::resolveDuelFirstActorImpact() {
 	gemsStartSong(0x60);
 
 	// Ghidra 0x00003C7A-0x00003C97: consume an armed first-impact group by charging its prior knockback.
-	if ((_state.duelStateFlags & kDuelFirstActorKnockedBackMask) != 0) {
+	if (flagIsSet(_state.duelStateFlags, kDuelFirstActorKnockedBackMask)) {
 		_duelHealth[kDuelFirstActor] -= _duelKnockback[kDuelFirstActor];
 		_state.duelStateFlags &= static_cast<uint8>(~kDuelFirstActorKnockedBackMask);
 	}
@@ -745,7 +745,7 @@ void DuelRoomScriptActionExecutor::resolveDuelSecondActorImpact() {
 	gemsStartSong(0x60);
 
 	// Ghidra 0x00003D08-0x00003D25: consume an armed second-impact group by charging its prior knockback.
-	if ((_state.duelStateFlags & kDuelSecondActorKnockedBackMask) != 0) {
+	if (flagIsSet(_state.duelStateFlags, kDuelSecondActorKnockedBackMask)) {
 		_duelHealth[kDuelSecondActor] -= _duelKnockback[kDuelSecondActor];
 		_state.duelStateFlags &= static_cast<uint8>(~kDuelSecondActorKnockedBackMask);
 	}

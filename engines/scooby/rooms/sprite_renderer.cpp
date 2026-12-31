@@ -66,7 +66,7 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 		// Ghidra 0x0000AF4E-0x0000AF79: inactive slots skip all work. In transition mode, the selected actor
 		// and the stale-D0-zero path bypass the VDP counter; all other paths require 0xE000-0xF000. The
 		// managed scene has no unsafe DMA interval, so every active path reaches the same logical check.
-		if ((_state.activeActorFlags & actorMask) == 0) {
+		if (flagIsClear(_state.activeActorFlags, actorMask)) {
 			continue;
 		}
 
@@ -76,7 +76,7 @@ void RoomSpriteRenderer::refreshRoomSprites() {
 
 		// Ghidra 0x0000AF7A-0x0000AF93: a clear pending bit continues to the next slot. Otherwise publish the
 		// exact staged extent, clear both publication latches, set ready, and terminate the actor scan.
-		if ((pendingFlags & actorMask) == 0) {
+		if (flagIsClear(pendingFlags, actorMask)) {
 			continue;
 		}
 
@@ -147,11 +147,11 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 		int16 greatestY = static_cast<int16>(-0x7FFF);
 		for (int actor = kActorCount - 1; actor >= 0; actor--) {
 			uint8 actorMask = static_cast<uint8>(1 << actor);
-			if ((actorSpriteBuildCandidateFlags & actorMask) == 0) {
+			if (flagIsClear(actorSpriteBuildCandidateFlags, actorMask)) {
 				continue;
 			}
 
-			if ((_state.transitionFlags & kTransitionHighestActorFirstMask) != 0) {
+			if (flagIsSet(_state.transitionFlags, kTransitionHighestActorFirstMask)) {
 				selectedActor = actor;
 				break;
 			}
@@ -170,8 +170,8 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 		// replacement graphics are ready, mark appended actors, and delegate their complete expansion.
 		uint8 selectedActorMask = static_cast<uint8>(1 << selectedActor);
 		actorSpriteBuildCandidateFlags &= static_cast<uint8>(~selectedActorMask);
-		if ((previousActorSpritePresenceFlags & selectedActorMask) == 0) {
-			if ((_state.actorGraphicsReadyFlags & selectedActorMask) == 0) {
+		if (flagIsClear(previousActorSpritePresenceFlags, selectedActorMask)) {
+			if (flagIsClear(_state.actorGraphicsReadyFlags, selectedActorMask)) {
 				continue;
 			}
 		}
@@ -188,7 +188,7 @@ void RoomSpriteRenderer::buildRoomSpriteTable() {
 }
 
 void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInteractionCursorMask)) {
 		return;
 	}
 
@@ -213,7 +213,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 	int16 packedY = 0x0128;
 	if (_state.cursorY >= 0x00C0) {
 		packedY = 0x0140;
-	} else if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
+	} else if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) {
 		packedY += 8;
 	}
 
@@ -230,7 +230,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 
 	uint16 sizeAttributes;
 	uint16 tileAttributes;
-	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) {
 		snappedX += 8;
 		if (snappedX > 0x00A8) {
 			snappedX = 0x00A8;
@@ -260,7 +260,7 @@ void RoomSpriteRenderer::appendCursorOrLowerInterfaceSprite(Common::Array<Sprite
 }
 
 void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteVisibleMask) == 0) {
+	if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteVisibleMask)) {
 		return;
 	}
 
@@ -273,7 +273,7 @@ void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInst
 		0x90);
 	coordinateOffset += static_cast<int32>(sizeof(uint16));
 	_state.scriptedCoordinateSprite._coordinateOffset = coordinateOffset;
-	if ((_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteStopAtEndMask) != 0 && coordinateOffset == kScriptedSpriteYCoordinateByteOffset) {
+	if (flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteStopAtEndMask) && coordinateOffset == kScriptedSpriteYCoordinateByteOffset) {
 		_state.scriptedCoordinateSprite._coordinateOffset -= static_cast<int32>(sizeof(uint16));
 	}
 
@@ -283,14 +283,14 @@ void RoomSpriteRenderer::appendScriptedCoordinateSprite(Common::Array<SpriteInst
 		_state.roomBehaviorFlags ^= kRoomBehaviorObjectSpriteSecondFrameMask;
 	}
 
-	int frameTileOffset = (_state.roomBehaviorFlags & kRoomBehaviorObjectSpriteSecondFrameMask) == 0 ? 0 : 4;
+	int frameTileOffset = flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorObjectSpriteSecondFrameMask) ? 0 : 4;
 	addPackedSprite(sprites, packedX, packedY, 0x0500,
 					static_cast<uint16>(_state.scriptedCoordinateSprite._tileAttributes +
 										frameTileOffset));
 }
 
 void RoomSpriteRenderer::appendInteractionStripSprites(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.interactionFlags & kInteractionMenuActiveMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionMenuActiveMask)) {
 		return;
 	}
 
@@ -308,7 +308,7 @@ void RoomSpriteRenderer::appendInteractionStripSprites(Common::Array<SpriteInsta
 }
 
 void RoomSpriteRenderer::appendDuelOverlaySprites(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.duelStateFlags & kDuelActiveMask) == 0) {
+	if (flagIsClear(_state.duelStateFlags, kDuelActiveMask)) {
 		return;
 	}
 
@@ -343,9 +343,9 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 
 	// Ghidra 0x0000AD16-0x0000AD53: derive the actor's base tile. Preserve all three independent pending gates
 	// before latching and snapshotting pending frame identity, scale, and compact-frame anchors.
-	if ((_state.actorFramePublicationLatchFlags & actorMask) == 0) {
-		if ((_state.actorCompactConversionPendingFlags & actorMask) == 0) {
-			if ((_state.actorTileUploadPendingFlags & actorMask) == 0) {
+	if (flagIsClear(_state.actorFramePublicationLatchFlags, actorMask)) {
+		if (flagIsClear(_state.actorCompactConversionPendingFlags, actorMask)) {
+			if (flagIsClear(_state.actorTileUploadPendingFlags, actorMask)) {
 				_state.actorFramePublicationLatchFlags |= actorMask;
 				_state.actorCurrentFrameDataOffsets[static_cast<size_t>(actor)] =
 					_state.actorPendingFrameDataOffsets[static_cast<size_t>(actor)];
@@ -395,7 +395,7 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 	// the direct frame record's authored X/Y anchors through separate branches.
 	int16 packedX = static_cast<int16>(relativeX + 0x80);
 	int16 packedY = static_cast<int16>(relativeY + 0x90);
-	if ((_state.actorCompactFrameFlags & actorMask) != 0) {
+	if (flagIsSet(_state.actorCompactFrameFlags, actorMask)) {
 		packedX -= _state.actorPublishedFrameAnchorX[static_cast<size_t>(actor)];
 		packedY -= _state.actorPublishedFrameAnchorY[static_cast<size_t>(actor)];
 	} else {
@@ -449,7 +449,7 @@ void RoomSpriteRenderer::appendRoomActorSprites(Common::Array<SpriteInstance> &s
 		uint16 tileAttributes =
 			static_cast<uint16>(baseTileIndex + _rom.readUInt16(layout->tileOffset + tableByteOffset));
 		tileAttributes |= frameAttributes;
-		if ((_state.actorHighPriorityFlags & actorMask) != 0) {
+		if (flagIsSet(_state.actorHighPriorityFlags, actorMask)) {
 			tileAttributes |= 0x8000;
 		}
 

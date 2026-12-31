@@ -30,6 +30,7 @@
 
 #include "scooby/assets/rom.h"
 #include "scooby/common/optional.h"
+#include "scooby/flag_utils.h"
 #include "scooby/interactions/action_registry.h"
 #include "scooby/movement/actor_point.h"
 #include "scooby/rooms/room_object.h"

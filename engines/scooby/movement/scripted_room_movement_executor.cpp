@@ -56,7 +56,7 @@ bool ScriptedRoomMovementExecutor::moveRoomObjectToPosition(uint16 objectId, int
 		_state.actorAnimationRestartFlags |= actorMask;
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
+			if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 				return true;
 			}
 
@@ -99,7 +99,7 @@ bool ScriptedRoomMovementExecutor::moveRoomObjectToPosition(uint16 objectId, int
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorMovementFlags & actorMask) == 0) {
+		if (flagIsClear(_state.actorMovementFlags, actorMask)) {
 			return true;
 		}
 
@@ -192,7 +192,7 @@ bool ScriptedRoomMovementExecutor::planActorRoute(int actorSlot, int16 targetX, 
 	firstDestination = Common::Point(targetX, targetY);
 
 	// progress bit four, a clear path to the target, or no visible waypoint all mean moving straight there.
-	if ((_state.progressStateBytes[0] & kProgressDirectMovementMask) != 0 || !traceActorPathToTarget(actorSlot, targetX, targetY)) {
+	if (flagIsSet(_state.progressStateBytes[0], kProgressDirectMovementMask) || !traceActorPathToTarget(actorSlot, targetX, targetY)) {
 		return false;
 	}
 
@@ -289,8 +289,8 @@ MovementResult ScriptedRoomMovementExecutor::startActorMovementSegment(int actor
 	_state.actorAnimationRestartFlags |= actorMask;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationRestartFlags & actorMask) == 0 &&
-			(_state.actorGraphicsReadyFlags & actorMask) != 0) {
+		if (flagIsClear(_state.actorAnimationRestartFlags, actorMask) &&
+			flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 			break;
 		}
 
@@ -309,7 +309,7 @@ bool ScriptedRoomMovementExecutor::waitForActorMovementAndStop(int actorSlot, in
 	// wait at least once until the room callback clears the complete routed movement.
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorMovementFlags & actorMask) == 0) {
+		if (flagIsClear(_state.actorMovementFlags, actorMask)) {
 			break;
 		}
 
@@ -324,7 +324,7 @@ bool ScriptedRoomMovementExecutor::waitForActorMovementAndStop(int actorSlot, in
 	_state.actorAnimationRestartFlags |= actorMask;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationRestartFlags & actorMask) == 0) {
+		if (flagIsClear(_state.actorAnimationRestartFlags, actorMask)) {
 			return true;
 		}
 

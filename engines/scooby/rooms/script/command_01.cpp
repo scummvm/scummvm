@@ -31,7 +31,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand01VerbBlockStart(int mod
 	// Only a scan with the condition-evaluation gate open, for the verb this block handles, can stop here.
 	// Execution mode and every other case jump over the block.
 	bool stopDispatch = false;
-	if (mode == 0 && (_state.automaticInteractionFlags & kAutomaticInteractionVerbScanMask) != 0 &&
+	if (mode == 0 && flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionVerbScanMask) &&
 		verbMode == _rom.readInt16(commandOffset + 2)) {
 		if (verbMode == USE || verbMode == GIVE) {
 			// USE clears and GIVE sets the "to" connector bit, so the prompt reads "with" or "to".

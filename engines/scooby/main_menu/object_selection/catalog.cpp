@@ -21,6 +21,8 @@
 
 #include "scooby/main_menu/object_selection/catalog.h"
 
+#include "scooby/flag_utils.h"
+
 namespace Scooby {
 
 RoomObjectSelectionCatalog::RoomObjectSelectionCatalog(const ScoobyDooRom &rom)
@@ -39,7 +41,7 @@ Common::Array<Common::String> RoomObjectSelectionCatalog::decodeEpisodeObjectLab
 	int objectCount = 0;
 	while (sourceOffset < sourceEndOffset) {
 		uint16 flags = rom.readUInt16(sourceOffset + kSourceFlagsField);
-		sourceOffset += (flags & kSourceHasExtendedDataMask) != 0
+		sourceOffset += flagIsSet(flags, kSourceHasExtendedDataMask)
 							? kExtendedSourceRecordSize
 							: kSourceRecordSize;
 		objectCount++;

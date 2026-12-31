@@ -30,9 +30,9 @@ const Common::Array<int16> kAnimationByPackedIndex = {0x000C, 0x0051, 0x0014, 0x
 } // namespace
 
 bool ScoobyWanderController::tryStartRandomMove() {
-	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0 || (_state.actorMovementFlags & kScoobyActorMask) != 0 ||
-		(_state.videoFlags & kVideoSuspendScoobyMask) != 0 || _state.randomMoveTimer >= 0 ||
-		(_state.actorAnimationHoldFlags & kScoobyActorMask) == 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask) || flagIsSet(_state.actorMovementFlags, kScoobyActorMask) ||
+		flagIsSet(_state.videoFlags, kVideoSuspendScoobyMask) || _state.randomMoveTimer >= 0 ||
+		flagIsClear(_state.actorAnimationHoldFlags, kScoobyActorMask)) {
 		return true;
 	}
 

@@ -45,7 +45,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorMovementFlags & actorMask) != 0) {
+			if (flagIsSet(_state.actorMovementFlags, actorMask)) {
 				if (!waitForRoomVerticalBlank()) {
 					return;
 				}
@@ -53,7 +53,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1F(int mode) {
 				continue;
 			}
 
-			if ((_state.actorPathActiveFlags & actorMask) == 0) {
+			if (flagIsClear(_state.actorPathActiveFlags, actorMask)) {
 				break;
 			}
 

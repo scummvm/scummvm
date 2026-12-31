@@ -37,7 +37,7 @@ void RoomScriptCommandExecutor::scriptCommand05MoveObject(int mode) {
 			int objectIndex = objectId - 3;
 			RoomObject &roomObject = _state.roomObjects[static_cast<size_t>(objectIndex)];
 			int16 newRoomId = _rom.readInt16(commandOffset + 4);
-			if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0) {
+			if (flagIsSet(roomObject.flags, kRoomObjectFixedPositionMask)) {
 				if (!relocateFixedObject(roomObject, newRoomId)) {
 					return;
 				}
@@ -104,7 +104,7 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 	_state.actorTargetYCoordinates[static_cast<size_t>(actorSlot)] = roomObject.fixedY;
 	roomObject.fixedPositionIndex = static_cast<int8>(dynamicActorIndex);
 	_state.actorCompactFrameFlags &= static_cast<uint8>(~actorMask);
-	if ((roomObject.flags & kRoomObjectCompactActorMask) != 0) {
+	if (flagIsSet(roomObject.flags, kRoomObjectCompactActorMask)) {
 		_state.actorCompactFrameFlags |= actorMask;
 	}
 
@@ -116,7 +116,7 @@ bool RoomScriptCommandExecutor::relocateFixedObject(RoomObject &roomObject, int1
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
+		if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 			break;
 		}
 
@@ -186,7 +186,7 @@ bool RoomScriptCommandExecutor::relocatePortableObject(RoomObject &roomObject, i
 }
 
 bool RoomScriptCommandExecutor::refreshActionPromptsAfterRelocation(uint16 encodedObjectId) {
-	if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionMenuActiveMask)) {
 		return false;
 	}
 

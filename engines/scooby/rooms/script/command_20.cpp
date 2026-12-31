@@ -43,7 +43,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand20StopActorMovement(int 
 		}
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
-		if ((_state.actorMovementFlags & actorMask) != 0) {
+		if (flagIsSet(_state.actorMovementFlags, actorMask)) {
 			_state.actorMovementFlags &= static_cast<uint8>(~actorMask);
 		} else {
 			_state.actorAnimationLoopExitFlags |= actorMask;

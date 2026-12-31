@@ -64,10 +64,10 @@ void RoomTileStreamer::drawRoomViewport() {
 void RoomTileStreamer::updateScrollingAndStreamTiles() {
 	// Ghidra 0x0000FA78-0x0000FA83: video bit one bypasses every update through edge-mask clearing but still
 	// reaches both final logical scroll publications.
-	if ((_state.videoFlags & kVideoScrollBypassMask) == 0) {
+	if (flagIsClear(_state.videoFlags, kVideoScrollBypassMask)) {
 		// Ghidra 0x0000FA84-0x0000FAE3: retain both inactive-pan and active-pan paths, word wrapping, crossing
 		// detection, signed direction selection, and equality-only completion.
-		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
+		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {
 			_state.cameraX += _state.cameraPanStep;
 			int cameraRemainder = _state.cameraX & 0x07;
 			int crossingRemainder = static_cast<int16>(8 + _state.cameraPanStep) & 0x07;
@@ -88,7 +88,7 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 		// normal-copy and actor-zero-relative foreground branches selected by interaction bit six.
 		_state.backgroundHorizontalScroll = static_cast<int16>(-(_state.cameraX & 0x03FF));
 		_state.foregroundHorizontalScroll = _state.backgroundHorizontalScroll;
-		if ((_state.interactionFlags & kInteractionForegroundOverrideMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 			int16 actorX = static_cast<int16>(_state.actorXFixedCoordinates[kShaggyActorSlot] >> 16);
 			_state.foregroundHorizontalScroll = static_cast<int16>(actorX - _state.cameraX - 0x2C);
 		}
@@ -97,14 +97,14 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 		// normal-copy and negated actor-zero-relative foreground branches.
 		_state.backgroundVerticalScroll = static_cast<int16>(_state.cameraY & 0x00FF);
 		_state.foregroundVerticalScroll = _state.backgroundVerticalScroll;
-		if ((_state.interactionFlags & kInteractionForegroundOverrideMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 			int16 actorY = static_cast<int16>(_state.actorYFixedCoordinates[kShaggyActorSlot] >> 16);
 			_state.foregroundVerticalScroll = static_cast<int16>(-(actorY - _state.cameraY - 0x30));
 		}
 
 		// Ghidra 0x0000FB4A-0x0000FBCB: retain the disabled branch, signed delay branch, four-entry high-byte
 		// cursor cycle, all 22 adjacent phase pairs, and equality-only terminal offset.
-		if ((_state.roomBehaviorFlags & kRoomBehaviorVanBumpMask) != 0) {
+		if (flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask)) {
 			bool applyPhaseOffsets = true;
 			if (_state.scrollAnimationPhaseOffset < 0) {
 				_state.scrollAnimationDelay--;
@@ -142,19 +142,19 @@ void RoomTileStreamer::updateScrollingAndStreamTiles() {
 
 		// Ghidra 0x0000FBCC-0x0000FC09: test every edge independently in right, left, top, bottom order, then
 		// clear the complete byte including unconsumed high bits.
-		if ((_state.tileStreamingEdgeFlags & kRightEdgeMask) != 0) {
+		if (flagIsSet(_state.tileStreamingEdgeFlags, kRightEdgeMask)) {
 			streamRoomRightEdgeColumns();
 		}
 
-		if ((_state.tileStreamingEdgeFlags & kLeftEdgeMask) != 0) {
+		if (flagIsSet(_state.tileStreamingEdgeFlags, kLeftEdgeMask)) {
 			streamRoomLeftEdgeColumns();
 		}
 
-		if ((_state.tileStreamingEdgeFlags & kTopEdgeMask) != 0) {
+		if (flagIsSet(_state.tileStreamingEdgeFlags, kTopEdgeMask)) {
 			streamRoomTopEdgeRows();
 		}
 
-		if ((_state.tileStreamingEdgeFlags & kBottomEdgeMask) != 0) {
+		if (flagIsSet(_state.tileStreamingEdgeFlags, kBottomEdgeMask)) {
 			streamRoomBottomEdgeRows();
 		}
 
@@ -282,7 +282,7 @@ void RoomTileStreamer::publishHorizontalEdgeRow(uint16 sourceX, int sourceY, int
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishRow(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 			   destinationColumn, destinationRow, firstSegmentColumnCount);
-	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 		publishRow(makeSpan(room.foregroundCells), TileLayer::Foreground, sourceByteOffset,
 				   destinationColumn, destinationRow, firstSegmentColumnCount);
 	}
@@ -298,7 +298,7 @@ void RoomTileStreamer::publishHorizontalEdgeRow(uint16 sourceX, int sourceY, int
 	publishRow(makeSpan(room.backgroundCells), TileLayer::Background, secondSourceByteOffset,
 			   0,
 			   destinationRow, secondSegmentColumnCount);
-	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 		publishRow(makeSpan(room.foregroundCells), TileLayer::Foreground,
 				   secondSourceByteOffset,
 				   0, destinationRow, secondSegmentColumnCount);
@@ -342,7 +342,7 @@ void RoomTileStreamer::publishVerticalEdgeColumn(uint16 sourceX, int cameraTileY
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishColumn(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 				  sourceRowByteStride, destinationColumn, destinationStartRow, firstSegmentRowCount);
-	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 		publishColumn(makeSpan(room.foregroundCells), TileLayer::Foreground, sourceByteOffset,
 					  sourceRowByteStride, destinationColumn, destinationStartRow, firstSegmentRowCount);
 	}
@@ -357,7 +357,7 @@ void RoomTileStreamer::publishVerticalEdgeColumn(uint16 sourceX, int cameraTileY
 	publishColumn(makeSpan(room.backgroundCells), TileLayer::Background,
 				  secondSourceByteOffset,
 				  sourceRowByteStride, destinationColumn, 0, secondSegmentRowCount);
-	if ((_state.interactionFlags & kInteractionForegroundOverrideMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionForegroundOverrideMask)) {
 		publishColumn(makeSpan(room.foregroundCells), TileLayer::Foreground,
 					  secondSourceByteOffset, sourceRowByteStride, destinationColumn, 0, secondSegmentRowCount);
 	}

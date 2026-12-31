@@ -43,7 +43,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 			if (static_cast<int16>(selector) < 0) {
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
-					if ((_state.actorAnimationHoldFlags & kShaggyActorMask) != 0) {
+					if (flagIsSet(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 						break;
 					}
 
@@ -63,7 +63,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1E(int mode) {
 				_state.actorAnimationRestartFlags |= kScoobyActorMask;
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
-					if ((_state.actorAnimationHoldFlags & kScoobyActorMask) != 0) {
+					if (flagIsSet(_state.actorAnimationHoldFlags, kScoobyActorMask)) {
 						break;
 					}
 

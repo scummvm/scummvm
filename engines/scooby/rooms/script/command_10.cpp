@@ -100,7 +100,7 @@ bool RoomScriptCommandExecutor::playShaggyActorTurnAnimation(int16 previousPosit
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationHoldFlags & kShaggyActorMask) == 0) {
+		if (flagIsClear(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			break;
 		}
 
@@ -111,7 +111,7 @@ bool RoomScriptCommandExecutor::playShaggyActorTurnAnimation(int16 previousPosit
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationHoldFlags & kShaggyActorMask) != 0) {
+		if (flagIsSet(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			break;
 		}
 

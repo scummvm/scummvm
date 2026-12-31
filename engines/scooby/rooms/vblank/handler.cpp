@@ -47,7 +47,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 
 	// Ghidra 0x0000A678-0x0000A683: a clear room-update gate skips the complete conditional block and
 	// continues with controller polling, script latching, and countdown service.
-	if ((_state.displayFlags & kDisplayRoomUpdateEnabledMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayRoomUpdateEnabledMask)) {
 		// Ghidra 0x0000A684-0x0000A697: close the gate during palette, prompt, and sprite publication.
 		_state.displayFlags &= static_cast<uint8>(~kDisplayRoomUpdateEnabledMask);
 		rotateAnimatedPaletteRanges();
@@ -59,7 +59,7 @@ void RoomVBlankHandler::handleRoomVBlank() {
 		updateActionPromptTimers();
 
 		// Ghidra 0x0000A6A0-0x0000A6AF: preserve both object-animation branches.
-		if ((_state.displayFlags & kDisplayObjectAnimationsMask) != 0) {
+		if (flagIsSet(_state.displayFlags, kDisplayObjectAnimationsMask)) {
 			updateRoomObjectAnimations();
 		}
 
@@ -183,7 +183,7 @@ void RoomVBlankHandler::rotateAnimatedPaletteRanges() {
 		 rangeIndex--) {
 		// Ghidra 0x0000A7D4-0x0000A7DD: retain the independent disabled and enabled paths for every slot.
 		uint8 rangeMask = static_cast<uint8>(1 << rangeIndex);
-		if ((_state.animatedPaletteRangeFlags & rangeMask) == 0) {
+		if (flagIsClear(_state.animatedPaletteRangeFlags, rangeMask)) {
 			continue;
 		}
 
@@ -212,7 +212,7 @@ void RoomVBlankHandler::rotateAnimatedPaletteRanges() {
 
 void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 	// Ghidra 0x00005C8E-0x00005C99: retain the clear-pending return and set-pending continuation.
-	if ((_state.displayFlags & kDisplayActionPromptPendingMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayActionPromptPendingMask)) {
 		return;
 	}
 
@@ -229,11 +229,11 @@ void RoomVBlankHandler::commitPendingActionPromptDuringVBlank() {
 void RoomVBlankHandler::updateActionPromptTimers() {
 	// Ghidra 0x0000A704-0x0000A71B: either independent suppression bit skips both countdowns and both
 	// publications. Preserve the two tests rather than combining their state domains.
-	if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionMenuActiveMask)) {
 		return;
 	}
 
-	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
+	if (flagIsSet(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 		return;
 	}
 
@@ -301,7 +301,7 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 
 		// Ghidra 0x00007C32-0x00007C49: retain the pending-bit, unchanged-room, and fixed-actor gates as
 		// separate branches before touching the descriptor index or pending flag.
-		if ((roomObject.flags & kRoomObjectPatchPendingMask) == 0) {
+		if (flagIsClear(roomObject.flags, kRoomObjectPatchPendingMask)) {
 			continue;
 		}
 
@@ -309,7 +309,7 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 			continue;
 		}
 
-		if ((roomObject.flags & kRoomObjectFixedPositionMask) != 0) {
+		if (flagIsSet(roomObject.flags, kRoomObjectFixedPositionMask)) {
 			continue;
 		}
 
@@ -320,8 +320,8 @@ void RoomVBlankHandler::updateRoomObjectAnimations() {
 		int16 publishedPatchIndex =
 			static_cast<int16>(originalPatchIndex & kRoomObjectPatchDescriptorMask);
 		_objectTilePatches.applyRoomObjectTilePatch(publishedPatchIndex);
-		if ((publishedPatchIndex & kRoomObjectPatchRestoreMask) != 0) {
-			if ((originalPatchIndex & kRoomObjectPatchClearAfterRestoreMask) != 0) {
+		if (flagIsSet(publishedPatchIndex, kRoomObjectPatchRestoreMask)) {
+			if (flagIsSet(originalPatchIndex, kRoomObjectPatchClearAfterRestoreMask)) {
 				roomObject.tilePatchIndex = 0;
 			}
 

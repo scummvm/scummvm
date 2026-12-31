@@ -110,7 +110,7 @@ void RoomInterfaceTransitionExecutor::finishRoomStartup() {
 bool RoomInterfaceTransitionExecutor::saveAndClearInteractionTileBlock() {
 	// Ghidra 0x000047AC-0x000047CB: clear display bit three and retain both display-bit-four side branches.
 	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
-	bool savedBlockOnRight = (_state.displayFlags & kDisplayInventoryShownMask) == 0;
+	bool savedBlockOnRight = flagIsClear(_state.displayFlags, kDisplayInventoryShownMask);
 	int startColumn = savedBlockOnRight ? kRightInterfaceBlockStartColumn : 0;
 
 	// Ghidra 0x000047CC-0x000047ED: save all 32 cells from each of six rows through the original 0x80-byte

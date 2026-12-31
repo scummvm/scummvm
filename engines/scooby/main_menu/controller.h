@@ -112,7 +112,7 @@ private:
 	Optional<int> selectMainMenuOption(int optionCount, int baseTileIndex);
 
 	void invokeMainMenuVBlank();
-	bool isRevealAnimationEnabled() const { return (_state.initializationFlags & kInitMenuRevealCompleteMask) != 0; }
+	bool isRevealAnimationEnabled() const { return flagIsSet(_state.initializationFlags, kInitMenuRevealCompleteMask); }
 
 	// Runs the sound test and resumes the shared options phase at its original tail branch.
 	MainMenuExit runSoundTestMenu();

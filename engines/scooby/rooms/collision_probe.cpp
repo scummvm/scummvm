@@ -68,10 +68,10 @@ RoomCollisionProbeResult RoomCollisionProbe::probeShaggyActorCollision(int candi
 	// Retain both independent orientation branches and test the selected four-bit pixel in the row mask.
 	int pixelX = x & 0x07;
 	int pixelY = y & 0x07;
-	if ((descriptor & kCollisionDescriptorHorizontalOrientationMask) == 0) {
+	if (flagIsClear(descriptor, kCollisionDescriptorHorizontalOrientationMask)) {
 		pixelX ^= 0x07;
 	}
-	if ((descriptor & kCollisionDescriptorVerticalOrientationMask) != 0) {
+	if (flagIsSet(descriptor, kCollisionDescriptorVerticalOrientationMask)) {
 		pixelY ^= 0x07;
 	}
 
@@ -79,7 +79,7 @@ RoomCollisionProbeResult RoomCollisionProbe::probeShaggyActorCollision(int candi
 	uint32 rowMask = _rom.readUInt32(kCollisionShapeRowMasksOffset + shapeByteOffset +
 									 pixelY * static_cast<int>(sizeof(uint32)));
 	uint32 selectedPixelMask = kCollisionShapePixelMask << retainedDataRegister;
-	return RoomCollisionProbeResult((rowMask & selectedPixelMask) == 0, retainedDataRegister);
+	return RoomCollisionProbeResult(flagIsClear(rowMask, selectedPixelMask), retainedDataRegister);
 }
 
 bool RoomCollisionProbe::probeStagedCollision(int16 x, int16 y) const {
@@ -119,16 +119,16 @@ bool RoomCollisionProbe::probeStagedCollision(int16 x, int16 y) const {
 	// Apply both independent orientation bits and return whether the selected four-bit pixel is occupied.
 	int pixelX = x & 0x07;
 	int pixelY = y & 0x07;
-	if ((descriptor & kCollisionDescriptorHorizontalOrientationMask) == 0) {
+	if (flagIsClear(descriptor, kCollisionDescriptorHorizontalOrientationMask)) {
 		pixelX ^= 0x07;
 	}
-	if ((descriptor & kCollisionDescriptorVerticalOrientationMask) != 0) {
+	if (flagIsSet(descriptor, kCollisionDescriptorVerticalOrientationMask)) {
 		pixelY ^= 0x07;
 	}
 
 	uint32 rowMask = _rom.readUInt32(kCollisionShapeRowMasksOffset + shapeByteOffset +
 									 pixelY * static_cast<int>(sizeof(uint32)));
 	uint32 selectedPixelMask = kCollisionShapePixelMask << (pixelX << 2);
-	return (rowMask & selectedPixelMask) != 0;
+	return flagIsSet(rowMask, selectedPixelMask);
 }
 } // namespace Scooby

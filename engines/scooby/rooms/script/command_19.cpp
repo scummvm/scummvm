@@ -46,7 +46,7 @@ void RoomScriptCommandExecutor::scriptCommand19ShowActor(int mode) {
 		_state.actorPositionUpdateFlags |= actorMask;
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
+			if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 				break;
 			}
 

@@ -339,7 +339,7 @@ void RoomScriptActionExecutor::scriptAction04WaitForButtonPress() {
 //
 // Ghidra: executeRoomScriptAction06 (0x0000481A).
 void RoomScriptActionExecutor::executeRoomScriptAction06() {
-	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) == 0) {
+	if (flagIsClear(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 		return;
 	}
 
@@ -491,7 +491,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction22() {
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorGraphicsReadyFlags & kShaggyActorMask) != 0) {
+		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
 			break;
 		}
 
@@ -525,7 +525,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction25() {
 		// return when slot zero's path is inactive; The original relies on asynchronous room interrupts
 		// to update path state, so service the installed room callback and one clocked host frame before
 		// each continuation.
-		if ((_state.actorPathActiveFlags & kShaggyActorMask) == 0) {
+		if (flagIsClear(_state.actorPathActiveFlags, kShaggyActorMask)) {
 			break;
 		}
 
@@ -543,7 +543,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction26IsShaggyNotWalking() {
 	_state.roomObjects[0].scriptStateWords[0] = 0;
 
 	// Ghidra 0x000040E8-0x000040F1: preserve the active path branch and return with that zero result.
-	if ((_state.actorPathActiveFlags & kShaggyActorMask) != 0) {
+	if (flagIsSet(_state.actorPathActiveFlags, kShaggyActorMask)) {
 		return;
 	}
 
@@ -589,7 +589,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction2B() {
 	_state.actorAnimationRestartFlags |= kShaggyActorMask;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorGraphicsReadyFlags & kShaggyActorMask) != 0) {
+		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
 			break;
 		}
 
@@ -677,7 +677,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction34StopDirectTilePatching()
 // Ghidra: executeRoomScriptAction35 (0x0000301E).
 void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x45;
-	while ((_state.actorTileUploadPendingFlags & kShaggyActorMask) != 0) {
+	while (flagIsSet(_state.actorTileUploadPendingFlags, kShaggyActorMask)) {
 		if (!waitForRoomVerticalBlank()) {
 			return;
 		}
@@ -691,7 +691,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationHoldFlags & kShaggyActorMask) == 0) {
+		if (flagIsClear(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			if (!waitForRoomVerticalBlank()) {
 				return;
 			}
@@ -699,11 +699,11 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 			continue;
 		}
 
-		if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 			break;
 		}
 
-		if ((_state.actorPathActiveFlags & kScoobyActorMask) == 0) {
+		if (flagIsClear(_state.actorPathActiveFlags, kScoobyActorMask)) {
 			break;
 		}
 
@@ -712,7 +712,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
 		}
 	}
 
-	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 		_state.actorAnimationOffsets[2] = 0;
 	} else {
 		_state.actorAnimationOffsets[2] = 4;
@@ -736,7 +736,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction36UnfreezeScooby() {
 // Ghidra: executeRoomScriptAction37 (0x000030A6).
 void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x47;
-	while ((_state.actorTileUploadPendingFlags & kShaggyActorMask) != 0) {
+	while (flagIsSet(_state.actorTileUploadPendingFlags, kShaggyActorMask)) {
 		if (!waitForRoomVerticalBlank()) {
 			return;
 		}
@@ -750,7 +750,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorAnimationHoldFlags & kShaggyActorMask) == 0) {
+		if (flagIsClear(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
 			if (!waitForRoomVerticalBlank()) {
 				return;
 			}
@@ -758,11 +758,11 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 			continue;
 		}
 
-		if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 			break;
 		}
 
-		if ((_state.actorPathActiveFlags & kScoobyActorMask) == 0) {
+		if (flagIsClear(_state.actorPathActiveFlags, kScoobyActorMask)) {
 			break;
 		}
 
@@ -771,7 +771,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
 		}
 	}
 
-	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 		_state.actorAnimationOffsets[2] = 1;
 	} else {
 		_state.actorAnimationOffsets[2] = 5;
@@ -796,7 +796,7 @@ void RoomScriptActionExecutor::executeRoomScriptAction38() {
 void RoomScriptActionExecutor::executeRoomScriptAction39() {
 	_state.roomScriptFlags |= kRoomScriptSkippableMask;
 
-	if ((_state.initializationFlags & kInitPasswordResumeMask) != 0) {
+	if (flagIsSet(_state.initializationFlags, kInitPasswordResumeMask)) {
 		_state.roomScriptFlags |= kRoomScriptStartPressedMask;
 	}
 }

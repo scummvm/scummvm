@@ -146,7 +146,7 @@ ControllerButtons MouseInput::sampleControllerButtons(RuntimeState &state, Input
 	state.mouseCursorActive = _active && screen == InputScreen::Room;
 	ControllerButtons held = ControllerButtons::None;
 	bool roomIdle = _mode == Mode::RoomIdle && screen == InputScreen::Room &&
-					(state.displayFlags & kDisplayInteractionPendingMask) == 0;
+					flagIsClear(state.displayFlags, kDisplayInteractionPendingMask);
 	if (screen == InputScreen::Room && !roomIdle) {
 		_room.updateBusy(state);
 	}

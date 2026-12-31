@@ -67,7 +67,7 @@ void RoomActorAnimator::updateActorAnimationFrames() {
 }
 
 void RoomActorAnimator::coupleTransitionAnimation() {
-	if ((_state.transitionFlags & kTransitionMirrorShaggyMask) == 0 || (_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
+	if (flagIsClear(_state.transitionFlags, kTransitionMirrorShaggyMask) || flagIsClear(_state.actorAnimationRestartFlags, kShaggyActorMask)) {
 		return;
 	}
 
@@ -78,14 +78,14 @@ void RoomActorAnimator::coupleTransitionAnimation() {
 }
 
 bool RoomActorAnimator::canAdvanceActor(int actor, uint8 actorMask) const {
-	if ((_state.activeActorFlags & actorMask) == 0 || _state.actorAnimationDelays[actor] > 0 ||
-		((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) != 0 &&
-		 (_state.actorTransitionFrameReadyFlags & actorMask) != 0)) {
+	if (flagIsClear(_state.activeActorFlags, actorMask) || _state.actorAnimationDelays[actor] > 0 ||
+		(flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask) &&
+		 flagIsSet(_state.actorTransitionFrameReadyFlags, actorMask))) {
 		return false;
 	}
 
-	if ((_state.actorAnimationRestartFlags & actorMask) != 0 ||
-		(_state.actorPositionUpdateFlags & actorMask) != 0 || actor == 1) {
+	if (flagIsSet(_state.actorAnimationRestartFlags, actorMask) ||
+		flagIsSet(_state.actorPositionUpdateFlags, actorMask) || actor == 1) {
 		return true;
 	}
 
@@ -98,9 +98,9 @@ bool RoomActorAnimator::canAdvanceActor(int actor, uint8 actorMask) const {
 
 void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 	int descriptorOffset = _state.actorAnimationDescriptorOffsets[actor];
-	if ((_state.actorAnimationRestartFlags & actorMask) != 0) {
-		if ((_state.actorTileUploadPendingFlags & actorMask) != 0 ||
-			(_state.actorCompactConversionPendingFlags & actorMask) != 0) {
+	if (flagIsSet(_state.actorAnimationRestartFlags, actorMask)) {
+		if (flagIsSet(_state.actorTileUploadPendingFlags, actorMask) ||
+			flagIsSet(_state.actorCompactConversionPendingFlags, actorMask)) {
 			return;
 		}
 
@@ -114,8 +114,8 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 		_state.actorAnimationRestartFlags &= static_cast<uint8>(~actorMask);
 	}
 
-	if ((_state.actorAnimationHoldFlags & actorMask) != 0) {
-		if ((_state.actorPositionUpdateFlags & actorMask) == 0) {
+	if (flagIsSet(_state.actorAnimationHoldFlags, actorMask)) {
+		if (flagIsClear(_state.actorPositionUpdateFlags, actorMask)) {
 			return;
 		}
 
@@ -136,7 +136,7 @@ void RoomActorAnimator::advanceActor(int actor, uint8 actorMask) {
 			_state.actorAnimationDelays[actor] = argument;
 			return;
 		case 3:
-			if ((_state.actorAnimationLoopExitFlags & actorMask) == 0) {
+			if (flagIsClear(_state.actorAnimationLoopExitFlags, actorMask)) {
 				_state.actorAnimationCommandOffsets[actor] = argument;
 				continue;
 			}
@@ -189,8 +189,8 @@ void RoomActorAnimator::stageActorFrame(int actor, uint8 actorMask, int descript
 	int frameDataOffset = descriptorOffset + selectedFrameOffset;
 	int compressedSourceOffset = descriptorOffset + static_cast<int>(_rom.readUInt32(frameDataOffset + 6));
 	_state.actorTileTransferWordCounts[actor] = getTileTransferWordCount(frameDataOffset);
-	if ((_state.actorCompactFrameFlags & actorMask) != 0) {
-		if ((_state.actorTileUploadPendingFlags & actorMask) != 0) {
+	if (flagIsSet(_state.actorCompactFrameFlags, actorMask)) {
+		if (flagIsSet(_state.actorTileUploadPendingFlags, actorMask)) {
 			return;
 		}
 
@@ -229,7 +229,7 @@ uint16 RoomActorAnimator::getTileTransferWordCount(int frameDataOffset) const {
 void RoomActorAnimator::convertCompactFrames() {
 	for (int actor = kActorCount - 1; actor >= 0; --actor) {
 		uint8 actorMask = static_cast<uint8>(1 << actor);
-		if ((_state.actorCompactConversionPendingFlags & actorMask) == 0 || !canConvertCompactFrame(actor)) {
+		if (flagIsClear(_state.actorCompactConversionPendingFlags, actorMask) || !canConvertCompactFrame(actor)) {
 			continue;
 		}
 
@@ -255,7 +255,7 @@ void RoomActorAnimator::convertCompactFrames() {
 		_state.actorFrameAnchorY[actor] = static_cast<int16>(anchorY);
 
 		Common::Array<uint8> tileData;
-		if ((_state.transitionFlags & kTransitionMirrorShaggyMask) != 0 && static_cast<int16>(anchorY) < 2) {
+		if (flagIsSet(_state.transitionFlags, kTransitionMirrorShaggyMask) && static_cast<int16>(anchorY) < 2) {
 			tileData = _rom.readByte(frameDataOffset + 4) == kCompactSprite48Layout
 						   ? _spriteTransformer.expandCompactSprite48UsingPrimaryLayout(
 								 decodedPixels, sourceOffset)
@@ -273,7 +273,7 @@ void RoomActorAnimator::convertCompactFrames() {
 
 		_state.actorTileData[actor] = tileData;
 		_state.actorCompactFrameSourceOffsets[actor].reset();
-		if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
+		if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask) ||
 			(actor != 0 && actor != _state.transitionActorIndex)) {
 			_state.actorTileUploadPendingFlags |= actorMask;
 			_state.actorCompactConversionPendingFlags &= static_cast<uint8>(~actorMask);
@@ -282,22 +282,22 @@ void RoomActorAnimator::convertCompactFrames() {
 }
 
 bool RoomActorAnimator::canConvertCompactFrame(int actor) const {
-	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
+	if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask) ||
 		(actor != 0 && actor != _state.transitionActorIndex)) {
 		return true;
 	}
 
 	uint8 transitionActorMask = static_cast<uint8>(1 << _state.transitionActorIndex);
-	return (_state.actorTransitionFrameReadyFlags & kShaggyActorMask) != 0 &&
-		   (_state.actorTransitionFrameReadyFlags & transitionActorMask) != 0;
+	return flagIsSet(_state.actorTransitionFrameReadyFlags, kShaggyActorMask) &&
+		   flagIsSet(_state.actorTransitionFrameReadyFlags, transitionActorMask);
 }
 
 void RoomActorAnimator::publishTransitionPair() {
 	uint16 transitionActor = _state.transitionActorIndex;
 	uint8 transitionActorMask = static_cast<uint8>(1 << transitionActor);
-	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) == 0 ||
-		(_state.actorTransitionFrameReadyFlags & kShaggyActorMask) == 0 ||
-		(_state.actorTransitionFrameReadyFlags & transitionActorMask) == 0) {
+	if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask) ||
+		flagIsClear(_state.actorTransitionFrameReadyFlags, kShaggyActorMask) ||
+		flagIsClear(_state.actorTransitionFrameReadyFlags, transitionActorMask)) {
 		return;
 	}
 
@@ -323,7 +323,7 @@ void RoomActorAnimator::publishTransitionPair() {
 		if (!_waitForRoomVerticalBlank()) {
 			return;
 		}
-	} while ((_state.actorTileUploadPendingFlags & transitionPairMask) != 0);
+	} while (flagIsSet(_state.actorTileUploadPendingFlags, transitionPairMask));
 }
 
 uint16 RoomActorAnimator::scaleUnsignedWord(uint16 value, uint16 scale) {

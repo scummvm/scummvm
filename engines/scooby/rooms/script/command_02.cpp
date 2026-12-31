@@ -33,7 +33,7 @@ void RoomScriptCommandExecutor::scriptCommand02AddPlayerChoiceInteractionLine(in
 	int32 commandOffset = _state.roomScriptCurrentOffset;
 
 	if (mode == 0) {
-		if ((_state.automaticInteractionFlags & kAutomaticInteractionMenuScanMask) != 0) {
+		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionMenuScanMask)) {
 			uint32 interactionTextBaseOffset =
 				_rom.readUInt32(_state.activeEpisodeDescriptorOffset + kInteractionTextBaseField);
 			if (_state.interactionActions.count() < InteractionActionRegistry::capacity) {

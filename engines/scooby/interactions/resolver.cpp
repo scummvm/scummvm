@@ -39,7 +39,7 @@ int16 InteractionResolver::findAdjustedCursorInteraction() {
 		_rom.readUInt32(episodeDescriptorOffset + kEpisodeRoomShapeOffsetTableField));
 	int shapeDataOffset = static_cast<int>(_rom.readUInt32(episodeDescriptorOffset + kEpisodeRoomShapeDataField));
 	int16 selectedInteraction = 0;
-	if ((_state.actorVisibilityBlockFlags & kScoobyActorMask) == 0 && (_state.activeActorFlags & kScoobyActorMask) != 0 &&
+	if (flagIsClear(_state.actorVisibilityBlockFlags, kScoobyActorMask) && flagIsSet(_state.activeActorFlags, kScoobyActorMask) &&
 		worldX <= static_cast<int16>(actorX + _rom.readInt16(0x3259A)) &&
 		worldX >= static_cast<int16>(actorX - _rom.readInt16(0x32552)) &&
 		worldY <= static_cast<int16>(actorY + _rom.readInt16(0x3250A)) &&
@@ -53,7 +53,7 @@ int16 InteractionResolver::findAdjustedCursorInteraction() {
 			continue;
 		}
 
-		bool containsCursor = (roomObject.flags & kRoomObjectFixedPositionMask) == 0
+		bool containsCursor = flagIsClear(roomObject.flags, kRoomObjectFixedPositionMask)
 								  ? containsDynamicObject(roomObject, tileX, tileY, shapeOffsetTableOffset,
 														  shapeDataOffset)
 								  : containsFixedObject(
@@ -79,7 +79,7 @@ int16 InteractionResolver::findAutomaticInteraction() {
 	int16 selectedInteraction = 0;
 	for (size_t index = 0; index < _state.roomObjects.size(); index++) {
 		const RoomObject &roomObject = _state.roomObjects[index];
-		if (roomObject.roomId == _state.roomId && (roomObject.flags & kRoomObjectFixedPositionMask) == 0 &&
+		if (roomObject.roomId == _state.roomId && flagIsClear(roomObject.flags, kRoomObjectFixedPositionMask) &&
 			containsDynamicObject(roomObject, tileX, tileY, shapeOffsetTableOffset, shapeDataOffset)) {
 			selectedInteraction = static_cast<int16>(index + 3);
 		}

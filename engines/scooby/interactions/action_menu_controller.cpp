@@ -71,7 +71,7 @@ void ActionMenuController::synchronizeActionIcon() {
 
 bool ActionMenuController::updateActionMenu() {
 	int16 command = _state.menuCommand;
-	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) { // action menu
+	if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) { // action menu
 		if (command == 0) {
 			return true;
 		}
@@ -99,7 +99,7 @@ bool ActionMenuController::updateActionMenu() {
 
 	// inventory mode
 	if (command == 5 || command == 10) { // inventory page up/down buttons
-		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
+		if (flagIsClear(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
 			_state.currentInteraction = 0;
 		} else {
 			_state.secondaryInteraction = 0;
@@ -131,7 +131,7 @@ bool ActionMenuController::updateActionMenu() {
 								: static_cast<int16>(_state.inventoryObjectIndices[static_cast<size_t>(
 														 menuIndex - 1)] +
 													 3);
-		if ((_state.interactionFlags & kInteractionChoosingSecondObjectMask) == 0) {
+		if (flagIsClear(_state.interactionFlags, kInteractionChoosingSecondObjectMask)) {
 			_state.currentInteraction = interaction;
 		} else {
 			_state.secondaryInteraction =
@@ -341,7 +341,7 @@ void ActionMenuController::queueRightActionPrompt(int16 mode) {
 }
 
 void ActionMenuController::commitActionPromptUpdate() {
-	while ((_state.actorTileUploadPendingFlags & kShaggyActorMask) != 0) {
+	while (flagIsSet(_state.actorTileUploadPendingFlags, kShaggyActorMask)) {
 		if (!_waitForRoomVerticalBlank()) {
 			return;
 		}
@@ -350,7 +350,7 @@ void ActionMenuController::commitActionPromptUpdate() {
 	composeInventoryGrid();
 
 	_state.displayFlags |= kDisplayActionPromptPendingMask;
-	while ((_state.displayFlags & kDisplayActionPromptPendingMask) != 0) {
+	while (flagIsSet(_state.displayFlags, kDisplayActionPromptPendingMask)) {
 		if (!_waitForRoomVerticalBlank()) {
 			return;
 		}

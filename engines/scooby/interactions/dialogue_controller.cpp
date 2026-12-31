@@ -239,13 +239,13 @@ Optional<SessionExit> DialogueController::waitForDialogueDismissal() {
 		}
 
 		// Ghidra 0x0000A1B2-0x0000A1C9: only the conjunction of room-script bits one and zero returns.
-		if ((_state.roomScriptFlags & kRoomScriptSkippableMask) != 0 && (_state.roomScriptFlags & kRoomScriptStartPressedMask) != 0) {
+		if (flagIsSet(_state.roomScriptFlags, kRoomScriptSkippableMask) && flagIsSet(_state.roomScriptFlags, kRoomScriptStartPressedMask)) {
 			return Optional<SessionExit>();
 		}
 
 		// Ghidra 0x0000A1CA-0x0000A1E7: retain both independent gates around random animation selection.
-		if ((_state.interactionFlags & kInteractionTalkingAnimationMask) != 0 &&
-			(_state.actorAnimationHoldFlags & kActorZeroHoldMask) != 0) {
+		if (flagIsSet(_state.interactionFlags, kInteractionTalkingAnimationMask) &&
+			flagIsSet(_state.actorAnimationHoldFlags, kActorZeroHoldMask)) {
 			_interactions.chooseRandomShaggyInteractionAnimation();
 		}
 

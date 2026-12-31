@@ -199,7 +199,7 @@ void RoomScriptCommandExecutor::scriptCommand04IfStatementNested(int mode) {
 		return;
 	}
 
-	if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
+	if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
 		return;
 	}
 
@@ -221,7 +221,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 			_state.actorAnimationRestartFlags |= kShaggyActorMask;
 			while (true) {
 				_actorAnimator.updateActorAnimationFrames();
-				if ((_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
+				if (flagIsClear(_state.actorAnimationRestartFlags, kShaggyActorMask)) {
 					break;
 				}
 
@@ -237,7 +237,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 			_state.actorAnimationRestartFlags |= kScoobyActorMask;
 			while (true) {
 				_actorAnimator.updateActorAnimationFrames();
-				if ((_state.actorAnimationRestartFlags & kScoobyActorMask) == 0) {
+				if (flagIsClear(_state.actorAnimationRestartFlags, kScoobyActorMask)) {
 					break;
 				}
 
@@ -257,7 +257,7 @@ void RoomScriptCommandExecutor::scriptCommand06PlayObjAnim(int mode) {
 				_state.actorAnimationRestartFlags |= actorMask;
 				while (true) {
 					_actorAnimator.updateActorAnimationFrames();
-					if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
+					if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 						break;
 					}
 
@@ -394,7 +394,7 @@ void RoomScriptCommandExecutor::scriptCommand12SetObjShape(int mode) {
 void RoomScriptCommandExecutor::scriptCommand13Jump(int mode) {
 	int commandOffset = _state.roomScriptCurrentOffset;
 
-	if (mode == 0 && (_state.automaticInteractionFlags & kAutomaticInteractionScanMask) != 0) {
+	if (mode == 0 && flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionScanMask)) {
 		_state.automaticInteractionFlags |= kAutomaticInteractionStopMask;
 		return;
 	}
@@ -472,7 +472,7 @@ void RoomScriptCommandExecutor::scriptCommand17WaitForObjAnim(int mode) {
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
 		while (true) {
 			_actorAnimator.updateActorAnimationFrames();
-			if ((_state.actorAnimationHoldFlags & actorMask) != 0) {
+			if (flagIsSet(_state.actorAnimationHoldFlags, actorMask)) {
 				break;
 			}
 

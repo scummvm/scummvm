@@ -45,7 +45,7 @@ void RoomScriptCommandExecutor::executeRoomScriptCommand1D(int mode) {
 		}
 
 		uint8 actorMask = static_cast<uint8>(1 << actorSlot);
-		if ((_state.actorAnimationHoldFlags & actorMask) != 0) {
+		if (flagIsSet(_state.actorAnimationHoldFlags, actorMask)) {
 			_state.progressStateBytes[0] |= kProgressActorHoldingMask;
 		}
 	}

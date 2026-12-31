@@ -41,7 +41,7 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 		return;
 	}
 
-	_state.cameraPanStep = (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0
+	_state.cameraPanStep = flagIsClear(_state.transitionFlags, kTransitionShaggyAlternateModeMask)
 							   ? static_cast<int16>(2)
 							   : static_cast<int16>(8);
 
@@ -49,12 +49,12 @@ void RoomScriptCameraPanExecutor::scriptAction0FCameraPanRight() {
 	_state.transitionFlags |= kTransitionCameraPanActiveMask;
 	do {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
+		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {
 			if (!_waitForRoomVerticalBlank()) {
 				return;
 			}
 		}
-	} while ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0);
+	} while (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask));
 }
 
 void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
@@ -66,18 +66,18 @@ void RoomScriptCameraPanExecutor::scriptAction10CameraPanLeft() {
 	}
 
 	_state.cameraPanTargetX = 0;
-	_state.cameraPanStep = (_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0
+	_state.cameraPanStep = flagIsClear(_state.transitionFlags, kTransitionShaggyAlternateModeMask)
 							   ? static_cast<int16>(-2)
 							   : static_cast<int16>(-8);
 
 	_state.transitionFlags |= kTransitionCameraPanActiveMask;
 	do {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0) {
+		if (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask)) {
 			if (!_waitForRoomVerticalBlank()) {
 				return;
 			}
 		}
-	} while ((_state.transitionFlags & kTransitionCameraPanActiveMask) != 0);
+	} while (flagIsSet(_state.transitionFlags, kTransitionCameraPanActiveMask));
 }
 } // namespace Scooby

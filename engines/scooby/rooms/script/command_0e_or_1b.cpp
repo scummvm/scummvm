@@ -128,7 +128,7 @@ bool RoomScriptCommandExecutor::placeActorDirectly(int actorSlot, int16 targetX,
 	_state.actorAnimationRestartFlags |= actorMask;
 	while (true) {
 		_actorAnimator.updateActorAnimationFrames();
-		if ((_state.actorGraphicsReadyFlags & actorMask) != 0) {
+		if (flagIsSet(_state.actorGraphicsReadyFlags, actorMask)) {
 			return true;
 		}
 

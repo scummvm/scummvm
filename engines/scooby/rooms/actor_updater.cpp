@@ -109,11 +109,11 @@ void RoomActorUpdater::updateShaggyActorPath() {
 
 bool RoomActorUpdater::updateInterfaceTransitionAndCursor() {
 	if (_state.roomInterfaceTransitionCountdown < 0) {
-		if ((_state.interactionFlags & kInteractionMenuActiveMask) != 0) {
-			return (_state.actorMovementFlags & kShaggyActorMask) == 0;
+		if (flagIsSet(_state.interactionFlags, kInteractionMenuActiveMask)) {
+			return flagIsClear(_state.actorMovementFlags, kShaggyActorMask);
 		}
 
-		if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
+		if (flagIsSet(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 			return false;
 		}
 
@@ -127,7 +127,7 @@ bool RoomActorUpdater::updateInterfaceTransitionAndCursor() {
 		advanceRoomInterfaceTransition();
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionCursorMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInteractionCursorMask)) {
 		return false;
 	}
 
@@ -143,7 +143,7 @@ bool RoomActorUpdater::updateInterfaceTransitionAndCursor() {
 
 // transition to/from inventory
 void RoomActorUpdater::advanceRoomInterfaceTransition() {
-	if ((_state.displayFlags & kDisplayInventoryShownMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInventoryShownMask)) {
 		_state.roomInterfaceHorizontalScroll += 16;
 	} else {
 		_state.roomInterfaceHorizontalScroll -= 16;
@@ -156,8 +156,8 @@ void RoomActorUpdater::advanceRoomInterfaceTransition() {
 		return;
 	}
 
-	if ((_state.interactionFlags & kInteractionMenuActiveMask) == 0) {
-		if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionMenuActiveMask)) {
+		if (flagIsClear(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 			publishLowerInterfaceCells(kLowerInterfaceOpeningCellsOffset);
 		}
 	}
@@ -186,9 +186,9 @@ void RoomActorUpdater::publishLowerInterfaceCells(int sourceOffset) {
 void RoomActorUpdater::updateInteractionCursor() {
 	if (_state.cursorY >= 0xA8) {
 		_state.cursorVerticalStep = 3;
-		if ((_state.previousControllerOneInput & kCursorLeftMask) == 0) {
+		if (flagIsClear(_state.previousControllerOneInput, kCursorLeftMask)) {
 			_state.cursorHorizontalStep = 2;
-		} else if ((_state.previousControllerOneInput & kCursorRightMask) == 0) {
+		} else if (flagIsClear(_state.previousControllerOneInput, kCursorRightMask)) {
 			_state.cursorHorizontalStep = 2;
 		} else {
 			_state.cursorHorizontalStep = 0x28;
@@ -198,11 +198,11 @@ void RoomActorUpdater::updateInteractionCursor() {
 		_state.cursorVerticalStep = 2;
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) == 0) {
-		if ((_state.actorVisibilityBlockFlags & kShaggyActorMask) == 0) {
-			if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) == 0) {
-				if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) == 0) {
-					if ((_state.transitionFlags & kTransitionCenteredCursorMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInteractionPendingMask)) {
+		if (flagIsClear(_state.actorVisibilityBlockFlags, kShaggyActorMask)) {
+			if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask)) {
+				if (flagIsClear(_state.transitionFlags, kTransitionShaggyAlternateModeMask)) {
+					if (flagIsClear(_state.transitionFlags, kTransitionCenteredCursorMask)) {
 						requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
 																  _state.actorPositionIndices[kShaggyActorSlot] + 4));
 					}
@@ -238,7 +238,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 
 	if (_state.isButtonDown(ControllerButtons::Down)) {
 		if (_state.cursorY >= 0xA8) {
-			if ((_state.previousControllerOneInput & kCursorDownMask) != 0) {
+			if (flagIsSet(_state.previousControllerOneInput, kCursorDownMask)) {
 				_state.cursorY = 0xC0;
 			}
 		}
@@ -251,7 +251,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 
 	if (_state.cursorY >= 0xA8) {
 		updateMenuCommandFromCursor();
-		if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
+		if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) {
 			return;
 		}
 
@@ -277,7 +277,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 		return;
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		closeInteractionInterface();
 	}
 }
@@ -285,7 +285,7 @@ void RoomActorUpdater::updateInteractionCursor() {
 void RoomActorUpdater::updateMenuCommandFromCursor() {
 	int16 command = 1;
 	int16 remainingX = _state.cursorX;
-	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) {
 		remainingX -= 8;
 	}
 
@@ -304,7 +304,7 @@ void RoomActorUpdater::updateMenuCommandFromCursor() {
 		command += 6;
 	}
 
-	if ((_state.displayFlags & kDisplayInventoryShownMask) == 0) {
+	if (flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)) {
 		if (command > 5) {
 			command--;
 			if (command > 10) {
@@ -353,8 +353,8 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 		return;
 	}
 
-	if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) != 0) {
-		if ((_state.duelStateFlags & kDuelActiveMask) != 0) {
+	if (flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask)) {
+		if (flagIsSet(_state.duelStateFlags, kDuelActiveMask)) {
 			updateCameraAndInteractionEntry(maximumX, maximumY);
 		} else {
 			tryOpenInteractionInterface();
@@ -363,17 +363,16 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 		return;
 	}
 
-	if ((_state.actorVisibilityBlockFlags & kShaggyActorMask) != 0) {
+	if (flagIsSet(_state.actorVisibilityBlockFlags, kShaggyActorMask)) {
 		return;
 	}
 
-	if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionShaggyAlternateModeMask)) {
 		tryOpenInteractionInterface();
 		return;
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0 && (_state.actorMovementFlags & kShaggyActorMask) ==
-																   0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask) && flagIsClear(_state.actorMovementFlags, kShaggyActorMask)) {
 		return;
 	}
 
@@ -382,12 +381,12 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 	uint32 stepMagnitude = static_cast<uint32>(static_cast<uint16>(
 							   0x100 - _state.actorHorizontalScaleFactors[kShaggyActorSlot])) *
 						   0x155u;
-	if ((_state.actorMovementFlags & kShaggyActorMask) == 0) {
+	if (flagIsClear(_state.actorMovementFlags, kShaggyActorMask)) {
 		_state.shaggyActorHorizontalMovementStep = 0x100;
 		_state.shaggyActorVerticalMovementStep = 0x100;
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		advanceShaggyScriptedMovement();
 	} else {
 		bool advancedScriptedMovement = updateShaggyControlledCandidate(candidateX, candidateY, stepMagnitude,
@@ -419,18 +418,18 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 	}
 
 	if (noDirection) {
-		if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningLeftMask) != 0) {
+		if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask)) {
 			moveShaggyLeft(candidateX, stepMagnitude);
-		} else if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningRightMask) != 0) {
+		} else if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask)) {
 			moveShaggyRight(candidateX, stepMagnitude, maximumX);
 		} else {
 			uint32 verticalStep = stepMagnitude >> 1;
-			if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningUpMask) != 0) {
+			if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningUpMask)) {
 				moveShaggyUp(candidateY, verticalStep, maximumY, false);
-			} else if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningDownMask) != 0) {
+			} else if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningDownMask)) {
 				moveShaggyDown(candidateY, verticalStep, maximumY, false);
 			} else {
-				if ((_state.actorMovementFlags & kShaggyActorMask) != 0) {
+				if (flagIsSet(_state.actorMovementFlags, kShaggyActorMask)) {
 					advanceShaggyScriptedMovement();
 					return true;
 				}
@@ -443,7 +442,7 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 	} else if (_state.isButtonDown(ControllerButtons::Left)) {
 		moveShaggyLeft(candidateX, stepMagnitude);
 	} else {
-		if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningLeftMask) != 0 &&
+		if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningLeftMask) &&
 			_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
 			_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningLeftMask);
 		}
@@ -453,12 +452,12 @@ bool RoomActorUpdater::updateShaggyControlledCandidate(int &candidateX, int &can
 		}
 	}
 
-	if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningRightMask) != 0 &&
+	if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningRightMask) &&
 		_state.actorAnimationOffsets[kShaggyActorSlot] <= 3) {
 		_state.shaggyActorWalkingAnimationLatchFlags &= static_cast<uint8>(~kShaggyTurningRightMask);
 	}
 
-	if ((_state.shaggyActorWalkingAnimationLatchFlags & kShaggyTurningHorizontalMask) != 0) {
+	if (flagIsSet(_state.shaggyActorWalkingAnimationLatchFlags, kShaggyTurningHorizontalMask)) {
 		return false;
 	}
 
@@ -485,7 +484,7 @@ void RoomActorUpdater::moveShaggyLeft(int &candidateX, uint32 stepMagnitude) {
 	uint32 movementMagnitude;
 	if (_state.actorAnimationOffsets[kShaggyActorSlot] == 1) {
 		_state.actorPositionIndices[kShaggyActorSlot] = 1;
-		if ((_state.actorGraphicsReadyFlags & kActorGraphicsReadyMask) == 0) {
+		if (flagIsClear(_state.actorGraphicsReadyFlags, kActorGraphicsReadyMask)) {
 			return;
 		}
 
@@ -512,7 +511,7 @@ void RoomActorUpdater::moveShaggyRight(int &candidateX, uint32 stepMagnitude, in
 	uint32 movementMagnitude;
 	if (_state.actorAnimationOffsets[kShaggyActorSlot] == 0) {
 		_state.actorPositionIndices[kShaggyActorSlot] = 0;
-		if ((_state.actorGraphicsReadyFlags & kActorGraphicsReadyMask) == 0) {
+		if (flagIsClear(_state.actorGraphicsReadyFlags, kActorGraphicsReadyMask)) {
 			return;
 		}
 
@@ -539,7 +538,7 @@ bool RoomActorUpdater::moveShaggyUp(int &candidateY, uint32 movementMagnitude, i
 								  bool horizontalDirectionHeld) {
 	if (horizontalDirectionHeld || _state.actorAnimationOffsets[kShaggyActorSlot] == 2) {
 		_state.actorPositionIndices[kShaggyActorSlot] = 2;
-		if ((_state.actorGraphicsReadyFlags & kActorGraphicsReadyMask) == 0) {
+		if (flagIsClear(_state.actorGraphicsReadyFlags, kActorGraphicsReadyMask)) {
 			return true;
 		}
 
@@ -555,7 +554,7 @@ bool RoomActorUpdater::moveShaggyUp(int &candidateY, uint32 movementMagnitude, i
 		}
 	}
 
-	if ((_state.transitionFlags & kTransitionReverseVerticalControlsMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionReverseVerticalControlsMask)) {
 		candidateY = candidateY + static_cast<int>(movementMagnitude);
 		if (getIntegerCoordinate(candidateY) > maximumY) {
 			candidateY = replaceIntegerCoordinate(candidateY, maximumY);
@@ -576,7 +575,7 @@ void RoomActorUpdater::moveShaggyDown(int &candidateY, uint32 movementMagnitude,
 									bool horizontalDirectionHeld) {
 	if (horizontalDirectionHeld || _state.actorAnimationOffsets[kShaggyActorSlot] == 3) {
 		_state.actorPositionIndices[kShaggyActorSlot] = 3;
-		if ((_state.actorGraphicsReadyFlags & kActorGraphicsReadyMask) == 0) {
+		if (flagIsClear(_state.actorGraphicsReadyFlags, kActorGraphicsReadyMask)) {
 			return;
 		}
 
@@ -592,7 +591,7 @@ void RoomActorUpdater::moveShaggyDown(int &candidateY, uint32 movementMagnitude,
 		}
 	}
 
-	if ((_state.transitionFlags & kTransitionReverseVerticalControlsMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionReverseVerticalControlsMask)) {
 		candidateY = candidateY - static_cast<int>(movementMagnitude);
 		if (getIntegerCoordinate(candidateY) < 0) {
 			candidateY = replaceIntegerCoordinate(candidateY, 0);
@@ -619,8 +618,8 @@ void RoomActorUpdater::updateShaggyIdleAnimation() {
 	int16 animationOffset = _state.actorAnimationOffsets[kShaggyActorSlot];
 	int16 desiredOffset = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
 	if (animationOffset < 0x20 || animationOffset >= 0x24 ||
-		(_state.actorAnimationHoldFlags & kActorAnimationHoldMask) != 0) {
-		if (animationOffset != desiredOffset && (_state.actorAnimationRestartFlags & kShaggyActorMask) == 0) {
+		flagIsSet(_state.actorAnimationHoldFlags, kActorAnimationHoldMask)) {
+		if (animationOffset != desiredOffset && flagIsClear(_state.actorAnimationRestartFlags, kShaggyActorMask)) {
 			requestActorAnimation(kShaggyActorSlot, desiredOffset);
 		}
 	}
@@ -760,7 +759,7 @@ void RoomActorUpdater::advanceShaggyScriptedMovement() {
 	}
 
 	_state.actorMovementFlags &= static_cast<uint8>(~kShaggyActorMask);
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
 												  _state.actorPositionIndices[kShaggyActorSlot] + 4));
 	}
@@ -784,7 +783,7 @@ void RoomActorUpdater::beginNextShaggyMovementPoint(const ActorMovementPoint &po
 }
 
 void RoomActorUpdater::updateCameraAndInteractionEntry(int16 maximumX, int16 maximumY) {
-	if ((_state.roomBehaviorFlags & kRoomBehaviorCameraLockMask) == 0) {
+	if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorCameraLockMask)) {
 		updateCameraX(maximumX);
 		updateCameraY(maximumY);
 	}
@@ -855,11 +854,11 @@ void RoomActorUpdater::updateCameraY(int16 maximumY) {
 }
 
 void RoomActorUpdater::tryOpenInteractionInterface() {
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		return;
 	}
 
-	if ((_state.progressStateBytes[0] & kProgressInterfaceHiddenMask) != 0) {
+	if (flagIsSet(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
 		return;
 	}
 
@@ -886,18 +885,18 @@ void RoomActorUpdater::tryOpenInteractionInterface() {
 	_state.previousInteraction = 0;
 	_state.secondaryInteraction = 0;
 
-	if ((_state.transitionFlags & kTransitionCenteredCursorMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionCenteredCursorMask)) {
 		setCenteredCursor();
 		return;
 	}
 
-	if ((_state.actorVisibilityBlockFlags & kShaggyActorMask) == 0) {
-		if ((_state.transitionFlags & kTransitionShaggyAlternateModeMask) != 0) {
+	if (flagIsClear(_state.actorVisibilityBlockFlags, kShaggyActorMask)) {
+		if (flagIsSet(_state.transitionFlags, kTransitionShaggyAlternateModeMask)) {
 			setCenteredCursor();
 			return;
 		}
 
-		if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) == 0) {
+		if (flagIsClear(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask)) {
 			requestActorAnimation(kShaggyActorSlot, static_cast<int16>(
 													  _state.actorPositionIndices[kShaggyActorSlot] + 4));
 		}
@@ -915,12 +914,12 @@ void RoomActorUpdater::setCenteredCursor() {
 }
 
 void RoomActorUpdater::updateScoobyActor() {
-	if ((_state.videoFlags & kVideoSuspendScoobyMask) != 0) {
+	if (flagIsSet(_state.videoFlags, kVideoSuspendScoobyMask)) {
 		return;
 	}
 
 	// Scooby walks beside Shaggy. Used in Maze room.
-	if ((_state.videoFlags & kVideoScoobyBesideShaggyMask) != 0) {
+	if (flagIsSet(_state.videoFlags, kVideoScoobyBesideShaggyMask)) {
 		_state.actorXFixedCoordinates[kScoobyActorSlot] = replaceIntegerCoordinate(
 			_state.actorXFixedCoordinates[kScoobyActorSlot],
 			getIntegerCoordinate(_state.actorXFixedCoordinates[kShaggyActorSlot]));
@@ -932,7 +931,7 @@ void RoomActorUpdater::updateScoobyActor() {
 		// pose's steady animation (+4); otherwise select its walking animation (+0).
 		int16 animationOffset = _state.actorPositionIndices[kShaggyActorSlot];
 		if ((_state.controllerOneInput & kDirectionMask) == kDirectionMask ||
-			(_state.displayFlags & kDisplayInteractionCursorMask) != 0) {
+			flagIsSet(_state.displayFlags, kDisplayInteractionCursorMask)) {
 			animationOffset += 4;
 		}
 
@@ -948,7 +947,7 @@ void RoomActorUpdater::updateScoobyActor() {
 		return;
 	}
 
-	if ((_state.actorMovementFlags & kScoobyActorMask) == 0) {
+	if (flagIsClear(_state.actorMovementFlags, kScoobyActorMask)) {
 		if (_state.randomMoveTimer >= 0) {
 			_state.randomMoveTimer--;
 		}
@@ -956,9 +955,9 @@ void RoomActorUpdater::updateScoobyActor() {
 		return;
 	}
 
-	if ((_state.interactionFlags & kInteractionScoobyWanderTurnMask) != 0) {
-		if ((_state.actorAnimationRestartFlags & kScoobyActorMask) == 0) {
-			if ((_state.actorAnimationHoldFlags & kScoobyActorMask) != 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionScoobyWanderTurnMask)) {
+		if (flagIsClear(_state.actorAnimationRestartFlags, kScoobyActorMask)) {
+			if (flagIsSet(_state.actorAnimationHoldFlags, kScoobyActorMask)) {
 				_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(
 					_state.randomMoveAnimation + _state.randomMoveDirection);
 				_state.actorPositionIndices[kScoobyActorSlot] = _state.randomMoveDirection;
@@ -1025,7 +1024,7 @@ void RoomActorUpdater::advanceScoobyScriptedMovement() {
 		}
 	}
 
-	if ((_state.displayFlags & kDisplayInteractionPendingMask) != 0) {
+	if (flagIsSet(_state.displayFlags, kDisplayInteractionPendingMask)) {
 		requestActorAnimation(kScoobyActorSlot, static_cast<int16>(
 													   _state.actorPositionIndices[kScoobyActorSlot] + 4));
 		_state.actorMovementFlags &= static_cast<uint8>(~kScoobyActorMask);
@@ -1060,7 +1059,7 @@ void RoomActorUpdater::beginNextScoobyMovementPoint(const ActorMovementPoint &po
 
 void RoomActorUpdater::updateActorPrioritiesAndScales() {
 	updateActorPriority(kScoobyActorSlot);
-	if ((_state.transitionFlags & kTransitionMirrorShaggyMask) != 0) {
+	if (flagIsSet(_state.transitionFlags, kTransitionMirrorShaggyMask)) {
 		_state.actorHighPriorityFlags = static_cast<uint8>((_state.actorHighPriorityFlags & 0xF0) |
 														   kShaggyAndScoobyActorMask);
 		_state.actorXFixedCoordinates[2] = _state.actorXFixedCoordinates[kShaggyActorSlot];
@@ -1095,13 +1094,13 @@ void RoomActorUpdater::updateActorPrioritiesAndScales() {
 		_state.roomWidthTiles * static_cast<int>(sizeof(int16)));
 	for (int actor = 5; actor >= 0; actor--) {
 		if (hasFlag(_state.actorCompactFrameFlags, actor)) {
-			if ((_state.transitionFlags & kTransitionSkipCompactScaleMask) == 0) {
+			if (flagIsClear(_state.transitionFlags, kTransitionSkipCompactScaleMask)) {
 				updateCompactActorScale(actor, retainedPreviousScaleRow);
 			}
 		}
 	}
 
-	if ((_state.roomBehaviorFlags & kRoomBehaviorPairedActorMask) != 0) {
+	if (flagIsSet(_state.roomBehaviorFlags, kRoomBehaviorPairedActorMask)) {
 		uint16 transitionActor = _state.transitionActorIndex;
 		_state.actorHorizontalScaleFactors[transitionActor] = _state.actorHorizontalScaleFactors[kShaggyActorSlot];
 		_state.actorVerticalScaleFactors[transitionActor] = _state.actorVerticalScaleFactors[kShaggyActorSlot];
@@ -1153,7 +1152,7 @@ void RoomActorUpdater::updateCompactActorScale(int actor, int16 &retainedPreviou
 
 void RoomActorUpdater::updateDynamicActors() {
 	for (int actor = 2; actor < 6; actor++) {
-		if ((_state.transitionFlags & kTransitionMirrorShaggyMask) != 0 && actor < 4) {
+		if (flagIsSet(_state.transitionFlags, kTransitionMirrorShaggyMask) && actor < 4) {
 			continue;
 		}
 

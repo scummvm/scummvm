@@ -173,13 +173,13 @@ MainMenuExit MainMenuController::presentOptionsAndDispatch() {
 	int assetOffset;
 	int optionCount;
 	DispatchTable dispatchTable;
-	if ((_state.initializationFlags & kInitGameInProgressMask) == 0) {
+	if (flagIsClear(_state.initializationFlags, kInitGameInProgressMask)) {
 		assetOffset = 0x1896C;
 		optionCount = 3;
 		dispatchTable = DispatchTable::Primary;
 	} else {
 		dispatchTable = DispatchTable::Alternate;
-		if ((_state.initializationFlags & kInitDebugMenuMask) == 0) {
+		if (flagIsClear(_state.initializationFlags, kInitDebugMenuMask)) {
 			assetOffset = 0x18BFA;
 			optionCount = 2;
 		} else {
@@ -196,7 +196,7 @@ MainMenuExit MainMenuController::presentOptionsAndDispatch() {
 	_menuPresentation.commitMenuSceneBuffers();
 
 	_menuPresentation.commitStagedMenuPlane();
-	if ((_state.initializationFlags & kInitGameInProgressMask) != 0) {
+	if (flagIsSet(_state.initializationFlags, kInitGameInProgressMask)) {
 		_menuPresentation.writeIndexedTileRow(_passwordDisplay.rows()[0], 1, 7);
 		_menuPresentation.writeIndexedTileRow(_passwordDisplay.rows()[1], 1, 8);
 	}
@@ -295,7 +295,7 @@ Optional<int> MainMenuController::selectMainMenuOption(int optionCount, int base
 		_menuPresentation.composeNarrowMenuRevealTiles(_menuPresentation.animatedRowMaskOffset(), 0);
 		while (_state.retraceCountdown >= 0) {
 			uint8 currentInput = _state.controllerOneInput;
-			if ((_state.initializationFlags & kInitDebugMenuMask) == 0 &&
+			if (flagIsClear(_state.initializationFlags, kInitDebugMenuMask) &&
 				debugMenuUnlockSequence.checkCheatCode(currentInput)) {
 				_state.initializationFlags |= kInitDebugMenuMask;
 				gemsStartSong(3);

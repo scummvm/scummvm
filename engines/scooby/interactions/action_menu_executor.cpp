@@ -105,7 +105,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 	}
 
 	_state.displayFlags &= static_cast<uint8>(~kDisplayInteractionCursorMask);
-	bool savedBlockOnRight = (_state.displayFlags & kDisplayInventoryShownMask) == 0;
+	bool savedBlockOnRight = flagIsClear(_state.displayFlags, kDisplayInventoryShownMask);
 	int interfaceStartColumn = savedBlockOnRight ? kInterfaceBlockColumnCount : 0;
 
 	_scene.copyPackedLayerRows(_graphicsWorkspace.interfaceTileBlock(), TileLayer::Interface,
@@ -154,7 +154,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 		int actionIndex = 0;
 		while (true) {
 			if ((currentFrame.usedFlags & (1 << actionIndex)) == 0) {
-				int16 horizontalOffset = (_state.displayFlags & kDisplayInventoryShownMask) == 0
+				int16 horizontalOffset = flagIsClear(_state.displayFlags, kDisplayInventoryShownMask)
 											 ? static_cast<int16>(0)
 											 : static_cast<int16>(0x20);
 				lineCounts[actionIndex] = _dialogue.drawTimedInteractionText(
@@ -213,7 +213,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 
 			bool movedUp = false;
 			if (_state.isButtonDown(ControllerButtons::Up) &&
-				(_state.previousControllerOneInput & kUpDirectionMask) != 0 && selectedIndex != 0) {
+				flagIsSet(_state.previousControllerOneInput, kUpDirectionMask) && selectedIndex != 0) {
 				int16 candidate = static_cast<int16>(selectedIndex - 1);
 				while (candidate >= 0 && (currentFrame.usedFlags & (1 << candidate)) != 0) {
 					candidate--;
@@ -227,7 +227,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			}
 
 			if (!movedUp && _state.isButtonDown(ControllerButtons::Down) &&
-				(_state.previousControllerOneInput & kDownDirectionMask) != 0) {
+				flagIsSet(_state.previousControllerOneInput, kDownDirectionMask)) {
 				int16 candidate = static_cast<int16>(selectedIndex + 1);
 				if (candidate < _state.interactionActions.count() && candidate <
 																		 InteractionActionRegistry::capacity) {
@@ -248,7 +248,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			_state.interactionStripRow = selectedRow;
 			_state.interactionStripHeightAttributes = static_cast<uint16>((lineCounts[selectedIndex] - 1)
 																		  << 8);
-			while ((_state.displayFlags & kDisplayWaitingForVBlankMask) != 0) {
+			while (flagIsSet(_state.displayFlags, kDisplayWaitingForVBlankMask)) {
 				if (!waitForRoomRetrace()) {
 					return Optional<SessionExit>(SessionExit::HostClosed);
 				}
@@ -322,7 +322,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 
 		_state.roomScriptCurrentOffset = selectedScriptStartOffset;
 
-		if ((_state.automaticInteractionFlags & kAutomaticInteractionStopMask) != 0) {
+		if (flagIsSet(_state.automaticInteractionFlags, kAutomaticInteractionStopMask)) {
 			if (parentFrames.empty()) {
 				break;
 			}
@@ -332,7 +332,7 @@ Optional<SessionExit> InteractionActionMenuExecutor::runInteractionActionMenu() 
 			continue;
 		}
 
-		if ((_state.roomScriptFlags & kRoomScriptUnwindActionMenuMask) != 0) {
+		if (flagIsSet(_state.roomScriptFlags, kRoomScriptUnwindActionMenuMask)) {
 			_state.roomScriptFlags &= static_cast<uint8>(~kRoomScriptUnwindActionMenuMask);
 			parentFrames.clear();
 			break;

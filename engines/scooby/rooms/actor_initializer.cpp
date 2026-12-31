@@ -46,7 +46,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	// Ghidra 0x00007ADE-0x00007B0D: derive both built-in steady offsets from slot zero's signed position.
 	// Interaction bit seven deliberately leaves slot one's previous animation offset unchanged.
 	_state.actorAnimationOffsets[kShaggyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
-	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) == 0) {
+	if (flagIsClear(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 		_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kShaggyActorSlot] + 4);
 	}
 
@@ -63,7 +63,7 @@ void RoomActorInitializer::initializeRoomActors() {
 
 		// Ghidra 0x00007B42-0x00007B7B: only fixed-position objects enter activation, but every such object is
 		// first marked unassigned before the active-room test and complete 36-descriptor shape scan.
-		if ((roomObject.flags & kRoomObjectFixedPositionMask) == 0) {
+		if (flagIsClear(roomObject.flags, kRoomObjectFixedPositionMask)) {
 			continue;
 		}
 
@@ -85,7 +85,7 @@ void RoomActorInitializer::initializeRoomActors() {
 		uint32 horizontalStep = _descriptorCatalog.readHorizontalStep(descriptorCatalogIndex);
 		activeActorFlags |= actorMask;
 		animationRestartFlags |= actorMask;
-		if ((roomObject.flags & kRoomObjectCompactActorMask) != 0) {
+		if (flagIsSet(roomObject.flags, kRoomObjectCompactActorMask)) {
 			compactFrameFlags |= actorMask;
 		}
 
@@ -114,7 +114,7 @@ void RoomActorInitializer::initializeRoomActors() {
 	_state.actorCompactFrameFlags = compactFrameFlags;
 	_state.actorTileUploadPendingFlags = 0;
 	_state.actorCompactConversionPendingFlags = 0;
-	if ((_state.interactionFlags & kInteractionScoobyHiddenMask) != 0) {
+	if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
 		_state.actorVisibilityBlockFlags |= kScoobyActorMask;
 	}
 }
