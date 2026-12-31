@@ -400,16 +400,67 @@ def check_japanese(args: argparse.Namespace) -> bool:
         return False
 
 
+class SessionFile:
+    """
+    ISO9660 image of a later session of a disc
+
+    Its addresses count from the beginning of the disc, but the file only
+    starts with the session.
+    """
+
+    def __init__(self, f: IOBase, first_sector: int) -> None:
+        self.f = f
+        self.start = first_sector * SIZE_OF_BLOCK
+        # The volume descriptors are read from their place in the file
+        self.shift = 0
+
+    def seek(self, offset: int, whence: int = os.SEEK_SET) -> int:
+        if whence == os.SEEK_SET:
+            self.shift = self.start if offset >= self.start else 0
+            offset -= self.shift
+        elif whence == os.SEEK_END:
+            self.shift = self.start
+        return self.f.seek(offset, whence) + self.shift
+
+    def tell(self) -> int:
+        return self.f.tell() + self.shift
+
+    def read(self, size: int = -1) -> bytes:
+        return self.f.read(size)
+
+
+def find_session_start(f: IOBase) -> int:
+    """First sector of the session in an ISO9660 image, 0 for a whole disc"""
+    f.seek(16 * SIZE_OF_BLOCK)
+    descriptor = f.read(SIZE_OF_BLOCK)
+    if descriptor[:6] != b"\x01CD001":
+        return 0
+    path_table = unpack("<I", descriptor[140:144])[0]
+    # The path table begins with the root directory
+    record = b"\x01\x00" + descriptor[158:162] + b"\x01\x00"
+    for sector in [path_table, *range(16, min(path_table, 512))]:
+        f.seek(sector * SIZE_OF_BLOCK)
+        if f.read(len(record)) == record:
+            return path_table - sector
+    return 0
+
+
+def open_iso(iso: pycdlib.PyCdlib, f: IOBase) -> None:
+    start = find_session_start(f)
+    iso.open_fp(SessionFile(f, start) if start else f)
+
+
 def check_extension(args: argparse.Namespace) -> Extension:
     iso = pycdlib.PyCdlib()  # type: ignore
-    try:
-        iso.open(args.src)
-    except Exception:
-        return Extension.none
-    udf = iso.has_udf()
-    rr = iso.has_rock_ridge()
-    joliet = iso.has_joliet()
-    iso.close()
+    with open(args.src, "rb") as f:
+        try:
+            open_iso(iso, f)
+        except Exception:
+            return Extension.none
+        udf = iso.has_udf()
+        rr = iso.has_rock_ridge()
+        joliet = iso.has_joliet()
+        iso.close()
     if udf:
         return Extension.udf
     if rr:
@@ -1480,7 +1531,8 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
         logging.info(f"Loading {source_volume} ...")
 
     iso = pycdlib.PyCdlib()  # type: ignore
-    iso.open(source_volume)
+    image = open(source_volume, "rb")
+    open_iso(iso, image)
 
     output_dir = str(args.dir)
 
@@ -1569,6 +1621,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                 os.utime(joined_path, (stamp, stamp))
 
     iso.close()
+    image.close()
 
 
 class UdfVolume:
@@ -2594,6 +2647,36 @@ def test_convert_renamed_cue(tmp_path):
     (tmp_path / "new name.bin").write_bytes(sector)
     convert_cue_to_iso(cue, tmp_path / "out.iso")
     assert (tmp_path / "out.iso").read_bytes() == b"data" * 512
+
+
+def test_extract_later_session(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_directory("/DIR")
+    iso.add_fp(BytesIO(b"data"), 4, "/DIR/A.B;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    data = bytearray(out.getvalue())
+    root = iso.get_record(iso_path="/")
+    subdir = iso.get_record(iso_path="/DIR")
+    extents = [record.extent_location() for record in (root, subdir)]
+    path_table = unpack("<I", data[0x808C:0x8090])[0]
+    file_extent = iso.get_record(iso_path="/DIR/A.B;1").extent_location()
+    iso.close()
+
+    # Move all addresses behind an audio session
+    start = 80000
+    for extent in [*extents, path_table, file_extent]:
+        for form in ("<I", ">I"):
+            old, new = pack(form, extent), pack(form, extent + start)
+            position = 0x8000
+            while (position := data.find(old, position)) >= 0:
+                data[position : position + 4] = new
+                position += 4
+    src = tmp_path / "session.iso"
+    src.write_bytes(data)
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    assert (tmp_path / "out" / "DIR" / "A.B").read_bytes() == b"data"
 
 
 def test_convert_ccd(tmp_path):
