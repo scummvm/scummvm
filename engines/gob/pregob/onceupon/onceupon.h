@@ -28,7 +28,6 @@
 #ifndef GOB_PREGOB_ONCEUPON_ONCEUPON_H
 #define GOB_PREGOB_ONCEUPON_ONCEUPON_H
 
-#include "common/system.h"
 #include "common/str.h"
 
 #include "gob/pregob/pregob.h"
@@ -39,7 +38,6 @@ namespace Gob {
 
 class Surface;
 class Font;
-
 class ANIObject;
 
 namespace OnceUpon {
@@ -52,6 +50,8 @@ public:
 
 	OnceUpon(GobEngine *vm);
 	~OnceUpon() override;
+	void handleMouseDown(int16 x, int16 y, MouseButtons buttons) override;
+	bool handleKeyEvent(const Common::Event &event) override;
 
 
 protected:
@@ -119,12 +119,18 @@ protected:
 
 
 private:
+	struct Activation {
+		int16 x, y;
+		MouseButtons buttons;
+	};
+	Common::Array<Activation> _activations;
+	int16 checkInput(int16 &x, int16 &y, MouseButtons &buttons);
 	/** All actions a user can request in a menu. */
 	enum MenuAction {
 		kMenuActionNone = 0, ///< No action.
-		kMenuActionAnimals , ///< Do the animal names.
-		kMenuActionPlay    , ///< Play the game.
-		kMenuActionRestart , ///< Restart the section.
+		kMenuActionAnimals,  ///< Do the animal names.
+		kMenuActionPlay,     ///< Play the game.
+		kMenuActionRestart,  ///< Restart the section.
 		kMenuActionMainMenu, ///< Go to the main menu.
 		kMenuActionQuit      ///< Quit the game.
 	};
@@ -137,18 +143,17 @@ private:
 		kDifficultyCount
 	};
 
-	/** The different sounds common in the game. */
 	enum Sound {
 		kSoundClick = 0,
-		kSoundStork    ,
-		kSoundJump     ,
+		kSoundStork,
+		kSoundJump,
 		kSoundCount
 	};
 
 	/** Action the character generation wants us to take. */
 	enum CharGenAction {
 		kCharGenDone    = 0, ///< Created a character, move on.
-		kCharGenAbort      , ///< Aborted the character generation.
+		kCharGenAbort,       ///< Aborted the character generation.
 		kCharGenRestart      ///< Restart the character generation.
 	};
 
@@ -226,7 +231,6 @@ private:
 	uint8 _colorHair;
 	uint8 _colorJacket;
 	uint8 _colorTrousers;
-
 
 	// -- General helpers --
 

@@ -88,6 +88,7 @@ MODULE_OBJS := \
 	pregob/gctfile.o \
 	pregob/seqfile.o \
 	pregob/onceupon/onceupon.o \
+	pregob/onceupon/interaction.o \
 	pregob/onceupon/abracadabra.o \
 	pregob/onceupon/babayaga.o \
 	pregob/onceupon/title.o \
