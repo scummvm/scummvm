@@ -29,6 +29,30 @@ private:
 	int _pos;
 };
 
+/**
+ * A stereo stream which ends in the middle of a frame. After its last sample it
+ * keeps returning `result`, which is 0 at the end of the data or -1 on error.
+ */
+class TruncatedAudioStream : public CountingAudioStream {
+public:
+	TruncatedAudioStream(int rate, int samples, int result) : CountingAudioStream(rate, true), _samples(samples), _result(result) {}
+
+	int readBuffer(int16 *buffer, const int numSamples) override {
+		if (_samples == 0)
+			return _result;
+
+		const int count = CountingAudioStream::readBuffer(buffer, MIN(numSamples, _samples));
+		_samples -= count;
+		return count;
+	}
+
+	bool endOfData() const override { return _samples == 0; }
+
+private:
+	int _samples;
+	int _result;
+};
+
 class RateTestSuite : public CxxTest::TestSuite {
 public:
 	/**
@@ -180,6 +204,40 @@ public:
 		downsampleTest(2, false);
 		downsampleTest(3, false);
 		downsampleTest(4, false);
+	}
+
+	/**
+	 * When the stream ends in the middle of a frame or fails, the converter
+	 * must write out the whole frames only, and must not hold anything back.
+	 */
+	void truncatedTest(const int inRate, const int outRate, const int expected) {
+		for (int result = 0; result >= -1; --result) {
+			Audio::RateConverter *converter = Audio::makeRateConverter(inRate, outRate, true, true, false);
+			TruncatedAudioStream input(inRate, 7, result);
+
+			// The second request finds nothing left.
+			for (int i = 0; i < 2; ++i) {
+				int16 out[16 * 2] = {};
+				const int written = converter->convert(input, (byte *)out, sizeof(int16), 16,
+					Audio::Mixer::kMaxMixerVolume, Audio::Mixer::kMaxMixerVolume, Audio::MIX_ADD);
+				TS_ASSERT_EQUALS(written, i == 0 ? expected : 0);
+				TS_ASSERT_EQUALS(converter->needsDraining(), false);
+			}
+
+			delete converter;
+		}
+	}
+
+	void test_truncated_copy() {
+		truncatedTest(22050, 22050, 3);
+	}
+
+	void test_truncated_upsample() {
+		truncatedTest(11025, 22050, 6);
+	}
+
+	void test_truncated_downsample() {
+		truncatedTest(22050, 11025, 2);
 	}
 
 	/**
