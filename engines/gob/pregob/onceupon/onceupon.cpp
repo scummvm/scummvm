@@ -25,6 +25,7 @@
  *
  */
 
+#include "common/endian.h"
 #include "common/system.h"
 
 #include "gob/pregob/onceupon/onceupon.h"
@@ -91,6 +92,28 @@ void OnceUpon::drawFramedBackground(Surface &dest, bool ending) {
 	dest.blit(scenery, 0, 0, 288, height - 1, 16, ending ? 50 : 12);
 }
 
+void OnceUpon::loadSample(SoundDesc &sample, const char *name) {
+	if (_vm->getPlatform() != Common::kPlatformDOS) {
+		_vm->_sound->sampleLoad(&sample, SOUND_SND, name);
+		return;
+	}
+
+	int32 size = 0;
+	byte *data = _vm->_dataIO->getFile(name, size);
+	if (data && size > 6) {
+		const uint16 rate = READ_BE_UINT16(data + 4);
+		if (sample.load(SOUND_SND, data, size)) {
+			// DOS derives the sample timer divisor from the authored rate.
+			if (rate && rate < sample._frequency)
+				sample._frequency = rate;
+			return;
+		}
+	}
+
+	delete[] data;
+	warning("Once Upon: Failed to load sample \"%s\"", name);
+}
+
 void OnceUpon::playSample(SoundDesc &sample, int16 repeats) {
 	// Keep the current cue unless the caller requests replacement.
 	if (sample.empty() || _vm->_sound->blasterPlayingSound())
@@ -139,7 +162,7 @@ void OnceUpon::init() {
 		error("Once Upon a Time: unsupported language %s", _vm->getLangDesc(_vm->_global->_language));
 
 	for (uint i = 0; i < kSoundCount; ++i)
-		_vm->_sound->sampleLoad(&_commonSounds[i], SOUND_SND, kSound[i]);
+		loadSample(_commonSounds[i], kSound[i]);
 	initScreen();
 
 	// Match the palette state to the black screen cleared by PreGob.

@@ -205,6 +205,7 @@ private:
 	IntroStage _introStage;
 	SoundDesc _commonSounds[kSoundCount];
 	void drawFramedBackground(Surface &dest, bool ending);
+	void loadSample(SoundDesc &sample, const char *name);
 	void playSample(SoundDesc &sample, int16 repeats);
 	void replaceSample(SoundDesc &sample, int16 repeats);
 	void playSound(Sound sound);
