@@ -739,6 +739,7 @@ def convert_cue_to_iso(cue_path: Path, iso_path: Path) -> None:
     print(f"Parsed {len(tracks)} tracks from CUE")
     os.makedirs(iso_path.parent, exist_ok=True)
     data_track_extracted = False
+    hidden_track = None
     one_file = len({track.file for track in tracks}) == 1
 
     for i, track in enumerate(tracks):
@@ -796,6 +797,11 @@ def convert_cue_to_iso(cue_path: Path, iso_path: Path) -> None:
             payload_size = 2352
             out_path = iso_path.parent / f"{cue_path.stem}_track_{track.number:02d}.wav"
             is_audio = True
+            if i == 0 and start_sector:
+                # Some enhanced CDs hide the data in the pause before the first track
+                with open(bin_path, "rb") as src:
+                    if src.read(len(RAW_SECTOR_SYNC)) == RAW_SECTOR_SYNC:
+                        hidden_track = (bin_path, start_sector * sector_size)
         else:
             logging.warning(f"Skipping unsupported track type: {track.type}")
             continue
@@ -834,7 +840,10 @@ def convert_cue_to_iso(cue_path: Path, iso_path: Path) -> None:
 
                 payload = chunk[data_offset : data_offset + payload_size]
                 dst.write(payload)
-    if not data_track_extracted:
+    if not data_track_extracted and hidden_track:
+        print(f"Extracting the data before the first track -> {iso_path.name}")
+        convert_track_to_iso(hidden_track[0], iso_path, 0, hidden_track[1], 2352)
+    elif not data_track_extracted:
         raise ValueError(f"No data track found with {cue_path}")
     print("Done")
 
@@ -2863,6 +2872,18 @@ def test_convert_ccd(tmp_path):
     out = tmp_path / "new folder" / "test.iso"
     convert_ccd_to_iso(img, out)
     assert out.read_bytes() == b"data" * 1024
+
+
+def test_convert_hidden_track(tmp_path):
+    cue = tmp_path / "test.cue"
+    cue.write_text(
+        'FILE "test.bin" BINARY\n TRACK 01 AUDIO\n  INDEX 00 00:00:00\n  INDEX 01 00:00:01\n'
+    )
+    sector = RAW_SECTOR_SYNC + bytes([0, 2, 0, 1]) + b"data" * 512 + bytes(288)
+    (tmp_path / "test.bin").write_bytes(sector + b"wave" * 588)
+    convert_cue_to_iso(cue, tmp_path / "out.iso")
+    assert (tmp_path / "out.iso").read_bytes() == b"data" * 512
+    assert (tmp_path / "test_track_01.wav").read_bytes()[44:] == b"wave" * 588
 
 
 def test_probe(tmp_path, capsys):
