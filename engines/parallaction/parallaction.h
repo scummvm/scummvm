@@ -621,6 +621,7 @@ public:
 	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;
+	void restartFollowerScript();
 	void scheduleWalk(int16 x, int16 y, bool fromUser) override;
 	DialogueManager *createDialogueManager(ZonePtr z) override;
 	bool processGameEvent(int event) override;
@@ -692,6 +693,9 @@ private:
 	static const Callable _amigaCallables[6];
 
 	Common::String		_followerName;
+	int					_followerIdleSteps;
+	int					_followerFrame;
+	Common::Point		_followerPos;
 	AnimationPtr		_follower;
 	PathWalker_BR		*_walker;
 	int					_ferrcycleMode;

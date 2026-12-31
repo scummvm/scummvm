@@ -62,6 +62,8 @@ Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescriptio
 	_albcycleMode = 0;
 	_blufadeLevel = 0;
 	_blufadeDirection = 1;
+	_followerIdleSteps = 0;
+	_followerFrame = 0;
 }
 
 bool Parallaction_br::hasFeature(EngineFeature f) const {
@@ -695,6 +697,29 @@ void Parallaction_br::testCounterCondition(const Common::String &name, int op, i
 
 void Parallaction_br::updateWalkers() {
 	_walker->walk();
+
+	// the Amiga version doesn't add JAnimClear_ to its jobs (0x640)
+	if (getPlatform() == Common::kPlatformDOS)
+		restartFollowerScript();
+}
+
+// Steps a follower stands still before its script starts again, as JAnimClear_
+// (ADV.EXE at 0x145e9)
+static const int kFollowerIdleSteps = 4;
+
+void Parallaction_br::restartFollowerScript() {
+	if (!_follower)
+		return;
+
+	const Common::Point pos(_follower->getX(), _follower->getY());
+	const int frame = _follower->getF();
+	if (pos == _followerPos && frame == _followerFrame &&
+			++_followerIdleSteps == kFollowerIdleSteps) {
+		_follower->_flags |= kFlagsActing;
+		_followerIdleSteps = 0;
+	}
+	_followerPos = pos;
+	_followerFrame = frame;
 }
 
 void Parallaction_br::scheduleWalk(int16 x, int16 y, bool fromUser) {

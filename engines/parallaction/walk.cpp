@@ -589,9 +589,12 @@ void PathWalker_BR::doWalk(State &s) {
 	if (s._walkDelay > 0) {
 		s._walkDelay--;
 		if (s._walkDelay == 0 && !s._a->_scriptName.empty()) {
-			// stop script and reset
+			// stop script and reset, as JMove_ (ADV.EXE at 0x13dad, bigred at 0xedb4)
 			s._a->_flags &= ~kFlagsActing;
-//			_vm->_programExec->resetProgram(s._a->_scriptName);
+			for (ProgramPtr &program : _vm->_location._programs) {
+				if (program->_anim == s._a)
+					program->_ip = 0;
+			}
 		}
 		return;
 	}
