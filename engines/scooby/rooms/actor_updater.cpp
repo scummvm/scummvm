@@ -354,7 +354,7 @@ void RoomActorUpdater::updateShaggyActorAndCamera() {
 	}
 
 	if ((_state.roomBehaviorFlags & kRoomBehaviorSuspendShaggyMovementMask) != 0) {
-		if ((_state.duelStateFlags & 0x01) != 0) {
+		if ((_state.duelStateFlags & kDuelActiveMask) != 0) {
 			updateCameraAndInteractionEntry(maximumX, maximumY);
 		} else {
 			tryOpenInteractionInterface();

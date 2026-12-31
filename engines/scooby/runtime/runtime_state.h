@@ -51,6 +51,31 @@ const uint8 kShaggyActorMask = 1 << kShaggyActorSlot;
 const uint8 kScoobyActorMask = 1 << kScoobyActorSlot;
 const uint8 kShaggyAndScoobyActorMask = kShaggyActorMask | kScoobyActorMask;
 
+// RuntimeState::duelStateFlags bits. The first duel actor is Shaggy, the second his opponent.
+
+// Bit 0: the duel is running. Action 0x32 sets it for the duel's duration.
+const uint8 kDuelActiveMask = 0x01;
+
+// Bits 1 and 2 (first actor) and 3 and 4 (second actor): after an impact one of the pair is picked at random,
+// and while that actor is being knocked back his facing turns one step right (+1) or left (-1) each time it can.
+const uint8 kDuelFirstActorSpinRightMask = 0x02;
+const uint8 kDuelFirstActorSpinLeftMask = 0x04;
+const uint8 kDuelSecondActorSpinRightMask = 0x08;
+const uint8 kDuelSecondActorSpinLeftMask = 0x10;
+
+// Bit 5 is not used.
+
+// Bits 6 (first actor) and 7 (second actor): set for both actors when they collide. While set, that actor
+// hitting the edge of the arena costs health equal to his knockback, which clears the bit.
+const uint8 kDuelFirstActorKnockedBackMask = 0x40;
+const uint8 kDuelSecondActorKnockedBackMask = 0x80;
+
+// Each actor's spin and knocked-back bits, cleared together when his knockback runs out.
+const uint8 kDuelFirstActorKnockbackMask =
+	kDuelFirstActorSpinRightMask | kDuelFirstActorSpinLeftMask | kDuelFirstActorKnockedBackMask;
+const uint8 kDuelSecondActorKnockbackMask =
+	kDuelSecondActorSpinRightMask | kDuelSecondActorSpinLeftMask | kDuelSecondActorKnockedBackMask;
+
 // RuntimeState::shaggyActorWalkingAnimationLatchFlags bits. Bit n matches Shaggy's facing n (0 right, 1 left,
 // 2 up, 3 down). When the player presses a direction, Shaggy first plays the turn animation towards it and that
 // bit is set; the turn then finishes even if the button is released, and the bit clears once he is on that

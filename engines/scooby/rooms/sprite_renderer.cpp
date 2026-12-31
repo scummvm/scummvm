@@ -308,7 +308,7 @@ void RoomSpriteRenderer::appendInteractionStripSprites(Common::Array<SpriteInsta
 }
 
 void RoomSpriteRenderer::appendDuelOverlaySprites(Common::Array<SpriteInstance> &sprites) {
-	if ((_state.duelStateFlags & 0x01) == 0) {
+	if ((_state.duelStateFlags & kDuelActiveMask) == 0) {
 		return;
 	}
 
