@@ -1785,6 +1785,28 @@ def get_record_time(record: Any) -> float:
     return stamp.timestamp() - zone * 60
 
 
+def replace_slashes(directory: Any) -> bool:
+    """
+    Replace the slashes in the names below an ISO9660 directory by colons
+
+    Names from a Macintosh can have slashes but no colons. pycdlib would take
+    a slash for the end of a directory name.
+    """
+    found = False
+    for child in directory.children:
+        if child.is_dot() or child.is_dotdot():
+            continue
+        if b"/" in child.file_ident:
+            child.file_ident = child.file_ident.replace(b"/", b":")
+            child._printable_name = child.file_ident
+            found = True
+        if child.is_dir() and replace_slashes(child):
+            found = True
+    if found:
+        directory.children.sort()
+    return found
+
+
 def extract_volume_iso(args: argparse.Namespace) -> None:
     """Extract an ISO volume"""
     if not check_pycdlib_version():
@@ -1820,6 +1842,10 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
     want_forks = check_fs(source_volume) == FileSystem.iso9660 and path_type != "udf_path"
 
     arg = {path_type: "/"}
+    slashes = path_type == "iso_path" and replace_slashes(iso.get_record(**arg))
+
+    def encode_name(name: str) -> str:
+        return punyencode(name.replace(":", "/") if slashes else name)
 
     # Joliet and UDF have Unicode names
     if path_type in ("iso_path", "rr_path"):
@@ -1835,13 +1861,13 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
     for dirname, dirlist, filelist in iso.walk(**arg):
         if dopunycode:
-            pwd = output_dir + punyencode_filename(dirname)
+            pwd = os.path.join(output_dir, *map(encode_name, filter(None, dirname.split("/"))))
         else:
             pwd = output_dir + dirname
 
         for dir in dirlist:
             if dopunycode:
-                dir = punyencode(dir)
+                dir = encode_name(dir)
 
             joined_path = os.path.join(pwd, dir)
             if not dryrun:
@@ -1858,7 +1884,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                 # The dot is always there, even without an extension
                 filename = filename.rstrip(".") or filename
             if dopunycode:
-                filename = punyencode(filename)
+                filename = encode_name(filename)
 
             iso_file_path = os.path.join(dirname, file).replace("\\", "/")
             out_file_path = os.path.join(pwd, filename)
@@ -1885,7 +1911,8 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
                 f.close()
 
-                if fork := forks.get(iso.get_record(**arg).file_identifier()):
+                ident = iso.get_record(**arg).file_identifier()
+                if fork := forks.get(ident.replace(b":", b"/") if slashes else ident):
                     with open(out_file_path, "rb") as f:
                         fork.data = f.read()
                     if args.addmacbinaryext:
@@ -1893,6 +1920,8 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                         filename += ".bin"
                     fork.crdate = fork.mddate = int(stamp) + 2082844800
                     name = file.split(";")[0].encode("mac_roman", "replace")[:63]
+                    if slashes:
+                        name = name.replace(b":", b"/")
                     with open(os.path.join(pwd, filename), "wb") as f:
                         file_to_macbin(f, fork, name)
 
@@ -1904,14 +1933,14 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
     arg[path_type] = "/"
     for dirname, dirlist, filelist in iso.walk(**arg):
         if dopunycode:
-            pwd = output_dir + punyencode_filename(dirname)
+            pwd = os.path.join(output_dir, *map(encode_name, filter(None, dirname.split("/"))))
         else:
             pwd = output_dir + dirname
         # Set the modified time for directories
         for dir in dirlist:
             dirorig = dir
             if dopunycode:
-                dir = punyencode(dir)
+                dir = encode_name(dir)
 
             joined_path = os.path.join(pwd, dir)
             if not dryrun:
@@ -3108,6 +3137,29 @@ def test_extract_iso_mac_names(tmp_path):
         call_test_parser(["iso", str(src), str(dest), "--silent", "--nopunycode"])
         names = [str(p.relative_to(dest)).rstrip("-") for p in dest.rglob("*") if p.is_file()]
         assert [n.replace("-", "") for n in names] == ["•é/é•"]
+
+
+def test_extract_iso_slashes(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_directory("/B_B")
+    for name in ("/A_A.;1", "/A0.;1", "/B_B/C_C.;1"):
+        iso.add_fp(BytesIO(b"1"), 1, name)
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    data = out.getvalue()
+    for name in (b"A_A", b"B_B", b"C_C"):
+        data = data.replace(name, name.replace(b"_", b"/"))
+    src = tmp_path / "test.iso"
+    src.write_bytes(data)
+
+    encoded = {punyencode("A/A"), "A0", punyencode("B/B") + "/" + punyencode("C/C")}
+    for options, expected in (([], encoded), (["--nopunycode"], {"A:A", "A0", "B:B/C:C"})):
+        dest = tmp_path / str(len(options))
+        call_test_parser(["iso", str(src), str(dest), "--silent", *options])
+        files = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
+        assert files == expected
 
 
 def test_extract_mfs(tmp_path):
