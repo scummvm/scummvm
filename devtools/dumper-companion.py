@@ -1224,6 +1224,9 @@ def find_data_track(path: Path) -> Optional[tuple[int, int, int]]:
         start = 0
         if head[:17] == b"MEDIA DESCRIPTOR\x02":  # MDX, MDS and MDF in one file
             start, size = 64, min(unpack("<Q", head[48:56])[0], size)
+        disk_copy = unpack(">II8x2xH", head[64:84])  # Apple DiskCopy 4.2
+        if head[0] < 64 and disk_copy[2] == 0x100 and sum(disk_copy[:2]) + 84 == size:
+            return 84, 84 + disk_copy[0], SIZE_OF_BLOCK
         if head[start : start + 12] == RAW_SECTOR_SYNC:
             # Subchannel data makes the sectors longer
             sector_size = head.find(RAW_SECTOR_SYNC, start + 12) - start
@@ -2677,6 +2680,20 @@ def test_extract_later_session(tmp_path):
     src.write_bytes(data)
     call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
     assert (tmp_path / "out" / "DIR" / "A.B").read_bytes() == b"data"
+
+
+def test_extract_disk_copy(tmp_path):
+    vol = machfs.Volume()
+    vol["File"] = machfs.File()
+    vol["File"].data = b"data"
+    data = vol.write(800 * 1024)
+    tags = bytes(1600 * 12)
+    src = tmp_path / "floppy.image"
+    src.write_bytes(
+        pack(">64pII8xBBH", b"Floppy", len(data), len(tags), 1, 0x22, 0x100) + data + tags
+    )
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    assert (tmp_path / "out" / "File").read_bytes() == b"data"
 
 
 def test_convert_ccd(tmp_path):
