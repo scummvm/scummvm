@@ -585,6 +585,25 @@ else
 fi
 
 
+###############
+# Harold engine
+###############
+
+echo_n "Checking harold.dat..."
+
+fileDate=`git log -1 --pretty=format:"%aI" dists/engine-data/harold.dat`
+
+num_lines=`git -P log --oneline "--since=$fileDate" devtools/create_harold/files | wc -l`
+
+if [ "$num_lines" -ne "0" ]; then
+  echo -e "$num_lines unprocessed commits. ${RED}Run 'make harold.dat'${NC}"
+
+  failPlus
+else
+  echoOk
+fi
+
+
 ###########
 # MM engine
 ###########

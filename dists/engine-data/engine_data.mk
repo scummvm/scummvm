@@ -26,6 +26,9 @@ endif
 ifdef ENABLE_HADESCH
 DIST_FILES_LIST += dists/engine-data/hadesch_translations.dat
 endif
+ifdef ENABLE_HAROLD
+DIST_FILES_LIST += dists/engine-data/harold.dat
+endif
 ifdef ENABLE_HOLLYWOOD
 DIST_FILES_LIST += dists/engine-data/hollywood.dat
 endif

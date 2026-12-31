@@ -66,6 +66,9 @@ This file contains set of script patches for Grim Fandango game.
 hadesch_translations.dat:
 This file contains essential data for Hadesch Challenge game.
 
+harold.dat:
+This file contains shared assets for Harold engine. Rebuild it with 'make harold.dat'.
+
 helpdialog.zip:
 This file contains images for Help Dialog.
 
