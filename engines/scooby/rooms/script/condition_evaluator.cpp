@@ -23,6 +23,40 @@
 
 namespace Scooby {
 
+// Condition record: 16 bytes shared by commands 0x03 and 0x04. Offsets are from the command word.
+//   +0x00  command word (0x03 or 0x04)
+//   +0x02  signed skip to the end of the block when the condition is false (read by the command)
+//   +0x04  command 0x04 only: signed skip applied after its nested block has run (read by the command)
+//   +0x06  left operand, word 1
+//   +0x08  left operand, word 2
+//   +0x0A  right operand, word 1
+//   +0x0C  right operand, word 2
+//   +0x0E  flags
+//
+// flags:
+//   bits 0-1  where the left operand comes from. The first set bit wins:
+//               bit 0  progress bit. Word 1 is the progress byte index, word 2 the bit number (only its low
+//                      three bits are used). The operand is 0 or 1.
+//               bit 1  room-object word. Word 1 is the byte offset of the field in the object's 0x1A-byte
+//                      record (+0x06 room, +0x0C/+0x0E/+0x10 script state words, ...), word 2 the object id
+//                      (3 and up). The offset is added to the record start and rounded down to even, so it can
+//                      reach into the next record. Object 1 with field +0x06 reads the current room instead.
+//               none   word 1 is a signed immediate value; word 2 is ignored.
+//   bits 2-3  where the right operand comes from: bit 2 progress bit, bit 3 room-object word, otherwise
+//             immediate, as for the left operand but without the current-room case.
+//   bits 4-6  the comparison. The first set bit wins:
+//               bit 4  left == right
+//               bit 5  left > right (signed)
+//               bit 6  left < right (signed)
+//               none   left != right
+//   bits 7-15 are not used.
+//
+// Examples from the ROM:
+//   flags 0x12, left 0x0006/0x001D, right 0x0006  object 29's room == 6 (the Mine Car is in The Mine)
+//   flags 0x12, left 0x0006/0x0001, right 0x000B  the current room == 11 (Outside the Hotel)
+//   flags 0x12, left 0x000C/0x0003, right 0x0000  object 3's first script state word == 0 (action 0x21's
+//                                                 result in the Fun House)
+//   flags 0x11, left 0x000C/0x0004, right 0x0000  progress byte 0x0C, bit 4 is clear
 bool RoomScriptConditionEvaluator::evaluateRoomScriptCondition() {
 	int commandOffset = _state.roomScriptCurrentOffset;
 	uint16 flags = _rom.readUInt16(commandOffset + 14);
