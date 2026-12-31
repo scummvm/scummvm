@@ -1864,6 +1864,9 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
             with open(os.path.join(pwd, filename), "wb") as f:
                 arg[path_type] = iso_file_path
                 iso.get_file_from_iso_fp(outfp=f, **arg)
+                # pycdlib only shortens the inode of a file beyond the end of the image
+                if getattr(iso.get_record(**arg), "data_length", 0) > f.tell():
+                    logging.warning(f"Reached early EOF on {iso_file_path}")
 
                 stamp = get_record_time(iso.get_record(**arg))
 
@@ -2957,6 +2960,23 @@ def test_extract_associated_files(tmp_path):
     assert macbin[slice(*data_fork)] == b"data"
     assert macbin[slice(*rsrc_fork)] == b"rsrc"
     assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
+
+
+def test_extract_truncated_iso(tmp_path, caplog):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_fp(BytesIO(b"1" * 2048), 2048, "/A.DIR;1")
+    iso.add_fp(BytesIO(b"2" * 4096), 4096, "/B.DIR;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    src = tmp_path / "test.iso"
+    data = out.getvalue()
+    src.write_bytes(data[: data.index(b"2" * 4096) + 2048])
+
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    assert (tmp_path / "out" / "A.DIR").read_bytes() == b"1" * 2048
+    assert [r.getMessage() for r in caplog.records] == ["Reached early EOF on /B.DIR;1"]
 
 
 def test_extract_iso_japanese(tmp_path):
