@@ -39,6 +39,8 @@ void NextBigThingEngine::startChapter1(uint boot) {
 			startChapter2();
 		else if (boot == 300)
 			startChapter3();
+		else if (boot == 400)
+			startChapter4();
 		else
 			enter(boot > 999 ? boot / 10 : boot, boot > 999 ? boot % 10 : 1);
 		_busy = false;

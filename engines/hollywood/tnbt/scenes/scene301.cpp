@@ -680,6 +680,7 @@ void Scene301::openPassage(NextBigThingEngine &vm) {
 	vm._noises[1].fadeOut(1000);
 	vm.playMovie("VC07");
 	vm.showGoal(18, TextStore::textId(vm._room.id, 98, 40));
+	vm.startChapter4();
 }
 
 } // End of namespace NextBigThing

@@ -146,6 +146,7 @@ void NextBigThingEngine::showHelp() {
 	case 1: chapter1Hint(); break;
 	case 2: chapter2Hint(); break;
 	case 3: chapter3Hint(); break;
+	case 4: chapter4Hint(); break;
 	default: break;
 	}
 	flags[kHintChapter] = part;
