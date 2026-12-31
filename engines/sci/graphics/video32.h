@@ -477,7 +477,7 @@ private:
 	 * If true, the plane for this VMD was set externally and is not owned by
 	 * this VMDPlayer.
 	 */
-	bool _planeIsOwned;
+	bool _planeIsOwnedByScript;
 
 	/**
 	 * The screen priority of the video.
