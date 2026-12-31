@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-31 00:23+0000\n"
-"PO-Revision-Date: 2026-12-28 16:39+0000\n"
+"PO-Revision-Date: 2026-12-31 13:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -7788,14 +7788,8 @@ msgid "Load anyway"
 msgstr "Charger quand même"
 
 #: engines/awe/awe.cpp:168
-#, fuzzy
-#| msgid ""
-#| "This game requires OpenGL with shaders, which is not supported on your "
-#| "system"
 msgid "This game requires OpenGL, which is not supported on your system"
-msgstr ""
-"Ce jeu nécessite OpenGL avec shaders qui n'est pas pris en charge par votre "
-"système"
+msgstr "Ce jeu nécessite OpenGL, qui n'est pas pris en charge par votre système"
 
 #: engines/awe/awe.cpp:216 engines/twp/twp.cpp:1025
 msgid ""
@@ -7833,11 +7827,12 @@ msgstr "Entrer un code de niveau"
 
 #: engines/awe/metaengine.cpp:64
 msgid "Menu (3DO and 20th Anniversary Edition)"
-msgstr ""
+msgstr "Menu (3DO et 20th Anniversary Edition)"
 
 #: engines/awe/metaengine.cpp:65
 msgid "Switch between the DOS and the new graphics (20th Anniversary Edition)"
 msgstr ""
+"Basculer entre les graphismes des versions DOS et 20th Anniversary Edition"
 
 #: engines/awe/metaengine.cpp:90 engines/dgds/metaengine.cpp:91
 #: engines/got/metaengine.cpp:105
