@@ -94,6 +94,8 @@ private:
 	friend class Scene405;
 	friend class Scene406;
 	friend class Scene421;
+	friend class Scene501;
+	friend class Scene511;
 
 	enum { kWidth = 1920, kHeight = 1080, kFrameTime = 80, kDoubleClickTime = 500 };
 	enum { kCursorSize = 96, kCursorColumns = 16 };
@@ -369,6 +371,7 @@ private:
 	void startChapter2();
 	void startChapter3();
 	void startChapter4();
+	void startChapter5(bool secondPart);
 	void chapter2Goals(byte *goals) const;
 	void chapter2Hint();
 	void updateChapter2Sounds();
@@ -393,12 +396,31 @@ private:
 	void playArmchairMusic();
 	void examineChapter4(byte item);
 	void combineChapter4(byte item);
+	void chapter5Goals(byte *goals) const;
+	void chapter5Hint();
+	void secondDreamHint();
+	void updateChapter5Sounds();
+	void advanceChapter5Sounds(uint elapsed);
+	void chapter5MovieCue(const Common::String &name, uint frame);
+	void pressElevatorButton(uint chunk, uint frame = 0);
+	void setUpElevator();
+	void comeFromElevator(bool atOnce);
+	void takeElevator();
+	void advanceElevator(float side = 0.52f);
+	void examineChapter5(byte item);
+	void examineSecondDream(byte item);
+	void combineChapter5(byte item);
+	void combineSecondDream(byte item);
+	void endDream();
+	// The player says that an item does nothing here.
+	void refuseAloud();
 	void addToKit(Flag part);
 	bool isKitComplete() const;
 	ItemInfo chapter1Item(byte item) const;
 	ItemInfo chapter2Item(byte item) const;
 	ItemInfo chapter3Item(byte item) const;
 	ItemInfo chapter4Item(byte item) const;
+	ItemInfo chapter5Item(byte item) const;
 	void admireKit();
 
 	Common::RandomSource _random;

@@ -77,7 +77,7 @@ const Room *NextBigThingEngine::findRoom(uint id) {
 		&kScene101, &kScene102, &kScene103, &kScene104, &kScene105, &kScene106, &kScene107, &kScene108,
 		&kScene110, &kScene201, &kScene202, &kScene203, &kScene204, &kScene206, &kScene208, &kScene301,
 		&kScene302, &kScene303, &kScene304, &kScene305, &kScene309, &kScene310, &kScene401, &kScene402,
-		&kScene404, &kScene405, &kScene406, &kScene421
+		&kScene404, &kScene405, &kScene406, &kScene421, &kScene501, &kScene511
 	};
 	for (const Room *room : rooms) {
 		if ((uint)room->id == id)
@@ -331,6 +331,7 @@ NextBigThingEngine::ItemInfo NextBigThingEngine::itemInfo(byte item) const {
 	case 2: return chapter2Item(item);
 	case 3: return chapter3Item(item);
 	case 4: return chapter4Item(item);
+	case 5: return chapter5Item(item);
 	default: return ItemInfo(0, 0, 0);
 	}
 }
@@ -374,6 +375,7 @@ void NextBigThingEngine::examine(byte item) {
 	case 2: examineChapter2(item); break;
 	case 3: examineChapter3(item); break;
 	case 4: examineChapter4(item); break;
+	case 5: examineChapter5(item); break;
 	default: break;
 	}
 }
@@ -384,6 +386,7 @@ void NextBigThingEngine::combine(byte item) {
 	case 2: combineChapter2(item); break;
 	case 3: combineChapter3(item); break;
 	case 4: combineChapter4(item); break;
+	case 5: combineChapter5(item); break;
 	default: break;
 	}
 }

@@ -80,6 +80,7 @@ bool NextBigThingEngine::loadGoalPage(uint chapter) {
 	chapter2Goals(goals);
 	chapter3Goals(goals);
 	chapter4Goals(goals);
+	chapter5Goals(goals);
 	const GoalPage &page = goalPages[chapter - 1];
 	uint count = 0;
 	while (count < kPageGoals && page.places[count].goal)

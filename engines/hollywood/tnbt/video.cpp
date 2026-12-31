@@ -75,6 +75,8 @@ void NextBigThingEngine::movieCue(const Common::String &name, uint frame) {
 		chapter3MovieCue(name, frame);
 	} else if (chapter() == 4) {
 		chapter4MovieCue(name, frame);
+	} else if (chapter() == 5) {
+		chapter5MovieCue(name, frame);
 	}
 }
 
