@@ -161,7 +161,9 @@ SectionOutcome OnceUpon::stepScene() {
 		return kSectionRestore;
 	if (!_scene || _vm->shouldQuit() || _quit)
 		return kSectionQuit;
-	const SectionOutcome outcome = _scene->step();
+	SectionOutcome outcome = _scene->step();
+	if (outcome == kSectionSkipRoom && !_pendingRestore)
+		outcome = skipForestRoom();
 	return _pendingRestore ? kSectionRestore : outcome;
 }
 

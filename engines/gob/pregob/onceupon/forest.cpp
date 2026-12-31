@@ -328,6 +328,7 @@ void Forest::drawBabaDosWipePass(uint pass) {
 }
 
 void Forest::enterScene(bool resetPlayer, bool decorations, bool publish) {
+	_game._keyboard.clearForestInput();
 	ForestActor::State &player = _actors[kPlayer]._state;
 	if (resetPlayer) {
 		_comment = 0;
@@ -511,6 +512,20 @@ void OnceUpon::beginForest(uint variant, uint room, uint energy) {
 	forest->enter(variant, room, energy);
 }
 
+void OnceUpon::beginForestRoom(uint room, uint energy) {
+	const uint variant = _progress.section == 4 ? 0 : _progress.section == 8 ? 1 : 2;
+	beginForest(variant, room, energy);
+}
+
+SectionOutcome OnceUpon::skipForestRoom() {
+	const Forest &forest = *static_cast<const Forest *>(_scene.get());
+	const uint nextRoom = forest.room() + 1;
+	if (nextRoom == (_progress.section == 12 ? 12U : 6U))
+		return kSectionComplete;
+	beginForestRoom(nextRoom, forest.energy());
+	return kSectionContinue;
+}
+
 void Forest::loadSounds() {
 	const char *attack = _route == kFirstOutward ? "mag.snd" : "eclair.snd";
 	if (returning() && _vm->getGameType() == kGameTypeAbracadabra)
@@ -602,6 +617,7 @@ Section::Outcome Forest::showBabaDosWipe() {
 		_vm->_video->retrace();
 	}
 	// Resume on the next poll so actors see the keys held after the wipe.
+	_game._keyboard.clearForestInput();
 	if (_game._pendingRestore)
 		return kSectionRestore;
 	return (_vm->shouldQuit() || _game._quit) ? kSectionQuit : kSectionContinue;
@@ -611,6 +627,8 @@ Section::Outcome Forest::step() {
 	const OnceUpon::SceneInput input = _game.readSceneInput();
 	if (input.key == kKeyEscape || input.buttons == kMouseButtonsRight)
 		return _game.sceneMenu();
+	if (_game._keyboard.takeSkipLevel())
+		return kSectionSkipRoom;
 	if (_phase == kPhaseText) {
 		if (_game.captionReady(_captionStart))
 			drawPage();
