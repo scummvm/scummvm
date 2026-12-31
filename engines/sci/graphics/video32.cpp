@@ -679,6 +679,23 @@ void VMDPlayer::init(int16 x, int16 y, const PlayFlags flags, const int16 boostP
 #endif
 
 	setDrawRect(x, y, width, height);
+
+	// Calculate the plane rect in game coordinates, so that an optional plane
+	// plane can be created for VMD playback. This conversion is only used by
+	// Phant1 Japanese, as it is the only 2.1 Middle game that creates a plane
+	// and has different game and screen coordinates. In later interpreters the
+	// game and screen coordinates are the same, so there is no conversion.
+	_planeRect = _drawRect;
+	if (getSciVersion() == SCI_VERSION_2_1_MIDDLE) {
+		// This calculation is the opposite of Plane::convertGameRectToPlaneRect()
+		const int16 scriptWidth = g_sci->_gfxFrameout->getScriptWidth();
+		const int16 scriptHeight = g_sci->_gfxFrameout->getScriptHeight();
+
+		const Ratio ratioX = Ratio(scriptWidth, screenWidth);
+		const Ratio ratioY = Ratio(scriptHeight, screenHeight);
+
+		mulru(_planeRect, ratioX, ratioY, 1);
+	}
 }
 
 VMDPlayer::IOStatus VMDPlayer::close() {
@@ -788,6 +805,18 @@ VMDPlayer::EventFlags VMDPlayer::playUntilEvent(const EventFlags flags, const ui
 
 		if (!_blackoutRect.isEmpty() && _planeIsOwned) {
 			_blackoutPlane = new Plane(_blackoutRect);
+			if (getSciVersion() == SCI_VERSION_2_1_MIDDLE) {
+				// Adjust blackout plane priority if video priority was
+				// set by kPlayVMD subop 27, otherwise the blackout plane
+				// will be drawn over the video with priority 10,000.
+				// Phantasmagoria 1 Japanese is the only game known to
+				// rely on this behavior, and its Windows interpreter is
+				// the only interpreter known to contain this adjustment.
+				// Confirmed in disassembly.
+				if (_priority != 0) {
+					_blackoutPlane->_priority = _priority - 1;
+				}
+			}
 			g_sci->_gfxFrameout->addPlane(_blackoutPlane);
 		}
 
@@ -879,7 +908,7 @@ void VMDPlayer::initOverlay() {
 	// the volcano in Lighthouse, the pic after the video finishes playing will
 	// be rendered with the wrong palette)
 	if (isNormallyComposited() && _planeIsOwned) {
-		_plane = new Plane(_drawRect, kPlanePicColored);
+		_plane = new Plane(_planeRect, kPlanePicColored);
 		if (_priority) {
 			_plane->_priority = _priority;
 		}
@@ -1020,7 +1049,7 @@ void VMDPlayer::initComposited() {
 	decoder->setSurfaceMemory(vmdBitmap.getPixels(), vmdBitmap.getWidth(), vmdBitmap.getHeight(), 1);
 
 	if (_planeIsOwned) {
-		_plane = new Plane(_drawRect, kPlanePicColored);
+		_plane = new Plane(_planeRect, kPlanePicColored);
 		if (_priority) {
 			_plane->_priority = _priority;
 		}

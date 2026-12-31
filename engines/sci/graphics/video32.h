@@ -443,6 +443,11 @@ protected:
 
 private:
 	/**
+	 * The rect for the optional VMD plane in game coordinates.
+	 */
+	Common::Rect _planeRect;
+
+	/**
 	 * The plane where the VMD will be drawn. The plane is owned by GfxFrameout.
 	 */
 	Plane *_plane;
@@ -551,7 +556,9 @@ private:
 	bool isNormallyComposited() const {
 		return (getSciVersion() == SCI_VERSION_3) ||
 				(g_sci->getPlatform() == Common::kPlatformMacintosh &&
-				 getSciVersion() >= SCI_VERSION_2_1_LATE);
+				 getSciVersion() >= SCI_VERSION_2_1_LATE) ||
+				(g_sci->getGameId() == GID_PHANTASMAGORIA &&
+				g_sci->getLanguage() == Common::JA_JPN);
 	}
 
 	void initOverlay();
@@ -566,14 +573,14 @@ private:
 #pragma mark VMDPlayer - Blackout
 public:
 	/**
-	 * Sets the area of the screen that should be blacked out during VMD
-	 * playback.
+	 * Sets the area of the screen in game coordinates that should be blacked out
+	 * during VMD playback.
 	 */
 	void setBlackoutArea(const Common::Rect &rect) { _blackoutRect = rect; }
 
 private:
 	/**
-	 * The dimensions of the blackout plane.
+	 * The dimensions of the blackout plane in game coordinates.
 	 */
 	Common::Rect _blackoutRect;
 
