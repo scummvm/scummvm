@@ -676,6 +676,11 @@ def convert_ccd_to_iso(img_path: Path, iso_path: Path) -> None:
         while chunk := src.read(CCD_SECTOR_SIZE):
             if len(chunk) != CCD_SECTOR_SIZE:
                 raise ValueError("Incomplete CCD sector")
+            if not chunk.startswith(RAW_SECTOR_SYNC):
+                # Audio tracks can stand before or after the data
+                if dst.tell():
+                    break
+                continue
             mode = chunk[CCD_MODE_OFFSET]
 
             if mode == 1:
@@ -3041,6 +3046,12 @@ def test_convert_ccd(tmp_path):
         )
     )
     out = tmp_path / "new folder" / "test.iso"
+    convert_ccd_to_iso(img, out)
+    assert out.read_bytes() == b"data" * 1024
+
+    # Audio tracks are left out
+    audio = b"\1\0" * 1176
+    img.write_bytes(audio + img.read_bytes() + audio)
     convert_ccd_to_iso(img, out)
     assert out.read_bytes() == b"data" * 1024
 
