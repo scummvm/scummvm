@@ -98,6 +98,7 @@ decode_map = {
 
 SPECIAL_SYMBOLS = '/":*|\\?%<>\x7f'
 APPLE_PM_SIGNATURE = b"PM"
+MFS_SIGNATURE = b"\xd2\xd7"
 SECTOR_SIZE = 512
 CCD_SECTOR_SIZE = 2352
 CCD_DATA_SIZE = 2048
@@ -644,7 +645,7 @@ def check_fs(iso: str) -> FileSystem:
                 break
 
     # Mac-only disc
-    elif mac_3 == b"BD" or mac_1 == b"ER":
+    elif mac_3 in (b"BD", MFS_SIGNATURE) or mac_1 == b"ER":
         # (mac_1 == b"LK" and mac_3 == b"BD") is only for bootable volumes
         disk_formats.append(FileSystem.hfs)
     # Mac-only disc
@@ -1627,6 +1628,43 @@ def extract_iso(args: argparse.Namespace) -> None:
             temp_iso.unlink()
 
 
+def read_mfs(vol: machfs.Volume, data: bytes) -> None:
+    """Read an MFS volume, the file system before HFS. It has no real folders"""
+    directory, sectors, blocks, block_size, _, first = unpack(">HHHIIH", data[1038:1054])
+    # 12 bits for each block: the next one, or 1 at the end of the file
+    table = data[1024 + 64 :]
+
+    def read_fork(block: int, size: int) -> bytes:
+        fork = b""
+        while len(fork) < size:
+            if not 2 <= block < blocks + 2:
+                raise ValueError("Broken file in an MFS volume")
+            start = first * SECTOR_SIZE + (block - 2) * block_size
+            fork += data[start : start + block_size]
+            position = (block - 2) * 3 // 2
+            entry = unpack(">H", table[position : position + 2])[0]
+            block = entry & 0xFFF if block & 1 else entry >> 4
+        return fork[:size]
+
+    position = directory * SECTOR_SIZE
+    end = position + sectors * SECTOR_SIZE
+    while position < end:
+        if not data[position] & 0x80:
+            # Entries do not cross sectors
+            position += SECTOR_SIZE - position % SECTOR_SIZE
+            continue
+        file = machfs.File()
+        file.type, file.creator, file.flags = unpack(">4s4sH", data[position + 2 : position + 12])
+        block, size = unpack(">HI", data[position + 22 : position + 28])
+        file.data = read_fork(block, size)
+        block, size = unpack(">HI", data[position + 32 : position + 38])
+        file.rsrc = read_fork(block, size)
+        file.crdate, file.mddate = unpack(">II", data[position + 42 : position + 50])
+        length = data[position + 50]
+        vol[data[position + 51 : position + 51 + length].decode("mac_roman")] = file
+        position += (51 + length + 1) & ~1
+
+
 def extract_volume_hfs(args: argparse.Namespace) -> None:
     """Extract an HFS volume"""
     source_volume: Path = args.src
@@ -1684,7 +1722,11 @@ def extract_volume_hfs(args: argparse.Namespace) -> None:
                 extract_partition(args, vol)
         else:
             f.seek(0)
-            vol.read(f.read())
+            data = f.read()
+            if data[1024:1026] == MFS_SIGNATURE:
+                read_mfs(vol, data)
+            else:
+                vol.read(data)
             extract_partition(args, vol)
 
 
@@ -2868,6 +2910,30 @@ def test_extract_associated_files(tmp_path):
     assert macbin[slice(*data_fork)] == b"data"
     assert macbin[slice(*rsrc_fork)] == b"rsrc"
     assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
+
+
+def test_extract_mfs(tmp_path):
+    data = bytearray(20 * SECTOR_SIZE)
+    data[1024:1026] = MFS_SIGNATURE
+    data[1038:1054] = pack(">HHHIIH", 4, 2, 5, 1024, 0, 6)
+    # The data fork is in the blocks 2 and 4, the resource fork in block 3
+    data[1024 + 64 : 1024 + 69] = bytes([0x00, 0x40, 0x01, 0x00, 0x10])
+    entry = b"\x80\0" + b"VWSCMMVW" + bytes(8) + pack(">I", 1)
+    entry += pack(">HIIHII", 2, 1030, 2048, 3, 4, 1024) + pack(">II", 0x9B000000, 0x9B000000)
+    # The second sector of the directory has another entry
+    for position, name in ((4 * SECTOR_SIZE, b"\x05Movie"), (5 * SECTOR_SIZE, b"\x01B")):
+        data[position : position + 50 + len(name)] = entry + name
+    data[6 * SECTOR_SIZE : 6 * SECTOR_SIZE + 5120] = b"1" * 1024 + b"2" * 1024 + b"3" * 3072
+    src = tmp_path / "test.dsk"
+    src.write_bytes(data)
+
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    for name in ("Movie", "B"):
+        macbin = (tmp_path / "out" / name).read_bytes()
+        data_fork, rsrc_fork = find_macbinary_forks(macbin, len(macbin))
+        assert macbin[65:73] == b"VWSCMMVW"
+        assert macbin[slice(*data_fork)] == b"1" * 1024 + b"3" * 6
+        assert macbin[slice(*rsrc_fork)] == b"2222"
 
 
 def test_check_fs_empty_iso(tmp_path):
