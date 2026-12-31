@@ -83,7 +83,7 @@ static const MightAndMagicGameDescription GAME_DESCRIPTIONS[] = {
 				"monsters.4", "f601238e94e1c5f13d3d7cec68fa3890", 124291),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
-			ADGF_UNSTABLE,
+			ADGF_TESTING,
 			GUIO2(GUIO_RENDEREGA, GUIO_RENDERCGA)
 		},
 		GType_MightAndMagic2,
