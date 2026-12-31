@@ -370,6 +370,16 @@ public:
 	IOStatus close();
 
 	/**
+	 * Gets the number of frames in the currently playing VMD.
+	 */
+	int getFrameCount() const;
+
+	/**
+	 * Gets the frame number of the currently playing VMD.
+	 */
+	int getCurFrame() const;
+
+	/**
 	 * Gets the playback status of the VMD player.
 	 */
 	VMDStatus getStatus() const;
