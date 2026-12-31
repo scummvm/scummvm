@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import bz2
+import codecs
 import hashlib
 import logging
 import os
@@ -399,6 +400,32 @@ def check_japanese(args: argparse.Namespace) -> bool:
             return True
     else:
         return False
+
+
+ISO_NAMES: Dict[str, bytes] = {}
+
+
+def decode_iso_japanese(name: bytes, errors: str = "strict") -> tuple[str, int]:
+    """Shift-JIS, or MacJapanese for the characters which only the Macintosh has"""
+    name = bytes(name)
+    try:
+        text = name.decode("shift_jis")
+    except UnicodeDecodeError:
+        text = decode_macjapanese(name)
+    # pycdlib finds a file by its encoded name
+    ISO_NAMES[text] = name
+    return text, len(name)
+
+
+def encode_iso_japanese(text: str, errors: str = "strict") -> tuple[bytes, int]:
+    return ISO_NAMES.get(text) or text.encode("shift_jis"), len(text)
+
+
+codecs.register(
+    lambda name: codecs.CodecInfo(encode_iso_japanese, decode_iso_japanese, name=name)
+    if name == "iso_japanese"
+    else None
+)
 
 
 class SessionFile:
@@ -1771,8 +1798,9 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
     arg = {path_type: "/"}
 
-    if japanese:
-        arg["encoding"] = "shift_jis"
+    # Joliet and UDF have Unicode names
+    if japanese and path_type in ("iso_path", "rr_path"):
+        arg["encoding"] = "iso_japanese"
 
     for dirname, dirlist, filelist in iso.walk(**arg):
         if dopunycode:
@@ -2915,6 +2943,23 @@ def test_extract_associated_files(tmp_path):
     assert macbin[slice(*data_fork)] == b"data"
     assert macbin[slice(*rsrc_fork)] == b"rsrc"
     assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
+
+
+def test_extract_iso_japanese(tmp_path):
+    # Joliet names are Unicode, the others are in the encoding of the Macintosh
+    for joliet, expected in ((None, "日本™"), (3, "日本")):
+        iso = pycdlib.PyCdlib()
+        iso.new(joliet=joliet)
+        iso.add_fp(BytesIO(b"1"), 1, "/AAAAA.;1", joliet_path="/日本" if joliet else None)
+        out = BytesIO()
+        iso.write_fp(out)
+        iso.close()
+        src = tmp_path / f"{joliet}.iso"
+        src.write_bytes(out.getvalue().replace(b"AAAAA.", "日本".encode("shift_jis") + b"\xfe."))
+
+        dest = tmp_path / str(joliet)
+        call_test_parser(["iso", str(src), str(dest), "--silent", "--nopunycode", "--japanese"])
+        assert {p.name: p.read_bytes() for p in dest.iterdir()} == {expected: b"1"}
 
 
 def test_extract_mfs(tmp_path):
