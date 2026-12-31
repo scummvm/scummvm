@@ -25,24 +25,24 @@
  *
  */
 
-#include "gob/gob.h"
-#include "gob/global.h"
-#include "gob/util.h"
-#include "gob/dataio.h"
-#include "gob/surface.h"
-#include "gob/draw.h"
-#include "gob/video.h"
+#include "gob/pregob/onceupon/onceupon.h"
+
 #include "gob/anifile.h"
 #include "gob/aniobject.h"
-
-#include "gob/pregob/txtfile.h"
+#include "gob/dataio.h"
+#include "gob/draw.h"
+#include "gob/global.h"
+#include "gob/gob.h"
 #include "gob/pregob/gctfile.h"
+#include "gob/pregob/txtfile.h"
+#include "gob/surface.h"
+#include "gob/util.h"
+#include "gob/video.h"
 
-#include "gob/pregob/onceupon/onceupon.h"
-#include "gob/pregob/onceupon/palettes.h"
-#include "gob/pregob/onceupon/title.h"
-#include "gob/pregob/onceupon/parents.h"
 #include "gob/pregob/onceupon/chargenchild.h"
+#include "gob/pregob/onceupon/palettes.h"
+#include "gob/pregob/onceupon/parents.h"
+#include "gob/pregob/onceupon/title.h"
 
 static const uint kLanguageCount = 5;
 
@@ -108,22 +108,22 @@ namespace Gob {
 namespace OnceUpon {
 
 const OnceUpon::MenuButton OnceUpon::kMainMenuDifficultyButton[] = {
-	{false,  29, 18,  77, 57, 0, 0, 0, 0, 0, 0, (int)kDifficultyBeginner},
-	{false, 133, 18, 181, 57, 0, 0, 0, 0, 0, 0, (int)kDifficultyIntermediate},
-	{false, 241, 18, 289, 57, 0, 0, 0, 0, 0, 0, (int)kDifficultyAdvanced},
+	{false,  32, 21,  74, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyBeginner},
+	{false, 136, 21, 178, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyIntermediate},
+	{false, 244, 21, 286, 54, 0, 0, 0, 0, 0, 0, (int)kDifficultyAdvanced},
 };
 
 const OnceUpon::MenuButton OnceUpon::kSectionButtons[] = {
-	{false,  27, 121,  91, 179,   0, 0,   0,  0,   0,   0,  0},
-	{ true,  95, 121, 159, 179,   4, 1,  56, 49, 100, 126,  2},
-	{ true, 163, 121, 227, 179,  64, 1, 120, 49, 168, 126,  6},
-	{ true, 231, 121, 295, 179, 128, 1, 184, 49, 236, 126, 10}
+	{false,  33, 127,  86, 174,   0, 0,   0,  0,   0,   0,  0},
+	{ true, 100, 126, 152, 174,   4, 1,  56, 49, 100, 126,  2},
+	{ true, 168, 126, 224, 174,  64, 1, 120, 49, 168, 126,  6},
+	{ true, 236, 126, 292, 174, 128, 1, 184, 49, 236, 126, 10}
 };
 
 const OnceUpon::MenuButton OnceUpon::kIngameButtons[] = {
-	{true, 108, 83, 139, 116,   0,   0,  31,  34, 108,  83, 0},
-	{true, 144, 83, 175, 116,  36,   0,  67,  34, 144,  83, 1},
-	{true, 180, 83, 211, 116,  72,   0, 103,  34, 180,  83, 2}
+	{true, 109, 84, 138, 115,   0,   0,  31,  34, 108,  83, 0},
+	{true, 145, 84, 174, 115,  36,   0,  67,  34, 144,  83, 1},
+	{true, 181, 84, 210, 115,  72,   0, 103,  34, 180,  83, 2}
 };
 
 const OnceUpon::MenuButton OnceUpon::kAnimalNamesBack = {
@@ -185,8 +185,6 @@ OnceUpon::~OnceUpon() {
 void OnceUpon::init() {
 	deinit();
 
-	// Open data files
-
 	bool hasSTK1 = _vm->_dataIO->openArchive("stk1.stk", true);
 	bool hasSTK2 = _vm->_dataIO->openArchive("stk2.stk", true);
 	bool hasSTK3 = _vm->_dataIO->openArchive("stk3.stk", true);
@@ -195,8 +193,6 @@ void OnceUpon::init() {
 		error("OnceUpon::OnceUpon(): Failed to open archives");
 
 	_openedArchives = true;
-
-	// Open fonts
 
 	_jeudak  = _vm->_draw->loadFont("jeudak.let");
 	_lettre  = _vm->_draw->loadFont("lettre.let");
@@ -212,7 +208,7 @@ void OnceUpon::init() {
 	if (_vm->_global->_language == kLanguageAmerican)
 		_vm->_global->_language = kLanguageBritish;
 
-	if ((_vm->_global->_language >= kLanguageCount))
+	if (_vm->_global->_language >= kLanguageCount)
 		error("We do not support the language \"%s\".\n"
 		      "If you are certain that your game copy includes this language,\n"
 		      "please contact the ScummVM team with details about this version.\n"
@@ -248,8 +244,6 @@ void OnceUpon::deinit() {
 	// Free sounds
 	freeSounds();
 
-	// Free fonts
-
 	delete _jeudak;
 	delete _lettre;
 	delete _plettre;
@@ -259,8 +253,6 @@ void OnceUpon::deinit() {
 	_lettre  = nullptr;
 	_plettre = nullptr;
 	_glettre = nullptr;
-
-	// Close archives
 
 	if (_openedArchives) {
 		_vm->_dataIO->closeArchive(true);
@@ -301,7 +293,7 @@ void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 r
 	const int16 width  = right  - left + 1;
 	const int16 height = bottom - top  + 1;
 
-	if ((width <= 0) || (height <= 0))
+	if (width <= 0 || height <= 0)
 		return;
 
 	// Draw the even lines downwards
@@ -311,20 +303,21 @@ void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 r
 
 		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
 
-		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + 1);
+		// Draw normalizes reversed bounds, so the bottom must follow this row.
+		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + i);
 		_vm->_draw->blitInvalidated();
 
 		_vm->_util->longDelay(1);
 	}
 
 	// Draw the odd lines upwards
-	for (int16 i = (height & 1) ? height : (height - 1); i >= 0; i -= 2) {
+	for (int16 i = (height & 1) ? (height - 2) : (height - 1); i >= 0; i -= 2) {
 		if (_vm->shouldQuit())
 			return;
 
 		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
 
-		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + 1);
+		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, x, y + i, x + width - 1, y + i);
 		_vm->_draw->blitInvalidated();
 
 		_vm->_util->longDelay(1);
@@ -619,8 +612,6 @@ void OnceUpon::showIntro() {
 }
 
 void OnceUpon::showWait(uint palette) {
-	// Show the loading floppy
-
 	fadeOut();
 	clearScreen();
 	setGamePalette(palette);
@@ -757,7 +748,6 @@ OnceUpon::MenuAction OnceUpon::handleStartMenu(const MenuButton *animalsButton) 
 
 		playSound(kSoundClick);
 
-		// If we clicked on a difficulty button, show the selected difficulty and start the game
 		int diff = checkButton(kMainMenuDifficultyButton, ARRAYSIZE(kMainMenuDifficultyButton), mouseX, mouseY);
 		if (diff >= 0) {
 			_difficulty = (Difficulty)diff;
@@ -769,7 +759,6 @@ OnceUpon::MenuAction OnceUpon::handleStartMenu(const MenuButton *animalsButton) 
 
 		if (animalsButton && (checkButton(animalsButton, 1, mouseX, mouseY) != -1))
 			action = kMenuActionAnimals;
-
 	}
 
 	fadeOut();
@@ -821,7 +810,6 @@ OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 			_section = section;
 			action   = kMenuActionRestart;
 		}
-
 	}
 
 	fadeOut();
@@ -855,7 +843,7 @@ OnceUpon::MenuAction OnceUpon::handleIngameMenu() {
 			continue;
 
 		int button = checkButton(kIngameButtons, ARRAYSIZE(kIngameButtons), mouseX, mouseY);
-		if      (button == 0)
+		if (button == 0)
 			action = kMenuActionQuit;
 		else if (button == 1)
 			action = kMenuActionMainMenu;
@@ -917,7 +905,6 @@ void OnceUpon::drawIngameMenu() {
 	Surface menu(320, 34, 1);
 	_vm->_video->drawPackedSprite("icon.cmp", menu);
 
-	// Draw the menu in a special way, button by button
 	for (uint i = 0; i < ARRAYSIZE(kIngameButtons); i++) {
 		const MenuButton &button = kIngameButtons[i];
 
@@ -939,7 +926,13 @@ void OnceUpon::drawMenuDifficulty() {
 	difficulties->draw((uint) _difficulty, *_vm->_draw->_backSurface, &_plettre, 1);
 
 	// Draw a border around the current difficulty
-	drawButtonBorder(kMainMenuDifficultyButton[_difficulty], difficulties->getLines()[_difficulty].color);
+	// The native active area is inset from the difficulty's selection frame.
+	MenuButton border = kMainMenuDifficultyButton[_difficulty];
+	border.left -= 3;
+	border.top -= 3;
+	border.right += 3;
+	border.bottom += 3;
+	drawButtonBorder(border, difficulties->getLines()[_difficulty].color);
 
 	delete difficulties;
 }
@@ -948,30 +941,7 @@ void OnceUpon::clearIngameMenu(const Surface &background) {
 	if (_vm->shouldQuit())
 		return;
 
-	// Find the area encompassing the whole ingame menu
-
-	int16 left   = 0x7FFF;
-	int16 top    = 0x7FFF;
-	int16 right  = 0x0000;
-	int16 bottom = 0x0000;
-
-	for (uint i = 0; i < ARRAYSIZE(kIngameButtons); i++) {
-		const MenuButton &button = kIngameButtons[i];
-
-		if (!button.needDraw)
-			continue;
-
-		left   = MIN<int16>(left  , button.dstX);
-		top    = MIN<int16>(top   , button.dstY);
-		right  = MAX<int16>(right , button.dstX + (button.srcRight  - button.srcLeft + 1) - 1);
-		bottom = MAX<int16>(bottom, button.dstY + (button.srcBottom - button.srcTop  + 1) - 1);
-	}
-
-	if ((left > right) || (top > bottom))
-		return;
-
-	// Clear it line by line
-	drawLineByLine(background, left, top, right, bottom, left, top);
+	drawLineByLine(background, 80, 76, 240, 123, 80, 76);
 }
 
 OnceUpon::MenuAction OnceUpon::doIngameMenu() {
@@ -1018,7 +988,7 @@ int OnceUpon::checkButton(const MenuButton *buttons, uint count, int16 x, int16 
 	for (uint i = 0; i < count; i++) {
 		const MenuButton &button = buttons[i];
 
-		if ((x >= button.left) && (x <= button.right) && (y >= button.top) && (y <= button.bottom))
+		if (x >= button.left && x <= button.right && y >= button.top && y <= button.bottom)
 			return (int)button.id;
 	}
 
