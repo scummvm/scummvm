@@ -1776,7 +1776,7 @@ void Process::onCharacterTrap(uint16 size) {
 }
 
 void Process::onObjectBD(uint16 size) {
-	warnStub("onObject(+BD) [handler], %u instructions, ip: 0x%04x", size, _ip);
+	debug("move [fallback when use handler does not take the click] [handler] stub, %u instructions, ip: 0x%04x", size, _ip);
 	_object->setHandlerBD(_ip);
 	_ip += size;
 }
