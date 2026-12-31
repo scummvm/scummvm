@@ -139,23 +139,26 @@ static const ADGameDescription gameDescriptions[] = {
 	// NiBiRu
 	{
 		"nibiru",
-		0,
-		AD_ENTRY2s(
+		"American CD Release - Not implemented yet",
+		AD_ENTRY3s(
 			"gfx1.grp", "40a7a88f77c35305b6aba0329ed8a9ac", 381768750,
-			"data.adb", "40a7a88f77c35305b6aba0329ed8a9ac", 1391440),
-		Common::EN_USA,
+			"models.adb", "fc3c9c305d5dc9d818ccbdcf2761a530", 210721109,
+			"data.adb", "d197051d8b1c727dc8e11d6ab6564644", 1416308),
+		Common::EN_ANY,
 		Common::kPlatformWindows,
-		ADGF_DROPPLATFORM | AGDS_2511 | ADGF_UNSTABLE,
+		ADGF_DROPPLATFORM | ADGF_CD | AGDS_2511 | ADGF_UNSUPPORTED,
 		GUIO1(GUIO_NONE)},
-	{"nibiru",
-	 0,
-	 AD_ENTRY2s(
-		 "gfx1.grp", "c8e711bc01b16cd82849cbd996d02642", 381768360,
-		 "data.adb", "40a7a88f77c35305b6aba0329ed8a9ac", 1391440),
-	 Common::RU_RUS,
-	 Common::kPlatformWindows,
-	 ADGF_DROPPLATFORM | AGDS_2511 | ADGF_UNSTABLE,
-	 GUIO1(GUIO_NONE)},
+	{
+		"nibiru",
+		"Russian CD Release - Not implemented yet",
+		AD_ENTRY3s(
+			"gfx1.grp", "c8e711bc01b16cd82849cbd996d02642", 381768360,
+			"models.adb", "fc3c9c305d5dc9d818ccbdcf2761a530", 210721109,
+			"data.adb", "1f3ef373846e55d0d5df8a1936850011", 1391440),
+		Common::RU_RUS,
+		Common::kPlatformWindows,
+		ADGF_DROPPLATFORM | ADGF_CD | AGDS_2511 | ADGF_UNSUPPORTED,
+		GUIO1(GUIO_NONE)},
 
 	AD_TABLE_END_MARKER};
 
