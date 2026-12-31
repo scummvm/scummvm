@@ -38,7 +38,6 @@ void IndexedFrame::present() {
 	_screen.setPalette(pal, 0, 64 + 1);
 
 	_screen.copyRectToSurface(_pixels.data(), width, 0, 0, width, height);
-	_screen.makeAllDirty();
 	_screen.update();
 }
 

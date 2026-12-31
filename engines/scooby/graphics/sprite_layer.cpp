@@ -33,7 +33,7 @@ const int kVisibleCoordinateBias = 128;
 
 int getNumberOfSprites(const Span<const uint8> packedEntries) {
 	int numSprites = 0;
-	for (int nextIndex = 0; nextIndex * kEntryByteCount < packedEntries.size(); ) {
+	for (uint16 nextIndex = 0; nextIndex * kEntryByteCount < packedEntries.size(); ) {
 		nextIndex = READ_BE_UINT16(&packedEntries[nextIndex * kEntryByteCount + 2]) & 0x007F;
 		numSprites++;
 		if (nextIndex == 0) {

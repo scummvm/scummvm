@@ -330,7 +330,7 @@ ControllerButtons RoomMouseController::stepWalk(RuntimeState &state) {
 		finalWaypoint = _walkPathIndex + 1 >= _walkPath.size();
 		deltaX = waypoint.x - shaggyX;
 		deltaY = waypoint.y - shaggyY;
-		moveX = ABS(deltaX) > (finalWaypoint ? kArrivalToleranceX : kWaypointTolerance);
+		moveX = ABS(deltaX) > kWaypointTolerance;
 		moveY = ABS(deltaY) > (finalWaypoint ? kArrivalToleranceY : kWaypointTolerance);
 		if (moveX || moveY || finalWaypoint) {
 			break;

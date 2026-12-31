@@ -57,7 +57,6 @@ private:
 	// backButton only when mapEscapeToBackButton is true. Returns whether an Escape press was seen.
 	bool processEvents(Scooby::ControllerButtons backButton, bool mapEscapeToBackButton);
 
-	static Scooby::ControllerButtons keyToButton(Common::KeyCode keycode);
 	static Scooby::ControllerButtons mappedActionEventToButton(uint16 action);
 
 	ControllerButtons _buttons = ControllerButtons::None;

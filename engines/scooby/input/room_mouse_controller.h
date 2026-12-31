@@ -98,7 +98,6 @@ private:
 	// Managed-only tuning, in retrace samples and pixels.
 	static const int kDoubleClickWindow = 18; // About 0.3 s.
 	static const int kDoubleClickDistance = 4;
-	static const int kArrivalToleranceX = 2;
 	static const int kArrivalToleranceY = 1;
 	static const int kWalkStallLimit = 30;
 	static const int kInterfaceWaitLimit = 6;

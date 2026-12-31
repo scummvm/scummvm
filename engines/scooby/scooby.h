@@ -32,7 +32,6 @@
 #include "common/util.h"
 #include "engines/engine.h"
 #include "engines/savestate.h"
-#include "graphics/framelimiter.h"
 
 #include "scooby/detection.h"
 #include "scooby/startup/application_loop.h"
@@ -67,12 +66,10 @@ private:
 	const ADGameDescription *_gameDescription;
 	Common::RandomSource _randomSource;
 
-	Graphics::FrameLimiter *_limiter;
 	ApplicationLoop *_applicationLoop;
 	GemsDriver *_gemsDriver;
 	ControllerInput *_input;
 
-	uint32 _nextUpdatetime;
 	bool _walkAreaShown;
 
 protected:
@@ -103,9 +100,7 @@ public:
 		    (f == kSupportsReturnToLauncher);
 	};
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override {
-		return true;
-	}
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	void syncSoundSettings() override;
@@ -134,6 +129,8 @@ public:
 		Common::Serializer s(stream, nullptr);
 		return syncGame(s);
 	}
+private:
+	bool canSaveGame();
 };
 
 extern ScoobyEngine *g_engine;

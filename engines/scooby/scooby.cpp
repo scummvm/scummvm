@@ -117,17 +117,34 @@ void ScoobyEngine::syncSoundSettings() {
 	}
 }
 
-bool ScoobyEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+bool ScoobyEngine::canSaveGame() {
 	// Only allow saves while idle. Not when running a script.
 	if (_applicationLoop && _applicationLoop->canSaveGame()) {
 		return true;
 	}
+	return false;
+}
 
-	if (msg) {
-		*msg = _("Cannot save at this point.");
+bool ScoobyEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	if (!canSaveGame()) {
+		if (msg) {
+			*msg = _("Cannot load at this point.");
+		}
+		return false;
 	}
 
-	return false;
+	return true;
+}
+
+bool ScoobyEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	if (!canSaveGame()) {
+		if (msg) {
+			*msg = _("Cannot save at this point.");
+		}
+		return false;
+	}
+
+	return true;
 }
 
 Common::Error ScoobyEngine::syncGame(Common::Serializer &s) {

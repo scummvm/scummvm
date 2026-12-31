@@ -49,28 +49,6 @@ ControllerButtons ControllerInput::getControllerButtons(ControllerButtons backBu
 	return _buttons;
 }
 
-ControllerButtons ControllerInput::keyToButton(Common::KeyCode keycode) {
-	switch (keycode) {
-	case Common::KEYCODE_UP:
-		return ControllerButtons::Up;
-	case Common::KEYCODE_DOWN:
-		return ControllerButtons::Down;
-	case Common::KEYCODE_LEFT:
-		return ControllerButtons::Left;
-	case Common::KEYCODE_RIGHT:
-		return ControllerButtons::Right;
-	case Common::KEYCODE_z:
-		return ControllerButtons::A;
-	case Common::KEYCODE_x:
-		return ControllerButtons::B;
-	case Common::KEYCODE_c:
-		return ControllerButtons::C;
-	case Common::KEYCODE_RETURN:
-		return ControllerButtons::Start;
-	default:
-		return ControllerButtons::None;
-	}
-}
 Scooby::ControllerButtons ControllerInput::mappedActionEventToButton(uint16 action) {
 	switch (action) {
 	case kScoobyActionUp:
@@ -107,10 +85,6 @@ bool ControllerInput::processEvents(ControllerButtons backButton, bool mapEscape
 			// Managed-only mouse support: keyboard or pad use hides the pointer (mouse.h).
 			_mouse.handleKeyboardOrPadInput();
 			if (e.customType == kScoobyActionSkipCutscene) {
-				if (e.kbdRepeat) {
-					continue;
-				}
-
 				escapePressed = true;
 				if (mapEscapeToBackButton) {
 					// Remember which button this press set, so its release clears the same button even if
