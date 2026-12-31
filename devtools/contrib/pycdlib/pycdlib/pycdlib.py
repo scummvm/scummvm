@@ -996,7 +996,7 @@ class PyCdlib:
 
     def _walk_directories(self, vd, extent_to_ptr, extent_to_inode,
                           path_table_records):
-        # type: (headervd.PrimaryOrSupplementaryVD, Dict[int, path_table_record.PathTableRecord], Dict[int, inode.Inode], List[path_table_record.PathTableRecord]) -> Tuple[int, int]
+        # type: (headervd.PrimaryOrSupplementaryVD, Dict[int, path_table_record.PathTableRecord], Dict[int, inode.Inode], Optional[List[path_table_record.PathTableRecord]]) -> Tuple[int, int]
         """
         An internal method to walk the directory records in a volume descriptor,
         starting with the root.  For each child in the directory record,
@@ -1016,7 +1016,8 @@ class PyCdlib:
         all_extent_to_dr = {}  # type: Dict[int, dr.DirectoryRecord]
         is_pvd = vd.is_pvd()
         root_dir_record = vd.root_directory_record()
-        root_dir_record.set_ptr(path_table_records[0])
+        if path_table_records is not None:
+            root_dir_record.set_ptr(path_table_records[0])
         interchange_level = 1
         parent_links = []
         child_links = []
@@ -1146,7 +1147,10 @@ class PyCdlib:
                         parent_links.append(new_record)
                     if not dots and not rr_cl:
                         dirs.append(new_record)
-                        new_record.set_ptr(extent_to_ptr[new_extent_loc])
+                        if path_table_records is not None:
+                            if new_extent_loc not in extent_to_ptr:
+                                raise pycdlibexception.PyCdlibInvalidISO('Directory is missing in the path table')
+                            new_record.set_ptr(extent_to_ptr[new_extent_loc])
 
                 if new_record.parent is None:
                     raise pycdlibexception.PyCdlibInternalError('Trying to track child with no parent')
@@ -1222,6 +1226,59 @@ class PyCdlib:
 
         self._cdfp.seek(old)
         return out, extent_to_ptr
+
+    def _big_endian_path_table_agrees(self, vd, le_ptrs):
+        # type: (headervd.PrimaryOrSupplementaryVD, List[path_table_record.PathTableRecord]) -> bool
+        """
+        An internal method to compare the big-endian path table of a volume
+        with the little-endian one.
+
+        Parameters:
+         vd - The volume descriptor to use.
+         le_ptrs - The records of the little-endian path table.
+        Returns:
+         True if the tables agree, False otherwise.
+        """
+        try:
+            be_ptrs, e_unused = self._parse_path_table(vd.path_table_size(),
+                                                       vd.path_table_location_be)
+            return all(ptr.equal_to_be(be_ptrs[index]) for index, ptr in enumerate(le_ptrs))
+        except (IndexError, struct.error):
+            return False
+
+    def _path_table_matches_directories(self, vd, le_ptrs):
+        # type: (headervd.PrimaryOrSupplementaryVD, List[path_table_record.PathTableRecord]) -> bool
+        """
+        An internal method to compare the little-endian path table of a volume
+        with its directory records, which must have been walked before.
+
+        Parameters:
+         vd - The volume descriptor to use.
+         le_ptrs - The records of the little-endian path table.
+        Returns:
+         True if the table has exactly the directories of the volume, False otherwise.
+        """
+        root = vd.root_directory_record()
+        ptr = le_ptrs[0]
+        # The name of the root is one zero, or two in Joliet.
+        if ptr.extent_location != root.extent_location() or ptr.parent_directory_num != 1 or ptr.directory_identifier.strip(b'\x00'):
+            return False
+
+        num_dirs = 1
+        dirs = collections.deque([root])
+        while dirs:
+            parent = dirs.popleft()
+            for child in parent.children:
+                if child.ptr is None:
+                    # A file, or the dot and dotdot records.
+                    continue
+                num_dirs += 1
+                parent_index = child.ptr.parent_directory_num - 1
+                if child.ptr.directory_identifier != child.file_ident or not 0 <= parent_index < len(le_ptrs) or le_ptrs[parent_index] is not parent.ptr:
+                    return False
+                dirs.append(child)
+
+        return num_dirs == len(le_ptrs)
 
     def _check_and_parse_eltorito(self, br):
         # type: (headervd.BootRecord) -> None
@@ -2214,18 +2271,16 @@ class PyCdlib:
         # Now that we have the PVD, parse the Path Tables according to Ecma-119
         # section 9.4.  We want to ensure that the big endian versions agree
         # with the little endian ones (to make sure it is a valid ISO).
+        # However, we have seen ISOs in the wild with a broken big endian
+        # version.  In those cases, the little endian one must agree with the
+        # directory records.
 
         # Little Endian first.
         le_ptrs, extent_to_ptr = self._parse_path_table(self.pvd.path_table_size(),
                                                         self.pvd.path_table_location_le)
 
         # Big Endian next.
-        tmp_be_ptrs, e_unused = self._parse_path_table(self.pvd.path_table_size(),
-                                                       self.pvd.path_table_location_be)
-
-        for index, ptr in enumerate(le_ptrs):
-            if not ptr.equal_to_be(tmp_be_ptrs[index]):
-                raise pycdlibexception.PyCdlibInvalidISO('Little-endian and big-endian path table records do not agree')
+        be_agrees = self._big_endian_path_table_agrees(self.pvd, le_ptrs)
 
         self.interchange_level = 1
         for svd in self.svds:
@@ -2238,6 +2293,8 @@ class PyCdlib:
         # Parse all of the files starting from the PVD root directory record.
         ic_level, lastbyte = self._walk_directories(self.pvd, extent_to_ptr,
                                                     extent_to_inode, le_ptrs)
+        if not be_agrees and not self._path_table_matches_directories(self.pvd, le_ptrs):
+            raise pycdlibexception.PyCdlibInvalidISO('Little-endian and big-endian path table records do not agree')
 
         if self.eltorito_boot_catalog is not None:
             if not self.eltorito_boot_catalog.dirrecords:
@@ -2286,18 +2343,20 @@ class PyCdlib:
 
                 self.joliet_vd = svd
 
+                if svd.path_table_location_le == 0 and svd.path_table_location_be == 0:
+                    # A volume without path tables can still be read through
+                    # its directory records.
+                    self._walk_directories(svd, {}, extent_to_inode, None)
+                    continue
+
                 le_ptrs, joliet_extent_to_ptr = self._parse_path_table(svd.path_table_size(),
                                                                        svd.path_table_location_le)
-
-                tmp_be_ptrs, j_unused = self._parse_path_table(svd.path_table_size(),
-                                                               svd.path_table_location_be)
-
-                for index, ptr in enumerate(le_ptrs):
-                    if not ptr.equal_to_be(tmp_be_ptrs[index]):
-                        raise pycdlibexception.PyCdlibInvalidISO('Joliet little-endian and big-endian path table records do not agree')
+                be_agrees = self._big_endian_path_table_agrees(svd, le_ptrs)
 
                 self._walk_directories(svd, joliet_extent_to_ptr,
                                        extent_to_inode, le_ptrs)
+                if not be_agrees and not self._path_table_matches_directories(svd, le_ptrs):
+                    raise pycdlibexception.PyCdlibInvalidISO('Joliet little-endian and big-endian path table records do not agree')
             elif svd.version == 2 and svd.file_structure_version == 2:
                 if self.enhanced_vd is not None:
                     raise pycdlibexception.PyCdlibInvalidISO('Only a single enhanced VD is supported')

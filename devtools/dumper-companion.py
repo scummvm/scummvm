@@ -3005,6 +3005,60 @@ def test_open_iso_wrong_header():
             open_iso(pycdlib.PyCdlib(), BytesIO(data))
 
 
+def test_open_iso_broken_path_tables():
+    import pytest
+
+    iso = pycdlib.PyCdlib()
+    iso.new(joliet=3)
+    for name in ("/ONE", "/ONE/TWO", "/THREE"):
+        iso.add_directory(name, joliet_path=name.lower())
+    iso.add_fp(BytesIO(b"data"), 4, "/ONE/TWO/A.DIR;1", joliet_path="/one/two/a.dir")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    # Volume descriptors, and their little and big-endian path tables
+    primary, joliet = 16 * SIZE_OF_BLOCK, 17 * SIZE_OF_BLOCK
+    image = out.getvalue()
+    little = unpack("<I", image[primary + 140 : primary + 144])[0] * SIZE_OF_BLOCK
+    big = unpack(">I", image[primary + 148 : primary + 152])[0] * SIZE_OF_BLOCK
+    joliet_little = unpack("<I", image[joliet + 140 : joliet + 144])[0] * SIZE_OF_BLOCK
+
+    def check(*changes):
+        data = bytearray(image)
+        for position, value in changes:
+            assert data[position : position + len(value)] != value
+            data[position : position + len(value)] = value
+        iso = pycdlib.PyCdlib()
+        open_iso(iso, BytesIO(data))
+        for path in ({"iso_path": "/ONE/TWO/A.DIR;1"}, {"joliet_path": "/one/two/a.dir"}):
+            file = BytesIO()
+            iso.get_file_from_iso_fp(outfp=file, **path)
+            assert file.getvalue() == b"data"
+
+    broken = (big, b"\x22\0" * 24)
+    check(broken)
+    check((primary + 148, bytes(4)))
+    check((primary + 148, b"\xff" * 4))
+    check((joliet + 148, bytes(4)))
+    # Neither of the tables
+    check((joliet + 140, bytes(4)), (joliet + 148, bytes(4)))
+
+    # The first records are 10 and 12 bytes long
+    for refused in (
+        [(little + 2, b"\xff")],
+        [(little + 2, b"\xff"), broken],
+        [(little + 12, b"\xff"), broken],
+        [(little + 16, b"\2"), broken],
+        [(little + 18, b"X"), broken],
+        [(primary + 132, b"\x0a\0\0\0\0\0\0\x0a"), broken],
+        [(primary + 140, bytes(4)), (primary + 148, bytes(4))],
+        [(joliet + 140, bytes(4))],
+        [(joliet_little + 2, b"\xff"), (joliet + 148, bytes(4))],
+    ):
+        with pytest.raises(pycdlib.pycdlibexception.PyCdlibInvalidISO):
+            check(*refused)
+
+
 def test_extract_iso_japanese(tmp_path):
     # Joliet names are Unicode, the others are in the encoding of the Macintosh
     for joliet, expected in ((None, "日本™"), (3, "日本")):
