@@ -248,7 +248,7 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 			}
 			if ((_animation == 22 || _animation == 23) && animationEnded()) {
 				_stage = kVictoryResume;
-				return Event(kWait);
+				return Event(kWaitForCaption);
 			}
 			if (_animation == 24 && animationEnded())
 				_stage = kVictoryHold;
@@ -350,7 +350,7 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 			return Event(kFrame);
 		case kFailureWait:
 			_stage = kDefeat;
-			return Event(kWait);
+			return Event(kWaitForCaption);
 		case kDefeat:
 			return Event(kComplete, 0);
 		default:
@@ -363,7 +363,7 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 CastleEncounter::Event CastleEncounter::search(int16 x, int16 y, bool pressed, uint32 heldKeys) {
 	if (_stage == kSearchWait) {
 		_stage = kFinalDelay;
-		return Event(kWait);
+		return Event(kWaitForCaption);
 	}
 	if (_stage == kFinalDelay) {
 		_stage = kFinalScore;
@@ -569,7 +569,7 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 			_animation = -1;
 			_spellActive = _toggled = false;
 			_stage = kEnterSearch;
-			return Event(kWait);
+			return Event(kWaitForCaption);
 		case kEnterSearch:
 			_game.setFrameRate(20);
 			_stage = kSearchInput;
@@ -656,7 +656,7 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 			return Event(kFrame);
 		case kFailureWait:
 			_stage = kDefeat;
-			return Event(kWait);
+			return Event(kWaitForCaption);
 		case kDefeat:
 			return Event(kComplete, 0);
 		default:
@@ -669,7 +669,7 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 BossEncounter::Event BossEncounter::search(int16 x, int16 y, bool pressed, uint32 heldKeys) {
 	if (_stage == kSearchWait) {
 		_stage = kFinalScore;
-		return Event(kWait);
+		return Event(kWaitForCaption);
 	}
 	if (_stage == kFinalScore) {
 		_game.changeScore(3000);
@@ -929,7 +929,7 @@ Section::Outcome Encounter::step() {
 		return kSectionContinue;
 	}
 	if (_phase == kExteriorHold || _phase == kTimedWait) {
-		const uint32 duration = _phase == kExteriorHold ? 2000 : 14000;
+		const uint32 duration = _phase == kExteriorHold ? 2000 : 5000;
 		if (_game.finishPage(_game._clock.now() - _waitStart >= duration)) {
 			if (_phase == kExteriorHold) {
 				beginFight();
@@ -969,9 +969,12 @@ Section::Outcome Encounter::step() {
 				return kSectionContinue;
 			}
 			break;
-		case Encounter::kWait:
+		case Encounter::kWaitForCaption:
 			_game.holdActionCursor();
-			_waitStart = _game._clock.now();
+			// The originals wait up to 700 retraces (14 s at 50 Hz).
+			// Start the five-second timeout when the result appears,
+			// including the time spent on Chapter 3's speaking animation.
+			_waitStart = _captionStart;
 			_phase = kTimedWait;
 			_game.endFrame();
 			return kSectionContinue;

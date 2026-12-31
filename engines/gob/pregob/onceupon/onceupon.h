@@ -156,7 +156,8 @@ private:
 		~ScreenBackup();
 	};
 
-
+	// Keep the original 12-second timeout for intermediate caption pages.
+	// Input can advance a page sooner and narration can extend the wait.
 	static const uint32 kGCTDelay = 12000;
 
 	static const MenuButton kMainMenuDifficultyButton[];

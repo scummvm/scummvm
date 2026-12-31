@@ -428,7 +428,9 @@ Section::Outcome CharacterCreation::step() {
 		return _game.sceneMenu();
 
 	if (_progress == kFinished) {
-		if (_game.finishPage(_game._clock.now() - _waitStart >= 14000))
+		// After accepting the name, the originals wait up to 700 retraces
+		// (14 s at 50 Hz). Use a three-second timeout for the closing caption.
+		if (_game.finishPage(_game._clock.now() - _waitStart >= 3000))
 			return kSectionComplete;
 		_game.endFrame();
 		return kSectionContinue;
