@@ -84,6 +84,8 @@ private:
 	friend class Scene301;
 	friend class Scene302;
 	friend class Scene303;
+	friend class Scene304;
+	friend class Scene305;
 
 	enum { kWidth = 1920, kHeight = 1080, kFrameTime = 80, kDoubleClickTime = 500 };
 	enum { kCursorSize = 96, kCursorColumns = 16 };
