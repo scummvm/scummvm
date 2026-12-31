@@ -2105,7 +2105,7 @@ def create_macfonts(args: argparse.Namespace) -> int:
 
 
 def search_encoding_parameter(s: str) -> bool:
-    return bool(re.search(r"^ encoding - ", s, re.MULTILINE))
+    return bool(re.search(r"^\s+encoding - ", s, re.MULTILINE))
 
 
 def check_pycdlib_version() -> bool:
@@ -2464,6 +2464,13 @@ def test_extract_selected_files(tmp_path):
         b"Two/2",
     ]
     assert extract("Folder:Four") == 1
+
+
+def test_check_pycdlib_version():
+    # Python 3.13 strips the common indentation of docstrings
+    for doc in [" encoding - The", "Args:\n         encoding - The"]:
+        assert search_encoding_parameter(doc)
+    assert not search_encoding_parameter("Args:\n         path - The encoding - ")
 
 
 def test_probe(tmp_path, capsys):
