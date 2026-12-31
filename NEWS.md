@@ -41,6 +41,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Ultima II: Revenge of the Enchantress
    - Added support for Ultima III: Exodus
    - Added support for Ultima V: Warriors of Destiny
+   - Added support for Might and Magic II: Gates to Another World.
  
  General:
    - Improved GUI accessibility.
