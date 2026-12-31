@@ -21,8 +21,8 @@
 
 #include "common/util.h"
 #include "graphics/cursorman.h"
-#include "hollywood/runaway/runaway1/font.h"
-#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/font.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/ui.h"
 
 namespace Hollywood {

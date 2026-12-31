@@ -140,6 +140,17 @@ MODULE_OBJS = \
 	monsters/scenes/playable/speech_controller.o \
 	monsters/scenes/playable/playable_scene.o \
 	monsters/scenes/playable/playable_scene_actions.o \
+	runaway/actor.o \
+	runaway/audio.o \
+	runaway/engine.o \
+	runaway/font.o \
+	runaway/graphics.o \
+	runaway/input.o \
+	runaway/menu.o \
+	runaway/navigation.o \
+	runaway/strings.o \
+	runaway/ui.o \
+	runaway/video.o \
 	runaway/runaway1/animation.o \
 	runaway/runaway1/archive.o \
 	runaway/runaway1/audio.o \
@@ -148,7 +159,6 @@ MODULE_OBJS = \
 	runaway/runaway1/scenes/dialogue.o \
 	runaway/runaway1/engine.o \
 	runaway/runaway1/scenes/finale.o \
-	runaway/runaway1/font.o \
 	runaway/runaway1/graphics.o \
 	runaway/runaway1/scenes/intro.o \
 	runaway/runaway1/scenes/hospital.o \
@@ -241,17 +251,9 @@ MODULE_OBJS = \
 	runaway/runaway1/scenes/scene9030.o \
 	runaway/runaway1/sequence.o \
 	runaway/runaway1/speech.o \
-	runaway/runaway1/strings.o \
 	runaway/runaway1/scenes/town.o \
 	runaway/runaway1/ui.o \
 	runaway/runaway1/video.o \
-	runaway/audio.o \
-	runaway/graphics.o \
-	runaway/input.o \
-	runaway/menu.o \
-	runaway/navigation.o \
-	runaway/ui.o \
-	runaway/video.o \
 	runaway/runaway2/audio.o \
 	runaway/runaway2/engine.o \
 	runaway/runaway2/graphics.o \

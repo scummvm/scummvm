@@ -80,24 +80,6 @@ Common::Point RunawayPresentation::MouseState::update(bool active) {
 static const uint kInterrogationSpeakerActor[] = {1, 2, 0};
 static const uint kInterrogationMouthBase[] = {67, 40, 20};
 
-void dimRunawayViewport(Graphics::ManagedSurface &screen, uint brightness, uint maximum) {
-	Graphics::Surface viewport = screen.getSubArea(Common::Rect(0, kRunawayViewportTop, screen.w, kRunawayViewportTop + kRunawayViewportHeight));
-	dimRunawaySurface(viewport, brightness, maximum);
-}
-
-void dimRunawaySurface(Graphics::Surface &surface, uint brightness, uint maximum) {
-	if (brightness >= maximum)
-		return;
-	for (int y = 0; y < surface.h; ++y) {
-		uint16 *pixels = (uint16 *)surface.getBasePtr(0, y);
-		for (int x = 0; x < surface.w; ++x) {
-			const uint16 p = pixels[x];
-			pixels[x] = (((p >> 11) * brightness / maximum) << 11) |
-				((((p >> 5) & 63) * brightness / maximum) << 5) | ((p & 31) * brightness / maximum);
-		}
-	}
-}
-
 bool RunawayCredits::load(bool inMenu) {
 	if (_ios || !_roll.empty())
 		return true;
@@ -148,22 +130,6 @@ bool RunawayCredits::finished() const {
 	return _now - _started >= (uint)(_roll.h - 600) * 10 + 4000 + (_card.empty() ? 500 : 61500);
 }
 
-void RunawayCredits::drawRoll(Graphics::ManagedSurface &screen, const Graphics::ManagedSurface &roll, uint first) {
-	screen.copyRectToSurface(roll, 312, kRunawayViewportTop, Common::Rect(0, first, 400, first + 600));
-	// Native 0x42c8d0 fades thirty rows at each end of the scrolling strip.
-	for (uint y = 0; y < 600; ++y) {
-		const uint level = MIN<uint>(30, MIN(y, 599 - y));
-		if (level == 30)
-			continue;
-		uint16 *pixels = (uint16 *)screen.getBasePtr(312, kRunawayViewportTop + y);
-		for (uint x = 0; x < 400; ++x) {
-			const uint16 p = pixels[x];
-			pixels[x] = (((p >> 11) * level / 30) << 11) |
-				((((p >> 5) & 63) * level / 30) << 5) | ((p & 31) * level / 30);
-		}
-	}
-}
-
 void RunawayCredits::draw(Graphics::ManagedSurface &screen) {
 	screen.clear();
 	const uint elapsed = _now - _started;
@@ -173,7 +139,7 @@ void RunawayCredits::draw(Graphics::ManagedSurface &screen) {
 	}
 	const uint scrollTime = (_roll.h - 600) * 10;
 	if (elapsed < scrollTime + 4500 || _card.empty()) {
-		drawRoll(screen, _roll, MIN<uint>(_roll.h - 600, elapsed / 10));
+		drawRunawayCreditsRoll(screen, _roll, MIN<uint>(_roll.h - 600, elapsed / 10));
 		if (elapsed > scrollTime + 4000)
 			dimRunawayViewport(screen, 1000 - MIN<uint>(1000, (elapsed - scrollTime - 4000) * 2));
 	} else {
@@ -404,7 +370,7 @@ void RunawayEnding::nextSlide(uint32 now) {
 			warning("Runaway: invalid promotional screenshot %02u.bmp", _screenshot);
 			continue;
 		}
-		_slide.convertFrom(*decoder.getSurface(), Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+		_slide.convertFrom(*decoder.getSurface(), kRunawayRGB565);
 		_stage = kSlideshow;
 		return;
 	}

@@ -237,14 +237,6 @@ RunawayMenu::Command FateMenu::click(bool right) {
 	return RunawayMenu::click(right);
 }
 
-RunawayMenu::Command FateMenu::update(Common::Point mouse) {
-	if (_dragging == kVolume) {
-		_mouse = mouse;
-		return adjustVolume(_dragValue + (mouse.x - _dragX) * 256 / 400 - _settings.volume);
-	}
-	return RunawayMenu::update(mouse);
-}
-
 void FateMenu::tick(uint32 now) {
 	const bool expanded = _page != kOptions || _volume || _confirmation != kNoConfirmation;
 	const int steps = MIN<uint>(12, now / 20 - _now / 20);

@@ -10383,608 +10383,608 @@ msgid "Refrigerator"
 msgstr "HŰTŐSZEKRÉNY"
 
 #. kAlteredLaser
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.alteredLaser"
 msgid "Altered laser"
 msgstr "MEGVÁLTOZOTT LÉZER"
 
 #. kAnthropologyBooks
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.anthropologyBooks"
 msgid "Anthropology books"
 msgstr "ANTROPOLÓGIA KÖNYVEK"
 
 #. kAntialias
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.antialias"
 msgid "Antialiasing"
 msgstr "ÉLSIMÍTÁS"
 
 #. kBottleWithGasoline
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.bottleWithGasoline"
 msgid "One-liter bottle full of gasoline"
 msgstr "EGYLITERES PALACK TELE BENZINNEL"
 
 #. kBottleWithWater
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.bottleWithWater"
 msgid "One-liter bottle full of water"
 msgstr "EGYLITERES PALACK TELE VÍZZEL"
 
 #. kBoxOfSyringes
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.boxOfSyringes"
 msgid "Box of syringes"
 msgstr "FECSKENDŐS DOBOZ"
 
 #. kBrightness
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.brightness"
 msgid "Brightness"
 msgstr "FÉNYERŐ"
 
 #. kClose
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.close"
 msgid "CLOSE "
 msgstr "BECSUK "
 
 #. kConfirmQuit
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.confirmQuit"
 msgid "ARE YOU SURE?"
 msgstr "BIZTOS BENNE?"
 
 #. kCredits
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.credits"
 msgid "Credits"
 msgstr "KÉSZÍTŐK"
 
 #. kCreditsFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.creditsFailed"
 msgid "COULD NOT LOAD THE CREDITS"
 msgstr "NEM SIKERÜLT BETÖLTENI A KÉSZÍTŐK LISTÁJÁT"
 
 #. kDefaultSettings
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.defaultSettings"
 msgid "Default settings"
 msgstr "GYÁRI ALAPBEÁLLÍTÁS"
 
 #. kDefaultsRestored
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.defaultsRestored"
 msgid "DEFAULT SETTINGS RESTORED"
 msgstr "ALAPKONFIGURÁCIÓ VISSZAÁLLÍTVA"
 
 #. kDelete
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.delete"
 msgid "DELETE"
 msgstr "TÖRLÉS"
 
 #. kDeleteFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.deleteFailed"
 msgid "COULD NOT DELETE THE SAVE"
 msgstr "NEM SIKERÜLT TÖRÖLNI A MENTÉST"
 
 #. kDeleteKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.deleteKey"
 msgid "D"
 msgstr "T"
 
 #. kDirtyCloth
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.dirtyCloth"
 msgid "FILTHY CHAMOIS"
 msgstr "MOCSKOS CSERZETT BŐR"
 
 #. kDocuments
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.documents"
 msgid "Documents"
 msgstr "DOKUMENTUMOK"
 
 #. kDryMarkerPen
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.dryMarkerPen"
 msgid "Dry marker pen"
 msgstr "KISZÁRADT FILCTOLL"
 
 #. kElectronMicroscope
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.electronMicroscope"
 msgid "Electron microscope"
 msgstr "ELEKTROMIKROSZKÓP"
 
 #. kEmptyBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.emptyBowl"
 msgid "Empty bowl"
 msgstr "TÁL"
 
 #. kEnterSaveName
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.enterSaveName"
 msgid "ENTER A NAME FOR THIS SAVE:"
 msgstr "ADJA MEG A NEVET:"
 
 #. kExhibitBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.exhibitBowl"
 msgid "Bowl"
 msgstr "TÁL"
 
 #. kExhibitBucket
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.exhibitBucket"
 msgid "Bucket"
 msgstr "VÖDÖR"
 
 #. kFakeChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fakeChart"
 msgid "Fake medical chart"
 msgstr "HAMIS KÓRLAP"
 
 #. kFakeMedicalChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fakeMedicalChart"
 msgid "Fake medical chart"
 msgstr "HAMIS KÓRLAP"
 
 #. kFast
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fast"
 msgid "FAST"
 msgstr "GYORS"
 
 #. kFilledMeasuringTube
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 #, c-format
 msgctxt "interface.filledMeasuringTube"
 msgid "%u-c.c. measuring tube holding %u c.c."
 msgstr "%u KÖBCENTIS MÉRŐHENGER %u KÖBCENTINYI VÍZZEL TELE"
 
 #. kFrozenBattery
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.frozenBattery"
 msgid "Frozen battery"
 msgstr "FAGYOTT ELEM"
 
 #. kGameSaved
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.gameSaved"
 msgid "GAME SAVED"
 msgstr "JÁTÉK ELMENTVE"
 
 #. kGlassWithWater
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.glassWithWater"
 msgid "Glass with water"
 msgstr "VÍZZEL TELI ÜVEG"
 
 #. Walk caption when an inventory item is held over empty ground.
-#: engines/hollywood/runaway/runaway1/strings.cpp
+#: engines/hollywood/runaway/strings.cpp
 msgctxt "interface.goTo"
 msgid "GO TO"
 msgstr "MEGY"
 
 #. kGroundCoffeeBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.groundCoffeeBowl"
 msgid "Bowl with ground coffee"
 msgstr "ŐRÖLT KÁVÉVAL TELI TÁL"
 
 #. kHeadWithWig
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.headWithWig"
 msgid "Head with wig"
 msgstr "FEJ PARÓKÁVAL"
 
 #. kHotScalpel
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.hotScalpel"
 msgid "Hot scalpel"
 msgstr "FORRÓ SZIKE"
 
 #. kInventory
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.inventory"
 msgid "INVENTORY"
 msgstr "FELSZERELÉS"
 
 #. kKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.key"
 msgid "Key"
 msgstr "KULCS"
 
 #. kLadleWithBattery
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.ladleWithBattery"
 msgid "Ladle with battery"
 msgstr "MERŐKANÁL BENNE FAGYOTT ELEMMEL"
 
 #. kLeaveHatch
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.leaveHatch"
 msgid "LEAVE THROUGH THE HATCH"
 msgstr "KIMEGY A CSAPÓAJTÓN"
 
 #. kLoad
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.load"
 msgid "LOAD"
 msgstr "BETÖLTÉS"
 
 #. kLoadFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.loadFailed"
 msgid "COULD NOT LOAD THE GAME"
 msgstr "NEM SIKERÜLT BETÖLTENI A JÁTÉKOT"
 
 #. kLook
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.look"
 msgid "LOOK AT "
 msgstr "MEGNÉZ "
 
 #. kLookThrough
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.lookThrough"
 msgid "LOOK THROUGH "
 msgstr "ÁTNÉZ "
 
 #. kMakeshiftBullet
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftBullet"
 msgid "Makeshift bullet"
 msgstr "BARKÁCSOLT LÖVEDÉK"
 
 #. kMakeshiftMiningTool
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftMiningTool"
 msgid "Makeshift mining tool"
 msgstr "BARKÁCSOLT BÁNYÁSZSZERSZÁM"
 
 #. kMakeshiftMortar
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftMortar"
 msgid "Makeshift mortar and pestle"
 msgstr "BARKÁCSOLT MOZSÁR ÉS MOZSÁRTÖRŐ"
 
 #. kMayanBowlsAndJars
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mayanBowlsAndJars"
 msgid "Mayan bowls and jars"
 msgstr "MAJA TÁLAK ÉS TÁROLÓK"
 
 #. kMayanPryingTool
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mayanPryingTool"
 msgid "Mayan prying tool"
 msgstr "MAJA FESZÍTŐVAS"
 
 #. kMedicalChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.medicalChart"
 msgid "Medical chart"
 msgstr "KÓRLAP"
 
 #. kMendedStrap
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mendedStrap"
 msgid "Mended strap"
 msgstr "KIJAVÍTOTT SZÍJ"
 
 #. kMove
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.move"
 msgid "MOVE "
 msgstr "ELMOZDÍT "
 
 #. kMuseumDemoCondom
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.museumDemoCondom"
 msgid "Condom"
 msgstr "ÓVSZER"
 
 #. kMusic
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.music"
 msgid "Music"
 msgstr "ZENE"
 
 #. kNewSave
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.newSave"
 msgid "NEW SAVE"
 msgstr "ÚJ MENTÉS"
 
 #. kNitrogenTank
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.nitrogenTank"
 msgid "Liquid nitrogen tank"
 msgstr "FOLYÉKONY NITROGÉNES TARTÁLY"
 
 #. kNo
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.no"
 msgid "NO"
 msgstr "NEM"
 
 #. kNoFreeSlots
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.noFreeSlots"
 msgid "NO FREE SAVE SLOTS"
 msgstr "NINCS SZABAD MENTÉSI HELY"
 
 #. kNoSaves
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.noSaves"
 msgid "NO SAVED GAMES"
 msgstr "NEM TÖRTÉN MENTÉS"
 
 #. kOff
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.off"
 msgid "OFF"
 msgstr "KI"
 
 #. kOn
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.on"
 msgid "ON"
 msgstr "BE"
 
 #. kOpen
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.open"
 msgid "OPEN "
 msgstr "KINYIT "
 
 #. kOpenPods
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.openPods"
 msgid "Open pods"
 msgstr "FELVÁGOTT BOGYÓ"
 
 #. kOptions
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.options"
 msgid "OPTIONS"
 msgstr "BEÁLLÍTÁSOK"
 
 #. kPileOfMakeshiftBullets
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pileOfMakeshiftBullets"
 msgid "Pile of makeshift bullets"
 msgstr "EGY HALOM BARKÁCSOLT LÖVEDÉK"
 
 #. kPlay
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.play"
 msgid "PLAY"
 msgstr "JÁTÉK"
 
 #. kPlayBeginning
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.playBeginning"
 msgid "PLAY RUNAWAY FROM THE VERY BEGINNING"
 msgstr "A RUNAWAY INDÍTÁSA A KEZDETEKTŐL"
 
 #. kPlayChapter
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 #, c-format
 msgctxt "interface.playChapter"
 msgid "PLAY CHAPTER %d"
 msgstr "A %d. FEJEZET INDÍTÁSA"
 
 #. kPointerSound
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pointerSound"
 msgid "Pointer sound"
 msgstr "IKONHANG"
 
 #. kPolishedStone
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.polishedStone"
 msgid "Polished stone"
 msgstr "CSISZOLT KŐ"
 
 #. kPressureWheel
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pressureWheel"
 msgid "Pressure wheel"
 msgstr "NYOMÁSSZABÁLYOZÓ KERÉK"
 
 #. kPutAway
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.putAway"
 msgid "PUT AWAY "
 msgstr "ELDOB "
 
 #. kPutPlanIntoAction
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.putPlanIntoAction"
 msgid "PUT PLAN INTO ACTION"
 msgstr "A TERV AKCIÓBA LÉP"
 
 #. kQuit
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.quit"
 msgid "QUIT"
 msgstr "KILÉPÉS"
 
 #. kQuitKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.quitKey"
 msgid "Q"
 msgstr "K"
 
 #. kResume
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.resume"
 msgid "RESUME GAME"
 msgstr "JÁTÉK FOLYTATÁSA"
 
 #. kSave
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.save"
 msgid "SAVE"
 msgstr "KIMENTÉS"
 
 #. kSaveFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.saveFailed"
 msgid "COULD NOT SAVE THE GAME"
 msgstr "NEM SIKERÜLT ELMENTENI A JÁTÉKOT"
 
 #. kSaveSettings
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.saveSettings"
 msgid "Save settings"
 msgstr "BEÁLLÍTÁSOK MENTÉSE"
 
 #. kScrolling
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.scrolling"
 msgid "Scrolling"
 msgstr "KÉPMOZGATÁSI MÓD"
 
 #. kSettingsSaved
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.settingsSaved"
 msgid "SETTINGS SAVED"
 msgstr "JELENLEGI BEÁLLÍTÁS ELMENTVE"
 
 #. kShirt
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.shirt"
 msgid "SHIRT"
 msgstr "PÓLÓ"
 
 #. kSlow
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.slow"
 msgid "SLOW"
 msgstr "SIMA"
 
 #. kSteamOutletLever
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.steamOutletLever"
 msgid "Steam outlet lever"
 msgstr "GŐZKIERESZTŐ KAR"
 
 #. kStoneOfLight
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.stoneOfLight"
 msgid "Stone of light"
 msgstr "A FÉNY KÖVE"
 
 #. kSubtitles
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.subtitles"
 msgid "Subtitles"
 msgstr "FELIRATOK"
 
 #. kSyringeWithAlcohol
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.syringeWithAlcohol"
 msgid "Syringe with alcohol"
 msgstr "ALKOHOLLAL TÖLTÖTT FECSKENDŐ"
 
 #. kTake
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.take"
 msgid "TAKE "
 msgstr "MAGÁHOZ VESZ "
 
 #. kTakeFromShelf
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.takeFromShelf"
 msgid "TAKE FROM "
 msgstr "ELVESZ INNEN: "
 
 #. kTeapot
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.teapot"
 msgid "Teapot"
 msgstr "TEÁSKANNA"
 
 #. kThermalChamber
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.thermalChamber"
 msgid "Thermal chamber"
 msgstr "PÁRAKAMRA"
 
 #. kUnplugCooler
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.unplugCooler"
 msgid "UNPLUG COOLER"
 msgstr "KIHÚZZA A VÍZHŰTŐT"
 
 #. kUse
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.use"
 msgid "USE "
 msgstr "HASZNÁL "
 
 #. kUsePhone
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.usePhone"
 msgid "USE "
 msgstr "HASZNÁL "
 
 #. kVarnishBriefcase
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.varnishBriefcase"
 msgid "Briefcase full of varnish"
 msgstr "TÁSKA TELI TISZTÍTÓSZERREL"
 
 #. kVolume
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.volume"
 msgid "Volume"
 msgstr "HANGERŐ"
 
 #. kWetCloth
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.wetCloth"
 msgid "WET CHAMOIS"
 msgstr "NEDVES CSERZETT BŐR"
 
 #. kWilly
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.willy"
 msgid "Willy"
 msgstr "WILLY"
 
 #. kWith
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.with"
 msgid " WITH "
 msgstr " KOMBINÁL "
 
 #. kYes
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.yes"
 msgid "YES"
 msgstr "IGEN"

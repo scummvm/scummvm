@@ -19,215 +19,545 @@
  *
  */
 
-#include "backends/keymapper/keymap.h"
-#include "backends/keymapper/keymapper.h"
-#include "common/config-manager.h"
-#include "common/events.h"
-#include "common/fs.h"
-#include "common/savefile.h"
-#include "common/system.h"
-#include "common/translation.h"
-#include "engines/metaengine.h"
+#include "common/util.h"
+#include "graphics/cursorman.h"
+#include "gui/saveload.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/menu.h"
 
 namespace Hollywood {
 
-void RunawayMenuEngine::initializePath(const Common::FSNode &path) {
-	const Common::FSNode root = path.getName().equalsIgnoreCase("Resource") ? path.getParent() : path;
-	Engine::initializePath(root);
-	SearchMan.addSubDirectoryMatching(root, "Resource");
-	SearchMan.addSubDirectoryMatching(root, "Dataa");
-	SearchMan.addSubDirectoryMatching(root, "Datav");
-}
-
-void RunawayMenuEngine::syncSoundSettings() {
-	Engine::syncSoundSettings();
-	const bool mute = ConfMan.hasKey("mute") && ConfMan.getBool("mute");
-	_mixer->muteSoundType(Audio::Mixer::kMusicSoundType, mute || ConfMan.getBool("music_mute"));
-	_mixer->muteSoundType(Audio::Mixer::kSFXSoundType, mute || ConfMan.getBool("sfx_mute"));
-}
-
-RunawayMenu::Settings RunawayMenuEngine::readSettings() const {
-	RunawayMenu::Settings settings;
-	settings.music = !ConfMan.getBool("music_mute");
-	settings.subtitles = !ConfMan.hasKey("subtitles") || ConfMan.getBool("subtitles");
-	settings.antialias = ConfMan.getBool("runaway_antialias");
-	settings.volume = MAX(ConfMan.getInt("music_volume"), MAX(ConfMan.getInt("sfx_volume"), ConfMan.getInt("speech_volume")));
-	return settings;
-}
-
-void RunawayMenuEngine::applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) {
-	const RunawayMenu::Settings previous = readSettings();
-	ConfMan.setBool("music_mute", !settings.music);
-	ConfMan.setBool("subtitles", settings.subtitles);
-	ConfMan.setBool("runaway_antialias", settings.antialias);
-	// Preserve independent channel levels until the master dial is adjusted
-	// or the player explicitly restores defaults.
-	if (restoreDefaults || previous.volume != settings.volume) {
-		ConfMan.setInt("music_volume", settings.volume);
-		ConfMan.setInt("sfx_volume", settings.volume);
-		ConfMan.setInt("speech_volume", settings.volume);
-	}
-	syncSoundSettings();
-}
-
-void RunawayMenuEngine::present(const Graphics::ManagedSurface &screen) {
-	_system->copyRectToScreen(screen.getPixels(), screen.pitch, 0, 0, screen.w, screen.h);
-	drawHotspots();
-	_system->updateScreen();
-}
-
-byte RunawayMenuEngine::unlockedChapter() const {
-	return CLIP(ConfMan.getInt("runaway_last_chapter", _targetName), 0, (int)_maxChapter);
-}
-
-void RunawayMenuEngine::unlockChapter(byte chapter) {
-	if (chapter <= _maxChapter && chapter > unlockedChapter()) {
-		// Both games write progress to RESOURCE.000. Keep it in the target configuration.
-		ConfMan.setInt("runaway_last_chapter", chapter, _targetName);
-		ConfMan.flushToDisk();
-	}
-}
-
-int RunawayMenuEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters) {
-	// Existing gameplay channels and clocks stay paused; new menu preview
-	// music is owned separately and stopped before gameplay resumes.
-	PauseToken pauseToken = pauseEngine();
-	RunawayMenu::Settings settings = readSettings();
-	menu.open(screen, settings, canSaveGameStateCurrently(), canLoadGameStateCurrently(), chapters, menuInventoryOpen());
-	menu.update(_eventMan->getMousePos());
-	// Never draw options into the scene: its image is also the save thumbnail.
-	Graphics::ManagedSurface menuScreen(screen.w, screen.h, screen.format);
-	Common::Keymap *keymap = _eventMan->getKeymapper()->getKeymap(_keymapId);
-	const bool keymapEnabled = keymap && keymap->isEnabled();
-	const bool virtualKeyboard = _system->hasFeature(OSystem::kFeatureVirtualKeyboard) &&
-		_system->getFeatureState(OSystem::kFeatureVirtualKeyboard);
-	bool enteringName = false;
-	bool finished = false, changed = false;
-	int chapter = -1;
-	while (!shouldQuit() && !finished) {
-		if (chapters) {
-			menu.setChapterCount(MAX<byte>(1, unlockedChapter()));
+void RunawayMenu::drawShortcut(Graphics::ManagedSurface &screen, const RunawayFont &font, const Common::U32String &text,
+		int x, int y, uint32 key) {
+	if (!key)
+		return;
+	uint32 previous = 0;
+	for (uint i = 0; i < text.size(); ++i) {
+		x += font.getKerningOffset(previous, text[i]);
+		if (text[i] == key) {
+			font.drawChar(screen.surfacePtr(), text[i], x, y, kShortcut);
+			return;
 		}
-		menu.tick(_system->getMillis());
-		Common::Event event;
-		while (!finished && _eventMan->pollEvent(event)) {
-			if (_loadedGame) {
-				finished = true;
+		x += font.getCharWidth(text[i]);
+		previous = text[i];
+	}
+}
+
+void RunawayMenu::drawThumbnail(Graphics::ManagedSurface &screen, const Graphics::Surface &source, const Common::Rect &rect, bool dim) {
+	if (!source.w || !source.h)
+		return;
+	for (int y = 0; y < rect.height(); ++y) {
+		uint16 *out = (uint16 *)screen.getBasePtr(rect.left, rect.top + y);
+		for (int x = 0; x < rect.width(); ++x) {
+			byte r, g, b;
+			source.format.colorToRGB(source.getPixel(x * source.w / rect.width(), y * source.h / rect.height()), r, g, b);
+			out[x] = screen.format.RGBToColor(r, g, b);
+			if (dim)
+				out[x] = (out[x] >> 1) & 0x7bef;
+		}
+	}
+}
+
+bool RunawayMenu::Settings::operator==(const Settings &other) const {
+	return music == other.music && subtitles == other.subtitles && antialias == other.antialias &&
+		fastScrolling == other.fastScrolling && pointerSound == other.pointerSound && volume == other.volume;
+}
+
+RunawayMenu::~RunawayMenu() { close(); }
+
+void RunawayMenu::open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave, bool canLoad,
+		byte chapters, bool inventoryOpen) {
+	close();
+	_chapterCount = chapters;
+	_selectedChapter = -1;
+	_inventoryOpen = inventoryOpen;
+	_mouse = Common::Point(-1, -1);
+	_settings = settings;
+	_settings.volume = CLIP(_settings.volume, 0, 256);
+	_canSave = canSave && !_chapterCount;
+	_canLoad = canLoad;
+	_page = _chapterCount ? kChapters : kOptions;
+	_confirmation = kNoConfirmation;
+	_notice.clear();
+	_saves.clear();
+	captureThumbnail(screen);
+	CursorMan.pushCursor(_cursor.rawSurface(), _cursor.w / 2, _cursor.h / 2, _cursor.getPixel(0, 0));
+	_cursorPushed = true;
+	CursorMan.showMouse(true);
+}
+
+void RunawayMenu::setChapterCount(byte chapters) {
+	if (_chapterCount != chapters) {
+		_chapterCount = chapters;
+		_selectedChapter = _chapterCount ? chapterAt(_mouse) : -1;
+	}
+}
+
+void RunawayMenu::captureThumbnail(const Graphics::ManagedSurface &screen) {
+	// Native 0x41fd50 averages 5x5 blocks of the room image.
+	for (int y = 0; y < _thumbnail.h; ++y) {
+		uint16 *dst = (uint16 *)_thumbnail.getBasePtr(0, y);
+		for (int x = 0; x < _thumbnail.w; ++x) {
+			uint r = 0, g = 0, b = 0;
+			for (int row = 0; row < 5; ++row) {
+				const uint16 *src = (const uint16 *)screen.getBasePtr(x * 5, kRunawayViewportTop + y * 5 + row);
+				for (int column = 0; column < 5; ++column) {
+					r += src[column] >> 11;
+					g += (src[column] >> 5) & 63;
+					b += src[column] & 31;
+				}
+			}
+			dst[x] = ((r / 25) << 11) | ((g / 25) << 5) | (b / 25);
+		}
+	}
+}
+
+void RunawayMenu::close() {
+	release();
+	if (_cursorPushed) {
+		CursorMan.popCursor();
+		_cursorPushed = false;
+	}
+}
+
+uint32 RunawayMenu::shortcut(Control control) const {
+	RunawayStrings::TextId id;
+	switch (control) {
+	case kLoad: id = RunawayStrings::kLoad; break;
+	case kSave: id = RunawayStrings::kSave; break;
+	case kDelete: id = RunawayStrings::kDeleteKey; break;
+	case kPlay: id = RunawayStrings::kPlay; break;
+	case kExit: id = RunawayStrings::kQuitKey; break;
+	default: return 0;
+	}
+	const Common::U32String label = text(id);
+	return label.empty() ? 0 : label[0];
+}
+
+Common::U32String RunawayMenu::confirmation() const {
+	Common::U32String prompt = text(RunawayStrings::kConfirmQuit);
+	prompt += U" [ ";
+	prompt += text(RunawayStrings::kYes);
+	prompt += U" / ";
+	prompt += text(RunawayStrings::kNo);
+	prompt += U" ]";
+	return prompt;
+}
+
+Common::Rect RunawayMenu::answerRect(bool yes) const {
+	Common::U32String prefix = text(RunawayStrings::kConfirmQuit);
+	prefix += U" [ ";
+	if (!yes) {
+		prefix += text(RunawayStrings::kYes);
+		prefix += U" / ";
+	}
+	const int x = (1024 - _captionFont.getStringWidth(confirmation())) / 2 + _captionFont.getStringWidth(prefix);
+	return Common::Rect(x, confirmationY(), x + _captionFont.getStringWidth(text(yes ? RunawayStrings::kYes : RunawayStrings::kNo)), confirmationY() + 28);
+}
+
+int RunawayMenu::lastSavePage() const {
+	const int columns = saveColumns();
+	return MAX(0, ((int)_saves.size() + columns - 1) / columns * columns - savePageSize());
+}
+
+int RunawayMenu::saveAt(Common::Point mouse) const {
+	for (uint i = 0; i < (uint)savePageSize() && _firstSave + i < _saves.size(); ++i) {
+		if (saveRect(i).contains(mouse))
+			return _firstSave + i;
+	}
+	return -1;
+}
+
+RunawayMenu::Control RunawayMenu::controlAt(Common::Point mouse) const {
+	if (_confirmation != kNoConfirmation) {
+		if (answerRect(true).contains(mouse))
+			return kYes;
+		return answerRect(false).contains(mouse) ? kNo : kNoControl;
+	}
+	if (_page == kSaves) {
+		if (saveArrowRect(true).contains(mouse) && _firstSave > 0)
+			return kPrevious;
+		if (saveArrowRect(false).contains(mouse) && _firstSave + savePageSize() < (int)_saves.size())
+			return kNext;
+		return kNoControl;
+	}
+	return kNoControl;
+}
+
+RunawayMenu::Command RunawayMenu::update(Common::Point mouse) {
+	if (mouse != _mouse && _page == kSaves && _confirmation == kNoConfirmation)
+		_focusedSave = saveAt(mouse);
+	if (mouse != _mouse && _page == kChapters) {
+		_selectedChapter = chapterAt(mouse);
+	}
+	_mouse = mouse;
+	if (_dragging == kVolume)
+		return adjustVolume(_dragValue + (mouse.x - _dragX) * 256 / volumeTravel() - _settings.volume);
+	return kNone;
+}
+
+void RunawayMenu::release() {
+	_dragging = kNoControl;
+}
+
+RunawayMenu::Command RunawayMenu::adjustVolume(int delta) {
+	if (_confirmation != kNoConfirmation || _page != kOptions)
+		return kNone;
+	const int volume = CLIP(_settings.volume + delta, 0, 256);
+	if (volume == _settings.volume)
+		return kNone;
+	_settings.volume = volume;
+	return kSettingsChanged;
+}
+
+RunawayMenu::Command RunawayMenu::adjust(int delta) {
+	if (_confirmation != kNoConfirmation)
+		return kNone;
+	if (_page == kSaves) {
+		const int columns = saveColumns();
+		_firstSave = CLIP(_firstSave + (delta > 0 ? -columns : columns), 0, lastSavePage());
+		_focusedSave = saveAt(_mouse);
+		return kNone;
+	}
+	if (_page != kOptions)
+		return kNone;
+	return adjustVolume(delta * 2);
+}
+
+void RunawayMenu::browse(Command mode, const SaveStateList &saves, int newSlot) {
+	release();
+	_page = kSaves;
+	_browseMode = mode;
+	_saves = saves;
+	_newSlot = newSlot;
+	_selectedSlot = -1;
+	_firstSave = 0;
+	_confirmation = kNoConfirmation;
+	_notice.clear();
+	if (mode == kBrowseSave && newSlot >= 0) {
+		SaveStateDescriptor entry;
+		entry.setSaveSlot(newSlot);
+		entry.setDescription(text(RunawayStrings::kNewSave));
+		_saves.push_back(entry);
+		_firstSave = lastSavePage();
+	}
+	if (_saves.empty())
+		_notice = text(RunawayStrings::kNoSaves);
+	_focusedSave = mode == kBrowseSave && newSlot >= 0 ? (int)_saves.size() - 1 : saveAt(_mouse);
+}
+
+RunawayMenu::Command RunawayMenu::accept() {
+	const Confirmation confirmation = _confirmation;
+	_confirmation = kNoConfirmation;
+	switch (confirmation) {
+	case kConfirmExit: return kQuit;
+	case kConfirmDelete: return kDeleteGame;
+	case kConfirmOverwrite: _page = kName; return kNone;
+	case kConfirmSettings: return kSaveSettings;
+	case kConfirmDefaults:
+		_settings = Settings();
+		_notice = text(RunawayStrings::kDefaultsRestored);
+		return kRestoreDefaults;
+	default: return kNone;
+	}
+}
+
+RunawayMenu::Command RunawayMenu::selectSave(int index) {
+	if (index < 0 || index >= (int)_saves.size() || _saves[index].getLocked())
+		return kNone;
+	const SaveStateDescriptor &entry = _saves[index];
+	_selectedSlot = entry.getSaveSlot();
+	_focusedSave = index;
+	_name = Common::U32String(entry.getDescription(), Common::kUtf8);
+	if (_browseMode == kBrowseLoad)
+		return kLoadGame;
+	if (_browseMode == kBrowseDelete) {
+		if (entry.getDeletableFlag())
+			_confirmation = kConfirmDelete;
+	} else if (_selectedSlot == _newSlot) {
+		_name.clear();
+		_page = kName;
+	} else if (!entry.getWriteProtectedFlag()) {
+		_confirmation = kConfirmOverwrite;
+	}
+	return kNone;
+}
+
+RunawayMenu::Command RunawayMenu::click(bool right) {
+	if (right || _page == kCredits)
+		return cancel();
+	if (_dragging != kNoControl)
+		return kNone;
+	if (_page == kChapters) {
+		if (controlAt(_mouse) == kPlay)
+			return cancel();
+		_selectedChapter = chapterAt(_mouse);
+		return _selectedChapter >= 0 ? kStartChapter : kNone;
+	}
+	_notice.clear();
+	if (_page == kSaves && _confirmation == kNoConfirmation && saveAt(_mouse) >= 0)
+		return selectSave(saveAt(_mouse));
+	return activate(controlAt(_mouse));
+}
+
+RunawayMenu::Command RunawayMenu::activate(Control control) {
+	switch (control) {
+	case kPlay: return cancel();
+	case kOpenInventory: return kInventory;
+	case kLoad: return kBrowseLoad;
+	case kSave: return kBrowseSave;
+	case kDelete: return kBrowseDelete;
+	case kExit: _confirmation = kConfirmExit; break;
+	case kStoreSettings: _confirmation = kConfirmSettings; break;
+	case kDefaults: _confirmation = kConfirmDefaults; break;
+	case kMusicOn: case kMusicOff: _settings.music = control == kMusicOn; return kSettingsChanged;
+	case kAntialiasOn: case kAntialiasOff: _settings.antialias = control == kAntialiasOn; return kSettingsChanged;
+	case kScrollFast: case kScrollSlow: _settings.fastScrolling = control == kScrollFast; return kSettingsChanged;
+	case kPointerOn: case kPointerOff: _settings.pointerSound = control == kPointerOn; return kSettingsChanged;
+	case kSubtitlesOn: case kSubtitlesOff: _settings.subtitles = control == kSubtitlesOn; return kSettingsChanged;
+	case kPrevious: return adjust(1);
+	case kNext: return adjust(-1);
+	case kAcceptName:
+		return kSaveGame;
+	case kYes: return accept();
+	case kNo: return cancel();
+	default: break;
+	}
+	return kNone;
+}
+
+RunawayMenu::Command RunawayMenu::cancel() {
+	const bool dragging = _dragging != kNoControl;
+	release();
+	if (dragging)
+		return kNone;
+	_notice.clear();
+	if (_confirmation != kNoConfirmation) {
+		_confirmation = kNoConfirmation;
+		return kNone;
+	}
+	if (_page == kName) {
+		_page = kSaves;
+		return kNone;
+	}
+	if (_page == kChapters) {
+		Graphics::ManagedSurface screen(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
+		drawChapters(screen);
+		captureThumbnail(screen);
+		_page = kOptions;
+		return kNone;
+	}
+	if (_page != kOptions) {
+		_page = kOptions;
+		CursorMan.showMouse(true);
+		return kNone;
+	}
+	if (_chapterCount) {
+		_page = kChapters;
+		_selectedChapter = chapterAt(_mouse);
+		return kNone;
+	}
+	return kResume;
+}
+
+RunawayMenu::Command RunawayMenu::key(uint32 ascii) {
+	if (_dragging != kNoControl)
+		return kNone;
+	if (_page == kName && _confirmation == kNoConfirmation) {
+		if (ascii >= 32 && ascii != 127 && _name.size() < 60)
+			_name += ascii;
+		return kNone;
+	}
+	if (ascii >= 'a' && ascii <= 'z')
+		ascii -= 'a' - 'A';
+	if (_confirmation != kNoConfirmation) {
+		if (ascii == text(RunawayStrings::kYes)[0])
+			return accept();
+		if (ascii == text(RunawayStrings::kNo)[0])
+			return cancel();
+	} else if (_page == kOptions) {
+		if (ascii == 'I' && _canSave)
+			return kInventory;
+		if (ascii == shortcut(kPlay)) {
+			return cancel();
+		}
+		if (ascii == shortcut(kExit))
+			_confirmation = kConfirmExit;
+		else if (ascii == shortcut(kLoad) && _canLoad)
+			return kBrowseLoad;
+		else if (ascii == shortcut(kSave) && _canSave)
+			return kBrowseSave;
+		else if (canDelete() && ascii == shortcut(kDelete))
+			return kBrowseDelete;
+	}
+	return kNone;
+}
+
+RunawayMenu::Command RunawayMenu::key(const Common::KeyState &keyState) {
+	if (keyState.keycode == Common::KEYCODE_ESCAPE || keyState.keycode == Common::KEYCODE_F5)
+		return cancel();
+	if (_dragging != kNoControl)
+		return kNone;
+	if (_page == kCredits)
+		return (keyState.keycode == Common::KEYCODE_SPACE || keyState.keycode == Common::KEYCODE_RETURN ||
+			keyState.keycode == Common::KEYCODE_KP_ENTER) ? cancel() : kNone;
+	if (_page == kName && _confirmation == kNoConfirmation) {
+		if (keyState.keycode == Common::KEYCODE_a && (keyState.flags & (Common::KBD_CTRL | Common::KBD_META))) {
+			_name.clear();
+			return kNone;
+		}
+		if (keyState.keycode == Common::KEYCODE_BACKSPACE) {
+			if (!_name.empty())
+				_name.deleteLastChar();
+			return kNone;
+		}
+		if (keyState.keycode == Common::KEYCODE_RETURN || keyState.keycode == Common::KEYCODE_KP_ENTER) {
+			return kSaveGame;
+		}
+		if (keyState.flags & (Common::KBD_CTRL | Common::KBD_ALT | Common::KBD_META))
+			return kNone;
+		return key(keyState.ascii);
+	}
+	if (keyState.flags & (Common::KBD_CTRL | Common::KBD_ALT | Common::KBD_META))
+		return kNone;
+	if (_confirmation == kNoConfirmation) {
+		if (_page == kChapters) {
+			int next = MAX(0, _selectedChapter);
+			switch (keyState.keycode) {
+			case Common::KEYCODE_LEFT:
+			case Common::KEYCODE_UP:
+				--next;
+				break;
+			case Common::KEYCODE_RIGHT:
+			case Common::KEYCODE_DOWN:
+				++next;
+				break;
+			case Common::KEYCODE_HOME:
+				next = 0;
+				break;
+			case Common::KEYCODE_END:
+				next = _chapterCount;
+				break;
+			case Common::KEYCODE_RETURN:
+			case Common::KEYCODE_KP_ENTER:
+			case Common::KEYCODE_SPACE:
+				return _selectedChapter >= 0 ? kStartChapter : kNone;
+			default:
+				return kNone;
+			}
+			_selectedChapter = CLIP(next, 0, (int)_chapterCount);
+			return kNone;
+		}
+		if (_page == kSaves && !_saves.empty()) {
+			const int columns = saveColumns();
+			int next = _focusedSave < 0 ? _firstSave : _focusedSave;
+			switch (keyState.keycode) {
+			case Common::KEYCODE_LEFT: --next; break;
+			case Common::KEYCODE_RIGHT: ++next; break;
+			case Common::KEYCODE_UP: next -= columns; break;
+			case Common::KEYCODE_DOWN: next += columns; break;
+			case Common::KEYCODE_PAGEUP: next -= savePageSize(); break;
+			case Common::KEYCODE_PAGEDOWN: next += savePageSize(); break;
+			case Common::KEYCODE_HOME: next = 0; break;
+			case Common::KEYCODE_END: next = _saves.size() - 1; break;
+			case Common::KEYCODE_RETURN: case Common::KEYCODE_KP_ENTER: case Common::KEYCODE_SPACE:
+				return selectSave(next);
+			default: return key(keyState.ascii);
+			}
+			_focusedSave = CLIP(next, 0, (int)_saves.size() - 1);
+			if (_focusedSave < _firstSave)
+				_firstSave = _focusedSave / columns * columns;
+			else if (_focusedSave >= _firstSave + savePageSize())
+				_firstSave = _focusedSave / columns * columns + columns - savePageSize();
+			_notice.clear();
+			return kNone;
+		}
+		if (_page == kOptions) {
+			if (languageSelectorActive()) {
+				if (keyState.keycode == Common::KEYCODE_LEFT)
+					return kPreviousLanguage;
+				if (keyState.keycode == Common::KEYCODE_RIGHT)
+					return kNextLanguage;
+			}
+			if (keyState.keycode == Common::KEYCODE_LEFT || keyState.keycode == Common::KEYCODE_RIGHT)
+				return adjust(keyState.keycode == Common::KEYCODE_LEFT ? -4 : 4);
+			if (keyState.keycode == Common::KEYCODE_RETURN || keyState.keycode == Common::KEYCODE_KP_ENTER || keyState.keycode == Common::KEYCODE_SPACE) {
+				return cancel();
+			}
+		}
+	}
+	return key(keyState.ascii);
+}
+
+Common::String RunawayMenu::saveDescription() const {
+	Common::String description = _name.encode();
+	description.trim();
+	if (description.empty()) {
+		GUI::SaveLoadChooser chooser(true);
+		return chooser.createDefaultSaveDescription(_selectedSlot);
+	}
+	return description;
+}
+
+void RunawayMenu::operationDone(bool success) {
+	if (!success)
+		return;
+	if (_browseMode == kBrowseDelete) {
+		for (uint i = 0; i < _saves.size(); ++i) {
+			if (_saves[i].getSaveSlot() == _selectedSlot) {
+				_saves.remove_at(i);
 				break;
 			}
-			RunawayMenu::Command command = RunawayMenu::kNone;
-			const RunawayAction action = inputAction(event);
-			if (action == kMouseMove) {
-				command = menu.update(event.mouse);
-			} else if (isClick(action)) {
-				menu.update(event.mouse);
-				command = menu.click(action == kRightClick);
-			} else if (event.type == Common::EVENT_LBUTTONUP) {
-				command = menu.update(event.mouse);
-				menu.release();
-			} else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
-				switch (action) {
-				case kPauseMenu: case kCancelAction:
-					command = menu.cancel();
-					break;
-				case kSkip: command = menu.key(Common::KeyState(Common::KEYCODE_RETURN)); break;
-				case kScrollLeft: command = menu.key(Common::KeyState(Common::KEYCODE_LEFT)); break;
-				case kScrollRight: command = menu.key(Common::KeyState(Common::KEYCODE_RIGHT)); break;
-				case kScrollStart: command = menu.key(Common::KeyState(Common::KEYCODE_HOME)); break;
-				case kScrollEnd: command = menu.key(Common::KeyState(Common::KEYCODE_END)); break;
-				case kToggleInventory: command = menu.key(Common::KeyState(Common::KEYCODE_i, 'i')); break;
-				default: break;
-				}
-			} else if (event.type == Common::EVENT_KEYDOWN) {
-				if (!event.kbdRepeat || menu.enteringName())
-					command = menu.key(event.kbd);
-			} else if (event.type == Common::EVENT_WHEELUP || event.type == Common::EVENT_WHEELDOWN) {
-				command = menu.adjust(event.type == Common::EVENT_WHEELUP ? 4 : -4);
-			}
-			if (settings != menu.settings() || command == RunawayMenu::kRestoreDefaults) {
-				settings = menu.settings();
-				applySettings(settings, command == RunawayMenu::kRestoreDefaults);
-				changed = true;
-			}
-			if (command == RunawayMenu::kBrowseLoad || command == RunawayMenu::kBrowseSave || command == RunawayMenu::kBrowseDelete) {
-				const SaveStateList saves = getMetaEngine()->listSaves(_targetName.c_str());
-				int freeSlot = -1;
-				if (command == RunawayMenu::kBrowseSave) {
-					for (int slot = 0; slot <= getMetaEngine()->getMaximumSaveSlot(); ++slot) {
-						if (slot != getMetaEngine()->getAutosaveSlot() && !_saveFileMan->exists(getSaveStateName(slot))) {
-							freeSlot = slot;
-							break;
-						}
-					}
-				}
-				menu.browse(command, saves, freeSlot);
-				if (command == RunawayMenu::kBrowseSave && freeSlot < 0)
-					menu.showMessage(menu.text(RunawayStrings::kNoFreeSlots));
-			} else if (command == RunawayMenu::kSaveGame) {
-				const Common::Error result = saveGameState(menu.selectedSlot(), menu.saveDescription());
-				menu.operationDone(result.getCode() == Common::kNoError);
-				if (result.getCode() != Common::kNoError)
-					menu.showMessage(menu.text(RunawayStrings::kSaveFailed));
-			} else if (command == RunawayMenu::kLoadGame) {
-				const Common::Error result = loadGameState(menu.selectedSlot());
-				finished = result.getCode() == Common::kNoError;
-				if (!finished)
-					menu.showMessage(menu.text(RunawayStrings::kLoadFailed));
-			} else if (command == RunawayMenu::kDeleteGame) {
-				const bool success = getMetaEngine()->removeSaveState(_targetName.c_str(), menu.selectedSlot());
-				menu.operationDone(success);
-				if (!success)
-					menu.showMessage(menu.text(RunawayStrings::kDeleteFailed));
-			} else if (command == RunawayMenu::kPreviousLanguage || command == RunawayMenu::kNextLanguage) {
-				if (changeLanguage(menu.nextLanguage(command == RunawayMenu::kNextLanguage))) {
-					menu.refreshLanguage();
-					changed = true;
-				} else {
-					menu.showMessage(_("Could not load the selected language."));
-				}
-			} else if (command == RunawayMenu::kCreditsMovie || command == RunawayMenu::kPreviously) {
-				if (!playMenuPresentation(command))
-					menu.showMessage(menu.text(RunawayStrings::kCreditsFailed));
-			} else if (command == RunawayMenu::kStartChapter) {
-				chapter = menu.selectedChapter();
-				finished = true;
-			} else if (command == RunawayMenu::kSaveSettings) {
-				ConfMan.flushToDisk();
-				menu.showMessage(menu.text(RunawayStrings::kSettingsSaved));
-			} else if (command == RunawayMenu::kInventory) {
-				toggleMenuInventory();
-				finished = true;
-			} else if (command == RunawayMenu::kResume || command == RunawayMenu::kQuit) {
-				if (command == RunawayMenu::kQuit)
-					quitGame();
-				finished = true;
-			}
-			if (enteringName != menu.enteringName()) {
-				enteringName = menu.enteringName();
-				// Space, I, Tab and remapped game shortcuts must remain text
-				// while entering a name, rather than triggering game actions.
-				if (keymap)
-					keymap->setEnabled(keymapEnabled && !enteringName);
-				if (_system->hasFeature(OSystem::kFeatureVirtualKeyboard))
-					_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, enteringName || virtualKeyboard);
-			}
 		}
-		if (finished || shouldQuit() || _loadedGame) {
-			break;
-		}
-		menu.draw(menuScreen);
-		present(menuScreen);
-		_system->delayMillis(16);
+		_firstSave = MIN(_firstSave, lastSavePage());
+		_focusedSave = MIN(_focusedSave, (int)_saves.size() - 1);
+		_selectedSlot = -1;
+		if (_saves.empty())
+			_notice = text(RunawayStrings::kNoSaves);
+	} else {
+		_page = kOptions;
+		_notice = text(RunawayStrings::kGameSaved);
 	}
-	menu.close();
-	if (keymap)
-		keymap->setEnabled(keymapEnabled);
-	if (_system->hasFeature(OSystem::kFeatureVirtualKeyboard))
-		_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, virtualKeyboard);
-	if (changed)
-		ConfMan.flushToDisk();
-	return chapter;
+}
+
+void RunawayMenu::drawSaveGrid(Graphics::ManagedSurface &screen) {
+	for (uint i = 0; i < (uint)savePageSize() && _firstSave + i < _saves.size(); ++i) {
+		const SaveStateDescriptor &entry = _saves[_firstSave + i];
+		const Common::Rect rect = saveRect(i);
+		const bool selected = (_confirmation != kNoConfirmation || _page == kName) ?
+			entry.getSaveSlot() == _selectedSlot : _focusedSave == (int)(_firstSave + i);
+		drawSaveFrame(screen, rect, selected);
+		if (entry.getSaveSlot() == _newSlot)
+			drawThumbnail(screen, _thumbnail, rect, !selected);
+		else if (entry.getThumbnail())
+			drawThumbnail(screen, *entry.getThumbnail(), rect, !selected);
+		drawSaveNumber(screen, rect, _firstSave + i + 1, selected);
+	}
+	if (_firstSave > 0)
+		drawSaveArrow(screen, true);
+	if (_firstSave + savePageSize() < (int)_saves.size())
+		drawSaveArrow(screen, false);
+}
+
+void RunawayMenu::drawFooter(Graphics::ManagedSurface &screen) {
+	const bool highlightCaption = !_notice.empty() || _dragging == kVolume ||
+		(_page == kSaves && _confirmation == kNoConfirmation && controlAt(_mouse) != kPlay && controlAt(_mouse) != kOpenInventory);
+	_captionFont.drawMenuString(screen.surfacePtr(), caption(), 0, 684, 1024,
+		highlightCaption ? kHighlight : kNormal, Graphics::kTextAlignCenter);
+	if (_page == kSaves && _focusedSave >= 0 && _focusedSave < (int)_saves.size()) {
+		Common::U32String description = Common::U32String::format("%u ~ ", _focusedSave + 1);
+		description += Common::U32String(_saves[_focusedSave].getDescription(), Common::kUtf8);
+		_captionFont.drawMenuString(screen.surfacePtr(), description, 0, 712, 1024, kShortcut, Graphics::kTextAlignCenter);
+	}
+	if (_confirmation != kNoConfirmation) {
+		_captionFont.drawMenuString(screen.surfacePtr(), confirmation(), 0, confirmationY(), 1024, kHighlight, Graphics::kTextAlignCenter);
+		for (uint i = 0; i < 2; ++i) {
+			const Common::Rect rect = answerRect(i == 0);
+			const Common::U32String answer = text(i == 0 ? RunawayStrings::kYes : RunawayStrings::kNo);
+			if (!answer.empty())
+				drawShortcut(screen, _captionFont, answer, rect.left, rect.top, answer[0]);
+		}
+	}
 }
 
 } // End of namespace Hollywood

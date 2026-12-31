@@ -25,7 +25,7 @@
 #include "common/memstream.h"
 #include "graphics/cursorman.h"
 #include "image/bmp.h"
-#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -54,7 +54,7 @@ bool RunawayEngine::loadInterface() {
 	Common::Array<byte> pixels, metrics;
 	if (!readRunawayIndexedChunk(file, 24, 319, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 319, 126, metrics) ||
-			!_font.loadTurtleDemo(Common::move(pixels), metrics))
+			!_font.loadWindows(Common::move(pixels), metrics))
 		return false;
 
 	for (uint i = 0; i < ARRAYSIZE(_toolbar); ++i) {

@@ -10383,608 +10383,608 @@ msgid "Refrigerator"
 msgstr "CHLADNIČKU"
 
 #. kAlteredLaser
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.alteredLaser"
 msgid "Altered laser"
 msgstr "VYLEPŠENÝ LASER"
 
 #. kAnthropologyBooks
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.anthropologyBooks"
 msgid "Anthropology books"
 msgstr "KNÍŽKY O ANTROPOLOGII"
 
 #. kAntialias
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.antialias"
 msgid "Antialiasing"
 msgstr "VYHLAZOVÁNÍ HRAN"
 
 #. kBottleWithGasoline
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.bottleWithGasoline"
 msgid "One-liter bottle full of gasoline"
 msgstr "LITROVOU LÁHEV PLNOU BENZÍNU"
 
 #. kBottleWithWater
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.bottleWithWater"
 msgid "One-liter bottle full of water"
 msgstr "LITROVOU LÁHEV PLNOU VODY"
 
 #. kBoxOfSyringes
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.boxOfSyringes"
 msgid "Box of syringes"
 msgstr "ZÁSUVKU S INJEKČNÍMI STŘÍKAČKAMI"
 
 #. kBrightness
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.brightness"
 msgid "Brightness"
 msgstr "JAS"
 
 #. kClose
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.close"
 msgid "CLOSE "
 msgstr "ZAVŘÍT "
 
 #. kConfirmQuit
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.confirmQuit"
 msgid "ARE YOU SURE?"
 msgstr "OPRAVDU TO CHCEŠ?"
 
 #. kCredits
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.credits"
 msgid "Credits"
 msgstr "O AUTORECH"
 
 #. kCreditsFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.creditsFailed"
 msgid "COULD NOT LOAD THE CREDITS"
 msgstr "NELZE NAČÍST INFORMACE O AUTORECH"
 
 #. kDefaultSettings
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.defaultSettings"
 msgid "Default settings"
 msgstr "PŮVODNÍ NASTAVENÍ"
 
 #. kDefaultsRestored
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.defaultsRestored"
 msgid "DEFAULT SETTINGS RESTORED"
 msgstr "NASTAVÍ POČÁTEČNÍ NASTAVENÍ VOLEB"
 
 #. kDelete
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.delete"
 msgid "DELETE"
 msgstr "SMAZAT"
 
 #. kDeleteFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.deleteFailed"
 msgid "COULD NOT DELETE THE SAVE"
 msgstr "NELZE SMAZAT ULOŽENOU HRU"
 
 #. kDeleteKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.deleteKey"
 msgid "D"
 msgstr "S"
 
 #. kDirtyCloth
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.dirtyCloth"
 msgid "FILTHY CHAMOIS"
 msgstr "ZAŠPINĚNÝ HADR"
 
 #. kDocuments
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.documents"
 msgid "Documents"
 msgstr "DOKUMENTY"
 
 #. kDryMarkerPen
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.dryMarkerPen"
 msgid "Dry marker pen"
 msgstr "VYSCHLÝ FIX"
 
 #. kElectronMicroscope
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.electronMicroscope"
 msgid "Electron microscope"
 msgstr "ELEKTRONICKÝ MIKROSKOP"
 
 #. kEmptyBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.emptyBowl"
 msgid "Empty bowl"
 msgstr "MÍSU"
 
 #. kEnterSaveName
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.enterSaveName"
 msgid "ENTER A NAME FOR THIS SAVE:"
 msgstr "ZADEJ POPIS UKLÁDANÉ POZICE HRY:"
 
 #. kExhibitBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.exhibitBowl"
 msgid "Bowl"
 msgstr "MÍSU"
 
 #. kExhibitBucket
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.exhibitBucket"
 msgid "Bucket"
 msgstr "KBELÍK"
 
 #. kFakeChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fakeChart"
 msgid "Fake medical chart"
 msgstr "SFALŠOVANOU KARTU"
 
 #. kFakeMedicalChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fakeMedicalChart"
 msgid "Fake medical chart"
 msgstr "SFALŠOVANOU KARTU"
 
 #. kFast
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.fast"
 msgid "FAST"
 msgstr "RYCHLE"
 
 #. kFilledMeasuringTube
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 #, c-format
 msgctxt "interface.filledMeasuringTube"
 msgid "%u-c.c. measuring tube holding %u c.c."
 msgstr "%u0ML ODMĚRKU SE %u0 ML"
 
 #. kFrozenBattery
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.frozenBattery"
 msgid "Frozen battery"
 msgstr "PODCHLAZENOU BATERKU"
 
 #. kGameSaved
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.gameSaved"
 msgid "GAME SAVED"
 msgstr "HRA ULOŽENA"
 
 #. kGlassWithWater
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.glassWithWater"
 msgid "Glass with water"
 msgstr "POHÁREK S VODOU"
 
 #. Walk caption when an inventory item is held over empty ground.
-#: engines/hollywood/runaway/runaway1/strings.cpp
+#: engines/hollywood/runaway/strings.cpp
 msgctxt "interface.goTo"
 msgid "GO TO"
 msgstr "JÍT"
 
 #. kGroundCoffeeBowl
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.groundCoffeeBowl"
 msgid "Bowl with ground coffee"
 msgstr "MÍSU S MLETÝMI ZRNY"
 
 #. kHeadWithWig
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.headWithWig"
 msgid "Head with wig"
 msgstr "HLAVU S PARUKOU"
 
 #. kHotScalpel
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.hotScalpel"
 msgid "Hot scalpel"
 msgstr "HORKÝ SKALPEL"
 
 #. kInventory
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.inventory"
 msgid "INVENTORY"
 msgstr "INVENTÁŘ"
 
 #. kKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.key"
 msgid "Key"
 msgstr "KLÍČ"
 
 #. kLadleWithBattery
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.ladleWithBattery"
 msgid "Ladle with battery"
 msgstr "LABORATORNÍ MĚRKU S BATERKOU"
 
 #. kLeaveHatch
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.leaveHatch"
 msgid "LEAVE THROUGH THE HATCH"
 msgstr "VYLÉZT POKLOPEM"
 
 #. kLoad
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.load"
 msgid "LOAD"
 msgstr "NAČÍST"
 
 #. kLoadFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.loadFailed"
 msgid "COULD NOT LOAD THE GAME"
 msgstr "NELZE NAČÍST ULOŽENOU HRU"
 
 #. kLook
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.look"
 msgid "LOOK AT "
 msgstr "PROHLÍŽET "
 
 #. kLookThrough
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.lookThrough"
 msgid "LOOK THROUGH "
 msgstr "PODÍVAT SE SKRZ "
 
 #. kMakeshiftBullet
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftBullet"
 msgid "Makeshift bullet"
 msgstr "IMPROVIZOVANÝ NÁBOJ"
 
 #. kMakeshiftMiningTool
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftMiningTool"
 msgid "Makeshift mining tool"
 msgstr "PROVIZORNÍ DŮLNÍ KLADÍVKO"
 
 #. kMakeshiftMortar
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.makeshiftMortar"
 msgid "Makeshift mortar and pestle"
 msgstr "PROVIZORNÍ MOŽDÍŘ"
 
 #. kMayanBowlsAndJars
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mayanBowlsAndJars"
 msgid "Mayan bowls and jars"
 msgstr "MAYSKÉ MÍSY A DŽBÁNY"
 
 #. kMayanPryingTool
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mayanPryingTool"
 msgid "Mayan prying tool"
 msgstr "MAYSKÉ PÁČIDLO"
 
 #. kMedicalChart
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.medicalChart"
 msgid "Medical chart"
 msgstr "KARTU"
 
 #. kMendedStrap
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.mendedStrap"
 msgid "Mended strap"
 msgstr "VYSPRAVENÝ ŘEMEN"
 
 #. kMove
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.move"
 msgid "MOVE "
 msgstr "POSUNOUT "
 
 #. kMuseumDemoCondom
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.museumDemoCondom"
 msgid "Condom"
 msgstr "KONDOM"
 
 #. kMusic
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.music"
 msgid "Music"
 msgstr "HUDBA"
 
 #. kNewSave
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.newSave"
 msgid "NEW SAVE"
 msgstr "NOVÁ ULOŽENÁ HRA"
 
 #. kNitrogenTank
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.nitrogenTank"
 msgid "Liquid nitrogen tank"
 msgstr "BOMBU S DUSÍKEM"
 
 #. kNo
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.no"
 msgid "NO"
 msgstr "NE"
 
 #. kNoFreeSlots
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.noFreeSlots"
 msgid "NO FREE SAVE SLOTS"
 msgstr "ŽÁDNÁ VOLNÁ POZICE PRO ULOŽENÍ"
 
 #. kNoSaves
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.noSaves"
 msgid "NO SAVED GAMES"
 msgstr "ULOŽENÉ HRY NEEXISTUJÍ"
 
 #. kOff
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.off"
 msgid "OFF"
 msgstr "VYP"
 
 #. kOn
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.on"
 msgid "ON"
 msgstr "ZAP"
 
 #. kOpen
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.open"
 msgid "OPEN "
 msgstr "OTEVŘÍT "
 
 #. kOpenPods
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.openPods"
 msgid "Open pods"
 msgstr "ROZŘÍZNUTÉ LUSKY"
 
 #. kOptions
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.options"
 msgid "OPTIONS"
 msgstr "NASTAVENÍ"
 
 #. kPileOfMakeshiftBullets
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pileOfMakeshiftBullets"
 msgid "Pile of makeshift bullets"
 msgstr "SPOUSTU IMPROVIZOVANÝCH NÁBOJŮ"
 
 #. kPlay
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.play"
 msgid "PLAY"
 msgstr "HRA"
 
 #. kPlayBeginning
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.playBeginning"
 msgid "PLAY RUNAWAY FROM THE VERY BEGINNING"
 msgstr "HRÁT RUNAWAY OD ZAČÁTKU"
 
 #. kPlayChapter
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 #, c-format
 msgctxt "interface.playChapter"
 msgid "PLAY CHAPTER %d"
 msgstr "HRÁT %d.DÍL"
 
 #. kPointerSound
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pointerSound"
 msgid "Pointer sound"
 msgstr "OZVUČENÝ KURZOR MYŠI"
 
 #. kPolishedStone
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.polishedStone"
 msgid "Polished stone"
 msgstr "VYLEŠTĚNÝ KÁMEN"
 
 #. kPressureWheel
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.pressureWheel"
 msgid "Pressure wheel"
 msgstr "KOLO PRO REGULACI TLAKU"
 
 #. kPutAway
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.putAway"
 msgid "PUT AWAY "
 msgstr "POLOŽIT "
 
 #. kPutPlanIntoAction
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.putPlanIntoAction"
 msgid "PUT PLAN INTO ACTION"
 msgstr "USKUTEČNIT PLÁN"
 
 #. kQuit
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.quit"
 msgid "QUIT"
 msgstr "KONEC"
 
 #. kQuitKey
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.quitKey"
 msgid "Q"
 msgstr "K"
 
 #. kResume
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.resume"
 msgid "RESUME GAME"
 msgstr "POKRAČOVAT"
 
 #. kSave
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.save"
 msgid "SAVE"
 msgstr "ULOŽIT"
 
 #. kSaveFailed
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.saveFailed"
 msgid "COULD NOT SAVE THE GAME"
 msgstr "NELZE ULOŽIT HRU"
 
 #. kSaveSettings
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.saveSettings"
 msgid "Save settings"
 msgstr "ULOŽIT NASTAVENÍ"
 
 #. kScrolling
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.scrolling"
 msgid "Scrolling"
 msgstr "SCROLOVÁNÍ"
 
 #. kSettingsSaved
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.settingsSaved"
 msgid "SETTINGS SAVED"
 msgstr "AKTUÁLNÍ NASTAVENÍ VOLBY ULOŽENO"
 
 #. kShirt
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.shirt"
 msgid "SHIRT"
 msgstr "KOŠILI"
 
 #. kSlow
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.slow"
 msgid "SLOW"
 msgstr "POMALU"
 
 #. kSteamOutletLever
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.steamOutletLever"
 msgid "Steam outlet lever"
 msgstr "PÁKA PRO VYPUŠTĚNÍ PÁRY"
 
 #. kStoneOfLight
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.stoneOfLight"
 msgid "Stone of light"
 msgstr "KÁMEN SVĚTLA"
 
 #. kSubtitles
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.subtitles"
 msgid "Subtitles"
 msgstr "TITULKOVÁNÍ"
 
 #. kSyringeWithAlcohol
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.syringeWithAlcohol"
 msgid "Syringe with alcohol"
 msgstr "INJEKČNÍ STŘÍKAČKU S ALKOHOLEM"
 
 #. kTake
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.take"
 msgid "TAKE "
 msgstr "VZÍT "
 
 #. kTakeFromShelf
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.takeFromShelf"
 msgid "TAKE FROM "
 msgstr "VZÍT Z "
 
 #. kTeapot
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.teapot"
 msgid "Teapot"
 msgstr "KONVICI"
 
 #. kThermalChamber
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.thermalChamber"
 msgid "Thermal chamber"
 msgstr "TERMICKOU KOMORU"
 
 #. kUnplugCooler
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.unplugCooler"
 msgid "UNPLUG COOLER"
 msgstr "ODPOJIT CHLADIČ"
 
 #. kUse
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.use"
 msgid "USE "
 msgstr "POUŽÍT "
 
 #. kUsePhone
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.usePhone"
 msgid "USE "
 msgstr "POUŽÍT "
 
 #. kVarnishBriefcase
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.varnishBriefcase"
 msgid "Briefcase full of varnish"
 msgstr "KUFŘÍK S LAKY"
 
 #. kVolume
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.volume"
 msgid "Volume"
 msgstr "HLASITOST"
 
 #. kWetCloth
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.wetCloth"
 msgid "WET CHAMOIS"
 msgstr "NAVLHČENÝ HADR"
 
 #. kWilly
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.willy"
 msgid "Willy"
 msgstr "WILLYHO"
 
 #. kWith
 #. Preserve leading and trailing spaces.
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.with"
 msgid " WITH "
 msgstr " A "
 
 #. kYes
-#: engines/hollywood/runaway/runaway1/strings.h
+#: engines/hollywood/runaway/strings.h
 msgctxt "interface.yes"
 msgid "YES"
 msgstr "ANO"

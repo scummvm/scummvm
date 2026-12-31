@@ -26,18 +26,18 @@
 #include "common/random.h"
 #include "hollywood/hotspots.h"
 #include "hollywood/runaway/audio.h"
+#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/font.h"
 #include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/ui.h"
-#include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway3/menu.h"
 #include "hollywood/runaway/runaway3/scenes/scene.h"
 
 namespace Hollywood {
 namespace Runaway3 {
 
-class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
+class RunawayEngine : public RunawayEngineBase, private HotspotSource {
 public:
 	RunawayEngine(OSystem *system, bool demo);
 	Common::Error run() override;

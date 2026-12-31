@@ -21,7 +21,7 @@
 
 #include "common/system.h"
 #include "graphics/cursorman.h"
-#include "hollywood/runaway/runaway1/presentation.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway3/engine.h"
 #ifdef USE_BINK
 #include "video/bink_decoder.h"

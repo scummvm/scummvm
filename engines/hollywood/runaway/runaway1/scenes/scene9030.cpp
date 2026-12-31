@@ -26,7 +26,7 @@
 #include "common/util.h"
 #include "hollywood/debug.h"
 #include "hollywood/runaway/runaway1/scenes/scene9030.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -93,7 +93,7 @@ const Common::U32String &Scene9030::subtitle() const {
 
 bool Scene9030::load(uint16 entryScene) {
 	_entryScene = entryScene;
-	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
 	ChunkArchive archive;
 	if (!archive.open(Common::Path("RESOURCE.I03")) ||
 			!loadRunawaySurface(archive, 0, 1024, 2062, _background) ||

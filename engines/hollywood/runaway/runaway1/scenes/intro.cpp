@@ -98,8 +98,7 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 	_chapter = chapter;
 	_mode = mode;
 	const bool titleMovie = language == Common::ES_ESP || language == Common::IT_ITA;
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
+	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
 	if (chapter || mode == kOpeningOnly) {
 		return _opening.load(chapter, titleMovie);
 	}
@@ -140,7 +139,7 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 			archive.chunkSize(0) != kRunawayScreenWidth * kRunawayViewportHeight * 2 ||
 			!archive.readVariableChunk(0, pixels))
 		return false;
-	_story.create(kRunawayScreenWidth, kRunawayViewportHeight, format);
+	_story.create(kRunawayScreenWidth, kRunawayViewportHeight, kRunawayRGB565);
 	for (int y = 0; y < _story.h; ++y) {
 		uint16 *out = (uint16 *)_story.getBasePtr(0, y);
 		for (int x = 0; x < _story.w; ++x)

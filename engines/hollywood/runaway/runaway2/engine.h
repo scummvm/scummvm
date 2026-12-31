@@ -24,16 +24,15 @@
 
 #include "common/queue.h"
 #include "common/random.h"
+#include "hollywood/hotspots.h"
+#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/font.h"
 #include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/ui.h"
-#include "hollywood/runaway/runaway2/menu.h"
-#include "hollywood/hotspots.h"
-#include "hollywood/runaway/runaway1/animation.h"
-#include "hollywood/runaway/runaway1/font.h"
-#include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway2/audio.h"
+#include "hollywood/runaway/runaway2/graphics.h"
+#include "hollywood/runaway/runaway2/menu.h"
 #include "hollywood/runaway/runaway2/scenes/scene.h"
 
 namespace Video {
@@ -43,7 +42,7 @@ class BinkDecoder;
 namespace Hollywood {
 namespace Runaway2 {
 
-class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
+class RunawayEngine : public RunawayEngineBase, private HotspotSource {
 public:
 	RunawayEngine(OSystem *system, Common::Language language, bool demo);
 	Common::Error run() override;
@@ -421,7 +420,7 @@ private:
 	RunawayStrings _strings;
 	Common::RandomSource _random;
 	RunawayAudio _audio;
-	RunawayActor _actor;
+	TurtleActor _actor;
 	RunawayIdleHead _idleHead;
 	RunawayHeadMovement _headMovement;
 	RunawayIdleBody _idleBody;

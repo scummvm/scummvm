@@ -24,7 +24,7 @@
 #include "common/ptr.h"
 #include "common/util.h"
 #include "hollywood/runaway/runaway1/scenes/scene6240.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {

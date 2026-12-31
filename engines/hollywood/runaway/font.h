@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY1_FONT_H
-#define HOLLYWOOD_RUNAWAY_RUNAWAY1_FONT_H
+#ifndef HOLLYWOOD_RUNAWAY_FONT_H
+#define HOLLYWOOD_RUNAWAY_FONT_H
 
 #include "common/array.h"
 #include "common/language.h"
@@ -32,8 +32,8 @@ namespace Hollywood {
 // RESOURCE.000 stores antialiased glyphs, including their contour masks.
 class RunawayFont : public Graphics::Font {
 public:
-	bool load(bool menuFont = false, bool museum = false, Common::Language language = Common::EN_ANY);
-	bool loadTurtleDemo(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::CodePage codePage = Common::kWindows1252);
+	bool loadDOS(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::Language language);
+	bool loadWindows(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::CodePage codePage = Common::kWindows1252);
 	void setLanguage(Common::Language language);
 	static uint16 getColor(byte index);
 	int getFontHeight() const override { return 28; }
@@ -45,7 +45,7 @@ public:
 		uint16 color, Graphics::TextAlign align = Graphics::kTextAlignLeft) const;
 
 private:
-	bool load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language, uint maxWidth = 28);
+	bool loadGlyphs(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, uint maxWidth);
 	struct Glyph {
 		uint32 offset;
 		byte top, height, width;

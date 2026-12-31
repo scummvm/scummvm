@@ -24,7 +24,7 @@
 #include "common/ptr.h"
 #include "common/stream.h"
 #include "common/util.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -124,7 +124,7 @@ bool RunawayStrings::load() {
 	return true;
 }
 
-bool RunawayStrings::loadTurtleDemo() {
+bool RunawayStrings::loadTurtle() {
 	_text.clear();
 	if (_language == Common::EN_ANY)
 		return true;

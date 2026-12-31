@@ -25,13 +25,11 @@
 #include "common/array.h"
 #include "common/random.h"
 #include "common/ustr.h"
+#include "hollywood/runaway/actor.h"
 
 namespace Hollywood {
 
-class RunawayActor;
 class RunawayAudio;
-
-void updateRunawayBlink(uint32 now, uint32 &until, Common::RandomSource &random, uint chance, uint duration);
 
 // The room actor, inventory portrait and other speakers share the original
 // text-derived mouth shapes (0..5), with a closed-eye set at 6..11.
@@ -47,61 +45,6 @@ private:
 	bool loadRecording(uint16 sample);
 	Common::Array<byte> _frames;
 	uint32 _started = 0, _duration = 0, _frameDuration = 80;
-};
-
-class RunawayIdleHead {
-public:
-	enum Layout { kRetail, kMuseum, kTurtle };
-	void reset(uint32 now);
-	void pause(uint32 elapsed);
-	void update(uint32 now, bool enabled, Common::RandomSource &random, Layout layout = kRetail);
-	byte frame() const { return _frame; }
-	bool centered() const { return _step == 6 && _target == 6; }
-
-private:
-	uint32 _turnTick = 0, _blinkTick = 0;
-	byte _step = 6, _target = 6, _frame = 0;
-	bool _blink = false, _active = false;
-};
-
-class RunawayHeadMovement {
-public:
-	enum Direction { kLeft = 1, kRight, kUp, kDown };
-	enum { kHold = 0xffff };
-	void start(Direction direction, uint16 hold, uint32 now);
-	void returnToCenter(uint32 now);
-	void pause(uint32 elapsed);
-	void update(uint32 now, Common::RandomSource &random, RunawayIdleHead::Layout layout = RunawayIdleHead::kRetail);
-	bool active() const { return _phase != kInactive; }
-	bool blocking() const { return active() && !(_phase == kHolding && _hold == kHold); }
-	byte frame() const { return _frame; }
-
-private:
-	enum Phase { kInactive, kTurning, kHolding, kReturning };
-	Phase _phase = kInactive;
-	Direction _direction = kDown;
-	uint32 _tick = 0, _blinkTick = 0;
-	uint16 _hold = 0;
-	byte _step = 6, _frame = 0;
-	bool _blink = false;
-};
-
-class RunawayIdleBody {
-public:
-	void reset(uint32 now);
-	void pause(uint32 elapsed);
-	void interact(uint32 now);
-	bool active() const { return _kind != kNone; }
-	bool update(uint32 now, bool enabled, bool headCentered, byte &facing, RunawayActor &actor, Common::RandomSource &random);
-
-private:
-	enum Kind { kNone, kScratch, kShrug, kThink, kTurn };
-	bool start(Kind kind, uint32 now, byte facing, RunawayActor &actor, Common::RandomSource &random);
-	Kind _kind = kNone;
-	Common::Array<byte> _frames;
-	uint32 _tick = 0, _lastInteraction = 0;
-	uint _step = 0;
-	bool _returning = false;
 };
 
 class RunawayCarlaAnimation {

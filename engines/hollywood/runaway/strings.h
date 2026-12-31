@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY1_STRINGS_H
-#define HOLLYWOOD_RUNAWAY_RUNAWAY1_STRINGS_H
+#ifndef HOLLYWOOD_RUNAWAY_STRINGS_H
+#define HOLLYWOOD_RUNAWAY_STRINGS_H
 
 #include "common/hash-str.h"
 #include "common/language.h"
@@ -66,7 +66,7 @@ public:
 	Common::CodePage windowsCodePage() const { return _language == Common::HU_HUN ? Common::kWindows1250 : Common::kWindows1252; }
 	static Common::CodePage codePage(Common::Language language);
 	bool load();
-	bool loadTurtleDemo();
+	bool loadTurtle();
 	Common::U32String translate(const char *original) const;
 	Common::U32String text(TextId id) const;
 	Common::U32String menuText(TextId id, bool fullGame) const;

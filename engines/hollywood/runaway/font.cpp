@@ -23,9 +23,9 @@
 #include "common/str-enc.h"
 #include "common/util.h"
 #include "graphics/surface.h"
-#include "hollywood/runaway/runaway1/font.h"
-#include "hollywood/runaway/runaway1/graphics.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/font.h"
+#include "hollywood/runaway/graphics.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {
@@ -130,26 +130,58 @@ uint16 RunawayFont::getColor(byte index) {
 		{228, 54, 54}, {189, 149, 49}, {252, 106, 46}
 	};
 	assert(index < ARRAYSIZE(colors));
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	return format.RGBToColor(colors[index][0], colors[index][1], colors[index][2]);
+	return kRunawayRGB565.RGBToColor(colors[index][0], colors[index][1], colors[index][2]);
 }
 
-bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
-	Common::Array<byte> pixels, metrics;
-	if (museum) {
-		if (!readRunawayFile(Common::Path("TEMP_LET.SVG"), pixels) ||
-				!readRunawayFile(Common::Path("TEMP_LET.VAL"), metrics) || metrics.size() != 117 * 5)
-			return false;
-	} else if (!readRunawayGlobalChunk(menuFont ? 148 : 125, pixels) ||
-			!readRunawayGlobalChunk(menuFont ? 149 : 126, metrics) ||
-			(metrics.size() != 119 * 5 && metrics.size() != 150 * 5 && metrics.size() != 156 * 5 &&
-			 metrics.size() != 161 * 5 && metrics.size() != 181 * 5)) {
+bool RunawayFont::loadDOS(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::Language language) {
+	if (!loadGlyphs(Common::move(pixels), metrics, 2, 28))
 		return false;
-	}
-	return load(Common::move(pixels), metrics, 2, language);
+	setLanguage(language);
+	return true;
 }
 
-bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language, uint maxWidth) {
+bool RunawayFont::loadWindows(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::CodePage codePage) {
+	static const byte glyphs[] = {
+		190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
+		190, 190, 92, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
+		254, 83, 81, 89, 112, 180, 113, 90, 68, 69, 190, 71, 77, 70, 79, 75,
+		58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 78, 73, 72, 74, 85,
+		118, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+		15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 87, 76, 88, 190, 107,
+		190, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41,
+		42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 190, 190, 190, 91, 190,
+		190, 190, 190, 190, 190, 187, 190, 190, 190, 190, 190, 190, 153, 190, 190, 190,
+		190, 90, 90, 190, 190, 190, 70, 190, 190, 190, 190, 190, 154, 190, 190, 190,
+		190, 82, 190, 190, 115, 190, 190, 190, 190, 106, 190, 110, 190, 190, 114, 190,
+		190, 190, 181, 190, 190, 190, 190, 117, 190, 190, 190, 111, 188, 190, 190, 84,
+		155, 101, 182, 190, 144, 190, 190, 94, 156, 102, 183, 145, 157, 103, 184, 146,
+		190, 86, 158, 104, 185, 190, 147, 190, 190, 159, 105, 186, 109, 190, 190, 93,
+		96, 53, 148, 189, 139, 190, 190, 95, 97, 54, 149, 140, 98, 55, 150, 141,
+		116, 40, 99, 56, 151, 190, 142, 190, 190, 100, 57, 152, 108, 190, 190, 143,
+	};
+	if (metrics.size() != 191 * 7 || !loadGlyphs(Common::move(pixels), metrics, 4, 30))
+		return false;
+	memcpy(_glyphMap, glyphs, sizeof(_glyphMap));
+	if (codePage == Common::kWindows1250) {
+		// Double acute vowels in both Hungarian fonts.
+		_glyphMap[0xf5] = 160; // ő
+		_glyphMap[0xd5] = 161; // Ő
+		_glyphMap[0xfb] = 162; // ű
+		_glyphMap[0xdb] = 163; // Ű
+		_glyphMap[0x84] = 92;
+		_glyphMap[0x94] = 81;
+		_glyphMap['*'] = 117; // Use the middle dot for censored text.
+	}
+	_windowsGlyphs = true;
+	_missingGlyph = _glyphs.size() - 1;
+	byte high[128];
+	for (uint i = 0; i < ARRAYSIZE(high); ++i)
+		high[i] = 128 + i;
+	_characters = Common::U32String((const char *)high, ARRAYSIZE(high), codePage);
+	return true;
+}
+
+bool RunawayFont::loadGlyphs(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, uint maxWidth) {
 	const uint stride = offsetBytes + 3;
 	if ((offsetBytes != 2 && offsetBytes != 4) || metrics.empty() || metrics.size() % stride || metrics.size() / stride > 255)
 		return false;
@@ -168,7 +200,6 @@ bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &me
 				glyph.width * glyph.height > _pixels.size() - glyph.offset)
 			return false;
 	}
-	setLanguage(language);
 	// Native 0x40ee40 packs adjacent contours, trying up to five pixels
 	// of overlap. Value 17 contributes only to the left glyph's spacing.
 	_kerning.resize(_glyphs.size() * _glyphs.size());

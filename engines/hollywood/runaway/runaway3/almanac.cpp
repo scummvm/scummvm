@@ -22,7 +22,7 @@
 #include "common/events.h"
 #include "common/system.h"
 #include "graphics/cursorman.h"
-#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {

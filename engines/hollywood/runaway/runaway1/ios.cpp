@@ -33,7 +33,7 @@
 #include "hollywood/runaway/runaway1/detection.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/ios.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/scene_text_store.h"
 
 namespace Hollywood {
@@ -66,7 +66,7 @@ bool RunawayIOSCredits::load(bool inMenu) {
 	if (inMenu) {
 		if (!readCreditsImage(file, menuChunks, 0, kRunawayScreenWidth, kHeight, _background))
 			return false;
-		_background.convertToInPlace(Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+		_background.convertToInPlace(kRunawayRGB565);
 	}
 	// Each backdrop has its own pair of overlays that fade the scrolling text at the edges.
 	const uint edge = kStripCount + (inMenu ? 0 : 2);

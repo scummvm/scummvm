@@ -46,13 +46,13 @@
 #include "hollywood/runaway/runaway1/scenes/scene_data.h"
 #include "hollywood/runaway/runaway1/scenes/scene_registry.h"
 #include "hollywood/runaway/runaway1/scenes/scene5030.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/runaway1/ui.h"
 
 namespace Hollywood {
 
 RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game, bool ios) :
-	RunawayMenuEngine(syst, "runaway", game == kRunawayFullGame ? 6 : 0), _language(language), _game(game), _museum(game == kRunawayMuseumDemo),
+	RunawayEngineBase(syst, "runaway", game == kRunawayFullGame ? 6 : 0), _language(language), _game(game), _museum(game == kRunawayMuseumDemo),
 	_restoredContent(ConfMan.getBool("restored_content")), _ios(ios ? new RunawayIOSResources() : nullptr),
 	_strings(language), _audio(_mixer) {
 	_state.game = game;
@@ -64,7 +64,7 @@ RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGa
 RunawayEngine::~RunawayEngine() {}
 
 RunawayMenu::Settings RunawayEngine::readSettings() const {
-	RunawayMenu::Settings settings = RunawayMenuEngine::readSettings();
+	RunawayMenu::Settings settings = RunawayEngineBase::readSettings();
 	settings.fastScrolling = ConfMan.getBool("runaway_fast_scrolling");
 	settings.pointerSound = ConfMan.getBool("runaway_pointer_sound");
 	return settings;
@@ -73,7 +73,7 @@ RunawayMenu::Settings RunawayEngine::readSettings() const {
 void RunawayEngine::applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) {
 	ConfMan.setBool("runaway_fast_scrolling", settings.fastScrolling);
 	ConfMan.setBool("runaway_pointer_sound", settings.pointerSound);
-	RunawayMenuEngine::applySettings(settings, restoreDefaults);
+	RunawayEngineBase::applySettings(settings, restoreDefaults);
 }
 
 const RunawayIOSResources *RunawayEngine::getIOSResources() {
@@ -276,7 +276,7 @@ bool RunawayEngine::hasFeature(EngineFeature feature) const {
 }
 
 void RunawayEngine::syncSoundSettings() {
-	RunawayMenuEngine::syncSoundSettings();
+	RunawayEngineBase::syncSoundSettings();
 	const RunawayMenu::Settings settings = readSettings();
 	if (_scene)
 		_scene->setOptions(settings.antialias, settings.fastScrolling);
@@ -416,13 +416,12 @@ Common::Error RunawayEngine::run() {
 	if (!_scene)
 		return Common::Error(Common::kUnsupportedGameidError,
 			Common::String::format("Runaway scene %u is not implemented yet", _state.scene));
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	initGraphics(kRunawayScreenWidth, kRunawayScreenHeight, &format);
-	if (_system->getScreenFormat() != format)
+	initGraphics(kRunawayScreenWidth, kRunawayScreenHeight, &kRunawayRGB565);
+	if (_system->getScreenFormat() != kRunawayRGB565)
 		return Common::kUnsupportedColorMode;
 	setDebugger(new RunawayConsole(this));
 	syncSoundSettings();
-	RunawayMenu menu(_mixer, _strings);
+	RoadMenu menu(_mixer, _strings);
 	if (!menu.load(_game, _ios.get() != nullptr, _restoredContent))
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway menu");
 	_ui.reset(new RunawayUI(_mixer, *_inventory, _strings));

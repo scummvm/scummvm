@@ -24,8 +24,8 @@
 
 #include "common/rect.h"
 #include "common/ustr.h"
+#include "hollywood/runaway/actor.h"
 #include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/runaway1/graphics.h"
 
 namespace Hollywood {
 

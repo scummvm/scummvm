@@ -22,7 +22,7 @@
 #include "hollywood/runaway/runaway2/cutscene.h"
 
 #include "common/system.h"
-#include "hollywood/runaway/runaway1/presentation.h"
+#include "hollywood/runaway/graphics.h"
 
 namespace Hollywood {
 namespace Runaway2 {

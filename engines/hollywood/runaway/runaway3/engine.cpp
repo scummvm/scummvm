@@ -29,9 +29,9 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayMenuEngine(system, "runaway3", 0),
+RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayEngineBase(system, "runaway3", 0),
 		_demo(demo), _restoredContent(ConfMan.getBool("restored_content")),
-		_random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
+		_random("runaway3"), _audio(_mixer, _random), _menu(_strings, _audio) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -49,11 +49,10 @@ void RunawayEngine::fail(const char *message) {
 }
 
 Common::Error RunawayEngine::run() {
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	initGraphics(kWidth, kHeight, &format);
-	if (_system->getScreenFormat() != format)
+	initGraphics(kWidth, kHeight, &kRunawayRGB565);
+	if (_system->getScreenFormat() != kRunawayRGB565)
 		return Common::kUnsupportedColorMode;
-	_screen.create(kWidth, kHeight, format);
+	_screen.create(kWidth, kHeight, kRunawayRGB565);
 	_actor.create(720, 720, Graphics::PixelFormat::createFormatRGBA32());
 	if (!_audio.load(8) || !loadInterface())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 interface or dialogue");

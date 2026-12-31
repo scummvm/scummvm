@@ -22,71 +22,113 @@
 #ifndef HOLLYWOOD_RUNAWAY_MENU_H
 #define HOLLYWOOD_RUNAWAY_MENU_H
 
-#include "engines/engine.h"
-#include "hollywood/runaway/runaway1/menu.h"
-
-namespace Common {
-struct Event;
-}
+#include "common/keyboard.h"
+#include "engines/savestate.h"
+#include "graphics/managed_surface.h"
+#include "hollywood/runaway/font.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 
-class RunawayMenuEngine : public Engine {
+class RunawayMenu {
 public:
-	static Common::Array<Common::Keymap *> initKeymaps(const Common::String &id);
-	void initializePath(const Common::FSNode &path) override;
-	void syncSoundSettings() override;
-	virtual bool copySaveThumbnail(Graphics::Surface &thumbnail) = 0;
-	enum RunawayAction {
-		kScrollLeft,
-		kScrollRight,
-		kScrollStart,
-		kScrollEnd,
-		kCancelAction,
-		kSkip,
-		kToggleInventory,
-		kCycleAction,
-		kPauseMenu,
-		kToggleHotspots,
-		kShowHints,
-		kShowAlmanac,
-
-		// Mouse events are delivered directly, outside the custom keymap.
-		kMouseMove,
-		kLeftClick,
-		kRightClick,
-		kNoAction
+	struct Settings {
+		bool music = true, subtitles = true, antialias = true;
+		bool fastScrolling = true, pointerSound = true;
+		int volume = 192;
+		bool operator==(const Settings &other) const;
+		bool operator!=(const Settings &other) const { return !(*this == other); }
 	};
+	enum Command { kNone, kResume, kInventory, kSettingsChanged, kSaveSettings, kRestoreDefaults, kQuit,
+		kBrowseLoad, kBrowseSave, kBrowseDelete, kLoadGame, kSaveGame, kDeleteGame, kStartChapter, kPreviousLanguage, kNextLanguage, kCreditsMovie, kPreviously };
 
-	static RunawayAction inputAction(const Common::Event &event);
-	static bool isClick(RunawayAction action) { return action == kLeftClick || action == kRightClick; }
-	static bool isSkipInput(RunawayAction action) { return isClick(action) || action == kSkip || action == kCancelAction; }
+	explicit RunawayMenu(const RunawayStrings &strings) : _strings(strings) {}
+	virtual ~RunawayMenu();
+	virtual Common::Language nextLanguage(bool forward) const { return _strings.language(); }
+	virtual void refreshLanguage() {}
+	void open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave = false, bool canLoad = true,
+		byte chapters = 0, bool inventoryOpen = false);
+	virtual void close();
+	Command update(Common::Point mouse);
+	virtual void tick(uint32 now) = 0;
+	virtual Command click(bool right);
+	virtual void release();
+	virtual Command cancel();
+	Command key(uint32 ascii);
+	Command key(const Common::KeyState &key);
+	Command adjustVolume(int delta);
+	Command adjust(int delta);
+	void browse(Command mode, const SaveStateList &saves, int newSlot = -1);
+	void showMessage(const Common::U32String &message) { _notice = message; }
+	void operationDone(bool success);
+	int selectedSlot() const { return _selectedSlot; }
+	int selectedChapter() const { return _selectedChapter; }
+	void setChapterCount(byte chapters);
+	Common::String saveDescription() const;
+	bool enteringName() const { return _page == kName; }
+	virtual void draw(Graphics::ManagedSurface &screen) = 0;
+	virtual Common::U32String text(RunawayStrings::TextId id) const { return _strings.text(id); }
+	const Settings &settings() const { return _settings; }
 
 protected:
-	RunawayMenuEngine(OSystem *system, const char *keymapId, byte maxChapter) :
-		Engine(system), _keymapId(keymapId), _maxChapter(maxChapter) {}
-	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
-	virtual RunawayMenu::Settings readSettings() const;
-	virtual void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults);
-	void present(const Graphics::ManagedSurface &screen);
-	virtual bool menuInventoryOpen() const = 0;
-	virtual void toggleMenuInventory() = 0;
-	byte unlockedChapter() const;
-	void unlockChapter(byte chapter);
-	virtual bool changeLanguage(Common::Language) { return false; }
-	virtual bool playMenuPresentation(RunawayMenu::Command) { return false; }
-	bool _loadedGame = false;
+	enum Page { kOptions, kSaves, kName, kCredits, kChapters };
+	enum Confirmation { kNoConfirmation, kConfirmExit, kConfirmDelete, kConfirmOverwrite, kConfirmSettings, kConfirmDefaults };
+	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete, kOpenInventory,
+		kMusicOn, kMusicOff, kAntialiasOn, kAntialiasOff, kScrollFast, kScrollSlow,
+		kPointerOn, kPointerOff, kSubtitlesOn, kSubtitlesOff, kVolume,
+		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward, kRecap, kVideoQuality, kAudioQuality };
 
-	RunawayAction handleGameEvent(const Common::Event &event);
-	bool pollGameInput(RunawayAction &action);
-	void resetScroll() { _scrollLeft = _scrollRight = false; }
-	int viewportScrollDirection(Common::Point mouse) const;
+	// Shared menu palette entries in RGB565.
+	static const uint16 kNormal = 0xbd32, kHighlight = 0xfef9, kShortcut = 0xffff;
+	static void drawShortcut(Graphics::ManagedSurface &screen, const RunawayFont &font, const Common::U32String &text,
+		int x, int y, uint32 key);
+	static void drawThumbnail(Graphics::ManagedSurface &screen, const Graphics::Surface &source, const Common::Rect &rect, bool dim = false);
+
+	virtual Command activate(Control control);
+	virtual bool languageSelectorActive() const { return false; }
+	virtual bool canDelete() const { return true; }
+	virtual int volumeTravel() const { return 100; }
+	virtual Control controlAt(Common::Point mouse) const;
+	virtual Common::U32String caption() const = 0;
+	uint32 shortcut(Control control) const;
+	Common::U32String confirmation() const;
+	int confirmationY() const { return _page == kSaves ? 740 : 712; }
+	Common::Rect answerRect(bool yes) const;
+	virtual Common::Rect saveRect(uint index) const = 0;
+	virtual Common::Rect saveArrowRect(bool previous) const = 0;
+	virtual void drawSaveArrow(Graphics::ManagedSurface &screen, bool previous) = 0;
+	virtual int savePageSize() const { return 12; }
+	int lastSavePage() const;
+	virtual uint saveColumns() const { return 3; }
+	virtual void drawSaveFrame(Graphics::ManagedSurface &screen, const Common::Rect &rect, bool selected) {}
+	virtual void drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected) = 0;
+	virtual int chapterAt(Common::Point mouse) const { return -1; }
+	int saveAt(Common::Point mouse) const;
+	Command selectSave(int index);
+	Command accept();
+	void drawSaveGrid(Graphics::ManagedSurface &screen);
+	void drawFooter(Graphics::ManagedSurface &screen);
+	virtual void drawChapters(Graphics::ManagedSurface &screen) {}
+	virtual void captureThumbnail(const Graphics::ManagedSurface &screen);
+
+	const RunawayStrings &_strings;
+	RunawayFont _captionFont;
+	Graphics::ManagedSurface _background, _cursor, _thumbnail;
+	SaveStateList _saves;
+	Common::U32String _name, _notice;
+	Settings _settings;
 	Common::Point _mouse;
-	bool _scrollLeft = false, _scrollRight = false;
-
-private:
-	const char *_keymapId;
-	const byte _maxChapter;
+	Page _page = kOptions;
+	Confirmation _confirmation = kNoConfirmation;
+	Command _browseMode = kBrowseLoad;
+	Control _dragging = kNoControl;
+	int _dragX = 0, _dragValue = 0, _selectedSlot = -1, _firstSave = 0, _newSlot = -1;
+	int _focusedSave = -1;
+	int _selectedChapter = -1;
+	byte _chapterCount = 0;
+	bool _inventoryOpen = false;
+	uint32 _now = 0;
+	bool _canSave = false, _canLoad = true, _cursorPushed = false;
 };
 
 } // End of namespace Hollywood

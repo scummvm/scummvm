@@ -23,7 +23,7 @@
 #include "common/util.h"
 #include "engines/achievements.h"
 #include "hollywood/runaway/runaway1/scenes/scene9020.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/runaway1/video.h"
 
 namespace Hollywood {
@@ -65,7 +65,7 @@ Scene9020::Scene9020(RunawayAudio &audio, RunawayInventory &, const RunawayStrin
 
 bool Scene9020::load(uint16 entryScene) {
 	_entryScene = entryScene;
-	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
 	return _text.loadStage("RESOURCE.003", "Runaway ending", 802) && _narrator.loadEndingNarration(7);
 }
 

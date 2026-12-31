@@ -22,7 +22,10 @@
 #ifndef HOLLYWOOD_RUNAWAY_VIDEO_H
 #define HOLLYWOOD_RUNAWAY_VIDEO_H
 
-#include "common/scummsys.h"
+#include "common/array.h"
+#include "common/ptr.h"
+#include "graphics/managed_surface.h"
+#include "video/video_decoder.h"
 
 namespace Common {
 class SeekableReadStream;
@@ -31,6 +34,42 @@ class SeekableReadStream;
 namespace Hollywood {
 
 bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header, bool checkReplacement = true);
+
+// Silent movie clips are advanced by the engine clock so menu pauses also
+// freeze frame callbacks and the separately stored room sound effects.
+class RunawayVideoClip {
+public:
+	bool load(const char *name);
+	void close();
+	bool decodeToFrame(uint frame);
+	bool seekToFrame(uint frame);
+	bool isBink() const;
+	void cacheFrames(uint first, uint last);
+	uint width() const { return _frame ? _frame->w : 0; }
+	uint height() const { return _frame ? _frame->h : 0; }
+	uint frameCount() const { return _decoder ? _decoder->getFrameCount() : 0; }
+	uint frameAtTime(uint32 milliseconds) const;
+	void draw(Graphics::ManagedSurface &surface, const Common::Rect &destination) const;
+	void drawRegion(Graphics::ManagedSurface &surface, const Common::Rect &source, const Common::Rect &destination) const;
+
+protected:
+	bool useCachedFrame(uint frame);
+	bool decodeFrames(uint frame);
+
+	Common::Array<byte> _data;
+	Common::ScopedPtr<Video::VideoDecoder> _decoder;
+	const Graphics::Surface *_frame = nullptr;
+	const Graphics::Surface *_decodedFrame = nullptr;
+	Graphics::ManagedSurface _heldFrame;
+
+private:
+	struct CachedFrame {
+		bool enabled = false;
+		Graphics::ManagedSurface surface;
+	};
+	Common::Array<CachedFrame> _cachedFrames;
+	uint32 _cacheBytes = 0;
+};
 
 } // End of namespace Hollywood
 

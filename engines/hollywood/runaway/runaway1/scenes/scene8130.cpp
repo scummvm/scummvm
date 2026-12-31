@@ -58,10 +58,9 @@ bool Scene8130::loadCustomResources() {
 		return false;
 	}
 	// Reuse the badge from the first departure frame at the idle sprite's scale.
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	Graphics::ManagedSurface badge(14, 13, format);
+	Graphics::ManagedSurface badge(14, 13, kRunawayRGB565);
 	_departureAnimation.draw(badge, 0, 403, -254);
-	_sheriffBadge.create(8, 7, format);
+	_sheriffBadge.create(8, 7, kRunawayRGB565);
 	_sheriffBadge.blitFrom(badge, badge.getBounds(), _sheriffBadge.getBounds());
 	return true;
 }

@@ -25,7 +25,7 @@
 #include "common/system.h"
 #include "graphics/cursorman.h"
 #include "hollywood/debug.h"
-#include "hollywood/runaway/runaway1/presentation.h"
+#include "hollywood/runaway/graphics.h"
 
 namespace Hollywood {
 namespace Runaway2 {

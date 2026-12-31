@@ -66,7 +66,7 @@ bool TurtleMenu::load(const Graphics::ManagedSurface &cursors, const RunawayFont
 	Common::Array<byte> pixels, metrics;
 	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 312 * 4 ||
 			!readRunawayIndexedChunk(file, 24, 312, 146, pixels) || !readRunawayIndexedChunk(file, 24, 312, 147, metrics) ||
-			!_font.loadTurtleDemo(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
+			!_font.loadWindows(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
 			!readRunawayIndexedChunk(file, 24, 312, 269, pixels) ||
 			!decodeRunawaySurface(pixels, 1024, 600, _tint) || !readRunawayIndexedChunk(file, 24, 312, 288, pixels) ||
 			!decodeRunawaySurface(pixels, 202, 24, _slider))
@@ -156,12 +156,8 @@ RunawayMenu::Command TurtleMenu::click(bool right) {
 	return RunawayMenu::click(right);
 }
 
-RunawayMenu::Command TurtleMenu::update(Common::Point mouse) {
-	if (_dragging == kVolume) {
-		_mouse = mouse;
-		return adjustVolume(_dragValue + (mouse.x - _dragX) * 256 / kVolumeTravel - _settings.volume);
-	}
-	return RunawayMenu::update(mouse);
+int TurtleMenu::volumeTravel() const {
+	return kVolumeTravel;
 }
 
 void TurtleMenu::release() {
@@ -348,8 +344,8 @@ void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
 // Keep the large preview animations alive only while choosing a chapter.
 class ChapterMenu : public TurtleMenu {
 public:
-	ChapterMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
-		TurtleMenu(mixer, strings, audio, buttons, random) {}
+	ChapterMenu(const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
+		TurtleMenu(strings, audio, buttons, random) {}
 	bool loadChapters(byte last);
 	void tick(uint32 now) override;
 
@@ -442,7 +438,7 @@ void ChapterMenu::drawChapters(Graphics::ManagedSurface &screen) {
 }
 
 int RunawayEngine::selectChapter() {
-	ChapterMenu menu(_mixer, _strings, _audio, _buttons, _random);
+	ChapterMenu menu(_strings, _audio, _buttons, _random);
 	const byte last = MAX<byte>(1, unlockedChapter());
 	if (!menu.load(_cursors, _font) || !menu.loadChapters(last)) {
 		_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 chapter menu");
@@ -457,7 +453,7 @@ int RunawayEngine::selectChapter() {
 }
 
 void RunawayEngine::applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) {
-	RunawayMenuEngine::applySettings(settings, restoreDefaults);
+	RunawayEngineBase::applySettings(settings, restoreDefaults);
 	_antialias = settings.antialias;
 }
 

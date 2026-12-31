@@ -21,7 +21,7 @@
 
 #include "common/util.h"
 #include "hollywood/runaway/runaway1/scenes/scene9010.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/runaway1/video.h"
 
 namespace Hollywood {
@@ -65,7 +65,7 @@ Scene9010::Scene9010(RunawayAudio &audio, RunawayInventory &, const RunawayStrin
 bool Scene9010::load(uint16 entryScene) {
 	_entryScene = entryScene;
 	_gog = RunawayVideo::usesGogLayout();
-	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
 	ChunkArchive archive;
 	return archive.open(Common::Path("RESOURCE.I01")) &&
 		loadRunawaySurface(archive, 0, 2048, 900, _background) &&

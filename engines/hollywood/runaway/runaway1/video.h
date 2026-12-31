@@ -23,50 +23,19 @@
 #define HOLLYWOOD_RUNAWAY_RUNAWAY1_VIDEO_H
 
 #include "common/array.h"
-#include "common/ptr.h"
 #include "hollywood/resource.h"
 #include "hollywood/runaway/runaway1/graphics.h"
-#include "video/video_decoder.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 
-// Silent movie clips are advanced by the engine clock so menu pauses also
-// freeze frame callbacks and the separately stored room sound effects.
-class RunawayVideo {
+class RunawayVideo : public RunawayVideoClip {
 public:
 	enum FrameStatus { kFrameError, kFramePending, kFrameReady };
 	static bool usesGogLayout();
-	bool load(const char *name);
-	void close();
-	bool decodeToFrame(uint frame);
-	bool seekToFrame(uint frame);
-	bool isBink() const;
-	void cacheFrames(uint first, uint last);
 	// A zero budget checks readiness without decoding; prefetch keeps the displayed frame.
 	FrameStatus prepareFrame(uint frame, uint maxFrames);
 	FrameStatus prefetchFrame(uint frame, uint maxFrames);
-	uint width() const { return _frame ? _frame->w : 0; }
-	uint height() const { return _frame ? _frame->h : 0; }
-	uint frameCount() const { return _decoder ? _decoder->getFrameCount() : 0; }
-	uint frameAtTime(uint32 milliseconds) const;
-	void draw(Graphics::ManagedSurface &surface, const Common::Rect &destination) const;
-	void drawRegion(Graphics::ManagedSurface &surface, const Common::Rect &source, const Common::Rect &destination) const;
-
-private:
-	bool useCachedFrame(uint frame);
-	bool decodeFrames(uint frame);
-
-	struct CachedFrame {
-		bool enabled = false;
-		Graphics::ManagedSurface surface;
-	};
-	Common::Array<CachedFrame> _cachedFrames;
-	uint32 _cacheBytes = 0;
-	Common::Array<byte> _data;
-	Common::ScopedPtr<Video::VideoDecoder> _decoder;
-	const Graphics::Surface *_frame = nullptr;
-	const Graphics::Surface *_decodedFrame = nullptr;
-	Graphics::ManagedSurface _heldFrame;
 };
 
 // The CD stores patch/mouth pairs; GOG stores the same poses as Bink frames.

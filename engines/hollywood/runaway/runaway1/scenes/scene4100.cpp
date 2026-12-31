@@ -23,7 +23,7 @@
 #include "common/util.h"
 #include "engines/achievements.h"
 #include "hollywood/runaway/runaway1/scenes/scene4100.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 
 namespace Hollywood {
 namespace {

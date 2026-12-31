@@ -24,12 +24,12 @@
 #include "backends/keymapper/standard-actions.h"
 #include "common/events.h"
 #include "common/translation.h"
-#include "hollywood/runaway/menu.h"
-#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/graphics.h"
 
 namespace Hollywood {
 
-RunawayMenuEngine::RunawayAction RunawayMenuEngine::inputAction(const Common::Event &event) {
+RunawayEngineBase::RunawayAction RunawayEngineBase::inputAction(const Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:
 		return kMouseMove;
@@ -47,7 +47,7 @@ RunawayMenuEngine::RunawayAction RunawayMenuEngine::inputAction(const Common::Ev
 	return kNoAction;
 }
 
-RunawayMenuEngine::RunawayAction RunawayMenuEngine::handleGameEvent(const Common::Event &event) {
+RunawayEngineBase::RunawayAction RunawayEngineBase::handleGameEvent(const Common::Event &event) {
 	const RunawayAction action = inputAction(event);
 	if (action == kMouseMove || isClick(action))
 		_mouse = event.mouse;
@@ -61,7 +61,7 @@ RunawayMenuEngine::RunawayAction RunawayMenuEngine::handleGameEvent(const Common
 	return action;
 }
 
-bool RunawayMenuEngine::pollGameInput(RunawayAction &action) {
+bool RunawayEngineBase::pollGameInput(RunawayAction &action) {
 	Common::Event event;
 	if (!_eventMan->pollEvent(event))
 		return false;
@@ -69,14 +69,14 @@ bool RunawayMenuEngine::pollGameInput(RunawayAction &action) {
 	return true;
 }
 
-int RunawayMenuEngine::viewportScrollDirection(Common::Point mouse) const {
+int RunawayEngineBase::viewportScrollDirection(Common::Point mouse) const {
 	const int direction = (int)_scrollRight - (int)_scrollLeft;
 	if (direction || mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight)
 		return direction;
 	return mouse.x < 24 ? -1 : mouse.x >= kRunawayScreenWidth - 24 ? 1 : 0;
 }
 
-Common::Array<Common::Keymap *> RunawayMenuEngine::initKeymaps(const Common::String &id) {
+Common::Array<Common::Keymap *> RunawayEngineBase::initKeymaps(const Common::String &id) {
 	using namespace Common;
 	const char *title = id == "runaway3" ? "Runaway 3: A Twist of Fate" :
 		id == "runaway2" ? "Runaway 2: The Dream of the Turtle" : "Runaway: A Road Adventure";

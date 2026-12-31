@@ -19,54 +19,14 @@
  *
  */
 
-#include "common/endian.h"
 #include "common/file.h"
 #include "common/random.h"
 #include "common/util.h"
-#include "hollywood/runaway/runaway1/font.h"
-#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/graphics.h"
+#include "hollywood/runaway/runaway2/graphics.h"
 
 namespace Hollywood {
-
-bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::CodePage codePage) {
-	static const byte glyphs[] = {
-		190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
-		190, 190, 92, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
-		254, 83, 81, 89, 112, 180, 113, 90, 68, 69, 190, 71, 77, 70, 79, 75,
-		58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 78, 73, 72, 74, 85,
-		118, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
-		15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 87, 76, 88, 190, 107,
-		190, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41,
-		42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 190, 190, 190, 91, 190,
-		190, 190, 190, 190, 190, 187, 190, 190, 190, 190, 190, 190, 153, 190, 190, 190,
-		190, 90, 90, 190, 190, 190, 70, 190, 190, 190, 190, 190, 154, 190, 190, 190,
-		190, 82, 190, 190, 115, 190, 190, 190, 190, 106, 190, 110, 190, 190, 114, 190,
-		190, 190, 181, 190, 190, 190, 190, 117, 190, 190, 190, 111, 188, 190, 190, 84,
-		155, 101, 182, 190, 144, 190, 190, 94, 156, 102, 183, 145, 157, 103, 184, 146,
-		190, 86, 158, 104, 185, 190, 147, 190, 190, 159, 105, 186, 109, 190, 190, 93,
-		96, 53, 148, 189, 139, 190, 190, 95, 97, 54, 149, 140, 98, 55, 150, 141,
-		116, 40, 99, 56, 151, 190, 142, 190, 190, 100, 57, 152, 108, 190, 190, 143,
-	};
-	if (metrics.size() != 191 * 7 || !load(Common::move(pixels), metrics, 4, Common::EN_ANY, 30))
-		return false;
-	memcpy(_glyphMap, glyphs, sizeof(_glyphMap));
-	if (codePage == Common::kWindows1250) {
-		// Double acute vowels in both Hungarian fonts.
-		_glyphMap[0xf5] = 160; // ő
-		_glyphMap[0xd5] = 161; // Ő
-		_glyphMap[0xfb] = 162; // ű
-		_glyphMap[0xdb] = 163; // Ű
-		_glyphMap[0x84] = 92;
-		_glyphMap[0x94] = 81;
-		_glyphMap['*'] = 117; // Use the middle dot for censored text.
-	}
-	_windowsGlyphs = true;
-	byte high[128];
-	for (uint i = 0; i < ARRAYSIZE(high); ++i)
-		high[i] = 128 + i;
-	_characters = Common::U32String((const char *)high, ARRAYSIZE(high), codePage);
-	return true;
-}
+namespace Runaway2 {
 
 static uint turtleSpriteChunkCount(uint set) {
 	switch (set) {
@@ -78,12 +38,12 @@ static uint turtleSpriteChunkCount(uint set) {
 	}
 }
 
-bool RunawayActor::loadTurtle(uint set, uint base) {
+bool TurtleActor::load(uint set, uint base) {
 	Common::File file;
 	const uint count = turtleSpriteChunkCount(set);
 	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", set))) || file.readUint32LE() != count * 4)
 		return false;
-	_turtleSet = set;
+	_set = set;
 	Common::Array<byte> palette;
 	if (!readRunawayIndexedChunk(file, 4, count, base, palette) || palette.size() % 2 || palette.size() > 0x20000 ||
 			!readRunawayIndexedChunk(file, 4, count, base + 1, _descriptors) || _descriptors.size() != kFacings * kFrames * 32 ||
@@ -104,17 +64,9 @@ bool RunawayActor::loadTurtle(uint set, uint base) {
 	// SP1 head frames end at row 166. Keep the standing body's neck below it.
 	_headHeight = set == 1 ? 167 : 176;
 	_wideIndices = true;
-	_loadedModel = base;
-	_idleChunk = -1;
-	_facing = _frame = _headFrame = -1;
-	_palette.resize(palette.size() / 2);
-	_litPalette.resize(_palette.size());
-	_paletteLight = 0xffffffff;
-	for (uint i = 0; i < _palette.size(); ++i)
-		_palette[i] = READ_LE_UINT16(&palette[i * 2]);
-	_pixels.resize(_width * _height);
-	_opacity.resize(_width * _height);
-	_shadow.resize(_width * _height);
+	_overlayBlink = set >= 3;
+	_base = base;
+	initFrames(palette);
 	return setFrame(1, 0);
 }
 
@@ -128,34 +80,34 @@ static uint turtleActionLength(uint set, uint action) {
 	return kActionFrames[action - 1];
 }
 
-bool RunawayActor::loadTurtleAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
+bool TurtleActor::loadAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
 	// Each of six directions has seven action banks after the head sprites.
 	static const byte directions[] = {0, 1, 0, 2, 3, 4, 0, 5};
 	if (!_wideIndices || facing >= ARRAYSIZE(directions) || !action || action > ARRAYSIZE(kActionFrames))
 		return false;
-	const uint chunk = _loadedModel + 17 + 2 * (directions[facing] * 7 + action - 1);
+	const uint chunk = _base + 17 + 2 * (directions[facing] * 7 + action - 1);
 	Common::File file;
-	const uint count = turtleSpriteChunkCount(_turtleSet);
-	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", _turtleSet))) || file.readUint32LE() != count * 4 ||
+	const uint count = turtleSpriteChunkCount(_set);
+	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", _set))) || file.readUint32LE() != count * 4 ||
 			!readRunawayIndexedChunk(file, 4, count, chunk, descriptors) || descriptors.size() != 100 * 32 ||
 			!readRunawayIndexedChunk(file, 4, count, chunk + 1, bank))
 		return false;
-	descriptors.resize(turtleActionLength(_turtleSet, action) * 32);
+	descriptors.resize(turtleActionLength(_set, action) * 32);
 	return true;
 }
 
-void RunawayActor::buildTurtleActionFrames(uint action, uint trim, Common::RandomSource &random, Common::Array<byte> &frames) const {
+void TurtleActor::buildActionFrames(uint action, uint trim, Common::RandomSource &random, Common::Array<byte> &frames) const {
 	// SP2 contains two extra scratch frames that the game never plays.
-	const uint length = action == 1 && _turtleSet == 2 ? 39 : turtleActionLength(_turtleSet, action);
+	const uint length = action == 1 && _set == 2 ? 39 : turtleActionLength(_set, action);
 	assert(trim < length);
 	const uint count = length - trim;
 	frames.clear();
 	if (action == 3) {
 		// Thinking holds the pose before the blink cel. SP2 skips the hold.
-		const uint blink = _turtleSet == 1 ? 20 : 22;
+		const uint blink = _set == 1 ? 20 : 22;
 		for (uint i = 0; i < blink; ++i)
 			frames.push_back(i);
-		const uint hold = _turtleSet == 2 ? 0 : (1 + random.getRandomNumber(9)) * 10;
+		const uint hold = _set == 2 ? 0 : (1 + random.getRandomNumber(9)) * 10;
 		for (uint i = 0; i < hold; ++i) {
 			if (i && frames.back() != blink && !random.getRandomNumber(24)) {
 				for (uint j = 0; j < 3; ++j)
@@ -172,8 +124,23 @@ void RunawayActor::buildTurtleActionFrames(uint action, uint trim, Common::Rando
 		frames.push_back(i);
 }
 
-bool RunawayActor::loadTurtleReach(byte facing, uint action) {
-	return loadTurtleAction(facing, action, _actionDescriptors, _actionBank);
+bool TurtleActor::loadReach(byte facing, uint action) {
+	return loadAction(facing, action, _actionDescriptors, _actionBank);
 }
 
+bool TurtleActor::prepareIdle(byte facing, RunawayIdleBody::Kind kind, Common::RandomSource &random, Common::Array<byte> &frames) {
+	if (facing >= kFacings || kind < RunawayIdleBody::kScratch || kind > RunawayIdleBody::kThink)
+		return false;
+	const int key = facing * 3 + kind;
+	if (_idleChunk != key) {
+		_idleChunk = -1;
+		if (!loadAction(facing, kind, _idleDescriptors, _idleBank))
+			return false;
+		_idleChunk = key;
+	}
+	buildActionFrames(kind, 0, random, frames);
+	return true;
+}
+
+} // End of namespace Runaway2
 } // End of namespace Hollywood

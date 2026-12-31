@@ -31,7 +31,7 @@
 #include "hollywood/runaway/runaway1/inventory.h"
 #include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway1/scenes/scene.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/runaway1/video.h"
 #include "hollywood/scene_text_store.h"
 
@@ -146,7 +146,7 @@ private:
 	bool _entering = false;
 	bool _inventoryOpen = false;
 	bool _antialias = true, _fastScrolling = true;
-	RunawayActor _actor;
+	RoadActor _actor;
 	RunawaySpeech _speech;
 	RunawayIdleHead _idleHead;
 	RunawayHeadMovement _headMovement;

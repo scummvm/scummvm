@@ -31,10 +31,10 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
+RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayEngineBase(system, "runaway2", demo ? 0 : kEpilogue),
 		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
 		_strings(language), _random("runaway2"), _audio(_mixer, _random, _strings.windowsCodePage()),
-		_menu(_mixer, _strings, _audio, _buttons, _random) {
+		_menu(_strings, _audio, _buttons, _random) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -66,7 +66,7 @@ bool RunawayEngine::loadUI() {
 	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 312 * 4 ||
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
-			!_font.loadTurtleDemo(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
+			!_font.loadWindows(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
 			!readRunawayIndexedChunk(file, 24, 312, data.cursors, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
 			!readRunawayIndexedChunk(file, 24, 312, data.bag, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
@@ -77,12 +77,11 @@ bool RunawayEngine::loadUI() {
 }
 
 Common::Error RunawayEngine::run() {
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	initGraphics(kRunawayScreenWidth, kRunawayScreenHeight, &format);
-	if (_system->getScreenFormat() != format)
+	initGraphics(kRunawayScreenWidth, kRunawayScreenHeight, &kRunawayRGB565);
+	if (_system->getScreenFormat() != kRunawayRGB565)
 		return Common::kUnsupportedColorMode;
-	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
-	if (!_strings.loadTurtleDemo())
+	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, kRunawayRGB565);
+	if (!_strings.loadTurtle())
 		return Common::Error(Common::kReadingFailed, "Cannot load Runaway 2 text. Please use the matching hollywood.dat file.");
 	if (!_audio.load(7) || !loadUI())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 interface or dialogue");
@@ -553,14 +552,14 @@ void RunawayEngine::nextCommand() {
 		case kReach:
 			_heldAnimation = 0;
 			_reachAction = cmd.value;
-			if (!_actor.loadTurtleReach(_facing, _reachAction)) {
+			if (!_actor.loadReach(_facing, _reachAction)) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 actor animation");
 				return;
 			}
 			_reverseAnimation = false;
 			_animation = kReachAnimation;
 			_animationFrame = 0;
-			_actor.buildTurtleActionFrames(_reachAction, cmd.x, _random, _reachFrames);
+			_actor.buildActionFrames(_reachAction, cmd.x, _random, _reachFrames);
 			// Normal pickups go straight to the close-up. The basement boards
 			// and demo pickups also play the reach backwards.
 			if (cmd.y || (_demo && _reachAction >= 4 && _reachAction <= 6)) {

@@ -29,7 +29,7 @@
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/runaway1/scenes/scene5030.h"
 #include "hollywood/runaway/runaway1/saveload.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/ui.h"
 
 namespace Hollywood {
@@ -74,13 +74,12 @@ bool Scene5030::load(uint16 entryScene) {
 	if (entryScene != 5030 && !(_game == kRunawayFullGame && entryScene >= 5031 && entryScene <= 5032))
 		return false;
 	_entryScene = entryScene;
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
 	if (!_archive.open(Common::Path("RESOURCE.E03"), 50) ||
 			!loadRunawayWalkMap(_archive, kRoomWidth, kRoomHeight, _mask, _maps, _walkRoutes) ||
 			!_text.load("RESOURCE.003", "Runaway shack", 503, 0, 0x1135))
 		return false;
-	_background.create(kRoomWidth, kRoomHeight, format);
-	_screen.create(kScreenWidth, kScreenHeight, format);
+	_background.create(kRoomWidth, kRoomHeight, kRunawayRGB565);
+	_screen.create(kScreenWidth, kScreenHeight, kRunawayRGB565);
 	if (!_actor.load() ||
 			!_intro.load(_archive, 47, 20) || !_climb.load(_archive, 42, 18) ||
 			!_hatch.load(_archive, 14, 2) || !loadRoomGraphics() ||
@@ -321,8 +320,8 @@ void Scene5030::walkTo(Common::Point target, bool scripted) {
 
 void Scene5030::startWalk(byte facing) {
 	for (RunawayWalkWaypoint &waypoint : _walkPath.waypoints())
-		waypoint.scale = RunawayActor::perspectiveHeight(waypoint.position) / 455;
-	_walkPath.start(_facing, facing, RunawayActor::perspectiveHeight(_position) / 455);
+		waypoint.scale = RoadActor::perspectiveHeight(waypoint.position) / 455;
+	_walkPath.start(_facing, facing, RoadActor::perspectiveHeight(_position) / 455);
 	if (!_walkPath.active())
 		arrive();
 }
@@ -480,7 +479,7 @@ void Scene5030::playWalkFootstep() {
 	// 0x4282e2). Zero is silent; the shack uses surface 3. Volume follows
 	// the native actor-height / 455 ratio, so distant steps are quieter.
 	const byte surface = _maps[1280 + _mask[_position.y * kRoomWidth + _position.x]];
-	const uint volume = CLIP<int>((int)(RunawayActor::perspectiveHeight(_position) * 100 / 455), 0, 100);
+	const uint volume = CLIP<int>((int)(RoadActor::perspectiveHeight(_position) * 100 / 455), 0, 100);
 	if (surface >= 1 && surface <= 7) {
 		_audio.playFootstep(surface, _random.getRandomBit(), volume, _position.x);
 	}
@@ -1242,7 +1241,7 @@ void Scene5030::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 			footsteps += _walkPath.advance(step, _position, _facing);
 			cameraElapsed -= step;
 			if (!scrollDirection && _position != previous) {
-				const int height = (int)RunawayActor::perspectiveHeight(_position);
+				const int height = (int)RoadActor::perspectiveHeight(_position);
 				setCameraX(RunawayCamera::followWalk(Common::Point(_cameraX, 0), previous, _position, height, _fastScrolling).x);
 			}
 		}
@@ -1268,7 +1267,7 @@ void Scene5030::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 		_cameraFollow.reset();
 		setCameraX(_cameraX + scrollDirection * MAX<int>(1, elapsed / (_fastScrolling ? 2 : 4)));
 	} else if (!_fastScrolling && !walking && (_action == kNone || _action == kWaitSpeech)) {
-		const int height = (int)RunawayActor::perspectiveHeight(_position);
+		const int height = (int)RoadActor::perspectiveHeight(_position);
 		setCameraX(_cameraFollow.followIdle(Common::Point(_cameraX, 0), _position, height, cameraElapsed).x);
 	} else {
 		_cameraFollow.reset();

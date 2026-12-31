@@ -24,7 +24,7 @@
 
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/runaway1/menu.h"
+#include "hollywood/runaway/menu.h"
 
 namespace Hollywood {
 namespace Runaway2 {
@@ -46,11 +46,10 @@ private:
 
 class TurtleMenu : public RunawayMenu {
 public:
-	TurtleMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
-		RunawayMenu(mixer, strings), _gameAudio(audio), _buttons(buttons), _random(random) {}
+	TurtleMenu(const RunawayStrings &strings, RunawaySoundBank &audio, MenuButtons &buttons, Common::RandomSource &random) :
+		RunawayMenu(strings), _gameAudio(audio), _buttons(buttons), _random(random) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &captionFont);
 	void draw(Graphics::ManagedSurface &screen) override;
-	Command update(Common::Point mouse) override;
 	Command click(bool right) override;
 	void release() override;
 	void tick(uint32 now) override;
@@ -73,8 +72,10 @@ private:
 	uint saveColumns() const override;
 	void drawSaveFrame(Graphics::ManagedSurface &screen, const Common::Rect &rect, bool selected) override;
 	void drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected) override;
+	int volumeTravel() const override;
 	void drawSprite(Graphics::ManagedSurface &screen, uint bank, uint frame = 0, int x = 0, int y = 0) const;
 	Common::RandomSource &_random;
+	RunawayFont _font;
 	SoundChannel _previewEffect;
 	uint _previewSample = 0;
 	RoomGraphic _sprites[18];

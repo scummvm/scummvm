@@ -349,7 +349,7 @@ protected:
 	RunawayIdleBody _idleBody;
 	ChunkArchive _archive;
 	SceneTextStore _text;
-	RunawayActor _actor;
+	RoadActor _actor;
 	RunawayAnimation _actionAnimation, _secondaryAnimation;
 	Common::Array<byte> _actionFrames, _secondaryFrames;
 	Graphics::ManagedSurface _background, _screen;

@@ -24,7 +24,7 @@
 #include "common/system.h"
 #include "graphics/cursorman.h"
 #include "hollywood/debug.h"
-#include "hollywood/runaway/runaway1/presentation.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
@@ -203,7 +203,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_smallPassageMask.clear();
 	_coliseumMask.clear();
 	if (_room->outfit >= 0 && _room->outfit != _outfit) {
-		if (!_actor.loadTurtle(chapterThree() ? 3 : chapterFour() ? 2 : chapterSix() ? 5 : chapterFive() ? 4 : 1, _room->outfit))
+		if (!_actor.load(chapterThree() ? 3 : chapterFour() ? 2 : chapterSix() ? 5 : chapterFive() ? 4 : 1, _room->outfit))
 			return false;
 		_outfit = _room->outfit;
 	}

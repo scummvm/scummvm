@@ -27,6 +27,30 @@
 
 namespace Hollywood {
 
+constexpr Graphics::PixelFormat kRunawayRGB565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+
+enum {
+	kRunawayScreenWidth = 1024,
+	kRunawayScreenHeight = 768,
+	kRunawayViewportHeight = 600,
+	kRunawayViewportTop = (kRunawayScreenHeight - kRunawayViewportHeight) / 2
+};
+
+void createRunawayThumbnail(const Graphics::ManagedSurface &screen, Graphics::Surface &thumbnail);
+bool decodeRunawaySurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface);
+bool readRunawayIndexedChunk(Common::SeekableReadStream &file, uint headerSize, uint count, uint chunk, Common::Array<byte> &data);
+byte findRunawayLight(Common::Point position, int width, const Common::Array<byte> &mask, const Common::Array<byte> &maps);
+void dimRunawaySurface(Graphics::Surface &surface, uint brightness, uint maximum);
+void dimRunawayViewport(Graphics::ManagedSurface &screen, uint brightness, uint maximum = 1000);
+void drawRunawayCreditsRoll(Graphics::ManagedSurface &screen, const Graphics::ManagedSurface &roll, uint first);
+
+inline uint16 blendRunaway565(uint16 source, uint16 destination, uint alpha) {
+	const uint red = ((source >> 11) * alpha + (destination >> 11) * (255 - alpha)) / 255;
+	const uint green = (((source >> 5) & 63) * alpha + ((destination >> 5) & 63) * (255 - alpha)) / 255;
+	const uint blue = ((source & 31) * alpha + (destination & 31) * (255 - alpha)) / 255;
+	return (red << 11) | (green << 5) | blue;
+}
+
 // Runaway 2 uses 8-bit span lengths for animations and 16-bit lengths for
 // still overlays. Runaway 3 uses 16-bit lengths throughout, including player sprites.
 class RoomGraphic {

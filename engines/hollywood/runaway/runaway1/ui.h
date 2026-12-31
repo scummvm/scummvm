@@ -25,7 +25,7 @@
 #include "common/random.h"
 #include "hollywood/runaway/runaway1/audio.h"
 #include "hollywood/runaway/runaway1/detection.h"
-#include "hollywood/runaway/runaway1/font.h"
+#include "hollywood/runaway/font.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/inventory.h"
 #include "hollywood/runaway/ui.h"

@@ -21,7 +21,7 @@
 
 #include "common/util.h"
 #include "graphics/cursorman.h"
-#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/runaway1/animation.h"
 #include "hollywood/runaway/runaway1/ui.h"
 #include "hollywood/runaway/runaway1/saveload.h"
@@ -29,7 +29,6 @@
 namespace Hollywood {
 namespace {
 
-const Graphics::PixelFormat kUIFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
 const int kLineHeight = 28;
 const RunawayInventoryGrid kInventoryGrid = {80, 7};
 const uint kButtonX = 312;
@@ -68,7 +67,7 @@ bool RunawayUI::load(RunawayGameType game, byte chapter) {
 	_museum = museum;
 	_audio.setMuseum(museum);
 	Common::Array<byte> animation;
-	if (!_font.load(false, museum, _strings.language()))
+	if (!loadRunawayFont(_font, false, museum, _strings.language()))
 		return false;
 	if (museum) {
 		if (!loadRunawaySurface(Common::Path("raton10.spf"), 904, 360, _cursors) ||
@@ -123,7 +122,7 @@ bool RunawayUI::loadChapter(byte chapter) {
 		if (!loadRunawaySurface(122, 80, iconHeights[3], townIcons) ||
 				!loadRunawaySurface(115, 904, 540, townCursors))
 			return false;
-		Graphics::ManagedSurface restoredIcons(80, icons.h + 80, kUIFormat);
+		Graphics::ManagedSurface restoredIcons(80, icons.h + 80, kRunawayRGB565);
 		restoredIcons.copyRectToSurface(icons, 0, 0, Common::Rect(0, 0, icons.w, icons.h));
 		restoredIcons.copyRectToSurface(townIcons, 0, icons.h, Common::Rect(0, 26 * 80, 80, 27 * 80));
 		icons = Common::move(restoredIcons);

@@ -25,14 +25,10 @@
 #include "common/array.h"
 #include "common/language.h"
 #include "common/ptr.h"
-#include "hollywood/runaway/menu.h"
+#include "hollywood/runaway/engine.h"
 #include "hollywood/runaway/runaway1/audio.h"
 #include "hollywood/runaway/runaway1/scenes/intro.h"
 #include "hollywood/runaway/runaway1/saveload.h"
-
-namespace Common {
-class Keymap;
-}
 
 namespace Graphics {
 class ManagedSurface;
@@ -40,7 +36,6 @@ class ManagedSurface;
 
 namespace Hollywood {
 
-class RunawayMenu;
 class RunawayInventory;
 class RunawayIOSResources;
 class RunawayScene;
@@ -48,7 +43,7 @@ class RunawayUI;
 
 // Runaway shares the archive and text formats with Hollywood Monsters, but
 // has its own RGB565 renderer, scene state and audio formats.
-class RunawayEngine : public RunawayMenuEngine {
+class RunawayEngine : public RunawayEngineBase {
 	friend class RunawayConsole;
 
 public:

@@ -24,7 +24,7 @@
 
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/runaway1/menu.h"
+#include "hollywood/runaway/menu.h"
 
 namespace Hollywood {
 namespace Runaway3 {
@@ -49,14 +49,13 @@ private:
 
 class FateMenu : public RunawayMenu {
 public:
-	FateMenu(Audio::Mixer *mixer, const FateStrings &strings, RunawaySoundBank &audio) :
-		RunawayMenu(mixer, strings), _labels(strings), _gameAudio(audio) {}
+	FateMenu(const FateStrings &strings, RunawaySoundBank &audio) :
+		RunawayMenu(strings), _labels(strings), _gameAudio(audio) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &font);
 	bool isOpen() const { return _cursorPushed; }
 	void stopPreview() { _preview.stop(); }
 	void draw(Graphics::ManagedSurface &screen) override;
 	Command click(bool right) override;
-	Command update(Common::Point mouse) override;
 	void tick(uint32 now) override;
 	Common::U32String text(RunawayStrings::TextId id) const override;
 
@@ -69,6 +68,7 @@ private:
 	Common::Rect saveArrowRect(bool previous) const override;
 	void drawSaveArrow(Graphics::ManagedSurface &screen, bool previous) override;
 	void drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected) override;
+	int volumeTravel() const override { return 400; }
 	void drawPanel(Graphics::ManagedSurface &screen);
 	bool startCredits();
 
@@ -76,7 +76,7 @@ private:
 	RunawaySoundBank &_gameAudio;
 	SoundChannel _preview;
 	RoomGraphic _sprites[16];
-	Graphics::ManagedSurface _roll;
+	Graphics::ManagedSurface _logo, _roll;
 	Common::Array<byte> _buttons;
 	uint32 _creditsStart = 0;
 	int _panelFrame = 0;
