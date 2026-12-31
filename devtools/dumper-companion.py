@@ -729,6 +729,9 @@ def convert_ccd_to_iso(img_path: Path, iso_path: Path) -> None:
                 raise ValueError(
                     "Session marker found; only first session is supported"
                 )
+            elif mode & 0xE0:
+                # Run-in and run-out blocks between two recordings
+                dst.write(bytes(CCD_DATA_SIZE))
             else:
                 raise ValueError(
                     f"Unsupported sector mode {mode}"
@@ -3105,11 +3108,16 @@ def test_convert_ccd(tmp_path):
     convert_ccd_to_iso(img, out)
     assert out.read_bytes() == b"data" * 1024
 
+    # Blocks between two recordings have no data
+    img.write_bytes(img.read_bytes() + RAW_SECTOR_SYNC + b"\0\2\0\x60" + b"?" * 2336)
+    convert_ccd_to_iso(img, out)
+    assert out.read_bytes() == b"data" * 1024 + bytes(2048)
+
     # Audio tracks are left out
     audio = b"\1\0" * 1176
     img.write_bytes(audio + img.read_bytes() + audio)
     convert_ccd_to_iso(img, out)
-    assert out.read_bytes() == b"data" * 1024
+    assert out.read_bytes() == b"data" * 1024 + bytes(2048)
 
 
 def test_convert_hidden_track(tmp_path):
