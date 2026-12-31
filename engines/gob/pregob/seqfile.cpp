@@ -40,9 +40,9 @@
 namespace Gob {
 
 SEQFile::SEQFile(GobEngine *vm, const Common::String &fileName) : _vm(vm),
-	_frame(0), _abortPlay(false), _authoredFrameRate(0), _endFrame(0xFFFF), _savedFrameRate(0),
+	_frame(0), _abortPlay(false), _authoredFrameRate(0), _savedFrameRate(0),
 	_playing(false),
-	_nextBackgroundKey(0), _abortable(true) {
+	_nextBackgroundKey(0) {
 	for (uint i = 0; i < kObjectCount; i++) {
 		_objects[i].object = nullptr;
 		_objects[i].order = 0;
@@ -148,61 +148,45 @@ const ANIFile *SEQFile::findANI(uint16 index, uint16 &animation) {
 	return nullptr;
 }
 
-void SEQFile::play(bool abortable, uint16 endFrame, uint16 frameRate) {
-	beginPlay(abortable, endFrame, frameRate);
-	while (stepPlay()) {}
-	endPlay();
-}
-
-bool SEQFile::beginPlay(bool abortable, uint16 endFrame, uint16 frameRate) {
+bool SEQFile::beginPlay(uint16 frameRate) {
 	endPlay();
 	bool hasKeys = !_bgKeys.empty();
 	for (uint i = 0; !hasKeys && i < kObjectCount; ++i)
 		hasKeys = !_animKeys[i].empty();
 	if (!hasKeys)
-		// Nothing to do
 		return false;
 
 	// Init
 
 	_frame = 0;
 	_abortPlay = false;
-	resetKeyCursors(0);
+	_nextBackgroundKey = 0;
 
 	for (uint i = 0; i < kObjectCount; i++) {
 		delete _objects[i].object;
 
 		_objects[i].object = nullptr;
 		_objects[i].order  = 0;
+		_nextAnimationKey[i] = 0;
 	}
-
-	for (Loops::iterator l = _loops.begin(); l != _loops.end(); ++l)
-		l->currentLoop = 0;
 
 	// Set the frame rate
 
 	_savedFrameRate = _vm->_util->getFrameRate();
-
 	_vm->_util->setFrameRate(frameRate ? frameRate : _authoredFrameRate);
-
-	_abortable = abortable;
-	_endFrame = endFrame ? endFrame : 1;
 	_playing = true;
 	return true;
 }
 
 bool SEQFile::stepPlay() {
-	if (!_playing || _vm->shouldQuit() || _abortPlay || (_endFrame != 0xFFFF && _frame >= _endFrame))
+	if (!_playing || _vm->shouldQuit() || _abortPlay)
 		return false;
 
-	// Handle the frame contents
 	playFrame();
-
-	// Handle extra frame events
 	handleFrameEvent();
+	_vm->_draw->blitInvalidated();
 
 	// Wait for the frame to end
-	_vm->_draw->blitInvalidated();
 	waitFrame();
 
 	// Handle input
@@ -218,23 +202,8 @@ bool SEQFile::stepPlay() {
 
 	handleInput(key, mouseX, mouseY, mouseButtons);
 
-	// Loop
-
-	bool looped = false;
-	for (Loops::iterator loop = _loops.begin(); loop != _loops.end(); ++loop) {
-		if (loop->endFrame == _frame && loop->currentLoop < loop->loopCount) {
-			_frame = loop->startFrame;
-			++loop->currentLoop;
-			looped = true;
-		}
-	}
-
-	// If we didn't loop, advance the frame and look if we should end here.
-	if (looped)
-		resetKeyCursors(_frame);
-	else
-		++_frame;
-	return !_vm->shouldQuit() && !_abortPlay && (_endFrame == 0xFFFF || _frame < _endFrame);
+	++_frame;
+	return !_vm->shouldQuit() && !_abortPlay;
 }
 
 bool SEQFile::endPlay() {
@@ -343,51 +312,6 @@ void SEQFile::seekFrame(uint16 frame) {
 	_frame = frame;
 }
 
-void SEQFile::resetKeyCursors(uint16 frame) {
-	_nextBackgroundKey = 0;
-	while (_nextBackgroundKey < _bgKeys.size() && _bgKeys[_nextBackgroundKey].frame < frame)
-		++_nextBackgroundKey;
-	for (uint i = 0; i < kObjectCount; ++i) {
-		uint key = 0;
-		while (key < _animKeys[i].size() && _animKeys[i][key].frame < frame)
-			++key;
-		_nextAnimationKey[i] = key;
-	}
-}
-
-uint SEQFile::addLoop(uint16 startFrame, uint16 endFrame, uint16 loopCount) {
-	_loops.resize(_loops.size() + 1);
-
-	_loops.back().startFrame  = startFrame;
-	_loops.back().endFrame    = endFrame;
-	_loops.back().loopCount   = loopCount;
-	_loops.back().currentLoop = 0;
-	_loops.back().empty       = false;
-
-	return _loops.size() - 1;
-}
-
-void SEQFile::skipLoop(uint loopID) {
-	if (loopID >= _loops.size())
-		return;
-
-	_loops[loopID].currentLoop = 0xFFFF;
-}
-
-void SEQFile::delLoop(uint loopID) {
-	if (loopID >= _loops.size())
-		return;
-
-	_loops[loopID].empty = true;
-
-	cleanLoops();
-}
-
-void SEQFile::cleanLoops() {
-	while (!_loops.empty() && _loops.back().empty)
-		_loops.pop_back();
-}
-
 void SEQFile::abortPlay() {
 	_abortPlay = true;
 }
@@ -400,7 +324,7 @@ void SEQFile::handleFrameEvent() {
 }
 
 void SEQFile::handleInput(int16 key, int16 mouseX, int16 mouseY, MouseButtons mouseButtons) {
-	if (_abortable && ((key != 0) || (mouseButtons != kMouseButtonsNone)))
+	if (key != 0 || mouseButtons != kMouseButtonsNone)
 		abortPlay();
 }
 
