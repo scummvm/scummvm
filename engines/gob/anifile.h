@@ -94,6 +94,9 @@ public:
 	/** Get this animation's properties. */
 	const Animation &getAnimationInfo(uint16 animation) const;
 
+	/** Get the first chunk's relative origin, used for native actor grounding. */
+	bool getFrameOrigin(uint16 animation, uint16 frame, int16 &x, int16 &y) const;
+
 	/** Draw an animation frame. */
 	void draw(Surface &dest, uint16 animation, uint16 frame, int16 x, int16 y) const;
 
