@@ -135,12 +135,10 @@ void OnceUpon::beginStorySection() {
 		beginForest(section.argument);
 		break;
 	case kSceneCastle:
-		if (sectionEvilCastle())
-			++_progress.section;
+		beginEncounter(false);
 		break;
 	case kSceneBoss:
-		if (sectionBossFight())
-			++_progress.section;
+		beginEncounter(true);
 		break;
 	case kSceneEnding:
 		completeScene(playEnding());
@@ -189,7 +187,9 @@ void OnceUpon::completeScene(SectionOutcome outcome) {
 		beginCharacterCreation();
 		return;
 	}
-	if (outcome == kSectionComplete && kind != kSceneEnding)
+	if (outcome == kSectionRetry && (kind == kSceneCastle || kind == kSceneBoss))
+		_progress.section = encounterSpec(kind == kSceneBoss).retrySection;
+	else if (outcome == kSectionComplete && kind != kSceneEnding)
 		_progress.section = MIN(_progress.section + 1, Progress::kSectionCount - 1);
 }
 
