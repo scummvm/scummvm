@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-28 01:11+0000\n"
+"POT-Creation-Date: 2026-12-31 00:23+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -337,7 +337,7 @@ msgstr "다른 저장소가 지금 작동 중입니다. 중단할까요?"
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -358,7 +358,7 @@ msgstr "예"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -7590,6 +7590,21 @@ msgstr "경고: 이전 버전에서 저장한 게임을 불러오려고 시도�
 msgid "Load anyway"
 msgstr "무시하고 불러오기"
 
+#: engines/awe/awe.cpp:168
+#, fuzzy
+#| msgid ""
+#| "This game requires OpenGL with shaders, which is not supported on your "
+#| "system"
+msgid "This game requires OpenGL, which is not supported on your system"
+msgstr ""
+"이 게임에는 셰이더가 포함된 OpenGL이 필요하지만 이는 시스템에서 지원되지 않음"
+
+#: engines/awe/awe.cpp:216 engines/twp/twp.cpp:1025
+msgid ""
+"This game requires OpenGL Framebuffer Objects, which are not supported on "
+"your system"
+msgstr "이 게임에는 시스템에서 지원되지 않는 OpenGL 프레임버퍼 개체가 필요함"
+
 #: engines/awe/metaengine.cpp:35
 msgid "Enable title and copy protection screens (if present)"
 msgstr "제목 및 복사 방지 화면 (있는 경우) 활성화"
@@ -7614,7 +7629,15 @@ msgstr "점프"
 msgid "Enter level code"
 msgstr "레벨 코드 입력"
 
-#: engines/awe/metaengine.cpp:88 engines/dgds/metaengine.cpp:91
+#: engines/awe/metaengine.cpp:64
+msgid "Menu (3DO and 20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:65
+msgid "Switch between the DOS and the new graphics (20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:90 engines/dgds/metaengine.cpp:91
 #: engines/got/metaengine.cpp:105
 msgid "Game Keys"
 msgstr "게임 키"
@@ -8945,7 +8968,7 @@ msgstr "집다 / 운용"
 msgid "Activate Inventory Object"
 msgstr "인벤토리 객체 활성화"
 
-#: engines/director/events.cpp:121
+#: engines/director/events.cpp:124
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -17082,12 +17105,6 @@ msgid ""
 "This game requires OpenGL with shaders, which is not supported on your system"
 msgstr ""
 "이 게임에는 셰이더가 포함된 OpenGL이 필요하지만 이는 시스템에서 지원되지 않음"
-
-#: engines/twp/twp.cpp:1025
-msgid ""
-"This game requires OpenGL Framebuffer Objects, which are not supported on "
-"your system"
-msgstr "이 게임에는 시스템에서 지원되지 않는 OpenGL 프레임버퍼 개체가 필요함"
 
 #: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"

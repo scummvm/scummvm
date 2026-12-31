@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-28 01:11+0000\n"
+"POT-Creation-Date: 2026-12-31 00:23+0000\n"
 "PO-Revision-Date: 2026-06-17 22:10+0000\n"
 "Last-Translator: Marcel Souza Lemes <marcosoutsider@gmail.com>\n"
 "Language-Team: Portuguese (Brazil) <https://translations.scummvm.org/"
@@ -343,7 +343,7 @@ msgstr "Outro Armazenamento está ativo no momento. Deseja interrompê-lo?"
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -364,7 +364,7 @@ msgstr "Sim"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -8016,6 +8016,20 @@ msgstr ""
 msgid "Load anyway"
 msgstr "Carregar mesmo assim"
 
+#: engines/awe/awe.cpp:168
+#, fuzzy
+#| msgid "This game requires the FoxTail subengine, which is not compiled in."
+msgid "This game requires OpenGL, which is not supported on your system"
+msgstr "Este jogo requer a subengine FoxTail, que não está compilada."
+
+#: engines/awe/awe.cpp:216 engines/twp/twp.cpp:1025
+msgid ""
+"This game requires OpenGL Framebuffer Objects, which are not supported on "
+"your system"
+msgstr ""
+"Este jogo requer Objetos de Framebuffer do OpenGL, que não são suportados "
+"pelo seu sistema"
+
 #: engines/awe/metaengine.cpp:35
 msgid "Enable title and copy protection screens (if present)"
 msgstr "Ativar telas de título e de proteção contra cópia (se presentes)"
@@ -8047,7 +8061,15 @@ msgstr "Pular"
 msgid "Enter level code"
 msgstr "Inserir código de fase"
 
-#: engines/awe/metaengine.cpp:88 engines/dgds/metaengine.cpp:91
+#: engines/awe/metaengine.cpp:64
+msgid "Menu (3DO and 20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:65
+msgid "Switch between the DOS and the new graphics (20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:90 engines/dgds/metaengine.cpp:91
 #: engines/got/metaengine.cpp:105
 msgid "Game Keys"
 msgstr "Teclas de Jogo"
@@ -9514,7 +9536,7 @@ msgstr "Pegar / Operar"
 msgid "Activate Inventory Object"
 msgstr "Ativar Objeto de Inventário"
 
-#: engines/director/events.cpp:121
+#: engines/director/events.cpp:124
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -18632,14 +18654,6 @@ msgstr ""
 msgid ""
 "This game requires OpenGL with shaders, which is not supported on your system"
 msgstr "Este jogo requer a subengine FoxTail, que não está compilada."
-
-#: engines/twp/twp.cpp:1025
-msgid ""
-"This game requires OpenGL Framebuffer Objects, which are not supported on "
-"your system"
-msgstr ""
-"Este jogo requer Objetos de Framebuffer do OpenGL, que não são suportados "
-"pelo seu sistema"
 
 #: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.9.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-28 01:11+0000\n"
+"POT-Creation-Date: 2026-12-31 00:23+0000\n"
 "PO-Revision-Date: 2024-12-01 22:18+0000\n"
 "Last-Translator: 复予 <clonewith@qq.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
@@ -338,7 +338,7 @@ msgstr "另一存储正工作中。您要中断它吗？"
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -359,7 +359,7 @@ msgstr "是"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -7772,6 +7772,18 @@ msgstr "警告：试图载入旧版本存档：版本 %s / 构建 %d"
 msgid "Load anyway"
 msgstr "仍然载入"
 
+#: engines/awe/awe.cpp:168
+#, fuzzy
+#| msgid "This game requires the FoxTail subengine, which is not compiled in."
+msgid "This game requires OpenGL, which is not supported on your system"
+msgstr "此游戏需要 FoxTail 子引擎，但未被编译入游戏。"
+
+#: engines/awe/awe.cpp:216 engines/twp/twp.cpp:1025
+msgid ""
+"This game requires OpenGL Framebuffer Objects, which are not supported on "
+"your system"
+msgstr ""
+
 #: engines/awe/metaengine.cpp:35
 msgid "Enable title and copy protection screens (if present)"
 msgstr ""
@@ -7801,7 +7813,15 @@ msgstr "跳跃"
 msgid "Enter level code"
 msgstr ""
 
-#: engines/awe/metaengine.cpp:88 engines/dgds/metaengine.cpp:91
+#: engines/awe/metaengine.cpp:64
+msgid "Menu (3DO and 20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:65
+msgid "Switch between the DOS and the new graphics (20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:90 engines/dgds/metaengine.cpp:91
 #: engines/got/metaengine.cpp:105
 msgid "Game Keys"
 msgstr "游戏按键"
@@ -9228,7 +9248,7 @@ msgstr "捡起/操作"
 msgid "Activate Inventory Object"
 msgstr "激活物品栏物品"
 
-#: engines/director/events.cpp:121
+#: engines/director/events.cpp:124
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -18061,12 +18081,6 @@ msgstr "你选择了 Ransome *unbeeped* (DLC)，但未检测到此组件！"
 msgid ""
 "This game requires OpenGL with shaders, which is not supported on your system"
 msgstr "此游戏需要 FoxTail 子引擎，但未被编译入游戏。"
-
-#: engines/twp/twp.cpp:1025
-msgid ""
-"This game requires OpenGL Framebuffer Objects, which are not supported on "
-"your system"
-msgstr ""
 
 #: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-28 01:11+0000\n"
+"POT-Creation-Date: 2026-12-31 00:23+0000\n"
 "PO-Revision-Date: 2026-08-03 18:22+0000\n"
 "Last-Translator: VAN-Gluon <van.gluonp@gmail.com>\n"
 "Language-Team: Japanese <https://translations.scummvm.org/projects/scummvm/"
@@ -337,7 +337,7 @@ msgstr "すでに別のストレージが使用されています。切断しま
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -358,7 +358,7 @@ msgstr "はい"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:122
+#: engines/director/events.cpp:125
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -7587,6 +7587,19 @@ msgstr "警告: 旧バージョンのセーブをロードしようとしてい�
 msgid "Load anyway"
 msgstr "とにかくロードする"
 
+#: engines/awe/awe.cpp:168
+#, fuzzy
+#| msgid "This game requires the FoxTail subengine, which is not compiled in."
+msgid "This game requires OpenGL, which is not supported on your system"
+msgstr ""
+"このゲームはFoxTailサブエンジンが必要ですが、コンパイルされていません。"
+
+#: engines/awe/awe.cpp:216 engines/twp/twp.cpp:1025
+msgid ""
+"This game requires OpenGL Framebuffer Objects, which are not supported on "
+"your system"
+msgstr ""
+
 #: engines/awe/metaengine.cpp:35
 msgid "Enable title and copy protection screens (if present)"
 msgstr "タイトルとコピー保護画面を有効化(存在する場合)"
@@ -7618,7 +7631,15 @@ msgstr "ジャンプ"
 msgid "Enter level code"
 msgstr "レベルを入力"
 
-#: engines/awe/metaengine.cpp:88 engines/dgds/metaengine.cpp:91
+#: engines/awe/metaengine.cpp:64
+msgid "Menu (3DO and 20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:65
+msgid "Switch between the DOS and the new graphics (20th Anniversary Edition)"
+msgstr ""
+
+#: engines/awe/metaengine.cpp:90 engines/dgds/metaengine.cpp:91
 #: engines/got/metaengine.cpp:105
 msgid "Game Keys"
 msgstr "ゲームキー"
@@ -9027,7 +9048,7 @@ msgstr "拾う/操作"
 msgid "Activate Inventory Object"
 msgstr "アニメーション化された在庫アイテム"
 
-#: engines/director/events.cpp:121
+#: engines/director/events.cpp:124
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -18093,12 +18114,6 @@ msgid ""
 "This game requires OpenGL with shaders, which is not supported on your system"
 msgstr ""
 "このゲームはFoxTailサブエンジンが必要ですが、コンパイルされていません。"
-
-#: engines/twp/twp.cpp:1025
-msgid ""
-"This game requires OpenGL Framebuffer Objects, which are not supported on "
-"your system"
-msgstr ""
 
 #: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"
