@@ -142,8 +142,7 @@ void OnceUpon::handleAnimalNames() {
 		while (endFrame()) {
 			int16 x, y;
 			MouseButtons pressed;
-			const int16 key = checkMenuInput(x, y, pressed);
-			if (key == kKeyEscape)
+			if (checkMenuInput(x, y, pressed) == kMenuBack)
 				break;
 			const int animal = checkButton(buttons, ARRAYSIZE(kAbracadabraAnimalButtons), x, y);
 			if (animal != hover) {
@@ -180,8 +179,7 @@ void OnceUpon::handleAnimalNames() {
 		while (endFrame()) {
 			int16 x, y;
 			MouseButtons pressed;
-			const int16 key = checkMenuInput(x, y, pressed);
-			if (key == kKeyEscape)
+			if (checkMenuInput(x, y, pressed) == kMenuBack)
 				break;
 			if (pressed != kMouseButtonsLeft)
 				continue;

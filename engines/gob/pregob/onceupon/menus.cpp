@@ -190,8 +190,7 @@ OnceUpon::MenuAction OnceUpon::handleStartMenu() {
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
 
-		int16 key = checkMenuInput(mouseX, mouseY, mouseButtons);
-		if (key == kKeyEscape) {
+		if (checkMenuInput(mouseX, mouseY, mouseButtons) == kMenuBack) {
 #ifdef USE_TTS
 			cancelNarration();
 #endif
@@ -258,8 +257,7 @@ OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
 
-		int16 key = checkMenuInput(mouseX, mouseY, mouseButtons);
-		if (key == kKeyEscape) {
+		if (checkMenuInput(mouseX, mouseY, mouseButtons) == kMenuBack) {
 #ifdef USE_TTS
 			cancelNarration();
 #endif
@@ -326,9 +324,10 @@ OnceUpon::MenuAction OnceUpon::handleIngameMenu() {
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
 
-		int16 key = checkMenuInput(mouseX, mouseY, mouseButtons);
-		if (key == kKeyEscape || mouseButtons == kMouseButtonsRight)
+		if (checkMenuInput(mouseX, mouseY, mouseButtons) == kMenuBack || mouseButtons == kMouseButtonsRight) {
 			action = kMenuActionPlay;
+			break;
+		}
 
 		if (mouseButtons != kMouseButtonsLeft)
 			continue;

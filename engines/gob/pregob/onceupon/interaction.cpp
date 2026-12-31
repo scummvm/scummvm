@@ -36,6 +36,7 @@ namespace Gob {
 namespace OnceUpon {
 
 void OnceUpon::discardCharacters() {
+	_keyboard.takePresses();
 	int16 key;
 	while (_vm->_util->checkKey(key)) {
 	}
@@ -48,7 +49,9 @@ void OnceUpon::discardTextBeforePrompt() {
 
 void OnceUpon::beginMenuInput() {
 	_page.clearPress();
-	_keyboard.setContext(kPointerInput);
+	// Keep the forest map active so releases reach the same actions under the overlay.
+	if (_keyboard.typing())
+		_keyboard.setContext(kPointerInput);
 #ifdef USE_TTS
 	cancelNarration();
 #endif
@@ -61,8 +64,6 @@ void OnceUpon::beginMenuInput() {
 	int16 x, y;
 	_vm->_util->getMouseState(&x, &y, &_menuHeld);
 	_menuIgnoredButtons = _menuHeld;
-	_menuIgnoreEscape = (_keyboard.heldKeys() & 0x0040) != 0;
-	_menuEscapePending = 0;
 	_menuInputActive = true;
 }
 
@@ -71,16 +72,14 @@ void OnceUpon::endMenuInput() {
 	cancelNarration();
 #endif
 	_menuInputActive = false;
-	_keyboard.setContext(_sceneKind == kSceneForest ? kForestInput : kPointerInput);
-	_menuEscapePending = 0;
 	pollFreshInput();
 }
 
-int16 OnceUpon::checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons) {
+OnceUpon::MenuInput OnceUpon::checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons) {
 	if (_pendingRestore) {
 		x = y = 0;
 		buttons = kMouseButtonsNone;
-		return 0;
+		return kMenuIdle;
 	}
 	_vm->_util->forceMouseButtonsSync();
 	MouseButtons held;
@@ -97,12 +96,13 @@ int16 OnceUpon::checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons) {
 		y = press.y;
 		buttons = press.buttons;
 	}
-	int16 key = _vm->_util->checkKey();
-	if (_menuEscapePending) {
-		--_menuEscapePending;
-		return kKeyEscape;
-	}
-	return key;
+	const uint32 actions = _keyboard.takePresses();
+	const int16 key = _vm->_util->checkKey();
+	if (actions & kActionMenu)
+		return kMenuBack;
+	if (actions & (kActionConfirm | kActionContinue))
+		return kMenuSelect;
+	return (key || actions) ? kMenuOtherKey : kMenuIdle;
 }
 
 OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
@@ -116,15 +116,18 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 	if (_page.blocksControls() || _page.menuRequested()) {
 		if (input.buttons == kMouseButtonsNone && input.keys == 0)
 			_freshInput = false;
-		readPagePresses(input.key);
-		input.key = _page.menuRequested() ? kKeyEscape : 0;
-		if (input.key)
+		input.pressed = readPagePresses(input.key) & kActionSkipLevel;
+		if (_page.menuRequested()) {
+			input.pressed |= kActionMenu;
 			_page.clearPress();
+		}
 		input.activation = false;
 		input.buttons = kMouseButtonsNone;
-		input.keys = 0;
+		input.keys = input.key = 0;
 		return input;
 	}
+	// Keypad Enter submits after the last buffered letter, like Return.
+	input.pressed = _keyboard.typing() && (input.awaitingRelease || input.key) ? 0 : _keyboard.takePresses();
 	if (policy & kFlushCharacters) {
 		// Reveal and the completed ending discard ordinary buffered characters.
 		int16 next;
@@ -139,6 +142,7 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 		_activations.clear();
 		input.buttons = kMouseButtonsNone;
 		input.keys = 0;
+		input.pressed &= kActionSkipLevel;
 		input.key = 0;
 	} else if (!_activations.empty()) {
 		const Activation &press = _activations.front();
@@ -146,13 +150,17 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 		input.y = press.y;
 		input.activation = press.buttons == kMouseButtonsLeft;
 		if (press.buttons == kMouseButtonsRight)
-			input.key = kKeyEscape;
+			input.pressed |= kActionMenu;
 		_activations.pop_front();
 	}
+	if (_page.actionCaption() && (input.pressed & (_sceneKind == kSceneForest ? kActionConfirm : kActionContinue)))
+		_page.requestAdvance();
 	return input;
 }
 
-void OnceUpon::readPagePresses(int16 key) {
+uint32 OnceUpon::readPagePresses(int16 key) {
+	const uint32 actions = _keyboard.takePresses();
+	_page.actions(actions);
 	for (Common::List<Activation>::const_iterator it = _activations.begin(); it != _activations.end(); ++it)
 		if (it->buttons == kMouseButtonsRight)
 			_page.requestMenu();
@@ -166,6 +174,7 @@ void OnceUpon::readPagePresses(int16 key) {
 	if (_page.advanceRequested())
 		_narration.cancel();
 #endif
+	return actions;
 }
 
 void OnceUpon::openPreparedPage() {
@@ -175,6 +184,9 @@ void OnceUpon::openPreparedPage() {
 	_narration.cancel();
 #endif
 	_page.publish();
+	// Input polled before publication belongs to the previous caption.
+	if (_page.actionCaption())
+		_keyboard.clearPress(_sceneKind == kSceneForest ? kActionConfirm : kActionContinue);
 }
 
 void OnceUpon::publishPreparedPage() {
@@ -191,7 +203,7 @@ void OnceUpon::publishPreparedPage() {
 void OnceUpon::pollFreshInput() {
 	_page.clearPress();
 	_activations.clear();
-	_keyboard.clearForestInput();
+	_keyboard.takePresses();
 	_freshInput = true;
 	if (!_pendingRestore) {
 		_vm->_util->processInput();
@@ -218,30 +230,28 @@ void OnceUpon::pauseChanged(bool paused, uint32) {
 }
 
 bool OnceUpon::handleKeyEvent(const Common::Event &event) {
-	if (!_menuInputActive || event.kbd.keycode != Common::KEYCODE_ESCAPE) {
-		if (event.type == Common::EVENT_KEYDOWN && event.kbdRepeat) {
-			return _menuInputActive || !_scene || !_scene->acceptsKeyRepeat(event.kbd);
-		}
-		if (event.type == Common::EVENT_KEYDOWN && _page.actionCaption() && !_paused && !_menuInputActive) {
-			const Common::KeyCode key = event.kbd.keycode;
-			const bool skip = _sceneKind == kSceneForest ?
-				(key == Common::KEYCODE_RETURN || key == Common::KEYCODE_KP_ENTER) : key == Common::KEYCODE_SPACE;
-			if (skip) {
-				_page.requestAdvance();
-				return true;
-			}
-		}
-		return false;
-	}
-	if (event.type == Common::EVENT_KEYUP) {
-		_menuIgnoreEscape = false;
-		return false;
-	}
 	if (event.type != Common::EVENT_KEYDOWN)
 		return false;
-	if (!event.kbdRepeat && !_menuIgnoreEscape && _menuEscapePending < KEYBUFSIZE - 1)
-		++_menuEscapePending;
-	return true;
+	if (event.kbdRepeat)
+		return _menuInputActive || !_scene || !_scene->acceptsKeyRepeat(event.kbd);
+	if (_keyboard.typing())
+		return false;
+
+	// Unbound shortcuts must not reach gameplay through Gob's key translation.
+	switch (event.kbd.keycode) {
+	case Common::KEYCODE_F5:
+	case Common::KEYCODE_ESCAPE:
+	case Common::KEYCODE_RETURN:
+	case Common::KEYCODE_KP_ENTER:
+	case Common::KEYCODE_SPACE:
+	case Common::KEYCODE_UP:
+	case Common::KEYCODE_DOWN:
+	case Common::KEYCODE_LEFT:
+	case Common::KEYCODE_RIGHT:
+		return true;
+	default:
+		return false;
+	}
 }
 
 void OnceUpon::handleFocusLost() {
@@ -249,8 +259,6 @@ void OnceUpon::handleFocusLost() {
 	_vm->_util->initInput();
 	_activations.clear();
 	_page.clearPress();
-	_menuEscapePending = 0;
-	_menuIgnoreEscape = false;
 	_menuIgnoredButtons = kMouseButtonsBoth;
 	_rightPress = kRightIgnored;
 }

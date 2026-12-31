@@ -912,7 +912,7 @@ Section::Outcome Encounter::step() {
 #ifdef USE_TTS
 	const bool caption = _phase == kCaption;
 	const bool playing = _phase == kPlaying;
-	const bool continued = input.key == kKeySpace;
+	const bool continued = input.pressed & kActionContinue;
 	if (!keepIntroduction && ((playing && continued) ||
 			(caption && _queuedCaption.value >= 0 && (input.selected() || continued))))
 		_game.cancelNarration();

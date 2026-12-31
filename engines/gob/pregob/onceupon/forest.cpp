@@ -329,7 +329,7 @@ void Forest::drawBabaDosWipePass(uint pass) {
 }
 
 void Forest::enterScene(bool resetPlayer, bool decorations, bool publish) {
-	_game._keyboard.clearForestInput();
+	_game._keyboard.clearPress(kActionSkipLevel);
 	ForestActor::State &player = _actors[kPlayer]._state;
 	if (resetPlayer) {
 		_comment = 0;
@@ -625,8 +625,8 @@ Section::Outcome Forest::showBabaDosWipe() {
 		_vm->_draw->blitInvalidated();
 		_vm->_video->retrace();
 	}
-	// Resume on the next poll so actors see the keys held after the wipe.
-	_game._keyboard.clearForestInput();
+	// Resume on the next poll so actors see the controls held after the wipe.
+	_game._keyboard.clearPress(kActionSkipLevel);
 	if (_game._pendingRestore)
 		return kSectionRestore;
 	return (_vm->shouldQuit() || _game._quit) ? kSectionQuit : kSectionContinue;
@@ -634,9 +634,9 @@ Section::Outcome Forest::showBabaDosWipe() {
 
 Section::Outcome Forest::step() {
 	const OnceUpon::SceneInput input = _game.readSceneInput();
-	if (input.key == kKeyEscape || input.buttons == kMouseButtonsRight)
+	if (input.menu())
 		return _game.sceneMenu();
-	if (_game._keyboard.takeSkipLevel())
+	if (input.pressed & kActionSkipLevel)
 		return kSectionSkipRoom;
 	if (_game._page.advanceRequested())
 		_game.keepActionCaption(*_captionBackground, _captionStart);

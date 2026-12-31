@@ -77,7 +77,7 @@ OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
 	_selectionCursor(false), _actionCursorANI(nullptr),
 	_actionCursorAnimation(0), _actionCursorFrame(0), _actionCursorX(0), _actionCursorY(0),
 	_acceptActivations(false), _freshInput(true), _rightPress(kRightUnqueued),
-	_menuInputActive(false), _menuIgnoreEscape(false), _menuEscapePending(0),
+	_menuInputActive(false),
 	_menuHeld(kMouseButtonsNone), _menuIgnoredButtons(kMouseButtonsNone)
 #ifdef USE_TTS
 	, _menuNarrationPending(false)
@@ -359,8 +359,8 @@ void OnceUpon::waitMenuNarration() {
 			break;
 		int16 x, y;
 		MouseButtons buttons;
-		const int16 key = checkMenuInput(x, y, buttons);
-		if (key == kKeyEscape || key == kKeySpace || key == kKeyReturn || buttons == kMouseButtonsLeft)
+		const MenuInput key = checkMenuInput(x, y, buttons);
+		if (key == kMenuBack || key == kMenuSelect || buttons == kMouseButtonsLeft)
 			cancelNarration();
 	}
 }
