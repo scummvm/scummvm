@@ -163,8 +163,9 @@ public:
 	static bool readSave(Common::SeekableReadStream &stream, SavePayload &save);
 
 	/**
-	 * Read up to one MM1 transfer roster and try to load the default MM2 characters. Only the
-	 * transfer file is required.
+	 * Read a DOS roster or a ScummVM target's -roster.dta from the save manager.
+	 * Convert portrait bytes to transfer slots and ignore automap data for ScummVM rosters.
+	 * The default MM2 characters are optional.
 	 */
 	static bool readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults);
 

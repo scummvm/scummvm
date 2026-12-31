@@ -484,16 +484,15 @@ bool Roster::createCharacter(byte classId, byte race, byte alignment, byte sex, 
 
 bool Roster::importMM1Roster(const Common::Path &path) {
 	Common::Array<byte> source, defaults;
-	if (!Resources::readTransferRoster(path, source, defaults))
+	if (!Resources::readTransferRoster(path, source, defaults) || source.size() != kTransferRosterBytes)
 		return false;
-	const bool hasSlots = source.size() == kTransferRosterBytes;
 
 	_data.resize(kRosterBytes);
 	Common::fill(_data.begin(), _data.begin() + recordOffset(kSlotCount), 0);
 	if (!defaults.empty())
 		Common::copy(defaults.begin(), defaults.end(), _data.begin());
 
-	for (uint srcSlot = 0; hasSlots && srcSlot < kTransferSlotCount; ++srcSlot) {
+	for (uint srcSlot = 0; srcSlot < kTransferSlotCount; ++srcSlot) {
 		if (!source[kTransferSlotCount * kTransferRecordSize + srcSlot])
 			continue;
 
@@ -508,15 +507,14 @@ bool Roster::importMM1Roster(const Common::Path &path) {
 		Common::fill(character, character + kRecordSize, 0);
 		character[Data::kInnTownAndFlags] = 1;
 
+		Common::fill(character, character + kNameLength, ' ');
 		byte previous = ' ';
-		for (uint i = 0; i < kNameLength; ++i) {
+		for (uint i = 0; i < kNameLength && imported[i]; ++i) {
 			byte ch = imported[i];
 			if (ch >= 'A' && ch <= 'Z')
 				ch += 'a' - 'A';
 			if (previous == ' ' && ch >= 'a' && ch <= 'z')
 				ch -= 'a' - 'A';
-			if (!ch)
-				ch = ' ';
 			previous = ch;
 			character[i] = ch;
 		}

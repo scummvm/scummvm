@@ -31,7 +31,7 @@ namespace MM2 {
 namespace Views {
 
 /**
- * Imports characters from an original Might and Magic I roster into the MM2 roster.
+ * Imports a ScummVM or DOS Might and Magic I roster into the MM2 roster.
  */
 class Transfer : public RosterMenu {
 public:
@@ -63,7 +63,7 @@ private:
 		kWalk,      ///< Animate the walk across the transfer screen.
 		kBlink,     ///< Flash the transfer image.
 		kGrowBlink, ///< Flash the wider image.
-		kPath,      ///< Enter the path to the original roster.
+		kPath,      ///< Enter an MM1 target name or roster filename.
 		kNotFound,  ///< Report an unreadable roster.
 		kSaveRoster ///< Confirm replacement with the imported roster.
 	};

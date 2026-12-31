@@ -33,13 +33,13 @@ static const uint16 kWalkStepTicks = 0x96;
 static const uint16 kBlinkTicks = 0x1e;
 
 static const char *const kTransferText[] = {
-	"To transfer an entire roster of Might",
-	"and Magic I characters, type the FULL",
-	"pathname of the ROSTER.DTA file from",
-	"M&M1 disk 2.",
+	"To transfer a Might and Magic I",
+	"roster from ScummVM, enter the",
+	"target ID (e.g. mm1 or mm1_enh).",
 	"",
-	"  Examples: C:\\MM\\ROSTER.DTA",
-	"            A:\\ROSTER.DTA"
+	"For a DOS roster, copy ROSTER.DTA",
+	"to the Might and Magic II folder",
+	"and enter ROSTER.DTA."
 };
 
 static byte topColor() {
@@ -59,7 +59,7 @@ void Transfer::draw() {
 	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0x137, 0x4f, 0);
 	g_engine->getScreen()->clearMenu2Cells(1, 11, 38, 22);
 	g_engine->getScreen()->drawText(10, 0, "(Transfer Characters)", color, 0, false);
-	for (uint i = 0; i < 7; ++i)
+	for (uint i = 0; i < ARRAYSIZE(kTransferText); ++i)
 		g_engine->getScreen()->drawText(2, 0x0c + i, kTransferText[i], color, false);
 	g_engine->getScreen()->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor());
@@ -73,12 +73,12 @@ void Transfer::draw() {
 		g_engine->getScreen()->xorPixelRectInclusive(_imageX, 8, _imageX + _blinkWidth - 1, 0x4f, color);
 
 	if (_state == kPath) {
-		g_engine->getScreen()->drawText(2, 20, "Path: ", color, true);
+		g_engine->getScreen()->drawText(2, 20, "From: ", color, true);
 		drawTextLine();
 	} else if (_state == kNotFound) {
-		g_engine->getScreen()->drawText(6, 20, "File not found... press ENTER", color, true);
+		g_engine->getScreen()->drawText(4, 20, "Cannot read roster... press ENTER", color, true);
 	} else if (_state == kSaveRoster) {
-		g_engine->getScreen()->drawText(9, 20, "Save new roster (y/n)? ", color, true);
+		g_engine->getScreen()->drawText(5, 20, "Replace current roster (y/n)?", color, true);
 	}
 }
 
@@ -103,9 +103,10 @@ void Transfer::finishPath(const Common::String &typed) {
 		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
 			baseName = typed.substr(i + 1);
 	}
-	const Common::Path path(baseName);
+	if (!baseName.empty() && !baseName.contains('.'))
+		baseName += "-roster.dta";
 	_candidate = g_engine->roster();
-	_state = !baseName.empty() && _candidate.importMM1Roster(path) ? kSaveRoster : kNotFound;
+	_state = baseName.hasSuffixIgnoreCase(".dta") && _candidate.importMM1Roster(Common::Path(baseName)) ? kSaveRoster : kNotFound;
 	redraw();
 }
 

@@ -234,8 +234,24 @@ bool Resources::readSave(Common::SeekableReadStream &stream, SavePayload &save) 
 }
 
 bool Resources::readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults) {
-	if (!readFile(name, roster, Roster::kTransferRosterBytes))
+	const Common::String fileName = name.baseName();
+	if (fileName.hasSuffixIgnoreCase("-roster.dta")) {
+		Common::ScopedPtr<Common::SeekableReadStream> save(openSave(fileName));
+		if (!save)
+			return false;
+
+		// The automap chunk follows the same 18 records and town bytes as in DOS.
+		roster.resize(Roster::kTransferRosterBytes);
+		if (save->read(roster.data(), roster.size()) != roster.size() || save->err())
+			return false;
+
+		// ScummVM stores a portrait instead of a transfer slot in the last byte.
+		for (uint i = 0; i < Roster::kTransferSlotCount; ++i)
+			roster[(i + 1) * Roster::kTransferRecordSize - 1] = (byte)i;
+	} else if (!readFile(name, roster, Roster::kTransferRosterBytes)) {
 		return false;
+	}
+
 	readFile("default.dat", defaults, Roster::kDefaultSlotCount * Roster::kRecordSize);
 	return true;
 }
