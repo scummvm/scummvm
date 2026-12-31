@@ -248,20 +248,6 @@ bool GCTFile::clear(Surface &dest, int16 &left, int16 &top, int16 &right, int16 
 	return restoreScreen(dest, left, top, right, bottom);
 }
 
-bool GCTFile::fill(Surface &dest, uint8 color, int16 &left, int16 &top, int16 &right, int16 &bottom) {
-	left   = _areaLeft;
-	top    = _areaTop;
-	right  = _areaRight;
-	bottom = _areaBottom;
-
-	if (!hasSavedBackground())
-		saveScreen(dest, left, top, right, bottom);
-
-	dest.fillRect(left, top, right, bottom, color);
-
-	return true;
-}
-
 bool GCTFile::finished() const {
 	return (_currentItem != 0xFFFF) && _currentText.empty();
 }

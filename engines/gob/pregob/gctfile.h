@@ -73,9 +73,6 @@ public:
 	/** Clear the drawn text, restoring the original content. */
 	bool clear(Surface &dest, int16 &left, int16 &top, int16 &right, int16 &bottom);
 
-	/** Fill the text area with a color. */
-	bool fill(Surface &dest, uint8 color, int16 &left, int16 &top, int16 &right, int16 &bottom);
-
 	/** Draw an item onto the surface, until all text has been drawn or the area is filled. */
 	bool draw(Surface &dest, uint16 item, const Font &font, uint8 color,
 	          int16 &left, int16 &top, int16 &right, int16 &bottom);
