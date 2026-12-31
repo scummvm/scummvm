@@ -3304,9 +3304,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original filename is Station-四季を旅する
 	MACGAME1_l("shikiotabisuru", "", "xn--Station--883ghrnc9646d4kmin9a", "rt:5ee55eaa551cd866da692454e0691f1d", 398904, Common::JA_JPN, 311),
 
-	WINGAME1("sitfarm", "", "SOTFE.EXE", "t:2de8f67435fffaa7ba04df0c8a0f553d", 370869),
-	WINGAME1_L("sitfarm", "", "SOTFF.EXE", "t:84a6f3e2427912f9b62f15bd454c6af4", 370868, Common::FR_FRA, 310),
-	WINGAME1_L("sitfarm", "", "SOTFS.EXE", "t:c91dddf4425b85a4c634d1c87db2ffe0", 370869, Common::ES_ESP, 310),
+	WINGAME1("sitfarm", "", "SOTFE.EXE", "t:2de8f67435fffaa7ba04df0c8a0f553d", 370869, 310),
+	WINGAME1_l("sitfarm", "", "SOTFF.EXE", "t:84a6f3e2427912f9b62f15bd454c6af4", 370868, Common::FR_FRA, 310),
+	WINGAME1_l("sitfarm", "", "SOTFS.EXE", "t:c91dddf4425b85a4c634d1c87db2ffe0", 370869, Common::ES_ESP, 310),
 	// Found on The Cat Came Back
 	WINDEMO1("sitfarm", "Demo", "MOREFUN.EXE", "65d06b5fef155a2473434571aff5bc29", 4397800, 310),
 
