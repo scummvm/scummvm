@@ -2979,6 +2979,32 @@ def test_extract_truncated_iso(tmp_path, caplog):
     assert [r.getMessage() for r in caplog.records] == ["Reached early EOF on /B.DIR;1"]
 
 
+def test_open_iso_wrong_header():
+    import pytest
+
+    iso = pycdlib.PyCdlib()
+    iso.new(joliet=3)
+    iso.add_fp(BytesIO(b"data"), 4, "/A.DIR;1", joliet_path="/a.dir")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+
+    # Big-endian volume sequence number, file structure version of the Joliet volume
+    for position, refused in ((16 * SIZE_OF_BLOCK + 127, 2), (17 * SIZE_OF_BLOCK + 881, 3)):
+        data = bytearray(out.getvalue())
+        assert data[position] == 1
+        data[position] = 0
+        iso = pycdlib.PyCdlib()
+        open_iso(iso, BytesIO(data))
+        file = BytesIO()
+        iso.get_file_from_iso_fp(outfp=file, joliet_path="/a.dir")
+        assert file.getvalue() == b"data"
+
+        data[position] = refused
+        with pytest.raises(pycdlib.pycdlibexception.PyCdlibInvalidISO):
+            open_iso(pycdlib.PyCdlib(), BytesIO(data))
+
+
 def test_extract_iso_japanese(tmp_path):
     # Joliet names are Unicode, the others are in the encoding of the Macintosh
     for joliet, expected in ((None, "日本™"), (3, "日本")):

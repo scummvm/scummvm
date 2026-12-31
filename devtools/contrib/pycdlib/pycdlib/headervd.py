@@ -139,7 +139,8 @@ class PrimaryOrSupplementaryVD:
             if self.file_structure_version != 1:
                 self.file_structure_version = 1
         elif self._vd_type == VOLUME_DESCRIPTOR_TYPE_SUPPLEMENTARY:
-            if self.file_structure_version not in (1, 2):
+            # We have also seen ISOs in the wild with a zero here.
+            if self.file_structure_version not in (0, 1, 2):
                 raise pycdlibexception.PyCdlibInvalidISO('File structure version expected to be 1')
         # According to Ecma-119, 8.4.31, the second unused field should be 0.
         if unused2 != 0:
@@ -158,7 +159,9 @@ class PrimaryOrSupplementaryVD:
             raise pycdlibexception.PyCdlibInvalidISO('Little-endian and big-endian set size disagree')
         self.set_size = set_size_le
 
-        if seqnum_le != utils.swab_16bit(seqnum_be):
+        # We have seen ISOs in the wild where only the little-endian seqnum is
+        # set, so allow a zero in the big-endian one.
+        if seqnum_be != 0 and seqnum_le != utils.swab_16bit(seqnum_be):
             raise pycdlibexception.PyCdlibInvalidISO('Little-endian and big-endian seqnum disagree')
         self.seqnum = seqnum_le
 
