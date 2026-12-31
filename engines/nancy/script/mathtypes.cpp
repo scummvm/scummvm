@@ -463,6 +463,21 @@ static int vectorNegate(lua_State *L) {
 	return 1;
 }
 
+// Vectors are equal by their values: Nancy26 scene Walls_SC finds the side of
+// a piece by comparing a direction with the four it knows
+static int vectorEquals(lua_State *L) {
+	const ScriptVector a = checkVector(L, 1);
+	const ScriptVector b = checkVector(L, 2);
+
+	bool isEqual = true;
+	for (int i = 0; i < 4; ++i) {
+		isEqual &= a.v[i] == b.v[i];
+	}
+
+	lua_pushboolean(L, isEqual);
+	return 1;
+}
+
 static int vectorDot(lua_State *L) {
 	const ScriptVector a = checkVector(L, 1);
 	const ScriptVector b = checkVector(L, 2);
@@ -627,6 +642,7 @@ static const luaL_Reg kVectorFunctions[] = {
 	{ "__mul", vectorMultiply },
 	{ "__div", vectorDivide },
 	{ "__unm", vectorNegate },
+	{ "__eq", vectorEquals },
 	{ "Dot", vectorDot },
 	{ "Cross", vectorCross },
 	{ "Norm", vectorNormalize },
