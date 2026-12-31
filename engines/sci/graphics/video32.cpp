@@ -1119,7 +1119,15 @@ void VMDPlayer::closeComposited() {
 
 void VMDPlayer::renderFrame(const Graphics::Surface &nextFrame) const {
 	if (_isComposited) {
-		renderComposited();
+		if (_blobs.empty()) {
+			renderComposited();
+		} else {
+			SciBitmap *bitmap = _segMan->lookupBitmap(_bitmapId);
+			Graphics::Surface censoredFrame;
+			censoredFrame.init(bitmap->getWidth(), bitmap->getHeight(), bitmap->getWidth(), bitmap->getPixels(), _decoder->getPixelFormat());
+			drawBlobs(censoredFrame);
+			renderComposited();
+		}
 	} else {
 		if (_blobs.empty()) {
 			renderOverlay(nextFrame);
