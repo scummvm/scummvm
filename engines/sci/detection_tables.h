@@ -4393,6 +4393,33 @@ static const struct ADGameDescription SciGameDescriptions[] = {
 		AD_LISTEND},
 		Common::IT_ITA, Common::kPlatformDOS, ADGF_NO_FLAGS, GUIO_PHANTASMAGORIA },
 
+	// Phantasmagoria - Japanese DOS/Windows
+	// Game version 1.000.000 from VERSION file
+	// SCI interpreter version 2.100.002, "Mar 28 1996 11:34:46" (Windows)
+	// This version includes Japanese subtitles. The subtitles are views that
+	// are displayed by game scripts during scenes and videos. Drawing subtitles
+	// over videos required a unique Windows interpreter that added an early
+	// version of kPlayVMD subop 27 to draw the VMD within the graphics engine.
+	// The DOS interpreter was not updated, so only the Windows version could
+	// display subtitles during videos.
+	{"phantasmagoria", "", {
+		{"resmap.001", 0, "9b23adce3055534f41334a08bc123d86", 16987},
+		{"ressci.001", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 66765575},
+		{"resmap.002", 0, "f8cb0de9b427da7dc1ffaf6ba1bca227", 17527},
+		{"ressci.002", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 72509689},
+		{"resmap.003", 0, "61a4eef8c7d9dce3a38a3e7030823afb", 17803},
+		{"ressci.003", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 74572082},
+		{"resmap.004", 0, "dc8e69d83c674c7f8bb3a39715508db1", 18025},
+		{"ressci.004", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 76732933},
+		{"resmap.005", 0, "98653ce4c6e1a2d59dd24dd7037c743f", 18085},
+		{"ressci.005", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 79891247},
+		{"resmap.006", 0, "fab72210f39eca7bfdaf9111b9bfb154", 18001},
+		{"ressci.006", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 78822358},
+		{"resmap.007", 0, "1191a6ca979f79347f21d886e937c945", 13447},
+		//{"ressci.007", 0, "ad9f15ded3b3cde06fe5bde4c7f47612", 26841044},
+		AD_LISTEND},
+		Common::JA_JPN, Common::kPlatformDOS, ADGF_NO_FLAGS, GUIO_PHANTASMAGORIA },
+
 	// Phantasmagoria - English DOS Demo (from trembyle)
 	// Executable scanning reports "2.100.002", VERSION file reports "1.000.000"
 	{"phantasmagoria", "Demo", {
