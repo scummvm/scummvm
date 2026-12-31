@@ -445,9 +445,53 @@ def find_session_start(f: IOBase) -> int:
     return 0
 
 
-def open_iso(iso: pycdlib.PyCdlib, f: IOBase) -> None:
+def open_iso(iso: pycdlib.PyCdlib, f: IOBase) -> IOBase | SessionFile:
+    """Open the ISO9660 image, and return the file for direct access to its sectors"""
     start = find_session_start(f)
-    iso.open_fp(SessionFile(f, start) if start else f)
+    volume = SessionFile(f, start) if start else f
+    iso.open_fp(volume)
+    return volume
+
+
+def find_associated_files(
+    volume: IOBase | SessionFile, directory: Any
+) -> Dict[bytes, machfs.File]:
+    """
+    Resource forks in an ISO9660 directory
+
+    The resource fork of a Macintosh file is an 'associated file': it has the
+    same name and stands directly before the data. Type, creator and flags are
+    in the field AA of the record.
+    """
+    forks: Dict[bytes, machfs.File] = {}
+    volume.seek(directory.extent_location() * SIZE_OF_BLOCK)
+    data = volume.read(directory.get_data_length())
+    position = 0
+    previous = None
+    while position < len(data):
+        length = data[position]
+        if not length:
+            # Records do not cross sectors
+            position += SIZE_OF_BLOCK - position % SIZE_OF_BLOCK
+            continue
+        record = data[position : position + length]
+        position += length
+        name = record[33 : 33 + record[32]]
+        if previous and not record[25] & 4 and previous[0] == name:
+            _, extent, size = previous
+            file = machfs.File()
+            volume.seek(extent * SIZE_OF_BLOCK)
+            file.rsrc = volume.read(size)
+            system_use = record[33 + record[32] + (1 - record[32] % 2) :]
+            if system_use[:4] == b"AA\x0e\x02":
+                file.type, file.creator, file.flags = unpack(">4s4sH", system_use[4:14])
+            forks[name] = file
+        previous = None
+        if record[25] & 4 and not record[25] & 0x82:
+            extent, size = unpack("<I4xI", record[2:14])
+            if size:
+                previous = (name, extent + record[1], size)
+    return forks
 
 
 def check_extension(args: argparse.Namespace) -> Extension:
@@ -1660,7 +1704,7 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
 
     iso = pycdlib.PyCdlib()  # type: ignore
     image = open(source_volume, "rb")
-    open_iso(iso, image)
+    volume = open_iso(iso, image)
 
     output_dir = str(args.dir)
 
@@ -1672,6 +1716,9 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
         path_type = "rr_path"
     else:
         path_type = "udf_path"
+
+    # The HFS volume of a hybrid disc has the resource forks anyway
+    want_forks = check_fs(source_volume) == FileSystem.iso9660 and path_type != "udf_path"
 
     arg = {path_type: "/"}
 
@@ -1691,6 +1738,11 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
             joined_path = os.path.join(pwd, dir)
             if not dryrun:
                 os.makedirs(joined_path, exist_ok=True)
+
+        forks = {}
+        if want_forks and not dryrun:
+            arg[path_type] = dirname
+            forks = find_associated_files(volume, iso.get_record(**arg))
 
         for file in filelist:
             filename = file.split(";")[0]
@@ -1723,6 +1775,17 @@ def extract_volume_iso(args: argparse.Namespace) -> None:
                                  rec.hour, rec.minute, rec.second, tzinfo=timezone.utc).timestamp() - timedelta(minutes=rec.gmtoffset * 15).total_seconds()
 
                 f.close()
+
+                if fork := forks.get(iso.get_record(**arg).file_identifier()):
+                    with open(out_file_path, "rb") as f:
+                        fork.data = f.read()
+                    if args.addmacbinaryext:
+                        os.remove(out_file_path)
+                        filename += ".bin"
+                    fork.crdate = fork.mddate = int(stamp) + 2082844800
+                    name = file.split(";")[0].encode("mac_roman", "replace")[:63]
+                    with open(os.path.join(pwd, filename), "wb") as f:
+                        file_to_macbin(f, fork, name)
 
                 os.utime(os.path.join(pwd, filename), (stamp, stamp))
 
@@ -2778,6 +2841,31 @@ def test_convert_renamed_cue(tmp_path):
     (tmp_path / "new name.bin").write_bytes(sector)
     convert_cue_to_iso(cue, tmp_path / "out.iso")
     assert (tmp_path / "out.iso").read_bytes() == b"data" * 512
+
+
+def test_extract_associated_files(tmp_path):
+    iso = pycdlib.PyCdlib()
+    iso.new()
+    iso.add_directory("/DIR")
+    iso.add_fp(BytesIO(b"rsrc"), 4, "/DIR/A.DIR;1")
+    iso.add_fp(BytesIO(b"data"), 4, "/DIR/B.DIR;1")
+    iso.add_fp(BytesIO(b"other"), 5, "/DIR/C.DIR;1")
+    out = BytesIO()
+    iso.write_fp(out)
+    iso.close()
+    data = bytearray(out.getvalue())
+    data[data.index(b"B.DIR;1")] = ord("A")
+    data[data.index(b"A.DIR;1") - 8] = 4  # associated file
+    src = tmp_path / "test.iso"
+    src.write_bytes(data)
+
+    call_test_parser(["iso", str(src), str(tmp_path / "out"), "--silent"])
+    macbin = (tmp_path / "out" / "DIR" / "A.DIR").read_bytes()
+    data_fork, rsrc_fork = find_macbinary_forks(macbin, len(macbin))
+    assert macbin[2:7] == b"A.DIR"
+    assert macbin[slice(*data_fork)] == b"data"
+    assert macbin[slice(*rsrc_fork)] == b"rsrc"
+    assert (tmp_path / "out" / "DIR" / "C.DIR").read_bytes() == b"other"
 
 
 def test_extract_later_session(tmp_path):
