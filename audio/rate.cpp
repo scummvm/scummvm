@@ -276,20 +276,22 @@ int RateConverter_Impl<inStereo, outStereo, reverseStereo>::downsampleConvert(Au
 
 	while (outBuffer < outEnd) {
 		// Skip the input samples left over from the last output sample, and
-		// make sure that there is something in the buffer
-		while (_outPos >= 0 || _bufferSize == 0) {
+		// make sure that there is a whole frame in the buffer
+		while (_outPos >= 0 || _bufferSize < (inStereo ? 2 : 1)) {
 			const int skip = MIN((int)_outPos + 1, _bufferSize / (inStereo ? 2 : 1));
 			_bufferPos += skip * (inStereo ? 2 : 1);
 			_bufferSize -= skip * (inStereo ? 2 : 1);
 			_outPos -= skip;
 
 			// Check if we have to refill the buffer
-			if (_bufferSize == 0) {
+			if (_bufferSize < (inStereo ? 2 : 1)) {
 				_bufferPos = _buffer;
 				_bufferSize = input.readBuffer(_buffer, ARRAYSIZE(_buffer));
 
-				if (_bufferSize <= 0)
+				if (_bufferSize < (inStereo ? 2 : 1)) {
+					_bufferSize = 0;
 					return (outBuffer - outStart) / (outStereo ? 2 : 1);
+				}
 			}
 		}
 
