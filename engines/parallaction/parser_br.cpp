@@ -482,6 +482,9 @@ DECLARE_COMMAND_PARSER(location)  {
 			ctxt.nextToken++;
 			ctxt.cmd->_startPos.y = atoi(_tokens[ctxt.nextToken]);
 			ctxt.nextToken++;
+			// without a position of its own, the follower goes to 0,0 (ADV.EXE at
+			// 0x17a24, bigred at 0xb1dc)
+			ctxt.cmd->_startPos2 = Common::Point();
 		}
 
 		if (Common::isDigit(_tokens[ctxt.nextToken][0]) || _tokens[ctxt.nextToken][0] == '-') {
