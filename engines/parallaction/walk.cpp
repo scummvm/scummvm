@@ -462,14 +462,6 @@ void PathWalker_BR::buildPath(State &s, uint16 x, uint16 y) {
 	// build complex path
 	int id = atoi(z0->_name);
 
-	if (z1->u._pathLists[id].empty()) {
-		s._walkPath.clear();
-		debugC(3, kDebugWalk, "buildPath: no path found");
-		// If no path, trigger finalize and stop of walking...
-		s._stillWalkingTowardsNode = false;
-		return;
-	}
-
 	PointList::iterator b = z1->u._pathLists[id].begin();
 	PointList::iterator e = z1->u._pathLists[id].end();
 	for ( ; b != e; ++b) {
