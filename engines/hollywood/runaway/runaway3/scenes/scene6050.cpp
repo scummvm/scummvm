@@ -326,12 +326,16 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		}
 		break;
 	case 5: // Look at the cargo lift or ride it up or down.
-		if (look)
-			vm.refuse();
-		else if (flags[kFreightLiftUp])
+		if (look) {
+			if (!vm._random.getRandomNumber(3))
+				vm.speak(1004000);
+			else
+				vm.say(19, vm._random.getRandomNumber(2));
+		} else if (flags[kFreightLiftUp]) {
 			vm.walkTo(782, 560, 7);
-		else
+		} else {
 			vm.walkTo(944, 272, 7);
+		}
 		break;
 	case 6: // Empty the baskets or take a bag.
 		if (!flags[kSeenBuckets] || (look && !vm._random.getRandomNumber(3))) {

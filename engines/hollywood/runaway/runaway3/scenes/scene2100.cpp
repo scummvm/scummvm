@@ -825,11 +825,13 @@ void Scene2100::switchView(RunawayEngine &vm, Common::Point target) {
 
 void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 	switch (spot) {
-	case 17: // Throw casino chips into the imaginary basket.
-		if (item == kChips)
-			vm.inventoryLine(8, vm._random.getRandomBit());
-		else
-			vm.refuse();
+	case 17: // Throw an item into Marcelo's imaginary basket.
+		if (item == kChips) {
+			// The original plays the paper clip descriptions (row 8).
+			vm.inventoryLine(vm._restoredContent ? 78 : 8, vm._random.getRandomBit());
+		} else {
+			vm.say(54, 0);
+		}
 		break;
 	case 1: // Give an item to Marcelo.
 	case 22: // Offer Marcelo the box or braces.
@@ -839,6 +841,14 @@ void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 			vm.say(57, 0);
 		else if (spot == 1 || item == kBox || item == kElastics)
 			useOnMarcelo(vm, item);
+		else
+			vm.refuse();
+		break;
+	case 2: // Hide an item under the pillow.
+	case 4: // Hide an item under the other pillow.
+		// The original sets the shelf actions twice, leaving the "keep it on me" reply unused.
+		if (vm._restoredContent)
+			vm.inventoryLine(77, 3);
 		else
 			vm.refuse();
 		break;

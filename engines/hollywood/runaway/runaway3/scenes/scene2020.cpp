@@ -491,8 +491,12 @@ ActionCaption Scene2020::actionCaption(const RunawayEngine &vm, byte spot, Verb 
 }
 
 ItemCaption Scene2020::itemCaption(const RunawayEngine &vm, byte spot, byte item) const {
-	Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
 	const uint room = roomNumber(kCorridor);
+	// The command for forcing the security door is filed under the keypad.
+	if (item == kIronBar && (spot == 12 || spot == 13) && vm._strings.caption(3, room, 12, item).empty())
+		return spot == 12 ? vm._strings.caption(3, room, 13, item) : Common::U32String();
+
+	Common::U32String custom = RunawayScene::itemCaption(vm, spot, item).pattern;
 	if ((spot == 8 || spot == 11) && item == kWeight && vm._state.flags[kChuckState]) {
 		custom = vm._strings.caption(3, room, spot, 30);
 	} else if (spot == 5 || spot == 6) {
