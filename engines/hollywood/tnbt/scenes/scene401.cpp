@@ -639,6 +639,7 @@ void Scene401::useSafe(NextBigThingEngine &vm, byte item) {
 			vm.showGoal(14, TextStore::textId(vm._room.id, 19, 10));
 			vm._musics[kZeppelinMusic].fadeOut(3200);
 			vm.playMovie("VD07");
+			vm.startChapter6();
 		}
 		break;
 	}

@@ -521,6 +521,7 @@ void NextBigThingEngine::endDream() {
 	for (Music &music : _musics)
 		music.fadeOut(1500);
 	playMovie("VE53");
+	startChapter6();
 }
 
 } // End of namespace NextBigThing

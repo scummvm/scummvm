@@ -108,6 +108,7 @@ private:
 	friend class Scene515;
 	friend class Scene516;
 	friend class Scene517;
+	friend class Scene601;
 
 	enum { kWidth = 1920, kHeight = 1080, kFrameTime = 80, kDoubleClickTime = 500 };
 	enum { kCursorSize = 96, kCursorColumns = 16 };
@@ -384,6 +385,7 @@ private:
 	void startChapter3();
 	void startChapter4();
 	void startChapter5(bool secondPart);
+	void startChapter6();
 	void chapter2Goals(byte *goals) const;
 	void chapter2Hint();
 	void updateChapter2Sounds();
@@ -426,6 +428,15 @@ private:
 	void endDream();
 	// The player says that an item does nothing here.
 	void refuseAloud();
+	void chapter6Goals(byte *goals) const;
+	void chapter6Hint();
+	void updateChapter6Sounds();
+	void advanceChapter6Sounds(uint elapsed);
+	void chapter6MovieCue(const Common::String &name, uint frame);
+	void examineChapter6(byte item);
+	void combineChapter6(byte item);
+	void playEnding();
+	void showNames(uint chunk);
 	void addToKit(Flag part);
 	bool isKitComplete() const;
 	ItemInfo chapter1Item(byte item) const;
@@ -433,6 +444,7 @@ private:
 	ItemInfo chapter3Item(byte item) const;
 	ItemInfo chapter4Item(byte item) const;
 	ItemInfo chapter5Item(byte item) const;
+	ItemInfo chapter6Item(byte item) const;
 	void admireKit();
 
 	Common::RandomSource _random;

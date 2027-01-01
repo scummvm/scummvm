@@ -71,6 +71,7 @@ void Scene506::enter(NextBigThingEngine &vm, uint, bool) const {
 	music.fadeOut(3000);
 	vm.wait(3200);
 	vm.stopSounds();
+	vm.startChapter6();
 }
 
 void Scene506::draw(NextBigThingEngine &vm) const {
