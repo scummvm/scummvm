@@ -442,6 +442,12 @@ void Parallaction_br::loadPart(int part) {
 // (ADV.EXE at 0x1b2e9, bigred at 0x1cec)
 static const int kMaxUnscrolledX = 550;
 
+// a follower without a start position enters at this distance from the
+// character: on its left if the x of the animation (not of the foot) is past
+// kFollowerMinX, or else on its right (ADV.EXE at 0x1b3fb, bigred at 0x1dbc)
+static const int kFollowerDistance = 50;
+static const int kFollowerMinX = 100;
+
 static const int kEndCommentFadeSteps = 64;
 static const uint32 kEndCommentFadeDelay = 20;
 
@@ -494,13 +500,15 @@ void Parallaction_br::changeLocation() {
 	// re-link the follower animation
 	setFollower(_followerName);
 	if (_follower) {
-		Common::Point p = _location._followerStartPosition;
-		if (p.x == -1000) {
-			_char._ani->getFoot(p);
-		}
 		int16 frame = _location._followerStartFrame;
 		_follower->setF(frame == kCharacterFrame ? _char._ani->getF() : frame);
-		_follower->setFoot(p);
+		if (_location._followerStartPosition.x != -1000) {
+			_follower->setFoot(_location._followerStartPosition);
+		} else {
+			int16 x = _char._ani->getX();
+			_follower->setX(x > kFollowerMinX ? x - kFollowerDistance : x + kFollowerDistance);
+			_follower->setY(_char._ani->getY());
+		}
 	}
 
 	_location._startPosition.x = -1000;
