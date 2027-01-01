@@ -48,7 +48,8 @@ const uint kScene3010DepartureFirstChunk = 10;
 const uint kScene3010DepartureFirstFrameCount = 0x76;
 const uint kScene3010DepartureSecondChunk = 11;
 const uint kScene3010DepartureSecondFrameCount = 0x51;
-const uint32 kScene3010DeparturePauseMillis = 2000;
+const uint kScene3010ReturnChunk = 12;
+const uint kScene3010ReturnFrameCount = 0x72;
 const uint kScene3010ClimbChunk = 13;
 const uint kScene3010ClimbDescriptorCount = 0x12;
 const byte kScene3010InitialWindmillFrame = 4;
@@ -232,6 +233,20 @@ AmbientAudioProfile Scene3010::ambientAudioProfile() const {
 	return profile;
 }
 
+byte Scene3010::paletteRegionAt(int x, int y) const {
+	// The road exit is below the screen, on the far side of the log.
+	return y == 0x21c ? 1 : PlayableScene::paletteRegionAt(x, y);
+}
+
+bool Scene3010::customizeRouteFinal(byte currentRegion, byte targetRegion, const ActorPathBuildState &state,
+		int targetX, int targetY, int &requestedFacing, bool &restoredStepDeltas) {
+	if (currentRegion == 2 && _activeActorDrawOrderMode == 1) {
+		requestedFacing = 5;
+		return true;
+	}
+	return false;
+}
+
 void Scene3010::resetAnimationLayers() {
 	_sceneLayers.reset();
 	_realtimeAnimationTracks.resetToFrame(_windmillTrack, kScene3010InitialWindmillFrame);
@@ -284,7 +299,10 @@ void Scene3010::runEntryFromChapterStart() {
 }
 
 void Scene3010::runEntryFromScene3020() {
-	runEntryPath(0x278, 0x15d, 4, 0x278, 0x15d);
+	setActiveActorPose(0x278, 0x15d, 4);
+	Graphics::ManagedSurface background;
+	background.copyFrom(_baseFramebuffer);
+	playForestClip(kScene3010ReturnChunk, kScene3010ReturnFrameCount, background, false);
 }
 
 void Scene3010::runEntryFromPath() {
@@ -338,79 +356,62 @@ void Scene3010::runUmbrellaClimb() {
 }
 
 void Scene3010::runDepartureTransition(bool includeSecondClip) {
-	Graphics::ManagedSurface transitionBackground;
-	transitionBackground.create(HollywoodEngine::kSceneBufferWidth, HollywoodEngine::kSceneBufferHeight,
-		Graphics::PixelFormat::createFormatCLUT8());
 	copyBaseFramebufferToSceneFramebuffer();
 	drawActiveAndSecondaryActorFrames(true, _activeActorFacing, _activeActorCel,
 		_activeActorWorldX, _activeActorWorldY, false, 0, 0, 0, 0, -1);
 	drawForegroundBlocks(_activeActorWorldY);
-	transitionBackground.copyRectToSurface(_sceneFramebuffer.rawSurface(), 0, 0,
-		Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth, HollywoodEngine::kSceneBufferHeight));
-
-	bool skipWaits = false;
-	Common::Array<byte> clipData;
-	if (loadVariableChunk(kScene3010DepartureFirstChunk, clipData))
-		skipWaits = playDepartureClip(clipData, kScene3010DepartureFirstFrameCount,
-			transitionBackground, skipWaits, 0);
-
-	if (includeSecondClip) {
-		clipData.clear();
-		if (loadVariableChunk(kScene3010DepartureSecondChunk, clipData))
-			playDepartureClip(clipData, kScene3010DepartureSecondFrameCount,
-				transitionBackground, skipWaits, kScene3010DeparturePauseMillis);
-	}
+	Graphics::ManagedSurface background;
+	background.copyFrom(_sceneFramebuffer);
+	const bool skipWaits = playForestClip(kScene3010DepartureFirstChunk,
+		kScene3010DepartureFirstFrameCount, background, false);
+	if (includeSecondClip)
+		playForestClip(kScene3010DepartureSecondChunk, kScene3010DepartureSecondFrameCount, background, skipWaits);
 }
 
-bool Scene3010::playDepartureClip(const Common::Array<byte> &clipData, uint tableEntryCount,
-		Graphics::ManagedSurface &transitionBackground, bool skipWaits, uint32 firstFrameHoldMillis) {
-	if (tableEntryCount == 0)
+bool Scene3010::playForestClip(uint chunkIndex, uint tableEntryCount,
+		Graphics::ManagedSurface &transitionBackground, bool skipWaits) {
+	Common::Array<byte> clipData;
+	if (!loadVariableChunk(chunkIndex, clipData))
 		return skipWaits;
 
-	drawDepartureFrame(clipData, tableEntryCount, 0, transitionBackground, true);
-	bool waitBeforeNextFrame = firstFrameHoldMillis == 0;
-	if (!skipWaits && firstFrameHoldMillis != 0)
-		skipWaits = waitDepartureFrame(firstFrameHoldMillis, clipData, tableEntryCount, 0,
-			transitionBackground);
-
-	for (uint frame = 1; frame < tableEntryCount && !Engine::shouldQuit() &&
+	for (uint frame = 0; frame < tableEntryCount && !Engine::shouldQuit() &&
 			!_vm->isSceneRestartRequested(); ++frame) {
-		if (!skipWaits && waitBeforeNextFrame)
-			skipWaits = waitDepartureFrame(kScene3010ForestIdleFrameMillis, clipData,
-				tableEntryCount, (byte)(frame - 1), transitionBackground);
-		waitBeforeNextFrame = true;
-		drawDepartureFrame(clipData, tableEntryCount, (byte)frame, transitionBackground, true);
+		const uint32 start = g_system->getMillis();
+		drawForestFrame(clipData, tableEntryCount, frame, transitionBackground, true);
+		if (skipWaits || frame + 1 == tableEntryCount)
+			continue;
+
+		// The long walk leaves one tick pending on the original one-second timer.
+		// The second clip only waits for the next tick.
+		const uint32 duration = chunkIndex == kScene3010DepartureSecondChunk && frame == 0 ?
+			1000 - start % 1000 : kScene3010ForestIdleFrameMillis;
+		uint32 elapsed = 0;
+		uint32 lastRedraw = 0;
+		while (elapsed < duration) {
+			if (pollEvents(true)) {
+				skipWaits = true;
+				break;
+			}
+			const uint32 now = g_system->getMillis() - start;
+			const uint32 delta = now - elapsed;
+			elapsed = now;
+			_realtimeAnimationTracks.setActive(_windmillTrack, _vm->gameState().windmillBladesMoving);
+			_realtimeAnimationTracks.advance(_windmillTrack, delta, _random);
+			advanceForestIdleLayer(delta);
+			if (elapsed >= duration)
+				break;
+			if (elapsed - lastRedraw >= kScene3010ForestIdleFrameMillis) {
+				drawForestFrame(clipData, tableEntryCount, frame, transitionBackground, false);
+				lastRedraw = elapsed;
+			}
+			g_system->delayMillis(MIN<uint32>(duration - elapsed, 10));
+		}
 	}
 
 	return skipWaits;
 }
 
-bool Scene3010::waitDepartureFrame(uint32 millis, const Common::Array<byte> &clipData,
-		uint tableEntryCount, byte frameIndex, Graphics::ManagedSurface &transitionBackground) {
-	uint32 remaining = millis;
-	uint32 redrawAccumulator = 0;
-	while (remaining != 0 && !Engine::shouldQuit() && !_vm->isSceneRestartRequested()) {
-		if (pollEvents(true))
-			return true;
-
-		const uint32 slice = MIN<uint32>(remaining, 10);
-		g_system->delayMillis(slice);
-		_realtimeAnimationTracks.setActive(_windmillTrack,
-			_vm->gameState().windmillBladesMoving);
-		_realtimeAnimationTracks.advance(_windmillTrack, slice, _random);
-		advanceForestIdleLayer(slice);
-		remaining -= slice;
-		redrawAccumulator += slice;
-		if (remaining != 0 && redrawAccumulator >= kScene3010ForestIdleFrameMillis) {
-			drawDepartureFrame(clipData, tableEntryCount, frameIndex, transitionBackground, false);
-			redrawAccumulator = 0;
-		}
-	}
-
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
-void Scene3010::drawDepartureFrame(const Common::Array<byte> &clipData, uint tableEntryCount,
+void Scene3010::drawForestFrame(const Common::Array<byte> &clipData, uint tableEntryCount,
 		byte frameIndex, Graphics::ManagedSurface &transitionBackground, bool applyFrame) {
 	if (applyFrame) {
 		drawResourceDeltaClipFrame(clipData, 0, clipData.size(), tableEntryCount,

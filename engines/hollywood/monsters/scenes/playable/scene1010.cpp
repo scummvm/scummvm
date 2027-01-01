@@ -207,7 +207,8 @@ bool Scene1010::dispatchCustomSceneAction(uint16 handlerId) {
 			beginSecondarySpeechLine(4, 0);
 			return true;
 		}
-		requestTravelScreenSelection(1);
+		if (walkActiveActorTo(0x2d9, 0x1f9, 0xff, 0xff))
+			requestTravelScreenSelection(1);
 		return true;
 	default:
 		return false;

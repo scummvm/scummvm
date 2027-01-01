@@ -42,6 +42,9 @@ private:
 	void prepareCustomGameplayLoop() override;
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	bool dispatchCustomSceneAction(uint16 handlerId) override;
+	byte paletteRegionAt(int x, int y) const override;
+	bool customizeRouteFinal(byte currentRegion, byte targetRegion, const ActorPathBuildState &state,
+		int targetX, int targetY, int &requestedFacing, bool &restoredStepDeltas) override;
 	AmbientAudioProfile ambientAudioProfile() const override;
 
 	void resetAnimationLayers();
@@ -55,11 +58,9 @@ private:
 	void runExitToScene3080();
 	void runUmbrellaClimb();
 	void runDepartureTransition(bool includeSecondClip);
-	bool playDepartureClip(const Common::Array<byte> &clipData, uint tableEntryCount,
-		Graphics::ManagedSurface &transitionBackground, bool skipWaits, uint32 firstFrameHoldMillis);
-	bool waitDepartureFrame(uint32 millis, const Common::Array<byte> &clipData,
-		uint tableEntryCount, byte frameIndex, Graphics::ManagedSurface &transitionBackground);
-	void drawDepartureFrame(const Common::Array<byte> &clipData, uint tableEntryCount,
+	bool playForestClip(uint chunkIndex, uint tableEntryCount,
+		Graphics::ManagedSurface &transitionBackground, bool skipWaits);
+	void drawForestFrame(const Common::Array<byte> &clipData, uint tableEntryCount,
 		byte frameIndex, Graphics::ManagedSurface &transitionBackground, bool applyFrame);
 	void runWindmillClimbOverlay();
 

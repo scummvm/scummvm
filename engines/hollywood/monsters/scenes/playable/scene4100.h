@@ -34,6 +34,8 @@ public:
 
 private:
 	void initializeCustomPreviewState() override;
+	void prepareCustomComposite(bool drawActors, byte activeFacing, int activeWorldX,
+		int activeWorldY, byte actorDrawOrderMode) override;
 	void runCustomEntrySequence() override;
 	void runExitSideEffectsAfterLoop() override;
 	void prepareCustomGameplayLoop() override;

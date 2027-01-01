@@ -36,7 +36,7 @@ const uint32 kScene3110ExteriorCounterMillis = 40;
 const uint32 kScene3110ExteriorBladeFrameMillis = 125;
 const uint32 kScene3110ExteriorWingFrameMillis = 60;
 const uint32 kScene3110ExteriorPaletteStepMillis = 150;
-const uint32 kScene3110ExteriorLightningFlashMillis = 75;
+const uint32 kScene3110LightningPhaseMillis = 25;
 const uint32 kScene3110MemoryPalettePulseMillis = 10;
 const uint32 kScene3110MemoryPaletteBandMillis = 300;
 const uint32 kScene3110MachineRoomPollMillis = 10;
@@ -76,10 +76,6 @@ const byte kScene3110BlackFlashFrameMap[] = {
 	0, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3,
 	2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3,
 	2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 0
-};
-
-const byte kScene3110CloseupFrameMap[] = {
-	0, 1, 2, 1, 0
 };
 
 Scene3110::Scene3110(HollywoodEngine *vm) :
@@ -160,7 +156,7 @@ void Scene3110::runLongBranch() {
 	playSound(0, 0x11, 75, true);
 	playSound(1, 0x12, 75, true);
 	runMachineRoomSequence();
-	runMonsterTableElectricSequence();
+	runMonsterTableSequence(false);
 	stopSound(0);
 	stopSound(1);
 
@@ -172,7 +168,7 @@ void Scene3110::runLongBranch() {
 	playSound(1, 0x12, 75, true);
 	runBlackFlashSequence();
 	runCloseupFlashSequence();
-	runMonsterTableFinalSequence();
+	runMonsterTableSequence(true);
 	stopSounds();
 }
 
@@ -216,8 +212,8 @@ void Scene3110::runExteriorLightningSequence() {
 	bool stormActive = false;
 	bool stormFinished = false;
 
-	drawExteriorFrame(wingFrameIndex, bladeFrame);
-	presentFrame();
+	if (!revealExterior())
+		return;
 	while (!stormFinished || tailCounter != 0) {
 		if (_skipRequested || Engine::shouldQuit() || pollEvents())
 			return;
@@ -281,6 +277,7 @@ void Scene3110::runExteriorLightningSequence() {
 
 	stopSound(1);
 	_exteriorStormPalette = _paletteCurrent;
+	clearSceneFramebufferWithCurtain();
 }
 
 void Scene3110::runExteriorStormReturnSequence() {
@@ -295,20 +292,16 @@ void Scene3110::runExteriorStormReturnSequence() {
 	if (_exteriorStormPalette.size() == kPaletteSize)
 		_paletteCurrent = _exteriorStormPalette;
 	const Common::Array<byte> stormReferencePalette = _paletteCurrent;
-	Common::Array<byte> lightningDarkPalette = _paletteCurrent;
 	byte bladeFrame = 0;
 	byte highPaletteStep = 0;
 	byte lowPaletteStep = 0;
 	uint counter = 0;
-	uint lightningFlashPhase = 0;
 	uint32 bladeAccumulator = 0;
 	uint32 paletteAccumulator = kScene3110ExteriorPaletteStepMillis;
-	uint32 lightningFlashAccumulator = 0;
 	bool stormActive = true;
-	bool lightningFlashActive = false;
 
-	drawExteriorFrame(0, bladeFrame);
-	presentFrame();
+	if (!revealExterior())
+		return;
 	while (counter < 0x38e) {
 		if (_skipRequested || Engine::shouldQuit() || pollEvents())
 			return;
@@ -339,37 +332,24 @@ void Scene3110::runExteriorStormReturnSequence() {
 			}
 		}
 
-		if (lightningFlashActive) {
-			lightningFlashAccumulator += kScene3110ExteriorCounterMillis;
-			while (lightningFlashAccumulator >= kScene3110ExteriorLightningFlashMillis) {
-				lightningFlashAccumulator -= kScene3110ExteriorLightningFlashMillis;
-				++lightningFlashPhase;
-				if (lightningFlashPhase == 1)
-					_paletteCurrent = lightningDarkPalette;
-				else if (lightningFlashPhase == 2)
-					_paletteCurrent = clearPalette;
-				else {
-					_paletteCurrent = lightningDarkPalette;
-					lightningFlashActive = false;
-					break;
-				}
-			}
-		}
-
-		if (counter == 0x352 || counter == 0x370) {
-			playSound(2, kScene3110SoundCueLightning, 100, false);
-			lightningDarkPalette = _paletteCurrent;
-			_paletteCurrent = clearPalette;
-			lightningFlashPhase = 0;
-			lightningFlashAccumulator = 0;
-			lightningFlashActive = true;
-		}
-
 		drawExteriorFrame(0, bladeFrame);
-		presentFrame();
-		if (delay(kScene3110ExteriorCounterMillis))
-			return;
+		if (counter == 0x352 || counter == 0x370) {
+			if (flashLightningPalette(clearPalette, 2))
+				return;
+		} else {
+			presentFrame();
+			if (delay(kScene3110ExteriorCounterMillis))
+				return;
+		}
 	}
+	clearSceneFramebufferWithCurtain();
+}
+
+bool Scene3110::revealExterior() {
+	drawExteriorFrame(0, 0);
+	memcpy(_savedFramebuffer.data(), _sceneFramebuffer.data(), _sceneFramebuffer.size());
+	_sceneFramebuffer.clear(0);
+	return !revealSavedFramebufferWithCurtain();
 }
 
 void Scene3110::drawExteriorFrame(byte foregroundFrameIndex, byte bladeFrame) {
@@ -636,39 +616,26 @@ void Scene3110::advanceMachineRoomPalette(MachineRoomState &state, uint32 elapse
 	}
 }
 
-void Scene3110::runMonsterTableElectricSequence() {
+void Scene3110::runMonsterTableSequence(bool lowering) {
+	// The arcs keep running during the 1.2 second pauses at both ends of the lift.
 	const SpriteTrack tracks[] = {
-		{6, 0x20, nullptr, 0x20, 30, true},
+		{lowering ? 9U : 6U, 0x20, nullptr, 0x20, 11, true},
 		{7, 10, nullptr, 10, 0, false},
 		{8, 10, nullptr, 10, 0, false}
 	};
-	AnimationFrameRange range(0, 85, kScene3110DefaultFrameMillis);
-	range.loopingSoundAt(30, 0x15, 75, 2)
-		.soundAt(68, 0x1e, 100, 2);
-	if (prepareScene(4, 5, kPaletteSize, tracks, ARRAYSIZE(tracks)))
-		runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks));
-}
-
-void Scene3110::runMonsterTableFinalSequence() {
-	const SpriteTrack tracks[] = {
-		{9, 0x20, nullptr, 0x20, 0, true},
-		{7, 10, nullptr, 10, 0, false},
-		{8, 10, nullptr, 10, 0, false}
-	};
-	AnimationFrameRange range(0, 89, kScene3110DefaultFrameMillis);
-	range.loopingSoundAt(0, 0x15, 75, 2);
-	if (prepareScene(4, 5, kPaletteSize, tracks, ARRAYSIZE(tracks)))
-		runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks));
+	AnimationFrameRange range(0, 54, 100);
+	range.loopingSoundAt(lowering ? 0 : 12, 0x15, 75, 2)
+		.soundAt(43, 0x1e, 100, 2);
+	if (prepareScene(4, 5, kPaletteSize, tracks, ARRAYSIZE(tracks)) &&
+			runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks)))
+		clearSceneFramebufferWithCurtain();
 	stopSound(2);
 }
 
 void Scene3110::runBlackFlashSequence() {
 	const SpriteTrack tracks[] = {
-		{26, 4, kScene3110BlackFlashFrameMap, ARRAYSIZE(kScene3110BlackFlashFrameMap), 30, false}
+		{26, 4, kScene3110BlackFlashFrameMap, ARRAYSIZE(kScene3110BlackFlashFrameMap), 0, false}
 	};
-	AnimationFrameRange range(0, 109, kScene3110DefaultFrameMillis);
-	range.soundAt(30, kScene3110SoundCueLightning, 100, 2)
-		.soundAt(80, kScene3110SoundCueLightning, 100, 2);
 	if (!_resources.loadFixedChunk("scene 3110 palette", 25,
 			_paletteCurrent, kPaletteSize))
 		return;
@@ -677,29 +644,77 @@ void Scene3110::runBlackFlashSequence() {
 		return;
 
 	_baseFramebuffer.clear(0);
-	_sceneFramebuffer.clear(0);
-	runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks));
+	drawSpriteSequenceFrame(0, tracks, ARRAYSIZE(tracks));
+	presentFrame();
+	if (delay(1200))
+		return;
+
+	// The two strikes start on ticks 30 and 80 of the 40 ms scene clock.
+	// Only the skeleton animation runs on the faster 10 ms timer.
+	AnimationFrameRange range(0, ARRAYSIZE(kScene3110BlackFlashFrameMap) - 1, 10);
+	range.soundAt(0, kScene3110SoundCueLightning, 100, 2);
+	for (uint strike = 0; strike < 2; ++strike) {
+		const uint32 start = g_system->getMillis();
+		if (!runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks)))
+			return;
+		const uint32 elapsed = g_system->getMillis() - start;
+		const uint32 duration = strike == 0 ? 2000 : 1200;
+		if (elapsed < duration && delay(duration - elapsed))
+			return;
+	}
 }
 
 void Scene3110::runCloseupFlashSequence() {
 	const SpriteTrack tracks[] = {
-		{29, 3, kScene3110CloseupFrameMap, ARRAYSIZE(kScene3110CloseupFrameMap), 0, false}
+		{29, 3, nullptr, 1, 0, true}
 	};
-	AnimationFrameRange range(0, 79, kScene3110DefaultFrameMillis);
-	range.soundAt(30, kScene3110SoundCueLightning, 100, 2)
-		.soundAt(50, kScene3110SoundCueLightning, 100, 2);
-	if (prepareScene(27, 28, kPaletteSize, tracks, ARRAYSIZE(tracks)))
-		runSpriteSequence(range, 0, tracks, ARRAYSIZE(tracks));
+	if (!prepareScene(27, 28, kPaletteSize, tracks, ARRAYSIZE(tracks)))
+		return;
+
+	// The reflection stays still. Lightning alternates the original palette
+	// with a copy darkened by ten levels per component.
+	const Common::Array<byte> brightPalette = _paletteCurrent;
+	for (uint i = 1; i < _paletteCurrent.size(); ++i)
+		_paletteCurrent[i] = MAX<int>(0, _paletteCurrent[i] - 10);
+	drawSpriteSequenceFrame(0, tracks, ARRAYSIZE(tracks));
+	presentFrame();
+	if (delay(1200))
+		return;
+
+	for (uint strike = 0; strike < 2; ++strike) {
+		const uint32 start = g_system->getMillis();
+		if (flashLightningPalette(brightPalette, 5))
+			return;
+		const uint32 elapsed = g_system->getMillis() - start;
+		const uint32 duration = strike == 0 ? 800 : 1200;
+		if (elapsed < duration && delay(duration - elapsed))
+			return;
+	}
 }
 
-void Scene3110::runSpriteSequence(const AnimationFrameRange &range,
+bool Scene3110::flashLightningPalette(const Common::Array<byte> &brightPalette, uint flashes) {
+	// The original counts message loop iterations. The Windows capture shows
+	// approximately 25 ms per palette change.
+	const Common::Array<byte> darkPalette = _paletteCurrent;
+	playSound(2, kScene3110SoundCueLightning, 100, false);
+	for (uint phase = 0; phase < flashes * 2; ++phase) {
+		_paletteCurrent = (phase & 1) ? darkPalette : brightPalette;
+		presentFrame();
+		if (phase + 1 < flashes * 2 && delay(kScene3110LightningPhaseMillis))
+			return true;
+	}
+	return false;
+}
+
+bool Scene3110::runSpriteSequence(const AnimationFrameRange &range,
 		uint16 viewportX, const SpriteTrack *tracks, uint trackCount) {
 	_spriteSequenceTracks = tracks;
 	_spriteSequenceTrackCount = trackCount;
 	_spriteSequenceViewportX = viewportX;
-	_animationPlayer.playAndPresent(_spriteSequenceTick, range);
+	const bool completed = _animationPlayer.playAndPresent(_spriteSequenceTick, range);
 	_spriteSequenceTracks = nullptr;
 	_spriteSequenceTrackCount = 0;
+	return completed;
 }
 
 void Scene3110::drawSpriteSequenceFrame(uint tick, const SpriteTrack *tracks, uint trackCount) {

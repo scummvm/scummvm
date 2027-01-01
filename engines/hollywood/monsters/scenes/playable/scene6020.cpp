@@ -370,8 +370,7 @@ void Scene6020::resetTaffyLayer() {
 		!_vm->gameState().scene6020TaffyLeft);
 	_taffyAnimationState = 0;
 	_taffyHoldCounter = 0;
-	_taffyDeskMagnifierHidden = !_vm->gameState().scene6020TaffyLeft ||
-		hasInventoryItem(kScene6020MagnifierInventoryItem);
+	_taffyDeskMagnifierHidden = !_vm->gameState().scene6020TaffyLeft;
 	_taffyDepartureAnimationActive = false;
 	_taffyDepartureFrameVisible = false;
 	_sceneLayers.resetLayer(kScene6020PhoneLayer, 0);
@@ -491,14 +490,14 @@ void Scene6020::setTaffyDeskMagnifierHidden(bool hidden) {
 }
 
 void Scene6020::applyTaffyDeskMagnifierPatch() {
-	const bool itemTaken = hasInventoryItem(kScene6020MagnifierInventoryItem);
-	const bool hidden = itemTaken || _taffyDeskMagnifierHidden;
+	// Taffy puts a magnifier down during the handoff even if Ron already has one.
+	const bool hidden = _taffyDeskMagnifierHidden && !_vm->gameState().scene6020TaffyLeft;
 	const uint chunkIndex = hidden ? kScene6020DeskMagnifierHiddenChunk : kScene6020DeskMagnifierVisibleChunk;
 	if (_sceneChunkTable.isValidChunk(chunkIndex))
 		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[chunkIndex], _baseFramebuffer);
 
 	replaceColorMapItemFromOriginal(kScene6020DeskMagnifierHotspotItem,
-		hidden ? 0 : kScene6020DeskMagnifierHotspotItem);
+		hidden || hasInventoryItem(kScene6020MagnifierInventoryItem) ? 0 : kScene6020DeskMagnifierHotspotItem);
 }
 
 void Scene6020::applyTaffyLeftSceneStatePatch() {
@@ -781,7 +780,7 @@ void Scene6020::runUseItem64Overlay() {
 	clearTaffyDepartureFrame();
 	_sceneLayers.setLayerVisible(kScene6020TaffyLayer, false);
 	_taffyAnimationState = 0;
-	_taffyDeskMagnifierHidden = hasInventoryItem(kScene6020MagnifierInventoryItem);
+	_taffyDeskMagnifierHidden = false;
 	applySceneStateToHotspotsAndPatches(1);
 	drawPlayableComposite();
 	presentFrame();
@@ -1031,9 +1030,8 @@ void Scene6020::runExitToScene6030() {
 	walkActiveActorTo(0x0d3, 0x17b, 5, 0, false);
 	BlockingSequence(*this)
 		.actorReplacement(ActionOverlaySpec(8, kScene6020Chunk8DescriptorCount,
-			kScene6020SmallObjectFrameMap, ARRAYSIZE(kScene6020SmallObjectFrameMap),
-			kScene6020FrameMillis)
-			.soundAt(ARRAYSIZE(kScene6020SmallObjectFrameMap) - 1, 3))
+			kScene6020FrameMillis).endAt(5).noFinalFrameDelay())
+		.sound(3)
 		.commit(_vm->gameState().mainFlowStateId, kScene6030EntryState);
 }
 

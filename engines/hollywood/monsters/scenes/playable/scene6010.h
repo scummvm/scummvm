@@ -38,6 +38,7 @@ private:
 		int activeWorldY, byte actorDrawOrderMode) override;
 	void runCustomEntrySequence() override;
 	void prepareCustomGameplayLoop() override;
+	bool shouldDrawSecondaryActorInPlayableComposite() const override;
 	bool shouldAnimatePrimarySpeechLine() const override;
 	bool dispatchCustomSceneAction(uint16 handlerId) override;
 	bool customizeRouteSegment(byte currentRegion, byte nextRegion, const ActorPathBuildState &state,

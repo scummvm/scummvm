@@ -37,9 +37,9 @@ const uint kScene6050ActorPaletteTableEntry = 0x00cc;
 const uint kScene6050Resource003RowsOffsetIndex = 0x0000;
 const uint32 kScene6050SpeechCueDescriptorTableOffset = 0x1135;
 const uint32 kScene6050GuardFrameMillis = 125;
-const uint32 kScene6050GuardSpeechFrameMillis = 75;
-const uint32 kScene6050ScriptFrameMillis = 40;
-const uint32 kScene6050SecondaryScriptFrameMillis = 60;
+const uint32 kScene6050GuardSpeechFrameMillis = 60;
+const uint32 kScene6050ScriptFrameMillis = 75;
+const uint32 kScene6050SecondaryScriptFrameMillis = 40;
 const uint kScene6050GuardDescriptorCount = 0x16;
 const uint kScene6050DoorSequenceDescriptorCount = 0x0b;
 const uint kScene6050InteriorUnlockDescriptorCount = 0x0d;
@@ -451,7 +451,7 @@ bool Scene6050::runGuardFrameTransition(byte firstFrame, byte lastFrame, byte fi
 	const bool previousManual = _guardManualSequenceActive;
 	_guardManualSequenceActive = true;
 	const bool completed = playAndPresentAnimationFrames(kScene6050GuardLayer,
-		AnimationFrameRange(firstFrame, lastFrame, kScene6050GuardFrameMillis)
+		AnimationFrameRange(firstFrame, lastFrame, kScene6050GuardSpeechFrameMillis)
 			.unskippable().noFinalFrameDelay());
 	if (completed)
 		_sceneLayers.setLayerFrame(kScene6050GuardLayer, finalFrame);

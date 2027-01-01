@@ -505,9 +505,7 @@ void Scene2020::runPrincessExitCutscene() {
 	princessLayer().visible = false;
 	_soundBank0.playSample(0x10, 100);
 
-	copyBaseFramebufferToSceneFramebuffer();
-	drawResourceSpriteLayer(poolLayer());
-	drawResourceSpriteLayer(tigerLayer());
+	// The transformation is a delta against the last seated pose.
 	drawClipFrameDelta(13, kScene2020PrincessDepartureFrameCount, 0);
 	presentFrame();
 	for (byte frame = 1; frame < kScene2020PrincessDepartureFrameCount; ++frame) {

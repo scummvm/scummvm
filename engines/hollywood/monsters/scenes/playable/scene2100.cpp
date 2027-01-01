@@ -98,12 +98,6 @@ const byte kScene2100TransitionFrameMap[] = {
 	44, 45, 46
 };
 
-const byte kScene2100SpecialIntroFrameMap[] = {
-	19, 0, 1, 2, 3, 4, 5, 6, 7, 8,
-	9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-	19, 20, 21
-};
-
 const byte kScene2100SpecialSpeechShortFrameMap[] = {
 	22, 22, 23, 24, 25, 26, 27, 28, 29
 };
@@ -859,18 +853,17 @@ void Scene2100::beginMummyDialogueSecondarySpeechLine(uint16 rowIndex, byte fram
 
 void Scene2100::runTreasureIntroductionSequence() {
 	_mummyIdleEnabled = false;
+	startConcurrentActorPath(0x277, 0x168, 2, 0, kScene2100ActorPathFrameMillis);
+	// The Mummy remains seated until the first animation tick.
+	if (waitSceneMillis(kScene2100ForegroundFrameMillis, false))
+		return;
 	_sceneLayers.setLayerVisible(kMummyLayer, false);
 	_sceneLayers.setLayerResource(kFrontLayer, kScene2100SpecialSpeechChunk,
-		kScene2100SpecialSpeechDescriptorCount,
-		kScene2100SpecialIntroFrameMap,
-		ARRAYSIZE(kScene2100SpecialIntroFrameMap));
+		kScene2100SpecialSpeechDescriptorCount, nullptr, 0);
 	_sceneLayers.setLayerVisible(kFrontLayer, true);
-	startConcurrentActorPath(0x277, 0x168, 2, 0, kScene2100ActorPathFrameMillis);
 	BlockingSequence sequence(*this);
 	sequence.presentedLayerTransition(kFrontLayer,
-		AnimationTransition(0, ARRAYSIZE(kScene2100SpecialIntroFrameMap) - 1,
-			ARRAYSIZE(kScene2100SpecialIntroFrameMap) - 1,
-			kScene2100ForegroundFrameMillis).unskippable());
+		AnimationTransition(0, 21, 21, kScene2100ForegroundFrameMillis).unskippable());
 	if (!sequence.completed())
 		return;
 	finishConcurrentActorPath();

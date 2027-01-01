@@ -115,6 +115,14 @@ void Scene4100::initializeCustomPreviewState() {
 	_activeActorDrawOrderMode = paletteRegionAt(_activeActorWorldX, _activeActorWorldY);
 }
 
+void Scene4100::prepareCustomComposite(bool drawActors, byte activeFacing, int activeWorldX,
+		int activeWorldY, byte actorDrawOrderMode) {
+	// The balcony rail only covers Ron on the stairs and the far side of the gallery.
+	const bool behindRail = (actorDrawOrderMode >= 3 && actorDrawOrderMode <= 6) || actorDrawOrderMode == 20;
+	if (_drawActorDepthYThresholds.size() > 1)
+		_drawActorDepthYThresholds[1] = behindRail ? kScene4100MaximumWalkY : 0;
+}
+
 void Scene4100::runCustomEntrySequence() {
 	applyD10PaletteDimming();
 	resetPaletteCycle();
@@ -315,6 +323,7 @@ AmbientAudioProfile Scene4100::ambientAudioProfile() const {
 
 bool Scene4100::revealEntryPose(int x, int y, byte facing) {
 	setActiveActorPose(x, y, facing);
+	centerViewportOnActor(x);
 	drawPlayableComposite();
 	return !fadePaletteFromBlack();
 }
@@ -410,7 +419,8 @@ void Scene4100::runFirstDoorAction() {
 }
 
 void Scene4100::runDoorTransition(uint chunkIndex, uint descriptorCount, uint16 targetState) {
-	runActorReplacement(ActionOverlaySpec(chunkIndex, descriptorCount, kScene4100FrameMillis));
+	runActorReplacement(ActionOverlaySpec(chunkIndex, descriptorCount, kScene4100FrameMillis)
+		.noFinalFrameDelay());
 	_soundBank0.playSample(3, 100);
 	_vm->gameState().mainFlowStateId = targetState;
 }

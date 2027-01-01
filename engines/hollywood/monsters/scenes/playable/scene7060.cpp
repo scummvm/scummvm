@@ -355,12 +355,8 @@ void Scene7060::applyChunk6KeyTakenFrameMap() {
 	if (_chunk6FrameMap.size() <= 70)
 		return;
 
-	// Taking the key mutates the shared frame map. Reapply those changes on
-	// scene reload when Sue already carries it.
-	_chunk6FrameMap[33] = _chunk6FrameMap[58];
-	_chunk6FrameMap[37] = _chunk6FrameMap[62];
-	_chunk6FrameMap[41] = _chunk6FrameMap[66];
-	_chunk6FrameMap[45] = _chunk6FrameMap[70];
+	// Frames 58-70 are the entire reach animation without the key.
+	memcpy(_chunk6FrameMap.data() + 33, _chunk6FrameMap.data() + 58, 13);
 }
 
 void Scene7060::rebuildWalkableMask() {
@@ -620,7 +616,7 @@ void Scene7060::handleChunk7PickupItem11() {
 	BlockingSequence sequence(*this);
 	sequence.actorReplacement(ActionOverlaySpec(7, kScene7060Chunk7DescriptorCount,
 		kScene7060Chunk7PickupItem11FrameMap, ARRAYSIZE(kScene7060Chunk7PickupItem11FrameMap), kScene7060OverlayFrameMillis)
-		.hookAt(4, kScene7060PickupItem11Hook));
+		.hookAt(5, kScene7060PickupItem11Hook));
 	addInventoryItem(0x11);
 	applyChunk6KeyTakenFrameMap();
 	sequence.sound(1);

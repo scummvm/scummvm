@@ -535,8 +535,6 @@ void Scene1030::runFirstEntryConversation() {
 	_sceneLayers.setLayerVisible(kScene1030RightEntryActorLayer, false);
 	// The concurrent walk can still draw the entry actors with their own palette.
 	restoreNormalPalette();
-	_sceneLayers.setLayerFrame(kScene1030LargeForegroundLayer, 0x1c);
-	_largeForegroundMode = 1;
 	state.scene1030EntryConversationSeen = true;
 	drawPlayableComposite();
 	presentFrame();

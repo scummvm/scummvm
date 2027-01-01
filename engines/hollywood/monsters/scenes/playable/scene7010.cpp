@@ -571,6 +571,8 @@ void Scene7010::handleActionSlot03DialogueSequence() {
 	if (!runHannoverInterception())
 		return;
 
+	// The scripted stop beside the lamp lies outside the walk mask.
+	_activeActorDrawOrderMode = 1;
 	if (_sceneStateFlags[4] == 1) {
 		beginHannoverPrimarySpeechLine(0, 0);
 		beginSecondarySpeechLine(0x62, 0);
@@ -624,8 +626,9 @@ void Scene7010::handleActionSlot03DialogueSequence() {
 	}
 
 	runChunk11ReturnFrames();
-	walkActiveActorTo(0x17b, 0x1b2, 0xff, 0);
-	setChunk11Visible(false);
+	runHannoverDeparture();
+	if (animationPlaybackShouldStop())
+		return;
 	if (_sceneStateFlags[4] == 1)
 		_sceneStateFlags[4] = 2;
 	else
@@ -667,6 +670,25 @@ bool Scene7010::runHannoverInterception() {
 	}
 	finishConcurrentActorPath(true);
 	return !animationPlaybackShouldStop();
+}
+
+void Scene7010::runHannoverDeparture() {
+	startConcurrentActorPath(0x17b, 0x1b2, 0xff, 0, kScene7010ActorPathFrameMillis, true);
+	// Otto waits for Sue to pass the streetlight before retreating into the bushes.
+	while (concurrentActorPathActive() && _activeActorWorldX >= 0x1a4) {
+		if (waitSceneMillis(10)) {
+			cancelConcurrentActorPath();
+			if (!animationPlaybackShouldStop()) {
+				consumeStepAdvanceRequest();
+				setActiveActorPose(0x17b, 0x1b2, 4, 0);
+			}
+			setChunk11Visible(false);
+			return;
+		}
+	}
+	runChunk11FrameRange(0x1e, 0x2c);
+	setChunk11Visible(false);
+	finishConcurrentActorPath(true);
 }
 
 void Scene7010::handleActionSlot04Item06Speech() {

@@ -63,6 +63,7 @@ private:
 	void handleActionSlot02SecondarySpeech();
 	void handleActionSlot03DialogueSequence();
 	bool runHannoverInterception();
+	void runHannoverDeparture();
 	void handleActionSlot04Item06Speech();
 	void handleActionSlot06DoghouseSequence();
 	void handleActionSlot07DialogueAndReturn();

@@ -79,14 +79,15 @@ private:
 	void runShortBranch();
 	void runExteriorLightningSequence();
 	void runExteriorStormReturnSequence();
+	bool revealExterior();
 	void drawExteriorFrame(byte foregroundFrameIndex, byte bladeFrame);
 	void darkenExteriorPaletteRange(const Common::Array<byte> &referencePalette,
 		uint firstColor, uint lastColor, byte threshold, bool snapLowComponentsToBlack);
 	void runMachineRoomSequence();
-	void runMonsterTableElectricSequence();
-	void runMonsterTableFinalSequence();
+	void runMonsterTableSequence(bool lowering);
 	void runBlackFlashSequence();
 	void runCloseupFlashSequence();
+	bool flashLightningPalette(const Common::Array<byte> &brightPalette, uint flashes);
 	void initializeMachineRoomState(MachineRoomState &state) const;
 	void composeMachineRoomFrame(const MachineRoomState &state, bool finalPhase);
 	void restoreOriginalSpriteFrameBackground(const Common::Array<byte> &resource, uint descriptorCount,
@@ -101,7 +102,7 @@ private:
 	void advanceLeftElectricalArc(MachineRoomState &state);
 	void advanceRightElectricalArc(MachineRoomState &state);
 	void advanceMachineRoomPalette(MachineRoomState &state, uint32 elapsedMillis);
-	void runSpriteSequence(const AnimationFrameRange &range, uint16 viewportX,
+	bool runSpriteSequence(const AnimationFrameRange &range, uint16 viewportX,
 		const SpriteTrack *tracks, uint trackCount);
 	void drawSpriteSequenceFrame(uint tick, const SpriteTrack *tracks, uint trackCount);
 	uint frameForTrack(const SpriteTrack &track, uint tick) const;

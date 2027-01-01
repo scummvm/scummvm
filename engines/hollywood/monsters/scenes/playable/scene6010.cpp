@@ -153,6 +153,10 @@ bool Scene6010::shouldAnimatePrimarySpeechLine() const {
 	return false;
 }
 
+bool Scene6010::shouldDrawSecondaryActorInPlayableComposite() const {
+	return !_hideActiveActor && PlayableScene::shouldDrawSecondaryActorInPlayableComposite();
+}
+
 bool Scene6010::dispatchCustomSceneAction(uint16 handlerId) {
 	GameplayState &state = _vm->gameState();
 	switch (handlerId) {
@@ -170,9 +174,14 @@ bool Scene6010::dispatchCustomSceneAction(uint16 handlerId) {
 			beginSecondarySpeechLine(1, 6);
 			return true;
 		}
+		// Ron speaks from inside the stage until the guard sends him back out.
+		_hideActiveActor = true;
+		drawPlayableComposite();
+		presentFrame();
 		if (state.scene6010DoorActionState == 0) {
 			beginPrimarySpeechLine(1, 0, 0x3b6, 0x096, 0x3f, 0x20, 0);
 			beginSecondarySpeechLine(1, 1);
+			_hideActiveActor = false;
 			walkActiveActorTo(0x2e2, 0x1ba, 0xff, 0, false);
 			walkActiveActorTo(0x2e2, 0x1ba, 1, 0, false);
 			beginSecondarySpeechLine(1, 2);
@@ -180,6 +189,7 @@ bool Scene6010::dispatchCustomSceneAction(uint16 handlerId) {
 			return true;
 		}
 		beginPrimarySpeechLine(1, 3, 0x3b6, 0x096, 0x3f, 0x20, 0);
+		_hideActiveActor = false;
 		walkActiveActorTo(0x2e2, 0x1ba, 0xff, 0, false);
 		walkActiveActorTo(0x2e2, 0x1ba, 1, 0, false);
 		beginPrimarySpeechLine(1, 4, 0x3b6, 0x096, 0x3f, 0x20, 0);

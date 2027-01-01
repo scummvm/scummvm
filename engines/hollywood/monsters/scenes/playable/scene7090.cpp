@@ -277,7 +277,7 @@ void Scene7090::handleGatedAction() {
 		.commit(state.movedBedroomArmor, true)
 		.commit(state.hannoverCourtyardDialogueState, (byte)2)
 		.framebufferPatch(1)
-		.actorPath(SceneActorPose(kScene7090GatedActionReturnX,
+		.actorPose(SceneActorPose(kScene7090GatedActionReturnX,
 			kScene7090GatedActionReturnY, kScene7090GatedActionTargetFacing))
 		.secondarySpeech(10, 2);
 }

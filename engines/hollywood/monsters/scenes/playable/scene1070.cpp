@@ -257,6 +257,23 @@ bool Scene1070::dispatchCustomSceneAction(uint16 handlerId) {
 	}
 }
 
+// The pantry stairs use a fixed facing in each direction, regardless of the path slope.
+bool Scene1070::customizeRouteSegment(byte currentRegion, byte nextRegion, const ActorPathBuildState &state,
+		const ScenePoint &boundary, int &requestedFacing, bool &restoredStepDeltas) {
+	if (currentRegion != 5 || nextRegion != 4)
+		return false;
+	requestedFacing = 4;
+	return true;
+}
+
+bool Scene1070::customizeRouteFinal(byte currentRegion, byte targetRegion, const ActorPathBuildState &state,
+		int targetX, int targetY, int &requestedFacing, bool &restoredStepDeltas) {
+	if (targetRegion != 5)
+		return false;
+	requestedFacing = 1;
+	return true;
+}
+
 bool Scene1070::applyCustomSceneStateToHotspotsAndPatches(byte selector) {
 	(void)selector;
 	if (_paletteMaskOriginal.empty())
