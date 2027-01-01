@@ -230,13 +230,13 @@ GlkOptionsWidget::GlkOptionsWidget(GuiObject *boss, const Common::String &name, 
 	_gcolorPopUps[0]->appendEntry(_("<custom>"), 6);
 
 	COLOR_EDIT("GlkOptionsDialog.W", _manualWColorHexInput, _wcolorPopUps[0], _("Window:"), _("Color of the window (background)"), kWHexChangedCmd, kWColorChangedCmd);
-	_wcolorPopUps[0]->appendEntry(_("<default>"), 7);
+	_wcolorPopUps[0]->appendEntry(_c("Default", "window color"), 7);
 	for (int c = 0; c <= 5; ++c)
 		_wcolorPopUps[0]->appendEntry(_(GLK_COLORS[c].name), c);
 	_wcolorPopUps[0]->appendEntry(_("<custom>"), 6);
 
 	COLOR_EDIT("GlkOptionsDialog.B", _manualBColorHexInput, _bcolorPopUps[0], _("Border:"), _("Color of the window border"), kBHexChangedCmd, kBColorChangedCmd);
-	_bcolorPopUps[0]->appendEntry(_("<default>"), 7);
+	_bcolorPopUps[0]->appendEntry(_c("Default", "border color"), 7);
 	for (int c = 0; c <= 5; ++c)
 		_bcolorPopUps[0]->appendEntry(_(GLK_COLORS[c].name), c);
 	_bcolorPopUps[0]->appendEntry(_("<custom>"), 6);
@@ -248,13 +248,13 @@ GlkOptionsWidget::GlkOptionsWidget(GuiObject *boss, const Common::String &name, 
 	NEW_LABEL_EDIT("GlkOptionsDialog.wbordery", _("Vertical:"), _wbordery, "GlkOptionsDialog.wbordervertical", _("Vertical border size"));
 
 	COLOR_EDIT("GlkOptionsDialog.C", _manualCColorHexInput, _ccolorPopUps[0], _("Caret:"), _("Color of the cursor"), kCHexChangedCmd, kCColorChangedCmd);
-	_ccolorPopUps[0]->appendEntry(_("<default>"), 7);
+	_ccolorPopUps[0]->appendEntry(_c("Default", "caret color"), 7);
 	for (int c = 0; c <= 5; ++c)
 		_ccolorPopUps[0]->appendEntry(_(GLK_COLORS[c].name), c);
 	_ccolorPopUps[0]->appendEntry(_("<custom>"), 6);
 
 	COLOR_EDIT("GlkOptionsDialog.L", _manualLColorHexInput, _lcolorPopUps[0], _("Link:"), _("Color for URLs if they appear in-game"), kLHexChangedCmd, kLColorChangedCmd);
-	_lcolorPopUps[0]->appendEntry(_("<default>"), 7);
+	_lcolorPopUps[0]->appendEntry(_c("Default", "link color"), 7);
 	for (int c = 0; c <= 5; ++c)
 		_lcolorPopUps[0]->appendEntry(_(GLK_COLORS[c].name), c);
 	_lcolorPopUps[0]->appendEntry(_("<custom>"), 6);
@@ -263,7 +263,7 @@ GlkOptionsWidget::GlkOptionsWidget(GuiObject *boss, const Common::String &name, 
 		// I18N: "More..." is a prompt in text windows, which appears when the text exceeds the window size
 		_("More:"),
 		_("Color for the \"More...\" markers in the text"), kMHexChangedCmd, kMColorChangedCmd);
-	_mcolorPopUps[0]->appendEntry(_("<default>"), 7);
+	_mcolorPopUps[0]->appendEntry(_c("Default", "more color"), 7);
 	for (int c = 0; c <= 5; ++c)
 		_mcolorPopUps[0]->appendEntry(_(GLK_COLORS[c].name), c);
 	_mcolorPopUps[0]->appendEntry(_("<custom>"), 6);

@@ -1612,7 +1612,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 		_gfxPopUpDesc->setFontColor(ThemeEngine::FontColor::kFontColorOverride);
 	_gfxPopUp = new PopUpWidget(boss, prefix + "grModePopup");
 
-	_gfxPopUp->appendEntry(_("<default>"));
+	_gfxPopUp->appendEntry(_c("Default", "graphics mode"));
 	_gfxPopUp->appendEntry(Common::U32String());
 	while (gm->name) {
 		_gfxPopUp->appendEntry(_c(gm->description, context), gm->id);
@@ -1626,7 +1626,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 	if (ConfMan.isKeyTemporary("render_mode"))
 		_renderModePopUpDesc->setFontColor(ThemeEngine::FontColor::kFontColorOverride);
 	_renderModePopUp = new PopUpWidget(boss, prefix + "grRenderPopup", _("Special dithering modes supported by some games"));
-	_renderModePopUp->appendEntry(_("<default>"), Common::kRenderDefault);
+	_renderModePopUp->appendEntry(_c("Default", "render mode"), Common::kRenderDefault);
 	_renderModePopUp->appendEntry(Common::U32String());
 	const Common::RenderModeDescription *rm = Common::g_renderModes;
 	for (; rm->code; ++rm) {
@@ -1643,7 +1643,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 			_stretchPopUpDesc->setFontColor(ThemeEngine::FontColor::kFontColorOverride);
 		_stretchPopUp = new PopUpWidget(boss, prefix + "grStretchModePopup");
 
-		_stretchPopUp->appendEntry(_("<default>"));
+		_stretchPopUp->appendEntry(_c("Default", "stretch mode"));
 		_stretchPopUp->appendEntry(Common::U32String());
 		while (sm->name) {
 			_stretchPopUp->appendEntry(_c(sm->description, context), sm->id);
@@ -1657,7 +1657,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 		_scalerPopUpDesc = new StaticTextWidget(boss, prefix + "grScalerPopupDesc", _("Scaler:"));
 		_scalerPopUp = new PopUpWidget(boss, prefix + "grScalerPopup", Common::U32String(), kScalerPopUpCmd);
 
-		_scalerPopUp->appendEntry(_("<default>"));
+		_scalerPopUp->appendEntry(_c("Default", "scaler"));
 		_scalerPopUp->appendEntry(Common::U32String());
 		for (uint scalerIndex = 0; scalerIndex < scalerPlugins.size(); scalerIndex++) {
 			_scalerPopUp->appendEntry(_c(scalerPlugins[scalerIndex]->get<ScalerPluginObject>().getPrettyName(), context), scalerIndex);
@@ -1674,7 +1674,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 			_rotationModePopUpDesc->setFontColor(ThemeEngine::FontColor::kFontColorOverride);
 		_rotationModePopUp = new PopUpWidget(boss, prefix + "grRotationModePopup");
 
-		_rotationModePopUp->appendEntry(_("<default>"));
+		_rotationModePopUp->appendEntry(_c("Default", "rotation mode"));
 		_rotationModePopUp->appendEntry(Common::U32String());
 		while (rotm->description) {
 			_rotationModePopUp->appendEntry(_c(rotm->description, context), rotm->id);
@@ -1712,7 +1712,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 			_rendererTypePopUpDesc = new StaticTextWidget(boss, prefix + "grRendererTypePopupDesc", _c("Game 3D Renderer:", "lowres"));
 
 		_rendererTypePopUp = new PopUpWidget(boss, prefix + "grRendererTypePopup");
-		_rendererTypePopUp->appendEntry(_("<default>"), Graphics::kRendererTypeDefault);
+		_rendererTypePopUp->appendEntry(_c("Default", "3D renderer"), Graphics::kRendererTypeDefault);
 		_rendererTypePopUp->appendEntry("");
 		for (Common::Array<Graphics::RendererTypeDescription>::iterator it = rt.begin();
 		        it != rt.end(); ++it) {
@@ -1728,7 +1728,7 @@ void OptionsDialog::addGraphicControls(GuiObject *boss, const Common::String &pr
 	if (!levels.empty()) {
 		_antiAliasPopUpDesc = new StaticTextWidget(boss, prefix + "grAntiAliasPopupDesc", _("3D Anti-aliasing:"));
 		_antiAliasPopUp = new PopUpWidget(boss, prefix + "grAntiAliasPopup");
-		_antiAliasPopUp->appendEntry(_("<default>"), uint32(-1));
+		_antiAliasPopUp->appendEntry(_c("Default", "anti-aliasing"), uint32(-1));
 		_antiAliasPopUp->appendEntry("");
 		_antiAliasPopUp->appendEntry(_("Disabled"), 0);
 		for (uint i = 0; i < levels.size(); i++) {
@@ -2143,7 +2143,7 @@ void OptionsDialog::updateScaleFactors(uint32 tag) {
 		}
 	} else {
 		_scaleFactorPopUp->clearEntries();
-		_scaleFactorPopUp->appendEntry(_("<default>"));
+		_scaleFactorPopUp->appendEntry(_c("Default", "scale factor"));
 		_scaleFactorPopUp->setSelected(0);
 	}
 }
@@ -2601,7 +2601,7 @@ void GlobalOptionsDialog::addPathsControls(GuiObject *boss, const Common::String
 	if (logPath.empty())
 		viewButton->setEnabled(false);
 
-	Common::U32String browserPath = _("<default>");
+	Common::U32String browserPath = _c("Default", "path");
 	if (ConfMan.hasKey("browser_lastpath"))
 		browserPath = ConfMan.getPath("browser_lastpath").toString(Common::Path::kNativeSeparator);
 
@@ -2682,7 +2682,7 @@ void GlobalOptionsDialog::addGUIControls(GuiObject *boss, const Common::String &
 	_guiLanguagePopUpDesc = new StaticTextWidget(boss, prefix + "GuiLanguagePopupDesc", _("GUI language:"), _("Language of ScummVM GUI"));
 	_guiLanguagePopUp = new PopUpWidget(boss, prefix + "GuiLanguagePopup");
 #ifdef USE_DETECTLANG
-	_guiLanguagePopUp->appendEntry(_("<default>"), Common::kTranslationAutodetectId);
+	_guiLanguagePopUp->appendEntry(_c("Default", "GUI language"), Common::kTranslationAutodetectId);
 #endif // USE_DETECTLANG
 	_guiLanguagePopUp->appendEntry("English", Common::kTranslationBuiltinId);
 	_guiLanguagePopUp->appendEntry("", 0);
@@ -2896,7 +2896,7 @@ void GlobalOptionsDialog::addAccessibilityControls(GuiObject *boss, const Common
 	if (voices.empty())
 		_ttsVoiceSelectionPopUp->appendEntry(_("None"), 0);
 	else {
-		_ttsVoiceSelectionPopUp->appendEntry(_("<default>"));
+		_ttsVoiceSelectionPopUp->appendEntry(_c("Default", "TTS voice"));
 		for(unsigned i = 0; i < voices.size(); i++)
 			_ttsVoiceSelectionPopUp->appendEntry(voices[i].getDescription(), i);
 	}
@@ -3401,7 +3401,7 @@ void GlobalOptionsDialog::handleCommand(CommandSender *sender, uint32 cmd, uint3
 	case kBrowserPathClearCmd:
 		ConfMan.removeKey("browser_lastpath", Common::ConfigManager::kApplicationDomain);
 		ConfMan.flushToDisk();
-		_browserPath->setLabel(_("Last browser path: ") + _("<default>"));
+		_browserPath->setLabel(_("Last browser path: ") + _c("Default", "path"));
 
 		break;
 	case kViewLogCmd: {

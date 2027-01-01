@@ -339,7 +339,7 @@ EditGameDialog::EditGameDialog(const Common::String &domain)
 	_hotspotMarkerPopUpDesc = new StaticTextWidget(miscContainer,
 			"GameOptions_Misc_Container.HotspotMarkerPopupDesc", _("Hotspot marker:"));
 	_hotspotMarkerPopUp = new PopUpWidget(miscContainer, "GameOptions_Misc_Container.HotspotMarkerPopup");
-	_hotspotMarkerPopUp->appendEntry(_("<default>"), (uint32)Graphics::kMarkerDefault);
+	_hotspotMarkerPopUp->appendEntry(_c("Default", "hotspot marker"), (uint32)Graphics::kMarkerDefault);
 	_hotspotMarkerPopUp->appendEntry(_("Point"), Graphics::kMarkerPoint);
 	_hotspotMarkerPopUp->appendEntry(_("Square"), Graphics::kMarkerSquare);
 	_hotspotMarkerPopUp->appendEntry(_("Crosshair"), Graphics::kMarkerCrosshair);
@@ -361,7 +361,7 @@ EditGameDialog::EditGameDialog(const Common::String &domain)
 	_hotspotKeyModePopUpDesc = new StaticTextWidget(miscContainer,
 			"GameOptions_Misc_Container.HotspotKeyModePopupDesc", _("Hotspot key mode:"));
 	_hotspotKeyModePopUp = new PopUpWidget(miscContainer, "GameOptions_Misc_Container.HotspotKeyModePopup");
-	_hotspotKeyModePopUp->appendEntry(_("<default>"), (uint32)-1);
+	_hotspotKeyModePopUp->appendEntry(_c("Default", "hotspot key mode"), (uint32)-1);
 	_hotspotKeyModePopUp->appendEntry(_("Hold to show"), kHotspotKeyModeHold);
 	_hotspotKeyModePopUp->appendEntry(_("Toggle"), kHotspotKeyModeToggle);
 	_hotspotKeyModePopUp->setSelectedTag(ConfMan.hasKey("hotspot_key_mode", _domain) ?
@@ -417,7 +417,7 @@ void EditGameDialog::addGameControls(GuiObject *boss, const Common::String &pref
 	if (!_guioptions.contains(GUIO_NOLANG)) {
 		_langPopUpDesc = new StaticTextWidget(boss, prefix + "LangPopupDesc", _("Language:"), _("Language of the game. This will not turn your Spanish game version into English"));
 		_langPopUp = new PopUpWidget(boss, prefix + "LangPopup", _("Language of the game. This will not turn your Spanish game version into English"));
-		_langPopUp->appendEntry(_("<default>"), (uint32)Common::UNK_LANG);
+		_langPopUp->appendEntry(_c("Default", "game language"), (uint32)Common::UNK_LANG);
 		_langPopUp->appendEntry("", (uint32)Common::UNK_LANG);
 		const Common::LanguageDescription *l = Common::g_languages;
 		for (; l->code; ++l) {
@@ -432,7 +432,7 @@ void EditGameDialog::addGameControls(GuiObject *boss, const Common::String &pref
 	else
 		_platformPopUpDesc = new StaticTextWidget(boss, prefix + "PlatformPopupDesc", _c("Platform:", "lowres"), _("Platform the game was originally designed for"));
 	_platformPopUp = new PopUpWidget(boss, prefix + "PlatformPopup", _("Platform the game was originally designed for"));
-	_platformPopUp->appendEntry(_("<default>"));
+	_platformPopUp->appendEntry(_c("Default", "platform"));
 	_platformPopUp->appendEntry("");
 	const Common::PlatformDescription *p = Common::g_platforms;
 	for (; p->code; ++p) {
@@ -525,7 +525,7 @@ void EditGameDialog::open() {
 		_platformPopUp->setSelectedTag((uint32)Common::kPlatformUnknown);
 	}
 
-	// First entry is <default>
+	// First entry is "Default"
 	// Second entry is ""
 	// So from third entry onwards are actual platforms - same logic as for language
 	if (_platformPopUp->numEntries() <= 3) {
