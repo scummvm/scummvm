@@ -498,7 +498,7 @@ void PathWalker_BR::finalizeWalk(State &s) {
 		} else {
 			_vm->_location._followerStartPosition.x = -1000;
 			_vm->_location._followerStartPosition.y = -1000;
-			_vm->_location._followerStartFrame = 0;
+			_vm->_location._followerStartFrame = kCharacterFrame;
 		}
 
 		_vm->scheduleLocationSwitch(z->u._doorLocation.c_str());

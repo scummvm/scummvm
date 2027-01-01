@@ -498,7 +498,8 @@ void Parallaction_br::changeLocation() {
 		if (p.x == -1000) {
 			_char._ani->getFoot(p);
 		}
-		_follower->setF(_location._followerStartFrame);
+		int16 frame = _location._followerStartFrame;
+		_follower->setF(frame == kCharacterFrame ? _char._ani->getF() : frame);
 		_follower->setFoot(p);
 	}
 

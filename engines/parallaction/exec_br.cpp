@@ -115,10 +115,9 @@ void Parallaction_br::clearSubtitles() {
 
 
 DECLARE_COMMAND_OPCODE(location) {
-	// the start frame is kept: the original reuses that of the last door or load
+	// the start frames are kept: the original reuses those of the last door or load
 	_vm->_location._startPosition = ctxt._cmd->_startPos;
 	_vm->_location._followerStartPosition = ctxt._cmd->_startPos2;
-	_vm->_location._followerStartFrame = 0;
 
 	_vm->scheduleLocationSwitch(ctxt._cmd->_string.c_str());
 }
