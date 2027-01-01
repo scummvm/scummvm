@@ -60,7 +60,7 @@ EditTextWidget::EditTextWidget(GuiObject *boss, const Common::String &name, cons
 
 void EditTextWidget::setEditString(const Common::U32String &str) {
 	EditableWidget::setEditString(str);
-	_backupString = str;
+	_backupString = _editString;
 }
 
 void EditTextWidget::reflowLayout() {
