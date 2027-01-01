@@ -119,7 +119,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const bool strap = item == kStrap || item == kOtherStrap;
 	if (item) {
-		if (spot == 5 && item == kFile) {
+		if (spot == 5 && item == kFile) { // File down the stone block.
 			if (flags[kFiledStone]) {
 				vm.say(15, 10);
 				return;
@@ -133,7 +133,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kFiledStone] = 1;
 			vm.animate(7, 30, 47);
 			vm.say(15, 6);
-		} else if ((spot == 5 || spot == 8) && strap) {
+		} else if ((spot == 5 || spot == 8) && strap) { // Attach a strap to the block or its ring.
 			if (!flags[kFiledStone]) {
 				vm.repeatLine(kTriedUnfiledStone, 16, 2);
 				return;
@@ -156,7 +156,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.speak(6010);
 			}
-		} else if (spot == 6 && item == kBollard) {
+		} else if (spot == 6 && item == kBollard) { // Break through the brick wall with the bollard.
 			vm.walkTo(556, 612, 0);
 			vm.say(17, 0);
 			vm.animate(7, 76, 84);
@@ -171,26 +171,26 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.clearChapterState();
 				vm.startChapter2();
 			}
-		} else if ((spot == 5 || spot == 8) && item == kRibbon)
+		} else if ((spot == 5 || spot == 8) && item == kRibbon) // Tie the ribbon to the block or its ring.
 			vm.say(18, 0);
-		else if ((spot == 7 || spot == 9) && (strap || item == kRibbon))
+		else if ((spot == 7 || spot == 9) && (strap || item == kRibbon)) // Tie a strap or ribbon to another ring.
 			vm.repeatLine(kTriedRingStrap, 19, 2);
-		else if (spot == 5 && item == kBollard)
+		else if (spot == 5 && item == kBollard) // Break the block with the bollard.
 			vm.say(25, 0);
-		else if (spot == 5 && (item == kGrinder || item == kLongGrinder))
+		else if (spot == 5 && (item == kGrinder || item == kLongGrinder)) // Cut the block with the saw.
 			vm.say(26, 0);
-		else if (spot == 10 && strap)
+		else if (spot == 10 && strap) // Join the two straps.
 			vm.say(34, 0);
-		else if ((spot == 10 || spot == 11) && item == kRibbon)
+		else if ((spot == 10 || spot == 11) && item == kRibbon) // Tie the ribbon to the strap.
 			vm.say(35, 0);
-		else if (spot == 11 && (item == kGrinder || item == kLongGrinder))
+		else if (spot == 11 && (item == kGrinder || item == kLongGrinder)) // Cut the strap with the saw.
 			vm.say(37, 0);
 		else
 			vm.refuse();
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or return to the adjacent room.
 		if (look)
 			vm.say(2, flags[kAngelFell] ? 2 : vm._random.getRandomBit());
 		else {
@@ -198,7 +198,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kBasement);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or take the urn.
 		vm.walkTo(556, 612, 0);
 		if (look) {
 			vm.say(3, 0);
@@ -210,8 +210,8 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 3:
-	case 4:
+	case 3: // Examine or move the painting.
+	case 4: // Examine, rehang or take the displaced painting.
 		if (look) {
 			if (!flags[kSeenPainting]) {
 				vm.say(5, 0);
@@ -235,7 +235,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.speak(vm._cemeteryCommands.painting == 1 ? 19010 : 24000);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or move the stone block.
 		if (look) {
 			const uint roll = vm._random.getRandomNumber(4);
 			vm.say(9, flags[kFiledStone] && roll >= 2 ? 2 : vm._random.getRandomBit());
@@ -246,7 +246,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(10, vm._random.getRandomNumber(flags[kFiledStone] ? 3 : 2));
 		}
 		break;
-	case 6:
+	case 6: // Inspect or break through the brick wall.
 		if (look) {
 			if (!flags[kExaminedWall])
 				vm.say(11, 0);
@@ -258,9 +258,9 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedBrickWall] = 1;
 		}
 		break;
-	case 7:
-	case 8:
-	case 9:
+	case 7: // Inspect or pull the first metal ring.
+	case 8: // Inspect or pull the ring on the block.
+	case 9: // Inspect or pull the third metal ring.
 		if (look) {
 			vm.say(20, vm._random.getRandomNumber(flags[kAskedBrothers] ? 3 : 2));
 		} else {
@@ -268,7 +268,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedRing] = 1;
 		}
 		break;
-	case 10:
+	case 10: // Inspect or pull the strap.
 		if (look)
 			vm.say(30, 0);
 		else {
@@ -276,7 +276,7 @@ void Scene1060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kPulledStrap] = 1;
 		}
 		break;
-	case 11: {
+	case 11: { // Inspect or release the joined straps.
 		byte &tried = flags[look ? kSeenRigging : kTriedRigging];
 		vm.say(look ? 32 : 33, tried ? vm._random.getRandomBit() : 0);
 		tried = 1;

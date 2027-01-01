@@ -413,7 +413,7 @@ void RunawayScene::turnAround(RunawayEngine &vm, Common::Point) const {
 
 void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 	stopWalk();
-	if (spot == kTurnAround) {
+	if (spot == kTurnAround) { // Turn around to face the other side of the room.
 		_scene->turnAround(*this, position + _camera);
 		return;
 	}
@@ -433,11 +433,12 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 	if (_state.room == kOffice)
 		_officeIdle = 0;
 	if (_bank == 2 && item == kKurganBody && !(_state.room == kOffice && spot == 2) && _state.room != kTelevision) {
+		// Review the checklist for Kurgan's body.
 		inventoryLine(88, _state.flags[kTriedChecklist] ? _random.getRandomNumber(3) : 0);
 		_state.flags[kTriedChecklist] = 1;
 		return;
 	}
-	if (isVentilationFan(_state.room, spot)) {
+	if (isVentilationFan(_state.room, spot)) { // Inspect or operate a ventilation fan.
 		fanAction(verb, item);
 		return;
 	}

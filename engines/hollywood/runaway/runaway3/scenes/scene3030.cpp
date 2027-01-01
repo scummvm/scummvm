@@ -67,7 +67,7 @@ void Scene3030::enter(RunawayEngine &vm, uint) const {
 		numbers.push_back(Choice(93, flags[kCalledGabbo] ? 43 : 40));
 		flags[kCalledGabbo] ^= 1;
 	}
-	numbers.push_back(Choice(92, 53));
+	numbers.push_back(Choice(92, 53)); // Hang up without calling anyone.
 
 	while (vm.running() && numbers.size() > 1) {
 		const int selected = vm.choose(numbers, false, false);
@@ -76,8 +76,8 @@ void Scene3030::enter(RunawayEngine &vm, uint) const {
 		const uint number = numbers[selected].variant;
 		numbers.remove_at(selected);
 		switch (number) {
-		case 0:
-		case 2:
+		case 0: // Redial the last outgoing number.
+		case 2: // Call Judge Whitley's office.
 			if (!flags[kAskedJudge] || !vm._random.getRandomNumber(3)) {
 				if (!flags[kAskedJudge])
 					vm.say(92, 0);
@@ -91,17 +91,17 @@ void Scene3030::enter(RunawayEngine &vm, uint) const {
 			}
 			flags[kAskedJudge] = 1;
 			break;
-		case 10:
-		case 11:
+		case 10: // Return the last incoming call.
+		case 11: // Call Barry.
 			callBarry(vm);
 			break;
-		case 20:
+		case 20: // Call Bennett.
 			callBennett(vm);
 			break;
-		case 30:
+		case 30: // Call the telephone company.
 			callPhoneCompany(vm);
 			break;
-		case 40:
+		case 40: // Call Gabbo.
 			dialPhone(vm, false);
 			vm._audio.play(vm.soundBank(), 71, Audio::Mixer::kSFXSoundType, vm._ambientVoice, 190, true, vm._random.getRandomNumber(19999));
 			vm.say(93, 41, true);
@@ -112,14 +112,14 @@ void Scene3030::enter(RunawayEngine &vm, uint) const {
 			hangUpPhone(vm);
 			vm.say(92, 42);
 			break;
-		case 43:
+		case 43: // Try to call Brian.
 			vm.say(92, 43);
 			break;
-		case 50:
+		case 50: // Call George Timmins.
 			callFather(vm);
 			break;
-		case 51:
-		case 52:
+		case 51: // Call the pizza place.
+		case 52: // Call Gina's own number.
 			vm.say(92, number);
 			break;
 		}

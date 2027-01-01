@@ -236,7 +236,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kManual && spot == 2) {
+		if (item == kManual && spot == 2) { // Show Luanne the assembly manual.
 			vm.walkTo(442, 520, 1);
 			if (!flags[kTranslatedManual]) {
 				vm.say(31, 0);
@@ -247,8 +247,9 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm._npcFrame = 114;
 			vm.say(93, 6, true);
 			giveManual(vm);
-		} else if (spot == 2) {
+		} else if (spot == 2) { // Give Luanne another item.
 			if (item == kPhone || item == kCarKey || item == kPhoto || item == kSunglasses) {
+				// Offer Luanne a personal item.
 				vm.say(33, 0);
 			} else if (flags[kOfferedLuanneItem] < 2) {
 				vm.say(32, flags[kOfferedLuanneItem]++);
@@ -257,9 +258,9 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.say(32, vm._random.getRandomBit());
 			}
-		} else if (item == kGlove && spot == 3 && !flags[kGloveState]) {
+		} else if (item == kGlove && spot == 3 && !flags[kGloveState]) { // Put the empty glove in the refrigerator.
 			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
-		} else if (item == kGlove && spot == 3 && flags[kGloveState] == 1) {
+		} else if (item == kGlove && spot == 3 && flags[kGloveState] == 1) { // Freeze the water-filled glove.
 			if (!flags[kSeenFridge])
 				lookAtFridge(vm);
 			vm.walkTo(383, 528, 7);
@@ -272,7 +273,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(7, 1);
 			vm.walkTo(383, 528, 1);
 			vm.say(7, 2, true);
-		} else if (item == kUrn && spot == 3) {
+		} else if (item == kUrn && spot == 3) { // Use the urn to collect the frozen glove.
 			if (flags[kGloveState] != 2) {
 				vm.say(8, flags[kGloveState] < 2 ? 8 : 0);
 				return;
@@ -300,28 +301,28 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(16, 36, 33, 17);
 			vm.animate(16, 14, 0);
 			vm.walkTo(383, 528, 3);
-		} else if (item == kUrn && spot == 9) {
+		} else if (item == kUrn && spot == 9) { // Heat the urn.
 			if (flags[kUrnState] < 3)
 				vm.speak(15000 + vm._random.getRandomBit() * 10);
 			else
 				vm.say(20, flags[kAgathaOutside] ? 1 : 0);
-		} else if ((item == kCryptKey || item == kCarKey) && spot == 5) {
+		} else if ((item == kCryptKey || item == kCarKey) && spot == 5) { // Try either key on the large door.
 			vm.say(13, 0);
-		} else if (spot == 3) {
+		} else if (spot == 3) { // Store another item in the refrigerator.
 			if (vm._random.getRandomBit())
 				vm.speak(17000);
 			else
 				vm.say(28, flags[kUrnState] == 3);
-		} else if (spot == 4 || spot == 7) {
+		} else if (spot == 4 || spot == 7) { // Leave an item among the tools.
 			vm.say(item == kGrinder || item == kFile ? 26 : 27, 0);
-		} else if (spot == 9) {
+		} else if (spot == 9) { // Heat another item.
 			vm.say(29, vm._random.getRandomBit());
-		} else if (spot == 10) {
+		} else if (spot == 10) { // Use an item on the anvil.
 			if (vm._random.getRandomBit())
 				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 			else
 				vm.speak(13000 + vm._random.getRandomNumber(2) * 10);
-		} else if (item == kManual && spot == 11) {
+		} else if (item == kManual && spot == 11) { // Follow the manual to assemble the coffins.
 			vm.say(25, flags[kTranslatedManual]);
 		} else {
 			vm.refuse();
@@ -330,7 +331,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Return to the service cul-de-sac.
 		if (look)
 			vm.say(2, vm._random.getRandomBit());
 		else {
@@ -338,7 +339,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGallery);
 		}
 		break;
-	case 2:
+	case 2: // Look at or talk to Luanne.
 		if (look)
 			vm.say(3, vm._random.getRandomBit());
 		else {
@@ -346,7 +347,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToLuanne(vm);
 		}
 		break;
-	case 3:
+	case 3: // Open the refrigerator or retrieve the frozen glove.
 		if (look)
 			lookAtFridge(vm);
 		else if (flags[kGloveState] == 2)
@@ -357,7 +358,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else
 			vm.say(6, flags[kGloveState] == 3 ? 2 : vm._random.getRandomBit());
 		break;
-	case 4:
+	case 4: // Search the tools for the file.
 		vm.walkTo(904, 582, 3);
 		if (flags[kTookFile]) {
 			vm.repeatLine(look ? kCheckedTools : kTriedTools, look ? 9 : 10, 3, 2);
@@ -379,7 +380,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.walkTo(740, 530, 5);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or open the large door.
 		vm.walkTo(390, 483, 7);
 		if (look) {
 			vm.say(11, flags[kLuanneLeft] ? 4 : !flags[kAskedGate] ? vm._random.getRandomBit() : flags[kAskedTools] ? 3 : 2);
@@ -398,10 +399,10 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(12, 2 + vm._random.getRandomBit());
 		}
 		break;
-	case 6:
+	case 6: // Inspect or close the large door.
 		vm.say(look ? 11 : 50, look ? 4 : 0);
 		break;
-	case 7:
+	case 7: // Search the tools for the circular saw.
 		vm.walkTo(390, 483, 7);
 		if (look || !flags[kSeenGrinder]) {
 			if (flags[kTookGrinder]) {
@@ -422,13 +423,13 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else if (!look)
 			vm.speak(18000);
 		break;
-	case 8:
+	case 8: // Inspect or take the assembly manual.
 		if (look)
 			vm.say(16, flags[kLuanneLeft] ? 3 : flags[kGotManual] ? 2 : flags[kAskedCoffins]);
 		else
 			vm.say(17, flags[kLuanneLeft] ? 2 : flags[kGotManual]);
 		break;
-	case 9:
+	case 9: // Inspect or switch the heater on or off.
 		if (look)
 			vm.repeatLine(flags[kStoveLit] ? kSeenStove : kSeenFire, 18, 2, flags[kStoveLit] ? 0 : 2);
 		else {
@@ -438,7 +439,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(10, 10, 18);
 		}
 		break;
-	case 10:
+	case 10: // Inspect or use the anvil.
 		if (look)
 			vm.say(21, vm._random.getRandomBit());
 		else if (flags[kTriedAnvil] == 2) {
@@ -447,7 +448,7 @@ void Scene1090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else
 			vm.say(22, flags[kTriedAnvil]++);
 		break;
-	case 11:
+	case 11: // Inspect the boxes or assemble the coffins.
 		if (look)
 			vm.say(23, flags[kLuanneLeft] ? 2 + vm._random.getRandomBit() : flags[kAskedCoffins]);
 		else if (!flags[kAskedCoffins])

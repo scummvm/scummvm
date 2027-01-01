@@ -187,11 +187,11 @@ byte Scene2080::resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Co
 void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	const bool look = verb == kLook;
 	byte *flags = vm._state.flags;
-	if (spot == 37 && item != kFlashlight) {
+	if (spot == 37 && item != kFlashlight) { // Inspect or enter the air vent.
 		// The same ventilation hatch is visible from both sides of the room.
 		const Common::Point hatch = vm._camera.y ? Common::Point(1050, 1010) : Common::Point(1285, 480);
 		vm.walkInView(vm._state.position, runawayFacingTo(vm._state.position, hatch));
-		if (item) {
+		if (item) { // Throw an item through the vent.
 			vm.speak(1017000);
 		} else {
 			byte &tried = flags[look ? kSeenRecreationHatch : kTriedRecreationHatch];
@@ -202,29 +202,31 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 	if (item) {
 		const bool person = spot == 3 || spot == 4 || (spot >= 16 && spot <= 18);
-		if (isRecreationExit(spot)) {
+		if (isRecreationExit(spot)) { // Leave an item in an adjoining room.
 			static const byte replies[] = {0, 2, 3, 4, 5};
 			vm.speak(277000 + 10 * replies[vm._random.getRandomNumber(ARRAYSIZE(replies) - 1)]);
-		} else if (isRecreationRadiator(spot) && canDamageRadiator(item)) {
+		} else if (isRecreationRadiator(spot) && canDamageRadiator(item)) { // Hit a radiator with a heavy tool.
 			vm.inventoryLine(72, flags[kChuckState] != 0);
 		} else if (isRecreationRadiator(spot) && (item == kBowl || item == kCandles) && flags[kHospitalPhase]) {
+			// Melt candle wax on a radiator.
 			vm.inventoryLine(73, flags[kTriedMeltingWax]);
 			flags[kTriedMeltingWax] = 1;
-		} else if (person && (item == kMachete || item == kIronBar)) {
+		} else if (person && (item == kMachete || item == kIronBar)) { // Threaten someone with the machete or iron bar.
 			vm.refuseWeapon();
-		} else if (item == kElastics && spot == 17) {
+		} else if (item == kElastics && spot == 17) { // Return the elastic straps to Mr Nice.
 			vm.say(71, 0);
 		} else if (person && (item == kElastics || item == kTube || item == kShackles)) {
+			// Try to strangle someone with the elastics, tube or shackles.
 			vm.inventoryLine(74, vm._random.getRandomBit());
-		} else if (person && item == kVacuum) {
+		} else if (person && item == kVacuum) { // Use the vacuum on a person.
 			vm.refuseVacuum();
-		} else if (person && item == kPhotocopy) {
+		} else if (person && item == kPhotocopy) { // Show someone the photocopy.
 			vm.inventoryLine(82, vm._random.getRandomBit());
-		} else if (person && spot != 3 && item == kFunnel) {
+		} else if (person && spot != 3 && item == kFunnel) { // Offer the funnel to Ernie, Mr Nice or Hollister.
 			vm.inventoryLine(80, vm._random.getRandomBit());
-		} else if ((spot == 19 || spot == 20) && item == kVacuum) {
+		} else if ((spot == 19 || spot == 20) && item == kVacuum) { // Vacuum Mr Nice's suitcase.
 			vm.inventoryLine(83, 0);
-		} else if (spot == 4 && item == kChips) {
+		} else if (spot == 4 && item == kChips) { // Give Ernie the casino chips.
 			if (!flags[kCanGiveChips]) {
 				vm.inventoryLine(78, vm._random.getRandomBit());
 			} else {
@@ -232,7 +234,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.walkTo(922, 505, 1);
 				vm.enter(kPalmer, kGiveChips);
 			}
-		} else if (spot == 18 && item == kMints) {
+		} else if (spot == 18 && item == kMints) { // Give Hollister a mint.
 			if (flags[kGaveMint]) {
 				vm.say(31, vm._random.getRandomBit());
 				return;
@@ -245,7 +247,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm._hollisterGesture = false;
 			vm.updateAmbience();
 			moveNice(vm);
-		} else if (spot == 21 && item == kBoard) {
+		} else if (spot == 21 && item == kBoard) { // Exchange whiteboards.
 			if (flags[kBoardState] < 2) {
 				vm.say(vm._restoredContent ? 22 : 20, 0);
 				return;
@@ -268,7 +270,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			if (vm._restoredContent)
 				vm.say(22, 2);
 			moveNice(vm);
-		} else if (item == kMachete && spot == 20) {
+		} else if (item == kMachete && spot == 20) { // Cut the elastic straps off the unguarded suitcase.
 			if (flags[kCutElastics]) {
 				if (!flags[kTriedCutElastics] || vm._random.getRandomBit())
 					vm.say(28, 2);
@@ -288,7 +290,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm._state.position = Common::Point(1590, 1205);
 			vm._state.facing = 4;
 			vm._walk.reset(vm._state.position);
-		} else if (item == kMachete && spot == 19) {
+		} else if (item == kMachete && spot == 19) { // Try cutting the straps while Mr Nice guards the suitcase.
 			byte &tried = flags[kTriedSuitcase];
 			if (tried < 5)
 				++tried;
@@ -298,27 +300,29 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.walkInView(vm._state.position, runawayFacingTo(vm._state.position, Common::Point(900, 1160)));
 				vm.say(25, tried < 5 ? tried + 1 : 3 + vm._random.getRandomNumber(2));
 			}
-		} else if (spot == 19 || spot == 20) {
+		} else if (spot == 19 || spot == 20) { // Put another item in the suitcase.
 			vm.speak(277040);
-		} else if (spot == 11 && (item == kMachete || item == kForceps || item == kIronBar)) {
+		} else if (spot == 11 && (item == kMachete || item == kForceps || item == kIronBar)) { // Force open the cupboard.
 			vm.say(80, 0);
-		} else if (item == kMarker && spot == 21) {
+		} else if (item == kMarker && spot == 21) { // Write on the whiteboard with the marker.
 			vm.say(82, flags[kBoardState] < 2 ? vm._random.getRandomBit() : 2);
-		} else if (item == kBoard && (spot == 16 || spot == 17)) {
+		} else if (item == kBoard && (spot == 16 || spot == 17)) { // Give Mr Nice the whiteboard.
 			vm.say(spot == 16 ? 69 : 70, 0);
-		} else if (item == kCandles && spot == 18) {
+		} else if (item == kCandles && spot == 18) { // Give Hollister the candles.
 			vm.say(76, 0);
 		} else if ((item == kMarker || item == kPen) && (spot == 32 || spot == 14 || spot == 23)) {
+			// Retouch the drawings or leave a pen among the markers.
 			vm.say(spot != 32 ? 79 : item == kMarker ? 77 : 78, 0);
-		} else if (spot == 3) {
+		} else if (spot == 3) { // Give Miss Palmer another item.
 			vm.say(73, 0);
-		} else if (spot >= 16 && spot <= 18) {
+		} else if (spot >= 16 && spot <= 18) { // Give Mr Nice or Hollister another item.
 			vm.speak(1022000);
-		} else if (item == kFlashlight) {
+		} else if (item == kFlashlight) { // Shine the flashlight around the room.
 			vm.inventoryLine(89, vm._random.getRandomBit());
-		} else if (spot == 26) {
+		} else if (spot == 26) { // Offer Mr Bookman an item.
 			vm.say(74, 0);
 		} else if ((item == kChips || item == kFunnel) && spot != 4 && spot < 26) {
+			// Try the chips or funnel elsewhere in the room.
 			vm.inventoryLine(item == kChips ? 78 : 79, vm._random.getRandomBit());
 		} else {
 			vm.refuse();
@@ -327,7 +331,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look into or return to the hallway.
 		if (look) {
 			vm.speak(1005000 + 10 * vm._random.getRandomNumber(2));
 		} else {
@@ -335,7 +339,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCorridor, Common::Point(578, 490), 4);
 		}
 		break;
-	case 2:
+	case 2: // Visit the Foreign Affairs Bureau or talk to Dr Reset.
 		if (flags[kHospitalPhase]) {
 			if (look) {
 				vm.say(3, flags[kHospitalPhase] == kMedicated ? 5 + flags[kKnowsPill] : !flags[kMetMickey] ? 2 : 3 + vm._random.getRandomBit());
@@ -360,7 +364,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(5, 0, 10);
 		}
 		break;
-	case 3:
+	case 3: // Look at or talk to Miss Palmer.
 		if (look)
 			vm.say(6, vm._random.getRandomNumber(4));
 		else {
@@ -369,7 +373,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kPalmer);
 		}
 		break;
-	case 4:
+	case 4: // Look at or talk to Ernie.
 		if (look)
 			vm.say(8, flags[kCanGiveChips]);
 		else {
@@ -377,7 +381,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kPalmer);
 		}
 		break;
-	case 5:
+	case 5: // Search the wastebasket for candles.
 		if (look) {
 			vm.say(10, (vm.hasItem(kCandles) || flags[kBowlState]) ? 3 : vm._random.getRandomNumber(2));
 		} else if (!vm.hasItem(kCandles) && !flags[kBowlState]) {
@@ -390,7 +394,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(11, 2);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or take a whiteboard.
 		if (look) {
 			vm.say(12, flags[kSeenBoards] ? vm._random.getRandomNumber(2) : 0);
 			flags[kSeenBoards] = 1;
@@ -405,8 +409,8 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(13, 2 + vm._random.getRandomBit());
 		}
 		break;
-	case 7:
-	case 22:
+	case 7: // Inspect or take the jumbo paper clips.
+	case 22: // Take the paper clips from the other side.
 		if (look) {
 			vm.say(14, 0);
 		} else {
@@ -420,18 +424,26 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 10:
+	case 10: // Look into or enter the Oval Office.
 		if (look)
 			vm.say(35, vm._random.getRandomNumber(2));
 		else
 			visitWashroom(vm);
 		break;
-	case 11: vm.say(look ? 36 : 37, look ? vm._random.getRandomNumber(2) : vm._random.getRandomBit()); break;
-	case 12: vm.say(look ? 38 : 39, vm._random.getRandomNumber(2)); break;
-	case 13: vm.say(look ? 40 : 41, vm._random.getRandomNumber(look ? 5 : 2)); break;
-	case 14:
-	case 23: vm.say(look ? 42 : 43, vm._random.getRandomNumber(look ? 3 : 2)); break;
-	case 16:
+	case 11: // Inspect or open the cupboard.
+		vm.say(look ? 36 : 37, look ? vm._random.getRandomNumber(2) : vm._random.getRandomBit());
+		break;
+	case 12: // Inspect or take the books.
+		vm.say(look ? 38 : 39, vm._random.getRandomNumber(2));
+		break;
+	case 13: // Inspect or play the board games.
+		vm.say(look ? 40 : 41, vm._random.getRandomNumber(look ? 5 : 2));
+		break;
+	case 14: // Inspect or take the drawings.
+	case 23: // Inspect or take the other drawings.
+		vm.say(look ? 42 : 43, vm._random.getRandomNumber(look ? 3 : 2));
+		break;
+	case 16: // Look at or talk to Mr Nice.
 		if (look) {
 			if (flags[kNiceApproaches] < 2)
 				vm.say(16, vm._random.getRandomBit());
@@ -458,10 +470,10 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 17:
+	case 17: // Look at or talk to Mr Nice in the car.
 		vm.say(look ? 18 : 19, look ? vm._random.getRandomBit() : 0);
 		break;
-	case 18:
+	case 18: // Look at or talk to Hollister.
 		if (look) {
 			if (!flags[kSeenHollister]) {
 				vm.say(29, 0);
@@ -484,7 +496,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 19:
+	case 19: // Inspect or reach for Mr Nice's guarded suitcase.
 		if (look) {
 			if (!flags[kNiceApproaches])
 				vm.say(23, vm._random.getRandomBit());
@@ -494,8 +506,10 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			guardSuitcase(vm, false);
 		}
 		break;
-	case 20: vm.say(look ? 26 : 27, flags[kCutElastics] ? (look ? 2 : 1) : 0); break;
-	case 21:
+	case 20: // Inspect or take the unguarded suitcase.
+		vm.say(look ? 26 : 27, flags[kCutElastics] ? (look ? 2 : 1) : 0);
+		break;
+	case 21: // Inspect or take the whiteboard on the floor.
 		if (look) {
 			if (flags[kNiceApproaches] == 1) {
 				vm.say(20, 0);
@@ -512,11 +526,13 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(21, vm._random.getRandomBit());
 		}
 		break;
-	case 25: vm.say(look ? 44 : 45, look ? vm._random.getRandomNumber(2) : vm._random.getRandomBit()); break;
-	case 26:
+	case 25: // Inspect or take down the banner.
+		vm.say(look ? 44 : 45, look ? vm._random.getRandomNumber(2) : vm._random.getRandomBit());
+		break;
+	case 26: // Talk to Mr Bookman or ask him for a book.
 		bookmanAction(vm, verb);
 		break;
-	case 27:
+	case 27: // Inspect, stack or sit on the chairs.
 		if (look) {
 			byte &seen = flags[kSeenChairs];
 			vm.say(49, seen < 5 ? seen++ : vm._random.getRandomNumberRng(1, 4));
@@ -526,7 +542,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(50, flags[kChairAction] ? flags[kChairAction] - 1 : 0);
 		}
 		break;
-	case 28:
+	case 28: // Play ping-pong, move the boards or try to catch Hollister's car.
 		if (look) {
 			if (flags[kHospitalPhase] == kMedicated)
 				vm.say(51, 5 + vm._random.getRandomBit());
@@ -542,13 +558,13 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(52, 4);
 		}
 		break;
-	case 31:
+	case 31: // Inspect or try the nurses' room door.
 		if (!look && flags[kHospitalPhase] == kMedicated)
 			vm.say(32, 3 + (flags[kKnowsPill] && vm._random.getRandomBit()));
 		else
 			vm.say(look ? 33 : 32, vm._random.getRandomNumber(2));
 		break;
-	case 32:
+	case 32: // Inspect or take a marker.
 		if (look) {
 			const uint roll = vm.hasTakenMarker() ? vm._random.getRandomNumber(49) : 0;
 			vm.say(53, roll < 20 ? 0 : roll < 40 ? 1 : 2);
@@ -564,7 +580,7 @@ void Scene2080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(54, 1);
 		}
 		break;
-	default:
+	default: // Inspect or operate a radiator.
 		vm.radiatorAction(look);
 	}
 }
@@ -861,19 +877,28 @@ byte Scene2080::recreationSpot(const RunawayEngine &vm, byte spot) {
 	// The patients overlap the chairs and the ping-pong table. Expose
 	// the furniture underneath as each patient moves away.
 	switch (spot) {
-	case 3: return empty ? 4 : 3;
-	case 7:
-	case 22: return vm.hasItem(kClips) ? 0 : spot;
-	case 16: return empty || driving ? 0 : 16;
-	case 17: return !empty && driving ? 17 : 0;
-	case 18:
-	case 20: return empty ? 0 : spot;
-	case 33: return empty || driving ? 27 : 16;
-	case 34: return !empty && driving ? 17 : 28;
-	case 36: return empty ? 28 : 18;
-	case 19:
-	case 21:
-	case 35: break;
+	case 3: // Miss Palmer or Ernie.
+		return empty ? 4 : 3;
+	case 7: // Paper clips on the first side.
+	case 22: // Paper clips on the other side.
+		return vm.hasItem(kClips) ? 0 : spot;
+	case 16: // Mr Nice by the chairs.
+		return empty || driving ? 0 : 16;
+	case 17: // Mr Nice in the car.
+		return !empty && driving ? 17 : 0;
+	case 18: // Hollister at the table.
+	case 20: // Unguarded suitcase.
+		return empty ? 0 : spot;
+	case 33: // Mr Nice or the chairs behind him.
+		return empty || driving ? 27 : 16;
+	case 34: // Mr Nice or the ping-pong table.
+		return !empty && driving ? 17 : 28;
+	case 36: // Hollister or the table behind him.
+		return empty ? 28 : 18;
+	case 19: // Guarded suitcase.
+	case 21: // Whiteboard on the floor.
+	case 35: // Suitcase or whiteboard at Mr Nice's feet.
+		break;
 	default: return spot;
 	}
 

@@ -178,20 +178,22 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	if (item) {
 		if (spot == 10 && (item == kPhotocopy || item == kPen)) {
+			// Mark the photo board with the pen or add the photocopy.
 			faceCorridorSpot(vm, spot);
 			vm.say(item == kPen ? 52 : 55, 0);
-		} else if (spot == 12 && item == kIronBar) {
+		} else if (spot == 12 && item == kIronBar) { // Force the security door with the iron bar.
 			faceCorridorSpot(vm, spot);
 			vm.say(54, 0);
 		} else if ((spot == 8 || spot == 11) && (item == kBowl || item == kCandles) && flags[kHospitalPhase]) {
+			// Melt candle wax on a radiator.
 			vm.inventoryLine(73, flags[kTriedMeltingWax]);
 			flags[kTriedMeltingWax] = 1;
-		} else if (item == kWeight && spot == 8) {
+		} else if (item == kWeight && spot == 8) { // Hit Chuck's radiator with the scale weight.
 			damageRadiator(vm);
-		} else if (item == kWeight && spot == 11) {
+		} else if (item == kWeight && spot == 11) { // Hit the other radiator with the scale weight.
 			faceCorridorSpot(vm, spot);
 			vm.speak(flags[kChuckState] ? 272010 : 272000);
-		} else if (item == kMarker && spot == 10) {
+		} else if (item == kMarker && spot == 10) { // Mark a portrait on the photo board.
 			faceCorridorSpot(vm, spot);
 			if (flags[kChuckState] == 1) {
 				vm.say(25, 10);
@@ -205,23 +207,29 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		} else if (spot == 5 || spot == 6) {
 			switch (item) {
-			case kChips: vm.inventoryLine(78, vm._random.getRandomBit()); break;
-			case kFunnel: vm.inventoryLine(80, vm._random.getRandomBit()); break;
-			case kMachete:
+			case kChips: // Offer Ernie or Chuck the casino chips.
+				vm.inventoryLine(78, vm._random.getRandomBit());
+				break;
+			case kFunnel: // Offer Ernie or Chuck the funnel.
+				vm.inventoryLine(80, vm._random.getRandomBit());
+				break;
+			case kMachete: // Threaten Ernie or Chuck with the machete.
 				if (vm._demo)
 					vm.speak(274100);
 				else
 					vm.refuseWeapon();
 				break;
-			case kTube:
-			case kElastics: vm.inventoryLine(74, vm._demo ? 20 : vm._random.getRandomBit()); break;
+			case kTube: // Strangle Ernie or Chuck with the tube.
+			case kElastics: // Strangle Ernie or Chuck with the elastic bands.
+				vm.inventoryLine(74, vm._demo ? 20 : vm._random.getRandomBit());
+				break;
 			default: vm.speak(1022000); break;
 			}
-		} else if (spot <= 4 || (spot >= 14 && spot <= 16)) {
+		} else if (spot <= 4 || (spot >= 14 && spot <= 16)) { // Leave an item in a room off the hallway.
 			vm.speak(vm._random.getRandomBit() ? 1017000 : 1010000 + 10 * vm._random.getRandomBit());
-		} else if (item == kChips || item == kFunnel) {
+		} else if (item == kChips || item == kFunnel) { // Use the chips or funnel elsewhere in the hallway.
 			vm.inventoryLine(item == kChips ? 78 : 79, vm._random.getRandomBit());
-		} else if (spot == 7) {
+		} else if (spot == 7) { // Store an item in the toolbox.
 			vm.say(53, 0);
 		} else {
 			vm.refuse();
@@ -229,7 +237,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Check room 303 or go talk to Gabbo.
 		if (look) {
 			const uint roll = vm._random.getRandomNumber(3);
 			vm.say(2, !flags[kSeenRoom303] || roll == 0 ? 0 : roll == 3 ? 2 : 1);
@@ -238,7 +246,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGabbo);
 		}
 		break;
-	case 2:
+	case 2: // Look into or enter room 304.
 		if (look) {
 			if (flags[kCasinoUnlocked]) {
 				const uint roll = vm._random.getRandomNumber(9);
@@ -252,8 +260,8 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		vm.animate(4, 0, 22, 5);
 		vm.enter(kBedroom);
 		break;
-	case 3:
-	case 16:
+	case 3: // Look into or enter the recreation room.
+	case 16: // Enter the recreation room through the left door.
 		if (vm._demo || look) {
 			faceCorridorSpot(vm, spot);
 			const bool describe = vm._demo ? look : flags[kRecreationState] != 0;
@@ -267,7 +275,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kRecreation, spot == 16 ? kLeftDoor : kDefaultEntry);
 		}
 		break;
-	case 4: {
+	case 4: { // Look into or enter the casino.
 		if (!look && flags[kCasinoUnlocked]) {
 			vm.walkTo(798, 496, 1);
 			vm.animate(8);
@@ -294,7 +302,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		flags[flag] = 1;
 		break;
 	}
-	case 5:
+	case 5: // Look at or talk to Ernie.
 		if (look) {
 			faceCorridorSpot(vm, spot);
 			vm.say(9, vm._random.getRandomNumber(3));
@@ -302,13 +310,13 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToErnie(vm);
 		}
 		break;
-	case 6:
+	case 6: // Look at or talk to Chuck.
 		if (look)
 			vm.say(13, vm._random.getRandomBit());
 		else
 			talkToChuck(vm);
 		break;
-	case 7:
+	case 7: // Search the toolbox for a tool.
 		if (look) {
 			vm.say(26, flags[kToolboxState] ? vm._random.getRandomBit() : 0);
 			if (!flags[kToolboxState])
@@ -317,13 +325,13 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			takeTools(vm);
 		}
 		break;
-	case 9:
+	case 9: // Look at room 305 or talk to Quickle.
 		if (look)
 			vm.say(17, vm._random.getRandomNumber(2));
 		else
 			talkToQuickle(vm);
 		break;
-	case 8:
+	case 8: // Inspect, damage or fix Chuck's radiator.
 		if (look && flags[kChuckState] == 2 && !flags[kHospitalPhase]) {
 			const uint roll = vm._random.getRandomNumber(99);
 			if (!flags[kSeenChucksRadiator] || roll < 50)
@@ -343,11 +351,11 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(21, 0);
 		}
 		break;
-	case 11:
+	case 11: // Inspect or damage the other radiator.
 		faceCorridorSpot(vm, spot);
 		vm.radiatorAction(look);
 		break;
-	case 10:
+	case 10: // Examine or move the photo board.
 		if (look) {
 			vm.walkTo(1081, 546, 1);
 			vm.enter(kPhotos);
@@ -374,7 +382,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 12:
+	case 12: // Inspect or open the security door.
 		faceCorridorSpot(vm, spot);
 		if (!look) {
 			vm.say(29, vm._random.getRandomNumber(2));
@@ -387,7 +395,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(28, MIN<uint>(3, vm._random.getRandomNumber(9)));
 		}
 		break;
-	case 13:
+	case 13: // Inspect the keypad or enter the code.
 		if (look) {
 			vm.say(30, flags[kSeenKeypad] && vm._random.getRandomBit() ? 1 + vm._random.getRandomBit() : 0);
 			flags[kSeenKeypad] = 1;
@@ -400,7 +408,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedKeypad] = 1;
 		}
 		break;
-	case 14:
+	case 14: // Look into or try to enter room 301.
 		if (!flags[kSeenRoom301]) {
 			vm.say(32, 0);
 			vm.say(32, 1);
@@ -415,7 +423,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(33, 1 + vm._random.getRandomBit());
 		}
 		break;
-	case 15:
+	case 15: // Look into or try to enter room 302.
 		if (!flags[kSeenRoom302]) {
 			vm.say(look ? 34 : 35, 0);
 			vm.say(34, 1);
@@ -431,7 +439,7 @@ void Scene2020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(35, roll < 7 ? 2 : 3);
 		}
 		break;
-	case 17:
+	case 17: // Look into or try to enter room 305.
 		// In the released demo room 305 stays empty. The questions,
 		// protests and door animation are all still in the archives.
 		if (!vm.useFullHospitalActions()) {

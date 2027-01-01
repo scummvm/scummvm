@@ -282,10 +282,10 @@ void RunawayEngine::rejectPlacement(bool inside) {
 
 void RunawayEngine::rejectChapter6Item(byte item) {
 	switch (item) {
-	case kAlleyFunnel:
+	case kAlleyFunnel: // Try the funnel.
 		inventoryLine(51, 0);
 		break;
-	case kBlowtorch: {
+	case kBlowtorch: { // Use the blowtorch before or after cutting the sign loose.
 		const uint roll = _random.getRandomNumber(39);
 		if (roll < 15)
 			inventoryLine(52, 0);
@@ -295,39 +295,39 @@ void RunawayEngine::rejectChapter6Item(byte item) {
 			speak(1011000 + 10 * _random.getRandomNumber(3));
 		break;
 	}
-	case kSilkScarf:
+	case kSilkScarf: // Tie the target with the scarf.
 		inventoryLine(23, 0);
 		break;
-	case kBriefcase:
+	case kBriefcase: // Put something in the briefcase.
 		inventoryLine(54, (_state.flags[kCaseContents] >= 2 ? 2 : 0) + _random.getRandomBit());
 		break;
-	case kSpray:
+	case kSpray: // Spray the target with silver paint.
 		if (_random.getRandomBit())
 			inventoryLine(55, _random.getRandomBit());
 		else
 			speak(1010000 + 10 * _random.getRandomBit());
 		break;
-	case kRubble:
+	case kRubble: // Smash the target with the rubble.
 		if (_random.getRandomNumber(3))
 			inventoryLine(56, _random.getRandomNumber(2));
 		else
 			speak(1013000 + 10 * _random.getRandomNumber(2));
 		break;
-	case kPlan:
-	case kBills:
-	case kTenMillion:
+	case kPlan: // Use the anti-Tarantula plan.
+	case kBills: // Offer the bills.
+	case kTenMillion: // Offer the ten million dollars.
 		if (_random.getRandomNumber(2))
 			inventoryLine(item == kPlan ? 57 : 58, _random.getRandomBit());
 		else
 			speak(1010000 + 10 * _random.getRandomBit());
 		break;
-	case kIronHook:
+	case kIronHook: // Use the iron hook.
 		speak(1010000 + 10 * _random.getRandomBit());
 		break;
-	case kHammer:
+	case kHammer: // Hit the target with the hammer.
 		inventoryLine(59, _random.getRandomBit());
 		break;
-	case kTray:
+	case kTray: // Try the tray.
 		if (_random.getRandomBit())
 			inventoryLine(64, _random.getRandomNumber(2));
 		else

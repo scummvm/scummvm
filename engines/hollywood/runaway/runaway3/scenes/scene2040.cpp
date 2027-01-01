@@ -88,7 +88,7 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 7 && item == kIronBar) {
+		if (spot == 7 && item == kIronBar) { // Break open the hatch with the iron bar.
 			if (flags[kOpenedHatch]) {
 				vm.say(29, 5);
 				return;
@@ -112,18 +112,22 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.showKurgan(4);
 			vm.checkKurgan();
 		} else if (spot == 7 && (item == kWeight || item == kFlashlight || item == kVacuum)) {
+			// Hit the hatch with the weight, flashlight or vacuum.
 			vm.say(30, 0);
 		} else if (spot == 7 && (item == kMachete || item == kForceps || item == kShackles || item == kPen)) {
+			// Pry the hatch open with another tool.
 			vm.speak(1013000 + 10 * vm._random.getRandomNumber(2));
 		} else if (spot == 5 && (item == kMachete || item == kForceps || item == kIronBar || item == kTube || item == kShackles)) {
+			// Try to repair the broken ladder.
 			vm.say(23, 0);
-		} else if (spot == 2) {
+		} else if (spot == 2) { // Throw an item up the shaft.
 			vm.say(24, 0);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Throw an item at the door.
 			vm.inventoryLine(77, 2 + vm._random.getRandomBit());
 		} else if (spot != 4) {
 			vm.refuse();
 		} else if (item == kMachete || item == kPen || item == kPhotocopy) {
+			// Trim Kurgan's nail or copy the tattoo onto him.
 			const bool nail = item == kMachete;
 			if (!nail && !vm.hasItem(kPen)) {
 				vm.say(16, 0);
@@ -155,16 +159,16 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 					vm.say(15, 1);
 				vm.checkKurgan();
 			}
-		} else if (item == kTube || item == kShackles) {
+		} else if (item == kTube || item == kShackles) { // Tie Kurgan up with the tube or shackles.
 			vm.say(18, flags[kTriedTyingKurgan] && vm._random.getRandomBit());
 			flags[kTriedTyingKurgan] = 1;
-		} else if (item == kVacuum) {
+		} else if (item == kVacuum) { // Use the vacuum on Kurgan.
 			vm.refuseVacuum();
-		} else if (item == kFlashlight) {
+		} else if (item == kFlashlight) { // Give Kurgan the flashlight.
 			vm.say(19, 0);
-		} else if (item == kMints || item == kPill) {
+		} else if (item == kMints || item == kPill) { // Give Kurgan the mints or pill.
 			vm.say(20, 0);
-		} else {
+		} else { // Offer Kurgan another item.
 			byte &tried = flags[kOfferedKurgan];
 			const uint roll = vm._random.getRandomNumber(99);
 			const uint variant = tried < 3 ? tried++ : roll < 40 ? 0 : roll < 75 ? 1 : 2;
@@ -174,7 +178,7 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Go back through the door to the incinerator.
 		if (look) {
 			vm.say(4, vm._random.getRandomBit());
 		} else {
@@ -182,8 +186,8 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kIncinerator);
 		}
 		break;
-	case 2:
-	case 5:
+	case 2: // Inspect or climb the ladder.
+	case 5: // Inspect or climb the broken ladder.
 		if (look) {
 			panToLadder(vm, 0);
 			if (spot == 5) {
@@ -215,7 +219,7 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 4:
+	case 4: // Examine or move Kurgan.
 		if (look) {
 			Common::Array<byte> lines = {0, 1};
 			if (flags[kBowlState] == 2)
@@ -240,7 +244,7 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 6:
+	case 6: // Inspect or try the other door.
 		if (look) {
 			const uint roll = flags[kSeenKurganDoor] ? vm._random.getRandomNumber(3) : 0;
 			vm.say(roll == 3 ? 4 : 25, roll != 0);
@@ -251,7 +255,7 @@ void Scene2040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			tried = (tried + 1) % 3;
 		}
 		break;
-	case 7:
+	case 7: // Inspect or open the hatch.
 		if (look) {
 			vm.say(27, flags[kOpenedHatch] ? 2 : flags[kTriedKurganHatch]);
 		} else if (flags[kOpenedHatch]) {

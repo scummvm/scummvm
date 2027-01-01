@@ -142,16 +142,16 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 3 && item == kCryptKey) {
+		if (spot == 3 && item == kCryptKey) { // Unlock the door with the crypt key.
 			vm.say(29, flags[kTriedDoorKey] ? 1 + vm._random.getRandomBit() : 0);
 			if (!flags[kTriedDoorKey])
 				vm.say(29, 1);
 			flags[kTriedDoorKey] = 1;
-		} else if (spot == 5 && item == kCarKey) {
+		} else if (spot == 5 && item == kCarKey) { // Open the hearse with the car key.
 			vm.say(31, 0);
-		} else if (spot == 6 && item == kWoodenBox) {
+		} else if (spot == 6 && item == kWoodenBox) { // Fill the wooden box at the fountain.
 			vm.say(21, 0);
-		} else if (spot == 6 && item == kUrn) {
+		} else if (spot == 6 && item == kUrn) { // Fill the urn at the fountain.
 			if (flags[kUrnState] != 1) {
 				static const byte variants[] = {0, 3, 2, 1};
 				vm.say(22, variants[flags[kUrnState]]);
@@ -163,7 +163,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kUrnState] = 2;
 			vm.playMovie("DATAVA00.000", 197, vm.lineId(22, 4), 95, 144);
 			vm.animate(17, 4, 0, 16);
-		} else if (spot == 6 && item == kGlove) {
+		} else if (spot == 6 && item == kGlove) { // Fill or empty the glove at the fountain.
 			if (flags[kGloveState]) {
 				vm.say(23, 2);
 				return;
@@ -175,23 +175,26 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.removeItem(kGlove);
 			vm.take(kGlove, vm.lineId(23, 1));
 			vm.animate(17, 4, 0, 16);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Wet another item in the fountain.
 			vm.say(24, 0);
-		} else if (spot == 7) {
+		} else if (spot == 7) { // Strike the bell with an item.
 			if (item == kGlove || item == kManual || item == kRibbon || item == kStrap || item == kOtherStrap) {
+				// Ring the bell with a soft item.
 				if (vm._random.getRandomNumber(4) < 3)
 					vm.say(28, 0);
 				else
 					vm.say(27, 1);
 			} else if (item == kCarKey || item == kPhoto || item == kSunglasses || item == kLongGrinder) {
+				// Try the car key, photo, sunglasses or extended saw.
 				vm.refuse();
 			} else {
 				const uint roll = vm._random.getRandomNumber(6);
 				vm.say(27, roll < 2 ? 1 : roll < 4 ? 2 : 0);
 			}
-		} else if (spot == 3) {
+		} else if (spot == 3) { // Throw an item at the door.
 			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 		} else if (spot == 1 || spot == 2 || spot == 4 || spot == 5 || spot == 8 || spot == 9) {
+			// Leave an item by the stairs, hearse or an entrance.
 			vm.speak(17000);
 		} else {
 			vm.refuse();
@@ -199,7 +202,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or go up the stairs.
 		if (look)
 			vm.repeatLine(kSeenGalleryStairs, 2, 2);
 		else {
@@ -208,7 +211,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCemeteryPath);
 		}
 		break;
-	case 2:
+	case 2: // Look at or enter the chapel.
 		if (look)
 			vm.repeatLine(kSeenChapel, 4, 3);
 		else {
@@ -216,7 +219,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kChapel);
 		}
 		break;
-	case 3:
+	case 3: // Inspect or open the door.
 		vm.walkTo(320, 724, 7);
 		if (look) {
 			vm.enter(kCrack);
@@ -230,7 +233,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedWorkshop] = 1;
 		}
 		break;
-	case 4:
+	case 4: // Look into or enter the workshop.
 		if (look) {
 			vm.say(8, !flags[kVisitedWorkshop] ? (flags[kSeenCrack] ? 1 : 3) : flags[kLuanneLeft] ? 2 : 0);
 		} else {
@@ -238,7 +241,7 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kWorkshop);
 		}
 		break;
-	case 5:
+	case 5: // Inspect the hearse or search its trunk.
 		if (look) {
 			vm.say(9, 1 + vm._random.getRandomBit());
 		} else if (flags[kTookHearseStrap] && vm._random.getRandomBit()) {
@@ -265,13 +268,13 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(15, 13, 0);
 		}
 		break;
-	case 6:
+	case 6: // Inspect the fountain or collect water.
 		if (look)
 			vm.say(11, vm._random.getRandomNumber(flags[kUrnState] >= 2 || flags[kGloveState] ? 2 : 1));
 		else
 			vm.repeatLine(kSeenFountain, 12, 3);
 		break;
-	case 7:
+	case 7: // Inspect or ring the bell.
 		if (look) {
 			const uint variant = vm._random.getRandomNumber(2);
 			vm.say(13, variant == 2 && flags[kRangBell] ? 3 : variant);
@@ -279,8 +282,8 @@ void Scene1070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(14, (flags[kRangBell] ? 2 : 0) + vm._random.getRandomBit());
 		}
 		break;
-	case 8:
-	case 9:
+	case 8: // Inspect or search the storage room.
+	case 9: // Inspect or search the storage room again.
 		if (look) {
 			vm.say(15, flags[kSearchedStorage] ? vm._random.getRandomNumber(2) : 0);
 		} else if (!flags[kSearchedStorage]) {

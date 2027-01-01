@@ -134,14 +134,14 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool fallen = flags[kAngelFell];
 	const bool tomb = spot == 10 || (spot >= 16 && spot <= 18);
 	if (item) {
-		if (spot == 1) {
+		if (spot == 1) { // Throw an item up the stairs.
 			vm.say(47, 0);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Put an item in the vase.
 			if (vm._random.getRandomNumber(99) < 75)
 				vm.say(39, 0);
 			else
 				vm.speak(17000);
-		} else if (spot == 3 && (item == kUrn || item == kGlove)) {
+		} else if (spot == 3 && (item == kUrn || item == kGlove)) { // Cool the cable with the urn or glove.
 			if (flags[kUrnState] != 3) {
 				vm.speak(15000 + vm._random.getRandomBit() * 10);
 				return;
@@ -160,21 +160,21 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(42, 3);
 			flags[kAgathaOutside] = 1;
 			flags[kAgathaLeft] = 1;
-		} else if (spot == 4 && (item == kStrap || item == kOtherStrap))
+		} else if (spot == 4 && (item == kStrap || item == kOtherStrap)) // Attach a strap to the angel.
 			vm.say(31, flags[kRiggedAngel] ? 1 : 0);
-		else if (spot == 4 && item == kRibbon)
+		else if (spot == 4 && item == kRibbon) // Tie the ribbon to the angel.
 			vm.say(33, flags[kRiggedAngel]);
-		else if (spot == 8 && item == kRibbon)
+		else if (spot == 8 && item == kRibbon) // Put the ribbon on the statue.
 			vm.say(34, 0);
-		else if ((spot == 4 || spot == 8) && item == kGlove)
+		else if ((spot == 4 || spot == 8) && item == kGlove) // Challenge the angel or statue with the glove.
 			vm.say(45, 0);
-		else if ((spot == 12 || spot == 13) && (item == kGrinder || item == kLongGrinder))
+		else if ((spot == 12 || spot == 13) && (item == kGrinder || item == kLongGrinder)) // Cut the straps with the saw.
 			vm.say(35, 0);
-		else if (tomb && item == kFile)
+		else if (tomb && item == kFile) // Pry a tomb open with the file.
 			vm.say(36, 0);
-		else if (tomb && (item == kCarKey || item == kCryptKey))
+		else if (tomb && (item == kCarKey || item == kCryptKey)) // Try a key on a tomb.
 			vm.say(41, 0);
-		else if (spot == 7 && (item == kUrn || item == kWoodenBox))
+		else if (spot == 7 && (item == kUrn || item == kWoodenBox)) // Collect the vase fragments in the urn or box.
 			vm.say(40, 0);
 		else
 			vm.refuse();
@@ -182,7 +182,7 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 	RunawayEngine::CemeteryCommands &actions = vm._cemeteryCommands;
 	switch (spot) {
-	case 1:
+	case 1: // Look or go up the stairs.
 		if (look)
 			vm.say(2, 0);
 		else {
@@ -191,7 +191,7 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCrypt);
 		}
 		break;
-	case 2:
+	case 2: // Look into or enter the underground chamber.
 		if (look)
 			vm.say(4, fallen ? 2 : vm._random.getRandomBit());
 		else {
@@ -199,10 +199,10 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kUrnChamber);
 		}
 		break;
-	case 3:
+	case 3: // Inspect, grab or climb the cable.
 		vm.cableAction(verb);
 		break;
-	case 4:
+	case 4: // Inspect or dislodge the angel.
 		if (!look) {
 			if (fallen) {
 				if (actions.angel)
@@ -223,15 +223,15 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(7, vm._random.getRandomNumber(2));
 		break;
-	case 5:
+	case 5: // Inspect or take a piece of the angel.
 		vm.walkTo(976, 616, 3);
 		vm.say(look ? 11 : 12, look && flags[kSeenFragment] ? 1 : 0);
 		flags[kSeenFragment] = 1;
 		break;
-	case 6:
+	case 6: // Inspect or take the intact vase.
 		vm.say(look ? 13 : 14, look ? vm._random.getRandomBit() : 0);
 		break;
-	case 7:
+	case 7: // Examine the broken vase, repair it or take the pieces.
 		if (look) {
 			vm.say(15, flags[kSeenVase] ? 2 : 0);
 			if (!flags[kSeenVase])
@@ -243,7 +243,7 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				actions.vase = 1;
 		}
 		break;
-	case 8:
+	case 8: // Examine the statue, move it, climb onto it or take it.
 		if (!look) {
 			if (actions.statue == 1 || actions.statue == 3)
 				vm.speak(actions.statue == 1 ? 27000 : 16000);
@@ -258,7 +258,7 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.describeKilgore(false);
 		}
 		break;
-	case 9: {
+	case 9: { // Inspect, take, sign or leaf through the book.
 		const byte action = actions.book;
 		vm.walkTo(424, 544, 1);
 		if (!look) {
@@ -273,10 +273,10 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(21, 2);
 		break;
 	}
-	case 10:
-	case 16:
-	case 17:
-	case 18:
+	case 10: // Read the inscription or open the tomb.
+	case 16: // Read the inscription or open the first tomb on the right.
+	case 17: // Read the inscription or open the other tomb on the left.
+	case 18: // Read the inscription or open the other tomb on the right.
 		if (spot == 10 || spot == 17)
 			vm.walkTo(690, 538, 1);
 		else
@@ -288,15 +288,15 @@ void Scene1050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else
 			vm.say(24, vm._random.getRandomNumber(2));
 		break;
-	case 11:
-	case 15:
+	case 11: // Inspect or switch off the lamp.
+	case 15: // Inspect or switch off the other lamp.
 		vm.say(look ? 25 : 26, vm._random.getRandomNumber(2));
 		break;
-	case 12:
-	case 13:
+	case 12: // Inspect or pull the strap.
+	case 13: // Inspect or release the straps.
 		vm.say((spot == 12 ? 27 : 29) + (look ? 0 : 1), vm._random.getRandomBit());
 		break;
-	case 14:
+	case 14: // Inspect or take the stone block.
 		vm.say(look ? 17 : 18, look ? vm._random.getRandomBit() : 0);
 		break;
 	}
@@ -326,11 +326,16 @@ ActionCaption Scene1050::actionCaption(const RunawayEngine &vm, byte spot, Verb 
 		static const byte statue[] = {21, 21, 22, 23};
 		static const byte book[] = {24, 25, 26, 24};
 		switch (spot) {
-		case 3: return ActionCaption(30 + vm.cableCommand(), verb);
-		case 4: return ActionCaption(flags[kAngelFell] ? (actions.angel ? 34 : 33) : angel[actions.angel], verb);
-		case 7: return ActionCaption(actions.vase == 2 ? 20 : 19, verb);
-		case 8: return ActionCaption(statue[actions.statue], verb);
-		case 9: return ActionCaption(book[actions.book], verb);
+		case 3: // Grab the cable or climb up or down.
+			return ActionCaption(30 + vm.cableCommand(), verb);
+		case 4: // Get, dislodge or climb up to the angel.
+			return ActionCaption(flags[kAngelFell] ? (actions.angel ? 34 : 33) : angel[actions.angel], verb);
+		case 7: // Repair the vase or take the pieces.
+			return ActionCaption(actions.vase == 2 ? 20 : 19, verb);
+		case 8: // Move, climb onto or take the statue.
+			return ActionCaption(statue[actions.statue], verb);
+		case 9: // Take, sign or leaf through the book.
+			return ActionCaption(book[actions.book], verb);
 		default: return ActionCaption(hotspotLabel(vm, spot), verb);
 		}
 	}

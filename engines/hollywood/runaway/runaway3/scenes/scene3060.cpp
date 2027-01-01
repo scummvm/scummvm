@@ -79,8 +79,8 @@ byte Scene3060::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common:
 void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool keys = flags[kTakenCabinKeys];
-	if (spot == 1) {
-		if (item) {
+	if (spot == 1) { // Look out through the crack or stand up.
+		if (item) { // Throw an item onto the floor.
 			vm.refuseDiscard();
 		} else if (verb == kLook) {
 			vm.say(2, vm._random.getRandomBit());
@@ -91,7 +91,7 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 
-	if (spot == 2 && item == kHook && !keys) {
+	if (spot == 2 && item == kHook && !keys) { // Fish the keys out of the hole with the hook.
 		vm.speak(7000 + vm._random.getRandomBit() * 10);
 		if (flags[kTakenEnvelope])
 			vm.playMovieRange("DATAVC02.000", 187, 273);
@@ -102,7 +102,7 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		vm.enterChapter3(3155);
 		return;
 	}
-	if (spot == 3 && item == kPaddle) {
+	if (spot == 3 && item == kPaddle) { // Retrieve the envelope with the spatula.
 		vm.say(12, 0);
 		vm.playMovieRange("DATAVC02.000", 274, 363);
 		flags[kTakenEnvelope] = 1;
@@ -111,16 +111,16 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	if (item && (spot != 2 || item != kHook)) {
-		if (spot == 2) {
+		if (spot == 2) { // Probe the hole with another item.
 			if (keys)
 				vm.say(7, 1);
 			else
 				vm.say(item == kPaddle ? 7 : item == kNote ? 8 : 9, 0);
-		} else if (item == kNote) {
+		} else if (item == kNote) { // Reach for the envelope with the note.
 			vm.say(13, 0);
-		} else if (item == kArrow || item == kBow) {
+		} else if (item == kArrow || item == kBow) { // Reach for the envelope with the arrow or bow.
 			vm.say(14, 0);
-		} else {
+		} else { // Reach for the envelope with another thin item.
 			if (flags[kTriedThinItem] && vm._random.getRandomBit())
 				vm.say(5, 2);
 			else
@@ -133,7 +133,7 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	vm.animate(5, 11, 22);
 	vm._animation = 5;
 	vm._frame = 23;
-	if (spot == 3) {
+	if (spot == 3) { // Examine or reach for the envelope.
 		if (item) {
 			vm.refuseDiscard();
 		} else if (verb == kLook) {
@@ -143,9 +143,9 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(5, flags[kTriedEnvelope] && vm._random.getRandomBit());
 			flags[kTriedEnvelope] = 1;
 		}
-	} else if (item == kHook) {
+	} else if (item == kHook) { // Try the hook again after taking the keys.
 		vm.say(6, 2);
-	} else if (verb == kLook) {
+	} else if (verb == kLook) { // Look inside the hole.
 		if (keys) {
 			byte &seen = flags[kSeenEmptyHole];
 			vm.say(4, (seen < 2 ? seen++ == 0 : vm._random.getRandomBit()) ? 3 : 1);
@@ -161,7 +161,7 @@ void Scene3060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			if (seen < 2)
 				++seen;
 		}
-	} else if (!keys) {
+	} else if (!keys) { // Reach into the hole for the keys.
 		vm.repeatLine(kTriedCabinetHole, 5, 2);
 	} else {
 		vm.say(5, 2);

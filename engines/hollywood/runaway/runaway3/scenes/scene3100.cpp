@@ -146,12 +146,12 @@ byte Scene3100::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common:
 
 void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
-	if (spot == 4) {
+	if (spot == 4) { // Inspect, open or use the well.
 		useWell(vm, verb, item);
 		return;
 	}
-	if (item && spot != 5) {
-		if (item == kArrow && spot == 6)
+	if (item && spot != 5) { // Throw an item at the door, around the cabin or into the woods.
+		if (item == kArrow && spot == 6) // Throw the arrow into the woods.
 			vm.say(27, flags[kRetrievedBoot]);
 		else
 			vm.refuseDiscard();
@@ -159,7 +159,7 @@ void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 	const bool look = verb == kLook;
 	switch (spot) {
-	case 1:
+	case 1: // Look at the door or enter the cabin.
 		if (look) {
 			if (flags[kSeenBackDoor] && vm._random.getRandomBit())
 				vm.speak(4000);
@@ -172,8 +172,8 @@ void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(3152);
 		}
 		break;
-	case 2:
-	case 3:
+	case 2: // Go around to the front of the cabin.
+	case 3: // Take the other route to the front.
 		if (look) {
 			if (flags[kSeenFrontPath] && vm._random.getRandomBit())
 				vm.refuse();
@@ -188,8 +188,8 @@ void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(spot == 2 ? 3013 : 3012);
 		}
 		break;
-	case 5:
-		if (item == kWireCutters) {
+	case 5: // Inspect or take a fish bone.
+		if (item == kWireCutters) { // Cut the fishing line to retrieve the hook.
 			if (!flags[kTakenHook]) {
 				vm.say(21, 0);
 				vm.walkTo(533, 356, 5);
@@ -199,11 +199,11 @@ void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.say(21, 2);
 			}
-		} else if (item == kPaddle) {
+		} else if (item == kPaddle) { // Swat flies around the fish bones with the spatula.
 			vm.say(22, 0);
-		} else if (item == kEnvelope) {
+		} else if (item == kEnvelope) { // Put the fish bones in the envelope.
 			vm.inventoryLine(54, 0);
-		} else if (item) {
+		} else if (item) { // Use another item on the fish bones.
 			vm.useCabinItem(item);
 		} else if (look) {
 			vm.say(19, vm._random.getRandomNumber(flags[kAskedAboutFishing] ? 2 : 1));
@@ -219,7 +219,7 @@ void Scene3100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(20, 0);
 		}
 		break;
-	case 6:
+	case 6: // Look or go into the woods.
 		if (look)
 			vm.say(28, vm._random.getRandomBit());
 		else
@@ -326,7 +326,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 			return;
 	}
 
-	if (!item || firstLook) {
+	if (!item || firstLook) { // Inspect the lid or peer into the well.
 		if (lid != 2) {
 			if (!lid && (!flags[kSeenWellLock] || vm._random.getRandomBit())) {
 				if (!flags[kSeenWell])
@@ -369,7 +369,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 	}
 
 	switch (item) {
-	case kCabinKeys:
+	case kCabinKeys: // Use the cabin keys on the well cover.
 		if (lid == 1) {
 			vm.say(13, 0);
 			vm.walkTo(220, 515, 3);
@@ -380,7 +380,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 			vm.refuseDiscard();
 		}
 		break;
-	case kGlowStick:
+	case kGlowStick: // Drop the light stick into the well.
 		if (lid == 2) {
 			vm.speak(7000);
 			vm.walkTo(220, 515, 3);
@@ -392,7 +392,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 			vm.say(9, 0);
 		}
 		break;
-	case kArrow:
+	case kArrow: // Shoot the tethered arrow to retrieve the boot.
 		if (lid != 2)
 			vm.say(10, 0);
 		else if (!lit)
@@ -415,7 +415,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 			vm.refuseDiscard();
 		}
 		break;
-	case kHook:
+	case kHook: // Fish for the boot with the hook.
 		if (lid != 2)
 			vm.say(11, 0);
 		else if (lit && !empty)
@@ -423,7 +423,7 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 		else
 			vm.refuseDiscard();
 		break;
-	case kRope:
+	case kRope: // Lower the rope into the well.
 		if (lid != 2)
 			vm.refuse();
 		else if (!lit || empty)
@@ -436,11 +436,11 @@ void Scene3100::useWell(RunawayEngine &vm, Verb verb, byte item) {
 			vm.say(12, 2 + vm._random.getRandomBit());
 		}
 		break;
-	case kDivingMask:
+	case kDivingMask: // Inspect the well with the diving goggles.
 		vm.say(14, lid != 2 ? 0 : lit ? 2 : 1);
 		break;
 	default:
-		if (!lid && (item == kWireCutters || item == kPaddle))
+		if (!lid && (item == kWireCutters || item == kPaddle)) // Cut the lock or pry up the lid with the spatula.
 			vm.say(item == kWireCutters ? 15 : 17, 0);
 		else if (lid == 2)
 			vm.refuseDiscard();

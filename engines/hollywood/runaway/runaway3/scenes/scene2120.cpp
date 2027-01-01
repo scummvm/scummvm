@@ -80,19 +80,19 @@ byte Scene2120::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common:
 }
 
 void Scene2120::performAction(RunawayEngine &vm, byte spot, Verb, byte item) const {
-	if (item) {
+	if (item) { // Use an item in the ventilation ducts.
 		vm.refuse();
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Follow the duct to the casino.
 		vm.enter(kCasino, Common::Point(363, 544), 4);
 		vm.animate(14);
 		break;
-	case 2:
+	case 2: // Follow the duct to the incinerator.
 		vm.enter(kIncinerator, kFromDucts);
 		break;
-	case 3: {
+	case 3: { // Try to reach Bennett's office or drop into the treatment room.
 		// The first shortcut to Bennett drops Brian into the morgue.
 		byte &visits = vm._state.flags[kFoundTreatment];
 		if (!visits) {
@@ -108,7 +108,7 @@ void Scene2120::performAction(RunawayEngine &vm, byte spot, Verb, byte item) con
 		}
 		break;
 	}
-	case 4:
+	case 4: // Follow the morgue duct to the treatment room.
 		vm.enter(kTreatment);
 		break;
 	}

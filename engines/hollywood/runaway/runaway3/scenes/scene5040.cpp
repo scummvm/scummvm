@@ -148,37 +148,37 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool stone = item == kTrantonite || (item == kCoconut && flags[kCoconutState] >= 2);
 	if (item && spot != 2) {
-		if (spot == 1) {
+		if (spot == 1) { // Hide or leave an item in the tent.
 			if (stone)
 				vm.say(3, 0);
 			else
 				vm.inventoryLine(50, 26);
-		} else if (spot == 6) {
-			if (item == kTrantonite)
+		} else if (spot == 6) { // Throw an item towards the ruins.
+			if (item == kTrantonite) // Throw the trantonite towards the ruins.
 				vm.inventoryLine(50, 0);
-			else if (stone)
+			else if (stone) // Throw the disguised coconut towards the ruins.
 				vm.inventoryLine(50, 36);
-			else if (item == kCoconut)
+			else if (item == kCoconut) // Throw the ordinary coconut towards the ruins.
 				vm.say(20, 0);
-			else if (item == kGrenade && !flags[kGrenadeUSB])
+			else if (item == kGrenade && !flags[kGrenadeUSB]) // Throw the grenade towards the ruins.
 				vm.say(29, 0);
-			else if (item == kGrenade)
+			else if (item == kGrenade) // Throw the USB grenade towards the ruins.
 				vm.inventoryLine(16, 0);
 			else
 				vm.inventoryLine(50, vm._random.getRandomBit() ? 3 : 35);
-		} else if (stone) {
+		} else if (stone) { // Hide the trantonite or imitation in the Hummer or a box.
 			vm.say(spot == 3 ? 15 : 19, 0);
-		} else if (item == kCoconut && spot == 3) {
+		} else if (item == kCoconut && spot == 3) { // Put the coconut in the Hummer.
 			vm.inventoryLine(50, 35);
-		} else if (item == kCoconut || (item == kCigar && spot == 5)) {
+		} else if (item == kCoconut || (item == kCigar && spot == 5)) { // Return the coconut or cigar to a box.
 			vm.say(20, 0);
-		} else if (item == kGlue) {
+		} else if (item == kGlue) { // Use glue on the Hummer or a box.
 			vm.inventoryLine(13, vm._random.getRandomBit());
-		} else if (item == kGrenade) {
+		} else if (item == kGrenade) { // Throw the grenade at the Hummer or a box.
 			vm.inventoryLine(16, vm._random.getRandomBit());
-		} else if (item == kBeltGun || item == kBootGun) {
+		} else if (item == kBeltGun || item == kBootGun) { // Shoot at the Hummer or a box.
 			vm.inventoryLine(14, vm._random.getRandomBit());
-		} else if (item == kArmyMachete || item == kKnife) {
+		} else if (item == kArmyMachete || item == kKnife) { // Slash the Hummer or a box.
 			if (vm._random.getRandomBit())
 				vm.say(39, 0);
 			else
@@ -192,7 +192,7 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look at or enter the tent.
 		if (look) {
 			vm.say(2, flags[kSeenTent] && vm._random.getRandomNumber(3));
 			flags[kSeenTent] = 1;
@@ -201,10 +201,10 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kTent);
 		}
 		break;
-	case 2:
-		if (item == kCoconut) {
+	case 2: // Look at or talk to O'Connor.
+		if (item == kCoconut) { // Give O'Connor the coconut.
 			giveCoconut(vm);
-		} else if (item == kTrantonite) {
+		} else if (item == kTrantonite) { // Offer O'Connor the trantonite.
 			if (!flags[kOfferedStone]) {
 				vm.say(8, 0);
 				vm.say(8, 1);
@@ -213,7 +213,7 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.say(8, 3);
 			}
-		} else if (item == kCigar) {
+		} else if (item == kCigar) { // Give O'Connor the cigar.
 			vm.walkTo(729, 624, 7);
 			vm.say(90, 10);
 			vm.say(42, 0);
@@ -226,15 +226,15 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(42, 6, true);
 			vm.walkTo(800, 690, 4);
 			vm.say(42, 7);
-		} else if (item == kGrenade) {
+		} else if (item == kGrenade) { // Throw the grenade at O'Connor.
 			vm.say(11, flags[kGrenadeUSB]);
 			if (flags[kGrenadeUSB] && !flags[kTriedGrenade]) {
 				vm.say(11, 2);
 				flags[kTriedGrenade] = 1;
 			}
-		} else if (item == kGlue) {
+		} else if (item == kGlue) { // Return the glue to O'Connor.
 			vm.say(12, 0);
-		} else if (item) {
+		} else if (item) { // Use another item on O'Connor.
 			vm.inventoryLine(50, vm._random.getRandomBit() ? 15 : 30);
 		} else if (look) {
 			if (flags[kGaveCoconut])
@@ -250,7 +250,7 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToOConnor(vm);
 		}
 		break;
-	case 3:
+	case 3: // Inspect or drive the Hummer.
 		if (!look) {
 			vm.say(14, flags[kTriedHummer] && vm._random.getRandomBit());
 			flags[kTriedHummer] = 1;
@@ -261,8 +261,8 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenHummer] = 1;
 		}
 		break;
-	case 4:
-	case 5: {
+	case 4: // Search the large box for a coconut.
+	case 5: { // Search the small box for a cigar.
 		const bool large = spot == 4;
 		byte &seen = flags[large ? kSeenCoconuts : kSeenCigars];
 		const bool taken = large ? (vm.hasItem(kCoconut) || flags[kGaveCoconut]) : flags[kTakenCigar];
@@ -289,7 +289,7 @@ void Scene5040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTakenCigar] = 1;
 		break;
 	}
-	case 6:
+	case 6: // Inspect or enter the ruins.
 		if (look) {
 			if (!flags[kSeenRuins]) {
 				vm.say(25, 0);

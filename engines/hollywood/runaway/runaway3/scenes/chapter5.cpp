@@ -47,22 +47,24 @@ void RunawayEngine::useAlleyItem(byte spot, byte item) {
 	// In the ladder view the exit, dumpster and street override the
 	// funnel response. The paint can has its own set of targets.
 	if (item == kAlleyFunnel && (!ladder || spot == 2 || spot == 4 || spot == 5)) {
+		// Use the funnel in the alley or by the ladder.
 		inventoryLine(51, 0);
 	} else if (item == kSpray && (ladder ? (spot == 2 || spot == 4 || spot == 6) : (spot == 6 || spot == 8))) {
+		// Spray-paint the ladder, cart, street, sewer or posters.
 		if (_random.getRandomBit())
 			inventoryLine(55, _random.getRandomBit());
 		else
 			speak(1010000 + 10 * _random.getRandomBit());
-	} else if (ladder && spot == 5) {
+	} else if (ladder && spot == 5) { // Use an item in the phone booth.
 		refuse();
-	} else if (ladder && spot == 3) {
+	} else if (ladder && spot == 3) { // Put an item in the garbage can.
 		rejectPlacement(true);
-	} else if (!ladder && spot == 4) {
+	} else if (!ladder && spot == 4) { // Throw an item towards the avenue.
 		if (_random.getRandomBit())
 			say(12, 0);
 		else
 			inventoryLine(60, _random.getRandomBit() ? 4 : 1);
-	} else if (!ladder && spot == 7) {
+	} else if (!ladder && spot == 7) { // Throw an item at the dumpster.
 		if (_random.getRandomBit())
 			say(28, 0);
 		else

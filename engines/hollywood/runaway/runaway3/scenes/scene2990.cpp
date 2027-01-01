@@ -46,9 +46,9 @@ void Scene2990::draw(RunawayEngine &vm) const {
 }
 
 void Scene2990::performAction(RunawayEngine &vm, byte spot, Verb, byte) const {
-	if (spot == 3) {
+	if (spot == 3) { // Close the demo end screen.
 		vm._done = true;
-	} else if (spot == 1 || spot == 2) {
+	} else if (spot == 1 || spot == 2) { // Open the Runaway or Pendulo Studios website dialog.
 		const char *url = spot == 1 ? "https://www.runaway-thegame.com/" : "https://www.pendulostudios.com/";
 		GUI::MessageDialogWithURL dialog(Common::String(url), url);
 		dialog.runModal();

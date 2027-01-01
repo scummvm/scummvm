@@ -155,13 +155,13 @@ void Scene6030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	const bool look = verb == kLook;
-	if (item) {
+	if (item) { // Use an item near the ladder on the first visit.
 		vm.useAlleyItem(spot, item);
 		return;
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Return to the lower alley.
 		if (look) {
 			vm.say(2, vm._state.flags[kChapter6Phase] ? 1 + vm._random.getRandomBit() : 0);
 		} else {
@@ -169,7 +169,7 @@ void Scene6030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kAlley);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or climb the ladder on the first visit.
 		if (look) {
 			vm.say(6, 0);
 		} else {
@@ -180,7 +180,7 @@ void Scene6030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kSession);
 		}
 		break;
-	case 3:
+	case 3: // Inspect or search the garbage can.
 		if (look)
 			vm.say(9, vm._random.getRandomBit() ? 1 + vm._state.flags[kAskedCans] : 0);
 		else if (vm._random.getRandomBit())
@@ -188,13 +188,13 @@ void Scene6030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
 		break;
-	case 4:
+	case 4: // Order a hot dog, take the cart or repair it.
 		if (look)
 			vm.say(13, vm._random.getRandomBit());
 		else
 			vm.say(14, vm._state.flags[kFoodStandAction] ? 1 + vm._state.flags[kFoodStandAction] : vm._state.flags[kAskedHunger]);
 		break;
-	case 5:
+	case 5: // Inspect the booth, take the phone or make a call.
 		if (look) {
 			vm.say(16, vm._random.getRandomBit());
 		} else if (!vm._phoneAction) {
@@ -207,7 +207,7 @@ void Scene6030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		if (!look)
 			vm._phoneAction = vm._random.getRandomBit();
 		break;
-	case 6:
+	case 6: // Look or go towards the main street.
 		vm.say(look ? 19 : 20, vm._random.getRandomBit());
 		break;
 	}
@@ -442,34 +442,37 @@ void Scene6030::chapter6LadderAction(RunawayEngine &vm, byte spot, Verb verb, by
 	const bool look = !item && verb == kLook;
 	if (item && !(spot == 8 && item == kTrophy) && !(spot == 9 && item == kBriefcase)) {
 		const bool money = item == kBills || item == kTenMillion;
-		if (spot == 1) {
+		if (spot == 1) { // Throw an item down the alley.
 			vm.rejectThrow();
-		} else if (spot == 2 && (item == kIronHook || item == kBlowtorch)) {
+		} else if (spot == 2 && (item == kIronHook || item == kBlowtorch)) { // Hang the hook on the ladder or unweld it.
 			vm.say(item == kIronHook ? 8 : 7, 0);
-		} else if (spot == 3 && item == kBlowtorch) {
+		} else if (spot == 3 && item == kBlowtorch) { // Set fire to the garbage can.
 			vm.say(11, 0);
-		} else if (spot == 3) {
+		} else if (spot == 3) { // Put an item in the garbage can.
 			vm.rejectPlacement(true);
-		} else if (spot == 4 && money) {
+		} else if (spot == 4 && money) { // Spend money at the hot dog cart.
 			vm.say(14, flags[kAskedHunger]);
-		} else if (spot == 5 && money) {
+		} else if (spot == 5 && money) { // Pay for a phone call.
 			vm.say(18, 0);
 		} else if (spot != 5 && (item == kBlowtorch || item == kSpray || item == kRubble || item == kIronHook || item == kHammer)) {
+			// Use the blowtorch, paint, rubble, hook or hammer away from the booth.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Throw an item towards the main street.
 			vm.rejectThrow();
-		} else if (spot == 7) {
+		} else if (spot == 7) { // Put an item in the elevator.
 			vm.rejectPlacement(true);
-		} else if (spot == 8) {
+		} else if (spot == 8) { // Send an item to Finnegan.
 			vm.speak(vm._random.getRandomBit() ? 1017000 : 1022000);
 		} else if (spot == 9 && (item == kGasMask || item == kFlyers || item == kBills)) {
+			// Spray the mask, leaflets or bills with chloroform.
 			if (flags[kOpenedCans] && flags[kAskedCans])
 				vm.say(item == kGasMask ? 34 : 32, 0);
 			else
 				vm.speak(1019000 + 10 * vm._random.getRandomBit());
-		} else if (spot == 9 && (item == kScript || item == kSuit)) {
+		} else if (spot == 9 && (item == kScript || item == kSuit)) { // Spray the script or suit with chloroform.
 			vm.say(33, 0);
 		} else if (item == kAlleyFunnel || item == kPlan || item == kTray || (spot == 2 && money)) {
+			// Use the funnel, plan or tray, or try to bribe the ladder.
 			vm.rejectChapter6Item(item);
 		} else {
 			vm.refuse();
@@ -477,7 +480,7 @@ void Scene6030::chapter6LadderAction(RunawayEngine &vm, byte spot, Verb verb, by
 		return;
 	}
 	switch (spot) {
-	case 2:
+	case 2: // Call Finnegan or climb up or down the ladder.
 		if (look) {
 			vm.say(6, flags[kMetFinnegan] ? 2 + vm._random.getRandomBit() : 1);
 		} else if (!flags[kPitchedStory]) {
@@ -500,7 +503,7 @@ void Scene6030::chapter6LadderAction(RunawayEngine &vm, byte spot, Verb verb, by
 			vm._walk.reset(vm._state.position);
 		}
 		break;
-	case 7:
+	case 7: // Take the elevator to the roof.
 		if (look) {
 			if (flags[kVisitedRoof] && vm._random.getRandomBit())
 				vm.say(24, 1);
@@ -516,23 +519,23 @@ void Scene6030::chapter6LadderAction(RunawayEngine &vm, byte spot, Verb verb, by
 			vm.enter(kRooftop);
 		}
 		break;
-	case 8:
+	case 8: // Inspect or enter Finnegan's office.
 		if (look) {
 			vm.say(26, vm._random.getRandomNumber(2));
 		} else {
-			if (item)
+			if (item) // Bring the Golden Chicken to Finnegan.
 				vm.say(27, 0);
 			vm.walkTo(784, 584, 7);
 			vm.enter(kFinnegan);
 		}
 		break;
-	case 9:
+	case 9: // Inspect or open the chloroform containers.
 		if (!item && !look && flags[kOpenedCans]) {
 			vm.say(30, flags[kOpenedCans] == 1 ? 3 : 3 + vm._random.getRandomBit());
 			flags[kOpenedCans] = 2;
 		} else if (!item) {
 			showCans(vm, verb, false);
-		} else if (flags[kCaseContents] < 2) {
+		} else if (flags[kCaseContents] < 2) { // Treat the contents of the briefcase with chloroform.
 			vm.speak(1019000 + 10 * vm._random.getRandomBit());
 		} else if (flags[kCaseContents] == 3) {
 			vm.say(31, 7);

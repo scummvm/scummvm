@@ -69,7 +69,7 @@ float Scene2140::playerScale(const RunawayEngine &, Common::Point pos) const {
 void Scene2140::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (spot == 3 && item == kForceps) {
+	if (spot == 3 && item == kForceps) { // Ride the cable down with the forceps.
 		if (flags[kRiggedCable])
 			vm.say(8, 3);
 		else if (!flags[kSeenCable])
@@ -84,20 +84,20 @@ void Scene2140::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		vm.checkKurgan();
 		if (flags[kHospitalPhase] == kPlanningEscape)
 			vm.say(9, 2);
-	} else if (spot == 3 && item == kMachete) {
+	} else if (spot == 3 && item == kMachete) { // Cut the cable with the machete.
 		vm.speak(1021000);
-	} else if (item && spot <= 2 && item != kKey) {
+	} else if (item && spot <= 2 && item != kKey) { // Throw an item down the duct.
 		vm.speak(vm._random.getRandomBit() ? 1017000 : 1011000 + 10 * vm._random.getRandomNumber(3));
-	} else if (item) {
+	} else if (item) { // Try the key on a duct or another item on the cable.
 		vm.refuse();
-	} else if (spot == 1) {
+	} else if (spot == 1) { // Inspect or move the grating.
 		if (look)
 			vm.say(4, vm._random.getRandomBit());
 		else if (vm._random.getRandomBit())
 			vm.say(5, 0);
 		else
 			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
-	} else if (spot == 2) {
+	} else if (spot == 2) { // Look or climb down into the ducts.
 		if (look) {
 			vm.say(2, vm._random.getRandomBit());
 		} else {
@@ -105,14 +105,14 @@ void Scene2140::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(4, 14, 33);
 			vm.enter(kKurgan, kFromLadder);
 		}
-	} else if (look) {
+	} else if (look) { // Inspect the cable.
 		lookAtCable(vm);
-	} else if (flags[kRiggedCable]) {
+	} else if (flags[kRiggedCable]) { // Try riding the cable again.
 		vm.say(8, 3);
 		// The Spanish release lacks the follow-up requested by the game.
 		if (vm._audio.findLine(vm.lineId(8, 4)) >= 0)
 			vm.say(8, 4);
-	} else {
+	} else { // Try to slide down the cable unaided.
 		const bool first = !flags[kSeenCable];
 		if (first) {
 			lookAtCable(vm);

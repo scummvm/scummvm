@@ -125,10 +125,11 @@ byte Scene5030::resolveHotspot(const RunawayEngine &, byte spot, byte, Common::P
 void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (spot == 1) {
+	if (spot == 1) { // Look outside or leave the tent.
 		if (item == kTrantonite || (item == kCoconut && flags[kCoconutState] >= 2)) {
+			// Throw the trantonite or disguised coconut outside.
 			vm.inventoryLine(50, 36);
-		} else if (item) {
+		} else if (item) { // Throw another item out of the tent.
 			const uint roll = vm._random.getRandomNumber(99);
 			vm.inventoryLine(50, item == kCoconut ? 3 : roll < 33 ? 0 : roll < 66 ? 2 : 3);
 		} else if (look) {
@@ -141,17 +142,18 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.walkTo(62, 606, 7);
 			vm.enter(kCamp);
 		}
-	} else if (spot >= 2 && spot <= 4) {
+	} else if (spot >= 2 && spot <= 4) { // Interact with Gina, Tarantula or Brian.
 		static const int x[] = {492, 457, 469};
 		static const byte facing[] = {1, 7, 0};
 		if (!item)
 			vm.walkTo(x[spot - 2], 587, facing[spot - 2]);
-		if (item == kGrenade) {
+		if (item == kGrenade) { // Throw the grenade at one of the captives.
 			if (flags[kGrenadeUSB])
 				vm.say(10, 1);
 			else
 				vm.say(10 + 4 * (spot - 2), 0);
 		} else if (item == kBootGun || item == kBeltGun || item == kKnife || item == kArmyMachete) {
+			// Use a gun, knife or machete on a captive.
 			if (spot == 2 && flags[kTriedWeaponOnGina] && vm._random.getRandomBit())
 				vm.inventoryLine(50, 10);
 			else if (spot == 3 && vm._random.getRandomBit())
@@ -160,15 +162,15 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(10 + 4 * (spot - 2), 0);
 			if (spot == 2)
 				flags[kTriedWeaponOnGina] = 1;
-		} else if (item == kCoconut && flags[kCoconutState] < 2) {
+		} else if (item == kCoconut && flags[kCoconutState] < 2) { // Offer a captive the coconut.
 			vm.say(13 + 4 * (spot - 2), 0);
-		} else if (item == kTrantonite || item == kCoconut) {
+		} else if (item == kTrantonite || item == kCoconut) { // Offer the trantonite or its imitation.
 			vm.say(spot == 3 ? 16 : 12, 0);
-		} else if (item == kGlue) {
+		} else if (item == kGlue) { // Use glue on a captive.
 			vm.say(22, 0);
 		} else if (item) {
 			vm.refuse();
-		} else if (!look) {
+		} else if (!look) { // Talk to Gina, Tarantula or Brian.
 			static const Flag talked[] = {kTalkGina, kTalkTarantula, kTalkBrian};
 			static const byte first[] = {25, 20, 30};
 			static const byte second[] = {85, 60, 70};
@@ -176,7 +178,7 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			const uint roll = seen ? vm._random.getRandomNumber(99) : 0;
 			vm.say(2 * spot + 1, roll < first[spot - 2] ? 0 : roll < second[spot - 2] ? 1 : 2);
 			seen = 1;
-		} else if (spot == 4) {
+		} else if (spot == 4) { // Check on Brian as the plan progresses.
 			const uint progress = flags[kOpenedCapsule] + flags[kAskedMission] + flags[kAskedGlue] +
 				(vm.hasItem(kCoconut) || flags[kGaveCoconut]) + flags[kCoconutState] + flags[kGaveCoconut] +
 				flags[kGrenadeUSB] + flags[kEvidence];
@@ -186,18 +188,18 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.playMovie("DATAVD28.000", 1 + variant * 76, vm.lineId(8, variant), 75, 75);
 			else
 				vm.say(8, variant);
-		} else if (spot == 2) {
+		} else if (spot == 2) { // Look at Gina.
 			const uint roll = flags[kSeenGina] ? vm._random.getRandomNumber(99) : 0;
 			vm.playMovie("DATAVD26.000", 0, vm.lineId(4, roll < 40 ? 0 : roll < 80 ? 1 : 2));
 			flags[kSeenGina] = 1;
-		} else {
+		} else { // Look at Tarantula.
 			const uint roll = flags[kSeenTarantula] ? vm._random.getRandomNumber(99) : 0;
 			// The remark about waking up is shared with Gina's close-up.
 			vm.playMovie("DATAVD27.000", 0, roll < 20 ? vm.lineId(4, 2) : vm.lineId(6, roll >= 60));
 			flags[kSeenTarantula] = 1;
 		}
-	} else if (spot == 5) {
-		if (item == kGrenade) {
+	} else if (spot == 5) { // Inspect or open the capsule.
+		if (item == kGrenade) { // Fit the grenade into the capsule to make a USB device.
 			if (!flags[kOpenedCapsule]) {
 				vm.say(25, 0);
 				return;
@@ -211,11 +213,11 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.playMovie("DATAVD23.000");
 			flags[kGrenadeUSB] = 1;
 			vm.playMovie("DATAVF00.000", 883, vm.lineId(25, 3));
-		} else if (item == kTrantonite) {
+		} else if (item == kTrantonite) { // Put the trantonite back in the capsule.
 			vm.inventoryLine(50, 35);
-		} else if (item) {
+		} else if (item) { // Put another item in the capsule.
 			vm.inventoryLine(50, 25 + vm._random.getRandomBit());
-		} else if (look || !flags[kOpenedCapsule]) {
+		} else if (look || !flags[kOpenedCapsule]) { // Look inside the capsule or take the trantonite.
 			vm.walkTo(469, 587, 0);
 			if (!flags[kOpenedCapsule])
 				vm.say(23, 0);
@@ -231,8 +233,8 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else {
 			vm.inventoryLine(50, 20);
 		}
-	} else if (spot == 6) {
-		if (item) {
+	} else if (spot == 6) { // Inspect the telephone or make a call.
+		if (item) { // Use an item on the telephone.
 			vm.refuse();
 		} else if (look) {
 			vm.say(27, flags[kUsedPhone] && (!flags[kSeenPhone] || vm._random.getRandomBit()));
@@ -240,10 +242,10 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else {
 			usePhone(vm);
 		}
-	} else if (spot == 7) {
-		if (item == kGlue) {
+	} else if (spot == 7) { // Use Kordsmeier's laptop.
+		if (item == kGlue) { // Glue the laptop to the desk.
 			vm.say(22, 0);
-		} else if (item == kBeltGun || item == kBootGun) {
+		} else if (item == kBeltGun || item == kBootGun) { // Shoot the laptop with either gun.
 			if (vm._random.getRandomBit()) {
 				vm.say(31, 0);
 				if (vm._random.getRandomBit())
@@ -251,19 +253,19 @@ void Scene5030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.say(33, 1);
 			}
-		} else if (item == kKnife || item == kArmyMachete) {
+		} else if (item == kKnife || item == kArmyMachete) { // Slash the laptop with the knife or machete.
 			if (vm._random.getRandomBit())
 				vm.say(31, 0);
 			else
 				vm.inventoryLine(50, 30);
-		} else if (vm._restoredContent && item == kTrantonite) {
+		} else if (vm._restoredContent && item == kTrantonite) { // Use the trantonite on the laptop.
 			// Action 335 has a line and a laptop command, but no item binding.
 			vm.say(35, 0);
 		} else if (item && item != kGrenade) {
 			vm.refuse();
-		} else if (!item && look) {
+		} else if (!item && look) { // Look at the laptop.
 			vm.say(29, flags[kEvidence] ? 2 : flags[kUsedLaptop]);
-		} else {
+		} else { // Search the laptop or connect the USB grenade.
 			useLaptop(vm, item == kGrenade);
 		}
 	}

@@ -133,42 +133,46 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kPlan || (item == kAlleyFunnel && spot != 7)) {
+		if (item == kPlan || (item == kAlleyFunnel && spot != 7)) { // Use the plan or funnel in the lower alley.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 1 || spot == 2) {
+		} else if (spot == 1 || spot == 2) { // Throw an item up the alley or at the building.
 			vm.rejectThrow();
-		} else if (spot == 4) {
+		} else if (spot == 4) { // Use an item on the hook.
 			vm.speak(1013000 + 10 * vm._random.getRandomNumber(2));
-		} else if (spot == 5 && item == kIronHook) {
+		} else if (spot == 5 && item == kIronHook) { // Put the hook back on the metal door.
 			vm.speak(1017000);
 		} else if (spot == 5 && (item == kBriefcase || item == kTrophy || item == kFlyers || item == kSuit || item == kGasMask)) {
+			// Push an item through the hole in the door.
 			vm.rejectPlacement(true);
-		} else if (spot == 6) {
-			if (item == kIronHook) {
+		} else if (spot == 6) { // Leave an item on the scaffolding.
+			if (item == kIronHook) { // Hang the hook on the opposite side.
 				vm.say(18, 0);
 				vm._state.facing = 4;
 				vm.say(18, 1);
 			} else if (item == kSpray || item == kRubble || item == kHammer) {
+				// Use paint, rubble or the hammer on the scaffolding.
 				vm.rejectChapter6Item(item);
-			} else if (item == kBlowtorch || item == kFlyers) {
+			} else if (item == kBlowtorch || item == kFlyers) { // Unweld the scaffolding or leave leaflets there.
 				vm.say(item == kBlowtorch ? 16 : 19, 0);
-			} else if (item == kBills || item == kTenMillion) {
+			} else if (item == kBills || item == kTenMillion) { // Leave money for the construction workers.
 				vm.say(17, 0);
 			} else if (vm._random.getRandomBit()) {
 				vm.say(20, 0);
 			} else {
 				vm.speak(1010000 + 10 * vm._random.getRandomBit());
 			}
-		} else if (spot == 7) {
-			if (item == kBlowtorch)
+		} else if (spot == 7) { // Leave an item at the end of the alley.
+			if (item == kBlowtorch) // Set fire to the trash.
 				vm.say(23, 0);
 			else if (item == kBriefcase || item == kTrophy || item == kSuit || item == kGasMask)
+				// Hide the briefcase, trophy, suit or gas mask in the trash.
 				vm.say(24, 0);
-			else if (item == kBills || item == kTenMillion)
+			else if (item == kBills || item == kTenMillion) // Leave money in the trash.
 				vm.say(25, 0);
 			else
 				vm.rejectPlacement(false);
 		} else if (item == kBlowtorch || item == kSpray || item == kRubble || item == kBills || item == kTenMillion) {
+			// Try a tool or money at Jonah's bell or the metal door.
 			vm.rejectChapter6Item(item);
 		} else {
 			vm.refuse();
@@ -176,7 +180,7 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Walk up the alley.
 		if (look) {
 			vm.say(2, flags[kSeenUpperAlley] ? vm._random.getRandomBit() : 0);
 			flags[kSeenUpperAlley] = 1;
@@ -185,7 +189,7 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kAlley);
 		}
 		break;
-	case 2:
+	case 2: // Inspect the run-down building or enter the construction site.
 		if (look) {
 			vm.say(5, 0);
 		} else {
@@ -194,13 +198,13 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kConstruction);
 		}
 		break;
-	case 3:
+	case 3: // Inspect the door or ring Jonah's bell.
 		if (look)
 			vm.say(7, !flags[kMetJonah] ? 0 : flags[kChapter6Phase] == 3 ? 3 : 1 + vm._random.getRandomBit());
 		else
 			ringDoorbell(vm);
 		break;
-	case 4:
+	case 4: // Inspect or take the iron hook.
 		if (look) {
 			vm.say(34, 0);
 			flags[kSeenIronHook] = 1;
@@ -212,7 +216,7 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or lift the metal door.
 		if (look) {
 			vm.say(10, flags[kTakenIronHook] ? 1 + vm._random.getRandomBit() : 0);
 		} else {
@@ -222,7 +226,7 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenShutter] = 1;
 		}
 		break;
-	case 6:
+	case 6: // Inspect or climb the scaffolding.
 		if (look) {
 			vm.say(14, vm._random.getRandomBit());
 		} else {
@@ -230,7 +234,7 @@ void Scene6010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenScaffold] = 1;
 		}
 		break;
-	case 7:
+	case 7: // Inspect the end of the alley or try to get past the wall.
 		if (look) {
 			vm.say(21, flags[kSeenAlleyEnd] ? vm._random.getRandomBit() : 0);
 			flags[kSeenAlleyEnd] = 1;

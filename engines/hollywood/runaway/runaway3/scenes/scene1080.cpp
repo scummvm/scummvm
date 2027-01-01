@@ -151,7 +151,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kCryptKey && spot == 8 && !flags[kLatticeOpen]) {
+		if (item == kCryptKey && spot == 8 && !flags[kLatticeOpen]) { // Unlock the grating with the key.
 			closeTrapdoor(vm);
 			if (!flags[kTriedLatticeKey])
 				vm.say(35, 0);
@@ -161,8 +161,9 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedLatticeKey] = flags[kTriedLatticeKey] ? 2 : 1;
 			flags[kLatticeOpen] = 1;
 		} else if (vm._restoredContent && item == kCarKey && (spot == 8 || spot == 13 || spot == 14 || spot == 15)) {
+			// Try the car key on the grating, mailbox or doors.
 			vm.inventoryLine(70, vm._random.getRandomBit() ? 10 : 0);
-		} else if (item == kTorch && spot == 11) {
+		} else if (item == kTorch && spot == 11) { // Read the tomb directory by flashlight.
 			vm.walkTo(350, 644, 1);
 			byte &read = flags[kReadRegister];
 			if (read == 3 && vm._random.getRandomBit()) {
@@ -184,7 +185,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(36, 1);
 			if (read < 3)
 				++read;
-		} else if (item == kManual && spot == 11) {
+		} else if (item == kManual && spot == 11) { // Find a Swedish translator for the manual in the directory.
 			if (!flags[kReadRegister]) {
 				vm.say(37, 0);
 			} else if (!flags[kKnowsHolmgren]) {
@@ -197,11 +198,11 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.refuse();
 			}
-		} else if (item == kCryptKey && spot == 11) {
+		} else if (item == kCryptKey && spot == 11) { // Unlock the book with the key.
 			vm.say(38, flags[kReadRegister] ? 1 : 0);
-		} else if (item == kCryptKey && spot == 13) {
+		} else if (item == kCryptKey && spot == 13) { // Unlock the alms box.
 			vm.say(39, 0);
-		} else if (item == kCryptKey && (spot == 14 || spot == 15)) {
+		} else if (item == kCryptKey && (spot == 14 || spot == 15)) { // Try the key in the chapel doors.
 			vm.walkTo(634, 605, 0);
 			if (!flags[kTriedKey])
 				vm.say(40, 0);
@@ -209,10 +210,11 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(40, flags[kTriedKey] ? 2 + vm._random.getRandomBit() : 1);
 			flags[kTriedKey] = 1;
 		} else if (item == kFile && (spot == 11 || spot == 13 || spot == 8)) {
+			// File the book lock, mailbox lock or grating.
 			vm.say(spot == 8 ? 48 : 41, 0);
-		} else if (spot == 4 || spot == 5) {
+		} else if (spot == 4 || spot == 5) { // Hide an item under the trapdoor.
 			vm.say(42, 0);
-		} else if (item == kTorch && spot == 18) {
+		} else if (item == kTorch && spot == 18) { // Light the bulletin board with the flashlight.
 			readNotices(vm);
 		} else {
 			vm.refuse();
@@ -221,7 +223,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Return to the service cul-de-sac.
 		if (look)
 			vm.say(2, flags[kVisitedWorkshop] ? vm._random.getRandomBit() : 0);
 		else {
@@ -229,7 +231,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGallery);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or lift the doormat.
 		vm.walkTo(879, 652, 1);
 		if (look) {
 			vm.say(3, vm._random.getRandomBit() * 2);
@@ -240,7 +242,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(4, 1);
 		}
 		break;
-	case 3:
+	case 3: // Inspect or replace the doormat.
 		if (!look)
 			vm.say(6, vm._restoredContent && vm._random.getRandomBit());
 		else if (vm._random.getRandomNumber(2) == 0)
@@ -248,7 +250,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(5, vm._random.getRandomBit());
 		break;
-	case 4:
+	case 4: // Inspect or open the trapdoor.
 		vm.walkTo(879, 652, 1);
 		if (look) {
 			vm.say(7, flags[kOpenedTrapdoor] ? 1 + vm._random.getRandomNumber(2) : 0);
@@ -259,7 +261,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kOpenedTrapdoor] = flags[kTrapdoorOpen] = 1;
 		}
 		break;
-	case 5:
+	case 5: // Inspect or close the trapdoor.
 		vm.walkTo(879, 652, 1);
 		if (look) {
 			if (flags[kTakenGlove] && !flags[kSeenEmptyTrapdoor]) {
@@ -278,7 +280,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kClosedTrapdoor] = 1;
 		}
 		break;
-	case 6:
+	case 6: // Inspect or take the glove.
 		vm.walkTo(879, 652, 1);
 		if (look) {
 			vm.say(11, 0);
@@ -289,7 +291,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 7:
+	case 7: // Inspect or take the wooden box.
 		vm.walkTo(879, 652, 1);
 		if (look) {
 			vm.say(13, flags[kSeenBox] ? 1 + vm._random.getRandomBit() : 0);
@@ -303,7 +305,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.take(kWoodenBox, vm.lineId(14, 4));
 		}
 		break;
-	case 8:
+	case 8: // Inspect, open or close the grating.
 		if (look) {
 			if (flags[kLatticeOpen])
 				vm.say(45, vm._random.getRandomBit());
@@ -337,7 +339,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				++flags[kTriedLattice];
 		}
 		break;
-	case 9:
+	case 9: // Inspect or take the collection basket.
 		if (look) {
 			vm.say(15, 0);
 		} else {
@@ -349,7 +351,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 10:
+	case 10: // Inspect or pull the bell rope.
 		if (look) {
 			vm.say(17, flags[kRangBell]);
 		} else if (flags[kRangBell]) {
@@ -366,7 +368,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGallery, kAfterBell);
 		}
 		break;
-	case 11:
+	case 11: // Inspect, take or read the tomb directory.
 		if (look) {
 			if (!flags[kReadRegister])
 				vm.repeatLine(kSeenRegister, 19, 2);
@@ -376,7 +378,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(20, !flags[kReadRegister] ? vm._random.getRandomBit() : !flags[kKnowsHolmgren] ? 2 : 3 + vm._random.getRandomBit());
 		}
 		break;
-	case 12:
+	case 12: // Inspect or light the lamp.
 		if (look) {
 			vm.say(21, flags[kTriedLamp] ? 1 + vm._random.getRandomBit() : 0);
 		} else if (flags[kTriedLamp] && vm._random.getRandomBit()) {
@@ -390,7 +392,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedLamp] = 1;
 		}
 		break;
-	case 13:
+	case 13: // Inspect the mailbox or steal the alms.
 		if (look) {
 			vm.say(23, flags[kSeenMailbox] ? 1 + vm._random.getRandomBit() : 0);
 			flags[kSeenMailbox] = 1;
@@ -398,7 +400,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(24, vm._random.getRandomBit());
 		}
 		break;
-	case 14:
+	case 14: // Look through the keyhole or force the lock.
 		if (!look) {
 			vm.repeatLine(kTriedLock, 26, 3);
 		} else if (flags[kSeenLock] && vm._random.getRandomBit()) {
@@ -413,7 +415,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenLock] = 1;
 		}
 		break;
-	case 15:
+	case 15: // Inspect or open the chapel doors.
 		if (look) {
 			vm.say(27, flags[kTriedDoor] ? vm._random.getRandomBit() : 0);
 		} else if (flags[kTriedDoor] && vm._random.getRandomBit()) {
@@ -425,7 +427,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedDoor] = 1;
 		}
 		break;
-	case 16:
+	case 16: // Inspect or climb up to the rose window.
 		if (look)
 			vm.repeatLine(kSeenRose, 29, 3);
 		else {
@@ -434,7 +436,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				++flags[kTriedRose];
 		}
 		break;
-	case 17:
+	case 17: // Read the poster.
 		vm.walkTo(361, 717, 5);
 		if (!flags[kSeenPosterInChapel]) {
 			vm.say(31, 1);
@@ -446,7 +448,7 @@ void Scene1080::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		if (!look)
 			vm.repeatLine(kTriedPoster, 32, 2);
 		break;
-	case 18:
+	case 18: // Read the bulletin board, write a notice or take one.
 		if (look && flags[kReadNotices])
 			readNotices(vm);
 		else if (look)

@@ -139,27 +139,28 @@ void Scene6100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kPlan || item == kTray)
+		if (item == kPlan || item == kTray) // Use the plan or tray by the awning.
 			vm.rejectChapter6Item(item);
-		else if (spot == 1)
+		else if (spot == 1) // Throw an item into the alley.
 			vm.rejectThrow();
-		else if (spot == 4)
+		else if (spot == 4) // Throw an item at the awning.
 			vm.say(17, 0);
 		else if (spot == 3 || item == kSpray || item == kBlowtorch)
+			// Throw an item through the gate or use paint or the blowtorch on the bull.
 			vm.say(6, 0);
-		else if (item == kBills) {
+		else if (item == kBills) { // Bribe the bull with the bills.
 			vm.inventoryLine(58, 0);
 			vm.say(9, 0);
-		} else if (item == kFlyers)
+		} else if (item == kFlyers) // Tempt the bull with Pink Iguana leaflets.
 			vm.say(10, 0);
-		else if (item == kIronHook || item == kHammer || item == kRubble)
+		else if (item == kIronHook || item == kHammer || item == kRubble) // Throw the hook, hammer or rubble at the bull.
 			vm.say(8, 0);
-		else
+		else // Offer the bull another item.
 			vm.speak(1022000);
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Return to the alley.
 		if (look) {
 			vm.say(2, 0);
 		} else {
@@ -167,7 +168,7 @@ void Scene6100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kAlley);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or distract the bull.
 		if (!look)
 			distractBull(vm);
 		else if (vm._random.getRandomBit())
@@ -175,7 +176,7 @@ void Scene6100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(0, 1);
 		break;
-	case 3:
+	case 3: // Inspect or walk through the entrance gate.
 		if (look) {
 			vm.say(12, flags[kSeenEntrance] ? vm._random.getRandomNumber(2) : 0);
 			if (!flags[kSeenEntrance])
@@ -189,7 +190,7 @@ void Scene6100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(13, vm._random.getRandomBit() ? 2 : 0);
 		}
 		break;
-	case 4:
+	case 4: // Inspect or climb onto the awning.
 		if (look) {
 			vm.say(15, 0);
 			if (!flags[kSeenAwning])

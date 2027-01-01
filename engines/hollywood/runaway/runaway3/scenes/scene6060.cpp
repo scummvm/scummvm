@@ -92,13 +92,13 @@ byte Scene6060::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common:
 void Scene6060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (item == kPlan || item == kTray) {
+	if (item == kPlan || item == kTray) { // Use the plan or tray in the bar.
 		vm.rejectChapter6Item(item);
 		return;
 	}
 	switch (spot) {
-	case 1:
-		if (item) {
+	case 1: // Inspect the exit or return to the alley.
+		if (item) { // Throw an item towards the exit.
 			vm.rejectThrow();
 		} else if (look) {
 			vm.say(2, flags[kSeenBarExit] ? vm._random.getRandomBit() : 0);
@@ -108,8 +108,8 @@ void Scene6060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kAlley);
 		}
 		break;
-	case 2:
-		if (item == kRubble) {
+	case 2: // Inspect or take the Gold Chicken trophy.
+		if (item == kRubble) { // Swap the rubble for the trophy.
 			if (flags[kTestedRubble]) {
 				vm.say(5, 2);
 				break;
@@ -123,11 +123,11 @@ void Scene6060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(5, 3);
 				swapTrophy(vm);
 			}
-		} else if (item == kIronHook) {
+		} else if (item == kIronHook) { // Reach for the trophy with the iron hook.
 			vm.say(4, 1);
-		} else if (item == kSpray) {
+		} else if (item == kSpray) { // Paint the trophy silver.
 			vm.say(7, 0);
-		} else if (item) {
+		} else if (item) { // Try another substitute for the trophy.
 			vm.say(8, flags[kTriedSwap] ? vm._random.getRandomBit() : 0);
 			flags[kTriedSwap] = 1;
 		} else {
@@ -136,8 +136,8 @@ void Scene6060::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			seen = 1;
 		}
 		break;
-	case 3:
-		if (item) {
+	case 3: // Inspect or take the bills from table 23.
+		if (item) { // Hook the bills or reach for them with another item.
 			vm.say(item == kIronHook ? 17 : 18, 0);
 		} else if (look) {
 			vm.say(15, 0);

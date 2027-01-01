@@ -94,8 +94,8 @@ uint Scene3110::hotspotLabel(const RunawayEngine &vm, byte spot) const {
 void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (spot == 1) {
-		if (item) {
+	if (spot == 1) { // Look outside or leave the shed.
+		if (item) { // Throw an item out of the shed.
 			vm.refuseDiscard();
 		} else if (look) {
 			if (flags[kSeenShedExit] && vm._random.getRandomBit())
@@ -121,8 +121,8 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 2:
-		if (item) {
+	case 2: // Inspect or take the diving goggles.
+		if (item) { // Use an item on the diving goggles.
 			vm.refuse();
 		} else if (look) {
 			vm.say(4, 0);
@@ -133,8 +133,8 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(4, 161, 157);
 		}
 		break;
-	case 3:
-		if (item) {
+	case 3: // Inspect or take the rope.
+		if (item) { // Use an item on the rope.
 			vm.refuse();
 		} else if (look) {
 			vm.say(6, 0);
@@ -149,8 +149,8 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(7, 3);
 		}
 		break;
-	case 4:
-		if (item) {
+	case 4: // Rummage through the boxes.
+		if (item) { // Put an item in the boxes.
 			vm.refuseInsert();
 		} else if (look) {
 			byte &seen = flags[kSeenCrates];
@@ -163,19 +163,21 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedCrates] = 1;
 		}
 		break;
-	case 5:
+	case 5: // Inspect or run the washing machine.
 		if (item == kArrow || item == kHook || item == kBoot || item == kDivingMask || item == kWireCutters) {
+			// Wash the arrow, hook, boot, goggles or wire cutters.
 			if (flags[kWashedItem] && vm._random.getRandomNumber(9) >= 7)
 				vm.speak(12000 + vm._random.getRandomNumber(3) * 10);
 			else
 				vm.say(13, 0);
 			flags[kWashedItem] = 1;
 		} else if (item == kShades || item == kMobile || item == kEnvelope || item == kLaptop || item == kNote) {
+			// Wash the sunglasses, electronics or papers.
 			vm.say(14, 0);
 			if (!flags[kWashedPaper] || vm._random.getRandomNumber(9) < 3)
 				vm.say(14, 1);
 			flags[kWashedPaper] = 1;
-		} else if (item) {
+		} else if (item) { // Put another item in the washer.
 			vm.inventoryLine(62, vm._random.getRandomBit());
 		} else if (look) {
 			byte &seen = flags[kSeenWasher];
@@ -193,10 +195,10 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedWasher] = 1;
 		}
 		break;
-	case 6:
-		if (item == kBoot) {
+	case 6: // Inspect or start the dryer.
+		if (item == kBoot) { // Dry the boot.
 			vm.say(18, 0);
-		} else if (item) {
+		} else if (item) { // Dry another item.
 			vm.repeatLine(kDriedItem, 19, 2);
 		} else if (look) {
 			if (flags[kSeenDryer] == 2 && !vm._random.getRandomNumber(4))
@@ -210,10 +212,10 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedDryer] = 1;
 		}
 		break;
-	case 7:
-		if (item == kWireCutters) {
+	case 7: // Inspect or take the sheriff's photograph.
+		if (item == kWireCutters) { // Use the wire cutters on the photograph.
 			vm.refuse();
-		} else if (item) {
+		} else if (item) { // Use another item on the photograph.
 			vm.useCabinItem(item);
 		} else if (look) {
 			vm.animate(4, 162, 172);
@@ -231,18 +233,18 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.repeatLine(kTriedShedPhoto, 21, 2);
 		}
 		break;
-	case 8:
-		if (item)
+	case 8: // Inspect or take the wetsuit.
+		if (item) // Use an item on the wetsuit.
 			vm.useCabinItem(item);
 		else if (look && flags[kSeenWetsuit] == 2)
 			vm.say(22, vm._random.getRandomNumber(9) >= 7);
 		else
 			vm.repeatLine(look ? kSeenWetsuit : kTriedWetsuit, look ? 22 : 23, 2);
 		break;
-	case 9:
-		if (item == kPaddle) {
+	case 9: // Inspect or take the raincoat.
+		if (item == kPaddle) { // Shake out the raincoat with the spatula.
 			vm.say(26, 0);
-		} else if (item) {
+		} else if (item) { // Use another item on the raincoat.
 			vm.useCabinItem(item);
 		} else if (flags[kAskedConference]) {
 			vm.say(look ? 24 : 25, look ? 2 : 3);
@@ -255,8 +257,8 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(25, 2);
 		}
 		break;
-	case 10:
-		if (item) {
+	case 10: // Identify or take the fishing rod rack.
+		if (item) { // Hang an item on the fishing rod rack.
 			const bool fits = item == kArrow || item == kGlowStick || item == kBow || item == kWireCutters || item == kPaddle;
 			const bool identify = fits || item == kShades || item == kHook || item == kCabinKeys ||
 				item == kRope || item == kBoxingGloves || item == kPendant;
@@ -278,22 +280,22 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedRodHolder] = 1;
 		}
 		break;
-	case 11:
-		if (item)
+	case 11: // Inspect or take something from the table.
+		if (item) // Leave an item on the table.
 			vm.refusePlacement();
 		else if (look && flags[kSeenShedTable] == 2)
 			vm.say(32, !vm._random.getRandomNumber(4) ? 1 : 2 * vm._random.getRandomBit());
 		else
 			vm.repeatLine(look ? kSeenShedTable : kTriedShedTable, look ? 32 : 33, 2);
 		break;
-	case 12:
-		if (item)
+	case 12: // Inspect or take the fishing basket.
+		if (item) // Put an item in the fishing basket.
 			vm.refuseInsert();
 		else
 			vm.repeatLine(look ? kSeenBasketInShed : kTriedBasketInShed, look ? 35 : 36, 2);
 		break;
-	case 13:
-		if (item) {
+	case 13: // Inspect or take the tools.
+		if (item) { // Leave an item with the tools.
 			vm.refusePlacement();
 		} else if (look) {
 			byte &seen = flags[kSeenShedTools];
@@ -306,10 +308,10 @@ void Scene3110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(39, 0);
 		}
 		break;
-	case 14:
-		if (item == kBoot || item == kLaptop)
+	case 14: // Inspect or take the boot.
+		if (item == kBoot || item == kLaptop) // Reunite the boots or put the laptop in the boot.
 			vm.say(item == kBoot ? 43 : 44, 0);
-		else if (item)
+		else if (item) // Put another item in the boot.
 			vm.refuseInsert();
 		else if (look && flags[kRetrievedBoot])
 			vm.say(41, 2);

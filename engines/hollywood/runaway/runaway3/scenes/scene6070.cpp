@@ -124,39 +124,42 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kTray) {
+		if (item == kTray) { // Use the tray at the construction site.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Throw an item into the alley.
 			vm.rejectThrow();
 		} else if (spot == 3 && item == kIronHook && !flags[kCraneOpen]) {
+			// Force the crane door with the hook and operate the crane.
 			vm.say(11, flags[kTriedCrane]);
 			operateCrane(vm);
-		} else if (spot == 3 && item == kBlowtorch) {
+		} else if (spot == 3 && item == kBlowtorch) { // Unweld the crane door.
 			if (flags[kCraneOpen])
 				vm.speak(1014000 + 10 * vm._random.getRandomBit());
 			else
 				vm.say(12, 0);
 		} else if (spot == 3 && (item == kHammer || item == kRubble)) {
+			// Break the crane window with the hammer or rubble.
 			vm.say(13, flags[kTriedCraneGlass] ? vm._random.getRandomBit() : 0);
 			flags[kTriedCraneGlass] = 1;
-		} else if (spot == 3 && item != kIronHook && item != kBlowtorch) {
+		} else if (spot == 3 && item != kIronHook && item != kBlowtorch) { // Throw another item at the crane.
 			vm.rejectThrow();
-		} else if (spot == 2 && item == kSpray) {
+		} else if (spot == 2 && item == kSpray) { // Paint the ditch silver.
 			vm.say(8, 0);
-		} else if (spot == 2) {
+		} else if (spot == 2) { // Leave an item in the ditch as a time capsule.
 			const bool valuable = item == kBills || item == kTenMillion || item == kSuit || item == kTrophy;
 			if (vm._random.getRandomNumber(9) < 7)
 				vm.say(valuable ? 7 : 6, 0);
 			else
 				vm.say(6, 1);
-		} else if (spot == 4 || spot == 5) {
+		} else if (spot == 4 || spot == 5) { // Hang an item from the magnet or iron sheet.
 			if (item == kIronHook || item == kBlowtorch || item == kTrophy || item == kSpray || item == kRubble || item == kGasMask)
+				// Try hanging a heavy item or the gas mask.
 				vm.inventoryLine(60, 3 + vm._random.getRandomBit());
 			else
 				vm.say(18, 0);
-		} else if (spot == 6 && item == kRubble) {
+		} else if (spot == 6 && item == kRubble) { // Return the rubble to the pile.
 			vm.say(25, 0);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Leave an item on the rubble.
 			vm.rejectPlacement(false);
 		} else {
 			vm.refuse();
@@ -164,7 +167,7 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Return to the alley.
 		if (look) {
 			vm.say(2, vm._random.getRandomBit());
 			break;
@@ -184,7 +187,7 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		vm.walkTo(1046, 472, 1);
 		vm.enter(kScaffold);
 		break;
-	case 2:
+	case 2: // Inspect the ditch or climb down for the briefcase.
 		if (!flags[kTakenCase])
 			vm.walkTo(674, 519, 1);
 		if (look) {
@@ -210,7 +213,7 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(7, 28, 89);
 		}
 		break;
-	case 3:
+	case 3: // Inspect, open or operate the crane.
 		if (look) {
 			vm.say(9, flags[kCraneOpen] ? 2 : flags[kTriedCrane]);
 		} else if (flags[kCraneOpen]) {
@@ -222,15 +225,15 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedCrane] = 1;
 		}
 		break;
-	case 4:
-	case 5:
+	case 4: // Inspect or climb up to the magnet.
+	case 5: // Inspect or climb up to the magnetized iron sheet.
 		if (look) {
 			vm.say(spot == 4 ? 15 : 19, flags[kCraneOpen] ? vm._random.getRandomBit() : 0);
 		} else {
 			vm.say(16, (vm._time / (4 * RunawayEngine::kFrameTime)) % 3);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or take rubble.
 		if (flags[kTakenRubble]) {
 			if (look) {
 				vm.say(23, 3);
@@ -255,7 +258,7 @@ void Scene6070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 7:
+	case 7: // Inspect or take the hammer.
 		if (look || !flags[kSeenHammer]) {
 			vm.say(27, 0);
 			flags[kSeenHammer] = 1;

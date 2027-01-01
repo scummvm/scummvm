@@ -78,17 +78,17 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 1) {
+		if (spot == 1) { // Put an item in the duct entrance.
 			const uint roll = vm._random.getRandomNumber(3);
 			if (roll < 3)
 				vm.inventoryLine(77, 2 + roll);
 			else
 				vm.speak(1017000);
-		} else if (spot == 4 && item == kBowl && !flags[kBowlState]) {
+		} else if (spot == 4 && item == kBowl && !flags[kBowlState]) { // Put the empty bowl in the incinerator.
 			vm.speak(1019000 + 10 * vm._random.getRandomBit());
-		} else if (spot == 4 && item == kBowl && flags[kBowlState] == 2) {
+		} else if (spot == 4 && item == kBowl && flags[kBowlState] == 2) { // Reheat the bowl after waxing Kurgan.
 			vm.speak(1014000 + 10 * vm._random.getRandomBit());
-		} else if (spot == 4 && item == kBowl) {
+		} else if (spot == 4 && item == kBowl) { // Melt the candle wax and apply it to Kurgan.
 			vm.say(9, 0);
 			vm.walkTo(907, 570, 7);
 			vm.say(9, 1);
@@ -102,15 +102,15 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm._state.facing = 4;
 			vm.say(0, 0);
 			vm.checkKurgan();
-		} else if (spot == 4 && item == kForceps) {
+		} else if (spot == 4 && item == kForceps) { // Retrieve the bowl with the forceps.
 			// The unused reply refers to removing the bowl of melted wax.
 			if (vm._restoredContent && flags[kBowlState] == 1)
 				vm.say(21, 0);
 			else
 				vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
-		} else if (vm._restoredContent && spot == 4) {
+		} else if (vm._restoredContent && spot == 4) { // Put another item in the incinerator.
 			vm.say(15, 0);
-		} else if (vm._restoredContent && spot == 6) {
+		} else if (vm._restoredContent && spot == 6) { // Send an item on the cargo lift.
 			vm.say(17, 0);
 		} else {
 			vm.refuse();
@@ -118,7 +118,7 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Inspect or enter the main air duct.
 		if (look) {
 			vm.say(2, 0);
 		} else {
@@ -127,7 +127,7 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kDucts, 2);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or enter Kurgan's private mortuary.
 		if (look) {
 			vm.say(3, flags[kSeenMorgueDoor]);
 			flags[kSeenMorgueDoor] ^= 1;
@@ -136,7 +136,7 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kKurgan);
 		}
 		break;
-	case 4:
+	case 4: // Inspect the incinerator or open its door.
 		if (!look) {
 			vm.walkTo(907, 570, 7);
 			vm.animate(18, 0, 24, 19);
@@ -147,10 +147,10 @@ void Scene2050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.repeatLine(kSeenIncinerator, 5, 2);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or try the door.
 		vm.say(look ? 10 : 11, vm._random.getRandomNumber(2));
 		break;
-	case 6:
+	case 6: // Inspect or use the cargo lift.
 		if (look) {
 			byte &seen = flags[kSeenFreightLift];
 			const uint roll = vm._random.getRandomNumber(99);

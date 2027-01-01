@@ -186,73 +186,76 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	if (item) {
 		const bool tool = item == kHammer || item == kIronHook || item == kRubble;
 		const bool money = item == kBills || item == kTenMillion;
-		if (item == kPlan || item == kTray) {
+		if (item == kPlan || item == kTray) { // Use the plan or tray in the laundry.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 1 && item == kSilkScarf) {
+		} else if (spot == 1 && item == kSilkScarf) { // Tie the scarf to the doors to get outside.
 			vm.say(4, 0);
 			vm.walkTo(805, 280, 7);
 			vm.animate(16, 11, 41, 17);
 			vm.removeItem(kSilkScarf);
 			flags[kLaundryUnlocked] = 1;
 			vm.enter(kAlley);
-		} else if (spot == 1 && item == kBlowtorch) {
+		} else if (spot == 1 && item == kBlowtorch) { // Cut through the exit with the blowtorch.
 			if (flags[kTriedLaundryExit] && !flags[kLaundryUnlocked])
 				vm.say(5, 0);
 			else
 				vm.inventoryLine(52, 1);
-		} else if (spot == 1 && tool) {
+		} else if (spot == 1 && tool) { // Force the exit with a tool.
 			vm.say(6, flags[kTriedLaundryExit] && !flags[kLaundryUnlocked] ? 1 : 0);
-		} else if (spot == 2 && item == kSilkScarf) {
+		} else if (spot == 2 && item == kSilkScarf) { // Put the scarf in a laundry cart.
 			vm.say(9, 0);
-		} else if (spot == 2 && item == kSuit) {
+		} else if (spot == 2 && item == kSuit) { // Return the suit to the cart.
 			vm.speak(1017000);
-		} else if (spot == 3 && item == kFlyers) {
+		} else if (spot == 3 && item == kFlyers) { // Put the leaflets back in the cabinet.
 			vm.say(14, vm.hasItem(kTenMillion) || flags[kCaseContents] >= 2 ? 1 : 0);
 		} else if (spot == 4 && item == kBlowtorch && !flags[kLaundryUnlocked]) {
+			// Melt the window bars with the blowtorch.
 			vm.say(15, 0);
 		} else if ((spot == 1 || spot == 5 || spot == 10) && (money || item == kSpray || item == kBlowtorch)) {
+			// Paint, burn or offer money at a door or the lift.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 5 && (item == kHammer || item == kRubble)) {
+		} else if (spot == 5 && (item == kHammer || item == kRubble)) { // Hit the cargo lift with the hammer or rubble.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 5) {
+		} else if (spot == 5) { // Leave an item in the cargo lift.
 			vm.rejectPlacement(false);
-		} else if (spot == 7) {
-			if (item == kBriefcase)
+		} else if (spot == 7) { // Iron an item.
+			if (item == kBriefcase) // Iron the briefcase.
 				vm.rejectChapter6Item(item);
-			else if (item == kSilkScarf || item == kSuit)
+			else if (item == kSilkScarf || item == kSuit) // Iron the scarf or suit.
 				vm.say(item == kSilkScarf ? 28 : 29, 0);
-			else if (item == kBlowtorch)
+			else if (item == kBlowtorch) // Try to burn the iron.
 				vm.refuse();
 			else
 				vm.say(money || item == kFlyers || item == kScript ? 30 : 31, 0);
-		} else if (spot == 8 && (item == kSilkScarf || item == kSuit || money)) {
+		} else if (spot == 8 && (item == kSilkScarf || item == kSuit || money)) { // Wash the scarf, suit or money.
 			vm.say(item == kSilkScarf ? 34 : item == kSuit ? 35 : 36, item == kSuit && flags[kIronedSuit] ? 1 : 0);
-		} else if (spot == 9 && item == kBriefcase && flags[kPaintedCase]) {
+		} else if (spot == 9 && item == kBriefcase && flags[kPaintedCase]) { // Dry the painted briefcase.
 			vm.say(40, 0);
-		} else if (spot == 8 || spot == 9) {
+		} else if (spot == 8 || spot == 9) { // Wash or dry another item.
 			vm.speak(1010000 + 10 * vm._random.getRandomBit());
-		} else if (spot == 10 && tool) {
+		} else if (spot == 10 && tool) { // Force the inner door open.
 			vm.say(44, 0);
 			if (!flags[kTriedLaundryDoor])
 				vm.say(43, 2);
 			flags[kTriedLaundryDoor] = 1;
-		} else if (spot == 11) {
-			if (item == kSuit)
+		} else if (spot == 11) { // Send an item to Gina through duct A.
+			if (item == kSuit) // Send Gina the suit.
 				vm.say(76, flags[kIronedSuit]);
 			else
 				vm.say(47, item == kGasMask && flags[kOpenedCans] ? 1 : 0);
-		} else if (spot == 12 || (spot == 15 && item == kSpray)) {
+		} else if (spot == 12 || (spot == 15 && item == kSpray)) { // Throw an item through duct B or spray the cockroach.
 			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
-		} else if (spot == 15) {
-			if (item == kBriefcase || money)
+		} else if (spot == 15) { // Use an item on the cockroach.
+			if (item == kBriefcase || money) // Offer the cockroach the briefcase or money.
 				vm.rejectChapter6Item(item);
-			else if (tool || item == kBlowtorch || item == kAlleyFunnel)
+			else if (tool || item == kBlowtorch || item == kAlleyFunnel) // Prod the cockroach or wake it with the funnel.
 				vm.say(item == kAlleyFunnel ? 57 : 59, 0);
 			else
 				vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
-		} else if (spot == 16) {
+		} else if (spot == 16) { // Reach for the rag with an item.
 			vm.say(62, 0);
 		} else if (spot == 1 || spot == 4 || spot == 10 || spot == 17) {
+			// Throw an item at a door, out of the window or onto the floor.
 			vm.rejectThrow();
 		} else {
 			vm.rejectPlacement(true);
@@ -261,7 +264,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Inspect the doors or leave the laundry.
 		if (look) {
 			vm.say(1, flags[kLaundryUnlocked] ? 2 : 0);
 			if (flags[kTriedLaundryExit])
@@ -281,7 +284,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kAlley);
 		}
 		break;
-	case 2:
+	case 2: // Search the laundry carts for a suit.
 		if (flags[kTakenSuit]) {
 			vm.say(look ? 7 : 8, look ? 2 : 3);
 		} else {
@@ -297,7 +300,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 3:
+	case 3: // Search the cabinet for leaflets.
 		if (look) {
 			vm.say(12, flags[kTakenFlyers] ? vm._random.getRandomBit() : 0);
 		} else if (flags[kTakenFlyers]) {
@@ -311,7 +314,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 4:
+	case 4: // Inspect or climb up to the small window.
 		if (look) {
 			vm.say(16, vm._random.getRandomBit());
 		} else {
@@ -322,7 +325,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(11, 1, 8);
 		}
 		break;
-	case 5:
+	case 5: // Look at the cargo lift or ride it up or down.
 		if (look)
 			vm.refuse();
 		else if (flags[kFreightLiftUp])
@@ -330,7 +333,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.walkTo(944, 272, 7);
 		break;
-	case 6:
+	case 6: // Empty the baskets or take a bag.
 		if (!flags[kSeenBuckets] || (look && !vm._random.getRandomNumber(3))) {
 			vm.walkTo(499, 541, 7);
 			vm.animate(7, 28, 54);
@@ -347,7 +350,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.speak(1011000);
 		}
 		break;
-	case 7:
+	case 7: // Inspect or use the iron.
 		if (look) {
 			const uint roll = flags[kSeenLaundryIron] ? vm._random.getRandomNumber(3) : 0;
 			if (roll < 2) {
@@ -363,11 +366,11 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedLaundryIron] = 1;
 		}
 		break;
-	case 8:
-	case 9:
+	case 8: // Inspect or run the washing machines.
+	case 9: // Inspect or start the dryers.
 		vm.say((spot == 8 ? 32 : 38) + (look ? 0 : 1), look ? vm._random.getRandomBit() : 0);
 		break;
-	case 10:
+	case 10: // Inspect or open the inner door.
 		if (look) {
 			vm.say(42, flags[kOpenedLaundryDoor] && (!flags[kSeenLaundryDoor] || vm._random.getRandomBit()) ? 1 : 0);
 			flags[kSeenLaundryDoor] = flags[kOpenedLaundryDoor];
@@ -383,7 +386,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedLaundryDoor] = 1;
 		}
 		break;
-	case 11:
+	case 11: // Inspect duct A or speak to Gina through it.
 		if (look) {
 			vm.say(45, flags[kSeenLaundryChute] ? vm._random.getRandomBit() : 0);
 			flags[kSeenLaundryChute] = 1;
@@ -401,11 +404,11 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 12:
+	case 12: // Inspect or climb up duct B.
 		vm.say(look ? 49 : 50, vm._random.getRandomBit());
 		break;
-	case 13:
-	case 14:
+	case 13: // Inspect or search tank A.
+	case 14: // Inspect or search tank B.
 		if (look) {
 			if (vm._random.getRandomNumber(9) < 4)
 				vm.say(spot == 13 ? 51 : 53, spot == 13 ? 2 : 0);
@@ -425,10 +428,10 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				flags[kCheckedLaundryTank] = vm._random.getRandomNumber(3) ? 2 : 1;
 		}
 		break;
-	case 15:
+	case 15: // Inspect or disturb the cockroach.
 		vm.say(look ? 55 : 56, vm._random.getRandomBit());
 		break;
-	case 16:
+	case 16: // Inspect the rag or take the silk scarf.
 		vm.animate(11, 27, 30);
 		if (look) {
 			vm._animation = 11;
@@ -441,7 +444,7 @@ void Scene6050::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.take(kSilkScarf, vm.lineId(61, 0));
 		}
 		break;
-	case 17:
+	case 17: // Look or climb down from the window.
 		if (look) {
 			vm.say(63, 0);
 		} else {

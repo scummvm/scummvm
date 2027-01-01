@@ -190,8 +190,8 @@ byte Scene3150::resolveHotspot(const RunawayEngine &vm, byte spot, byte zone, Co
 void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (spot == 20) {
-		if (item)
+	if (spot == 20) { // Walk into the kitchen.
+		if (item) // Try cooking with an item.
 			vm.repeatLine(kTriedCooking, 60, 2);
 		else {
 			vm.walkTo(93, 500, 5);
@@ -201,18 +201,19 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		}
 		return;
 	}
-	if (spot == 2 || spot == 29) {
+	if (spot == 2 || spot == 29) { // Look or reach under the kitchen cabinets.
 		const bool hook = item == kHook && !flags[kTakenCabinKeys];
 		const bool paddle = item == kPaddle && !flags[kTakenEnvelope];
-		if (hook || paddle || (!item && look)) {
+		if (hook || paddle || (!item && look)) { // Look underneath or reach for the keys or envelope with a tool.
 			vm.walkTo(712, 1196, 3);
 			if (item)
 				vm.say(5, 0);
 			vm.animate(11);
 			vm.enterChapter3(hook ? 3062 : paddle ? 3063 : 3061);
-		} else if (!item) {
+		} else if (!item) { // Feel under the cabinets by hand.
 			vm.say(4, vm._random.getRandomBit());
 		} else if (item == kArrow || item == kRope || item == kBow || item == kWireCutters) {
+			// Probe under the cabinets with the arrow, rope, bow or cutters.
 			vm.say(7, 0);
 		} else {
 			vm.refuseInsert();
@@ -224,26 +225,27 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	if (item) {
 		// The command to put the paddle back has a recorded reply (action
 		// 359), but the original binds it to the generic paddle action.
-		if (vm._restoredContent && spot == 23 && item == kPaddle)
+		if (vm._restoredContent && spot == 23 && item == kPaddle) // Return the spatula to the kitchen utensils.
 			vm.say(59, 0);
-		else if (furniture)
+		else if (furniture) // Put an item in the furniture.
 			vm.refuseInsert();
 		else if (spot == 1 || spot == 3 || spot == 22 || spot == 28)
+			// Throw an item outside, upstairs, onto the porch or into the bathroom.
 			vm.refuseDiscard();
-		else if (spot == 15 || spot == 16 || spot == 30)
+		else if (spot == 15 || spot == 16 || spot == 30) // Leave an item on the couch or armchair.
 			vm.refusePlacement();
 		else
 			vm.useCabinItem(item);
 		return;
 	}
-	if (furniture && !look) {
+	if (furniture && !look) { // Search the furniture in both views of the cabin.
 		// The first search covers every piece of furniture in both views.
 		if (!flags[kSearchedCabin]) {
 			searchCabin(vm);
-		} else if (spot == 24) {
+		} else if (spot == 24) { // Search the refrigerator again.
 			byte &index = flags[kTriedCabinFridge];
 			vm.say(47, index < 2 ? index++ : vm._random.getRandomNumber(9) >= 4);
-		} else if (spot == 25) {
+		} else if (spot == 25) { // Search the kitchen cupboard again.
 			byte &index = flags[kTriedKitchenCabinet];
 			if (index < 3)
 				vm.say(49, index++);
@@ -267,7 +269,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look outside or leave the cabin.
 		if (look)
 			vm.say(2, vm._random.getRandomBit());
 		else {
@@ -275,7 +277,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(3011);
 		}
 		break;
-	case 3:
+	case 3: // Go upstairs or talk to Bennett first.
 		if (look) {
 			vm.repeatLine(kSeenCabinStairs, 11, 2);
 		} else if (!flags[kBennettAway]) {
@@ -304,10 +306,10 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(first ? 3021 : 3022);
 		}
 		break;
-	case 4:
+	case 4: // Inspect or search the cabinet.
 		vm.say(12, vm._random.getRandomBit());
 		break;
-	case 5:
+	case 5: // Inspect or take the boxing gloves.
 		if (look) {
 			vm.say(14, 0);
 		} else {
@@ -317,7 +319,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.take(kBoxingGloves, vm.lineId(15, 0));
 		}
 		break;
-	case 6:
+	case 6: // Inspect or draw a moustache on Brian's photo.
 		if (look) {
 			vm.walkTo(410, 350, 0);
 			vm.animate(14);
@@ -332,7 +334,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedBoxingPhoto] = 1;
 		}
 		break;
-	case 7:
+	case 7: // Inspect or take the baseball bat.
 		if (look) {
 			vm.say(18, flags[kSeenBat] && vm._random.getRandomBit());
 			flags[kSeenBat] = 1;
@@ -340,20 +342,20 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.repeatLine(kTriedBat, 19, 2);
 		}
 		break;
-	case 8:
+	case 8: // Inspect or search the shelves.
 		if (!flags[kSearchedCabin] || !vm._random.getRandomNumber(4))
 			vm.say(20, 0);
 		else
 			vm.say(20, 1 + vm._random.getRandomBit());
 		break;
-	case 9:
-	case 10:
+	case 9: // Search the first set of bookshelves.
+	case 10: // Search the second set of bookshelves.
 		if (flags[kSearchedCabin] && !vm._random.getRandomNumber(4))
 			vm.say(20, 0);
 		else
 			vm.say(22, flags[kSearchedCabin] && vm._random.getRandomBit());
 		break;
-	case 11:
+	case 11: // Inspect or search the cupboards.
 		if (!flags[kSearchedCabin]) {
 			vm.say(24, 0);
 		} else {
@@ -361,8 +363,8 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenCupboards] = 1;
 		}
 		break;
-	case 12:
-	case 13:
+	case 12: // Search the first set of drawers.
+	case 13: // Search the second set of drawers.
 		if (!flags[kSearchedCabin])
 			vm.say(24, 0);
 		else if (flags[kSeenDrawers] == 2 && !vm._random.getRandomNumber(4))
@@ -370,7 +372,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.repeatLine(kSeenDrawers, 26, 2);
 		break;
-	case 14:
+	case 14: // Inspect or sit in the rocking chair.
 		if (look) {
 			vm.repeatLine(kSeenRocker, 28, 2);
 		} else if (flags[kUsedRocker] && vm._random.getRandomNumber(3)) {
@@ -384,8 +386,8 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kUsedRocker] = 1;
 		}
 		break;
-	case 15:
-	case 30:
+	case 15: // Inspect the couch or take a nap.
+	case 30: // Inspect the couch or nap on it from the other view.
 		if (look) {
 			byte &seen = flags[kSeenSofa];
 			if (!flags[kSearchedCabin]) {
@@ -407,7 +409,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 		}
 		break;
-	case 16:
+	case 16: // Sit in the armchair or talk to Bennett.
 		if (look) {
 			byte &seen = flags[kSeenArmchair];
 			const uint variant = seen < 2 ? seen++ : vm._random.getRandomBit();
@@ -425,8 +427,8 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kBennett);
 		}
 		break;
-	case 17:
-	case 18:
+	case 17: // Inspect or take the newspaper or solve the sudoku.
+	case 18: // Use the newspaper from the other view.
 		if (look) {
 			readNewspaper(vm);
 		} else if (!flags[kSearchedCabin]) {
@@ -447,7 +449,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 19:
+	case 19: // Inspect or light the stove.
 		if (look) {
 			byte &seen = flags[kSeenCabinStove];
 			if (!flags[kSearchedCabin])
@@ -462,7 +464,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.speak(13010 + vm._random.getRandomBit() * 10);
 		}
 		break;
-	case 22:
+	case 22: // Look or go out onto the back porch.
 		if (look) {
 			vm.say(43, 0);
 		} else {
@@ -471,7 +473,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(3101);
 		}
 		break;
-	case 23:
+	case 23: // Search the kitchen utensils for the spatula.
 		if (look) {
 			byte &seen = flags[kSeenUtensils];
 			if (!flags[kTakenPaddle])
@@ -490,13 +492,13 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.take(kPaddle, vm.lineId(45, 1));
 		}
 		break;
-	case 24:
+	case 24: // Inspect or search the refrigerator.
 		vm.repeatLine(kSeenCabinFridge, 46, 2);
 		break;
-	case 25:
+	case 25: // Inspect or search the kitchen cupboard.
 		vm.repeatLine(kSeenKitchenCabinet, 48, 3);
 		break;
-	case 26:
+	case 26: // Inspect the coffee maker or make coffee.
 		if (!flags[kOfferedCoffee] && (look || !flags[kBennettAway])) {
 			vm.say(50, 0);
 			flags[kSeenCoffeeMaker] = 1;
@@ -509,7 +511,7 @@ void Scene3150::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				++attempt;
 		}
 		break;
-	case 28:
+	case 28: // Look into or enter the bathroom.
 		if (look) {
 			// The original checks an unset sheriff flag for Gabbo's handiwork.
 			if (vm._restoredContent && flags[kGabboAtBridge]) {
@@ -593,14 +595,28 @@ ItemCaption Scene3150::itemCaption(const RunawayEngine &vm, byte spot, byte item
 	if ((spot == 2 || spot == 29) && item != kGlowStick && item != kBoot && item != kDivingMask && item != kBoxingGloves)
 		return vm._strings.caption(3, room, spot, 20);
 	switch (item) {
-	case kPaddle: command = 34; break;
-	case kBoxingGloves: command = 35; break;
-	case kBoot: command = 36; break;
-	case kGlowStick: command = 37; break;
-	case kRope: command = 38; break;
-	case kArrow: command = 39; break;
-	case kHook:
-	case kDivingMask: command = 40; break;
+	case kPaddle: // Swat a fly with the spatula.
+		command = 34;
+		break;
+	case kBoxingGloves: // Punch with the boxing gloves.
+		command = 35;
+		break;
+	case kBoot: // Kick with the boot.
+		command = 36;
+		break;
+	case kGlowStick: // Illuminate with the light stick.
+		command = 37;
+		break;
+	case kRope: // Tie up with the rope.
+		command = 38;
+		break;
+	case kArrow: // Stick the arrow into the target.
+		command = 39;
+		break;
+	case kHook: // Stick the fish hook into the target.
+	case kDivingMask: // Examine through the diving goggles.
+		command = 40;
+		break;
 	default:
 		if (spot == 15 || spot == 16 || spot == 30)
 			return vm._strings.caption(3, room, 32, 20);

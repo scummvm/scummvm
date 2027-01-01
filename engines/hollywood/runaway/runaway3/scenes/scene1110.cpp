@@ -130,35 +130,36 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	if (item) {
 		if (spot == 6 && (item == kRibbon || item == kStrap || item == kOtherStrap))
+			// Tie up the motorcycle with the ribbon or a strap.
 			vm.say(23, 0);
-		else if ((spot == 5 || spot == 7) && item == kGlove) {
+		else if ((spot == 5 || spot == 7) && item == kGlove) { // Search the trash or leaves with the glove.
 			if (flags[kGloveState])
 				vm.speak(10000 + vm._random.getRandomBit() * 10);
 			else
 				vm.say(25, flags[spot == 5 ? kSearchedBin : kSearchedLeaves]);
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Throw an item into the cemetery.
 			const uint variant = vm._random.getRandomNumber(3);
 			if (variant == 3)
 				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 			else
 				vm.say(variant == 2 ? 18 : 19, 0);
-		} else if (spot == 2) {
+		} else if (spot == 2) { // Give an item to Ernie.
 			const uint variant = vm._random.getRandomNumber(2);
 			if (variant == 2)
 				vm.say(17, 0);
 			else
 				vm.speak(variant ? 17000 : 22000);
-		} else if (spot == 3) {
+		} else if (spot == 3) { // Leave an item by the scaffolding.
 			vm.say(24, vm._random.getRandomBit());
-		} else if (spot == 4) {
+		} else if (spot == 4) { // Throw an item out of the cemetery.
 			vm.say(18, flags[kSeenExit] ? 1 + vm._random.getRandomBit() : 0);
-		} else if (spot == 5) {
+		} else if (spot == 5) { // Throw an item in the trash.
 			const uint variant = vm._random.getRandomNumber(2);
 			if (variant == 2)
 				vm.speak(17000);
 			else
 				vm.say(20, flags[kSeenBin] ? variant : 1);
-		} else if (spot == 7) {
+		} else if (spot == 7) { // Hide an item in the leaves.
 			vm.say(21, vm._random.getRandomBit());
 		} else {
 			vm.refuse();
@@ -166,7 +167,7 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or walk towards the middle of the cemetery.
 		if (look)
 			vm.say(2, vm._random.getRandomNumber(2));
 		else {
@@ -174,7 +175,7 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCemeteryPath);
 		}
 		break;
-	case 2:
+	case 2: // Look at or talk to Ernie.
 		if (look) {
 			vm.say(3, vm._random.getRandomNumber(3));
 		} else {
@@ -187,7 +188,7 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToBiker(vm);
 		}
 		break;
-	case 3:
+	case 3: // Inspect, climb or take parts from the scaffolding.
 		if (look) {
 			vm.say(5, vm._random.getRandomNumber(2));
 		} else if (flags[kTakenProp]) {
@@ -205,7 +206,7 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.walkTo(1200, 304, 4);
 		}
 		break;
-	case 4:
+	case 4: // Look outside or leave the cemetery.
 		if (look) {
 			if (!flags[kSeenExit])
 				vm.say(8, 0);
@@ -241,7 +242,7 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(7, replies[next < 3 ? next++ : vm._random.getRandomNumber(2)]);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or search the trash can.
 		vm.walkTo(1300, 370, 3);
 		if (look) {
 			if (!flags[kSeenBin]) {
@@ -257,13 +258,13 @@ void Scene1110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else
 			vm.say(12, vm._random.getRandomNumber(2));
 		break;
-	case 6:
+	case 6: // Inspect, ride or steal Ernie's motorcycle.
 		if (look)
 			vm.say(15, vm._random.getRandomNumber(2));
 		else
 			vm.say(16, vm._cemeteryCommands.motorcycle ? 1 : 2 * vm._random.getRandomBit());
 		break;
-	case 7:
+	case 7: // Inspect or search the pile of leaves.
 		if (look)
 			vm.say(13, vm._random.getRandomNumber(2));
 		else if (!flags[kSearchedLeaves]) {
@@ -312,13 +313,25 @@ ItemCaption Scene1110::itemCaption(const RunawayEngine &vm, byte spot, byte item
 	uint target = spot;
 	uint action = item;
 	switch (spot) {
-	case 1: target = 10; break;
-	case 2: target = 8; break;
-	case 3: target = 13; break;
-	case 4:
-	case 8: target = 9; break;
-	case 5: target = item == kGlove && !flags[kGloveState] ? 18 : 11; break;
-	case 7: target = item == kGlove && !flags[kGloveState] ? 16 : 12; break;
+	case 1: // Throw an item into the cemetery.
+		target = 10;
+		break;
+	case 2: // Give an item to Ernie.
+		target = 8;
+		break;
+	case 3: // Leave an item next to the scaffolding.
+		target = 13;
+		break;
+	case 4: // Throw an item out of the cemetery.
+	case 8: // Throw an item through the cemetery exit.
+		target = 9;
+		break;
+	case 5: // Search with the glove or discard an item in the trash.
+		target = item == kGlove && !flags[kGloveState] ? 18 : 11;
+		break;
+	case 7: // Search with the glove or hide an item in the leaves.
+		target = item == kGlove && !flags[kGloveState] ? 16 : 12;
+		break;
 	default: return RunawayScene::itemCaption(vm, spot, item);
 	}
 	action = 20;

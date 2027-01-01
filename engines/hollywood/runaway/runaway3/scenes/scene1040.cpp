@@ -92,9 +92,9 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const uint roll = vm._random.getRandomNumber(99);
 	if (item) {
-		if (spot == 2) {
+		if (spot == 2) { // Throw an item into the basement.
 			vm.speak(13000 + vm._random.getRandomNumber(2) * 10);
-		} else if (spot == 3 && (item == kStrap || item == kOtherStrap)) {
+		} else if (spot == 3 && (item == kStrap || item == kOtherStrap)) { // Tie a strap to the angel.
 			if (flags[kRiggedAngel]) {
 				vm.say(16, 1 + vm.chapter1Variant(kTriedRiggedAngel, 2, roll < 25 ? 0 : 1));
 				return;
@@ -112,13 +112,13 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			} else {
 				vm.speak(6010);
 			}
-		} else if (item == kRibbon && spot == 3) {
+		} else if (item == kRibbon && spot == 3) { // Tie the ribbon to the angel.
 			vm.say(15, flags[kRiggedAngel]);
-		} else if (item == kGrinder && spot >= 3 && spot <= 6) {
+		} else if (item == kGrinder && spot >= 3 && spot <= 6) { // Try the short saw on the angel or cables.
 			vm.say(17, vm._random.getRandomBit());
-		} else if (item == kLongGrinder && spot == 3) {
+		} else if (item == kLongGrinder && spot == 3) { // Cut the angel with the extended saw.
 			vm.say(18, 0);
-		} else if (item == kLongGrinder && (spot == 4 || spot == 5)) {
+		} else if (item == kLongGrinder && (spot == 4 || spot == 5)) { // Cut a steel cable with the extended saw.
 			if (spot == 4 && flags[kRiggedStone] && flags[kRiggedAngel]) {
 				// The movie's dialogue begins after the crash.
 				if (vm._restoredContent) {
@@ -140,7 +140,7 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 						vm.say(row, i);
 				}
 			}
-		} else if (item == kLongGrinder && spot == 6) {
+		} else if (item == kLongGrinder && spot == 6) { // Cut the scanner cable with the extended saw.
 			vm.speak(20000);
 		} else {
 			vm.refuse();
@@ -148,11 +148,11 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Stop looking through the skylight.
 		vm.animate(3, 10, 0);
 		vm.enter(kCrypt);
 		break;
-	case 2:
+	case 2: // Look at the floor or jump into the basement.
 		if (look)
 			vm.say(3, vm._random.getRandomBit());
 		else if (roll < (flags[kVisitedBasement] ? 25U : 50U))
@@ -160,7 +160,7 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(4, flags[kVisitedBasement] && roll >= 50);
 		break;
-	case 3:
+	case 3: // Inspect or climb onto the angel.
 		if (look)
 			vm.say(5, !flags[kVisitedBasement] || roll < 40 ? 0 : roll < 70 ? 1 : 2);
 		else if (roll < 66)
@@ -168,8 +168,8 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.speak(13000 + vm._random.getRandomNumber(2) * 10);
 		break;
-	case 4:
-	case 5:
+	case 4: // Examine or break the front steel cable.
+	case 5: // Examine or break the rear steel cable.
 		if (!look) {
 			if (roll < (flags[kVisitedWorkshop] ? 33U : 50U))
 				vm.say(8, 0);
@@ -188,10 +188,10 @@ void Scene1040::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(7, variant);
 		}
 		break;
-	case 6:
+	case 6: // Inspect, grab or climb the scanner cable.
 		vm.cableAction(verb);
 		break;
-	case 7:
+	case 7: // Inspect, greet or take the statue.
 		vm.say(look ? 13 : 14, look ? vm._random.getRandomBit() : flags[kStatueAction]);
 		break;
 	}

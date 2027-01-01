@@ -151,40 +151,44 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	if (item) {
 		const uint command = bedroomItemCommand(spot, item);
-		if (spot == 4 && (item == kBoxingGloves || item == kCabinKeys))
+		if (spot == 4 && (item == kBoxingGloves || item == kCabinKeys)) // Punch the laptop or try the keys on it.
 			vm.say(item == kBoxingGloves ? 9 : 10, 0);
-		else if (spot == 5 && (item == kLaptop || item == kMobile))
+		else if (spot == 5 && (item == kLaptop || item == kMobile)) // Connect the laptop or cell phone to the telephone.
 			vm.say(item == kLaptop ? 13 : 14, 0);
-		else if (spot == 6 && item == kLaptop)
+		else if (spot == 6 && item == kLaptop) // Connect the laptop to the transformer.
 			useCabinLaptop(vm, true);
-		else if (spot == 6 && item == kMobile)
+		else if (spot == 6 && item == kMobile) // Charge the cell phone.
 			vm.say(18, 0);
-		else if (spot == 7 && item == kPendant)
+		else if (spot == 7 && item == kPendant) // Return the locket to the trophy.
 			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
-		else if (spot == 10 && item == kWireCutters)
+		else if (spot == 10 && item == kWireCutters) // Cut the sheets with the wire cutters.
 			vm.bedroomItemAction(32);
 		else if (spot == 10 && (item == kRope || item == kDivingMask))
+			// Tie the rope to the bed or examine it with the goggles.
 			vm.say(item == kRope ? 30 : 31, 0);
-		else if (spot == 11 && !flags[kTriedWindowItem]) {
+		else if (spot == 11 && !flags[kTriedWindowItem]) { // Throw an item through the window for the first time.
 			vm.say(36, 0);
 			flags[kTriedWindowItem] = 1;
-		} else if ((spot == 12 || spot == 14) && item == kCabinKeys)
+		} else if ((spot == 12 || spot == 14) && item == kCabinKeys) // Lock the closet or boxes with the keys.
 			vm.say(39, 0);
-		else if (spot == 15 && item == kBoot)
+		else if (spot == 15 && item == kBoot) // Kick the football with the boot.
 			vm.speak(12000 + vm._random.getRandomNumber(3) * 10);
 		else if (spot == 15 && (item == kPaddle || item == kBow))
+			// Hit the football with the spatula or shoot it with the bow.
 			vm.say(item == kPaddle ? 50 : 52, 0);
 		else if (spot == 16 && (item == kMobile || item == kLaptop))
+			// Connect the cell phone or laptop to the wireless router.
 			vm.say(item == kMobile ? 65 : 66, 0);
-		else if (spot <= 3 || spot == 11)
+		else if (spot <= 3 || spot == 11) // Throw an item down the stairs, into the corridor or through the window.
 			vm.refuseDiscard();
-		else if (command == 30 && item == kEnvelope)
+		else if (command == 30 && item == kEnvelope) // Put a bedroom object in the envelope.
 			vm.inventoryLine(54, 0);
 		else if (command >= 30 || (command == 25 && item == kPaddle))
+			// Try the spatula or another tool on a bedroom object.
 			vm.bedroomItemAction(command);
-		else if (spot == 9 || spot == 13 || spot == 14)
+		else if (spot == 9 || spot == 13 || spot == 14) // Put an item in the box, dresser or packing boxes.
 			vm.refuseInsert();
-		else if (spot == 7 || spot == 10 || spot == 12)
+		else if (spot == 7 || spot == 10 || spot == 12) // Leave an item on the trophy, bed or in the closet.
 			vm.refusePlacement();
 		else
 			vm.refuse();
@@ -192,7 +196,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look or go downstairs.
 		if (!look) {
 			vm.walkTo(1231, 400, 4);
 			vm.animate(7);
@@ -205,8 +209,8 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(2, 2 + vm._random.getRandomBit());
 		}
 		break;
-	case 2:
-	case 3:
+	case 2: // Enter the corridor on the right.
+	case 3: // Enter the corridor on the left.
 		if (look) {
 			vm.say(5, vm._random.getRandomNumber(2));
 		} else {
@@ -214,13 +218,13 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(spot == 2 ? 3091 : 3092);
 		}
 		break;
-	case 4:
+	case 4: // Inspect the laptop or enter the password.
 		if (look)
 			vm.say(7, 0);
 		else
 			useCabinLaptop(vm, false);
 		break;
-	case 5:
+	case 5: // Inspect the telephone or make a call.
 		if (look) {
 			vm.say(11, flags[kCallsMade] ? vm._random.getRandomNumber(2) : 0);
 			flags[kSeenBedsidePhone] = 1;
@@ -238,7 +242,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kPhoneCall);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or connect the transformer.
 		if (!look) {
 			vm.say(16, flags[kFoundLaptop] ? vm._random.getRandomBit() : 0);
 		} else if (!flags[kSeenTransformer]) {
@@ -250,7 +254,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(15, vm._random.getRandomBit() ? 2 : 0);
 		}
 		break;
-	case 7:
+	case 7: // Inspect the trophy or take the locket.
 		if (flags[kTakenPendant]) {
 			if (!look) {
 				vm.say(20, 3 + vm._random.getRandomBit());
@@ -278,13 +282,13 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.playPlayerFrames(96, 94);
 		}
 		break;
-	case 8:
+	case 8: // Inspect or take the photo.
 		if (!look && flags[kTriedBedroomPhoto] == 2 && vm._random.getRandomNumber(4) < 2)
 			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 		else
 			vm.repeatLine(look ? kSeenBedroomPhoto : kTriedBedroomPhoto, look ? 23 : 24, look ? 3 : 2);
 		break;
-	case 9:
+	case 9: // Inspect or steal from the little box.
 		if (look) {
 			vm.repeatLine(kSeenSmallBox, 25, 2);
 		} else if (!flags[kTriedSmallBox]) {
@@ -304,7 +308,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(26, 0);
 		}
 		break;
-	case 10:
+	case 10: // Inspect, make or get into the bed.
 		if (look) {
 			const bool repeat = flags[kSeenCabinBed];
 			vm.say(28, repeat ? 1 : 0);
@@ -319,7 +323,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.advanceCabinCommand(kTriedMakingBed, kCabinBedAction, 2);
 		}
 		break;
-	case 11:
+	case 11: // Look through, open or close the window.
 		if (look && !flags[kCabinWindowAction]) {
 			vm.say(34, 0);
 			if (!flags[kSeenCabinWindow] || vm._random.getRandomBit())
@@ -337,7 +341,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.tryCabinWindow();
 		}
 		break;
-	case 12:
+	case 12: // Search the closet for clothes or sheets.
 		if (look) {
 			vm.repeatLine(kSeenCabinWardrobe, 37, 3);
 		} else {
@@ -352,7 +356,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 13:
+	case 13: // Search the dresser drawers.
 		if (!flags[kSeenDresser]) {
 			vm.say(41, 0);
 			vm.say(41, 1);
@@ -368,7 +372,7 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.advanceCabinCommand(kTriedDresser, kDresserAction, 5);
 		}
 		break;
-	case 14:
+	case 14: // Inspect or search the boxes.
 		if (look) {
 			vm.say(44, vm._random.getRandomNumber(2));
 		} else {
@@ -379,10 +383,10 @@ void Scene3020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.advanceCabinCommand(kTriedBoxes, kBoxesAction, 2);
 		}
 		break;
-	case 15:
+	case 15: // Inspect or take the football.
 		vm.repeatLine(look ? kSeenFootball : kTriedBall, look ? 48 : 49, look ? 3 : 2);
 		break;
-	case 16:
+	case 16: // Inspect or take the router.
 		vm.say(look ? 63 : 64, look ? vm._random.getRandomBit() : 0);
 		break;
 	}
@@ -420,13 +424,19 @@ ActionCaption Scene3020::actionCaption(const RunawayEngine &vm, byte spot, Verb 
 		return ActionCaption(26 + flags[kCabinWindowAction], verb);
 	if (verb == kUse) {
 		switch (spot) {
-		case 6:
-		case 16: return ActionCaption(21, verb);
-		case 7: return ActionCaption(flags[kNoticedPendant] && !flags[kTakenPendant] ? 23 : 22, verb);
-		case 10: return ActionCaption(24 + flags[kCabinBedAction], verb);
-		case 12: return ActionCaption(28 + flags[kCabinWardrobeAction], verb);
-		case 13: return ActionCaption(32 + (flags[kSeenDresser] != 0) + flags[kDresserAction], verb);
-		case 14: return ActionCaption(30 + flags[kBoxesAction], verb);
+		case 6: // Connect the transformer.
+		case 16: // Connect the router.
+			return ActionCaption(21, verb);
+		case 7: // Take the trophy or the locket hanging from it.
+			return ActionCaption(flags[kNoticedPendant] && !flags[kTakenPendant] ? 23 : 22, verb);
+		case 10: // Get into bed or make it.
+			return ActionCaption(24 + flags[kCabinBedAction], verb);
+		case 12: // Take clothes or sheets from the closet.
+			return ActionCaption(28 + flags[kCabinWardrobeAction], verb);
+		case 13: // Take something from a dresser drawer.
+			return ActionCaption(32 + (flags[kSeenDresser] != 0) + flags[kDresserAction], verb);
+		case 14: // Take or close the boxes.
+			return ActionCaption(30 + flags[kBoxesAction], verb);
 		}
 	}
 	return ActionCaption(spot, verb);
@@ -568,54 +578,54 @@ void Scene3020::useCabinLaptop(RunawayEngine &vm, bool connect) {
 // These commands are shared by several targets. The item overrides the
 // target's usual verb, except for combinations with a dedicated action.
 uint Scene3020::bedroomItemCommand(byte spot, byte item) {
-	if (spot == 1)
+	if (spot == 1) // Throw an item downstairs.
 		return 20;
-	if (spot == 2 || spot == 3)
+	if (spot == 2 || spot == 3) // Throw an item into the corridor.
 		return 21;
-	if (spot == 11)
+	if (spot == 11) // Throw an item through the window.
 		return 25;
-	if (spot == 13)
+	if (spot == 13) // Put an item in the dresser.
 		return 23;
 	switch (item) {
-	case kPaddle:
+	case kPaddle: // Swat a fly with the spatula.
 		if (spot != 10 && spot != 15)
 			return 25;
 		break;
-	case kBoxingGloves:
+	case kBoxingGloves: // Punch the target with the boxing gloves.
 		if (spot != 10)
 			return 30;
 		break;
-	case kEnvelope:
+	case kEnvelope: // Put the target in the envelope.
 		if (spot == 6 || spot == 8 || spot == 9 || spot == 16)
 			return 30;
 		break;
-	case kBoot:
+	case kBoot: // Kick the target with the boot.
 		if (spot != 15)
 			return 31;
 		break;
-	case kWireCutters:
+	case kWireCutters: // Cut the target with the wire cutters.
 		if (spot == 5 || spot == 6 || spot == 14 || spot == 15 || spot == 16)
 			return 32;
 		break;
-	case kGlowStick:
+	case kGlowStick: // Illuminate the target with the light stick.
 		return 33;
-	case kRope:
+	case kRope: // Tie up the target with the rope.
 		if (spot != 10 && spot != 12)
 			return 34;
 		break;
-	case kArrow:
-	case kHook:
+	case kArrow: // Stick the arrow into the target.
+	case kHook: // Stick the fish hook into the target.
 		if (spot != 6 && spot != 7 && spot != 16)
 			return 35;
 		break;
-	case kDivingMask:
+	case kDivingMask: // Examine the target with the diving goggles.
 		return 36;
-	case kCabinKeys:
+	case kCabinKeys: // Lock the closet or boxes.
 		if (spot == 12 || spot == 14)
 			return 27;
 		break;
-	case kLaptop:
-	case kMobile:
+	case kLaptop: // Connect the laptop to the router.
+	case kMobile: // Connect the cell phone to the router.
 		if (spot == 16)
 			return 29;
 		break;
@@ -623,11 +633,16 @@ uint Scene3020::bedroomItemCommand(byte spot, byte item) {
 		break;
 	}
 	switch (spot) {
-	case 7: return 22;
-	case 9: return 23;
-	case 10: return 24;
-	case 12: return 26;
-	case 14: return 28;
+	case 7: // Hang an item on the trophy.
+		return 22;
+	case 9: // Put an item in the little box.
+		return 23;
+	case 10: // Leave an item on the bed.
+		return 24;
+	case 12: // Store an item in the closet.
+		return 26;
+	case 14: // Pack an item in the boxes.
+		return 28;
 	default: return 0;
 	}
 }

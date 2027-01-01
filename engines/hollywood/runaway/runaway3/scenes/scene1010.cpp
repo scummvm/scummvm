@@ -121,20 +121,20 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const uint roll = vm._random.getRandomNumber(99);
 	if (item) {
-		if (spot == 6 && item == kManual)
+		if (spot == 6 && item == kManual) // Give the assembly manual to Holmgren's ghost.
 			vm.say(15, 0);
-		else if (spot == 6 && roll < 80)
+		else if (spot == 6 && roll < 80) // Offer the ghost another item.
 			vm.say(14, roll < 40 ? 0 : 1);
 		else if (spot == 6 || ((spot <= 4 || spot == 8) && roll < 35))
 			vm.speak(17000);
-		else if (spot <= 4 || spot == 8)
+		else if (spot <= 4 || spot == 8) // Throw an item towards a distant landmark.
 			vm.speak(10000 + vm._random.getRandomBit() * 10);
 		else
 			vm.refuse();
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or walk behind the crypt.
 		if (look)
 			vm.say(2, !flags[kMetAgatha] ? 0 : vm._restoredContent && flags[kAgathaOutside] ? 1 : 2);
 		else {
@@ -142,7 +142,7 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCryptExterior);
 		}
 		break;
-	case 2:
+	case 2: // Look at or enter the crypt.
 		if (look || !flags[kSeenCrypt]) {
 			vm.say(4, !flags[kVisitedCrypt] ? 0 : roll < 65 ? 1 : 2);
 			flags[kSeenCrypt] = 1;
@@ -152,7 +152,7 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCrypt);
 		}
 		break;
-	case 3:
+	case 3: // Look at or visit Brian's grave.
 		if (look)
 			vm.say(6, vm.chapter1Variant(kSeenGrave, 3, roll < 40 ? 0 : roll < 80 ? 1 : 2));
 		else {
@@ -160,9 +160,9 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGrave);
 		}
 		break;
-	case 4:
-	case 5:
-	case 8:
+	case 4: // Look or go down the service cul-de-sac.
+	case 5: // Look or walk towards the cemetery entrance.
+	case 8: // Follow the other path to the service cul-de-sac.
 		if (look) {
 			if (spot == 5) {
 				// The original only mentions Ernie waiting after he has left.
@@ -184,7 +184,7 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGallery);
 		}
 		break;
-	case 6: {
+	case 6: { // Read or examine Ingemar Holmgren's grave.
 		// The Windows game never sets the flag for the replies about the ghost.
 		const bool ghost = vm._restoredContent && flags[kTranslatedManual];
 		if (!look) {
@@ -200,7 +200,7 @@ void Scene1010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		}
 		break;
 	}
-	case 7:
+	case 7: // Look or walk towards the far end of the cemetery.
 		if (look) {
 			if (!flags[kSeenFarCemetery] || roll < 20)
 				vm.say(17, 0);

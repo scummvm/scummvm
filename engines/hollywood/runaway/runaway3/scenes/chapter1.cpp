@@ -338,7 +338,7 @@ void RunawayEngine::sayGoodbyeToAgatha() {
 
 void RunawayEngine::cableAction(Verb verb) {
 	const byte *flags = _state.flags;
-	if (verb == kLook) {
+	if (verb == kLook) { // Inspect the cable.
 		const bool seen = flags[_state.room == kCrypt ? kTakenTorch : kSeenMachine];
 		const uint roll = _random.getRandomNumber(_state.room == kCryptExterior ? 69 : 99);
 		const bool first = roll < (_state.room == kCryptExterior ? 40U : 60U);
@@ -353,11 +353,12 @@ void RunawayEngine::cableAction(Verb verb) {
 		else
 			inventoryLine(25, 2);
 	} else if (_state.room == kCryptExterior && flags[kAskedCable] && flags[kOutsideCableAction]) {
+		// Try the cable outside the crypt.
 		if (!_random.getRandomNumber(2))
 			inventoryLine(72, 1);
 		else
 			speak(13000 + _random.getRandomNumber(2) * 10);
-	} else if (!flags[kAskedCable]) {
+	} else if (!flags[kAskedCable]) { // Try the cable before asking Agatha about it.
 		inventoryLine(72, 0);
 	} else if (_state.room == kCryptExterior) {
 		inventoryLine(72, 2);

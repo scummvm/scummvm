@@ -184,7 +184,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (item == kProp && (spot == 5 || spot == 7)) {
+		if (item == kProp && (spot == 5 || spot == 7)) { // Prop up Atlas with the jack.
 			if (!flags[kTriedStrap]) {
 				vm.speak(19000 + 10 * vm._random.getRandomBit());
 				return;
@@ -196,46 +196,54 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.removeItem(kProp);
 			flags[kAtlasPropped] = 1;
 			vm.take(kOtherStrap, vm.lineId(24, vm.hasItem(kStrap) ? 2 : 1));
-		} else if (spot <= 3 || spot == 10) {
+		} else if (spot <= 3 || spot == 10) { // Throw an item towards a path, the crypt or the roof.
 			if (!vm._random.getRandomNumber(2))
 				vm.speak(17000);
 			else
 				vm.speak(10000 + vm._random.getRandomBit() * 10);
-		} else if (item == kManual && spot == 4)
+		} else if (item == kManual && spot == 4) // Ask Agatha about the manual.
 			vm.askAboutManual(true);
-		else if (item == kProp && (spot == 6 || spot == 8))
+		else if (item == kProp && (spot == 6 || spot == 8)) // Use the jack on the strap or the jack already in place.
 			vm.say(28, 0);
-		else if (item == kUrn && spot == 7) {
+		else if (item == kUrn && spot == 7) { // Offer Atlas the urn or cool the statue.
 			if (flags[kUrnState] == 3)
 				vm.inventoryLine(52, vm.hasRestoredLines(vm.lineId(52, 0, true)) ? vm._random.getRandomBit() : 1);
 			else
 				vm.speak(22000);
-		} else if (item == kUrn && spot == 11) {
+		} else if (item == kUrn && spot == 11) { // Cool the scanner with the urn.
 			if (flags[kAgathaOutside] && vm._random.getRandomBit())
 				vm.speak(10000 + vm._random.getRandomBit() * 10);
 			else
 				vm.say(29, flags[kAgathaOutside] ? 1 : 0);
-		} else if (item == kUrn && spot == 13) {
+		} else if (item == kUrn && spot == 13) { // Cool the cable with the frozen glove.
 			if (flags[kAgathaOutside]) {
 				vm.speak(14000 + vm._random.getRandomBit() * 10);
 			} else {
 				vm.inventoryLine(51, flags[kCooledOutsideCable] && !vm._random.getRandomNumber(3));
 				flags[kCooledOutsideCable] = 1;
 			}
-		} else if (item == kBollard && (spot == 5 || spot == 7))
+		} else if (item == kBollard && (spot == 5 || spot == 7)) // Support the stone ball with the bollard.
 			vm.say(33, flags[kAtlasPropped] ? 1 : 0);
-		else if (item == kRibbon && spot == 5)
+		else if (item == kRibbon && spot == 5) // Tie the wreath ribbon to the ball.
 			vm.say(32, 0);
-		else if (item == kGlove && spot == 7)
+		else if (item == kGlove && spot == 7) // Challenge Atlas with the glove.
 			vm.say(34, 0);
-		else if (item == kTorch && spot == 4)
+		else if (item == kTorch && spot == 4) // Return Agatha's flashlight.
 			vm.say(31, 0);
 		else if (item == kStrap || item == kOtherStrap) {
 			switch (spot) {
-			case 4: vm.say(26, 0); break;
-			case 5: vm.say(41, flags[kAtlasPropped] ? 1 : 0); break;
-			case 6: vm.say(25, 0); break;
-			case 7: vm.say(27, 0); break;
+			case 4: // Tie up Agatha.
+				vm.say(26, 0);
+				break;
+			case 5: // Replace the strap on the ball.
+				vm.say(41, flags[kAtlasPropped] ? 1 : 0);
+				break;
+			case 6: // Tie the two straps together.
+				vm.say(25, 0);
+				break;
+			case 7: // Tie the strap around Atlas.
+				vm.say(27, 0);
+				break;
 			default: vm.refuse(); break;
 			}
 		} else
@@ -243,7 +251,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or go back to the main path.
 		if (look)
 			vm.say(2, flags[kSeenPath] ? 1 : 0);
 		else {
@@ -251,7 +259,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCemeteryPath);
 		}
 		break;
-	case 2:
+	case 2: // Look inside or enter the crypt.
 		if (look)
 			vm.say(4, flags[kAgathaOutside] ? 2 + vm._random.getRandomBit() : 0);
 		else {
@@ -259,7 +267,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCrypt);
 		}
 		break;
-	case 3:
+	case 3: // Look or walk towards the esplanade.
 		if (look)
 			vm.say(39, vm._random.getRandomBit());
 		else {
@@ -267,7 +275,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kGrave);
 		}
 		break;
-	case 4:
+	case 4: // Look at or talk to Agatha.
 		if (look)
 			vm.say(5, vm._random.getRandomNumber(2));
 		else {
@@ -275,7 +283,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkOutside(vm);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or take the stone ball.
 		if (!look) {
 			if (vm._random.getRandomBit())
 				vm.speak(23000);
@@ -290,7 +298,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.say(7, 2);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or untie the strap.
 		if (look && flags[kTriedStrap]) {
 			vm.say(9, 1 + vm._random.getRandomBit());
 		} else if (!look && flags[kTriedStrap] && vm._random.getRandomBit()) {
@@ -315,7 +323,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(12, 4, 0);
 		}
 		break;
-	case 7:
+	case 7: // Examine, lift or move Atlas.
 		if (!look) {
 			const uint roll = vm._random.getRandomNumber(99);
 			if (!flags[kTriedAtlas] || roll < 55)
@@ -342,20 +350,20 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 8:
+	case 8: // Inspect or take the jack.
 		vm.say(look ? 13 : 14, look ? vm._random.getRandomBit() : vm._random.getRandomNumber(2));
 		break;
-	case 9:
+	case 9: // Inspect or take the ladder.
 		vm.say(look ? 15 : 16, vm._random.getRandomBit());
 		break;
-	case 10:
+	case 10: // Look up at the roof or climb onto it.
 		if (look)
 			panToRoof(vm, true);
 		vm.say(look ? 17 : 18, vm._random.getRandomBit());
 		if (look)
 			panToRoof(vm, false);
 		break;
-	case 11:
+	case 11: // Inspect, take or switch off the scanner.
 		if (look) {
 			if (flags[kAgathaOutside]) {
 				vm.say(19, 3 + vm._random.getRandomNumber(vm._restoredContent ? 2 : 1));
@@ -380,7 +388,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(20, 0);
 		}
 		break;
-	case 12:
+	case 12: // Inspect the tombstone.
 		vm.walkTo(1208, 1266, 0);
 		if (look) {
 			vm.say(21, flags[kSeenGravestone] ? 1 + vm._random.getRandomBit() : 0);
@@ -388,7 +396,7 @@ void Scene1020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		} else
 			vm.say(22, 0);
 		break;
-	case 13:
+	case 13: // Inspect, take or climb the cable.
 		vm.cableAction(verb);
 		break;
 	}

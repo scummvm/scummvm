@@ -183,32 +183,32 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	if (item) {
 		if (spot == 2 || spot == 11) {
-			if (item == kCabinKeys && flags[kVisitedShed]) {
+			if (item == kCabinKeys && flags[kVisitedShed]) { // Lock the shed with the keys.
 				vm.say(7, 1);
-			} else if (item == kCabinKeys) {
+			} else if (item == kCabinKeys) { // Unlock and enter the shed.
 				vm.speak(5000 + vm._random.getRandomNumber(2) * 10);
 				vm.walkTo(1596, 230, 1);
 				vm.enterChapter3(3111);
-			} else if (flags[kVisitedShed]) {
+			} else if (flags[kVisitedShed]) { // Store an item in the shed.
 				if (item != kWireCutters && vm._random.getRandomBit())
 					vm.inventoryLine(62, 1);
 				else
 					vm.inventoryLine(63, 0);
-			} else if (item == kWireCutters) {
+			} else if (item == kWireCutters) { // Cut the padlock with the wire cutters.
 				vm.say(8, 0);
-			} else {
+			} else { // Throw an item at the shed door.
 				vm.repeatLine(kTriedPadlockItem, 9, 2);
 			}
-		} else if ((spot == 5 || spot == 12) && flags[kTalkedUnderBridge]) {
+		} else if ((spot == 5 || spot == 12) && flags[kTalkedUnderBridge]) { // Give an item to Gabbo under the bridge.
 			vm.say(16, 0);
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Store an item in the cabin.
 			if (vm._random.getRandomBit())
 				vm.inventoryLine(62, 1);
 			else
 				vm.inventoryLine(63, 0);
-		} else if (spot == 6 || spot == 7) {
+		} else if (spot == 6 || spot == 7) { // Put an item in either car.
 			vm.refuseInsert();
-		} else {
+		} else { // Throw an item towards the porch, bridge, path or hole.
 			vm.refuseDiscard();
 		}
 		return;
@@ -216,7 +216,7 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 
 	const bool look = verb == kLook;
 	switch (spot) {
-	case 1:
+	case 1: // Inspect or enter the cabin.
 		if (look) {
 			vm.repeatLine(kSeenCabin, 2, 3);
 		} else {
@@ -225,8 +225,8 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(3151);
 		}
 		break;
-	case 2:
-	case 11:
+	case 2: // Inspect or enter the shed.
+	case 11: // Examine or open the padlocked shed.
 		if (look) {
 			if (flags[kVisitedShed])
 				vm.say(5, 2 + vm._random.getRandomBit());
@@ -246,8 +246,8 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 3:
-	case 4:
+	case 3: // Look or go to the back porch.
+	case 4: // Approach the back porch from the other side.
 		if (look) {
 			vm.repeatLine(kSeenPorch, 11, 3);
 		} else {
@@ -255,8 +255,8 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(spot == 3 ? 3102 : 3103);
 		}
 		break;
-	case 5:
-	case 12:
+	case 5: // Look or go under the bridge.
+	case 12: // Look under the bridge or talk to Gabbo.
 		if (look) {
 			lookUnderBridge(vm);
 		} else if (spot == 5) {
@@ -273,10 +273,10 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(15, 5 + vm._random.getRandomBit());
 		}
 		break;
-	case 6:
+	case 6: // Inspect or start Gina's car.
 		vm.repeatLine(look ? kSeenGinaCar : kTriedGinaCar, look ? 17 : 18, 2);
 		break;
-	case 7:
+	case 7: // Inspect or start Bennett's car.
 		if (look) {
 			vm.repeatLine(kSeenBennettCar, 19, 2);
 		} else {
@@ -285,10 +285,10 @@ void Scene3010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(first ? 20 : 18, first ? 1 : 0);
 		}
 		break;
-	case 8:
+	case 8: // Look or walk down the path.
 		vm.repeatLine(look ? kSeenRoad : kTriedRoad, look ? 22 : 23, 2);
 		break;
-	case 13:
+	case 13: // Inspect, fill or climb into the sinkhole.
 		if (look) {
 			vm.say(32, vm._random.getRandomBit());
 		} else if (sinkholeAction) {
@@ -342,17 +342,23 @@ ItemCaption Scene3010::itemCaption(const RunawayEngine &vm, byte spot, byte item
 		return custom;
 	uint command = 0;
 	switch (spot) {
-	case 2:
-	case 11:
+	case 2: // Use the shed door or store an item inside.
+	case 11: // Open the shed, cut the padlock or hit the door.
 		if (item == kWireCutters && !flags[kVisitedShed])
 			return vm._strings.caption(3, room, 20, item);
 		return vm._strings.caption(3, room, 2, (item == kCabinKeys ? 27 : 25) + flags[kVisitedShed]);
-	case 3:
-	case 4: command = 26; break;
-	case 5:
-	case 12: command = flags[kTalkedUnderBridge] ? 28 : 27; break;
-	case 6:
-	case 7: command = 25; break;
+	case 3: // Throw an item onto the back porch.
+	case 4: // Throw an item onto the porch from the other side.
+		command = 26;
+		break;
+	case 5: // Throw an item under the bridge.
+	case 12: // Throw an item under the bridge or offer it to Gabbo.
+		command = flags[kTalkedUnderBridge] ? 28 : 27;
+		break;
+	case 6: // Put an item in Gina's car.
+	case 7: // Put an item in Bennett's car.
+		command = 25;
+		break;
 	default: command = spot; break;
 	}
 	return command ? vm._strings.caption(3, room, command, 25) : Common::U32String();

@@ -186,32 +186,50 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const bool swapped = flags[kVacuumState] == 2;
 	if (item) {
-		if (spot == 3 && item == kVacuum)
+		if (spot == 3 && item == kVacuum) // Suck up Bennett's coffee with the vacuum.
 			takeCoffee(vm);
-		else if (spot == 3 && item == kTube)
+		else if (spot == 3 && item == kTube) // Use the plastic tube on the coffee.
 			vm.say(39, 0);
-		else if (spot == 3 && item == kPill)
+		else if (spot == 3 && item == kPill) // Put the pill in Bennett's coffee.
 			vm.say(24, flags[kAskedMickey]);
 		else if (spot == 2) {
 			switch (item) {
-			case kMachete: vm.say(25, 0); break;
-			case kShackles: vm.say(26, 0); break;
-			case kIronBar: vm.say(7, 2 * vm._random.getRandomBit()); break;
-			case kWeight: vm.say(28, 0); break;
-			case kKurganBody: vm.say(36, 0); break;
-			case kTube: vm.inventoryLine(74, vm._random.getRandomBit()); break;
-			case kFunnel: vm.inventoryLine(80, vm._random.getRandomBit()); break;
-			case kPhotocopy: vm.inventoryLine(82, vm._random.getRandomBit()); break;
-			case kVacuum: vm.refuseVacuum(); break;
+			case kMachete: // Attack Bennett with the machete.
+				vm.say(25, 0);
+				break;
+			case kShackles: // Shackle Bennett.
+				vm.say(26, 0);
+				break;
+			case kIronBar: // Hit Bennett with the iron bar.
+				vm.say(7, 2 * vm._random.getRandomBit());
+				break;
+			case kWeight: // Drop the scale weight on Bennett.
+				vm.say(28, 0);
+				break;
+			case kKurganBody: // Explain the plan for Kurgan's body to Bennett.
+				vm.say(36, 0);
+				break;
+			case kTube: // Strangle Bennett with the plastic tube.
+				vm.inventoryLine(74, vm._random.getRandomBit());
+				break;
+			case kFunnel: // Offer Bennett the funnel.
+				vm.inventoryLine(80, vm._random.getRandomBit());
+				break;
+			case kPhotocopy: // Show Bennett the photocopy.
+				vm.inventoryLine(82, vm._random.getRandomBit());
+				break;
+			case kVacuum: // Use the vacuum on Bennett.
+				vm.refuseVacuum();
+				break;
 			default: vm.speak(1022000); break;
 			}
-		} else if (item == kFlashlight) {
+		} else if (item == kFlashlight) { // Light an office object with the flashlight.
 			vm.inventoryLine(89, vm._random.getRandomBit());
-		} else if (item == kVacuum) {
+		} else if (item == kVacuum) { // Vacuum another object in the office.
 			vm.inventoryLine(83, 0);
-		} else if (item == kFunnel) {
+		} else if (item == kFunnel) { // Use the funnel in the office.
 			vm.inventoryLine(79, vm._random.getRandomBit());
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Throw an item into the air ducts.
 			vm.inventoryLine(77, 2 + vm._random.getRandomBit());
 		} else {
 			vm.say(0, 90 + vm._random.getRandomNumber(4));
@@ -227,13 +245,13 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	};
 
 	switch (spot) {
-	case 1:
+	case 1: // Return to the air ducts.
 		if (look)
 			vm.say(2, vm._random.getRandomBit());
 		else
 			vm.enter(kDucts, 3);
 		break;
-	case 2:
+	case 2: // Observe, talk to or antagonize Bennett.
 		if (look) {
 			byte &seen = flags[kSeenOfficeBennett];
 			if (swapped) {
@@ -273,7 +291,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedBennett] = 1;
 		}
 		break;
-	case 3:
+	case 3: // Inspect or take Bennett's coffee.
 		if (swapped) {
 			if (look || !flags[kTriedEmptyCup] || !vm._random.getRandomNumber(3))
 				vm.say(look ? 3 : 4, 3);
@@ -302,7 +320,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				++tried;
 		}
 		break;
-	case 4:
+	case 4: // Inspect or take the diplomas.
 		if (!look) {
 			tryObject(kTriedDiplomas, 9);
 		} else if (swapped) {
@@ -315,7 +333,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(8, roll < 18 ? 0 : roll < 35 ? 1 : 2);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or open the filing cabinet.
 		if (look) {
 			const uint variant = swapped ? 3 + vm._random.getRandomBit() : (flags[kSeenFilingCabinet] && vm._random.getRandomBit());
 			vm.say(10, variant);
@@ -326,7 +344,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			tryObject(kTriedCabinet, 11);
 		}
 		break;
-	case 6:
+	case 6: // Inspect, move or take the painting.
 		if (look) {
 			vm.repeatLine(kSeenOfficePainting, 14, 3);
 		} else if (!flags[kPaintingAction]) {
@@ -338,7 +356,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.speak(1024000);
 		}
 		break;
-	case 7:
+	case 7: // Inspect or sit in the patient's chair.
 		if (look) {
 			vm.say(16, vm._random.getRandomBit());
 		} else {
@@ -352,7 +370,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedCouch] = 1;
 		}
 		break;
-	case 8:
+	case 8: // Inspect or take the camera.
 		if (!look) {
 			tryObject(kTriedCamera, 19);
 		} else if (!flags[kSeenCamera] || vm._random.getRandomBit()) {
@@ -364,7 +382,7 @@ void Scene2110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(18, 2 + vm._random.getRandomBit());
 		}
 		break;
-	case 9:
+	case 9: // Inspect or take the bust of Poe.
 		if (look) {
 			byte &seen = flags[kSeenBust];
 			const uint variant = seen < 3 ? seen : 1 + vm._random.getRandomBit();

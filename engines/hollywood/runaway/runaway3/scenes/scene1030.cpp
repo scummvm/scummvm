@@ -151,33 +151,36 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 4 && item == kTorch)
+		if (spot == 4 && item == kTorch) // Return the flashlight to Agatha.
 			vm.say(22, 0);
-		else if (spot == 4 && item == kManual)
+		else if (spot == 4 && item == kManual) // Ask Agatha about the manual.
 			vm.askAboutManual(true);
 		else if (spot == 4 && (item == kStrap || item == kOtherStrap || item == kGrinder || item == kLongGrinder))
+			// Use a strap or circular saw on Agatha.
 			vm.say(21, 0);
-		else if (spot == 4)
+		else if (spot == 4) // Offer Agatha another item.
 			vm.speak(vm._random.getRandomBit() ? 22010 : 17000);
-		else if (vm._restoredContent && spot == 6 && item == kTorch)
+		else if (vm._restoredContent && spot == 6 && item == kTorch) // Put the flashlight back with the tools.
 			vm.say(73, 0);
-		else if ((spot == 8 || spot == 9) && item == kTorch)
+		else if ((spot == 8 || spot == 9) && item == kTorch) // Shine the flashlight on a tomb.
 			vm.say(26, 0);
 		else if ((spot == 8 || spot == 9) && (item == kBollard || item == kProp)) {
+			// Smash or pry open a tomb with the bollard or jack.
 			if (flags[kTombAction])
 				vm.say(27, 0);
 			else
 				vm.speak(21000);
 		} else if ((spot == 8 || spot == 9) && (item == kBasket || item == kLongGrinder))
+			// Use the basket or extended saw on a tomb.
 			vm.say(28, 0);
-		else if (spot == 11 && item == kUrn && flags[kUrnState] == 3)
+		else if (spot == 11 && item == kUrn && flags[kUrnState] == 3) // Cool the cable with the frozen glove.
 			vm.inventoryLine(51, vm._random.getRandomBit());
 		else
 			vm.refuse();
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or go down the stairs.
 		if (look)
 			vm.say(2, flags[kVisitedBasement] ? 1 + vm._random.getRandomBit() : 0);
 		else {
@@ -186,7 +189,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kBasement);
 		}
 		break;
-	case 2:
+	case 2: // Look at the door or leave the crypt.
 		if (look)
 			vm.say(4, vm._random.getRandomBit());
 		else {
@@ -194,7 +197,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCemeteryPath);
 		}
 		break;
-	case 3:
+	case 3: // Look through the skylight into the basement.
 		if (look) {
 			vm.say(31, flags[kVisitedBasement] ? vm._random.getRandomBit() : 0);
 		} else {
@@ -208,7 +211,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 4:
+	case 4: // Look at or talk to Agatha.
 		if (look)
 			vm.repeatLine(kSeenAgatha, 5, 3);
 		else {
@@ -216,7 +219,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToAgatha(vm);
 		}
 		break;
-	case 6:
+	case 6: // Search Agatha's tools for the flashlight.
 		if (look) {
 			vm.say(9, flags[kTakenTorch] ? 1 : 0);
 		} else if (flags[kTakenTorch]) {
@@ -237,7 +240,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 7:
+	case 7: // Read or tear off the inscription.
 		vm.walkTo(333, 553, 0);
 		if (!look)
 			vm.say(14, 0);
@@ -249,8 +252,8 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenInscription] = 2;
 		}
 		break;
-	case 8:
-	case 9:
+	case 8: // Inspect or open the tomb.
+	case 9: // Inspect or open the other tomb.
 		if (!look)
 			vm.say(16, vm._random.getRandomNumber(2));
 		else if (spot == 9 && vm._random.getRandomBit())
@@ -258,7 +261,7 @@ void Scene1030::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(15, vm._random.getRandomNumber(2));
 		break;
-	case 11:
+	case 11: // Inspect, grab or climb the cable.
 		vm.cableAction(verb);
 		break;
 	}

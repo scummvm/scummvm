@@ -54,22 +54,22 @@ uint Scene1120::hotspotLabel(const RunawayEngine &, byte spot) const {
 
 void Scene1120::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
-	if (spot == 1 || spot == 4) {
+	if (spot == 1 || spot == 4) { // Return to the service cul-de-sac.
 		vm.enter(kGallery);
-	} else if (item && spot == 2) {
+	} else if (item && spot == 2) { // Throw an item through the crack.
 		vm.say(5, vm._random.getRandomBit());
-	} else if (item) {
+	} else if (item) { // Use an item on the note.
 		vm.refuse();
 	} else if (verb != kLook) {
-		if (spot == 2)
+		if (spot == 2) // Reach through the crack.
 			vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
-		else
+		else // Try to take the note.
 			vm.speak(10000 + vm._random.getRandomBit() * 10);
-	} else if (spot == 2) {
+	} else if (spot == 2) { // Look through the crack.
 		const uint roll = vm._random.getRandomNumber(99);
 		const uint variant = vm.chapter1Variant(kSeenCrack, 3, roll < 35 ? 0 : roll < 70 ? 1 : 2);
 		vm.playMovie("DATAVA04.000", 53, vm.lineId(2, variant), 30, 61);
-	} else {
+	} else { // Read the note.
 		vm.playMovie("DATAVA04.000", 1, vm.lineId(4, flags[kReadNote] && vm._random.getRandomNumber(99) >= 40), 25, 51);
 		flags[kReadNote] = 1;
 	}

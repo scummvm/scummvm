@@ -95,24 +95,26 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot <= 5) {
+		if (spot <= 5) { // Throw an item down the corridor or through a window.
 			if (spot == 3)
 				vm.walkInView(vm._state.position, 4);
 			vm.refuseDiscard();
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Use an item on the bow.
 			vm.refuse();
-		} else if (spot == 7) {
-			if (item == kArrow)
+		} else if (spot == 7) { // Put an item in the quiver.
+			if (item == kArrow) // Exchange the arrow for another one.
 				vm.say(14, 0);
 			else if (item == kLaptop || item == kBoot || item == kDivingMask || item == kBoxingGloves)
+				// Try fitting a bulky item into the quiver.
 				vm.say(16, 0);
-			else if (item == kBow)
+			else if (item == kBow) // Try putting the bow into the quiver.
 				vm.refuse();
 			else
 				vm.refuseInsert();
 		} else if (spot == 8 && (item == kArrow || item == kHook || item == kWireCutters)) {
+			// Tear the rug with the arrow, hook or wire cutters.
 			vm.say(19, 0);
-		} else if (spot == 8 && item == kBoot) {
+		} else if (spot == 8 && item == kBoot) { // Stuff the rug into the boot.
 			if (vm._random.getRandomBit())
 				vm.inventoryLine(62, 2);
 			else
@@ -124,8 +126,8 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
-	case 2:
+	case 1: // Return to the bedroom through the left end of the corridor.
+	case 2: // Return to the bedroom through the right end.
 		if (look) {
 			vm.repeatLine(kSeenHallway, 2, 4);
 		} else {
@@ -136,7 +138,7 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(spot == 1 ? 3024 : 3023);
 		}
 		break;
-	case 3:
+	case 3: // Look or go downstairs.
 		if (look) {
 			vm.walkInView(vm._state.position, 4);
 			vm.repeatLine(kSeenDownstairs, 5, 3);
@@ -148,8 +150,8 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enterChapter3(3153);
 		}
 		break;
-	case 4:
-	case 5: {
+	case 4: // Look through or open the right window.
+	case 5: { // Look through or open the left window.
 		if (!look) {
 			vm.tryCabinWindow();
 			break;
@@ -188,7 +190,7 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		vm.animate(left ? 10 : 11, 6, 0);
 		break;
 	}
-	case 6:
+	case 6: // Inspect or take the bow.
 		if (look) {
 			vm.inventoryLine(kBow, 1);
 		} else {
@@ -199,7 +201,7 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 7:
+	case 7: // Inspect the quiver or take an arrow.
 		if (look) {
 			vm.repeatLine(kSeenQuiver, 12, 2);
 		} else if (flags[kTakenArrows] && (!flags[kRetrievedBoot] || flags[kTakenArrows] == 2)) {
@@ -214,7 +216,7 @@ void Scene3090::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 8:
+	case 8: // Inspect or take the rug.
 		if (look)
 			vm.repeatLine(kSeenTapestry, 17, 2);
 		else

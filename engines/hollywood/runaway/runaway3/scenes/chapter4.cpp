@@ -54,20 +54,20 @@ void RunawayEngine::startChapter4() {
 void RunawayEngine::fanAction(Verb verb, byte item) {
 	if (item) {
 		// The original flower and plans actions play unrelated inventory rows 16 and 17.
-		if (_restoredContent && item == kFlower)
+		if (_restoredContent && item == kFlower) // Use the flower on the fan.
 			inventoryLine(86, 0);
-		else if (_restoredContent && item == kPlans && _state.room == kKurgan)
+		else if (_restoredContent && item == kPlans && _state.room == kKurgan) // Use the duct plans on the mortuary fan.
 			inventoryLine(87, 0);
 		else
 			refuse();
 		return;
 	}
-	if (verb == kLook) {
+	if (verb == kLook) { // Inspect the ventilation fan.
 		const uint roll = _random.getRandomNumber(99);
 		inventoryLine(90, roll < 40 ? roll / 20 : 2 + (roll - 40) / 15);
 		return;
 	}
-	byte &action = _state.flags[kFanAction];
+	byte &action = _state.flags[kFanAction]; // Put a hand in the blades or stop the fan.
 	if (action < 2) {
 		inventoryLine(91, action);
 		++action;

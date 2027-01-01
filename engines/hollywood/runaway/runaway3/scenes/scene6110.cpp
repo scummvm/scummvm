@@ -124,7 +124,7 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const bool damaged = flags[kChapter6Phase] >= 2;
 	if (item) {
-		if (spot == 2 && item == kBlowtorch && flags[kStruckSign]) {
+		if (spot == 2 && item == kBlowtorch && flags[kStruckSign]) { // Unweld the damaged joint to reach Gina.
 			vm.removeItem(kAlleyFunnel);
 			vm.say(6, 0);
 			vm.walkTo(846, 851, 3);
@@ -152,35 +152,37 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.playMovie("DATAVD18.000");
 			if (vm.running())
 				vm.enter(kIroningRoom, 7013);
-		} else if (item == kAlleyFunnel || item == kPlan || item == kTray) {
+		} else if (item == kAlleyFunnel || item == kPlan || item == kTray) { // Use the funnel, plan or tray on the roof.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Put an item in the lift.
 			vm.rejectPlacement(true);
-		} else if (spot == 2 && item == kBlowtorch) {
+		} else if (spot == 2 && item == kBlowtorch) { // Try the blowtorch before discovering the broken joint.
 			vm.speak(1019000 + 10 * vm._random.getRandomBit());
-		} else if (spot == 3 && item == kBlowtorch) {
+		} else if (spot == 3 && item == kBlowtorch) { // Unweld the chicken's remaining foot.
 			vm.say(13, 0);
-		} else if (spot == 3 && item == kBriefcase) {
+		} else if (spot == 3 && item == kBriefcase) { // Use the briefcase as a crutch for the chicken.
 			vm.say(15, 0);
-		} else if ((spot == 2 || spot == 3) && item == kTrophy) {
+		} else if ((spot == 2 || spot == 3) && item == kTrophy) { // Compare the trophy with the sign.
 			vm.say(16, 0);
 		} else if ((spot == 2 || spot == 3) && (item == kGasMask || item == kSuit)) {
+			// Put the gas mask or suit on the chicken.
 			vm.say(10, 0);
-		} else if (spot == 4 && item == kBlowtorch) {
+		} else if (spot == 4 && item == kBlowtorch) { // Finish welding the chicken's foot by the slide.
 			vm.speak(1013020);
-		} else if (spot == 5) {
-			if (item == kIronHook)
+		} else if (spot == 5) { // Throw an item onto Bennett's terrace.
+			if (item == kIronHook) // Use the hook to reach the terrace mid-jump.
 				vm.say(23, 2);
 			else
 				vm.rejectThrow();
-		} else if (spot >= 6) {
-			if (item == kIronHook)
+		} else if (spot >= 6) { // Put an item through a window.
+			if (item == kIronHook) // Catch a window with the hook mid-jump.
 				vm.say(32, 0);
 			else
 				vm.rejectPlacement(true);
 		} else if (item == kSpray || item == kRubble || item == kBills || item == kTenMillion || item == kHammer || item == kIronHook) {
+			// Use a tool on the sign or slide, or bribe the chicken.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 4) {
+		} else if (spot == 4) { // Throw an item down the slide.
 			if (vm._random.getRandomNumber(29) < 14)
 				vm.speak(1017000);
 			else
@@ -191,7 +193,7 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Inspect the lift or ride down to the alley.
 		if (look) {
 			if (vm._random.getRandomBit())
 				vm.say(2, 0);
@@ -203,8 +205,8 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kLadder);
 		}
 		break;
-	case 2:
-	case 3:
+	case 2: // Inspect the Gold Chicken sign or pray to it.
+	case 3: // Inspect the damaged sign or pray to the limping chicken.
 		if (!look) {
 			if (vm._random.getRandomNumber(9) < 6) {
 				if (!flags[kAskedHunger]) {
@@ -247,7 +249,7 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm._camera = camera;
 		}
 		break;
-	case 4:
+	case 4: // Inspect or climb the suicide slide.
 		if (look) {
 			vm.say(18, vm._random.getRandomBit());
 		} else {
@@ -261,7 +263,7 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedSlide] = 1;
 		}
 		break;
-	case 5:
+	case 5: // Look or jump across to Bennett's terrace.
 		vm._state.facing = 0;
 		if (look) {
 			panToBennettRoof(vm, true);
@@ -279,9 +281,9 @@ void Scene6110::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedBennettRoof] = 1;
 		}
 		break;
-	case 6:
-	case 7:
-	case 8:
+	case 6: // Inspect, close or climb to Gina's window.
+	case 7: // Inspect, close or climb to the middle window.
+	case 8: // Inspect, close or climb to the left window.
 		vm.walkTo(spot == 6 ? 815 : spot == 7 ? 590 : 365, spot == 6 ? 810 : spot == 7 ? 827 : 849, 0);
 		if (look) {
 			if (!damaged) {
@@ -348,14 +350,20 @@ ItemCaption Scene6110::itemCaption(const RunawayEngine &vm, byte spot, byte item
 	if (spot == 1 || (spot == 4 && item != kSpray && item != kRubble))
 		return vm._strings.caption(3, room, spot, 20);
 	switch (item) {
-	case kGasMask:
-	case kSuit: return vm._strings.caption(3, room, 20, 26);
-	case kSpray: return vm._strings.caption(3, room, 20, 30);
-	case kRubble: return vm._strings.caption(3, room, 20, 31);
-	case kBills:
-	case kTenMillion: return vm._strings.caption(3, room, 20, 32);
-	case kHammer: return vm._strings.caption(3, room, 20, 33);
-	case kIronHook: return vm._strings.caption(3, room, 20, 34);
+	case kGasMask: // Put the gas mask on the chicken.
+	case kSuit: // Put the suit on the chicken.
+		return vm._strings.caption(3, room, 20, 26);
+	case kSpray: // Paint the target silver.
+		return vm._strings.caption(3, room, 20, 30);
+	case kRubble: // Smash the target with the rubble.
+		return vm._strings.caption(3, room, 20, 31);
+	case kBills: // Bribe the chicken with the bills.
+	case kTenMillion: // Bribe the chicken with ten million dollars.
+		return vm._strings.caption(3, room, 20, 32);
+	case kHammer: // Hit the chicken with the hammer.
+		return vm._strings.caption(3, room, 20, 33);
+	case kIronHook: // Prick the chicken with the hook.
+		return vm._strings.caption(3, room, 20, 34);
 	default: break;
 	}
 	return Common::U32String();

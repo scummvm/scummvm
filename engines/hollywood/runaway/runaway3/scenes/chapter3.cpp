@@ -270,13 +270,13 @@ void RunawayEngine::bedroomItemAction(uint command) {
 		else
 			speak(10000 + _random.getRandomBit() * 10);
 		return;
-	case 30:
+	case 30: // Punch the target with the boxing gloves.
 		if (roll < 6) {
 			inventoryLine(53, _random.getRandomNumber(_restoredContent ? 2 : 1));
 			return;
 		}
 		break;
-	case 31:
+	case 31: // Kick the target with the boot.
 		if (roll >= 8) {
 			inventoryLine(55, 0);
 			if (!_state.flags[kTriedKicking] || _random.getRandomBit())
@@ -289,23 +289,23 @@ void RunawayEngine::bedroomItemAction(uint command) {
 			return;
 		}
 		break;
-	case 32:
+	case 32: // Use the wire cutters.
 		if (roll < 5) {
 			speak(10000 + _random.getRandomBit() * 10);
 			return;
 		}
 		break;
-	case 33:
-	case 35:
+	case 33: // Light the target with the light stick.
+	case 35: // Stick the arrow or fish hook into the target.
 		inventoryLine(command == 33 ? 57 : 59, _random.getRandomBit());
 		return;
-	case 34:
+	case 34: // Tie up the target with the rope.
 		if (roll < 6) {
 			inventoryLine(58, 0);
 			return;
 		}
 		break;
-	case 36:
+	case 36: // Examine the target through the diving goggles.
 		if (roll < 5) {
 			inventoryLine(60, 1 + _random.getRandomBit());
 			return;
@@ -324,15 +324,31 @@ void RunawayEngine::bedroomItemAction(uint command) {
 
 void RunawayEngine::useCabinItem(byte item) {
 	switch (item) {
-	case kPaddle: bedroomItemAction(25); break;
-	case kBoxingGloves: bedroomItemAction(30); break;
-	case kBoot: bedroomItemAction(31); break;
-	case kWireCutters: bedroomItemAction(32); break;
-	case kGlowStick: bedroomItemAction(33); break;
-	case kRope: bedroomItemAction(34); break;
-	case kArrow:
-	case kHook: bedroomItemAction(35); break;
-	case kDivingMask: bedroomItemAction(36); break;
+	case kPaddle: // Swat a fly with the spatula.
+		bedroomItemAction(25);
+		break;
+	case kBoxingGloves: // Punch with the boxing gloves.
+		bedroomItemAction(30);
+		break;
+	case kBoot: // Kick with the boot.
+		bedroomItemAction(31);
+		break;
+	case kWireCutters: // Cut with the wire cutters.
+		bedroomItemAction(32);
+		break;
+	case kGlowStick: // Illuminate with the light stick.
+		bedroomItemAction(33);
+		break;
+	case kRope: // Tie with the rope.
+		bedroomItemAction(34);
+		break;
+	case kArrow: // Stick the arrow into an object.
+	case kHook: // Stick the fish hook into an object.
+		bedroomItemAction(35);
+		break;
+	case kDivingMask: // Look through the diving goggles.
+		bedroomItemAction(36);
+		break;
 	default: refuse(); break;
 	}
 }

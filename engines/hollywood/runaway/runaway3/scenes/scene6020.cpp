@@ -128,16 +128,16 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		chapter6AlleyAction(vm, spot, verb, item);
 		return;
 	}
-	if (item) {
+	if (item) { // Use an item in the alley on the first visit.
 		vm.useAlleyItem(spot, item);
 		return;
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look or walk down the alley.
 		vm.say(look ? 2 : 1, 0);
 		break;
-	case 2:
+	case 2: // Look or walk up towards the ladder.
 		if (look) {
 			vm.say(5, 0);
 		} else {
@@ -145,10 +145,10 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kLadder);
 		}
 		break;
-	case 3:
+	case 3: // Inspect or try to enter the window.
 		vm.say(look ? 8 : 7, 0);
 		break;
-	case 4:
+	case 4: // Look towards the avenue or approach the awning.
 		if (look) {
 			vm.say(11, MIN<uint>(2, vm._random.getRandomNumber(3)));
 		} else if (flags[kChapter6Phase] == 3) {
@@ -159,7 +159,7 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedAvenue] = 1;
 		}
 		break;
-	case 5:
+	case 5: // Inspect or try to open the laundry doors.
 		if (look || !flags[kSeenDoors]) {
 			vm.say(15, vm._random.getRandomBit());
 			flags[kSeenDoors] = 1;
@@ -175,7 +175,7 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedDoors] = 1;
 		}
 		break;
-	case 6:
+	case 6: // Inspect or open the sewer.
 		if (look) {
 			vm.say(20, flags[kSewer]);
 			if (flags[kSewer] && !vm._random.getRandomNumber(3))
@@ -192,7 +192,7 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSewer] = 1;
 		}
 		break;
-	case 7:
+	case 7: // Search the dumpster for the silver spray paint.
 		if (look) {
 			const uint roll = flags[kDumpster] ? vm._random.getRandomNumber(9) : 9;
 			vm.say(26, roll < 4 ? 1 : (roll < 7 ? 2 : 0));
@@ -214,7 +214,7 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kDumpster] = 1;
 		}
 		break;
-	case 8:
+	case 8: // Inspect or take the posters.
 		if (!look) {
 			vm.speak(1011000 + 10 * vm._random.getRandomNumber(3));
 		} else if (flags[kPosters]) {
@@ -226,7 +226,7 @@ void Scene6020::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kPosters] = 1;
 		}
 		break;
-	case 9:
+	case 9: // Inspect, open or break the other window.
 		if (look && flags[kAlleyWindow] && flags[kTestedRubble] == 2) {
 			if (vm._random.getRandomBit()) {
 				vm.say(8, 3);
@@ -329,15 +329,16 @@ void Scene6020::playAlleyEnding(RunawayEngine &vm) {
 void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (item == kPlan || item == kTray || item == kAlleyFunnel) {
+	if (item == kPlan || item == kTray || item == kAlleyFunnel) { // Use the plan, tray or funnel in the alley.
 		vm.rejectChapter6Item(item);
 		return;
 	}
 	if (item && spot != 5 && spot != 6) {
-		if (spot == 8) {
+		if (spot == 8) { // Use an item on the posters.
 			vm.rejectChapter6Item(item);
-		} else if (spot == 9) {
+		} else if (spot == 9) { // Throw an item at the other window.
 			if (item == kBlowtorch || item == kBriefcase || item == kTrophy || item == kGasMask || item == kRubble || item == kHammer)
+				// Break the window with a heavy object.
 				vm.say(42, 1);
 			else
 				vm.rejectThrow();
@@ -348,7 +349,7 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Go down to the scaffolding.
 		if (look || !flags[kSeenUpperAlley]) {
 			vm.say(2, flags[kSeenUpperAlley] ? 2 + vm._random.getRandomBit() : 1);
 			flags[kSeenUpperAlley] = 1;
@@ -358,7 +359,7 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 			vm.enter(kScaffold);
 		}
 		break;
-	case 3:
+	case 3: // Climb through the bar window.
 		if (!flags[kMetJonah] || !flags[kKnowsWinner]) {
 			vm.say(look ? 8 : 7, flags[kMetJonah] ? vm._random.getRandomBit() : 0);
 		} else if (look) {
@@ -376,12 +377,13 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 			vm.enter(kGoldenChicken);
 		}
 		break;
-	case 5:
+	case 5: // Open the doors or enter the laundry.
 		if (item && item != kIronHook && item != kBlowtorch && item != kHammer && item != kRubble) {
+			// Throw an item against the laundry doors.
 			vm.rejectThrow();
-		} else if (item && flags[kChapter6Phase] >= 2) {
+		} else if (item && flags[kChapter6Phase] >= 2) { // Try a tool on the doors after the sign breaks.
 			vm.say(16, 2);
-		} else if (item == kIronHook) {
+		} else if (item == kIronHook) { // Pry the laundry doors open with the iron hook.
 			if (!flags[kTriedHookOnDoors]) {
 				vm.say(16, 0);
 				vm.walkTo(1481, 492, 7);
@@ -390,7 +392,7 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 				flags[kTriedHookOnDoors] = 1;
 			}
 			vm.say(16, 1);
-		} else if (item) {
+		} else if (item) { // Cut the doors with the torch or hit them with the hammer or rubble.
 			vm.say(item == kBlowtorch ? 17 : 18, 0);
 		} else if (look) {
 			vm.say(15, 1 + vm._random.getRandomNumber(2));
@@ -402,12 +404,13 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 			vm.enter(kLaundry);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or open the manhole.
 		if (item == kBlowtorch || item == kSpray || item == kRubble || item == kBills || item == kTenMillion) {
+			// Try the blowtorch, paint, rubble or money on the manhole.
 			vm.rejectChapter6Item(item);
-		} else if (vm.hasItem(kGasMask) && (!item || item == kIronHook)) {
+		} else if (vm.hasItem(kGasMask) && (!item || item == kIronHook)) { // Revisit the sewer after taking the mask.
 			vm.say(look ? 20 : 21, look ? 3 * vm._random.getRandomBit() : 2);
-		} else if (item == kIronHook) {
+		} else if (item == kIronHook) { // Lift the manhole cover with the hook to retrieve the gas mask.
 			vm.speak(1007000 + 10 * vm._random.getRandomBit());
 			vm.walkTo(1725, 579, 3);
 			vm.animate(11, 39, 117, 10);
@@ -416,7 +419,7 @@ void Scene6020::chapter6AlleyAction(RunawayEngine &vm, byte spot, Verb verb, byt
 			vm.take(kGasMask, vm.lineId(22, 1));
 			vm.animate(11, 130, 147, 10);
 		} else {
-			if (item == kHammer) {
+			if (item == kHammer) { // Smash the cover with the hammer.
 				vm.say(24, 0);
 			} else {
 				vm.say(25, flags[kTriedSewerItem] ? vm._random.getRandomBit() : 0);

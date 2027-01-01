@@ -67,31 +67,40 @@ void Scene2130::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
 	if (item) {
-		if (spot == 2 && item == kShackles) {
+		if (spot == 2 && item == kShackles) { // Fasten the shackles around the bars.
 			vm.say(5, 0);
 			vm.animate(4, 82, 119);
 			flags[kAttachedShackles] = 1;
 			vm.removeItem(kShackles);
 			vm.speak(1006000);
-		} else if (spot == 3 && item == kIronBar) {
+		} else if (spot == 3 && item == kIronBar) { // Slip the iron bar through the shackles.
 			vm.say(8, 0);
 			vm.playMovie("DATAVB21.000");
 			vm.enter(kGrille);
 		} else if (spot == 2 || spot == 3) {
 			switch (item) {
-			case kMachete: vm.say(9, 0); break;
-			case kForceps: vm.say(10, 0); break;
-			case kWeight: vm.say(11, 1); break;
-			case kIronBar: vm.say(12, 0); break;
+			case kMachete: // Cut the bars or shackles with the machete.
+				vm.say(9, 0);
+				break;
+			case kForceps: // Pry the bars or shackles apart with the forceps.
+				vm.say(10, 0);
+				break;
+			case kWeight: // Use the scale weight on the bars or shackles.
+				vm.say(11, 1);
+				break;
+			case kIronBar: // Bend the bars with the iron bar.
+				vm.say(12, 0);
+				break;
 			default: vm.speak(1012000 + 10 * vm._random.getRandomNumber(3)); break;
 			}
 		} else if (spot == 5 && (item == kKey || item == kForceps || item == kIronBar || item == kMachete)) {
+			// Try the key, forceps, iron bar or machete on the lock.
 			vm.say(19, 0);
-		} else if (spot == 5) {
+		} else if (spot == 5) { // Try another item on the lock.
 			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
-		} else if (spot == 4) {
+		} else if (spot == 4) { // Throw an item onto the roof.
 			vm.speak(1017000);
-		} else if (spot == 1) {
+		} else if (spot == 1) { // Throw an item down the shaft.
 			vm.say(13, 0);
 		} else {
 			vm.refuse();
@@ -99,7 +108,7 @@ void Scene2130::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or climb back down the shaft.
 		if (look) {
 			vm.say(2, vm._random.getRandomBit());
 		} else {
@@ -107,14 +116,18 @@ void Scene2130::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kKurgan, kFromLadder);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or bend the bars.
 		if (!look)
 			vm.animate(4, 191, 219);
 		vm.say(look ? 3 : 4, vm._random.getRandomBit());
 		break;
-	case 3: vm.say(look ? 6 : 7, look ? vm._random.getRandomBit() : 0); break;
-	case 4: vm.say(look ? 15 : 14, vm._random.getRandomBit()); break;
-	case 5:
+	case 3: // Inspect or pull the attached shackles.
+		vm.say(look ? 6 : 7, look ? vm._random.getRandomBit() : 0);
+		break;
+	case 4: // Look out or try to reach the roof.
+		vm.say(look ? 15 : 14, vm._random.getRandomBit());
+		break;
+	case 5: // Inspect or open the lock.
 		if (look)
 			vm.say(17, flags[kSeenBarLock] ? 2 : 0);
 		vm.animate(4, 43, 80);

@@ -117,53 +117,53 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		const bool tool = item == kArrow || item == kHook || item == kWireCutters;
 		const bool mask = item == kDivingMask;
 		switch (spot) {
-		case 1:
+		case 1: // Throw an item out of the bathroom.
 			vm.refuseDiscard();
 			return;
-		case 2:
-		case 7:
+		case 2: // Put an item in the military chest.
+		case 7: // Use an item as fuel for the stove.
 			vm.refuseInsert();
 			return;
-		case 3:
-			if (item == kHook || mask || item == kPaddle)
+		case 3: // Put an item in the bathtub.
+			if (item == kHook || mask || item == kPaddle) // Fish, dive or swat flies in the bathtub.
 				vm.say(item == kHook ? 10 : mask ? 11 : 12, 0);
 			else
 				vm.say(13, vm._random.getRandomBit());
 			return;
-		case 4:
-			if (mask || item == kCabinKeys)
+		case 4: // Use an item on Gina's suitcase.
+			if (mask || item == kCabinKeys) // Inspect the suitcase with goggles or try the keys.
 				vm.say(mask ? 16 : 17, 0);
-			else if (tool || item == kBoot || item == kBoxingGloves) {
+			else if (tool || item == kBoot || item == kBoxingGloves) { // Pierce, kick or punch the suitcase.
 				if (vm._random.getRandomNumber(4))
 					vm.say(18, vm._random.getRandomBit());
 				else
 					vm.speak(12000 + vm._random.getRandomNumber(3) * 10);
-			} else if (item == kGlowStick || item == kRope)
+			} else if (item == kGlowStick || item == kRope) // Light up the suitcase or tie it with the rope.
 				vm.say(item == kGlowStick ? 22 : 23, 0);
 			else
 				vm.refuseInsert();
 			return;
-		case 5:
-		case 10:
-			if (item == kWireCutters)
+		case 5: // Throw an item through the hole by the tub.
+		case 10: // Throw an item through the other hole.
+			if (item == kWireCutters) // Cut the blue cable with the wire cutters.
 				vm.say(28, 0);
-			else if (tool)
+			else if (tool) // Probe a hole with the arrow or fish hook.
 				vm.say(spot == 5 ? 27 : 54, 0);
-			else if (mask || item == kGlowStick)
+			else if (mask || item == kGlowStick) // Examine a hole with the goggles or light stick.
 				vm.say(29, 0);
 			else
 				vm.refuseDiscard();
 			return;
-		case 6:
-			if (mask)
+		case 6: // Store an item in the shower.
+			if (mask) // Look into the shower with the goggles.
 				vm.say(34, 0);
 			else
 				vm.refuseInsert();
 			return;
-		case 8:
-			if (mask || item == kGlowStick)
+		case 8: // Use an item on the paintings.
+			if (mask || item == kGlowStick) // Inspect the paintings with the goggles or light stick.
 				vm.say(41, 0);
-			else if (tool || item == kBoot || item == kBoxingGloves) {
+			else if (tool || item == kBoot || item == kBoxingGloves) { // Slash, kick or punch the paintings.
 				if (vm._random.getRandomNumber(29) < 14)
 					vm.say(43, 0);
 				else
@@ -173,7 +173,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			else
 				vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 			return;
-		case 9:
+		case 9: // Drop an item into the toilet.
 			if (!flags[kSeenToilet]) {
 				vm.say(47, 0);
 				flags[kSeenToilet] = 1;
@@ -182,7 +182,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 					return;
 				}
 			}
-			if (mask) {
+			if (mask) { // Inspect the toilet with the diving goggles.
 				vm.say(49, 0);
 			} else {
 				if (flags[kDiscardAction] && flags[kTriedDiscarding] == 2 && vm._random.getRandomBit())
@@ -201,7 +201,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look out, close the bathroom door or leave.
 		if (verb == kGo) {
 			vm.walkTo(1366, 578, 3);
 			vm.enterChapter3(3154);
@@ -220,7 +220,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(3, vm._random.getRandomBit());
 		}
 		break;
-	case 2:
+	case 2: // Search the military chest for the light stick.
 		if (!look && flags[kTakenLight]) {
 			const byte attempt = flags[kArmyChestAction];
 			if (attempt == 2)
@@ -243,8 +243,8 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		}
 		vm.animate(8, 12, 0);
 		break;
-	case 3:
-	case 6:
+	case 3: // Inspect the bathtub or take a bath.
+	case 6: // Inspect or use the shower.
 		if (!look) {
 			byte &attempt = flags[kTriedShower];
 			const uint answer = attempt < 2 ? attempt++ : MIN<uint>(2, vm._random.getRandomNumber(10) / 3);
@@ -276,7 +276,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 4:
+	case 4: // Inspect or search Gina's suitcase.
 		if (!look) {
 			const byte attempt = flags[kGinaSuitcaseAction];
 			if (attempt == 2)
@@ -292,8 +292,8 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(14, vm._random.getRandomBit());
 		}
 		break;
-	case 5:
-	case 10:
+	case 5: // Inspect or search the hole by the bathtub.
+	case 10: // Look through or search the other hole.
 		if (!look) {
 			byte &tried = flags[kSearchedHoles];
 			if (tried < 3)
@@ -324,7 +324,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(26, vm._random.getRandomNumber(2));
 		}
 		break;
-	case 7:
+	case 7: // Inspect or light the stove.
 		if (look) {
 			vm.repeatLine(kSeenBathStove, 36, 3);
 		} else {
@@ -332,7 +332,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedBathStove] = 1;
 		}
 		break;
-	case 8:
+	case 8: // Examine or critique the paintings.
 		if (look) {
 			vm.say(39, flags[kPicturesAction]);
 			vm.advanceCabinCommand(kSeenPictures, kPicturesAction, 4);
@@ -342,7 +342,7 @@ void Scene3070::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.speak(15000 + vm._random.getRandomBit() * 10);
 		}
 		break;
-	case 9:
+	case 9: // Inspect the toilet or lift the lid.
 		if (!flags[kSeenToilet]) {
 			vm.say(47, 0);
 			flags[kSeenToilet] = 1;
@@ -406,9 +406,12 @@ ActionCaption Scene3070::actionCaption(const RunawayEngine &vm, byte spot, Verb 
 		return ActionCaption(23 + flags[kPicturesAction], verb);
 	if (verb == kUse) {
 		switch (spot) {
-		case 2: return ActionCaption(32 + flags[kArmyChestAction], verb);
-		case 4: return ActionCaption(20 + flags[kGinaSuitcaseAction], verb);
-		case 9: return ActionCaption(flags[kSeenToilet] == 2 ? 29 + flags[kToiletAction] : 27 + flags[kSeenToilet], verb);
+		case 2: // Search or close the military chest.
+			return ActionCaption(32 + flags[kArmyChestAction], verb);
+		case 4: // Take, search or empty Gina's suitcase.
+			return ActionCaption(20 + flags[kGinaSuitcaseAction], verb);
+		case 9: // Inspect the toilet, lift the lid or open the tank.
+			return ActionCaption(flags[kSeenToilet] == 2 ? 29 + flags[kToiletAction] : 27 + flags[kSeenToilet], verb);
 		}
 	}
 	return ActionCaption(spot, verb);
@@ -427,12 +430,22 @@ ItemCaption Scene3070::itemCaption(const RunawayEngine &vm, byte spot, byte item
 		command = 29;
 	else if (spot == 4 || spot == 8) {
 		switch (item) {
-		case kBoot: command = 26; break;
-		case kBoxingGloves: command = 27; break;
-		case kWireCutters: command = 28; break;
-		case kHook:
-		case kArrow: command = 28; break;
-		case kRope: command = spot == 4 ? 30 : 0; break;
+		case kBoot: // Kick the suitcase or paintings.
+			command = 26;
+			break;
+		case kBoxingGloves: // Punch the suitcase or paintings.
+			command = 27;
+			break;
+		case kWireCutters: // Slash the suitcase or paintings with the cutters.
+			command = 28;
+			break;
+		case kHook: // Slash the paintings with the hook.
+		case kArrow: // Slash the paintings with the arrow.
+			command = 28;
+			break;
+		case kRope: // Tie the rope to the suitcase.
+			command = spot == 4 ? 30 : 0;
+			break;
 		default: command = spot == 4 ? 24 : 0; break;
 		}
 	} else {

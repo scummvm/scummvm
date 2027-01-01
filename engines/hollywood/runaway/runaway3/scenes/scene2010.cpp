@@ -151,11 +151,12 @@ byte Scene2010::resolveHotspot(const RunawayEngine &vm, byte spot, byte, Common:
 void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	byte *flags = vm._state.flags;
 	const bool look = verb == kLook;
-	if (item == kFlashlight && spot != 16) {
+	if (item == kFlashlight && spot != 16) { // Shine the flashlight around the treatment room.
 		vm.inventoryLine(89, vm._random.getRandomBit());
 		return;
 	}
 	if (item && (spot == 1 || spot == 10 || spot == 11 || (spot == 16 && item != kHose))) {
+		// Leave an item in the drawer, pool or bathtubs, or throw it out of the pool.
 		if (vm._random.getRandomNumber(4))
 			vm.inventoryLine(77, 2 + vm._random.getRandomNumber(3));
 		else
@@ -167,15 +168,15 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	if (item) {
-		if (spot == 7 && item == kBowl)
+		if (spot == 7 && item == kBowl) // Put the bowl back on the pulley.
 			vm.say(37, 0);
-		else if (spot == 5 && item == kVacuum)
+		else if (spot == 5 && item == kVacuum) // Return the vacuum to the medical cart.
 			vm.say(38, 0);
-		else if (spot == 3 || spot == 4)
+		else if (spot == 3 || spot == 4) // Leave an item on an electric bed.
 			vm.speak(1017000);
-		else if (spot == 5)
+		else if (spot == 5) // Hide an item on the medical cart.
 			vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
-		else if (spot == 8)
+		else if (spot == 8) // Leave an item on the operating table.
 			vm.say(36, 0);
 		else
 			vm.refuse();
@@ -183,7 +184,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Inspect the opening or return to the air ducts.
 		if (look) {
 			vm.say(2, flags[kSeenTreatmentVent] && vm._random.getRandomNumber(2) != 0);
 			flags[kSeenTreatmentVent] = 1;
@@ -193,7 +194,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kDucts, 0);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or take the shackles.
 		if (look) {
 			vm.say(45, 0);
 		} else {
@@ -205,14 +206,14 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 3:
-	case 4:
+	case 3: // Inspect or lie on the electric bed.
+	case 4: // Inspect or lie on the bed with the shackles.
 		if (!look) {
 			if (vm._random.getRandomNumber(4))
 				vm.say(53, vm._random.getRandomBit());
 			else
 				vm.speak(1012000 + 10 * vm._random.getRandomNumber(3));
-		} else if (spot == 4 && !flags[kTakenShackles]) {
+		} else if (spot == 4 && !flags[kTakenShackles]) { // Examine the bed before taking the shackles.
 			vm.say(52, 0);
 		} else if (!vm._restoredContent || flags[kSeenTable]) {
 			vm.say(54, vm._random.getRandomNumber(2));
@@ -224,7 +225,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenTable] = 1;
 		}
 		break;
-	case 5:
+	case 5: // Search the medical cart for the vacuum.
 		if (look) {
 			if (!vm.hasItem(kVacuum)) {
 				vm.say(18, 0);
@@ -244,7 +245,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or take the bowl.
 		if (look) {
 			vm.say(24, 0);
 		} else {
@@ -255,10 +256,10 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.reachForItem(true);
 		}
 		break;
-	case 7:
+	case 7: // Inspect or move the pulley.
 		vm.say(look ? 7 : 8, look ? vm.hasItem(kBowl) : flags[kPoolState] && vm._random.getRandomBit());
 		break;
-	case 8:
+	case 8: // Inspect the operating table, try surgery or climb onto it.
 		if (look) {
 			byte &seen = flags[kSeenTreatmentBed];
 			const uint variant = seen < 3 ? seen + 1 : vm._random.getRandomNumber(3);
@@ -276,7 +277,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedTreatmentTable] = 1;
 		}
 		break;
-	case 9:
+	case 9: // Inspect or use the control panel.
 		if (look)
 			vm.say(20, vm._random.getRandomBit());
 		else {
@@ -284,7 +285,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedControls] = 1;
 		}
 		break;
-	case 10:
+	case 10: // Look or climb down into the swimming pool.
 		if (look) {
 			if (flags[kPoolState]) {
 				vm.say(4, 1 + vm._random.getRandomBit());
@@ -315,7 +316,7 @@ void Scene2010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(3, 10);
 		}
 		break;
-	case 11:
+	case 11: // Inspect or swim in the bathtubs.
 		vm.repeatLine(look ? kSeenTubs : kTriedTubs, look ? 28 : 29, 2);
 		break;
 	}
@@ -415,11 +416,12 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 	};
 	if (item) {
 		if (spot == 15 && item == kForceps && !vm.hasItem(kIronBar)) {
+			// Pull the iron bar out of the hole with the forceps.
 			vm.walkTo(1201, 847, 1);
 			vm.say(51, flags[kTriedHole] ? 2 : 0);
 			vm.animate(19, 24, 98, 20);
 			vm.take(kIronBar, vm.lineId(51, 1));
-		} else if (spot == 14 && item == kForceps) {
+		} else if (spot == 14 && item == kForceps) { // Pull the drawer with the forceps.
 			if (drawer) {
 				vm.say(12, 4);
 			} else if (!flags[kTriedPoolDrawer]) {
@@ -431,7 +433,7 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 				vm.say(12, 3);
 			}
 			flags[kTriedForceps] = 1;
-		} else if (spot == 14 && item == kIronBar) {
+		} else if (spot == 14 && item == kIronBar) { // Pry out the drawer with the iron bar.
 			if (!drawer) {
 				vm.walkTo(1273, 983, 1);
 				vm.speak(1005000);
@@ -441,7 +443,7 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 			} else {
 				vm.say(13, 1);
 			}
-		} else if (spot == 14 && item == kHose) {
+		} else if (spot == 14 && item == kHose) { // Tie the hose to the stretcher.
 			if (!drawer) {
 				vm.say(17, flags[kTriedPoolDrawer] || flags[kTriedForceps] ? 1 : 0);
 				return;
@@ -472,11 +474,11 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 			vm.setCameraX(364);
 			vm.drawRoom();
 			vm.fadeMovie(750, true);
-		} else if (spot == 15 || (spot >= 17 && spot <= 19)) {
+		} else if (spot == 15 || (spot >= 17 && spot <= 19)) { // Put an item in a hole.
 			vm.speak(1017000);
-		} else if (spot == 16 && item == kHose) {
+		} else if (spot == 16 && item == kHose) { // Throw the hose out of the pool.
 			vm.say(43, 0);
-		} else if (spot == 13 && (item == kIronBar || item == kForceps)) {
+		} else if (spot == 13 && (item == kIronBar || item == kForceps)) { // Remove the hose with the bar or forceps.
 			vm.say(16, 0);
 		} else {
 			vm.refuse();
@@ -485,8 +487,8 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 	}
 
 	switch (spot) {
-	case 12:
-	case 13:
+	case 12: // Inspect or take the forceps.
+	case 13: // Inspect or take the hose.
 		if (spot == 13 && (look || !flags[kSeenHose])) {
 			if (flags[kSeenHose])
 				vm.speak(1004000);
@@ -510,7 +512,7 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 			vm.reachForItem(true);
 		}
 		break;
-	case 14:
+	case 14: // Inspect or pull the drawer.
 		if (look) {
 			vm.say(10, drawer ? 2 : (flags[kTriedPoolDrawer] || flags[kTriedForceps]));
 		} else if (drawer) {
@@ -525,7 +527,7 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 				++tried;
 		}
 		break;
-	case 15:
+	case 15: // Reach into the hole containing the iron bar.
 		if (vm.hasItem(kIronBar)) {
 			vm.say(look ? 49 : 50, 2);
 		} else {
@@ -542,7 +544,7 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 			}
 		}
 		break;
-	case 16:
+	case 16: // Look or climb out of the pool.
 		if (look) {
 			vm.repeatLine(kSeenPoolExit, 41, 2);
 		} else {
@@ -560,9 +562,9 @@ void Scene2010::poolAction(RunawayEngine &vm, byte spot, Verb verb, byte item) {
 				++tried;
 		}
 		break;
-	case 17:
-	case 18:
-	case 19:
+	case 17: // Inspect or reach into the second hole.
+	case 18: // Inspect or reach into the third hole.
+	case 19: // Inspect or reach into the fourth hole.
 		vm.say(look ? 47 : 48, vm._random.getRandomBit());
 		break;
 	}

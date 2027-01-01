@@ -155,7 +155,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	if (item) {
 		if (spot == 4 || spot == 5) {
-			if (item == kPhone) {
+			if (item == kPhone) { // Call Brian in his grave.
 				vm.walkTo(652, 486, 1);
 				vm.say(35, flags[kCalledBrian] ? 3 : 0);
 				vm.animate(15, 0, 30);
@@ -165,55 +165,64 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 				vm.animate(15, 35);
 				vm.say(35, flags[kCalledBrian] ? 4 : 2);
 				flags[kCalledBrian] = 1;
-			} else if (item == kRibbon && spot == 4)
+			} else if (item == kRibbon && spot == 4) // Put the ribbon back on the wreath.
 				vm.say(18, 0);
-			else if (item == kBasket)
+			else if (item == kBasket) // Ask Brian for a donation.
 				vm.speak(29100);
-			else if (item == kBollard || item == kProp)
+			else if (item == kBollard || item == kProp) // Strike the slab with the bollard or jack.
 				vm.repeatLine(kHitSlab, 16, 4);
-			else if (item == kStrap || item == kOtherStrap)
+			else if (item == kStrap || item == kOtherStrap) // Attach a strap to the slab.
 				vm.say(17, 0);
-			else if (item == kCryptKey || item == kFile)
+			else if (item == kCryptKey || item == kFile) // Try the key in the slab or file down its edges.
 				vm.say(item == kCryptKey ? 20 : 21, 0);
 			else
 				vm.refuse();
 		} else if (spot == 7 || spot == 8) {
 			switch (item) {
-			case kPhone: vm.say(26, 0); break;
-			case kFile: vm.say(27, 0); break;
-			case kBasket: vm.say(30, 0); break;
-			case kCryptKey: vm.say(28, 0); break;
-			case kRibbon:
-			case kStrap:
-			case kOtherStrap:
+			case kPhone: // Call the raven on the phone.
+				vm.say(26, 0);
+				break;
+			case kFile: // File the raven's beak and claws.
+				vm.say(27, 0);
+				break;
+			case kBasket: // Ask the raven for money.
+				vm.say(30, 0);
+				break;
+			case kCryptKey: // Give the raven the key.
+				vm.say(28, 0);
+				break;
+			case kRibbon: // Tie up the raven with the ribbon.
+			case kStrap: // Tie up the raven with the first strap.
+			case kOtherStrap: // Tie up the raven with the other strap.
 				if (!flags[kTiedRaven] || vm._random.getRandomBit())
 					vm.say(25, 0);
 				else
 					vm.speak(11000 + vm._random.getRandomNumber(3) * 10);
 				flags[kTiedRaven] = 1;
 				break;
-			case kBollard:
-			case kProp:
+			case kBollard: // Skewer the raven with the bollard.
+			case kProp: // Skewer the raven with the jack.
 				vm.repeatLine(kHitRaven, 24, 2);
 				break;
-			case kGrinder:
-			case kLongGrinder:
+			case kGrinder: // Use the circular saw on the raven.
+			case kLongGrinder: // Use the extended saw on the raven.
 				vm.say(24, 0);
 				break;
-			case kUrn:
-			case kTorch:
-			case kManual:
-			case kWoodenBox:
+			case kUrn: // Offer the raven the urn.
+			case kTorch: // Offer the raven the flashlight.
+			case kManual: // Offer the raven the manual.
+			case kWoodenBox: // Offer the raven the wooden box.
 				vm.speak(17000);
 				break;
 			default:
 				vm.refuse();
 				break;
 			}
-		} else if (spot <= 3) {
-			if (item == kCryptKey && flags[kRavenFrame])
+		} else if (spot <= 3) { // Throw an item towards the crypt or path.
+			if (item == kCryptKey && flags[kRavenFrame]) // Throw the key far away from the raven.
 				vm.say(32, 0);
 			else if (item == kCryptKey || vm._random.getRandomNumber(99) < 40)
+				// Throw the key or another item towards an exit.
 				vm.speak(17000);
 			else
 				vm.speak(10000 + vm._random.getRandomBit() * 10);
@@ -223,7 +232,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		return;
 	}
 	switch (spot) {
-	case 1:
+	case 1: // Look or walk behind the crypt.
 		if (look) {
 			vm.say(2, !flags[kMetAgatha] ? 0 : flags[kAgathaOutside] ? 3 : 1 + vm._random.getRandomBit());
 		} else {
@@ -233,7 +242,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCryptExterior);
 		}
 		break;
-	case 2:
+	case 2: // Return to the main cemetery path.
 		if (look)
 			vm.say(4, flags[kSeenPath] ? vm._random.getRandomBit() : 0);
 		else {
@@ -241,7 +250,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCemeteryPath);
 		}
 		break;
-	case 3:
+	case 3: // Look at or enter the crypt.
 		if (look) {
 			if (!flags[kVisitedCrypt])
 				vm.say(6, 0);
@@ -256,7 +265,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.enter(kCrypt);
 		}
 		break;
-	case 4:
+	case 4: // Inspect the wreath or take its ribbon.
 		vm.walkTo(904, 519, 7);
 		if (look) {
 			if (flags[kTookRibbon]) {
@@ -280,7 +289,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(6, 33);
 		}
 		break;
-	case 5:
+	case 5: // Inspect or move the grave slab.
 		vm.walkTo(652, 486, 1);
 		if (look) {
 			if (flags[kRavenFrame] >= 130 && flags[kRavenFrame] <= 176) {
@@ -296,7 +305,7 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.repeatLine(kTriedSlab, 10, 4);
 		}
 		break;
-	case 6:
+	case 6: // Search the graves or try to open them.
 		if (look) {
 			if (vm.lookingForSwede())
 				vm.repeatLine(kSeenGraves, 11, 2);
@@ -316,8 +325,8 @@ void Scene1100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(12, vm._cemeteryCommands.graves);
 		}
 		break;
-	case 7:
-	case 8:
+	case 7: // Look at, talk to or scare the raven by the graves.
+	case 8: // Look at, talk to or scare the raven on the slab.
 		vm.walkTo(652, 486, 1);
 		if (look) {
 			vm.repeatLine(kSeenRaven, 22, 3);

@@ -352,7 +352,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	byte *flags = vm._state.flags;
 	const uint roll = vm._random.getRandomNumber(99);
 	switch (spot) {
-	case 17:
+	case 17: // Inspect Marcelo's imaginary basket or toss a coin.
 		if (look && flags[kSeenBasketInBedroom]) {
 			vm.say(37, vm._random.getRandomBit());
 		} else {
@@ -363,7 +363,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kSeenBasketInBedroom] = 1;
 		}
 		break;
-	case 26:
+	case 26: // Watch Marcelo's charades or guess the movie.
 		if (look) {
 			if (!flags[kSeenMime]) {
 				vm.say(8, 0);
@@ -380,15 +380,15 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			guessMovie(vm);
 		}
 		break;
-	case 27: {
+	case 27: { // Look at or talk to the sleeping Marcelo.
 		byte &count = flags[look ? kSeenSleepingMarcelo : kTalkedToSleepingMarcelo];
 		vm.say(look ? 58 : 59, count < 2 ? count : vm._random.getRandomBit());
 		if (count < 2)
 			++count;
 		break;
 	}
-	case 1:
-	case 22:
+	case 1: // Look at or talk to Marcelo.
+	case 22: // Look at or talk to Marcelo from the other view.
 		if (look) {
 			if (flags[kMarceloState] == kOffendedMarcelo)
 				vm.say(3, 4);
@@ -403,7 +403,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			talkToMarcelo(vm);
 		}
 		break;
-	case 2:
+	case 2: // Inspect or lift the pillow to find the machete and mints.
 		if (look) {
 			if (vm._demo) {
 				vm.say(13, vm.hasItem(kMachete) ? 11 : 10);
@@ -441,13 +441,13 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(14, vm._demo ? 11 + vm._random.getRandomBit() : roll < 40 ? 10 : roll < 80 ? 11 : 12);
 		}
 		break;
-	case 3:
+	case 3: // Inspect, make or lie on the bed.
 		if (look)
 			vm.say(15, roll < 30 ? 0 : roll < 60 ? 1 : roll < 80 ? 2 : 3);
 		else
 			vm.say(16, flags[kBedAction]);
 		break;
-	case 4:
+	case 4: // Inspect, lift or take the other pillow.
 		if (look) {
 			if (flags[kSeenPillow] < 2)
 				vm.say(17, flags[kSeenPillow]++);
@@ -459,7 +459,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			action = action < 2 ? action + 1 : roll < 30 ? 3 : roll < 70 ? 4 : 5;
 		}
 		break;
-	case 5:
+	case 5: // Inspect the other bed or take a nap.
 		if (look)
 			vm.say(19, vm._random.getRandomBit());
 		else if (roll < 80)
@@ -467,7 +467,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.say(20, 0);
 		break;
-	case 6:
+	case 6: // Look out of or open the window.
 		if (look) {
 			vm.say(33, !flags[kSeenWindow] || roll < 30 ? 0 : roll < 70 ? 1 : 2);
 			flags[kSeenWindow] = 1;
@@ -481,7 +481,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(34, 1 + vm._random.getRandomBit());
 		}
 		break;
-	case 7:
+	case 7: // Search the shelves for paper clips.
 		if (look) {
 			if (vm._demo && vm._restoredContent)
 				vm.say(21, vm._random.getRandomNumber(2));
@@ -503,11 +503,11 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(22, 3);
 		}
 		break;
-	case 8:
+	case 8: // Inspect or search the other shelves.
 		vm.say(look ? 23 : 24, look ? (roll < 30 ? 0 : roll < 60 ? 1 : 2) : vm._random.getRandomBit());
 		break;
-	case 9:
-	case 16: {
+	case 9: // Inspect or move Marcelo's desk and search it for markers or a book.
+	case 16: { // Inspect, move or search Brian's desk.
 		const bool marcelo = spot == 9;
 		byte &action = flags[marcelo ? kMarceloTableAction : kBedroomTableAction];
 		if (look) {
@@ -540,7 +540,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		}
 		break;
 	}
-	case 11:
+	case 11: // Inspect or take the poster.
 		if (!look) {
 			vm.say(36, vm._random.getRandomNumber(1));
 		} else if (!flags[kSeenPoster]) {
@@ -553,7 +553,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(35, roll < 50 ? 1 : roll < 75 ? 2 : 3);
 		}
 		break;
-	case 12:
+	case 12: // Look into or enter the hallway.
 		if (look) {
 			vm.say(2, vm._random.getRandomNumber(1));
 		} else {
@@ -563,7 +563,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.animate(6, 0, 13, 7);
 		}
 		break;
-	case 15:
+	case 15: // Inspect or open the vent.
 		if (look) {
 			if (!flags[kTriedHatch])
 				vm.say(11, flags[kSeenHatch]);
@@ -578,7 +578,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			tryHatch(vm);
 		}
 		break;
-	case 18:
+	case 18: // Inspect, open or move the cabinet.
 		if (!look) {
 			vm.say(32, flags[kTriedHatch] && !flags[kCasinoUnlocked] ? 0 : 1 + flags[kWardrobeAction]);
 		} else if (roll < 40) {
@@ -587,7 +587,7 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(31, 0);
 		}
 		break;
-	case 19:
+	case 19: // Inspect, move or open the other cabinet.
 		if (flags[kTriedHatch] && !flags[kCasinoUnlocked]) {
 			if (look) {
 				vm.say(29, flags[kSeenWardrobe] ? vm._random.getRandomBit() : 0);
@@ -603,10 +603,10 @@ void Scene2100::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(30, 2);
 		}
 		break;
-	case 20:
+	case 20: // Inspect or operate the radiator.
 		vm.radiatorAction(look);
 		break;
-	case 36:
+	case 36: // Inspect or take the suitcase.
 		if (!look) {
 			vm.say(63, 10 + vm._random.getRandomNumber(1));
 		} else if (flags[kCutElastics] || (flags[kSeenSuitcase] && roll >= 50)) {
@@ -675,39 +675,55 @@ ItemCaption Scene2100::itemCaption(const RunawayEngine &vm, byte spot, byte item
 	// Object 21 holds the generic item commands for Marcelo's room.
 	uint action = 0;
 	switch (spot) {
-	case 1:
-	case 22:
-	case 26:
-	case 27:
+	case 1: // Give an item to Marcelo.
+	case 22: // Give an item to Marcelo from the other view.
+	case 26: // Offer an item during charades.
+	case 27: // Give an item to Marcelo in bed or use the machete.
 		if (custom.empty())
 			action = 14;
 		break;
-	case 2:
-	case 4: action = 5; break;
-	case 3:
-	case 5: action = 3; break;
-	case 6: action = 10; break;
-	case 7:
-	case 8: action = 4; break;
-	case 9:
-	case 16: action = 2; break;
-	case 11:
+	case 2: // Hide an item under the pillow.
+	case 4: // Hide an item under the other pillow.
+		action = 5;
+		break;
+	case 3: // Leave an item on the bed.
+	case 5: // Leave an item on the other bed.
+		action = 3;
+		break;
+	case 6: // Throw an item out of the window.
+		action = 10;
+		break;
+	case 7: // Leave an item on the shelves.
+	case 8: // Leave an item on the other shelves.
+		action = 4;
+		break;
+	case 9: // Leave an item on Marcelo's desk.
+	case 16: // Leave an item on Brian's desk.
+		action = 2;
+		break;
+	case 11: // Draw on the poster with the pen or marker.
 		if (item == kPen)
 			custom = vm._strings.caption(3, roomNumber(kBedroom), 11, kMarker);
 		break;
-	case 12: action = 12; break;
-	case 15: action = 11; break;
-	case 17:
+	case 12: // Throw an item into the hallway.
+		action = 12;
+		break;
+	case 15: // Throw an item through the air vent.
+		action = 11;
+		break;
+	case 17: // Throw an item into Marcelo's imaginary basket.
 		if (item != kChips)
 			action = 13;
 		break;
-	case 20:
+	case 20: // Damage the radiator or destroy another one.
 		if (canDamageRadiator(item))
 			custom = vm._strings.caption(3, roomNumber(kBedroom), vm._state.flags[kChuckState] ? 21 : 20, kWeight);
 		break;
-	case 18:
-	case 19: action = 1; break;
-	case 36:
+	case 18: // Put an item in the cabinet.
+	case 19: // Put an item in the other cabinet.
+		action = 1;
+		break;
+	case 36: // Cut the straps while they are still on the suitcase.
 		if (vm._state.flags[kCutElastics])
 			custom.clear();
 		break;
@@ -809,31 +825,33 @@ void Scene2100::switchView(RunawayEngine &vm, Common::Point target) {
 
 void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 	switch (spot) {
-	case 17:
+	case 17: // Throw casino chips into the imaginary basket.
 		if (item == kChips)
 			vm.inventoryLine(8, vm._random.getRandomBit());
 		else
 			vm.refuse();
 		break;
-	case 1:
-	case 22:
+	case 1: // Give an item to Marcelo.
+	case 22: // Offer Marcelo the box or braces.
 		if (vm._restoredContent && item == kClips && !vm._state.flags[kMadeBraces] &&
 				vm._state.flags[kMarceloState] != kOffendedMarcelo)
+			// Offer Marcelo the paper clips before making the braces.
 			vm.say(57, 0);
 		else if (spot == 1 || item == kBox || item == kElastics)
 			useOnMarcelo(vm, item);
 		else
 			vm.refuse();
 		break;
-	case 3:
-	case 5:
-	case 7:
-	case 8:
-	case 9:
-	case 16:
+	case 3: // Leave an item on the bed.
+	case 5: // Leave an item on the other bed.
+	case 7: // Leave an item on the shelves.
+	case 8: // Leave an item on the other shelves.
+	case 9: // Leave an item on Marcelo's desk.
+	case 16: // Leave an item on Brian's desk.
 		if ((spot == 7 || spot == 8) && (item == kFlower || item == kBox)) {
+			// Try to leave the flower or box on the shelves.
 			vm.refuse();
-		} else if (item == kFlower || item == kBox) {
+		} else if (item == kFlower || item == kBox) { // Set the flower or box on a bed or desk.
 			vm.speak(277000);
 			vm.walkInView(vm._state.position, 4);
 			vm.speak(277010);
@@ -842,13 +860,13 @@ void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 			vm._state.flags[kPutDownItem] = 1;
 		}
 		break;
-	case 6:
+	case 6: // Throw an item out of the window.
 		vm.speak(277020);
 		break;
-	case 11:
-		if (item == kMachete) {
+	case 11: // Use an item on the poster.
+		if (item == kMachete) { // Slash the poster with the machete.
 			vm.say(49, 0);
-		} else if (item == kMarker || item == kPen) {
+		} else if (item == kMarker || item == kPen) { // Draw on the poster with the marker or pen.
 			vm.say(53, 0);
 			if (vm._state.flags[kHospitalPhase])
 				vm.say(53, vm._state.flags[kCopiedTattoo] ? 2 : 1);
@@ -856,23 +874,23 @@ void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 			vm.refuse();
 		}
 		break;
-	case 12:
+	case 12: // Throw an item into the hallway.
 		vm.speak(277050);
 		break;
-	case 15:
+	case 15: // Throw an item through the vent.
 		if (vm._random.getRandomBit())
 			vm.say(51, 0);
 		else
 			vm.speak(1010000);
 		break;
-	case 18:
-	case 19:
+	case 18: // Put an item in the cabinet.
+	case 19: // Put an item in the other cabinet.
 		if (vm._random.getRandomBit())
 			vm.say(44, 0);
 		else
 			vm.speak(277040);
 		break;
-	case 20:
+	case 20: // Hit the radiator with a heavy tool.
 		if (!canDamageRadiator(item)) {
 			vm.refuse();
 		} else if (vm._state.flags[kChuckState]) {
@@ -885,19 +903,19 @@ void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 			vm.say(40, 1);
 		}
 		break;
-	case 26:
+	case 26: // Offer an item during charades.
 		if (vm._restoredContent)
 			vm.say(10, vm._random.getRandomNumber(2));
 		else
 			vm.refuse();
 		break;
-	case 27:
+	case 27: // Use the machete on the sleeping Marcelo.
 		if (item == kMachete)
 			vm.refuseWeapon();
 		else
 			vm.refuse();
 		break;
-	case 36:
+	case 36: // Cut the suitcase straps with the machete.
 		if (item != kMachete) {
 			vm.refuse();
 		} else if (vm._state.flags[kCutElastics]) {
@@ -918,10 +936,13 @@ void Scene2100::useInBedroom(RunawayEngine &vm, byte spot, byte item) {
 byte Scene2100::bedroomCommand(const RunawayEngine &vm, byte spot) {
 	const byte *flags = vm._state.flags;
 	switch (spot) {
-	case 2: return 31;
-	case 3: return flags[kBedAction] == 2 ? 23 : 5;
-	case 4: return flags[kTriedPillow] % 3 == 2 ? 21 : 33;
-	case 9:
+	case 2: // Lift the pillow.
+		return 31;
+	case 3: // Make the bed or take a nap.
+		return flags[kBedAction] == 2 ? 23 : 5;
+	case 4: // Lift or take the other pillow.
+		return flags[kTriedPillow] % 3 == 2 ? 21 : 33;
+	case 9: // Move Marcelo's desk or take something from it.
 		if (!flags[kCasinoUnlocked]) {
 			if (!flags[kTriedHatch])
 				return flags[kMarceloTableAction] == 1 ? 25 : 24;
@@ -931,17 +952,18 @@ byte Scene2100::bedroomCommand(const RunawayEngine &vm, byte spot) {
 		if (vm.hasItem(kPen))
 			return !flags[kMarceloBookAction] || flags[kMarceloBookAction] == 3 ? 28 : 25;
 		return flags[kMarceloTableAction] ? 23 + flags[kMarceloTableAction] : 35;
-	case 16: {
+	case 16: { // Search, move or take Brian's desk.
 		static const byte commands[] = {34, 24, 25, 25, 34};
 		if (flags[kCasinoUnlocked])
 			return commands[flags[kBedroomTableAction]];
 		return flags[kBedroomTableAction] == 1 ? 25 : 24;
 	}
-	case 18:
+	case 18: // Open or move the cabinet.
 		if (vm._restoredContent && flags[kTriedHatch] && !flags[kCasinoUnlocked])
 			return 29;
 		return flags[kWardrobeAction] ? 29 : 30;
-	case 19: return flags[kWardrobeAction] ? 30 : 29;
+	case 19: // Move or open the other cabinet.
+		return flags[kWardrobeAction] ? 30 : 29;
 	default: return spot;
 	}
 }
@@ -1129,11 +1151,11 @@ bool Scene2100::askAboutFlower(RunawayEngine &vm) {
 
 void Scene2100::useOnMarcelo(RunawayEngine &vm, byte item) {
 	byte *flags = vm._state.flags;
-	if (item == kElastics && !flags[kMadeBraces]) {
+	if (item == kElastics && !flags[kMadeBraces]) { // Offer the loose elastics.
 		vm.speak(1019010);
-	} else if (flags[kMarceloState] == kOffendedMarcelo && item != kFlower) {
+	} else if (flags[kMarceloState] == kOffendedMarcelo && item != kFlower) { // Offer an item after offending Marcelo.
 		vm.say(5, 40);
-	} else if (item == kBox || item == kElastics) {
+	} else if (item == kBox || item == kElastics) { // Give Marcelo the box or the braces for his act.
 		vm.walkTo(523, 535, 7);
 		const bool box = item == kBox;
 		const Flag offered = box ? kOfferedBox : kOfferedBraces;
@@ -1147,7 +1169,7 @@ void Scene2100::useOnMarcelo(RunawayEngine &vm, byte item) {
 				vm.say(box ? 5 : 6, i, box ? i == 2 : i % 2 != 0);
 			flags[offered] = 1;
 		}
-	} else if (item == kFlower) {
+	} else if (item == kFlower) { // Give Marcelo the flower.
 		vm.say(43, 0);
 	} else {
 		vm.say(7, 0);

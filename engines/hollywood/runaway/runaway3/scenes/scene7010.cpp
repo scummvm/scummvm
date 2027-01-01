@@ -157,38 +157,42 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	const bool look = verb == kLook;
 	const bool secondVisit = flags[kChapter6Phase] != 0;
 	if (item) {
-		if (spot == 1) {
+		if (spot == 1) { // Use an item at the window.
 			tryWindow(vm, item);
-		} else if (spot == 11 && item == kCommunicator) {
+		} else if (spot == 11 && item == kCommunicator) { // Talk to Brian through the chute with the walkie-talkie.
 			useCommunicator(vm);
-		} else if (spot == 11 && (item == kCord || item == kCans)) {
+		} else if (spot == 11 && (item == kCord || item == kCans)) { // Toss string or bottles down to Brian.
 			vm.say(item == kCord ? 45 : 46, 0);
-		} else if (spot == 11 && secondVisit) {
+		} else if (spot == 11 && secondVisit) { // Throw another item down the open chute.
 			vm.say(48, 1);
-		} else if (spot == 10 && item == kCommunicator) {
+		} else if (spot == 10 && item == kCommunicator) { // Listen at the door with the walkie-talkie.
 			vm.say(39, 1);
-		} else if (spot == 10 && (item == kCuffs || item == kCord)) {
+		} else if (spot == 10 && (item == kCuffs || item == kCord)) { // Block the door with the cuffs or string.
 			vm.say(41, 0);
-		} else if (spot == 6) {
+		} else if (spot == 6) { // Put an item in the bucket at the window.
 			vm.say(22, 0);
-		} else if (spot == 8 && item == kCans) {
+		} else if (spot == 8 && item == kCans) { // Attach the empty bottles to the string.
 			vm.say(30, 0);
-		} else if (spot == 8 || spot == 9 || spot == 14) {
+		} else if (spot == 8 || spot == 9 || spot == 14) { // Use an item on the string, funnel or switches.
 			tryEmptyShelf(vm, 2);
 		} else if ((spot == 2 || spot == 13) && item == kIron && secondVisit) {
+			// Iron a message to Brian onto the laundry.
 			vm.say(58, 0);
 			if (!flags[kTriedIronMessage] || !vm._random.getRandomNumber(3))
 				vm.say(58, vm._restoredContent ? 1 : 0);
 			flags[kTriedIronMessage] = 1;
-		} else if (spot == 13 && item == kIron) {
+		} else if (spot == 13 && item == kIron) { // Iron the clothes on the shelf.
 			vm.say(53, 0);
 		} else if (vm._restoredContent && spot == 13 && item == kScarf && flags[kMarkedScarf]) {
+			// Use the marked scarf on the clothes.
 			// The original checks for the iron here, but marking the scarf removes it.
 			vm.say(53, 1);
 		} else if (spot == 10 || (spot == 3 && item == kIron) || (spot == 5 && item == kBucket) ||
 				(spot == 7 && (item == kJuice || item == kCans))) {
+			// Throw an item against the door or return supplies to a shelf.
 			tryEmptyShelf(vm, 0);
 		} else if (spot == 2 || spot == 3 || spot == 5 || spot == 7 || spot == 11) {
+			// Leave an item in the hamper, on the shelves or in the chute.
 			const uint roll = vm._random.getRandomNumber(3);
 			if (roll < 2)
 				vm.say(spot == 2 ? 9 : spot == 11 ? 48 : 13, 0);
@@ -203,7 +207,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 	}
 
 	switch (spot) {
-	case 1:
+	case 1: // Look through, open or jump out of the window.
 		if (verb == kGo) {
 			const uint roll = flags[kTriedJump] ? vm._random.getRandomNumber(99) : 0;
 			if (roll < 35)
@@ -215,7 +219,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			lookOutside(vm);
 		}
 		break;
-	case 2:
+	case 2: // Search the hamper for the scarf.
 		if (!look && !secondVisit && !vm.hasItem(kScarf))
 			vm.walkTo(795, 480, 1);
 		if (look || !flags[kSeenBasket]) {
@@ -232,7 +236,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			}
 		}
 		break;
-	case 3:
+	case 3: // Take the iron or inspect the empty shelf.
 		if (look) {
 			vm.say(10, vm.hasItem(kIron) || flags[kMarkedScarf] ? 1 + vm._random.getRandomBit() : 0);
 		} else if (vm.hasItem(kIron) || flags[kMarkedScarf]) {
@@ -243,7 +247,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kIronAction] = vm._random.getRandomNumber(3);
 		}
 		break;
-	case 4:
+	case 4: // Inspect or take the hot iron.
 		if (look) {
 			vm.say(flags[kSeenHotIron] && vm._random.getRandomBit() ? 11 : 14, 0);
 			flags[kSeenHotIron] = 1;
@@ -254,7 +258,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(15, 0);
 		}
 		break;
-	case 5:
+	case 5: // Take the bucket or inspect the empty shelf.
 		if (look) {
 			if (!vm.hasItem(kBucket) && !flags[kBucketOnWindow])
 				vm.say(16, 0);
@@ -270,7 +274,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kBucketAction] = vm._random.getRandomNumber(3);
 		}
 		break;
-	case 6:
+	case 6: // Inspect or empty the bucket at the window.
 		if (look) {
 			if (flags[kSeenWindowBucket] && vm._random.getRandomBit())
 				vm.inventoryLine(5, 2);
@@ -284,7 +288,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(21, 0);
 		}
 		break;
-	case 7:
+	case 7: // Collect juice or empty bottles from the shelves.
 		if (look) {
 			vm.say(23, flags[kFullBucket] ? 2 : vm.hasItem(kJuice) ? 1 : 0);
 		} else if (secondVisit && !flags[kTakenCans]) {
@@ -301,8 +305,8 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			takeFromShelf(vm, kJuice, vm.lineId(24, 1));
 		}
 		break;
-	case 8:
-	case 9:
+	case 8: // Inspect or take the string.
+	case 9: // Inspect or take the funnel.
 		if (look) {
 			vm.say(spot == 8 ? 28 : 32, 0);
 		} else if (spot == 8) {
@@ -313,7 +317,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			takeFromShelf(vm, kLaundryFunnel, vm.lineId(33, 0), kTakenFunnel);
 		}
 		break;
-	case 10:
+	case 10: // Listen at the door or enter the hallway.
 		if (look) {
 			const byte seen = secondVisit ? 2 : 1;
 			vm.say(37, (secondVisit ? 2 : 0) + (flags[kSeenIroningDoor] == seen && vm._random.getRandomBit()));
@@ -337,14 +341,14 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			vm.say(38, 0);
 		}
 		break;
-	case 11:
+	case 11: // Inspect or open the laundry chute.
 		if (look) {
 			vm.say(43, secondVisit ? 3 + vm._random.getRandomBit() : flags[kSeenChute] ? 1 + vm._random.getRandomBit() : 0);
 		} else {
 			openLaundryChute(vm);
 		}
 		break;
-	case 12:
+	case 12: // Inspect or take cleaning products.
 		if (look)
 			vm.say(49, secondVisit && vm._random.getRandomBit() ? 2 : vm._random.getRandomBit());
 		else if (secondVisit && vm._random.getRandomBit())
@@ -354,7 +358,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 		else
 			vm.speak(16000);
 		break;
-	case 13:
+	case 13: // Inspect or take clothes from the shelves.
 		if (look) {
 			vm.say(51, vm._random.getRandomBit());
 		} else if (!flags[kMarkedScarf]) {
@@ -369,7 +373,7 @@ void Scene7010::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item
 			flags[kTriedClothes] = 2;
 		}
 		break;
-	case 14:
+	case 14: // Inspect or flip the light switches.
 		if (look) {
 			if (flags[kSwitchAction]) {
 				vm.say(59, 2);
@@ -567,12 +571,12 @@ void Scene7010::tryWindow(RunawayEngine &vm, byte item) {
 	}
 	if (flags[kChapter6Phase]) {
 		tryEmptyShelf(vm, 0);
-	} else if (heavy) {
+	} else if (heavy) { // Try throwing a heavy item out of the window.
 		if (item != kBucket || !flags[kFullBucket]) {
 			vm.say(3, 1);
 			return;
 		}
-		vm.speak(7000);
+		vm.speak(7000); // Place the full bucket at the window.
 		vm.say(3, 2);
 		vm.removeItem(kBucket);
 		vm.walkTo(537, 366, 0);
@@ -590,7 +594,7 @@ void Scene7010::tryWindow(RunawayEngine &vm, byte item) {
 		vm.animate(17, 28, 23);
 		vm.walkInView(vm._state.position, 4);
 		vm.say(3, 4);
-	} else if (item == kScarf) {
+	} else if (item == kScarf) { // Climb out with the scarf or display the message.
 		if (!flags[kMarkedScarf] && flags[kScarfAction]) {
 			vm.say(4, 3);
 		} else if (!flags[kMarkedScarf]) {
@@ -608,7 +612,7 @@ void Scene7010::tryWindow(RunawayEngine &vm, byte item) {
 			vm.animate(27, 0, 8);
 			finishChapter5(vm);
 		}
-	} else {
+	} else { // Throw another item out of the window.
 		vm.say(6, 0);
 	}
 }
@@ -625,10 +629,18 @@ void Scene7010::takeFromShelf(RunawayEngine &vm, byte item, uint32 speech, Flag 
 
 void Scene7010::tryEmptyShelf(RunawayEngine &vm, byte action) {
 	switch (action) {
-	case 0: vm.speak(11000 + 10 * vm._random.getRandomNumber(3)); break;
-	case 1: vm.speak(12000 + 10 * vm._random.getRandomNumber(3)); break;
-	case 2: vm.speak(10000 + 10 * vm._random.getRandomBit()); break;
-	case 3: vm.speak(16000); break;
+	case 0: // Rearrange the shelves.
+		vm.speak(11000 + 10 * vm._random.getRandomNumber(3));
+		break;
+	case 1: // Grab at empty air.
+		vm.speak(12000 + 10 * vm._random.getRandomNumber(3));
+		break;
+	case 2: // Move the shelves.
+		vm.speak(10000 + 10 * vm._random.getRandomBit());
+		break;
+	case 3: // Reach for an item that is no longer there.
+		vm.speak(16000);
+		break;
 	}
 }
 

@@ -121,28 +121,28 @@ void Scene2160::draw(RunawayEngine &vm) const {
 
 void Scene2160::performAction(RunawayEngine &vm, byte spot, Verb verb, byte item) const {
 	if (item) {
-		if (spot == 1) {
+		if (spot == 1) { // Leave an item in the recreation room.
 			static const byte replies[] = {2, 3, 5};
 			vm.speak(277000 + 10 * replies[vm._random.getRandomNumber(2)]);
-		} else if (item == kWeight || item == kMachete) {
+		} else if (item == kWeight || item == kMachete) { // Hit the remote with the weight or machete.
 			vm.say(8, vm._random.getRandomBit());
-		} else if (item == kFunnel) {
+		} else if (item == kFunnel) { // Use the funnel on the remote.
 			vm.speak(279000 + 10 * vm._random.getRandomBit());
-		} else if (item == kFlower || item == kBox) {
+		} else if (item == kFlower || item == kBox) { // Use the flower or box on the remote.
 			// The original calls the inventory description of the hose here.
 			if (vm._restoredContent)
 				vm.inventoryLine(item == kFlower ? 32 : 33, 0);
 			else
 				vm.speak(214000);
-		} else {
+		} else { // Use another item on the remote.
 			vm.refuse();
 		}
-	} else if (verb == kLook) {
+	} else if (verb == kLook) { // Look at the recreation room or remote.
 		vm.say(spot + 1, vm._random.getRandomNumber(2));
-	} else if (spot == 1) {
+	} else if (spot == 1) { // Return to the recreation room.
 		vm.animate(5, 123, 131);
 		vm.enter(kRecreation, Common::Point(645, 480), 5);
-	} else {
+	} else { // Change channels with the remote.
 		changeChannels(vm);
 	}
 }

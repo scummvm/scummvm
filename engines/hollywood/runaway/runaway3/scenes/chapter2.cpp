@@ -117,7 +117,7 @@ void RunawayEngine::radiatorAction(bool look) {
 	const bool repaired = _state.flags[kChuckState] != 0;
 	byte &seen = _state.flags[repaired ? kSeenRepairedRadiator : kSeenRadiator];
 	byte &tried = _state.flags[repaired ? kTriedRepairedRadiator : kTriedRadiator];
-	if (look) {
+	if (look) { // Inspect the radiator before or after repairs.
 		const uint roll = _random.getRandomNumber(99);
 		if (!seen || roll < 20)
 			inventoryLine(70, repaired);
@@ -128,7 +128,7 @@ void RunawayEngine::radiatorAction(bool look) {
 		else
 			speak(1005000 + 10 * _random.getRandomNumber(2));
 		seen = 1;
-	} else {
+	} else { // Try to damage, switch off or take the radiator.
 		inventoryLine(71, tried && _radiatorAction ? _radiatorAction + 1 : (uint)repaired);
 		tried = 1;
 	}
