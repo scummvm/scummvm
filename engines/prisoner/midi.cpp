@@ -129,7 +129,7 @@ void MidiPlayer::send(uint32 b) {
 		_channel[channel]->send(b);
 }
 
-void MidiPlayer::metaEvent(byte type, byte *data, uint16 length) {
+void MidiPlayer::metaEvent(byte type, const byte *data, uint16 length) {
 	switch (type) {
 	case 0x2F:
 		// End of track. (Not called when auto-looping.)

@@ -59,7 +59,7 @@ public:
 	void close();
 	void send(uint32 b);
 
-	void metaEvent(byte type, byte *data, uint16 length);
+	void metaEvent(byte type, const byte *data, uint16 length);
 
 	void setTimerCallback(void *timerParam, void (*timerProc)(void *)) { }
 	uint32 getBaseTempo()	{ return _driver ? _driver->getBaseTempo() : 0; }
