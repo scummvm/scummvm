@@ -69,11 +69,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kFirewood, 4, 312, "CUT # WITH @"},
-	{kWhistle, 5, 313, "CALL ARCHIBALD"},
-	{kSalmon, 4, 314, "CUT # WITH @"},
-	{kOilCan, 5, 315, "THROW OIL ON THE GROUND TO MAKE ARCHIBALD SLIP"},
-	{kNoItem, 4, 311, "CUT # WITH @"},
+	{kFirewood, 4, 312, "CUT # WITH @"}, // Split the firewood with the axe.
+	{kWhistle, 5, 313, "CALL ARCHIBALD"}, // Call Archibald with the whistle.
+	{kSalmon, 4, 314, "CUT # WITH @"}, // Cut the salmon with the axe.
+	{kOilCan, 5, 315, "THROW OIL ON THE GROUND TO MAKE ARCHIBALD SLIP"}, // Pour oil on Archibald's path.
+	{kNoItem, 4, 311, "CUT # WITH @"}, // Cut an item with the axe.
 };
 
 const Topic kTopics[] = {
@@ -395,11 +395,11 @@ const char *Scene2040::actionCaption(const RunawayEngine &, byte id, bool use) c
 
 bool Scene2040::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the ladder.
 		vm.say(1, !vm.flag(kLookedLadder) ? 0 : vm.flag(kEnteredTower) ? 2 : 1);
 		vm.setFlag(kLookedLadder);
 		break;
-	case 302:
+	case 302: // Climb the ladder to the cabin.
 		if (!vm.flag(kEnteredTower)) {
 			vm.moveHead(RunawayHeadMovement::kUp, 1);
 			vm.say(2);
@@ -409,28 +409,30 @@ bool Scene2040::performAction(RunawayEngine &vm, uint action) const {
 			vm.effect(67, true);
 		vm.goTo(2051);
 		break;
-	case 303: case 305:
+	case 303: // Look towards Professor Simon's house.
+	case 305: // Look at the frozen river.
 		vm.say(action == 303 ? 3 : 4, vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Return to Professor Simon's house.
 		vm.goTo(2011);
 		break;
-	case 306:
+	case 306: // Go to the frozen river.
 		vm.goTo(2031);
 		break;
-	case 307:
+	case 307: // Look at the axe.
 		vm.say(5, (vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 308:
+	case 308: // Take the axe.
 		vm.say(6, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 1 + vm.randomVariant(2) : 0);
 		break;
-	case 309: case 310:
+	case 309: // Look where Archibald came from.
+	case 310: // Follow Archibald into the forest.
 		vm.say(action - 302, vm.randomVariant(2));
 		break;
-	case 311:
+	case 311: // Cut an item with the axe.
 		vm.say(9, vm.randomVariant(3));
 		break;
-	case 312:
+	case 312: // Split the firewood with the axe.
 		if (!vm.flag(kAskedSushiRecipe)) {
 			vm.say(10, vm.randomVariant(2));
 		} else if (vm.has(kChopsticks) || vm.flag(kDeliveredSticks)) {
@@ -447,13 +449,13 @@ bool Scene2040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(10, 7);
 		}
 		break;
-	case 313:
+	case 313: // Call Archibald with the whistle.
 		summonArchibald(vm);
 		break;
-	case 314:
+	case 314: // Cut the salmon with the axe.
 		vm.say(12, vm.flag(kAskedSushiRecipe) ? 2 : vm.randomVariant(2));
 		break;
-	case 315:
+	case 315: // Pour oil on Archibald's path.
 		vm.say(13, vm.randomVariant(2));
 		break;
 	default:

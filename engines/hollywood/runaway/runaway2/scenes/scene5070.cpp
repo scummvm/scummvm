@@ -110,7 +110,7 @@ const char *Scene5070::actionCaption(const RunawayEngine &vm, byte id, bool) con
 }
 
 bool Scene5070::performAction(RunawayEngine &vm, uint action) const {
-	if (action == 303) {
+	if (action == 303) { // Leave the globe and return to the cabin.
 		vm.goTo(5016);
 		return true;
 	}
@@ -119,7 +119,7 @@ bool Scene5070::performAction(RunawayEngine &vm, uint action) const {
 
 	// Each click moves ten degrees. Keep the combination in detents so
 	// that a saved position and a saved partial solution agree.
-	const bool east = action == 301;
+	const bool east = action == 301; // Spin right (301, east) or left (302, west).
 	const int angle = vm.flag(kGlobeAngle);
 	const int target = (angle + (east ? 1 : 35)) % 36;
 	vm.effect(80 + vm.randomVariant(4));

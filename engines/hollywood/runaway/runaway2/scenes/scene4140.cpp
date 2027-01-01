@@ -63,23 +63,26 @@ const Hotspot kHotspots[] = {
 	{"PANEL", {159, 255}, {200, 222}, 318, 319, 0, 0, 1, 2, "ENTER PASSWORD"},
 	{"STAIRS", {159, 255}, {278, 462}, 320, 321, -1, 0, 4, 4, "GO DOWN THE STAIRS"},
 	{"LADDER", {590, 511}, {626, 504}, 322, 323, 0, -1, 1, 2, "GO UP LADDER"},
-	{nullptr, {}, {}, 324, 325, 0, 1, 1, 2, nullptr},
+	{nullptr, {}, {}, 324, 325, 0, 1, 1, 2, nullptr}, // Unused hotspot 12 keeps the broom and valve at IDs 13 and 14.
 	{"DOOR-BLOCKING BROOM", {1384, 515}, {1361, 482}, 326, 327, 0, 0, 1, 2, "REMOVE DOOR-BLOCKING BROOM"},
 	{"SHUT-OFF VALVE", {451, 433}, {470, 418}, 328, 329, 0, 0, 1, 2, "OPEN SHUT-OFF VALVE"}
 };
 
 const ItemAction kItems[] = {
-	{kBroom, 1, 330, "BRUSH THE DOOR OFF"},
-	{kTube, 1, 331, nullptr},
-	{kTubes, 1, 331, nullptr},
-	{kHose, 1, 331, nullptr},
-	{kMagnets, 3, 333, "CLIMB ON DECK USING THE ELECTRO-MAGNETS"},
-	{kHelmet, 4, 336, nullptr},
-	{kSaw, 13, 335, "CUT DOOR-BLOCKING BROOM"}
+	{kBroom, 1, 330, "BRUSH THE DOOR OFF"}, // Brush or block the door with the broom.
+	{kTube, 1, 331, nullptr}, // Use one diving tube on the door.
+	{kTubes, 1, 331, nullptr}, // Use the diving tubes on the door.
+	{kHose, 1, 331, nullptr}, // Use the makeshift hose on the door.
+	{kMagnets, 3, 333, "CLIMB ON DECK USING THE ELECTRO-MAGNETS"}, // Climb onto the deck with the electromagnets.
+	{kHelmet, 4, 336, nullptr}, // Use the telepathic helmet on the tank.
+	{kSaw, 13, 335, "CUT DOOR-BLOCKING BROOM"} // Saw through the broom blocking the door.
 };
 
 const Response kResponses[] = {
-	{310, 10}, {318, 18}, {322, 22}, {336, 36}
+	{310, 10}, // Look at the toolbox.
+	{318, 18}, // Look at the upper door panel.
+	{322, 22}, // Look at the ladder.
+	{336, 36} // Use the telepathic helmet on the tank.
 };
 
 void pressButton(RunawayEngine &vm) {
@@ -435,8 +438,11 @@ const char *Scene4140::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, !vm.flag(kTestedDoor) ? 0 : vm.flag(kBlockedDoor) ? 2 : 1); break;
-	case 302: case 304:
+	case 301: // Look at the door to cargo hold 2.
+		vm.say(1, !vm.flag(kTestedDoor) ? 0 : vm.flag(kBlockedDoor) ? 2 : 1);
+		break;
+	case 302: // Open the door to cargo hold 2.
+	case 304: // Press the red button to open the door.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 			break;
@@ -480,8 +486,10 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(4, 5 + vm.randomVariant(2));
 		}
 		break;
-	case 303: vm.say(3, vm.flag(kTestedDoor) != 0); break;
-	case 305:
+	case 303: // Look at the red button.
+		vm.say(3, vm.flag(kTestedDoor) != 0);
+		break;
+	case 305: // Look at the deck hatches.
 		if (vm.flag(kHatchesOpen)) {
 			vm.moveHead(RunawayHeadMovement::kUp, 1);
 			vm.say(5, 2 + vm.randomVariant(2));
@@ -494,7 +502,8 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 				vm.say(5, variant);
 		}
 		break;
-	case 306: case 313:
+	case 306: // Open the hatches.
+	case 313: // Open the deck hatches from the panel.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 		} else if (vm.flag(kHatchesOpen)) {
@@ -526,8 +535,10 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 307: vm.say(7, vm.flag(kNeedMagnets)); break;
-	case 308:
+	case 307: // Go out onto the deck.
+		vm.say(7, vm.flag(kNeedMagnets));
+		break;
+	case 308: // Inspect the water tank or neutrantonite detector.
 		if (vm.flag(kCleaning))
 			vm.say(8, 5);
 		else if (vm.flag(kTankDrained))
@@ -542,7 +553,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(8);
 		}
 		break;
-	case 309:
+	case 309: // Use the tank or operate the detector.
 		if (vm.flag(kUpperWalkway))
 			vm.say(40, vm.randomVariant(2));
 		else if (vm.flag(kCleaning))
@@ -564,7 +575,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.sayGlobal(6, vm.randomVariant(2));
 		break;
-	case 311:
+	case 311: // Search the toolbox.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 		} else if (!vm.flag(kTookTool)) {
@@ -580,7 +591,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, 4);
 		}
 		break;
-	case 312:
+	case 312: // Inspect the hatch controls.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 			break;
@@ -589,15 +600,20 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(12, vm.flag(kSawHatches));
 		vm.setFlag(kSawHatches);
 		break;
-	case 314: vm.say(14, vm.flag(kCalledIntercom)); break;
-	case 315:
+	case 314: // Look at the intercom.
+		vm.say(14, vm.flag(kCalledIntercom));
+		break;
+	case 315: // Use the intercom to call Sushi.
 		if (vm.flag(kUpperWalkway))
 			vm.say(40, vm.randomVariant(2));
 		else
 			useIntercom(vm);
 		break;
-	case 316: vm.say(16, vm.randomVariant(2)); break;
-	case 317: case 319:
+	case 316: // Look at the upper door.
+		vm.say(16, vm.randomVariant(2));
+		break;
+	case 317: // Open the upper door or leave the cargo hold.
+	case 319: // Enter the password at the upper door.
 		if (!vm.flag(kUpperWalkway)) {
 			vm.say(41, vm.randomVariant(2));
 		} else if (vm.flag(kLockedIn)) {
@@ -631,7 +647,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(4131);
 		}
 		break;
-	case 320: {
+	case 320: { // Look at the stairs.
 		const byte remark = vm.flag(kStairsRemarks);
 		const Common::Point pos = vm.position();
 		if (remark < 2)
@@ -646,7 +662,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kStairsRemarks, (remark + 1) % 3);
 		break;
 	}
-	case 321:
+	case 321: // Go up or down the stairs.
 		if (vm.flag(kUpperWalkway)) {
 			if (!vm.flag(kSawStairsDown))
 				vm.say(21);
@@ -663,7 +679,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.setPosition(159, 255, 0);
 		}
 		break;
-	case 323:
+	case 323: // Climb the ladder.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 			break;
@@ -690,8 +706,11 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.setPosition(590, 511, 5);
 		}
 		break;
-	case 326: vm.say(26); vm.say(26, vm.flag(kBlockedDoor)); break;
-	case 327:
+	case 326: // Look at the broom blocking the door.
+		vm.say(26);
+		vm.say(26, vm.flag(kBlockedDoor));
+		break;
+	case 327: // Remove the broom from the door.
 		if (vm.flag(kUpperWalkway))
 			vm.say(40, vm.randomVariant(2));
 		else if (vm.randomVariant(2))
@@ -699,7 +718,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
-	case 328:
+	case 328: // Look at the shut-off valve.
 		if (!vm.flag(kTankDrained)) {
 			vm.say(28);
 		} else if (!vm.flag(kExaminedValve)) {
@@ -710,7 +729,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(28, 1 + vm.randomVariant(2));
 		}
 		break;
-	case 329:
+	case 329: // Open the shut-off valve.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 		} else if (!vm.flag(kDivePlan)) {
@@ -734,7 +753,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.checkDive();
 		}
 		break;
-	case 330:
+	case 330: // Brush or block the door with the broom.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 		} else if (!vm.flag(kTestedDoor)) {
@@ -759,13 +778,13 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.approach(1244, 496, 5);
 		}
 		break;
-	case 331:
+	case 331: // Use the diving tubes or hose on the door.
 		if (vm.flag(kDivePlan))
 			vm.say(31, vm.flag(kTankDrained));
 		else
 			vm.sayGlobal(1, 2);
 		break;
-	case 332:
+	case 332: // Try draining the tank with the makeshift hose.
 		if (!vm.flag(kTankDrained)) {
 			vm.say(31);
 		} else {
@@ -773,7 +792,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kExplainedHose);
 		}
 		break;
-	case 333:
+	case 333: // Climb onto the deck with the electromagnets.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 			break;
@@ -817,8 +836,10 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		vm.fadeRoom(500, false);
 		vm.goTo(4085);
 		break;
-	case 334: vm.say(34, vm.flag(kBlockedDoor) != 0); break;
-	case 335:
+	case 334: // Block the door with the trident.
+		vm.say(34, vm.flag(kBlockedDoor) != 0);
+		break;
+	case 335: // Saw through the broom blocking the door.
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 		} else if (vm.flag(kBlockedDoor) == 1) {
@@ -834,7 +855,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(35, 3);
 		}
 		break;
-	case 337:
+	case 337: // Use the wine jugs with the tank.
 		if (!vm.flag(kJugContents))
 			vm.sayGlobal(301);
 		else if (vm.flag(kTankDrained))
@@ -842,7 +863,7 @@ bool Scene4140::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.sayGlobal(32, 1);
 		break;
-	case 338:
+	case 338: // Try to enter cargo hold 2.
 		vm.say(38);
 		if (vm.randomVariant(2))
 			vm.approach(998, 397, 7);

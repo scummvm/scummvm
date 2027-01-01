@@ -68,11 +68,17 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6290, 10, 5, 332, false}, {6290, 10, 8, 324},
-	{6290, 11, 5, 323, false}, {6290, 11, 8, 325}, {6290, 11, 13, 323, false},
-	{6290, 12, 5, 327, false}, {6290, 12, 8, 326, false},
-	{6290, 24, 5, 328}, {6290, 24, 8, 326, false},
-	{6290, 25, 5, 329, false}, {6290, 26, 13, 333, false}
+	{6290, 10, 5, 332, false}, // Use the wrench on the motorcycle.
+	{6290, 10, 8, 324}, // Give Joshua the wrench.
+	{6290, 11, 5, 323, false}, // Try fitting the strap to the motorcycle.
+	{6290, 11, 8, 325}, // Give Joshua the strap.
+	{6290, 11, 13, 323, false}, // Try fitting the strap to the rotor.
+	{6290, 12, 5, 327, false}, // Try fueling the motorcycle with concentrated gasoline.
+	{6290, 12, 8, 326, false}, // Offer Joshua the gasoline concentrate.
+	{6290, 24, 5, 328}, // Fuel the motorcycle from the bottle.
+	{6290, 24, 8, 326, false}, // Offer Joshua the bottle.
+	{6290, 25, 5, 329, false}, // Try fueling the motorcycle from the 30 cc tube.
+	{6290, 26, 13, 333, false} // Try pouring the 50 cc tube into the rotor.
 };
 
 } // End of anonymous namespace

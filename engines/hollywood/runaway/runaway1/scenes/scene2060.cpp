@@ -217,23 +217,23 @@ void Scene2060::finishCustomAnimation(uint16 action) {
 	case 307: // Show the syringe after reaching into its box.
 		pickUp(15, 64, 0, true);
 		return;
-	case 309:
+	case 309: // Collect the spray can.
 		_hospital.sprayTaken = 1;
 		pickUp(18, 18, _random.getRandomNumber(2), true);
 		break;
-	case 311:
+	case 311: // Collect the medical reference book.
 		_hospital.book = 2;
 		pickUp(19, 18, _random.getRandomNumber(2), true);
 		break;
-	case 313:
+	case 313: // Collect the blank chart.
 		_hospital.blankChart = 2;
 		pickUp(16, 65, 0, true);
 		break;
-	case 315:
+	case 315: // Collect the head from the anatomical model.
 		_hospital.headTaken = 1;
 		pickUp(17, 66, 0, true);
 		break;
-	case 328:
+	case 328: // Collect the pillows.
 		_hospital.pillowsTaken = 1;
 		pickUp(14, 63, 0, true);
 		break;

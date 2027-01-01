@@ -47,14 +47,14 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kAdelina, 3, 306, "THROW ADELINA THROUGH THE SLOT"},
-	{kAdelina, 4, 306, "THROW ADELINA THROUGH THE SLOT"},
-	{kNoItem, 3, 305, "THROW # THROUGH THE OPENING"},
-	{kCatalyzingGlove, 4, 1, nullptr},
-	{kMarbles, 4, 1, "THROW # THROUGH THE OPENING"},
-	{kSocketCam, 4, 1, "THROW # THROUGH THE OPENING"},
-	{kWorkGlove, 4, 1, "THROW # THROUGH THE OPENING"},
-	{kNoItem, 4, 305, "THROW # THROUGH THE OPENING"},
+	{kAdelina, 3, 306, "THROW ADELINA THROUGH THE SLOT"}, // Throw Adelina through the opening.
+	{kAdelina, 4, 306, "THROW ADELINA THROUGH THE SLOT"}, // Throw Adelina through the opening.
+	{kNoItem, 3, 305, "THROW # THROUGH THE OPENING"}, // Throw another item through the opening.
+	{kCatalyzingGlove, 4, 1, nullptr}, // Throw the catalyzing glove through the opening.
+	{kMarbles, 4, 1, "THROW # THROUGH THE OPENING"}, // Throw the marbles through the opening.
+	{kSocketCam, 4, 1, "THROW # THROUGH THE OPENING"}, // Throw the socket cam through the opening.
+	{kWorkGlove, 4, 1, "THROW # THROUGH THE OPENING"}, // Throw the work glove through the opening.
+	{kNoItem, 4, 305, "THROW # THROUGH THE OPENING"}, // Throw another item through the opening.
 };
 
 void lookThroughOpening(RunawayEngine &vm) {
@@ -207,25 +207,25 @@ void Scene7080::animationCues(RunawayEngine &vm, uint first, uint last) const {
 
 bool Scene7080::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look down the gallery.
 		vm.say(1);
 		break;
-	case 302:
+	case 302: // Return to the statue's mouth.
 		vm.animate(6, 1, 51);
 		vm.goTo(7071);
 		break;
-	case 303:
+	case 303: // Look at the opening.
 		if (vm.flag(kVisitedColiseum))
 			vm.say(3, 1 + vm.randomVariant(2));
 		else
 			vm.say(3, vm.flag(kSawOpening) ? 2 * vm.randomVariant(2) : 0);
 		vm.setFlag(kSawOpening);
 		break;
-	case 304:
+	case 304: // Look through the opening.
 		lookThroughOpening(vm);
 		vm.goTo(7010);
 		break;
-	case 306:
+	case 306: // Throw Adelina through the opening.
 		if (!vm.flag(kSawCrate)) {
 			vm.sayGlobal(230);
 		} else if (vm.flag(kDroveOffSoldiers) == 2) {

@@ -55,15 +55,15 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kKey, 3, 315, "PUT # IN @"},
-	{kTool, 3, 316, "FORCE OPEN COMPARTMENT"},
-	{kBranch, 3, 318, "FORCE OPEN COMPARTMENT"},
-	{kSnowshoes, 3, 319, nullptr},
-	{kMonkey, 4, 70, nullptr}
+	{kKey, 3, 315, "PUT # IN @"}, // Unlock the compartment with the key.
+	{kTool, 3, 316, "FORCE OPEN COMPARTMENT"}, // Force the compartment open with the tool.
+	{kBranch, 3, 318, "FORCE OPEN COMPARTMENT"}, // Pry open the compartment with the branch.
+	{kSnowshoes, 3, 319, nullptr}, // Put the snowshoes back in the compartment.
+	{kMonkey, 4, 70, nullptr} // Put the monkey in the boxes.
 };
 
 const Response kResponses[] = {
-	{318, 16}
+	{318, 16} // Pry open the compartment with the branch.
 };
 
 void examineBoxes(RunawayEngine &vm) {
@@ -294,28 +294,28 @@ const char *Scene1100::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look outside the hydroplane.
 		if (!vm.flag(kSawDoor) && !vm.flag(kEnteredJungle))
 			vm.approach(948, 448, 1);
 		vm.say(1, vm.flag(kSawDoor) || vm.flag(kEnteredJungle));
 		vm.setFlag(kSawDoor);
 		break;
-	case 302:
+	case 302: // Leave the hydroplane.
 		vm.animate(12, 0, 18);
 		vm.goTo(1051);
 		break;
-	case 303:
+	case 303: // Look at the cockpit.
 		vm.say(2, vm.flag(kSawCockpit));
 		vm.setFlag(kSawCockpit);
 		break;
-	case 304:
+	case 304: // Enter the cockpit.
 		vm.animate(14, 0, 51);
 		vm.goTo(1080);
 		break;
-	case 305:
+	case 305: // Examine the compartment or look inside it.
 		vm.say(3, !vm.flag(kUnlocked) ? 0 : vm.flag(kTookSnowshoes) ? 2 : 1);
 		break;
-	case 306:
+	case 306: // Open the compartment or take its contents.
 		if (!vm.flag(kUnlocked)) {
 			vm.say(4, vm.flag(kTriedKey));
 		} else {
@@ -332,10 +332,10 @@ bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 307:
+	case 307: // Look at the boxes.
 		examineBoxes(vm);
 		break;
-	case 308: {
+	case 308: { // Search the boxes or take Capote.
 		if (vm.has(kPuppy)) {
 			vm.say(6, 3);
 			break;
@@ -360,11 +360,11 @@ bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 		vm.hideItem();
 		break;
 	}
-	case 309:
+	case 309: // Look at the glass shard.
 		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(7);
 		break;
-	case 310:
+	case 310: // Take the glass shard.
 		vm.say(8);
 		vm.reach(4, 0);
 		vm.changeFlag(kTookGlass);
@@ -372,8 +372,8 @@ bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(8, 1);
 		vm.hideItem();
 		break;
-	case 311:
-	case 312:
+	case 311: // Examine the items on the floor.
+	case 312: // Search the pile for Gina's hair clip.
 		if (vm.position().x > 490)
 			vm.approach(490, 454, 7);
 		else
@@ -396,10 +396,10 @@ bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(10, 1);
 		vm.hideItem();
 		break;
-	case 313:
+	case 313: // Look at the tail of the hydroplane.
 		vm.say(12, vm.randomVariant(2));
 		break;
-	case 314:
+	case 314: // Go to the tail of the hydroplane.
 		vm.say(11, vm.flag(kSawTail));
 		vm.approach(1687, 546, 1);
 		vm.lookAround();
@@ -407,12 +407,16 @@ bool Scene1100::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(1130, 550, 4);
 		vm.setFlag(kSawTail);
 		break;
-	case 315:
+	case 315: // Unlock the compartment with the key.
 		useKey(vm);
 		break;
-	case 316: vm.say(14); break;
-	case 317: vm.say(15, vm.randomVariant(2)); break;
-	case 319:
+	case 316: // Force the compartment open with the tool.
+		vm.say(14);
+		break;
+	case 317: // Put an item in the unlocked compartment.
+		vm.say(15, vm.randomVariant(2));
+		break;
+	case 319: // Put the snowshoes back in the compartment.
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(17, vm.randomVariant(2));
 		break;

@@ -66,18 +66,18 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCatalyzingGlove, 2, 317, nullptr},
-	{kCatalyzingGlove, 6, 317, nullptr},
-	{kCard, 3, 313, "PUT # IN @"},
-	{kMarbles, 2, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"},
-	{kMarbles, 6, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"},
-	{kDuctTape, 3, 315, "TAPE UP THE SLOT"},
-	{kWorkGlove, 2, 317, nullptr},
-	{kWorkGlove, 6, 317, nullptr},
-	{kStrongBag, 2, 312, "PUT @ IN #"},
-	{kStrongBag, 6, 312, "PUT @ IN #"},
-	{kSocketCam, 3, 1, "PUT # INTO @"},
-	{kNoItem, 3, 314, "PUT # INTO @"},
+	{kCatalyzingGlove, 2, 317, nullptr}, // Use the catalyzing glove on the ball.
+	{kCatalyzingGlove, 6, 317, nullptr}, // Use the catalyzing glove on the ball.
+	{kCard, 3, 313, "PUT # IN @"}, // Insert the card into the slot.
+	{kMarbles, 2, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"}, // Put the marbles into the holes in the ball.
+	{kMarbles, 6, 311, "PUT MARBLES INTO THE HOLES IN THE BALL"}, // Put the marbles into the holes in the ball.
+	{kDuctTape, 3, 315, "TAPE UP THE SLOT"}, // Tape up the slot.
+	{kWorkGlove, 2, 317, nullptr}, // Use the work glove on the ball.
+	{kWorkGlove, 6, 317, nullptr}, // Use the work glove on the ball.
+	{kStrongBag, 2, 312, "PUT @ IN #"}, // Put the ball in the ultra-strong bag.
+	{kStrongBag, 6, 312, "PUT @ IN #"}, // Put the ball in the ultra-strong bag.
+	{kSocketCam, 3, 1, "PUT # INTO @"}, // Insert the socket cam into the slot.
+	{kNoItem, 3, 314, "PUT # INTO @"}, // Insert another item into the slot.
 };
 
 const Topic kTopics[] = {
@@ -378,16 +378,16 @@ const char *Scene7060::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look into the adjacent room.
 		vm.say(1);
 		break;
-	case 302:
+	case 302: // Return to the adjacent room.
 		vm.goTo(7022);
 		break;
-	case 303:
+	case 303: // Look at the ball or amoeba.
 		vm.say(3, vm.flag(kPlacedMarbles) ? 2 + vm.flag(kTriedGlove) : vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Move the ball or put a hand in the amoeba.
 		if (!vm.flag(kCubeOpen)) {
 			switch (vm.flag(kTriedBall) ? vm.randomVariant(3) : 0) {
 			case 0: vm.say(4); break;
@@ -417,17 +417,17 @@ bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kLiftedBall);
 		}
 		break;
-	case 305:
+	case 305: // Look at the slot.
 		vm.say(5, (vm.flag(kUsedCard) ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 306:
+	case 306: // Put a hand in the slot or touch it.
 		vm.say(6, vm.templeActions().slot);
 		vm.setFlag(kTriedSlot);
 		break;
-	case 307:
+	case 307: // Look at the black hole at point A.
 		vm.say(7, vm.has(kAmoebaChart));
 		break;
-	case 308: {
+	case 308: { // Put a hand in point A.
 		const bool first = !vm.flag(kTriedPointA);
 		const bool joke = !first && vm.randomVariant(2);
 		if (!joke)
@@ -444,7 +444,7 @@ bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedPointA);
 		break;
 	}
-	case 309:
+	case 309: // Look at the black hole at point B.
 		if (vm.has(kAmoebaChart)) {
 			vm.say(9, 2);
 		} else if (vm.randomVariant(2)) {
@@ -456,14 +456,14 @@ bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(9);
 		}
 		break;
-	case 310:
+	case 310: // Put a hand in point B.
 		vm.animate(29, 1, 25);
 		vm.animate(29, 9, 1);
 		vm.setPosition(643, 415, 7);
 		vm.say(10, vm.has(kAmoebaChart) ? 2 : vm.flag(kTriedPointB) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedPointB);
 		break;
-	case 311:
+	case 311: // Put the marbles into the holes in the ball.
 		if (!vm.flag(kCubeOpen)) {
 			vm.say(11);
 			break;
@@ -477,17 +477,17 @@ bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 		vm.setPosition(643, 415, 7);
 		vm.say(11, 4);
 		break;
-	case 312:
+	case 312: // Put the ball in the ultra-strong bag.
 		vm.say(12);
 		if (!vm.flag(kCubeOpen)) {
 			vm.delay(1000);
 			vm.say(12, 1);
 		}
 		break;
-	case 313:
+	case 313: // Insert the card into the slot.
 		useCard(vm);
 		break;
-	case 314: {
+	case 314: { // Insert another item into the slot.
 		const uint choice = vm.randomVariant(100);
 		if (choice < 66)
 			vm.say(14, choice < 33 ? 0 : 1);
@@ -495,10 +495,10 @@ bool Scene7060::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
 	}
-	case 315:
+	case 315: // Tape up the slot.
 		vm.sayGlobal(14, vm.randomVariant(3));
 		break;
-	case 317:
+	case 317: // Use a glove on the ball or amoeba.
 		useGlove(vm);
 		break;
 	default:

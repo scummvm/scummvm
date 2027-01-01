@@ -63,7 +63,7 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kHairClip, 6, 324, "PLACE GINA'S # ON THE LEVER"}
+	{kHairClip, 6, 324, "PLACE GINA'S # ON THE LEVER"} // Block the hatch lever with Gina's hair clip.
 };
 
 void moveLever(RunawayEngine &vm) {
@@ -328,26 +328,26 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 	if (action == 308 && !vm.flag(kTriedRadio))
 		action = 309;
 	switch (action) {
-	case 301:
+	case 301: // Look towards the passenger cabin.
 		lookInCockpit(vm, 20);
 		vm.say(1);
 		vm.animate(6, 19, 10);
 		vm.say(1, 1);
 		break;
-	case 302:
+	case 302: // Leave the cockpit.
 		if (!vm.skippingExit())
 			lookInCockpit(vm, 10);
 		vm.animate(4, 17, 0);
 		vm.goTo(1102);
 		break;
-	case 303:
+	case 303: // Look at the central glove compartment.
 		lookInCockpit(vm, 16);
 		if (!vm.flag(kGloveOpen))
 			vm.say(2, vm.flag(kOpenedGloveBox));
 		else
 			vm.say(2, vm.flag(kTookWhiskey) && vm.flag(kTookBinoculars) ? 3 + vm.randomVariant(2) : 2);
 		break;
-	case 304:
+	case 304: // Open or close the central glove compartment.
 		lookInCockpit(vm, 10);
 		if (vm.flag(kGloveOpen)) {
 			vm.animate(24, 1, 5);
@@ -363,12 +363,12 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kOpenedGloveBox);
 		}
 		break;
-	case 305:
+	case 305: // Look at the pilot's controls.
 		lookInCockpit(vm, 10);
 		vm.say(6, vm.flag(kTriedControls) ? vm.randomVariant(2) : 0);
 		break;
-	case 306:
-	case 325:
+	case 306: // Use the pilot's controls.
+	case 325: // Use the co-pilot's controls.
 		if (action == 325)
 			vm.say(5);
 		lookInCockpit(vm, 10);
@@ -379,15 +379,15 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(5, 1 + vm.randomVariant(2));
 		vm.setFlag(kTriedControls);
 		break;
-	case 307:
+	case 307: // Look at the co-pilot's controls.
 		lookInCockpit(vm, 18);
 		vm.say(4);
 		break;
-	case 308:
+	case 308: // Examine the radio.
 		lookInCockpit(vm, 14);
 		vm.say(7, vm.randomVariant(2));
 		break;
-	case 309:
+	case 309: // Try the radio.
 		lookInCockpit(vm, 10);
 		if (!vm.flag(kTriedRadio))
 			vm.say(8);
@@ -396,19 +396,19 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(8, vm.flag(kTriedRadio) ? 2 + vm.randomVariant(2) : 1);
 		vm.setFlag(kTriedRadio);
 		break;
-	case 310:
+	case 310: // Examine the hatch lever.
 		lookInCockpit(vm, 7);
 		vm.say(9, vm.flag(kLeverFixed) ? 2 : vm.flag(kLeverPulls) != 0);
 		break;
-	case 311:
+	case 311: // Operate the hatch lever or remove the clip.
 		lookInCockpit(vm, 10);
 		moveLever(vm);
 		break;
-	case 312:
+	case 312: // Look at the ceiling levers.
 		lookInCockpit(vm, 13);
 		vm.say(11, vm.flag(kTriedSwitches));
 		break;
-	case 313:
+	case 313: // Pull the ceiling levers.
 		lookInCockpit(vm, 10);
 		vm.animate(18, 0, 17);
 		vm.animate(18, 16, 11);
@@ -423,12 +423,12 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 		vm.continueAnimation(18, 17, 0);
 		vm.setFlag(kTriedSwitches);
 		break;
-	case 314:
+	case 314: // Look at the whiskey.
 		lookInCockpit(vm, 16);
 		vm.sayGlobal(54, 2);
 		break;
-	case 315:
-	case 317:
+	case 315: // Take the whiskey.
+	case 317: // Take the binoculars.
 		lookInCockpit(vm, 10);
 		vm.animate(24, 1, 4);
 		vm.changeFlag(action == 315 ? kTookWhiskey : kTookBinoculars);
@@ -437,17 +437,17 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(action == 315 ? 13 : 14);
 		vm.hideItem();
 		break;
-	case 316:
+	case 316: // Look at the binoculars.
 		lookInCockpit(vm, 16);
 		vm.sayGlobal(60);
 		break;
-	case 318:
-	case 319:
+	case 318: // Look at the Elvis toy.
+	case 319: // Take the Elvis toy.
 		lookInCockpit(vm, 9);
 		vm.say(action == 318 ? 15 : 16, vm.randomVariant(2));
 		break;
-	case 320:
-	case 321:
+	case 320: // Look at the pilot's glove compartment.
+	case 321: // Search for the magnifying glass or take the maps.
 		lookInCockpit(vm, 0);
 		if (!vm.flag(kTookMagnifier)) {
 			vm.say(17);
@@ -463,8 +463,8 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(18, vm.randomVariant(2));
 		}
 		break;
-	case 322:
-	case 323:
+	case 322: // Look at the co-pilot's glove compartment.
+	case 323: // Search the compartment or take the thermos.
 		lookInCockpit(vm, 20);
 		if (action == 322 || !vm.flag(kSawGloveBox))
 			vm.say(19);
@@ -472,7 +472,7 @@ bool Scene1080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(20, vm.randomVariant(2));
 		vm.setFlag(kSawGloveBox);
 		break;
-	case 324:
+	case 324: // Block the hatch lever with Gina's hair clip.
 		lookInCockpit(vm, 10);
 		if (!vm.flag(kLeverSlips)) {
 			vm.say(21, 3);

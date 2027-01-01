@@ -44,8 +44,9 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{7040, 4, 2, 312}, {7040, 8, 2, 311},
-	{7040, 0, 2, 313, false}
+	{7040, 4, 2, 312}, // Put the crucifix in the monolith's mouth.
+	{7040, 8, 2, 311}, // Clear the monolith's mouth with the branch.
+	{7040, 0, 2, 313, false} // Try another item on the monolith's mouth.
 };
 
 const byte kBlockedKeyFrames[] = {

@@ -80,47 +80,47 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{0, 1, 350, "THROW # ONTO THE BALCONY"},
-	{kPaperweight, 2, 351, "HIT THE SHIELD WITH #"},
-	{kBoard, 2, 351, "HIT THE SHIELD WITH #"},
-	{kDemonDog, 10, 359, "PUT DEMON DOG INTO THE JAPANESE ARMOR"},
-	{kDragonTongue, 11, 338, "TIE THE SEVEN-TAILED DRAGON'S TONGUE TO THE BARS ON THE DOOR"},
-	{kSeeds, 12, 358, "CUT # WITH @"},
-	{kCertificate, 12, 358, "CUT # WITH @"},
-	{kBoard, 12, 358, "CUT # WITH @"},
-	{kDragonTongue, 12, 358, "CUT # WITH @"},
-	{kVoucher, 12, 358, "CUT # WITH @"},
-	{kSeeds, 14, 358, "CUT # WITH @"},
-	{kCertificate, 14, 358, "CUT # WITH @"},
-	{kBoard, 14, 358, "CUT # WITH @"},
-	{kDragonTongue, 14, 358, "CUT # WITH @"},
-	{kVoucher, 14, 358, "CUT # WITH @"},
-	{kGrog, 15, 357, "GIVE THE BOTTLE TO CAMILLE"},
-	{kSeeds, 15, 352, "GIVE SUNFLOWER SEEDS TO CAMILLE"},
-	{kLetterOpener, 15, 340, "THROW LETTER-OPENER TO @"},
-	{kBoard, 15, 369, "POKE @"},
-	{kIdol, 15, 360, "GIVE # TO @"},
-	{kDemonDog, 15, 354, "GIVE CAMILLE A LOVELY LITTLE PET"},
-	{kVoucher, 15, 360, "GIVE # TO @"},
-	{kFunnel, 15, 353, "PLACE FUNNEL ON CAMILLE"},
-	{kSoap, 15, 356, "GIVE BODY-CLEANER TO CAMILLE"},
-	{kSeeds, 17, 339, "GIVE SUNFLOWER SEEDS TO THE PARROT"},
-	{kLetterOpener, 17, 355, "STAB @"},
-	{kBoard, 17, 369, "POKE @"},
-	{kIdol, 17, 360, "GIVE # TO @"},
-	{kVoucher, 17, 360, "GIVE # TO @"},
-	{kLetterOpener, 18, 337, "REMOVE @ WITH #"},
-	{kNail, 19, 341, "FORCE SHACKLES OPEN WITH THE NAIL"},
-	{kPaperweight, 19, 348, "SMASH SHACKLES BY HITTING WITH THE PAPERWEIGHT"},
-	{kLetterOpener, 19, 349, "FORCE SHACKLES OPEN WITH THE LETTER-OPENER"},
-	{kPaperweight, 20, 345, "LAUNCH THE PAPERWEIGHT LIKE A PROJECTILE USING THE SHOOTING DEVICE OF DRACONIC INSPIRATION"},
-	{kSeeds, 21, 358, "CUT # WITH @"},
-	{kCertificate, 21, 358, "CUT # WITH @"},
-	{kBoard, 21, 358, "CUT # WITH @"},
-	{kDragonTongue, 21, 358, "CUT # WITH @"},
-	{kVoucher, 21, 358, "CUT # WITH @"},
-	{kDemonDog, 22, 367, "PUT DEMON DOG INTO THE MING\xc2\xa9 SPITTOON"},
-	{0, 22, 366, "THROW # INTO THE @"}
+	{0, 1, 350, "THROW # ONTO THE BALCONY"}, // Throw an item onto the balcony.
+	{kPaperweight, 2, 351, "HIT THE SHIELD WITH #"}, // Hit the shield with the paperweight.
+	{kBoard, 2, 351, "HIT THE SHIELD WITH #"}, // Hit the shield with the board.
+	{kDemonDog, 10, 359, "PUT DEMON DOG INTO THE JAPANESE ARMOR"}, // Put the demon dog in the armor.
+	{kDragonTongue, 11, 338, "TIE THE SEVEN-TAILED DRAGON'S TONGUE TO THE BARS ON THE DOOR"}, // Tie the dragon's tongue to the bars on the door.
+	{kSeeds, 12, 358, "CUT # WITH @"}, // Cut the sunflower seeds with a katana.
+	{kCertificate, 12, 358, "CUT # WITH @"}, // Cut the pirate certificate with a katana.
+	{kBoard, 12, 358, "CUT # WITH @"}, // Cut the board with a katana.
+	{kDragonTongue, 12, 358, "CUT # WITH @"}, // Cut the dragon's tongue with a katana.
+	{kVoucher, 12, 358, "CUT # WITH @"}, // Cut the treasure voucher with a katana.
+	{kSeeds, 14, 358, "CUT # WITH @"}, // Cut the sunflower seeds with an ethnically inspired sword.
+	{kCertificate, 14, 358, "CUT # WITH @"}, // Cut the pirate certificate with an ethnically inspired sword.
+	{kBoard, 14, 358, "CUT # WITH @"}, // Cut the board with an ethnically inspired sword.
+	{kDragonTongue, 14, 358, "CUT # WITH @"}, // Cut the dragon's tongue with an ethnically inspired sword.
+	{kVoucher, 14, 358, "CUT # WITH @"}, // Cut the treasure voucher with an ethnically inspired sword.
+	{kGrog, 15, 357, "GIVE THE BOTTLE TO CAMILLE"}, // Give Camille the bottle of grog.
+	{kSeeds, 15, 352, "GIVE SUNFLOWER SEEDS TO CAMILLE"}, // Give Camille sunflower seeds.
+	{kLetterOpener, 15, 340, "THROW LETTER-OPENER TO @"}, // Give Camille the letter opener or try to stab her.
+	{kBoard, 15, 369, "POKE @"}, // Poke Camille with the board.
+	{kIdol, 15, 360, "GIVE # TO @"}, // Give Camille the golden idol.
+	{kDemonDog, 15, 354, "GIVE CAMILLE A LOVELY LITTLE PET"}, // Give Camille the demon dog.
+	{kVoucher, 15, 360, "GIVE # TO @"}, // Give Camille the treasure voucher.
+	{kFunnel, 15, 353, "PLACE FUNNEL ON CAMILLE"}, // Put the funnel on Camille.
+	{kSoap, 15, 356, "GIVE BODY-CLEANER TO CAMILLE"}, // Give Camille the soap.
+	{kSeeds, 17, 339, "GIVE SUNFLOWER SEEDS TO THE PARROT"}, // Feed the parrot sunflower seeds.
+	{kLetterOpener, 17, 355, "STAB @"}, // Stab the parrot with the letter opener.
+	{kBoard, 17, 369, "POKE @"}, // Poke the parrot with the board.
+	{kIdol, 17, 360, "GIVE # TO @"}, // Give the parrot the golden idol.
+	{kVoucher, 17, 360, "GIVE # TO @"}, // Give the parrot the treasure voucher.
+	{kLetterOpener, 18, 337, "REMOVE @ WITH #"}, // Pry out the nail with the letter opener.
+	{kNail, 19, 341, "FORCE SHACKLES OPEN WITH THE NAIL"}, // Force the shackles open with the nail.
+	{kPaperweight, 19, 348, "SMASH SHACKLES BY HITTING WITH THE PAPERWEIGHT"}, // Smash the shackles with the paperweight.
+	{kLetterOpener, 19, 349, "FORCE SHACKLES OPEN WITH THE LETTER-OPENER"}, // Pry open the shackles with the letter opener.
+	{kPaperweight, 20, 345, "LAUNCH THE PAPERWEIGHT LIKE A PROJECTILE USING THE SHOOTING DEVICE OF DRACONIC INSPIRATION"}, // Fire the paperweight from the dragon launcher.
+	{kSeeds, 21, 358, "CUT # WITH @"}, // Cut the sunflower seeds with Malantunez's sword.
+	{kCertificate, 21, 358, "CUT # WITH @"}, // Cut the pirate certificate with Malantunez's sword.
+	{kBoard, 21, 358, "CUT # WITH @"}, // Cut the board with Malantunez's sword.
+	{kDragonTongue, 21, 358, "CUT # WITH @"}, // Cut the dragon's tongue with Malantunez's sword.
+	{kVoucher, 21, 358, "CUT # WITH @"}, // Cut the treasure voucher with Malantunez's sword.
+	{kDemonDog, 22, 367, "PUT DEMON DOG INTO THE MING\xc2\xa9 SPITTOON"}, // Put the demon dog in the spittoon.
+	{0, 22, 366, "THROW # INTO THE @"} // Throw an item into the spittoon.
 };
 
 const Topic kTopics[] = {
@@ -168,8 +168,17 @@ const Topic kTopics[] = {
 };
 
 const Response kResponses[] = {
-	{343, 43}, {344, 44}, {351, 51}, {352, 52},
-	{353, 53}, {354, 54}, {355, 55}, {356, 57}, {359, 59}, {360, 60}, {369, 55}
+	{343, 43}, // Inspect the dragon launcher.
+	{344, 44}, // Load the dragon launcher.
+	{351, 51}, // Hit the shield with the paperweight or board.
+	{352, 52}, // Give Camille sunflower seeds.
+	{353, 53}, // Put the funnel on Camille.
+	{354, 54}, // Give Camille the demon dog.
+	{355, 55}, // Stab the parrot with the letter opener.
+	{356, 57}, // Give Camille the soap.
+	{359, 59}, // Put the demon dog in the armor.
+	{360, 60}, // Give the idol or voucher to Camille or the parrot.
+	{369, 55} // Poke Camille or the parrot with the board.
 };
 
 void feedParrot(RunawayEngine &vm) {
@@ -200,11 +209,20 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 	const bool free = vm.flag(kFree);
 	if (!free) {
 		switch (action) {
-		case 302: vm.say(42, 2); return true;
-		case 306: vm.say(42, 2 + vm.randomVariant(2)); return true;
-		case 308: vm.say(42, 2 * vm.randomVariant(2)); return true;
-		case 322: vm.say(42, 1 + vm.randomVariant(2)); return true;
-		case 362: case 363: {
+		case 302: // Go out onto the balcony.
+			vm.say(42, 2);
+			return true;
+		case 306: // Sit in the chair.
+			vm.say(42, 2 + vm.randomVariant(2));
+			return true;
+		case 308: // Take the bottle of grog.
+			vm.say(42, 2 * vm.randomVariant(2));
+			return true;
+		case 322: // Enter the passageway.
+			vm.say(42, 1 + vm.randomVariant(2));
+			return true;
+		case 362: // Take Malantunez's sword.
+		case 363: { // Alternate action for taking Malantunez's sword.
 			const uint remark = vm.randomVariant(vm.restoredContentEnabled() ? 5 : 3);
 			if (remark < 3) {
 				vm.say(42, remark);
@@ -216,43 +234,58 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			}
 			return true;
 		}
-		case 304: case 316: case 318: case 320: case 324: case 326: case 328:
+		case 304: // Use the shield.
+		case 316: // Take the table, steal a piece or play chess.
+		case 318: // Spin the globe.
+		case 320: // Put on the armor.
+		case 324: // Use the katanas.
+		case 326: // Use the maps.
+		case 328: // Use the ethnically inspired swords.
 			vm.say(42, vm.randomVariant(4));
 			return true;
 		}
 	}
 	switch (action) {
-	case 301:
+	case 301: // Look at the balcony door.
 		vm.say(1, vm.flag(kSawBalcony));
 		vm.setFlag(kSawBalcony);
 		break;
-	case 302:
+	case 302: // Go out onto the balcony.
 		if (!vm.flag(kLeftCabin))
 			vm.say(2);
 		vm.setFlag(kLeftCabin);
 		vm.approach(120, 500, 7);
 		vm.goTo(5020);
 		break;
-	case 303: case 304: case 305: case 306: case 315: case 326: case 327:
+	case 303: // Look at the shield.
+	case 304: // Use the shield.
+	case 305: // Look at the chair.
+	case 306: // Sit in the chair.
+	case 315: // Look at the chess table.
+	case 326: // Use the maps.
+	case 327: // Look at the ethnically inspired swords.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 307: case 309: case 311:
+	case 307: // Look at the bottle of grog.
+	case 309: // Look at the paperweight.
+	case 311: // Look at the dagger.
 		vm.say(action - 300);
 		break;
-	case 310: case 312:
+	case 310: // Take the paperweight.
+	case 312: // Take the dagger as a letter opener.
 		vm.say(action - 300);
 		vm.animate(28, 241, 251);
 		vm.changeFlag(action == 310 ? kTookWeight : kTookOpener);
 		vm.receive(action == 310 ? kPaperweight : kLetterOpener, action - 300, 1);
 		break;
-	case 308:
+	case 308: // Take the bottle of grog.
 		vm.say(8);
 		vm.approach(593, 409, 7);
 		vm.reach(5, 3);
 		vm.changeFlag(kTookGrog);
 		vm.receive(kGrog, 8, 1, 1);
 		break;
-	case 313:
+	case 313: // Inspect the cabinet or search the drawers.
 		if (!vm.flag(kDrawersOpen)) {
 			vm.say(13, vm.flag(kOpenedDrawers) ? vm.randomVariant(2) : 0);
 		} else if (vm.flag(kNeedCertificate) && !vm.flag(kTookCertificate)) {
@@ -269,7 +302,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kReadPapers);
 		}
 		break;
-	case 314:
+	case 314: // Open or close the cabinet.
 		if (vm.flag(kDrawersOpen)) {
 			vm.animate(34, 51, 110);
 			vm.changeFlag(kDrawersOpen, 0);
@@ -287,23 +320,24 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kOpenedDrawers);
 		}
 		break;
-	case 316:
+	case 316: // Take the table, steal a piece or play chess.
 		vm.say(16, vm.pirateActions().chess < 2 ? 0 : vm.pirateActions().chess - 1);
 		break;
-	case 317:
+	case 317: // Look at the globe.
 		vm.say(17, vm.flag(kFedParrot) ? (vm.flag(kTriedGlobe) ? 3 : 2) : vm.randomVariant(2));
 		break;
-	case 318:
+	case 318: // Spin the globe.
 		if (!vm.flag(kTriedGlobe))
 			vm.say(18);
 		vm.setFlag(kTriedGlobe);
 		vm.animate(32, 0, 11);
 		vm.goTo(5070);
 		break;
-	case 319: case 320:
+	case 319: // Look at the Japanese armor.
+	case 320: // Put on the armor.
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 321:
+	case 321: // Look down the passageway.
 		if (!free || !vm.flag(kMetGuard) || vm.flag(kGuardGone)) {
 			vm.say(21, !free ? 0 : vm.flag(kGuardGone) ? 3 : 1);
 		} else {
@@ -311,7 +345,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kSawGuard);
 		}
 		break;
-	case 322:
+	case 322: // Enter the passageway.
 		if (vm.flag(kLoadedDragon)) {
 			vm.say(vm.restoredContentEnabled() && !vm.flag(kGuardGone) && vm.randomVariant(2) ? 22 : 21, 2);
 			break;
@@ -331,7 +365,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.approach(1172, 299, 1);
 		vm.goTo(5032);
 		break;
-	case 323:
+	case 323: // Look at the katanas.
 		if (free && vm.flag(kSawSwords) && !vm.flag(kLookedCloser)) {
 			vm.approach(1134, 338, 1);
 			vm.setFlag(kLookedCloser);
@@ -339,18 +373,19 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.say(23, vm.flag(kSawSwords) ? 1 + vm.randomVariant(3) : 0);
 		vm.setFlag(kSawSwords);
 		break;
-	case 324: case 328:
+	case 324: // Use the katanas.
+	case 328: // Use the ethnically inspired swords.
 		vm.say(24, vm.flag(kTriedSwords) ? 1 + vm.randomVariant(3) : 0);
 		vm.setFlag(kTriedSwords);
 		break;
-	case 325:
+	case 325: // Look at the maps.
 		vm.say(25, free ? 1 + vm.flag(kSawMaps) : 0);
 		if (free) vm.setFlag(kSawMaps);
 		break;
-	case 329:
+	case 329: // Watch Camille writing.
 		vm.say(29, vm.flag(kMetCamille) ? 1 + vm.pirateActions().camille : 0);
 		break;
-	case 330:
+	case 330: // Talk to Camille.
 		if (!vm.flag(kMetCamille)) {
 			vm.say(80);
 			for (uint i = 1; i <= 3; ++i) {
@@ -364,12 +399,12 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		}
 		vm.converse();
 		break;
-	case 331:
+	case 331: // Inspect the glass flask.
 		vm.say(31, vm.flag(kFlask));
 		if (!vm.flag(kFlask))
 			vm.setFlag(kFlask);
 		break;
-	case 332:
+	case 332: // Take the dragon's tongue from the flask.
 		if (vm.flag(kFlask) == 2) {
 			vm.say(32, 2 + vm.randomVariant(2));
 		} else {
@@ -382,10 +417,10 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.animate(26, 12, 1);
 		}
 		break;
-	case 333:
+	case 333: // Look at the parrot.
 		vm.say(33, vm.randomVariant(3));
 		break;
-	case 334:
+	case 334: // Talk to the parrot.
 		if (!vm.flag(kMetParrot)) {
 			vm.say(85);
 			vm.reply(95);
@@ -394,13 +429,13 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.say(85, 1);
 		vm.converse(30);
 		break;
-	case 335:
+	case 335: // Look at the nail.
 		vm.say(35, vm.flag(kFoundNail));
 		break;
-	case 336:
+	case 336: // Take the nail.
 		vm.say(42, vm.randomVariant(4));
 		break;
-	case 337:
+	case 337: // Pry out the nail with the letter opener.
 		if (!vm.flag(kSawShackles))
 			vm.sayGlobal(32, vm.randomVariant(2));
 		else if (!vm.flag(kFoundNail)) {
@@ -411,7 +446,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.say(42, vm.randomVariant(4));
 		}
 		break;
-	case 338:
+	case 338: // Tie the dragon's tongue to the bars on the door.
 		if (vm.flag(kGuardGone) || vm.flag(kLoadedDragon)) {
 			vm.sayGlobal(29);
 			break;
@@ -426,10 +461,10 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.say(38, 1);
 		}
 		break;
-	case 339:
+	case 339: // Feed the parrot sunflower seeds.
 		feedParrot(vm);
 		break;
-	case 340:
+	case 340: // Give Camille the letter opener or try to stab her.
 		if (!vm.flag(kMetCamille)) {
 			if (vm.flag(kOfferedOpener) && vm.randomVariant(2))
 				vm.sayGlobal(32, vm.randomVariant(2));
@@ -458,7 +493,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.say(40, 20);
 		}
 		break;
-	case 341:
+	case 341: // Force the shackles open with the nail.
 		if (free)
 			vm.sayGlobal(25);
 		else if (!vm.has(kPaperweight))
@@ -469,7 +504,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.goTo(5034);
 		}
 		break;
-	case 345:
+	case 345: // Fire the paperweight from the dragon launcher.
 		vm.approach(1049, 338, 1);
 		vm.say(43);
 		vm.say(45);
@@ -485,7 +520,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.changeFlag(kGuardGone);
 		vm.changeFlag(kWeightInPassage);
 		break;
-	case 346:
+	case 346: // Look at the shackles.
 		if (free) {
 			vm.say(46, 3 + vm.randomVariant(2));
 		} else {
@@ -496,7 +531,7 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kSawShackles);
 		}
 		break;
-	case 347:
+	case 347: // Force, put on or take the shackles.
 		if (free)
 			vm.say(47, 1 + vm.pirateActions().shackles);
 		else if (vm.randomVariant(2))
@@ -504,13 +539,13 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		else
 			vm.say(47);
 		break;
-	case 348:
+	case 348: // Smash the shackles with the paperweight.
 		if (free && vm.randomVariant(2))
 			vm.sayGlobal(14, vm.randomVariant(3));
 		else
 			vm.say(48, free);
 		break;
-	case 349:
+	case 349: // Pry open the shackles with the letter opener.
 		if (free) {
 			vm.sayGlobal(vm.randomVariant(2) ? 4 : 2);
 		} else {
@@ -521,16 +556,23 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kTriedShackles);
 		}
 		break;
-	case 350: vm.sayGlobal(17, vm.randomVariant(2)); break;
-	case 357: vm.sayGlobal(24); break;
-	case 358: vm.sayGlobal(22, vm.randomVariant(2)); break;
-	case 361:
+	case 350: // Throw an item onto the balcony.
+		vm.sayGlobal(17, vm.randomVariant(2));
+		break;
+	case 357: // Give Camille the bottle of grog.
+		vm.sayGlobal(24);
+		break;
+	case 358: // Cut an item with one of the swords.
+		vm.sayGlobal(22, vm.randomVariant(2));
+		break;
+	case 361: // Look at Malantunez's sword.
 		if (!vm.flag(kSawSword))
 			vm.say(61);
 		vm.say(61, vm.flag(kSawSword) ? 1 + vm.randomVariant(2) : 1);
 		vm.setFlag(kSawSword);
 		break;
-	case 362: case 363:
+	case 362: // Take Malantunez's sword.
+	case 363: // Alternate action for taking Malantunez's sword.
 		if (!vm.flag(kTriedSword)) {
 			vm.say(24);
 			vm.setFlag(kTriedSword);
@@ -538,11 +580,11 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 			vm.say(62, vm.flag(kSawSword) ? vm.randomVariant(2) : 1);
 		}
 		break;
-	case 364:
+	case 364: // Look at the vase or spittoon.
 		vm.say(64, vm.flag(kSawVase) ? 1 + vm.randomVariant(3) : 0);
 		vm.setFlag(kSawVase);
 		break;
-	case 365:
+	case 365: // Spit into the vase.
 		if (!vm.flag(kSawVase)) vm.say(64);
 		vm.setFlag(kSawVase);
 		if (vm.flag(kSpat) && vm.randomVariant(2)) {
@@ -555,19 +597,19 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.say(65, vm.flag(kSpat) ? 5 : 1);
 		vm.setFlag(kSpat);
 		break;
-	case 366:
+	case 366: // Throw an item into the spittoon.
 		if (vm.flag(kSawVase) && vm.randomVariant(2))
 			vm.say(66);
 		else
 			vm.sayGlobal(17, vm.randomVariant(2));
 		break;
-	case 367:
+	case 367: // Put the demon dog in the spittoon.
 		if (vm.flag(kSawVase))
 			vm.say(66, 1);
 		else
 			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
-	case 368:
+	case 368: // Close the passageway door.
 		vm.approach(1049, 338, 1);
 		vm.animate(18, 29, 55);
 		vm.changeFlag(kDoorOpen, 0);
@@ -985,16 +1027,36 @@ bool Scene5010::performAction(RunawayEngine &vm, uint action) const {
 	// While shackled, Brian has three turns, each ending in a set of talking frames.
 	uint first = 0, pose = 0;
 	switch (action) {
-	case 307: case 308: case 309: case 310: case 311: case 312: case 327: case 328:
+	case 307: // Look at the bottle of grog.
+	case 308: // Take the bottle of grog.
+	case 309: // Look at the paperweight.
+	case 310: // Take the paperweight.
+	case 311: // Look at the dagger.
+	case 312: // Take the dagger as a letter opener.
+	case 327: // Look at the ethnically inspired swords.
+	case 328: // Use the ethnically inspired swords.
 		first = 86;
 		pose = 91;
 		break;
-	case 319: case 320: case 321: case 322: case 323: case 324:
+	case 319: // Look at the Japanese armor.
+	case 320: // Put on the armor.
+	case 321: // Look down the passageway.
+	case 322: // Enter the passageway.
+	case 323: // Look at the katanas.
+	case 324: // Use the katanas.
 		first = 103;
 		pose = 108;
 		break;
-	case 317: case 318: case 325: case 326: case 329: case 330:
-	case 335: case 336: case 337: case 340:
+	case 317: // Look at the globe.
+	case 318: // Spin the globe.
+	case 325: // Look at the maps.
+	case 326: // Use the maps.
+	case 329: // Watch Camille writing.
+	case 330: // Talk to Camille.
+	case 335: // Look at the nail.
+	case 336: // Take the nail.
+	case 337: // Pry out the nail with the letter opener.
+	case 340: // Give Camille the letter opener or try to stab her.
 		first = 121;
 		pose = 124;
 		break;

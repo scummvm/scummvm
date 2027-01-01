@@ -75,16 +75,17 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kJugs, 8, 330, "GIVE # TO @"},
-	{kSketchPad, 8, 329, "GIVE # TO @"},
-	{kJugs, 9, 331, "RETURN WINE JUGS TO CAMILLE"},
-	{kMarker, 10, 332, nullptr},
-	{0, 8, 1, "GIVE # TO @"},
-	{0, 9, 1, "GIVE # TO @"}
+	{kJugs, 8, 330, "GIVE # TO @"}, // Give Dean the wine jugs.
+	{kSketchPad, 8, 329, "GIVE # TO @"}, // Give Dean the sketch pad.
+	{kJugs, 9, 331, "RETURN WINE JUGS TO CAMILLE"}, // Return the wine jugs to Camille.
+	{kMarker, 10, 332, nullptr}, // Use the marker on the sign.
+	{0, 8, 1, "GIVE # TO @"}, // Give Dean another item.
+	{0, 9, 1, "GIVE # TO @"} // Give Camille another item.
 };
 
 const Response kResponses[] = {
-	{301, 1}, {332, 32}
+	{301, 1}, // Look at the stairs.
+	{332, 32} // Use the marker on the sign.
 };
 
 const Topic kTopics[] = {
@@ -511,8 +512,11 @@ const char *Scene4080::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 302: vm.approach(382, 182, 7); vm.goTo(4132); break;
-	case 303:
+	case 302: // Go up the stairs.
+		vm.approach(382, 182, 7);
+		vm.goTo(4132);
+		break;
+	case 303: // Look at the fire extinguisher.
 		if (!vm.flag(kSawExtinguisher)) {
 			vm.say(3);
 			vm.approach(689, 268, 4);
@@ -522,17 +526,17 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(3, vm.randomVariant(5) ? 2 + vm.randomVariant(2) : 0);
 		}
 		break;
-	case 304:
+	case 304: // Take the fire extinguisher.
 		if (!vm.flag(kSawExtinguisher))
 			vm.say(3);
 		vm.say(4, vm.flag(kSawExtinguisher) == 2 ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawExtinguisher, 2);
 		break;
-	case 305:
+	case 305: // Look at the monitor.
 		vm.say(5, vm.flag(kSawMonitor) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawMonitor);
 		break;
-	case 306:
+	case 306: // Turn on the monitor.
 		if (!vm.flag(kSawMonitor)) {
 			vm.say(5);
 			vm.delay(500);
@@ -542,14 +546,20 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(6, vm.randomVariant(2));
 		}
 		break;
-	case 307: case 308: case 317: case 333: case 334:
+	case 307: // Look at the sea-lock chamber.
+	case 308: // Open the sea-lock chamber.
+	case 317: // Look at Camille.
+	case 333: // Look at the mini-sub.
+	case 334: // Take the mini-sub.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 309: case 311:
+	case 309: // Look at the left sea-lock capsule.
+	case 311: // Look at the right sea-lock capsule.
 		vm.say(9, vm.flag(kSawCapsule) ? vm.randomVariant(3) : action == 311);
 		vm.setFlag(kSawCapsule);
 		break;
-	case 310: case 312:
+	case 310: // Open the left sea-lock capsule.
+	case 312: // Open the right sea-lock capsule.
 		if (vm.flag(kCleaning)) {
 			if (!vm.flag(kTriedCapsule)) {
 				vm.say(10, 2);
@@ -564,7 +574,7 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(32, vm.randomVariant(2));
 		}
 		break;
-	case 313:
+	case 313: // Look at the swim fins.
 		if (vm.flag(kCleaning)) {
 			vm.say(13, vm.flag(kSawFins) == 2 && vm.randomVariant(2) ? vm.randomVariant(2) : 2);
 			vm.setFlag(kSawFins, 2);
@@ -576,8 +586,12 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(13, vm.randomVariant(4) != 0);
 		}
 		break;
-	case 314: case 322: case 323: vm.say(action - 300, vm.flag(kCleaning) ? 2 : vm.randomVariant(2)); break;
-	case 315:
+	case 314: // Take the swim fins.
+	case 322: // Take the oxygen tanks.
+	case 323: // Look at the diving goggles.
+		vm.say(action - 300, vm.flag(kCleaning) ? 2 : vm.randomVariant(2));
+		break;
+	case 315: // Look at Dean.
 		if (!vm.flag(kAskedAdventure)) {
 			vm.say(15, vm.randomVariant(2));
 		} else {
@@ -585,7 +599,7 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawDeanAtWork);
 		}
 		break;
-	case 316:
+	case 316: // Talk to Dean.
 		vm.say(80, 10);
 		if (vm.flag(kDeanGreeting) && !vm.randomVariant(4)) {
 			vm.reply(90, 11);
@@ -597,17 +611,23 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.converse();
 		break;
-	case 318:
+	case 318: // Talk to Camille.
 		vm.say(18);
 		vm.reply(vm.randomVariant(2) ? 0 : 18, 1);
 		vm.approach(455, 448, 5);
 		vm.reply(18, 2);
 		vm.converse();
 		break;
-	case 319: vm.say(19, vm.randomVariant(3)); break;
-	case 320: vm.say(20, vm.flag(kTearSign) ? 2 : vm.flag(kAskedAdventure) && !vm.flag(kGotArticle)); break;
-	case 321: vm.say(21, vm.randomVariant(2) + vm.flag(kCleaning)); break;
-	case 324:
+	case 319: // Look at the sign.
+		vm.say(19, vm.randomVariant(3));
+		break;
+	case 320: // Take or tear up the sign.
+		vm.say(20, vm.flag(kTearSign) ? 2 : vm.flag(kAskedAdventure) && !vm.flag(kGotArticle));
+		break;
+	case 321: // Look at the oxygen tanks.
+		vm.say(21, vm.randomVariant(2) + vm.flag(kCleaning));
+		break;
+	case 324: // Take the diving goggles.
 		// The original requests the missing line 40814080. Use the fins'
 		// equivalent response about taking the gear before diving.
 		if (!vm.flag(kCleaning))
@@ -617,11 +637,11 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(22, 2);
 		break;
-	case 325:
+	case 325: // Look at the weight belt.
 		vm.say(25, vm.flag(kSawBelt) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBelt);
 		break;
-	case 326:
+	case 326: // Take the weight belt.
 		if (vm.randomVariant(2)) {
 			vm.say(26, 1);
 			if (vm.flag(kCleaning)) {
@@ -632,13 +652,13 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(26);
 		}
 		break;
-	case 327:
+	case 327: // Look inside the box of diving tubes.
 		if (!vm.flag(kSawBox))
 			vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(27, vm.flag(kSawBox) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBox);
 		break;
-	case 328:
+	case 328: // Take a diving tube from the box.
 		if (vm.has(kHose)) {
 			vm.say(28, 7);
 		} else if (vm.flag(kJoinedTubes) && vm.flag(kDivePlan)) {
@@ -671,7 +691,7 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kTube, 28, 1);
 		}
 		break;
-	case 329:
+	case 329: // Give Dean the sketch pad.
 		if (!vm.has(kMarker)) {
 			vm.say(29);
 			break;
@@ -725,8 +745,12 @@ bool Scene4080::performAction(RunawayEngine &vm, uint action) const {
 		vm.setPosition(762, 542, 4);
 		vm.checkDive(kArticle);
 		break;
-	case 330: vm.sayGlobal(vm.flag(kJugContents) ? 2 : 300); break;
-	case 331: vm.sayGlobal(304, vm.flag(kJugContents) != 0); break;
+	case 330: // Give Dean the wine jugs.
+		vm.sayGlobal(vm.flag(kJugContents) ? 2 : 300);
+		break;
+	case 331: // Return the wine jugs to Camille.
+		vm.sayGlobal(304, vm.flag(kJugContents) != 0);
+		break;
 	default: return false;
 	}
 	return true;

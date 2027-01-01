@@ -274,7 +274,8 @@ const char *Scene3150::actionCaption(const RunawayEngine &vm, byte id, bool use)
 bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 	const byte events = vm.flag(kBeachEvents);
 	switch (action) {
-	case 301: case 302: {
+	case 301: // Visit the Seafood Kahuna.
+	case 302: { // Visit the visitor center.
 		const bool kahuna = action == 301;
 		const byte visited = kahuna ? kTriedKahuna : kTriedVisitorCenter;
 		const Hotspot &building = kHotspots[kahuna ? 6 : 7];
@@ -300,12 +301,14 @@ bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kBeachEvents, events | visited);
 		break;
 	}
-	case 303:
+	case 303: // Go to the basement entrance.
 		vm.setFlag(kSawBasement);
 		vm.goTo(3141);
 		break;
-	case 304: vm.goTo(3030); break;
-	case 305:
+	case 304: // Approach the bar from the left.
+		vm.goTo(3030);
+		break;
+	case 305: // Approach the bucking bronco.
 		if (vm.position().y < 560 || vm.position().x > 800) {
 			vm.approach(775, 541, 3);
 			vm.goTo(3101);
@@ -314,12 +317,22 @@ bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(3102);
 		}
 		break;
-	case 306: vm.goTo(3040); break;
-	case 307: vm.goTo(3111); break;
-	case 308: vm.goTo(3031); break;
-	case 309: vm.goTo(3102); break;
-	case 310: vm.goTo(3112); break;
-	case 311:
+	case 306: // Visit the monk's shack.
+		vm.goTo(3040);
+		break;
+	case 307: // Approach the photo stand from above.
+		vm.goTo(3111);
+		break;
+	case 308: // Approach the bar from the right.
+		vm.goTo(3031);
+		break;
+	case 309: // Approach the bronco from below.
+		vm.goTo(3102);
+		break;
+	case 310: // Approach the photo stand from below.
+		vm.goTo(3112);
+		break;
+	case 311: // Look at the Seafood Kahuna.
 		if (!(events & (kTriedKahuna | kLookedAtKahuna))) {
 			vm.approach(227, 401, 1);
 			vm.say(11);
@@ -329,7 +342,7 @@ bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.setFlag(kBeachEvents, events | kLookedAtKahuna);
 		break;
-	case 312: {
+	case 312: { // Look at the visitor center.
 		const uint pick = (events & kLookedAtVisitorCenter) ? vm.randomVariant(100) : 0;
 		if (pick < 40)
 			vm.say(12);
@@ -340,14 +353,20 @@ bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kBeachEvents, events | kLookedAtVisitorCenter);
 		break;
 	}
-	case 313:
+	case 313: // Look at the basement entrance.
 		vm.say(13, vm.flag(kBrokeBoard) ? 1 + vm.flag(kBasementOpen) : 0);
 		vm.setFlag(kSawBasement);
 		break;
-	case 314: vm.say(14, vm.randomVariant(2)); break;
-	case 315: vm.say(15, (vm.flag(kKnifeRiding) ? 2 : 0) + vm.randomVariant(2)); break;
-	case 316: vm.say(16, vm.randomVariant(2)); break;
-	case 317:
+	case 314: // Look at the Hawaiian bar.
+		vm.say(14, vm.randomVariant(2));
+		break;
+	case 315: // Look at the bucking bronco.
+		vm.say(15, (vm.flag(kKnifeRiding) ? 2 : 0) + vm.randomVariant(2));
+		break;
+	case 316: // Look at the shack.
+		vm.say(16, vm.randomVariant(2));
+		break;
+	case 317: // Identify the wooden photo stand.
 		if (!vm.flag(kVisitedStand)) {
 			vm.say(17);
 			vm.approach(1040, 370, 0xff);
@@ -356,20 +375,22 @@ bool Scene3150::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(17, vm.flag(kVisitedBronco) ? 1 + vm.randomVariant(2) : 2);
 		}
 		break;
-	case 318: vm.say(19, vm.flag(kSawBeachCar)); break;
-	case 319:
+	case 318: // Look at the soldier by the Hummer.
+		vm.say(19, vm.flag(kSawBeachCar));
+		break;
+	case 319: // Go to O'Connor.
 		if (!vm.flag(kSawBeachCar))
 			vm.say(18);
 		vm.setFlag(kSawBeachCar);
 		vm.approach(86, 397, 1);
 		vm.goTo(3091);
 		break;
-	case 320:
+	case 320: // Look at the highway.
 		vm.say(20);
 		vm.say(20, 1);
 		vm.say(20, 2);
 		break;
-	case 321:
+	case 321: // Go to the highway.
 		if (!vm.flag(kLeftBeachByHighway)) {
 			vm.say(21);
 			vm.setFlag(kLeftBeachByHighway);

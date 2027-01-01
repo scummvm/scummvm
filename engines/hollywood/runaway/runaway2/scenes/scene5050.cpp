@@ -61,31 +61,31 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kDemonDog, 2, 325, "MAKE DEMON DOG SWALLOW HIS BLOODY TREASURE"},
-	{kNail, 6, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 6, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kNail, 7, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 7, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kNail, 8, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 8, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kNail, 9, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 9, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kNail, 10, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 10, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kNail, 11, 323, "TEAR THE PORTRAIT"},
-	{kPaperweight, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"},
-	{kLetterOpener, 11, 323, "TEAR THE PORTRAIT"},
-	{kBoard, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}
+	{kDemonDog, 2, 325, "MAKE DEMON DOG SWALLOW HIS BLOODY TREASURE"}, // Feed the treasure to the demon dog.
+	{kNail, 6, 323, "TEAR THE PORTRAIT"}, // Tear the Nakayama Rogue portrait with the nail.
+	{kPaperweight, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash the Nakayama Rogue portrait with the paperweight.
+	{kLetterOpener, 6, 323, "TEAR THE PORTRAIT"}, // Tear the Nakayama Rogue portrait with the letter opener.
+	{kBoard, 6, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash the Nakayama Rogue portrait with the board.
+	{kNail, 7, 323, "TEAR THE PORTRAIT"}, // Tear the Dragon Queens portrait with the nail.
+	{kPaperweight, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash the Dragon Queens portrait with the paperweight.
+	{kLetterOpener, 7, 323, "TEAR THE PORTRAIT"}, // Tear the Dragon Queens portrait with the letter opener.
+	{kBoard, 7, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash the Dragon Queens portrait with the board.
+	{kNail, 8, 323, "TEAR THE PORTRAIT"}, // Tear Baron von Kordsmeier's portrait with the nail.
+	{kPaperweight, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Baron von Kordsmeier's portrait with the paperweight.
+	{kLetterOpener, 8, 323, "TEAR THE PORTRAIT"}, // Tear Baron von Kordsmeier's portrait with the letter opener.
+	{kBoard, 8, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Baron von Kordsmeier's portrait with the board.
+	{kNail, 9, 323, "TEAR THE PORTRAIT"}, // Tear Alphalphus Primus's portrait with the nail.
+	{kPaperweight, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Alphalphus Primus's portrait with the paperweight.
+	{kLetterOpener, 9, 323, "TEAR THE PORTRAIT"}, // Tear Alphalphus Primus's portrait with the letter opener.
+	{kBoard, 9, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Alphalphus Primus's portrait with the board.
+	{kNail, 10, 323, "TEAR THE PORTRAIT"}, // Tear Smokey R. Plantenberg's portrait with the nail.
+	{kPaperweight, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Smokey R. Plantenberg's portrait with the paperweight.
+	{kLetterOpener, 10, 323, "TEAR THE PORTRAIT"}, // Tear Smokey R. Plantenberg's portrait with the letter opener.
+	{kBoard, 10, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Smokey R. Plantenberg's portrait with the board.
+	{kNail, 11, 323, "TEAR THE PORTRAIT"}, // Tear Andrea Spyder's portrait with the nail.
+	{kPaperweight, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"}, // Smash Andrea Spyder's portrait with the paperweight.
+	{kLetterOpener, 11, 323, "TEAR THE PORTRAIT"}, // Tear Andrea Spyder's portrait with the letter opener.
+	{kBoard, 11, 324, "DESTROY THE PORTRAIT BY HITTING IT WITH #"} // Smash Andrea Spyder's portrait with the board.
 };
 
 void stairs(RunawayEngine &vm, bool left) {
@@ -331,17 +331,25 @@ const char *Scene5050::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene5050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1); break;
-	case 302: vm.goTo(5033); break;
-	case 303: vm.say(3, vm.randomVariant(4)); break;
-	case 304: loot(vm); break;
-	case 305:
+	case 301: // Look down the corridor.
+		vm.say(1);
+		break;
+	case 302: // Leave the treasure hold.
+		vm.goTo(5033);
+		break;
+	case 303: // Look at the treasure.
+		vm.say(3, vm.randomVariant(4));
+		break;
+	case 304: // Take the treasure.
+		loot(vm);
+		break;
+	case 305: // Inspect the funnel.
 		vm.say(5);
 		if (!vm.flag(kSawFunnel))
 			vm.say(5, 1);
 		vm.setFlag(kSawFunnel);
 		break;
-	case 306:
+	case 306: // Take the funnel.
 		if (!vm.flag(kSawFunnel)) {
 			vm.say(5);
 			vm.say(5, 1);
@@ -352,9 +360,20 @@ bool Scene5050::performAction(RunawayEngine &vm, uint action) const {
 		vm.reach(4, 0);
 		vm.receive(kFunnel, 6, 1);
 		break;
-	case 307: case 309: vm.say(7, vm.randomVariant(3)); break;
-	case 308: case 310: stairs(vm, action == 308); break;
-	case 311: case 313: case 315: case 317: case 319: case 321: {
+	case 307: // Look at the left staircase.
+	case 309: // Look at the right staircase.
+		vm.say(7, vm.randomVariant(3));
+		break;
+	case 308: // Use the left staircase.
+	case 310: // Use the right staircase.
+		stairs(vm, action == 308);
+		break;
+	case 311: // Look at the portrait of the Nakayama Rogue.
+	case 313: // Look at the portrait of the Dragon Queens.
+	case 315: // Look at Baron von Kordsmeier's portrait.
+	case 317: // Look at Alphalphus Primus's portrait.
+	case 319: // Look at Smokey R. Plantenberg's portrait.
+	case 321: { // Look at Andrea Spyder's portrait.
 		const uint portrait = (action - 311) / 2;
 		const byte seen = vm.flag(kPortraits);
 		vm.background(18 + portrait);
@@ -363,16 +382,24 @@ bool Scene5050::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kPortraits, seen | (1 << portrait));
 		break;
 	}
-	case 312: case 314: case 316: case 318: case 320: case 322:
+	case 312: // Take the portrait of the Nakayama Rogue.
+	case 314: // Open the portrait of the Dragon Queens.
+	case 316: // Use Baron von Kordsmeier's portrait.
+	case 318: // Use Alphalphus Primus's portrait.
+	case 320: // Use Smokey R. Plantenberg's portrait.
+	case 322: // Use Andrea Spyder's portrait.
 		vm.say(12, vm.randomVariant(3));
 		break;
-	case 323: case 324:
+	case 323: // Tear a portrait with the nail or letter opener.
+	case 324: // Smash a portrait with the paperweight or board.
 		if (vm.randomVariant(2))
 			vm.say(23, vm.randomVariant(3));
 		else
 			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
-	case 325: vm.say(25); break;
+	case 325: // Feed the treasure to the demon dog.
+		vm.say(25);
+		break;
 	default: return false;
 	}
 	return true;

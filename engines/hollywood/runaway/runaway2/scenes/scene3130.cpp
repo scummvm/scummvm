@@ -47,15 +47,17 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 2, 309, "PUT LITTLE DEMON IN THE MOTORBOAT"},
-	{kSteelCable, 2, 310, "TIE UP THE MOTORBOAT"},
-	{kBeerBottle, 2, 311, "CHRISTEN THE MOTORBOAT"},
-	{kRope, 2, 310, "TIE UP THE MOTORBOAT"},
-	{kToolBox, 2, 312, "FIX THE MOTORBOAT"}
+	{kLittleDemon, 2, 309, "PUT LITTLE DEMON IN THE MOTORBOAT"}, // Put Little Demon in the motorboat.
+	{kSteelCable, 2, 310, "TIE UP THE MOTORBOAT"}, // Tie up the motorboat with the steel cable.
+	{kBeerBottle, 2, 311, "CHRISTEN THE MOTORBOAT"}, // Christen the motorboat with the beer bottle.
+	{kRope, 2, 310, "TIE UP THE MOTORBOAT"}, // Tie up the motorboat with the rope.
+	{kToolBox, 2, 312, "FIX THE MOTORBOAT"} // Fix the motorboat with the toolbox.
 };
 
 const Response kResponses[] = {
-	{310, 10}, {311, 11}, {312, 12}
+	{310, 10}, // Tie up the motorboat.
+	{311, 11}, // Christen the motorboat with the beer bottle.
+	{312, 12} // Fix the motorboat with the toolbox.
 };
 
 } // End of anonymous namespace
@@ -129,19 +131,25 @@ const char *Scene3130::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3130::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302:
+	case 301: // Look towards the cove.
+		vm.say(1, vm.randomVariant(2));
+		break;
+	case 302: // Return to the cove.
 		vm.approach(1070, 440, 3);
 		vm.animate(8, 0, 90);
 		vm.goTo(3052);
 		break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304: vm.say(4, vm.flag(kKnifeRiding) ? 2 : vm.randomVariant(2)); break;
-	case 305:
+	case 303: // Look at the motorboat.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Jump into the motorboat.
+		vm.say(4, vm.flag(kKnifeRiding) ? 2 : vm.randomVariant(2));
+		break;
+	case 305: // Look at the toolbox.
 		vm.say(5);
 		vm.setFlag(kSawToolBox);
 		break;
-	case 306:
+	case 306: // Take the toolbox.
 		if (!vm.flag(kSawToolBox))
 			vm.say(5);
 		vm.approach(910, 357, 1);
@@ -150,17 +158,19 @@ bool Scene3130::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookToolBox);
 		vm.receive(kToolBox, 6, 1);
 		break;
-	case 307:
+	case 307: // Look through the gap towards the open sea.
 		vm.say(7, vm.flag(kSawOpenSea));
 		vm.setFlag(kSawOpenSea);
 		break;
-	case 308:
+	case 308: // Explore the gap or head out to sea.
 		if (!vm.flag(kSawOpenSea))
 			vm.say(7);
 		vm.say(8, vm.flag(kSawOpenSea) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawOpenSea);
 		break;
-	case 309: vm.say(9); break;
+	case 309: // Put Little Demon in the motorboat.
+		vm.say(9);
+		break;
 	default: return false;
 	}
 	return true;

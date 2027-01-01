@@ -73,19 +73,19 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kNail, 1, 332, "OPEN DUNGEON DOOR WITH THE NAIL"},
-	{kSoap, 7, 328, "PUT THE BAR OF SOAP IN ITS PLACE"},
-	{kGrog, 9, 324, "ASK @ FOR GROG"},
-	{kSeeds, 9, 331, "GIVE # TO @"},
-	{kCertificate, 9, 322, "GIVE # TO @"},
-	{kIdol, 9, 321, "GIVE # TO @"},
-	{kDemonDog, 9, 323, "SHOW @ WHAT WE'VE DONE WITH #"},
-	{kDragonTongue, 9, 330, "GIVE # TO @"},
-	{kVoucher, 9, 330, "GIVE # TO @"},
-	{kFunnel, 9, 325, "GIVE # TO @"},
-	{kSoap, 9, 329, "GIVE # TO @"},
-	{kNail, 9, 327, "PRICK @"},
-	{0, 9, 327, "THROW # AT @"}
+	{kNail, 1, 332, "OPEN DUNGEON DOOR WITH THE NAIL"}, // Pick the dungeon lock with the nail.
+	{kSoap, 7, 328, "PUT THE BAR OF SOAP IN ITS PLACE"}, // Put the soap back in the cabinet.
+	{kGrog, 9, 324, "ASK @ FOR GROG"}, // Ask Husky Hound for grog or offer him some.
+	{kSeeds, 9, 331, "GIVE # TO @"}, // Give Husky Hound the sunflower seeds.
+	{kCertificate, 9, 322, "GIVE # TO @"}, // Give Husky Hound the pirate certificate.
+	{kIdol, 9, 321, "GIVE # TO @"}, // Give Husky Hound the golden idol.
+	{kDemonDog, 9, 323, "SHOW @ WHAT WE'VE DONE WITH #"}, // Show Husky Hound the demon dog.
+	{kDragonTongue, 9, 330, "GIVE # TO @"}, // Give Husky Hound the dragon's tongue.
+	{kVoucher, 9, 330, "GIVE # TO @"}, // Give Husky Hound the treasure voucher.
+	{kFunnel, 9, 325, "GIVE # TO @"}, // Give Husky Hound the funnel.
+	{kSoap, 9, 329, "GIVE # TO @"}, // Give Husky Hound the soap.
+	{kNail, 9, 327, "PRICK @"}, // Prick Husky Hound with the nail.
+	{0, 9, 327, "THROW # AT @"} // Throw another item at Husky Hound.
 };
 
 const Topic kTopics[] = {
@@ -453,19 +453,35 @@ const char *Scene5040::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 307: case 309: case 319: case 320: case 326:
+	case 301: // Look at the dungeon door.
+	case 307: // Look at the rat.
+	case 309: // Look at the keys.
+	case 319: // Look at the barrel.
+	case 320: // Use the barrel.
+	case 326: // Use the letter opener or paperweight on the cabinet.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 302: vm.say(2, vm.randomVariant(4)); break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304: vm.goTo(5035); break;
-	case 305:
+	case 302: // Go to the dungeon.
+		vm.say(2, vm.randomVariant(4));
+		break;
+	case 303: // Look down the passageway.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Return to the passageway.
+		vm.goTo(5035);
+		break;
+	case 305: // Read the notice board.
 		vm.say(5, vm.flag(kSawNotice) ? 1 + vm.randomVariant(10) : 0);
 		vm.setFlag(kSawNotice);
 		break;
-	case 306: vm.say(6, vm.pirateActions().notice); break;
-	case 308: case 310: vm.say(action - 300, vm.randomVariant(3)); break;
-	case 311:
+	case 306: // Tear off, correct or write an advertisement.
+		vm.say(6, vm.pirateActions().notice);
+		break;
+	case 308: // Take the rat.
+	case 310: // Take the keys.
+		vm.say(action - 300, vm.randomVariant(3));
+		break;
+	case 311: // Read the grog notice.
 		if (!vm.flag(kAskedGrogRules) && vm.flag(kAskedGrog) < 2) {
 			vm.say(11);
 			if (vm.randomVariant(2)) {
@@ -481,7 +497,7 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.setFlag(kReadNotice);
 		break;
-	case 312: {
+	case 312: { // Take the grog notice.
 		const uint pick = vm.flag(kTriedSign) ? vm.randomVariant(4) : 1;
 		if (pick < 2)
 			vm.say(12, pick);
@@ -490,7 +506,7 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedSign);
 		break;
 	}
-	case 313:
+	case 313: // Look at the junk cabinet.
 		vm.say(13, vm.flag(kSawCabinet) ? 1 + vm.randomVariant(2) : 0);
 		if (!vm.flag(kSawCabinet)) {
 			vm.approach(200, 358, 7);
@@ -498,8 +514,10 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawCabinet);
 		}
 		break;
-	case 314: searchCabinet(vm); break;
-	case 315:
+	case 314: // Search the cabinet.
+		searchCabinet(vm);
+		break;
+	case 315: // Read the cabinet sign.
 		if (!vm.flag(kSawCabinet) || vm.randomVariant(10) < 4) {
 			vm.say(15);
 			vm.setFlag(kSawCabinet);
@@ -508,7 +526,7 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(15, 2 + vm.randomVariant(2));
 		}
 		break;
-	case 316:
+	case 316: // Use the cabinet sign.
 		if (!vm.flag(kSawCabinet)) {
 			vm.say(15);
 			vm.delay(500);
@@ -520,7 +538,7 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(16);
 		vm.setFlag(kTriedCabinetSign);
 		break;
-	case 317:
+	case 317: // Look at Husky Hound.
 		if (!vm.flag(kSawNotice)) {
 			vm.say(17, 1);
 			vm.say(17, 2);
@@ -531,12 +549,12 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(17, vm.randomVariant(4));
 		}
 		break;
-	case 318:
+	case 318: // Talk to Husky Hound.
 		vm.say(80, 16);
 		vm.reply(90, 12 + vm.flag(kHoundGreeting));
 		vm.converse(10);
 		break;
-	case 321:
+	case 321: // Give Husky Hound the golden idol.
 		if (!vm.flag(kHeardRules)) {
 			vm.say(21);
 			break;
@@ -550,8 +568,10 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kGaveIdol);
 		checkPirateTests(vm);
 		break;
-	case 322: signCertificate(vm); break;
-	case 323:
+	case 322: // Give Husky Hound the pirate certificate.
+		signCertificate(vm);
+		break;
+	case 323: // Show Husky Hound the demon dog.
 		if (!vm.flag(kHeardRules)) vm.say(23);
 		else if (!vm.flag(kCleanDog)) vm.say(23, 1);
 		else if (vm.flag(kShowedDog)) vm.say(23, 5);
@@ -567,8 +587,16 @@ bool Scene5040::performAction(RunawayEngine &vm, uint action) const {
 			checkPirateTests(vm);
 		}
 		break;
-	case 324: requestGrog(vm); break;
-	case 325: case 327: case 328: case 329: case 330: case 331: case 332:
+	case 324: // Ask Husky Hound for grog or offer him some.
+		requestGrog(vm);
+		break;
+	case 325: // Give Husky Hound the funnel.
+	case 327: // Prick Husky Hound or throw an item at him.
+	case 328: // Put the soap back in the cabinet.
+	case 329: // Give Husky Hound the soap.
+	case 330: // Give Husky Hound the dragon's tongue or voucher.
+	case 331: // Give Husky Hound the sunflower seeds.
+	case 332: // Pick the dungeon lock with the nail.
 		vm.say(action - 300);
 		break;
 	default: return false;

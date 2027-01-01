@@ -41,7 +41,7 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6280, 13, 3, 307, false}
+	{6280, 13, 3, 307, false} // Return the helmet to the black mark in the crater.
 };
 
 } // End of anonymous namespace

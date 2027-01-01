@@ -62,16 +62,19 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kBottle, 2, 317, nullptr},
-	{kChainsaw, 6, 319, "BREAK @ WITH #"},
-	{kStick, 8, 318, "BREAK @ WITH #"},
-	{kChainsaw, 8, 318, "BREAK @ WITH #"},
-	{kAntlers, 8, 318, "BREAK @ WITH #"},
-	{kFirewood, 8, 318, "BREAK @ WITH #"},
+	{kBottle, 2, 317, nullptr}, // Use the bottle on the shrubs.
+	{kChainsaw, 6, 319, "BREAK @ WITH #"}, // Cut through the gates with the chainsaw.
+	{kStick, 8, 318, "BREAK @ WITH #"}, // Break the camera with the hockey stick.
+	{kChainsaw, 8, 318, "BREAK @ WITH #"}, // Break the camera with the chainsaw.
+	{kAntlers, 8, 318, "BREAK @ WITH #"}, // Break the camera with the antlers.
+	{kFirewood, 8, 318, "BREAK @ WITH #"}, // Break the camera with the firewood.
 };
 
 const Response kResponses[] = {
-	{305, 14}, {309, 16}, {313, 19}, {316, 22},
+	{305, 14}, // Look towards the tower.
+	{309, 16}, // Look towards the frozen river.
+	{313, 19}, // Look at the path.
+	{316, 22}, // Disable the camera.
 };
 
 const Topic kTopics[] = {
@@ -361,10 +364,10 @@ const char *Scene2010::actionCaption(const RunawayEngine &, byte id, bool use) c
 
 bool Scene2010::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the doorbell.
 		vm.say(10, vm.flag(kAteSushi) ? 2 : vm.randomVariant(2));
 		break;
-	case 302:
+	case 302: // Ring the doorbell.
 		vm.say(11, vm.randomVariant(2));
 		if (vm.position().x < 991) {
 			vm.approach(903, 496, 1);
@@ -382,39 +385,42 @@ bool Scene2010::performAction(RunawayEngine &vm, uint action) const {
 		vm.reply(3);
 		vm.converse();
 		break;
-	case 303:
+	case 303: // Examine the shrubs.
 		vm.say(12, vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Pick the berries.
 		if (vm.randomVariant(10) < 7)
 			vm.say(13);
 		else
 			vm.sayGlobal(4);
 		break;
-	case 306:
+	case 306: // Go to the tower.
 		vm.goTo(2041);
 		break;
-	case 307:
+	case 307: // Look towards the shelter.
 		vm.say(15, vm.flag(kAteSushi));
 		break;
-	case 308:
+	case 308: // Take the path to the mountainside.
 		vm.goTo(2082);
 		break;
-	case 310:
+	case 310: // Head towards the frozen river.
 		vm.goTo(2032);
 		break;
-	case 311: {
+	case 311: { // Look at the entrance to the house.
 		const uint choice = vm.randomVariant(5);
 		vm.say(17, choice < 2 ? choice : choice - 1);
 		break;
 	}
-	case 312: case 314: case 315: case 317:
+	case 312: // Open the gates.
+	case 314: // Return to the main road.
+	case 315: // Look at the camera.
+	case 317: // Use the bottle on the shrubs.
 		vm.say(action - 294, vm.randomVariant(2));
 		break;
-	case 318:
+	case 318: // Try to smash the camera.
 		vm.say(vm.randomVariant(2) ? 24 : 22);
 		break;
-	case 319:
+	case 319: // Cut through the gates with the chainsaw.
 		vm.say(25);
 		if (vm.restoredContentEnabled())
 			vm.say(25, 1);

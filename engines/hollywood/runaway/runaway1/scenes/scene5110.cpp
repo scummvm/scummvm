@@ -52,14 +52,14 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5110, 2, 2, 319, true},
-	{5110, 2, 3, 318, false},
-	{5110, 2, 5, 315, false},
-	{5110, 4, 5, 324, false},
-	{5110, 6, 5, 323, false},
-	{5110, 7, 5, 316, false},
-	{5110, 17, 5, 317, true},
-	{5110, 25, 5, 322, true},
+	{5110, 2, 2, 319, true}, // Pry open the barrel compartment with the crowbar.
+	{5110, 2, 3, 318, false}, // Use the crowbar on the chain.
+	{5110, 2, 5, 315, false}, // Try prying open the barrel with the crowbar.
+	{5110, 4, 5, 324, false}, // Use the butter on the barrel.
+	{5110, 6, 5, 323, false}, // Use the helmet with the barrel.
+	{5110, 7, 5, 316, false}, // Use the screw on the barrel.
+	{5110, 17, 5, 317, true}, // Drill into the barrel with the makeshift corkscrew.
+	{5110, 25, 5, 322, true}, // Put the bucket under the barrel.
 };
 
 } // End of anonymous namespace

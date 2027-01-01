@@ -60,8 +60,8 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kPlasticTube, 4, 312, "LEAVE # ON THE @"},
-	{kNoItem, 4, 311, "LEAVE # ON THE @"},
+	{kPlasticTube, 4, 312, "LEAVE # ON THE @"}, // Put the plastic tube back on the barrel.
+	{kNoItem, 4, 311, "LEAVE # ON THE @"}, // Leave an item on the barrel.
 };
 
 } // End of anonymous namespace
@@ -169,18 +169,18 @@ const char *Scene2049::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene2049::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the cabin door.
 		vm.say(14, vm.randomVariant(2));
 		break;
-	case 302:
+	case 302: // Enter the cabin.
 		vm.animate(10, 0, 25);
 		vm.goTo(2052);
 		break;
-	case 303:
+	case 303: // Look at the lamp.
 		vm.say(16, !vm.flag(kSawLamp) ? 0 : vm.flag(kTriedLamp) ? 2 : 1);
 		vm.setFlag(kSawLamp);
 		break;
-	case 304:
+	case 304: // Switch the lamp on or off.
 		if (!vm.flag(kTriedLamp)) {
 			vm.say(17);
 			vm.approach(487, 428, 0);
@@ -193,15 +193,16 @@ bool Scene2049::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedLamp, 2);
 		}
 		break;
-	case 305:
+	case 305: // Look at the anemometer.
 		vm.moveHead(RunawayHeadMovement::kUp, 1);
 		vm.say(18, vm.flag(kSawAnemometer) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawAnemometer);
 		break;
-	case 306:
+	case 306: // Take the anemometer.
 		vm.say(19);
 		break;
-	case 307: case 308:
+	case 307: // Look at the barrel.
+	case 308: // Take the barrel.
 		if (!vm.flag(kCheckedBarrel)) {
 			vm.approach(597, 444, 1);
 			vm.say(20);
@@ -216,20 +217,21 @@ bool Scene2049::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kCheckedBarrel, 2);
 		}
 		break;
-	case 309:
+	case 309: // Look at the plastic tube.
 		vm.say(22, vm.flag(kCheckedBarrel) ? vm.randomVariant(2) : 1);
 		break;
-	case 310:
+	case 310: // Take the plastic tube.
 		vm.say(23, vm.flag(kTriedGas));
 		vm.approach(597, 444, 1);
 		vm.reach(4, 4);
 		vm.changeFlag(kTookTube);
 		vm.receive(kPlasticTube, 23, 2);
 		break;
-	case 311: case 312:
+	case 311: // Leave an item on the barrel.
+	case 312: // Put the plastic tube back on the barrel.
 		vm.say(action - 287, vm.flag(kFuelMix) != 0);
 		break;
-	case 313:
+	case 313: // Look at the bleach.
 		if (!vm.flag(kSawBleach)) {
 			vm.say(26);
 			vm.approach(532, 435, 3);
@@ -240,7 +242,7 @@ bool Scene2049::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(26, 2);
 		}
 		break;
-	case 314:
+	case 314: // Take the bleach.
 		vm.say(27);
 		vm.reach(4, 0);
 		vm.changeFlag(kTookBleach);

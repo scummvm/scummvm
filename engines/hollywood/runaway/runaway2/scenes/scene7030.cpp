@@ -59,13 +59,13 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCatalyzingGlove, 3, 324, "SLAP @ WITH THE GLOVE"},
-	{kNeuralizer, 3, 320, nullptr},
-	{kDuctTape, 3, 322, nullptr},
-	{kWhip, 3, 323, nullptr},
-	{kWorkGlove, 3, 324, "SLAP @ WITH THE GLOVE"},
-	{kSocketCam, 3, 1, nullptr},
-	{kNoItem, 3, 321, "GIVE # TO @"},
+	{kCatalyzingGlove, 3, 324, "SLAP @ WITH THE GLOVE"}, // Slap O'Connor with the catalyzing glove.
+	{kNeuralizer, 3, 320, nullptr}, // Use the neuralizer on O'Connor.
+	{kDuctTape, 3, 322, nullptr}, // Use duct tape on O'Connor.
+	{kWhip, 3, 323, nullptr}, // Whip O'Connor.
+	{kWorkGlove, 3, 324, "SLAP @ WITH THE GLOVE"}, // Slap O'Connor with the work glove.
+	{kSocketCam, 3, 1, nullptr}, // Give O'Connor the socket cam.
+	{kNoItem, 3, 321, "GIVE # TO @"}, // Give O'Connor another item.
 };
 
 void callOConnor(RunawayEngine &vm, uint entry) {
@@ -265,13 +265,13 @@ const char *Scene7030::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene7030::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Follow the path.
 		vm.say(1, vm.randomVariant(3));
 		break;
-	case 302:
+	case 302: // Look at the temple door.
 		vm.say(2);
 		break;
-	case 303:
+	case 303: // Enter the temple.
 		if (vm.flag(kChallenged) && !vm.flag(kErasedMemory)) {
 			vm.say(3, vm.flag(kWarnedOnce) ? 1 + vm.randomVariant(2) : 0);
 			vm.setFlag(kWarnedOnce);
@@ -279,14 +279,15 @@ bool Scene7030::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(7051);
 		}
 		break;
-	case 304:
+	case 304: // Look at O'Connor.
 		vm.say(4, vm.flag(kChallenged) + vm.randomVariant(2));
 		break;
-	case 305:
+	case 305: // Talk to O'Connor.
 		vm.say(80, 10);
 		callOConnor(vm, 7039);
 		break;
-	case 306: case 307:
+	case 306: // Inspect the boxes.
+	case 307: // Open, hide in or stack the boxes.
 		if (!vm.flag(kSearchedCrates)) {
 			// Check both stacks, starting with the one Brian approached.
 			const bool left = vm.position().x < 595;
@@ -307,10 +308,11 @@ bool Scene7030::performAction(RunawayEngine &vm, uint action) const {
 			vm.templeActions().crates = vm.randomVariant(3);
 		}
 		break;
-	case 308: case 309:
+	case 308: // Look at the Hummer.
+	case 309: // Steal the Hummer.
 		vm.say(action - 300, vm.mousePosition().x > kRunawayScreenWidth / 2 ? vm.randomVariant(2) : 0);
 		break;
-	case 320:
+	case 320: // Use the neuralizer on O'Connor.
 		if (!vm.flag(kChallenged)) {
 			vm.say(20);
 		} else if (vm.flag(kErasedMemory)) {
@@ -325,16 +327,16 @@ bool Scene7030::performAction(RunawayEngine &vm, uint action) const {
 			callOConnor(vm, 7038);
 		}
 		break;
-	case 321:
+	case 321: // Give O'Connor another item.
 		if (vm.flag(kErasedMemory))
 			vm.say(21, vm.randomVariant(2));
 		else
 			vm.sayGlobal(10);
 		break;
-	case 322:
+	case 322: // Use duct tape on O'Connor.
 		vm.say(22);
 		break;
-	case 323:
+	case 323: // Whip O'Connor.
 		if (vm.flag(kTriedWhip)) {
 			vm.say(23, 3);
 		} else {
@@ -344,7 +346,7 @@ bool Scene7030::performAction(RunawayEngine &vm, uint action) const {
 			callOConnor(vm, 7037);
 		}
 		break;
-	case 324:
+	case 324: // Slap O'Connor with a glove.
 		vm.say(24);
 		break;
 	default:

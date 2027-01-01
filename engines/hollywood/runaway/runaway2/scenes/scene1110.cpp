@@ -62,14 +62,14 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kSpray, 1, 322, "USE # ON @"},
-	{kMonkey, 3, 69, nullptr},
-	{kMonkey, 4, 69, nullptr},
-	{kPuppy, 7, 329, "PUT # IN @"},
-	{kGoggles, 2, 328, "THROW # INTO THE QUICKSAND"},
-	{kGoggles, 5, 328, "THROW # INTO THE QUICKSAND"},
-	{0, 2, 327, "THROW # INTO THE QUICKSAND"},
-	{0, 5, 327, "THROW # INTO THE QUICKSAND"}
+	{kSpray, 1, 322, "USE # ON @"}, // Spray the rock with anti-slip spray.
+	{kMonkey, 3, 69, nullptr}, // Use the monkey on the path back to the plane.
+	{kMonkey, 4, 69, nullptr}, // Use the monkey at the edge of the jungle.
+	{kPuppy, 7, 329, "PUT # IN @"}, // Put Capote where the lemur was.
+	{kGoggles, 2, 328, "THROW # INTO THE QUICKSAND"}, // Throw the goggles into the quicksand from below.
+	{kGoggles, 5, 328, "THROW # INTO THE QUICKSAND"}, // Throw the goggles into the quicksand from the rock.
+	{0, 2, 327, "THROW # INTO THE QUICKSAND"}, // Throw another item into the quicksand from below.
+	{0, 5, 327, "THROW # INTO THE QUICKSAND"} // Throw another item into the quicksand from the rock.
 };
 
 void climbRock(RunawayEngine &vm) {
@@ -387,8 +387,8 @@ const char *Scene1110::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
-	case 302:
+	case 301: // Climb the rock to the ledge.
+	case 302: // Climb back down to the quicksand.
 		if (vm.skippingExit()) {
 			vm.changeFlag(kUpperLevel, action == 301);
 			if (action == 301)
@@ -401,14 +401,14 @@ bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 			climbDown(vm);
 		}
 		break;
-	case 303:
+	case 303: // Touch the quicksand.
 		vm.say(4, vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Look at the rock from below.
 		vm.say(2, !vm.flag(kSlipped) ? 0 : !vm.flag(kSprayed) ? 1 : vm.flag(kAttacked) ? 3 : 2);
 		break;
-	case 305:
-	case 311:
+	case 305: // Look at the quicksand.
+	case 311: // Identify the floating goggles.
 		if (vm.flag(kTookGoggles)) {
 			vm.say(3, 2 + vm.randomVariant(2));
 		} else if (!vm.flag(kSawGoggles)) {
@@ -422,39 +422,39 @@ bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(9, 2 + vm.randomVariant(2));
 		}
 		break;
-	case 306:
+	case 306: // Look back towards the hydroplane.
 		vm.say(5);
 		break;
-	case 307:
+	case 307: // Return to the hydroplane.
 		vm.setFlag(kEnteredQuicksand);
 		vm.goTo(1052);
 		break;
-	case 308:
+	case 308: // Look towards the end of the jungle.
 		vm.say(6, vm.flag(kEnteredBridge));
 		break;
-	case 309:
+	case 309: // Leave the jungle.
 		vm.setFlag(kEnteredQuicksand);
 		vm.goTo(1091);
 		break;
-	case 310:
+	case 310: // Look down from the rock.
 		vm.say(7, vm.flag(kJumped) != 0);
 		break;
-	case 312:
+	case 312: // Take Otto's goggles.
 		getGoggles(vm);
 		break;
-	case 313:
+	case 313: // Look where the lemur was.
 		vm.say(11, vm.flag(kEnteredQuicksand));
 		break;
-	case 316:
+	case 316: // Look at the fallen tree.
 		vm.say(13, vm.flag(kCrossed));
 		break;
-	case 317:
+	case 317: // Climb onto the fallen tree.
 		vm.say(14);
 		break;
-	case 318:
+	case 318: // Look at the ledge.
 		vm.say(15, vm.flag(kCrossed));
 		break;
-	case 319:
+	case 319: // Climb onto the ledge.
 		if (vm.flag(kCrossed)) {
 			vm.say(16, 2);
 			break;
@@ -468,7 +468,7 @@ bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(16, vm.flag(kSawLedge));
 		vm.setFlag(kSawLedge);
 		break;
-	case 322:
+	case 322: // Spray the rock with anti-slip spray.
 		if (!vm.flag(kSlipped) || vm.flag(kSprayed)) {
 			vm.say(17, vm.flag(kSprayed) ? 3 : 0);
 		} else {
@@ -487,7 +487,7 @@ bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSprayed);
 		}
 		break;
-	case 323:
+	case 323: // Inspect the lemur's hiding place.
 		vm.approach(348, 895, 0xff);
 		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(12);
@@ -496,14 +496,14 @@ bool Scene1110::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(12, 1);
 		}
 		break;
-	case 327:
-	case 328:
+	case 327: // Throw an item into the quicksand.
+	case 328: // Throw the goggles into the quicksand.
 		if (vm.randomVariant(100) < (action == 327 ? 50 : 30))
 			vm.sayGlobal(4);
 		else
 			vm.say(action == 327 ? 18 : 19);
 		break;
-	case 329:
+	case 329: // Put Capote where the lemur was.
 		trapLemur(vm);
 		break;
 	default:

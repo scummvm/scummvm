@@ -77,30 +77,36 @@ const Hotspot kHotspots[] = {
 const char kRemoveGasoline[] = "REMOVE GASOLINE FROM THE PICK-UP TRUCK'S TANK";
 
 const ItemAction kItems[] = {
-	{kStick, 2, 330, nullptr},
-	{kStick, 7, 335, nullptr},
-	{kChainsaw, 2, 336, "CUT @ WITH THE #"},
-	{kGasTank, 2, 339, kRemoveGasoline},
-	{kGasTank, 3, 339, kRemoveGasoline},
-	{kGasTank, 9, 339, kRemoveGasoline},
-	{kGasTank, 10, 339, kRemoveGasoline},
-	{kPlasticTube, 2, 339, kRemoveGasoline},
-	{kPlasticTube, 3, 339, kRemoveGasoline},
-	{kPlasticTube, 9, 339, kRemoveGasoline},
-	{kPlasticTube, 10, 339, kRemoveGasoline},
-	{kSparkPlug, 9, 338, "PUT THE SPARK PLUG IN THE ENGINE"},
-	{kOilCan, 2, 201, nullptr},
-	{kChainsaw, 6, 331, nullptr},
-	{kMooseHead, 6, 333, "PUT # IN THE @"},
-	{kAntlers, 7, 334, nullptr},
-	{kKnife, 6, 332, nullptr},
-	{kKnife, 12, 340, "CARVE NAME INTO BENCH USING KNIFE"},
-	{kOilCan, 3, 201, nullptr},
-	{kFirewood, 11, 200, nullptr},
+	{kStick, 2, 330, nullptr}, // Prop up the hood with the hockey stick.
+	{kStick, 7, 335, nullptr}, // Use the hockey stick on the winch.
+	{kChainsaw, 2, 336, "CUT @ WITH THE #"}, // Cut the hood with the chainsaw.
+	{kGasTank, 2, 339, kRemoveGasoline}, // Collect gasoline in the tank at the hood.
+	{kGasTank, 3, 339, kRemoveGasoline}, // Collect gasoline in the tank at the door.
+	{kGasTank, 9, 339, kRemoveGasoline}, // Collect gasoline in the tank at the engine.
+	{kGasTank, 10, 339, kRemoveGasoline}, // Collect gasoline in the tank at the truck.
+	{kPlasticTube, 2, 339, kRemoveGasoline}, // Siphon gasoline with the tube at the hood.
+	{kPlasticTube, 3, 339, kRemoveGasoline}, // Siphon gasoline with the tube at the door.
+	{kPlasticTube, 9, 339, kRemoveGasoline}, // Siphon gasoline with the tube at the engine.
+	{kPlasticTube, 10, 339, kRemoveGasoline}, // Siphon gasoline with the tube at the truck.
+	{kSparkPlug, 9, 338, "PUT THE SPARK PLUG IN THE ENGINE"}, // Fit the spark plug in the engine.
+	{kOilCan, 2, 201, nullptr}, // Oil the hood.
+	{kChainsaw, 6, 331, nullptr}, // Cut off the moose's head with the chainsaw.
+	{kMooseHead, 6, 333, "PUT # IN THE @"}, // Put the head back on the moose.
+	{kAntlers, 7, 334, nullptr}, // Use the antlers on the winch.
+	{kKnife, 6, 332, nullptr}, // Try to cut off the moose's head with the knife.
+	{kKnife, 12, 340, "CARVE NAME INTO BENCH USING KNIFE"}, // Carve a name into the bench with the knife.
+	{kOilCan, 3, 201, nullptr}, // Oil the truck door.
+	{kFirewood, 11, 200, nullptr}, // Put the firewood back.
 };
 
 const Response kResponses[] = {
-	{301, 1}, {306, 6}, {313, 13}, {314, 14}, {333, 33}, {335, 35}, {351, 51},
+	{301, 1}, // Look at the shelter door.
+	{306, 6}, // Start the pickup truck.
+	{313, 13}, // Inspect the coiled wire on the winch.
+	{314, 14}, // Take the wire or operate the winch.
+	{333, 33}, // Put the head back on the moose.
+	{335, 35}, // Use the hockey stick on the winch.
+	{351, 51}, // Look at the chainsaw in the demo.
 };
 
 void examineWire(RunawayEngine &vm) {
@@ -462,20 +468,20 @@ const char *Scene2070::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the shelter door.
 		if (vm.isDemo())
 			return false;
 		vm.say(1, vm.flag(kLookedShelterDoor));
 		if (vm.flag(kLookedShelterDoor) < 5)
 			vm.setFlag(kLookedShelterDoor, vm.flag(kLookedShelterDoor) + 1);
 		break;
-	case 302:
+	case 302: // Enter the shelter.
 		vm.animate(22, 0, 9);
 		vm.effect(94);
 		vm.animate(22, 10, 34);
 		vm.goTo(2060);
 		break;
-	case 303:
+	case 303: // Look at the truck hood.
 		if (vm.flag(kHoodOpen)) {
 			vm.say(3, 3);
 			if (vm.flag(kCutHead)) {
@@ -486,7 +492,7 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(3, vm.flag(kProppedHood) ? 2 : vm.flag(kTriedHood) != 0);
 		}
 		break;
-	case 304:
+	case 304: // Open the hood or remove its prop.
 		if (vm.flag(kHoodOpen)) {
 			if (vm.flag(kFixedTruck)) {
 				vm.say(4, 6);
@@ -505,42 +511,42 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 				vm.setFlag(kTriedHood, vm.flag(kTriedHood) + 1);
 		}
 		break;
-	case 305:
+	case 305: // Look at the truck door.
 		if (!vm.flag(kSawTruckDoor) && !vm.flag(kTriedTruck)) {
 			vm.approach(1495, 523, 7);
 			vm.setFlag(kSawTruckDoor);
 		}
 		vm.say(5, vm.flag(kTriedTruck));
 		break;
-	case 306:
+	case 306: // Start the pickup truck.
 		if (vm.isDemo())
 			return false;
 		startTruck(vm);
 		break;
-	case 307:
+	case 307: // Look at the path.
 		if (vm.isDemo() && vm.flag(kMetWazowski) && vm.flag(kWazowskiAway))
 			vm.say(50);
 		else
 			vm.say(7, vm.flag(kMetWazowski) ? 1 + vm.flag(kWazowskiAway) : 0);
 		break;
-	case 308:
+	case 308: // Follow the path.
 		if (!vm.flag(kMetWazowski))
 			vm.say(8);
 		vm.approach(585, 609, 5, false);
 		vm.goTo(vm.isDemo() ? 2082 : 2083);
 		break;
-	case 309:
+	case 309: // Look towards the lakeshore.
 		vm.say(9, vm.flag(kSawLakePath));
 		vm.setFlag(kSawLakePath);
 		break;
-	case 310:
+	case 310: // Go to the frozen lake.
 		if (!vm.flag(kSeenLake))
 			vm.say(10);
 		vm.approach(221, 494, 3);
 		vm.animate(35, 0, 30);
 		vm.goTo(2090);
 		break;
-	case 311:
+	case 311: // Look at the moose.
 		if (vm.flag(kCutHead))
 			vm.say(11, 4 + vm.randomVariant(3));
 		else if (!vm.flag(kSawMoose)) {
@@ -549,7 +555,7 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 		} else
 			vm.say(11, vm.randomVariant(vm.flag(kMetWazowski) ? 4 : 3));
 		break;
-	case 312:
+	case 312: // Talk to the moose.
 		if (vm.flag(kCutHead)) {
 			vm.say(12, 4 + vm.randomVariant(2));
 		} else {
@@ -563,12 +569,12 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 313:
+	case 313: // Inspect the coiled wire on the winch.
 		if (vm.isDemo())
 			return false;
 		examineWire(vm);
 		break;
-	case 314:
+	case 314: // Take the wire or operate the winch.
 		if (vm.isDemo())
 			return false;
 		if (!vm.flag(kAteSushi)) {
@@ -584,20 +590,21 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(14, vm.flag(kTriedWinch) ? 2 : 1);
 		vm.setFlag(kTriedWinch);
 		break;
-	case 315:
+	case 315: // Look at the gas tank.
 		if (!vm.flag(kSawFuel))
 			vm.approach(579, 533, 0);
 		vm.say(15, vm.flag(kSawFuel));
 		vm.setFlag(kSawFuel);
 		break;
-	case 316:
+	case 316: // Take the gas tank.
 		vm.say(16);
 		vm.approach(579, 533, 0);
 		vm.reach(6, 0);
 		vm.changeFlag(kTookGasTank);
 		vm.receive(kGasTank, 16, 1);
 		break;
-	case 317: case 318:
+	case 317: // Look at the engine.
+	case 318: // Repair the engine.
 		if (vm.flag(kFixedTruck)) {
 			vm.say(18, 2);
 		} else {
@@ -610,27 +617,29 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawEngine);
 		}
 		break;
-	case 319: case 326:
+	case 319: // Look at the pickup truck.
+	case 326: // Walk towards the trees.
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 321: case 324:
+	case 321: // Look at the firewood.
+	case 324: // Sit on the bench.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 322:
+	case 322: // Take some firewood.
 		if (!vm.has(kFirewood))
 			vm.approach(693, 561, 1);
 		vm.say(22, vm.has(kFirewood));
 		break;
-	case 323:
+	case 323: // Look at the bench.
 		if (vm.position().x < 815 && vm.position().y < 556)
 			vm.approach(750, 590, 1);
 		vm.say(23, vm.randomVariant(2));
 		break;
-	case 325:
+	case 325: // Look at the trees.
 		vm.say(25, vm.flag(kSawTrees) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawTrees);
 		break;
-	case 330:
+	case 330: // Prop up the hood with the hockey stick.
 		if (!vm.flag(kTriedHood) || vm.flag(kHoodOpen)) {
 			vm.say(30, vm.randomVariant(2));
 			break;
@@ -654,10 +663,10 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(30, 4);
 		vm.setFlag(kProppedHood);
 		break;
-	case 332:
+	case 332: // Try to cut off the moose's head with the knife.
 		vm.say(32, vm.flag(kCutHead) || !vm.flag(kNeedDisguise));
 		break;
-	case 334:
+	case 334: // Use the antlers on the winch.
 		if (vm.flag(kCheckedWire) != 2) {
 			vm.say(34);
 		} else {
@@ -669,10 +678,10 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(34, 2);
 		}
 		break;
-	case 336:
+	case 336: // Cut the hood with the chainsaw.
 		vm.say(36, vm.randomVariant(2));
 		break;
-	case 338:
+	case 338: // Fit the spark plug in the engine.
 		vm.say(38);
 		vm.approach(1217, 522, 1);
 		vm.animate(47, 0, 92);
@@ -681,7 +690,7 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 		vm.setPosition(1217, 522, 1);
 		vm.say(38, 1);
 		break;
-	case 339:
+	case 339: // Siphon gasoline from the truck.
 		if (!vm.has(kGasTank)) {
 			vm.say(39, vm.flag(kTriedGas));
 			vm.setFlag(kTriedGas);
@@ -702,10 +711,10 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kGasTank, 39, 6);
 		}
 		break;
-	case 340:
+	case 340: // Carve a name into the bench with the knife.
 		vm.say(40, vm.randomVariant(2));
 		break;
-	case 331:
+	case 331: // Cut off the moose's head with the chainsaw.
 		if (!vm.flag(kNeedDisguise) || vm.flag(kCutHead)) {
 			vm.say(31, vm.flag(kCutHead) ? 5 + vm.randomVariant(2) : 0);
 			break;
@@ -740,7 +749,7 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 		vm.animate(49, 0, 42);
 		vm.setPosition(1552, 506, 4);
 		break;
-	case 352:
+	case 352: // Take the chainsaw in the demo.
 		vm.say(52);
 		vm.reach(4, 5);
 		vm.changeFlag(kTookSaw);
@@ -750,11 +759,11 @@ bool Scene2070::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(52, 2);
 		vm.hideItem();
 		break;
-	case 353:
+	case 353: // Examine the bleach bottle in the demo.
 		vm.say(53, vm.flag(kSawBleach) ? 1 : 0);
 		vm.setFlag(kSawBleach);
 		break;
-	case 354:
+	case 354: // Take the bleach in the demo.
 		if (!vm.flag(kSawBleach)) {
 			vm.approach(579, 533, 1);
 			performAction(vm, 353);

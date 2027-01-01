@@ -60,25 +60,30 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCigarHolder, 2, 315, nullptr},
-	{kLittleDemon, 3, 322, "GIVE # TO @"},
-	{kMetalDetector, 3, 321, nullptr},
-	{kChalkboard, 3, 317, "GIVE # TO @"},
-	{kAolani, 3, 319, "GIVE # TO @"},
-	{kBeerBottle, 3, 316, "GIVE # TO @"},
-	{kRope, 3, 313, "GIVE # TO @"},
-	{kToolBox, 3, 320, "GIVE # TO @"},
-	{kChalk, 3, 317, "GIVE # TO @"},
-	{kCoordinates, 3, 318, "GIVE # TO @"},
-	{kGPS, 3, 318, "GIVE # TO @"},
-	{kPignonPhoto, 6, 314, "PUT # IN THE BOOK"},
-	{kSouvenir, 6, 314, "PUT # IN THE BOOK"},
-	{kDoctoredPhoto, 6, 314, "PUT # IN THE BOOK"}
+	{kCigarHolder, 2, 315, nullptr}, // Collect palm sap in the cigar holder.
+	{kLittleDemon, 3, 322, "GIVE # TO @"}, // Give O'Connor Little Demon.
+	{kMetalDetector, 3, 321, nullptr}, // Use the metal detector on O'Connor.
+	{kChalkboard, 3, 317, "GIVE # TO @"}, // Give O'Connor the chalkboard.
+	{kAolani, 3, 319, "GIVE # TO @"}, // Give Aolani to O'Connor.
+	{kBeerBottle, 3, 316, "GIVE # TO @"}, // Give O'Connor the beer bottle.
+	{kRope, 3, 313, "GIVE # TO @"}, // Give O'Connor the rope.
+	{kToolBox, 3, 320, "GIVE # TO @"}, // Give O'Connor the toolbox.
+	{kChalk, 3, 317, "GIVE # TO @"}, // Give O'Connor the chalk.
+	{kCoordinates, 3, 318, "GIVE # TO @"}, // Give O'Connor the coordinates.
+	{kGPS, 3, 318, "GIVE # TO @"}, // Give O'Connor the GPS.
+	{kPignonPhoto, 6, 314, "PUT # IN THE BOOK"}, // Put Pignon's photo in the manual.
+	{kSouvenir, 6, 314, "PUT # IN THE BOOK"}, // Put the souvenir photo in the manual.
+	{kDoctoredPhoto, 6, 314, "PUT # IN THE BOOK"} // Put the doctored photo in the manual.
 };
 
 const Response kResponses[] = {
-	{307, 7}, {316, 15}, {317, 16}, {318, 17}, {320, 19}, {321, 20},
-	{322, 21}
+	{307, 7}, // Look towards the beach.
+	{316, 15}, // Give O'Connor the beer bottle.
+	{317, 16}, // Offer O'Connor the chalkboard or chalk.
+	{318, 17}, // Offer O'Connor the coordinates or GPS.
+	{320, 19}, // Give O'Connor the toolbox.
+	{321, 20}, // Use the metal detector on O'Connor.
+	{322, 21} // Give O'Connor Little Demon.
 };
 
 const Topic kTopics[] = {
@@ -442,9 +447,14 @@ const char *Scene3090::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.flag(kBrokeBoard) ? 2 : vm.randomVariant(2)); break;
-	case 302: useHummer(vm); break;
-	case 303: case 304:
+	case 301: // Look at the Hummer.
+		vm.say(1, vm.flag(kBrokeBoard) ? 2 : vm.randomVariant(2));
+		break;
+	case 302: // Borrow the Hummer.
+		useHummer(vm);
+		break;
+	case 303: // Inspect the palm tree.
+	case 304: // Climb the palm tree.
 		if (!vm.flag(kSawPalm)) {
 			vm.approach(1290, 464, 0);
 			vm.say(3);
@@ -455,10 +465,17 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 304)
 			vm.say(4, vm.randomVariant(vm.flag(kGaveRope) ? 3 : 2));
 		break;
-	case 305: vm.say(5, vm.randomVariant(3)); break;
-	case 306: speakToSoldier(vm); break;
-	case 308: vm.say(8, vm.randomVariant(2)); break;
-	case 309: case 310:
+	case 305: // Look at O'Connor.
+		vm.say(5, vm.randomVariant(3));
+		break;
+	case 306: // Talk to O'Connor.
+		speakToSoldier(vm);
+		break;
+	case 308: // Look towards the highway.
+		vm.say(8, vm.randomVariant(2));
+		break;
+	case 309: // Return to the beach.
+	case 310: // Go to the highway.
 		if (vm.flag(kSoldierInTree))
 			returnFromPalm(vm, false);
 		if (action == 309)
@@ -467,7 +484,7 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 			vm.approach(1590, 680, 3);
 		vm.goTo(action == 309 ? 3159 : 3160);
 		break;
-	case 311:
+	case 311: // Read the weaponry manual.
 		// Brian swaps the photo while O'Connor is distracted by Aolani.
 		if (!vm.flag(kReadManual))
 			vm.say(10);
@@ -479,7 +496,7 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(10, 2);
 		vm.setFlag(kReadManual);
 		break;
-	case 312:
+	case 312: // Take the manual or Pignon's photo.
 		if (vm.flag(kSawPignon) == 1) {
 			vm.say(11, 3);
 			vm.approach(370, 568, 0);
@@ -493,7 +510,7 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, vm.randomVariant(2));
 		}
 		break;
-	case 313:
+	case 313: // Give O'Connor the rope.
 		if (!vm.flag(kKnowsLumberjack)) {
 			vm.say(12);
 			break;
@@ -515,8 +532,10 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kGaveRope);
 		climbPalm(vm);
 		break;
-	case 314: vm.say(13, vm.has(kDoctoredPhoto) ? 2 : vm.randomVariant(2)); break;
-	case 315:
+	case 314: // Put a photo in the manual.
+		vm.say(13, vm.has(kDoctoredPhoto) ? 2 : vm.randomVariant(2));
+		break;
+	case 315: // Collect palm sap in the cigar holder.
 		if (!vm.flag(kSawPalm)) {
 			vm.sayGlobal(25);
 		} else if (!vm.flag(kKnowsChalk)) {
@@ -536,7 +555,9 @@ bool Scene3090::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 319: vm.say(18, vm.flag(kAskedHut) == 2); break;
+	case 319: // Give Aolani to O'Connor.
+		vm.say(18, vm.flag(kAskedHut) == 2);
+		break;
 	default: return false;
 	}
 	return true;

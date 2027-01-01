@@ -58,11 +58,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kWhip, 7, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"},
-	{kWhip, 8, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"},
-	{kStenchazol, 8, 319, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"},
-	{kAdelina, 3, 320, "LEAVE SPIDER UNDER THE HAT"},
-	{kStrongBag, 3, 317, "PUT THE HAT IN THE BAG"},
+	{kWhip, 7, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"}, // Use the whip on the man's legs.
+	{kWhip, 8, 318, "KILL OFF THE POOR WRETCH WITH THE WHIP"}, // Use the whip on the man's arm.
+	{kStenchazol, 8, 319, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"}, // Return the Stenchazol to the trapped man.
+	{kAdelina, 3, 320, "LEAVE SPIDER UNDER THE HAT"}, // Leave Adelina under the hat.
+	{kStrongBag, 3, 317, "PUT THE HAT IN THE BAG"}, // Bag the hat or the spider underneath it.
 };
 
 void liftHat(RunawayEngine &vm) {
@@ -287,18 +287,20 @@ const char *Scene7070::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 26: vm.sayGlobal(21, vm.randomVariant(2)); break;
-	case 301:
+	case 26: // Return the Stenchazol to the leather bag.
+		vm.sayGlobal(21, vm.randomVariant(2));
+		break;
+	case 301: // Look at the statue's mouth.
 		vm.say(1, vm.flag(kRaisedCatwalk));
 		break;
-	case 302:
+	case 302: // Leave the statue.
 		vm.animate(15, 0, 68);
 		vm.goTo(vm.flag(kRaisedCatwalk) ? 7043 : 7042);
 		break;
-	case 303:
+	case 303: // Look down the gallery.
 		vm.say(3, vm.flag(kVisitedGallery));
 		break;
-	case 304:
+	case 304: // Cross the gallery.
 		if (!vm.flag(kVisitedGallery)) {
 			vm.say(4);
 			vm.approach(1446, 336, 1);
@@ -313,17 +315,17 @@ bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kVisitedGallery);
 		vm.goTo(7080);
 		break;
-	case 305:
+	case 305: // Look at the hat.
 		vm.say(5, vm.flag(kCaughtSpider) ? 2 : vm.flag(kLiftedHat));
 		break;
-	case 306:
+	case 306: // Lift the hat or take the spider.
 		liftHat(vm);
 		break;
-	case 307:
+	case 307: // Look at the whip.
 		vm.say(7, vm.flag(kSawWhip) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawWhip);
 		break;
-	case 308:
+	case 308: // Take the whip.
 		vm.say(8);
 		vm.reach(4, 0);
 		vm.changeFlag(kTookWhip);
@@ -331,14 +333,14 @@ bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(8, 1);
 		vm.receive(kWhip, 8, 2);
 		break;
-	case 309:
+	case 309: // Look at the leather bag.
 		if (vm.flag(kTookStenchazol) && vm.randomVariant(2))
 			vm.sayGlobal(19);
 		else
 			vm.say(9);
 		vm.setFlag(kSawLeatherBag);
 		break;
-	case 310:
+	case 310: // Open or search the leather bag.
 		if (vm.flag(kTookStenchazol)) {
 			if (vm.randomVariant(10) < 3) {
 				vm.say(10, 3);
@@ -360,10 +362,13 @@ bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTookStenchazol);
 		}
 		break;
-	case 311: case 313: case 314: case 315:
+	case 311: // Look at the large stone ball.
+	case 313: // Look at the legs.
+	case 314: // Grab a leg.
+	case 315: // Look at the arm.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 312:
+	case 312: // Move the stone ball.
 		switch (vm.flag(kTriedBoulder) ? vm.randomVariant(4) : 1) {
 		case 0: vm.sayGlobal(12); break;
 		case 1: vm.sayGlobal(6, vm.randomVariant(2)); break;
@@ -372,16 +377,17 @@ bool Scene7070::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.setFlag(kTriedBoulder);
 		break;
-	case 316:
+	case 316: // Grab the arm or arm-wrestle the man.
 		vm.say(16, vm.flag(kSawArm));
 		break;
-	case 317:
+	case 317: // Bag the hat or the spider underneath it.
 		catchSpider(vm);
 		break;
-	case 318: case 319:
+	case 318: // Use the whip on the trapped man.
+	case 319: // Return the Stenchazol to the trapped man.
 		vm.say(action - 300);
 		break;
-	case 320:
+	case 320: // Leave Adelina under the hat.
 		vm.sayGlobal(21, vm.restoredContentEnabled() ? 2 + vm.randomVariant(2) : 3);
 		break;
 	default:

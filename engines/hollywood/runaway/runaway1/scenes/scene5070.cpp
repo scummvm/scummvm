@@ -60,9 +60,9 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5070, 5, 4, 311, true},
-	{5070, 20, 7, 317, false},
-	{5070, 25, 4, 312, false},
+	{5070, 5, 4, 311, true}, // Set the dynamite at the oil well.
+	{5070, 20, 7, 317, false}, // Dip the sunglasses in the oil puddle.
+	{5070, 25, 4, 312, false}, // Try the bucket at the oil well.
 };
 
 } // End of anonymous namespace
@@ -159,7 +159,7 @@ RunawayRoomScene::ActionResult Scene5070::dispatchCustomSceneAction(uint16 actio
 		say(7, 1);
 		deferDesertAction(411);
 		break;
-	case 411:
+	case 411: // Mark the explosives as ready and review the plan.
 		items.bombReady = 1;
 		_inventory.remove(5);
 		reviewDesertPlan(1);

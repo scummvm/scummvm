@@ -467,7 +467,7 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		}
 		break;
 	case 1424: // Finish offering the rifle before Oscar accepts it.
-	case 430:
+	case 430: // Hand the rifle to Oscar.
 		_inventory.remove(11);
 		_animatesOscar = true;
 		beginRoomAnimationRange(430, 14, 53, 0, 13, false);

@@ -62,13 +62,19 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6300, 8, 10, 334, false}, {6300, 12, 10, 334, false},
-	{6300, 13, 10, 334, false}, {6300, 13, 13, 335},
-	{6300, 10, 11, 338, false}, {6300, 21, 10, 334, false},
-	{6300, 23, 10, 333}, {6300, 24, 10, 337},
-	{6300, 25, 10, 334, false}, {6300, 26, 10, 334, false},
-	{6300, 29, 13, 336, -1}, {6300, 30, 13, 339, false},
-	{6300, 31, 10, 334, false}
+	{6300, 8, 10, 334, false}, // Try filling the liniment container at the water tank.
+	{6300, 12, 10, 334, false}, // Try filling the gasoline container at the water tank.
+	{6300, 13, 10, 334, false}, // Try filling the helmet at the water tank.
+	{6300, 13, 13, 335}, // Offer Saturn the telepathic helmet.
+	{6300, 10, 11, 338, false}, // Use the wrench on the tools.
+	{6300, 21, 10, 334, false}, // Try filling the flower pot at the water tank.
+	{6300, 23, 10, 333}, // Fill the oil can with water.
+	{6300, 24, 10, 337}, // Fill the bottle with water.
+	{6300, 25, 10, 334, false}, // Try filling the 30 cc tube with water.
+	{6300, 26, 10, 334, false}, // Try filling the 50 cc tube with water.
+	{6300, 29, 13, 336, -1}, // Offer Saturn the stone sculpture.
+	{6300, 30, 13, 339, false}, // Offer Saturn the sanding block.
+	{6300, 31, 10, 334, false} // Try filling the vessel at the water tank.
 };
 
 } // End of anonymous namespace

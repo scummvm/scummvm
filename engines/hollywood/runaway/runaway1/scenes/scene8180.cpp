@@ -46,8 +46,10 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{8180, 8, 3, 311, false}, {8180, 12, 3, 311, false},
-	{8180, 13, 3, 311, false}, {8180, 16, 3, 311, false}
+	{8180, 8, 3, 311, false}, // Try to collect mud in the bottle holding the finger.
+	{8180, 12, 3, 311, false}, // Try to scoop up mud with the sheriff's badge.
+	{8180, 13, 3, 311, false}, // Try to collect mud in the bag.
+	{8180, 16, 3, 311, false} // Try to scoop up mud with the MP3 recorder.
 };
 
 } // End of anonymous namespace

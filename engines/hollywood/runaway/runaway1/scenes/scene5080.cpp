@@ -59,10 +59,10 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5080, 0, 6, 325, false},
-	{5080, 2, 4, 324, false},
-	{5080, 6, 3, 326, false},
-	{5080, 6, 4, 326, false},
+	{5080, 0, 6, 325, false}, // Throw an item at the water tank.
+	{5080, 2, 4, 324, false}, // Try prying open the shed door with the crowbar.
+	{5080, 6, 3, 326, false}, // Spread the peanut mixture from the helmet on the shed.
+	{5080, 6, 4, 326, false}, // Spread the peanut mixture from the helmet on the shed door.
 };
 
 } // End of anonymous namespace

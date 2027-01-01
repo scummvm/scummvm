@@ -52,8 +52,10 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6240, 16, 7, 317, false}, {6240, 16, 8, 317, false},
-	{6240, 24, 7, 317, false}, {6240, 24, 8, 317, false}
+	{6240, 16, 7, 317, false}, // Use the watering can on the plant.
+	{6240, 16, 8, 317, false}, // Use the watering can on the bonsai.
+	{6240, 24, 7, 317, false}, // Try watering the plant with the bottle.
+	{6240, 24, 8, 317, false} // Try watering the bonsai with the bottle.
 };
 
 } // End of anonymous namespace
@@ -241,7 +243,7 @@ RunawayRoomScene::ActionResult Scene6240::dispatchCustomSceneAction(uint16 actio
 			say(6);
 		}
 		break;
-	case 408:
+	case 408: // Take the watering can.
 		_town.wateringCanTaken = 1;
 		pickUp(16);
 		return kBackgroundChanged;

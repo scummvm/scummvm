@@ -59,19 +59,21 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCaseKey, 3, 320, "RETURN KEY TO SUSHI"},
-	{kJugs, 3, 332, "GIVE # TO SUSHI"},
-	{kSketchPad, 3, 333, "GIVE # TO SUSHI"},
-	{kMarker, 3, 333, "GIVE # TO SUSHI"},
-	{0, 3, 321, "GIVE # TO SUSHI"},
-	{kHelmet, 5, 325, "CONNECT TELEPATHIC HELMET TO COMPUTER EQUIPMENT"},
-	{kMagnets, 5, 325, "CONNECT ELECTRO-MAGNETS TO COMPUTER EQUIPMENT"},
-	{kHelmet, 6, 325, "CONNECT TELEPATHIC HELMET TO ANTENNA"},
-	{kMagnets, 6, 325, "CONNECT ELECTRO-MAGNETS TO ANTENNA"}
+	{kCaseKey, 3, 320, "RETURN KEY TO SUSHI"}, // Return the glass case key to Sushi.
+	{kJugs, 3, 332, "GIVE # TO SUSHI"}, // Give Sushi the wine jugs.
+	{kSketchPad, 3, 333, "GIVE # TO SUSHI"}, // Give Sushi the sketch pad.
+	{kMarker, 3, 333, "GIVE # TO SUSHI"}, // Give Sushi the marker.
+	{0, 3, 321, "GIVE # TO SUSHI"}, // Give Sushi another item.
+	{kHelmet, 5, 325, "CONNECT TELEPATHIC HELMET TO COMPUTER EQUIPMENT"}, // Connect the helmet to the computer.
+	{kMagnets, 5, 325, "CONNECT ELECTRO-MAGNETS TO COMPUTER EQUIPMENT"}, // Connect the magnets to the computer.
+	{kHelmet, 6, 325, "CONNECT TELEPATHIC HELMET TO ANTENNA"}, // Connect the helmet to the antenna.
+	{kMagnets, 6, 325, "CONNECT ELECTRO-MAGNETS TO ANTENNA"} // Connect the magnets to the antenna.
 };
 
 const Response kResponses[] = {
-	{320, 20}, {325, 25}, {333, 33}
+	{320, 20}, // Return the glass case key to Sushi.
+	{325, 25}, // Connect the helmet or magnets to the computer or antenna.
+	{333, 33} // Give Sushi the sketch pad or marker.
 };
 
 const Topic kTopics[] = {
@@ -421,15 +423,21 @@ const char *Scene4090::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 305: case 309: case 311: case 312: case 314:
+	case 301: // Look at the elevator.
+	case 305: // Look at Sushi.
+	case 309: // Look at the computer equipment.
+	case 311: // Look at the antenna.
+	case 312: // Take the antenna.
+	case 314: // Take control of the yacht.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 302:
+	case 302: // Go down in the elevator.
 		vm.animate(10, 0, 14);
 		vm.animate(12, 0, 83);
 		vm.goTo(4121);
 		break;
-	case 303: case 304:
+	case 303: // Look out onto the deck.
+	case 304: // Go out onto the deck.
 		if (action == 303 && vm.flag(kMetRutger)) {
 			vm.say(3, 1);
 		} else {
@@ -440,18 +448,24 @@ bool Scene4090::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(4111);
 		}
 		break;
-	case 306:
+	case 306: // Talk to Sushi.
 		vm.say(80, 12);
 		vm.reply(90, 12);
 		vm.converse(vm.flag(kCleaning) ? 70 : 0);
 		break;
-	case 307: case 308: vm.say(action - 300, vm.flag(kCleaning)); break;
-	case 310: vm.say(10, vm.yachtVerb()); break;
-	case 313:
+	case 307: // Look at the plasma TV.
+	case 308: // Turn off the screen.
+		vm.say(action - 300, vm.flag(kCleaning));
+		break;
+	case 310: // Use or dismantle the computer equipment.
+		vm.say(10, vm.yachtVerb());
+		break;
+	case 313: // Look at the command post.
 		vm.say(13, vm.randomVariant(2));
 		vm.setFlag(kSawCommandPost);
 		break;
-	case 321: case 332:
+	case 321: // Give Sushi another item.
+	case 332: // Give Sushi the wine jugs.
 		if (action == 332 && !vm.flag(kJugContents))
 			vm.sayGlobal(300);
 		else if (vm.randomVariant(2))

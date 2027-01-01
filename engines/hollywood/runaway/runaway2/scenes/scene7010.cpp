@@ -70,11 +70,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kAdelina, 0, 329, "THROW ADELINA THROUGH THE SLOT"},
-	{kNoItem, 0, 330, nullptr},
-	{kAdelina, 2, 326, "GIVE SPIDER TO TARANTULA"},
-	{kProbes, 2, 1, "GIVE # TO TARANTULA"},
-	{kNoItem, 2, 325, "GIVE # TO TARANTULA"},
+	{kAdelina, 0, 329, "THROW ADELINA THROUGH THE SLOT"}, // Throw Adelina through the slot.
+	{kNoItem, 0, 330, nullptr}, // Throw another item through the slot.
+	{kAdelina, 2, 326, "GIVE SPIDER TO TARANTULA"}, // Give Adelina to Tarantula.
+	{kProbes, 2, 1, "GIVE # TO TARANTULA"}, // Give the dental probes to Tarantula.
+	{kNoItem, 2, 325, "GIVE # TO TARANTULA"}, // Give Tarantula another item.
 };
 
 } // End of anonymous namespace
@@ -422,10 +422,13 @@ const char *Scene7010::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 303: case 313: case 325:
+	case 301: // Look at the coliseum.
+	case 303: // Look at Tarantula.
+	case 313: // Look at the fat-headed statue.
+	case 325: // Give Tarantula another item.
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 302: {
+	case 302: { // Enter the coliseum.
 		const uint choice = vm.flag(kTriedColiseum) ? vm.randomVariant(4) : 0;
 		if (choice < 2)
 			vm.say(2, choice);
@@ -436,13 +439,13 @@ bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedColiseum);
 		break;
 	}
-	case 304:
+	case 304: // Talk to Tarantula.
 		vm.say(4, vm.randomVariant(4));
 		break;
-	case 305:
+	case 305: // Look at a soldier.
 		vm.say(5, vm.randomVariant(vm.flag(kMetSoldiers) ? 5 : 4));
 		break;
-	case 306: {
+	case 306: { // Speak to or call a soldier.
 		const uint choice = vm.flag(kCallSoldier) ? 0 : vm.randomVariant(6);
 		if (vm.flag(kCallSoldier))
 			vm.say(6, 3);
@@ -454,20 +457,22 @@ bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(choice == 4 ? 4 : 25);
 		break;
 	}
-	case 307: case 315: case 322:
+	case 307: // Look at the walkie-talkie.
+	case 315: // Look at the other statue.
+	case 322: // Look towards the gallery.
 		vm.say(action - 300);
 		break;
-	case 308:
+	case 308: // Take the walkie-talkie.
 		vm.say(8);
 		vm.goTo(7085);
 		break;
-	case 309:
+	case 309: // Look at the terrarium or the spiders.
 		vm.say(9, vm.flag(kLookAtSpiders));
 		break;
-	case 310:
+	case 310: // Take a spider.
 		vm.say(10, vm.flag(kSwappedSpider) ? 2 : vm.flag(kCaughtSpider));
 		break;
-	case 311:
+	case 311: // Inspect the crate and its contents.
 		if (!vm.flag(kSawCrate)) {
 			vm.say(11);
 			vm.say(11, 2);
@@ -476,7 +481,7 @@ bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.setFlag(kSawCrate);
 		break;
-	case 312:
+	case 312: // Take the crate, gloves or uniform.
 		if (!vm.flag(kSwappedSpider) && !vm.flag(kSawCrate)) {
 			vm.say(11);
 			vm.say(11, 2);
@@ -485,10 +490,11 @@ bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(12, vm.flag(kSwappedSpider) ? 2 : vm.flag(kTriedCrate));
 		vm.setFlag(kTriedCrate);
 		break;
-	case 314: case 316:
+	case 314: // Knock over the fat-headed statue.
+	case 316: // Knock over the other statue.
 		vm.say(14, vm.randomVariant(4));
 		break;
-	case 317: {
+	case 317: { // Inspect the opening.
 		const uint choice = vm.flag(kSwappedSpider) ? 1 : vm.flag(kTriedOpening) ? vm.randomVariant(3) : 0;
 		if (choice < 2)
 			vm.say(17, choice);
@@ -497,22 +503,23 @@ bool Scene7010::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedOpening);
 		break;
 	}
-	case 318: case 319:
+	case 318: // Look higher up.
+	case 319: // Look lower down.
 		panColiseum(vm, action == 318);
 		break;
-	case 320:
+	case 320: // Peek through the slot.
 		if (vm.flag(kSwappedSpider))
 			vm.say(17, 1);
 		else
 			vm.say(20, vm.randomVariant(2));
 		break;
-	case 321:
+	case 321: // Return to the gallery.
 		vm.goTo(7081);
 		break;
-	case 326:
+	case 326: // Give Adelina to Tarantula.
 		vm.say(26, vm.randomVariant(2));
 		break;
-	case 329:
+	case 329: // Throw Adelina through the slot.
 		if (!vm.flag(kSawCrate)) {
 			vm.sayGlobal(230);
 		} else if (vm.flag(kDroveOffSoldiers) == 2) {

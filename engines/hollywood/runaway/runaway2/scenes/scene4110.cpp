@@ -65,29 +65,34 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kHelmet, 2, 321, "RETURN # TO @"},
-	{kBroom, 2, 338, "GET IN BROOM FIGHT WITH RUTGER"},
-	{kTube, 2, 336, "GIVE # TO @"},
-	{kTubes, 2, 336, "GIVE # TO @"},
-	{kHose, 2, 336, "GIVE # TO @"},
-	{kSand, 2, 334, "RETURN # TO @"},
-	{kJugs, 2, 333, "GIVE # TO @"},
-	{0, 2, 337, "GIVE # TO @"},
-	{kSand, 4, 323, "PUT SAND INTO THE PLANTERS"},
-	{kBroom, 5, 325, "SWEEP THE DECK"},
-	{kJugs, 6, 327, "PUT # IN THE REFRIGERATOR"},
-	{0, 6, 328, "PUT # IN THE REFRIGERATOR"},
-	{kTube, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
-	{kTubes, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
-	{kHose, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"},
-	{kJugs, 8, 332, "EMPTY # INTO THE @"},
-	{kBroom, 9, 340, nullptr},
-	{kHose, 9, 340, nullptr},
-	{kTrident, 9, 340, nullptr}
+	{kHelmet, 2, 321, "RETURN # TO @"}, // Return the helmet to Rutger.
+	{kBroom, 2, 338, "GET IN BROOM FIGHT WITH RUTGER"}, // Challenge Rutger to a broom fight.
+	{kTube, 2, 336, "GIVE # TO @"}, // Give Rutger one diving tube.
+	{kTubes, 2, 336, "GIVE # TO @"}, // Give Rutger the diving tubes.
+	{kHose, 2, 336, "GIVE # TO @"}, // Give Rutger the makeshift hose.
+	{kSand, 2, 334, "RETURN # TO @"}, // Return the sand to Rutger.
+	{kJugs, 2, 333, "GIVE # TO @"}, // Give Rutger the wine jugs.
+	{0, 2, 337, "GIVE # TO @"}, // Give Rutger another item.
+	{kSand, 4, 323, "PUT SAND INTO THE PLANTERS"}, // Put sand in the planters.
+	{kBroom, 5, 325, "SWEEP THE DECK"}, // Sweep the deck.
+	{kJugs, 6, 327, "PUT # IN THE REFRIGERATOR"}, // Put the wine jugs in the refrigerator.
+	{0, 6, 328, "PUT # IN THE REFRIGERATOR"}, // Put another item in the refrigerator.
+	{kTube, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"}, // Extend the mouthpiece with one diving tube.
+	{kTubes, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"}, // Extend the mouthpiece with the diving tubes.
+	{kHose, 8, 331, "LENGTHEN THE MOUTHPIECE OF THE BONG"}, // Extend the mouthpiece with the makeshift hose.
+	{kJugs, 8, 332, "EMPTY # INTO THE @"}, // Empty the wine jugs into the bong.
+	{kBroom, 9, 340, nullptr}, // Use the broom on the helmet.
+	{kHose, 9, 340, nullptr}, // Use the makeshift hose on the helmet.
+	{kTrident, 9, 340, nullptr} // Use the trident on the helmet.
 };
 
 const Response kResponses[] = {
-	{321, 21}, {323, 23}, {325, 25}, {334, 34}, {336, 36}, {338, 38}
+	{321, 21}, // Return the helmet to Rutger.
+	{323, 23}, // Put sand in the planters.
+	{325, 25}, // Sweep the deck.
+	{334, 34}, // Return the sand to Rutger.
+	{336, 36}, // Give Rutger the diving tubes or hose.
+	{338, 38} // Challenge Rutger to a broom fight.
 };
 
 const Topic kTopics[] = {
@@ -316,11 +321,17 @@ const char *Scene4110::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 303: case 313: case 314:
+	case 301: // Look into the room.
+	case 303: // Look at Rutger.
+	case 313: // Look at the life preserver.
+	case 314: // Take the life preserver.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 302: vm.approach(740, 284, 2); vm.goTo(4092); break;
-	case 304:
+	case 302: // Leave the deck.
+		vm.approach(740, 284, 2);
+		vm.goTo(4092);
+		break;
+	case 304: // Talk to Rutger.
 		if (vm.flag(kCleaning)) {
 			vm.say(4);
 			vm.reply(4, 1);
@@ -333,20 +344,21 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 			vm.converse();
 		}
 		break;
-	case 305:
+	case 305: // Look at the broom.
 		if (!vm.flag(kSawBroom))
 			vm.approach(129, 413, 7);
 		vm.say(5, vm.restoredContentEnabled() && vm.flag(kSawBroom) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBroom);
 		break;
-	case 306:
+	case 306: // Take the broom.
 		vm.say(6);
 		vm.approach(129, 413, 7);
 		vm.reach(5, 5);
 		vm.changeFlag(kTookBroom);
 		vm.receive(kBroom, 6, 1);
 		break;
-	case 307: case 308:
+	case 307: // Look at the gardening supplies.
+	case 308: // Take the gardening supplies.
 		if (vm.flag(kTookSand)) {
 			vm.say(action - 300, action == 307 ? 8 : vm.randomVariant(2));
 			break;
@@ -363,7 +375,7 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookSand);
 		vm.receive(kSand, 7, 7);
 		break;
-	case 309:
+	case 309: // Look at the deck.
 		if (vm.flag(kReturnedFromTank) && !vm.flag(kNeedMagnets))
 			vm.say(9, 3);
 		else if (vm.flag(kHatchesOpen))
@@ -371,7 +383,7 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(9, vm.flag(kTriedDeckEdge) ? vm.randomVariant(2) : 0);
 		break;
-	case 310:
+	case 310: // Walk onto the deck.
 		if (vm.flag(kMagnetRequest) == 2) {
 			if (vm.flag(kHatchesOpen) && !vm.flag(kCheckedDeckHatch)) {
 				vm.say(10, 6);
@@ -395,7 +407,8 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedDeckEdge);
 		}
 		break;
-	case 311: case 312:
+	case 311: // Look at the refrigerator.
+	case 312: // Open the refrigerator.
 		if (!vm.flag(kSawFridge)) {
 			vm.moveHead(RunawayHeadMovement::kDown, 2);
 			vm.say(11);
@@ -411,16 +424,18 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 312)
 			vm.say(12);
 		break;
-	case 315:
+	case 315: // Look at the bong.
 		vm.say(15, vm.flag(kSawBong) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBong);
 		break;
-	case 316: vm.say(16, vm.yachtVerb()); break;
-	case 317:
+	case 316: // Take the bong or have a drag.
+		vm.say(16, vm.yachtVerb());
+		break;
+	case 317: // Look at the telepathic helmet.
 		vm.say(17, vm.flag(kDivePlan) != 0);
 		vm.setFlag(kSawHelmet);
 		break;
-	case 318:
+	case 318: // Take the helmet.
 		if (!vm.flag(kTriedHelmet)) {
 			if (!vm.flag(kSawHelmet))
 				vm.say(17, vm.flag(kDivePlan) != 0);
@@ -433,15 +448,19 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(18, 4 + vm.randomVariant(2));
 		}
 		break;
-	case 327:
+	case 327: // Put the wine jugs in the refrigerator.
 		if (vm.flag(kJugContents))
 			vm.sayGlobal(2);
 		else
 			vm.say(27);
 		break;
-	case 332: vm.sayGlobal(vm.flag(kJugContents) ? 2 : 301); break;
-	case 333: vm.sayGlobal(vm.flag(kJugContents) ? 10 : 300); break;
-	case 328: {
+	case 332: // Empty the wine jugs into the bong.
+		vm.sayGlobal(vm.flag(kJugContents) ? 2 : 301);
+		break;
+	case 333: // Give Rutger the wine jugs.
+		vm.sayGlobal(vm.flag(kJugContents) ? 10 : 300);
+		break;
+	case 328: { // Put another item in the refrigerator.
 		const uint pick = vm.randomVariant(4);
 		if (pick < 2)
 			vm.sayGlobal(28);
@@ -451,9 +470,13 @@ bool Scene4110::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(32, vm.randomVariant(2));
 		break;
 	}
-	case 331: vm.say(28); break;
-	case 337: vm.sayGlobal(10); break;
-	case 340:
+	case 331: // Extend the mouthpiece of the bong.
+		vm.say(28);
+		break;
+	case 337: // Give Rutger another item.
+		vm.sayGlobal(10);
+		break;
+	case 340: // Use the broom, hose or trident on the helmet.
 		if (vm.flag(kTriedHelmet))
 			vm.say(40);
 		else

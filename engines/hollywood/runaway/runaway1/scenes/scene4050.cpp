@@ -627,7 +627,7 @@ void Scene4050::finishCustomAnimation(uint16 action) {
 		pickUp(7);
 		deferMuseumAction(406);
 		return;
-	case 406:
+	case 406: // Play the crucifix film.
 		startMuseumFilm(kCrucifixFilm);
 		return;
 	case 456: // Finish installing the ruby and approach Susan.

@@ -65,12 +65,12 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kChalkboard, 2, 309, "GIVE # TO @"},
-	{kCigarHolder, 2, 313, "GIVE # TO @"},
-	{kChalk, 2, 310, "GIVE # TO @"},
-	{kTalc, 2, 314, "GIVE # TO @"},
-	{kButter, 3, 315, "USE # WITH CABLE"},
-	{kButter, 4, 315, "USE # WITH CABLE"}
+	{kChalkboard, 2, 309, "GIVE # TO @"}, // Give the monk the chalkboard.
+	{kCigarHolder, 2, 313, "GIVE # TO @"}, // Give the monk the cigar holder.
+	{kChalk, 2, 310, "GIVE # TO @"}, // Give the monk the chalk.
+	{kTalc, 2, 314, "GIVE # TO @"}, // Give the monk the talcum powder.
+	{kButter, 3, 315, "USE # WITH CABLE"}, // Grease the cable with butter.
+	{kButter, 4, 315, "USE # WITH CABLE"} // Grease the end of the cable with butter.
 };
 
 const Topic kTopics[] = {
@@ -370,15 +370,17 @@ const char *Scene3040::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302:
+	case 301: // Look towards the beach.
+		vm.say(1, vm.randomVariant(2));
+		break;
+	case 302: // Leave the shack.
 		if (vm.flag(kBroncoFixed))
 			vm.approach(1150, 599, 3);
 		else
 			vm.animate(7, 0, 40);
 		vm.goTo(3157);
 		break;
-	case 303:
+	case 303: // Look at the monk.
 		if (vm.flag(kBroncoFixed)) {
 			vm.say(3, 3 + vm.randomVariant(2));
 		} else if (vm.flag(kIdentifiedMonk) == 1) {
@@ -388,7 +390,7 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(3, vm.randomVariant(vm.flag(kIdentifiedMonk) ? 4 : 3));
 		}
 		break;
-	case 304:
+	case 304: // Talk to the monk.
 		if (vm.flag(kBroncoFixed)) {
 			vm.approach(950, 580, 7);
 			vm.animate(24, 81, 94, true);
@@ -447,8 +449,10 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306:
+	case 305: // Look at the cable.
+		vm.say(5, vm.randomVariant(2));
+		break;
+	case 306: // Pull the cable.
 		vm.say(6, vm.flag(kTriedCable) ? 2 : 0);
 		vm.approach(860, 371, 1);
 		vm.animate(13, 0, 107);
@@ -456,7 +460,7 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(6, vm.flag(kTriedCable) ? 3 : 1);
 		vm.setFlag(kTriedCable);
 		break;
-	case 307:
+	case 307: // Inspect the end of the cable.
 		if (vm.flag(kSawCable)) {
 			vm.say(7, 5);
 		} else {
@@ -475,13 +479,13 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawCable);
 		}
 		break;
-	case 308:
+	case 308: // Loosen the end of the cable.
 		if (vm.flag(kSawCable))
 			vm.say(8, vm.randomVariant(2));
 		else
 			performAction(vm, 307);
 		break;
-	case 309:
+	case 309: // Give the monk the chalkboard.
 		if (!vm.flag(kMetMonk)) {
 			vm.sayGlobal(25);
 		} else {
@@ -503,7 +507,7 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 			vm.converse(20);
 		}
 		break;
-	case 310:
+	case 310: // Give the monk the chalk.
 		vm.approach(479, 396, 7);
 		vm.animate(11, 301, 304);
 		vm.say(10);
@@ -514,7 +518,8 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(10, 1);
 		vm.converse(20);
 		break;
-	case 311: case 312:
+	case 311: // Look at the chalkboard.
+	case 312: // Take the chalkboard.
 		if (action == 311)
 			vm.say(11);
 		if (vm.flag(kMonkChalkboard) == 1) {
@@ -526,14 +531,16 @@ bool Scene3040::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 312)
 			vm.say(12, vm.randomVariant(2));
 		break;
-	case 313: vm.sayGlobal(10); break;
-	case 314:
+	case 313: // Give the monk the cigar holder.
+		vm.sayGlobal(10);
+		break;
+	case 314: // Give the monk the talcum powder.
 		if (vm.flag(kOutOfChalk))
 			vm.say(14);
 		else
 			vm.sayGlobal(10);
 		break;
-	case 315:
+	case 315: // Grease the cable with butter.
 		if (!vm.flag(kSawCable)) {
 			vm.say(15);
 		} else {

@@ -53,19 +53,21 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 321, "LET LITTLE DEMON PLAY AROUND WITH THE CIRCUIT-BREAKER PANEL"},
-	{kAolani, 3, 320, "REVIVE AOLANI USING ELECTRIC SHOCK THERAPY"},
-	{kToolBox, 3, 318, "FIX CIRCUIT-BREAKER PANEL"},
-	{kSteelCable, 4, 319, "USE HOOK AS A BOTTLE-OPENER"},
-	{kBeerBottle, 4, 322, nullptr},
-	{kAolani, 6, 320, nullptr},
-	{kToolBox, 6, 318, "FIX THE GENERATOR"},
-	{kCigarHolder, 7, 322, "USE THE CIGAR HOLDER WITH THE TANKS"},
-	{0, 5, 317, "STORE # IN THE @"}
+	{kLittleDemon, 3, 321, "LET LITTLE DEMON PLAY AROUND WITH THE CIRCUIT-BREAKER PANEL"}, // Let Little Demon play with the circuit breakers.
+	{kAolani, 3, 320, "REVIVE AOLANI USING ELECTRIC SHOCK THERAPY"}, // Revive Aolani at the circuit breaker panel.
+	{kToolBox, 3, 318, "FIX CIRCUIT-BREAKER PANEL"}, // Fix the circuit breaker panel with the toolbox.
+	{kSteelCable, 4, 319, "USE HOOK AS A BOTTLE-OPENER"}, // Open the large bottle with the cable hook.
+	{kBeerBottle, 4, 322, nullptr}, // Use the beer bottle on the large bottle.
+	{kAolani, 6, 320, nullptr}, // Revive Aolani at the generator.
+	{kToolBox, 6, 318, "FIX THE GENERATOR"}, // Fix the generator with the toolbox.
+	{kCigarHolder, 7, 322, "USE THE CIGAR HOLDER WITH THE TANKS"}, // Fill the cigar holder from the fuel barrels.
+	{0, 5, 317, "STORE # IN THE @"} // Store an item under the stairs.
 };
 
 const Response kResponses[] = {
-	{318, 18}, {319, 19}, {320, 20}
+	{318, 18}, // Try to repair the panel or generator.
+	{319, 19}, // Open the large bottle with the cable hook.
+	{320, 20} // Revive Aolani with an electric shock.
 };
 
 void searchStoreroom(RunawayEngine &vm) {
@@ -224,18 +226,20 @@ const char *Scene3120::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the basement exit.
 		vm.moveHead(RunawayHeadMovement::kUp, 2);
 		vm.say(1);
 		break;
-	case 302:
+	case 302: // Leave the basement.
 		if (!vm.skippingExit())
 			vm.say(2, vm.randomVariant(3));
 		vm.animate(6, 0, 130);
 		vm.goTo(3142);
 		break;
-	case 303: vm.say(3, !vm.flag(kLampOn)); break;
-	case 304: {
+	case 303: // Look at the lamp.
+		vm.say(3, !vm.flag(kLampOn));
+		break;
+	case 304: { // Switch the lamp on or off.
 		const bool turnOn = !vm.flag(kLampOn);
 		const bool firstUse = turnOn && !vm.flag(kUsedBasementLamp);
 		if (firstUse)
@@ -252,7 +256,8 @@ bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 305: case 306:
+	case 305: // Look at the circuit breaker panel.
+	case 306: // Operate the circuit breakers.
 		vm.approach(210, 336, 0);
 		if (action == 305 || !vm.flag(kSawBreaker))
 			vm.say(5, vm.flag(kSawBreaker));
@@ -260,8 +265,10 @@ bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 306)
 			vm.goTo(3170);
 		break;
-	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308:
+	case 307: // Look at the large bottle.
+		vm.say(7, vm.randomVariant(2));
+		break;
+	case 308: // Take the large bottle.
 		if (!vm.flag(kTriedBigBottle)) {
 			vm.say(7);
 			vm.say(8);
@@ -272,18 +279,23 @@ bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(8, 3);
 		}
 		break;
-	case 309:
+	case 309: // Look at the room under the stairs.
 		vm.approach(623, 290, 7);
 		vm.say(9, vm.flag(kSawStore));
 		vm.setFlag(kSawStore);
 		break;
-	case 310: searchStoreroom(vm); break;
-	case 311:
+	case 310: // Enter the room under the stairs.
+		searchStoreroom(vm);
+		break;
+	case 311: // Look at the generator.
 		vm.say(11);
 		vm.say(11, 1);
 		break;
-	case 312: vm.say(12, vm.randomVariant(2)); break;
-	case 313: case 314:
+	case 312: // Turn off the generator.
+		vm.say(12, vm.randomVariant(2));
+		break;
+	case 313: // Inspect the barrels.
+	case 314: // Take a barrel.
 		if (action == 314)
 			vm.approach(757, 274, 0);
 		if (action == 313 || !vm.flag(kSawBarrels))
@@ -292,11 +304,11 @@ bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 314)
 			vm.say(14);
 		break;
-	case 315:
+	case 315: // Look at the boards.
 		vm.say(15, vm.flag(kSawBoards));
 		vm.setFlag(kSawBoards);
 		break;
-	case 316:
+	case 316: // Take the boards.
 		if (!vm.flag(kTriedBoards)) {
 			vm.say(16);
 			vm.approach(305, 324, 0);
@@ -307,9 +319,15 @@ bool Scene3120::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(16, 1 + vm.randomVariant(2));
 		}
 		break;
-	case 317: vm.say(17); break;
-	case 321: vm.sayGlobal(150, 1); break;
-	case 322: vm.sayGlobal(25); break;
+	case 317: // Store an item under the stairs.
+		vm.say(17);
+		break;
+	case 321: // Let Little Demon play with the circuit breakers.
+		vm.sayGlobal(150, 1);
+		break;
+	case 322: // Use the beer bottle on the large bottle or collect fuel in the cigar holder.
+		vm.sayGlobal(25);
+		break;
 	default: return false;
 	}
 	return true;

@@ -79,7 +79,13 @@ const Hotspot kHotspots[] = {
 
 const Response kResponses[] = {
 	// Both fragments of the billboard refusal (327) are in take 0. Take 1 is missing.
-	{322, 22}, {326, 26}, {327, 27}, {329, 29}, {330, 30}, {331, 31}, {333, 33}
+	{322, 22}, // Take the billboard.
+	{326, 26}, // Give the soldier the chalk.
+	{327, 27}, // Write on the billboard with chalk.
+	{329, 29}, // Use the metal detector on a motion detector.
+	{330, 30}, // Use the metal detector on the soldier.
+	{331, 31}, // Use the steel cable on a motion detector.
+	{333, 33} // Use Aolani on the soldier.
 };
 
 const Topic kTopics[] = {
@@ -399,8 +405,10 @@ const char *Scene3020::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3020::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.flag(kVisitedBeach)); break;
-	case 302:
+	case 301: // Look north along the highway.
+		vm.say(1, vm.flag(kVisitedBeach));
+		break;
+	case 302: // Follow the highway north.
 		if (!vm.flag(kVisitedBeach)) {
 			vm.say(2, 1);
 		} else {
@@ -412,8 +420,10 @@ bool Scene3020::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(3160);
 		}
 		break;
-	case 303: vm.say(3, vm.flag(kVisitedBeach)); break;
-	case 304:
+	case 303: // Look south along the highway.
+		vm.say(3, vm.flag(kVisitedBeach));
+		break;
+	case 304: // Follow the highway south.
 		if (!vm.flag(kUsedEastHighway)) {
 			vm.say(4);
 			vm.setFlag(kUsedEastHighway);
@@ -421,8 +431,10 @@ bool Scene3020::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(2163, 484, 1);
 		vm.goTo(vm.flag(kVisitedBeach) ? 3160 : 3150);
 		break;
-	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306:
+	case 305: // Look at the military camp.
+		vm.say(5, vm.randomVariant(2));
+		break;
+	case 306: // Approach the camp or ask permission to enter.
 		if (vm.skippingExit()) {
 			vm.say(6, 4);
 			vm.goTo(3190);
@@ -439,50 +451,78 @@ bool Scene3020::performAction(RunawayEngine &vm, uint action) const {
 			vm.converse();
 		}
 		break;
-	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308: vm.say(8, vm.randomVariant(2)); break;
-	case 309: vm.say(9, vm.randomVariant(2)); break;
-	case 310: vm.say(10, vm.randomVariant(2)); break;
-	case 311: vm.say(11, vm.randomVariant(2)); break;
-	case 312: vm.say(12, vm.randomVariant(2)); break;
-	case 313: vm.say(13, vm.randomVariant(2)); break;
-	case 314: vm.say(14, vm.randomVariant(2)); break;
-	case 315: vm.say(15, vm.randomVariant(2)); break;
-	case 316:
+	case 307: // Look at the lake.
+		vm.say(7, vm.randomVariant(2));
+		break;
+	case 308: // Go to the lake.
+		vm.say(8, vm.randomVariant(2));
+		break;
+	case 309: // Look at the first Hummer.
+		vm.say(9, vm.randomVariant(2));
+		break;
+	case 310: // Get into the first Hummer.
+		vm.say(10, vm.randomVariant(2));
+		break;
+	case 311: // Look at the tank.
+		vm.say(11, vm.randomVariant(2));
+		break;
+	case 312: // Get into the tank.
+		vm.say(12, vm.randomVariant(2));
+		break;
+	case 313: // Look at the second Hummer.
+		vm.say(13, vm.randomVariant(2));
+		break;
+	case 314: // Borrow the second Hummer.
+		vm.say(14, vm.randomVariant(2));
+		break;
+	case 315: // Look at the military vehicles.
+		vm.say(15, vm.randomVariant(2));
+		break;
+	case 316: // Approach the military vehicles.
 		vm.say(16);
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(16, 1);
 		vm.say(16, 2);
 		break;
-	case 317: vm.say(17, vm.randomVariant(2)); break;
-	case 318:
+	case 317: // Look at the soldier.
+		vm.say(17, vm.randomVariant(2));
+		break;
+	case 318: // Talk to the soldier.
 		if (vm.restoredContentEnabled()) {
 			vm.say(18);
 			vm.reply(18, 1, 25);
 		}
 		vm.converse();
 		break;
-	case 319:
+	case 319: // Inspect a pole for motion detectors.
 		vm.say(19, vm.flag(kSawPoles) ? 1 + vm.randomVariant(4) : 0);
 		vm.setFlag(kSawPoles);
 		break;
-	case 320:
+	case 320: // Take a pole or motion detector.
 		if (!vm.flag(kSawPoles)) {
 			vm.say(19);
 			vm.setFlag(kSawPoles);
 		}
 		vm.say(20, vm.randomVariant(5));
 		break;
-	case 321: vm.say(21, vm.randomVariant(2)); break;
-	case 323: vm.say(23, vm.randomVariant(3)); break;
-	case 324: vm.say(24, vm.randomVariant(2)); break;
-	case 325:
+	case 321: // Read the billboard.
+		vm.say(21, vm.randomVariant(2));
+		break;
+	case 323: // Throw an item into the lake.
+		vm.say(23, vm.randomVariant(3));
+		break;
+	case 324: // Give the photo token to the soldier.
+		vm.say(24, vm.randomVariant(2));
+		break;
+	case 325: // Use the bogus leg on the soldier.
 		vm.say(25);
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(25, 1);
 		break;
-	case 328: vm.say(28, vm.randomVariant(2)); break;
-	case 332: {
+	case 328: // Throw an item at the camp.
+		vm.say(28, vm.randomVariant(2));
+		break;
+	case 332: { // Send Little Demon into the camp.
 		const uint variant = vm.randomVariant(3);
 		// Both releases number the first half of this reply 30231010 instead of 30232010.
 		if (variant == 1)

@@ -55,22 +55,27 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kMonkey, 2, 69, nullptr},
-	{kMonkey, 3, 69, nullptr},
-	{kMonkey, 4, 302, nullptr},
-	{kAmber, 4, 309, nullptr},
-	{kAmber, 6, 35, nullptr},
-	{kWhiskey, 4, 309, nullptr},
-	{kKey, 7, 322, nullptr},
-	{kBinoculars, 4, 323, "LOOK AT @ THROUGH #"},
-	{kSlingshot, 4, 324, "SHOOT AT @ WITH #"},
-	{kKey, 8, 325, "WELD # WITH @"},
-	{kMagnifier, 7, 327, "PUT # IN @"},
-	{kBinoculars, 7, 328, nullptr}
+	{kMonkey, 2, 69, nullptr}, // Use the monkey on the left jungle path.
+	{kMonkey, 3, 69, nullptr}, // Use the monkey on the right jungle path.
+	{kMonkey, 4, 302, nullptr}, // Use the monkey on the treetop.
+	{kAmber, 4, 309, nullptr}, // Use the amber on the treetop.
+	{kAmber, 6, 35, nullptr}, // Use the amber on the hatch.
+	{kWhiskey, 4, 309, nullptr}, // Use the whiskey on the treetop.
+	{kKey, 7, 322, nullptr}, // Hold the key in the sunbeam.
+	{kBinoculars, 4, 323, "LOOK AT @ THROUGH #"}, // Inspect the treetop with the binoculars.
+	{kSlingshot, 4, 324, "SHOOT AT @ WITH #"}, // Shoot at the treetop with the slingshot.
+	{kKey, 8, 325, "WELD # WITH @"}, // Weld the key with the magnifying glass.
+	{kMagnifier, 7, 327, "PUT # IN @"}, // Place the magnifying glass in the sunbeam.
+	{kBinoculars, 7, 328, nullptr} // Use the binoculars in the sunbeam.
 };
 
 const Response kResponses[] = {
-	{302, 1}, {304, 2}, {309, 6}, {314, 11}, {318, 14}, {319, 15}
+	{302, 1}, // Use the monkey on the treetop.
+	{304, 2}, // Look inside the hydroplane.
+	{309, 6}, // Use the amber or whiskey on the treetop.
+	{314, 11}, // Push the wing.
+	{318, 14}, // Look at the sunbeam.
+	{319, 15} // Catch some rays.
 };
 
 void closeHatch(RunawayEngine &vm) {
@@ -292,15 +297,17 @@ const char *Scene1050::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 29: vm.sayGlobal(vm.randomVariant(5) ? 23 : 14); break;
-	case 301:
+	case 29: // Use Otto's license with the planted magnifying glass.
+		vm.sayGlobal(vm.randomVariant(5) ? 23 : 14);
+		break;
+	case 301: // Enter the hydroplane.
 		vm.animate(9, 0, 23);
 		vm.goTo(1101);
 		break;
-	case 305:
+	case 305: // Look along the left jungle path.
 		vm.say(3, vm.flag(kTriedLeftPath));
 		break;
-	case 306:
+	case 306: // Try the left jungle path.
 		if (vm.flag(kTriedLeftPath) && vm.randomVariant(100) >= 20) {
 			vm.say(4, 2);
 			break;
@@ -312,14 +319,14 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(4, vm.flag(kTriedLeftPath) ? 4 : 1);
 		vm.setFlag(kTriedLeftPath);
 		break;
-	case 307:
+	case 307: // Look along the right jungle path.
 		vm.say(5, vm.flag(kTookRightPath));
 		break;
-	case 308:
+	case 308: // Follow the right path to the quicksand.
 		vm.setFlag(kTookRightPath);
 		vm.goTo(1111);
 		break;
-	case 311:
+	case 311: // Search the treetop for Otto's bag.
 		vm.animate(30, 0, 6);
 		vm.delay(480);
 		vm.animate(30, 7, 14);
@@ -327,11 +334,11 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 		vm.animate(30, 15, 23);
 		vm.say(8, vm.flag(kSawBag));
 		break;
-	case 312:
+	case 312: // Climb to the treetop.
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(9);
 		break;
-	case 313:
+	case 313: // Look at the hydroplane wing.
 		if (vm.randomVariant(2)) {
 			vm.say(10, 2);
 		} else {
@@ -342,20 +349,20 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 315:
+	case 315: // Examine the hatch or look inside it.
 		searchHatch(vm);
 		break;
-	case 316:
+	case 316: // Open or close the hatch.
 		vm.say(13, vm.flag(kLeverOpen));
 		break;
-	case 320:
-	case 321:
+	case 320: // Look at the planted magnifying glass.
+	case 321: // Take the planted magnifying glass.
 		vm.say(action == 320 ? 16 : 17, vm.flag(kWeldedKey));
 		break;
-	case 322:
+	case 322: // Hold the key in the sunbeam.
 		vm.say(18, vm.flag(kWeldedKey) ? 2 : vm.flag(kPlacedLens));
 		break;
-	case 323:
+	case 323: // Inspect the treetop with the binoculars.
 		vm.say(19, !vm.flag(kSawBag) ? 0 : vm.has(kBag) ? 6 : 4);
 		vm.animate(24, 0, 30);
 		if (vm.restoredContentEnabled() && !vm.flag(kSawBag))
@@ -368,10 +375,10 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 			vm.changeFlag(kSawBag);
 		}
 		break;
-	case 324:
+	case 324: // Shoot at the treetop with the slingshot.
 		shootBag(vm);
 		break;
-	case 325:
+	case 325: // Weld the key with the magnifying glass.
 		if (vm.flag(kWeldedKey)) {
 			vm.say(21, 2);
 			break;
@@ -390,7 +397,7 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 		vm.hideItem();
 		vm.animate(20, 92, 137);
 		break;
-	case 327:
+	case 327: // Place the magnifying glass in the sunbeam.
 		if (!vm.flag(kExtendedHandle)) {
 			vm.say(22);
 			vm.setFlag(kNeedHandle);
@@ -408,7 +415,7 @@ bool Scene1050::performAction(RunawayEngine &vm, uint action) const {
 		vm.queueTake(kMagnifier);
 		vm.say(22, 3);
 		break;
-	case 328:
+	case 328: // Use the binoculars in the sunbeam.
 		vm.say(23, vm.flag(kPlacedLens));
 		break;
 	default:

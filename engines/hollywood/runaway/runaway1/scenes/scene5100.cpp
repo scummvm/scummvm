@@ -317,7 +317,7 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		say(11, 5);
 		deferDesertAction(456);
 		break;
-	case 456:
+	case 456: // Finish learning about the ant trick from Stud.
 		_jarConversation = false;
 		_inventory.desert().antTrickKnown = 1;
 		break;
@@ -555,13 +555,13 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		}
 		return kBackgroundChanged;
 	case 1405: // Brian coaches Lula over the radio.
-	case 1425:
+	case 1425: // Give Lula her second radio cue.
 		say(81, action == 1425);
 		_hangarRadioStart = _now;
 		holdRoomAnimation(action == 1405 ? 410 : 430, 15, 16, 0);
 		break;
 	case 1410: // Lula lowers her hand after each of Brian's instructions.
-	case 1430: {
+	case 1430: { // Lula lowers her hand after the second cue.
 		const byte brian[12] = {};
 		beginRoomAnimationRange(action == 1410 ? 420 : 435, 16, 79, 11, 0);
 		setRoomAnimationOverlay(15, 16, brian, ARRAYSIZE(brian));
@@ -607,8 +607,8 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		say(94, 4, false, 1);
 		deferDesertAction(480);
 		break;
-	case 470:
-	case 480:
+	case 470: // Start Lula's demonstration throw.
+	case 480: // Start Stud's answering throw.
 		chooseCanThrow();
 		beginRoomAnimationRange(action, 8, 89, _hangarShotFrame, kCanThrows[_hangarShot][1], false, 60);
 		break;

@@ -68,21 +68,22 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCaseKey, 6, 321, "OPEN GLASS CASE"},
-	{kTrident, 6, 325, nullptr},
-	{kSaw, 6, 325, nullptr},
-	{kCaseKey, 8, 321, "OPEN GLASS CASE"},
-	{kTrident, 8, 325, nullptr},
-	{kSaw, 8, 325, nullptr},
-	{kTube, 9, 322, nullptr},
-	{kTubes, 9, 323, nullptr},
-	{kHose, 9, 324, "CONNECT MAKESHIFT HOSE ONTO FIRE HYDRANT"},
-	{kJugs, 9, 326, "FILL THE WINE JUGS WITH WATER"},
-	{kJugs, 10, 327, "RETURN THE WINE JUGS TO CAMILLE"}
+	{kCaseKey, 6, 321, "OPEN GLASS CASE"}, // Unlock the glass case for the hose.
+	{kTrident, 6, 325, nullptr}, // Pry the case open for the hose with the trident.
+	{kSaw, 6, 325, nullptr}, // Break the case open for the hose with the saw.
+	{kCaseKey, 8, 321, "OPEN GLASS CASE"}, // Unlock the glass case for the axe.
+	{kTrident, 8, 325, nullptr}, // Pry the case open for the axe with the trident.
+	{kSaw, 8, 325, nullptr}, // Break the case open for the axe with the saw.
+	{kTube, 9, 322, nullptr}, // Connect one diving tube to the hydrant.
+	{kTubes, 9, 323, nullptr}, // Connect the diving tubes to the hydrant.
+	{kHose, 9, 324, "CONNECT MAKESHIFT HOSE ONTO FIRE HYDRANT"}, // Connect the makeshift hose to the hydrant.
+	{kJugs, 9, 326, "FILL THE WINE JUGS WITH WATER"}, // Fill the wine jugs at the hydrant.
+	{kJugs, 10, 327, "RETURN THE WINE JUGS TO CAMILLE"} // Return the wine jugs to Camille.
 };
 
 const Response kResponses[] = {
-	{301, 1}, {309, 9}
+	{301, 1}, // Look at the door to the bow.
+	{309, 9} // Look at the stairs.
 };
 
 const Topic kTopics[] = {
@@ -335,7 +336,10 @@ const char *Scene4130::actionCaption(const RunawayEngine &, byte id, bool use) c
 
 bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 302: case 304: case 306: case 308: {
+	case 302: // Open the door or head towards the bow.
+	case 304: // Open the door or enter the cargo hold.
+	case 306: // Enter the password for the bow door.
+	case 308: { // Enter the password for the cargo hold.
 		const bool tank = action == 304 || action == 308;
 		const Flag door = tank ? kTankDoor : kHallDoor;
 		if (action < 306)
@@ -364,9 +368,14 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 		vm.goTo(tank ? 4140 : 4122);
 		break;
 	}
-	case 303: vm.say(3, vm.flag(kEnteredTank)); break;
-	case 305: case 307: vm.say(5, vm.randomVariant(3)); break;
-	case 310:
+	case 303: // Look at the cargo hold door.
+		vm.say(3, vm.flag(kEnteredTank));
+		break;
+	case 305: // Look at the number pad by the bow door.
+	case 307: // Look at the cargo hold number pad.
+		vm.say(5, vm.randomVariant(3));
+		break;
+	case 310: // Go down to the sea-lock room.
 		if (vm.flag(kCamilleAway)) {
 			vm.animate(25, 0, 30);
 			vm.goTo(4080);
@@ -379,7 +388,7 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedPassing);
 		}
 		break;
-	case 311:
+	case 311: // Look at the hose in the glass case.
 		if (vm.flag(kCleaning)) {
 			vm.say(11, vm.randomVariant(2) ? 2 : 4);
 		} else if (vm.has(kCaseKey)) {
@@ -393,7 +402,8 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 				vm.say(11, 1);
 		}
 		break;
-	case 312: case 316:
+	case 312: // Open the glass case to get the hose.
+	case 316: // Open the glass case to get the axe.
 		if (!vm.has(kCaseKey)) {
 			vm.say(12, vm.flag(kSawCase) ? vm.randomVariant(2) : 0);
 			vm.setFlag(kSawCase);
@@ -403,7 +413,8 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(25);
 		}
 		break;
-	case 313: case 314:
+	case 313: // Look at the hammer.
+	case 314: // Take the hammer.
 		vm.say(action - 300);
 		if (vm.has(kCaseKey)) {
 			if (vm.randomVariant(2))
@@ -413,7 +424,7 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawCase);
 		}
 		break;
-	case 315:
+	case 315: // Look at the axe in the glass case.
 		vm.say(15, vm.has(kCaseKey));
 		if (vm.has(kCaseKey)) {
 			if (vm.flag(kSawHose))
@@ -421,17 +432,26 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawHose);
 		}
 		break;
-	case 317: vm.say(17, vm.flag(kCleaning) ? 2 : vm.flag(kDivePlan) != 0); break;
-	case 318: case 319: vm.say(action - 300, vm.randomVariant(2)); break;
-	case 320:
+	case 317: // Look at the fire hydrant.
+		vm.say(17, vm.flag(kCleaning) ? 2 : vm.flag(kDivePlan) != 0);
+		break;
+	case 318: // Open the fire hydrant.
+	case 319: // Look at Camille.
+		vm.say(action - 300, vm.randomVariant(2));
+		break;
+	case 320: // Talk to Camille.
 		vm.say(80, 10);
 		vm.animate(17, 0, 4);
 		vm.animate(17, 5, 21, true);
 		vm.reply(90, 10);
 		vm.converse();
 		break;
-	case 321: vm.say(21); vm.say(21, 1); break;
-	case 322: case 323:
+	case 321: // Unlock the glass case with the key.
+		vm.say(21);
+		vm.say(21, 1);
+		break;
+	case 322: // Connect one diving tube to the hydrant.
+	case 323: // Connect the diving tubes to the hydrant.
 		if (vm.flag(kDivePlan)) {
 			vm.say(22, vm.flag(kUsedTubes));
 			vm.setFlag(kUsedTubes);
@@ -443,11 +463,11 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 324:
+	case 324: // Connect the makeshift hose to the hydrant.
 		vm.say(24, vm.flag(kUsedHydrant) && vm.randomVariant(4));
 		vm.setFlag(kUsedHydrant);
 		break;
-	case 325:
+	case 325: // Force the glass case open with the trident or saw.
 		if (!vm.has(kCaseKey)) {
 			vm.say(25);
 		} else {
@@ -458,13 +478,15 @@ bool Scene4130::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 326:
+	case 326: // Fill the wine jugs at the hydrant.
 		if (vm.flag(kJugContents))
 			vm.sayGlobal(14, vm.randomVariant(3));
 		else
 			vm.say(26);
 		break;
-	case 327: vm.sayGlobal(304, vm.flag(kJugContents) != 0); break;
+	case 327: // Return the wine jugs to Camille.
+		vm.sayGlobal(304, vm.flag(kJugContents) != 0);
+		break;
 	default: return false;
 	}
 	return true;

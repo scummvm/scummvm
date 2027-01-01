@@ -54,19 +54,24 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 301, 302, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 303, 304, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 305, 306, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 307, 308, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 309, 310, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 311, 312, -1, -1, 2, 2, nullptr},
-	{"LEVER", {0, 0}, {0, 0}, 313, 314, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 301, 302, -1, -1, 2, 2, nullptr}, // Toggle the bucking bronco breaker.
+	{"LEVER", {0, 0}, {0, 0}, 303, 304, -1, -1, 2, 2, nullptr}, // Toggle the bar breaker.
+	{"LEVER", {0, 0}, {0, 0}, 305, 306, -1, -1, 2, 2, nullptr}, // Toggle the restaurant breaker.
+	{"LEVER", {0, 0}, {0, 0}, 307, 308, -1, -1, 2, 2, nullptr}, // Toggle the main breaker.
+	{"LEVER", {0, 0}, {0, 0}, 309, 310, -1, -1, 2, 2, nullptr}, // Toggle the photo stand breaker.
+	{"LEVER", {0, 0}, {0, 0}, 311, 312, -1, -1, 2, 2, nullptr}, // Toggle the house breaker.
+	{"LEVER", {0, 0}, {0, 0}, 313, 314, -1, -1, 2, 2, nullptr}, // Toggle the shop breaker.
 	{"PAIR OF METAL DOOHICKEYS", {0, 0}, {0, 0}, 315, 316, -1, -1, 1, 2, "TAKE COUPLE OF METAL DOOHICKEYS"},
 	{"BASEMENT", {}, {}, 317, 317, -1, -1, 4, 4, "LEAVE"}
 };
 
 const Response kResponses[] = {
-	{301, 1}, {303, 3}, {305, 5}, {307, 7}, {309, 9}, {311, 11}
+	{301, 1}, // Inspect the bronco breaker.
+	{303, 3}, // Inspect the bar breaker.
+	{305, 5}, // Inspect the restaurant breaker.
+	{307, 7}, // Inspect the main breaker.
+	{309, 9}, // Inspect the photo stand breaker.
+	{311, 11} // Inspect the house breaker.
 };
 
 enum BreakerWarning {
@@ -256,18 +261,23 @@ const char *Scene3170::actionCaption(const RunawayEngine &vm, byte id, bool use)
 }
 
 bool Scene3170::performAction(RunawayEngine &vm, uint action) const {
+	// Each lever has an odd action to inspect it and an even action to toggle it.
 	if (action >= 302 && action <= 314 && !(action & 1)) {
 		toggleBreaker(vm, (action - 302) / 2);
 		return true;
 	}
 	switch (action) {
-	case 313: vm.say(13); break;
-	case 315:
+	case 313: // Inspect the shop breaker.
+		vm.say(13);
+		break;
+	case 315: // Identify the fuses.
 		vm.say(15, vm.flag(kSawFuses));
 		vm.setFlag(kSawFuses);
 		break;
-	case 316: vm.say(16, vm.randomVariant(2)); break;
-	case 317:
+	case 316: // Remove the fuses.
+		vm.say(16, vm.randomVariant(2));
+		break;
+	case 317: // Return to the basement.
 		if (!(vm.breakers() & kBarPower) || !(vm.breakers() & kMainPower))
 			vm.say(17, vm.randomVariant(2));
 		else if (vm.flag(kBroncoFixed) && !(vm.breakers() & kBroncoPower))
@@ -275,7 +285,8 @@ bool Scene3170::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.goTo(3122);
 		break;
-	case 318: case 319:
+	case 318: // Use the steel cable on the panel.
+	case 319: // Repair the panel with the toolbox.
 		if (vm.flag(kTrippedBreakers))
 			vm.say(action - 300);
 		else

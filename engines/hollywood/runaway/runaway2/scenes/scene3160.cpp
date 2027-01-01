@@ -91,11 +91,19 @@ byte Scene3160::resolveHotspot(const RunawayEngine &vm, byte id) const {
 
 bool Scene3160::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.goTo(3150); break;
-	case 302: vm.goTo(3021); break;
-	case 303: vm.goTo(3051); break;
-	case 304: vm.goTo(3200); break;
-	case 305: {
+	case 301: // Travel to the beach.
+		vm.goTo(3150);
+		break;
+	case 302: // Travel to the military camp.
+		vm.goTo(3021);
+		break;
+	case 303: // Travel to the surfer cove.
+		vm.goTo(3051);
+		break;
+	case 304: // Travel to the ritual hut.
+		vm.goTo(3200);
+		break;
+	case 305: { // Select the crashed hydroplane.
 		const byte events = vm.flag(kBeachEvents);
 		if (!(events & kTriedHydroplane)) {
 			vm.say(5);

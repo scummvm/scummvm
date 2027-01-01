@@ -65,13 +65,13 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kAolani, 2, 316, "STICK AOLANI ONTO THE WOODEN FIGURE"},
-	{kTurtleShell, 3, 320, "LEAVE THE TURTLE SHELL IN ITS PLACE"},
-	{kAolani, 4, 317, "LEAVE AOLANI ON THE PILE OF STONE"}
+	{kAolani, 2, 316, "STICK AOLANI ONTO THE WOODEN FIGURE"}, // Put Aolani on the throne or give her to Kai.
+	{kTurtleShell, 3, 320, "LEAVE THE TURTLE SHELL IN ITS PLACE"}, // Return the turtle shell.
+	{kAolani, 4, 317, "LEAVE AOLANI ON THE PILE OF STONE"} // Leave Aolani on the ceremonial basin.
 };
 
 const Response kResponses[] = {
-	{317, 16}
+	{317, 16} // Leave Aolani on the ceremonial basin.
 };
 
 const Topic kTopics[] = {
@@ -335,19 +335,21 @@ const char *Scene3180::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302:
+	case 301: // Look at the door.
+		vm.say(1, vm.randomVariant(2));
+		break;
+	case 302: // Leave the ritual hut.
 		vm.animate(10, 1, 38);
 		vm.goTo(3201);
 		break;
-	case 303:
+	case 303: // Inspect the wooden throne.
 		if (!vm.flag(kSawFigure)) {
 			vm.say(3);
 			vm.setFlag(kSawFigure);
 		}
 		vm.say(3, vm.flag(kKaiInHut) ? 3 : 1 + vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Sit on the throne or look at Kai.
 		if (!vm.flag(kSawFigure)) {
 			vm.say(3);
 			vm.setFlag(kSawFigure);
@@ -355,12 +357,14 @@ bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(4, vm.flag(kKaiInHut) ? 2 : vm.flag(kTriedFigure) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedFigure);
 		break;
-	case 305: wakeKai(vm); break;
-	case 306:
+	case 305: // Talk to Kai.
+		wakeKai(vm);
+		break;
+	case 306: // Look at the turtle shells.
 		vm.say(6, vm.flag(kSawShells) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawShells);
 		break;
-	case 307:
+	case 307: // Take a turtle shell.
 		if (vm.flag(kTookShell)) {
 			vm.say(7, 2);
 		} else {
@@ -372,18 +376,21 @@ bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kTurtleShell, 7, 1);
 		}
 		break;
-	case 308:
+	case 308: // Examine the ceremonial basin.
 		vm.say(8, vm.flag(kSawStones) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawStones);
 		break;
-	case 309:
+	case 309: // Take a stone.
 		if (vm.randomVariant(2))
 			vm.sayGlobal(6, vm.randomVariant(2));
 		else
 			vm.sayGlobal(7);
 		break;
-	case 310: vm.say(10, vm.randomVariant(4)); break;
-	case 311: case 318: {
+	case 310: // Look at a tiki.
+		vm.say(10, vm.randomVariant(4));
+		break;
+	case 311: // Take one of the two leftmost tikis.
+	case 318: { // Take one of the tikis by the shells.
 		const uint pick = vm.randomVariant(4);
 		if (pick == 3)
 			vm.sayGlobal(14, action == 311 ? vm.randomVariant(3) : 0);
@@ -391,15 +398,18 @@ bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, pick ? pick + 1 : (action == 318 ? 1 : 0));
 		break;
 	}
-	case 312: case 313: vm.say(action - 300, vm.randomVariant(2)); break;
-	case 314: {
+	case 312: // Look at the cooking utensils.
+	case 313: // Take the cooking utensils.
+		vm.say(action - 300, vm.randomVariant(2));
+		break;
+	case 314: { // Inspect the shrine.
 		const byte looks = vm.flag(kSawDressingTable);
 		vm.say(14, looks < 2 ? looks : 1 + vm.randomVariant(2));
 		if (looks < 2)
 			vm.setFlag(kSawDressingTable, looks + 1);
 		break;
 	}
-	case 315:
+	case 315: // Search the shrine.
 		if (!vm.flag(kSawDressingTable)) {
 			vm.say(14);
 			vm.setFlag(kSawDressingTable);
@@ -408,8 +418,12 @@ bool Scene3180::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(15, vm.flag(kUsedDressingTable) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kUsedDressingTable);
 		break;
-	case 316: vm.say(16, vm.flag(kKaiInHut)); break;
-	case 320: vm.sayGlobal(21, vm.randomVariant(2)); break;
+	case 316: // Put Aolani on the throne or give her to Kai.
+		vm.say(16, vm.flag(kKaiInHut));
+		break;
+	case 320: // Return the turtle shell.
+		vm.sayGlobal(21, vm.randomVariant(2));
+		break;
 	default: return false;
 	}
 	return true;

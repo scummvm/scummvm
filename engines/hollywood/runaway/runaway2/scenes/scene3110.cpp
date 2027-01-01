@@ -57,30 +57,39 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 4, 315, "TAKE A PICTURE OF # SURFING WITH THE HEADLESS GIRL"},
-	{kPhotoToken, 4, 316, nullptr},
-	{kAolani, 4, 317, "TAKE A PICTURE OF AOLANI"},
-	{kToolBox, 4, 318, nullptr},
-	{kChalk, 4, 319, "WRITE ON THE PANEL"},
-	{kTalc, 4, 320, "FILL THE PANEL WITH TALCUM POWDER"},
-	{kSteelCable, 5, 322, "HOOK # UP TO @"},
-	{kRope, 5, 324, "TIE @ USING THE #"},
-	{kToolBox, 5, 325, "FIX @"},
-	{kLittleDemon, 6, 326, "USE LITTLE DEMON WITH THE PLATFORM"},
-	{kMetalDetector, 6, 327, nullptr},
-	{kSteelCable, 6, 328, "HOOK THE STEEL CABLE TO THE PLATFORM"},
-	{kPhotoToken, 6, 329, "LEAVE THE TOKEN WHERE IT IS"},
-	{kBogusLeg, 6, 314, nullptr},
-	{kToolBox, 6, 331, "FIX THE PLATFORM"},
-	{kSteelCable, 7, 339, "USE THE HOOK WITH THE SLOT"},
-	{kPhotoToken, 7, 338, "PUT THE TOKEN INTO THE SLOT"},
-	{kBeerBottle, 6, 330, nullptr}
+	{kLittleDemon, 4, 315, "TAKE A PICTURE OF # SURFING WITH THE HEADLESS GIRL"}, // Take a surfing photo of Little Demon.
+	{kPhotoToken, 4, 316, nullptr}, // Use the photo token on the panel.
+	{kAolani, 4, 317, "TAKE A PICTURE OF AOLANI"}, // Take a photo of Aolani.
+	{kToolBox, 4, 318, nullptr}, // Use the toolbox on the panel.
+	{kChalk, 4, 319, "WRITE ON THE PANEL"}, // Write on the panel with chalk.
+	{kTalc, 4, 320, "FILL THE PANEL WITH TALCUM POWDER"}, // Cover the panel with talcum powder.
+	{kSteelCable, 5, 322, "HOOK # UP TO @"}, // Hook the steel cable to the dummy.
+	{kRope, 5, 324, "TIE @ USING THE #"}, // Tie the dummy with the rope.
+	{kToolBox, 5, 325, "FIX @"}, // Fix the dummy with the toolbox.
+	{kLittleDemon, 6, 326, "USE LITTLE DEMON WITH THE PLATFORM"}, // Send Little Demon under the platform.
+	{kMetalDetector, 6, 327, nullptr}, // Search the platform with the metal detector.
+	{kSteelCable, 6, 328, "HOOK THE STEEL CABLE TO THE PLATFORM"}, // Hook the steel cable to the platform.
+	{kPhotoToken, 6, 329, "LEAVE THE TOKEN WHERE IT IS"}, // Put the token back under the platform.
+	{kBogusLeg, 6, 314, nullptr}, // Use the bogus leg on the platform.
+	{kToolBox, 6, 331, "FIX THE PLATFORM"}, // Fix the platform with the toolbox.
+	{kSteelCable, 7, 339, "USE THE HOOK WITH THE SLOT"}, // Probe the slot with the cable hook.
+	{kPhotoToken, 7, 338, "PUT THE TOKEN INTO THE SLOT"}, // Insert the photo token.
+	{kBeerBottle, 6, 330, nullptr} // Use the beer bottle at the platform.
 };
 
 const Response kResponses[] = {
-	{303, 3}, {305, 5}, {315, 15}, {316, 16}, {318, 18},
-	{319, 19}, {320, 20}, {324, 24}, {325, 25}, {329, 29}, {331, 32},
-	{339, 40}
+	{303, 3}, // Look towards the end of the beach.
+	{305, 5}, // Look towards the beach.
+	{315, 15}, // Take a surfing photo of Little Demon.
+	{316, 16}, // Use the photo token on the panel.
+	{318, 18}, // Use the toolbox on the panel.
+	{319, 19}, // Write on the panel with chalk.
+	{320, 20}, // Cover the panel with talcum powder.
+	{324, 24}, // Tie the dummy with the rope.
+	{325, 25}, // Fix the dummy with the toolbox.
+	{329, 29}, // Put the token back under the platform.
+	{331, 32}, // Fix the platform with the toolbox.
+	{339, 40} // Probe the slot with the cable hook.
 };
 
 void lookAtPlatform(RunawayEngine &vm) {
@@ -329,7 +338,8 @@ const char *Scene3110::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3110::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 302:
+	case 301: // Look behind the panel.
+	case 302: // Go behind the photo stand.
 		if (!vm.flag(kSawPanel)) {
 			vm.say(1);
 			vm.setFlag(kSawPanel);
@@ -345,61 +355,89 @@ bool Scene3110::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 304:
+	case 304: // Go to the end of the beach.
 		vm.approach(0, 650, 5);
 		vm.goTo(3151);
 		break;
-	case 306:
+	case 306: // Return to the beach.
 		vm.approach(1220, 400, 1);
 		vm.goTo(3152);
 		break;
-	case 307: vm.say(7, vm.has(kSouvenir) ? 3 : vm.randomVariant(2) + vm.flag(kKnowsToken)); break;
-	case 308: vm.say(8); break;
-	case 309:
+	case 307: // Examine the panel.
+		vm.say(7, vm.has(kSouvenir) ? 3 : vm.randomVariant(2) + vm.flag(kKnowsToken));
+		break;
+	case 308: // Push the panel.
+		vm.say(8);
+		break;
+	case 309: // Inspect the photographer dummy.
 		vm.say(9, vm.flag(kSawPhotographer) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawPhotographer);
 		break;
-	case 310: vm.say(10, vm.randomVariant(2)); break;
-	case 311: lookAtPlatform(vm); break;
-	case 312: vm.say(12, vm.randomVariant(3)); break;
-	case 314:
+	case 310: // Take the dummy's camera.
+		vm.say(10, vm.randomVariant(2));
+		break;
+	case 311: // Look at or under the platform.
+		lookAtPlatform(vm);
+		break;
+	case 312: // Move or lift the platform.
+		vm.say(12, vm.randomVariant(3));
+		break;
+	case 314: // Use the bogus leg on the platform.
 		if (vm.flag(kKnowsToken))
 			vm.say(14);
 		else
 			vm.sayGlobal(32, 1);
 		break;
-	case 317:
+	case 317: // Take a photo of Aolani.
 		vm.say(17);
 		if (vm.restoredContentEnabled())
 			vm.say(17, 1);
 		break;
-	case 322: vm.say(22, !vm.flag(kBasementOpen)); break;
-	case 326: sendLittleDemon(vm); break;
-	case 327: vm.say(27); break;
-	case 328: vm.say(22, 1); break;
-	case 330: retrieveToken(vm); break;
-	case 332:
+	case 322: // Hook the steel cable to the dummy.
+		vm.say(22, !vm.flag(kBasementOpen));
+		break;
+	case 326: // Send Little Demon under the platform.
+		sendLittleDemon(vm);
+		break;
+	case 327: // Search the platform with the metal detector.
+		vm.say(27);
+		break;
+	case 328: // Hook the steel cable to the platform.
+		vm.say(22, 1);
+		break;
+	case 330: // Use the beer bottle at the platform.
+		retrieveToken(vm);
+		break;
+	case 332: // Look at the coin slot.
 		vm.say(33);
 		if (!vm.flag(kSawCoinSlot))
 			vm.say(33, 1);
 		vm.setFlag(kSawCoinSlot);
 		break;
-	case 333: vm.say(34, vm.randomVariant(2)); break;
-	case 334: vm.say(35, vm.has(kSouvenir)); break;
-	case 335: vm.say(36); break;
-	case 336:
+	case 333: // Put a finger into the slot.
+		vm.say(34, vm.randomVariant(2));
+		break;
+	case 334: // Look in the photo holder.
+		vm.say(35, vm.has(kSouvenir));
+		break;
+	case 335: // Reach into the machine.
+		vm.say(36);
+		break;
+	case 336: // Read the instructions.
 		// Brian reads the full instructions on the first look each time he goes behind the panel.
 		vm.say(37, vm.flag(kBehindPanel) == 2 && vm.randomVariant(10) >= 2);
 		vm.setFlag(kBehindPanel, 2);
 		break;
-	case 337:
+	case 337: // Peel off the instructions.
 		if (vm.randomVariant(2))
 			vm.sayGlobal(1, 2);
 		else
 			vm.say(38);
 		break;
-	case 338: takePicture(vm); break;
-	case 340:
+	case 338: // Insert the photo token.
+		takePicture(vm);
+		break;
+	case 340: // Leave the photo stand close-up.
 		vm.changeFlag(kBehindPanel, 0);
 		vm.animate(6, 0, 40);
 		vm.setPosition(1068, 403, 3);

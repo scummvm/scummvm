@@ -293,17 +293,17 @@ void Scene4060::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 }
 
 RunawayRoomScene::ActionResult Scene4060::dispatchCustomSceneAction(uint16 action) {
-	if (action == 491) {
+	if (action == 491) { // Start panning up to follow Willy.
 		_actionStarted = _now;
 		deferMuseumAction(492);
 		return kHandled;
 	}
-	if (action == 493) {
+	if (action == 493) { // Comment on Willy leaving the laboratory.
 		say(38, 1);
 		deferMuseumAction(460);
 		return kHandled;
 	}
-	if (action == 495) {
+	if (action == 495) { // Finish looking in the wastepaper basket.
 		say(6, 1);
 		return kHandled;
 	}
@@ -502,7 +502,7 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		_lookingUp = true;
 		beginHeadMovement(491, RunawayHeadMovement::kUp, RunawayHeadMovement::kHold);
 		break;
-	case 492:
+	case 492: // Wait for the camera to reach the upper floor.
 		if (_camera.y)
 			deferMuseumAction(492);
 		else
@@ -511,10 +511,10 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 	case 494: // Inspect the basket after the first remark.
 		beginHeadMovement(495, RunawayHeadMovement::kDown);
 		break;
-	case 483:
-	case 484:
-	case 485:
-	case 486: {
+	case 483: // Finish descending the left stairs.
+	case 484: // Finish descending the right stairs.
+	case 485: // Finish climbing the left stairs.
+	case 486: { // Finish climbing the right stairs.
 		const bool upper = action >= 485;
 		if (_camera.y != (upper ? 0 : 200)) {
 			deferMuseumAction(action);

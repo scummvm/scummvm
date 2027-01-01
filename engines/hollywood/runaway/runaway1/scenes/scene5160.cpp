@@ -74,12 +74,12 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5160, 4, 3, 323, false},
-	{5160, 9, 3, 321, false},
-	{5160, 9, 4, 324, false},
-	{5160, 22, 5, 320, true},
-	{5160, 26, 2, 319, true},
-	{5160, 26, 3, 322, false},
+	{5160, 4, 3, 323, false}, // Give Carla the butter.
+	{5160, 9, 3, 321, false}, // Give Carla the sleeping pill.
+	{5160, 9, 4, 324, false}, // Drop the sleeping pill into the glass.
+	{5160, 22, 5, 320, true}, // Vacuum the grating.
+	{5160, 26, 2, 319, true}, // Unlock the refrigerator with the key.
+	{5160, 26, 3, 322, false}, // Give Carla the refrigerator key.
 };
 
 } // End of anonymous namespace

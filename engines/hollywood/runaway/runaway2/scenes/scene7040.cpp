@@ -62,8 +62,8 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kWhip, 10, 320, nullptr},
-	{kWhip, 11, 323, nullptr},
+	{kWhip, 10, 320, nullptr}, // Use the whip on the left earring.
+	{kWhip, 11, 323, nullptr}, // Use the whip on the right earring.
 };
 
 } // End of anonymous namespace
@@ -225,10 +225,10 @@ const char *Scene7040::actionCaption(const RunawayEngine &vm, byte id, bool use)
 bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 	const bool raised = vm.flag(kRaisedCatwalk);
 	switch (action) {
-	case 301:
+	case 301: // Look at the control panel.
 		vm.say(1, raised);
 		break;
-	case 302:
+	case 302: // Lower the platform.
 		if (raised) {
 			const uint choice = vm.randomVariant(3);
 			if (choice)
@@ -244,10 +244,11 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(7023);
 		}
 		break;
-	case 303:
+	case 303: // Look at the statue's mouth.
 		vm.say(3, vm.flag(kEnteredMouth) ? 1 + vm.randomVariant(2) : 0);
 		break;
-	case 304: case 305:
+	case 304: // Climb up to the mouth.
+	case 305: // Enter the mouth.
 		if (!raised) {
 			if (!vm.flag(kEnteredMouth))
 				vm.say(4);
@@ -255,7 +256,8 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.goTo(7070);
 		break;
-	case 306: case 307: {
+	case 306: // Look down into the room.
+	case 307: { // Jump to the ground.
 		const Flag tried = action == 306 ? kSawHeadRoom : kTriedHeadRoom;
 		if (raised && !vm.flag(tried)) {
 			vm.say(action - 300, 2);
@@ -265,10 +267,10 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 308:
+	case 308: // Look at an eye.
 		vm.say(8, vm.randomVariant(2));
 		break;
-	case 309: {
+	case 309: { // Climb to an eye.
 		const uint choice = vm.flag(kTriedEye) ? vm.randomVariant(3) : 1;
 		if (choice)
 			vm.say(9, choice - 1);
@@ -277,7 +279,8 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedEye);
 		break;
 	}
-	case 310: case 311:
+	case 310: // Look at the nose.
+	case 311: // Climb to the nose.
 		if (!vm.flag(kSawNose)) {
 			vm.say(10);
 			vm.say(10, 1);
@@ -288,19 +291,19 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, vm.randomVariant(2));
 		}
 		break;
-	case 312:
+	case 312: // Look at the top of the head or the crown.
 		vm.say(12, vm.flag(kSawCrown) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawCrown);
 		break;
-	case 313:
+	case 313: // Climb to the top of the head or the crown.
 		vm.say(13, vm.flag(kTriedCrown) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedCrown);
 		break;
-	case 314:
+	case 314: // Look at an ear or ear-horn.
 		vm.say(14, vm.flag(kSawEar) ? vm.randomVariant(3) : 0);
 		vm.setFlag(kSawEar);
 		break;
-	case 315:
+	case 315: // Climb to an ear or ear-horn.
 		switch (vm.randomVariant(4)) {
 		case 0: vm.say(15); break;
 		case 1: vm.sayGlobal(25); break;
@@ -308,22 +311,23 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 		case 3: vm.say(13); break;
 		}
 		break;
-	case 316: case 321:
+	case 316: // Look at the left earring.
+	case 321: // Look at the right earring.
 		vm.say(16, (action == 316 ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 317:
+	case 317: // Swing on or climb to the left earring.
 		vm.say(17, 2 + vm.flag(kClimbEarring));
 		break;
-	case 322:
+	case 322: // Swing on or climb to the right earring.
 		vm.say(17, vm.randomVariant(2));
 		break;
-	case 318:
+	case 318: // Look at the motorized catwalk.
 		vm.say(18);
 		break;
-	case 319:
+	case 319: // Climb down to the catwalk.
 		vm.say(17, 3);
 		break;
-	case 320:
+	case 320: // Use the whip on the left earring.
 		if (!raised) {
 			vm.say(20);
 		} else if (!vm.has(kWalkieTalkie)) {
@@ -340,7 +344,7 @@ bool Scene7040::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(7130);
 		}
 		break;
-	case 323:
+	case 323: // Use the whip on the right earring.
 		vm.say(20);
 		break;
 	default:

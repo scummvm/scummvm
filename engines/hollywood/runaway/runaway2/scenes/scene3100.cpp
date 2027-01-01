@@ -57,21 +57,26 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 316, "PUT LITTLE DEMON ONTO THE BUCKING BRONCO"},
-	{kSteelCable, 3, 317, "TIE THE BUCKING BRONCO USING A STEEL CABLE"},
-	{kPhotoToken, 3, 318, nullptr},
-	{kRope, 3, 317, "TIE THE BUCKING BRONCO USING A ROPE"},
-	{kToolBox, 3, 320, nullptr},
-	{kButter, 3, 321, "SPREAD BUTTER ON BUCKING BRONCO"},
-	{kLittleDemon, 4, 315, "USE LITTLE DEMON WITH THE TRAP DOOR"},
-	{kToolBox, 4, 314, nullptr},
-	{kButter, 4, 313, "SPREAD BUTTER ONTO THE TRAP DOOR"},
-	{kLittleDemon, 5, 323, "GIVE LITTLE DEMON TO KNIFE"},
-	{kCoordinates, 5, 328, "GIVE PAPER WITH COORDINATES TO KNIFE"}
+	{kLittleDemon, 3, 316, "PUT LITTLE DEMON ONTO THE BUCKING BRONCO"}, // Put Little Demon on the bronco.
+	{kSteelCable, 3, 317, "TIE THE BUCKING BRONCO USING A STEEL CABLE"}, // Tie down the bronco with the steel cable.
+	{kPhotoToken, 3, 318, nullptr}, // Try the photo token on the bronco.
+	{kRope, 3, 317, "TIE THE BUCKING BRONCO USING A ROPE"}, // Tie down the bronco with the rope.
+	{kToolBox, 3, 320, nullptr}, // Repair the bucking bronco with the toolbox.
+	{kButter, 3, 321, "SPREAD BUTTER ON BUCKING BRONCO"}, // Grease the bronco with butter.
+	{kLittleDemon, 4, 315, "USE LITTLE DEMON WITH THE TRAP DOOR"}, // Send Little Demon through the trapdoor to help Joshua.
+	{kToolBox, 4, 314, nullptr}, // Use the toolbox on the trapdoor or give it to Joshua.
+	{kButter, 4, 313, "SPREAD BUTTER ONTO THE TRAP DOOR"}, // Grease the trapdoor or give Joshua the butter.
+	{kLittleDemon, 5, 323, "GIVE LITTLE DEMON TO KNIFE"}, // Give Knife Little Demon.
+	{kCoordinates, 5, 328, "GIVE PAPER WITH COORDINATES TO KNIFE"} // Give Knife the coordinates.
 };
 
 const Response kResponses[] = {
-	{301, 1}, {316, 16}, {317, 17}, {318, 18}, {323, 23}, {328, 28}
+	{301, 1}, // Look towards the beach.
+	{316, 16}, // Put Little Demon on the bronco.
+	{317, 17}, // Tie down the bronco with the cable or rope.
+	{318, 18}, // Try the photo token on the bronco.
+	{323, 23}, // Give Knife Little Demon.
+	{328, 28} // Give Knife the coordinates.
 };
 
 void inspectTrapDoor(RunawayEngine &vm) {
@@ -429,30 +434,41 @@ const char *Scene3100::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 302: case 303:
+	case 302: // Go to the middle of the beach.
+	case 303: // Return to the beach.
 		if (action == 302)
 			vm.approach(0, 1175, 5);
 		else
 			vm.approach(1023, 1160, 3);
 		vm.goTo(action == 302 ? 3154 : 3155);
 		break;
-	case 304:
+	case 304: // Look at the bucking bronco.
 		vm.say(4, vm.flag(kSawBronco) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBronco);
 		break;
-	case 305:
+	case 305: // Ride the bucking bronco.
 		vm.say(5, vm.flag(kBroncoFixed) ? 3 : vm.flag(kAskedBronco) ? 1 + vm.randomVariant(2) : 0);
 		break;
-	case 306: vm.say(6, (vm.flag(kJoshuaHelping) ? 2 : 0) + vm.randomVariant(2)); break;
-	case 307: inspectTrapDoor(vm); break;
-	case 308: talkToJoshua(vm); break;
-	case 309: vm.say(9, vm.randomVariant(vm.restoredContentEnabled() ? 3 : 2)); break;
-	case 310: vm.say(10, vm.randomVariant(2)); break;
-	case 311:
+	case 306: // Look at the trapdoor or Joshua.
+		vm.say(6, (vm.flag(kJoshuaHelping) ? 2 : 0) + vm.randomVariant(2));
+		break;
+	case 307: // Go through the trapdoor.
+		inspectTrapDoor(vm);
+		break;
+	case 308: // Talk to Joshua at the trapdoor.
+		talkToJoshua(vm);
+		break;
+	case 309: // Look at Knife.
+		vm.say(9, vm.randomVariant(vm.restoredContentEnabled() ? 3 : 2));
+		break;
+	case 310: // Talk to Knife.
+		vm.say(10, vm.randomVariant(2));
+		break;
+	case 311: // Look at the butter.
 		vm.say(11);
 		vm.setFlag(kSawButter);
 		break;
-	case 312:
+	case 312: // Take the butter.
 		if (!vm.flag(kSawButter))
 			vm.say(11);
 		if (vm.flag(kJoshuaHelping)) {
@@ -464,7 +480,7 @@ bool Scene3100::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kDroppedButter, 0);
 		vm.receive(kButter, 12, 3);
 		break;
-	case 313:
+	case 313: // Grease the trapdoor or give Joshua the butter.
 		if (!vm.flag(kJoshuaHelping)) {
 			vm.sayGlobal(32, 1);
 		} else if (vm.flag(kGaveButter)) {
@@ -485,7 +501,7 @@ bool Scene3100::performAction(RunawayEngine &vm, uint action) const {
 			vm.changeFlag(kDroppedButter);
 		}
 		break;
-	case 314:
+	case 314: // Use the toolbox on the trapdoor or give it to Joshua.
 		if (!vm.flag(kJoshuaHelping)) {
 			useTools(vm);
 			break;
@@ -502,9 +518,13 @@ bool Scene3100::performAction(RunawayEngine &vm, uint action) const {
 		vm.queueTake(kToolBox);
 		vm.changeFlag(kGaveTools);
 		break;
-	case 315: vm.say(15); break;
-	case 320: useTools(vm); break;
-	case 321:
+	case 315: // Send Little Demon through the trapdoor to help Joshua.
+		vm.say(15);
+		break;
+	case 320: // Repair the bucking bronco with the toolbox.
+		useTools(vm);
+		break;
+	case 321: // Grease the bronco with butter.
 		vm.say(21);
 		vm.say(21, 1);
 		break;

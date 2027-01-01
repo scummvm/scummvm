@@ -53,7 +53,8 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6250, 7, 3, 310}, {6250, 7, 5, 310}
+	{6250, 7, 3, 310}, // Listen to the safe with the stethoscope.
+	{6250, 7, 5, 310} // Listen at the combination dial with the stethoscope.
 };
 
 } // End of anonymous namespace

@@ -55,10 +55,10 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5170, 10, 3, 319, false},
-	{5170, 11, 3, 319, false},
-	{5170, 21, 4, 320, true},
-	{5170, 26, 5, 15, false},
+	{5170, 10, 3, 319, false}, // Return the lipstick to the shelf.
+	{5170, 11, 3, 319, false}, // Return the pile of lipstick to the shelf.
+	{5170, 21, 4, 320, true}, // Fit the footrest to the axle as a crank.
+	{5170, 26, 5, 15, false}, // Put the refrigerator key back in the pocket.
 };
 
 } // End of anonymous namespace
@@ -278,7 +278,7 @@ RunawayRoomScene::ActionResult Scene5170::dispatchCustomSceneAction(uint16 actio
 		walkTo(Common::Point(339, 512), 5, false, true);
 		deferDesertAction(1309);
 		break;
-	case 1309:
+	case 1309: // Describe the pocket after walking over to it.
 		say(8);
 		break;
 	case 310: // Search the pocket for the refrigerator key.
@@ -289,7 +289,7 @@ RunawayRoomScene::ActionResult Scene5170::dispatchCustomSceneAction(uint16 actio
 			deferDesertAction(1310);
 		}
 		break;
-	case 1310:
+	case 1310: // Take the refrigerator key from the pocket.
 		_desert.keyTaken = 1;
 		if (_desert.fridgeSeen) {
 			pickUp(26, 9, 0xff, false, 1);

@@ -143,7 +143,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		reviewDesertPlan(0);
 		deferDesertAction(501);
 		break;
-	case 501:
+	case 501: // Comment on the plan after the bus introduction.
 		say(0, 1);
 		break;
 	case 480: { // Gather everyone after all three rescue preparations are complete.

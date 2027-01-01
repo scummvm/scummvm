@@ -60,29 +60,34 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kMetalDetector, 3, 321, nullptr},
-	{kTurtleShell, 3, 327, "PUT # ON @"},
-	{kLittleDemon, 4, 330, "GIVE # TO @"},
-	{kPignonPhoto, 4, 325, "SHOW # TO @"},
-	{kBeerBottle, 4, 326, "GIVE # TO @"},
-	{kSouvenir, 4, 334, "SHOW # TO @"},
-	{kCoordinates, 4, 331, "GIVE # TO @"},
-	{kDoctoredPhoto, 4, 325, "SHOW # TO @"},
-	{kPignonPhoto, 5, 325, "SHOW # TO @"},
-	{kAolani, 5, 333, "GIVE # TO @"},
-	{kBeerBottle, 5, 326, "GIVE # TO @"},
-	{kSouvenir, 5, 334, "SHOW # TO @"},
-	{kBogusLeg, 5, 322, "GIVE # TO @"},
-	{kCoordinates, 5, 324, "GIVE # TO @"},
-	{kGPS, 5, 323, "GIVE # TO @"},
-	{kDoctoredPhoto, 5, 325, "SHOW # TO @"},
-	{kMetalDetector, 8, 332, "THROW # AT SHARK TEETH"},
-	{kSteelCable, 8, 332, "THROW # AT SHARK TEETH"},
-	{kToolBox, 8, 332, "THROW # AT SHARK TEETH"}
+	{kMetalDetector, 3, 321, nullptr}, // Search the sand turtle with the metal detector.
+	{kTurtleShell, 3, 327, "PUT # ON @"}, // Put the turtle shell on the sand turtle.
+	{kLittleDemon, 4, 330, "GIVE # TO @"}, // Give Knife Little Demon.
+	{kPignonPhoto, 4, 325, "SHOW # TO @"}, // Show Knife the photo of Pignon.
+	{kBeerBottle, 4, 326, "GIVE # TO @"}, // Give Knife the beer bottle.
+	{kSouvenir, 4, 334, "SHOW # TO @"}, // Show Knife the souvenir photo.
+	{kCoordinates, 4, 331, "GIVE # TO @"}, // Give Knife the coordinates.
+	{kDoctoredPhoto, 4, 325, "SHOW # TO @"}, // Show Knife the doctored photo.
+	{kPignonPhoto, 5, 325, "SHOW # TO @"}, // Show Kai the photo of Pignon.
+	{kAolani, 5, 333, "GIVE # TO @"}, // Give Kai Aolani.
+	{kBeerBottle, 5, 326, "GIVE # TO @"}, // Give Kai the beer bottle.
+	{kSouvenir, 5, 334, "SHOW # TO @"}, // Show Kai the souvenir photo.
+	{kBogusLeg, 5, 322, "GIVE # TO @"}, // Give Kai the bogus leg.
+	{kCoordinates, 5, 324, "GIVE # TO @"}, // Give Kai the coordinates.
+	{kGPS, 5, 323, "GIVE # TO @"}, // Give Kai the GPS.
+	{kDoctoredPhoto, 5, 325, "SHOW # TO @"}, // Show Kai the doctored photo.
+	{kMetalDetector, 8, 332, "THROW # AT SHARK TEETH"}, // Throw the metal detector at the shark teeth.
+	{kSteelCable, 8, 332, "THROW # AT SHARK TEETH"}, // Throw the steel cable at the shark teeth.
+	{kToolBox, 8, 332, "THROW # AT SHARK TEETH"} // Throw the toolbox at the shark teeth.
 };
 
 const Response kResponses[] = {
-	{324, 24}, {326, 26}, {327, 27}, {330, 28}, {331, 29}, {334, 25}
+	{324, 24}, // Give Kai the coordinates.
+	{326, 26}, // Offer Knife or Kai the beer bottle.
+	{327, 27}, // Put the turtle shell on the sand turtle.
+	{330, 28}, // Give Knife Little Demon.
+	{331, 29}, // Give Knife the coordinates.
+	{334, 25} // Show Knife or Kai the souvenir photo.
 };
 
 } // End of anonymous namespace
@@ -289,7 +294,7 @@ const char *Scene3050::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the shack.
 		// The original can mention Little Demon's new home before the GPS exchange.
 		if (!vm.flag(kVisitedKoala))
 			vm.say(1, vm.randomVariant(2));
@@ -298,7 +303,7 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(1);
 		break;
-	case 302:
+	case 302: // Enter the shack.
 		if (!vm.flag(kKnifeRiding))
 			vm.say(2, vm.randomVariant(2));
 		else if (vm.has(kGPS))
@@ -311,12 +316,14 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(3210);
 		}
 		break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304:
+	case 303: // Look at the path.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Leave the cove.
 		vm.approach(413, 328, 0);
 		vm.goTo(3160);
 		break;
-	case 305:
+	case 305: // Look at the sand turtle.
 		if (!vm.flag(kVisitedKoala))
 			vm.say(5, vm.randomVariant(2));
 		else if (!vm.flag(kSawSandTurtle)) {
@@ -325,24 +332,30 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		} else
 			vm.say(5, vm.randomVariant(3));
 		break;
-	case 306: vm.say(6, vm.randomVariant(2)); break;
-	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308:
+	case 306: // Destroy the sand turtle.
+		vm.say(6, vm.randomVariant(2));
+		break;
+	case 307: // Look at Knife.
+		vm.say(7, vm.randomVariant(2));
+		break;
+	case 308: // Talk to Knife.
 		vm.say(80, vm.flag(kMetKnife) ? 10 : 0);
 		vm.goTo(3060);
 		break;
-	case 309: vm.say(9, vm.randomVariant(2)); break;
-	case 310:
+	case 309: // Look at Kai.
+		vm.say(9, vm.randomVariant(2));
+		break;
+	case 310: // Talk to Kai.
 		if (!vm.flag(kMetKai))
 			vm.say(10);
 		vm.approach(1044, 432, 7);
 		vm.goTo(3067);
 		break;
-	case 311:
+	case 311: // Look towards the dock.
 		vm.say(11, vm.flag(kSawMotorboat) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawMotorboat);
 		break;
-	case 312:
+	case 312: // Go to the dock.
 		if (!vm.flag(kVisitedBoat)) {
 			if (!vm.flag(kSawMotorboat)) {
 				vm.say(11);
@@ -353,7 +366,7 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(0, 394, 0xff);
 		vm.goTo(3130);
 		break;
-	case 313:
+	case 313: // Inspect the bottle of talcum powder.
 		if (!vm.flag(kSawPlasticBottle)) {
 			vm.approach(679, 423, 0);
 			vm.moveHead(RunawayHeadMovement::kDown, 2);
@@ -361,7 +374,7 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.say(13);
 		break;
-	case 314:
+	case 314: // Take the talcum powder.
 		if (!vm.flag(kSawPlasticBottle)) {
 			vm.moveHead(RunawayHeadMovement::kDown, 2);
 			vm.say(13);
@@ -372,10 +385,16 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookTalc);
 		vm.receive(kTalc, 14, 0);
 		break;
-	case 315: vm.say(15, vm.randomVariant(3)); break;
-	case 316: vm.say(16, vm.randomVariant(2)); break;
-	case 317: vm.say(17, vm.randomVariant(2)); break;
-	case 318:
+	case 315: // Look at the shark teeth.
+		vm.say(15, vm.randomVariant(3));
+		break;
+	case 316: // Take the shark teeth.
+		vm.say(16, vm.randomVariant(2));
+		break;
+	case 317: // Look at the hammock.
+		vm.say(17, vm.randomVariant(2));
+		break;
+	case 318: // Lie down in the hammock.
 		if (!vm.flag(kTriedHammock)) {
 			vm.say(18);
 			vm.setFlag(kTriedHammock);
@@ -384,7 +403,7 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.sayGlobal(4);
 		break;
-	case 319:
+	case 319: // Look at the piece of rope.
 		if (!vm.flag(kSawRope)) {
 			vm.approach(570, 396, 0);
 			vm.moveHead(RunawayHeadMovement::kDown, 2);
@@ -392,14 +411,14 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.say(19);
 		break;
-	case 320:
+	case 320: // Take the rope.
 		vm.say(20);
 		vm.approach(570, 396, 0);
 		vm.reach(4, 0);
 		vm.changeFlag(kTookRope);
 		vm.receive(kRope, 20, 1);
 		break;
-	case 321:
+	case 321: // Search the sand turtle with the metal detector.
 		if (!vm.flag(kHeardAboutLeg)) {
 			if (vm.restoredContentEnabled() && vm.randomVariant(2))
 				vm.say(21);
@@ -428,7 +447,7 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 		vm.receive(kBogusLeg, 21, 5);
 		vm.setPosition(584, 580, 4);
 		break;
-	case 322:
+	case 322: // Give Kai the bogus leg.
 		if (!vm.flag(kAskedHut)) {
 			vm.say(22, vm.flag(kTriedLeg) ? vm.randomVariant(2) : 0);
 			vm.setFlag(kTriedLeg);
@@ -440,10 +459,16 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(3066);
 		}
 		break;
-	case 323: vm.say(23, vm.flag(kVisitedGraves)); break;
-	case 325: vm.sayGlobal(10); break;
-	case 328: vm.say(31, vm.randomVariant(2)); break;
-	case 329: {
+	case 323: // Give Kai the GPS.
+		vm.say(23, vm.flag(kVisitedGraves));
+		break;
+	case 325: // Show Knife or Kai the photo of Pignon.
+		vm.sayGlobal(10);
+		break;
+	case 328: // Look at the surfboard.
+		vm.say(31, vm.randomVariant(2));
+		break;
+	case 329: { // Take the surfboard.
 		const uint roll = vm.randomVariant(100);
 		if (roll < 66)
 			vm.say(32, roll < 33 ? 0 : 1);
@@ -451,8 +476,10 @@ bool Scene3050::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(32, vm.randomVariant(2));
 		break;
 	}
-	case 332: vm.sayGlobal(1); break;
-	case 333:
+	case 332: // Throw a heavy item at the shark teeth.
+		vm.sayGlobal(1);
+		break;
+	case 333: // Give Kai Aolani.
 		if (!vm.flag(kAskedAboutGrandpa)) {
 			vm.sayGlobal(10);
 		} else if (vm.flag(kAskedHut)) {

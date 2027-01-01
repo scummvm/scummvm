@@ -50,15 +50,16 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 4, 317, nullptr},
-	{kSteelCable, 4, 313, "HOOK # TO THE @"},
-	{kRope, 4, 314, "TIE # TO THE @"},
-	{kToolBox, 4, 315, nullptr},
-	{0, 1, 318, "THROW # AT THE CONTAINER"}
+	{kLittleDemon, 4, 317, nullptr}, // Put Little Demon to work on the board.
+	{kSteelCable, 4, 313, "HOOK # TO THE @"}, // Hook the steel cable to the board.
+	{kRope, 4, 314, "TIE # TO THE @"}, // Tie the rope to the board.
+	{kToolBox, 4, 315, nullptr}, // Use the toolbox on the board.
+	{0, 1, 318, "THROW # AT THE CONTAINER"} // Throw an item at the container.
 };
 
 const Response kResponses[] = {
-	{309, 9}, {315, 15}
+	{309, 9}, // Look at the steel cable.
+	{315, 15} // Use the toolbox on the board.
 };
 
 void searchContainer(RunawayEngine &vm) {
@@ -240,21 +241,33 @@ const char *Scene3140::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3140::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302: searchContainer(vm); break;
-	case 303:
+	case 301: // Look at the container.
+		vm.say(1, vm.randomVariant(2));
+		break;
+	case 302: // Open the container.
+		searchContainer(vm);
+		break;
+	case 303: // Look at the basement doors.
 		vm.say(3, vm.flag(kBasementOpen) ? 2 : vm.flag(kSawDoors));
 		vm.setFlag(kSawDoors);
 		break;
-	case 304: openBasement(vm); break;
-	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306:
+	case 304: // Open or close the basement doors.
+		openBasement(vm);
+		break;
+	case 305: // Look towards the beach.
+		vm.say(5, vm.randomVariant(2));
+		break;
+	case 306: // Return to the beach.
 		vm.approach(190, 699, 5);
 		vm.goTo(3156);
 		break;
-	case 307: vm.say(7, vm.flag(kBrokeBoard) ? 1 + vm.randomVariant(2) : 0); break;
-	case 308: vm.say(8, vm.flag(kBrokeBoard)); break;
-	case 310:
+	case 307: // Inspect the board.
+		vm.say(7, vm.flag(kBrokeBoard) ? 1 + vm.randomVariant(2) : 0);
+		break;
+	case 308: // Break the board.
+		vm.say(8, vm.flag(kBrokeBoard));
+		break;
+	case 310: // Pull the steel cable.
 		if (!vm.flag(kPulledCable))
 			vm.say(10);
 		vm.approach(514, 506, 1);
@@ -265,13 +278,15 @@ bool Scene3140::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(10, vm.flag(kPulledCable) ? 5 : 3);
 		vm.setFlag(kPulledCable);
 		break;
-	case 311: vm.say(11, vm.flag(kLampOn)); break;
-	case 312:
+	case 311: // Look inside the basement.
+		vm.say(11, vm.flag(kLampOn));
+		break;
+	case 312: // Enter the basement.
 		vm.say(12, 1);
 		vm.animate(17, 0, 31);
 		vm.goTo(3121);
 		break;
-	case 313:
+	case 313: // Hook the steel cable to the board.
 		if (vm.flag(kBrokeBoard)) {
 			vm.sayGlobal(2);
 		} else {
@@ -282,14 +297,18 @@ bool Scene3140::performAction(RunawayEngine &vm, uint action) const {
 			vm.changeFlag(kCableOnBoard);
 		}
 		break;
-	case 314:
+	case 314: // Tie the rope to the board.
 		if (vm.flag(kBrokeBoard))
 			vm.sayGlobal(2);
 		else
 			vm.say(14, vm.flag(kCableOnBoard));
 		break;
-	case 317: vm.sayGlobal(150, vm.randomVariant(2)); break;
-	case 318: vm.sayGlobal(17); break;
+	case 317: // Put Little Demon to work on the board.
+		vm.sayGlobal(150, vm.randomVariant(2));
+		break;
+	case 318: // Throw an item at the container.
+		vm.sayGlobal(17);
+		break;
 	default: return false;
 	}
 	return true;

@@ -67,25 +67,31 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kSalmon, 15, 338, "COOK # IN THE @"},
-	{kStick, 15, 337, nullptr},
-	{kChopsticks, 15, 337, nullptr},
-	{kBambooMat, 15, 337, nullptr},
-	{kOilCan, 15, 337, nullptr},
-	{kFirewood, 5, 200, nullptr},
-	{kFirewood, 10, 335, nullptr},
-	{kFirewood, 15, 337, nullptr},
-	{kBottle, 3, 339, nullptr},
-	{kBottle, 8, 340, "LEAVE THE BOTTLE WHERE IT IS"},
-	{kClaw, 13, 336, nullptr},
-	{kStick, 13, 336, nullptr},
-	{kChainsaw, 13, 336, nullptr},
-	{kChopsticks, 13, 336, nullptr},
-	{kKnife, 13, 336, nullptr},
+	{kSalmon, 15, 338, "COOK # IN THE @"}, // Cook the salmon on the heater.
+	{kStick, 15, 337, nullptr}, // Fuel the heater with the hockey stick.
+	{kChopsticks, 15, 337, nullptr}, // Fuel the heater with the chopsticks.
+	{kBambooMat, 15, 337, nullptr}, // Fuel the heater with the bamboo mat.
+	{kOilCan, 15, 337, nullptr}, // Pour oil into the heater.
+	{kFirewood, 5, 200, nullptr}, // Put the firewood back.
+	{kFirewood, 10, 335, nullptr}, // Use the firewood on the boots.
+	{kFirewood, 15, 337, nullptr}, // Put firewood in the heater.
+	{kBottle, 3, 339, nullptr}, // Use the bottle on the guitar.
+	{kBottle, 8, 340, "LEAVE THE BOTTLE WHERE IT IS"}, // Put the bottle back with the others.
+	{kClaw, 13, 336, nullptr}, // Open the trunk with the bear claw.
+	{kStick, 13, 336, nullptr}, // Open the trunk with the hockey stick.
+	{kChainsaw, 13, 336, nullptr}, // Open the trunk with the chainsaw.
+	{kChopsticks, 13, 336, nullptr}, // Open the trunk with the chopsticks.
+	{kKnife, 13, 336, nullptr}, // Open the trunk with the knife.
 };
 
 const Response kResponses[] = {
-	{325, 25}, {329, 29}, {331, 31}, {333, 33}, {334, 34}, {337, 37}, {338, 38},
+	{325, 25}, // Look at the trunk.
+	{329, 29}, // Look at the heater.
+	{331, 31}, // Look at the cooking utensils.
+	{333, 33}, // Look at the firewood shovel.
+	{334, 34}, // Take the shovel.
+	{337, 37}, // Try to fuel the heater.
+	{338, 38}, // Cook the salmon on the heater.
 };
 
 void playGuitarTune(RunawayEngine &vm, uint sound) {
@@ -369,25 +375,25 @@ const char *Scene2050::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look down the ladder.
 		vm.say(1, vm.randomVariant(3));
 		break;
-	case 302:
+	case 302: // Climb down the ladder.
 		vm.approach(360, 563, 3);
 		vm.animate(10, 0, 31);
 		vm.goTo(2042);
 		break;
-	case 303:
+	case 303: // Look at the roof door.
 		vm.say(3, vm.flag(kVisitedRoof));
 		break;
-	case 304:
+	case 304: // Open the door or step outside.
 		if (!vm.flag(kVisitedRoof))
 			vm.say(4);
 		vm.approach(648, 469, 1);
 		vm.animate(12, 0, 28);
 		vm.goTo(2049);
 		break;
-	case 305:
+	case 305: // Look at the guitar.
 		if (!vm.flag(kSawGuitar)) {
 			vm.say(5);
 			vm.approach(594, 452, 7);
@@ -395,20 +401,21 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.say(5, vm.flag(kPlayedGuitar) ? 2 + vm.randomVariant(2) : 1);
 		break;
-	case 306: case 339:
+	case 306: // Play or tune the guitar.
+	case 339: // Use the bottle on the guitar.
 		playGuitar(vm, action == 339);
 		break;
-	case 307:
+	case 307: // Read the sign on the door.
 		vm.say(7, vm.flag(kReadTowerSign));
 		vm.setFlag(kReadTowerSign);
 		break;
-	case 308:
+	case 308: // Take the sign.
 		vm.say(8, vm.flag(kAskedSushiRecipe));
 		vm.approach(648, 469, 1);
 		vm.reach(5, 2);
 		vm.receive(kBambooMat, 8, 2);
 		break;
-	case 309:
+	case 309: // Look at the firewood.
 		if (!vm.flag(kSawCabinWood)) {
 			vm.approach(465, 464, 0);
 			vm.moveHead(RunawayHeadMovement::kDown, 1);
@@ -416,7 +423,7 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.say(9);
 		break;
-	case 310:
+	case 310: // Take some firewood.
 		if (vm.has(kFirewood)) {
 			vm.say(10, 1);
 		} else {
@@ -426,21 +433,21 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kFirewood, 10, 3);
 		}
 		break;
-	case 311:
+	case 311: // Look at the hockey stick.
 		vm.say(11, vm.flag(kAskedStick) ? 2 : vm.flag(kSawStick));
 		vm.setFlag(kSawStick);
 		break;
-	case 312:
+	case 312: // Take the hockey stick.
 		vm.say(12);
 		vm.reach(5, 0);
 		vm.changeFlag(kTookStick);
 		vm.receive(kStick, 12, 1);
 		break;
-	case 313:
+	case 313: // Look at the chainsaw.
 		vm.say(13, vm.flag(kLookedAtSaw));
 		vm.setFlag(kLookedAtSaw);
 		break;
-	case 314:
+	case 314: // Take the chainsaw.
 		vm.say(14);
 		vm.say(14, 1);
 		vm.approach(385, 471, 7);
@@ -455,7 +462,8 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(14, 4);
 		vm.hideItem();
 		break;
-	case 315: case 316:
+	case 315: // Look at the bottles.
+	case 316: // Take a bottle.
 		if (action == 316 && vm.flag(kTookBottle)) {
 			vm.say(16, 3);
 			break;
@@ -479,18 +487,21 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kBottle, 16, 2, 3);
 		}
 		break;
-	case 319:
+	case 319: // Look at the boots.
 		vm.say(19, vm.flag(kSawBoots) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBoots);
 		break;
-	case 320:
+	case 320: // Take the boots.
 		vm.say(20, vm.flag(kTriedBoots));
 		vm.setFlag(kTriedBoots);
 		break;
-	case 321: case 322: case 336:
+	case 321: // Look at the bed.
+	case 322: // Use the bed.
+	case 336: // Try to force the trunk open.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 323: case 324:
+	case 323: // Read the book.
+	case 324: // Take the book.
 		if (!vm.flag(kReadBook)) {
 			if (vm.position() != kHotspots[12].approach) {
 				vm.say(23);
@@ -509,7 +520,7 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedBook);
 		}
 		break;
-	case 326:
+	case 326: // Open the trunk.
 		if (!vm.flag(kCheckedTrunk)) {
 			// The original checks the book's position for both inspections.
 			if (vm.position() != kHotspots[12].approach) {
@@ -523,15 +534,15 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(26, 2);
 		}
 		break;
-	case 327:
+	case 327: // Look at the kettle.
 		vm.say(27, vm.flag(kSawKettle));
 		vm.setFlag(kSawKettle);
 		break;
-	case 328:
+	case 328: // Take the kettle.
 		vm.say(28, vm.flag(kTriedKettle) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedKettle);
 		break;
-	case 330:
+	case 330: // Warm Brian's hands at the heater.
 		if (vm.flag(kTriedHeater) < 2) {
 			vm.say(30, vm.flag(kTriedHeater));
 			vm.setFlag(kTriedHeater, vm.flag(kTriedHeater) + 1);
@@ -539,10 +550,10 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(30, vm.randomVariant(2));
 		}
 		break;
-	case 332:
+	case 332: // Take the cooking utensils.
 		vm.say(32, !vm.flag(kAskedSushiRecipe) ? 1 : vm.flag(kAteSushi) ? 3 : 2);
 		break;
-	case 335:
+	case 335: // Use the firewood on the boots.
 		if (vm.flag(kAskedSushiRecipe)) {
 			vm.say(35, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 3 : 2);
 		} else {
@@ -550,7 +561,7 @@ bool Scene2050::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedWoodOnBoots);
 		}
 		break;
-	case 340:
+	case 340: // Put the bottle back with the others.
 		vm.say(40, vm.flag(kSwitchedBottles) ? 1 + vm.randomVariant(2) : 0);
 		break;
 	default:

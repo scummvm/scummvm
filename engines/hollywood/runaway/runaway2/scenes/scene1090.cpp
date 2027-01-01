@@ -54,13 +54,13 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLicense, 2, 1, "THROW # AT THE OTHER @"},
-	{kMonkey, 4, 69, nullptr},
-	{kSlingshot, 2, 310, "USE THE # TO SHOOT AT THE OTHER @"},
-	{kSpray, 3, 312, nullptr},
-	{kSnowshoes, 3, 313, "CROSS THE @ WITH THE # ON"},
-	{kBinoculars, 2, 314, "LOOK AT @ WITH THE #"},
-	{0, 2, 311, "THROW # AT THE OTHER @"}
+	{kLicense, 2, 1, "THROW # AT THE OTHER @"}, // Throw Otto's license across the bridge.
+	{kMonkey, 4, 69, nullptr}, // Use the monkey on the jungle path.
+	{kSlingshot, 2, 310, "USE THE # TO SHOOT AT THE OTHER @"}, // Shoot at the far end of the bridge with the slingshot.
+	{kSpray, 3, 312, nullptr}, // Spray the bridge with anti-slip spray.
+	{kSnowshoes, 3, 313, "CROSS THE @ WITH THE # ON"}, // Cross the bridge in snowshoes.
+	{kBinoculars, 2, 314, "LOOK AT @ WITH THE #"}, // Look across the bridge with the binoculars.
+	{0, 2, 311, "THROW # AT THE OTHER @"} // Throw an item across the bridge.
 };
 
 void readSign(RunawayEngine &vm) {
@@ -157,16 +157,16 @@ void Scene1090::adjustApproach(const RunawayEngine &, byte id, uint action, Hots
 
 bool Scene1090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Read the sign.
 		readSign(vm);
 		break;
-	case 302:
+	case 302: // Remove the sign.
 		vm.say(2, vm.flag(kReadSign) ? vm.randomVariant(2) : 2);
 		break;
-	case 303:
+	case 303: // Look at the far end of the bridge.
 		vm.say(3, vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Cross the bridge.
 		if (vm.flag(kReadSign)) {
 			vm.say(4, 1 + vm.randomVariant(2));
 		} else {
@@ -175,25 +175,25 @@ bool Scene1090::performAction(RunawayEngine &vm, uint action) const {
 			readSign(vm);
 		}
 		break;
-	case 305:
+	case 305: // Look at the bridge.
 		vm.say(5, vm.randomVariant(2));
 		break;
-	case 306:
+	case 306: // Look back at the jungle.
 		vm.say(6);
 		break;
-	case 307:
+	case 307: // Return to the jungle.
 		vm.goTo(1112);
 		break;
-	case 308:
-	case 309:
+	case 308: // Look down into the gorge.
+	case 309: // Climb down into the gorge.
 		lookIntoGorge(vm, action == 308 ? 7 : 8, vm.randomVariant(2));
 		break;
-	case 310:
-	case 311:
-	case 312:
+	case 310: // Shoot at the far end of the bridge with the slingshot.
+	case 311: // Throw an item across the bridge.
+	case 312: // Spray the bridge with anti-slip spray.
 		vm.say(action - 301);
 		break;
-	case 313:
+	case 313: // Cross the bridge in snowshoes.
 		vm.say(12, vm.flag(kReadBeforeShoes) ? 6 : 7);
 		vm.delay(200);
 		vm.say(12);
@@ -215,7 +215,7 @@ bool Scene1090::performAction(RunawayEngine &vm, uint action) const {
 		vm.movie(8);
 		vm.goTo(9030);
 		break;
-	case 314:
+	case 314: // Look across the bridge with the binoculars.
 		vm.say(13);
 		vm.approach(906, 390, 1);
 		vm.animate(21, 0, 25);

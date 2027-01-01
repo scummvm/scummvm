@@ -55,7 +55,8 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{8370, 19, 4, 323}, {8370, 21, 4, 324, false}
+	{8370, 19, 4, 323}, // Heat the scalpel in the fireplace.
+	{8370, 21, 4, 324, false} // Use the poker on the fire.
 };
 
 const byte kSushiFrames[] = {

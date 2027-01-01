@@ -54,10 +54,10 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kSunglasses, 4, 322, "PUT SUNGLASSES ON @"},
-	{kDuctTape, 4, 320, "TIE @ WITH #"},
-	{kWhip, 4, 321, "SPANK @"},
-	{kStenchazol, 2, 323, nullptr},
+	{kSunglasses, 4, 322, "PUT SUNGLASSES ON @"}, // Put the sunglasses on the statue.
+	{kDuctTape, 4, 320, "TIE @ WITH #"}, // Tie up the statue with duct tape.
+	{kWhip, 4, 321, "SPANK @"}, // Whip the statue.
+	{kStenchazol, 2, 323, nullptr}, // Use Stenchazol at the back exit to distract the soldiers.
 };
 
 void backExit(RunawayEngine &vm) {
@@ -276,30 +276,33 @@ const char *Scene7050::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene7050::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 305: case 321: case 322:
+	case 301: // Look into the room.
+	case 305: // Look at the stairs.
+	case 321: // Whip the statue.
+	case 322: // Put the sunglasses on the statue.
 		vm.say(action - 300);
 		break;
-	case 302:
+	case 302: // Enter the room.
 		vm.goTo(7021);
 		break;
-	case 303:
+	case 303: // Look at the back exit.
 		vm.say(3, !vm.flag(kMetSoldiers) ? 0 : vm.flag(kVisitedColiseum) ? 1 + vm.randomVariant(2) : 1);
 		break;
-	case 304:
+	case 304: // Take the back exit.
 		backExit(vm);
 		break;
-	case 306:
+	case 306: // Go outside.
 		if (!vm.flag(kMetOConnor)) {
 			vm.say(6);
 			vm.approach(811, 351, 0xff, false);
 		}
 		vm.goTo(7031);
 		break;
-	case 307:
+	case 307: // Look at the statue of the poultry god.
 		vm.say(7, vm.flag(kSawGod) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawGod);
 		break;
-	case 308:
+	case 308: // Move the statue or worship the poultry god.
 		if (!vm.flag(kSawGod)) {
 			vm.approach(622, 500, 7);
 			vm.say(8);
@@ -323,7 +326,7 @@ bool Scene7050::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedGod, 0);
 		}
 		break;
-	case 310: {
+	case 310: { // Touch the symbol.
 		const uint choice = vm.randomVariant(100);
 		if (choice < 66)
 			vm.say(10, choice < 33 ? 0 : 1);
@@ -331,10 +334,11 @@ bool Scene7050::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(6, vm.randomVariant(2));
 		break;
 	}
-	case 309: case 311:
+	case 309: // Look at the symbol.
+	case 311: // Look at the group of symbols.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 312: {
+	case 312: { // Touch the symbols or call the elevator.
 		const uint variant = vm.templeActions().symbols;
 		vm.say(12, variant);
 		if (variant == 2) {
@@ -345,12 +349,12 @@ bool Scene7050::performAction(RunawayEngine &vm, uint action) const {
 		vm.templeActions().symbols = vm.randomVariant(3);
 		break;
 	}
-	case 320:
+	case 320: // Tie up the statue with duct tape.
 		vm.say(20);
 		vm.approach(vm.position().x, vm.position().y, 4);
 		vm.say(20, 1);
 		break;
-	case 323:
+	case 323: // Use Stenchazol at the back exit to distract the soldiers.
 		distractSoldiers(vm);
 		break;
 	default:

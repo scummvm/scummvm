@@ -71,35 +71,48 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 3, 325, "GIVE # TO @ AS A GIFT"},
-	{kMetalDetector, 3, 326, nullptr},
-	{kChalkboard, 3, 324, "RETURN # TO @"},
-	{kPignonPhoto, 3, 328, "GIVE # TO @"},
-	{kAolani, 3, 329, "GIVE # TO @"},
-	{kBeerBottle, 3, 330, "RETURN # TO @"},
-	{kSouvenir, 3, 345, "GIVE # TO @"},
-	{kToolBox, 3, 327, "GIVE # TO @"},
-	{kCoordinates, 3, 331, "GIVE # TO @"},
-	{kGPS, 3, 1, "GIVE # TO @"},
-	{kDoctoredPhoto, 3, 1, "GIVE # TO @"},
-	{kBeerBottle, 4, 335, "GIVE BEER TO @"},
-	{kLittleDemon, 5, 339, "RELEASE # AMONG THE @"},
-	{kAolani, 5, 340, nullptr},
-	{kCigarHolder, 6, 341, "THROW THE # AT THE @ AGAIN"},
-	{kLittleDemon, 7, 342, "LIFT # ONTO THE BACK OF THE @"},
-	{kSteelCable, 7, 343, "TIE # TO @"},
-	{kAolani, 7, 344, "PRICK # WITH THE @'S BEAK"},
-	{kRope, 7, 343, "TIE # TO @"},
-	{kLittleDemon, 9, 336, "PLACE # ON @"},
-	{kAolani, 9, 337, "PLACE # ON ITS PERCH"},
-	{kCigarHolder, 9, 338, nullptr},
-	{0, 3, 332, "GIVE # TO @"}
+	{kLittleDemon, 3, 325, "GIVE # TO @ AS A GIFT"}, // Give Lokelani Little Demon.
+	{kMetalDetector, 3, 326, nullptr}, // Use the metal detector on Lokelani.
+	{kChalkboard, 3, 324, "RETURN # TO @"}, // Return the chalkboard to Lokelani.
+	{kPignonPhoto, 3, 328, "GIVE # TO @"}, // Show Lokelani the photo of Pignon.
+	{kAolani, 3, 329, "GIVE # TO @"}, // Give Aolani to Lokelani.
+	{kBeerBottle, 3, 330, "RETURN # TO @"}, // Return the beer bottle to Lokelani.
+	{kSouvenir, 3, 345, "GIVE # TO @"}, // Give Lokelani the souvenir photo.
+	{kToolBox, 3, 327, "GIVE # TO @"}, // Give Lokelani the toolbox.
+	{kCoordinates, 3, 331, "GIVE # TO @"}, // Give Lokelani the coordinates.
+	{kGPS, 3, 1, "GIVE # TO @"}, // Give Lokelani the GPS.
+	{kDoctoredPhoto, 3, 1, "GIVE # TO @"}, // Show Lokelani the doctored photo.
+	{kBeerBottle, 4, 335, "GIVE BEER TO @"}, // Give Aolani beer.
+	{kLittleDemon, 5, 339, "RELEASE # AMONG THE @"}, // Release Little Demon among the bottles.
+	{kAolani, 5, 340, nullptr}, // Use Aolani on the bottles.
+	{kCigarHolder, 6, 341, "THROW THE # AT THE @ AGAIN"}, // Throw the cigar holder back into the ashtray.
+	{kLittleDemon, 7, 342, "LIFT # ONTO THE BACK OF THE @"}, // Put Little Demon on the swordfish.
+	{kSteelCable, 7, 343, "TIE # TO @"}, // Tie the steel cable to the swordfish.
+	{kAolani, 7, 344, "PRICK # WITH THE @'S BEAK"}, // Prick Aolani with the swordfish's bill.
+	{kRope, 7, 343, "TIE # TO @"}, // Tie the rope to the swordfish.
+	{kLittleDemon, 9, 336, "PLACE # ON @"}, // Put Little Demon on Aolani's perch.
+	{kAolani, 9, 337, "PLACE # ON ITS PERCH"}, // Return Aolani to the perch.
+	{kCigarHolder, 9, 338, nullptr}, // Use the cigar holder with sap on the perch.
+	{0, 3, 332, "GIVE # TO @"} // Offer Lokelani another item.
 };
 
 const Response kResponses[] = {
-	{315, 15}, {316, 16}, {318, 18}, {324, 30}, {326, 26}, {327, 24},
-	{329, 21}, {330, 27}, {331, 25}, {335, 20}, {336, 37}, {337, 21},
-	{339, 36}, {340, 35}, {342, 33}, {344, 34}
+	{315, 15}, // Take the swordfish.
+	{316, 16}, // Look at the chalkboard.
+	{318, 18}, // Look at Aolani's perch.
+	{324, 30}, // Return the chalkboard to Lokelani.
+	{326, 26}, // Use the metal detector on Lokelani.
+	{327, 24}, // Give Lokelani the toolbox.
+	{329, 21}, // Give Aolani to Lokelani.
+	{330, 27}, // Return the beer bottle to Lokelani.
+	{331, 25}, // Give Lokelani the coordinates.
+	{335, 20}, // Give Aolani beer.
+	{336, 37}, // Put Little Demon on Aolani's perch.
+	{337, 21}, // Return Aolani to the perch.
+	{339, 36}, // Release Little Demon among the bottles.
+	{340, 35}, // Use Aolani on the bottles.
+	{342, 33}, // Put Little Demon on the swordfish.
+	{344, 34} // Prick Aolani with the swordfish's bill.
 };
 
 const Topic kTopics[] = {
@@ -550,16 +563,22 @@ const char *Scene3030::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene3030::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302: vm.goTo(3153); break;
-	case 303:
+	case 301: // Look towards the beach on the left.
+		vm.say(1, vm.randomVariant(2));
+		break;
+	case 302: // Leave the bar to the left.
+		vm.goTo(3153);
+		break;
+	case 303: // Look towards the beach on the right.
 		if (vm.flag(kJoshuaHelping))
 			vm.say(3, 3);
 		else
 			vm.say(3, vm.flag(kIdentifiedMonk) ? 2 : vm.flag(kSawMonk));
 		break;
-	case 304: vm.goTo(3158); break;
-	case 305: {
+	case 304: // Leave the bar to the right.
+		vm.goTo(3158);
+		break;
+	case 305: { // Look at Lokelani.
 		const uint pick = vm.randomVariant(100);
 		if (vm.flag(kLostAolani)) {
 			vm.say(5, pick < 50 ? 1 : 5);
@@ -572,14 +591,16 @@ bool Scene3030::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 306:
+	case 306: // Talk to Lokelani.
 		vm.say(80, 12);
 		callLokelani(vm);
 		vm.reply(90, 12, 24);
 		vm.converse();
 		break;
-	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308: {
+	case 307: // Look at Aolani.
+		vm.say(7, vm.randomVariant(2));
+		break;
+	case 308: { // Talk to Aolani.
 		const bool met = vm.flag(kAolaniDialogue) & kMetAolani;
 		if (!met)
 			vm.say(8);
@@ -591,13 +612,17 @@ bool Scene3030::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kAolaniDialogue, vm.flag(kAolaniDialogue) | kMetAolani);
 		break;
 	}
-	case 310: vm.say(10, vm.randomVariant(2)); break;
-	case 311: vm.say(11, vm.randomVariant(2)); break;
-	case 312:
+	case 310: // Look at the bottles.
+		vm.say(10, vm.randomVariant(2));
+		break;
+	case 311: // Take a bottle.
+		vm.say(11, vm.randomVariant(2));
+		break;
+	case 312: // Look in the ashtray.
 		vm.say(12, vm.has(kCigarHolder));
 		vm.setFlag(kSawAshtray);
 		break;
-	case 313:
+	case 313: // Take the cigar holder or cigar butts.
 		if (vm.has(kCigarHolder)) {
 			vm.say(13, 2);
 		} else {
@@ -610,8 +635,10 @@ bool Scene3030::performAction(RunawayEngine &vm, uint action) const {
 			vm.receive(kCigarHolder, 13, 1);
 		}
 		break;
-	case 314: vm.say(14, vm.randomVariant(2)); break;
-	case 317:
+	case 314: // Look at the swordfish.
+		vm.say(14, vm.randomVariant(2));
+		break;
+	case 317: // Take the chalkboard.
 		vm.say(17, vm.flag(kMetMonk) ? 0 : 4);
 		vm.approach(979, 538, 7);
 		vm.say(17, 1);
@@ -621,22 +648,38 @@ bool Scene3030::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookChalkboard);
 		vm.receive(kChalkboard, 17, 3);
 		break;
-	case 319: vm.say(19, vm.randomVariant(2)); break;
-	case 320: vm.say(39, vm.randomVariant(2)); break;
-	case 321: vm.say(40, vm.randomVariant(2)); break;
-	case 325: vm.say(28, vm.flag(kLostAolani) ? 0 : 1); break;
-	case 328: givePhoto(vm, kPignonPhoto); break;
-	case 345: givePhoto(vm, kSouvenir); break;
-	case 332: vm.say(29, vm.randomVariant(2)); break;
-	case 338:
+	case 319: // Take the perch.
+		vm.say(19, vm.randomVariant(2));
+		break;
+	case 320: // Look at the napkin holder.
+		vm.say(39, vm.randomVariant(2));
+		break;
+	case 321: // Take a napkin.
+		vm.say(40, vm.randomVariant(2));
+		break;
+	case 325: // Give Lokelani Little Demon.
+		vm.say(28, vm.flag(kLostAolani) ? 0 : 1);
+		break;
+	case 328: // Show Lokelani the photo of Pignon.
+		givePhoto(vm, kPignonPhoto);
+		break;
+	case 345: // Give Lokelani the souvenir photo.
+		givePhoto(vm, kSouvenir);
+		break;
+	case 332: // Offer Lokelani another item.
+		vm.say(29, vm.randomVariant(2));
+		break;
+	case 338: // Use the cigar holder with sap on the perch.
 		vm.getIdea();
 		vm.say(38);
 		vm.approach(vm.position().x, vm.position().y, runawayFacingTo(vm.position(), kHotspots[3].lookAt));
 		vm.delay(800);
 		vm.say(38, 1);
 		break;
-	case 341: vm.say(31); break;
-	case 343:
+	case 341: // Throw the cigar holder back into the ashtray.
+		vm.say(31);
+		break;
+	case 343: // Pull down the swordfish with the cable or rope.
 		if (vm.flag(kBeachEvents) & kTriedSwordfish) {
 			vm.say(32, 2);
 			break;

@@ -62,14 +62,17 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 1, 315, nullptr},
-	{kAolani, 1, 320, "GIVE THE SICK PARROT TO KOALA AS A GIFT"},
-	{kTalc, 1, 322, nullptr},
-	{kLittleDemon, 2, 323, "RELEASE LITTLE DEMON AMONG THE TOYS"}
+	{kLittleDemon, 1, 315, nullptr}, // Use Little Demon on Koala.
+	{kAolani, 1, 320, "GIVE THE SICK PARROT TO KOALA AS A GIFT"}, // Give the sick parrot to Koala.
+	{kTalc, 1, 322, nullptr}, // Use talcum powder on Koala.
+	{kLittleDemon, 2, 323, "RELEASE LITTLE DEMON AMONG THE TOYS"} // Let Little Demon loose among the toys.
 };
 
 const Response kResponses[] = {
-	{307, 7}, {309, 9}, {322, 22}, {323, 23}
+	{307, 7}, // Look at the middle poster.
+	{309, 9}, // Look at the left poster.
+	{322, 22}, // Use talcum powder on Koala.
+	{323, 23} // Let Little Demon loose among the toys.
 };
 
 const Topic kTopics[] = {
@@ -295,8 +298,10 @@ const char *Scene3210::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.flag(kConsole) > 1); break;
-	case 302: {
+	case 301: // Look at Koala.
+		vm.say(1, vm.flag(kConsole) > 1);
+		break;
+	case 302: { // Talk to Koala.
 		const uint pick = vm.randomVariant(3);
 		if (pick < 2)
 			vm.say(2, pick);
@@ -307,7 +312,7 @@ bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 		vm.converse();
 		break;
 	}
-	case 303:
+	case 303: // Look at the toys.
 		if (vm.randomVariant(2)) {
 			vm.say(3);
 		} else {
@@ -315,7 +320,7 @@ bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(3, 1);
 		}
 		break;
-	case 304:
+	case 304: // Take a toy.
 		if (vm.flag(kConsole) > 1)
 			vm.say(4, 2);
 		else if (!vm.flag(kSawToys)) {
@@ -324,14 +329,18 @@ bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 		} else
 			vm.say(4, vm.randomVariant(2));
 		break;
-	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306: case 308: case 310:
+	case 305: // Look at the right poster.
+		vm.say(5, vm.randomVariant(2));
+		break;
+	case 306: // Take the right poster.
+	case 308: // Take the middle poster.
+	case 310: // Take the left poster.
 		if (vm.randomVariant(2))
 			vm.sayGlobal(4);
 		else
 			vm.say(action - 300);
 		break;
-	case 311:
+	case 311: // Identify Koala's GPS.
 		if (!vm.flag(kAskedGPS)) {
 			vm.say(11);
 		} else if (!vm.flag(kConsole)) {
@@ -341,9 +350,13 @@ bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, 2);
 		}
 		break;
-	case 312: useConsole(vm); break;
-	case 313: vm.say(13, vm.randomVariant(2)); break;
-	case 314:
+	case 312: // Take the GPS from Koala.
+		useConsole(vm);
+		break;
+	case 313: // Look at the entrance curtain.
+		vm.say(13, vm.randomVariant(2));
+		break;
+	case 314: // Leave the hut.
 		if (!vm.flag(kConsole) && !vm.flag(kLeavingKoala)) {
 			vm.approach(vm.position().x, vm.position().y, 4);
 			vm.say(14);
@@ -356,13 +369,17 @@ bool Scene3210::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(543, 567, 4, false);
 		vm.goTo(3053);
 		break;
-	case 315: useLittleDemon(vm); break;
-	case 320: vm.say(20, vm.flag(kConsole) > 1); break;
-	case 325:
+	case 315: // Use Little Demon on Koala.
+		useLittleDemon(vm);
+		break;
+	case 320: // Give the sick parrot to Koala.
+		vm.say(20, vm.flag(kConsole) > 1);
+		break;
+	case 325: // Examine the stuffed manatee.
 		vm.say(24, vm.flag(kSawManatee) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawManatee);
 		break;
-	case 326:
+	case 326: // Take the stuffed manatee.
 		if (vm.flag(kConsole) < 2)
 			vm.say(vm.randomVariant(2) ? 12 : 6);
 		else

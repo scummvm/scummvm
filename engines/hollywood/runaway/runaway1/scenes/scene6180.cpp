@@ -44,11 +44,15 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{6180, 8, 3, 311, false}, {6180, 12, 3, 311, false},
-	{6180, 13, 3, 311, false}, {6180, 16, 3, 311, false},
-	{6180, 23, 3, 311, false}, {6180, 24, 3, 311, false},
-	{6180, 25, 3, 311, false}, {6180, 26, 3, 311, false},
-	{6180, 31, 3, 311, false}
+	{6180, 8, 3, 311, false}, // Try to collect mud in the liniment container.
+	{6180, 12, 3, 311, false}, // Try to collect mud in the gasoline container.
+	{6180, 13, 3, 311, false}, // Try to scoop up mud with the helmet.
+	{6180, 16, 3, 311, false}, // Try to collect mud in the watering can.
+	{6180, 23, 3, 311, false}, // Try to collect mud in the oil can.
+	{6180, 24, 3, 311, false}, // Try to collect mud in the bottle.
+	{6180, 25, 3, 311, false}, // Try to collect mud in the 30 cc tube.
+	{6180, 26, 3, 311, false}, // Try to collect mud in the 50 cc tube.
+	{6180, 31, 3, 311, false} // Try to collect mud in the vessel.
 };
 
 } // End of anonymous namespace
@@ -214,7 +218,7 @@ RunawayRoomScene::ActionResult Scene6180::dispatchCustomSceneAction(uint16 actio
 	case 414: // Look both ways for the wrench thrown out of the saloon.
 		beginHeadMovement(415, RunawayHeadMovement::kLeft, 1);
 		break;
-	case 415:
+	case 415: // Look right for the wrench in the trough.
 		beginHeadMovement(412, RunawayHeadMovement::kRight, 1);
 		break;
 	case 412: // Find the wrench buried in the muddy trough.

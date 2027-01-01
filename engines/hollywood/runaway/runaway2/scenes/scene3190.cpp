@@ -74,17 +74,19 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kLittleDemon, 1, 326, "RELEASE # AMONG THE @"},
-	{kMetalDetector, 2, 327, nullptr},
-	{kButter, 4, 329, "STICK @ WITH #"},
-	{kTalc, 4, 330, "DUST # OVER THE @"},
-	{kCoordinates, 6, 332, "RETURN # TO @"},
-	{kAolani, 7, 333, "REVIVE # USING COFFEE"},
-	{kLittleDemon, 10, 325, "RELEASE # IN THE COLONEL'S TENT"}
+	{kLittleDemon, 1, 326, "RELEASE # AMONG THE @"}, // Release Little Demon among the tanks.
+	{kMetalDetector, 2, 327, nullptr}, // Search the boxes with the metal detector.
+	{kButter, 4, 329, "STICK @ WITH #"}, // Smear butter on the telephone.
+	{kTalc, 4, 330, "DUST # OVER THE @"}, // Dust the telephone with talcum powder.
+	{kCoordinates, 6, 332, "RETURN # TO @"}, // Put the coordinates back in the notebook.
+	{kAolani, 7, 333, "REVIVE # USING COFFEE"}, // Revive Aolani with coffee.
+	{kLittleDemon, 10, 325, "RELEASE # IN THE COLONEL'S TENT"} // Release Little Demon in the colonel's tent.
 };
 
 const Response kResponses[] = {
-	{326, 24}, {327, 25}, {329, 27}
+	{326, 24}, // Release Little Demon among the tanks.
+	{327, 25}, // Search the boxes with the metal detector.
+	{329, 27} // Smear butter on the telephone.
 };
 
 const Topic kTopics[] = {
@@ -304,29 +306,47 @@ const char *Scene3190::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3190::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: vm.say(1, vm.flag(kSawBarrels) ? vm.randomVariant(2) : 0); break;
-	case 302: vm.say(2); break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304: vm.say(4, vm.randomVariant(2)); break;
-	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306:
+	case 301: // Look at the tanks.
+		vm.say(1, vm.flag(kSawBarrels) ? vm.randomVariant(2) : 0);
+		break;
+	case 302: // Take a tank.
+		vm.say(2);
+		break;
+	case 303: // Look at the boxes.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Take a box.
+		vm.say(4, vm.randomVariant(2));
+		break;
+	case 305: // Look at the helmet.
+		vm.say(5, vm.randomVariant(2));
+		break;
+	case 306: // Take the helmet.
 		if (vm.randomVariant(2))
 			vm.say(6, vm.restoredContentEnabled() ? vm.randomVariant(2) : 0);
 		else
 			vm.say(4);
 		break;
-	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308: vm.say(8, vm.randomVariant(2)); break;
-	case 309: vm.say(9, vm.randomVariant(2)); break;
-	case 310: vm.say(10); break;
-	case 311:
+	case 307: // Look at the telephone.
+		vm.say(7, vm.randomVariant(2));
+		break;
+	case 308: // Pick up the telephone or make a call.
+		vm.say(8, vm.randomVariant(2));
+		break;
+	case 309: // Look at the mug of pens.
+		vm.say(9, vm.randomVariant(2));
+		break;
+	case 310: // Take the mug of pens.
+		vm.say(10);
+		break;
+	case 311: // Look at the notebook.
 		if (vm.flag(kWroteOrders) || vm.flag(kOrderedSearch))
 			vm.say(11, 1 + vm.randomVariant(2));
 		else
 			vm.say(11, vm.flag(kReadNotebook));
 		vm.setFlag(kReadNotebook);
 		break;
-	case 312:
+	case 312: // Write in the notebook.
 		if (vm.flag(kOrderedSearch)) {
 			vm.say(12, 2);
 			break;
@@ -335,13 +355,25 @@ bool Scene3190::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kCampEvents, vm.flag(kCampEvents) | kUsedNotebook);
 		vm.converse();
 		break;
-	case 313: vm.say(13, vm.randomVariant(2)); break;
-	case 314: vm.say(14); break;
-	case 315: vm.say(15, vm.randomVariant(2)); break;
-	case 316: vm.say(16); break;
-	case 319: vm.say(17, vm.flag(kMetColonel) ? 1 + vm.randomVariant(2) : 0); break;
-	case 320: vm.say(18, vm.randomVariant(2)); break;
-	case 321:
+	case 313: // Look at the thermos.
+		vm.say(13, vm.randomVariant(2));
+		break;
+	case 314: // Take the thermos.
+		vm.say(14);
+		break;
+	case 315: // Read the sign.
+		vm.say(15, vm.randomVariant(2));
+		break;
+	case 316: // Take the sign.
+		vm.say(16);
+		break;
+	case 319: // Look at the tent entrance.
+		vm.say(17, vm.flag(kMetColonel) ? 1 + vm.randomVariant(2) : 0);
+		break;
+	case 320: // Enter the tent.
+		vm.say(18, vm.randomVariant(2));
+		break;
+	case 321: // Try to leave the post.
 		if (!(vm.flag(kCampEvents) & kTriedLeavingPost)) {
 			vm.say(21);
 			vm.say(21, 1);
@@ -352,7 +384,7 @@ bool Scene3190::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(14, vm.randomVariant(3));
 		}
 		break;
-	case 322:
+	case 322: // Look around the camp.
 		vm.say(19);
 		vm.approach(vm.position().x, vm.position().y, 5);
 		vm.say(19, 1);
@@ -360,19 +392,23 @@ bool Scene3190::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(19, 2);
 		vm.say(19, 3);
 		break;
-	case 323: vm.say(20, vm.randomVariant(2)); break;
-	case 325: vm.say(21, 1); break;
-	case 330:
+	case 323: // Walk around the camp.
+		vm.say(20, vm.randomVariant(2));
+		break;
+	case 325: // Release Little Demon in the colonel's tent.
+		vm.say(21, 1);
+		break;
+	case 330: // Dust the telephone with talcum powder.
 		vm.say(28);
 		vm.say(28, 1);
 		break;
-	case 332:
+	case 332: // Put the coordinates back in the notebook.
 		if (vm.randomVariant(2))
 			vm.sayGlobal(11, 3);
 		else
 			vm.sayGlobal(31);
 		break;
-	case 333:
+	case 333: // Revive Aolani with coffee.
 		if (vm.flag(kAskedHut))
 			vm.say(31);
 		else

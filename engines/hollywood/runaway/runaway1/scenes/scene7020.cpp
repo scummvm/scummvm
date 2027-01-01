@@ -67,15 +67,23 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{7020, 1, 1, 31, false}, {7020, 2, 1, 15, false},
-	{7020, 3, 1, 15, false}, {7020, 4, 1, 15, false},
-	{7020, 5, 1, 31, false}, {7020, 6, 1, 31, false},
-	{7020, 7, 1, 31, false}, {7020, 8, 1, 15, false},
-	{7020, 9, 1, 31, false}, {7020, 10, 1, 328, false},
-	{7020, 11, 1, 15, false}, {7020, 11, 4, 327, false},
-	{7020, 12, 1, 331, false}, {7020, 13, 1, 329, false},
-	{7020, 14, 1, 31, false}, {7020, 15, 1, 330, false},
-	{7020, 16, 1, 31, false}
+	{7020, 1, 1, 31, false}, // Offer Gina the wallet.
+	{7020, 2, 1, 15, false}, // Offer Gina the car keys.
+	{7020, 3, 1, 15, false}, // Offer Gina the receipt.
+	{7020, 4, 1, 15, false}, // Offer Gina the crucifix.
+	{7020, 5, 1, 31, false}, // Offer Gina the flashlight.
+	{7020, 6, 1, 31, false}, // Offer Gina the rope.
+	{7020, 7, 1, 31, false}, // Offer Gina the mine map.
+	{7020, 8, 1, 15, false}, // Offer Gina the branch.
+	{7020, 9, 1, 31, false}, // Offer Gina the bottle holding the finger.
+	{7020, 10, 1, 328, false}, // Splint Gina's leg with the long piece of wood.
+	{7020, 11, 1, 15, false}, // Offer Gina the tomahawk.
+	{7020, 11, 4, 327, false}, // Cut the rope with the tomahawk.
+	{7020, 12, 1, 331, false}, // Bind Gina's splint with the piece of rope.
+	{7020, 13, 1, 329, false}, // Splint Gina's leg with the two pieces of wood.
+	{7020, 14, 1, 31, false}, // Offer Gina the femur.
+	{7020, 15, 1, 330, false}, // Offer Gina the mining tool.
+	{7020, 16, 1, 31, false} // Offer Gina the nail.
 };
 
 typedef RunawaySequence S;

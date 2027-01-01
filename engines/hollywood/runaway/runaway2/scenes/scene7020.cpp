@@ -82,26 +82,26 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kCard, 7, 346, nullptr},
-	{kSunglasses, 4, 340, "PUT SUNGLASSES ONTO THE SURVEILLANCE CAMERA"},
-	{kRing, 5, 344, "OPEN @ WITH #"},
-	{kRing, 7, 345, nullptr},
-	{kSocketCam, 4, 341, "PLACE THE SOCKET-CAM ONTO THE SURVEILLANCE CAMERA"},
-	{kSocketCam, 9, 349, "PUT THE SOCKET-CAM BACK IN THE BOX"},
-	{kDuctTape, 4, 342, "IMMOBILIZE THE CAMERA WITH DUCT TAPE"},
-	{kWhip, 12, 347, "SPANK THE STATUE"},
-	{kAdelina, 8, 351, "LEAVE BAG ALONG WITH THE OTHERS"},
-	{kStrongBag, 8, 350, "LEAVE BAG ALONG WITH THE OTHERS"},
-	{kProbes, 14, 348, "USE DENTAL INSTRUMENTS TO TURN ON THE MOTORIZED CATWALK"},
-	{kDuctTape, 3, 352, nullptr},
-	{kDuctTape, 5, 352, nullptr},
-	{kDuctTape, 6, 352, nullptr},
-	{kDuctTape, 7, 352, nullptr},
-	{kDuctTape, 9, 352, nullptr},
-	{kDuctTape, 11, 352, nullptr},
-	{kDuctTape, 12, 352, nullptr},
-	{kDuctTape, 13, 352, nullptr},
-	{kDuctTape, 14, 352, nullptr},
+	{kCard, 7, 346, nullptr}, // Use the card on the computer.
+	{kSunglasses, 4, 340, "PUT SUNGLASSES ONTO THE SURVEILLANCE CAMERA"}, // Put the sunglasses on the surveillance camera.
+	{kRing, 5, 344, "OPEN @ WITH #"}, // Use the ring on the briefcase.
+	{kRing, 7, 345, nullptr}, // Use the ring on the computer.
+	{kSocketCam, 4, 341, "PLACE THE SOCKET-CAM ONTO THE SURVEILLANCE CAMERA"}, // Fit the socket cam to the surveillance camera.
+	{kSocketCam, 9, 349, "PUT THE SOCKET-CAM BACK IN THE BOX"}, // Put the socket cam back in the box.
+	{kDuctTape, 4, 342, "IMMOBILIZE THE CAMERA WITH DUCT TAPE"}, // Use duct tape on the surveillance camera.
+	{kWhip, 12, 347, "SPANK THE STATUE"}, // Whip the statue.
+	{kAdelina, 8, 351, "LEAVE BAG ALONG WITH THE OTHERS"}, // Leave Adelina's bag on the table.
+	{kStrongBag, 8, 350, "LEAVE BAG ALONG WITH THE OTHERS"}, // Leave the ultra-strong bag on the table.
+	{kProbes, 14, 348, "USE DENTAL INSTRUMENTS TO TURN ON THE MOTORIZED CATWALK"}, // Unlock the catwalk controls with the dental probes.
+	{kDuctTape, 3, 352, nullptr}, // Tape the ladder.
+	{kDuctTape, 5, 352, nullptr}, // Tape the briefcase.
+	{kDuctTape, 6, 352, nullptr}, // Tape the chair.
+	{kDuctTape, 7, 352, nullptr}, // Tape the computer.
+	{kDuctTape, 9, 352, nullptr}, // Tape the boxes.
+	{kDuctTape, 11, 352, nullptr}, // Tape the bucket.
+	{kDuctTape, 12, 352, nullptr}, // Tape the statue.
+	{kDuctTape, 13, 352, nullptr}, // Tape the platform.
+	{kDuctTape, 14, 352, nullptr}, // Tape the controls.
 };
 
 void climbLadder(RunawayEngine &vm) {
@@ -607,10 +607,10 @@ const char *Scene7020::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the exit.
 		vm.say(1, 1);
 		break;
-	case 302:
+	case 302: // Leave the room.
 		if (!vm.flag(kCameraLoop)) {
 			vm.approach(1175, 831, 0xff, false);
 			const uint warning = vm.randomVariant(4);
@@ -623,10 +623,10 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.goTo(7052);
 		}
 		break;
-	case 303:
+	case 303: // Look at the adjacent room.
 		vm.say(3, !vm.flag(kVisitedBallRoom) ? 0 : !vm.flag(kPlacedMarbles) ? 1 : vm.flag(kTriedGlove) ? 3 : 2);
 		break;
-	case 304:
+	case 304: // Enter the adjacent room.
 		if (!vm.flag(kCameraLoop) && vm.flag(kTriedAdjacentRoom)) {
 			vm.say(4, 7 + vm.randomVariant(2));
 			break;
@@ -659,13 +659,13 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedAdjacentRoom);
 		}
 		break;
-	case 305:
+	case 305: // Look at the ladder.
 		if (!vm.flag(kSawTempleLadder))
 			vm.moveHead(RunawayHeadMovement::kUp, 3);
 		vm.say(5, vm.flag(kSawTempleLadder) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawTempleLadder);
 		break;
-	case 306:
+	case 306: // Climb up or down the ladder.
 		if (!vm.flag(kClimbedLadder)) {
 			vm.say(6);
 			vm.setFlag(kClimbedLadder);
@@ -675,7 +675,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 		else
 			climbLadder(vm);
 		break;
-	case 307:
+	case 307: // Look at the surveillance camera.
 		if (vm.flag(kCameraLoop)) {
 			vm.say(7, vm.flag(kSawSurveillance) ? 2 + vm.randomVariant(2) : 2);
 			vm.setFlag(kSawSurveillance);
@@ -683,7 +683,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(7, vm.randomVariant(2));
 		}
 		break;
-	case 308: {
+	case 308: { // Dismantle the surveillance camera or separate the cameras.
 		const uint choice = vm.randomVariant(100);
 		if (vm.flag(kCameraLoop)) {
 			if (choice < 66)
@@ -699,7 +699,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 309:
+	case 309: // Look at the briefcase.
 		if (vm.flag(kOpenedBriefcase)) {
 			vm.movie(413);
 		} else {
@@ -707,7 +707,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(9, vm.randomVariant(2));
 		}
 		break;
-	case 310:
+	case 310: // Open or close the briefcase.
 		if (vm.flag(kOpenedBriefcase))
 			vm.say(10, 1 + vm.randomVariant(2));
 		else if (vm.flag(kTriedBriefcase) && vm.randomVariant(2))
@@ -716,11 +716,11 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(10);
 		vm.setFlag(kTriedBriefcase);
 		break;
-	case 311:
+	case 311: // Look at the chair.
 		vm.say(11, (vm.flag(kSawChair) || vm.flag(kUsedComputer)) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawChair);
 		break;
-	case 312:
+	case 312: // Sit on the chair.
 		vm.say(12, MIN<uint>(2, vm.flag(kSatInChair)));
 		if (vm.flag(kSatInChair) >= 2) {
 			useChair(vm);
@@ -732,7 +732,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSatInChair, vm.flag(kSatInChair) + 1);
 		}
 		break;
-	case 313:
+	case 313: // Look at the computer.
 		vm.say(13, vm.has(kAmoebaChart) ? 2 : 0);
 		if (!vm.has(kAmoebaChart) && !vm.flag(kSawComputer)) {
 			vm.delay(1000);
@@ -740,14 +740,14 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kSawComputer);
 		}
 		break;
-	case 314:
+	case 314: // Use the computer or read Simon's files.
 		useComputer(vm);
 		break;
-	case 315:
+	case 315: // Look at the table.
 		vm.say(15, vm.flag(kSawTable) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawTable);
 		break;
-	case 316:
+	case 316: // Search the table or take supplies.
 		if (!vm.flag(kTookBag)) {
 			if (!vm.flag(kSawTable))
 				vm.say(15);
@@ -761,7 +761,8 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.templeActions().table = 2 + vm.randomVariant(2);
 		}
 		break;
-	case 317: case 318:
+	case 317: // Look at the boxes.
+	case 318: // Open the boxes, take packing material or climb inside.
 		if (!vm.flag(kTookCamera)) {
 			if (action == 318) {
 				vm.moveHead(RunawayHeadMovement::kDown, 1);
@@ -782,11 +783,11 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(17, 2 + vm.randomVariant(2));
 		}
 		break;
-	case 319:
+	case 319: // Look at the doormat.
 		vm.say(19, vm.flag(kTookTape) ? 1 + vm.randomVariant(2) : vm.flag(kSawMat) ? 3 : 0);
 		vm.setFlag(kSawMat);
 		break;
-	case 320:
+	case 320: // Take the duct tape or the doormat.
 		if (!vm.flag(kTookTape)) {
 			vm.say(20);
 			vm.reach(5, 0);
@@ -798,7 +799,8 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(11);
 		}
 		break;
-	case 321: case 322:
+	case 321: // Look at the bucket.
+	case 322: // Look inside the bucket.
 		if (!vm.flag(kSawBucket)) {
 			vm.moveHead(RunawayHeadMovement::kDown, 4);
 			vm.say(21);
@@ -813,7 +815,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedBucket);
 		}
 		break;
-	case 323:
+	case 323: // Look at the statue.
 		if (vm.flag(kEnteredMouth)) {
 			const uint roll = vm.randomVariant(100);
 			vm.say(23, roll < 20 ? 0 : roll < 40 ? 1 : 2);
@@ -821,7 +823,7 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(23, vm.randomVariant(2));
 		}
 		break;
-	case 324:
+	case 324: // Climb the statue.
 		if (vm.flag(kVisitedHead)) {
 			const uint roll = vm.randomVariant(100);
 			vm.say(24, roll < 40 ? 0 : roll < 60 ? 1 : 2);
@@ -829,20 +831,20 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(24, vm.randomVariant(2));
 		}
 		break;
-	case 325:
+	case 325: // Look at the adjacent platform.
 		vm.say(25, vm.flag(kSawPlatform) && vm.flag(kVisitedHead));
 		vm.setFlag(kSawPlatform);
 		break;
-	case 326:
+	case 326: // Raise the adjacent platform.
 		vm.say(26);
 		break;
-	case 327:
+	case 327: // Look at the controls.
 		vm.movie(452);
 		if (!vm.flag(kVisitedHead) && !vm.flag(kTriedPlatform))
 			vm.changeFlag(kLookedControls);
 		vm.changeFlag(kSawPlatform);
 		break;
-	case 328:
+	case 328: // Operate the motorized catwalk.
 		if (vm.flag(kUnlockedPlatform)) {
 			usePlatform(vm);
 		} else {
@@ -851,16 +853,17 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.changeFlag(kSawPlatform);
 		break;
-	case 340:
+	case 340: // Put the sunglasses on the surveillance camera.
 		vm.say(40);
 		break;
-	case 341: case 342:
+	case 341: // Fit the socket cam to the surveillance camera.
+	case 342: // Use duct tape on the surveillance camera.
 		installCamera(vm, action == 342);
 		break;
-	case 343:
+	case 343: // Put an item in the open briefcase.
 		vm.say(43, vm.randomVariant(2));
 		break;
-	case 344:
+	case 344: // Use the ring on the briefcase.
 		if (vm.flag(kOpenedBriefcase)) {
 			vm.say(43, 1);
 			break;
@@ -876,16 +879,17 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 		vm.receive(kNeuralizer, 44, 6);
 		vm.say(44, 7);
 		break;
-	case 345:
+	case 345: // Use the ring on the computer.
 		if (vm.flag(kOpenedBriefcase))
 			vm.say(45);
 		else
 			vm.sayGlobal(25 + vm.randomVariant(2));
 		break;
-	case 346: case 347:
+	case 346: // Use the card on the computer.
+	case 347: // Whip the statue.
 		vm.say(action - 300);
 		break;
-	case 348:
+	case 348: // Unlock the catwalk controls with the dental probes.
 		if (vm.flag(kUnlockedPlatform)) {
 			vm.say(48, 2);
 			break;
@@ -896,13 +900,14 @@ bool Scene7020::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kUnlockedPlatform);
 		usePlatform(vm);
 		break;
-	case 349: case 350:
+	case 349: // Put the socket cam back in the box.
+	case 350: // Leave the ultra-strong bag on the table.
 		vm.sayGlobal(21);
 		break;
-	case 351:
+	case 351: // Leave Adelina's bag on the table.
 		vm.sayGlobal(2);
 		break;
-	case 352:
+	case 352: // Use duct tape elsewhere in the room.
 		vm.sayGlobal(233, vm.flag(kCameraLoop));
 		break;
 	default:

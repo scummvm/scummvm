@@ -70,13 +70,13 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5050, 3, 4, 319, false},
-	{5050, 4, 4, 319, false},
-	{5050, 10, 4, 316, false},
-	{5050, 11, 4, 317, false},
-	{5050, 12, 4, 315, true},
-	{5050, 14, 4, 318, true},
-	{5050, 19, 4, 319, false},
+	{5050, 3, 4, 319, false}, // Try lubricating the machine gun with cleanser.
+	{5050, 4, 4, 319, false}, // Try lubricating the machine gun with butter.
+	{5050, 10, 4, 316, false}, // Try loading the lipstick into the machine gun.
+	{5050, 11, 4, 317, false}, // Try loading the pile of lipstick into the machine gun.
+	{5050, 12, 4, 315, true}, // Oil the machine gun with tanning oil.
+	{5050, 14, 4, 318, true}, // Load the ammunition belt into the machine gun.
+	{5050, 19, 4, 319, false}, // Try lubricating the machine gun with peanut butter.
 };
 
 } // End of anonymous namespace
@@ -144,7 +144,7 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 		walkTo(_position, 3);
 		deferDesertAction(401);
 		break;
-	case 401:
+	case 401: // Comment on the wreck after turning around.
 		say(0, 1);
 		break;
 	case 301: // Go to the desert overview.
@@ -174,7 +174,7 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 			_desert.gunSeen = 1;
 		}
 		break;
-	case 1308:
+	case 1308: // Respond after trying the unlubricated gun.
 		say(7);
 		_desert.gunSeen = 1;
 		break;
@@ -206,7 +206,7 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 		beginRoomAnimation(action, 10, 30, frames, ARRAYSIZE(frames), true, 60);
 		return kBackgroundChanged;
 	}
-	case 1416:
+	case 1416: // Comment on the gun after testing it.
 		say(14, 3);
 		break;
 	case 316: // Use the lipstick with the machine gun.
@@ -232,7 +232,7 @@ RunawayRoomScene::ActionResult Scene5050::dispatchCustomSceneAction(uint16 actio
 		say(17, 4);
 		deferDesertAction(418);
 		return kBackgroundChanged;
-	case 418:
+	case 418: // Review the plan with the machine gun loaded.
 		reviewDesertPlan(2);
 		break;
 	case 319: // Use unsuitable lubricant with the machine gun.

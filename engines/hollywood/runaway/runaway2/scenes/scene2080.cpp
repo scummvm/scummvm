@@ -80,16 +80,18 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kMooseHead, 5, 323, "PUT THE MOOSE HEAD IN THE BACKPACK"},
-	{kMooseHead, 7, 326, "GIVE # TO WAZOWSKI"},
-	{kBottle, 7, 327, "GIVE # TO WAZOWSKI"},
-	{kBottle, 9, 324, "TRADE BOTTLES"},
-	{kNoItem, 5, 325, "PUT # IN THE BACKPACK"},
-	{kNoItem, 7, 328, "GIVE # TO WAZOWSKI"},
+	{kMooseHead, 5, 323, "PUT THE MOOSE HEAD IN THE BACKPACK"}, // Put the moose head in the backpack.
+	{kMooseHead, 7, 326, "GIVE # TO WAZOWSKI"}, // Give Wazowski the moose head.
+	{kBottle, 7, 327, "GIVE # TO WAZOWSKI"}, // Give Wazowski the bottle.
+	{kBottle, 9, 324, "TRADE BOTTLES"}, // Swap the bottles.
+	{kNoItem, 5, 325, "PUT # IN THE BACKPACK"}, // Put another item in the backpack.
+	{kNoItem, 7, 328, "GIVE # TO WAZOWSKI"}, // Give Wazowski another item.
 };
 
 const Response kResponses[] = {
-	{320, 20}, {323, 23}, {330, 27},
+	{320, 20}, // Take the moose head.
+	{323, 23}, // Put the moose head in the backpack.
+	{330, 27}, // Give Wazowski the hockey stick in the demo.
 };
 
 const Topic kTopics[] = {
@@ -440,12 +442,12 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 			action = 328;
 	}
 	switch (action) {
-	case 301:
+	case 301: // Look downhill.
 		// The full game registers these descriptions but leaves Look unassigned.
 		if (vm.isDemo() || vm.restoredContentEnabled())
 			vm.say(1, vm.flag(kVisitedRiver));
 		break;
-	case 302:
+	case 302: // Go downhill.
 		if (!vm.isDemo() && vm.flag(kWazowskiAway) && !vm.flag(kBearGone)) {
 			vm.say(2, 1 + vm.randomVariant(2));
 			break;
@@ -455,13 +457,13 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(0, 540, 0xff, false);
 		vm.goTo(vm.isDemo() ? 2031 : 2033);
 		break;
-	case 303:
+	case 303: // Look at Professor Simon's house or the bottle in the demo.
 		if (vm.isDemo())
 			vm.say(52, vm.flag(kKnowsBearScent));
 		else
 			vm.say(3);
 		break;
-	case 304:
+	case 304: // Go to Simon's house or take the bottle in the demo.
 		if (!vm.isDemo()) {
 			vm.goTo(2013);
 			break;
@@ -479,13 +481,13 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(53, 2);
 		vm.hideItem();
 		break;
-	case 305: {
+	case 305: { // Look towards the shelter.
 		const uint variants = vm.restoredContentEnabled() ? 3 : 2;
 		vm.say(5, !vm.isDemo() && vm.flag(kLookedShelter) ? vm.randomVariant(variants) : 0);
 		vm.setFlag(kLookedShelter);
 		break;
 	}
-	case 306:
+	case 306: // Return to the shelter.
 		if (!vm.flag(kLeftLookout)) {
 			vm.say(6);
 			vm.setFlag(kLeftLookout);
@@ -493,11 +495,11 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(1465, 749, 0xff, false);
 		vm.goTo(2071);
 		break;
-	case 307:
+	case 307: // Look at the plant.
 		vm.say(7, vm.flag(kDeliveredLeaf) ? 2 : vm.flag(kAskedSushiRecipe));
 		vm.setFlag(kSawLeaf);
 		break;
-	case 308:
+	case 308: // Tear a leaf from the plant.
 		if (vm.flag(kTookLeaf)) {
 			vm.say(8, 4);
 		} else {
@@ -512,16 +514,18 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 			vm.animate(20, 8, 0);
 		}
 		break;
-	case 309: case 321: case 325:
+	case 309: // Look at the backpack.
+	case 321: // Look at Joshua.
+	case 325: // Put another item in the backpack.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 322:
+	case 322: // Talk to Joshua.
 		vm.say(22);
 		break;
-	case 310:
+	case 310: // Take the backpack.
 		vm.say(10, (vm.flag(kWazowskiAway) ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 311:
+	case 311: // Look at the surveillance kit.
 		if (!vm.flag(kExaminedKit)) {
 			vm.say(11);
 			vm.approach(418, 531, 7);
@@ -534,13 +538,14 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, 3);
 		}
 		break;
-	case 312:
+	case 312: // Take the surveillance kit.
 		vm.say(12, vm.flag(kWazowskiAway) && vm.flag(kBearGone));
 		break;
-	case 313: case 327:
+	case 313: // Look at Wazowski.
+	case 327: // Give Wazowski the bottle.
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 314:
+	case 314: // Talk to Wazowski.
 		if (!vm.flag(kMetWazowski)) {
 			for (uint i = 0; i < 24; i += 2) {
 				vm.say(14, i);
@@ -552,18 +557,18 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 		vm.reply(14, 25);
 		vm.converse();
 		break;
-	case 315:
+	case 315: // Look at the bear claws.
 		vm.say(15, vm.flag(kExaminedClaws));
 		vm.setFlag(kExaminedClaws);
 		break;
-	case 316:
+	case 316: // Take the bear claws.
 		vm.say(16, vm.flag(kTriedClaws));
 		vm.setFlag(kTriedClaws);
 		break;
-	case 317:
+	case 317: // Look at the bottle.
 		vm.say(17, vm.flag(kSwitchedBottles) ? 2 + vm.flag(kWazowskiAway) : vm.flag(kKnowsBearScent));
 		break;
-	case 318:
+	case 318: // Take the bottle.
 		if (vm.flag(kSwitchedBottles))
 			vm.say(18, 1 + vm.flag(kWazowskiAway));
 		else if (vm.restoredContentEnabled() && vm.flag(kKnowsBearScent) && vm.randomVariant(2))
@@ -571,10 +576,10 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(18);
 		break;
-	case 319:
+	case 319: // Look at the moose head.
 		vm.say(19, vm.flag(kKnowsBearScent) ? vm.randomVariant(2) : 0);
 		break;
-	case 324:
+	case 324: // Swap the bottles.
 		if (vm.flag(kSwitchedBottles)) {
 			vm.say(24, 4);
 		} else if (!vm.flag(kKnowsBearScent)) {
@@ -589,7 +594,7 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(24, 3);
 		}
 		break;
-	case 326:
+	case 326: // Give Wazowski the moose head.
 		if (!vm.flag(kHeadBleached)) {
 			vm.say(26);
 		} else if (!vm.flag(kHeadCut)) {
@@ -621,14 +626,14 @@ bool Scene2080::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 328:
+	case 328: // Give Wazowski another item.
 		switch (vm.randomVariant(3)) {
 		case 0: vm.say(28, 1); break;
 		case 1: vm.sayGlobal(10); break;
 		default: vm.sayGlobal(32, 1); break;
 		}
 		break;
-	case 329:
+	case 329: // Put the bottle in the backpack in the demo.
 		vm.sayGlobal(11, 2);
 		break;
 	default:

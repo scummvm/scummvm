@@ -60,31 +60,34 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kSalmon, 5, 1, "THROW # AT @"},
-	{kSalmon, 6, 322, "THROW SALMON BACK INTO THE RIVER"},
-	{kClaw, 5, 1, "THROW # AT @"},
-	{kClaw, 6, 330, nullptr},
-	{kStick, 6, 320, "FISH WITH #"},
-	{kStick, 7, 328, "TAKE @ WITH THE #"},
-	{kStick, 8, 327, "PLAY HOCKEY"},
-	{kChainsaw, 8, 318, "MAKE A HOLE IN THE ICE"},
-	{kGasTank, 8, 319, "BREAK ICE WITH #"},
-	{kMooseHead, 8, 319, "BREAK ICE WITH #"},
-	{kAntlers, 6, 321, nullptr},
-	{kAntlers, 7, 329, "TAKE @ WITH THE #"},
-	{kLeaf, 5, 1, "THROW # AT @"},
-	{kBottle, 5, 331, nullptr},
-	{kOilCan, 6, 323, "POUR OIL INTO THE @"},
-	{kWhistle, 5, 325, "CALL @ WITH THE #"},
-	{kPlasticTube, 6, 324, nullptr},
-	{kFirewood, 8, 319, "BREAK ICE WITH #"},
-	{kBleach, 6, 323, "POUR # INTO THE @"},
-	{kNoItem, 5, 317, "THROW # AT @"},
-	{kNoItem, 6, 326, "THROW # DOWN THE @"},
+	{kSalmon, 5, 1, "THROW # AT @"}, // Throw the salmon at the bear.
+	{kSalmon, 6, 322, "THROW SALMON BACK INTO THE RIVER"}, // Throw the salmon back into the river.
+	{kClaw, 5, 1, "THROW # AT @"}, // Throw the claw at the bear.
+	{kClaw, 6, 330, nullptr}, // Use the bear claw in the hole.
+	{kStick, 6, 320, "FISH WITH #"}, // Fish through the ice with the hockey stick.
+	{kStick, 7, 328, "TAKE @ WITH THE #"}, // Reach the claw with the hockey stick.
+	{kStick, 8, 327, "PLAY HOCKEY"}, // Play hockey on the ice.
+	{kChainsaw, 8, 318, "MAKE A HOLE IN THE ICE"}, // Cut a hole in the ice with the chainsaw.
+	{kGasTank, 8, 319, "BREAK ICE WITH #"}, // Break the ice with the gas tank.
+	{kMooseHead, 8, 319, "BREAK ICE WITH #"}, // Break the ice with the moose head.
+	{kAntlers, 6, 321, nullptr}, // Fish through the ice with the antlers.
+	{kAntlers, 7, 329, "TAKE @ WITH THE #"}, // Reach the claw with the antlers.
+	{kLeaf, 5, 1, "THROW # AT @"}, // Throw the leaf at the bear.
+	{kBottle, 5, 331, nullptr}, // Use the bottle on the bear.
+	{kOilCan, 6, 323, "POUR OIL INTO THE @"}, // Pour oil into the hole.
+	{kWhistle, 5, 325, "CALL @ WITH THE #"}, // Call the bear with the whistle.
+	{kPlasticTube, 6, 324, nullptr}, // Use the plastic tube in the hole.
+	{kFirewood, 8, 319, "BREAK ICE WITH #"}, // Break the ice with the firewood.
+	{kBleach, 6, 323, "POUR # INTO THE @"}, // Pour bleach into the hole.
+	{kNoItem, 5, 317, "THROW # AT @"}, // Throw an item at the bear.
+	{kNoItem, 6, 326, "THROW # DOWN THE @"}, // Throw an item down the hole.
 };
 
 const Response kResponses[] = {
-	{313, 12}, {322, 23}, {325, 26}, {331, 32},
+	{313, 12}, // Look at the bear claw.
+	{322, 23}, // Throw the salmon back into the river.
+	{325, 26}, // Call the bear with the whistle.
+	{331, 32}, // Use the bottle on the bear.
 };
 
 void leaveLog(RunawayEngine &vm) {
@@ -251,11 +254,11 @@ const char *Scene2030::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the tower cabin.
 		vm.say(2, vm.flag(kVisitedTower) ? 2 + vm.randomVariant(2) : vm.flag(kSawTower));
 		vm.setFlag(kSawTower);
 		break;
-	case 302:
+	case 302: // Go to the tower.
 		if (!vm.flag(kVisitedTower)) {
 			if (!vm.flag(kSawTower)) {
 				vm.say(2);
@@ -266,23 +269,23 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(1206, 210, 0xff, false);
 		vm.goTo(2043);
 		break;
-	case 303:
+	case 303: // Look at Professor Simon's house.
 		vm.say(3, vm.randomVariant(2));
 		break;
-	case 304:
+	case 304: // Return to Professor Simon's house.
 		vm.goTo(2012);
 		break;
-	case 305:
+	case 305: // Look towards the mountainside.
 		vm.say(5, vm.flag(kWazowskiAway));
 		break;
-	case 306:
+	case 306: // Go to the mountainside.
 		vm.goTo(2081);
 		break;
-	case 307:
+	case 307: // Look at the tree trunk.
 		vm.say(6, vm.flag(kBearGone) ? 4 : vm.flag(kMadeHole) ? 2 + vm.randomVariant(2) : vm.flag(kSawLog));
 		vm.setFlag(kSawLog);
 		break;
-	case 308:
+	case 308: // Climb onto the trunk.
 		if (vm.flag(kMadeHole) && !vm.flag(kBearGone)) {
 			vm.say(7, 2 + vm.randomVariant(3));
 			break;
@@ -301,11 +304,11 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 		leaveLog(vm);
 		vm.setFlag(kTriedLog);
 		break;
-	case 309:
+	case 309: // Look at the bear.
 		vm.say(8, vm.flag(kSawBear) ? 1 + vm.randomVariant(3) : 0);
 		vm.setFlag(kSawBear);
 		break;
-	case 310:
+	case 310: // Scare the bear away.
 		if (!vm.flag(kTriedScaringBear)) {
 			vm.say(9, 1);
 			vm.approach(vm.position().x, vm.position().y, 4);
@@ -315,11 +318,11 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(9, 3);
 		}
 		break;
-	case 311:
+	case 311: // Look into the hole in the ice.
 		vm.say(10, vm.flag(kCaughtSalmon) ? 3 + vm.randomVariant(2) : vm.flag(kSawIceHole) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawIceHole);
 		break;
-	case 312:
+	case 312: // Reach into the hole.
 		if (vm.flag(kCaughtSalmon)) {
 			vm.say(11, 3 + vm.randomVariant(2));
 		} else if (vm.randomVariant(2)) {
@@ -330,19 +333,19 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, 2);
 		}
 		break;
-	case 314:
+	case 314: // Take the bear claw.
 		vm.say(13, vm.randomVariant(2));
 		break;
-	case 315:
+	case 315: // Look at the frozen river.
 		vm.say(14, vm.flag(kMadeHole) ? 2 : vm.randomVariant(2));
 		break;
-	case 316:
+	case 316: // Walk out onto the ice.
 		vm.say(15, vm.randomVariant(3));
 		break;
-	case 317:
+	case 317: // Throw an item at the bear.
 		vm.say(16, vm.randomVariant(4));
 		break;
-	case 318:
+	case 318: // Cut a hole in the ice with the chainsaw.
 		if (vm.flag(kMadeHole)) {
 			vm.say(17, vm.flag(kBearGone) ? 8 : 7);
 		} else if (!vm.isDemo() && !vm.flag(kFueledSaw)) {
@@ -383,10 +386,10 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(17, 6);
 		}
 		break;
-	case 319:
+	case 319: // Try to break the ice with a heavy object.
 		vm.say(18, vm.flag(kMadeHole) ? 2 : vm.randomVariant(2));
 		break;
-	case 320:
+	case 320: // Fish through the ice with the hockey stick.
 		if (!vm.flag(kBearGone)) {
 			vm.say(19, 6 + vm.randomVariant(2));
 		} else if (vm.flag(kCaughtSalmon)) {
@@ -428,26 +431,29 @@ bool Scene2030::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 321:
+	case 321: // Fish through the ice with the antlers.
 		vm.say(22, vm.flag(kCaughtSalmon) ? 2 : vm.flag(kTriedAntlers));
 		vm.setFlag(kTriedAntlers);
 		break;
-	case 323: case 326: case 329: case 330:
+	case 323: // Pour oil or bleach into the hole.
+	case 326: // Throw an item down the hole.
+	case 329: // Reach the claw with the antlers.
+	case 330: // Use the bear claw in the hole.
 		vm.say(action - 299, vm.randomVariant(2));
 		break;
-	case 324:
+	case 324: // Use the plastic tube in the hole.
 		if (vm.flag(kCaughtSalmon))
 			vm.sayGlobal(25);
 		else
 			vm.say(25);
 		break;
-	case 327:
+	case 327: // Play hockey on the ice.
 		if (vm.flag(kClawOnStick))
 			vm.sayGlobal(14);
 		else
 			vm.say(28, vm.randomVariant(2));
 		break;
-	case 328:
+	case 328: // Reach the claw with the hockey stick.
 		vm.say(29);
 		vm.approach(819, 435, 5);
 		vm.say(29, 1);

@@ -384,6 +384,7 @@ Combination RunawayScene::itemAction(const RunawayEngine &vm, byte id) const {
 }
 
 void RunawayEngine::perform(uint action) {
+	// Use amber on the hatch (35) or the monkey on a path (69) or the boxes (70).
 	if (_room->id < kSimonsHouse && (action == 35 || action == 69 || action == 70)) {
 		sayGlobal(action == 35 ? 31 : action, randomVariant(2));
 		return;
@@ -392,6 +393,7 @@ void RunawayEngine::perform(uint action) {
 		refuseItem();
 		return;
 	}
+	// Throw an item other than Adelina through the opening from either view.
 	if ((_room->id == kColiseum && action == 330) || (_room->id == kOpening && action == 305)) {
 		const uint replies = flag(kSwappedSpider) ? 1 : 2;
 		const uint choice = randomVariant(replies + 1);
@@ -401,6 +403,7 @@ void RunawayEngine::perform(uint action) {
 			sayGlobal(14, randomVariant(3));
 		return;
 	}
+	// Put back the firewood (200) or oil the truck's hood or door (201).
 	if (chapterFour() && !_demo && (action == 200 || action == 201)) {
 		sayGlobal(action == 200 ? 131 : 132, action == 200 ? 0 : randomVariant(3));
 		return;

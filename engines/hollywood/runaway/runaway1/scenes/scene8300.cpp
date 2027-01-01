@@ -58,8 +58,10 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{8300, 8, 10, 334, false}, {8300, 12, 10, 334, false},
-	{8300, 13, 10, 334, false}, {8300, 21, 10, 334, false}
+	{8300, 8, 10, 334, false}, // Try filling the bottle holding the finger at the water tank.
+	{8300, 12, 10, 334, false}, // Use the sheriff's badge at the water tank.
+	{8300, 13, 10, 334, false}, // Try filling the bag at the water tank.
+	{8300, 21, 10, 334, false} // Use the poker at the water tank.
 };
 
 // The three sculpture variants share this sequence, including speech at step 90.

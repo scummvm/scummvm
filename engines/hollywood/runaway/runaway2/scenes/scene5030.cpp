@@ -75,24 +75,24 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kBoard, 4, 326, nullptr},
-	{kLetterOpener, 5, 330, "FIGHT IN A DUEL"},
-	{kBoard, 5, 324, nullptr},
-	{kPaperweight, 6, 328, "KILL OFF RUSSIAN MONGREL"},
-	{kLetterOpener, 6, 328, "KILL OFF RUSSIAN MONGREL"},
-	{kBoard, 6, 328, "KILL OFF RUSSIAN MONGREL"},
-	{0, 6, 329, "GIVE # TO RUSSIAN MONGREL"},
-	{kDemonDog, 7, 323, "PUT DEMON DOG INTO THE CASK"},
-	{kSoap, 7, 325, "THROW SOAP INTO THE CASK"},
-	{0, 7, 327, "THROW # INTO THE CASK"},
-	{kNail, 8, 331, "TEAR APART @ WITH THE #"},
-	{kLetterOpener, 8, 331, "TEAR APART @ WITH THE #"},
-	{kNail, 9, 331, "TEAR APART @ WITH THE #"},
-	{kLetterOpener, 9, 331, "TEAR APART @ WITH THE #"},
-	{kPaperweight, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
-	{kLetterOpener, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
-	{kBoard, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"},
-	{0, 10, 329, "GIVE # TO ORNAMENTAL PIRATE"}
+	{kBoard, 4, 326, nullptr}, // Use the board on the treasure hold door.
+	{kLetterOpener, 5, 330, "FIGHT IN A DUEL"}, // Duel with the letter opener.
+	{kBoard, 5, 324, nullptr}, // Use the board on the sword.
+	{kPaperweight, 6, 328, "KILL OFF RUSSIAN MONGREL"}, // Attack the Russian mongrel with the paperweight.
+	{kLetterOpener, 6, 328, "KILL OFF RUSSIAN MONGREL"}, // Attack the Russian mongrel with the letter opener.
+	{kBoard, 6, 328, "KILL OFF RUSSIAN MONGREL"}, // Attack the Russian mongrel with the board.
+	{0, 6, 329, "GIVE # TO RUSSIAN MONGREL"}, // Give the Russian mongrel another item.
+	{kDemonDog, 7, 323, "PUT DEMON DOG INTO THE CASK"}, // Soak the demon dog in the cask.
+	{kSoap, 7, 325, "THROW SOAP INTO THE CASK"}, // Throw the soap into the cask.
+	{0, 7, 327, "THROW # INTO THE CASK"}, // Throw another item into the cask.
+	{kNail, 8, 331, "TEAR APART @ WITH THE #"}, // Tear the flag with the nail.
+	{kLetterOpener, 8, 331, "TEAR APART @ WITH THE #"}, // Tear the flag with the letter opener.
+	{kNail, 9, 331, "TEAR APART @ WITH THE #"}, // Tear the dress with the nail.
+	{kLetterOpener, 9, 331, "TEAR APART @ WITH THE #"}, // Tear the dress with the letter opener.
+	{kPaperweight, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"}, // Attack the ornamental pirate with the paperweight.
+	{kLetterOpener, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"}, // Attack the ornamental pirate with the letter opener.
+	{kBoard, 10, 332, "KILL OFF THE ORNAMENTAL PIRATE"}, // Attack the ornamental pirate with the board.
+	{0, 10, 329, "GIVE # TO ORNAMENTAL PIRATE"} // Give the ornamental pirate another item.
 };
 
 const Topic kTopics[] = {
@@ -508,7 +508,7 @@ const char *Scene5030::itemCaption(const RunawayEngine &vm, byte id) const {
 
 bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the stairs.
 		if (!vm.flag(kSawStairs)) {
 			vm.approach(492, 330, 3);
 			vm.moveHead(RunawayHeadMovement::kUp, 2);
@@ -516,24 +516,27 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		vm.say(1, vm.flag(kSawStairs) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawStairs);
 		break;
-	case 302:
+	case 302: // Go up the stairs.
 		vm.say(2, vm.flag(kTriedStairs) ? vm.randomVariant(3) : 0);
 		vm.setFlag(kTriedStairs);
 		break;
-	case 303:
+	case 303: // Look around the passageway corner.
 		vm.say(3, vm.flag(kMetHound) ? 1 + vm.randomVariant(2) : 0);
 		break;
-	case 304:
+	case 304: // Go to Husky Hound's office.
 		if (!vm.flag(kMetHound)) vm.say(4);
 		vm.approach(620, 320, 3);
 		if (!vm.flag(kMetHound))
 			vm.reply(4, 1);
 		vm.goTo(5040);
 		break;
-	case 305: case 309: case 310: case 317:
+	case 305: // Look at the cabin.
+	case 309: // Look at the sword.
+	case 310: // Take the sword.
+	case 317: // Look at the dress.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 306:
+	case 306: // Enter the cabin.
 		if (!vm.skippingExit() && !vm.randomVariant(4)) {
 			vm.approach(168, 487, 4);
 			vm.animate(25, 1, 35);
@@ -548,12 +551,19 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		vm.approach(191, 445, 7);
 		vm.goTo(5012);
 		break;
-	case 307: vm.say(7, vm.flag(kTrap)); break;
-	case 308: openHold(vm); break;
-	case 311: case 312: case 315: case 319:
+	case 307: // Look at the treasure hold door.
+		vm.say(7, vm.flag(kTrap));
+		break;
+	case 308: // Open the door or enter the treasure hold.
+		openHold(vm);
+		break;
+	case 311: // Look at the Russian mongrel.
+	case 312: // Talk to the Russian mongrel.
+	case 315: // Look at the flag.
+	case 319: // Look at the ornamental pirate.
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 313:
+	case 313: // Look at the cask.
 		if (!vm.flag(kSawCask))
 			inspectCask(vm);
 		else if (vm.flag(kSoapyWater))
@@ -561,7 +571,7 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(13, vm.randomVariant(2));
 		break;
-	case 314:
+	case 314: // Search the cask, wash or retrieve the soap.
 		if (!vm.flag(kSawCask)) {
 			vm.say(13);
 			vm.delay(500);
@@ -581,26 +591,30 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		default: vm.sayGlobal(11); break;
 		}
 		break;
-	case 316:
+	case 316: // Use the flag.
 		switch (vm.flag(kMetHound) ? vm.randomVariant(3) : 0) {
 		case 0: vm.say(16); break;
 		case 1: vm.say(16, 1); break;
 		case 2: vm.sayGlobal(32, vm.randomVariant(2)); break;
 		}
 		break;
-	case 318: vm.say(18, vm.pirateActions().dress); break;
-	case 320:
+	case 318: // Take or put on the dress.
+		vm.say(18, vm.pirateActions().dress);
+		break;
+	case 320: // Talk to the ornamental pirate.
 		vm.approach(682, 480, 3);
 		vm.say(20, vm.randomVariant(4));
 		break;
-	case 321: vm.say(21); break;
-	case 322:
+	case 321: // Look at the paperweight.
+		vm.say(21);
+		break;
+	case 322: // Take the paperweight.
 		vm.say(22);
 		vm.reach(4, 0);
 		vm.changeFlag(kWeightInPassage, 0);
 		vm.receive(kPaperweight, 22, 1);
 		break;
-	case 323:
+	case 323: // Soak the demon dog in the cask.
 		if (!vm.flag(kSawCask)) {
 			inspectCask(vm);
 			vm.approach(866, 541, 4);
@@ -623,7 +637,7 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 			vm.hideItem();
 		}
 		break;
-	case 324: {
+	case 324: { // Use the board on the sword.
 		vm.say(24, vm.flag(kTriedBoard) ? 2 : 0);
 		vm.approach(601, 413, 1);
 		static const struct {
@@ -645,7 +659,7 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		openHold(vm);
 		break;
 	}
-	case 325:
+	case 325: // Throw the soap into the cask.
 		if (!vm.flag(kSawCask)) {
 			inspectCask(vm);
 			vm.delay(1000);
@@ -661,7 +675,7 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 		vm.queueTake(kSoap);
 		vm.changeFlag(kSoapyWater);
 		break;
-	case 326:
+	case 326: // Use the board on the treasure hold door.
 		if (!vm.flag(kTrap))
 			vm.sayGlobal(32, vm.randomVariant(2));
 		else {
@@ -669,28 +683,34 @@ bool Scene5030::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedBoard);
 		}
 		break;
-	case 327:
+	case 327: // Throw another item into the cask.
 		switch (vm.randomVariant(3)) {
 		case 0: vm.sayGlobal(1, vm.randomVariant(3)); break;
 		case 1: vm.sayGlobal(14, vm.randomVariant(3)); break;
 		case 2: vm.sayGlobal(25); break;
 		}
 		break;
-	case 328: vm.say(27); break;
-	case 329:
+	case 328: // Attack the Russian mongrel.
+		vm.say(27);
+		break;
+	case 329: // Give an item to the mongrel or the ornamental pirate.
 		if (vm.randomVariant(3))
 			vm.say(28, vm.randomVariant(2));
 		else
 			vm.sayGlobal(10);
 		break;
-	case 330: vm.say(29); break;
-	case 331:
+	case 330: // Duel with the letter opener.
+		vm.say(29);
+		break;
+	case 331: // Tear the flag or dress with the nail or letter opener.
 		if (vm.flag(kMetHound) && vm.randomVariant(2))
 			vm.say(16, 1);
 		else
 			vm.say(30);
 		break;
-	case 332: vm.say(31); break;
+	case 332: // Attack the ornamental pirate.
+		vm.say(31);
+		break;
 	default: return false;
 	}
 	return true;

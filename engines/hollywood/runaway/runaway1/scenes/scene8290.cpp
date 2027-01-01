@@ -117,7 +117,7 @@ RunawayRoomScene::ActionResult Scene8290::dispatchCustomSceneAction(uint16 actio
 	case 403: // Look to both sides of the empty campsite.
 		beginHeadMovement(406, RunawayHeadMovement::kRight, 1);
 		break;
-	case 406:
+	case 406: // Look left across the empty campsite.
 		beginHeadMovement(404, RunawayHeadMovement::kLeft, 1);
 		break;
 	case 404: // Decide to stay away from the crater.

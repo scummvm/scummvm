@@ -154,7 +154,7 @@ bool Scene4140::drawCustomComposite(Graphics::ManagedSurface &viewport) {
 }
 
 void Scene4140::finishCustomAnimation(uint16 action) {
-	if (action == 414) {
+	if (action == 414) { // Wait for the keypad result before leaving the close-up.
 		if (showingResult()) {
 			deferMuseumAction(action);
 			return;

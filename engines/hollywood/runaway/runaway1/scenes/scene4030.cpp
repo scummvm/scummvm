@@ -189,7 +189,7 @@ int8 Scene4030::customizeSceneActionApproach(byte id, bool use, byte item, int8 
 }
 
 RunawayRoomScene::ActionResult Scene4030::dispatchCustomSceneAction(uint16 action) {
-	if (action == 301 && _safeOpen) {
+	if (action == 301 && _safeOpen) { // Try to leave the office with the safe open.
 		say(21);
 		return kHandled;
 	}
@@ -269,7 +269,7 @@ RunawayRoomScene::ActionResult Scene4030::dispatchCustomSceneAction(uint16 actio
 }
 
 void Scene4030::finishCustomAnimation(uint16 action) {
-	if (action == 321) {
+	if (action == 321) { // Finish opening or closing the safe.
 		_safeOpen = !_safeOpen;
 		refreshMuseum();
 		if (_safeOpen && !_museum.safeUsed) {
@@ -277,7 +277,7 @@ void Scene4030::finishCustomAnimation(uint16 action) {
 			walkTo(Common::Point(550, 647), 7, false, true);
 			deferMuseumAction(401);
 		}
-	} else if (action == 401) {
+	} else if (action == 401) { // Comment on the contents of the safe.
 		say(20, 1);
 	}
 }

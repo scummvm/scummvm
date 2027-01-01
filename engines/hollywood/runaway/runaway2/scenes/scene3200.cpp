@@ -54,19 +54,21 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kMetalDetector, 3, 319, nullptr},
-	{kAolani, 3, 326, "BURY AOLANI"},
-	{kTurtleShell, 3, 320, nullptr},
-	{kMetalDetector, 4, 321, nullptr},
-	{kAolani, 4, 326, "BURY AOLANI"},
-	{kTurtleShell, 4, 322, "DESECRATE @ WITH THE VALUABLE HELP OF #"},
-	{kMetalDetector, 5, 323, nullptr},
-	{kMetalDetector, 6, 323, nullptr},
-	{kMetalDetector, 7, 323, nullptr}
+	{kMetalDetector, 3, 319, nullptr}, // Search the graves with the metal detector.
+	{kAolani, 3, 326, "BURY AOLANI"}, // Bury Aolani among the graves.
+	{kTurtleShell, 3, 320, nullptr}, // Dig at the graves with the turtle shell.
+	{kMetalDetector, 4, 321, nullptr}, // Scan the grave of Kai's grandfather.
+	{kAolani, 4, 326, "BURY AOLANI"}, // Bury Aolani in the grave of Kai's grandfather.
+	{kTurtleShell, 4, 322, "DESECRATE @ WITH THE VALUABLE HELP OF #"}, // Dig up the grave of Kai's grandfather with the turtle shell.
+	{kMetalDetector, 5, 323, nullptr}, // Scan the giant tiki with the metal detector.
+	{kMetalDetector, 6, 323, nullptr}, // Scan the left head with the metal detector.
+	{kMetalDetector, 7, 323, nullptr} // Scan the right head with the metal detector.
 };
 
 const Response kResponses[] = {
-	{307, 7}, {321, 21}, {326, 26}
+	{307, 7}, // Look at the grave of Kai's grandfather.
+	{321, 21}, // Scan the grave of Kai's grandfather.
+	{326, 26} // Bury Aolani.
 };
 
 void searchGraves(RunawayEngine &vm) {
@@ -264,24 +266,26 @@ const char *Scene3200::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene3200::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look at the path.
 		vm.say(1);
 		if (!vm.flag(kSawGravePath) || !vm.randomVariant(5))
 			vm.say(1, 1);
 		vm.setFlag(kSawGravePath);
 		break;
-	case 302:
+	case 302: // Return to the highway.
 		vm.approach(61, 539, 0xff);
 		vm.goTo(3160);
 		break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304:
+	case 303: // Look at the hut.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Enter the hut.
 		if (!vm.flag(kVisitedHut) && !vm.flag(kKaiInHut))
 			vm.say(4);
 		vm.approach(445, 353, 0);
 		vm.goTo(3180);
 		break;
-	case 305:
+	case 305: // Inspect the graves.
 		if (!vm.flag(kSawGraves)) {
 			vm.say(5);
 			vm.say(5, 1);
@@ -290,7 +294,7 @@ bool Scene3200::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(5, vm.flag(kHeardAboutBurial) ? 2 + vm.randomVariant(2) : 0);
 		}
 		break;
-	case 306:
+	case 306: // Disturb the graves.
 		if (!vm.flag(kHeardAboutBurial)) {
 			vm.say(6, vm.flag(kTriedGraves) ? vm.randomVariant(2) : 0);
 			vm.setFlag(kTriedGraves, 1);
@@ -301,16 +305,22 @@ bool Scene3200::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedGraves, 2);
 		}
 		break;
-	case 308: vm.say(8, vm.randomVariant(2)); break;
-	case 309: vm.say(9, vm.randomVariant(2)); break;
-	case 310:
+	case 308: // Dig up the grave of Kai's grandfather.
+		vm.say(8, vm.randomVariant(2));
+		break;
+	case 309: // Inspect the giant tiki.
+		vm.say(9, vm.randomVariant(2));
+		break;
+	case 310: // Move the giant tiki or its lever.
 		if (vm.graveActions().lever)
 			vm.say(10);
 		else
 			vm.sayGlobal(6);
 		break;
-	case 311: vm.say(11, vm.randomVariant(5) ? vm.randomVariant(2) : 2); break;
-	case 313:
+	case 311: // Look at the left head.
+		vm.say(11, vm.randomVariant(5) ? vm.randomVariant(2) : 2);
+		break;
+	case 313: // Look at the right head.
 		if (!vm.randomVariant(5))
 			vm.say(11, 2);
 		else if (vm.randomVariant(2))
@@ -318,7 +328,8 @@ bool Scene3200::performAction(RunawayEngine &vm, uint action) const {
 		else
 			vm.say(13);
 		break;
-	case 312: case 314:
+	case 312: // Move or take the left head.
+	case 314: // Move or take the right head.
 		switch (vm.graveActions().heads[action == 312 ? 0 : 1]) {
 		case 0: vm.sayGlobal(12); break;
 		case 1: vm.say(12); break;
@@ -328,16 +339,27 @@ bool Scene3200::performAction(RunawayEngine &vm, uint action) const {
 		default: break;
 		}
 		break;
-	case 315: vm.say(15, vm.randomVariant(2)); break;
-	case 316: case 318:
+	case 315: // Look into the jungle on the left.
+		vm.say(15, vm.randomVariant(2));
+		break;
+	case 316: // Enter the jungle on the left.
+	case 318: // Enter the jungle on the right.
 		vm.say(16, vm.flag(kTriedJungle) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedJungle);
 		break;
-	case 317: vm.say(17); break;
-	case 319: searchGraves(vm); break;
-	case 320: vm.say(20, vm.flag(kFoundGrave) ? 2 : vm.flag(kHeardAboutBurial)); break;
-	case 322: digUpBook(vm); break;
-	case 323:
+	case 317: // Look into the jungle on the right.
+		vm.say(17);
+		break;
+	case 319: // Search the graves with the metal detector.
+		searchGraves(vm);
+		break;
+	case 320: // Dig at the graves with the turtle shell.
+		vm.say(20, vm.flag(kFoundGrave) ? 2 : vm.flag(kHeardAboutBurial));
+		break;
+	case 322: // Dig up the grave of Kai's grandfather with the turtle shell.
+		digUpBook(vm);
+		break;
+	case 323: // Scan the giant tiki or a head with the metal detector.
 		if (vm.flag(kAskedGrimarium) && !vm.flag(kFoundGrave))
 			vm.say(23);
 		else

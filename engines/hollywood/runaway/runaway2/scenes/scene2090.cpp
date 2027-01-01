@@ -51,10 +51,10 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kStick, 2, 310, "THROW # AT JOSHUA"},
-	{kAntlers, 2, 311, "THROW # AT JOSHUA"},
-	{kPlasticTube, 3, 315, "EMPTY LAKE WITH PLASTIC TUBE"},
-	{kNoItem, 2, 312, "THROW # AT JOSHUA"},
+	{kStick, 2, 310, "THROW # AT JOSHUA"}, // Throw the hockey stick at Joshua.
+	{kAntlers, 2, 311, "THROW # AT JOSHUA"}, // Throw the antlers at Joshua.
+	{kPlasticTube, 3, 315, "EMPTY LAKE WITH PLASTIC TUBE"}, // Drain the lake with the plastic tube.
+	{kNoItem, 2, 312, "THROW # AT JOSHUA"}, // Throw another item at Joshua.
 };
 
 } // End of anonymous namespace
@@ -179,17 +179,17 @@ bool Scene2090::turnToSpeak(RunawayEngine &vm) const {
 
 bool Scene2090::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301:
+	case 301: // Look towards the shelter.
 		vm.say(1);
 		break;
-	case 302:
+	case 302: // Return to the shelter.
 		vm.animate(6, 210, 292);
 		vm.goTo(2072);
 		break;
-	case 303:
+	case 303: // Look at Joshua.
 		vm.say(2, vm.randomVariant(3));
 		break;
-	case 304: {
+	case 304: { // Talk to Joshua.
 		const uint variant = vm.flag(kTalkedAtLake) ? 3 + vm.randomVariant(3) * 2 : 0;
 		vm.animate(6, 164, 178);
 		vm.say(3, variant);
@@ -201,21 +201,22 @@ bool Scene2090::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 305: case 306:
+	case 305: // Look at the lake.
+	case 306: // Go into the lake.
 		vm.say(action - 301, vm.randomVariant(2));
 		break;
-	case 310:
+	case 310: // Throw the hockey stick at Joshua.
 		vm.say(6, vm.flag(kTriedLakeStick));
 		vm.setFlag(kTriedLakeStick);
 		break;
-	case 311:
+	case 311: // Throw the antlers at Joshua.
 		vm.say(7, vm.flag(kTriedLakeAntlers) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedLakeAntlers);
 		break;
-	case 312:
+	case 312: // Throw another item at Joshua.
 		vm.say(8, vm.randomVariant(3));
 		break;
-	case 315:
+	case 315: // Drain the lake with the plastic tube.
 		vm.say(9);
 		break;
 	default:

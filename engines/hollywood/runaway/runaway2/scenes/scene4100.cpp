@@ -63,35 +63,43 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kHelmet, 2, 320, "GIVE # TO @"},
-	{kTubes, 2, 334, "GIVE # TO @"},
-	{kHose, 2, 320, "GIVE # TO @"},
-	{kJugs, 2, 336, "GIVE # TO @"},
-	{kHourglass, 2, 322, "GIVE # TO @"},
-	{kTrident, 2, 339, "GIVE # TO @"},
-	{kWatchFork, 2, 321, "GIVE # TO @"},
-	{kSketchPad, 2, 323, "GIVE # TO @"},
-	{kArticle, 2, 320, "GIVE # TO @"},
-	{kMagnets, 2, 335, "GIVE # TO @"},
-	{kMarker, 2, 323, "GIVE # TO @"},
-	{0, 2, 325, "GIVE # TO @"},
-	{kSand, 3, 327, "FILL THE MUG WITH SAND"},
-	{kSaw, 3, 333, nullptr},
-	{kMarker, 3, 328, "LEAVE THE MARKER PEN WHERE IT WAS"},
-	{kSaw, 4, 333, nullptr},
-	{kMarker, 4, 338, nullptr},
-	{kHelmet, 5, 329, "PUT # ONTO @"},
-	{kTube, 5, 330, "PUT # ONTO @"},
-	{kTubes, 5, 330, "PUT # ONTO @"},
-	{kHose, 5, 330, "PUT # ONTO @"},
-	{kTrident, 5, 331, nullptr},
-	{kSaw, 5, 333, nullptr},
-	{kSaw, 6, 333, nullptr},
-	{kSaw, 7, 333, nullptr}
+	{kHelmet, 2, 320, "GIVE # TO @"}, // Give Saturn the telepathic helmet.
+	{kTubes, 2, 334, "GIVE # TO @"}, // Give Saturn the diving tubes.
+	{kHose, 2, 320, "GIVE # TO @"}, // Give Saturn the makeshift hose.
+	{kJugs, 2, 336, "GIVE # TO @"}, // Give Saturn the wine jugs.
+	{kHourglass, 2, 322, "GIVE # TO @"}, // Give Saturn the hourglass.
+	{kTrident, 2, 339, "GIVE # TO @"}, // Give Saturn the trident.
+	{kWatchFork, 2, 321, "GIVE # TO @"}, // Give Saturn the watch-fork.
+	{kSketchPad, 2, 323, "GIVE # TO @"}, // Give Saturn the sketch pad.
+	{kArticle, 2, 320, "GIVE # TO @"}, // Give Saturn the scientific article.
+	{kMagnets, 2, 335, "GIVE # TO @"}, // Give Saturn the electromagnets.
+	{kMarker, 2, 323, "GIVE # TO @"}, // Give Saturn the marker.
+	{0, 2, 325, "GIVE # TO @"}, // Give Saturn another item.
+	{kSand, 3, 327, "FILL THE MUG WITH SAND"}, // Fill the mug with sand.
+	{kSaw, 3, 333, nullptr}, // Use the saw on the mug.
+	{kMarker, 3, 328, "LEAVE THE MARKER PEN WHERE IT WAS"}, // Put the marker back in the mug.
+	{kSaw, 4, 333, nullptr}, // Use the saw on the sketch pad.
+	{kMarker, 4, 338, nullptr}, // Use the marker on the sketch pad.
+	{kHelmet, 5, 329, "PUT # ONTO @"}, // Put the telepathic helmet on Neptune.
+	{kTube, 5, 330, "PUT # ONTO @"}, // Put one diving tube on Neptune.
+	{kTubes, 5, 330, "PUT # ONTO @"}, // Put the diving tubes on Neptune.
+	{kHose, 5, 330, "PUT # ONTO @"}, // Put the makeshift hose on Neptune.
+	{kTrident, 5, 331, nullptr}, // Return the trident to Neptune.
+	{kSaw, 5, 333, nullptr}, // Use the saw on Neptune.
+	{kSaw, 6, 333, nullptr}, // Use the saw on the electromagnets.
+	{kSaw, 7, 333, nullptr} // Use the saw on the mini-sub.
 };
 
 const Response kResponses[] = {
-	{301, 1}, {320, 20}, {323, 23}, {327, 27}, {329, 29}, {330, 30}, {335, 35}, {338, 38}, {339, 39}
+	{301, 1}, // Look down the hallway.
+	{320, 20}, // Give Saturn the helmet, hose or article.
+	{323, 23}, // Give Saturn the sketch pad or marker.
+	{327, 27}, // Fill the mug with sand.
+	{329, 29}, // Put the telepathic helmet on Neptune.
+	{330, 30}, // Put the diving tubes or hose on Neptune.
+	{335, 35}, // Give Saturn the electromagnets.
+	{338, 38}, // Use the marker on the sketch pad.
+	{339, 39} // Give Saturn the trident.
 };
 
 const Topic kTopics[] = {
@@ -354,13 +362,15 @@ const char *Scene4100::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 302:
+	case 302: // Go into the hallway.
 		vm.approach(250, 480, 6);
 		vm.effect(30);
 		vm.goTo(4123);
 		break;
-	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304:
+	case 303: // Look at Saturn.
+		vm.say(3, vm.randomVariant(2));
+		break;
+	case 304: // Talk to Saturn.
 		if (!vm.flag(kCleaning)) {
 			vm.say(80, 8);
 			vm.reply(90, 8);
@@ -369,11 +379,11 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 			askAboutDevice(vm);
 		}
 		break;
-	case 305:
+	case 305: // Look at the mug.
 		vm.say(5, vm.flag(kSawMug));
 		vm.setFlag(kSawMug);
 		break;
-	case 306:
+	case 306: // Take a pen from the mug.
 		if (!vm.flag(kTookMarker)) {
 			vm.say(6);
 			vm.approach(1067, 496, 1);
@@ -387,8 +397,10 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(6, 4 + vm.randomVariant(2));
 		}
 		break;
-	case 307: vm.say(7, vm.flag(kAskedPad) != 0); break;
-	case 308:
+	case 307: // Look at the sketch pad.
+		vm.say(7, vm.flag(kAskedPad) != 0);
+		break;
+	case 308: // Take the sketch pad or ask Saturn for it.
 		if (vm.flag(kAskedPad) == 2) {
 			vm.say(8, 12);
 			break;
@@ -418,11 +430,11 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kAskedPad, 2);
 		}
 		break;
-	case 309:
+	case 309: // Look at the statue of Neptune.
 		vm.say(9, vm.flag(kTookTrident) ? 2 : vm.flag(kSawStatue));
 		vm.setFlag(kSawStatue);
 		break;
-	case 310:
+	case 310: // Take the statue or the trident.
 		if (vm.flag(kTookTrident)) {
 			if (vm.randomVariant(2))
 				vm.sayGlobal(7);
@@ -444,14 +456,14 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookTrident);
 		vm.receive(kTrident, 10, 2);
 		break;
-	case 311:
+	case 311: // Inspect Saturn's electromagnets.
 		vm.say(11, vm.flag(kSawDevice));
 		if (!vm.flag(kSawDevice)) {
 			vm.approach(1115, 515, 1);
 			askAboutDevice(vm, vm.restoredContentEnabled());
 		}
 		break;
-	case 312:
+	case 312: // Take the magnets or ask Saturn for one.
 		if (!vm.flag(kSawDevice)) {
 			vm.say(12, 10);
 		} else if (vm.flag(kMagnetRequest) < 2) {
@@ -480,15 +492,17 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 			}
 		}
 		break;
-	case 313:
+	case 313: // Inspect the yellow mini-sub.
 		vm.say(13, vm.flag(kAskedSub));
 		if (vm.flag(kAskedSub)) {
 			vm.approach(vm.position().x, vm.position().y, 4);
 			vm.say(13, 2);
 		}
 		break;
-	case 314: vm.say(14, vm.randomVariant(2)); break;
-	case 321:
+	case 314: // Take the mini-sub.
+		vm.say(14, vm.randomVariant(2));
+		break;
+	case 321: // Give Saturn the watch-fork.
 		if (vm.flag(kAskedPad) != 2) {
 			vm.sayGlobal(10);
 			break;
@@ -522,17 +536,26 @@ bool Scene4100::performAction(RunawayEngine &vm, uint action) const {
 		vm.changeFlag(kTookPad);
 		vm.receive(kSketchPad, 21, 24);
 		break;
-	case 322: vm.say(22); break;
-	case 325: vm.sayGlobal(11, 2); break;
-	case 328: case 331: vm.sayGlobal(21); break;
-	case 333:
+	case 322: // Give Saturn the hourglass.
+		vm.say(22);
+		break;
+	case 325: // Give Saturn another item.
+		vm.sayGlobal(11, 2);
+		break;
+	case 328: // Put the marker back in the mug.
+	case 331: // Return the trident to Neptune.
+		vm.sayGlobal(21);
+		break;
+	case 333: // Use the saw on Saturn's belongings.
 		if (vm.randomVariant(2))
 			vm.sayGlobal(2);
 		else
 			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
-	case 334: vm.sayGlobal(26); break;
-	case 336:
+	case 334: // Give Saturn the diving tubes.
+		vm.sayGlobal(26);
+		break;
+	case 336: // Give Saturn the wine jugs.
 		if (vm.flag(kJugContents) == 2)
 			vm.say(22);
 		else

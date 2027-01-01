@@ -51,32 +51,32 @@ const RunawayResponse kResponses[] = {
 };
 
 const RunawayItemAction kItemActions[] = {
-	{5020, 1, 2, 303, true},
-	{5020, 2, 2, 303, true},
-	{5020, 3, 2, 303, true},
-	{5020, 4, 2, 303, true},
-	{5020, 5, 2, 303, true},
-	{5020, 6, 2, 303, true},
-	{5020, 7, 2, 303, true},
-	{5020, 8, 2, 303, true},
-	{5020, 9, 2, 303, true},
-	{5020, 10, 2, 303, true},
-	{5020, 11, 2, 303, true},
-	{5020, 12, 2, 303, true},
-	{5020, 13, 2, 303, true},
-	{5020, 14, 2, 303, true},
-	{5020, 15, 2, 303, true},
-	{5020, 16, 2, 303, true},
-	{5020, 17, 2, 303, true},
-	{5020, 18, 2, 303, true},
-	{5020, 19, 2, 303, true},
-	{5020, 20, 2, 303, true},
-	{5020, 21, 2, 303, true},
-	{5020, 22, 2, 303, true},
-	{5020, 23, 2, 303, true},
-	{5020, 24, 2, 303, true},
-	{5020, 25, 2, 303, true},
-	{5020, 26, 2, 303, true},
+	{5020, 1, 2, 303, true}, // Approach the cabin with the chamois.
+	{5020, 2, 2, 303, true}, // Approach the cabin with the crowbar.
+	{5020, 3, 2, 303, true}, // Approach the cabin with the cleanser.
+	{5020, 4, 2, 303, true}, // Approach the cabin with the butter.
+	{5020, 5, 2, 303, true}, // Approach the cabin with the dynamite.
+	{5020, 6, 2, 303, true}, // Approach the cabin with the helmet.
+	{5020, 7, 2, 303, true}, // Approach the cabin with the screw.
+	{5020, 8, 2, 303, true}, // Approach the cabin with the wooden peg.
+	{5020, 9, 2, 303, true}, // Approach the cabin with the pill.
+	{5020, 10, 2, 303, true}, // Approach the cabin with the lipstick.
+	{5020, 11, 2, 303, true}, // Approach the cabin with the pile of lipstick.
+	{5020, 12, 2, 303, true}, // Approach the cabin with the tanning oil.
+	{5020, 13, 2, 303, true}, // Approach the cabin with the walkie-talkie.
+	{5020, 14, 2, 303, true}, // Approach the cabin with the bullet belt.
+	{5020, 15, 2, 303, true}, // Approach the cabin with the basketball.
+	{5020, 16, 2, 303, true}, // Approach the cabin with the needle and thread.
+	{5020, 17, 2, 303, true}, // Approach the cabin with the makeshift corkscrew.
+	{5020, 18, 2, 303, true}, // Approach the cabin with the peanuts.
+	{5020, 19, 2, 303, true}, // Approach the cabin with the peanut butter.
+	{5020, 20, 2, 303, true}, // Approach the cabin with the sunglasses.
+	{5020, 21, 2, 303, true}, // Approach the cabin with the footrest.
+	{5020, 22, 2, 303, true}, // Approach the cabin with the vacuum cleaner.
+	{5020, 23, 2, 303, true}, // Approach the cabin with the plan.
+	{5020, 24, 2, 303, true}, // Approach the cabin with the bellows.
+	{5020, 25, 2, 303, true}, // Approach the cabin with the bucket.
+	{5020, 26, 2, 303, true}, // Approach the cabin with the refrigerator key.
 };
 
 } // End of anonymous namespace

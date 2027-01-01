@@ -65,27 +65,27 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kGrog, 2, 330, "BREAK GLASS WITH #"},
-	{kNail, 2, 331, "SCRATCH GLASS WITH THE NAIL"},
-	{kPaperweight, 2, 330, "BREAK GLASS WITH #"},
-	{kLetterOpener, 2, 330, "BREAK GLASS WITH #"},
-	{kBoard, 2, 325, "RESTORE BOARD'S LOST HONOR BY RETURNING ITS STATUS AS A WINDOW SILL"},
-	{kSoap, 2, 330, "BREAK GLASS WITH #"},
-	{kGrog, 3, 330, "BREAK GLASS WITH #"},
-	{kNail, 3, 331, "SCRATCH GLASS WITH THE NAIL"},
-	{kPaperweight, 3, 330, "BREAK GLASS WITH #"},
-	{kLetterOpener, 3, 330, "BREAK GLASS WITH #"},
-	{kSoap, 3, 330, "BREAK GLASS WITH #"},
-	{kDemonDog, 4, 328, "LOUDLY YELL \"LOOK WHAT I'VE DONE WITH YOUR MATE, YOU FILTHY SWINE!\""},
-	{0, 4, 327, "SHOW # TO THE PIRATES"},
-	{kGrog, 5, 321, "FILL THE HANGING BOTTLE WITH GROG"},
-	{0, 6, 326, "THROW # ONTO THE DECK"},
-	{kDemonDog, 7, 329, "GIVE SEED REMAINS TO DEMON DOG"},
-	{kNail, 8, 323, "FIX WINDOW SILL USING THE NAIL"},
-	{kPaperweight, 8, 322, "SMASH THE WINDOW SILL"},
-	{kLetterOpener, 8, 324, "DETACH WINDOW SILL USING THE MULTI-PURPOSE LETTER-OPENER"},
-	{0, 9, 326, "THROW # ONTO THE DECK"},
-	{0, 10, 326, "THROW # ONTO THE DECK"}
+	{kGrog, 2, 330, "BREAK GLASS WITH #"}, // Break the right window with the grog bottle.
+	{kNail, 2, 331, "SCRATCH GLASS WITH THE NAIL"}, // Scratch the right window with the nail.
+	{kPaperweight, 2, 330, "BREAK GLASS WITH #"}, // Break the right window with the paperweight.
+	{kLetterOpener, 2, 330, "BREAK GLASS WITH #"}, // Break the right window with the letter opener.
+	{kBoard, 2, 325, "RESTORE BOARD'S LOST HONOR BY RETURNING ITS STATUS AS A WINDOW SILL"}, // Replace the board under the right window.
+	{kSoap, 2, 330, "BREAK GLASS WITH #"}, // Break the right window with the soap.
+	{kGrog, 3, 330, "BREAK GLASS WITH #"}, // Break the left window with the grog bottle.
+	{kNail, 3, 331, "SCRATCH GLASS WITH THE NAIL"}, // Scratch the left window with the nail.
+	{kPaperweight, 3, 330, "BREAK GLASS WITH #"}, // Break the left window with the paperweight.
+	{kLetterOpener, 3, 330, "BREAK GLASS WITH #"}, // Break the left window with the letter opener.
+	{kSoap, 3, 330, "BREAK GLASS WITH #"}, // Break the left window with the soap.
+	{kDemonDog, 4, 328, "LOUDLY YELL \"LOOK WHAT I'VE DONE WITH YOUR MATE, YOU FILTHY SWINE!\""}, // Show the pirates the demon dog.
+	{0, 4, 327, "SHOW # TO THE PIRATES"}, // Show the pirates an item.
+	{kGrog, 5, 321, "FILL THE HANGING BOTTLE WITH GROG"}, // Use the grog bottle on the hanging bottle.
+	{0, 6, 326, "THROW # ONTO THE DECK"}, // Throw an item onto the deck above the dinghy.
+	{kDemonDog, 7, 329, "GIVE SEED REMAINS TO DEMON DOG"}, // Give the seed remains to the demon dog.
+	{kNail, 8, 323, "FIX WINDOW SILL USING THE NAIL"}, // Fix the windowsill with the nail.
+	{kPaperweight, 8, 322, "SMASH THE WINDOW SILL"}, // Smash the windowsill with the paperweight.
+	{kLetterOpener, 8, 324, "DETACH WINDOW SILL USING THE MULTI-PURPOSE LETTER-OPENER"}, // Pry off the windowsill with the letter opener.
+	{0, 9, 326, "THROW # ONTO THE DECK"}, // Throw an item onto the deck to port.
+	{0, 10, 326, "THROW # ONTO THE DECK"} // Throw an item onto the deck to starboard.
 };
 
 void pourGrog(RunawayEngine &vm) {
@@ -408,13 +408,18 @@ const char *Scene5020::itemCaption(const RunawayEngine &vm, byte id) const {
 bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 	const byte sill = vm.flag(kSill);
 	switch (action) {
-	case 301: case 308: case 312: case 322: case 330:
+	case 301: // Look at the cabin.
+	case 308: // Talk to the pirates.
+	case 312: // Climb down to the dinghy.
+	case 322: // Smash the windowsill with the paperweight.
+	case 330: // Break a window with an item.
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
-	case 302:
+	case 302: // Enter the cabin.
 		vm.goTo(5011);
 		break;
-	case 303: case 305:
+	case 303: // Look at the right window.
+	case 305: // Look at the left window.
 		if (action == 305)
 			vm.say(5);
 		else if (!vm.flag(kSawWindow))
@@ -425,7 +430,8 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		if (action == 303)
 			vm.setFlag(kSawWindow);
 		break;
-	case 304: case 306: {
+	case 304: // Open the right window.
+	case 306: { // Open the left window.
 		const uint variant = vm.randomVariant(4);
 		if (variant < 2)
 			vm.say(4, variant);
@@ -435,18 +441,18 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(25);
 		break;
 	}
-	case 307:
+	case 307: // Look at the pirates.
 		vm.moveHead(RunawayHeadMovement::kUp, 2);
 		vm.say(7, vm.flag(kSawPirates) ? vm.randomVariant(3) : 0);
 		vm.setFlag(kSawPirates);
 		break;
-	case 309:
+	case 309: // Look at the hanging bottle.
 		vm.say(9, vm.flag(kPiratesGone) ? 2 : vm.randomVariant(2));
 		break;
-	case 310:
+	case 310: // Take the hanging bottle.
 		vm.say(10, (sill == 2 ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 311: {
+	case 311: { // Look at the dinghy.
 		const uint variant = vm.flag(kSawDinghy) ? vm.randomVariant(3) : 0;
 		if (!variant) {
 			vm.approach(479, 787, 4);
@@ -458,13 +464,13 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kSawDinghy);
 		break;
 	}
-	case 313:
+	case 313: // Look at the sunflower seed remains.
 		if (vm.flag(kSeedPile) == 2)
 			vm.say(13, 2);
 		else
 			vm.say(13, vm.flag(kSeedPile) ? vm.randomVariant(2) : 0);
 		break;
-	case 314: {
+	case 314: { // Search the seed remains.
 		const bool five = vm.flag(kPiratesGone);
 		if (vm.flag(kSeedPile) == (five ? 2 : 0)) {
 			vm.say(14, five ? 4 : 0);
@@ -477,14 +483,15 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		}
 		break;
 	}
-	case 315:
+	case 315: // Look at the right windowsill.
 		vm.say(15, sill == 2);
 		break;
-	case 316:
+	case 316: // Remove the nail from the windowsill.
 		vm.say(16, vm.flag(kTriedSill));
 		vm.setFlag(kTriedSill);
 		break;
-	case 317: case 319: {
+	case 317: // Look to port.
+	case 319: { // Look to starboard.
 		const bool port = action == 317;
 		const uint variant = vm.flag(kSawSea) ? vm.randomVariant(5) : 0;
 		if (variant == 4) {
@@ -504,7 +511,8 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kSawSea);
 		break;
 	}
-	case 318: case 320: {
+	case 318: // Jump overboard to port.
+	case 320: { // Jump overboard to starboard.
 		const uint variant = vm.flag(kTriedJump) ? vm.randomVariant(6) : 3;
 		if (variant < 4)
 			vm.say(18, variant);
@@ -513,10 +521,11 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		vm.setFlag(kTriedJump);
 		break;
 	}
-	case 321:
+	case 321: // Use the grog bottle on the hanging bottle.
 		pourGrog(vm);
 		break;
-	case 323: case 325:
+	case 323: // Fix the windowsill with the nail.
+	case 325: // Replace the board under the right window.
 		if (!vm.has(kPaperweight)) {
 			vm.say(action == 323 ? 23 : 25, action == 323);
 		} else if (sill == 2 || (action == 325 && sill != 1)) {
@@ -540,7 +549,7 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 			vm.approach(623, 776, 5);
 		}
 		break;
-	case 324:
+	case 324: // Pry off the windowsill with the letter opener.
 		vm.say(24, sill ? 2 : 0);
 		vm.approach(676, 791, 1);
 		if (sill)
@@ -553,14 +562,14 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		vm.receive(kBoard, 24, sill ? 3 : 1);
 		vm.approach(623, 776, 5);
 		break;
-	case 326:
+	case 326: // Throw an item onto the deck.
 		switch (vm.randomVariant(3)) {
 		case 0: vm.sayGlobal(17, vm.randomVariant(2)); break;
 		case 1: vm.sayGlobal(14, vm.randomVariant(3)); break;
 		case 2: vm.sayGlobal(25); break;
 		}
 		break;
-	case 327:
+	case 327: // Show the pirates an item.
 		switch (vm.randomVariant(4)) {
 		case 0: vm.say(27); break;
 		case 1: vm.say(27, 1); break;
@@ -568,9 +577,15 @@ bool Scene5020::performAction(RunawayEngine &vm, uint action) const {
 		case 3: vm.sayGlobal(2); break;
 		}
 		break;
-	case 328: vm.sayGlobal(14, vm.randomVariant(3)); break;
-	case 329: vm.say(29); break;
-	case 331: vm.say(31); break;
+	case 328: // Show the pirates the demon dog.
+		vm.sayGlobal(14, vm.randomVariant(3));
+		break;
+	case 329: // Give the seed remains to the demon dog.
+		vm.say(29);
+		break;
+	case 331: // Scratch a window with the nail.
+		vm.say(31);
+		break;
 	default: return false;
 	}
 	return true;

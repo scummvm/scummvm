@@ -61,18 +61,21 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kTrident, 3, 319, "FORCE THE DOOR USING THE TRIDENT"},
-	{kJugs, 5, 328, "STORE WINE JUGS IN THE STATE ROOM"},
-	{kHelmet, 6, 321, "PLACE TELEPATHIC HELMET ONTO DIVING SUIT"},
-	{kTube, 6, 322, nullptr},
-	{kTubes, 6, 322, nullptr},
-	{kHose, 6, 322, nullptr},
-	{kSaw, 6, 325, "DRAW AND QUARTER THE DIVING SUIT"},
-	{kMarker, 7, 327, "SIGN PAINTING"}
+	{kTrident, 3, 319, "FORCE THE DOOR USING THE TRIDENT"}, // Force or block the door with the trident.
+	{kJugs, 5, 328, "STORE WINE JUGS IN THE STATE ROOM"}, // Store the wine jugs in the stateroom.
+	{kHelmet, 6, 321, "PLACE TELEPATHIC HELMET ONTO DIVING SUIT"}, // Put the telepathic helmet on the diving suit.
+	{kTube, 6, 322, nullptr}, // Use one diving tube on the suit.
+	{kTubes, 6, 322, nullptr}, // Use the diving tubes on the suit.
+	{kHose, 6, 322, nullptr}, // Use the makeshift hose on the suit.
+	{kSaw, 6, 325, "DRAW AND QUARTER THE DIVING SUIT"}, // Cut up the diving suit with the saw.
+	{kMarker, 7, 327, "SIGN PAINTING"} // Sign the painting with the marker.
 };
 
 const Response kResponses[] = {
-	{321, 21}, {322, 22}, {325, 25}, {327, 27}
+	{321, 21}, // Put the telepathic helmet on the diving suit.
+	{322, 22}, // Use the diving tubes or hose on the diving suit.
+	{325, 25}, // Cut up the diving suit with the saw.
+	{327, 27} // Sign the painting with the marker.
 };
 
 void listenAtDoor(RunawayEngine &vm) {
@@ -303,7 +306,8 @@ const char *Scene4120::actionCaption(const RunawayEngine &vm, byte id, bool use)
 
 bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 	switch (action) {
-	case 301: case 302:
+	case 301: // Inspect the cylindrical elevator.
+	case 302: // Take the elevator up.
 		if (!vm.flag(kUsedLift)) {
 			if (action == 301)
 				vm.approach(253, 510, 6);
@@ -323,19 +327,22 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 		vm.animate(13, 26, 51);
 		vm.goTo(4091);
 		break;
-	case 303: vm.say(3, vm.flag(kMetSaturn)); break;
-	case 304:
+	case 303: // Look into the Neptune Suite.
+		vm.say(3, vm.flag(kMetSaturn));
+		break;
+	case 304: // Enter Saturn's room.
 		if (!vm.flag(kMetSaturn))
 			vm.say(4);
 		vm.approach(535, 445, 0);
 		vm.approach(528, 408, 0);
 		vm.goTo(4101);
 		break;
-	case 305:
+	case 305: // Look at the door.
 		vm.say(5);
 		listenAtDoor(vm);
 		break;
-	case 306: case 308:
+	case 306: // Open or go through the door.
+	case 308: // Use the panel or enter the password.
 		if (vm.flag(kPassword)) {
 			if (!vm.flag(kOpenedHallDoor))
 				vm.say(8, 2);
@@ -358,10 +365,16 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 			vm.setFlag(kTriedPassword);
 		}
 		break;
-	case 307: vm.say(7, vm.flag(kOpenedHallDoor)); break;
-	case 309: vm.say(9, vm.flag(kUsedLift)); break;
-	case 310: vm.say(10, vm.randomVariant(3)); break;
-	case 311:
+	case 307: // Look at the numbered panel.
+		vm.say(7, vm.flag(kOpenedHallDoor));
+		break;
+	case 309: // Look down the hallway.
+		vm.say(9, vm.flag(kUsedLift));
+		break;
+	case 310: // Return to the stateroom.
+		vm.say(10, vm.randomVariant(3));
+		break;
+	case 311: // Look at the diving suit.
 		if (!vm.flag(kSawSuit)) {
 			vm.approach(360, 485, 7);
 			vm.moveHead(RunawayHeadMovement::kDown, 1);
@@ -377,7 +390,7 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(11, 1);
 		}
 		break;
-	case 312:
+	case 312: // Move, wear or take the diving suit.
 		if (!vm.flag(kSuitVerb)) {
 			vm.sayGlobal(7);
 		} else if (vm.flag(kSuitVerb) == 1) {
@@ -388,7 +401,7 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 			vm.sayGlobal(6, vm.randomVariant(2));
 		}
 		break;
-	case 313:
+	case 313: // Look at the painting.
 		if (!vm.flag(kSawPainting)) {
 			vm.approach(940, 450, 0);
 			vm.say(13);
@@ -403,7 +416,7 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 			vm.say(13, vm.randomVariant(2));
 		}
 		break;
-	case 314:
+	case 314: // Take the painting.
 		switch (vm.flag(kTriedPainting) ? vm.randomVariant(3) : 0) {
 		case 0: vm.say(14); break;
 		case 1: vm.sayGlobal(3); break;
@@ -411,8 +424,10 @@ bool Scene4120::performAction(RunawayEngine &vm, uint action) const {
 		}
 		vm.setFlag(kTriedPainting);
 		break;
-	case 319: vm.say(19, vm.flag(kPassword)); break;
-	case 328:
+	case 319: // Force or block the door with the trident.
+		vm.say(19, vm.flag(kPassword));
+		break;
+	case 328: // Store the wine jugs in the stateroom.
 		if (vm.flag(kJugContents)) {
 			vm.sayGlobal(26);
 			break;
