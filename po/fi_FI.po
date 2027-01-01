@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-31 00:23+0000\n"
+"POT-Creation-Date: 2027-01-01 01:40+0000\n"
 "PO-Revision-Date: 2026-09-16 15:22+0000\n"
 "Last-Translator: Linus Väinämö Virtanen <linus.virtanen@protonmail.com>\n"
 "Language-Team: Finnish <https://translations.scummvm.org/projects/scummvm/"
@@ -64,7 +64,7 @@ msgstr "Tuetut pelimoottorit:"
 
 #. I18N: Close dialog button
 #: gui/about.cpp:516 gui/about.cpp:648 gui/downloadpacksdialog.cpp:298
-#: gui/downloadpacksdialog.cpp:389 gui/integrity-dialog.cpp:354
+#: gui/downloadpacksdialog.cpp:389 gui/integrity-dialog.cpp:356
 #: gui/gui-manager.cpp:179 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
 #: gui/textviewer.cpp:56 gui/unknown-game-dialog.cpp:53
 #: backends/platform/android/options.cpp:571
@@ -115,8 +115,8 @@ msgstr "Siirry ylös"
 #: gui/browser.cpp:85 gui/chooser.cpp:45 gui/cloudconnectionwizard.cpp:67
 #: gui/downloaddlcsdialog.cpp:61 gui/downloadpacksdialog.cpp:272
 #: gui/downloadpacksdialog.cpp:465 gui/editgamedialog.cpp:395
-#: gui/editrecorddialog.cpp:66 gui/integrity-dialog.cpp:122
-#: gui/integrity-dialog.cpp:253 gui/filebrowser-dialog.cpp:68
+#: gui/editrecorddialog.cpp:66 gui/integrity-dialog.cpp:123
+#: gui/integrity-dialog.cpp:255 gui/filebrowser-dialog.cpp:68
 #: gui/fluidsynth-dialog.cpp:153 gui/massadd.cpp:93 gui/options.cpp:2420
 #: gui/predictivedialog.cpp:68 gui/printing-dialog.cpp:96
 #: gui/recorderdialog.cpp:72 gui/recorderdialog.cpp:211
@@ -219,7 +219,7 @@ msgid "Now, open this link in your browser:"
 msgstr "Avaa tämä linkki selaimessasi:"
 
 #: gui/cloudconnectionwizard.cpp:286 gui/cloudconnectionwizard.cpp:347
-#: gui/message.cpp:279 gui/message.cpp:283
+#: gui/message.cpp:282 gui/message.cpp:286
 msgid "Open URL"
 msgstr "Avaa osoite"
 
@@ -338,7 +338,7 @@ msgstr "Toinen tallennustila on aktiivinen. Haluatko keskeyttää sen?"
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:125
+#: engines/director/events.cpp:152
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -359,7 +359,7 @@ msgstr "Kyllä"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:125
+#: engines/director/events.cpp:152
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -383,10 +383,10 @@ msgid "JSON code contents are malformed."
 msgstr "JSON-koodin sisältö on epämuodostunutta."
 
 #: gui/cloudconnectionwizard.cpp:585 gui/editgamedialog.cpp:396
-#: gui/editrecorddialog.cpp:67 gui/integrity-dialog.cpp:260
-#: gui/fluidsynth-dialog.cpp:154 gui/massadd.cpp:90 gui/message.cpp:157
-#: gui/message.cpp:161 gui/message.cpp:232 gui/message.cpp:271
-#: gui/message.cpp:275 gui/options.cpp:2422 gui/predictivedialog.cpp:69
+#: gui/editrecorddialog.cpp:67 gui/integrity-dialog.cpp:262
+#: gui/fluidsynth-dialog.cpp:154 gui/massadd.cpp:90 gui/message.cpp:160
+#: gui/message.cpp:164 gui/message.cpp:235 gui/message.cpp:274
+#: gui/message.cpp:278 gui/options.cpp:2422 gui/predictivedialog.cpp:69
 #: gui/saveload-dialog.cpp:1244 base/main.cpp:679 base/main.cpp:704
 #: engines/engine.cpp:965 backends/platform/wii/options.cpp:46
 #: engines/buried/buried.cpp:622 engines/buried/saveload.cpp:83
@@ -940,34 +940,34 @@ msgstr "Tekijä:"
 msgid "Notes:"
 msgstr "Merkinnät:"
 
-#: gui/integrity-dialog.cpp:104
+#: gui/integrity-dialog.cpp:105
 msgid ""
 "Verifying file integrity may take a long time to complete. Please wait...\n"
 msgstr ""
 "Tiedostojen eheyden tarkistuksessa saattaa mennä tovi. Ole hyvä ja odota...\n"
 
-#: gui/integrity-dialog.cpp:111 gui/integrity-dialog.cpp:252
+#: gui/integrity-dialog.cpp:112 gui/integrity-dialog.cpp:254
 msgid "Calculating file checksums..."
 msgstr "Lasketaan tiedostojen tarkistussummia..."
 
-#: gui/integrity-dialog.cpp:124
+#: gui/integrity-dialog.cpp:125
 msgid "Launch Email Client"
 msgstr "Käynnistä sähköpostiohjelma"
 
-#: gui/integrity-dialog.cpp:152
+#: gui/integrity-dialog.cpp:154
 msgid "This game includes add-ons, pick the part you want to be checked:"
 msgstr "Tämä peli sisältää lisäosia, valitse osa jota haluat tarkastella:"
 
-#: gui/integrity-dialog.cpp:258
+#: gui/integrity-dialog.cpp:260
 msgid "Calculation complete"
 msgstr "Laskenta valmis"
 
-#: gui/integrity-dialog.cpp:341
+#: gui/integrity-dialog.cpp:343
 #, c-format
 msgid "Calculated %s %S / %s %S"
 msgstr "Laskettu %s %S / %s %S"
 
-#: gui/integrity-dialog.cpp:668
+#: gui/integrity-dialog.cpp:670
 msgid ""
 "### Results\n"
 "Your set of game files seems to be unknown to us.\n"
@@ -982,14 +982,14 @@ msgstr ""
 "pelistä, ole hyvä ja lähetä seuraava sähköposti osoitteeseen "
 "integrity@scummvm.org"
 
-#: gui/integrity-dialog.cpp:692
+#: gui/integrity-dialog.cpp:694
 msgid ""
 "The game doesn't seem to have any files. Are you sure the path is correct?"
 msgstr ""
 "Pelillä ei vaikuta olevan laisinkaan tiedostoja. Oletko varma että polku on "
 "oikea?"
 
-#: gui/integrity-dialog.cpp:697
+#: gui/integrity-dialog.cpp:699
 msgid ""
 "The game doesn't seem to have any metadata associated with it, so it is "
 "unable to be matched. Please fill in the correct metadata for the game."
@@ -997,7 +997,7 @@ msgstr ""
 "Peliin ei näytä olevan liittetty mitään metadataa, joten emme kykene "
 "tunnistamaan sitä. Ole hyvä ja täytä tarvittu metadata tälle pelillle."
 
-#: gui/integrity-dialog.cpp:724
+#: gui/integrity-dialog.cpp:726
 msgid "Files all OK"
 msgstr "Kaikki tiedostot OK"
 
@@ -1889,7 +1889,7 @@ msgstr ""
 "aiemmin ..."
 
 #. I18N: Shown while MIDI output devices are being detected.
-#: gui/message.cpp:288
+#: gui/message.cpp:291
 #, fuzzy
 #| msgid "Scanned %d directories ..."
 msgid "Scanning MIDI devices..."
@@ -8533,7 +8533,7 @@ msgstr ""
 "uudestaan seuraavalla kerralla peliä käynnistäessäsi.\n"
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1483 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1514 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -9295,7 +9295,7 @@ msgstr "Poimi / Käytä"
 msgid "Activate Inventory Object"
 msgstr "Aktivoi invenaario-objekti"
 
-#: engines/director/events.cpp:124
+#: engines/director/events.cpp:151
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -9303,22 +9303,22 @@ msgstr ""
 "Peli ei salli lopettamista tässä kohdassa. Oletko varma että haluat "
 "kumminkin lopettaa?"
 
-#: engines/director/metaengine.cpp:74 engines/scumm/dialogs.cpp:1216
+#: engines/director/metaengine.cpp:78 engines/scumm/dialogs.cpp:1216
 #: engines/scumm/metaengine.cpp:828
 msgid "Enable gamma correction"
 msgstr "Gammakorjaus"
 
-#: engines/director/metaengine.cpp:75
+#: engines/director/metaengine.cpp:79
 msgid "Brighten the graphics to simulate a Macintosh monitor"
 msgstr "Kirkasta grafiikkaa Macintosh-monitorin simuloimiseksi"
 
-#: engines/director/metaengine.cpp:85
+#: engines/director/metaengine.cpp:89
 #, fuzzy
 #| msgid "Force true color"
 msgid "Force true color (32bpp) mode"
 msgstr "Pakota true color"
 
-#: engines/director/metaengine.cpp:86
+#: engines/director/metaengine.cpp:90
 #, fuzzy
 #| msgid ""
 #| "Use true color graphics mode, even if the game is not designed for it"
@@ -14347,11 +14347,11 @@ msgid "Game does not contain menu resources"
 msgstr "Peli ei sisällä valikkoresursseja"
 
 #. I18N: 'Robot' is a video format name (as in 'MP4 video')
-#: engines/sci/detection_tables.h:4975
+#: engines/sci/detection_tables.h:5002
 msgid "This demo uses an unimplemented version of Robot videos"
 msgstr "Tämä demo käyttää totetuttamatonta versiota Robot-videoista"
 
-#: engines/sci/detection_tables.h:5030
+#: engines/sci/detection_tables.h:5057
 msgid "Incomplete game detected. You have to copy data from all the CDs."
 msgstr ""
 "Vaillinainen peli havaittu. Sinun täytyy kopioida data kaikilta CD-levyiltä."
