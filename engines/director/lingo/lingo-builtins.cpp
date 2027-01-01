@@ -789,9 +789,9 @@ void LB::b_integer(int nargs) {
 	} else if (d.type == FLOAT) {
 		if (g_director->getVersion() < 400) {
 			if (g_director->getPlatform() == Common::kPlatformWindows)
-				res = (int)(d.u.f + 0.5);	// Yes, +0.5 even for negative numbers
+				res = (int)(d.u.f + 0.5);       // Yes, +0.5 even for negative numbers
 			else
-				res = (int)rint(d.u.f);		// Halves go to the even number
+				res = (int)nearbyint(d.u.f);    // Halves go to the even number
 		} else {
 			res = (int)round(d.u.f);
 		}
