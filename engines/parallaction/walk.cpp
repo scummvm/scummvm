@@ -519,7 +519,7 @@ void PathWalker_BR::finalizeWalk(State &s) {
 		s._a->setF(_vm->_moveToFrame);
 		_vm->_moveToFrame = kNoMoveToFrame;
 	} else {
-		s._a->setF(s._dirFrame);
+		s._a->setF(_dirFrame);
 	}
 	// as JMoveExit_ (0x142e3), only the character keeps its foot
 	_character._a->setFoot(foot);
@@ -530,8 +530,9 @@ void PathWalker_BR::walk() {
 		return;
 	}
 
-	doWalk(_character);
+	// addjob_ (ADV.EXE at 0x1bd20, bigred at 0xd9d6) puts the follower first
 	doWalk(_follower);
+	doWalk(_character);
 
 	Common::Point pos, foot;
 	_vm->_gfx->getScrollPos(pos);
@@ -608,11 +609,16 @@ void PathWalker_BR::doWalk(State &s) {
 			debugC(3, kDebugWalk, "PathWalker_BR::doWalk, walk completed (no more nodes)");
 			return;
 		} else {
+			s._first = true;
 			debugC(3, kDebugWalk, "PathWalker_BR::doWalk, reached a walkpath node, %i left", s._walkPath.size());
 		}
 	}
 
 	s._a->getFoot(s._startFoot);
+	if (s._first) {
+		s._first = false;
+		s._segmentY = s._startFoot.y;
+	}
 
 	uint scale = _vm->_location.getScale(s._startFoot.y);
 	int xStep = (scale * 16) / 100 + 1;
@@ -642,13 +648,14 @@ void PathWalker_BR::doWalk(State &s) {
 	int minY = 0;
 
 	int walkFrame = s._step;
-	s._dirFrame = 0;
 	Common::Point newpos(s._startFoot), delta;
 
 	assert (!s._walkPath.empty());
 	Common::Point p(*s._walkPath.begin());
 
-	if (s._startFoot.y < p.y && (s._startFoot.y + yStep) < maxY && isPathClear(s._startFoot.x, s._startFoot.y + yStep)) {
+	// up or down depends on the start of the segment, as JMove_ (ADV.EXE at
+	// 0x13f0b, bigred at 0xeed4)
+	if (s._segmentY < p.y && (s._startFoot.y + yStep) < maxY && isPathClear(s._startFoot.x, s._startFoot.y + yStep)) {
 		if (yStep + s._startFoot.y <= p.y) {
 			s._stillWalkingTowardsNode = true;
 			delta.y = yStep;
@@ -657,9 +664,9 @@ void PathWalker_BR::doWalk(State &s) {
 			delta.y = p.y - s._startFoot.y;
 			newpos.y = p.y;
 		}
-		s._dirFrame = 9;
+		_dirFrame = 9;
 	} else
-	if (s._startFoot.y > p.y && (s._startFoot.y - yStep) > minY && isPathClear(s._startFoot.x, s._startFoot.y - yStep)) {
+	if (s._segmentY > p.y && (s._startFoot.y - yStep) > minY && isPathClear(s._startFoot.x, s._startFoot.y - yStep)) {
 		if (s._startFoot.y - yStep >= p.y) {
 			s._stillWalkingTowardsNode = true;
 			delta.y = yStep;
@@ -668,7 +675,7 @@ void PathWalker_BR::doWalk(State &s) {
 			delta.y = s._startFoot.y - p.y;
 			newpos.y = p.y;
 		}
-		s._dirFrame = 0;
+		_dirFrame = 0;
 	}
 
 	if (s._startFoot.x < p.x && (s._startFoot.x + xStep) < maxX && isPathClear(s._startFoot.x + xStep, newpos.y)) {
@@ -681,7 +688,7 @@ void PathWalker_BR::doWalk(State &s) {
 			newpos.x = p.x;
 		}
 		if (delta.y < delta.x) {
-			s._dirFrame = 18;	// right
+			_dirFrame = 18;	// right
 		}
 	} else
 	if (s._startFoot.x > p.x && (s._startFoot.x - xStep) > minX && isPathClear(s._startFoot.x - xStep, newpos.y)) {
@@ -694,7 +701,7 @@ void PathWalker_BR::doWalk(State &s) {
 			newpos.x = p.x;
 		}
 		if (delta.y < delta.x) {
-			s._dirFrame = 27;	// left
+			_dirFrame = 27;	// left
 		}
 	}
 
@@ -702,14 +709,16 @@ void PathWalker_BR::doWalk(State &s) {
 
 	if (s._stillWalkingTowardsNode) {
 		debugC(9, kDebugWalk, "PathWalker_BR::doWalk, foot moved from (%i, %i) to (%i, %i)", s._startFoot.x, s._startFoot.y, newpos.x, newpos.y);
-		s._a->setF(walkFrame + s._dirFrame + 1);
+		s._a->setF(walkFrame + _dirFrame + 1);
 		s._startFoot.x = newpos.x;
 		s._startFoot.y = newpos.y;
 		s._a->setFoot(s._startFoot);
 		s._a->setZ(newpos.y);
 	}
 
-	if (s._stillWalkingTowardsNode || !s._walkPath.empty()) {
+	// the walk ends on the step that stops at the last node, as JMove_ (ADV.EXE
+	// at 0x140c5, bigred at 0xf044)
+	if (s._stillWalkingTowardsNode || s._walkPath.size() > 1) {
 		Common::Point p2;
 		s._a->getFoot(p2);
 		checkTrap(p2);
@@ -720,7 +729,7 @@ void PathWalker_BR::doWalk(State &s) {
 	}
 }
 
-PathWalker_BR::PathWalker_BR(Parallaction *vm) : _vm(vm) {
+PathWalker_BR::PathWalker_BR(Parallaction *vm) : _dirFrame(0), _vm(vm) {
 	_character._active = false;
 	_character._step = 0;
 	_follower._active = false;
