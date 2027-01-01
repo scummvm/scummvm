@@ -233,6 +233,7 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 		const bool keepTrails = g_director->getVersion() >= 700;
 		if (keepTrails)
 			nextFrame.copyFrom(currentFrame);
+
 		render(!keepTrails, &nextFrame);
 	} else {
 		// Full stage transition
@@ -654,6 +655,7 @@ bool Window::playDissolvesVW(RenderMode mode) {
 		Common::Rect rect;
 		int channel;	// The last one with a dissolve
 	};
+
 	Common::Array<Area> areas;
 	if (_dissolvesVW.contains(0)) {
 		// The player fills the screen
@@ -663,15 +665,18 @@ bool Window::playDissolvesVW(RenderMode mode) {
 			Channel *channel = score->_channels[i];
 			if (!channel->_needsDraw)
 				continue;
+
 			Area area = { channel->getBbox(), _dissolvesVW.contains(i) ? (int)i : -1 };
 			if (area.rect.isEmpty())
 				area.rect = channel->_lastRenderedBbox;
 			else if (!channel->_lastRenderedBbox.isEmpty())
 				area.rect.extend(channel->_lastRenderedBbox);
+
 			area.rect.clip(stage);
 			area.rect.left &= ~15;
 			if (area.rect.isEmpty())
 				continue;
+
 			// The larger area can touch others
 			for (uint j = 0; j < areas.size();) {
 				if (areas[j].rect.intersects(area.rect)) {
@@ -683,6 +688,7 @@ bool Window::playDissolvesVW(RenderMode mode) {
 					j++;
 				}
 			}
+
 			areas.push_back(area);
 		}
 	}
@@ -696,9 +702,11 @@ bool Window::playDissolvesVW(RenderMode mode) {
 			dissolve = _dissolvesVW[it.channel];
 			_dissolvesVW.erase(it.channel);
 		}
+
 		// After pixels have dissolved, the original does not show the other areas until they are drawn again
 		if (!isShown)
 			continue;
+
 		if (it.channel >= 0) {
 			dissolveVW(dissolve, it.rect, nextFrame);
 			_window->setDirty(true);
@@ -706,11 +714,14 @@ bool Window::playDissolvesVW(RenderMode mode) {
 			if (dissolve.amount > 0 && dissolve.amount < 100)	// It stays like this
 				continue;
 		}
+
 		it.rect.clip(stage);
 		composeSurface->blitFrom(nextFrame, it.rect, Common::Point(it.rect.left, it.rect.top));
 		_window->setDirty(true);
 	}
+
 	g_director->draw();
+
 	return true;
 }
 
@@ -738,6 +749,7 @@ void Window::dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const
 			{ 0xfd, 0xfb, 0xf7, 0xef, 0xef, 0xff, 0xff, 0xff },
 			{ 0xfd, 0xfb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff }
 		};
+
 		const uint32 kPixelsPerMilli = 1200;
 		for (int i = 1; i <= dissolve.rate; i++) {
 			const int pattern = 11 * i / (dissolve.rate + 1);
@@ -747,13 +759,16 @@ void Window::dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const
 						copyPixel(x, y);
 				}
 			}
+
 			_window->setDirty(true);
 			g_director->draw();
 			if (_vm->processSysEvents(true))
 				return;
+
 			const uint32 end = start + i * total / kPixelsPerMilli, now = g_system->getMillis();
 			g_director->delayMillis(end > now ? end - now : 1);
 		}
+
 		return;
 	}
 
@@ -764,21 +779,26 @@ void Window::dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const
 	if (dissolve.amount == 0 || dissolve.amount == 100)
 		left = total;
 	uint32 count = 0, steps = 0;
+
 	// The first pixel is not part of the sequence
 	copyPixel(r.left, r.top);
+
 	for (uint32 pos = seed; pos && left; pos = pos == 1 ? 0 : (pos & 1) ? (pos >> 1) ^ seed : pos >> 1) {
 		if (pos < total) {
 			copyPixel(r.left + pos % width, r.top + pos / width);
 			left--;
 		}
+
 		count++;
 		if ((uint64)count * cycles < (uint64)(steps + 1) * kStepMillis * kCyclesPerMilli)
 			continue;
+
 		steps++;
 		_window->setDirty(true);
 		g_director->draw();
 		if (_vm->processSysEvents(true))
 			return;
+
 		const uint32 end = start + steps * kStepMillis, now = g_system->getMillis();
 		if (end > now)
 			g_director->delayMillis(end - now);

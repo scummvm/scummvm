@@ -54,6 +54,7 @@ bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 
 	const bool isNext = frameNum == (int)_curFrameNumber + 1;
 	setCurrentFrameData(new Frame(*_scoreCache[frameNum - 1]), frameNum);
+
 	if (isNext && frameNum > 1) {
 		// A rate which stays the same is no change, it does not end puppetTempo
 		MainChannels &main = _currentFrame->_mainChannels;
@@ -61,8 +62,10 @@ bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 		if (frameRate && frameRate == _scoreCache[frameNum - 2]->_mainChannels.getFrameRate(_version))
 			main.tempo = 0;
 	}
+
 	if (loadCast)
 		setSpriteCasts();
+
 	return true;
 }
 
@@ -75,6 +78,7 @@ void Score::updateChannels() {
 			channel->_sprite->_puppet = false;
 		channel->_sprite->_autoPuppet = 0;
 	}
+
 	updateSprites(kRenderModeNormal, true);
 }
 
@@ -120,6 +124,7 @@ void Score::recordFrame() {
 		// D6+ runs the scripts of the behavior list
 		if (sprite->_scriptId != oldScript) {
 			sprite->_behaviors.clear();
+
 			if (sprite->_scriptId.member) {
 				BehaviorElement behavior;
 				behavior.memberID = sprite->_scriptId;
@@ -185,6 +190,7 @@ void Score::endRecording() {
 	Common::Array<Frame *> frames;
 	for (uint i = 0; i < start; i++)
 		frames.push_back(_scoreCache[i]);
+
 	frames.push_back(_recordedFrames);
 	for (uint i = start; i < end; i++)
 		delete _scoreCache[i];
@@ -199,12 +205,14 @@ void Score::endRecording() {
 	}
 
 	_numFrames = _scoreCache.size() + 1;
+
 	for (auto &frame : _scoreCache) {
 		for (int i = _maxChannelsUsed + 1; i < (int)frame->_sprites.size(); i++) {
 			if (frame->_sprites[i]->_castId.member)
 				_maxChannelsUsed = i;
 		}
 	}
+
 	if (_version >= kFileVer600)
 		updateSpriteSpans();
 
@@ -275,8 +283,10 @@ Datum Score::getMarkerList() {
 			text += '\r' + _movie->getCast()->decodeString(label->comment).encode(Common::kUtf8);
 			text.replace('\n', '\r');
 		}
+
 		list.u.parr->arr.push_back(PCell((int)label->number, text));
 	}
+
 	return list;
 }
 
@@ -320,6 +330,7 @@ void Score::updateSpriteSpans() {
 				if (next->_spriteListIdx != sprite->_spriteListIdx || !next->_castId.member != !sprite->_castId.member)
 					break;
 			}
+
 			for (uint i = first; i <= last; i++) {
 				_scoreCache[i]->_sprites[channel]->_spriteInfo.startFrame = first + 1;
 				_scoreCache[i]->_sprites[channel]->_spriteInfo.endFrame = last + 1;
@@ -334,6 +345,7 @@ void Score::updateSpriteSpans() {
 			if (next.scriptSpriteListIdx != main.scriptSpriteListIdx || next.actionId != main.actionId)
 				break;
 		}
+
 		for (uint i = first; i <= last; i++) {
 			_scoreCache[i]->_mainChannels.scriptSpriteInfo.startFrame = first + 1;
 			_scoreCache[i]->_mainChannels.scriptSpriteInfo.endFrame = last + 1;

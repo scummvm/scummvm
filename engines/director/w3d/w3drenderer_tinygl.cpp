@@ -94,6 +94,7 @@ uint W3DRendererTinyGL::createTexture(const byte *pixels, int width, int height,
 	TGLuint id;
 	tglGenTextures(1, &id);
 	tglBindTexture(TGL_TEXTURE_2D, id);
+
 	// TinyGL uses the first one for all but very large textures, and only looks at it here
 	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
 	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
@@ -109,12 +110,14 @@ void W3DRendererTinyGL::deleteTexture(uint id) {
 
 void W3DRendererTinyGL::startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) {
 	tglViewport(camera.rect.left, _height - camera.rect.bottom, camera.rect.width(), camera.rect.height());
+
 	// Nothing may be drawn outside of the screen
 	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
 	if (visible == camera.rect && _width == _contextWidth && _height == _contextHeight)
 		tglDisable(TGL_SCISSOR_TEST);
 	else
 		tglEnable(TGL_SCISSOR_TEST);
+
 	tglDepthMask(TGL_TRUE);
 	tglClear(TGL_DEPTH_BUFFER_BIT);
 	tglEnable(TGL_DEPTH_TEST);
@@ -133,6 +136,7 @@ void W3DRendererTinyGL::startCamera(const W3DNode &camera, const Common::Rect &v
 		tglDisable(TGL_FOG);
 		return;
 	}
+
 	static const TGLint modes[] = { TGL_LINEAR, TGL_EXP, TGL_EXP2 };
 	tglHint(TGL_FOG_HINT, TGL_FASTEST);	// The depth counts, not the distance
 	tglFogi(TGL_FOG_MODE, modes[camera.fogMode]);
@@ -153,15 +157,18 @@ void W3DRendererTinyGL::setLights(const Common::Array<Light> &lights, const Math
 			tglDisable(id);
 			continue;
 		}
+
 		const Light &light = lights[i];
 		const TGLfloat black[] = { 0, 0, 0, 1 };
 		const TGLfloat color[] = { light.color.x(), light.color.y(), light.color.z(), 1 };
 		const TGLfloat direction[] = { light.direction.x(), light.direction.y(), light.direction.z(), 0 };
+
 		tglEnable(id);
 		tglLightfv(id, TGL_AMBIENT, black);
 		tglLightfv(id, TGL_DIFFUSE, color);
 		tglLightfv(id, TGL_SPECULAR, light.hasSpecular ? color : black);
 		tglLightfv(id, TGL_POSITION, light.position.getData());
+
 		tglLightf(id, TGL_CONSTANT_ATTENUATION, light.attenuation.x());
 		tglLightf(id, TGL_LINEAR_ATTENUATION, light.attenuation.y());
 		tglLightf(id, TGL_QUADRATIC_ATTENUATION, light.attenuation.z());
@@ -196,15 +203,18 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 	loadMatrix(TGL_MODELVIEW, columns);
 
 	setEnabled(TGL_LIGHTING, call.isLit);
+
 	if (call.isLit) {
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, call.ambient.getData());
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_DIFFUSE, call.diffuse.getData());
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, call.specular.getData());
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, call.emission.getData());
 		tglMaterialf(TGL_FRONT_AND_BACK, TGL_SHININESS, call.shininess);
+
 		// Back faces are lit from their own side
 		tglLightModeli(TGL_LIGHT_MODEL_TWO_SIDE, call.visibility == 1 ? TGL_FALSE : TGL_TRUE);
 	}
+
 	setArrayEnabled(TGL_NORMAL_ARRAY, call.isLit);
 	if (call.isLit)
 		tglNormalPointer(TGL_FLOAT, sizeof(Math::Vector3d), call.normals);
@@ -218,11 +228,13 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 	} else if (!call.isLit) {
 		tglColor4f(call.color.x(), call.color.y(), call.color.z(), call.color.w());
 	}
+
 	setEnabled(TGL_COLOR_MATERIAL, hasDiffuseColors);
 	setArrayEnabled(TGL_COLOR_ARRAY, hasDiffuseColors || call.colors);
 
 	setEnabled(TGL_TEXTURE_2D, call.texture);
 	setArrayEnabled(TGL_TEXTURE_COORD_ARRAY, call.texture);
+
 	if (call.texture) {
 		tglBindTexture(TGL_TEXTURE_2D, call.texture);
 		tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_S, call.isRepeatedS ? TGL_REPEAT : TGL_CLAMP_TO_EDGE);
@@ -245,6 +257,7 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 		{ TGL_ONE, TGL_ONE },
 		{ TGL_SRC_ALPHA, TGL_ONE }
 	};
+
 	setEnabled(TGL_BLEND, call.blend != kW3DDrawOpaque);
 	tglBlendFunc(blendFactors[call.blend][0], blendFactors[call.blend][1]);
 	const TGLfloat fog[] = { call.fogColor.x(), call.fogColor.y(), call.fogColor.z(), 1 };
@@ -259,6 +272,7 @@ void W3DRendererTinyGL::drawOverlay(const W3DOverlay &overlay, const Graphics::S
 
 	const float scale = overlay.scale, angle = Math::deg2rad(overlay.rotation);
 	const float cosine = cosf(angle), sine = sinf(angle);
+
 	// In the size the camera has on the stage
 	const float centerX = overlay.pos.x - overlay.regPoint.x + image.w * scale / 2;
 	const float centerY = overlay.pos.y - overlay.regPoint.y + image.h * scale / 2;
@@ -282,6 +296,7 @@ void W3DRendererTinyGL::drawOverlay(const W3DOverlay &overlay, const Graphics::S
 			byte a, r, g, b, oldR, oldG, oldB;
 			image.format.colorToARGB(image.getPixel((int)u, (int)v), a, r, g, b);
 			screen.format.colorToRGB(screen.getPixel(x, y), oldR, oldG, oldB);
+
 			const float alpha = CLIP<float>((hasAlpha ? a / 255.0f : 1) * overlay.blend / 100, 0, 1);
 			r = (byte)(r * alpha + oldR * (1 - alpha) + 0.5f);
 			g = (byte)(g * alpha + oldG * (1 - alpha) + 0.5f);

@@ -258,8 +258,10 @@ AudioDisc::AudioDisc() {
 			const int index = cueTrack->indices.size() > 1 && cueTrack->indices[1] >= 0 ? cueTrack->indices[1] : cueTrack->indices[0];
 			track.start = kLeadIn + MAX(0, index);
 		}
+
 		track.isData = !isAudio;
 		_end = track.start;
+
 		if (isAudio) {
 			const Common::String names[] = { Common::String::format("track%d", i), Common::String::format("track%02d", i), Common::String::format("track_%d", i), Common::String::format("track_%02d", i) };
 			Common::ScopedPtr<Audio::SeekableAudioStream> stream;
@@ -268,8 +270,10 @@ AudioDisc::AudioDisc() {
 			if (stream)
 				_end += stream->getLength().convertToFramerate(kFramesPerSecond).totalNumberOfFrames();
 		}
+
 		_tracks.push_back(track);
 	}
+
 	if (_tracks.size() == 1 && _tracks[0].isData)
 		_tracks.clear();
 
@@ -300,6 +304,7 @@ void AudioDisc::start() {
 	_state = kPlaying;
 	if (isData(_playingTrack))
 		return;		// Silent
+
 	const int offset = _position - _tracks[_playingTrack - 1].start;
 	g_system->getAudioCDManager()->play(_playingTrack, 1, offset, trackEnd(_playingTrack) - _position);
 }
@@ -307,8 +312,10 @@ void AudioDisc::start() {
 void AudioDisc::update() {
 	if (_state != kPlaying)
 		return;
+
 	const int frames = (int)((uint64)(g_system->getMillis() - _startTime) * kFramesPerSecond / 1000);
 	_position = MAX(_startPosition + frames * (_scanSpeed ? _scanSpeed : 1), (int)kLeadIn);
+
 	if (_position >= _stop) {
 		_position = _stop;
 		_state = kCompleted;
@@ -399,6 +406,7 @@ static void pushTime(AudioDisc *disc, int frame) {
 		else
 			disc->_lastTime = Common::String::format("%02d:%02d:%02d", seconds / 60, seconds % 60, frame % kFramesPerSecond);
 	}
+
 	g_lingo->push(Datum(disc->_lastTime));
 }
 
@@ -457,11 +465,13 @@ void CDROMXObj::m_playName(int nargs) {
 	const Common::String name = g_lingo->pop().asString();
 	if (!checkDisc(disc))
 		return;
+
 	const int track = name.size() > 6 && name.hasPrefixIgnoreCase("TRACK ") ? atoi(name.c_str() + 6) : 0;
 	if (track < 1 || track > disc->numTracks()) {
 		pushResult("File not found");
 		return;
 	}
+
 	disc->playTrack(track);
 	pushResult();
 }
@@ -504,6 +514,7 @@ void CDROMXObj::m_playSegment(int nargs) {
 		disc->play(from.toFrames());
 		disc->_stop = MIN(to.toFrames(), disc->_end);
 	}
+
 	pushResult(error);
 }
 
@@ -533,10 +544,12 @@ void CDROMXObj::m_pause(int nargs) {
 	AudioDisc *disc = getDisc();
 	if (!checkDisc(disc))
 		return;
+
 	if (disc->_state == AudioDisc::kPaused)
 		disc->resume();
 	else
 		disc->pause();
+
 	pushResult();
 }
 
@@ -605,6 +618,7 @@ void CDROMXObj::m_status(int nargs) {
 		status = "Audio pause in operation";
 	else if (disc->_state == AudioDisc::kCompleted)
 		status = "Audio play operation completed";
+
 	g_lingo->push(Datum(status));
 }
 
@@ -651,16 +665,20 @@ static void scan(bool isBackward) {
 	time.pop();
 	if (!checkDisc(disc))
 		return;
+
 	disc->scan(time.toFrames(), isBackward);
+
 	if (untilRelease) {
 		while (g_system->getEventManager()->getButtonState() && !g_director->shouldQuit()) {
 			g_director->processSysEvents();
 			g_director->draw();
 			g_director->delayMillis(10);
 		}
+
 		disc->update();
 		disc->play(disc->_position);
 	}
+
 	pushResult();
 }
 

@@ -94,6 +94,7 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId)
 	_initialRect = _boundingRect = Common::Rect(360, 20);
 	_pf32 = Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
 	_foreColor = _pf32.RGBToColor(0, 0, 0);
+
 	_bgColor = _pf32.RGBToColor(255, 255, 255);
 	_antialiasFlag = 0;
 	_framing = 0;

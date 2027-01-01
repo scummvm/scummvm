@@ -148,8 +148,10 @@ Datum CastMember::getProp(const Common::String &propName) {
 		CastMemberInfo *info = _cast ? getInfo() : nullptr;
 		return Datum(info && info->isLinked() ? 1 : 0);
 	}
+
 	if (g_director->getVersion() >= 700 && propName.equalsIgnoreCase("regPoint") && !hasField(kTheRegPoint))
 		return Datum(getRegistrationOffset());
+
 	Common::String fieldName = Common::String::format("%d%s", kTheCast, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		return getField(g_lingo->_theEntityFields[fieldName]->field);
@@ -232,6 +234,7 @@ Datum CastMember::getField(int field) {
 			d = 0;
 		}
 		break;
+
 	case kTheCastType:
 	case kTheType:
 		d = Common::String(castType2str(_type));
@@ -263,12 +266,15 @@ Datum CastMember::getField(int field) {
 	case kTheModified:
 		d = (int)_isChanged;
 		break;
+
 	case kTheModifiedBy:
 		d = castInfo ? castInfo->modifiedBy : Common::String();
 		break;
+
 	case kTheComments:
 		d = castInfo ? castInfo->comments : Common::String();
 		break;
+
 	case kTheCreationDate:
 	case kTheModifiedDate:
 		if (castInfo) {
@@ -277,6 +283,7 @@ Datum CastMember::getField(int field) {
 				d = LingoValues::getDate(time);
 		}
 		break;
+
 	case kTheName:
 		if (castInfo)
 			d = Datum(castInfo->name);
@@ -375,6 +382,7 @@ void CastMember::setField(int field, const Datum &d) {
 		if (d.type != PICTUREREF && !d.isVoid() && !(d.type == INT && d.u.i == 0))
 			g_lingo->lingoError("Invalid parameter");
 		return;
+
 	case kTheName:
 		castInfo->name = d.asString();
 		setModified(true);
@@ -399,20 +407,24 @@ void CastMember::setField(int field, const Datum &d) {
 			_cast->_lingoArchive->replaceCode(d.asString(), scriptType, _castId);
 		}
 		castInfo->script = d.asString();
+
 		// The compiled one in the file is of the old text
 		castInfo->flags |= kCastInfoScriptChanged;
 		castInfo->scriptId = 0;
 		setModified(true);
 		return;
+
 	case kTheComments:
 		if (castInfo)
 			castInfo->comments = d.asString();
 		return;
+
 	case kTheCreationDate:
 	case kTheModifiedBy:
 	case kTheModifiedDate:
 		g_lingo->lingoError("CastMember::setField(): Cannot set the %s", g_lingo->field2str(field));
 		return;
+
 	case kTheWidth:
 		warning("BUILDBOT: CastMember::setField(): Attempt to set read-only field \"%s\" of cast %d", g_lingo->field2str(field), _castId);
 		return;
@@ -457,6 +469,7 @@ void CastMember::copyMediaSource(const CastMember &source) {
 		_fileCastData = source._fileCastData;
 		_parsedCastData = source._parsedCastData;
 	}
+
 	_isEdited |= source.isEdited();
 	_mediaArchive = source._mediaArchive;
 	_mediaChildren = source._mediaChildren;
@@ -487,6 +500,7 @@ Common::Array<byte> CastMember::getSavedCastData() {
 			if (data[i] == _parsedCastData[i])
 				data[i] = _fileCastData[i];
 		}
+
 		for (uint i = data.size(); i < _fileCastData.size(); i++)
 			data.push_back(_fileCastData[i]);
 	}
@@ -517,10 +531,12 @@ void CastMember::writeCAStResource(Common::SeekableWriteStream *writeStream) {
 		writeStream->writeUint16BE(data.size() + 1 + hasFlags);
 		writeStream->writeUint32BE(info.size());
 		writeStream->writeByte(type);
+
 		if (hasFlags)
 			writeStream->writeByte(_flags1);
 		if (!data.empty())
 			writeStream->write(data.data(), data.size());
+
 		writeStream->write(info.getData(), info.size());
 	} else {
 		writeStream->writeUint32BE(type);

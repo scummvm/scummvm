@@ -66,13 +66,16 @@ const int kOutputSampleSize = 16;
 bool SoundChannelObject::hasProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
 		return true;
+
 	// Channels above the last one are objects too, but do not have other properties
 	if (_channel > getNumSoundChannels())
 		return false;
+
 	for (const char *const *prop = soundProps; *prop; prop++) {
 		if (propName.equalsIgnoreCase(*prop))
 			return true;
 	}
+
 	return false;
 }
 
@@ -83,10 +86,12 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 
 	if (propName.equalsIgnoreCase("mostRecentCuePoint"))
 		return Datum(sound->getMostRecentCuePoint(_channel));
+
 	if (propName.equalsIgnoreCase("volume")) {
 		sound->fadeChannels();	// It also changes while a script runs
 		return Datum(channel->volume);
 	}
+
 	if (propName.equalsIgnoreCase("pan"))
 		return Datum(channel->pan);
 	if (propName.equalsIgnoreCase("preloadTime"))
@@ -113,12 +118,14 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 		sampleSize = member->getProp("sampleSize").asInt();
 		sampleRate = (int)(member->getProp("sampleRate").asInt() * pow(2.0, channel->current.rateShift / 12));
 	}
+
 	if (propName.equalsIgnoreCase("channelCount"))
 		return Datum(isPlaying ? channelCount : 0);
 	if (propName.equalsIgnoreCase("sampleSize"))
 		return Datum(isPlaying ? sampleSize : 0);
 	if (propName.equalsIgnoreCase("sampleRate"))
 		return Datum(isPlaying ? sampleRate : 0);
+
 	const PlayedPart part = isPlaying ? channel->part : PlayedPart();
 	if (propName.equalsIgnoreCase("sampleCount"))
 		return Datum((int)round((part.exactEnd - part.start) * sampleRate / 1000));
@@ -132,6 +139,7 @@ Datum SoundChannelObject::getProp(const Common::String &propName) {
 		return Datum((double)part.loopStart);
 	if (propName.equalsIgnoreCase("loopEndTime"))
 		return Datum((double)part.loopEnd);
+
 	return Datum(part.exactEnd);	// endTime
 }
 
@@ -172,6 +180,7 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 		for (auto &it : d.u.parr->arr) {
 			if (it.p.type != SYMBOL)
 				continue;
+
 			const Common::String &name = *it.p.u.s;
 			if (name.equalsIgnoreCase("member") && it.v.type == CASTREF) {
 				sound.member = it.v.asMemberID();
@@ -196,10 +205,12 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 		g_lingo->lingoError("sound: Sound cast member expected");
 		return false;
 	}
+
 	if (d.type == PARRAY)
 		sound.entry.reset(new Datum(d.clone()));
 	if (isSound(sound.member))
 		playList.push_back(sound);
+
 	return true;
 }
 
@@ -236,6 +247,7 @@ static void m_setPlayList(int nargs) {
 		if (!addSound(it, playList))
 			return;
 	}
+
 	SoundChannel *channel = getSoundChannel();
 	channel->playList = playList;
 	if (channel->status == kSoundLoading)
@@ -247,17 +259,20 @@ static void m_getPlayList(int nargs) {
 	Datum result;
 	result.type = ARRAY;
 	result.u.farr = new FArray;
+
 	for (auto &it : getSoundChannel()->playList) {
 		if (it.entry) {
 			result.u.farr->arr.push_back(it.entry->clone());
 			continue;
 		}
+
 		Datum entry;
 		entry.type = PARRAY;
 		entry.u.parr = new PArray;
 		addProp(entry, "member", Datum(it.member));
 		result.u.farr->arr.push_back(entry);
 	}
+
 	g_lingo->push(result);
 }
 
@@ -272,6 +287,7 @@ static void m_play(int nargs) {
 	} else {
 		getSoundManager()->playList(getChannel());
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -310,6 +326,7 @@ static void m_showProps(int nargs) {
 		"currentTime", "elapsedTime", "startTime", "loopStartTime", "loopEndTime", "endTime", "loopCount", "loopsRemaining", "rateShift", "member", "preLoadTime",
 		"pan", "volume", "currentChannel", "channelCount", "sampleCount", "sampleRate", "sampleSize", "mostRecentCuePoint", "status", nullptr
 	};
+
 	SoundChannelObject *sound = static_cast<SoundChannelObject *>(g_lingo->_state->me.u.obj);
 	for (const char *const *prop = props; *prop; prop++)
 		debug("%-20s%s", (Common::String(*prop) + ":").c_str(), sound->getProp(*prop).asString().c_str());
@@ -379,6 +396,7 @@ static void m_fadeTo(int nargs) {
 		g_lingo->lingoError("Argument out of range");
 		return;
 	}
+
 	getSoundManager()->fadeChannels();
 	getSoundManager()->fadeSoundTo(getChannel(), getSoundChannel()->volume, volume, ms);
 }

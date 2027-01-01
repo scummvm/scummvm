@@ -127,14 +127,17 @@ static void changeSetting(const char *handler, bool &setting, int nargs) {
 			g_lingo->lingoError("Wrong number of parameters");
 		else
 			g_lingo->push(-2147483646);
+
 		return;
 	}
+
 	const int old = setting;
 	if (nargs == 1) {
 		setting = g_lingo->pop().asInt();
 		if (setting != (bool)old)
 			warning("STUB: RealMediaSupportXtra::%s(): there is no player, so %d has no effect", handler, setting);
 	}
+
 	g_lingo->push(old);
 }
 

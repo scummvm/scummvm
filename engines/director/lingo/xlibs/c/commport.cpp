@@ -194,6 +194,7 @@ void CommPortXObj::m_error(int nargs) {
 		{ -11,		"Illegal Byte Size" },
 		{ -12,		"Unsupported BaudRate" }
 	};
+
 	const int16 code = (int16)g_lingo->pop().asInt();
 	for (uint i = 0; i < ARRAYSIZE(messages); i++) {
 		if (messages[i].code == code) {
@@ -201,6 +202,7 @@ void CommPortXObj::m_error(int nargs) {
 			return;
 		}
 	}
+
 	g_lingo->push(Common::String("Unknown error"));
 }
 

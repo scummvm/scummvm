@@ -156,9 +156,11 @@ static Node *dotBase(Node *base) {
 	case kVarNode:
 		// Functions get variables as references without this
 		return new ParensNode(base);
+
 	case kDotNode:
 		static_cast<DotNode *>(base)->isRef = true;
 		break;
+
 	case kFuncNode:
 		{
 			FuncNode *func = static_cast<FuncNode *>(base);
@@ -166,9 +168,11 @@ static Node *dotBase(Node *base) {
 				*func->name = "getPropRef";
 		}
 		break;
+
 	default:
 		break;
 	}
+
 	return base;
 }
 
@@ -206,10 +210,12 @@ static Node *dotIndex(Node *obj, Node *start, Node *end) {
 		args->push_back(dotBase(obj));
 		func = new FuncNode(new Common::String("getAt"), args);
 	}
+
 	func->isIndex = true;
 	func->args->push_back(start);
 	if (end)
 		func->args->push_back(end);
+
 	return func;
 }
 
@@ -225,8 +231,10 @@ static Node *dotTarget(Node *target) {
 			parens->expr = nullptr;
 			delete parens;
 		}
+
 		node = base;
 	}
+
 	return target;
 }
 
@@ -242,11 +250,13 @@ static Node *dotAssign(Node *target, Node *val) {
 		delete val;
 		return nullptr;
 	}
+
 	NodeList *args = func->args;
 	args->push_back(val);
 	Common::String *name = new Common::String(func->name->equals("getAt") ? "setAt" : "setProp");
 	func->args = new NodeList;
 	delete func;
+
 	return new CmdNode(name, args, g_lingo->_compiler->_linenumber - 1);
 }
 
@@ -257,11 +267,13 @@ static Node *dotCmd(Node *node) {
 		delete node;
 		return nullptr;
 	}
+
 	FuncNode *func = static_cast<FuncNode *>(node);
 	CmdNode *cmd = new CmdNode(func->name, func->args, g_lingo->_compiler->_linenumber - 1);
 	func->name = nullptr;
 	func->args = new NodeList;
 	delete func;
+
 	return cmd;
 }
 

@@ -247,6 +247,7 @@ Common::SharedPtr<Node> Handler::readV4Property(uint32 offset, int propertyType,
 		break;
 	case 0x07: // animation property
 		return Common::SharedPtr<Node>(new TheExprNode(offset, StandardNames::getName(StandardNames::animationPropertyNames, propertyID)));
+
 	case 0x08: // animation 2 property
 		if (propertyID == 0x02 && script->version >= 500) { // the number of castMembers supports castLib selection from Director 5.0
 			auto castLib = pop();
@@ -255,7 +256,9 @@ Common::SharedPtr<Node> Handler::readV4Property(uint32 offset, int propertyType,
 				return Common::SharedPtr<Node>(new ThePropExprNode(offset, castLibNode, StandardNames::getName(StandardNames::animation2PropertyNames, propertyID)));
 			}
 		}
+
 		return Common::SharedPtr<Node>(new TheExprNode(offset, StandardNames::getName(StandardNames::animation2PropertyNames, propertyID)));
+
 	case 0x09: // generic cast member
 	case 0x0a: // chunk of cast member
 	case 0x0b: // field
@@ -1045,6 +1048,7 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 				currIndex += 1;
 				if (currIndex >= bytecodeArray.size())
 					break;
+
 				currBytecode = &bytecodeArray[currIndex];
 			} while (
 				!(stack.size() == originalStackSize + 1 && (currBytecode->opcode == kOpEq || currBytecode->opcode == kOpNtEq))
@@ -1082,6 +1086,7 @@ uint32 Handler::translateBytecode(Bytecode &bytecode, uint32 index) {
 					prevLeavesCase = isExitRepeatTarget(prevJumpTarget->second, ancestorLoop) || isNextRepeatTarget(prevJumpTarget->second, ancestorLoop);
 				}
 			}
+
 			CaseExpect expect;
 			if (notEq) {
 				expect = kCaseExpectOr; // Expect an equivalent case after this one.

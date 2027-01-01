@@ -168,6 +168,7 @@ CastMember *XtraCastMember::create(Cast *cast, uint16 castId, const Common::Stri
 	const XtraCastMemberProto *p = findXtraCastMemberProto(symbol);
 	if (!p || g_director->getVersion() < p->version)
 		return nullptr;
+
 	// Director 10 does not have it anymore, but games can bring it
 	if (g_director->getVersion() >= 1000 && symbol.equalsIgnoreCase("havok") && !g_lingo->_openXLibs.contains("Havok"))
 		return nullptr;
@@ -210,11 +211,13 @@ Datum XtraCastMember::getField(int field) {
 		d.type = ARRAY;
 		d.u.farr = new FArray;
 		break;
+
 	case kTheCastType:
 	case kTheType:
 		d = _xtraSymbol.empty() ? Common::String(castType2str(_type)) : _xtraSymbol;
 		d.type = SYMBOL;
 		break;
+
 	default:
 		d = CastMember::getField(field);
 		break;

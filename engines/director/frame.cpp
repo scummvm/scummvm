@@ -221,6 +221,7 @@ void Frame::readMainChannelsD2(Common::MemoryReadStreamEndian &stream, uint16 of
 				_mainChannels.soundPlace.x = stream.readSint16();
 				break;
 			}
+
 			_mainChannels.sound2 = CastMemberID(stream.readUint16(), DEFAULT_CAST_LIB);
 			break;
 		case 10:
@@ -331,6 +332,7 @@ void Frame::readSpriteD2(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 static void setSpriteType(Sprite &sprite, SpriteType type) {
 	const bool wasShape = sprite.isQDShape();
 	sprite._spriteType = type;
+
 	if (wasShape && !sprite.isQDShape()) {
 		sprite._castId = CastMemberID(sprite._pattern, DEFAULT_CAST_LIB);
 		sprite._pattern = 0;
@@ -340,6 +342,7 @@ static void setSpriteType(Sprite &sprite, SpriteType type) {
 		sprite._castId = CastMemberID(0, 0);
 		sprite._copyBackMask |= kSCBCastId;
 	}
+
 	sprite._enabled = type != kInactiveSprite;
 	sprite._copyBackMask |= kSCBSpriteType;
 	sprite._copyBackMask |= kSCBEnabled;
@@ -351,6 +354,7 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 		case 0:
 			sprite._scriptId = CastMemberID(stream.readByte(), DEFAULT_CAST_LIB);
 			sprite._copyBackMask |= kSCBCastId;
+
 			if (g_director->getVersion() < 100) {
 				// Codes of VideoWorks, not entries of the action list
 				sprite._editable = sprite._scriptId.member == 7;
@@ -358,9 +362,11 @@ void readSpriteDataD2(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 				sprite._copyBackMask |= kSCBMoveable;
 			}
 			break;
+
 		case 1:
 			setSpriteType(sprite, (SpriteType)stream.readByte());
 			break;
+
 		case 2:
 			// Normalize D2 and D3 colors from -128 ... 127 to 0 ... 255.
 			sprite._foreColor = g_director->transformColor(stream.readByte() ^ 0x80);
@@ -1433,6 +1439,7 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			debugC(6, kDebugLoading, "    sprite._spriteListIdx: %d", sprite._spriteListIdx);
 			break;
+
 		case 10: // The lower half, each may change alone
 			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBSpriteListIdx;
@@ -1876,6 +1883,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			break;
+
 		case 10: // The lower half, each may change alone
 			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBSpriteListIdx;
@@ -1946,6 +1954,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._angleRot = (sprite._angleRot & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBAngle;
 			break;
+
 		case 30:
 			sprite._angleRot = (sprite._angleRot & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBAngle;
@@ -1954,6 +1963,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._angleSkew = (sprite._angleSkew & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBAngle;
 			break;
+
 		case 34:
 			sprite._angleSkew = (sprite._angleSkew & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBAngle;
@@ -1972,6 +1982,7 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 		sprite.updateForeColor();
 		sprite._copyBackMask |= kSCBForeColor;
 	}
+
 	if (hasBackColor) {
 		sprite.updateBackColor();
 		sprite._copyBackMask |= kSCBBackColor;

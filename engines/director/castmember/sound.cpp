@@ -69,6 +69,7 @@ Common::String SoundCastMember::formatInfo() {
 void SoundCastMember::load() {
 	if (_loaded && !_needsReload)
 		return;
+
 	_needsReload = false;
 	delete _audio;
 	_audio = nullptr;

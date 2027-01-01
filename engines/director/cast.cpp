@@ -188,12 +188,14 @@ CastMember *Cast::getCastMemberByNameAndType(const Common::String &name, CastTyp
 		Common::String cname = Common::String::format("%s:%d", name.c_str(), type);
 
 		CastMember *member = _castsNames.contains(cname) ? getCastMember(_castsNames[cname]) : nullptr;
+
 		// Buttons are fields as well before D6
 		if (type == kCastText && g_director->getVersion() < 600) {
 			CastMember *button = getCastMemberByNameAndType(name, kCastButton);
 			if (button && (!member || button->getID() < member->getID()))
 				return button;
 		}
+
 		return member;
 	}
 	return nullptr;
@@ -295,11 +297,13 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		memset(&data[6], 0xff, 6);
 		WRITE_BE_UINT16(&data[18], _version < kFileVer700 ? 0 : 16);
 		WRITE_BE_UINT16(&data[20], _version < kFileVer700 ? 328 : 200);
+
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		data[29] = 1;	// Only read for buttons, a push button
 		TextCastMember *text = new TextCastMember(this, castId, stream, _version, 0, isButton);
 		if (g_director->getPlatform() == Common::kPlatformWindows)
 			text->setTextFont("Arial");
+
 		member = text;
 	} else if (type.equalsIgnoreCase("bitmap")) {
 		member = new BitmapCastMember(this, castId);
@@ -343,6 +347,7 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 			WRITE_BE_UINT16(&data[6], 640);
 			data[11] = 8 | 2;	// Sound, no crop
 		}
+
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		member = new MovieCastMember(this, castId, stream, _version);
 	} else {
@@ -350,6 +355,7 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		if (!member)
 			member = XtraCastMember::create(this, castId, type);
 	}
+
 	if (!member)
 		return nullptr;
 
@@ -361,6 +367,7 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 	if (g_director->getVersion() >= 800)
 		info->creationTime = info->modifiedTime = LingoValues::getSystemTime();
 	_castsInfo[castId] = info;
+
 	return member;
 }
 
@@ -529,6 +536,7 @@ bool Cast::loadConfig() {
 	if (!stream) {
 		if (loadConfigAccelerator())
 			return true;
+
 		Common::MacFinderInfo info;
 		const bool hasInfo = Common::MacResManager::getFileFinderInfo(_castArchive->getPathName(), info);
 		if (g_director->getVersion() < 100 || (hasInfo && (info.type == MKTAG('V', 'W', 'O', 'V') || info.type == MKTAG('V', 'W', 'S', 'C') || info.type == MKTAG('V', 'W', 'Z', 'P')))) {
@@ -815,11 +823,13 @@ void Cast::updateSettings(Common::Array<byte> &config) {
 	config[30] = _field17;
 	config[53] = _field26;
 	WRITE_BE_UINT32(&config[64], computeChecksum());
+
 	if (config.size() < 100) {
 		if (_vm->getVersion() >= 1000)
 			warning("Cast::updateSettings(): The movie is too old to keep the display template");
 		return;
 	}
+
 	WRITE_BE_UINT32(&config[44], _windowTemplateType);
 	WRITE_BE_UINT32(&config[48], _windowTemplateBorder);
 	WRITE_BE_UINT32(&config[84], _windowFlags);
@@ -828,6 +838,7 @@ void Cast::updateSettings(Common::Array<byte> &config) {
 		WRITE_BE_UINT16(&config[88 + i * 4], ids[i]->castLib);
 		WRITE_BE_UINT16(&config[90 + i * 4], ids[i]->member);
 	}
+
 	WRITE_BE_UINT32(&config[64], computeChecksum());
 }
 
@@ -841,6 +852,7 @@ uint32 Cast::getFileLibResourceId() const {
 	Common::Array<uint32> casStar = _castArchive->getResourceIDList(MKTAG('C', 'A', 'S', '*'));
 	if (casStar.empty())
 		return 1024;
+
 	return _castArchive->getResourceDetail(MKTAG('C', 'A', 'S', '*'), casStar[0]).libResourceId;
 }
 
@@ -859,12 +871,14 @@ void Cast::loadCastReferences(Common::SeekableReadStreamEndian &stream) {
 		if (i + 1 < offsets.size() && offsets[i + 1] >= offsets[i] + 2 && data + offsets[i + 1] <= stream.size()) {
 			stream.seek(data + offsets[i]);
 			castLib = stream.readSint16BE();
+
 			const Cast *cast = _movie->getCasts()->getValOrDefault(castLib, nullptr);
 			if (castLib > 0 && (!cast || cast->_isExternal)) {
 				warning("Cast::loadCastReferences(): There is no internal cast %d", castLib);
 				castLib = 0;
 			} else if (castLib <= 0 && offsets[i + 1] > offsets[i] + 2) {
 				castLib = 0;
+
 				const Common::String name = stream.readPascalString();
 				const Common::Path path = findMoviePath(name);
 				for (auto &it : *_movie->getCasts()) {
@@ -872,11 +886,13 @@ void Cast::loadCastReferences(Common::SeekableReadStreamEndian &stream) {
 							&& (!castLib || it._key < castLib))
 						castLib = it._key;
 				}
+
 				if (!castLib)
 					warning("STUB: Cast::loadCastReferences(): '%s' isn't a cast of the movie, it should be loaded for %s",
 						utf8ToPrintable(name).c_str(), _castName.c_str());
 			}
 		}
+
 		debugC(4, kDebugLoading, "Cast::loadCastReferences(): %d is castLib %d", i, castLib);
 		_castReferences.push_back(castLib);
 	}
@@ -892,10 +908,12 @@ int Cast::castLibFromReference(int reference) const {
 int Cast::castLibToReference(int castLib) const {
 	if (castLib == _castLibID)
 		return -1;
+
 	for (uint i = 0; i < _castReferences.size(); i++) {
 		if (_castReferences[i] == castLib)
 			return i;
 	}
+
 	warning("STUB: Cast::castLibToReference(): castLib %d isn't in the list of %s", castLib, _castName.c_str());
 	return -1;
 }
@@ -941,6 +959,7 @@ void Cast::loadCast() {
 		loadFontMapV4(*r);
 		delete r;
 	}
+
 	addFixedFonts();
 
 	// Other casts, the members need them
@@ -1095,6 +1114,7 @@ void Cast::loadCast() {
 			const CastMemberInfo *info = it._value;
 			if (!info->isUncompiled() || (!_isExternal && !_movie->_hasChangedScripts))
 				continue;
+
 			const CastMember *member = getCastMember(it._key, false);
 			const ScriptType type = member && member->_type == kCastLingoScript ? ((const ScriptCastMember *)member)->_scriptType : kCastScript;
 			_lingoArchive->replaceCode(info->script.decode(Common::kUtf8), type, it._key, info->name.c_str());
@@ -1128,6 +1148,7 @@ bool Cast::hasUncompiledScripts() {
 bool Cast::hasUnsavableChanges() {
 	if (!_loadedCast)
 		return false;
+
 	for (auto &it : *_loadedCast) {
 		CastMember *member = it._value;
 		if ((member->_index == -1 || member->isEdited()) && !member->canWriteCastData()) {
@@ -1137,6 +1158,7 @@ bool Cast::hasUnsavableChanges() {
 			return true;
 		}
 	}
+
 	return false;
 }
 
@@ -1168,6 +1190,7 @@ void Cast::setInfoString(Common::Array<InfoItem> &items, uint index, const Commo
 			entry.data = (byte *)malloc(entry.len);
 			memcpy(entry.data, items[index].data(), entry.len);
 		}
+
 		if (entry.readString(pascal) == value)
 			return;
 	}
@@ -1180,13 +1203,16 @@ void Cast::setInfoString(Common::Array<InfoItem> &items, uint index, const Commo
 				warning("Cast::setInfoString(): Shortened '%s'", text.c_str());
 				text = text.substr(0, 255);
 			}
+
 			item.push_back(text.size());
 		}
+
 		for (uint i = 0; i < text.size(); i++)
 			item.push_back(text[i]);
 		if (pascal && _version >= kFileVer400 && _version < kFileVer700)
 			item.push_back(0);
 	}
+
 	setInfoItem(items, index, item);
 }
 
@@ -1221,6 +1247,7 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 	setInfoString(items, 4, _version < kFileVer500 ? ci->fileType : ci->propInit);
 	if (!isEmptyGuid(ci->xtraGuid))
 		setInfoItem(items, 9, InfoItem(ci->xtraGuid, 16));
+
 	setInfoString(items, 10, ci->xtraDisplayName, false);
 	if (!isEmptyGuid(ci->guid))
 		setInfoItem(items, 15, InfoItem(ci->guid, 16));
@@ -1229,11 +1256,13 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 		setInfoTime(items, 17, ci->creationTime);
 		setInfoTime(items, 18, ci->modifiedTime);
 	}
+
 	if (ci->imageQuality != CastMemberInfo::kDefaultImageQuality || items.size() > 21) {
 		InfoItem quality(4);
 		WRITE_BE_UINT32(quality.data(), ci->imageQuality);
 		setInfoItem(items, 21, quality);
 	}
+
 	setInfoString(items, 20, ci->comments, false);
 	if (items.size() > 20 && !items[20].empty() && items[20].back())
 		items[20].push_back(0);
@@ -1259,6 +1288,7 @@ void Cast::writeCastInfo(Common::SeekableWriteStream *writeStream, uint32 castId
 		end += item.size();
 		writeStream->writeUint32BE(end);
 	}
+
 	for (const auto &item : items)
 		if (!item.empty())
 			writeStream->write(item.data(), item.size());
@@ -1681,6 +1711,7 @@ void Cast::loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Res
 		target->_sourceType = (CastType)castType;
 		if (castType != kCastXtra && target->canWriteCastData())
 			target->keepCastData(data, castDataSizeToRead);
+
 		setCastMember(id, target);
 	}
 	if (castStream.eos()) {
@@ -1852,6 +1883,7 @@ void Cast::loadLingoContext(Common::SeekableReadStreamEndian &stream) {
 		// actually define scripts
 		for (auto &it : _lingoArchive->lctxContexts) {
 			ScriptContext *script = it._value;
+
 			// Members can have a script without a type, nothing calls that
 			if (script->_id >= 0 && !script->isFactory() && script->_scriptType != kNoneScript) {
 				if (_lingoArchive->getScriptContext(script->_scriptType, script->_id)) {
@@ -2259,11 +2291,14 @@ static bool isTextFile(const Common::Path &path) {
 
 	if (g_director->getVersion() < 500)
 		return false;
+
 	const Common::String name = path.baseName();
 	for (auto &ending : endings)
 		if (name.hasSuffixIgnoreCase(ending))
 			return true;
+
 	Common::MacFinderInfo info;
+
 	return g_director->getPlatform() == Common::kPlatformMacintosh && Common::MacResManager::getFileFinderInfo(path, info) &&
 		(info.type == MKTAG('T', 'E', 'X', 'T') || info.type == MKTAG('R', 'T', 'F', ' '));
 }
@@ -2332,12 +2367,14 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	const bool isMedia = isMediaType(member->_type);
 	if (path.empty())
 		return true;
+
 	if (!importFileInto(castId, path, true, true, member)) {
 		CastMemberInfo *oldInfo = getCastMemberInfo(castId);
 		if (isMedia && name.empty() && oldInfo) {
 			oldInfo->name = getNameOfFile(*member, path);
 			rebuildCastNameCache();
 		}
+
 		return !isMedia;
 	}
 
@@ -2348,6 +2385,7 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	newInfo->scriptId = scriptId;
 	rebuildCastNameCache();
 	setLinkedFile(castId, file);
+
 	return true;
 }
 
@@ -2475,6 +2513,7 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		delete member;
 		return false;
 	}
+
 	if (member) {
 		if (member->_type == kCastBitmap) {
 			BitmapCastMember *bitmap = (BitmapCastMember *)member;
@@ -2488,19 +2527,23 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 				const bool isKept = surface.format.isCLUT8() && (magic1 == MKTAG(0x89, 'P', 'N', 'G') || (magic1 >> 16) == MKTAG16('B', 'M'));
 				if (isTrimmed && !isKept)
 					bitmap->trimPicture(BitmapCastMember::getNonWhiteRect(surface));
+
 				bitmap->convertToStage();
 				if (surface.format.aBits()) {
 					bitmap->setProp("useAlpha", Datum(1));
 					bitmap->setProp("alphaThreshold", Datum(1));
 				}
 			}
+
 			bitmap->fitToPicture();
 		}
+
 		if (!isText) {
 			if (!kept)
 				removeMemberScript(castId);
 			setCastMember(castId, member);
 		}
+
 		delete getCastMemberInfo(castId);
 		CastMemberInfo *info = new CastMemberInfo();
 		const Common::String fileName = path.baseName();
@@ -2508,9 +2551,11 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		if (!isText && (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked))
 			info->fileName = path.toString(g_director->_dirSeparator);
 		info->count = _version >= kFileVer600 ? 16 : 5;
+
 		// shortcut: in Director it is a copy of the file, sounds and videos are saved as linked instead
 		if (isLinked || member->_type == kCastSound || member->_type == kCastDigitalVideo)
 			info->flags |= kCastInfoLinked;
+
 		info->isImported = !isLinked && member->_type == kCastSound;
 		_castsInfo[castId] = info;
 		if (!info->name.empty())

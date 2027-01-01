@@ -127,6 +127,7 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x002C, o_fontName, "FontName");
 	for (uint16 op = 0x0030; op < 0x0090; op++)
 		OPCODE(op, o_shape, "Shape");
+
 	OPCODE(0x0090, o_bits, "BitsRect");
 	OPCODE(0x0091, o_bits, "BitsRgn");
 	OPCODE(0x0098, o_bits, "PackBitsRect");
@@ -159,9 +160,11 @@ void PICTDecoder::skipOpcode(Common::SeekableReadStream &stream) {
 	case 0x0015:	// PnLocHFrac
 		size = 2;
 		break;
+
 	case 0x001D:	// HiliteColor
 		size = 6;
 		break;
+
 	default:
 		// The ranges are reserved, but the size of the data is defined
 		if ((_opcode >= 0x0024 && _opcode <= 0x002F) || (_opcode >= 0x0092 && _opcode <= 0x00AF))
@@ -212,6 +215,7 @@ void PICTDecoder::o_fontName(Common::SeekableReadStream &stream) {
 		if (newId != Graphics::kMacFontApplication)
 			_fontIds[id] = newId;
 	}
+
 	stream.seek(MIN<int64>(end, stream.size()));
 }
 
@@ -239,6 +243,7 @@ void PICTDecoder::o_pixPat(Common::SeekableReadStream &stream) {
 		const PixMap pixMap = readPixMap(stream, false);
 		Graphics::Palette palette(0);
 		readColorTable(stream, palette);
+
 		Graphics::Surface *pixels = readPixels(stream, pixMap, pixMap.bounds, true);
 		if (pixels) {
 			pixels->free();
@@ -266,21 +271,27 @@ void PICTDecoder::o_oldColor(Common::SeekableReadStream &stream) {
 	case 69:
 		color = { 0xFC, 0xF3, 0x05 };
 		break;
+
 	case 137:
 		color = { 0xF2, 0x08, 0x84 };
 		break;
+
 	case 205:
 		color = { 0xDD, 0x08, 0x06 };
 		break;
+
 	case 273:
 		color = { 0x02, 0xAB, 0xEA };
 		break;
+
 	case 341:
 		color = { 0x00, 0x80, 0x11 };
 		break;
+
 	case 409:
 		color = { 0x00, 0x00, 0xD4 };
 		break;
+
 	default:	// 33 is black and 30 is white. The first bit is the one for black and white screens
 		color.r = color.g = color.b = (oldColor & 1) ? 0 : 0xFF;
 		break;
@@ -359,18 +370,22 @@ void PICTDecoder::o_shape(Common::SeekableReadStream &stream) {
 	case 3:
 		drawRoundRect(Common::Point(), isFrame);
 		break;
+
 	case 4:
 		drawRoundRect(_ovalSize, isFrame);
 		break;
+
 	case 5:
 	case 6:
 		drawRoundRect(Common::Point(0x7fff, 0x7fff), isFrame);
 		if (shape == 6)
 			cutArc();
 		break;
+
 	case 7:
 		drawPolygon(isFrame);
 		break;
+
 	default:
 		drawRegion(isFrame);
 		break;
@@ -483,6 +498,7 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 	} else if (!isBitMap && (!_outputSurface || (mode == kModeCopy && dst.contains(all) && clip.isRect() && clip.bounds.contains(all)))) {
 		// Nothing else can be seen. Leave it as it is, also its size, unless there is more to draw
 		destroy();
+
 		_outputSurface = pixels;
 		_palette = palette;
 		_isPixMapOnly = true;
@@ -526,6 +542,7 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 	memset(_backPattern.data, 0, sizeof(_backPattern.data));
 	memset(_penPattern.data, 0xff, sizeof(_penPattern.data));
 	memset(_fillPattern.data, 0xff, sizeof(_fillPattern.data));
+
 	_penPosition = _ovalSize = Common::Point();
 	_penSize = Common::Point(1, 1);
 	_penMode = kModePatCopy;
@@ -694,6 +711,7 @@ void PICTDecoder::readRegion(Common::SeekableReadStream &stream, Region &region)
 				const int16 left = stream.readSint16BE();
 				if (left == 0x7fff)
 					break;
+
 				const int right = MIN(stream.readSint16BE() - _frame.left, width);
 				for (int x = MAX(left - _frame.left, 0); x < right; x++)
 					row[x] ^= 1;
@@ -740,6 +758,7 @@ void PICTDecoder::readColorTable(Common::SeekableReadStream &stream, Graphics::P
 	const uint count = stream.readUint16BE() + 1;
 
 	palette.resize(MIN<uint>(count, Graphics::PALETTE_COUNT), false);
+
 	for (uint i = 0; i < count && !stream.eos(); i++) {
 		stream.readUint16BE();
 		byte r = stream.readUint16BE() >> 8;
@@ -898,6 +917,7 @@ Common::Rect PICTDecoder::toSurface(const Common::Rect &rect) const {
 		result.right = toSurfaceX(rect.right);
 		result.bottom = toSurfaceY(rect.bottom);
 	}
+
 	return result;
 }
 
@@ -939,6 +959,7 @@ bool PICTDecoder::prepareSurface() {
 		for (int y = 0; y < height; y++)
 			for (int x = 0; x < width; x++)
 				_outputSurface->setPixel(x, y, white);
+
 		drawPixMap(*pixMap, palette, _pixMapRect, _pixMapMode, _pixMapClip);
 		pixMap->free();
 		delete pixMap;
@@ -1009,20 +1030,28 @@ static byte transfer(uint mode, byte src, byte dst, byte op) {
 	switch (mode) {
 	case kModeBlend:
 		return (src * op + dst * (0xff - op)) / 0xff;
+
 	case kModeAddPin:
 		return MIN<int>(src + dst, op);
+
 	case kModeAddOver:
 		return src + dst;
+
 	case kModeSubPin:
 		return MAX<int>(dst - src, op);
+
 	case kModeTransparent:
 		return src;
+
 	case kModeAdMax:
 		return MAX(src, dst);
+
 	case kModeSubOver:
 		return dst - src;
+
 	case kModeAdMin:
 		return MIN(src, dst);
+
 	default:
 		break;
 	}
@@ -1448,6 +1477,7 @@ void PICTDecoder::decodeCompressedQuickTime(Common::SeekableReadStream &stream) 
 	uint32 idSize = stream.readUint32BE();
 	uint32 codecTag = stream.readUint32BE();
 	skip(stream, 24); // miscellaneous stuff
+
 	uint16 width = stream.readUint16BE();
 	uint16 height = stream.readUint16BE();
 	skip(stream, 8); // resolution, dpi

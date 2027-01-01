@@ -148,6 +148,7 @@ Common::String getProperty(XCMDMovie *movie, bool isPano, const Common::String &
 
 	if (name.equalsIgnoreCase("movieRect"))
 		return Common::String::format("%d,%d,%d,%d", movie->_rect.left, movie->_rect.top, movie->_rect.right, movie->_rect.bottom);
+
 	if (isPano) {
 		if (name.equalsIgnoreCase("hPanAngle"))
 			return formatFixed(video->getPanAngle());
@@ -219,14 +220,17 @@ Common::String directCommand(MovieMap &movies, bool isPano, const Common::String
 	} else if (command.equalsIgnoreCase("Get")) {
 		if (args.size() < 4)
 			return "Error: Get Command Syntax: QTMovie Direct, movieID, Get, property";
+
 		return getProperty(movie, isPano, args[3]);
 	} else if (command.equalsIgnoreCase("Set")) {
 		if (args.size() < 5)
 			return "Error: Set Command Syntax: QTMovie Direct, movieID, Set, property, value";
+
 		setProperty(movie, isPano, args[3], args[4]);
 	} else if (!command.equalsIgnoreCase("Idle")) {
 		warning("STUB: %s: %s", isPano ? "PanoMovie" : "NavMovie", command.c_str());
 	}
+
 	return "";
 }
 
@@ -246,7 +250,9 @@ Common::String openMovie(MovieMap &movies, const Common::StringArray &args) {
 		delete movie;
 		return error;
 	}
+
 	movies[++lastID] = movie;
+
 	return Common::String::format("%d", lastID);
 }
 
@@ -266,6 +272,7 @@ void callXCMD(MovieMap &movies, bool isPano, int nargs) {
 		result = "Sep 16 1994";
 	else
 		result = "Error: Unrecognized command name";
+
 	g_lingo->_theResult = result;	// For a call as a command
 	g_lingo->push(result);
 }

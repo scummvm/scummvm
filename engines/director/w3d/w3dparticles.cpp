@@ -51,6 +51,7 @@ void W3DParticles::setRegion(const Common::Array<Math::Vector3d> &points) {
 void W3DParticles::restart(uint count) {
 	particles.clear();
 	particles.resize(count);
+
 	for (auto &particle : particles) {
 		if (isBurst) {
 			emit(particle);
@@ -74,6 +75,7 @@ void W3DParticles::emit(W3DParticle &particle) {
 		Math::Vector3d::crossProduct(_axis, side) * sinf(angleAround)) * sinf(angleToAxis)) * speed;
 
 	particle.position = region[0];
+
 	if (region.size() == 2) {
 		particle.position = region[1] + (region[0] - region[1]) * getRandom(0, 1);
 	} else if (region.size() == 4) {
@@ -98,6 +100,7 @@ Math::Vector3d W3DParticles::getPathPoint(float amount, const Common::Array<floa
 		i++;
 	const float length = distances[i + 1] - distances[i];
 	const float t = length > 0 ? (amount - distances[i]) / length : 0, t2 = t * t, t3 = t2 * t;
+
 	// The one before the first is what an unsigned number gives in Director, not always the last one
 	return path[(i - 1) % count] * (0.5f * (2 * t2 - t3 - t)) + path[i] * (1.5f * t3 - 2.5f * t2 + 1) +
 		path[(i + 1) % count] * (0.5f * (4 * t2 - 3 * t3 + t)) + path[(i + 2) % count] * (0.5f * (t3 - t2));
@@ -129,6 +132,7 @@ void W3DParticles::update(float seconds) {
 				if (distance > 0)
 					particle.velocity += way * (sqrtf(distance) * pathStrength);
 			}
+
 			particle.velocity += gravity;
 			if (drag > 0)
 				particle.velocity += (wind - particle.velocity) * (drag / 100);
@@ -147,13 +151,16 @@ void W3DParticles::getBounds(Math::Vector3d &center, float &radius) const {
 	for (auto &particle : particles) {
 		if (particle.state != W3DParticle::kAlive)
 			continue;
+
 		for (int i = 0; i < 3; i++) {
 			const float value = particle.position.getValue(i);
 			low.setValue(i, isFirst ? value : MIN(low.getValue(i), value));
 			high.setValue(i, isFirst ? value : MAX(high.getValue(i), value));
 		}
+
 		isFirst = false;
 	}
+
 	center = (low + high) * 0.5f;
 	radius = isFirst ? 0 : (center - low).getMagnitude() + MAX(startSize, endSize) * (float)M_SQRT1_2;
 }

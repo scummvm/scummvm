@@ -95,6 +95,7 @@ FilmLoopCastMember::FilmLoopCastMember(Cast *cast, uint16 castId)
 	const bool isD7 = cast->_version >= kFileVer700;
 	if (isD7)
 		_initialRect = g_director->getCurrentMovie()->_movieRect;
+
 	_flags = 0;
 	_looping = true;
 	_enableSound = isD7;
@@ -248,6 +249,7 @@ bool FilmLoopCastMember::hasField(int field) {
 	default:
 		break;
 	}
+
 	return CastMember::hasField(field);
 }
 
@@ -266,6 +268,7 @@ Datum FilmLoopCastMember::getField(int field) {
 	default:
 		break;
 	}
+
 	return CastMember::getField(field);
 }
 
@@ -287,6 +290,7 @@ void FilmLoopCastMember::setField(int field, const Datum &d) {
 		CastMember::setField(field, d);
 		return;
 	}
+
 	setModified(true);
 }
 
@@ -346,12 +350,14 @@ void FilmLoopCastMember::load() {
 		debugC(2, kDebugLoading, "****** FilmLoopCastMember::load(): Loading '%s' id: %d, %d bytes", tag2str(tag), filmLoopId, (int)loop->size());
 		_score = new Score(g_director->getCurrentMovie(), false);
 		_score->loadFrames(*loop, _cast->_version, true);
+
 		for (auto &frame : _score->_scoreCache) {
 			resolveCastLib(frame->_mainChannels.sound1);
 			resolveCastLib(frame->_mainChannels.sound2);
 			for (auto &sprite : frame->_sprites)
 				resolveCastLib(sprite->_castId);
 		}
+
 		delete loop;
 	} else {
 		warning("FilmLoopCastMember::load(): Film loop not found");

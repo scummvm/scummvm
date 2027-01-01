@@ -172,10 +172,12 @@ void FontXtraCastMember::load() {
 	for (auto &it : _children) {
 		if (_data || it.tag != MKTAG('X', 'M', 'E', 'D') || !_cast->getArchive()->hasResource(it.tag, it.index))
 			continue;
+
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(_cast->getArchive()->getResource(it.tag, it.index));
 		_data.reset(new Common::Array<byte>(stream->size()));
 		stream->read(_data->data(), _data->size());
 	}
+
 	if (!_data)
 		return;
 
@@ -222,6 +224,7 @@ Datum FontXtraCastMember::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("bitmapSizes")) {
 		if (_info.bitmapSizes.empty())
 			return Datum();
+
 		Datum sizes;
 		sizes.type = ARRAY;
 		sizes.u.farr = new FArray;
@@ -235,6 +238,7 @@ Datum FontXtraCastMember::getProp(const Common::String &propName) {
 		Datum styles;
 		styles.type = ARRAY;
 		styles.u.farr = new FArray;
+
 		for (int i = 0; i < 2; i++) {
 			if (_info.style & (1 << i)) {
 				Datum name(names[i]);
@@ -242,11 +246,13 @@ Datum FontXtraCastMember::getProp(const Common::String &propName) {
 				styles.u.farr->arr.push_back(name);
 			}
 		}
+
 		if (styles.u.farr->arr.empty()) {
 			Datum name("plain");
 			name.type = SYMBOL;
 			styles.u.farr->arr.push_back(name);
 		}
+
 		return styles;
 	}
 
@@ -263,10 +269,12 @@ void FontXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		g_lingo->lingoError("Cannot set this property");
 		return;
 	}
+
 	if (value.type != STRING) {
 		g_lingo->lingoError("Wrong type");
 		return;
 	}
+
 	removeFont();
 	_info.name = value.asString();
 	_loaded = false;

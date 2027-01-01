@@ -60,6 +60,7 @@ static WinFontDirEntry readDirEntry(Common::SeekableReadStream &stream) {
 	stream.skip(68); // Useless
 	entry.points = stream.readUint16LE();
 	stream.skip(6); // Resolution and ascent
+
 	uint16 internalLeading = stream.readUint16LE();
 	stream.skip(10); // Style, weight and width
 	entry.charHeight = stream.readUint16LE() - internalLeading;
@@ -165,6 +166,7 @@ uint32 WinFont::getFontIndex(Common::SeekableReadStream &stream, const WinFontDi
 		if (dirEntry.charHeight) {
 			if (!entry.charHeight)
 				continue;
+
 			// Windows also enlarges fonts, if that comes closer. Too high ones are the last resort
 			const uint16 factor = MAX(dirEntry.charHeight / entry.charHeight, 1);
 			const int rest = dirEntry.charHeight - entry.charHeight * factor;
@@ -263,6 +265,7 @@ bool WinFont::loadFromFNT(Common::SeekableReadStream &stream) {
 	_maxWidth = stream.readUint16LE();
 	_firstChar = stream.readByte();
 	_lastChar = stream.readByte();
+
 	_defaultChar = _firstChar + stream.readByte();	// Relative to the first one
 	/* byte breakChar = */ stream.readByte();
 	/* uint16 widthBytes = */ stream.readUint16LE();
@@ -387,6 +390,7 @@ void WinFont::enlarge(uint16 factor) {
 		GlyphEntry &glyph = _glyphs[i];
 		const uint16 oldWidth = glyph.charWidth;
 		glyph.charWidth *= factor;
+
 		// The sentinel has no bitmap
 		if (!glyph.bitmap)
 			continue;
@@ -395,9 +399,11 @@ void WinFont::enlarge(uint16 factor) {
 		for (uint y = 0; y < (uint)_pixHeight * factor; y++)
 			for (uint x = 0; x < glyph.charWidth; x++)
 				bitmap[y * glyph.charWidth + x] = glyph.bitmap[y / factor * oldWidth + x / factor];
+
 		delete[] glyph.bitmap;
 		glyph.bitmap = bitmap;
 	}
+
 	_pixHeight *= factor;
 	_ascent *= factor;
 	_maxWidth *= factor;
@@ -407,6 +413,7 @@ void WinFont::enlarge(uint16 factor) {
 void WinFont::addStyle(bool bold, bool italic) {
 	for (uint16 i = 0; i < _glyphCount; i++) {
 		GlyphEntry &glyph = _glyphs[i];
+
 		// The sentinel has no bitmap
 		if (glyph.bitmap && (bold || italic)) {
 			const uint16 oldWidth = glyph.charWidth + glyph.overhang;
@@ -429,14 +436,17 @@ void WinFont::addStyle(bool bold, bool italic) {
 			delete[] glyph.bitmap;
 			glyph.bitmap = bitmap;
 		}
+
 		if (bold)
 			glyph.charWidth++;
 	}
+
 	if (bold) {
 		_overhang++;
 		_maxWidth++;
 		_weight = 700;
 	}
+
 	_italic |= italic;
 }
 

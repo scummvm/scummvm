@@ -477,6 +477,7 @@ Audio::SeekableAudioStream *MixerSound::openSource() {
 			stream = audio ? audio->getAudioStream(false, true) : nullptr;
 		}
 	}
+
 	Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream);
 	if (stream && !seekable) {
 		warning("STUB: MixerSound::openSource(): The sound of %s cannot be used in a mixer", _name.c_str());
@@ -540,10 +541,12 @@ bool MixerSound::setSource(const Datum &source) {
 		if (member->_audio)
 			_sampleSize = member->_audio->getSampleSize();
 	}
+
 	_loopCount = 1;
 	_startTime = _loopStartTime = 0.0;
 	_endTime = _loopEndTime = getDuration();
 	_preLoadTime = 0;
+
 	return stream || _path.empty();
 }
 
@@ -551,9 +554,11 @@ bool MixerSound::setSource(const Datum &source) {
 void MixerSound::setOptions(const Datum &options) {
 	if (options.type != PARRAY)
 		return;
+
 	for (auto &it : options.u.parr->arr) {
 		if ((it.p.type != SYMBOL && it.p.type != STRING) || !isNumber(it.v))
 			continue;
+
 		const Common::String &key = *it.p.u.s;
 		if (key.equalsIgnoreCase("loopCount"))
 			_loopCount = roundToInt(it.v);
@@ -602,6 +607,7 @@ void MixerSound::openPart(double time) {
 		_stream.reset();
 		return;
 	}
+
 	const double duration = getDuration(), rate = _sampleRate / 1000.0;
 	const uint32 step = getStep();
 
@@ -684,6 +690,7 @@ bool MixerSound::replace(const Datum &source, const Datum &options) {
 bool MixerSound::seek(double time) {
 	if (!_stream || !(time >= 0.0 && time <= getDuration()))
 		return false;
+
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	_stream->seek((uint32)(time * _sampleRate / 1000) * getStep());
 	_fraction = 2 << 16;
@@ -876,18 +883,21 @@ void MixerSound::idle() {
 	{
 		Common::StackLock lock(g_system->getMixer()->mutex());
 		_filters.update();
+
 		if (_stream) {
 			const int loop = _stream->getCompleteIterations();
 			for (; _cueLoop < loop; _cueLoop++) {
 				addCuePoints(_cueTime, _loopEndTime, passed);
 				_cueTime = _loopStartTime;
 			}
+
 			const double time = _hasEnded ? _endTime : getCurrentTime();
 			addCuePoints(_cueTime, time, passed);
 			_cueTime = time;
 			if (!passed.empty())
 				_mostRecentCuePoint = passed.back();
 		}
+
 		hasEnded = _hasEnded;
 		_hasEnded = false;
 		if (hasEnded)
@@ -898,6 +908,7 @@ void MixerSound::idle() {
 		for (const int number : passed) {
 			if (!_mixer)
 				return;
+
 			for (auto &it : _mixer->_sounds) {
 				if (it.get() == this) {
 					Callback(_cuePointCallback).call({ Datum(new SoundObject(it)), Datum(number), Datum(cuePoints[number - 1].name) });
@@ -929,6 +940,7 @@ void MixerCore::stop() {
 		return;
 	for (auto &it : _sounds)
 		it->stop();
+
 	// Another sound can be in the channel now
 	if (_stream && getSoundManager())
 		getSoundManager()->stopSound(_channel);
@@ -958,6 +970,7 @@ void MixerCore::reset() {
 	Common::StackLock lock(g_system->getMixer()->mutex());
 	for (auto &it : _sounds)
 		it->_mixer = nullptr;
+
 	_sounds.clear();
 	_bufferSize = 100;
 	_numBuffersToPreload = 0;
@@ -1220,6 +1233,7 @@ bool MixerCastMember::play() {
 	// It does not start again before it has stopped
 	if (_core->getStatus() == kStopping)
 		return false;
+
 	if (_core->_status == kStopped) {
 		DirectorSound *sound = getSoundManager();
 		const int channel = sound ? sound->getFreeChannel() : 0;
@@ -1227,6 +1241,7 @@ bool MixerCastMember::play() {
 			warning("MixerCastMember::play(): All sound channels are in use");
 			return false;
 		}
+
 		_core->_channel = channel;
 		debugC(3, kDebugSound, "MixerCastMember::play(): cast member %d in channel %d", _castId, channel);
 		_core->_filters.reset();
@@ -1240,7 +1255,9 @@ bool MixerCastMember::play() {
 		sound->removeIdleSound(this);
 		sound->addIdleSound(this);
 	}
+
 	_core->_status = kPlaying;
+
 	return true;
 }
 
@@ -1250,6 +1267,7 @@ void MixerCastMember::idle() {
 		getSoundManager()->removeIdleSound(this);
 		return;
 	}
+
 	// A script can delete all of this
 	const Common::SharedPtr<MixerCore> core = _core;
 	const Common::Array<Common::SharedPtr<MixerSound> > sounds = core->_sounds;
@@ -1321,6 +1339,7 @@ Datum MixerCastMember::getProp(const Common::String &propName) {
 		return _core->_filters.getList();
 	if (propName.equalsIgnoreCase("soundObjectList"))
 		return makeSoundList(*_core);
+
 	return XtraCastMember::getProp(propName);
 }
 
@@ -1330,22 +1349,27 @@ void MixerCastMember::setProp(const Common::String &propName, const Datum &value
 			setMatrix(_core->_channels, value);
 		else
 			g_lingo->lingoError("Property not found");
+
 		return;
 	}
+
 	if (!isIn(mixerProps, propName)) {
 		XtraCastMember::setProp(propName, value, force);
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("isMuted")) {
 		g_lingo->lingoError("Cannot set this property");
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("sampleRateMode")) {
 		// Always reads as #manual, but with the others the format cannot be set
 		if (value.type == SYMBOL && (value.u.s->equalsIgnoreCase("optimized") || value.u.s->equalsIgnoreCase("bestOfSoundObjects")))
 			_core->_isFormatFixed = true;
 		else if (value.type == SYMBOL && value.u.s->equalsIgnoreCase("manual"))
 			_core->_isFormatFixed = false;
+
 		return;
 	}
 
@@ -1384,6 +1408,7 @@ void MixerCastMember::setProp(const Common::String &propName, const Datum &value
 	} else if (number >= 1 && number <= 6) {
 		_core->_channelCount = number;
 	}
+
 	_isXtraDataOld = true;
 	setModified(true);
 }
@@ -1423,6 +1448,7 @@ static void m_mixerPlay(int nargs) {
 		fail("Wrong number of parameters");
 		return;
 	}
+
 	const bool isPart = nargs == 1 && !args[0].isVoid();
 	if (isPart && args[0].type != ARRAY && args[0].type != STRING) {
 		fail("Invalid parameter");
@@ -1446,6 +1472,7 @@ static void m_mixerPlay(int nargs) {
 			if (MixerSound *sound = findSound(*core, it))
 				sounds.push_back(sound);
 	}
+
 	for (MixerSound *sound : sounds) {
 		if (action == kPlaying)
 			sound->play();
@@ -1454,10 +1481,12 @@ static void m_mixerPlay(int nargs) {
 		else
 			sound->stop();
 	}
+
 	if (!isPart && action == kStopped)
 		core->stop();
 	else if (!isPart && action == kPaused && core->_status == kPlaying)
 		core->_status = kPaused;
+
 	g_lingo->pushVoid();
 }
 
@@ -1468,11 +1497,13 @@ static void m_mixerMute(int nargs) {
 		fail("Zero parameters expected");
 		return;
 	}
+
 	MixerCore &core = *getMe()->_core;
 	if (core._isMuted != isMuted) {
 		core._isMuted = isMuted;
 		core.applyVolume(isMuted ? 0 : core._volume);
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1509,6 +1540,7 @@ static void m_createSoundObject(int nargs) {
 		fail("Wrong type");
 		return;
 	}
+
 	if (args[0].u.s->empty()) {
 		fail("Invalid parameter");
 		return;
@@ -1519,6 +1551,7 @@ static void m_createSoundObject(int nargs) {
 		fail("SoundObject Already Exists");
 		return;
 	}
+
 	const Common::SharedPtr<MixerSound> sound(new MixerSound(*args[0].u.s));
 	if (isHandler) {
 		Callback handler;
@@ -1530,6 +1563,7 @@ static void m_createSoundObject(int nargs) {
 		fail("File not found");
 		return;
 	}
+
 	if (nargs > 2)
 		sound->setOptions(args.back());
 	core.add(sound);
@@ -1542,16 +1576,19 @@ static void m_getSoundObject(int nargs) {
 		fail("One parameter expected");
 		return;
 	}
+
 	if (args[0].type != STRING) {
 		fail("Wrong type");
 		return;
 	}
+
 	for (auto &it : getMe()->_core->_sounds) {
 		if (it->_name.equalsIgnoreCase(*args[0].u.s)) {
 			g_lingo->push(Datum(new SoundObject(it)));
 			return;
 		}
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1570,15 +1607,18 @@ static void m_deleteSoundObject(int nargs) {
 		fail("One parameter expected");
 		return;
 	}
+
 	if (args[0].type != STRING && !toSound(args[0])) {
 		fail("Wrong type");
 		return;
 	}
+
 	MixerSound *sound = findSound(*getMe()->_core, args[0]);
 	if (!sound) {
 		fail("Error");
 		return;
 	}
+
 	getMe()->_core->remove(sound);
 	g_lingo->pushVoid();
 }
@@ -1806,6 +1846,7 @@ Symbol MixerCastMember::getMethod(const Common::String &methodName) {
 	for (const MethodProto *method = mixerMethods; method->name; method++) {
 		if (!methodName.equalsIgnoreCase(method->name))
 			continue;
+
 		Symbol sym;
 		sym.name = new Common::String(method->name);
 		sym.type = HBLTIN;
@@ -1815,6 +1856,7 @@ Symbol MixerCastMember::getMethod(const Common::String &methodName) {
 		sym.target = this;
 		return sym;
 	}
+
 	return XtraCastMember::getMethod(methodName);
 }
 
@@ -1887,6 +1929,7 @@ Datum SoundObject::getProp(const Common::String &propName) {
 		return Datum(isActive ? sound._elapsedTime : 0.0);
 	if (propName.equalsIgnoreCase("loopsRemaining"))
 		return Datum(sound.getLoopsRemaining());
+
 	return Datum();
 }
 
@@ -1896,15 +1939,18 @@ void SoundObject::setProp(const Common::String &propName, const Datum &value, bo
 		setMatrix(sound._channels, value);
 		return;
 	}
+
 	if (isIn(soundReadOnlyProps, propName)) {
 		g_lingo->lingoError(propName.equalsIgnoreCase("filterList") ? "Wrong number of parameters" : "Cannot set this property");
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("name")) {
 		if (value.type == STRING)
 			sound._name = *value.u.s;
 		else
 			g_lingo->lingoError("String expected");
+
 		return;
 	}
 
@@ -1913,6 +1959,7 @@ void SoundObject::setProp(const Common::String &propName, const Datum &value, bo
 		g_lingo->lingoError(isInt ? "Integer expected" : "Floating point number expected");
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("volume")) {
 		sound._volume = CLIP(roundToInt(value), 0, 255);
 	} else if (propName.equalsIgnoreCase("playRate")) {
@@ -1957,12 +2004,14 @@ static void m_soundPlay(int nargs) {
 	MixerSound *sound = getSound(nargs, args);
 	if (!sound)
 		return;
+
 	if (action == kPlaying)
 		sound->play();
 	else if (action == kPaused)
 		sound->pause();
 	else
 		sound->stop();
+
 	g_lingo->pushVoid();
 }
 
@@ -1994,10 +2043,12 @@ static void m_soundMoveTo(int nargs) {
 	MixerSound *sound = getSound(nargs, args);
 	if (!sound)
 		return;
+
 	if (nargs != 1) {
 		fail("One parameter expected");
 		return;
 	}
+
 	MixerCastMember *mixer = toMixer(args[0]);
 	if (!mixer) {
 		fail("Wrong type");
@@ -2017,11 +2068,13 @@ static void m_soundReplaceMember(int nargs) {
 	MixerSound *sound = getSound(nargs, args);
 	if (!sound)
 		return;
+
 	const CastMember *member = nargs && args[0].type == CASTREF ? g_director->getCurrentMovie()->getCastMember(*args[0].u.cast) : nullptr;
 	if (!member || member->_type != kCastSound) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(Datum(sound->replace(args[0], nargs > 1 ? args[1] : Datum()) ? 1 : 0));
 }
 
@@ -2031,16 +2084,20 @@ static void m_soundRegister(int nargs) {
 	MixerSound *sound = getSound(nargs, args);
 	if (!sound)
 		return;
+
 	if (nargs < 1 || nargs > 2) {
 		fail("Two parameters expected");
 		return;
 	}
+
 	if (args[0].type != SYMBOL) {
 		fail("Symbol expected");
 		return;
 	}
+
 	Callback callback;
 	callback.handler = *args[0].u.s;
+
 	if (nargs > 1) {
 		callback.object = args[1];
 		if (args[1].type != OBJECT || args[1].u.obj->getMethod(callback.handler).type == VOIDSYM) {
@@ -2048,6 +2105,7 @@ static void m_soundRegister(int nargs) {
 			return;
 		}
 	}
+
 	(isCuePoint ? sound->_cuePointCallback : sound->_endCallback) = callback;
 	g_lingo->pushVoid();
 }

@@ -1275,9 +1275,11 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 		BaseMacWindow *w = *it;
 		if (_lockedWidget != nullptr && w != _lockedWidget)
 			continue;
+
 		// The windows in front of the background window get no keys when that is active
 		if (event.type == Common::EVENT_KEYDOWN && _backgroundWindow && _backgroundWindow->getId() == _activeWindow && w != _backgroundWindow)
 			continue;
+
 		if (w->hasAllFocus() || (event.type == Common::EVENT_KEYDOWN) ||
 				(w->isVisible() && w->getDimensions().contains(event.mouse.x, event.mouse.y))) {
 			const bool isBackground = w == _backgroundWindow;
@@ -1285,6 +1287,7 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 				w->_wasActive = w->getId() == _activeWindow;
 				_isActivatingClick = (_mode & kWMModeMacOS9) && _activeWindow != -1 && !w->_wasActive && (!isBackground || _activateBackground);
 			}
+
 			if (isBackground ? (event.type == Common::EVENT_LBUTTONDOWN && _activateBackground) :
 					(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP))
 				setActiveWindow(w->getId(), !isBackground);
@@ -1327,6 +1330,7 @@ void MacWindowManager::removeMarked() {
 			_lockedWidget = nullptr;
 		if (_activeWindow == (*it)->getId())
 			_activeWindow = -1;
+
 		delete *it;
 		_fullRefresh = true;
 	}
@@ -1409,6 +1413,7 @@ void MacWindowManager::pushCursor(MacCursorType type, Cursor *cursor) {
 		CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
 		CursorMan.pushCursorPalette(cursorPalette, 0, 2);
 		break;
+
 	default:
 		if (getBuiltInCursorData(type, data, colors, mask, w, h, hotspotX, hotspotY, transColor)) {
 			CursorMan.pushCursor(data, w, h, hotspotX, hotspotY, transColor, nullptr, mask);
@@ -1436,6 +1441,7 @@ void MacWindowManager::replaceCursor(MacCursorType type, Cursor *cursor) {
 		CursorMan.replaceCursor(nullptr, 0, 0, 0, 0, 0);
 		CursorMan.replaceCursorPalette(cursorPalette, 0, 2);
 		break;
+
 	default:
 		if (getBuiltInCursorData(type, data, colors, mask, w, h, hotspotX, hotspotY, transColor)) {
 			CursorMan.replaceCursor(data, w, h, hotspotX, hotspotY, transColor, nullptr, mask);

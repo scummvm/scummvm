@@ -84,8 +84,10 @@ static void readTable(const Common::Path &path, Common::HashMap<Common::String, 
 		if (!ids.empty())
 			stream.reset(archive.getResource(MKTAG('X', 'C', 'O', 'D'), ids[0]));
 	}
+
 	if (!stream)
 		return;
+
 	Common::Array<byte> data(stream->size());
 	data.resize(stream->read(data.data(), data.size()));
 
@@ -103,6 +105,7 @@ static void readTable(const Common::Path &path, Common::HashMap<Common::String, 
 			infos[Common::String((const char *)record + 3, MIN<uint>(record[2], 9))] = Common::String::format("%d,%d,%d,%d,%d",
 				READ_BE_UINT16(record), READ_BE_UINT32(record + 12), READ_BE_UINT32(record + 16), record[20] != 0, record[21] != 0);
 		}
+
 		return;
 	}
 
@@ -113,15 +116,18 @@ static void readTable(const Common::Path &path, Common::HashMap<Common::String, 
 		if (READ_LE_UINT32(&data[end - 18 + 2]) == 0xffff && !READ_LE_UINT16(&data[end - 18])) {
 			for (uint pos = end - 18; pos >= 18 && READ_LE_UINT32(&data[pos - 18 + 2]) == 0xffff; pos -= 18)
 				count++;
+
 			for (uint pos = end - 18 - count * 18; count; count--, pos += 18) {
 				const byte *record = &data[pos];
 				uint length = 0;
 				while (name + length < data.size() && data[name + length])
 					length++;
+
 				infos[Common::String((const char *)&data[MIN<uint>(name, data.size() - 1)], length)] = Common::String::format("%d,%d,%d,%d,%d",
 					READ_LE_UINT16(record), READ_LE_UINT32(record + 6), READ_LE_UINT32(record + 10), READ_LE_UINT16(record + 14) != 0, READ_LE_UINT16(record + 16) != 0);
 				name += length + 2;
 			}
+
 			return;
 		}
 	}

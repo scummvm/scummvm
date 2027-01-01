@@ -81,6 +81,7 @@ static const byte *getInverseTable(const ImageObject &image) {
 		palette[i * 3 + 1] = color >> 8;
 		palette[i * 3 + 2] = color;
 	}
+
 	return g_director->_imageInverseTable.update(palette, size);
 }
 
@@ -222,6 +223,7 @@ uint32 ImageCopier::combineColors(uint32 s, uint32 d) const {
 bool ImageCopier::useIndexes(bool isAveraging) const {
 	if (_dst.getDepth() != 8 || _src.getUseAlpha() || isAveraging || (_options.mask && _options.mask->getDepth() > 1))
 		return false;
+
 	switch (_ink) {
 	case kInkTypeCopy:
 		return !_hasColors || _src.getDepth() == 1;
@@ -242,6 +244,7 @@ bool ImageCopier::useIndexes(bool isAveraging) const {
 
 void ImageCopier::setup(bool isAveraging) {
 	_useIndexes = useIndexes(isAveraging);
+
 	if (_useIndexes) {
 		_fore = _options.foreIndex >= 0 ? _options.foreIndex : findIndex(_fore);
 		_back = _options.backIndex >= 0 ? _options.backIndex : findIndex(_back);
@@ -268,6 +271,7 @@ uint32 ImageCopier::getSourceIndex(const ImageSpan &column, int y) {
 			pixel = findIndex(_src.getDepth() < 32 ? getColor(_src, column.start + i, y) : roundColor(getColor(_src, column.start + i, y)));
 		result = MAX(result, pixel);
 	}
+
 	return result;
 }
 
@@ -301,6 +305,7 @@ uint32 ImageCopier::getMask(const ImageSpan &column, int y) const {
 	const int count = _shrinkColumns && mask.getDepth() > 1 ? column.count : 1;
 	if (mask.getDepth() == 16)
 		return 0xffffffff;	// Director ignores it
+
 	if (!mask.isIndexed()) {
 		uint sums[4] = { 0, 0, 0, 0 };
 		for (int i = 0; i < count; i++)
@@ -315,6 +320,7 @@ uint32 ImageCopier::getMask(const ImageSpan &column, int y) const {
 		mask.getPixel(x + i, y, pixel);
 		result = MIN(result, pixel * 255 / ((1 << mask.getDepth()) - 1));
 	}
+
 	return result * 0x01010101;
 }
 
@@ -337,15 +343,18 @@ void ImageCopier::drawPixel(int x, int y, const ImageSpan &column, const ImageSp
 	if (_useIndexes) {
 		if (!mask)
 			return;
+
 		const uint32 source = getSourceIndex(column, row.start);
 		if (_isTransparent && source == _back)
 			return;
+
 		uint32 pixel = 0;
 		_dst.getPixel(x, y, pixel);
 		if (_ink == kInkTypeBlend)
 			_dst.storePixel(x, y, findIndex(combineColors(_dst.getPaletteColor(source), _dst.getPaletteColor(pixel))));
 		else	// Here black is the largest one
 			_dst.storePixel(x, y, (byte)~combine(~source, ~pixel, ~_fore, ~_back));
+
 		return;
 	}
 
@@ -397,10 +406,12 @@ static ImageSpans getSpans(int start, int end, int count, int srcSize, int dstSi
 				size++;
 			}
 		}
+
 		spans[i].start = MIN(pos, end - 1);
 		spans[i].count = CLIP(size, 1, end - spans[i].start);
 		pos += size;
 	}
+
 	return spans;
 }
 
@@ -410,12 +421,14 @@ void ImageCopier::copyRect(const int *dstRect, const int *srcRect) {
 		src[i] = srcRect[i];
 		dst[i] = dstRect[i];
 	}
+
 	const int64 srcSize[2] = { (int64)src[2] - src[0], (int64)src[3] - src[1] }, dstSize[2] = { (int64)dst[2] - dst[0], (int64)dst[3] - dst[1] };
 	if (srcSize[0] <= 0 || srcSize[1] <= 0 || dstSize[0] <= 0 || dstSize[1] <= 0)
 		return;
 
 	if (!clipRect(src, _src.getSurface().w, _src.getSurface().h))
 		return;
+
 	if (_options.mask) {
 		src[0] = MAX(src[0], _options.maskOffsetX);
 		src[1] = MAX(src[1], _options.maskOffsetY);
@@ -432,11 +445,13 @@ void ImageCopier::copyRect(const int *dstRect, const int *srcRect) {
 		if (dst[i] >= dst[i + 2])
 			return;
 	}
+
 	const int fullSrc[2] = { src[2] - src[0], src[3] - src[1] }, fullDst[2] = { dst[2] - dst[0], dst[3] - dst[1] };
 	for (int i = 0; i < 4; i++)
 		clipped[i] = dst[i];
 	if (!clipRect(clipped, _dst.getSurface().w, _dst.getSurface().h))
 		return;
+
 	for (int i = 0; i < 2; i++) {
 		src[i] += (clipped[i] - dst[i]) * srcSize[i] / dstSize[i];
 		src[i + 2] -= (dst[i + 2] - clipped[i + 2]) * srcSize[i] / dstSize[i];
@@ -453,6 +468,7 @@ void ImageCopier::copyRect(const int *dstRect, const int *srcRect) {
 
 	const ImageSpans columns = getSpans(src[0], src[2], clipped[2] - clipped[0], fullSrc[0], fullDst[0], clipped[0] - dst[0]);
 	const ImageSpans rows = getSpans(src[1], src[3], clipped[3] - clipped[1], fullSrc[1], fullDst[1], clipped[1] - dst[1]);
+
 	// shortcut: an overlapping area is copied from the already changed pixels, one by one. Director does it in
 	// blocks which depend on the depth, the ink and the processor. Change it if a movie depends on them.
 	for (uint y = 0; y < rows.size(); y++)
@@ -467,6 +483,7 @@ void ImageCopier::copyQuad(const double *quad, const int *srcRect) {
 		src[i] = srcRect[i];
 	if (!clipRect(src, _src.getSurface().w, _src.getSurface().h))
 		return;
+
 	if (_options.mask) {
 		src[0] = MAX(src[0], _options.maskOffsetX);
 		src[1] = MAX(src[1], _options.maskOffsetY);
@@ -475,6 +492,7 @@ void ImageCopier::copyQuad(const double *quad, const int *srcRect) {
 		if (src[0] >= src[2] || src[1] >= src[3])
 			return;
 	}
+
 	setup(false);
 
 	drawQuad(quad, src, _dst.getSurface().w, _dst.getSurface().h, _options.useFastQuads);
@@ -494,6 +512,7 @@ void ImageObject::copyPixels(const ImageObject &src, const int *dstRect, const i
 			ImageCopier(*this, ImageObject(src), options).copyRect(dstRect, srcRect);
 		else
 			ImageCopier(*this, src, options).copyRect(dstRect, srcRect);
+
 		setModified();
 	}
 }

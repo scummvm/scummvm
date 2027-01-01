@@ -122,11 +122,13 @@ void ColorObject::setProp(const Common::String &propName, const Datum &value, bo
 			g_lingo->lingoError("color: Symbol expected");
 			return;
 		}
+
 		bool toPaletteIndex = value.u.s->equalsIgnoreCase("paletteIndex");
 		if (toPaletteIndex && !_isPaletteIndex)
 			_paletteIndex = getProp("paletteIndex").asInt();
 		else if (!toPaletteIndex)
 			getRGB(_rgb[0], _rgb[1], _rgb[2]);
+
 		_isPaletteIndex = toPaletteIndex;
 	} else if (propName.equalsIgnoreCase("paletteIndex")) {
 		_isPaletteIndex = true;
@@ -135,9 +137,11 @@ void ColorObject::setProp(const Common::String &propName, const Datum &value, bo
 		int component = getColorComponent(propName);
 		if (component < 0)
 			return;
+
 		_isPaletteIndex = false;
 		_rgb[component] = toColorByte(value.asFloat());
 	}
+
 	changed();
 }
 
@@ -181,6 +185,7 @@ bool ColorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &res
 	for (int i = 0; i < 3; i++)
 		rgb[i] = toColorByte(calculate(op, c1 ? rgb1[i] : d1.asFloat(), c2 ? rgb2[i] : d2.asFloat()));
 	result = Datum(new ColorObject(rgb[0], rgb[1], rgb[2]));
+
 	return true;
 }
 
@@ -210,11 +215,14 @@ static int makeDay(int year, int month, int day) {
 		month += 12;
 		year--;
 	}
+
 	if (year < 0)
 		return 0;
+
 	int days = getYearStart(year);
 	for (int i = 1; i <= month; i++)
 		days += getMonthLength(year, i);
+
 	return days + CLIP(day, -100000000, 100000000) - 1;
 }
 
@@ -252,6 +260,7 @@ Datum DateObject::getProp(const Common::String &propName) {
 		return Datum(month);
 	if (propName.equalsIgnoreCase("day"))
 		return Datum(day);
+
 	return Datum(_seconds);
 }
 
@@ -260,9 +269,11 @@ void DateObject::setProp(const Common::String &propName, const Datum &value, boo
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	const int number = value.asInt();
 	int year, month, day;
 	splitDay(_day, year, month, day);
+
 	if (propName.equalsIgnoreCase("year"))
 		_day = makeDay(number, month, day);
 	else if (propName.equalsIgnoreCase("month") && number >= 1 && number <= 12)
@@ -286,6 +297,7 @@ bool DateObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &resu
 	if (date1 && date2) {
 		if (op != '-')
 			return false;
+
 		result = Datum(date1->_day - date2->_day);
 		return true;
 	}
@@ -295,12 +307,15 @@ bool DateObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &resu
 	const Datum &number = date1 ? d2 : d1;
 	if (op != '+' && op != '-')
 		return false;
+
 	if (!isOperand(number)) {
 		result = Datum(0);
 		return true;
 	}
+
 	const double days = op == '+' ? date->_day + (double)number.asInt() : date->_day - (double)number.asInt();
 	result = Datum(new DateObject((int)CLIP<double>(days, 0, 700000000), date->_seconds));
+
 	return true;
 }
 
@@ -429,12 +444,14 @@ static Math::Matrix4 rotationAroundAxis(Math::Vector3d axis, float degrees) {
 	for (int row = 0; row < 3; row++)
 		for (int col = 0; col < 3; col++)
 			matrix(row, col) = axis.getValue(row) * axis.getValue(col) * (1 - c) + (row == col ? c : 0);
+
 	matrix(2, 1) += axis.x() * s;
 	matrix(1, 2) -= axis.x() * s;
 	matrix(0, 2) += axis.y() * s;
 	matrix(2, 0) -= axis.y() * s;
 	matrix(1, 0) += axis.z() * s;
 	matrix(0, 1) -= axis.z() * s;
+
 	return matrix;
 }
 
@@ -465,10 +482,12 @@ static Datum getAxisAngle(const Math::Matrix4 &m) {
 		for (int i = 1; i < 3; i++)
 			if (m(i, i) > m(col, col))
 				col = i;
+
 		axis = getColumn(m, col);
 		axis.setValue(col, axis.getValue(col) + 1);
 		axis = -axis;
 	}
+
 	axis.normalize();
 
 	Datum result;
@@ -497,6 +516,7 @@ Common::String TransformObject::asString() {
 		result += Common::String::format("%.5f,%.5f,%.5f,%.5f",
 			matrix()(0, col), matrix()(1, col), matrix()(2, col), matrix()(3, col));
 	}
+
 	return result + ")";
 }
 
@@ -541,6 +561,7 @@ void TransformObject::setProp(const Common::String &propName, const Datum &value
 			setMatrixRotation(matrix(), rotationAroundAxis(axis->_vector, value.u.farr->arr[1].asFloat()), getMatrixScale(matrix()));
 		else
 			g_lingo->lingoError("transform: List of a vector and an angle expected");
+
 		return;
 	}
 
@@ -582,6 +603,7 @@ bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum 
 	} else {
 		g_lingo->lingoError("transform: Vector expected");
 	}
+
 	return true;
 }
 
@@ -630,6 +652,7 @@ bool ImageObject::update() {
 		Graphics::Surface *surface = window->getSurface()->surfacePtr();
 		if (surface != _surface.get())
 			_surface = SurfacePtr(surface, [](Graphics::Surface *) {});	// It belongs to the window
+
 		const int depth = surface->format.bytesPerPixel == 1 ? 8 : 32;
 		const CastMemberID clut = g_director->getCurrentMovie()->getScore()->getCurrentPalette();
 		if (depth != _depth || clut != _clut) {
@@ -686,12 +709,14 @@ void ImageObject::setClut(const CastMemberID &clut) {
 		const auto &palettes = g_director->getLoaded16Palettes();
 		entry = &palettes.getVal(palettes.contains(clut) ? clut : CastMemberID(kClutSystemMac, -1));
 	}
+
 	const byte *palette = entry ? entry->palette : g_director->getPalette();
 	uint size = entry ? entry->length : g_director->getPaletteColorCount();
 	if (_depth == 1 || !palette || !size) {
 		palette = blackAndWhite;
 		size = 2;
 	}
+
 	if (isIndexed())
 		size = MIN<uint>(size, 1 << _depth);
 	_palette.resize(256 * 3);
@@ -707,6 +732,7 @@ Graphics::Surface *ImageObject::getRGBImage() const {
 			for (int x = 0; x < image->w; x++)
 				image->setPixel(x, y, image->getPixel(x, y) | opaque);
 	}
+
 	return image;
 }
 
@@ -719,7 +745,9 @@ static uint32 getARGB(const Graphics::PixelFormat &format, uint32 pixel) {
 bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 	if (x < 0 || y < 0 || x >= _surface->w || y >= _surface->h)
 		return false;
+
 	pixel = _surface->getPixel(x, y);
+
 	if (isIndexed()) {
 		pixel &= (1 << _depth) - 1;
 	} else {
@@ -727,6 +755,7 @@ bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 		if (_depth == 16)
 			pixel &= 0xfff8f8f8;
 	}
+
 	return true;
 }
 
@@ -779,7 +808,9 @@ bool ImageObject::setAlpha(byte alpha) {
 			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha, pixel >> 16, pixel >> 8, pixel));
 		}
 	}
+
 	setModified();
+
 	return true;
 }
 
@@ -793,7 +824,9 @@ bool ImageObject::setAlpha(const ImageObject &alpha) {
 			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha._surface->getPixel(x, y), pixel >> 16, pixel >> 8, pixel));
 		}
 	}
+
 	setModified();
+
 	return true;
 }
 
@@ -821,6 +854,7 @@ Datum ImageObject::createMatte(byte alphaThreshold) const {
 	uint32 white = 0xffffff;
 	if (isIndexed())
 		getPixel(Datum(new ColorObject(0xff, 0xff, 0xff)), white);
+
 	for (int y = 0; y < height; y++) {
 		for (int x = 0; x < width; x++) {
 			const uint32 color = getColorAt(x, y);
@@ -834,14 +868,17 @@ Datum ImageObject::createMatte(byte alphaThreshold) const {
 		outside.addSeed(0, y);
 		outside.addSeed(width - 1, y);
 	}
+
 	for (int x = 0; x < width; x++) {
 		outside.addSeed(x, 0);
 		outside.addSeed(x, height - 1);
 	}
+
 	outside.fillMask();
 	for (int y = 0; y < height; y++)
 		for (int x = 0; x < width; x++)
 			matte.storePixel(x, y, !outside.getMask()->getPixel(x, y));
+
 	return Datum(new MaskObject(matte));
 }
 
@@ -861,8 +898,10 @@ bool ImageObject::getPixel(const Datum &color, uint32 &pixel) const {
 	int index = object->getPaletteIndex();
 	byte r, g, b;
 	object->getRGB(r, g, b);
+
 	if (isIndexed()) {
 		pixel = index;
+
 		// The last one of the nearest colors
 		for (int i = 0, best = INT_MAX; index < 0 && i < 1 << _depth; i++) {
 			const byte *entry = &_palette[i * 3];
@@ -878,8 +917,10 @@ bool ImageObject::getPixel(const Datum &color, uint32 &pixel) const {
 			g = _palette[index * 3 + 1];
 			b = _palette[index * 3 + 2];
 		}
+
 		pixel = 0xff000000 | r << 16 | g << 8 | b;
 	}
+
 	return true;
 }
 
@@ -907,6 +948,7 @@ Datum ImageObject::getProp(const Common::String &propName) {
 		return Datum((int)_hasAlpha);
 	if (propName.equalsIgnoreCase("paletteRef"))
 		return getPaletteRef(_clut);
+
 	return Datum();
 }
 
@@ -939,6 +981,7 @@ bool ImageObject::equals(const AbstractObject *obj) const {
 	if (!other || !const_cast<ImageObject *>(this)->update() || !other->update() || other->_clut != _clut || other->_depth != _depth ||
 			other->_surface->w != _surface->w || other->_surface->h != _surface->h)
 		return false;
+
 	for (int y = 0; y < _surface->h; y++) {
 		for (int x = 0; x < _surface->w; x++) {
 			uint32 pixel = 0, otherPixel = 0;
@@ -948,6 +991,7 @@ bool ImageObject::equals(const AbstractObject *obj) const {
 				return false;
 		}
 	}
+
 	return true;
 }
 
@@ -1027,6 +1071,7 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 		// Around an axis through a point, which stays where it is
 		Math::Vector3d point = toVector(args[0])->_vector;
 		matrix = rotationAroundAxis(toVector(args[1])->_vector, args[2].asFloat());
+
 		Math::Vector3d moved = point;
 		matrix.transform(&moved, false);
 		setColumn(matrix, 3, point - moved);
@@ -1252,12 +1297,16 @@ static bool takeCoords(Common::Array<Datum> &args, DatumType type, uint count, i
 	const Common::Array<Datum> &values = isList ? args[0].u.farr->arr : args;
 	if (values.size() < count)
 		return false;
+
 	for (uint i = 0; i < count; i++) {
 		if (!isNumber(values[i]))
 			return false;
+
 		coords[i] = values[i].asInt();
 	}
+
 	args.erase(args.begin(), args.begin() + (isList ? 1 : count));
+
 	return true;
 }
 
@@ -1290,6 +1339,7 @@ static void m_imageSetPixel(int nargs) {
 			isSet = me->setPixel(coords[0], coords[1], me->getDepth() == 16 ?
 				getARGB(Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0), args[0].asInt()) : (uint32)args[0].asInt());
 	}
+
 	g_lingo->push(Datum((int)isSet));
 }
 
@@ -1399,8 +1449,10 @@ static bool takeRect(Common::Array<Datum> &args, int *coords) {
 		else
 			error = "Integer expected";
 	}
+
 	if (error)
 		g_lingo->lingoError("image: %s", error);
+
 	return !error;
 }
 
@@ -1422,9 +1474,11 @@ static void getShapeOptions(const ImageObject *image, const Common::Array<Datum>
 	const Datum &props = args[args.size() > 1 ? 1 : 0];
 	if (props.type != PARRAY)
 		return;
+
 	for (const PCell &it : props.u.parr->arr) {
 		if (it.p.type != SYMBOL)
 			continue;
+
 		const Common::String &name = *it.p.u.s;
 		if (name.equalsIgnoreCase("color")) {
 			image->getPixel(it.v, options.color);
@@ -1450,6 +1504,7 @@ static void m_imageCrop(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	const int left = MAX(coords[0], 0), top = MAX(coords[1], 0);
 	const int right = MIN<int>(coords[2], me->getSurface().w), bottom = MIN<int>(coords[3], me->getSurface().h);
 	g_lingo->push(Datum(new ImageObject(*me, left < right && top < bottom ? Common::Rect(left, top, right, bottom) : Common::Rect())));
@@ -1471,15 +1526,18 @@ static void m_imageDraw(int nargs) {
 		SWAP(coords[0], coords[2]);
 		SWAP(coords[1], coords[3]);
 	}
+
 	if (options.type == kImageShapeLine) {
 		if (coords[1] == coords[3] && coords[0] != coords[2])
 			coords[3] += options.lineSize;
 		else if (coords[0] == coords[2] && coords[1] != coords[3])
 			coords[2] += options.lineSize;
+
 		me->drawLine(coords, options.lineSize, options.color);
 	} else if (options.lineSize > 0) {
 		me->drawShape(options.type, coords, options.lineSize, options.color, nullptr);
 	}
+
 	g_lingo->push(Datum(1));
 }
 
@@ -1525,12 +1583,14 @@ static void m_imageFill(int nargs) {
 	if (options.type == kImageShapeRect || options.type == kImageShapeLine) {
 		// The border is inside of the image
 		options.type = kImageShapeRect;
+
 		coords[0] = MAX(coords[0], 0);
 		coords[1] = MAX(coords[1], 0);
 		coords[2] = MIN<int>(coords[2], me->getSurface().w);
 		coords[3] = MIN<int>(coords[3], me->getSurface().h);
 		isFilled = me->fill(coords[0], coords[1], coords[2], coords[3], options.color);
 	}
+
 	if (isFilled)
 		me->drawShape(options.type, coords, options.lineSize, options.borderColor, &options.color);
 	g_lingo->push(Datum((int)isFilled));
@@ -1562,11 +1622,13 @@ static int getInk(const Datum &d) {
 		{ "lighten",				kInkTypeLighten },
 		{ "darken",					kInkTypeDarken }
 	};
+
 	if (d.type != SYMBOL)
 		return d.asInt();
 	for (auto &it : inks)
 		if (d.u.s->equalsIgnoreCase(it.name))
 			return it.ink;
+
 	return kInkTypeCopy;
 }
 
@@ -1580,6 +1642,7 @@ static void getCopyColor(const ImageObject *image, const Datum &d, uint32 &color
 	} else if (isNumber(d)) {
 		index = d.asInt() & 0xff;
 	}
+
 	if (index >= 0)
 		color = image->getPaletteColor(index);
 }
@@ -1590,6 +1653,7 @@ static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyA
 	for (const PCell &it : props) {
 		if (it.p.type != SYMBOL)
 			continue;
+
 		const Common::String &name = *it.p.u.s;
 		const Datum &value = it.v;
 		if (name.equalsIgnoreCase("color")) {
@@ -1612,6 +1676,7 @@ static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyA
 			options.maskOffsetY = value.u.farr->arr[1].asInt();
 		}
 	}
+
 	return options;
 }
 
@@ -1634,6 +1699,7 @@ static void m_imageCopyPixels(int nargs) {
 	int srcRect[4], dstRect[4];
 	for (int i = 0; i < 4; i++)
 		srcRect[i] = roundToInt(args[2].u.farr->arr[i]);
+
 	const ImageCopyOptions options = args.size() > 3 && args[3].type == PARRAY ? getCopyOptions(me, args[3].u.parr->arr) : ImageCopyOptions();
 	const Datum &target = args[1];
 	if (target.type == RECT) {
@@ -1769,12 +1835,14 @@ void initMethods() {
 	MethodProto maskMethods[ARRAYSIZE(imageMethods)];
 	for (int i = 0; i < ARRAYSIZE(imageMethods); i++) {
 		maskMethods[i] = imageMethods[i];
+
 		if (imageMethods[i].name) {
 			maskMethods[i].func = m_maskMethod;
 			maskMethods[i].minArgs = 0;
 			maskMethods[i].maxArgs = -1;
 		}
 	}
+
 	MaskObject::initMethods(maskMethods);
 	ColorObject::initMethods(colorMethods);
 	DateObject::initMethods(dateMethods);
@@ -1818,6 +1886,7 @@ void b_paletteIndex(int nargs) {
 // color(#rgb, r, g, b) or color(#paletteIndex, index)
 void b_color(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
+
 	// Since D10 the type is not needed
 	if ((args[0].isNumeric() || args[0].isVoid()) && g_director->getVersion() >= 1000) {
 		if (args.size() == 3) {
@@ -1828,6 +1897,7 @@ void b_color(int nargs) {
 			return;
 		}
 	}
+
 	Common::String type = args[0].type == SYMBOL ? *args[0].u.s : Common::String();
 	args.remove_at(0);
 
@@ -1864,12 +1934,14 @@ void b_date(int nargs) {
 				return;
 			}
 		}
+
 		day = makeDay(args[0].asInt(), args[1].asInt(), args[2].asInt());
 	} else {
 		g_lingo->lingoError(args.size() == 1 ? "String expected" : "Wrong number of parameters");
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(Datum(new DateObject(day)));
 }
 
@@ -1905,6 +1977,7 @@ void b_getPixel(int nargs) {
 	member->load();
 	const BitmapCastMember *bitmap = static_cast<const BitmapCastMember *>(member);
 	const Graphics::Surface *surface = bitmap->_picture ? &bitmap->_picture->_surface : nullptr;
+
 	// Director returns random values outside
 	if (!surface || !surface->getPixels() || coords[0] < 0 || coords[1] < 0 || coords[0] >= surface->w || coords[1] >= surface->h) {
 		g_lingo->push(Datum(0));
@@ -1941,6 +2014,7 @@ void b_image(int nargs) {
 		else if (args[i].type == SYMBOL)
 			getPaletteBySymbol(*args[i].u.s, clut);
 	}
+
 	g_lingo->push(Datum(new ImageObject(width, height, depth, hasAlpha, clut)));
 }
 
@@ -1970,12 +2044,14 @@ void b_randomVector(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	for (int i = 0; i < nargs; i++) {
 		if (args[i].type != INT && args[i].type != FLOAT) {
 			g_lingo->lingoError("randomVector: Number expected");
 			g_lingo->pushVoid();
 			return;
 		}
+
 		numbers[i] = args[i].asFloat();
 	}
 

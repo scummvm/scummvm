@@ -654,6 +654,7 @@ void MMovieXObj::m_writeFile(int nargs) {
 		}
 	} else {
 		path = getSavedFileName(origPath);
+
 		// Virtual Nightclub makes autosaves at random intervals.
 		// Intercept and give them a sensible name.
 		if (path.hasSuffixIgnoreCase(".VNC") && path.hasPrefixIgnoreCase("VNC_")) {

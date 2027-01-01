@@ -374,6 +374,7 @@ static int deleteFiles(const Common::String &path) {
 		error = FileXtra::checkFile(path);
 	if (error == FileXtra::kFXIsFolder)
 		return FileXtra::kFXNoError;
+
 	return error ? error : FileIOXtra::deleteFile(path) ? FileXtra::kFXNoError : FileXtra::kFXNotDeleted;
 }
 
@@ -436,6 +437,7 @@ void FileXtra4Xtra::m_fx_FileGetModNumber(int nargs) {
 	double seconds = 0;
 	if (!error) {
 		warning("STUB: FileXtra4Xtra::m_fx_FileGetModNumber: The date of \"%s\" is not known, it is now", path.c_str());
+
 		TimeDate now;
 		g_system->getTimeAndDate(now);
 		const int years = now.tm_year - 70;
@@ -443,6 +445,7 @@ void FileXtra4Xtra::m_fx_FileGetModNumber(int nargs) {
 		const int days = years * 365 + (years + 1) / 4 + daysBefore[now.tm_mon % 12] + (isLeapYear && now.tm_mon > 1 ? 1 : 0) + now.tm_mday - 1;
 		seconds = days * 86400.0 + now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec;
 	}
+
 	pushValue(error, seconds);
 }
 
@@ -531,11 +534,13 @@ void FileXtra4Xtra::m_fx_FolderGetSpecialPath(int nargs) {
 		{ "CSIDL_TEMPLATES",				21 },
 		{ "CSIDL_WINDOWS",				36 },
 	};
+
 	const Common::String name = g_lingo->pop().asString();
 	Common::String path;
 	for (auto &it : folders)
 		if (name.equalsIgnoreCase(it.name))
 			path = FileIOXtra::getSpecialFolder(it.id);
+
 	pushValue(path.empty() ? kNoSpecialFolder : (int)FileXtra::kFXNoError, path);
 }
 
@@ -617,6 +622,7 @@ static bool syncFolder(const Common::String &from, const Common::String &to, boo
 	const Common::String source = FileIOXtra::addSeparator(from), target = FileIOXtra::addSeparator(to);
 	if (!FileIOXtra::createFolder(to))
 		return false;
+
 	bool copied = true;
 	for (auto &it : FileIOXtra::listFiles(from))
 		if (!FileIOXtra::fileExists(target + it) || (replace && FileIOXtra::getFileSize(source + it) != FileIOXtra::getFileSize(target + it)))
@@ -624,6 +630,7 @@ static bool syncFolder(const Common::String &from, const Common::String &to, boo
 	if (recursive)
 		for (auto &it : FileIOXtra::listFolders(from))
 			copied &= syncFolder(source + it, target + it, true, replace);
+
 	return copied;
 }
 
@@ -637,6 +644,7 @@ static bool deleteStrays(const Common::String &from, const Common::String &to, b
 		for (auto &it : FileIOXtra::listFolders(to))
 			deleted &= FileIOXtra::folderExists(source + it) ? deleteStrays(source + it, target + it, true) : FileIOXtra::deleteFolder(target + it);
 	}
+
 	return deleted;
 }
 

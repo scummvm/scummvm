@@ -185,23 +185,27 @@ void Cursor::readFromXtra(CursorXtraCastMember *member) {
 			warning("Cursor::readFromXtra: No bitmap for the cursor");
 			continue;
 		}
+
 		// Large pictures are made smaller, all are in the center
 		int w = image->w, h = image->h;
 		if (w > size || h > size) {
 			w = image->w >= image->h ? size : MAX(size * image->w / image->h, 1);
 			h = image->w >= image->h ? MAX(size * image->h / image->w, 1) : size;
 		}
+
 		const int left = (size - w) / 2, top = (size - h) / 2;
 
 		Frame frame;
 		frame.pixels.resize(size * size);
 		memset(frame.palette, 0xff, sizeof(frame.palette));
+
 		uint colors = 1;	// White
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
 				byte rgb[3] = { 0xff, 0xff, 0xff }, a;
 				if (x >= left && x < left + w && y >= top && y < top + h)
 					image->format.colorToARGB(image->getPixel((x - left) * image->w / w, (y - top) * image->h / h), a, rgb[0], rgb[1], rgb[2]);
+
 				uint color = 0;
 				if (member->_autoMask && (rgb[0] & rgb[1] & rgb[2]) == 0xff) {
 					color = keyColor;
@@ -212,13 +216,16 @@ void Cursor::readFromXtra(CursorXtraCastMember *member) {
 						memcpy(&frame.palette[colors++ * 3], rgb, 3);
 					color = MIN<uint>(color, keyColor - 1);
 				}
+
 				frame.pixels[y * size + x] = color;
 			}
 		}
+
 		image->free();
 		delete image;
 		frames.push_back(frame);
 	}
+
 	if (frames.empty())
 		return;
 
@@ -226,9 +233,11 @@ void Cursor::readFromXtra(CursorXtraCastMember *member) {
 	id.type = ARRAY;
 	id.u.farr = new FArray();
 	id.u.farr->arr.push_back(Datum(CastMemberID(member->getID(), member->getCast()->_castLibID).toMultiplex()));
+
 	// An animation goes on if a script sets the same cursor again
 	const bool isSame = _frames.size() == frames.size() && _interval == member->_interval && LC::eqData(_cursorResId, id).asInt();
 	const uint32 frameTime = _frameTime;
+
 	resetCursor(Graphics::kMacCursorCustom, true, id);
 	_usePalette = true;
 	_keyColor = keyColor;
@@ -238,6 +247,7 @@ void Cursor::readFromXtra(CursorXtraCastMember *member) {
 	_surface = new byte[size * size];
 	_frames = frames;
 	_interval = member->_interval;
+
 	showFrame(isSame ? _frame : 0);
 	if (isSame)
 		_frameTime = frameTime;
@@ -267,15 +277,18 @@ void Cursor::readFromCursor(const Graphics::Cursor &source, const Datum &resourc
 	_hotspotY = source.getHotspotY();
 	_surface = new byte[_size * _size];
 	memset(_surface, _keyColor, _size * _size);
+
 	if (source.getMask()) {
 		_mask.resize(_size * _size);
 		Common::fill(_mask.begin(), _mask.end(), (byte)kCursorMaskTransparent);
 	}
+
 	for (int y = 0; y < source.getHeight(); y++) {
 		memcpy(_surface + y * _size, source.getSurface() + y * source.getWidth(), source.getWidth());
 		if (source.getMask())
 			memcpy(&_mask[y * _size], source.getMask() + y * source.getWidth(), source.getWidth());
 	}
+
 	if (source.getPalette())
 		memcpy(_palette + source.getPaletteStartIndex() * 3, source.getPalette(), MIN<uint>(source.getPaletteCount(), 256 - source.getPaletteStartIndex()) * 3);
 }
@@ -401,6 +414,7 @@ bool Cursor::readFromArchive(Archive *archive, uint16 resourceId, uint32 type) {
 		_size = 16;
 		_mask.clear();
 		_frames.clear();
+
 		_usePalette = true;
 		_keyColor = 0xff;
 		_cursorType = Graphics::kMacCursorCustom;

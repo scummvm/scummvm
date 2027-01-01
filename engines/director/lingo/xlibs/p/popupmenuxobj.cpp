@@ -223,6 +223,7 @@ static int popUp() {
 	PopUpMenuXObject *me = getMenu();
 	if (!me)
 		return 0;
+
 	if (itemNum < 0) {
 		warning("PopUpMenuXObj: Item %d is less than zero", itemNum);
 		return 0;
@@ -238,6 +239,7 @@ static int popUp() {
 		item->checked = me->_mark != 0;
 		item->checkSymbol = me->_mark;
 	}
+
 	const Common::Rect windowRect = g_director->getCurrentWindow()->getMacWindow()->getInnerDimensions();
 	const int selected = me->_menu->run(left + windowRect.left, top + windowRect.top, itemNum);
 	if (item)
@@ -310,6 +312,7 @@ void PopUpMenuXObj::m_setItemIcon(int nargs) {
 	PopUpMenuXObject *me = getMenu();
 	if (!me)
 		return;
+
 	if (iconId < 256 || iconId > 512) {
 		warning("PopUpMenuXObj::m_setItemIcon: Icon %d is not between 256 and 512", iconId);
 		return;

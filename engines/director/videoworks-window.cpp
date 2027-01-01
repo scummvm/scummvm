@@ -60,9 +60,11 @@ void WindowVW::reset(int style, bool hasCloseBox, bool hasInfo, int items, int u
 	_info[0] = items;
 	_info[1] = used;
 	_info[2] = available;
+
 	_bars[0] = _bars[1] = ScrollBar();
 	setSizeBox(_hasScrollBars ? kSizeBoxSize : 0);
 	setMember(nullptr);
+
 	// The first ranges of the scroll bars come from this size, not from the sprite
 	setInnerDimensions(Common::Rect(50, 50, 200, 200));
 	updatePages();
@@ -74,6 +76,7 @@ void WindowVW::show(const Common::Rect &rect) {
 	dims.translate(stage.left, stage.top);
 	if ((isVisible() && dims == _innerDims) || _wm->_mouseDown)
 		return;
+
 	setInnerDimensions(dims);
 	updatePages();
 	setVisible(true);
@@ -92,6 +95,7 @@ void WindowVW::hide() {
 void WindowVW::setMember(BitmapCastMember *member) {
 	_picture.free();
 	_areaSize = Common::Point();
+
 	if (member) {
 		member->load();
 		const Common::Rect &image = member->_initialRect, &area = member->_boundingRect;
@@ -99,12 +103,14 @@ void WindowVW::setMember(BitmapCastMember *member) {
 		Graphics::MacWidget *widget = member->createWidget(size, nullptr, kBitmapSprite);
 		if (widget)
 			_picture.copyFrom(*widget->getSurface());
+
 		delete widget;
 		_pictureRect = size;
 		_pictureRect.translate(image.left - area.left, image.top - area.top);
 		_areaSize = Common::Point(area.width(), area.height());
 		updateRanges();
 	}
+
 	setContentDirty(true);
 }
 
@@ -138,6 +144,7 @@ void WindowVW::updateRanges() {
 		if (range > 0)
 			_bars[i].max = range;
 	}
+
 	setContentDirty(true);
 }
 
@@ -163,6 +170,7 @@ WindowVW::Part WindowVW::getPart(bool vertical, int pos) const {
 		return kPartLineBack;
 	if (pos >= length - kBarSize)
 		return kPartLineForward;
+
 	return pos < thumb ? kPartPageBack : pos >= thumb + kBarSize ? kPartPageForward : kPartThumb;
 }
 
@@ -184,20 +192,24 @@ bool WindowVW::processEvent(Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_LBUTTONDOWN:
 		_closing = _hasCloseBox && isInBorder(event.mouse.x, event.mouse.y) == Graphics::kBorderCloseButton;
+
 		for (int i = 0; i < 2 && _hasScrollBars; i++) {
 			const Common::Rect rect = getBarRect(i);
 			if (!rect.contains(pos))
 				continue;
+
 			const int offset = i ? pos.y - rect.top : pos.x - rect.left;
 			_part = getPart(i, offset);
 			_partVertical = i;
 			_thumbOffset = offset - getThumbPos(i);
+
 			if (_part != kPartNone && _part != kPartThumb)
 				scrollStep();
 			if (_part != kPartNone)
 				return true;
 		}
 		break;
+
 	case Common::EVENT_MOUSEMOVE:
 		if (_part == kPartThumb) {
 			const Common::Rect rect = getBarRect(_partVertical);
@@ -208,26 +220,33 @@ bool WindowVW::processEvent(Common::Event &event) {
 				bar.value = CLIP(offset - _thumbOffset - kBarSize, 0, way) * bar.max / way;
 			setContentDirty(true);
 		}
+
 		if (_part != kPartNone)
 			return true;
 		break;
+
 	case Common::EVENT_LBUTTONUP:
 		if (_part != kPartNone) {
 			_part = kPartNone;
 			updateRanges();
 			return true;
 		}
+
 		if (_closing && isInBorder(event.mouse.x, event.mouse.y) == Graphics::kBorderCloseButton) {
 			setHighlight(Graphics::kBorderNone);
 			hide();
 			return true;
 		}
+
 		_closing = false;
 		break;
+
 	default:
 		break;
 	}
+
 	MacWindow::processEvent(event);
+
 	return true;
 }
 
@@ -242,6 +261,7 @@ void WindowVW::drawInfo() {
 		const int x = i == 0 ? 5 : i == 1 ? w / 2 - width / 2 : w - width - 5;
 		font->drawString(_composeSurface, text, x, 12 - font->getFontAscent(), width, _wm->_colorBlack);
 	}
+
 	_composeSurface->hLine(0, kInfoHeight - 3, w - 1, _wm->_colorBlack);
 	_composeSurface->hLine(0, kInfoHeight - 1, w - 1, _wm->_colorBlack);
 }
@@ -271,6 +291,7 @@ void drawMacScrollBar(Graphics::ManagedSurface *surface, const Common::Rect &rec
 				const int x = pattern.x + (vertical ? across : along), y = pattern.y + (vertical ? along : across);
 				black |= (x & 3) == (y & 1 ? 2 : 0);
 			}
+
 			const int x = rect.left + (vertical ? across : along), y = rect.top + (vertical ? along : across);
 			if (surface->getBounds().contains(x, y))
 				surface->setPixel(x, y, black ? wm->_colorBlack : wm->_colorWhite);
@@ -288,6 +309,7 @@ void WindowVW::drawSizeBox() {
 	_composeSurface->vLine(x, y, y + kSizeBoxSize - 1, _wm->_colorBlack);
 	if (!isActive())
 		return;
+
 	const Common::Rect small(x + 3, y + 3, x + 10, y + 10), large(x + 5, y + 5, x + 13, y + 13);
 	_composeSurface->frameRect(large, _wm->_colorBlack);
 	_composeSurface->fillRect(small, _wm->_colorWhite);
@@ -316,13 +338,16 @@ bool WindowVW::draw(bool forceRedraw) {
 		Graphics::ManagedSurface area(*_composeSurface, content);
 		area.blitFrom(_picture, Common::Point(_pictureRect.left - _bars[0].value, _pictureRect.top - _bars[1].value));
 	}
+
 	if (_hasInfo)
 		drawInfo();
+
 	if (_hasScrollBars) {
 		drawScrollBar(false);
 		drawScrollBar(true);
 		drawSizeBox();
 	}
+
 	return true;
 }
 

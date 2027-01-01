@@ -58,6 +58,7 @@ static void unpackADPCM(const Common::Array<byte> &data, int channels, uint32 co
 		{ -1, -1, -1, -1, 2, 4, 6, 8 },
 		{ -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 4, 6, 8, 10, 13, 16 }
 	};
+
 	const uint kBlockSize = 4096;
 	uint32 pos = 0;
 	const int bits = readBits(data, pos, 2) + 2;
@@ -74,10 +75,12 @@ static void unpackADPCM(const Common::Array<byte> &data, int channels, uint32 co
 				for (int bit = sign >> 1; bit; bit >>= 1, step >>= 1)
 					if (code & bit)
 						change += step;
+
 				change += step;
 				value = CLIP<int>(value + (code & sign ? -change : change), -32768, 32767);
 				index = CLIP<int>(index + changes[bits - 2][code & (sign - 1)], 0, 88);
 			}
+
 			samples.push_back(value);
 		}
 	}
@@ -97,6 +100,7 @@ static void unpack(const Sound &sound, const Common::Array<byte> &data, uint32 c
 const Common::Array<int16> &Sound::getSamples() const {
 	if (!_samples.empty() || data.empty())
 		return _samples;
+
 	if (getCompression() != kMP3) {
 		unpack(*this, data, count, _samples);
 		return _samples;
@@ -106,10 +110,12 @@ const Common::Array<int16> &Sound::getSamples() const {
 	int16 buffer[2048];
 	const uint32 size = count * getChannels();
 	uint32 skipped = delay * getChannels();
+
 	while (stream && !stream->endOfData() && _samples.size() < size) {
 		const int read = stream->readBuffer(buffer, ARRAYSIZE(buffer));
 		if (read <= 0)
 			break;
+
 		const uint32 first = MIN<uint32>(skipped, read);
 		skipped -= first;
 		for (int i = first; i < read && _samples.size() < size; i++)
@@ -127,8 +133,10 @@ void SoundStart::read(Common::SWFReader &reader) {
 		end = reader.readUint32LE();
 	if (flags & kHasLoops)
 		loops = reader.readUint16LE();
+
 	if (flags & kHasLevels) {
 		levels.resize(reader.readByte());
+
 		for (auto &level : levels) {
 			level.time = reader.readUint32LE();
 			level.left = reader.readUint16LE();
@@ -169,6 +177,7 @@ public:
 				_isAtEnd = --_loops <= 0;
 			}
 		}
+
 		return done;
 	}
 
@@ -183,6 +192,7 @@ private:
 		const SoundStart::Level &to = _levels[MIN<uint>(next, _levels.size() - 1)], &from = _levels[next ? next - 1 : 0];
 		left = from.left;
 		right = from.right;
+
 		if (to.time > from.time) {
 			const double part = (double)(time - from.time) / (to.time - from.time);
 			left += (int)((to.left - from.left) * part);
@@ -223,15 +233,19 @@ public:
 			} else if (_packets) {
 				read = _packets->readBuffer(buffer + done, count - done);
 			}
+
 			done += MAX(read, 0);
 			if (read > 0)
 				continue;
+
 			if (_frame >= _frames.size()) {
 				_isAtEnd = true;
 				break;
 			}
+
 			readFrame(_frames[_frame++].streamBlock);
 		}
+
 		return done;
 	}
 
@@ -245,10 +259,12 @@ private:
 				_silence = _sound.count * _sound.getChannels();
 			return;
 		}
+
 		if (block.size() < 4) {
 			_silence = _sound.count * _sound.getChannels();
 			return;
 		}
+
 		const int count = READ_LE_UINT16(&block[0]), offset = (int16)READ_LE_UINT16(&block[2]);
 		if (!count || block.size() == 4) {
 			_silence = MAX(-offset, 0) * _sound.getChannels();
@@ -259,6 +275,7 @@ private:
 			Common::MemoryReadStream first(&block[4], block.size() - 4);
 			_packets.reset(Audio::makePacketizedMP3Stream(first));
 		}
+
 		byte *packet = (byte *)malloc(block.size() - 4);
 		memcpy(packet, &block[4], block.size() - 4);
 		_packets->queuePacket(new Common::MemoryReadStream(packet, block.size() - 4, DisposeAfterUse::YES));
@@ -309,6 +326,7 @@ uint SoundPlayer::play(Audio::AudioStream *stream, const Sound *sound, const Cli
 		delete stream;
 		return 0;
 	}
+
 	manager->playAssetStream(*stream, channel);
 	Voice voice;
 	voice.channel = channel;
@@ -331,6 +349,7 @@ uint SoundPlayer::start(const SoundStart &start) {
 		stop(start.sound, nullptr);
 		return 0;
 	}
+
 	if (start.flags & SoundStart::kIsSingle)
 		for (auto &voice : _voices)
 			if (voice.sound == start.sound && isPlaying(voice))

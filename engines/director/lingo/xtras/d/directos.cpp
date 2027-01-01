@@ -468,6 +468,7 @@ void DirectOSXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(xlibBuiltins);
 }
@@ -502,13 +503,16 @@ static bool readNumbers(const Common::String &text, char separator, int *numbers
 	for (int i = 0; i < 3; i++) {
 		if (!Common::isDigit(*s))
 			return false;
+
 		numbers[i] = 0;
 		for (; Common::isDigit(*s); s++)
 			numbers[i] = MIN(numbers[i] * 10 + *s - '0', 99999);
 		if (*s != (i < 2 ? separator : '\0'))
 			return false;
+
 		s++;
 	}
+
 	return true;
 }
 
@@ -627,6 +631,7 @@ static void cipherText(bool encrypt) {
 		const int c = (byte)text[i];
 		text.setChar((encrypt ? (c + k + 49) % 255 : (c - k - 51 + 510) % 255) + 1, i);
 	}
+
 	pushValue(kNoError, decodePlatformEncoding(text));
 }
 
@@ -702,6 +707,7 @@ void DirectOSXtra::m_dosKeyPress(int nargs) {
 		for (uint i = 0; i < ARRAYSIZE(others); i++)
 			if (flags & (2 << i))
 				injectWindowsKey(others[i], true);
+
 		injectWindowsKey(key, true);
 		for (uint i = 0; i < ARRAYSIZE(others); i++)
 			if (flags & (2 << i))
@@ -709,6 +715,7 @@ void DirectOSXtra::m_dosKeyPress(int nargs) {
 	} else {
 		injectWindowsKey(key, false);
 	}
+
 	pushResult(kNoError);
 }
 
@@ -746,6 +753,7 @@ void DirectOSXtra::m_dosMessageBox(int nargs) {
 			buttons.push_back(names[set - 1][i]);
 		result = buttons[showMessageBox(text, buttons)];
 	}
+
 	pushValue(error, result);
 }
 
@@ -774,10 +782,12 @@ void DirectOSXtra::m_dosSelectFile(int nargs) {
 		debugC(5, kDebugLingoExec, "DirectOSXtra::m_dosSelectFile: \"%s\", files \"%s\"", folder.c_str(), mask.c_str());
 		path = FileIOXtra::selectFile(operation == 2, name, title, mask);
 	}
+
 	if (operation != 3) {
 		pushValue(error, path);
 		return;
 	}
+
 	// shortcut: the dialog gives one file only, also here
 	Datum list = newList();
 	if (!path.empty())
@@ -823,6 +833,7 @@ static void pushFileTime(bool isDate) {
 		result = isDate ? Common::String::format("%d/%d/%d", now.tm_mon + 1, now.tm_mday, now.tm_year + 1900) :
 				Common::String::format("%d:%02d:%02d", now.tm_hour, now.tm_min, now.tm_sec);
 	}
+
 	pushValue(error, result);
 }
 
@@ -938,6 +949,7 @@ static void copyFolder(bool move) {
 		error = kTargetInside;
 	else if (!(move ? FileIOXtra::moveFolder(from, to) : FileIOXtra::copyFolder(from, to)))
 		error = kAccessDenied;
+
 	pushResult(error);
 }
 
@@ -988,6 +1000,7 @@ void DirectOSXtra::m_dosGetSpecialFolder(int nargs) {
 		{ "COOKIES",					33 },
 		{ "MY PICTURES",				39 }
 	};
+
 	const Common::String name = g_lingo->pop().asString();
 	int error = kBadArgument1;
 	Common::String folder;
@@ -997,6 +1010,7 @@ void DirectOSXtra::m_dosGetSpecialFolder(int nargs) {
 			error = folder.empty() ? kFolderNotFound : kNoError;
 		}
 	}
+
 	pushValue(error, folder);
 }
 
@@ -1016,6 +1030,7 @@ static void cipherFile(bool encrypt) {
 	int error = checkFile(from);
 	if (!error && !FileIOXtra::readFile(from, data))
 		error = kAccessDenied;
+
 	if (!error) {
 		for (uint i = 0; i < data.size() && !key.empty(); i++) {
 			const int count = (key[key.size() - 1 - i % key.size()] & 7) + 1;
@@ -1024,9 +1039,11 @@ static void cipherFile(bool encrypt) {
 			else
 				data[i] = rotateLeft(data[i], encrypt ? 8 - count : count);
 		}
+
 		if (FileIOXtra::getDriveType(to) == FileIOXtra::kDriveCDROM || !FileIOXtra::writeFile(to, data))
 			error = kAccessDenied;
 	}
+
 	pushResult(error);
 }
 
@@ -1069,12 +1086,14 @@ static void pushFileList(ListKind kind) {
 			pattern = folder.substr(FileIOXtra::getFolderOf(folder).size());
 			folder = FileIOXtra::getFolderOf(folder);
 		}
+
 		if (!FileIOXtra::folderExists(folder))
 			error = kFolderNotFound;
 		else
 			names = kind == kListFiles ? FileIOXtra::listFiles(folder, pattern) :
 					kind == kListFolders ? FileIOXtra::listFolders(folder) : FileIOXtra::listAllFiles(folder, pattern);
 	}
+
 	pushNames(error, names);
 }
 
@@ -1130,13 +1149,16 @@ static int readINI(const Common::String &path, INIData &ini) {
 		line.trim();
 		if (line.empty() || line[0] == ';')
 			continue;
+
 		line = decodePlatformEncoding(line);
 
 		const size_t end = line[0] == '[' ? line.find(']') : line.find('=');
 		if (end == Common::String::npos || end == 0 || (line[0] != '[' && ini.empty()))
 			return kINISyntax;
+
 		Common::String name = line[0] == '[' ? line.substr(1, end - 1) : line.substr(0, end);
 		name.trim();
+
 		if (line[0] == '[') {
 			ini.push_back(INISection());
 			ini.back().name = name;
@@ -1147,6 +1169,7 @@ static int readINI(const Common::String &path, INIData &ini) {
 			ini.back().values.push_back(value);
 		}
 	}
+
 	return kNoError;
 }
 
@@ -1157,10 +1180,12 @@ static int writeINI(const Common::String &path, const INIData &ini) {
 		for (uint i = 0; i < section.keys.size(); i++)
 			text += section.keys[i] + "=" + section.values[i] + "\r\n";
 	}
+
 	const Common::String data = toPlatform(text);
 	if (FileIOXtra::getDriveType(path) == FileIOXtra::kDriveCDROM ||
 			!FileIOXtra::writeFile(path, Common::Array<byte>((const byte *)data.c_str(), data.size())))
 		return kININotOpened;
+
 	return kNoError;
 }
 
@@ -1184,6 +1209,7 @@ void DirectOSXtra::m_dosReadINI(int nargs) {
 		error = checkKeyName(key);
 	if (!error)
 		error = readINI(path, ini);
+
 	if (!error) {
 		const int s = findSection(ini, section);
 		const int k = s < 0 ? -1 : ini[s].find(key);
@@ -1192,6 +1218,7 @@ void DirectOSXtra::m_dosReadINI(int nargs) {
 		else
 			error = s < 0 ? kNoSection : kNoKey;
 	}
+
 	pushValue(error, value);
 }
 
@@ -1207,11 +1234,13 @@ void DirectOSXtra::m_dosWriteINI(int nargs) {
 		error = checkKeyName(key);
 	if (!error && value.contains('\n'))
 		error = kBadArgument4;
+
 	if (!error) {
 		error = readINI(path, ini);
 		if (error == kFileNotFound)
 			error = kNoError;
 	}
+
 	if (!error) {
 		int s = findSection(ini, section);
 		if (s < 0) {
@@ -1219,6 +1248,7 @@ void DirectOSXtra::m_dosWriteINI(int nargs) {
 			ini.push_back(INISection());
 			ini[s].name = section;
 		}
+
 		const int k = ini[s].find(key);
 		if (k >= 0) {
 			ini[s].values[k] = value;
@@ -1226,8 +1256,10 @@ void DirectOSXtra::m_dosWriteINI(int nargs) {
 			ini[s].keys.push_back(key);
 			ini[s].values.push_back(value);
 		}
+
 		error = writeINI(path, ini);
 	}
+
 	pushResult(error);
 }
 
@@ -1243,6 +1275,7 @@ void DirectOSXtra::m_dosDeleteINI(int nargs) {
 		error = checkKeyName(key);
 	if (!error)
 		error = readINI(path, ini);
+
 	if (!error) {
 		const int s = findSection(ini, section);
 		const int k = s < 0 || key.empty() ? -1 : ini[s].find(key);
@@ -1255,11 +1288,13 @@ void DirectOSXtra::m_dosDeleteINI(int nargs) {
 				ini[s].keys.remove_at(k);
 				ini[s].values.remove_at(k);
 			}
+
 			if (k < 0 || ini[s].keys.empty())
 				ini.remove_at(s);
 			error = writeINI(path, ini);
 		}
 	}
+
 	pushResult(error);
 }
 
@@ -1280,6 +1315,7 @@ void DirectOSXtra::m_dosListKeysINI(int nargs) {
 	int error = checkSectionName(section);
 	if (!error)
 		error = readINI(path, ini);
+
 	const int s = error ? -1 : findSection(ini, section);
 	if (!error && s < 0)
 		error = kNoSection;
@@ -1440,6 +1476,7 @@ void DirectOSXtra::m_dosGetEnvironmentVariable(int nargs) {
 		else if (name.equalsIgnoreCase("WINDIR"))
 			values.push_back("C:\\WINDOWS");
 	}
+
 	pushNames(!scope ? kBadArgument2 : values.empty() ? kNoVariable : kNoError, values);
 }
 
@@ -1455,6 +1492,7 @@ void DirectOSXtra::m_dosSetEnvironmentVariable(int nargs) {
 			texts.push_back(it.asString());
 		state->variables[name] = texts;
 	}
+
 	pushResult(isValid ? kNoError : kBadArgument2);
 }
 

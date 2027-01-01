@@ -47,6 +47,7 @@ static bool loadPictureGustavo(int num, Graphics::Surface &picture) {
 		return false;
 
 	picture.create(width, height, Graphics::PixelFormat::createFormatCLUT8());
+
 	for (uint y = 0; y < height; y++) {
 		byte *row = (byte *)picture.getBasePtr(0, y);
 		for (uint x = 0; x < width && !stream->eos();) {
@@ -65,12 +66,14 @@ static bool loadPictureGustavo(int num, Graphics::Surface &picture) {
 						data = stream->readByte();
 					pixel = i & 1 ? data & 0xf : data >> 4;
 					break;
+
 				case 0x80:		// Differences to the pixel before, or the color of the row above
 					if (i) {
 						if (!shift) {
 							data = stream->readByte();
 							shift = 8;
 						}
+
 						shift -= 2;
 						const int diff = (data >> shift) & 3;
 						if (diff == 3)
@@ -78,23 +81,29 @@ static bool loadPictureGustavo(int num, Graphics::Surface &picture) {
 						else
 							color = (color + (diff == 1 ? 1 : diff == 2 ? -1 : 0)) & 0xf;
 					}
+
 					pixel = color;
 					break;
+
 				case 0xc0:		// This color or the next one
 					if (!shift) {
 						data = stream->readByte();
 						shift = 8;
 					}
+
 					shift--;
 					pixel = (color + ((data >> shift) & 1)) & 0xf;
 					break;
+
 				default:		// A run
 					break;
 				}
+
 				row[x] = pixel;
 			}
 		}
 	}
+
 	return true;
 }
 
@@ -114,6 +123,7 @@ static void drawPictureGustavo(const Graphics::Surface &picture, const Common::R
 	for (int y = clip.top; y < clip.bottom; y++)
 		for (int x = clip.left; x < clip.right; x++)
 			surface->setPixel(x, y, colors[*(const byte *)picture.getBasePtr(x - rect.left, y - rect.top)]);
+
 	window->setDirty(true);
 }
 
@@ -126,6 +136,7 @@ static void fadeScreen(bool in) {
 	if (in)
 		g_director->syncPalette();
 	g_system->getPaletteManager()->grabPalette(full, 0, 256);
+
 	for (int step = 0; step <= kGustavoSteps; step++) {
 		for (int i = 0; i < 768; i++)
 			pal[i] = full[i] * (in ? step : kGustavoSteps - step) / kGustavoSteps;
@@ -143,14 +154,17 @@ void openGustavo() {
 	case 1:		// Is this a Mac II? Then it changes to 16 colors
 		savedVarVW('w') = 0;
 		return;
+
 	case 3:
 	case 5:
 		fadeScreen(false);
 		return;
+
 	case 4:
 	case 6:
 		fadeScreen(true);
 		return;
+
 	default:
 		break;
 	}
@@ -186,16 +200,20 @@ void openGustavo() {
 				stop = waitTicks(1);
 			}
 		}
+
 		if (action == 2 && !stop)
 			stop = waitTicks(90);
+
 		if (action == 2 || kind == 2 || kind == 4) {
 			for (int step = fades ? kGustavoSteps : 0; step >= 0 && !stop; step--) {
 				drawPictureGustavo(picture, rect, step);
 				stop = waitTicks(1);
 			}
+
 			window->render(true);
 			g_director->draw();
 		}
+
 		picture.free();
 	}
 }

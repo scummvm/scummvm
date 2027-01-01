@@ -33,6 +33,7 @@ void Transform::concat(Transform next) {
 	next.xy = roundTo(next.xy);
 	next.yx = roundTo(next.yx);
 	next.yy = roundTo(next.yy);
+
 	const Transform old = *this;
 	xx = roundTo(old.xx * next.xx) + roundTo(old.yx * next.xy);
 	xy = roundTo(old.xy * next.xx) + roundTo(old.yy * next.xy);
@@ -140,6 +141,7 @@ void Raster::addEdge(const ShapeSegment &source, Edge edge, int depth) {
 			divide(source, first, second);
 			isSplit = true;
 		}
+
 		if (isSplit) {
 			addEdge(first, edge, depth + 1);
 			addEdge(second, edge, depth + 1);
@@ -158,12 +160,14 @@ void Raster::addEdge(const ShapeSegment &source, Edge edge, int depth) {
 
 	if (isUp)
 		edge.direction = -edge.direction;
+
 	if (segment.isLine) {
 		const int slope = (int)((int64)(to.x - from.x) * 65536 / (to.y - from.y));
 		for (int y = top; y < bottom; y++) {
 			edge.x = from.x + (int)(((int64)slope * (y - from.y) + 0x8000) >> 16);
 			_edges[y].push_back(edge);
 		}
+
 		return;
 	}
 
@@ -177,14 +181,17 @@ void Raster::addEdge(const ShapeSegment &source, Edge edge, int depth) {
 	int64 x = (int64)from.x << 16, y = (int64)from.y << 16;
 	for (int row = from.y; row < bottom; row++) {
 		const int64 previousX = x, previousY = y, rowY = (int64)row << 16;
+
 		while (y < rowY && steps-- >= 0) {
 			y += stepY >> 8;
 			stepY += changeY;
 			x += stepX >> 8;
 			stepX += changeX;
 		}
+
 		if (row < top)
 			continue;
+
 		int64 exactX = x;
 		if (_scale == 1 && y != previousY)
 			exactX += (rowY - y) * (x - previousX) / (y - previousY);
@@ -209,10 +216,12 @@ void Raster::addJoin(const Common::Point32 &from, const Common::Point32 &to, con
 		int angle = getAngle(from, center), delta = angle - getAngle(to, center);
 		if (delta < 0)
 			delta += 360 * kDegree;
+
 		if (delta > kDegree && delta <= 180 * kDegree) {
 			const int count = MAX((delta + 44 * kDegree) / (45 * kDegree), 1), step = -delta / count;
 			const int length = divideFixed(_thickness / 2, (int)round(cos(step / 131072.0 * M_PI / 180) * 65536));
 			angle += step >> 1;
+
 			Common::Point32 anchor = from, control = getPolar(center, length, angle);
 			for (int i = 0; i < count; i++) {
 				angle += step;
@@ -221,15 +230,18 @@ void Raster::addJoin(const Common::Point32 &from, const Common::Point32 &to, con
 				anchor = next;
 				control = following;
 			}
+
 			return;
 		}
 	}
+
 	addLine(from, to);
 }
 
 void Raster::addSides(const Common::Point32 &center, const Common::Point32 &nextCenter, const ShapeSegment &left, const ShapeSegment &right) {
 	addEdge(makeSegment(left.to, left.control, left.from, left.isLine), _lineEdge);
 	addEdge(right, _lineEdge);
+
 	if (!_isStarted) {
 		_isStarted = true;
 		_start = center;
@@ -239,6 +251,7 @@ void Raster::addSides(const Common::Point32 &center, const Common::Point32 &next
 		addJoin(left.from, _lastLeft, _last);
 		addJoin(_lastRight, right.from, _last);
 	}
+
 	_last = nextCenter;
 	_lastLeft = left.to;
 	_lastRight = right.to;
@@ -309,6 +322,7 @@ void Raster::strokeThin(const ShapeSegment &segment, int depth) {
 		left = MAX(sign, 0);
 		right = MAX(-sign, 0);
 	}
+
 	ShapeSegment sides[2] = { segment, segment };
 	for (int i = 0; i < 2; i++) {
 		const int distance = i ? right : left;
@@ -317,6 +331,7 @@ void Raster::strokeThin(const ShapeSegment &segment, int depth) {
 		sides[i].control += offset;
 		sides[i].to += offset;
 	}
+
 	addSides(from, to, sides[0], sides[1]);
 }
 
@@ -324,9 +339,11 @@ void Raster::addStroke(const ShapeCurve &curve, int width, uint paint) {
 	_lineEdge.paints[0] = paint;
 	_thickness = MAX(width, _scale);
 	_isStarted = false;
+
 	for (auto &it : curve) {
 		if (it.from == it.to && (it.isLine || it.control == it.from))
 			continue;
+
 		if (_thickness <= 3) {
 			strokeThin(it);
 			continue;
@@ -341,6 +358,7 @@ void Raster::addStroke(const ShapeCurve &curve, int width, uint paint) {
 			else if (it.from.y == it.to.y && ABS(it.from.x - it.to.x) > 12)
 				segment.from.y = segment.to.y = ((it.from.y + offset) & ~3) + middle;
 		}
+
 		strokeThick(segment);
 	}
 
@@ -373,10 +391,12 @@ uint Raster::addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, 
 	paint.isOpaque = !bitmap.hasAlpha && colors.factors[0] >= 256 && colors.sums[0] >= 0;
 	paint.toPaint = getInverse(toPicture, style.matrix, 65536);
 	paint.isClipped = style.type & 1;
+
 	// Only the width counts for that
 	const int scaleX = (int)(paint.toPaint.xx * 65536), skew = (int)(paint.toPaint.yx * 65536);
 	const bool isPlain = ((ABS(scaleX) + 0xf) & ~0x1f) == 65536 && !skew && !paint.toPaint.xy;
 	paint.isSmooth = isSmooth && _scale > 1 && !(style.type & 2) && !isPlain;
+
 	return addPaint(paint);
 }
 
@@ -415,21 +435,25 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 			from = to;
 			fromColor = toColor;
 			to = 256;
+
 			if (next < style.stops.size()) {
 				to = style.stops[next].ratio;
 				toColor = colors.apply(style.stops[next].color);
 				next++;
 			}
 		}
+
 		uint32 color = fromColor;
 		if (to > from) {
 			color = 0;
 			for (int shift = 24; shift >= 0; shift -= 8)
 				color |= (((to - i) * (int)(fromColor >> shift & 0xff) + (i - from) * (int)(toColor >> shift & 0xff)) / (to - from) & 0xff) << shift;
 		}
+
 		paint.isOpaque &= color >> 24 == 255;
 		paint.ramp.push_back(premultiply(color));
 	}
+
 	return addPaint(paint);
 }
 
@@ -440,10 +464,12 @@ uint32 Raster::getBitmapColor(const Paint &paint, const Common::Point32 &place) 
 		return color;
 	if (paint.isOpaque)
 		return paint.colors.apply(color);
+
 	const uint32 factor = 256 * 255 / alpha;
 	uint32 plain = alpha;
 	for (int shift = 16; shift >= 0; shift -= 8)
 		plain = plain << 8 | MIN<uint32>((color >> shift & 0xff) * factor >> 8, 255);
+
 	return premultiply(paint.colors.apply(plain));
 }
 
@@ -461,10 +487,12 @@ void Raster::getSides(const Paint &paint, const Common::Point32 &place, int &sid
 uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 	if (paint.type == Paint::kColor)
 		return paint.color;
+
 	if (paint.row.empty()) {
 		paint.row.resize(_width / _scale);
 		paint.rowNumbers.resize(_width / _scale, -1);
 	}
+
 	if (paint.rowNumbers[x] == y)
 		return paint.row[x];
 
@@ -480,11 +508,14 @@ uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 			if (sideX + sideY > 0 && firstX <= 0 && firstY <= 0)
 				place = next;
 		}
+
 		paint.rowNumbers[x] = y;
 		return paint.row[x] = getBitmapColor(paint, place);
 	}
+
 	const int index = paint.type == Paint::kLinearGradient ? (place.x >> 15) + 128 : (int)hypot(place.x >> 14, place.y >> 14);
 	paint.rowNumbers[x] = y;
+
 	return paint.row[x] = paint.ramp[CLIP(index, 0, 256)];
 }
 
@@ -494,6 +525,7 @@ void Raster::togglePaint(uint index, int direction) {
 	visible = direction ? visible + direction : !visible;
 	if (wasVisible == (visible != 0))
 		return;
+
 	uint place = 0;
 	while (place < _active.size() && _active[place] > index)
 		place++;
@@ -518,11 +550,13 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 		Paint &paint = _paints[_active[i]];
 		if (isMasked(paint))
 			continue;
+
 		stack.push_back(&paint);
 		isPlain &= paint.type == Paint::kColor;
 		if (paint.isOpaque)
 			break;
 	}
+
 	if (stack.empty())
 		return;
 
@@ -536,6 +570,7 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 				color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
 			isKnown = true;
 		}
+
 		for (int i = 0; i < 4; i++)
 			sums[pixel * 4 + i] += (color >> (24 - i * 8) & 0xff) * (end - x);
 		x = end;
@@ -549,12 +584,14 @@ bool Raster::takeHit(int x, int y) {
 				if (edge.x <= x && edge.paints[i])
 					togglePaint(edge.paints[i], edge.direction);
 	}
+
 	const bool isHit = !_active.empty();
 	for (auto &row : _edges)
 		row.clear();
 	_active.clear();
 	_paints.clear();
 	_paints.resize(1);
+
 	return isHit;
 }
 
@@ -565,9 +602,11 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 	for (int y = 0; y < height; y++) {
 		sums.clear();
 		sums.resize(width * 4);
+
 		for (int part = 0; part < _scale; part++) {
 			Common::Array<Edge> &edges = _edges[y * _scale + part];
 			Common::sort(edges.begin(), edges.end(), isLeft);
+
 			int left = 0;
 			for (const Edge &edge : edges) {
 				const int right = MIN(edge.x, width * _scale);
@@ -575,10 +614,12 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 					addSpan(left, right, y, sums);
 					left = right;
 				}
+
 				for (int i = 0; i < 2; i++)
 					if (edge.paints[i])
 						togglePaint(edge.paints[i], edge.direction);
 			}
+
 			// Damaged shapes can be open
 			for (uint i = 0; i < _active.size(); i++)
 				_paints[_active[i]].visible = 0;
@@ -595,6 +636,7 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 				for (int i = 1; i < 4; i++)
 					color |= MIN<uint32>((sum[i] * 255 + sum[0] / 2) / sum[0], 255) << (24 - i * 8);
 			}
+
 			picture.setPixel(x, y, picture.format.ARGBToColor(color >> 24, color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff));
 		}
 	}

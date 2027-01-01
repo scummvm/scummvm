@@ -114,6 +114,7 @@ static void showFrame(Video::QuickTimeDecoder &video, Window *window, const Comm
 	const Graphics::Surface *frame = video.decodeNextFrame();
 	if (!frame)
 		return;
+
 	Graphics::Surface *converted = frame->convertTo(g_director->_pixelformat, video.getPalette());
 	Common::Rect rect(pos.x, pos.y, pos.x + frame->w, pos.y + frame->h);
 	window->getSurface()->simpleBlitFrom(*converted, pos);
@@ -133,6 +134,7 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 	Common::Point pos;
 	pos.y = g_lingo->pop().asInt();
 	pos.x = g_lingo->pop().asInt();
+
 	const bool interruptable = g_lingo->pop().asInt();
 	const int duration = g_lingo->pop().asInt();
 	const int start = g_lingo->pop().asInt();
@@ -145,6 +147,7 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 		delete file;
 		return;
 	}
+
 	Video::QuickTimeDecoder video;
 	if (!video.loadStream(file)) {
 		warning("QTCatMoviePlayerXObj::m_play(): Cannot play the movie at %d in '%s'", offset, me->_path.toString().c_str());
@@ -180,13 +183,16 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 				showFrame(video, window, pos);
 				isDone = true;
 			}
+
 			g_director->_wm->processEvent(event);
 		}
+
 		if (!isDone && video.needsUpdate())
 			showFrame(video, window, pos);
 		g_director->draw();
 		g_director->delayMillis(10);
 	}
+
 	if (hideCursor)
 		CursorMan.showMouse(!g_director->_isCursorHidden);
 }

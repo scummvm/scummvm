@@ -91,6 +91,7 @@ static ColorTransform readColors(Common::SWFReader &reader, bool hasAlpha) {
 		if (isPresent[i] && hasAlpha)
 			values[i][0] = reader.getSignedBits(size);
 	}
+
 	return colors;
 }
 
@@ -107,6 +108,7 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 		placement.flags = Placement::kCharacter | Placement::kMatrix;
 		placement.depth = reader.readUint16LE();
 		placement.matrix = reader.readMatrix();
+
 		if (reader.pos() < tag.offset + tag.size) {
 			placement.flags |= Placement::kColors;
 			placement.colors = readColors(reader, false);
@@ -114,6 +116,7 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 	} else {
 		placement.flags = reader.readByte();
 		placement.depth = reader.readUint16LE();
+
 		if (placement.flags & Placement::kCharacter)
 			id = reader.readUint16LE();
 		if (placement.flags & Placement::kMatrix)
@@ -129,6 +132,7 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 		if (placement.flags & Placement::kActions)
 			readClipActions(reader, tag.offset + tag.size, placement);
 	}
+
 	placement.character = findCharacter(id);
 	if (placement.character && placement.character->type >= Character::kFont)
 		placement.character = nullptr;
@@ -152,17 +156,20 @@ void Movie::readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Cha
 		const uint16 offset = reader.readUint16LE();
 		actionsPos = offset ? actionsPos + offset : end;
 	}
+
 	while (reader.pos() < end) {
 		ButtonPart part;
 		part.states = reader.readByte();
 		if (!part.states)
 			break;
+
 		part.placement.flags = Placement::kCharacter | Placement::kMatrix | Placement::kColors;
 		part.placement.character = findCharacter(reader.readUint16LE());
 		part.placement.depth = reader.readUint16LE();
 		part.placement.matrix = reader.readMatrix();
 		if (isNew)
 			part.placement.colors = readColors(reader, true);
+
 		reader.align();
 		button.parts.push_back(part);
 	}
@@ -173,12 +180,14 @@ void Movie::readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Cha
 		readBytes(reader, end, action.actions);
 		button.buttonActions.push_back(action);
 	}
+
 	while (isNew && actionsPos < end) {
 		reader.seek(actionsPos);
 		const uint16 size = reader.readUint16LE();
 		const uint32 next = size ? actionsPos + size : end;
 		ButtonAction action;
 		action.conditions = reader.readUint16LE();
+
 		readBytes(reader, MIN(next, end), action.actions);
 		button.buttonActions.push_back(action);
 		actionsPos = next;
@@ -438,6 +447,7 @@ void Movie::readText(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 	text.shape.bounds = reader.readRect();
 	text.textMatrix = reader.readMatrix();
 	reader.align();
+
 	const uint indexBits = reader.readByte(), widthBits = reader.readByte();
 	TextRun run;
 	while (reader.pos() < tag.offset + tag.size) {
@@ -446,6 +456,7 @@ void Movie::readText(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 			break;
 		if (flags & kFont)
 			run.font = findCharacter(reader.readUint16LE());
+
 		run.hasNewColor = flags & kColor;
 		if (run.hasNewColor)
 			run.color = reader.readColor(tag.type == kTagDefineText2);
@@ -455,6 +466,7 @@ void Movie::readText(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 			run.place.y = (int16)reader.readUint16LE();
 		if (flags & kFont)
 			run.height = reader.readUint16LE();
+
 		run.glyphs.resize(reader.readByte());
 		int width = 0;
 		for (auto &glyph : run.glyphs) {
@@ -462,6 +474,7 @@ void Movie::readText(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 			glyph.width = reader.getSignedBits(widthBits);
 			width += glyph.width;
 		}
+
 		reader.align();
 		text.runs.push_back(run);
 		run.place.x += width;
@@ -479,6 +492,7 @@ void Movie::readBitmap(Common::SWFReader &reader, const Common::SWFTag &tag, Bit
 			const uint32 size = reader.readUint32LE();
 			alphaPos = MIN(reader.pos() + MIN(size, tag.size), end);
 		}
+
 		Common::Array<byte> picture, alpha;
 		readBytes(reader, alphaPos, picture);
 		readBytes(reader, end, alpha);
@@ -486,6 +500,7 @@ void Movie::readBitmap(Common::SWFReader &reader, const Common::SWFTag &tag, Bit
 		if (isValid && tag.type == kTagDefineBitsJPEG3)
 			bitmap.readAlpha(alpha.data(), alpha.size());
 	}
+
 	if (!isValid) {
 		warning("Movie::readBitmap(): A picture is damaged");
 		bitmap.pixels.clear();
@@ -508,18 +523,22 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 	Common::SWFTag tag;
 	while (reader.readTag(tag)) {
 		Common::SharedPtr<Character> character;
+
 		switch (tag.type) {
 		case kTagShowFrame:
 			frames.push_back(frame);
 			frame = Frame();
 			break;
+
 		case Common::kSWFSetBackgroundColor:
 			_backgroundColor = reader.readColor(false);
 			break;
+
 		case kTagFrameLabel:
 			if (frame.label.empty())
 				frame.label = reader.readString();
 			break;
+
 		case kTagDoAction: {
 			frame.actions.push_back(Common::Array<byte>());
 			frame.actionPlaces.push_back(frame.placements.size());
@@ -553,6 +572,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				frame.placements.push_back(placement);
 			break;
 		}
+
 		case kTagRemoveObject:
 		case kTagRemoveObject2: {
 			Placement placement;
@@ -562,12 +582,14 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			frame.placements.push_back(placement);
 			break;
 		}
+
 		case Common::kSWFDefineShape:
 		case Common::kSWFDefineShape2:
 		case Common::kSWFDefineShape3:
 		case Common::kSWFDefineShape4: {
 			if (tag.type == Common::kSWFDefineShape4 && !hasFlash8)
 				break;
+
 			character.reset(new Character());
 			character->type = Character::kShape;
 			const int version = tag.type == Common::kSWFDefineShape ? 1 : tag.type == Common::kSWFDefineShape2 ? 2 : tag.type == Common::kSWFDefineShape3 ? 3 : 4;
@@ -575,26 +597,31 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				warning("Movie::readTimeline(): Shape %d is damaged", character->shape.id);
 			break;
 		}
+
 		case Common::kSWFDefineMorphShape: {
 			character.reset(new Character());
 			character->type = Character::kMorphShape;
 			Common::SWFMorphShape morph;
 			if (!morph.read(reader))
 				warning("Movie::readTimeline(): Morph shape %d is damaged", morph.id);
+
 			character->shape = morph.start;
 			character->endShape = morph.end;
 			break;
 		}
+
 		case kTagDefineFont:
 		case kTagDefineFont2:
 		case kTagDefineFont3:
 			if (tag.type == kTagDefineFont3 && !hasFlash8)
 				break;
+
 			character.reset(new Character());
 			character->type = Character::kFont;
 			reader.readUint16LE();	// The id
 			readFont(reader, tag, *character);
 			break;
+
 		case kTagDefineText:
 		case kTagDefineText2:
 			character.reset(new Character());
@@ -602,6 +629,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			reader.readUint16LE();
 			readText(reader, tag, *character);
 			break;
+
 		case kTagDefineButton:
 		case kTagDefineButton2:
 			character.reset(new Character());
@@ -610,6 +638,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			reader.readUint16LE();
 			readButton(reader, tag, *character);
 			break;
+
 		case kTagDefineButtonColors: {
 			const uint16 id = reader.readUint16LE();
 			if (_characters.contains(id))
@@ -617,9 +646,11 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 					part.placement.colors = readColors(reader, false);
 			break;
 		}
+
 		case kTagJPEGTables:
 			readBytes(reader, tag.offset + tag.size, _jpegTables);
 			break;
+
 		case kTagDefineBits:
 		case kTagDefineBitsLossless:
 		case kTagDefineBitsJPEG2:
@@ -630,10 +661,12 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			reader.readUint16LE();
 			readBitmap(reader, tag, character->bitmap);
 			break;
+
 		case kTagDefineSound: {
 			character.reset(new Character());
 			character->type = Character::kSound;
 			reader.readUint16LE();
+
 			Sound &sound = character->sound;
 			sound.format = reader.readByte();
 			sound.count = reader.readUint32LE();
@@ -641,13 +674,16 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				sound.delay = (int16)reader.readUint16LE();
 			else if (sound.getCompression() >= Sound::kUnsupported)
 				_missing += Common::String::format(" sound format %d,", sound.getCompression());
+
 			readBytes(reader, tag.offset + tag.size, sound.data);
 			break;
 		}
+
 		case kTagStartSound:
 			frame.sounds.push_back(SoundStart());
 			readSoundStart(reader, frame.sounds.back());
 			break;
+
 		case kTagDefineButtonSound: {
 			static const ButtonChange changes[] = { kOverUpToIdle, kIdleToOverUp, kOverUpToOverDown, kOverDownToOverUp };
 			const uint16 id = reader.readUint16LE();
@@ -655,21 +691,26 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				readSoundStart(reader, _characters[id]->buttonSounds[changes[i]]);
 			break;
 		}
+
 		case kTagSoundStreamHead:
 		case kTagSoundStreamHead2:
 			reader.readByte();	// For the player
 			frames.stream.format = reader.readByte();
 			frames.stream.count = reader.readUint16LE();
 			break;
+
 		case kTagSoundStreamBlock:
 			readBytes(reader, tag.offset + tag.size, frame.streamBlock);
 			break;
+
 		case kTagDefineSprite:
 			if (depth)
 				break;	// Not allowed
+
 			character.reset(new Character());
 			character->type = Character::kSprite;
 			break;
+
 		case Common::kSWFEnd:
 			return;
 
@@ -702,6 +743,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 		case kTagFileAttributes:
 		case kTagMetadata:
 			break;
+
 		case kTagDefineEditText:
 			if (_editTextFrame < 0)
 				_editTextFrame = frames.size();
@@ -725,12 +767,14 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				reader.readUint16LE();	// How many frames it has
 				readTimeline(reader, character->frames, depth + 1);
 			}
+
 			character->tag = tag.type;
 			if (!_characters.contains(id))
 				_characters[id] = character;
 			if (character->type == Character::kFont)
 				_fonts.push_back(_characters[id].get());
 		}
+
 		reader.seek(tag.offset + tag.size);
 	}
 }
@@ -738,10 +782,12 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
 	if (data.size() < 21)
 		return false;
+
 	_size = READ_LE_UINT32(&data[4]);
 	const bool isCompressed = data[0] == 'C';
 	if ((data[0] != 'F' && !(isCompressed && canBeCompressed)) || data[1] != 'W' || data[2] != 'S')
 		return false;
+
 	_version = data[3];
 
 	Common::Array<byte> content;
@@ -750,6 +796,7 @@ bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
 			warning("Movie::load(): The unpacked size %u is not valid", _size);
 			return false;
 		}
+
 		Common::ScopedPtr<Common::SeekableReadStream> packed(Common::wrapCompressedReadStream(new Common::MemoryReadStream(data.data() + 8, data.size() - 8), DisposeAfterUse::YES, _size - 8));
 		content.resize(_size - 8);
 		content.resize(packed ? packed->read(content.data(), content.size()) : 0);
@@ -763,10 +810,12 @@ bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
 	_frameCount = reader.readUint16LE();
 	if (reader.err() || _rect.left > _rect.right || _rect.top > _rect.bottom)
 		return false;
+
 	readTimeline(reader, _frames);
 	_isAnimated |= _frames.size() > 1;
 	for (auto &character : _characters)
 		_isAnimated |= character._value->frames.size() > 1;
+
 	return true;
 }
 

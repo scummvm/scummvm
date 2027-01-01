@@ -60,13 +60,16 @@ static bool startEdge(const QuadCorners &corners, QuadEdge &edge, int from) {
 		edge.srcY = corners.srcY[from];
 		edge.stepX = (corners.srcX[edge.to] - edge.srcX) / steps;
 		edge.stepY = (corners.srcY[edge.to] - edge.srcY) / steps;
+
 		if (corners.isAffine) {
 			edge.width = floor(edge.width);
 			edge.stepX = trunc(edge.stepX);
 			edge.stepY = trunc(edge.stepY);
 		}
+
 		return true;
 	}
+
 	return false;
 }
 
@@ -94,18 +97,22 @@ void QuadPainter::drawQuad(const double *quad, const int *srcRect, int w, int h,
 		corners.srcX[i] = srcRect[i == 1 || i == 2 ? 2 : 0] * 65536.0;
 		corners.srcY[i] = srcRect[i >= 2 ? 3 : 1] * 65536.0;
 	}
+
 	for (int i = 0; i < 4; i++) {
 		const double x = corners.x[(i + 1) % 4] - corners.x[i], y = corners.y[(i + 1) % 4] - corners.y[i];
 		lengths[i] = x * x + y * y;
 	}
+
 	// If the opposite sides have about the same length
 	corners.isAffine = useFastQuads || (lengths[0] * 0.95 <= lengths[2] && lengths[0] * 1.05 >= lengths[2] && lengths[1] * 0.95 <= lengths[3] && lengths[1] * 1.05 >= lengths[3]);
 	corners.top = corners.bottom = 0;
+
 	for (int i = 0; i < 4; i++) {
 		if (corners.isAffine) {
 			corners.x[i] = floor((corners.x[i] + 0.5) * 65536 + 0.5) / 65536;
 			corners.y[i] = floor((corners.y[i] + 0.5) * 65536 + 0.5) / 65536;
 		}
+
 		if (corners.y[i] < corners.y[corners.top])
 			corners.top = i;
 		if (corners.y[i] > corners.y[corners.bottom])
@@ -128,6 +135,7 @@ void QuadPainter::drawQuad(const double *quad, const int *srcRect, int w, int h,
 			else
 				drawPerspectiveRow(corners, edges[left], edges[1 - left], MIN(x0, x1), MAX(x0, x1), y, srcRect, w);
 		}
+
 		y++;
 	} while (y < h && stepEdge(corners, edges[0]) && stepEdge(corners, edges[1]));
 }
@@ -171,6 +179,7 @@ static void mapToSquare(const double *q, double x, double y, double &u, double &
 	} else {
 		u = b != 0 ? -c / b : 0;
 	}
+
 	const double divX = ax * u + cx, divY = ay * u + cy;
 	if (fabs(divX) > fabs(divY))
 		v = -(bx * u + dx) / divX;
@@ -256,17 +265,21 @@ bool getPlaceInQuad(const double *quad, double x, double y, double &u, double &v
 		if (fabs(a) < e) {
 			if (fabs(b) < e)
 				return false;
+
 			v = -c / b;
 		} else {
 			v = (-b + (i ? -1 : 1) * sqrt(discriminant)) / (2 * a);
 		}
+
 		const double divX = acrossX + v * restX, divY = acrossY + v * restY;
 		if (fabs(divX) < e && fabs(divY) < e)
 			continue;
+
 		u = fabs(divX) > fabs(divY) ? (x - v * downX) / divX : (y - v * downY) / divY;
 		if (u > 0 && u < 1 && v > 0 && v < 1)
 			return true;
 	}
+
 	return false;
 }
 

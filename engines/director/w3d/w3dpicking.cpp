@@ -57,8 +57,10 @@ bool W3DWorld::worldToSprite(const W3DNode &camera, const Math::Vector3d &point,
 	const float left = floorf(camera.rect.width() / 2.0f + p.x() * scale), top = floorf(camera.rect.height() / 2.0f - p.y() * scale);
 	if (!(left >= 0 && left < camera.rect.width() && top >= 0 && top < camera.rect.height()))
 		return false;
+
 	x = (int)left;
 	y = (int)top;
+
 	return true;
 }
 
@@ -122,11 +124,13 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 
 		W3DPick pick;
 		pick.node = node;
+
 		for (uint i = 0; i < resource.meshes.size(); i++) {
 			const W3DMesh &mesh = resource.meshes[i];
 			Common::Array<Math::Vector3d> positions = node->bonesPlayer.getPositions(mesh);
 			for (auto &position : positions)
 				matrix.transform(&position, true);
+
 			for (uint j = 0; j < mesh.faces.size(); j++) {
 				Math::Vector3d points[3];
 				for (int k = 0; k < 3; k++)
@@ -137,6 +141,7 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 				}
 			}
 		}
+
 		if (pick.distance == std::numeric_limits<float>::max())
 			continue;
 

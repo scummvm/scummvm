@@ -98,6 +98,7 @@ Common::Rect Overview::getStageRect(const Common::Path &path) {
 		rect.bottom = stream->readSint16BE();
 		rect.right = stream->readSint16BE();
 	}
+
 	// The first ones do not have it
 	return rect.isValidRect() && !rect.isEmpty() ? rect : Common::Rect(640, 480);
 }
@@ -141,6 +142,7 @@ Overview *Overview::load(const Common::Path &path) {
 		icon.kind = stream->readUint16BE();
 		icon.flags = stream->readUint16BE();
 		stream->skip(8);
+
 		const uint32 nameOffset = hasLongs ? stream->readUint32BE() : stream->readUint16BE();
 		next = stream->readUint16BE();
 		stream->skip(2);
@@ -154,9 +156,11 @@ Overview *Overview::load(const Common::Path &path) {
 			warning("Overview::load(): Invalid icon");
 			break;
 		}
+
 		stream->seek(namePos);
 		const uint16 length = stream->readUint16BE();
 		icon.name = stream->readString(0, MIN<int64>(length, stream->size() - stream->pos())).decode(Common::kMacRoman).encode();
+
 		if (icon.kind == kOverviewBulletChart) {
 			stream->skip((length & 1) + 2);
 			icon.settings.resize(kChartStyles + 2 * kChartStyleSize);
@@ -214,6 +218,7 @@ bool Window::playOverviewColumn() {
 				overview->rewind();		// starts over like a movie
 				isRewound = true;
 			}
+
 			continue;
 		}
 
@@ -239,12 +244,14 @@ bool Window::playOverviewColumn() {
 					clip->icon.name = path.toString(g_director->_dirSeparator);
 					if (_overviewSound.x)	// The first icon with sound has the channel
 						clip->icon.flags |= kOverviewNoSound;
+
 					_overviewClips.push_back(clip);
 					if (movie.empty())
 						_overviewUsesTimer = false;
 				}
 				break;
 			}
+
 			case kOverviewAccelerator: {
 				const Common::Path path = findPath(icon.name, true, true, false, nullptr, folder);
 				if (path.empty()) {
@@ -256,10 +263,12 @@ bool Window::playOverviewColumn() {
 				}
 				break;
 			}
+
 			case kOverviewSound:
 				if (!_overviewSound.x)
 					_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
+
 			case kOverviewMacPaint:
 			case kOverviewPict:
 			case kOverviewGlue: {
@@ -268,24 +277,29 @@ bool Window::playOverviewColumn() {
 					warning("Window::playOverviewColumn(): Cannot load document '%s'", icon.name.c_str());
 				break;
 			}
+
 			case kOverviewTimer:
 				_overviewSeconds = atoi(icon.name.c_str());
 				break;
+
 			case kOverviewNested: {
 				const Common::Path path = findPath(icon.name, true, true, false, nullptr, folder);
 				if (path.empty() || !startOverview(path))
 					warning("Window::playOverviewColumn(): Overview '%s' not found", icon.name.c_str());
 				break;
 			}
+
 			case kOverviewBulletChart:
 				if (!loadOverviewChart(icon, movie.empty() && _overviewClips.empty() && _overviewCharts.empty() && !_overviewSound.x))
 					warning("Window::playOverviewColumn(): Cannot load bullet chart");
 				else if (movie.empty())
 					_overviewUsesTimer = false;
 				break;
+
 			default:
 				if (icon.kind > kOverviewTransition && icon.kind < kOverviewBulletChart) {
 					delete _puppetTransition;
+
 					// Director has quarter seconds for the whole transition in place of the ticks
 					_puppetTransition = new TransParams(CLIP<int>(icon.values[0], 0, 120) * 250, 0, icon.values[1] ? icon.values[1] : 16, (TransitionType)(icon.kind - kOverviewTransition));
 					if (g_director->getVersion() < 100)
@@ -305,6 +319,7 @@ bool Window::playOverviewColumn() {
 			movie = overview->_path;
 			_overviewRepeats = 1;
 		}
+
 		_overviewIsStarting = true;
 		_nextMovie.movie = movie.toString(g_director->_dirSeparator);
 		_nextMovie.frameI = 1;		// It may be the one which has just ended
@@ -319,11 +334,13 @@ void Window::clearOverviewClips() {
 		delete clip->movie;
 		delete clip;
 	}
+
 	_overviewClips.clear();
 	delete _overviewDocument;
 	_overviewDocument = nullptr;
 	for (auto &chart : _overviewCharts)
 		delete chart;
+
 	_overviewCharts.clear();
 	_overviewHasSound = false;
 	_overviewSoundMovie = nullptr;
@@ -344,6 +361,7 @@ bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &
 		const int count = ((int64)stream->size() - pages) / 4 - 1;
 		if (count < 1)
 			return false;
+
 		stream->seek(pages + (CLIP<int>(icon.delay, 1, count) - 1) * 4);
 		const uint32 start = stream->readUint32BE();
 		const uint32 end = stream->readUint32BE();
@@ -364,6 +382,7 @@ bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &
 		stream->seek(kHeaderSize);
 		Common::PackBitsReadStream bits(*stream);
 		document = new Graphics::ManagedSurface(kPaintWidth, kPaintHeight, _wm->_pixelformat);
+
 		for (int y = 0; y < kPaintHeight; y++) {
 			byte row[kPaintWidth / 8] = { 0 };
 			bits.read(row, sizeof(row));
@@ -372,13 +391,16 @@ bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &
 		}
 	} else {
 		stream->seek(kHeaderSize + 2);
+
 		origin.y = stream->readSint16BE();
 		origin.x = stream->readSint16BE();
 		stream->seek(0);
+
 		Image::PICTDecoder pict;
 		pict.setFontManager(_wm->_fontMan);
 		if (!pict.loadStream(*stream) || !pict.getSurface())
 			return false;
+
 		const Graphics::Palette &palette = pict.getPalette();
 		Graphics::Surface *surface = pict.getSurface()->convertTo(_wm->_pixelformat, palette.data(), palette.size(),
 				_wm->getPalette(), _wm->getPaletteSize(), Graphics::kDitherNaive);
@@ -427,6 +449,7 @@ static Common::Rect getInkRect(const Common::String &text, const Graphics::Font 
 				else
 					ink.extend(pixel);
 			}
+
 	return ink;
 }
 
@@ -447,6 +470,7 @@ bool Window::loadOverviewChart(const OverviewIcon &icon, bool isFirst) {
 	chart->usesTimer = icon.flags & kOverviewUseTimer;
 	chart->waitForClick = isFirst && READ_BE_INT16(settings + 18);	// Only the first one with a score waits, a document has none
 	chart->sign = (OverviewSign)READ_BE_INT16(settings + 26);
+
 	if (origin >= kOriginWipeRight && origin <= kOriginDissolve) {
 		static const TransitionType types[] = { kTransWipeRight, kTransWipeLeft, kTransDissolvePixels };
 		const bool isDissolve = origin == kOriginDissolve;
@@ -470,11 +494,13 @@ bool Window::loadOverviewChart(const OverviewIcon &icon, bool isFirst) {
 		line.backColor = _wm->findBestColor(style[12], style[14], style[16]);
 		if (READ_BE_UINT16(style + 18) == kInkTypeCopy)
 			line.back = getInkRect(line.text, line.font);
+
 		line.isTitle = !i;
 		lines.push_back(line);
 		if (text[0])
 			used = lines.size();
 	}
+
 	lines.resize(used);
 
 	const byte *lineStyle = settings + kChartStyles + kChartStyleSize;
@@ -501,19 +527,23 @@ bool Window::loadOverviewChart(const OverviewIcon &icon, bool isFirst) {
 		chart->signSteps = MAX(pos.x * 4 / (2 * speed) + 1, 1);
 		chart->signWay = chart->signSteps > 1 ? pos.x / (chart->signSteps - 1) : 0;
 		break;
+
 	case kSignAnimatedCheck:
 		chart->signSteps = 5;
 		break;
+
 	default:
 		chart->signSteps = hasSign ? 1 : 0;
 		break;
 	}
+
 	chart->signSize = fontSize <= 12 ? 0 : fontSize <= 24 ? 1 : 2;
 
 	int frame = getChartDelay(READ_BE_INT16(settings + 10));
 	for (auto &line : lines) {
 		const int lineWidth = line.font->getStringWidth(line.text) + 2;
 		line.end = pos;
+
 		if (settings[16])		// Around the position, or the left side of the block
 			line.end.x -= lineWidth / 2;
 		if (line.isTitle)
@@ -538,10 +568,13 @@ bool Window::loadOverviewChart(const OverviewIcon &icon, bool isFirst) {
 			longer = (longer < 0 ? -1 : 1) * speed * line.steps / 4;
 			line.start = line.end - way;
 		}
+
 		line.first = frame;
 		frame += line.steps + chart->signSteps + getChartDelay(READ_BE_INT16(settings + (&line == &lines.back() ? 12 : 6)));
 	}
+
 	chart->length = frame;
+
 	return true;
 }
 
@@ -569,6 +602,7 @@ void Window::stepOverviewCharts() {
 				playTransition(0, kRenderModeNormal, chart->transDuration, 1, chart->transChunkSize, chart->transition, CastMemberID());
 				_overviewTransitionRect = Common::Rect();
 			}
+
 			if (step == line.steps + chart->signSteps && chart->waitForClick) {
 				Score *score = _currentMovie->getScore();
 				score->_waitForClick = true;
@@ -613,10 +647,12 @@ Common::Rect OverviewChart::getSignRect(const Line &line) const {
 		{ { 17, 12 }, { 28, 19 }, { 44, 31 } },
 		{ { 19, 12 }, { 32, 20 }, { 44, 27 } }
 	};
+
 	const int kind = sign <= kSignSquare ? sign - kSignDot : 2 + (sign - kSignHand) / 2;
 	const byte *size = sizes[CLIP<int>(kind, 0, ARRAYSIZE(sizes) - 1)][signSize];
 	const int half = line.font->getFontHeight() / 2;
 	const Common::Point corner(line.end.x - half - size[0] + 1, line.end.y + half - size[1] / 2);
+
 	return Common::Rect(corner.x, corner.y, corner.x + size[0], corner.y + size[1]);
 }
 
@@ -638,18 +674,22 @@ void OverviewChart::drawSign(Graphics::ManagedSurface *surface, const Line &line
 			top = (h - (int)sqrt((double)(w * w - (2 * x + 1 - w) * (2 * x + 1 - w)))) / 2;
 			bottom = h - top;
 			break;
+
 		case kSignSquare:
 			break;
+
 		case kSignCheck:
 		case kSignAnimatedCheck:
 			top = x < w / 3 ? h / 3 + x * h / w : (w - 1 - x) * (h * 2 / 3) / (w - w / 3);
 			bottom = MIN(top + h / 3 + 2, h);
 			break;
+
 		default:
 			top = x < w / 3 ? h / 3 : (x - w / 3) * (h / 2) / (w - w / 3);
 			bottom = h - top;
 			break;
 		}
+
 		surface->fillRect(Common::Rect(rect.left + x, rect.top + top, rect.left + x + 1, rect.top + bottom), line.color);
 	}
 }
@@ -668,6 +708,7 @@ void OverviewChart::draw(Graphics::ManagedSurface *surface) const {
 			back.translate(pos.x, pos.y);
 			surface->fillRect(back, line.backColor);
 		}
+
 		line.font->drawString(surface, line.text, pos.x + 1, pos.y, surface->w, line.color);
 
 		// With an effect the sign appears together with its line
@@ -717,11 +758,13 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	movie->_acceleratorTempo = options.tempo;
 	movie->_acceleratorScreen = Common::Point(_window->getInnerDimensions().width(), _window->getInnerDimensions().height());
 	movie->setArchive(archive);
+
 	if (!movie->loadArchive()) {
 		warning("Window::playAccelerator(): Cannot load '%s'", path.toString().c_str());
 		delete movie;
 		return;
 	}
+
 	movie->_isEmbedded = false;
 
 	Movie *stageMovie = _currentMovie;
@@ -739,6 +782,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	score->_haveInteractivity = false;
 	score->setCurrentFrame(1);
 	score->startPlay();
+
 	const Accelerator *accelerator = movie->getCast()->_accelerator;
 	if (accelerator->_width < movie->_acceleratorScreen.x || accelerator->_height < movie->_acceleratorScreen.y) {
 		Common::Rect rect(accelerator->_width, accelerator->_height);
@@ -746,6 +790,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 		drawAcceleratorWindow(_window->getWindowSurface(), rect);
 		_window->setDirty(true);
 	}
+
 	const bool isCursorVisible = CursorMan.showMouse(false);
 	_isPlayingAccelerator = true;
 	_acceleratorTakesKeys = !options.stopsOnClick;
@@ -786,11 +831,13 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 		getSoundManager()->stopSound(1);
 		getSoundManager()->stopSound(2);
 	}
+
 	_currentMovie = stageMovie;
 	if (options.dropsEvents) {		// The release of the click must not find an earlier press
 		stageMovie->_currentMouseDownChannelId = 0;
 		stageMovie->_currentMouseDownCastID = stageMovie->_currentMouseDownSpriteScriptID = CastMemberID();
 	}
+
 	_newMovieStarted = isNew;
 	_playbackPaused = isPaused;
 	delete movie;
@@ -800,6 +847,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 		if (g_director->hasPalette(palette))
 			g_director->setPalette(palette);
 	}
+
 	if (options.updatesStage)
 		_resetScreen = true;
 }
@@ -821,6 +869,7 @@ void Window::startOverviewClips() {
 		movie->_isClip = true;
 		if (archive)
 			movie->setArchive(archive);
+
 		if (!archive || !movie->loadArchive()) {
 			warning("Window::startOverviewClips(): Cannot load '%s'", clip->icon.name.c_str());
 			delete movie;
@@ -828,9 +877,11 @@ void Window::startOverviewClips() {
 			for (auto &chart : _overviewCharts)
 				if (chart->clipsBelow > i)
 					chart->clipsBelow--;
+
 			_overviewClips.remove_at(i--);
 			continue;
 		}
+
 		clip->movie = movie;
 
 		Score *score = movie->getScore();
@@ -841,6 +892,7 @@ void Window::startOverviewClips() {
 			_overviewHasSound = true;
 			_overviewSoundMovie = movie;
 		}
+
 		if (clip->icon.flags & kOverviewHasPosition)
 			score->_offset = Common::Point(clip->icon.values[1], clip->icon.values[0]) - getFirstPosition(score);
 		if (clip->icon.flags & kOverviewNewColumn)		// It starts the page, but it is not the stage itself
@@ -875,11 +927,13 @@ void Window::stepOverviewClips() {
 		_currentMovie = clip->movie;
 		if (!score->_nextFrameTime)		// The first frame has its time too
 			score->setCurrentFrame(1);
+
 		if (!clip->isStarted) {
 			score->startPlay();
 			score->setCurrentFrame(1);
 			clip->isStarted = true;
 		}
+
 		score->step();
 		if (score->getCurrentFrameNum() != frame)
 			score->playSoundChannel(false);
@@ -899,12 +953,14 @@ bool Window::isOverviewColumnOver() const {
 		return true;
 	if (!_overviewMovieIsOver && !usesTimer)
 		return false;
+
 	for (auto &chart : _overviewCharts) {
 		if (chart->usesTimer)
 			usesTimer = true;
 		else if (!chart->isOver())
 			return false;
 	}
+
 	for (auto &clip : _overviewClips) {
 		if (clip->icon.flags & kOverviewUseTimer)
 			usesTimer = true;

@@ -193,6 +193,7 @@ static Common::String getLocalPath(const Common::String &url) {
 		start++;
 	if (url.substr(start).hasPrefixIgnoreCase("localhost/"))
 		start += 10;
+
 	Common::String path;
 	for (uint i = start; i < url.size(); i++) {
 		char c = url[i];
@@ -204,8 +205,10 @@ static Common::String getLocalPath(const Common::String &url) {
 		} else if (c == '|') {
 			c = ':';
 		}
+
 		path += c;
 	}
+
 	return path;
 }
 
@@ -240,6 +243,7 @@ int NetLingoXtraObject::add(NetLingoOperation type, const Common::String &url, i
 	op.isDone = error != 0;
 	op.window = g_director->getCurrentWindow();
 	_operations.push_back(op);
+
 	return op.id;
 }
 
@@ -251,6 +255,7 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 		op.error = kNetNotSupported;
 		return;
 	}
+
 	if (isRemote(op.url)) {
 		report(op.url, "Connecting", 0);
 		g_lingo->callIdle(this);
@@ -264,6 +269,7 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 		op.url.clear();
 		return;
 	}
+
 	op.url = getLocalPath(op.url);
 	if (!op.url.contains(g_director->_dirSeparator))
 		op.url = g_director->getCurrentAbsolutePath() + op.url;
@@ -274,13 +280,16 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 
 	if (op.type == kNetText) {
 		op.text = stream->readString(0, stream->size());
+
 		// Lines end with RETURN
 		Common::String text;
 		for (uint i = 0; i < op.text.size(); i++) {
 			if (op.text[i] == '\n' && i && op.text[i - 1] == '\r')
 				continue;
+
 			text += op.text[i] == '\n' ? '\r' : op.text[i];
 		}
+
 		op.bytes = text.size();
 		op.text = g_director->getVersion() >= 1100 ? text : text.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8);
 	} else if (op.type == kNetDownload) {
@@ -290,6 +299,7 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 		if (!FileIOXtra::writeFile(target, data))
 			op.error = kNetCannotWrite;
 	}
+
 	delete stream;
 }
 
@@ -298,6 +308,7 @@ void NetLingoXtraObject::service() {
 	for (auto &it : _operations) {
 		if (it.isDone || !isRemote(it.url))
 			continue;
+
 		warning("STUB: NetLingoXtraObject::service(): there is no network, '%s'", it.url.c_str());
 		it.isDone = true;
 		it.error = kNetNoConnection;
@@ -334,6 +345,7 @@ void NetLingoXtraObject::idle() {
 		Operation &op = _operations[i];
 		if (op.isDone || op.type != kNetMovie || op.window != g_director->getCurrentWindow())
 			continue;
+
 		op.isDone = true;
 		Datum frame = op.label.empty() ? Datum() : Datum(op.label);
 		Datum movie = getLocalPath(op.url);
@@ -386,11 +398,13 @@ static bool isStringArg(NetLingoOperation type, const Common::Array<Datum> &args
 		failCall(kWrongCount, "One parameter expected");
 		return false;
 	}
+
 	if (args[0].type != STRING) {
 		net->add(type, Common::String(), kNetStringExpected);
 		failCall(kWrongType, "String expected");
 		return false;
 	}
+
 	return true;
 }
 
@@ -411,6 +425,7 @@ static Common::String encodeURL(const Common::String &text, const Common::String
 			result += Common::String::format("%%%02x", c);
 		}
 	}
+
 	return result;
 }
 
@@ -423,6 +438,7 @@ static bool encodeData(const Common::Array<Datum> &args, uint index, Common::Str
 		else if (args[index + 1].u.s->equalsIgnoreCase("Win"))
 			newline = "%0d%0a";
 	}
+
 	if (index + 2 < args.size() && args[index + 2].type == STRING && !args[index + 2].u.s->equalsIgnoreCase("ASCII") && !args[index + 2].u.s->equalsIgnoreCase("AUTO"))
 		warning("STUB: NetLingoXtra::encodeData(): character set '%s'", args[index + 2].u.s->c_str());
 
@@ -430,13 +446,16 @@ static bool encodeData(const Common::Array<Datum> &args, uint index, Common::Str
 		result = encodeURL(*args[index].u.s, newline);
 		return true;
 	}
+
 	if (args[index].type != PARRAY)
 		return false;
+
 	for (auto &it : args[index].u.parr->arr) {
 		if (!result.empty())
 			result += '&';
 		result += encodeURL(it.p.asString(), newline) + '=' + (it.v.type == VOID ? Common::String() : encodeURL(it.v.asString(), newline));
 	}
+
 	return true;
 }
 
@@ -444,13 +463,16 @@ void NetLingoXtra::m_getNetText(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (!isStringArg(kNetText, args))
 		return;
+
 	Common::String url = *args[0].u.s;
+
 	// Another argument may be a list of values, or already the kind of the line ends
 	if (args.size() >= 2 && args[1].type == PARRAY) {
 		Common::String query;
 		encodeData(args, 1, query);
 		url += "?" + query;
 	}
+
 	const int id = net->add(kNetText, url);
 	net->start(id);
 	g_lingo->push(id);
@@ -460,7 +482,9 @@ void NetLingoXtra::m_postNetText(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (!isStringArg(kNetText, args))
 		return;
+
 	const Common::String url = *args[0].u.s;
+
 	// Only servers take data
 	const int id = net->add(kNetText, url, isRemote(url) ? 0 : kNetNotSupported);
 	if (isRemote(url))
@@ -481,17 +505,21 @@ void NetLingoXtra::m_downloadNetThing(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (isForbidden())
 		return;
+
 	if (args.size() < 2) {
 		failCall(kWrongType, "Two parameters expected");
 		return;
 	}
+
 	if (!isStringArg(kNetDownload, args))
 		return;
+
 	if (args[1].type != STRING) {
 		net->add(kNetDownload, Common::String(), kNetStringExpected);
 		failCall(kWrongType, "String expected");
 		return;
 	}
+
 	const int id = net->add(kNetDownload, *args[0].u.s);
 	net->start(id, *args[1].u.s);
 	g_lingo->push(id);
@@ -501,6 +529,7 @@ void NetLingoXtra::m_gotoNetMovie(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (!isStringArg(kNetMovie, args))
 		return;
+
 	// Only the last movie of a window counts
 	for (int i = (int)net->_operations.size() - 1; i >= 0; i--)
 		if (net->_operations[i].type == kNetMovie && !net->_operations[i].isDone && net->_operations[i].window == g_director->getCurrentWindow())
@@ -539,6 +568,7 @@ void NetLingoXtra::m_netAbort(int nargs) {
 		if (!op.isDone && (isURL ? op.url.equalsIgnoreCase(*args[0].u.s) : op.id == id))
 			net->_operations.remove_at(i);
 	}
+
 	g_lingo->push(Datum());
 }
 
@@ -608,6 +638,7 @@ void NetLingoXtra::m_tellStreamStatus(int nargs) {
 		failCall(kWrongCount, "One parameter expected");
 		return;
 	}
+
 	if (!args.empty()) {
 		if (args[0].type != INT && args[0].type != FLOAT) {
 			failCall(kWrongType, "Integer expected");
@@ -621,6 +652,7 @@ void NetLingoXtra::m_tellStreamStatus(int nargs) {
 			net->_reports.clear();
 		}
 	}
+
 	g_lingo->push(net->_tellsStatus ? 1 : 0);
 }
 
@@ -670,8 +702,10 @@ void NetLingoXtra::m_cacheSize(int nargs) {
 			failCall(kWrongType, "Integer expected");
 			return;
 		}
+
 		net->_cacheSize = args[0].asInt();
 	}
+
 	g_lingo->push(net->_cacheSize);
 }
 
@@ -681,14 +715,17 @@ void NetLingoXtra::m_cacheDocVerify(int nargs) {
 		g_lingo->push(newSymbol(net->_verifiesAlways ? "always" : "once"));
 		return;
 	}
+
 	if (args[0].type != SYMBOL) {
 		g_lingo->push(Datum());
 		return;
 	}
+
 	if (args[0].u.s->equalsIgnoreCase("always"))
 		net->_verifiesAlways = true;
 	else if (args[0].u.s->equalsIgnoreCase("once"))
 		net->_verifiesAlways = false;
+
 	g_lingo->push(args[0]);
 }
 
@@ -696,10 +733,12 @@ void NetLingoXtra::m_proxyServer(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (isForbidden())
 		return;
+
 	if (args.empty()) {
 		failCall(kWrongCount, "Wrong number of parameters");
 		return;
 	}
+
 	const Common::String protocol = args[0].type == SYMBOL ? *args[0].u.s : Common::String();
 	const bool isStop = protocol.equalsIgnoreCase("stop");
 	const bool isFtp = protocol.equalsIgnoreCase("ftp");
@@ -707,6 +746,7 @@ void NetLingoXtra::m_proxyServer(int nargs) {
 		failCall(kWrongType, "Symbol expected");
 		return;
 	}
+
 	NetLingoXtraObject::Proxy &proxy = net->_proxies[isFtp];
 	const Common::String second = args.size() == 2 && args[1].type == SYMBOL ? *args[1].u.s : Common::String();
 	if ((args.size() == 1 && isStop) || second.equalsIgnoreCase("stop")) {
@@ -734,6 +774,7 @@ void NetLingoXtra::m_browserName(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (isForbidden())
 		return;
+
 	if (args.empty()) {
 		g_lingo->push(net->_browserName);
 	} else if (args[0].type == SYMBOL && (args[0].u.s->equalsIgnoreCase("enabled") || args[0].u.s->equalsIgnoreCase("enable"))) {

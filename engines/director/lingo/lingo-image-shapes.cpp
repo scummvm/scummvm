@@ -33,6 +33,7 @@ void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, 
 	const int kRadius = 12;
 	const int width = rect[2] - rect[0], height = rect[3] - rect[1];
 	lineSize = CLIP<int>(lineSize, 0, INT16_MAX);
+
 	if (type == kImageShapeRect && !isMac()) {
 		// Wide lines go over the opposite side
 		if (_depth >= 8 && lineSize && width > 0 && height > 0) {
@@ -41,6 +42,7 @@ void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, 
 			fill(rect[0], rect[1], rect[0] + lineSize, rect[3], linePixel);
 			fill(rect[2] - lineSize, rect[1], rect[2], rect[3], linePixel);
 		}
+
 		return;
 	}
 
@@ -54,6 +56,7 @@ void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, 
 		for (int x = MAX(rect[0], 0); x < MIN<int>(rect[2], _surface->w); x++) {
 			const int innerX = x - rect[0] - lineSize, innerY = y - rect[1] - lineSize;
 			const bool isOuter = outer.contains(x - rect[0], y - rect[1]), isInner = inner.contains(innerX, innerY);
+
 			// In D11 for Windows the corners of the inner shape can be outside
 			if (lineSize && isOuter != isInner)
 				storePixel(x, y, linePixel);
@@ -61,6 +64,7 @@ void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, 
 				storePixel(x, y, *fillPixel);
 		}
 	}
+
 	setModified();
 }
 
@@ -71,6 +75,7 @@ void ImageObject::drawMacLine(int x1, int y1, int x2, int y2, int lineSize, uint
 		SWAP(x1, x2);
 		SWAP(y1, y2);
 	}
+
 	const int dx = x2 - x1, dy = y2 - y1;
 	const int64 slope = dy ? (int64)dx * 65536 / dy : 0;
 	const bool isSteep = dy && slope >= -65536 && slope < 65536;
@@ -87,12 +92,14 @@ void ImageObject::drawMacLine(int x1, int y1, int x2, int y2, int lineSize, uint
 			left = (int)(end >> 16) + 1;
 			right = (int)(start >> 16);
 		}
+
 		if (i == 0)
 			(dx >= 0 ? left : right) = x1;
 		if (i == dy)
 			(dx >= 0 ? right : left) = x2;
 		if (isSteep && (i == 0 || i == dy))
 			left = right = i ? x2 : x1;
+
 		fill(left, y1 + i, right + lineSize, y1 + i + lineSize, pixel);
 		start = end;
 	}
@@ -132,6 +139,7 @@ void ImageObject::drawLine(const int *rect, int lineSize, uint32 pixel) {
 			}
 		}
 	}
+
 	setModified();
 }
 
@@ -150,9 +158,11 @@ void ImageObject::floodFill(int x, int y, uint32 pixel) {
 		getPixel(px, py, color);
 		return color & kColorMask;
 	};
+
 	uint32 oldPixel;
 	if (!getPixel(x, y, oldPixel))
 		return;
+
 	oldPixel &= kColorMask;
 	storePixel(x, y, pixel);
 	const bool isSame = getColor(x, y) == oldPixel;
@@ -163,8 +173,10 @@ void ImageObject::floodFill(int x, int y, uint32 pixel) {
 	const auto isOld = [&](int px, int py) {
 		return px >= 0 && px < _surface->w && py >= 0 && py < _surface->h && getColor(px, py) == oldPixel;
 	};
+
 	Common::Array<Span> spans;
 	spans.push_back({ y, x, x, 1 });
+
 	while (!spans.empty()) {
 		const Span span = spans.back();
 		spans.pop_back();
@@ -172,6 +184,7 @@ void ImageObject::floodFill(int x, int y, uint32 pixel) {
 		for (int i = span.left; i <= span.right; i++) {
 			if (!isOld(i, row))
 				continue;
+
 			int left = i, right = i;
 			while (i == span.left && isOld(left - 1, row))
 				left--;
@@ -179,6 +192,7 @@ void ImageObject::floodFill(int x, int y, uint32 pixel) {
 				right++;
 			for (int j = left; j <= right; j++)
 				storePixel(j, row, pixel);
+
 			spans.push_back({ row, left, right, span.dy });
 			if (left < span.left)
 				spans.push_back({ row, left, span.left - 1, -span.dy });
@@ -187,6 +201,7 @@ void ImageObject::floodFill(int x, int y, uint32 pixel) {
 			i = right;
 		}
 	}
+
 	setModified();
 }
 

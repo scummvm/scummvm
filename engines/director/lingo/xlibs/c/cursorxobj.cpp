@@ -117,11 +117,13 @@ void CursorXObj::m_setCursor(int nargs) {
 		warning("CursorXObj::m_setCursor(): No window '%s'", windowName.c_str());
 		return;
 	}
+
 	Score *score = window->getCurrentMovie()->getScore();
 
 	for (uint i = 0; i < ARRAYSIZE(cursors); i++) {
 		if (!name.equalsIgnoreCase(cursors[i].name))
 			continue;
+
 		if (!cursors[i].resource) {
 			score->_defaultCursor.readBuiltinType(cursors[i].builtin);
 		} else {
@@ -132,11 +134,14 @@ void CursorXObj::m_setCursor(int nargs) {
 				warning("CursorXObj::m_setCursor(): No cursor '%s' in '%s'", cursors[i].resource, me->_path.toString().c_str());
 				return;
 			}
+
 			score->_defaultCursor.readFromCursor(*group->cursors[0].cursor, Common::String(cursors[i].resource));
 		}
+
 		score->renderCursor(window->getMousePos());
 		return;
 	}
+
 	warning("CursorXObj::m_setCursor(): Unknown cursor '%s'", name.c_str());
 }
 

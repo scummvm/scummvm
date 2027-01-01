@@ -102,11 +102,13 @@ void m_swaIsPastCuePoint(int nargs) {
 	const Datum cuePoint = g_lingo->pop();
 	const Datum sprite = g_lingo->pop();
 	const Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(sprite.u.i);
+
 	if (cuePoint.type != INT && (cuePoint.type != STRING || cuePoint.u.s->empty())) {
 		g_lingo->lingoError("isPastCuePoint: Value out of range");
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(Datum(static_cast<SWACastMember *>(channel->_sprite->_cast)->isPastCuePoint(cuePoint)));
 }
 
@@ -182,6 +184,7 @@ int SWACastMember::getError() const {
 		kDeviceError = 3,
 		kUnknownError = 99
 	};
+
 	switch (_error) {
 	case kNoError:
 		return 0;
@@ -225,6 +228,7 @@ void SWACastMember::stop() {
 		if (isPlaying())
 			sound->stopSound(_soundChannel);
 	}
+
 	_soundChannel = 0;
 	_spriteId = 0;
 	_playsWhenLoaded = false;
@@ -235,12 +239,14 @@ void SWACastMember::stop() {
 void SWACastMember::startLoading() {
 	if (_state != kDone && _state != kError && _state != kStopped)
 		return;
+
 	stop();
 	const Common::String url = _props["URL"].asString();
 	if (url.empty()) {
 		setError(kFileNotFound);
 		return;
 	}
+
 	_state = kLoadingHeader;
 	getSoundManager()->addIdleSound(this);
 }
@@ -253,6 +259,7 @@ void SWACastMember::play(int spriteId) {
 	startLoading();
 	if (spriteId)
 		_spriteId = spriteId;
+
 	switch (_state) {
 	case kPreloaded:
 		startPlaying();
@@ -288,18 +295,22 @@ void SWACastMember::idle() {
 	case kLoadingHeader:
 		loadHeader();
 		break;
+
 	case kLoadingCuePoints:
 		_state = kSkippingOtherHeader;
 		break;
+
 	case kSkippingOtherHeader:
 		_state = kPreloading;
 		break;
+
 	case kPreloading:
 		// The whole file is there
 		_state = kPreloaded;
 		if (_playsWhenLoaded)
 			startPlaying();
 		break;
+
 	case kPlaying:
 	case kPaused:
 		// Another sound in the channel goes on as if it were this one
@@ -309,6 +320,7 @@ void SWACastMember::idle() {
 			getSoundManager()->removeIdleSound(this);
 		}
 		break;
+
 	default:
 		break;
 	}
@@ -321,6 +333,7 @@ void SWACastMember::loadHeader() {
 		setError(kNoConnection);
 		return;
 	}
+
 	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(findAudioPath(url)));
 	if (!stream) {
 		setError(kFileNotFound);
@@ -332,6 +345,7 @@ void SWACastMember::loadHeader() {
 		setError(kInvalidMedia);
 		return;
 	}
+
 	if (header.load(*stream)) {
 		_header = header;
 		_mpegLayer = 3;
@@ -339,12 +353,14 @@ void SWACastMember::loadHeader() {
 		setError(kUnknownFormat);
 		return;
 	}
+
 	// Windows does not play these rates
 	const uint32 rate = _header.sampleRate;
 	if (g_director->getPlatform() == Common::kPlatformWindows && (rate == 8000 || rate == 16000)) {
 		_header.sampleRate = rate == 8000 ? 11025 : 22050;
 		_header.sampleCount = (uint64)_header.sampleCount * _header.sampleRate / rate;
 	}
+
 	_hasHeader = true;
 	_state = !_header.cuePoints.empty() ? kLoadingCuePoints : kPreloading;
 }
@@ -358,9 +374,11 @@ uint32 SWACastMember::loadID3Tags(Common::SeekableReadStream &stream) {
 		kIsEncrypted = 0x40,
 		kHasGroup = 0x20
 	};
+
 	stream.seek(0);
 	if (stream.readUint32BE() != MKTAG('I', 'D', '3', '\3'))
 		return 0;
+
 	stream.skip(1);
 	const byte flags = stream.readByte();
 	uint32 size = 0;
@@ -372,6 +390,7 @@ uint32 SWACastMember::loadID3Tags(Common::SeekableReadStream &stream) {
 	_id3Tags = Datum();
 	_id3Tags.type = PARRAY;
 	_id3Tags.u.parr = new PArray;
+
 	while (stream.pos() < size && stream.pos() < stream.size()) {
 		const uint32 id = stream.readUint32BE();
 		const uint32 frameSize = stream.readUint32BE();
@@ -379,11 +398,13 @@ uint32 SWACastMember::loadID3Tags(Common::SeekableReadStream &stream) {
 		const int64 start = stream.pos();
 		if (!id || frameSize > stream.size() - start)
 			break;
+
 		const bool isComment = id == MKTAG('C', 'O', 'M', 'M');
 		if (frameFlags & kIsCompressed) {
 			warning("STUB: SWACastMember::loadID3Tags(): Tag '%s' is compressed", tag2str(id));
 		} else if (isComment || id >> 24 == 'T') {
 			stream.skip((frameFlags & kIsEncrypted ? 1 : 0) + (frameFlags & kHasGroup ? 1 : 0) + (isComment ? 4 : 1));
+
 			const uint32 length = MAX<int64>(start + frameSize - stream.pos(), 0);
 			const Common::String text = stream.readString(0, length);
 			Common::String longText;
@@ -391,12 +412,15 @@ uint32 SWACastMember::loadID3Tags(Common::SeekableReadStream &stream) {
 				stream.seek(start + frameSize - length + text.size() + 1);
 				longText = stream.readString(0, length - text.size() - 1);
 			}
+
 			Datum key(Common::String(tag2str(id)));
 			key.type = SYMBOL;
 			_id3Tags.u.parr->arr.push_back(PCell(key, Datum(longText.empty() ? text : longText)));
 		}
+
 		stream.seek(start + frameSize);
 	}
+
 	return size + kHeaderSize;
 }
 
@@ -405,6 +429,7 @@ bool SWACastMember::loadMPEGHeader(Common::SeekableReadStream &stream) {
 	enum {
 		kSearchedSize = 4096
 	};
+
 	// In kbit/s: MPEG 1 layer 1, 2, 3, MPEG 2 layer 1, 2 and 3
 	static const uint16 bitRates[5][15] = {
 		{ 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448 },
@@ -413,6 +438,7 @@ bool SWACastMember::loadMPEGHeader(Common::SeekableReadStream &stream) {
 		{ 0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256 },
 		{ 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 }
 	};
+
 	static const uint16 sampleRates[3] = { 44100, 48000, 32000 };
 
 	const uint32 start = loadID3Tags(stream);
@@ -430,8 +456,10 @@ bool SWACastMember::loadMPEGHeader(Common::SeekableReadStream &stream) {
 		_header.bitRate = 1000 * bitRates[version == 3 ? layer - 1 : layer == 1 ? 3 : 4][bitRate];
 		_header.bytesPerSample = 2;
 		_header.numChannels = ((frame >> 6) & 3) == 3 ? 1 : 2;
+
 		// An estimate, like in the original
 		_header.sampleCount = 1.031 * (stream.size() - pos) / (_header.bitRate / 8) * _header.sampleRate;
+
 		// Files with a changing rate say how many frames they have
 		const bool isMono = _header.numChannels == 1;
 		stream.seek(pos + 4 + (version == 3 ? (isMono ? 17 : 32) : (isMono ? 9 : 17)));
@@ -440,6 +468,7 @@ bool SWACastMember::loadMPEGHeader(Common::SeekableReadStream &stream) {
 		_mpegLayer = layer;
 		return true;
 	}
+
 	return false;
 }
 
@@ -447,12 +476,14 @@ bool SWACastMember::loadMPEGHeader(Common::SeekableReadStream &stream) {
 bool SWACastMember::loadSoundHeader() {
 	if (g_director->getVersion() < 1000)
 		return false;
+
 	Common::String path = _props["URL"].asString();
 	AudioFileDecoder decoder(path);
 	Common::ScopedPtr<Audio::AudioStream> stream(decoder.getAudioStream());
 	Audio::SeekableAudioStream *file = dynamic_cast<Audio::SeekableAudioStream *>(stream.get());
 	if (!file)
 		return false;
+
 	_header = SWAHeader();
 	_header.sampleRate = file->getRate();
 	_header.numChannels = file->isStereo() ? 2 : 1;
@@ -460,6 +491,7 @@ bool SWACastMember::loadSoundHeader() {
 	_header.bitRate = _header.sampleRate * _header.numChannels * _header.bytesPerSample * 8;
 	_header.sampleCount = file->getLength().convertToFramerate(_header.sampleRate).totalNumberOfFrames();
 	_mpegLayer = 3;
+
 	return true;
 }
 
@@ -470,6 +502,7 @@ void SWACastMember::startPlaying() {
 		setError(channel ? kChannelOutOfRange : kNoChannel);
 		return;
 	}
+
 	Common::String path = _props["URL"].asString();
 	Audio::AudioStream *stream = AudioFileDecoder(path).getAudioStream();
 	Audio::SeekableAudioStream *file = dynamic_cast<Audio::SeekableAudioStream *>(stream);
@@ -478,6 +511,7 @@ void SWACastMember::startPlaying() {
 		setError(kReadError);
 		return;
 	}
+
 	// The coder puts silence in front
 	if (_header.delay)
 		file = new Audio::SubSeekableAudioStream(file, Audio::Timestamp(0, _header.delay, file->getRate()), file->getLength());
@@ -512,10 +546,12 @@ Datum SWACastMember::getProp(const Common::String &propName) {
 		return Datum(_state >= kLoadingHeader ? kPreloading : _state);
 	if (propName.equalsIgnoreCase("currentTime"))
 		return Datum(getTime(isAtEnd));
+
 	if (propName.equalsIgnoreCase("percentPlayed")) {
 		const double time = getTime(isAtEnd);
 		return Datum(isAtEnd ? 100.0 : time && getDuration() ? time / 10 / getDuration() : 0.0);
 	}
+
 	if (propName.equalsIgnoreCase("percentStreamed"))
 		return Datum(_state != kStopped && _state != kError && _state != kLoadingHeader ? 100.0 : 0.0);
 	if (propName.equalsIgnoreCase("currentChannel"))
@@ -526,6 +562,7 @@ Datum SWACastMember::getProp(const Common::String &propName) {
 		return getCuePointTimes(_header.cuePoints);
 	if (propName.equalsIgnoreCase("duration"))
 		return Datum(getDuration());
+
 	if (_hasHeader) {
 		if (propName.equalsIgnoreCase("bitRate"))
 			return Datum((int)_header.bitRate);
@@ -542,6 +579,7 @@ Datum SWACastMember::getProp(const Common::String &propName) {
 		if (propName.equalsIgnoreCase("id3Tags"))
 			return _id3Tags.clone();
 	}
+
 	return AssetXtraCastMember::getProp(propName);
 }
 
@@ -577,6 +615,7 @@ Graphics::MacWidget *SWACastMember::createWidget(Common::Rect &bbox, Channel *ch
 			spriteId++;
 		play(spriteId < channels.size() ? spriteId : 0);
 	}
+
 	return nullptr;
 }
 

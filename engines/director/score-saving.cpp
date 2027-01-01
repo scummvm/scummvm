@@ -66,6 +66,7 @@ static const uint32 kSpriteInfoSize = 44;	// With one keyframe
 static ByteArray serializeFrame(Frame &frame, uint32 version) {
 	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 	frame.writeMainChannels(&stream, version);
+
 	for (uint i = 1; i < frame._sprites.size(); i++) {
 		if (version < kFileVer600)
 			writeSpriteDataD5(&stream, *frame._sprites[i]);
@@ -74,6 +75,7 @@ static ByteArray serializeFrame(Frame &frame, uint32 version) {
 		else
 			writeSpriteDataD7(&stream, *frame._sprites[i]);
 	}
+
 	return ByteArray(stream.getData(), stream.size());
 }
 
@@ -131,23 +133,27 @@ static bool readOriginalFrames(Common::MemoryReadStreamEndian &stream, uint32 st
 	frame.data.resize(size);
 	frame.isPlain.resize(kNumMainChannels + source._sprites.size() - 1);
 	stream.seek(start);
+
 	while (frames.size() < count) {
 		const int64 frameStart = stream.pos();
 		const int64 end = frameStart + stream.readUint16();
 		if (stream.eos() || end > stream.size())
 			return false;
+
 		while (stream.pos() + 4 <= end) {
 			const uint32 length = stream.readUint16();
 			const uint32 offset = stream.readUint16();
 			ByteArray data(length);
 			if (stream.read(data.data(), length) != length)
 				return false;
+
 			// There can be more channels than are displayed
 			if (offset < size)
 				memcpy(frame.data.data() + offset, data.data(), MIN(length, size - offset));
 			stream.seek(-(int64)length, SEEK_CUR);
 			source.readChannel(stream, offset, length, version);
 		}
+
 		frame.parsed = serializeFrame(source, version);
 		frame.members.clear();
 		for (const auto &sprite : source._sprites)
@@ -156,8 +162,10 @@ static bool readOriginalFrames(Common::MemoryReadStreamEndian &stream, uint32 st
 			for (uint i = 0; i < frame.isPlain.size(); i++)
 				frame.isPlain[i] = !getSpriteListIdx(source, i) && isChannelUsed(source, i);
 		}
+
 		frames.push_back(frame);
 	}
+
 	return true;
 }
 
@@ -192,6 +200,7 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 	Common::Array<SavedSprite> sprites;
 	Common::HashMap<uint32, bool> used;
 	const uint32 numOriginals = entries.size();
+
 	// Info, behaviors and their properties, since D11 also the name
 	const uint numParts = version < kFileVer1100 ? 3 : 4;
 	const int numChannels = kNumMainChannels + frames[0]->_sprites.size() - 1;
@@ -220,11 +229,13 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 			if (!hasEntry || used.contains(oldId)) {
 				sprite.id = entries.size();
 				entries.resize(entries.size() + numParts);
+
 				if (hasEntry) {
 					for (uint i = 0; i < numParts; i++)
 						entries[sprite.id + i] = entries[oldId + i];
 				} else {
 					entries[sprite.id].resize(kSpriteInfoSize);
+
 					// How it is tweened, sprites have it for all properties
 					WRITE_BE_UINT32(&entries[sprite.id][20], version < kFileVer700 ? 0x10000 : 0);
 					if (channel >= kNumMainChannels)
@@ -233,12 +244,14 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 						WRITE_BE_UINT32(&entries[sprite.id][24], version < kFileVer700 ? 1 : 0);
 				}
 			}
+
 			used[sprite.id] = true;
 
 			ByteArray &info = entries[sprite.id];
 			WRITE_BE_UINT32(&info[0], sprite.start);
 			WRITE_BE_UINT32(&info[4], sprite.end);
 			WRITE_BE_UINT32(&info[16], channel);
+
 			// The keyframes are counted from the start, those behind the end are gone
 			for (uint i = kSpriteInfoSize; i + 4 <= info.size(); i += 4) {
 				if ((int32)READ_BE_UINT32(&info[i]) > sprite.end - sprite.start) {
@@ -246,17 +259,21 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 					break;
 				}
 			}
+
 			if (behaviors) {
 				Common::Array<BehaviorElement> saved = *behaviors;
 				for (auto &behavior : saved) {
 					if (behavior.initializerIndex != BehaviorElement::kNewInitializer)
 						continue;
+
 					const Common::String &params = behavior.initializerParams;
 					behavior.initializerIndex = entries.size();
 					entries.push_back(ByteArray((const byte *)params.c_str(), params.size() + 1));
 				}
+
 				entries[sprite.id + 1] = serializeBehaviors(saved);
 			}
+
 			sprites.push_back(sprite);
 		}
 	}
@@ -279,6 +296,7 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 	for (uint i = 0; i < sprites.size(); i++)
 		WRITE_BE_UINT32(&order[4 + i * 4], sprites[i].id);
 	entries[1] = order;
+
 	return sprites;
 }
 
@@ -309,14 +327,17 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 				result = false;
 				break;
 			}
+
 			ByteArray entry(end - start);
 			_framesStream->seek(start);
 			_framesStream->read(entry.data(), entry.size());
 			entries.push_back(entry);
 		}
+
 		if (entries.size() < 2)
 			entries.resize(2);
 	}
+
 	_framesStream->seek(oldPos);
 	if (!result)
 		return false;
@@ -324,6 +345,7 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	Common::Array<Frame *> frames;
 	for (const auto &frame : _scoreCache)
 		frames.push_back(new Frame(*frame));
+
 	if (hasSpriteList) {
 		const Common::Array<SavedSprite> sprites = updateSpriteList(frames, originals, _version, entries);
 		for (const auto &sprite : sprites) {
@@ -338,12 +360,14 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	for (const auto &frame : frames) {
 		ByteArray data = serializeFrame(*frame, _version);
 		assert(data.size() == frameSize);
+
 		if (frame->_sourceFrame) {
 			const OriginalFrame &original = originals[frame->_sourceFrame - 1];
 			for (uint i = 0; i < frameSize; i++) {
 				if (data[i] == original.parsed[i])
 					data[i] = original.data[i];
 			}
+
 			// The size of the cast member was only set to show it
 			for (uint i = 1; i <= numSprites; i++) {
 				const uint32 size = layout.mainSize + (i - 1) * layout.spriteSize + 16;
@@ -360,8 +384,10 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 				changes.writeUint16BE(offset);
 				changes.write(&data[offset], size);
 			}
+
 			offset += size;
 		}
+
 		if (changes.size() + 2 > 0xffff || frameSize > 0xffff)
 			result = false;
 		frameData.writeUint16BE(changes.size() + 2);
@@ -399,18 +425,22 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	out.writeUint32BE(entries.size());
 	out.writeUint32BE(entries.size() + 1);
 	out.writeUint32BE(size + padding);
+
 	uint32 offset = 0;
 	for (const auto &entry : entries) {
 		out.writeUint32BE(offset);
 		offset += entry.size();
 	}
+
 	out.writeUint32BE(offset);
 	for (const auto &entry : entries) {
 		if (!entry.empty())
 			out.write(entry.data(), entry.size());
 	}
+
 	if (padding)
 		out.writeByte(0);
+
 	return result;
 }
 
@@ -423,16 +453,19 @@ void Score::writeLabels(Common::MemoryWriteStreamDynamic &out) {
 
 	Common::String text;
 	out.writeUint16BE(labels.size());
+
 	for (const auto &label : labels) {
 		out.writeUint16BE(label->number);
 		out.writeUint16BE(text.size());
 		text += _movie->getCast()->encodeString(label->name);
+
 		if (!label->comment.empty()) {
 			Common::String comment = label->comment;
 			comment.replace('\n', '\r');
 			text += '\r' + comment;
 		}
 	}
+
 	out.writeUint16BE(0);
 	out.writeUint16BE(text.size());
 	out.writeString(text);

@@ -202,6 +202,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 	Common::Array<byte> pixels;
 	bool skipCompression = false;
 	uint32 bytesNeed = _pitch * _surface->h;
+
 	// Unpacking bodges for deep bitmaps of D3 and below
 	if (_bitsPerPixel > 8) {
 		if (_version < kFileVer300) {
@@ -326,6 +327,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 							pixels[(((y * _surface->w * 4)) + (x + 2 * _surface->w))] << 8 |
 							pixels[(((y * _surface->w * 4)) + (x + 3 * _surface->w))];
 					}
+
 					*((uint32 *)_surface->getBasePtr(x, y)) = (color << 8) | (_version < kFileVer700 ? 0xff : pixels[y * _surface->w * 4 + (skipCompression ? x * 4 : x)]);
 					x++;
 					break;
@@ -354,14 +356,18 @@ static void getStretchedLines(int source, int target, int error, Common::Array<C
 				line = MIN(line + 1, source - 1);
 			}
 		}
+
 		return;
 	}
+
 	if (source % target == 0)
 		error = 0;
 	lines[0].x = 0;
+
 	for (int i = 0; i < source && line < target; i++) {
 		lines[line].y = i;
 		error += target;
+
 		if (error >= source) {
 			error -= source;
 			if (++line < target)
@@ -379,6 +385,7 @@ Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, in
 
 	Graphics::Surface *target = new Graphics::Surface();
 	target->create(width, height, source.format);
+
 	for (int y = 0; y < height; y++) {
 		byte *dst = (byte *)target->getBasePtr(0, y);
 		for (int x = 0; x < width; x++) {
@@ -388,9 +395,11 @@ Graphics::Surface *scaleQuickDraw(const Graphics::Surface &source, int width, in
 				for (int column = columns[x].x; column <= columns[x].y; column++)
 					color = MAX(color, src[column]);
 			}
+
 			dst[x] = color;
 		}
 	}
+
 	return target;
 }
 
@@ -413,6 +422,7 @@ void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targ
 		srcSurface = temp2 = scaleQuickDraw(*srcSurface, targetRect.width(), targetRect.height(), is1Bit);
 		needScale = false;
 	}
+
 	// Convert source surface to target colourspace (if required)
 	if (srcSurface->format.bytesPerPixel != g_director->_wm->_pixelformat.bytesPerPixel) {
 		srcSurface = temp1 = srcSurface->convertTo(g_director->_wm->_pixelformat, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize(), g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
@@ -421,6 +431,7 @@ void copyStretchImg(const Graphics::Surface *srcSurface, Graphics::Surface *targ
 	if (needScale) {
 		srcSurface = temp2 = srcSurface->scale(targetRect.width(), targetRect.height(), false);
 	}
+
 	targetSurface->copyFrom(*srcSurface);
 	if (temp1) {
 		temp1->free();

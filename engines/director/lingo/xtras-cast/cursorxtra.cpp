@@ -74,18 +74,21 @@ bool CursorXtraCastMember::readData() {
 	Common::MemoryReadStream stream(_xtraData.data(), _xtraData.size());
 	if (_xtraData.size() < kHeaderSize || stream.readUint32BE() != _xtraData.size())
 		return false;
+
 	stream.skip(12);
 	_size = stream.readSint32BE();
 	_interval = stream.readSint32BE();
 	_autoMask = stream.readSint32BE() != 0;
 	_hotspot.x = stream.readSint32BE();
 	_hotspot.y = stream.readSint32BE();
+
 	const uint count = stream.readUint32BE();
 	if (count > (_xtraData.size() - kHeaderSize) / kGuidSize)
 		return false;
 	for (uint i = 0; i < count; i++)
 		_memberGuids.push_back(Common::Array<byte>(&_xtraData[kHeaderSize + i * kGuidSize], kGuidSize));
 	debugC(3, kDebugLoading, "CursorXtraCastMember: %s", formatInfo().c_str());
+
 	return true;
 }
 
@@ -102,7 +105,9 @@ const Common::Array<CastMemberID> &CursorXtraCastMember::getMembers() {
 		else
 			_members.push_back(id);
 	}
+
 	_memberGuids.clear();
+
 	return _members;
 }
 
@@ -115,6 +120,7 @@ static void createGuid(const CastMemberID &id) {
 	for (uint i = 0; i < kGuidSize; i++)
 		if (info->guid[i])
 			return;
+
 	WRITE_BE_UINT32(&info->guid[0], MKTAG('S', 'V', 'M', ' '));
 	WRITE_BE_UINT32(&info->guid[4], g_system->getMillis());
 	WRITE_BE_UINT32(&info->guid[8], id.castLib);
@@ -140,6 +146,7 @@ void CursorXtraCastMember::updateXtraData() {
 	stream.writeSint32BE(_hotspot.x);
 	stream.writeSint32BE(_hotspot.y);
 	stream.writeUint32BE(_members.size());
+
 	for (const auto &id : _members) {
 		byte guid[kGuidSize] = {};
 		CastMember *member = g_director->getCurrentMovie()->getCastMember(id);
@@ -148,6 +155,7 @@ void CursorXtraCastMember::updateXtraData() {
 			memcpy(guid, info->guid, kGuidSize);
 		stream.write(guid, kGuidSize);
 	}
+
 	_xtraData = Common::Array<byte>(stream.getData(), stream.size());
 }
 
@@ -173,6 +181,7 @@ Datum CursorXtraCastMember::getProp(const Common::String &propName) {
 		return Datum(_hotspot);
 	if (propName.equalsIgnoreCase("interval"))
 		return Datum(_interval);
+
 	if (propName.equalsIgnoreCase("castMemberList")) {
 		Datum list;
 		list.type = ARRAY;
@@ -181,6 +190,7 @@ Datum CursorXtraCastMember::getProp(const Common::String &propName) {
 			list.u.farr->arr.push_back(Datum(id));
 		return list;
 	}
+
 	return XtraCastMember::getProp(propName);
 }
 
@@ -210,6 +220,7 @@ void CursorXtraCastMember::setProp(const Common::String &propName, const Datum &
 			else
 				isValid = false;
 		}
+
 		if (isValid) {
 			_members = members;
 			_memberGuids.clear();

@@ -134,6 +134,7 @@ void Eagle::showText() {
 		{ 18, Common::Rect(1, 309, 27, 340), Common::Rect(80, 181, 364, 245), Common::Rect(63, 170, 371, 252) },
 		{ 19, Common::Rect(1, 275, 27, 310), Common::Rect(112, 198, 365, 246), Common::Rect(98, 187, 374, 252) }
 	};
+
 	int num = 0;
 	while (kTexts[num].scene != _scene)
 		num++;
@@ -156,6 +157,7 @@ void Eagle::showText() {
 		paint(around, getDissolvePattern(step), kPatBic);
 		stop = button() && panel.contains(_mouse);
 	}
+
 	if (!stop)
 		wait(4);
 	paint(around, kBlack, kPatBic);
@@ -165,6 +167,7 @@ void Eagle::showText() {
 	paint(picture, kBlack);
 	drawTextBox(getIndString(num + 1), text);
 	paint(makeRect(box), kBlack);
+
 	line(box.left + 1, box.bottom, box.right, box.bottom);
 	line(box.right, box.bottom, box.right, box.top + 1);
 	line(box.right + 1, box.top + 1, box.right + 1, box.bottom + 1);
@@ -185,9 +188,11 @@ void Eagle::showText() {
 			for (int x = 0; x < 512; x++)
 				if (pattern >> (63 - 8 * (y & 7) - (x & 7)) & 1)
 					_stage->setPixel(x, y, before.getPixel(x, y));
+
 		wait(1);
 		stop |= button() && panel.contains(_mouse);
 	}
+
 	if (stop)
 		waitRelease();
 }
@@ -195,6 +200,7 @@ void Eagle::showText() {
 // The user draws a rectangle or an oval. 1 outside of the window, 2 too small, 3 done
 void Eagle::drawShape() {
 	const bool isRect = _scene == 3 || _scene == 26;
+
 	if (_scene == 13)
 		_workArea = Common::Rect(28, 57, 492, 232);
 	else if (_scene == 23)
@@ -208,6 +214,7 @@ void Eagle::drawShape() {
 	const Common::Point start = _mouse;
 	if (_quit || kPanel.contains(start))
 		return;
+
 	if (!_workArea.contains(start)) {
 		savedVarVW('e') = 1;
 		return;
@@ -228,22 +235,27 @@ void Eagle::drawShape() {
 		paint(makeRect(rect), kBlack);
 		if (rect.isEmpty())
 			answer = 2;
+
 		rect = inset(rect, 1);
+
 		if (rect.isEmpty())
 			answer = 2;
 		else
 			drawHandles(inflate(rect));
 	} else {
 		paint(makeOval(rect), kBlack);
+
 		chooseLastPattern();
 		rect = inset(rect, 1);
 		paint(makeFilledOval(rect), _pattern, kPatXor);
 		rect = inset(rect, 1);
+
 		if (rect.isEmpty())
 			answer = 2;
 		else
 			drawHandles(inflate(rect));
 	}
+
 	savedVarVW('e') = answer;
 }
 
@@ -254,25 +266,32 @@ void Eagle::showDrawing() {
 	case 4:
 		rect = Common::Rect(217, 100, 272, 137);
 		break;
+
 	case 5:
 		rect = Common::Rect(340, 141, 446, 220);
 		break;
+
 	case 6:
 		rect = Common::Rect(171, 128, 245, 200);
 		break;
+
 	case 11:
 		rect = Common::Rect(260, 96, 350, 186);
 		break;
+
 	case 12:
 		rect = Common::Rect(273, 102, 399, 175);
 		break;
+
 	case 15:
 		rect = Common::Rect(308, 87, 410, 189);
 		break;
+
 	default:
 		rect = Common::Rect(172, 137, 223, 188);
 		break;
 	}
+
 	const bool isRect = _scene == 6 || _scene == 11, isRound = _scene == 15 || _scene == 22;
 	const int ticks = isRound ? _scene * 2 / 8 : _scene == 5 || _scene == 12 ? 0 : _scene * 3 / 8;
 
@@ -284,6 +303,7 @@ void Eagle::showDrawing() {
 		paint(across, kBlack, kPatXor);
 		paint(down, kBlack, kPatXor);
 		rect = Common::Rect(start.x, start.y, pos.x, pos.y);
+
 		const Shape shape = isRect ? makeRect(rect) : isRound ? makeRound(rect, 15, 15, true) : makeOval(rect);
 		paint(shape, _ants, kPatXor);
 		wait(ticks + (isRect || isRound ? 1 : 0));
@@ -316,12 +336,14 @@ void Eagle::drawLines() {
 	_workArea = Common::Rect(29, 58, 490, 189);
 	setHint(900, 71, 290);
 	waitRelease();
+
 	while (!_quit) {
 		waitPress();
 		while (!kPanel.contains(_mouse) && !_workArea.contains(_mouse) && !_quit) {
 			idle();
 			waitPress();
 		}
+
 		if (kPanel.contains(_mouse) || _quit)
 			return;
 
@@ -330,14 +352,17 @@ void Eagle::drawLines() {
 		do {
 			pos.x = CLIP(_mouse.x, _workArea.left, _workArea.right);
 			pos.y = CLIP(_mouse.y, _workArea.top, _workArea.bottom);
+
 			const Shape shape = makeLine(start, pos);
 			paint(shape, _ants, kPatXor);
 			wait(3);
 			if (pos != start)
 				paint(shape, _ants, kPatXor);
+
 			moveAnts();
 			update();
 		} while (button() && !_quit);
+
 		paint(makeLine(start, pos), kBlack);
 	}
 }
@@ -377,6 +402,7 @@ void Eagle::fillShapes() {
 	Common::Point pos(28, 42);
 	if (_scene == 8) {
 		selected = 2;
+
 		_items[2].isFilled = true;
 		_items[2].pattern = 0x8822882288228822;
 		setHint(720, 67, 292);
@@ -393,6 +419,7 @@ void Eagle::fillShapes() {
 			pos = _mouse;
 			waitRelease();
 		}
+
 		if (!isFilled) {
 			waitPress();
 			pos = _mouse;
@@ -400,11 +427,13 @@ void Eagle::fillShapes() {
 			if (kPanel.contains(pos))
 				return;
 		}
+
 		savedVarVW('e') = 2;
 		return;
 	}
 
 	setHint(1500, 89, 284);
+
 	do {
 		while (choosePatternAt(pos) && selected) {
 			drawItemHandles(selected);
@@ -412,16 +441,19 @@ void Eagle::fillShapes() {
 			drawItemHandles(selected);
 			pos = Common::Point();
 		}
+
 		if (const int item = findItem(pos)) {
 			if (selected)
 				drawItemHandles(selected);
 			selected = item;
 			drawItemHandles(selected);
 		}
+
 		waitPress();
 		pos = _mouse;
 		waitRelease();
 	} while (!kPanel.contains(pos) && !_quit);
+
 	if (selected && _items[selected].isFilled)
 		drawItemHandles(selected);
 }
@@ -442,7 +474,9 @@ void Eagle::fillTriangles() {
 		{ { 385, 169, 454, 228 }, 4, { { 387, 189 }, { 426, 171 }, { 453, 227 }, { 402, 214 } } },
 		{ { 448, 213, 466, 228 }, 3, { { 449, 214 }, { 466, 215 }, { 454, 227 } } }
 	};
+
 	addItem(Common::Rect(), Shape());
+
 	for (auto &it : kShapes) {
 		Common::Array<Common::Point> points;
 		for (int i = 0; i < it.count; i++)
@@ -463,6 +497,7 @@ void Eagle::fillTriangles() {
 		const int item = findItem(pos);
 		if (item)
 			waitRelease();
+
 		if (item != selected && !Common::Rect(42, 41, 493, 54).contains(pos)) {
 			if (selected)
 				drawItemHandles(selected);
@@ -470,17 +505,21 @@ void Eagle::fillTriangles() {
 				drawItemHandles(item);
 			selected = item;
 		}
+
 		if (choosePatternAt(pos) && selected) {
 			drawItemHandles(selected);
 			fillItem(selected);
 			drawItemHandles(selected);
 			waitRelease();
 		}
+
 		scrollPatterns(pos);
 		if (kPanel.contains(pos))
 			break;
+
 		waitClick();
 	}
+
 	if (selected)
 		drawItemHandles(selected);
 }
@@ -498,12 +537,14 @@ void Eagle::scrollOnce() {
 // The user has to choose a pattern, otherwise the answer is 2
 void Eagle::choosePattern() {
 	_workArea = Common::Rect(26, 55, 493, 304);
+
 	if (_scene == 17)
 		_textBox = Common::Rect(135, 153, 388, 227);
 	else if (_scene == 24)
 		_textBox = Common::Rect(128, 188, 393, 241);
 	else
 		_textBox = Common::Rect(140, 160, 374, 219);
+
 	waitClick();
 	if (!choosePatternAt(_mouse))
 		savedVarVW('e') = 2;

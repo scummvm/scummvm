@@ -51,6 +51,7 @@ static void drawFastFrame(Common::SeekableReadStream &stream, Graphics::ManagedS
 			const byte repeated = stream.readByte();
 			const byte color = stream.readByte();
 			x += stream.readByte() * kUnitSize;
+
 			const byte literal = stream.readByte();
 			if (stream.eos() || repeated > kMaxUnits || literal > kMaxUnits) {
 				warning("drawFastFrame(): Invalid data in row %d", y);
@@ -89,15 +90,18 @@ void LB::b_vwFastDraw(int nargs) {
 	const uint count = info ? info->readUint16BE() : 0;
 	Common::Array<Common::SharedPtr<Common::SeekableReadStream>> frames;
 	Common::Array<uint16> ticks;
+
 	for (uint i = 1; i <= count; i++) {
 		Common::SharedPtr<Common::SeekableReadStream> frame(file.getResource(MKTAG('V', 'W', 'C', 'F'), i));
 		info->seek(i * 4);
 		const uint16 time = info->readUint16BE();
 		if (!frame || info->eos())
 			break;
+
 		frames.push_back(frame);
 		ticks.push_back(MAX<uint16>(time, 2) + 1);		// The next one is drawn after the tick in which the time is over
 	}
+
 	if (frames.empty())
 		return;
 

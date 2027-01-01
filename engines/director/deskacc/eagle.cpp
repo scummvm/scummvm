@@ -49,11 +49,13 @@ static bool dissolveStage(uint32 color, const Graphics::ManagedSurface *picture,
 	for (uint step = 0; step < ARRAYSIZE(kDissolvePatterns); step++) {
 		if (stop)
 			step = ARRAYSIZE(kDissolvePatterns) - 1;
+
 		for (int y = 0; y < surface->h; y++) {
 			const byte row = kDissolvePatterns[step] >> (56 - 8 * (y & 7));
 			for (int x = 0; x < surface->w; x++) {
 				if (!(row & (0x80 >> (x & 7))))
 					continue;
+
 				bool kept = false;
 				for (auto &rect : keep)
 					kept |= rect.contains(x, y);
@@ -61,9 +63,11 @@ static bool dissolveStage(uint32 color, const Graphics::ManagedSurface *picture,
 					surface->setPixel(x, y, picture ? picture->getPixel(x, y) : color);
 			}
 		}
+
 		window->setDirty(true);
 		stop |= waitTicks(ticks);
 	}
+
 	return stop;
 }
 
@@ -89,6 +93,7 @@ void openEagle4() {
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Graphics::ManagedSurface before;
 	before.copyFrom(*g_director->getCurrentWindow()->getSurface());
+
 	// The fastest speed was as fast as the Mac could draw
 	bool stop = dissolveStage(savedVarVW('b').asInt() ? wm->_colorBlack : wm->_colorWhite, nullptr, keep, MAX(ticks, 1));
 	if (!stop)

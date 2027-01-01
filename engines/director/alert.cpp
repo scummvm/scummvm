@@ -206,28 +206,33 @@ void AlertDialog::drawPattern(int x, int y, const char *row, int width, int repe
 // Windows has a similar one with a shadow
 void AlertDialog::drawIcon(int x, int y) {
 	const uint32 black = color(0), yellow = color(0xffff00), shadow = color(0x808080);
+
 	if (_isMacOS9) {
 		for (int i = 0; i < kAlertIconSize; i++)
 			drawPattern(x, y + i, macOS9CautionIcon[i], kAlertIconSize, 0);
 		return;
 	}
+
 	if (!_windows) {
 		for (int i = 0; i < kAlertIconSize; i++)
 			for (int j = 0; j < kAlertIconSize; j++)
 				if (macCautionIcon[i] & (0x80000000u >> j))
 					_screen->setPixel(x + j, y + i, black);
+
 		return;
 	}
 
 	const int last = kAlertIconSize - 1;
 	for (int i = 0; i <= last - 2; i++)
 		_screen->hLine(x + last / 2 - i / 2 + 2, y + i + 2, x + last / 2 + 2 + i / 2, shadow);
+
 	for (int i = 0; i <= last - 2; i++) {
 		const int left = x + last / 2 - i / 2, right = x + last / 2 + 1 + i / 2;
 		_screen->hLine(left, y + i, right, i == last - 2 ? black : yellow);
 		_screen->hLine(left, y + i, left, black);
 		_screen->hLine(right, y + i, right, black);
 	}
+
 	_screen->fillRect(Common::Rect(x + 14, y + 10, x + 18, y + 18), black);
 	_screen->fillRect(Common::Rect(x + 15, y + 18, x + 17, y + 21), black);
 	_screen->fillRect(Common::Rect(x + 14, y + 23, x + 18, y + 26), black);
@@ -242,6 +247,7 @@ void AlertDialog::drawMacBox() {
 		r.grow(-1);
 		drawEdges(r, color(frame[i]), color(frame[ARRAYSIZE(frame) - 1 - i]));
 	}
+
 	// Both corners of the inner edge are dark, too
 	_screen->setPixel(r.right - 1, r.top, color(frame[ARRAYSIZE(frame) - 1]));
 	_screen->setPixel(r.left, r.bottom - 1, color(frame[ARRAYSIZE(frame) - 1]));
@@ -257,11 +263,13 @@ void AlertDialog::drawMacOS9Box(const Common::Rect &button, bool pressed) {
 		{ isSystem ? 0xff9999u : 0xbbbbbbu, isSystem ? 0xff6666u : 0x555555u },
 		{ 0xffffff, 0x999999 }
 	};
+
 	Common::Rect r(_bbox);
 	_screen->fillRect(r, color(isSystem ? 0xdddddd : 0xffffff));
 	_screen->frameRect(r, color(0));
 	_screen->hLine(r.left + 2, r.bottom, r.right, color(0));
 	_screen->vLine(r.right, r.top + 2, r.bottom, color(0));
+
 	for (int i = 0; i < 2; i++) {
 		r.grow(-1);
 		drawEdges(r, color(edges[i][0]), color(edges[i][1]));
@@ -278,8 +286,10 @@ void AlertDialog::drawMacOS9Box(const Common::Rect &button, bool pressed) {
 	_wasPressed |= pressed;
 	if (isSystem || _wasPressed)
 		return;
+
 	r = button;
 	r.grow(-3);
+
 	for (int i = 0; i < 2; i++) {
 		const int y = i ? r.bottom - 1 : r.top, next = i ? y - 1 : y + 1;
 		_screen->hLine(r.left, y, r.left + 1, color(0xffffff));
@@ -297,9 +307,11 @@ void AlertDialog::drawMacButton(const Common::Rect &button, bool isDefault, bool
 	static const int insets[] = { 0, 3, 4, 5 };
 	const int radius = (button.height() - (isDefault ? 8 : 0)) / 4;
 	const int radii[] = { 8, 5, radius, radius - 1 };
+
 	for (uint i = isDefault ? 0 : 2; i < ARRAYSIZE(fills); i++) {
 		Common::Rect b(button);
 		b.grow(-(insets[i] - (isDefault ? 0 : 4)));
+
 		const ShapeMask shape(kImageShapeRoundRect, b.width(), b.height(), radii[i]);
 		for (int y = 0; y < b.height(); y++)
 			for (int x = 0; x < b.width(); x++)
@@ -317,6 +329,7 @@ void AlertDialog::drawWindowsBox(const Common::Rect &button, bool pressed) {
 	r.grow(-3);
 	Common::Rect title(r.left, r.top, r.right, r.top + kAlertTitleHeight);
 	_screen->fillRect(title, color(0x000080));
+
 	const Graphics::Font *font = windowsFont("MS Sans Serif", 9, Graphics::kMacFontBold);
 	Common::String name = g_director->getEXEName();
 	if (name.contains('.'))
@@ -343,6 +356,7 @@ void AlertDialog::drawWindowsBox(const Common::Rect &button, bool pressed) {
 		_screen->frameRect(b, color(0x808080));
 	else
 		drawBevel(b);
+
 	b.grow(-3);
 	for (int x = b.left; x < b.right; x++)
 		for (int y = b.top; y < b.bottom; y++)
@@ -365,6 +379,7 @@ void AlertDialog::paint() {
 		drawMacBox();
 		drawMacButton(button, true, pressed);
 	}
+
 	if (_layout->iconX >= 0)
 		drawIcon(_bbox.left + _layout->iconX, _bbox.top + _layout->iconY);
 
@@ -516,12 +531,14 @@ bool ListDialog::processEvent(const Common::Event &event) {
 			const int row = _top + (pos.y - _list.top) / kListRowHeight;
 			const uint32 now = g_system->getMillis();
 			_shouldClose = row == _lastRow && now - _lastClick < g_system->getDoubleClickTime();
+
 			if (_shouldClose)
 				_pressedButton = 0;
 			_lastClick = now;
 			press(row);
 			return true;
 		}
+
 		if (_bar.contains(pos)) {
 			const int y = pos.y - _bar.top;
 			if (!maxTop()) {
@@ -539,35 +556,43 @@ bool ListDialog::processEvent(const Common::Event &event) {
 				_thumbOffset = y - thumbPos();
 				dragThumb(pos);
 			}
+
 			return true;
 		}
 		break;
+
 	case Common::EVENT_MOUSEMOVE:
 		if (_drag && pos.x >= _list.left && pos.x < _list.right) {
 			if (pos.y < _list.top || pos.y >= _list.bottom)
 				scrollTo(_top + (pos.y < _list.top ? -1 : 1));
 			drag(_top + CLIP<int>(pos.y - _list.top, 0, _list.height() - 1) / kListRowHeight);
 		}
+
 		if (_thumbOffset >= 0)
 			dragThumb(pos);
 		return _drag || _arrow || _thumbOffset >= 0;
+
 	case Common::EVENT_LBUTTONUP: {
 		const bool wasPressed = _drag || _arrow || _thumbOffset >= 0;
 		_needsRedraw |= _arrow != 0;
 		_drag = kDragNone;
 		_arrow = 0;
+
 		if (_thumbOffset >= 0) {
 			dragThumb(pos);
 			if (_outline >= 0)
 				scrollTo(((_outline - 16) * maxTop() + (_bar.height() - 48) / 2) / (_bar.height() - 48));
 		}
+
 		_thumbOffset = -1;
 		_outline = -1;
 		return wasPressed;
 	}
+
 	default:
 		break;
 	}
+
 	return false;
 }
 
@@ -583,11 +608,13 @@ void ListDialog::drawShadedBar(const Common::Point &pattern) {
 
 	_screen->fillRect(_bar, isEnabled ? face : color(0xeeeeee));
 	_screen->frameRect(_bar, black);
+
 	for (int end = 0; end < 2; end++) {
 		const Common::Rect button(_bar.left + 1, end ? _bar.bottom - size + 1 : _bar.top + 1, _bar.right - 1, end ? _bar.bottom - 1 : _bar.top + size - 1);
 		_screen->hLine(button.left, end ? button.top - 1 : button.bottom, button.right - 1, isEnabled ? black : dark);
 		if (isEnabled)
 			drawEdges(button, light, dark);
+
 		const bool isPressed = _arrow == (end ? 1 : -1);
 		for (int row = 0; row < ARRAYSIZE(outline); row++) {
 			const int y = end ? _bar.bottom - 4 - row : _bar.top + 3 + row;
@@ -602,6 +629,7 @@ void ListDialog::drawShadedBar(const Common::Point &pattern) {
 			}
 		}
 	}
+
 	if (!isEnabled)
 		return;
 
@@ -630,6 +658,7 @@ void ListDialog::drawThumbOutline(const Common::Point &pattern, bool isShaded) {
 			const bool isDot = ((pattern.x + x) & 3) == ((pattern.y + y) & 1 ? 2 : 0);
 			if (!atEdge || isDot || (isShaded && y >= thumb && y < thumb + size))
 				continue;
+
 			const bool isBlack = _screen->getPixel(_bar.left + x, _bar.top + y) == black;
 			_screen->setPixel(_bar.left + x, _bar.top + y, isBlack ? white : black);
 		}
@@ -663,6 +692,7 @@ void ListDialog::paint() {
 	Common::Rect frame(_list);
 	frame.grow(1);
 	_screen->frameRect(frame, black);
+
 	for (int row = 0; row < kListRows && _top + row < (int)_items.size(); row++) {
 		const Common::Rect r(_list.left, _list.top + row * kListRowHeight, _list.right, _list.top + (row + 1) * kListRowHeight);
 		const bool isSelected = _isSelected[_top + row];
@@ -670,6 +700,7 @@ void ListDialog::paint() {
 			_screen->fillRect(r, black);
 		_textFont->drawString(_screen, _items[_top + row], r.left + 4, r.top, r.width() - 4, isSelected ? white : black);
 	}
+
 	const Common::Point pattern(_bar.left - _bbox.left - kListBoxFrame, _bar.top - _bbox.top - kListBoxFrame);
 	const bool isShaded = g_director->getVersion() >= 300 && g_director->_colorDepth >= 8;
 	if (isShaded)
@@ -685,11 +716,13 @@ Common::Array<int> showListDialog(const Common::Point &pos, const Common::String
 	Graphics::MacDialogButtonArray buttons;	// The dialog places and deletes them
 	buttons.push_back(new Graphics::MacDialogButton(okTitle.c_str(), 0, 0, 2, 2));
 	buttons.push_back(new Graphics::MacDialogButton(cancelTitle.c_str(), 0, 0, 2, 2));
+
 	ListDialog dialog(pos, &buttons, items, mode);
 	if (!dialog.fitsScreen()) {
 		warning("showListDialog: No space for the dialog");
 		return selected;
 	}
+
 	const int button = dialog.run();
 	if (button == Graphics::kMacDialogQuitRequested)
 		g_director->processEventQUIT();
@@ -697,6 +730,7 @@ Common::Array<int> showListDialog(const Common::Point &pos, const Common::String
 		if (dialog._isSelected[i])
 			selected.push_back(i);
 	}
+
 	return selected;
 }
 

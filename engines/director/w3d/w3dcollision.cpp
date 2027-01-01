@@ -67,6 +67,7 @@ struct MeshContact {
 void Body::setBounds() {
 	low = Vec(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
 	high = -low;
+
 	for (auto &mesh : resource->meshes) {
 		for (auto &position : node->bonesPlayer.getPositions(mesh)) {
 			for (int i = 0; i < 3; i++) {
@@ -85,6 +86,7 @@ Common::Array<Vec> Body::getTriangles(const Math::Matrix4 &matrix) const {
 			for (uint vertex : face.vertices)
 				result.push_back(transformed(matrix, positions[vertex]));
 	}
+
 	return result;
 }
 
@@ -110,19 +112,23 @@ static bool hitBoxes(const Body &a, const Math::Matrix4 &matrixA, const Body &b,
 		float reach = halfA.getValue(i);
 		for (int j = 0; j < 3; j++)
 			reach += halfB.getValue(j) * (fabsf(toA(i, j)) + kEpsilon);
+
 		// Director does not use the absolute value, and finds more hits on the other side
 		if (distance.getValue(i) > reach)
 			return false;
 	}
+
 	for (int j = 0; j < 3; j++) {
 		float along = 0, reach = halfB.getValue(j);
 		for (int i = 0; i < 3; i++) {
 			along += distance.getValue(i) * toA(i, j);
 			reach += halfA.getValue(i) * (fabsf(toA(i, j)) + kEpsilon);
 		}
+
 		if (fabsf(along) > reach)
 			return false;
 	}
+
 	return true;
 }
 
@@ -130,16 +136,19 @@ static bool hitBoxSphere(const Body &box, const Math::Matrix4 &boxMatrix, const 
 	Math::Matrix4 toBox = boxMatrix;
 	if (!toBox.inverse())
 		return false;
+
 	// Director compares the distance to the center with the sides, which is wrong
 	// for boxes with another center, and does not scale the radius
 	const Vec center = transformed(toBox, transformed(sphereMatrix, (sphere.low + sphere.high) * 0.5f)) - (box.low + box.high) * 0.5f;
 	Vec low = box.low, high = box.high;
 	addThickness(low, high);
+
 	float distance = 0;
 	for (int i = 0; i < 3; i++) {
 		const float outside = center.getValue(i) - CLIP(center.getValue(i), low.getValue(i), high.getValue(i));
 		distance += outside * outside;
 	}
+
 	return distance <= sphere.radius * sphere.radius;
 }
 
@@ -166,8 +175,10 @@ static bool getInterval(const Vec *points, const float *distances, int axis, flo
 		const int other = (single + 1 + i) % 3;
 		ends[i] = from + (points[other].getValue(axis) - from) * distances[single] / (distances[single] - distances[other]);
 	}
+
 	low = MIN(ends[0], ends[1]);
 	high = MAX(ends[0], ends[1]);
+
 	return true;
 }
 
@@ -186,6 +197,7 @@ static bool hitTriangles(const Vec *a, const Vec *b, Vec &normalA, Vec &normalB)
 	normalA = Vec::crossProduct(a[1] - a[0], a[2] - a[0]);
 	if (!getDistances(a, normalA, b, distancesB))
 		return false;
+
 	normalB = Vec::crossProduct(b[1] - b[0], b[2] - b[0]);
 	if (!getDistances(b, normalB, a, distancesA))
 		return false;
@@ -195,7 +207,9 @@ static bool hitTriangles(const Vec *a, const Vec *b, Vec &normalA, Vec &normalB)
 	for (int i = 1; i < 3; i++)
 		if (fabsf(line.getValue(i)) > fabsf(line.getValue(axis)))
 			axis = i;
+
 	float lowA, highA, lowB, highB;
+
 	return getInterval(a, distancesA, axis, lowA, highA) && getInterval(b, distancesB, axis, lowB, highB) && highA >= lowB && highB >= lowA;
 }
 
@@ -218,9 +232,11 @@ static Common::Array<Vec> getNearTriangles(const Common::Array<Vec> &triangles, 
 			if (MAX(MAX(x, y), z) < low.getValue(j) || MIN(MIN(x, y), z) > high.getValue(j))
 				isNear = false;
 		}
+
 		for (int j = 0; isNear && j < 3; j++)
 			result.push_back(p[j]);
 	}
+
 	return result;
 }
 
@@ -231,17 +247,20 @@ static bool hitMeshes(const Body &a, const Math::Matrix4 &matrixA, const Body &b
 	Common::Array<Vec> trianglesA = a.getTriangles(matrixA), trianglesB = b.getTriangles(matrixB);
 	trianglesA = getNearTriangles(trianglesA, trianglesB);
 	trianglesB = getNearTriangles(trianglesB, trianglesA);
+
 	for (uint i = 0; i < trianglesA.size(); i += 3) {
 		const Vec *p = &trianglesA[i];
 		for (uint j = 0; j < trianglesB.size(); j += 3) {
 			Vec normalA, normalB;
 			if (!hitTriangles(p, &trianglesB[j], normalA, normalB))
 				continue;
+
 			contact.centers.push_back((p[0] + p[1] + p[2]) / 3);
 			contact.normals[0].push_back(normalA);
 			contact.normals[1].push_back(normalB);
 		}
 	}
+
 	return !contact.centers.empty();
 }
 
@@ -252,6 +271,7 @@ static Vec getClosestCorner(const Body &a, const Math::Matrix4 &matrixA, const B
 	for (int body = 0; body < 2; body++) {
 		Vec low = body ? b.low : a.low, high = body ? b.high : a.high;
 		addThickness(low, high);
+
 		for (int i = 0; i < 8; i++) {
 			const bool isRight = i % 4 == 1 || i % 4 == 2;
 			corners[body][i] = transformed(body ? matrixB : matrixA,
@@ -266,6 +286,7 @@ static Vec getClosestCorner(const Body &a, const Math::Matrix4 &matrixA, const B
 		const Vec &from = corners[0][side[0]];
 		Vec normal = Vec::crossProduct(corners[0][side[1]] - from, corners[0][side[2]] - from);
 		normal.normalize();
+
 		for (auto &corner : corners[1]) {
 			const float distance = Vec::dotProduct(normal, corner - from);
 			if (distance > 0 && distance < shortest) {
@@ -274,6 +295,7 @@ static Vec getClosestCorner(const Body &a, const Math::Matrix4 &matrixA, const B
 			}
 		}
 	}
+
 	return result;
 }
 
@@ -285,6 +307,7 @@ static void setMeshContact(W3DContact &contact, const MeshContact &hits, const M
 	Vec moved[2];
 	for (int i = 0; i < 2; i++)
 		moved[i] = getPosition(current[i]) - getPosition(previous[i]);
+
 	if (moved[0] == Vec() && moved[1] == Vec()) {
 		// They only turned
 		for (int i = 0; i < 2; i++) {
@@ -293,6 +316,7 @@ static void setMeshContact(W3DContact &contact, const MeshContact &hits, const M
 				moved[i] = contact.point - transformed(previous[i], transformed(toModel, contact.point));
 			moved[i].normalize();
 		}
+
 		for (int i = 0; i < 2; i++)
 			if (moved[i] == Vec())
 				moved[i] = -moved[1 - i];
@@ -306,6 +330,7 @@ static void setMeshContact(W3DContact &contact, const MeshContact &hits, const M
 				normal += it;
 		if (normal.getSquareMagnitude() < kEpsilon)
 			normal = moved[i].getSquareMagnitude() < kEpsilon ? moved[1 - i] : -moved[i];
+
 		normal.normalize();
 		contact.normals[i] = normal;
 	}
@@ -323,14 +348,18 @@ static bool findContact(const Body *bodies, const Math::Matrix4 *previous, const
 			const float reach = bodies[0].radius + bodies[1].radius;
 			return (bodies[0].getCenter(matrices[0]) - bodies[1].getCenter(matrices[1])).getSquareMagnitude() <= reach * reach;
 		}
+
 		if (isSphere) {
 			const int box = modes[0] == W3DCollision::kBox ? 0 : 1;
 			return hitBoxSphere(bodies[box], matrices[box], bodies[1 - box], matrices[1 - box]);
 		}
+
 		if (isBox)
 			return hitBoxes(bodies[0], matrices[0], bodies[1], matrices[1]);
+
 		return hitMeshes(bodies[0], matrices[0], bodies[1], matrices[1], hits);
 	};
+
 	if (!isHit(current))
 		return false;
 
@@ -367,6 +396,7 @@ static bool findContact(const Body *bodies, const Math::Matrix4 *previous, const
 				contact.normals[i] = -contact.normals[i];
 			contact.normals[i].normalize();
 		}
+
 		if (isBox) {
 			const int sphere = modes[0] == W3DCollision::kBox ? 1 : 0;
 			contact.point = bodies[sphere].getCenter(bodies[sphere].node->collision.current) + contact.normals[sphere] * bodies[sphere].radius;
@@ -376,6 +406,7 @@ static bool findContact(const Body *bodies, const Math::Matrix4 *previous, const
 				contact.point += (getPosition(contact.transforms[i]) + contact.normals[i] * bodies[i].radius) * 0.5f;
 		}
 	}
+
 	return true;
 }
 
@@ -385,6 +416,7 @@ Common::Array<W3DContact> W3DWorld::findContacts() {
 	for (auto &node : _nodes) {
 		if (!node->collision.attached || !isInWorld(*node))
 			continue;
+
 		node->collision.current = getWorldTransform(*node);
 		const int index = find(_modelResources, node->resource, node->resourceIndex);
 		if (!node->collision.enabled || !node->collision.hasPrevious || index < 0)
@@ -396,6 +428,7 @@ Common::Array<W3DContact> W3DWorld::findContacts() {
 		body.radius = getRadius(*node);
 		if (body.radius < std::numeric_limits<float>::min())
 			continue;
+
 		body.setBounds();
 		bodies.push_back(body);
 	}
@@ -423,17 +456,20 @@ Common::Array<W3DContact> W3DWorld::findContacts() {
 				Math::Matrix4 current[2];
 				for (int k = 0; k < 2; k++)
 					current[k] = steps > 1 ? interpolate(start[k], end[k], (float)step / steps) : end[k];
+
 				W3DContact contact;
 				if ((pair[0].getCenter(current[0]) - pair[1].getCenter(current[1])).getSquareMagnitude() < reach * reach &&
 						findContact(pair, previous, current, moved, contact)) {
 					result.push_back(contact);
 					break;
 				}
+
 				previous[0] = current[0];
 				previous[1] = current[1];
 			}
 		}
 	}
+
 	return result;
 }
 
@@ -448,6 +484,7 @@ void W3DWorld::applyCollisions() {
 		W3DCollision &collision = node->collision;
 		if (!collision.attached || !isInWorld(*node))
 			continue;
+
 		// This also undoes what handlers did, as in Director
 		if (collision.current != getWorldTransform(*node)) {
 			const W3DNode *parent = getParent(*node);
@@ -455,6 +492,7 @@ void W3DWorld::applyCollisions() {
 			if (toParent.inverse())
 				node->transform = toParent * collision.current;
 		}
+
 		collision.previous = collision.current;
 		collision.hasPrevious = true;
 	}

@@ -36,6 +36,7 @@ struct PointHash {
 			memcpy(&bits, &value, 4);
 			hash = hash * 0x01000193 ^ bits ^ (bits >> 15);
 		}
+
 		return hash;
 	}
 };
@@ -121,11 +122,13 @@ Side Subdivider::cross(const Side &side, bool isNormal) const {
 	const Side &other = edge.sides[edge.sides[0].face == side.face ? 1 : 0];
 	if (!isNormal || !other.exists())
 		return other;
+
 	// Not over hard edges
 	const uint first = getPoint(other, 0) == start ? 0 : 1;
 	for (uint i = 0; i < 2; i++)
 		if ((getNormal(side, i) - getNormal(other, i ^ first)).getSquareMagnitude() > 1e-6f)
 			return Side();
+
 	return other;
 }
 
@@ -144,16 +147,20 @@ Math::Vector3d Subdivider::getMiddle(const Side &side, bool isNormal) const {
 	if (!other.exists()) {
 		if (!left.exists() || !right.exists())
 			return ends * 0.5f;
+
 		const Side farLeft = cross(left, isNormal), farRight = cross(right, isNormal);
 		if (!farLeft.exists() || !farRight.exists())
 			return ends * 0.5f;
+
 		return ends * 0.5625f - (getValue(farLeft, 2, isNormal) + getValue(farRight, 2, isNormal)) * 0.0625f;
 	}
 
 	const Side otherLeft = cross(Side(other.face, other.edge + 1), isNormal), otherRight = cross(Side(other.face, other.edge + 2), isNormal);
 	if (!left.exists() || !right.exists() || !otherLeft.exists() || !otherRight.exists())
 		return ends * 0.5f;
+
 	const Side nearLeft = cross(Side(side.face, side.edge + 2), isNormal), nearRight = cross(Side(side.face, side.edge + 1), isNormal);
+
 	return ends * 0.5f + (getValue(side, 2, isNormal) + getValue(other, 2, isNormal)) * (2 * _weight)
 		- (getValue(nearLeft, 2, isNormal) + getValue(nearRight, 2, isNormal)
 		+ getValue(otherLeft, 2, isNormal) + getValue(otherRight, 2, isNormal)) * _weight;
@@ -163,6 +170,7 @@ void Subdivider::run() {
 	Welder welder;
 	_faces.clear();
 	_edges.clear();
+
 	for (uint i = 0; i < _meshes.size(); i++) {
 		for (auto &it : _meshes[i].faces) {
 			Face face;
@@ -171,10 +179,13 @@ void Subdivider::run() {
 				face.vertices[j] = it.vertices[j];
 				face.points[j] = welder.add(_meshes[i].positions[it.vertices[j]]);
 			}
+
 			_faces.push_back(face);
 		}
 	}
+
 	_points = welder.getPoints();
+
 	for (uint i = 0; i < _faces.size(); i++) {
 		for (uint j = 0; j < 3; j++) {
 			Edge &edge = _edges[Pair(_faces[i].points[j], _faces[i].points[(j + 1) % 3])];
@@ -205,22 +216,26 @@ void Subdivider::run() {
 				added[j] = known->_value;
 				continue;
 			}
+
 			if (!middles.contains(points))
 				middles[points] = getMiddle(side, false);
 			added[j] = newVertices[face.mesh][ends] = mesh.positions.size();
 			mesh.positions.push_back(middles[points]);
 			mesh.normals.push_back(getMiddle(side, true));
+
 			for (auto &layer : mesh.texCoords)
 				layer.push_back((layer[a] + layer[b]) * 0.5f);
 			if (!mesh.colors.empty())
 				mesh.colors.push_back((mesh.colors[a] + mesh.colors[b]) * 0.5f);
 		}
+
 		const uint32 *old = face.vertices;
 		mesh.faces.push_back(W3DFace{ { old[0], added[0], added[2] } });
 		mesh.faces.push_back(W3DFace{ { added[0], old[1], added[1] } });
 		mesh.faces.push_back(W3DFace{ { added[2], added[1], old[2] } });
 		mesh.faces.push_back(W3DFace{ { added[0], added[1], added[2] } });
 	}
+
 	_meshes = results;
 }
 
@@ -234,12 +249,14 @@ bool isSame(const Common::Array<T> &a, const Common::Array<T> &b) {
 uint W3DSubdivision::getLevels(uint faces) const {
 	if (!attached || !enabled || faces > 5000)	// Director leaves larger models alone
 		return 0;
+
 	// shortcut: Director allows up to 600000 faces, TinyGL needs too much memory for them
 	uint levels = 0;
 	while (levels < 5 && (depth < 0 || levels < (uint)depth) && faces * 4 < 100000) {
 		faces *= 4;
 		levels++;
 	}
+
 	return levels;
 }
 
@@ -257,10 +274,12 @@ const Common::Array<W3DMesh> &W3DSubdivision::subdivide(const Common::Array<cons
 		for (uint j = 0; isKnown && j < a.texCoords.size(); j++)
 			isKnown = isSame(a.texCoords[j], b.texCoords[j]);
 	}
+
 	if (isKnown)
 		return _result;
 
 	_source.clear();
+
 	for (auto &it : meshes) {
 		W3DMesh mesh;
 		mesh.positions = it->positions;
@@ -270,6 +289,7 @@ const Common::Array<W3DMesh> &W3DSubdivision::subdivide(const Common::Array<cons
 		mesh.faces = it->faces;
 		_source.push_back(mesh);
 	}
+
 	_levels = levels;
 	_tension = tension;
 	_result = _source;
@@ -277,9 +297,11 @@ const Common::Array<W3DMesh> &W3DSubdivision::subdivide(const Common::Array<cons
 	for (auto &it : _source)
 		if (it.normals.size() != it.positions.size())	// Not drawn either
 			return _result;
+
 	Subdivider subdivider(_result, CLIP<float>(tension / 100, 0, 1));
 	for (uint i = 0; i < levels; i++)
 		subdivider.run();
+
 	return _result;
 }
 
@@ -288,6 +310,7 @@ void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool is
 		uint32 vertices[2]{};
 		int faces[2] = { -1, -1 };
 	};
+
 	Welder welder;
 	Common::Array<uint32> points;
 	for (auto &it : mesh.positions)
@@ -302,6 +325,7 @@ void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool is
 		if (normal.getSquareMagnitude() > 0)
 			normal.normalize();
 		normals.push_back(normal);
+
 		for (int j = 0; j < 3; j++) {
 			const uint32 a = v[j], b = v[(j + 1) % 3];
 			const Pair ends(points[a], points[b]);
@@ -331,6 +355,7 @@ void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool is
 				isDrawn = silhouettes && Math::Vector3d::dotProduct(look, a) * Math::Vector3d::dotProduct(look, b) <= 0;
 			}
 		}
+
 		if (isDrawn) {
 			lines.push_back(edge.vertices[0]);
 			lines.push_back(edge.vertices[1]);

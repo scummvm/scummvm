@@ -39,6 +39,7 @@ Symbol findMethod(const MethodProto *protos, const Common::String &name, Abstrac
 	for (const MethodProto *m = protos; m->name; m++) {
 		if (!name.equalsIgnoreCase(m->name))
 			continue;
+
 		sym.name = new Common::String(m->name);
 		sym.type = HBLTIN;
 		sym.nargs = m->minArgs;
@@ -47,6 +48,7 @@ Symbol findMethod(const MethodProto *protos, const Common::String &name, Abstrac
 		sym.target = target;
 		break;
 	}
+
 	return sym;
 }
 
@@ -91,13 +93,16 @@ bool getRotation(const Datum &value, Math::Quaternion &rotation) {
 	Math::Vector3d axis;
 	if (value.type != ARRAY || value.u.farr->arr.size() != 2 || !getVector(value.u.farr->arr[0], axis) || !isNumber(value.u.farr->arr[1]))
 		return false;
+
 	if (axis.length() > 0)
 		axis.normalize();
 	else
 		axis = Math::Vector3d(1, 0, 0);
+
 	const float angle = value.u.farr->arr[1].asFloat() * M_PI / 360;
 	axis *= sinf(angle);
 	rotation = Math::Quaternion(axis.x(), axis.y(), axis.z(), cosf(angle));
+
 	return true;
 }
 
@@ -114,10 +119,12 @@ Shockwave3DXtraCastMember *getWorldMember(const Datum &value) {
 		const CastMemberID id = value.asMemberID();
 		member = Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(id));
 	}
+
 	if (member)
 		member->load();
 	else
 		g_lingo->lingoError("Cast member expected");
+
 	return member;
 }
 

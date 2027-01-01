@@ -48,10 +48,12 @@ public:
 	void apply(Common::String &name) {
 		if (_suffix.empty() || name.empty())
 			return;
+
 		if (_names.contains(name)) {
 			name = _names[name];
 			return;
 		}
+
 		// Director changes the case of all names
 		name.toLowercase();
 		if (!_reserved.contains(name))
@@ -63,6 +65,7 @@ public:
 		do {	// The number goes on for the next name
 			result = Common::String::format("%s%s%d", base.c_str(), _suffix.c_str(), ++_number);
 		} while (_reserved.contains(result));
+
 		set(name, result);
 		name = result;
 	}
@@ -122,10 +125,12 @@ void W3DWorld::merge(W3DWorld &other, NameMaps &names) {
 		else
 			_materials.push_back(it);
 	}
+
 	for (auto &it : other._textures) {
 		names.textures.apply(it->name);
 		addSharedItem(_textures, it);
 	}
+
 	for (auto &it : other._shaders) {
 		names.shaders.apply(it->name);
 		names.materials.apply(it->material);
@@ -133,40 +138,50 @@ void W3DWorld::merge(W3DWorld &other, NameMaps &names) {
 			names.textures.apply(layer.texture);
 		addItem(_shaders, it);
 	}
+
 	for (auto &it : other._lights) {
 		names.lights.apply(it->name);
 		addItem(_lights, it);
 	}
+
 	for (auto &it : other._modelResources) {
 		names.resources.apply(it->name);
 		for (auto &style : it->styles)
 			for (auto &shader : style.shaders)
 				names.shaders.apply(shader);
+
 		addItem(_modelResources, it);
 	}
+
 	for (auto &it : other._motions) {
 		names.motions.apply(it->name);
+
 		// Director replaces the tracks, but not the duration
 		const int index = find(_motions, it->name);
 		if (index >= 0)
 			it->duration = _motions[index]->getDuration();
 		addSharedItem(_motions, it);
 	}
+
 	for (auto &it : other._nodes) {
 		if (it->name.equalsIgnoreCase("World"))
 			continue;
+
 		names.nodes.apply(it->name);
 		names.nodes.apply(it->parent);
 		(it->type == kW3DNodeLight ? names.lights : names.resources).apply(it->resource);
 		names.shaders.apply(it->shader);
+
 		for (auto &shader : it->shaders)
 			names.shaders.apply(shader);
 		for (W3DMotionPlayer *player : { &it->keyframePlayer, &it->bonesPlayer })
 			for (auto &motion : player->playList)
 				names.motions.apply(motion.name);
+
 		it->order += _nodeOrder;
 		addItem(_nodes, it);
 	}
+
 	_nodeOrder += other._nodeOrder;
 
 	// Items which were here before can use the ones which were replaced
@@ -174,6 +189,7 @@ void W3DWorld::merge(W3DWorld &other, NameMaps &names) {
 		const int index = find(_modelResources, node->resource);
 		if (node->type == kW3DNodeModel && index >= 0 && node->bonesPlayer.skeleton.get() != _modelResources[index]->skeleton.get())
 			updateSkeleton(*node);
+
 		for (W3DMotionPlayer *player : { &node->keyframePlayer, &node->bonesPlayer }) {
 			for (auto &it : player->playList) {
 				const int motion = find(_motions, it.name);
@@ -225,11 +241,13 @@ void W3DWorld::copyNode(const W3DWorld &source, const W3DNode &node) {
 		const int index = find(source._shaders, name);
 		if (index < 0 || name.equalsIgnoreCase("DefaultShader") || find(_shaders, name) >= 0)
 			continue;
+
 		const W3DShader &shader = *source._shaders[index];
 		copyItem(source._shaders, _shaders, name);
 		const W3DMaterial *material = source.getMaterial(shader);
 		if (material && !getMaterial(shader))
 			_materials.push_back(*material);
+
 		for (auto &layer : shader.layers) {
 			const int texture = find(source._textures, layer.texture);
 			if (texture >= 0 && !layer.texture.equalsIgnoreCase("DefaultTexture") && find(_textures, layer.texture) < 0)

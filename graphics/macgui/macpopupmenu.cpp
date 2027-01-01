@@ -102,12 +102,14 @@ int MacPopUp::getItemAt(const Level &level, const Common::Point &pos) const {
 bool MacPopUp::scroll(const Common::Point &pos) {
 	Level &level = _levels.back();
 	const int oldTop = level.rect.top;
+
 	if (level.visible.contains(pos)) {
 		if (level.rect.top < level.visible.top && pos.y < level.visible.top + kPlainHeight)
 			level.rect.translate(0, MIN<int>(kPlainHeight, level.visible.top - level.rect.top));
 		else if (level.rect.bottom > level.visible.bottom && pos.y >= level.visible.bottom - kPlainHeight)
 			level.rect.translate(0, -MIN<int>(kPlainHeight, level.rect.bottom - level.visible.bottom));
 	}
+
 	return level.rect.top != oldTop;
 }
 
@@ -115,6 +117,7 @@ bool MacPopUp::openLevel(MacMenuSubMenu *menu, int x, int y, int item, const Com
 	Level level;
 	level.menu = menu;
 	level.selected = 0;
+
 	int width = 0, height = 0, top = y;
 	for (int i = 1; getItem(level, i); i++) {
 		const MacMenuItem *info = getItem(level, i);
@@ -123,22 +126,27 @@ bool MacPopUp::openLevel(MacMenuSubMenu *menu, int x, int y, int item, const Com
 			top -= getHeight(info);
 		height += getHeight(info);
 	}
+
 	if (!height)
 		return false;
 
 	width += kTextLeft + kTextRight;
+
 	if (parent) {
 		// On the other side if there is no place, and higher if it does not fit
 		if (x + width + 2 > _background.w)
 			x = parent->left + kSubMenuOverlap - width;
 		top = MAX(1, MIN<int>(top, _background.h - height - 2));
 	}
+
 	x = CLIP(x, 1, MAX(1, _background.w - width - 2));
 	level.rect = Common::Rect(x, top, x + width, top + height);
 	level.visible = Common::Rect(x, MAX(top, 1), x + width, MIN<int>(top + height, _background.h));
 	if (level.visible.height() < MIN<int>(height, 2 * kPlainHeight))
 		return false;
+
 	_levels.push_back(level);
+
 	return true;
 }
 
@@ -166,11 +174,13 @@ bool MacPopUp::select(const Common::Point &pos) {
 	const bool isParent = index + 1 < (int)_levels.size();
 	if (_levels[index].selected == selected && (!isParent || !_levels.back().selected))
 		return false;
+
 	if (_levels[index].selected == selected) {	// Back to the item of an open submenu
 		_levels.resize(index + 2);
 		_levels.back().selected = 0;
 		return true;
 	}
+
 	_levels.resize(index + 1);
 	_levels[index].selected = selected;
 	const MacMenuItem *item = getItem(_levels[index], selected);
@@ -179,6 +189,7 @@ bool MacPopUp::select(const Common::Point &pos) {
 		const Common::Rect parent = _levels[index].rect;
 		openLevel(item->submenu, r.right - kSubMenuOverlap, r.top, 0, &parent);
 	}
+
 	return true;
 }
 
@@ -212,12 +223,14 @@ int MacPopUp::run(int x, int y, int item) {
 				isCanceled = true;
 				isOpen = false;
 				break;
+
 			case Common::EVENT_KEYDOWN:
 				if (_staysOpen && event.kbd.keycode == Common::KEYCODE_ESCAPE) {
 					isCanceled = true;
 					isOpen = false;
 				}
 				break;
+
 			case Common::EVENT_LBUTTONDOWN:
 				if (!contains(event.mouse))
 					isOpen = false;
@@ -226,11 +239,13 @@ int MacPopUp::run(int x, int y, int item) {
 				if (select(event.mouse))
 					drawPopUp();
 				break;
+
 			case Common::EVENT_LBUTTONUP:
 				if (select(event.mouse))
 					drawPopUp();
 				isOpen = _staysOpen && !isSelected();
 				break;
+
 			default:
 				break;
 			}
@@ -249,6 +264,7 @@ int MacPopUp::run(int x, int y, int item) {
 	if (!isCanceled && isSelected()) {
 		for (const Level &level : _levels)
 			_selection.push_back(level.selected);
+
 		const int result = _levels.back().selected;
 		for (int i = 0; i < 2 * kBlinks; i++) {
 			_levels.back().selected = i & 1 ? result : 0;
@@ -287,6 +303,7 @@ void MacPopUp::drawLevel(const Level &level) {
 		if (!r.isEmpty())
 			drawItem(level, i, r);
 	}
+
 	if (level.rect.top < level.visible.top)
 		drawArrow(Common::Rect(level.visible.left, level.visible.top, level.visible.right, level.visible.top + kPlainHeight), true);
 	if (level.rect.bottom > level.visible.bottom)
@@ -314,6 +331,7 @@ void MacPopUp::drawItem(const Level &level, int item, const Common::Rect &r) {
 		x += kMenuIconText;
 		y += (r.height() - kPlainHeight) / 2;
 	}
+
 	getItemFont(info->style)->drawString(screen, info->text, x, y, r.right - x, color);
 	if (info->shortcut)
 		getItemFont(0)->drawString(screen, getAcceleratorString(info, ""), r.right - kMenuAcceleratorWidth, y, kMenuAcceleratorWidth, color);

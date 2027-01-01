@@ -491,6 +491,7 @@ static void m_vertexProp(int nargs, bool isSet) {
 		getMember()->setVertex(propName.equalsIgnoreCase("curve"), args[1].asInt(), args[2]);
 	else
 		result = getMember()->getVertex(propName.equalsIgnoreCase("curve"), nargs > 1 ? args[1].asInt() : 0);
+
 	g_lingo->push(result);
 }
 
@@ -697,6 +698,7 @@ static bool isComponent(const AssetInfo *asset) {
 static const PropInfo *findProp(const AssetInfo *asset, const Common::String &propName) {
 	if (asset->props == swaProps && propName.equalsIgnoreCase("streamName"))
 		return findProp(asset, "URL");
+
 	for (const PropInfo *prop = asset->props; prop->name; prop++) {
 		if ((prop->flags & kHidden) || !propName.equalsIgnoreCase(prop->name))
 			continue;
@@ -704,8 +706,10 @@ static const PropInfo *findProp(const AssetInfo *asset, const Common::String &pr
 			return nullptr;
 		if ((prop->flags & kOfComponent) && !isComponent(asset))
 			return nullptr;
+
 		return prop;
 	}
+
 	return nullptr;
 }
 
@@ -871,8 +875,10 @@ public:
 		switch (type) {
 		case kValueInt:
 			return Datum((int)_in->readSint32BE());
+
 		case kValueFloat:
 			return Datum((double)_in->readFloatBE());
+
 		case kValueSymbol: {
 			const uint32 length = _in->readUint32BE();
 			if (!(length & kSymbolIndexFlag))
@@ -880,24 +886,30 @@ public:
 			const uint index = length & kSymbolIndexFlag ? length & ~kSymbolIndexFlag : _symbols.size() - 1;
 			return index < _symbols.size() ? makeSymbol(_symbols[index].c_str()) : Datum();
 		}
+
 		case kValueString:
 			return Datum(readString(_in->readUint32BE()));
+
 		case kValuePoint: {
 			// The vertical position is the first one, but not with fractions
 			const double first = version == kFloatPointVersion ? _in->readFloatBE() : _in->readSint32BE();
 			const double second = version == kFloatPointVersion ? _in->readFloatBE() : _in->readSint32BE();
 			return version == kFloatPointVersion ? makePoint(first, second) : makePoint(second, first);
 		}
+
 		case kValueRect:
 			return readRect();
+
 		case kValueMember: {
 			const int castLib = _in->readSint32BE();
 			return Datum(CastMemberID(_in->readSint32BE(), castLib));
 		}
+
 		case kValueColor: {
 			const byte r = _in->readSint32BE(), g = _in->readSint32BE(), b = _in->readSint32BE();
 			return Datum(new ColorObject(r, g, b));
 		}
+
 		case kValueList:
 		case kValuePropList: {
 			Datum list = makeList(type == kValueList ? ARRAY : PARRAY);
@@ -909,8 +921,10 @@ public:
 				else
 					list.u.parr->arr.push_back(PCell(value, read(version, depth + 1)));
 			}
+
 			return list;
 		}
+
 		default:
 			return Datum();
 		}
@@ -938,12 +952,14 @@ public:
 			_out->writeFloatBE(value.u.f);
 		} else if (value.type == SYMBOL) {
 			_out->writeUint32BE(kValueSymbol);
+
 			for (uint i = 0; i < _symbols.size(); i++) {
 				if (_symbols[i].equalsIgnoreCase(*value.u.s)) {
 					_out->writeUint32BE(i | kSymbolIndexFlag);
 					return;
 				}
 			}
+
 			_symbols.push_back(*value.u.s);
 			writeString(*value.u.s);
 		} else if (value.type == STRING) {
@@ -1027,6 +1043,7 @@ void AssetXtraCastMember::readProps() {
 	if (_asset->props == swaProps) {
 		if (stream.readUint32BE() != kSWAMark)
 			return;
+
 		const uint32 length = stream.readUint32BE();
 		_props["volume"] = Datum((int)stream.readSint32BE());
 		_props["preLoadTime"] = Datum((int)stream.readSint32BE());
@@ -1034,11 +1051,14 @@ void AssetXtraCastMember::readProps() {
 		_props["URL"] = Datum(values.readString(length));
 	} else if (_asset->props == realMediaProps) {
 		const uint version = stream.readUint32LE();
+
 		stream.skip(8);
 		if (version < kRealMediaOldestReader || stream.eos())
 			return;
+
 		const int width = stream.readSint32LE(), height = stream.readSint32LE();
 		_initialRect = Common::Rect(CLIP(width, 0, 0x7fff), CLIP(height, 0, 0x7fff));
+
 		for (const PropInfo *prop = _asset->props; prop->name && !(prop->flags & kNotSaved); prop++) {
 			if (prop->type == kPropString) {
 				char text[kRealMediaStringSize + 1] = {};
@@ -1046,10 +1066,12 @@ void AssetXtraCastMember::readProps() {
 				_props[prop->name] = Datum(Common::String(text));
 				continue;
 			}
+
 			stream.seek((stream.pos() + 3) & ~3);
 			const int value = stream.readSint32LE();
 			if (stream.eos())
 				break;
+
 			_props[prop->name] = Datum(value);
 		}
 	} else if (_asset->props == videoProps) {
@@ -1079,31 +1101,38 @@ void AssetXtraCastMember::readProps() {
 			warning("AssetXtraCastMember: Unknown data of the %s cast member %d", _asset->symbol, _castId);
 			return;
 		}
+
 		stream.skip(isAnimGif ? 8 : 4);
 		const int version = stream.readSint32BE();
 		if (isAnimGif)
 			stream.skip(4);
 		if (!isAnimGif)
 			_propsVersion = version;
+
 		for (const PropInfo *prop = _asset->props; prop->name; prop++) {
 			if (!isSaved(prop))
 				continue;
+
 			Datum value;
 			switch (prop->type) {
 			case kPropFloat:
 				value = Datum((double)stream.readFloatBE());
 				break;
+
 			case kPropPoint: {
 				const int first = stream.readSint32BE(), second = stream.readSint32BE();
 				value = Datum(isAnimGif ? Common::Point(first, second) : Common::Point(second, first));
 				break;
 			}
+
 			case kPropRect:
 				value = values.readRect();
 				break;
+
 			case kPropString:
 				value = Datum(values.readString(stream.readUint32BE()));
 				break;
+
 			case kPropSymbol: {
 				const uint choice = stream.readUint32BE();
 				uint count = 0;
@@ -1112,6 +1141,7 @@ void AssetXtraCastMember::readProps() {
 				value = makeSymbol(prop->choices[choice < count ? choice : prop->value]);
 				break;
 			}
+
 			case kPropColor:
 			case kPropList:
 			case kPropPropList:
@@ -1121,15 +1151,19 @@ void AssetXtraCastMember::readProps() {
 				if (value.type != getDefault(prop).type)
 					value = getDefault(prop);
 				break;
+
 			default:
 				value = Datum((int)stream.readSint32BE());
 				break;
 			}
+
 			// Older versions have less properties
 			if (stream.eos())
 				break;
+
 			_props[prop->name] = value;
 		}
+
 		if (isAnimGif) {
 			const int width = stream.readSint32BE(), height = stream.readSint32BE();
 			if (!stream.eos())
@@ -1139,18 +1173,21 @@ void AssetXtraCastMember::readProps() {
 			_initialRect.moveTo(0, 0);
 		}
 	}
+
 	debugC(3, kDebugLoading, "AssetXtraCastMember: %s", formatInfo().c_str());
 }
 
 bool AssetXtraCastMember::readMedia(Common::Array<byte> &data) {
 	Common::ScopedPtr<Common::SeekableReadStream> stream;
 	const Common::String path = _cast->getLinkedPath(_castId);
+
 	for (auto &it : _children) {
 		if (it.tag == MKTAG('X', 'M', 'E', 'D') && _cast->getArchive()->hasResource(it.tag, it.index)) {
 			stream.reset(_cast->getArchive()->getResource(it.tag, it.index));
 			break;
 		}
 	}
+
 	// Linked Flash movies have only a mark here
 	if (stream && stream->size() == 8) {
 		stream->skip(4);
@@ -1159,14 +1196,18 @@ bool AssetXtraCastMember::readMedia(Common::Array<byte> &data) {
 		else
 			stream->seek(0);
 	}
+
 	if ((!stream || !stream->size() || _needsReload) && !path.empty()) {
 		stream.reset(Common::MacResManager::openFileOrDataFork(findPath(path)));
 		if (!stream)
 			warning("AssetXtraCastMember::readMedia(): File '%s' of the %s cast member %d not found", path.c_str(), _asset->symbol, _castId);
 	}
+
 	if (!stream)
 		return false;
+
 	data.resize(stream->size());
+
 	return stream->read(data.data(), data.size()) == data.size() && !data.empty();
 }
 
@@ -1179,6 +1220,7 @@ void AssetXtraCastMember::updateXtraData() {
 	ValueStream values(nullptr, &stream);
 	if (_asset->props == swaProps) {
 		const Common::String url = _props["URL"].asString();
+
 		stream.writeUint32BE(kSWAMark);
 		stream.writeUint32BE(url.size());
 		stream.writeSint32BE(_props["volume"].asInt());
@@ -1191,6 +1233,7 @@ void AssetXtraCastMember::updateXtraData() {
 		stream.writeUint32LE(0);	// The size of the rest, follows
 		stream.writeSint32LE(_initialRect.width());
 		stream.writeSint32LE(_initialRect.height());
+
 		for (const PropInfo *prop = _asset->props; prop->name && !(prop->flags & kNotSaved); prop++) {
 			if (prop->type == kPropString) {
 				char text[kRealMediaStringSize] = {};
@@ -1198,10 +1241,12 @@ void AssetXtraCastMember::updateXtraData() {
 				stream.write(text, sizeof(text));
 				continue;
 			}
+
 			while (stream.size() & 3)
 				stream.writeByte(0);
 			stream.writeSint32LE(_props[prop->name].asInt());
 		}
+
 		WRITE_LE_UINT32(stream.getData() + 8, stream.size() - 12);
 	} else if (_asset->props == videoProps) {
 		const int rate = (int)round(_props["playRate"].asFloat() * 10000);
@@ -1238,32 +1283,39 @@ void AssetXtraCastMember::updateXtraData() {
 			stream.writeUint32BE(0);	// The size of all, follows
 			stream.writeUint32BE(_propsVersion);
 		}
+
 		for (const PropInfo *prop = _asset->props; prop->name; prop++) {
 			if (!isSaved(prop))
 				continue;
+
 			const Datum &value = _props[prop->name];
 			switch (prop->type) {
 			case kPropFloat:
 				stream.writeFloatBE(value.asFloat());
 				break;
+
 			case kPropPoint: {
 				const Common::Point point = value.asPoint();
 				stream.writeSint32BE(isAnimGif ? point.x : point.y);
 				stream.writeSint32BE(isAnimGif ? point.y : point.x);
 				break;
 			}
+
 			case kPropRect: {
 				static const int order[] = { 1, 0, 3, 2 };	// Top, left, bottom, right
 				for (int i = 0; i < 4; i++)
 					stream.writeSint32BE(value.u.farr->arr[order[i]].asInt());
 				break;
 			}
+
 			case kPropString:
 				values.writeString(value.asString());
 				break;
+
 			case kPropSymbol:
 				stream.writeSint32BE(getChoice(prop, value));
 				break;
+
 			case kPropColor:
 			case kPropList:
 			case kPropPropList:
@@ -1271,11 +1323,13 @@ void AssetXtraCastMember::updateXtraData() {
 			case kPropAnyString:
 				values.write(value);
 				break;
+
 			default:
 				stream.writeSint32BE(value.asInt());
 				break;
 			}
 		}
+
 		if (isAnimGif) {
 			stream.writeSint32BE(_initialRect.width());
 			stream.writeSint32BE(_initialRect.height());
@@ -1284,6 +1338,7 @@ void AssetXtraCastMember::updateXtraData() {
 			WRITE_BE_UINT32(stream.getData() + 4, stream.size());
 		}
 	}
+
 	_xtraData = Common::Array<byte>(stream.getData(), stream.size());
 }
 
@@ -1295,6 +1350,7 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 		g_lingo->lingoError("Property not found: %s", propName.c_str());
 		return false;
 	}
+
 	switch (prop->type) {
 	case kPropInt:
 	case kPropBool:
@@ -1305,12 +1361,14 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 		else
 			result = Datum(CLIP(value.asInt(), prop->minimum, prop->maximum));
 		break;
+
 	case kPropFloat:
 		if (!value.isNumeric())
 			error = "Floating point number expected";
 		else
 			result = Datum(value.asFloat() >= prop->minimum ? MIN<double>(value.asFloat(), prop->maximum) : (double)prop->minimum);	// Also what is no number
 		break;
+
 	case kPropSymbol:
 		if (value.type != SYMBOL)
 			error = "Symbol expected";
@@ -1319,27 +1377,32 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 		else
 			result = makeSymbol(prop->choices[getChoice(prop, value)]);
 		break;
+
 	case kPropString:
 		if (value.type != STRING)
 			error = "String expected";
 		else
 			result = value;
 		break;
+
 	case kPropPoint:
 		if (value.type != POINT)
 			error = "Point expected";
 		else
 			result = Datum(value.asPoint());
 		break;
+
 	case kPropRect:
 		if (value.type != RECT)
 			error = "Rect expected";
 		else
 			result = makeSizeRect(value);
 		break;
+
 	case kPropAny:
 		result = value.clone();
 		break;
+
 	default:
 		if (value.type != getDefault(prop).type || (prop->type == kPropColor && !LingoValues::toColor(value)))
 			error = "Wrong type";
@@ -1347,8 +1410,10 @@ bool AssetXtraCastMember::checkValue(const Common::String &propName, const Datum
 			result = value.clone();
 		break;
 	}
+
 	if (error)
 		g_lingo->lingoError("%s: %s", error, propName.c_str());
+
 	return !error;
 }
 
@@ -1369,11 +1434,13 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 		return Datum(Common::Point(_props["originH"].asInt(), _props["originV"].asInt()));
 	if (propName.equalsIgnoreCase("viewPoint") && _props.contains("viewH"))
 		return Datum(Common::Point(_props["viewH"].asInt(), _props["viewV"].asInt()));
+
 	if (hasImage() && propName.equalsIgnoreCase("image")) {
 		if ((uint)_initialRect.width() * _initialRect.height() > kMaxPixels) {
 			warning("AssetXtraCastMember::getProp(): The image of the cast member %d is too large", _castId);
 			return Datum();
 		}
+
 		Graphics::Surface *image = getImage();
 		if (!image) {
 			warning("STUB: AssetXtraCastMember::getProp(): No image of the %s cast member %d, returning an empty one", _asset->symbol, _castId);
@@ -1381,9 +1448,11 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 			image->create(_initialRect.width(), _initialRect.height(), Graphics::PixelFormat::createFormatRGBA32());
 			image->fillRect(Common::Rect(image->w, image->h), 0xffffffff);
 		}
+
 		ImageObject *result = new ImageObject(*image);
 		image->free();
 		delete image;
+
 		// Pictures without holes do not use their alpha channel
 		bool isOpaque = true, isEmpty = true;
 		for (int y = 0; y < result->getSurface().h && (isOpaque || isEmpty); y++) {
@@ -1393,17 +1462,20 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 				isEmpty &= alpha == 0;
 			}
 		}
+
 		if (isOpaque || isEmpty)
 			result->setUseAlpha(false);
 		if (isEmpty)	// Black
 			result->setAlpha(255);
 		return Datum(result);
 	}
+
 	if (const PropInfo *prop = findProp(_asset, propName)) {
 		if ((prop->flags & kNeedsPlayer) || (_asset->props == dvdProps && propName.equalsIgnoreCase("folder") && (_props[prop->name].asString().empty() || g_director->getVersion() >= 1100))) {
 			g_lingo->lingoError("No software for DVDs: %s", propName.c_str());
 			return Datum();
 		}
+
 		const bool isSecret = propName.equalsIgnoreCase("password") || propName.equalsIgnoreCase("userName") || propName.equalsIgnoreCase("authorName");
 		if (isSecret && !_props[prop->name].asString().empty())
 			return Datum(Common::String("********"));
@@ -1411,8 +1483,10 @@ Datum AssetXtraCastMember::getProp(const Common::String &propName) {
 			return Datum(Common::String("HXR_OK"));	// Another player
 		if (propName.equalsIgnoreCase("flashVersion"))
 			return Datum(g_director->getVersion() >= 1200 ? 9 : 0);
+
 		return _props[prop->name];
 	}
+
 	return XtraCastMember::getProp(propName);
 }
 
@@ -1422,12 +1496,14 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 			g_lingo->lingoError("Point expected: %s", propName.c_str());
 			return;
 		}
+
 		const bool isOrigin = propName.equalsIgnoreCase("originPoint");
 		_props[isOrigin ? "originV" : "viewV"] = Datum((double)value.asPoint().y);	// Both count for the change
 		setProp(isOrigin ? "originH" : "viewH", Datum(value.asPoint().x));
 		setProp(isOrigin ? "originV" : "viewV", Datum(value.asPoint().y));
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("linked") && (_asset->props == flashProps || _asset->props == animGifProps)) {
 		// shortcut: the content which came from a file is not saved with the movie, needed when somebody saves such movies
 		CastMemberInfo *info = getInfo();
@@ -1437,11 +1513,13 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 			info->directory.clear();
 			_needsReload = false;
 		}
+
 		if (_asset->props == flashProps) {
 			_props["linked"] = Datum(value.asInt() ? 1 : 0);
 			if (!value.asInt())
 				_props["preLoad"] = Datum(1);
 		}
+
 		setModified(true);
 		return;
 	}
@@ -1461,6 +1539,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 		g_lingo->lingoError("No software for DVDs: %s", propName.c_str());
 		return;
 	}
+
 	Datum result;
 	if (!checkValue(propName, value, result)) {
 		// Flash and vector shapes forget the old value
@@ -1468,6 +1547,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 			_props[prop->name] = prop->type == kPropSymbol ? makeSymbol(prop->choices[0]) : Datum(Common::Point());
 			changed(propName);
 		}
+
 		return;
 	}
 
@@ -1483,6 +1563,7 @@ void AssetXtraCastMember::setProp(const Common::String &propName, const Datum &v
 // Some properties set others
 void AssetXtraCastMember::changed(const Common::String &propName) {
 	const Common::Rect oldRect = _initialRect;
+
 	if (propName.equalsIgnoreCase("regPoint")) {
 		_props["centerRegPoint"] = Datum(0);
 		if (_props.contains("regPointVertex"))
@@ -1508,6 +1589,7 @@ void AssetXtraCastMember::changed(const Common::String &propName) {
 			fitToContent();
 		}
 	}
+
 	_isXtraDataOld = true;
 	setModified(true);
 	resizeSprites(oldRect);
@@ -1517,9 +1599,11 @@ void AssetXtraCastMember::changed(const Common::String &propName) {
 void AssetXtraCastMember::resizeSprites(const Common::Rect &oldRect) {
 	if (_initialRect == oldRect || !g_director->getCurrentMovie())
 		return;
+
 	for (auto &channel : g_director->getCurrentMovie()->getScore()->_channels) {
 		if (channel->_sprite->_cast != this || channel->_sprite->_width != oldRect.width() || channel->_sprite->_height != oldRect.height())
 			continue;
+
 		channel->_sprite->_width = _initialRect.width();
 		channel->_sprite->_height = _initialRect.height();
 		channel->setDirty();
@@ -1575,6 +1659,7 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	} else if (!getChannelProp(channel, "antialias").asInt()) {
 		view.points = 1;
 	}
+
 	view.scaleMode = getChannelProp(channel, "scaleMode").asString();
 	view.originMode = getChannelProp(channel, "originMode").asString();
 	view.originH = getChannelProp(channel, "originH").asFloat();
@@ -1583,6 +1668,7 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	view.viewV = getChannelProp(channel, "viewV").asFloat();
 	view.viewScale = getChannelProp(channel, "viewScale").asFloat() / 100;
 	view.scale = getChannelProp(channel, "scale").asFloat() / 100;
+
 	const bool isAutoSize = view.scaleMode.equalsIgnoreCase("autoSize");
 	if (isAutoSize)
 		view.originMode = "center";
@@ -1594,12 +1680,14 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 	const bool isOwnRotation = _props.contains("obeyScoreRotation") && !_props["obeyScoreRotation"].asInt();
 	view.rotation = isOwnRotation ? getChannelProp(channel, "rotation").asFloat() : rotation / 100.0;
 	view.skew = skew / 100.0;
+
 	if (isAutoSize) {
 		double quad[8];
 		sprite->getQuad(quad);
 		view.fitWidth = hypot(quad[2] - quad[0], quad[3] - quad[1]);
 		view.fitHeight = hypot(quad[4] - quad[2], quad[5] - quad[3]);
 	}
+
 	const int blend = (sprite->_thickness & kTHasBlend) || sprite->_ink == kInkTypeBlend ? sprite->_blendAmount : 0;
 	if (blend)
 		view.alpha = 255 - blend;
@@ -1610,6 +1698,7 @@ ShapeView AssetXtraCastMember::getView(Channel *channel, int width, int height) 
 		memcpy(view.color, g_director->getPalette() + color * 3, 3);
 	else
 		wm->_pixelformat.colorToRGB(color, view.color[0], view.color[1], view.color[2]);
+
 	return view;
 }
 
@@ -1626,26 +1715,32 @@ void AssetXtraCastMember::setSpriteProp(int spriteId, const Common::String &prop
 	for (uint i = 0; i < ARRAYSIZE(spritePoints); i++) {
 		if (!propName.equalsIgnoreCase(spritePoints[i][0]))
 			continue;
+
 		if (value.type != POINT) {
 			g_lingo->lingoError("Point expected: %s", propName.c_str());
 			return;
 		}
+
 		setSpriteProp(spriteId, spritePoints[i][1], Datum(value.asPoint().x));
 		setSpriteProp(spriteId, spritePoints[i][2], Datum(value.asPoint().y));
 		return;
 	}
+
 	if (isMedia(_asset)) {
 		setProp(propName, value);
 		return;
 	}
+
 	if (!findProp(_asset, propName)) {
 		g_lingo->lingoError("Property not found: %s", propName.c_str());
 		return;
 	}
+
 	Datum result;
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
 	if (!channel || !checkValue(propName, value, result))
 		return;
+
 	getState(channel)->props[propName] = result;
 	if (propName.equalsIgnoreCase("originH") || propName.equalsIgnoreCase("originV"))
 		getState(channel)->props["originMode"] = makeSymbol("point");
@@ -1660,13 +1755,16 @@ Datum AssetXtraCastMember::getField(int field) {
 	const char *propName = g_lingo->field2str(field);
 	if ((_asset->props == realMediaProps || _asset->props == videoProps) && field == kTheLoaded)
 		return Datum(0);
+
 	if (_asset->props == realMediaProps && field == kTheFileName) {
 		// The address for the player: files which do not exist have none
 		const Common::String fileName = XtraCastMember::getField(field).asString();
 		if (fileName.contains("://") || fileName.empty())
 			return Datum(fileName);
+
 		return Datum(findPath(fileName).empty() ? Common::String() : "file://" + fileName);
 	}
+
 	return findProp(_asset, propName) ? getProp(propName) : XtraCastMember::getField(field);
 }
 
@@ -1683,16 +1781,19 @@ Symbol AssetXtraCastMember::findMethod(const Common::String &methodName, bool is
 	for (const MethodInfo *method = _asset->methods; method->name; method++) {
 		if ((method->isOfSprite != isOfSprite && !(isOfSprite && isMedia(_asset))) || !methodName.equalsIgnoreCase(method->name))
 			continue;
+
 		sym.name = new Common::String(method->name);
 		sym.type = HBLTIN;
 		const int count = isOfSprite && !method->isOfSprite ? 1 : 0;	// For the sprite
 		sym.nargs = method->minArgs + count;
 		sym.maxArgs = method->maxArgs < 0 ? -1 : method->maxArgs + count;
 		sym.u.bltin = method->func;
+
 		if (!method->isOfSprite)
 			sym.target = this;
 		break;
 	}
+
 	return sym;
 }
 
@@ -1759,19 +1860,24 @@ Datum AssetXtraCastMember::getVertex(bool isCurve, int index) {
 			curves++;
 			continue;
 		}
+
 		if (isCurve && curves == index)
 			curve.u.farr->arr.push_back(it.clone());
+
 		if (!isCurve && ++count == index) {
 			const Datum *location = findVertexPart(it, "vertex");
 			if (location && isPair(*location))
 				return makePoint(location->u.farr->arr[0].asFloat(), location->u.farr->arr[1].asFloat());
 		}
 	}
+
 	if (index == 0)
 		return Datum(isCurve ? curves : count);
 	if (isCurve && index > 0 && index <= curves)
 		return curve;
+
 	g_lingo->lingoError("Value out of range");
+
 	return Datum();
 }
 
@@ -1780,17 +1886,21 @@ void AssetXtraCastMember::setVertex(bool isCurve, int index, const Datum &value)
 		setCurve(index, value);
 		return;
 	}
+
 	int count = 0;
 	for (auto &it : _props["vertexList"].u.farr->arr) {
 		if (isNewCurve(it) || ++count != index)
 			continue;
+
 		Datum *location = findVertexPart(it, "vertex");
 		if (!location || !isPair(value))
 			break;
+
 		*location = makePoint(value.u.farr->arr[0].asFloat(), value.u.farr->arr[1].asFloat());
 		changed("vertexList");
 		return;
 	}
+
 	g_lingo->lingoError("Value out of range");
 }
 
@@ -1808,12 +1918,14 @@ void AssetXtraCastMember::setCurve(int index, const Datum &value) {
 	uint end = start, count = 0;
 	while (end < vertexes.size() && !isNewCurve(vertexes[end]))
 		end++;
+
 	for (uint i = start; i < end; i++) {
 		if (count < value.u.farr->arr.size())
 			vertexes[i] = value.u.farr->arr[count++].clone();
 		else if (i < vertexes.size())
 			vertexes.remove_at(i);	// The original leaves each second one, too
 	}
+
 	for (; count < value.u.farr->arr.size(); count++)
 		vertexes.insert_at(end++, value.u.farr->arr[count].clone());
 	changed("vertexList");
@@ -1825,12 +1937,14 @@ void AssetXtraCastMember::addVertex(int index, const Datum &location, const Datu
 		g_lingo->lingoError("addVertex: Wrong value");
 		return;
 	}
+
 	Datum vertex = makeList(PARRAY);
 	vertex.u.parr->arr.push_back(PCell(makeSymbol("vertex"), makePoint(location.u.farr->arr[0].asFloat(), location.u.farr->arr[1].asFloat())));
 	if (handle1.type != VOID) {
 		vertex.u.parr->arr.push_back(PCell(makeSymbol("handle1"), makePoint(handle1.u.farr->arr[0].asFloat(), handle1.u.farr->arr[1].asFloat())));
 		vertex.u.parr->arr.push_back(PCell(makeSymbol("handle2"), makePoint(handle2.u.farr->arr[0].asFloat(), handle2.u.farr->arr[1].asFloat())));
 	}
+
 	while ((int)vertexes.size() < MIN(index - 1, 0xffff))
 		vertexes.push_back(Datum(0));
 	vertexes.insert_at(MIN<int>(index - 1, vertexes.size()), vertex);
@@ -1843,9 +1957,11 @@ void AssetXtraCastMember::moveVertex(int index, const char *part, double x, doub
 		g_lingo->lingoError("moveVertex: Value out of range");
 		return;
 	}
+
 	Datum *value = findVertexPart(vertexes[index - 1], part);
 	if (!value || !isPair(*value))
 		return;
+
 	*value = makePoint(value->u.farr->arr[0].asFloat() + x, value->u.farr->arr[1].asFloat() + y);
 	changed("vertexList");
 }
@@ -1856,12 +1972,15 @@ void AssetXtraCastMember::deleteVertex(int index) {
 		g_lingo->lingoError("deleteVertex: Value out of range");
 		return;
 	}
+
 	vertexes.remove_at(index - 1);
+
 	// No curve without vertexes
 	if (index <= (int)vertexes.size() && isNewCurve(vertexes[index - 1]) && (index == 1 || isNewCurve(vertexes[index - 2])))
 		vertexes.remove_at(index - 1);
 	else if (index > (int)vertexes.size() && index > 1 && isNewCurve(vertexes[index - 2]))
 		vertexes.remove_at(index - 2);
+
 	changed("vertexList");
 }
 
@@ -1871,8 +1990,10 @@ void AssetXtraCastMember::addNewCurve(int index) {
 		g_lingo->lingoError("newCurve: Value out of range");
 		return;
 	}
+
 	if (index == 1 || (index <= (int)vertexes.size() && isNewCurve(vertexes[index - 1])))
 		return;
+
 	Datum curve = makeList(ARRAY);
 	curve.u.farr->arr.push_back(makeSymbol("newCurve"));
 	vertexes.insert_at(index - 1, curve);

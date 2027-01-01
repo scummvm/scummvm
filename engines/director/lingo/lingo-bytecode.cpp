@@ -650,15 +650,18 @@ void LC::cb_construct(const Common::String &type, int count) {
 	Movie *movie = g_director->getCurrentMovie();
 	const bool style10 = movie->_executionStyle10;
 	movie->_executionStyle10 = false;
+
 	if ((type.equalsIgnoreCase("script") || type.equalsIgnoreCase("xtra") || type.equalsIgnoreCase("timeout")) && count > 0) {
 		g_lingo->push(g_lingo->peek(count - 1));
 		LC::call(g_lingo->_builtinFuncs[type], 1, true);
 		movie->_executionStyle10 = style10;
+
 		const Datum source = g_lingo->pop();
 		g_lingo->_state->stack[g_lingo->_state->stack.size() - count] = source;
 		LC::call("new", count, true);
 		return;
 	}
+
 	LC::call(type, count, true);
 	movie->_executionStyle10 = style10;
 }
@@ -877,6 +880,7 @@ void LC::cb_v4theentitypush() {
 					chunkType = kChunkItem;
 					break;
 				}
+
 				checkChunkSource(stringArg);
 				Datum chunkRef = LC::lastChunk(chunkType, stringArg);
 				switch (field) {
@@ -1465,6 +1469,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 			warning("Function %d argument names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d argument list:", i);
+
 			uint32 namePointer = argOffset - codeStoreOffset;
 			for (int j = 0; j < argCount; j++) {
 				int16 index = READ_BE_INT16(&codeStore[namePointer]);
@@ -1503,6 +1508,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 			warning("Function %d variable names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d variable list:", i);
+
 			uint32 namePointer = varOffset - codeStoreOffset;
 			for (int j = 0; j < varCount; j++) {
 				int16 index = READ_BE_INT16(&codeStore[namePointer]);
@@ -1668,6 +1674,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 							arg = (int16)READ_BE_INT16(&codeStore[pointer]);
 							pointer += 2;
 							break;
+
 						case 'L':
 						case 'F':
 							// read one int32 or float as an argument
@@ -1675,10 +1682,12 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 								offsetList.push_back(_currentAssembly->size());
 								byteOffsets.push_back(_currentAssembly->size());
 							}
+
 							arg = (int32)READ_BE_UINT32(&codeStore[pointer]);
 							codeAsFloat = g_lingo->_lingoV4[opcode]->proto[c] == 'F';
 							pointer += 4;
 							break;
+
 						case 'n':
 							// argument is negative
 							arg *= -1;
@@ -1749,14 +1758,17 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 				} else if (opcode >= 0xc0) { // 5 byte instruction
 					int arg = (int32)READ_BE_UINT32(&codeStore[pointer]);
 					debugC(5, kDebugCompile, "Unimplemented opcode: 0x%02x (%d)", opcode, arg);
+
 					offsetList.push_back(_currentAssembly->size());
 					byteOffsets.push_back(_currentAssembly->size());
 					code1(LC::cb_unk1);
 					codeInt(opcode);
+
 					for (int b = 0; b < 4; b++) {
 						offsetList.push_back(_currentAssembly->size());
 						byteOffsets.push_back(_currentAssembly->size());
 					}
+
 					codeInt(arg);
 					pointer += 4;
 				} else { // 3 byte instruction

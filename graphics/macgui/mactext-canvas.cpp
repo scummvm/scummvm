@@ -130,6 +130,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 				rest += ' ';
 			rest += text[j];
 		}
+
 		while (!rest.empty() && rest[0] == ' ') {
 			text[i - 1] += ' ';
 			rest.deleteChar(0);
@@ -137,6 +138,7 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 
 		text.resize(i);
 		lineContinuations.resize(i);
+
 		if (rest.empty()) {
 			text.push_back(rest);
 			lineContinuations.push_back(false);
@@ -755,6 +757,7 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			uint lastChunk = curTextLine->chunks.size() - 1;
 			while (lastChunk > 0 && curTextLine->chunks[lastChunk].text.empty())
 				lastChunk--;
+
 			const MacFontRun last = curTextLine->chunks[lastChunk];
 			if (_wordWrap && _maxWidth > 0 && !last.text.empty() && last.text.lastChar() == ' ' && _wm->_fontMan->isWindowsFont(last.fontId) &&
 					getLineWidth(curLine, true) > _maxWidth) {
@@ -764,6 +767,7 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 				emptyLine.indent = indentSize;
 				emptyLine.paragraphEnd = true;
 				curTextLine->paragraphEnd = false;
+
 				_text.insert_at(++curLine, emptyLine);
 				curTextLine = &_text[curLine];
 			}
@@ -1261,6 +1265,7 @@ int MacTextCanvas::getAlignOffset(int row) {
 		// On the Mac, the blanks at the end of the line do not count
 		if (!isWindowsLine(row)) {
 			width++;
+
 			Common::Array<MacFontRun> &chunks = _text[row].chunks;
 			bool blank = true;
 			for (int i = chunks.size() - 1; i >= 0 && blank; i--) {
@@ -1271,6 +1276,7 @@ int MacTextCanvas::getAlignOffset(int row) {
 				}
 			}
 		}
+
 		alignOffset = MAX<int>(0, _maxWidth - width);
 	} else if (_textAlignment == kTextAlignCenter) {
 		int width = getLineWidth(row);
@@ -1382,6 +1388,7 @@ Common::U32String MacTextCanvas::getTextChunk(int startRow, int startCol, int en
 				res += '\n';
 			else if (!_text[i].paragraphEnd && !_text[i].wordContinuation)
 				res += ' '; // The line was wrapped here
+
 		// We are at the end row, and it could be not completely requested
 		} else if (i == endRow) {
 			for (uint chunk = 0; chunk < _text[i].chunks.size(); chunk++) {

@@ -376,6 +376,7 @@ MuiDialog::MuiDialog(MuiXtraObject *mui, const Common::Array<Common::Rect> &plac
 		new GUI::StaticTextWidget(this, 0, kMuiGap, width, places[0].top - 2 * kMuiGap, true, name.decode(), Graphics::kTextAlignCenter);
 	for (uint i = 0; i < mui->_items.size(); i++)
 		addItem(i, places[i + 1]);
+
 	_isUpdating = false;
 	setDefaultFocusedWidget();
 	_lastFocus = _focusedWidget;
@@ -403,6 +404,7 @@ void MuiDialog::addItem(uint index, const Common::Rect &r) {
 	case kMuiToggleButton:
 		widget = new GUI::CheckboxWidget(this, r.left, r.top, r.width(), r.height(), true, title, tip, cmd);
 		break;
+
 	case kMuiRadioButton:
 		// Neighbours exclude each other
 		if (!_group) {
@@ -481,15 +483,18 @@ void MuiDialog::update(uint index) {
 		((GUI::CheckboxWidget *)widget)->setLabel(title);
 		((GUI::CheckboxWidget *)widget)->setState(value.asInt() != 0);
 		break;
+
 	case kMuiRadioButton:
 		((GUI::RadiobuttonWidget *)widget)->setLabel(title);
 		if (value.asInt())
 			((GUI::RadiobuttonWidget *)widget)->setState(true);
 		break;
+
 	case kMuiPopupList: {
 		GUI::PopUpWidget *popup = (GUI::PopUpWidget *)widget;
 		const Datum list = getAttribute(item, "valueList");
 		popup->clearEntries();
+
 		if (list.type == ARRAY && !list.u.farr->arr.empty()) {
 			int selected = 0;
 			for (uint i = 0; i < list.u.farr->arr.size(); i++) {
@@ -498,35 +503,44 @@ void MuiDialog::update(uint index) {
 				if (text == value.asString())
 					selected = i;
 			}
+
 			popup->setSelected(selected);
 		}
 		break;
 	}
+
 	case kMuiEditText:
 		((GUI::EditTextWidget *)widget)->setEditString(getListString(item, "value").decode());
 		break;
+
 	case kMuiLabel:
 		setLabel(index);
 		break;
+
 	case kMuiBitmap:
 		setBitmap(index);
 		break;
+
 	case kMuiIntegerSliderH:
 		((GUI::SliderWidget *)widget)->setValue(value.asInt());
 		break;
+
 	case kMuiFloatSliderH: {
 		const double low = getLimit(item, "min", 0.0), high = getLimit(item, "max", 1.0);
 		((GUI::SliderWidget *)widget)->setValue(high > low ? (int)((value.asFloat() - low) / (high - low) * kMuiFloatSteps + 0.5) : 0);
 		break;
 	}
+
 	case kMuiDefaultPushButton:
 	case kMuiCancelPushButton:
 	case kMuiPushButton:
 		((GUI::ButtonWidget *)widget)->setLabel(title);
 		break;
+
 	default:
 		break;
 	}
+
 	widget->markAsDirty();
 	_isUpdating = wasUpdating;
 }
@@ -538,10 +552,12 @@ void MuiDialog::setBitmap(uint index) {
 	const Datum icon = getAttribute(_mui->_items[index], "bitmapIcon");
 	if (icon.type != VOID)
 		warning("STUB: MuiDialog::setBitmap(): the icon #%s is not drawn", icon.asString().c_str());
+
 	CastMember *member = getItemMember(_mui->_items[index]);
 	Graphics::Surface *picture = member && widget->getWidth() > 0 && widget->getHeight() > 0 ? member->getRGBImage() : nullptr;
 	if (!picture)
 		return;
+
 	Graphics::Surface *scaled = picture->scale(widget->getWidth(), widget->getHeight(), true);
 	widget->setGfx(scaled);
 	scaled->free();
@@ -560,6 +576,7 @@ void MuiDialog::setLabel(uint index) {
 		else
 			lines.push_back(line.decode());
 	}
+
 	for (uint i = 0; i < widgets.size(); i++) {
 		Common::U32String text = i < lines.size() ? lines[i] : Common::U32String();
 		for (uint n = widgets.size(); i + 1 == widgets.size() && n < lines.size(); n++)
@@ -579,6 +596,7 @@ void MuiDialog::sync(uint index) {
 	case kMuiToggleButton:
 		value = ((GUI::CheckboxWidget *)widget)->getState() ? 1 : 0;
 		break;
+
 	case kMuiRadioButton:
 		for (int i = index - 1; i >= 0 && getItemType(_mui->_items[i]) == kMuiRadioButton; i--)
 			setListProp(_mui->_items[i], "value", 0);
@@ -586,6 +604,7 @@ void MuiDialog::sync(uint index) {
 			setListProp(_mui->_items[i], "value", 0);
 		value = 1;
 		break;
+
 	case kMuiPopupList: {
 		const Datum list = getAttribute(item, "valueList");
 		const int selected = ((GUI::PopUpWidget *)widget)->getSelected();
@@ -593,20 +612,25 @@ void MuiDialog::sync(uint index) {
 			setListProp(item, "value", list.u.farr->arr[selected]);
 		return;
 	}
+
 	case kMuiEditText:
 		value = ((GUI::EditTextWidget *)widget)->getEditString().encode();
 		break;
+
 	case kMuiIntegerSliderH:
 		value = ((GUI::SliderWidget *)widget)->getValue();
 		break;
+
 	case kMuiFloatSliderH: {
 		const double low = getLimit(item, "min", 0.0), high = getLimit(item, "max", 1.0);
 		value = low + (high - low) * ((GUI::SliderWidget *)widget)->getValue() / kMuiFloatSteps;
 		break;
 	}
+
 	default:
 		return;
 	}
+
 	if (getListProp(item, "value").type == STRING)
 		value = value.asString();
 	setListProp(item, "value", value);
@@ -643,6 +667,7 @@ void MuiDialog::handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 dat
 		if (getListProp(_mui->_items[index], "value").asInt())
 			return;
 	}
+
 	sync(index);
 	_mui->notify(type == kMuiDefaultPushButton || type == kMuiCancelPushButton || type == kMuiPushButton ? "itemClicked" : "itemChanged", index);
 }
@@ -655,10 +680,12 @@ void MuiDialog::handleKeyDown(Common::KeyState state) {
 				break;
 			}
 		}
+
 		if (_mui->_dialog)
 			close();
 		return;
 	}
+
 	GUI::Dialog::handleKeyDown(state);
 }
 
@@ -666,6 +693,7 @@ void MuiDialog::handleTickle() {
 	GUI::Dialog::handleTickle();
 	if (_focusedWidget == _lastFocus)
 		return;
+
 	GUI::Widget *const widgets[] = { _lastFocus, _focusedWidget };
 	_lastFocus = _focusedWidget;
 	for (uint n = 0; n < ARRAYSIZE(widgets); n++)
@@ -678,11 +706,13 @@ void MuiDialog::handleTickle() {
 void MuiXtraObject::notify(const char *event, int index) {
 	if (_callback.empty() || g_lingo->getHandler(_callback).type == VOIDSYM)
 		return;
+
 	g_lingo->push(newSymbol(event));
 	if (index >= 0) {
 		g_lingo->push(index + 1);
 		g_lingo->push(_items[index].clone());
 	}
+
 	g_lingo->executeHandler(_callback, index >= 0 ? 3 : 1);
 }
 
@@ -698,38 +728,49 @@ static Common::Rect getItemSize(const Datum &item) {
 	const int line = getLineHeight();
 	const int titleWidth = getTextWidth(getListString(item, "title"));
 	const Common::String value = getListString(item, "value");
+
 	switch (getItemType(item)) {
 	case kMuiDividerV:
 		return Common::Rect(4, line);
+
 	case kMuiDividerH:
 		return Common::Rect(line, 4);
+
 	case kMuiBitmap: {
 		CastMember *member = getItemMember(item);
 		return member ? Common::Rect(member->_initialRect.width(), member->_initialRect.height()) : Common::Rect(32, 32);
 	}
+
 	case kMuiCheckBox:
 	case kMuiRadioButton:
 	case kMuiToggleButton:
 		return Common::Rect(titleWidth + 28, line + 4);
+
 	case kMuiPopupList: {
 		int width = 0;
 		const Datum list = getAttribute(item, "valueList");
 		if (list.type == ARRAY)
 			for (auto &it : list.u.farr->arr)
 				width = MAX(width, getTextWidth(it.asString()));
+
 		return Common::Rect(width + 32, line + 6);
 	}
+
 	case kMuiEditText:
 		return Common::Rect(MAX(getTextWidth(value) + 16, 120), line + 6);
+
 	case kMuiLabel:
 		return Common::Rect(getTextWidth(value), line * MAX<uint>(getLines(value).size(), 1));
+
 	case kMuiIntegerSliderH:
 	case kMuiFloatSliderH:
 		return Common::Rect(120, line + 2);
+
 	case kMuiDefaultPushButton:
 	case kMuiCancelPushButton:
 	case kMuiPushButton:
 		return Common::Rect(MAX(titleWidth + 20, 75), line + 6);
+
 	default:
 		return Common::Rect();
 	}
@@ -742,10 +783,12 @@ static Common::Rect layoutGroup(const Common::Array<Datum> &items, uint &index, 
 		const uint i = index++;
 		const MuiItemType type = getItemType(items[i]);
 		Common::Rect r;
+
 		if (type == kMuiWindowEnd || type == kMuiGroupHEnd || type == kMuiGroupVEnd)
 			break;
 		if (type == kMuiNone)
 			continue;
+
 		if (type == kMuiWindowBegin || type == kMuiGroupHBegin || type == kMuiGroupVBegin) {
 			const uint first = index;
 			r = layoutGroup(items, index, x, y, type == kMuiGroupHBegin, 0, places);
@@ -759,6 +802,7 @@ static Common::Rect layoutGroup(const Common::Array<Datum> &items, uint &index, 
 			if (width)
 				r.setWidth(width);
 		}
+
 		places[i + 1] = r;
 		bounds.right = MAX(bounds.right, r.right);
 		bounds.bottom = MAX(bounds.bottom, r.bottom);
@@ -767,6 +811,7 @@ static Common::Rect layoutGroup(const Common::Array<Datum> &items, uint &index, 
 		else
 			y = r.bottom + kMuiGap;
 	}
+
 	return bounds;
 }
 
@@ -776,6 +821,7 @@ void MuiXtraObject::run() {
 	const int top = getListString(_window, "name").empty() ? 0 : (int)(g_gui.getFontHeight() / g_gui.getScaleFactor()) + 2 * kMuiGap;
 	const Common::String mode = getListString(_window, "mode");
 	Common::Rect bounds;
+
 	if (mode.equalsIgnoreCase("pixel") || mode.equalsIgnoreCase("dialogUnit")) {
 		// A dialog unit is a part of the size of the font
 		const bool isPixel = mode.equalsIgnoreCase("pixel");
@@ -784,12 +830,14 @@ void MuiXtraObject::run() {
 			int values[4];
 			for (uint n = 0; n < 4; n++)
 				values[n] = getListProp(_items[i], names[n]).asInt() * (isPixel ? 8 : n % 2 ? 13 : 12) / 8;
+
 			Common::Rect r = getItemSize(_items[i]);
 			r = Common::Rect(values[2] > 0 ? values[2] : r.width(), values[3] > 0 ? values[3] : r.height());
 			r.moveTo(values[0], values[1] + top);
 			places[i + 1] = r;
 			bounds.extend(r);
 		}
+
 		bounds.right = MAX<int>(bounds.right, getListProp(_window, "width").asInt());
 		bounds.bottom = MAX<int>(bounds.bottom, getListProp(_window, "height").asInt() + top);
 	} else {
@@ -798,6 +846,7 @@ void MuiXtraObject::run() {
 		bounds.right += kMuiMargin;
 		bounds.bottom += kMuiMargin;
 	}
+
 	places[0] = Common::Rect(0, top, bounds.right, bounds.bottom);
 
 	const Datum modal = getListProp(_window, "modal");
@@ -818,11 +867,13 @@ void MuiXtraObject::initialize(const Datum &list) {
 	const Datum window = getListProp(list, "windowPropList");
 	const Datum items = getListProp(list, "windowItemList");
 	_isReady = window.type == PARRAY && items.type == ARRAY;
+
 	if (_isReady) {
 		_window = window.clone();
 		_callback = getListString(window, "callback");
 		_items = items.clone().u.farr->arr;
 	}
+
 	_nextLists = Datum();
 }
 
@@ -868,11 +919,13 @@ void MuiXtra::m_Initialize(int nargs) {
 	Datum list;
 	if (!popList(list))
 		return;
+
 	// The open window still needs its items
 	if (me->_dialog)
 		me->_nextLists = list.clone();
 	else
 		me->initialize(list);
+
 	g_lingo->push(Datum());
 }
 
@@ -882,6 +935,7 @@ void MuiXtra::m_Run(int nargs) {
 		failCall(kMuiFailed);
 		return;
 	}
+
 	const Datum self = g_lingo->_state->me;	// The movie can forget it in its handler
 	me->_stopCode = 0;
 	if (g_director->getGameGID() != GID_TEST)
@@ -896,10 +950,12 @@ void MuiXtra::m_Stop(int nargs) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	if (!me->_isReady) {
 		failCall(kMuiWrongState);
 		return;
 	}
+
 	me->_stopCode = code.asInt();
 	if (me->_dialog)
 		me->_dialog->close();
@@ -913,10 +969,12 @@ void MuiXtra::m_WindowOperation(int nargs) {
 		g_lingo->lingoError("Symbol expected");
 		return;
 	}
+
 	if (!me->_isReady) {
 		failCall(kMuiWrongState);
 		return;
 	}
+
 	const Common::String name = *operation.u.s;
 	if (name.equalsIgnoreCase("tipsOn") || name.equalsIgnoreCase("tipsOff")) {
 		setListProp(me->_window, "toolTips", name.equalsIgnoreCase("tipsOn") ? 1 : 0);
@@ -926,6 +984,7 @@ void MuiXtra::m_WindowOperation(int nargs) {
 		failCall(kMuiWrongState, "Value out of range");
 		return;
 	}
+
 	g_lingo->push(Datum());
 }
 
@@ -935,12 +994,14 @@ void MuiXtra::m_ItemUpdate(int nargs) {
 	if (!popList(list)) {
 		return;
 	}
+
 	const Datum number = g_lingo->pop();
 	const int index = number.asInt() - 1;
 	if (list.type != PARRAY || index < 0 || index >= (int)me->_items.size() || getItemType(list) != getItemType(me->_items[index])) {
 		failCall(kMuiFailed);
 		return;
 	}
+
 	me->_items[index] = list.clone();
 	if (me->_dialog)
 		me->_dialog->update(index);
@@ -1006,6 +1067,7 @@ void MuiXtra::m_Alert(int nargs) {
 	} else {
 		buttons.push_back(Common::U32String("OK"));
 	}
+
 	if (type.hasSuffixIgnoreCase("Cancel"))
 		buttons.push_back(Common::U32String("Cancel"));
 
@@ -1016,6 +1078,7 @@ void MuiXtra::m_Alert(int nargs) {
 	if (g_director->getGameGID() != GID_TEST) {
 		Common::U32StringArray others(buttons);
 		others.remove_at(0);
+
 		Movie *movie = g_director->getCurrentMovie();
 		movie->_inGuiMessageBox = true;
 		g_director->_wm->clearHandlingWidgets();
@@ -1023,6 +1086,7 @@ void MuiXtra::m_Alert(int nargs) {
 		clicked = dialog.runModal() - GUI::kMessageAlt + 1;
 		movie->_inGuiMessageBox = false;
 	}
+
 	g_lingo->push(clicked < buttons.size() ? (int)clicked + 1 : 1);
 }
 
@@ -1051,11 +1115,13 @@ void MuiXtra::m_GetUrl(int nargs) {
 			}
 		}
 	};
+
 	if (g_director->getGameGID() != GID_TEST) {
 		UrlDialog dialog(url);
 		if (dialog.runModal() == 1)
 			url = dialog._edit->getEditString().encode();
 	}
+
 	g_lingo->push(url);
 }
 
@@ -1140,11 +1206,13 @@ void MuiXtra::m_MoaErrorToString(int nargs) {
 		{ 2031, "Value types don't match" },
 		{ 3011, "Tool Xtra error: Tool disabled" },
 	};
+
 	const Datum d = g_lingo->pop();
 	if (d.type != INT && d.type != FLOAT) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	const int code = d.asInt() - (-2147221504);
 	for (uint i = 0; i < ARRAYSIZE(messages); i++) {
 		if (messages[i].code == code) {
@@ -1152,6 +1220,7 @@ void MuiXtra::m_MoaErrorToString(int nargs) {
 			return;
 		}
 	}
+
 	g_lingo->push(Common::String(d.asInt() ? "Unknown or System specific error" : ""));
 }
 

@@ -70,7 +70,9 @@ W3DPose W3DPose::fromMatrix(const Math::Matrix4 &matrix) {
 		for (int row = 0; row < 3; row++)
 			rotation(row, col) = scale > 0 ? matrix(row, col) / scale : row == col;
 	}
+
 	pose.rotation.fromMatrix(rotation);
+
 	return pose;
 }
 
@@ -145,9 +147,11 @@ const W3DMotion *W3DMotion::findMotion(const W3DSkeleton *skeleton, int bone, in
 		} else if (!skeleton->isBelow(start, below)) {
 			continue;	// Director also ignores it if both are the same bone
 		}
+
 		if (const W3DMotion *motion = it.motion->findMotion(skeleton, bone, start))
 			result = motion;
 	}
+
 	return result;
 }
 
@@ -160,6 +164,7 @@ const W3DTrack *W3DMotion::findTrack(const W3DSkeleton *skeleton, uint bone) con
 	for (auto &track : motion->tracks)
 		if (track.name.equalsIgnoreCase(skeleton->bones[bone].name))
 			return &track;
+
 	return nullptr;
 }
 
@@ -193,10 +198,12 @@ Common::Array<Math::Matrix4> W3DSkeleton::getTransforms(const Common::Array<Math
 			result.push_back(own[i]);
 			continue;
 		}
+
 		Math::Matrix4 end;
 		end.setPosition(Math::Vector3d(bones[parent].length, 0, 0));
 		result.push_back(result[parent] * end * own[i]);
 	}
+
 	return result;
 }
 
@@ -263,6 +270,7 @@ void W3DMotionPlayer::deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &
 			oldNormal = normal;
 			position = normal = Math::Vector3d();
 		}
+
 		Math::Vector3d newPosition(oldPosition), newNormal(oldNormal);
 		transforms[weight.bone].transform(&newPosition, true);
 		transforms[weight.bone].transform(&newNormal, false);
@@ -290,6 +298,7 @@ W3DMesh &W3DMotionPlayer::getPosedMesh(uint index, const W3DMesh &mesh) {
 		posed->normals = mesh.normals;
 		deform(*posed, mesh.weights);
 	}
+
 	return *posed;
 }
 
@@ -307,8 +316,10 @@ W3DPose W3DMotionPlayer::getContinuation(const W3DPose &offset, const W3DPose &f
 			for (int i = 0; i < 3; i++)
 				if (!(rotationAxes & (1 << i)))
 					angles[i] = 0;
+
 			change = Math::Quaternion::fromEuler(angles[2], angles[1], angles[0], Math::EO_ZYX);
 		}
+
 		result.rotation = offset.rotation * change;
 		result.rotation.normalize();
 	}
@@ -351,6 +362,7 @@ void W3DMotionPlayer::changeMotion(const W3DPlayedMotion *previous) {
 		_blendPosition = 0;
 		_blendLength = current.loop ? blendTime : MIN(blendTime, current.end - current.start);
 	}
+
 	_offset = getContinuation(W3DPose(), _pose, current.getPose(skeleton.get()));
 }
 
@@ -367,6 +379,7 @@ void W3DMotionPlayer::add(const W3DPlayedMotion &motion, bool atFront, Math::Mat
 		if (playList.size() == 1)
 			changeMotion(nullptr);
 	}
+
 	applyPose(transform);
 }
 
@@ -391,6 +404,7 @@ void W3DMotionPlayer::advance(W3DPlayedMotion &motion, W3DPose &offset, float se
 	const float duration = motion.end - motion.start;
 	if (!motion.loop || (motion.time >= motion.start - kTimeThreshold && motion.time <= motion.end + kTimeThreshold))
 		return;
+
 	if (duration <= kTimeThreshold) {
 		motion.time = motion.start;
 		return;
@@ -417,6 +431,7 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 	float weight = 1;
 	if (_isBlending) {
 		weight = blendFactor;
+
 		if (autoBlend)
 			weight = _blendLength > 0 ? _blendPosition / _blendLength : 1;
 		if (weight < 1)
@@ -434,9 +449,11 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 
 	if (pose == _pose)
 		return;
+
 	Math::Matrix4 movement = _pose.toMatrix();
 	if (!movement.inverse())	// It had no size
 		return;
+
 	movement = movement * pose.toMatrix();
 	if (rootLock)
 		movement.setPosition(Math::Vector3d());
@@ -454,10 +471,12 @@ void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
 	W3DPlayedMotion &current = playList[0];
 	const float rate = playRate * current.scale;
 	advance(current, _offset, seconds * rate);
+
 	if (playing && !current.isStarted) {
 		current.isStarted = true;
 		events.push_back({ current.name, true, current.time });
 	}
+
 	if (_isBlending) {
 		advance(_previous, _previousOffset, seconds * playRate * _previous.scale);
 		_blendPosition += seconds;
@@ -476,6 +495,7 @@ void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
 			current.time = MAX(current.time, current.start);
 		}
 	}
+
 	_syncPosition = current.sync && duration > 0 ? (current.time - current.start) / duration : 0;
 
 	applyPose(transform);
@@ -489,6 +509,7 @@ W3DMotionPlayer W3DMotionPlayer::clone() const {
 	result.events.clear();
 	result.playList.clear();
 	result.posedMeshes.clear();
+
 	// Director adds them the other way around, and without their times
 	for (int i = (int)playList.size() - 1; i >= 0; i--) {
 		W3DPlayedMotion motion;
@@ -499,10 +520,12 @@ W3DMotionPlayer W3DMotionPlayer::clone() const {
 		motion.scale = playList[i].scale;
 		result.playList.push_back(motion);
 	}
+
 	result._pose = result._offset = W3DPose();
 	result._syncPosition = 0;
 	result.setSkeleton(skeleton);
 	result.start();
+
 	return result;
 }
 

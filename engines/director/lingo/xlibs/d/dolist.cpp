@@ -85,6 +85,7 @@ void DoListXCMD::m_doList(int nargs) {
 		warning("STUB: DoListXCMD::m_doList: The dialog '%s' of a resource file", args[0].c_str());
 		return;
 	}
+
 	if (args.size() != 4 && args.size() != 6) {
 		warning("DoListXCMD::m_doList: Unsupported number of arguments: %d", args.size());
 		return;
@@ -97,6 +98,7 @@ void DoListXCMD::m_doList(int nargs) {
 		else
 			items.back() += args[2][i];
 	}
+
 	const ListMode mode = args[3].equalsIgnoreCase("DIS") ? kListDisjoint : args[3].equalsIgnoreCase("CON") ? kListContiguous : kListSingle;
 	const Common::Point pos = args.size() == 6 ? Common::Point(atoi(args[4].c_str()), atoi(args[5].c_str())) : Common::Point(100, 100);
 

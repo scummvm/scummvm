@@ -85,6 +85,7 @@ void ResXXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(xlibBuiltins);
 }
@@ -107,11 +108,13 @@ static Common::Array<Common::Point> getModes() {
 		Common::Point(g_director->_wm->getWidth(), g_director->_wm->getHeight()),
 		Common::Point(640, 480), Common::Point(800, 600), Common::Point(1024, 768)
 	};
+
 	Common::Array<Common::Point> modes;
 	for (uint i = 0; i < ARRAYSIZE(sizes); i++) {
 		if (!i || sizes[i] != sizes[0])
 			modes.push_back(sizes[i]);
 	}
+
 	return modes;
 }
 
@@ -140,6 +143,7 @@ void ResXXtra::m_resx_setDisplayMode(int nargs) {
 		for (auto &it : getModes())
 			result |= it == size;
 	}
+
 	g_lingo->push(result);
 }
 

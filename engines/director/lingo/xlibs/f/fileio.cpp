@@ -210,6 +210,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 		if (path.empty()) {
 			return kErrorFileNotFound;
 		}
+
 		path = lastPathComponent(path, '/');
 	} else if (!path.hasSuffixIgnoreCase(".txt")) {
 		path += ".txt";

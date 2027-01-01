@@ -103,8 +103,10 @@ Contour makeLines(Graphics::GlyphContour source, uint lines) {
 		else
 			i++;
 	}
+
 	if (result.size() < 3)
 		result.clear();
+
 	return result;
 }
 
@@ -123,6 +125,7 @@ bool isInside(const Math::Vector2d &point, const Contour &contour) {
 				point.getX() < (b.getX() - a.getX()) * (point.getY() - a.getY()) / (b.getY() - a.getY()) + a.getX())
 			result = !result;
 	}
+
 	return result;
 }
 
@@ -147,6 +150,7 @@ public:
 			for (uint j = 0; j < _contours.size(); j++)
 				if (getDepth(j) == depth + 1 && isInside(_contours[j][0].position, _contours[i]))
 					holes.push_back(j);
+
 			// From the right, so that the next one is always visible
 			Common::sort(holes.begin(), holes.end(), [this](uint a, uint b) {
 				return _points[getRightmost(a)].getX() > _points[getRightmost(b)].getX();
@@ -159,6 +163,7 @@ public:
 				addHole(polygon, hole);
 			clip(polygon);
 		}
+
 		return _faces;
 	}
 
@@ -189,6 +194,7 @@ private:
 					return false;
 			}
 		}
+
 		return true;
 	}
 
@@ -213,6 +219,7 @@ private:
 				bestDistance = distance;
 			}
 		}
+
 		if (best < 0)
 			return;
 
@@ -228,11 +235,13 @@ private:
 		const Math::Vector2d &a = _points[polygon[(i + size - 1) % size]], &b = _points[polygon[i]], &c = _points[polygon[(i + 1) % size]];
 		if (cross(a, b, c) <= 0)
 			return false;
+
 		for (uint index : polygon) {
 			const Math::Vector2d &p = _points[index];
 			if (p != a && p != b && p != c && cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0)
 				return false;
 		}
+
 		return true;
 	}
 
@@ -243,6 +252,7 @@ private:
 			i %= size;
 			const uint32 a = polygon[(i + size - 1) % size], b = polygon[i], c = polygon[(i + 1) % size];
 			const bool isFlat = fabsf(cross(_points[a], _points[b], _points[c])) < 1e-4f;
+
 			// Damaged outlines may have no ear
 			if (isFlat || isEar(polygon, i) || tries > size) {
 				if (!isFlat && cross(_points[a], _points[b], _points[c]) > 0)
@@ -274,6 +284,7 @@ struct GlyphBuilder {
 			const float size = high.getValue(i) - low.getValue(i);
 			coords.setValue(i, CLIP(size > 0 ? (point.getValue(i) - low.getValue(i)) / size : 0, 0.0f, 1.0f) * 0.998f + 0.001f);
 		}
+
 		mesh.texCoords[0].push_back(coords);
 		return mesh.positions.size() - 1;
 	}
@@ -283,6 +294,7 @@ struct GlyphBuilder {
 		for (auto &contour : contours)
 			for (auto &point : contour)
 				add(point.position, z, Math::Vector3d(0, 0, isBack ? -1 : 1));
+
 		for (W3DFace face : faces) {
 			if (isBack)
 				SWAP(face.vertices[1], face.vertices[2]);
@@ -301,15 +313,18 @@ struct GlyphBuilder {
 			const Math::Vector2d before = getEdge(i + count - 1), after = getEdge(i);
 			const OutlinePoint &point = contour[i % count];
 			const Math::Vector2d both = before + after;
+
 			// The lines keep their distance, but there is no end to sharp corners
 			const Math::Vector2d offset = both / MAX(1 + before.dotProduct(after), 0.1f);
 			Math::Vector2d normal = edge;
 			if (point.isSmooth && both.getMagnitude() > 0)
 				normal = both / both.getMagnitude();
+
 			auto tilt = [&](float amount) {
 				const float side = sqrtf(1 - amount * amount);
 				return Math::Vector3d(normal.getX() * side, normal.getY() * side, amount);
 			};
+
 			add(point.position + offset * frontOffset, frontZ, tilt(frontNormal));
 			add(point.position + offset * backOffset, backZ, tilt(backNormal));
 		};
@@ -334,6 +349,7 @@ void W3DModelResource::buildGlyphs() {
 			if (!contour.empty())
 				contours.push_back(contour);
 		}
+
 		if (contours.empty())
 			continue;	// A space
 
@@ -350,6 +366,7 @@ void W3DModelResource::buildGlyphs() {
 		builder.mesh.texCoords.resize(1);
 		builder.position = glyph.position;
 		builder.low = builder.high = contours[0][0].position;
+
 		for (auto &contour : contours) {
 			for (auto &point : contour) {
 				for (int i = 0; i < 2; i++) {

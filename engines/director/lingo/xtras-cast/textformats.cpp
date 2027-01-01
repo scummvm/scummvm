@@ -145,6 +145,7 @@ static Common::Array<Block> getBlocks(const Document &document) {
 			paragraph++;
 		while (link < document.links.size() && document.links[link].end <= i)
 			link++;
+
 		const Block block = { i, MIN<uint>(i + 1, document.text.size()), &document.styles[style], &document.paragraphs[paragraph],
 			link < document.links.size() && document.links[link].start <= i ? &document.links[link] : nullptr };
 		if (blocks.empty() || blocks.back().style != block.style || blocks.back().link != block.link || !blocks.back().paragraph->isSame(*block.paragraph))
@@ -152,6 +153,7 @@ static Common::Array<Block> getBlocks(const Document &document) {
 		else
 			blocks.back().end = block.end;
 	}
+
 	return blocks;
 }
 
@@ -161,9 +163,11 @@ static bool isKnownFont(const Common::String &name) {
 		"Arial", "Arial Black", "Arial Narrow", "Comic Sans MS", "Courier", "Courier New", "Georgia", "Impact", "Lucida Console", "MS Sans Serif",
 		"MS Serif", "Palatino Linotype", "Symbol", "System", "Tahoma", "Terminal", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings"
 	};
+
 	for (const char *known : names)
 		if (name.equalsIgnoreCase(known))
 			return true;
+
 	return name.contains('*') || g_director->_wm->_fontMan->hasEmbeddedFont(name);
 }
 
@@ -308,9 +312,11 @@ bool HTMLReader::parseColor(const Common::String &value, uint32 &color) {
 			return true;
 		}
 	}
+
 	const char *digits = value.c_str() + (value.hasPrefix("#") ? 1 : 0);
 	char *end = nullptr;
 	color = strtoul(digits, &end, 16) & 0xffffff;
+
 	return end != digits && !*end;
 }
 
@@ -326,20 +332,25 @@ void HTMLReader::read() {
 			readTag();
 			continue;
 		}
+
 		if (c == '&') {
 			readCharacter();
 			continue;
 		}
+
 		_position++;
+
 		if (_isPreformatted) {
 			if (c == '\n' && _position > 1 && _html[_position - 2] == '\r')
 				continue;
+
 			_lastChar = '!';	// Keeps all spaces
 			addChar(c == '\r' || c == '\n' ? _lineBreak : MAX<uint32>(c, ' '));
 		} else if (_tables.empty() || _isInRow) {
 			addChar(MAX<uint32>(c, ' '));
 		}
 	}
+
 	endLink();
 
 	if (_document.styles.empty())
@@ -372,6 +383,7 @@ void HTMLReader::readCharacter() {
 			c = 0;
 		c = MAX<uint32>(c, ' ');
 	}
+
 	for (auto &it : characterNames)
 		if (name.equals(it.name))
 			c = it.character;
@@ -382,22 +394,26 @@ void HTMLReader::readCharacter() {
 		addChar(c);
 		return;
 	}
+
 	for (uint i = start; i < _position; i++)
 		addChar(_html[i]);
 }
 
 void HTMLReader::readTag() {
 	_position++;
+
 	if (peek() == '!') {
 		const bool isComment = _html.substr(_position, 3) == Common::U32String("!--");
 		const size_t end = _html.find(isComment ? Common::U32String("-->") : Common::U32String(">"), _position);
 		_position = end == Common::U32String::npos ? _html.size() : end + (isComment ? 3 : 1);
 		return;
 	}
+
 	if (peek() != '/' && !(peek() < 128 && Common::isAlpha(peek()))) {
 		addChar('<');
 		return;
 	}
+
 	const bool isEnd = peek() == '/';
 	if (isEnd)
 		_position++;
@@ -415,16 +431,19 @@ void HTMLReader::readTag() {
 			_position++;
 			continue;
 		}
+
 		Common::String name;
 		Common::U32String value;
 		while (_position < _html.size() && peek() > ' ' && peek() != '=' && peek() != '>')
 			name += (char)_html[_position++];
 		while (_position < _html.size() && peek() <= ' ')
 			_position++;
+
 		if (peek() == '=') {
 			_position++;
 			while (_position < _html.size() && peek() <= ' ')
 				_position++;
+
 			const uint32 quote = peek() == '"' || peek() == '\'' ? peek() : 0;
 			if (quote)
 				_position++;
@@ -433,8 +452,10 @@ void HTMLReader::readTag() {
 			if (quote && _position < _html.size())
 				_position++;
 		}
+
 		attributes[name] = value.encode(Common::kUtf8);
 	}
+
 	if (peek() == '>')
 		_position++;
 	doTag(tag, isEnd, attributes);
@@ -477,6 +498,7 @@ void HTMLReader::doTableTag(const Common::String &tag, bool isEnd) {
 			endTableRow();
 			_tables.pop_back();
 			_isInRow = !_tables.empty();
+
 			if (_tables.empty()) {
 				_lineBreak = '\r';
 				applyFormat();
@@ -525,10 +547,12 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 		if (!isEnd) {
 			pushStyle();
 			_fontLevel++;
+
 			uint32 color;
 			if (parseColor(attributes.getValOrDefault("color"), color))
 				for (int i = 0; i < 3; i++)
 					_style.color[i] = (color >> (16 - i * 8) & 0xff) * 0x101;
+
 			Common::StringTokenizer faces(attributes.getValOrDefault("face"), ",");
 			while (!faces.empty()) {
 				Common::String face = faces.nextToken();
@@ -538,6 +562,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 					break;
 				}
 			}
+
 			if (attributes.contains("size"))
 				setSizeLevel(parseSizeLevel(attributes.getVal("size")));
 		} else if (_fontLevel) {
@@ -559,14 +584,17 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 	} else if (tag == "pre" || tag == "listing") {
 		if (isEnd && !_isPreformatted)
 			return true;
+
 		breakLine(true, false);
 		_isPreformatted = !isEnd;
+
 		if (isEnd) {
 			popStyle();
 		} else {
 			pushStyle();
 			setWholeStyle("Courier New", 10, 0);
 		}
+
 		isNewBlock = true;
 	} else if (tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
 		if (isEnd) {
@@ -596,6 +624,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 				_format.leftIndent = kListIndent;	// It stays after the end
 			}
 		}
+
 		if (!isInTable)
 			applyFormat();
 	} else if (tag == "center") {
@@ -606,6 +635,7 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 				pushAlignment();
 				_format.alignment = kAlignCenter;
 			}
+
 			applyFormat();
 		} else if (isEnd) {
 			breakLine(false, false);
@@ -626,8 +656,10 @@ bool HTMLReader::doStyleTag(const Common::String &tag, bool isEnd, const Attribu
 		setAlignment(attributes);
 		applyFormat();
 	}
+
 	if (isNewBlock || _isBlockEmpty || !_style.isSame(_blockStyle))
 		beginBlock();
+
 	return true;
 }
 
@@ -672,13 +704,16 @@ void HTMLReader::doTag(const Common::String &tag, bool isEnd, const Attributes &
 			popAlignment();
 			_paragraphLevel--;
 		}
+
 		if (isEnd) {
 			if (isInTable)
 				return;
+
 			// Text gets two line breaks, and the second one the next format
 			const bool hasLine = !_document.text.empty() && _document.text.lastChar() != '\r';
 			beginBlock();
 			breakLine(false, false);
+
 			if (hasLine) {
 				applyFormat();
 				addChar('\r');
@@ -691,11 +726,13 @@ void HTMLReader::doTag(const Common::String &tag, bool isEnd, const Attributes &
 			setAlignment(attributes);
 			beginBlock();
 		}
+
 		if (!isInTable)
 			applyFormat();
 	} else if (tag == "ul" || tag == "ol" || tag == "dir" || tag == "menu") {
 		if (isEnd && !_listLevel)
 			return;
+
 		if (isEnd) {
 			_listLevel--;
 			popIndent();
@@ -705,25 +742,30 @@ void HTMLReader::doTag(const Common::String &tag, bool isEnd, const Attributes &
 		} else {
 			if (!_listLevel && !isInTable)
 				breakLine(false, true);
+
 			_listLevel++;
 			pushIndent();
 			_format.leftIndent += MAX(_listLevel - 1, 1) * kListIndent;
 			if (!isInTable)
 				applyFormat();
 		}
+
 		beginBlock();
 	} else if (tag == "li") {
 		if (isEnd || !_listLevel)
 			return;
+
 		beginBlock();
 		if (isInTable)
 			breakLine(false, false);
+
 		setItemIndent(MAX(_listLevel - 1, 1));
 		if (!isInTable)
 			applyFormat();
 	} else if (tag == "dl") {
 		if (isEnd && !_definitionLevel)
 			return;
+
 		if (isEnd) {
 			_definitionLevel--;
 			popIndent();
@@ -737,6 +779,7 @@ void HTMLReader::doTag(const Common::String &tag, bool isEnd, const Attributes &
 			if (!isInTable)
 				applyFormat();
 		}
+
 		beginBlock();
 	} else if (tag == "hr" && !isEnd) {
 		// shortcut: Director draws a line there
@@ -852,6 +895,7 @@ void RTFReader::read() {
 		} else if (c == '}') {
 			if (_states.empty())
 				continue;
+
 			_style = _states.back().style;
 			_isHidden = _states.back().isHidden;
 			_states.pop_back();
@@ -859,6 +903,7 @@ void RTFReader::read() {
 				continue;
 			if (_table == kTableFonts)
 				doCommand("f", true, _defaultFont);
+
 			_table = kTableNone;
 			_document.defaultStyle.font = _style.font;
 		} else if (c == ';' && _table != kTableNone) {
@@ -872,6 +917,7 @@ void RTFReader::read() {
 			_position = end;
 		}
 	}
+
 	if (_document.styles.empty())
 		_document.styles.push_back(_style);
 	_document.paragraphs.push_back(_format);
@@ -880,6 +926,7 @@ void RTFReader::read() {
 void RTFReader::readCommand() {
 	if (_position >= _rtf.size())
 		return;
+
 	char c = _rtf[_position];
 	if (c == '\'') {
 		Common::String text;
@@ -891,16 +938,20 @@ void RTFReader::readCommand() {
 			else
 				break;
 		}
+
 		if (text.empty())
 			_position++;
 		else
 			addText(text);
+
 		return;
 	}
+
 	if (c == '*') {
 		skipGroup();
 		return;
 	}
+
 	if (!Common::isAlpha((byte)c)) {
 		_position++;
 		if (c == '\\' || c == '{' || c == '}' || c == ':')
@@ -915,11 +966,14 @@ void RTFReader::readCommand() {
 		c = _rtf[_position];
 		if (c == '\\' || c == '{' || c == '}' || c == ';')
 			break;
+
 		_position++;
 		if ((byte)c < '0' && c != '-')
 			break;
+
 		command += c;
 	}
+
 	uint end = 0;
 	while (end < command.size() && Common::isAlpha((byte)command[end]))
 		end++;
@@ -990,9 +1044,11 @@ void RTFReader::doCommand(const Common::String &name, bool hasNumber, int number
 		_tableLevel = _states.size();
 		return;
 	}
+
 	if (_table != kTableNone) {
 		if (name == "f")
 			_font.id = number;
+
 		const int shift = name == "red" ? 16 : name == "green" ? 8 : name == "blue" ? 0 : -1;
 		if (shift >= 0)
 			_color = (_color & ~(0xff << shift)) | (number & 0xff) << shift;
@@ -1013,9 +1069,11 @@ void RTFReader::doCommand(const Common::String &name, bool hasNumber, int number
 	for (auto &it : characters)
 		if (name == it.name)
 			addChar(it.character);
+
 	for (auto &it : styles) {
 		if (name != it.name)
 			continue;
+
 		if ((it.canEnd && hasNumber && !number) || ((name == "up" || name == "dn") && number < 2))
 			_style.slant &= ~(1 << it.style);
 		else
@@ -1023,6 +1081,7 @@ void RTFReader::doCommand(const Common::String &name, bool hasNumber, int number
 		if (name == "sub" || name == "super")
 			_style.size = _style.size * 3 / 4;
 	}
+
 	for (auto &it : alignments)
 		if (name == it.name)
 			_format.alignment = it.alignment;
@@ -1137,28 +1196,35 @@ void HTMLWriter::beginStyles(const StyleRun &style) {
 			{ "ms s", "Geneva" },
 			{ "times", "Times" }
 		};
+
 		Common::String name = style.font;
 		for (auto &it : otherFonts)
 			if (style.font.hasPrefixIgnoreCase(it.name))
 				name += Common::String::format(", %s", it.other);
+
 		font += Common::String::format(" face=\"%s\"", name.c_str());
 	}
+
 	if (style.size != _style.size) {
 		int level = 0;
 		for (int i = 1; i < kMaxFontSizeLevel; i++)
 			if (ABS(fontSizeLevels[i] - style.size) < ABS(fontSizeLevels[level] - style.size))
 				level = i;
+
 		font += Common::String::format(" size=%d", level + 1);
 	}
+
 	if (!hasSameColor(style, _style))
 		font += Common::String::format(" color=\"#%02X%02X%02X\"", style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 	if (!font.empty()) {
 		_html += "<font" + font + ">";
 		_hasFont = true;
 	}
+
 	for (auto &it : styleTags)
 		if ((style.slant & ~_style.slant) & (1 << it.style))
 			_html += Common::String::format("<%s>", it.tag);
+
 	_style = style;
 }
 
@@ -1172,12 +1238,14 @@ void HTMLWriter::changeFormat(const ParagraphStyle &format) {
 		for (int i = (oldIndent + 1) / 2; i < _listLevel; i++)
 			_html += "\r<dl>";
 	}
+
 	if (_format.alignment != format.alignment) {
 		if (_hasText && (_format.alignment == kAlignCenter || _format.alignment == kAlignRight))
 			_html += "</p>\r";
 		if (format.alignment == kAlignCenter || format.alignment == kAlignRight)
 			_html += Common::String::format("<p align=\"%s\">\r", format.alignment == kAlignCenter ? "center" : "right");
 	}
+
 	_format = format;
 }
 
@@ -1191,14 +1259,17 @@ int HTMLWriter::countLineBreaks(const Block &block, uint position, const Paragra
 	int count = position + 1 < block.end && _document.text[position + 1] == '\r' ? 2 : 1;
 	if (block.paragraph->bottomSpacing >= 6)
 		count += MAX(block.paragraph->bottomSpacing / 16, 1);
+
 	if (count == (int)(block.end - position)) {
 		if (block.paragraph->alignment != nextFormat.alignment && (nextFormat.alignment == kAlignCenter || nextFormat.alignment == kAlignRight))
 			count -= 2;
 		if (getListIndent(_format) != getListIndent(nextFormat))
 			count--;
 	}
+
 	if (_listLevel || getListIndent(_previousFormat) != getListIndent(*block.paragraph))
 		count--;
+
 	return MAX(count, 0);
 }
 
@@ -1208,12 +1279,14 @@ void HTMLWriter::writeChar(uint32 c) {
 		_html += Common::String::format("&%s;", latin1Names[c - 160]);
 		return;
 	}
+
 	for (auto &it : characterNames) {
 		if (c == it.character) {
 			_html += Common::String::format("&%s;", it.name);
 			return;
 		}
 	}
+
 	if (c >= 128 || c == '#' || c == '/' || c == ':')
 		_html += Common::String::format("&#%u;", c);
 	else
@@ -1225,22 +1298,26 @@ Common::String HTMLWriter::write() {
 	const Common::Array<Block> blocks = getBlocks(_document);
 	const Common::U32String &text = _document.text;
 	bool isNewLine = true;
+
 	for (uint i = 0; i < blocks.size(); i++) {
 		const Block &block = blocks[i];
 		const ParagraphStyle &nextFormat = *blocks[MIN(i + 1, blocks.size() - 1)].paragraph;
 		const bool isEmptyLine = block.start < block.end && isLineBreak(text[block.start]);
 		bool hasStyles = !isEmptyLine;
+
 		// Only changed for text, a line break belongs to the tags before it
 		if (hasStyles) {
 			endStyles(*block.style);
 			beginStyles(*block.style);
 		}
+
 		if (isNewLine) {
 			changeFormat(*block.paragraph);
 			if (!isEmptyLine && block.start < block.end)
 				beginLine();
 			isNewLine = false;
 		}
+
 		if (block.link)
 			_html += Common::String::format("<a href=\"%s\">", block.link->data.c_str());
 
@@ -1250,26 +1327,32 @@ Common::String HTMLWriter::write() {
 				const int count = countLineBreaks(block, j, nextFormat);
 				if (count)
 					_html += count > 1 || _listLevel ? "<p>\r" : "<br>\r";
+
 				j = MIN<uint>(j + MAX(count, 1), block.end) - 1;
 				_previousFormat = _format;
 				continue;
 			}
+
 			if (!hasStyles) {
 				endStyles(*block.style);
 				beginStyles(*block.style);
 			}
+
 			hasStyles = true;
 			if (isNewLine)
 				beginLine();
 			isNewLine = false;
 			writeChar(text[j]);
 		}
+
 		if (block.link)
 			_html += "</a>";
 	}
+
 	endFont();
 	for (; _listLevel; _listLevel--)
 		_html += "\r</dl>";
+
 	return _html + "</body>\r</html>\r";
 }
 
@@ -1340,6 +1423,7 @@ void RTFWriter::writeFontTable() {
 		{ "times", "froman" },
 		{ "wingdings", "ftech" }
 	};
+
 	_fonts.push_back(_document.defaultStyle.font);
 	for (auto &style : _document.styles)
 		if (Common::find(_fonts.begin(), _fonts.end(), style.font) == _fonts.end())
@@ -1347,29 +1431,34 @@ void RTFWriter::writeFontTable() {
 
 	beginGroup();
 	writeCommand("fonttbl");
+
 	for (uint i = 0; i < _fonts.size(); i++) {
 		const char *family = "fnil";
 		for (auto &it : families)
 			if (_fonts[i].hasPrefixIgnoreCase(it.name))
 				family = it.family;
+
 		beginGroup();
 		writeNumber("f", i);
 		writeCommand(family);
 		writeText(_fonts[i] + ";");
 		endGroup();
 	}
+
 	endGroup();
 }
 
 void RTFWriter::writeColorTable() {
 	_colors.push_back(_document.defaultStyle);
 	_colors.push_back(_document.styles);
+
 	for (uint32 link : { 0x0000e0, 0xe00000, 0xe000e0 }) {
 		StyleRun style;
 		for (int i = 0; i < 3; i++)
 			style.color[i] = (link >> (16 - i * 8) & 0xff) * 0x101;
 		_colors.push_back(style);
 	}
+
 	for (uint i = 0; i < _colors.size(); i++)
 		for (uint j = _colors.size() - 1; j > i; j--)
 			if (hasSameColor(_colors[i], _colors[j]))
@@ -1377,12 +1466,14 @@ void RTFWriter::writeColorTable() {
 
 	beginGroup();
 	writeCommand("colortbl");
+
 	for (auto &color : _colors) {
 		writeNumber("red", color.color[0] >> 8);
 		writeNumber("green", color.color[1] >> 8);
 		writeNumber("blue", color.color[2] >> 8);
 		_rtf += ';';
 	}
+
 	endGroup();
 }
 
@@ -1401,6 +1492,7 @@ void RTFWriter::writeStyle(const StyleRun &style) {
 		{ kStyleUnderline, "ul" },
 		{ kStyleSuperScript, "up6" }
 	};
+
 	const StyleRun &normal = _document.defaultStyle;
 	const bool isColored = !hasSameColor(style, normal), isPlain = !style.slant && !isColored && style.size == normal.size;
 	if (isPlain)
@@ -1432,11 +1524,13 @@ void RTFWriter::writeFormat(const ParagraphStyle &format) {
 		{ "sa", format.bottomSpacing },
 		{ "sl", format.lineHeight }
 	};
+
 	if (format.alignment)
 		writeCommand(alignments[format.alignment]);
 	for (auto &it : numbers)
 		if (it.number)
 			writeNumber(it.command, it.number * kTwipsPerPixel);
+
 	for (auto &tab : format.tabs) {
 		if (tab.type != kTabLeft)
 			writeCommand(tab.type == kTabCenter ? "tqc" : tab.type == kTabRight ? "tqr" : "tqdec");
@@ -1446,6 +1540,7 @@ void RTFWriter::writeFormat(const ParagraphStyle &format) {
 
 void RTFWriter::writeChar(uint32 c) {
 	_isAfterBreak = false;
+
 	if (c == '\r') {
 		writeCommand("par");
 		breakLine(true);
@@ -1473,6 +1568,7 @@ Common::String RTFWriter::write() {
 	writeCommand("rtf1");
 	writeCommand("ansi");
 	writeCommand("deff0 ");
+
 	writeFontTable();
 	writeColorTable();
 	_rtf += Common::String::format("{\\stylesheet{\\s0\\fs%d Normal Text;}}", normal.size * 2);
@@ -1487,6 +1583,7 @@ Common::String RTFWriter::write() {
 		const bool isNewFormat = !block.paragraph->isSame(*format) || isInGroup;
 		if (isInGroup)
 			endGroup();
+
 		isInGroup = !block.style->isSame(normal) || !block.paragraph->isSame(normalFormat);
 		if (isInGroup)
 			beginGroup();
@@ -1496,15 +1593,18 @@ Common::String RTFWriter::write() {
 			writeStyle(*block.style);
 		if (isNewFormat)
 			writeFormat(*block.paragraph);
+
 		format = block.paragraph;
 		for (uint i = block.start; i < block.end; i++)
 			writeChar(_document.text[i]);
 	}
+
 	if (!_isAfterBreak)
 		writeCommand("par");
 	if (isInGroup)
 		endGroup();
 	endGroup();
+
 	return _rtf;
 }
 
@@ -1565,6 +1665,7 @@ void readFile(const Common::Array<byte> &data, Document &document) {
 				lines += text[i];
 			else if (!i || text[i - 1] != '\r')
 				lines += '\r';
+
 		readPlainText(Common::U32String(lines, encoding), document);
 	}
 }

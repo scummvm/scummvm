@@ -45,6 +45,7 @@ bool Bitmap::readJPEG(const Common::Array<byte> &tables, const byte *data, uint3
 	file.resize(tableSize + size);
 	if (size)
 		memcpy(file.data() + tableSize, data, size);
+
 	uint length = 0;
 	for (uint i = 0; i < file.size(); i++) {
 		if (i + 3 < file.size() && file[i] == 0xff && file[i + 1] == 0xd9 && file[i + 2] == 0xff && file[i + 3] == 0xd8)
@@ -57,10 +58,12 @@ bool Bitmap::readJPEG(const Common::Array<byte> &tables, const byte *data, uint3
 	Image::JPEGDecoder decoder;
 	if (!decoder.loadStream(stream) || !decoder.getSurface())
 		return false;
+
 	const Graphics::Surface &surface = *decoder.getSurface();
 	width = surface.w;
 	height = surface.h;
 	pixels.resize(width * height);
+
 	for (int y = 0; y < height; y++) {
 		for (int x = 0; x < width; x++) {
 			byte r, g, b;
@@ -68,6 +71,7 @@ bool Bitmap::readJPEG(const Common::Array<byte> &tables, const byte *data, uint3
 			pixels[y * width + x] = 0xff000000 | r << 16 | g << 8 | b;
 		}
 	}
+
 	return true;
 }
 
@@ -75,6 +79,7 @@ bool Bitmap::readJPEG(const Common::Array<byte> &tables, const byte *data, uint3
 bool Bitmap::readAlpha(const byte *data, uint32 size) {
 	if (pixels.empty())
 		return false;
+
 	Common::Array<byte> values(pixels.size());
 	unpack(data, size, values);
 	hasAlpha = true;
@@ -82,6 +87,7 @@ bool Bitmap::readAlpha(const byte *data, uint32 size) {
 		const uint32 alpha = values[i], color = pixels[i];
 		pixels[i] = alpha << 24 | MIN(color >> 16 & 0xff, alpha) << 16 | MIN(color >> 8 & 0xff, alpha) << 8 | MIN(color & 0xff, alpha);
 	}
+
 	return true;
 }
 
@@ -94,6 +100,7 @@ bool Bitmap::readLossless(Common::SWFReader &reader, uint32 size, bool hasAlphaC
 	hasAlpha = hasAlphaChannel;
 	if (format < kIndexed || format > kTrueColor || width * height > 1 << 26)
 		return false;
+
 	const uint colorSize = format == kIndexed ? (hasAlpha ? 4 : 3) : 0, colors = colorSize ? reader.readByte() + 1 : 0;
 	const uint rowSize = format == kIndexed ? (width + 3) & ~3 : format == kHighColor ? (width * 2 + 3) & ~3 : width * 4;
 
@@ -102,6 +109,7 @@ bool Bitmap::readLossless(Common::SWFReader &reader, uint32 size, bool hasAlphaC
 		value = reader.readByte();
 	unpack(packed.data(), packed.size(), data);
 	pixels.resize(width * height);
+
 	for (int y = 0; y < height; y++) {
 		const byte *source = data.data() + colors * colorSize + y * rowSize;
 		for (int x = 0; x < width; x++) {
@@ -123,9 +131,11 @@ bool Bitmap::readLossless(Common::SWFReader &reader, uint32 size, bool hasAlphaC
 				const byte *entry = source + x * 4;
 				color = (hasAlpha ? entry[0] : 255) << 24 | entry[1] << 16 | entry[2] << 8 | entry[3];
 			}
+
 			pixels[y * width + x] = color;
 		}
 	}
+
 	return true;
 }
 
@@ -152,16 +162,19 @@ uint32 Bitmap::getSmoothPixel(const Common::Point32 &place, bool isClipped) cons
 		if (parts[i] > parts[largest])
 			largest = i;
 	}
+
 	parts[largest] += 8 - sum;
 
 	uint32 low = 0, high = 0;
 	for (int i = 0; i < 4; i++) {
 		if (!parts[i])
 			continue;
+
 		const uint32 color = getPixel(x + (i & 1), y + (i >> 1), isClipped);
 		low += (color & 0xff00ff) * parts[i];
 		high += (color >> 8 & 0xff00ff) * parts[i];
 	}
+
 	return (low >> 3 & 0xff00ff) | (high << 5 & 0xff00ff00);
 }
 

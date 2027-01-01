@@ -38,10 +38,12 @@ static void addGrid(Common::Array<W3DMesh> &meshes, uint lines, uint count, bool
 			Math::Vector3d position, normal;
 			Math::Vector2d coords;
 			point((float)line / lines, (float)i / count, position, normal, coords);
+
 			if (isBack) {
 				normal = -normal;
 				coords.setX(1 - coords.getX());
 			}
+
 			mesh.positions.push_back(position);
 			mesh.normals.push_back(normal);
 			mesh.texCoords[0].push_back(Math::Vector2d(CLIP(coords.getX(), 0.0001f, 0.9999f), CLIP(coords.getY(), 0.0001f, 0.9999f)));
@@ -67,6 +69,7 @@ static void addGrid(Common::Array<W3DMesh> &meshes, uint lines, uint count, bool
 					continue;
 				if (isBack)
 					SWAP(face.vertices[1], face.vertices[2]);
+
 				mesh.faces.push_back(face);
 			}
 		}
@@ -90,6 +93,7 @@ void W3DModelResource::build() {
 			if (sides & (1 << side))
 				buildSide(side == 1);
 	}
+
 	hasNewBounds = true;
 	updateBounds();
 }
@@ -108,9 +112,11 @@ void W3DModelResource::updateBounds() {
 				low.setValue(i, isFirst ? p.getValue(i) : MIN(low.getValue(i), p.getValue(i)));
 				high.setValue(i, isFirst ? p.getValue(i) : MAX(high.getValue(i), p.getValue(i)));
 			}
+
 			isFirst = false;
 		}
 	}
+
 	boundingCenter = (low + high) * 0.5f;
 	boundingRadius = 0;
 	for (auto &mesh : meshes)
@@ -148,7 +154,9 @@ void W3DModelResource::buildSide(bool isBack) {
 			{ {  1,  1, -1 }, { -1, 0,  0 }, { 0, 0, 1 } },		// Top
 			{ { -1, -1, -1 }, {  1, 0,  0 }, { 0, 0, 1 } }		// Bottom
 		};
+
 		const float size[3] = { width, height, length };
+
 		// widthVertices and heightVertices are swapped in Director
 		const uint counts[3] = { (uint)heightVertices, (uint)widthVertices, (uint)lengthVertices };
 
@@ -178,6 +186,7 @@ void W3DModelResource::buildSide(bool isBack) {
 			const float angle = getAngle(x);
 			const float ring = isPole ? 0 : sinf(y * (float)M_PI);
 			normal.set(-sinf(angle) * ring, cosf(y * (float)M_PI), cosf(angle) * ring);
+
 			position = normal * radius;
 			coords = Math::Vector2d(1 - x, 1 - y);
 		});
@@ -191,6 +200,7 @@ void W3DModelResource::buildSide(bool isBack) {
 			const float angle = getAngle(x);
 			const float r = topRadius + (bottomRadius - topRadius) * y;
 			position.set(-sinf(angle) * r, (0.5f - y) * height, cosf(angle) * r);
+
 			normal.set(-sinf(angle) * height, bottomRadius - topRadius, cosf(angle) * height);
 			normal.normalize();
 			coords = Math::Vector2d(1 - x, 1 - y);
@@ -200,6 +210,7 @@ void W3DModelResource::buildSide(bool isBack) {
 			const bool isBottom = cap == 1;
 			if (!(isBottom ? bottomCap : topCap))
 				continue;
+
 			addGrid(meshes, cols, 1, isBack != isBottom, false,
 					[&](float x, float y, Math::Vector3d &position, Math::Vector3d &normal, Math::Vector2d &coords) {
 				const float angle = getAngle(x);

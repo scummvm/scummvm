@@ -76,6 +76,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_boundingRect = source._boundingRect;
 	_regPoint = source._regPoint;
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld(*source._world));
+
 	_state = source._state;
 	_props = source._props;
 	_spriteProps = source._spriteProps;
@@ -150,6 +151,7 @@ void Shockwave3DXtraCastMember::resetWorld() {
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
 	_loaded = false;
 	load();
+
 	// Director creates its own lights last here
 	Shockwave3DObject::remove(*_world, Shockwave3DObject::kLight, Datum(Common::String("UIAmbient")));
 	Shockwave3DObject::remove(*_world, Shockwave3DObject::kLight, Datum(Common::String("UIDirectional")));
@@ -216,8 +218,10 @@ bool Shockwave3DXtraCastMember::prepareRenderer(const CameraList &cameras) {
 		for (auto &texture : camera.world->_textures)
 			texture->setDefaultFormat(format);
 	}
+
 	if (!_renderer)
 		_renderer.reset(W3DRenderer::create(debugChannelSet(-1, kDebugOpenGL)));
+
 	return _renderer.get() != nullptr;
 }
 
@@ -238,6 +242,7 @@ Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
 	const auto cameras = getDefaultCameras();
 	if (_world && !cameras.empty() && !_world->getRootNode(*cameras[0].camera))	// Director has none too
 		return nullptr;
+
 	Graphics::Surface *picture = render(cameras, _initialRect.width(), _initialRect.height(), true);
 	if (picture && picture->format != Graphics::PixelFormat::createFormatRGBA32())
 		picture->convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
@@ -292,6 +297,7 @@ static void m_count(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(Datum(Shockwave3DObject::getCount(*getMe()->_world, type)));
 }
 
@@ -336,6 +342,7 @@ static void m_modelsUnderRay(int nargs) {
 		g_lingo->lingoError("Vector expected");
 	else if (Shockwave3DObject::getPickOptions(args, 2, options))
 		result = Shockwave3DObject::makePicks(getMe()->_world, getMe()->_world->pick(origin->_vector, direction->_vector), options);
+
 	g_lingo->push(result);
 }
 
@@ -364,6 +371,7 @@ static void m_cloneFrom(int nargs) {
 			g_lingo->lingoError("Invalid parameter");
 		}
 	}
+
 	g_lingo->push(result);
 }
 
@@ -458,6 +466,7 @@ static Symbol findMethod(const MethodProto *protos, const Common::String &method
 		sym.u.bltin = m->func;
 		break;
 	}
+
 	return sym;
 }
 
@@ -501,23 +510,28 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 		setProp(propName, value);
 		return;
 	}
+
 	// The cameras do not use the kept ones
 	if (_spriteProps.contains(propName) || isKeptProp(propName)) {
 		if (propName.hasPrefixIgnoreCase("camera") && !LingoValues::toVector(value)) {
 			g_lingo->lingoError("Vector expected");
 			return;
 		}
+
 		if (propName.equalsIgnoreCase("antiAliasingMode")) {
 			// Only kept, and only since Director 11.5
 			static const char *const modes[] = { "default", "multiSample2x", "multiSample4x", "multiSample6x", "multiSample8x", "multiSample16x" };
 			for (auto &mode : modes)
 				if (g_director->getVersion() >= 1150 && value.type == SYMBOL && value.u.s->equalsIgnoreCase(mode))
 					_spriteProps[propName] = makeSymbol(mode);
+
 			return;
 		}
+
 		_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
 		return;
 	}
+
 	if (!propName.equalsIgnoreCase("camera"))
 		return;
 
@@ -528,6 +542,7 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 		if (!view.camera)
 			return;
 	}
+
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
 	setFirstCamera(*channel, view);
 	if (view.camera) {
@@ -604,6 +619,7 @@ static void m_spriteCamera(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(member->makeCamera(cameras[index - 1]));
 }
 
@@ -643,6 +659,7 @@ static void m_spriteAddCamera(int nargs) {
 	g_lingo->push(Datum(isMoved ? 1 : 0));
 	if (!isMoved)
 		return;
+
 	camera.camera->setNextView(index < (int)cameras.size() ? cameras[index] : W3DView());
 	if (index > 0)
 		cameras[index - 1].camera->setNextView(camera);
@@ -665,12 +682,15 @@ static void m_spriteDeleteCamera(int nargs) {
 		const W3DView camera = member->toCamera(args[1]);
 		if (!camera.camera)
 			return;
+
 		index = findCamera(cameras, camera);
 	}
+
 	if (index < 0 || index >= (int)cameras.size()) {
 		g_lingo->lingoError("deleteCamera: Value out of range");
 		return;
 	}
+
 	// The deleted one keeps its link, and shows the others again if it is set
 	// as the camera of a sprite
 	const W3DView next = index + 1 < (int)cameras.size() ? cameras[index + 1] : W3DView();

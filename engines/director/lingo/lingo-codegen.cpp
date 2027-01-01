@@ -742,11 +742,13 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 						int fieldId = getTheFieldID(kTheField, *the->prop, true);
 						if (fieldId >= 0) {
 							COMPILE(node->val);
+
 							if (func->args->size() == 1) {
 								COMPILE((*func->args)[0]);
 							} else {
 								COMPILE_REF(func); // with a castLib
 							}
+
 							code1(LC::c_theentityassign);
 							codeInt(kTheField);
 							codeInt(fieldId);
@@ -808,9 +810,11 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 				if (fieldId < 0) {
 					if (g_director->getVersion() >= 700)	// It can be a property of a behavior
 						break;
+
 					return false;
 					return false;
 				}
+
 				COMPILE(node->val);
 				COMPILE(sprite->arg);
 				code1(LC::c_theentityassign);
@@ -861,6 +865,7 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 	if (node->var->type == kVarNode) {
 		registerMethodVar(*static_cast<VarNode *>(node->var)->name);
 	}
+
 	COMPILE(node->val);
 	COMPILE_REF(node->var);
 	code1(LC::c_assign);
@@ -970,17 +975,20 @@ bool LingoCompiler::visitCaseNode(CaseNode *node) {
 		uint nextPos = 0;
 		for (uint j = 0; j < values->size(); j++) {
 			code1(LC::c_stackpeek);
+
 			codeInt(0);
 			COMPILE((*values)[j]);
 			code1(LC::c_eq);
 			nextPos = _currentAssembly->size();
 			code2(LC::c_jumpifz, nullptr);
+
 			if (j + 1 < values->size()) {
 				matchJumps.push_back(_currentAssembly->size());
 				code2(LC::c_jump, nullptr);
 				patchJump(nextPos);
 			}
 		}
+
 		for (auto &it : matchJumps)
 			patchJump(it);
 		COMPILE_LIST(stmts);
@@ -988,6 +996,7 @@ bool LingoCompiler::visitCaseNode(CaseNode *node) {
 		code2(LC::c_jump, nullptr);
 		patchJump(nextPos);
 	}
+
 	COMPILE_LIST(node->otherwise);
 	for (auto &it : endJumps)
 		patchJump(it);
@@ -1146,6 +1155,7 @@ bool LingoCompiler::visitNextRepeatNode(NextRepeatNode *node) {
 		warning("BUILDBOT: LingoCompiler::visitNextRepeatNode: next repeat not inside repeat loop");
 		return false;
 	}
+
 	dropCases(_openCases - _currentLoop->openCases);
 	_currentLoop->nextRepeats.push_back(_currentAssembly->size());
 	code2(LC::c_jump, nullptr);
@@ -1160,6 +1170,7 @@ bool LingoCompiler::visitExitRepeatNode(ExitRepeatNode *node) {
 		warning("BUILDBOT: LingoCompiler::visitExitRepeatLoop: exit repeat not inside repeat loop");
 		return false;
 	}
+
 	dropCases(_openCases - _currentLoop->openCases);
 	_currentLoop->exitRepeats.push_back(_currentAssembly->size());
 	code2(LC::c_jump, nullptr);
@@ -1327,6 +1338,7 @@ bool LingoCompiler::visitFuncNode(FuncNode *node) {
 	NodeStore store(node);
 	if (node->name->equalsIgnoreCase("field") && node->args->size() >= 1) {
 		COMPILE((*node->args)[0]);
+
 		if (g_director->getVersion() >= 500) {
 			if (node->args->size() >= 2) {
 				COMPILE((*node->args)[1]);
@@ -1335,6 +1347,7 @@ bool LingoCompiler::visitFuncNode(FuncNode *node) {
 				codeInt(0); // any castLib
 			}
 		}
+
 		if (_refMode) {
 			code1(LC::c_fieldref);
 		} else {
@@ -1512,6 +1525,7 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 						} else {
 							COMPILE_REF(func); // with a castLib
 						}
+
 						code1(LC::c_theentitypush);
 						codeInt(kTheField);
 						codeInt(fieldId);
@@ -1570,9 +1584,11 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 			if (fieldId < 0) {
 				if (g_director->getVersion() >= 700)	// It can be a property of a behavior
 					break;
+
 				return false;
 				return false;
 			}
+
 			COMPILE(sprite->arg);
 			code1(LC::c_theentitypush);
 			codeInt(kTheSprite);
@@ -1642,6 +1658,7 @@ bool LingoCompiler::visitTheNumberOfNode(TheNumberOfNode *node) {
 			codeInt(kTheNumber);
 		}
 		break;
+
 	case kNumberOfMembers:
 		if (g_director->getVersion() >= 500) {
 			// As in compiled scripts: the cast library, zero is the default one
@@ -1651,15 +1668,18 @@ bool LingoCompiler::visitTheNumberOfNode(TheNumberOfNode *node) {
 				code1(LC::c_intpush);
 				codeInt(0);
 			}
+
 			code1(LC::c_voidpush);
 		} else {
 			code1(LC::c_intpush);
 			codeInt(0); // Put dummy id
 		}
+
 		code1(LC::c_theentitypush);
 		codeInt(kTheCastMembers);
 		codeInt(kTheNumber);
 		break;
+
 	case kNumberOfMenus:
 		code1(LC::c_intpush);
 		codeInt(0); // Put dummy id

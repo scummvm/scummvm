@@ -475,16 +475,20 @@ bool QtvrWidget::processEvent(Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_LBUTTONDOWN:
 		_movie->_video->handleMouseButton(true, event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
+
 		return true;
 	case Common::EVENT_LBUTTONUP:
 		_movie->_video->handleMouseButton(false, event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
+
 		return true;
 	case Common::EVENT_MOUSEMOVE:
 		_movie->_video->handleMouseMove(event.mouse.x - _movie->_rect.left, event.mouse.y - _movie->_rect.top);
+
 		return true;
 	case Common::EVENT_KEYDOWN:
 	case Common::EVENT_KEYUP:
 		_movie->_video->handleKey(event.kbd, event.type == Common::EVENT_KEYDOWN);
+
 		return true;
 	default:
 		return false;

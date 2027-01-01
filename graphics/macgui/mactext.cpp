@@ -81,6 +81,7 @@ void MacFontRun::setColor(uint32 color) {
 		wm->getPaletteEntry(color, r, g, b);
 	else
 		wm->_pixelformat.colorToRGB(color, r, g, b);
+
 	palinfo1 = r * 0x101;
 	palinfo2 = g * 0x101;
 	palinfo3 = b * 0x101;
@@ -374,6 +375,7 @@ int MacText::getScrolledPos(int pos, int count, bool byPage) const {
 		if (next - pos < pos - _canvas._text[current].y)
 			current++;
 	}
+
 	if (byPage) {
 		// The lines which are at least partly visible. One of them stays
 		int visible = 1;
@@ -387,6 +389,7 @@ int MacText::getScrolledPos(int pos, int count, bool byPage) const {
 			if (!_scrollToLastLine)
 				visible = MAX(visible - 1, 1);
 		}
+
 		count *= visible;
 	}
 
@@ -427,6 +430,7 @@ Common::Rect MacText::getThumb() const {
 		const int way = bar.height() - 2 * kConMacOS9ArrowHeight - kConMacOS9ThumbHeight;
 		if (!range || way <= 0)
 			return Common::Rect();
+
 		const int top = bar.top + (way * CLIP(_scrollPos, 0, range) + range / 2) / range;
 		return Common::Rect(bar.left, top, bar.right, top + kConMacOS9ThumbHeight);
 	}
@@ -450,6 +454,7 @@ void MacText::drawScrollBar(ManagedSurface *g, uint32 black, uint32 white) {
 	g->frameRect(bar, black);
 	g->hLine(bar.left, bar.top + kConScrollBarWidth - 1, bar.right - 1, black);
 	g->hLine(bar.left, bar.bottom - kConScrollBarWidth, bar.right - 1, black);
+
 	for (int y = 0; y < ARRAYSIZE(arrow); y++) {
 		for (int x = 0; x < kConScrollBarWidth; x++) {
 			const uint16 bit = 0x8000 >> x;
@@ -460,6 +465,7 @@ void MacText::drawScrollBar(ManagedSurface *g, uint32 black, uint32 white) {
 				g->setPixel(bar.left + x, bar.bottom - 3 - y, black);
 		}
 	}
+
 	if (thumb.isEmpty())
 		return;
 
@@ -473,6 +479,7 @@ void MacText::drawScrollBar(ManagedSurface *g, uint32 black, uint32 white) {
 
 	if (_dragPos == -1)
 		return;
+
 	// The place where it will go: a gray outline, inverted
 	const Common::Rect ghost(bar.left + 1, bar.top + _dragPos, bar.right - 1, bar.top + _dragPos + kConScrollBarWidth);
 	for (int y = ghost.top; y < ghost.bottom; y++)
@@ -493,6 +500,7 @@ static void drawMacOS9Thumb(ManagedSurface *g, const Common::Rect &thumb, const 
 	g->setPixel(face.left, face.top, colors[3]);
 	g->setPixel(face.right - 1, face.top, colors[1]);
 	g->setPixel(face.left, face.bottom - 1, colors[1]);
+
 	for (int y = face.top + 3; y < face.top + 11; y += 2) {
 		g->hLine(face.left + 3, y, face.left + 9, colors[0]);
 		g->setPixel(face.left + 3, y, colors[3]);
@@ -533,9 +541,11 @@ void MacText::drawWindowsScrollBar(ManagedSurface *g) {
 		} else {
 			drawRaised(button);
 		}
+
 		for (int y = 0; y < 4; y++)
 			g->hLine(button.left + 7 - y + isPressed, top + (i ? 9 - y : 6 + y) + isPressed, button.left + 7 + y + isPressed, black);
 	}
+
 	if (!thumb.isEmpty())
 		drawRaised(thumb);
 }
@@ -559,10 +569,12 @@ void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
 			const int top = (i ? thumb.bottom : bar.top + 1), bottom = i ? arrows[0] : thumb.top;
 			if (top >= bottom)
 				continue;
+
 			g->vLine(bar.left + 2, top, bottom - 1, gray(0x88));
 			g->vLine(bar.right - 3, top, bottom - 1, gray(0xbb));
 			if (top + 1 < bottom)
 				g->hLine(bar.left + 2, top + 1, bar.right - 4, gray(0x88));
+
 			g->hLine(bar.left + 1, top, bar.right - 3, gray(0x77));
 			g->vLine(bar.left + 1, top, bottom - 1, gray(0x77));
 			g->vLine(bar.right - 2, top, bottom - 1, gray(0xcc));
@@ -581,6 +593,7 @@ void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
 			g->setPixel(face.right - 1, face.top, gray(isPressed ? 0x77 : 0xdd));
 			g->setPixel(face.left, face.bottom - 1, gray(isPressed ? 0x77 : 0xdd));
 		}
+
 		for (int y = 0; y < 4; y++)
 			g->hLine(face.left + 6 - y, face.top + (i ? 8 - y : 5 + y), face.left + 7 + y, active ? black : gray(0x88));
 	}
@@ -610,10 +623,12 @@ void MacText::drawMacOS9ScrollBar(ManagedSurface *g) {
 	g->vLine(ghost.left + 1, ghost.top, ghost.bottom - 1, gray(0xaa));
 	g->vLine(ghost.right - 2, ghost.top, ghost.bottom - 1, gray(0xcc));
 	g->vLine(ghost.right - 1, ghost.top, ghost.bottom - 1, gray(0xdd));
+
 	for (int y = ghost.top + 4; y < ghost.top + 12; y += 2) {
 		g->hLine(ghost.left + 3, y, ghost.left + 9, gray(0xdd));
 		g->hLine(ghost.left + 4, y + 1, ghost.left + 10, gray(0x99));
 	}
+
 	for (int i = 0; i < 2; i++) {
 		const int y = i ? ghost.bottom - 1 : ghost.top;
 		g->hLine(ghost.left + 2, y, ghost.right - 3, gray(0x77));
@@ -639,6 +654,7 @@ bool MacText::clickScrollBar(int x, int y) {
 	const int downTop = bar.bottom - kConScrollBarWidth;
 	if (isMacOS9 && thumb.isEmpty())
 		return true;
+
 	if (y >= upTop && y < (isMacOS9 ? downTop : upTop + kConScrollBarWidth)) {
 		pos = getScrolledPos(pos, -1, false);
 		_pressedArrow = isMacOS9 || _isWindowsScrollBar || _isScrolledOnRelease ? -1 : 0;
@@ -655,9 +671,11 @@ bool MacText::clickScrollBar(int x, int y) {
 		if (_isScrolledOnRelease && _thumbOffset != -1)
 			_dragPos = thumb.top - bar.top;
 	}
+
 	setScrollPos(pos);
 	if (isMacOS9 || _pressedArrow || _dragPos != -1)
 		_contentIsDirty = true;
+
 	return true;
 }
 
@@ -811,14 +829,17 @@ void MacText::getChunkPosFromIndex(int index, uint &lineNum, uint &chunkNum, uin
 	lineNum = chunkNum = offset = 0;
 	for (uint i = 0; i < _canvas._text.size(); i++) {
 		lineNum = i;
+
 		if (index < _canvas.getLineCharWidth(i)) {
 			chunkNum = _canvas._text[i].getChunkNum(&index);
 			offset = index;
 			return;
 		}
+
 		chunkNum = _canvas._text[i].chunks.size();
 		if (index < _canvas.getLineLength(i))
 			return;
+
 		index -= _canvas.getLineLength(i);
 	}
 }
@@ -835,6 +856,7 @@ Common::Point MacText::getCharPos(int index) {
 		ascent = MAX(ascent, line.chunks[i].getAscent());
 		x += getStringWidth(line.chunks[i], i == chunk ? line.chunks[i].text.substr(0, offset) : line.chunks[i].text);
 	}
+
 	return Common::Point(x, line.y + ascent);
 }
 
@@ -1418,6 +1440,7 @@ bool MacText::draw(bool forceRedraw) {
 			drawWindowsScrollBar(_composeSurface);
 		else
 			drawScrollBar(_composeSurface, _wm->_colorBlack, _wm->_colorWhite);
+
 		drawScrollBar(_glyphMaskSurface, 0xff, 0xff);
 		drawScrollBar(_charBoxMaskSurface, 0xff, 0xff);
 	}
@@ -1680,6 +1703,7 @@ void MacText::setSelection(int pos, bool start) {
 	if (pos > 0) {
 		while (pos > 0) {
 			const int length = _canvas.getLineLength(row);
+
 			// A selection up to the end of a line does not reach the next one
 			if (pos < length || (!start && pos == length && row + 1 < (int)_canvas._text.size())) {
 				for (uint i = 0; i < _canvas._text[row].chunks.size(); i++) {
@@ -1803,6 +1827,7 @@ bool MacText::processEvent(Common::Event &event) {
 						cutSelection();
 					insertTextFromClipboard();
 				}
+
 				return true;
 			default:
 				return false;
@@ -1822,6 +1847,7 @@ bool MacText::processEvent(Common::Event &event) {
 				updateCursorPos();
 				_contentIsDirty = true;
 			}
+
 			return true;
 
 		case Common::KEYCODE_RETURN:
@@ -1840,6 +1866,7 @@ bool MacText::processEvent(Common::Event &event) {
 			} else {
 				_cursorCol--;
 			}
+
 			updateCursorPos();
 
 			return true;
@@ -1854,6 +1881,7 @@ bool MacText::processEvent(Common::Event &event) {
 			} else {
 				_cursorCol++;
 			}
+
 			updateCursorPos();
 
 			return true;
@@ -1950,11 +1978,13 @@ bool MacText::processEvent(Common::Event &event) {
 		const int way = bar.height() - (isMacOS9 ? 2 * kConMacOS9ArrowHeight + kConMacOS9ThumbHeight : 3 * kConScrollBarWidth);
 		_dragPos = start + CLIP(event.mouse.y - _dims.top - _thumbOffset - bar.top - start, 0, MAX(way, 0));
 		_contentIsDirty = true;
+
 		if (event.type == Common::EVENT_LBUTTONUP) {
 			if (way > 0 && !_canvas._text.empty())
 				setScrollPos(_canvas._text[getLineAt((_dragPos - start) * getScrollRange() / way)].y);
 			_thumbOffset = _dragPos = -1;
 		}
+
 		return true;
 	}
 
@@ -2015,7 +2045,9 @@ bool MacText::processEvent(Common::Event &event) {
 					_cursorRow++;
 					_cursorCol = 0;
 				}
+
 				updateCursorPos();
+
 				if (behindBlank) {
 					// It still appears at the end of the line
 					_cursorX = _canvas.getLineWidth(row) + _canvas.getAlignOffset(row) + _canvas._text[row].lastChunk().getFont()->getCharWidth(' ');
@@ -2237,16 +2269,19 @@ int MacText::getMouseItem(int x, int y, Common::u32char_type_t delimiter) {
 	// - empty space at the end of the text counts as an item
 	int index = 1;
 	bool onDelimiter = false;
+
 	for (int i = 0; i < row; i++) {
 		for (uint j = 0; j < _canvas._text[i].chunks.size(); j++) {
 			if (_canvas._text[i].chunks[j].text.empty())
 				continue;
+
 			const Common::U32String &data = _canvas._text[i].chunks[j].text;
 			for (auto it : data) {
 				if (onDelimiter) {
 					index += 1;
 					onDelimiter = false;
 				}
+
 				if (it == delimiter) {
 					onDelimiter = true;
 				}
@@ -2258,12 +2293,14 @@ int MacText::getMouseItem(int x, int y, Common::u32char_type_t delimiter) {
 	for (uint i = 0; i < _canvas._text[row].chunks.size(); i++) {
 		if (_canvas._text[row].chunks[i].text.empty())
 			continue;
+
 		const Common::U32String &data = _canvas._text[row].chunks[i].text;
 		for (auto it : data) {
 			if (onDelimiter) {
 				index += 1;
 				onDelimiter = false;
 			}
+
 			if (it == delimiter) {
 				onDelimiter = true;
 			}

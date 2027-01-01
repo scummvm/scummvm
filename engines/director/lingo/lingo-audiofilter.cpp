@@ -255,8 +255,10 @@ Datum AudioFilterObject::getProp(const Common::String &propName) {
 			matrix->at(0, i) = _ranges[i];
 		return Datum(matrix);
 	}
+
 	if (prop->type == kAFPSymbol)
 		return makeSymbol(prop->names[(int)_values[index]]);
+
 	return prop->type == kAFPFloat ? Datum(_values[index]) : Datum((int)_values[index]);
 }
 
@@ -315,6 +317,7 @@ bool AudioFilterObject::setValue(const Common::String &propName, const Datum &va
 			g_lingo->lingoError("Symbol expected");
 			return false;
 		}
+
 		while (prop->names[(int)number] && !value.u.s->equalsIgnoreCase(prop->names[(int)number]))
 			number++;
 		if (_type == kAudioFilterEnvelope && number == kWaveLogarithmic)
@@ -325,12 +328,14 @@ bool AudioFilterObject::setValue(const Common::String &propName, const Datum &va
 			g_lingo->lingoError(prop->type == kAFPFloat ? "Floating point number expected" : "Integer expected");
 			return false;
 		}
+
 		number = value.isVoid() ? 0.0 : value.asFloat();
 		if (prop->type != kAFPFloat)
 			number = floor(number + 0.5);
 		if (prop->type == kAFPBool)
 			number = number != 0.0;
 	}
+
 	if (!(number >= prop->min && number <= prop->max)) {
 		g_lingo->lingoError("Value out of range");
 		return false;
@@ -366,6 +371,7 @@ void AudioFilterObject::reset() {
 	_isChanged = true;
 	_sections.clear();
 	_lines.clear();
+
 	_phase = 0.0;
 	_wave = 0.0;
 	_gain = _type == kAudioFilterFadeIn ? 0.0 : 1.0;
@@ -433,23 +439,28 @@ void AudioFilterObject::configure() {
 		_lines.resize(1);
 		_lines[0].resize((uint)(get("delayTime") * _rate / 1000) * _channels);
 		break;
+
 	case kAudioFilterFlange:
 		_lines.resize(1);
 		_lines[0].resize(((int)((get("delayTime") + get("width")) * _rate / 1000) + 2) * _channels);
 		break;
+
 	case kAudioFilterLowPass:
 		if (get("lowCutOffFreq") < nyquist)
 			addSections(false, 6, get("lowCutOffFreq"));
 		break;
+
 	case kAudioFilterHighPass:
 		addSections(true, 6, get("highCutOffFreq"));
 		break;
+
 	case kAudioFilterBandPass:
 	case kAudioFilterBandStop:
 		// Behind each other or side by side
 		addSections(_type == kAudioFilterBandPass, 3, get("lowCutOffFreq"));
 		addSections(_type != kAudioFilterBandPass, 3, get("highCutOffFreq"));
 		break;
+
 	case kAudioFilterParamEq:
 		if (get("centerFrequency") <= nyquist) {
 			const double k = tan(MIN(get("centerFrequency") / _rate, 0.4999) * M_PI);
@@ -457,6 +468,7 @@ void AudioFilterObject::configure() {
 			addSection(k * k, damping * pow(10.0, MAX(gain, 0.0) / 20), 1.0, k * k, damping * pow(10.0, MAX(-gain, 0.0) / 20), 1.0);
 		}
 		break;
+
 	case kAudioFilterFadeIn:
 	case kAudioFilterFadeOut:
 	case kAudioFilterFadeTo:
@@ -465,11 +477,13 @@ void AudioFilterObject::configure() {
 			break;
 		if (_type != kAudioFilterFadeTo)
 			_gain = _type == kAudioFilterFadeIn ? 0.0 : 1.0;
+
 		_gainTarget = _type == kAudioFilterFadeIn ? 1.0 : _type == kAudioFilterFadeOut ? 0.0 : get("toValue") / 255;
 		_gainStep = (_gainTarget - _gain) / (get("duration") * _rate / 1000);
 		if (_delay <= 0)
 			_delay = (int)(get("startDelay") * _rate / 1000);
 		break;
+
 	case kAudioFilterReverb: {
 		static const int widths[] = { 1439, 1607, 1861, 2063, 2243, 2393 };
 		static const int delays[] = { 349, 109, 41, 61, 53, 41 };
@@ -477,20 +491,24 @@ void AudioFilterObject::configure() {
 		_inputs = 0;
 		while (_inputs < ARRAYSIZE(widths) && width <= get("reverbWidth") * 1000)
 			width += widths[_inputs++];
+
 		const uint count = MIN(_inputs + 2, ARRAYSIZE(delays));
 		if (_lines.size() != count)
 			_lines.clear();
 		_lines.resize(count);
 		for (uint i = 0; i < count; i++)
 			_lines[i].resize(delays[ARRAYSIZE(delays) - count + i] * _rate / 1000);
+
 		addSections(false, 2, MIN(get("highCutOffFreq"), nyquist));
 		addSections(true, 2, MIN(get("lowCutOffFreq"), nyquist));
 		break;
 	}
+
 	case kAudioFilterPitchShift:
 		_lines.resize(1);
 		_lines[0].resize(5024 * _channels);
 		break;
+
 	default:
 		break;
 	}
@@ -508,6 +526,7 @@ void AudioFilterObject::process(float *samples, int frames, int channels, int ra
 		_sections.clear();
 		_isChanged = true;
 	}
+
 	if (_isChanged)
 		configure();
 	if (!_values.back() || !frames)
@@ -519,23 +538,28 @@ void AudioFilterObject::process(float *samples, int frames, int channels, int ra
 	case kAudioFilterEcho:
 		processEcho(samples, count);
 		break;
+
 	case kAudioFilterFlange:
 		processFlange(samples, frames);
 		break;
+
 	case kAudioFilterBandPass:
 		if (get("highCutOffFreq") < get("lowCutOffFreq") || nyquist < get("lowCutOffFreq"))
 			memset(samples, 0, count * sizeof(float));
 		runSections(samples, count);
 		break;
+
 	case kAudioFilterHighPass:
 		if (nyquist <= get("highCutOffFreq"))
 			memset(samples, 0, count * sizeof(float));
 		runSections(samples, count);
 		break;
+
 	case kAudioFilterLowPass:
 	case kAudioFilterParamEq:
 		runSections(samples, count);
 		break;
+
 	case kAudioFilterBandStop: {
 		const uint half = _sections.size() / 2;
 		for (int i = 0; i < count; i++) {
@@ -544,33 +568,41 @@ void AudioFilterObject::process(float *samples, int frames, int channels, int ra
 				low = runSection(_sections[j], i % channels, low);
 				high = runSection(_sections[half + j], i % channels, high);
 			}
+
 			samples[i] = low + high;
 		}
 		break;
 	}
+
 	case kAudioFilterEnvelope:
 		processEnvelope(samples, frames);
 		break;
+
 	case kAudioFilterDistortion:
 		processDistortion(samples, count);
 		break;
+
 	case kAudioFilterAmplifier: {
 		const float factor = get("factor");
 		for (int i = 0; i < count; i++)
 			samples[i] = CLIP(samples[i] * factor, -kMaxSample, kMaxSample);
 		break;
 	}
+
 	case kAudioFilterFadeIn:
 	case kAudioFilterFadeOut:
 	case kAudioFilterFadeTo:
 		processFade(samples, frames);
 		break;
+
 	case kAudioFilterReverb:
 		processReverb(samples, count);
 		break;
+
 	case kAudioFilterPitchShift:
 		processPitchShift(samples, frames);
 		break;
+
 	default:
 		break;
 	}
@@ -590,15 +622,19 @@ void AudioFilterObject::processEcho(float *samples, int count) {
 double AudioFilterObject::getWave(double rate, int waveform) {
 	_phase += rate / _rate;
 	_phase -= floor(_phase);
+
 	switch (waveform) {
 	case kWaveSine:
 		return sin(_phase * M_PI);
+
 	case kWaveTriangle:
 		return _phase < 0.5 ? _phase * 2 : 2 - _phase * 2;
+
 	case kWaveLogarithmic:
 		// Twice as slow as the others
 		_phase -= rate / _rate / 2;
 		return log10(1 + 9 * (_phase < 0.5 ? _phase * 2 : 2 - _phase * 2));
+
 	case kWaveSawtooth:
 	case kWaveRectangle: {
 		// It does not jump
@@ -606,6 +642,7 @@ double AudioFilterObject::getWave(double rate, int waveform) {
 		_wave += CLIP(target - _wave, -step, step);
 		return _wave;
 	}
+
 	default:
 		return _bytes.empty() ? 1.0 : _bytes[MIN<uint>(_phase * _bytes.size(), _bytes.size() - 1)] / 255.0;
 	}
@@ -667,6 +704,7 @@ void AudioFilterObject::processFade(float *samples, int frames) {
 			if ((_gainStep >= 0.0) == (_gain >= _gainTarget))
 				_gain = _gainTarget;
 		}
+
 		for (int channel = 0; channel < _channels; channel++)
 			*samples++ *= _gain;
 	}
@@ -682,6 +720,7 @@ void AudioFilterObject::processReverb(float *samples, int count) {
 		double sample = samples[i];
 		for (Section &section : _sections)
 			sample = runSection(section, i % _channels, sample);
+
 		float value = isMuted ? 0.0f : (float)sample * input;
 		float result = 0.0f;
 		for (uint j = 0; j < _lines.size(); j++) {
@@ -689,11 +728,13 @@ void AudioFilterObject::processReverb(float *samples, int count) {
 			const float next = CLIP(value + old * gain, -kMaxSample, kMaxSample);
 			_lines[j].current() = next;
 			_lines[j].next();
+
 			if (j + 2 < _lines.size())
 				value = CLIP(old - next * gain, -kMaxSample, kMaxSample);
 			else
 				result += old - next * gain;
 		}
+
 		samples[i] = result * wet + samples[i] * dry;
 	}
 }
@@ -707,6 +748,7 @@ void AudioFilterObject::processPitchShift(float *samples, int frames) {
 	for (int i = 0; i < frames; i++) {
 		_phase += step;
 		_phase -= floor(_phase);
+
 		const int delay1 = kMin + (int)(_phase * kLength), delay2 = kMin + (int)(_phase * kLength + kHalf) % kLength;
 		const float gain = ABS(_phase * kLength + kMin - kHalf + kMin) / (kHalf + kMin);
 		for (int channel = 0; channel < _channels; channel++, samples++, line.next()) {
@@ -742,6 +784,7 @@ void AudioFilterChain::update() {
 		if (isNew)
 			filter->reset();
 	}
+
 	_filters = filters;
 	_entries = list;
 }
@@ -796,14 +839,17 @@ void b_audioFilter(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	const Datum props = nargs == 2 ? g_lingo->pop() : Datum();
 	const Datum type = g_lingo->pop();
 
 	for (uint i = 0; type.type == SYMBOL && i < ARRAYSIZE(audioFilterTypes); i++) {
 		if (!type.u.s->equalsIgnoreCase(audioFilterTypes[i].symbol))
 			continue;
+
 		AudioFilterObject *filter = new AudioFilterObject((AudioFilterType)i);
 		const Datum result(filter);
+
 		if (props.type == PARRAY) {
 			for (auto &it : props.u.parr->arr) {
 				if (it.p.type != SYMBOL)
@@ -814,9 +860,11 @@ void b_audioFilter(int nargs) {
 				}
 			}
 		}
+
 		g_lingo->push(result);
 		return;
 	}
+
 	g_lingo->lingoError("Invalid parameter");
 	g_lingo->pushVoid();
 }

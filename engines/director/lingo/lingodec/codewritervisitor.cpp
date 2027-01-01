@@ -303,6 +303,7 @@ void CodeWriterVisitor::visit(const ChunkExprNode &node) {
 	}
 	write(" of ");
 	bool stringIsBiggerChunk = node.string->type == kChunkExprNode && static_cast<ChunkExprNode *>(node.string.get())->type > node.type;
+
 	// A member such as field "f" reads as a whole after "of", as in word 1 of field "f".
 	bool stringIsMember = node.string->type == kMemberExprNode;
 	bool parenString = !stringIsBiggerChunk && !stringIsMember && node.string->hasSpaces(_dot);

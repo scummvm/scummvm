@@ -530,6 +530,7 @@ void BudAPIXtra::m_baVersion(int nargs) {
 		version = "1.1";
 	else if (type.equalsIgnoreCase("qt3"))
 		version = "6.0";
+
 	g_lingo->push(Datum(version));
 }
 
@@ -569,6 +570,7 @@ void BudAPIXtra::m_baSysFolder(int nargs) {
 		{ "temp",				FileIOXtra::kFolderTemp },
 		{ "common files",		FileIOXtra::kFolderCommonFiles }
 	};
+
 	Common::String type = g_lingo->pop().asString();
 
 	for (auto &it : folders) {
@@ -577,10 +579,12 @@ void BudAPIXtra::m_baSysFolder(int nargs) {
 			return;
 		}
 	}
+
 	if (type.equalsIgnoreCase("current")) {
 		g_lingo->push(state->currentFolder.empty() ? g_director->getCurrentAbsolutePath() : state->currentFolder);
 		return;
 	}
+
 	warning("BudAPIXtra::m_baSysFolder: unknown folder '%s'", type.c_str());
 	g_lingo->push(Datum(""));
 }
@@ -595,13 +599,16 @@ Common::String BudAPIXtra::popPath() {
 	for (uint i = 0; i < path.size(); i++)
 		if (path[i] == '/' || (path[i] == ':' && i != 1))
 			path.setChar('\\', i);
+
 	if (path.hasPrefix("@")) {
 		path.deleteChar(0);
 		if (path.hasPrefix("\\"))
 			path.deleteChar(0);
 		return g_director->getCurrentAbsolutePath() + path;
 	}
+
 	const bool isFull = path.empty() || path.hasPrefix("\\") || path.contains(':');
+
 	return isFull ? path : state->currentFolder + path;
 }
 
@@ -679,6 +686,7 @@ void BudAPIXtra::m_baScreenInfo(int nargs) {
 		info = g_director->_colorDepth;
 	else if (type.equalsIgnoreCase("fontheight"))
 		info = 13;
+
 	g_lingo->push(Datum(info));
 }
 
@@ -701,6 +709,7 @@ void BudAPIXtra::m_baMsgBox(int nargs) {
 	} else {
 		buttons.push_back("OK");
 	}
+
 	if (type.hasSuffixIgnoreCase("Cancel"))
 		buttons.push_back("Cancel");
 	g_lingo->push(buttons[showMessageBox(message, buttons)]);
@@ -715,6 +724,7 @@ void BudAPIXtra::m_baMsgBoxEx(int nargs) {
 		if (!name.empty())
 			buttons.insert_at(0, name);
 	}
+
 	if (buttons.empty())
 		buttons.push_back("OK");
 	g_lingo->pop();			// The caption
@@ -751,59 +761,75 @@ void BudAPIXtra::m_baSystemTime(int nargs) {
 			res += Common::String(days[td.tm_wday], 3);
 			i = pos;
 			continue;
+
 		case 'A':
 			res += days[td.tm_wday];
 			i = pos;
 			continue;
+
 		case 'b':
 			res += Common::String(months[td.tm_mon], 3);
 			i = pos;
 			continue;
+
 		case 'B':
 			res += months[td.tm_mon];
 			i = pos;
 			continue;
+
 		case 'd':
 			number = td.tm_mday;
 			break;
+
 		case 'H':
 			number = td.tm_hour;
 			break;
+
 		case 'j':
 			number = daysBefore[td.tm_mon] + td.tm_mday + (leap && td.tm_mon > 1 ? 1 : 0);
 			digits = 3;
 			break;
+
 		case 'm':
 			number = td.tm_mon + 1;
 			break;
+
 		case 'M':
 			number = td.tm_min;
 			break;
+
 		case 'S':
 			number = td.tm_sec;
 			break;
+
 		case 'w':
 			number = td.tm_wday;
 			break;
+
 		case 'y':
 			res += Common::String::format("%02d", year % 100);
 			i = pos;
 			continue;
+
 		case 'Y':
 			number = year;
 			break;
+
 		case 0:
 			res += format[i];
 			continue;
+
 		default:	// Unknown letters give nothing
 			if (format[pos] == '%')
 				res += '%';
 			i = pos;
 			continue;
 		}
+
 		res += zero ? Common::String::format("%0*d", digits, number) : Common::String::format("%d", number);
 		i = pos;
 	}
+
 	g_lingo->push(Datum(res));
 }
 
@@ -868,11 +894,13 @@ void BudAPIXtra::m_baMemoryInfo(int nargs) {
 		{ "free virtual",	1920.0 * 1024 * 1024 },
 		{ "load",			50.0 }
 	};
+
 	const Common::String type = popText();
 	double value = 0;
 	for (auto &it : infos)
 		if (type.equalsIgnoreCase(it.type))
 			value = it.value;
+
 	g_lingo->push(value);
 }
 
@@ -884,10 +912,12 @@ void BudAPIXtra::m_baDeleteIniEntry(int nargs) {
 	const Common::String section = popText();
 	Common::INIFile ini;
 	loadIni(ini, iniFile);
+
 	if (ini.hasKey(key, section)) {
 		ini.removeKey(key, section);
 		saveIni(ini, iniFile);
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -900,6 +930,7 @@ void BudAPIXtra::m_baDeleteIniSection(int nargs) {
 		ini.removeSection(section);
 		saveIni(ini, iniFile);
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -916,6 +947,7 @@ static void readRegistry(bool isList) {
 	const Common::String name = popText();
 	const Common::String key = popText();
 	debugC(5, kDebugLingoExec, "BudAPIXtra: no value \"%s\" of the registry key \"%s\"", name.c_str(), key.c_str());
+
 	if (isList) {
 		Datum list = newList();
 		list.u.farr->arr.push_back(value);
@@ -1055,6 +1087,7 @@ static void setDisplay(const char *name, int nargs, int first, int mode) {
 	const int width = g_lingo->peek(nargs - first - 1).asInt();
 	g_lingo->dropStack(nargs);
 	warning("STUB: BudAPIXtra::%s: The screen is not set to %dx%d with %d bits", name, width, height, depth);
+
 	const bool found = hasDisplayMode(width, height, depth);
 	if (found && depth && !isTest)
 		g_director->_colorDepth = depth;
@@ -1092,6 +1125,7 @@ void BudAPIXtra::m_baMultiDisplayInfo(int nargs) {
 			mode.u.farr->arr.push_back(60);
 			list.u.farr->arr.push_back(mode);
 		}
+
 		g_lingo->push(list);
 	} else if (type.equalsIgnoreCase("number")) {
 		g_lingo->push(1);
@@ -1141,6 +1175,7 @@ void BudAPIXtra::m_baTaskDialog(int nargs) {
 				buttons.push_back(it.v.asString());
 		}
 	}
+
 	if (buttons.empty())
 		buttons.push_back("OK");
 	warning("STUB: BudAPIXtra::m_baTaskDialog: Shown as a simple message");
@@ -1171,13 +1206,16 @@ static Common::Array<byte> makeKey(const Common::String &text) {
 		0x8C, 0x94, 0x84, 0x98, 0x90, 0xA1, 0x8B, 0x8C, 0x8E, 0xA5, 0x83, 0x6D, 0x94, 0x97, 0x81, 0x93,
 		0x89, 0x9B, 0x80, 0x85, 0xA1
 	};
+
 	Common::Array<byte> key;
 	for (uint i = 0; i < text.size(); i++) {
 		const byte value = (byte)text[i] ^ fixed[i % ARRAYSIZE(fixed)];
 		if (!value)
 			break;
+
 		key.push_back(value);
 	}
+
 	return key;
 }
 
@@ -1202,6 +1240,7 @@ void BudAPIXtra::m_baEncryptText(int nargs) {
 		for (auto &it : values)
 			result += (char)((it ? it : 64) + 32);
 	}
+
 	g_lingo->push(result);
 }
 
@@ -1209,6 +1248,7 @@ void BudAPIXtra::m_baDecryptText(int nargs) {
 	const Common::Array<byte> key = makeKey(popText());
 	const Common::String text = popText();
 	Common::String result;
+
 	for (uint i = 0; i + 3 < text.size(); i += 4) {
 		const byte a = text[i] - 32, b = text[i + 1] - 32, c = text[i + 2] - 32, d = text[i + 3] - 32;
 		const byte values[] = { (byte)(a << 2 | (b >> 4 & 3)), (byte)(b << 4 ^ (c >> 2 & 0xF)), (byte)(c << 6 ^ (d & 0x3F)) };
@@ -1217,9 +1257,11 @@ void BudAPIXtra::m_baDecryptText(int nargs) {
 				i = text.size();	// The end of the text
 				break;
 			}
+
 			result += (char)it;
 		}
 	}
+
 	g_lingo->push(cipherText(result, key));
 }
 
@@ -1246,6 +1288,7 @@ void BudAPIXtra::m_baLoadDefaultCursors(int nargs) {
 static int *getVolume(Common::String name) {
 	static const char *const channels[] = { "master", "speaker", "wave", "cd", "synth", "midi" };
 	name.toLowercase();
+
 	for (uint i = 0; i < ARRAYSIZE(channels); i++) {
 		const Common::String channel(channels[i]);
 		const uint number = i == 1 ? 0 : i;	// The speaker is the master
@@ -1254,6 +1297,7 @@ static int *getVolume(Common::String name) {
 		if (name == channel + " mute")
 			return &state->volumes[number + 6];
 	}
+
 	return nullptr;
 }
 
@@ -1281,6 +1325,7 @@ void BudAPIXtra::m_baEnvironment(int nargs) {
 		value = "C:\\WINDOWS\\TEMP";
 	else if (name.equalsIgnoreCase("WINDIR"))
 		value = "C:\\WINDOWS";
+
 	g_lingo->push(value);
 }
 
@@ -1314,10 +1359,12 @@ void BudAPIXtra::m_baLanguage(int nargs) {
 		{ Common::IT_ITA, 16 }, { Common::JA_JPN, 17 }, { Common::KO_KOR, 18 }, { Common::NL_NLD, 19 }, { Common::NB_NOR, 20 },
 		{ Common::PL_POL, 21 }, { Common::PT_BRA, 22 }, { Common::RU_RUS, 25 }, { Common::SV_SWE, 29 }
 	};
+
 	int number = 9;	// English
 	for (auto &it : languages)
 		if (it.language == g_director->getLanguage())
 			number = it.number;
+
 	g_lingo->push(number);
 }
 
@@ -1350,6 +1397,7 @@ void BudAPIXtra::m_baKeyBeenPressed(int nargs) {
 		isPressed |= isDown && !state->keysDown[i];
 		state->keysDown[i] = isDown;
 	}
+
 	g_lingo->push(isPressed ? 1 : 0);
 }
 
@@ -1436,6 +1484,7 @@ void BudAPIXtra::m_baRenameFile(int nargs) {
 		done = FileIOXtra::moveFile(from, to);
 	else if (isFree && FileIOXtra::folderExists(from))
 		done = FileIOXtra::moveFolder(from, to);
+
 	g_lingo->push(done ? 1 : 0);
 }
 
@@ -1487,10 +1536,12 @@ static Common::String formatDate(const Common::String &format, const TimeDate &d
 	for (uint i = 0; i < format.size();) {
 		const char letter = tolower(format[i]);
 		uint count = 1;
+
 		if (!strchr(isTime ? "hns" : "dmy", letter)) {
 			result += format[i++];
 			continue;
 		}
+
 		while (i + count < format.size() && tolower(format[i + count]) == letter)
 			count++;
 		i += count;
@@ -1501,27 +1552,34 @@ static Common::String formatDate(const Common::String &format, const TimeDate &d
 		case 'd':
 			number = date.tm_mday;
 			break;
+
 		case 'm':
 			number = date.tm_mon + 1;
 			break;
+
 		case 'y':
 			number = count > 2 ? date.tm_year + 1900 : date.tm_year % 100;
 			break;
+
 		case 'h':
 			number = date.tm_hour;
 			break;
+
 		case 'n':
 			number = date.tm_min;
 			break;
+
 		default:
 			number = date.tm_sec;
 			break;
 		}
+
 		if (name && count > 2)
 			result += count == 3 ? Common::String(name, 3) : Common::String(name);
 		else
 			result += Common::String::format(count > 1 ? "%02d" : "%d", number);
 	}
+
 	return result;
 }
 
@@ -1537,11 +1595,13 @@ static void pushFileDate(bool hasType) {
 	const Common::String dateFormat = popText();
 	if (hasType)
 		g_lingo->pop();
+
 	const Common::String path = BudAPIXtra::popPath();
 	if (!FileIOXtra::fileExists(path)) {
 		g_lingo->push(Common::String());
 		return;
 	}
+
 	const TimeDate date = getFileDate(path);
 	g_lingo->push(formatDate(dateFormat, date, false) + formatDate(timeFormat, date, true));
 }
@@ -1592,6 +1652,7 @@ void BudAPIXtra::m_baFolderSize(int nargs) {
 		for (auto &it : FileIOXtra::listFiles(folder, pattern))
 			size += MAX<int64>(FileIOXtra::getFileSize(FileIOXtra::addSeparator(folder) + it), 0);
 	}
+
 	g_lingo->push((int)(size / 1000));
 }
 
@@ -1625,17 +1686,20 @@ static int copyFile(const Common::String &from, const Common::String &to, const 
 	const bool isNew = option.equalsIgnoreCase("IfNotExist");
 	if (!FileIOXtra::fileExists(from) || (!isNewer && !isNew && !option.equalsIgnoreCase("Always") && !option.equalsIgnoreCase("Always+")))
 		return kCopyNoSource;
+
 	if (FileIOXtra::fileExists(to)) {
 		if (isNew)
 			return kCopyExists;
 		if (isNewer && FileIOXtra::getFileSize(from) == FileIOXtra::getFileSize(to))
 			return kCopyNotNewer;
 	}
+
 	const Common::String folder = FileIOXtra::getFolderOf(to);
 	if (!FileIOXtra::folderExists(folder) && !FileIOXtra::createFolder(folder))
 		return kCopyNoFolder;
 	if (from.equalsIgnoreCase(to) || FileIOXtra::folderExists(to))
 		return kCopyFailed;
+
 	return FileIOXtra::copyFile(from, to) ? kCopied : kCopyFailed;
 }
 
@@ -1643,6 +1707,7 @@ static int copyFile(const Common::String &from, const Common::String &to, const 
 static int copyFiles(const Common::String &from, const Common::String &to, const Common::String &pattern, const Common::String &option) {
 	if (!FileIOXtra::folderExists(from))
 		return kCopyNoSource;
+
 	const Common::StringArray files = FileIOXtra::listFiles(from, pattern.empty() ? "*.*" : pattern);
 	int result = files.empty() ? kCopyNoMatch : kCopied;
 	for (auto &it : files) {
@@ -1652,6 +1717,7 @@ static int copyFiles(const Common::String &from, const Common::String &to, const
 		if (copied && copied != kCopyExists && copied != kCopyNotNewer)
 			break;
 	}
+
 	return result;
 }
 
@@ -1665,11 +1731,13 @@ static int copyTree(const Common::String &from, const Common::String &to, const 
 	int result = copyFiles(from, to, pattern, option);
 	if (result == kCopyNoMatch)
 		result = kCopied;
+
 	for (auto &it : folders) {
 		const int copied = copyTree(FileIOXtra::addSeparator(from) + it, FileIOXtra::addSeparator(to) + it, pattern, option, makeFolders);
 		if (copied)
 			result = copied;
 	}
+
 	return result;
 }
 
@@ -1701,6 +1769,7 @@ static void copyFolders(int extra) {
 		g_lingo->push(kCopyFailed);
 		return;
 	}
+
 	g_lingo->push(copyTree(from, to, pattern, option, makeFolders));
 }
 
@@ -1770,6 +1839,7 @@ static void selectFile(int extra) {
 	g_lingo->dropStack(extra);
 	const Common::String title = popText();
 	g_lingo->pop();	// The flags
+
 	const Common::String filter = popText();
 	const Common::String name = popText();
 	const Common::String folder = BudAPIXtra::popPath();
@@ -1806,6 +1876,7 @@ void BudAPIXtra::m_baEncryptFile(int nargs) {
 			data[i] ^= key[i % 2000 % key.size()];
 		done = FileIOXtra::writeFile(path, data);
 	}
+
 	g_lingo->push(done ? 1 : 0);
 }
 
@@ -1819,6 +1890,7 @@ void BudAPIXtra::m_baFindDrive(int nargs) {
 		if (FileIOXtra::getDriveType(root) != FileIOXtra::kDriveMissing && FileIOXtra::fileExists(root + path))
 			result += drive;
 	}
+
 	g_lingo->push(result);
 }
 
@@ -1956,6 +2028,7 @@ void BudAPIXtra::m_baMouseClick(int nargs) {
 		{ "right",	Common::EVENT_RBUTTONDOWN, Common::EVENT_RBUTTONUP },
 		{ "middle",	Common::EVENT_MBUTTONDOWN, Common::EVENT_MBUTTONUP }
 	};
+
 	const Common::String type = popText();
 	for (auto &it : buttons) {
 		if (type.equalsIgnoreCase(it.name) || type.equalsIgnoreCase(Common::String(it.name) + " down"))
@@ -1963,6 +2036,7 @@ void BudAPIXtra::m_baMouseClick(int nargs) {
 		if (type.equalsIgnoreCase(it.name) || type.equalsIgnoreCase(Common::String(it.name) + " up"))
 			injectMouse(it.up);
 	}
+
 	g_lingo->pushVoid();
 }
 

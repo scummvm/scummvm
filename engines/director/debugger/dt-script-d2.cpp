@@ -295,28 +295,35 @@ public:
 		node->expr->accept(this);
 		ImGui::TextColored(_state->theme->keyword_color, " of");
 		indent();
+
 		for (uint i = 0; i + 1 < node->branches->size(); i += 2) {
 			NodeList *values = (*node->branches)[i];
 			renderLine((*values)[0]->startOffset);
+
 			for (uint j = 0; j < values->size(); j++) {
 				if (j) {
 					ImGui::Text(", ");
 					ImGui::SameLine();
 				}
+
 				(*values)[j]->accept(this);
 			}
+
 			ImGui::Text(":");
 			renderStatements((*node->branches)[i + 1]);
 		}
+
 		if (!node->otherwise->empty()) {
 			renderLine((*node->otherwise)[0]->startOffset);
 			ImGui::TextColored(_state->theme->keyword_color, "otherwise:");
 			renderStatements(node->otherwise);
 		}
+
 		unindent();
 		renderLine(node->endOffset);
 		ImGui::TextColored(_state->theme->keyword_color, "end case");
 		ImGui::SameLine();
+
 		return true;
 	}
 

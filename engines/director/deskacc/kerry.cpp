@@ -47,6 +47,7 @@ void openKerry() {
 		warning("openKerry(): Unhandled action %d of 'Kerry'", savedVarVW('y').asInt());
 		break;
 	}
+
 	savedVarVW('z') = result;
 }
 

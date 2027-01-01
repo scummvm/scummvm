@@ -730,10 +730,12 @@ static bool popBits(int nargs, uint32 *bits) {
 		else
 			ok = false;
 	}
+
 	if (!ok) {
 		g_lingo->lingoError("Integer expected");
 		g_lingo->push(Datum());
 	}
+
 	return ok;
 }
 
@@ -806,10 +808,12 @@ static bool isSymbolChar(Common::u32char_type_t c) {
 		return Common::isAlnum(c) || c == '_' || (c == '.' && g_director->getVersion() < 700);
 	if (c == 0x131 || c == 0x17d || c == 0x17e)	// The dotless i of the Mac, and Z with a caron, which are newer than the lists
 		return g_director->getVersion() >= 1100;
+
 	// Pi, Omega, fi, fl and the apple of the Mac
 	if ((c == 0x3c0 || c == 0x3a9 || c == 0x2126 || c == 0xfb01 || c == 0xfb02 || c == 0xf8ff) &&
 			g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 1100)
 		return false;
+
 	// shortcut: all characters of other scripts count as letters, the accents without a letter and 0x2000 to 0x3040 are symbols
 	return c >= 0xc0 && c != 0xd7 && c != 0xf7 && c != 0x192 && (c < 0x2b0 || c > 0x36f) && (c < 0x2000 || c > 0x3040);
 }
@@ -834,6 +838,7 @@ void LB::b_integer(int nargs) {
 		Common::String src = d.asString();
 		char *endPtr = nullptr;
 		int result = (int)strtol(src.c_str(), &endPtr, 10);
+
 		// The number can end before every character which is not a letter, a digit, an underscore or a full stop.
 		// D4 does not know the letters with accents, and D4 for Windows does not take a hyphen
 		const Common::U32String rest(endPtr, Common::kUtf8);
@@ -878,6 +883,7 @@ void LB::b_random(int nargs) {
 		g_lingo->pop();
 	int32 last = nargs == 2 ? g_lingo->pop().asInt() : 0;
 	int32 first = g_lingo->pop().asInt();
+
 	// Only a rising range is one. Without a positive number the result can be anything, also negative (but not in Director 4 to 6)
 	if (nargs == 2 && first < last)
 		g_lingo->push((int)(g_director->_rnd.getRandom((int32)((uint32)last - first + 1)) + (uint32)first));
@@ -1035,6 +1041,7 @@ void LB::b_offset(int nargs) {
 		g_lingo->push(Datum(0));
 		return;
 	}
+
 	// Counts the bytes
 	Common::String before = source.decode(Common::kUtf8).substr(0, pos).encode(g_director->getPlatformEncoding());
 	g_lingo->push(Datum((int)before.size() + 1));
@@ -1078,14 +1085,17 @@ void LB::b_value(int nargs) {
 			g_lingo->pushVoid();
 			return;
 		}
+
 		uint length = expr[0] == '-' ? 1 : 0;
 		while (length < expr.size() && (Common::isDigit(expr[length]) || expr[length] == '.'))
 			length++;
+
 		if (length && length + 1 < expr.size() && Common::isDigit(expr[length - 1]) && Common::isSpace(expr[length]) && Common::isAlnum(expr[length + 1])) {
 			Datum number(expr.substr(0, length));
 			g_lingo->push(expr.contains('.') && expr.findFirstOf('.') < length ? Datum(number.asFloat()) : Datum(number.asInt()));
 			return;
 		}
+
 		g_lingo->pushVoid();
 		return;
 	}
@@ -1123,17 +1133,21 @@ static int compareSortOrder(const Datum &d1, const Datum &d2) {
 	const auto isPlain = [](const Datum &d) {
 		return d.isNumeric() || d.type == STRING || d.type == SYMBOL;
 	};
+
 	if (isPlain(d1) && isPlain(d2)) {
 		if (!d1.isNumeric() || !d2.isNumeric())
 			return compareStringOrder(d1.asString(), d2.asString());
+
 		const double f1 = d1.asFloat(), f2 = d2.asFloat();
 		return f1 < f2 ? -1 : f1 > f2 ? 1 : 0;
 	}
+
 	const int rank1 = getSortRank(d1), rank2 = getSortRank(d2);
 	if (rank1 != rank2)
 		return rank1 < rank2 ? -1 : 1;
 	if (d1.type == SPRITEREF && d2.type == SPRITEREF)
 		return d1.u.i < d2.u.i ? -1 : d1.u.i > d2.u.i ? 1 : 0;
+
 	return d1.type == VOID ? 0 : LC::compareOrder(d1, d2);
 }
 
@@ -1174,17 +1188,21 @@ static bool callForBehaviors(void (*func)(int), int nargs) {
 		for (int i = args.size() - 1; i >= 0; i--)
 			g_lingo->push(args[i]);
 		func(nargs);
+
 		if (g_lingo->_state->stack.size() > stackSize) {
 			hasResult = true;
 			const Datum res = g_lingo->pop();
 			if (!res.isVoid())
 				result = res;
 		}
+
 		if (g_lingo->_abort)
 			break;
 	}
+
 	if (hasResult)
 		g_lingo->push(result);
+
 	return true;
 }
 
@@ -1204,11 +1222,13 @@ static uint findSortedPos(const Common::Array<T> &arr, const Datum &value) {
 				middle--;
 			return middle;
 		}
+
 		if (order > 0)
 			low = middle + 1;
 		else
 			high = middle - 1;
 	}
+
 	return low;
 }
 
@@ -1241,6 +1261,7 @@ static void sortListOld(Common::Array<T> &arr, int first, int last) {
 		if (low < high)
 			SWAP(arr[low++], arr[high--]);
 	}
+
 	if (low == first) {
 		// Nothing is less than the pivot, so it comes first
 		while (low < last && compareSortOrder(sortKey(arr[low]), pivot) != 0)
@@ -1249,6 +1270,7 @@ static void sortListOld(Common::Array<T> &arr, int first, int last) {
 		sortListOld(arr, first + 1, last);
 		return;
 	}
+
 	sortListOld(arr, first, low - 1);
 	sortListOld(arr, high + 1, last);
 }
@@ -1274,6 +1296,7 @@ static void sortList(Common::Array<Datum> &arr, int first, int last) {
 		if (low < high)
 			SWAP(arr[low], arr[high]);
 	}
+
 	arr[last] = arr[high];
 	arr[high] = pivot;
 	sortList(arr, first, low - 1);
@@ -1302,6 +1325,7 @@ void LB::b_add(int nargs) {
 		list.u.farr->arr.push_back(value);
 		list.u.farr->_sorted = false;		// Drop the sorted flag
 	}
+
 	updateBehaviorSpriteNums(list, value);
 }
 
@@ -1431,6 +1455,7 @@ void LB::b_deleteOne(int nargs) {
 		g_lingo->push(val);
 		b_getPos(nargs);
 		index = g_lingo->pop().asInt();
+
 		if (index > 0) {
 			list.u.farr->arr.remove_at(index - 1);
 		}
@@ -1446,6 +1471,7 @@ void LB::b_deleteOne(int nargs) {
 	default:
 		break;
 	}
+
 	g_lingo->push(Datum(index > 0 ? 1 : 0));
 }
 
@@ -1466,6 +1492,7 @@ void LB::b_deleteProp(int nargs) {
 		if (index > 0) {
 			list.u.parr->arr.remove_at(index - 1);
 		}
+
 		g_lingo->push(Datum(index > 0 ? 1 : 0));
 		break;
 	}
@@ -1480,6 +1507,7 @@ void LB::b_duplicateList(int nargs) {
 		b_duplicate(nargs);
 		return;
 	}
+
 	g_lingo->dropStack(nargs - 1);
 	Datum list = g_lingo->pop();
 	if (list.type != ARRAY && list.type != PARRAY && list.type != POINT && list.type != RECT) {
@@ -1487,6 +1515,7 @@ void LB::b_duplicateList(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(list.clone());
 }
 
@@ -1568,11 +1597,14 @@ Datum LB::getLastAncestor(Datum obj) {
 		const ScriptContext *script = getScript(obj);
 		if (!script)
 			break;
+
 		const Datum ancestor = script->getOwnProp("ancestor");
 		if (!getScript(ancestor) && ancestor.type != ARRAY && ancestor.type != PARRAY)
 			break;
+
 		obj = ancestor;
 	}
+
 	return obj;
 }
 
@@ -1582,12 +1614,14 @@ static Common::String getScriptPropName(ScriptContext *script, const Datum &prop
 		const int index = prop.asInt();
 		if (index > 0 && index <= (int)script->getPropCount())
 			return script->getPropAt(index);
+
 		g_lingo->lingoError("Index out of range");
 	} else if (prop.type == SYMBOL || (prop.type == STRING && g_director->getVersion() >= 1000)) {
 		return prop.asString();
 	} else {
 		g_lingo->lingoError("Symbol expected");
 	}
+
 	return Common::String();
 }
 
@@ -1616,10 +1650,12 @@ void LB::b_getaProp(int nargs) {
 	case OBJECT:
 		{
 			Datum d;
+
 			if (ScriptContext *script = getScript(list)) {
 				g_lingo->push(script->getOwnProp(getScriptPropName(script, prop)));
 				return;
 			}
+
 			if (prop.type != SYMBOL) {
 				g_lingo->lingoError("b_getaProp(): symbol expected");
 				return;
@@ -1650,11 +1686,13 @@ void LB::b_getAt(int nargs) {
 		b_getProp(nargs);
 		return;
 	}
+
 	if (isPropIndex(g_lingo->peek(0), indexD)) {
 		g_lingo->push(indexD);
 		b_getaProp(nargs);
 		return;
 	}
+
 	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
 	int index = indexD.asInt();
@@ -1892,15 +1930,18 @@ static void pushExtreme(int nargs, int sign) {
 		const Common::Array<Datum> values = args[0].u.farr->arr;
 		args = values;
 	}
+
 	if (args.empty()) {
 		g_lingo->push(Datum(0));
 		return;
 	}
+
 	Datum result = args[0];
 	for (auto &it : args) {
 		if (compareSortOrder(it, result) * sign > 0)
 			result = it;
 	}
+
 	g_lingo->push(result);
 }
 
@@ -2066,6 +2107,7 @@ void LB::b_setaProp(int nargs) {
 					script->addProp(name, value);
 				return;
 			}
+
 			if (prop.type != SYMBOL) {
 				g_lingo->lingoError("b_setaProp(): symbol expected");
 				return;
@@ -2101,10 +2143,12 @@ void LB::b_setAt(int nargs) {
 		b_setaProp(nargs);
 		return;
 	}
+
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
+
 	int index = indexD.asInt();
 
 	switch (list.type) {
@@ -2121,6 +2165,7 @@ void LB::b_setAt(int nargs) {
 				list.u.farr->arr.push_back(Datum(0));
 			list.u.farr->arr.push_back(value);
 		}
+
 		updateBehaviorSpriteNums(list, value);
 		break;
 	case PARRAY:
@@ -2135,6 +2180,7 @@ void LB::b_setAt(int nargs) {
 	default:
 		break;
 	}
+
 	if (list.type != PARRAY && g_director->getVersion() >= 800)
 		g_lingo->push(Datum(1));
 }
@@ -2193,10 +2239,12 @@ void LB::b_sort(int nargs) {
 	if (list.type == ARRAY) {
 		if (list.u.farr->_sorted)
 			return;
+
 		if (g_director->getVersion() >= 850)
 			sortList(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
 		else
 			sortListOld(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
+
 		list.u.farr->_sorted = true;
 
 	} else if (list.type == PARRAY) {
@@ -2335,10 +2383,12 @@ void LB::b_openXlib(int nargs) {
 		if (resFile->openFile(xlibPath)) {
 			static const uint32 kinds[] = { MKTAG('X', 'C', 'O', 'D'), MKTAG('X', 'C', 'M', 'D'), MKTAG('X', 'F', 'C', 'N') };
 			const Common::String fileName = getFileName(d.asString());
+
 			for (uint kind = 0; kind < ARRAYSIZE(kinds); kind++) {
 				const Common::Array<uint32> ids = resFile->getResourceIDList(kinds[kind]);
 				for (uint i = 0; i < ids.size(); i++) {
 					xlibName = resFile->getResourceDetail(kinds[kind], ids[i]).name.c_str();
+
 					// Some libraries are known by the name of their file
 					if (!g_lingo->_xlibOpeners.contains(xlibName) && g_lingo->_xlibOpeners.contains(fileName))
 						xlibName = fileName;
@@ -2373,6 +2423,7 @@ void LB::b_save(int nargs) {
 		g_lingo->lingoError("save: %s is not an external cast library", castLib.asString(true).c_str());
 		return;
 	}
+
 	cast->getArchive()->writeToFile(filename, movie, cast);
 }
 
@@ -2429,12 +2480,14 @@ void LB::b_xtra(int nargs) {
 		}
 	} else {
 		Common::String name = d.asString();
+
 		// A movie can use every installed xtra, not only the ones it lists
 		const Common::String libName = g_lingo->normalizeXLibName(name);
 		if (g_lingo->_openXLibs.getValOrDefault(libName, kNoneObj) != kXtraObj && (g_lingo->_xlibTypes.getValOrDefault(libName, 0) & kXtraObj)) {
 			g_lingo->_openXLibs.erase(libName);	// An XObject can have the same name
 			g_lingo->openXLib(libName, kXtraObj, Common::Path());
 		}
+
 		for (uint i = 0; i < g_lingo->_openXtras.size(); i++) {
 			if (name.equalsIgnoreCase(g_lingo->_openXtras[i])) {
 				Datum var = g_lingo->_openXtraObjects[i];
@@ -2545,14 +2598,17 @@ static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, cons
 	bool stopped = false;
 	const uint savedSpriteNum = movie->_currentSpriteNum;
 	const uint count = channel->getScriptInstances().size();
+
 	// The handlers can change the list
 	for (uint i = 0; i < count && i < channel->getScriptInstances().size() && !stopped; i++) {
 		Datum instance = channel->getScriptInstances()[i];
 		if (instance.type != OBJECT)
 			continue;
+
 		Symbol sym = instance.u.obj->getMethod(msgName);
 		if (sym.type == VOIDSYM)
 			continue;
+
 		movie->_currentSpriteNum = spriteNum;
 		const Datum previous = result;
 		consumed |= sendMessage(sym, instance, extraArgs, result, &stopped);
@@ -2560,6 +2616,7 @@ static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, cons
 			result = previous;
 		movie->_currentSpriteNum = savedSpriteNum;
 	}
+
 	return consumed;
 }
 
@@ -2623,15 +2680,19 @@ static Datum setSpriteScriptList(const Datum &sprite, const Datum &list) {
 			g_lingo->lingoError("Incorrect behavior initializer");
 			return Datum(0);
 		}
+
 		BehaviorElement behavior;
 		behavior.memberID = entry.u.farr->arr[0].asMemberID();
 		if (entry.u.farr->arr[1].type == STRING) {
 			behavior.initializerIndex = BehaviorElement::kNewInitializer;
 			behavior.initializerParams = entry.u.farr->arr[1].asString();
 		}
+
 		behaviors.push_back(behavior);
 	}
+
 	score->setSpriteBehaviors(sprite.u.i, behaviors);
+
 	return Datum(1);
 }
 
@@ -2746,6 +2807,7 @@ static void callObjects(int nargs, bool ancestor) {
 	} else if (!error) {
 		error = "Handler not defined";
 	}
+
 	if (error) {
 		g_lingo->lingoError("%s", error);
 		if (allowRetVal)
@@ -2759,9 +2821,11 @@ static void callObjects(int nargs, bool ancestor) {
 		if (target.type != OBJECT || getMessageHandler(target.u.obj, msgName, ancestor).type == VOIDSYM) {
 			if (!hasMethods || ancestor || !isObject(target))
 				continue;
+
 			g_lingo->push(target);
 			for (int i = numExtraArgs - 1; i >= 0; i--)
 				g_lingo->push(extraArgs[i]);
+
 			if (LC::callOwnMethod(msgName, numExtraArgs + 1, true)) {
 				result = g_lingo->pop();
 			} else {
@@ -2769,12 +2833,15 @@ static void callObjects(int nargs, bool ancestor) {
 				if (isSingle)
 					g_lingo->lingoError("Handler not defined");
 			}
+
 			continue;
 		}
+
 		// A script makes an instance, which is the object
 		if (!ancestor && (msgName.equalsIgnoreCase("new") || msgName.equalsIgnoreCase("birth")) &&
 				target.u.obj->getObjType() == kScriptObj && target.u.obj->getInheritanceLevel() == 1)
 			target = Datum(target.u.obj->clone());
+
 		const Symbol sym = getMessageHandler(target.u.obj, msgName, ancestor);
 		result = callMessageHandler(sym, target, extraArgs);
 	}
@@ -2831,6 +2898,7 @@ void LB::b_do(int nargs) {
 			g_lingo->lingoError("Syntax error: %s", code.c_str());
 			return;
 		}
+
 		warning("b_do(): compilation failed, ignoring");
 
 		if (debugChannelSet(-1, kDebugLingoStrict)) {
@@ -3045,6 +3113,7 @@ void LB::b_playAccel(int nargs) {
 			warning("b_playAccel: Unknown option '%s'", option.c_str());
 			return;
 		}
+
 		i += count;
 	}
 
@@ -3078,16 +3147,20 @@ static uint32 getMediaOffset(CastMember *member) {
 	case kCastBitmap:
 		tag = MKTAG('B', 'I', 'T', 'D');
 		break;
+
 	case kCastText:
 	case kCastButton:
 		tag = MKTAG('S', 'T', 'X', 'T');
 		break;
+
 	case kCastFilmLoop:
 		tag = MKTAG('S', 'C', 'V', 'W');
 		break;
+
 	case kCastSound:
 		tag = isD6 ? MKTAG('e', 'd', 'i', 'M') : MKTAG('s', 'n', 'd', ' ');
 		break;
+
 	default:
 		return 0;
 	}
@@ -3104,7 +3177,9 @@ static uint32 getMediaOffset(CastMember *member) {
 			}
 		}
 	}
+
 	const Common::SharedPtr<Archive> archive = cast->getArchive();
+
 	return id >= 0 && archive && archive->hasResource(tag, id) ? archive->getOffset(tag, id) : 0;
 }
 
@@ -3119,6 +3194,7 @@ void LB::b_preLoadCast(int nargs) {
 		g_lingo->dropStack(nargs - 2);
 		nargs = 2;
 	}
+
 	Datum args[2];
 	for (int i = nargs - 1; i >= 0; i--)
 		args[i] = g_lingo->pop();
@@ -3128,6 +3204,7 @@ void LB::b_preLoadCast(int nargs) {
 			g_lingo->_theResult = 0;
 			return;
 		}
+
 		const Datum last = args[0].u.farr->arr.back();
 		args[0] = last;
 	}
@@ -3151,6 +3228,7 @@ void LB::b_preLoadCast(int nargs) {
 			return;
 		}
 	}
+
 	if (nargs == 1)
 		range[1] = range[0];
 
@@ -3158,6 +3236,7 @@ void LB::b_preLoadCast(int nargs) {
 	// Earlier ones load the members of the range in the order of the file.
 	// shortcut: the members of film loops are not included, they only count if the film loop was in memory before
 	int result = 0;
+
 	for (int lib : libs) {
 		if (lib < range[0].castLib)
 			continue;
@@ -3185,12 +3264,14 @@ void LB::b_preLoadCast(int nargs) {
 				lastOffset = offset;
 				found = true;
 			}
+
 			if (isD7 && CastMemberID(i, lib) == range[1]) {
 				g_lingo->_theResult = result;
 				return;
 			}
 		}
 	}
+
 	g_lingo->_theResult = result;
 }
 
@@ -3467,25 +3548,35 @@ static Common::String getIlk(const Datum &d) {
 		switch (d.u.obj->getObjType()) {
 		case kValueObj:
 			return d.u.obj->getName();
+
 		case kWindowObj:
 			return g_director->getVersion() < 500 ? "object" : "window";
+
 		case kScriptObj:
 			return d.u.obj->getInheritanceLevel() > 1 ? "instance" : "script";
+
 		case kXtraObj:
 			return d.u.obj->getInheritanceLevel() > 1 ? "instance" : "xtra";
+
 		default:
 			return "object";
 		}
+
 	case ARRAY:
 		return g_director->getVersion() < 500 ? "linearList" : "list";
+
 	case PARRAY:
 		return "propList";
+
 	case CASTREF:
 		return "member";
+
 	case CASTLIBREF:
 		return "castLib";
+
 	case SPRITEREF:
 		return "sprite";
+
 	default:
 		return d.type2str(true);
 	}
@@ -3503,12 +3594,15 @@ static bool isIlk(const Datum &d, const Common::String &type) {
 		return d.type == INT || d.type == FLOAT;
 	if (type.equalsIgnoreCase("instance"))
 		return getIlk(d).equalsIgnoreCase("sound");
+
 	if (type.equalsIgnoreCase("object")) {
 		const Common::String ilk = getIlk(d);
 		if (g_director->getVersion() < 1100 && (ilk == "vector" || ilk == "color" || ilk == "date" || ilk == "transform"))
 			return false;
+
 		return d.type == OBJECT || d.type == CASTREF || d.type == CASTLIBREF || d.type == SPRITEREF;
 	}
+
 	return false;
 }
 
@@ -3584,6 +3678,7 @@ void LB::b_symbol(int nargs) {
 	case STRING:
 		{
 			Common::U32String payload(d.asString(), Common::kUtf8);
+
 			// The first word as in a script: behind white space, a sign is a word on its own
 			uint start = 0;
 			while (start < payload.size() && payload[start] <= ' ' && payload[start] != '\r')
@@ -3607,6 +3702,7 @@ void LB::b_symbol(int nargs) {
 				} else if (payload[0] == '.' && second == '.') {
 					end = 2;
 				}
+
 				payload = payload.substr(0, end);
 			}
 
@@ -3660,6 +3756,7 @@ void LB::b_alert(int nargs) {
 		// The click on its button would cause unpredictable changes
 		Movie *movie = g_director->getCurrentMovie();
 		movie->_inGuiMessageBox = true;
+
 		g_director->_wm->clearHandlingWidgets();
 		showAlert(alert.decode());
 		movie->_inGuiMessageBox = false;
@@ -3706,11 +3803,13 @@ static Common::String getPrefFileName(const Datum &name) {
 		g_lingo->lingoError("String expected");
 		return "";
 	}
+
 	Common::String fileName = name.asString();
 	for (uint i = 0; i < fileName.size(); i++) {
 		if (fileName[i] == ':' || fileName[i] == '\\' || fileName[i] == '/')
 			fileName.setChar('_', i);
 	}
+
 	const size_t dot = fileName.findFirstOf('.');
 	const Common::String extension = dot == Common::String::npos ? "" : fileName.substr(dot);
 	if (extension.empty()) {
@@ -3720,6 +3819,7 @@ static Common::String getPrefFileName(const Datum &name) {
 		g_lingo->lingoError("Incorrect preference file extension");
 		return "";
 	}
+
 	return savePrefix() + "prefs-" + fileName;
 }
 
@@ -3732,18 +3832,22 @@ void LB::b_setPref(int nargs) {
 	const Common::String fileName = getPrefFileName(g_lingo->pop());
 	if (fileName.empty())
 		return;
+
 	if (value.type != STRING) {
 		g_lingo->lingoError("String expected");
 		return;
 	}
+
 	const Common::String text = value.asString().decode(Common::kUtf8).encode(getPrefEncoding());
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
+
 	// Before D8 an empty text stays, so that getPref() does not return VOID
 	if (text.empty() && g_director->getVersion() >= 800) {
 		if (saves->exists(fileName))
 			saves->removeSavefile(fileName);
 		return;
 	}
+
 	Common::ScopedPtr<Common::OutSaveFile> file(saves->openForSaving(fileName, false));
 	if (file)
 		file->writeString(text);
@@ -3948,6 +4052,7 @@ void LB::b_findEmpty(int nargs) {
 		if (!member || member->_type == kCastTypeNull || member->_erase)
 			break;
 	}
+
 	g_lingo->push(num);
 }
 
@@ -3976,6 +4081,7 @@ void LB::b_importFileInto(int nargs) {
 		g_lingo->dropStack(nargs - 3);
 		nargs = 3;
 	}
+
 	if (nargs > 2) {
 		const Datum options = g_lingo->pop();
 		if (options.type != PARRAY) {
@@ -3983,6 +4089,7 @@ void LB::b_importFileInto(int nargs) {
 			g_lingo->push(0);
 			return;
 		}
+
 		for (auto &it : options.u.parr->arr) {
 			const Common::String name = it.p.asString();
 			if (name.equalsIgnoreCase("trimWhiteSpace"))
@@ -4046,6 +4153,7 @@ void LB::b_installMenu(int nargs) {
 			installMenu(score->_menusVW[name]);
 		else
 			g_director->_wm->removeMenu();
+
 		return;
 	}
 
@@ -4053,6 +4161,7 @@ void LB::b_installMenu(int nargs) {
 	if (memberID.member == 0) {
 		debugC(3, kDebugLoading, "LB::b_installMenu(): removing menu");
 		g_director->_wm->removeMenu();
+
 		return;
 	}
 	// FIXME: it might be possible for other windows than the stage to create and use menus.
@@ -4068,6 +4177,7 @@ void LB::b_installMenu(int nargs) {
 		g_lingo->lingoError("installMenu: %s is not a field", memberID.asString().c_str());
 		return;
 	}
+
 	installMenu(static_cast<TextCastMember *>(member)->getRawText());
 }
 
@@ -4314,6 +4424,7 @@ void LB::b_new(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	if (nargs > 1 && target.type != CASTREF && target.type != CASTLIBREF) {
 		g_lingo->lingoError("Wrong type");
 		g_lingo->pushVoid();
@@ -4327,17 +4438,20 @@ void LB::b_new(int nargs) {
 	Cast *cast = movie->getCast(id);
 	if (cast && target.type != CASTREF)
 		id.member = cast->getNextUnusedID();
+
 	// Errors are numbers
 	if (!cast || id.member < 1 || id.member > kMaxMemberNum) {
 		warning("LB::b_new(): No place for a member at %s", id.asString().c_str());
 		g_lingo->push(Datum(kNewErrorMember));
 		return;
 	}
+
 	if (!cast->createCastMember(id.member, *type.u.s)) {
 		warning("LB::b_new(): Could not create a member of type %s", type.asString(true).c_str());
 		g_lingo->push(Datum(g_director->getVersion() < 700 ? kNewErrorTypeD5 : kNewErrorType));
 		return;
 	}
+
 	movie->getScore()->refreshPointersForCastMemberID(id);
 	g_lingo->push(Datum(id));
 }
@@ -4596,6 +4710,7 @@ void LB::b_puppetSprite(int nargs) {
 			Sprite *target = sc->getSpriteById(spriteId);
 			bool val = (bool)state.asInt();
 			target->setPuppet(val);
+
 			if (!val) {
 				sc->_channels[spriteId]->clearQuad();
 				sc->_channels[spriteId]->setLocZ(spriteId);
@@ -4610,6 +4725,7 @@ void LB::b_puppetSprite(int nargs) {
 			warning("b_puppetSprite: channel Id is missing");
 			return;
 		}
+
 		sc->getSpriteById(g_lingo->_state->currentChannelId)->setPuppet(true);
 	} else {
 		warning("b_puppetSprite: unexpectedly received %d arguments", nargs);
@@ -4655,6 +4771,7 @@ void LB::b_puppetTransition(int nargs) {
 				// The name of a transition, other members with that name do not count
 				Movie *movie = stage->getCurrentMovie();
 				tcast = (TransitionCastMember *)movie->getCastMember(movie->getCastMemberIDByNameAndType(d.asString(), 0, kCastTransition));
+
 				if (!tcast) {
 					g_lingo->lingoError("Transition cast member not found: %s", d.asString().c_str());
 					return;
@@ -4698,6 +4815,7 @@ void LB::b_ramNeeded(int nargs) {
 		Frame *frame = movie->getScore()->getFrameData(i);
 		if (!frame)
 			break;
+
 		for (auto &sprite : frame->_sprites) {
 			CastMember *member = sprite->_castId.isNull() || members.contains(sprite->_castId) ? nullptr : movie->getCastMember(sprite->_castId);
 			if (member) {
@@ -4706,8 +4824,10 @@ void LB::b_ramNeeded(int nargs) {
 				size += member->_size;
 			}
 		}
+
 		delete frame;
 	}
+
 	g_lingo->push(Datum(size));
 }
 
@@ -4785,6 +4905,7 @@ void LB::b_sendAllSprites(int nargs) {
 			Channel *channel = score->_channels[ch];
 			if (!channel)
 				continue;
+
 			bool handled = sendToBehaviors(movie, channel, ch, msgName, extraArgs, result);
 			if (!handled)
 				handled = sendToCastScript(movie, channel->_sprite ? channel->_sprite->_castId : CastMemberID(), msgName, extraArgs, result);
@@ -4924,6 +5045,7 @@ void LB::b_zoomBox(int nargs) {
 	Common::Rect endRect;
 	if (g_director->getVersion() >= 100)	// VideoWorks always takes the next frame
 		endRect = score->_channels[endSpriteId]->getBbox();
+
 	if (endRect.isEmpty() && isOldVersion) {
 		if ((uint)curFrame + 1 < score->getFramesNum()) {
 			Frame *nextFrame = score->getFrameData(curFrame + 1);
@@ -4962,6 +5084,7 @@ void LB::b_zoomBox(int nargs) {
 	}
 
 	const bool isGray = g_director->getVersion() < 700;
+
 	// Up to four boxes are visible, drawing one a second time removes it. The script waits for the end.
 	static const byte steps[] = { 1, 2, 3, 4, 1, 5, 2, 6, 3, 7, 4, 8, 5, 6, 7, 8 };
 	for (uint i = 0; i < ARRAYSIZE(steps); i++) {
@@ -4972,9 +5095,11 @@ void LB::b_zoomBox(int nargs) {
 			box.top    = startRect.top    + (endRect.top    - startRect.top)    / 8 * steps[i];
 			box.right  = startRect.right  + (endRect.right  - startRect.right)  / 8 * steps[i];
 			box.bottom = startRect.bottom + (endRect.bottom - startRect.bottom) / 8 * steps[i];
+
 			g_director->_wm->invertOutline(box, isGray, stageOffset);
 			g_system->updateScreen();
 		}
+
 		g_director->delayMillis(delayTicks * 1000 / 60);
 	}
 }
@@ -5228,6 +5353,7 @@ void LB::b_map(int nargs) {
 	Datum d;
 	d.type = src.size() == 4 ? RECT : POINT;
 	d.u.farr = new FArray();
+
 	for (uint i = 0; i < src.size(); i++) {
 		const int axis = i % 2; // x or y
 		const int fromSize = from[axis + 2].asInt() - from[axis].asInt();
@@ -5501,12 +5627,14 @@ void LB::b_castLib(int nargs) {
 		id = movie->getCastLibIDByName(*d.u.s);
 	else if (d.isNumeric())
 		id = d.asInt();
+
 	if (!movie->getCasts()->contains(id)) {
 		if (!movie->_executionStyle10)
 			g_lingo->lingoError("Movie cast not found: %s", d.asString(true).c_str());
 		g_lingo->push(Datum());
 		return;
 	}
+
 	Datum res(id);
 	res.type = CASTLIBREF;
 	g_lingo->push(res);
@@ -5552,6 +5680,7 @@ void LB::b_script(int nargs) {
 				g_lingo->push(Datum());
 				return;
 			}
+
 			memberID = CastMemberID(instance->_id, instance->getCast()->_castLibID);
 		} else {
 			memberID = member.asMemberID();
@@ -5599,6 +5728,7 @@ void LB::b_sprite(int nargs) {
 		if (!res.u.i)
 			res.u.i = 1;
 	}
+
 	res.type = SPRITEREF;
 	g_lingo->push(res);
 }
@@ -5650,9 +5780,11 @@ void LB::b_window(int nargs) {
 				return;
 			}
 		}
+
 		g_lingo->pushVoid();
 		return;
 	}
+
 	Window *window = g_director->getOrCreateWindow(windowName);
 	bool isNewWindow = true;
 	for (auto &it : windowList->arr) {
@@ -5685,11 +5817,13 @@ static void putContents(void (*put)()) {
 		g_lingo->lingoError("Wrong type");
 		return;
 	}
+
 	if (put == LC::c_assign && value.isVoid() && target.type == CHUNKREF && g_lingo->isTextXtraRef(target)) {
 		g_lingo->push(target);
 		LC::c_delete();
 		return;
 	}
+
 	g_lingo->push(value);
 	g_lingo->push(target);
 	put();
@@ -5731,8 +5865,10 @@ static TextXtraCastMember *popTextXtra(const char *name, int nargs, Datum &value
 		g_lingo->dropStack(nargs);
 		return nullptr;
 	}
+
 	value = g_lingo->pop();
 	g_lingo->pop();
+
 	return member;
 }
 
@@ -5742,6 +5878,7 @@ void LB::b_charPosToLoc(int nargs) {
 		g_lingo->push(Datum(field->getCharLocation(value.asInt())));
 		return;
 	}
+
 	TextXtraCastMember *member = popTextXtra("b_charPosToLoc", nargs, value);
 	Datum res(member ? member->getCharLocation(value.asInt()) : Common::Point(0, 0));
 	g_lingo->push(res);
@@ -5753,6 +5890,7 @@ void LB::b_linePosToLocV(int nargs) {
 		g_lingo->push(Datum(field->getLineLocation(value.asInt())));
 		return;
 	}
+
 	TextXtraCastMember *member = popTextXtra("b_linePosToLocV", nargs, value);
 	Datum res(member ? member->getLineLocation(value.asInt()) : 0);
 	g_lingo->push(res);
@@ -5764,6 +5902,7 @@ void LB::b_locToCharPos(int nargs) {
 		g_lingo->push(Datum(field->getCharAt(value.asPoint())));
 		return;
 	}
+
 	TextXtraCastMember *member = popTextXtra("b_locToCharPos", nargs, value);
 	Datum res(member ? member->getCharAt(value.asPoint()) : 0);
 	g_lingo->push(res);
@@ -5775,6 +5914,7 @@ void LB::b_locVToLinePos(int nargs) {
 		g_lingo->push(Datum(field->getLineAt(value.asInt())));
 		return;
 	}
+
 	TextXtraCastMember *member = popTextXtra("b_locVToLinePos", nargs, value);
 	Datum res(member ? member->getLineAt(value.asInt()) : 0);
 	g_lingo->push(res);
@@ -5801,6 +5941,7 @@ static void pushPartAt(TextXtraCastMember::PointPart part) {
 		g_lingo->push(isInText ? member->getPartAt(point + Common::Point(0, member->getScrollTop()), part) : nothing);
 		return;
 	}
+
 	if (!member)
 		warning("STUB: pointToChar() and so on are only supported for text cast members");
 	const int right = bbox.left + (member && member->hasScrollBar() ? MIN<int>(member->_initialRect.width(), bbox.width()) : bbox.width());
@@ -5839,18 +5980,22 @@ static void mapSpritePoint(bool isToStage) {
 			g_lingo->push(Datum());
 			return;
 		}
+
 		u = (double)(point.x - rect.left) / rect.width();
 		v = (double)(point.y - rect.top) / rect.height();
 		x = (1 - v) * ((1 - u) * quad[0] + u * quad[2]) + v * ((1 - u) * quad[6] + u * quad[4]);
+
 		y = (1 - v) * ((1 - u) * quad[1] + u * quad[3]) + v * ((1 - u) * quad[7] + u * quad[5]);
 	} else {
 		if (!getPlaceInQuad(quad, point.x, point.y, u, v)) {
 			g_lingo->push(Datum());
 			return;
 		}
+
 		x = rect.left + u * rect.width();
 		y = rect.top + v * rect.height();
 	}
+
 	const double half = 0.5 + 1e-6;
 	g_lingo->push(Datum(Common::Point((int16)(x + half), (int16)(y + half))));
 }
@@ -5905,6 +6050,7 @@ void LB::b_keyPressed(int nargs) {
 	} else {
 		g_lingo->lingoError("keyPressed: Wrong type");
 	}
+
 	g_lingo->push(Datum((int)found));
 }
 
@@ -6047,6 +6193,7 @@ void LB::b_trackType(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	Datum result(type);
 	result.type = SYMBOL;
 	g_lingo->push(result);
@@ -6202,12 +6349,14 @@ void LB::b_frameReady(int nargs) {
 
 void LB::b_getPref(int nargs) {
 	const Common::String fileName = getPrefFileName(g_lingo->pop());
+
 	// Not openForLoading(), which takes texts like "80" for compressed files and refuses those of one character
 	Common::ScopedPtr<Common::SeekableReadStream> file(fileName.empty() ? nullptr : g_system->getSavefileManager()->openRawFile(fileName));
 	if (!file) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(file->readString(0, file->size()).decode(getPrefEncoding()).encode(Common::kUtf8));
 }
 

@@ -65,6 +65,7 @@ static Common::Path findProjector(const Common::String &name) {
 		if (path.empty() || found.splitComponents().size() < path.splitComponents().size())
 			path = found;
 	}
+
 	return path;
 }
 
@@ -88,11 +89,13 @@ Common::Error Window::loadInitialMovie() {
 		if (!path.empty())
 			movie = path.toString(g_director->_dirSeparator);
 	}
+
 	if (startOverview(path) && playOverviewColumn()) {
 		movie = _nextMovie.movie;
 		path = Common::Path(movie, g_director->_dirSeparator);
 		_nextMovie.movie.clear();
 	}
+
 	Common::SharedPtr<Archive> mainArchive = g_director->openArchive(path);
 
 	if (!mainArchive) {
@@ -155,6 +158,7 @@ Common::Error Window::loadInitialMovie() {
 	_currentMovie->setArchive(mainArchive);
 	_currentMovie->getScore()->_skipTransition = true;
 	loadBuiltInXLibs();
+
 	// XLibs are usually loaded in the initial movie.
 	// These may not be present if a --start-movie is specified, so
 	// we sometimes need to load them manually.
@@ -239,14 +243,17 @@ void Window::probeResources(Archive *archive) {
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> names(archive->getResource(MKTAG('S', 'T', 'R', '#'), 121));
 		const uint num = names->readUint16();
 		Common::String movie;
+
 		for (uint i = 0; i < num; i++) {
 			const Common::String name = decodePlatformEncoding(names->readPascalString());
 			if (i == 0)
 				_sharedCastFilenameHint = name;
 			if (name == " items")
 				break;
+
 			movie = name;
 		}
+
 		const Common::Path moviePath = findMoviePath(movie);
 		if (moviePath.empty())
 			warning("Window::probeResources: Couldn't find the first movie of the tour: %s", movie.c_str());
@@ -857,6 +864,7 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 		warning("ProjectorArchive::loadArchive(): Incorrect dict at 0x%x", dictOff);
 		return false;
 	}
+
 	stream->seek(dictOff + pt + 16);
 	pt += bigEndian ? stream->readUint16BE() : stream->readUint16LE();	// 18, or 20 since D7
 
@@ -893,8 +901,10 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 				warning("ProjectorArchive::loadArchive(): Incorrect offset of file %d (0x%x)", i, offset);
 				return false;
 			}
+
 			stream->seek(offset);
 		}
+
 		tag = stream->readUint32BE();
 		size = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 

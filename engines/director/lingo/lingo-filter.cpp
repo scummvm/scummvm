@@ -54,6 +54,7 @@ static bool getRGB(const Datum &d, uint32 &rgb) {
 		g_lingo->lingoError("Color expected");
 		return false;
 	}
+
 	byte r, g, b;
 	color->getRGB(r, g, b);
 	rgb = r << 16 | g << 8 | b;
@@ -65,12 +66,15 @@ static bool getRanged(const Datum &d, int min, int max, int &result) {
 		g_lingo->lingoError("Integer expected");
 		return false;
 	}
+
 	const int value = roundToInt(d);
 	if (value < min || value > max) {
 		g_lingo->lingoError("Value out of range");
 		return false;
 	}
+
 	result = value;
+
 	return true;
 }
 
@@ -317,56 +321,72 @@ static bool convertValue(const FilterProp &prop, const Datum &value, Datum &resu
 	case kFPPercent:
 		if (!getRanged(value, (int)prop.min, (int)prop.max, number))
 			return false;
+
 		result = Datum(number);
 		return true;
+
 	case kFPBool:
 		if (!getRanged(value, INT_MIN, INT_MAX, number))
 			return false;
+
 		result = Datum((int)(number != 0));
 		return true;
+
 	case kFPFloat:
 		if (!isNumber(value)) {
 			g_lingo->lingoError("Floating point number expected");
 			return false;
 		}
+
 		if (value.asFloat() < prop.min || value.asFloat() > prop.max) {
 			g_lingo->lingoError("Value out of range");
 			return false;
 		}
+
 		result = Datum(value.asFloat());
 		return true;
+
 	case kFPColor:
 		if (!getRGB(value, rgb))
 			return false;
+
 		result = makeColor(rgb);
 		return true;
+
 	case kFPSymbol:
 		if (value.type != SYMBOL) {
 			g_lingo->lingoError("Symbol expected");
 			return false;
 		}
+
 		for (int i = 0; prop.names[i]; i++) {
 			if (value.u.s->equalsIgnoreCase(prop.names[i])) {
 				result = makeSymbol(prop.names[i]);
 				return true;
 			}
 		}
+
 		g_lingo->lingoError("Value out of range");
 		return false;
+
 	case kFPMember:
 		if (!value.isCastRef()) {
 			g_lingo->lingoError("Cast member expected");
 			return false;
 		}
+
 		result = value;
 		return true;
+
 	case kFPMatrix:
 		if (!LingoMatrix::toMatrix(value)) {
 			g_lingo->lingoError("Wrong type");
 			return false;
 		}
+
 		result = value;
 		return true;
+
 	default:
 		return false;
 	}
@@ -380,9 +400,11 @@ static bool setProps(T *obj, const Datum &props) {
 			g_lingo->lingoError("Property not found");
 			return false;
 		}
+
 		if (!obj->setValue(*it.p.u.s, it.v))
 			return false;
 	}
+
 	return true;
 }
 
@@ -399,13 +421,16 @@ FilterObject::FilterObject(FilterType type) : ValueObject("filter"), _type(type)
 			colors.push_back(Datum(new ColorRatioObject(0xffffff, 0, 255)));
 			colors.push_back(Datum(new ColorRatioObject(0xff00ff, 128, 0)));
 		}
+
 		colors.push_back(Datum(new ColorRatioObject(0x000000, 255, 255)));
 	}
+
 	updateColorMatrix();
 }
 
 FilterObject::FilterObject(const FilterObject &src) : ValueObject(src), _type(src._type), _values(src._values) {
 	memcpy(_colorMatrix, src._colorMatrix, sizeof(_colorMatrix));
+
 	for (auto &it : _values) {
 		if (it.type == ARRAY) {
 			const Datum old = it;
@@ -459,6 +484,7 @@ Datum FilterObject::getProp(const Common::String &propName) {
 		return Datum();
 	if (prop->type == kFPPercent)
 		return Datum((int)(_values[index - 1].asFloat() * 100));
+
 	return _values[index];
 }
 
@@ -477,6 +503,7 @@ bool FilterObject::setValue(const Common::String &propName, const Datum &value) 
 		for (auto &it : value.u.farr->arr)
 			if (!toObject<ColorRatioObject>(it))
 				return true;
+
 		_values[index] = value;
 		return true;
 	}
@@ -484,11 +511,14 @@ bool FilterObject::setValue(const Common::String &propName, const Datum &value) 
 	Datum converted;
 	if (!convertValue(*prop, value, converted))
 		return false;
+
 	if (prop->type == kFPPercent)
 		_values[index - 1] = Datum(converted.asInt() * 0.01);
 	else
 		_values[index] = converted;
+
 	updateColorMatrix();
+
 	return true;
 }
 
@@ -508,9 +538,11 @@ Common::String FilterObject::getState() const {
 			state += " " + it.asString(true);
 		}
 	}
+
 	if (_type == kFilterAdjustColor)
 		for (auto &it : _colorMatrix)
 			state += Common::String::format(" %g", it);
+
 	return state;
 }
 
@@ -523,11 +555,13 @@ FilterObject *toFilter(const Datum &d) {
 bool prepareEntry(const Datum &list, Datum &value) {
 	if (list.type != ARRAY || !list.u.farr->_isFilterList)
 		return true;
+
 	const FilterObject *filter = toFilter(value);
 	if (!filter) {
 		g_lingo->lingoError("Wrong type");
 		return false;
 	}
+
 	value = Datum(new FilterObject(*filter));
 	return true;
 }
@@ -546,6 +580,7 @@ static void m_filterDbgPropList(int nargs) {
 		g_lingo->push(me->getProp("matrix"));
 		return;
 	}
+
 	Datum list = makeArray();
 	const Common::StringArray names = Common::StringTokenizer(filterTypes[me->_type].debugProps, " ").split();
 	for (auto &it : names)
@@ -601,6 +636,7 @@ static void m_filterChangeColorList(int nargs) {
 	}
 
 	int result = 0;
+
 	switch (args[0].asInt()) {
 	case 0: {
 		uint pos = 0;
@@ -609,6 +645,7 @@ static void m_filterChangeColorList(int nargs) {
 		colors.insert_at(pos, Datum(new ColorRatioObject(0, CLIP(ratio, 0, 255), 0)));
 		break;
 	}
+
 	case 1:
 		if (found >= 0)
 			for (uint i = found; i + 2 < colors.size(); i++)
@@ -616,16 +653,19 @@ static void m_filterChangeColorList(int nargs) {
 		else
 			result = kArgumentError + 3;
 		break;
+
 	case 3:
 		if (found >= 0 && args.size() > 2 && isNumber(args[2]))
 			toObject<ColorRatioObject>(colors[found])->_ratio = CLIP(args[2].asInt(), 0, 255);
 		else
 			result = kArgumentError + 4;
 		break;
+
 	default:
 		result = kArgumentError + 4;
 		break;
 	}
+
 	g_lingo->push(Datum(result));
 }
 
@@ -642,6 +682,7 @@ void m_imageApplyFilter(int nargs) {
 	bool isValid = nargs == 1 || args[1].type == RECT;
 	for (auto &it : filters)
 		isValid &= toFilter(it) != nullptr;
+
 	if (!isValid) {
 		g_lingo->lingoError("Wrong type");
 		g_lingo->pushVoid();
@@ -660,9 +701,11 @@ void m_imageApplyFilter(int nargs) {
 			else
 				rect = Common::Rect();
 		}
+
 		for (auto &it : filters)
 			me->applyFilter(*toFilter(it), rect);
 	}
+
 	g_lingo->push(Datum(0));
 }
 
@@ -707,6 +750,7 @@ void b_filter(int nargs) {
 		int type = 0;
 		while (type < ARRAYSIZE(filterTypes) && !args[0].u.s->equalsIgnoreCase(filterTypes[type].name))
 			type++;
+
 		if (type < ARRAYSIZE(filterTypes)) {
 			FilterObject *filter = new FilterObject((FilterType)type);
 			result = Datum(filter);
@@ -716,6 +760,7 @@ void b_filter(int nargs) {
 			g_lingo->lingoError("Unknown symbol");
 		}
 	}
+
 	g_lingo->push(result);
 }
 
@@ -729,6 +774,7 @@ void b_newColorRatio(int nargs) {
 		g_lingo->lingoError("Integer expected");
 	else if (checkArgs(nargs, 2, 3) && getRGB(args[0], rgb) && getRanged(args[1], 0, 255, ratio) && (nargs == 2 || getRanged(args[2], 0, 255, alpha)))
 		result = Datum(new ColorRatioObject(rgb, ratio, alpha));
+
 	g_lingo->push(result);
 }
 

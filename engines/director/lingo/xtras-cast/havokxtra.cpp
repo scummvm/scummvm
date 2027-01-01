@@ -1121,6 +1121,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		else
 			(prop == kHavokMass ? body.mass : (prop == kHavokFriction ? body.friction : body.restitution)) = number;
 		break;
+
 	case kHavokActive:
 		if (!checkInt(value, integer) || body.isFixed)
 			return;
@@ -1130,6 +1131,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		else
 			body.isActive = false;	// It goes on with the same velocity later
 		break;
+
 	case kHavokPinned:
 		// It moves again once it gets a velocity
 		if (!checkInt(value, integer) || body.isFixed)
@@ -1142,6 +1144,7 @@ void HavokBodyObject::setProp(const Common::String &propName, const Datum &value
 		else
 			body.wake();
 		break;
+
 	case kHavokLinearVelocity:
 	case kHavokAngularVelocity:
 	case kHavokLinearMomentum:
@@ -1178,9 +1181,11 @@ static HavokBody *getBodyVectors(int nargs, int count, Common::Array<Datum> &arg
 		fail(count == 1 ? "One parameter expected" : "Two parameters expected");
 		return nullptr;
 	}
+
 	for (int i = 0; i < count; i++)
 		if (!checkVector(args[i], vectors[i]))
 			return nullptr;
+
 	HavokBody *body = getBodyObject()->_body.get();
 
 	return body;
@@ -1234,6 +1239,7 @@ static void m_push(int nargs) {
 			break;
 		}
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1348,8 +1354,10 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 	switch (prop) {
 	case kActionName:
 		return Datum(_action->name);
+
 	case kActionDamping:
 		return Datum(_action->damping);
+
 	case kActionPointA:
 	case kActionPointB: {
 		const int i = prop - kActionPointA;
@@ -1361,6 +1369,7 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 	case kActionStrength:
 	case kActionElasticity:
 		return Datum(_action->strength);
+
 	case kActionRotation:	// Director has no numbers in it as long as it was not set
 		return makeTurn(_action->rotation, false);
 
@@ -1369,8 +1378,10 @@ Datum HavokActionObject::getProp(const Common::String &propName) {
 
 	case kActionOnCompression:
 		return Datum(_action->onCompression);
+
 	case kActionOnExtension:
 		return Datum(_action->onExtension);
+
 	default:
 		return Datum();
 	}
@@ -1409,11 +1420,13 @@ void HavokActionObject::setProp(const Common::String &propName, const Datum &val
 		else
 			(prop == kActionDamping ? _action->damping : _action->strength) = number;
 		break;
+
 	case kActionOnCompression:
 	case kActionOnExtension:
 		if (checkInt(value, integer))
 			(prop == kActionOnCompression ? _action->onCompression : _action->onExtension) = integer == 1;
 		break;
+
 	default:
 		fail("Access not supported");
 		break;
@@ -1521,16 +1534,22 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 	switch (prop) {
 	case kMemberInitialized:
 		return Datum(_world ? 1 : 0);
+
 	case kMemberTolerance:
 		return Datum(_tolerance);
+
 	case kMemberScale:
 		return Datum(_scale);
+
 	case kMemberTimeStep:
 		return Datum(_timeStep);
+
 	case kMemberSubSteps:
 		return Datum(_subSteps);
+
 	case kMemberSimTime:
 		return Datum(_world ? _world->time : 0.0);
+
 	case kMemberGravity:
 		return makeVector(_world ? _world->toUnits(_world->_gravity) : Vec());
 
@@ -1548,6 +1567,7 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 		Datum list = makeList();
 		if (!_world)
 			return list;
+
 		if (prop == kMemberCollisions) {
 			for (auto &it : _world->collisions)
 				list.u.farr->arr.push_back(makeCollision(it));
@@ -1559,8 +1579,10 @@ Datum HavokXtraCastMember::getProp(const Common::String &propName) {
 				if (it->type == prop - kMemberSprings)
 					list.u.farr->arr.push_back(Datum(new HavokActionObject(_world, it)));
 		}
+
 		return list;
 	}
+
 	default:
 		return XtraCastMember::getProp(propName);
 	}
@@ -1765,6 +1787,7 @@ static void m_initialize(int nargs) {
 				getMember()->_world->modelsID = args[0].asMemberID();
 		}
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1898,6 +1921,7 @@ static void m_makeAction(int nargs) {
 		world->actions.push_back(action);
 		result = Datum(new HavokActionObject(world, action));
 	}
+
 	g_lingo->push(result);
 }
 
@@ -1942,6 +1966,7 @@ static void m_deleteRigidBody(int nargs) {
 		else
 			fail("Value out of range");
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1986,6 +2011,7 @@ static void m_setAllCollisions(int nargs) {
 		for (auto &it : world->_bodies)
 			if (it.get() != body.get())
 				world->setCollision(*body, *it, isEnabled);
+
 	g_lingo->pushVoid();
 }
 
@@ -2019,6 +2045,7 @@ static void m_registerInterest(int nargs) {
 		world->interests.push_back(interest);
 		world->filters.push_back(interest);
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -2056,6 +2083,7 @@ static void m_removeStepCallback(int nargs) {
 		else
 			fail("Value out of range");
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -2076,6 +2104,7 @@ static void m_find(int nargs) {
 				result = Datum(new HavokActionObject(world, world->actions[index]));
 		}
 	}
+
 	g_lingo->push(result);
 }
 

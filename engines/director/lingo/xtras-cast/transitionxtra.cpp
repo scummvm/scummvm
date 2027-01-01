@@ -102,11 +102,13 @@ TransitionXtraEffect::TransitionXtraEffect(TransitionXtraType type, int w, int h
 	_to.resize(w * h);
 	_out.resize(w * h);
 	_tmp.resize(w * h);
+
 	if (type == kDMRippleFade || type == kDMRippleFadeLight) {
 		_waves.resize(4096);
 		for (int i = 0; i < 4096; i++)
 			_waves[i] = (int)(sin(i * 0.001533935546875) * 131072.0);
 	}
+
 	if (needsStage(type)) {
 		_spanMin.resize(h);
 		_spanMax.resize(h);
@@ -146,16 +148,19 @@ void TransitionXtraEffect::start() {
 	case kDMCover:
 		_steps = _frames = (byte)(6 * (_duration / 300 + 1));
 		break;
+
 	case kDMZoomIn:
 		_steps = (byte)(5 * (_duration / 750) + 1);
 		while (_steps && zoomSize(_w, _steps, _frames) < _w)
 			_frames++;
 		break;
+
 	case kDMSwap:
 		_steps = (byte)(3 * (_duration / 500 + 1));
 		_frames = 2 * _steps + 1;
 		_period = _duration / (2 * MAX(_steps, 1));
 		return;
+
 	case kDMPagePeelUL:
 	case kDMPagePeelDL:
 	case kDMPagePeelUR:
@@ -168,11 +173,13 @@ void TransitionXtraEffect::start() {
 		_step = MAX((w + h) / MAX(_steps, 1), 1);
 		_frames = (w + h + _step - 1) / _step;
 		break;
+
 	case kDMCloseUp:
 	case kDMCloseDown:
 		_steps = (byte)(6 * (_duration / 500 + 1));
 		_frames = _steps - 1;
 		break;
+
 	case kDMTwirl: {
 		// The old picture leaves in a spiral
 		const double turn = _duration > 8000 ? 15.0 : _duration > 2000 ? 30.0 : 60.0;
@@ -181,17 +188,21 @@ void TransitionXtraEffect::start() {
 		_twirlSpeed = M_PI / MAX(_chunkSize >> 2, 1);
 		_period = (int)(_duration / (2 * M_PI * (way / (turn * 3.0)) / _twirlSpeed));
 		_frames = 1;
+
 		for (double angle = _twirlSpeed; ; angle += _twirlSpeed, _frames++) {
 			const double radius = 2 * angle / M_PI * turn;
 			const int x = (int)(cos(angle) * radius), y = (int)(sin(angle) * radius);
 			if (x + _area.left > _w || y + _h - _area.bottom > _h || x + right <= 0 || y + bottom <= 0)
 				break;
 		}
+
 		return;
 	}
+
 	default:
 		return;		// These only depend on the time
 	}
+
 	_period = _duration / MAX(_steps, 1);
 }
 
@@ -207,66 +218,86 @@ void TransitionXtraEffect::draw(int t) {
 	case kDMFade:
 		blend(_out, _from, _to, (int64)t * 256 / _duration);
 		break;
+
 	case kDMColor:
 		drawColor(t);
 		break;
+
 	case kDMWipeUp:
 		drawWipe(t, false, true);
 		break;
+
 	case kDMWipeDown:
 		drawWipe(t, true, true);
 		break;
+
 	case kDMWipeRight:
 		drawWipe(t, false, false);
 		break;
+
 	case kDMWipeLeft:
 		drawWipe(t, true, false);
 		break;
+
 	case kDMRippleFade:
 	case kDMRippleFadeLight:
 		drawRipple(t, _type == kDMRippleFadeLight);
 		break;
+
 	case kDMWormHoleOut:
 		drawWormHole(t, _from, _to);
 		break;
+
 	case kDMWormHoleIn:
 		drawWormHole(_duration - t, _to, _from);
 		break;
+
 	case kDMRollDown:
 		drawRoll(t, true, _from, _to);
 		break;
+
 	case kDMUnRollUp:
 		drawRoll(_duration - t, true, _to, _from);
 		break;
+
 	case kDMRollUp:
 		drawRoll(t, false, _from, _to);
 		break;
+
 	case kDMUnRollDown:
 		drawRoll(_duration - t, false, _to, _from);
 		break;
+
 	case kDMLaserWipe:
 		drawLaser(t, 3, false);
 		break;
+
 	case kDMLaserWipe2:
 		drawLaser(t, 1, true);
 		break;
+
 	case kDMPixelate:
 		drawPixelate(t);
 		break;
+
 	case kDMThreshold:
 		drawThreshold(t);
 		break;
+
 	case kDMGlass:
 		drawGlass(t);
 		break;
+
 	case kDMWipeDownUp:
 		drawDoubleWipe(t, _from, _to, _out, _w, _h);
 		break;
+
 	default: {	// kDMWipeLeftRight
 		// The same with rows and columns swapped
 		Picture from(_from.size()), to(_to.size());
 		transpose(from, _from, _w, _h);
 		transpose(to, _to, _w, _h);
+
 		drawDoubleWipe(t, from, to, _tmp, _h, _w);
 		transpose(_out, _tmp, _h, _w);
 		break;
@@ -334,11 +365,13 @@ void TransitionXtraEffect::drawRipple(int t, bool isLight) {
 	Common::Array<int> last(halfW + 1), now(halfW + 1);
 	for (int y = -1; y < halfH; y++) {
 		SWAP(last, now);
+
 		const int64 dy = halfH - 1 - y;
 		for (int x = 0; x <= halfW; x++) {
 			const int64 dx = halfW - x;
 			now[x] = strength * _waves[((((dx * dx + dy * dy) << 12) / (size * size)) - phase) & 0xfff];
 		}
+
 		if (y < 0)
 			continue;
 
@@ -347,6 +380,7 @@ void TransitionXtraEffect::drawRipple(int t, bool isLight) {
 			const int moveY = CLIP((now[x] - last[x]) >> 17, -y, _h - 1 - y);
 			const int light = isLight ? moveX + moveY : 0;
 			const int x2 = _w - 1 - x, y2 = _h - 1 - y;
+
 			row(_out, y)[x] = addLight(row(_tmp, y + moveY)[x + moveX], light);
 			row(_out, y)[x2] = addLight(row(_tmp, y + moveY)[x2 - moveX], light);
 			row(_out, y2)[x] = addLight(row(_tmp, y2 - moveY)[x + moveX], light);
@@ -377,6 +411,7 @@ void TransitionXtraEffect::drawWormHole(int t, const Picture &from, const Pictur
 				}
 				break;
 			}
+
 			const int64 push = radius2 * radius / distance2;
 			const int distance = (int)sqrt((double)distance2);
 			const int moveX = CLIP<int>(push * dx / distance, -x, _w - 1 - x);
@@ -421,11 +456,13 @@ static void addLine(Common::Array<int> &spanMin, Common::Array<int> &spanMax, Co
 	const int stepX = to.x < from.x ? -1 : 1, stepY = to.y < from.y ? -1 : 1;
 	const int steps = MAX(dx, dy);
 	int rest = 0;
+
 	for (int i = 0; i <= steps; i++) {
 		if (from.y >= 0 && from.y < (int)spanMin.size()) {
 			spanMin[from.y] = MIN<int>(spanMin[from.y], from.x);
 			spanMax[from.y] = MAX<int>(spanMax[from.y], from.x);
 		}
+
 		rest += 2 * MIN(dx, dy);
 		const bool isBoth = rest > steps;
 		if (isBoth)
@@ -466,6 +503,7 @@ static bool clipLine(Common::Point &a, Common::Point &b, int w, int h) {
 	while (sideA | sideB) {
 		if (sideA & sideB)
 			return false;
+
 		Common::Point &p = sideA ? a : b;
 		const int side = sideA ? sideA : sideB;
 		const int dx = b.x - a.x, dy = b.y - a.y;
@@ -482,8 +520,10 @@ static bool clipLine(Common::Point &a, Common::Point &b, int w, int h) {
 			p.x += dx * (h - 1 - p.y) / dy;
 			p.y = h - 1;
 		}
+
 		(sideA ? sideA : sideB) = outside(p, w, h);
 	}
+
 	return true;
 }
 
@@ -491,6 +531,7 @@ static bool clipLine(Common::Point &a, Common::Point &b, int w, int h) {
 void TransitionXtraEffect::drawLaserSide(Common::Point &start, Common::Point &end, const Common::Point &lastStart, const Common::Point &lastEnd, bool onlyChanged) {
 	if (!clipLine(start, end, _w, _h) || (onlyChanged && row(_from, start.y)[start.x] == row(_to, start.y)[start.x]))
 		return;
+
 	Common::Point points[5] = { start, lastStart, lastEnd, end, end };
 	const bool hasCorner = lastEnd.x != end.x && lastEnd.y != end.y;
 	if (hasCorner) {
@@ -499,6 +540,7 @@ void TransitionXtraEffect::drawLaserSide(Common::Point &start, Common::Point &en
 		else
 			points[3].x = lastEnd.x;
 	}
+
 	drawLaserBeam(points, hasCorner ? 5 : 4);
 }
 
@@ -536,6 +578,7 @@ void TransitionXtraEffect::drawLaser(int t, int step, bool onlyChanged) {
 			drawLaserSide(a, endA, lastA, lastEndA, onlyChanged);
 			drawLaserSide(b, endB, lastB, lastEndB, onlyChanged);
 		}
+
 		lastA = Common::Point(a.x, a.y + 1);
 		lastEndA = Common::Point(endA.x, endA.y + 1);
 		lastB = Common::Point(b.x, b.y - 1);
@@ -598,6 +641,7 @@ void TransitionXtraEffect::drawGlass(int t) {
 			row(_tmp, y)[x] = src[srcX];
 			srcX += _w / smallW;
 			rest += _w % smallW;
+
 			if (rest > smallW) {
 				srcX += rest / smallW;
 				rest %= smallW;
@@ -613,13 +657,16 @@ void TransitionXtraEffect::drawGlass(int t) {
 			const int moveY = y + half - smallH * (y + half) / _h;
 			if (x - moveX >= smallW || y - moveY >= smallH || x - moveX + tile <= 0 || y - moveY + tile <= 0)
 				continue;
+
 			const Common::Rect src(MAX(x - moveX, 0), MAX(y - moveY, 0), MIN(x - moveX + tile + 1, smallW), MIN(y - moveY + tile + 1, smallH));
 			Common::Rect dst(src);
 			dst.translate(moveX, moveY);
 			const Common::Rect tileRect(MAX(x, 0), MAX(y, 0), MIN(x + tile + 1, _w), MIN(y + tile + 1, _h));
+
 			// Without a corner of the picture in it nothing is left of the tile
 			if (!tileRect.contains(dst.left, dst.top) && !tileRect.contains(dst.right - 1, dst.bottom - 1))
 				continue;
+
 			dst.clip(tileRect);
 			for (int i = dst.top; i < dst.bottom; i++)
 				for (int j = dst.left; j < dst.right; j++)
@@ -704,6 +751,7 @@ void TransitionXtraEffect::drawPageTurn(int pos, bool isLeft, bool isUp) {
 		} else {
 			if (!start && _w - pos + folded + y <= 0)
 				continue;
+
 			const int x = start + folded;
 			if (x < _w)
 				for (int i = 1; i <= folded; i++)
@@ -711,6 +759,7 @@ void TransitionXtraEffect::drawPageTurn(int pos, bool isLeft, bool isUp) {
 			for (int i = x; i < MIN(x + _step + 1, _w); i++)
 				dst[i] = to[i];
 		}
+
 		folded++;
 	}
 
@@ -745,6 +794,7 @@ void TransitionXtraEffect::drawPagePeelRight(int pos, bool isUp) {
 		const int width = i - first;		// Of the page's back
 		for (int x = left; x < MIN(left + width - 50, _w); x++)
 			row(_out, y)[x] = white;
+
 		const int count = MIN(width, 50);
 		for (int j = 0; j < count; j++)
 			drawPaper(y, left + width - count + j, (width <= 50 ? 3 * (width + 34) : 250) - 3 * j);
@@ -769,6 +819,7 @@ void TransitionXtraEffect::drawPagePeelLeft(int pos, bool isUp) {
 			drawPaper(y, x, 103 + 3 * (x - start));
 		if (end <= paper)
 			continue;
+
 		if (_isIndexed) {
 			for (int x = paper; x < end; x++)
 				row(_out, y)[x] = 0xff;
@@ -811,6 +862,7 @@ void TransitionXtraEffect::drawTwirl(int frame) {
 	double angle = _twirlSpeed;
 	for (int i = 0; i < frame; i++)
 		angle += _twirlSpeed;
+
 	const double radius = 2 * angle / M_PI * turn;
 	const int moveX = (int)(cos(angle) * radius), moveY = (int)(sin(angle) * radius);
 	for (int y = MAX<int>(_area.top + moveY, 0); y < MIN<int>(_area.bottom + moveY, _h); y++)
@@ -863,6 +915,7 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 	const TransitionXtraProto *proto = findTransitionXtra(t.xtra.symbol);
 	const Graphics::PixelFormat &format = currentFrame.format;
 	const bool isIndexed = format.bytesPerPixel == 1;
+
 	// Most need more than 256 colors, otherwise the new picture just appears
 	const bool canPlay = proto && (!isIndexed || TransitionXtraEffect::canBeIndexed(proto->type)) && t.duration > 0 && !clipRect.isEmpty();
 	if (!proto)
@@ -885,6 +938,7 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 	const int color = t.xtra.data.size() >= 204 ? (int)READ_BE_UINT32(&t.xtra.data[200]) : 6;
 	TransitionXtraEffect effect(proto->type, rect.width(), rect.height(), t.duration, t.chunkSize, color, isIndexed);
 	effect._area = Common::Rect(area.left - rect.left, rect.bottom - area.bottom, area.right - rect.left, rect.bottom - area.top);
+
 	for (int y = 0; y < rect.height(); y++) {
 		for (int x = 0; x < rect.width(); x++) {
 			const int i = (rect.height() - 1 - y) * rect.width() + x;
@@ -893,6 +947,7 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 				effect._to[i] = nextFrame->getPixel(rect.left + x, rect.top + y);
 				continue;
 			}
+
 			byte r, g, b;
 			format.colorToRGB(currentFrame.getPixel(rect.left + x, rect.top + y), r, g, b);
 			effect._from[i] = (r << 16) | (g << 8) | b;
@@ -907,6 +962,7 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 	const uint32 startTime = g_system->getMillis();
 	const int palSteps = 256;
 	t.steps = palSteps;
+
 	for (int step = 1; ; step++) {
 		const uint32 frameTime = g_system->getMillis();
 		const uint32 elapsed = frameTime - startTime;
@@ -914,15 +970,18 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 			break;
 
 		effect.draw(elapsed);
+
 		for (int y = 0; y < rect.height(); y++) {
 			const uint32 *src = &effect._out[(rect.height() - 1 - y) * rect.width()];
 			for (int x = 0; x < rect.width(); x++)
 				composeSurface->setPixel(rect.left + x, rect.top + y, isIndexed ? src[x] : format.RGBToColor(src[x] >> 16, (src[x] >> 8) & 0xff, src[x] & 0xff));
 		}
+
 		stepTransition(t, MIN<int>(elapsed * palSteps / t.duration, palSteps));
 		g_lingo->executePerFrameHook(t.frame, step, false);
 		g_director->delayMillis(MAX<int>(1000 / 60 - (int)(g_system->getMillis() - frameTime), 0));
 	}
+
 	exitTransition(t, nextFrame, rect);
 	debugC(2, kDebugImages, "Window::transXtra(): %s finished in %d ms", proto->symbol, g_system->getMillis() - startTime);
 }

@@ -233,11 +233,13 @@ Common::QuickTimeParser::SampleDesc *QuickTimeDecoder::readSampleDesc(Common::Qu
 		const int16 bottom = _fd->readSint16BE(), right = _fd->readSint16BE();
 		if (left < right && top < bottom)
 			desc.textBox = Common::Rect(left, top, right, bottom);
+
 		_fd->readUint32BE(); // first character of the style
 		_fd->readUint16BE(); // line height
 		_fd->readUint16BE(); // ascent
 		desc.fontId = _fd->readUint16BE();
 		desc.fontStyle = _fd->readByte();
+
 		_fd->readByte(); // reserved
 		desc.fontSize = _fd->readUint16BE();
 		for (int i = 0; i < 3; i++)
@@ -328,6 +330,7 @@ Audio::Timestamp QuickTimeDecoder::getMediaTrackTime(uint index, bool isEnd) con
 	uint32 start = 0;
 	for (uint i = 0; i < track->editList.size() && track->editList[i].mediaTime < 0; i++)
 		start += track->editList[i].trackDuration;
+
 	// QuickTime counts them twice in the end time
 	return Audio::Timestamp(0, isEnd ? start + track->duration : start, _timeScale);
 }
@@ -336,19 +339,23 @@ Audio::Timestamp QuickTimeDecoder::getMediaTrackTime(uint index, bool isEnd) con
 static uint getSampleAt(const Common::QuickTimeParser::Track *track, uint32 mediaTime, uint32 &start) {
 	uint sample = 0;
 	start = 0;
+
 	for (int i = 0; i < track->timeToSampleCount; i++) {
 		const uint32 count = track->timeToSample[i].count, duration = track->timeToSample[i].duration;
 		const bool isLast = i == track->timeToSampleCount - 1;
 		if (!count)
 			continue;
+
 		if (duration && (isLast || mediaTime - start < count * duration)) {
 			const uint32 offset = MIN((mediaTime - start) / duration, count - 1);
 			start += offset * duration;
 			return sample + offset;
 		}
+
 		sample += count;
 		start += count * duration;
 	}
+
 	return sample ? sample - 1 : 0;
 }
 
@@ -394,14 +401,17 @@ bool QuickTimeDecoder::findMediaSample(uint index, const Audio::Timestamp &time,
 				else if ((int)track->keyframes[j] <= sample && !isForward)
 					keyFrame = track->keyframes[j];
 			}
+
 			sample = keyFrame;
 		}
+
 		if (sample < 0 || sample >= (int)track->frameCount)
 			continue;
 
 		start = getSampleStart(track, sample);
 		if (start < mediaStart)
 			continue;
+
 		const uint32 found = editStart + (uint32)((start - mediaStart) / rate + 0.5);
 		if ((int32)found >= editEnd)
 			continue;
@@ -452,6 +462,7 @@ Common::String QuickTimeDecoder::readTextSample(const Common::QuickTimeParser::T
 	for (uint chunk = 0, entry = 0; chunk < track->chunkCount; chunk++) {
 		while (entry + 1 < track->sampleToChunkCount && track->sampleToChunk[entry + 1].first <= chunk)
 			entry++;
+
 		const uint count = entry < track->sampleToChunkCount ? track->sampleToChunk[entry].count : 1;
 		if (sample >= first + count) {
 			first += count;
@@ -465,6 +476,7 @@ Common::String QuickTimeDecoder::readTextSample(const Common::QuickTimeParser::T
 		const uint16 length = _fd->readUint16BE();
 		return _fd->readString(0, length);
 	}
+
 	return Common::String();
 }
 

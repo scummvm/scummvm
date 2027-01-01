@@ -156,6 +156,7 @@ void Player::setButtonState(Clip &button, ButtonState state) {
 	static const byte partStates[] = { kButtonUp, kButtonOver, kButtonDown, kButtonOver };
 	button.buttonState = state;
 	_changes++;
+
 	// All which do not belong to it go first, parts can share a depth
 	for (auto &part : button.character->parts) {
 		const uint i = findChild(button, part.placement.depth);
@@ -165,6 +166,7 @@ void Player::setButtonState(Clip &button, ButtonState state) {
 			button.children.remove_at(i);
 		}
 	}
+
 	for (auto &part : button.character->parts) {
 		const uint i = findChild(button, part.placement.depth);
 		const bool isTaken = i < button.children.size() && button.children[i]->depth == part.placement.depth;
@@ -298,6 +300,7 @@ void Player::showFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	Common::Array<Common::SharedPtr<Clip> > oldChildren;
 	const bool isBack = frame <= clip->frame;
 	const int first = isBack ? 0 : clip->frame + 1;
+
 	if (isBack) {
 		// Those of scripts and those which leave have nothing to do with the frames
 		const uint start = findChild(*clip, 0), end = findChild(*clip, kScriptDepth);
@@ -369,6 +372,7 @@ void Player::queueEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event) {
 void Player::goToFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	if (!clip->frames || clip->frames->empty())
 		return;
+
 	frame = CLIP<int>(frame, 0, clip->frames->size() - 1);
 	if (frame == clip->frame)
 		return;	// It has already run its actions
@@ -404,6 +408,7 @@ void Player::step(bool isLooping, bool isMoving) {
 	Common::Array<Common::SharedPtr<Clip> > clips;
 	collectClips(_main, clips);
 	Common::sort(clips.begin(), clips.end(), isNewer);
+
 	for (auto &clip : clips) {
 		if (clip->isRemoved || clip->isLeaving)
 			continue;
@@ -411,6 +416,7 @@ void Player::step(bool isLooping, bool isMoving) {
 			queueEvent(clip, kEventEnterFrame);
 		if (!clip->isPlaying || !isMoving)
 			continue;
+
 		if (clip->frame + 1 < (int)clip->frames->size())
 			goToFrame(clip, clip->frame + 1);
 		else if (clip->frame > 0 && (isLooping || clip != _main))
@@ -497,15 +503,18 @@ void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange ch
 void Player::trackMouse(const Common::SharedPtr<Clip> &button, bool isDown) {
 	if (!hasButton())
 		_button.reset();
+
 	// When one is left, the next one can begin
 	for (int i = 0; i < 2; i++) {
 		const Common::SharedPtr<Clip> current = _button;
 		const bool isSame = current == button;
+
 		if (!current) {
 			if (button && (!isDown || isMenu(*button)))
 				changeButton(button, isDown ? kIdleToOverDown : kIdleToOverUp);
 			break;
 		}
+
 		if (current->buttonState == kButtonOverUp) {
 			if (!isSame)
 				changeButton(current, kOverUpToIdle);
@@ -521,9 +530,11 @@ void Player::trackMouse(const Common::SharedPtr<Clip> &button, bool isDown) {
 		} else if (!isDown) {
 			changeButton(current, kOutDownToIdle);
 		}
+
 		if (_button)
 			break;
 	}
+
 	runActions();
 }
 
@@ -531,6 +542,7 @@ Common::SharedPtr<Clip> Player::findClip(const Common::SharedPtr<Clip> &from, co
 	Common::Array<Common::SharedPtr<Clip> > clips;
 	collectClips(_main, clips);
 	const Clip *clip = path.hasPrefix("/") ? _main.get() : from.get();
+
 	// A dot separates names, two of them are the one above
 	Common::String name;
 	for (uint i = 0; i <= path.size() && clip; i++) {
@@ -539,6 +551,7 @@ Common::SharedPtr<Clip> Player::findClip(const Common::SharedPtr<Clip> &from, co
 			name += c;
 			continue;
 		}
+
 		if (name == ".." || name.equalsIgnoreCase("_parent")) {
 			do
 				clip = clip->parent;	// Buttons do not count
@@ -550,13 +563,17 @@ Common::SharedPtr<Clip> Player::findClip(const Common::SharedPtr<Clip> &from, co
 			for (auto &child : clip->children)
 				if (!found && child->name.equalsIgnoreCase(name))
 					found = child.get();
+
 			clip = found;
 		}
+
 		name.clear();
 	}
+
 	for (auto &it : clips)
 		if (it.get() == clip)
 			return it;
+
 	return Common::SharedPtr<Clip>();
 }
 
@@ -1041,6 +1058,7 @@ static Common::SWFFillStyle mixFills(const Common::SWFFillStyle &from, const Com
 		style.stops[i].ratio = from.stops[i].ratio + multiplyFixed(to.stops[i].ratio - from.stops[i].ratio, ratio);
 		style.stops[i].color = mixColors(from.stops[i].color, to.stops[i].color, ratio);
 	}
+
 	if (style.isGradient()) {	// The original leaves bitmaps where they are
 		const Common::SWFMatrix &a = from.matrix, &b = to.matrix;
 		style.matrix.scaleX = mixFactors(a.scaleX, b.scaleX, ratio);
@@ -1050,6 +1068,7 @@ static Common::SWFFillStyle mixFills(const Common::SWFFillStyle &from, const Com
 		style.matrix.x = a.x + multiplyFixed(b.x - a.x, ratio);
 		style.matrix.y = a.y + multiplyFixed(b.y - a.y, ratio);
 	}
+
 	return style;
 }
 
@@ -1079,6 +1098,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 		Common::Array<int> widths(1);
 		for (uint i = 0; i < layer.fills.size(); i++)
 			fills.push_back(mask ? mask : addFill(raster, endShape ? mixFills(layer.fills[i], endShape->layers[0].fills[i], ratio) : layer.fills[i], transform, colors));
+
 		for (uint i = 0; i < layer.lines.size(); i++) {
 			const Common::SWFLineStyle &from = layer.lines[i], &to = endShape ? endShape->layers[0].lines[i] : from;
 			widths.push_back(transform.getThickness(from.width + multiplyFixed(to.width - from.width, ratio)));
@@ -1094,6 +1114,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 				raster.addStroke(stroke, widths[strokeLine], lines[strokeLine]);
 				stroke.clear();
 			}
+
 			strokeLine = path.line < lines.size() ? path.line : 0;
 			const uint fill0 = path.fill0 < fills.size() ? fills[path.fill0] : 0, fill1 = path.fill1 < fills.size() ? fills[path.fill1] : 0;
 			Common::Point32 from = path.from;
@@ -1104,14 +1125,17 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 					segment = makeSegment(mixPoints(segment.from, end.from, ratio), mixPoints(segment.control, end.control, ratio),
 						mixPoints(segment.to, end.to, ratio), segment.isLine && end.isLine);
 				}
+
 				if (fill0 || fill1)
 					raster.addEdge(segment, fill0 ? fill0 : fill1, fill0 ? fill1 : 0);
 				if (strokeLine && lines[strokeLine])
 					stroke.push_back(segment);
 				from = edge.to;
 			}
+
 			strokeEnd = from;
 		}
+
 		if (stroke.size())
 			raster.addStroke(stroke, widths[strokeLine], lines[strokeLine]);
 	}
@@ -1124,16 +1148,19 @@ void Player::drawText(Raster &raster, const Common::Array<TextRun> &runs, const 
 			paint = raster.addColor(colors.apply(run.color));
 		if (!run.font || !paint)
 			continue;
+
 		const double scale = (double)run.height / run.font->glyphHeight;
 		Transform place(scale, 0, 0, scale);
 		place.dx = run.place.x;
 		place.dy = run.place.y;
+
 		for (auto &glyph : run.glyphs) {
 			Transform toPicture = place;
 			toPicture.concat(own);
 			place.dx += glyph.width;
 			if (glyph.index >= run.font->glyphs.size())
 				continue;
+
 			for (auto &path : run.font->glyphs[glyph.index].layers[0].paths) {
 				Common::Point32 from = path.from;
 				for (auto &edge : path.edges) {
@@ -1279,21 +1306,25 @@ bool Player::hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transf
 		for (auto &part : clip->character->parts) {
 			if (!(part.states & kButtonHitArea) || !part.placement.character)
 				continue;
+
 			Transform area = part.placement.matrix;
 			area.concat(own);
 			drawCharacter(raster, *part.placement.character, 0, area, colors, 0);
+
 			if (raster.takeHit(x, y)) {
 				hit = clip;
 				break;
 			}
 		}
 	}
+
 	for (uint i = 0; i < clip->children.size();) {
 		const Clip &child = *clip->children[i];
 		if (!child.maskDepth) {
 			hitClip(raster, clip->children[i++], own, x, y, isForButtons, hit);
 			continue;
 		}
+
 		Transform mask = child.matrix;
 		mask.concat(own);
 
@@ -1303,6 +1334,7 @@ bool Player::hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transf
 			while (i < clip->children.size() && clip->children[i]->depth <= child.maskDepth)
 				i++;
 	}
+
 	return hit;
 }
 

@@ -102,6 +102,7 @@ void StageToCastXObj::m_new(int nargs) {
 	const int left = g_lingo->pop().asInt();
 	const int top = g_lingo->pop().asInt();
 	StageToCastXObject *me = static_cast<StageToCastXObject *>(g_lingo->_state->me.u.obj);
+
 	// It is never empty
 	me->_rect = Common::Rect(MAX(left, 0), MAX(top, 0), MAX(right, MAX(left, 0) + 1), MAX(bottom, MAX(top, 0) + 1));
 	g_lingo->push(g_lingo->_state->me);

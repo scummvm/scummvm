@@ -73,13 +73,16 @@ bool W3DRendererOpenGL::start(uint faces, int width, int height) {
 	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &value);
 	_oldFrameBuffer = value;
 	value = 0;
+
 	if (OpenGLContext.shadersSupported) {
 		glGetIntegerv(GL_CURRENT_PROGRAM, &value);
 		glUseProgram(0);
 	}
+
 	_oldProgram = value;
 	glPushAttrib(GL_ALL_ATTRIB_BITS);
 	glPushClientAttrib(GL_CLIENT_ALL_ATTRIB_BITS);
+
 	static const GLenum modes[] = { GL_TEXTURE, GL_PROJECTION, GL_MODELVIEW };
 	for (auto &mode : modes) {
 		glMatrixMode(mode);
@@ -94,23 +97,27 @@ bool W3DRendererOpenGL::start(uint faces, int width, int height) {
 		glGenRenderbuffers(1, &g_target.colors);
 		glGenRenderbuffers(1, &g_target.depths);
 	}
+
 	if (_generation != g_target.generation) {
 		forgetTextures();
 		_generation = g_target.generation;
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, g_target.frameBuffer);
+
 	if (width > g_target.width || height > g_target.height) {
 		g_target.width = MAX(width, g_target.width);
 		g_target.height = MAX(height, g_target.height);
 		glBindRenderbuffer(GL_RENDERBUFFER, g_target.colors);
 		glRenderbufferStorage(GL_RENDERBUFFER, GL_RGB8, g_target.width, g_target.height);
+
 		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, g_target.colors);
 		glBindRenderbuffer(GL_RENDERBUFFER, g_target.depths);
 		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, g_target.width, g_target.height);
 		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, g_target.depths);
 		glBindRenderbuffer(GL_RENDERBUFFER, 0);
 	}
+
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
 		warning("W3DRendererOpenGL::start(): No buffer of %dx%d pixels", width, height);
 		g_target.width = g_target.height = 0;
@@ -124,19 +131,23 @@ bool W3DRendererOpenGL::start(uint faces, int width, int height) {
 		for (uint i = 0; i < 4; i++)	// More are not used in 2D
 			glDisableVertexAttribArray(i);
 	}
+
 	if (OpenGLContext.multitextureSupported) {
 		glActiveTexture(GL_TEXTURE0);
 		glClientActiveTexture(GL_TEXTURE0);
 	}
+
 	static const GLenum unused[] = { GL_ALPHA_TEST, GL_COLOR_LOGIC_OP, GL_DITHER, GL_POLYGON_OFFSET_FILL, GL_STENCIL_TEST };
 	for (auto &it : unused)
 		glDisable(it);
+
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glPixelStorei(GL_PACK_ROW_LENGTH, 0);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 	glEnable(GL_SCISSOR_TEST);
+
 	return true;
 }
 
@@ -146,6 +157,7 @@ void W3DRendererOpenGL::restoreState() {
 		glMatrixMode(mode);
 		glPopMatrix();
 	}
+
 	glPopClientAttrib();
 	glPopAttrib();
 	if (OpenGLContext.shadersSupported)
@@ -193,11 +205,13 @@ void W3DRendererOpenGL::deleteTexture(uint id) {
 
 void W3DRendererOpenGL::startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) {
 	glViewport(camera.rect.left, _height - camera.rect.bottom, camera.rect.width(), camera.rect.height());
+
 	// Nothing may be drawn outside of the screen
 	glScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
 	glDepthMask(GL_TRUE);
 	glClear(GL_DEPTH_BUFFER_BIT);
 	glEnable(GL_DEPTH_TEST);
+
 	glDepthFunc(GL_LEQUAL);
 	glEnable(GL_NORMALIZE);
 	glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_TRUE);
@@ -213,6 +227,7 @@ void W3DRendererOpenGL::startCamera(const W3DNode &camera, const Common::Rect &v
 		glDisable(GL_FOG);
 		return;
 	}
+
 	static const GLint modes[] = { GL_LINEAR, GL_EXP, GL_EXP2 };
 	glHint(GL_FOG_HINT, GL_FASTEST);	// The depth counts, not the distance
 	glFogi(GL_FOG_MODE, modes[camera.fogMode]);
@@ -229,15 +244,18 @@ void W3DRendererOpenGL::setLights(const Common::Array<Light> &lights, const Math
 			glDisable(id);
 			continue;
 		}
+
 		const Light &light = lights[i];
 		const GLfloat black[] = { 0, 0, 0, 1 };
 		const GLfloat color[] = { light.color.x(), light.color.y(), light.color.z(), 1 };
 		const GLfloat direction[] = { light.direction.x(), light.direction.y(), light.direction.z(), 0 };
+
 		glEnable(id);
 		glLightfv(id, GL_AMBIENT, black);
 		glLightfv(id, GL_DIFFUSE, color);
 		glLightfv(id, GL_SPECULAR, light.hasSpecular ? color : black);
 		glLightfv(id, GL_POSITION, light.position.getData());
+
 		glLightf(id, GL_CONSTANT_ATTENUATION, light.attenuation.x());
 		glLightf(id, GL_LINEAR_ATTENUATION, light.attenuation.y());
 		glLightf(id, GL_QUADRATIC_ATTENUATION, light.attenuation.z());
@@ -274,15 +292,18 @@ void W3DRendererOpenGL::draw(const DrawCall &call) {
 	const bool hasDiffuseColors = call.isLit && call.diffuseColors;
 	glDisable(GL_COLOR_MATERIAL);	// It would keep the colors from being changed
 	setEnabled(GL_LIGHTING, call.isLit);
+
 	if (call.isLit) {
 		glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, call.ambient.getData());
 		glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, call.diffuse.getData());
 		glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, call.specular.getData());
 		glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, call.emission.getData());
 		glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, call.shininess);
+
 		// Back faces are lit from their own side
 		glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, call.visibility == 1 ? GL_FALSE : GL_TRUE);
 	}
+
 	setArrayEnabled(GL_NORMAL_ARRAY, call.isLit);
 	if (call.isLit)
 		glNormalPointer(GL_FLOAT, sizeof(Math::Vector3d), call.normals);
@@ -296,10 +317,12 @@ void W3DRendererOpenGL::draw(const DrawCall &call) {
 	} else if (!call.isLit) {
 		glColor4f(call.color.x(), call.color.y(), call.color.z(), call.color.w());
 	}
+
 	setArrayEnabled(GL_COLOR_ARRAY, hasDiffuseColors || call.colors);
 
 	setEnabled(GL_TEXTURE_2D, call.texture);
 	setArrayEnabled(GL_TEXTURE_COORD_ARRAY, call.texture);
+
 	if (call.texture) {
 		glBindTexture(GL_TEXTURE_2D, call.texture);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, call.isRepeatedS ? GL_REPEAT : GL_CLAMP_TO_EDGE);
@@ -322,6 +345,7 @@ void W3DRendererOpenGL::draw(const DrawCall &call) {
 		{ GL_ONE, GL_ONE },
 		{ GL_SRC_ALPHA, GL_ONE }
 	};
+
 	setEnabled(GL_BLEND, call.blend != kW3DDrawOpaque);
 	glBlendFunc(blendFactors[call.blend][0], blendFactors[call.blend][1]);
 	const GLfloat fog[] = { call.fogColor.x(), call.fogColor.y(), call.fogColor.z(), 1 };
@@ -360,12 +384,14 @@ void W3DRendererOpenGL::drawOverlay(const W3DOverlay &overlay, const Graphics::S
 	glColor4f(1, 1, 1, CLIP<float>(overlay.blend / 100.0f, 0, 1));
 	static const int corners[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
 	glBegin(GL_QUADS);
+
 	for (auto &corner : corners) {
 		const float dx = (corner[0] - 0.5f) * image.w * scale, dy = (corner[1] - 0.5f) * image.h * scale;
 		glTexCoord2f(corner[0], corner[1]);
 		glVertex2f(cameraRect.left + (centerX + dx * cosine - dy * sine) * _overlayScale[0],
 			cameraRect.top + (centerY + dx * sine + dy * cosine) * _overlayScale[1]);
 	}
+
 	glEnd();
 	deleteTexture(texture);
 }

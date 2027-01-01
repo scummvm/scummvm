@@ -145,6 +145,7 @@ void m_flashGetError(int nargs) {
 		result = Datum(member->_error);
 		result.type = SYMBOL;
 	}
+
 	g_lingo->push(result);
 }
 
@@ -254,6 +255,7 @@ static void convertPoint(int nargs, bool isToStage) {
 		g_lingo->push(call.member->convertPoint(call.channel, call.args[1], isToStage));
 		return;
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -272,6 +274,7 @@ void m_flashHitTest(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	static const char *const names[] = { "background", "normal", "button" };
 	const int hit = call.member ? call.member->hitTest(call.channel, call.args[1].asPoint()) : FlashCastMember::kHitNothing;
 	Datum result{Common::String(names[hit])};
@@ -394,9 +397,11 @@ void FlashCastMember::load() {
 	Common::Array<byte> data;
 	if (!readMedia(data))
 		return;	// It is no error for getError()
+
 	// Embedded movies have their whole size, a version and their own size in front
 	if (data.size() > kMediaHeaderSize && data[1] != 'W' && READ_BE_UINT32(&data[4]) == kMediaVersion)
 		data = Common::Array<byte>(data.data() + kMediaHeaderSize, data.size() - kMediaHeaderSize);
+
 	// The players of older Directors do not know compressed movies
 	if (!_movie->load(data, g_director->getVersion() >= 900)) {
 		warning("FlashCastMember::load(): The cast member %d is no Flash movie", _castId);
@@ -406,6 +411,7 @@ void FlashCastMember::load() {
 		_error = "fileFormat";
 		return;
 	}
+
 	if (!_movie->_missing.empty())
 		warning("STUB: FlashCastMember::load(): Tags of the cast member %d which have no effect:%s", _castId, _movie->_missing.c_str());
 	if (_props["defaultRectMode"].asString().equalsIgnoreCase("flash"))
@@ -417,8 +423,10 @@ void FlashCastMember::fitToContent() {
 		load();	// It comes back here
 		return;
 	}
+
 	if (_movie->_frames.empty())
 		return;
+
 	_initialRect = Common::Rect(MIN<int>(_movie->_rect.width() / kTwips, 0x7fff), MIN<int>(_movie->_rect.height() / kTwips, 0x7fff));
 	_props["defaultRect"] = Datum(_initialRect);
 }
@@ -454,6 +462,7 @@ Datum FlashCastMember::getProp(const Common::String &propName) {
 		return Datum(_error.empty() ? (isComplete ? 4 : 0) : -1);
 	if (propName.equalsIgnoreCase("frameRate"))
 		return Datum((int)round(_movie->_frameRate));
+
 	return Datum(_movie->_frameCount);
 }
 
@@ -463,8 +472,10 @@ void FlashCastMember::setProp(const Common::String &propName, const Datum &value
 			g_lingo->lingoError("String expected: %s", propName.c_str());
 		else if (!value.u.s->empty())
 			setField(kTheFileName, value);
+
 		return;
 	}
+
 	AssetXtraCastMember::setProp(propName, value, force);
 }
 
@@ -502,6 +513,7 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 		state.movie = _movie;
 		state.player._sounds.reset(new Flash::SoundPlayer(g_director->getCurrentWindow()));
 	}
+
 	Flash::Player &player = state.player;
 	player._isMuted = !getChannelProp(channel, "sound").asInt() || state.isWaiting;
 	const int count = _movie->_frames.size();
@@ -522,6 +534,7 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 			player._url = getURL(getProp("pathName").asString());
 			player.start(*_movie);
 		}
+
 		state.isRewound = false;
 		state.nextTime = now + delay;
 		state.step = _step;
@@ -536,10 +549,12 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	for (int i = 0; count && i <= count && !state.isPaused && !(isFixed && fixedRate == 0); i++) {
 		if (isLockStep ? state.step == _step : state.nextTime > now)
 			break;
+
 		state.step++;
 		state.nextTime += delay;
 		player.step(isLooping);
 	}
+
 	if (state.isPaused || state.nextTime <= now)
 		state.nextTime = now + delay;
 	state.step = _step;
@@ -661,6 +676,7 @@ void FlashCastMember::play(Channel *channel) {
 		state.player.startSounds(state.player.getMain(), main.frame);
 		return;
 	}
+
 	if (main.isPlaying)
 		return;
 	if (!getChannelProp(channel, "loop").asInt() && main.frame >= (int)_movie->_frames.size() - 1)
@@ -713,6 +729,7 @@ Common::SharedPtr<Flash::Clip> FlashCastMember::findButton(FlashSpriteState &sta
 	const Common::Rect bbox = channel->getBbox();
 	if (!bbox.contains(pos) || (uint)bbox.width() * bbox.height() > kMaxPixels || !state.player.hasStarted())
 		return Common::SharedPtr<Flash::Clip>();
+
 	const ShapeView view = getView(channel, bbox.width(), bbox.height());
 	const ShapeTransform transform(view, _movie->_rect, view.points, 1);
 	Flash::Raster raster(view.width, view.height, view.points);
@@ -720,6 +737,7 @@ Common::SharedPtr<Flash::Clip> FlashCastMember::findButton(FlashSpriteState &sta
 	const Common::SharedPtr<Flash::Clip> button = state.player.findButton(raster, transform, x, y);
 	if (isOnPicture)
 		*isOnPicture = !button && state.player.isHit(raster, transform, x, y);
+
 	return button;
 }
 
@@ -764,6 +782,7 @@ void FlashCastMember::trackMovie(FlashSpriteState &state, Channel *channel, cons
 void FlashCastMember::moveMouse(FlashSpriteState &state, Channel *channel) {
 	const Common::Point pos = g_director->getCurrentWindow()->getMousePos();
 	state.isButtonHeld &= g_director->_wm->_mouseDown;
+
 	if (channel->getBbox().contains(pos)) {
 		pressButton(state, channel, pos, state.isButtonHeld);
 	} else {
@@ -780,6 +799,7 @@ void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
 	SWAP(links, state.player._links);	// The scripts can do anything with the sprite
 	if (!g_lingo->_coreSettings.getValOrDefault("enableFlashLingo", 1))
 		return;
+
 	const Common::Array<Channel *> &channels = g_director->getCurrentMovie()->getScore()->_channels;
 	const int spriteId = Common::find(channels.begin(), channels.end(), channel) - channels.begin();
 	for (uint i = 0; i + 1 < links.size(); i += 2) {
@@ -788,10 +808,12 @@ void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
 			text = text.substr(6);
 		} else {
 			Common::String name = "getURL", args = Common::String::format("\"%s\", \"%s\", \"\"", text.c_str(), links[i + 1].c_str());
+
 			if (text.hasPrefixIgnoreCase("event:")) {
 				uint start = 6;
 				while (start < text.size() && (text[start] == ' ' || text[start] == ','))
 					start++;
+
 				uint end = start;
 				while (end < text.size() && text[end] != ' ' && text[end] != ',')
 					end++;
@@ -800,10 +822,12 @@ void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
 					end++;
 				args = text.substr(end);
 			}
+
 			text = Common::String::format("sendSprite sprite %d, #%s", spriteId, name.c_str());
 			if (!args.empty())
 				text += ", " + args;
 		}
+
 		g_lingo->push(Datum(text));
 		g_lingo->executeHandler("do", 1);
 	}
@@ -827,6 +851,7 @@ bool FlashCastMember::handleMouse(Channel *channel, const Common::Point &pos, bo
 	const Common::String mode = getChannelProp(channel, "eventPassMode").asString();
 	if (mode.equalsIgnoreCase("passButton"))
 		return isButton;
+
 	return mode.equalsIgnoreCase("passNotButton") ? !isButton : !mode.equalsIgnoreCase("passNever");
 }
 
@@ -866,12 +891,16 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 
 	case kFlashPlaying:
 		return Datum(state.player.getMain()->isPlaying && !state.isPaused ? 1 : 0);
+
 	case kFlashMouseOverButton:
 		return Datum(findButton(update(channel), channel, state.mousePos) ? 1 : 0);
+
 	case kFlashAutoTab:
 		return Datum(state.hasAutoTab ? 1 : 0);
+
 	case kFlashPropDirectAccess:
 		return Datum(state.propDirectAccess);
+
 	case kFlashObjectList: {
 		warning("STUB: FlashCastMember::getSpriteProp(): Lingo cannot use the objects of a movie");
 		Datum list;
@@ -879,6 +908,7 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 		list.u.parr = new PArray;
 		return list;
 	}
+
 	default: {
 		static bool isReported = false;
 		if (!isReported)
@@ -927,9 +957,11 @@ Graphics::Surface *FlashCastMember::getImage() {
 Graphics::MacWidget *FlashCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!channel)
 		return nullptr;
+
 	FlashSpriteState &state = update(channel);
 	if (!canDraw(bbox, channel) || _movie->_frames.empty())
 		return nullptr;
+
 	const ShapeView view = getView(channel, bbox.width(), bbox.height());
 	Graphics::Surface *picture = render(state.player, view);
 	return createShapeWidget(picture, bbox, view.isTransparent);

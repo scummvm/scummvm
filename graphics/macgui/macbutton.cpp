@@ -112,6 +112,7 @@ void MacButton::invertOuter() {
 		break;
 	case kRadio:
 		primitives.drawEllipse(r.left + 1, r.top + 3, r.left + 10, r.top + 12, _wm->_colorWhite, false, &_pd);
+
 		// Together with the frame it is a ring of two pixels without gaps
 		primitives.drawPoint(r.left + 2, r.top + 4, _wm->_colorWhite, &_pd);
 		primitives.drawPoint(r.left + 9, r.top + 4, _wm->_colorWhite, &_pd);
@@ -263,6 +264,7 @@ bool MacButton::processEvent(Common::Event &event) {
 			warning("MacButton::processEvent can not handle checkBoxAccess with type %d", _checkBoxAccess);
 			break;
 		}
+
 		_contentIsDirty = true;
 
 		_wm->_hilitingWidget = false;

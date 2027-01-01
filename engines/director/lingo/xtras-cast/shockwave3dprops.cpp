@@ -125,10 +125,12 @@ void Shockwave3DXtraCastMember::setDefaultProps() {
 		else if (p->format == kPropColor)
 			_props[p->name] = Datum(new ColorObject(255, 255, 255));
 	}
+
 	for (const char *name : { "loop", "animationEnabled", "directToStage", "preload" })
 		_props[name] = Datum(1);
 	for (const char *name : { "bgColor", "ambientColor" })
 		_props[name] = Datum(new ColorObject(0, 0, 0));
+
 	_props["directionalPreset"] = makeSymbol("topCenter");
 	_props["textureType"] = makeSymbol("default");
 	_props["startAnimation"] = Datum(Common::String("Default"));
@@ -152,22 +154,27 @@ bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 	for (int i = 0; propProtos[i].name; i++) {
 		const PropProto &proto = propProtos[i];
 		Datum value;
+
 		if (proto.format < kPropString) {
 			const uint32 number = stream.readUint32BE();
 			numbers[i] = (int32)number;
+
 			switch (proto.format) {
 			case kPropBool:
 				value = Datum((int)(number != 0));
 				break;
+
 			case kPropFloat: {
 				union {
 					uint32 bits;
 					float f;
 				} u;
+
 				u.bits = number;
 				value = Datum((double)u.f);
 				break;
 			}
+
 			case kPropSymbol: {
 				uint count = 0;
 				while (proto.symbols[count])
@@ -175,6 +182,7 @@ bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 				value = makeSymbol(proto.symbols[number < count ? number : 0]);
 				break;
 			}
+
 			default:
 				break;
 			}
@@ -184,6 +192,7 @@ bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 				const uint32 length = stream.readUint32BE();
 				if (length > stream.size() - stream.pos())
 					return false;
+
 				value = Datum(stream.readString(0, length));
 			} else if (type == kTypeColor) {
 				byte rgb[3];
@@ -199,8 +208,10 @@ bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 				return false;
 			}
 		}
+
 		if (stream.err() || stream.eos())
 			return false;
+
 		_props[proto.name] = value;
 	}
 
@@ -210,8 +221,10 @@ bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 	const int32 top = n[2], left = n[3], bottom = n[4], right = n[5];
 	if (top < 0 || left < 0 || bottom <= top || right <= left || bottom > 0x4000 || right > 0x4000)
 		return false;
+
 	_regPoint = Common::Point(n[1], n[0]);
 	_initialRect = Common::Rect(left, top, right, bottom);
+
 	return true;
 }
 
@@ -262,6 +275,7 @@ void Shockwave3DXtraCastMember::applyShaderProp(const Common::String &name) {
 				warning("Shockwave3DXtraCastMember: no texture member '%s'", memberName.c_str());
 				return;
 			}
+
 			Shockwave3DObject::remove(*_world, Shockwave3DObject::kTexture, Datum(memberName));
 			Common::Array<Datum> args;
 			args.push_back(Datum(memberName));
@@ -269,6 +283,7 @@ void Shockwave3DXtraCastMember::applyShaderProp(const Common::String &name) {
 			args.push_back(Datum(id));
 			texture = Shockwave3DObject::create(_world, Shockwave3DObject::kTexture, args);
 		}
+
 		Shockwave3DObject(_world, Shockwave3DObject::kShader, shader).setProp("texture", texture);
 		return;
 	}
@@ -276,8 +291,10 @@ void Shockwave3DXtraCastMember::applyShaderProp(const Common::String &name) {
 	W3DMaterial *material = _world->getMaterial(*shader);
 	if (!material)
 		return;
+
 	Math::Vector3d color;
 	setColor(color, value);
+
 	if (name == "diffuseColor")
 		material->diffuse = Math::Vector4d(color.x(), color.y(), color.z(), material->diffuse.w());
 	else if (name == "specularColor")
@@ -351,6 +368,7 @@ void Shockwave3DXtraCastMember::applyProp(const Common::String &name) {
 		for (auto &node : _world->_nodes)
 			if (node->type == kW3DNodeView)
 				setCameraBackColor(*node, value);
+
 		_spriteProps.erase("bgColor");
 	} else if (name == "ambientColor") {
 		if (const W3DNode *light = getOwnLight("UIAmbient", "ambient"))
@@ -366,6 +384,7 @@ void Shockwave3DXtraCastMember::applyProp(const Common::String &name) {
 			transform.setProp(name == "cameraPosition" ? "position" : "rotation", value);
 			camera->transform = transform.matrix();
 		}
+
 		if (!_props["directionalPreset"].asString().equalsIgnoreCase("none"))
 			applyDirectionalPreset();
 	}
@@ -374,18 +393,22 @@ void Shockwave3DXtraCastMember::applyProp(const Common::String &name) {
 // What the world has without the properties of the member
 void Shockwave3DXtraCastMember::readWorldProps() {
 	_worldProps = _props;
+
 	if (W3DNode *camera = findNode(*_world, "DefaultView", kW3DNodeView)) {
 		TransformObject transform(camera->transform);
 		_worldProps["cameraPosition"] = transform.getProp("position");
 		_worldProps["cameraRotation"] = transform.getProp("rotation");
 		_worldProps["bgColor"] = makeColor(camera->clearColor.getData());
 	}
+
 	if (W3DNode *light = findNode(*_world, "UIAmbient", kW3DNodeLight)) {
 		const int index = W3DWorld::find(_world->_lights, light->resource);
 		if (index >= 0)
 			_worldProps["ambientColor"] = makeColor(_world->_lights[index]->color.getData());
 	}
+
 	_worldTexture.clear();
+
 	if (!_world->_shaders.empty()) {
 		const W3DShader &shader = *_world->_shaders[0];
 		if (const W3DMaterial *material = _world->getMaterial(shader)) {
@@ -393,9 +416,11 @@ void Shockwave3DXtraCastMember::readWorldProps() {
 			_worldProps["specularColor"] = makeColor(material->specular.getData());
 			_worldProps["reflectivity"] = Datum((double)material->reflectivity * 100);
 		}
+
 		if (!shader.layers.empty())
 			_worldTexture = shader.layers[0].texture;
 	}
+
 	_worldProps["textureType"] = makeSymbol("default");
 	_worldProps["directionalPreset"] = makeSymbol("none");
 }
@@ -419,6 +444,7 @@ void Shockwave3DXtraCastMember::revertToWorldDefaults() {
 		"cameraPosition", "cameraRotation", "diffuseColor", "bgColor", "ambientColor", "specularColor", "reflectivity",
 		"textureType", "directionalPreset", "directionalColor"
 	};
+
 	load();
 	for (auto &name : names) {
 		_props[name] = _worldProps[name];
@@ -444,11 +470,13 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 	if (isPublic(propName)) {
 		load();
 		const Datum value = _props[findProp(propName)->name];
+
 		// A change of the result has no effect
 		if (const ColorObject *color = LingoValues::toColor(value))
 			return Datum(new ColorObject(*color));
 		if (const VectorObject *vector = LingoValues::toVector(value))
 			return Datum(new VectorObject(*vector));
+
 		return value;
 	}
 
@@ -456,17 +484,21 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 		load();
 		return Datum((int)_state);
 	}
+
 	if (propName.equalsIgnoreCase("bytesStreamed") || propName.equalsIgnoreCase("streamSize")) {
 		load();
 		return Datum((int)_streamSize);
 	}
+
 	if (propName.equalsIgnoreCase("percentStreamed"))
 		return Datum(100);
+
 	if (propName.equalsIgnoreCase("image")) {
 		// shortcut: a copy, in Director it follows the changes of the world
 		Graphics::Surface *picture = getRGBImage();
 		if (!picture)
 			return Datum();
+
 		ImageObject *image = new ImageObject(*picture);
 		image->setAlpha(255);
 		image->setUseAlpha(false);
@@ -474,6 +506,7 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 		delete picture;
 		return Datum(image);
 	}
+
 	if (propName.equalsIgnoreCase("defaultRect"))
 		return Datum(_initialRect);
 	if (propName.equalsIgnoreCase("regPoint"))
@@ -493,10 +526,12 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 		_initialRect = Common::Rect(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt(), value.u.farr->arr[2].asInt(), value.u.farr->arr[3].asInt());
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("regPoint") && value.type == POINT) {
 		_regPoint = value.asPoint();
 		return;
 	}
+
 	if (!isPublic(propName)) {
 		CastMember::setProp(propName, value, force);
 		return;
@@ -509,12 +544,15 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 	case kPropBool:
 		converted = Datum((int)(value.asInt() != 0));
 		break;
+
 	case kPropFloat:
 		converted = Datum(value.asFloat());
 		break;
+
 	case kPropString:
 		converted = Datum(value.asString());
 		break;
+
 	case kPropColor:
 		if (const ColorObject *color = LingoValues::toColor(value)) {
 			converted = Datum(new ColorObject(*color));
@@ -523,6 +561,7 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 			return;
 		}
 		break;
+
 	case kPropVector:
 		if (const VectorObject *vector = LingoValues::toVector(value)) {
 			converted = Datum(new VectorObject(*vector));
@@ -531,6 +570,7 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 			return;
 		}
 		break;
+
 	case kPropSymbol: {
 		bool isKnown = false;
 		for (int i = 0; proto->symbols[i]; i++)
@@ -541,9 +581,11 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 		}
 		break;
 	}
+
 	default:
 		break;
 	}
+
 	_props[proto->name] = converted;
 	applyProp(proto->name);
 }

@@ -103,26 +103,32 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 	handler->node = node;
 
 	const bool isTime = handler->event.equalsIgnoreCase("timeMS");
+
 	// A model has it already
 	const bool needsModel = !node && handler->event.equalsIgnoreCase("collideWith");
 	if (args.size() != (isTime ? 6 : (needsModel ? 4 : 3))) {
 		g_lingo->lingoError("Wrong number of parameters");
 		return false;
 	}
+
 	if (needsModel) {
 		const Shockwave3DObject *model = args[3].type == OBJECT ? dynamic_cast<const Shockwave3DObject *>(args[3].u.obj) : nullptr;
 		if (!model || !model->isModel()) {
 			g_lingo->lingoError("Wrong type");
 			return false;
 		}
+
 		handler->node = model->getItem();
 	}
+
 	if (isTime) {
 		handler->start = g_system->getMillis() + args[3].asInt();
 		handler->period = MAX(args[4].asInt(), 0);
 		handler->repetitions = MAX(args[5].asInt(), 0);
 	}
+
 	world._eventHandlers.push_back(handler);
+
 	return true;
 }
 
@@ -147,10 +153,12 @@ bool send(W3DWorld &world, const Common::String &event) {
 	for (auto &it : handlers) {
 		if (!it->isActive || !it->event.equalsIgnoreCase(event))
 			continue;
+
 		isFound = true;
 		if (!it->node)
 			call(*it, { makeSymbol(event) });
 	}
+
 	return isFound;
 }
 
@@ -161,6 +169,7 @@ static void runMotionEvents(W3DWorld &world) {
 		for (W3DMotionPlayer *player : { &node->keyframePlayer, &node->bonesPlayer }) {
 			const Common::Array<W3DMotionEvent> events = player->events;
 			player->events.clear();
+
 			for (auto &event : events) {
 				const char *name = event.isStart ? "animationStarted" : "animationEnded";
 				for (auto &it : handlers)
@@ -178,11 +187,13 @@ static void runTimeEvents(W3DWorld &world) {
 	bool isDone = false;
 	while (!isDone) {
 		isDone = true;
+
 		for (int i = (int)handlers.size() - 1; i >= 0; i--) {	// The last one is called first
 			W3DEventHandler &handler = *handlers[i];
 			const uint32 time = handler.start + handler.count * handler.period;
 			if (!handler.isActive || !handler.event.equalsIgnoreCase("timeMS") || (int32)(now - time) < 0)
 				continue;
+
 			const uint32 duration = handler.repetitions ? (handler.repetitions - 1) * handler.period : 0;
 			const uint32 offset = handler.count * handler.period;
 			const uint32 delta = handler.count ? handler.period : 0;
@@ -191,6 +202,7 @@ static void runTimeEvents(W3DWorld &world) {
 				handler.isActive = false;
 			if (handler.period)	// Otherwise once in a frame
 				isDone = false;
+
 			call(handler, { Datum(0), Datum((int)delta), Datum((int)offset), Datum((int)duration), Datum((int)time) });
 		}
 	}
@@ -211,8 +223,10 @@ static void runCollisions(const Common::SharedPtr<W3DWorld> &world) {
 		for (auto &handler : handlers)
 			if (handler->isActive && handler->event.equalsIgnoreCase("collideAny"))
 				call(*handler, { Datum(new CollisionDataObject(world, contact, 0)) });
+
 		world->resolveContact(*contact);
 	}
+
 	world->applyCollisions();
 }
 

@@ -128,10 +128,12 @@ bool MultiuserXtraObject::hasProp(const Common::String &propName) {
 Datum MultiuserXtraObject::getProp(const Common::String &propName) {
 	if (propName == "name")
 		return Datum(MultiuserXtra::xlibName);
+
 	if (propName.equalsIgnoreCase("tcpNoDelay")) {
 		g_lingo->lingoError("Property not found");
 		return Datum();
 	}
+
 	warning("MultiuserXtra::getProp: unknown property '%s'", propName.c_str());
 	return Datum();
 }
@@ -272,8 +274,10 @@ void MultiuserXtra::m_ConnectToNetServer(int nargs) {
 			for (auto &it : args[0].u.parr->arr)
 				if (it.p.type == SYMBOL && it.p.u.s->equalsIgnoreCase("logonInfo"))
 					logonInfo = it.v;
+
 			server = getListString(args[0], "remoteAddress");
 		}
+
 		if (logonInfo.type != PARRAY || server.empty()) {
 			g_lingo->push(getErrorCode(kMultiuserParameter));
 			return;
@@ -282,6 +286,7 @@ void MultiuserXtra::m_ConnectToNetServer(int nargs) {
 		for (int i = 0; i < nargs && nargs > 2 && logonInfo.type != PARRAY; i++)
 			if (args[i].type == PARRAY)
 				logonInfo = args[i];
+
 		const uint serverIndex = logonInfo.type == PARRAY ? 0 : 2;
 		if (serverIndex < args.size())
 			server = getArgString(args[serverIndex]);
@@ -290,6 +295,7 @@ void MultiuserXtra::m_ConnectToNetServer(int nargs) {
 			return;
 		}
 	}
+
 	if (logonInfo.type == PARRAY) {
 		user = getListString(logonInfo, "userID");
 		movie = getListString(logonInfo, "movieID");
@@ -297,14 +303,17 @@ void MultiuserXtra::m_ConnectToNetServer(int nargs) {
 		user = getArgString(args[0]);
 		movie = getArgString(args[4]);
 	}
+
 	if (user.empty()) {
 		g_lingo->push(getErrorCode(kMultiuserUserID));
 		return;
 	}
+
 	if (movie.empty()) {
 		g_lingo->push(getErrorCode(kMultiuserMovieID));
 		return;
 	}
+
 	warning("STUB: MultiuserXtra::m_ConnectToNetServer(): there is no network, '%s'", server.c_str());
 	g_lingo->push(getErrorCode(kMultiuserInternal));
 }
@@ -315,11 +324,13 @@ void MultiuserXtra::m_WaitForNetConnection(int nargs) {
 		g_lingo->push(getErrorCode(kMultiuserWrongCount));
 		return;
 	}
+
 	getMe()->_isUsed = true;
 	if ((nargs == 1 && args[0].type != PARRAY) || (nargs > 1 && args[1].type == INT && args[1].asInt() < 1)) {
 		g_lingo->push(getErrorCode(kMultiuserParameter));
 		return;
 	}
+
 	warning("STUB: MultiuserXtra::m_WaitForNetConnection(): there is no network");
 	g_lingo->push(getErrorCode(kMultiuserInternal));
 }
@@ -346,6 +357,7 @@ void MultiuserXtra::m_GetNetMessage(int nargs) {
 		g_lingo->push(Datum());
 		return;
 	}
+
 	Datum message = newPropList();
 	addSymbolProp(message, "errorCode", getErrorCode(kMultiuserNoMessage));
 	addSymbolProp(message, "recipients", Datum());
@@ -378,6 +390,7 @@ void MultiuserXtra::m_SetNetBufferLimits(int nargs) {
 			return;
 		}
 	}
+
 	getMe()->_isUsed = true;
 	const bool isRight = args[0].asInt() >= 1024 && args[1].asInt() >= 512 && args[2].asInt() >= 1;
 	g_lingo->push(isRight ? 0 : getErrorCode(kMultiuserParameter));
@@ -400,10 +413,12 @@ void MultiuserXtra::m_GetNetErrorString(int nargs) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	if (d.asInt() == 0) {
 		g_lingo->push(Common::String("No Error"));
 		return;
 	}
+
 	const uint error = (uint)d.asInt() - (uint)getErrorCode(kMultiuserUnknown);
 	g_lingo->push(Common::String(multiuserErrors[error < ARRAYSIZE(multiuserErrors) ? error : 0]));
 }

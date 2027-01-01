@@ -1259,6 +1259,7 @@ void onImGuiRender() {
 	showSettings();
 	showArchive();
 	showWindows();
+
 	showOverview();
 	showWatchedVars();
 	showProfiler();

@@ -123,6 +123,7 @@ struct SavedFile {
 		const SavedChunk &chunk = chunks[index];
 		if (!chunk.source)
 			return chunk.data;
+
 		Common::SeekableReadStreamEndian *stream = chunk.source->getResource(chunk.tag, chunk.sourceIndex);
 		Common::Array<byte> data(stream->size());
 		stream->read(data.data(), data.size());
@@ -140,18 +141,23 @@ struct SavedFile {
 static bool setCastRange(Common::Array<byte> &list, uint castLib, uint16 first, uint16 last) {
 	if (list.size() < 10)
 		return false;
+
 	const uint32 tableStart = READ_BE_UINT32(&list[0]);
 	const uint32 item = (castLib - 1) * READ_BE_UINT16(&list[8]) + 4;
 	if (tableStart + 2 > list.size())
 		return false;
+
 	const uint32 count = READ_BE_UINT16(&list[tableStart]);
 	if (item >= count || tableStart + 6 + count * 4 > list.size())
 		return false;
+
 	const uint32 pos = tableStart + 6 + count * 4 + READ_BE_UINT32(&list[tableStart + 2 + item * 4]);
 	if (pos + 4 > list.size())
 		return false;
+
 	WRITE_BE_UINT16(&list[pos], first);
 	WRITE_BE_UINT16(&list[pos + 2], last);
+
 	return true;
 }
 
@@ -172,8 +178,10 @@ static bool addFont(Common::Array<byte> &map, uint16 id, uint16 platform, const 
 		WRITE_BE_UINT32(&map[kHeaderSize + 8], kNamesHeaderSize);
 		WRITE_BE_UINT32(&map[kHeaderSize + 12], kNamesHeaderSize);
 	}
+
 	if (map.size() < kHeaderSize)
 		return false;
+
 	uint32 namesStart = 8 + READ_BE_UINT32(&map[0]);
 	const uint32 used = READ_BE_UINT32(&map[16]), total = READ_BE_UINT32(&map[20]);
 	if (used > total || kHeaderSize + total * 8 > namesStart || namesStart + kNamesHeaderSize > map.size())
@@ -190,6 +198,7 @@ static bool addFont(Common::Array<byte> &map, uint16 id, uint16 platform, const 
 	uint32 offset = READ_BE_UINT32(&map[namesStart + 8]);
 	if (namesStart + offset > map.size() || offset < kNamesHeaderSize)
 		return false;
+
 	uint32 index = used;
 	for (; isSorted && index > 0; index--) {
 		const uint32 other = namesStart + READ_BE_UINT32(&map[kHeaderSize + (index - 1) * 8]);
@@ -198,6 +207,7 @@ static bool addFont(Common::Array<byte> &map, uint16 id, uint16 platform, const 
 		if (Common::String((const char *)&map[other] + 4, READ_BE_UINT32(&map[other])).compareToIgnoreCase(name) <= 0)
 			break;
 	}
+
 	WRITE_BE_UINT32(&map[16], used + 1);
 	byte *entry = &map[kHeaderSize + index * 8];
 	memmove(entry + 8, entry, (used - index) * 8);
@@ -213,6 +223,7 @@ static bool addFont(Common::Array<byte> &map, uint16 id, uint16 platform, const 
 	WRITE_BE_UINT32(&map[4], offset);
 	WRITE_BE_UINT32(&map[namesStart + 8], offset);
 	WRITE_BE_UINT32(&map[namesStart + 12], offset);
+
 	return true;
 }
 
@@ -685,6 +696,7 @@ void RIFXArchive::saveSettings(SavedFile &file, Movie *movie) {
 		cast->updateSettings(data);
 		file.setData(config, data);
 	}
+
 	if (movie->_isWindowTitleChanged)
 		warning("STUB: RIFXArchive::saveSettings(): The title and the tooltip of the display template are not saved");
 }
@@ -699,6 +711,7 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 	if (cast->_isExternal) {
 		// The only one of its file
 		owner = kMovieChunkId;
+
 		for (const auto &key : file.keys) {
 			if (key.tag == listTag) {
 				owner = key.parent;
@@ -723,10 +736,12 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 			first = last = it._key;
 			members.push_back(0);
 		}
+
 		while (it._key < first) {
 			members.insert_at(0, 0);
 			first--;
 		}
+
 		while (it._key > last) {
 			members.push_back(0);
 			last++;
@@ -766,6 +781,7 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 			if (!addFont(data, font._key, g_director->getPlatform() == Common::kPlatformWindows ? 2 : 1, font._value, cast->_version < kFileVer700))
 				warning("STUB: RIFXArchive::saveCast(): Cannot add the font '%s' to the file", font._value.c_str());
 		}
+
 		if (fontMap) {
 			file.setData(fontMap, data);
 		} else {
@@ -779,6 +795,7 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 	Common::Array<byte> list(members.size() * 4);
 	for (uint i = 0; i < members.size(); i++)
 		WRITE_BE_UINT32(&list[i * 4], members[i]);
+
 	if (listIndex) {
 		file.setData(listIndex, list);
 	} else {
@@ -797,12 +814,14 @@ void RIFXArchive::saveCast(SavedFile &file, Cast *cast) {
 		uint32 config = file.findChild(kMovieChunkId, MKTAG('D', 'R', 'C', 'F'));
 		if (!config)
 			config = file.findChild(kMovieChunkId, MKTAG('V', 'W', 'C', 'F'));
+
 		if (config) {
 			Common::Array<byte> data = file.getData(config);
 			cast->updateConfig(data, first, last);
 			file.setData(config, data);
 		}
 	}
+
 	const uint32 castLibs = cast->_isExternal ? 0 : file.findChild(kMovieChunkId, MKTAG('M', 'C', 's', 'L'));
 	if (castLibs) {
 		Common::Array<byte> data = file.getData(castLibs);
@@ -831,12 +850,14 @@ void RIFXArchive::saveMember(SavedFile &file, CastMember *member, uint32 &index)
 		Archive *source = member->_mediaArchive ? member->_mediaArchive.get() : this;
 		const bool isKept = hasMedia;
 		hasMedia = false;
+
 		for (const auto &child : member->_mediaArchive ? member->_mediaChildren : member->_children) {
 			const bool isMedia = member->isMediaTag(child.tag);
 			if ((isMedia || child.tag == MKTAG('T', 'h', 'u', 'm')) && !isKept)
 				continue;
 			if (!isMediaOfMember(child.tag) || !source->hasResource(child.tag, child.index))
 				continue;
+
 			hasMedia |= isMedia;
 			file.addChild(index, SavedChunk(child.tag, source, child.index));
 		}
@@ -861,6 +882,7 @@ bool RIFXArchive::saveScore(SavedFile &file, Score *score) {
 		warning("RIFXArchive::saveScore(): Cannot save the recorded score");
 		return false;
 	}
+
 	Common::MemoryWriteStreamDynamic labels(DisposeAfterUse::YES);
 	score->writeLabels(labels);
 
@@ -868,6 +890,7 @@ bool RIFXArchive::saveScore(SavedFile &file, Score *score) {
 		SavedChunk(MKTAG('V', 'W', 'S', 'C'), frames),
 		SavedChunk(MKTAG('V', 'W', 'L', 'B'), labels)
 	};
+
 	for (const auto &chunk : chunks) {
 		const uint32 index = file.findChild(kMovieChunkId, chunk.tag);
 		if (index)
@@ -875,6 +898,7 @@ bool RIFXArchive::saveScore(SavedFile &file, Score *score) {
 		else if (score->_labels && !score->_labels->empty())
 			file.addChild(kMovieChunkId, chunk);
 	}
+
 	return true;
 }
 
@@ -885,6 +909,7 @@ bool RIFXArchive::writeChunks(SavedFile &file, Common::SeekableWriteStream *stre
 		else
 			stream->writeUint32LE(value);
 	};
+
 	auto write16 = [&](uint16 value) {
 		if (_isBigEndian)
 			stream->writeUint16BE(value);
@@ -935,6 +960,7 @@ bool RIFXArchive::writeChunks(SavedFile &file, Common::SeekableWriteStream *stre
 			write16(12);
 			write32(file.keys.size());
 			write32(file.keys.size());
+
 			for (const auto &key : file.keys) {
 				write32(key.child);
 				write32(key.parent);
@@ -952,6 +978,7 @@ bool RIFXArchive::writeChunks(SavedFile &file, Common::SeekableWriteStream *stre
 			}
 			break;
 		}
+
 		// Odd offsets are an error in the original
 		if (stream->pos() & 1)
 			stream->writeByte(0);
@@ -984,20 +1011,24 @@ bool RIFXArchive::writeChunks(SavedFile &file, Common::SeekableWriteStream *stre
 	write32(mapSize);
 	write16(24);
 	write16(20);
+
 	write32(count);
 	write32(count);
 	write32(0xffffffff);	// No junk
 	write32(0xffffffff);	// No older map
 	write32(firstFree);
+
 	for (uint32 i = 0; i < count; i++) {
 		const uint32 tag = file.chunks[i].tag;
 		write32(tag);
 		write32(tag == MKTAG('R', 'I', 'F', 'X') ? size : sizes[i]);
 		write32(offsets[i]);
+
 		write16(tag == MKTAG('R', 'I', 'F', 'X') ? 1 : tag == MKTAG('f', 'r', 'e', 'e') ? 12 : 0);
 		write16(0);
 		write32(nextFree[i]);
 	}
+
 	return true;
 }
 

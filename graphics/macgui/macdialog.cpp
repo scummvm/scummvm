@@ -216,15 +216,18 @@ int MacDialog::run() {
 					_pressedButton = -1;
 					shouldQuit = true;
 					break;
+
 				case Common::KEYCODE_RETURN:
 				case Common::KEYCODE_KP_ENTER:
 					_pressedButton = _defaultButton;
 					shouldQuit = true;
 					break;
+
 				default:
 					break;
 				}
 				break;
+
 			default:
 				break;
 			}

@@ -392,22 +392,27 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 					case MKTAG('V', 'W', 'Z', 'P'):	// VideoWorks + Director Overview ("Zorro")
 						desc->version = 20;
 						break;
+
 					case MKTAG('V', 'W', 'O', 'V'):	// Overview, a slide list
 						desc->version = info.creator == MKTAG('M', 'M', 'D', 'R') ? 100 : 20;
 						break;
+
 					case MKTAG('V', 'W', 'C', '0'):	// Compiled by the accelerator
 						desc->version = 100;
 						break;
+
 					case MKTAG('V', 'W', 'P', 'R'):	// "VideoWorks Pro" = Director 1.0 / 2.0
 						desc->version = 100;
 						break;
 					case MKTAG('V', 'W', 'M', 'D'):	// Director 3.0
 						desc->version = 300;
 						break;
+
 					default: {
 						// Since Director 4 the movie is in the data fork, and its VWCF
 						// tells the actual version, see below
 						f.seek(128);
+
 						const uint32 dataTag = f.readUint32BE();
 						if (dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
 							desc->version = 400;

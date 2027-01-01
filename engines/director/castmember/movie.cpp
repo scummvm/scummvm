@@ -245,6 +245,7 @@ bool MovieCastMember::hasField(int field) {
 	default:
 		break;
 	}
+
 	return FilmLoopCastMember::hasField(field);
 }
 

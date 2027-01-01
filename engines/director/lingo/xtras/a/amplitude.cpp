@@ -150,6 +150,7 @@ Datum AmplitudeXtraObject::getProp(const Common::String &propName) {
 		left = _curve[_index];
 		right = _curve[_index + _channelCount - 1];
 	}
+
 	if (propName.equalsIgnoreCase("ampValue"))
 		return Datum((left + right) / 2);
 	if (propName.equalsIgnoreCase("ampValueLeft"))
@@ -208,6 +209,7 @@ void AmplitudeXtraObject::scan(Audio::AudioStream &stream, int sampleSize) {
 			int &current = peak[total % _channelCount];
 			current = MAX(current, ABS<int>(buffer[i]));
 			loudest = MAX(loudest, current);
+
 			if (++total % sliceSize == 0) {
 				for (int j = 0; j < _channelCount; j++) {
 					peaks.push_back(peak[j]);
@@ -216,6 +218,7 @@ void AmplitudeXtraObject::scan(Audio::AudioStream &stream, int sampleSize) {
 			}
 		}
 	}
+
 	// The last slice counts from its half on
 	if (total % sliceSize * 2 >= sliceSize) {
 		for (int j = 0; j < _channelCount; j++)
@@ -234,6 +237,7 @@ void AmplitudeXtraObject::scan(Audio::AudioStream &stream, int sampleSize) {
 		for (uint i = 0; i < _curve.size(); i++)
 			_curve[i] = _curve[i] ? roundHalfUp(20 * log10((double)highest / _curve[i])) : 0;
 	}
+
 	if (_smoothed) {
 		for (int i = _channelCount; i < (int)_curve.size() - _channelCount; i++)
 			_curve[i] = roundHalfUp((_curve[i - _channelCount] + _curve[i] + _curve[i + _channelCount]) / 3.0);
@@ -262,6 +266,7 @@ void AmplitudeXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(xlibBuiltins);
 }
@@ -292,10 +297,12 @@ void AmplitudeXtra::m_ampSetSound(int nargs) {
 		g_lingo->push(me->fail(kAmpErrMemberReference));
 		return;
 	}
+
 	if (soundChannel.type != INT) {
 		g_lingo->push(me->fail(kAmpErrParameter));
 		return;
 	}
+
 	me->_soundChannel = soundChannel.u.i;
 	if (member->_type != kCastSound) {
 		g_lingo->push(me->fail(kAmpErrMemberProperties));
@@ -309,6 +316,7 @@ void AmplitudeXtra::m_ampSetSound(int nargs) {
 		g_lingo->push(me->fail(kAmpErrFile));
 		return;
 	}
+
 	me->_looping = sound->_looping;
 	me->scan(*stream, sound->_audio->getSampleSize());
 	g_lingo->push(Datum(0));
@@ -362,6 +370,7 @@ void AmplitudeXtra::m_ampSetCurve(int nargs) {
 	me->_channelCount = isStereo ? 2 : 1;
 	if (me->_curve.size() % me->_channelCount)
 		me->_curve.push_back(0);
+
 	me->_interval = 1000.0 / me->_resolution / me->_channelCount;
 	me->_soundChannel = soundChannel;
 	me->_loopStart = loopStart;
@@ -378,6 +387,7 @@ void AmplitudeXtra::m_ampSetLoopPoints(int nargs) {
 		g_lingo->push(me->fail(kAmpErrLoopPoints));
 		return;
 	}
+
 	me->_loopStart = loopStart;
 	me->_loopEnd = loopEnd;
 	g_lingo->push(Datum(0));
@@ -391,6 +401,7 @@ void AmplitudeXtra::m_ampGetError(int nargs) {
 		if (error.code == me->_error)
 			text = Common::String("Amplitude Xtra error: ") + error.text;
 	}
+
 	me->_error = 0;
 	g_lingo->push(Datum(text));
 }

@@ -31,8 +31,10 @@ uint32 SWFReader::getBits(uint count) {
 			_bits = readByte();
 			_bitsLeft = 8;
 		}
+
 		value = (value << 1) | ((_bits >> --_bitsLeft) & 1);
 	}
+
 	return value;
 }
 
@@ -84,20 +86,24 @@ Rect32 SWFReader::readRect() {
 SWFMatrix SWFReader::readMatrix() {
 	SWFMatrix matrix;
 	align();
+
 	if (getBits(1)) {
 		const uint count = getBits(5);
 		matrix.scaleX = getSignedBits(count) / 65536.0;
 		matrix.scaleY = getSignedBits(count) / 65536.0;
 	}
+
 	if (getBits(1)) {
 		const uint count = getBits(5);
 		matrix.skewX = getSignedBits(count) / 65536.0;
 		matrix.skewY = getSignedBits(count) / 65536.0;
 	}
+
 	const uint count = getBits(5);
 	matrix.x = getSignedBits(count);
 	matrix.y = getSignedBits(count);
 	align();
+
 	return matrix;
 }
 
@@ -111,6 +117,7 @@ uint32 SWFReader::readColor(bool hasAlpha) {
 bool SWFReader::readTag(SWFTag &tag) {
 	if (_pos >= _size)
 		return false;
+
 	const uint16 head = readUint16LE();
 	tag.type = head >> 6;
 	tag.size = head & 0x3f;
@@ -118,6 +125,7 @@ bool SWFReader::readTag(SWFTag &tag) {
 		tag.size = readUint32LE();
 	tag.offset = _pos;
 	tag.size = MIN(tag.size, _size - _pos);
+
 	return tag.type != kSWFEnd && !_isPastEnd;
 }
 
@@ -128,6 +136,7 @@ void SWFReader::seek(uint32 pos) {
 
 bool SWFFillStyle::read(SWFReader &reader, int shapeVersion) {
 	type = reader.readByte();
+
 	if (isGradient()) {
 		matrix = reader.readMatrix();
 		const byte info = reader.readByte();
@@ -135,11 +144,13 @@ bool SWFFillStyle::read(SWFReader &reader, int shapeVersion) {
 			spread = info >> 6;
 			isLinearRGB = (info >> 4) & 1;
 		}
+
 		stops.resize(info & 0xf);
 		for (uint i = 0; i < stops.size(); i++) {
 			stops[i].ratio = reader.readByte();
 			stops[i].color = reader.readColor(shapeVersion >= 3);
 		}
+
 		if (type == kFocalGradient)
 			focus = (int16)reader.readUint16LE() / 256.0;
 	} else if (isBitmap()) {
@@ -150,6 +161,7 @@ bool SWFFillStyle::read(SWFReader &reader, int shapeVersion) {
 		type = kSolid;
 		color = reader.readColor(shapeVersion >= 3);
 	}
+
 	return !reader.err();
 }
 
@@ -163,17 +175,21 @@ bool SWFLineStyle::read(SWFReader &reader, int shapeVersion) {
 	startCap = reader.getBits(2);
 	join = reader.getBits(2);
 	hasFill = reader.getBits(1);
+
 	flags |= reader.getBits(1) ? kNoHorizontalScale : 0;
 	flags |= reader.getBits(1) ? kNoVerticalScale : 0;
 	flags |= reader.getBits(1) ? kPixelHinting : 0;
 	reader.getBits(5);
 	flags |= reader.getBits(1) ? kNoClose : 0;
 	endCap = reader.getBits(2);
+
 	if (join == 2)
 		miterLimit = reader.readUint16LE() / 256.0;
 	if (hasFill)
 		return fill.read(reader, shapeVersion);
+
 	color = reader.readColor(true);
+
 	return !reader.err();
 }
 
@@ -188,11 +204,13 @@ static bool readStyles(SWFReader &reader, int shapeVersion, SWFShapeLayer &layer
 		if (!layer.fills.back().read(reader, shapeVersion))
 			return false;
 	}
+
 	for (uint count = readStyleCount(reader, shapeVersion); count; count--) {
 		layer.lines.push_back(SWFLineStyle());
 		if (!layer.lines.back().read(reader, shapeVersion))
 			return false;
 	}
+
 	return true;
 }
 
@@ -238,6 +256,7 @@ bool SWFShape::readRecords(SWFReader &reader, int shapeVersion, bool hasStyles) 
 			} else {
 				place.x += reader.getSignedBits(count);
 			}
+
 			edge.to = place;
 			path.edges.push_back(edge);
 			continue;
@@ -256,22 +275,27 @@ bool SWFShape::readRecords(SWFReader &reader, int shapeVersion, bool hasStyles) 
 			place.x = reader.getSignedBits(count);
 			place.y = reader.getSignedBits(count);
 		}
+
 		if (changes & 2)
 			path.fill0 = reader.getBits(fillBits);
 		if (changes & 4)
 			path.fill1 = reader.getBits(fillBits);
 		if (changes & 8)
 			path.line = reader.getBits(lineBits);
+
 		if ((changes & 16) && hasStyles && shapeVersion >= 2) {
 			layers.push_back(SWFShapeLayer());
 			if (!readStyles(reader, shapeVersion, layers.back()))
 				return false;
+
 			reader.align();
 			fillBits = reader.getBits(4);
 			lineBits = reader.getBits(4);
 		}
+
 		path.from = place;
 	}
+
 	return false;
 }
 
@@ -287,6 +311,7 @@ bool SWFMorphShape::read(SWFReader &reader) {
 		from.type = to.type = reader.readByte();
 		if (from.isBitmap())
 			from.bitmapId = to.bitmapId = reader.readUint16LE();
+
 		if (from.isBitmap() || from.isGradient()) {
 			from.matrix = reader.readMatrix();
 			to.matrix = reader.readMatrix();
@@ -295,22 +320,27 @@ bool SWFMorphShape::read(SWFReader &reader) {
 			from.color = reader.readColor(true);
 			to.color = reader.readColor(true);
 		}
+
 		for (uint stops = from.isGradient() ? reader.readByte() & 0xf : 0; stops; stops--) {
 			SWFGradientStop stop;
 			stop.ratio = reader.readByte();
 			stop.color = reader.readColor(true);
+
 			from.stops.push_back(stop);
 			stop.ratio = reader.readByte();
 			stop.color = reader.readColor(true);
 			to.stops.push_back(stop);
 		}
+
 		startStyles.fills.push_back(from);
 		endStyles.fills.push_back(to);
 	}
+
 	for (uint count = readStyleCount(reader, 2); count && !reader.err(); count--) {
 		SWFLineStyle from, to;
 		from.width = reader.readUint16LE();
 		to.width = reader.readUint16LE();
+
 		from.color = reader.readColor(true);
 		to.color = reader.readColor(true);
 		startStyles.lines.push_back(from);
@@ -325,6 +355,7 @@ bool SWFMorphShape::read(SWFReader &reader) {
 	start.layers[0].lines = startStyles.lines;
 	end.layers[0].fills = endStyles.fills;
 	end.layers[0].lines = endStyles.lines;
+
 	return isComplete;
 }
 

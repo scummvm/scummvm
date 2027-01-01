@@ -224,65 +224,82 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 		case kW3DBlockMaterial:
 			ok = loadMaterial(stream);
 			break;
+
 		case kW3DBlockTexture:
 		case kW3DBlockTextureContinuation:
 			ok = loadTexture(stream, block, blockSize);
 			break;
+
 		case kW3DBlockShaderOld:
 			ok = loadShader(stream, true);
 			break;
+
 		case kW3DBlockShaderLitTexture:
 			ok = loadShader(stream, false);
 			break;
+
 		case kW3DBlockLight:
 			ok = loadLight(stream);
 			break;
+
 		case kW3DBlockGroupNode:
 			ok = loadNode(stream, kW3DNodeGroup);
 			break;
+
 		case kW3DBlockLightNode:
 			ok = loadNode(stream, kW3DNodeLight);
 			break;
+
 		case kW3DBlockModelNode:
 			ok = loadNode(stream, kW3DNodeModel);
 			break;
+
 		case kW3DBlockViewNodeOld:
 			ok = loadNode(stream, kW3DNodeView, true);
 			break;
+
 		case kW3DBlockViewNode:
 			ok = loadNode(stream, kW3DNodeView);
 			break;
+
 		case kW3DBlockModel:
 			ok = loadModel(stream, states);
 			break;
+
 		case kW3DBlockBones:
 			ok = loadBones(stream);
 			break;
+
 		case kW3DBlockSyncTableOld:
 			stream.SetElephantX(kW3DElephantOld);
 			// fallthrough
 		case kW3DBlockSyncTable:
 			ok = loadSyncTable(stream, states);
 			break;
+
 		case kW3DBlockGeometryOld:
 			stream.SetElephantX(kW3DElephantOld);
 			// fallthrough
 		case kW3DBlockGeometry:
 			ok = loadGeometry(stream, states);
 			break;
+
 		case kW3DBlockMotionOld:
 			stream.SetElephantX(kW3DElephantOld);
 			// fallthrough
 		case kW3DBlockMotion:
 			ok = loadMotion(stream);
 			break;
+
 		case kW3DBlockLod:
 			ok = loadLod(stream);
 			break;
+
 		case kW3DBlockMotionPlayerOld:
 		case kW3DBlockMotionPlayer:
 			ok = loadMotionPlayer(stream, type == kW3DBlockMotionPlayerOld);
 			break;
+
 		default:
 			debugC(3, kDebugLoading, "W3DWorld::load(): Skipping block 0x%08x at %d", type, pos - 8);
 			break;
@@ -308,9 +325,12 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 				if (index >= 0)
 					it.motion = _motions[index];
 			}
+
 			player->start();
 		}
+
 		updateSkeleton(*node);
+
 		if (W3DModelResource *resource = getModelResource(*node)) {
 			if (node->bonesPlayer.attached)
 				resource->addModifier("bonesPlayer");
@@ -318,6 +338,7 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 				resource->addModifier("keyframePlayer");
 		}
 	}
+
 	return true;
 }
 
@@ -338,6 +359,7 @@ bool W3DWorld::loadMaterial(CIFXBitStreamX &stream) {
 		material.reflectivity = stream.ReadF32X();
 	if (attributes & 0x20)
 		material.opacity = stream.ReadF32X();
+
 	// Density and elasticity follow, not used
 
 	_materials.push_back(material);
@@ -369,12 +391,15 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 	oldType = type;
 
 	uint32 header = 2 + name.size() + 1;
+
 	// Every block of an image repeats its size
 	if (!image.empty() && type != kW3DTextureJpeg24 && type != kW3DTextureJpeg8)
 		header += type == kW3DTextureZlib8 ? 12 : 8;
 	if (header > size)
 		return false;
+
 	image.push_back(Common::Array<byte>(data + header, size - header));
+
 	return true;
 }
 
@@ -400,6 +425,7 @@ bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld) {
 			shader.layers.push_back(layer);
 			continue;
 		}
+
 		layer.blendFunction = stream.ReadU8X();
 		layer.blendSource = stream.ReadU8X();
 		layer.blendConstant = stream.ReadF32X();
@@ -446,15 +472,18 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 	switch (type) {
 	case kW3DNodeGroup:
 		break;
+
 	case kW3DNodeLight:
 		node.resource = stream.ReadIFXStringX();
 		break;
+
 	case kW3DNodeModel:
 		node.resource = stream.ReadIFXStringX();
 		node.style = stream.ReadIFXStringX();
 		node.visibility = stream.ReadU32X() & 3;
 		node.shader = stream.ReadIFXStringX();
 		break;
+
 	case kW3DNodeView:
 		if (!isOldView) {
 			const uint32 attributes = stream.ReadU32X();
@@ -462,22 +491,27 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 			node.fogEnabled = attributes & 4;
 			node.fogMode = (W3DFogMode)MIN<int>(attributes >> 3 & 3, kW3DFogExponential2);
 		}
+
 		node.hither = stream.ReadF32X();
 		node.yon = stream.ReadF32X();
 		node.fieldOfView = stream.ReadF32X();
+
 		if (!isOldView) {
 			int rect[4];	// Position and size
 			for (int i = 0; i < 4; i++)
 				rect[i] = (int)CLIP<float>(stream.ReadF32X(), -8192, 8192);
 			if (rect[2] > 0 && rect[3] > 0)
 				node.rect = Common::Rect(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]);
+
 			stream.ReadU32X();			// Which buffers are cleared
 			node.clearColor = readVector3(stream);
 			for (int i = 0; i < 6; i++)	// Alpha, accumulation buffer, depth
 				stream.ReadF32X();
+
 			stream.ReadU32X();			// Stencil
 			for (int i = 0; i < 3; i++)	// Root node, next view and tracked node
 				stream.ReadIFXStringX();
+
 			node.orthoHeight = stream.ReadF32X();
 			node.fogColor = readVector3(stream);
 			stream.ReadF32X();
@@ -511,6 +545,7 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 		mesh.numChanges = stream.ReadU32X();
 		if (MAX(mesh.numVertices, mesh.numFaces) > kMaxCount || MAX(mesh.numUpdates, mesh.numChanges) > kMaxCount)
 			return false;
+
 		stream.ReadF32X();	// Bias of the sync table
 
 		uint32 attributes = stream.ReadU32X();
@@ -554,6 +589,7 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(model)));
 		states.push_back(state);
 	}
+
 	return true;
 }
 
@@ -572,6 +608,7 @@ bool W3DWorld::loadBones(CIFXBitStreamX &stream) {
 		bone.parent = (int32)stream.ReadU32X();
 		if (bone.parent >= (int)i)
 			return false;
+
 		bone.length = stream.ReadF32X();
 		bone.pose.position = readVector3(stream);
 		float w = stream.ReadF32X();
@@ -725,6 +762,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		const W3DUpdate &update = state.pendingUpdates[numDue];
 		mesh.faces[update.face].vertices[update.corner] = update.vertex;
 	}
+
 	if (numDue)
 		state.pendingUpdates.erase(state.pendingUpdates.begin(), state.pendingUpdates.begin() + numDue);
 
@@ -734,6 +772,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		uint32 offset = readUniform(stream, mesh.faces.size() - face);
 		if (offset >= mesh.faces.size() - face)
 			return false;
+
 		face += offset;
 		touched.push_back(face);
 	}
@@ -754,6 +793,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		if (state.hasNormals) {
 			if (!readReference(stream, kContextNormalCorner, kContextNormalFace, mesh, touched, vertex, hasVertex))
 				return false;
+
 			Math::Vector3d reference = hasVertex ? mesh.normals[vertex] : normal;
 			if (!readNormal(stream, model.normalQuant, model.angleQuant, reference, normal))
 				return false;
@@ -762,6 +802,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		for (auto &layer : mesh.texCoords) {
 			if (!readReference(stream, kContextTexCoordCorner, kContextTexCoordFace, mesh, touched, vertex, hasVertex))
 				return false;
+
 			Math::Vector2d texCoord = hasVertex ? layer[vertex] : Math::Vector2d(0.5f, 0.5f);
 			float diff[2];
 			readSignedDiff(stream, kContextTexCoordSign, kContextTexCoordDiff, model.texCoordQuant, diff, 2);
@@ -771,6 +812,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		uint32 numBones = stream.ReadCompressedU32X(kContextNumBones);
 		if (numBones > kMaxBones)
 			return false;
+
 		// The first bone gets what the others leave
 		const uint firstWeight = mesh.weights.size();
 		for (uint32 j = 0; j < numBones; j++) {
@@ -779,6 +821,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 				weight.weight = stream.ReadCompressedU32X(kContextBoneWeight) * model.weightQuant;
 				mesh.weights[firstWeight].weight -= weight.weight;
 			}
+
 			mesh.weights.push_back(weight);
 		}
 
@@ -826,6 +869,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 				uint32 index = stream.ReadCompressedU32X(kContextIndexFace);
 				if (type > 4 || index >= touched.size())
 					return false;
+
 				vertex = mesh.faces[touched[index]].vertices[type - 2] + stream.ReadCompressedU32X(kContextIndexOffset);
 			}
 
@@ -899,6 +943,7 @@ bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
 			}
 		}
 	}
+
 	return true;
 }
 
@@ -915,6 +960,7 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 		uint32 numKeyFrames = stream.ReadU32X();
 		if (numKeyFrames > kMaxCount)
 			return false;
+
 		float positionQuant = stream.ReadF32X();
 		float scaleQuant = stream.ReadF32X();
 
@@ -949,6 +995,7 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 					if (sign & (2 << k))
 						axis[k] = -axis[k];
 				}
+
 				float w = sqrt(fabs(rest));
 				key.rotation = key.rotation * Math::Quaternion(axis[0], axis[1], axis[2], sign & 1 ? -w : w);
 
@@ -973,6 +1020,7 @@ bool W3DWorld::loadLod(CIFXBitStreamX &stream) {
 	int index = find(_nodes, stream.ReadIFXStringX());
 	if (index < 0)
 		return true;
+
 	_nodes[index]->hasLod = true;
 	_nodes[index]->lod.isAuto = stream.ReadU32X() != 0;
 	_nodes[index]->lod.bias = stream.ReadF32X();
@@ -996,6 +1044,7 @@ bool W3DWorld::loadMotionPlayer(CIFXBitStreamX &stream, bool isOld) {
 	for (uint32 i = 0; i < count && !stream.err(); i++) {
 		W3DPlayedMotion motion;
 		motion.name = stream.ReadIFXStringX();
+
 		byte flags = stream.ReadU8X();
 		motion.loop = flags & 0x01;
 		motion.sync = flags & 0x02;
@@ -1039,8 +1088,10 @@ static T &addDefault(W3DWorld::List<T> &items, const char *name) {
 	} else {
 		item = Common::SharedPtr<T>(new T());
 	}
+
 	item->name = name;
 	items.insert_at(0, item);
+
 	return *item;
 }
 
@@ -1084,11 +1135,13 @@ void W3DWorld::addDefaults() {
 		texture.source = kW3DTextureFromFile;
 		texture.image = new Graphics::Surface();
 		texture.image->create(2, 2, Graphics::PixelFormat::createFormatRGBA32());
+
 		for (int i = 0; i < 4; i++) {
 			const byte other = i == 0 || i == 3 ? 127 : 255;
 			texture.image->setPixel(i & 1, i >> 1, texture.image->format.ARGBToColor(255, 255, other, other));
 		}
 	}
+
 	addDefault(_motions, "DefaultMotion");
 	W3DModelResource &resource = addDefault(_modelResources, "DefaultModel");
 	if (resource.meshes.empty()) {
@@ -1170,6 +1223,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	copy->pointAtFront = W3DNode().pointAtFront;
 	copy->pointAtUp = W3DNode().pointAtUp;
 	setParent(*copy, node.parent);
+
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
 		if (index >= 0) {
@@ -1178,6 +1232,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 			_lights.push_back(light);
 		}
 	}
+
 	if (node.type == kW3DNodeModel && isDeep) {
 		int index = find(_modelResources, node.resource, node.resourceIndex);
 		if (index >= 0) {
@@ -1186,6 +1241,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 			_modelResources.push_back(resource);
 		}
 	}
+
 	_nodes.push_back(copy);
 
 	for (auto &child : children)
@@ -1197,6 +1253,7 @@ void W3DWorld::updateMotions(uint32 time) {
 	float seconds = _hasMotionTime ? (time - _motionTime) / 1000.0f : 0;
 	_hasMotionTime = true;
 	_motionTime = time;
+
 	for (auto &node : _nodes) {
 		if (node->keyframePlayer.attached)
 			node->keyframePlayer.update(_isAnimationEnabled ? seconds : 0, node->transform);
@@ -1207,6 +1264,7 @@ void W3DWorld::updateMotions(uint32 time) {
 	for (auto &resource : _modelResources) {
 		if (resource->type != kW3DResourceParticle)
 			continue;
+
 		// They stand still unless they are visible somewhere
 		for (auto &node : _nodes) {
 			if (node->type == kW3DNodeModel && node->resource.equalsIgnoreCase(resource->name) && isInWorld(*node)) {
@@ -1222,6 +1280,7 @@ float W3DWorld::getRadius(const W3DNode &node) const {
 	int index = find(_modelResources, node.resource, node.resourceIndex);
 	if (index < 0)
 		return 0;
+
 	const Math::Matrix4 matrix = getWorldTransform(node);
 	float scale = 0;
 	for (int i = 0; i < 3; i++)
@@ -1247,6 +1306,7 @@ float W3DWorld::getBoundingSphere(const W3DNode &node, Math::Vector3d &center) c
 		const float distance = offset.getMagnitude();
 		if (childRadius < 0 || (radius >= 0 && distance + childRadius <= radius))
 			continue;
+
 		if (radius < 0 || distance + radius <= childRadius) {
 			center = childCenter;
 			radius = childRadius;
@@ -1256,6 +1316,7 @@ float W3DWorld::getBoundingSphere(const W3DNode &node, Math::Vector3d &center) c
 			radius = newRadius;
 		}
 	}
+
 	return radius;
 }
 
@@ -1280,6 +1341,7 @@ void W3DWorld::updateShaders(W3DNode &node) {
 		for (auto &it : _nodes)
 			if (it->type == kW3DNodeModel && it->resource.equalsIgnoreCase(node.resource))
 				it->shaders = source.shaders;
+
 		source.hasNewShaders = false;
 	}
 }
@@ -1291,6 +1353,7 @@ void W3DModelResource::addModifier(const Common::String &modifier) {
 	for (int i = 0; modifierNames[i]; i++) {
 		if (!modifier.equalsIgnoreCase(modifierNames[i]) || Common::find(modifiers.begin(), modifiers.end(), modifierNames[i]) != modifiers.end())
 			continue;
+
 		// bonesPlayer is the first one if the model has bones, and keyframePlayer follows it
 		uint position = modifiers.size();
 		if (i == 0) {
@@ -1301,6 +1364,7 @@ void W3DModelResource::addModifier(const Common::String &modifier) {
 		} else if (i == 1 && skeleton) {
 			position = 0;
 		}
+
 		modifiers.insert_at(position, modifierNames[i]);
 	}
 }
@@ -1308,12 +1372,14 @@ void W3DModelResource::addModifier(const Common::String &modifier) {
 bool W3DModelResource::removeModifier(const Common::String &modifier) {
 	if (modifier.equalsIgnoreCase("lod"))
 		return true;
+
 	for (uint i = 0; i < modifiers.size(); i++) {
 		if (modifier.equalsIgnoreCase(modifiers[i])) {
 			modifiers.remove_at(i);
 			return true;
 		}
 	}
+
 	return false;
 }
 
@@ -1368,6 +1434,7 @@ void W3DNode::setNextView(const W3DView &view) {
 			it->nextView.reset();
 		it = next;
 	}
+
 	nextView = view.camera;
 	nextWorld = view.world;
 }
@@ -1398,12 +1465,15 @@ W3DWorld::List<W3DNode> W3DWorld::getChildren(const W3DNode &node) const {
 
 bool W3DWorld::isAncestor(const W3DNode &ancestor, const W3DNode &node) const {
 	const W3DNode *parent = &node;
+
 	// The limit is for damaged files, where nodes can be their own parents
 	for (uint i = 0; parent && i <= _nodes.size(); i++) {
 		if (parent == &ancestor)
 			return true;
+
 		parent = getParent(*parent);
 	}
+
 	return false;
 }
 
@@ -1424,12 +1494,14 @@ Common::SharedPtr<W3DNode> W3DWorld::getRootNode(const W3DNode &camera) const {
 
 Math::Matrix4 W3DWorld::getWorldTransform(const W3DNode &node) const {
 	Math::Matrix4 result = node.transform;
+
 	// The limit is for damaged files, where nodes can be their own parents
 	const W3DNode *parent = getParent(node);
 	for (uint i = 0; parent && i < _nodes.size(); i++) {
 		result = parent->transform * result;
 		parent = getParent(*parent);
 	}
+
 	return result;
 }
 

@@ -327,6 +327,7 @@ static Common::Array<Common::KeyCode> getKeysOfWindows(int vkCode) {
 	for (const WinKeyCodeMapping *k = WinkeyCodeMappings; k->win; k++)
 		if (k->win == vkCode)
 			keys.push_back(k->scummvm);
+
 	return keys;
 }
 
@@ -346,6 +347,7 @@ void injectWindowsKey(int vkCode, bool down) {
 		warning("injectWindowsKey: Unknown key %d", vkCode);
 		return;
 	}
+
 	Common::Event event;
 	event.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
 	event.kbd.keycode = keys[0];
@@ -366,6 +368,7 @@ bool getDisplayMode(uint number, int &width, int &height, int &depth) {
 	static const int depths[] = { 8, 16, 32 };
 	if (number >= ARRAYSIZE(sizes) * ARRAYSIZE(depths))
 		return false;
+
 	width = sizes[number / ARRAYSIZE(depths)][0];
 	height = sizes[number / ARRAYSIZE(depths)][1];
 	depth = depths[number % ARRAYSIZE(depths)];
@@ -1102,10 +1105,12 @@ Common::Path findPath(const Common::String &path, bool currentFolder, bool searc
 		for (auto &searchIn : searchPathList) {
 			base = Common::Path();
 			base = resolvePathWithFuzz(searchIn, base, true, exts);
+
 			// On the Mac the path begins with the name of the volume, which is the game directory for us
 			const size_t volumeEnd = searchIn.findFirstOf(':');
 			if (base.empty() && g_director->_dirSeparator == ':' && volumeEnd != Common::String::npos && volumeEnd > 0)
 				base = resolvePathWithFuzz(searchIn.substr(volumeEnd + 1), base, true, exts);
+
 			if (base.empty()) {
 				debugCN(1, kDebugPaths, "%s", recIndent());
 				debugC(1, kDebugPaths, "findPath(): couldn't resolve search path folder %s, skipping", searchIn.c_str());
@@ -1202,12 +1207,14 @@ Common::String savePrefix() {
 // The name of a file without its folders, for the saved games. It must not get out of their folder on any system.
 Common::String getSavedFileName(const Common::String &path) {
 	Common::String name = lastPathComponent(path, g_director->_dirSeparator);
+
 	// Windows takes slashes too, and drives can come without a separator
 	if (g_director->_dirSeparator == '\\')
 		name = lastPathComponent(lastPathComponent(name, '/'), ':');
 	for (uint i = 0; i < name.size(); i++)
 		if (name[i] == '/' || name[i] == '\\' || name[i] == ':')
 			name.setChar('_', i);
+
 	return name == "." || name == ".." ? Common::String() : name;
 }
 
@@ -1470,6 +1477,7 @@ int32 RandomState::getOldRandom() {
 			_state = (uint32)((uint64)MAX<uint32>(_state, 1) * 16807 % 0x7fffffff);
 			result = result << 16 | (_state & 0xffff);
 		}
+
 		// Director 3 mixes the lower half with the ticks. Here the seed comes from the time
 		return (int32)result;
 	}
@@ -1480,8 +1488,10 @@ int32 RandomState::getOldRandom() {
 		_state = isMac ? _state * 1103515245 + 12345 : _state * 214013 + 2531011;
 		part[i] = (_state >> 16) & 0x7fff;
 	}
+
 	if (isMac && g_director->getVersion() >= 500)
 		return part[1] << 15 | part[0];
+
 	return part[0] << 15 | part[1];
 }
 
@@ -1552,6 +1562,7 @@ void getPaletteBySymbol(const Common::String &name, CastMemberID &id) {
 Datum getPaletteRef(const CastMemberID &id) {
 	if (id.castLib > 0)
 		return Datum(id);
+
 	Datum d;
 	for (auto &it : paletteNames) {
 		if (id == CastMemberID(it.type, -1)) {
@@ -1559,6 +1570,7 @@ Datum getPaletteRef(const CastMemberID &id) {
 			d.type = SYMBOL;
 		}
 	}
+
 	return d;
 }
 
@@ -1609,15 +1621,18 @@ Common::Platform platformFromID(uint16 id) {
 
 void loadMenuIcon(Graphics::MacMenuItem *item) {
 	item->icon.clear();
+
 	for (auto &it : g_director->_allOpenResFiles) {
 		Common::SharedPtr<Archive> archive = g_director->_allSeenResFiles.getValOrDefault(it);
 		if (!archive || !archive->hasResource(MKTAG('I', 'C', 'O', 'N'), item->iconId))
 			continue;
+
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(archive->getResource(MKTAG('I', 'C', 'O', 'N'), item->iconId));
 		for (int i = 0; i < 32; i++)
 			item->icon.push_back(stream->readUint32BE());
 		return;
 	}
+
 	warning("loadMenuIcon(): There is no icon %d", item->iconId);
 }
 
@@ -2132,8 +2147,10 @@ static int getBaseOrder(int order) {
 		int first = MIN(getCharOrder(c), getCharOrder(c + 'a' - 'A'));
 		if (order < first)
 			return base;
+
 		base = first;
 	}
+
 	return order <= MAX(getCharOrder('Z'), getCharOrder('z')) ? base : order;
 }
 
@@ -2148,7 +2165,9 @@ static Common::U32String splitIgnoredChars(Common::U32String &str) {
 		else if (order)	// The soft hyphen does not count at all
 			ignored += str[i];
 	}
+
 	str = words;
+
 	return ignored;
 }
 
@@ -2172,6 +2191,7 @@ int compareStringOrder(const Common::String &s1, const Common::String &s2) {
 	do {
 		c1 = getCharOrder(*p1);
 		c2 = getCharOrder(*p2);
+
 		if (c1 != c2) {
 			int b1 = getBaseOrder(c1), b2 = getBaseOrder(c2);
 			if (b1 != b2)
@@ -2261,6 +2281,7 @@ bool compareStringEquality(const Common::String &s1, const Common::String &s2) {
 		if (*c1 != *c2 && getCharEquality((byte)*c1) != getCharEquality((byte)*c2))
 			return false;
 	}
+
 	return foldString(s1) == foldString(s2);
 }
 

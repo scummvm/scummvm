@@ -376,6 +376,7 @@ void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
 			if (context->_scriptType != kMovieScript || (other && other->_scriptType == kMovieScript))
 				continue;
 		}
+
 		functionHandlers[it._key] = it._value;
 	}
 }
@@ -395,6 +396,7 @@ void LingoArchive::patchCode(const Common::U32String &code, ScriptType type, uin
 		for (auto &it : sc->_functionHandlers) {
 			it._value.ctx = scriptContexts[type][id];
 			scriptContexts[type][id]->_functionHandlers[it._key] = it._value;
+
 			if (type == kMovieScript || g_director->getVersion() < 500)
 				functionHandlers[it._key] = it._value;
 			if (g_lingo->_eventHandlerTypeIds.contains(it._key)) {
@@ -441,6 +443,7 @@ void LingoArchive::copyCode(ScriptType type, uint16 id, LingoArchive &source, ui
 	const ScriptContext *original = source.getScriptContext(type, sourceId);
 	if (!original)
 		return;
+
 	ScriptContext *sc = original->copyScript(cast, id);
 	scriptContexts[type][id] = sc;
 	sc->incRefCount();
@@ -457,6 +460,7 @@ void LingoArchive::removeCode(ScriptType type, uint16 id) {
 		if (it._value.ctx == ctx)
 			handlers.push_back(it._key);
 	}
+
 	for (auto &it : handlers)
 		functionHandlers.erase(it);
 
@@ -478,6 +482,7 @@ void LingoArchive::removeCode(ScriptType type, uint16 id) {
 			if (it._value->_functionHandlers.contains(name) && (!next || it._value->_id < next->_id))
 				next = it._value;
 		}
+
 		if (next)
 			functionHandlers[name] = next->_functionHandlers[name];
 	}
@@ -726,11 +731,13 @@ bool Lingo::execute(int targetFrame) {
 			_isStageUpdated = false;
 			_vm->processSysEvents();
 			lastEvents = g_system->getMillis();
+
 			// Leave endless loops. Scripts which are started later, like the ones of stopMovie, still run.
 			if (!isQuitting && Engine::shouldQuit()) {
 				_vm->getCurrentMovie()->getScore()->_playState = kPlayStopped;
 				break;
 			}
+
 			// Also process update widgets!
 			Movie *movie = g_director->getCurrentMovie();
 			Score *score = movie->getScore();
@@ -742,6 +749,7 @@ bool Lingo::execute(int targetFrame) {
 					_needsWindowDraw = false;
 					_vm->_wm->draw();
 				}
+
 				g_system->updateScreen();
 				// On Emscripten, updateScreen() may skip the swap, so force a yield here; a no-op elsewhere.
 				g_system->delayMillis(0);
@@ -819,6 +827,7 @@ bool Lingo::execute(int targetFrame) {
 			popContext(true);
 		if (ignoring >= 0 && ignoring < targetFrame)
 			return true;
+
 		_abortToFrame = false;
 		_abort = false;
 		return execute(targetFrame);
@@ -948,6 +957,7 @@ int Lingo::callAlertHook(const char *title, const Common::String &text, const ch
 	_inAlertHook = true;
 	Datum sourceType = Common::String(source);
 	sourceType.type = SYMBOL;
+
 	const uint frame = _state->callstack.size();
 	const uint stackSize = _state->stack.size();
 	push(hook);
@@ -1334,6 +1344,7 @@ Common::String formatFloat(double f, int precision, int maxDigits) {
 		s.toUppercase();
 		return s;
 	}
+
 	int exponent = atoi(s.c_str() + pos + 1);
 
 	if (version < 600) {
@@ -1343,6 +1354,7 @@ Common::String formatFloat(double f, int precision, int maxDigits) {
 		if (precision <= 0 || precision > 19)
 			precision = 19;
 		s = Common::String::format("%.*f", precision, f);
+
 		// Director 5 is strict: 4.7 has no exact value, thus it gets all digits
 		bool isExact = version < 500 ? fabs(atof(s.c_str()) - f) <= fabs(f) * 1e-15 : fmod(ldexp(f, precision), 1.0) == 0.0;
 		if (isExact) {
@@ -1350,6 +1362,7 @@ Common::String formatFloat(double f, int precision, int maxDigits) {
 			if (s.hasSuffix("."))
 				s += '0';
 		}
+
 		return s;
 	}
 
@@ -1364,11 +1377,13 @@ Common::String formatFloat(double f, int precision, int maxDigits) {
 			s += '.';
 		for (int i = known; i < precision; i++)
 			s += '0';
+
 		if (trim) {
 			trimZeros(s);
 			if (s.hasSuffix("."))
 				s.deleteLastChar();
 		}
+
 		return s;
 	}
 
@@ -1388,6 +1403,7 @@ Common::String formatFloat(double f, int precision, int maxDigits) {
 	s = s.substr(0, pos);
 	if (trim)
 		trimZeros(s);
+
 	return s + Common::String::format("e%d", exponent);
 }
 
@@ -1415,6 +1431,7 @@ Common::String Datum::asString(bool printonly) const {
 		break;
 	case SYMBOL:
 		s = *u.s;
+
 		// Director 2 and 3 only know symbols in lower case
 		if (g_director->getVersion() < 400)
 			s.toLowercase();
@@ -1450,6 +1467,7 @@ Common::String Datum::asString(bool printonly) const {
 	case NULLVALUE:
 		s = "<Null>";
 		break;
+
 	case VARREF:
 		s = Common::String::format("var: #%s", u.s->c_str());
 		break;
@@ -1585,6 +1603,7 @@ bool Datum::asQuad(double *quad) const {
 		for (uint j = 0; j < 2; j++)
 			quad[i * 2 + j] = point.u.farr->arr[j].asFloat();
 	}
+
 	return true;
 }
 
@@ -1710,8 +1729,10 @@ int Datum::equalTo(const Datum &d) const {
 		const Datum &other = type == VOID ? d : *this;
 		if (g_director->getVersion() < 600)
 			return type == VOID && d.type == INT && d.u.i == 0;
+
 		return (other.type == INT && other.u.i == 0) || (g_director->getVersion() >= 850 && other.type == FLOAT && other.u.f == 0.0);
 	}
+
 	if (type == OBJECT && d.type == OBJECT && u.obj->getObjType() == kValueObj)
 		return u.obj->equals(d.u.obj);
 
@@ -1728,6 +1749,7 @@ int Datum::equalTo(const Datum &d) const {
 		// Numbers which are nearly equal are equal since D7
 		if (g_director->getVersion() >= 700)
 			return fabs(asFloat() - d.asFloat()) < 1.0e-13;
+
 		return asFloat() == d.asFloat();
 	case INT:
 		return asInt() == d.asInt();
@@ -1749,10 +1771,13 @@ int Datum::equalTo(const Datum &d) const {
 		return u.obj == d.u.obj;
 	case CASTREF:
 		return *u.cast == *d.u.cast;
+
 	case SPRITEREF:
 		return u.i == d.u.i;
+
 	case CASTLIBREF:
 		return g_director->getVersion() >= 600 && u.i == d.u.i;
+
 	case PICTUREREF:
 		return 0; // Original always returns 0 on picture reference comparison
 	default:
@@ -2105,9 +2130,11 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				warning("varAssign: Assigning to a reference to an empty movie");
 				return;
 			}
+
 			// D2 accepts `put x into cast n`, but the text stays as it is
 			if (var.type == CASTREF && g_director->getVersion() < 300)
 				return;
+
 			CastMember *member = movie->getCastMember(*var.u.cast);
 			if (!member && var.u.cast->member > 0) {
 				// An empty place gets a new field
@@ -2115,6 +2142,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				if (cast)
 					member = cast->createCastMember(var.u.cast->member, "field");
 			}
+
 			if (!member) {
 				lingoError("varAssign: Cast member not found: %s", var.u.cast->asString().c_str());
 				return;
@@ -2125,6 +2153,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				((TextCastMember *)member)->setRawText(value.asString());
 				redrawField(member);
 				break;
+
 			case kCastXtra:
 				if (member->hasField(kTheText)) {
 					member->setField(kTheText, value.asString());
@@ -2133,6 +2162,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 					lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
 				}
 				break;
+
 			default:
 				lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
@@ -2186,6 +2216,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 					break;
 				}
 				res += value.asString();
+
 				if (TextXtraCastMember *member = getTextXtraRange(var.u.cref->source, start, end)) {
 					member->replaceText(end, end, res.substr(src.size()));
 					break;
@@ -2194,6 +2225,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 			varAssign(var.u.cref->source, res.encode(Common::kUtf8));
 		}
 		break;
+
 	default:
 		warning("varAssign: assignment to non-variable");
 		break;
@@ -2235,6 +2267,7 @@ Datum Lingo::varFetch(const Datum &var, bool silent) {
 				if (i >= 0)
 					lingoError("Variable has no value: %s", name.c_str());
 			}
+
 			return result;
 		}
 		break;
@@ -2303,9 +2336,11 @@ bool Lingo::isTextXtraRef(const Datum &var) {
 TextXtraCastMember *Lingo::getTextXtraRange(const Datum &var, int &start, int &end) {
 	if (!isTextXtraRef(var))
 		return nullptr;
+
 	const Datum *source = &var;
 	start = 0;
 	end = -1;
+
 	for (; source->type == CHUNKREF; source = &source->u.cref->source) {
 		if (source->u.cref->start < 0)
 			return nullptr;
@@ -2313,9 +2348,11 @@ TextXtraCastMember *Lingo::getTextXtraRange(const Datum &var, int &start, int &e
 			end = source->u.cref->end - source->u.cref->start;
 		start += source->u.cref->start;
 	}
+
 	TextXtraCastMember *member = static_cast<TextXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*source->u.cast));
 	member->load();
 	end = end < 0 ? member->_text.size() : start + end;
+
 	return member;
 }
 
@@ -2350,12 +2387,14 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 			case kCastButton:
 				result = ((TextCastMember *)member)->getText();
 				break;
+
 			case kCastXtra:
 				if (member->hasField(kTheText))
 					result = member->getField(kTheText).asString().decode(Common::kUtf8);
 				else
 					lingoError("evalChunkRef: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
+
 			default:
 				lingoError("evalChunkRef: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
@@ -2370,6 +2409,7 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 			}
 		}
 		break;
+
 	default:
 		result = var.asString().decode(Common::kUtf8);
 		break;
@@ -2454,9 +2494,11 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib, Ca
 		} else {
 			libId = movie->getCastLibIDByName(castLib.asString());
 		}
+
 		// The new style ignores a cast which does not exist
 		if (movie->_executionStyle10 && libId != 0 && !movie->getCasts()->contains(libId))
 			return toCastMemberID(member, Datum(), type);
+
 		if (member.isCastRef()) {
 			res = member.asMemberID();
 		} else if (member.isNumeric()) {

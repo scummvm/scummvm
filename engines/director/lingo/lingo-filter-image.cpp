@@ -51,6 +51,7 @@ static uint32 blendOver(uint32 dst, uint32 src) {
 		const uint32 color = shift == 24 ? alpha : multiply255(src >> shift & 0xff, alpha);
 		result |= MIN<uint32>(255, color + (rest * (dst >> shift & 0xff) >> 8)) << shift;
 	}
+
 	return result;
 }
 
@@ -68,6 +69,7 @@ static uint32 drawOver(uint32 dst, uint32 src) {
 		return src;
 	if (!alpha)
 		return dst;
+
 	const uint32 weight = (alpha << 8) / 255;
 	uint32 result = MIN<uint32>(255, alpha + (dst >> 24)) << 24;
 	for (int shift = 0; shift < 24; shift += 8) {
@@ -76,6 +78,7 @@ static uint32 drawOver(uint32 dst, uint32 src) {
 		if (sum > 255)
 			result |= 0x100 << shift;	// The carry gets into the next channel
 	}
+
 	return result;
 }
 
@@ -88,6 +91,7 @@ static void blurLine(byte *line, int count, int step, double width, int passes, 
 	int bits = 1;
 	while (bits < 8 && (1 << bits) <= width)
 		bits++;
+
 	const int shift = bits == 8 ? 0 : (isMask ? 8 : 7) - bits;
 	const int one = 1 << shift;
 	const double radius = width * 0.5 - 0.5;
@@ -101,6 +105,7 @@ static void blurLine(byte *line, int count, int step, double width, int passes, 
 	while (passes--) {
 		for (int x = 0; x < count; x++)
 			buffer[x] = line[x * step];
+
 		int sum = 0;
 		for (int x = -full; x <= full; x++)
 			sum += pixel(x);
@@ -153,11 +158,13 @@ void FilterObject::getShift(int &x, int &y, int &fractionX, int &fractionY) cons
 	x = y = fractionX = fractionY = 0;
 	if (!findProp("angle"))
 		return;
+
 	// A right angle can give a little less than 0, which counts as one step in Director 11.5
 	const double angle = getInt("angle") * M_PI / 180 + M_PI / 2;
 	const double tolerance = g_director->getVersion() < 1150 ? 1e-6 : 0;
 	const int fixedX = (int)floor(getInt("distance") * sin(angle) * 256 + tolerance) + 65536;
 	const int fixedY = (int)floor(getInt("distance") * -cos(angle) * 256 + tolerance) + 65536;
+
 	x = fixedX / 256 - 256;
 	y = fixedY / 256 - 256;
 	fractionX = fixedX & 0xff;
@@ -196,6 +203,7 @@ Common::Rect FilterObject::growRect(const Common::Rect &rect) const {
 	getShift(x, y, fractionX, fractionY);
 	if (getInt("inner") == 1)
 		return result;
+
 	if (_type == kFilterBevel || _type == kFilterGradientBevel) {
 		grow(result, marginX + ABS(x), marginY + ABS(y));
 	} else {
@@ -204,6 +212,7 @@ Common::Rect FilterObject::growRect(const Common::Rect &rect) const {
 		result.top -= MAX(0, y + marginY);
 		result.bottom -= MIN(0, y - marginY);
 	}
+
 	return result;
 }
 
@@ -252,6 +261,7 @@ void FilterObject::applyBlur(FilterImage &image, const Common::Rect &area) const
 	Common::Array<byte> channels[4], buffer;	// Blue, green, red and alpha
 	for (int i = 0; i < 4; i++)
 		channels[i].resize(w * h);
+
 	for (int y = 0; y < h; y++) {
 		for (int x = 0; x < w; x++) {
 			const uint32 pixel = image.at(area.left + x, area.top + y);
@@ -281,6 +291,7 @@ void FilterObject::applyBlur(FilterImage &image, const Common::Rect &area) const
 					value = MIN<uint32>(255, (value << 8) / alpha);
 				pixel |= value << (i * 8);
 			}
+
 			image.at(area.left + x, area.top + y) = pixel;
 		}
 	}
@@ -301,6 +312,7 @@ Common::Array<uint32> FilterObject::getGradient() const {
 	for (int i = 0; i < 256; i++) {
 		while (next < stops.size() && stops[next]->_ratio <= i)
 			next++;
+
 		const ColorRatioObject *from = stops[next ? next - 1 : 0], *to = stops[MIN(next, stops.size() - 1)];
 		const uint32 colors[2] = { from->_rgb | (uint32)from->_alpha << 24, to->_rgb | (uint32)to->_alpha << 24 };
 		const int distance = to->_ratio - from->_ratio;
@@ -309,6 +321,7 @@ Common::Array<uint32> FilterObject::getGradient() const {
 			const int first = colors[0] >> shift & 0xff, last = colors[1] >> shift & 0xff;
 			color |= (uint32)(first + (distance > 0 ? (int)floor((last - first) * (i - from->_ratio) / (double)distance) : 0)) << shift;
 		}
+
 		const uint32 alpha = color >> 24;
 		if (alpha != 255) {
 			uint32 multiplied = alpha << 24;
@@ -316,8 +329,10 @@ Common::Array<uint32> FilterObject::getGradient() const {
 				multiplied |= (color >> shift & 0xff) * (alpha + 1) >> 8 << shift;
 			color = multiplied;
 		}
+
 		table[i] = color;
 	}
+
 	return table;
 }
 
@@ -344,6 +359,7 @@ void FilterObject::applyShadow(FilterImage &image, const Common::Rect &area) con
 	const int w = area.width() + 2 * marginX + 1, h = area.height() + 2 * marginY + 1;
 	if (w > kMaxMaskSize || h > kMaxMaskSize)
 		return;
+
 	FilterMask mask(image, area.left - shiftX - marginX - 1, area.top - shiftY - marginY - 1, w, h, inner && !isGradient);
 	mask.blur(getInt("blurX"), getInt("blurY"), getInt("quality"));
 
@@ -365,6 +381,7 @@ void FilterObject::applyShadow(FilterImage &image, const Common::Rect &area) con
 				result = scaleAlpha(result, 255 - (pixel >> 24));
 			else if (!isHidden)
 				result = drawOver(result, pixel);
+
 			image.at(area.left + x, area.top + y) = result;
 		}
 	}
@@ -386,6 +403,7 @@ void FilterObject::applyBevel(FilterImage &image, const Common::Rect &area) cons
 	const int w = area.width() + 2 * left + 1, h = area.height() + 2 * top + 1;
 	if (w > kMaxMaskSize || h > kMaxMaskSize)
 		return;
+
 	FilterMask mask(image, area.left - left, area.top - top, w, h, false);
 	mask.blur(getInt("blurX"), getInt("blurY"), getInt("quality"));
 
@@ -421,6 +439,7 @@ static void multiplyColorMatrix(double *matrix, const double *step) {
 			result[row * 5 + column] = sum;
 		}
 	}
+
 	memcpy(matrix, result, sizeof(result));
 }
 
@@ -447,8 +466,10 @@ void FilterObject::updateColorMatrix() {
 			-0.213 * c - 0.787 * s + 0.213, 0.715 * (s + 1) - 0.715 * c, 0.928 * c + 0.072 * (s + 1), 0, 0,
 			0, 0, 0, 1, 0
 		};
+
 		multiplyColorMatrix(_colorMatrix, step);
 	}
+
 	if (const int contrast = getInt("contrast")) {
 		const double value = contrast < 0 ? contrast * 1.27 + 127 : (contrasts[contrast] + 1) * 127;
 		const double factor = value / 127, offset = (127 - value) * 0.5;
@@ -458,8 +479,10 @@ void FilterObject::updateColorMatrix() {
 			0, 0, factor, 0, offset,
 			0, 0, 0, 1, 0
 		};
+
 		multiplyColorMatrix(_colorMatrix, step);
 	}
+
 	if (const int brightness = getInt("brightness")) {
 		const double step[20] = {
 			1, 0, 0, 0, (double)brightness,
@@ -467,8 +490,10 @@ void FilterObject::updateColorMatrix() {
 			0, 0, 1, 0, (double)brightness,
 			0, 0, 0, 1, 0
 		};
+
 		multiplyColorMatrix(_colorMatrix, step);
 	}
+
 	if (const int saturation = getInt("saturation")) {
 		const double factor = 1 + saturation * (saturation > 0 ? 0.03 : 0.01);
 		const double r = (1 - factor) * 0.3086, g = (1 - factor) * 0.6094, b = (1 - factor) * 0.082;
@@ -478,6 +503,7 @@ void FilterObject::updateColorMatrix() {
 			r, g, b + factor, 0, 0,
 			0, 0, 0, 1, 0
 		};
+
 		multiplyColorMatrix(_colorMatrix, step);
 	}
 }
@@ -494,6 +520,7 @@ void FilterObject::applyColorMatrix(FilterImage &image, const Common::Rect &area
 					sum += _colorMatrix[row * 5 + i] * source[i];
 				values[row] = (uint32)CLIP(sum, 0.0, 255.0);
 			}
+
 			pixel = scaleAlpha(0xff000000 | values[0] << 16 | values[1] << 8 | values[2], values[3]);
 		}
 	}
@@ -519,6 +546,7 @@ static Common::Array<double> getKernel(const MatrixObject &matrix, int &width, i
 	for (int y = 0; y < height; y++)
 		for (int x = 0; x < width; x++)
 			kernel[y * width + x] = value(w / 2 - sideX + x + h * (h / 2 - sideY + y));
+
 	return kernel;
 }
 
@@ -535,11 +563,13 @@ void FilterObject::applyConvolution(FilterImage &image, const Common::Rect &area
 	for (int y = area.top; y < area.bottom; y++) {
 		for (int x = area.left; x < area.right; x++) {
 			double sums[4] = {};
+
 			for (int row = 0; row < height; row++) {
 				for (int column = 0; column < width; column++) {
 					const double factor = kernel[row * width + column];
 					if (factor == 0)
 						continue;
+
 					const int sourceX = x + column - width / 2, sourceY = y + row - height / 2;
 					uint32 pixel = outside;
 					if (isClamped || (sourceX >= 0 && sourceY >= 0 && sourceX < source.w && sourceY < source.h))
@@ -572,9 +602,11 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 		static const char *const names[] = { "none", "blue", "green", "red", "alpha" };
 		const Common::String component = get(i ? "componentY" : "componentX").asString();
 		shifts[i] = -1;
+
 		for (int j = 1; j < ARRAYSIZE(names); j++)
 			if (component.equalsIgnoreCase(names[j]))
 				shifts[i] = (j - 1) * 8;
+
 		scales[i] = (int)CLIP(getFloat(i ? "scaleY" : "scaleX") * 256, -8388608.0, 8388608.0);
 	}
 
@@ -583,11 +615,13 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 	const FilterImage source = image;
 	const int size[2] = { source.w, source.h };
 	auto pixel = [&](int x, int y) { return source.at(x, source.h - 1 - y); };
+
 	for (int y = area.top; y < area.bottom; y++) {
 		for (int x = area.left; x < area.right; x++) {
 			const int64 fromX = (int64)x - mapX, fromY = (int64)y - mapY;
 			if (fromX < 0 || fromY < 0 || fromX >= surface.w || fromY >= surface.h)
 				continue;
+
 			uint32 mapPixel = mapImage.getColorAt(fromX, fromY);
 			if (!(mapPixel >> 24))
 				mapPixel = 0;
@@ -598,12 +632,14 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 			for (int i = 0; i < 2; i++) {
 				const int distance = shifts[i] < 0 ? 0 : (scales[i] * ((int)(mapPixel >> shifts[i] & 0xff) - 128)) >> 8;
 				fraction[i] = distance & 0xff;
+
 				for (int j = 0; j < 2; j++) {
 					int &corner = corners[i][j];
 					corner = j && mode == 2 ? corners[i][0] + 1 : place[i] + (distance >> 8) + j;
 					isOutside[i][j] = corner < 0 || corner >= size[i];
 					if (!isOutside[i][j])
 						continue;
+
 					if (mode == 0)
 						corner = ((corner % size[i]) + size[i]) % size[i];
 					else if (mode == 2)
@@ -622,8 +658,10 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 					const uint32 color = isColor ? outside : pixel(corners[0][i & 1], corners[1][i >> 1]);
 					sum += (weightX * weightY >> 8) * (color >> shift & 0xff);
 				}
+
 				result |= (sum >> 8 & 0xff) << shift;
 			}
+
 			image.at(x, image.h - 1 - y) = result;
 		}
 	}
@@ -638,10 +676,12 @@ void ImageObject::applyFilter(const FilterObject &filter, const Common::Rect &re
 	for (int y = 0; y < image.h; y++)
 		for (int x = 0; x < image.w; x++)
 			image.at(x, image.h - 1 - y) = getColorAt(x, y);
+
 	filter.apply(image, rect);
 	for (int y = 0; y < image.h; y++)
 		for (int x = 0; x < image.w; x++)
 			storePixel(x, y, image.at(x, image.h - 1 - y));
+
 	setModified();
 }
 

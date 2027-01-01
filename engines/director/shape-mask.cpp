@@ -58,6 +58,7 @@ ShapeMask::ShapeMask(ImageShapeType type, int width, int height, int radius, boo
 			_rows.resize(height, { width, -1 });
 		else
 			_crossings.resize(height);
+
 		drawGdi(type, width, height, radius);
 	}
 }
@@ -106,18 +107,21 @@ void ShapeMask::drawGdi(ImageShapeType type, int width, int height, int radius) 
 	_maxBend = 4 * kUnit;
 	_x = right - border;
 	_y = bottom - cornerY - border;
+
 	for (auto &curve : curves) {
 		int x[4], y[4];
 		for (int i = 0; i < 4; i++) {
 			x[i] = curve[0][i] - border;
 			y[i] = curve[1][i] - border;
 		}
+
 		curveTo(x, y);
 	}
 }
 
 void ShapeMask::drawGdiPlus(ImageShapeType type, int width, int height, int radius) {
 	_maxBend = 1.5 * kUnit;
+
 	if (type == kImageShapeOval) {
 		// Director makes ovals one pixel smaller
 		_x = (width - 1) * kUnit;
@@ -128,6 +132,7 @@ void ShapeMask::drawGdiPlus(ImageShapeType type, int width, int height, int radi
 		// and gives each corner of a round rectangle another size
 		const int w = MIN(radius * 2, width), h = MIN(radius * 2, height);
 		_x = (w - 2) * kUnit / 2;
+
 		arcTo(3, width - w + 2, 0, w - 2, h + 8);
 		arcTo(0, width - w - 6, height - h - 6, w + 6, h + 6);
 		arcTo(1, 0, height - h, w + 8, h);
@@ -150,24 +155,29 @@ void ShapeMask::curveTo(const int *px, const int *py) {
 		const double s = 1 - t;
 		return (int)floor(s * s * s * p[0] + 3 * t * s * s * p[1] + 3 * t * t * s * p[2] + t * t * t * p[3] + 0.5);
 	};
+
 	const auto bend = [](const int *p, double t) {
 		return fabs(6 * ((1 - t) * (p[0] - 2 * p[1] + p[2]) + t * (p[1] - 2 * p[2] + p[3])));
 	};
+
 	const auto isTooLong = [&](int step, int count, int size) {
 		const double t = (double)step / count, length = (double)size / count;
 		return MAX(MAX(bend(px, t), bend(py, t)), MAX(bend(px, t + length), bend(py, t + length))) * length * length > _maxBend;
 	};
 
 	lineTo(px[0], py[0]);
+
 	for (int step = 0, count = 1; step < count;) {
 		while (isTooLong(step, count, 1)) {
 			step *= 2;
 			count *= 2;
 		}
+
 		while (step % 2 == 0 && count % 2 == 0 && !isTooLong(step, count, 2)) {
 			step /= 2;
 			count /= 2;
 		}
+
 		step++;
 		lineTo(position(px, (double)step / count), position(py, (double)step / count));
 	}
@@ -184,6 +194,7 @@ void ShapeMask::arcTo(int quarter, int left, int top, int width, int height) {
 		// The same a quarter earlier
 		y[i] = (int)ceil((top + height * parts[(quarter * 3 + i + 9) % 12]) * kUnit - 0.0001);
 	}
+
 	curveTo(x, y);
 }
 
@@ -205,10 +216,12 @@ void ShapeMask::addLinePixels(int x1, int y1, int x2, int y2) {
 		SWAP(x1, y1);
 		SWAP(x2, y2);
 	}
+
 	if (x1 > x2) {
 		SWAP(x1, x2);
 		SWAP(y1, y2);
 	}
+
 	for (int i = (x1 + kUnit - 1) / kUnit; x1 < x2 && i <= x2 / kUnit; i++) {
 		const int j = divideRounded((int64)y1 * (x2 - x1) + (int64)(y2 - y1) * (i * kUnit - x1), (int64)(x2 - x1) * kUnit);
 		if (isSteep)
@@ -223,6 +236,7 @@ void ShapeMask::addCrossings(int x1, int y1, int x2, int y2) {
 		SWAP(x1, x2);
 		SWAP(y1, y2);
 	}
+
 	const int64 size = (int64)(y2 - y1) * kUnit;
 	for (int row = MAX(y1 + kUnit - 1, 0) / kUnit; row < (int)_crossings.size() && row * kUnit < y2; row++) {
 		// Rounded up

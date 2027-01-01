@@ -65,6 +65,7 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 	_height = stream.readSint16BE();
 	_depth = ABS<int>(stream.readSint16BE());
 	stream.skip(4);
+
 	const uint16 count = stream.readUint16BE();
 	stream.skip(6);
 	const uint16 tempoMode = stream.readUint16BE();
@@ -74,6 +75,7 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 		warning("Accelerator::load(): Invalid header, version %d", version);
 		return false;
 	}
+
 	if (_depth != 1 && _depth != 8) {
 		warning("STUB: Accelerator::load(): %d bits per pixel", _depth);
 		return false;
@@ -85,6 +87,7 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 		warning("Accelerator::load(): Invalid width %d", _width);
 		return false;
 	}
+
 	_isLooped = flags & kAcceleratorLooped;
 	_isBlack = flags & kAcceleratorFromBlack;
 	_isPacked = version >= 15 ? (flags & kAcceleratorPacked) != 0 : version >= 13;
@@ -96,6 +99,7 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 
 	Common::MemoryReadStream data(_data.data(), _data.size());
 	data.seek(kAcceleratorHeaderSize);
+
 	for (uint i = 0; i < count; i++) {
 		FrameInfo frame;
 		frame.size = data.readUint32BE();
@@ -104,17 +108,21 @@ bool Accelerator::load(Archive *archive, Common::SeekableReadStream &stream) {
 		frame.sound[1] = data.readUint16BE();
 		frame.unpackedSize = _isPacked ? data.readUint32BE() : frame.size;
 		frame.offset = data.pos();
+
 		// A packed byte pair gives at most 128 bytes
 		if (data.eos() || frame.size > data.size() - data.pos() || frame.unpackedSize / 64 > frame.size) {
 			warning("Accelerator::load(): The file ends in frame %d of %d", i + 1, count);
 			break;
 		}
+
 		data.skip(frame.size);
 		data.skip(4);		// The size again
 		_frames.push_back(frame);
 	}
+
 	if (_frames.empty())
 		return false;
+
 	_isLooped = _isLooped && _frames.size() == count && count > 1;
 
 	_surface.create(_width, _height, Graphics::PixelFormat::createFormatCLUT8());
@@ -155,15 +163,19 @@ void Accelerator::loadScripts(Archive *archive) {
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> entries(getAcceleratorResource(archive, MKTAG('E', 'M', 'P', 'O'), 257 + i));
 		if (!entries)
 			continue;
+
 		const uint16 entryCount = entries->readUint16();
 		entries->skip(2);
+
 		for (uint j = 0; j < entryCount; j++) {
 			const uint16 frame = entries->readUint16();
 			const uint16 tempo = entries->readUint16();
 			if (entries->eos())
 				break;
+
 			script.tempos[frame] = getAcceleratorTempo(tempo);
 		}
+
 		_scripts.push_back(script);
 	}
 }
@@ -178,6 +190,7 @@ void Accelerator::loadTransitions(Archive *archive) {
 	stream->skip(2);
 	const int entrySize = MAX<int>(stream->readByte(), kOldEntrySize);
 	stream->skip(3);
+
 	for (uint i = 0; i < count; i++) {
 		const int64 pos = stream->pos();
 		Transition transition;
@@ -186,12 +199,15 @@ void Accelerator::loadTransitions(Archive *archive) {
 		transition.time = stream->readUint16();
 		transition.chunkSize = stream->readUint16();
 		transition.palette = 0;
+
 		if (entrySize >= kPaletteOffset + 2) {
 			stream->skip(8);
 			transition.palette = stream->readSint16();
 		}
+
 		if (stream->eos())
 			break;
+
 		_transitions[frame] = transition;
 		stream->seek(pos + entrySize);
 	}
@@ -206,11 +222,13 @@ void Accelerator::loadPalettes(Archive *archive) {
 
 		byte palette[kColors * 3];
 		stream->skip(8);
+
 		for (int i = 0; i < kColors; i++) {
 			stream->skip(2);
 			for (int j = 0; j < 3; j++)
 				palette[i * 3 + j] = stream->readUint16() >> 8;
 		}
+
 		CastMemberID palId(id - 256, DEFAULT_CAST_LIB);
 		g_director->addPalette(palId, palette, kColors);
 	}
@@ -280,11 +298,13 @@ void Accelerator::decodeFrame(const FrameInfo &frame) {
 				stream->read(unit, sizeof(unit));
 			if (stream->eos())
 				break;
+
 			// It may go on in the next line
 			for (int j = 0; j < kUnitSize; j++, x++) {
 				const int row = y + x / rowSize, column = x % rowSize;
 				if (row >= _height)
 					break;
+
 				if (_depth == 8) {
 					*(byte *)_surface.getBasePtr(column, row) = unit[j];
 				} else {
@@ -334,11 +354,13 @@ Common::SeekableReadStreamEndian *Accelerator::getScore() const {
 
 				if (_transitions.contains(i)) {
 					const Transition &transition = _transitions[i];
+
 					// Director 1 ignores the time and is as fast as it can
 					frame[2] = g_director->getVersion() < 200 ? transition.time & 0x80 : transition.time;
 					frame[3] = transition.chunkSize ? transition.chunkSize : 16;
 					frame[5] = transition.type;
 				}
+
 				// The first one is the default palette of the movie
 				const CastMemberID palette = getPalette(picture);
 				if (palette != lastPalette)
@@ -352,6 +374,7 @@ Common::SeekableReadStreamEndian *Accelerator::getScore() const {
 				sprite[1] = kBitmapSprite;
 				sprite[2] = 0x7f;		// Black and white, the colors are signed numbers
 				sprite[3] = 0x80;
+
 				WRITE_BE_UINT16(sprite + 6, picture);
 				WRITE_BE_INT16(sprite + 8, _position.y);
 				WRITE_BE_INT16(sprite + 10, _position.x);
@@ -420,6 +443,7 @@ bool Cast::loadConfigAccelerator() {
 	_castArrayEnd = _accelerator->getFrameCount();
 	_stageColor = _accelerator->_isBlack ? 255 : 0;
 	_defaultPalette = _accelerator->getPalette(1);
+
 	return true;
 }
 

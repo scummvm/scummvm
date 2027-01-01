@@ -87,6 +87,7 @@ struct ShapeTransform : public Flash::Transform {
 		dx = -originX - bounds.left;
 		dy = -originY - bounds.top;
 		concat(Transform(scaleX, 0, 0, scaleY));
+
 		const double turn = view.rotation * M_PI / 180, skew = view.skew * M_PI / 180;
 		if (skew)
 			concat(Transform(1, 0, -sin(skew), cos(skew)));

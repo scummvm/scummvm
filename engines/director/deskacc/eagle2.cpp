@@ -138,12 +138,14 @@ void Eagle2::resizeShape() {
 	const Common::Point anchor(rect.right, rect.top);
 
 	waitPress();
+
 	if (!Common::Rect(rect.left - 3, rect.bottom - 3, rect.left + 3, rect.bottom + 3).contains(_mouse)) {
 		if (!kPanel.contains(_mouse)) {
 			savedVarVW('e') = 2;
 			savedVarVW('h') = anchor.x;
 			savedVarVW('v') = anchor.y;
 		}
+
 		return;
 	}
 
@@ -155,6 +157,7 @@ void Eagle2::resizeShape() {
 		paint(shape, _ants, kPatXor);
 		moveAnts();
 	}
+
 	savedVarVW('l') = rect.left;
 	savedVarVW('t') = rect.top;
 	savedVarVW('r') = rect.right;
@@ -170,16 +173,19 @@ void Eagle2::showResizing() {
 		pos = Common::Point(190, 145);
 		end = Common::Point(222, 175);
 		break;
+
 	case 9:
 		pos = anchor;
 		end = Common::Point(355, 153);
 		setPointer(Graphics::kMacCursorBeam);
 		break;
+
 	case 22:
 		pos = Common::Point(355, 153);
 		end = Common::Point(155, 275);
 		setPointer(Graphics::kMacCursorArrow);
 		break;
+
 	default:
 		pos = Common::Point(155, 275);
 		end = Common::Point(215, 191);
@@ -188,10 +194,12 @@ void Eagle2::showResizing() {
 	}
 
 	const Common::Point mouse = _mouse;
+
 	while (pos != end && !_quit) {
 		setMouse(pos);
 		pos.x += (end.x > pos.x) - (end.x < pos.x);
 		pos.y += (end.y > pos.y) - (end.y < pos.y);
+
 		const Common::Rect rect(anchor.x, anchor.y, pos.x, pos.y);
 		const Shape shape = _scene == 2 ? makeRound(rect, 15, 15, true) : makeRect(rect);
 		paint(shape, _ants, kPatXor);
@@ -199,6 +207,7 @@ void Eagle2::showResizing() {
 		paint(shape, _ants, kPatXor);
 		moveAnts();
 	}
+
 	setMouse(mouse);
 }
 
@@ -215,6 +224,7 @@ void Eagle2::showMoving() {
 		{ 27, Common::Rect(398, 209, 425, 225), 0, -2, 38, 4 },
 		{ 28, Common::Rect(398, 134, 425, 150), 0, -2, 32, 4 }
 	};
+
 	int num = 0;
 	while (kMoves[num].scene != _scene)
 		num++;
@@ -227,6 +237,7 @@ void Eagle2::showMoving() {
 		paint(shape, _ants, kPatXor);
 		if (_scene == 5)
 			paint(makeRect(frame), _ants, kPatXor);
+
 		wait(kMoves[num].ticks);
 		paint(shape, _ants, kPatXor);
 		if (_scene == 5)
@@ -235,6 +246,7 @@ void Eagle2::showMoving() {
 		rect.translate(kMoves[num].dx, kMoves[num].dy);
 		frame.translate(kMoves[num].dx, kMoves[num].dy);
 	}
+
 	setMouse(mouse);
 }
 
@@ -258,23 +270,28 @@ void Eagle2::movePart() {
 			const Common::Point by = _mouse - pos;
 			Common::Rect moved(rect);
 			moved.translate(by.x, by.y);
+
 			if (area.contains(moved.left, moved.top) && area.contains(moved.right, moved.bottom)) {
 				rect = moved;
 				border.moveBy(by.x, by.y);
 				pos = _mouse;
 			}
+
 			paint(border, _ants, kPatXor);
 			wait(4);
 			paint(border, _ants, kPatXor);
 			moveAnts();
 		} while (button() && !_quit);
+
 		setMouse(pos);
+
 		if (rect != old) {
 			savedVarVW('h') = rect.left;
 			savedVarVW('v') = rect.top;
 			return;
 		}
 	}
+
 	savedVarVW('e') = 2;
 	savedVarVW('h') = pos.x;
 	savedVarVW('v') = pos.y;
@@ -301,6 +318,7 @@ void Eagle2::arrangeShapes() {
 	int selected = -1;
 	while (!_quit) {
 		waitPress();
+
 		if (kPanel.contains(_mouse)) {
 			if (selected >= 0 && !isText)
 				drawHandles(rects[selected]);
@@ -315,6 +333,7 @@ void Eagle2::arrangeShapes() {
 		for (int i = 0; i < 3 && handle < 0 && item < 0; i++)
 			if (rects[i].contains(start))
 				item = i;
+
 		if (handle < 0 && item != selected) {
 			if (selected >= 0)
 				drawHandles(rects[selected]);
@@ -322,6 +341,7 @@ void Eagle2::arrangeShapes() {
 				drawHandles(rects[item]);
 			selected = item;
 		}
+
 		if (selected < 0) {
 			waitRelease();
 			continue;
@@ -329,6 +349,7 @@ void Eagle2::arrangeShapes() {
 
 		const Common::Rect old(rects[selected]);
 		Common::Rect &rect = rects[selected];
+
 		// The corner on the other side stays where it is
 		const Common::Point anchor(handle & 1 ? old.left : old.right, handle & 2 ? old.top : old.bottom);
 		Common::Point last = start;
@@ -343,6 +364,7 @@ void Eagle2::arrangeShapes() {
 					last = _mouse;
 				}
 			}
+
 			const Shape shape = isText || selected == 2 ? makeRect(rect) : selected ? makeRound(rect, 30, 20, true) : makeOval(rect);
 			paint(shape, _ants, kPatXor);
 			wait(isText || handle >= 0 ? 4 : 1);
@@ -365,9 +387,11 @@ void Eagle2::arrangeShapes() {
 		for (auto &it : kOctagon)
 			points.push_back(Common::Point(rects[2].left + ((it[0] - octagon.left) * rects[2].width() + octagon.width() / 2) / octagon.width(),
 				rects[2].top + ((it[1] - octagon.top) * rects[2].height() + octagon.height() / 2) / octagon.height()));
+
 		paint(makePolygon(points), kBlack);
 		for (uint i = 0; i < points.size(); i++)
 			paint(makeLine(points[i], points[(i + 1) % points.size()]), kBlack);
+
 		paint(makeRound(rects[1], 30, 20, false), getDissolvePattern(14));
 		paint(makeRound(rects[1], 30, 20, true), kBlack);
 		paint(makeFilledOval(rects[0]), kWhite);
@@ -388,15 +412,18 @@ void Eagle2::chooseWidth() {
 
 	while (!_quit) {
 		waitInput();
+
 		if (_menuItem < 0) {
 			if (!kPanel.contains(_mouse))
 				savedVarVW('e') = 2;
 			return;
 		}
+
 		if (!_menuItem) {
 			savedVarVW('e') = _scene == 10 ? 1 : 2;
 			return;
 		}
+
 		if (_scene != 10) {
 			savedVarVW('m') = _menuItem;
 			return;
@@ -422,6 +449,7 @@ void Eagle2::drawLine() {
 	const Common::Point start = _mouse;
 	if (kPanel.contains(start))
 		return;
+
 	if (!_workArea.contains(start)) {
 		savedVarVW('e') = 2;
 		return;
@@ -433,10 +461,12 @@ void Eagle2::drawLine() {
 		const Common::Point last = pos;
 		pos.x = CLIP(_mouse.x, _workArea.left, _workArea.right);
 		pos.y = CLIP(_mouse.y, _workArea.top, _workArea.bottom);
+
 		if (pos != last)
 			paint(makeLine(start, last, pen, pen), kLineAnts, kPatXor);
 		if (pos != start)
 			paint(makeLine(start, pos, pen, pen), kLineAnts);
+
 		wait(8);
 		update();
 	} while (button() && !_quit);
@@ -445,6 +475,7 @@ void Eagle2::drawLine() {
 		savedVarVW('e') = 1;
 		return;
 	}
+
 	paint(makeLine(start, pos, pen, pen), kBlack);
 	drawLineHandles(start, pos, width);
 	savedVarVW('e') = 3;
@@ -456,6 +487,7 @@ void Eagle2::showLine() {
 	Common::Point pos = start;
 	initPatterns();
 	setPointer(Graphics::kMacCursorCrossHair);
+
 	while (pos.x > 182 && !_quit) {
 		if (pos != start)
 			paint(makeLine(start, pos, 10, 10), kLineAnts);
@@ -463,6 +495,7 @@ void Eagle2::showLine() {
 		pos.x -= 4;
 		setMouse(Common::Point(pos.x, pos.y + 5));
 	}
+
 	takePattern(Common::Point(496, 43), 496, kPenBox);
 	paint(makeLine(start, pos, 10, 10), _pattern);
 	drawLineHandles(Common::Point(182, 156), Common::Point(436, 156), 10);
@@ -473,16 +506,20 @@ void Eagle2::showLine() {
 // The user has to choose a pattern for the pen, otherwise the answer is 2. In 17 and 21 the box of the pen comes first and a line gets the pattern
 void Eagle2::choosePenPattern() {
 	_workArea = Common::Rect(26, 55, 493, 304);
+
 	switch (_scene) {
 	case 16:
 		_textBox = Common::Rect(99, 153, 411, 255);
 		break;
+
 	case 17:
 		_textBox = Common::Rect(51, 193, 471, 290);
 		break;
+
 	case 21:
 		_textBox = Common::Rect(66, 206, 306, 304);
 		break;
+
 	default:
 		_textBox = Common::Rect(110, 187, 409, 227);
 		break;
@@ -491,6 +528,7 @@ void Eagle2::choosePenPattern() {
 	const bool forPen = _scene == 16 || _scene == 25;
 	if (forPen)
 		initPatterns();
+
 	waitClick();
 	Common::Point pos = _mouse;
 	waitRelease();
@@ -499,6 +537,7 @@ void Eagle2::choosePenPattern() {
 	if (!forPen)
 		initPatterns();
 	_workArea = Common::Rect();
+
 	if (!choosePatternAt(pos, forPen)) {
 		savedVarVW('e') = 2;
 	} else if (!forPen) {
@@ -512,6 +551,7 @@ void Eagle2::showPicture() {
 	const Shape picture = loadPicture(_scene - 18);
 	if (picture.bounds.isEmpty())
 		return;
+
 	setPointer(Graphics::kMacCursorOff);
 	Graphics::ManagedSurface before;
 	before.copyFrom(*_stage);
@@ -519,7 +559,9 @@ void Eagle2::showPicture() {
 		paint(picture, getDissolvePattern(step), kPatOr);
 		wait(1);
 	}
+
 	wait(200);
+
 	for (int step = 1; step <= kDissolveSteps && !_quit; step++) {
 		_stage->copyFrom(before);
 		paint(picture, ~getDissolvePattern(step), kPatOr);
@@ -538,10 +580,12 @@ void Eagle2::editLines() {
 		{ Common::Point(120, 85), Common::Point(120, 164), 4, kBlack },
 		{ Common::Point(351, 89), Common::Point(434, 172), 6, kBlack }
 	};
+
 	auto draw = [&](int num) {
 		const int width = getWidth(lines[num].item);
 		paint(makeLine(lines[num].from, lines[num].to, num ? width : 1, width), lines[num].pattern, kPatXor);
 	};
+
 	auto drawEnds = [&](int num) {
 		drawLineHandles(lines[num].from, lines[num].to, getWidth(lines[num].item));
 	};
@@ -570,10 +614,12 @@ void Eagle2::editLines() {
 			if (rect.contains(pos) && (i < 2 || ABS((pos.y - rect.top) - (pos.x - rect.left)) * 10 / 14 <= 6))
 				hit = i;
 		}
+
 		if (hit >= 0)
 			waitRelease();
 		else if (isMenu || Common::Rect(42, 41, 508, 54).contains(pos))
 			hit = selected;
+
 		if (hit != selected) {
 			if (selected >= 0)
 				drawEnds(selected);
@@ -590,15 +636,18 @@ void Eagle2::editLines() {
 				lines[selected].item = item;
 			else
 				lines[selected].pattern = _pattern;
+
 			draw(selected);
 			drawEnds(selected);
 			waitRelease();
 		}
+
 		if (selected >= 0)
 			tickMenuItem(5, lines[selected].item);
 		scrollPatterns(pos);
 		if (kPanel.contains(pos))
 			break;
+
 		waitRelease();
 	}
 }
@@ -608,17 +657,22 @@ bool Eagle2::choosePatternAt(Common::Point &pos, bool forPen) {
 	if (!forPen && kPenBox.contains(pos)) {
 		// Then the next click is for the pen, if it comes before the hint
 		forPen = true;
+
 		for (int i = 0; i < 3 && getTicks() <= _hintTicks; i++) {
 			while (button() == !(i & 1) && getTicks() <= _hintTicks && !_quit)
 				wait(1);
 			if (i == 1)
 				pos = _mouse;
 		}
+
 		isPattern = getTicks() <= _hintTicks && isInPatterns(pos);
 	}
+
 	if (!isPattern)
 		return false;
+
 	takePattern(pos, (pos.x - 44) / 16 * 16 + 48, forPen ? kPenBox : kFillBox);
+
 	return forPen;
 }
 
@@ -640,6 +694,7 @@ void Eagle2::drawLineHandles(const Common::Point &from, const Common::Point &to,
 		box.translate(by, by);
 		invert(box);
 		box = Common::Rect(to.x - before, to.y - before, to.x + after, to.y + after);
+
 		if (!isDiagonal)		// The original forgets it for the diagonal ones
 			box.translate(by, by);
 		invert(box);

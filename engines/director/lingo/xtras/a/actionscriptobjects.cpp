@@ -98,6 +98,7 @@ void ActionScriptObjectsXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(builtins);
 }
@@ -116,6 +117,7 @@ void ActionScriptObjectsXtra::m_setCallback(int nargs) {
 		LB::b_setCallBack(nargs);
 		return;
 	}
+
 	g_lingo->printSTUBWithArglist("ActionScriptObjectsXtra::m_setCallback", nargs);
 	g_lingo->dropStack(nargs);
 	g_lingo->pushVoid();

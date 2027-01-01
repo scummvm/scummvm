@@ -218,10 +218,12 @@ static bool writeSaveFile(const Common::String &name, const Common::Array<byte> 
 		return false;
 	if (!data.empty())
 		file->write(data.data(), data.size());
+
 	file->finalize();
 	const bool written = !file->err();
 	delete file;
 	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(name);
+
 	return written;
 }
 
@@ -234,6 +236,7 @@ static Common::StringArray readPaths(const Common::String &saveName) {
 		if (!line.empty())
 			paths.push_back(line);
 	}
+
 	delete file;
 	return paths;
 }
@@ -267,12 +270,15 @@ static bool changeSavedPaths(const Common::String &path, bool add) {
 		if (paths[i].equalsIgnoreCase(full)) {
 			if (add)
 				return true;
+
 			paths.remove_at(i);
 			continue;
 		}
+
 		hasPaths |= getSaveName(paths[i]) == saveName;
 		i++;
 	}
+
 	if (add)
 		paths.push_back(full);
 
@@ -317,12 +323,15 @@ static bool isSavedThere(const Common::String &path) {
 	const Common::String full = getAbsolutePath(path), saveName = getSaveName(path);
 	if (!g_system->getSavefileManager()->exists(saveName))
 		return false;
+
 	bool hasPaths = false;
 	for (auto &it : readSavedPaths()) {
 		if (it.equalsIgnoreCase(full))
 			return true;
+
 		hasPaths |= getSaveName(it) == saveName;
 	}
+
 	return !hasPaths;
 }
 
@@ -338,6 +347,7 @@ Common::SeekableReadStream *FileIOXtra::openFile(const Common::String &path) {
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
 	const bool isSaved = isSavedThere(path), isGone = !isSaved && isDeleted(path);
 	Common::SeekableReadStream *file = isSaved || isGone ? nullptr : openGameFile(path);
+
 	// Also those which were written to another folder
 	if (!file && !isGone && saves->exists(saveName)) {
 		// Empty ones are only opened as they are
@@ -345,6 +355,7 @@ Common::SeekableReadStream *FileIOXtra::openFile(const Common::String &path) {
 		if (!file)
 			file = saves->openRawFile(saveName);
 	}
+
 	return file;
 }
 
@@ -361,11 +372,13 @@ bool FileIOXtra::readFile(const Common::String &path, Common::Array<byte> &data)
 	Common::SeekableReadStream *file = isOnDrive(path, 'F') ? nullptr : openFile(path);
 	if (!file)
 		return false;
+
 	data.resize(file->size());
 	if (!data.empty())
 		file->read(data.data(), data.size());
 	const bool ok = !file->err();
 	delete file;
+
 	return ok;
 }
 
@@ -391,20 +404,24 @@ bool FileIOXtra::deleteFile(const Common::String &path) {
 		return false;
 	if (isSavedThere(path) && !changeSavedPaths(path, false) && !removeSaveFile(saveName))
 		return false;
+
 	// A file of this name in another folder keeps the saved game, but is not found here
 	if (findGameFile(path).empty() && !g_system->getSavefileManager()->exists(saveName))
 		return true;
+
 	return !isOnDrive(path, 'E') && markDeleted(path);
 }
 
 bool FileIOXtra::copyFile(const Common::String &from, const Common::String &to) {
 	if (to.empty() || isOnDrive(to, 'E'))
 		return false;
+
 	// Saved games have no folders, so it is there already
 	if (getSaveName(from) == getSaveName(to) && isSavedThere(from)) {
 		changeSavedPaths(to, true);
 		return true;
 	}
+
 	Common::Array<byte> data;
 	return readFile(from, data) && writeFile(to, data);
 }
@@ -542,6 +559,7 @@ bool FileIOXtra::folderExists(const Common::String &path) {
 		return false;
 	if (FileIOXtra::isVirtualFolder(folder))
 		return true;
+
 	return !isDeleted(folder) && !findPath(folder, true, true, true).empty();
 }
 
@@ -550,9 +568,11 @@ bool FileIOXtra::createFolder(const Common::String &path) {
 	const Common::String folder = trimFolder(path);
 	if (folderExists(folder))
 		return true;
+
 	const Common::String saveName = getSaveName(folder);
 	if (saveName.empty() || isDriveRoot(folder) || isOnDrive(folder, 'E'))
 		return false;
+
 	const Common::String parent = trimFolder(getFolderOf(folder));
 	return (parent.empty() || createFolder(parent)) && addPath(saveName + kFolderSuffix, folder);
 }
@@ -563,6 +583,7 @@ static bool forgetFolder(const Common::String &path) {
 	const Common::String saveName = getSaveName(folder);
 	if (saveName.empty() || isDriveRoot(folder) || isOnDrive(folder, 'E'))
 		return false;
+
 	const Common::String marker = saveName + kFolderSuffix;
 	Common::StringArray paths = readPaths(marker);
 	for (uint i = 0; i < paths.size(); i++) {
@@ -571,6 +592,7 @@ static bool forgetFolder(const Common::String &path) {
 			return paths.empty() ? removeSaveFile(marker) : writePaths(marker, paths);
 		}
 	}
+
 	return !FileIOXtra::isVirtualFolder(folder) && markDeleted(folder);
 }
 
@@ -581,6 +603,7 @@ bool FileIOXtra::deleteFolder(const Common::String &path) {
 		return false;
 	if (isVirtualFolder(folder) && !isCreatedFolder(folder))
 		return false;	// Of Windows
+
 	bool deleted = deleteFiles(folder, "*");
 	for (auto &it : listFolders(folder))
 		deleted &= deleteFolder(addSeparator(folder) + it);
@@ -598,6 +621,7 @@ bool FileIOXtra::deleteFiles(const Common::String &folder, const Common::String 
 bool FileIOXtra::copyFolder(const Common::String &from, const Common::String &to, bool recursive, const Common::String &pattern) {
 	if (!folderExists(from) || !createFolder(to))
 		return false;
+
 	bool copied = true;
 	for (auto &it : listFiles(from, pattern))
 		copied &= copyFile(addSeparator(from) + it, addSeparator(to) + it);
@@ -605,6 +629,7 @@ bool FileIOXtra::copyFolder(const Common::String &from, const Common::String &to
 		for (auto &it : listFolders(from))
 			copied &= copyFolder(addSeparator(from) + it, addSeparator(to) + it, true, pattern);
 	}
+
 	return copied;
 }
 
@@ -645,33 +670,40 @@ static Common::StringArray listNames(const Common::String &path, const Common::S
 		if (!folders && isListed && saves->exists(prefix + name)) {
 			for (auto &it : paths)
 				isListed &= getSaveName(it) != saveName;
+
 			// The ending of the saved game, see getSaveName()
 			const Common::String shorter = name.substr(0, name.size() - 4);
 			if (name.hasSuffixIgnoreCase(".txt") && shorter.contains('.'))
 				name = shorter;
+
 			// It may be a file of the game, too
 			isListed |= !isVirtual && !isDeleted(full) && !findGameFile(full).empty();
 		} else if (isDeleted(full)) {
 			isListed = false;	// Unless it is in the paths
 		}
+
 		if (isListed)
 			i++;
 		else
 			names.remove_at(i);
 	}
+
 	for (auto &it : paths)
 		if (FileIOXtra::getFolderOf(it).equalsIgnoreCase(folder) && (folders || saves->exists(getSaveName(it))))
 			names.push_back(it.substr(folder.size()));
 
 	for (auto &it : names) {
 		bool isListed = pattern.empty() || pattern == "*.*" || it.matchString(pattern, true);
+
 		// Changed files of the game are there twice
 		for (auto &other : result)
 			isListed &= !other.equalsIgnoreCase(it);
 		if (isListed)
 			result.push_back(it);
 	}
+
 	FileIOXtra::sortNames(result);
+
 	return result;
 }
 
@@ -743,9 +775,11 @@ FileIOXtraError FileIOXtraObject::open(const Common::String &path, int mode) {
 		_isOpen = false;
 		return kFileIOError;
 	}
+
 	_mode = mode;
 	_position = 0;
 	getOpenObjects().push_back(this);
+
 	return kFileIONone;
 }
 
@@ -764,6 +798,7 @@ FileIOXtraError FileIOXtraObject::close() {
 		warning("FileIOXtraObject::close(): Cannot write '%s'", _saveName.c_str());
 		result = kFileIOError;
 	}
+
 	Common::Array<FileIOXtraObject *> &openObjects = getOpenObjects();
 	for (uint i = 0; i < openObjects.size(); i++) {
 		if (openObjects[i] == this) {
@@ -771,6 +806,7 @@ FileIOXtraError FileIOXtraObject::close() {
 			break;
 		}
 	}
+
 	_isOpen = false;
 	_changed = false;
 	_mode = -1;
@@ -778,6 +814,7 @@ FileIOXtraError FileIOXtraObject::close() {
 	_fileName.clear();
 	resetCharSet();
 	_data.clear();
+
 	return result;
 }
 
@@ -793,6 +830,7 @@ FileIOXtraError FileIOXtraObject::create(const Common::String &path) {
 		delete file;
 		return kFileIOFileExists;
 	}
+
 	if (!FileIOXtra::writeFile(path, Common::Array<byte>()))
 		return kFileIOError;
 
@@ -834,9 +872,11 @@ void FileIOXtraObject::write(const Common::String &text) {
 			for (uint i = oldSize; i < _data.size(); i++)
 				_data[i] = 0;
 		}
+
 		memcpy(&_data[_position], text.c_str(), text.size());
 		_changed = true;
 	}
+
 	_position += text.size();
 }
 
@@ -854,6 +894,7 @@ static uint getCharLength(const byte *data, uint size, Common::CodePage encoding
 	default:
 		break;
 	}
+
 	return MIN(length, size);
 }
 
@@ -863,8 +904,10 @@ static bool containsChar(const Common::String &set, const byte *c, uint length, 
 		const uint l = getCharLength(data + i, set.size() - i, encoding);
 		if (l == length && !memcmp(data + i, c, l))
 			return true;
+
 		i += l;
 	}
+
 	return false;
 }
 
@@ -874,15 +917,18 @@ Common::String FileIOXtraObject::readChar() {
 		_status = kFileIOEndOfFile;
 		return result;
 	}
+
 	if (_position < 0 || _position > (int)_data.size()) {
 		_position++;
 		return result;
 	}
+
 	const uint length = getCharLength(&_data[_position], _data.size() - _position, _encoding);
 	result = Common::String((const char *)&_data[_position], length);
 	_position += length;
 	if (result[0] == '\n' && _convertNewlines)
 		result = "\r";
+
 	return result[0] ? result : Common::String();
 }
 
@@ -896,15 +942,18 @@ Common::String FileIOXtraObject::readToken(const Common::String &skip, const Com
 	while (_position < (int)_data.size()) {
 		const byte *c = &_data[_position];
 		const uint length = getCharLength(c, _data.size() - _position, _encoding);
+
 		// The end of a line of Windows belongs together
 		if (skipping && *c == '\n' && _position && c[-1] == '\r' && skip.contains('\r')) {
 			_position++;
 			continue;
 		}
+
 		if (skipping && containsChar(skip, c, length, _encoding)) {
 			_position += length;
 			continue;
 		}
+
 		skipping = false;
 
 		const byte converted = (c[0] == '\n' && _convertNewlines) ? '\r' : c[0];
@@ -913,11 +962,13 @@ Common::String FileIOXtraObject::readToken(const Common::String &skip, const Com
 		const bool found = containsChar(stop, c, length, _encoding);
 		if (found && !skip.empty())
 			break;
+
 		result += Common::String((const char *)c, length);
 		_position += length;
 		if (found)
 			break;
 	}
+
 	return result;
 }
 
@@ -928,6 +979,7 @@ Common::String FileIOXtraObject::readFile() {
 			_status = kFileIOEndOfFile;
 		return result;
 	}
+
 	uint end = _position;
 	while (end < _data.size() && _data[end])
 		end++;
@@ -935,6 +987,7 @@ Common::String FileIOXtraObject::readFile() {
 	if (_convertNewlines)
 		result.replace('\n', '\r');
 	_position = _data.size();
+
 	return result;
 }
 
@@ -1004,18 +1057,21 @@ void FileIOXtra::m_error(int nargs) {
 		{ kFileIOReadOnly,			"File is opened read-only" },
 		{ kFileIOWriteOnly,			"File is opened write-only" },
 	};
+
 	const Datum d = g_lingo->pop();
 	const int code = d.type == STRING ? kFileIONone : d.asInt();
 	if (code == kFileIOInvalidCharSet && g_director->getVersion() >= 1150) {
 		g_lingo->push(Common::String("Invalid Character Set"));
 		return;
 	}
+
 	for (uint i = 0; i < ARRAYSIZE(messages); i++) {
 		if (messages[i].code == code && (d.type != STRING || g_director->getVersion() < 1100)) {
 			g_lingo->push(Common::String(messages[i].text));
 			return;
 		}
 	}
+
 	g_lingo->push(Common::String("Unknown error"));
 }
 
@@ -1092,7 +1148,9 @@ void FileIOXtra::m_writeChar(int nargs) {
 	Common::String text;
 	if (!popString(text))
 		return;
+
 	text = Common::U32String(text, Common::kUtf8).substr(0, 1).encode(me->_encoding);
+
 	// Up to D11 an empty string is the character 0
 	if (text.empty() && g_director->getVersion() < 1150)
 		text = Common::String("\0", 1);
@@ -1115,6 +1173,7 @@ void FileIOXtra::m_writeReturn(int nargs) {
 		g_lingo->lingoError("Symbol expected");
 		return;
 	}
+
 	const char *text = g_director->getPlatform() == Common::kPlatformWindows ? "\r\n" : "\r";
 	if (platform.u.s->equalsIgnoreCase("unix"))
 		text = "\n";
@@ -1122,6 +1181,7 @@ void FileIOXtra::m_writeReturn(int nargs) {
 		text = "\r";
 	else if (platform.u.s->equalsIgnoreCase("windows"))
 		text = "\r\n";
+
 	getMe()->write(text);
 	g_lingo->push(Datum());
 }
@@ -1168,6 +1228,7 @@ void FileIOXtra::m_readToken(int nargs) {
 	Common::String skip, stop;
 	if (!popString(stop) || !popString(skip))
 		return;
+
 	if (me->startReading())
 		pushText(me, me->readToken(skip.decode(Common::kUtf8).encode(me->_encoding), stop.decode(Common::kUtf8).encode(me->_encoding)));
 	else
@@ -1180,17 +1241,20 @@ void FileIOXtra::m_getFinderInfo(int nargs) {
 		g_lingo->push(Datum());
 		return;
 	}
+
 	if (me->_fileName.empty()) {
 		me->_status = kFileIOError;
 		g_lingo->push(Datum());
 		return;
 	}
+
 	// Files made by a movie have no type
 	Common::MacFinderInfo info;
 	if (g_system->getSavefileManager()->exists(getSaveName(me->_fileName)) || !Common::MacResManager::getFileFinderInfo(findPath(me->_fileName), info)) {
 		g_lingo->push(Common::String("???? ????"));
 		return;
 	}
+
 	g_lingo->push(Common::tag2string(info.type) + " " + Common::tag2string(info.creator));
 }
 
@@ -1209,6 +1273,7 @@ void FileIOXtra::m_setNewlineConversion(int nargs) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	// Does nothing on Windows
 	getMe()->_convertNewlines = on.u.i && g_director->getPlatform() != Common::kPlatformWindows;
 	g_lingo->push(Datum());
@@ -1251,6 +1316,7 @@ void FileIOXtra::m_setCharSet(int nargs) {
 	Common::String name;
 	if (!popString(name))
 		return;
+
 	for (uint i = 0; i < ARRAYSIZE(charSets); i++) {
 		if (name.equalsIgnoreCase(charSets[i].name)) {
 			me->_encoding = charSets[i].encoding;
@@ -1259,6 +1325,7 @@ void FileIOXtra::m_setCharSet(int nargs) {
 			return;
 		}
 	}
+
 	me->_status = kFileIOInvalidCharSet;
 	g_lingo->push(Datum());
 }

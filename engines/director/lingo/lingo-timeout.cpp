@@ -112,6 +112,7 @@ static void m_new(int nargs) {
 	}
 
 	g_lingo->dropStack(MAX(nargs - 3, 0));
+
 	// A timer which runs already keeps its target if there is no other
 	const Datum target = nargs > 2 ? g_lingo->pop() : timeout->_target;
 	const Datum handler = g_lingo->pop();
@@ -142,6 +143,7 @@ static void m_forget(int nargs) {
 			break;
 		}
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -194,6 +196,7 @@ void checkTimeouts() {
 	for (int i = (int)getTimeouts().size() - 1; i >= 0; i--) {
 		if (i >= (int)getTimeouts().size())
 			continue;
+
 		const Datum d = getTimeouts()[i];
 		TimeoutObject *timeout = getTimeout(d);
 		if (!timeout || timeout->_period <= 0 || (int)(g_system->getMillis() - timeout->_time) < 0)
@@ -206,6 +209,7 @@ void checkTimeouts() {
 			method = target.u.obj->getMethod(handler);
 		if (method.type == VOIDSYM)
 			method = g_lingo->getHandler(handler);
+
 		if (target.type == SPRITEREF && callBehaviors(handler, target, d)) {
 			debugC(3, kDebugLingoExec, "LingoTimeout::checkTimeouts(): %s calls %s of sprite %d", timeout->asString().c_str(), handler.c_str(), target.u.i);
 		} else if (method.type != VOIDSYM) {
@@ -214,6 +218,7 @@ void checkTimeouts() {
 		} else {
 			warning("LingoTimeout::checkTimeouts(): No handler '%s' for %s", handler.c_str(), timeout->asString().c_str());
 		}
+
 		// Those missed while Lingo was busy are not made up for
 		timeout->_time = g_system->getMillis() + timeout->_period;
 	}
@@ -223,10 +228,12 @@ void sendEvent(const Common::String &event) {
 	for (int i = (int)getTimeouts().size() - 1; i >= 0; i--) {
 		if (i >= (int)getTimeouts().size())
 			continue;
+
 		const Datum d = getTimeouts()[i];
 		const TimeoutObject *timeout = getTimeout(d);
 		if (!timeout || timeout->_target.type != OBJECT)
 			continue;
+
 		const Symbol method = timeout->_target.u.obj->getMethod(event);
 		if (method.type != VOIDSYM)
 			callTarget(method, timeout->_target, d);
@@ -247,6 +254,7 @@ void b_timeout(int nargs) {
 		g_lingo->push(Datum(new ConstructorObject("timeout")));
 		return;
 	}
+
 	if (nargs != 1) {
 		g_lingo->dropStack(nargs);
 		g_lingo->lingoError("timeout: One parameter expected");
@@ -260,20 +268,24 @@ void b_timeout(int nargs) {
 		index = d.asInt() - 1;
 	} else if (d.type == STRING) {
 		index = findTimeout(d.asString());
+
 		if (index < 0 && g_director->getCurrentMovie()->_executionStyle10) {
 			g_lingo->pushVoid();
 			return;
 		}
+
 		if (index < 0) {
 			g_lingo->push(Datum(new TimeoutObject(d.asString())));
 			return;
 		}
 	}
+
 	if (index < 0 || index >= (int)getTimeouts().size()) {
 		g_lingo->lingoError("timeout: String expected");
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(getTimeouts()[index]);
 }
 

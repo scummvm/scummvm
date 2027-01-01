@@ -313,10 +313,12 @@ static void m_makeScriptedSprite(int nargs) {
 	}
 
 	g_lingo->setTheSprite(sprite, kThePuppet, puppet);
+
 	if (nargs > 0) {
 		CastMember *cast = g_director->getCurrentMovie()->getCastMember(*member.u.cast);
 		const Common::Rect &stage = g_director->getStage()->getMacWindow()->getInnerDimensions();
 		g_lingo->setTheSprite(sprite, kTheMember, member);
+
 		if (cast && (nargs < 2 || cast->_type == kCastShape)) {
 			// In the middle of the stage
 			Common::Rect bbox = cast->getInitialRect();
@@ -326,9 +328,11 @@ static void m_makeScriptedSprite(int nargs) {
 		} else if (nargs < 2) {
 			location = Datum(Common::Point(stage.width() / 2, stage.height() / 2));
 		}
+
 		if (location.type == POINT)
 			g_lingo->setTheSprite(sprite, kTheLoc, location);
 	}
+
 	g_lingo->push(sprite);
 }
 
@@ -668,6 +672,7 @@ Common::String Lingo::normalizeXLibName(Common::String name) {
 	if (platform == Common::kPlatformMacintosh || platform == Common::kPlatformMacintoshII) {
 		if (name.hasSuffixIgnoreCase(".xlib"))
 			name = name.substr(0, name.size() - 5);
+
 		// The processors of an Xtra
 		if (name.hasSuffixIgnoreCase(".fat") || name.hasSuffixIgnoreCase(".ppc") || name.hasSuffixIgnoreCase(".68k") || name.hasSuffixIgnoreCase(".mac"))
 			name = name.substr(0, name.size() - 4);
@@ -707,6 +712,7 @@ void Lingo::processIdleObjects() {
 			i++;
 		}
 	}
+
 	for (auto &it : objects)
 		it.u.obj->idle();
 }
@@ -776,14 +782,17 @@ bool Lingo::openXtraWithHandler(const Common::String &handler) {
 		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins },
 		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins }
 	};
+
 	for (uint i = 0; i < ARRAYSIZE(xtras); i++) {
 		for (const BuiltinProto *b = xtras[i].builtins; b->name; b++) {
 			if (!handler.equalsIgnoreCase(b->name) || b->version > _vm->getVersion() || _openXLibs.contains(normalizeXLibName(xtras[i].name)))
 				continue;
+
 			openXLib(xtras[i].name, kXtraObj, Common::Path());
 			return true;
 		}
 	}
+
 	return false;
 }
 
@@ -830,6 +839,7 @@ ScriptContext::ScriptContext(const ScriptContext &sc) : Object<ScriptContext>(sc
 	_scriptType = sc._scriptType;
 	_functionNames = sc._functionNames;
 	_definedNames = sc._definedNames;
+
 	for (auto &it : sc._functionHandlers) {
 		_functionHandlers[it._key] = it._value;
 		_functionHandlers[it._key].ctx = this;
@@ -841,15 +851,18 @@ ScriptContext::ScriptContext(const ScriptContext &sc) : Object<ScriptContext>(sc
 	_constants = sc._constants;
 	_properties = sc._properties;
 	_propertyNames = sc._propertyNames;
+
 	// The values of the script itself and properties added to it stay there
 	if (_objType == kScriptObj) {
 		for (uint i = 0; i < sc._numAddedProps; i++) {
 			_properties.erase(_propertyNames.back());
 			_propertyNames.pop_back();
 		}
+
 		for (auto &it : _properties)
 			it._value = Datum();
 	}
+
 	_parentNumber = sc._parentNumber;
 	_scriptId = sc._scriptId;
 
@@ -894,8 +907,10 @@ Common::String ScriptContext::asString() {
 		const Common::String name = info ? info->name : _name;
 		if (_inheritanceLevel > 1)
 			return Common::String::format("<offspring \"%s\" %d %x>", name.c_str(), *_refCount, (uint32)(size_t)this);
+
 		return Common::String::format("(script \"%s\")", name.c_str());
 	}
+
 	return Common::String::format("script: %d \"%s\" %d %p", _id, _name.c_str(), _inheritanceLevel, (void *)this);
 }
 
@@ -930,6 +945,7 @@ Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Commo
 void ScriptContext::defineGenericHandlers() {
 	if (!_eventHandlers.contains(kEventGeneric))
 		return;
+
 	const Symbol sym = _eventHandlers[kEventGeneric];
 	for (LEvent event : { kEventExitFrame, kEventMouseUp }) {
 		if (!_eventHandlers.contains(event)) {
@@ -1154,6 +1170,7 @@ bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
 		return false;
 	if (g_lingo->_state->callstack.size() > frame)
 		g_lingo->execute(frame);
+
 	return true;
 }
 
@@ -1167,6 +1184,7 @@ bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowR
 		const Datum prop = nargs > 1 ? g_lingo->peek(nargs - 2) : Datum();
 		if (prop.type != SYMBOL || !isInList(isMovie ? " member castLib sprite channel script " : isPlayer ? " sound xtra window " : "", *prop.u.s))
 			return false;
+
 		if (name.equalsIgnoreCase("count")) {
 			Datum count(0), id;
 			Movie *movie = g_director->getCurrentMovie();
@@ -1180,13 +1198,16 @@ bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowR
 				const Datum list = g_lingo->getTheEntity(prop.u.s->equalsIgnoreCase("xtra") ? kTheXtraList : kTheWindowList, id, kTheNOField);
 				count = list.type == ARRAY ? (int)list.u.farr->arr.size() : 0;
 			}
+
 			g_lingo->dropStack(nargs);
 			if (allowRetVal)
 				g_lingo->push(count);
 			return true;
 		}
+
 		if (nargs < 3)
 			return false;
+
 		method = *prop.u.s;
 		dropped = 2;
 	} else if (isMovie) {
@@ -1211,6 +1232,7 @@ bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowR
 		LC::call(builtins[method], nargs, allowRetVal);
 	else
 		LC::call(method, nargs, allowRetVal);
+
 	return true;
 }
 
@@ -1237,11 +1259,14 @@ Datum ChannelObject::getProp(const Common::String &propName) {
 		return g_lingo->getTheSprite(sprite, kThePuppet).asInt();
 	if (propName.equalsIgnoreCase("visible"))
 		return g_lingo->getTheSprite(sprite, kTheVisible);
+
 	if (propName.equalsIgnoreCase("sprite")) {
 		sprite.type = SPRITEREF;
 		return sprite;
 	}
+
 	g_lingo->lingoError("Property not found: %s", propName.c_str());
+
 	return Datum();
 }
 
@@ -1274,6 +1299,7 @@ static Common::String getCoreEntity(const Common::String &object, const Common::
 		return "searchPaths";
 	if (propName.equalsIgnoreCase("traceScript"))
 		return "trace";
+
 	return propName;
 }
 
@@ -1308,6 +1334,7 @@ static const char *getCoreReadOnly(const Common::String &object) {
 		return " fileVersion markerList ";
 	if (object == "_player")
 		return " scriptingXtraList mediaXtraList toolXtraList transitionXtraList ";
+
 	return "";
 }
 
@@ -1320,6 +1347,7 @@ Datum CoreObject::getProp(const Common::String &propName) {
 	WindowSwitch change(_window);
 	if (_name == "_global")
 		return g_lingo->_globalvars.getValOrDefault(propName);
+
 	const int setting = findCoreSetting(_name, propName);
 	if (setting != -1) {
 		const double value = g_lingo->_coreSettings.getValOrDefault(coreSettings[setting].name, coreSettings[setting].value);
@@ -1344,10 +1372,13 @@ Datum CoreObject::getProp(const Common::String &propName) {
 			list.type = ARRAY;
 			list.u.farr = new FArray;
 		}
+
 		return list;
 	}
+
 	const Common::String entity = getCoreEntity(_name, propName);
 	Datum id;
+
 	return g_lingo->_theEntities.contains(entity) ? g_lingo->getTheEntity(g_lingo->_theEntities[entity]->entity, id, kTheNOField) : Datum();
 }
 
@@ -1357,6 +1388,7 @@ void CoreObject::setProp(const Common::String &propName, const Datum &value, boo
 		g_lingo->_globalvars[propName] = value;
 		return;
 	}
+
 	const int setting = findCoreSetting(_name, propName);
 	if (setting != -1) {
 		if (!coreSettings[setting].isFloat)
@@ -1370,6 +1402,7 @@ void CoreObject::setProp(const Common::String &propName, const Datum &value, boo
 		g_lingo->lingoError("Cannot set property: %s", propName.c_str());
 		return;
 	}
+
 	const Common::String entity = getCoreEntity(_name, propName);
 	if (g_lingo->_theEntities.contains(entity)) {
 		Datum id, val = value;
@@ -1526,6 +1559,7 @@ void LM::m_rawNew(int nargs) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	g_lingo->push(me->clone());
 }
 
@@ -1639,10 +1673,12 @@ Datum WindowOptions::getProp(const Common::String &propName) {
 		return Datum(new WindowOptions(_window, titlebarOptions, true));
 	if (propName.equalsIgnoreCase("appearanceOptions"))
 		return Datum(new WindowOptions(_window, appearanceOptions, true));
+
 	for (const auto &it : windowFlags) {
 		if (propName.equalsIgnoreCase(it.name))
 			return (cast->_windowFlags & it.flag) ? 1 : 0;
 	}
+
 	return Datum();
 }
 
@@ -1666,11 +1702,13 @@ void WindowOptions::setTemplateOption(const Common::String &name, const Datum &v
 			g_lingo->lingoError("String expected");
 			return;
 		}
+
 		// Since Director 11 the title goes to the tooltip
 		if (name.equalsIgnoreCase("title") && g_director->getVersion() < 1100)
 			movie->_windowTitle = value.asString();
 		else
 			movie->_windowTrayTooltip = value.asString();
+
 		movie->_isWindowTitleChanged = true;
 	} else if (name.equalsIgnoreCase("type") || name.equalsIgnoreCase("border")) {
 		const Common::String symbol = value.type == SYMBOL || value.type == STRING ? value.asString() : "";
@@ -1679,6 +1717,7 @@ void WindowOptions::setTemplateOption(const Common::String &name, const Datum &v
 			g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
 			return;
 		}
+
 		if (isType)
 			cast->_windowTemplateType = symbol.equalsIgnoreCase("tool") ? kWindowTemplateTool : symbol.equalsIgnoreCase("dialog") ? kWindowTemplateDialog : kWindowTemplateDocument;
 		else
@@ -1686,18 +1725,22 @@ void WindowOptions::setTemplateOption(const Common::String &name, const Datum &v
 	} else if (name.equalsIgnoreCase("icon") || name.equalsIgnoreCase("mask") || name.equalsIgnoreCase("dragRegionMask")) {
 		if (value.type != CASTREF)
 			return;
+
 		(name.equalsIgnoreCase("icon") ? cast->_windowIconId : name.equalsIgnoreCase("mask") ? cast->_windowMaskId : cast->_windowDragRegionMaskId) = *value.u.cast;
 	} else {
 		for (const auto &it : windowFlags) {
 			if (!name.equalsIgnoreCase(it.name))
 				continue;
+
 			if (value.type != INT && value.type != FLOAT) {
 				g_lingo->lingoError("Integer expected");
 				return;
 			}
+
 			cast->_windowFlags = value.asInt() ? cast->_windowFlags | it.flag : cast->_windowFlags & ~it.flag;
 		}
 	}
+
 	cast->_hasChangedSettings = true;
 }
 
@@ -1712,13 +1755,16 @@ void WindowOptions::merge(AbstractObject *target, const Datum &list) {
 
 	if (list.type != PARRAY)
 		return;
+
 	for (const auto &it : list.u.parr->arr) {
 		if (it.p.type != SYMBOL && it.p.type != STRING)
 			continue;
+
 		const Common::String name = it.p.asString();
 		if (name.equalsIgnoreCase("titlebarOptions") || name.equalsIgnoreCase("appearanceOptions")) {
 			if (it.v.type != PARRAY)
 				continue;
+
 			const Datum options = target->getProp(name);
 			for (const auto &option : it.v.u.parr->arr) {
 				if ((option.p.type == SYMBOL || option.p.type == STRING) && options.u.obj->hasProp(option.p.asString()))
@@ -1766,6 +1812,7 @@ static void m_optionsFindPos(int nargs) {
 			return;
 		}
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -1831,11 +1878,13 @@ void WindowOptions::initMethods() {
 void Window::initOptions() {
 	if (g_director->getVersion() < 1000 || !_options.empty())
 		return;
+
 	const Datum noMember(CastMemberID(0, 0));
 	for (auto &it : { "icon", "mask", "dragRegionMask" })
 		_options[it] = noMember;
 	for (const auto &it : windowFlags)
 		_options[it.name] = _isStage && (kWindowFlagsDefault & it.flag) ? 1 : 0;
+
 	_options["border"] = makeSymbol("none");
 	_options["type"] = makeSymbol("document");
 	if (_isStage)
@@ -1855,6 +1904,7 @@ void Window::takeOptions(Movie *movie) {
 		if (!isKept(it.name))
 			_options[it.name] = (cast->_windowFlags & it.flag) != 0;
 	}
+
 	if (!isKept("icon"))
 		_options["icon"] = cast->_windowIconId;
 	if (!isKept("mask"))
@@ -1863,11 +1913,13 @@ void Window::takeOptions(Movie *movie) {
 		_options["dragRegionMask"] = cast->_windowDragRegionMaskId;
 	if (!isKept("border"))
 		_options["border"] = makeSymbol(getWindowTemplateBorder(cast));
+
 	if (!isKept("type")) {
 		_options["type"] = makeSymbol(getWindowTemplateType(cast));
 		if (!_isStage)
 			setModal(cast->_windowTemplateType == kWindowTemplateDialog && cast->_version >= kFileVer1000);
 	}
+
 	if (!_isStage && !isKept("title") && cast->_version > kFileVer1000 + 1 && (!getOption("dockingEnabled") || !movie->_windowTitle.empty()))
 		setTitle(movie->_windowTitle);
 	_hasMovieOptions = true;
@@ -1882,11 +1934,14 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 			g_lingo->lingoError("Integer expected");
 			return;
 		}
+
 		_changedOptions[name] = true;
 		if (getOption(name.c_str()) == (value.asInt() != 0))
 			return;
+
 		option = value.asInt() != 0;
 		break;
+
 	case SYMBOL: {
 		const bool isType = name.equalsIgnoreCase("type");
 		const Common::String symbol = value.type == SYMBOL || value.type == STRING ? value.asString() : "";
@@ -1895,6 +1950,7 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 			g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
 			return;
 		}
+
 		_changedOptions[name] = true;
 		if (symbol.equalsIgnoreCase(option.asString()))
 			return;
@@ -1903,6 +1959,7 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 		option = makeSymbol(symbol.c_str());
 		break;
 	}
+
 	default: {
 		// shortcut: masks and icons are only kept, not used
 		const CastMember *member = value.type == CASTREF ? _currentMovie ? _currentMovie->getCastMember(*value.u.cast) : nullptr : nullptr;
@@ -1910,9 +1967,11 @@ void Window::setOption(const Common::String &name, const Datum &value) {
 			_changedOptions[name] = true;
 			option = value;
 		}
+
 		return;
 	}
 	}
+
 	reopenWithNewBorder();
 }
 
@@ -1923,6 +1982,7 @@ bool Window::hasProp(const Common::String &propName) {
 		return true;
 	if (g_director->getVersion() >= 1000 && propName.equalsIgnoreCase("movie"))
 		return true;
+
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	return g_lingo->_theEntityFields.contains(fieldName) && hasField(g_lingo->_theEntityFields[fieldName]->field);
 }
@@ -1936,12 +1996,15 @@ Datum Window::getProp(const Common::String &propName) {
 		if (isOption(otherOptions, propName))
 			return _options[propName];
 	}
+
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) {
 		ensureMovieIsLoaded();
 		return Datum(new ImageObject(this));
 	}
+
 	if (g_director->getVersion() >= 1000 && propName.equalsIgnoreCase("movie"))
 		return Datum(new CoreObject("_movie", this));
+
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		return getField(g_lingo->_theEntityFields[fieldName]->field);
@@ -1956,21 +2019,25 @@ void Window::setProp(const Common::String &propName, const Datum &value, bool fo
 		const bool isTitlebar = propName.equalsIgnoreCase("titlebarOptions");
 		if (isTitlebar || propName.equalsIgnoreCase("appearanceOptions")) {
 			const char *const *names = isTitlebar ? titlebarOptions : appearanceOptions;
+
 			WindowOptions *options = value.type == OBJECT ? dynamic_cast<WindowOptions *>(value.u.obj) : nullptr;
 			if (!options || options->_names != names) {
 				g_lingo->lingoError("Wrong type: %s", value.asString(true).c_str());
 				return;
 			}
+
 			// shortcut: the values are copied, in the original both windows share them
 			for (; *names; names++)
 				setOption(*names, options->getProp(*names));
 			return;
 		}
+
 		if (isOption(otherOptions, propName)) {
 			setOption(propName, value);
 			return;
 		}
 	}
+
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		setField(g_lingo->_theEntityFields[fieldName]->field, value);
@@ -2010,13 +2077,16 @@ Datum Window::getField(int field) {
 	case kTheName:
 		if (g_director->getStage() == this)
 			return g_director->getVersion() >= 1000 ? Datum(Common::String("stage")) : Datum(0);
+
 		return getName();
+
 	case kTheBgColor:
 		ensureMovieIsLoaded();
 		if (!_currentMovie)
 			return Datum(new ColorObject((byte)0));
 		if (_isStageColorRGB)
 			return Datum(new ColorObject(_stageColorRGB[0], _stageColorRGB[1], _stageColorRGB[2]));
+
 		return Datum(new ColorObject((byte)g_director->getColorIndex(_stageColor)));
 
 	case kTheColor:
@@ -2024,6 +2094,7 @@ Datum Window::getField(int field) {
 
 	case kTheTitle:
 		return _title;
+
 	case kTheTitleVisible:
 		return _window->isTitleVisible();
 	case kTheVisible:
@@ -2043,12 +2114,15 @@ Datum Window::getField(int field) {
 
 		if (_isHiddenMinimized)
 			return Common::Rect(-32000, -32000, -32000, -32000);
+
 		return getStageRect();
+
 	case kTheSizeState: {
 		Datum d(isMinimized() ? "minimized" : _window->isZoomed() ? "maximized" : "normal");
 		d.type = SYMBOL;
 		return d;
 	}
+
 	case kTheModal:
 		return getModal();
 	case kTheFileName:
@@ -2056,19 +2130,23 @@ Datum Window::getField(int field) {
 	case kTheDrawRect:
 		ensureMovieIsLoaded();
 		return Datum(getDrawRect());
+
 	case kThePicture: {
 		// What is shown at the moment, sprites are not updated for it
 		ensureMovieIsLoaded();
+
 		Datum d;
 		d.type = PICTUREREF;
 		d.u.picture = new PictureReference;
 		d.u.picture->_picture = new Picture(*getSurface());
 		return d;
 	}
+
 	case kTheSourceRect:
 		// The place of the stage as it is saved in the file
 		ensureMovieIsLoaded();
 		return _currentMovie ? Datum(_currentMovie->_movieRect) : getStageRect();
+
 	default:
 		warning("Window::getField: unhandled field '%s'", g_lingo->field2str(field));
 		return Datum();
@@ -2081,12 +2159,14 @@ void Window::setField(int field, const Datum &value) {
 		// Only for finding the window, the title stays
 		_name = value.asString();
 		break;
+
 	case kTheBgColor: {
 		// Other values are ignored
 		ensureMovieIsLoaded();
 		const ColorObject *color = LingoValues::toColor(value);
 		if (!color || !_currentMovie)
 			break;
+
 		setBgColor(*color);
 		_currentMovie->getScore()->updateSprites(kRenderForceUpdate);
 		render();
@@ -2118,17 +2198,20 @@ void Window::setField(int field, const Datum &value) {
 	case kTheDrawRect:
 		if (value.type == RECT) {
 			ensureMovieIsLoaded();
+
 			const Common::Array<Datum> &rect = value.u.farr->arr;
 			Common::Rect area;	// Not by the constructor, as the edges can be in any order
 			area.left = CLIP(rect[0].asInt(), -0x7fff, 0x7fff);
 			area.top = CLIP(rect[1].asInt(), -0x7fff, 0x7fff);
 			area.right = CLIP(rect[2].asInt(), -0x7fff, 0x7fff);
 			area.bottom = CLIP(rect[3].asInt(), -0x7fff, 0x7fff);
+
 			setDrawRect(area);
 		} else {
 			g_lingo->lingoError("Rect expected");
 		}
 		break;
+
 	case kTheRect:
 		setStageRect(value);
 		break;
@@ -2208,6 +2291,7 @@ void LM::m_mergeProps(int nargs) {
 		g_lingo->dropStack(nargs);
 		g_lingo->lingoError("One parameter expected");
 	}
+
 	g_lingo->pushVoid();
 }
 

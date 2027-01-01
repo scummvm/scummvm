@@ -140,6 +140,7 @@ static int callHandler(const Datum &handler, const char *method, const Common::A
 		g_lingo->push(it);
 	LC::call(sym, args.size() + 1, true);
 	g_lingo->execute(frame);
+
 	return g_lingo->pop().asInt();
 }
 
@@ -169,6 +170,7 @@ bool XObjectWindow::draw(bool forceRedraw) {
 		return true;
 
 	_composeSurface->clear(_wm->_colorWhite);
+
 	// The controls are in front of the other panels
 	for (int controls = 0; controls < 2; controls++) {
 		for (auto &it : _object->_panels) {
@@ -177,6 +179,7 @@ bool XObjectWindow::draw(bool forceRedraw) {
 				panel->draw(_composeSurface, _pressed.type == OBJECT && _pressed.u.obj == panel);
 		}
 	}
+
 	return true;
 }
 
@@ -205,7 +208,9 @@ bool XObjectWindow::processEvent(Common::Event &event) {
 		const Datum panel = inContent ? _object->findPanel(pos) : Datum();
 		if (panel.type != OBJECT || handler.type != OBJECT)
 			return true;
+
 		PanelXObject *part = static_cast<PanelXObject *>(panel.u.obj);
+
 		// Buttons stay highlighted until the mouse button is released, wherever the pointer is
 		if (!callHandler(handler, "mMouseDown", { part->_panelName, Datum(pos.x), Datum(pos.y) }) &&
 				part->isControl() && part->_owner && !object.u.obj->isDisposed()) {
@@ -217,6 +222,7 @@ bool XObjectWindow::processEvent(Common::Event &event) {
 			_pressed = Datum();
 			_contentIsDirty = true;
 		}
+
 		const bool close = _closing && inCloseBox;
 		_closing = false;
 		const Datum panel = inContent ? _object->findPanel(pos) : Datum();
@@ -225,6 +231,7 @@ bool XObjectWindow::processEvent(Common::Event &event) {
 		else if (panel.type == OBJECT)
 			callHandler(handler, "mMouseUp", { static_cast<PanelXObject *>(panel.u.obj)->_panelName, Datum(pos.x), Datum(pos.y) });
 	}
+
 	return true;
 }
 
@@ -241,6 +248,7 @@ void WindowXObject::create(const Common::String &kind, const Common::String &tit
 	} kinds[] = {
 		{ "document", 0 }, { "noGrowDoc", 4 }, { "dialog", 1 }, { "roundDialog", 16 }, { "plainDialog", 2 }, { "altDialog", 3 }
 	};
+
 	int borderType = 0;
 	for (auto &it : kinds) {
 		if (kind.equalsIgnoreCase(it.name))
@@ -259,6 +267,7 @@ void WindowXObject::create(const Common::String &kind, const Common::String &tit
 void WindowXObject::setVisible(bool visible) {
 	if (!_window)
 		return;
+
 	_window->setVisible(visible);
 	if (visible) {
 		g_director->_wm->setActiveWindow(_window->getId());
@@ -272,6 +281,7 @@ void WindowXObject::setVisible(bool visible) {
 		if (window && window->isVisible())
 			next = window->getId();
 	}
+
 	g_director->_wm->setActiveWindow(next, false);
 }
 
@@ -293,10 +303,12 @@ void WindowXObject::release() {
 void WindowXObject::dispose() {
 	if (_disposed)
 		return;
+
 	Object<WindowXObject>::dispose();
 	XObjectWindow *window = _window;
 	if (!window)
 		return;
+
 	setVisible(false);
 	release();
 	g_director->_wm->removeWindow(window);
@@ -313,9 +325,11 @@ void WindowXObject::dispose() {
 void WindowXObject::addPanel(const Datum &name, const Datum &panel) {
 	if (panel.type != OBJECT || panel.u.obj->getName() != PanelXObj::xlibName)
 		return;
+
 	PanelXObject *object = static_cast<PanelXObject *>(panel.u.obj);
 	object->_panelName = name;
 	object->_owner = this;
+
 	for (auto &it : _panels) {
 		PanelXObject *old = static_cast<PanelXObject *>(it.u.obj);
 		if (old->_panelName.asString().equalsIgnoreCase(name.asString())) {
@@ -326,6 +340,7 @@ void WindowXObject::addPanel(const Datum &name, const Datum &panel) {
 			return;
 		}
 	}
+
 	_panels.push_back(panel);
 	redraw();
 }
@@ -395,6 +410,7 @@ void WindowXObj::m_move(int nargs) {
 	XObjectWindow *window = getMe()->_window;
 	if (!window)
 		return;
+
 	Common::Rect dims = window->getInnerDimensions();
 	dims.moveTo(x, y);
 	window->setInnerDimensions(dims);
@@ -406,6 +422,7 @@ void WindowXObj::m_size(int nargs) {
 	XObjectWindow *window = getMe()->_window;
 	if (!window)
 		return;
+
 	const Common::Rect &dims = window->getInnerDimensions();
 	window->setInnerDimensions(Common::Rect(dims.left, dims.top, dims.left + MAX(w, 1), dims.top + MAX(h, 1)));
 	window->setTitle(Common::String(window->getTitle()));

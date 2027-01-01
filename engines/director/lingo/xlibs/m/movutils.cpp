@@ -396,9 +396,11 @@ void MovUtilsXObj::m_stageToCast(int nargs) {
 				// Its width is rounded up to a multiple of 4.
 				Graphics::ManagedSurface captured((rect.width() + 3) & ~3, rect.height(), stage->format);
 				captured.clear(g_director->_wm->_colorWhite);
+
 				rect.setWidth(captured.w);
 				rect.clip(Common::Rect(stage->w, stage->h));
 				captured.copyRectToSurface(*stage, 0, 0, rect);
+
 				PictureReference *ref = new PictureReference;
 				ref->_picture = new Picture(captured);
 				result.type = PICTUREREF;

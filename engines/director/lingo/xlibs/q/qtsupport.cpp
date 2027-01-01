@@ -190,6 +190,7 @@ static void changeAccessKey(const char *handler) {
 		g_lingo->lingoError("String expected");
 		return;
 	}
+
 	warning("STUB: QTSupport::%s(): encrypted media cannot be played, category '%s'", handler, category.u.s->c_str());
 	g_lingo->push(Datum());
 }
@@ -214,8 +215,10 @@ void QTSupport::m_useQuickTimeStreaming(int nargs) {
 			g_lingo->lingoError("Integer expected");
 		else
 			g_lingo->push(-2147483647);
+
 		return;
 	}
+
 	usesStreaming = use.u.i;
 	if (usesStreaming)
 		warning("STUB: QTSupport::m_useQuickTimeStreaming(): there is no streaming from a network");

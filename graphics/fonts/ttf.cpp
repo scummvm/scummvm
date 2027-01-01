@@ -575,6 +575,7 @@ bool TTFFont::readVDMXTable(int height, int &pointSize, int &ascent, int &descen
 		if (height ? yMax + -yMin > height : recordSize > pointSize) {
 			return false;
 		}
+
 		if (height ? yMax + -yMin == height : recordSize == pointSize) {
 			pointSize = recordSize;
 			ascent = yMax;
@@ -891,8 +892,10 @@ bool TTFFont::getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) 
 			contour.push_back({ pos.x / 64.0f, pos.y / 64.0f,
 				type == FT_CURVE_TAG_ON ? GlyphPoint::kOnCurve : type == FT_CURVE_TAG_CUBIC ? GlyphPoint::kCubic : GlyphPoint::kConic });
 		}
+
 		outline.push_back(contour);
 	}
+
 	return true;
 }
 
@@ -907,6 +910,7 @@ FT_UInt TTFFont::getSlot(uint32 chr) const {
 		if (encoded.size() == 1)
 			chr = (byte)encoded[0];
 	}
+
 	return chr < 0x100 ? FT_Get_Char_Index(_face, 0xF000 + chr) : 0;
 }
 

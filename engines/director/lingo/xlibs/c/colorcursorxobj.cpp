@@ -108,9 +108,11 @@ void ColorCursorXObj::m_getSetCursor(int nargs) {
 	for (auto &it : g_lingo->_windowList.u.farr->arr)
 		if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj)
 			windows.push_back(static_cast<Window *>(it.u.obj));
+
 	for (Window *window : windows) {
 		if (!window->getCurrentMovie())
 			continue;
+
 		Score *score = window->getCurrentMovie()->getScore();
 		if (score->_defaultCursor.readFromArchive(&archive, id, MKTAG('c', 'r', 's', 'r')))
 			score->_defaultCursor._cursorResId = Common::String::format("crsr %d", id);	// Not the same as "cursor id"

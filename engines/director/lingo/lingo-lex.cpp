@@ -2027,6 +2027,7 @@ static int yy_get_next_buffer (void)
 		yy_size_t new_size = (yy_n_chars) + number_to_move + ((yy_n_chars) >> 1);
 		YY_CURRENT_BUFFER_LVALUE->yy_ch_buf = (char *) yyrealloc(
 			(void *) YY_CURRENT_BUFFER_LVALUE->yy_ch_buf, new_size  );
+
 		if ( ! YY_CURRENT_BUFFER_LVALUE->yy_ch_buf )
 			YY_FATAL_ERROR( "out of dynamic memory in yy_get_next_buffer()" );
 		/* "- 2" to take care of EOB's */
@@ -2766,9 +2767,11 @@ static bool isParenFollowed(const char *ptr, bool isSprite) {
 			skipWhitespace(&ptr);
 			if (isSprite)
 				return scumm_strnicmp(ptr, "intersects", 10) && scumm_strnicmp(ptr, "within", 6);
+
 			return *ptr == '.' || *ptr == '[';
 		}
 	}
+
 	return false;
 }
 
@@ -2777,6 +2780,7 @@ static bool isCaseLabel(const char *ptr) {
 	skipWhitespace(&ptr);
 	if (!scumm_strnicmp(ptr, "otherwise", 9))
 		return false;
+
 	int depth = 0;
 	bool inString = false;
 	for (; *ptr && *ptr != '\n' && *ptr != '\r'; ptr++) {
@@ -2791,6 +2795,7 @@ static bool isCaseLabel(const char *ptr) {
 		else if (*ptr == ':' && !depth)
 			return true;
 	}
+
 	return false;
 }
 
@@ -2852,6 +2857,7 @@ int yylex() {
 			return setLastToken(tENDCASE);
 		}
 	}
+
 	if (!hasDotSyntax())
 		return setLastToken(token);
 

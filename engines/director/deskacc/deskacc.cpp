@@ -44,15 +44,18 @@ static const struct DeskAccessory {
 
 void openDeskAccessory(const Common::String &name) {
 	debugC(3, kDebugLingoExec, "openDeskAccessory(): '%s'", name.c_str());
+
 	for (const DeskAccessory *da = deskAccessories; da->name; da++) {
 		if (name.equalsIgnoreCase(da->name)) {
 			if (da->isIdle)
 				g_director->_deskAccessory = da->open;
 			else if (da->open)
 				da->open();
+
 			return;
 		}
 	}
+
 	warning("openDeskAccessory(): Unhandled desk accessory '%s'", name.c_str());
 }
 
@@ -72,9 +75,11 @@ bool waitTicks(int ticks) {
 	for (int i = 0; i < ticks; i++) {
 		if (g_director->processSysEvents(true) || g_director->shouldQuit())
 			return true;
+
 		g_director->delayMillis(1000 / 60);
 		g_system->updateScreen();		// The mouse pointer moves
 	}
+
 	return false;
 }
 

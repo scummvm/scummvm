@@ -120,6 +120,7 @@ void FreeRegEditXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(xlibBuiltins);
 }
@@ -202,6 +203,7 @@ void FreeRegEditXtra::m_freeReadINISection(int nargs) {
 		for (auto &it : ini.getKeys(section))
 			addLine(list, it.key + "=" + it.value);
 	}
+
 	g_lingo->push(list);
 }
 
@@ -213,10 +215,12 @@ void FreeRegEditXtra::m_freeDeleteINISection(int nargs) {
 	const bool exists = FileIOXtra::readFile(path, data);
 	Common::INIFile ini;
 	BudAPIXtra::loadIni(ini, path);
+
 	if (ini.hasSection(section)) {
 		ini.removeSection(section);
 		BudAPIXtra::saveIni(ini, path);
 	}
+
 	g_lingo->push(exists ? 1 : 0);
 }
 

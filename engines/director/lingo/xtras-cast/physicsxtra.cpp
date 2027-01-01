@@ -143,6 +143,7 @@ static bool hasPair(const DynamicsWorld::PairList &list, const PhysicsBody &a, c
 
 void DynamicsBody::setValue(int value, float number) {
 	values[value] = number;
+
 	switch (value) {
 	case kValueFriction:
 		friction = number;
@@ -174,6 +175,7 @@ void DynamicsBody::applyPending() {
 		impulse = angularImpulse = Vec();
 		return;
 	}
+
 	const bool isSleeping = !isActive && !isPushed;
 	if (isMoved && !isPinned)
 		activate();
@@ -182,6 +184,7 @@ void DynamicsBody::applyPending() {
 		return;
 	if (impulse == Vec() && angularImpulse == Vec() && waitingForce == Vec() && waitingTorque == Vec())
 		return;
+
 	if (!isPinned && !isFixed) {
 		activate();
 		force = waitingForce;
@@ -189,6 +192,7 @@ void DynamicsBody::applyPending() {
 		applyImpulse(impulse);
 		applyAngularImpulse(angularImpulse);
 	}
+
 	impulse = angularImpulse = waitingForce = waitingTorque = Vec();
 }
 
@@ -205,6 +209,7 @@ void DynamicsWorld::removeBody(const DynamicsBodyPtr &body) {
 	for (int i = _bodies.size() - 1; i >= 0; i--)
 		if (_bodies[i].get() == body.get())
 			_bodies.remove_at(i);
+
 	setPairs(disabledPairs, body.get(), nullptr, false);
 	setPairs(reportedPairs, body.get(), nullptr, false);
 	_contacts.clear();	// They may be of this body
@@ -223,8 +228,10 @@ void DynamicsWorld::setPairs(PairList &list, const DynamicsBody *a, const Dynami
 		if ((!a || it.bodies[0] == a || it.bodies[1] == a) && (!b || it.bodies[0] == b || it.bodies[1] == b))
 			list.remove_at(i);
 	}
+
 	if (!isAdded)
 		return;
+
 	for (uint i = 0; i < _bodies.size(); i++) {
 		for (uint j = i + 1; j < _bodies.size(); j++) {
 			const PhysicsBody *first = _bodies[i].get(), *second = _bodies[j].get();
@@ -245,6 +252,7 @@ bool DynamicsWorld::isResting(PhysicsBody &body, float step) {
 		isSlow = body.linearVelocity.length() < it.sleepVelocity && body.angularVelocity.length() < kSleepAngularVelocity;
 	else
 		isSlow = (Vec::dotProduct(body.linearVelocity, body.linearVelocity) * body.mass + Vec::dotProduct(body.angularVelocity, body.getAngularMomentum())) * 0.5f <= it.sleepEnergy;
+
 	body.restTime = isSlow ? body.restTime + step : 0;
 	return body.restTime > kSleepTime + step * 0.5f;
 }
@@ -336,14 +344,17 @@ static Datum makeShapeProps(const PhysicsShape &shape) {
 		addProp(list, "height", Datum(shape.size.y()));
 		addProp(list, "center", makeVector(shape.center));
 		break;
+
 	case PhysicsShape::kSphere:
 		addProp(list, "radius", Datum(shape.radius));
 		addProp(list, "center", makeVector(shape.center));
 		break;
+
 	default: {
 		Datum vertices = makeList(), faces = makeList();
 		for (auto &it : shape.vertices)
 			vertices.u.farr->arr.push_back(makeVector(it));
+
 		for (auto &it : shape.faces) {
 			for (uint i = 1; i + 1 < it.vertices.size(); i++) {
 				Datum corners = makeList(), face = makePropList();
@@ -354,6 +365,7 @@ static Datum makeShapeProps(const PhysicsShape &shape) {
 				faces.u.farr->arr.push_back(face);
 			}
 		}
+
 		addProp(list, "numVertices", Datum((int)vertices.u.farr->arr.size()));
 		addProp(list, "numFaces", Datum((int)faces.u.farr->arr.size()));
 		addProp(list, "vertexList", vertices);
@@ -361,6 +373,7 @@ static Datum makeShapeProps(const PhysicsShape &shape) {
 		break;
 	}
 	}
+
 	return list;
 }
 
@@ -421,9 +434,11 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 	case kBodyOrientation:
 		if (prop == kBodyPosition ? !getVector(value, body.position) : !getRotation(value, body.rotation))
 			break;
+
 		body.isMoved = true;
 		body.updateModel(*_world->models);
 		break;
+
 	case kBodyMass:
 		if (isNumber(value)) {
 			// What is waiting acts on the mass of before
@@ -435,35 +450,43 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 			body.mass = value.asFloat();
 		}
 		break;
+
 	case kBodyLinearVelocity:
 	case kBodyLinearMomentum:
 		if (!getVector(value, vector) || body.isFixed || body.isPinned || (prop == kBodyLinearMomentum && body.mass == 0))
 			break;
+
 		body.linearVelocity = prop == kBodyLinearVelocity ? vector : vector * (1 / body.mass);
 		body.impulse = Vec();	// Not the forces
 		if (body.linearVelocity.length() > body.sleepVelocity)
 			body.activate();
 		break;
+
 	case kBodyAngularVelocity:
 	case kBodyAngularMomentum:
 		if (!getVector(value, vector) || body.isFixed || body.isPinned)
 			break;
+
 		if (prop == kBodyAngularVelocity)
 			body.angularVelocity = vector;
 		else
 			body.setAngularMomentum(vector);
+
 		body.angularImpulse = Vec();
 		if (body.angularVelocity.length() > kSleepAngularVelocity)
 			body.activate();
 		break;
+
 	case kBodyCenterOfMass:
 		getVector(value, body.centerOfMass);
 		body.isMoved = true;
 		break;
+
 	case kBodyIsPinned:
 	case kBodyIsSleeping: {
 		if (body.isFixed)
 			break;
+
 		const bool isStopped = value.asInt() != 0;
 		if (prop == kBodyIsPinned) {
 			body.isPinned = isStopped;
@@ -472,6 +495,7 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 			if (isStopped || body.isPinned)
 				break;
 		}
+
 		if (isStopped) {
 			body.stop();
 			body.isActive = false;
@@ -480,15 +504,19 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 		}
 		break;
 	}
+
 	case kBodyUserData:
 		body.userData = value;
 		break;
+
 	case kBodyCollisionGroup:
 		body.collisionGroup = value;
 		break;
+
 	case kBodyAxisAffinity:
 		body.axisAffinity = value;
 		break;
+
 	case -1: {
 		const int index = findName(valueNames, propName);
 		float number;
@@ -498,6 +526,7 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 		}
 		break;
 	}
+
 	default:
 		g_lingo->lingoError("Cannot set this property");
 		break;
@@ -513,6 +542,7 @@ static void m_push(int nargs) {
 	Vec vector, point;
 	if (checkVector(args.empty() ? Datum() : args[0], vector) && !body.isFixed) {
 		body.isPushed = true;
+
 		if (isAngular)
 			(isImpulse ? body.angularImpulse : body.waitingTorque) += vector;
 		else
@@ -520,6 +550,7 @@ static void m_push(int nargs) {
 		if (!isAngular && args.size() > 1 && checkVector(args[1], point))
 			(isImpulse ? body.angularImpulse : body.waitingTorque) += Vec::crossProduct(body.toWorld(point) - body.getMassPoint(), vector);
 	}
+
 	g_lingo->pushVoid();
 }
 
@@ -530,18 +561,22 @@ static void m_attemptMoveTo(int nargs) {
 	DynamicsBody &body = *me->_body;
 	Vec position;
 	bool isMoved = false;
+
 	if (args.empty() || (args.size() > 1 && !isNumber(args[1]))) {
 		g_lingo->push(Datum(0));
 		return;
 	}
+
 	if (checkVector(args[0], position) && !body.isRemoved) {
 		isMoved = !me->_world->isBlocked(body, position, body.rotation);
+
 		if (isMoved) {
 			body.position = position;
 			body.updateModel(*me->_world->models);
 			body.isMoved = true;
 		}
 	}
+
 	g_lingo->push(Datum(isMoved));
 }
 
@@ -568,6 +603,7 @@ Datum DynamicsReportObject::getProp(const Common::String &propName) {
 	const int prop = findName(reportProps, propName);
 	if (prop < 2)
 		return makeBody(_world, _report.bodies[prop]);
+
 	Datum list = makeList();
 	if (prop == 3) {
 		list.u.farr->arr.push_back(makeVector(_report.normal));
@@ -577,6 +613,7 @@ Datum DynamicsReportObject::getProp(const Common::String &propName) {
 			points.u.farr->arr.push_back(makeVector(it));
 		list.u.farr->arr.push_back(points);
 	}
+
 	return list;
 }
 
@@ -588,12 +625,14 @@ static Datum makePairs(const DynamicsWorldPtr &world, const DynamicsWorld::PairL
 		for (uint j = i + 1; j < bodies.size(); j++) {
 			if (hasPair(list, *bodies[i], *bodies[j]) != isInList)
 				continue;
+
 			Datum pair = makeList();
 			pair.u.farr->arr.push_back(makeBody(world, bodies[i]));
 			pair.u.farr->arr.push_back(makeBody(world, bodies[j]));
 			result.u.farr->arr.push_back(pair);
 		}
 	}
+
 	return result;
 }
 
@@ -625,20 +664,27 @@ Datum PhysicsXtraCastMember::getProp(const Common::String &propName) {
 	switch (findName(worldProps, propName)) {
 	case kWorldIsInitialized:
 		return Datum(_world ? 1 : 0);
+
 	case kWorldGravity:
 		return makeVector(_world ? _world->_gravity : Vec());
+
 	case kWorldScalingFactor:
 		return makeVector(_world ? _world->scalingFactor : Vec());
+
 	case kWorldTimeStep:
 		return Datum(_timeStep);
+
 	case kWorldTimeStepMode:
 		return makeSymbol(_isAutomatic ? "automatic" : "equal");
+
 	case kWorldSubSteps:
 		return Datum(_subSteps);
+
 	default: {
 		const int index = findName(valueNames, propName);
 		if (index < 0)
 			return XtraCastMember::getProp(propName);
+
 		const float value = _world ? _world->values[index] : (index == kValueContactTolerance ? 0.01f : 0);
 		return index == kValueSleepMode ? makeSleepMode(value) : Datum(value);
 	}
@@ -658,18 +704,22 @@ void PhysicsXtraCastMember::setProp(const Common::String &propName, const Datum 
 		if (_world)
 			getVector(value, _world->_gravity);
 		break;
+
 	case kWorldTimeStep:
 		if (isNumber(value))
 			_timeStep = value.asFloat();
 		break;
+
 	case kWorldTimeStepMode:
 		if (getTimeStepMode(value, isAutomatic))
 			_isAutomatic = isAutomatic;
 		break;
+
 	case kWorldSubSteps:
 		if (isNumber(value))
 			_subSteps = value.asInt();
 		break;
+
 	case -1: {
 		const int index = findName(valueNames, propName);
 		float number;
@@ -683,6 +733,7 @@ void PhysicsXtraCastMember::setProp(const Common::String &propName, const Datum 
 		}
 		break;
 	}
+
 	default:
 		g_lingo->lingoError("Cannot set this property");
 		break;
@@ -697,6 +748,7 @@ void PhysicsXtraCastMember::init(const Common::SharedPtr<W3DWorld> &models, cons
 	_isAutomatic = isAutomatic;
 	_timeStep = timeStep;
 	_subSteps = subSteps;
+
 	_lastTime = g_system->getMillis();
 	if (!(scalingFactor == Vec(1, 1, 1)))
 		warning("STUB: PhysicsXtraCastMember::init(): The scalingFactor has no effect");
@@ -724,12 +776,14 @@ static void m_init(int nargs) {
 		reportError("Wrong number of parameters");
 		return;
 	}
+
 	Shockwave3DXtraCastMember *models = getWorldMember(args[0]);
 	Vec scale;
 	if (!models || !checkVector(args[1], scale)) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	bool isAutomatic;
 	const bool isValid = getTimeStepMode(args[2], isAutomatic);
 	if (isValid)
@@ -753,22 +807,27 @@ Common::Array<DynamicsReport> DynamicsWorld::simulate(float duration, int count)
 		PhysicsSpace::step(duration / count);
 		if (callback.empty())
 			continue;
+
 		for (uint i = 0; i < _contacts.size();) {
 			PhysicsBody *const *bodies = _contacts[i].bodies;
 			DynamicsReport report;
 			report.normal = _contacts[i].normal;
+
 			const uint first = i;
 			for (; i < _contacts.size() && _contacts[i].bodies[0] == bodies[0] && _contacts[i].bodies[1] == bodies[1]; i++)
 				report.points.push_back(_contacts[i].point);
 			if (!hasPair(reportedPairs, *_contacts[first].bodies[0], *_contacts[first].bodies[1]))
 				continue;
+
 			for (auto &it : _bodies)
 				for (int j = 0; j < 2; j++)
 					if (it.get() == _contacts[first].bodies[j])
 						report.bodies[j] = it.staticCast<DynamicsBody>();
+
 			reports.push_back(report);
 		}
 	}
+
 	time += duration;
 
 	for (auto &it : _bodies) {
@@ -792,6 +851,7 @@ static void m_simulate(int nargs) {
 	member->_lastTime = now;
 	if (world->isPaused || duration <= 0 || member->_subSteps <= 0)
 		return;
+
 	const Common::Array<DynamicsReport> reports = world->simulate(duration, member->_subSteps);
 	if (reports.empty())
 		return;
@@ -829,6 +889,7 @@ static void m_createRigidBody(int nargs) {
 		reportError("Error");
 		return;
 	}
+
 	while (args.size() < 4)
 		args.push_back(Datum());
 	const int shape = args[2].type == SYMBOL ? findName(shapes, args[2].asString()) : -1;
@@ -837,6 +898,7 @@ static void m_createRigidBody(int nargs) {
 		reportError("Symbol expected");
 		return;
 	}
+
 	const PhysicsShape::Type type = (PhysicsShape::Type)shape;
 	if (args.size() > 4 && (type == PhysicsShape::kBox || type == PhysicsShape::kSphere)) {
 		reportError("Four parameters expected");
@@ -851,6 +913,7 @@ static void m_createRigidBody(int nargs) {
 		reportError("Error");
 		return;
 	}
+
 	body->name = name;
 	body->isFixed = isStatic;
 	body->values[kValueSleepMode] = world->values[kValueSleepMode];
@@ -875,6 +938,7 @@ static void m_deleteRigidBody(int nargs) {
 		reportError("Wrong type");
 		return;
 	}
+
 	const DynamicsBodyPtr body = world ? getBody(world, value) : DynamicsBodyPtr();
 	if (body)
 		world->removeBody(body);
@@ -888,6 +952,7 @@ static void m_getRigidBody(int nargs) {
 		reportError("String expected");
 		return;
 	}
+
 	const DynamicsBodyPtr body = world ? world->findBody(name.asString()) : DynamicsBodyPtr();
 	g_lingo->push(body ? makeBody(world, body) : Datum());
 }
@@ -901,6 +966,7 @@ static void m_getRigidBodies(int nargs) {
 		for (auto &it : world->_bodies)
 			if (!isSleeping || it->isFixed || !it->isActive)
 				list.u.farr->arr.push_back(makeBody(world, it));
+
 	g_lingo->push(list);
 }
 
@@ -923,10 +989,12 @@ static void m_rayCast(int nargs) {
 		reportError("Wrong number of parameters");
 		return;
 	}
+
 	if (!checkVector(args[0], origin) || !checkVector(args[1], direction)) {
 		g_lingo->pushVoid();
 		return;
 	}
+
 	Datum list = makeList();
 	if (world) {
 		for (auto &it : world->castRay(origin, direction, isClosest)) {
@@ -936,6 +1004,7 @@ static void m_rayCast(int nargs) {
 				list.u.farr->arr.push_back(makeHit(world, it));
 		}
 	}
+
 	g_lingo->push(list);
 }
 
@@ -970,8 +1039,10 @@ static void m_setPairs(int nargs) {
 				return;
 			}
 		}
+
 		world->setPairs((*world).*pairs, bodies[0].get(), bodies[1].get(), isAdded);
 	}
+
 	g_lingo->pushVoid();
 }
 

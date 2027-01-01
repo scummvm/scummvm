@@ -95,6 +95,7 @@ static uint32 getVWTempoPos(Cast *cast) {
 static void openResFilesVW(const Common::Path &movie) {
 	Common::ArchiveMemberList files;
 	SearchMan.listMatchingMembers(files, movie.getParent().appendComponent("*"));
+
 	for (auto &it : files) {
 		const Common::Path path = it->getPathInArchive();
 		Common::MacFinderInfo info;
@@ -106,6 +107,7 @@ static void openResFilesVW(const Common::Path &movie) {
 		Common::SharedPtr<Archive> archive(new MacArchive());
 		if (!archive->openFile(path))
 			continue;
+
 		debugC(1, kDebugLoading, "openResFilesVW(): %s", path.toString().c_str());
 		g_director->_allSeenResFiles.setVal(path, archive);
 		g_director->addArchiveToOpenList(path);
@@ -124,15 +126,19 @@ static void loadColorTableVW(uint16 id) {
 		byte palette[16 * 3];
 		if (stream->size() < 8 + 16 * 8)
 			break;
+
 		stream->skip(8);
+
 		for (int i = 0; i < 16; i++) {
 			stream->skip(2);
 			for (int j = 0; j < 3; j++)
 				palette[i * 3 + j] = stream->readUint16() >> 8;
 		}
+
 		g_director->setMac16Palette(palette);
 		return;
 	}
+
 	g_director->setMac16Palette(nullptr);
 }
 
@@ -158,6 +164,7 @@ bool Cast::loadConfigVW() {
 		_movieRect = Overview::getStageRect(_castArchive->getPathName());
 		return true;
 	}
+
 	if (!stream || stream->size() < kVWHeaderPos + kVWRecordSize) {
 		warning("Cast::loadConfigVW(): The movie has no data fork");
 		return true;
@@ -172,6 +179,7 @@ bool Cast::loadConfigVW() {
 		loadColorTableVW(stream->readUint16BE() == 4 ? colorTable : 0);
 
 		_movieRect = Common::Rect(640, 480);
+
 		if (vwVersion >= 1009) {
 			stream->seek(kVWHeaderPos + 24);
 			Common::Rect rect;
@@ -179,6 +187,7 @@ bool Cast::loadConfigVW() {
 			rect.left = stream->readSint16BE();
 			rect.bottom = stream->readSint16BE();
 			rect.right = stream->readSint16BE();
+
 			if (rect.isValidRect() && !rect.isEmpty())
 				_movieRect = rect;
 		}
@@ -198,6 +207,7 @@ bool Cast::loadConfigVW() {
 		warning("Cast::loadConfigVW(): The cast list is longer than the file");
 		return false;
 	}
+
 	stream->seek(getVWTempoPos(this));
 	_readRate = stream->readUint16BE();
 	_frameRate = getFrameRateD2(_readRate & 0xf);
@@ -232,9 +242,11 @@ static Stxt *loadVWText(Cast *cast, Common::SeekableReadStream &text, uint16 fon
 	for (uint32 i = 0; i < numStyles; i++) {
 		const uint16 start = text.readUint16BE();
 		const byte face = text.readByte();
+
 		text.readByte();
 		if (start > textLen || start < prevStart)	// The last one has 0x7fff
 			break;
+
 		prevStart = start;
 		styles.writeUint32BE(start);
 		styles.writeUint16BE(fontSize);		// height
@@ -243,10 +255,12 @@ static Stxt *loadVWText(Cast *cast, Common::SeekableReadStream &text, uint16 fon
 		styles.writeByte(face);
 		styles.writeByte(0);
 		styles.writeUint16BE(fontSize);
+
 		for (int c = 0; c < 3; c++)
 			styles.writeUint16BE(0);
 		count++;
 	}
+
 	out.writeUint16BE(count);
 	out.write(styles.getData(), styles.size());
 
@@ -337,6 +351,7 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 		memcpy(dst + 8, src + 8, 2);
 		memcpy(dst + 10, src + (vwVersion == 1000 ? 14 : 10), 2);
 	}
+
 	if (dst[0] == kVWContinue)		// Goes on for a sprite, but waits for a frame
 		dst[0] = kVWFramePause;
 	if (dst[2] & 0x80)		// Transitions always change the whole stage, and do not wait if the time is negative
@@ -358,6 +373,7 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				sprite[5] |= 0x40;		// trails
 			if (sprite[3] & 4)
 				sprite[5] |= 0x80;		// stretch
+
 			sprite[2] = kVWBlack;
 			sprite[3] = kVWWhite;
 		} else if (resetColors || (type == kBitmapSprite && vwVersion < 1012) || !hasSpriteColorsVW(type, READ_BE_UINT16(sprite + 6), movie)) {
@@ -379,6 +395,7 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
 			if (member && member->_type == kCastBitmap && ink != kInkTypeMask && ink != 11) {
 				const Common::Point offset = member->getRegistrationOffset(READ_BE_INT16(sprite + 14), READ_BE_INT16(sprite + 12));
+
 				sprite[1] = kBitmapSprite;
 				sprite[2] = kVWBlack;
 				sprite[3] = kVWWhite;
@@ -414,6 +431,7 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				WRITE_BE_INT16(sprite + 8, (top + bottom) >> 1);
 				WRITE_BE_INT16(sprite + 10, (left + right) >> 1);
 			}
+
 			WRITE_BE_INT16(sprite + 12, bottom - top);
 			WRITE_BE_INT16(sprite + 14, right - left);
 		}
@@ -441,6 +459,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 				(pixmap ? hasColor : hasMono) = true;
 		}
 	}
+
 	const bool resetColors = hasMono && !hasColor;
 
 	stream->seek(getVWTempoPos(this) + 8);
@@ -468,6 +487,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 			warning("Cast::getScoreVW(): Invalid frame at 0x%x", (uint32)stream->pos() - 2);
 			break;
 		}
+
 		while (stream->pos() < frameEnd) {
 			const uint count = stream->readByte() * 2;
 			const uint offset = stream->readByte() * 2;
@@ -477,6 +497,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 					frame[i] = b;
 			}
 		}
+
 		stream->seek(frameEnd);
 		frames.push_back(Common::Array<byte>(frame, sizeof(frame)));
 	}
@@ -498,7 +519,9 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 		for (uint i = 0; i < sizeof(current); i += 16)
 			if (memcmp(current + i, previous + i, 16))
 				length += 18;
+
 		out.writeUint16BE(length);
+
 		for (uint i = 0; i < sizeof(current); i += 16) {
 			if (memcmp(current + i, previous + i, 16)) {
 				out.writeByte(8);
@@ -506,6 +529,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 				out.write(current + i, 16);
 			}
 		}
+
 		memcpy(previous, current, sizeof(current));
 	}
 
@@ -522,6 +546,7 @@ void Score::loadLabelsVW(Common::SeekableReadStreamEndian &stream) {
 		const uint16 frame = mark & kVWMaxFrame;
 		if (stream.eos())
 			break;
+
 		// The two high bits are flags. Some files begin with garbage
 		if ((mark & 0xc000) != 0x8000 && frame > 0 && frame <= getFramesNum())
 			_labels->insert(new Label("", frame, ""));
@@ -607,6 +632,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
 		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" }, { "spriteactor", "type" },
 		{ "spritethick", "lineSize" } };
+
 	// The screen of the Mac is the Stage here
 	static const char *const machine[][2] = { { "&environs", "the machineType" }, { "&video", "the colorDepth" }, { "colormode", "(the colorDepth > 1)" },
 		{ "heapsize", "the memorySize" }, { "sound", "the soundEnabled" }, { "screent", "the stageTop" }, { "screenl", "the stageLeft" },
@@ -622,6 +648,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			const size_t end = text.findFirstOf('\'', pos + 1);
 			if (end == Common::String::npos)
 				return "";
+
 			Common::String str = text.substr(pos + 1, end - pos - 1);
 			const bool hasQuotes = str.contains('"');
 			Common::replace(str, "\"", "\" & QUOTE & \"");
@@ -633,6 +660,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 		if (!Common::isAlpha(c) && c != '&' && c != '$') {
 			if (!Common::isSpace(c) && !Common::isDigit(c) && !strchr("+-*/=<>()[],", c))
 				return "";
+
 			res += c == '[' ? '(' : c == ']' ? ')' : c;
 			pos++;
 			continue;
@@ -651,6 +679,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 				isMachine = true;
 			}
 		}
+
 		if (isMachine)
 			continue;
 
@@ -658,21 +687,26 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			res += variable((c == '&' ? "vwNum_" : "vwStr_") + word.substr(1));
 			continue;
 		}
+
 		if (isVWCastName(word)) {
 			res += Common::String::format("%d", getVWCastNumber(word));
 			continue;
 		}
+
 		if (word == "thechar") {
 			res += "the key";
 			continue;
 		}
+
 		if (word == "button") {
 			res += "the mouseDown";
 			continue;
 		}
+
 		if (word == "rollover") {
 			Common::String rest = text.substr(pos);
 			rest.trim();
+
 			uint len = 0;
 			if (rest.hasPrefix("(")) {
 				len = rest.findFirstOf(')') + 1;
@@ -680,17 +714,21 @@ Common::String VWTranslator::expression(const Common::String &text) {
 				while (len < rest.size() && (Common::isAlnum(rest[len]) || (!len && rest[len] == '&')))
 					len++;
 			}
+
 			const Common::String sprite = expression(rest.substr(0, len));
 			if (sprite.empty())
 				return "";
+
 			res += "rollOver(" + sprite + ")";
 			pos = text.size() - (rest.size() - len);
 			continue;
 		}
+
 		if (word == "concat") {
 			// The two texts, they may contain others
 			while (pos < text.size() && Common::isSpace(text[pos]))
 				pos++;
+
 			uint comma = 0, end = pos;
 			int depth = 0;
 			bool quoted = false;
@@ -706,55 +744,69 @@ Common::String VWTranslator::expression(const Common::String &text) {
 				else if (text[end] == ',' && depth == 1)
 					comma = end;
 			}
+
 			if (!comma || end >= text.size())
 				return "";
+
 			const Common::String first = expression(text.substr(pos + 1, comma - pos - 1));
 			const Common::String second = expression(text.substr(comma + 1, end - comma - 1));
 			if (first.empty() || second.empty())
 				return "";
+
 			res += "(" + first + " & " + second + ")";
 			pos = end + 1;
 			continue;
 		}
+
 		if (word == "sprite") {
 			Common::String rest = text.substr(pos);
 			rest.trim();
+
 			const Common::String sprite1 = expression(nextVWWord(rest));
 			Common::String test = nextVWWord(rest);
 			test.toLowercase();
 			const Common::String sprite2 = expression(nextVWWord(rest));
 			if (sprite1.empty() || sprite2.empty() || (test != "intersects" && test != "within"))
 				return "";
+
 			// While puppets are dragged they do not touch each other
 			res += Common::String::format("(sprite %s %s %s and not (the puppet of sprite %s and the puppet of sprite %s and the mouseDown))",
 					sprite1.c_str(), test.c_str(), sprite2.c_str(), sprite1.c_str(), sprite2.c_str());
 			pos = text.size();
+
 			if (!rest.empty()) {
 				const Common::String more = expression(rest);
 				if (more.empty())
 					return "";
+
 				res += " " + more;
 			}
+
 			continue;
 		}
+
 		if (word == "check" || word == "cast" || word == "selcast") {
 			// Only with a fixed member
 			const size_t end = text.findFirstOf(')', pos);
 			if (end == Common::String::npos)
 				return "";
+
 			Common::String member = text.substr(pos, end - pos);
 			member.trim();
 			if (!member.hasPrefix("("))
 				return "";
+
 			member.deleteChar(0);
 			member.trim();
 			if (!isVWCastName(member))
 				return "";
+
 			const int id = getVWCastNumber(member);
 			if (word == "selcast")		// The marked text, only one field can have it
 				res += "the selection";
 			else
 				res += word == "cast" ? Common::String::format("the text of cast %d", id) : variable(Common::String::format("vwCheck_%d", id));
+
 			pos = end + 1;
 			continue;
 		}
@@ -777,6 +829,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 				found = Common::String::format("the %s of sprite ", it[1]);
 		if (found.empty())
 			return "";
+
 		res += found;
 	}
 
@@ -802,6 +855,7 @@ Common::String VWTranslator::jump(const Common::String &command, const Common::S
 		const Common::String go = jump(command, frame + " " + rest);
 		return go.empty() ? "" : Common::String::format("set the colorDepth to %s\n%s", depth.c_str(), go.c_str());
 	}
+
 	if (mode.equalsIgnoreCase("unchanged"))
 		movie = movie.substr(mode.size());
 	movie.trim();
@@ -820,13 +874,16 @@ Common::String VWTranslator::laterTransition(const Common::String &command, cons
 		Common::String rest(args);
 		if (!nextVWWord(rest).equalsIgnoreCase(name))
 			return false;
+
 		args = rest;
 		return true;
 	};
+
 	// A number, or what is there without one
 	auto number = [&](const char *value) {
 		if (args.empty() || !(Common::isDigit(args[0]) || args[0] == '&' || args[0] == '-'))
 			return Common::String(value);
+
 		return expression(nextVWWord(args));
 	};
 
@@ -835,12 +892,14 @@ Common::String VWTranslator::laterTransition(const Common::String &command, cons
 		const bool hasColor = isNext("color");
 		for (int i = 0; i < 3; i++)
 			res += ", " + (hasColor ? number("0") : Common::String("0"));
+
 		if (isNext("range")) {
 			const Common::String first = number("0");
 			res += ", " + first + ", " + number(first.c_str());
 		} else {
 			res += ", 0, 255";
 		}
+
 		return res + ", " + (isNext("palette") ? number("0") : Common::String("-1"));
 	}
 
@@ -863,8 +922,10 @@ Common::String VWTranslator::laterTransition(const Common::String &command, cons
 			type = kTransVenetianBlind;
 		isNext("vertical");
 	}
+
 	const char *const defaultRate = command == "wipe" ? "4" : "1";
 	const Common::String rate = isNext("rate") ? number(defaultRate) : Common::String(defaultRate);
+
 	return Common::String::format("vwTransition %d, %s, %s", type, rate.c_str(), (isNext("bands") ? number("16") : Common::String("16")).c_str());
 }
 
@@ -883,6 +944,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	uint letters = 0;
 	while (letters < command.size() && Common::isAlpha(command[letters]))
 		letters++;
+
 	if (letters < command.size() && Common::isDigit(command[letters])) {
 		args = command.substr(letters) + " " + args;
 		args.trim();
@@ -913,15 +975,20 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			Common::String number = nextVWWord(args);
 			while (!args.empty() && strchr("+-*/", args[0]))
 				number += nextVWWord(args);
+
 			const Common::String value = expression(number);
 			if (value.empty())
 				return "";
+
 			res += ", " + value;
 		}
+
 		return res;
 	}
+
 	if (command == "fastdraw")
 		return args.empty() || args.contains('"') ? "" : Common::String::format("vwFastDraw \"%s\"", args.c_str());
+
 	if (command == "palette" || command == "fastrepeat" || command == "note" || command == "invertstyle" || command == "volume") {
 		const Common::String value = expression(args);
 		if (value.empty())
@@ -930,8 +997,10 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			return "vwPalette " + value;
 		if (command == "note" || command == "invertstyle" || command == "fastrepeat")
 			return Common::String::format("set %s to %s", variable(command == "note" ? "vwNote" : command == "invertstyle" ? "vwInvertStyle" : "vwFastRepeat").c_str(), value.c_str());
+
 		return Common::String::format("vwVolume %s", value.c_str());
 	}
+
 	if (command == "startsound" || command == "stopsound")
 		return Common::String("set the soundEnabled to ") + (command == "startsound" ? "TRUE" : "FALSE");
 	if (command == "savevolume")
@@ -940,19 +1009,23 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return Common::String::format("set the soundLevel to %s", variable("vwVolume").c_str());
 	if (command == "launch" || command == "doclaunch")
 		return args.empty() || args.contains('"') ? "" : Common::String::format("open \"%s\"", args.c_str());
+
 	if (command == "print") {		// PICT first last name, PICT FILE name: pictures of frames, or a file with one
 		const Common::String pict = nextVWWord(args), first = nextVWWord(args), last = nextVWWord(args);
 		if (!pict.equalsIgnoreCase("pict"))
 			return "printFrom the frame";
 		if (first.equalsIgnoreCase("file"))
 			return "nothing";
+
 		const Common::String from = expression(first), to = expression(last);
 		return from.empty() ? "" : "printFrom " + from + (to.empty() ? "" : ", " + to);
 	}
+
 	if (command == "close" && args.equalsIgnoreCase("da"))
 		return "closeDA";
 	if (command == "tour" && args.equalsIgnoreCase("off"))
 		return "vwHideWindow";
+
 	// These only free memory, turn off Cmd-., do nothing at all, or call code which no known file has
 	if (command == "purgesound" || command == "safety" || command == "show" || command == "cluge")
 		return "nothing";
@@ -978,6 +1051,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			return "puppetTempo " + (value == "0" || value[0] == '-' ? "60" : value);	// As fast as possible
 		if (command == "govar")
 			return Common::String::format("go frame %s", value.c_str());
+
 		return Common::String::format("go marker(%s)", value.c_str());
 	}
 
@@ -986,12 +1060,15 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		static const char *const names[] = { "checkBoxAccess", "checkBoxType" };
 		static const char *const globals[] = { "vwCheckBoxStyle", "vwCheckBoxType" };
 		Common::String res;
+
 		for (int i = 0; i < 2; i++) {
 			const Common::String value = args.empty() ? "0" : expression(nextVWWord(args));
 			if (value.empty())
 				return "";
+
 			res += Common::String::format("set the %s to %s\nset %s to the %s\n", names[i], value.c_str(), variable(globals[i]).c_str(), names[i]);
 		}
+
 		return res;
 	}
 
@@ -1003,8 +1080,10 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			const Common::String value = args.empty() ? "0" : expression(nextVWWord(args));
 			if (value.empty())
 				return "";
+
 			res += Common::String::format("%s %s\n", names[i], value.c_str());
 		}
+
 		return res;
 	}
 
@@ -1014,8 +1093,10 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			const Common::String value = expression(nextVWWord(args));
 			if (value.empty())
 				return "";
+
 			res += (i ? ", " : "vwWindowStyle ") + value;
 		}
+
 		return res;
 	}
 
@@ -1027,6 +1108,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	if (command == "display") {
 		if (!args.hasPrefixIgnoreCase("cast"))
 			return "";
+
 		args = args.substr(4);
 		args.trim();
 		const Common::String member = expression(args);
@@ -1045,18 +1127,22 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 			const Common::String value = expression(nextVWWord(args));
 			if (value.empty())
 				return "";
+
 			res += (i ? ", " : "") + value;
 		}
+
 		return res;
 	}
 
 	if (command == "puppet" || command == "immediate") {
 		if (!nextVWWord(args).equalsIgnoreCase("sprite"))
 			return "";
+
 		const Common::String sprite = expression(nextVWWord(args));
 		const Common::String value = expression(args);
 		if (sprite.empty() || value.empty())
 			return "";
+
 		return Common::String::format("%sSprite %s, %s", command.c_str(), sprite.c_str(), value.c_str());
 	}
 
@@ -1065,6 +1151,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		const int channel = atoi(args.c_str());
 		if (cursor.empty() || args.empty() || !Common::isDigit(args[0]))
 			return "";
+
 		return channel ? Common::String::format("set the cursor of sprite %d to %s", channel, cursor.c_str()) : "cursor " + cursor;
 	}
 
@@ -1072,29 +1159,36 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		const size_t equal = args.findFirstOf('=');
 		if (equal == Common::String::npos)
 			return "";
+
 		Common::String name = args.substr(0, equal);
 		name.trim();
+
 		if (name.equalsIgnoreCase("timeoutaction")) {
 			Common::String then = args.substr(equal + 1);
 			then.trim();
 			if (then.size() < 2 || then[0] != '\'' || then.lastChar() != '\'')
 				return "";
+
 			return statement("when timeOut then " + then.substr(1, then.size() - 2));
 		}
+
 		if (name.equalsIgnoreCase("timeoutlength")) {		// In seconds
 			const Common::String length = expression(args.substr(equal + 1));
 			return length.empty() ? "" : Common::String::format("set the timeoutLength to 60 * (%s)", length.c_str());
 		}
+
 		const Common::String target = expression(args.substr(0, equal));
 		const Common::String value = expression(args.substr(equal + 1));
 		if (target.empty() || value.empty())
 			return "";
+
 		return Common::String::format("set %s to %s", target.c_str(), value.c_str());
 	}
 
 	if (command == "skip" && lineNum >= 0) {
 		if (args.empty() || (!Common::isDigit(args[0]) && args[0] != '-'))
 			return "";
+
 		// 0 is the same line. To go back, macro() runs the lines again
 		const int count = atoi(args.c_str());
 		_loops |= count <= 0;
@@ -1107,10 +1201,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		const size_t then = lower.find("then ");
 		if (then == Common::String::npos || !then || Common::isAlnum(lower[then - 1]))
 			return "";
+
 		const Common::String condition = expression(args.substr(0, then));
 		const Common::String rest = statement(args.substr(then + 5), lineNum);
 		if (condition.empty() || rest.empty())
 			return "";
+
 		return Common::String::format("if %s then\n%s\nend if", condition.c_str(), rest.c_str());
 	}
 
@@ -1119,19 +1215,24 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		const Common::String event = nextVWWord(args);
 		if (!nextVWWord(args).equalsIgnoreCase("then"))
 			return "";
+
 		for (auto &it : events) {
 			if (!event.equalsIgnoreCase(it))
 				continue;
+
 			// This is compiled when the event happens, without the globals
 			VWTranslator inner;
 			Common::String then = inner.statement(args);
+
 			// It has to be a single line
 			if (then.hasPrefix("if ") && then.hasSuffix("\nend if")) {
 				then = then.substr(0, then.size() - 7);
 				then.setChar(' ', then.findFirstOf('\n'));
 			}
+
 			if ((then.empty() && !args.empty()) || then.contains('\n') || !inner._globals.empty())
 				return "";
+
 			return Common::String::format("when %s then %s", it, then.empty() ? "nothing" : then.c_str());
 		}
 	}
@@ -1158,6 +1259,7 @@ Common::String VWTranslator::macro(const Common::String &text, int id) {
 			body += Common::String::format("if vwLine <= %d then\n%s\nend if\n", lineNum, script.c_str());
 		else if (!cutVWComment(line).empty())
 			warning("VWTranslator::macro(): Unhandled line in member %d: '%s'", id, line.c_str());
+
 		lineNum++;
 	}
 
@@ -1191,6 +1293,7 @@ Common::String Cast::loadMenuLineVW(const Common::String &line, int &numCommands
 	const size_t separator = line.findFirstOf(kSeparator);
 	Common::String item = line.substr(0, separator);
 	item.trim();
+
 	if (item.empty())
 		item = " ";
 	else if (item[0] == '-')
@@ -1258,12 +1361,15 @@ static void getPaletteVW(int id, byte *palette) {
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(tag, id));
 		if (stream->size() < 8 + 256 * 8)
 			return;
+
 		stream->skip(8);
+
 		for (int i = 0; i < 256; i++) {
 			stream->skip(2);
 			for (int j = 0; j < 3; j++)
 				palette[i * 3 + j] = stream->readUint16() >> 8;
 		}
+
 		return;
 	}
 }
@@ -1293,18 +1399,22 @@ void LB::b_vwColors(int nargs) {
 				copy(i, palette, i + value);
 		}
 		break;
+
 	case kVWColorRange:
 		for (int i = MAX(first, 0); i <= MIN(last, 255); i++)
 			copy(i, old, value);
 		break;
+
 	case kVWColorShift:
 		// The range may go on at the beginning of the table, as well as its copy
 		for (int i = 0; i <= ((last - first) & 0xff); i++)
 			copy((value + i) & 0xff, old, (first + i) & 0xff);
 		break;
+
 	default:
 		break;
 	}
+
 	g_director->setPalette(palette, 256);
 }
 
@@ -1340,6 +1450,7 @@ void LB::b_vwDissolve(int nargs) {
 	const int rate = g_lingo->pop().asInt();
 	int channel = g_lingo->pop().asInt();
 	dissolve.isRandom = g_lingo->pop().asInt();
+
 	const int maxRate = dissolve.isRandom ? 100 : 10;
 	if (channel != -1)
 		dissolve.rate = rate >= 1 && rate <= maxRate ? rate : dissolve.isRandom ? 1 : 10;
@@ -1347,6 +1458,7 @@ void LB::b_vwDissolve(int nargs) {
 		dissolve.amount = amount;
 	if (channel < 1 || channel > 31)
 		channel = 0;
+
 	Common::HashMap<int, DissolveVW> &dissolves = g_director->getCurrentWindow()->_dissolvesVW;
 	if (!channel || dissolves.contains(0))
 		dissolves.clear();
@@ -1359,6 +1471,7 @@ void LB::b_vwFade(int nargs) {
 	fade.first = CLIP(g_lingo->pop().asInt(), 0, 255);
 	for (int i = 2; i >= 0; i--)
 		fade.color[i] = CLIP(g_lingo->pop().asInt(), 0, 0xffff) >> 8;
+
 	fade.steps = CLIP(g_lingo->pop().asInt(), 1, 16) * 16;
 	if (palette < 0)
 		memcpy(fade.target, g_director->getPalette(), sizeof(fade.target));
@@ -1384,12 +1497,15 @@ void Score::playFadeVW(bool isOut) {
 				palette[i * 3 + j] = isChanged ? color + (_fadeVW.color[j] - color) * part / _fadeVW.steps : color;
 			}
 		}
+
 		g_director->setPalette(palette, 256);
 		g_director->draw();
 		if (g_director->processSysEvents(true))
 			break;
+
 		g_director->delayMillis(kStepMillis);
 	}
+
 	if (!isOut) {
 		g_director->setPalette(_fadeVW.target, 256);
 		_fadeVW.steps = 0;
@@ -1406,6 +1522,7 @@ bool Score::isCheckedVW(int member) const {
 void Score::updateButtonsVW() {
 	for (auto &it : _channels) {
 		const Sprite *sprite = it->_sprite;
+
 		// The widget is still a text if the type of the sprite has just changed
 		const Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(it->_widget);
 		if (button && sprite->_cast && sprite->_cast->_type == kCastText && isButtonSprite(sprite->_spriteType) &&
@@ -1453,6 +1570,7 @@ static Common::String convertFirstVWAction(const Common::String &text, bool isMe
 	if (sscanf(upper.c_str(), "IF SPRITE %1[A-X] %10s %1[A-X] THEN %n", channel1, test, channel2, &len) == 3 && len)
 		// Nothing is tested while the button is down
 		res = Common::String::format("IF SPRITE %d %s %d AND NOT BUTTON THEN %s", *channel1 - 'A' + 1, test, *channel2 - 'A' + 1, text.c_str() + len);
+
 	return res;
 }
 
@@ -1499,6 +1617,7 @@ void Score::loadActionsVW() {
 	int numCommands = 0;
 	int block = 0;
 	int line = 0;
+
 	while (stream.pos() < stream.size()) {
 		Common::String text;
 		while (stream.pos() < stream.size()) {
@@ -1519,21 +1638,25 @@ void Score::loadActionsVW() {
 			inMenus = true;
 			continue;
 		}
+
 		if (inMenus) {
 			_menusVW[menuBar] += cast->loadMenuLineVW(text, numCommands);
 			continue;
 		}
+
 		if (text.hasPrefixIgnoreCase("MENU:")) {
 			block++;
 			line = 0;
 			continue;
 		}
+
 		if (block < 1 || block > 15 || line > 15)
 			continue;
 
 		const int code = block * 16 + line++;
 		const Common::String script = VWTranslator().action(text);
 		debugC(3, kDebugLoading, "Score::loadActionsVW(): %d: '%s' -> '%s'", code, text.c_str(), script.c_str());
+
 		if (!script.empty()) {
 			_actions[code] = cast->decodeString(script).encode(Common::kUtf8);
 			sources[code] = cast->decodeString(text).encode(Common::kUtf8);
@@ -1587,16 +1710,19 @@ void Window::drawFieldFramesVW(Graphics::ManagedSurface *blitTo) {
 		Common::Rect frame = channel->getBbox();
 		if (!frame.isEmpty())
 			frame = Common::Rect(frame.left - 4, frame.top - 2, frame.right + 4, frame.bottom + 2);
+
 		Common::Rect &shown = channel->_fieldFrameVW;
 		if (!shown.isEmpty() && shown != frame) {
 			renderChannel(channel, shown, blitTo, false, true);
 			shown = Common::Rect();
 		}
+
 		if (isNew && i == active && active && score->_hasFieldFrameVW) {
 			shown = frame;
 			addDirtyRect(frame);
 		}
 	}
+
 	for (auto &channel : score->_channels)
 		if (!channel->_fieldFrameVW.isEmpty())
 			blitTo->frameRect(channel->_fieldFrameVW, g_director->_wm->_colorBlack);

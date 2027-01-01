@@ -60,11 +60,13 @@ static const char *findSymbol(const Datum &value, const char *const *names, bool
 		g_lingo->lingoError("Symbol expected");
 		return nullptr;
 	}
+
 	for (int i = 0; names[i]; i++)
 		if (value.u.s->equalsIgnoreCase(names[i]))
 			return names[i];
 	if (isStrict)
 		g_lingo->lingoError("Invalid parameter");
+
 	return nullptr;
 }
 
@@ -149,6 +151,7 @@ static void m_getHardwareInfo(int nargs) {
 	Datum result;
 	result.type = PARRAY;
 	result.u.parr = new PArray;
+
 	Common::Array<PCell> &cells = result.u.parr->arr;
 	cells.push_back(PCell(makeSymbol("present"), Datum(0)));
 	cells.push_back(PCell(makeSymbol("vendor"), Datum("Unknown")));

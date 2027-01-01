@@ -79,11 +79,13 @@ void showVars() {
 				Datum &val = _state->_vars._globals.getVal(i);
 				bool changed = !_state->_vars._prevGlobals.contains(i) || !(_state->_vars._globals.getVal(i) == _state->_vars._prevGlobals.getVal(i));
 				displayVariable(i, changed);
+
 				const Common::String label = getVariableLabelVW(i);
 				if (!label.empty()) {
 					ImGui::SameLine();
 					ImGui::TextDisabled("%s", label.c_str());
 				}
+
 				ImGui::SameLine();
 				ImGui::Text(" - [%s] %s", val.type2str(), formatStringForDump(val.asString(true)).c_str());
 				if (ImGui::BeginPopupContextItem("v")) {
@@ -578,6 +580,7 @@ static Common::String getOverviewKind(const OverviewIcon &icon) {
 	default:
 		if (icon.kind > kOverviewTransition && icon.kind < kOverviewBulletChart)
 			return Common::String::format("transition %d", icon.kind - kOverviewTransition);
+
 		return Common::String::format("unknown %d", icon.kind);
 	}
 }
@@ -590,10 +593,12 @@ static Common::String getOverviewFlags(uint16 flags) {
 		{ kOverviewNoSound, "no sound" }, { kOverviewUseTimer, "timer" }, { kOverviewShowFirst, "show first" },
 		{ kOverviewKeepLast, "keep last" }, { kOverviewHasPosition, "position" }
 	};
+
 	Common::String res;
 	for (auto &it : names)
 		if (flags & it.flag)
 			res += (res.empty() ? "" : ", ") + Common::String(it.name);
+
 	return res;
 }
 
@@ -619,6 +624,7 @@ void showOverview() {
 
 			ImGui::PushID(i);
 			ImGui::SeparatorText(overviews[i]->_path.baseName().c_str());
+
 			if (ImGui::BeginTable("##icons", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable)) {
 				ImGui::TableSetupColumn("Column");
 				ImGui::TableSetupColumn("Kind");
@@ -636,9 +642,11 @@ void showOverview() {
 					ImGui::TableNextRow();
 					if (k + 1 >= playing && k < overviews[i]->getNextIcon())
 						ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, _state->theme->current_statement_bg);
+
 					ImGui::TableNextColumn();
 					if (isNew)
 						ImGui::Text("%d", column);
+
 					ImGui::TableNextColumn();
 					ImGui::TextUnformatted(getOverviewKind(icon).c_str());
 					ImGui::TableNextColumn();
@@ -650,11 +658,14 @@ void showOverview() {
 					ImGui::TableNextColumn();
 					ImGui::TextUnformatted(getOverviewFlags(icon.flags).c_str());
 				}
+
 				ImGui::EndTable();
 			}
+
 			ImGui::PopID();
 		}
 	}
+
 	ImGui::End();
 }
 

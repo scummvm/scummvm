@@ -165,9 +165,11 @@ void Score::updateStageTempo() {
 	applyPuppetTempo();
 	const int16 rate = _currentFrame->_mainChannels.getFrameRate(_version);
 	_currentFrame->_mainChannels.tempo = 0;
+
 	if (rate) {
 		_currentFrameRate = rate;
 		_frameTicks = 0;
+
 		// Later versions keep the length of the frame
 		if (g_director->getVersion() < 400)
 			_nextFrameTime = _frameStartTime + getFrameRateDelay();
@@ -178,6 +180,7 @@ uint32 Score::getFrameRateDelay() const {
 	int rate = _currentFrameRate;
 	if (_vm->_fpsLimit)
 		rate = MIN<int>(_vm->_fpsLimit, rate);
+
 	// VideoWorks, Director 1 and 2 count whole ticks: a tempo of 18 is as fast as 20
 	if (_vm->getVersion() < 300) {
 		if (_frameTicks)
@@ -185,6 +188,7 @@ uint32 Score::getFrameRateDelay() const {
 		if (rate > 0 && rate <= 60)
 			return (60 / rate) * 1000 / 60;
 	}
+
 	return rate > 0 ? 1000 / rate : 0;
 }
 
@@ -207,11 +211,13 @@ bool Score::processFrozenScripts(bool recursion, int count) {
 		if (state && !state->callstack.empty())
 			currentScript = state->callstack.front()->sp;
 		g_lingo->switchStateFromWindow();
+
 		const uint spriteNum = _movie->_currentSpriteNum;
 		if (state)
 			_movie->_currentSpriteNum = state->currentSpriteNum;
 		bool completed = g_lingo->execute();
 		_movie->_currentSpriteNum = spriteNum;
+
 		if (!completed || (recursion ? _window->frozenLingoRecursionCount() : _window->frozenLingoStateCount()) >= remainCount) {
 			debugC(3, kDebugLingoExec, "Score::processFrozenScripts(): State froze again mid-thaw, interrupting");
 			// Workaround for if a state gets moved to to the play state
@@ -374,6 +380,7 @@ void Score::step() {
 		if (!_movie->_inputEventQueue.empty() && !_window->frozenLingoStateCount()) {
 			_lingo->processEvents(_movie->_inputEventQueue, true);
 		}
+
 		if (_version >= kFileVer300 && !_window->_newMovieStarted && _playState != kPlayStopped && _window->isIdleDue()) {
 			// Like input events, idle is only sent when no Lingo is mid-execution.
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
@@ -393,6 +400,7 @@ void Score::step() {
 					_soundManager->processCuePoints();
 				else if (g_director->getVersion() < 850)
 					_soundManager->updateMostRecentCuePoint(_waitForChannel);
+
 				processVideoCuePoints();
 				_soundManager->processPlayLists();
 			} else 	if (_version >= kFileVer500) {
@@ -432,6 +440,7 @@ void Score::stopPlay() {
 			LingoTimeout::sendEvent("stopMovie");
 			LingoTimeout::clearTimeouts();
 		}
+
 		if (_version >= kFileVer300)
 			_movie->processEvent(kEventStopMovie);
 
@@ -471,6 +480,7 @@ bool Score::isWaitedCuePassed() {
 		// D6 only knows the numbers in sounds of the score
 		return true;
 	}
+
 	return _soundManager->isPastCuePoint(_waitForChannel, Datum(cuePoint));
 }
 
@@ -490,14 +500,17 @@ bool Score::isWaitedVideoCuePassed() {
 		// D7 and D8.0 wait for the end of the video instead, and from D8.5 on it is always the first one
 		if (version >= 700 && version < 850)
 			return false;
+
 		if (!_nextCuePoint) {
 			_nextCuePoint = 1;
 			const Common::Array<CuePoint> &cuePoints = video->getCuePoints();
 			while (version < 700 && _nextCuePoint <= (int)cuePoints.size() && cuePoints[_nextCuePoint - 1].time <= time)
 				_nextCuePoint++;
 		}
+
 		cuePoint = _nextCuePoint;
 	}
+
 	return isPastCuePoint(video->getCuePoints(), Datum(cuePoint), 0, time, false);
 }
 
@@ -506,6 +519,7 @@ void Score::processVideoCuePoints() {
 		CastMember *cast = _channels[i]->_sprite->_cast;
 		if (!cast || cast->_type != kCastDigitalVideo)
 			continue;
+
 		DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(cast);
 		if (video->_channel != _channels[i])
 			continue;
@@ -513,6 +527,7 @@ void Score::processVideoCuePoints() {
 		const Common::Array<int> passed = video->processCuePoints();
 		if (passed.empty())
 			continue;
+
 		// The handlers can remove the video
 		const Common::Array<CuePoint> cuePoints = video->getCuePoints();
 		for (int number : passed)
@@ -590,6 +605,7 @@ void Score::updateCurrentFrame() {
 			window->_movieStack.pop_back();
 			if (_version < kFileVer100)
 				ref.frameI++;
+
 			if (!ref.movie.empty()) {
 				_playState = kPlayStopped;
 				window->setNextMovie(ref.movie);
@@ -760,6 +776,7 @@ void Score::updateNextFrameTime() {
 			if (tempo >= 256 - maxDelay) {
 				// Delay
 				_nextFrameTime = g_system->getMillis() + (256 - tempo) * 1000;
+
 				// After a jump, the length of a frame comes on top
 				if (_frameHeldByJump && g_director->getVersion() < 400)
 					_nextFrameTime += getFrameRateDelay();
@@ -889,6 +906,7 @@ void Score::update() {
 				_movie->broadcastEvent(kEventExitFrame);
 			else
 				_movie->processEvent(kEventExitFrame);
+
 			// VideoWorks also waits in a frame with a button to go on
 			if (_version < kFileVer100 && !_window->_skipFrameAdvance && hasContinueButtonVW())
 				_window->_playbackPaused = true;
@@ -1054,6 +1072,7 @@ void Score::update() {
 		count = _window->frozenLingoStateCount();
 		if (_version >= kFileVer800)
 			LingoTimeout::sendEvent("startMovie");
+
 		_movie->processEvent(kEventStartMovie);
 		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped)
 			return;
@@ -1081,6 +1100,7 @@ void Score::update() {
 	count = _window->frozenLingoStateCount();
 	if (!_window->_playbackPaused) {
 		_exitFrameCalled = false;
+
 		if (_version >= kFileVer600) {
 			_movie->broadcastEvent(kEventEnterFrame);
 		} else if (_version >= kFileVer400) {
@@ -1174,6 +1194,7 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 		return true;
 	} else if (currentFrame->_mainChannels.transType) {
 		setLastPalette();
+
 		// VideoWorks has the ticks from one step to the next in place of the quarter seconds of the whole transition
 		const int stepTicks = _movie->getCast()->_version < kFileVer100 ? (int)currentFrame->_mainChannels.transDuration / 250 : -1;
 		_window->playTransition(frameId, mode, currentFrame->_mainChannels.transDuration, currentFrame->_mainChannels.transArea, currentFrame->_mainChannels.transChunkSize, currentFrame->_mainChannels.transType, currentFrame->_mainChannels.scoreCachedPaletteId, stepTicks);
@@ -1320,6 +1341,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		const bool isChanged = channel->isDirty(nextSprite) || widgetRedrawn || _window->_newMovieStarted;
 		const bool isDrawn = channel->_isDirtyDrawn && !widgetRedrawn && currentSprite && currentSprite->_puppet &&
 			!(currentSprite->_cast && currentSprite->_cast->isModified());
+
 		if (isChanged || mode == kRenderForceUpdate) {
 			// Only clean out the channel if we're moving to a different frame
 			if (withClean)
@@ -1349,6 +1371,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		} else {
 			channel->setClean(nextSprite, true);
 		}
+
 		if (isShared)
 			modified.end(i);
 		if (withClean && _version < kFileVer700)	// Later versions do it after the frame script
@@ -1880,20 +1903,25 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 		CastMember *cast = channel->_sprite->_cast;
 		if (hasVideoPlayback)
 			channel->updateVideoTime();
+
 		// Asset Xtras are drawn once per frame, or by updateStage
 		if (isScriptRunning && cast && cast->_type == kCastXtra)
 			continue;
+
 		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback)) {
 			const bool isShared = modified.begin(i);
+
 			if (cast->isModified() || channel->hasOldShape() || channel->needsNewWidget()) {
 				channel->replaceWidget();
 				channel->setNeedsDraw();
+
 				// The next frame draws buttons again, by then with a checkBoxType which the script sets later
 				if (isScriptRunning && channel->_widget && channel->_sprite->isButton())
 					channel->_widget->setDirty(true);
 				if (isScriptRunning && cast->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)cast)->hasOwnWindow())
 					playing.push_back(cast);
 			}
+
 			if (isShared)
 				modified.end(i);
 		}
@@ -2068,12 +2096,14 @@ uint16 Score::getSpriteIDOfActiveWidget() {
 Common::Array<uint16> Score::getChannelsInFront() const {
 	Common::Array<uint16> order;
 	order.reserve(_channels.size());
+
 	for (int i = _channels.size() - 1; i >= 0; i--) {
 		uint pos = order.size();
 		while (pos > 0 && _channels[order[pos - 1]]->_priority < _channels[i]->_priority)
 			pos--;
 		order.insert_at(pos, i);
 	}
+
 	return order;
 }
 
@@ -2094,6 +2124,7 @@ uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
 	for (uint16 i : getChannelsInFront()) {
 		if (isD6 && !_channels[i]->_sprite->_cast)
 			continue;
+
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || (isD6 && _channels[i]->hasMouseBehavior(false))))
 			return i;
@@ -2111,6 +2142,7 @@ uint16 Score::getRolloverSpriteIDFromPos(Common::Point pos) {
 	for (uint16 i : getChannelsInFront()) {
 		if (!_channels[i]->_sprite->_cast)
 			continue;
+
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToRollover() || _channels[i]->hasMouseBehavior(true)))
 			return i;
@@ -2205,6 +2237,7 @@ Common::Rect Score::getChannelDirtyRectBounds() {
 		// In D2 a place outside of the stage does not count
 		if (g_director->getVersion() < 300 && !r.intersects(stage))
 			continue;
+
 		if (result.isEmpty())
 			result = r;
 		else
@@ -2223,11 +2256,13 @@ bool Score::refreshPointersForCastMemberID(CastMemberID id) {
 			const bool isChanged = it->_isChanged;
 			it->_sprite->_cast = nullptr;
 			it->setCast(id);
+
 			// Director 5 and 6 leave the picture of an erased member on the stage until something else is drawn there
 			if (!it->_sprite->_cast && g_director->getVersion() >= 500 && g_director->getVersion() < 700) {
 				it->_needsDraw = needsDraw;
 				it->_isChanged = isChanged;
 			}
+
 			hit = true;
 		}
 	}
@@ -2311,6 +2346,7 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 		if (!_currentFrame->_mainChannels.soundType2)
 			sound2 = CastMemberID();
 	}
+
 	for (int i = (int)_channels.size() - 1; i >= 0; i--) {
 		if (_channels[i]->hasSubChannels()) {
 			if (sound1.isNull())
@@ -2587,6 +2623,7 @@ void Score::loadFrameSpriteDetails(bool skipLog) {
 		Sprite *sprite = _currentFrame->_sprites[i];
 		sprite->_behaviors.clear();
 		sprite->_spriteInfo = SpriteInfo();
+
 		if (sprite->_spriteListIdx) {
 			if (!skipLog)
 				debugC(2, kDebugLoading, "Sprite %d", i);
@@ -2881,6 +2918,7 @@ void Score::applyActionKinds() {
 		sprite->_editable = kind == 2;
 		sprite->_moveable = kind == 5;
 		sprite->_copyBackMask |= kSCBMoveable;
+
 		if (i < _channels.size() && _channels[i]->_sprite->_puppet) {
 			_channels[i]->_sprite->_editable = sprite->_editable;
 			_channels[i]->_sprite->_moveable = sprite->_moveable;

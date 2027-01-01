@@ -109,12 +109,15 @@ void PanelXObject::redraw() {
 void PanelXObject::dispose() {
 	if (_disposed)
 		return;
+
 	Object<PanelXObject>::dispose();
 	WindowXObject *owner = _owner;
 	if (!owner)
 		return;
+
 	_owner = nullptr;
 	owner->redraw();
+
 	for (uint i = 0; i < owner->_panels.size(); i++) {
 		if (owner->_panels[i].u.obj == this) {
 			owner->_panels.remove_at(i);	// May delete this object
@@ -127,11 +130,13 @@ void PanelXObject::drawBitmap(Graphics::ManagedSurface *surface) {
 	CastMember *member = g_director->getCurrentMovie()->getCastMember(_value.asMemberID());
 	if (!member || member->_type != kCastBitmap)
 		return;
+
 	member->load();
 	Common::Rect size(member->_initialRect.width(), member->_initialRect.height());
 	Graphics::MacWidget *widget = member->createWidget(size, nullptr, kBitmapSprite);
 	if (!widget)
 		return;
+
 	surface->blitFrom(*widget->getSurface(), widget->getSurface()->getBounds(), _rect);
 	delete widget;
 }
@@ -170,6 +175,7 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 				surface->hLine(_rect.right - 1 - end, y, _rect.right - 1 - start, black);
 			}
 		}
+
 		font->drawString(surface, _title, _rect.left, textY, _rect.width(), pressed ? white : black, Graphics::kTextAlignCenter);
 		return;
 	}
@@ -189,11 +195,13 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 				isBlack = edge == 0 || (pressed && edge == 1) || (isOn && (x == y || x == kSize - 1 - y));
 			else
 				isBlack = (((pressed ? pressedRing[y] : ring[y]) | (isOn ? dot[y] : 0)) >> (kSize - 1 - x)) & 1;
+
 			const Common::Point pos(left + x, top + y);
 			if (isBlack && surface->getBounds().contains(pos))
 				surface->setPixel(pos.x, pos.y, black);
 		}
 	}
+
 	font->drawString(surface, _title, left + 16, textY, MAX(0, _rect.right - left - 16), black);
 }
 
@@ -228,8 +236,10 @@ void PanelXObj::m_new(int nargs) {
 		if (kindName.equalsIgnoreCase(kinds[i]))
 			me->_kind = (PanelXObject::Kind)i;
 	}
+
 	me->_title = title;
 	me->_value = Datum(0);
+
 	// Text and pictures are hidden at first
 	me->_visible = me->isControl();
 	if (me->isControl())

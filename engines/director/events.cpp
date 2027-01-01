@@ -70,6 +70,7 @@ bool DirectorEngine::flushInputEvents() {
 			others.push_back(event);
 		}
 	}
+
 	_injectedEvents = others;
 
 	bool result = _stage->getCurrentMovie() && _stage->getCurrentMovie()->flushInputEvents();
@@ -236,6 +237,7 @@ bool Movie::processControlBar(const Common::Event &event) {
 			_controlBarChannel = -1;
 		return true;
 	}
+
 	return false;
 }
 
@@ -252,6 +254,7 @@ bool Movie::leaveField() {
 		Channel *next = channels[id];
 		if (!next->_sprite->_cast || !next->_visible || !next->_sprite->getEditable())
 			continue;
+
 		if (next->_sprite->_cast->_type == kCastText && next->_widget) {
 			const int selection = next->_sprite->isAutoTab() ? -1 : 0;
 			static_cast<Graphics::MacText *>(next->_widget)->setSelRange(selection, selection);
@@ -263,6 +266,7 @@ bool Movie::leaveField() {
 			break;
 		}
 	}
+
 	return true;
 }
 
@@ -493,8 +497,10 @@ bool Movie::processSysEvent(Common::Event &event) {
 			// modifier keys don't trigger a KEYDOWN event
 			return true;
 		}
+
 		_vm->_pressedKeyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
 		_vm->_pressedKey = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
+
 		// While most non-letter keys don't affect "the keyPress", there
 		// are some that do and (sadly) we have to account for that.
 		switch (event.kbd.keycode) {
@@ -513,6 +519,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		default:
 			break;
 		}
+
 		_vm->_heldKey = event.kbd.keycode;
 
 		if (_window->_acceleratorTakesKeys) {
@@ -533,6 +540,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			result = false;
 		if (!sc->_acceptsKeysVW)
 			result = false;
+
 		// Hidden while text is typed in Director 2 to 4 for Mac, not in 6 and later
 		if (result && _vm->getVersion() < 500 && _vm->getPlatform() == Common::kPlatformMacintosh && _vm->_wm->getActiveWidget() && _vm->_wm->getActiveWidget()->isEditable())
 			_vm->_isCursorObscured = true;

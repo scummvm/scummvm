@@ -45,6 +45,7 @@ Lesson::Lesson(int driver) : _ants(0xf0783c1e0f87c3e1), _pattern(kWhite), _first
 	for (auto &it : g_director->_allSeenResFiles) {
 		if (!it._value->hasResource(tag, driver) || !it._value->hasResource(MKTAG('P', 'A', 'T', '#'), _resId))
 			continue;
+
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(tag, driver));
 		_code.resize(stream->size());
 		stream->read(_code.data(), _code.size());
@@ -97,6 +98,7 @@ Lesson::Shape Lesson::makeRound(const Common::Rect &rect, int ovalWidth, int ova
 	const int height = rect.height();
 	ovalWidth = MIN<int>(ovalWidth, rect.width());
 	ovalHeight = MIN(ovalHeight, height);
+
 	for (int y = 0; y < height; y++) {
 		int start = 0;
 		if (y < ovalHeight / 2)
@@ -115,6 +117,7 @@ Lesson::Shape Lesson::makeRound(const Common::Rect &rect, int ovalWidth, int ova
 				if (inner.contains(x, y))
 					shape.pixels[i] = false;
 	}
+
 	return shape;
 }
 
@@ -130,20 +133,24 @@ Lesson::Shape Lesson::makePolygon(const Common::Array<Common::Point> &points) {
 			Common::Point a = points[i], b = points[(i + 1) % points.size()];
 			if (a.y > b.y)
 				SWAP(a, b);
+
 			const int dx = b.x - a.x, dy = b.y - a.y;
 			if (y < a.y || y >= b.y)
 				continue;
+
 			// A steep edge to the right is where the line is in the next row
 			if (dx > 0 && dx < dy)
 				edges.push_back(MIN<int>(getLinePos(a, b, y - a.y + 2), b.x));
 			else
 				edges.push_back(getLinePos(a, b, y - a.y + 1) + (-dx > dy ? 1 : 0));
 		}
+
 		Common::sort(edges.begin(), edges.end());
 		for (uint i = 0; i + 1 < edges.size(); i += 2)
 			for (int x = edges[i]; x < edges[i + 1]; x++)
 				shape.set(x, y);
 	}
+
 	return shape;
 }
 
@@ -159,6 +166,7 @@ Lesson::Shape Lesson::makeBorder(const Shape &shape) {
 				border.set(x, y);
 		}
 	}
+
 	return border;
 }
 
@@ -186,17 +194,20 @@ void Lesson::paint(const Shape &shape, uint64 pattern, PenMode mode) {
 	const uint32 black = g_director->_wm->_colorBlack, white = g_director->_wm->_colorWhite;
 	Common::Rect rect(shape.bounds);
 	rect.clip(Common::Rect(_stage->w, _stage->h));
+
 	for (int y = rect.top; y < rect.bottom; y++) {
 		const byte row = pattern >> (56 - 8 * (y & 7));
 		for (int x = rect.left; x < rect.right; x++) {
 			const bool isSet = row & (0x80 >> (x & 7));
 			if ((!isSet && mode != kPatCopy) || !shape.contains(x, y))
 				continue;
+
 			bool isDark = isSet;
 			if (mode == kPatXor)
 				isDark = !isBlack(x, y);
 			else if (mode == kPatBic)
 				isDark = false;
+
 			_stage->setPixel(x, y, isDark ? black : white);
 		}
 	}
@@ -238,20 +249,24 @@ void Lesson::drawTextBox(const Common::String &text, const Common::Rect &rect) {
 	const Graphics::Font *font = fontMan->getFont(Graphics::MacFont(fontMan->getFontIdByName("Garamond"), 14));
 	Common::String line;
 	int y = rect.top + font->getFontAscent();
+
 	for (uint start = 0; start < text.size();) {
 		uint space = start, end;
 		while (space < text.size() && text[space] != ' ')
 			space++;
 		for (end = space; end < text.size() && text[end] == ' '; end++)
 			;
+
 		if (font->getStringWidth(line + text.substr(start, space - start)) >= rect.width()) {
 			drawText(line, rect.left + 1, y, "Garamond", 14, kSrcOr);
 			line.clear();
 			y += font->getFontHeight();
 		}
+
 		line += text.substr(start, end - start);
 		start = end;
 	}
+
 	drawText(line, rect.left + 1, y, "Garamond", 14, kSrcOr);
 }
 
@@ -267,6 +282,7 @@ Lesson::Shape Lesson::loadPicture(int num) {
 		if (it._value->hasResource(MKTAG('P', 'I', 'C', 'T'), _resId + num))
 			stream.reset(it._value->getResource(MKTAG('P', 'I', 'C', 'T'), _resId + num));
 	}
+
 	Image::PICTDecoder pict;
 	if (!stream || stream->size() < 10)
 		return Shape();
@@ -275,6 +291,7 @@ Lesson::Shape Lesson::loadPicture(int num) {
 	stream->seek(2);
 	for (int i = 0; i < 4; i++)
 		side[i] = stream->readSint16BE();
+
 	stream->seek(0);
 	pict.setFontManager(g_director->_wm->_fontMan);
 	if (side[1] > side[3] || side[0] > side[2] || !pict.loadStream(*stream) || !pict.getSurface() || !pict.getPalette().empty()) {
@@ -291,6 +308,7 @@ Lesson::Shape Lesson::loadPicture(int num) {
 				shape.set(shape.bounds.left + x, shape.bounds.top + y);
 		}
 	}
+
 	return shape;
 }
 
@@ -304,6 +322,7 @@ Common::String Lesson::getIndString(int num) {
 	for (auto &it : g_director->_allSeenResFiles) {
 		if (!it._value->hasResource(MKTAG('S', 'T', 'R', '#'), _resId))
 			continue;
+
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(MKTAG('S', 'T', 'R', '#'), _resId));
 		if (num > stream->readUint16BE())
 			break;
@@ -311,6 +330,7 @@ Common::String Lesson::getIndString(int num) {
 			stream->skip(stream->readByte());
 		return stream->readPascalString(false);
 	}
+
 	return Common::String();
 }
 
@@ -318,12 +338,15 @@ uint64 Lesson::getIndPattern(int num) {
 	for (auto &it : g_director->_allSeenResFiles) {
 		if (!it._value->hasResource(MKTAG('P', 'A', 'T', '#'), _resId))
 			continue;
+
 		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(MKTAG('P', 'A', 'T', '#'), _resId));
 		if (num > stream->readUint16BE())
 			break;
+
 		stream->skip(8 * (num - 1));
 		return stream->readUint64BE();
 	}
+
 	return _pattern;
 }
 
@@ -339,6 +362,7 @@ void Lesson::handleEvents() {
 			g_director->processEventQUIT();
 			_quit = true;
 			break;
+
 		case Common::EVENT_LBUTTONDOWN:
 		case Common::EVENT_LBUTTONUP:
 			_down = event.type == Common::EVENT_LBUTTONDOWN;
@@ -346,10 +370,12 @@ void Lesson::handleEvents() {
 			if (_down)
 				_press = event;
 			break;
+
 		default:
 			break;
 		}
 	}
+
 	_mouse = _window->getMousePos();
 	_quit |= g_director->shouldQuit();
 }
@@ -359,6 +385,7 @@ void Lesson::wait(int ticks) {
 	_window->setDirty(true);
 	handleEvents();
 	g_director->draw();
+
 	while (g_system->getMillis() < end && !_quit) {
 		g_system->delayMillis(5);
 		handleEvents();
@@ -379,6 +406,7 @@ void Lesson::update() {
 		_hint.clear();
 		_hintTicks = INT_MAX;
 	}
+
 	if (!_workArea.isEmpty())
 		setPointer(_workArea.contains(_mouse) && !_textBox.contains(_mouse) ? Graphics::kMacCursorCrossHair : Graphics::kMacCursorArrow);
 }
@@ -405,6 +433,7 @@ void Lesson::waitInput() {
 	g_director->_wm->processEvent(_press);
 	_down = false;
 	_menu = menu->getLastSelectedMenuItem();
+
 	const int item = menu->getLastSelectedSubmenuItem() + 1;
 	if (_menu >= 0 && item >= 1 && item <= 6 && menu->getEnabled(menu->getMenuItem(_menu)) && menu->getEnabled(menu->getSubMenuItem(menu->getMenuItem(_menu), item - 1))) {
 		_menuItem = item;
@@ -444,6 +473,7 @@ void Lesson::initPatterns() {
 			points.push_back(Common::Point(i ? 534 - kArrow[j][0] : kArrow[j][0], kArrow[j][1]));
 		_arrows[i] = makePolygon(points);
 	}
+
 	_firstPattern = 1;
 }
 
@@ -482,15 +512,18 @@ void Lesson::scrollPatterns(Common::Point pos) {
 			Common::Rect cell(bar.left, bar.top, bar.left + 16, bar.bottom);
 			if (isRight)
 				cell.translate(bar.width() - 16, 0);
+
 			Graphics::ManagedSurface old;
 			old.copyFrom(_stage->getSubArea(bar));
 			_stage->copyRectToSurface(old, bar.left + (isRight ? 0 : 16), bar.top, Common::Rect(isRight ? 16 : 0, 0, bar.width() - (isRight ? 0 : 16), bar.height()));
+
 			const bool isNone = _firstPattern == 1;
 			paintRect(cell, isNone ? kWhite : _pattern);
 			if (isNone)
 				drawNoPattern(60);
 			line(cell.left, bar.top, cell.left, bar.bottom);
 		}
+
 		wait(count == 1 ? 4 : 1);
 		pos = _mouse;
 	}

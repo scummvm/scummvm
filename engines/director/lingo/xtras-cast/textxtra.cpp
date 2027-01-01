@@ -97,13 +97,16 @@ public:
 			_repeat--;
 			return _last;
 		}
+
 		if (_data >= _end || ((*_data & 0xf) != 1 && (*_data & 0xf) != 2))
 			return 0;
+
 		const byte code = *_data++;
 		if (!(code & 0x80))
 			_last = readHex();
 		else if ((code & 0x40) && _data < _end)
 			_repeat = MAX<int>(*_data++, 1) - 1;
+
 		return _last;
 	}
 
@@ -115,10 +118,12 @@ public:
 	Common::String readString() {
 		if (_data >= _end || *_data != 0)
 			return Common::String();
+
 		_data++;
 		const uint32 size = readHex();
 		if (_data >= _end || *_data != ',' || size > (uint32)(_end - _data - 1))
 			return Common::String();
+
 		_data += size + 1;
 		return Common::String((const char *)_data - size, size);
 	}
@@ -138,6 +143,7 @@ static StyleRun readStyle(XMEDReader &reader, const Common::Array<Common::String
 	reader.skipNumbers(8);		// metrics
 	for (auto &it : style.color)
 		it = reader.readNumber();
+
 	reader.skipNumbers(1 + 4 + 1);	// background color, width
 	style.size = reader.readNumber() >> 16;
 	reader.skipNumbers(5);
@@ -160,6 +166,7 @@ static Common::Array<Common::String> readFonts(XMEDReader reader, uint count, Co
 		reader.skipNumbers(kXMEDFontSize);
 		fonts.push_back(name.empty() ? name : Common::U32String(name.c_str() + 1, MIN<uint>((byte)name[0], strlen(name.c_str() + 1)), encoding).encode(Common::kUtf8));
 	}
+
 	return fonts;
 }
 
@@ -170,12 +177,14 @@ static ParagraphStyle readParagraphStyle(XMEDReader &r) {
 	format.leftIndent = r.readNumber();
 	format.rightIndent = r.readNumber();
 	format.firstIndent = r.readNumber();
+
 	r.skipNumbers(2);
 	format.lineHeight = CLIP<int32>(r.readNumber(), 0, 1000);
 	r.skipNumbers(1);
 	format.topSpacing = r.readNumber();
 	format.bottomSpacing = r.readNumber();
 	r.skipNumbers(9 + 8);
+
 	for (int tabs = MIN<int>(r.readNumber(), r._end - r._data); tabs > 0; tabs--) {
 		Tab tab;
 		tab.type = r.readNumber() & 7;
@@ -183,7 +192,9 @@ static ParagraphStyle readParagraphStyle(XMEDReader &r) {
 		r.skipNumbers(2);
 		format.tabs.push_back(tab);
 	}
+
 	r.skipNumbers(1 + 6 + 9 + 1 + 7);
+
 	return format;
 }
 
@@ -200,12 +211,15 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	uint counts[kXMEDFonts + 1] = {};
 	XMEDReader reader(data.data(), data.size());
 	Common::String text;
+
 	while (reader._end - reader._data >= 20) {
 		const uint key = reader.readHex(4);
 		uint size = reader.readHex();
 		const uint count = reader.readHex();
+
 		// Director often writes the last record without its end, and ignores that
 		size = MIN<uint>(size, reader._end - reader._data);
+
 		if (key == kXMEDText) {
 			// Long texts have several blocks
 			text += XMEDReader(reader._data, size).readString();
@@ -213,13 +227,17 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 			records[key] = XMEDReader(reader._data, size);
 			counts[key] = MIN(count, size);
 		}
+
 		reader._data += size;
 	}
+
 	document.text = Common::U32String(text, encoding);
+
 	// The runs count bytes
 	const auto getPosition = [&](uint offset) {
 		return encoding == Common::kUtf8 ? Common::U32String(text.c_str(), MIN(offset, text.size()), encoding).size() : offset;
 	};
+
 	records[kXMEDDocument].skipNumbers(30);
 	for (auto &it : document.bgColor)
 		it = records[kXMEDDocument].readNumber() >> 8;
@@ -232,14 +250,18 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 		styles.push_back(readStyle(records[kXMEDStyles], fonts));
 
 	document.styles.clear();
+
 	for (uint i = 0; i < counts[kXMEDStyleRuns]; i++) {
 		const uint start = records[kXMEDStyleRuns].readNumber(), index = records[kXMEDStyleRuns].readNumber();
+
 		// The last one is only the end of the text
 		if (index >= styles.size() || (i && start >= text.size()))
 			continue;
+
 		styles[index].start = getPosition(start);
 		document.styles.push_back(styles[index]);
 	}
+
 	if (document.styles.empty())
 		document.styles.push_back(StyleRun());
 	if (!styles.empty())
@@ -259,6 +281,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 			document.paragraphs.push_back(ParagraphStyle());
 		}
 	}
+
 	for (uint i = 0, paragraph = 0; i < counts[kXMEDParagraphRuns]; i++) {
 		const uint start = records[kXMEDParagraphRuns].readNumber(), index = records[kXMEDParagraphRuns].readNumber();
 		if (index >= formats.size() || (i && start >= text.size()))
@@ -268,6 +291,7 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 		for (uint j = paragraph; j < starts.size(); j++)
 			document.paragraphs[j] = formats[index];
 	}
+
 	return true;
 }
 
@@ -324,6 +348,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		XMEDReader reader;
 		Common::Array<byte> data;
 	};
+
 	Common::Array<Record> records;
 	Record none = { 0, 0, XMEDReader(nullptr, 0), Common::Array<byte>() };
 	Record oldFonts = none, oldStyles = none, oldParagraphs = none, oldDocument = none;
@@ -331,18 +356,22 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	while (reader._end - reader._data >= 20) {
 		Record record = none;
 		const byte *start = reader._data;
+
 		record.key = reader.readHex(4);
 		const uint size = reader.readHex();
 		record.count = reader.readHex();
+
 		if (size > (uint)(reader._end - reader._data)) {
 			// Known ones are made anew
 			if (record.key != kXMEDLinks && record.key != kXMEDLinkTargets)
 				warning("TextXtra::encodeXMED(): Record %d is not complete", record.key);
 			break;
 		}
+
 		record.reader = XMEDReader(reader._data, size);
 		reader._data += size;
 		record.data = Common::Array<byte>(start, reader._data - start);
+
 		if (record.key == kXMEDFonts)
 			oldFonts = record;
 		else if (record.key == kXMEDStyles)
@@ -376,11 +405,13 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	Common::Array<StyleRun> styles;
 	Common::Array<Common::Array<int32> > styleNumbers;
 	oldStyles.reader.readNumber();
+
 	for (uint i = 0; i < oldStyles.count; i++) {
 		XMEDReader copy = oldStyles.reader;
 		styles.push_back(readStyle(oldStyles.reader, fonts));
 		styleNumbers.push_back(readNumbers(copy, kXMEDStyleSize));
 	}
+
 	const auto getStyle = [&](const StyleRun &style) {
 		for (uint i = 0; i < styles.size(); i++)
 			if (styles[i].isSame(style))
@@ -389,6 +420,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		uint font = 0;
 		while (font < fonts.size() && !fonts[font].equalsIgnoreCase(style.font))
 			font++;
+
 		if (font == fonts.size()) {
 			fonts.push_back(style.font);
 			Common::Array<int32> numbers(kXMEDFontSize);
@@ -404,11 +436,13 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 			numbers[9 + i] = style.color[i];
 			numbers[13 + i] = 0xffff;	// Background
 		}
+
 		numbers[18] = style.size << 16;
 		numbers[21] = 1;
 		numbers[24] = style.charSpacing << 16;
 		for (int i = 0; i < kStyleCount; i++)
 			numbers[39 + i] = style.slant >> i & 1;
+
 		styles.push_back(style);
 		styleNumbers.push_back(numbers);
 		return styles.size() - 1;
@@ -421,6 +455,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		formats.push_back(readParagraphStyle(oldParagraphs.reader));
 		formatNumbers.push_back(readNumbers(copy, kXMEDParagraphSize + 4 * formats.back().tabs.size()));
 	}
+
 	const auto getFormat = [&](const ParagraphStyle &format) {
 		for (uint i = 0; i < formats.size(); i++)
 			if (formats[i].isSame(format))
@@ -437,10 +472,12 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		numbers[20] = 1;
 		numbers[29] = format.tabs.size();
 		numbers[30] = 36;	// Default distance of tabs
+
 		for (uint i = 0; i < format.tabs.size(); i++) {
 			const int32 tab[] = { format.tabs[i].type, format.tabs[i].position, 0, 0 };
 			numbers.insert_at(30 + i * 4, Common::Array<int32>(tab, 4));
 		}
+
 		formats.push_back(format);
 		formatNumbers.push_back(numbers);
 		return formats.size() - 1;
@@ -455,6 +492,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		last = getStyle(document.styles[i]);
 		addRun(styleRuns, styleRunCount, i ? getOffset(document.styles[i].start) : 0, last);
 	}
+
 	addRun(styleRuns, styleRunCount, end, last);
 
 	uint format = 0;
@@ -462,11 +500,13 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		const uint next = getFormat(document.paragraphs[i]);
 		if (!i || next != format)
 			addRun(paragraphRuns, paragraphRunCount, getOffset(start), next);
+
 		format = next;
 		while (start < document.text.size() && !isLineBreak(document.text[start]))
 			start++;
 		start++;
 	}
+
 	addRun(paragraphRuns, paragraphRunCount, end, 0);
 
 	Common::Array<int32> numbers(44);
@@ -499,6 +539,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	XMEDWriter blocks;
 	blocks.writeNumbers(block);
 	blocks.addRecord(data, 1, 1);
+
 	XMEDWriter textWriter;
 	textWriter.writeString(text);
 	textWriter.addRecord(data, kXMEDText, 0);
@@ -509,6 +550,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	styleWriter.writeNumber(last);	// Of new text
 	for (const auto &it : styleNumbers)
 		styleWriter.writeNumbers(it);
+
 	styleWriter.addRecord(data, kXMEDStyles, styles.size());
 	XMEDWriter formatWriter;
 	for (const auto &it : formatNumbers)
@@ -520,12 +562,14 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 		byte name[64] = {};
 		const Common::String encoded = Common::U32String(fonts[i], Common::kUtf8).encode(encoding);
 		name[0] = MIN<uint>(encoded.size(), 62);
+
 		memcpy(name + 1, encoded.c_str(), name[0]);
 		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
 		memset(name, 0, sizeof(name));
 		fontWriter.writeString(Common::String((const char *)name, sizeof(name)));
 		fontWriter.writeNumbers(fontNumbers[i]);
 	}
+
 	fontWriter.addRecord(data, kXMEDFonts, fonts.size());
 
 	for (const auto &it : records)
@@ -573,6 +617,7 @@ static Datum getStyleNames(uint32 slant) {
 	for (int i = 0; i < TextXtra::kStyleCount; i++)
 		if ((slant & (1 << i)) && fontStyles[i])
 			d.u.farr->arr.push_back(makeSymbol(fontStyles[i]));
+
 	return d;
 }
 
@@ -588,6 +633,7 @@ static uint32 parseStyleNames(const FArray &names) {
 			if (fontStyles[i] && it.u.s->equalsIgnoreCase(fontStyles[i]))
 				slant |= 1 << i;
 	}
+
 	return slant;
 }
 
@@ -651,6 +697,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_defaultStyle = source._defaultStyle;
 	_appendedStyle = source._appendedStyle;
 	memcpy(_bgColor, source._bgColor, sizeof(_bgColor));
+
 	for (int i = 0; i < TextXtra::kSettingCount; i++)
 		_settings[i] = source._settings[i];
 	_isHinted = source._isHinted;
@@ -665,6 +712,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_isAutoCamera = source._isAutoCamera;
 	_data3D = source._data3D;
 	_extruder = source._extruder;
+
 	if (source._member3D) {
 		_member3D = new Shockwave3DXtraCastMember(cast, castId, *source._member3D);
 		_member3D->incRefCount();
@@ -720,11 +768,13 @@ void TextXtraCastMember::writeMedia(Common::Array<SavedChunk> &media) {
 		Archive *archive = _mediaArchive ? _mediaArchive.get() : _cast->getArchive().get();
 		if (it.tag != MKTAG('X', 'M', 'E', 'D') || !archive->hasResource(it.tag, it.index))
 			continue;
+
 		Common::SeekableReadStreamEndian *stream = archive->getResource(it.tag, it.index);
 		original.resize(stream->size());
 		stream->read(original.data(), original.size());
 		delete stream;
 	}
+
 	if (!_links.empty())
 		warning("STUB: TextXtraCastMember::writeMedia(): The hyperlinks of cast member %d are not saved", _castId);
 
@@ -749,27 +799,33 @@ void TextXtraCastMember::read3DData() {
 	_extruder.tunnelDepth = stream.readSint32BE() / 65536.0f;
 	_extruder.bevelType = (W3DBevelType)MIN<uint32>(stream.readUint32BE(), kW3DBevelRound);
 	_extruder.bevelDepth = stream.readSint32BE() / 65536.0f;
+
 	stream.readUint32BE();
 	_extruder.smoothness = CLIP<int>(stream.readSint32BE(), 1, 10);
 	stream.readUint32BE();
 	stream.readUint32BE();	// The display mode
+
 	static const char *const presets[] = {
 		"none", "topLeft", "topCenter", "topRight", "middleLeft", "middleCenter", "middleRight", "bottomLeft", "bottomCenter", "bottomRight"
 	};
+
 	static const char *const textureTypes[] = { "none", "default", "member" };
 	const uint32 preset = stream.readUint32BE(), textureType = stream.readUint32BE();
 	_member3D->setProp("reflectivity", Datum((double)stream.readSint32BE()));
+
 	for (const char *name : { "directionalColor", "ambientColor", "specularColor" }) {
 		const byte red = stream.readByte(), green = stream.readByte(), blue = stream.readByte();
 		stream.readByte();
 		_member3D->setProp(name, Datum(new ColorObject(red, green, blue)));
 	}
+
 	for (const char *name : { "cameraPosition", "cameraRotation" }) {
 		float xyz[4];
 		for (float &f : xyz)
 			f = stream.readFloatBE();
 		_member3D->setProp(name, Datum(new VectorObject(Math::Vector3d(xyz[0], xyz[1], xyz[2]))));
 	}
+
 	_member3D->setProp("directionalPreset", makeSymbol(presets[preset < ARRAYSIZE(presets) ? preset : 0]));
 	_member3D->setProp("textureMember", Datum(stream.readString(0, 256)));
 	_member3D->setProp("textureType", makeSymbol(textureTypes[textureType < ARRAYSIZE(textureTypes) ? textureType : 0]));
@@ -789,9 +845,11 @@ Shockwave3DXtraCastMember *TextXtraCastMember::make3DMember() {
 	_member3D->setProp("reflectivity", Datum(30.0));
 	_member3D->setProp("textureType", makeSymbol("none"));
 	_member3D->setProp("directToStage", Datum(0));
+
 	read3DData();
 	load();
 	_member3D->setProp("diffuseColor", getProp("color"));
+
 	return _member3D;
 }
 
@@ -811,6 +869,7 @@ void TextXtraCastMember::start3D() {
 	_extruder.glyphs = getGlyphs();
 	_isNew3DText = false;
 	_model3D = Shockwave3DObject::createExtruder(_member3D->_world, _extruder);
+
 	Common::Array<Datum> args;
 	args.push_back(Datum(Common::String("Text")));
 	args.push_back(_model3D);
@@ -849,6 +908,7 @@ void TextXtraCastMember::load() {
 		}
 		break;
 	}
+
 	if (_styles.empty())
 		_styles.resize(1);
 	_paragraphs.resize(getParagraph(_text.size()) + 1);
@@ -975,10 +1035,12 @@ static Common::String getUsedFont(const Common::String &name) {
 static const Graphics::Font *getEmbeddedFont(const TextXtra::StyleRun &style, bool isSmooth) {
 #ifdef USE_FREETYPE2
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
+
 	// The text engine of Director 11 does not use the bitmaps and does not make bold and italic ones, that of 11.5 does not use the kerning either
 	const int version = g_director->getVersion();
 	const int flags = version < 1100 ? Graphics::MacFontManager::kEmbeddedFontBitmaps | Graphics::MacFontManager::kEmbeddedFontKerning | Graphics::MacFontManager::kEmbeddedFontMatchCase
 		: version < 1150 ? Graphics::MacFontManager::kEmbeddedFontKerning : 0;
+
 	return fontMan->getEmbeddedFont(getUsedFont(style.font), MAX(style.size, 1), version < 1100 ? style.slant : (int)Graphics::kMacFontRegular,
 		isSmooth ? Graphics::kTTFRenderModeNormal : fontMan->getTTFRenderMode(), flags);
 #else
@@ -995,6 +1057,7 @@ static int getFontId(const Common::String &name) {
 		{ boldItalic.c_str(), Graphics::kMacFontBold | Graphics::kMacFontItalic },
 		{ nullptr, Graphics::kMacFontRegular }
 	};
+
 	return g_director->_wm->_fontMan->registerTTFFont(fonts);
 }
 
@@ -1130,6 +1193,7 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 		const int family = getFontFamily(style.font), size = MAX(style.size, 1);
 		int unitsPerEm = 2048, up = fontAscents[family], down = outlineDescents[family], lineGap = outlineLineGaps[family];
 		g_director->_wm->_fontMan->getEmbeddedFontMetrics(getUsedFont(style.font), Graphics::kMacFontRegular, unitsPerEm, up, down, lineGap);
+
 		if (g_director->getVersion() < 1150) {
 			// Without the gap, but the characters can make a line higher
 			descent = down * size / unitsPerEm;
@@ -1138,6 +1202,7 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 			descent = (down + lineGap) * size / unitsPerEm;
 			ascent = ((up + down + lineGap) * size + unitsPerEm / 2) / unitsPerEm + 1 - descent;
 		}
+
 		descent3D = descent - ascent - 1 + (size * up + unitsPerEm / 2) / unitsPerEm;
 		return;
 	}
@@ -1156,9 +1221,11 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 		descent3D = descent - 1;
 		return;
 	}
+
 	const int row = family * 4 + (style.slant & Graphics::kMacFontBold ? 1 : 0) + (style.slant & Graphics::kMacFontItalic ? 2 : 0);
 	descent = (fontDescents[row][entry - 4] * size + entry / 2) / entry;
 	ascent = (fontHeights[row][entry - 4] * size + entry / 2) / entry - descent;
+
 	// Director moves 3D text down by twice the ascent, but only the one of the
 	// outlines was taken away before
 	descent3D = descent - ascent - 1 + (size * fontAscents[family] + 1024) / 2048;
@@ -1200,6 +1267,7 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	TextXtraWidget *widget = new TextXtraWidget(this, bbox, hasFocus);
 	if (hasFocus)
 		wm->setActiveWidget(widget);
+
 	// The other inks leave out what is beside the characters
 	const bool isDirect = _settings[TextXtra::kDirectToStage];
 	const bool isCopy = !channel || channel->_sprite->_ink == kInkTypeCopy || isDirect || hasFocus;
@@ -1212,10 +1280,12 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	const Common::Rect box(getInitialRect().width(), getInitialRect().height());
 	Graphics::ManagedSurface flat, flatMask;
 	Graphics::ManagedSurface *surface = widget->getSurface(), *mask = nullptr;
+
 	if (!isCopy) {
 		widget->createMask();
 		mask = widget->_mask;
 	}
+
 	if (isTurned) {
 		flat.create(box.width(), box.height(), surface->format);
 		surface = &flat;
@@ -1234,26 +1304,32 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 				image->format.colorToARGB(image->getPixel(x, y + top), a, r, g, b);
 				if (!a)
 					continue;
+
 				surface->setPixel(x, y, wm->findBestColor(r, g, b));
 				mask->setPixel(x, y, a);
 			}
 		}
+
 		image->free();
 		delete image;
 	} else {
 		surface->clear(wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]));
+
 		if (!top && !hasFocus && !hasScrollBar()) {
 			drawText(*surface, false);
 		} else {
 			// Drawn as a whole and then moved, the bar is beside it
 			Graphics::ManagedSurface text(_initialRect.width(), top + surface->h, surface->format);
 			text.clear(surface->getPixel(0, 0));
+
 			drawText(text, false);
 			if (hasFocus)
 				drawSelection(text);
+
 			surface->simpleBlitFrom(text, Common::Rect(0, top, MIN<int>(text.w, surface->w), top + surface->h), Common::Point(0, 0));
 		}
 	}
+
 	if (hasScrollBar()) {
 		drawScrollBar(*surface);
 		if (mask)
@@ -1268,6 +1344,7 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 		if (mask)
 			drawSurfaceQuad(flatMask.surfacePtr(), *widget->_mask->surfacePtr(), quad, origin, movie->_useFastQuads);
 	}
+
 	return widget;
 }
 
@@ -1323,9 +1400,11 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 	Common::Array<const Graphics::Font *> fonts, smoothFonts;
 	for (auto &style : _styles)
 		smoothFonts.push_back(getSmoothFont(style));
+
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	for (auto &line : lines) {
 		int left = 0;	// How far the characters are away from their places
+
 		for (uint i = line.start; i < line.end; i++) {
 			const uint run = findStyle(i);
 			const TextXtra::StyleRun style = getDrawnStyle(i);
@@ -1333,10 +1412,12 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 			const uint32 color = isBlack ? wm->findBestColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 			const int baseline = line.baseline + getBaselineShift(style);
 			const int x = line.positions[i - line.start], right = MAX(x, line.positions[i - line.start + 1]);	// The spacing can be negative
+
 			if (i == line.start || run != findStyle(i - 1))
 				left = 0;
 			if (_text[i] >= ' ')
 				font->drawChar(&surface, getDrawnChar(_text[i], style), x - left, baseline - font->getFontAscent(), color);
+
 			// Bold characters of embedded fonts get wider places, but smooth ones are not bold
 			if ((style.slant & Graphics::kMacFontBold) && smoothFonts[run] && getEmbeddedFont(style, true))
 				left += fonts[i]->getCharWidth(getDrawnChar(_text[i], style)) - font->getCharWidth(getDrawnChar(_text[i], style));
@@ -1344,6 +1425,7 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 				const int thickness = MAX(style.size / 14, 1), y = baseline + MAX(style.size / 10, 1);
 				surface.fillRect(Common::Rect(x, y, right, y + thickness), color);
 			}
+
 			if (style.slant & (1 << TextXtra::kStyleStrikeOut)) {
 				const int y = baseline - style.size * 7 / 32;
 				surface.fillRect(Common::Rect(x, y, right, y + MAX(style.size / 14, 1)), color);
@@ -1372,6 +1454,7 @@ Datum TextXtraCastMember::getMissingFonts() const {
 	Datum fonts;
 	fonts.type = ARRAY;
 	fonts.u.farr = new FArray;
+
 	for (auto &style : _styles) {
 		bool isKnown = g_director->_wm->_fontMan->hasEmbeddedFont(style.font);
 		for (const char *name : systemFonts)
@@ -1381,6 +1464,7 @@ Datum TextXtraCastMember::getMissingFonts() const {
 		if (!isKnown)
 			fonts.u.farr->arr.push_back(style.font);
 	}
+
 	return fonts;
 }
 
@@ -1400,6 +1484,7 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 		uint line = 0;
 		while (line + 1 < lines.size() && lines[line].bottom <= y)
 			line++;
+
 		uint i = lines[line].start;
 		for (int x = 0; x < width; x++) {
 			while (i + 1 < lines[line].end && lines[line].positions[i + 1 - lines[line].start] <= x)
@@ -1414,6 +1499,7 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 				image->setPixel(x, y, image->format.ARGBToColor(255 - g, style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
 		}
 	}
+
 	return image;
 }
 
@@ -1435,14 +1521,17 @@ static int getTabPosition(const TextXtra::ParagraphStyle &paragraph, int x, int 
 	for (auto &tab : paragraph.tabs)
 		if (tab.position >= first + (version >= 1100 && tab.type != TextXtra::kTabLeft) && (tab.position < right || isDirector110) && (!next || tab.position < next->position))
 			next = &tab;
+
 	// A hanging indent is a stop too
 	const int indent = paragraph.leftIndent + MAX(paragraph.firstIndent, 0);
 	if (!isDirector110 && indent > 0 && indent >= first && (!next || next->position > indent))
 		return indent;
+
 	if (!next) {
 		const int base = isDirector110 ? lineStart : 0;
 		return ((version >= 1100 ? x : x + 1) - base) / TextXtra::kDefaultTabWidth * TextXtra::kDefaultTabWidth + TextXtra::kDefaultTabWidth + base;
 	}
+
 	switch (next->type) {
 	case TextXtra::kTabCenter:
 		return MAX(next->position - width / 2, x);
@@ -1471,10 +1560,12 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 			font = getOutlineFont(style, false);
 		if (!font)
 			font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), slant));
+
 		Common::Array<Graphics::GlyphContour> outline;
 		if (hasOutlines && !font->getGlyphOutline('A', outline))
 			font = fontMan->getFont(Graphics::MacFont(getFontId("Arial"), MAX(style.size, 1), slant));
 		runFonts.push_back(font);
+
 		// Characters with smooth edges have other widths, also if they are drawn without, but not in Director 11
 		// There the ones without hinting do
 		const Graphics::Font *smoothFont = g_director->getVersion() < 1100 ? getSmoothFont(style) : _isHinted ? nullptr : getOutlineFont(style);
@@ -1485,6 +1576,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 	for (uint i = 0, run = 0; i < _text.size(); i++) {
 		while (run + 1 < _styles.size() && _styles[run + 1].start <= i)
 			run++;
+
 		runs.push_back(run);
 		fonts.push_back(runFonts[run]);
 		int width = TextXtra::isLineBreak(_text[i]) ? 0 : widthFonts[run]->getCharWidth(getDrawnChar(_text[i], _styles[run])) + _styles[run].charSpacing;
@@ -1499,6 +1591,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 				width += (widthFonts[run]->getExactKerningOffset(_text[i], _text[i + 1]) + 0x8000) >> 16;
 			}
 		}
+
 		widths.push_back(width);
 		kerning.push_back(exactKerning);
 	}
@@ -1522,6 +1615,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		int unkerned = left, exactKerning = 0, x = left;
 		for (; next < _text.size() && !TextXtra::isLineBreak(_text[next]); next++) {
 			line.positions.push_back(x);
+
 			if (_text[next] == '\t') {
 				int width = 0, decimalWidth = -1;
 				for (uint j = next + 1; j < _text.size() && _text[j] != '\t' && !TextXtra::isLineBreak(_text[j]); j++) {
@@ -1529,15 +1623,18 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 						decimalWidth = width;
 					width += widths[j];
 				}
+
 				// Director 11.0 forgets the fraction of the kerning here
 				const int start = isDirector110 ? x : unkerned + (exactKerning >> 16);
 				const int stop = getTabPosition(format, start, left, right, width, decimalWidth < 0 ? width : decimalWidth);
+
 				// and moves the tab to the next line if there is no room
 				if (isDirector110 && stop >= right && next > i) {
 					line.positions.pop_back();
 					lastSpace = next;
 					break;
 				}
+
 				unkerned = isDirector110 ? stop : unkerned + stop - start;
 				if (isDirector110)
 					exactKerning = 0;
@@ -1546,10 +1643,12 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 				lastSpace = isBehindTab ? next : next + 1;
 				continue;
 			}
+
 			if (_wordWrap && _text[next] != ' ' && x + widths[next] >= right && next > i) {
 				line.positions.pop_back();
 				break;
 			}
+
 			unkerned += widths[next];
 			exactKerning += kerning[next];
 			x = unkerned + ((exactKerning + 0x8000) >> 16);
@@ -1558,6 +1657,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 			else if (!isBehindTab)
 				lastSpace = next + 1;
 		}
+
 		const bool isLast = next == _text.size() || TextXtra::isLineBreak(_text[next]);
 		if (!isLast && lastSpace > i)
 			next = lastSpace;
@@ -1574,9 +1674,11 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 		uint visible = next;
 		while (visible > i && _text[visible - 1] == ' ' && !countsSpaces)
 			visible--;
+
 		int space = right - line.positions[visible - i];
 		if (format.alignment != TextXtra::kAlignRight || version < 1100)
 			space = MAX(space, 0);
+
 		if (format.alignment == TextXtra::kAlignFull && !isLast) {
 			int spaces = 0, count = 0;
 			for (uint j = i; j < visible; j++)
@@ -1599,6 +1701,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 			int a, d, d3D;
 			const uint run = j < _text.size() ? runs[j] : _styles.size() - 1;
 			getFontMetrics(_styles[run], a, d, d3D);
+
 			if (isDirector110 && j < next) {
 				const Common::Rect box = runFonts[run]->getBoundingBox(getDrawnChar(_text[j], _styles[run]));
 				if (!box.isEmpty()) {
@@ -1606,22 +1709,26 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 					d = MAX(d, box.bottom - runFonts[run]->getFontAscent());
 				}
 			}
+
 			minHeight = MAX(minHeight, _styles[run].size + 1);
 			const int shift = getBaselineShift(_styles[run]);
 			ascent = MAX(ascent, a - MIN(shift, 0));
 			descent = MAX(descent, d + MAX(shift, 0));
 			descent3D = MAX(descent3D, d3D + MAX(shift, 0));
 		}
+
 		// shortcut: the caret of wrapped lines is not moved down, visible only for some small sizes
 		if (isDirector110 && isLast)
 			descent = MAX(descent, minHeight - ascent);
 		line.top = bottom;
+
 		// An empty last line has only its own height. The one of an empty text is
 		// like others in Director 11.0, before that it has the space above
 		const bool isEnd = next == _text.size() && isLast;
 		const bool isEmptyEnd = isEnd && i == next && (i || !isDirector110);
 		if (isFirst && (!isEmptyEnd || (!i && g_director->getVersion() < 1100)))
 			bottom += format.topSpacing;
+
 		bottom += format.lineHeight && !isEmptyEnd ? format.lineHeight : ascent + descent;
 		line.baseline = bottom - descent;
 		line.baseline3D = bottom - descent3D;
@@ -1632,10 +1739,12 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 
 		if (isEnd)
 			break;
+
 		i = next + isLast;
 		paragraph += isLast;
 		isFirst = isLast;
 	}
+
 	return lines;
 }
 
@@ -1659,9 +1768,11 @@ Common::Point TextXtraCastMember::getCharLocation(int position) {
 	const uint i = CLIP<int>(position - 1, 0, _text.size());
 	const uint line = findLine(lines, i);
 	int bottom = lines[line].bottom;
+
 	// Director 11.5 does not count the space below the paragraph
 	if (g_director->getVersion() >= 1150 && lines[line].end < _text.size() && TextXtra::isLineBreak(_text[lines[line].end]))
 		bottom -= _paragraphs[MIN<uint>(getParagraph(lines[line].start), _paragraphs.size() - 1)].bottomSpacing;
+
 	return Common::Point(lines[line].positions[i - lines[line].start], bottom - 1);
 }
 
@@ -1673,18 +1784,23 @@ int TextXtraCastMember::getCharAt(const Common::Point &location) {
 	uint line = 0;
 	while (line < lines.size() && lines[line].bottom + (version >= 1100 && version < 1150) <= location.y)
 		line++;
+
 	if (line == lines.size()) {
 		if (version < 1100)
 			return _text.size() + 1;
+
 		line--;
 	}
+
 	if (location.y < 0)
 		return 1;
 	if (version >= 1150 && lines[line].start == lines[line].end)
 		return lines[line].start + 2;
+
 	uint i = 0;
 	while (i + 1 < lines[line].positions.size() && lines[line].positions[i + 1] <= location.x)
 		i++;
+
 	return lines[line].start + i + 1;
 }
 
@@ -1729,6 +1845,7 @@ TextXtra::StyleRun TextXtraCastMember::getDrawnStyle(uint position) const {
 		style.color[1] = 0;
 		style.color[2] = state == TextXtra::kLinkActive ? 0 : 0xe0e0;
 	}
+
 	return style;
 }
 
@@ -1757,6 +1874,7 @@ int TextXtraCastMember::getPartAt(const Common::Point &location, PointPart part)
 		else if (i + 1 < position)
 			result += part == kPointItem ? _text[i] == (uint32)g_lingo->_itemDelimiter : TextXtra::isLineBreak(_text[i]);
 	}
+
 	return result;
 }
 
@@ -1799,6 +1917,7 @@ static void clickHyperlink(uint16 spriteId, const Common::Point &location, bool 
 	range.u.farr = new FArray;
 	range.u.farr->arr.push_back((int)member->_links[link].start + 1);
 	range.u.farr->arr.push_back((int)member->_links[link].end);
+
 	g_lingo->push((int)spriteId);
 	g_lingo->push(makeSymbol("hyperlinkClicked"));
 	g_lingo->push(member->_links[link].data);
@@ -1842,15 +1961,19 @@ void TextXtra::setKeyboardFocus(int spriteId, bool isAllSelected) {
 	movie->_keyboardFocusSprite = MAX(spriteId, -1);
 
 	const bool isField = channel && channel->_sprite->_cast->_type == kCastText;
+
 	// The one of a text member is made when it is drawn
 	g_director->_wm->setActiveWidget(isField ? channel->_widget : nullptr);
+
 	if (TextXtraCastMember *member = getTextMember(channel)) {
 		if (isAllSelected) {
 			member->load();
 			member->setSelection(0, member->_text.size());
 		}
+
 		member->setModified(true);
 	}
+
 	if (channel) {
 		movie->_currentKeyDownCastID = channel->_sprite->_castId;
 		movie->_currentKeyDownSpriteScriptID = channel->_sprite->_scriptId;
@@ -1871,13 +1994,16 @@ int TextXtra::getKeyboardFocus() {
 
 	if (movie->_keyboardFocusSprite > 0 && canUseKeys(score->getChannelById(movie->_keyboardFocusSprite)))
 		return movie->_keyboardFocusSprite;
+
 	for (uint i = 1; i < score->_channels.size(); i++) {
 		if (canUseKeys(score->_channels[i])) {
 			setKeyboardFocus(i, true);
 			return i;
 		}
 	}
+
 	setKeyboardFocus(-1, false);
+
 	return -1;
 }
 
@@ -1894,6 +2020,7 @@ void TextXtra::handleMouse(uint16 spriteId, const Common::Point &location, bool 
 	} else if (member) {
 		member->releaseMouse();
 	}
+
 	clickHyperlink(spriteId, location, isDown);
 }
 
@@ -1929,12 +2056,14 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 		for (uint i = 0; i <= last; i++)
 			styles.push_back(_styles[i]);
 	}
+
 	if (!text.empty() || (!start && end == _text.size()))
 		styles.push_back(style);
 	for (uint i = end < _text.size() ? findStyle(end) : _styles.size(); i < _styles.size(); i++) {
 		styles.push_back(_styles[i]);
 		styles.back().start = MAX(_styles[i].start, end) - end + start + text.size();
 	}
+
 	_styles = styles;
 
 	// Text at the start or end of a link does not belong to it
@@ -1949,6 +2078,7 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 		if (link.start < link.end)
 			links.push_back(link);
 	}
+
 	_links = links;
 	_pressedLink = -1;
 
@@ -1959,6 +2089,7 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 	Common::Array<TextXtra::ParagraphStyle> paragraphs;
 	for (uint i = 0; i < first; i++)
 		paragraphs.push_back(_paragraphs[i]);
+
 	paragraphs.push_back(isAtStart && text.empty() ? nextFormat : format);
 	for (uint i = 0; i < text.size(); i++)
 		if (TextXtra::isLineBreak(text[i]))
@@ -1991,9 +2122,11 @@ static int TextXtra::ParagraphStyle::*findParagraphNumber(const Common::String &
 		{ "rightIndent", &TextXtra::ParagraphStyle::rightIndent },
 		{ "fixedLineSpace", &TextXtra::ParagraphStyle::lineHeight }
 	};
+
 	for (auto &it : numbers)
 		if (propName.equalsIgnoreCase(it.name))
 			return it.value;
+
 	return nullptr;
 }
 
@@ -2004,9 +2137,11 @@ static const char *const tabTypeNames[] = { "none", "left", "center", "right", "
 static bool parseTabs(const Datum &value, Common::Array<TextXtra::Tab> &tabs) {
 	if (value.type != ARRAY)
 		return false;
+
 	for (auto &it : value.u.farr->arr) {
 		if (it.type != PARRAY)
 			return false;
+
 		TextXtra::Tab tab;
 		for (auto &cell : it.u.parr->arr) {
 			const Common::String name = cell.p.asString();
@@ -2016,8 +2151,10 @@ static bool parseTabs(const Datum &value, Common::Array<TextXtra::Tab> &tabs) {
 				if (name.equalsIgnoreCase("type") && cell.v.type == SYMBOL && cell.v.u.s->equalsIgnoreCase(tabTypeNames[i]))
 					tab.type = i;
 		}
+
 		tabs.push_back(tab);
 	}
+
 	return true;
 }
 
@@ -2025,6 +2162,7 @@ static Datum getTabs(const Common::Array<TextXtra::Tab> &tabs) {
 	Datum result;
 	result.type = ARRAY;
 	result.u.farr = new FArray;
+
 	for (auto &tab : tabs) {
 		Datum item;
 		item.type = PARRAY;
@@ -2033,6 +2171,7 @@ static Datum getTabs(const Common::Array<TextXtra::Tab> &tabs) {
 		item.u.parr->arr.push_back(PCell(makeSymbol("position"), Datum(tab.position)));
 		result.u.farr->arr.push_back(item);
 	}
+
 	return result;
 }
 
@@ -2101,6 +2240,7 @@ Datum TextXtraCastMember::getStyleProp(uint start, uint end, const Common::Strin
 		return link < 0 ? Common::String() : _links[link].data;
 	if (propName.equalsIgnoreCase("hyperlinkState"))
 		return makeSymbol(linkStateNames[link < 0 ? 0 : _links[link].state]);
+
 	if (propName.equalsIgnoreCase("hyperlinkRange")) {
 		Datum range;
 		range.type = ARRAY;
@@ -2118,14 +2258,18 @@ Datum TextXtraCastMember::getStyleProp(uint start, uint end, const Common::Strin
 		return getTabs(format.tabs);
 	if (propName.equalsIgnoreCase("tabCount"))
 		return (int)format.tabs.size();
+
 	if (int TextXtra::ParagraphStyle::*number = findParagraphNumber(propName)) {
 		// Only this one tells that the paragraphs are different
 		for (uint i = paragraph + 1; end > start && number == &TextXtra::ParagraphStyle::lineHeight && i <= getParagraph(end - 1); i++)
 			if (_paragraphs[i].lineHeight != format.lineHeight)
 				return 0;
+
 		return format.*number;
 	}
+
 	g_lingo->lingoError("Property not found");
+
 	return Datum();
 }
 
@@ -2140,6 +2284,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 			g_lingo->lingoError("Property not found");
 		else
 			setStyleProp(start, end, "color", Datum(new ColorObject((byte)value.asInt())));
+
 		return;
 	}
 
@@ -2162,6 +2307,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 				link.end = MAX(link.end, it.end);
 			}
 		}
+
 		if (!link.data.empty() && link.start < link.end)
 			links.insert_at(index, link);
 		_links = links;
@@ -2169,6 +2315,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 		setTextModified();
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("hyperlinkState") && value.type == SYMBOL) {
 		int state = 0;
 		for (int i = 0; i < ARRAYSIZE(linkStateNames); i++)
@@ -2177,18 +2324,21 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 		for (uint i = 0; i < _links.size(); i++)
 			if (_links[i].end > start && _links[i].start < end)
 				setLinkState(i, state);
+
 		return;
 	}
 
 	const int number = value.isNumeric() ? (int)floor(value.asFloat() + 0.5) : 0;
 	TextXtra::ParagraphStyle format;
 	int TextXtra::ParagraphStyle::*field = value.isNumeric() ? findParagraphNumber(propName) : nullptr;
+
 	const bool isAlignment = propName.equalsIgnoreCase("alignment") && value.type == SYMBOL;
 	const bool isTabs = propName.equalsIgnoreCase("tabs") && parseTabs(value, format.tabs);
 	if (field || isAlignment || isTabs) {
 		for (int i = 0; isAlignment && i < ARRAYSIZE(alignmentNames); i++)
 			if (value.u.s->equalsIgnoreCase(alignmentNames[i]))
 				format.alignment = i;
+
 		const bool isPositive = field == &TextXtra::ParagraphStyle::leftIndent || field == &TextXtra::ParagraphStyle::rightIndent || field == &TextXtra::ParagraphStyle::lineHeight;
 		for (uint i = getParagraph(start); i <= getParagraph(isWhole ? end : end - 1); i++) {
 			if (field)
@@ -2198,6 +2348,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 			else
 				_paragraphs[i].tabs = format.tabs;
 		}
+
 		setTextModified();
 		return;
 	}
@@ -2232,6 +2383,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 			for (int j = 0; j < 3; j++)
 				_styles[i].color[j] = style.color[j];
 	}
+
 	mergeStyles();
 	setTextModified();
 }
@@ -2250,11 +2402,13 @@ void TextXtraCastMember::setTextModified() {
 		for (auto &channel : g_director->getCurrentMovie()->getScore()->_channels) {
 			if (channel->_sprite->_cast != this || channel->_sprite->_width != _spriteRect.width() || channel->_sprite->_height != _spriteRect.height())
 				continue;
+
 			channel->_sprite->_width = rect.width();
 			channel->_sprite->_height = rect.height();
 			channel->setDirty();
 		}
 	}
+
 	_spriteRect = rect;
 	setModified(true);
 }
@@ -2266,6 +2420,7 @@ Common::Array<W3DGlyph> TextXtraCastMember::getGlyphs() {
 	Common::Array<const Graphics::Font *> fonts;
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, true);
 	Common::Array<W3DGlyph> result;
+
 	for (auto &line : lines) {
 		for (uint i = line.start; i < line.end; i++) {
 			W3DGlyph glyph;
@@ -2274,9 +2429,11 @@ Common::Array<W3DGlyph> TextXtraCastMember::getGlyphs() {
 			glyph.position = Math::Vector2d(line.positions[i - line.start], lines.back().bottom - line.baseline3D - getBaselineShift(style));
 			if (c >= ' ' && !fonts[i]->getGlyphOutline(c, glyph.outline))
 				warning("TextXtraCastMember::getGlyphs(): No outline for character %d", _text[i]);
+
 			result.push_back(glyph);
 		}
 	}
+
 	return result;
 }
 #endif
@@ -2306,11 +2463,13 @@ static void m_extrude3D(int nargs) {
 	Shockwave3DXtraCastMember *world = nargs && args[0].isCastRef() ? Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(*args[0].u.cast)) : nullptr;
 	W3DModelResource extruder;
 	extruder.glyphs = text->getGlyphs();
+
 	if (!world || extruder.glyphs.empty()) {
 		g_lingo->lingoError("Cast member not found");
 		g_lingo->pushVoid();
 		return;
 	}
+
 	world->load();
 	g_lingo->push(Shockwave3DObject::createExtruder(world->_world, extruder));
 }
@@ -2346,6 +2505,7 @@ Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
 		sym.maxArgs = p->maxArgs;
 		sym.u.bltin = p->func;
 		sym.target = this;
+
 		return sym;
 	}
 #ifdef USE_DIRECTOR_3D
@@ -2453,9 +2613,11 @@ uint TextXtraCastMember::getCaretAt(const Common::Point &location) {
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	if (location.y < 0)
 		return 0;
+
 	for (auto &line : lines) {
 		if (location.y >= line.bottom)
 			continue;
+
 		// The end of a line without a line break is the start of the next one
 		const uint end = line.end < _text.size() && !TextXtra::isLineBreak(_text[line.end]) ? line.end - 1 : line.end;
 		uint i = line.start;
@@ -2463,6 +2625,7 @@ uint TextXtraCastMember::getCaretAt(const Common::Point &location) {
 			i++;
 		return i;
 	}
+
 	return _text.size();
 }
 
@@ -2482,12 +2645,14 @@ void TextXtraCastMember::findWord(uint position, uint &start, uint &end) const {
 
 bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 	const bool isExtended = key.flags & Common::KBD_SHIFT, isSelected = _selectionStart != _selectionEnd;
+
 	if (key.flags & (Common::KBD_CTRL | Common::KBD_META)) {
 		// shortcut: without undo, and pasted text has no styles
 		switch (key.keycode) {
 		case Common::KEYCODE_a:
 			setSelection(0, _text.size());
 			return true;
+
 		case Common::KEYCODE_c:
 		case Common::KEYCODE_x:
 			if (isSelected)
@@ -2495,6 +2660,7 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 			if (isSelected && key.keycode == Common::KEYCODE_x)
 				replaceText(_selectionStart, _selectionEnd, Common::U32String());
 			break;
+
 		case Common::KEYCODE_v: {
 			// Line breaks are a single character
 			const Common::U32String pasted = g_system->getTextFromClipboard();
@@ -2506,10 +2672,13 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 				replaceText(_selectionStart, _selectionEnd, text);
 			break;
 		}
+
 		default:
 			return false;
 		}
+
 		scrollToCaret();
+
 		return true;
 	}
 
@@ -2522,6 +2691,7 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 		moveCaret(CLIP<int>(position + (isLeft ? -1 : 1), 0, _text.size()), isExtended);
 		return true;
 	}
+
 	case Common::KEYCODE_UP:
 	case Common::KEYCODE_DOWN: {
 		const bool isUp = key.keycode == Common::KEYCODE_UP;
@@ -2533,8 +2703,10 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 			moveCaret(isUp ? 0 : _text.size(), isExtended);
 		else
 			moveCaret(getCaretAt(Common::Point(lines[line].positions[position - lines[line].start], lines[isUp ? line - 1 : line + 1].top)), isExtended);
+
 		return true;
 	}
+
 	case Common::KEYCODE_BACKSPACE:
 	case Common::KEYCODE_DELETE: {
 		const bool isBack = key.keycode == Common::KEYCODE_BACKSPACE;
@@ -2543,6 +2715,7 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 		replaceText(start, end, Common::U32String());
 		break;
 	}
+
 	case Common::KEYCODE_TAB:
 		if (_settings[TextXtra::kAutoTab]) {
 			// The next text which can be edited gets the keys
@@ -2553,23 +2726,31 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 				CastMember *member = channels[next]->_sprite->_cast;
 				if (!member || !channels[next]->_sprite->getEditable() || (member->_type != kCastText && !getTextMember(channels[next])))
 					continue;
+
 				TextXtra::setKeyboardFocus(next, true);
 				break;
 			}
+
 			return true;
 		}
+
 		replaceText(_selectionStart, _selectionEnd, Common::U32String("\t"));
 		break;
+
 	case Common::KEYCODE_RETURN:
 		replaceText(_selectionStart, _selectionEnd, Common::U32String("\r"));
 		break;
+
 	default:
 		if (key.ascii < ' ' || key.ascii == 0x7f || key.ascii > 0xff)
 			return false;
+
 		replaceText(_selectionStart, _selectionEnd, Common::U32String((Common::u32char_type_t)key.ascii));
 		break;
 	}
+
 	scrollToCaret();
+
 	return true;
 }
 
@@ -2595,20 +2776,24 @@ int TextXtraCastMember::getLineDistance(int edge, bool isBottom, bool isInside) 
 	for (auto &line : getLines(fonts, false)) {
 		if (isBottom ? line.top < edge - margin : line.bottom > edge + margin)
 			continue;
+
 		const int distance = isBottom != isInside ? line.bottom - edge : edge - line.top;
 		if (distance > (isInside ? (line.bottom - line.top) / 2 : 0) && (!result || distance < result))
 			result = distance;
 	}
+
 	return result;
 }
 
 void TextXtraCastMember::scrollByLine(int count) {
 	load();
 	setScrollTop(_settings[TextXtra::kScrollTop]);
+
 	for (; count; count += count < 0 ? 1 : -1) {
 		const int top = _settings[TextXtra::kScrollTop];
 		if (count < 0 ? !top : top == getMaxScroll())
 			break;
+
 		const int distance = getLineDistance(count < 0 ? top : top + _initialRect.height(), count > 0, false);
 		setScrollTop(top + (distance ? distance : 16) * (count < 0 ? -1 : 1));
 	}
@@ -2622,6 +2807,7 @@ void TextXtraCastMember::scrollByPage(int count) {
 		const int top = _settings[TextXtra::kScrollTop];
 		if (count < 0 ? !top : top == getMaxScroll())
 			break;
+
 		// A line which is cut stays
 		const int distance = height - getLineDistance(count < 0 ? top + height : top, count < 0, true);
 		setScrollTop(top + distance * (count < 0 ? -1 : 1));
@@ -2641,6 +2827,7 @@ void TextXtraCastMember::scrollToCaret() {
 void TextXtraCastMember::clickText(const Common::Point &location, bool isEditable, bool isDoubleClick, bool isExtended) {
 	load();
 	_mouseMode = kMouseNone;
+
 	if (hasScrollBar() && location.x >= _initialRect.width()) {
 		const Common::Rect thumb = getThumb();
 		if (location.y < kScrollBarWidth) {
@@ -2653,13 +2840,16 @@ void TextXtraCastMember::clickText(const Common::Point &location, bool isEditabl
 		} else if (!thumb.isEmpty()) {
 			scrollByPage(location.y < thumb.top ? -1 : 1);
 		}
+
 		return;
 	}
+
 	if (!isEditable)
 		return;
 
 	const uint position = getCaretAt(location + Common::Point(0, getScrollTop()));
 	_mouseMode = isDoubleClick ? kMouseSelectWords : kMouseSelect;
+
 	if (isDoubleClick) {
 		findWord(position, _dragStart, _dragEnd);
 		setSelection(_dragStart, _dragEnd);
@@ -2678,6 +2868,7 @@ void TextXtraCastMember::dragText(const Common::Point &location) {
 		start = end = getCaretAt(location + Common::Point(0, getScrollTop()));
 		if (_mouseMode == kMouseSelectWords)
 			findWord(start, start, end);
+
 		setSelection(MIN(start, _dragStart), MAX(end, _dragEnd));
 		_caret = start < _dragStart ? _selectionStart : _selectionEnd;
 		scrollToCaret();
@@ -2708,11 +2899,13 @@ void TextXtraCastMember::drawScrollBar(Graphics::ManagedSurface &surface) const 
 		const Common::Rect &button = buttons[i];
 		if (button.isEmpty())
 			continue;
+
 		surface.fillRect(button, face);
 		surface.hLine(button.left, button.top, button.right - 1, light);
 		surface.vLine(button.left, button.top, button.bottom - 1, light);
 		surface.hLine(button.left, button.bottom - 1, button.right - 1, dark);
 		surface.vLine(button.right - 1, button.top, button.bottom - 1, dark);
+
 		const int x = left + kScrollBarWidth / 2 - 1, y = (button.top + button.bottom) / 2;
 		for (int j = 0; i < 2 && j < 4; j++)
 			surface.hLine(x - j, i ? y + 1 - j : y - 2 + j, x + j, buttons[2].isEmpty() ? dark : black);
@@ -2725,19 +2918,23 @@ void TextXtraCastMember::drawSelection(Graphics::ManagedSurface &surface) const 
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	if (_selectionStart == _selectionEnd) {
 		const TextXtra::Line &line = lines[findLine(lines, _caret)];
+
 		// At the right border it would be outside
 		const int x = MIN<int>(line.positions[_caret - line.start], _initialRect.width() - 1);
 		if (_isCaretShown)
 			surface.vLine(x, line.top, line.bottom - 1, g_director->_wm->_colorBlack);
 		return;
 	}
+
 	for (auto &line : lines) {
 		const uint start = MAX(line.start, _selectionStart), end = MIN(line.end, _selectionEnd);
 		if (start >= end)
 			continue;
+
 		const int left = line.positions[start - line.start];
 		Common::Rect rect(left, line.top, MAX(left, line.positions[end - line.start]), line.bottom);
 		rect.clip(Common::Rect(_initialRect.width(), surface.h));
+
 		for (int y = rect.top; y < rect.bottom; y++) {
 			for (int x = rect.left; x < rect.right; x++) {
 				if (surface.format.bytesPerPixel == 1) {
@@ -2772,6 +2969,7 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		load();
 		return getStyleProp(0, _text.size(), propName);
 	}
+
 	if (propName.equalsIgnoreCase("hyperlinks")) {
 		Datum result;
 		result.type = ARRAY;
@@ -2780,14 +2978,17 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 			result.u.farr->arr.push_back(getStyleProp(link.start, link.end, "hyperlinkRange"));
 		return result;
 	}
+
 	if (propName.equalsIgnoreCase("html") || propName.equalsIgnoreCase("rtf")) {
 		load();
 		return propName.equalsIgnoreCase("html") ? TextXtra::writeHTML(getDocument()) : TextXtra::writeRTF(getDocument());
 	}
+
 	if (propName.equalsIgnoreCase("bgColor") && !_is3D) {
 		load();
 		return Datum(new ColorObject(_bgColor[0], _bgColor[1], _bgColor[2]));
 	}
+
 	if (propName.equalsIgnoreCase("selection")) {
 		load();
 		Datum result;
@@ -2797,6 +2998,7 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		result.u.farr->arr.push_back((int)_selectionEnd);
 		return result;
 	}
+
 	if (propName.equalsIgnoreCase("selectedText")) {
 		load();
 		Datum result;
@@ -2804,16 +3006,20 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		result.u.cref = new ChunkReference(CastMemberID(_castId, _cast->_castLibID), kChunkChar, _selectionStart + 1, _selectionEnd, _selectionStart, _selectionEnd);
 		return result;
 	}
+
 	if (propName.equalsIgnoreCase("regPoint")) {
 		load();
 		return Datum(getRegistrationOffset());
 	}
+
 	if (propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha"))
 		return getPicture(propName.equalsIgnoreCase("alpha"));
+
 	if (propName.equalsIgnoreCase("missingFonts")) {
 		load();
 		return getMissingFonts();
 	}
+
 	const int setting = findSetting(propName);
 	if (setting >= 0)
 		return settingNames[setting].setting == TextXtra::kAntiAlias ? _settings[TextXtra::kAntiAlias] != 0 : (int)_settings[settingNames[setting].setting];
@@ -2834,10 +3040,12 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		return makeSymbol(preRenderNames[CLIP<int32>(_settings[TextXtra::kPreRender], 0, ARRAYSIZE(preRenderNames) - 1)]);
 	if (propName.equalsIgnoreCase("boxType"))
 		return makeSymbol(boxTypeNames[_settings[TextXtra::kBoxType]]);
+
 	if (propName.equalsIgnoreCase("pageHeight")) {
 		load();
 		return Datum(_initialRect.height());
 	}
+
 	if (propName.equalsIgnoreCase("displayMode"))
 		return makeSymbol(_is3D ? "mode3D" : "modeNormal");
 #ifdef USE_DIRECTOR_3D
@@ -2845,11 +3053,13 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		make3DMember();
 		return Datum((int)_isAutoCamera);
 	}
+
 	if (isExtruderProp(propName)) {
 		make3DMember();
 		_extruder.type = kW3DResourceExtruder;
 		return Shockwave3DObject(_member3D->_world, Shockwave3DObject::kModelResource, Common::SharedPtr<W3DItem>(new W3DModelResource(_extruder))).getProp(propName);
 	}
+
 	if (Shockwave3DXtraCastMember::isWorldProp(propName) || propName.equalsIgnoreCase("state"))
 		return (_is3D ? get3DMember() : make3DMember())->getProp(propName);
 #endif
@@ -2863,6 +3073,7 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	const Datum result(new ImageObject(shown.rawSurface()));
 	image->free();
 	delete image;
+
 	return result;
 }
 
@@ -2895,6 +3106,7 @@ Datum TextXtraCastMember::getField(int field) {
 		d = g_director->findColorIndex(r, g, b);
 		break;
 	}
+
 	case kTheCastType:
 	case kTheType:
 		d = Common::String("text");
@@ -2904,10 +3116,12 @@ Datum TextXtraCastMember::getField(int field) {
 		load();
 		d = _text.encode(Common::kUtf8);
 		break;
+
 	case kTheHeight:
 	case kTheRect: {
 		// Not of the box, this is the pageHeight. Only the rect of fixed boxes is, since Director 11
 		load();
+
 		const bool isBox = _settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust ||
 			(field == kTheRect && _settings[TextXtra::kBoxType] == TextXtra::kBoxFixed && g_director->getVersion() >= 1100);
 		const int height = isBox ? _initialRect.height() : getTextHeight();
@@ -2917,24 +3131,29 @@ Datum TextXtraCastMember::getField(int field) {
 			d = Datum(Common::Rect(_initialRect.width(), height));
 		break;
 	}
+
 	case kTheTextAlign:
 		load();
 		d = getStyleProp(0, 0, "alignment");
 		break;
+
 	case kTheTextFont:
 		load();
 		if (!_styles.empty())
 			d = _styles[0].font;
 		break;
+
 	case kTheTextSize:
 		load();
 		if (!_styles.empty())
 			d = _styles[0].size;
 		break;
+
 	case kTheTextStyle:
 		load();
 		d = getStyleNames(_styles.empty() ? 0 : _styles[0].slant);
 		break;
+
 	default:
 		d = CastMember::getField(field);
 		break;
@@ -2949,18 +3168,22 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 	case kTheForeColor:
 		setProp(field == kTheBackColor ? "bgColor" : "color", Datum(new ColorObject((byte)d.asInt())));
 		break;
+
 	case kTheText:
 		load();
 		_text = Common::U32String(d.asString(), Common::kUtf8);
+
 		// The first style is that of the new text
 		if (_styles.size() > 1)
 			_styles.resize(1);
 		_appendedStyle = _styles[0];
 		_links.clear();
 		_pressedLink = -1;
+
 		// but the paragraphs are like the last one
 		if (_paragraphs.size() > 1)
 			_paragraphs[0] = _paragraphs.back();
+
 		_paragraphs.resize(1);
 		_paragraphs.resize(getParagraph(_text.size()) + 1, _paragraphs[0]);
 		_selectionStart = _selectionEnd = _caret = _text.size();
@@ -2968,53 +3191,66 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 			_settings[TextXtra::kScrollTop] = 0;
 		_loaded = true;
 		break;
+
 	case kTheTextAlign:
 		if (d.type != SYMBOL) {
 			g_lingo->lingoError("Symbol expected");
 			return;
 		}
+
 		load();
 		setStyleProp(0, _text.size(), "alignment", d);
 		break;
+
 	case kTheTextFont:
 		load();
 		for (auto &style : _styles)
 			style.font = getUsedFont(d.asString());
 		break;
+
 	case kTheTextSize:
 		load();
 		for (auto &style : _styles)
 			style.size = getFontSizeToSet((int)floor(d.asFloat() + 0.5));
 		break;
+
 	case kTheTextStyle: {
 		if (d.type != ARRAY) {
 			g_lingo->lingoError("Value out of range");
 			return;
 		}
+
 		load();
 		for (auto &style : _styles)
 			style.slant = parseStyleNames(*d.u.farr);
 		break;
 	}
+
 	case kTheWidth:
 		load();
 		_initialRect.setWidth(CLIP(d.asInt(), 1, 0x4000));
 		break;
+
 	case kTheRect:
 		if (d.type != RECT) {
 			g_lingo->lingoError("Rect expected");
 			return;
 		}
+
 		load();
+
 		// Only the width can be changed with it
 		_initialRect.setWidth(CLIP(d.u.farr->arr[2].asInt() - d.u.farr->arr[0].asInt(), 1, 0x4000));
 		break;
+
 	case kTheHeight:
 		if (_settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust)
 			return;	// It follows the text
+
 		load();
 		_initialRect.setHeight(CLIP(d.asInt(), 1, 0x4000));
 		break;
+
 	default:
 		CastMember::setField(field, d);
 		return;
@@ -3030,6 +3266,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			g_lingo->lingoError("Property not found");
 			return;
 		}
+
 		load();
 #ifdef USE_DIRECTOR_3D
 		_is3D = is3D;
@@ -3042,16 +3279,19 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 #endif
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks") || propName.equalsIgnoreCase("selectedText") ||
 			propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha") || propName.equalsIgnoreCase("image") || propName.equalsIgnoreCase("missingFonts")) {
 		g_lingo->lingoError("Cannot set this property");
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("regPoint")) {
 		if (value.type != POINT) {
 			g_lingo->lingoError("Point expected");
 			return;
 		}
+
 		load();
 		_settings[TextXtra::kRegPointX] = (int)floor(value.u.farr->arr[0].asFloat() + 0.5);
 		_settings[TextXtra::kRegPointY] = (int)floor(value.u.farr->arr[1].asFloat() + 0.5);
@@ -3059,6 +3299,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		setTextModified();
 		return;
 	}
+
 	if (propName.equalsIgnoreCase("bgColor") && LingoValues::toColor(value)) {
 		load();
 		LingoValues::toColor(value)->getRGB(_bgColor[0], _bgColor[1], _bgColor[2]);
@@ -3075,9 +3316,11 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		_isAutoCamera = value.asInt() != 0;
 		return;
 	}
+
 	if (isExtruderProp(propName)) {
 		make3DMember();
 		_extruder.type = kW3DResourceExtruder;
+
 		Common::SharedPtr<W3DModelResource> changed(new W3DModelResource(_extruder));
 		changed->glyphs.clear();
 		Shockwave3DObject(_member3D->_world, Shockwave3DObject::kModelResource, changed).setProp(propName, value);
@@ -3086,6 +3329,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			_model3D.u.obj->setProp(propName, value);
 		return;
 	}
+
 	if (Shockwave3DXtraCastMember::isWorldProp(propName) && !CastMember::hasProp(propName)) {
 		(_is3D ? get3DMember() : make3DMember())->setProp(propName, value, force);
 		if (propName.equalsIgnoreCase("cameraPosition") || propName.equalsIgnoreCase("cameraRotation"))
@@ -3110,6 +3354,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			load();
 			setSelection(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
 		}
+
 		return;
 	}
 
@@ -3119,6 +3364,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			g_lingo->lingoError("String expected");
 			return;
 		}
+
 		load();
 		TextXtra::Document document;
 		const Common::U32String text(value.asString(), Common::kUtf8);
@@ -3126,6 +3372,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			TextXtra::readHTML(text, document);
 		else
 			TextXtra::readRTF(text, document);
+
 		setDocument(document);
 		setTextModified();
 		return;
@@ -3164,6 +3411,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		g_lingo->lingoError(isPreRender ? "Symbol expected" : "Integer expected");
 		return;
 	}
+
 	if (setting >= 0) {
 		load();
 		_settings[settingNames[setting].setting] = CLIP((int)floor(value.asFloat() + 0.5), settingNames[setting].minimum, settingNames[setting].maximum);
@@ -3177,9 +3425,11 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		for (int i = 0; i < ARRAYSIZE(preRenderNames); i++)
 			if (value.u.s->equalsIgnoreCase(preRenderNames[i]))
 				_settings[TextXtra::kPreRender] = i;
+
 		return;
 	} else if (propName.equalsIgnoreCase("boxType")) {
 		load();
+
 		int boxType = 0;
 		while (boxType < ARRAYSIZE(boxTypeNames) && !(value.type == SYMBOL && value.u.s->equalsIgnoreCase(boxTypeNames[boxType])))
 			boxType++;
@@ -3187,6 +3437,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 			g_lingo->lingoError("Invalid parameter");
 			return;
 		}
+
 		_settings[TextXtra::kBoxType] = boxType == TextXtra::kBoxScroll && _is3D ? (int)TextXtra::kBoxFixed : boxType;	// See start3D()
 	} else if ((propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("diffuseColor")) && LingoValues::toColor(value)) {
 		load();
@@ -3203,6 +3454,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		CastMember::setProp(propName, value, force);
 		return;
 	}
+
 	setTextModified();
 }
 

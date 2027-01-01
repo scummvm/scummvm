@@ -60,12 +60,15 @@ static bool getIndex(const Datum &d, int max, int &index) {
 		g_lingo->lingoError("Integer expected");
 		return false;
 	}
+
 	index = d.type == FLOAT ? (int)floor(d.asFloat() + 0.5) : d.asInt();
 	if (index < 1 || index > max) {
 		g_lingo->lingoError("Value out of range");
 		return false;
 	}
+
 	index--;
+
 	return true;
 }
 
@@ -135,6 +138,7 @@ void b_newMatrix(int nargs) {
 	} else {
 		MatrixObject *matrix = new MatrixObject(rows, columns);
 		result = Datum(matrix);
+
 		for (int i = 0; nargs == 3 && i < rows * columns; i++) {
 			const Datum &value = args[2].u.farr->arr[i];
 			if (!isNumber(value)) {
@@ -142,9 +146,11 @@ void b_newMatrix(int nargs) {
 				result = Datum();
 				break;
 			}
+
 			matrix->at(i / columns, i % columns) = value.asFloat();
 		}
 	}
+
 	g_lingo->push(result);
 }
 
@@ -161,6 +167,7 @@ void b_matrixAddition(int nargs) {
 			for (int column = 0; column < a->_columns; column++)
 				sum->at(row, column) += b->at(row, column);
 	}
+
 	g_lingo->push(result);
 }
 
@@ -178,6 +185,7 @@ void b_matrixMultiply(int nargs) {
 				for (int i = 0; i < a->_columns; i++)
 					product->at(row, column) += a->at(row, i) * b->at(i, column);
 	}
+
 	g_lingo->push(result);
 }
 
@@ -196,6 +204,7 @@ void b_matrixMultiplyScalar(int nargs) {
 			for (int column = 0; column < matrix->_columns; column++)
 				product->at(row, column) *= args[!isFirst].asFloat();
 	}
+
 	g_lingo->push(result);
 }
 
@@ -209,6 +218,7 @@ void b_matrixTranspose(int nargs) {
 			for (int column = 0; column < matrix->_columns; column++)
 				transposed->at(column, row) = matrix->at(row, column);
 	}
+
 	g_lingo->pop();
 	g_lingo->push(result);
 }

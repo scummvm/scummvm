@@ -132,16 +132,19 @@ void ScriptCastMember::setField(int field, const Datum &d) {
 		const CastMemberInfo *info = _cast->getCastMemberInfo(_castId);
 		if (_scriptType == oldType)
 			return;
+
 		if (!info || info->script.empty()) {
 			// shortcut: scripts without their text can't be compiled again
 			if (_cast->_lingoArchive->getScriptContext(oldType, _castId))
 				warning("ScriptCastMember::setField(): The script stays of the old type");
 			return;
 		}
+
 		_cast->_lingoArchive->removeCode(oldType, _castId);
 		_cast->_lingoArchive->addCode(info->script.decode(Common::kUtf8), _scriptType, _castId);
 		return;
 	}
+
 	default:
 		break;
 	}

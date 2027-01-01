@@ -109,6 +109,7 @@ void UnzipXtraXtra::m_UnzipFiles(int nargs) {
 		g_lingo->lingoError("String expected");
 		return;
 	}
+
 	g_lingo->push(Datum());
 
 	// Problems with the archive are not reported to the movie
@@ -125,12 +126,14 @@ void UnzipXtraXtra::m_UnzipFiles(int nargs) {
 	for (auto &it : members) {
 		if (it->isDirectory())
 			continue;
+
 		const Common::Path path = it->getPathInArchive();
 		Common::SeekableReadStream *stream = it->createReadStream();
 		if (!stream) {
 			warning("UnzipXtraXtra::m_UnzipFiles(): Cannot read '%s'", path.toString().c_str());
 			continue;
 		}
+
 		Common::Array<byte> data(stream->size());
 		if (!data.empty())
 			stream->read(data.data(), data.size());
@@ -141,6 +144,7 @@ void UnzipXtraXtra::m_UnzipFiles(int nargs) {
 		if (!name.hasSuffix(Common::String(g_director->_dirSeparator)))
 			name += g_director->_dirSeparator;
 		name += path.toString(g_director->_dirSeparator);
+
 		// The saved games have no folders
 		const Common::String savedName = getSavedFileName(name);
 		if (names.contains(savedName))
@@ -149,6 +153,7 @@ void UnzipXtraXtra::m_UnzipFiles(int nargs) {
 		if (failed || !FileIOXtra::writeFile(name, data))
 			warning("UnzipXtraXtra::m_UnzipFiles(): Cannot write '%s'", name.c_str());
 	}
+
 	delete zip;
 	warning("STUB: UnzipXtraXtra::m_UnzipFiles(): the files are in the saved games, only FileIO finds them");
 }

@@ -51,6 +51,7 @@ int getMacFont(const Common::String &name) {
 	for (const auto &font : similarFonts)
 		if (name.equalsIgnoreCase(font.name))
 			return fontMan->registerMissingFont(font.name, font.replacement, true);
+
 	return -1;
 }
 
@@ -86,6 +87,7 @@ void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 		} else {
 			entry->toFont = fontMan->registerFontName(font, id);
 		}
+
 		entry->platform = _platform;
 		_fontMap[id] = entry;
 
@@ -102,6 +104,7 @@ uint16 Cast::getMappedFont(uint16 id) const {
 	// Director for Windows knows a few numbers of Mac fonts, the others become Arial
 	if (_vm->getPlatform() == Common::kPlatformWindows && _vm->getVersion() >= 400) {
 		const char *name = "Arial";
+
 		// Later versions only know the numbers in the table, see addFixedFonts()
 		if (_vm->getVersion() < 600) {
 			switch (id) {
@@ -135,6 +138,7 @@ uint16 Cast::getMappedFont(uint16 id) const {
 				break;
 			}
 		}
+
 		int windowsFont = _vm->_wm->_fontMan->registerWindowsFont(name);
 		if (windowsFont != -1)
 			return windowsFont;
@@ -191,6 +195,7 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		FontMapEntry *entry = new FontMapEntry;
 		_fontMap[id] = entry;
 		entry->platform = platform;
+
 		const Common::String mapped = isForeignFont(id) ? mapFontName(platform, name, *entry) : name;
 		Graphics::MacFontManager *fontMan = _vm->_wm->_fontMan;
 		int font = -1;
@@ -209,6 +214,7 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		} else if (id < 0x4000) {
 			font = fontMan->registerMissingFont(mapped, _vm->getVersion() < 700 ? Graphics::kMacFontGeneva : Graphics::kMacFontChicago);
 		}
+
 		entry->toFont = font != -1 ? font : fontMan->registerFontName(mapped, id);
 
 		debugC(3, kDebugLoading, "Cast::loadFontMapV4: Mapping %s font %d (%s) to %d", getPlatformAbbrev(platform), id, name.c_str(), _fontMap[id]->toFont);
@@ -244,6 +250,7 @@ void Cast::addFixedFonts() {
 			delete entry;
 			continue;
 		}
+
 		entry->toFont = windowsFont;
 		_fontMap[font.id] = entry;
 	}
@@ -275,6 +282,7 @@ public:
 			name += *_pos++;
 		if (!*_pos)
 			return false;
+
 		_pos++;
 		name.trim();
 		return !_isOld || name.equalsIgnoreCase("Mac") || name.equalsIgnoreCase("Win");
@@ -287,15 +295,18 @@ public:
 		if (!_isOld) {
 			if (isQuote())
 				quote = *_pos++;
+
 			if (*_pos == '(') {
 				platform.clear();
 				while (*++_pos && *_pos != ')')
 					platform += *_pos;
 				if (!*_pos)
 					return false;
+
 				_pos++;
 			}
 		}
+
 		for (; *_pos; _pos++) {
 			if (quote) {
 				if (*_pos == quote)
@@ -312,6 +323,7 @@ public:
 				name += *_pos;
 			}
 		}
+
 		return !quote && !name.empty();
 	}
 
@@ -321,6 +333,7 @@ public:
 			_pos += 8;
 			return true;
 		}
+
 		if (!scumm_strnicmp(_pos, "Map All", 7))
 			_pos += 7;
 		return false;
@@ -366,6 +379,7 @@ bool FontXPlatformMap::readLine(const Common::String &text, bool isOld) {
 	FontXPlatformInfo info;
 	if (!line.readPlatform(from))
 		return false;
+
 	const bool isFont = !line.readArrow();
 	if (isFont && (!line.readFont(from, info.fromFont) || !line.readArrow()))
 		return false;
@@ -382,15 +396,19 @@ bool FontXPlatformMap::readLine(const Common::String &text, bool isOld) {
 		while (!line.atEnd()) {
 			if (!line.readPair(fromNum, toNum))
 				return false;
+
 			// Only the upper half can be mapped
 			if (fromNum < 128 || fromNum > 255 || toNum < 128 || toNum > 255) {
 				if (isOld)
 					continue;
+
 				return false;
 			}
+
 			if (isOurs && isForeign)
 				charMap[fromNum] = toNum;
 		}
+
 		return true;
 	}
 
@@ -408,6 +426,7 @@ bool FontXPlatformMap::readLine(const Common::String &text, bool isOld) {
 		fonts.push_back(info);
 		debugC(3, kDebugLoading, "FontXPlatformMap: Mapping %s font '%s' to '%s'", from.c_str(), info.fromFont.c_str(), info.toFont.c_str());
 	}
+
 	return true;
 }
 
@@ -420,8 +439,10 @@ void FontXPlatformMap::load(const Common::String &text, bool isOld) {
 			line += c;
 			continue;
 		}
+
 		if (!readLine(line, isOld)) {
 			warning("FontXPlatformMap: Format error in '%s'", Common::toPrintable(line).c_str());
+
 			if (isOld) {
 				// They do not use a font map with an error at all
 				fonts.clear();
@@ -429,8 +450,10 @@ void FontXPlatformMap::load(const Common::String &text, bool isOld) {
 				return;
 			}
 		}
+
 		if (!c)
 			break;
+
 		line.clear();
 	}
 }
@@ -475,6 +498,7 @@ static Common::String getWindowsMacFonts(const char *platform) {
 		else
 			res += *c;
 	}
+
 	return res;
 }
 
@@ -542,6 +566,7 @@ void FontXPlatformMap::loadStandard() {
 		japanese = Common::U32String(japanese, Common::kWindows932).encode(Common::kUtf8);
 		korean = Common::U32String(korean, Common::kWindows949).encode(Common::kUtf8);
 	}
+
 	load(standardFonts, isOld);
 	load(japanese, isOld);
 	if (version >= 850)
@@ -610,10 +635,12 @@ Common::String Cast::mapFontName(Common::Platform platform, const Common::String
 		for (const auto &info : (pass ? _defaultFontMap : _fontXPlatformMap).fonts) {
 			if (info.fromPlatform != platform)
 				continue;
+
 			const bool isDefault = info.fromFont.equalsIgnoreCase("_DEFAULT_");
 			const bool isSame = version >= 500 && version < 700 ? info.fromFont == name : info.fromFont.equalsIgnoreCase(name);
 			if (!isDefault && !isSame)
 				continue;
+
 			if (isWindows ? !fontMan->hasFont(info.toFont, true) : getMacFont(info.toFont) == -1) {
 				if (!isDefault && !missing)
 					missing = &info;
@@ -633,8 +660,10 @@ Common::String Cast::mapFontName(Common::Platform platform, const Common::String
 		entry.sizeMap = info->sizeMap;
 		return !found && (isWindows ? fontMan->hasFont(name, true) : getMacFont(name) != -1) ? name : info->toFont;
 	}
+
 	if (missing && version >= 700)
 		return missing->toFont;
+
 	return name;
 }
 
@@ -679,6 +708,7 @@ Common::String Cast::encodeFontText(const Common::U32String &text, uint16 id, ui
 	Common::String res = text.encode(native);
 	for (uint i = 0; i < res.size(); i++)
 		res.setChar(toFile.getValOrDefault(res[i], res[i]), i);
+
 	return res;
 }
 
@@ -693,6 +723,7 @@ uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
 	const bool isOld = oldId != -1 && getMappedFont(oldId) == toFont;
 	uint16 id = isOld ? oldId : toFont, fileSize = fontSize;
 	int best = isOld ? 3 : 4, last = 4;	// Texts before D7 know the numbers up to 4 without a table
+
 	for (auto &it : _fontMap) {
 		const FontMapEntry *entry = it._value;
 		if (it._key < 0x4000)
@@ -708,6 +739,7 @@ uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
 				break;
 			}
 		}
+
 		const bool sameSize = entry->sizeMap.getValOrDefault(size, size) == fontSize;
 		const int rank = !sameSize ? 3 : it._key == oldId ? 0 : isForeignFont(it._key) ? 2 : 1;
 		if (rank < best || (rank == best && !isOld && it._key < id)) {
@@ -716,6 +748,7 @@ uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
 			fileSize = size;
 		}
 	}
+
 	fontSize = fileSize;
 	if (best != 4)
 		return id;
@@ -725,11 +758,13 @@ uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
 		warning("Cast::getFileFont(): Font %d has no name", toFont);
 		return id;
 	}
+
 	FontMapEntry *entry = new FontMapEntry;
 	entry->toFont = toFont;
 	entry->platform = _vm->getPlatform();
 	_fontMap[last + 1] = entry;
 	_newFonts[last + 1] = name;
+
 	return last + 1;
 }
 
@@ -758,6 +793,7 @@ Common::U32String Cast::decodeString(const Common::String &str) {
 		else
 			res += (char)_fontXPlatformMap.charMap.getValOrDefault(c, c);
 	}
+
 	return res.decode(Common::kWindows1252);
 }
 
@@ -777,6 +813,7 @@ Common::String Cast::encodeString(const Common::String &str) {
 	Common::String res = text.encode(Common::kWindows1252);
 	for (uint i = 0; i < res.size(); i++)
 		res.setChar(toFile.getValOrDefault(res[i], res[i]), i);
+
 	return res;
 }
 

@@ -149,6 +149,7 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 		// the one of the bounds, as the meshes of spheres are not the same on all sides
 		Common::Array<Vec> centers;
 		centers.push_back(center);
+
 		for (int i = 0; i < 3 && !triangles.empty(); i++) {
 			uint low = 0, high = 0;
 			for (uint j = 1; j < triangles.size(); j++) {
@@ -157,8 +158,10 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 				if (triangles[j].getValue(i) > triangles[high].getValue(i))
 					high = j;
 			}
+
 			centers.push_back((triangles[low] + triangles[high]) * 0.5f);
 		}
+
 		for (uint i = 0; i < centers.size(); i++) {
 			float reach = 0;
 			for (auto &it : triangles)
@@ -170,14 +173,17 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 		}
 		break;
 	}
+
 	case kConcave:
 		setMesh(triangles);
 		break;
+
 	case kConvex:
 		if (setHull(triangles)) {
 			addEdges();
 			break;
 		}
+
 		// It is flat, use its box
 		isFlat = true;
 
@@ -187,6 +193,7 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 		isFlat = isFlat || MIN(size.x(), MIN(size.y(), size.z())) <= 0;
 		addEdges();
 		break;
+
 	default:
 		break;
 	}
@@ -463,6 +470,7 @@ void PhysicsShape::setBox(const Vec &low, const Vec &high) {
 	for (int i = 0; i < 8; i++)
 		vertices.push_back(center + Vec(i & 1 ? half.x() : -half.x(), i & 2 ? half.y() : -half.y(), i & 4 ? half.z() : -half.z()));
 	faces.resize(6);
+
 	for (int i = 0; i < 6; i++) {
 		faces[i].normal = Vec();
 		faces[i].normal.setValue(i / 2, i & 1 ? 1 : -1);
@@ -517,6 +525,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 		if (!isKnown)
 			points.push_back(it);
 	}
+
 	if (points.size() < 4)
 		return false;
 
@@ -535,6 +544,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 				first[step] = i;
 			}
 		}
+
 		if (first[step] == 0 && best == epsilon)
 			return false;
 	}
@@ -553,6 +563,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 			it.isVisible = dot(it.normal, points[i]) > it.distance + epsilon;
 			isOutside |= it.isVisible;
 		}
+
 		if (!isOutside)
 			continue;
 
@@ -563,6 +574,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 				next.push_back(it);
 				continue;
 			}
+
 			for (int j = 0; j < 3; j++) {
 				const uint a = it.vertices[j], b = it.vertices[(j + 1) % 3];
 				bool isBorder = true;
@@ -575,6 +587,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 					next.push_back(HullTriangle(points, a, b, i));
 			}
 		}
+
 		hull = next;
 	}
 
@@ -592,6 +605,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 			for (uint vertex : it.vertices)
 				if (fabsf(dot(triangle.normal, points[vertex]) - triangle.distance) <= epsilon * 2 && Common::find(corners.begin(), corners.end(), vertex) == corners.end())
 					corners.push_back(vertex);
+
 		CompareAngle compare = { points, Vec(), normalized(points[triangle.vertices[1]] - points[triangle.vertices[0]]), Vec() };
 		compare.y = cross(triangle.normal, compare.x);
 		for (uint vertex : corners)
@@ -600,15 +614,19 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
 
 		Face face;
 		face.normal = triangle.normal;
+
 		for (uint vertex : corners) {
 			if (indexes[vertex] < 0) {
 				indexes[vertex] = vertices.size();
 				vertices.push_back(points[vertex]);
 			}
+
 			face.vertices.push_back(indexes[vertex]);
 		}
+
 		faces.push_back(face);
 	}
+
 	return true;
 }
 
@@ -621,15 +639,18 @@ void PhysicsShape::addEdges() {
 			edge.vertices[1] = face.vertices[(i + 1) % face.vertices.size()];
 			if (edge.vertices[0] > edge.vertices[1])
 				continue;	// The neighbor has it in this direction
+
 			const Vec direction = normalized(vertices[edge.vertices[1]] - vertices[edge.vertices[0]]);
 			for (edge.direction = 0; edge.direction < directions.size(); edge.direction++)
 				if (fabsf(dot(directions[edge.direction], direction)) > 0.9999f)
 					break;
 			if (edge.direction == directions.size())
 				directions.push_back(direction);
+
 			edges.push_back(edge);
 		}
 	}
+
 	directionCount = directions.size();
 }
 
@@ -661,6 +682,7 @@ void PhysicsShape::setMesh(const Common::Array<Vec> &triangles) {
 		order[i] = i;
 	ComparePoint compare = { triangles };
 	Common::sort(order.begin(), order.end(), compare);
+
 	for (uint i = 0; i < order.size(); i++) {
 		if (i == 0 || compare(order[i - 1], order[i]))
 			vertices.push_back(triangles[order[i]]);
@@ -673,26 +695,31 @@ void PhysicsShape::setMesh(const Common::Array<Vec> &triangles) {
 		face.normal = normalized(cross(triangles[i + 1] - triangles[i], triangles[i + 2] - triangles[i]));
 		if (face.normal.length() < 0.5f)
 			continue;
+
 		for (int j = 0; j < 3; j++) {
 			const uint a = indexes[i + j], b = indexes[i + (j + 1) % 3];
 			meshEdges.push_back({ MIN(a, b), MAX(a, b), faces.size(), indexes[i + (j + 2) % 3] });
 			face.vertices.push_back(a);
 		}
+
 		faces.push_back(face);
 	}
 
 	hasEdges = Common::Array<bool>(faces.size(), false);
 	Common::sort(meshEdges.begin(), meshEdges.end());
+
 	for (uint i = 0; i < meshEdges.size();) {
 		uint end = i + 1;
 		while (end < meshEdges.size() && !(meshEdges[i] < meshEdges[end]))
 			end++;
+
 		bool isHit = end - i != 2;
 		if (!isHit) {
 			const MeshEdge &a = meshEdges[i], &b = meshEdges[i + 1];
 			const Vec &normal = faces[a.face].normal;
 			isHit = dot(normal, faces[b.face].normal) < kFlatEdge && dot(normal, vertices[b.opposite] - vertices[a.low]) < 0;
 		}
+
 		for (; i < end; i++)
 			hasEdges[meshEdges[i].face] = hasEdges[meshEdges[i].face] || isHit;
 	}
@@ -713,14 +740,17 @@ bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia) 
 	// The sum over the tetrahedrons between a point and the faces
 	double volume = 0;
 	double first[3] = {}, second[3][3] = {};
+
 	for (auto &face : faces) {
 		for (uint i = 1; i + 1 < face.vertices.size(); i++) {
 			const Vec corners[3] = { vertices[face.vertices[0]] - center, vertices[face.vertices[i]] - center, vertices[face.vertices[i + 1]] - center };
 			const Vec sum = corners[0] + corners[1] + corners[2];
 			const double size6 = dot(corners[0], cross(corners[1], corners[2]));
 			volume += size6 / 6;
+
 			for (int j = 0; j < 3; j++) {
 				first[j] += size6 / 24 * sum.getValue(j);
+
 				for (int k = 0; k < 3; k++) {
 					double products = sum.getValue(j) * sum.getValue(k);
 					for (auto &it : corners)
@@ -730,12 +760,14 @@ bool PhysicsShape::getMassProperties(Vec &centerOfMass, Math::Matrix3 &inertia) 
 			}
 		}
 	}
+
 	const Vec offset = Vec(first[0], first[1], first[2]) * (1 / volume);
 	centerOfMass = center + offset;
 	double squares[3][3];
 	for (int j = 0; j < 3; j++)
 		for (int k = 0; k < 3; k++)
 			squares[j][k] = second[j][k] / volume - offset.getValue(j) * offset.getValue(k);
+
 	const double trace = squares[0][0] + squares[1][1] + squares[2][2];
 	for (int j = 0; j < 3; j++)
 		for (int k = 0; k < 3; k++)
@@ -1006,6 +1038,7 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 			}
 		}
 	}
+
 	if (triangles.empty())
 		return false;
 
@@ -1042,12 +1075,14 @@ void PhysicsBody::updateModel(const W3DWorld &world, double scale) const {
 	W3DPose pose = W3DPose::fromMatrix(world.getWorldTransform(*model));
 	pose.position = scaled(position, 1 / scale);
 	pose.rotation = rotation;
+
 	Math::Matrix4 toParent;
 	if (const W3DNode *parent = world.getParent(*model)) {
 		toParent = world.getWorldTransform(*parent);
 		if (!toParent.inverse())
 			return;
 	}
+
 	model->transform = toParent * pose.toMatrix();
 }
 
@@ -1316,6 +1351,7 @@ void PhysicsBody::updateWorld() {
 		vertices[i] = toWorld(shape->vertices[i]);
 		extend(bounds, vertices[i], i == 0);
 	}
+
 	center = (bounds.low + bounds.high) * 0.5f;
 	normals.resize(shape->faces.size());
 	for (uint i = 0; i < normals.size(); i++)
@@ -1324,6 +1360,7 @@ void PhysicsBody::updateWorld() {
 	directions.resize(shape->directionCount);
 	for (auto &edge : shape->edges)
 		directions[edge.direction] = normalized(vertices[edge.vertices[1]] - vertices[edge.vertices[0]]);
+
 	if (shape->type == PhysicsShape::kConcave) {
 		faceBounds.resize(shape->faces.size());
 		for (uint i = 0; i < faceBounds.size(); i++)
@@ -1377,10 +1414,12 @@ void Polyhedron::getEdge(uint direction, const Vec &axis, Vec &from, Vec &to) co
 		to = (*vertices)[getFace(0)[(direction + 1) % 3]];
 		return;
 	}
+
 	float best = -std::numeric_limits<float>::max();
 	for (auto &edge : shape->edges) {
 		if (edge.direction != direction)
 			continue;
+
 		const Vec &a = (*vertices)[edge.vertices[0]], &b = (*vertices)[edge.vertices[1]];
 		const float value = dot(axis, a + b);
 		if (value > best) {
@@ -1407,6 +1446,7 @@ static Polyhedron makeTriangle(const PhysicsBody &body, uint face, const Vec &po
 	result.vertices = &body.vertices;
 	result.shape = body.shape.get();
 	result.triangle = face;
+
 	const Common::Array<uint> &corners = result.getFace(0);
 	const Vec &origin = body.vertices[corners[0]];
 	const Vec &normal = body.normals[face];
@@ -1414,7 +1454,9 @@ static Polyhedron makeTriangle(const PhysicsBody &body, uint face, const Vec &po
 	if (body.shape->hasEdges[face])
 		for (int i = 0; i < 3; i++)
 			result.directions.push_back(normalized(body.vertices[corners[(i + 1) % 3]] - body.vertices[corners[i]]));
+
 	result.center = (origin + body.vertices[corners[1]] + body.vertices[corners[2]]) * (1 / 3.0f);
+
 	return result;
 }
 
@@ -1442,6 +1484,7 @@ static Common::Array<Vec> clip(const Common::Array<Vec> &polygon, const Vec &nor
 		if ((a < 0 && b > 0) || (a > 0 && b < 0))
 			result.push_back(from + (to - from) * (a / (a - b)));
 	}
+
 	return result;
 }
 
@@ -1465,20 +1508,24 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 	for (int i = 1; i >= 0; i--) {
 		int bestFace = 0;
 		float bestGap = -std::numeric_limits<float>::max();
+
 		for (uint j = 0; j < shapes[i]->getFaceCount(); j++) {
 			float low, high;
 			shapes[1 - i]->project(shapes[i]->normals[j], low, high);
 			const float gap = low - dot(shapes[i]->normals[j], (*shapes[i]->vertices)[shapes[i]->getFace(j)[0]]);
 			if (gap > margin)
 				return;
+
 			if (gap > bestGap) {
 				bestGap = gap;
 				bestFace = j;
 			}
 		}
+
 		// Only the face of a triangle counts if it has no edges which can be hit
 		if (reference >= 0 && shapes[reference]->triangle >= 0 && shapes[reference]->directions.empty())
 			continue;
+
 		if (reference < 0 || bestGap > (best < 0 ? best * kFacePreference : best) + 0.001f * fabsf(best)) {
 			best = bestGap;
 			reference = i;
@@ -1494,15 +1541,18 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 			Vec axis = cross(a.directions[i], b.directions[j]);
 			if (axis.length() < 0.01f)
 				continue;
+
 			axis = normalized(axis);
 			if (dot(axis, a.center - b.center) < 0)
 				axis = -axis;
+
 			float lowA, highA, lowB, highB;
 			a.project(axis, lowA, highA);
 			b.project(axis, lowB, highB);
 			const float gap = lowA - highB;
 			if (gap > margin)
 				return;
+
 			if (gap > edgeGap + 0.0001f) {
 				edgeGap = gap;
 				edges[0] = i;
@@ -1528,6 +1578,7 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 	for (uint i = 1; i < other.getFaceCount(); i++)
 		if (dot(other.normals[i], normal) < dot(other.normals[facing], normal))
 			facing = i;
+
 	Common::Array<Vec> polygon;
 	for (uint vertex : other.getFace(facing))
 		polygon.push_back((*other.vertices)[vertex]);
@@ -1535,6 +1586,7 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 	Vec middle;
 	for (uint vertex : border)
 		middle += (*fixed.vertices)[vertex] * (1.0f / border.size());
+
 	for (uint i = 0; i < border.size(); i++) {
 		const Vec &corner = (*fixed.vertices)[border[i]];
 		Vec side = normalized(cross((*fixed.vertices)[border[(i + 1) % border.size()]] - corner, normal));
@@ -1542,6 +1594,7 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 			side = -side;
 		polygon = clip(polygon, side, dot(side, corner));
 	}
+
 	const float distance = dot(normal, (*fixed.vertices)[border[0]]);
 	for (auto &it : polygon) {
 		const float gap = dot(normal, it) - distance;
@@ -1556,10 +1609,12 @@ static Vec getClosestOnTriangle(const Vec &p, const Vec &a, const Vec &b, const 
 	bool isInside = true;
 	Vec result;
 	float best = std::numeric_limits<float>::max();
+
 	for (int i = 0; i < 3; i++) {
 		const Vec &from = *corners[i], &to = *corners[(i + 1) % 3];
 		if (dot(cross(to - from, p - from), normal) >= 0)
 			continue;
+
 		isInside = false;
 		const Vec line = to - from;
 		const Vec point = from + line * CLIP<float>(dot(p - from, line) / dot(line, line), 0, 1);
@@ -1569,6 +1624,7 @@ static Vec getClosestOnTriangle(const Vec &p, const Vec &a, const Vec &b, const 
 			result = point;
 		}
 	}
+
 	return isInside ? p - normal * (dot(p - a, normal) / dot(normal, normal)) : result;
 }
 
@@ -1586,6 +1642,7 @@ void PhysicsSpace::collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, C
 			const Vec normal = offset.length() > 0 ? normalized(offset) : Vec(0, 0, 1);
 			addContact(contacts, a, b, b.center + normal * b.shape->radius, normal, gap);
 		}
+
 		return;
 	}
 
@@ -1595,6 +1652,7 @@ void PhysicsSpace::collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, C
 	for (uint i = 0; i < b.shape->faces.size(); i++) {
 		if (isConcave && (!overlaps(a.bounds, b.faceBounds[i], margin) || !isInFront(b, i, a.center)))
 			continue;
+
 		const Common::Array<uint> &face = b.shape->faces[i].vertices;
 		const float height = dot(b.normals[i], a.center - b.vertices[face[0]]);
 		if (!isConcave && height > inside) {
@@ -1602,18 +1660,22 @@ void PhysicsSpace::collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, C
 			if (height <= 0)
 				normal = b.normals[i];
 		}
+
 		if (!isConcave && height < 0)
 			continue;
+
 		for (uint j = 1; j + 1 < face.size(); j++) {
 			const Vec point = getClosestOnTriangle(a.center, b.vertices[face[0]], b.vertices[face[j]], b.vertices[face[j + 1]]);
 			const Vec offset = a.center - point;
 			const float distance = offset.length();
 			if (distance > radius + margin || distance == 0)
 				continue;
+
 			if (isConcave) {
 				// The neighbor is hit instead
 				if (!b.shape->hasEdges[i] && fabsf(height) < distance * 0.99f)
 					continue;
+
 				addContact(contacts, a, b, point, normalized(offset), distance - radius);
 			} else if (distance < best) {
 				best = distance;
@@ -1621,8 +1683,10 @@ void PhysicsSpace::collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, C
 			}
 		}
 	}
+
 	if (isConcave)
 		return;
+
 	if (inside <= 0)
 		addContact(contacts, a, b, a.center - normal * inside, normal, inside - radius);
 	else if (best < std::numeric_limits<float>::max())
@@ -1724,6 +1788,7 @@ bool PhysicsSpace::isBlocked(const PhysicsBody &body, const Vec &position, const
 	for (auto &it : _bodies) {
 		if (it.get() == &body || !canCollide(body, *it))
 			continue;
+
 		it->updateWorld();
 
 		// In Havok they have to keep their distance, here also spheres the full one
@@ -1732,6 +1797,7 @@ bool PhysicsSpace::isBlocked(const PhysicsBody &body, const Vec &position, const
 		if (!contacts.empty())
 			return true;
 	}
+
 	return false;
 }
 
@@ -1746,6 +1812,7 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 		Common::Array<PhysicsHit> hits;
 		PhysicsHit hit;
 		hit.body = body;
+
 		if (body->shape->type == PhysicsShape::kSphere) {
 			const Vec offset = origin - body->center;
 			const float along = dot(offset, direction), radius = body->shape->radius;
@@ -1753,6 +1820,7 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 			hit.distance = root >= 0 ? -along - sqrtf(root) : -1;
 			hit.point = origin + direction * hit.distance;
 			hit.normal = normalized(hit.point - body->center);
+
 			if (hit.distance >= 0)
 				hits.push_back(hit);
 		} else {
@@ -1760,23 +1828,28 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 				const Common::Array<uint> &face = body->shape->faces[i].vertices;
 				const Vec &corner = body->vertices[face[0]];
 				const float slope = dot(direction, body->normals[i]);
+
 				// Convex shapes are only hit from the outside
 				if (slope == 0 || (slope > 0 && body->shape->type != PhysicsShape::kConcave))
 					continue;
+
 				hit.distance = dot(corner - origin, body->normals[i]) / slope;
 				hit.normal = body->normals[i];
 				if (hit.distance < 0)
 					continue;
+
 				hit.point = origin + direction * hit.distance;
 				bool isInside = true;
 				for (uint j = 0; j < face.size() && isInside; j++) {
 					const Vec &from = body->vertices[face[j]];
 					isInside = dot(cross(body->vertices[face[(j + 1) % face.size()]] - from, hit.point - from), hit.normal) >= 0;
 				}
+
 				if (isInside)
 					hits.push_back(hit);
 			}
 		}
+
 		for (auto &it : hits) {
 			if (!isClosest || result.empty())
 				result.push_back(it);
@@ -1784,6 +1857,7 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 				result[0] = it;
 		}
 	}
+
 	return result;
 }
 
@@ -1816,6 +1890,7 @@ void PhysicsSpace::solve(float time) {
 		Vec arms[2];
 		float resistance;
 	};
+
 	Common::Array<Prepared> prepared(_contacts.size());
 	for (uint i = 0; i < _contacts.size(); i++) {
 		PhysicsContact &contact = _contacts[i];
@@ -1841,6 +1916,7 @@ void PhysicsSpace::solve(float time) {
 			const float impulse = MAX(contact.impulse + (contact.target - dot(velocity, contact.normal)) * prepared[i].resistance, 0.0f);
 			if (impulse != contact.impulse)
 				push(contact, contact.normal * (impulse - contact.impulse));
+
 			contact.impulse = impulse;
 			if (contact.friction == 0)
 				continue;
@@ -1850,6 +1926,7 @@ void PhysicsSpace::solve(float time) {
 			Vec friction = contact.frictionImpulse;
 			if (velocity.length() > 0)
 				friction -= velocity * getResistance(contact, arms, normalized(velocity));
+
 			const float limit = contact.friction * contact.impulse;
 			if (friction.length() > limit)
 				friction = normalized(friction) * limit;
@@ -1872,6 +1949,7 @@ void PhysicsSpace::separate() {
 		const float inverseA = a.canMove() && a.mass > 0 ? 1 / a.mass : 0, inverseB = b.canMove() && b.mass > 0 ? 1 / b.mass : 0;
 		if (missing <= 0 || inverseA + inverseB == 0)
 			continue;
+
 		a.position += _contacts[deepest].normal * (missing * inverseA / (inverseA + inverseB));
 		b.position -= _contacts[deepest].normal * (missing * inverseB / (inverseA + inverseB));
 	}
@@ -2290,12 +2368,14 @@ void PhysicsSpace::step(float time) {
 	_contacts.clear();
 	for (auto &body : _bodies)
 		body->updateWorld();
+
 	for (uint i = 0; i < _bodies.size(); i++) {
 		for (uint j = i + 1; j < _bodies.size(); j++) {
 			PhysicsBody &a = *_bodies[i], &b = *_bodies[j];
 			const bool isActiveA = a.canMove() && a.isActive, isActiveB = b.canMove() && b.isActive;
 			if ((!isActiveA && !isActiveB) || !canCollide(a, b))
 				continue;
+
 			const uint first = _contacts.size();
 			collide(a, b, 0, _contacts);
 
@@ -2307,6 +2387,7 @@ void PhysicsSpace::step(float time) {
 			}
 		}
 	}
+
 	solve(time);
 	separate();
 

@@ -47,15 +47,18 @@ TransitionCastMember::TransitionCastMember(Cast *cast, uint16 castId, Common::Se
 	_flags = stream.readByte();
 	_area = !(_flags & kTransitionEntireStage);
 	_durationMillis = stream.readUint16BE();
+
 	if (version >= kFileVer500 && !(_flags & kTransitionBuiltIn) && stream.size() - stream.pos() >= 8) {
 		uint32 len = stream.readUint32BE();
 		_xtra.symbol = stream.readString(0, MIN<int64>(len, stream.size() - stream.pos()));
 		len = stream.readUint32BE();
 		_xtra.data.resize(MIN<int64>(len, stream.size() - stream.pos()));
 		stream.read(_xtra.data.data(), _xtra.data.size());
+
 		if (!findTransitionXtra(_xtra.symbol))
 			warning("STUB: TransitionCastMember::TransitionCastMember(): Transition Xtra '%s' of cast member %d is not supported", _xtra.symbol.c_str(), castId);
 	}
+
 	debugC(3, kDebugLoading, "  TransitionCastMember: transTime: %d, transType: %d, durationMillis: %d, flags: %d, chunkSize: %d, area: %d", _transTime, _transType, _durationMillis, _flags, _chunkSize, _area);
 }
 
@@ -90,6 +93,7 @@ CastMember *TransitionCastMember::createFromXtra(Cast *cast, uint16 castId, cons
 	const TransitionXtraProto *proto = findTransitionXtra(symbol);
 	if (!proto)
 		return nullptr;
+
 	TransitionCastMember *member = new TransitionCastMember(cast, castId);
 	member->_xtra.symbol = proto->symbol;
 	member->_transType = kTransNone;
@@ -119,9 +123,11 @@ Datum TransitionCastMember::getField(int field) {
 	case kTheType:
 		if (_xtra.symbol.empty())
 			return CastMember::getField(field);
+
 		d = _xtra.symbol;
 		d.type = SYMBOL;
 		break;
+
 	case kTheChangeArea:
 		d = Datum((int)_area);
 		break;
@@ -148,15 +154,18 @@ void TransitionCastMember::setField(int field, const Datum &d) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
 	// Larger numbers lose their high bits before the check since Director 7
 	const bool isCut = g_director->getVersion() >= 700;
 	switch (field) {
 	case kTheChangeArea:
 		_area = (bool)d.asInt();
+
 		if (_area)
 			_flags &= ~kTransitionEntireStage;
 		else
 			_flags |= kTransitionEntireStage;
+
 		setModified(true);
 		return;
 	case kTheChunkSize:
@@ -193,6 +202,7 @@ void TransitionCastMember::writeCastData(Common::SeekableWriteStream *writeStrea
 		writeStream->writeByte((uint8)_transType);
 		writeStream->writeByte(_flags);
 		writeStream->writeUint16BE(_durationMillis);
+
 		if (!_xtra.symbol.empty()) {
 			writeStream->writeUint32BE(_xtra.symbol.size());
 			writeStream->writeString(_xtra.symbol);

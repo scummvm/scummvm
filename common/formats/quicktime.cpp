@@ -491,6 +491,7 @@ int QuickTimeParser::readTKHD(Atom atom) {
 	_fd->skip(12);
 	uint32 yMod = _fd->readUint32BE();
 	_fd->skip(4);
+
 	const int16 left = _fd->readSint32BE() >> 16;
 	const int16 top = _fd->readSint32BE() >> 16;
 	_fd->skip(4);
@@ -534,6 +535,7 @@ int QuickTimeParser::readSEP(Atom atom) {
 		_fd->seek(3, SEEK_CUR);
 		_tracks.back()->title = _fd->readString(0, atom.size - 4);
 	}
+
 	return 0;
 }
 

@@ -233,6 +233,7 @@ Window *DirectorEngine::getFrontWindow() const {
 				front = window;
 		}
 	}
+
 	return front;
 }
 
@@ -454,6 +455,7 @@ Common::Error DirectorEngine::run() {
 		uint32 idle = _stage->getIdleTime();
 		for (auto &it : _windowList)
 			idle = MIN(idle, it->getIdleTime());
+
 		g_director->delayMillis(idle);
 #ifdef USE_IMGUI
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set

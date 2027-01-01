@@ -79,6 +79,7 @@ bool MacWindowBorder::hasBorder(uint32 flags) {
 		warning("Accessing non-existed border type, %d", flags);
 		return false;
 	}
+
 	if (isWindowsBorder())
 		return true;
 	if (_useInternalBorder && !_border[flags]) {
@@ -212,6 +213,7 @@ void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth
 	uint32 titleColor = getOffset().dark ? _wm->_colorWhite: _wm->_colorBlack;
 	if (!active && _useInternalBorder && !getOffset().dark)
 		titleColor = (_wm->_mode & kWMModeMacOS9) ? _wm->findBestColor(0x77, 0x77, 0x77) : _wm->findBestColor(0x88, 0x88, 0x88);
+
 	int titleY = getOffset().titleTop;
 	int titleWidth = font->getStringWidth(_title) + 8;
 	int yOff = _wm->_fontMan->hasBuiltInFonts() ? 3 : _useInternalBorder ? 0 : 1;
@@ -403,6 +405,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		r.grow(-1);
 		g.frameRect(r, face);
 	}
+
 	if (_borderOffsets.titleTop < 0)
 		return;
 
@@ -438,6 +441,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		const Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
 		right = button.left - 2;
 		drawButton(button);
+
 		for (int i = 0; i < 7; i++) {
 			g.hLine(button.left + 4 + i, button.top + 3 + i, button.left + 5 + i, black);
 			g.hLine(button.left + 10 - i, button.top + 3 + i, button.left + 11 - i, black);
@@ -491,6 +495,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	const int fontId = _wm->_fontMan->registerWindowsFont("MS Sans Serif");
 	if (fontId == -1)
 		return;
+
 	const Font *font = _wm->_fontMan->getFont(MacFont(fontId, 11, kMacFontBold));
 	if (font && right > caption.left + 20)
 		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop - _borderOffsets.left + frame, right - caption.left - 20,
@@ -516,6 +521,7 @@ void MacWindowBorder::drawPressedBox(ManagedSurface *g, const Common::Point &pos
 				int step = (x + y) / 2 - 1;
 				if (x == last - 1 || y == last - 1)
 					step = MIN(step, 5);
+
 				const byte grey = isFrame || isZoom || isCollapse ? 0x22 : 0x44 + 0x11 * step;
 				color = _wm->findBestColor(grey, grey, grey);
 			} else {

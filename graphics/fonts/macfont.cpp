@@ -483,6 +483,7 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	data._kernMax = (int)((float)src->_data._kernMax * scale);
 	data._fRectWidth = (int)((float)src->_data._fRectWidth * scale + data._lastChar * 2);
 	data._owTLoc = src->_data._owTLoc;
+
 	// QuickDraw rounds each of these to the nearest number
 	data._ascent = (int)((float)src->_data._ascent * scale + 0.5f);
 	data._descent = (int)((float)src->_data._descent * scale + 0.5f);
@@ -502,6 +503,7 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	// update the height, the outline needs a row above and below, each shadow one more
 	// for the underLine, we are drawing the line at ascent + 1, so we shall extend the height when we need.
 	const int plainHeight = data._fRectHeight;
+
 	if (slant & kMacFontShadow)
 		data._fRectHeight += (slant & kMacFontOutline) ? 4 : 3;
 	else if (slant & kMacFontOutline)

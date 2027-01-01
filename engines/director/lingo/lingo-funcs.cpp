@@ -66,10 +66,12 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 		const int target = frame.asInt(), current = score->getCurrentFrameNum();
 		if (target == current)
 			return;
+
 		if (target == current + 1 && g_director->getVersion() >= 700) {
 			score->updateRecordedFrame();
 			return;
 		}
+
 		score->endRecording();
 		score->_resumeRecording = true;
 	}
@@ -158,6 +160,7 @@ void Lingo::func_gotoloop() {
 		warning("Lingo::func_gotoloop(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
+
 	debugC(3, kDebugLingoExec, "Lingo::func_gotoloop(): looping frame %d", score->getCurrentFrameNum());
 
 	score->gotoLoop();
@@ -176,6 +179,7 @@ void Lingo::func_gotonext() {
 		warning("Lingo::func_gotonext(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
+
 	score->gotoNext();
 	debugC(3, kDebugLingoExec, "Lingo::func_gotonext(): going to next frame %d", score->getNextFrame());
 
@@ -193,6 +197,7 @@ void Lingo::func_gotoprevious() {
 		warning("Lingo::func_gotoprevious(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
+
 	score->gotoPrevious();
 	debugC(3, kDebugLingoExec, "Lingo::func_gotoprevious(): going to previous frame %d", score->getNextFrame());
 

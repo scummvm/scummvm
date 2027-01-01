@@ -253,6 +253,7 @@ uint32 MacWindow::getBorderFlags() const {
 	uint32 flags = 0;
 	if (_active)
 		flags |= kWindowBorderActive;
+
 	// The types 1 to 15 which have no title bar
 	const bool hasNoTitleBar = _borderType == 0x01 || (_borderType >= 0 && _borderType < 0x10 && (_borderType & 2));
 	if (!_title.empty() && !hasNoTitleBar)
@@ -373,11 +374,13 @@ void MacWindow::drawBorderFromSurface(ManagedSurface *g, uint32 flags) {
 		const int edge = 3;
 		ManagedSurface border(g->w, _innerDims.height() + _macBorder.getOffset().top + _macBorder.getOffset().bottom, g->format);
 		border.clear(_wm->_colorGreen);
+
 		_macBorder.blitBorderInto(border, flags);
 		g->blitFrom(border, Common::Rect(0, 0, g->w, g->h - edge), Common::Point(0, 0));
 		g->blitFrom(border, Common::Rect(0, border.h - edge, g->w, border.h), Common::Point(0, g->h - edge));
 		return;
 	}
+
 	_macBorder.blitBorderInto(*g, flags);
 }
 
@@ -486,11 +489,13 @@ WindowClick MacWindow::isInBorder(int x, int y) const {
 		return kBorderResizeButton;
 
 	Common::Rect sizeBox(_innerDims.right - _sizeBox, _innerDims.bottom - _sizeBox, _innerDims.right, _innerDims.bottom);
+
 	// It is a part of the border in Mac OS 9 and reaches to the edge of the window
 	if (_sizeBox && isMacOS9Border()) {
 		sizeBox.right = _dims.right;
 		sizeBox.bottom = _dims.bottom;
 	}
+
 	if (sizeBox.contains(x, y))
 		return kBorderResizeButton;
 
@@ -566,10 +571,12 @@ bool MacWindow::isInCloseButton(int x, int y) const {
 		bLeft = _macBorder.getOffset().left;
 		bTop = _macBorder.getOffset().top;
 	}
+
 	if (_macBorder.getOffset().closeButtonTop > -1 && _macBorder.getOffset().closeButtonWidth > 0)
 		return getTitleBox(kBorderCloseButton).contains(x, y);
 	if (_macBorder.isInternalBorder())
 		return false;
+
 	return (x >= _innerDims.left - bLeft && x < _innerDims.left && y >= _innerDims.top - bTop && y < _innerDims.top);
 }
 
@@ -604,6 +611,7 @@ Common::Rect MacWindow::getTitleBox(WindowClick part) const {
 		if (isMacOS9Border())
 			pos.x -= 16;	// The collapse box is to the right of it
 	}
+
 	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth);
 }
 
@@ -641,12 +649,14 @@ void MacWindow::toggleZoom() {
 
 	Common::Rect dims = _unzoomedDims;
 	_unzoomedDims = Common::Rect();
+
 	if (dims.isEmpty()) {
 		const BorderOffsets &offsets = _macBorder.getOffset();
 		_unzoomedDims = _innerDims;
 		dims = _wm->getScreenBounds();
 		dims = Common::Rect(dims.left + offsets.left, dims.top + offsets.top, dims.right - offsets.right, dims.bottom - offsets.bottom);
 	}
+
 	setInnerDimensions(dims);
 	setTitle(_title);
 }
@@ -725,6 +735,7 @@ bool MacWindow::processEvent(Common::Event &event) {
 			_isBoxPressed = isInside;
 			return true;
 		}
+
 		if (event.type == Common::EVENT_LBUTTONUP && !isInside) {
 			setHighlight(kBorderNone);
 			return true;

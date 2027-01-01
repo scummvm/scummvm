@@ -170,7 +170,9 @@ static void failWithName(const char *handler, int nargs, bool needsFile = false)
 		g_lingo->lingoError("String expected");
 		return;
 	}
+
 	warning("STUB: ActiveXXtra::%s(): there are no ActiveX controls, '%s'", handler, name.u.s->c_str());
+
 	if (!needsFile)
 		g_lingo->push(0);
 	else if (g_director->getVersion() >= 1100)

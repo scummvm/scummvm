@@ -212,6 +212,7 @@ void VListXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtras.push_back(xlibName);
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
+
 	g_lingo->exposeXObject(xlibName, xobj);
 	g_lingo->initBuiltIns(xlibBuiltins);
 	vListLastError = 0;
@@ -276,12 +277,14 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 			warning("VListWriter::writeValue(): Too many lists in lists");
 			break;
 		}
+
 		const uint count = isArray ? value.u.farr->arr.size() : value.u.parr->arr.size();
 		const bool sorted = isArray ? value.u.farr->_sorted : value.u.parr->_sorted;
 		add(0, 48 + count * (isArray ? 8 : 16));
 		out.writeUint32BE((isArray ? kVListList : kVListPropList) | (sorted ? kVListSorted : 0));
 		out.writeUint32BE(count);
 		out.writeUint32BE(depth);
+
 		for (uint i = 0; i < count; i++) {
 			if (isArray) {
 				writeValue(out, value.u.farr->arr[i], depth + 1);
@@ -290,13 +293,16 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 				writeValue(out, value.u.parr->arr[i].v, depth + 1);
 			}
 		}
+
 		return;
 	}
+
 	case INT:
 		add(1, 0);
 		out.writeUint32BE(kVListInt);
 		out.writeSint32BE(value.u.i);
 		return;
+
 	case FLOAT:
 		// In 4 bytes if nothing gets lost
 		if ((double)(float)value.u.f == value.u.f) {
@@ -308,18 +314,22 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 			out.writeUint32BE(kVListDouble);
 			out.writeDoubleBE(value.u.f);
 		}
+
 		return;
+
 	case STRING: {
 		const Common::String text = value.u.s->decode(Common::kUtf8).encode(getTextEncoding());
 		add(3, 16 + text.size() + 1);
 		writeString(out, text);
 		return;
 	}
+
 	case SYMBOL:
 		add(2, 0);
 		out.writeUint32BE(kVListSymbol);
 		out.writeUint32BE(getSymbol(*value.u.s));
 		return;
+
 	case POINT:
 	case RECT: {
 		const Common::Array<Datum> &numbers = value.u.farr->arr;
@@ -327,26 +337,31 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 		const uint size = _size;
 		for (uint i = 0; i < numbers.size(); i++)
 			writeValue(out, numbers[i], depth);
+
 		_size = size;
 		add(value.type == POINT ? 8 : 9, 48 + numbers.size() * 8);
 		return;
 	}
+
 	case CASTREF:
 		add(11, 20);
 		out.writeUint32BE(kVListMember);
 		out.writeUint32BE(value.u.cast->castLib);
 		out.writeUint32BE(value.u.cast->member);
 		return;
+
 	case CASTLIBREF:
 		add(12, 20);
 		out.writeUint32BE(kVListCastLib);
 		out.writeUint16BE(value.u.i);
 		return;
+
 	case SPRITEREF:
 		add(16, 20);
 		out.writeUint32BE(kVListSprite);
 		out.writeUint16BE(value.u.i);
 		return;
+
 	case OBJECT:
 		if (const ColorObject *color = LingoValues::toColor(value)) {
 			byte rgb[4] = { 0, 0, 0, 1 };
@@ -356,20 +371,24 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 			} else {
 				color->getRGB(rgb[0], rgb[1], rgb[2]);
 			}
+
 			add(18, 20);
 			out.writeUint32BE(kVListColor);
 			out.write(rgb, 4);
 			return;
 		}
+
 		if (DateObject *date = LingoValues::toDate(value)) {
 			// shortcut: the original writes and reads dates before 1970 one day off,
 			// change it once files with such dates are found
 			const int64 days = date->getDay() - LingoValues::toDate(LingoValues::getDate(0))->getDay();
+
 			add(19, 24);
 			out.writeUint32BE(kVListDate);
 			out.writeSint64BE(days * 86400 + date->getProp("seconds").asInt());
 			return;
 		}
+
 		if (const VectorObject *vector = LingoValues::toVector(value)) {
 			add(22, 32);
 			out.writeUint32BE(kVListVector);
@@ -378,6 +397,7 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 			out.writeFloatBE(1);
 			return;
 		}
+
 		if (const TransformObject *transform = LingoValues::toTransform(value)) {
 			add(23, 132);
 			out.writeUint32BE(kVListTransform);
@@ -385,17 +405,22 @@ void VListWriter::writeValue(Common::WriteStream &out, const Datum &value, uint 
 				for (int row = 0; row < 4; row++)
 					out.writeFloatBE(transform->matrix().getValue(row, column));
 			}
+
 			return;
 		}
+
 		if (LingoValues::toImage(value))
 			warning("STUB: VListWriter::writeValue(): Images are written as VOID");
 		break;	// Objects are VOID in the original, too
+
 	case VOID:
 		break;
+
 	default:
 		warning("STUB: VListWriter::writeValue(): Values of type %s are written as VOID", value.type2str());
 		break;
 	}
+
 	add(255, 0);
 	out.writeUint32BE(kVListVoid);
 }
@@ -407,6 +432,7 @@ Common::Array<byte> VListWriter::write(const Datum &value) {
 		list.u.farr = new FArray();
 		list.u.farr->arr.push_back(value);
 	}
+
 	const bool isArray = list.type == ARRAY;
 	const bool sorted = isArray ? list.u.farr->_sorted : list.u.parr->_sorted;
 	writeValue(_values, list, 1);
@@ -446,6 +472,7 @@ Common::Array<byte> VListWriter::write(const Datum &value) {
 	out.writeUint32BE(1);
 	out.write(symbols.getData(), symbols.size());
 	out.write(_values.getData(), _values.size());
+
 	return data;
 }
 
@@ -472,12 +499,14 @@ Common::String VListReader::readString() {
 		_in.readByte();	// Past the end
 		return "";
 	}
+
 	Common::String text;
 	for (uint32 i = 0; i < size; i++) {
 		const byte c = _in.readByte();
 		if (c)	// shortcut: strings cannot hold a character 0
 			text += (char)c;
 	}
+
 	return text.decode(getTextEncoding()).encode(Common::kUtf8);
 }
 
@@ -498,22 +527,29 @@ Datum VListReader::readValue(uint depth) {
 	switch (type) {
 	case kVListVoid:
 		return Datum();
+
 	case kVListInt:
 		return Datum((int)_in.readSint32BE());
+
 	case kVListFloat:
 		return Datum((double)_in.readFloatBE());
+
 	case kVListDouble:
 		return Datum(_in.readDoubleBE());
+
 	case kVListString:
 		return Datum(readString());
+
 	case kVListSymbol: {
 		const uint32 index = _in.readUint32BE();
 		if (index < 1 || index > _symbols.size())
 			return Datum();
+
 		Datum symbol(_symbols[index - 1]);
 		symbol.type = SYMBOL;
 		return symbol;
 	}
+
 	case kVListList:
 	case kVListList | kVListSorted:
 	case kVListPropList:
@@ -521,6 +557,7 @@ Datum VListReader::readValue(uint depth) {
 		const bool isArray = (type & ~kVListSorted) == kVListList;
 		const uint32 count = _in.readUint32BE();
 		_in.readUint32BE();	// Depth
+
 		Datum list;
 		if (isArray) {
 			list.type = ARRAY;
@@ -532,50 +569,62 @@ Datum VListReader::readValue(uint depth) {
 			list.type = PARRAY;
 			list.u.parr = new PArray();
 			list.u.parr->_sorted = type & kVListSorted;
+
 			for (uint32 i = 0; i < count && !_in.eos(); i++) {
 				const Datum prop = readValue(depth + 1);
 				list.u.parr->arr.push_back(PCell(prop, readValue(depth + 1)));
 			}
 		}
+
 		return list;
 	}
+
 	case kVListPoint:
 		return readNumbers(POINT, 2, depth);
+
 	case kVListRect:
 		return readNumbers(RECT, 4, depth);
+
 	case kVListMember: {
 		const int castLib = _in.readSint32BE();
 		return Datum(CastMemberID(_in.readSint32BE(), castLib));
 	}
+
 	case kVListCastLib:
 	case kVListSprite: {
 		Datum value((int)_in.readUint16BE());
 		value.type = type == kVListSprite ? SPRITEREF : CASTLIBREF;
 		return value;
 	}
+
 	case kVListColor: {
 		const byte r = _in.readByte(), g = _in.readByte(), b = _in.readByte();
 		return Datum(_in.readByte() ? new ColorObject(r, g, b) : new ColorObject(r));
 	}
+
 	case kVListDate: {
 		const int64 time = _in.readSint64BE();
 		const int64 days = (time >= 0 ? time : time - 86399) / 86400;
 		const int64 epoch = LingoValues::toDate(LingoValues::getDate(0))->getDay();
 		return Datum(new DateObject((int)CLIP<int64>(epoch + days, 0, 700000000), (int)(time - days * 86400)));
 	}
+
 	case kVListVector: {
 		const float x = _in.readFloatBE(), y = _in.readFloatBE(), z = _in.readFloatBE();
 		_in.readFloatBE();
 		return Datum(new VectorObject(Math::Vector3d(x, y, z)));
 	}
+
 	case kVListTransform: {
 		Math::Matrix4 matrix;
 		for (int column = 0; column < 4; column++) {
 			for (int row = 0; row < 4; row++)
 				matrix.setValue(row, column, _in.readFloatBE());
 		}
+
 		return Datum(new TransformObject(matrix));
 	}
+
 	default:
 		warning("STUB: VListReader::readValue(): Unknown type %d", type);
 		_in.seek(0, SEEK_END);	// Its size is not known either
@@ -587,12 +636,15 @@ Datum VListReader::readValue(uint depth) {
 int VListReader::read(Datum &value) {
 	if (_in.size() < kVListMinSize)
 		return kVListPastEnd;
+
 	_in.seek(8);
 	if (_in.readUint32BE() != kVListMagic)
 		return kVListWrongFileType;
+
 	_in.seek(20);
 	if (_in.readUint32BE() > _in.size())
 		return kVListPastEnd;
+
 	_in.seek(28);
 	_in.readUint16BE();
 	const bool isWrapped = _in.readUint16BE() != 0;
@@ -605,9 +657,11 @@ int VListReader::read(Datum &value) {
 		warning("STUB: VListReader::read(): The file could be encrypted or compressed");
 	const uint32 count = _in.readUint32BE();
 	_in.readUint32BE();
+
 	for (uint32 i = 0; i < count && !_in.eos(); i++) {
 		if (_in.readUint32BE() != kVListString)
 			break;
+
 		_symbols.push_back(readString());
 	}
 
@@ -639,6 +693,7 @@ void VListXtra::m_new(int nargs) {
 		warning("STUB: VListXtra::m_new(): The folder is ignored");
 		g_lingo->dropStack(nargs - 1);
 	}
+
 	const Datum name = g_lingo->pop();
 	if (name.type != STRING || name.u.s->empty()) {
 		if (name.type != STRING)
@@ -656,6 +711,7 @@ void VListXtra::m_new(int nargs) {
 		else if (fileName[i] == g_director->_dirSeparator || i == fileName.size() - 7)
 			break;
 	}
+
 	if (!hasExtension)
 		fileName += ".LST";
 	me->_fileName = fileName;
@@ -675,11 +731,13 @@ void VListXtra::m_write(int nargs) {
 	Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(saveName, false));
 	if (file)
 		file->write(data.data(), data.size());
+
 	if (!file || !file->flush() || file->err()) {
 		warning("VListXtra::m_write(): Could not write '%s'", saveName.c_str());
 		pushError(kVListNotFound);
 		return;
 	}
+
 	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(saveName);
 	pushError(0);
 }
@@ -694,6 +752,7 @@ void VListXtra::m_read(int nargs) {
 		pushError(kVListNotFound);
 		return;
 	}
+
 	Datum value;
 	const int err = VListReader(*file).read(value);
 	pushError(err);
@@ -766,6 +825,7 @@ void VListXtra::m_vList_errorString(int nargs) {
 	default:
 		break;
 	}
+
 	g_lingo->push(Datum(Common::String::format("%s (%d)", text, err)));
 }
 
@@ -799,6 +859,7 @@ void VListXtra::m_isSame(int nargs) {
 			break;
 		}
 	}
+
 	g_lingo->push(Datum((int)same));
 }
 

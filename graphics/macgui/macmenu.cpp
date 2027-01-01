@@ -102,6 +102,7 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 	_overlayDirty = false;
 
 	_isWin95Look = (_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95);
+
 	if (_isWin95Look) {
 		_menuDropdownItemHeight = kMenuWin95DropdownItemHeight;
 		_menuLeftDropdownPadding = kMenuWin95LeftDropdownPadding;
@@ -156,12 +157,14 @@ Common::StringArray *MacMenu::readMenuFromResource(Common::SeekableReadStream *r
 		if ((enableFlags & (1 << menuItemNumber)) == 0) {
 			menu += '(';
 		}
+
 		// Only texts for appendMarkedItems() have marks, "About ^3..." has no icon
 		for (uint i = 0; i < menuItem.size(); i++) {
 			if (strchr(";\r(/!^<", menuItem[i]))
 				menu += kMenuLiteral;
 			menu += menuItem[i];
 		}
+
 		res->read(itemData, 4);
 		static const char styles[] = {'B', 'I', 'U', 'O', 'S', 'C', 'E', 0};
 		for (int i = 0; styles[i] != 0; i++) {
@@ -723,10 +726,12 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 			// Without a text there is no item, its marks belong to the next one
 			if (text.empty())
 				break;
+
 			if (text[0] == '-') {	// A line
 				text.clear();
 				enabled = false;
 			}
+
 			const int id = addMenuItem(submenu, text, commandId, style, shortcut, enabled, mark != 0);
 			submenu->items[id]->checkSymbol = mark;
 			submenu->items[id]->iconId = icon ? 256 + icon : 0;
@@ -735,47 +740,60 @@ void MacMenu::appendMarkedItems(MacMenuSubMenu *submenu, const Common::String &i
 			enabled = true;
 			break;
 		}
+
 		case '(':
 			enabled = false;
 			break;
+
 		case '/':
 			shortcut = next;
 			i += next != 0;
 			break;
+
 		case '!':
 			mark = next;
 			i += next != 0;
 			break;
+
 		case '^':
 			icon = next ? next - '0' : 0;
 			i += next != 0;
 			break;
+
 		case '<':
 			switch (next) {
 			case 'B':
 				style |= kMacFontBold;
 				break;
+
 			case 'I':
 				style |= kMacFontItalic;
 				break;
+
 			case 'U':
 				style |= kMacFontUnderline;
 				break;
+
 			case 'O':
 				style |= kMacFontOutline;
 				break;
+
 			case 'S':
 				style |= kMacFontShadow;
 				break;
+
 			default:
 				break;
 			}
+
 			i += next != 0;
 			break;
+
 		case kMenuLiteral:
 			text += next;
 			i++;
 			break;
+
 		default:
 			text += items[i];
 		}
@@ -936,6 +954,7 @@ void MacMenu::drawIcon(ManagedSurface *g, const MacMenuItem *item, int x, int y,
 			for (int column = 0; column < kMenuIconSize; column++) {
 				if (!(item->icon[row] & (0x80000000 >> column)))
 					continue;
+
 				const Common::Rect pixel(column, row, column + 1, row + 1);
 				if (pass)
 					g->setPixel(x + column, y + row, color);
@@ -945,6 +964,7 @@ void MacMenu::drawIcon(ManagedSurface *g, const MacMenuItem *item, int x, int y,
 					part.extend(pixel);
 			}
 		}
+
 		if (!pass) {
 			x += (kMenuIconSize - part.width()) / 2 - part.left;
 			y += (kMenuIconSize - part.height()) / 2 - part.top;
@@ -967,6 +987,7 @@ int MacMenu::ytoItem(const MacMenuSubMenu *menu, int y) const {
 		if (y < bottom)
 			break;
 	}
+
 	return item;
 }
 
@@ -1112,6 +1133,7 @@ bool MacMenu::drawColorApple(int x, int y) {
 		{ 0x3fc0, 0x0000dd },
 		{ 0x1980, 0x0000dd },
 	};
+
 	const uint32 yellow = _wm->findBestColor(0xff, 0xff, 0);
 	if (yellow == _wm->_colorWhite || yellow == _wm->_colorBlack)
 		return false;
@@ -1122,6 +1144,7 @@ bool MacMenu::drawColorApple(int x, int y) {
 			if (rows[i].pixels & (0x8000 >> j))
 				_composeSurface->setPixel(x + j, y + i, best);
 	}
+
 	return true;
 }
 

@@ -188,16 +188,19 @@ int FileXtra::copyFiles(const Common::String &from, const Common::String &to, in
 		error = checkDrive(to);
 	if (error)
 		return error;
+
 	if (!hasWildcards(from)) {
 		error = checkFile(from);
 		return error ? error : copyFile(from, to) ? kFXNoError : failure;
 	}
+
 	const Common::StringArray names = findFiles(from);
 	if (names.empty())
 		return kFXFileNotFound;
 	for (auto &it : names)
 		if (!copyFile(FileIOXtra::getFolderOf(from) + it, FileIOXtra::addSeparator(to) + it))
 			error = failure;
+
 	return error;
 }
 
@@ -215,9 +218,11 @@ int FileXtra::copyFolder(const Common::String &from, const Common::String &to, b
 		return error;
 	if (!FileIOXtra::folderExists(from))
 		return kFXFolderNotFound;
+
 	const Common::String target = FileIOXtra::addSeparator(to);
 	if (!FileIOXtra::folderExists(recursive ? FileIOXtra::getFolderOf(target.substr(0, target.size() - 1)) : target))
 		return kFXNotCreated;
+
 	return FileIOXtra::copyFolder(from, to, recursive) ? kFXNoError : kFXNotCreated;
 }
 
@@ -225,6 +230,7 @@ int FileXtra::listFolder(const Common::String &path, Datum &result) {
 	const int error = checkDrive(path);
 	if (error)
 		return error;
+
 	result = newList();
 	const Common::String folder = hasWildcards(path) ? FileIOXtra::getFolderOf(path) : path;
 	const Common::String pattern = hasWildcards(path) ? path.substr(folder.size()) : "*";
@@ -237,6 +243,7 @@ int FileXtra::listFolder(const Common::String &path, Datum &result) {
 	FileIOXtra::sortNames(names);
 	for (auto &it : names)
 		result.u.farr->arr.push_back(it);
+
 	return kFXNoError;
 }
 
@@ -252,6 +259,7 @@ Datum FileXtra::listDrives(const char *end) {
 		const Common::String path = g_director->getCurrentAbsolutePath();
 		list.u.farr->arr.push_back(path.substr(0, path.findFirstOf(':')) + ":");
 	}
+
 	return list;
 }
 
@@ -315,12 +323,14 @@ void FileXtra::m_RenameFile(int nargs) {
 	int error = checkDrive(from);
 	if (!error && (FileIOXtra::fileExists(to) || FileIOXtra::folderExists(to)))
 		error = kFXFailure;
+
 	if (!error) {
 		if (FileIOXtra::fileExists(from))
 			error = FileIOXtra::moveFile(from, to) ? kFXNoError : kFXFailure;
 		else
 			error = FileIOXtra::moveFolder(from, to) ? kFXNoError : kFXFailure;
 	}
+
 	g_lingo->push(error);
 }
 
@@ -359,6 +369,7 @@ void FileXtra::m_CreateDirectory(int nargs) {
 	} else if (error != kFXNoVolume) {
 		error = kFXFolderNotCreated;
 	}
+
 	g_lingo->push(error);
 }
 
@@ -371,6 +382,7 @@ void FileXtra::m_DeleteDirectory(int nargs) {
 				(FileIOXtra::listFiles(path).empty() && FileIOXtra::listFolders(path).empty());
 		error = isEmpty && FileIOXtra::deleteFolder(path) ? kFXNoError : kFXFolderNotDeleted;
 	}
+
 	g_lingo->push(error);
 }
 

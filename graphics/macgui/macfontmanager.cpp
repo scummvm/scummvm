@@ -505,6 +505,7 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 			MacFont replacement(aliasForId, macFont->getSize(), macFont->getSlant());
 			return getFont(&replacement);
 		}
+
 		macFont->setId(aliasForId);
 	}
 
@@ -758,6 +759,7 @@ static const WindowsFontProto *findWindowsFont(const Common::String &name) {
 
 int MacFontManager::registerWindowsFont(const Common::String &name, const Common::String &unknownFont) {
 	const WindowsFontProto *proto = findWindowsFont(name);
+
 	// Without its file such a font is an unknown one
 	if (proto && !proto->substitute && !getWindowsFont(proto, 12, kMacFontRegular))
 		proto = nullptr;
@@ -782,23 +784,28 @@ int MacFontManager::registerWindowsFont(const Common::String &name, const Common
 		info->windowsFont = proto;
 		_fontInfo[id] = info;
 	}
+
 	_windowsFontIds[key] = id;
+
 	return id;
 }
 
 bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 	if (hasEmbeddedFont(name))
 		return true;
+
 	if (windows) {
 		const WindowsFontProto *proto = findWindowsFont(name);
 		return _winFontRegistry.contains(name) || (proto && (proto->substitute || getWindowsFont(proto, 12, kMacFontRegular)));
 	}
+
 	if (_builtInFonts)
 		return true;
 
 	for (auto &it : _fontIds) {
 		if (!it._key.equalsIgnoreCase(name))
 			continue;
+
 		int id = it._value;
 		if (id == kMacFontSystem || id == kMacFontApplication)	// Not names of fonts
 			continue;
@@ -808,6 +815,7 @@ bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 			continue;
 		if (_fontInfo[id]->lang == Common::JA_JPN)	// Only loaded when they are used
 			return true;
+
 		const Common::String prefix = cleanFontName(_fontInfo[id]->name) + "-";
 		for (auto &font : _fontRegistry)
 			if (font._key.hasPrefix(prefix) && !font._value->isGenerated())
@@ -816,6 +824,7 @@ bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 			if (font._key.hasPrefix(prefix))
 				return true;
 	}
+
 	return false;
 }
 
@@ -827,6 +836,7 @@ int MacFontManager::registerMissingFont(const Common::String &name, int replacem
 	int id = 100;
 	while (_fontInfo.contains(id))
 		id++;
+
 	FontInfo *info = new FontInfo;
 	info->name = name;
 	info->encoding = Common::kMacRoman;
@@ -835,6 +845,7 @@ int MacFontManager::registerMissingFont(const Common::String &name, int replacem
 	info->keepsName = keepName || name.empty();
 	_fontInfo[id] = info;
 	_fontIds[key] = id;
+
 	return id;
 }
 
@@ -860,6 +871,7 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 				file += bold ? (italic ? "-BoldItalic" : "-Bold") : (italic ? "-Italic" : "-Regular");
 			else if (!oneFile)
 				file += bold ? (italic ? "bi" : "bd") : (italic ? "i" : "");
+
 			file += ".ttf";
 		}
 
@@ -871,23 +883,28 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 			if (dat)
 				stream = dat->createReadStreamForMember(Common::Path(file));
 		}
+
 		if (!stream)
 			continue;
 
 		if (isBitmap) {
 			WinFont *font = new WinFont();
 			bool loaded = font->loadFromFON(*stream, WinFontDirEntry(proto->name, 0, size));
+
 			// Terminal can be replaced by another font
 			if (!loaded) {
 				stream->seek(0);
 				loaded = font->loadFromFON(*stream);
 			}
+
 			delete stream;
+
 			if (loaded) {
 				font->addStyle(bold && !(font->getStyle() & kMacFontBold), italic);
 				_winFontRegistry[key] = font;
 				return font;
 			}
+
 			delete font;
 		} else {
 #ifdef USE_FREETYPE2
@@ -900,6 +917,7 @@ const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int si
 			delete stream;
 		}
 	}
+
 	return nullptr;
 }
 
@@ -916,7 +934,9 @@ int MacFontManager::addEmbeddedFont(const Common::String &name, const Common::St
 			return i;
 		}
 	}
+
 	_embeddedFonts.push_back(font);
+
 	return _embeddedFonts.size() - 1;
 }
 
@@ -935,6 +955,7 @@ int MacFontManager::findEmbeddedFont(const Common::String &name, int slant) cons
 			best = rating;
 		}
 	}
+
 	return result;
 }
 
@@ -950,12 +971,14 @@ bool MacFontManager::getEmbeddedFontMetrics(const Common::String &name, int slan
 	const Common::Array<byte> &ttf = _embeddedFonts[number].ttf;
 	Common::MemoryReadStream stream(ttf.data(), ttf.size());
 	stream.seek(4);
+
 	const uint tables = stream.readUint16BE();
 	bool hasHead = false, hasHhea = false;
 	for (uint i = 0; i < tables; i++) {
 		stream.seek(12 + i * 16);
 		const uint32 tag = stream.readUint32BE();
 		stream.skip(4);
+
 		const uint32 offset = stream.readUint32BE();
 		if (tag == MKTAG('h', 'e', 'a', 'd')) {
 			stream.seek(offset + 18);
@@ -969,6 +992,7 @@ bool MacFontManager::getEmbeddedFontMetrics(const Common::String &name, int slan
 			hasHhea = true;
 		}
 	}
+
 	return hasHead && hasHhea && !stream.err();
 }
 
@@ -996,12 +1020,14 @@ const Font *MacFontManager::getEmbeddedFont(const Common::String &name, int size
 		// The font needs its data as long as it exists
 		byte *data = (byte *)malloc(font.ttf.size());
 		memcpy(data, font.ttf.data(), font.ttf.size());
+
 		Common::SeekableReadStream *stream = new Common::MemoryReadStream(data, font.ttf.size(), DisposeAfterUse::YES);
 		Font *loaded = loadTTFFont(stream, DisposeAfterUse::YES, size, sizeMode, 0, 0, renderMode, nullptr, false, isBold, isItalic);
 		if (!loaded)
 			delete stream;
 		_uniFontRegistry[key] = loaded;
 	}
+
 	return _uniFontRegistry[key];
 }
 #endif
@@ -1148,16 +1174,20 @@ Common::String MacFontManager::getFontName(uint16 id) {
 		warning("MacFontManager::getFontName: No _fontInfo entry for font ID %d", id);
 		return "";
 	}
+
 	if (_fontInfo[id]->keepsName)
 		return _fontInfo[id]->name;
+
 	const int aliasForId = getFontAliasForId(id);
 	if (aliasForId > -1) {
 		return getFontName(aliasForId);
 	}
+
 	// An unknown font has the name of its replacement
 	const FontInfo *info = _fontInfo[id];
 	if (info->windowsFont && !info->name.equalsIgnoreCase(info->windowsFont->name) && !hasEmbeddedFont(info->name))
 		return info->windowsFont->name;
+
 	return info->name;
 }
 

@@ -102,11 +102,13 @@ static bool isNear(const ShapeSegment &curve, const Common::Point32 &point, doub
 	const int top = MIN(MIN(curve.from.y, curve.to.y), curve.control.y), bottom = MAX(MAX(curve.from.y, curve.to.y), curve.control.y);
 	if (MAX(left - point.x, point.x - right) > distance || MAX(top - point.y, point.y - bottom) > distance)
 		return false;
+
 	if (Flash::fastDistance(Flash::average(curve.from, curve.to), curve.control) > 4 && depth < 14) {
 		ShapeSegment first, second;
 		Flash::divide(curve, first, second);
 		return isNear(first, point, distance, depth + 1) || isNear(second, point, distance, depth + 1);
 	}
+
 	return (int)round(distanceToLine(curve.from, curve.to, point)) < distance;
 }
 
@@ -118,10 +120,12 @@ static void addCubic(ShapeCurve &curve, const Common::Point32 *points, int maxCo
 		curve.push_back(makeSegment(from, points[2], to));
 		return;
 	}
+
 	if (ABS(points[2].x - to.x) <= kMaxError && ABS(points[2].y - to.y) <= kMaxError) {
 		curve.push_back(makeSegment(from, points[1], to));
 		return;
 	}
+
 	if (distanceToLine(from, to, points[1]) < kMaxError && distanceToLine(from, to, points[2]) < kMaxError) {
 		curve.push_back(makeSegment(from, from, to, true));
 		return;
@@ -132,6 +136,7 @@ static void addCubic(ShapeCurve &curve, const Common::Point32 *points, int maxCo
 	a[0] = from;
 	a[1] = Flash::average(from, points[1]);
 	a[2] = Flash::average(a[1], middle);
+
 	b[3] = to;
 	b[2] = Flash::average(points[2], to);
 	b[1] = Flash::average(middle, b[2]);
@@ -173,6 +178,7 @@ Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common:
 	widget->_isShape = true;
 	if (isTransparent)
 		widget->createMask();
+
 	for (int y = 0; y < picture->h; y++) {
 		for (int x = 0; x < picture->w; x++) {
 			byte a, r, g, b;
@@ -182,8 +188,10 @@ Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common:
 				widget->_mask->setPixel(x, y, a);
 		}
 	}
+
 	picture->free();
 	delete picture;
+
 	return widget;
 }
 
@@ -203,6 +211,7 @@ Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, con
 		place = transform.getInverse().apply(Common::Point32(limitPlace(x - bbox.left, Flash::kMaxPlace), limitPlace(y - bbox.top, Flash::kMaxPlace)));
 		place = Common::Point32(place.x / kTwips, place.y / kTwips);
 	}
+
 	return Datum(Common::Point(CLIP<int>(place.x, -0x8000, 0x7fff), CLIP<int>(place.y, -0x8000, 0x7fff)));
 }
 
@@ -221,6 +230,7 @@ static void convertPoint(bool isToStage) {
 		g_lingo->lingoError("Point expected");
 	else if (member)
 		result = member->convertPoint(channel, point, isToStage);
+
 	g_lingo->push(result);
 }
 
@@ -318,8 +328,10 @@ void VectorShapeCastMember::readCurves(Common::Array<ShapeCurve> &curves) {
 		double x = 0, y = 0;
 		if (start == end || !getPart(vertexes[start], "vertex", x, y))
 			return;	// Broken lists end here
+
 		// The first point counts for the bounds
 		curve.push_back(makeSegment(getTwips(x, y), getTwips(x, y), getTwips(x, y), true));
+
 		for (uint i = start + 1; i < end + (isClosed && end - start > 1 ? 1 : 0); i++) {
 			Datum &from = vertexes[i - 1], &to = vertexes[i == end ? start : i];
 			double nextX, nextY, x1, y1, x2, y2;
@@ -327,6 +339,7 @@ void VectorShapeCastMember::readCurves(Common::Array<ShapeCurve> &curves) {
 				curves.push_back(curve);
 				return;
 			}
+
 			getPart(from, "handle1", x1, y1);
 			getPart(to, "handle2", x2, y2);
 			const Common::Point32 points[4] = { getTwips(x, y), getTwips(x + x1, y + y1), getTwips(nextX + x2, nextY + y2), getTwips(nextX, nextY) };
@@ -334,9 +347,11 @@ void VectorShapeCastMember::readCurves(Common::Array<ShapeCurve> &curves) {
 				curve.push_back(makeSegment(points[0], points[0], points[3], true));
 			else
 				addCubic(curve, points, 10);
+
 			x = nextX;
 			y = nextY;
 		}
+
 		curves.push_back(curve);
 		start = end;
 	}
@@ -365,6 +380,7 @@ Common::Rect32 VectorShapeCastMember::getBounds(const Common::Array<ShapeCurve> 
 				const Common::Rect32 rect(points[i].x - width, points[i].y - width, points[i].x + width, points[i].y + width);
 				if (isFirst)
 					bounds = rect;
+
 				bounds.left = MIN(bounds.left, rect.left);
 				bounds.top = MIN(bounds.top, rect.top);
 				bounds.right = MAX(bounds.right, rect.right);
@@ -373,6 +389,7 @@ Common::Rect32 VectorShapeCastMember::getBounds(const Common::Array<ShapeCurve> 
 			}
 		}
 	}
+
 	return bounds;
 }
 
@@ -394,6 +411,7 @@ static Common::Rect32 roundBounds(Common::Rect32 bounds) {
 		bounds.bottom += kTwips - bounds.bottom % kTwips;
 	if (bounds.right <= bounds.left || bounds.bottom <= bounds.top || isTooLarge(bounds))
 		return Common::Rect32();
+
 	return bounds;
 }
 
@@ -420,6 +438,7 @@ bool VectorShapeCastMember::isOnShape(Channel *channel, const Common::Point &poi
 	const Common::Rect bbox = channel->getBbox();
 	if (!bbox.contains(point) || (uint)bbox.width() * bbox.height() > kMaxPixels)
 		return false;
+
 	ShapeView view = getView(channel, bbox.width(), bbox.height());
 	view.isTransparent = true;	// The background does not count, whatever the ink is
 	Graphics::Surface *picture = render(view);
@@ -427,6 +446,7 @@ bool VectorShapeCastMember::isOnShape(Channel *channel, const Common::Point &poi
 	picture->format.colorToARGB(picture->getPixel(point.x - bbox.left, point.y - bbox.top), a, r, g, b);
 	picture->free();
 	delete picture;
+
 	return a != 0;
 }
 
@@ -459,13 +479,16 @@ void VectorShapeCastMember::moveToOrigin() {
 		x += _props["originH"].asFloat();
 		y += _props["originV"].asFloat();
 	}
+
 	for (auto &it : _props["vertexList"].u.farr->arr) {
 		Datum *vertex = findVertexPart(it, "vertex");
 		if (!vertex || !isPair(*vertex))
 			continue;
+
 		vertex->u.farr->arr[0] = Datum(vertex->u.farr->arr[0].asFloat() - x);
 		vertex->u.farr->arr[1] = Datum(vertex->u.farr->arr[1].asFloat() - y);
 	}
+
 	_offset -= Common::Point32((int)(x * kTwips), (int)(y * kTwips));
 }
 
@@ -486,6 +509,7 @@ void VectorShapeCastMember::updateRegPoint() {
 		const Common::Point point = _props["regPoint"].asPoint();
 		_props["regPoint"] = Datum(Common::Point((int)(point.x - (bounds.left - _offset.x) / (double)kTwips), (int)(point.y - (bounds.top - _offset.y) / (double)kTwips)));
 	}
+
 	_offset = Common::Point32(bounds.left, bounds.top);
 }
 
@@ -498,6 +522,7 @@ void VectorShapeCastMember::changed(const Common::String &propName) {
 		Common::Array<ShapeCurve> curves;
 		if (!propName.equalsIgnoreCase(drawnProps[i]))
 			continue;
+
 		readCurves(curves);
 		if (isTooLarge(getBounds(curves)))
 			g_lingo->lingoError("Invalid parameter: The shape is too large");
@@ -512,6 +537,7 @@ void VectorShapeCastMember::changed(const Common::String &propName) {
 			_props["scale"] = _props["viewScale"] = Datum(100.0);
 			_props["viewH"] = _props["viewV"] = Datum(0.0);
 		}
+
 		_scaleMode = mode;
 	}
 
@@ -519,11 +545,13 @@ void VectorShapeCastMember::changed(const Common::String &propName) {
 	bool isNewShape = false;
 	for (uint i = 0; i < ARRAYSIZE(shapeProps); i++)
 		isNewShape |= propName.equalsIgnoreCase(shapeProps[i]);
+
 	if (!_props["originMode"].asString().equalsIgnoreCase(_originMode)) {
 		_originMode = _props["originMode"].asString();
 		moveToOrigin();
 		isNewShape = true;
 	}
+
 	if (isNewShape) {
 		if (_props["defaultRectMode"].asString().equalsIgnoreCase("flash"))
 			fitToContent();
@@ -534,6 +562,7 @@ void VectorShapeCastMember::changed(const Common::String &propName) {
 		_props["centerRegPoint"] = Datum(_props["regPointVertex"].asInt() ? 0 : 1);
 		updateRegPoint();
 	}
+
 	resizeSprites(oldRect);
 }
 
@@ -563,6 +592,7 @@ Graphics::Surface *VectorShapeCastMember::render(const ShapeView &view) {
 		Common::SWFFillStyle style;
 		const bool isRadial = _props["gradientType"].asString().equalsIgnoreCase("radial");
 		style.type = isRadial ? Common::SWFFillStyle::kRadialGradient : Common::SWFFillStyle::kLinearGradient;
+
 		// The gradient goes from one color to the other and back
 		const uint32 endColor = getRGB(_props["endColor"], 0);
 		const int cycles = CLIP(_props["fillCycles"].asInt(), 1, 7), part = 255 / cycles;
@@ -572,24 +602,29 @@ Graphics::Surface *VectorShapeCastMember::render(const ShapeView &view) {
 			stop.color = i & 1 ? endColor : fillColor;
 			style.stops.push_back(stop);
 		}
+
 		const double turn = _props["fillDirection"].asFloat() * M_PI / 180, size = _props["fillScale"].asFloat() / 100 / (isRadial ? 16384 : 32768);
 		const double sizeX = size * exactBounds.width(), sizeY = size * exactBounds.height();
 		const Common::Point offset = _props["fillOffset"].asPoint();
+
 		style.matrix.scaleX = Flash::Transform::roundTo(sizeX * cos(turn));
 		style.matrix.skewX = Flash::Transform::roundTo(sizeX * sin(turn));
 		style.matrix.skewY = Flash::Transform::roundTo(-sizeY * sin(turn));
 		style.matrix.scaleY = Flash::Transform::roundTo(sizeY * cos(turn));
 		style.matrix.x = exactBounds.left + exactBounds.width() / 2 + offset.x * kTwips;
 		style.matrix.y = exactBounds.top + exactBounds.height() / 2 + offset.y * kTwips;
+
 		fill = raster.addGradient(style, transform, colors);
 	} else if (fillMode.equalsIgnoreCase("solid")) {
 		fill = raster.addColor(colors.apply(fillColor));
 	}
+
 	if (!_props["closed"].asInt())
 		fill = 0;
 	const int width = limitPlace(MAX(_props["strokeWidth"].asFloat(), 0.0) * kTwips, 0x7fffffff) & 0xffff;
 	if (width)
 		line = raster.addColor(colors.apply(getRGB(_props["strokeColor"], 0)));
+
 	static bool isReported = false;
 	if (!isReported && fillMode.equalsIgnoreCase("member")) {
 		warning("STUB: VectorShapeCastMember::render(): Shapes filled with a cast member are drawn without fill");

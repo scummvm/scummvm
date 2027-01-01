@@ -104,6 +104,7 @@ static bool decodeLZW(const Common::Array<byte> &data, int bits, Common::Array<b
 	const uint kMaxCodes = 4096;
 	if (bits < 1 || bits > 11)
 		return false;
+
 	uint16 prefix[kMaxCodes];
 	byte suffix[kMaxCodes], first[kMaxCodes], stack[kMaxCodes];
 	const uint clearCode = 1 << bits, endCode = clearCode + 1;
@@ -115,9 +116,11 @@ static bool decodeLZW(const Common::Array<byte> &data, int bits, Common::Array<b
 		while (bufferBits < codeSize) {
 			if (i == data.size())
 				return false;
+
 			buffer |= data[i++] << bufferBits;
 			bufferBits += 8;
 		}
+
 		const uint code = buffer & ((1 << codeSize) - 1);
 		buffer >>= codeSize;
 		bufferBits -= codeSize;
@@ -128,6 +131,7 @@ static bool decodeLZW(const Common::Array<byte> &data, int bits, Common::Array<b
 			previous = kMaxCodes;
 			continue;
 		}
+
 		if (code == endCode)
 			return false;
 		if (code > count || (code == count && previous == kMaxCodes) || (previous == kMaxCodes && code > clearCode))
@@ -143,15 +147,18 @@ static bool decodeLZW(const Common::Array<byte> &data, int bits, Common::Array<b
 		} else if (code == count) {
 			return false;
 		}
+
 		uint length = 0;
 		uint current = code;
 		for (; current >= clearCode; current = prefix[current])
 			stack[length++] = suffix[current];
+
 		stack[length++] = suffix[current];
 		while (length && pos < pixels.size())
 			pixels[pos++] = stack[--length];
 		previous = code;
 	}
+
 	return true;
 }
 
@@ -177,6 +184,7 @@ static Common::Array<byte> readColors(Common::SeekableReadStream &stream, byte f
 static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 	if ((stream.readUint32BE() >> 8) != MKTAG(0, 'G', 'I', 'F'))
 		return false;
+
 	stream.skip(2);
 	gif.width = stream.readUint16LE();
 	gif.height = stream.readUint16LE();
@@ -184,6 +192,7 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 		warning("readGif(): The picture is too large, %d x %d", gif.width, gif.height);
 		return false;
 	}
+
 	const byte screenFlags = stream.readByte();
 	gif.backgroundIndex = stream.readByte();
 	stream.skip(1);
@@ -208,12 +217,14 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 			const int w = stream.readUint16LE(), h = stream.readUint16LE();
 			const byte flags = stream.readByte();
 			frame.palette = readColors(stream, flags);
+
 			const int bits = stream.readByte();
 			const Common::Array<byte> data = readParts(stream);
 			if (stream.err() || x + w > 0x7fff || y + h > 0x7fff || (uint)w * h > kMaxPixels - pixelCount) {
 				warning("readGif(): The frame %u is damaged or too large", gif.frames.size() + 1);
 				break;
 			}
+
 			pixelCount += w * h;
 			frame.rect = Common::Rect(x, y, x + w, y + h);
 			frame.pixels.clear();
@@ -221,14 +232,17 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 			const bool isComplete = decodeLZW(data, bits, frame.pixels);
 			if (flags & 0x40)
 				deinterlace(frame);
+
 			gif.frames.push_back(frame);
 			if (!isComplete)
 				break;
+
 			frame = GifFrame();
 		} else if (type) {
 			break;
 		}
 	}
+
 	return !gif.frames.empty();
 }
 
@@ -240,9 +254,11 @@ bool GifDecoder::loadStream(Common::SeekableReadStream &stream) {
 
 	const GifFrame &frame = gif.frames[0];
 	const Common::Array<byte> &colors = frame.palette.empty() ? gif.palette : frame.palette;
+
 	// Before Director 11, colors only of the frame are an error
 	if (frame.pixels.empty() || (g_director->getVersion() < 1100 ? gif.palette : colors).empty())
 		return false;
+
 	_palette.resize(256, false);
 	_palette.set(colors.data(), 0, colors.size() / 3);
 
@@ -277,6 +293,7 @@ void AnimGifCastMember::load() {
 			warning("AnimGifCastMember::load(): The cast member %d is no GIF", _castId);
 		}
 	}
+
 	_loaded = true;
 	_needsReload = false;
 }
@@ -296,6 +313,7 @@ Datum AnimGifCastMember::getProp(const Common::String &propName) {
 void AnimGifCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (propName.equalsIgnoreCase("linked"))
 		_isLinkWanted = value.asInt() != 0;
+
 	if (!propName.equalsIgnoreCase("internalPathName")) {
 		AssetXtraCastMember::setProp(propName, value, force);
 	} else if (value.type == STRING) {
@@ -351,8 +369,10 @@ void AnimGifCastMember::drawFrame(AnimGifState &state) {
 		for (int y = previous.top; y < previous.bottom; y++)
 			memset(state.canvas.data() + y * _gif.width + previous.left, background, previous.width());
 	}
+
 	Common::Rect visible = frame.rect;
 	visible.clip(bounds);
+
 	for (int y = visible.top; y < visible.bottom; y++) {
 		const byte *src = frame.pixels.data() + (y - frame.rect.top) * frame.rect.width() + visible.left - frame.rect.left;
 		byte *dst = state.canvas.data() + y * _gif.width + visible.left;
@@ -369,10 +389,12 @@ static void createMatte(Graphics::Surface &picture, Graphics::Surface &mask) {
 		fill.addSeed(0, y);
 		fill.addSeed(picture.w - 1, y);
 	}
+
 	for (int x = 0; x < picture.w; x++) {
 		fill.addSeed(x, 0);
 		fill.addSeed(x, picture.h - 1);
 	}
+
 	fill.fillMask();
 	mask.create(picture.w, picture.h, Graphics::PixelFormat::createFormatCLUT8());
 	for (int y = 0; y < picture.h; y++)
@@ -404,6 +426,7 @@ Graphics::MacWidget *AnimGifCastMember::createWidget(Common::Rect &bbox, Channel
 	AnimGifState &state = channel ? *getState(channel) : single;
 	if (state.frame >= _gif.frames.size())
 		state.frame = 0;	// Another file
+
 	if (!state.isStarted) {
 		state.isStarted = true;
 		state.step = _step;
@@ -415,6 +438,7 @@ Graphics::MacWidget *AnimGifCastMember::createWidget(Common::Rect &bbox, Channel
 		advance(state);
 		setNextTime(state);
 	}
+
 	state.step = _step;
 	drawFrame(state);
 
@@ -437,6 +461,7 @@ Graphics::MacWidget *AnimGifCastMember::createWidget(Common::Rect &bbox, Channel
 	widget->_hasTransparentColor = frame.transparentIndex >= 0;
 	if (widget->_hasTransparentColor)
 		widget->_transparentColor = colors[frame.transparentIndex];
+
 	if (widget->_usesInk && channel && channel->getBitmapInk().matte) {
 		Graphics::Surface matte;
 		createMatte(picture, matte);
@@ -444,7 +469,9 @@ Graphics::MacWidget *AnimGifCastMember::createWidget(Common::Rect &bbox, Channel
 		placePicture(matte, *widget->_mask, channel, bbox);
 		matte.free();
 	}
+
 	picture.free();
+
 	return widget;
 }
 

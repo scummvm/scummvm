@@ -185,6 +185,7 @@ void SpeechXtraXtra::m_voiceGetAll(int nargs) {
 		g_lingo->push(0);
 		return;
 	}
+
 	const Common::Array<Common::TTSVoice> voices = speech->getVoicesArray();
 	Datum result = newList();
 	for (uint i = 0; i < voices.size(); i++)
@@ -215,6 +216,7 @@ void SpeechXtraXtra::m_voicePause(int nargs) {
 		g_lingo->push(0);
 		return;
 	}
+
 	if (!speech->isPaused())
 		speech->pause();
 	g_lingo->push(1);
@@ -243,16 +245,19 @@ void SpeechXtraXtra::m_voiceSet(int nargs) {
 	int index;
 	if (!popInt(index))
 		return;
+
 	Common::TextToSpeechManager *speech = getSpeech();
 	if (!speech) {
 		g_lingo->push(0);
 		return;
 	}
+
 	if (!speech->isSpeaking() && !speech->isPaused()) {
 		index = CLIP<int>(index, 1, speech->getVoicesArray().size());
 		currentVoice = index - 1;
 		speech->setVoice(currentVoice);
 	}
+
 	g_lingo->push(index);
 }
 
@@ -260,11 +265,13 @@ void SpeechXtraXtra::m_voiceSetPitch(int nargs) {
 	int pitch;
 	if (!popInt(pitch))
 		return;
+
 	Common::TextToSpeechManager *speech = getSpeech();
 	if (speech) {
 		currentPitch = pitch;
 		speech->setPitch(toScummVM(pitch));
 	}
+
 	g_lingo->push(speech ? currentPitch : 0);
 }
 
@@ -272,11 +279,13 @@ void SpeechXtraXtra::m_voiceSetRate(int nargs) {
 	int rate;
 	if (!popInt(rate))
 		return;
+
 	Common::TextToSpeechManager *speech = getSpeech();
 	if (speech) {
 		currentRate = rate;
 		speech->setRate(toScummVM(rate));
 	}
+
 	g_lingo->push(speech ? currentRate : 0);
 }
 
@@ -296,12 +305,14 @@ void SpeechXtraXtra::m_voiceSpeak(int nargs) {
 		g_lingo->lingoError("String expected");
 		return;
 	}
+
 	Common::TextToSpeechManager *speech = getSpeech();
 	if (speech) {
 		if (speech->isPaused())
 			speech->stop();
 		speech->say(*text.u.s, Common::TextToSpeechManager::INTERRUPT);
 	}
+
 	g_lingo->push(0);
 }
 

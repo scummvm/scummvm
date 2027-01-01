@@ -239,6 +239,7 @@ void EventRecorder::processMillis(uint32 &millis, bool skipRecord) {
 		} else {
 			_repeatedMillis = 0;
 		}
+
 		if (_nextEvent.recordedtype != Common::kRecorderEventTypeTimer) {
 			// just re-use any previous millis value
 			// this might happen if you have EventSource instances registered, that
@@ -331,6 +332,7 @@ void EventRecorder::processScreenUpdate() {
 		_processingMillis = true;
 		_fakeTimer = _nextEvent.time;
 		_repeatedMillis = 0;
+
 		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
 		if (_recordMode == kRecorderUpdate) {
@@ -1004,6 +1006,7 @@ Common::SeekableReadStream *EventRecorder::processSaveStream(const Common::Strin
 		// The record has only the files which were there before
 		if (_fakeSaveManager.isWritten(fileName))
 			return _fakeSaveManager.DefaultSaveFileManager::openForLoading(fileName);
+
 		debugC(1, kDebugLevelEventRec, "playback:action=\"Process save file\" filename=%s len=%d", fileName.c_str(), _playbackFile->getHeader().saveFiles[fileName].size);
 		return new Common::MemoryReadStream(_playbackFile->getHeader().saveFiles[fileName].buffer, _playbackFile->getHeader().saveFiles[fileName].size);
 	case kRecorderRecord:

@@ -30,6 +30,7 @@ void W3DMeshSource::allocate(uint faceCount, uint vertexCount, uint normalCount,
 	texCoords.resize(texCoordCounts.size());
 	for (uint i = 0; i < texCoords.size(); i++)
 		texCoords[i].resize(texCoordCounts[i]);
+
 	faces.resize(faceCount);
 	for (auto &face : faces)
 		face.texCoords.resize(texCoords.size());
@@ -48,6 +49,7 @@ void W3DMeshSource::generateNormals(bool isSmooth) {
 			normal.z() = 1;
 		else
 			normal.normalize();
+
 		normals[i] = normal;
 		for (int j = 0; j < 3; j++) {
 			sums[corners.vertices[j]] += normal;
@@ -79,6 +81,7 @@ void W3DMeshSource::build(Common::Array<W3DMesh> &meshes) {
 	meshes.clear();
 	shaders.clear();
 	hasNewShaders = true;
+
 	for (auto &face : faces) {
 		bool isKnown = false;
 		for (auto &it : shaders)
@@ -98,6 +101,7 @@ void W3DMeshSource::build(Common::Array<W3DMesh> &meshes) {
 			for (auto &face : faces) {
 				if (!face.shader.equalsIgnoreCase(shader))
 					continue;
+
 				W3DFace result;
 				for (int j = 0; j < 3; j++) {
 					Common::Array<uint32> indexes;
@@ -114,9 +118,11 @@ void W3DMeshSource::build(Common::Array<W3DMesh> &meshes) {
 						same.insert_at(i = 0, Vertex{ indexes, 0 });
 					result.vertices[j] = same[i].number;
 				}
+
 				if (pass)
 					mesh.faces.push_back(result);
 			}
+
 			if (pass)
 				break;
 
@@ -125,6 +131,7 @@ void W3DMeshSource::build(Common::Array<W3DMesh> &meshes) {
 					it.number = mesh.positions.size();
 					mesh.positions.push_back(positions[i]);
 					mesh.normals.push_back(normals[it.indexes[0]]);
+
 					if (!colors.empty())
 						mesh.colors.push_back(colors[it.indexes[1]]);
 					for (uint layer = 0; layer < texCoords.size(); layer++)

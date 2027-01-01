@@ -277,6 +277,7 @@ struct PFRAxis {
 					return edges[MAX(i + steps + 1, 0)];
 			}
 		}
+
 		return value;
 	}
 
@@ -295,6 +296,7 @@ struct PFRAxis {
 			uint i = 0;
 			while (i < edges.size() - 1 && original > edges[i])
 				i++;
+
 			if (i > 0 && original < edges[i]) {
 				const int range = edges[i] - edges[i - 1];
 				result = adjustedEdges[i - 1] + (int)(((int64)(original - edges[i - 1]) * (adjustedEdges[i] - adjustedEdges[i - 1]) + (range >> 1)) / range);
@@ -302,10 +304,12 @@ struct PFRAxis {
 				result += adjustedEdges[i] - edges[i];
 			}
 		}
+
 		if (original != lastOriginal) {
 			lastOriginal = original;
 			adjustment += adjustments.readValue();
 		}
+
 		return result + adjustment;
 	}
 };
@@ -380,6 +384,7 @@ Common::SeekableReadStream *PFRConverter::convert() {
 			_glyphs[i + 1] = PFRGlyph();
 		}
 	}
+
 	return writeFont();
 }
 
@@ -403,6 +408,7 @@ bool PFRConverter::readFont() {
 	directory.skip(2);
 	const uint32 logicalSize = directory.readUint16();
 	PFRData logical = _file.part(directory.readUint24(), logicalSize);
+
 	// shortcut: without the matrix and the thickness of strokes, which no known file changes
 	logical.skip(12);
 	const byte style = logical.readByte();
@@ -412,6 +418,7 @@ bool PFRConverter::readFont() {
 		logical.skip(style & 32 ? 2 : 1);
 	if (style & 64)
 		logical.skipExtraItems();
+
 	uint32 fontSize = logical.readUint16();
 	const uint32 fontOffset = logical.readUint24();
 	if (!logical.eos())
@@ -467,12 +474,14 @@ void PFRConverter::readAttributes(PFRData data) {
 			block.skip(10);
 			_ascent = scaleMetric(block.readUint16());
 			_descent = scaleMetric(block.readUint16());
+
 			block.skip(4);
 			_lineGap = scaleMetric(block.readUint16());
 			_averageWidth = scaleMetric(block.readUint16());
 			block.skip(2);
 			_weight = block.readUint16();
 			_italic = block.readByte() != 0;
+
 			if (block.readByte() == 2)
 				_encoding = Common::kMacRoman;
 		} else if (type == 5) {
@@ -481,6 +490,7 @@ void PFRConverter::readAttributes(PFRData data) {
 		} else if (type == 0x8001) {
 			readKerning(block);
 		}
+
 		data.skip(size - 4);
 	}
 }
@@ -488,9 +498,11 @@ void PFRConverter::readAttributes(PFRData data) {
 void PFRConverter::readKerning(PFRData data) {
 	if (data.readUint16() != 0x0307)
 		return;
+
 	const byte script = data.readByte();
 	while (!data.eos() && data.readByte())
 		;
+
 	// The fonts for double-byte text have no pairs
 	if (script || data.size() - data.pos() < 2)
 		return;
@@ -502,6 +514,7 @@ void PFRConverter::readKerning(PFRData data) {
 		const int amount = data.readSint16();	// In 1/4096 of the font size
 		if (data.failed())
 			break;
+
 		const Common::U32String text((const char *)chars, 2, _encoding);
 		if (text.size() == 2 && chars[0] && chars[1]) {
 			const PFRKerningPair pair = { (uint16)text[0], (uint16)text[1], amount * kUnitsPerEm / 4096 };
@@ -517,6 +530,7 @@ void PFRConverter::readChars(PFRData &font, uint count, byte format, int standar
 		if (_isCompressed) {
 			// Differences to the previous character
 			const byte type = font.readByte();
+
 			chr.code++;
 			if (type & 3)
 				chr.code += font.readNumber((type & 3) == 2);
@@ -525,12 +539,15 @@ void PFRConverter::readChars(PFRData &font, uint count, byte format, int standar
 			case 1:
 				chr.width += font.readByte();
 				break;
+
 			case 2:
 				chr.width -= font.readByte();
 				break;
+
 			case 3:
 				chr.width = font.readSint16();
 				break;
+
 			default:
 				break;
 			}
@@ -543,10 +560,12 @@ void PFRConverter::readChars(PFRData &font, uint count, byte format, int standar
 			case 1:
 				chr.offset += font.readByte();
 				break;
+
 			case 2:
 			case 3:
 				chr.offset = font.readOffset((type >> 6) == 3);
 				break;
+
 			default:
 				break;
 			}
@@ -573,6 +592,7 @@ void PFRConverter::readStrikes(PFRData items, uint32 fontEnd, byte flags) {
 		PFRStrike strike;
 		strike.xppem = items.readNumber(format & 1);
 		strike.yppem = items.readNumber(format & 2);
+
 		const byte charFormat = items.readByte();
 		const uint32 size = items.readOffset(format & 4), offset = items.readOffset(format & 8);
 		uint chars = items.readNumber(format & 16);
@@ -587,6 +607,7 @@ void PFRConverter::readStrikes(PFRData items, uint32 fontEnd, byte flags) {
 			if (readBitmap(_glyphData.part(glyphOffset, glyphSize), flags, bitmap))
 				strike.bitmaps.push_back(bitmap);
 		}
+
 		_strikes.push_back(strike);
 	}
 }
@@ -598,14 +619,17 @@ bool PFRConverter::readBitmap(PFRData data, byte flags, PFRBitmap &bitmap) {
 		bitmap.x = data.readSignedNibbles(1);
 		bitmap.y = data.readSignedNibbles(1);
 		break;
+
 	case 1:
 		bitmap.x = data.readSByte();
 		bitmap.y = data.readSByte();
 		break;
+
 	case 2:
 		bitmap.x = data.readSint16() >> 8;
 		bitmap.y = data.readSint16() >> 8;
 		break;
+
 	default:
 		bitmap.x = (int16)data.readUint24();
 		bitmap.y = (int16)data.readUint24();
@@ -616,10 +640,12 @@ bool PFRConverter::readBitmap(PFRData data, byte flags, PFRBitmap &bitmap) {
 	case 0:
 		bitmap.width = bitmap.height = 0;
 		break;
+
 	case 1:
 		bitmap.width = data.readNibble();
 		bitmap.height = data.readNibble();
 		break;
+
 	default:
 		bitmap.width = data.readNumber((format & 12) == 12);
 		bitmap.height = data.readNumber((format & 12) == 12);
@@ -630,12 +656,15 @@ bool PFRConverter::readBitmap(PFRData data, byte flags, PFRBitmap &bitmap) {
 	case 1:
 		bitmap.advance = data.readSByte();
 		break;
+
 	case 2:
 		bitmap.advance = (data.readSint16() + 128) >> 8;
 		break;
+
 	case 3:
 		bitmap.advance = (int)((data.readUint24() + 128) >> 8);
 		break;
+
 	default:
 		bitmap.advance = -1;	// The width of the outline
 		break;
@@ -660,8 +689,10 @@ bool PFRConverter::readBitmap(PFRData data, byte flags, PFRBitmap &bitmap) {
 				black = !black;
 				run = encoding == 1 ? data.readNibble() : data.readByte();
 			}
+
 			run--;
 		}
+
 		if (data.failed())
 			return false;
 
@@ -703,6 +734,7 @@ bool PFRConverter::readGlyph(const PFRChar &chr, PFRGlyph &glyph) {
 		if (!(_isCompressed ? readCompressedOutline(data, &adjustments) : readOutline(data)))
 			return false;
 	}
+
 	return true;
 }
 
@@ -719,6 +751,7 @@ PFRElement PFRConverter::readElement(PFRData &data, uint32 &lastOffset) const {
 			element.x = (format & 3) == 1 ? data.readSint16() : data.readSByte();
 		if ((format & 12) != 12 && (format & 12))
 			element.y = (format & 12) == 4 ? data.readSint16() : data.readSByte();
+
 		element.size = data.readNumber(format & 64);
 		element.offset = data.readOffset(format & 128);
 		return element;
@@ -730,6 +763,7 @@ PFRElement PFRConverter::readElement(PFRData &data, uint32 &lastOffset) const {
 		double scale = 1;
 		if (type == 3 || type == 4)
 			scale = _isShortScale ? (data.readByte() + 1) / 128.0 : data.readSint16() / 4096.0;
+
 		const int position = type == 1 || type == 3 ? data.readSByte() : type == 2 || type == 4 ? data.readSint16() : 0;
 		if (i) {
 			element.yScale = scale;
@@ -750,6 +784,7 @@ PFRElement PFRConverter::readElement(PFRData &data, uint32 &lastOffset) const {
 		element.size = format == 2 ? data.readUint16() : data.readByte() + 256 * format;
 		element.offset = lastOffset -= element.size;
 		break;
+
 	case 3:
 	case 4:
 		value = data.readUint24();
@@ -758,16 +793,19 @@ PFRElement PFRConverter::readElement(PFRData &data, uint32 &lastOffset) const {
 		if (format == 3)
 			element.offset = lastOffset - element.offset;
 		break;
+
 	case 5:
 		value = data.readUint32();
 		element.size = value >> 23;
 		element.offset = value & 0x7FFFFF;
 		break;
+
 	default:
 		element.size = data.readUint16();
 		element.offset = data.readUint24();
 		break;
 	}
+
 	return element;
 }
 
@@ -805,29 +843,36 @@ bool PFRConverter::readOutline(PFRData data) {
 		const byte instruction = data.readByte();
 		const byte type = instruction >> 4;
 		uint formats = instruction, count = 1;
+
 		switch (type) {
 		case 0:
 			closeContour();
 			return !data.failed();
+
 		case 1:		// Line
 		case 4:		// Start of a contour
 		case 5:
 			break;
+
 		case 2:		// Horizontal and vertical line to a stem
 		case 3:
 			if ((instruction & 15) >= edges[type - 2].size())
 				return false;
+
 			position[type - 2] = edges[type - 2][instruction & 15];
 			formats = 15;
 			break;
+
 		case 6:		// Curves which start horizontally and vertically
 			formats = 0xB8E;
 			count = 3;
 			break;
+
 		case 7:
 			formats = 0xE2B;
 			count = 3;
 			break;
+
 		default:	// Other curves
 			count = 3;
 			break;
@@ -837,29 +882,37 @@ bool PFRConverter::readOutline(PFRData data) {
 		for (uint i = 0; i < count; i++, formats >>= 4) {
 			if (i == 1 && type >= 8)
 				formats = data.readByte();
+
 			for (int axis = 0; axis < 2; axis++) {
 				switch ((formats >> (2 * axis)) & 3) {
 				case 0: {
 					const byte index = data.readByte();
 					if (index >= edges[axis].size())
 						return false;
+
 					position[axis] = edges[axis][index];
 					break;
 				}
+
 				case 1:
 					position[axis] = data.readSint16();
 					break;
+
 				case 2:
 					position[axis] += data.readSByte();
 					break;
+
 				default:	// Unchanged
 					break;
 				}
+
 				coordinates[2 * i + axis] = position[axis];
 			}
 		}
+
 		addSegment(type == 4 || type == 5 ? 0 : count, coordinates);
 	}
+
 	return false;
 }
 
@@ -883,6 +936,7 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 	uint formats = 0, formatCount = 0;
 	for (int axis = 0; axis < 2; axis++) {
 		int16 edge = 0;
+
 		for (uint i = 0; i < counts[axis]; i++) {
 			bool isLong = false;
 			if (!i) {
@@ -892,14 +946,17 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 					formats = data.readNibble();
 					formatCount = 4;
 				}
+
 				isLong = formats & 1;
 				formats >>= 1;
 				formatCount--;
 			}
+
 			edge += isLong ? data.readSignedNibbles(longSize) : data.readNibbles(2);
 			axes[axis].edges.push_back(edge);
 		}
 	}
+
 	data.alignToByte();
 
 	// The other half of a stem without height
@@ -927,6 +984,7 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 		static const uint16 kCurves[] = {
 			0xFFF, 0x3AA, 0xCAA, 0xAA3, 0xAAC, 0xAAA, 0x2AA, 0x8AA, 0xAA2, 0xAA8, 0x0AA, 0x555, 0x155, 0x455, 0x551, 0x554
 		};
+
 		int coordinates[6] = { axes[0].value, axes[1].value, 0, 0, 0, 0 };
 		uint count = 1;
 		int firstAxis = -1;	// Of curves which start horizontally or vertically
@@ -941,6 +999,7 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 				axis = (opcode - 1) & 1;
 				coordinates[axis] += opcode < 3 ? data.readSignedNibbles(2) : readLong(data);
 			}
+
 			axes[0].set(coordinates[0]);
 			axes[1].set(coordinates[1]);
 		} else {
@@ -949,44 +1008,53 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 			case 6:		// Movement
 				types = data.readNibble();
 				break;
+
 			case 7:		// The most frequent curves have short codes
 				types = 0x8A2;
 				firstAxis = 0;
 				break;
+
 			case 8:
 				types = 0x2A8;
 				firstAxis = 1;
 				break;
+
 			case 9: {
 				const byte bits = data.readNibble();
 				types = (bits & 8 ? 0x800 : 0x400) | (bits & 4 ? 0x80 : 0x40) | (bits & 2 ? 0x20 : 0x10) | (bits & 1 ? 2 : 1);
 				firstAxis = 0;
 				break;
 			}
+
 			case 10: {
 				const byte bits = data.readNibble();
 				types = (bits & 8 ? 0x200 : 0x100) | (bits & 4 ? 0x80 : 0x40) | (bits & 2 ? 0x20 : 0x10) | (bits & 1 ? 8 : 4);
 				firstAxis = 1;
 				break;
 			}
+
 			case 11: {
 				const byte bits = data.readNibbles(2);
 				types = ((bits & 0xC0) << 4) | ((bits & 0x3C) << 2) | (bits & 3);
 				firstAxis = 0;
 				break;
 			}
+
 			case 12:
 				types = data.readNibbles(2) << 2;
 				firstAxis = 1;
 				break;
+
 			case 13:
 				types = kCurves[data.readNibble()];
 				break;
+
 			case 14: {
 				const byte bits = data.readNibbles(2);
 				types = (kFormats[bits >> 5] << 8) | ((bits & 16 ? 8 : 4) << 4) | ((bits & 8 ? 2 : 1) << 4) | kFormats[bits & 7];
 				break;
 			}
+
 			default:
 				types = data.readNibbles(3);
 				break;
@@ -999,17 +1067,20 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 					coordinates[1] += axes[1].value - axes[1].previous;
 				}
 			}
+
 			for (uint i = 0; i < count; i++, types >>= 4) {
 				int *point = coordinates + 2 * i;
 				if (i) {
 					// Without a value the curve goes on in its direction
 					point[0] = point[-2];
 					point[1] = point[-1];
+
 					if (firstAxis >= 0) {
 						const int axis = i == 1 ? firstAxis : 1 - firstAxis;
 						point[axis] = axes[axis].getEdge(0);
 					}
 				}
+
 				readCoordinate(data, axes[0], types & 3, point[0]);
 				readCoordinate(data, axes[1], (types >> 2) & 3, point[1]);
 			}
@@ -1021,9 +1092,12 @@ bool PFRConverter::readCompressedOutline(PFRData data, PFRAdjustments *adjustmen
 			if (_element.adjustY)
 				coordinates[2 * i + 1] = axes[1].adjust(coordinates[2 * i + 1], *adjustments);
 		}
+
 		addSegment(opcode == 6 ? 0 : count, coordinates);
 	}
+
 	closeContour();
+
 	return !data.failed();
 }
 
@@ -1036,6 +1110,7 @@ void PFRConverter::readCoordinate(PFRData &data, PFRAxis &axis, uint type, int &
 	} else if (type == 3) {
 		value = axis.value + readLong(data);
 	}
+
 	axis.set(value);
 	value = axis.value;
 }
@@ -1055,6 +1130,7 @@ static void crossTangents(double x1, double y1, double dx1, double dy1, double x
 		if (distance >= 0 && (x - x2) * dx2 + (y - y2) * dy2 >= 0)
 			return;
 	}
+
 	x = (x1 + x2) / 2;
 	y = (y1 + y2) / 2;
 }
@@ -1084,11 +1160,13 @@ void PFRConverter::addSegment(uint count, const int *coordinates) {
 		const bool noStart = x1 == x0 && y1 == y0, noEnd = x2 == endX && y2 == endY;
 		double x, y;
 		crossTangents(x0, y0, (noStart ? x2 : x1) - x0, (noStart ? y2 : y1) - y0, middleX, middleY, -dx, -dy, x, y);
+
 		addPoint(x, y, false);
 		addPoint(middleX, middleY, true);
 		crossTangents(endX, endY, (noEnd ? x1 : x2) - endX, (noEnd ? y1 : y2) - endY, middleX, middleY, dx, dy, x, y);
 		addPoint(x, y, false);
 	}
+
 	addPoint(endX, endY, true);
 	_x = endX;
 	_y = endY;
@@ -1130,6 +1208,7 @@ void PFRConverter::writeGlyph(Common::WriteStream &stream, PFRGlyph &glyph) cons
 	stream.writeSint16BE(glyph.maxY);
 	for (uint16 end : glyph.ends)
 		stream.writeUint16BE(end);
+
 	stream.writeUint16BE(0);	// Instructions
 	for (const PFRPoint &point : points)
 		stream.writeByte(point.onCurve ? 1 : 0);
@@ -1161,6 +1240,7 @@ void PFRConverter::writeBitmaps(Common::WriteStream &locations, Common::WriteStr
 		locations.writeUint32BE(listSize);
 		locations.writeUint32BE(1);
 		locations.writeUint32BE(0);
+
 		for (int i = 0; i < 2; i++) {	// Horizontal and vertical
 			locations.writeSByte(ascent);
 			locations.writeSByte(descent);
@@ -1168,6 +1248,7 @@ void PFRConverter::writeBitmaps(Common::WriteStream &locations, Common::WriteStr
 			for (int j = 0; j < 9; j++)
 				locations.writeByte(0);
 		}
+
 		locations.writeUint16BE(strike.bitmaps[0].glyph);
 		locations.writeUint16BE(strike.bitmaps.back().glyph);
 		locations.writeByte(strike.xppem);
@@ -1183,12 +1264,15 @@ void PFRConverter::writeBitmaps(Common::WriteStream &locations, Common::WriteStr
 		locations.writeUint32BE(8);
 		locations.writeUint16BE(4);	// Glyphs with gaps
 		locations.writeUint16BE(6);	// Large metrics, whole bytes
+
 		const uint32 start = data.pos();
 		locations.writeUint32BE(start);
 		locations.writeUint32BE(strike.bitmaps.size());
+
 		for (const PFRBitmap &bitmap : strike.bitmaps) {
 			locations.writeUint16BE(bitmap.glyph);
 			locations.writeUint16BE(data.pos() - start);
+
 			data.writeByte(bitmap.height);
 			data.writeByte(bitmap.width);
 			data.writeSByte(bitmap.x);
@@ -1199,6 +1283,7 @@ void PFRConverter::writeBitmaps(Common::WriteStream &locations, Common::WriteStr
 			data.writeByte(0);
 			data.write(bitmap.pixels.data(), bitmap.pixels.size());
 		}
+
 		locations.writeUint16BE(0);
 		locations.writeUint16BE(data.pos() - start);
 	}
@@ -1213,6 +1298,7 @@ uint16 PFRConverter::getGlyphIndex(uint16 code) const {
 		else
 			high = middle;
 	}
+
 	return low < _chars.size() && _chars[low].code == code ? low + 1 : 0;
 }
 
@@ -1223,6 +1309,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 		MKTAG('h', 'e', 'a', 'd'), MKTAG('h', 'h', 'e', 'a'), MKTAG('h', 'm', 't', 'x'), MKTAG('k', 'e', 'r', 'n'),
 		MKTAG('l', 'o', 'c', 'a'), MKTAG('m', 'a', 'x', 'p'), MKTAG('O', 'S', '/', '2'), MKTAG('p', 'o', 's', 't')
 	};
+
 	Common::Array<Common::SharedPtr<Common::MemoryWriteStreamDynamic>> tables;
 	for (uint i = 0; i < kTableCount; i++)
 		tables.push_back(Common::SharedPtr<Common::MemoryWriteStreamDynamic>(new Common::MemoryWriteStreamDynamic(DisposeAfterUse::YES)));
@@ -1233,6 +1320,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	const bool hasMissingGlyph = !_chars.empty() && !_chars[0].code;
 	if (hasMissingGlyph)
 		_glyphs[0] = _glyphs[1];
+
 	for (uint i = 0; i < _glyphs.size(); i++) {
 		PFRGlyph &glyph = _glyphs[i];
 		const int width = i || hasMissingGlyph ? CLIP(scaleMetric(_chars[i ? i - 1 : 0].width), 0, 0x7FFF) : kUnitsPerEm / 2;
@@ -1240,6 +1328,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 		writeGlyph(*tables[kGlyf], glyph);
 		tables[kHmtx]->writeUint16BE(width);
 		tables[kHmtx]->writeSint16BE(glyph.minX);
+
 		minX = MIN(minX, glyph.minX);
 		minY = MIN(minY, glyph.minY);
 		maxX = MAX(maxX, glyph.maxX);
@@ -1248,6 +1337,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 		maxPoints = MAX(maxPoints, glyph.points.size());
 		maxContours = MAX(maxContours, glyph.ends.size());
 	}
+
 	tables[kLoca]->writeUint32BE(tables[kGlyf]->pos());
 
 	Common::WriteStream &cmap = *tables[kCmap];
@@ -1261,6 +1351,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	cmap.writeUint32BE(16 + 12 * _chars.size());
 	cmap.writeUint32BE(0);
 	cmap.writeUint32BE(_chars.size());
+
 	for (uint i = 0; i < _chars.size(); i++) {
 		cmap.writeUint32BE(_chars[i].code);
 		cmap.writeUint32BE(_chars[i].code);
@@ -1277,6 +1368,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	head.writeUint16BE(kUnitsPerEm);
 	for (int i = 0; i < 4; i++)	// Dates
 		head.writeUint32BE(0);
+
 	head.writeSint16BE(minX);
 	head.writeSint16BE(minY);
 	head.writeSint16BE(maxX);
@@ -1297,6 +1389,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	hhea.writeSint16BE(0);
 	hhea.writeSint16BE(maxX);
 	hhea.writeSint16BE(1);
+
 	for (int i = 0; i < 7; i++)
 		hhea.writeSint16BE(0);
 	hhea.writeUint16BE(_glyphs.size());
@@ -1314,12 +1407,14 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	os2.writeSint16BE(_averageWidth);
 	os2.writeUint16BE(_weight);
 	os2.writeUint16BE(5);
+
 	for (int i = 0; i < 12; i++)	// Permissions, subscripts, superscripts, struck out text, class
 		os2.writeUint16BE(0);
 	for (int i = 0; i < 10; i++)	// Panose
 		os2.writeByte(0);
 	for (int i = 0; i < 5; i++)	// Unicode ranges and vendor
 		os2.writeUint32BE(0);
+
 	os2.writeUint16BE((_weight >= 500 ? 0x20 : 0) | (_italic ? 1 : 0) | (style ? 0 : 0x40));
 	os2.writeUint16BE(_chars.empty() ? 0 : _chars[0].code);
 	os2.writeUint16BE(_chars.empty() ? 0 : _chars.back().code);
@@ -1345,10 +1440,12 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 		if (pair.left && pair.right)
 			pairs.push_back(pair);
 	}
+
 	if (!pairs.empty()) {
 		Common::sort(pairs.begin(), pairs.end(), [](const PFRKerningPair &a, const PFRKerningPair &b) {
 			return a.left != b.left ? a.left < b.left : a.right < b.right;
 		});
+
 		const uint count = MIN<uint>(pairs.size(), 10000);	// The size of the table has 16 bits
 		Common::WriteStream &kern = *tables[kKern];
 		kern.writeUint16BE(0);
@@ -1359,6 +1456,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 		kern.writeUint16BE(count);
 		for (int i = 0; i < 3; i++)	// For the binary search
 			kern.writeUint16BE(0);
+
 		for (uint i = 0; i < count; i++) {
 			kern.writeUint16BE(pairs[i].left);
 			kern.writeUint16BE(pairs[i].right);
@@ -1377,9 +1475,11 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 			else if (bitmap.advance < 0)
 				bitmap.advance = divide((int64)_chars[bitmap.glyph - 1].width * strike.xppem, _metricsResolution);
 		}
+
 		if (strike.bitmaps.empty())
 			_strikes.remove_at(i);
 	}
+
 	if (!_strikes.empty())
 		writeBitmaps(*tables[kEBLC], *tables[kEBDT]);
 
@@ -1391,6 +1491,7 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 	font.writeUint16BE(count);
 	for (int i = 0; i < 3; i++)
 		font.writeUint16BE(0);
+
 	uint32 offset = 12 + 16 * count;
 	for (uint i = 0; i < kTableCount; i++) {
 		const uint32 size = tables[i]->size();
@@ -1402,11 +1503,13 @@ Common::SeekableReadStream *PFRConverter::writeFont() {
 			offset += (size + 3) & ~3;
 		}
 	}
+
 	for (uint i = 0; i < kTableCount; i++) {
 		font.write(tables[i]->getData(), tables[i]->size());
 		while (font.pos() & 3)
 			font.writeByte(0);
 	}
+
 	return new Common::MemoryReadStream(font.getData(), font.size(), DisposeAfterUse::YES);
 }
 

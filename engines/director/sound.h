@@ -386,16 +386,19 @@ public:
 			const int count = readFrames(frames, (int)MIN<int64>(ARRAYSIZE(frames), ((int64)(numSamples - total) / channels - 1) * _step * channels + (_skipped + 1) * channels));
 			if (!count)
 				break;
+
 			for (int i = 0; i < count; i += channels) {
 				if (_skipped) {
 					_skipped--;
 					continue;
 				}
+
 				_skipped = _step - 1;
 				for (int j = 0; j < channels; j++)
 					buffer[total++] = frames[i + j];
 			}
 		}
+
 		return total;
 	}
 
@@ -426,10 +429,12 @@ private:
 			if (_pos >= limit) {
 				if (!isLooping())
 					break;
+
 				_loop++;
 				seek(_loopStart);
 				continue;
 			}
+
 			const int count = _parent->readBuffer(buffer + total, MIN<uint32>(numSamples - total, (limit - _pos) * channels));
 			if (count <= 0) {
 				// A loop without sound would never end
@@ -438,9 +443,11 @@ private:
 				_pos = limit;
 				continue;
 			}
+
 			total += count;
 			_pos += count / channels;
 		}
+
 		return total;
 	}
 
