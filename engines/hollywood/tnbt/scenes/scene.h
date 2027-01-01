@@ -347,7 +347,7 @@ extern const Room kScene301, kScene302, kScene303, kScene304, kScene305, kScene3
 extern const Room kScene401, kScene402, kScene404, kScene405, kScene406, kScene421;
 extern const Room kScene501, kScene502, kScene503, kScene504, kScene505, kScene506, kScene507, kScene508, kScene511;
 extern const Room kScene512, kScene514, kScene515, kScene516, kScene517;
-extern const Room kScene601;
+extern const Room kScene601, kScene602, kScene603;
 
 } // End of namespace NextBigThing
 } // End of namespace Hollywood
