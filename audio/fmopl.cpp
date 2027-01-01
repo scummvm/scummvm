@@ -94,7 +94,7 @@ OPL::OPL() {
 }
 
 const Config::EmulatorDescription Config::_drivers[] = {
-	{ "auto", "<default>", kAuto, kFlagOpl2 | kFlagDualOpl2 | kFlagOpl3 },
+	{ "auto", _sc("Default", "OPL driver"), kAuto, kFlagOpl2 | kFlagDualOpl2 | kFlagOpl3 },
 	{ "null", _s("None"), kNull, kFlagOpl2 | kFlagDualOpl2 | kFlagOpl3 },
 #ifndef DISABLE_MAME_OPL
 	{ "mame", _s("MAME OPL emulator"), kMame, kFlagOpl2 },
@@ -168,7 +168,7 @@ Config::DriverId Config::detect(OplType type) {
 	DriverId drv = parse(ConfMan.get("opl_driver"));
 	if (drv == kAuto) {
 		// Since the "auto" can be explicitly set for a game, and this
-		// driver shows up in the GUI as "<default>", check if there is
+		// driver shows up in the GUI as "Default", check if there is
 		// a global setting for it before resorting to auto-detection.
 		drv = parse(ConfMan.get("opl_driver", Common::ConfigManager::kApplicationDomain));
 	}
