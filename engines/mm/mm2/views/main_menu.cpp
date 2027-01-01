@@ -103,7 +103,6 @@ void MainMenu::draw() {
 }
 
 bool MainMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	MetaEngine::setKeybindingMode(KBMODE_MENUS);
 	if (_returning) {
 		_returning = false;
 		_globeFrame = (_globeFrame + 1) % 12;

@@ -85,6 +85,14 @@ static const char *const kProtectionNames[] = {
 	"Bless", "Invisibility", "Shield", "Power Shield", "Holy Bonus +"
 };
 
+uint32 Combat::keymaps() const {
+	if (_phase == kCommand)
+		return KBMODE_COMBAT | KBMODE_BATTLE | KBMODE_TACTICS | KBMODE_QUICK | KBMODE_MAGIC;
+	if (_phase == kSpellReply && _cast.first == '1')
+		return KBMODE_PARTY;
+	return KBMODE_NONE;
+}
+
 void Combat::show(Display display) {
 	_display = display;
 	present();
@@ -703,7 +711,7 @@ bool Combat::finishBattle() {
 	case Game::BattleEnd::leave:
 		break;
 	}
-	return leave();
+	return endDialog();
 }
 
 bool Combat::finishItem() {
@@ -828,7 +836,7 @@ bool Combat::handleInput(uint16 key) {
 	case kWeaponResult:
 		return endTurn();
 	case kVictory:
-		return leave();
+		return endDialog();
 	case kCommand:
 		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2)
 			key -= 0x20;
@@ -899,11 +907,6 @@ bool Combat::handleInput(uint16 key) {
 	}
 	}
 	return false;
-}
-
-bool Combat::leave() {
-	MetaEngine::setKeybindingMode(_previousMode);
-	return endDialog();
 }
 
 bool Combat::monsterTurn() {
@@ -1425,8 +1428,6 @@ bool Combat::startDialog() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	MonsterAnimationServices &monsterAnimationServices = engine.playView().monsterAnimation();
-	_previousMode = MetaEngine::getKeybindingMode();
-	MetaEngine::setKeybindingMode(KBMODE_COMBAT);
 	residentState[Data::kPanelMode] = Data::kCombatPanel;
 	Game::resetBattleFlags(residentState.data());
 	_display = Display::frame;

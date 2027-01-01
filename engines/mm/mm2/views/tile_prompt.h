@@ -34,6 +34,8 @@ namespace Views {
  */
 class TilePrompt : public CommandDialog {
 public:
+	uint32 keymaps() const override;
+
 	/**
 	 * Register the view that resumes suspended tile scripts.
 	 */

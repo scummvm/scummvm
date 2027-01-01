@@ -33,6 +33,8 @@ namespace Views {
  */
 class QuitPrompt : public CommandDialog {
 public:
+	uint32 keymaps() const override { return KBMODE_CONFIRM; }
+
 	/**
 	 * Register the confirmation shown by the in-game quit command.
 	 */

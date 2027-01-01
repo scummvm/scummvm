@@ -37,6 +37,8 @@ namespace Views {
  */
 class Caves : public ServiceDialog {
 public:
+	uint32 keymaps() const override;
+
 	/**
 	 * Register the view shared by cave script services.
 	 */

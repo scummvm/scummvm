@@ -39,6 +39,28 @@ static const char *const kTownNames[] = {
 	"Middlegate", "Atlantium", "Tundara", "Vulcania", "Sansobar"
 };
 
+uint32 Inn::keymaps() const {
+	switch (_state) {
+	case kList:
+		return KBMODE_INN;
+	case kExitPrompt:
+		return KBMODE_CONFIRM;
+	case kDetail:
+		return KBMODE_BOOK;
+	default:
+		return KBMODE_NONE;
+	}
+}
+
+bool Inn::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	if (_changingParty && _state == kList && msg.keycode >= Common::KEYCODE_a && msg.keycode <= Common::KEYCODE_x) {
+		Common::KeyState key = msg;
+		key.flags |= Common::KBD_CTRL;
+		return RosterMenu::msgKeypress(Graphics::Views::KeypressMessage(key));
+	}
+	return RosterMenu::msgKeypress(msg);
+}
+
 void Inn::setup(bool inGame, byte initialTown) {
 	_inGame = inGame;
 	_town = initialTown < 5 ? initialTown : 0;
@@ -89,7 +111,8 @@ void Inn::drawScreen() {
 	g_engine->getScreen()->clear(0);
 	g_engine->getScreen()->drawCharacterFrame(red);
 	g_engine->getScreen()->drawText(12, 18, "'A' - 'X' to View", color, false);
-	g_engine->getScreen()->drawText(5, 19, "(Ctrl) 'A' - 'X' to Add/Remove", color, false);
+	const Common::String modifier = MetaEngine::partyModifierLabel();
+	g_engine->getScreen()->drawCenteredText(19, Common::String::format("(%s) 'A' - 'X' to Add/Remove", modifier.c_str()), color, false);
 	g_engine->getScreen()->drawText(2, 1, "Other Towns", color, false);
 	g_engine->getScreen()->drawText(2, 2, " '1' - '5'", color, false);
 	g_engine->getScreen()->drawText(31, 1, "PARTY", color, false);
@@ -126,8 +149,8 @@ void Inn::refresh() {
 }
 
 bool Inn::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	_changingParty = false;
 	clearInput();
-	MetaEngine::setKeybindingMode(KBMODE_MENU2_RETINN);
 	_bank = 0;
 	_state = kList;
 	redraw();
@@ -141,7 +164,6 @@ void Inn::cancelSelection() {
 }
 
 void Inn::finish(bool selected) {
-	MetaEngine::setKeybindingMode(KBMODE_MENU2);
 	g_engine->setTownEntry(_town);
 	_selectedParty = selected;
 	_finished = true;

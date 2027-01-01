@@ -42,6 +42,8 @@ namespace Views {
  */
 class PlayView : public PlayInput {
 public:
+	uint32 keymaps() const override { return KBMODE_PLAY | KBMODE_PARTY | KBMODE_TACTICS | KBMODE_QUICK; }
+
 	MapView _mapView;                                  ///< Child view that renders the scene and automap.
 	Common::ScopedPtr<RuntimeServices> _playServices;  ///< Owned bridge from movement and turn rules to this session.
 	Common::ScopedPtr<ScriptServices> _scriptServices; ///< Owned bridge from map scripts to the active views.
@@ -78,7 +80,7 @@ public:
 	void draw() override;
 
 	/**
-	 * Restore play bindings and return the selected party to the map. Return false on
+	 * Return the selected party to the map. Return false on
 	 * cancellation, quit or failure to restore the party.
 	 */
 	bool finishInnSelection(bool selected);

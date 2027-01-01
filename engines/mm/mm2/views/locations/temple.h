@@ -37,6 +37,10 @@ namespace Views {
  */
 class Temple : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kGreeting ? KBMODE_CONFIRM : _phase == kMember ? KBMODE_PARTY | KBMODE_GATHER : KBMODE_NONE;
+	}
+
 	/**
 	 * Paint the greeting, service offers or result for the active temple or guild visit.
 	 */

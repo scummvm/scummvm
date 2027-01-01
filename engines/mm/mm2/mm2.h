@@ -269,6 +269,9 @@ public:
 	void syncPlayRoster();
 
 protected:
+	/** Clear held inn input before a pause can consume the release event. */
+	void pauseEngineIntern(bool pause) override;
+
 	/**
 	 * Register the game directory with the resource search manager.
 	 */
@@ -307,6 +310,7 @@ private:
 		quit      ///< The loop must stop.
 	};
 
+	uint32 _keymaps = KBMODE_NONE;                   ///< Enabled action groups for the focused prompt.
 	Views::Views *_views = nullptr;                   ///< Registry of the session's screens and dialogs.
 	Resources _resources;                             ///< Game assets shared by menus and play.
 	Common::ScopedPtr<DisplayPages> _viewScreen;      ///< Owns the screen and its off-screen drawing page.

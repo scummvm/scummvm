@@ -53,6 +53,22 @@ static const char *const kEquipmentErrors[] = {
 
 static const byte kChargeColumns[] = {10, 17, 24, 10, 17, 24};
 
+uint32 PartySheet::keymaps() const {
+	switch (_phase) {
+	case kTradeAmount:
+		return KBMODE_TEXT;
+	case kMember:
+		if (g_engine->playResidentState()[Data::kPanelMode] == Data::kCombatPanel)
+			return KBMODE_PARTY | KBMODE_QUICK | KBMODE_BOOK;
+		return KBMODE_PARTY | KBMODE_QUICK | KBMODE_INVENTORY | KBMODE_MAGIC | KBMODE_GATHER;
+	case kQuick:
+	case kTradeMember:
+	case kSpellMember:
+		return KBMODE_PARTY;
+	default:
+		return KBMODE_NONE;
+	}
+}
 bool PartySheet::open(uint16 key) {
 	_initialKey = key;
 	return beginDialog();

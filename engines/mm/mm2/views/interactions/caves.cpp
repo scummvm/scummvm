@@ -79,6 +79,13 @@ static const char *const kTradeMessages[] = {
 
 } // namespace
 
+uint32 Caves::keymaps() const {
+	if (_phase == kX || _phase == kY)
+		return KBMODE_TEXT;
+	if (_phase == kQuestOffer || _phase == kCircus)
+		return KBMODE_CONFIRM;
+	return _phase == kTrade ? KBMODE_PARTY : KBMODE_NONE;
+}
 void Caves::drawTextAt(uint column, uint row, const char *text) {
 	scripts().setTrainingCursor(column, row);
 	scripts().writeText(text);

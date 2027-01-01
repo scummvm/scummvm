@@ -28,6 +28,7 @@
 #include "graphics/views/events.h"
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/text_window.h"
+#include "mm/mm2/metaengine.h"
 #include "mm/mm2/sound_effect.h"
 
 namespace MM {
@@ -131,6 +132,9 @@ protected:
 	virtual void queueInput(const Common::Event &event);
 
 public:
+	/** Additional keymaps for the current input prompt. */
+	virtual uint32 keymaps() const { return KBMODE_NONE; }
+
 	/**
 	 * Return the next wake-up time in milliseconds for the active sound effect.
 	 */

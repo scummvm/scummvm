@@ -34,6 +34,8 @@ namespace Views {
  */
 class CharacterMenu : public RosterMenu {
 public:
+	uint32 keymaps() const override { return KBMODE_MENU2; }
+
 	/**
 	 * Register the character management menu.
 	 */

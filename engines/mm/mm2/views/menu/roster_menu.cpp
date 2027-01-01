@@ -161,7 +161,6 @@ void RosterMenu::startTextLine(uint col, uint row, uint maxLength) {
 	_text._length = 0;
 	_text._buffer.resize(maxLength + 1);
 	_text._cursorNextMillis = 0;
-	MetaEngine::setKeybindingMode(KBMODE_NONE);
 	drawTextCursor(false);
 }
 
@@ -203,7 +202,6 @@ bool RosterMenu::stepTextLine(Common::String &result) {
 		}
 		if (action == kTextCancel || action == kTextComplete) {
 			drawTextCursor(true);
-			MetaEngine::setKeybindingMode(KBMODE_MENU2);
 			_text._active = false;
 			result = Common::String((const char *)_text._buffer.data(), _text._length);
 			return true;

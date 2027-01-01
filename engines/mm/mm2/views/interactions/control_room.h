@@ -37,6 +37,10 @@ namespace Views {
  */
 class ControlRoom : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kPassword || _phase == kCode ? KBMODE_TEXT : KBMODE_NONE;
+	}
+
 	/**
 	 * Draw the guard sequence, password exchange, timed cipher or current ending image.
 	 */

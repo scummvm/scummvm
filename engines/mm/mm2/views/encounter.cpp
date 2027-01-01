@@ -152,8 +152,6 @@ bool Encounter::prepareEncounter() {
 
 bool Encounter::startDialog() {
 	MM2Engine &engine = *g_engine;
-	_previousMode = MetaEngine::getKeybindingMode();
-	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
 	engine.getScreen()->selectPage(0);
 	_phase = kOpening;
 	present();
@@ -242,7 +240,6 @@ bool Encounter::finish() {
 	engine.getScreen()->selectPage(0);
 	g_engine->updateScreen();
 	Common::fill(residentState.begin() + Data::kBlessCounter, residentState.begin() + Data::kBeaconMapId, 0);
-	MetaEngine::setKeybindingMode(_previousMode);
 	return endDialog();
 }
 

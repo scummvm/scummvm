@@ -38,6 +38,17 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+uint32 TilePrompt::keymaps() const {
+	const Maps::ScriptPrompt &prompt = _tile.prompt;
+	if (prompt.kind == Maps::ScriptPrompt::kText)
+		return KBMODE_TEXT;
+	if (prompt.kind == Maps::ScriptPrompt::kMember)
+		return KBMODE_PARTY;
+	if (prompt.kind == Maps::ScriptPrompt::kYesNo ||
+			(prompt.kind == Maps::ScriptPrompt::kOverlay && prompt.overlay == Maps::kServiceInn))
+		return KBMODE_CONFIRM;
+	return KBMODE_NONE;
+}
 void TilePrompt::draw() {
 	if (_tile.prompt.kind != Maps::ScriptPrompt::kOverlay || _tile.prompt.overlay != Maps::kServiceInn ||
 			!_townOpened || _innChoosing)

@@ -34,6 +34,8 @@ namespace Views {
  */
 class PartySheet : public ServiceDialog {
 public:
+	uint32 keymaps() const override;
+
 	/**
 	 * Render the quick list, member record or current inventory, trade or casting prompt.
 	 */

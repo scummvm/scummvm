@@ -33,6 +33,13 @@ namespace Views {
  */
 class Inn : public RosterMenu {
 public:
+	/** Hold the party modifier only while the inn list is active. */
+	void setPartyModifier(bool held) { _changingParty = held; }
+
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+
+	uint32 keymaps() const override;
+
 	/**
 	 * Register the town inn for startup and in-game party selection.
 	 */
@@ -89,15 +96,16 @@ private:
 		kDetail,     ///< Inspect one roster entry.
 		kSpellBook   ///< Show the selected character's spells.
 	};
-	State _state = kList;        ///< Party selection or confirmation step.
-	bool _inGame = false;        ///< The inn was entered from exploration rather than the character menu.
-	uint _town = 0;              ///< Town being browsed, 0 to 4.
-	uint _bank = 0;              ///< First roster slot on the page: 0 for characters, 24 for hirelings.
-	uint _slot = 0;              ///< Roster entry selected for inspection.
-	char _exitCursor = ' ';      ///< Current cursor glyph at the departure prompt.
-	bool _selectedParty = false; ///< A party was chosen to leave the inn.
-	bool _finished = false;      ///< The inn selection has completed.
-	byte _displayMode = 0;       ///< Panel mode to restore when returning to the map.
+	State _state = kList;          ///< Party selection or confirmation step.
+	bool _changingParty = false;   ///< Add or remove the next selected roster members while held.
+	bool _inGame = false;          ///< The inn was entered from exploration rather than the character menu.
+	uint _town = 0;                ///< Town being browsed, 0 to 4.
+	uint _bank = 0;                ///< First roster slot on the page: 0 for characters, 24 for hirelings.
+	uint _slot = 0;                ///< Roster entry selected for inspection.
+	char _exitCursor = ' ';        ///< Current cursor glyph at the departure prompt.
+	bool _selectedParty = false;   ///< A party was chosen to leave the inn.
+	bool _finished = false;        ///< The inn selection has completed.
+	byte _displayMode = 0;         ///< Panel mode to restore when returning to the map.
 
 	/**
 	 * Close the inn without accepting the party after an invalid membership change.

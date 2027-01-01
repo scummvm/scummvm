@@ -39,7 +39,6 @@ void CharacterMenu::draw() {
 }
 
 bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	MetaEngine::setKeybindingMode(KBMODE_MENU2);
 	clearInput();
 	if (_returning) {
 		_returning = false;
@@ -49,7 +48,6 @@ bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 				_enterPlay = true;
 				return true;
 			}
-			MetaEngine::setKeybindingMode(KBMODE_MENU2);
 		}
 		nextFrame();
 		return true;
@@ -122,7 +120,6 @@ bool CharacterMenu::tick() {
 		return true;
 	switch (takeAction()) {
 	case KEYBIND_ESCAPE:
-		MetaEngine::setKeybindingMode(KBMODE_MENUS);
 		replaceView("MainMenu");
 		return true;
 	case KEYBIND_GOTO_TOWN:

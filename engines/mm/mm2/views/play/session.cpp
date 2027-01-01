@@ -124,7 +124,6 @@ void Views::PlayView::startPlaySession() {
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(0);
 	g_engine->updateScreen();
-	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	clearPeeked(true);
 	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
 

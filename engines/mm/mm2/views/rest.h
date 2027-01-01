@@ -36,6 +36,8 @@ namespace Views {
  */
 class Rest : public ServiceDialog {
 public:
+	uint32 keymaps() const override { return KBMODE_CONFIRM; }
+
 	/**
 	 * Show the rest question or danger warning unless a child encounter is active.
 	 */

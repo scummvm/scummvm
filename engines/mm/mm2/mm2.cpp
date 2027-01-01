@@ -159,8 +159,29 @@ uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
 	return _timerOrigin + timerWaitEnd(g_system->getMillis() - _timerOrigin, ticks);
 }
 
+void MM2Engine::pauseEngineIntern(bool pause) {
+	if (pause && _views)
+		_views->_inn.setPartyModifier(false);
+	MMEngine::pauseEngineIntern(pause);
+}
+
 MM2Engine::PollResult MM2Engine::pollViewEvents() {
 	using namespace Graphics::Views;
+	uint32 groups = KBMODE_COMMON;
+	if (const auto *play = dynamic_cast<const MM2::Views::PlayInput *>(focusedView()))
+		groups |= play->keymaps();
+	else if (const auto *roster = dynamic_cast<const MM2::Views::RosterMenu *>(focusedView()))
+		groups |= roster->editingText() ? (uint32)KBMODE_TEXT : roster->keymaps();
+	else if (focusedView() == &_views->_mainMenu)
+		groups |= KBMODE_MENUS;
+	if (groups & KBMODE_TEXT)
+		groups = KBMODE_NONE;
+	if (groups != _keymaps) {
+		_views->_inn.setPartyModifier(false);
+		MetaEngine::setKeybindingMode(groups);
+		_keymaps = groups;
+	}
+
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
@@ -172,7 +193,11 @@ MM2Engine::PollResult MM2Engine::pollViewEvents() {
 				msgKeypress(KeypressMessage(event.kbd));
 			break;
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-			msgAction(ActionMessage(event.customType));
+		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
+			if (event.customType == KEYBIND_PARTY_MODIFIER)
+				_views->_inn.setPartyModifier(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START);
+			else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
+				msgAction(ActionMessage(event.customType));
 			break;
 		default:
 			if (Common::isMouseEvent(event))
@@ -346,8 +371,6 @@ Common::Error MM2Engine::run() {
 		return Common::kNoError;
 	_viewScreen.reset(new DisplayPages(_resources));
 	setDebugger(new Console());
-
-	MetaEngine::setKeybindingMode(KBMODE_MENUS);
 
 	_sound = new Sound();
 	_sound->init();

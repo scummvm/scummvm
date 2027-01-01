@@ -33,6 +33,8 @@ namespace Views {
  */
 class PartyOrder : public ServiceDialog {
 public:
+	uint32 keymaps() const override { return KBMODE_PARTY; }
+
 	/**
 	 * Register the party dismissal and exchange prompts.
 	 */

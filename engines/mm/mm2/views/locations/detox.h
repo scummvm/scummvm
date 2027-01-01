@@ -36,6 +36,10 @@ namespace Views {
  */
 class Detox : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kGreeting ? KBMODE_CONFIRM : _phase == kDetox ? KBMODE_PARTY : KBMODE_NONE;
+	}
+
 	/**
 	 * Display the detox greeting, customer selection, resistance prompt or service outcome.
 	 */

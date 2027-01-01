@@ -51,7 +51,7 @@ public:
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 
 	/**
-	 * Select menu bindings and start the globe sequence or resume it after a child closes.
+	 * Start the globe sequence or resume it after a child closes.
 	 */
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 

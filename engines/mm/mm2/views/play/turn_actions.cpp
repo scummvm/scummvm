@@ -75,7 +75,6 @@ bool Views::PlayView::finishInnSelection(bool selected) {
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = g_engine->_playState.resident.data();
 	const byte previousMode = g_engine->_views->_inn.displayMode();
-	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	if (!selected || g_engine->shouldQuit())
 		return false;
 	state[Data::kCurrentMapId] = 0xff;

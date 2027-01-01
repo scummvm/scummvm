@@ -33,6 +33,11 @@ namespace Views {
  */
 class Tavern : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kGreeting ? KBMODE_CONFIRM :
+			_phase == kMenu || _phase == kDrinks || _phase == kSpecialties ? KBMODE_PARTY | KBMODE_GATHER : KBMODE_NONE;
+	}
+
 	/**
 	 * Paint the greeting, customer choices or selected pair of message lines.
 	 */

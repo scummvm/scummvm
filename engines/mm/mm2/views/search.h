@@ -37,6 +37,10 @@ namespace Views {
  */
 class Search : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kMember || _phase == kLockpick ? KBMODE_PARTY : KBMODE_NONE;
+	}
+
 	/**
 	 * Draw a member prompt or the current chest and action list.
 	 */

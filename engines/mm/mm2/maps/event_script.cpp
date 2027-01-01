@@ -1115,6 +1115,9 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			member = state.partyMemberSelector ? state.partyMemberSelector : state.condition;
 			if (member)
 				--member;
+			// The Sandsobar ankle trap rolls 1..8 even for smaller parties.
+			if (member >= partyCount)
+				remaining = 0;
 		} else if (member >= partyCount) {
 			member = 0;
 		}

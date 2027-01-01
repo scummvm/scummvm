@@ -33,6 +33,10 @@ namespace Views {
  */
 class ViewCharacters : public RosterMenu {
 public:
+	uint32 keymaps() const override {
+		return _state == kDetail && !_bank ? KBMODE_ROSTER : _state == kDelete ? KBMODE_CONFIRM : KBMODE_NONE;
+	}
+
 	/**
 	 * Register the roster inspection and editing screen.
 	 */

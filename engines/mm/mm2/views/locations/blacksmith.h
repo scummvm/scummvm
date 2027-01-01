@@ -36,6 +36,11 @@ namespace Views {
  */
 class Blacksmith : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kGreeting ? KBMODE_CONFIRM :
+			_phase == kMenu || _phase == kStock ? KBMODE_PARTY | KBMODE_GATHER : KBMODE_NONE;
+	}
+
 	/**
 	 * Paint the greeting, trade choices, stock, identification or transaction result.
 	 */

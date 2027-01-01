@@ -35,6 +35,8 @@ namespace Views {
  */
 class Combat : public ServiceDialog {
 public:
+	uint32 keymaps() const override;
+
 	/**
 	 * Register the turn-based combat view.
 	 */
@@ -103,7 +105,6 @@ private:
 	Game::UndeadTargets _undead;                     ///< Progress of Turn Undead or Holy Word.
 	Game::PartyTargets _targets;                     ///< Party members still to resolve for a monster attack.
 	Phase _phase = kNextActor;                       ///< Point in the turn sequence to resume after input or a result.
-	KeybindingMode _previousMode = KBMODE_ENCOUNTER; ///< Keymap mode to restore after combat.
 	Common::String _monsterRows[11];                 ///< Cached text for each displayed monster row.
 	byte _targetCount = 0;                           ///< Number of letter choices for the current weapon attack.
 	byte _level = 0;                                 ///< Spell level selected before choosing a spell.
@@ -307,11 +308,6 @@ private:
 	bool handleInput(uint16 key) override;
 
 	/**
-	 * Restore the pre-battle key bindings and close combat.
-	 */
-	bool leave();
-
-	/**
 	 * Resolve a monster action, dispatching attacks, spell effects and timed damage messages.
 	 */
 	bool monsterTurn();
@@ -396,7 +392,7 @@ private:
 	bool spellMessage(bool success, Phase next);
 
 	/**
-	 * Save the current bindings, select combat mode and initialize the battle display and first round.
+	 * Initialize the battle display and first round.
 	 */
 	bool startDialog() override;
 

@@ -47,7 +47,7 @@ enum KeybindingAction {
 	KEYBIND_NO,                  ///< No (default: N).
 	KEYBIND_CTRL_D,              ///< Delete character (default: CTRL+D).
 	KEYBIND_CTRL_N,              ///< Rename character (default: CTRL+N).
-	KEYBIND_RETINN_CTRL_M,       ///< Add/remove roster slot M (default: CTRL+M).
+	KEYBIND_PARTY_MODIFIER,      ///< Hold while choosing a roster letter to change party membership.
 
 	KEYBIND_FORWARD,      ///< Move forward (default: UP).
 	KEYBIND_BACKWARD,     ///< Move backward (default: DOWN).
@@ -64,15 +64,15 @@ enum KeybindingAction {
 	KEYBIND_REST,         ///< Rest (default: R).
 	KEYBIND_SEARCH,       ///< Search (default: S).
 	KEYBIND_UNLOCK,       ///< Unlock (default: U).
-	KEYBIND_QUIT,         ///< Quit (default: CTRL+Q).
-	KEYBIND_VIEW_CHAR1,   ///< View character 1 (default: 1).
-	KEYBIND_VIEW_CHAR2,   ///< View character 2 (default: 2).
-	KEYBIND_VIEW_CHAR3,   ///< View character 3 (default: 3).
-	KEYBIND_VIEW_CHAR4,   ///< View character 4 (default: 4).
-	KEYBIND_VIEW_CHAR5,   ///< View character 5 (default: 5).
-	KEYBIND_VIEW_CHAR6,   ///< View character 6 (default: 6).
-	KEYBIND_VIEW_CHAR7,   ///< View character 7 (default: 7).
-	KEYBIND_VIEW_CHAR8,   ///< View character 8 (default: 8).
+	KEYBIND_QUIT,         ///< Quit (default: SHIFT+Q).
+	KEYBIND_VIEW_CHAR1,   ///< Select character 1 (default: 1).
+	KEYBIND_VIEW_CHAR2,   ///< Select character 2 (default: 2).
+	KEYBIND_VIEW_CHAR3,   ///< Select character 3 (default: 3).
+	KEYBIND_VIEW_CHAR4,   ///< Select character 4 (default: 4).
+	KEYBIND_VIEW_CHAR5,   ///< Select character 5 (default: 5).
+	KEYBIND_VIEW_CHAR6,   ///< Select character 6 (default: 6).
+	KEYBIND_VIEW_CHAR7,   ///< Select character 7 (default: 7).
+	KEYBIND_VIEW_CHAR8,   ///< Select character 8 (default: 8).
 	KEYBIND_ATTACK,       ///< Attack (default: A).
 	KEYBIND_FIGHT,        ///< Fight (default: F).
 	KEYBIND_SHOOT,        ///< Shoot (default: S).
@@ -85,20 +85,42 @@ enum KeybindingAction {
 	KEYBIND_QUICK_COMBAT, ///< Quick combat (default: CTRL+A).
 	KEYBIND_BRIBE,        ///< Bribe (default: B).
 	KEYBIND_HIDE,         ///< Hide (default: H).
-	KEYBIND_OTHER_CHAR    ///< Other character (default: SHIFT+3).
+	KEYBIND_SPACE,        ///< Continue / next page.
+	KEYBIND_DEPART,       ///< Leave the inn.
+	KEYBIND_DROP,         ///< Drop item.
+	KEYBIND_EQUIP,        ///< Equip item.
+	KEYBIND_REMOVE,       ///< Remove item.
+	KEYBIND_SHARE,        ///< Share supplies.
+	KEYBIND_TRADE,        ///< Trade.
+	KEYBIND_SPELL_BOOK,   ///< View spell book.
+	KEYBIND_TRAIN,        ///< Train.
+	KEYBIND_GATHER,       ///< Gather supplies.
 };
 
 /**
- * Context in which a mapped input is interpreted.
+ * Groups of actions a view can enable together for the current prompt.
  */
 enum KeybindingMode {
-	KBMODE_NONE,         ///< No game keymap selected.
-	KBMODE_MENUS,        ///< Title and opening menu actions.
-	KBMODE_MENU2,        ///< Character management shortcuts.
-	KBMODE_MENU2_RETINN, ///< Inn roster selection including Ctrl+M.
-	KBMODE_PLAY,         ///< Movement and exploration commands.
-	KBMODE_COMBAT,       ///< Commands for the current fighter.
-	KBMODE_ENCOUNTER     ///< Choices before entering battle.
+	KBMODE_NONE = 0,             ///< No additional shortcuts.
+	KBMODE_COMMON = 1 << 0,      ///< Common.
+	KBMODE_CONFIRM = 1 << 1,     ///< Confirmation.
+	KBMODE_MENUS = 1 << 2,       ///< Main menu.
+	KBMODE_MENU2 = 1 << 3,       ///< Character menu.
+	KBMODE_ROSTER = 1 << 4,      ///< Roster.
+	KBMODE_INN = 1 << 5,         ///< Inn.
+	KBMODE_PARTY = 1 << 6,       ///< Party selection.
+	KBMODE_PLAY = 1 << 7,        ///< Exploration.
+	KBMODE_TACTICS = 1 << 8,     ///< Party commands.
+	KBMODE_COMBAT = 1 << 9,      ///< Combat.
+	KBMODE_BATTLE = 1 << 10,     ///< Battle and encounter.
+	KBMODE_ENCOUNTER = 1 << 11,  ///< Encounter.
+	KBMODE_MAGIC = 1 << 12,      ///< Spells and items.
+	KBMODE_INVENTORY = 1 << 13,  ///< Inventory.
+	KBMODE_TRAINING = 1 << 14,   ///< Town services.
+	KBMODE_GATHER = 1 << 15,     ///< Supplies.
+	KBMODE_QUICK = 1 << 16,      ///< Quick reference.
+	KBMODE_BOOK = 1 << 17,       ///< Spell book.
+	KBMODE_TEXT = 1 << 18        ///< Suspend all game bindings while editing text or numbers.
 };
 
 /**
@@ -107,19 +129,17 @@ enum KeybindingMode {
 class MetaEngine {
 public:
 	/**
-	 * Return the last keymap mode selected for the session.
-	 */
-	static KeybindingMode getKeybindingMode();
-
-	/**
 	 * Build initially disabled game keymaps with localized action descriptions and default bindings.
 	 */
 	static Common::KeymapArray initKeymaps();
 
+	/** Return a short input label that fits the inn's fixed-width prompt. */
+	static Common::String partyModifierLabel();
+
 	/**
-	 * Remember the mode and enable only the registered MM2 keymaps belonging to it.
+	 * Enable the requested groups without changing global or GUI keymaps.
 	 */
-	static void setKeybindingMode(KeybindingMode mode);
+	static void setKeybindingMode(uint32 groups);
 
 	/**
 	 * Translate an action into a synthetic keyboard state, returning KEYCODE_INVALID when no
@@ -132,25 +152,6 @@ public:
 	 * code is assigned.
 	 */
 	static int getActionNativeKey(KeybindingAction action);
-};
-
-/**
- * Temporarily changes the active key bindings and restores them on scope exit.
- */
-class KeybindingModeScope {
-public:
-	/**
-	 * Remember the active keymaps and switch to the requested mode for this scope.
-	 */
-	KeybindingModeScope(KeybindingMode mode);
-
-	/**
-	 * Restore the keymap mode that was active on entry.
-	 */
-	~KeybindingModeScope();
-
-private:
-	KeybindingMode _previous; ///< Keymap mode to restore when the scope ends.
 };
 
 } // namespace MM2

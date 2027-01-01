@@ -35,6 +35,11 @@ namespace Views {
  */
 class Training : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		return _phase == kGreeting ? KBMODE_CONFIRM :
+			_phase == kMember ? KBMODE_PARTY | KBMODE_GATHER | KBMODE_TRAINING : KBMODE_NONE;
+	}
+
 	/**
 	 * Display the greeting, experience deficit, training offer or advancement result.
 	 */

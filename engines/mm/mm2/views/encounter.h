@@ -34,6 +34,12 @@ namespace Views {
  */
 class Encounter : public ServiceDialog {
 public:
+	uint32 keymaps() const override {
+		if (_phase == kAmount)
+			return KBMODE_TEXT;
+		return _phase == kOptions ? KBMODE_ENCOUNTER | KBMODE_BATTLE : KBMODE_NONE;
+	}
+
 	/**
 	 * Register the encounter dialog that precedes combat.
 	 */
@@ -65,7 +71,6 @@ private:
 	};
 	Phase _phase = kOpening;                    ///< Stage of negotiation or entry into combat.
 	Common::String _names[11];                  ///< Cached encounter names, including the extra row at index 10.
-	KeybindingMode _previousMode = KBMODE_PLAY; ///< Keymap mode in effect before the encounter.
 	byte _threshold = 0;                        ///< Reaction threshold of the leading monster.
 	byte _monster = 0;                          ///< First monster ID used to select the encounter picture and record.
 	byte _displayMode = 0;                      ///< Panel mode saved for the return from the encounter.
@@ -117,7 +122,7 @@ private:
 	bool startBattle();
 
 	/**
-	 * Switch to encounter bindings and play the opening effect before preparing the monster group.
+	 * Play the opening effect before preparing the monster group.
 	 */
 	bool startDialog() override;
 };

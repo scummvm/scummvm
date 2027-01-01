@@ -35,6 +35,10 @@ namespace Views {
  */
 class Transfer : public RosterMenu {
 public:
+	uint32 keymaps() const override {
+		return _state == kSaveRoster ? KBMODE_CONFIRM : KBMODE_NONE;
+	}
+
 	/**
 	 * Register the Might and Magic I roster import screen.
 	 */

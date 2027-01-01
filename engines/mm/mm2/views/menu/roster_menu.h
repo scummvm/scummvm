@@ -26,6 +26,7 @@
 #include "common/events.h"
 #include "common/str.h"
 #include "graphics/views/view.h"
+#include "mm/mm2/metaengine.h"
 
 namespace MM {
 namespace MM2 {
@@ -39,6 +40,12 @@ namespace Views {
  */
 class RosterMenu : public Graphics::Views::UIElement {
 public:
+	/** Keep names and import paths independent of configured shortcuts. */
+	bool editingText() const { return _text._active; }
+
+	/** Additional actions available on the current roster screen. */
+	virtual uint32 keymaps() const { return KBMODE_NONE; }
+
 	/**
 	 * Register a named roster screen with its own input queue.
 	 */
