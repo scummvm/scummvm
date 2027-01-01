@@ -266,6 +266,8 @@ void Scene7010::runCustomEntrySequence() {
 		setActiveActorPose(kScene7010SueReturnStartX, kScene7010SueReturnStartY,
 			kScene7010SueEntryFacing, kScene7010SueEntryFinalCel);
 		_returnEntryPathPending = true;
+		drawPlayableComposite();
+		presentFrame();
 		return;
 	}
 

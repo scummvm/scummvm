@@ -67,7 +67,6 @@ private:
 		byte secondaryFrame, int secondaryWorldX, int secondaryWorldY);
 	bool playLayerTransition(uint layerId, byte firstFrame, byte lastFrame,
 		uint32 frameMillis);
-	bool runCurtainRevealFromBlack();
 	void runOpeningConversation();
 
 	void advanceTiedRonIdle(uint32 delta);

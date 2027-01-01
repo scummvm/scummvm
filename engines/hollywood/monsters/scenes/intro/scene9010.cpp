@@ -298,8 +298,11 @@ bool Scene9010::playI02Animation() {
 	if (delay(3000))
 		return !(_skipRequested || Engine::shouldQuit());
 
-	if (_i02SingleFrameOnly)
+	// Later releases store the newspaper transition as frames in RESOURCE.I02.
+	if (_i02SingleFrameOnly) {
+		fadeOutPalette();
 		return true;
+	}
 
 	ResourceChunkTable i02ChunkTable;
 	const uint chunkedFrameCount = detectI02ChunkedFrameCount(i02ChunkTable);

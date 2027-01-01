@@ -39,6 +39,7 @@ private:
 		bool drawSecondaryActor, byte secondaryFacing, byte secondaryFrame, int secondaryWorldX, int secondaryWorldY,
 		byte actorDrawOrderMode) override;
 	void runCustomEntrySequence() override;
+	void runExitSideEffectsAfterLoop() override;
 	void prepareCustomGameplayLoop() override;
 	void advanceAmbientAudio(uint32 delta) override;
 	bool dispatchCustomSceneAction(uint16 handlerId) override;
@@ -62,6 +63,7 @@ private:
 	void runEntryFromSecretPassage();
 	void runEntryFromOtherSide();
 	void runLateCutsceneBranch();
+	bool fadeInterludePalette(bool toWhite);
 	void runInterludeCutscene();
 	void runDoorPatchOverlay(bool open);
 	void runItemPatchPickup();
@@ -69,8 +71,6 @@ private:
 	void runBrainInstallation();
 	void runBodyAssembly();
 	void addSerumIngredient(byte itemId, uint16 speechRow, bool speakBefore, bool useSyringeAnimation);
-	bool runCurtainRevealFromBlack();
-	void runCurtainClearToBlack();
 	void drawForegroundBlocks(int activeWorldY, byte actorDrawOrderMode, bool drawNearForeground);
 
 	bool _interludeActive;

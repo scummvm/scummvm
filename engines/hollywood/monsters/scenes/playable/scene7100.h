@@ -38,6 +38,7 @@ private:
 		bool drawSecondaryActor, byte secondaryFacing, byte secondaryFrame, int secondaryWorldX, int secondaryWorldY,
 		byte actorDrawOrderMode) override;
 	void runCustomEntrySequence() override;
+	void runExitSideEffectsAfterLoop() override;
 	void prepareCustomGameplayLoop() override;
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	void realtimeSpeechEnded(byte speechId, bool completed) override;
@@ -67,8 +68,6 @@ private:
 	void runRescueEntrySequence();
 	bool runRescueDialogue();
 	void initializeRescueDialogueRecords(Common::Array<DialogueChoiceRecord> &records) const;
-	bool runCurtainRevealFromBlack();
-	void runCurtainClearToBlack();
 	void handlePickupItem15();
 	void handleActionHandler315();
 	void handlePlateOnMousetrap();

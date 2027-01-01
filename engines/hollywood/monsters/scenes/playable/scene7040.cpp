@@ -1041,6 +1041,7 @@ uint Scene7040::chunk14AltChunkIndex() const {
 }
 
 void Scene7040::runExitSideEffectsAfterLoop() {
+	PlayableScene::runExitSideEffectsAfterLoop();
 	GameplayState &state = _vm->gameState();
 	if (state.mainFlowStateId == kScene7040ExitState7050 &&
 			state.reviewedFrankensteinNote && state.officeNotePickupState == 2) {

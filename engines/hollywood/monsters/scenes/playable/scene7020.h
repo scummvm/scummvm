@@ -54,7 +54,7 @@ private:
 	void beginOwner0SecondarySpeechLine(uint16 rowIndex, byte frameIndex);
 	void beginOwner0PrimarySpeechLine(uint16 rowIndex, byte frameIndex, uint16 centerX, uint16 topY,
 		byte red, byte green, byte blue);
-	void runScriptedSequence();
+	void runCustomEntrySequence() override;
 	void runOpeningSueEntryAndIdleWaits();
 	bool finishOpeningSueEntryAfterSkip();
 	void runChunk6FrameRange(byte firstFrame, byte lastFrame, byte finalPoseMode);

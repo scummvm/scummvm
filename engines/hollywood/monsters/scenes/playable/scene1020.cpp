@@ -251,8 +251,6 @@ void Scene1020::runCustomEntrySequence() {
 	}
 
 	setActiveActorPose(kScene1020OverlayEntryX, kScene1020OverlayEntryY, kScene1020OverlayEntryFacing);
-	drawPlayableComposite();
-	presentFrame();
 	runQuasimodoGrateCutscene();
 }
 
@@ -326,7 +324,8 @@ void Scene1020::runQuasimodoGrateCutscene() {
 	_sceneLayers.resetLayer(kScene1020QuasimodoLayer, kScene1020QuasimodoHiddenFrame);
 	_sceneLayers.setLayerVisible(kScene1020QuasimodoLayer, true);
 	drawPlayableComposite();
-	presentFrame();
+	if (runCurtainRevealFromBlack())
+		return;
 
 	if (spoken) {
 		beginSecondarySpeechLine(kScene1020CutsceneSpeechRow, 0);

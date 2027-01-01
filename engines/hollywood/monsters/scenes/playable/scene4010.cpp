@@ -601,11 +601,11 @@ void Scene4010::runFirstEntrySequence() {
 	if (!state.scene4010FirstEntryConversationSeen && !alternateBackgroundActive()) {
 		setHeckerFrame(0);
 		_heckerAnimationState = 0;
-		setActiveActorPose(0x00c8, 0x01ae, 1);
+		presentActiveActorPose(0x00c8, 0x01ae, 1);
 		runHeckerDialoguePoseStart();
 		beginPrimarySpeechLine(0x61, 0, 0x0154, 0x00be, 0x20, 0x30, 0x3f);
 		runEntryPath(0x00c8, 0x01ae, 1, 0x011a, 0x018d);
-		setActiveActorPose(0x011a, 0x018d, 1);
+		presentActiveActorPose(0x011a, 0x018d, 1);
 		beginSecondarySpeechLine(0x60, 0);
 		beginPrimarySpeechLine(0x61, 1, 0x0154, 0x00be, 0x20, 0x30, 0x3f);
 		beginSecondarySpeechLine(0x60, 1);
@@ -615,7 +615,7 @@ void Scene4010::runFirstEntrySequence() {
 		finishHeckerDialoguePose();
 		state.scene4010FirstEntryConversationSeen = true;
 	} else {
-		setActiveActorPose(0x00c8, 0x01ae, 1);
+		presentActiveActorPose(0x00c8, 0x01ae, 1);
 	}
 
 	if (_vm->isDemo() && _vm->getLanguage() == Common::ES_ESP)
@@ -646,12 +646,8 @@ void Scene4010::runEntryFromLeftSide() {
 		.startAt(1));
 }
 
-void Scene4010::setActiveActorPose(int x, int y, byte facing) {
-	_activeActorWorldX = x;
-	_activeActorWorldY = y;
-	_activeActorFacing = facing;
-	_activeActorCel = 0;
-	_activeActorDrawOrderMode = paletteRegionAt(_activeActorWorldX, _activeActorWorldY);
+void Scene4010::presentActiveActorPose(int x, int y, byte facing) {
+	setActiveActorPose(x, y, facing);
 	drawPlayableComposite();
 	presentFrame();
 }

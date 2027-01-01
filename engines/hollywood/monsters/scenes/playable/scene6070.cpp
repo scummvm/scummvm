@@ -248,11 +248,6 @@ void Scene6070::runCustomEntrySequence() {
 	}
 }
 
-bool Scene6070::shouldPresentPreviewBeforeEntrySequence() const {
-	const uint16 stateId = _vm->gameState().mainFlowStateId;
-	return stateId < kScene6070ArrivalCutsceneState || stateId > kScene6070ReturnFromDialogueState;
-}
-
 void Scene6070::prepareCustomGameplayLoop() {
 	_sueIdleChannel.reset(_sceneLayers.layerFrame(kScene6070SueLayer),
 		kScene6070SueFrameMillis);
@@ -792,86 +787,6 @@ byte Scene6070::sueInventoryItemForRonItem(byte itemId) const {
 	default:
 		return 0;
 	}
-}
-
-bool Scene6070::runCurtainRevealFromBlack() {
-	Graphics::ManagedSurface savedScene;
-	savedScene.copyFrom(_sceneFramebuffer);
-	byte *destination = framebufferPixels(_sceneFramebuffer);
-	const byte *source = framebufferPixels(savedScene);
-	if (!destination || !source)
-		return false;
-
-	memset(destination, 0, framebufferByteCount());
-	presentFrame();
-	for (int sweep = 0x0dc; sweep >= 0 && !_vm->isSceneRestartRequested(); sweep -= 0x14) {
-		const uint bandWidth = 0x14;
-		const uint innerWidth = HollywoodEngine::kScreenWidth - 2 * sweep;
-		const uint middleInset = sweep + bandWidth;
-		const uint middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-		const uint leftX = _viewportXOffset + sweep;
-		const uint rightX = leftX + innerWidth - bandWidth;
-
-		for (uint row = 0; row < bandWidth; ++row) {
-			memcpy(destination + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX,
-				   source + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX,
-				   innerWidth);
-			const uint bottomY = HollywoodEngine::kScreenHeight - bandWidth - sweep + row;
-			memcpy(destination + bottomY * HollywoodEngine::kSceneBufferWidth + leftX,
-				   source + bottomY * HollywoodEngine::kSceneBufferWidth + leftX,
-				   innerWidth);
-		}
-		for (uint row = 0; row < middleHeight; ++row) {
-			const uint y = middleInset + row;
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + leftX,
-				   source + y * HollywoodEngine::kSceneBufferWidth + leftX, bandWidth);
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + rightX,
-				   source + y * HollywoodEngine::kSceneBufferWidth + rightX, bandWidth);
-		}
-		presentFrame();
-		if (pollEvents(false))
-			return true;
-	}
-
-	_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), 0, 0,
-										Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth,
-													 HollywoodEngine::kSceneBufferHeight));
-	presentFrame();
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
-void Scene6070::runCurtainClearToBlack() {
-	byte *pixels = framebufferPixels(_sceneFramebuffer);
-	if (!pixels)
-		return;
-
-	for (uint sweep = 0; sweep < 0x0f0 && !_vm->isSceneRestartRequested(); sweep += 0x14) {
-		const uint bandWidth = 0x14;
-		const uint innerWidth = HollywoodEngine::kScreenWidth - 2 * sweep;
-		const uint middleInset = sweep + bandWidth;
-		const uint middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-		const uint leftX = _viewportXOffset + sweep;
-		const uint rightX = leftX + innerWidth - bandWidth;
-
-		for (uint row = 0; row < bandWidth; ++row) {
-			memset(pixels + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX,
-				   0, innerWidth);
-			memset(pixels + (HollywoodEngine::kScreenHeight - bandWidth - sweep + row) *
-					HollywoodEngine::kSceneBufferWidth + leftX, 0, innerWidth);
-		}
-		for (uint row = 0; row < middleHeight; ++row) {
-			const uint y = middleInset + row;
-			memset(pixels + y * HollywoodEngine::kSceneBufferWidth + leftX, 0, bandWidth);
-			memset(pixels + y * HollywoodEngine::kSceneBufferWidth + rightX, 0, bandWidth);
-		}
-		presentFrame();
-		if (pollEvents(false))
-			break;
-	}
-
-	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
-	_displayPalette.markAllDirty();
-	presentFrame();
 }
 
 void Scene6070::rememberOriginalColorMap() {

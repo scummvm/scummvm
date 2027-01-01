@@ -71,7 +71,7 @@ class InventoryMediaPlayer;
  *
  * - load() loads the scene resources.
  * - initializePreviewState() prepares preview and runtime state.
- * - Unless restoring a saved pose, draw the preview, optionally present it, then runEntryCutscene().
+ * - Unless restoring a saved pose, prepare the preview offscreen, then runEntryCutscene().
  * - runBasicGameplayLoop() runs until the configured main-flow state changes.
  * - Unless restarting, invalidate stale saved poses and run optional exit hooks.
  *
@@ -272,10 +272,8 @@ protected:
 	virtual int replacementPaletteMaskResourceChunkIndex() const;
 	virtual bool shouldConvertSavedFramebufferFF() const;
 	virtual bool shouldLoadArenaChunk(uint index) const;
-	// Runs after the gameplay loop unless the scene requested an internal restart.
+	// Normal room changes fade out. Scripted exits can supply their own transition.
 	virtual void runExitSideEffectsAfterLoop();
-	// Returning false lets a custom entry sequence own the first presentation.
-	virtual bool shouldPresentPreviewBeforeEntrySequence() const;
 	// Allows scene geometry to disable actor depth masking in specific regions.
 	virtual bool shouldUseActorDepthTest(int actorWorldX, int actorWorldY) const;
 
@@ -620,6 +618,8 @@ protected:
 		uint frameCount, uint32 frameMillis);
 	bool fadePaletteFromBlack();
 	bool fadePaletteToBlack();
+	bool runCurtainRevealFromBlack(bool restoreResourcePalette = false);
+	void runCurtainClearToBlack();
 
 	// SceneAnimationPlayerDelegate
 	bool animationPlaybackShouldStop() const override;
@@ -675,8 +675,9 @@ protected:
 	void drawVerbPanel(Graphics::Surface &surface, const GameplayPanelState &panelState);
 	void drawInventoryPanel(Graphics::Surface &surface, const GameplayPanelState &panelState);
 	void presentFrame(const SceneHoverCaption *hoverCaption = nullptr,
-		const GameplayPanelState *panelState = nullptr, const DialogueMenuState *dialogueMenuState = nullptr,
-		bool applyCaptionPalette = true);
+		const GameplayPanelState *panelState = nullptr, const DialogueMenuState *dialogueMenuState = nullptr);
+	void presentFrameWithCurrentPalette(const SceneHoverCaption *hoverCaption = nullptr,
+		const GameplayPanelState *panelState = nullptr, const DialogueMenuState *dialogueMenuState = nullptr);
 
 	// Event pumping
 	// Returns true for quit, scene restart, or accepted skip input.
@@ -686,6 +687,7 @@ protected:
 	HollywoodEngine *_vm;
 	PlayableSceneConfig _config;
 	uint16 _sceneStateId;
+	bool _entryFadePending;
 
 	// In helper-backed groups, reference members alias storage owned by the first object
 	// in the group, preserving the protected names used by scene-specific hooks.

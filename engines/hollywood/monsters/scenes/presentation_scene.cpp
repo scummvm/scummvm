@@ -245,6 +245,51 @@ void PresentationScene::presentFrame(uint rowOffset, uint xOffset) {
 	g_system->updateScreen();
 }
 
+void PresentationScene::fadeInPalette() {
+	const Common::Array<byte> palette = _paletteCurrent;
+	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
+	byte threshold = 0x3f;
+	while (!_skipRequested && !Engine::shouldQuit()) {
+		for (uint i = 0; i < palette.size(); ++i) {
+			if (palette[i] >= threshold)
+				_paletteCurrent[i] = MIN<byte>(palette[i], _paletteCurrent[i] + 3);
+		}
+		presentFrame();
+		if (threshold == 0)
+			return;
+		threshold = threshold > 3 ? threshold - 3 : 0;
+		if (delay(20)) {
+			if (!_skipRequested && !Engine::shouldQuit()) {
+				_paletteCurrent = palette;
+				presentFrame();
+			}
+			return;
+		}
+	}
+}
+
+void PresentationScene::fadeOutPalette() {
+	const Common::Array<byte> palette = _paletteCurrent;
+	byte threshold = 0;
+	while (!_skipRequested && !Engine::shouldQuit()) {
+		for (uint i = 0; i < palette.size(); ++i) {
+			if (palette[i] >= threshold)
+				_paletteCurrent[i] = _paletteCurrent[i] >= 3 ? _paletteCurrent[i] - 3 : 0;
+		}
+		presentFrame();
+		if (threshold >= 0x3f)
+			return;
+		threshold = MIN<byte>(0x3f, threshold + 3);
+		if (delay(20)) {
+			if (!_skipRequested && !Engine::shouldQuit()) {
+				memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
+				presentFrame();
+			}
+			return;
+		}
+	}
+}
+
 bool PresentationScene::pollEvents(bool allowSkip) {
 	_stepAdvanceRequested = false;
 	Common::Event event;

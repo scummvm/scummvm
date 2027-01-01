@@ -104,6 +104,8 @@ protected:
 
 	void presentFrame();
 	void presentFrame(uint rowOffset, uint xOffset);
+	void fadeInPalette();
+	void fadeOutPalette();
 	virtual bool pollEvents(bool allowSkip = true);
 	bool delay(uint32 millis, bool allowSkip = true);
 	bool consumeStepAdvanceRequest();

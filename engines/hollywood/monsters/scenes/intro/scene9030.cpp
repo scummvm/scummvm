@@ -49,10 +49,15 @@ Scene9030::Scene9030(HollywoodEngine *vm, const IndexedSurfaceBuffer *previousFr
 }
 
 bool Scene9030::play() {
-	if (!load())
+	bool standalone;
+	if (!load(standalone))
 		return false;
 
-	presentFrame();
+	if (standalone)
+		fadeInPalette();
+	else
+		presentFrame();
+
 	if (delay(kScene9030InitialHoldMillis)) {
 		finish();
 		return true;
@@ -86,7 +91,7 @@ bool Scene9030::play() {
 	return true;
 }
 
-bool Scene9030::load() {
+bool Scene9030::load(bool &standalone) {
 	_rowOffset = 0;
 	memset(_sceneFramebuffer.data(), 0, _sceneFramebuffer.size());
 	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
@@ -123,7 +128,10 @@ bool Scene9030::load() {
 
 	file.seek(kScene9030HeaderSize);
 	byte *sceneDestination = _sceneFramebuffer.data() + kSceneBufferByteCount;
-	if (sceneByteCount == kScene9030TallFramebufferSize) {
+	// Only the first edition supplies the whole building. In other versions
+	// the top half is already visible at the end of the newspaper animation.
+	standalone = sceneByteCount == kScene9030TallFramebufferSize;
+	if (standalone) {
 		if (sceneByteCount > _sceneFramebuffer.size()) {
 			warning("%s first-edition scene does not fit scene buffer", kScene9030ArchiveName);
 			return false;

@@ -90,8 +90,7 @@ bool Scene7020::play() {
 
 	initializePreviewState();
 	drawPreviewComposite();
-	presentFrame();
-	runScriptedSequence();
+	runEntryCutscene();
 
 	_speech.stop();
 	_soundBank0.stop();
@@ -344,7 +343,7 @@ void Scene7020::beginOwner0PrimarySpeechLine(uint16 rowIndex, byte frameIndex, u
 		centerX, topY, 0xfb, true, true);
 }
 
-void Scene7020::runScriptedSequence() {
+void Scene7020::runCustomEntrySequence() {
 	setChunk6Visible(false);
 	_primaryPoseMode = 0;
 	_drawChunk7OverlayInsteadOfActor = false;

@@ -61,9 +61,6 @@ const byte kScene4050PatchStateWindowReached = 2;
 const byte kScene4050RonIdleBlinkFrame = 4;
 const byte kScene4050RonSpeechFrameCount = 4;
 const byte kScene4050TextColor = 0xfd;
-const int kScene4050CurtainStartOffset = 0xdc;
-const byte kScene4050CurtainBandWidth = 0x14;
-const uint kScene4050CurtainEndOffset = 0xf0;
 
 const byte kScene4050D09ReturnTransitionBaseFrameMap[] = {
 	14, 14, 14, 14, 14, 14, 14, 14,
@@ -147,7 +144,6 @@ void Scene4050::runCustomEntrySequence() {
 	_sceneLayers.setLayerFrame(kScene4050BackgroundLayer, 0);
 	setRonResourceFrame(0);
 	drawPlayableComposite();
-	presentFrame();
 	if (fadePaletteFromBlack())
 		return;
 
@@ -407,8 +403,7 @@ void Scene4050::runD09ReturnTransitionSequence() {
 		kScene4050D09ReturnTransitionDescriptorCount, frameMap, frameMapSize);
 	_sceneLayers.showLayerAtFrame(kScene4050D09ReturnTransitionLayer, 0);
 	drawPlayableComposite();
-	presentFrame();
-	if (runCurtainRevealFromBlack())
+	if (runCurtainRevealFromBlack(true))
 		return;
 
 	BlockingSequence sequence(*this);
@@ -428,87 +423,6 @@ void Scene4050::runD09ReturnTransitionSequence() {
 	sequence.commit(_transitionClearedToBlack, true)
 		.commit(state.mainFlowStateId, kScene4090ReturnState)
 		.commit(state.activeActorPoseValid, false);
-}
-
-bool Scene4050::runCurtainRevealFromBlack() {
-	Graphics::ManagedSurface savedScene;
-	savedScene.copyFrom(_sceneFramebuffer);
-	byte *destination = framebufferPixels(_sceneFramebuffer);
-	if (!destination || savedScene.empty())
-		return false;
-
-	memset(destination, 0, framebufferByteCount());
-	presentFrame();
-	const uint resourcePaletteBytes = MIN<uint>(_sceneChunkTable.sizes[1],
-		MIN<uint>(_paletteCurrent.size(), _paletteResource.size()));
-	memcpy(_paletteCurrent.data(), _paletteResource.data(), resourcePaletteBytes);
-	invalidatePresentationPalette();
-	for (int sweep = kScene4050CurtainStartOffset;
-			sweep >= 0 && !_vm->isSceneRestartRequested();
-			sweep -= kScene4050CurtainBandWidth) {
-		applyCurtainBand(&savedScene.rawSurface(), (uint)sweep, kScene4050CurtainBandWidth);
-		presentFrame();
-		if (pollEvents(false))
-			return true;
-	}
-
-	_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), 0, 0,
-		Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth,
-			HollywoodEngine::kSceneBufferHeight));
-	presentFrame();
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
-void Scene4050::applyCurtainBand(const Graphics::Surface *source, uint sweepOffset, byte bandWidth) {
-	const int innerWidth = HollywoodEngine::kScreenWidth - 2 * (int)sweepOffset;
-	if (innerWidth <= 0)
-		return;
-
-	const int middleInset = sweepOffset + bandWidth;
-	const int middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-	const int leftX = _viewportXOffset + sweepOffset;
-	const int rightX = leftX + innerWidth - bandWidth;
-	Graphics::Surface &destination = *_sceneFramebuffer.surfacePtr();
-
-	for (uint row = 0; row < bandWidth; ++row) {
-		const int topY = sweepOffset + row;
-		const int bottomY = HollywoodEngine::kScreenHeight - bandWidth - sweepOffset + row;
-		if (source) {
-			copySurfaceRun(*source, destination, topY, leftX, innerWidth);
-			copySurfaceRun(*source, destination, bottomY, leftX, innerWidth);
-		} else {
-			clearSurfaceRun(destination, topY, leftX, innerWidth);
-			clearSurfaceRun(destination, bottomY, leftX, innerWidth);
-		}
-	}
-
-	for (int row = 0; row < middleHeight; ++row) {
-		const int y = middleInset + row;
-		if (source) {
-			copySurfaceRun(*source, destination, y, leftX, bandWidth);
-			copySurfaceRun(*source, destination, y, rightX, bandWidth);
-		} else {
-			clearSurfaceRun(destination, y, leftX, bandWidth);
-			clearSurfaceRun(destination, y, rightX, bandWidth);
-		}
-	}
-}
-
-void Scene4050::runCurtainClearToBlack() {
-	if (!framebufferPixels(_sceneFramebuffer))
-		return;
-
-	for (uint sweep = 0;
-			sweep < kScene4050CurtainEndOffset && !_vm->isSceneRestartRequested();
-			sweep += kScene4050CurtainBandWidth) {
-		applyCurtainBand(nullptr, sweep, kScene4050CurtainBandWidth);
-		presentFrame();
-		if (pollEvents(false))
-			return;
-	}
-	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
-	invalidatePresentationPalette();
-	presentFrame();
 }
 
 void Scene4050::useLongRopeOnLedge() {

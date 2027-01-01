@@ -53,9 +53,6 @@ private:
 	void setRonResourceFrame(byte frameIndex);
 	void beginRonResourceSpeechLine(uint16 rowIndex, byte frameIndex);
 	void runD09ReturnTransitionSequence();
-	bool runCurtainRevealFromBlack();
-	void applyCurtainBand(const Graphics::Surface *source, uint sweepOffset, byte bandWidth);
-	void runCurtainClearToBlack();
 	void useLongRopeOnLedge();
 	void useSceneRope();
 	void applyPatchStateColorMap(byte patchState);

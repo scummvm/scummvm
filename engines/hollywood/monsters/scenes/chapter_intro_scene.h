@@ -56,8 +56,6 @@ protected:
 	uint presentXOffset() const override;
 
 	bool load();
-	void fadeInPalette();
-	void fadeOutPalette();
 	void rotatePaletteRange(uint firstIndex, uint lastIndex);
 	void drawClipFrameDelta(uint chunkIndex, uint tableEntryCount, byte frameIndex);
 

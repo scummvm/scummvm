@@ -44,13 +44,12 @@ bool ChapterIntroScene::play() {
 	_music.setArchive(Common::Path(musicArchiveName()));
 	_music.playMusicCue(musicCueId(), 100);
 	drawInitialFrame();
+	_paletteCurrent = _paletteResource;
 	fadeInPalette();
 
 	if (!_skipRequested && !Engine::shouldQuit())
 		runPresentation();
 
-	// Fade the palette currently on screen, including cycled entries.
-	memcpy(_paletteResource.data(), _paletteCurrent.data(), _paletteResource.size());
 	fadeOutPalette();
 	_music.stop();
 	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
@@ -113,38 +112,6 @@ bool ChapterIntroScene::load() {
 	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
 	memcpy(_sceneFramebuffer.data(), _baseFramebuffer.data(), _sceneFramebuffer.size());
 	return true;
-}
-
-void ChapterIntroScene::fadeInPalette() {
-	byte threshold = 0x3f;
-	while (!_skipRequested && !Engine::shouldQuit()) {
-		for (uint i = 0; i < _paletteResource.size(); ++i) {
-			if (_paletteResource[i] >= threshold)
-				_paletteCurrent[i] = MIN<byte>(_paletteResource[i], _paletteCurrent[i] + 3);
-		}
-		presentFrame();
-		if (threshold == 0)
-			return;
-		threshold = threshold > 3 ? threshold - 3 : 0;
-		if (delay(20))
-			return;
-	}
-}
-
-void ChapterIntroScene::fadeOutPalette() {
-	byte threshold = 0;
-	while (!_skipRequested && !Engine::shouldQuit()) {
-		for (uint i = 0; i < _paletteResource.size(); ++i) {
-			if (_paletteResource[i] >= threshold)
-				_paletteCurrent[i] = _paletteCurrent[i] >= 3 ? _paletteCurrent[i] - 3 : 0;
-		}
-		presentFrame();
-		if (threshold >= 0x3f)
-			return;
-		threshold = MIN<byte>(0x3f, threshold + 3);
-		if (delay(20))
-			return;
-	}
 }
 
 void ChapterIntroScene::rotatePaletteRange(uint firstIndex, uint lastIndex) {

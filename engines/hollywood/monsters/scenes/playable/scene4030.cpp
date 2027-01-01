@@ -249,7 +249,6 @@ void Scene4030::runCustomEntrySequence() {
 			kSceneAnimationScenePlaced);
 		_actionOverlayPlayer.setFrame(0);
 		drawPlayableComposite();
-		presentFrame();
 		fadePaletteFromBlack();
 		_actionOverlayPlayer.finish(previousHideActiveActor);
 		runActorReplacement(ActionOverlaySpec(kScene4030EntryOverlayChunk, kScene4030EntryOverlayDescriptorCount,
@@ -273,7 +272,6 @@ void Scene4030::runCustomEntrySequence() {
 	_viewportXOffset = kScene4030ReturnFromTowerViewportXOffset;
 	if (!runTowerTransitionClip(true)) {
 		drawPlayableComposite();
-		presentFrame();
 		fadePaletteFromBlack();
 	}
 	drawPlayableComposite();
@@ -594,9 +592,10 @@ bool Scene4030::runTowerTransitionClip(bool returningFromTower) {
 		previousResourceFrame = resourceFrame;
 
 		drawTowerTransitionFrame(transitionBackground);
-		presentFrame();
 		if (logicalFrame == 0 && returningFromTower)
 			fadePaletteFromBlack();
+		else
+			presentFrame();
 
 		const bool playFootstep = returningFromTower ?
 			containsFrame(kScene4030TowerReturnFootstepFrames, (byte)logicalFrame) :

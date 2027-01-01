@@ -27,6 +27,7 @@
 namespace Hollywood {
 
 const uint16 kScene1070FirstState = 0x042e;
+const uint16 kScene1020QuasimodoEntryState = 0x03fd;
 const uint16 kScene1070ExitState1060 = 0x0425;
 const uint16 kScene1070ExitStateNext = 0x0438;
 const uint16 kScene1070ViewportXOffset = 0x00a0;
@@ -170,6 +171,13 @@ void Scene1070::runCustomEntrySequence() {
 		runEntryPath(0x1df, 0x132, 4, 0x16a, 0x141);
 	drawPlayableComposite();
 	presentFrame();
+}
+
+void Scene1070::runExitSideEffectsAfterLoop() {
+	if (_vm->gameState().mainFlowStateId == kScene1020QuasimodoEntryState)
+		runCurtainClearToBlack();
+	else
+		PlayableScene::runExitSideEffectsAfterLoop();
 }
 
 void Scene1070::prepareCustomGameplayLoop() {
@@ -809,7 +817,7 @@ void Scene1070::runQuasimodoConversation() {
 		if (record.disableAfterUse == 1)
 			record.enabled = 0;
 		if (record.disableAfterUse == 2)
-			_vm->gameState().mainFlowStateId = 0x03fd;
+			_vm->gameState().mainFlowStateId = kScene1020QuasimodoEntryState;
 
 		const byte previousDepth = depthIndex;
 		switch (record.transitionMode) {

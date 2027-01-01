@@ -38,7 +38,7 @@ public:
 	bool play();
 
 private:
-	bool load();
+	bool load(bool &standalone);
 	uint presentRowOffset() const override;
 	void clearFinalSweepBand(uint rowOffset, uint sweepOffset, byte bandWidth);
 	void finish();

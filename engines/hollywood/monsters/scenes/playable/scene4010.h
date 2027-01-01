@@ -65,7 +65,7 @@ private:
 	void runFirstEntrySequence();
 	void runEntryFromRightSide();
 	void runEntryFromLeftSide();
-	void setActiveActorPose(int x, int y, byte facing);
+	void presentActiveActorPose(int x, int y, byte facing);
 	void setHeckerFrame(byte frameIndex);
 	void runHeckerFrameSequence(const byte *frames, uint frameCount);
 	void waitForHeckerIdlePose();

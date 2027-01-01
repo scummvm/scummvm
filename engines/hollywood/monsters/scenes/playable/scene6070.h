@@ -39,7 +39,6 @@ private:
 	void initializeCustomPreviewState() override;
 	void drawCustomForegroundComposite(int activeWorldX, int activeWorldY) override;
 	void runCustomEntrySequence() override;
-	bool shouldPresentPreviewBeforeEntrySequence() const override;
 	void prepareCustomGameplayLoop() override;
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	bool dispatchCustomSceneAction(uint16 handlerId) override;
@@ -69,8 +68,6 @@ private:
 	void runSueDiscovery();
 	void handleGiveItemToSue();
 	byte sueInventoryItemForRonItem(byte itemId) const;
-	bool runCurtainRevealFromBlack();
-	void runCurtainClearToBlack();
 	void rememberOriginalColorMap();
 	void replaceColorMapItemFromOriginal(byte sourceItem, byte destinationItem);
 	void rebuildSceneWalkableMask();

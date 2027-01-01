@@ -135,12 +135,13 @@ const byte kScene3070RevivalLoopFrameMap[] = {
 	19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4
 };
 
-PlayableSceneConfig scene3070Config() {
+PlayableSceneConfig scene3070Config(uint16 stateId) {
 	PlayableSceneConfig config(3070,
 		SceneResourceLayout(24, 5, 36),
 		SceneViewport(kScene3070ViewportXOffset, kScene3070ViewportMinXOffset, kScene3070ViewportMaxXOffset),
 		SceneActorPose(0x23f, 0x192, 5));
 	config.setActorResources(kScene3070ActorBankTableEntry, kScene3070ActorPaletteTableEntry);
+	config.entrySequenceOwnsFirstPresentation = stateId != kScene3070FirstState;
 	config.setTextResources(kScene3070Resource003RowsOffsetIndex, kScene3070SpeechCueDescriptorTableOffset);
 	config.setActorPathStepDeltas(kActorPathStepDeltaTableSet87);
 	config.walkablePaletteMaxRegion = 2;
@@ -148,7 +149,7 @@ PlayableSceneConfig scene3070Config() {
 }
 
 Scene3070::Scene3070(HollywoodEngine *vm) :
-		PlayableScene(vm, scene3070Config()),
+		PlayableScene(vm, scene3070Config(vm->gameState().mainFlowStateId)),
 		_interludeActive(false),
 		_interludeAlternatePose(false),
 		_lateCutsceneActive(false) {
@@ -195,6 +196,11 @@ void Scene3070::drawCustomComposite(bool drawActiveActor, byte activeFacing, byt
 		drawSecondaryActor, secondaryFacing, secondaryFrame, secondaryWorldX, secondaryWorldY, -1);
 	drawForegroundBlocks(activeWorldY, actorDrawOrderMode, !_lateCutsceneActive);
 	drawActionOverlayLayer();
+}
+
+void Scene3070::runExitSideEffectsAfterLoop() {
+	if (_vm->gameState().mainFlowStateId == kScene3060ReturnFromScene3070State)
+		PlayableScene::runExitSideEffectsAfterLoop();
 }
 
 void Scene3070::runCustomEntrySequence() {
@@ -569,6 +575,8 @@ void Scene3070::runEntryFromOtherSide() {
 	}
 
 	beginSecondarySpeechLine(0x0d, 5);
+	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
+	presentFrame();
 	state.mainFlowStateId = kScene3110ShortTransitionState;
 }
 
@@ -599,6 +607,29 @@ void Scene3070::runLateCutsceneBranch() {
 	runCurtainClearToBlack();
 }
 
+bool Scene3070::fadeInterludePalette(bool toWhite) {
+	// The flashback brightens dark colours first, then restores the new scene
+	// from white. Both ramps run for 22 palette updates.
+	const Common::Array<byte> palette = _paletteCurrent;
+	if (!toWhite)
+		memset(_paletteCurrent.data(), 0x3f, _paletteCurrent.size());
+
+	for (int step = 0; step <= 0x3f && !animationPlaybackShouldStop(); step += 3) {
+		for (uint i = 0; i < palette.size(); ++i) {
+			if (toWhite) {
+				if (palette[i] <= step)
+					_paletteCurrent[i] = MIN<int>(0x3f, _paletteCurrent[i] + 3);
+			} else if (palette[i] <= 0x3f - step) {
+				_paletteCurrent[i] = MAX<int>(palette[i], _paletteCurrent[i] - 3);
+			}
+		}
+		presentFrameWithCurrentPalette();
+		if (pollEvents(false))
+			return true;
+	}
+	return animationPlaybackShouldStop();
+}
+
 void Scene3070::runInterludeCutscene() {
 	const Common::Array<byte> savedPalette = _paletteCurrent;
 	const uint16 savedViewportX = _viewportXOffset;
@@ -607,7 +638,8 @@ void Scene3070::runInterludeCutscene() {
 	_vm->gameplayMusic()->stop();
 	_ambientSoundBank0.stop();
 	_soundBank0.stop();
-	fadePaletteToBlack();
+	if (fadeInterludePalette(true))
+		return;
 
 	if (!loadFixedChunk(33, _baseFramebuffer, kSceneBufferByteCount) ||
 			!loadFixedChunk(34, _paletteCurrent, kPaletteSize)) {
@@ -615,7 +647,7 @@ void Scene3070::runInterludeCutscene() {
 		_paletteCurrent = savedPalette;
 		_viewportXOffset = savedViewportX;
 		drawPlayableComposite();
-		fadePaletteFromBlack();
+		fadeInterludePalette(false);
 		return;
 	}
 
@@ -629,8 +661,8 @@ void Scene3070::runInterludeCutscene() {
 	_sceneLayers.setLayerFrame(kScene3070InterludeLeftLayer, 0);
 	_sceneLayers.setLayerFrame(kScene3070InterludeRightLayer, 0);
 	drawPlayableComposite();
-	presentFrame();
-	fadePaletteFromBlack();
+	if (fadeInterludePalette(false))
+		return;
 
 	beginPrimarySpeechLineWithAnimationGroup(kScene3070InterludePrimaryRowLeft, 0,
 		0x0e3, 0x084, 0x0d, 0x32, 0x3a, kScene3070InterludeLeftSpeechGroup);
@@ -660,7 +692,8 @@ void Scene3070::runInterludeCutscene() {
 			break;
 	}
 
-	fadePaletteToBlack();
+	if (fadeInterludePalette(true))
+		return;
 	_interludeActive = false;
 	_interludeAlternatePose = false;
 	_sceneLayers.setLayerVisible(kScene3070InterludeLeftLayer, false);
@@ -671,8 +704,7 @@ void Scene3070::runInterludeCutscene() {
 	_viewportMinXOffset = savedViewportMinX;
 	_viewportMaxXOffset = savedViewportMaxX;
 	drawPlayableComposite();
-	presentFrame();
-	fadePaletteFromBlack();
+	fadeInterludePalette(false);
 }
 
 void Scene3070::runDoorPatchOverlay(bool open) {
@@ -836,82 +868,6 @@ void Scene3070::addSerumIngredient(byte itemId, uint16 speechRow, bool speakBefo
 	sequence.sound(1);
 	if (!speakBefore)
 		sequence.secondarySpeech(speechRow, 0);
-}
-
-bool Scene3070::runCurtainRevealFromBlack() {
-	Graphics::ManagedSurface savedScene;
-	savedScene.copyFrom(_sceneFramebuffer);
-	byte *destination = framebufferPixels(_sceneFramebuffer);
-	const byte *source = framebufferPixels(savedScene);
-	if (!destination || !source)
-		return false;
-
-	memset(destination, 0, framebufferByteCount());
-	presentFrame();
-	for (int sweep = 0xdc; sweep >= 0 && !_vm->isSceneRestartRequested(); sweep -= 0x14) {
-		const uint bandWidth = 0x14;
-		const uint innerWidth = HollywoodEngine::kScreenWidth - 2 * sweep;
-		const uint middleInset = sweep + bandWidth;
-		const uint middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-		const uint leftX = _viewportXOffset + sweep;
-		const uint rightX = leftX + innerWidth - bandWidth;
-
-		for (uint row = 0; row < bandWidth; ++row) {
-			memcpy(destination + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX, innerWidth);
-			const uint bottomY = HollywoodEngine::kScreenHeight - bandWidth - sweep + row;
-			memcpy(destination + bottomY * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + bottomY * HollywoodEngine::kSceneBufferWidth + leftX, innerWidth);
-		}
-		for (uint row = 0; row < middleHeight; ++row) {
-			const uint y = middleInset + row;
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + y * HollywoodEngine::kSceneBufferWidth + leftX, bandWidth);
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + rightX,
-				source + y * HollywoodEngine::kSceneBufferWidth + rightX, bandWidth);
-		}
-		presentFrame();
-		if (pollEvents(false))
-			return true;
-	}
-
-	_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), 0, 0,
-		Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth, HollywoodEngine::kSceneBufferHeight));
-	presentFrame();
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
-void Scene3070::runCurtainClearToBlack() {
-	byte *pixels = framebufferPixels(_sceneFramebuffer);
-	if (!pixels)
-		return;
-
-	for (uint sweep = 0; sweep < 0xf0 && !_vm->isSceneRestartRequested(); sweep += 0x14) {
-		const uint bandWidth = 0x14;
-		const uint innerWidth = HollywoodEngine::kScreenWidth - 2 * sweep;
-		const uint middleInset = sweep + bandWidth;
-		const uint middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-		const uint leftX = _viewportXOffset + sweep;
-		const uint rightX = leftX + innerWidth - bandWidth;
-
-		for (uint row = 0; row < bandWidth; ++row) {
-			memset(pixels + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX, 0, innerWidth);
-			memset(pixels + (HollywoodEngine::kScreenHeight - bandWidth - sweep + row) *
-				HollywoodEngine::kSceneBufferWidth + leftX, 0, innerWidth);
-		}
-		for (uint row = 0; row < middleHeight; ++row) {
-			const uint y = middleInset + row;
-			memset(pixels + y * HollywoodEngine::kSceneBufferWidth + leftX, 0, bandWidth);
-			memset(pixels + y * HollywoodEngine::kSceneBufferWidth + rightX, 0, bandWidth);
-		}
-		presentFrame();
-		if (pollEvents(false))
-			break;
-	}
-
-	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
-	_displayPalette.markAllDirty();
-	presentFrame();
 }
 
 void Scene3070::drawForegroundBlocks(int activeWorldY, byte actorDrawOrderMode, bool drawNearForeground) {

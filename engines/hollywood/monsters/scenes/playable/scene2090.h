@@ -55,9 +55,6 @@ private:
 	void runAltarCeremony();
 	void setRitualPaletteCycle(bool active);
 	void rotateRitualPalette();
-	bool runCurtainRevealFromBlack();
-	void applyCurtainBand(const Graphics::Surface *source, uint sweepOffset, byte bandWidth);
-	void runCurtainClearToBlack();
 
 	TimedAnimationChannel _paletteCycleChannel;
 	bool _paletteCycleActive;

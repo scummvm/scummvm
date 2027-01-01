@@ -231,7 +231,6 @@ void Scene5020::runMineCartArrival() {
 	mineCartLayer.visible = true;
 	mineCartLayer.reset(0);
 	drawPlayableComposite();
-	presentFrame();
 	if (fadePaletteFromBlack()) {
 		mineCartLayer.visible = false;
 		_hideActiveActor = previousHideActiveActor;

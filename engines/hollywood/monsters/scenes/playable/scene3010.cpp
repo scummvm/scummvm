@@ -376,11 +376,11 @@ bool Scene3010::playForestClip(uint chunkIndex, uint tableEntryCount,
 
 	for (uint frame = 0; frame < tableEntryCount && !Engine::shouldQuit() &&
 			!_vm->isSceneRestartRequested(); ++frame) {
-		const uint32 start = g_system->getMillis();
 		drawForestFrame(clipData, tableEntryCount, frame, transitionBackground, true);
 		if (skipWaits || frame + 1 == tableEntryCount)
 			continue;
 
+		const uint32 start = g_system->getMillis();
 		// The long walk leaves one tick pending on the original one-second timer.
 		// The second clip only waits for the next tick.
 		const uint32 duration = chunkIndex == kScene3010DepartureSecondChunk && frame == 0 ?

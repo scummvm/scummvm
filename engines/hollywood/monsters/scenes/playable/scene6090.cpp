@@ -356,49 +356,6 @@ bool Scene6090::playLayerTransition(uint layerId, byte firstFrame, byte lastFram
 		AnimationTransition(firstFrame, lastFrame, lastFrame, frameMillis).unskippable());
 }
 
-bool Scene6090::runCurtainRevealFromBlack() {
-	Graphics::ManagedSurface savedScene;
-	savedScene.copyFrom(_sceneFramebuffer);
-	byte *destination = framebufferPixels(_sceneFramebuffer);
-	const byte *source = framebufferPixels(savedScene);
-	if (!destination || !source)
-		return false;
-
-	memset(destination, 0, framebufferByteCount());
-	presentFrame();
-	for (int sweep = 0xdc; sweep >= 0 && !_vm->isSceneRestartRequested(); sweep -= 0x14) {
-		const uint bandWidth = 0x14;
-		const uint innerWidth = HollywoodEngine::kScreenWidth - 2 * sweep;
-		const uint middleInset = sweep + bandWidth;
-		const uint middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-		const uint leftX = _viewportXOffset + sweep;
-		const uint rightX = leftX + innerWidth - bandWidth;
-
-		for (uint row = 0; row < bandWidth; ++row) {
-			memcpy(destination + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + (sweep + row) * HollywoodEngine::kSceneBufferWidth + leftX, innerWidth);
-			const uint bottomY = HollywoodEngine::kScreenHeight - bandWidth - sweep + row;
-			memcpy(destination + bottomY * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + bottomY * HollywoodEngine::kSceneBufferWidth + leftX, innerWidth);
-		}
-		for (uint row = 0; row < middleHeight; ++row) {
-			const uint y = middleInset + row;
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + leftX,
-				source + y * HollywoodEngine::kSceneBufferWidth + leftX, bandWidth);
-			memcpy(destination + y * HollywoodEngine::kSceneBufferWidth + rightX,
-				source + y * HollywoodEngine::kSceneBufferWidth + rightX, bandWidth);
-		}
-		presentFrame();
-		if (pollEvents(false))
-			return true;
-	}
-
-	_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), 0, 0,
-		Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth, HollywoodEngine::kSceneBufferHeight));
-	presentFrame();
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
 void Scene6090::runOpeningConversation() {
 	playLayerTransition(kScene6090KarloffLayer, 0x11, 0x1b, kScene6090FastFrameMillis);
 	_mechanismState = 2;

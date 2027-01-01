@@ -55,9 +55,6 @@ const byte kScene2090RequiredItem2C = 0x2c;
 const byte kScene2090RequiredItem2E = 0x2e;
 const byte kScene2090PaletteCycleFirstColor = 0xa0;
 const byte kScene2090PaletteCycleLastColor = 0xaf;
-const int kScene2090CurtainStartOffset = 0xdc;
-const byte kScene2090CurtainBandWidth = 0x14;
-const uint kScene2090CurtainEndOffset = 0xf0;
 
 const byte kScene2090ForegroundFrameMap[] = {
 	0, 0, 1, 2, 3, 4, 5, 6, 7, 8,
@@ -296,7 +293,7 @@ void Scene2090::runEntryFromScene2020() {
 	resetForegroundLayer(true, kScene2090SpecialEntryStartForegroundFrame);
 	_soundBank0.playSample(0x0f, 100);
 	drawPlayableComposite();
-	if (runCurtainRevealFromBlack())
+	if (runCurtainRevealFromBlack(true))
 		return;
 
 	setRitualPaletteCycle(true);
@@ -428,87 +425,6 @@ void Scene2090::rotateRitualPalette() {
 	memcpy(_paletteCurrent.data() + kScene2090PaletteCycleFirstColor * 3,
 		savedColor, sizeof(savedColor));
 	invalidatePresentationPalette();
-}
-
-bool Scene2090::runCurtainRevealFromBlack() {
-	Graphics::ManagedSurface savedScene;
-	savedScene.copyFrom(_sceneFramebuffer);
-	byte *destination = framebufferPixels(_sceneFramebuffer);
-	if (!destination || savedScene.empty())
-		return false;
-
-	memset(destination, 0, framebufferByteCount());
-	presentFrame();
-	const uint resourcePaletteBytes = MIN<uint>(_sceneChunkTable.sizes[1],
-		MIN<uint>(_paletteCurrent.size(), _paletteResource.size()));
-	memcpy(_paletteCurrent.data(), _paletteResource.data(), resourcePaletteBytes);
-	invalidatePresentationPalette();
-	for (int sweep = kScene2090CurtainStartOffset;
-			sweep >= 0 && !_vm->isSceneRestartRequested();
-			sweep -= kScene2090CurtainBandWidth) {
-		applyCurtainBand(&savedScene.rawSurface(), (uint)sweep, kScene2090CurtainBandWidth);
-		presentFrame();
-		if (pollEvents(false))
-			return true;
-	}
-
-	_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), 0, 0,
-		Common::Rect(0, 0, HollywoodEngine::kSceneBufferWidth,
-			HollywoodEngine::kSceneBufferHeight));
-	presentFrame();
-	return Engine::shouldQuit() || _vm->isSceneRestartRequested();
-}
-
-void Scene2090::applyCurtainBand(const Graphics::Surface *source, uint sweepOffset, byte bandWidth) {
-	const int innerWidth = HollywoodEngine::kScreenWidth - 2 * (int)sweepOffset;
-	if (innerWidth <= 0)
-		return;
-
-	const int middleInset = sweepOffset + bandWidth;
-	const int middleHeight = HollywoodEngine::kScreenHeight - 2 * middleInset;
-	const int leftX = _viewportXOffset + sweepOffset;
-	const int rightX = leftX + innerWidth - bandWidth;
-	Graphics::Surface &destination = *_sceneFramebuffer.surfacePtr();
-
-	for (uint row = 0; row < bandWidth; ++row) {
-		const int topY = sweepOffset + row;
-		const int bottomY = HollywoodEngine::kScreenHeight - bandWidth - sweepOffset + row;
-		if (source) {
-			copySurfaceRun(*source, destination, topY, leftX, innerWidth);
-			copySurfaceRun(*source, destination, bottomY, leftX, innerWidth);
-		} else {
-			clearSurfaceRun(destination, topY, leftX, innerWidth);
-			clearSurfaceRun(destination, bottomY, leftX, innerWidth);
-		}
-	}
-
-	for (int row = 0; row < middleHeight; ++row) {
-		const int y = middleInset + row;
-		if (source) {
-			copySurfaceRun(*source, destination, y, leftX, bandWidth);
-			copySurfaceRun(*source, destination, y, rightX, bandWidth);
-		} else {
-			clearSurfaceRun(destination, y, leftX, bandWidth);
-			clearSurfaceRun(destination, y, rightX, bandWidth);
-		}
-	}
-}
-
-void Scene2090::runCurtainClearToBlack() {
-	if (!framebufferPixels(_sceneFramebuffer))
-		return;
-
-	for (uint sweep = 0;
-			sweep < kScene2090CurtainEndOffset && !_vm->isSceneRestartRequested();
-			sweep += kScene2090CurtainBandWidth) {
-		applyCurtainBand(nullptr, sweep, kScene2090CurtainBandWidth);
-		presentFrame();
-		if (pollEvents(false))
-			return;
-	}
-	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
-	invalidatePresentationPalette();
-	presentFrame();
 }
 
 } // End of namespace Hollywood

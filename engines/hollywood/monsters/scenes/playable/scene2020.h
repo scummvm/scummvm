@@ -42,6 +42,7 @@ private:
 
 	void initializeCustomPreviewState() override;
 	void runCustomEntrySequence() override;
+	void runExitSideEffectsAfterLoop() override;
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	bool dispatchCustomSceneAction(uint16 handlerId) override;
 	bool applyCustomSceneStateToHotspotsAndPatches(byte selector) override;
@@ -60,8 +61,6 @@ private:
 	void rotatePoolPalette();
 	void runEntryFromExterior();
 	void runPrincessExitCutscene();
-	bool runCurtainRevealFromBlack();
-	void runCurtainClearToBlack();
 	bool waitPrincessDepartureFrame(uint32 millis, byte clipFrame);
 	void redrawPrincessDepartureFrame(byte clipFrame, bool poolChanged, bool tigerChanged);
 	void runPrincessSpeechTransition(bool opening);

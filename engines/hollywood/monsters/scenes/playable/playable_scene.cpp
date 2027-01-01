@@ -73,6 +73,7 @@ const uint16 kViewportScrollLeftThreshold = 0x13c;
 const uint16 kViewportScrollStep = 2;
 const uint32 kSueTapeFrameMillis = 100;
 const uint32 kPaletteFadeStepMillis = 10;
+const int kCurtainBandWidth = 0x14;
 const uint32 kBlockingSceneMaxFrameDeltaMillis = 250;
 
 // Five base shades followed by the two alternate shade sets used by actor sprites.
@@ -113,6 +114,7 @@ PlayableScene::PlayableScene(HollywoodEngine *vm, const PlayableSceneConfig &con
 		_vm(vm),
 		_config(config),
 		_sceneStateId(vm->gameState().mainFlowStateId),
+		_entryFadePending(false),
 		_resources(),
 		_sceneChunkTable(_resources._chunkTable),
 		_resourceChunkOffsets(_resources._chunkOffsets),
@@ -460,8 +462,6 @@ bool PlayableScene::play() {
 	_vm->gameState().visitMineDestination(_config.sceneId);
 	if (!resumeGameplayPose) {
 		drawPreviewComposite();
-		if (shouldPresentPreviewBeforeEntrySequence())
-			presentFrame();
 		runEntryCutscene();
 		if (Engine::shouldQuit() || _vm->isSceneRestartRequested())
 			return true;
@@ -470,7 +470,8 @@ bool PlayableScene::play() {
 	}
 
 	_skipRequested = false;
-	const bool result = runBasicGameplayLoop();
+	// Some entry sequences close the curtain and transfer directly to another room.
+	const bool result = shouldExitGameplayLoop() || runBasicGameplayLoop();
 	stopRealtimeSpeech();
 	if (!_vm->isSceneRestartRequested()) {
 		if (_vm->gameState().activeActorPoseStateId != _vm->gameState().mainFlowStateId)
@@ -669,10 +670,8 @@ bool PlayableScene::shouldLoadArenaChunk(uint index) const {
 }
 
 void PlayableScene::runExitSideEffectsAfterLoop() {
-}
-
-bool PlayableScene::shouldPresentPreviewBeforeEntrySequence() const {
-	return !_config.entrySequenceOwnsFirstPresentation;
+	if (didLeaveSceneAfterLoop())
+		fadePaletteToBlack();
 }
 
 bool PlayableScene::shouldUseActorDepthTest(int actorWorldX, int actorWorldY) const {
@@ -1736,10 +1735,11 @@ bool PlayableScene::playTransitionFrames(TransitionFrameRenderer &renderer, byte
 
 	uint frameIndex = firstFrame;
 	uint32 frameAccumulator = 0;
-	uint32 lastMillis = g_system->getMillis();
 	renderer.drawFrame((byte)frameIndex);
 	presentFrame();
 
+	// The first frame can include a blocking fade.
+	uint32 lastMillis = g_system->getMillis();
 	while (frameIndex < lastFrame && !animationPlaybackShouldStop()) {
 		if (pollEvents(allowSkip)) {
 			if (Engine::shouldQuit() || _vm->isSceneRestartRequested())
@@ -1886,6 +1886,7 @@ bool PlayableScene::playFullscreenDeltaAnimation(const Common::Array<byte> &base
 }
 
 bool PlayableScene::fadePaletteFromBlack() {
+	_entryFadePending = false;
 	if (!_actionCaptionText.empty())
 		applySceneCaptionPalette(_paletteCurrent, _captionPalette + 3);
 	const Common::Array<byte> targetPalette = _paletteCurrent;
@@ -1897,7 +1898,7 @@ bool PlayableScene::fadePaletteFromBlack() {
 			if (targetPalette[i] >= threshold)
 				_paletteCurrent[i] = MIN<byte>(targetPalette[i], _paletteCurrent[i] + 3);
 		}
-		presentFrame(nullptr, nullptr, nullptr, false);
+		presentFrameWithCurrentPalette();
 		if (threshold == 0)
 			return false;
 
@@ -1918,7 +1919,7 @@ bool PlayableScene::fadePaletteToBlack() {
 			if (sourcePalette[i] >= threshold)
 				_paletteCurrent[i] = _paletteCurrent[i] >= 3 ? _paletteCurrent[i] - 3 : 0;
 		}
-		presentFrame(nullptr, nullptr, nullptr, false);
+		presentFrameWithCurrentPalette();
 		if (threshold >= 0x3f)
 			return false;
 
@@ -1929,6 +1930,52 @@ bool PlayableScene::fadePaletteToBlack() {
 	}
 
 	return true;
+}
+
+bool PlayableScene::runCurtainRevealFromBlack(bool restoreResourcePalette) {
+	_entryFadePending = false;
+	Graphics::ManagedSurface savedScene;
+	savedScene.copyFrom(_sceneFramebuffer);
+	const int x = viewportXOffset();
+	const Common::Rect viewport(x, 0, x + HollywoodEngine::kScreenWidth, HollywoodEngine::kScreenHeight);
+	_sceneFramebuffer.fillRect(viewport, 0);
+	presentFrame();
+
+	if (restoreResourcePalette) {
+		const uint count = MIN<uint>(_sceneChunkTable.sizes[1], MIN(_paletteResource.size(), _paletteCurrent.size()));
+		memcpy(_paletteCurrent.data(), _paletteResource.data(), count);
+		invalidatePresentationPalette();
+	}
+
+	for (int inset = viewport.height() / 2 - kCurtainBandWidth;
+			inset >= 0 && !animationPlaybackShouldStop(); inset -= kCurtainBandWidth) {
+		Common::Rect visible = viewport;
+		visible.grow(-inset);
+		_sceneFramebuffer.copyRectToSurface(savedScene.rawSurface(), visible.left, visible.top, visible);
+		presentFrame();
+		if (pollEvents(false))
+			return true;
+	}
+	return animationPlaybackShouldStop();
+}
+
+void PlayableScene::runCurtainClearToBlack() {
+	const int x = viewportXOffset();
+	Common::Rect visible(x, 0, x + HollywoodEngine::kScreenWidth, HollywoodEngine::kScreenHeight);
+	while (!visible.isEmpty() && !animationPlaybackShouldStop()) {
+		const Common::Rect outer = visible;
+		visible.grow(-kCurtainBandWidth);
+		_sceneFramebuffer.fillRect(Common::Rect(outer.left, outer.top, outer.right, visible.top), 0);
+		_sceneFramebuffer.fillRect(Common::Rect(outer.left, visible.bottom, outer.right, outer.bottom), 0);
+		_sceneFramebuffer.fillRect(Common::Rect(outer.left, visible.top, visible.left, visible.bottom), 0);
+		_sceneFramebuffer.fillRect(Common::Rect(visible.right, visible.top, outer.right, visible.bottom), 0);
+		presentFrame();
+		if (pollEvents(false))
+			return;
+	}
+	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
+	invalidatePresentationPalette();
+	presentFrameWithCurrentPalette();
 }
 
 void PlayableScene::drawActiveActorFrame(byte facing, byte cel, int worldX, int worldY, int minimumYExclusive) {
@@ -2003,7 +2050,11 @@ int PlayableScene::drawActorPaletteRemapRun(const Common::Array<byte> &runStream
 }
 
 void PlayableScene::runEntryCutscene() {
+	// The initial actor pose, camera and any clip overlays are set by the entry
+	// sequence. Wait for its first frame before raising the palette.
+	_entryFadePending = !_config.entrySequenceOwnsFirstPresentation;
 	runCustomEntrySequence();
+	_entryFadePending = false;
 }
 
 void PlayableScene::runEntryPath(int startX, int startY, byte startFacing, int targetX, int targetY) {
@@ -3530,12 +3581,22 @@ void PlayableScene::drawInventoryPanel(Graphics::Surface &surface, const Gamepla
 }
 
 void PlayableScene::presentFrame(const SceneHoverCaption *hoverCaption, const GameplayPanelState *panelState,
-		const DialogueMenuState *dialogueMenuState, bool applyCaptionPalette) {
+		const DialogueMenuState *dialogueMenuState) {
+	if (_entryFadePending) {
+		fadePaletteFromBlack();
+		return;
+	}
+
 	const bool actionInProgress = !_actionCaptionText.empty();
-	if (applyCaptionPalette && (hoverCaption || actionInProgress))
+	if (hoverCaption || actionInProgress)
 		applySceneCaptionPalette(_paletteCurrent, _captionPalette + (actionInProgress ? 3 : 0));
 	if ((panelState && panelState->visible()) || (dialogueMenuState && dialogueMenuState->visible()))
 		applyGameplayPanelPalette();
+	presentFrameWithCurrentPalette(hoverCaption, panelState, dialogueMenuState);
+}
+
+void PlayableScene::presentFrameWithCurrentPalette(const SceneHoverCaption *hoverCaption,
+		const GameplayPanelState *panelState, const DialogueMenuState *dialogueMenuState) {
 	const uint16 xOffset = viewportXOffset();
 	_speech.setViewportPosition(xOffset);
 	_realtimeSpeechPlayer.setViewportPosition(xOffset);
@@ -3551,7 +3612,7 @@ void PlayableScene::presentFrame(const SceneHoverCaption *hoverCaption, const Ga
 	else if (panelState && panelState->visible())
 		drawGameplayPanel(*screenSurface, *panelState);
 	else if (_vm->font() && _vm->font()->isLoaded()) {
-		if (actionInProgress)
+		if (!_actionCaptionText.empty())
 			drawSceneCaption(*screenSurface, *_vm->font(), _actionCaptionText);
 		else if (hoverCaption)
 			drawSceneCaption(*screenSurface, *_vm->font(), hoverCaption->text());

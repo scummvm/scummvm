@@ -123,7 +123,6 @@ PlayableSceneConfig scene8010Config() {
 	config.setTextResources(kScene8010Resource003RowsOffsetIndex, kScene8010SpeechCueDescriptorTableOffset);
 	config.setActorPathStepDeltas(kActorPathStepDeltaTableSet00);
 	config.loadActorDepthTables = false;
-	config.entrySequenceOwnsFirstPresentation = true;
 	return config;
 }
 
