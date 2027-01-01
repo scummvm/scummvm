@@ -67,17 +67,21 @@ public:
 		_directoryGlobs = directoryGlobs;
 	}
 
-#ifdef USE_TRANSLATION
 	ADDetectedGames detectGame(const Common::FSNode &parent, const FileMap &allFiles, Common::Language language,
 			Common::Platform platform, const Common::String &extra, uint32 skipADFlags, bool skipIncomplete) override {
+#ifdef USE_TRANSLATION
 		// The German catalog uses the Spanish game files and speech.
 		if (language == Common::DE_DEU && allFiles.contains("MONSTERS.EXE")) {
 			language = Common::ES_ESP;
 			skipADFlags |= ADGF_DEMO;
 		}
+#endif
+		// GOG replaces Runaway 3's language files in place. Older targets
+		// also recorded Spanish for every installation.
+		if (allFiles.contains("RESOURCE.F03") && allFiles.contains("RESOURCE.005"))
+			language = Common::UNK_LANG;
 		return AdvancedMetaEngineDetection::detectGame(parent, allFiles, language, platform, extra, skipADFlags, skipIncomplete);
 	}
-#endif
 
 	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
 		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);

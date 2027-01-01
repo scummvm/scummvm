@@ -294,8 +294,11 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 }
 
 Common::U32String RunawayEngine::hotspotName(byte id) const {
-	if (id == kSheriffButton)
-		return _strings.caption(1, roomNumber(kSheriff), 30);
+	if (id == kSheriffButton) {
+		// The US release has only the inventory label for the sheriff's office.
+		const Common::U32String name = _strings.caption(1, roomNumber(kSheriff), 30);
+		return name.empty() ? _strings.caption(4, 0, 30) : name;
+	}
 	if (id == kTurnAround)
 		return _strings.caption(2, roomNumber(_state.room), 0);
 	if (id >= kHelpButton && id <= kMenuButton) {

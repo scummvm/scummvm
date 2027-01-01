@@ -34,6 +34,21 @@
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
 
+	// The three archives in the original Spanish entry are shared by both
+	// releases. The localized caption bank gives the US release a closer match.
+	{
+		"runaway3",
+		"GOG",
+		AD_ENTRY4s("RESOURCE.000", "5d117efce903941b5339d51f1340dd71", 137352160,
+			"RESOURCE.005", "f9bcc6ae74c0b680545a71828255c11c", 479692,
+			"RESOURCE.D02", "dee514b346f47cc9dbf7052189c14287", 55708821,
+			"RESOURCE.F03", "723a880ce4a422fb4dc73f4903f1a1b7", 28475687),
+		Common::EN_USA,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+
 	{
 		"runaway3",
 		"GOG",

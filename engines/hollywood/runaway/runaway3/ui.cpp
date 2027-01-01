@@ -54,7 +54,7 @@ bool RunawayEngine::loadInterface() {
 	Common::Array<byte> pixels, metrics;
 	if (!readRunawayIndexedChunk(file, 24, 319, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 319, 126, metrics) ||
-			!_font.loadWindows(Common::move(pixels), metrics))
+			!_font.loadWindows(Common::move(pixels), metrics, _strings.windowsCodePage()))
 		return false;
 
 	for (uint i = 0; i < ARRAYSIZE(_toolbar); ++i) {
@@ -129,7 +129,15 @@ bool FateStrings::loadCaptions(uint group) {
 			caption.object = READ_LE_UINT32(record + 8);
 			caption.verb = READ_LE_UINT32(record + 12);
 			caption.type = READ_LE_UINT32(record + 216);
-			caption.text = decodeRunawayText(record + 16, 200, i);
+			caption.text = decodeRunawayText(record + 16, 200, i, windowsCodePage());
+			// Some Spanish and English actions run a word into the target placeholder.
+			const uint32 target = caption.text.find('@');
+			if (target != Common::U32String::npos) {
+				if (target + 1 < caption.text.size() && Common::isAlpha(caption.text[target + 1]))
+					caption.text.insertChar(' ', target + 1);
+				if (target && Common::isAlpha(caption.text[target - 1]))
+					caption.text.insertChar(' ', target);
+			}
 			_captions.push_back(caption);
 		}
 	}

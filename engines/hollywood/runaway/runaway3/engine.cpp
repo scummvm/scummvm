@@ -29,9 +29,10 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayEngineBase(system, "runaway3", 0),
+RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayEngineBase(system, "runaway3", 0),
 		_demo(demo), _restoredContent(ConfMan.getBool("restored_content")),
-		_random("runaway3"), _audio(_mixer, _random), _menu(_strings, _audio) {
+		_strings(language), _random("runaway3"), _audio(_mixer, _random, _strings.windowsCodePage()),
+		_menu(_strings, _audio, demo) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {

@@ -499,13 +499,8 @@ ItemCaption Scene6050::itemCaption(const RunawayEngine &vm, byte spot, byte item
 		return vm._strings.caption(3, room, spot, 20);
 	if (item == kTray)
 		return Common::U32String();
-	if (item == kPlan) {
-		// The Spanish template omits the space before the target.
-		Common::U32String plan = vm._strings.caption(3, room, 20, kPlan);
-		if (plan.size() >= 2 && plan.lastChar() == '@' && Common::isAlpha(plan[plan.size() - 2]))
-			plan.insertChar(' ', plan.size() - 1);
-		return plan;
-	}
+	if (item == kPlan)
+		return vm._strings.caption(3, room, 20, kPlan);
 	if (spot == 1 || spot == 5 || spot == 10 || spot == 15) {
 		if (money)
 			return vm._strings.caption(3, room, 22, 20);

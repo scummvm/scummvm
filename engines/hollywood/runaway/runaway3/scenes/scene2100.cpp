@@ -659,8 +659,12 @@ void Scene2100::updateCommands(RunawayEngine &vm) const {
 ActionCaption Scene2100::actionCaption(const RunawayEngine &vm, byte spot, Verb verb) const {
 	uint action = verb;
 	uint id = spot;
-	if (verb == kUse)
+	if (verb == kUse) {
 		id = bedroomCommand(vm, spot);
+		// The US release leaves the marker command blank and supplies it at 27.
+		if (id == 35 && vm._strings.caption(2, roomNumber(kBedroom), id, verb).empty())
+			id = 27;
+	}
 	if (spot == 26 && verb == kLook)
 		action = kUse;
 	return ActionCaption(id, action);

@@ -34,7 +34,7 @@ bool loadInterfaceBitmap(Common::File &file, uint chunk, int width, int height, 
 
 class FateStrings : public RunawayStrings {
 public:
-	FateStrings() : RunawayStrings(Common::ES_ESP) {}
+	explicit FateStrings(Common::Language language) : RunawayStrings(language) {}
 	bool loadCaptions(uint group);
 	Common::U32String caption(uint type, uint room, uint object, uint verb = 0) const;
 	Common::U32String label(uint id) const { return caption(7, 0, id); }
@@ -49,8 +49,8 @@ private:
 
 class FateMenu : public RunawayMenu {
 public:
-	FateMenu(const FateStrings &strings, RunawaySoundBank &audio) :
-		RunawayMenu(strings), _labels(strings), _gameAudio(audio) {}
+	FateMenu(const FateStrings &strings, RunawaySoundBank &audio, bool demo) :
+		RunawayMenu(strings), _labels(strings), _gameAudio(audio), _demo(demo) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &font);
 	bool isOpen() const { return _cursorPushed; }
 	void stopPreview() { _preview.stop(); }
@@ -74,6 +74,7 @@ private:
 
 	const FateStrings &_labels;
 	RunawaySoundBank &_gameAudio;
+	const bool _demo;
 	SoundChannel _preview;
 	RoomGraphic _sprites[16];
 	Graphics::ManagedSurface _logo, _roll;

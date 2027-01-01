@@ -285,7 +285,10 @@ void RunawayEngine::speak(uint32 id, bool npc) {
 void RunawayEngine::finishSpeech(uint32 id) {
 	if (!_speaking)
 		return;
-	const uint32 duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint32>(1100, _subtitle.size() * 50);
+	// Some localized lines, including a US hint greeting, have neither speech nor text.
+	uint32 duration = _audio.lineDuration();
+	if (!duration && !_subtitle.empty())
+		duration = MAX<uint32>(1100, _subtitle.size() * 50);
 	const bool kilgore = _state.room == kCrypt && id == lineId(91, 35);
 	uint cue = 0;
 	while (running() && _system->getMillis() - _speechStart < duration) {

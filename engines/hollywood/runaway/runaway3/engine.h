@@ -39,7 +39,7 @@ namespace Runaway3 {
 
 class RunawayEngine : public RunawayEngineBase, private HotspotSource {
 public:
-	RunawayEngine(OSystem *system, bool demo);
+	RunawayEngine(OSystem *system, Common::Language language, bool demo);
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
@@ -344,6 +344,7 @@ private:
 	const bool _demo;
 	const bool _restoredContent;
 	uint _bank = 0, _spriteBank = 0;
+	FateStrings _strings;
 	Common::RandomSource _random;
 	RunawaySoundBank _audio;
 	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
@@ -351,7 +352,6 @@ private:
 	Graphics::ManagedSurface _screen, _background, _actor, _closeup, _bag, _cursors, _itemCursors;
 	RunawayFont _font;
 	RunawayDialogueChoices _choices;
-	FateStrings _strings;
 	FateMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes, _descriptors;
 	ChunkArchive _archive, _sprites;
