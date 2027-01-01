@@ -183,7 +183,7 @@ Below are some of the common render modes, to illustrate how the render mode set
 
 .. figure:: ../images/graphics/render_mode/default.png
 
-    Maniac Mansion with <default> render mode
+    Maniac Mansion with Default render mode
 
 .. figure:: ../images/graphics/render_mode/herc_green.png
 
@@ -240,7 +240,7 @@ There are three options for rendering 3D games: OpenGL, OpenGL with shaders, or 
 - OpenGL with shaders also uses the GPU, but also uses shaders, if available, to render the game. Shaders are small programs running on the GPU which transform certain graphics inputs to outputs. They control things such as how the pixels are drawn on the 3D shapes.
 - The software option uses the computer's CPU, instead of a graphics card, to render the game.
 
-Not all render options are available for all games. If in doubt, leave the setting at **<default>**.
+Not all render options are available for all games. If in doubt, leave the setting at **Default**.
 
 Anti-aliasing
 ***************
