@@ -192,32 +192,21 @@ void SortPath(int32 oc) {
         Torna l'angolo in rad dati seno e coseno
 --------------------------------------------------*/
 t3dF32 SinCosAngle(t3dF32 sinus, t3dF32 cosinus) {
-	t3dF32 t;
-	t = (t3dF32)sqrt((t3dF64)(sinus * sinus) + (t3dF64)(cosinus * cosinus));
+	t3dF32 t = (t3dF32)sqrt((t3dF64)(sinus * sinus) + (t3dF64)(cosinus * cosinus));
+	// The original only checked for zero AFTER dividing,
+	// which worked for MSVC6, but will cause NaN-issues
+	// outside MSVC6. We'll check first, otherwise we end
+	// up with problems, as NaN != NaN.
+	if (t == 0) {
+		return 0;
+	}
 	cosinus /= t;
 	sinus /= t;
 
-	if ((sinus == cosinus) && (cosinus == 0)) {
-		return 0;
-#if 0
-	// FIXME: Is this duplicate code correct as the 2e4 is identical...
-	} else if (sinus * cosinus >= 0) {
-		// 1e3 quad
-		if (sinus >= 0)
-			// 1 quad
-			return (t3dF32)acos(cosinus);
-		else
-			// 3 quad
-			return (t3dF32)T3D_PI * 2.0f - (t3dF32)acos(cosinus);
-#endif
+	if (sinus >= 0) {
+		return (t3dF32)acos(cosinus);
 	} else {
-		// 2e4 quad
-		if (sinus >= 0)
-			// 2 quad
-			return (t3dF32)acos(cosinus);
-		else
-			// 3 quad
-			return (t3dF32)T3D_PI * 2.0f - (t3dF32)acos(cosinus);
+		return (t3dF32)T3D_PI * 2.0f - (t3dF32)acos(cosinus);
 	}
 }
 
