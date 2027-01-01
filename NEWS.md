@@ -36,14 +36,14 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Disney's Animated Storybook: Hercules.
    - Added support for Disney's Animated Storybook: Pocahontas.
    - Added support for Magic Fairy Tales: Barbie as Rapunzel.
-   - Added support for Akalabeth: World of Doom
-   - Added support for Ultima I: The First Age of Darkness
-   - Added support for Ultima II: Revenge of the Enchantress
-   - Added support for Ultima III: Exodus
-   - Added support for Ultima V: Warriors of Destiny
+   - Added support for Akalabeth: World of Doom.
+   - Added support for Ultima I: The First Age of Darkness.
+   - Added support for Ultima II: Revenge of the Enchantress.
+   - Added support for Ultima III: Exodus.
+   - Added support for Ultima V: Warriors of Destiny.
    - Added support for Might and Magic II: Gates to Another World.
    - Added support for J.B. Harold: Blue Chicago Blues.
- 
+
  General:
    - Improved GUI accessibility.
 
@@ -73,7 +73,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Add upper bound check for save slots.
 
  MM:
-   - Integrated Dragoo84's M&M1 Bugfix and Enhanced Mode improvements pack
+   - Integrated Dragoo84's M&M1 Bugfix and Enhanced Mode improvements pack.
    - Party XP gain and training now work correctly.
    - A blue arrow is shown beside XP value to indicate when a level-up is possible.
    - Certain party members are now eligible for multiple attacks per turn, as originally intended.
