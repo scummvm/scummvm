@@ -103,6 +103,9 @@ private:
 	friend class Scene507;
 	friend class Scene508;
 	friend class Scene511;
+	friend class Scene512;
+	friend class Scene514;
+	friend class Scene515;
 	friend class Scene516;
 	friend class Scene517;
 
