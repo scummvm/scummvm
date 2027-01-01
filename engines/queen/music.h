@@ -24,6 +24,7 @@
 
 #include "common/util.h"
 #include "common/mutex.h"
+#include "common/queue.h"
 #include "common/random.h"
 #include "audio/mididrv.h"
 
@@ -59,7 +60,13 @@ public:
 protected:
 
 	enum {
-		MUSIC_QUEUE_SIZE	=	14
+		MUSIC_QUEUE_SIZE	=	14,
+		MT32_SYSEX_MAX_DATA	=	256
+	};
+
+	struct MT32SysEx {
+		byte data[8 + MT32_SYSEX_MAX_DATA];
+		uint16 length;
 	};
 
 	void queueUpdatePos();
@@ -67,6 +74,8 @@ protected:
 	void onTimer();
 	uint32 songOffset(uint16 songNum) const;
 	uint32 songLength(uint16 songNum) const;
+	void uploadMT32Bank(const byte *bank);
+	void queueMT32SysEx(uint32 address, const byte *data, uint32 length);
 
 	static void timerCallback(void *refCon) { ((MidiMusic *)refCon)->onTimer(); }
 
@@ -78,6 +87,8 @@ protected:
 	bool _nativeMT32;
 	Common::Mutex _mutex;
 	Common::RandomSource _rnd;
+	Common::Queue<MT32SysEx> _sysExQueue;
+	uint32 _sysExDelay; // microseconds
 
 	bool _isPlaying;
 	bool _isLooping;
