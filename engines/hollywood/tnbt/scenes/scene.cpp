@@ -79,7 +79,7 @@ const Room *NextBigThingEngine::findRoom(uint id) {
 		&kScene302, &kScene303, &kScene304, &kScene305, &kScene309, &kScene310, &kScene401, &kScene402,
 		&kScene404, &kScene405, &kScene406, &kScene421, &kScene501, &kScene502, &kScene503, &kScene504,
 		&kScene505, &kScene506, &kScene507, &kScene508, &kScene511, &kScene512, &kScene514, &kScene515,
-		&kScene516, &kScene517, &kScene601, &kScene602, &kScene603
+		&kScene516, &kScene517, &kScene601, &kScene602, &kScene603, &kScene604, &kScene605
 	};
 	for (const Room *room : rooms) {
 		if ((uint)room->id == id)
