@@ -119,6 +119,27 @@ You don't need to enable **True Roland MT-32** in the MT-32 tab, ScummVM does th
 
 The processor requirements for the MT-32 emulator are quite high; a fast CPU is strongly recommended.
 
+What is SC-55?
+---------------------
+
+The Roland SC-55 is Roland's first synthesizer to support General MIDI.
+
+SC-55 device emulation
+********************************
+
+If the ScummVM you're using has libemusc support, it can emulate the SC-55. As with the MT-32, its original ROMs must be provided. These files are:
+
+- sc55_rom1.bin (32KB)
+- sc55_rom2.bin (256KB)
+- sc55_waverom1.bin (1MB)
+- sc55_waverom2.bin (1MB)
+- sc55_waverom3.bin (1MB)
+
+Place these ROMs in the game directory, in your extrapath, or in the directory where your ScummVM executable resides.
+
+.. note::
+
+    The SC-55 ROMs are copyrighted, and are not provided by ScummVM. These must be taken from your own SC-55 module.
 
 Built-in MIDI support
 --------------------------

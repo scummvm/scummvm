@@ -151,6 +151,9 @@ public:
 		#ifdef USE_MT32EMU
 		LINK_PLUGIN(MT32)
 		#endif
+		#ifdef USE_EMUSC
+		LINK_PLUGIN(SC55)
+		#endif
 		#if defined(USE_SONIVOX)
 		LINK_PLUGIN(EAS)
 		#endif

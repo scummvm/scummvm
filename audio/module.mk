@@ -134,6 +134,13 @@ MODULE_OBJS += \
 	softsynth/mt32.o
 endif
 
+ifdef USE_EMUSC
+MODULE_OBJS += \
+	softsynth/sc55.o
+
+$(MODULE)/softsynth/sc55.o: CXXFLAGS += -fexceptions
+endif
+
 ifdef USE_SID_AUDIO
 MODULE_OBJS += \
 	softsynth/sid.o \
