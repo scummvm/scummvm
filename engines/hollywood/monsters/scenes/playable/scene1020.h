@@ -46,7 +46,7 @@ private:
 	bool customizeRouteFinal(byte currentRegion, byte targetRegion, const ActorPathBuildState &state,
 		int targetX, int targetY, int &requestedFacing, bool &restoredStepDeltas) override;
 
-	void applyResourceBlockBackground();
+	void drawHookAndGrate(Graphics::ManagedSurface &destination);
 	void applySceneColorMapRules(byte selector);
 	void copyStageSmallRow(byte sourceRow, byte destinationRow);
 	void runOverlaySequence(uint chunkIndex, uint descriptorCount, const byte *frameMap,

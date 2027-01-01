@@ -158,10 +158,7 @@ const SceneLayerSpec kScene1020LayerSpecs[] = {
 		false, kScene1020QuasimodoHiddenFrame}
 };
 
-// Chunks 15/16/17 animate the hook and 21 lifts the grate off it, so they repaint the
-// state blocks applyResourceBlockBackground() bakes into _baseFramebuffer: clean their
-// dirty rect to the pristine background or the baked-in copy shows through as a
-// duplicate. Every other overlay must clean to _baseFramebuffer or those blocks vanish.
+// The hook and lift animations replace the static machinery in the background.
 bool overlayRedrawsSceneStateBlocks(uint chunkIndex) {
 	return (chunkIndex >= 15 && chunkIndex <= 17) || chunkIndex == 21;
 }
@@ -217,17 +214,22 @@ void Scene1020::initializeCustomPreviewState() {
 void Scene1020::drawCustomComposite(bool drawActiveActor, byte activeFacing, byte activeCel, int activeWorldX, int activeWorldY,
 		bool drawSecondaryActor, byte secondaryFacing, byte secondaryFrame, int secondaryWorldX, int secondaryWorldY,
 		byte actorDrawOrderMode) {
-	(void)actorDrawOrderMode;
-
 	copyBaseFramebufferToSceneFramebuffer();
 	drawActiveAndSecondaryActorFrames(drawActiveActor, activeFacing, activeCel, activeWorldX, activeWorldY,
 		drawSecondaryActor, secondaryFacing, secondaryFrame, secondaryWorldX, secondaryWorldY, -1);
+
+	bool movingHook = false;
 	if (_actionOverlayPlayer.isVisible()) {
-		const Graphics::Surface &background = overlayRedrawsSceneStateBlocks(_actionOverlayPlayer._layer.chunkIndex) ?
+		movingHook = overlayRedrawsSceneStateBlocks(_actionOverlayPlayer._layer.chunkIndex);
+		const Graphics::Surface &background = movingHook ?
 			_baseFramebufferOriginal.rawSurface() : _baseFramebuffer.rawSurface();
 		restoreResourceSpriteLayerBackground(_actionOverlayPlayer._layer, background);
+		drawActionOverlayLayer();
 	}
-	drawActionOverlayLayer();
+
+	// Only in region 2 does Ron walk in front of the hook and grate.
+	if (actorDrawOrderMode != 2 && !movingHook)
+		drawHookAndGrate(_sceneFramebuffer);
 	drawSceneLayer(kScene1020QuasimodoLayer);
 }
 
@@ -466,12 +468,16 @@ bool Scene1020::applyCustomSceneStateToHotspotsAndPatches(byte selector) {
 	memcpy(_fullPaletteRegionMask.data(), _paletteMaskOriginal.data(), _fullPaletteRegionMask.size());
 	restoreBaseFramebufferFromOriginal();
 
-	applyResourceBlockBackground();
+	const GameplayState &state = _vm->gameState();
+	const uint winchChunk = state.scene1020GrateRaised ? 6 : 5;
+	if (shouldLoadArenaChunk(winchChunk))
+		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[winchChunk], _baseFramebuffer);
+	drawHookAndGrate(_baseFramebuffer);
+
 	applySceneColorMapRules(0xff);
 	rebuildWalkablePaletteMask();
 	_hotspots.load(_paletteMask, _metadata, _stage003SmallRows);
 
-	GameplayState &state = _vm->gameState();
 	if (!state.scene1020GrateRaised) {
 		ScenePoint interactionPoint;
 		ScenePoint approachPoint;
@@ -520,24 +526,13 @@ bool Scene1020::customizeRouteFinal(byte currentRegion, byte targetRegion, const
 	return false;
 }
 
-void Scene1020::applyResourceBlockBackground() {
-	GameplayState &state = _vm->gameState();
-	if (state.scene1020GrateRaised) {
-		if (shouldLoadArenaChunk(6))
-			drawResourceBlockList(_resourceArena, _resourceChunkOffsets[6], _baseFramebuffer);
-		if (shouldLoadArenaChunk(11))
-			drawResourceBlockList(_resourceArena, _resourceChunkOffsets[11], _baseFramebuffer);
-		return;
-	}
-
-	if (shouldLoadArenaChunk(5))
-		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[5], _baseFramebuffer);
-
+void Scene1020::drawHookAndGrate(Graphics::ManagedSurface &destination) {
+	const GameplayState &state = _vm->gameState();
 	const byte choice = MIN<byte>(state.scene1020HookPositionState, 2);
 	const byte variant = MIN<byte>(state.scene1020ChainAttachedToGrate, 1);
-	const uint chunkIndex = 7 + choice + variant;
-	if (chunkIndex <= kScene1020ArenaLastChunk && shouldLoadArenaChunk(chunkIndex))
-		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[chunkIndex], _baseFramebuffer);
+	const uint chunkIndex = state.scene1020GrateRaised ? 11 : 7 + choice + variant;
+	if (shouldLoadArenaChunk(chunkIndex))
+		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[chunkIndex], destination);
 }
 
 void Scene1020::applySceneColorMapRules(byte selector) {

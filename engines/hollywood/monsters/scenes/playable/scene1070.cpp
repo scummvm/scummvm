@@ -665,10 +665,12 @@ void Scene1070::drawForegroundBlocks(int activeWorldX, int activeWorldY) {
 		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[6], _sceneFramebuffer);
 	if (activeWorldY < 0x132 && _sceneChunkTable.isValidChunk(8))
 		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[8], _sceneFramebuffer);
-	if (activeWorldY <= 0x132 && activeWorldX >= 399 && _sceneChunkTable.isValidChunk(7))
+	if (activeWorldY <= 0x132 && activeWorldX >= 399 && _sceneChunkTable.isValidChunk(7)) {
 		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[7], _sceneFramebuffer);
-	if (_vm->gameState().scene1070MicrophoneTaken && _sceneChunkTable.isValidChunk(15))
-		drawResourceBlockList(_resourceArena, _resourceChunkOffsets[15], _sceneFramebuffer);
+		// Redrawing the speaker also restores the microphone.
+		if (_vm->gameState().scene1070MicrophoneTaken && _sceneChunkTable.isValidChunk(15))
+			drawResourceBlockList(_resourceArena, _resourceChunkOffsets[15], _sceneFramebuffer);
+	}
 }
 
 void Scene1070::replaceColorMapItem(byte sourceItem, byte destinationItem) {
