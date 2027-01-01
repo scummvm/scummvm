@@ -3580,6 +3580,29 @@ static const uint16 gk1MummyAnimateCDPatch[] = {
 	PATCH_END
 };
 
+// In the inner room of the African mound on day 9, lifting the right bar before
+//  the left bar causes ego's animation to not align with the bar on the wall.
+//  This makes it appear that ego is lifting a third bar. Ego is standing too
+//  far to the left because of the right bar's approachX value. The left bar's
+//  approachX is correct and its animation appears as intended.
+//
+// We fix this by moving bar2:approachX two units to the right.
+//
+// Applies to: All versions
+// Responsible method: heap in script 720
+// Fixes bug: #17349
+static const uint16 gk1Day9BarAnimateSignature[] = {
+	SIG_MAGICDWORD,                     // bar2
+	SIG_UINT16(0x008d),                 // approachX = 141
+	SIG_UINT16(0x007c),                 // approachY = 124
+	SIG_END
+};
+
+static const uint16 gk1Day9BarAnimatePatch[] = {
+	PATCH_UINT16(0x008f),              // approachX = 143
+	PATCH_END
+};
+
 // In GK1, the `view` selector is used to store view numbers in some cases and
 // object references to Views in other cases. `Interrogation::dispose` compares
 // an object stored in the `view` selector with a number (which is not valid)
@@ -4864,6 +4887,7 @@ static const SciScriptPatcherEntry gk1Signatures[] = {
 	{  true,   480, "fix bayou cartoon view",                      1, gk1BayouCartoonViewSignature,     gk1BayouCartoonViewPatch },
 	{  true,   480, "win: play day 6 bayou ritual avi videos",     3, gk1BayouRitualAviSignature,       gk1BayouRitualAviPatch },
 	{  true,   530, "fix castle pathfinding",                      1, gk1CastlePathfindingSignature,    gk1CastlePathfindingPatch },
+	{  true,   720, "fix day 9 bar animation",                     1, gk1Day9BarAnimateSignature,       gk1Day9BarAnimatePatch },
 	{ false,   720, "pc: fix cartoon timing",                      2, gk1CartoonTimingPcSignature1,     gk1CartoonTimingPatch1 },
 	{ false,   720, "pc: fix cartoon timing",                      6, gk1CartoonTimingPcSignature2,     gk1CartoonTimingPatch2 },
 	{ false,   720, "mac: fix cartoon timing",                     2, gk1CartoonTimingMacSignature1,    gk1CartoonTimingPatch1 },
