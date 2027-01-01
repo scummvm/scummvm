@@ -1782,7 +1782,7 @@ void OptionsDialog::addAudioControls(GuiObject *boss, const Common::String &pref
 				// marked as General MIDI device.
 				|| (deviceGuiOption.contains(GUIO_MIDIGM) && (_guioptions.contains(GUIO_MIDIMT32)))
 				|| d.getMusicDriverId() == "auto" || d.getMusicDriverId() == "null") // always add default and null device
-				_midiPopUp->appendEntry(_(d.getCompleteName()), d.getHandle());
+				_midiPopUp->appendEntry(d.getMusicDriverId() == "auto" ? _c("Default", "music device") : _(d.getCompleteName()), d.getHandle());
 		}
 	}
 
@@ -1795,7 +1795,7 @@ void OptionsDialog::addAudioControls(GuiObject *boss, const Common::String &pref
 	// Populate it
 	const OPL::Config::EmulatorDescription *ed = OPL::Config::getAvailable();
 	while (ed->name) {
-		_oplPopUp->appendEntry(_(ed->description), ed->id);
+		_oplPopUp->appendEntry(Common::String(ed->name) == "auto" ? _c("Default", "OPL driver") : _(ed->description), ed->id);
 		++ed;
 	}
 
