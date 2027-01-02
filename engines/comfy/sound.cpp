@@ -1294,7 +1294,7 @@ void ComfyEngine::soundServiceWaveBuffers() {
 	}
 
 	if (_isPanther || _engineVersion == 3) {
-		soundFillPcmBuffer(_soundWaveBufferIndex, (uint16)(_isPanther ? COMFY_PANTHER_SOUND_PCM_BLOCK_BYTES : COMFY_V3_SOUND_PCM_BLOCK_BYTES));
+		soundFillPcmBuffer(_soundWaveBufferIndex, COMFY_V3_SOUND_PCM_BLOCK_BYTES);
 		if (_soundFault)
 			return;
 	}
@@ -1556,7 +1556,7 @@ void ComfyEngine::soundUnpackState() {
 
 	if (_isPanther || _engineVersion == 3) {
 		uint16 advance = (uint16)(playbackPosition - _soundStreamPosition);
-		uint16 blockSize = (uint16)(_isPanther ? COMFY_PANTHER_SOUND_PCM_BLOCK_BYTES : COMFY_V3_SOUND_PCM_BLOCK_BYTES);
+		uint16 blockSize = COMFY_V3_SOUND_PCM_BLOCK_BYTES;
 
 		if (advance >= blockSize)
 			advance = blockSize;
