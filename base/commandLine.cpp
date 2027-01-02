@@ -1721,6 +1721,26 @@ static Common::String detectGames(const Common::Path &path, const Common::String
 	return buildQualifiedGameName(candidates[0].engineId, candidates[0].gameId);
 }
 
+/** Check whether a game was already added from the same directory or from a parent directory */
+static bool isGameAdded(const DetectedGame &game) {
+	Common::Path gamePath = game.path;
+	gamePath.removeTrailingSeparators();
+
+	for (const auto &domain : ConfMan.getGameDomains()) {
+		if (domain._value.getValOrDefault("gameid") != game.gameId)
+			continue;
+		if (domain._value.contains("engineid") && domain._value.getVal("engineid") != game.engineId)
+			continue;
+
+		Common::Path path = Common::Path::fromConfig(domain._value.getValOrDefault("path"));
+		path.removeTrailingSeparators();
+		if (!path.empty() && gamePath.isRelativeTo(path))
+			return true;
+	}
+
+	return false;
+}
+
 static int recAddGames(const Common::FSNode &dir, const Common::String &engineId, const Common::String &gameId, bool recursive) {
 	int count = 0;
 	DetectedGames list = getGameList(dir);
@@ -1730,8 +1750,7 @@ static int recAddGames(const Common::FSNode &dir, const Common::String &engineId
 			printf("Found %s, only adding %s per --game option, ignoring...\n",
 			       buildQualifiedGameName(v.engineId, v.gameId).c_str(),
 			       buildQualifiedGameName(engineId, gameId).c_str());
-		} else if (ConfMan.hasGameDomain(v.preferredTarget)) {
-			// TODO Better check for game already added?
+		} else if (ConfMan.hasGameDomain(v.preferredTarget) && isGameAdded(v)) {
 			printf("Found %s, but has already been added, skipping\n",
 			       buildQualifiedGameName(v.engineId, v.gameId).c_str());
 		} else {
