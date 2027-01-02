@@ -22,7 +22,6 @@
 #include "scooby/rooms/object_tile_patch_renderer.h"
 
 #include "scooby/rooms/scene_data.h"
-#include "scooby/common/contracts.h"
 
 namespace Scooby {
 
@@ -37,7 +36,7 @@ void RoomObjectTilePatchRenderer::applyRoomObjectTilePatch(int16 tilePatchIndex)
 	}
 
 	RoomShapePatch patch = readPatchDescriptor(tilePatchIndex);
-	SCOOBY_ASSERT(_state.activeRoomScene, "ApplyRoomObjectTilePatch requires an active room scene.");
+	assert(_state.activeRoomScene); // ApplyRoomObjectTilePatch requires an active room scene.
 	RoomSceneData &room = *_state.activeRoomScene;
 	Common::Array<uint8> &workingCells =
 		patch.layer == TileLayer::Background ? room.backgroundCells : room.foregroundCells;
@@ -199,7 +198,7 @@ void RoomObjectTilePatchRenderer::transferRoomObjectTilePatch(int16 tilePatchInd
 		return;
 	}
 
-	SCOOBY_ASSERT(_state.activeRoomScene, "TransferRoomObjectTilePatch requires an active room scene.");
+	assert(_state.activeRoomScene); // TransferRoomObjectTilePatch requires an active room scene.
 	const RoomSceneData &room = *_state.activeRoomScene;
 	const Common::Array<uint8> &snapshotCells =
 		patch.layer == TileLayer::Background

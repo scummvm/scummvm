@@ -24,7 +24,6 @@
 #include "common/array.h"
 #include "common/endian.h"
 
-#include "scooby/common/contracts.h"
 #include "scooby/common/span_utils.h"
 #include "scooby/rooms/actor_facing_animation.h"
 #include "scooby/rooms/collision_probe_result.h"
@@ -1282,7 +1281,7 @@ void RoomActorUpdater::updateActorPriority(int actor) {
 	int16 byteOffset = static_cast<int16>(
 		y * _state.roomWidthTiles * static_cast<int>(sizeof(int16)) +
 		x * static_cast<int>(sizeof(int16)));
-	SCOOBY_ASSERT(_state.activeRoomScene, "UpdateActorPriority requires an active room scene.");
+	assert(_state.activeRoomScene); // UpdateActorPriority requires an active room scene.
 
 	// The original reads past the decoded collision map into the shared 0xFFE000 workspace when an actor
 	// stands beyond the room's right or bottom edge (for example, while a script walks it off-screen).

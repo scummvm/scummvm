@@ -26,7 +26,6 @@
 #include "common/array.h"
 
 #include "scooby/rooms/scene_data.h"
-#include "scooby/common/contracts.h"
 
 namespace Scooby {
 namespace {
@@ -34,7 +33,7 @@ const Common::Array<uint8> kEmptyPackedCell = {0, 0};
 } // namespace
 
 void RoomTileStreamer::drawRoomViewport() {
-	SCOOBY_ASSERT(_state.activeRoomScene, "DrawRoomViewport requires an active room scene.");
+	assert(_state.activeRoomScene); // DrawRoomViewport requires an active room scene.
 	const RoomSceneData &room = *_state.activeRoomScene;
 	uint16 cameraTileX = static_cast<uint16>(_state.cameraX) >> 3;
 	uint16 cameraTileY = static_cast<uint16>(_state.cameraY) >> 3;
@@ -232,7 +231,7 @@ void RoomTileStreamer::publishHorizontalEdgeRow(uint16 sourceX, int sourceY, int
 		firstSegmentColumnCount = kEdgeRowWidthTiles;
 	}
 
-	SCOOBY_ASSERT(_state.activeRoomScene, "PublishHorizontalEdgeRow requires an active room scene.");
+	assert(_state.activeRoomScene); // PublishHorizontalEdgeRow requires an active room scene.
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishRow(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 			   destinationColumn, destinationRow, firstSegmentColumnCount);
@@ -292,7 +291,7 @@ void RoomTileStreamer::publishVerticalEdgeColumn(uint16 sourceX, int cameraTileY
 		firstSegmentRowCount = kEdgeColumnHeightTiles;
 	}
 
-	SCOOBY_ASSERT(_state.activeRoomScene, "PublishVerticalEdgeColumn requires an active room scene.");
+	assert(_state.activeRoomScene); // PublishVerticalEdgeColumn requires an active room scene.
 	const RoomSceneData &room = *_state.activeRoomScene;
 	publishColumn(makeSpan(room.backgroundCells), TileLayer::Background, sourceByteOffset,
 				  sourceRowByteStride, destinationColumn, destinationStartRow, firstSegmentRowCount);

@@ -24,7 +24,6 @@
 #include "common/scummsys.h"
 
 #include "scooby/interactions/action_menu_executor.h"
-#include "scooby/common/contracts.h"
 #include "scooby/rooms/room_object.h"
 #include "scooby/rooms/script/controller.h"
 

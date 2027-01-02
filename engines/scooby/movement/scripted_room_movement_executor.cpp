@@ -22,7 +22,6 @@
 #include "scooby/movement/scripted_room_movement_executor.h"
 
 #include "scooby/rooms/actor_facing_animation.h"
-#include "scooby/common/contracts.h"
 
 namespace Scooby {
 
@@ -454,7 +453,7 @@ uint16 ScriptedRoomMovementExecutor::divideUnsignedWordPreservingOverflow(uint32
 																		  uint16 divisor) {
 	// The original M68K DIVU.W traps on a zero divisor; authored movement data never supplies one, so this
 	// project fails fast rather than emulating the trap (exceptions are disallowed).
-	SCOOBY_ASSERT(divisor != 0, "DivideUnsignedWordPreservingOverflow requires a nonzero divisor.");
+	assert(divisor != 0); // DivideUnsignedWordPreservingOverflow requires a nonzero divisor.
 	uint32 quotient = dividend / divisor;
 	// DIVU leaves the destination register unchanged when its quotient does not fit in the low word.
 	return quotient <= 0xFFFFu ? static_cast<uint16>(quotient) : static_cast<uint16>(dividend);
@@ -533,8 +532,7 @@ bool ScriptedRoomMovementExecutor::tracePathFromStagedOrigin(int originXFixed, i
 }
 
 Common::Array<ActorMovementPoint> &ScriptedRoomMovementExecutor::actorMovementPoints(int actorSlot) {
-	SCOOBY_ASSERT(actorSlot == kShaggyActorSlot || actorSlot == kScoobyActorSlot,
-				  "Route points exist only for Shaggy and Scooby.");
+	assert(actorSlot == kShaggyActorSlot || actorSlot == kScoobyActorSlot); // Route points exist only for Shaggy and Scooby.
 	return actorSlot == kShaggyActorSlot ? _state.shaggyActorMovementPoints : _state.scoobyActorMovementPoints;
 }
 
