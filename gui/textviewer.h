@@ -56,6 +56,7 @@ private:
 
 	ScrollBarWidget *_scrollBar;
 	ButtonWidget *_closeButton;
+	ButtonWidget *_copyToClipboardButton;
 #ifdef EMSCRIPTEN
 	ButtonWidget *_downloadButton;
 #endif
@@ -64,6 +65,7 @@ private:
 	const Graphics::Font *_font = nullptr;
 
 	bool loadFile(const Common::Path &fname);
+	bool copyToClipboard();
 	void reflowLayout() override;
 
 public:
