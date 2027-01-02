@@ -96,7 +96,9 @@ bool sSetAllSpeechVolume(unsigned char Vol) {
 
 bool sStartSoundDiffuse(sSound *CurSound) {
 	warning("STUBBED: sStartSoundDiffuse");
-	return true;
+	// Return the value indicating that we failed to play,
+	// so that the caller falls back to the soundless case for waiting.
+	return false;
 }
 
 } // End of namespace Watchmaker

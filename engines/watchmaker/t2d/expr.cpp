@@ -399,7 +399,8 @@ int WavePauseRecon(int32 /*n*/, int /*PauseBuf*/[100][5]) {
 
 	return (int)((double)Size / i * 1000.0);
 #else
-	return 0;
+	// Return the same value as if the file failed to open.
+	return -1;
 #endif
 }
 
