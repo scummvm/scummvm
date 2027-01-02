@@ -440,6 +440,33 @@ const ADGameDescription gameDescriptions[] = {
 		ADGF_TESTING,
 		GUIO1(GUIO_NOASPECT)
 	},
+	// Swedish
+	{
+		"101dalmatians",
+		"v1.0/US",
+		AD_ENTRY3s(
+			"101_ASB.EXE", "633877dbb497b22ae3499a86350e8578", 563136,
+			"BOOT.STM", "57d139e4f0640279245a7f63334f7ba6", 41980,
+			"100.CXT", "fbdce9779efbc0cd9f2f9315d36e9523", 6814748
+		),
+		Common::SV_SWE,
+		Common::kPlatformWindows,
+		ADGF_TESTING,
+		GUIO1(GUIO_NOASPECT)
+	},
+	{
+		"101dalmatians",
+		"v1.0/US",
+		AD_ENTRY3s(
+			"101 Dalmatinerna Filmbok", "r:3f940fcc380095f698857ed5be6eed67", 1164105,
+			"boot.stm", "57d139e4f0640279245a7f63334f7ba6", 41980,
+			"100.cxt", "fbdce9779efbc0cd9f2f9315d36e9523", 6814748
+		),
+		Common::SV_SWE,
+		Common::kPlatformMacintosh,
+		ADGF_TESTING,
+		GUIO1(GUIO_NOASPECT)
+	},
 
 	// Disney's Animated Storybook: Hercules
 	{
