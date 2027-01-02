@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2027-01-02 00:10+0000\n"
-"PO-Revision-Date: 2026-12-31 13:39+0000\n"
+"PO-Revision-Date: 2027-01-02 12:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "X-Language-name: Français\n"
 
 #: audio/mac_plugin.cpp:30
@@ -9198,11 +9198,11 @@ msgstr ""
 
 #: engines/director/lingo/lingo-builtins.cpp:3600
 msgid "The game wants to restart the computer."
-msgstr ""
+msgstr "Le jeu veut redémarrer l’ordinateur."
 
 #: engines/director/lingo/lingo-builtins.cpp:3605
 msgid "The game wants to shut down the computer."
-msgstr ""
+msgstr "Le jeu veut éteindre l’ordinateur."
 
 #: engines/dm/metaengine.cpp:71
 msgid "Dialog choice selection keymappings"
