@@ -349,8 +349,8 @@ public:
 		if (!parser) {
 			return nullptr;
 		}
-		warning("Casting away constness");
-		if (parser->SearchArgument((char *)path.c_str(), "NL.", NULL) < 0)
+		char str[J_MAXSTRLEN] = {};
+		if (parser->SearchArgument(str, "NL.", NULL) < 0)
 			parser->ParseError("%s is not a NL file", path.c_str());
 		return Common::SharedPtr<StructureInitializer>(new StructureInitializer(parser, path, init));
 	}
