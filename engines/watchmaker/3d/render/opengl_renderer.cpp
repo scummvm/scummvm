@@ -148,17 +148,18 @@ void OpenGLRenderer::setRenderState(RenderState state, int value) {
 		setGlFeature(GL_DEPTH_TEST, value);
 		break;
 	case RenderState::ALPHAREF: // ALPHA-func is never changed.
-		glAlphaFunc(GL_ALWAYS, value);
-		// fall through
-		// FIXME: Is this intended?
+		glAlphaFunc(GL_GREATER, value / 255.0f);
+		break;
 	case RenderState::ALPHABLEND:
 		setGlFeature(GL_BLEND, value);
-		break; // TODO
-
+		break;
+	case RenderState::ZWRITE_ENABLE:
+		glDepthMask(value ? GL_TRUE : GL_FALSE);
+		break;
 	case RenderState::LIGHT:
 	case RenderState::CLIP:
 	case RenderState::EXTENT:
-	case RenderState::ZWRITE_ENABLE:
+
 	case RenderState::TEXTUREFACTOR:
 	default:
 		break;

@@ -147,7 +147,7 @@ void renderTexture(WGame &game, gTexture &bitmap, Common::Rect srcRect, Common::
 	glMatrixMode(GL_MODELVIEW);
 	glPushMatrix();
 	glEnable(GL_TEXTURE_2D);
-	glEnable(GL_ALPHA_TEST);
+	glDisable(GL_ALPHA_TEST);
 	glDisable(GL_DEPTH_TEST);
 	glDepthFunc(GL_ALWAYS);
 
