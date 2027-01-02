@@ -154,6 +154,10 @@ bool readMenuResource(Common::SeekableReadStream &stream, MenuResource &resource
 		item.text = stream.readPascalString();
 		if (item.text.empty())
 			return !stream.err();
+		// This is normally done by MacMenu::appendMarkedItems(), but
+		// that gets bypassed the way we build the menus here.
+		if (item.text[0] == '-')
+			item.text.clear();
 		if (stream.pos() + 4 > stream.size())
 			return false;
 
