@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2027-01-01 01:40+0000\n"
+"POT-Creation-Date: 2027-01-02 00:10+0000\n"
 "PO-Revision-Date: 2023-09-07 17:04+0000\n"
 "Last-Translator: Eugene Sandulenko <sev@scummvm.org>\n"
 "Language-Team: Danish <https://translations.scummvm.org/projects/scummvm/"
@@ -138,7 +138,8 @@ msgstr "Gå op"
 #: backends/platform/android/options.cpp:293
 #: backends/platform/wii/options.cpp:47 engines/asylum/asylum.cpp:204
 #: engines/buried/saveload.cpp:83 engines/cine/saveload.cpp:857
-#: engines/colony/intro.cpp:250 engines/director/lingo/xlibs/j/jitdraw3.cpp:123
+#: engines/colony/intro.cpp:250 engines/director/lingo/lingo-builtins.cpp:3545
+#: engines/director/lingo/xlibs/j/jitdraw3.cpp:123
 #: engines/drascula/saveload.cpp:51 engines/grim/inputdialog.cpp:84
 #: engines/hypno/metaengine.cpp:282 engines/macs2/actionbar.cpp:893
 #: engines/mads/nebular/mac_menus.cpp:824
@@ -356,7 +357,7 @@ msgstr "Et andet lager er aktivt nu. Vil du afbryde det?"
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
-#: engines/director/events.cpp:152
+#: engines/director/events.cpp:176
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
@@ -377,7 +378,7 @@ msgstr "Ja"
 #: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
-#: engines/director/events.cpp:152
+#: engines/director/events.cpp:176
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
 #: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
@@ -3605,6 +3606,7 @@ msgstr ""
 #: backends/events/default/default-events.cpp:379
 #: engines/adl/metaengine.cpp:352 engines/buried/metaengine.cpp:154
 #: engines/chamber/metaengine.cpp:88 engines/colony/intro.cpp:300
+#: engines/director/lingo/lingo-builtins.cpp:3545
 #: engines/drascula/metaengine.cpp:304 engines/hdb/metaengine.cpp:275
 #: engines/hypno/metaengine.cpp:308 engines/lab/metaengine.cpp:172
 #: engines/macs2/actionbar.cpp:893 engines/mohawk/myst_stacks/menu.cpp:317
@@ -4493,6 +4495,7 @@ msgstr ""
 "Alle fremskridt som ikke er gemt vil gå tabt."
 
 #: backends/events/default/default-events.cpp:238
+#: engines/director/lingo/lingo-builtins.cpp:3545
 msgid ""
 "Do you really want to quit?\n"
 "Any unsaved progress will be lost."
@@ -8978,7 +8981,7 @@ msgstr "Fo~r~rige"
 msgid "Activate Inventory Object"
 msgstr "Animerede ting i inventar"
 
-#: engines/director/events.cpp:151
+#: engines/director/events.cpp:175
 msgid ""
 "The game prevents quitting at this moment. Are you sure you want to quit "
 "anyway?"
@@ -9003,6 +9006,14 @@ msgstr ""
 msgid ""
 "Use true color graphics mode (32 bits per pixel), even if the game is not "
 "designed for it"
+msgstr ""
+
+#: engines/director/lingo/lingo-builtins.cpp:3600
+msgid "The game wants to restart the computer."
+msgstr ""
+
+#: engines/director/lingo/lingo-builtins.cpp:3605
+msgid "The game wants to shut down the computer."
 msgstr ""
 
 #: engines/dm/metaengine.cpp:71
