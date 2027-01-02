@@ -36,6 +36,7 @@ class ButtonWidget;
 class FluidScroller;
 
 class AboutDialog : public Dialog {
+	friend class AboutTextPanel;
 protected:
 	float	       _scrollPos;
 	uint32         _scrollTime;
@@ -52,10 +53,23 @@ protected:
 	FluidScroller *_fluidScroller;
 	ScrollBarWidget *_scrollbar;
 	ButtonWidget *_closeButton;
+	Widget *_textPanel;
 	Common::Rect _textRect;
+
+	/** The number of lines at the start, up to the compiled-in features */
+	uint _headerLines;
 
 	void addLine(const Common::U32String &str);
 	void buildLines();
+
+	/** Scroll the text for the given key, if it is one scrolling it */
+	bool scrollForKey(const Common::KeyState &state);
+
+	/** The text of the lines from first to last, without their formatting */
+	Common::U32String getLinesText(int first, int last) const;
+
+	/** The first and last lines fully shown at the current scroll position */
+	void getVisibleLines(int &first, int &last) const;
 
 	EEHandler	*_eeHandler;
 
@@ -74,6 +88,7 @@ public:
 	void handleKeyDown(Common::KeyState state) override;
 	void handleKeyUp(Common::KeyState state) override;
 	void handleCommand(CommandSender *sender, uint32 cmd, uint32 data) override;
+	Common::U32String getSpokenDescription() const override;
 
 	void reflowLayout() override;
 };

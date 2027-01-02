@@ -953,9 +953,14 @@ void ValueDisplayDialog::handleKeyDown(Common::KeyState state) {
 		setResult(_value);
 		_timer = g_system->getMillis() + kDisplayDelay;
 		g_gui.scheduleTopDialogRedraw();
+		read(Common::U32String::format("%d", _value));
 	} else {
 		close();
 	}
+}
+
+Common::U32String ValueDisplayDialog::getSpokenDescription() const {
+	return _label + Common::U32String::format("%d", _value);
 }
 
 void ValueDisplayDialog::open() {
@@ -981,6 +986,7 @@ void SubtitleSettingsDialog::handleKeyDown(Common::KeyState state) {
 
 		reflowLayout();
 		g_gui.scheduleTopDialogRedraw();
+		read(_message);
 	} else {
 		close();
 	}
@@ -1054,6 +1060,7 @@ LoomTownsDifficultyDialog::LoomTownsDifficultyDialog()
 	text1->setAlign(Graphics::kTextAlignCenter);
 	GUI::StaticTextWidget *text2 = new GUI::StaticTextWidget(this, "LoomTownsDifficultyDialog.Description2", _("Refer to your Loom(TM) manual for help."));
 	text2->setAlign(Graphics::kTextAlignCenter);
+	_description = text1->getLabel() + Common::U32String(" ") + text2->getLabel();
 
 	new GUI::ButtonWidget(this, "LoomTownsDifficultyDialog.Standard", _("Standard"), Common::U32String(), kStandardCmd);
 	new GUI::ButtonWidget(this, "LoomTownsDifficultyDialog.Practice", _("Practice"), Common::U32String(), kPracticeCmd);

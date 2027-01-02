@@ -754,4 +754,9 @@ void EditGameDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 dat
 	}
 }
 
+Common::U32String EditGameDialog::getSpokenDescription() const {
+	// I18N: Spoken by text-to-speech when the game options dialog opens
+	return _c("Game Options", "text-to-speech");
+}
+
 } // End of namespace GUI

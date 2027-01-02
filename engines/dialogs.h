@@ -57,6 +57,7 @@ public:
 	virtual void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) override;
 
 	virtual void reflowLayout() override;
+	Common::U32String getSpokenDescription() const override;
 
 protected:
 	void save();
@@ -86,6 +87,8 @@ public:
 	// OptionsDialog API
 	void build() override;
 	void apply() override;
+
+	Common::U32String getSpokenDescription() const override;
 
 private:
 	OptionsContainerWidget *_engineOptions;

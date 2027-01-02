@@ -42,6 +42,7 @@ enum {
 #endif 
 
 class TextViewerDialog : public Dialog {
+	friend class TextViewerPanel;
 private:
 	int	_lineWidth;
 	int	_linesPerPage;
@@ -56,6 +57,7 @@ private:
 
 	ScrollBarWidget *_scrollBar;
 	ButtonWidget *_closeButton;
+	Widget *_textPanel;
 #ifdef EMSCRIPTEN
 	ButtonWidget *_downloadButton;
 #endif
@@ -66,6 +68,15 @@ private:
 	bool loadFile(const Common::Path &fname);
 	void reflowLayout() override;
 
+	/** Scroll the text for the given key, if it is one scrolling it */
+	bool scrollForKey(const Common::KeyState &state);
+
+	/** The text of the lines from first to last */
+	Common::U32String getLinesText(int first, int last) const;
+
+	/** The text of the lines currently shown */
+	Common::U32String getVisibleText() const;
+
 public:
 	TextViewerDialog(const Common::Path &fname);
 	~TextViewerDialog();
@@ -75,8 +86,8 @@ public:
 	void drawDialog(DrawLayer layerToDraw, bool resetClipping = true) override;
 
 	void handleMouseWheel(int x, int y, int direction) override;
-	void handleKeyDown(Common::KeyState state) override;
 	void handleCommand(CommandSender *sender, uint32 cmd, uint32 data) override;
+	Common::U32String getSpokenDescription() const override;
 };
 
 } // End of namespace GUI

@@ -203,13 +203,11 @@ public:
 	/** Scroll, if needed, so that the given descendant is visible */
 	virtual void scrollChildIntoView(Widget *child) {}
 
-	void read(const Common::U32String &str);
-
 	/** Describe this widget for text-to-speech when it gets the focus. Defaults to the tooltip. */
 	virtual Common::U32String getSpokenDescription() const { return _tooltip; }
 
 	/** Speak this widget's description, if text-to-speech is enabled. */
-	void readDescription();
+	void readDescription(Common::TextToSpeechManager::Action action = Common::TextToSpeechManager::INTERRUPT_NO_REPEAT);
 
 	/**
 	 * Find the text labelling a widget without a label of its own: the nearest

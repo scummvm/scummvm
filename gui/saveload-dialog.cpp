@@ -1257,10 +1257,11 @@ const Common::String SavenameDialog::getDescription() {
 }
 
 void SavenameDialog::open() {
+	// Set the title first, so that it is read when the dialog opens
+	_title->setLabel(Common::U32String::format(_("Enter a description for slot %d:"), _targetSlot));
+
 	Dialog::open();
 	setResult(-1);
-
-	_title->setLabel(Common::U32String::format(_("Enter a description for slot %d:"), _targetSlot));
 }
 
 void SavenameDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 data) {

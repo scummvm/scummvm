@@ -25,6 +25,7 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/rect.h"
+#include "common/text-to-speech.h"
 
 namespace GUI {
 
@@ -88,6 +89,9 @@ public:
 	virtual uint16	getWidth() const	{ return _w; }
 	virtual uint16	getHeight() const	{ return _h; }
 
+	/** The name of this object in the theme layout, if any */
+	const Common::String &getName() const { return _name; }
+
 	virtual bool	isVisible() const = 0;
 
 	virtual void	reflowLayout();
@@ -102,6 +106,10 @@ public:
 	 * Returns the clipping rect to be used when drawing the children widgets of this object
 	 */
 	virtual Common::Rect getClipRect() const;
+
+	/** Speak the given text, if text-to-speech is enabled */
+	void read(const Common::U32String &str,
+	          Common::TextToSpeechManager::Action action = Common::TextToSpeechManager::INTERRUPT_NO_REPEAT);
 
 protected:
 	virtual void handleMouseWheel(int x, int y, int direction) = 0;

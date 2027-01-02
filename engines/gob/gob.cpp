@@ -85,6 +85,7 @@ public:
 
 	void reflowLayout() override;
 	void handleKeyDown(Common::KeyState state) override;
+	Common::U32String getSpokenDescription() const override { return Common::U32String(_message); }
 
 private:
 	Common::String _message;

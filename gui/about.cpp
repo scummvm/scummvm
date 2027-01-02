@@ -87,14 +87,41 @@ static const char *const gpl_text[] = {
 
 #include "gui/credits.h"
 
+/**
+ * Takes the keyboard focus for the text, which the dialog draws itself, so
+ * that the keys scroll it only while it has the focus
+ */
+class AboutTextPanel : public Widget {
+public:
+	AboutTextPanel(AboutDialog *about) : Widget(about, 0, 0, 1, 1), _about(about) {}
+
+	// The text is already framed, and read when the dialog opens
+	bool wantsKeyboardFocus() override { return true; }
+	bool handleKeyDown(Common::KeyState state) override { return _about->scrollForKey(state); }
+
+	Common::U32String getSpokenDescription() const override {
+		int first, last;
+		_about->getVisibleLines(first, last);
+		// I18N: Spoken by text-to-speech for the kind of control a block of text is
+		return composeSpokenDescription(Common::U32String(), _c("text", "text-to-speech"), _about->getLinesText(first, last));
+	}
+
+protected:
+	void drawWidget() override {}
+
+private:
+	AboutDialog *_about;
+};
+
 AboutDialog::AboutDialog(bool inGame)
 	: Dialog(10, 20, 300, 174),
 	  _scrollPos(0.0f), _scrollTime(0), _willClose(false), _autoScroll(true), _inGame(inGame),
-	  _isDragging(false), _dragLastY(0) {
+	  _isDragging(false), _dragLastY(0), _headerLines(0) {
 
 	_fluidScroller = new FluidScroller();	
 	_scrollbar = nullptr;
 	_closeButton = nullptr;
+	_textPanel = new AboutTextPanel(this);
 	reflowLayout();
 }
 
@@ -132,6 +159,7 @@ void AboutDialog::buildLines() {
 	Common::String featureList("C0");
 	featureList += gScummVMFeatures;
 	addLine(featureList);
+	_headerLines = _lines.size();
 
 	_lines.push_back(Common::U32String());
 
@@ -460,8 +488,100 @@ void AboutDialog::handleKeyDown(Common::KeyState state) {
 		return;
 	}
 
-	if (state.keycode == Common::KEYCODE_ESCAPE)
+	if (state.keycode == Common::KEYCODE_ESCAPE) {
 		_willClose = true;
+		return;
+	}
+
+	// Tab and the keys of the focused widget
+	Dialog::handleKeyDown(state);
+}
+
+bool AboutDialog::scrollForKey(const Common::KeyState &state) {
+	const int textHeight = _textRect.height();
+	const float maxScroll = MAX<float>(0.0f, (float)(_lines.size() * _lineHeight) - textHeight);
+	float pos = _scrollPos;
+
+	switch (state.keycode) {
+	case Common::KEYCODE_UP:
+		pos -= _lineHeight;
+		break;
+	case Common::KEYCODE_DOWN:
+		pos += _lineHeight;
+		break;
+	case Common::KEYCODE_PAGEUP:
+		pos -= textHeight;
+		break;
+	case Common::KEYCODE_PAGEDOWN:
+		pos += textHeight;
+		break;
+	case Common::KEYCODE_HOME:
+		pos = 0.0f;
+		break;
+	case Common::KEYCODE_END:
+		pos = maxScroll;
+		break;
+	default:
+		return false;
+	}
+
+	// Scrolling from the keyboard stops the credits scrolling by themselves.
+	// They may have scrolled past the end, which is not scrolled back to.
+	_autoScroll = false;
+	_fluidScroller->stopAnimation();
+	pos = CLIP<float>(pos, 0.0f, MAX<float>(maxScroll, _scrollPos));
+	if (pos == _scrollPos)
+		return true;
+
+	int oldFirst, oldLast;
+	getVisibleLines(oldFirst, oldLast);
+
+	_scrollPos = _fluidScroller->setPosition(pos);
+	if (_scrollbar) {
+		_scrollbar->_currentPos = (int)_scrollPos;
+		_scrollbar->recalc();
+	}
+	drawDialog(kDrawLayerForeground);
+
+	int newFirst, newLast;
+	getVisibleLines(newFirst, newLast);
+
+	// Read what came into view: the new lines when scrolling by one, or
+	// else the whole page
+	Common::U32String text;
+	if (state.keycode == Common::KEYCODE_UP)
+		text = getLinesText(newFirst, MIN(oldFirst - 1, newLast));
+	else if (state.keycode == Common::KEYCODE_DOWN)
+		text = getLinesText(MAX(oldLast + 1, newFirst), newLast);
+	else
+		text = getLinesText(newFirst, newLast);
+
+	if (!text.empty())
+		read(text);
+	return true;
+}
+
+void AboutDialog::getVisibleLines(int &first, int &last) const {
+	first = (int)ceilf(_scrollPos / _lineHeight);
+	last = MIN<int>((int)floorf((_scrollPos + _textRect.height()) / _lineHeight), _lines.size()) - 1;
+}
+
+Common::U32String AboutDialog::getLinesText(int first, int last) const {
+	Common::U32String text;
+	for (int i = MAX(first, 0); i <= last && i < (int)_lines.size(); ++i) {
+		// Lines start with two characters of formatting
+		if (_lines[i].size() <= 2)
+			continue;
+		if (!text.empty())
+			text += Common::U32String("\n");
+		text += Common::U32String(_lines[i].begin() + 2, _lines[i].end());
+	}
+	return text;
+}
+
+Common::U32String AboutDialog::getSpokenDescription() const {
+	// The version, copyright and features, not the long credits after them
+	return getLinesText(0, _headerLines - 1);
 }
 
 void AboutDialog::handleKeyUp(Common::KeyState state) {
@@ -504,6 +624,8 @@ void AboutDialog::reflowLayout() {
 
 	// Calculate the rectangle for the text area
 	_textRect = Common::Rect(_xOff, _yOff, _w - scrollbarWidth - 3 * _xOff, _h - buttonHeight - 8 - 3 * _yOff);
+	_textPanel->setPos(_textRect.left, _textRect.top);
+	_textPanel->setSize(_textRect.width(), _textRect.height());
 
 	if (!_scrollbar)
 		_scrollbar = new ScrollBarWidget(this, _w - scrollbarWidth - _xOff, _yOff, scrollbarWidth, _h - buttonHeight - 8 - 3 * _yOff);

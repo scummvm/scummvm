@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/config-manager.h"
+#include "common/system.h"
 #include "common/textconsole.h"
 
 #include "gui/object.h"
@@ -107,6 +109,15 @@ void GuiObject::removeWidget(Widget *del) {
 
 Common::Rect GuiObject::getClipRect() const {
 	return Common::Rect(getAbsX(), getAbsY(), getAbsX() + getWidth(), getAbsY() + getHeight());
+}
+
+void GuiObject::read(const Common::U32String &str, Common::TextToSpeechManager::Action action) {
+	if (ConfMan.hasKey("tts_enabled", "scummvm") &&
+			ConfMan.getBool("tts_enabled", "scummvm")) {
+		Common::TextToSpeechManager *ttsMan = g_system->getTextToSpeechManager();
+		if (ttsMan != nullptr)
+			ttsMan->say(str, action);
+	}
 }
 
 } // End of namespace GUI
