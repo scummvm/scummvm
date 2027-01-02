@@ -92,14 +92,14 @@ int RosterMenu::takeAction() {
 	return KEYBIND_NONE;
 }
 
-int RosterMenu::takeKey(bool allowEnter) {
+int RosterMenu::takeKey(int enterKey) {
 	Common::Event event;
 	while (popEvent(event)) {
 		if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
 			const KeybindingAction action = (KeybindingAction)event.customType;
 			const int key = MetaEngine::getActionNativeKey(action);
-			if (key && (allowEnter || action != KEYBIND_ENTER))
-				return key;
+			if (key)
+				return action == KEYBIND_ENTER ? enterKey : key;
 			continue;
 		}
 		if (event.type != Common::EVENT_KEYDOWN)
@@ -111,7 +111,7 @@ int RosterMenu::takeKey(bool allowEnter) {
 				return event.kbd.ascii;
 		}
 		if (event.kbd.keycode == Common::KEYCODE_RETURN || event.kbd.keycode == Common::KEYCODE_KP_ENTER)
-			return allowEnter ? 13 : 0;
+			return enterKey;
 		if (event.kbd.keycode == Common::KEYCODE_ESCAPE)
 			return 27;
 		if (event.kbd.ascii >= 1 && event.kbd.ascii <= 26)

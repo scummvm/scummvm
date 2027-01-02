@@ -79,6 +79,12 @@ static const KeybindingRecord ROSTER_KEYS[] = {
 
 static const KeybindingRecord INN_KEYS[] = {
 	{ KEYBIND_PARTY_MODIFIER, "PARTY_MODIFIER", _s("Hold to add/remove a character"), "LSHIFT", 0 },
+	{ KEYBIND_INN_MODE, "INN_MODE", _s("Toggle party selection mode"), "y", 'Y' },
+	{ KEYBIND_INN_UP, "INN_UP", _s("Move up"), "UP", Common::KEYCODE_UP },
+	{ KEYBIND_INN_DOWN, "INN_DOWN", _s("Move down"), "DOWN", Common::KEYCODE_DOWN },
+	{ KEYBIND_INN_LEFT, "INN_LEFT", _s("Move left"), "LEFT", Common::KEYCODE_LEFT },
+	{ KEYBIND_INN_RIGHT, "INN_RIGHT", _s("Move right"), "RIGHT", Common::KEYCODE_RIGHT },
+	{ KEYBIND_INN_SELECT, "INN_SELECT", _s("Select highlighted character"), "PERIOD", '.' },
 	{ KEYBIND_DEPART, "DEPART", _s("Leave the inn"), "z", 'Z' },
 	{ KEYBIND_NONE, nullptr, nullptr, nullptr, 0 }
 };
@@ -241,10 +247,41 @@ Common::KeymapArray MetaEngine::initKeymaps() {
 			Common::Action *act = new Common::Action(r->_id, _(r->_desc));
 			act->setCustomEngineActionEvent(r->_action);
 			act->addDefaultInputMapping(r->_key);
-			if (r->_action == KEYBIND_PARTY_MODIFIER)
+			switch (r->_action) {
+			case KEYBIND_PARTY_MODIFIER:
 				act->addDefaultInputMapping("RSHIFT");
-			if (r->_action == KEYBIND_ENTER)
+				break;
+			case KEYBIND_ENTER:
 				act->addDefaultInputMapping("KP_ENTER");
+				break;
+			case KEYBIND_INN_MODE:
+				act->addDefaultInputMapping("JOY_Y");
+				break;
+			case KEYBIND_INN_UP:
+				act->addDefaultInputMapping("KP8");
+				act->addDefaultInputMapping("JOY_UP");
+				break;
+			case KEYBIND_INN_DOWN:
+				act->addDefaultInputMapping("KP2");
+				act->addDefaultInputMapping("JOY_DOWN");
+				break;
+			case KEYBIND_INN_LEFT:
+				act->addDefaultInputMapping("KP4");
+				act->addDefaultInputMapping("JOY_LEFT");
+				break;
+			case KEYBIND_INN_RIGHT:
+				act->addDefaultInputMapping("KP6");
+				act->addDefaultInputMapping("JOY_RIGHT");
+				break;
+			case KEYBIND_INN_SELECT:
+				act->addDefaultInputMapping("JOY_X");
+				break;
+			case KEYBIND_DEPART:
+				act->addDefaultInputMapping("JOY_RIGHT_SHOULDER");
+				break;
+			default:
+				break;
+			}
 			keyMap->addAction(act);
 		}
 	}

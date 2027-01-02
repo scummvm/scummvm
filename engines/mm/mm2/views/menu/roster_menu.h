@@ -117,10 +117,10 @@ protected:
 	int takeAction();
 
 	/**
-	 * Translate queued input to a menu key, optionally accepting Enter. Return a negative value
-	 * when exhausted.
+	 * Translate queued input to a menu key. The inn distinguishes Enter from Ctrl+M.
+	 * Return a negative value when exhausted.
 	 */
-	int takeKey(bool allowEnter = true);
+	int takeKey(int enterKey = Common::KEYCODE_RETURN);
 
 	/**
 	 * Discard keys outside the inclusive bounds except Escape. Return a negative value if none remain.

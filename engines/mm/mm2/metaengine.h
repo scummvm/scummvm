@@ -95,6 +95,12 @@ enum KeybindingAction {
 	KEYBIND_SPELL_BOOK,   ///< View spell book.
 	KEYBIND_TRAIN,        ///< Train.
 	KEYBIND_GATHER,       ///< Gather supplies.
+	KEYBIND_INN_MODE,     ///< Switch between inspection and party selection.
+	KEYBIND_INN_UP,       ///< Move up one roster row.
+	KEYBIND_INN_DOWN,     ///< Move down one roster row.
+	KEYBIND_INN_LEFT,     ///< Select the left roster column.
+	KEYBIND_INN_RIGHT,    ///< Select the right roster column.
+	KEYBIND_INN_SELECT,   ///< Apply the current mode to the highlighted slot.
 };
 
 /**

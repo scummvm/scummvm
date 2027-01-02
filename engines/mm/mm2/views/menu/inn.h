@@ -98,6 +98,8 @@ private:
 	};
 	State _state = kList;          ///< Party selection or confirmation step.
 	bool _changingParty = false;   ///< Add or remove the next selected roster members while held.
+	bool _partyMode = false;       ///< Toggle membership without holding a modifier.
+	int _cursor = -1;              ///< Highlighted slot within the bank, or -1 before navigation.
 	bool _inGame = false;          ///< The inn was entered from exploration rather than the character menu.
 	uint _town = 0;                ///< Town being browsed, 0 to 4.
 	uint _bank = 0;                ///< First roster slot on the page: 0 for characters, 24 for hirelings.
