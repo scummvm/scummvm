@@ -1,0 +1,749 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "scooby/rooms/script/action_executor.h"
+
+#include "common/scummsys.h"
+#include "scooby/sound/gems_audio.h"
+
+namespace Scooby {
+
+RoomScriptActionExecutor::RoomScriptActionExecutor(
+	const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state,
+	const RoomCollisionProbe &collisionProbe, DeterministicRandom &random,
+	FramePresenter &presenter, RoomActorAnimator &actorAnimator,
+	RoomVBlankHandler &roomVBlank, Common::Functor0<Optional<SessionExit>> &presentRoom,
+	InteractionController &interactions, RoomInterfaceTransitionExecutor &roomInterfaceTransitions,
+	RoomTileStreamer &tileStreamer,
+	Common::Functor1<const Common::Functor0<void> *, bool> &restartApplication)
+	: _rom(rom), _state(state), _random(random), _presenter(presenter),
+	  _actorAnimator(actorAnimator), _roomVBlank(roomVBlank),
+	  _presentRoom(presentRoom), _interactions(interactions), _roomInterfaceTransitions(roomInterfaceTransitions),
+	  _waitForRoomVerticalBlankFunctor(this, &RoomScriptActionExecutor::waitForRoomVerticalBlank),
+	  _requestSessionExitFunctor(this, &RoomScriptActionExecutor::requestSessionExit),
+	  _tryExecuteRoomScriptAction02Functor(this, &RoomScriptActionExecutor::tryExecuteScriptAction02PresentRoom),
+	  _scriptAction03FadeOutFunctor(this, &RoomScriptActionExecutor::scriptAction03FadeOut),
+	  _action05Or0CExecutor(rom, scene, state, actorAnimator, _waitForRoomVerticalBlankFunctor,
+							interactions, roomInterfaceTransitions, tileStreamer),
+	  _action1EExecutor(rom, scene, state, presenter, actorAnimator, roomVBlank,
+						restartApplication, _requestSessionExitFunctor),
+	  _action27Executor(state, presenter, actorAnimator, roomVBlank,
+						_requestSessionExitFunctor),
+	  _cameraPanExecutor(state, actorAnimator, _waitForRoomVerticalBlankFunctor),
+	  _coordinateSpriteExecutor(rom, scene, state),
+	  _duelActionExecutor(rom, scene, state, collisionProbe, random, presenter, actorAnimator,
+						  roomVBlank, _tryExecuteRoomScriptAction02Functor, _scriptAction03FadeOutFunctor,
+						  _requestSessionExitFunctor),
+	  _foregroundOverrideExecutor(rom, scene, state, _waitForRoomVerticalBlankFunctor),
+	  _pairedActorTransitionExecutor(state, actorAnimator, _waitForRoomVerticalBlankFunctor) {
+}
+
+Optional<SessionExit> RoomScriptActionExecutor::execute(uint16 action) {
+	// (ROM 0x00002EB4-0x00002FAB): 62 entries in original index order.
+	switch (action) {
+	case 0x00:
+		scriptAction00NoOp();
+		break;
+	case 0x01:
+		executeRoomScriptAction01();
+		break;
+	case 0x02:
+		scriptAction02PresentRoom();
+		break;
+	case 0x03:
+		scriptAction03FadeOut();
+		break;
+	case 0x04:
+		scriptAction04WaitForButtonPress();
+		break;
+	case 0x05: // Shared with 0x0C.
+	case 0x0C:
+		_action05Or0CExecutor.executeRoomScriptAction05Or0CScoobyShaggyScaredCloseUpAnim();
+		break;
+	case 0x06:
+		executeRoomScriptAction06();
+		break;
+	case 0x07:
+		_foregroundOverrideExecutor.scriptAction07FlashlightModeOn();
+		break;
+	case 0x08:
+		_foregroundOverrideExecutor.scriptAction08FlashlightModeOff();
+		break;
+	case 0x09:
+		scriptAction09HideScoobyDoo();
+		break;
+	case 0x0A:
+		scriptAction0AShowScoobyDoo();
+		break;
+	case 0x0B:
+		scriptAction0BScoobyDooStartAnimation();
+		break;
+	case 0x0D:
+		_cameraPanExecutor.scriptAction0DLockCamera();
+		break;
+	case 0x0E:
+		_cameraPanExecutor.scriptAction0EUnlockCamera();
+		break;
+	case 0x0F:
+		_cameraPanExecutor.scriptAction0FCameraPanRight();
+		break;
+	case 0x10:
+		_cameraPanExecutor.scriptAction10CameraPanLeft();
+		break;
+	case 0x11:
+		scriptAction11StopShaggyLeadMode();
+		break;
+	case 0x12:
+		scriptAction12StartShaggyLeadMode();
+		break;
+	case 0x13:
+		scriptAction13PlaySfxOnItemUseOrTake();
+		break;
+	case 0x14:
+		scriptAction14PlaySfx2();
+		break;
+	case 0x15:
+		_pairedActorTransitionExecutor.executeRoomScriptAction15();
+		break;
+	case 0x16:
+		_pairedActorTransitionExecutor.executeRoomScriptAction16();
+		break;
+	case 0x17:
+		_coordinateSpriteExecutor.scriptAction17ShowObjectSprite();
+		break;
+	case 0x18:
+		_coordinateSpriteExecutor.scriptAction18ShowObjectAltSprite();
+		break;
+	case 0x19:
+		_coordinateSpriteExecutor.scriptAction19HideObjectSprite();
+		break;
+	case 0x1A:
+		scriptAction1AStartVanBump();
+		break;
+	case 0x1B:
+		scriptAction1BStopVanBump();
+		break;
+	case 0x1C:
+		_roomInterfaceTransitions.finishRoomStartup();
+		break;
+	case 0x1D:
+		_roomInterfaceTransitions.executeRoomScriptAction1D();
+		break;
+	case 0x1E:
+		_action1EExecutor.executeRoomScriptAction1EEndCreditScroll();
+		break;
+	case 0x1F:
+		executeRoomScriptAction1F();
+		break;
+	case 0x20:
+		executeRoomScriptAction20();
+		break;
+	case 0x21:
+		executeRoomScriptAction21();
+		break;
+	case 0x22:
+		executeRoomScriptAction22();
+		break;
+	case 0x23:
+		executeRoomScriptAction23StopScalingActors();
+		break;
+	case 0x24:
+		executeRoomScriptAction24StartScalingActors();
+		break;
+	case 0x25:
+		executeRoomScriptAction25();
+		break;
+	case 0x26:
+		executeRoomScriptAction26IsShaggyNotWalking();
+		break;
+	case 0x27:
+		_action27Executor.executeRoomScriptAction27();
+		break;
+	case 0x28:
+		executeRoomScriptAction28();
+		break;
+	case 0x29:
+		executeRoomScriptAction29();
+		break;
+	case 0x2A:
+		executeRoomScriptAction2A();
+		break;
+	case 0x2B:
+		executeRoomScriptAction2B();
+		break;
+	case 0x2C:
+		executeRoomScriptAction2C();
+		break;
+	case 0x2D:
+		executeRoomScriptAction2D();
+		break;
+	case 0x2E:
+		executeRoomScriptAction2E();
+		break;
+	case 0x2F:
+		executeRoomScriptAction2FQueueTalkInteration();
+		break;
+	case 0x30:
+		executeRoomScriptAction30StopIdleAnim();
+		break;
+	case 0x31:
+		executeRoomScriptAction31AllowIdleAnim();
+		break;
+	case 0x32:
+		_duelActionExecutor.executeRoomScriptAction32();
+		break;
+	case 0x33:
+		executeRoomScriptAction33StartDirectTilePatching();
+		break;
+	case 0x34:
+		executeRoomScriptAction34StopDirectTilePatching();
+		break;
+	case 0x35:
+		executeRoomScriptAction35ClimbIntoMineCart();
+		break;
+	case 0x36:
+		executeRoomScriptAction36UnfreezeScooby();
+		break;
+	case 0x37:
+		executeRoomScriptAction37MineCartReturnUnused();
+		break;
+	case 0x38:
+		executeRoomScriptAction38();
+		break;
+	case 0x39:
+		executeRoomScriptAction39();
+		break;
+	case 0x3A:
+		executeRoomScriptAction3A();
+		break;
+	case 0x3B:
+		executeRoomScriptAction3B();
+		break;
+	case 0x3C:
+		scriptAction3CEnableScoobyAndShaggyWalkingSideBySide();
+		break;
+	case 0x3D:
+		scriptAction3DDisableScoobyAndShaggyWalkingSideBySide();
+		break;
+	default:
+		error("Room script action 0x%04X is outside the 62-entry handler table", action);
+	}
+
+	return _requestedSessionExit;
+}
+
+// Preserves the intentional no-op action-table entry.
+void RoomScriptActionExecutor::scriptAction00NoOp() {
+}
+
+// Enables automatic-interaction gate zero without disturbing the byte's other gates.
+void RoomScriptActionExecutor::executeRoomScriptAction01() {
+	setFlag(_state.automaticInteractionFlags, kAutomaticInteractionStopMask);
+}
+
+// Calls the separate room-presentation owner without absorbing its original boundary.
+void RoomScriptActionExecutor::scriptAction02PresentRoom() {
+	_requestedSessionExit = _presentRoom();
+}
+
+bool RoomScriptActionExecutor::tryExecuteScriptAction02PresentRoom() {
+	scriptAction02PresentRoom();
+	return !_requestedSessionExit.hasValue();
+}
+
+// Fades the palette while preserving the complete display-flag byte around the operation.
+void RoomScriptActionExecutor::scriptAction03FadeOut() {
+	uint8 displayFlags = _state.displayFlags;
+	clearFlag(_state.displayFlags, kDisplayRoomUpdateEnabledMask);
+
+	bool fadeCompleted = _presenter.fadePaletteOut(_roomVBlank.beforeRetraceCallback());
+	_state.displayFlags = displayFlags;
+	if (!fadeCompleted) {
+		_requestedSessionExit = SessionExit::HostClosed;
+	}
+}
+
+// Advances automatic interactions and actor animation until A or B receives a new press.
+void RoomScriptActionExecutor::scriptAction04WaitForButtonPress() {
+	while (true) {
+		_requestedSessionExit = _interactions.processAutomaticInteractions();
+		if (_requestedSessionExit.hasValue()) {
+			return;
+		}
+
+		_actorAnimator.updateActorAnimationFrames();
+
+		if (_state.isButtonDown(ControllerButtons::A)) {
+			if ((_state.previousControllerOneInput & 0x40) != 0) {
+				return;
+			}
+
+			if (!waitForRoomVerticalBlank()) {
+				return;
+			}
+
+			continue;
+		}
+
+		if (!_state.isButtonDown(ControllerButtons::B)) {
+			if (!waitForRoomVerticalBlank()) {
+				return;
+			}
+
+			continue;
+		}
+
+		if ((_state.previousControllerOneInput & 0x10) == 0) {
+			if (!waitForRoomVerticalBlank()) {
+				return;
+			}
+
+			continue;
+		}
+
+		return;
+	}
+}
+
+// Finishes the room/interface startup transition when its progress bit remains active.
+void RoomScriptActionExecutor::executeRoomScriptAction06() {
+	if (flagIsClear(_state.progressStateBytes[0], kProgressInterfaceHiddenMask)) {
+		return;
+	}
+
+	_roomInterfaceTransitions.finishRoomStartup();
+}
+
+// Hide Scooby
+void RoomScriptActionExecutor::scriptAction09HideScoobyDoo() {
+	setFlag(_state.interactionFlags, kInteractionScoobyHiddenMask);
+	setFlag(_state.actorVisibilityBlockFlags, kScoobyActorMask);
+}
+
+// Show Scooby
+void RoomScriptActionExecutor::scriptAction0AShowScoobyDoo() {
+	clearFlag(_state.interactionFlags, kInteractionScoobyHiddenMask);
+	clearFlag(_state.actorVisibilityBlockFlags, kScoobyActorMask);
+}
+
+// Set Scooby to standing animation pose and freeze.
+void RoomScriptActionExecutor::scriptAction0BScoobyDooStartAnimation() {
+	_state.actorAnimationOffsets[kScoobyActorSlot] = static_cast<int16>(_state.actorPositionIndices[kScoobyActorSlot] + 4);
+
+	setFlag(_state.videoFlags, kVideoSuspendScoobyMask);
+}
+
+// Suppresses normal Shaggy movement and automatic animation selection.
+void RoomScriptActionExecutor::scriptAction11StopShaggyLeadMode() {
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
+}
+
+// Restores normal Shaggy movement and automatic animation selection.
+void RoomScriptActionExecutor::scriptAction12StartShaggyLeadMode() {
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorSuspendShaggyMovementMask);
+}
+
+// Play item use/take sound effect.
+void RoomScriptActionExecutor::scriptAction13PlaySfxOnItemUseOrTake() {
+	uint16 selection = _random.scaleNextRandomValue(2);
+
+	if (selection != 0) {
+		gemsStartSong(static_cast<uint16>(selection + 0x26));
+		return;
+	}
+
+	gemsStartSong(0x25);
+}
+
+// Random sfx, used in episode 2
+void RoomScriptActionExecutor::scriptAction14PlaySfx2() {
+	uint16 selection = _random.scaleNextRandomValue(2);
+
+	if (selection != 0) {
+		gemsStartSong(static_cast<uint16>(selection + 0x29));
+		return;
+	}
+
+	gemsStartSong(0x28);
+}
+
+// Start vertical screen bump. Used in Mystery Machine intro sequence
+void RoomScriptActionExecutor::scriptAction1AStartVanBump() {
+	_state.scrollAnimationPhaseOffset = -1;
+	_state.scrollAnimationDelayCursor = 1;
+
+	_state.scrollAnimationDelay = static_cast<int8>(_rom.readByte(0x3247C));
+
+	setFlag(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask);
+}
+
+// Stop vertical screen bump.
+void RoomScriptActionExecutor::scriptAction1BStopVanBump() {
+	clearFlag(_state.roomBehaviorFlags, kRoomBehaviorVanBumpMask);
+}
+
+// Reverses lead-actor vertical movement polarity.
+void RoomScriptActionExecutor::executeRoomScriptAction1F() {
+	setFlag(_state.transitionFlags, kTransitionReverseVerticalControlsMask);
+}
+
+// Restores normal lead-actor vertical movement polarity.
+void RoomScriptActionExecutor::executeRoomScriptAction20() {
+	clearFlag(_state.transitionFlags, kTransitionReverseVerticalControlsMask);
+}
+
+// Waits for a prioritized direction and publishes its scripted result. Used in Episode 2, Room 23
+void RoomScriptActionExecutor::executeRoomScriptAction21() {
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+
+		if (_state.isButtonDown(ControllerButtons::Left)) {
+			_state.roomObjects[0].scriptStateWords[0] = 0;
+			break;
+		}
+
+		if (_state.isButtonDown(ControllerButtons::Right)) {
+			_state.roomObjects[0].scriptStateWords[0] = 1;
+			break;
+		}
+
+		if (_state.isButtonDown(ControllerButtons::Down)) {
+			_state.roomObjects[0].scriptStateWords[0] = 2;
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	setFlag(_state.actorAnimationLoopExitFlags, kShaggyActorMask);
+}
+
+// Selects Shaggy's position-dependent animation and waits for its graphics publication.
+void RoomScriptActionExecutor::executeRoomScriptAction22() {
+	if (static_cast<int16>(_state.actorXFixedCoordinates[kShaggyActorSlot] >> 16) < 0x0114) {
+		_state.actorAnimationOffsets[kShaggyActorSlot] = 0x0049;
+	} else {
+		_state.actorAnimationOffsets[kShaggyActorSlot] = 0x004A;
+	}
+
+	_state.actorAnimationDelays[kShaggyActorSlot] = -1;
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
+
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+}
+
+// Stop scaling actors based on their position in the room.
+void RoomScriptActionExecutor::executeRoomScriptAction23StopScalingActors() {
+	setFlag(_state.transitionFlags, kTransitionSkipCompactScaleMask);
+}
+
+// Start scaling actors based on their position in the room.
+void RoomScriptActionExecutor::executeRoomScriptAction24StartScalingActors() {
+	clearFlag(_state.transitionFlags, kTransitionSkipCompactScaleMask);
+}
+
+// Advances actor animations until actor slot zero's path traversal finishes.
+void RoomScriptActionExecutor::executeRoomScriptAction25() {
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+
+		// return when slot zero's path is inactive; The original relies on asynchronous room interrupts
+		// to update path state, so service the installed room callback and one clocked host frame before
+		// each continuation.
+		if (flagIsClear(_state.actorPathActiveFlags, kShaggyActorMask)) {
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+}
+
+// Publishes whether Shaggy's path traversal has finished.
+void RoomScriptActionExecutor::executeRoomScriptAction26IsShaggyNotWalking() {
+	// initialize the first room object's result to path-still-active zero.
+	_state.roomObjects[0].scriptStateWords[0] = 0;
+
+	if (flagIsSet(_state.actorPathActiveFlags, kShaggyActorMask)) {
+		return;
+	}
+
+	// an inactive slot-zero path overwrites the result with one and returns.
+	_state.roomObjects[0].scriptStateWords[0] = 1;
+}
+
+// Requests an unwind from every nested interaction-action menu after the current script.
+void RoomScriptActionExecutor::executeRoomScriptAction28() {
+	// set only the one-shot action-menu unwind flag and return.
+	setFlag(_state.roomScriptFlags, kRoomScriptUnwindActionMenuMask);
+}
+
+// Enables paired actor-zero and actor-slot-two transition processing.
+void RoomScriptActionExecutor::executeRoomScriptAction29() {
+	setFlag(_state.transitionFlags, kTransitionMirrorShaggyMask);
+}
+
+// Restores independent actor processing after the paired transition mode.
+void RoomScriptActionExecutor::executeRoomScriptAction2A() {
+	clearFlag(_state.transitionFlags, kTransitionMirrorShaggyMask);
+}
+
+// Installs Shaggy's alternate direct animation and waits for its graphics publication.
+void RoomScriptActionExecutor::executeRoomScriptAction2B() {
+	setFlag(_state.transitionFlags, kTransitionShaggyAlternateModeMask);
+
+	// select direct rather than compact frame decoding for actor zero.
+	clearFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
+
+	// install the alternate descriptor and select animation 0x001E.
+	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0xB5D02;
+	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x1E;
+
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if (flagIsSet(_state.actorGraphicsReadyFlags, kShaggyActorMask)) {
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
+}
+
+// Restores Shaggy's normal compact descriptor and leaves its alternate transition mode.
+void RoomScriptActionExecutor::executeRoomScriptAction2C() {
+	// restore compact-frame conversion for actor slot zero.
+	setFlag(_state.actorCompactFrameFlags, kShaggyActorMask);
+
+	// restore actor zero's normal animation descriptor.
+	_state.actorAnimationDescriptorOffsets[kShaggyActorSlot] = 0x32700;
+
+	// leave the alternate actor-zero transition mode.
+	clearFlag(_state.transitionFlags, kTransitionShaggyAlternateModeMask);
+
+	clearFlag(_state.displayFlags, kDisplayInteractionPendingMask);
+}
+
+// Suspends actor-zero animation synchronization and fixes the cursor at the transition position.
+void RoomScriptActionExecutor::executeRoomScriptAction2D() {
+	setFlag(_state.transitionFlags, kTransitionCenteredCursorMask);
+}
+
+// Restores normal actor-zero animation synchronization and cursor updates.
+void RoomScriptActionExecutor::executeRoomScriptAction2E() {
+	clearFlag(_state.transitionFlags, kTransitionCenteredCursorMask);
+}
+
+// Queues the first room object's script result as the next scripted interaction.
+void RoomScriptActionExecutor::executeRoomScriptAction2FQueueTalkInteration() {
+	setFlag(_state.roomScriptFlags, kRoomScriptQueuedTalkMask);
+
+	// snapshot the first room object's result word for that loop.
+	_state.scriptedInteraction = _state.roomObjects[0].scriptStateWords[0];
+}
+
+// Suppresses random interaction-animation selection until action 0x31 restores it.
+void RoomScriptActionExecutor::executeRoomScriptAction30StopIdleAnim() {
+	setFlag(_state.transitionFlags, kTransitionSuppressRandomAnimationMask);
+}
+
+// Restores random interaction-animation selection suppressed by action 0x30.
+void RoomScriptActionExecutor::executeRoomScriptAction31AllowIdleAnim() {
+	clearFlag(_state.transitionFlags, kTransitionSuppressRandomAnimationMask);
+}
+
+// Selects direct room-object tile-patch transfers without changing other video state.
+// Used to quickly write tiles to VRAM
+void RoomScriptActionExecutor::executeRoomScriptAction33StartDirectTilePatching() {
+	setFlag(_state.videoFlags, kVideoDirectTilePatchTransferMask);
+}
+
+// Restores cached room-object tile-patch application after action 0x33.
+void RoomScriptActionExecutor::executeRoomScriptAction34StopDirectTilePatching() {
+	clearFlag(_state.videoFlags, kVideoDirectTilePatchTransferMask);
+}
+
+// Used to transition Scooby and Shaggy into the mine cart.
+// Shaggy gets in cart and waits for Scooby to walk over then pulls him into the cart.
+void RoomScriptActionExecutor::executeRoomScriptAction35ClimbIntoMineCart() {
+	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x45;
+	while (flagIsSet(_state.actorTileUploadPendingFlags, kShaggyActorMask)) {
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
+	_actorAnimator.updateActorAnimationFrames();
+
+	_state.actorXFixedCoordinates[kShaggyActorSlot] = (_state.actorXFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0128 << 16);
+	_state.actorYFixedCoordinates[kShaggyActorSlot] = (_state.actorYFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0040 << 16);
+
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if (flagIsClear(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
+			if (!waitForRoomVerticalBlank()) {
+				return;
+			}
+
+			continue;
+		}
+
+		if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
+			break;
+		}
+
+		if (flagIsClear(_state.actorPathActiveFlags, kScoobyActorMask)) {
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	if (flagIsClear(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
+		_state.actorAnimationOffsets[2] = 0;
+	} else {
+		_state.actorAnimationOffsets[2] = 4;
+	}
+
+	_state.actorAnimationRestartFlags |= 0x04;
+	_actorAnimator.updateActorAnimationFrames();
+
+	setFlag(_state.actorVisibilityBlockFlags, kShaggyAndScoobyActorMask);
+}
+
+// Restores normal actor-slot updates suspended by action 0x0B.
+void RoomScriptActionExecutor::executeRoomScriptAction36UnfreezeScooby() {
+	clearFlag(_state.videoFlags, kVideoSuspendScoobyMask);
+}
+
+// Seems to be unused. Potentially for mine cart return animation
+void RoomScriptActionExecutor::executeRoomScriptAction37MineCartReturnUnused() {
+	_state.actorAnimationOffsets[kShaggyActorSlot] = 0x47;
+	while (flagIsSet(_state.actorTileUploadPendingFlags, kShaggyActorMask)) {
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	setFlag(_state.actorAnimationRestartFlags, kShaggyActorMask);
+	_actorAnimator.updateActorAnimationFrames();
+
+	_state.actorXFixedCoordinates[kShaggyActorSlot] = (_state.actorXFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0058 << 16);
+	_state.actorYFixedCoordinates[kShaggyActorSlot] = (_state.actorYFixedCoordinates[kShaggyActorSlot] & 0x0000FFFF) | (0x0050 << 16);
+
+	while (true) {
+		_actorAnimator.updateActorAnimationFrames();
+		if (flagIsClear(_state.actorAnimationHoldFlags, kShaggyActorMask)) {
+			if (!waitForRoomVerticalBlank()) {
+				return;
+			}
+
+			continue;
+		}
+
+		if (flagIsSet(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
+			break;
+		}
+
+		if (flagIsClear(_state.actorPathActiveFlags, kScoobyActorMask)) {
+			break;
+		}
+
+		if (!waitForRoomVerticalBlank()) {
+			return;
+		}
+	}
+
+	if (flagIsClear(_state.interactionFlags, kInteractionScoobyHiddenMask)) {
+		_state.actorAnimationOffsets[2] = 1;
+	} else {
+		_state.actorAnimationOffsets[2] = 5;
+	}
+
+	_state.actorAnimationRestartFlags |= 0x04;
+	_actorAnimator.updateActorAnimationFrames();
+
+	setFlag(_state.actorVisibilityBlockFlags, kShaggyAndScoobyActorMask);
+}
+
+// Disables the low-bit exit gate shared by room-script and dialogue processing.
+void RoomScriptActionExecutor::executeRoomScriptAction38() {
+	clearFlag(_state.roomScriptFlags, kRoomScriptSkippableMask);
+}
+
+// Arms the low-bit exit gate, latching it immediately for password-restored startup.
+void RoomScriptActionExecutor::executeRoomScriptAction39() {
+	setFlag(_state.roomScriptFlags, kRoomScriptSkippableMask);
+
+	if (flagIsSet(_state.initializationFlags, kInitPasswordResumeMask)) {
+		setFlag(_state.roomScriptFlags, kRoomScriptStartPressedMask);
+	}
+}
+
+// Suppresses interaction-display refreshes until action 0x3B restores them.
+void RoomScriptActionExecutor::executeRoomScriptAction3A() {
+	setFlag(_state.videoFlags, kVideoSuppressRoomNameRefreshMask);
+}
+
+// Restores interaction-display refreshes suppressed by action 0x3A.
+void RoomScriptActionExecutor::executeRoomScriptAction3B() {
+	clearFlag(_state.videoFlags, kVideoSuppressRoomNameRefreshMask);
+}
+
+// Enables actor-slot-one synchronization until action 0x3D restores normal updates.
+void RoomScriptActionExecutor::scriptAction3CEnableScoobyAndShaggyWalkingSideBySide() {
+	setFlag(_state.videoFlags, kVideoScoobyBesideShaggyMask);
+}
+
+// Restores normal actor-slot-one updates after action 0x3C synchronization.
+void RoomScriptActionExecutor::scriptAction3DDisableScoobyAndShaggyWalkingSideBySide() {
+	clearFlag(_state.videoFlags, kVideoScoobyBesideShaggyMask);
+}
+
+bool RoomScriptActionExecutor::waitForRoomVerticalBlank() {
+	_roomVBlank.handleRoomVBlank();
+	if (_presenter.waitForVerticalBlank()) {
+		return true;
+	}
+
+	_requestedSessionExit = SessionExit::HostClosed;
+	return false;
+}
+} // namespace Scooby

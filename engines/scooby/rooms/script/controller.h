@@ -1,0 +1,107 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef SCOOBY_ROOMS_SCRIPT_CONTROLLER_H
+#define SCOOBY_ROOMS_SCRIPT_CONTROLLER_H
+
+#include "common/scummsys.h"
+
+#include "common/func.h"
+
+#include "scooby/rooms/collision_probe.h"
+#include "scooby/rooms/script/command_executor.h"
+#include "scooby/rooms/tile_streamer.h"
+#include "scooby/assets/rom.h"
+#include "scooby/common/optional.h"
+#include "scooby/graphics/tile_scene.h"
+#include "scooby/interactions/dialogue_controller.h"
+#include "scooby/interactions/controller.h"
+#include "scooby/movement/scripted_room_movement_executor.h"
+#include "scooby/presentation/frame_presenter.h"
+#include "scooby/randomness/deterministic_random.h"
+#include "scooby/rooms/actor_animator.h"
+#include "scooby/rooms/interface_transition_executor.h"
+#include "scooby/rooms/vblank/handler.h"
+#include "scooby/runtime/runtime_state.h"
+
+// Owns shared room-script cursor traversal and command dispatch.
+
+namespace Scooby {
+
+class RoomScriptController {
+public:
+	RoomScriptController(const ScoobyDooRom &rom, TileScene &scene, RuntimeState &state,
+						 const RoomCollisionProbe &collisionProbe, ScriptedRoomMovementExecutor &movement,
+						 DeterministicRandom &random, FramePresenter &presenter,
+						 RoomActorAnimator &actorAnimator,
+						 RoomVBlankHandler &roomVBlank,
+						 Common::Functor0<Optional<SessionExit>> &presentRoom,
+						 Common::Functor0<Optional<SessionExit>> &resetRoomStateForReload,
+						 Common::Functor0<Optional<SessionExit>> &reloadAndPresentRoom,
+						 InteractionController &interactions,
+						 RoomInterfaceTransitionExecutor &roomInterfaceTransitions, DialogueController &dialogue,
+						 ActionMenuController &actionMenu, RoomTileStreamer &tileStreamer,
+						 Common::Functor1<const Common::Functor0<void> *, bool> &restartApplication);
+
+	// Scans the current script for initialization actions without consuming its window.
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	Optional<SessionExit> runRoomScriptInitializationCommands();
+
+	// Selects and runs the current room's exit-script window under execution-mode dispatch.
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	Optional<SessionExit> runRoomExitScript();
+
+	// Selects and runs the current room's entry-script window under execution-mode dispatch.
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	Optional<SessionExit> runRoomEntryScript();
+
+	// Runs the current room-script window until a command handler or state gate yields.
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	Optional<SessionExit> runRoomScriptCommands();
+
+	// Runs the current script window in scan mode (mode zero) or execution mode (any other value).
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	//
+	// Replaces the original g_pRoomScriptDispatchCallback indirection at 0xFF0878-0xFF087B.
+	Optional<SessionExit> invokeRoomScriptDispatchCallback(int mode);
+
+private:
+	static const int kEpisodeRoomRecordTableField = 0x08;
+	static const int kEpisodeRoomScriptBaseField = 0x2C;
+	static const int kRoomEntryScriptField = 0x10;
+	static const int kRoomExitScriptField = 0x0C;
+	static const int kRoomRecordByteCount = 0x14;
+	static const int kRoomScriptHeaderByteCount = 4;
+
+	// Scans the current room-script window until its bound or automatic marker yields.
+	// Returns the managed handover from an original non-returning command path, otherwise no value.
+	Optional<SessionExit> dispatchRoomScriptCommands();
+
+	const ScoobyDooRom &_rom;
+	RuntimeState &_state;
+
+	Common::Functor1Mem<int, Optional<SessionExit>, RoomScriptController> _invokeRoomScriptDispatchCallbackFunctor;
+
+	RoomScriptCommandExecutor _commands;
+};
+} // namespace Scooby
+
+#endif // SCOOBY_ROOMS_SCRIPT_CONTROLLER_H

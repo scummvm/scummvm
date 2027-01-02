@@ -1,0 +1,147 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef SCOOBY_RUNTIME_EPISODE_OPENING_SEQUENCE_H
+#define SCOOBY_RUNTIME_EPISODE_OPENING_SEQUENCE_H
+
+#include "common/scummsys.h"
+
+#include "common/array.h"
+#include "common/func.h"
+
+#include "scooby/assets/rom.h"
+#include "scooby/common/span_utils.h"
+#include "scooby/graphics/sprite_instance.h"
+#include "scooby/graphics/tile_scene.h"
+#include "scooby/main_menu/vblank/handler.h"
+#include "scooby/presentation/frame_presenter.h"
+#include "scooby/runtime/runtime_state.h"
+
+// Owns the selected episode's animated handover from menu state to room startup.
+
+namespace Scooby {
+
+class EpisodeOpeningSequence {
+public:
+	EpisodeOpeningSequence(const ScoobyDooRom &rom, TileScene &scene,
+						   FramePresenter &presenter,
+						   MainMenuVBlankHandler &inputVBlank,
+						   RuntimeState &state)
+		: _rom(rom), _scene(scene), _presenter(presenter), _inputVBlank(inputVBlank), _state(state),
+		  _invokeOpeningVBlankFunctor(this, &EpisodeOpeningSequence::invokeOpeningVBlank) {
+	}
+
+	// Publishes and runs the selected episode's opening until an action edge or its authored
+	// endpoint.
+	// Returns false when the host requests shutdown during a recovered retrace.
+	bool runEpisodeOpeningSequence();
+
+private:
+	struct OpeningState {
+		// Replaces Ghidra g_sbEpisodeOpeningAnimationCountdown at 0xFF0AD0. No image-backed value is
+		// consumed; the opening writes one before its first signed-byte decrement.
+		int8 animationCountdown{};
+
+		// Replaces the first 448 bytes of Ghidra g_abWideMenuAndOpeningWorkspace at
+		// 0xFF3800-0xFF39BF. The parent clears all 224 signed words before the first update; each
+		// update publishes the current values, then builds the next call's values.
+		Common::Array<int16> backgroundLineHorizontalOffsets = Common::Array<int16>(224);
+
+		// Replaces Ghidra g_wEpisodeOpeningAnimationTileOffset at 0xFF0A1C. No image-backed value is
+		// consumed; the opening writes zero before alternating it with 0x3C.
+		int16 animationTileOffset{};
+
+		// Replaces Ghidra g_wEpisodeOpeningHorizontalOffset at 0xFF0A18. No image-backed value is
+		// consumed; the opening starts it at -158 and advances it through 270.
+		int16 horizontalOffset{};
+
+		// Replaces the Ghidra g_bSharedDecodeBufferStart projection at 0xFF3000-0xFF31BF. The parent
+		// clears all 224 signed words before the first update; each update publishes the current
+		// values, then builds the next call's values.
+		Common::Array<int16> foregroundLineHorizontalOffsets = Common::Array<int16>(224);
+
+		// Replaces Ghidra g_wEpisodeOpeningLeadingSpriteXOffset at 0xFF0A14. No image-backed value is
+		// consumed; the opening clears it before sprite publication.
+		int16 leadingSpriteXOffset{};
+
+		// Replaces Ghidra g_wEpisodeOpeningScrollBandBase at 0xFF09F0. No image-backed value is
+		// consumed; the opening clears it before the first scroll update.
+		int16 scrollBandBase{};
+
+		// Replaces Ghidra g_alEpisodeOpeningScrollAccumulators at 0xFF09F4-0xFF0A13. Process
+		// initialization supplies zero for untouched low words; the opening then preserves the
+		// original selective clears before its scroll child advances signed 16.16 values.
+		Common::Array<int32> scrollAccumulators = Common::Array<int32>(8);
+
+		// Replaces Ghidra g_wEpisodeOpeningSpriteYBase at 0xFF0A1A. No image-backed value is
+		// consumed; the opening writes 159 before sprite publication.
+		int16 spriteYBase{};
+
+		// Replaces Ghidra g_wEpisodeOpeningVerticalPhase at 0xFF0A16. No image-backed value is
+		// consumed; the opening clears it before loading the inline phase sequence.
+		int16 verticalPhase{};
+	};
+
+	static const int kAnimationTileBankStride = 0x3C;
+	static const int kBackgroundAssetField = 0x04;
+	static const int kDefaultSharedPaletteOffset = 0x32482;
+	static const int kEpisodeAssetRecordSize = 0x10;
+	static const int kEpisodeAssetTableOffset = 0x18FEC;
+	static const int kForegroundAssetField = 0x08;
+	static const int kLayerColumns = 128;
+	static const int kLayerRows = 28;
+	static const int kOpeningPaletteField = 0x0C;
+	static const int kOpeningSpriteDescriptorOffset = 0x10B14;
+	static const int kOpeningSpriteStreamCount = 6;
+	static const int kSharedPaletteOverlayCount = 30;
+	static const int kSpriteCoordinateBias = 128;
+	static const int kSpriteDescriptorDataField = 0x06;
+	static const int kSpriteDescriptorOffsetTableField = 0x04;
+	static const int kSpriteGroupShapeTableOffset = 0xFC99C;
+	static const int kSpriteGroupSize = 6;
+	static const int kSpriteGroupTileOffsetTableOffset = 0xFC944;
+	static const int kSpriteGroupXOffsetTableOffset = 0xFC89C;
+	static const int kSpriteGroupYOffsetTableOffset = 0xFC8B4;
+	static const int kSpriteTableSize = 18;
+	static const int kSpriteTileBankStart = 0x458;
+	static const Common::Array<int8> kScrollDelays;
+	static const Common::Array<int16> kVerticalPhases;
+
+	void advanceVerticalPhase();
+	void invokeOpeningVBlank();
+	void updateEpisodeOpeningScene();
+	bool waitForOpeningVerticalBlank();
+	void writeEpisodeOpeningSpriteTable();
+	void writeEpisodeOpeningSpriteGroup(Span<SpriteInstance> destination,
+										int16 packedX,
+										int16 packedY, int tileIndex);
+
+	const ScoobyDooRom &_rom;
+	TileScene &_scene;
+	FramePresenter &_presenter;
+	MainMenuVBlankHandler &_inputVBlank;
+	RuntimeState &_state;
+	OpeningState _sequenceState;
+	Common::Functor0Mem<void, EpisodeOpeningSequence> _invokeOpeningVBlankFunctor;
+};
+} // namespace Scooby
+
+#endif // SCOOBY_RUNTIME_EPISODE_OPENING_SEQUENCE_H

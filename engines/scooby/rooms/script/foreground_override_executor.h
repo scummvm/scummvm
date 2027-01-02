@@ -1,0 +1,65 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef SCOOBY_ROOMS_SCRIPT_FOREGROUND_OVERRIDE_EXECUTOR_H
+#define SCOOBY_ROOMS_SCRIPT_FOREGROUND_OVERRIDE_EXECUTOR_H
+
+#include "common/scummsys.h"
+
+#include "common/func.h"
+
+#include "scooby/assets/rom.h"
+#include "scooby/graphics/tile_scene.h"
+#include "scooby/runtime/runtime_state.h"
+
+// Owns the authored room-script foreground override and its scrolling-mode lifecycle.
+
+namespace Scooby {
+
+class RoomScriptForegroundOverrideExecutor {
+public:
+	RoomScriptForegroundOverrideExecutor(const ScoobyDooRom &rom, TileScene &scene,
+										 RuntimeState &state,
+										 Common::Functor0<bool> &waitForRoomVerticalBlank)
+		: _rom(rom), _scene(scene), _state(state), _waitForRoomVerticalBlank(waitForRoomVerticalBlank) {
+	}
+
+	// Installs the authored actor-relative foreground and suppresses normal edge replacement.
+	void scriptAction07FlashlightModeOn();
+
+	// Restores camera-derived foreground scrolling and normal foreground edge streaming.
+	void scriptAction08FlashlightModeOff();
+
+private:
+	static const int kForegroundMapColumnCount = 11;
+	static const int kForegroundMapOffset = 0x320CC;
+	static const int kForegroundMapRowCount = 11;
+	static const int kTileIndexMask = 0x07FF;
+	static const int kTileStreamOffset = 0x31DFA;
+
+	const ScoobyDooRom &_rom;
+	TileScene &_scene;
+	RuntimeState &_state;
+	Common::Functor0<bool> &_waitForRoomVerticalBlank;
+};
+} // namespace Scooby
+
+#endif // SCOOBY_ROOMS_SCRIPT_FOREGROUND_OVERRIDE_EXECUTOR_H
