@@ -1,0 +1,17 @@
+in vec3 position;
+in vec2 texcoord;
+in vec4 color;
+in vec4 specularColor;
+
+uniform mat4 viewProjectionMatrix;
+
+out vec2 Texcoord;
+out vec4 Color;
+out vec4 SpecularColor;
+
+void main() {
+	Texcoord = texcoord;
+	Color = color;
+	SpecularColor = specularColor;
+	gl_Position = viewProjectionMatrix * vec4(position, 1.0);
+}
