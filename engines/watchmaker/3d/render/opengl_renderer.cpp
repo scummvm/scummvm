@@ -46,9 +46,7 @@ void OpenGLRenderer::drawIndexedPrimitivesVBO(PrimitiveType primitiveType, Commo
 		uint16 index = faces[i];
 		assert(index <= VBO->_buffer.size());
 		auto &vertex = VBO->_buffer[index];
-		//warning("%d/%d %d: [%f, %f, %f], [%f, %f], [%f, %f]", i, numFaces, index, vertex.x, vertex.y, vertex.z, vertex.u1, vertex.v1, vertex.u2, vertex.v2);
-		//glColor4f((float)i/numFaces, 1.0f, 0.0f, 1.0f);
-		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+		glColor4ub(RGBA_GETRED(vertex.diffuse), RGBA_GETGREEN(vertex.diffuse), RGBA_GETBLUE(vertex.diffuse), RGBA_GETALPHA(vertex.diffuse));
 		glTexCoord2f(vertex.u1, vertex.v1);
 		glVertex3f(vertex.x, vertex.y, -vertex.z);
 	}
