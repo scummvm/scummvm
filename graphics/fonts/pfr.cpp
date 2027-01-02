@@ -868,7 +868,7 @@ bool PFRConverter::readOutline(PFRData data) {
 
 		case 2:		// Horizontal and vertical line to a stem
 		case 3:
-			if ((instruction & 15) >= edges[type - 2].size())
+			if ((instruction & 15u) >= edges[type - 2].size())
 				return false;
 
 			position[type - 2] = edges[type - 2][instruction & 15];

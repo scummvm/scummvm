@@ -46,16 +46,11 @@
 #include "backends/networking/http/android/networkreadstream-android.h"
 #include "common/debug.h"
 
-namespace Common {
-
-template<>
-Networking::ConnectionManager *Singleton<Networking::ConnectionManager>::makeInstance() {
-	return new Networking::ConnectionManagerAndroid();
-}
-
-} // namespace Common
-
 namespace Networking {
+
+ConnectionManager *ConnectionManager::makeInstance() {
+	return new ConnectionManagerAndroid();
+}
 
 ConnectionManagerAndroid::ConnectionManagerAndroid() : ConnectionManager(), _manager(0) {
 	JNIEnv *env = JNI::getEnv();

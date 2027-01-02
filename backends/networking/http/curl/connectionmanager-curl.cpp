@@ -30,25 +30,11 @@
 #include "common/system.h"
 #include "common/timer.h"
 
-namespace Common {
-
-template<>
-Networking::ConnectionManager *Singleton<Networking::ConnectionManager>::makeInstance() {
-	return new Networking::ConnectionManagerCurl();
-}
-
-} // namespace Common
-
 namespace Networking {
-/* Workaround a MSVC bug from MSVC 2015
- * The compiler considers this template specialization as inline.
- * If this TU doesn't use the function, it is then discarded.
- */
-#if defined(_MSC_VER) && (_MSC_VER >= 1900)
-void dummyFunction() {
-	ConnMan;
+
+ConnectionManager *ConnectionManager::makeInstance() {
+	return new ConnectionManagerCurl();
 }
-#endif
 
 ConnectionManagerCurl::ConnectionManagerCurl() : ConnectionManager(), _multi(nullptr) {
 	curl_global_init(CURL_GLOBAL_ALL);

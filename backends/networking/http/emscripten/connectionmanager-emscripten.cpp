@@ -38,16 +38,11 @@
 #include "common/debug.h"
 #include <emscripten.h>
 
-namespace Common {
-
-template<>
-Networking::ConnectionManager *Singleton<Networking::ConnectionManager>::makeInstance() {
-	return new Networking::ConnectionManagerEmscripten();
-}
-
-} // namespace Common
-
 namespace Networking {
+
+ConnectionManager *ConnectionManager::makeInstance() {
+	return new ConnectionManagerEmscripten();
+}
 
 void ConnectionManagerEmscripten::processTransfers() {
 	// Emscripten handles transfers asynchronously via callbacks
