@@ -44,7 +44,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "INTRO/COMFY.OBJ",             "b8fb0c9d325ec4db8ce37ef0d08da130", 4096),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		1
@@ -61,7 +61,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "KEYBOARD.DAT",                "08abb613ff84fa5347c7dff9128d83e2", 61),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		3
@@ -76,7 +76,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "INTRO/COMFY.OBJ",               "b8fb0c9d325ec4db8ce37ef0d08da130", 4096),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		1
@@ -91,7 +91,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "BOO/ENGLISH/ANMFILE.DAT",  "cbd26fc45b5263ee47e4bffd1bfd00ef", 21219438),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		2
@@ -105,7 +105,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "FIRST/ENGLISH/MIDIFILE.DAT", "4ab6c35308ed504a8abb96ae3fe81fe4", 1232),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		2
@@ -119,7 +119,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "FIRST/ENGLISH/MIDIFILE.DAT", "4ab6c35308ed504a8abb96ae3fe81fe4", 1232),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		1
@@ -133,7 +133,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "MATCH/ENGLISH/MIDIFILE.DAT", "253d28e78576b2564f60588e2afa1d66", 2640),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		2
@@ -148,7 +148,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "COLORS/ENGLISH/ANMFILE.DAT",  "46f4fa67879827e706dc9f4d2eaad3aa", 20),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		3
@@ -163,7 +163,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "CONCERT/ENGLISH/ANMFILE.DAT",  "46f4fa67879827e706dc9f4d2eaad3aa", 20),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		3
@@ -178,7 +178,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "FRIENDS/ENGLISH/ANMFILE.DAT",  "46f4fa67879827e706dc9f4d2eaad3aa", 20),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_STANDARD
 		},
 		3
@@ -193,7 +193,7 @@ const ComfyGameDescription gameDescriptions[] = {
 				   "PANTHER/ENGLISH/ANMFILE.DAT",  "93ad11d4236610ff946f8a8c320b89a1", 135664335),
 		Common::UNK_LANG,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE,
+		ADGF_TESTING,
 		COMFY_GUIO_NO_INTRO
 		},
 		2
