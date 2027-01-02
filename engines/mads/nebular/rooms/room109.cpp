@@ -78,11 +78,11 @@ static void room_109_init() {
 		kernel_seq_depth(g_sequence_ids[6], 4);
 		kernel_seq_range(g_sequence_ids[6], -2, -2);
 
-		int idx = kernel_add_dynamic(words_dead_purple_monster, words_swim_to, 0, -1, 256, 57, 11, 30);
+		int idx = kernel_add_dynamic(words_dead_purple_monster, words_swim_to, 0, -1, 256, 57, 12, 31);
 		kernel_dynamic_walk(idx, 241, 91, FACING_NORTHEAST);
-		idx = kernel_add_dynamic(words_dead_purple_monster, words_swim_to, 0, -1, 242, 79, 23, 11);
+		idx = kernel_add_dynamic(words_dead_purple_monster, words_swim_to, 0, -1, 242, 79, 24, 12);
 		kernel_dynamic_walk(idx, 241, 91, FACING_NORTHEAST);
-		idx = kernel_add_dynamic(words_monster_sludge, words_swim_to, 0, -1, 231, 88, 22, 6);
+		idx = kernel_add_dynamic(words_monster_sludge, words_swim_to, 0, -1, 231, 88, 23, 7);
 		kernel_dynamic_walk(idx, 241, 91, FACING_NORTHEAST);
 	}
 

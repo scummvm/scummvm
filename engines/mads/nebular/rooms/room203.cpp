@@ -71,7 +71,7 @@ static void room_203_init() {
 		if (g_engine->getRandomNumber(1, 3) == 2) {
 			g_sprite_ids[15] = kernel_seq_forward(g_sprite_ids[0], false, 9, 0, 0, 1);
 			int idx = kernel_add_dynamic(words_yellow_bird, words_look_at, 0, g_sprite_ids[15], 0, 0, 0, 0);
-			kernel_dynamic_walk(idx, -2, 0, FACING_NONE);
+			kernel_dynamic_walk(idx, -2, 0, 0);
 			g_engine->_soundManager->command(14, 0);
 		}
 	}
