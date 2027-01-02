@@ -13,6 +13,7 @@ MODULE_OBJS := \
 	font.o \
 	fontman.o \
 	fonts/amigafont.o \
+	fonts/ataristfont.o \
 	fonts/bdf.o \
 	fonts/bgifont.o \
 	fonts/consolefont.o \
