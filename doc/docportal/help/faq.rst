@@ -184,7 +184,7 @@ Sometimes it's worth checking the obvious.
 
 2.3.2 Help! There's no sound on my iPhone/iPad!
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ScummVM will not play any sound if your device is in Silent Mode. If this is not the problem, see :ref:`nosound`.
+By default, ScummVM mutes audio when your device is in Silent Mode. To hear game audio without turning off Silent Mode, go to **Global Options > Backend** and uncheck **Respect Silent Mode**. If you still have no sound, see :ref:`nosound`.
 
 2.3.3 I have a "talkie" version of a LucasArts game but I can't hear the voices. What's the problem?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

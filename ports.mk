@@ -519,13 +519,13 @@ OSX_STATIC_LIBS += $(STATICLIBPATH)/lib/libintl.a
 endif
 endif
 
+ifneq ($(BACKEND), ios7)
 ifdef USE_TTS
 ifndef USE_NS_SPEECH_SYNTHESIZER
 OSX_STATIC_LIBS += -framework AVFoundation
 endif
 endif
 
-ifneq ($(BACKEND), ios7)
 OSX_STATIC_LIBS += -lreadline
 endif
 endif
@@ -621,7 +621,7 @@ scummvm-static-ios: $(DETECT_OBJS) $(OBJS)
 		$(OSX_STATIC_LIBS) \
 		-framework UIKit -framework CoreGraphics -framework OpenGLES -framework GameController \
 		-framework CoreFoundation -framework QuartzCore -framework Foundation \
-		-framework AudioToolbox -framework CoreAudio -framework CoreMIDI \
+		-framework AudioToolbox -framework AVFoundation -framework CoreAudio -framework CoreMIDI \
 		-framework SystemConfiguration -lobjc -lz
 
 # Special target to create a snapshot disk image for macOS

@@ -54,6 +54,10 @@ void OSystem_iOS7::setupMixer() {
 }
 
 void OSystem_iOS7::startSoundsystem() {
+#if TARGET_OS_IOS
+	applyAudioSessionSettings();
+#endif
+
 	s_AudioQueue.dataFormat.mSampleRate = AUDIO_SAMPLE_RATE;
 	s_AudioQueue.dataFormat.mFormatID = kAudioFormatLinearPCM;
 	s_AudioQueue.dataFormat.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;

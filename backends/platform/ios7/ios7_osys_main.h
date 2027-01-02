@@ -165,6 +165,9 @@ public:
 	void registerDefaultSettings(const Common::String &target) const override;
 
 protected:
+#if TARGET_OS_IOS
+	void applyAudioSessionSettings();
+#endif
 	void updateOutputSurface();
 	void updateTouchMode();
 	void setShowKeyboard(bool);
