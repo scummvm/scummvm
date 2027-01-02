@@ -71,6 +71,11 @@ bool SoundChannel::isPlaying() const {
 	return _mixer && _mixer->isSoundHandleActive(_handle);
 }
 
+void SoundChannel::setRate(uint32 rate) {
+	if (_mixer)
+		_mixer->setChannelRate(_handle, rate);
+}
+
 void SoundChannel::setVolume(byte volume) {
 	_volume = volume;
 	updateVolume();

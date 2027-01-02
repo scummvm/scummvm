@@ -1,3 +1,4 @@
 engines/hollywood/monsters/metaengine.cpp
 engines/hollywood/runaway/runaway1/engine.cpp
 engines/hollywood/text_translation.cpp
+engines/hollywood/tnbt/menu.cpp

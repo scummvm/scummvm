@@ -40,7 +40,7 @@ uint32 readUint32LE(const Common::Array<byte> &source, uint offset);
 
 enum {
 	kResourceChunkCount = 40,
-	kMaxResourceChunkCount = 60
+	kMaxResourceChunkCount = 168
 };
 
 struct ResourceChunkTable {

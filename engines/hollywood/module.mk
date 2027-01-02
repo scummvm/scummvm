@@ -411,7 +411,81 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene6100.o \
 	runaway/runaway3/scenes/scene6110.o \
 	runaway/runaway3/scenes/scene7010.o \
-	runaway/runaway3/scenes/scene8010.o
+	runaway/runaway3/scenes/scene8010.o \
+	tnbt/actor.o \
+	tnbt/audio.o \
+	tnbt/dialogue.o \
+	tnbt/engine.o \
+	tnbt/font.o \
+	tnbt/graphics.o \
+	tnbt/hints.o \
+	tnbt/hotspots.o \
+	tnbt/menu.o \
+	tnbt/room.o \
+	tnbt/saveload.o \
+	tnbt/statistics.o \
+	tnbt/summary.o \
+	tnbt/text.o \
+	tnbt/ui.o \
+	tnbt/video.o \
+	tnbt/walk.o \
+	tnbt/scenes/chapter1.o \
+	tnbt/scenes/chapter2.o \
+	tnbt/scenes/chapter3.o \
+	tnbt/scenes/chapter4.o \
+	tnbt/scenes/chapter5.o \
+	tnbt/scenes/chapter6.o \
+	tnbt/scenes/scene.o \
+	tnbt/scenes/scene101.o \
+	tnbt/scenes/scene102.o \
+	tnbt/scenes/scene103.o \
+	tnbt/scenes/scene104.o \
+	tnbt/scenes/scene105.o \
+	tnbt/scenes/scene106.o \
+	tnbt/scenes/scene107.o \
+	tnbt/scenes/scene108.o \
+	tnbt/scenes/scene110.o \
+	tnbt/scenes/scene201.o \
+	tnbt/scenes/scene202.o \
+	tnbt/scenes/scene203.o \
+	tnbt/scenes/scene204.o \
+	tnbt/scenes/scene206.o \
+	tnbt/scenes/scene208.o \
+	tnbt/scenes/scene301.o \
+	tnbt/scenes/scene302.o \
+	tnbt/scenes/scene303.o \
+	tnbt/scenes/scene304.o \
+	tnbt/scenes/scene305.o \
+	tnbt/scenes/scene309.o \
+	tnbt/scenes/scene310.o \
+	tnbt/scenes/scene401.o \
+	tnbt/scenes/scene402.o \
+	tnbt/scenes/scene404.o \
+	tnbt/scenes/scene405.o \
+	tnbt/scenes/scene406.o \
+	tnbt/scenes/scene421.o \
+	tnbt/scenes/scene501.o \
+	tnbt/scenes/scene502.o \
+	tnbt/scenes/scene503.o \
+	tnbt/scenes/scene504.o \
+	tnbt/scenes/scene505.o \
+	tnbt/scenes/scene506.o \
+	tnbt/scenes/scene507.o \
+	tnbt/scenes/scene508.o \
+	tnbt/scenes/scene511.o \
+	tnbt/scenes/scene512.o \
+	tnbt/scenes/scene514.o \
+	tnbt/scenes/scene515.o \
+	tnbt/scenes/scene516.o \
+	tnbt/scenes/scene517.o \
+	tnbt/scenes/scene601.o \
+	tnbt/scenes/scene602.o \
+	tnbt/scenes/scene603.o \
+	tnbt/scenes/scene604.o \
+	tnbt/scenes/scene605.o \
+	tnbt/scenes/scene607.o \
+	tnbt/scenes/scene608.o \
+	tnbt/scenes/sound.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_HOLLYWOOD), DYNAMIC_PLUGIN)

@@ -34,6 +34,7 @@ const PlainGameDescriptor plainGameDescriptors[] = {
 	{"runaway", "Runaway: A Road Adventure"},
 	{"runaway2", "Runaway 2: The Dream of the Turtle"},
 	{"runaway3", "Runaway 3: A Twist of Fate"},
+	{"tnbt", "The Next BIG Thing"},
 	{nullptr, nullptr}
 };
 
@@ -54,6 +55,7 @@ const ADGameDescription gameDescriptions[] = {
 #include "hollywood/runaway/runaway1/detection_tables.h"
 #include "hollywood/runaway/runaway2/detection_tables.h"
 #include "hollywood/runaway/runaway3/detection_tables.h"
+#include "hollywood/tnbt/detection_tables.h"
 #include "hollywood/monsters/detection_tables.h"
 
 	AD_TABLE_END_MARKER
