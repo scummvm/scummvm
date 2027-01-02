@@ -82,7 +82,8 @@ int MidiPlayer::open() {
 		Common::SeekableReadStream *rhythmBankStream;
 		rhythmBankStream = SearchMan.createReadStreamForMember(Common::Path("DRUM.BNK"));
 
-		adLibDriver->loadInstrumentBanks(instrumentBankStream, rhythmBankStream);
+		if (!adLibDriver->loadInstrumentBanks(instrumentBankStream, rhythmBankStream))
+			warning("Could not load the AdLib instrument banks, using the default ones");
 
 		break;
 	case MT_GM:

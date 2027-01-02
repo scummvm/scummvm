@@ -40,6 +40,9 @@ int MidiDriver_ADLIB_HMISOS::open() {
 }
 
 bool MidiDriver_ADLIB_HMISOS::loadInstrumentBanks(Common::SeekableReadStream *instrumentBankStream, Common::SeekableReadStream *rhythmBankStream) {
+	if (instrumentBankStream == nullptr)
+		return false;
+
 	int numInstruments = loadInstrumentBank(instrumentBankStream, false);
 	if (numInstruments < 0)
 		return false;
