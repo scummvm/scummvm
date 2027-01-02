@@ -24,6 +24,9 @@
 
 namespace Parallaction {
 
+#define DECLARE_COMMAND_OPCODE(op) void CommandExec::cmdOp_##op(CommandContext &ctxt)
+#define DECLARE_INSTRUCTION_OPCODE(op) void ProgramExec::instOp_##op(ProgramContext &ctxt)
+
 void ProgramExec::runScript(ProgramPtr script, AnimationPtr a) {
 	debugC(9, kDebugExec, "runScript(Animation = %s)", a->_name);
 
@@ -80,7 +83,41 @@ void ProgramExec::runScripts(ProgramList::iterator first, ProgramList::iterator 
 	return;
 }
 
-ProgramExec::ProgramExec() : _modCounter(0), _instructionNames(nullptr) {
+DECLARE_INSTRUCTION_OPCODE(invalid) {
+	error("Can't execute invalid opcode %i", ctxt._inst->_index);
+}
+
+DECLARE_INSTRUCTION_OPCODE(loop) {
+	ctxt._program->_loopCounter = ctxt._inst->_opB.getValue();
+	ctxt._program->_loopStart = ctxt._ip;
+}
+
+DECLARE_INSTRUCTION_OPCODE(endloop) {
+	if (--ctxt._program->_loopCounter > 0) {
+		ctxt._ip = ctxt._program->_loopStart;
+	}
+}
+
+DECLARE_INSTRUCTION_OPCODE(show) {
+	ctxt._suspend = true;
+}
+
+DECLARE_INSTRUCTION_OPCODE(call) {
+	_vm->callFunction(ctxt._inst->_immediate, nullptr);
+}
+
+DECLARE_INSTRUCTION_OPCODE(endscript) {
+	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
+		ctxt._anim->_flags &= ~kFlagsActing;
+		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
+		ctxt._program->_status = kProgramDone;
+	}
+
+	ctxt._ip = 0;
+	ctxt._suspend = true;
+}
+
+ProgramExec::ProgramExec(Parallaction *vm) : _vm(vm), _modCounter(0), _instructionNames(nullptr) {
 }
 
 
@@ -196,6 +233,77 @@ void CommandExec::runSuspended() {
 	}
 }
 
+DECLARE_COMMAND_OPCODE(invalid) {
+	error("Can't execute invalid command '%i'", ctxt._cmd->_id);
+}
+
+DECLARE_COMMAND_OPCODE(set) {
+	if (ctxt._cmd->_flags & kFlagsGlobal) {
+		ctxt._cmd->_flags &= ~kFlagsGlobal;
+		g_globalFlags |= ctxt._cmd->_flags;
+	} else {
+		_vm->setLocationFlags(ctxt._cmd->_flags);
+	}
+}
+
+DECLARE_COMMAND_OPCODE(clear) {
+	if (ctxt._cmd->_flags & kFlagsGlobal) {
+		ctxt._cmd->_flags &= ~kFlagsGlobal;
+		g_globalFlags &= ~ctxt._cmd->_flags;
+	} else {
+		_vm->clearLocationFlags(ctxt._cmd->_flags);
+	}
+}
+
+DECLARE_COMMAND_OPCODE(start) {
+	ctxt._cmd->_zone->_flags |= kFlagsActing;
+}
+
+DECLARE_COMMAND_OPCODE(get) {
+	ctxt._cmd->_zone->_flags &= ~kFlagsFixed;
+	_vm->runZone(ctxt._cmd->_zone);
+}
+
+DECLARE_COMMAND_OPCODE(open) {
+	_vm->updateDoor(ctxt._cmd->_zone, false);
+}
+
+DECLARE_COMMAND_OPCODE(close) {
+	_vm->updateDoor(ctxt._cmd->_zone, true);
+}
+
+DECLARE_COMMAND_OPCODE(on) {
+	_vm->showZone(ctxt._cmd->_zone, true);
+}
+
+DECLARE_COMMAND_OPCODE(off) {
+	_vm->showZone(ctxt._cmd->_zone, false);
+}
+
+DECLARE_COMMAND_OPCODE(call) {
+	_vm->callFunction(ctxt._cmd->_callable, &ctxt._z);
+}
+
+DECLARE_COMMAND_OPCODE(toggle) {
+	if (ctxt._cmd->_flags & kFlagsGlobal) {
+		ctxt._cmd->_flags &= ~kFlagsGlobal;
+		g_globalFlags ^= ctxt._cmd->_flags;
+	} else {
+		_vm->toggleLocationFlags(ctxt._cmd->_flags);
+	}
+}
+
+DECLARE_COMMAND_OPCODE(drop) {
+	_vm->dropItem(ctxt._cmd->_object);
+}
+
+DECLARE_COMMAND_OPCODE(quit) {
+	_vm->quitGame();
+}
+
+DECLARE_COMMAND_OPCODE(stop) {
+	ctxt._cmd->_zone->_flags &= ~kFlagsActing;
+}
 
 CommandExec::CommandExec(Parallaction *vm) : _vm(vm), _suspend(false), _running(false) {
 	_suspendedCtxt._valid = false;

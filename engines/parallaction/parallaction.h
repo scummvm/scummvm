@@ -75,7 +75,8 @@ enum EngineFlags {
 	kEngineTransformedDonna	= (1 << 7),
 
 	// BRA specific
-	kEngineReturn		= (1 << 10)
+	kEngineReturn		= (1 << 10),
+	kEngineSaveDisabled	= (1 << 12)
 };
 
 enum {
@@ -83,6 +84,10 @@ enum {
 	kEvSaveGame		= 2000,
 	kEvLoadGame		= 4000,
 	kEvIngameMenu   = 8000
+};
+
+enum {
+	kNoMoveToFrame = -1	// the walk ends on the frame of its direction
 };
 
 enum LanguageIndex {
@@ -158,7 +163,7 @@ struct Location {
 	int			_zeta2;
 	CommandList		_escapeCommands;
 	Common::Point	_followerStartPosition;
-	uint16			_followerStartFrame;
+	int16			_followerStartFrame;
 
 
 protected:
@@ -203,7 +208,6 @@ private:
 	void dummify();
 public:
 	CharacterName();
-	CharacterName(const char *name);
 	void bind(const char *name);
 	const char *getName() const;
 	const char *getBaseName() const;
@@ -330,9 +334,6 @@ public:
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
 
-protected:		// members
-	bool detectGame();
-
 private:
 	const PARALLACTIONGameDescription *_gameDescription;
 	uint16	_language;
@@ -355,11 +356,11 @@ public:
 
 	bool hasFeature(EngineFeature f) const override;
 	void pauseEngineIntern(bool pause) override;
+	void syncSoundSettings() override;
 
 	// info
 	int32			_screenWidth;
 	int32			_screenHeight;
-	int32			_screenSize;
 	int				_gameType;
 
 	// subsystems
@@ -385,6 +386,7 @@ public:
 	Table				*_localFlagNames;
 	CommandExec			*_cmdExec;
 	ProgramExec			*_programExec;
+	ProgramParser_ns	*_programParser;
 	BalloonManager		*_balloonMan;
 	DialogueManager		*_dialogueMan;
 	InventoryRenderer	*_inventoryRenderer;
@@ -401,12 +403,14 @@ public:
 	char			_characterName1[50];	// only used in changeCharacter
 	int				_characterVoiceID;
 	ZonePtr			_zoneTrap;
+	int16			_moveToFrame;	// frame at the end of the walk
 	ZonePtr			_commentZone;
 	Common::String  _newLocationName;
 
 protected:
 	void	runGame();
 	void	runGameFrame(int event);
+	void	runJobs();
 	void	runGuiFrame();
 	void	cleanupGui();
 	void	runDialogueFrame();
@@ -421,9 +425,9 @@ protected:
 	void	playHearSound(ZonePtr z);
 	void	doLocationEnterTransition();
 	void	allocateLocationSlot(const char *name);
-	void	finalizeLocationParsing();
 	void	showLocationComment(const Common::String &text, bool end);
 	void	destroyDialogueManager();
+	void	loadProgram(AnimationPtr a, const char *filename);
 
 public:
 	void	beep();
@@ -454,7 +458,6 @@ public:
 	int		addInventoryItem(ItemName item);
 	int		addInventoryItem(ItemName item, uint32 value);
 	void		dropItem(uint16 v);
-	bool		isItemInInventory(int32 v);
 	const		InventoryItem* getInventoryItem(int16 pos);
 	int16		getInventoryItemIndex(int16 pos);
 	void		openInventory();
@@ -512,7 +515,6 @@ public:
 private:
 	bool				_inTestResult;
 	LocationParser_ns	*_locationParser;
-	ProgramParser_ns	*_programParser;
 
 private:
 	void	initFonts();
@@ -524,7 +526,6 @@ private:
 	void	startGui();
 	void	startCreditSequence();
 	void	startEndPartSequence();
-	void	loadProgram(AnimationPtr a, const char *filename);
 	void	freeLocation(bool removeAll);
 	void	freeCharacter();
 	void	destroyTestResultLabels();
@@ -546,6 +547,9 @@ private:
 	uint16	_freeSarcophagusSlotX;		 // sarcophagus stuff to be saved
 	AnimationPtr _rightHandAnim;
 	bool _intro;
+	bool _boogiePlayed;
+	uint16 _introSheetX;
+	uint16 _introSketchIndex;
 	static const Callable _dosCallables[25];
 	static const Callable _amigaCallables[25];
 
@@ -613,9 +617,11 @@ public:
 	void changeCharacter(const char *name) override;
 		void callFunction(uint index, void* parm) override;
 	void runPendingZones() override;
+	void runJobsBeforeZone(ZonePtr z);
 	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;
+	void restartFollowerScript();
 	void scheduleWalk(int16 x, int16 y, bool fromUser) override;
 	DialogueManager *createDialogueManager(ZonePtr z) override;
 	bool processGameEvent(int event) override;
@@ -642,7 +648,6 @@ public:
 	void	enableSfx(bool enable);
 	void	enableMusic(bool enable);
 
-	const char **_audioCommandsNamesRes;
 	static const char *_partNames[];
 	int			_part;
 	int			_nextPart;
@@ -659,7 +664,6 @@ public:
 
 private:
 	LocationParser_br		*_locationParser;
-	ProgramParser_br		*_programParser;
 	SoundMan_br				*_soundManI;
 	Inventory				*_dinoInventory;
 	Inventory				*_donnaInventory;
@@ -679,7 +683,6 @@ private:
 	void	freeFonts();
 	void	freeLocation(bool removeAll);
 	void	loadPart(int part);
-	void	loadProgram(AnimationPtr a, const char *filename);
 	void	startGui(bool showSplash);
 	void	startIngameMenu();
 	void	freeCharacter();
@@ -690,6 +693,9 @@ private:
 	static const Callable _amigaCallables[6];
 
 	Common::String		_followerName;
+	int					_followerIdleSteps;
+	int					_followerFrame;
+	Common::Point		_followerPos;
 	AnimationPtr		_follower;
 	PathWalker_BR		*_walker;
 	int					_ferrcycleMode;

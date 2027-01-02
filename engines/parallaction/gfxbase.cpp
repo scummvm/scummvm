@@ -138,6 +138,9 @@ GfxObj* Gfx::loadDoor(const char *name) {
 void Gfx::freeLocationObjects() {
 	freeDialogueObjects();
 	freeLabels();
+	// the main menu draws the scene too
+	if (_gameType == GType_BRA)
+		resetSceneDrawList();
 }
 
 void Gfx::freeCharacterObjects() {
@@ -389,12 +392,9 @@ void Gfx::bltMaskNoScale(const Common::Rect& r, byte *data, Graphics::Surface *s
 
 		for (uint16 j = 0; j < q.width(); j++) {
 			if (*s != transparentColor) {
-				if (_backgroundInfo->hasMask()) {
-					byte v = _backgroundInfo->_mask->getValue(dp.x + j, dp.y + i);
-					if (z >= v) *d = *s;
-				} else {
+				byte v = _backgroundInfo->_mask->getValue(dp.x + j, dp.y + i);
+				if (z >= v)
 					*d = *s;
-				}
 			}
 
 			s++;

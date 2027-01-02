@@ -35,6 +35,20 @@
 
 namespace Parallaction {
 
+// the only timbre of the original driver (MUSICA.EXE, image offsets 0x2727 and 0x2735),
+// with multiplier 2 and the modulator 3 dB lower because MidiDriver_ADLIB
+// writes the notes one octave below
+static const byte kAdLibInstrument[] = {
+	0x02, 0x6C, 0x0E, 0xAC, 0x00,	// modulator
+	0x12, 0x00, 0x0D, 0x8B, 0x7C,	// carrier, louder with the velocity
+	0x06,							// feedback
+	0, 0, 0, 0, 0, 0, 0, 0, 0,		// no effects
+	0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0								// no duration limit
+};
+
+static const uint32 kMaxVelocity = 127;
+
 class MidiPlayer : public Audio::MidiPlayer {
 public:
 
@@ -43,16 +57,23 @@ public:
 	void play(Common::SeekableReadStream *stream);
 	void pause(bool p);
 	void pause() override { assert(0); } // overridden
+	void setVolume(int volume) override;
 	void onTimer() override;
+
+protected:
+	void sendToChannel(byte channel, uint32 b) override;
 
 private:
 	bool _paused;
+	bool _isAdLib;
+	byte _heldNotes[kNumChannels];	// 0 if the channel holds no note
 };
 
 MidiPlayer::MidiPlayer()
-	: _paused(false) {
+	: _paused(false), _heldNotes() {
 
 	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
+	_isAdLib = MidiDriver::getMusicType(dev) == MT_ADLIB;
 	_driver = MidiDriver::createMidi(dev);
 	assert(_driver);
 
@@ -86,6 +107,8 @@ void MidiPlayer::play(Common::SeekableReadStream *stream) {
 }
 
 void MidiPlayer::pause(bool p) {
+	Common::StackLock lock(_mutex);
+
 	_paused = p;
 
 	for (int i = 0; i < kNumChannels; ++i) {
@@ -93,6 +116,52 @@ void MidiPlayer::pause(bool p) {
 			_channelsTable[i]->volume(_paused ? 0 : _channelsVolume[i] * _masterVolume / 255);
 		}
 	}
+}
+
+void MidiPlayer::setVolume(int volume) {
+	Common::StackLock lock(_mutex);
+
+	_masterVolume = CLIP(volume, 0, 255);
+	// a paused piece stays muted
+	pause(_paused);
+}
+
+void MidiPlayer::sendToChannel(byte channel, uint32 b) {
+	// the pieces never set the volume of their channels: the original
+	// driver uses the velocity of each note (MUSICA.EXE at 0x2000)
+	if (!_channelsTable[channel]) {
+		const uint32 volume = _channelsVolume[channel] * _masterVolume / 255;
+		Audio::MidiPlayer::sendToChannel(channel, MidiDriver::MIDI_COMMAND_CONTROL_CHANGE |
+			(MidiDriver::MIDI_CONTROLLER_VOLUME << 8) | (volume << 16));
+		// the channels of the MPU-401 devices ignore it
+		if (_channelsTable[channel])
+			_channelsTable[channel]->sysEx_customInstrument(MKTAG('A', 'D', 'L', ' '),
+				kAdLibInstrument, sizeof(kAdLibInstrument));
+	}
+
+	// the original driver has one voice for each channel: a new note changes the pitch
+	// and the level of the held one, any note off stops it (MUSICA.EXE at 0x1fd4)
+	if (_isAdLib && _channelsTable[channel]) {
+		const byte command = b & 0xF0;
+		if (command == MidiDriver::MIDI_COMMAND_NOTE_OFF) {
+			_channelsTable[channel]->allNotesOff();
+			_heldNotes[channel] = 0;
+			return;
+		} else if (command == MidiDriver::MIDI_COMMAND_NOTE_ON) {
+			const byte note = (b >> 8) & 0x7F;
+			// the velocity goes in the channel volume, which also acts on the held note
+			_channelsVolume[channel] = (b >> 16) & 0x7F;
+			_channelsTable[channel]->volume(_channelsVolume[channel] * _masterVolume / 255);
+			if (_heldNotes[channel]) {
+				_channelsTable[channel]->transpose(note - _heldNotes[channel]);
+				return;
+			}
+			_channelsTable[channel]->transpose(0);
+			_heldNotes[channel] = note;
+			b |= kMaxVelocity << 16;
+		}
+	}
+	Audio::MidiPlayer::sendToChannel(channel, b);
 }
 
 void MidiPlayer::onTimer() {
@@ -139,7 +208,7 @@ void DosSoundMan_ns::playMusic() {
 
 	Common::SeekableReadStream *stream = _vm->_disk->loadMusic(_musicFile);
 	_midiPlayer->play(stream);
-	_midiPlayer->setVolume(255);
+	_midiPlayer->syncVolume();
 
 	_playing = true;
 }
@@ -154,6 +223,10 @@ void DosSoundMan_ns::stopMusic() {
 void DosSoundMan_ns::pause(bool p) {
 	SoundMan_ns::pause(p);
 	_midiPlayer->pause(p);
+}
+
+void DosSoundMan_ns::syncVolume() {
+	_midiPlayer->syncVolume();
 }
 
 bool DosSoundMan_ns::locationHasOwnSoftMusic(const char *locationName) {
@@ -212,6 +285,10 @@ void DosSoundMan_ns::playLocationMusic(const char *location) {
 #define AMIGABEEP_SIZE	16
 #define NUM_REPEATS		60
 
+// volumes used by ADVENTURE for the sounds (0x5e98, 0x91d8) and the beep (0xa314)
+static const int kSfxVolumeAmiga = 60;
+static const int kBeepVolumeAmiga = 40;
+
 static int8 res_amigaBeep[AMIGABEEP_SIZE] = {
 	0, 20, 40, 60, 80, 60, 40, 20, 0, -20, -40, -60, -80, -60, -40, -20
 };
@@ -245,10 +322,11 @@ Audio::AudioStream *AmigaSoundMan_ns::loadChannelData(const char *filename, Chan
 
 	if (!scumm_stricmp("beep", filename)) {
 		int rate = 11934;
-		ch->volume = 160;
+		ch->volume = kBeepVolumeAmiga;
 		input = Audio::makeRawStream((byte *)beepSoundBuffer, beepSoundBufferSize, rate, 0, DisposeAfterUse::NO);
 	} else {
 		Common::SeekableReadStream *stream = _vm->_disk->loadSound(filename);
+		ch->volume = kSfxVolumeAmiga;
 		input = Audio::make8SVXStream(*stream, looping);
 		delete stream;
 	}
@@ -258,7 +336,7 @@ Audio::AudioStream *AmigaSoundMan_ns::loadChannelData(const char *filename, Chan
 	return input;
 }
 
-void AmigaSoundMan_ns::playSfx(const char *filename, uint channel, bool looping, int volume) {
+void AmigaSoundMan_ns::playSfx(const char *filename, uint channel, bool looping) {
 	if (channel >= NUM_SFX_CHANNELS) {
 		warning("unknown sfx channel");
 		return;
@@ -266,15 +344,12 @@ void AmigaSoundMan_ns::playSfx(const char *filename, uint channel, bool looping,
 
 	stopSfx(channel);
 
-	debugC(1, kDebugAudio, "AmigaSoundMan_ns::playSfx(%s, %i)", filename, channel);
+	debugC(1, kDebugAudio, "AmigaSoundMan_ns::playSfx(%s, %u)", filename, channel);
 
 	Channel *ch = &_channels[channel];
 	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
 
-	if (volume == -1) {
-		volume = ch->volume;
-	}
-
+	const int volume = ch->volume * kPaulaVoiceVolume / kMaxVolumeAmiga;
 	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
 }
 
@@ -323,14 +398,9 @@ void AmigaSoundMan_ns::playLocationMusic(const char *location) {
 SoundMan_ns::SoundMan_ns(Parallaction_ns *vm) : _vm(vm) {
 	_mixer = _vm->_mixer;
 	_sfxLooping = false;
-	_sfxVolume = 0;
 	_sfxRate = 0;
 	_sfxChannel = 0;
 	_musicType = 0;
-}
-
-void SoundMan_ns::setMusicVolume(int value) {
-	_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, value);
 }
 
 void SoundMan_ns::setMusicFile(const char *filename) {
@@ -358,7 +428,7 @@ void SoundMan_ns::execute(int command, const char *parm = nullptr) {
 		break;
 
 	case SC_PLAYSFX:
-		playSfx(parm, _sfxChannel, _sfxLooping, _sfxVolume);
+		playSfx(parm, _sfxChannel, _sfxLooping);
 		break;
 	case SC_STOPSFX:
 		stopSfx(n);
@@ -369,9 +439,6 @@ void SoundMan_ns::execute(int command, const char *parm = nullptr) {
 		break;
 	case SC_SETSFXLOOPING:
 		_sfxLooping = b;
-		break;
-	case SC_SETSFXVOLUME:
-		_sfxVolume = n;
 		break;
 
 	case SC_PAUSE:

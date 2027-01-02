@@ -328,12 +328,7 @@ void Gfx::copyRectToScreen(const byte *buf, int pitch, int x, int y, int w, int 
 			y += _scrollPosY;
 		}
 
-		byte *dst = (byte *)_backBuffer.getBasePtr(x, y);
-		for (int i = 0; i < h; i++) {
-			memcpy(dst, buf, w);
-			buf += pitch;
-			dst += _backBuffer.pitch;
-		}
+		_backBuffer.copyRectToSurface(buf, pitch, x, y, w, h);
 	} else {
 		_vm->_system->copyRectToScreen(buf, pitch, x, y, w, h);
 	}
@@ -530,6 +525,9 @@ void setupLabelSurface(Graphics::Surface &surf, uint w, uint h) {
 	surf.fillRect(Common::Rect(w,h), LABEL_TRANSPARENT_COLOR);
 }
 
+// outline of the labels in the Amiga version of BRA (bigred at 0x5f6c)
+static const byte kAmigaLabelOutlineColor = 1;
+
 GfxObj *Gfx::renderFloatingLabel(Font *font, char *text) {
 
 	Graphics::Surface *cnv = new Graphics::Surface;
@@ -541,7 +539,7 @@ GfxObj *Gfx::renderFloatingLabel(Font *font, char *text) {
 
 		setupLabelSurface(*cnv, w, h);
 
-		font->setColor((_gameType == GType_BRA) ? 0 : 7);
+		font->setColor((_gameType == GType_BRA) ? kAmigaLabelOutlineColor : 7);
 		font->drawString(cnv, 1, 0, text);
 		font->drawString(cnv, 1, 2, text);
 		font->drawString(cnv, 0, 1, text);
@@ -612,11 +610,11 @@ void Gfx::updateFloatingLabel() {
 		0, 0, _vm->_screenWidth - r.width(), 190
 	};
 
-	// FIXME: _maxY for BRA is not constant (390), but depends on _vm->_subtitleY
+	// the whole label is kept inside the screen (ADV.EXE at 0x13b5a, bigred at 0xeccc)
 	FloatingLabelTraits traits_BR = {
 		Common::Point(34 - r.width()/2, 70),
 		Common::Point(16 - r.width()/2, 37),
-		0, 0, _vm->_screenWidth - r.width(), 390
+		0, 0, _vm->_screenWidth - r.width(), _vm->_screenHeight - r.height()
 	};
 
 	if (_gameType == GType_Nippon) {
@@ -727,23 +725,8 @@ void Gfx::unregisterLabel(GfxObj *label) {
 }
 
 
-void Gfx::copyRect(const Common::Rect &r, Graphics::Surface &src, Graphics::Surface &dst) {
-
-	byte *s = (byte *)src.getBasePtr(r.left, r.top);
-	byte *d = (byte *)dst.getPixels();
-
-	for (uint16 i = 0; i < r.height(); i++) {
-		memcpy(d, s, r.width());
-
-		s += src.pitch;
-		d += dst.pitch;
-	}
-
-	return;
-}
-
 void Gfx::grabBackground(const Common::Rect& r, Graphics::Surface &dst) {
-	copyRect(r, _backgroundInfo->bg, dst);
+	dst.copyRectToSurface(_backgroundInfo->bg, 0, 0, r);
 }
 
 
@@ -894,6 +877,10 @@ void Gfx::setBackground(uint type, BackgroundInfo *info) {
 	_maxScrollX = MAX<int>(0, _backgroundInfo->width - _vm->_screenWidth);
 	_minScrollY = 0;
 	_maxScrollY = MAX<int>(0, _backgroundInfo->height - _vm->_screenHeight);
+
+	// a scroll still in progress belongs to the previous background
+	_requestedHScrollSteps = 0;
+	_requestedVScrollSteps = 0;
 }
 
 

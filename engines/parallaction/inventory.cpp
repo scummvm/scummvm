@@ -109,10 +109,6 @@ void Parallaction::dropItem(uint16 v) {
 	_inventory->removeItem(v);
 }
 
-bool Parallaction::isItemInInventory(int32 v) {
-	return (_inventory->findItem(v) != -1);
-}
-
 const InventoryItem* Parallaction::getInventoryItem(int16 pos) {
 	return _inventory->getItem(pos);
 }

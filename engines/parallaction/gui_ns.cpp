@@ -105,15 +105,6 @@ class ChooseLanguageInputState_NS : public MenuInputState {
 	#define BLOCK_WIDTH		16
 	#define BLOCK_HEIGHT	24
 
-	#define BLOCK_X			112
-	#define BLOCK_Y			130
-
-	#define BLOCK_SELECTION_X		  (BLOCK_X-1)
-	#define BLOCK_SELECTION_Y		  (BLOCK_Y-1)
-
-	#define BLOCK_X_OFFSET	(BLOCK_WIDTH+1)
-	#define BLOCK_Y_OFFSET	9
-
 	//	destination slots for code blocks
 	//
 	#define SLOT_X			61
@@ -133,9 +124,10 @@ class ChooseLanguageInputState_NS : public MenuInputState {
 	Parallaction *_vm;
 
 public:
-	ChooseLanguageInputState_NS(Parallaction *vm, MenuInputHelper *helper) : MenuInputState("chooselanguage", helper), _vm(vm) {
+	ChooseLanguageInputState_NS(Parallaction *vm, MenuInputHelper *helper,
+			const Common::String &nextState) :
+			MenuInputState("chooselanguage", helper), _nextState(nextState), _vm(vm) {
 		_allowChoice = false;
-		_nextState = "selectgame";
 		_label = nullptr;
 		_blocks = nullptr;
 
@@ -348,6 +340,26 @@ public:
 
 	void enter() override {
 		_result = _vm->_saveLoad->loadGame();
+	}
+};
+
+// Loads the save game selected before starting the engine
+class LoadSlotInputState_NS : public MenuInputState {
+	int _slot;
+	Parallaction *_vm;
+
+public:
+	LoadSlotInputState_NS(Parallaction *vm, MenuInputHelper *helper, int slot) :
+			MenuInputState("loadslot", helper), _slot(slot), _vm(vm) { }
+
+	MenuInputState *run() override {
+		// go on with the menu if the game was not loaded
+		return _vm->_newLocationName.empty() ? _helper->getState("selectgame") : nullptr;
+	}
+
+	void enter() override {
+		_vm->_input->setMouseState(MOUSE_ENABLED_SHOW);
+		_vm->_saveLoad->loadSlot(_slot);
 	}
 };
 
@@ -1054,15 +1066,27 @@ void Parallaction_ns::startGui() {
 	_menuHelper = new MenuInputHelper;
 	assert(_menuHelper);
 
+	int saveSlot = ConfMan.getInt("save_slot");
+	bool hasSaveSlot = saveSlot >= 0 && saveSlot <= getMetaEngine()->getMaximumSaveSlot() &&
+		!(getFeatures() & GF_DEMO);
+
 	new SelectGameInputState_NS(this, _menuHelper);
+	new LoadSlotInputState_NS(this, _menuHelper, saveSlot);
 	new LoadGameInputState_NS(this, _menuHelper);
 	new NewGameInputState_NS(this, _menuHelper);
 	new StartDemoInputState_NS(this, _menuHelper);
 	new SelectCharacterInputState_NS(this, _menuHelper);
-	new ChooseLanguageInputState_NS(this, _menuHelper);
+	new ChooseLanguageInputState_NS(this, _menuHelper, hasSaveSlot ? "loadslot" : "selectgame");
 	new SplashInputState1_NS(this, _menuHelper);
 	new SplashInputState0_NS(this, _menuHelper);
-	_menuHelper->setState("intro0");
+	if (hasSaveSlot) {
+		// no picture is shown yet
+		_gfx->setBackground(kBackgroundSlide, new BackgroundInfo);
+		// the language is not in the save games
+		_menuHelper->setState("chooselanguage");
+	} else {
+		_menuHelper->setState("intro0");
+	}
 
 	_input->_inputMode = Input::kInputModeMenu;
 }

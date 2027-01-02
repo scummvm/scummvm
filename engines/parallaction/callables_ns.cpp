@@ -141,11 +141,9 @@ void Parallaction_ns::_c_null(void *parm) {
 
 void Parallaction_ns::_c_play_boogie(void *parm) {
 
-	static uint16 flag = 1;
-
-	if (flag == 0)
+	if (_boogiePlayed)
 		return;
-	flag = 0;
+	_boogiePlayed = true;
 
 	_soundManI->setMusicFile("boogie2");
 	_soundManI->playMusic();
@@ -481,10 +479,10 @@ void Parallaction_ns::_c_endIntro(void *parm) {
 
 void Parallaction_ns::_c_moveSheet(void *parm) {
 
-	static uint16 x = 319;
+	if (_introSheetX > 66)
+		_introSheetX -= 16;
 
-	if (x > 66)
-		x -= 16;
+	const uint16 x = _introSheetX;
 
 	Common::Rect r;
 
@@ -516,7 +514,7 @@ class ZeroMaskPrimitives : public Graphics::Primitives {
 
 void Parallaction_ns::_c_sketch(void *parm) {
 
-	static uint16 index = 1;
+	const uint16 index = _introSketchIndex;
 
 	uint16 newx;
 	uint16 newy;
@@ -544,7 +542,7 @@ void Parallaction_ns::_c_sketch(void *parm) {
 	_rightHandAnim->setX(newx);
 	_rightHandAnim->setY(newy - 20);
 
-	index++;
+	_introSketchIndex++;
 
 	return;
 }

@@ -63,6 +63,7 @@ public:
 	virtual void setColor(byte color) {
 		_color = color;
 	}
+	virtual void replaceColor(byte from, byte to) {}
 	virtual uint32 getStringWidth(const char *s) = 0;
 	virtual uint16 height() = 0;
 
@@ -255,7 +256,6 @@ public:
 	void clone(const Palette &pal);
 
 	void makeBlack();
-	void setEntries(byte* data, uint first, uint num);
 	void getEntry(uint index, int &red, int &green, int &blue);
 	void setEntry(uint index, int red, int green, int blue);
 	void makeGrayscale();
@@ -282,9 +282,6 @@ extern const byte braAmigaPointerPalette[];
 
 class Parallaction;
 
-struct DoorData;
-struct GetData;
-struct Label;
 class Disk;
 
 enum {
@@ -544,14 +541,6 @@ protected:
 	int32				_requestedHScrollDir;
 	int32				_requestedVScrollDir;
 	void				scroll();
-	#define NO_FLOATING_LABEL	1000
-
-	struct Label {
-		Common::String _text;
-		int  _x, _y;
-		int color;
-		bool _floating;
-	};
 
 	GfxObjArray	_labels;
 	GfxObjArray _balloons;
@@ -566,7 +555,6 @@ protected:
 
 	void drawList(Graphics::Surface &surface, GfxObjArray &list);
 	void updateFloatingLabel();
-	void copyRect(const Common::Rect &r, Graphics::Surface &src, Graphics::Surface &dst);
 	void drawText(Font *font, Graphics::Surface* surf, uint16 x, uint16 y, const char *text, byte color);
 	void drawGfxObject(GfxObj *obj, Graphics::Surface &surf);
 	void bltMaskScale(const Common::Rect& r, byte *data, Graphics::Surface *surf, uint16 z, uint scale, byte transparentColor);

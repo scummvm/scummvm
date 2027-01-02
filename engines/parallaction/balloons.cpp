@@ -26,6 +26,8 @@
 
 namespace Parallaction {
 
+static const uint kAmigaNumLineInsets = 9;
+
 class WrappedLineFormatter {
 
 protected:
@@ -57,7 +59,9 @@ public:
 	WrappedLineFormatter(Font *font) : _font(font), _lines(0), _lineWidth(0) { }
 	virtual ~WrappedLineFormatter() { }
 
-	virtual void calc(const Common::String &text, uint16 maxwidth) {
+	// lineInsets: how much narrower than maxwidth each line is, the last one being repeated
+	virtual void calc(const Common::String &text, uint16 maxwidth,
+			const uint16 *lineInsets = nullptr) {
 		setup();
 
 		_lineWidth = 0;
@@ -81,11 +85,13 @@ public:
 				textNewLine();
 			} else {
 				tokenWidth = _font->getStringWidth(token.c_str());
+				uint line = MIN<uint>(_lines, kAmigaNumLineInsets - 1);
+				uint16 inset = lineInsets ? lineInsets[line] : 0;
 
 				if (_lineWidth == 0) {
 					textAccum(token, tokenWidth);
 				} else {
-					if (_lineWidth + blankWidth + tokenWidth <= maxwidth) {
+					if (_lineWidth + blankWidth + tokenWidth <= maxwidth - inset) {
 						textAccum(blank, blankWidth);
 						textAccum(token, tokenWidth);
 					} else {
@@ -140,6 +146,10 @@ public:
 	uint height() const { return _height; }
 };
 
+// First row of the text in a balloon (ADV.EXE at 0xc64a). The Amiga version puts
+// the baseline on row 12 (Adventure at 0x9ef4), 6 pixels below the font top
+static const int kDosTextTop = 4;
+static const int kAmigaTextTop = 12 - 6;
 
 class StringWriter_NS : public WrappedLineFormatter {
 	Parallaction_ns *_vm;
@@ -175,7 +185,8 @@ protected:
 			return;
 		}
 		uint16 rx = 10;
-		uint16 ry = 4 + _lines * _font->height();	// y
+		uint16 ry = _vm->getPlatform() == Common::kPlatformAmiga ? kAmigaTextTop : kDosTextTop;
+		ry += _lines * _font->height();
 
 		_font->setColor(_color);
 		_font->drawString(_surf, rx, ry, _line.c_str());
@@ -248,6 +259,7 @@ class BalloonManager_ns : public BalloonManager {
 	struct Balloon {
 		Common::Rect outerBox;
 		Common::Rect innerBox;
+		Common::Rect textBox;	// cleared to change the text
 		Graphics::Surface *surface;
 		GfxObj	*obj;
 	} _intBalloons[5];
@@ -255,6 +267,7 @@ class BalloonManager_ns : public BalloonManager {
 	uint	_numBalloons;
 
 	int createBalloon(int16 w, int16 h, int16 winding, uint16 borderThickness);
+	void drawAmigaBalloon(Balloon *balloon, int16 w, int16 h, int16 winding);
 	Balloon *getBalloon(uint id);
 
 	StringWriter_NS _sw;
@@ -290,12 +303,63 @@ BalloonManager_ns::Balloon* BalloonManager_ns::getBalloon(uint id) {
 	return &_intBalloons[id];
 }
 
+// Balloons of the Amiga version: a polygon with cut corners, the tail is part
+// of its outline (Adventure at 0x11cb6)
+static const int kAmigaCornerSize = 5;
+static const int kAmigaTailLeft = 25;
+static const int kAmigaTailRight = 35;
+static const int kAmigaTailHeight = 10;
+static const int kAmigaTailTipLeft = 15;
+static const int kAmigaTailTipRight = 45;
+
+void BalloonManager_ns::drawAmigaBalloon(Balloon *balloon, int16 w, int16 h, int16 winding) {
+	// the questions told by the narrator (winding 16) have no tail
+	const bool hasTail = winding == 0 || winding == 1;
+	const int tipX = !hasTail ? kAmigaTailLeft : winding ? kAmigaTailTipLeft : kAmigaTailTipRight;
+	const int tipY = hasTail ? h + kAmigaTailHeight : h;
+
+	const int x[] = {
+		kAmigaCornerSize, w - kAmigaCornerSize, w, w, w - kAmigaCornerSize,
+		kAmigaTailRight, tipX, kAmigaTailLeft, kAmigaCornerSize, 0, 0
+	};
+	const int y[] = {
+		0, 0, kAmigaCornerSize, h - kAmigaCornerSize, h,
+		h, tipY, h, h, h - kAmigaCornerSize, kAmigaCornerSize
+	};
+
+	// the tail can be wider than a short text
+	Common::Rect box(MAX<int>(w, kAmigaTailTipRight) + 1, h + kAmigaTailHeight + 1);
+	balloon->surface = new Graphics::Surface;
+	balloon->surface->create(box.width(), box.height(), Graphics::PixelFormat::createFormatCLUT8());
+	balloon->surface->fillRect(box, BALLOON_TRANSPARENT_COLOR_NS);
+
+	balloon->surface->drawPolygonScan(x, y, ARRAYSIZE(x), box, 1);
+	for (uint i = 0, j = ARRAYSIZE(x) - 1; i < ARRAYSIZE(x); j = i++)
+		balloon->surface->drawLine(x[j], y[j], x[i], y[i], 0);
+
+	balloon->outerBox = Common::Rect(w, h);
+	balloon->innerBox = Common::Rect(1, 1, w, h);
+	balloon->textBox = Common::Rect(kAmigaCornerSize, 1, w - kAmigaCornerSize, h);
+}
+
+// added by the DOS version only (ADV.EXE at 0xeb61)
+static const int kDosExtraWidth = 5;
+
 int BalloonManager_ns::createBalloon(int16 w, int16 h, int16 winding, uint16 borderThickness) {
 	assert(_numBalloons < 5);
 
 	int id = _numBalloons;
 
 	Balloon *balloon = &_intBalloons[id];
+
+	if (_vm->getPlatform() == Common::kPlatformAmiga && winding != -1) {
+		drawAmigaBalloon(balloon, w, h, winding);
+		_numBalloons++;
+		return id;
+	}
+
+	if (winding != -1)
+		w += kDosExtraWidth;
 
 	int16 real_h = (winding == -1) ? h : h + 9;
 	balloon->surface = new Graphics::Surface;
@@ -309,10 +373,10 @@ int BalloonManager_ns::createBalloon(int16 w, int16 h, int16 winding, uint16 bor
 	r.grow(-borderThickness);
 	balloon->surface->fillRect(r, 1);
 	balloon->innerBox = r;
+	balloon->textBox = r;
 
 	if (winding != -1) {
 		// draws tail
-		// TODO: this bitmap tail should only be used for Dos games. Amiga should use a polygon fill.
 		winding = (winding == 0 ? 1 : 0);
 		Common::Rect s(BALLOON_TAIL_WIDTH, BALLOON_TAIL_HEIGHT);
 		s.moveTo(r.width()/2 - 5, r.bottom - 1);
@@ -335,7 +399,7 @@ int BalloonManager_ns::setSingleBalloon(const Common::String &text, uint16 x, ui
 
 	_vm->sayText(text, Common::TextToSpeechManager::INTERRUPT);
 
-	int id = createBalloon(w+5, h, winding, 1);
+	int id = createBalloon(w, h, winding, 1);
 	Balloon *balloon = &_intBalloons[id];
 
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[textColor], balloon->surface);
@@ -358,7 +422,7 @@ int BalloonManager_ns::setDialogueBalloon(const Common::String &text, uint16 win
 	h = _se.height() + 20;
 
 
-	int id = createBalloon(w+5, h, winding, 1);
+	int id = createBalloon(w, h, winding, 1);
 	Balloon *balloon = &_intBalloons[id];
 
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[textColor], balloon->surface);
@@ -379,7 +443,7 @@ int BalloonManager_ns::setDialogueBalloon(const Common::String &text, uint16 win
 
 void BalloonManager_ns::setBalloonText(uint id, const Common::String &text, TextColor textColor) {
 	Balloon *balloon = getBalloon(id);
-	balloon->surface->fillRect(balloon->innerBox, 1);
+	balloon->surface->fillRect(balloon->textBox, 1);
 
 	if (textColor != kUnselectedColor && !text.contains("%P")) {
 		_vm->sayText(text, Common::TextToSpeechManager::INTERRUPT);
@@ -397,7 +461,7 @@ int BalloonManager_ns::setLocationBalloon(const Common::String &text, bool endGa
 	w = _se.width() + 14;
 	h = _se.height() + 20;
 
-	int id = createBalloon(w+(endGame ? 5 : 10), h+5, -1, BALLOON_TRANSPARENT_COLOR_NS);
+	int id = createBalloon(w+(endGame ? 0 : 5), h, -1, BALLOON_TRANSPARENT_COLOR_NS);
 	Balloon *balloon = &_intBalloons[id];
 	_sw.write(text, MAX_BALLOON_WIDTH, _textColors[kNormalColor], balloon->surface);
 
@@ -494,6 +558,21 @@ public:
 };
 
 
+// Text of the dialogues in the Amiga version: the lines are centered in a
+// box of this width (bigred at 0x1084e)
+static const int kAmigaTextWidth = 260;
+// added to the height of the lines (0x65ae)
+static const int kAmigaTextMargin = 24;
+// the lines follow the outline of the balloon: 200, 248, 260... (0x10850)
+static const uint16 kAmigaLineInsets[kAmigaNumLineInsets] = {
+	60, 12, 0, 0, 12, 60, 64, 64, 60
+};
+// taken from the width when the text is drawn, but not when it is measured (0x6396)
+static const uint16 kAmigaLinePadding = 10;
+// offset of the text in each balloon (0x1dfc0)
+static const int kAmigaTextX[] = { 0, 40, 20 };
+
+
 class StringWriter_BR : public WrappedLineFormatter {
 	Parallaction_br *_vm;
 
@@ -548,6 +627,20 @@ public:
 		calc(text, maxWidth);
 	}
 
+	// the Amiga version wraps the text along the outline of the balloon
+	void writeAmiga(const Common::String &text, byte color, Graphics::Surface *surf, int textX) {
+		StringExtent_BR	se(_vm, _font);
+		se.calc(text, kAmigaTextWidth, kAmigaLineInsets);
+		int height = se.height() + _font->height() + kAmigaTextMargin;
+		_color = color;
+		_surf = surf;
+
+		_x = textX + (kAmigaTextWidth - surf->w) / 2;
+		// the frames are loaded without their last line
+		_y = MAX(0, (surf->h + 1 - height) / 2);
+		calc(text, kAmigaTextWidth - kAmigaLinePadding, kAmigaLineInsets);
+	}
+
 };
 
 
@@ -573,6 +666,7 @@ class BalloonManager_br : public BalloonManager {
 	int createBalloon(int16 w, int16 h, uint16 borderThickness);
 	Balloon *getBalloon(uint id);
 	Graphics::Surface *expandBalloon(Frames *data, int frameNum);
+	void writeText(Balloon *balloon, uint id, const Common::String &text, TextColor textColor);
 
 	StringWriter_BR	_sw;
 	StringExtent_BR _se;
@@ -636,7 +730,7 @@ int BalloonManager_br::setSingleBalloon(const Common::String &text, uint16 x, ui
 	balloon->surface = expandBalloon(src, srcFrame);
 	src->getRect(srcFrame, balloon->box);
 
-	_sw.write(text, 216, _textColors[textColor], balloon->surface);
+	writeText(balloon, id, text, textColor);
 
 	// TODO: extract some text to make a name for obj
 	balloon->obj = _vm->_gfx->registerBalloon(new SurfaceToFrames(balloon->surface), nullptr);
@@ -672,8 +766,7 @@ int BalloonManager_br::setDialogueBalloon(const Common::String &text, uint16 win
 	balloon->surface = expandBalloon(src, srcFrame);
 	src->getRect(srcFrame, balloon->box);
 
-	// TODO: fix text positioning in the Amiga version
-	_sw.write(text, 216, _textColors[textColor], balloon->surface);
+	writeText(balloon, id, text, textColor);
 
 	// TODO: extract some text to make a name for obj
 	balloon->obj = _vm->_gfx->registerBalloon(new SurfaceToFrames(balloon->surface), nullptr);
@@ -693,7 +786,16 @@ void BalloonManager_br::setBalloonText(uint id, const Common::String &text, Text
 		_vm->sayText(text, Common::TextToSpeechManager::INTERRUPT);
 	}
 
-	_sw.write(text, 216, _textColors[textColor], balloon->surface);
+	writeText(balloon, id, text, textColor);
+}
+
+void BalloonManager_br::writeText(Balloon *balloon, uint id, const Common::String &text,
+		TextColor textColor) {
+	if (_vm->getPlatform() == Common::kPlatformAmiga) {
+		_sw.writeAmiga(text, _textColors[textColor], balloon->surface, kAmigaTextX[id]);
+	} else {
+		_sw.write(text, 216, _textColors[textColor], balloon->surface);
+	}
 }
 
 int BalloonManager_br::createBalloon(int16 w, int16 h, uint16 borderThickness) {
@@ -721,7 +823,7 @@ int BalloonManager_br::setLocationBalloon(const Common::String &text, bool endGa
 	int id = createBalloon(_se.width() + 20, _se.height() + 30, 2);
 	Balloon *balloon = &_intBalloons[id];
 
-	_sw.write(text, 240, kNormalColor, balloon->surface);
+	_sw.write(text, 240, _textColors[kNormalColor], balloon->surface);
 
 	balloon->obj = _vm->_gfx->registerBalloon(new SurfaceToFrames(balloon->surface), nullptr);
 	balloon->obj->x = 5;

@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
@@ -42,6 +43,7 @@ protected:
 	uint	*_offsets;
 
 	byte	*_data;
+	uint	_dataSize;
 	const byte	*_charMap;
 
 	byte mapChar(byte c) {
@@ -63,10 +65,10 @@ public:
 		for (uint i = 1; i < _numGlyphs; i++)
 			_offsets[i] = _offsets[i-1] + _widths[i-1] * _height;
 
-		uint size = _offsets[_numGlyphs-1] + _widths[_numGlyphs-1] * _height;
+		_dataSize = _offsets[_numGlyphs-1] + _widths[_numGlyphs-1] * _height;
 
-		_data = (byte *)malloc(size);
-		stream.read(_data, size);
+		_data = (byte *)malloc(_dataSize);
+		stream.read(_data, _dataSize);
 
 		_cp = nullptr;
 		_bufPitch = 0;
@@ -78,6 +80,9 @@ public:
 		free(_data);
 	}
 
+	void replaceColor(byte from, byte to) override {
+		Common::replace(_data, _data + _dataSize, from, to);
+	}
 
 	uint32 getStringWidth(const char *s) override {
 		uint32 len = 0;
@@ -440,9 +445,11 @@ public:
 
 class AmigaFont : public Font {
 	Graphics::AmigaFont *_font;
+	uint16 _lineSpacing;
 
 public:
-	AmigaFont(Common::SeekableReadStream *stream = nullptr) {
+	AmigaFont(Common::SeekableReadStream *stream = nullptr, uint16 lineSpacing = 0) :
+		_lineSpacing(lineSpacing) {
 		_font = new Graphics::AmigaFont(stream);
 	}
 	~AmigaFont() override {
@@ -458,7 +465,7 @@ public:
 
 protected:
 	uint16 height() override {
-		return _font->getFontHeight();
+		return _font->getFontHeight() + _lineSpacing;
 	}
 };
 
@@ -479,9 +486,13 @@ Font *DosDisk_ns::createFont(const char *name, Cnv* cnv) {
 	return f;
 }
 
+// The lines of the balloons are 10 pixels apart (Adventure at 0x3b8e and
+// 0x9f62), 1 more than the height of the font
+static const uint16 kAmigaBalloonLineSpacing = 1;
+
 Font *AmigaDisk_ns::createFont(const char *name, Common::SeekableReadStream &stream) {
 	// TODO: implement AmigaLabelFont for labels
-	return new AmigaFont(&stream);
+	return new AmigaFont(&stream, scumm_stricmp(name, "comic") ? 0 : kAmigaBalloonLineSpacing);
 }
 
 Font *DosDisk_br::createFont(const char *name, Common::ReadStream &stream) {
@@ -526,18 +537,24 @@ void Parallaction_ns::initFonts() {
 	}
 }
 
+// fill of the RUSSIA font: dark red in the menus, light pink in labels
+// and subtitles (ADV.EXE at 0x1ddcc)
+static const byte kMenuFillColor = 12;
+static const byte kLabelFillColor = 10;
+
 void Parallaction_br::initFonts() {
 	if (getPlatform() == Common::kPlatformDOS) {
 		_menuFont = _disk->loadFont("russia");
 		_dialogueFont = _disk->loadFont("comic");
-		_labelFont = _menuFont;
+		_labelFont = _disk->loadFont("russia");
+		_labelFont->replaceColor(kMenuFillColor, kLabelFillColor);
 	} else {
 		// TODO: Where is vanya used?
 		// fonts/vanya/16
 
 		_menuFont = _disk->loadFont("sonya");
 		_dialogueFont = _disk->loadFont("natasha");
-		_labelFont = _menuFont;
+		_labelFont = _disk->loadFont("sonya");
 	}
 }
 

@@ -65,14 +65,17 @@ class PathWalker_BR {
 		int				_walkDelay;
 		bool			_stillWalkingTowardsNode;
 		Common::Point	_startFoot;
-		bool			_first;
+		bool			_first;		// first step of a segment
+		int16			_segmentY;	// where the segment starts
 		int				_step;
-		int				_dirFrame;
 		PointList		_walkPath;
 	};
 
 	State _character;
 	State _follower;
+
+	// last direction walked, shared as in ADV.EXE (0x346f8) and bigred ($5898(a4))
+	int _dirFrame;
 
 	void finalizeWalk(State &s);
 	bool directPathExists(const Common::Point &from, const Common::Point &to);

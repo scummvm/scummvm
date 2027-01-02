@@ -29,6 +29,7 @@
 #include "parallaction/input.h"
 #include "parallaction/parallaction.h"
 #include "parallaction/debug.h"
+#include "parallaction/parser.h"
 #include "parallaction/saveload.h"
 #include "parallaction/sound.h"
 #include "parallaction/walk.h"
@@ -45,7 +46,7 @@ uint32		g_globalFlags = 0;
 
 Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc) :
 	Engine(syst), _gameDescription(gameDesc), _frameStartTime(0), _location(getGameType()),
-	_dialogueMan(nullptr), _rnd("parallaction") {
+	_dialogueMan(nullptr), _rnd("parallaction"), _soundMan(nullptr) {
 	// Setup mixer
 	syncSoundSettings();
 
@@ -53,14 +54,12 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 
 	_screenWidth = 0;
 	_screenHeight = 0;
-	_screenSize = 0;
 	_gameType = 0;
 	_gfx = nullptr;
 	_disk = nullptr;
 	_input = nullptr;
 	_saveLoad = nullptr;
 	_menuHelper = nullptr;
-	_soundMan = nullptr;
 	_labelFont = nullptr;
 	_menuFont = nullptr;
 	_introFont = nullptr;
@@ -72,6 +71,7 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 	_localFlagNames = nullptr;
 	_cmdExec = nullptr;
 	_programExec = nullptr;
+	_programParser = nullptr;
 	_balloonMan = nullptr;
 	_inventoryRenderer = nullptr;
 	_inventory = nullptr;
@@ -79,6 +79,7 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 	_numLocations = 0;
 	_language = 0;
 	_characterVoiceID = 0;
+	_moveToFrame = kNoMoveToFrame;
 }
 
 Parallaction::~Parallaction() {
@@ -86,6 +87,7 @@ Parallaction::~Parallaction() {
 	delete _callableNames;
 	delete _cmdExec;
 	delete _programExec;
+	delete _programParser;
 	destroyDialogueManager();
 	delete _saveLoad;
 
@@ -132,8 +134,6 @@ Common::Error Parallaction::init() {
 		}
 	}
 
-	_screenSize = _screenWidth * _screenHeight;
-
 	Common::strcpy_s(_characterName1, "null");
 
 	memset(_localFlags, 0, sizeof(_localFlags));
@@ -158,6 +158,23 @@ void Parallaction::pauseEngineIntern(bool pause) {
 	}
 }
 
+void Parallaction::syncSoundSettings() {
+	Engine::syncSoundSettings();
+	// the MIDI music doesn't go through the mixer settings
+	if (_soundMan) {
+		_soundMan->syncVolume();
+	}
+}
+
+// minimum frame duration, drawing included
+// DOS: three retraces of the 70 Hz VGA (swapbuffers_, ADV.EXE at 0x1c852)
+static const uint32 kDosFrameMillis = 3 * 1000 / 70;
+// Amiga: 85 ms rounded up to 50 Hz PAL fields (WaitTOF() loop, bigred
+// at 0x4cc4); 60 Hz NTSC fields also give 100 ms
+static const uint32 kAmigaFrameMillis = 5 * 1000 / 50;
+// DOS with the timing enhancement: 85 ms rounded up to VGA retraces
+static const uint32 kDosSlowFrameMillis = 6 * 1000 / 70;
+
 void Parallaction::updateView() {
 
 	if ((g_engineFlags & kEnginePauseJobs) && (_input->_inputMode != Input::kInputModeInventory)) {
@@ -171,10 +188,11 @@ void Parallaction::updateView() {
 		return;
 	}
 
-	// minimum frame duration, drawing included
-	uint32 frameMillis = 3 * 1000 / 70;	// three retraces of the 70 Hz VGA
+	uint32 frameMillis = kDosFrameMillis;
 	if (getPlatform() == Common::kPlatformAmiga)
-		frameMillis = 5 * 1000 / 50;	// WaitTOF() until 85 ms have passed: 5 PAL fields
+		frameMillis = kAmigaFrameMillis;
+	else if (enhancementEnabled(kEnhTimingChanges))
+		frameMillis = kDosSlowFrameMillis;
 
 	uint32 elapsed = _system->getMillis() - _frameStartTime;
 	if (elapsed < frameMillis)
@@ -223,7 +241,7 @@ void Parallaction::allocateLocationSlot(const char *name) {
 		error("No more location slots available. Please report this immediately to ScummVM team");
 
 	if (_currentLocationIndex  == -1) {
-		Common::strlcpy(_locationNames[_numLocations], name, 10);
+		Common::strlcpy(_locationNames[_numLocations], name, sizeof(_locationNames[_numLocations]));
 		_currentLocationIndex = _numLocations;
 
 		_numLocations++;
@@ -273,6 +291,22 @@ int Location::getScale(int z) const {
 	return scale;
 }
 
+void Parallaction::loadProgram(AnimationPtr a, const char *filename) {
+	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
+
+	Script *script = _disk->loadScript(filename);
+	ProgramPtr program(new Program);
+	program->_anim = a;
+
+	_programParser->parse(script, program);
+
+	delete script;
+
+	_location._programs.push_back(program);
+
+	debugC(1, kDebugParser, "loadProgram() done");
+}
+
 void Parallaction::showSlide(const char *name, int x, int y) {
 	BackgroundInfo *info = new BackgroundInfo;
 	_disk->loadSlide(*info, name);
@@ -305,10 +339,15 @@ void Parallaction::runGameFrame(int event) {
 	if (shouldQuit())
 		return;
 
-	if (g_engineFlags & kEngineChangeLocation) {
+	// a dialogue or comment that has just started comes first
+	if ((g_engineFlags & kEngineChangeLocation) && _input->_inputMode == Input::kInputModeGame) {
 		changeLocation();
 	}
 
+	runJobs();
+}
+
+void Parallaction::runJobs() {
 	_programExec->runScripts(_location._programs.begin(), _location._programs.end());
 	_char._ani->resetZ();
 	updateWalkers();
@@ -1004,10 +1043,6 @@ CharacterName::CharacterName() {
 	_prefix = nullptr;
 }
 
-CharacterName::CharacterName(const char *name) {
-	bind(name);
-}
-
 void CharacterName::bind(const char *name) {
 	const char *begin = name;
 	const char *end = begin + strlen(name);
@@ -1064,7 +1099,6 @@ bool CharacterName::dummy() const {
 void Parallaction::beep() {
 	if (_gameType == GType_Nippon) {
 		_soundMan->execute(SC_SETSFXCHANNEL, 3);
-		_soundMan->execute(SC_SETSFXVOLUME, 127);
 		_soundMan->execute(SC_SETSFXLOOPING, (int32)0);
 		_soundMan->execute(SC_PLAYSFX, "beep");
 	}

@@ -509,6 +509,10 @@ public:
 	}
 };
 
+// the original shows up to three answers, one for each balloon
+// (speak_, ADV.EXE at 0x2066f and 0x2088b; bigred at 0x10bcc and 0x10d8c)
+static const int kMaxVisAnswers = 3;
+
 class DialogueManager_br : public DialogueManager {
 	Parallaction_br *_vm;
 
@@ -533,7 +537,7 @@ public:
 
 	void addVisibleAnswers(Question *q) override {
 		_numVisAnswers = 0;
-		for (int i = 0; i < NUM_ANSWERS && q->_answers[i]; i++) {
+		for (int i = 0; i < NUM_ANSWERS && q->_answers[i] && _numVisAnswers < kMaxVisAnswers; i++) {
 			Answer *a = q->_answers[i];
 			if (!canDisplayAnswer(a)) {
 				continue;

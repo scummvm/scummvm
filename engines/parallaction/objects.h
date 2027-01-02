@@ -190,6 +190,12 @@ struct Dialogue {
 #define FREE_HEAR_CHANNEL		-1
 #define MUSIC_HEAR_CHANNEL		-2
 
+// the follower takes the frame of the character (ADV.EXE at 0x1b45e, bigred
+// at 0x1e0e)
+enum {
+	kCharacterFrame = -1
+};
+
 struct TypeData {
 	// common
 	GfxObj		*_gfxobj;	// get, examine, door
@@ -209,7 +215,7 @@ struct TypeData {
 	Common::Point	_doorStartPos;
 	uint16		_doorStartFrame;
 	Common::Point	_doorStartPos2_br;
-	uint16		_doorStartFrame2_br;
+	int16		_doorStartFrame2_br;
 
 	// hear
 	int		_hearChannel;
@@ -231,7 +237,7 @@ struct TypeData {
 		_doorStartFrame = 0;
 		_doorStartPos.x = -1000;
 		_doorStartPos.y = -1000;
-		_doorStartFrame2_br = 0;
+		_doorStartFrame2_br = kCharacterFrame;
 		_doorStartPos2_br.x = -1000;
 		_doorStartPos2_br.y = -1000;
 		_hearChannel = FREE_HEAR_CHANNEL;
@@ -281,6 +287,7 @@ public:
 	Common::Point	_moveTo;
 
 	// BRA specific
+	int16			_moveToFrame;	// on arrival at _moveTo
 	uint			_index;
 	uint			_locationIndex;
 	Common::String	_linkedName;

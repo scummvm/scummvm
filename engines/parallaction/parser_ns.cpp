@@ -268,6 +268,7 @@ DECLARE_ANIM_PARSER(moveto)  {
 
 	ctxt.a->_moveTo.x = atoi(_tokens[1]);
 	ctxt.a->_moveTo.y = atoi(_tokens[2]);
+	ctxt.a->_moveToFrame = atoi(_tokens[3]);
 }
 
 
@@ -308,13 +309,14 @@ void ProgramParser_ns::parseInstruction() {
 		_tokens[0][1] = '\0';
 		ctxt.a = _vm->_location.findAnimation(&_tokens[0][2]);
 	} else
-	if (_tokens[1][1] == '.') {
-		_tokens[1][1] = '\0';
-		ctxt.a = _vm->_location.findAnimation(&_tokens[1][2]);
-	} else
 		ctxt.a = _program->_anim;
 
-	if (!ctxt.a) {
+	// the '.' in the sentence of a TEXT is only punctuation
+	const bool isText = !scumm_stricmp(_tokens[0], "text");
+	const bool hasAnimPrefix = !isText && _tokens[1][1] == '.';
+
+	// skip instructions that refer to missing animations
+	if (!ctxt.a || (hasAnimPrefix && !_vm->_location.findAnimation(&_tokens[1][2]))) {
 		return;
 	}
 
@@ -344,24 +346,6 @@ void ProgramParser_ns::parse(Script *script, ProgramPtr program) {
 	_parser->popTables();
 
 	program->_ip = 0;
-}
-
-void Parallaction_ns::loadProgram(AnimationPtr a, const char *filename) {
-	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
-
-	Script *script = _disk->loadScript(filename);
-	ProgramPtr program(new Program);
-	program->_anim = a;
-
-	_programParser->parse(script, program);
-
-	delete script;
-
-	_location._programs.push_back(program);
-
-	debugC(1, kDebugParser, "loadProgram() done");
-
-	return;
 }
 
 DECLARE_INSTRUCTION_PARSER(animation)  {
@@ -1038,7 +1022,6 @@ void LocationParser_ns::parse(Script *script) {
 
 	ctxt.end = false;
 	_script = script;
-	ctxt.filename = nullptr;//filename;
 
 	_parser->reset();
 	_parser->pushTables(&_locationParsers, _locationStmt);
@@ -1225,10 +1208,6 @@ Common::String LocationParser_ns::parseComment() {
 	return comment;
 }
 
-DECLARE_ZONE_PARSER(null) {
-	debugC(7, kDebugParser, "ZONE_PARSER(null) ");
-}
-
 
 DECLARE_ZONE_PARSER(endzone)  {
 	debugC(7, kDebugParser, "ZONE_PARSER(endzone) ");
@@ -1247,6 +1226,7 @@ DECLARE_ZONE_PARSER(moveto)  {
 
 	ctxt.z->_moveTo.x = atoi(_tokens[1]);
 	ctxt.z->_moveTo.y = atoi(_tokens[2]);
+	ctxt.z->_moveToFrame = atoi(_tokens[3]);
 }
 
 uint32 LocationParser_ns::buildZoneType(const char *t0, const char* t1) {

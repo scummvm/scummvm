@@ -54,7 +54,6 @@ class Input {
 
 	int16		_transCurrentHoverItem;
 
-	void		translateInput();
 	bool		translateGameInput();
 	bool		updateInventoryInput();
 	void		takeAction(ZonePtr z);
@@ -118,6 +117,7 @@ public:
 	bool	getLastKeyDown(uint16 &ascii);
 
 	void stopHovering();
+	void clearDelayedAction();
 
 	MouseTriState _mouseState;
 

@@ -171,7 +171,7 @@ void LocationName::bind(const char *s) {
 }
 
 Parallaction_ns::Parallaction_ns(OSystem* syst, const PARALLACTIONGameDescription *gameDesc) : Parallaction(syst, gameDesc),
-	_locationParser(nullptr), _programParser(nullptr), _walker(nullptr) {
+	_locationParser(nullptr), _walker(nullptr) {
 	_soundManI = nullptr;
 	_score = 0;
 	_inTestResult = 0;
@@ -204,7 +204,6 @@ Common::Error Parallaction_ns::init() {
 
 	if (getPlatform() == Common::kPlatformDOS) {
 		_soundManI = new DosSoundMan_ns(this);
-		_soundManI->setMusicVolume(ConfMan.getInt("music_volume"));
 	} else {
 		_soundManI = new AmigaSoundMan_ns(this);
 	}
@@ -230,6 +229,9 @@ Common::Error Parallaction_ns::init() {
 	num_foglie = 0;
 
 	_intro = false;
+	_boogiePlayed = false;
+	_introSheetX = 319;
+	_introSketchIndex = 1;
 	_inTestResult = false;
 	_endCredits = false;
 
@@ -260,7 +262,6 @@ Parallaction_ns::~Parallaction_ns() {
 	destroyInventory();
 
 	delete _locationParser;
-	delete _programParser;
 	freeLocation(true);
 
 	_location._animations.remove(_char._ani);
@@ -343,8 +344,10 @@ void Parallaction_ns::changeBackground(const char* background, const char* mask,
 	Palette pal;
 
 	uint16 v2 = 0;
-	if (!scumm_stricmp(background, "final")) {
-		_gfx->clearScreen();
+	// the DOS version has no picture for the credits, and clears the background
+	if (getPlatform() == Common::kPlatformDOS && !scumm_stricmp(background, "final")) {
+		Graphics::Surface &bg = _gfx->_backgroundInfo->bg;
+		bg.fillRect(Common::Rect(bg.w, bg.h), 0);
 		for (uint16 _si = 0; _si < 32; _si++) {
 			pal.setEntry(_si, v2, v2, v2);
 			v2 += 4;
@@ -612,11 +615,14 @@ void Parallaction_ns::cleanupGame() {
 	memset(_localFlags, 0, sizeof(_localFlags));
 	memset(_locationNames, 0, sizeof(_locationNames));
 
+	_location._animations.remove(_char._ani);
 	_location.freeZones(true);
+	_location._animations.push_front(_char._ani);
 
 	_score = 0;
 	_freeSarcophagusSlotX = INITIAL_FREE_SARCOPHAGUS_SLOT_X;
 	_movingSarcophagus = false;
+	_moveSarcGetZones[0].reset();	// look for the sarcophagi again
 }
 
 void Parallaction_ns::updateWalkers() {

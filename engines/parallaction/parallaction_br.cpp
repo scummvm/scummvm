@@ -49,8 +49,7 @@ const char *Parallaction_br::_partNames[] = {
 };
 
 Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescription *gameDesc) : Parallaction(syst, gameDesc),
-	_locationParser(nullptr), _programParser(nullptr), _soundManI(nullptr) {
-	_audioCommandsNamesRes = nullptr;
+	_locationParser(nullptr), _soundManI(nullptr) {
 	_part = 0;
 	_nextPart = 0;
 	_subtitleY = 0;
@@ -63,6 +62,8 @@ Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescriptio
 	_albcycleMode = 0;
 	_blufadeLevel = 0;
 	_blufadeDirection = 1;
+	_followerIdleSteps = 0;
+	_followerFrame = 0;
 }
 
 bool Parallaction_br::hasFeature(EngineFeature f) const {
@@ -79,7 +80,8 @@ Common::String Parallaction_br::getSaveStateName(int slot) const {
 bool Parallaction_br::canSaveGameStateCurrently(Common::U32String *msg) {
 	return !(getFeatures() & GF_DEMO) && _char._ani->gfxobj &&
 		_input->_inputMode == Input::kInputModeGame && _input->isMouseEnabled() &&
-		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation));
+		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation |
+			kEngineSaveDisabled));
 }
 
 bool Parallaction_br::canLoadGameStateCurrently(Common::U32String *msg) {
@@ -182,7 +184,6 @@ Parallaction_br::~Parallaction_br() {
 	delete _objects;
 
 	delete _locationParser;
-	delete _programParser;
 
 	_location._animations.remove(_char._ani);
 
@@ -197,6 +198,9 @@ void Parallaction_br::callFunction(uint index, void* parm) {
 
 bool Parallaction_br::processGameEvent(int event) {
 	if (event == kEvNone) {
+		return true;
+	}
+	if (event == kEvIngameMenu && (g_engineFlags & kEngineSaveDisabled)) {
 		return true;
 	}
 
@@ -224,6 +228,8 @@ Common::Error Parallaction_br::go() {
 	// the original loads only from its menus: characters without a pointer keep that one
 	if (saveSlot >= 0)
 		_input->setMenuPointer();
+	// as mainloop_ (0x10504), for the starts that skip the menu
+	_input->setMouseState(MOUSE_ENABLED_SHOW);
 
 	while (!shouldQuit()) {
 
@@ -250,7 +256,7 @@ Common::Error Parallaction_br::go() {
 		while (((g_engineFlags & kEngineReturn) == 0) && (!shouldQuit())) {
 			runGame();
 		}
-		g_engineFlags &= ~kEngineReturn;
+		g_engineFlags &= ~(kEngineReturn | kEngineSaveDisabled);
 
 		cleanupGame();
 	}
@@ -266,10 +272,24 @@ void Parallaction_br::freeFonts() {
 	delete _dialogueFont;
 	_dialogueFont = nullptr;
 
-	// no need to delete _labelFont, since it is using the same buffer as _menuFont
+	delete _labelFont;
 	_labelFont = nullptr;
 }
 
+
+static const int kFramesBeforeZone = 2;	// ADV.EXE 0x1065f and 0x10669, bigred 0xab8 and 0xacc
+
+// Scripts started along with a dialogue or a comment run before it, as they stop while it is shown
+void Parallaction_br::runJobsBeforeZone(ZonePtr z) {
+	if (z->_type != kZoneSpeak && z->_type != kZoneExamine)
+		return;
+
+	for (int i = 0; i < kFramesBeforeZone; i++) {
+		runJobs();
+		updateView();
+		_gfx->beginFrame();
+	}
+}
 
 void Parallaction_br::runPendingZones() {
 	ZonePtr z;
@@ -283,12 +303,15 @@ void Parallaction_br::runPendingZones() {
 	}
 
 	if (_activeZone) {
+		runJobsBeforeZone(_activeZone);
 		z = _activeZone;	// speak Zone or sound
 		_activeZone.reset();
 		runZone(z);
 	}
 
-	if (_activeZone2) {
+	// wait for the end of the dialogue or comment just started
+	if (_activeZone2 && _input->_inputMode == Input::kInputModeGame) {
+		runJobsBeforeZone(_activeZone2);
 		z = _activeZone2;	// speak Zone or sound
 		_activeZone2.reset();
 		runZone(z);
@@ -415,6 +438,16 @@ void Parallaction_br::loadPart(int part) {
 	parseLocation("common.slf");
 }
 
+// past this column a character entering a location scrolls the view
+// (ADV.EXE at 0x1b2e9, bigred at 0x1cec)
+static const int kMaxUnscrolledX = 550;
+
+// a follower without a start position enters at this distance from the
+// character: on its left if the x of the animation (not of the foot) is past
+// kFollowerMinX, or else on its right (ADV.EXE at 0x1b3fb, bigred at 0x1dbc)
+static const int kFollowerDistance = 50;
+static const int kFollowerMinX = 100;
+
 static const int kEndCommentFadeSteps = 64;
 static const uint32 kEndCommentFadeDelay = 20;
 
@@ -453,6 +486,7 @@ void Parallaction_br::changeLocation() {
 
 	freeLocation(false);
 	_zoneTrap.reset();
+	_input->clearDelayedAction();
 	// load new location
 	Common::strlcpy(_location._name, _newLocationName.c_str(), 100);
 	parseLocation(_location._name);
@@ -466,12 +500,15 @@ void Parallaction_br::changeLocation() {
 	// re-link the follower animation
 	setFollower(_followerName);
 	if (_follower) {
-		Common::Point p = _location._followerStartPosition;
-		if (p.x == -1000) {
-			_char._ani->getFoot(p);
+		int16 frame = _location._followerStartFrame;
+		_follower->setF(frame == kCharacterFrame ? _char._ani->getF() : frame);
+		if (_location._followerStartPosition.x != -1000) {
+			_follower->setFoot(_location._followerStartPosition);
+		} else {
+			int16 x = _char._ani->getX();
+			_follower->setX(x > kFollowerMinX ? x - kFollowerDistance : x + kFollowerDistance);
+			_follower->setY(_char._ani->getY());
 		}
-		_follower->setF(_location._followerStartFrame);
-		_follower->setFoot(p);
 	}
 
 	_location._startPosition.x = -1000;
@@ -485,11 +522,30 @@ void Parallaction_br::changeLocation() {
 		Common::Point foot;
 		_char._ani->getFoot(foot);
 
-		if (foot.x > 550)
-			_gfx->setScrollPosX(320);
+		// center the view on the left edge of the character on DOS (ADV.EXE
+		// at 0x1b2df), on the right one on Amiga (bigred at 0x1cda)
+		Common::Rect frame;
+		_char._ani->getFrameRect(frame);
+		int edge = (getPlatform() == Common::kPlatformAmiga) ? frame.right : frame.left;
+		if (edge > kMaxUnscrolledX)
+			_gfx->setScrollPosX(edge - _screenWidth / 2);
 
-		if (foot.y > 350)
+		if (foot.y > 350) {
 			_gfx->setScrollPosY(foot.y - 350);
+
+			// Z is relative to the visible part of the background (ADV.EXE at
+			// 0x1476d, bigred at 0xf794), and on DOS so is Y (0x147c9). Skip the
+			// animations kept across locations, or they would move at every visit
+			Common::Point scroll;
+			_gfx->getScrollPos(scroll);
+			for (auto &anim : _location._animations) {
+				if (anim == _char._ani || anim == _follower || (anim->_flags & kFlagsSelfuse))
+					continue;
+				anim->setZ(anim->getZ() + scroll.y);
+				if (getPlatform() != Common::kPlatformAmiga)
+					anim->setY(anim->getY() + scroll.y);
+			}
+		}
 	}
 
 	// kFlagsRemove is cleared because the character is visible by default.
@@ -565,24 +621,6 @@ void Parallaction_br::parseLocation(const char *filename) {
 	}
 
 	debugC(1, kDebugParser, "parseLocation('%s') done", filename);
-	return;
-}
-
-void Parallaction_br::loadProgram(AnimationPtr a, const char *filename) {
-	debugC(1, kDebugParser, "loadProgram(Animation: %s, script: %s)", a->_name, filename);
-
-	Script *script = _disk->loadScript(filename);
-	ProgramPtr program(new Program);
-	program->_anim = a;
-
-	_programParser->parse(script, program);
-
-	delete script;
-
-	_location._programs.push_back(program);
-
-	debugC(1, kDebugParser, "loadProgram() done");
-
 	return;
 }
 
@@ -682,6 +720,29 @@ void Parallaction_br::testCounterCondition(const Common::String &name, int op, i
 
 void Parallaction_br::updateWalkers() {
 	_walker->walk();
+
+	// the Amiga version doesn't add JAnimClear_ to its jobs (0x640)
+	if (getPlatform() == Common::kPlatformDOS)
+		restartFollowerScript();
+}
+
+// Steps a follower stands still before its script starts again, as JAnimClear_
+// (ADV.EXE at 0x145e9)
+static const int kFollowerIdleSteps = 4;
+
+void Parallaction_br::restartFollowerScript() {
+	if (!_follower)
+		return;
+
+	const Common::Point pos(_follower->getX(), _follower->getY());
+	const int frame = _follower->getF();
+	if (pos == _followerPos && frame == _followerFrame &&
+			++_followerIdleSteps == kFollowerIdleSteps) {
+		_follower->_flags |= kFlagsActing;
+		_followerIdleSteps = 0;
+	}
+	_followerPos = pos;
+	_followerFrame = frame;
 }
 
 void Parallaction_br::scheduleWalk(int16 x, int16 y, bool fromUser) {
@@ -693,12 +754,10 @@ void Parallaction_br::scheduleWalk(int16 x, int16 y, bool fromUser) {
 
 	_walker->setCharacterPath(a, x, y);
 
-	if (!fromUser) {
-		_walker->stopFollower();
+	if (fromUser && _follower) {
+		_walker->setFollowerPath(_follower, x, y);
 	} else {
-		if (_follower) {
-			_walker->setFollowerPath(_follower, x, y);
-		}
+		_walker->stopFollower();
 	}
 
 	g_engineFlags |= kEngineWalking;

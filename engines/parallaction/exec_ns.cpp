@@ -277,14 +277,6 @@ DECLARE_INSTRUCTION_OPCODE(off) {
 }
 
 
-DECLARE_INSTRUCTION_OPCODE(loop) {
-	InstructionPtr inst = ctxt._inst;
-
-	ctxt._program->_loopCounter = inst->_opB.getValue();
-	ctxt._program->_loopStart = ctxt._ip;
-}
-
-
 DECLARE_INSTRUCTION_OPCODE(endloop) {
 	if (ctxt._program->_loopStart == 11 && scumm_stricmp(_vm->_location._name, "test") == 0) {
 		// Delay moving on from test results until TTS is done or the player clicks, 
@@ -301,9 +293,7 @@ DECLARE_INSTRUCTION_OPCODE(endloop) {
 		}
 	}
 
-	if (--ctxt._program->_loopCounter > 0) {
-		ctxt._ip = ctxt._program->_loopStart;
-	}
+	ProgramExec::instOp_endloop(ctxt);
 }
 
 DECLARE_INSTRUCTION_OPCODE(inc) {
@@ -377,18 +367,6 @@ DECLARE_INSTRUCTION_OPCODE(put) {
 	_vm->_gfx->patchBackground(v18, x, y, mask);
 }
 
-DECLARE_INSTRUCTION_OPCODE(show) {
-	ctxt._suspend = true;
-}
-
-DECLARE_INSTRUCTION_OPCODE(invalid) {
-	error("Can't execute invalid opcode %i", ctxt._inst->_index);
-}
-
-DECLARE_INSTRUCTION_OPCODE(call) {
-	_vm->callFunction(ctxt._inst->_immediate, nullptr);
-}
-
 
 DECLARE_INSTRUCTION_OPCODE(wait) {
 	if (g_engineFlags & kEngineWalking) {
@@ -417,48 +395,6 @@ DECLARE_INSTRUCTION_OPCODE(move) {
 	_vm->scheduleWalk(x, y, false);
 }
 
-DECLARE_INSTRUCTION_OPCODE(endscript) {
-	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
-		ctxt._anim->_flags &= ~kFlagsActing;
-		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
-		ctxt._program->_status = kProgramDone;
-	}
-
-	ctxt._ip = 0;
-	ctxt._suspend = true;
-}
-
-
-
-
-DECLARE_COMMAND_OPCODE(invalid) {
-	error("Can't execute invalid command '%i'", ctxt._cmd->_id);
-}
-
-DECLARE_COMMAND_OPCODE(set) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags |= ctxt._cmd->_flags;
-	} else {
-		_vm->setLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
-
-DECLARE_COMMAND_OPCODE(clear) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags &= ~ctxt._cmd->_flags;
-	} else {
-		_vm->clearLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
-
-DECLARE_COMMAND_OPCODE(start) {
-	ctxt._cmd->_zone->_flags |= kFlagsActing;
-}
-
 
 DECLARE_COMMAND_OPCODE(speak) {
 	if (ACTIONTYPE(ctxt._cmd->_zone) == kZoneSpeak) {
@@ -469,68 +405,13 @@ DECLARE_COMMAND_OPCODE(speak) {
 }
 
 
-DECLARE_COMMAND_OPCODE(get) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsFixed;
-	_vm->runZone(ctxt._cmd->_zone);
-}
-
-
 DECLARE_COMMAND_OPCODE(location) {
 	_vm->scheduleLocationSwitch(ctxt._cmd->_string.c_str());
 }
 
 
-DECLARE_COMMAND_OPCODE(open) {
-	_vm->updateDoor(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(close) {
-	_vm->updateDoor(ctxt._cmd->_zone, true);
-}
-
-DECLARE_COMMAND_OPCODE(on) {
-	_vm->showZone(ctxt._cmd->_zone, true);
-}
-
-
-DECLARE_COMMAND_OPCODE(off) {
-	_vm->showZone(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(call) {
-	_vm->callFunction(ctxt._cmd->_callable, &ctxt._z);
-}
-
-
-DECLARE_COMMAND_OPCODE(toggle) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags ^= ctxt._cmd->_flags;
-	} else {
-		_vm->toggleLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
-
-DECLARE_COMMAND_OPCODE(drop){
-	_vm->dropItem( ctxt._cmd->_object );
-}
-
-
-DECLARE_COMMAND_OPCODE(quit) {
-	_vm->quitGame();
-}
-
-
 DECLARE_COMMAND_OPCODE(move) {
 	_vm->scheduleWalk(ctxt._cmd->_move.x, ctxt._cmd->_move.y, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(stop) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsActing;
 }
 
 CommandExec_ns::CommandExec_ns(Parallaction_ns* vm) : CommandExec(vm), _vm(vm) {
@@ -556,7 +437,7 @@ CommandExec_ns::CommandExec_ns(Parallaction_ns* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(stop);
 }
 
-ProgramExec_ns::ProgramExec_ns(Parallaction_ns *vm) : _vm(vm) {
+ProgramExec_ns::ProgramExec_ns(Parallaction_ns *vm) : ProgramExec(vm), _vm(vm) {
 	_currentCredit = 0;
 
 	_instructionNames = _instructionNamesRes_ns;

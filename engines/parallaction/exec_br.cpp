@@ -85,9 +85,6 @@ void Parallaction_br::setupSubtitles(const char *s, const char *s2, int y) {
 		_subtitleY = y;
 	}
 
-	// FIXME: render subtitles using the right color (10 instead of 0).
-	// The original game features a nasty hack, having the font rendering routine
-	// replacing color 12 of font RUSSIA with 10 when preparing subtitles.
 	uint8 color = (getPlatform() == Common::kPlatformAmiga) ? 11 : 0;
 	_subtitle[0] = _gfx->createLabel(_labelFont, s, color);
 	_gfx->showLabel(_subtitle[0], CENTER_LABEL_HORIZONTAL, _subtitleY);
@@ -118,56 +115,17 @@ void Parallaction_br::clearSubtitles() {
 
 
 DECLARE_COMMAND_OPCODE(location) {
-	// the start frame is kept: the original reuses that of the last door or load
+	// the start frames are kept: the original reuses those of the last door or load
 	_vm->_location._startPosition = ctxt._cmd->_startPos;
 	_vm->_location._followerStartPosition = ctxt._cmd->_startPos2;
-	_vm->_location._followerStartFrame = 0;
 
 	_vm->scheduleLocationSwitch(ctxt._cmd->_string.c_str());
-}
-
-
-DECLARE_COMMAND_OPCODE(open) {
-	_vm->updateDoor(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(close) {
-	_vm->updateDoor(ctxt._cmd->_zone, true);
-}
-
-
-DECLARE_COMMAND_OPCODE(on) {
-	_vm->showZone(ctxt._cmd->_zone, true);
-}
-
-
-DECLARE_COMMAND_OPCODE(off) {
-	_vm->showZone(ctxt._cmd->_zone, false);
-}
-
-
-DECLARE_COMMAND_OPCODE(call) {
-	_vm->callFunction(ctxt._cmd->_callable, &ctxt._z);
-}
-
-
-DECLARE_COMMAND_OPCODE(drop) {
-	_vm->dropItem(ctxt._cmd->_object);
 }
 
 
 DECLARE_COMMAND_OPCODE(move) {
 	_vm->scheduleWalk(ctxt._cmd->_move.x, ctxt._cmd->_move.y, false);
 	suspend();
-}
-
-DECLARE_COMMAND_OPCODE(start) {
-	ctxt._cmd->_zone->_flags |= kFlagsActing;
-}
-
-DECLARE_COMMAND_OPCODE(stop) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsActing;
 }
 
 
@@ -219,21 +177,9 @@ DECLARE_COMMAND_OPCODE(dec) {
 	_vm->setCounterValue(ctxt._cmd->_counterName, v - ctxt._cmd->_counterValue);
 }
 
-// these definitions must match those in parser_br.cpp
-#define CMD_TEST		25
-#define CMD_TEST_GT		26
-#define CMD_TEST_LT		27
-
-DECLARE_COMMAND_OPCODE(ifeq) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(iflt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_LT, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(ifgt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_GT, ctxt._cmd->_counterValue);
+DECLARE_COMMAND_OPCODE(test) {
+	// the command id tells the comparison
+	_vm->testCounterCondition(ctxt._cmd->_counterName, ctxt._cmd->_id, ctxt._cmd->_counterValue);
 }
 
 
@@ -355,11 +301,6 @@ static void swapZoneCommands(ZonePtr z, Location &loc,
 }
 
 DECLARE_COMMAND_OPCODE(swap) {
-	/*
-		TODO:
-		- change mouse pointer
-	*/
-
 	const char *newCharacterName = ctxt._cmd->_string.c_str();
 	AnimationPtr newCharacterAnimation = _vm->_location.findAnimation(newCharacterName);
 	if (!newCharacterAnimation) {
@@ -384,6 +325,8 @@ DECLARE_COMMAND_OPCODE(swap) {
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
 	_vm->_char.setName(newCharacterName);
 
+	// the type marks the character being played, hitZone looks for it
+	SWAP(oldCharaterAnimation->_type, newCharacterAnimation->_type);
 	_vm->_char._ani = newCharacterAnimation;
 	_vm->_char._talk = _vm->_disk->loadTalk(newCharacterName);
 	Common::strlcpy(_vm->_char._ani->_name, "yourself", ZONENAME_LENGTH);
@@ -460,25 +403,14 @@ DECLARE_COMMAND_OPCODE(ret) {
 
 
 DECLARE_COMMAND_OPCODE(onsave) {
-	warning("Parallaction_br::cmdOp_onsave not yet implemented");
+	g_engineFlags &= ~kEngineSaveDisabled;
 }
 
 
 DECLARE_COMMAND_OPCODE(offsave) {
-	warning("Parallaction_br::cmdOp_offsave not yet implemented");
-}
-
-DECLARE_INSTRUCTION_OPCODE(invalid) {
-	error("Can't execute invalid opcode %i", ctxt._inst->_index);
-}
-
-DECLARE_COMMAND_OPCODE(clear) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags &= ~ctxt._cmd->_flags;
-	} else {
-		_vm->clearLocationFlags(ctxt._cmd->_flags);
-	}
+	// the Amiga version sets this flag too, but never checks it
+	if (_vm->getPlatform() == Common::kPlatformDOS)
+		g_engineFlags |= kEngineSaveDisabled;
 }
 
 DECLARE_COMMAND_OPCODE(speak) {
@@ -491,38 +423,6 @@ DECLARE_COMMAND_OPCODE(speak) {
 	// as in the original, the zone (a dialogue too) runs from the game loop, after the
 	// commands and the location comment
 	_vm->_activeZone = ctxt._cmd->_zone;
-}
-
-
-DECLARE_COMMAND_OPCODE(get) {
-	ctxt._cmd->_zone->_flags &= ~kFlagsFixed;
-	_vm->runZone(ctxt._cmd->_zone);
-}
-
-DECLARE_COMMAND_OPCODE(toggle) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags ^= ctxt._cmd->_flags;
-	} else {
-		_vm->toggleLocationFlags(ctxt._cmd->_flags);
-	}
-}
-
-DECLARE_COMMAND_OPCODE(quit) {
-	_vm->quitGame();
-}
-
-DECLARE_COMMAND_OPCODE(invalid) {
-	error("Can't execute invalid command '%i'", ctxt._cmd->_id);
-}
-
-DECLARE_COMMAND_OPCODE(set) {
-	if (ctxt._cmd->_flags & kFlagsGlobal) {
-		ctxt._cmd->_flags &= ~kFlagsGlobal;
-		g_globalFlags |= ctxt._cmd->_flags;
-	} else {
-		_vm->setLocationFlags(ctxt._cmd->_flags);
-	}
 }
 
 
@@ -628,12 +528,13 @@ DECLARE_INSTRUCTION_OPCODE(color) {
 
 
 DECLARE_INSTRUCTION_OPCODE(mask) {
-#if 0
-	Instruction *inst = *ctxt._inst;
-	_gfx->_bgLayers[0] = inst->_opA.getRValue();
-	_gfx->_bgLayers[1] = inst->_opB.getRValue();
-	_gfx->_bgLayers[2] = inst->_opC.getRValue();
-#endif
+	InstructionPtr inst = ctxt._inst;
+	BackgroundInfo *info = _vm->_gfx->_backgroundInfo;
+
+	// same levels as the MASK of the location, layers[0] is not used
+	info->layers[1] = inst->_opA.getValue();
+	info->layers[2] = inst->_opB.getValue();
+	info->layers[3] = inst->_opC.getValue();
 }
 
 
@@ -701,38 +602,13 @@ DECLARE_INSTRUCTION_OPCODE(stop) {
 	}
 }
 
-DECLARE_INSTRUCTION_OPCODE(loop) {
-	InstructionPtr inst = ctxt._inst;
-
-	ctxt._program->_loopCounter = inst->_opB.getValue();
-	ctxt._program->_loopStart = ctxt._ip;
-}
-
-
-DECLARE_INSTRUCTION_OPCODE(endloop) {
-	if (--ctxt._program->_loopCounter > 0) {
-		ctxt._ip = ctxt._program->_loopStart;
-	}
-}
-
-DECLARE_INSTRUCTION_OPCODE(show) {
-	ctxt._suspend = true;
-}
-
-DECLARE_INSTRUCTION_OPCODE(call) {
-	_vm->callFunction(ctxt._inst->_immediate, nullptr);
-}
-
 
 DECLARE_INSTRUCTION_OPCODE(endscript) {
-	if ((ctxt._anim->_flags & kFlagsLooping) == 0) {
-		ctxt._anim->_flags &= ~kFlagsActing;
-		_vm->_cmdExec->run(ctxt._anim->_commands, ctxt._anim);
-		ctxt._program->_status = kProgramDone;
-	}
+	// Unlike Nippon Safes, a looping animation restarts from the first frame
+	if (ctxt._anim->_flags & kFlagsLooping)
+		ctxt._anim->setF(0);
 
-	ctxt._ip = 0;
-	ctxt._suspend = true;
+	ProgramExec::instOp_endscript(ctxt);
 }
 
 
@@ -765,9 +641,9 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(leave);
 	COMMAND_OPCODE(inc);
 	COMMAND_OPCODE(dec);
-	COMMAND_OPCODE(ifeq);
-	COMMAND_OPCODE(iflt);
-	COMMAND_OPCODE(ifgt);
+	COMMAND_OPCODE(test);	// =
+	COMMAND_OPCODE(test);	// >
+	COMMAND_OPCODE(test);	// <
 	COMMAND_OPCODE(let);
 	COMMAND_OPCODE(music);
 	COMMAND_OPCODE(fix);
@@ -785,7 +661,7 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 }
 
 
-ProgramExec_br::ProgramExec_br(Parallaction_br *vm) : _vm(vm) {
+ProgramExec_br::ProgramExec_br(Parallaction_br *vm) : ProgramExec(vm), _vm(vm) {
 	_instructionNames = _instructionNamesRes_br;
 
 	ProgramOpcodeSet *table = nullptr;
