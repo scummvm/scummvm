@@ -31,7 +31,7 @@
 #include "hugo/detection.h"
 
 #define HUGO_DAT_VER_MAJ 0                          // 1 byte
-#define HUGO_DAT_VER_MIN 44                         // 1 byte
+#define HUGO_DAT_VER_MIN 45                         // 1 byte
 #define DATAALIGNMENT    4
 
 namespace Common {
@@ -54,7 +54,8 @@ class RandomSource;
  */
 namespace Hugo {
 
-static const int kSavegameVersion = 6;
+static const int kSavegameVersionMin = 6;
+static const int kSavegameVersion = 7;
 static const int kInvDx = 32;                       // Width of an inventory icon
 static const int kInvDy = 32;                       // Height of inventory icon
 static const int kMaxTunes = 16;                    // Max number of tunes
