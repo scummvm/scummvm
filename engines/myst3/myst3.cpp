@@ -1740,6 +1740,7 @@ void Myst3Engine::animateDirectionChange(float targetPitch, float targetHeading,
 	if (numTicks != 0.0f) {
 		while (1) {
 			uint elapsedTicks = _state->getTickCount() - startTick;
+			processInput(false);
 			if (elapsedTicks >= numTicks || shouldQuit())
 				break;
 
