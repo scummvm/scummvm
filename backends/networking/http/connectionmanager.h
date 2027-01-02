@@ -38,6 +38,10 @@ class ConnectionManager : public Common::Singleton<Networking::ConnectionManager
 	static const uint32 DEBUG_PRINT_PERIOD = FRAMES_PER_SECOND; // once per second
 
 	friend void connectionsThread(void *); // calls handle()
+	friend class Common::Singleton<Networking::ConnectionManager>; // calls makeInstance()
+
+	/** Implemented by each platform to return its own subclass. */
+	static ConnectionManager *makeInstance();
 
 	typedef Common::BaseCallback<Request *> *RequestCallback;
 
@@ -106,10 +110,5 @@ public:
 #define ConnMan Networking::ConnectionManager::instance()
 
 } // End of namespace Networking
-
-namespace Common {
-template<>
-Networking::ConnectionManager *Singleton<Networking::ConnectionManager>::makeInstance();
-} // End of namespace Common
 
 #endif

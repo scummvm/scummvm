@@ -252,7 +252,7 @@ void Partial::startPartial(const Part *part, Poly *usePoly, const PatchCache *us
 	}
 	// Ensure that the first update always fires by setting the sentinels.
 	// The ramp values never exceed MAX_CURRENT. The pitch is clamped down to 59392.
-	currentPitch = Bit16u(currentAmpRampValue = currentCutoffModifier = ~0);
+	currentPitch = Bit16u(currentAmpRampValue = currentCutoffModifier = ~0u);
 	if (!hasRingModulatingSlave()) {
 		la32Pair->deactivate(LA32PartialPair::SLAVE);
 	}
