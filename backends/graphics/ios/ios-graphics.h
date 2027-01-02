@@ -40,6 +40,7 @@ public:
 
 	bool notifyMousePosition(Common::Point &mouse);
 	Common::Point getMousePosition() { return Common::Point(_cursorX, _cursorY); }
+	bool lockMouse(bool lock) override;
 
 	float getHiDPIScreenFactor() const override;
 

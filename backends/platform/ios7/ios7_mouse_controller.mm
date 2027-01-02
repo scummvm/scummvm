@@ -57,8 +57,19 @@
 #ifdef __IPHONE_14_0
 	[self setIsConnected:YES];
 	_mouse = (GCMouse*)notification.object;
+#if TARGET_OS_IOS
+	_mouse.handlerQueue = dispatch_get_main_queue();
+#endif
 
 	_mouse.mouseInput.mouseMovedHandler = ^(GCMouseInput * _Nonnull mouse, float deltaX, float deltaY) {
+#if TARGET_OS_IOS
+		// On iPad, unlocked pointer movement comes from UIKit, with system acceleration.
+		if (@available(iOS 14.0, *)) {
+			if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad &&
+				![[[[[self view] window] windowScene] pointerLockState] isLocked])
+				return;
+		}
+#endif
 		CGFloat scaledDeltaX = deltaX * [[self view] contentScaleFactor] + _dxReminder;
 		CGFloat scaledDeltaY = deltaY * [[self view] contentScaleFactor] + _dyReminder;
 		// Add any reminding delta values to be summed up and get the integer part of the delta

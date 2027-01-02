@@ -30,6 +30,7 @@
 #include "backends/platform/ios7/ios7_gamepad_controller.h"
 
 #include "backends/platform/ios7/ios7_app_delegate.h"
+#include "backends/platform/ios7/ios7_scummvm_view_controller.h"
 
 #ifdef __IPHONE_14_0
 #include <GameController/GameController.h>
@@ -80,6 +81,19 @@ bool iOS7_fetchEvent(InternalEvent *event) {
 		fetched = [[iOS7AppDelegate iPhoneView] fetchEvent:event];
 	});
 	return fetched;
+}
+
+bool iOS7_lockMouse(bool lock) {
+#if TARGET_OS_IOS && defined(__IPHONE_14_0)
+	if (@available(iOS 14.0, *)) {
+		execute_on_main_thread(^{
+			iOS7ScummVMViewController *controller = (iOS7ScummVMViewController *)[[[iOS7AppDelegate iPhoneView] window] rootViewController];
+			[controller setPointerLocked:lock];
+		});
+		return true;
+	}
+#endif
+	return false;
 }
 
 @implementation iPhoneView {
