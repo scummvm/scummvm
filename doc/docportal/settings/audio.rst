@@ -40,7 +40,7 @@ Use the Audio tab to change the sound output of games.
 .. _device:
 
 Preferred device (global settings) or Music device (game-specific settings)
-	Specifies the device ScummVM uses to output audio. When set to **<default>**, ScummVM automatically chooses the most appropriate option for the played game. If set to an MT-32 or a MIDI device, or if ScummVM chooses one of these automatically, the settings on the MT-32 or MIDI tabs also apply.
+	Specifies the device ScummVM uses to output audio. When set to **Default**, ScummVM automatically chooses the most appropriate option for the played game. If set to an MT-32 or a MIDI device, or if ScummVM chooses one of these automatically, the settings on the MT-32 or MIDI tabs also apply.
 
 	*music_driver*
 
@@ -132,7 +132,7 @@ Use the MIDI tab to change the settings of General MIDI (GM) devices.
 .. _gm:
 
 GM Device
-	Specifies a preferred General MIDI device, which ScummVM uses if the **Preferred device** is set to **<default>** and General MIDI playback is required.
+	Specifies a preferred General MIDI device, which ScummVM uses if the **Preferred device** is set to **Default** and General MIDI playback is required.
 
 	*gm_device*
 
@@ -293,7 +293,7 @@ Use the MT-32 tab to change the settings of Roland MT-32 devices.
 .. _mt32:
 
 MT-32 Device
-	Specifies a preferred MT-32 device, which ScummVM uses if the **Preferred device** is set to **<default>** and MT-32 playback is required.
+	Specifies a preferred MT-32 device, which ScummVM uses if the **Preferred device** is set to **Default** and MT-32 playback is required.
 
 	*mt32_device*
 

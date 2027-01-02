@@ -95,7 +95,7 @@ Sword1OptionsWidget::Sword1OptionsWidget(GuiObject *boss, const Common::String &
 			_("Set the language for the subtitles. This will not affect voices.")
 		);
 
-		_langPopUp->appendEntry(_("<default>"), (uint32)-1);
+		_langPopUp->appendEntry(_c("Default", "game language"), (uint32)-1);
 
 		for (uint32 i = 0; i < _numAvailableLangs; i++) {
 			_langPopUp->appendEntry(_availableLangs[i], i);

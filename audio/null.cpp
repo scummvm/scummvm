@@ -42,7 +42,7 @@ MusicDevices NullMusicPlugin::getDevices() const {
 class AutoMusicPlugin : public NullMusicPlugin {
 public:
 	const char *getName() const override {
-		return _s("<default>");
+		return _sc("Default", "music device");
 	}
 
 	const char *getId() const override {

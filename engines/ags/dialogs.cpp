@@ -62,7 +62,7 @@ AGSOptionsWidget::AGSOptionsWidget(GuiObject *boss, const Common::String &name, 
 	textWidget->setAlign(Graphics::kTextAlignRight);
 
 	_langPopUp = new GUI::PopUpWidget(widgetsBoss(), _dialogLayout + ".translation");
-	_langPopUp->appendEntry(_("<default>"), (uint32) - 1);
+	_langPopUp->appendEntry(_c("Default", "game language"), (uint32) - 1);
 
 	_traFileNames = AGSMetaEngine::getGameTranslations(_domain);
 

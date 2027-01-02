@@ -129,8 +129,8 @@ IOS7OptionsWidget::IOS7OptionsWidget(GuiObject *boss, const Common::String &name
 	_preferredTouchMode3DGamesPopUp = new GUI::PopUpWidget(widgetsBoss(), "IOS7OptionsDialog.TouchMode3DGames");
 
 	if (!inAppDomain) {
-		_preferredTouchMode2DGamesPopUp->appendEntry(_("<default>"), kTouchModeTouchpad);
-		_preferredTouchMode3DGamesPopUp->appendEntry(_("<default>"), kTouchModeTouchpad);
+		_preferredTouchMode2DGamesPopUp->appendEntry(_c("Default", "touch mode"), kTouchModeTouchpad);
+		_preferredTouchMode3DGamesPopUp->appendEntry(_c("Default", "touch mode"), kTouchModeTouchpad);
 	}
 
 	_preferredTouchMode2DGamesPopUp->appendEntry(_("Touchpad emulation"), kTouchModeTouchpad);
@@ -155,7 +155,7 @@ IOS7OptionsWidget::IOS7OptionsWidget(GuiObject *boss, const Common::String &name
 	_orientationGamesPopUp = new GUI::PopUpWidget(widgetsBoss(), "IOS7OptionsDialog.OGames");
 
 	if (!inAppDomain) {
-		_orientationGamesPopUp->appendEntry(_("<default>"), kScreenOrientationAuto);
+		_orientationGamesPopUp->appendEntry(_c("Default", "orientation"), kScreenOrientationAuto);
 	}
 
 	_orientationGamesPopUp->appendEntry(_("Automatic"), kScreenOrientationAuto);

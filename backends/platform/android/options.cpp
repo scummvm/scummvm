@@ -154,8 +154,8 @@ AndroidOptionsWidget::AndroidOptionsWidget(GuiObject *boss, const Common::String
 	_preferredTM3DGamesPopUp = new GUI::PopUpWidget(widgetsBoss(), "AndroidOptionsDialog.TM3DGames");
 
 	if (!inAppDomain) {
-		_preferredTM2DGamesPopUp->appendEntry(_("<default>"), kTouchModeDefault);
-		_preferredTM3DGamesPopUp->appendEntry(_("<default>"), kTouchModeDefault);
+		_preferredTM2DGamesPopUp->appendEntry(_c("Default", "touch mode"), kTouchModeDefault);
+		_preferredTM3DGamesPopUp->appendEntry(_c("Default", "touch mode"), kTouchModeDefault);
 	}
 
 	_preferredTM2DGamesPopUp->appendEntry(_("Touchpad emulation"), kTouchModeTouchpad);
@@ -183,7 +183,7 @@ AndroidOptionsWidget::AndroidOptionsWidget(GuiObject *boss, const Common::String
 	_orientationGamesPopUp = new GUI::PopUpWidget(widgetsBoss(), "AndroidOptionsDialog.OGames");
 
 	if (!inAppDomain) {
-		_orientationGamesPopUp->appendEntry(_("<default>"), kOrientationDefault);
+		_orientationGamesPopUp->appendEntry(_c("Default", "orientation"), kOrientationDefault);
 	}
 
 	_orientationGamesPopUp->appendEntry(_("Automatic"), kOrientationAuto);
