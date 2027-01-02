@@ -36,6 +36,10 @@
 
 namespace GUI {
 
+enum {
+	kCopyToClipboardCmd = 'cpcl'
+};
+
 #define kDialogWidthPercent 0.8f
 #define kDialogHeightPercent 0.8f
 
@@ -54,6 +58,11 @@ TextViewerDialog::TextViewerDialog(const Common::Path &fname)
 
 	// I18N: Close dialog button
 	_closeButton = new ButtonWidget(this, 0, 0, 1, 1, _("Close"), Common::U32String(), kCloseCmd);
+
+	if (g_system->hasFeature(OSystem::kFeatureClipboardSupport))
+		_copyToClipboardButton = new ButtonWidget(this, 0, 0, 1, 1, _("Copy"), _("Copy to clipboard"), kCopyToClipboardCmd);
+	else
+		_copyToClipboardButton = nullptr;
 
 #ifdef EMSCRIPTEN
 	_downloadButton = new ButtonWidget(this, 0, 0, 1, 1, _("Download"), Common::U32String(), kDownloadFileCmd);
@@ -106,6 +115,19 @@ bool TextViewerDialog::loadFile(const Common::Path &fname) {
 	return true;
 }
 
+bool TextViewerDialog::copyToClipboard() {
+	Common::FSNode file(_fname);
+	Common::SeekableReadStream *stream = file.createReadStream();
+
+	if (!stream)
+		return false;
+
+	Common::String text = stream->readString();
+	delete stream;
+
+	return g_system->setTextInClipboard(text.decode());
+}
+
 void TextViewerDialog::destroy() {
 	_linesArray.clear();
 }
@@ -138,8 +160,13 @@ void TextViewerDialog::reflowLayout() {
 	_closeButton->setPos(_w - bW - padR, _h - buttonOffset);
 	_closeButton->setSize(bW, bH);
 
+	if (_copyToClipboardButton) {
+		_copyToClipboardButton->setPos(_w - 2 * bW - 2 * padR, _h - buttonOffset);
+		_copyToClipboardButton->setSize(bW, bH);
+	}
+
 #ifdef EMSCRIPTEN
-	_downloadButton->setPos(_w - 2 * bW - 2 * padR, _h - buttonOffset);
+	_downloadButton->setPos(_w - 3 * bW - 3 * padR, _h - buttonOffset);
 	_downloadButton->setSize(bW, bH);
 #endif
 
@@ -205,6 +232,12 @@ void TextViewerDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 d
 		break;
 	case kCloseCmd:
 		close();
+		break;
+	case kCopyToClipboardCmd:
+		if (copyToClipboard())
+			g_system->displayMessageOnOSD(_("The log has been copied to the clipboard."));
+		else
+			g_system->displayMessageOnOSD(_("Copying the log to the clipboard failed!"));
 		break;
 #ifdef EMSCRIPTEN
 	case kDownloadFileCmd: 

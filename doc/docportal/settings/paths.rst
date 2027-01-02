@@ -52,6 +52,10 @@ Icon Path
 ScummVM config path:
 	Shows where the :doc:`../advanced_topics/configuration_file` is saved.
 
+ScummVM log path:
+	Shows where the :ref:`log file <logfile>` is saved.
+	Select **View** to open the log, then select **Copy** to copy it to the clipboard.
+
 Last browser path:
 	Shows the last folder accessed by the file browser. See more about the :ref:`file browser <add and play games>` here.
 	In Global Options, the built-in file browser opens the folder you have set for the Save, Theme, Icon or Extra path. If no folder is set or the folder is unavailable, it opens the last visited folder.
