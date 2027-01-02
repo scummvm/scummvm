@@ -25,42 +25,51 @@
  *
  */
 
-#ifndef GOB_PREGOB_ONCEUPON_ABRACADABRA_H
-#define GOB_PREGOB_ONCEUPON_ABRACADABRA_H
+#include "common/system.h"
+#include "common/util.h"
 
-#include "gob/pregob/onceupon/onceupon.h"
+#include "gob/global.h"
+#include "gob/gob.h"
+
+#include "gob/pregob/onceupon/runtime_clock.h"
 
 namespace Gob {
 
 namespace OnceUpon {
 
-class Abracadabra : public OnceUpon {
-public:
-	Abracadabra(GobEngine *vm);
-	~Abracadabra() override;
+RuntimeClock::RuntimeClock(GobEngine *vm) : _vm(vm), _time(0),
+	_lastWall(g_system->getMillis()), _speed(MAX<int16>(1, vm->_global->_speedFactor)),
+	_pauseDepth(0) {
+}
 
-	void run() override;
+uint32 RuntimeClock::now() const {
+	const uint32 wall = g_system->getMillis();
+	// Integrate the interval at its previous speed before observing a change.
+	// Unsigned subtraction is deliberate: both epochs may wrap naturally.
+	if (!_pauseDepth)
+		_time += (wall - _lastWall) * _speed;
+	_lastWall = wall;
+	_speed = MAX<int16>(1, _vm->_global->_speedFactor);
+	return _time;
+}
 
-protected:
-	const StorkParam &getStorkParameters() const override;
+void RuntimeClock::pause() {
+	now();
+	++_pauseDepth;
+}
 
-private:
-	/** Definition of the menu button that leads to the animal names screen. */
-	static const MenuButton kAnimalsButtons;
+void RuntimeClock::resume() {
+	now();
+	if (_pauseDepth)
+		--_pauseDepth;
+}
 
-	/** Definition of the buttons that make up the animals in the animal names screen. */
-	static const MenuButton kAnimalButtons[];
-	/** File prefixes for the name of each animal. */
-	static const char *kAnimalNames[];
-
-	// Parameters for the stork section.
-	static const MenuButton kStorkHouses[];
-	static const Stork::BundleDrop kStorkBundleDrops[];
-	static const struct StorkParam kStorkParam;
-};
+void RuntimeClock::restart() {
+	_time = 0;
+	_lastWall = g_system->getMillis();
+	_speed = MAX<int16>(1, _vm->_global->_speedFactor);
+}
 
 } // End of namespace OnceUpon
 
 } // End of namespace Gob
-
-#endif // GOB_PREGOB_ONCEUPON_ABRACADABRA_H

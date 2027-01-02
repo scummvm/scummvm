@@ -91,7 +91,6 @@ void ANIFile::load(Common::SeekableReadStreamEndian &ani, const Common::String &
 		warning("ANIFile::load(): Less than one layer (%d) in file \"%s\"",
 		        layerCount, fileName.c_str());
 
-		// Load the layers
 	if (layerCount > 0) {
 		ani.skip(13); // The first layer is ignored?
 		if (_hasPadding)
@@ -158,13 +157,14 @@ void ANIFile::loadAnimation(Animation &animation, FrameArray &frames,
 
 	animation.frameAreas.resize(animation.frameCount);
 	for (uint16 i = 0; i < animation.frameCount; i++) {
-		const ChunkList &frame = frames[i];
+		const FrameRange &frame = frames[i];
 		FrameArea &area = animation.frameAreas[i];
 
 		area.left  = area.top    =  0x7FFF;
 		area.right = area.bottom = -0x7FFF;
 
-		for (const auto &c : frame) {
+		for (uint piece = 0; piece < frame.count; ++piece) {
+			const AnimationChunk &c = _chunks[frame.first + piece];
 			uint16 cL, cT, cR, cB;
 
 			if (!getCoordinates(c.layer, c.part, cL, cT, cR, cB))
@@ -196,12 +196,15 @@ void ANIFile::loadFrames(FrameArray &frames, Common::SeekableReadStreamEndian &a
 
 	bool end = false;
 	while (!end) {
-		frames[curFrame].push_back(AnimationChunk());
-		AnimationChunk &chunk = frames[curFrame].back();
+		FrameRange &frame = frames[curFrame];
+		if (!frame.count)
+			frame.first = _chunks.size();
+		++frame.count;
 
 		uint8 layerFlags = ani.readByte();
 
 		// Chunk properties
+		AnimationChunk chunk;
 		chunk.layer = (layerFlags & 0x0F) - 1;
 		chunk.part  = ani.readByte();
 		chunk.x     = (int8) ani.readByte();
@@ -220,6 +223,7 @@ void ANIFile::loadFrames(FrameArray &frames, Common::SeekableReadStreamEndian &a
 			chunk.y += yOff;
 		else
 			chunk.y -= yOff;
+		_chunks.push_back(chunk);
 
 		uint8 multiPart = ani.readByte();
 		if      (multiPart == 0xFF) // No more frames in this animation
@@ -244,7 +248,7 @@ CMPFile *ANIFile::loadLayer(Common::SeekableReadStreamEndian &ani) {
 	if (_hasPadding)
 		ani.skip(1);
 
-	return new CMPFile(_vm, file, _width, 0, _bpp);
+	return file.empty() ? nullptr : new CMPFile(_vm, file, _width, 0, _bpp);
 }
 
 uint16 ANIFile::getAnimationCount() const {
@@ -262,10 +266,20 @@ const ANIFile::Animation &ANIFile::getAnimationInfo(uint16 animation) const {
 	return _animations[animation];
 }
 
+bool ANIFile::getFrameOrigin(uint16 animation, uint16 frame, int16 &x, int16 &y) const {
+	if (animation >= _frames.size() || frame >= _frames[animation].size() || !_frames[animation][frame].count)
+		return false;
+
+	const AnimationChunk &chunk = _chunks[_frames[animation][frame].first];
+	x = chunk.x;
+	y = chunk.y;
+	return true;
+}
+
 bool ANIFile::getCoordinates(uint16 layer, uint16 part,
 							 uint16 &left, uint16 &top, uint16 &right, uint16 &bottom) const {
 
-	if (layer >= _layers.size())
+	if (layer >= _layers.size() || !_layers[layer])
 		return false;
 
 	return _layers[layer]->getCoordinates(part, left, top, right, bottom);
@@ -279,24 +293,30 @@ void ANIFile::draw(Surface &dest, uint16 animation, uint16 frame, int16 x, int16
 	if (frame >= anim.frameCount)
 		return;
 
-	const ChunkList &chunks = _frames[animation][frame];
+	const FrameRange &range = _frames[animation][frame];
 
-	for (ChunkList::const_iterator c = chunks.begin(); c != chunks.end(); ++c)
-		drawLayer(dest, c->layer, c->part, x + c->x, y + c->y, anim.transp ? 0 : -1);
+	for (uint i = 0; i < range.count; ++i) {
+		const AnimationChunk &chunk = _chunks[range.first + i];
+		drawLayer(dest, chunk.layer, chunk.part, x + chunk.x, y + chunk.y, anim.transp ? 0 : -1);
+	}
 }
 
 void ANIFile::drawLayer(Surface &dest, uint16 layer, uint16 part,
 						int16 x, int16 y, int32 transp) const {
 
-	if (layer >= _layers.size())
+	if (layer >= _layers.size() || !_layers[layer])
 		return;
 
 	_layers[layer]->draw(dest, part, x, y, transp);
 }
 
 void ANIFile::recolor(uint8 from, uint8 to) {
+	if (from == to)
+		return;
+
 	for (LayerArray::iterator l = _layers.begin(); l != _layers.end(); ++l)
-		(*l)->recolor(from, to);
+		if (*l)
+			(*l)->recolor(from, to);
 }
 
 } // End of namespace Gob

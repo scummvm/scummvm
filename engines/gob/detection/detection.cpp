@@ -26,6 +26,7 @@
  */
 
 #include "base/plugins.h"
+#include "common/fs.h"
 #include "engines/advancedDetector.h"
 #include "engines/obsolete.h"
 
@@ -50,6 +51,19 @@ static const DebugChannelDef debugFlagList[] = {
 	{Gob::kDebugDemo, "Demo", "Demo script debug level"},
 	DEBUG_CHANNEL_END
 };
+
+static bool supportsPreGobSaves(const char *gameId) {
+	static const char *const supportedGames[] = {
+		"abracadabra",
+		"babayaga"
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(supportedGames); ++i) {
+		if (!strcmp(gameId, supportedGames[i]))
+			return true;
+	}
+	return false;
+}
 
 class GobMetaEngineDetection : public AdvancedMetaEngineDetection<Gob::GOBGameDescription> {
 public:
@@ -76,6 +90,7 @@ public:
 	}
 
 	ADDetectedGame fallbackDetect(const FileMap &allFiles, const Common::FSList &fslist, ADDetectedGameExtraInfo **extra) const override;
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override;
 
 private:
 	/**
@@ -87,7 +102,15 @@ private:
 GobMetaEngineDetection::GobMetaEngineDetection() :
 	AdvancedMetaEngineDetection(Gob::gameDescriptions, gobGames) {
 
-	_guiOptions = GUIO2(GUIO_NOLAUNCHLOAD, GAMEOPTION_TTS);
+	_guiOptions = GUIO1(GAMEOPTION_TTS);
+}
+
+DetectedGame GobMetaEngineDetection::toDetectedGame(const ADDetectedGame &adGame,
+		ADDetectedGameExtraInfo *extraInfo) const {
+	DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+	if (!supportsPreGobSaves(adGame.desc->gameId))
+		game.appendGUIOptions(Common::getGameGUIOptionsDescription(GUIO_NOLAUNCHLOAD));
+	return game;
 }
 
 ADDetectedGame GobMetaEngineDetection::fallbackDetect(const FileMap &allFiles, const Common::FSList &fslist, ADDetectedGameExtraInfo **extra) const {
@@ -109,17 +132,14 @@ ADDetectedGame GobMetaEngineDetection::fallbackDetect(const FileMap &allFiles, c
 }
 
 const Gob::GOBGameDescription *GobMetaEngineDetection::detectOnceUponATime(const Common::FSList &fslist) {
-	// Add the game path to the search manager
-	SearchMan.clear();
-	SearchMan.addDirectory(fslist.begin()->getParent());
+	// Keep archive and loose-file lookup within the candidate directory.
+	Common::FSDirectory directory(fslist.begin()->getParent());
 
 	// Open the archives
-	Gob::DataIO dataIO;
+	Gob::DataIO dataIO(&directory);
 	if (!dataIO.openArchive("stk1.stk", true) ||
 	    !dataIO.openArchive("stk2.stk", true) ||
 	    !dataIO.openArchive("stk3.stk", true)) {
-
-		SearchMan.clear();
 		return nullptr;
 	}
 
@@ -153,8 +173,10 @@ const Gob::GOBGameDescription *GobMetaEngineDetection::detectOnceUponATime(const
 		gameType = Gob::kOnceUponATimeBabaYaga;
 
 	// Detect the platform by endianness and existence of a MOD file
-	Common::SeekableReadStream *villeDEC = dataIO.getFile("ville.dec");
-	if (villeDEC && (villeDEC->size() > 6)) {
+	Common::SeekableReadStream *villeDEC = nullptr;
+	if (dataIO.fileSize("ville.dec") > 6)
+		villeDEC = dataIO.getFile("ville.dec");
+	if (villeDEC) {
 		byte data[6];
 
 		if (villeDEC->read(data, 6) == 6) {
@@ -170,11 +192,8 @@ const Gob::GOBGameDescription *GobMetaEngineDetection::detectOnceUponATime(const
 				// Little endian -> DOS
 				platform = Gob::kOnceUponATimePlatformDOS;
 		}
-
-		delete villeDEC;
 	}
-
-	SearchMan.clear();
+	delete villeDEC;
 
 	if ((gameType == Gob::kOnceUponATimeInvalid) || (platform == Gob::kOnceUponATimePlatformInvalid)) {
 		warning("GobMetaEngineDetection::detectOnceUponATime(): Detection failed (%d, %d)",

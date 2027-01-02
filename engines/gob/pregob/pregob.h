@@ -28,20 +28,19 @@
 #ifndef GOB_PREGOB_PREGOB_H
 #define GOB_PREGOB_PREGOB_H
 
+#include "common/error.h"
 #include "common/str.h"
-#include "common/array.h"
+#include "common/ustr.h"
 
-#include "gob/util.h"
 #include "gob/aniobject.h"
+#include "gob/util.h"
 
 #include "gob/pregob/txtfile.h"
 
 namespace Gob {
 
 class GobEngine;
-class ANIFile;
 class Surface;
-class SoundDesc;
 
 class GCTFile;
 
@@ -51,6 +50,20 @@ public:
 	virtual ~PreGob();
 
 	virtual void run() = 0;
+	/** Retain the original mouse-down coordinates before held state changes. */
+	virtual void handleMouseDown(int16, int16, MouseButtons) {}
+	virtual void handleFocusLost() {}
+	/** Duration is zero on entry and elapsed host milliseconds on resume. */
+	virtual void pauseChanged(bool, uint32) {}
+	/** Observe both key edges; return true to skip shared key-down buffering. */
+	virtual bool handleKeyEvent(const Common::Event &) { return false; }
+	// Games define their save format and eligible boundaries. Prepare loads
+	// without changing live ownership; commit after the old execution unwinds.
+	// Re-anchor transient clocks and discard input consumed by menus.
+	virtual bool canSaveGameState(Common::U32String * = nullptr) const { return false; }
+	virtual bool canLoadGameState(Common::U32String * = nullptr) const { return false; }
+	virtual Common::Error saveGameStream(Common::WriteStream &, bool = false) const { return Common::kWritingFailed; }
+	virtual Common::Error loadGameStream(Common::SeekableReadStream &) { return Common::kReadingFailed; }
 
 	struct AnimProperties {
 		uint16 animation;
@@ -67,8 +80,6 @@ public:
 	};
 
 protected:
-	typedef Common::Array<ANIObject *> ANIList;
-
 	static const char  kLanguageSuffixShort[5];
 	static const char *kLanguageSuffixLong [5];
 
@@ -119,16 +130,6 @@ protected:
 	/** Clear and draw an animation to the screen, advancing it. */
 	void redrawAnim(ANIObject &anim);
 
-	/** Remove animations from the screen. */
-	void clearAnim(const ANIList &anims);
-	/** Draw animations to the screen, advancing them. */
-	void drawAnim(const ANIList &anims);
-	/** Clear and draw animations to the screen, advancing them. */
-	void redrawAnim(const ANIList &anims);
-
-	void loadAnims(ANIList &anims, ANIFile &ani, uint count, const AnimProperties *props) const;
-	void freeAnims(ANIList &anims) const;
-
 	void setAnim(ANIObject &anim, const AnimProperties &props) const;
 
 	/** Wait for the frame to end, handling screen updates and optionally update input. */
@@ -137,18 +138,8 @@ protected:
 
 	// -- Sound --
 
-	/** Load all sounds that can be played interactively in the game. */
-	void loadSounds(const char * const *sounds, uint soundCount);
-	/** Free all loaded sound. */
-	void freeSounds();
-
-	/** Play a loaded sound. */
-	void playSound(uint sound, int16 frequency = 0, int16 repCount = 0);
 	/** Stop all sound playback. */
 	void stopSound();
-
-	/** Play a sound until it ends or is interrupted by a keypress. */
-	void playSoundFile(const Common::String &file, int16 frequency = 0, int16 repCount = 0, bool interruptible = true);
 
 	/** Beep the PC speaker. */
 	void beep(int16 frequency, int32 length);
@@ -158,10 +149,6 @@ protected:
 
 	/** Check mouse and keyboard input. */
 	int16 checkInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons);
-	/** Wait for mouse or keyboard input. */
-	int16 waitInput (int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons);
-	/** Wait for mouse or keyboard input, but don't care about what was done with the mouse. */
-	int16 waitInput();
 	/** Did we have mouse or keyboard input? */
 	bool  hasInput();
 
@@ -185,13 +172,6 @@ protected:
 private:
 	/** Did we fade out? */
 	bool _fadedOut;
-
-	/** All loaded sounds. */
-	Common::Array<SoundDesc> _sounds;
-
-
-	/** Load a sound file. */
-	bool loadSound(SoundDesc &sound, const Common::String &file) const;
 };
 
 } // End of namespace Gob

@@ -42,6 +42,7 @@ public:
 
 	void registerCheater(Cheater *cheater);
 	void unregisterCheater();
+	using GUI::Debugger::registerCmd;
 
 private:
 	GobEngine *_vm;
